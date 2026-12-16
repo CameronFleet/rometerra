@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { city, person, purse, spot, boats, balneum } from './art.js'
-import { sites, turf } from './world.js'
+import { sites, turf, walkable } from './world.js'
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -179,6 +179,31 @@ export function createView(canvas, state) {
       l.rotation.x += (angle - l.rotation.x) * blend
     })
   }
+  // The person who offered a street mission may be standing between the crews.
+  // Step aside along clear paving, then return to the same conversation spot.
+  let currentBout = null
+  function clearStreet(fight, p) {
+    currentBout = fight
+    for (const [id, a] of Object.entries(actors)) {
+      const s = sites[id]
+      a.stand = s
+      if (!fight) continue
+      const clearance = (q) => Math.min(...[p, ...fight.foes].map((e) => Math.hypot(q.x - e.x, q.z - e.z)))
+      if (clearance(s) > 4) continue
+      for (const [x, z] of [
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+      ]) {
+        for (let i = 1; i <= 4; i++) {
+          const q = { x: s.x + i * x, z: s.z + i * z }
+          if (!walkable(q.x, q.z)) break
+          if (clearance(q) > clearance(a.stand)) a.stand = q
+        }
+      }
+    }
+  }
   let initial = true,
     vista = null
   function render(p, path, selected, work, t, dt, target, enemy) {
@@ -342,10 +367,18 @@ export function createView(canvas, state) {
         ] || 0.86,
       )
     }
+    if (fight !== currentBout) clearStreet(fight, p)
     for (const [id, a] of Object.entries(actors)) {
-      const s = sites[id]
-      if (Math.hypot(p.x - s.x, p.z - s.z) < 3.3) turn(a, Math.atan2(p.x - s.x, p.z - s.z), dt)
-      animate(a, t + s.x, dt, false)
+      const s = a.stand || sites[id]
+      const pos = a.g.position
+      const walking = Math.hypot(pos.x - s.x, pos.z - s.z) > 0.12
+      const step = initial ? 1 : 1 - Math.exp(-dt * 5)
+      pos.x += (s.x - pos.x) * step
+      pos.z += (s.z - pos.z) * step
+      a.shade.position.set(pos.x, 0.063, pos.z)
+      if (fight || Math.hypot(p.x - pos.x, p.z - pos.z) < 3.3)
+        turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
+      animate(a, t + s.x, dt, walking)
     }
     life.update(p, t, dt, !!(fight || enemy))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))

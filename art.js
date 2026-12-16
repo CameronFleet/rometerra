@@ -1227,7 +1227,7 @@ export function city(scene) {
       a.g.position.set(x, 0.05, z)
       a.g.rotation.y = k === 'titus' ? -1.4 : 0.47
       scene.add(a.g)
-      spot(scene, x, z, 1.92, 1.34)
+      a.shade = spot(scene, x, z, 1.92, 1.34)
       pickable(k, a.g, 1.27, 2.44, 1.21)
       continue
     }
