@@ -1,3 +1,6 @@
+import {campaign} from './campaign.js'
+import {mission} from './chronicle.js'
+import {nextSupply,source,jobFor} from './game.js'
 import { createView } from './view.js'
 import { sites, route, distance, district, nearest, nodes } from './world.js'
 import {
@@ -40,6 +43,7 @@ try {
   storage = false
 }
 const p = { x: s.x, z: s.z }
+let planned=null
 let repeat = null
 let path = [],
   pending = null,
@@ -66,7 +70,7 @@ function save() {
   } catch {
     storage = false
   }
-  if (!storage) $('#log').textContent = 'Storage unavailable • progress is temporary'
+  $('#warning').hidden=storage
 }
 function sound(notes = [440], duration = 0.23) {
   if (!s.sound || !window.AudioContext) return
@@ -117,6 +121,12 @@ function xpbar(xp) {
 }
 function hud() {
   const t = task(s)
+  const m=mission(s)
+  const watch=s.track==='watch'
+  const active=watch?(nextSupply(s,m.need)?.[0]||t[0]):t[0]
+  $('#advance').dataset.act='advance'
+  $('#advance').textContent=watch&&s.watch.board?'Play':'Go'
+  $('#advance').title=watch?feud.nextLabel(s,m):t[2]
   $('#info').innerHTML =
     '<span>Lucius <small>Lv. ' +
     rank(s) +
@@ -125,8 +135,8 @@ function hud() {
     '<label>' +
     coin(s.gold) +
     '</label>'
-  $('#quest').innerHTML = diamond + '<strong>' + t[1] + '</strong><span>' + t[2] + '</span>'
-  const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [t[0]]
+  $('#quest').innerHTML = diamond + '<strong>' + t[1] + '</strong><span>' + (watch?feud.nextLabel(s,m):t[2]) + '</span>'
+  const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
       (id) =>
@@ -195,7 +205,7 @@ const row = (image, title, desc, action = '') =>
   '</div>'
 const actions = (html) => '<div class="actions">' + html + '</div>'
 const go = (id) => btn(sites[id].name, 'go ' + id)
-const goItem = (k) => nodes.find((n) => n.job === k)?.id || (recipes.Cooking[k] ? 'oven' : 'kiln')
+const goItem=source
 const needs = (cost) =>
   Object.entries(cost)
     .map(
@@ -211,6 +221,7 @@ const needs = (cost) =>
         ' ↗</button>',
     )
     .join('')
+const feud=campaign(s,{btn,actions,display,close,travel,save,hud,sound,change,stop,needs})
 function display(name, title, html, cls = '') {
   const y = page === name ? panel.scrollTop : 0
   page = name
@@ -219,7 +230,7 @@ function display(name, title, html, cls = '') {
   panel.innerHTML =
     '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
   panel.scrollTop = y
-  panel.querySelector('.close').focus({ preventScroll: true })
+  if(name!=='fight'&&!matchMedia('(pointer: coarse)').matches)panel.querySelector('.close').focus({ preventScroll: true })
   selected = null
   $('#tip').style.display = 'none'
 }
@@ -272,7 +283,7 @@ function menu(name) {
             ),
           )
           .join('') +
-        actions(go('oven') + go('kiln') + go('board')),
+        actions(go('oven') + go('kiln') + go('loom')+go('still')+go('board')),
     )
   } else if (name === 'Map') {
     display(
@@ -285,7 +296,7 @@ function menu(name) {
     )
     draw($('#city'), p, view.yaw, task(s)[0], path, true)
   } else if (name === 'Journal') {
-    let html = ''
+    let html = feud.journal()
     for (const id of ['main', 'nia', 'rufus', 'orders']) {
       const t = task(s, id)
       if (!t) {
@@ -349,7 +360,7 @@ function menu(name) {
         actions(
           btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
             btn('Reset camera', 'reset') +
-            btn('New game', 'new'),
+            btn('New game', 'new')+btn('What really happened','history'),
         ),
     )
   }
@@ -366,7 +377,7 @@ function talk(n) {
   const name = n.name,
     id = n.id
   let html = '<small>' + n.job + '</small>'
-  if(n.type==='land'){html='<p>'+n.job+'</p>'+actions(btn('Return to the street','close'))}else if (n.type === 'trade') {
+  if(n.type==='gather'){html=btn('Gather '+items[n.job][0],'gather')}else if(n.type==='land'){html='<p>'+n.job+'</p>'+actions(btn('Return to the street','close'))}else if (n.type === 'trade') {
     html += '<h2>Market · ' + s.gold + ' denarii</h2><small>Upgrades take effect immediately.</small>'
     for (const [k, [label, cost, desc]] of Object.entries(upgrades)) {
       html += row(
@@ -441,19 +452,27 @@ function talk(n) {
           go(id === 'flavia' ? 'rufus' : 'flavia')
     }
   }
+  const m=mission(s)
+  if(m?.site===id){
+    const story=feud.card(m,true)+'<hr>'
+    html=s.track==='watch'?story+html:html+'<hr>'+story
+  }
   display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
 }
 function stop() {
+  planned=null
+  document.body.classList.remove('moving')
   repeat = null
   $('#repeat').hidden = true
   path = []
   pending = work = null
   $('#progress').style.display = 'none'
 }
-function travel(dest) {
+function travel(dest,key=null) {
   close()
   stop()
   if (!dest) return
+  planned=key
   path = route(p, dest, view.yaw)
   if (!path) {
     stop()
@@ -464,12 +483,14 @@ function travel(dest) {
   selected = null
   $('#tip').style.display = 'none'
   if (!path.length && !pending) return
+  document.body.classList.add('moving')
   sound([295], 0.14)
 }
 function startWork(n, key) {
   close()
   stop()
   const making = n.type === 'craft'
+  document.body.classList.add('moving')
   work = { ...n, key, time: 0, duration: making ? 1.15 : Math.max(0.55, 1.7 - 0.14 * level(s.xp.Harvest)) }
   const el = $('#progress')
   el.innerHTML = (making ? 'Making ' : 'Gathering ') + items[key][0] + bar(0, 1)
@@ -479,16 +500,22 @@ function startWork(n, key) {
 }
 function arrive() {
   save()
+  document.body.classList.remove('moving')
   if (!pending) return
   const n = pending
   pending = null
   view.face(n, p)
-  if (n.type === 'gather') startWork(n, n.job)
+  if (n.type === 'gather'&&s.track==='watch'&&mission(s)?.site===n.id&&has(s,mission(s).need))talk(n)
+  else if (n.type === 'gather') startWork(n, n.job)
+  else if(planned)startWork(n,planned)
   else talk(n)
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if(a==='advance')return act(s.track==='watch'?'guide':'visit '+s.track)
+  if(feud.handle(a,k))return
   switch (a) {
+    case 'cancel':stop();save();break
     case 'again':
       if (repeat) startWork(repeat, repeat.key)
       break
@@ -533,6 +560,7 @@ function act(value) {
         talk(person)
       }
       break
+    case 'gather':startWork(person,person.job);break
     case 'craft':
       startWork(person, k)
       break
@@ -570,6 +598,7 @@ document.addEventListener('click', (e) => {
   if (e.target === veil) close()
   if (e.target.id === 'city') travel(mapTarget(e.target, e))
   if (!b) return
+  if(b.id==='advance'&&(path.length||work)){stop();save();return}
   if (b.dataset.open) {
     stop()
     menu(b.dataset.open)
@@ -604,7 +633,7 @@ canvas.onpointermove = (e) => {
         gap = Math.hypot(a[0] - b[0], a[1] - b[1])
       if (lastGap) view.zoom((lastGap - gap) * 0.06)
       lastGap = gap
-    } else if (moved || Math.hypot(dx, dy) > 5) {
+    } else if (moved || Math.hypot(dx, dy) > (e.pointerType==="touch"?11:5)) {
       moved = true
       view.orbit(dx, dy)
       pointers.set(e.pointerId, [x, y])
@@ -628,7 +657,18 @@ canvas.onpointermove = (e) => {
 }
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId)
-  if (!moved) travel(view.pick(e.clientX, e.clientY))
+  if(!moved){
+    let target=view.pick(e.clientX,e.clientY)
+    if(e.pointerType==='touch'&&!target?.id){
+     let best=25
+     for(const n of nodes){
+       const [x,y,z]=view.screen(n,1)
+       const d=Math.hypot(e.clientX-x,e.clientY-y)
+       if(d<best&&z>0&&z<1){best=d;target=n}
+     }
+    }
+    travel(target)
+  }
 }
 canvas.onpointercancel = (e) => pointers.delete(e.pointerId)
 canvas.onpointerleave = () => {
@@ -663,7 +703,7 @@ let last = performance.now(),
   mapState = '',
   paint = 0
 function loop(t) {
-  if (page && t - paint < 65) {
+  if (t - paint < (page ? 180 : innerWidth<720?30:0)) {
     requestAnimationFrame(loop)
     return
   }
@@ -710,7 +750,7 @@ function loop(t) {
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }
-  const id = task(s)[0],
+  const id = $('#labels button')?.dataset.go || task(s)[0],
     hash = [p.x, p.z, id, view.yaw, path.length].join()
   if (hash !== mapState) {
     draw(mini, p, view.yaw, id, path)
@@ -718,7 +758,8 @@ function loop(t) {
   }
   requestAnimationFrame(loop)
 }
-addEventListener('pagehide', save)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
+addEventListener('pagehide',save)
 hud()
 save()
 log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')

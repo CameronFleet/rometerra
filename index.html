@@ -2,13 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
     <title>Via Sacra • Rome, 49 BC</title>
     <link rel="icon" href="data:," />
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
     </script>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="phone.css" />
   </head>
   <body style="margin: 0; overflow: hidden">
     <canvas id="world" style="width: 100vw; height: 100dvh"></canvas>
@@ -17,8 +17,10 @@
       <button id="profile" data-open="Skills" aria-label="Character and skills">
         <span id="face"></span><span id="info"></span>
       </button>
-      <button id="quest" data-open="Journal"></button>
+
     </header>
+    <div id="trail"><button id="quest" data-open="Journal"></button><button id="advance" class="primary"></button></div>
+    <div id="warning" hidden>Storage blocked · progress is temporary</div>
     <div id="place">
       <div id="district"></div>
       <small>ROME &nbsp; • &nbsp; 49 BC</small>

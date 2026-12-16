@@ -750,7 +750,8 @@ export function city(scene) {
     const mesh = batch(g)
     mesh.geometry.computeBoundingBox()
     const h = mesh.geometry.boundingBox.max.y
-    if (s) pickable(k, g, w + 0.3, h, d + 0.3)
+    if(s?.type==='land'){mesh.name=k;picks.push(mesh)}
+    else if (s) pickable(k, g, w + 0.3, h, d + 0.3)
     if (!backdrop.includes(o) || (Math.abs(x) < 34 && Math.abs(z) < 55)) {
       spot(scene, x, z, w * 1.68 + 1, d * 1.66 + 1)
       if (s) {
