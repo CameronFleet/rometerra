@@ -41,7 +41,7 @@ try {
   await shot('merchant')
   await page.tap('#counter')
   const s = await state()
-  assert.ok(s.bag[q.item] === 1 && s.gold < 12)
+  assert.ok(s.bag[q.item] === 1 && s.gold === 11 && s.asses > 0)
   await page.tap('#radar')
   await page.tap('[data-act="go baths"]')
   await page.tap('[data-act=shorten]')

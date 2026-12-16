@@ -331,8 +331,26 @@ export function createView(canvas, state) {
     locals.forEach((a, i) => {
       const e = turf[i],
         d = state.kit.fallen[i]
-      a.g.visible = a.shade.visible = !d && !fight
-      a.ring.visible = a.purse.visible = !!d && !d.rest && !fight
+      if (!d) a.fall = 0
+      else if (!a.wasDown && !initial) a.fall = 0.6
+      a.wasDown = !!d
+      a.fall = Math.max(0, (a.fall || 0) - dt)
+      a.g.rotation.x = d ? -1.47 * (1 - a.fall / 0.6) : 0
+      if (a.fall && !a.fading) {
+        a.g.traverse((m) => {
+          if (m.material) {
+            m.material = m.material.clone()
+            m.material.transparent = true
+          }
+        })
+        a.fading = true
+      }
+      if (a.fading)
+        a.g.traverse((m) => {
+          if (m.material) m.material.opacity = d ? Math.min(1, a.fall * 5) : 1
+        })
+      a.g.visible = a.shade.visible = (!d || a.fall > 0) && !fight
+      a.ring.visible = a.purse.visible = !!d && !a.fall && !d.rest && !fight
       if (Math.hypot(p.x - e.x, p.z - e.z) > 32) return
       a.ring.scale.setScalar(1 + 0.1 * Math.sin(t * 4))
       a.purse.rotation.y = t

@@ -8,7 +8,7 @@ test('homes, temple and inn exchanges consume stock only on success', () => {
   assert.ok(shops.length > objects.filter((q) => q.kind === 'house').length * 0.8)
   for (const home of ['Temple', 'Domus', 'Insula', 'Tavern']) assert.ok(shops.some((q) => q.name === home))
   assert.ok(visitHome(s, 'Tavern'))
-  assert.equal(s.gold, 0)
+  assert.deepEqual([s.gold,s.asses],[11,11]); s.gold=s.asses=0
   assert.ok(!visitHome(s, 'Tavern'))
   const base = fighter(s).max
   consume(s, 'stew')
@@ -56,7 +56,7 @@ test('the mantle earns a premium on crafted goods only', () => {
   s.bag = { clay: 1, lamp: 1 }
   assert.ok(trade(s, 'cloak'))
   assert.ok(trade(s, 'clay'))
-  assert.equal(s.gold, 2)
+  assert.equal(s.asses, 2)
   assert.ok(trade(s, 'lamp'))
-  assert.equal(s.gold, 19)
+  assert.equal(s.gold, 17)
 })

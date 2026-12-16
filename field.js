@@ -1,4 +1,4 @@
-import { consume } from './game.js'
+import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
 import { strike, fighter, interval, gangs, approach } from './brawl.js'
 import { drop, collect, equipment, equip } from './kit.js'
@@ -40,8 +40,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           if (message) {
             save()
             hud()
-            sound([588, 786, 988])
-            notify(message + ' · Inventory')
+            sound('coin')
+            notify(message + (s.kit.wins <= 2 ? ' · Loaf included · Tap Eat' : ' · Inventory'))
           }
           return
         }
@@ -49,7 +49,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
         s.meal = 0
         save()
         hud()
-        const max = 4 + 2 * e.level
+        const gap = Math.max(0, e.level - level(s.xp.Brawling) - 1)
+        const max = 4 + 2 * e.level + gap * 3
         battle = {
           e,
           you,
@@ -57,9 +58,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           foe: {
             max,
             hp: max,
-            accuracy: 8 + e.level,
-            defence: 5 + e.level,
-            hit: 2 + Math.floor(e.level / 2),
+            accuracy: 8 + e.level + gap * 4,
+            defence: 5 + e.level + gap * 2,
+            hit: 2 + Math.floor(e.level / 2) + gap * 2,
           },
           clock: 0,
           tick: 0,
@@ -84,12 +85,11 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     const tag = document.createElement('em')
     tag.className = dmg ? '' : 'miss'
     tag.textContent = dmg
-    const [x, y] = view.screen(attack ? b.e : p, 1.8)
-    tag.style.left = x - 20 + 'px'
-    tag.style.top = y - 20 + 'px'
+    tag.victim = attack ? b.e : p
+    tag.other = attack ? p : b.e
     layer.append(tag)
     setTimeout(() => tag.remove(), 1000)
-    sound(dmg ? [112, 86] : [196], 0.15)
+    sound(dmg ? 'hit' : 'miss')
     if (attack) s.xp.Brawling += dmg * 2
     if (!b.foe.hp) {
       drop(s.kit, b.e)
@@ -117,13 +117,19 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     if (hp !== null) el.querySelector('b').style.width = 100 * hp + '%'
   }
   function position() {
+    for (const tag of layer.querySelectorAll('em')) {
+      const [x, y] = view.screen(tag.victim, 1.45)
+      const [other] = view.screen(tag.other, 1.45)
+      tag.style.left = x - 20 + (x > other ? 19 : -19) + 'px'
+      tag.style.top = y - 18 + 'px'
+    }
     const now = Date.now()
     const occupied = []
     const compact = view.overhead && !battle
     hero.hidden = !battle
     if (battle) {
       const [x, y] = view.screen(p, 2.7)
-      place(hero, x, y, 'Lucius · ' + battle.hp, battle.hp / battle.you.max, 'mark self')
+      place(hero, x, y, battle.hp + ' HP', battle.hp / battle.you.max, 'mark self')
       occupied.push([x, y])
     }
     for (const e of turf) {
@@ -153,29 +159,54 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       for (const [u, v] of occupied) if (Math.abs(u - x) < 119 && Math.abs(v - y) < 46) y = v - 48
       occupied.push([x, y])
       const foe = battle?.e === e ? battle.foe : null
-      if (d) place(el, x, y, d.rarity + ' · Take', null, 'mark purse ' + d.rarity)
-      else
+      if (d) {
+        const gear = equipment[d.item]
         place(
           el,
           x,
           y,
-          e.role + ' · ' + e.level,
+          gear
+            ? gear.name + ' +' + (gear.defence || gear.hit) + (gear.defence ? ' def' : ' hit')
+            : d.coins + ' denarii · Take',
+          null,
+          'mark purse ' + d.rarity,
+        )
+      } else
+        place(
+          el,
+          x,
+          y,
+          e.role + ' · Lv ' + e.level,
           foe ? foe.hp / foe.max : 1,
           'mark ' + (e.side ? 'blue' : 'red'),
         )
     }
   }
   function pick(x, y, hold = false) {
+    const matches = []
     for (const e of turf) {
       const el = labels[e.key]
       if (el.hidden) continue
       const r = el.getBoundingClientRect()
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        matches.length = 0
+        matches.push(e)
+        break
+      }
       const [u, v] = view.screen(e, loot(e) ? 0.35 : 1.35)
-      if (
-        !(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) &&
-        Math.hypot(x - u, y - v) > (el.classList.contains('stamp') ? 12 : 32)
+      if (Math.hypot(x - u, y - v) <= (el.classList.contains('stamp') ? 12 : 32)) matches.push(e)
+    }
+    if (matches.length > 1) {
+      display(
+        'inspect',
+        'Choose a target',
+        matches
+          .map((e) => btn(loot(e) ? 'Take purse' : e.role + ' · Lv ' + e.level, 'target ' + e.key))
+          .join(''),
       )
-        continue
+      return true
+    }
+    for (const e of matches) {
       if (hold) {
         stop()
         const d = loot(e)
@@ -240,8 +271,18 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     return true
   }
   return {
+    get battle() {
+      return battle
+    },
     snack(k) {
       return consume(s, k, battle)
+    },
+    overlaps(x, y) {
+      return labels.some((el) => {
+        if (el.hidden) return false
+        const r = el.getBoundingClientRect()
+        return x > r.left - 48 && x < r.right + 48 && y > r.top && y < r.bottom + 36
+      })
     },
     position,
     handle,

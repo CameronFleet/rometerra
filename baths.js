@@ -83,7 +83,7 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
         '</p>' +
         actions(
           step === 3
-            ? btn('Warn the families · Two tonics', 'trace 4', true) + btn('Sell it · 20 denarii', 'trace 5')
+            ? btn('Warn the families', 'trace 4', true) + btn('Sell the list', 'trace 5')
             : btn(action, 'trace ' + (step + 1), true),
         ),
     )

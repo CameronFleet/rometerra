@@ -590,3 +590,86 @@ body[data-size]:not([data-size='M']) section :is(p, small, b, button.action) {
   transition: none !important;
   animation-duration: 1ms !important;
 }
+#health {
+  position: fixed;
+  top: calc(var(--top) + 67px);
+  left: 19px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #291f1e;
+  min-width: 114px;
+  color: white;
+  text-align: center;
+  font-weight: 660;
+  font-size: 11px;
+  line-height: 19px;
+  pointer-events: none;
+}
+#health i {
+  position: absolute;
+  inset: 0;
+  background: #91412d;
+  transition: width 0.2s;
+}
+#health span {
+  position: relative;
+}
+.inside #health {
+  display: none;
+}
+.duel #health {
+  top: calc(var(--top) + 73px);
+}
+#stamp {
+  position: fixed;
+  top: 28%;
+  left: 50%;
+  translate: -50%;
+  background: #271914f5;
+  color: #ffd793;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 9px;
+  z-index: 7;
+  pointer-events: none;
+  width: max-content;
+  max-width: 93vw;
+  box-shadow: 0 4px 20px #1a090638;
+}
+#stamp[hidden] {
+  display: none;
+}
+#stamp svg {
+  width: 48px;
+  height: 48px;
+  background: #923119;
+  padding: 5px;
+  border-radius: 50%;
+  border: 2px solid #de9136;
+}
+#stamp small {
+  display: block;
+  color: white;
+}
+.mark:is(.blue, .red):not(.stamp) span:before {
+  content: '';
+  background: #ffe7aa;
+  display: inline-block;
+  width: 9px;
+  height: 12px;
+  margin-right: 3px;
+  vertical-align: middle;
+  clip-path: polygon(44% 100%, 55% 64%, 14% 52%, 0 31%, 44% 0, 48% 30%, 81% 10%, 100% 42%, 68% 63%, 67% 100%);
+}
+.mark.blue:not(.stamp) span:before {
+  clip-path: polygon(50% 0, 100% 19%, 88% 73%, 50% 100%, 12% 73%, 0 19%);
+}
+#turf .mark:not(.stamp) span {
+  font-size: 11px;
+  line-height: 14px;
+}
+#turf .purse span {
+  border: 1px solid #f3b35a;
+}

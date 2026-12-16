@@ -1,3 +1,6 @@
+import { score } from './audio.js'
+import { money, pay, coins, retail } from './game.js'
+import { fighter } from './brawl.js'
 import { equipment, equip } from './kit.js'
 import { field } from './field.js'
 import { zones, zoneAt, shopAt, shops } from './world.js'
@@ -69,7 +72,7 @@ counter.hidden = true
 document.body.append(counter)
 let nearby = null
 function shopPrice(item) {
-  return price(s, item) + 2
+  return retail(s, item)
 }
 function shopSync() {
   const shop = shopAt(p)
@@ -78,8 +81,10 @@ function shopSync() {
     counter.hidden = !shop
     if (shop)
       counter.textContent = !shop.item
-        ? shop.job
-        : 'Buy ' + items[shop.item][0] + ' · ' + shopPrice(shop.item) + ' d'
+        ? shop.name === 'Tavern'
+          ? 'Fish stew · ' + coins(retail(s, 'stew'))
+          : shop.job
+        : 'Buy ' + items[shop.item][0] + ' · ' + coins(shopPrice(shop.item))
   }
 }
 let planned = null
@@ -90,8 +95,7 @@ let path = [],
   work = null,
   page = '',
   person = null,
-  noticeTimer,
-  audio
+  noticeTimer
 let view
 try {
   view = createView(canvas, s)
@@ -111,25 +115,65 @@ function save() {
   }
   $('#warning').hidden = storage
 }
-function sound(notes = [440], duration = 0.23) {
-  if (!s.sound || !window.AudioContext) return
-  try {
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') audio.resume()
-    notes.forEach((hz, i) => {
-      const a = audio.createOscillator(),
-        gain = audio.createGain(),
-        t = audio.currentTime + i * 0.092
-      a.type = 'triangle'
-      a.frequency.value = hz
-      gain.gain.setValueAtTime(0.0001, t)
-      gain.gain.exponentialRampToValueAtTime(0.062, t + 0.012)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-      a.connect(gain).connect(audio.destination)
-      a.start(t)
-      a.stop(t + duration)
-    })
-  } catch {}
+const audio = score(s),
+  sound = audio.play
+let lastCoins = money(s),
+  previousXP = { ...s.xp },
+  stampTimer,
+  coinFrame
+const stamp = document.createElement('div')
+stamp.id = 'stamp'
+stamp.hidden = true
+stamp.role = 'status'
+document.body.append(stamp)
+function celebrate() {
+  const cash = money(s),
+    label = $('#info label')
+  if (cash !== lastCoins) {
+    const from = lastCoins,
+      start = performance.now()
+    lastCoins = cash
+    sound('coin')
+    cancelAnimationFrame(coinFrame)
+    function count(t) {
+      const u = Math.min(1, Math.max(0, (t - start) / 440))
+      label.textContent = coins(Math.round(from + (cash - from) * u))
+      if (u < 1) coinFrame = requestAnimationFrame(count)
+    }
+    count(start)
+  }
+  const up = Object.keys(s.xp).filter((k) => level(s.xp[k]) > level(previousXP[k]))
+  previousXP = { ...s.xp }
+  if (!up.length) return
+  const k = up[0],
+    lv = level(s.xp[k])
+  const unlocked = Object.entries(recipes[k] || {}).find(([, r]) => r[0] === lv)
+  stamp.innerHTML =
+    icon(k) +
+    '<div><b>' +
+    up.map((x) => x + ' ' + level(s.xp[x])).join(' · ') +
+    '</b><small>' +
+    (unlocked ? items[unlocked[0]][0] + ' unlocked' : 'Lucius · Level ' + rank(s)) +
+    '</small></div>'
+  clearTimeout(stampTimer)
+  stamp.hidden = false
+  if (!document.body.classList.contains('still'))
+    stamp.animate([{ scale: 1.45, opacity: 0 }, { scale: 0.92 }, { scale: 1, opacity: 1 }], 260)
+  stampTimer = setTimeout(() => (stamp.hidden = true), 2400)
+  sound('level')
+}
+const health = document.createElement('div')
+health.id = 'health'
+document.body.append(health)
+function vitals() {
+  const b = duel.active() ? s.watch.board : patrol.battle
+  const max = b?.max || b?.you?.max || fighter(s).max,
+    hp = b?.hp ?? max
+  const text = hp + ' / ' + max + ' HP'
+  if (health.title !== text) {
+    health.title = text
+    health.innerHTML = '<i style="width:' + (100 * hp) / max + '%"></i><span>' + text + '</span>'
+  }
 }
 const menus = ['Inventory', 'Skills', 'Journal', 'Map', 'Settings']
 const keys = 'ISJMO'
@@ -190,6 +234,7 @@ const pulse = document.createElement('div')
 pulse.id = 'pulse'
 document.body.append(pulse)
 function feedback(x, y) {
+  sound('tap')
   if (navigator.vibrate) navigator.vibrate(9)
   if (!document.body.classList.contains('still')) {
     pulse.style.left = x + 'px'
@@ -239,8 +284,9 @@ function hud() {
     '</small></span>' +
     xpbar(total(s) / 3) +
     '<label>' +
-    s.gold +
-    ' denarii</label>'
+    (s.asses ? s.gold + ' d ' + s.asses + ' as' : coins(money(s))) +
+    '</label>'
+  celebrate()
   $('#quest').innerHTML = '<strong>' + t[1] + '</strong><span>' + direction(t) + '</span>'
   const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
@@ -278,7 +324,7 @@ function change(fn) {
     .join('  ·  ')
   if (bonus) log(result)
   notify(bonus || result)
-  sound(bonus ? [392, 494, 587, 784] : [523, 659], 0.46)
+  if (!bonus) sound([523, 659], 0.29)
   save()
   hud()
   return true
@@ -405,7 +451,7 @@ function purpose(k) {
   )
 }
 function menu(name) {
-  const cash = '<div class="balance">' + s.gold + ' denarii</div>'
+  const cash = '<div class="balance">' + coins(money(s)) + '</div>'
   if (name === 'Inventory') {
     display(
       name,
@@ -422,7 +468,7 @@ function menu(name) {
                 row(
                   k,
                   items[k][0] + ' × ' + n,
-                  purpose(k) + ' Sells for ' + price(s, k) + '.',
+                  purpose(k) + ' Sells for ' + coins(price(s, k)) + '.',
                   actions(
                     btn('Use', 'use ' + k, true) +
                       btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
@@ -585,7 +631,7 @@ function talk(n) {
   } else if (n.type === 'land') {
     html = '<p>' + n.job + '</p>' + actions(btn('Return to the street', 'close'))
   } else if (n.type === 'trade') {
-    html += '<h2>Market · ' + s.gold + ' denarii</h2><small>Upgrades take effect immediately.</small>'
+    html += '<h2>Market · ' + coins(money(s)) + '</h2><small>Upgrades take effect immediately.</small>'
     for (const [k, [label, cost, desc]] of Object.entries(upgrades)) {
       html += row(
         k,
@@ -599,7 +645,7 @@ function talk(n) {
       (Object.keys(s.bag).length
         ? Object.entries(s.bag)
             .map(([k, count]) =>
-              row(k, items[k][0] + ' × ' + count, '', btn('Sell · ' + price(s, k) + ' d', 'trade ' + k)),
+              row(k, items[k][0] + ' × ' + count, '', btn('Sell · ' + coins(price(s, k)), 'trade ' + k)),
             )
             .join('')
         : '<small>Come back with produce or wares to sell.</small>')
@@ -902,7 +948,7 @@ function act(value) {
         if (!change(() => visitHome(s, nearby.name)))
           notify(
             nearby.name === 'Tavern'
-              ? 'Bring 12 denarii'
+              ? 'Bring ' + coins(retail(s, 'stew'))
               : nearby.name === 'Temple' && s.laurel
                 ? 'Laurel active · ' + s.laurel + ' harvests'
                 : 'Bring a spare ' +
@@ -912,11 +958,11 @@ function act(value) {
       }
       const item = nearby.item,
         cost = shopPrice(item)
-      if (s.gold < cost) return notify('You need ' + cost + ' denarii.')
+      if (money(s) < cost) return notify('You need ' + coins(cost))
       change(() => {
-        s.gold -= cost
+        pay(s, -cost)
         s.bag[item] = (s.bag[item] || 0) + 1
-        return items[item][0] + ' × ' + s.bag[item] + ' · −' + cost + ' denarii'
+        return items[item][0] + ' × ' + s.bag[item] + ' · −' + coins(cost)
       })
       break
     }
@@ -978,6 +1024,7 @@ function act(value) {
       break
     case 'sound':
       s.sound = !s.sound
+      audio.mix()
       save()
       sound([440, 659])
       menu(page)
@@ -1049,6 +1096,7 @@ function act(value) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
+  if (b) sound('tap')
   if (b && navigator.vibrate) navigator.vibrate(6)
   if (e.target === veil) close()
   if (e.target.id === 'city') travel(mapTarget(e.target, e))
@@ -1265,7 +1313,10 @@ function loop(t) {
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
   if (!page) {
-    let remaining = dt * (s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
+    let remaining =
+      document.body.classList.contains('still') && path.length > 6
+        ? Infinity
+        : dt * (s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -1300,6 +1351,13 @@ function loop(t) {
   shopSync()
   bath.sync()
   view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
+  vitals()
+  if (playing)
+    audio.update(
+      s.bath.inside ? 'bath' : p.x < -82 ? 'river' : p.x > 52 ? 'lanes' : p.z > 33 ? 'garden' : 'forum',
+      !!path.length,
+      s.running,
+    )
   patrol.position()
   vendors(t)
   if (duel.active()) duel.position()
@@ -1322,7 +1380,14 @@ function loop(t) {
     el.style.left = Math.max(55, Math.min(innerWidth - 55, x)) + 'px'
     // Slide a nearby name above Lucius's head as the camera tracks past it.
     const offset = Math.max(0, Math.min(1, (120 - Math.abs(x - heroX)) / 50))
-    const top = y - Math.max(0, y - heroY) * offset
+    let top = y - Math.max(0, y - heroY) * offset
+    if (patrol.overlaps(x, top)) {
+      if (patrol.target || view.overhead) el.style.visibility = 'hidden'
+      else {
+        top -= 60
+        if (patrol.overlaps(x, top) || top < 152) el.style.visibility = 'hidden'
+      }
+    }
     el.style.top = top + 'px'
   }
   const id = $('#labels button')?.dataset.go || task(s)[0],
@@ -1343,7 +1408,9 @@ addEventListener('pagehide', () => {
 let erasing = false
 function settings() {
   return (
-    '<div class="prefs"><label>Text size <select id="textSize">' +
+    '<div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="100" value="' +
+    s.volume +
+    '"></label><label>Text size <select id="textSize">' +
     ['S', 'M', 'L']
       .map((x) => '<option ' + (x === s.size ? 'selected' : '') + '>' + x + '</option>')
       .join('') +
@@ -1358,7 +1425,10 @@ function settings() {
 }
 document.addEventListener('input', (e) => {
   const el = e.target
-  if (el.id === 'textSize') s.size = el.value
+  if (el.id === 'volume') {
+    s.volume = Number(el.value)
+    audio.mix()
+  } else if (el.id === 'textSize') s.size = el.value
   else if (el.id === 'motion') s.motion = el.value
   else if (el.id === 'zoom') view.zoom(Number(el.value) - view.distance)
   else return

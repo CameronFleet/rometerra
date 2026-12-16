@@ -93,7 +93,7 @@ test('insufficient supplies never spend money, items or XP', () => {
   assert.deepEqual(s, before)
   assert.ok(trade(s, 'grain'))
   assert.equal(s.bag.grain, 1)
-  assert.equal(s.gold, 14)
+  assert.deepEqual([s.gold,s.asses],[12,2])
 })
 test('corrupt locations and finished quest trackers recover on load', () => {
   for (const patch of [

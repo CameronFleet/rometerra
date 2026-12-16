@@ -61,6 +61,7 @@ export function drop(k, e, random = Math.random) {
   k.wins++
   k.fallen[e.key] = {
     item,
+    bread: k.wins <= 2,
     coins: 1 + Math.floor(random() * 3) + tier * 2,
     rarity: rare ? 'Rare' : item ? 'Uncommon' : 'Common',
   }
@@ -69,6 +70,7 @@ export function collect(s, e, now = Date.now()) {
   const k = s.kit,
     d = k.fallen[e.key]
   if (!d || d.rest) return false
+  if (d.bread === true) s.bag.bread = (s.bag.bread || 0) + 1
   let coins = d.coins
   let title = ''
   if (d.item) {

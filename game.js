@@ -49,7 +49,7 @@ export const upgrades = {
   pads: ['Quilted tunic', 245, 'Start each street with seven extra HP.'],
   basket: ['Reed panniers', 35, 'Gather four at a time instead of two.'],
   sandals: ['Winged sandals', 50, 'Travel 35% faster.'],
-  cloak: ['Tyrian mantle', 90, 'Earn one extra denarius per crafted item sold to Titus.'],
+  cloak: ['Tyrian mantle', 90, 'Earn one extra denarius per fine craft sold to Titus.'],
 }
 export const skills = {
   Brawling: 'Fight or counter in the streets. Gain health every level and strength every third level.',
@@ -65,6 +65,7 @@ export const skills = {
 export function fresh() {
   return {
     version: 2,
+    asses: 0,
     played: 0,
     tips: 0,
     size: 'M',
@@ -112,8 +113,10 @@ export function restore(raw, fallback = fresh()) {
       // A neighbour now occupies a formerly open save tile.
       if (Object.values(residents).some(([, x, z]) => s.x === x && s.z === z)) Object.assign(s, nearest(s))
     }
-    for (const k of ['played', 'tips', 'size', 'motion', 'volume']) s[k] ??= fresh()[k]
+    for (const k of ['asses', 'played', 'tips', 'size', 'motion', 'volume']) s[k] ??= fresh()[k]
     if (
+      !count(s.asses) ||
+      s.asses > 15 ||
       !count(s.played) ||
       !count(s.tips) ||
       !['S', 'M', 'L'].includes(s.size) ||
@@ -202,9 +205,29 @@ export function restore(raw, fallback = fresh()) {
 export const level = (xp) => 1 + Math.floor(Math.sqrt(xp / 20))
 export const total = (s) => Object.values(s.xp).reduce((a, b) => a + b, 0)
 export const rank = (s) => level(total(s) / 3)
+// Store change separately to preserve whole denarius saves and campaign payments.
+export const money = (s) => s.gold * 16 + s.asses
+export function pay(s, delta) {
+  const balance = money(s) + delta
+  if (balance < 0) return false
+  s.gold = Math.floor(balance / 16)
+  s.asses = balance % 16
+  return true
+}
+export function coins(n) {
+  const d = Math.floor(n / 16),
+    a = n % 16
+  return (
+    [d ? d + (d === 1 ? ' denarius' : ' denarii') : '', a ? a + (a === 1 ? ' as' : ' asses') : '']
+      .filter(Boolean)
+      .join(' · ') || '0 asses'
+  )
+}
+const market = { bread: 1, stew: 4, water: 1, herbs: 2, flax: 2, fish: 3, olives: 2, grain: 2, clay: 2 }
 export const price = (s, k) =>
-  Math.ceil(items[k][1] * (1 + (level(s.xp.Oratory) - 1) * 0.1)) +
-  (s.gear.includes('cloak') && jobFor(k) ? 1 : 0)
+  Math.ceil((market[k] || items[k][1] * 16) * (1 + (level(s.xp.Oratory) - 1) * 0.1)) +
+  (s.gear.includes('cloak') && jobFor(k) && !market[k] ? 16 : 0)
+export const retail = (s, k) => price(s, k) + 1
 export const has = (s, cost) => Object.entries(cost).every(([k, n]) => (s.bag[k] || 0) >= n)
 export const list = (cost) =>
   Object.entries(cost)
@@ -243,7 +266,7 @@ export function trade(s, k) {
   if (!s.bag[k]) return false
   const n = price(s, k)
   add(s, k, -1)
-  s.gold += n
+  pay(s, n)
   return 'Sold ' + items[k][0]
 }
 export const story = [
@@ -467,10 +490,9 @@ export function consume(s, k, battle) {
 }
 export function visitHome(s, name) {
   if (name === 'Tavern') {
-    if (s.gold < 12) return false
-    s.gold -= 12
+    if (!pay(s, -retail(s, 'stew'))) return false
     add(s, 'stew', 1)
-    return 'Fish stew · −12 denarii'
+    return 'Fish stew · −' + coins(retail(s, 'stew'))
   }
   if (name === 'Temple' && spare(s, 'lamp') && !s.laurel) {
     add(s, 'lamp', -1)

@@ -124,7 +124,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       layer.append(el)
       el.onanimationend = () => el.remove()
       view.blow(from, to, damage)
-      sound(damage ? [132, 92] : [211], 0.09)
+      sound(damage ? 'hit' : 'miss')
       if (from === -1 && damage)
         message.textContent = 'Brawling +' + damage + ' XP · ' + s.xp.Brawling + ' XP earned'
     }
@@ -145,7 +145,10 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     for (const el of layer.querySelectorAll('em')) {
       const who = b.foes[el.dataset.to] || p
       const [u, v] = view.screen(who, 1.9)
-      el.style.left = Math.round(u - 20) + 'px'
+      el.style.left =
+        Math.round(
+          u - 20 + (u > view.screen(who === p ? b.foes[target] || b.foes[0] : p, 1.9)[0] ? 17 : -17),
+        ) + 'px'
       el.style.top = Math.round(v - 20) + 'px'
     }
     const pts = [...b.foes, p].map((q) => view.screen(q, 2.75))
