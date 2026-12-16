@@ -1,323 +1,726 @@
-import {createView} from './view.js'
-import {sites,route,distance,district,nearest,nodes} from './world.js'
-import {fresh,restore,saveKey,level,total,rank,items,skills,recipes,upgrades,price,trade,has,list,gather,craft,task,options,finish,ending,story,sides} from './game.js'
-import {draw,mapTarget} from './map.js'
-import {icon} from './icons.js'
-const $=selector=>document.querySelector(selector)
-const canvas=$('#world'),veil=$('#veil'),panel=$('section'),mini=$('#radar canvas')
-let s,storage=true
-try{s=restore(localStorage.getItem(saveKey))}catch{s=fresh();storage=false}
-const p={x:s.x,z:s.z}
-let repeat=null
-let path=[],pending=null,selected=null,work=null,page='',person=null,noticeTimer,audio
+import { createView } from './view.js'
+import { sites, route, distance, district, nearest, nodes } from './world.js'
+import {
+  fresh,
+  restore,
+  saveKey,
+  level,
+  total,
+  rank,
+  items,
+  skills,
+  recipes,
+  upgrades,
+  price,
+  trade,
+  has,
+  list,
+  gather,
+  craft,
+  task,
+  options,
+  finish,
+  ending,
+  story,
+  sides,
+} from './game.js'
+import { draw, mapTarget } from './map.js'
+import { icon } from './icons.js'
+const $ = (selector) => document.querySelector(selector)
+const canvas = $('#world'),
+  veil = $('#veil'),
+  panel = $('section'),
+  mini = $('#radar canvas')
+let s,
+  storage = true
+try {
+  s = restore(localStorage.getItem(saveKey))
+} catch {
+  s = fresh()
+  storage = false
+}
+const p = { x: s.x, z: s.z }
+let repeat = null
+let path = [],
+  pending = null,
+  selected = null,
+  work = null,
+  page = '',
+  person = null,
+  noticeTimer,
+  audio
 let view
-try{view=createView(canvas,s)}catch(error){
- veil.hidden=false;panel.innerHTML='<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
- throw error
+try {
+  view = createView(canvas, s)
+} catch (error) {
+  veil.hidden = false
+  panel.innerHTML =
+    '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
+  throw error
 }
-function save(){
- try{
-  Object.assign(s,nearest(p))
-  localStorage.setItem(saveKey,JSON.stringify(s));storage=true
- }catch{storage=false}
- if(!storage)$('#log').textContent='Storage unavailable • progress is temporary'
-}
-function sound(notes=[440],duration=.23){
- if(!s.sound||!window.AudioContext)return
- try{
- audio??=new AudioContext()
- if(audio.state==='suspended')audio.resume()
- notes.forEach((hz,i)=>{
-  const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.092
-  a.type='triangle';a.frequency.value=hz
-  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.062,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
-  a.connect(gain).connect(audio.destination);a.start(t);a.stop(t+duration)
- })
- }catch{}
-}
-const menus={Inventory:'bag',Skills:'medal',Journal:'scroll',Map:'map',Settings:'gear'}
-const keys='ISJMO'
-$('nav').innerHTML=Object.entries(menus).map(([label,key],i)=>'<button data-open="'+label+'" title="'+label+' ('+keys[i]+')">'+icon(key)+'<span>'+label+'</span></button>').join('')
-$('#face').innerHTML=icon('portrait')
-const diamond='<i class="diamond"><b>!</b></i>'
-const coin=n=>icon('coin')+n
-const bar=(n,max)=>'<div class="bar"><i style="width:'+100*n/max+'%"></i></div>'
-function xpbar(xp){
- const lv=level(xp),prev=20*(lv-1)**2
- return bar(xp-prev,20*lv*lv-prev)
-}
-function hud(){
- const t=task(s)
- $('#info').innerHTML='<span>Lucius <small>Lv. '+rank(s)+'</small></span>'+xpbar(total(s)/3)+'<label>'+coin(s.gold)+'</label>'
- $('#quest').innerHTML=diamond+'<strong>'+t[1]+'</strong><span>'+t[2]+'</span>'
- const ids=s.step===6&&s.track==='main'?['flavia','rufus']:[t[0]]
- $('#labels').innerHTML=ids.map(id=>'<button data-go="'+id+'">'+diamond+(id==='board'?'Notices':sites[id].name)+'</button>').join('')
-}
-function log(msg){
- const el=$('#log')
- const row=document.createElement('div');row.textContent=msg;el.append(row)
- while(el.children.length>2)el.firstChild.remove()
-}
-function notify(msg){
- clearTimeout(noticeTimer)
- const el=$('#notice')
- el.textContent=msg;el.style.opacity=1
- noticeTimer=setTimeout(()=>el.style.opacity=0,2900)
- log(msg)
-}
-function change(fn){
- const before=rank(s),xp={...s.xp}
- const result=fn()
- if(!result)return false
- const up=Object.keys(xp).find(k=>level(xp[k])<level(s.xp[k]))
- const bonus=[rank(s)>before?'Lucius reached level '+rank(s):'',up?up+' level '+level(s.xp[up]):''].filter(Boolean).join('  ·  ')
- if(bonus)log(result)
- notify(bonus||result);sound(bonus?[392,494,587,784]:[523,659],.46)
- save();hud();return true
-}
-const btn=(text,action,primary=false,enabled=true)=>'<button class="action '+(primary?'primary':'')+'" data-act="'+action+'" '+(enabled?'':'disabled')+'>'+text+'</button>'
-const row=(image,title,desc,action='')=>'<div class="row">'+(image?icon(image):'')+'<div><b>'+title+'</b><small>'+desc+'</small></div>'+action+'</div>'
-const actions=html=>'<div class="actions">'+html+'</div>'
-const go=id=>btn(sites[id].name,'go '+id)
-const goItem=k=>nodes.find(n=>n.job===k)?.id||(recipes.Cooking[k]?'oven':'kiln')
-const needs=cost=>Object.entries(cost).map(([k,n])=>'<button class="action" data-go="'+goItem(k)+'">'+items[k][0]+' '+(s.bag[k]||0)+'/'+n+' ↗</button>').join('')
-function display(name,title,html,cls=''){
- const y=page===name?panel.scrollTop:0
- page=name;veil.hidden=false;panel.className=cls
- panel.innerHTML='<button class="close" aria-label="Close" data-act="close">×</button><h1>'+title+'</h1><hr>'+html
- panel.scrollTop=y;panel.querySelector('.close').focus({preventScroll:true})
- selected=null;$('#tip').style.display='none'
-}
-function close(){
- page='';veil.hidden=true;person=null
-}
-function menu(name){
- const cash='<div class="balance">'+coin(s.gold)+' denarii</div>'
- if(name==='Inventory'){
-  display(name,'Inventory',cash+(Object.keys(s.bag).length?Object.entries(s.bag).map(([k,n])=>row(k,items[k][0]+' × '+n,items[k][2]+' Sells for '+price(s,k)+'.',btn('Find','go '+goItem(k)))).join(''):'<p>Your satchel is empty. Gather water from the fountain or harvest wheat in the gardens.</p>')+
-  '<h2>Equipment</h2>'+(s.gear.length?s.gear.map(k=>row(k,upgrades[k][0],upgrades[k][2])).join(''):'<small>Titus sells permanent upgrades at the market.</small>')+actions(btn('Visit Titus','go titus',true)+go('water')))
- }else if(name==='Skills'){
-  display(name,'Lucius · Level '+rank(s),'<small>'+total(s)+' / '+60*rank(s)**2+' total XP to the next civic level</small>'+xpbar(total(s)/3)+Object.entries(skills).map(([k,desc])=>row(k,k+' · Level '+level(s.xp[k]),s.xp[k]+' / '+20*level(s.xp[k])**2+' XP'+xpbar(s.xp[k])+desc)).join('')+actions(go('oven')+go('kiln')+go('board')))
- }else if(name==='Map'){
-  display(name,'City map','<canvas id="city" width="1350" height="1100"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">'+nodes.map(n=>go(n.id)).join('')+'</div>','wide')
-  draw($('#city'),p,view.yaw,task(s)[0],path,true)
- }else if(name==='Journal'){
-  let html=''
-  for(const id of ['main','nia','rufus','orders']){
-   const t=task(s,id)
-   if(!t){html+='<h2>✓ '+(id==='main'?'A City Divided':sides[id][0])+'</h2><small>'+(id==='main'?ending(s):sides[id][2])+'</small>';continue}
-   let hints=''
-   for(const k in t[5]){
-    const recipe=recipes.Cooking[k]||recipes.Pottery[k]
-    if(recipe)hints+='<small>'+items[k][0]+' · '+list(recipe[1])+'</small>'+actions(Object.keys(recipe[1]).map(i=>go(goItem(i))).join('')+go(goItem(k)))
-   }
-   html+='<h2>'+(id===s.track?'◆ ':'')+t[1]+'</h2><small>'+({main:'Story · '+s.step+' of '+story.length+' steps completed',nia:'Ferry errand',rufus:'Courier errand',orders:s.orders+' contracts filled'})[id]+'</small><p>'+t[2]+'</p>'+(t[5]?actions(needs(t[5])):'')+hints+actions(btn('Visit '+sites[t[0]].name,'visit '+id,true)+(id==='main'&&s.step===6?go('rufus'):'')+(s.track!==id?btn('Track','track '+id):''))+'<hr>'
+function save() {
+  try {
+    Object.assign(s, nearest(p))
+    localStorage.setItem(saveKey, JSON.stringify(s))
+    storage = true
+  } catch {
+    storage = false
   }
-  display(name,'Quest journal',html)
- }else if(name==='Settings'){
-  display(name,'Via Sacra','<small>ROME  ·  JANUARY 49 BC</small><p>Pompey has fled the city. You are Lucius, a courier with a stake in the price of bread.</p><h2>How to play</h2><p>Click or tap to travel and interact. Drag to orbit. Scroll or pinch to zoom. Select the gold marker to meet your contact.</p><p>Open the journal for recipes and directions. Select a map label to walk straight to a destination.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>'+(storage?'Progress saves automatically in this browser.':'Storage is blocked. Progress is temporary.')+'</small>'+actions(btn('Sound '+(s.sound?'on':'off'),'sound')+btn('Reset camera','reset')+btn('New game','new')))
- }
+  if (!storage) $('#log').textContent = 'Storage unavailable • progress is temporary'
 }
-const remarks={flavia:'A clerk is just a person who knows where the spare key is.',rufus:'Every road out of Rome is suddenly very popular.',nia:'Sixteen crossings yesterday. Not one passenger coming back.',gaius:'A dropped pot sings one clear note. That’s how I know when the apprentices are awake.',livia:'When the Senate sits late we sell out of honey cakes. Make of that what you will.'}
-function talk(n){
- person=n
- const name=n.name,id=n.id
- let html='<small>'+n.job+'</small>'
- if(n.type==='trade'){
-  html+='<h2>Market · '+s.gold+' denarii</h2><small>Upgrades take effect immediately.</small>'
-  for(const [k,[label,cost,desc]] of Object.entries(upgrades)){
-   html+=row(k,label,desc,s.gear.includes(k)?'✓':btn(cost+' d','trade '+k,true,s.gold>=cost))
-  }
-  html+='<h2>Sell goods</h2>'+(Object.keys(s.bag).length?Object.entries(s.bag).map(([k,count])=>row(k,items[k][0]+' × '+count,'',btn('Sell · '+price(s,k)+' d','trade '+k))).join(''):'<small>Come back with produce or wares to sell.</small>')
- }else if(n.type==='craft'){
-  const lv=level(s.xp[n.job])
-  html+='<h2>Level '+lv+'</h2><small>Select an ingredient to go to its source.</small>'
-  for(const [k,[required,cost]] of Object.entries(recipes[n.job])){
-   html+=row(k,items[k][0],list(cost),btn(lv<required?'Level '+required:'Make','craft '+k,true,lv>=required&&has(s,cost)))+actions(needs(cost))
-  }
- }else{
-  const opts=options(s,id)
-  if(s.choice){
-   const epilogue={
-    flavia:s.choice==='rufus'?'Someone got our grain back. Pity about the ledger.':'The senator’s taken to the back streets. People keep asking him about dolphins.',
-    livia:'The price of flour fell again. Look, I can afford to burn a loaf!',
-    gaius:'Someone asked me to cut a seal in the shape of a dolphin. I suggested a nice, honest turnip.',
-    nia:'Hear that? Ropes creaking. Grain boats, right here at my pier.',
-    rufus:s.choice==='rufus'?'The millers are paid and the senator owes us a favour. A good day’s work.':'You’ve made an enemy of a senator. I suppose there are plenty to spare.'
-   }
-   if(epilogue[id])html+='<p>“'+epilogue[id]+'”</p>'
-  }
-  if(!opts.length)html+=(s.choice?'':'<p>“'+remarks[id]+'”</p>')+actions(btn('Farewell','close'))
-  for(const [key,t] of opts){
-   html+='<h2>'+t[1]+'</h2><p>'+t[3]+'</p>'+(t[6]?'<small>Reward · '+t[6]+' denarii</small>':'')+actions(needs(t[5]||{}))+actions(btn(t[4],'finish '+key,true,has(s,t[5]||{}))+(s.track===key?'':btn('Track','track '+key)))
-   if(s.step===6&&key==='main')html+='<p><small>This decides the fate of the ledger.</small></p>'+go(id==='flavia'?'rufus':'flavia')
-  }
- }
- display(id,name,html,n.type==='talk'?'dialogue':'')
+function sound(notes = [440], duration = 0.23) {
+  if (!s.sound || !window.AudioContext) return
+  try {
+    audio ??= new AudioContext()
+    if (audio.state === 'suspended') audio.resume()
+    notes.forEach((hz, i) => {
+      const a = audio.createOscillator(),
+        gain = audio.createGain(),
+        t = audio.currentTime + i * 0.092
+      a.type = 'triangle'
+      a.frequency.value = hz
+      gain.gain.setValueAtTime(0.0001, t)
+      gain.gain.exponentialRampToValueAtTime(0.062, t + 0.012)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+      a.connect(gain).connect(audio.destination)
+      a.start(t)
+      a.stop(t + duration)
+    })
+  } catch {}
 }
-function stop(){
- repeat=null;$('#repeat').hidden=true
- path=[];pending=work=null;$('#progress').style.display='none'
+const menus = { Inventory: 'bag', Skills: 'medal', Journal: 'scroll', Map: 'map', Settings: 'gear' }
+const keys = 'ISJMO'
+$('nav').innerHTML = Object.entries(menus)
+  .map(
+    ([label, key], i) =>
+      '<button data-open="' +
+      label +
+      '" title="' +
+      label +
+      ' (' +
+      keys[i] +
+      ')">' +
+      icon(key) +
+      '<span>' +
+      label +
+      '</span></button>',
+  )
+  .join('')
+$('#face').innerHTML = icon('portrait')
+const diamond = '<i class="diamond"><b>!</b></i>'
+const coin = (n) => icon('coin') + n
+const bar = (n, max) => '<div class="bar"><i style="width:' + (100 * n) / max + '%"></i></div>'
+function xpbar(xp) {
+  const lv = level(xp),
+    prev = 20 * (lv - 1) ** 2
+  return bar(xp - prev, 20 * lv * lv - prev)
 }
-function travel(dest){
- close();stop()
- if(!dest)return
- path=route(p,dest,view.yaw)
- if(!path){stop();notify("No open path from here.");return}
- pending=dest.id?dest:null
- selected=null;$('#tip').style.display='none'
- if(!path.length&&!pending)return
- sound([295],.14)
+function hud() {
+  const t = task(s)
+  $('#info').innerHTML =
+    '<span>Lucius <small>Lv. ' +
+    rank(s) +
+    '</small></span>' +
+    xpbar(total(s) / 3) +
+    '<label>' +
+    coin(s.gold) +
+    '</label>'
+  $('#quest').innerHTML = diamond + '<strong>' + t[1] + '</strong><span>' + t[2] + '</span>'
+  const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [t[0]]
+  $('#labels').innerHTML = ids
+    .map(
+      (id) =>
+        '<button data-go="' +
+        id +
+        '">' +
+        diamond +
+        (id === 'board' ? 'Notices' : sites[id].name) +
+        '</button>',
+    )
+    .join('')
 }
-function startWork(n,key){
- close();stop()
- const making=n.type==='craft'
- work={...n,key,time:0,duration:making?1.15:Math.max(.55,1.7-.14*level(s.xp.Harvest))}
- const el=$('#progress')
- el.innerHTML=(making?'Making ':'Gathering ')+items[key][0]+bar(0,1)
- el.style.display='block'
- $('#notice').style.opacity=0
- sound([330,247])
+function log(msg) {
+  const el = $('#log')
+  const row = document.createElement('div')
+  row.textContent = msg
+  el.append(row)
+  while (el.children.length > 2) el.firstChild.remove()
 }
-function arrive(){
- save()
- if(!pending)return
- const n=pending;pending=null;view.face(n,p)
- if(n.type==='gather')startWork(n,n.job)
- else talk(n)
+function notify(msg) {
+  clearTimeout(noticeTimer)
+  const el = $('#notice')
+  el.textContent = msg
+  el.style.opacity = 1
+  noticeTimer = setTimeout(() => (el.style.opacity = 0), 2900)
+  log(msg)
 }
-function act(value){
- const [a,k]=value.split(' ')
- switch(a){
- case 'again':if(repeat)startWork(repeat,repeat.key);break
- case 'close':close();break
- case 'reset':view.reset();close();break
- case 'in':view.zoom(-2.5);break
- case 'out':view.zoom(2.5);break
- case 'sound':s.sound=!s.sound;save();sound([440,659]);menu(page);break
- case 'new':display('new','Begin again?','<p>This erases your local journey, including all items and completed errands.</p>'+actions(btn('Keep playing','close')+btn('Erase and restart','erase',true)));break
- case 'erase':stop();Object.assign(s,fresh());p.x=s.x;p.z=s.z;save();location.reload();break
- case 'trade':if(change(()=>trade(s,k))){if(k==='cloak')view.dress();talk(person)}break
- case 'craft':startWork(person,k);break
- case 'finish':{
-  const id=person.id
-  if(change(()=>finish(s,id,k))){
-   close()
-   if(k==='main'&&s.choice)display('end',s.choice==='flavia'?'The public record':'A private bargain','<small>VIA SACRA  ·  STORY COMPLETE</small><p>'+ending(s)+'</p><p>The city is still yours to explore. Take on public contracts and settle any unfinished errands.</p>'+actions(btn('Return to Rome','close',true)))
-  }break}
- case 'go':travel(sites[k]);break
- case 'visit':case 'track':
-  s.track=k;save();hud()
-  if(a==='visit')travel(sites[task(s)[0]])
-  else close()
-  break
- }
+function change(fn) {
+  const before = rank(s),
+    xp = { ...s.xp }
+  const result = fn()
+  if (!result) return false
+  const up = Object.keys(xp).find((k) => level(xp[k]) < level(s.xp[k]))
+  const bonus = [
+    rank(s) > before ? 'Lucius reached level ' + rank(s) : '',
+    up ? up + ' level ' + level(s.xp[up]) : '',
+  ]
+    .filter(Boolean)
+    .join('  ·  ')
+  if (bonus) log(result)
+  notify(bonus || result)
+  sound(bonus ? [392, 494, 587, 784] : [523, 659], 0.46)
+  save()
+  hud()
+  return true
 }
-document.addEventListener('click',e=>{
- const b=e.target.closest('button')
- if(e.target===veil)close()
- if(e.target.id==='city')travel(mapTarget(e.target,e))
- if(!b)return
- if(b.dataset.open){stop();menu(b.dataset.open);sound([392],.16)}
- if(b.dataset.act)act(b.dataset.act)
- if(b.dataset.go)travel(sites[b.dataset.go])
-})
-const pointers=new Map()
-let moved=false,lastGap=0
-canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId)
- pointers.set(e.pointerId,[e.clientX,e.clientY])
- moved=pointers.size>1||e.button!==0;lastGap=0
+const btn = (text, action, primary = false, enabled = true) =>
+  '<button class="action ' +
+  (primary ? 'primary' : '') +
+  '" data-act="' +
+  action +
+  '" ' +
+  (enabled ? '' : 'disabled') +
+  '>' +
+  text +
+  '</button>'
+const row = (image, title, desc, action = '') =>
+  '<div class="row">' +
+  (image ? icon(image) : '') +
+  '<div><b>' +
+  title +
+  '</b><small>' +
+  desc +
+  '</small></div>' +
+  action +
+  '</div>'
+const actions = (html) => '<div class="actions">' + html + '</div>'
+const go = (id) => btn(sites[id].name, 'go ' + id)
+const goItem = (k) => nodes.find((n) => n.job === k)?.id || (recipes.Cooking[k] ? 'oven' : 'kiln')
+const needs = (cost) =>
+  Object.entries(cost)
+    .map(
+      ([k, n]) =>
+        '<button class="action" data-go="' +
+        goItem(k) +
+        '">' +
+        items[k][0] +
+        ' ' +
+        (s.bag[k] || 0) +
+        '/' +
+        n +
+        ' ↗</button>',
+    )
+    .join('')
+function display(name, title, html, cls = '') {
+  const y = page === name ? panel.scrollTop : 0
+  page = name
+  veil.hidden = false
+  panel.className = cls
+  panel.innerHTML =
+    '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
+  panel.scrollTop = y
+  panel.querySelector('.close').focus({ preventScroll: true })
+  selected = null
+  $('#tip').style.display = 'none'
 }
-canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointermove=e=>{
- const x=e.clientX,y=e.clientY,prev=pointers.get(e.pointerId)
- const tip=$('#tip')
- selected=null;tip.style.display='none'
- if(prev){
-  const dx=x-prev[0],dy=y-prev[1]
-  if(pointers.size>1){
-   pointers.set(e.pointerId,[x,y])
-   const [a,b]=[...pointers.values()],gap=Math.hypot(a[0]-b[0],a[1]-b[1])
-   if(lastGap)view.zoom((lastGap-gap)*.06)
-   lastGap=gap
-  }else if(moved||Math.hypot(dx,dy)>5){
-   moved=true;view.orbit(dx,dy);pointers.set(e.pointerId,[x,y])
-  }
- }else if(e.pointerType!=='touch'){
-  const n=view.pick(x,y)
-  canvas.style.cursor=n?.id?'pointer':'default'
-  if(n?.id){
-   selected=n
-   tip.textContent=({gather:'Gather',talk:'Talk to',trade:'Trade with',craft:'Use',orders:'Read'})[n.type]+' · '+(n.type==='gather'?items[n.job][0]:n.name)
-   Object.assign(tip.style,{display:'block',left:Math.max(115,Math.min(innerWidth-115,x))+'px',top:Math.max(62,y-9)+'px'})
-  }
- }
+function close() {
+  page = ''
+  veil.hidden = true
+  person = null
 }
-canvas.onpointerup=e=>{
- pointers.delete(e.pointerId)
- if(!moved)travel(view.pick(e.clientX,e.clientY))
-}
-canvas.onpointercancel=e=>pointers.delete(e.pointerId)
-canvas.onpointerleave=()=>{selected=null;$('#tip').style.display='none'}
-canvas.onwheel=e=>{e.preventDefault();view.zoom(e.deltaY*.018)}
-addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey)return
- const k=e.key.toUpperCase(),i=keys.indexOf(k)
- if(k===' '&&repeat&&!page){e.preventDefault();act('again')}
- else if(k==='ESCAPE'){if(page)close();else stop()}
- else if(i>=0&&!e.repeat){stop();const name=Object.keys(menus)[i];if(page===name)close();else menu(name)}
- else if(!page){
-  if(k==='Q'||k==='E')view.orbit(k==='Q'?32:-32)
-  if(k==='R')view.reset()
- }
-})
-let last=performance.now(),mapState='',paint=0
-function loop(t){
- if(page&&t-paint<65){requestAnimationFrame(loop);return}
- paint=t
- const dt=Math.min(.16,(t-last)/1000);last=t
- if(!page){
-  let remaining=dt*(s.gear.includes('sandals')?7.7:5.7)
-  while(path.length&&remaining>0){
-   const d=distance(p,path[0])
-   if(d<=remaining){
-    remaining-=d;Object.assign(p,path.shift())
-    if(!path.length)arrive()
-   }else{
-    p.x+=(path[0].x-p.x)*remaining/d;p.z+=(path[0].z-p.z)*remaining/d;remaining=0
-   }
-  }
-  if(!path.length&&pending)arrive()
-  if(work){
-   work.time+=dt
-   $('#progress i').style.width=Math.min(100,100*work.time/work.duration)+'%'
-   if(work.time>=work.duration){
-    const n=work
-    stop()
-    change(()=>n.type==='craft'?craft(s,n.job,n.key):gather(s,n.key))
-    if(n.type==='gather'||has(s,recipes[n.job][n.key][1])){
-     repeat=n
-     $('#repeat').textContent=(n.type==='gather'?'Gather':'Make')+' again · '+items[n.key][0]
-     $('#repeat').hidden=false
+function menu(name) {
+  const cash = '<div class="balance">' + coin(s.gold) + ' denarii</div>'
+  if (name === 'Inventory') {
+    display(
+      name,
+      'Inventory',
+      cash +
+        (Object.keys(s.bag).length
+          ? Object.entries(s.bag)
+              .map(([k, n]) =>
+                row(
+                  k,
+                  items[k][0] + ' × ' + n,
+                  items[k][2] + ' Sells for ' + price(s, k) + '.',
+                  btn('Find', 'go ' + goItem(k)),
+                ),
+              )
+              .join('')
+          : '<p>Your satchel is empty. Gather water from the fountain or harvest wheat in the gardens.</p>') +
+        '<h2>Equipment</h2>' +
+        (s.gear.length
+          ? s.gear.map((k) => row(k, upgrades[k][0], upgrades[k][2])).join('')
+          : '<small>Titus sells permanent upgrades at the market.</small>') +
+        actions(btn('Visit Titus', 'go titus', true) + go('water')),
+    )
+  } else if (name === 'Skills') {
+    display(
+      name,
+      'Lucius · Level ' + rank(s),
+      '<small>' +
+        total(s) +
+        ' / ' +
+        60 * rank(s) ** 2 +
+        ' total XP to the next civic level</small>' +
+        xpbar(total(s) / 3) +
+        Object.entries(skills)
+          .map(([k, desc]) =>
+            row(
+              k,
+              k + ' · Level ' + level(s.xp[k]),
+              s.xp[k] + ' / ' + 20 * level(s.xp[k]) ** 2 + ' XP' + xpbar(s.xp[k]) + desc,
+            ),
+          )
+          .join('') +
+        actions(go('oven') + go('kiln') + go('board')),
+    )
+  } else if (name === 'Map') {
+    display(
+      name,
+      'City map',
+      '<canvas id="city" width="1350" height="1100"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">' +
+        nodes.map((n) => go(n.id)).join('') +
+        '</div>',
+      'wide',
+    )
+    draw($('#city'), p, view.yaw, task(s)[0], path, true)
+  } else if (name === 'Journal') {
+    let html = ''
+    for (const id of ['main', 'nia', 'rufus', 'orders']) {
+      const t = task(s, id)
+      if (!t) {
+        html +=
+          '<h2>✓ ' +
+          (id === 'main' ? 'A City Divided' : sides[id][0]) +
+          '</h2><small>' +
+          (id === 'main' ? ending(s) : sides[id][2]) +
+          '</small>'
+        continue
+      }
+      let hints = ''
+      for (const k in t[5]) {
+        const recipe = recipes.Cooking[k] || recipes.Pottery[k]
+        if (recipe)
+          hints +=
+            '<small>' +
+            items[k][0] +
+            ' · ' +
+            list(recipe[1]) +
+            '</small>' +
+            actions(
+              Object.keys(recipe[1])
+                .map((i) => go(goItem(i)))
+                .join('') + go(goItem(k)),
+            )
+      }
+      html +=
+        '<h2>' +
+        (id === s.track ? '◆ ' : '') +
+        t[1] +
+        '</h2><small>' +
+        {
+          main: 'Story · ' + s.step + ' of ' + story.length + ' steps completed',
+          nia: 'Ferry errand',
+          rufus: 'Courier errand',
+          orders: s.orders + ' contracts filled',
+        }[id] +
+        '</small><p>' +
+        t[2] +
+        '</p>' +
+        (t[5] ? actions(needs(t[5])) : '') +
+        hints +
+        actions(
+          btn('Visit ' + sites[t[0]].name, 'visit ' + id, true) +
+            (id === 'main' && s.step === 6 ? go('rufus') : '') +
+            (s.track !== id ? btn('Track', 'track ' + id) : ''),
+        ) +
+        '<hr>'
     }
-   }
+    display(name, 'Quest journal', html)
+  } else if (name === 'Settings') {
+    display(
+      name,
+      'Via Sacra',
+      '<small>ROME  ·  JANUARY 49 BC</small><p>Pompey has fled the city. You are Lucius, a courier with a stake in the price of bread.</p><h2>How to play</h2><p>Click or tap to travel and interact. Drag to orbit. Scroll or pinch to zoom. Select the gold marker to meet your contact.</p><p>Open the journal for recipes and directions. Select a map label to walk straight to a destination.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        (storage
+          ? 'Progress saves automatically in this browser.'
+          : 'Storage is blocked. Progress is temporary.') +
+        '</small>' +
+        actions(
+          btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
+            btn('Reset camera', 'reset') +
+            btn('New game', 'new'),
+        ),
+    )
   }
- }
- view.render(p,path,selected,work,t/1000,dt)
- const title=district(p.x,p.z)
- if($('#district').textContent!==title)$('#district').textContent=title
- for(const el of $('#labels').children){
-  const n=sites[el.dataset.go],[x,y,z]=view.screen(n,n.type==='orders'?2.44:2.55)
-  el.style.visibility=z>1||z<0||y<60||distance(p,n)>14?'hidden':'visible'
-  el.style.left=x+'px';el.style.top=y+'px'
- }
- const id=task(s)[0],hash=[p.x,p.z,id,view.yaw,path.length].join()
- if(hash!==mapState){draw(mini,p,view.yaw,id,path);mapState=hash}
- requestAnimationFrame(loop)
 }
-addEventListener('pagehide',save)
-hud();save()
-log(s.step?'Welcome back, Lucius.':'Welcome to Rome, Lucius.')
+const remarks = {
+  flavia: 'A clerk is just a person who knows where the spare key is.',
+  rufus: 'Every road out of Rome is suddenly very popular.',
+  nia: 'Sixteen crossings yesterday. Not one passenger coming back.',
+  gaius: 'A dropped pot sings one clear note. That’s how I know when the apprentices are awake.',
+  livia: 'When the Senate sits late we sell out of honey cakes. Make of that what you will.',
+}
+function talk(n) {
+  person = n
+  const name = n.name,
+    id = n.id
+  let html = '<small>' + n.job + '</small>'
+  if (n.type === 'trade') {
+    html += '<h2>Market · ' + s.gold + ' denarii</h2><small>Upgrades take effect immediately.</small>'
+    for (const [k, [label, cost, desc]] of Object.entries(upgrades)) {
+      html += row(
+        k,
+        label,
+        desc,
+        s.gear.includes(k) ? '✓' : btn(cost + ' d', 'trade ' + k, true, s.gold >= cost),
+      )
+    }
+    html +=
+      '<h2>Sell goods</h2>' +
+      (Object.keys(s.bag).length
+        ? Object.entries(s.bag)
+            .map(([k, count]) =>
+              row(k, items[k][0] + ' × ' + count, '', btn('Sell · ' + price(s, k) + ' d', 'trade ' + k)),
+            )
+            .join('')
+        : '<small>Come back with produce or wares to sell.</small>')
+  } else if (n.type === 'craft') {
+    const lv = level(s.xp[n.job])
+    html += '<h2>Level ' + lv + '</h2><small>Select an ingredient to go to its source.</small>'
+    for (const [k, [required, cost]] of Object.entries(recipes[n.job])) {
+      html +=
+        row(
+          k,
+          items[k][0],
+          list(cost),
+          btn(
+            lv < required ? 'Level ' + required : 'Make',
+            'craft ' + k,
+            true,
+            lv >= required && has(s, cost),
+          ),
+        ) + actions(needs(cost))
+    }
+  } else {
+    const opts = options(s, id)
+    if (s.choice) {
+      const epilogue = {
+        flavia:
+          s.choice === 'rufus'
+            ? 'Someone got our grain back. Pity about the ledger.'
+            : 'The senator’s taken to the back streets. People keep asking him about dolphins.',
+        livia: 'The price of flour fell again. Look, I can afford to burn a loaf!',
+        gaius: 'Someone asked me to cut a seal in the shape of a dolphin. I suggested a nice, honest turnip.',
+        nia: 'Hear that? Ropes creaking. Grain boats, right here at my pier.',
+        rufus:
+          s.choice === 'rufus'
+            ? 'The millers are paid and the senator owes us a favour. A good day’s work.'
+            : 'You’ve made an enemy of a senator. I suppose there are plenty to spare.',
+      }
+      if (epilogue[id]) html += '<p>“' + epilogue[id] + '”</p>'
+    }
+    if (!opts.length)
+      html += (s.choice ? '' : '<p>“' + remarks[id] + '”</p>') + actions(btn('Farewell', 'close'))
+    for (const [key, t] of opts) {
+      html +=
+        '<h2>' +
+        t[1] +
+        '</h2><p>' +
+        t[3] +
+        '</p>' +
+        (t[6] ? '<small>Reward · ' + t[6] + ' denarii</small>' : '') +
+        actions(needs(t[5] || {})) +
+        actions(
+          btn(t[4], 'finish ' + key, true, has(s, t[5] || {})) +
+            (s.track === key ? '' : btn('Track', 'track ' + key)),
+        )
+      if (s.step === 6 && key === 'main')
+        html +=
+          '<p><small>This decides the fate of the ledger.</small></p>' +
+          go(id === 'flavia' ? 'rufus' : 'flavia')
+    }
+  }
+  display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
+}
+function stop() {
+  repeat = null
+  $('#repeat').hidden = true
+  path = []
+  pending = work = null
+  $('#progress').style.display = 'none'
+}
+function travel(dest) {
+  close()
+  stop()
+  if (!dest) return
+  path = route(p, dest, view.yaw)
+  if (!path) {
+    stop()
+    notify('No open path from here.')
+    return
+  }
+  pending = dest.id ? dest : null
+  selected = null
+  $('#tip').style.display = 'none'
+  if (!path.length && !pending) return
+  sound([295], 0.14)
+}
+function startWork(n, key) {
+  close()
+  stop()
+  const making = n.type === 'craft'
+  work = { ...n, key, time: 0, duration: making ? 1.15 : Math.max(0.55, 1.7 - 0.14 * level(s.xp.Harvest)) }
+  const el = $('#progress')
+  el.innerHTML = (making ? 'Making ' : 'Gathering ') + items[key][0] + bar(0, 1)
+  el.style.display = 'block'
+  $('#notice').style.opacity = 0
+  sound([330, 247])
+}
+function arrive() {
+  save()
+  if (!pending) return
+  const n = pending
+  pending = null
+  view.face(n, p)
+  if (n.type === 'gather') startWork(n, n.job)
+  else talk(n)
+}
+function act(value) {
+  const [a, k] = value.split(' ')
+  switch (a) {
+    case 'again':
+      if (repeat) startWork(repeat, repeat.key)
+      break
+    case 'close':
+      close()
+      break
+    case 'reset':
+      view.reset()
+      close()
+      break
+    case 'in':
+      view.zoom(-2.5)
+      break
+    case 'out':
+      view.zoom(2.5)
+      break
+    case 'sound':
+      s.sound = !s.sound
+      save()
+      sound([440, 659])
+      menu(page)
+      break
+    case 'new':
+      display(
+        'new',
+        'Begin again?',
+        '<p>This erases your local journey, including all items and completed errands.</p>' +
+          actions(btn('Keep playing', 'close') + btn('Erase and restart', 'erase', true)),
+      )
+      break
+    case 'erase':
+      stop()
+      Object.assign(s, fresh())
+      p.x = s.x
+      p.z = s.z
+      save()
+      location.reload()
+      break
+    case 'trade':
+      if (change(() => trade(s, k))) {
+        if (k === 'cloak') view.dress()
+        talk(person)
+      }
+      break
+    case 'craft':
+      startWork(person, k)
+      break
+    case 'finish': {
+      const id = person.id
+      if (change(() => finish(s, id, k))) {
+        close()
+        if (k === 'main' && s.choice)
+          display(
+            'end',
+            s.choice === 'flavia' ? 'The public record' : 'A private bargain',
+            '<small>VIA SACRA  ·  STORY COMPLETE</small><p>' +
+              ending(s) +
+              '</p><p>The city is still yours to explore. Take on public contracts and settle any unfinished errands.</p>' +
+              actions(btn('Return to Rome', 'close', true)),
+          )
+      }
+      break
+    }
+    case 'go':
+      travel(sites[k])
+      break
+    case 'visit':
+    case 'track':
+      s.track = k
+      save()
+      hud()
+      if (a === 'visit') travel(sites[task(s)[0]])
+      else close()
+      break
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (e.target === veil) close()
+  if (e.target.id === 'city') travel(mapTarget(e.target, e))
+  if (!b) return
+  if (b.dataset.open) {
+    stop()
+    menu(b.dataset.open)
+    sound([392], 0.16)
+  }
+  if (b.dataset.act) act(b.dataset.act)
+  if (b.dataset.go) travel(sites[b.dataset.go])
+})
+const pointers = new Map()
+let moved = false,
+  lastGap = 0
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId, [e.clientX, e.clientY])
+  moved = pointers.size > 1 || e.button !== 0
+  lastGap = 0
+}
+canvas.oncontextmenu = (e) => e.preventDefault()
+canvas.onpointermove = (e) => {
+  const x = e.clientX,
+    y = e.clientY,
+    prev = pointers.get(e.pointerId)
+  const tip = $('#tip')
+  selected = null
+  tip.style.display = 'none'
+  if (prev) {
+    const dx = x - prev[0],
+      dy = y - prev[1]
+    if (pointers.size > 1) {
+      pointers.set(e.pointerId, [x, y])
+      const [a, b] = [...pointers.values()],
+        gap = Math.hypot(a[0] - b[0], a[1] - b[1])
+      if (lastGap) view.zoom((lastGap - gap) * 0.06)
+      lastGap = gap
+    } else if (moved || Math.hypot(dx, dy) > 5) {
+      moved = true
+      view.orbit(dx, dy)
+      pointers.set(e.pointerId, [x, y])
+    }
+  } else if (e.pointerType !== 'touch') {
+    const n = view.pick(x, y)
+    canvas.style.cursor = n?.id ? 'pointer' : 'default'
+    if (n?.id) {
+      selected = n
+      tip.textContent =
+        { gather: 'Gather', talk: 'Talk to', trade: 'Trade with', craft: 'Use', orders: 'Read' }[n.type] +
+        ' · ' +
+        (n.type === 'gather' ? items[n.job][0] : n.name)
+      Object.assign(tip.style, {
+        display: 'block',
+        left: Math.max(115, Math.min(innerWidth - 115, x)) + 'px',
+        top: Math.max(62, y - 9) + 'px',
+      })
+    }
+  }
+}
+canvas.onpointerup = (e) => {
+  pointers.delete(e.pointerId)
+  if (!moved) travel(view.pick(e.clientX, e.clientY))
+}
+canvas.onpointercancel = (e) => pointers.delete(e.pointerId)
+canvas.onpointerleave = () => {
+  selected = null
+  $('#tip').style.display = 'none'
+}
+canvas.onwheel = (e) => {
+  e.preventDefault()
+  view.zoom(e.deltaY * 0.018)
+}
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  const k = e.key.toUpperCase(),
+    i = keys.indexOf(k)
+  if (k === ' ' && repeat && !page) {
+    e.preventDefault()
+    act('again')
+  } else if (k === 'ESCAPE') {
+    if (page) close()
+    else stop()
+  } else if (i >= 0 && !e.repeat) {
+    stop()
+    const name = Object.keys(menus)[i]
+    if (page === name) close()
+    else menu(name)
+  } else if (!page) {
+    if (k === 'Q' || k === 'E') view.orbit(k === 'Q' ? 32 : -32)
+    if (k === 'R') view.reset()
+  }
+})
+let last = performance.now(),
+  mapState = '',
+  paint = 0
+function loop(t) {
+  if (page && t - paint < 65) {
+    requestAnimationFrame(loop)
+    return
+  }
+  paint = t
+  const dt = Math.min(0.16, (t - last) / 1000)
+  last = t
+  if (!page) {
+    let remaining = dt * (s.gear.includes('sandals') ? 7.7 : 5.7)
+    while (path.length && remaining > 0) {
+      const d = distance(p, path[0])
+      if (d <= remaining) {
+        remaining -= d
+        Object.assign(p, path.shift())
+        if (!path.length) arrive()
+      } else {
+        p.x += ((path[0].x - p.x) * remaining) / d
+        p.z += ((path[0].z - p.z) * remaining) / d
+        remaining = 0
+      }
+    }
+    if (!path.length && pending) arrive()
+    if (work) {
+      work.time += dt
+      $('#progress i').style.width = Math.min(100, (100 * work.time) / work.duration) + '%'
+      if (work.time >= work.duration) {
+        const n = work
+        stop()
+        change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
+        if (n.type === 'gather' || has(s, recipes[n.job][n.key][1])) {
+          repeat = n
+          $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + items[n.key][0]
+          $('#repeat').hidden = false
+        }
+      }
+    }
+  }
+  view.render(p, path, selected, work, t / 1000, dt)
+  const title = district(p.x, p.z)
+  if ($('#district').textContent !== title) $('#district').textContent = title
+  for (const el of $('#labels').children) {
+    const n = sites[el.dataset.go],
+      [x, y, z] = view.screen(n, n.type === 'orders' ? 2.44 : 2.55)
+    el.style.visibility = z > 1 || z < 0 || y < 60 || distance(p, n) > 14 ? 'hidden' : 'visible'
+    el.style.left = x + 'px'
+    el.style.top = y + 'px'
+  }
+  const id = task(s)[0],
+    hash = [p.x, p.z, id, view.yaw, path.length].join()
+  if (hash !== mapState) {
+    draw(mini, p, view.yaw, id, path)
+    mapState = hash
+  }
+  requestAnimationFrame(loop)
+}
+addEventListener('pagehide', save)
+hud()
+save()
+log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')
 log('Click to move or interact. Drag to orbit.')
 requestAnimationFrame(loop)

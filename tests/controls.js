@@ -1,48 +1,58 @@
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright'
-import {saveKey} from '../game.js'
-import {once} from 'node:events'
-process.env.PORT='0'
-const {default:server}=await import('../server.js')
-if(!server.listening)await once(server,'listening')
-const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args:['--enable-unsafe-swiftshader']})
-const url='http://127.0.0.1:'+server.address().port
-const errors=[]
-try{
- const page=await browser.newPage({viewport:{width:1280,height:800}})
- page.on('pageerror',e=>errors.push(e.message))
- await page.goto(url)
- await page.waitForSelector('#labels button')
- await page.mouse.move(426,360)
- await page.waitForSelector('#tip')
- assert.match(await page.locator('#tip').textContent(),/Spring water/)
- await page.mouse.click(426,360)
- await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).bag.water===2,saveKey)
- const marker=page.locator('#labels button')
- const original=await marker.boundingBox()
- await page.mouse.move(610,440)
- await page.mouse.down()
- await page.mouse.move(740,520,{steps:5})
- await page.mouse.up()
- await page.mouse.wheel(0,-212)
- await page.waitForTimeout(550)
- const moved=await marker.boundingBox()
- assert.ok(Math.abs(moved.x-original.x)>15)
- await page.keyboard.press('r')
- await page.waitForTimeout(550)
- assert.ok(Math.abs((await marker.boundingBox()).x-original.x)<6)
- await page.keyboard.press('s')
- assert.match(await page.locator('section').textContent(),/10 \/ 20 XP/)
- const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
- phone.on('pageerror',e=>errors.push(e.message))
- await phone.goto(url)
- await phone.locator('#labels button').tap()
- await phone.locator('[data-act="finish main"]').tap()
- await phone.locator('[data-open="Inventory"]').tap()
- await phone.locator('[data-act="go water"]').tap()
- await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).bag.water===2,saveKey)
- await phone.locator('#repeat').tap()
- await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).bag.water===4,saveKey)
- assert.deepEqual(errors,[])
- console.log('Ray picking, camera, skill panel and touch controls passed')
-}finally{await browser.close();server.close()}
+import { chromium } from 'playwright'
+import { saveKey } from '../game.js'
+import { once } from 'node:events'
+process.env.PORT = '0'
+const { default: server } = await import('../server.js')
+if (!server.listening) await once(server, 'listening')
+const browser = await chromium.launch({
+  channel: process.env.CHANNEL || 'chrome',
+  args: ['--enable-unsafe-swiftshader'],
+})
+const url = 'http://127.0.0.1:' + server.address().port
+const errors = []
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(url)
+  await page.waitForSelector('#labels button')
+  await page.mouse.move(426, 360)
+  await page.waitForSelector('#tip')
+  assert.match(await page.locator('#tip').textContent(), /Spring water/)
+  await page.mouse.click(426, 360)
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 2, saveKey)
+  const marker = page.locator('#labels button')
+  const original = await marker.boundingBox()
+  await page.mouse.move(610, 440)
+  await page.mouse.down()
+  await page.mouse.move(740, 520, { steps: 5 })
+  await page.mouse.up()
+  await page.mouse.wheel(0, -212)
+  await page.waitForTimeout(550)
+  const moved = await marker.boundingBox()
+  assert.ok(Math.abs(moved.x - original.x) > 15)
+  await page.keyboard.press('r')
+  await page.waitForTimeout(550)
+  assert.ok(Math.abs((await marker.boundingBox()).x - original.x) < 6)
+  await page.keyboard.press('s')
+  assert.match(await page.locator('section').textContent(), /10 \/ 20 XP/)
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  phone.on('pageerror', (e) => errors.push(e.message))
+  await phone.goto(url)
+  await phone.locator('#labels button').tap()
+  await phone.locator('[data-act="finish main"]').tap()
+  await phone.locator('[data-open="Inventory"]').tap()
+  await phone.locator('[data-act="go water"]').tap()
+  await phone.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 2, saveKey)
+  await phone.locator('#repeat').tap()
+  await phone.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 4, saveKey)
+  assert.deepEqual(errors, [])
+  console.log('Ray picking, camera, skill panel and touch controls passed')
+} finally {
+  await browser.close()
+  server.close()
+}

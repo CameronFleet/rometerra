@@ -1,68 +1,144 @@
-import {objects,nodes,sites,distance} from './world.js'
-const spots={
- flavia:[-2,-2],titus:[8,5],nia:[-18,3],gaius:[14,-5],livia:[4,12],rufus:[8,-16],
- water:[-6,4],grain:[-4,8],olives:[6,9],fish:[-20,7],clay:[-21,-6],board:[-4,-6],kiln:[20,-1],oven:[-4,14]
+import { objects, nodes, sites, distance } from './world.js'
+const spots = {
+  flavia: [-2, -2],
+  titus: [8, 5],
+  nia: [-18, 3],
+  gaius: [14, -5],
+  livia: [4, 12],
+  rufus: [8, -16],
+  water: [-6, 4],
+  grain: [-4, 8],
+  olives: [6, 9],
+  fish: [-20, 7],
+  clay: [-21, -6],
+  board: [-4, -6],
+  kiln: [20, -1],
+  oven: [-4, 14],
 }
-const labels={water:'Fountain',olives:'Olives',fish:'Pier',grain:'Wheat',kiln:'Kiln',oven:'Oven',clay:'Clay',board:'Notices'}
-export function mapTarget(canvas,e){
- const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*54-27,z:(e.clientY-r.top)/r.height*44-21.5}
- return nodes.find(n=>{
-  const [x,z]=spots[n.id]
-  return Math.abs(x-p.x)<(labels[n.id]||n.name).length*.39+.42&&Math.abs(z-p.z)<1.01
- })||nodes.find(n=>distance(n,p)<1.38)||p
+const labels = {
+  water: 'Fountain',
+  olives: 'Olives',
+  fish: 'Pier',
+  grain: 'Wheat',
+  kiln: 'Kiln',
+  oven: 'Oven',
+  clay: 'Clay',
+  board: 'Notices',
 }
-export function draw(canvas,p,angle,target,path,large=false){
- const c=canvas.getContext('2d')
- const scale=large?canvas.width/54:canvas.width/32
- const rect=(x,z,w,d,col)=>{c.fillStyle=col;c.fillRect(x-w/2,z-d/2,w,d)}
- const dot=(x,z,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,z,r,0,7);c.fill()}
- c.save()
- c.scale(scale,scale)
- if(large)c.translate(27,21.5)
- else c.translate(16-p.x,16-p.z)
- rect(0,0,140,120,'#c7a370')
- rect(0,0,50,41,'#e2c18c')
- rect(-37,0,24,120,'#64a6a2')
- for(let i=0;i<54;i++)rect(-26-i*7%11,Math.sin(i*47)*22,.96,.1,'#9bcec0')
- rect(-2,13,23,12,'#a7ac61')
- for(const [x,z,w,d] of [[0,0,9,41],[-8,0,33,5],[14,-2,20,4],[-20,0,3,40],[8,-10,4,21],[0,10,50,2]])rect(x,z,w,d,'#f6dfab')
- for(const o of objects){
-  const {kind:k,x,z,w,d}=o
-  if(['house','basilica','arch','pier','temple','stall'].includes(k)){
-   rect(x+.2,z+.3,w+.13,d+.1,'#a77d50')
-   rect(x,z,w,d,'#995c36')
-   rect(x,z,w-.18,d-.18,k==='temple'?'#efd3a2':'#c88050')
-   rect(x-w*.22,z,w*.39,d-.27,k==='temple'?'#fceabe':'#dc9c69')
-   if(k==='temple')for(let i=-5;i<=5;i+=2)dot(x+i,z+4,.55,'#fff4ce')
+export function mapTarget(canvas, e) {
+  const r = canvas.getBoundingClientRect(),
+    p = { x: ((e.clientX - r.left) / r.width) * 54 - 27, z: ((e.clientY - r.top) / r.height) * 44 - 21.5 }
+  return (
+    nodes.find((n) => {
+      const [x, z] = spots[n.id]
+      return Math.abs(x - p.x) < (labels[n.id] || n.name).length * 0.39 + 0.42 && Math.abs(z - p.z) < 1.01
+    }) ||
+    nodes.find((n) => distance(n, p) < 1.38) ||
+    p
+  )
+}
+export function draw(canvas, p, angle, target, path, large = false) {
+  const c = canvas.getContext('2d')
+  const scale = large ? canvas.width / 54 : canvas.width / 32
+  const rect = (x, z, w, d, col) => {
+    c.fillStyle = col
+    c.fillRect(x - w / 2, z - d / 2, w, d)
   }
-  if(['cypress','pine','olives','pot'].includes(k))dot(x,z,k==='pine'?1.25:.64,'#708142')
-  if(k==='water'){dot(x,z,2.2,'#996636');dot(x,z,1.93,'#55acab');dot(x,z,.85,'#f4ddab')}
-  if(k==='grain')rect(x,z,4,2.5,'#d29028')
- }
- for(const v of path)dot(v.x,v.z,.18,'#8a3525')
- c.textAlign='center';c.textBaseline='middle'
- if(large){
-  c.font='bold 1.6px Georgia';c.fillStyle='#66331caa'
-  for(let [x,z,t] of [[-6,-11,'FORUM'],[15,17,'HORTI'],[18,-13,'SUBURA'],[-17,17,'TIBER']])c.fillText(t,x,z)
- }
- for(const n of nodes){
-  if(!large&&distance(n,p)>15)continue
-  const active=n.id===target
-  if(active||large||n.type==='trade'||n.type==='talk'){
-   dot(n.x,n.z,active?.98:.56,'#55331f')
-   dot(n.x,n.z,active?.8:.39,active?'#ffce25':n.type==='talk'?'#fbf6df':n.type==='trade'?'#fb9c23':'#4f9382')
-   if(active){c.fillStyle='#442010';c.font='bold 1.5px Georgia';c.fillText('!',n.x,n.z+.09)}
+  const dot = (x, z, r, col) => {
+    c.fillStyle = col
+    c.beginPath()
+    c.arc(x, z, r, 0, 7)
+    c.fill()
   }
- }
- c.save();c.translate(p.x,p.z);c.rotate(-angle)
- c.beginPath();c.moveTo(0,-1.51);c.lineTo(1.08,1.12);c.lineTo(0,.67);c.lineTo(-1.08,1.12);c.closePath()
- c.strokeStyle='#fff5cc';c.lineWidth=.53;c.stroke();c.fillStyle='#982a1c';c.fill()
- c.restore()
- if(large)for(const [id,[x,z]] of Object.entries(spots)){
-  const t=labels[id]||sites[id].name
-  c.font='bold 1.26px Georgia'
-  rect(x,z,c.measureText(t).width+.7,1.8,id===target?'#922b1e':'#42291eeb')
-  c.fillStyle='#fff3cd';c.fillText(t,x,z+.06)
- }
- c.restore()
+  c.save()
+  c.scale(scale, scale)
+  if (large) c.translate(27, 21.5)
+  else c.translate(16 - p.x, 16 - p.z)
+  rect(0, 0, 140, 120, '#c7a370')
+  rect(0, 0, 50, 41, '#e2c18c')
+  rect(-37, 0, 24, 120, '#64a6a2')
+  for (let i = 0; i < 54; i++) rect(-26 - ((i * 7) % 11), Math.sin(i * 47) * 22, 0.96, 0.1, '#9bcec0')
+  rect(-2, 13, 23, 12, '#a7ac61')
+  for (const [x, z, w, d] of [
+    [0, 0, 9, 41],
+    [-8, 0, 33, 5],
+    [14, -2, 20, 4],
+    [-20, 0, 3, 40],
+    [8, -10, 4, 21],
+    [0, 10, 50, 2],
+  ])
+    rect(x, z, w, d, '#f6dfab')
+  for (const o of objects) {
+    const { kind: k, x, z, w, d } = o
+    if (['house', 'basilica', 'arch', 'pier', 'temple', 'stall'].includes(k)) {
+      rect(x + 0.2, z + 0.3, w + 0.13, d + 0.1, '#a77d50')
+      rect(x, z, w, d, '#995c36')
+      rect(x, z, w - 0.18, d - 0.18, k === 'temple' ? '#efd3a2' : '#c88050')
+      rect(x - w * 0.22, z, w * 0.39, d - 0.27, k === 'temple' ? '#fceabe' : '#dc9c69')
+      if (k === 'temple') for (let i = -5; i <= 5; i += 2) dot(x + i, z + 4, 0.55, '#fff4ce')
+    }
+    if (['cypress', 'pine', 'olives', 'pot'].includes(k)) dot(x, z, k === 'pine' ? 1.25 : 0.64, '#708142')
+    if (k === 'water') {
+      dot(x, z, 2.2, '#996636')
+      dot(x, z, 1.93, '#55acab')
+      dot(x, z, 0.85, '#f4ddab')
+    }
+    if (k === 'grain') rect(x, z, 4, 2.5, '#d29028')
+  }
+  for (const v of path) dot(v.x, v.z, 0.18, '#8a3525')
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  if (large) {
+    c.font = 'bold 1.6px Georgia'
+    c.fillStyle = '#66331caa'
+    for (let [x, z, t] of [
+      [-6, -11, 'FORUM'],
+      [15, 17, 'HORTI'],
+      [18, -13, 'SUBURA'],
+      [-17, 17, 'TIBER'],
+    ])
+      c.fillText(t, x, z)
+  }
+  for (const n of nodes) {
+    if (!large && distance(n, p) > 15) continue
+    const active = n.id === target
+    if (active || large || n.type === 'trade' || n.type === 'talk') {
+      dot(n.x, n.z, active ? 0.98 : 0.56, '#55331f')
+      dot(
+        n.x,
+        n.z,
+        active ? 0.8 : 0.39,
+        active ? '#ffce25' : n.type === 'talk' ? '#fbf6df' : n.type === 'trade' ? '#fb9c23' : '#4f9382',
+      )
+      if (active) {
+        c.fillStyle = '#442010'
+        c.font = 'bold 1.5px Georgia'
+        c.fillText('!', n.x, n.z + 0.09)
+      }
+    }
+  }
+  c.save()
+  c.translate(p.x, p.z)
+  c.rotate(-angle)
+  c.beginPath()
+  c.moveTo(0, -1.51)
+  c.lineTo(1.08, 1.12)
+  c.lineTo(0, 0.67)
+  c.lineTo(-1.08, 1.12)
+  c.closePath()
+  c.strokeStyle = '#fff5cc'
+  c.lineWidth = 0.53
+  c.stroke()
+  c.fillStyle = '#982a1c'
+  c.fill()
+  c.restore()
+  if (large)
+    for (const [id, [x, z]] of Object.entries(spots)) {
+      const t = labels[id] || sites[id].name
+      c.font = 'bold 1.26px Georgia'
+      rect(x, z, c.measureText(t).width + 0.7, 1.8, id === target ? '#922b1e' : '#42291eeb')
+      c.fillStyle = '#fff3cd'
+      c.fillText(t, x, z + 0.06)
+    }
+  c.restore()
 }

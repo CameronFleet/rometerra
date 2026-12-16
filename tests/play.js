@@ -1,103 +1,148 @@
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright'
-import {saveKey} from '../game.js'
-import {once} from 'node:events'
-import {mkdir} from 'node:fs/promises'
-process.env.PORT='0'
-const {default:server}=await import('../server.js')
-if(!server.listening)await once(server,'listening')
-const url='http://127.0.0.1:'+server.address().port
-const out=process.env.CAPTURE?'screenshots':'.playtest'
-await mkdir(out,{recursive:true})
-const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args:['--enable-unsafe-swiftshader']})
-const page=await browser.newPage({viewport:{width:1280,height:800}})
-const errors=[]
-page.on('pageerror',err=>{errors.push(err.message);console.error(err)})
+import { chromium } from 'playwright'
+import { saveKey } from '../game.js'
+import { once } from 'node:events'
+import { mkdir } from 'node:fs/promises'
+process.env.PORT = '0'
+const { default: server } = await import('../server.js')
+if (!server.listening) await once(server, 'listening')
+const url = 'http://127.0.0.1:' + server.address().port
+const out = process.env.CAPTURE ? 'screenshots' : '.playtest'
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({
+  channel: process.env.CHANNEL || 'chrome',
+  args: ['--enable-unsafe-swiftshader'],
+})
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+const errors = []
+page.on('pageerror', (err) => {
+  errors.push(err.message)
+  console.error(err)
+})
 page.setDefaultTimeout(30000)
-const click=sel=>page.locator(sel).first().click()
-const act=name=>click('[data-act="'+name+'"]')
-const key=k=>page.keyboard.press(k)
-const state=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey)
-const shot=async name=>{
- await page.mouse.move(0,0)
- await page.waitForTimeout(570)
- await page.screenshot({path:out+'/'+name+'.png'})
+const click = (sel) => page.locator(sel).first().click()
+const act = (name) => click('[data-act="' + name + '"]')
+const key = (k) => page.keyboard.press(k)
+const state = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
+const shot = async (name) => {
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(570)
+  await page.screenshot({ path: out + '/' + name + '.png' })
 }
-async function waitFor(field,value){
- await page.waitForFunction(([k,f,v])=>JSON.parse(localStorage.getItem(k))[f]===v,[saveKey,field,value])
+async function waitFor(field, value) {
+  await page.waitForFunction(
+    ([k, f, v]) => JSON.parse(localStorage.getItem(k))[f] === v,
+    [saveKey, field, value],
+  )
 }
-async function map(x,z){
- await key('m')
- const r=await page.locator('#city').boundingBox()
- await page.mouse.click(r.x+(x+27)/54*r.width,r.y+(z+21.5)/44*r.height)
+async function map(x, z) {
+  await key('m')
+  const r = await page.locator('#city').boundingBox()
+  await page.mouse.click(r.x + ((x + 27) / 54) * r.width, r.y + ((z + 21.5) / 44) * r.height)
 }
-async function harvest(x,z,k){
- const n=(await state()).bag[k]||0
- await map(x,z)
- await page.waitForFunction(([save,k,n])=>JSON.parse(localStorage.getItem(save)).bag[k]>n,[saveKey,k,n])
- console.log('Gathered',k)
+async function harvest(x, z, k) {
+  const n = (await state()).bag[k] || 0
+  await map(x, z)
+  await page.waitForFunction(
+    ([save, k, n]) => JSON.parse(localStorage.getItem(save)).bag[k] > n,
+    [saveKey, k, n],
+  )
+  console.log('Gathered', k)
 }
-async function craft(x,z,k){
- const n=(await state()).bag[k]||0
- await map(x,z);await act('craft '+k)
- await page.waitForFunction(([save,k,n])=>JSON.parse(localStorage.getItem(save)).bag[k]>n,[saveKey,k,n])
- console.log('Made',k)
+async function craft(x, z, k) {
+  const n = (await state()).bag[k] || 0
+  await map(x, z)
+  await act('craft ' + k)
+  await page.waitForFunction(
+    ([save, k, n]) => JSON.parse(localStorage.getItem(save)).bag[k] > n,
+    [saveKey, k, n],
+  )
+  console.log('Made', k)
 }
-async function visit(step){
- await key('j');await act('visit main');await act('finish main')
- await waitFor('step',step);console.log('Story',step)
+async function visit(step) {
+  await key('j')
+  await act('visit main')
+  await act('finish main')
+  await waitFor('step', step)
+  console.log('Story', step)
 }
-try{
- await page.goto(url);await page.waitForSelector('#labels button')
- await shot('01-forum')
- await page.mouse.click(640,534)
- await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).z!==3,saveKey)
- await click('#labels button')
- await page.waitForSelector('[data-act="finish main"]')
- await shot('02-flavia')
- await act('finish main');await waitFor('step',1)
- await visit(2)
- await key('j');await shot('03-journal');await key('Escape')
- await harvest(-4,8,'grain');await act('again')
- await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).bag.grain===4,saveKey)
- await harvest(-6,4,'water')
- await craft(-4,14,'bread');await key('Space')
- await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).bag.bread===2,saveKey)
- await shot('04-gardens')
- await page.reload();await page.waitForSelector('#labels button')
- assert.equal((await state()).bag.bread,2)
- await visit(3);await visit(4)
- await map(8,5);await act('trade basket');await key('Escape')
- assert.ok((await state()).gear.includes('basket'))
- await harvest(-21,-6,'clay')
- await shot('05-tiber')
- assert.equal((await state()).bag.clay,4)
- await craft(20,-1,'tablet');await visit(5)
- await harvest(6,9,'olives');await craft(20,-1,'lamp')
- await key('i');await shot('06-satchel');await key('Escape')
- await visit(6);await visit(7)
- assert.equal((await state()).choice,'flavia')
- await shot('07-ending');await key('Escape')
- await key('m');await shot('08-map');await key('Escape')
- await map(-18,3);await page.waitForSelector('[data-act="finish nia"]')
- assert.match(await page.locator('section').textContent(),/Grain boats/)
- await act('finish nia')
- await page.mouse.move(815,390)
- await page.mouse.down()
- await page.mouse.move(590,463,{steps:5})
- await page.mouse.up()
- await shot('10-ferry')
- await key('o');await act('sound');await act('new');await act('erase')
- await waitFor('step',0)
- await page.setViewportSize({width:390,height:844})
- await page.waitForSelector('#labels button')
- await shot('09-mobile')
- await click('#labels button');await act('finish main')
- await waitFor('step',1)
- assert.deepEqual(errors,[])
- console.log('Browser journey passed')
-}catch(e){
- console.error(await state())
- await shot('failure')
- throw e
-}finally{await browser.close();server.close()}
+try {
+  await page.goto(url)
+  await page.waitForSelector('#labels button')
+  await shot('01-forum')
+  await page.mouse.click(640, 534)
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).z !== 3, saveKey)
+  await click('#labels button')
+  await page.waitForSelector('[data-act="finish main"]')
+  await shot('02-flavia')
+  await act('finish main')
+  await waitFor('step', 1)
+  await visit(2)
+  await key('j')
+  await shot('03-journal')
+  await key('Escape')
+  await harvest(-4, 8, 'grain')
+  await act('again')
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.grain === 4, saveKey)
+  await harvest(-6, 4, 'water')
+  await craft(-4, 14, 'bread')
+  await key('Space')
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.bread === 2, saveKey)
+  await shot('04-gardens')
+  await page.reload()
+  await page.waitForSelector('#labels button')
+  assert.equal((await state()).bag.bread, 2)
+  await visit(3)
+  await visit(4)
+  await map(8, 5)
+  await act('trade basket')
+  await key('Escape')
+  assert.ok((await state()).gear.includes('basket'))
+  await harvest(-21, -6, 'clay')
+  await shot('05-tiber')
+  assert.equal((await state()).bag.clay, 4)
+  await craft(20, -1, 'tablet')
+  await visit(5)
+  await harvest(6, 9, 'olives')
+  await craft(20, -1, 'lamp')
+  await key('i')
+  await shot('06-satchel')
+  await key('Escape')
+  await visit(6)
+  await visit(7)
+  assert.equal((await state()).choice, 'flavia')
+  await shot('07-ending')
+  await key('Escape')
+  await key('m')
+  await shot('08-map')
+  await key('Escape')
+  await map(-18, 3)
+  await page.waitForSelector('[data-act="finish nia"]')
+  assert.match(await page.locator('section').textContent(), /Grain boats/)
+  await act('finish nia')
+  await page.mouse.move(815, 390)
+  await page.mouse.down()
+  await page.mouse.move(590, 463, { steps: 5 })
+  await page.mouse.up()
+  await shot('10-ferry')
+  await key('o')
+  await act('sound')
+  await act('new')
+  await act('erase')
+  await waitFor('step', 0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForSelector('#labels button')
+  await shot('09-mobile')
+  await click('#labels button')
+  await act('finish main')
+  await waitFor('step', 1)
+  assert.deepEqual(errors, [])
+  console.log('Browser journey passed')
+} catch (e) {
+  console.error(await state())
+  await shot('failure')
+  throw e
+} finally {
+  await browser.close()
+  server.close()
+}
