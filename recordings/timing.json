@@ -1,0 +1,26 @@
+{
+  "iPhone 13": {
+    "width": 390,
+    "height": 844,
+    "intervals": 1176,
+    "seconds": 19.5,
+    "meanFPS": 60.2,
+    "medianMS": 17,
+    "p95MS": 21,
+    "p99MS": 31,
+    "maxMS": 33,
+    "over50MS": 0
+  },
+  "iPhone SE": {
+    "width": 375,
+    "height": 667,
+    "intervals": 1345,
+    "seconds": 22.3,
+    "meanFPS": 60.4,
+    "medianMS": 17,
+    "p95MS": 21,
+    "p99MS": 31,
+    "maxMS": 53,
+    "over50MS": 1
+  }
+}
