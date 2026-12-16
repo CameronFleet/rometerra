@@ -1,9 +1,9 @@
 export const bounds = [-31, 24, -33, 42]
 export function district(x, z) {
   if(x<-24)return 'Insula Tiberina'
-  if(z>34)return 'Aventinus'
+  if(z>34&&x<6)return 'Aventinus'
   if(z>23)return 'Circus Maximus'
-  if(z<-18&&x<1)return 'Campus Martius'
+  if(z<=-18&&x<1)return 'Campus Martius'
   if(x<-13&&z<-5)return 'Capitolium'
   if(x<-15)return 'Ripa Tiberis'
   if(z>12)return 'Palatium'
@@ -92,15 +92,15 @@ site('sacra','Via Sacra',10,7,'land','The Sacred Way runs southeast out of the F
 site('capitol','Capitoline',-19,-13,'land','Above the treasury, the great temple of Jupiter crowns the hill.',6,8)
 site('palatine','Palatine',9,18,'land','Houses of Rome’s wealthy look down on the Circus valley.',10,7)
 site('aventine','Aventine',-6,38,'land','Across the racecourse, the southern hill rises above the river road.',13,6)
-site('circus','Circus Maximus',4,29,'land','Chariots race between the Palatine and Aventine. Wooden stands line the long valley.',29,8)
+site('circus','Circus Maximus',4,29,'land','Chariots race between the Palatine and Aventine. Wooden stands line the long valley.',30,9)
 site('theatre','Theatre of Pompey',-16,-25,'land','Pompey opened his stone theatre in the Campus Martius in 55 BC. The steps rise towards Venus Victrix.',14,12)
 site('island','Tiber Island',-29,12,'land','The shrine of Aesculapius attracts the sick across the Fabrician bridge.',3,3)
 site('herbs','Herb terrace',-15,35,'gather','herbs',3,2)
 site('flax','Flax meadow',-5,-23,'gather','flax',3,2)
 site('loom','Weaver’s loom',18,-23,'craft','Weaving',3,2)
 site('still','Herbalist',-20,17,'craft','Medicine',2)
-for(const [x,z] of [[-20,24],[-20,36],[20,30],[13,39],[21,-29],[12,-26],[4,-29],[-14,20]])place('house',x,z,6,6,Math.abs(x)%3)
-for(const [x,z] of [[-15,29],[-18,31],[-10,23],[-11,-18],[-7,-29],[1,-23],[15,-19],[22,22],[6,38],[-19,14],[-17,-19],[15,25]])place('pine',x,z,1.3,1.3)
+for(const [x,z] of [[-20,24],[-20,36],[23,36],[13,39],[21,-29],[12,-26],[4,-29],[-14,20]])place('house',x,z,6,6,Math.abs(x)%3)
+for(const [x,z] of [[-15,29],[-18,31],[-10,23],[-7,-15],[-7,-29],[1,-32],[15,-19],[22,22],[6,38],[-19,14],[-21,-34],[19,20]])place('pine',x,z,1.3,1.3)
 for(const [x,z] of [[-14,-4],[-4,-4],[3,-7],[12,-7],[-9,-20],[1,24],[17,34],[-12,36],[21,-20]])place('standard',x,z,.7,.7)
 for(const [x,z] of [[-14,27],[12,35],[-5,-19],[3,-19],[15,-25],[-18,20]])place('stall',x,z,4,3,Math.abs(x)%3)
 site('flavia', 'Flavia', 2, -1, 'talk', 'Senate clerk')
@@ -148,7 +148,8 @@ export function nearest(p) {
 }
 export function route(start, dest, yaw = 0.39) {
   const large=dest.type==="land"&&reach(dest)>4
-  const goal = large?nearest({x:dest.x,z:dest.z+1}):dest.id ? dest : nearest(dest),
+  const approach={theatre:{x:-8,z:-25},capitol:{x:-19,z:-8},circus:{x:20,z:29},aventine:{x:-6,z:34}}
+  const goal = large?nearest(approach[dest.id]||{x:dest.x,z:dest.z+1}):dest.id ? dest : nearest(dest),
     limit = dest.id && !large ? reach(dest) : 0
   const talking = ['talk', 'trade'].includes(dest.type)
   const separation = (cur) => Math.abs((cur.x - goal.x) * Math.cos(yaw) - (cur.z - goal.z) * Math.sin(yaw))

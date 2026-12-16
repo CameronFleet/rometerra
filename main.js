@@ -27,7 +27,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { draw, mapTarget } from './map.js'
+import { draw, mapTarget,layers } from './map.js'
 import { icon } from './icons.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -239,6 +239,13 @@ function close() {
   veil.hidden = true
   person = null
 }
+function layer(name){
+ const el=$('#city')
+ el.dataset.layer=name
+ $('#places').innerHTML=Object.keys(layers).map(k=>btn(k,'layer '+k,k===name)).join('')
+ $('.mobile-routes').innerHTML=nodes.filter(n=>layers[name].includes(n.type)).map(n=>go(n.id)).join('')
+ draw(el,p,view.yaw,$('#labels button')?.dataset.go,path,true)
+}
 function menu(name) {
   const cash = '<div class="balance">' + coin(s.gold) + ' denarii</div>'
   if (name === 'Inventory') {
@@ -289,12 +296,12 @@ function menu(name) {
     display(
       name,
       'City map',
-      '<canvas id="city" width="900" height="1170"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">' +
+      '<div id="places"></div><canvas id="city"  width="900" height="1170"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">' +
         nodes.map((n) => go(n.id)).join('') +
         '</div>',
       'wide',
     )
-    draw($('#city'), p, view.yaw, task(s)[0], path, true)
+    if(innerWidth<=720)layer('Places');else draw($('#city'),p,view.yaw,task(s)[0],path,true)
   } else if (name === 'Journal') {
     let html = feud.journal()
     for (const id of ['main', 'nia', 'rufus', 'orders']) {
@@ -515,6 +522,7 @@ function act(value) {
   if(a==='advance')return act(s.track==='watch'?'guide':'visit '+s.track)
   if(feud.handle(a,k))return
   switch (a) {
+    case 'layer':layer(k);break
     case 'cancel':stop();save();break
     case 'again':
       if (repeat) startWork(repeat, repeat.key)

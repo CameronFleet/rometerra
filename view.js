@@ -206,6 +206,8 @@ export function createView(canvas, state) {
       if(n.type==='land'){
         yaw=Math.atan2(p.x-n.x,p.z-n.z)+.17
         pitch=.66;zoom=26
+        if(n.id==='circus'){yaw=1.64;pitch=.54;zoom=28}
+        if(n.id==='theatre'){yaw=1.31;pitch=.78;zoom=32}
       }
       hero.g.rotation.y = Math.atan2(n.x - p.x, n.z - p.z)
     },
