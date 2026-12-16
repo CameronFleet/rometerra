@@ -38,3 +38,9 @@ The veteran’s report keeps Cicero outside the city ([letter to Atticus 7.10](h
 Use the local Game Studio game-ui-frontend skill and its low-chrome 3D patterns. Follow [Apple’s game controls guidance](https://developer.apple.com/design/human-interface-guidelines/game-controls) on direct touch, 44-point frequent actions, safe areas and press feedback. Keep one thumb-level objective and a small map/location cluster. Use translucent charcoal, daylight white, copper and sea green, native sans type, bespoke linework and short transitions. Move lore and infrequent actions into secondary views. Test long holds against drags and two-finger input.
 
 Keep Three.js and the existing stories. Expand the actual walk grid and replace the old bath scene change with a continuous floor and open doors. Use a heap for long routes, batch architectural detail and inspect the results at two phone sizes. Save old coordinates through migration. Add persistent street opponents, loot and kit separate from campaign progress. Exercise both old and new routes, record real-time WebKit runs over local HTTPS and measure active frame intervals.
+
+## Round 5 · Life between stops
+
+Keep the expanded grid. Reuse the tested doorway and walkable-tile logic for homes, taverns and neighbourhood temples. Test the route into every interior. Use the sightline from Lucius to the camera to decide which roofs obstruct him. Raise the view smoothly on zoom-out. Give streets moving traffic with pauses, flocks, livestock, smoke and shop calls, sharing meshes and limiting animation outside camera range.
+
+Make the minimap a soft-edged rectangle. Draw original Roman motifs for a thumb strip, keep the quest strip separate and make its shortcuts useful during travel. Give every stored item an explicit action, with buffs measured in uses. Migrate earlier saves and test quick actions, roofs, movement, trade and combat in WebKit against the static build.
