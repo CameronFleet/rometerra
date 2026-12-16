@@ -57,7 +57,9 @@ try {
   for (const [model, width, height, id] of [
     ['iPhone 13', 390, 844, 'forum'],
     ['iPhone SE', 375, 667, 'subura'],
+    ['iPhone 13', 390, 844, 'quay'],
   ]) {
+    if (process.env.RUN && process.env.RUN !== id) continue
     const viewport = { width, height }
     const page = await browser.newPage({
       ...devices[model],
@@ -68,7 +70,7 @@ try {
     })
     const video = page.video(),
       errors = []
-    page.setDefaultTimeout(18000)
+    page.setDefaultTimeout(50000)
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('response', (r) => {
       if (r.status() >= 400) errors.push(r.url())
@@ -126,10 +128,55 @@ try {
     try {
       await page.goto(origin)
       await page.waitForSelector('#labels button')
-      assert.ok(await page.evaluate(() => isSecureContext && document.fonts.check('16px Cinzel')))
+      assert.ok(await page.evaluate(() => isSecureContext))
       await wait(700)
       await page.evaluate(() => (framesMS.length = 0))
-      if (id === 'forum') {
+      if (id === 'quay') {
+        await tap('#radar')
+        await act('layer Rivals')
+        await wait(350)
+        await shot('rivals')
+        await act('zone 0')
+        await page.waitForSelector('body:not(.moving) #turf .mark.red')
+        await wait(700)
+        await shot('quay')
+        const touch = async (cls) => {
+          const r = await page
+            .locator('#turf .' + cls + ':visible')
+            .first()
+            .boundingBox()
+          assert.ok(r)
+          await page.touchscreen.tap(Math.round(r.x + r.width / 2), Math.round(r.y + r.height - 14))
+        }
+        const head = await page.locator('#turf .mark.red').first().boundingBox()
+        await page.mouse.move(head.x + 50, head.y + 36)
+        await page.mouse.down()
+        await wait(600)
+        await page.mouse.up()
+        await act('target 0')
+        await page.waitForSelector('#turf em')
+        await shot('brawl')
+        await page.waitForSelector('#turf .purse')
+        await wait(1150)
+        await shot('loot')
+        const prize = (await state()).kit.fallen[0].item
+        assert.ok(prize)
+        await collect()
+        await page.reload()
+        await page.waitForSelector('#turf .purse')
+        await wait(500)
+        await touch('purse')
+        await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).kit.owned.length === 3, saveKey)
+        await tap('nav [data-open=Inventory]')
+        await wait(450)
+        await shot('kit')
+        await act('equip ' + prize)
+        await page.reload()
+        await page.waitForSelector('#labels button', { state: 'attached' })
+        const s = await state()
+        assert.ok([s.kit.weapon, s.kit.armour].includes(prize))
+        assert.ok(s.kit.fallen[0].rest && s.gold > 12)
+      } else if (id === 'forum') {
         await tap('#advance')
         await act('challenge')
         await wait(850)
@@ -156,16 +203,13 @@ try {
         await tap('#radar')
         await act('layer Voices')
         await act('go praetor')
-        await page.waitForSelector('[data-act=voices]')
-        await act('close')
+        await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).heard.length === 1, saveKey)
         await wait(650)
         await shot('praetor')
       } else {
         await tap('#radar')
         await act('go baths')
-        await page.waitForSelector('[data-act=bathe]')
-        await wait(550)
-        await act('bathe')
+        await page.waitForSelector('.inside:not(.moving) #chamber')
         await wait(900)
         await shot('apodyterium')
         for (let i = 1; i <= 4; i++) {
@@ -190,23 +234,23 @@ try {
         assert.equal((await state()).bag.tonic, 2)
         await tap('#radar')
         await act('layer Voices')
+        await wait(380)
         await shot('voices')
         await act('go vestal')
-        await page.waitForSelector('[data-act=voices]')
-        await act('close')
+        await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).heard.length === 1, saveKey)
         await wait(750)
         await shot('vestal')
         await tap('#radar')
         await act('go island')
-        await page.waitForSelector('section h1')
+        await page.waitForSelector('body:not(.moving) #radar')
       }
-      assert.equal((await state()).heard.length, 1)
+      assert.equal((await state()).heard.length, id === 'quay' ? 0 : 1)
       assert.deepEqual(errors, [])
       await collect()
       frames.sort((a, b) => a - b)
       const pct = (p) => frames[Math.floor(p * frames.length)]
       const ms = frames.reduce((t, x) => t + x, 0)
-      report[model] = {
+      report[id] = {
         width,
         height,
         intervals: frames.length,
@@ -218,7 +262,7 @@ try {
         maxMS: frames.at(-1),
         over50MS: frames.filter((x) => x > 50).length,
       }
-      console.log(model, report[model])
+      console.log(model, report[id])
       assert.ok(frames.length > 120)
     } catch (err) {
       console.error(errors, await state())

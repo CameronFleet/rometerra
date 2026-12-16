@@ -73,15 +73,17 @@ try {
   assert.equal((await get()).watch.board, null)
   await page.tap('#radar')
   await act('go baths')
-  await act('bathe')
+  await page.waitForSelector('.inside:not(.moving) #chamber')
+  await page.waitForTimeout(650)
   // The first tap after the door opens already uses the interior camera.
-  await page.touchscreen.tap(199, 271)
+  await page.touchscreen.tap(199, 238)
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bath.z < -4, saveKey)
   for (const i of [1, 2, 3, 5]) {
     await act('search')
     await act('trace ' + i)
   }
   await act('leave')
+  await page.waitForSelector('body:not(.moving) #radar')
   const after = await get()
   assert.equal(after.bath.step, 5)
   assert.equal(after.gold, 32)

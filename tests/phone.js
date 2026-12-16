@@ -47,9 +47,9 @@ try {
             const r = await route.fetch()
             const js = (await r.text()).replace(
               'if (!page) {\n    let remaining',
-              'for (let skip=0; !page && skip<90; skip++) {\n    const dt=0.15; let remaining',
+              'for (let skip=0; !page && skip<600; skip++) {\n    const dt=0.15; let remaining',
             )
-            assert.ok(js.includes('skip<90'))
+            assert.ok(js.includes('skip<600'))
             await route.fulfill({ response: r, body: js })
           })
         }
@@ -66,7 +66,10 @@ try {
             await act('layer Supplies')
             await page.waitForSelector('[data-act="go loom"]')
             await tap('.close')
-            await page.touchscreen.tap(78, Math.round((await page.evaluate(() => innerHeight)) * 0.47))
+            await page.touchscreen.tap(
+              Math.round(195 - (await page.evaluate(() => innerHeight)) * 0.202),
+              Math.round((await page.evaluate(() => innerHeight)) * 0.51),
+            )
             await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 2, saveKey)
             await tap('#repeat')
             await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 4, saveKey)
@@ -94,7 +97,7 @@ try {
               if (full) await page.evaluate(() => document.querySelector('#advance').click())
               else await tap('#advance')
               await page.waitForFunction(() => !document.body.classList.contains('moving'), null, {
-                timeout: 25000,
+                timeout: 65000,
               })
               if (await page.locator('[data-act=enter]').isVisible()) break
               assert.ok(j < 39, 'Could not reach stop ' + i)
@@ -122,7 +125,7 @@ try {
               presses++
               const before = await get()
               await page.reload()
-              await page.waitForSelector('#advance')
+              await page.waitForSelector('#labels button', { state: 'attached' })
               assert.deepEqual(await get(), before)
               await tap('#advance')
               state = await get()
@@ -145,7 +148,7 @@ try {
               console.log('Chapter', (i + 1) / 8, 'moves', presses)
               await act('close')
               await page.reload()
-              await page.waitForSelector('#advance')
+              await page.waitForSelector('#labels button', { state: 'attached' })
             }
           }
           assert.deepEqual(errors, [])

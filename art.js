@@ -81,6 +81,17 @@ const shade = surface((ctx, n) => {
 })
 const spotMat = new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false })
 const plane = new T.PlaneGeometry()
+// Use the street material so the first drop needs no new shader program.
+export function purse(scene) {
+  rock(0, 0, 0, 0.42, 0.36, 0.37, 0xda8b36)
+  cyl(0, 0.32, 0, 0.14, 0.18, wood, 8)
+  cyl(0, 0.4, 0, 0.19, 0.07, gold, 8)
+  cyl(0, 0.48, 0, 0.25, 0.14, 0xc97533, 8, 0.65)
+  for (const side of [-1, 1]) rock(side * 0.19, 0.23, 0, 0.11, 0.094, 0.12, gold)
+  const pouch = batch(scene)
+  pouch.castShadow = false
+  return pouch
+}
 export function spot(group, x, z, w, d) {
   const m = new T.Mesh(plane, spotMat)
   m.rotation.x = -pi / 2

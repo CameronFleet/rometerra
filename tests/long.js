@@ -28,7 +28,7 @@ export function run(choice = 0, live = false) {
     for (const pt of path) {
       const d = distance(s, pt)
       stats.metres += d
-      stats.travel += d / (s.gear.includes('sandals') ? 7.7 : 5.7)
+      stats.travel += d / (s.gear.includes('sandals') ? 12.6 : 9.5)
       Object.assign(s, pt)
     }
   }

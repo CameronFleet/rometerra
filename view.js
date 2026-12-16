@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { city, person, spot, boats, balneum } from './art.js'
+import { city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf } from './world.js'
 export function createView(canvas, state) {
   const phone = innerWidth < 720
@@ -75,14 +75,11 @@ export function createView(canvas, state) {
     a.g.scale.setScalar(0.91 + e.level * 0.017)
     a.g.position.set(e.x, 0.07, e.z)
     a.shade = spot(scene, e.x, e.z, 2, 1.5)
-    a.purse = new T.Mesh(
-      new T.DodecahedronGeometry(0.36),
-      new T.MeshStandardMaterial({ color: 0xeaa236, flatShading: true }),
-    )
+    a.purse = purse(scene)
     a.purse.position.set(e.x, 0.4, e.z)
     a.ring = ring(0.86, 0xffd361, 0.073)
     a.ring.position.set(e.x, 0.095, e.z)
-    scene.add(a.g, a.purse)
+    scene.add(a.g)
     return a
   })
   const halo = ring(0.863, 0xffe278, 0.052),
@@ -178,10 +175,11 @@ export function createView(canvas, state) {
           ? -1 + 0.52 * Math.sin(t * 9)
           : i % 2 === 0 && guard && !walk
             ? -0.72 - (i === 0 ? 1.2 : 0.33) * punch
-            : 0.53 * (i === 1 || i === 2 ? 1 : -1) * step - 0.07
+            : (a === hero ? 0.7 : 0.53) * (i === 1 || i === 2 ? 1 : -1) * step - 0.07
       l.rotation.x += (angle - l.rotation.x) * blend
     })
   }
+  let initial = true
   function render(p, path, selected, work, t, dt, target, enemy) {
     const fight = target !== null ? state.watch.board : null
     const ease = 1 - Math.exp(-dt * 11)
@@ -247,7 +245,9 @@ export function createView(canvas, state) {
           : obscure
       const opacity = hide ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
-      const alpha = previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * 5)
+      const alpha = initial
+        ? opacity
+        : previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * 5)
       if (previous !== alpha) {
         if (!o.own) {
           o.g.traverse((m) => {
@@ -282,7 +282,7 @@ export function createView(canvas, state) {
     const aim = path[0] || work || enemy || fight?.foes[target]
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
-    hero.pace = state.gear.includes('sandals') ? 1.35 : 1
+    hero.pace = state.gear.includes('sandals') ? 1.65 : 1.36
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     locals.forEach((a, i) => {
       const e = turf[i],
@@ -349,6 +349,7 @@ export function createView(canvas, state) {
       m.position.set(-5 + r * Math.sin(i * 2.4), 0.92 + f * (1 - f) * 1.28, 2 + r * Math.cos(i * 2.4))
     })
     mist(t, dt)
+    initial = false
     renderer.render(scene, camera)
   }
   return {
@@ -356,6 +357,7 @@ export function createView(canvas, state) {
     paving,
     jump(p) {
       focus.set(p.x, 1.92, p.z)
+      initial = true
     },
     punch(i, attack, damage) {
       const a = locals[i]

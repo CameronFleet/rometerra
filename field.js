@@ -1,4 +1,4 @@
-import { turf, zones, route, distance, nearest } from './world.js'
+import { turf, zones, route, distance, walkable } from './world.js'
 import { strike, fighter, interval, gangs } from './brawl.js'
 import { drop, collect, equipment, equip } from './kit.js'
 
@@ -27,9 +27,25 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     })
   }
   function engage(e) {
-    const path = route(p, e)
-    if (!path) return
-    const destination = path.at(-2) || (path.length ? nearest(p) : nearest({ x: e.x, z: e.z + 1 }))
+    if (battle?.e === e) return
+    // Approach from the camera's left or right so both faces stay visible.
+    let destination,
+      best = Infinity
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dz = -1; dz <= 1; dz++) {
+        const point = { x: e.x + dx, z: e.z + dz }
+        if ((!dx && !dz) || !walkable(point.x, point.z)) continue
+        if (dx && dz && (!walkable(e.x + dx, e.z) || !walkable(e.x, e.z + dz))) continue
+        const path = route(p, point)
+        if (!path) continue
+        const separation = Math.abs(dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw))
+        const cost = path.length + (loot(e) ? 0 : 8 * Math.max(0, 1 - separation))
+        if (cost < best) {
+          best = cost
+          destination = point
+        }
+      }
+    if (!destination) return
     travel({
       ...destination,
       arrival() {
@@ -114,7 +130,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   function position() {
     const now = Date.now()
     const occupied = []
-    hero.hidden = true
+    hero.hidden = !battle
     if (battle) {
       const [x, y] = view.screen(p, 2.7)
       place(hero, x, y, 'Lucius · ' + battle.hp, battle.hp / battle.you.max, 'mark self')
@@ -122,13 +138,17 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     }
     for (const e of turf) {
       const el = labels[e.key]
-      el.hidden = true
       if (loot(e)?.rest <= now) delete s.kit.fallen[e.key]
       const d = loot(e)
-      if (d?.rest || distance(e, p) > 23 || s.bath.inside || document.body.classList.contains('duel'))
+      if (d?.rest || distance(e, p) > 23 || s.bath.inside || document.body.classList.contains('duel')) {
+        el.hidden = true
         continue
+      }
       let [x, y, z] = view.screen(e, d ? 0.95 : 2.72)
-      if (z < 0 || z > 1 || x < 0 || x > innerWidth || y < 105 || y > innerHeight - 95) continue
+      if (z < 0 || z > 1 || x < 0 || x > innerWidth || y < 105 || y > innerHeight - 95) {
+        el.hidden = true
+        continue
+      }
       x = Math.max(62, Math.min(innerWidth - 62, x))
       for (const [u, v] of occupied) if (Math.abs(u - x) < 119 && Math.abs(v - y) < 46) y = v - 48
       occupied.push([x, y])
