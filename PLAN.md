@@ -44,3 +44,7 @@ Keep Three.js and the existing stories. Expand the actual walk grid and replace 
 Keep the expanded grid. Reuse the tested doorway and walkable-tile logic for homes, taverns and neighbourhood temples. Test the route into every interior. Use the sightline from Lucius to the camera to decide which roofs obstruct him. Raise the view smoothly on zoom-out. Give streets moving traffic with pauses, flocks, livestock, smoke and shop calls, sharing meshes and limiting animation outside camera range.
 
 Make the minimap a soft-edged rectangle. Draw original Roman motifs for a thumb strip, keep the quest strip separate and make its shortcuts useful during travel. Give every stored item an explicit action, with buffs measured in uses. Migrate earlier saves and test quick actions, roofs, movement, trade and combat in WebKit against the static build.
+
+## Round 6 · First hour
+
+The Round 4 report still applies to grain guidance, combined conversations, audio, rewards, saving, typography and small prices. Round 5 fixed the Horti sightline in a full camera turn and added walk-in transactions, crowd passes, smoke and distant boats. Extend those systems with one-hand zoom, more specific districts, moving workers, event choices and fresh routes. Bring the saved campaign, gear and skills together in a visible chapter ladder. Test the opening separately from the campaign and exercise both paths, saved progress, touch input, audio, crowd movement and a static HTTPS recording.
