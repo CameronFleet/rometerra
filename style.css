@@ -544,3 +544,15 @@ body:has(#veil:not([hidden])) #counter {
     padding-inline: 1px;
   }
 }
+#callout {
+  position: fixed;
+  translate: -50% -100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffe1a6;
+  background: #402a1ce8;
+  border-radius: 12px 12px 12px 2px;
+  padding: 6px 10px;
+  pointer-events: none;
+  white-space: nowrap;
+}

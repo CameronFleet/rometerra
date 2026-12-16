@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { objects, sites, walkable, venues, zones } from './world.js'
+import { objects, sites, walkable, venues, zones, shopAt } from './world.js'
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
@@ -934,6 +934,18 @@ function taberna(g, shop, scene, cut, picks) {
       box(j * 0.69, 3.88, d / 2 + 1.91, 0.7, 0.52, 0.12, color)
     }
   sign(front, shop.sign, 0, 5.81, d / 2 + 0.26, 4.6, 1.03)
+  if (flats || inn || shop.item === 'herbs') {
+    const lineY = flats ? 11.28 : 8.14
+    for (let j = -3; j <= 3; j++) {
+      const y = lineY + 0.048 * j * j
+      box(j, y, d / 2 + 1.76, 1.05, 0.044, 0.05, wood, j * 0.09)
+      if (j % 2) {
+        const dye = j === -3 ? ivory : j === 1 ? wine : j === 3 ? 0xe29934 : 0x3c888b
+        box(j, y - 0.67, d / 2 + 1.76, 0.97, 1.34, 0.064, dye, 0, 0, 0.07 * j)
+        box(j, y - 1.17, d / 2 + 1.8, 0.99, 0.12, 0.12, trim, 0, 0, 0.07 * j)
+      }
+    }
+  }
   roof(w + 1, d + 1, flats ? 16.16 : 10.16)
   const mesh = batch(front)
   mesh.userData.shop = shop
@@ -1072,8 +1084,7 @@ export function city(scene) {
   seed = 912
   const cut = [],
     actors = {},
-    picks = [],
-    walkers = []
+    picks = []
   function pickable(id, g, w, h, d) {
     const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ visible: false }))
     m.position.set(g.position.x, h * 0.5, g.position.z)
@@ -1271,29 +1282,281 @@ export function city(scene) {
     [2, -8, 10, -8],
     [-1, -24, 10, -24],
     [-14, -14, -10, -14],
-    [-12, 6, -7, 6],
-    [-12, -3, -5, -3],
+    [-15, 9, -8, 9],
+    [-8, -4, -2, -4],
     [-6, -6, 7, -6],
     [4, 7, 12, 7],
-    [-9, 9, 1, 9],
+    [-6, 10, 1, 10],
     [5, -12, 12, -12],
     [-7, -21, 3, -21],
   ]
-  for (let i = 0; i < 230 && lanes.length < 43; i++) {
-    const x = Math.round(rand() * 220 - 110),
-      z = Math.round(rand() * 340 - 150)
-    if (Array.from({ length: 11 }, (_, i) => walkable(x + i, z)).every(Boolean)) lanes.push([x, z, x + 10, z])
-  }
-  for (const [x, z, X, Z] of lanes) {
-    const a = person('citizen')
-    a.g.scale.setScalar(0.84)
-    scene.add(a.g)
-    a.shade = spot(scene, x, z, 1.64, 1.18)
-    walkers.push({ ...a, x, z, X, Z })
-  }
-  return { cut, actors, picks, walkers }
+  return { cut, actors, picks, life: streetLife(scene, lanes) }
 }
-
+// Residents share articulated models. Each visible limb goes into a single
+// instanced draw for its costume rather than one draw per pedestrian.
+function streetLife(scene, lanes) {
+  const street = (x, z) =>
+    walkable(x, z) && !shopAt({ x, z }) && !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
+  const carts = [],
+    dogs = [],
+    smoke = [],
+    birds = [],
+    calls = []
+  for (let a = -116; a < 118; a += 12)
+    for (let b = -155; b < 204; b += 12) {
+      for (let n = 0; n < 14; n++) {
+        const x = a + Math.floor(rand() * 12),
+          z = b + Math.floor(rand() * 12),
+          dx = n % 2,
+          dz = 1 - dx
+        if (!street(x, z)) continue
+        let lo = 0,
+          hi = 0
+        while (lo > -10 && street(x + (lo - 1) * dx, z + (lo - 1) * dz)) lo--
+        while (hi < 10 && street(x + (hi + 1) * dx, z + (hi + 1) * dz)) hi++
+        if (hi - lo < 6) continue
+        const lane = [x + lo * dx, z + lo * dz, x + hi * dx, z + hi * dz]
+        lanes.push(lane)
+        if (
+          hi - lo >= 16 &&
+          rand() < 0.13 &&
+          Array.from({ length: hi - lo + 1 }, (_, j) => j + lo).every((i) =>
+            [-1, 1].every((s) => street(x + i * dx + s * dz, z + i * dz + s * dx)),
+          )
+        )
+          carts.push(lane)
+        else if (rand() < 0.14) dogs.push(lane)
+        break
+      }
+    }
+  const voices = {
+    bread: 'Bread from the oven!',
+    fish: 'Tiber fish! Two left!',
+    herbs: 'Mint for the road!',
+    olives: 'Olives from the hills!',
+  }
+  for (const q of objects) {
+    const { x, z, shop } = q
+    if (shop?.item || shop?.name === 'Tavern') {
+      calls.push({ x, z: z + shop.d / 2 + 1, text: voices[shop.item] || 'Stew by the bowl!' })
+      const end = z + Math.floor(shop.d / 2) + 3
+      if (walkable(x, end)) lanes.push([x, z, x, end])
+      if (!shop.item || shop.item === 'bread') smoke.push([x, 14, z])
+    }
+    if (q.kind === 'stall') {
+      const vendor = person('vendor')
+      vendor.g.position.set(x + 0.83, 0.067, z + 1.69)
+      vendor.g.rotation.y = -0.54
+      scene.add(vendor.g)
+      calls.push({
+        x,
+        z: z + 1.45,
+        text: ['Fresh figs!', 'Sweet dates!', 'Try the pears!'][calls.length % 3],
+      })
+    }
+    if (['oven', 'kiln', 'still'].includes(q.kind)) smoke.push([x, 3.1, z])
+  }
+  // Wait to inspect a stall, then turn and retrace the lane.
+  const routes = lanes.map(([x, z, X, Z], i) => ({
+    x,
+    z,
+    X,
+    Z,
+    angle: Math.atan2(X - x, Z - z),
+    start: rand() * 46,
+    walk: Math.hypot(X - x, Z - z) / (1.15 + rand() * 1.38),
+    rest: 1 + rand() * 4,
+    height: 0.78 + rand() * 0.18,
+    phase: rand() * 6,
+  }))
+  function leg(q, t) {
+    const clock = (q.start + t) % (2 * (q.walk + q.rest)),
+      back = clock > q.walk + q.rest
+    const u = back ? clock - q.walk - q.rest : clock
+    const f = Math.min(1, u / q.walk),
+      v = back ? 1 - f : f
+    q.px = q.x + (q.X - q.x) * v
+    q.pz = q.z + (q.Z - q.z) * v
+    q.speed = u < q.walk ? 1 : 0
+    q.yaw =
+      q.angle + (back ? pi : 0) + pi * T.MathUtils.smoothstep(u, q.walk + q.rest - 0.67, q.walk + q.rest)
+  }
+  function instances(m, n) {
+    const inst = new T.InstancedMesh(m.geometry, m.material, n)
+    inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    inst.frustumCulled = false
+    inst.receiveShadow = m.receiveShadow
+    scene.add(inst)
+    return inst
+  }
+  const crowd = ['citizen', 'vendor', 'runner', 'porter', 'nia', 'fuller', 'veteran', 'eques'].map(
+    (id, i) => {
+      const a = person(id),
+        pieces = [],
+        batchList = routes.filter((_, j) => j % 8 === i)
+      a.g.traverse((m) => {
+        if (m.isMesh) pieces.push([m, instances(m, batchList.length)])
+      })
+      return { a, pieces, batchList }
+    },
+  )
+  const contact = spot(new T.Group(), 0, 0, 1, 1)
+  const shadows = instances(contact, routes.length)
+  const animals = []
+  // Street dogs and pack asses pull grain carts.
+  for (const [kind, rows] of [
+    [0, [[1, 6, 8, 6], ...dogs]],
+    [1, carts],
+  ]) {
+    for (const [x, z, X, Z] of rows) {
+      const g = new T.Group(),
+        coat = kind ? 0x956950 : pick([0xb36936, ivory, 0x59392d])
+      const feet = [],
+        wheels = []
+      rock(0, 0.88, 0, 0.34, 0.37, 0.84, coat)
+      rock(0, 1.16, 0.59, 0.29, 0.57, 0.32, coat)
+      rock(0, 1.58, 0.75, 0.31, 0.31, 0.39, coat)
+      rock(0, 1.44, 1.04, 0.237, 0.2, 0.22, stone)
+      box(0, 0.77, -0.87, 0.09, 0.67, 0.12, dark, 0, 0, -0.37)
+      for (const s of [-1, 1]) {
+        rock(s * 0.15, kind ? 2 : 1.84, 0.7, 0.08, kind ? 0.33 : 0.15, 0.1, coat, -s * 0.24)
+        rock(s * 0.235, 1.61, 0.96, 0.046, 0.052, 0.052, dark)
+      }
+      if (kind) {
+        box(0, 0.86, -2.28, 1.64, 0.21, 1.86, wood)
+        for (let j = -1; j <= 1; j++) vase(j * 0.45, 1, -2.26, 0.28)
+        for (const s of [-1, 1]) {
+          box(s * 0.56, 0.8, -0.55, 0.08, 0.09, 2.56, wood)
+          box(s * 0.8, 1.15, -2.28, 0.09, 0.49, 1.9, brick)
+          box(0, 1.15, -2.28 + s * 0.88, 1.59, 0.49, 0.1, trim)
+        }
+      }
+      batch(g)
+      for (const side of [-1, 1]) {
+        for (const end of [-1, 1]) {
+          box(0, -0.36, 0, 0.136, 0.74, 0.15, coat)
+          box(0, -0.72, 0, 0.14, 0.14, 0.19, dark)
+          feet.push(batch(g, side * 0.2, 0.81, end * 0.49))
+        }
+        if (kind) {
+          cyl(0, 0, 0, 0.58, 0.14, wood, 14, 1, pi / 2)
+          for (let j = 0; j < 4; j++) box(0, 0, 0, 0.18, 0.07, 1.08, trim, 0, 0, (j * pi) / 4)
+          wheels.push(batch(g, side * 0.92, 0.6, -2.28))
+        }
+      }
+      g.scale.setScalar(kind ? 1 : 0.47)
+      g.traverse((m) => (m.castShadow = false))
+      scene.add(g)
+      animals.push({
+        x,
+        z,
+        X,
+        Z,
+        g,
+        feet,
+        wheels,
+        shadow: spot(scene, x, z, kind ? 3 : 1.3, kind ? 3 : 0.83),
+        angle: Math.atan2(X - x, Z - z),
+        start: rand() * 53,
+        walk: Math.hypot(X - x, Z - z) / (kind ? 1.31 : 2.4),
+        rest: kind ? 3 : 1.6,
+        phase: 0,
+      })
+    }
+  }
+  for (let j = 0; j < 45; j++) {
+    const g = new T.Group()
+    rock(0, 0, 0, 0.11, 0.1, 0.34, shadow)
+    batch(g)
+    const wings = []
+    for (const side of [-1, 1]) {
+      box(0.31 * side, 0, 0, 0.68, 0.045, 0.24, stone)
+      box(0.64 * side, 0, -0.08, 0.27, 0.042, 0.15, shadow, 0, 0.36 * side)
+      wings.push(batch(g))
+    }
+    g.traverse((m) => (m.castShadow = false))
+    scene.add(g)
+    birds.push({ g, wings })
+  }
+  const vapour = new T.SpriteMaterial({
+    map: shade,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.21,
+    color: 0xe7d2b9,
+  })
+  const puffs = smoke.flatMap(([x, y, z]) =>
+    Array.from({ length: 5 }, (_, i) => {
+      const m = new T.Sprite(vapour)
+      scene.add(m)
+      return { x, y, z, i, m }
+    }),
+  )
+  function update(p, t, dt) {
+    let count = 0
+    for (const { a, pieces, batchList } of crowd) {
+      let n = 0
+      for (const q of batchList) {
+        leg(q, t)
+        const dist = Math.hypot(q.px - p.x, q.pz - p.z)
+        if (dist > 82) continue
+        // Pass to one side of the courier.
+        const gap = (1 - T.MathUtils.smoothstep(dist, 0, 2.35)) * 1.04
+        const x = q.px + gap * Math.cos(q.angle),
+          z = q.pz - gap * Math.sin(q.angle)
+        const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69, 82))
+        a.g.scale.setScalar(size)
+        a.g.position.set(x, 0.067, z)
+        a.g.rotation.y = q.yaw
+        q.phase += dt * 7.4 * q.speed
+        const stride = Math.sin(q.phase) * 0.51 * q.speed
+        a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
+        a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
+        a.g.updateMatrixWorld(true)
+        for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
+        contact.position.set(x, 0.069, z)
+        contact.scale.set(1.75 * size, 1.29 * size, 1)
+        contact.updateMatrix()
+        shadows.setMatrixAt(count++, contact.matrix)
+        n++
+      }
+      for (const [, inst] of pieces) {
+        inst.count = n
+        inst.instanceMatrix.needsUpdate = true
+      }
+    }
+    shadows.count = count
+    shadows.instanceMatrix.needsUpdate = true
+    for (const q of animals) {
+      leg(q, t)
+      q.g.position.set(q.px, 0.07, q.pz)
+      q.g.rotation.y = q.yaw
+      q.shadow.position.set(q.px, 0.069, q.pz)
+      q.phase += dt * q.speed * 7
+      q.feet.forEach(
+        (m, j) => (m.rotation.x = (j === 1 || j === 2 ? 1 : -1) * Math.sin(q.phase) * 0.49 * q.speed),
+      )
+      for (const wheel of q.wheels) wheel.rotation.x = q.phase * 0.32
+    }
+    birds.forEach(({ g, wings }, i) => {
+      const u = 0.236 * t + i * 0.072 + Math.floor(i / 5) * 1.7
+      g.position.set(
+        ((i % 3) - 1) * 69 + Math.sin(u) * 24,
+        8 + (i % 6) + Math.sin(u * 3),
+        Math.floor(i / 15) * 103 - 91 + Math.cos(u) * 27 + (i % 5),
+      )
+      g.rotation.y = u + pi / 2
+      wings[0].rotation.z = Math.sin(t * 8 + i) * 0.53
+      wings[1].rotation.z = -wings[0].rotation.z
+    })
+    for (const { x, y, z, i, m } of puffs) {
+      const u = (t * 0.21 + i * 0.2) % 1
+      m.position.set(x + u * u * 4, y + 7 * u, z + Math.sin(u * 6) * 0.45)
+      m.scale.setScalar(Math.sin(u * pi) * 4)
+    }
+  }
+  return { update, calls }
+}
 // The ferryman's skiff stays in the river. Grain barges return with the ledger resolved.
 export function boats(scene) {
   const fleet = []

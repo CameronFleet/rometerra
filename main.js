@@ -1106,6 +1106,38 @@ addEventListener('keydown', (e) => {
     if (k === 'R') view.reset()
   }
 })
+const callout = document.createElement('div')
+callout.id = 'callout'
+document.body.append(callout)
+let speaker = null,
+  nextCall = 2700
+function vendors(t) {
+  if (t >= nextCall) {
+    nextCall = t + 10000
+    const choices = view.calls.filter((q) => {
+      const [x, y, z] = view.screen(q, 3.18)
+      return (
+        distance(p, q) < 22 &&
+        z > 0 &&
+        z < 1 &&
+        x > 36 &&
+        x < innerWidth - 36 &&
+        y > 177 &&
+        y < innerHeight * 0.46
+      )
+    })
+    speaker = choices[Math.floor(t / 10000) % choices.length]
+    if (speaker) callout.textContent = '“' + speaker.text + '”'
+  }
+  const visible =
+    speaker && t < nextCall - 7300 && !page && !s.bath.inside && !duel.active() && !patrol.target && !nearby
+  callout.hidden = !visible
+  if (!visible) return
+  const [x, y, z] = view.screen(speaker, 3.18)
+  if (z <= 0 || z >= 1 || x < 0 || x > innerWidth || y < 150 || y > innerHeight * 0.49) callout.hidden = true
+  callout.style.left = Math.min(innerWidth - 84, Math.max(84, x)) + 'px'
+  callout.style.top = y + 'px'
+}
 let last = performance.now(),
   mapState = '',
   paint = 0
@@ -1154,6 +1186,7 @@ function loop(t) {
   bath.sync()
   view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
   patrol.position()
+  vendors(t)
   if (duel.active()) duel.position()
   const title = nearby?.name || zoneAt(p)?.name || district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
