@@ -668,7 +668,7 @@ function loop(t) {
     return
   }
   paint = t
-  const dt = Math.min(0.16, (t - last) / 1000)
+  const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
   if (!page) {
     let remaining = dt * (s.gear.includes('sandals') ? 7.7 : 5.7)
@@ -723,4 +723,5 @@ hud()
 save()
 log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')
 log('Click to move or interact. Drag to orbit.')
-requestAnimationFrame(loop)
+// Set the camera and hit regions before accepting the first pointer event.
+loop(performance.now())

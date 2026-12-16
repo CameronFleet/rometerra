@@ -70,6 +70,10 @@ export function restore(raw) {
       s.side.rufus <= 2 &&
       ['', 'flavia', 'rufus'].includes(s.choice) &&
       ['main', 'nia', 'rufus', 'orders'].includes(s.track) &&
+      Boolean(s.choice) === (s.step === story.length) &&
+      task(s) &&
+      typeof s.bag === 'object' &&
+      Object.keys(s.xp).length === Object.keys(skills).length &&
       typeof s.sound === 'boolean' &&
       Array.isArray(s.gear) &&
       s.gear.every((k) => Object.hasOwn(upgrades, k)) &&

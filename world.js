@@ -128,7 +128,7 @@ for (let x = bounds[0]; x <= bounds[1]; x++)
     if (!solids.some(([a, b, w, h]) => Math.abs(a - x) < w / 2 + 0.32 && Math.abs(b - z) < h / 2 + 0.32))
       cells.add(key(x, z))
   }
-export const walkable = (x, z) => cells.has(key(x, z))
+export const walkable = (x, z) => x >= bounds[0] && x <= bounds[1] && cells.has(key(x, z))
 export function nearest(p) {
   let best = Infinity,
     point

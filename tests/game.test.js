@@ -95,3 +95,11 @@ test('insufficient supplies never spend money, items or XP', () => {
   assert.equal(s.bag.grain, 1)
   assert.equal(s.gold, 14)
 })
+test('corrupt locations and finished quest trackers recover on load', () => {
+  for (const patch of [
+    { x: 100, z: 2 },
+    { step: story.length, choice: 'rufus', track: 'main' },
+    { side: { nia: 2, rufus: 1 }, track: 'nia' },
+    { bag: '' },
+  ]) assert.deepEqual(restore(JSON.stringify({ ...fresh(), gold: 100, ...patch })), fresh())
+})
