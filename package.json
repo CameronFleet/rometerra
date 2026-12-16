@@ -15,7 +15,8 @@
     "tour": "node tests/tour.js",
     "build": "node build.js",
     "record": "npm run build && node tests/record.js",
-    "walk": "node tests/walk.js"
+    "walk": "node tests/walk.js",
+    "city": "node tests/city.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

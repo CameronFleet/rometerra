@@ -11,7 +11,7 @@ export function createView(canvas, state) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xafd8df)
   scene.fog = new T.Fog(0xf6d8ba, 28, 65)
-  const camera = new T.PerspectiveCamera(34, 1, 0.24, 295)
+  const camera = new T.PerspectiveCamera(34, 1, 0.24, 382)
   const sun = new T.DirectionalLight(0xffedce, 2.47)
   sun.position.set(-172, 285, 130)
   sun.castShadow = true
@@ -22,7 +22,7 @@ export function createView(canvas, state) {
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
   scene.add(sun, new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58))
-  const { cut, actors, picks, walkers } = city(scene)
+  const { cut, actors, picks, life } = city(scene)
   const fleet = boats(scene)
   let hero
   function dress() {
@@ -187,8 +187,8 @@ export function createView(canvas, state) {
     const indoor = state.bath.inside
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
-    const wide = vista || fight ? 0 : T.MathUtils.smoothstep(zoom, 32, 82)
-    tilt += (Math.max(indoor ? 0.78 : 0, pitch, wide * 1.08) - tilt) * ease
+    const wide = vista || fight ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
+    tilt += (Math.max(indoor ? 0.78 : 0, pitch, wide * 0.975) - tilt) * ease
     range += ((fight ? Math.min(zoom, 21) : zoom) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 14
@@ -292,6 +292,9 @@ export function createView(canvas, state) {
     shadow.position.set(p.x, lift + 0.065, p.z)
     halo.position.set(p.x, lift + 0.079, p.z)
     border.position.set(p.x, lift + 0.078, p.z)
+    const marker = 1 + wide * 2.6
+    halo.scale.setScalar(marker)
+    border.scale.setScalar(marker)
     const aim = path[0] || work || enemy || fight?.foes[target]
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
@@ -344,17 +347,7 @@ export function createView(canvas, state) {
       if (Math.hypot(p.x - s.x, p.z - s.z) < 3.3) turn(a, Math.atan2(p.x - s.x, p.z - s.z), dt)
       animate(a, t + s.x, dt, false)
     }
-    walkers.forEach((a, i) => {
-      const phase = t * 0.25 + i * 5.31,
-        u = (1 + Math.sin(phase)) * 0.5,
-        x = a.x + u * (a.X - a.x),
-        z = a.z + u * (a.Z - a.z)
-      a.g.position.set(x, 0.06, z)
-      a.shade.position.set(x, 0.063, z)
-      turn(a, Math.atan2(a.X - a.x, a.Z - a.z) + (Math.cos(phase) > 0 ? 0 : Math.PI), dt)
-      a.pace = Math.max(0.15, Math.abs(Math.cos(phase)) * 0.58)
-      animate(a, t * 0.58 + i, dt, Math.abs(Math.cos(phase)) > 0.1)
-    })
+    life.update(p, t, dt)
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
@@ -366,6 +359,7 @@ export function createView(canvas, state) {
     renderer.render(scene, camera)
   }
   return {
+    calls: life.calls,
     render,
     paving,
     jump(p) {
@@ -432,9 +426,12 @@ export function createView(canvas, state) {
       yaw -= dx * 0.006
       pitch = T.MathUtils.clamp(pitch + dy * 0.004, 0.17, 1.29)
     },
+    pinch(ratio) {
+      this.zoom(zoom * (ratio - 1))
+    },
     zoom(d) {
       vista = null
-      zoom = T.MathUtils.clamp(zoom + d, 12, 86)
+      zoom = T.MathUtils.clamp(zoom + d, 12, 144)
     },
     reset() {
       vista = null

@@ -142,13 +142,35 @@ $('nav').innerHTML =
   quick('map', 'Map', 'Map', true) +
   quick('bag', 'Bag', 'Inventory', true) +
   quick('menu', 'Menu', 'Settings', true)
+const pinNames = {
+  clay: 'Clay',
+  bread: 'Bread',
+  stew: 'Stew',
+  kit: 'Kit',
+  lamp: 'Lamp',
+  vase: 'Vase',
+  water: 'Water',
+  tablet: 'Tablet',
+  sail: 'Sail',
+  cloth: 'Cloth',
+  band: 'Band',
+  tonic: 'Tonic',
+  salve: 'Salve',
+  feast: 'Feast',
+  fish: 'Fish',
+  herbs: 'Mint',
+  flax: 'Flax',
+  grain: 'Wheat',
+  olives: 'Olives',
+}
 function quickState() {
   const pace = $('nav [data-act=pace]')
   pace.innerHTML = die(s.running ? 'run' : 'walk') + '<span>' + (s.running ? 'Run' : 'Walk') + '</span>'
   pace.setAttribute('aria-pressed', s.running)
   const use = $('nav [data-act=use]')
   use.innerHTML =
-    (s.pin ? icon(s.pin) : die('use')) + '<span>' + (s.pin ? items[s.pin][0] : 'Use') + '</span>'
+    (s.pin ? icon(s.pin) : die('use')) + '<span>' + (s.pin ? pinNames[s.pin] : 'Use') + '</span>'
+  use.title = s.pin ? items[s.pin][0] : 'Use item'
   use.setAttribute('aria-label', s.pin ? 'Use ' + items[s.pin][0] : 'Use item')
 }
 const pulse = document.createElement('div')
@@ -332,6 +354,30 @@ function layer(name) {
       .join('')
   draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
 }
+function purpose(k) {
+  if (healing[k])
+    return (
+      'Heals ' + healing[k] + ' HP in a brawl or prepares up to ' + Math.min(12, healing[k]) + ' extra HP.'
+    )
+  return (
+    {
+      band: 'Give to tenants for Oratory XP or use in sailcloth and care kits.',
+      lamp: 'Offer in a temple for a harvest bonus.',
+      vase: 'Deliver to a domus for 52 denarii.',
+      sail: 'Supply a dispatch or sell to Titus.',
+      tablet: 'Bring to Gaius, fill a contract or sell to Titus.',
+    }[k] ||
+    'Ingredient for ' +
+      Object.values(recipes)
+        .flatMap((set) =>
+          Object.entries(set)
+            .filter(([, r]) => r[1][k])
+            .map(([out]) => items[out][0].toLowerCase()),
+        )
+        .join(', ') +
+      '.'
+  )
+}
 function menu(name) {
   const cash = '<div class="balance">' + s.gold + ' denarii</div>'
   if (name === 'Inventory') {
@@ -341,6 +387,7 @@ function menu(name) {
       cash +
         (s.laurel ? '<p>Laurel token · +1 yield for ' + s.laurel + ' harvests</p>' : '') +
         (s.meal ? '<p>Prepared · +' + s.meal + ' HP next brawl</p>' : '') +
+        (s.pin && !s.bag[s.pin] ? actions(btn('Unpin ' + items[s.pin][0], 'pin ' + s.pin)) : '') +
         patrol.inventory() +
         '<small>Pin an item to the quick bar. Tap Use to consume it, make something or follow a delivery.</small>' +
         (Object.keys(s.bag).length
@@ -349,7 +396,7 @@ function menu(name) {
                 row(
                   k,
                   items[k][0] + ' × ' + n,
-                  items[k][2] + ' Sells for ' + price(s, k) + '.',
+                  purpose(k) + ' Sells for ' + price(s, k) + '.',
                   actions(
                     btn('Use', 'use ' + k, true) +
                       btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
@@ -703,8 +750,8 @@ function useItem(k) {
   }
   if (!s.bag[k]) return travel(sites[source(k)])
   if (healing[k]) {
-    if (!spare(s, k)) return notify('Reserved for the next dispatch')
     if (page) close()
+    if (!spare(s, k)) return notify('Reserved for the next dispatch')
     if (!change(() => patrol.snack(k)))
       notify(patrol.target ? 'Already at full health' : 'Already prepared · +' + s.meal + ' HP')
     return
@@ -1008,10 +1055,14 @@ canvas.onpointermove = (e) => {
     const dx = x - prev[0],
       dy = y - prev[1]
     if (pointers.size > 1) {
+      if (!lastGap) {
+        const [a, b] = [...pointers.values()]
+        lastGap = Math.hypot(a[0] - b[0], a[1] - b[1])
+      }
       pointers.set(e.pointerId, [x, y])
       const [a, b] = [...pointers.values()],
         gap = Math.hypot(a[0] - b[0], a[1] - b[1])
-      if (lastGap) view.zoom((lastGap - gap) * 0.06)
+      if (lastGap > 8 && gap > 8) view.pinch(lastGap / gap)
       lastGap = gap
     } else if (moved || Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 11 : 5)) {
       clearTimeout(hold)
@@ -1052,7 +1103,7 @@ canvas.onpointerup = (e) => {
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
     if (patrol.pick(e.clientX, e.clientY)) return
     let target = view.pick(e.clientX, e.clientY)
-    if (e.pointerType === 'touch' && !target?.id) {
+    if (e.pointerType === 'touch' && !target?.id && !target?.type) {
       let best = 25
       for (const n of nodes) {
         const [x, y, z] = view.screen(n, 1)

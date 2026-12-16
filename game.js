@@ -7,9 +7,9 @@ export const items = {
   band: ['Linen band', 9, 'Weave in Subura.'],
   cloth: ['Dyed cloth', 18, 'Weave in Subura.'],
   sail: ['Sailcloth', 38, 'Weave in Subura.'],
-  tonic: ['Mint tonic', 9, 'Brew at the herbalist. Restores 9 HP.'],
-  salve: ['Olive salve', 19, 'Blend at the herbalist. Restores 16 HP.'],
-  kit: ['Care kit', 36, 'Assemble at the herbalist. Restores 30 HP.'],
+  tonic: ['Mint tonic', 9, 'Brew at the herbalist. Restores 8 HP in a brawl.'],
+  salve: ['Olive salve', 19, 'Blend at the herbalist. Restores 12 HP in a brawl.'],
+  kit: ['Care kit', 36, 'Assemble at the herbalist. Restores 16 HP in a brawl.'],
   water: ['Spring water', 1, 'Draw at the Forum fountain.'],
   grain: ['Wheat', 2, 'Reap in the gardens.'],
   olives: ['Olives', 3, 'Pick in the gardens.'],
@@ -49,7 +49,7 @@ export const upgrades = {
   pads: ['Quilted tunic', 245, 'Start each street with seven extra HP.'],
   basket: ['Reed panniers', 35, 'Gather four at a time instead of two.'],
   sandals: ['Winged sandals', 50, 'Travel 35% faster.'],
-  cloak: ['Tyrian mantle', 90, 'Wear the purple of a patron.'],
+  cloak: ['Tyrian mantle', 90, 'Earn one extra denarius per crafted item sold to Titus.'],
 }
 export const skills = {
   Brawling: 'Fight or counter in the streets. Gain health every level and strength every third level.',
@@ -187,7 +187,9 @@ export function restore(raw, fallback = fresh()) {
 export const level = (xp) => 1 + Math.floor(Math.sqrt(xp / 20))
 export const total = (s) => Object.values(s.xp).reduce((a, b) => a + b, 0)
 export const rank = (s) => level(total(s) / 3)
-export const price = (s, k) => Math.ceil(items[k][1] * (1 + (level(s.xp.Oratory) - 1) * 0.1))
+export const price = (s, k) =>
+  Math.ceil(items[k][1] * (1 + (level(s.xp.Oratory) - 1) * 0.1)) +
+  (s.gear.includes('cloak') && jobFor(k) ? 1 : 0)
 export const has = (s, cost) => Object.entries(cost).every(([k, n]) => (s.bag[k] || 0) >= n)
 export const list = (cost) =>
   Object.entries(cost)

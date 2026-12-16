@@ -96,7 +96,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
   p = reduced(p)
   path = path.map(reduced)
   const c = canvas.getContext('2d')
-  const scale = large ? canvas.width / 60 : canvas.width / 22
+  const scale = large ? canvas.width / 60 : canvas.width / 30
   const rect = (x, z, w, d, col) => {
     c.fillStyle = col
     c.fillRect(x - w / 2, z - d / 2, w, d)
@@ -110,7 +110,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
   c.save()
   c.scale(scale, scale)
   if (large) c.translate(33, 34)
-  else c.translate(11 - p.x, canvas.height / (2 * scale) - p.z)
+  else c.translate(15 - p.x, canvas.height / (2 * scale) - p.z)
   rect(0, 0, 140, 120, '#232e3a')
   rect(0, 4, 50, 77, '#354553')
   rect(-37, 0, 24, 120, '#226279')
@@ -134,6 +134,9 @@ export function draw(canvas, p, angle, target, path, large = false) {
       rect(x, z, w, d, '#1d2e3b')
       rect(x, z, w - 0.18, d - 0.18, k === 'saturn' ? '#c7976b' : '#8e7563')
       rect(x - w * 0.22, z, w * 0.39, d - 0.27, k === 'saturn' ? '#dfbb8d' : '#a99078')
+      if (o.shop) {
+        rect(x, z + d / 2, 0.65, 0.3, o.shop.item ? '#ffca74' : '#fff4df')
+      }
       if (k === 'saturn') for (let i = -5; i <= 5; i += 2) dot(x + i, z + 4, 0.55, '#fff4ce')
     }
     if (['cypress', 'pine', 'olives', 'pot'].includes(k)) dot(x, z, k === 'pine' ? 1.25 : 0.64, '#69a58a')
@@ -156,7 +159,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
     c.strokeStyle = i % 2 ? '#b59074' : '#665143'
     c.stroke()
   }
-  for (const v of path) dot(v.x, v.z, 0.18, '#9af5d8')
+  for (const v of path) dot(v.x, v.z, 0.18, '#ffd482')
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   if (large) {

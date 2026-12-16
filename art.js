@@ -1377,7 +1377,7 @@ function streetLife(scene, lanes) {
       v = back ? 1 - f : f
     q.px = q.x + (q.X - q.x) * v
     q.pz = q.z + (q.Z - q.z) * v
-    q.speed = u < q.walk ? 1 : 0
+    q.speed = T.MathUtils.smoothstep(u, 0, 0.23) * (1 - T.MathUtils.smoothstep(u, q.walk - 0.23, q.walk))
     q.yaw =
       q.angle + (back ? pi : 0) + pi * T.MathUtils.smoothstep(u, q.walk + q.rest - 0.67, q.walk + q.rest)
   }
@@ -1403,7 +1403,7 @@ function streetLife(scene, lanes) {
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shadows = instances(contact, routes.length)
   const animals = []
-  // Street dogs and pack asses pull grain carts.
+  // Street dogs travel alone. Pack asses pull the grain carts.
   for (const [kind, rows] of [
     [0, [[1, 6, 8, 6], ...dogs]],
     [1, carts],
