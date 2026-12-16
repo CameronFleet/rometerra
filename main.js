@@ -93,11 +93,11 @@ function sound(notes = [440], duration = 0.23) {
     })
   } catch {}
 }
-const menus = { Inventory: 'bag', Skills: 'medal', Journal: 'scroll', Map: 'map', Settings: 'gear' }
+const menus = ['Inventory','Skills','Journal','Map','Settings']
 const keys = 'ISJMO'
-$('nav').innerHTML = Object.entries(menus)
+$('nav').innerHTML = menus
   .map(
-    ([label, key], i) =>
+    (label, i) =>
       '<button data-open="' +
       label +
       '" title="' +
@@ -105,15 +105,12 @@ $('nav').innerHTML = Object.entries(menus)
       ' (' +
       keys[i] +
       ')">' +
-      icon(key) +
       '<span>' +
       label +
       '</span></button>',
   )
   .join('')
 $('#face').innerHTML = icon('portrait')
-const diamond = '<i class="diamond"><b>!</b></i>'
-const coin = (n) => icon('coin') + n
 const bar = (n, max) => '<div class="bar"><i style="width:' + (100 * n) / max + '%"></i></div>'
 function xpbar(xp) {
   const lv = level(xp),
@@ -135,10 +132,10 @@ function hud() {
     '</small></span>' +
     xpbar(total(s) / 3) +
     '<label>' +
-    coin(s.gold) +
-    '</label>'
+    s.gold +
+    ' denarii</label>'
   $('#quest').innerHTML =
-    diamond + '<strong>' + t[1] + '</strong><span>' + (watch ? feud.nextLabel(s, m) : t[2]) + '</span>'
+    '<strong>' + t[1] + '</strong><span>' + (watch ? feud.nextLabel(s, m) : t[2]) + '</span>'
   const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
@@ -146,7 +143,6 @@ function hud() {
         '<button data-go="' +
         id +
         '">' +
-        diamond +
         (id === 'board' ? 'Notices' : sites[id].name) +
         '</button>',
     )
@@ -269,7 +265,7 @@ function layer(name) {
   draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
 }
 function menu(name) {
-  const cash = '<div class="balance">' + coin(s.gold) + ' denarii</div>'
+  const cash = '<div class="balance">' + s.gold + ' denarii</div>'
   if (name === 'Inventory') {
     display(
       name,
@@ -382,7 +378,7 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      '<small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for your next errand or supply. Tap the street to walk, drag to turn, pinch to zoom. The compass resets your view.</p><p>The journal lets you switch between the feud and the grain investigation. Tap Play to resume a paused encounter. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+      '<small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. The compass resets your view.</p><p>The journal lets you switch between the feud and the grain investigation. Choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -816,7 +812,7 @@ addEventListener('keydown', (e) => {
     else stop()
   } else if (i >= 0 && !e.repeat) {
     stop()
-    const name = Object.keys(menus)[i]
+    const name = menus[i]
     if (page === name) close()
     else menu(name)
   } else if (!page) {

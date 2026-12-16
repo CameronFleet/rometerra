@@ -7,11 +7,11 @@
   src: url(node_modules/@fontsource/lora/files/lora-latin-500-normal.woff2);
 }
 :root {
-  --gold: #f6cf85;
-  --edge: #b68a53;
+  --gold: #efc791;
+  --edge: #aa7c5b;
   --ink: #211715;
-  --panel: linear-gradient(135deg, #382823fa, #211917fa 65%, #2f211dfa);
-  --rim: inset 0 0 0 2px #251611, inset 0 0 0 3px #c5955259, 0 3px 10px #17090775;
+  --panel: #302420;
+  --rim: 0 2px 0 #3b1c16;
   --title: Cinzel, Georgia, serif;
 }
 * {
@@ -55,7 +55,6 @@ svg {
   width: 42px;
   height: 42px;
   vertical-align: middle;
-  filter: drop-shadow(0 2px 1px #10060070);
 }
 #world {
   display: block;
@@ -68,11 +67,7 @@ svg {
   inset: 0;
   pointer-events: none;
 }
-#shade {
-  background:
-    radial-gradient(ellipse at 50% 46%, transparent 53%, #31160542 110%),
-    linear-gradient(#30140844, transparent 17%, transparent 82%, #16090659);
-}
+
 header,
 #place,
 #radar,
@@ -104,7 +99,7 @@ section,
   display: flex;
   align-items: center;
   margin: 6px 0 0 28px;
-  border-radius: 5px 13px 5px 5px;
+
   height: 80px;
   width: 221px;
   padding: 8px 16px 8px 70px;
@@ -115,7 +110,7 @@ section,
   left: -1px;
   width: 89px;
   height: 89px;
-  border-radius: 50%;
+
   overflow: hidden;
   box-shadow:
     0 0 0 2px #3a1f12,
@@ -159,14 +154,14 @@ section,
   height: 7px;
   border: 1px solid #93744a;
   background: #140e0b;
-  border-radius: 6px;
+
   margin: 4px 0 6px;
   overflow: hidden;
 }
 .bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(#ffda65, #de8d27);
+  background: #dfad63;
 }
 #quest {
   display: block;
@@ -174,8 +169,8 @@ section,
   margin-top: 24px;
   padding: 12px 20px 13px 47px;
   position: relative;
-  border-radius: 4px;
-  background: linear-gradient(110deg, #241815f5, #291e1be3);
+
+  background: transparent;
   max-width: 290px;
 }
 #quest strong {
@@ -187,30 +182,6 @@ section,
 #quest span {
   font-size: 13px;
   line-height: 1.45;
-}
-.diamond {
-  background: linear-gradient(135deg, #fff298, #ffb820);
-  color: #542812;
-  display: grid;
-  place-items: center;
-  box-shadow:
-    0 0 0 2px #51351b,
-    0 0 0 3px #ffdb73,
-    0 4px 7px #341d0bb0;
-  border: 1px solid #d38d18;
-  width: 21px;
-  height: 21px;
-  transform: rotate(45deg);
-}
-.diamond b {
-  font: bold 20px Georgia;
-  transform: rotate(-45deg);
-}
-#quest .diamond {
-  position: absolute;
-  left: 16px;
-  top: 21px;
-  scale: 0.78;
 }
 #place {
   left: 50%;
@@ -226,13 +197,7 @@ section,
   letter-spacing: 1.8px;
   color: #fff5d8;
 }
-#place:before {
-  content: '';
-  position: absolute;
-  inset: -34px -90px -38px;
-  background: radial-gradient(ellipse at top, #22100de3 3%, #30191377 47%, transparent 72%);
-  z-index: -1;
-}
+
 #place small {
   font: 12px var(--title);
   color: #ffe19b;
@@ -248,7 +213,7 @@ section,
   content: '';
   height: 1px;
   width: 60px;
-  background: linear-gradient(90deg, transparent, #fdda86);
+  background: #d4b986;
 }
 #place small:after {
   transform: rotate(180deg);
@@ -258,9 +223,9 @@ section,
   top: 30px;
   width: 172px;
   aspect-ratio: 1;
-  border-radius: 50%;
+
   padding: 6px;
-  background: linear-gradient(40deg, #745031, #ffdf90, #634327, #eec37b);
+  background: #f1cf98;
   border: 2px solid #412815;
   box-shadow:
     0 0 0 1px var(--gold),
@@ -270,28 +235,17 @@ section,
   width: 100%;
   display: block;
   border: 2px solid #251617;
-  border-radius: 50%;
+
   background: #eacc92;
-}
-#radar:after {
-  content: '';
-  position: absolute;
-  inset: 8px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 13px #391c0dbd;
 }
 #radar b {
   position: absolute;
-  top: -16px;
-  left: calc(50% - 14px);
-  background: #802c22;
-  border: 2px solid var(--gold);
-  font: 16px/24px var(--title);
-  color: #ffecb5;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  z-index: 1;
+  top: -8px;
+  left: calc(50% - 10px);
+  font: 13px var(--title);
+  color: #fff2d6;
+  background: #832e1b;
+  width: 20px;
 }
 #labels button {
   position: absolute;
@@ -307,22 +261,13 @@ section,
     -1px -1px 2px #211713;
   font: bold 15px Lora;
 }
-#labels button .diamond {
-  animation: float 2s ease-in-out infinite;
-  text-shadow: none;
-}
-@keyframes float {
-  50% {
-    translate: 0 -6px;
-  }
-}
 #tip,
 #progress,
 #notice {
   pointer-events: none;
   left: 50%;
   z-index: 3;
-  border-radius: 5px;
+
   text-align: center;
   white-space: nowrap;
 }
@@ -336,7 +281,7 @@ section,
 #notice {
   bottom: 172px;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent, #20120ff0 12% 88%, transparent);
+  background: #302420f7;
   color: #ffe09b;
   padding: 13px 54px;
   opacity: 0;
@@ -354,16 +299,16 @@ nav {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  border-radius: 12px;
+
   padding: 7px;
   gap: 5px;
 }
 nav button {
   width: 68px;
   height: 68px;
-  background: linear-gradient(#624436, #342521);
+  background: transparent;
   border: 1px solid #a27748;
-  border-radius: 7px;
+
   position: relative;
   box-shadow: inset 0 0 0 2px #302018;
 }
@@ -389,7 +334,6 @@ nav button:hover {
   gap: 6px;
 }
 #camera button {
-  border-radius: 50%;
   width: 39px;
   height: 39px;
   color: #ffdd9c;
@@ -414,13 +358,7 @@ nav button:hover {
     1px 0 2px #301f11;
   max-width: calc(50% - 250px);
 }
-#log:before {
-  content: '';
-  position: absolute;
-  inset: -36px -64px -36px -27px;
-  background: radial-gradient(ellipse at left bottom, #100806be, transparent 74%);
-  z-index: -1;
-}
+
 #log div:first-child {
   color: #ffe39e;
 }
@@ -439,7 +377,7 @@ section {
   width: min(465px, 94vw);
   max-height: 90dvh;
   padding: 24px;
-  border-radius: 12px;
+
   overflow: auto;
   scrollbar-color: #946d44 #201714;
   line-height: 1.6;
@@ -451,11 +389,11 @@ section.dialogue {
   align-self: end;
   width: min(594px, 94vw);
   margin-bottom: 6vh;
-  background: linear-gradient(135deg, #3a2924, #211713);
+  background: #302420;
 }
 #veil:has(.dialogue) {
   backdrop-filter: none;
-  background: linear-gradient(transparent 50%, #17090075);
+  background: #24120e99;
 }
 h1,
 h2,
@@ -489,7 +427,7 @@ section .close {
 hr {
   border: 0;
   height: 1px;
-  background: linear-gradient(90deg, #cda15a99, #cda15a33);
+  background: #96674b;
   margin: 13px 0;
 }
 .row {
@@ -512,14 +450,14 @@ hr {
 .action {
   display: inline-block;
   font: 14px Lora;
-  border-radius: 5px;
+
   padding: 9px 14px;
   color: #ffdf9f;
   background: #513528;
   border: 1px solid #ad7a4a;
 }
 .primary {
-  background: linear-gradient(#a53e29, #772419);
+  background: #923020;
   border-color: #db9f55;
   color: #fff1c7;
 }
@@ -544,7 +482,7 @@ hr {
   background: #efd599;
   border: 2px solid #b8894d;
   cursor: pointer;
-  border-radius: 6px;
+
   touch-action: none;
 }
 @media (max-width: 1000px) {

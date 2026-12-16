@@ -17,7 +17,7 @@ summary {
   top: 138px;
   display: flex;
   border: 1px solid #d0a25c;
-  border-radius: 10px;
+
   box-shadow: var(--rim);
   align-items: center;
   padding: 5px;
@@ -42,7 +42,7 @@ summary {
 }
 #advance {
   border: 1px solid #eeaf61;
-  border-radius: 7px;
+
   align-self: stretch;
   min-height: 48px;
   min-width: 56px;
@@ -124,8 +124,8 @@ details summary {
   grid-auto-rows: var(--tile);
   justify-content: center;
   margin: 7px auto;
-  border: 2px ridge #bf8847;
-  border-radius: 6px;
+  border: 2px solid #bf8847;
+
   overflow: hidden;
   background: #261411;
   width: fit-content;
@@ -139,7 +139,7 @@ details summary {
   box-shadow:
     inset 0 2px #eac78f70,
     inset 0 -3px #41291d33;
-  background: linear-gradient(128deg, #bb9467, #a67a52);
+  background: #302420f7;
   font: bold 21px Georgia;
   color: #602a13;
 }
@@ -156,7 +156,7 @@ details summary {
   box-shadow: inset 0 0 0 2px #ffe389;
 }
 .grid .wall {
-  background: repeating-linear-gradient(#6d5347 0 25%, #352620 25% 32%);
+  background: transparent;
   box-shadow:
     inset 3px 4px #967664,
     inset -4px -6px #3f2922;
@@ -168,10 +168,10 @@ details summary {
 }
 .grid .hazard {
   color: #80201a;
-  background: repeating-linear-gradient(-45deg, #c07759 0 7px, #d1986c 8px 14px);
+  background: #302420;
 }
 .grid .goal {
-  background: radial-gradient(#fff8bc, #efa835);
+  background: #24120e99;
   color: #59260f;
 }
 .grid button svg {
@@ -180,24 +180,23 @@ details summary {
 }
 .grid .player svg {
   width: 88%;
-  border-radius: 50%;
 }
 .grid .chip {
   width: 73%;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+
   color: #ffebbd;
   border: 2px solid #ffc674;
   box-shadow: 0 2px 0 1px #49251b;
   font: bold 19px var(--title);
 }
 .grid .red {
-  background: linear-gradient(#d74735, #821914);
+  background: #96674b;
 }
 .grid .blue {
-  background: linear-gradient(#515993, #262653);
+  background: #923020;
 }
 .grid sup {
   position: absolute;
@@ -205,18 +204,18 @@ details summary {
   bottom: 0;
   color: white;
   background: #28181a;
-  border-radius: 50%;
+
   min-width: 18px;
   font: 13px/18px Lora;
 }
 .grid .wax {
   color: #dfa37e;
-  background: linear-gradient(#953a2c, #732014);
+  background: #b48857;
   border-color: #58150f;
 }
 .grid .lit {
   color: #ffe885;
-  background: linear-gradient(#227b73, #104641);
+  background: #634235;
   border-color: #163f39;
 }
 .puzzle button svg {
@@ -280,9 +279,8 @@ details summary {
     transform: none;
     font: 15px var(--title);
     letter-spacing: 1px;
-    background: linear-gradient(90deg, #2a1714ba, transparent);
+    background: #c5876a;
     padding: 5px 23px 5px 8px;
-    border-radius: 5px;
   }
   #place:before,
   #place small {
@@ -295,7 +293,7 @@ details summary {
     width: min(96vw, 490px);
   }
   #trail {
-    bottom: calc(var(--safe) + 80px);
+    bottom: calc(var(--safe) + 58px);
     top: auto;
     z-index: 2;
   }
@@ -369,7 +367,7 @@ details summary {
     width: 100%;
     max-height: calc(100dvh - var(--top) - 15px);
     margin: 0;
-    border-radius: 20px 20px 0 0;
+
     padding: 18px 18px calc(var(--safe) + 15px);
     font: 16px/1.48 Lora;
     overscroll-behavior: contain;
@@ -379,7 +377,7 @@ details summary {
     display: block;
     width: 42px;
     height: 4px;
-    border-radius: 6px;
+
     background: #987146;
     margin: -7px auto 12px;
   }
@@ -389,7 +387,7 @@ details summary {
     z-index: 2;
     width: 46px;
     height: 46px;
-    border-radius: 50%;
+
     border: 1px solid #845a3c;
     background: #362320;
     margin: -7px -6px 0 0;
@@ -421,7 +419,7 @@ details summary {
     margin-bottom: var(--safe);
     --tile: min(calc((100dvh - var(--safe) - var(--top) - 269px) / 7), calc((100vw - 32px) / 6), 65px);
     width: 100%;
-    border-radius: 12px;
+
     padding: 10px;
   }
   .fight .commands button {
@@ -563,10 +561,11 @@ details summary {
   pointer-events: none !important;
 }
 #street em {
-  text-align:center;z-index:2;
+  text-align: center;
+  z-index: 2;
   position: absolute;
-  top:0;
-  left:0;
+  top: 0;
+  left: 0;
   font: 22px/42px var(--title);
   background: #ab331c;
   color: white;
@@ -611,5 +610,226 @@ details summary {
   100% {
     translate: 0 -20px;
     opacity: 0;
+  }
+}
+
+/* Painted plaster, a continuous running key and pale limestone. */
+#profile,
+#trail,
+nav,
+#radar,
+section,
+#tip,
+#progress,
+#camera button {
+  box-shadow: none;
+  border: 1px solid #523328;
+}
+#profile {
+  padding: 0 11px 0 64px;
+  margin: 0;
+  width: 196px;
+  height: 60px;
+  border-left: 4px solid #993423;
+}
+#face {
+  width: 52px;
+  height: 52px;
+  left: 6px;
+  box-shadow: none;
+  border: 0;
+}
+#info .bar {
+  display: none;
+}
+#info label {
+  margin-top: 1px;
+  color: #e2c99e;
+}
+#info small {
+  color: #e2c99e;
+}
+#place {
+  background: #302420eb;
+  padding: 6px 16px;
+  text-shadow: none;
+}
+#radar {
+  padding: 3px;
+  border: 1px solid #ead0a1;
+  outline: 2px solid #492c22;
+  box-shadow: none;
+}
+#radar canvas {
+  border: 1px solid #442313;
+}
+#trail {
+  padding: 0;
+  border-block: 1px solid #e7c997;
+  background: #302420;
+}
+#quest {
+  padding: 10px 14px;
+  border-left: 5px solid #a73b24;
+}
+#quest .diamond {
+  display: none;
+}
+#advance {
+  border: 0;
+  background: #903021;
+  box-shadow: none;
+  padding: 0 12px;
+}
+#labels button {
+  font: 15px var(--title);
+  text-shadow: none;
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  gap: 0;
+  color: #fff6dc;
+}
+#labels button:before,
+#labels button:after {
+  content: '';
+  position: absolute;
+  inset: 7px 0;
+  background: #8d2c1e;
+  border-block: 1px solid #f1c893;
+  z-index: -1;
+}
+#labels button:after {
+  inset: auto calc(50% - 7px) 0;
+  border: 0;
+  height: 9px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+nav {
+  padding: 0;
+  gap: 0;
+  background: #f0dcb9;
+  border: 0;
+  border-bottom: 2px solid #5e3927;
+}
+nav:before,
+section:not(.fight):before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: url(tessera.svg) repeat-x center;
+}
+nav button {
+  height: 46px;
+  width: 94px;
+  display: grid;
+  place-items: center;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+nav button + button:before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  border-left: 1px solid #b48c69;
+}
+nav button span {
+  font: 15px var(--title);
+  color: #45231c;
+}
+nav button:hover {
+  background: #e3bf91;
+  translate: none;
+}
+section,
+section.dialogue,
+section:not(.fight) {
+  background: #31251f;
+  color: #fff1d9;
+  border-block: 1px solid #d8b27c;
+}
+section:not(.fight):before {
+  position: static;
+  display: block;
+  margin: -10px 0 15px;
+  width: 100%;
+  height: 10px;
+}
+section:not(.fight) .close {
+  background: #31251f;
+  border: 0;
+}
+section h1 {
+  color: #f8dfab;
+  letter-spacing: 0.6px;
+}
+.action {
+  border: 1px solid #a67c59;
+  background: transparent;
+  color: #ffe5be;
+}
+.primary {
+  background: #91301f;
+  border-color: #ba7656;
+  color: #fff0da;
+}
+#notice {
+  padding: 9px 13px;
+}
+#tip,
+#progress,
+#notice {
+  border-left: 4px solid #a33a27;
+}
+#camera button {
+  border: 1px solid #dcc69d;
+}
+@media (max-width: 720px) {
+  #profile {
+    width: 172px;
+    height: 54px;
+    padding-left: 55px;
+  }
+  #face {
+    width: 45px;
+    height: 45px;
+  }
+  #radar {
+    width: 79px;
+  }
+  #place {
+    left: 14px;
+    top: calc(var(--top) + 54px);
+    font-size: 13px;
+    padding: 4px 10px;
+    background: #8a3024;
+  }
+  nav button span {
+    font: 13px Lora;
+  }
+  #quest {
+    padding: 8px 10px;
+  }
+  #quest strong {
+    font-size: 14px;
+  }
+  #camera {
+    bottom: calc(var(--safe) + 153px);
+  }
+  #progress,
+  #repeat {
+    bottom: calc(var(--safe) + 130px);
+  }
+}
+@media (max-width: 365px) {
+  nav button span {
+    font-size: 12px;
   }
 }
