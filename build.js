@@ -6,7 +6,7 @@ const vendor = (path) => path.replaceAll('node_modules/', 'vendor/')
 await rm('dist', { recursive: true, force: true })
 for (const file of [
   ...publicFiles,
-  ...['three', '@fontsource/cinzel', '@fontsource/lora'].map((pkg) => 'node_modules/' + pkg + '/LICENSE'),
+  ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE'),
 ]) {
   const output = 'dist/' + vendor(file)
   await mkdir(dirname(output), { recursive: true })

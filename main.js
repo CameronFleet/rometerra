@@ -96,22 +96,33 @@ function sound(notes = [440], duration = 0.23) {
 }
 const menus = ['Inventory', 'Skills', 'Journal', 'Map', 'Settings']
 const keys = 'ISJMO'
-$('nav').innerHTML = menus
-  .map(
-    (label, i) =>
-      '<button data-open="' +
-      label +
-      '" title="' +
-      label +
-      ' (' +
-      keys[i] +
-      ')">' +
-      '<span>' +
-      label +
-      '</span></button>',
-  )
-  .join('')
-$('#face').innerHTML = icon('portrait')
+const stroke = (path) =>
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+  path +
+  '"/></svg>'
+$('nav').innerHTML =
+  '<button data-open="Inventory" aria-label="Inventory" title="Inventory">' +
+  stroke('M4 8h16l1 12H3L4 8Zm4 0V6a4 4 0 0 1 8 0v2M4 11l8 3 8-3M12 14v2') +
+  '</button><button data-open="Settings" aria-label="Settings and shortcuts" title="Settings">' +
+  stroke('M4 7h16M4 12h16M4 17h11') +
+  '</button>'
+const pulse = document.createElement('div')
+pulse.id = 'pulse'
+document.body.append(pulse)
+function feedback(x, y) {
+  if (navigator.vibrate) navigator.vibrate(9)
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    pulse.style.left = x + 'px'
+    pulse.style.top = y + 'px'
+    pulse.animate(
+      [
+        { scale: 0.4, opacity: 0.95 },
+        { scale: 1.35, opacity: 0 },
+      ],
+      { duration: 280, easing: 'ease-out' },
+    )
+  }
+}
 const bar = (n, max) => '<div class="bar"><i style="width:' + (100 * n) / max + '%"></i></div>'
 function xpbar(xp) {
   const lv = level(xp),
@@ -151,12 +162,12 @@ function log(msg) {
   el.append(row)
   while (el.children.length > 2) el.firstChild.remove()
 }
-function notify(msg) {
+function notify(msg, duration = 2900) {
   clearTimeout(noticeTimer)
   const el = $('#notice')
   el.textContent = msg
   el.style.opacity = 1
-  noticeTimer = setTimeout(() => (el.style.opacity = 0), 2900)
+  noticeTimer = setTimeout(() => (el.style.opacity = 0), duration)
   log(msg)
 }
 function change(fn) {
@@ -235,6 +246,9 @@ function display(name, title, html, cls = '') {
   const y = page === name ? panel.scrollTop : 0
   page = name
   veil.hidden = false
+  const context = !!sites[name] || ['tally', 'inspect'].includes(name)
+  veil.classList.toggle('context', context)
+  panel.setAttribute('aria-modal', String(!context))
   panel.className = cls
   panel.innerHTML =
     '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
@@ -246,6 +260,7 @@ function display(name, title, html, cls = '') {
 }
 function close() {
   page = ''
+  veil.classList.remove('context')
   veil.hidden = true
   person = null
 }
@@ -389,7 +404,7 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      '<small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. The compass resets your view.</p><p>The journal lets you switch between the feud and the grain investigation. Choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+      '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Tap the compass to reset.</p><p>The journal lets you switch between the feud and the grain investigation. Choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -424,15 +439,8 @@ function talk(n) {
       save()
       hud()
     }
-    html +=
-      '<p>“' +
-      residents[id][4] +
-      '”</p><small>Street voices · ' +
-      s.heard.length +
-      ' of ' +
-      Object.keys(residents).length +
-      ' heard · 4 Oratory XP each</small>' +
-      actions(btn('Farewell', 'close', true) + btn('More voices', 'voices'))
+    notify(name + ' · ' + n.job + ' — “' + residents[id][4] + '”', 6500)
+    return
   } else if (n.type === 'gather') {
     html = btn('Gather ' + items[n.job][0], 'gather')
   } else if (n.type === 'land') {
@@ -568,7 +576,7 @@ function arrive() {
   if (n.arrival) return n.arrival()
   view.face(n, p)
   if (n.id === 'baths') return
-  if (n.type === 'land' && mission(s)?.site !== n.id) return notify(n.name + ' · ' + n.job)
+  if (n.type === 'land' && mission(s)?.site !== n.id) return notify(n.name)
   if (n.type === 'gather' && s.track === 'watch' && mission(s)?.site === n.id && has(s, mission(s).need))
     talk(n)
   else if (n.type === 'gather') startWork(n, n.job)
@@ -615,6 +623,7 @@ function act(value) {
   if (a === 'challenge') return duel.start()
   if (a === 'attack') return duel.attack(Number(k))
   if (a === 'eat') return duel.snack()
+  if (a === 'waypoint') return travel(waypoint)
   if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
   if (feud.handle(a, k)) return
   switch (a) {
@@ -735,6 +744,7 @@ function act(value) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
+  if (b && navigator.vibrate) navigator.vibrate(6)
   if (e.target === veil) close()
   if (e.target.id === 'city') travel(mapTarget(e.target, e))
   if (!b) return
@@ -751,11 +761,37 @@ document.addEventListener('click', (e) => {
   if (b.dataset.act) act(b.dataset.act)
   if (b.dataset.go) travel(sites[b.dataset.go])
 })
+let hold
+function examine(x, y) {
+  const n = view.pick(x, y)
+  if (!n) return
+  moved = true
+  feedback(x, y)
+  stop()
+  const job = n.type === 'gather' ? items[n.job][2] : n.job
+  display(
+    'inspect',
+    n.name || district(n.x, n.z),
+    '<p>' +
+      (job || 'Walk here or drag across the street to turn the camera.') +
+      '</p>' +
+      actions(
+        n.id
+          ? btn(n.type === 'gather' ? 'Gather' : 'Approach', 'go ' + n.id, true)
+          : btn('Walk here', 'waypoint', true),
+      ),
+  )
+  waypoint = n
+}
+let waypoint
 const pointers = new Map()
 let moved = false,
   lastGap = 0
 canvas.onpointerdown = (e) => {
+  clearTimeout(hold)
+  if (page && veil.classList.contains('context')) close()
   canvas.setPointerCapture(e.pointerId)
+  if (!pointers.size && !duel.active()) hold = setTimeout(() => examine(e.clientX, e.clientY), 470)
   pointers.set(e.pointerId, [e.clientX, e.clientY])
   moved = pointers.size > 1 || e.button !== 0
   lastGap = 0
@@ -778,6 +814,7 @@ canvas.onpointermove = (e) => {
       if (lastGap) view.zoom((lastGap - gap) * 0.06)
       lastGap = gap
     } else if (moved || Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 11 : 5)) {
+      clearTimeout(hold)
       moved = true
       view.orbit(dx, dy)
       pointers.set(e.pointerId, [x, y])
@@ -808,8 +845,10 @@ canvas.onpointermove = (e) => {
   }
 }
 canvas.onpointerup = (e) => {
+  clearTimeout(hold)
   pointers.delete(e.pointerId)
   if (!moved) {
+    feedback(e.clientX, e.clientY)
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id) {
@@ -831,7 +870,11 @@ canvas.onpointerup = (e) => {
     travel(target)
   }
 }
-canvas.onpointercancel = (e) => pointers.delete(e.pointerId)
+canvas.onpointercancel = (e) => {
+  clearTimeout(hold)
+  moved = true
+  pointers.delete(e.pointerId)
+}
 canvas.onpointerleave = () => {
   selected = null
   $('#tip').style.display = 'none'

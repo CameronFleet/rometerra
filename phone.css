@@ -1,75 +1,7 @@
-:root {
-  --safe: max(10px, env(safe-area-inset-bottom));
-  --top: max(14px, env(safe-area-inset-top));
-}
-body {
-  overscroll-behavior: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-button,
-summary {
-  touch-action: manipulation;
-}
-#trail {
-  position: fixed;
-  left: 24px;
-  top: 138px;
-  display: flex;
-  border: 1px solid #d0a25c;
-
-  box-shadow: var(--rim);
-  align-items: center;
-  padding: 5px;
-  background: var(--panel);
-}
-#quest {
-  margin: 0;
-  flex: 1;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  padding: 7px 10px 7px 40px;
-  max-width: 268px;
-}
-#quest .diamond {
-  top: calc(50% - 10px);
-  left: 10px;
-}
-#quest strong {
-  margin-bottom: 2px;
-  line-height: 1.26;
-}
-#advance {
-  border: 1px solid #eeaf61;
-
-  align-self: stretch;
-  min-height: 48px;
-  min-width: 56px;
-  font: 16px var(--title);
-  box-shadow: inset 0 0 0 2px #691f18;
-}
-.moving #advance {
-  font-size: 0;
-}
-.moving #advance:after {
-  content: 'Stop';
-  font-size: 14px;
-}
-#warning {
-  position: fixed;
-  top: 30%;
-  background: #78291d;
-  padding: 8px;
-  color: white;
-  text-align: center;
-  width: 100%;
-  pointer-events: none;
-}
 .rubric {
   color: #f4be61;
   letter-spacing: 1.3px;
-  font: 13px var(--title);
+  font: 13px system-ui;
 }
 details summary {
   padding: 12px 0;
@@ -104,7 +36,7 @@ details summary {
   gap: 5px;
 }
 .stats {
-  font: bold 14px Lora;
+  font: bold 14px system-ui;
   color: #ffd37c;
   padding-right: 5px;
   margin: 3px 0;
@@ -113,7 +45,7 @@ details summary {
   color: #ffc5a9;
 }
 .order {
-  font: 15px/1.3 Lora;
+  font: 15px/1.3 system-ui;
   min-height: 40px;
   display: flex;
   align-items: center;
@@ -190,7 +122,7 @@ details summary {
   color: #ffebbd;
   border: 2px solid #ffc674;
   box-shadow: 0 2px 0 1px #49251b;
-  font: bold 19px var(--title);
+  font: bold 19px system-ui;
 }
 .grid .red {
   background: #96674b;
@@ -206,7 +138,7 @@ details summary {
   background: #28181a;
 
   min-width: 18px;
-  font: 13px/18px Lora;
+  font: 13px/18px system-ui;
 }
 .grid .wax {
   color: #dfa37e;
@@ -224,7 +156,7 @@ details summary {
   filter: none;
 }
 .recap {
-  font: 14px/1.28 Lora;
+  font: 14px/1.28 system-ui;
   min-height: 36px;
   color: var(--gold);
   margin-bottom: 4px;
@@ -243,175 +175,6 @@ details summary {
   padding: 6px 9px;
 }
 @media (max-width: 720px) {
-  header {
-    scale: 1;
-    top: var(--top);
-    left: 14px;
-  }
-  #profile {
-    height: 65px;
-    width: 177px;
-    margin: 2px 0 0 16px;
-    padding: 6px 11px 6px 63px;
-  }
-  #face {
-    width: 68px;
-    height: 68px;
-  }
-  #info {
-    font-size: 15px;
-  }
-  #info small {
-    font-size: 12px;
-  }
-  #info .bar {
-    margin: 3px 0 4px;
-  }
-  #radar {
-    width: 96px;
-    right: 13px;
-    top: calc(var(--top) + 6px);
-  }
-  #place {
-    display: block;
-    left: 15px;
-    top: calc(var(--top) + 76px);
-    transform: none;
-    font: 15px var(--title);
-    letter-spacing: 1px;
-    background: #c5876a;
-    padding: 5px 23px 5px 8px;
-  }
-  #place:before,
-  #place small {
-    display: none;
-  }
-  #trail,
-  nav {
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(96vw, 490px);
-  }
-  #trail {
-    bottom: calc(var(--safe) + 58px);
-    top: auto;
-    z-index: 2;
-  }
-  #quest {
-    max-width: none;
-    padding: 5px 7px 5px 39px;
-  }
-  #quest strong {
-    font-size: 15px;
-  }
-  #quest span {
-    display: block;
-    font-size: 14px;
-    line-height: 1.28;
-  }
-  #labels button {
-    padding: 5px 7px;
-    min-width: 48px;
-    min-height: 50px;
-    font-size: 14px;
-  }
-  nav {
-    bottom: var(--safe);
-    padding: 5px;
-    gap: 4px;
-  }
-  nav button {
-    flex: 1;
-    width: auto;
-    height: 62px;
-    min-width: 0;
-  }
-  nav button span {
-    font: 12px Lora;
-  }
-  nav button svg {
-    height: 37px;
-    width: 37px;
-  }
-  #camera {
-    right: 11px;
-    bottom: calc(var(--safe) + 184px);
-  }
-  #camera button {
-    width: 46px;
-    height: 46px;
-  }
-  #camera button:not(:last-child) {
-    display: none;
-  }
-  #notice {
-    bottom: calc(var(--safe) + 224px);
-    font: 14px/1.3 Lora;
-    width: 92%;
-    white-space: normal;
-  }
-  #repeat,
-  #progress {
-    bottom: calc(var(--safe) + 169px);
-  }
-  #repeat {
-    min-height: 46px;
-  }
-  #veil {
-    align-items: end;
-    backdrop-filter: none;
-    background: #1e0f0a66;
-  }
-  section:not(.fight),
-  section.dialogue {
-    width: 100%;
-    max-height: calc(100dvh - var(--top) - 15px);
-    margin: 0;
-
-    padding: 18px 18px calc(var(--safe) + 15px);
-    font: 16px/1.48 Lora;
-    overscroll-behavior: contain;
-  }
-  section:not(.fight):before {
-    content: '';
-    display: block;
-    width: 42px;
-    height: 4px;
-
-    background: #987146;
-    margin: -7px auto 12px;
-  }
-  section:not(.fight) .close {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    width: 46px;
-    height: 46px;
-
-    border: 1px solid #845a3c;
-    background: #362320;
-    margin: -7px -6px 0 0;
-  }
-  section small {
-    font-size: 14px;
-  }
-  section h1 {
-    font-size: 21px;
-  }
-  section .row {
-    gap: 9px;
-  }
-  section .action {
-    min-height: 46px;
-    font-size: 15px;
-    padding: 9px 12px;
-  }
-  .actions {
-    gap: 8px;
-  }
-  .actions button {
-    flex-grow: 1;
-  }
   section.fight {
     align-self: center;
     max-height: calc(100dvh - var(--safe) - var(--top));
@@ -491,13 +254,13 @@ details summary {
 #fixture {
   top: var(--top);
   padding: 7px 15px;
-  font: 18px var(--title);
+  font: 18px system-ui;
   width: max-content;
   max-width: 95vw;
 }
 #fixture small {
   color: #edc28d;
-  font: 14px Lora;
+  font: 14px system-ui;
 }
 #orders {
   bottom: var(--safe);
@@ -511,7 +274,7 @@ details summary {
   width: 50%;
   height: 46px;
   border-top: 1px solid #996e52;
-  font: 14px var(--title);
+  font: 14px system-ui;
 }
 #orders button + button {
   border-left: 1px solid #996e52;
@@ -524,7 +287,7 @@ details summary {
   align-content: end;
   height: 46px;
   width: 110px;
-  font: 13px Lora;
+  font: 13px system-ui;
   color: #fff4de;
   text-align: center;
   transition: opacity 0.5s;
@@ -566,7 +329,7 @@ details summary {
   position: absolute;
   top: 0;
   left: 0;
-  font: 22px/42px var(--title);
+  font: 22px/42px system-ui;
   background: #ab331c;
   color: white;
   width: 41px;
@@ -613,261 +376,39 @@ details summary {
   }
 }
 
-/* Painted plaster, a continuous running key and pale limestone. */
-#profile,
-#trail,
-nav,
-#radar,
-section,
-#tip,
-#progress,
-#camera button {
-  box-shadow: none;
-  border: 1px solid #523328;
+#orders,
+#fixture {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
-#profile {
-  padding: 0 11px 0 64px;
-  margin: 0;
-  width: 196px;
-  height: 60px;
-  border-left: 4px solid #993423;
+#orders button {
+  font: 600 15px system-ui;
+  border-color: var(--line);
 }
-#face {
-  width: 52px;
-  height: 52px;
-  left: 6px;
-  box-shadow: none;
-  border: 0;
+#fixture {
+  font: 600 17px system-ui;
 }
-#info .bar {
-  display: none;
+#fixture small {
+  font-size: 13px;
+  color: var(--gold);
 }
-#info label {
-  margin-top: 1px;
-  color: #e2c99e;
+.mark span,
+.mark i {
+  border-radius: 6px;
 }
-#info small {
-  color: #e2c99e;
+.mark i {
+  height: 8px;
 }
-#place {
-  background: #302420eb;
-  padding: 6px 16px;
-  text-shadow: none;
+.mark span {
+  font-weight: 650;
 }
-#radar {
-  padding: 3px;
-  border: 1px solid #ead0a1;
-  outline: 2px solid #492c22;
-  box-shadow: none;
+#street em {
+  font-family: system-ui;
 }
-#radar canvas {
-  border: 1px solid #442313;
+#places .action {
+  font-size: 13px;
 }
-#trail {
-  padding: 0;
-  border-block: 1px solid #e7c997;
-  background: #302420;
-}
-#quest {
-  padding: 10px 14px;
-  border-left: 5px solid #a73b24;
-}
-#quest .diamond {
-  display: none;
-}
-#advance {
-  border: 0;
-  background: #903021;
-  box-shadow: none;
-  padding: 0 12px;
-}
-#labels button {
-  font: 15px var(--title);
-  text-shadow: none;
-  display: grid;
-  align-content: center;
-  min-height: 44px;
-  padding: 0 10px;
-  gap: 0;
-  color: #fff6dc;
-}
-#labels button:before,
-#labels button:after {
-  content: '';
-  position: absolute;
-  inset: 7px 0;
-  background: #8d2c1e;
-  border-block: 1px solid #f1c893;
-  z-index: -1;
-}
-#labels button:after {
-  inset: auto calc(50% - 7px) 0;
-  border: 0;
-  height: 9px;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-nav {
-  padding: 0;
-  gap: 0;
-  background: #f0dcb9;
-  border: 0;
-  border-bottom: 2px solid #5e3927;
-}
-nav:before,
-section:not(.fight):before {
-  content: '';
-  position: absolute;
-  top: -9px;
-  left: 0;
-  right: 0;
-  height: 10px;
-  background: url(tessera.svg) repeat-x center;
-}
-nav button {
-  height: 46px;
-  width: 94px;
-  display: grid;
-  place-items: center;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-}
-nav button + button:before {
-  content: '';
-  position: absolute;
-  top: 14px;
-  bottom: 14px;
-  left: 0;
-  border-left: 1px solid #b48c69;
-}
-nav button span {
-  font: 15px var(--title);
-  color: #45231c;
-}
-nav button:hover {
-  background: #e3bf91;
-  translate: none;
-}
-section,
-section.dialogue,
-section:not(.fight) {
-  background: #31251f;
-  color: #fff1d9;
-  border-block: 1px solid #d8b27c;
-}
-section:not(.fight):before {
-  position: static;
-  display: block;
-  margin: -10px 0 15px;
-  width: 100%;
-  height: 10px;
-}
-section:not(.fight) .close {
-  background: #31251f;
-  border: 0;
-}
-section h1 {
-  color: #f8dfab;
-  letter-spacing: 0.6px;
-}
-.action {
-  border: 1px solid #a67c59;
-  background: transparent;
-  color: #ffe5be;
-}
-.primary {
-  background: #91301f;
-  border-color: #ba7656;
-  color: #fff0da;
-}
-#notice {
-  padding: 9px 13px;
-}
-#tip,
-#progress,
-#notice {
-  border-left: 4px solid #a33a27;
-}
-#camera button {
-  border: 1px solid #dcc69d;
-}
-@media (max-width: 720px) {
-  #profile {
-    width: 172px;
-    height: 54px;
-    padding-left: 55px;
-  }
-  #face {
-    width: 45px;
-    height: 45px;
-  }
-  #radar {
-    width: 79px;
-  }
-  #place {
-    left: 14px;
-    top: calc(var(--top) + 54px);
-    font-size: 13px;
-    padding: 4px 10px;
-    background: #8a3024;
-  }
-  nav button span {
-    font: 13px Lora;
-  }
-  #quest {
-    padding: 8px 10px;
-  }
-  #quest strong {
-    font-size: 14px;
-  }
-  #camera {
-    bottom: calc(var(--safe) + 153px);
-  }
-  #progress,
-  #repeat {
-    bottom: calc(var(--safe) + 130px);
-  }
-}
-@media (max-width: 365px) {
-  nav button span {
-    font-size: 12px;
-  }
-}
-.inside :is(header, nav, #trail, #place, #log, #radar, #camera, #labels, #notice) {
-  display: none;
-}
-#baths {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-#baths button {
-  pointer-events: auto;
-}
-#chamber,
-#bathActions {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #31251f;
-  text-align: center;
-  padding: 10px 16px;
-  color: #ffe2b2;
-  width: min(95%, 390px);
-}
-#chamber {
-  top: var(--top);
-  font: 20px var(--title);
-  border-bottom: 8px solid #277872;
-}
-#bathActions {
-  bottom: var(--safe);
-  border-top: 8px solid #277872;
-}
-#bathActions button {
-  flex: 1 auto;
-  min-height: 46px;
-}
-#baths small {
-  font: 14px Lora;
+#places {
+  flex-wrap: wrap;
 }

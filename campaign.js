@@ -128,25 +128,34 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
   function card(m, here = false) {
     const b = s.watch.board,
       req = nextSupply(s, m.need)
-    const caption = here && !req ? (m.puzzle ? 'Restore seal' : 'Plan on the board') : nextLabel(s, m)
+    const caption = here && !req ? (m.puzzle ? 'Restore seal' : 'Tactics') : nextLabel(s, m)
     return (
-      keyline(m) +
-      '<h2>' +
-      m.c[0] +
-      '</h2><p>' +
-      (!m.leg ? m.c[1] + ' · “' + m.c[2] + '”' : m.name + ' · ' + sites[m.site].name) +
-      '</p>' +
-      (here ? '<p>' + report(m) + '</p>' : '') +
+      (here
+        ? '<p>' +
+          (m.index === 0
+            ? '“Caesar crossed the Rubicon. Pompey is leaving Rome. The old gangs of Clodius and Milo are seizing our dispatches. Get these through.”'
+            : report(m)) +
+          '</p>'
+        : keyline(m) +
+          '<h2>' +
+          m.c[0] +
+          '</h2><p>' +
+          (!m.leg ? m.c[1] + ' · “' + m.c[2] + '”' : m.name + ' · ' + sites[m.site].name) +
+          '</p>' +
+          '') +
       (Object.keys(m.need).length ? '<small>Supplies for this stop</small>' + actions(needs(m.need)) : '') +
       actions(
-        (here && !b && !req && !m.puzzle ? btn('Fight in the street', 'challenge', true) : '') +
+        (here && !b && !req && !m.puzzle ? btn('Fight', 'challenge', true) : '') +
           btn(
             b ? 'Resume encounter' : caption,
             b ? 'resume' : here && !req ? 'enter' : 'guide',
             !!b || !here || !!req || m.puzzle,
           ) +
           btn('History', 'history'),
-      )
+      ) +
+      (here && !m.leg
+        ? '<details><summary>Full dispatch</summary><p>' + m.c[2] + '</p><p>' + report(m) + '</p></details>'
+        : '')
     )
   }
   function journal() {
