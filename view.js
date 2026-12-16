@@ -81,7 +81,8 @@ export function createView(canvas,state){
    const dx=o.x-p.x,dz=o.z-p.z,along=dx*sx+dz*sz
    const near=along-(Math.abs(sx)*o.w+Math.abs(sz)*o.d)*.5
    const offset=Math.abs(dx*sz-dz*sx)
-   o.g.visible=!(along>.6&&offset<(o.w*Math.abs(sz)+o.d*Math.abs(sx))*.5+.56&&o.h>near*Math.tan(pitch)+.59)
+   const margin=o.k==='pine'?4.6:o.h>5?3.4:.61
+   o.g.visible=!!sites[o.k]||!(along>.6&&offset<(o.w*Math.abs(sz)+o.d*Math.abs(sx))*.5+margin&&o.h>near*Math.tan(pitch)+.59)
   }
   hero.g.position.set(p.x,.07,p.z)
   shadow.position.set(p.x,.065,p.z)
@@ -125,7 +126,7 @@ export function createView(canvas,state){
   if(frame++%4===0)renderer.shadowMap.needsUpdate=true
   renderer.render(scene,camera)
  }
- return {render,dress,screen,pick,get yaw(){return yaw},
+ return {render,dress,screen,pick,face(n,p){hero.g.rotation.y=Math.atan2(n.x-p.x,n.z-p.z)},get yaw(){return yaw},
  orbit(dx,dy=0){yaw-=dx*.006;pitch=T.MathUtils.clamp(pitch+dy*.004,.46,1.12)},
  zoom(d){zoom=T.MathUtils.clamp(zoom+d,14,35)},
  reset(){yaw=.39;pitch=.56;zoom=24}}

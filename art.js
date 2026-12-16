@@ -92,7 +92,7 @@ function roof(w,d,y){
  for(let s of [-1,1]){
   box(s*w/4,y+rise/2,0,w*.56,.28,d,brick,-s*a)
   for(let z=-d/2;z<d/2;z+=.26)box(s*w/4,y+rise/2+.14,z,w*.56,.08,.105,pick([0xe37c47,0xc55230,0xcf5935]),-s*a)
-  for(let i=0;i<6;i++)box(s*w*(i+.5)/24,y+rise*(1-(i+.5)/12)-.2,0,w/12,rise*(1-(i+.5)/12)*2,d-.45,stone)
+  for(let i=0;i<6;i++)box(s*w*(i+.5)/24,y+rise*(1-(i+.5)/6)*.5-.13,0,w/12,rise*(1-(i+.5)/6)+.21,d-.45,stone)
  }
  box(0,y+rise+.16,0,.27,.2,d+.18,0xf18c53)
 }
@@ -353,6 +353,11 @@ export function city(scene){
   m.position.set(g.position.x,h*.5,g.position.z);scene.add(m);m.name=id;picks.push(m)
  }
  box(2,-.66,0,54,1.26,52,0xbc986f)
+ for(const {x,z,w,d,kind} of objects){
+  if(!['house','basilica','temple'].includes(kind))continue
+  box(x,.11,z,w,.19,d,trim)
+  box(x,.21,z,w-.18,.06,d-.18,stone)
+ }
  for(let j=-22;j<=22;j++){
   const z=j*1.05
   for(let i=-13;i<=13;i++){
@@ -398,7 +403,7 @@ export function city(scene){
   mesh.geometry.computeBoundingBox()
   const h=mesh.geometry.boundingBox.max.y
   if(s)pickable(k,g,w+.3,h,d+.3)
-  if(!backdrop.includes(o)){
+  if(!backdrop.includes(o)||Math.abs(x)<34&&Math.abs(z)<32){
     spot(scene,x,z,w*1.68+1,d*1.66+1)
     cut.push({g,x,z,w,d,h,k})
   }

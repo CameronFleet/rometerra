@@ -150,7 +150,8 @@ function stop(){
 function travel(dest){
  close();stop()
  if(!dest)return
- path=route(p,dest)||[]
+ path=route(p,dest,view.yaw)
+ if(!path){stop();notify("No open path from here.");return}
  pending=dest.id?dest:null
  selected=null;$('#tip').style.display='none'
  if(!path.length&&!pending)return
@@ -169,7 +170,7 @@ function startWork(n,key){
 function arrive(){
  save()
  if(!pending)return
- const n=pending;pending=null
+ const n=pending;pending=null;view.face(n,p)
  if(n.type==='gather')startWork(n,n.job)
  else talk(n)
 }

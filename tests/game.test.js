@@ -39,3 +39,7 @@ test('side quests, rotating orders, upgrades and invalid saves',()=>{
  assert.deepEqual(task(s)[5],{tablet:2})
  assert.deepEqual(restore('{'),fresh());s.gold=-1;assert.deepEqual(restore(JSON.stringify(s)),fresh())
 })
+test('speakers can be approached at all orbit angles',()=>{
+ for(const a of nodes.filter(n=>['talk','trade'].includes(n.type)))for(let i=0;i<72;i++)
+  assert.ok(route(fresh(),a,i*Math.PI/36),a.name+' at '+i*5+' degrees')
+})

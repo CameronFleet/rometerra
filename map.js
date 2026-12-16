@@ -6,7 +6,10 @@ const spots={
 const labels={water:'Fountain',olives:'Olives',fish:'Pier',grain:'Wheat',kiln:'Kiln',oven:'Oven',clay:'Clay',board:'Notices'}
 export function mapTarget(canvas,e){
  const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*54-27,z:(e.clientY-r.top)/r.height*44-21.5}
- return nodes.find(n=>distance(n,p)<1.38||distance({x:spots[n.id][0],z:spots[n.id][1]},p)<1.87)||p
+ return nodes.find(n=>{
+  const [x,z]=spots[n.id]
+  return Math.abs(x-p.x)<(labels[n.id]||n.name).length*.39+.42&&Math.abs(z-p.z)<1.01
+ })||nodes.find(n=>distance(n,p)<1.38)||p
 }
 export function draw(canvas,p,angle,target,path,large=false){
  const c=canvas.getContext('2d')

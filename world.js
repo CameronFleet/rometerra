@@ -51,7 +51,7 @@ site('oven','Bread oven',-2,12,'craft','Cooking',2.5)
 site('board','Public notices',-3,-4,'orders','Contracts',1.6,.7)
 export const nodes=Object.values(sites)
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export const reach=s=>1.25+Math.max(...solids[objects.findIndex(o=>o.kind===s.id)].slice(2))/2
+export const reach=s=>['talk','trade'].includes(s.type)?2.25:1.25+Math.max(...solids[objects.findIndex(o=>o.kind===s.id)].slice(2))/2
 const cells=new Set()
 const key=(x,z)=>x+100*z
 for(let x=bounds[0];x<=bounds[1];x++)for(let z=bounds[2];z<=bounds[3];z++){
@@ -67,13 +67,19 @@ export function nearest(p){
  }
  return point
 }
-export function route(start,dest){
+export function route(start,dest,yaw=.39){
  const goal=dest.id?dest:nearest(dest), limit=dest.id?reach(dest):0
+ const talking=['talk','trade'].includes(dest.type)
+ const separation=cur=>Math.abs((cur.x-goal.x)*Math.cos(yaw)-(cur.z-goal.z)*Math.sin(yaw))
+ let preferred=0
+ if(talking)for(let x=goal.x-2;x<=goal.x+2;x++)for(let z=goal.z-2;z<=goal.z+2;z++){
+   if(walkable(x,z)&&distance({x,z},goal)<=limit)preferred=Math.max(preferred,Math.min(1.35,separation({x,z})))
+ }
  const origin=nearest(start), open=[{...origin,g:0,f:0}],cost=new Map([[key(origin.x,origin.z),0]])
  while(open.length){
    open.sort((a,b)=>b.f-a.f)
    let cur=open.pop()
-   if(distance(cur,goal)<=limit){
+   if(distance(cur,goal)<=limit&&separation(cur)>=preferred){
     const path=[]
     for(;cur;cur=cur.parent)path.unshift({x:cur.x,z:cur.z})
     if(distance(start,path[0])<.02)path.shift()
