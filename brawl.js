@@ -27,7 +27,10 @@ export function fighter(s) {
 // and short, walkable approaches, even in the narrower lanes and on the island.
 export function pitches(p, yaw) {
   const side = (q) => (q.x - p.x) * Math.cos(yaw) - (q.z - p.z) * Math.sin(yaw)
-  const score = (q, sign) => Math.abs(side(q) * sign - 3) * 2 + Math.abs(distance(p, q) - 3.4)
+  const score = (q, sign) =>
+    Math.abs(side(q) * sign - 3) * 2 +
+    Math.abs(distance(p, q) - 3.4) +
+    Math.abs((q.x - p.x) * Math.sin(yaw) + (q.z - p.z) * Math.cos(yaw)) * 0.39
   const cells = []
   for (let x = p.x - 6; x <= p.x + 6; x++)
     for (let z = p.z - 6; z <= p.z + 6; z++) {

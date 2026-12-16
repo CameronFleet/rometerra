@@ -913,23 +913,23 @@ export function city(scene) {
       picks.push(mesh)
     } else if (s) pickable(k, g, w + 0.3, h, d + 0.3)
     if (!backdrop.includes(o) || (Math.abs(x) < 34 && Math.abs(z) < 55)) {
-      spot(scene, x, z, w * 1.68 + 1, d * 1.66 + 1)
+      const shade = spot(scene, x, z, w * 1.68 + 1, d * 1.66 + 1)
       if (s) {
         mesh.material = material.clone()
         mesh.material.transparent = true
         mesh.material.forceSinglePass = true
       }
-      cut.push({ g, mesh, x, z, w, d, h, k })
+      cut.push({ g, mesh, shade, x, z, w, d, h, k })
     }
   }
   for (const [x, z, X, Z] of [
     [-9, -1, -2, -1],
-    [3, -7, 9, -7],
-    [-8, 7, -6, 7],
-    [6, 6, 12, 6],
-    [-19, -7, -19, -1],
-    [14, -6, 20, -6],
-    [2, 15, 2, 20],
+    [4, -7, 9, -7],
+    [-9, 7, -4, 7],
+    [8, 6, 12, 6],
+    [-24, -6, -17, -6],
+    [14, -6, 19, -6],
+    [-6, 15, 1, 15],
     [-15, 0, -9, 0],
   ]) {
     const a = person('citizen')

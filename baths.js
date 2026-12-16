@@ -150,7 +150,7 @@ export function baths(s, view, { stop, close, display, save, btn, actions, hud, 
     inspect = Math.abs(q.x) > 1.25 && Math.abs(q.z + 7 * s.bath.step) < 2.8 && s.bath.step < 4
     goal = {
       x: Math.max(-0.8, Math.min(0.8, q.x)),
-      z: inspect ? -7 * s.bath.step : Math.max(-22.7, Math.min(2.2, q.z)),
+      z: inspect ? -7 * s.bath.step : Math.max(-21.55, Math.min(2.2, q.z)),
     }
   }
   function draw(t, dt, paused) {

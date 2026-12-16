@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { fresh, gather, craft, trade, nextSupply, restore, level, finish } from '../game.js'
 import { mission, count } from '../chronicle.js'
-import { won, turn, start, settle } from '../streets.js'
+import { challenge, tick, eat, interval } from '../brawl.js'
+import { won, turn, start, settle, retreat } from '../streets.js'
 import { route, sites, distance } from '../world.js'
 import { move } from './pilot.js'
-export function run(choice = 0) {
+export function run(choice = 0, live = false) {
+  let seed = 52149
+  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
   let s = fresh()
   const stats = {
     missions: 0,
@@ -56,7 +59,31 @@ export function run(choice = 0) {
       assert.ok(stats.crafts + stats.gathers < 2000)
     }
     travel(m.site)
-    assert.ok(start(s))
+    if (live && !m.puzzle) {
+      assert.ok(challenge(s, s, 0.39))
+      let b = s.watch.board
+      while (!won(b) && b.hp) {
+        const i = b.foes.findIndex((e) => e.hp > 0)
+        const path = route(s, b.foes[i])
+        if (path.length > 1) Object.assign(s, path.at(-2))
+        while (b.foes[i].hp && b.hp) {
+          if (b.hp < b.max / 2) eat(s)
+          tick(s, s, i, random)
+          if (b.turn === 4) {
+            load()
+            b = s.watch.board
+          }
+          stats.combat++
+          assert.ok(b.turn < 500)
+        }
+      }
+      if (!b.hp) {
+        retreat(s)
+        stats.losses = (stats.losses || 0) + 1
+        assert.ok(stats.losses < 100)
+        continue
+      }
+    } else assert.ok(start(s))
     while (!won(s.watch.board)) {
       if (s.watch.board.turn === 4) load()
       const input = move(s)
@@ -72,6 +99,8 @@ export function run(choice = 0) {
   assert.equal(s.watch.trust, choice ? 0 : 12)
   console.log({
     choice,
+    live,
+    fightSeconds: live ? stats.combat * interval : undefined,
     ...stats,
     turns: s.watch.turns,
     levels: Object.fromEntries(Object.entries(s.xp).map(([k, v]) => [k, level(v)])),
@@ -79,3 +108,6 @@ export function run(choice = 0) {
 }
 run(0)
 run(1)
+
+run(0, true)
+run(1, true)

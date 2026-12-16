@@ -869,7 +869,7 @@ let last = performance.now(),
   mapState = '',
   paint = 0
 function loop(t) {
-  if (t - paint < (page ? 180 : innerWidth < 720 ? 30 : 0)) {
+  if (page && t - paint < 30) {
     requestAnimationFrame(loop)
     return
   }
@@ -916,6 +916,7 @@ function loop(t) {
   if (duel.active()) duel.position()
   const title = district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
+  const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {
     const n = sites[el.dataset.go],
       [x, y, z] = view.screen(n, n.type === 'orders' ? 2.44 : 2.55)
@@ -929,8 +930,11 @@ function loop(t) {
       distance(p, n) > 14
         ? 'hidden'
         : 'visible'
-    el.style.left = x + 'px'
-    el.style.top = y + 'px'
+    el.style.left = Math.max(55, Math.min(innerWidth - 55, x)) + 'px'
+    // Slide a nearby name above Lucius's head as the camera tracks past it.
+    const offset = Math.max(0, Math.min(1, (120 - Math.abs(x - heroX)) / 50))
+    const top = y - Math.max(0, y - heroY) * offset
+    el.style.top = top + 'px'
   }
   const id = $('#labels button')?.dataset.go || task(s)[0],
     hash = [p.x, p.z, id, view.yaw, path.length].join()
@@ -942,6 +946,7 @@ function loop(t) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) save()
+  else last = performance.now()
 })
 addEventListener('pagehide', save)
 hud()

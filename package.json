@@ -13,7 +13,8 @@
     "webkit": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install webkit",
     "backup": "node tests/backup.js",
     "tour": "node tests/tour.js",
-    "build": "node build.js"
+    "build": "node build.js",
+    "record": "npm run build && node tests/record.js"
   },
   "dependencies": {
     "@fontsource/cinzel": "5.3.1",

@@ -1,0 +1,237 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:https'
+import { once } from 'node:events'
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises'
+import { types } from '../files.js'
+import { saveKey } from '../game.js'
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0'
+const { webkit, devices } = await import('playwright')
+const out = process.env.CAPTURE ? 'recordings' : '.playtest'
+await mkdir('.playtest', { recursive: true })
+await mkdir(out, { recursive: true })
+const key = '.playtest/fixture.key',
+  cert = '.playtest/fixture.crt'
+execFileSync(
+  'openssl',
+  [
+    'req',
+    '-x509',
+    '-nodes',
+    '-newkey',
+    'rsa:2048',
+    '-keyout',
+    key,
+    '-out',
+    cert,
+    '-days',
+    '1',
+    '-subj',
+    '/CN=localhost',
+  ],
+  { stdio: 'ignore' },
+)
+const server = createServer({ key: await readFile(key), cert: await readFile(cert) }, async (req, res) => {
+  const url = new URL(req.url, 'https://localhost')
+  const path = url.pathname === '/' ? '/index.html' : url.pathname
+  try {
+    const data = await readFile('dist' + path)
+    res
+      .writeHead(200, {
+        'Content-Type': types[path.split('.').pop()] || 'text/plain',
+        'X-Content-Type-Options': 'nosniff',
+      })
+      .end(data)
+  } catch {
+    res.writeHead(404).end()
+  }
+})
+await rm(key)
+await rm(cert)
+server.listen(0, '127.0.0.1')
+await once(server, 'listening')
+const origin = 'https://127.0.0.1:' + server.address().port
+const browser = await webkit.launch()
+const report = {}
+try {
+  for (const [model, width, height, id] of [
+    ['iPhone 13', 390, 844, 'forum'],
+    ['iPhone SE', 375, 667, 'subura'],
+  ]) {
+    const viewport = { width, height }
+    const page = await browser.newPage({
+      ...devices[model],
+      viewport,
+      deviceScaleFactor: 2,
+      ignoreHTTPSErrors: true,
+      recordVideo: { dir: '.playtest', size: viewport },
+    })
+    const video = page.video(),
+      errors = []
+    page.setDefaultTimeout(18000)
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.url())
+    })
+    page.on('request', (r) => {
+      if (!r.url().startsWith(origin + '/') || r.url().includes('node_modules')) errors.push(r.url())
+    })
+    // Count default-buffer WebGL draws. Keep the real game clock and RNG.
+    await page.addInitScript(() => {
+      window.framesMS = []
+      window.pauses = []
+      let last,
+        offscreen = false
+      const gl = WebGL2RenderingContext.prototype,
+        clear = gl.clear,
+        bind = gl.bindFramebuffer
+      gl.bindFramebuffer = function (target, buffer) {
+        if (target !== this.READ_FRAMEBUFFER) offscreen = !!buffer
+        return bind.call(this, target, buffer)
+      }
+      gl.clear = function (mask) {
+        if (!offscreen) {
+          const now = performance.now(),
+            active = document.querySelector('#veil')?.hidden
+          if (active && last) {
+            window.framesMS.push(now - last)
+            if (now - last > 50)
+              window.pauses.push([
+                now - last,
+                Math.round(now),
+                document.body.className,
+                document.querySelector('#chamber')?.textContent ||
+                  document.querySelector('#district').textContent,
+              ])
+          }
+          last = active ? now : null
+        }
+        return clear.call(this, mask)
+      }
+    })
+    const wait = (ms) => page.waitForTimeout(ms)
+    const tap = (selector) => page.locator(selector).first().tap()
+    const act = (action) => tap('[data-act="' + action + '"]')
+    const state = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
+    const shot = async (name) =>
+      page.screenshot({
+        path: (process.env.CAPTURE ? 'screenshots' : out) + '/phone-' + name + '.png',
+        scale: 'css',
+      })
+    const frames = []
+    const collect = async () => {
+      frames.push(...(await page.evaluate(() => framesMS.splice(0))))
+      console.log('Long frames', await page.evaluate(() => pauses))
+    }
+    try {
+      await page.goto(origin)
+      await page.waitForSelector('#labels button')
+      assert.ok(await page.evaluate(() => isSecureContext && document.fonts.check('16px Cinzel')))
+      await wait(700)
+      await page.evaluate(() => (framesMS.length = 0))
+      if (id === 'forum') {
+        await tap('#advance')
+        await act('challenge')
+        await wait(850)
+        await shot('gangs')
+        const head = await page.locator('.mark.red').boundingBox()
+        await page.touchscreen.tap(Math.round(head.x + head.width / 2), Math.round(head.y + head.height + 52))
+        await page.waitForSelector('#street em')
+        await wait(180)
+        await shot('hit')
+        const before = await state()
+        assert.ok(before.watch.board.turn > 0)
+        await collect()
+        await page.reload()
+        await page.waitForSelector('.mark.red')
+        assert.equal((await state()).xp.Brawling, before.xp.Brawling)
+        await tap('.mark.red')
+        await page.waitForSelector('.mark.red.fallen', { timeout: 60000 })
+        await tap('.mark.blue')
+        await page.waitForSelector('[data-act="settle 0"]', { timeout: 70000 })
+        await act('settle 0')
+        const s = await state()
+        assert.equal(s.watch.index, 1)
+        assert.equal(s.xp.Brawling, 26)
+        await tap('#radar')
+        await act('layer Voices')
+        await act('go praetor')
+        await page.waitForSelector('[data-act=voices]')
+        await act('close')
+        await wait(650)
+        await shot('praetor')
+      } else {
+        await tap('#radar')
+        await act('go baths')
+        await page.waitForSelector('[data-act=bathe]')
+        await wait(550)
+        await act('bathe')
+        await wait(900)
+        await shot('apodyterium')
+        for (let i = 1; i <= 4; i++) {
+          await act('search')
+          await page.waitForSelector('[data-act="trace ' + i + '"]')
+          if (i === 4) {
+            await act('close')
+            await wait(650)
+            await shot('caldarium')
+            await act('search')
+          }
+          await act('trace ' + i)
+          if (i === 2) {
+            await collect()
+            await page.reload()
+            await page.waitForSelector('#chamber')
+            assert.equal((await state()).bath.step, 2)
+          }
+          await wait(550)
+        }
+        await act('leave')
+        assert.equal((await state()).bag.tonic, 2)
+        await tap('#radar')
+        await act('layer Voices')
+        await shot('voices')
+        await act('go vestal')
+        await page.waitForSelector('[data-act=voices]')
+        await act('close')
+        await wait(750)
+        await shot('vestal')
+        await tap('#radar')
+        await act('go island')
+        await page.waitForSelector('section h1')
+      }
+      assert.equal((await state()).heard.length, 1)
+      assert.deepEqual(errors, [])
+      await collect()
+      frames.sort((a, b) => a - b)
+      const pct = (p) => frames[Math.floor(p * frames.length)]
+      const ms = frames.reduce((t, x) => t + x, 0)
+      report[model] = {
+        width,
+        height,
+        intervals: frames.length,
+        seconds: +(ms / 1000).toFixed(1),
+        meanFPS: +((1000 * frames.length) / ms).toFixed(1),
+        medianMS: pct(0.5),
+        p95MS: pct(0.95),
+        p99MS: pct(0.99),
+        maxMS: frames.at(-1),
+        over50MS: frames.filter((x) => x > 50).length,
+      }
+      console.log(model, report[model])
+      assert.ok(frames.length > 120)
+    } catch (err) {
+      console.error(errors, await state())
+      await page.screenshot({ path: '.playtest/record-fail.png', scale: 'css' })
+      throw err
+    } finally {
+      await page.close()
+      await video.saveAs(out + '/' + id + '.webm')
+      await video.delete()
+    }
+  }
+  await writeFile(out + '/timing.json', JSON.stringify(report, null, 2) + '\n')
+} finally {
+  await browser.close()
+  server.close()
+}

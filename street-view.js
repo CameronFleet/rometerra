@@ -86,7 +86,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     const q = view.paving(x, y)
     if (!q) return
     const path = route(p, q)
-    if(path?.length && b.foes.some(e=>e.hp && !distance(path.at(-1),e)))path.pop()
+    if (path?.length && b.foes.some((e) => e.hp && !distance(path.at(-1), e))) path.pop()
     if (!path) return
     target = -1
     message.textContent = 'Tap a rival to rejoin the fight.'
@@ -114,8 +114,8 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       const el = document.createElement('em')
       el.className = damage ? 'hit' : 'miss'
       el.textContent = damage
-      el.dataset.to=to
-      if(layer.querySelector('em[data-to="'+to+'"]'))el.style.marginLeft='30px'
+      el.dataset.to = to
+      if (layer.querySelector('em[data-to="' + to + '"]')) el.style.marginLeft = '30px'
       layer.append(el)
       el.onanimationend = () => el.remove()
       view.blow(from, to, damage)
@@ -137,10 +137,11 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     }
   }
   function position() {
-    for(const el of layer.querySelectorAll('em')){
-      const who=b.foes[el.dataset.to]||p
-      const [u,v]=view.screen(who,1.9)
-      el.style.transform='translate3d('+Math.round(u-20)+'px,'+Math.round(v-20)+'px,0)'
+    for (const el of layer.querySelectorAll('em')) {
+      const who = b.foes[el.dataset.to] || p
+      const [u, v] = view.screen(who, 1.9)
+      el.style.left = Math.round(u - 20) + 'px'
+      el.style.top = Math.round(v - 20) + 'px'
     }
     const pts = [...b.foes, p].map((q) => view.screen(q, 2.75))
     const x = pts.map(([x]) => Math.min(innerWidth - 57, Math.max(57, x)))
@@ -153,8 +154,10 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       }
     }
     marks.forEach((el, i) => {
+      const prev = el.y ?? y[i]
+      el.y = prev + (y[i] - prev) * 0.37
       el.style.transform =
-        'translate3d(' + Math.round(x[i]) + 'px,' + Math.round(y[i]) + 'px,0) translate(-50%,-100%)'
+        'translate3d(' + Math.round(x[i]) + 'px,' + Math.round(el.y) + 'px,0) translate(-50%,-100%)'
       if (i !== 2 && !b.foes[i].hp) el.classList.add('fallen')
     })
   }
