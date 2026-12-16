@@ -173,6 +173,7 @@ const icons = {
     leaf(15, 37, -40),
   cloak: path('M24 9L39 11L58 53L31 58L7 48Z', '#863b88') + circle(31, 14, 7, honey),
 }
+Object.assign(icons,{Brawling:medal,Streetwise:map,Scribing:scroll,Weaving:icons.cloak,Medicine:icons.olives,herbs:icons.olives,flax:wheat,band:scroll,cloth:icons.cloak,sail:icons.cloak,tonic:icons.water,salve:pot,kit:bag,wraps:scroll,pads:icons.cloak})
 export const icon = (k) =>
   '<svg viewBox="0 0 64 64" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
   icons[k] +
