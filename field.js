@@ -121,9 +121,10 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       hud()
     }
   }
-  function place(el, x, y, text, hp, cls) {
+  function place(el, x, y, text, hp, cls, compact = false) {
     el.hidden = false
-    el.style.transform = 'translate(' + Math.round(x - 59) + 'px,' + Math.round(y - 46) + 'px)'
+    el.style.transform =
+      'translate(' + Math.round(x - (compact ? 22 : 59)) + 'px,' + Math.round(y - 46) + 'px)'
     if (el.caption !== text || el.className !== cls) {
       el.caption = text
       el.className = cls
@@ -134,6 +135,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   function position() {
     const now = Date.now()
     const occupied = []
+    const compact = view.overhead && !battle
     hero.hidden = !battle
     if (battle) {
       const [x, y] = view.screen(p, 2.7)
@@ -151,6 +153,16 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       let [x, y, z] = view.screen(e, d ? 2.64 : 2.72)
       if (z < 0 || z > 1 || x < 0 || x > innerWidth || y < 105 || y > innerHeight - 95) {
         el.hidden = true
+        continue
+      }
+      if (compact && !d) {
+        // At rooftop height each gang gets a level stamp and a full touch target.
+        x = Math.max(23, Math.min(innerWidth - 23, x))
+        const [hx, hy] = view.screen(p, 2.7)
+        if (Math.abs(x - hx) < 30 && Math.abs(y - hy) < 36) y = hy - 12
+        for (const [u, v] of occupied) if (Math.abs(u - x) < 44 && Math.abs(v - y) < 46) y = v - 46
+        occupied.push([x, y])
+        place(el, x, y, e.level, null, 'mark stamp ' + (e.side ? 'blue' : 'red'), true)
         continue
       }
       x = Math.max(62, Math.min(innerWidth - 62, x))
@@ -175,7 +187,10 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       if (el.hidden) continue
       const r = el.getBoundingClientRect()
       const [u, v] = view.screen(e, loot(e) ? 0.35 : 1.35)
-      if (!(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) && Math.hypot(x - u, y - v) > 32)
+      if (
+        !(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) &&
+        Math.hypot(x - u, y - v) > (el.classList.contains('stamp') ? 12 : 32)
+      )
         continue
       if (hold) {
         stop()

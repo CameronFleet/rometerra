@@ -430,3 +430,15 @@ details summary {
 #turf .Rare span {
   color: #e7b8ff;
 }
+#turf .stamp {
+  width: 44px;
+  justify-items: center;
+}
+#turf .stamp span {
+  border-radius: 50%;
+  border: 1px solid #ffdc91;
+  width: 25px;
+  height: 25px;
+  line-height: 17px;
+  box-shadow: 0 2px 6px #28130845;
+}

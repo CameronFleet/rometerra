@@ -103,6 +103,30 @@ try {
         await shot('roofs-' + id.toLowerCase())
         assert.ok(await page.locator('#veil').isHidden())
         assert.equal((await get()).x, s.x)
+        if (id === 'Subura') {
+          // Guarantee damage on the first strike so this is a deterministic target check.
+          await page.evaluate(() => {
+            Math.random = () => 0.6
+          })
+          const stamps = page.locator('#turf .stamp:visible')
+          assert.deepEqual(await stamps.allTextContents(), ['4', '5'])
+          const hit = await stamps.last().boundingBox()
+          assert.ok(hit.width >= 44 && hit.height >= 44)
+          await page.touchscreen.tap(Math.round(hit.x + 22), Math.round(hit.y + hit.height - 12))
+          await page.waitForSelector('#turf .self')
+          await page.waitForFunction(
+            () =>
+              document.querySelectorAll('#turf .blue b')[1]?.style.width !== '100%' &&
+              !!document.querySelectorAll('#turf .blue b')[1],
+          )
+          assert.equal(
+            await page
+              .locator('#turf .blue b')
+              .first()
+              .evaluate((el) => el.style.width),
+            '100%',
+          )
+        }
       }
       console.log(id, 'passed')
     } catch (e) {

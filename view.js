@@ -187,9 +187,9 @@ export function createView(canvas, state) {
     const indoor = state.bath.inside
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
-    const wide = vista || fight ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
+    const wide = vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
     tilt += (Math.max(indoor ? 0.78 : 0, pitch, wide * 0.975) - tilt) * ease
-    range += ((fight ? Math.min(zoom, 21) : zoom) - range) * ease
+    range += ((fight || enemy ? Math.min(zoom, 21) : zoom) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 14
     scene.fog.far = dist + 73
@@ -417,6 +417,9 @@ export function createView(canvas, state) {
         }
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)
+    },
+    get overhead() {
+      return range > 65
     },
     get yaw() {
       return yaw
