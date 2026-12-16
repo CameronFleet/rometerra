@@ -6,4 +6,22 @@
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 <link rel="stylesheet" href="style.css"></head>
 <body style="margin:0;overflow:hidden"><canvas id="world" style="width:100vw;height:100dvh"></canvas>
+<div id="shade"></div>
+<header>
+<button id="profile" data-open="Skills" aria-label="Character and skills"><span id="face"></span><span id="info"></span></button>
+<button id="quest" data-open="Journal"></button>
+</header>
+<div id="place"><div id="district"></div><small>ROME &nbsp; • &nbsp; 49 BC</small></div>
+<button id="radar" data-open="Map" title="Open city map" aria-label="Open city map"><canvas width="350" height="350"></canvas><b>N</b></button>
+<div id="labels"></div>
+<div id="tip"></div>
+<div id="notice" role="status"></div>
+<div id="progress"></div>
+<nav></nav>
+<div id="camera">
+<button data-act="in" aria-label="Zoom in" title="Zoom in">+</button><button data-act="out" aria-label="Zoom out" title="Zoom out">−</button>
+<button data-act="reset" aria-label="Reset view" title="Reset view (R)"><svg viewBox="0 0 32 32"><path d="M16 3L24 27L16 21L8 27Z" stroke="#fadd9b" fill="#c54125"/><path d="M16 3V21L8 27Z" fill="#ffe7ac"/></svg></button>
+</div>
+<div id="log"></div>
+<div id="veil" hidden><section role="dialog" aria-modal="true"></section></div>
 <script type="module" src="main.js"></script></body></html>

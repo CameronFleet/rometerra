@@ -1,0 +1,27 @@
+// Small enamel illustrations. All paths use a common 64-unit grid.
+const ink='#40241e',honey='#ffce62',light='#fff0bc',rust='#b8542c',red='#c43124',leather='#864225',blue='#56babc',green='#819f40'
+const path=(d,f=light,s=ink,w=2)=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>'
+const circle=(x,y,r,f,s=ink,w=2)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>'
+const line=(d,s=honey,w=2)=>path(d,'none',s,w)
+const jewel=(x,y,r=2)=>circle(x,y,r,honey,ink,1)
+const leaf=(x,y,a,c=honey)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+path('M0 0Q-9-8 1-17Q8-7 0 0',c,ink,1)+'</g>'
+const wreath=Array.from({length:5},(_,i)=>leaf(26-i*3,20-i*.33,78-i*17,i%2?honey:'#ffec89')).join('')
+const portrait=circle(32,32,33,'#8f271d')+circle(32,32,29,'#ba3f27','#dc8043',1)+path('M1 66L7 50L22 42L24 29L41 32L40 44L58 52L65 68','#be653e')+
+ path('M17 21L23 10L43 11L48 23L47 28L52 35L48 36L47 44L42 47L31 44L23 37L19 31','#eea45e',ink,1.5)+
+ path('M43 15L47 26L43 28L44 33L41 35L37 40L38 45L31 43L23 34L22 19','#d57844','none')+
+ path('M44 24L41 20L37 23L34 20L33 29L28 34L25 30L22 40L15 35L11 26L13 15L20 8L26 8L31 4L43 7L49 13L51 19L47 23','#3d2420',ink,1.5)+
+ path('M14 23L16 14L22 10L19 17L31 9L28 15L39 10L31 19L23 19L17 28','#76402a','none')+
+ path('M28 31Q21 24 21 31Q21 37 27 37','#f0a05b',ink,1)+line('M24 31L26 33M37 26L44 28M44 39L47 39',ink,1.6)+circle(42,30,1.46,ink,'none')+wreath+
+ path('M2 63L8 49L21 41L36 50L50 48L60 54L64 66',red)+path('M11 53L22 46L42 56L53 51L45 60L27 54L15 59','#f05329','none')+path('M38 64L45 53L52 54L54 65',light)+circle(43,53,4,honey)+circle(43,53,2,rust,'none')
+const coin=circle(32,32,26,'#ba6319')+circle(32,29,25,honey,'#fce28c')+circle(32,29,19,'#e29b2e','#ab5e1d')+path('M21 42L27 35L22 27L23 20L32 16L39 19L40 26L44 31L40 33L38 37L33 37L35 42',light,'#b77420')
+const bag=path('M24 15V8Q31 2 40 9V17',leather)+path('M8 27L13 16L46 14L55 25L59 50L49 56L16 56L6 49',leather)+path('M12 22L48 20L51 52L16 55','#c06a35')+path('M14 34L18 47L44 48L48 29','#a24923','none')+path('M8 27Q6 15 14 13L44 10Q54 11 54 25L35 36L25 36Z','#e39343')+line('M12 23L15 17L44 14','#ffcb6b',3)+path('M26 13L34 12L36 43L27 44Z',leather)+path('M24 29L37 28L38 38L25 39Z',honey)+line('M29 33H34',ink,3)+jewel(16,41)+jewel(45,40)
+const medal=path('M21 32L11 59L25 54L30 61L36 33M43 32L54 59L41 54L35 61L28 33',red)+Array.from({length:6},(_,i)=>leaf(23-i*2.9,45-i*4, -75+i*13)+leaf(41+i*2.9,45-i*4,75-i*13)).join('')+circle(32,27,18,honey)+circle(32,27,14,rust,'#ffe283')+path('M32 12L36 22L47 26L36 30L32 41L28 30L17 26L28 22Z',light,'#ad5417')
+const scroll=path('M14 8H53Q61 10 58 21H43V49Q43 56 35 56H10Z','#c48a4e')+path('M10 43L15 14Q16 8 22 8H51Q47 10 46 18L42 50L32 54H11',light)+path('M6 43H33Q31 54 38 56H11Q4 55 6 43','#e9ad5d')+line('M20 17H40M19 23H36M18 29H31M17 35H26','#a15e30',2.4)+path('M38 41L36 59L44 54L50 57L48 40',red)+circle(43,39,10,red)+circle(43,39,6,rust,'#ff9041')+jewel(43,39)
+const map=path('M4 15L23 7L41 14L58 7L61 49L42 57L23 50L4 57Z',light)+path('M23 9L41 16L42 55L23 48','#df9d52','none')+path('M7 24L13 26L18 38L31 42L39 37L59 40', 'none',blue,5)+path('M7 23L15 14L23 21L18 29M37 51L45 42L55 45L51 50',green,'none')+line('M14 45L21 39M24 34L29 28M33 26L39 23',ink,2.5)+line('M40 14L52 27M51 14L41 27',red,4)
+const gear=Array.from({length:8},(_,i)=>'<g transform="rotate('+45*i+' 32 32)">'+path('M25 16L27 4H37L39 16',honey)+'</g>').join('')+circle(32,32,22,honey)+circle(32,32,16,'#b47231')+circle(32,32,10,ink,light,3)
+const pot=path('M20 7H44L41 15L42 21Q61 24 49 44L39 57H25L15 44Q3 24 22 21L23 15Z',rust)+path('M20 23Q7 25 17 42L25 51L22 38L25 23','#fa9954','none')+line('M20 15H43M13 30H51M16 42H48M24 55H40',honey,4)+line('M14 34L20 39L26 34L32 39L38 34L44 39L50 34',ink,3)
+const wheat=line('M13 57L47 10','#bb7024',5)+Array.from({length:4},(_,i)=>leaf(19+i*7,49-i*9,-6)+leaf(19+i*7,49-i*9,89)).join('')+leaf(44,18,39)
+const bread=path('M5 40Q6 15 37 12Q60 9 58 33Q56 49 22 53Q5 55 5 40','#dc8032')+line('M16 23Q25 21 26 33M28 16Q36 17 38 28M40 15Q49 16 49 24',light,5)
+const lamp=path('M5 26L21 32Q59 24 57 40Q53 56 32 55L21 49Z',rust)+path('M12 32Q-2 15 21 4Q16 17 24 22Q26 32 12 32',honey)+circle(39,39,6,ink,honey)
+const icons={portrait,coin,bag,medal,scroll,map,gear,grain:wheat,water:path('M32 4Q67 45 42 56Q16 64 12 42Q10 31 32 4',blue)+line('M22 32Q16 42 25 48',light,4),olives:leaf(33,25,69,green)+leaf(29,24,-49,green)+circle(24,37,12,green)+circle(40,45,11,'#525036'),fish:path('M8 36Q16 9 45 28L58 15L56 50L45 39Q24 57 8 36',blue)+jewel(19,32)+line('M30 24Q41 34 30 45',light),bread,clay:path('M5 47L15 23L38 9L58 33L54 49L28 56Z',rust)+path('M7 46L15 24L38 10L28 41','#ec9461','none'),tablet:path('M12 10L53 6L56 52L14 58Z',rust)+line('M18 21L38 19M19 28L45 25M20 35L34 33',honey,3)+circle(42,42,7,red),lamp,stew:path('M5 29H59Q56 56 32 56Q9 54 5 29',rust)+line('M18 24Q10 16 18 8M32 25Q24 16 32 7M46 25Q38 16 46 8',light,4)+line('M8 37H56',honey,4),vase:pot,feast:bag,Harvest:wheat,Cooking:bread,Pottery:pot,Oratory:scroll,basket:bag,sandals:path('M14 9H36L34 33L56 42V53H9L14 32Z',leather)+line('M16 14L33 22L15 31L32 37L20 49',honey,4)+leaf(15,37,-40),cloak:path('M24 9L39 11L58 53L31 58L7 48Z','#863b88')+circle(31,14,7,honey)}
+export const icon=k=>'<svg viewBox="0 0 64 64" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+icons[k]+'</svg>'
