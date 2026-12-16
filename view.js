@@ -328,7 +328,9 @@ export function createView(canvas, state) {
   return {
     indoor,
     enter() {
-      indoorYaw = Math.PI
+      indoorYaw = courier.g.rotation.y = Math.PI
+      // Project even the first tap after entering against the room floor.
+      indoor(state.bath, null, performance.now() / 1000, 0)
     },
     render,
     paving,

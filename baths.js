@@ -152,6 +152,7 @@ export function baths(s, view, { stop, close, display, save, btn, actions, hud, 
       x: Math.max(-0.8, Math.min(0.8, q.x)),
       z: inspect ? -7 * s.bath.step : Math.max(-21.55, Math.min(2.2, q.z)),
     }
+    sync()
   }
   function draw(t, dt, paused) {
     const b = s.bath

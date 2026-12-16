@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
-import { saveKey } from '../game.js'
+import { challenge } from '../brawl.js'
+import { route } from '../world.js'
+import { fresh, saveKey } from '../game.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0'
 process.env.PORT = '0'
 const { webkit, devices } = await import('playwright')
@@ -37,6 +39,57 @@ try {
   await p.waitForSelector('.grid')
   assert.deepEqual(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey), data)
   console.log('WebKit export, fresh start, file restore and resume passed')
+  await p.close()
+
+  const page = await b.newPage({
+    ...devices['iPhone 13'],
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const act = (name) => page.tap('[data-act="' + name + '"]')
+  const get = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
+  const start = fresh()
+  assert.ok(challenge(start, start, 0.39))
+  Object.assign(start, route(start, start.watch.board.foes[0]).at(-2))
+  await page.addInitScript(
+    ([s, k]) => {
+      if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s))
+    },
+    [start, saveKey],
+  )
+  await page.goto('http://127.0.0.1:' + server.address().port)
+  await page.waitForSelector('.mark.red')
+  await page.waitForTimeout(2250)
+  assert.deepEqual((await get()).watch.board, start.watch.board)
+  await page.tap('.mark.blue')
+  await page.waitForTimeout(1600)
+  await page.touchscreen.tap(204, 534)
+  await act('withdraw')
+  await act('resume')
+  await act('withdraw')
+  await act('retire')
+  assert.equal((await get()).watch.board, null)
+  await page.tap('#radar')
+  await act('go baths')
+  await act('bathe')
+  // The first tap after the door opens already uses the interior camera.
+  await page.touchscreen.tap(199, 271)
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bath.z < -4, saveKey)
+  for (const i of [1, 2, 3, 5]) {
+    await act('search')
+    await act('trace ' + i)
+  }
+  await act('leave')
+  const after = await get()
+  assert.equal(after.bath.step, 5)
+  assert.equal(after.gold, 32)
+  await page.reload()
+  await page.waitForSelector('#advance')
+  assert.deepEqual(await get(), after)
+  assert.deepEqual(errors, [])
+  console.log('Street checkpoint, withdrawal, free walk and paid bath ending passed')
 } finally {
   await b.close()
   server.close()
