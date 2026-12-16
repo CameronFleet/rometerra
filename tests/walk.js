@@ -93,6 +93,29 @@ try {
   await next.mouse.up()
   await next.waitForTimeout(550)
   assert.ok(Math.abs((await marker.boundingBox()).x - before.x) > 10)
+  await page.tap('[data-act=leave]')
+  await page.waitForSelector('body:not(.moving) #radar')
+  for (const [index, title] of [
+    [1, 'Milo’s collector'],
+    [2, 'Clodian veteran'],
+  ]) {
+    await page.tap('#radar')
+    await page.tap('[data-act="layer Rivals"]')
+    await page.tap('[data-act="zone ' + index + '"]')
+    if (await page.locator('[data-act=shorten]').isVisible()) await page.tap('[data-act=shorten]')
+    const heads = page.locator('body:not(.moving) #turf .mark:visible')
+    await heads.first().waitFor()
+    await wait(600)
+    assert.equal(await heads.count(), 2)
+    assert.ok((await heads.first().innerText()).includes(title))
+    await shot(index === 1 ? 'subura' : 'north')
+    const r = await heads.first().boundingBox()
+    await page.touchscreen.tap(Math.round(r.x + r.width / 2), Math.round(r.y + r.height - 10))
+    await page.waitForSelector('#turf .self')
+    await page.touchscreen.tap(196, 573)
+    await page.waitForSelector('#turf .self', { state: 'hidden' })
+    await page.waitForSelector('body:not(.moving) #radar')
+  }
   assert.deepEqual(errors, [])
   console.log('Walk-in trade, shortcut, bath doorway, pinch, reset and orbit passed')
 } catch (e) {

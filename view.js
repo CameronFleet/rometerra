@@ -179,7 +179,8 @@ export function createView(canvas, state) {
       l.rotation.x += (angle - l.rotation.x) * blend
     })
   }
-  let initial = true
+  let initial = true,
+    vista = null
   function render(p, path, selected, work, t, dt, target, enemy) {
     const fight = target !== null ? state.watch.board : null
     const ease = 1 - Math.exp(-dt * 11)
@@ -197,7 +198,13 @@ export function createView(canvas, state) {
       b.rotation.z = 0.045 * Math.sin(t + i)
       b.rotation.y = i === 0 ? 0.38 + 0.05 * Math.sin(t * 0.4) : 0.08
     }
-    const look = new T.Vector3(p.x, 1.92, p.z)
+    if (vista && (path.length || fight || enemy)) {
+      vista = null
+      zoom = 25
+      pitch = 0.275
+    }
+    const look = new T.Vector3(p.x, vista?.height ?? 1.92, p.z)
+    if (vista?.ahead) look.z -= vista.ahead
     if (fight)
       for (const e of fight.foes) {
         if (e.hp) {
@@ -377,6 +384,7 @@ export function createView(canvas, state) {
     screen,
     pick,
     face(n, p) {
+      vista = null
       if (n.type === 'land') {
         yaw = Math.atan2(p.x - n.x, p.z - n.z) + 0.17
         pitch = 0.28
@@ -386,14 +394,26 @@ export function createView(canvas, state) {
         }
         zoom = 26
         if (n.id === 'circus') {
-          yaw = 0.18
-          pitch = 0.32
-          zoom = 28
+          yaw = -0.42
+          pitch = 0.86
+          zoom = 52
+          vista = { height: 4, ahead: 13 }
+        }
+        if (['capitol', 'saturn', 'palatine', 'aventine'].includes(n.id)) {
+          yaw = 0.28
+          pitch = 0.29
+          zoom = 51
+          vista = { height: n.id === 'capitol' || n.id === 'saturn' ? 12 : 9 }
+        }
+        if (['curia', 'aemilia'].includes(n.id)) {
+          zoom = 34
+          vista = { height: 4 }
         }
         if (n.id === 'theatre') {
           yaw = 1.41
-          pitch = 0.21
-          zoom = 24
+          pitch = 0.26
+          zoom = 44
+          vista = { height: 8 }
         }
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)
@@ -402,13 +422,16 @@ export function createView(canvas, state) {
       return yaw
     },
     orbit(dx, dy = 0) {
+      vista = null
       yaw -= dx * 0.006
       pitch = T.MathUtils.clamp(pitch + dy * 0.004, 0.17, 1.29)
     },
     zoom(d) {
+      vista = null
       zoom = T.MathUtils.clamp(zoom + d, 12, 61)
     },
     reset() {
+      vista = null
       yaw = 0.14
       pitch = 0.275
       zoom = 25

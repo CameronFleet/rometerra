@@ -186,8 +186,8 @@ function roof(w, d, y) {
   box(0, y + rise + 0.16, 0, 0.27, 0.2, d + 0.18, 0xf18c53)
 }
 function temple(g) {
-  for (let i = 0; i < 7; i++)
-    box(0, 0.115 + i * 0.214, -i * 0.22, 13.4 - i * 0.22, 0.235, 11 - i * 0.44, i % 2 ? stone : ivory)
+  for (let i = 0; i < 18; i++)
+    box(0, (i + 0.5) / 12, -i * 0.063, 12 - i * 0.048, 0.084, 10 - i * 0.126, i % 2 ? stone : ivory)
   box(0, 4.2, -2.35, 9, 5.4, 5, 0xe9ba88)
   box(0, 3.78, 0.18, 3.2, 4.6, 0.2, wood)
   for (let i = -1; i <= 1; i++) box(i * 1.55, 3.8, 0.3, 0.09, 4.55, 0.12, gold)
@@ -417,11 +417,11 @@ function feature(g, o) {
           0,
           w + 0.5 - i * 0.38,
           h / 6,
-          d + 0.6 - i * 0.38,
+          d + 0.18 - i * 0.38,
           i === 5 ? 0x849747 : i % 2 ? trim : 0xb88658,
         )
-      for (let i = 0; i < 12; i++)
-        box(0, (h * (i + 0.5)) / 12, d / 2 + 0.49 - i * 0.088, 2, h / 12, 0.64, i % 2 ? ivory : stone)
+      for (let i = 0; i < 32; i++)
+        box(0, (h * (i + 0.5)) / 32, d / 2 + 0.325 - i * 0.026, 2, h / 32, 0.138, i % 2 ? ivory : stone)
       const width = Math.min(w - 1, 6)
       box(0, h + 1.86, -0.9, width, 3.72, 2, stone)
       for (let x of [-0.44, -0.15, 0.15, 0.44]) column(x * width, 1, h, 3.7, 0.23)
@@ -442,6 +442,7 @@ function feature(g, o) {
       box(0, 0.07, 0, 29, 0.12, 8, 0xedbc70)
       box(0, 0.3, 0, 20, 0.44, 0.76, trim)
       for (let team of [-1, 1]) {
+        const start = pos.length
         const x = team * 4,
           z = team * 1.81
         for (let lane of [-0.38, 0.38]) {
@@ -458,15 +459,22 @@ function feature(g, o) {
         for (let j of [-1, 1]) cyl(bx, 0.58, z + j * 0.67, 0.44, 0.12, wood, 12, 1, 0, 0, pi / 2)
         rock(bx, 1.27, z, 0.28, 0.57, 0.29, ivory)
         rock(bx, 1.87, z, 0.24, 0.24, 0.24, wood)
+        // Preserve the size of people and teams on a much longer track.
+        for (let i = start; i < pos.length; i += 3) {
+          pos[i] = team * 1.5 + (pos[i] - x) * 0.29
+          pos[i + 1] = 0.13 + pos[i + 1] * 0.29
+          pos[i + 2] = z + (pos[i + 2] - z) * 0.29
+        }
       }
       for (let side of [-1, 1]) {
         for (let j = 0; j < 5; j++)
           box(0, 0.34 + j * 0.43, side * (3.1 + j * 0.35), 24, 0.36, 0.49, j % 2 ? wood : 0xb37446)
         for (let i = -11; i < 12; i += 2) {
           box(i, 1, 4.47 * side, 0.16, 2, 0.19, wood)
-          for (let j = 0; j < 4; j++) {
-            rock(i + j * 0.5, 2.38, side * 4.34, 0.24, 0.33, 0.24, pick([red, stone, 0x257873, gold]))
-            rock(i + j * 0.5, 2.79, side * 4.34, 0.18, 0.22, 0.18, pick([wood, trim, shadow]))
+          for (let j = 0; j < 8; j++) {
+            const x = i + j * 0.244
+            rock(x, 2.33, side * 4.37, 0.097, 0.168, 0.096, [red, stone, 0x257873, gold][(i * j + 67) % 4])
+            rock(x, 2.55, side * 4.37, 0.077, 0.085, 0.075, [wood, trim, shadow][(i + j + 45) % 3])
           }
         }
         for (let j = -1; j <= 1; j++)
@@ -1179,6 +1187,7 @@ export function city(scene) {
       continue
     }
     g.scale.setScalar(o.size)
+    if (['capitol', 'saturn', 'palatine', 'aventine'].includes(k)) g.scale.y = 3
     if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
     if (k === 'theatre') {
       theatre(g, scene, cut, picks)
