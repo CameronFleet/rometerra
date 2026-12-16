@@ -1,5 +1,15 @@
 # Via Sacra · 16 December 2026
 
+## Round 5 · Neighbourhood life
+
+- Added 586 pedestrian routes, vendors with text calls, carts, dogs, birds, laundry and hearth smoke. There are 65 open neighbourhood buildings out of 77 lots. The 37 new interiors offer stew, linen donations, vase deliveries and a temple offering. The larger public buildings and earlier stories remain.
+- Drew Roman SVG controls and item icons in burnt orange and gold. Added a seven-button bar with an item pin, a larger rectangular minimap with faded edges, saved pace, equipment selection, meal preparation, a laurel harvest bonus and a sales premium for the mantle.
+- Widened the overhead view after the first pinch test showed mostly paving. Replaced large rival labels at that height with tappable level markers. Checked the gardens at 24 camera angles. After reviewing the Forum recording, adjusted approaches and gave crowds and quest givers room to stand back.
+- **23 rules tests passed** including doorways, goods, exchange limits, save migration and combat approaches at five angles. All four campaign simulations completed. The accelerated WebKit run completed all 96 stops in 3,735 moves with chapter reloads. Chrome completed the grain story, trade, ferry and reset.
+- **Portrait testing** covered WebKit and Chrome at 390 × 844 and 375 × 667. WebKit also checked both bath endings, travel, backup and restore, all four interior exchanges, quick controls, pin persistence and choosing the intended rival from overhead. Pinch used two synthetic pointers. The Wi-Fi launcher passed its loopback check.
+- **Recordings** from the static HTTPS build on loopback cover the [Forum](recordings/forum.webm), [baths and island](recordings/subura.webm) and [quay](recordings/quay.webm). The [5,089 active WebGL frame intervals](recordings/timing.json) exclude open sheets and initial warm-up. Each median was 17 ms. The 95th percentiles were 21, 22 and 21 ms respectively. Two reload intervals exceeded 50 ms, with a maximum of 73 ms.
+- **Limits** include repeating street routines, occasional character overlap and twelve closed neighbourhood lots. Timings are from Mac WebKit. Physical iPhone performance, haptics and uninterrupted human play duration remain unverified.
+
 ## Round 4 · Streets and doorways
 
 - Expanded the city grid fivefold in each direction. Rebuilt the Forum precinct, theatre tiers, public interiors and approaches. The baths, Curia, Basilica Aemilia, theatre and 28 shops share the street scene. Doors, trading, gathering and overheard dialogue work in place. Long journeys offer an optional shortcut that leaves the last 24 steps to walk.

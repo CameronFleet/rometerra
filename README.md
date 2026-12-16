@@ -35,15 +35,24 @@ The HTTPS address will have separate storage. Use **Settings → Backup to file*
 
 ### Walking through Rome
 
-Drag to orbit or change the camera height. Pinch to zoom. Tap the compass to reset. Hold a person, supply, landmark or rival to examine it. Short taps show a pulse. Supported browsers can also vibrate. Touch actions work without vibration on iPhone.
+Drag to orbit or change the camera height. Pinch inward for a rooftop view or use **Menu → Reset camera** to return to street level. Hold a person, supply, landmark or rival to examine it. Short taps show a pulse. Supported browsers can also vibrate. Touch actions work without vibration on iPhone.
 
-Tap the mini-map to choose a layer. Tap a street or destination to walk there. On long trips **Skip ahead** takes you to the final stretch. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
+Tap the rectangular minimap or **Map** to choose a layer. Tap a street or destination to walk there. On long trips **Skip ahead** takes you to the final stretch. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
 
 Tap the location at top left for Skills, the quest title for the Journal, the bag for Inventory and the menu for Settings. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
 
+### Quick actions and open doors
+
+- **Eat** uses spare food or medicine to heal during a street fight. Before a fight it prepares up to 12 extra HP for your next real-time brawl. A stronger meal replaces the earlier bonus. Items needed for the current dispatch are reserved from eating and neighbourhood exchanges.
+- **Equip** puts on the strongest available gloves and armour. **Run** and **Walk** show the current pace. Tap the sandal to change it.
+- **Bag → Pin** gives one item its own button in the **Use** slot. Tap the slot for a recipe, a delivery or a meal. If you run out, it leads back to the source. With an empty bag and no pin, **Use** goes to a nearby gathering spot. Your pin and pace survive a reload.
+- Walk into any of 65 open neighbourhood buildings. In addition to 28 shops, look for **CAUPONA** for stew at 12 denarii, **INSVLA** to give a linen band for 12 Oratory XP, **DOMVS** to deliver a painted vase for 52 denarii and **AEDES** to offer an oil lamp. The temple’s laurel token gives one extra item on each of the next eight harvests. The Tyrian mantle earns one more denarius per crafted item sold to Titus.
+
+<img src="screenshots/phone-roofs-forum.png" width="245" alt="Forum and rooftops"> <img src="screenshots/phone-roofs-subura.png" width="245" alt="Subura from above"> <img src="screenshots/phone-temple.png" width="245" alt="An oil lamp offering">
+
 ### Street rivals and kit
 
-Choose **Map → Rivals** or **Inventory → Find rivals**. A name and level appear over each opponent. Tap to approach and brawl. A street tap ends a practice fight. Each hit earns two Brawling XP per damage point. Losing pushes Lucius back. These fights are separate from the 96 campaign stops.
+Choose **Map → Rivals** or **Inventory → Find rivals**. A name and level appear over each opponent. At rooftop height, tap a coloured level marker to approach and start a brawl. A street tap ends a practice fight. Each hit earns two Brawling XP per damage point. Losing pushes Lucius back. These fights are separate from the 96 campaign stops.
 
 | Turf | Crew | Levels | Local drops |
 | --- | --- | --- | --- |
@@ -65,7 +74,7 @@ The game saves on the device after actions and on hiding the tab. Use one tab at
 
 ## History and scope
 
-The journal includes **History**. The flight from Rome is real. The rival crews are fictional successors to the factions of 52 BC. Clodius was dead and Milo in exile by the time of the game. The street contracts, families, routes, choice of colours and grain conspiracy are invented. The map compresses hills and streets. Building shapes, scenery and prices are artistic interpretations. Private houses, the hills and some monuments are exterior scenery. The bath is an imagined neighbourhood establishment inspired by Republican Pompeii. The four-room investigation sets one route through it. Most historical figures are glimpsed through the neighbours’ reports.
+The journal includes **History**. The flight from Rome is real. The rival crews are fictional successors to the factions of 52 BC. Clodius was dead and Milo in exile by the time of the game. The street contracts, families, routes, choice of colours and grain conspiracy are invented. The map compresses hills and streets. Building shapes, scenery and prices are artistic interpretations. Twelve of the 77 neighbourhood buildings, the hills and some monuments are exterior scenery. Street crowds follow repeating routes and vendors call out in text. The bath is an imagined neighbourhood establishment inspired by Republican Pompeii. The four-room investigation sets one route through it. Most historical figures are glimpsed through the neighbours’ reports.
 
 See [PLAN.md](PLAN.md) for sources, [CHANGELOG.md](CHANGELOG.md) for measurements and [screenshots](screenshots/) for captures with spoilers. Art, writing and sound cues were created for this game. Three.js, Playwright and qrcode-terminal are pinned in the lockfile.
 
@@ -81,9 +90,10 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | `npm run record` | Build, serve dist on loopback HTTPS with a temporary OpenSSL certificate, record three WebKit videos and measure frame intervals |
 | `npm run backup` | WebKit save download, restart, import, street withdrawal and second bath ending |
 | `npm run walk` | WebKit shop, bath entry, shortcut, gestures and rival districts |
+| `npm run city` | WebKit pin and reload, meals, kit, pace, touch sizes, rooftop targeting and four interior exchanges |
 | `npm run tour` | WebKit landmark views from prepared approach positions |
 | `npm run controls` | Chrome world picking, camera and touch controls |
 | `npm run playtest` | Chrome grain story, equipment, reload and restart |
 | `node tests/launch.js` | Phone launcher and QR with a simulated private address, bound only to loopback |
 
-Prefix the mobile, tour, walk, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Normal runs write to the ignored `.playtest` folder.
+Prefix the mobile, city, tour, walk, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Normal runs write to the ignored `.playtest` folder.
