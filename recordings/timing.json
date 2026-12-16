@@ -1,26 +1,38 @@
 {
-  "iPhone 13": {
+  "forum": {
     "width": 390,
     "height": 844,
-    "intervals": 1176,
-    "seconds": 19.5,
-    "meanFPS": 60.2,
+    "intervals": 1157,
+    "seconds": 19.2,
+    "meanFPS": 60.3,
     "medianMS": 17,
     "p95MS": 21,
-    "p99MS": 31,
-    "maxMS": 33,
-    "over50MS": 0
+    "p99MS": 24,
+    "maxMS": 56,
+    "over50MS": 1
   },
-  "iPhone SE": {
+  "subura": {
     "width": 375,
     "height": 667,
-    "intervals": 1345,
-    "seconds": 22.3,
-    "meanFPS": 60.4,
+    "intervals": 2924,
+    "seconds": 48.6,
+    "meanFPS": 60.2,
     "medianMS": 17,
-    "p95MS": 21,
-    "p99MS": 31,
-    "maxMS": 53,
-    "over50MS": 1
+    "p95MS": 22,
+    "p99MS": 25,
+    "maxMS": 46,
+    "over50MS": 0
+  },
+  "quay": {
+    "width": 390,
+    "height": 844,
+    "intervals": 1228,
+    "seconds": 20.4,
+    "meanFPS": 60.1,
+    "medianMS": 17,
+    "p95MS": 23,
+    "p99MS": 26,
+    "maxMS": 41,
+    "over50MS": 0
   }
 }
