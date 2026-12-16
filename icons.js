@@ -194,3 +194,46 @@ export const icon = (k) =>
   '<svg viewBox="0 0 64 64" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
   icons[k] +
   '</svg>'
+
+// Two-tone dies for the thumb strip. The lighter cut marks sit over the bronze face.
+const dies = {
+  eat: [
+    'M4 17C4 7 15 3 23 7Q30 10 27 20L23 24H9Q4 22 4 17Z',
+    'M6 15Q15 20 27 14M10 9L22 22M19 6L12 22M5 19Q16 24 26 18',
+  ],
+  equip: [
+    'M6 13Q7 4 18 5Q26 6 26 17L23 20V27L17 25L16 18H10L9 25L5 21Z',
+    'M4 15H27M7 11H24M13 10Q13 7 16 5M16 16L19 22L22 20M6 9Q9 1 23 3L28 7',
+  ],
+  use: [
+    'M11 4H21L19 10Q27 14 21 21L16 29L11 21Q5 14 13 10Z',
+    'M10 4H22M12 9H20M11 10Q2 6 9 17M21 10Q30 6 23 17M10 14H22M11 19H21M13 16L16 18L19 16',
+  ],
+  run: [
+    'M5 22L16 13L24 15L27 22Q18 29 5 25ZM17 12L10 4Q22 4 24 12Z',
+    'M5 22Q18 25 26 19M11 19L16 23M15 15L20 21M10 4L18 8M11 11L16 12M4 16H9',
+  ],
+  walk: [
+    'M4 21Q8 20 17 12L17 5H24V22Q17 27 5 25Z',
+    'M5 22L24 19M10 18L14 21M14 15L19 20M17 12L24 16M17 8L24 11M17 5H25',
+  ],
+  map: [
+    'M4 7L12 4L20 7L28 4V25L20 28L12 25L4 28Z',
+    'M12 5V25M20 7V27M5 21L10 16L15 17L20 12L26 14M7 10H10M23 21H26M24 9L26 11',
+  ],
+  bag: [
+    'M5 11H27L28 26H4ZM10 10Q10 2 16 3Q22 3 22 10Z',
+    'M5 12L10 18H22L27 12M9 22H23M13 17L16 14L19 17L16 20Z',
+  ],
+  menu: ['M3 11L16 4L29 11ZM6 14H26V24H6Z', 'M4 12H28M10 14V24M16 14V24M22 14V24M5 24H27M3 27H29M15 9H17'],
+}
+export function die(key) {
+  const [face, cut] = dies[key]
+  return (
+    '<svg viewBox="0 0 32 32" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path fill="#a54c21" stroke="#ffcb7b" d="' +
+    face +
+    '"/><path stroke="#ffe0a0" d="' +
+    cut +
+    '"/></svg>'
+  )
+}

@@ -2,9 +2,9 @@
   --safe: max(15px, env(safe-area-inset-bottom));
   --top: max(16px, env(safe-area-inset-top));
   --ink: #182025;
-  --glass: #141d22dc;
+  --glass: #1e1918e8;
   --line: #ffffff24;
-  --mint: #b9f4dd;
+  --mint: #ffbf66;
   --gold: #ffd396;
   --title: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   font: 15px/1.42 var(--title);
@@ -54,9 +54,7 @@ svg {
 #log,
 #shade,
 #place small,
-#profile .bar,
-#camera button:not(:last-child),
-#radar b {
+#profile .bar {
   display: none;
 }
 header,
@@ -64,7 +62,6 @@ header,
 #radar,
 nav,
 #trail,
-#camera,
 #tip,
 #notice,
 #repeat,
@@ -77,8 +74,7 @@ nav,
 }
 #profile,
 #radar,
-nav button,
-#camera button,
+nav,
 #trail,
 #labels button,
 #tip,
@@ -128,37 +124,31 @@ header,
   color: var(--gold);
 }
 #radar {
-  right: 17px;
+  right: 12px;
   top: var(--top);
-  border-radius: 50%;
-  width: 82px;
-  aspect-ratio: 1;
-  padding: 4px;
+  width: min(43vw, 194px);
+  aspect-ratio: 20/13;
+  border-radius: 20px;
+  overflow: hidden;
+  mask-image: radial-gradient(ellipse 72% 72%, black 62%, #0007 93%, transparent);
+  border: 1px solid #ffd28c95;
+  background: #3a302b;
 }
 #radar canvas {
-  display: block;
   width: 100%;
-  border-radius: 50%;
-}
-#camera {
-  right: 16px;
-  top: calc(var(--top) + 69px);
-}
-#camera button,
-nav button {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-}
-#camera button {
+  height: 100%;
   display: block;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 9% 91%, transparent),
+    linear-gradient(transparent, #000 12% 88%, transparent);
+  mask-composite: intersect;
 }
 #trail {
-  bottom: var(--safe);
+  bottom: calc(var(--safe) + 70px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(352px, 100vw - 158px);
-  height: 64px;
+  width: min(368px, 100vw - 24px);
+  height: 58px;
   border-radius: 21px;
   padding: 6px;
   display: flex;
@@ -188,7 +178,7 @@ nav button {
 }
 #advance {
   width: 48px;
-  height: 49px;
+  height: 46px;
   border-radius: 16px;
   font-weight: 700;
 }
@@ -200,18 +190,42 @@ nav button {
   font-size: 14px;
 }
 nav {
-  bottom: calc(var(--safe) + 6px);
+  bottom: var(--safe);
   left: 50%;
   translate: -50%;
-  width: min(480px, 100vw - 28px);
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
+  width: min(408px, 100vw - 20px);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-radius: 20px;
+  padding: 3px 4px;
 }
 nav button {
-  pointer-events: auto;
-  width: 52px;
-  height: 52px;
+  min-width: 0;
+  height: 55px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  border-radius: 15px;
+  color: #ffebce;
+  font-size: 11px;
+  font-weight: 580;
+}
+nav svg {
+  width: 29px;
+  height: 29px;
+}
+nav span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+nav button[aria-pressed='true'] {
+  background: #a6462280;
+}
+nav button:active {
+  background: #9c4522;
 }
 #labels button {
   position: fixed;
@@ -249,7 +263,7 @@ nav button {
 #progress,
 #repeat,
 #warning {
-  bottom: calc(var(--safe) + 137px);
+  bottom: calc(var(--safe) + 199px);
   left: 50%;
   translate: -50%;
   width: max-content;
@@ -261,7 +275,7 @@ nav button {
 }
 #repeat,
 #progress {
-  bottom: calc(var(--safe) + 78px);
+  bottom: calc(var(--safe) + 138px);
 }
 #progress {
   display: none;
@@ -404,8 +418,9 @@ hr {
   font-weight: 580;
 }
 .primary {
-  background: var(--mint);
-  color: var(--ink);
+  background: #b3451a;
+  color: #fff5df;
+  box-shadow: inset 0 0 0 1px #ffba635c;
 }
 .actions {
   display: flex;
@@ -467,9 +482,7 @@ hr {
     font-size: 16px;
     padding: 17px;
   }
-  #trail {
-    width: calc(100vw - 150px);
-  }
+
   #quest strong {
     font-size: 14px;
   }
@@ -492,7 +505,7 @@ hr {
 }
 #counter {
   position: fixed;
-  bottom: calc(80px + var(--safe));
+  bottom: calc(136px + var(--safe));
   left: 50%;
   translate: -50%;
   white-space: nowrap;
@@ -500,4 +513,34 @@ hr {
 .duel #counter,
 body:has(#veil:not([hidden])) #counter {
   display: none;
+}
+
+#counter {
+  max-width: 95vw;
+  font-size: 13px;
+}
+.row > .actions {
+  max-width: 123px;
+  gap: 3px;
+}
+.row > .actions .action {
+  padding: 6px;
+  font-size: 13px;
+}
+@media (max-width: 370px) {
+  #profile {
+    width: 158px;
+    padding-inline: 8px;
+  }
+  #place {
+    left: 24px;
+    font-size: 14px;
+  }
+  #radar {
+    width: calc(100vw - 196px);
+  }
+  nav {
+    width: calc(100vw - 6px);
+    padding-inline: 1px;
+  }
 }

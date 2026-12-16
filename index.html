@@ -28,7 +28,7 @@
       <small>ROME &nbsp; • &nbsp; 49 BC</small>
     </div>
     <button id="radar" data-open="Map" title="Open city map" aria-label="Open city map">
-      <canvas width="350" height="350"></canvas><b>N</b>
+      <canvas width="480" height="312"></canvas>
     </button>
     <div id="labels"></div>
     <div id="tip"></div>
@@ -36,16 +36,6 @@
     <div id="progress"></div>
     <button id="repeat" hidden data-act="again" class="action primary" title="Repeat work (Space)"></button>
     <nav></nav>
-    <div id="camera">
-      <button data-act="in" aria-label="Zoom in" title="Zoom in">+</button
-      ><button data-act="out" aria-label="Zoom out" title="Zoom out">−</button>
-      <button data-act="reset" aria-label="Reset view" title="Reset view (R)">
-        <svg viewBox="0 0 32 32">
-          <path d="M16 3L24 27L16 21L8 27Z" stroke="#fadd9b" fill="#c54125" />
-          <path d="M16 3V21L8 27Z" fill="#ffe7ac" />
-        </svg>
-      </button>
-    </div>
     <div id="log"></div>
     <div id="veil" hidden><section role="dialog" aria-modal="true"></section></div>
     <script type="module" src="main.js"></script>

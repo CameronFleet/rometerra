@@ -295,7 +295,7 @@ export function createView(canvas, state) {
     const aim = path[0] || work || enemy || fight?.foes[target]
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
-    hero.pace = state.gear.includes('sandals') ? 1.65 : 1.36
+    hero.pace = (state.gear.includes('sandals') ? 1.65 : 1.36) * (state.running ? 1 : 0.58)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     locals.forEach((a, i) => {
       const e = turf[i],

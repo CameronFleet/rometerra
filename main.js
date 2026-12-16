@@ -1,5 +1,6 @@
+import { equipment, equip } from './kit.js'
 import { field } from './field.js'
-import { zones, zoneAt, shopAt } from './world.js'
+import { zones, zoneAt, shopAt, shops } from './world.js'
 import { baths } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
@@ -32,7 +33,7 @@ import {
   sides,
 } from './game.js'
 import { draw, mapTarget, layers } from './map.js'
-import { icon } from './icons.js'
+import { die, icon } from './icons.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -119,16 +120,37 @@ function sound(notes = [440], duration = 0.23) {
 }
 const menus = ['Inventory', 'Skills', 'Journal', 'Map', 'Settings']
 const keys = 'ISJMO'
-const stroke = (path) =>
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
-  path +
-  '"/></svg>'
+const quick = (name, label, action, menu = false) =>
+  '<button data-' +
+  (menu ? 'open' : 'act') +
+  '="' +
+  action +
+  '" aria-label="' +
+  action +
+  '" title="' +
+  label +
+  '">' +
+  die(name) +
+  '<span>' +
+  label +
+  '</span></button>'
 $('nav').innerHTML =
-  '<button data-open="Inventory" aria-label="Inventory" title="Inventory">' +
-  stroke('M4 8h16l1 12H3L4 8Zm4 0V6a4 4 0 0 1 8 0v2M4 11l8 3 8-3M12 14v2') +
-  '</button><button data-open="Settings" aria-label="Settings and shortcuts" title="Settings">' +
-  stroke('M4 7h16M4 12h16M4 17h11') +
-  '</button>'
+  quick('eat', 'Eat', 'snack') +
+  quick('equip', 'Equip', 'best') +
+  quick('use', 'Use', 'use') +
+  quick('run', 'Run', 'pace') +
+  quick('map', 'Map', 'Map', true) +
+  quick('bag', 'Bag', 'Inventory', true) +
+  quick('menu', 'Menu', 'Settings', true)
+function quickState() {
+  const pace = $('nav [data-act=pace]')
+  pace.innerHTML = die(s.running ? 'run' : 'walk') + '<span>' + (s.running ? 'Run' : 'Walk') + '</span>'
+  pace.setAttribute('aria-pressed', s.running)
+  const use = $('nav [data-act=use]')
+  use.innerHTML =
+    (s.pin ? icon(s.pin) : die('use')) + '<span>' + (s.pin ? items[s.pin][0] : 'Use') + '</span>'
+  use.setAttribute('aria-label', s.pin ? 'Use ' + items[s.pin][0] : 'Use item')
+}
 const pulse = document.createElement('div')
 pulse.id = 'pulse'
 document.body.append(pulse)
@@ -153,6 +175,7 @@ function xpbar(xp) {
   return bar(xp - prev, 20 * lv * lv - prev)
 }
 function hud() {
+  quickState()
   duel.sync()
   const t = task(s)
   const m = mission(s)
@@ -267,6 +290,7 @@ const patrol = field(s, p, view, { travel, stop, save, hud, notify, sound, btn, 
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 function display(name, title, html, cls = '') {
+  $('#notice').style.opacity = 0
   const y = page === name ? panel.scrollTop : 0
   page = name
   veil.hidden = false
@@ -315,7 +339,10 @@ function menu(name) {
       name,
       'Inventory',
       cash +
+        (s.laurel ? '<p>Laurel token · +1 yield for ' + s.laurel + ' harvests</p>' : '') +
+        (s.meal ? '<p>Prepared · +' + s.meal + ' HP next brawl</p>' : '') +
         patrol.inventory() +
+        '<small>Pin an item to the quick bar. Tap Use to consume it, make something or follow a delivery.</small>' +
         (Object.keys(s.bag).length
           ? Object.entries(s.bag)
               .map(([k, n]) =>
@@ -323,14 +350,22 @@ function menu(name) {
                   k,
                   items[k][0] + ' × ' + n,
                   items[k][2] + ' Sells for ' + price(s, k) + '.',
-                  btn('Find', 'go ' + goItem(k)),
+                  actions(
+                    btn('Use', 'use ' + k, true) +
+                      btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
+                      btn('Find', 'go ' + goItem(k)),
+                  ),
                 ),
               )
               .join('')
           : '<p>Your satchel is empty. Gather water from the fountain or harvest wheat in the gardens.</p>') +
         '<h2>Market upgrades</h2>' +
         (s.gear.length
-          ? s.gear.map((k) => row(k, upgrades[k][0], upgrades[k][2])).join('')
+          ? s.gear
+              .map((k) =>
+                row(k, upgrades[k][0], upgrades[k][2], k === 'basket' ? btn('Gather', 'gatherNow') : ''),
+              )
+              .join('')
           : '<small>Titus sells permanent upgrades at the market.</small>') +
         actions(btn('Visit Titus', 'go titus', true) + go('water')),
     )
@@ -433,7 +468,7 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Tap the compass to reset.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+      '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Menu. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Tap the sandal to change pace.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -661,6 +696,40 @@ function backup() {
   link.remove()
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }
+function useItem(k) {
+  if (!k) {
+    k = s.pin || Object.keys(s.bag).find((item) => !healing[item] && spare(s, item)) || Object.keys(s.bag)[0]
+    if (!k) return act('gatherNow')
+  }
+  if (!s.bag[k]) return travel(sites[source(k)])
+  if (healing[k]) {
+    if (!spare(s, k)) return notify('Reserved for the next dispatch')
+    if (page) close()
+    if (!change(() => patrol.snack(k)))
+      notify(patrol.target ? 'Already at full health' : 'Already prepared · +' + s.meal + ' HP')
+    return
+  }
+  const delivery = { band: 'Insula', vase: 'Domus', lamp: 'Temple' }
+  if (delivery[k]) {
+    const home = shops
+      .filter((q) => q.name === delivery[k])
+      .sort((a, b) => distance(a, p) - distance(b, p))[0]
+    return travel(home)
+  }
+  for (const [job, rs] of Object.entries(recipes)) {
+    for (const [out, [lv, cost]] of Object.entries(rs)) {
+      if (!cost[k]) continue
+      if (has(s, cost) && level(s.xp[job]) >= lv) return travel(sites[source(out)], out)
+      const next = nextSupply(s, { [out]: (s.bag[out] || 0) + 1 })
+      if (next) {
+        notify('For ' + items[out][0] + ' · ' + items[next[1]][0])
+        return travel(sites[next[0]], next[1])
+      }
+    }
+  }
+  // Finished trade goods also supply contracts. Take them to the market.
+  travel(sites.titus)
+}
 function act(value) {
   const [a, k] = value.split(' ')
   if (patrol.handle(a, k)) return
@@ -672,6 +741,50 @@ function act(value) {
   if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
   if (feud.handle(a, k)) return
   switch (a) {
+    case 'pace':
+      s.running = !s.running
+      quickState()
+      save()
+      notify(s.running ? 'Running' : 'Walking')
+      break
+    case 'best': {
+      if (patrol.target) return notify('Finish this fight to change kit')
+      for (const slot of ['weapon', 'armour']) {
+        const strength = (id) => equipment[id].accuracy ?? equipment[id].defence
+        equip(
+          s.kit,
+          s.kit.owned
+            .filter((id) => equipment[id].slot === slot)
+            .sort((a, b) => strength(b) - strength(a))[0],
+        )
+      }
+      view.dress()
+      save()
+      sound([440, 660])
+      notify(equipment[s.kit.weapon].name + ' · ' + equipment[s.kit.armour].name)
+      break
+    }
+    case 'pin':
+      s.pin = s.pin === k ? '' : k
+      quickState()
+      save()
+      menu('Inventory')
+      break
+    case 'gatherNow':
+      return travel(
+        nodes.filter((n) => n.type === 'gather').sort((a, b) => distance(a, p) - distance(b, p))[0],
+      )
+    case 'use':
+      return useItem(k)
+    case 'snack': {
+      const food = Object.keys(healing).find(
+        (key) => spare(s, key) && (patrol.target || healing[key] > s.meal),
+      )
+      if (food) return useItem(food)
+      return notify(
+        s.meal && !patrol.target ? 'Prepared · +' + s.meal + ' HP' : 'No spare food · visit a tavern',
+      )
+    }
     case 'shorten':
       if (path.length > 24) {
         Object.assign(p, path[path.length - 25])
@@ -1005,7 +1118,7 @@ function loop(t) {
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
   if (!page) {
-    let remaining = dt * (s.gear.includes('sandals') ? 12.6 : 9.5)
+    let remaining = dt * (s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {

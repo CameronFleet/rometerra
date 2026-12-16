@@ -96,7 +96,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
   p = reduced(p)
   path = path.map(reduced)
   const c = canvas.getContext('2d')
-  const scale = large ? canvas.width / 60 : canvas.width / 32
+  const scale = large ? canvas.width / 60 : canvas.width / 22
   const rect = (x, z, w, d, col) => {
     c.fillStyle = col
     c.fillRect(x - w / 2, z - d / 2, w, d)
@@ -110,7 +110,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
   c.save()
   c.scale(scale, scale)
   if (large) c.translate(33, 34)
-  else c.translate(16 - p.x, 16 - p.z)
+  else c.translate(11 - p.x, canvas.height / (2 * scale) - p.z)
   rect(0, 0, 140, 120, '#232e3a')
   rect(0, 4, 50, 77, '#354553')
   rect(-37, 0, 24, 120, '#226279')

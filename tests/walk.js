@@ -84,6 +84,7 @@ try {
   assert.ok(after.x > before.x + 20)
   assert.ok(await next.locator('#veil').isHidden())
   assert.equal(await next.evaluate(() => document.body.classList.contains('moving')), false)
+  await next.tap('[data-open=Settings]')
   await next.tap('[data-act=reset]')
   await next.waitForTimeout(500)
   assert.ok(Math.abs((await marker.boundingBox()).x - before.x) < 3)
