@@ -18,7 +18,7 @@ export function place(kind, x, z, w, d, variant = 0) {
 }
 place('house', 18, -13, 8, 8)
 place('house', 23, -4, 4, 6, 1)
-place('house', 17, 5, 7, 6, 2)
+
 place('house', -14, 13, 7, 7, 1)
 place('house', -5, 20, 7, 3, 2)
 place('stall', 8, 2, 4, 3)
@@ -245,6 +245,16 @@ for (const [x, z] of [
   [-18, 20],
 ])
   place('stall', x, z, 4, 3, Math.abs(x) % 3)
+site(
+  'baths',
+  'Balneum',
+  17,
+  5,
+  'land',
+  'A small public bath. Dama has lost a list of the doors that pay both gangs. Look for it under the clothes on the pegs.',
+  7,
+  6,
+)
 site('flavia', 'Flavia', 2, -1, 'talk', 'Household copyist')
 site('titus', 'Titus', 6, 3, 'trade', 'Grain merchant')
 site('nia', 'Nysa', -20, 1, 'talk', 'Ferry keeper')
@@ -372,6 +382,7 @@ export function nearest(p) {
 export function route(start, dest, yaw = 0.39) {
   const large = dest.type === 'land' && reach(dest) > 4
   const approach = {
+    baths: { x: 17, z: 9 },
     theatre: { x: -8, z: -25 },
     capitol: { x: -19, z: -8 },
     circus: { x: 20, z: 29 },

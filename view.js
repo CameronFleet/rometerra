@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { city, person, spot, boats } from './art.js'
+import { city, person, spot, boats, balneum } from './art.js'
 import { sites } from './world.js'
 export function createView(canvas, state) {
   const phone = innerWidth < 720
@@ -33,6 +33,35 @@ export function createView(canvas, state) {
     scene.add(hero.g)
   }
   dress()
+  const rooms = new T.Scene()
+  rooms.background = new T.Color(0x432820)
+  const windowLight = new T.DirectionalLight(0xffefd1, 2.26)
+  windowLight.position.set(-3, 9, 4)
+  rooms.add(windowLight, new T.HemisphereLight(0xffeee0, 0xe6885d, 1.65))
+  const steam = balneum(rooms)
+  const courier = person('hero', state.gear.includes('cloak'))
+  rooms.add(courier.g)
+  const indoorShadow = spot(rooms, 0, 0, 2.1, 1.6)
+  let indoorYaw = Math.PI
+  function indoor(p, goal, t, dt) {
+    if (goal) indoorYaw = Math.atan2(goal.x - p.x, goal.z - p.z)
+    turn(courier, indoorYaw, dt)
+    courier.g.position.set(p.x, 0.1, p.z)
+    indoorShadow.position.set(p.x, 0.109, p.z)
+    animate(courier, t, dt, !!goal)
+    const range = Math.max(16, 13.45 / camera.aspect)
+    const z = Math.min(-0.25, Math.max(-20.5, p.z - 0.95))
+    camera.position.set(0.075 * range, 0.74 * range + 1, z + 0.67 * range)
+    camera.lookAt(0, 1, z)
+    camera.updateMatrixWorld()
+    steam.children.forEach((m, i) => {
+      const phase = (t * 0.34 + i * 0.33) % 1
+      m.position.y = 1 + phase * 2
+      m.scale.setScalar(1.2 + phase * 1.6)
+      m.material.opacity = 0.38 * Math.sin(phase * Math.PI)
+    })
+    renderer.render(rooms, camera)
+  }
   const rivals = ['clodian', 'milonian'].map((id) => {
     const a = person(id)
     scene.add(a.g)
@@ -255,6 +284,10 @@ export function createView(canvas, state) {
     renderer.render(scene, camera)
   }
   return {
+    indoor,
+    enter() {
+      indoorYaw = Math.PI
+    },
     render,
     paving,
     blow(from, to, damage) {

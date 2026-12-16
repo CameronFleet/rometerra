@@ -1,3 +1,4 @@
+import { baths } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
@@ -228,6 +229,7 @@ const duel = streetView(s, p, view, {
     path = steps
   },
 })
+const bath = baths(s, view, { stop, close, display, save, btn, actions, hud, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 function display(name, title, html, cls = '') {
   const y = page === name ? panel.scrollTop : 0
@@ -320,6 +322,11 @@ function menu(name) {
   } else if (name === 'Journal') {
     let html =
       feud.journal() +
+      '<h2>The double toll</h2><p>' +
+      (s.bath.step >= 4 ? '✓ The tally is settled.' : 'Search the baths for a collector’s missing list.') +
+      '</p>' +
+      actions(go('baths')) +
+      '<hr>' +
       '<h2>Street voices</h2><p>' +
       s.heard.length +
       ' of ' +
@@ -410,7 +417,13 @@ function talk(n) {
   const name = n.name,
     id = n.id
   let html = '<small>' + n.job + '</small>'
-  if (n.type === 'voice') {
+  if (id === 'baths') {
+    html =
+      '<small>The double toll · Public baths</small><p>' +
+      n.job +
+      '</p>' +
+      actions(btn('Enter the baths', 'bathe', true))
+  } else if (n.type === 'voice') {
     if (!s.heard.includes(id)) {
       s.heard.push(id)
       s.xp.Oratory += 4
@@ -600,6 +613,7 @@ function backup() {
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if (bath.handle(a, k)) return
   if (a === 'challenge') return duel.start()
   if (a === 'attack') return duel.attack(Number(k))
   if (a === 'eat') return duel.snack()
@@ -756,6 +770,7 @@ canvas.onpointermove = (e) => {
   const tip = $('#tip')
   selected = null
   tip.style.display = 'none'
+  if (s.bath.inside) return
   if (prev) {
     const dx = x - prev[0],
       dy = y - prev[1]
@@ -798,6 +813,7 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId)
   if (!moved) {
+    if (s.bath.inside) return bath.tap(e.clientX, e.clientY)
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id) {
@@ -827,6 +843,10 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.key.toUpperCase(),
     i = keys.indexOf(k)
+  if (s.bath.inside) {
+    if (k === 'ESCAPE') page ? close() : act('leave')
+    return
+  }
   if (duel.active() && k !== 'ESCAPE') return
   if (k === ' ' && repeat && !page) {
     e.preventDefault()
@@ -856,6 +876,11 @@ function loop(t) {
   paint = t
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
+  if (s.bath.inside) {
+    bath.draw(t / 1000, dt, !!page)
+    requestAnimationFrame(loop)
+    return
+  }
   if (!page) {
     let remaining = dt * (s.gear.includes('sandals') ? 7.7 : 5.7)
     while (path.length && remaining > 0) {

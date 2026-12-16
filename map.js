@@ -11,8 +11,9 @@ function show(canvas, id) {
     : layers[canvas.dataset.layer].includes(sites[id].type)
 }
 const spots = {
+  baths: [18, 4],
   praetor: [-3, -7],
-  eques: [6, -7],
+  eques: [6, -11],
   porter: [-22, 8],
   fuller: [16, -7],
   vendor: [9, 0],

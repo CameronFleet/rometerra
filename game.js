@@ -64,6 +64,7 @@ export const skills = {
 export function fresh() {
   return {
     version: 2,
+    bath: { step: 0, inside: false, x: 0, z: 1 },
     heard: [],
     watch: { index: 0, turns: 0, trust: 0, decisions: [], board: null },
     x: 0,
@@ -99,9 +100,20 @@ export function restore(raw, fallback = fresh()) {
       // A neighbour now occupies a formerly open save tile.
       if (Object.values(residents).some(([, x, z]) => s.x === x && s.z === z)) Object.assign(s, nearest(s))
     }
+    if (s.bath === undefined) s.bath = fresh().bath
+    const b = s.bath
     const w = s.watch
     if (
       s.version === 2 &&
+      count(b.step) &&
+      b.step <= 5 &&
+      typeof b.inside === 'boolean' &&
+      !(b.inside && w.board?.foes) &&
+      Number.isFinite(b.z) &&
+      b.z >= -23 &&
+      b.z <= 3 &&
+      Number.isFinite(b.x) &&
+      Math.abs(b.x) <= 1 &&
       Array.isArray(s.heard) &&
       s.heard.every((k) => typeof k === 'string' && Object.hasOwn(residents, k)) &&
       w &&

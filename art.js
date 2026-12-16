@@ -539,6 +539,14 @@ function feature(g, o) {
     case 'temple':
       temple(g)
       break
+    case 'baths':
+      house(w, d, 2)
+      for (const x of [-1.56, 1.56]) column(x, 3.39, 0, 3.24, 0.18)
+      box(0, 3.25, 3.4, 4.02, 0.3, 0.99, ivory)
+      box(0, 3.56, 3.34, 3.52, 0.45, 0.65, 0x287575)
+      for (let i = -3; i <= 3; i++) box(i * 0.48, 3.58, 3.69, 0.23, 0.23, 0.08, ivory, pi / 4)
+      for (const x of [-2.65, 2.65]) vase(x, 0, 3.4, 0.43, 0x299292)
+      break
     case 'house':
       house(w, d, v)
       break
@@ -973,4 +981,116 @@ export function boats(scene) {
     fleet.push(hull)
   }
   return fleet
+}
+
+// Roof removed. The changing benches and pools flank a clear central passage.
+export function balneum(scene) {
+  const jade = 0x267977
+  for (let i = 0; i < 4; i++) {
+    const z = -7 * i,
+      accent = [wine, jade, 0xb57936, 0xb93e21][i]
+    box(0, -0.27, z, 9, 0.5, 7, shadow)
+    for (let j = -8; j <= 8; j++)
+      for (let k = 0; k < 14; k++) {
+        const edge = Math.abs(j) === 8 || k === 0 || k === 13
+        const c = edge ? accent : pick([0xe9c597, 0xffdfa5, 0xf7d6a3, stone])
+        box(j * 0.5, 0, z + k * 0.5 - 3.25, 0.484, 0.08, 0.484, c)
+      }
+    for (let j = 0; j < 16; j++) {
+      const a = (tau * j) / 16
+      box(
+        0.95 * Math.cos(a),
+        0.052,
+        z + 0.95 * Math.sin(a),
+        0.25,
+        0.02,
+        0.25,
+        j % 2 ? accent : dark,
+        0,
+        pi / 4 + a,
+      )
+    }
+    cyl(0, 0.054, z, 0.61, 0.025, accent, 8)
+    box(0, 0.075, z, 0.62, 0.02, 0.62, ivory, 0, pi / 4)
+    box(0, 0.092, z, 0.32, 0.02, 0.32, accent)
+    for (const side of [-1, 1]) {
+      const x = side * 2.8
+      box(side * 4.32, 1.5, z, 0.22, 3, 7, accent)
+      for (let y of [0.29, 1.33, 2.88]) box(side * 4.18, y, z, 0.13, 0.15, 7, stone)
+      for (let j = -1; j <= 1; j++) {
+        box(side * 4.17, 2.1, z + 2 * j, 0.14, 1.18, 1.74, trim)
+        box(side * 4.15, 2.1, z + 2 * j, 0.15, 1.06, 1.62, accent)
+        box(side * 4.13, 2.1, z + 2 * j, 0.16, 0.33, 0.33, ivory, 0, 0, pi / 4)
+      }
+      box(x, 0.68, z - 3.5, 2.96, 1.34, 0.25, accent)
+      box(x, 1.37, z - 3.5, 3.04, 0.19, 0.36, stone)
+      column(side * 1.5, z - 3.5, 0, 2.94, 0.175)
+      for (let j = 0; j < 5; j++)
+        box(side * (1.95 + j * 0.44), 1.02, z - 3.35, 0.26, 0.26, 0.039, stone, pi / 4)
+      if (i === 0) {
+        box(x, 0.57, z, 1.55, 0.18, 4.82, wood)
+        for (let j = -1; j <= 1; j++) {
+          box(x, 0.33, z + 2 * j, 1.28, 0.61, 0.16, wood)
+          box(side * 3.51, 2.19, z + 1.45 * j, 1.11, 0.1, 0.13, wood)
+          const linen = pick([stone, jade, brick, ivory])
+          box(side * 3.14, 1.53, z + 1.45 * j, 0.16, 1.35, 0.91, linen)
+          box(side * 3.13, 1.02, z + 1.45 * j, 0.18, 0.08, 0.94, gold)
+          box(side * 2.34, 0.71, z + 1.45 * j, 0.56, 0.14, 0.77, ivory)
+        }
+      } else if (i === 2) {
+        for (let j of [-1, 1]) {
+          box(x, 0.4, z + j * 1.91, 1.49, 0.78, 0.95, trim)
+          box(x, 0.83, z + j * 1.91, 1.62, 0.15, 1.06, stone)
+          vase(x, 0.92, z + j * 1.91, 0.28, jade)
+          vase(x - side * 0.36, 0.92, z + j * 1.91 + 0.2, 0.18, brick)
+        }
+        cyl(x, 0.44, z, 0.49, 0.86, shadow, 10, 0.68)
+        cyl(x, 0.91, z, 0.56, 0.28, 0x88492f, 12, 1.36)
+        for (let j = -2; j <= 2; j++)
+          rock(x + j * 0.19, 1.1, z + Math.sin(j) * 0.22, 0.19, 0.19, 0.19, j % 2 ? red : gold)
+      } else {
+        const water = i === 1 ? 0x289ea9 : 0x67b5ab
+        box(x, 0.36, z, 2.54, 0.69, 4.87, trim)
+        box(x, 0.72, z, 2.52, 0.08, 4.86, water)
+        for (let j of [-1, 1]) {
+          box(x + 1.22 * j, 0.79, z, 0.24, 0.25, 5.15, stone)
+          box(x, 0.79, z + j * 2.42, 2.2, 0.25, 0.31, stone)
+        }
+        for (let j = 0; j < 29; j++)
+          box(
+            x + rand() * 1.39 - 0.7,
+            0.77,
+            z + rand() * 4.34 - 2.17,
+            0.1 + rand() * 0.6,
+            0.014,
+            0.047,
+            pick([0x96e4da, 0x4599a6, ivory]),
+          )
+        cyl(x, 1.09, z - 2.49, 0.22, 0.52, gold)
+      }
+    }
+  }
+  box(0, 1.4, -24.8, 8.5, 2.85, 0.4, red)
+  for (let j = -2; j <= 2; j++) box(j * 1.6, 1.8, -24.48, 0.96, 0.96, 0.14, 0xffcd68, pi / 4)
+  box(0, 0.06, 3.52, 8.5, 0.12, 0.35, stone)
+  const shell = batch(scene)
+  shell.castShadow = false
+  const mist = surface((ctx, n) => {
+    const g = ctx.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2)
+    g.addColorStop(0, '#fff6de')
+    g.addColorStop(1, '#fff6de00')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, n, n)
+  })
+  const steam = new T.Group()
+  scene.add(steam)
+  for (const x of [-2.7, 2.7])
+    for (let j = 0; j < 8; j++) {
+      const puff = new T.Sprite(
+        new T.SpriteMaterial({ map: mist, color: 0xfff4d9, transparent: true, depthWrite: false }),
+      )
+      puff.position.set(x + rand() - 0.5, 1, -23 + j * 0.54)
+      steam.add(puff)
+    }
+  return steam
 }
