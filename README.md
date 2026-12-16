@@ -2,7 +2,7 @@
 
 January 49 BC. Word reaches Rome that Caesar has crossed the Rubicon. As Pompey and the consuls leave, two crews claiming the old colours of Clodius and Milo are collecting tolls in the streets. You are Lucius, a courier with a list of households to warn.
 
-<img src="screenshots/phone-forum.png" width="245" alt="Lucius in the Forum"> <img src="screenshots/phone-street.png" width="245" alt="A street encounter"> <img src="screenshots/rome-theatre.png" width="245" alt="Pompey’s theatre">
+<img src="screenshots/phone-forum.png" width="245" alt="Lucius in the Forum"> <img src="screenshots/phone-hit.png" width="245" alt="A street encounter"> <img src="screenshots/phone-caldarium.png" width="245" alt="Inside the hot room">
 
 ## Play on iPhone
 
@@ -18,16 +18,22 @@ The QR uses the Mac’s local name when possible. If your network cannot resolve
 
 For this Mac alone, run `npm start` in the project folder and visit [the local game](http://127.0.0.1:4173/). This folder already contains the packages. A clean checkout requires Node 22+ and `npm ci` once.
 
+## Static HTTPS build
+
+Run `npm run build` in this folder. **The entire public site is in `dist/`.** Use the contents of that folder as the document root for rometerra.tirothepa.com. The build uses relative paths, so a subdirectory with a trailing slash also works. Keep `vendor/` intact. The game needs only a static HTTPS host serving index.html, JS modules, CSS, SVG and WOFF2 with their usual MIME types. There’s no server process, package installation or network service required at runtime. Opening index.html with a file URL won’t load modules reliably. The build is local and does not publish anything.
+
+The HTTPS address will have separate storage. Use **Settings → Backup to file** on the old address and **Restore file** on the new one.
+
 ## Your first run
 
-1. Tap **Go** to meet Flavia. Choose **Enter street**. The other conversation starts a separate investigation into Rome’s grain supply.
-2. Tap a bright adjacent tile to walk or brawl. Red C counters belong to the Clodian crew, blue M to Milo’s followers. The numbers show remaining health. They also fight each other. Collect the seals and reach the green arrow.
-3. **Brace** counters adjacent attackers and builds focus. **Rally** spends three focus to hit nearby enemies. **Pay** dismisses the nearest rival. **Heal** consumes spare food or medicine. Defeat costs up to ten denarii. You keep your skills and supplies.
+1. Tap **Go** to meet Flavia. Choose **Fight in the street**. Tap a rival or their name and Lucius runs into reach and fights automatically. Tap paving to break off. A nearby rival can still strike until you move clear. Red marks Clodius’s gang and indigo marks Milo’s. Drive off both to secure the street.
+2. Each tick lasts 600 ms. Lucius and the red crew strike every three ticks, the indigo crew every four. Each side rolls from zero up to one below its accuracy or defence rating. The attacker must beat the defender. A miss shows **0**. A hit rolls from one to the maximum, capped by remaining health, and earns one Brawling XP per damage dealt. Use spare food or medicine to recover. **Withdraw** pauses for confirmation. Leaving resets the fight. A defeat costs up to ten denarii.
+3. **Plan on the board** is a second way through the same encounter. Tap adjacent tiles to move or fight. Brace counters and builds focus. Rally hits nearby rivals. Pay dismisses an opponent. Complete the objective and reach the green exit. Close to pause and tap Play to resume.
 4. On wax tablets, turn pieces until every line joins the central seal. Begin at the edges. **Align piece** solves one fragment. Scribing levels grant free hints.
-5. **Go** follows the next requirement, including training for a locked recipe. You can also tap a person, workshop, crop or street directly. Tap the quest text to switch stories. In the map, browse **Places**, **People** or **Supplies** and tap a name or the corresponding button.
-6. Visit Titus to sell goods or spend denarii. Panniers double gathering, sandals speed travel, and wraps and padding help in street encounters. Extra food and medicine are useful on the longer routes.
+5. **Go** follows the next requirement, including training for a locked recipe. Tap a person, workshop, crop or street directly to explore. Use the journal to switch to the grain investigation. Visit Titus to sell goods or buy equipment. Panniers double gathering, sandals speed travel, and wraps and padding help in street encounters.
+6. **Map → Places → Balneum** takes you to a small public bath. Enter and search the pegs. Tap the floor to walk or the action at the bottom to follow the evidence through the cold, warm and hot rooms. Decide what to do with the collector’s tally. **Map → Voices** introduces eleven neighbours, each with a story worth Oratory XP.
 
-Drag to orbit, pinch to zoom, and tap the compass to reset. Close an encounter to pause it and press **Play** to resume. You can gather more supplies while paused. A confirmed withdrawal restarts the encounter. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
+Drag to orbit, pinch to zoom and tap the compass to reset in the city. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
 
 ## Progress and saves
 
@@ -35,11 +41,11 @@ The Feud follows 12 chapters with 96 stops, including 72 street encounters, 24 w
 
 Nine skills gain experience from use. Harvest speeds gathering. Cooking, Pottery, Weaving and Medicine each unlock recipes at levels two and three. Oratory raises sale prices. Brawling improves health and damage, Streetwise increases mission pay, and Scribing reduces hint costs.
 
-The game saves on the device after actions and on hiding the tab. Use one tab at a time. Existing v1 saves migrate when opened at the same origin. If you were already playing, open the journal and choose The Feud. To transfer a save or protect against clearing Safari data, download the JSON backup to Files, then choose **Settings → Restore file** and confirm. Private browsing or restricted storage may prevent persistence. New game requires confirmation.
+The game saves on the device after actions and on hiding the tab. Use one tab at a time. Existing v1 and v2 saves migrate when opened at the same origin. Reloading during a street fight preserves health, XP and cooldowns. Tap a rival to re-engage. To transfer a save or protect against clearing Safari data, download the JSON backup to Files, then choose **Settings → Restore file** and confirm. Private browsing or restricted storage may prevent persistence. New game requires confirmation.
 
 ## History and scope
 
-The journal includes **History**. The flight from Rome is real. The rival crews are fictional successors to the factions of 52 BC. Clodius was dead and Milo in exile by the time of the game. The street contracts, families, routes, choice of colours and grain conspiracy are invented. The map compresses hills and streets. Building shapes, scenery and prices are artistic interpretations. Street fights use a turn-based board within the 3D city.
+The journal includes **History**. The flight from Rome is real. The rival crews are fictional successors to the factions of 52 BC. Clodius was dead and Milo in exile by the time of the game. The street contracts, families, routes, choice of colours and grain conspiracy are invented. The map compresses hills and streets. Building shapes, scenery and prices are artistic interpretations. The small bath is an imagined neighbourhood establishment inspired by Republican Pompeii. The four-room investigation sets one route through it. Most historical figures are glimpsed through the neighbours’ reports.
 
 See [PLAN.md](PLAN.md) for sources, [CHANGELOG.md](CHANGELOG.md) for measurements and [screenshots](screenshots/) for captures with spoilers. Art, writing and sound cues were created for this game. Three.js, Playwright, qrcode-terminal and Fontsource’s Cinzel and Lora packages are pinned in the lockfile.
 
@@ -51,11 +57,12 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | --- | --- |
 | `npm test` | Rules, reachability, migration, battle and puzzle outcomes |
 | `npm run mobile` | Normal-speed WebKit and Chromium portrait touch journeys |
-| `npm run long` | Two full rules simulations and a full accelerated WebKit UI journey |
-| `npm run backup` | WebKit save download, restart, import and resume |
+| `npm run long` | Four full rules simulations across both combat styles and a full accelerated WebKit board journey |
+| `npm run record` | Build, serve dist on loopback HTTPS with a temporary OpenSSL certificate, record two WebKit videos and measure frame intervals |
+| `npm run backup` | WebKit save download, restart, import, street withdrawal and second bath ending |
 | `npm run tour` | WebKit landmark views from prepared approach positions |
 | `npm run controls` | Chrome world picking, camera and touch controls |
 | `npm run playtest` | Chrome grain story, equipment, reload and restart |
 | `node tests/launch.js` | Phone launcher and QR with a simulated private address, bound only to loopback |
 
-Prefix the mobile, tour, long or playtest command with `CAPTURE=1` to refresh its screenshots. Normal runs write to the ignored `.playtest` folder.
+Prefix the mobile, tour, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Normal runs write to the ignored `.playtest` folder.
