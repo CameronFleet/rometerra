@@ -33,7 +33,7 @@ test('only in reach, timed hits, spare food and mid-fight save', () => {
   assert.ok(eat(s))
   assert.equal(b.hp, b.max - 1)
   assert.deepEqual(restore(JSON.stringify(s)), s)
-  b.foes[0].x = 100
+  b.foes[0].x = 1000
   assert.equal(restore(JSON.stringify(s), null), null)
 })
 test('two reachable rivals at every combat stop, either approach, one reward', () => {
@@ -63,6 +63,7 @@ test('two reachable rivals at every combat stop, either approach, one reward', (
 test('v2 moves a save under a new neighbour, and preserves a bath clue and outstanding result', () => {
   const old = fresh()
   delete old.heard
+  delete old.cityScale
   delete old.bath
   Object.assign(old, { x: 7, z: 6, gold: 84 })
   const s = restore(JSON.stringify(old))

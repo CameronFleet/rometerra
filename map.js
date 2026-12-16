@@ -1,4 +1,7 @@
-import { objects, nodes, sites, distance } from './world.js'
+import { objects as lots, nodes as locations, sites, distance } from './world.js'
+const reduced = (q) => ({ ...q, x: q.x / 5, z: q.z / 5 })
+const nodes = locations.map(reduced)
+const objects = lots.map((o) => ({ ...reduced(o), w: o.width / 5, d: o.depth / 5 }))
 export const layers = {
   Places: ['land'],
   People: ['talk', 'trade', 'orders'],
@@ -82,11 +85,12 @@ export function mapTarget(canvas, e) {
       const [x, z] = spots[n.id]
       return Math.abs(x - p.x) < (labels[n.id] || n.name).length * 0.39 + 0.42 && Math.abs(z - p.z) < 1.01
     }) ||
-    nodes.find((n) => show(canvas, n.id) && distance(n, p) < 1.38) ||
-    p
+    nodes.find((n) => show(canvas, n.id) && distance(n, p) < 1.38) || { x: p.x * 5, z: p.z * 5 }
   )
 }
 export function draw(canvas, p, angle, target, path, large = false) {
+  p = reduced(p)
+  path = path.map(reduced)
   const c = canvas.getContext('2d')
   const scale = large ? canvas.width / 60 : canvas.width / 32
   const rect = (x, z, w, d, col) => {

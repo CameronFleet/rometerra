@@ -64,6 +64,7 @@ export const skills = {
 export function fresh() {
   return {
     version: 2,
+    cityScale: 5,
     bath: { step: 0, inside: false, x: 0, z: 1 },
     heard: [],
     watch: { index: 0, turns: 0, trust: 0, decisions: [], board: null },
@@ -101,6 +102,16 @@ export function restore(raw, fallback = fresh()) {
       if (Object.values(residents).some(([, x, z]) => s.x === x && s.z === z)) Object.assign(s, nearest(s))
     }
     if (s.bath === undefined) s.bath = fresh().bath
+    if (!s.cityScale) {
+      s.cityScale = 5
+      if (!Number.isInteger(s.x) || !Number.isInteger(s.z) || Math.abs(s.x) > 31 || Math.abs(s.z) > 42)
+        return fallback
+      const old = { x: s.x, z: s.z }
+      const pos = nearest(s.bath.inside ? { x: 85, z: 35 + s.bath.z } : { x: s.x * 5, z: s.z * 5 })
+      Object.assign(s, pos)
+      for (const e of s.watch.board?.foes || [])
+        Object.assign(e, nearest({ x: pos.x + e.x - old.x, z: pos.z + e.z - old.z }))
+    }
     const b = s.bath
     const w = s.watch
     if (

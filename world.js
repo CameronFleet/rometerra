@@ -1,5 +1,7 @@
-export const bounds = [-31, 24, -33, 42]
+export const bounds = [-155, 120, -165, 210]
 export function district(x, z) {
+  x /= 5
+  z /= 5
   if (x < -24) return 'Insula Tiberina'
   if (z > 34 && x < 6) return 'Aventinus'
   if (z > 23) return 'Circus Maximus'
@@ -350,50 +352,184 @@ export const residents = {
   ],
 }
 for (const [id, [name, x, z, job]] of Object.entries(residents)) site(id, name, x, z, 'voice', job)
+export const scale = 5
+export const bathOrigin = { x: 85, z: 35 }
+export const venues = {
+  baths: { x: 85, z: 35, door: 40 },
+  theatre: { x: -76, z: -125 },
+  curia: { x: 0, z: -55, door: -41 },
+  aemilia: { x: 40, z: -50, door: -40 },
+}
+export const zones = [
+  { name: 'Salt quay', x: -102, z: 30, level: 1, side: 0, role: 'Dock runner' },
+  { name: 'Subura', x: 79, z: -19, level: 4, side: 1, role: 'Milo’s collector' },
+  { name: 'North road', x: 29, z: -132, level: 8, side: 0, role: 'Clodian veteran' },
+]
+export const turf = zones.flatMap((area, i) =>
+  [-1, 1].map((sign, j) => ({
+    ...area,
+    x: area.x + sign * 4,
+    z: area.z + sign * 2,
+    level: area.level + j,
+    key: i * 2 + j,
+  })),
+)
+export const zoneAt = (p) => zones.find((z) => Math.hypot(z.x - p.x, z.z - p.z) < 20)
+const landmarks = {
+  saturn: 4,
+  capitol: 4,
+  palatine: 4,
+  aventine: 4,
+  circus: 4.8,
+  island: 3,
+  works: 4,
+  rostra: 1.75,
+  sacra: 1.4,
+}
+const core = {
+  flavia: [2, -1],
+  water: [-5, 2],
+  board: [-8, -9],
+  rostra: [-3, -15],
+  vendor: [9, 0],
+  titus: [10, 5],
+  praetor: [-8, -17],
+  eques: [7, -17],
+}
+for (const o of objects) {
+  const k = o.kind
+  o.x = core[k]?.[0] ?? o.x * scale
+  o.z = core[k]?.[1] ?? o.z * scale
+  o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
+  if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
+}
+const footprints = []
+solids.length = 0
+function block(x, z, w, d) {
+  solids.push([x, z, w, d])
+}
+for (const o of objects) {
+  const { kind: k, x, z, size } = o
+  let w = o.w * size,
+    d = o.d * size
+  if (k === 'baths') {
+    w = 26
+    d = 30
+  }
+  if (k === 'theatre') {
+    w = 70
+    d = 76
+  }
+  if (k === 'curia' || k === 'aemilia') {
+    w = k === 'curia' ? 28 : 39
+    d = k === 'curia' ? 28 : 20
+  }
+  if (k === 'house') {
+    o.w = w
+    o.d = d
+    o.size = 1
+  }
+  o.width = w
+  o.depth = d
+  footprints.push([x, z, w, d])
+  if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
+  if (k === 'theatre') {
+    block(x + 21, z, 9, 66)
+    for (const s of [-1, 1]) block(x + 13, z + s * 23, 5, 28)
+  } else if (venues[k]) {
+    block(x, z - d / 2, w, 1)
+    for (const s of [-1, 1]) {
+      block(x + s * (w / 2 - 0.3), z, 1, d)
+      block(x + s * (w / 4 + 1.25), z + d / 2, w / 2 - 2.5, 1)
+      if (k === 'baths') block(x + s * 8, z, 10, 28)
+      else block(x + s * (w / 2 - 4), z, 2, d - 6)
+    }
+  } else block(x, z, w, d)
+}
+// Reserve clear plazas and lanes into each portico.
+for (const z of zones) footprints.push([z.x, z.z, 16, 15])
+footprints.push([0, 0, 40, 34], [85, 42, 9, 9], [0, -39, 10, 8], [40, -39, 8, 8])
+export function freeLot(x, z, w, d, gap = 2) {
+  return footprints.every(
+    ([a, b, c, f]) => Math.abs(a - x) > (w + c) / 2 + gap || Math.abs(b - z) > (d + f) / 2 + gap,
+  )
+}
+function infill(kind, x, z, w, d, variant, gap) {
+  if (!freeLot(x, z, w, d, gap)) return
+  objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1 })
+  footprints.push([x, z, w, d])
+  block(x, z, w, d)
+}
+let seed = 401
+const roll = (n) => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) % n
+for (let i = 0; i < 4200; i++) {
+  const x = roll(222) - 110,
+    z = roll(359) - 155
+  if (
+    (z > 115 && x > -72 && x < 96) ||
+    (Math.abs(x) < 37 && z > -42 && z < 75) ||
+    Math.abs(x) < 3 ||
+    Math.abs(z) < 3
+  )
+    continue
+  infill('house', x, z, 9 + roll(10), 8 + roll(9), roll(3), 3.1)
+}
+for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', x, z, 5, 3, roll(3), 1)
+for (let i = 0; i < 430; i++) {
+  const x = roll(227) - 112,
+    z = roll(360) - 156
+  infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], x, z, 4, 3, roll(3), 2)
+}
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-export const reach = (s) =>
-  ['talk', 'trade', 'voice'].includes(s.type)
-    ? 2.25
-    : 1.25 + Math.max(...solids[objects.findIndex((o) => o.kind === s.id)].slice(2)) / 2
+export const reach = (s) => s.radius
+const key = (x, z) => x + 512 * z
 const cells = new Set()
-const key = (x, z) => x + 100 * z
 for (let x = bounds[0]; x <= bounds[1]; x++)
   for (let z = bounds[2]; z <= bounds[3]; z++) {
-    if (x < -24 && !(x <= -27 && z >= 10 && z <= 20) && !(z >= 15 && z <= 17)) continue
-    if (!solids.some(([a, b, w, h]) => Math.abs(a - x) < w / 2 + 0.32 && Math.abs(b - z) < h / 2 + 0.32))
-      cells.add(key(x, z))
+    if (x < -120 && !(x <= -134 && z >= 51 && z <= 99) && !(z >= 74 && z <= 86)) continue
+    const dx = x + 76,
+      r = Math.hypot(dx, z + 125)
+    if (dx <= 0 && r >= 12 && r <= 39) continue
+    cells.add(key(x, z))
   }
-export const walkable = (x, z) => x >= bounds[0] && x <= bounds[1] && cells.has(key(x, z))
+for (const [x, z, w, d] of solids)
+  for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
+    for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells.delete(key(i, j))
+export const walkable = (x, z) =>
+  Number.isInteger(x) && Number.isInteger(z) && x >= bounds[0] && x <= bounds[1] && cells.has(key(x, z))
 export function nearest(p) {
+  const x = Math.round(Math.max(bounds[0], Math.min(bounds[1], p.x))),
+    z = Math.round(Math.max(bounds[2], Math.min(bounds[3], p.z)))
+  if (walkable(x, z)) return { x, z }
   let best = Infinity,
-    point
-  for (let x = bounds[0]; x <= bounds[1]; x++)
-    for (let z = bounds[2]; z <= bounds[3]; z++) {
-      if (!walkable(x, z)) continue
-      let d = distance(p, { x, z })
-      if (d < best) {
-        best = d
-        point = { x, z }
+    pt
+  for (let r = 1; r <= best + 1; r++)
+    for (let i = -r; i <= r; i++)
+      for (const [u, v] of [
+        [i, r],
+        [i, -r],
+        [r, i],
+        [-r, i],
+      ]) {
+        const q = { x: x + u, z: z + v }
+        if (walkable(q.x, q.z) && distance(q, { x, z }) < best) {
+          best = distance(q, { x, z })
+          pt = q
+        }
       }
-    }
-  return point
+  return pt
 }
 export function route(start, dest, yaw = 0.39) {
-  const large = dest.type === 'land' && reach(dest) > 4
-  const approach = {
-    baths: { x: 17, z: 9 },
-    theatre: { x: -8, z: -25 },
-    capitol: { x: -19, z: -8 },
-    circus: { x: 20, z: 29 },
-    aventine: { x: -6, z: 34 },
-  }
+  const large = dest.type === 'land'
   const goal = large
-      ? nearest(approach[dest.id] || { x: dest.x, z: dest.z + 1 })
-      : dest.id
-        ? dest
-        : nearest(dest),
-    limit = dest.id && !large ? reach(dest) : 0
+    ? nearest(
+        venues[dest.id] || { x: dest.x, z: dest.z + objects.find((o) => o.kind === dest.id).depth / 2 + 2 },
+      )
+    : dest.id
+      ? dest
+      : nearest(dest)
+  const limit = dest.id && !large ? reach(dest) : 0
   const talking = ['talk', 'trade', 'voice'].includes(dest.type)
   const separation = (cur) => Math.abs((cur.x - goal.x) * Math.cos(yaw) - (cur.z - goal.z) * Math.sin(yaw))
   let preferred = 0
@@ -407,8 +543,20 @@ export function route(start, dest, yaw = 0.39) {
     open = [{ ...origin, g: 0, f: 0 }],
     cost = new Map([[key(origin.x, origin.z), 0]])
   while (open.length) {
-    open.sort((a, b) => b.f - a.f)
-    let cur = open.pop()
+    let cur = open[0]
+    const tail = open.pop()
+    if (open.length) {
+      let i = 0
+      while (2 * i + 1 < open.length) {
+        let j = 2 * i + 1
+        if (open[j + 1]?.f < open[j].f) j++
+        if (open[j].f >= tail.f) break
+        open[i] = open[j]
+        i = j
+      }
+      open[i] = tail
+    }
+    if (cur.g > cost.get(key(cur.x, cur.z))) continue
     if (distance(cur, goal) <= limit && separation(cur) >= preferred) {
       const path = []
       for (; cur; cur = cur.parent) path.unshift({ x: cur.x, z: cur.z })
@@ -424,7 +572,13 @@ export function route(start, dest, yaw = 0.39) {
           k = key(x, z)
         if (g >= (cost.get(k) ?? Infinity)) continue
         cost.set(k, g)
-        open.push({ x, z, g, f: g + distance({ x, z }, goal), parent: cur })
+        const node = { x, z, g, f: g + 1.15 * distance({ x, z }, goal), parent: cur }
+        let i = open.length
+        while (i && open[(i - 1) >> 1].f > node.f) {
+          open[i] = open[(i - 1) >> 1]
+          i = (i - 1) >> 1
+        }
+        open[i] = node
       }
   }
   return null
