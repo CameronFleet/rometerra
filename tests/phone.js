@@ -27,7 +27,7 @@ try{
  const act=async cmd=>tap('[data-act="'+cmd+'"]')
  const get=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey)
  const shot=async n=>{
-  if(engine!=='webkit'||model!=='iPhone 13')return
+  if(engine!=='webkit'||model!=='iPhone 13'||full&&n!=='choice')return
   await page.waitForTimeout(450)
   await page.screenshot({path:out+'/phone-'+n+'.png',scale:'css'})
  }
@@ -45,7 +45,11 @@ try{
  console.log(engine,model,await page.evaluate(()=>[innerWidth,innerHeight]))
  await shot('forum')
  if(!full){
- await tap('#radar');await shot('map');await tap('.close')
+ await tap('#radar');await shot('map');await act('layer People')
+ await page.waitForSelector('[data-act="go flavia"]')
+ await act('layer Supplies')
+ await page.waitForSelector('[data-act="go loom"]')
+ await tap('.close')
  await page.touchscreen.tap(78,Math.round((await page.evaluate(()=>innerHeight))*.47))
  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).bag.water===2,saveKey)
  await tap('#repeat')
@@ -81,7 +85,7 @@ try{
     return [el.scrollHeight-el.clientHeight,tile.offsetWidth,el.getBoundingClientRect().bottom,innerHeight]
    })
    console.log('layout',metrics)
-   assert.ok(metrics[1]>=44&&metrics[2]<=metrics[3]+1)
+   assert.ok(metrics[0]<2&&metrics[1]>=44&&metrics[2]<=metrics[3]+1)
   }
   state=await get()
   if(!i){
@@ -100,6 +104,7 @@ try{
    assert.equal(next.watch.board.turn,state.watch.board.turn+1)
    state=next;presses++
   }
+  if(i===7)await shot('choice')
   await act('settle '+(i%16===15?1:0))
   assert.equal((await get()).watch.index,i+1)
   if(i%8===7){

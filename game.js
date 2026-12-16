@@ -72,7 +72,7 @@ export function fresh() {
 }
 export const saveKey = 'via-sacra-1'
 const count = (n) => Number.isSafeInteger(n) && n >= 0
-export function restore(raw) {
+export function restore(raw, fallback=fresh()) {
   try {
     const s = JSON.parse(raw)
     if(s.version===1){
@@ -82,7 +82,7 @@ export function restore(raw) {
     const w=s.watch
     if (
       s.version === 2 && w && count(w.index)&&w.index<=96&&count(w.turns)&&count(w.trust)&&
-      Array.isArray(w.decisions)&&w.decisions.length===Math.floor(w.index/8)&&w.decisions.every(v=>v===0||v===1)&&
+      Array.isArray(w.decisions)&&w.trust===w.decisions.filter(v=>v===0).length&&w.decisions.length===Math.floor(w.index/8)&&w.decisions.every(v=>v===0||v===1)&&
       (!w.board||validBoard(w.board,mission(s))) &&
       Number.isInteger(s.x) &&
       Number.isInteger(s.z) &&
@@ -101,13 +101,13 @@ export function restore(raw) {
       Object.keys(s.xp).length === Object.keys(skills).length &&
       typeof s.sound === 'boolean' &&
       Array.isArray(s.gear) &&
-      s.gear.every((k) => Object.hasOwn(upgrades, k)) &&
+      s.gear.every((k) => typeof k==='string'&&Object.hasOwn(upgrades, k)) &&
       !Array.isArray(s.bag) &&
       Object.entries(s.bag).every(([k, v]) => Object.hasOwn(items, k) && count(v))
     )
       return s
   } catch {}
-  return fresh()
+  return fallback
 }
 export const level = (xp) => 1 + Math.floor(Math.sqrt(xp / 20))
 export const total = (s) => Object.values(s.xp).reduce((a, b) => a + b, 0)
@@ -297,8 +297,10 @@ export function ending(s) {
 export function validBoard(b,m){
  if(!m||!count(b.turn)||!count(b.at)||b.at>41)return false
  const positions=arr=>Array.isArray(arr)&&arr.every(p=>count(p)&&p<42)
+ if(typeof b.log!=='string'||/[<>]/.test(b.log))return false
+ if(b.last&&(!positions([b.last.p])||!count(b.last.value)||b.last.value>15))return false
  if(m.puzzle)return positions(b.tiles)&&b.tiles.length===42&&b.tiles.every(v=>v>=1&&v<=15)&&count(b.hints)
- return !b.tiles&&[b.walls,b.traps,b.goals].every(positions)&&[b.hp,b.max,b.focus,b.exit].every(count)&&Array.isArray(b.enemies)&&b.enemies.every(e=>positions([e.p])&&count(e.hp)&&count(e.side)&&count(e.speed))
+ return !b.tiles&&[b.walls,b.traps,b.goals].every(positions)&&[b.hp,b.max,b.focus,b.exit].every(count)&&Array.isArray(b.enemies)&&b.enemies.every(e=>positions([e.p])&&count(e.hp)&&[0,1].includes(e.side)&&[2,3].includes(e.speed))
 }
 export const workshop={Cooking:'oven',Pottery:'kiln',Weaving:'loom',Medicine:'still'}
 export const jobFor=k=>Object.keys(recipes).find(job=>recipes[job][k])

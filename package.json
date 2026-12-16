@@ -10,7 +10,9 @@
     "phone": "node server.js --phone",
     "mobile": "node tests/phone.js",
     "long": "node tests/long.js && FULL=1 node tests/phone.js",
-    "webkit": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install webkit"
+    "webkit": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install webkit",
+    "backup": "node tests/backup.js",
+    "tour": "node tests/tour.js"
   },
   "dependencies": {
     "@fontsource/cinzel": "5.3.1",

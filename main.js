@@ -359,13 +359,13 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      '<small>ROME  ·  JANUARY 49 BC</small><p>Pompey has fled the city. You are Lucius, a courier with a stake in the price of bread.</p><h2>How to play</h2><p>Click or tap to travel and interact. Drag to orbit. Scroll or pinch to zoom. Select the gold marker to meet your contact.</p><p>Open the journal for recipes and directions. Select a map label to walk straight to a destination.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+      '<small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for your next errand or supply. Tap the street to walk, drag to turn, pinch to zoom. The compass resets your view.</p><p>The journal lets you switch between the feud and the grain investigation. Tap Play to resume a paused encounter. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
         '</small>' +
         actions(
-          btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
+          btn('Backup to file','backup')+btn('Restore file','import')+btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
             btn('Reset camera', 'reset') +
             btn('New game', 'new')+btn('What really happened','history'),
         ),
@@ -517,11 +517,46 @@ function arrive() {
   else if(planned)startWork(n,planned)
   else talk(n)
 }
+let incoming=null
+async function loadFile(file){
+  if(!file)return
+  try{
+    incoming=file.size<=40000?restore(await file.text(),null):null
+    if(!incoming)throw Error()
+    display('import','Replace your journey?',
+      '<p>The selected journey has '+incoming.watch.index+' feud stops completed and '+incoming.gold+' denarii. Restoring it will replace your current progress.</p>'+
+      actions(btn('Keep playing','close')+btn('Restore journey','confirmImport',true)))
+  }catch{
+    display('invalid','Unreadable save','<p>Choose a Via Sacra JSON backup. Your current journey is unchanged.</p>'+btn('Close','close'))
+  }
+}
+function backup(){
+  save()
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
+  link.download='via-sacra-'+s.watch.index+'.json'
+  document.body.append(link);link.click();link.remove()
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+}
 function act(value) {
   const [a, k] = value.split(' ')
   if(a==='advance')return act(s.track==='watch'?'guide':'visit '+s.track)
   if(feud.handle(a,k))return
   switch (a) {
+    case 'backup':backup();break
+    case 'import':{
+      const picker=document.createElement('input')
+      picker.type='file';picker.accept='.json,application/json'
+      picker.onchange=()=>loadFile(picker.files[0])
+      picker.click();break
+    }
+    case 'confirmImport':{
+      if(!incoming)return
+      stop();for(const key of Object.keys(fresh()))s[key]=incoming[key];incoming=null
+      p.x=s.x;p.z=s.z;view.dress();save();hud();close()
+      if(storage)location.reload()
+      break
+    }
     case 'layer':layer(k);break
     case 'cancel':stop();save();break
     case 'again':
@@ -754,7 +789,7 @@ function loop(t) {
   for (const el of $('#labels').children) {
     const n = sites[el.dataset.go],
       [x, y, z] = view.screen(n, n.type === 'orders' ? 2.44 : 2.55)
-    el.style.visibility = z > 1 || z < 0 || y < 60 || distance(p, n) > 14 ? 'hidden' : 'visible'
+    el.style.visibility = z > 1 || z < 0 || y < (innerWidth<720?156:60) || x<24 || x>innerWidth-24 || y>innerHeight-125 || distance(p, n) > 14 ? 'hidden' : 'visible'
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }

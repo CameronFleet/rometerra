@@ -5,7 +5,7 @@ import {sites} from './world.js'
 import {icon} from './icons.js'
 
 const bulletins=[
- 'The Curia is emptying. A Clodian collector and men who once ran with Milo are taking papers from departing households. Carry the warnings past both crews.',
+ 'The Curia is emptying. A collector for Clodius’s old gang and men who ran with Milo are taking papers from departing households. Carry the warnings past both crews.',
  'At the Rostra a man shouts that Caesar is already at the gates. The rider knows better. Find him and the copies of his report.',
  'The consuls have gone south with Pompey. Many senators follow. A clerk needs you to retrieve the names left on the benches.',
  'The lock on the treasury bears a seal. Piece together the impression before a rumour empties the street.',
@@ -88,7 +88,7 @@ export function campaign(s,{btn,actions,display,close,travel,save,hud,sound,chan
   }
   const heal=['kit','salve','tonic','stew','bread'].find(k=>s.bag[k]>(m.need[k]||0))
   const stats=b.tiles?'<span>Seal '+connected(b).size+'/42</span><span>Hints '+b.hints+'</span>':'<span>♥ '+b.hp+'/'+b.max+'</span><span>Focus '+b.focus+'/4</span><span>'+s.gold+' d</span>'
-  const controls=b.tiles?btn('Align piece','turn hint')+btn('How to play','rules'):btn('Brace','turn brace')+btn('Rally','turn rally',true,b.focus>=3)+btn(heal?'Heal':'No food','turn heal',false,heal&&b.hp<b.max)+btn('Pay 12','turn pay',false,b.enemies.length&&s.gold>=12)
+  const controls=b.tiles?btn('Align piece','turn hint')+btn('Undo','turn undo',false,!!b.last):btn('Brace','turn brace')+btn('Rally','turn rally',true,b.focus>=3)+btn(heal?'Heal':'No food','turn heal',false,heal&&b.hp<b.max)+btn('Pay 12','turn pay',false,b.enemies.length&&s.gold>=12)
   const html='<div class="stats">'+stats+'</div><div class="order">'+m.objective+'</div>'+board(s,m,b)+'<div class="recap">'+b.log+'</div><div class="commands">'+controls+'</div><div class="foot">'+btn(b.tiles?'Seal rules':'Fight rules','rules')+btn('Withdraw','withdraw')+'</div>'
   display('fight',m.name,html,'fight')
  }
@@ -109,7 +109,7 @@ export function campaign(s,{btn,actions,display,close,travel,save,hud,sound,chan
    case 'enter':s.track='watch';if(start(s)){save();hud();sound([246,330,294]);encounter()}break
    case 'resume':encounter();break
    case 'turn':
-    if(turn(s,k)){save();sound(b.tiles?[430]:[b.log.includes('HP')?116:233],.08);encounter()}
+    if(turn(s,k)){save();hud();sound(b.tiles?[430]:[b.log.includes('HP')?116:233],.08);encounter()}
     break
    case 'withdraw':display('withdraw','Leave this street?','<p>The board resets. You keep experience and unspent supplies.</p>'+actions(btn('Stay','resume',true)+btn('Leave','retire')));break
    case 'retire':change(()=>retreat(s));close();break

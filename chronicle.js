@@ -5,7 +5,7 @@ export const history = [
  ['Stone and timber','Pompey opened his stone theatre on the Campus Martius in 55 BC. In 49, the older Republican Rostra still stood by the Comitium. The Forum’s southern basilica is shown as a building site. The precise appearance of the rebuilding projects is conjectural. Distances, hill profiles and street alignments are compressed.']
 ]
 export const chapters=[
- ['The road out of Rome','Flavia','A rider from Ariminum says Caesar crossed the Rubicon with soldiers. Pompey and the consuls are leaving today. I copy addresses for the Senate. You know who actually lives at them. Get these warnings through.',
+ ['The road out of Rome','Flavia','A rider says Caesar crossed the Rubicon with soldiers and took Ariminum. Pompey and the consuls are leaving today. I copy addresses for the Senate. You know who actually lives at them. Get these warnings through.',
  'flavia rostra curia saturn sacra rufus palatine aventine',
  'Dispatches|Find the rider|Check the roll|Seal the notice|Clear the carts|Find the laggards|Copy the addresses|The south road',
  'There’s one seat in the last cart. A clerk holds the consuls’ letters. A laundress holds a sleeping child.',
@@ -67,7 +67,7 @@ export const chapters=[
  'Elect the stewards','Accept the compact','A fish seller takes the first watch. Nobody asks which colour she once wore.','The rivals share a bench. Their first joint act is to set a price.']
 ]
 export const count=chapters.length*8
-export const objectives=['Collect the gold seals, then reach the green gate.','Escort the citizens. Visit every gold house, then the gate.','Drive off both crews and escape through the gate.','Cross the flooded alleys. Collect the provisions and exit.','Recover the letters in numerical order and exit.','Collect the purses before leaving. Watch for thieves.']
+export const objectives=['Collect the gold seals, then reach the green gate.','Reach each family for +3 HP, then exit.','Drive off both crews and escape through the gate.','Cross the flooded alleys. Collect the provisions and exit.','Recover the letters in numerical order and exit.','Collect the purses. Each hit costs up to 3 coins.']
 const supplies=['bread','tablet','band','tonic','stew','lamp','cloth','salve','feast','vase','sail','kit']
 export function mission(s){
  const index=s.watch.index

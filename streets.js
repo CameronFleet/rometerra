@@ -75,8 +75,11 @@ export function turn(s,input){
    const solution=seal(973+m.index*173).tiles
    const wrong=b.tiles.findIndex((v,i)=>v!==solution[i])
    if(wrong<0)return false
-   b.tiles[wrong]=solution[wrong];b.hints++;b.log='A scribe aligned piece '+(wrong+1)+'. One denarius off the reward.'
+   delete b.last;b.tiles[wrong]=solution[wrong];b.hints++;b.log='Piece '+(wrong+1)+' aligned · '+(b.hints<=level(s.xp.Scribing)?'Free hint':'Reward reduced, minimum 4 d')
+  }else if(input==='undo'&&b.last){
+   b.tiles[b.last.p]=b.last.value;delete b.last;b.log='Rotation undone'
   }else if(Number.isInteger(p)&&p>=0&&p<42){
+   b.last={p,value:b.tiles[p]}
    b.tiles[p]=rotate(b.tiles[p]);b.log=connected(b).size+' of 42 connected'
   }else return false
   b.turn++;return true
@@ -106,7 +109,9 @@ export function turn(s,input){
    b.at=p
    if(b.goals.includes(p)){
     if(m.mode===4&&p!==b.goals[0])msgs.push('Find number 1 first')
-    else {b.goals.splice(b.goals.indexOf(p),1);b.focus=Math.min(4,b.focus+1);s.xp.Streetwise+=4;msgs.push('Collected')}
+    else {b.goals.splice(b.goals.indexOf(p),1);b.focus=Math.min(4,b.focus+1);s.xp.Streetwise+=4
+     if(m.mode===1){b.hp=Math.min(b.max,b.hp+3);msgs.push('Family safe · +3 HP')}
+     else msgs.push('Collected')}
    }
    if(b.traps.includes(p)){b.hp-=2;b.traps.splice(b.traps.indexOf(p),1);msgs.push('Hazard −2')}
   }
@@ -119,7 +124,8 @@ export function turn(s,input){
   const rival=b.enemies.find(a=>a.hp>0&&a.side!==e.side&&close.includes(a.p))
   if(close.includes(b.at)){
    if(braced){e.hp-=2;s.xp.Brawling+=2;msgs.push('Counter')}
-   else {const dmg=1+Math.floor(m.chapter/5);b.hp-=dmg;msgs.push(crew[e.side]+' −'+dmg+' HP')}
+   else {const dmg=1+Math.floor(m.chapter/5);b.hp-=dmg;msgs.push(crew[e.side]+' −'+dmg+' HP')
+    if(m.mode===5&&s.gold>0){const theft=Math.min(3,s.gold);s.gold-=theft;msgs.push('Lost '+theft+' d')}}
   }else if(rival){rival.hp-=2;msgs.push('Feud −2')}
   else if((b.turn+e.side)%e.speed===0){
     const next=walk(e.p,b.at,[...b.walls,...b.enemies.filter(a=>a!==e).map(a=>a.p)])[0]
@@ -128,7 +134,8 @@ export function turn(s,input){
  }
  b.enemies=b.enemies.filter(a=>a.hp>0)
  b.hp=Math.max(0,b.hp)
- b.log=msgs.join(' · ')||'Move or brace to build focus.'
+ b.log=msgs.join(' · ')||'Brace to build focus and counter.'
+ if(!b.goals.length&&(!b.clear||!b.enemies.length))b.log='Gate open · Head for the green arrow.'
  return true
 }
 export function settle(s,choice){
