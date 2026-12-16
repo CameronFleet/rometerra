@@ -32,3 +32,9 @@ Use a modest neighbourhood balneum with a cutaway plan, four work stations and a
 Reduce the interface to lettering, red plaster, pale stone, ink and a tessellated border. Smooth camera and turning over time, blend foreground occluders and check paths. Record real-time WebKit touch runs on both phone sizes against the HTTPS build, measure rendered frame spacing, inspect screenshots and exercise the long campaign separately.
 
 The veteran’s report keeps Cicero outside the city ([letter to Atticus 7.10](https://www.uvm.edu/~jbailly/commentaries/letters/adAtticum7.10.html)). Licinia’s white wool and purple-edged ritual veil draw on [Vestales](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA%2A/Vestales.html). All named neighbours and their gossip are inventions.
+
+## Round 4 · A city on foot
+
+Use the local Game Studio game-ui-frontend skill and its low-chrome 3D patterns. Follow [Apple’s game controls guidance](https://developer.apple.com/design/human-interface-guidelines/game-controls) on direct touch, 44-point frequent actions, safe areas and press feedback. Keep one thumb-level objective and a small map/location cluster. Use translucent charcoal, daylight white, copper and sea green, native sans type, bespoke linework and short transitions. Move lore and infrequent actions into secondary views. Test long holds against drags and two-finger input.
+
+Keep Three.js and the existing stories. Expand the actual walk grid and replace the old bath scene change with a continuous floor and open doors. Use a heap for long routes, batch architectural detail and inspect the results at two phone sizes. Save old coordinates through migration. Add persistent street opponents, loot and kit separate from campaign progress. Exercise both old and new routes, record real-time WebKit runs over local HTTPS and measure active frame intervals.
