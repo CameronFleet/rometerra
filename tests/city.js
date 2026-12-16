@@ -45,6 +45,7 @@ try {
       [saveKey, s],
     )
     await page.goto(origin)
+    await page.click('#begin')
     await page.waitForSelector('#info span')
     try {
       const sizes = await page.evaluate(() =>
@@ -71,6 +72,7 @@ try {
         await shot('pin')
         await act('close')
         await page.reload()
+        await page.click('#begin')
         await page.waitForSelector('#info span')
         const saved = await get()
         assert.equal(saved.meal, 4)

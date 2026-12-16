@@ -165,7 +165,9 @@ export function createView(canvas, state) {
       flinch = Math.sin(a.recoil * Math.PI)
     a.phase = (a.phase || 0) + (walk ? dt * 12 * (a.pace || 1) : 0)
     const step = Math.sin(a.phase) * a.stride
-    a.body.position.y = 0.022 * Math.sin(t * 2.5) + 0.073 * Math.abs(step)
+    a.body.position.y = document.body.classList.contains('still')
+      ? 0
+      : 0.022 * Math.sin(t * 2.5) + 0.073 * Math.abs(step)
     a.body.rotation.x +=
       ((work ? 0.21 + 0.17 * Math.sin(t * 9) : 0.26 * punch - 0.31 * flinch) - a.body.rotation.x) * blend
     a.body.rotation.y = punch * 0.4
@@ -208,7 +210,8 @@ export function createView(canvas, state) {
     vista = null
   function render(p, path, selected, work, t, dt, target, enemy) {
     const fight = target !== null ? state.watch.board : null
-    const ease = 1 - Math.exp(-dt * 11)
+    const still = document.body.classList.contains('still')
+    const ease = still ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
@@ -239,7 +242,7 @@ export function createView(canvas, state) {
           look.z += (e.z - p.z) * weight
         }
       }
-    focus.lerp(look, 1 - Math.exp(-dt * 9))
+    focus.lerp(look, still ? 1 : 1 - Math.exp(-dt * 9))
     const sx = Math.sin(bearing),
       sz = Math.cos(bearing)
     camera.position
@@ -453,6 +456,9 @@ export function createView(canvas, state) {
     },
     get overhead() {
       return range > 65
+    },
+    get distance() {
+      return zoom
     },
     get yaw() {
       return yaw

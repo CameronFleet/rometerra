@@ -40,13 +40,26 @@ const canvas = $('#world'),
   panel = $('section'),
   mini = $('#radar canvas')
 let s,
+  returning = false,
   storage = true
 try {
-  s = restore(localStorage.getItem(saveKey))
+  s = restore(localStorage.getItem(saveKey), null)
+  returning = !!s
+  s ??= fresh()
 } catch {
   s = fresh()
   storage = false
 }
+if (!returning) s.track = 'main'
+const welcome = $('#welcome')
+let playing = false
+function accessibility() {
+  document.body.dataset.size = s.size
+  const reduced =
+    s.motion === 'on' || (s.motion === 'auto' && matchMedia('(prefers-reduced-motion:reduce)').matches)
+  document.body.classList.toggle('still', reduced)
+}
+accessibility()
 const p = { x: s.x, z: s.z }
 const counter = document.createElement('button')
 counter.id = 'counter'
@@ -178,7 +191,7 @@ pulse.id = 'pulse'
 document.body.append(pulse)
 function feedback(x, y) {
   if (navigator.vibrate) navigator.vibrate(9)
-  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+  if (!document.body.classList.contains('still')) {
     pulse.style.left = x + 'px'
     pulse.style.top = y + 'px'
     pulse.animate(
@@ -186,7 +199,7 @@ function feedback(x, y) {
         { scale: 0.4, opacity: 0.95 },
         { scale: 1.35, opacity: 0 },
       ],
-      { duration: 280, easing: 'ease-out' },
+      { duration: 330, easing: 'ease-out' },
     )
   }
 }
@@ -196,16 +209,30 @@ function xpbar(xp) {
     prev = 20 * (lv - 1) ** 2
   return bar(xp - prev, 20 * lv * lv - prev)
 }
+function direction(t = task(s)) {
+  const req = nextSupply(s, t[5] || {})
+  if (s.track === 'watch') return feud.nextLabel(s, mission(s))
+  if (!req) return t[2]
+  const [site, k, training] = req
+  return (
+    (training || (sites[site].type === 'craft' ? 'Make' : 'Gather')) +
+    ' ' +
+    items[k][0] +
+    (t[5].bread
+      ? ' · Wheat ' + Math.min(2, s.bag.grain || 0) + '/2 · Water ' + Math.min(1, s.bag.water || 0) + '/1'
+      : '')
+  )
+}
 function hud() {
   quickState()
   duel.sync()
   const t = task(s)
   const m = mission(s)
   const watch = s.track === 'watch'
-  const active = watch ? nextSupply(s, m.need)?.[0] || t[0] : t[0]
+  const active = nextSupply(s, t[5] || {})?.[0] || t[0]
   $('#advance').dataset.act = 'advance'
   $('#advance').textContent = watch && s.watch.board ? 'Play' : 'Go'
-  $('#advance').title = watch ? feud.nextLabel(s, m) : t[2]
+  $('#advance').title = direction(t)
   $('#info').innerHTML =
     '<span>Lucius <small>Lv. ' +
     rank(s) +
@@ -214,8 +241,7 @@ function hud() {
     '<label>' +
     s.gold +
     ' denarii</label>'
-  $('#quest').innerHTML =
-    '<strong>' + t[1] + '</strong><span>' + (watch ? feud.nextLabel(s, m) : t[2]) + '</span>'
+  $('#quest').innerHTML = '<strong>' + t[1] + '</strong><span>' + direction(t) + '</span>'
   const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
@@ -515,7 +541,8 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Menu. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Tap the sandal to change pace.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+      settings() +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Menu. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Tap the sandal to change pace.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -540,6 +567,7 @@ const remarks = {
 }
 function talk(n) {
   person = n
+  if (n.id === 'flavia') s.tips |= 2
   const name = n.name,
     id = n.id
   let html = '<small>' + n.job + '</small>'
@@ -593,7 +621,8 @@ function talk(n) {
         ) + actions(needs(cost))
     }
   } else {
-    const opts = options(s, id)
+    const all = options(s, id)
+    const opts = [all.find(([k]) => k === s.track) || all[0]].filter(Boolean)
     if (s.choice) {
       const epilogue = {
         flavia:
@@ -613,6 +642,32 @@ function talk(n) {
     if (!opts.length)
       html += (s.choice ? '' : '<p>“' + remarks[id] + '”</p>') + actions(btn('Farewell', 'close'))
     for (const [key, t] of opts) {
+      const req = nextSupply(s, t[5] || {})
+      if (req) {
+        const ask = [
+          '',
+          '',
+          'Cut wheat in the gardens and draw water in the Forum. My oven is yours.',
+          'A loaf first, please. I haven’t eaten since dawn.',
+          'Bring clay from the Tiber bank to my kiln. I can press the dolphin into a fresh tablet.',
+          'Fetch an oil lamp so I can read the ledger.',
+        ]
+        html +=
+          '<h2>' +
+          t[1] +
+          '</h2><p>' +
+          (key === 'main' ? ask[s.step] : t[2]) +
+          '</p>' +
+          actions(needs(t[5])) +
+          actions(
+            btn(
+              (req[2] || (sites[req[0]].type === 'craft' ? 'Make' : 'Gather')) + ' ' + items[req[1]][0],
+              'visit ' + key,
+              true,
+            ),
+          )
+        continue
+      }
       html +=
         '<h2>' +
         t[1] +
@@ -634,7 +689,7 @@ function talk(n) {
   const m = mission(s)
   if (m?.site === id) {
     const story = feud.card(m, true) + '<hr>'
-    html = s.track === 'watch' ? story + html : html + '<hr>' + story
+    if (s.track === 'watch') html = story
   }
   display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
 }
@@ -937,10 +992,12 @@ function act(value) {
       break
     case 'erase':
       stop()
-      Object.assign(s, fresh())
+      Object.assign(s, fresh(), { track: 'main' })
       p.x = s.x
       p.z = s.z
       save()
+      erasing = true
+      if (storage) localStorage.removeItem(saveKey)
       location.reload()
       break
     case 'trade':
@@ -959,6 +1016,9 @@ function act(value) {
       const id = person.id
       if (change(() => finish(s, id, k))) {
         close()
+        if (k === 'main' && s.step === 1) lesson(4, 'Hold a place to examine it · Pinch to zoom')
+        if (k === 'main' && s.step === 2)
+          lesson(8, 'Safari · Share → Add to Home Screen. Back up before switching.')
         if (k === 'main' && s.choice)
           display(
             'end',
@@ -979,8 +1039,11 @@ function act(value) {
       s.track = k
       save()
       hud()
-      if (a === 'visit') travel(sites[task(s)[0]])
-      else close()
+      if (a === 'visit') {
+        const t = task(s),
+          req = nextSupply(s, t[5] || {})
+        travel(sites[req?.[0] || t[0]], req?.[1])
+      } else close()
       break
   }
 }
@@ -1136,6 +1199,7 @@ canvas.onwheel = (e) => {
   view.zoom(e.deltaY * 0.018)
 }
 addEventListener('keydown', (e) => {
+  if (!playing || e.target.matches('input,select')) return
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.key.toUpperCase(),
     i = keys.indexOf(k)
@@ -1193,7 +1257,7 @@ let last = performance.now(),
   mapState = '',
   paint = 0
 function loop(t) {
-  if (page && t - paint < 30) {
+  if ((page || !playing) && t - paint < 30) {
     requestAnimationFrame(loop)
     return
   }
@@ -1270,12 +1334,84 @@ function loop(t) {
   requestAnimationFrame(loop)
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) save()
+  if (document.hidden && playing && !erasing) save()
   else last = performance.now()
 })
-addEventListener('pagehide', save)
+addEventListener('pagehide', () => {
+  if (playing && !erasing) save()
+})
+let erasing = false
+function settings() {
+  return (
+    '<div class="prefs"><label>Text size <select id="textSize">' +
+    ['S', 'M', 'L']
+      .map((x) => '<option ' + (x === s.size ? 'selected' : '') + '>' + x + '</option>')
+      .join('') +
+    '</select></label><label>Reduce motion <select id="motion">' +
+    ['auto', 'on', 'off']
+      .map((x) => '<option ' + (x === s.motion ? 'selected' : '') + '>' + x + '</option>')
+      .join('') +
+    '</select></label><label>Zoom <input type="range" id="zoom" min="12" max="144" value="' +
+    view.distance +
+    '"></label></div>'
+  )
+}
+document.addEventListener('input', (e) => {
+  const el = e.target
+  if (el.id === 'textSize') s.size = el.value
+  else if (el.id === 'motion') s.motion = el.value
+  else if (el.id === 'zoom') view.zoom(Number(el.value) - view.distance)
+  else return
+  accessibility()
+  save()
+})
+function lesson(bit, text) {
+  if (!playing || s.tips & bit || s.watch.board || s.bath.inside) return
+  s.tips |= bit
+  save()
+  notify(text, 4400)
+}
 hud()
-save()
+document.body.classList.add('opening')
+welcome.innerHTML =
+  '<div class="mast"><img src="seal.png" alt=""><h1>Via Sacra</h1><small>ROME &nbsp; · &nbsp; 17 JANUARY 49 BC</small></div><div class="arrival">' +
+  (returning
+    ? '<small>LUCIUS &nbsp; · &nbsp; LEVEL ' +
+      rank(s) +
+      ' &nbsp; · &nbsp; ' +
+      Math.floor(s.played / 60) +
+      'm ' +
+      (s.played % 60) +
+      's</small><h2>' +
+      task(s)[1] +
+      '</h2><p>' +
+      (s.bath.inside ? 'Continue in the baths' : direction()) +
+      '</p>'
+    : '<h2>A City Divided</h2><p>Pompey has left Rome. The city’s grain is missing. Find Flavia in the Forum.</p>') +
+  '<button class="primary" id="begin">' +
+  (returning ? 'Continue' : 'Begin') +
+  '</button>' +
+  (returning
+    ? '<div class="more"><button data-act="backup">Backup to file</button><button data-act="new">New game</button></div>'
+    : '') +
+  '</div>'
+$('#begin').onclick = () => {
+  playing = true
+  welcome.remove()
+  document.body.classList.remove('opening')
+  navigator.storage?.persist?.().catch(() => {})
+  save()
+  lesson(1, 'Tap the street to walk · Drag to turn')
+  setTimeout(() => {
+    if (!page && !path.length) lesson(2, 'Tap Flavia to speak, or follow Go')
+  }, 4700)
+}
+setInterval(() => {
+  if (playing && !document.hidden && !erasing) {
+    s.played++
+    if (s.played % 15 === 0) save()
+  }
+}, 1000)
 log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')
 log('Click to move or interact. Drag to orbit.')
 // Set the camera and hit regions before accepting the first pointer event.

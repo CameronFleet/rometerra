@@ -161,7 +161,7 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
   function journal() {
     const m = mission(s)
     let out = m
-      ? card(m)
+      ? card(m) + (s.track !== 'watch' ? btn('Track dispatches', 'track watch') : '')
       : '<h2>✓ The Feud</h2><p>' + countText(s) + '</p>' + actions(btn('History', 'history'))
     if (s.watch.decisions.length)
       out +=

@@ -65,6 +65,11 @@ export const skills = {
 export function fresh() {
   return {
     version: 2,
+    played: 0,
+    tips: 0,
+    size: 'M',
+    motion: 'auto',
+    volume: 65,
     cityScale: 5,
     bath: { step: 0, inside: false, x: 0, z: 1 },
     heard: [],
@@ -107,6 +112,16 @@ export function restore(raw, fallback = fresh()) {
       // A neighbour now occupies a formerly open save tile.
       if (Object.values(residents).some(([, x, z]) => s.x === x && s.z === z)) Object.assign(s, nearest(s))
     }
+    for (const k of ['played', 'tips', 'size', 'motion', 'volume']) s[k] ??= fresh()[k]
+    if (
+      !count(s.played) ||
+      !count(s.tips) ||
+      !['S', 'M', 'L'].includes(s.size) ||
+      !['auto', 'on', 'off'].includes(s.motion) ||
+      !count(s.volume) ||
+      s.volume > 100
+    )
+      return fallback
     s.running ??= true
     s.pin ??= ''
     s.meal ??= 0
@@ -259,7 +274,7 @@ export const story = [
     'gaius',
     'Bread for Rome',
     'Take a flatbread to Gaius',
-    'I know that dolphin. I made it for a senator who swore he wanted it for his bathhouse. Make me a tablet and I’ll press the proof. Dig clay on the Tiber bank. My kiln is yours.',
+    'I know that dolphin. I made it for a senator who swore he wanted it for his bathhouse. Let me eat first. I’ll check the seal against my old moulds.',
     'Hand over the loaf.',
     { bread: 1 },
     15,

@@ -15,6 +15,9 @@ try {
   p.setDefaultTimeout(12000)
   p.on('pageerror', console.error)
   await p.goto('http://127.0.0.1:' + server.address().port)
+  await p.click('#begin')
+  await p.click('#quest')
+  await p.click('[data-act="track watch"]')
   const tap = async (action) => p.tap('[data-act="' + action + '"]')
   await p.tap('#advance')
   await tap('enter')
@@ -28,16 +31,21 @@ try {
   assert.equal(data.watch.board.turn, 1)
   await tap('new')
   await tap('erase')
+  await p.click('#begin')
   await p.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).watch.board, saveKey)
   await p.tap('nav [data-open=Settings]')
   const picker = p.waitForEvent('filechooser')
   await tap('import')
   await (await picker).setFiles(file)
   await tap('confirmImport')
+  await p.click('#begin')
   await p.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).watch.board?.turn === 1, saveKey)
   await p.tap('#advance')
   await p.waitForSelector('.grid')
-  assert.deepEqual(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey), data)
+  assert.deepEqual(
+    { ...(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)), played: data.played },
+    data,
+  )
   console.log('WebKit export, fresh start, file restore and resume passed')
   await p.close()
 
@@ -60,6 +68,7 @@ try {
     [start, saveKey],
   )
   await page.goto('http://127.0.0.1:' + server.address().port)
+  await page.click('#begin')
   await page.waitForSelector('.mark.red')
   await page.waitForTimeout(2250)
   assert.deepEqual((await get()).watch.board, start.watch.board)
@@ -88,8 +97,9 @@ try {
   assert.equal(after.bath.step, 5)
   assert.equal(after.gold, 32)
   await page.reload()
+  await page.click('#begin')
   await page.waitForSelector('#advance')
-  assert.deepEqual(await get(), after)
+  assert.deepEqual({ ...(await get()), played: after.played }, after)
   assert.deepEqual(errors, [])
   console.log('Street checkpoint, withdrawal, free walk and paid bath ending passed')
 } finally {
