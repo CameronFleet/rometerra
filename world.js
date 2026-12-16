@@ -245,7 +245,7 @@ for (const [x, z] of [
   [-18, 20],
 ])
   place('stall', x, z, 4, 3, Math.abs(x) % 3)
-site('flavia', 'Flavia', 2, -1, 'talk', 'Senate clerk')
+site('flavia', 'Flavia', 2, -1, 'talk', 'Household copyist')
 site('titus', 'Titus', 6, 3, 'trade', 'Grain merchant')
 site('nia', 'Nysa', -20, 1, 'talk', 'Ferry keeper')
 site('gaius', 'Gaius', 15, -3, 'talk', 'Potter')
@@ -259,10 +259,91 @@ site('fish', 'Fishing pier', -23, 4, 'gather', 'fish', 2)
 site('kiln', 'Potter’s kiln', 18, -3, 'craft', 'Pottery', 3)
 site('oven', 'Bread oven', -2, 12, 'craft', 'Cooking', 2.5)
 site('board', 'Public notices', -3, -4, 'orders', 'Contracts', 1.6, 0.7)
+// Fictional neighbours. Their testimony puts the historical figures at a distance.
+export const residents = {
+  praetor: [
+    'Sextus',
+    -2,
+    -6,
+    'Senator · serving praetor',
+    'The purple edge on my toga goes back in the chest when I lay down office. Today I’d sell it for a cart. My secretary counted three of Pompey’s men on the south road before breakfast.',
+  ],
+  eques: [
+    'Numerius',
+    5,
+    -6,
+    'Eques · tax contractor',
+    'Two narrow stripes, one very wide debt. My partners want payment in silver. Caesar’s agents are offering letters of credit.',
+  ],
+  porter: [
+    'Eros',
+    -22,
+    8,
+    'Enslaved porter',
+    'My master has put his name on every jar but one. That one carries letters for my sister. If the red men ask, it’s vinegar.',
+  ],
+  fuller: [
+    'Felix',
+    16,
+    -7,
+    'Freedman · fuller',
+    'I bought my freedom washing other people’s togas. My old master still gets six days of work from me each month. I keep the seventh for myself.',
+  ],
+  vendor: [
+    'Prima',
+    10,
+    0,
+    'Plebeian fig seller',
+    'Pompey? I saw the back of his cloak between two wagons. A boy ran behind the last one for half a mile with a single sandal.',
+  ],
+  vestal: [
+    'Licinia',
+    7,
+    6,
+    'Vestal · keeper of the sacred fire',
+    'I have flour to prepare for the rites. Can either of your two gangs bring me a mill that grinds in silence?',
+  ],
+  priest: [
+    'Aulus',
+    -8,
+    -3,
+    'Priest · pontifex',
+    'When I draw this fold over my head for the offering, every voice must be still. Listen. Even the money changers know when to stop.',
+  ],
+  soldier: [
+    'Decimus',
+    -1,
+    -21,
+    'Citizen soldier · at the muster',
+    'I can see the men I served with last summer across the field. We have different orders now. I don’t want to know what theirs say.',
+  ],
+  veteran: [
+    'Statius',
+    -15,
+    4,
+    'Veteran of the eastern campaigns',
+    'I followed Pompey home with a blister on each foot. Now he’s gone south. A driver saw Cicero outside the walls, with his lictors. He won’t find me in that queue.',
+  ],
+  arena: [
+    'Bato',
+    18,
+    22,
+    'Gladiator · between exhibitions',
+    'I knew a man who walked with Milo on the Appian Way. Three winters on, the boys still wear his colours. If you want your hands to last, go see Titus about wraps.',
+  ],
+  runner: [
+    'Dama',
+    21,
+    0,
+    'Messenger in Caesar’s pay',
+    'I carry two copies of every letter. One for the man whose name is on it and one to replace the one Clodius’s old crowd will take. Check the pegs at the baths.',
+  ],
+}
+for (const [id, [name, x, z, job]] of Object.entries(residents)) site(id, name, x, z, 'voice', job)
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) =>
-  ['talk', 'trade'].includes(s.type)
+  ['talk', 'trade', 'voice'].includes(s.type)
     ? 2.25
     : 1.25 + Math.max(...solids[objects.findIndex((o) => o.kind === s.id)].slice(2)) / 2
 const cells = new Set()
@@ -302,7 +383,7 @@ export function route(start, dest, yaw = 0.39) {
         ? dest
         : nearest(dest),
     limit = dest.id && !large ? reach(dest) : 0
-  const talking = ['talk', 'trade'].includes(dest.type)
+  const talking = ['talk', 'trade', 'voice'].includes(dest.type)
   const separation = (cur) => Math.abs((cur.x - goal.x) * Math.cos(yaw) - (cur.z - goal.z) * Math.sin(yaw))
   let preferred = 0
   if (talking)

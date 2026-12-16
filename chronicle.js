@@ -17,7 +17,7 @@ export const chapters = [
   [
     'The road out of Rome',
     'Flavia',
-    'A rider says Caesar crossed the Rubicon with soldiers and took Ariminum. Pompey and the consuls are leaving today. I copy addresses for the Senate. You know who actually lives at them. Get these warnings through.',
+    'A rider says Caesar crossed the Rubicon with soldiers and took Ariminum. Pompey and the consuls are leaving today. I copy addresses for a senator. You know who actually lives at them. Get these warnings through.',
     'flavia rostra curia saturn sacra rufus palatine aventine',
     'Dispatches|Find the rider|Check the roll|Seal the notice|Clear the carts|Find the laggards|Copy the addresses|The south road',
     'There’s one seat in the last cart. A clerk holds the consuls’ letters. A laundress holds a sleeping child.',

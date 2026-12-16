@@ -1,5 +1,5 @@
 import { mission } from './chronicle.js'
-import { sites, walkable } from './world.js'
+import { sites, walkable, residents, nearest } from './world.js'
 export const items = {
   herbs: ['Mint', 3, 'Cut at the herb terrace on the Aventine.'],
   flax: ['Flax', 3, 'Pull in the Campus Martius.'],
@@ -64,6 +64,7 @@ export const skills = {
 export function fresh() {
   return {
     version: 2,
+    heard: [],
     watch: { index: 0, turns: 0, trust: 0, decisions: [], board: null },
     x: 0,
     z: 3,
@@ -93,9 +94,16 @@ export function restore(raw, fallback = fresh()) {
         s.z = 3
       }
     }
+    if (s.heard === undefined) {
+      s.heard = []
+      // A neighbour now occupies a formerly open save tile.
+      if (Object.values(residents).some(([, x, z]) => s.x === x && s.z === z)) Object.assign(s, nearest(s))
+    }
     const w = s.watch
     if (
       s.version === 2 &&
+      Array.isArray(s.heard) &&
+      s.heard.every((k) => typeof k === 'string' && Object.hasOwn(residents, k)) &&
       w &&
       count(w.index) &&
       w.index <= 96 &&

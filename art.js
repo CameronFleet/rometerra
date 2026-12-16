@@ -636,8 +636,19 @@ export function person(id, cloak = false) {
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
-    woman = ['flavia', 'nia', 'livia'].includes(id)
+    woman = ['flavia', 'nia', 'livia', 'vestal', 'vendor'].includes(id)
   const [cloth, sash, hair, skin] = {
+    praetor: [ivory, 0x72254a, 0xa6a09a, 0xc7855c],
+    priest: [ivory, stone, 0x79706a, 0xb9714b],
+    eques: [stone, 0x6d2752, dark, 0xa86745],
+    porter: [0xb1976d, 0x7f573c, 0x5c341f, 0xcd8554],
+    fuller: [0x567868, ivory, 0x322622, 0x944631],
+    vendor: [0xf1b946, 0x9f3a27, dark, 0xc28256],
+    vestal: [ivory, 0x7e2447, 0x452e28, 0xcd8757],
+    soldier: [wine, 0x9f7f41, dark, 0xbd7452],
+    veteran: [stone, 0x92826a, 0x999286, 0x9f5538],
+    arena: [0x85402e, 0xd78c39, 0x3c231b, 0xb66f42],
+    runner: [0x387b87, 0xe5c38a, 0x803c25, 0xea976b],
     clodian: [0xb22c1d, 0xf49044, 0x431f17, 0xbe7549],
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [ivory, cloak ? 0x763197 : red, 0x432321, 0xe2925f],
@@ -688,6 +699,50 @@ export function person(id, cloak = false) {
     for (let i = -3; i <= 3; i++)
       rock(i * 0.12, 2.135, 0.437 - i * i * 0.019, 0.066, 0.11, 0.044, main ? gold : sash, i * 0.32)
   }
+  if (['praetor', 'priest', 'veteran', 'eques'].includes(id)) {
+    // Curved fall of wool across the chest, with a deep fold at the left shoulder.
+    const edge = id === 'praetor' ? 0x742346 : 0xe1bb89
+    cyl(0, 0.68, 0, 0.448, 0.94, ivory, 12, 0.91)
+    for (let i = 0; i < 3; i++) {
+      rock(-0.04, 1.14 - i * 0.15, 0.22, 0.565, 0.202, 0.278, i === 2 ? edge : ivory, 0.39)
+      rock(-0.04, 1.15 - i * 0.15, 0.252, 0.55, 0.169, 0.27, i === 1 ? 0xedd3ae : stone, 0.39)
+    }
+    rock(0.36, 1.14, 0, 0.21, 0.61, 0.46, ivory, -0.13)
+    box(0.47, 0.97, 0.32, 0.085, 1.02, 0.115, edge, -0.11)
+    if (id === 'eques') for (const x of [-0.18, 0.18]) box(x, 1.39, 0.337, 0.04, 0.32, 0.043, sash)
+  }
+  if (id === 'vestal' || id === 'priest') {
+    rock(0, 2.16, -0.09, 0.54, 0.386, 0.55, ivory)
+    rock(0, 1.8, -0.3, 0.534, 0.62, 0.29, stone)
+    for (let side of [-1, 1]) box(0.44 * side, 1.89, 0.03, 0.17, 0.87, 0.44, ivory, 0.12 * side)
+    if (id === 'vestal') {
+      cyl(0, 2.14, 0, 0.49, 0.13, ivory)
+      cyl(0, 2.23, 0, 0.49, 0.047, sash)
+      rock(0, 1.39, 0.42, 0.09, 0.1, 0.04, gold)
+    }
+  }
+  if (id === 'soldier') {
+    cyl(0, 1.23, 0, 0.378, 0.42, 0x716861, 12)
+    for (let i = 0; i < 4; i++) cyl(0, 1.12 + i * 0.077, 0, 0.382, 0.029, 0xa59c87)
+    box(0, 0.98, -0.38, 0.87, 1.12, 0.12, wine, 0, 0, 0.15)
+    cyl(0, 2.15, 0, 0.5, 0.32, 0xa77d39, 14, 0.79)
+    cyl(0, 2.02, 0, 0.53, 0.073, gold)
+    rock(0, 2.36, 0, 0.1, 0.14, 0.1, 0x865323)
+  }
+  if (id === 'arena') {
+    cyl(0, 1.26, 0, 0.39, 0.49, skin, 10, 1.15)
+    cyl(0, 0.95, 0, 0.41, 0.21, wood)
+    for (let i = -2; i <= 2; i++) box(i * 0.116, 0.96, 0.41 - i * i * 0.016, 0.06, 0.06, 0.04, gold)
+  }
+  if (id === 'vendor') {
+    cyl(0, 1.02, 0.59, 0.405, 0.24, wood, 12, 1.24)
+    for (let i = -2; i <= 2; i++) rock(i * 0.14, 1.16, 0.61, 0.1, 0.13, 0.11, i % 2 ? 0x733743 : 0x939b41)
+  }
+  if (id === 'porter' || id === 'runner') {
+    box(0.12, 1.19, 0.37, 0.114, 0.83, 0.06, wood, -0.75)
+    box(-0.22, 0.88, 0.42, 0.39, 0.33, 0.19, 0x965131)
+    if (id === 'porter') vase(0, 0.83, -0.54, 0.31)
+  }
   if (id === 'clodian' || id === 'milonian') {
     cyl(0, 2.08, 0, 0.48, 0.13, cloth, 12)
     rock(0.42, 2, -0.15, 0.11, 0.21, 0.1, cloth, 0.3)
@@ -706,7 +761,7 @@ export function person(id, cloak = false) {
     box(0, -0.55, 0.06, 0.27, 0.15, 0.415, dark)
     limbs.push(batch(g, s * 0.178, 0.66, 0))
   }
-  g.scale.setScalar(main ? 1 : 0.92)
+  g.scale.setScalar(main || id === 'arena' ? 1 : 0.92)
   g.traverse((m) => (m.castShadow = false))
   return { g, body, limbs }
 }
@@ -828,7 +883,7 @@ export function city(scene) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
     if (k === 'pier') continue
-    if (s && ['talk', 'trade'].includes(s.type)) {
+    if (s && ['talk', 'trade', 'voice'].includes(s.type)) {
       const a = person(k)
       actors[k] = a
       a.g.position.set(x, 0.05, z)

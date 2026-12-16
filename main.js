@@ -3,7 +3,7 @@ import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor } from './game.js'
 import { createView } from './view.js'
-import { sites, route, distance, district, nearest, nodes } from './world.js'
+import { sites, route, distance, district, nearest, nodes, residents } from './world.js'
 import {
   fresh,
   restore,
@@ -93,7 +93,7 @@ function sound(notes = [440], duration = 0.23) {
     })
   } catch {}
 }
-const menus = ['Inventory','Skills','Journal','Map','Settings']
+const menus = ['Inventory', 'Skills', 'Journal', 'Map', 'Settings']
 const keys = 'ISJMO'
 $('nav').innerHTML = menus
   .map(
@@ -139,12 +139,7 @@ function hud() {
   const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
-      (id) =>
-        '<button data-go="' +
-        id +
-        '">' +
-        (id === 'board' ? 'Notices' : sites[id].name) +
-        '</button>',
+      (id) => '<button data-go="' + id + '">' + (id === 'board' ? 'Notices' : sites[id].name) + '</button>',
     )
     .join('')
 }
@@ -259,8 +254,12 @@ function layer(name) {
     .map((k) => btn(k, 'layer ' + k, k === name))
     .join('')
   $('.mobile-routes').innerHTML = nodes
-    .filter((n) => layers[name].includes(n.type))
-    .map((n) => go(n.id))
+    .filter((n) => layers[name]?.includes(n.type))
+    .map((n) =>
+      n.type === 'voice'
+        ? btn((s.heard.includes(n.id) ? '✓ ' : '') + n.name + ' · ' + n.job, 'go ' + n.id)
+        : go(n.id),
+    )
     .join('')
   draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
 }
@@ -314,15 +313,20 @@ function menu(name) {
     display(
       name,
       'City map',
-      '<div id="places"></div><canvas id="city"  width="900" height="1170"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">' +
-        nodes.map((n) => go(n.id)).join('') +
-        '</div>',
+      '<div id="places"></div><canvas id="city"  width="900" height="1170"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes"></div>',
       'wide',
     )
-    if (innerWidth <= 720) layer('Places')
-    else draw($('#city'), p, view.yaw, task(s)[0], path, true)
+    layer(innerWidth <= 720 ? 'Places' : '')
   } else if (name === 'Journal') {
-    let html = feud.journal()
+    let html =
+      feud.journal() +
+      '<h2>Street voices</h2><p>' +
+      s.heard.length +
+      ' of ' +
+      Object.keys(residents).length +
+      ' neighbours heard. Seek out their stories to train Oratory.</p>' +
+      actions(btn('Meet the neighbours', 'voices')) +
+      '<hr>'
     for (const id of ['main', 'nia', 'rufus', 'orders']) {
       const t = task(s, id)
       if (!t) {
@@ -406,7 +410,23 @@ function talk(n) {
   const name = n.name,
     id = n.id
   let html = '<small>' + n.job + '</small>'
-  if (n.type === 'gather') {
+  if (n.type === 'voice') {
+    if (!s.heard.includes(id)) {
+      s.heard.push(id)
+      s.xp.Oratory += 4
+      save()
+      hud()
+    }
+    html +=
+      '<p>“' +
+      residents[id][4] +
+      '”</p><small>Street voices · ' +
+      s.heard.length +
+      ' of ' +
+      Object.keys(residents).length +
+      ' heard · 4 Oratory XP each</small>' +
+      actions(btn('Farewell', 'close', true) + btn('More voices', 'voices'))
+  } else if (n.type === 'gather') {
     html = btn('Gather ' + items[n.job][0], 'gather')
   } else if (n.type === 'land') {
     html = '<p>' + n.job + '</p>' + actions(btn('Return to the street', 'close'))
@@ -611,6 +631,10 @@ function act(value) {
       if (storage) location.reload()
       break
     }
+    case 'voices':
+      menu('Map')
+      layer('Voices')
+      break
     case 'layer':
       layer(k)
       break
@@ -755,6 +779,7 @@ canvas.onpointermove = (e) => {
         {
           gather: 'Gather',
           talk: 'Talk to',
+          voice: 'Listen to',
           trade: 'Trade with',
           craft: 'Use',
           orders: 'Read',

@@ -1,9 +1,27 @@
 import { objects, nodes, sites, distance } from './world.js'
-export const layers = { Places: ['land'], People: ['talk', 'trade', 'orders'], Supplies: ['craft', 'gather'] }
+export const layers = {
+  Places: ['land'],
+  People: ['talk', 'trade', 'orders'],
+  Supplies: ['craft', 'gather'],
+  Voices: ['voice'],
+}
 function show(canvas, id) {
-  return !canvas.dataset.layer || layers[canvas.dataset.layer].includes(sites[id].type)
+  return !canvas.dataset.layer
+    ? sites[id].type !== 'voice'
+    : layers[canvas.dataset.layer].includes(sites[id].type)
 }
 const spots = {
+  praetor: [-3, -7],
+  eques: [6, -7],
+  porter: [-22, 8],
+  fuller: [16, -7],
+  vendor: [9, 0],
+  vestal: [7, 6],
+  priest: [-9, -3],
+  soldier: [-1, -21],
+  veteran: [-15, 4],
+  arena: [18, 22],
+  runner: [21, 0],
   flavia: [2, -2],
   saturn: [-10, -9],
   curia: [0, -14],
@@ -63,7 +81,7 @@ export function mapTarget(canvas, e) {
       const [x, z] = spots[n.id]
       return Math.abs(x - p.x) < (labels[n.id] || n.name).length * 0.39 + 0.42 && Math.abs(z - p.z) < 1.01
     }) ||
-    nodes.find((n) => distance(n, p) < 1.38) ||
+    nodes.find((n) => show(canvas, n.id) && distance(n, p) < 1.38) ||
     p
   )
 }
