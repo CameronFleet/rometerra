@@ -1,0 +1,4 @@
+node_modules/
+.codex-run.log
+.DS_Store
+.playtest/
