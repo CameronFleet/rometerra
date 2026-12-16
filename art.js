@@ -515,7 +515,7 @@ function feature(g, o) {
       const j = Math.abs(o.x + o.z)
       sign(g, ['VINVM', 'PANIS', 'OLEVM', 'TABERNA', 'FVLLO'][j % 5], 0, 3.84, d / 2 + 0.18, 3.6, 0.74)
       if (w >= 9)
-        sign(g, ['MILO', 'CLODIVE', 'AVE', 'FELIX'][j % 4], -w * 0.28, 2.1, d / 2 + 0.06, 2.45, 0.63, true)
+        sign(g, ['MILO', 'CLODI', 'AVE', 'FELIX'][j % 4], -w * 0.28, 2.1, d / 2 + 0.06, 2.45, 0.63, true)
       break
     case 'basilica':
       house(w, d, 1)
@@ -779,31 +779,64 @@ function sign(g, text, x, y, z, width, height, graffiti = false) {
   m.position.set(x, y, z)
   g.add(m)
 }
-function theatre(g, scene, cut) {
-  // The orchestra opens to the east. Each tier is made of individual stone wedges.
-  for (let i = 0; i < 26; i++) {
-    const r = 12.45 + i,
-      h = 0.73 + i * 0.7
-    for (let j = 0; j < 54; j++) {
-      const a = pi * ((j + 0.5) / 54 - 0.5)
-      const x = 4 - r * Math.cos(a),
-        z = r * Math.sin(a)
-      box(x, h / 2, z, 1.04, h, r * 0.059, j % 9 === 4 ? trim : i % 4 === 0 ? ivory : stone, 0, a)
-      if (j % 9 !== 4 && rand() < 0.23) {
-        cyl(x, h + 0.46, z, 0.39, 0.9, pick([wine, stone, brick, ivory, 0x367371]), 7, 0.72)
-        rock(x, h + 1.16, z, 0.27, 0.35, 0.26, wood)
+function theatre(g, scene, cut, picks) {
+  for (let section = 0; section < 9; section++) {
+    // The orchestra opens to the east. Each tier is made of individual stone wedges.
+    for (let i = 0; i < 26; i++) {
+      const r = 12.45 + i,
+        h = 0.73 + i * 0.7
+      for (let j = section * 6; j < (section + 1) * 6; j++) {
+        const a = pi * ((j + 0.5) / 54 - 0.5)
+        const x = 4 - r * Math.cos(a),
+          z = r * Math.sin(a)
+        box(x, h / 2, z, 1.04, h, r * 0.059, j % 9 === 4 ? trim : i % 4 === 0 ? ivory : stone, 0, a)
+        if (j % 9 !== 4 && rand() < 0.23) {
+          cyl(x, h + 0.46, z, 0.39, 0.9, pick([wine, stone, brick, ivory, 0x367371]), 7, 0.72)
+          rock(x, h + 1.16, z, 0.29, 0.32, 0.29, j % 3 ? 0xc57b56 : 0x975032)
+          rock(x, h + 1.34, z, 0.316, 0.22, 0.32, j % 4 ? dark : wood)
+          for (const side of [-1, 1]) {
+            const u = x + side * 0.34 * Math.sin(a),
+              v = z + side * 0.34 * Math.cos(a)
+            cyl(u, h + 0.61, v, 0.096, 0.44, 0xb26b42, 6)
+          }
+        }
       }
     }
+    for (let i = 0; i <= 24; i++) {
+      if (Math.min(8, Math.floor((i * 9) / 24)) !== section) continue
+      const a = pi * (i / 24 - 0.5)
+      const x = 4 - 37 * Math.cos(a),
+        z = 37 * Math.sin(a)
+      column(x, z, 18.2, 6, 0.39)
+      box(x, 24.35, z, 3, 0.5, 5.1, brick, 0, a)
+    }
+    if (section === 4) {
+      for (let i = -2; i <= 2; i++) column(-31, i * 2, 18.6, 10, 0.52)
+      box(-32, 29, 0, 10, 0.86, 12, ivory)
+      box(-32, 30, 0, 11, 1.2, 13, brick)
+    }
+    const bank = new T.Group()
+    bank.position.copy(g.position)
+    scene.add(bank)
+    const bowl = batch(bank)
+    bowl.name = 'theatre'
+    picks.push(bowl)
+    bowl.geometry.computeBoundingBox()
+    const bounds = bowl.geometry.boundingBox,
+      center = bounds.getCenter(new T.Vector3()).add(g.position),
+      size = bounds.getSize(new T.Vector3())
+    cut.push({
+      g: bank,
+      k: 'theatre',
+      x: center.x,
+      z: center.z,
+      w: size.x,
+      d: size.z,
+      h: size.y,
+      mesh: bowl,
+      shade: spot(scene, center.x, center.z, size.x, size.z),
+    })
   }
-  for (let i = 0; i <= 24; i++) {
-    const a = pi * (i / 24 - 0.5)
-    const x = 4 - 37 * Math.cos(a),
-      z = 37 * Math.sin(a)
-    column(x, z, 18.2, 6, 0.39)
-    box(x, 24.35, z, 3, 0.5, 5.1, brick, 0, a)
-  }
-  const bowl = batch(g)
-  bowl.name = 'theatre'
   for (const side of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const z = side * (10 + i * 6)
@@ -834,10 +867,73 @@ function theatre(g, scene, cut) {
     mesh,
     shade: spot(scene, -59, -125, 15, 68),
   })
-  return bowl
-  for (let i = -2; i <= 2; i++) column(-31, i * 2, 18.6, 10, 0.52)
-  box(-32, 29, 0, 10, 0.86, 12, ivory)
-  box(-32, 30, 0, 11, 1.2, 13, brick)
+}
+function taberna(g, shop, scene, cut, picks) {
+  const { x, z, w, d, item } = shop
+  const accent = { bread: brick, olives: 0x43775a, fish: 0x236583, herbs: wine }[item]
+  const front = new T.Group()
+  front.position.copy(g.position)
+  scene.add(front)
+  // Street facade, awning and living quarters lift away at the threshold.
+  for (const side of [-1, 1]) {
+    const u = side * (w / 4 + 1)
+    box(u, 2.6, d / 2, w / 2 - 2, 5.2, 0.62, stone)
+    box(u, 0.65, d / 2, w / 2 - 2, 1.3, 0.66, accent)
+    column(side * 2.34, d / 2 + 0.3, 0, 4.65, 0.31)
+    vase(side * 3.23, 0, d / 2 + 0.56, 0.52)
+  }
+  box(0, 7.4, 0, w, 5.4, d, stone)
+  for (const y of [4.7, 5.1, 10]) box(0, y, 0, w + 0.45, 0.23, d + 0.45, trim)
+  for (let i = -2; i <= 2; i++) {
+    box(2 * i, 7.55, d / 2, 0.96, 1.9, 0.1, dark)
+    box(2 * i, 6.52, d / 2 + 0.11, 1.4, 0.16, 0.5, ivory)
+    for (const side of [-1, 1]) box(i * 2 + side * 0.61, 7.55, d / 2 + 0.18, 0.34, 1.92, 0.22, wood)
+  }
+  for (let j = -4; j <= 4; j++) {
+    const color = j % 2 ? ivory : accent
+    box(j * 0.69, 4.33, d / 2 + 0.95, 0.7, 0.14, 2, color, 0, 0, 0.24)
+    box(j * 0.69, 3.88, d / 2 + 1.91, 0.7, 0.52, 0.12, color)
+  }
+  sign(front, shop.sign, 0, 5.81, d / 2 + 0.26, 4.6, 1.03)
+  roof(w + 1, d + 1, 10.16)
+  const mesh = batch(front)
+  mesh.userData.shop = shop
+  picks.push(mesh)
+  cut.push({
+    g: front,
+    k: 'taberna',
+    mesh,
+    door: true,
+    x,
+    z: z + d / 2,
+    w,
+    d: 1,
+    h: 12,
+    shade: spot(scene, x, z + d / 2, w, 1),
+  })
+  for (const side of [-1, 1]) {
+    box((side * w) / 2, 2.4, 0, 0.48, 4.8, d, stone)
+    box((side * w) / 2, 0.84, 0, 0.54, 1.68, d, accent)
+  }
+  box(0, 2.4, -d / 2, w, 4.8, 0.6, accent)
+  box(0, 0.02, 0, w, 0.093, d, ivory)
+  box(0, 0.62, -2.8, w - 1, 1.24, 1.5, accent)
+  box(0, 1.25, -2.8, w - 0.84, 0.23, 1.68, stone)
+  for (let j = -4; j <= 4; j++) {
+    if (item === 'bread') rock(j, 1.55, -2.62, 0.47, 0.23, 0.42, 0xdf9447)
+    else if (item === 'fish') rock(j, 1.49, -2.71, 0.32, 0.16, 0.57, 0x78a5ad, 0, 0.35)
+    else vase(j, 1.36, -2.7, 0.36, j % 2 ? brick : trim)
+    box(j, 0.077, 1, 0.51, 0.012, 0.51, accent, 0, pi / 4)
+  }
+  const rear = batch(g)
+  sign(g, shop.sign, 0, 3.66, -d / 2 + 0.35, 3.65, 0.84)
+  const clerk = person('citizen')
+  clerk.g.position.set(-2.15, 0.26, -3.88)
+  clerk.g.rotation.y = 0.46
+  g.add(clerk.g)
+  rear.userData.shop = shop
+  picks.push(rear)
+  cut.push({ g, k: 'taberna', x, z, w, d, h: 5, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
 }
 function publicHall(g, o, scene, cut, picks) {
   const { x, z, width: w, depth: d, kind: k } = o
@@ -902,6 +998,7 @@ function publicHall(g, o, scene, cut, picks) {
       }
   }
   const rear = batch(g)
+  rear.userData.hall = o
   rear.name = k
   picks.push(rear)
   cut.push({ g, k, x, z, w, d, h, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
@@ -1062,6 +1159,10 @@ export function city(scene) {
     const g = new T.Group()
     g.position.set(x, 0, z)
     scene.add(g)
+    if (o.shop) {
+      taberna(g, o.shop, scene, cut, picks)
+      continue
+    }
     if (venues[k]?.door) {
       publicHall(g, o, scene, cut, picks)
       continue
@@ -1069,7 +1170,7 @@ export function city(scene) {
     g.scale.setScalar(o.size)
     if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
     if (k === 'theatre') {
-      picks.push(theatre(g, scene, cut))
+      theatre(g, scene, cut, picks)
       continue
     }
     feature(g, o)
@@ -1091,7 +1192,7 @@ export function city(scene) {
       cut.push({ g, mesh, shade, x, z, w: o.width, d: o.depth, h, k })
     }
   }
-  for (const [i, zone] of zones.entries()) {
+  for (const zone of zones) {
     const g = new T.Group()
     g.position.set(zone.x, 0, zone.z - 6)
     for (const x of [-3, 3]) box(x, 2.1, 0, 0.13, 4.2, 0.13, wood)

@@ -111,13 +111,13 @@ export function draw(canvas, p, angle, target, path, large = false) {
   c.scale(scale, scale)
   if (large) c.translate(33, 34)
   else c.translate(16 - p.x, 16 - p.z)
-  rect(0, 0, 140, 120, '#c7a370')
-  rect(0, 4, 50, 77, '#e2c18c')
-  rect(-37, 0, 24, 120, '#64a6a2')
-  for (let i = 0; i < 54; i++) rect(-26 - ((i * 7) % 11), Math.sin(i * 47) * 22, 0.96, 0.1, '#9bcec0')
-  rect(-29, 15, 5.5, 12, '#d8b071')
-  rect(-26, 16, 6, 2, '#f6dfab')
-  rect(-2, 13, 23, 12, '#a7ac61')
+  rect(0, 0, 140, 120, '#232e3a')
+  rect(0, 4, 50, 77, '#354553')
+  rect(-37, 0, 24, 120, '#226279')
+  for (let i = 0; i < 54; i++) rect(-26 - ((i * 7) % 11), Math.sin(i * 47) * 22, 0.96, 0.1, '#44839a')
+  rect(-29, 15, 5.5, 12, '#435460')
+  rect(-26, 16, 6, 2, '#465862')
+  rect(-2, 13, 23, 12, '#3b6659')
   for (const [x, z, w, d] of [
     [0, 0, 9, 41],
     [-8, 0, 33, 5],
@@ -126,42 +126,42 @@ export function draw(canvas, p, angle, target, path, large = false) {
     [8, -10, 4, 21],
     [0, 10, 50, 2],
   ])
-    rect(x, z, w, d, '#f6dfab')
+    rect(x, z, w, d, '#465862')
   for (const o of objects) {
     const { kind: k, x, z, w, d } = o
     if (sites[k]?.type === 'land' || k === 'house' || k === 'stall') {
-      rect(x + 0.2, z + 0.3, w + 0.13, d + 0.1, '#a77d50')
-      rect(x, z, w, d, '#995c36')
-      rect(x, z, w - 0.18, d - 0.18, k === 'saturn' ? '#efd3a2' : '#c88050')
-      rect(x - w * 0.22, z, w * 0.39, d - 0.27, k === 'saturn' ? '#fceabe' : '#dc9c69')
+      rect(x + 0.2, z + 0.3, w + 0.13, d + 0.1, '#263644')
+      rect(x, z, w, d, '#1d2e3b')
+      rect(x, z, w - 0.18, d - 0.18, k === 'saturn' ? '#c7976b' : '#8e7563')
+      rect(x - w * 0.22, z, w * 0.39, d - 0.27, k === 'saturn' ? '#dfbb8d' : '#a99078')
       if (k === 'saturn') for (let i = -5; i <= 5; i += 2) dot(x + i, z + 4, 0.55, '#fff4ce')
     }
-    if (['cypress', 'pine', 'olives', 'pot'].includes(k)) dot(x, z, k === 'pine' ? 1.25 : 0.64, '#708142')
+    if (['cypress', 'pine', 'olives', 'pot'].includes(k)) dot(x, z, k === 'pine' ? 1.25 : 0.64, '#69a58a')
     if (k === 'water') {
-      dot(x, z, 2.2, '#996636')
-      dot(x, z, 1.93, '#55acab')
-      dot(x, z, 0.85, '#f4ddab')
+      dot(x, z, 0.56, '#264058')
+      dot(x, z, 0.46, '#55acab')
+      dot(x, z, 0.25, '#7bc1c6')
     }
-    if (k === 'grain') rect(x, z, 4, 2.5, '#d29028')
+    if (k === 'grain') rect(x, z, 4, 2.5, '#c5a352')
   }
-  for (let i = 0; i <= 16; i++) rect(-4 + i, -1 + i * 0.5, 1.25, 0.5, '#b27847')
+  for (let i = 0; i <= 16; i++) rect(-4 + i, -1 + i * 0.5, 1.25, 0.5, '#947968')
   for (let i = 0; i < 4; i++) {
-    rect(4, 29, 30 - i, 9 - i, i % 2 ? '#e6b269' : '#93562f')
+    rect(4, 29, 30 - i, 9 - i, i % 2 ? '#b79977' : '#544b42')
   }
-  rect(4, 29, 21, 0.8, '#ae683b')
+  rect(4, 29, 21, 0.8, '#705446')
   for (let i = 0; i < 6; i++) {
     c.beginPath()
     c.arc(-15, -25, 7 - i * 0.8, Math.PI * 0.5, Math.PI * 1.5)
     c.lineWidth = 0.78
-    c.strokeStyle = i % 2 ? '#d9ad7b' : '#9b5e3e'
+    c.strokeStyle = i % 2 ? '#b59074' : '#665143'
     c.stroke()
   }
-  for (const v of path) dot(v.x, v.z, 0.18, '#8a3525')
+  for (const v of path) dot(v.x, v.z, 0.18, '#9af5d8')
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   if (large) {
-    c.font = 'bold 1.6px Georgia'
-    c.fillStyle = '#66331caa'
+    c.font = 'bold 1.6px system-ui'
+    c.fillStyle = '#c0d1d9cd'
     for (let [x, z, t] of [
       [-6, -2, 'FORUM'],
       [-12, -31, 'CAMPUS MARTIUS'],
@@ -179,7 +179,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
       c.font = 'bold 1.8px system-ui'
       c.fillText(zone.level, x, z)
       if (large) {
-        rect(x, z + 3, 14, 3, '#42291eeb')
+        rect(x, z + 3, 14, 3, '#14212ef5')
         c.fillStyle = 'white'
         c.fillText(zone.name, x, z + 3)
       }
@@ -197,7 +197,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
       )
       if (active) {
         c.fillStyle = '#442010'
-        c.font = 'bold 1.5px Georgia'
+        c.font = 'bold 1.5px system-ui'
         c.fillText('!', n.x, n.z + 0.09)
       }
     }
@@ -221,15 +221,15 @@ export function draw(canvas, p, angle, target, path, large = false) {
     for (const [id, [x, z]] of Object.entries(spots)) {
       if (!show(canvas, id)) continue
       const t = labels[id] || sites[id].name
-      c.font = canvas.dataset.layer ? 'bold 2.1px Georgia' : 'bold 1.47px Georgia'
+      c.font = canvas.dataset.layer ? 'bold 2.1px system-ui' : 'bold 1.47px system-ui'
       rect(
         x,
         z,
         c.measureText(t).width + 0.9,
         canvas.dataset.layer ? 3 : 2.1,
-        id === target ? '#922b1e' : '#42291eeb',
+        id === target ? '#922b1e' : '#14212ef5',
       )
-      c.fillStyle = '#fff3cd'
+      c.fillStyle = '#f1f6fb'
       c.fillText(t, x, z + 0.06)
     }
   c.restore()

@@ -75,7 +75,7 @@ for (const [x, z] of [
   [7, -4],
   [16, 0],
   [23, 12],
-  [-21, 6],
+  [-22, 6],
   [6, 13],
   [19, -8],
 ])
@@ -469,11 +469,39 @@ export function freeLot(x, z, w, d, gap = 2) {
     ([a, b, c, f]) => Math.abs(a - x) > (w + c) / 2 + gap || Math.abs(b - z) > (d + f) / 2 + gap,
   )
 }
+export const shops = []
+const stock = [
+  ['PANIS', 'Bakery', 'bread'],
+  ['OLEVM', 'Oil merchant', 'olives'],
+  ['PISCES', 'Fishmonger', 'fish'],
+  ['HERBAE', 'Herbalist', 'herbs'],
+]
+export const shopAt = (p) => shops.find((q) => Math.abs(q.x - p.x) < q.w / 2 && Math.abs(q.z - p.z) < q.d / 2)
 function infill(kind, x, z, w, d, variant, gap) {
   if (!freeLot(x, z, w, d, gap)) return
   objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
-  block(x, z, w, d)
+  if (kind === 'house' && w >= 11 && d >= 9 && Math.abs(z) < 150) {
+    const [sign, name, item] = stock[shops.length % stock.length]
+    const shop = {
+      x,
+      z,
+      w,
+      d,
+      sign,
+      name,
+      item,
+      type: 'shop',
+      job: 'Walk through the striped doorway to buy supplies.',
+    }
+    shops.push(shop)
+    objects.at(-1).shop = shop
+    block(x, z - d / 4 - 1, w, d / 2 - 2)
+    for (const side of [-1, 1]) {
+      block(x + side * (w / 2 - 0.25), z, 0.5, d)
+      block(x + side * (w / 4 + 1), z + d / 2, w / 2 - 2, 0.5)
+    }
+  } else block(x, z, w, d)
 }
 let seed = 401
 const roll = (n) => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) % n

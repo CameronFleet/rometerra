@@ -41,3 +41,20 @@ test('earlier journeys receive starting kit and invalid items are rejected', () 
   v.kit.owned.push('junk')
   assert.equal(restore(JSON.stringify(v), null), null)
 })
+import { shops, shopAt, venues, sites } from '../world.js'
+test('striped doorways and public porticos connect to actual interior tiles', () => {
+  const start = fresh()
+  for (const q of shops) {
+    const path = route(start, q)
+    assert.ok(
+      path.some((pt) => pt.x === q.x && pt.z === q.z) &&
+        path.some((pt) => pt.z >= q.z + q.d / 2 && Math.abs(pt.x - q.x) < 2),
+    )
+    assert.equal(shopAt(path.at(-1)), q)
+  }
+  for (const [id, v] of Object.entries(venues)) {
+    const path = route(start, sites[id])
+    assert.deepEqual(path.at(-1), { x: v.x, z: v.z })
+    if (v.door) assert.ok(path.some((pt) => pt.z === v.door && Math.abs(pt.x - v.x) <= 2))
+  }
+})

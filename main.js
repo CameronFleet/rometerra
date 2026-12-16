@@ -1,5 +1,5 @@
 import { field } from './field.js'
-import { zones, zoneAt } from './world.js'
+import { zones, zoneAt, shopAt } from './world.js'
 import { baths } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
@@ -47,6 +47,24 @@ try {
   storage = false
 }
 const p = { x: s.x, z: s.z }
+const counter = document.createElement('button')
+counter.id = 'counter'
+counter.dataset.act = 'buy'
+counter.className = 'action primary'
+counter.hidden = true
+document.body.append(counter)
+let nearby = null
+function shopPrice(item) {
+  return price(s, item) + 2
+}
+function shopSync() {
+  const shop = shopAt(p)
+  if (shop !== nearby) {
+    nearby = shop
+    counter.hidden = !shop
+    if (shop) counter.textContent = 'Buy ' + items[shop.item][0] + ' · ' + shopPrice(shop.item) + ' d'
+  }
+}
 let planned = null
 let repeat = null
 let path = [],
@@ -535,7 +553,19 @@ function talk(n) {
   }
   display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
 }
+function shortcut(active) {
+  if (active) {
+    $('#quest').innerHTML = '<strong>Skip ahead ↗</strong><span>Walk the last stretch</span>'
+    $('#quest').dataset.act = 'shorten'
+    delete $('#quest').dataset.open
+  } else if ($('#quest').dataset.act) {
+    delete $('#quest').dataset.act
+    $('#quest').dataset.open = 'Journal'
+    hud()
+  }
+}
 function stop() {
+  shortcut(false)
   patrol.clear()
   planned = null
   document.body.classList.remove('moving')
@@ -556,6 +586,7 @@ function travel(dest, key = null) {
     notify('No open path from here.')
     return
   }
+  if (path.length > 64) shortcut(true)
   pending = dest.id || dest.inspect || dest.arrival ? dest : null
   selected = null
   $('#tip').style.display = 'none'
@@ -576,6 +607,7 @@ function startWork(n, key) {
   sound([330, 247])
 }
 function arrive() {
+  shortcut(false)
   save()
   document.body.classList.remove('moving')
   if (!pending) return
@@ -637,6 +669,27 @@ function act(value) {
   if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
   if (feud.handle(a, k)) return
   switch (a) {
+    case 'shorten':
+      if (path.length > 24) {
+        Object.assign(p, path[path.length - 25])
+        path = path.slice(-24)
+        view.jump(p)
+        sound([330, 495])
+      }
+      shortcut(false)
+      break
+    case 'buy': {
+      if (!nearby) return
+      const item = nearby.item,
+        cost = shopPrice(item)
+      if (s.gold < cost) return notify('You need ' + cost + ' denarii.')
+      change(() => {
+        s.gold -= cost
+        s.bag[item] = (s.bag[item] || 0) + 1
+        return items[item][0] + ' × ' + s.bag[item] + ' · −' + cost + ' denarii'
+      })
+      break
+    }
     case 'backup':
       backup()
       break
@@ -968,11 +1021,13 @@ function loop(t) {
       }
     }
   }
+  if (path.length <= 24 && $('#quest').dataset.act) shortcut(false)
+  shopSync()
   bath.sync()
   view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
   patrol.position()
   if (duel.active()) duel.position()
-  const title = zoneAt(p)?.name || district(p.x, p.z)
+  const title = nearby?.name || zoneAt(p)?.name || district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {

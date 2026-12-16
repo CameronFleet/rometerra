@@ -27,7 +27,10 @@ export function createView(canvas, state) {
   let hero
   function dress() {
     const yaw = hero?.g.rotation.y ?? 0.83
-    if (hero) scene.remove(hero.g)
+    if (hero) {
+      scene.remove(hero.g)
+      hero.g.traverse((m) => m.geometry?.dispose())
+    }
     hero = person('hero', state.gear.includes('cloak'), state.kit)
     hero.g.rotation.y = yaw
     scene.add(hero.g)
@@ -133,6 +136,17 @@ export function createView(canvas, state) {
     const hit = ray
       .intersectObjects(picks, false)
       .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
+    if (hit?.object.userData.shop) {
+      const q = hit.object.userData.shop
+      if (Math.abs(hero.g.position.x - q.x) > q.w / 2 || Math.abs(hero.g.position.z - q.z) > q.d / 2) return q
+      return paving(x, y)
+    }
+    // The hall floor belongs to the building mesh. Inside, the exact tile wins.
+    if (hit?.object.userData.hall) {
+      const { x: u, z: v, width, depth } = hit.object.userData.hall
+      if (Math.abs(hero.g.position.x - u) < width / 2 && Math.abs(hero.g.position.z - v) < depth / 2)
+        return paving(x, y)
+    }
     if (hit) return sites[hit.object.name]
     const pt = ray.ray.intersectPlane(floor, new T.Vector3())
     return pt && { x: pt.x, z: pt.z }
@@ -340,6 +354,9 @@ export function createView(canvas, state) {
   return {
     render,
     paving,
+    jump(p) {
+      focus.set(p.x, 1.92, p.z)
+    },
     punch(i, attack, damage) {
       const a = locals[i]
       if (attack) hero.swing = 1
@@ -367,7 +384,7 @@ export function createView(canvas, state) {
         }
         zoom = 26
         if (n.id === 'circus') {
-          yaw = 1.64
+          yaw = 0.18
           pitch = 0.32
           zoom = 28
         }

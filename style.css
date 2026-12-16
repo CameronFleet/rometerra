@@ -486,8 +486,18 @@ hr {
   }
   @keyframes slide {
     from {
-      translate: 0 12px;
       opacity: 0.6;
     }
   }
+}
+#counter {
+  position: fixed;
+  bottom: calc(80px + var(--safe));
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+}
+.duel #counter,
+body:has(#veil:not([hidden])) #counter {
+  display: none;
 }
