@@ -108,7 +108,7 @@ export function restore(raw, fallback = fresh()) {
       count(b.step) &&
       b.step <= 5 &&
       typeof b.inside === 'boolean' &&
-      !(b.inside && w.board?.foes) &&
+      !(b.inside && w.board?.hp && w.board.foes?.some((e) => e.hp)) &&
       Number.isFinite(b.z) &&
       b.z >= -23 &&
       b.z <= 3 &&

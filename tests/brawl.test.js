@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { challenge, strike, tick, eat } from '../brawl.js'
 import { fresh, restore } from '../game.js'
-import { won, settle } from '../streets.js'
+import { won, settle, retreat } from '../streets.js'
 import { mission } from '../chronicle.js'
 import { sites, route } from '../world.js'
 test('defender wins ties, hit includes the ceiling, misses are zero', () => {
@@ -58,4 +58,37 @@ test('two reachable rivals at every combat stop, either approach, one reward', (
       assert.ok(settle(s, 0))
       assert.ok(!settle(s, 0))
     }
+})
+
+test('v2 moves a save under a new neighbour, and preserves a bath clue and outstanding result', () => {
+  const old = fresh()
+  delete old.heard
+  delete old.bath
+  Object.assign(old, { x: 7, z: 6, gold: 84 })
+  const s = restore(JSON.stringify(old))
+  assert.equal(s.gold, 84)
+  assert.ok(s.x !== 7 || s.z !== 6)
+  assert.ok(challenge(s, s, 0.39))
+  s.watch.board.foes.forEach((e) => (e.hp = 0))
+  s.bath = { step: 2, inside: true, x: 0, z: -7 }
+  s.heard = ['praetor', 'vestal']
+  assert.deepEqual(restore(JSON.stringify(s)), s)
+  s.bath.z = 100
+  assert.equal(restore(JSON.stringify(s), null), null)
+})
+
+test('street withdrawal resumes safely after a knockout', () => {
+  const s = fresh()
+  challenge(s, s, 0.39)
+  const b = s.watch.board
+  b.hp = 1
+  for (let i = 0; i < 2; i++) {
+    const rolls = [0.99, 0, 0.99]
+    tick(s, b.foes[0], -1, () => rolls.shift())
+  }
+  assert.equal(b.hp, 0)
+  assert.equal(settle(s, 0), false)
+  assert.ok(retreat(s))
+  assert.equal(s.gold, 2)
+  assert.ok(challenge(s, s, 0.39))
 })
