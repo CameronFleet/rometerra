@@ -1,6 +1,14 @@
-export const bounds = [-24, 24, -19, 20]
+export const bounds = [-31, 24, -33, 42]
 export function district(x, z) {
-  return x < -15 ? 'Ripa Tiberis' : x > 14 ? 'Subura' : z > 10 ? 'Horti' : 'Forum Romanum'
+  if(x<-24)return 'Insula Tiberina'
+  if(z>34)return 'Aventinus'
+  if(z>23)return 'Circus Maximus'
+  if(z<-18&&x<1)return 'Campus Martius'
+  if(x<-13&&z<-5)return 'Capitolium'
+  if(x<-15)return 'Ripa Tiberis'
+  if(z>12)return 'Palatium'
+  if(x>13||z<-16)return 'Subura'
+  return z>7?'Horti':'Forum Romanum'
 }
 export const objects = []
 export const solids = []
@@ -8,28 +16,17 @@ export function place(kind, x, z, w, d, variant = 0) {
   objects.push({ kind, x, z, w, d, variant })
   solids.push([x, z, w, d])
 }
-place('temple', -6, -12, 13, 11)
-place('arch', 5, -11, 1.8, 3)
-place('pier', 11, -11, 1.8, 3)
-place('basilica', -16, -10, 5, 12)
 place('house', 18, -13, 8, 8)
 place('house', 23, -4, 4, 6, 1)
 place('house', 17, 5, 7, 6, 2)
 place('house', -14, 13, 7, 7, 1)
-place('house', 8, 17, 7, 6, 0)
-place('house', -21, -16, 4, 5, 2)
 place('house', -5, 20, 7, 3, 2)
 place('stall', 8, 2, 4, 3)
 place('stall', 11, -4, 4, 3, 1)
-place('stall', -12, 5, 4, 3, 2)
 place('stall', 18, 14, 4, 3, 1)
-place('statue', -1, -14, 2, 2)
 place('statue', 3, 12, 1.6, 1.6)
 for (const [i, [x, z]] of [
-  [-12, -4],
-  [0, -5],
   [-14, 1],
-  [4, -14],
   [12, -14],
   [13, 1],
   [12, 9],
@@ -44,21 +41,14 @@ for (const [i, [x, z]] of [
 ].entries())
   place('cypress', x, z, 1.3, 1.3, i)
 for (const [x, z] of [
-  [-15, -3],
-  [12, -8],
   [14, 11],
   [-11, 14],
   [-20, 10],
   [22, -9],
   [-1, 18],
-  [-9, -17],
 ])
   place('pine', x, z, 1.4, 1.4)
 for (const [x, z] of [
-  [-11, -5],
-  [-1, -5],
-  [5, -8],
-  [11, -8],
   [13, 7],
   [-18, 3],
   [-9, 12],
@@ -66,18 +56,13 @@ for (const [x, z] of [
 ])
   place('standard', x, z, 0.7, 0.7)
 for (const [x, z] of [
-  [-9, -4],
   [1, -5],
   [5, 3],
   [10, 4],
   [13, -2],
-  [-9, 5],
   [-15, 8],
-  [12, 14],
-  [4, -10],
   [-16, -2],
   [14, -8],
-  [-20, -9],
   [-10, 17],
   [-8, 1],
   [19, 2],
@@ -86,14 +71,11 @@ for (const [x, z] of [
   place('pot', x, z, 1, 1)
 for (const [x, z] of [
   [7, -4],
-  [-15, 4],
   [16, 0],
   [23, 12],
   [-21, 6],
-  [-22, -8],
   [6, 13],
   [19, -8],
-  [-18, 15],
 ])
   place('crates', x, z, 2, 1.7)
 export const sites = {}
@@ -101,6 +83,26 @@ function site(id, name, x, z, type, job, w = 0.65, d = w) {
   sites[id] = { id, name, x, z, type, job }
   place(id, x, z, w, d)
 }
+site('saturn','Temple of Saturn',-10,-10, 'land','The public treasury stands at the foot of the Capitoline.',12,10)
+site('curia','Curia',0,-11,'land','The Senate house by the Comitium. After the fire of 52 BC it was rebuilt under Faustus Sulla.',6,6)
+site('rostra','Rostra',0,-5,'land','Here a speaker can address the crowded Forum from the edge of the Comitium.',3,2)
+site('aemilia','Basilica Aemilia',8,-10,'land','Money changers and litigants share the northern portico.',8,4)
+site('works','Basilica works',-11,5,'land','The old Sempronia site. Caesar’s new basilica will only be dedicated in 46 BC.',7,3)
+site('sacra','Via Sacra',10,7,'land','The Sacred Way runs southeast out of the Forum, past shrines and shops.',1,1)
+site('capitol','Capitoline',-19,-13,'land','Above the treasury, the great temple of Jupiter crowns the hill.',6,8)
+site('palatine','Palatine',9,18,'land','Houses of Rome’s wealthy look down on the Circus valley.',10,7)
+site('aventine','Aventine',-6,38,'land','Across the racecourse, the southern hill rises above the river road.',13,6)
+site('circus','Circus Maximus',4,29,'land','Chariots race between the Palatine and Aventine. Wooden stands line the long valley.',29,8)
+site('theatre','Theatre of Pompey',-16,-25,'land','Pompey opened his stone theatre in the Campus Martius in 55 BC. The steps rise towards Venus Victrix.',14,12)
+site('island','Tiber Island',-29,12,'land','The shrine of Aesculapius attracts the sick across the Fabrician bridge.',3,3)
+site('herbs','Herb terrace',-15,35,'gather','herbs',3,2)
+site('flax','Flax meadow',-5,-23,'gather','flax',3,2)
+site('loom','Weaver’s loom',18,-23,'craft','Weaving',3,2)
+site('still','Herbalist',-20,17,'craft','Medicine',2)
+for(const [x,z] of [[-20,24],[-20,36],[20,30],[13,39],[21,-29],[12,-26],[4,-29],[-14,20]])place('house',x,z,6,6,Math.abs(x)%3)
+for(const [x,z] of [[-15,29],[-18,31],[-10,23],[-11,-18],[-7,-29],[1,-23],[15,-19],[22,22],[6,38],[-19,14],[-17,-19],[15,25]])place('pine',x,z,1.3,1.3)
+for(const [x,z] of [[-14,-4],[-4,-4],[3,-7],[12,-7],[-9,-20],[1,24],[17,34],[-12,36],[21,-20]])place('standard',x,z,.7,.7)
+for(const [x,z] of [[-14,27],[12,35],[-5,-19],[3,-19],[15,-25],[-18,20]])place('stall',x,z,4,3,Math.abs(x)%3)
 site('flavia', 'Flavia', 2, -1, 'talk', 'Senate clerk')
 site('titus', 'Titus', 6, 3, 'trade', 'Grain merchant')
 site('nia', 'Nysa', -20, 1, 'talk', 'Ferry keeper')
@@ -125,6 +127,7 @@ const cells = new Set()
 const key = (x, z) => x + 100 * z
 for (let x = bounds[0]; x <= bounds[1]; x++)
   for (let z = bounds[2]; z <= bounds[3]; z++) {
+    if(x < -24 && !(x<=-27&&z>=10&&z<=20)&& !(z>=15&&z<=17))continue
     if (!solids.some(([a, b, w, h]) => Math.abs(a - x) < w / 2 + 0.32 && Math.abs(b - z) < h / 2 + 0.32))
       cells.add(key(x, z))
   }
@@ -144,8 +147,9 @@ export function nearest(p) {
   return point
 }
 export function route(start, dest, yaw = 0.39) {
-  const goal = dest.id ? dest : nearest(dest),
-    limit = dest.id ? reach(dest) : 0
+  const large=dest.type==="land"&&reach(dest)>4
+  const goal = large?nearest({x:dest.x,z:dest.z+1}):dest.id ? dest : nearest(dest),
+    limit = dest.id && !large ? reach(dest) : 0
   const talking = ['talk', 'trade'].includes(dest.type)
   const separation = (cur) => Math.abs((cur.x - goal.x) * Math.cos(yaw) - (cur.z - goal.z) * Math.sin(yaw))
   let preferred = 0

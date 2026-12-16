@@ -38,7 +38,7 @@ async function waitFor(field, value) {
 async function map(x, z) {
   await key('m')
   const r = await page.locator('#city').boundingBox()
-  await page.mouse.click(r.x + ((x + 27) / 54) * r.width, r.y + ((z + 21.5) / 44) * r.height)
+  await page.mouse.click(r.x + ((x + 33) / 60) * r.width, r.y + ((z + 34) / 78) * r.height)
 }
 async function harvest(x, z, k) {
   const n = (await state()).bag[k] || 0

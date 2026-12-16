@@ -1,6 +1,9 @@
 import { objects, nodes, sites, distance } from './world.js'
 const spots = {
-  flavia: [-2, -2],
+  flavia: [2, -2],
+  saturn:[-10,-9],curia:[0,-11],rostra:[1,-5],aemilia:[8,-10],works:[-11,5],sacra:[12,8],
+  capitol:[-19,-13],theatre:[-16,-25],palatine:[10,18],aventine:[-6,38],circus:[5,29],island:[-28,13],
+  herbs:[-16,35],flax:[-5,-24],loom:[18,-23],still:[-19,19],
   titus: [8, 5],
   nia: [-18, 3],
   gaius: [14, -5],
@@ -16,6 +19,7 @@ const spots = {
   oven: [-4, 14],
 }
 const labels = {
+  saturn:'Saturn',aemilia:'Aemilia',works:'Works',island:'Island',theatre:'Pompey’s Theatre',loom:'Loom',still:'Herbalist',flax:'Flax',herbs:'Herbs',
   water: 'Fountain',
   olives: 'Olives',
   fish: 'Pier',
@@ -27,7 +31,7 @@ const labels = {
 }
 export function mapTarget(canvas, e) {
   const r = canvas.getBoundingClientRect(),
-    p = { x: ((e.clientX - r.left) / r.width) * 54 - 27, z: ((e.clientY - r.top) / r.height) * 44 - 21.5 }
+    p = { x: ((e.clientX - r.left) / r.width) * 60 - 33, z: ((e.clientY - r.top) / r.height) * 78 - 34 }
   return (
     nodes.find((n) => {
       const [x, z] = spots[n.id]
@@ -39,7 +43,7 @@ export function mapTarget(canvas, e) {
 }
 export function draw(canvas, p, angle, target, path, large = false) {
   const c = canvas.getContext('2d')
-  const scale = large ? canvas.width / 54 : canvas.width / 32
+  const scale = large ? canvas.width / 60 : canvas.width / 32
   const rect = (x, z, w, d, col) => {
     c.fillStyle = col
     c.fillRect(x - w / 2, z - d / 2, w, d)
@@ -52,12 +56,13 @@ export function draw(canvas, p, angle, target, path, large = false) {
   }
   c.save()
   c.scale(scale, scale)
-  if (large) c.translate(27, 21.5)
+  if (large) c.translate(33, 34)
   else c.translate(16 - p.x, 16 - p.z)
   rect(0, 0, 140, 120, '#c7a370')
-  rect(0, 0, 50, 41, '#e2c18c')
+  rect(0, 4, 50, 77, '#e2c18c')
   rect(-37, 0, 24, 120, '#64a6a2')
   for (let i = 0; i < 54; i++) rect(-26 - ((i * 7) % 11), Math.sin(i * 47) * 22, 0.96, 0.1, '#9bcec0')
+  rect(-29,15,5.5,12,'#d8b071');rect(-26,16,6,2,'#f6dfab')
   rect(-2, 13, 23, 12, '#a7ac61')
   for (const [x, z, w, d] of [
     [0, 0, 9, 41],
@@ -73,9 +78,9 @@ export function draw(canvas, p, angle, target, path, large = false) {
     if (['house', 'basilica', 'arch', 'pier', 'temple', 'stall'].includes(k)) {
       rect(x + 0.2, z + 0.3, w + 0.13, d + 0.1, '#a77d50')
       rect(x, z, w, d, '#995c36')
-      rect(x, z, w - 0.18, d - 0.18, k === 'temple' ? '#efd3a2' : '#c88050')
-      rect(x - w * 0.22, z, w * 0.39, d - 0.27, k === 'temple' ? '#fceabe' : '#dc9c69')
-      if (k === 'temple') for (let i = -5; i <= 5; i += 2) dot(x + i, z + 4, 0.55, '#fff4ce')
+      rect(x, z, w - 0.18, d - 0.18, k === 'saturn' ? '#efd3a2' : '#c88050')
+      rect(x - w * 0.22, z, w * 0.39, d - 0.27, k === 'saturn' ? '#fceabe' : '#dc9c69')
+      if (k === 'saturn') for (let i = -5; i <= 5; i += 2) dot(x + i, z + 4, 0.55, '#fff4ce')
     }
     if (['cypress', 'pine', 'olives', 'pot'].includes(k)) dot(x, z, k === 'pine' ? 1.25 : 0.64, '#708142')
     if (k === 'water') {
@@ -92,10 +97,10 @@ export function draw(canvas, p, angle, target, path, large = false) {
     c.font = 'bold 1.6px Georgia'
     c.fillStyle = '#66331caa'
     for (let [x, z, t] of [
-      [-6, -11, 'FORUM'],
-      [15, 17, 'HORTI'],
-      [18, -13, 'SUBURA'],
-      [-17, 17, 'TIBER'],
+      [-6, -2, 'FORUM'],[-12,-31,'CAMPUS MARTIUS'],
+      [19, 12, 'HORTI'],
+      [17, -16, 'SUBURA'],
+      [-20, 10, 'TIBER'],
     ])
       c.fillText(t, x, z)
   }

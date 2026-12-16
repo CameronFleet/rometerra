@@ -278,7 +278,7 @@ function menu(name) {
     display(
       name,
       'City map',
-      '<canvas id="city" width="1350" height="1100"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">' +
+      '<canvas id="city" width="900" height="1170"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">' +
         nodes.map((n) => go(n.id)).join('') +
         '</div>',
       'wide',
@@ -366,7 +366,7 @@ function talk(n) {
   const name = n.name,
     id = n.id
   let html = '<small>' + n.job + '</small>'
-  if (n.type === 'trade') {
+  if(n.type==='land'){html='<p>'+n.job+'</p>'+actions(btn('Return to the street','close'))}else if (n.type === 'trade') {
     html += '<h2>Market · ' + s.gold + ' denarii</h2><small>Upgrades take effect immediately.</small>'
     for (const [k, [label, cost, desc]] of Object.entries(upgrades)) {
       html += row(
@@ -615,7 +615,7 @@ canvas.onpointermove = (e) => {
     if (n?.id) {
       selected = n
       tip.textContent =
-        { gather: 'Gather', talk: 'Talk to', trade: 'Trade with', craft: 'Use', orders: 'Read' }[n.type] +
+        { gather: 'Gather', talk: 'Talk to', trade: 'Trade with', craft: 'Use', orders: 'Read',land:'Visit' }[n.type] +
         ' · ' +
         (n.type === 'gather' ? items[n.job][0] : n.name)
       Object.assign(tip.style, {

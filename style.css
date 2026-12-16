@@ -686,3 +686,4 @@ hr {
     flex: auto;
   }
 }
+#city{max-width: min(100%,49vh);margin:auto}
