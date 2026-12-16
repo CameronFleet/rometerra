@@ -111,7 +111,7 @@ export function start(s) {
   return true
 }
 export function won(b) {
-  if(b.foes) return b.foes.every(e=>e.hp===0)
+  if (b.foes) return b.foes.every((e) => e.hp === 0)
   return b.tiles
     ? connected(b).size === 42
     : b.at === b.exit && !b.goals.length && (!b.clear || !b.enemies.length)
@@ -230,6 +230,11 @@ export function turn(s, input) {
   if (!b.goals.length && (!b.clear || !b.enemies.length)) b.log = 'Gate open · Head for the green arrow.'
   return true
 }
+export function payment(s) {
+  const m = mission(s),
+    b = s.watch.board
+  return level(s.xp.Streetwise) + Math.max(4, m.pay - Math.max(0, (b.hints || 0) - level(s.xp.Scribing)))
+}
 export function settle(s, choice) {
   const w = s.watch,
     b = w.board,
@@ -246,10 +251,7 @@ export function settle(s, choice) {
       s.bag.tonic = (s.bag.tonic || 0) + 1
     }
   }
-  const reward =
-    level(s.xp.Streetwise) +
-    Math.max(4, m.pay - Math.max(0, (b.hints || 0) - level(s.xp.Scribing))) +
-    (choice && m.leg === 7 ? 45 : 0)
+  const reward = payment(s) + (choice && m.leg === 7 ? 45 : 0)
   s.gold += reward
   s.xp.Streetwise += 16
   if (b.tiles) s.xp.Scribing += 30
@@ -258,7 +260,7 @@ export function settle(s, choice) {
   w.board = null
   w.index++
   if (w.index === count) s.track = s.step < 7 ? 'main' : 'orders'
-  return '+' + reward + ' denarii · ' + w.index + ' / ' + count + ' streets'
+  return 'Street secured · ' + w.index + ' / ' + count
 }
 export function retreat(s) {
   if (!s.watch.board) return false

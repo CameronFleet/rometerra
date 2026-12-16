@@ -193,7 +193,7 @@ export function trade(s, k) {
   const n = price(s, k)
   add(s, k, -1)
   s.gold += n
-  return 'Sold ' + items[k][0] + '  ·  +' + n + ' denarii'
+  return 'Sold ' + items[k][0]
 }
 export const story = [
   [
@@ -330,7 +330,7 @@ export function finish(s, npc, id) {
   s.gold += t[6] || 0
   s.xp.Oratory += t[6] ? 20 : 5
   s.track = task(s, id) ? id : task(s, 'watch') ? 'watch' : task(s, 'main') ? 'main' : 'orders'
-  return (t[6] ? '+' + t[6] + ' denarii  ·  +20' : '+5') + ' Oratory XP'
+  return (t[6] ? 'Delivery complete · +20' : '+5') + ' Oratory XP'
 }
 export function ending(s) {
   return s.choice === 'rufus'

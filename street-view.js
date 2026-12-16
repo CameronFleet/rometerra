@@ -9,6 +9,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
   layer.id = 'street'
   document.body.append(layer)
   let b,
+    engaged = false,
     target = -1,
     clock = 0,
     finish = 0,
@@ -23,6 +24,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     document.body.classList.remove('duel')
     if (!next?.foes || won(next) || !next.hp) return
     b = next
+    engaged = false
     target = -1
     finish = clock = 0
     view.reset()
@@ -68,6 +70,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     const path = route(p, e)
     if (!path) return
     path.pop()
+    engaged = true
     target = i
     walk(distance(p, e) <= 1.6 ? [] : path)
     const f = fighter(s)
@@ -89,6 +92,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     if (path?.length && b.foes.some((e) => e.hp && !distance(path.at(-1), e))) path.pop()
     if (!path) return
     target = -1
+    engaged = true
     message.textContent = 'Tap a rival to rejoin the fight.'
     refresh()
     walk(path)
@@ -106,6 +110,8 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       }
       return
     }
+    // Loading a checkpoint must not run down health before the next input.
+    if (!engaged) return
     clock += dt
     if (clock < interval) return
     clock -= interval

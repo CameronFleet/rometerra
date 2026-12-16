@@ -1,5 +1,5 @@
 import { mission, history, chapters, count } from './chronicle.js'
-import { won, turn, start, retreat, settle, connected, directions } from './streets.js'
+import { payment, won, turn, start, retreat, settle, connected, directions } from './streets.js'
 import { nextSupply, items, has, level, list } from './game.js'
 import { sites } from './world.js'
 import { icon } from './icons.js'
@@ -178,6 +178,7 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
     }
     if (won(b)) {
       let out = keyline(m) + '<p>' + m.name + ' · ' + sites[m.site].name + ' secured.</p>'
+      out += '<small>Payment · ' + payment(s) + ' denarii</small>'
       if (!has(s, m.need)) out += actions(needs(m.need)) + '<p>Replace these supplies to finish.</p>'
       else if (m.leg === 7)
         out +=

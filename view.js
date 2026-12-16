@@ -195,9 +195,10 @@ export function createView(canvas, state) {
     const look = new T.Vector3(p.x, 1.92, p.z)
     if (fight)
       for (const e of fight.foes) {
-        if (e.hp && Math.hypot(e.x - p.x, e.z - p.z) < 8) {
-          look.x += (e.x - p.x) * 0.16
-          look.z += (e.z - p.z) * 0.16
+        if (e.hp) {
+          const weight = 0.285 * T.MathUtils.clamp((9 - Math.hypot(e.x - p.x, e.z - p.z)) / 3, 0, 1)
+          look.x += (e.x - p.x) * weight
+          look.z += (e.z - p.z) * weight
         }
       }
     focus.lerp(look, 1 - Math.exp(-dt * 9))
@@ -278,7 +279,8 @@ export function createView(canvas, state) {
       a.shade.position.set(e.x, 0.065, e.z)
       turn(a, Math.atan2(p.x - e.x, p.z - e.z), dt)
       animate(a, t + i, dt, false, false, true)
-      a.g.rotation.x = e.hp ? 0 : Math.max(-1.42, a.g.rotation.x - dt * 3)
+      a.g.rotation.x = e.hp ? 0 : Math.max(-1.49, a.g.rotation.x - dt * 3)
+      a.g.position.y -= Math.sin(a.g.rotation.x) * 0.29
     })
     goal.visible = !!path.length
     if (path.length) {
