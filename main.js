@@ -229,7 +229,7 @@ const duel = streetView(s, p, view, {
     path = steps
   },
 })
-const bath = baths(s, view, { stop, close, display, save, btn, actions, hud, sound })
+const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 function display(name, title, html, cls = '') {
   const y = page === name ? panel.scrollTop : 0
@@ -417,13 +417,7 @@ function talk(n) {
   const name = n.name,
     id = n.id
   let html = '<small>' + n.job + '</small>'
-  if (id === 'baths') {
-    html =
-      '<small>The double toll · Public baths</small><p>' +
-      n.job +
-      '</p>' +
-      actions(btn('Enter the baths', 'bathe', true))
-  } else if (n.type === 'voice') {
+  if (n.type === 'voice') {
     if (!s.heard.includes(id)) {
       s.heard.push(id)
       s.xp.Oratory += 4
@@ -545,7 +539,7 @@ function travel(dest, key = null) {
     notify('No open path from here.')
     return
   }
-  pending = dest.id ? dest : null
+  pending = dest.id || dest.inspect || dest.arrival ? dest : null
   selected = null
   $('#tip').style.display = 'none'
   if (!path.length && !pending) return
@@ -570,7 +564,11 @@ function arrive() {
   if (!pending) return
   const n = pending
   pending = null
+  if (n.inspect) return bath.show()
+  if (n.arrival) return n.arrival()
   view.face(n, p)
+  if (n.id === 'baths') return
+  if (n.type === 'land' && mission(s)?.site !== n.id) return notify(n.name + ' · ' + n.job)
   if (n.type === 'gather' && s.track === 'watch' && mission(s)?.site === n.id && has(s, mission(s).need))
     talk(n)
   else if (n.type === 'gather') startWork(n, n.job)
@@ -770,7 +768,6 @@ canvas.onpointermove = (e) => {
   const tip = $('#tip')
   selected = null
   tip.style.display = 'none'
-  if (s.bath.inside) return
   if (prev) {
     const dx = x - prev[0],
       dy = y - prev[1]
@@ -813,7 +810,6 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId)
   if (!moved) {
-    if (s.bath.inside) return bath.tap(e.clientX, e.clientY)
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id) {
@@ -826,6 +822,11 @@ canvas.onpointerup = (e) => {
           target = n
         }
       }
+    }
+    if (s.bath.inside) {
+      target = view.paving(e.clientX, e.clientY)
+      if (target && Math.abs(target.x - 85) > 3 && Math.abs(target.z - (35 - s.bath.step * 7)) < 3)
+        return bath.search()
     }
     travel(target)
   }
@@ -843,10 +844,6 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.key.toUpperCase(),
     i = keys.indexOf(k)
-  if (s.bath.inside) {
-    if (k === 'ESCAPE') page ? close() : act('leave')
-    return
-  }
   if (duel.active() && k !== 'ESCAPE') return
   if (k === ' ' && repeat && !page) {
     e.preventDefault()
@@ -876,13 +873,8 @@ function loop(t) {
   paint = t
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
-  if (s.bath.inside) {
-    bath.draw(t / 1000, dt, !!page)
-    requestAnimationFrame(loop)
-    return
-  }
   if (!page) {
-    let remaining = dt * (s.gear.includes('sandals') ? 7.7 : 5.7)
+    let remaining = dt * (s.gear.includes('sandals') ? 12.6 : 9.5)
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -912,6 +904,7 @@ function loop(t) {
       }
     }
   }
+  bath.sync()
   view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null)
   if (duel.active()) duel.position()
   const title = district(p.x, p.z)

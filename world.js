@@ -447,6 +447,21 @@ for (const o of objects) {
   } else block(x, z, w, d)
 }
 // Reserve clear plazas and lanes into each portico.
+for (const [x, z, kind] of [
+  [-6, -13, 'standard'],
+  [2, -13, 'standard'],
+  [10, -11, 'stall'],
+  [-11, -3, 'crates'],
+  [-11, 6, 'stall'],
+  [6, -10, 'pot'],
+  [7, 5, 'pot'],
+]) {
+  const w = kind === 'stall' ? 4 : kind === 'crates' ? 2 : 1
+  const d = kind === 'stall' ? 3 : w
+  const size = kind === 'standard' ? 2 : 1
+  objects.push({ x, z, w, d, kind, width: w, depth: d, variant: 1, size })
+  block(x, z, w, d)
+}
 for (const z of zones) footprints.push([z.x, z.z, 16, 15])
 footprints.push([0, 0, 40, 34], [85, 42, 9, 9], [0, -39, 10, 8], [40, -39, 8, 8])
 export function freeLot(x, z, w, d, gap = 2) {

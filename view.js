@@ -9,70 +9,47 @@ export function createView(canvas, state) {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   const scene = new T.Scene()
-  scene.background = new T.Color(0xffdfac)
-  scene.fog = new T.Fog(0xffd9b3, 28, 65)
-  const camera = new T.PerspectiveCamera(34, 1, 0.2, 120)
+  scene.background = new T.Color(0xafd8df)
+  scene.fog = new T.Fog(0xf6d8ba, 28, 65)
+  const camera = new T.PerspectiveCamera(34, 1, 0.24, 195)
   const sun = new T.DirectionalLight(0xffedce, 2.47)
-  sun.position.set(-21, 29, 14)
+  sun.position.set(-172, 285, 130)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 0.1, far: 85 })
+  Object.assign(sun.shadow.camera, { left: -186, right: 186, top: 240, bottom: -240, near: 1, far: 650 })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.mapSize.setScalar(phone ? 1024 : 2048)
+  sun.shadow.mapSize.setScalar(2048)
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
   scene.add(sun, new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58))
   const { cut, actors, picks, walkers } = city(scene)
   const fleet = boats(scene)
-  let hero, courier
+  let hero
   function dress() {
     const yaw = hero?.g.rotation.y ?? 0.83
     if (hero) scene.remove(hero.g)
     hero = person('hero', state.gear.includes('cloak'))
     hero.g.rotation.y = yaw
     scene.add(hero.g)
-    if (courier) {
-      rooms.remove(courier.g)
-      courier = person('hero', state.gear.includes('cloak'))
-      rooms.add(courier.g)
-    }
   }
   dress()
-  const rooms = new T.Scene()
-  rooms.background = new T.Color(0x432820)
-  const windowLight = new T.DirectionalLight(0xffefd1, 2.26)
-  windowLight.position.set(-3, 9, 4)
-  rooms.add(windowLight, new T.HemisphereLight(0xffeee0, 0xe6885d, 1.65))
+  const rooms = new T.Group()
+  rooms.position.set(85, 0.07, 35)
+  rooms.scale.set(2.9, 1.55, 1)
+  scene.add(rooms)
   const steam = balneum(rooms)
-  courier = person('hero', state.gear.includes('cloak'))
-  rooms.add(courier.g)
   const collector = person('porter')
-  collector.g.position.set(0.74, 0.1, -22.92)
-  collector.g.rotation.y = -0.41
-  rooms.add(collector.g)
-  spot(rooms, 0.74, -22.92, 1.8, 1.4)
-  const indoorShadow = spot(rooms, 0, 0, 2.1, 1.6)
-  let indoorYaw = Math.PI
-  function indoor(p, goal, t, dt) {
-    if (goal) indoorYaw = Math.atan2(goal.x - p.x, goal.z - p.z)
-    turn(courier, indoorYaw, dt)
-    courier.g.position.set(p.x, 0.1, p.z)
-    indoorShadow.position.set(p.x, 0.109, p.z)
-    animate(courier, t, dt, !!goal)
+  collector.g.position.set(86.8, 0.14, 12)
+  scene.add(collector.g)
+  spot(scene, 86.8, 12, 2, 0.9).position.y = 0.18
+  function mist(t, dt) {
     animate(collector, t, dt, false)
-    if (!goal && p.z < -19) indoorYaw = Math.atan2(0.74 - p.x, -22.92 - p.z)
-    const range = Math.max(16, 13.45 / camera.aspect)
-    const z = Math.min(-0.25, Math.max(-20.5, p.z - 0.95))
-    camera.position.set(0.075 * range, 0.74 * range + 1, z + 0.67 * range)
-    camera.lookAt(0, 1, z)
-    camera.updateMatrixWorld()
     steam.children.forEach((m, i) => {
       const phase = (t * 0.34 + i * 0.33) % 1
       m.position.y = 1 + phase * 2
       m.scale.setScalar(1.2 + phase * 1.6)
       m.material.opacity = 0.38 * Math.sin(phase * Math.PI)
     })
-    renderer.render(rooms, camera)
   }
   const rivals = ['clodian', 'milonian'].map((id) => {
     const a = person(id)
@@ -116,9 +93,9 @@ export function createView(canvas, state) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const focus = new T.Vector3(state.x, 1.92, state.z)
-  let yaw = 0.39,
-    pitch = 0.56,
-    zoom = 24,
+  let yaw = 0.14,
+    pitch = 0.275,
+    zoom = 25,
     bearing = yaw,
     tilt = pitch,
     range = zoom,
@@ -140,7 +117,7 @@ export function createView(canvas, state) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
     const hit = ray
       .intersectObjects(picks, false)
-      .find((h) => cut.find((o) => o.k === h.object.name)?.g.visible !== false)
+      .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
     if (hit) return sites[hit.object.name]
     const pt = ray.ray.intersectPlane(floor, new T.Vector3())
     return pt && { x: pt.x, z: pt.z }
@@ -179,13 +156,14 @@ export function createView(canvas, state) {
   function render(p, path, selected, work, t, dt, target) {
     const fight = target !== null ? state.watch.board : null
     const ease = 1 - Math.exp(-dt * 11)
+    const indoor = state.bath.inside
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
-    tilt += (pitch - tilt) * ease
+    tilt += ((indoor ? Math.max(0.78, pitch) : pitch) - tilt) * ease
     range += ((fight ? Math.min(zoom, 21) : zoom) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
-    scene.fog.near = dist + 4
-    scene.fog.far = dist + 41
+    scene.fog.near = dist + 14
+    scene.fog.far = dist + 73
     for (const [i, b] of fleet.entries()) {
       b.visible = !i || !!state.choice
       b.position.y = -0.32 + 0.055 * Math.cos(t * 1.6 + i)
@@ -233,7 +211,12 @@ export function createView(canvas, state) {
       })
       const obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
-      const opacity = obscure ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
+      const hide = o.door
+        ? (Math.abs(dx) < o.w / 2 + 1 && dz > -1.35) || blocks
+        : o.shell
+          ? blocks && (Math.abs(dx) > o.w / 2 || Math.abs(dz) > o.d / 2 || sz < 0.25)
+          : obscure
+      const opacity = hide ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
       const alpha = previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * 5)
       if (previous !== alpha) {
@@ -247,7 +230,7 @@ export function createView(canvas, state) {
           })
           o.own = true
         }
-        o.g.visible = alpha > 0
+        o.g.visible = alpha > 0.005
         o.shade.visible = alpha > 0
         if (!o.shade.own) {
           o.shade.material = o.shade.material.clone()
@@ -262,10 +245,11 @@ export function createView(canvas, state) {
         })
       }
     }
-    hero.g.position.set(p.x, 0.07, p.z)
-    shadow.position.set(p.x, 0.065, p.z)
-    halo.position.set(p.x, 0.079, p.z)
-    border.position.set(p.x, 0.078, p.z)
+    const lift = indoor ? 0.14 : 0.022
+    hero.g.position.set(p.x, 0.07 + lift, p.z)
+    shadow.position.set(p.x, lift + 0.065, p.z)
+    halo.position.set(p.x, lift + 0.079, p.z)
+    border.position.set(p.x, lift + 0.078, p.z)
     const aim = path[0] || work || fight?.foes[target]
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
@@ -323,15 +307,10 @@ export function createView(canvas, state) {
         r = 1.48 + f * 0.33
       m.position.set(-5 + r * Math.sin(i * 2.4), 0.92 + f * (1 - f) * 1.28, 2 + r * Math.cos(i * 2.4))
     })
+    mist(t, dt)
     renderer.render(scene, camera)
   }
   return {
-    indoor,
-    enter() {
-      indoorYaw = courier.g.rotation.y = Math.PI
-      // Project even the first tap after entering against the room floor.
-      indoor(state.bath, null, performance.now() / 1000, 0)
-    },
     render,
     paving,
     blow(from, to, damage) {
@@ -345,17 +324,21 @@ export function createView(canvas, state) {
     face(n, p) {
       if (n.type === 'land') {
         yaw = Math.atan2(p.x - n.x, p.z - n.z) + 0.17
-        pitch = 0.66
+        pitch = 0.28
+        if (n.id === 'baths' || n.id === 'curia' || n.id === 'aemilia') {
+          yaw = 0.08
+          pitch = 0.57
+        }
         zoom = 26
         if (n.id === 'circus') {
           yaw = 1.64
-          pitch = 0.54
+          pitch = 0.32
           zoom = 28
         }
         if (n.id === 'theatre') {
-          yaw = 1.31
-          pitch = 0.78
-          zoom = 32
+          yaw = 1.41
+          pitch = 0.21
+          zoom = 24
         }
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)
@@ -365,15 +348,15 @@ export function createView(canvas, state) {
     },
     orbit(dx, dy = 0) {
       yaw -= dx * 0.006
-      pitch = T.MathUtils.clamp(pitch + dy * 0.004, 0.46, 1.12)
+      pitch = T.MathUtils.clamp(pitch + dy * 0.004, 0.17, 1.29)
     },
     zoom(d) {
-      zoom = T.MathUtils.clamp(zoom + d, 14, 35)
+      zoom = T.MathUtils.clamp(zoom + d, 12, 61)
     },
     reset() {
-      yaw = 0.39
-      pitch = 0.56
-      zoom = 24
+      yaw = 0.14
+      pitch = 0.275
+      zoom = 25
     },
   }
 }

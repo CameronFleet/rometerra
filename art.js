@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { objects, sites } from './world.js'
+import { objects, sites, walkable, venues, zones } from './world.js'
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
@@ -427,35 +427,6 @@ function feature(g, o) {
       for (let x of [-1, 1]) rock(x * (w / 2 - 0.8), h + 1.22, 1, 0.68, 2, 0.73, 0x3d6839)
       break
     }
-    case 'theatre':
-      for (let i = 0; i < 10; i++) {
-        const r = 2.6 + i * 0.51,
-          h = 0.47 + i * 0.49
-        for (let j = 0; j < 28; j++) {
-          const a = pi * ((j + 0.5) / 28 - 0.5)
-          box(-r * Math.cos(a) + 1, h / 2, r * Math.sin(a), 0.62, h, r * 0.122, j % 7 ? stone : ivory, 0, a)
-        }
-      }
-      box(3, 0.48, 0, 3, 0.94, 12, wood)
-      for (let z = -5; z <= 5; z += 2) column(4, z, 0.9, 3, 0.22)
-      box(4, 4, 0, 1, 0.3, 12, brick)
-      for (let z of [-1, 1]) column(-5.52, z, 4.82, 2, 0.16)
-      box(-6, 7, 0, 2.6, 0.36, 3, brick)
-      for (let i = 0; i < 40; i++) {
-        const a = pi * (rand() - 0.5),
-          r = 4.1 + Math.floor(rand() * 5) * 0.51
-        rock(
-          -r * Math.cos(a) + 1,
-          (r - 2.6) * 0.96 + 0.68,
-          r * Math.sin(a),
-          0.25,
-          0.37,
-          0.25,
-          pick([red, wood, ivory, 0x34687b]),
-        )
-        rock(-r * Math.cos(a) + 1, (r - 2.6) * 0.96 + 1.1, r * Math.sin(a), 0.19, 0.21, 0.18, wood)
-      }
-      break
     case 'circus':
       box(0, 0.07, 0, 29, 0.12, 8, 0xedbc70)
       box(0, 0.3, 0, 20, 0.44, 0.76, trim)
@@ -539,16 +510,12 @@ function feature(g, o) {
     case 'temple':
       temple(g)
       break
-    case 'baths':
-      house(w, d, 2)
-      for (const x of [-1.56, 1.56]) column(x, 3.39, 0, 3.24, 0.18)
-      box(0, 3.25, 3.4, 4.02, 0.3, 0.99, ivory)
-      box(0, 3.56, 3.34, 3.52, 0.45, 0.65, 0x287575)
-      for (let i = -3; i <= 3; i++) box(i * 0.48, 3.58, 3.69, 0.23, 0.23, 0.08, ivory, pi / 4)
-      for (const x of [-2.65, 2.65]) vase(x, 0, 3.4, 0.43, 0x299292)
-      break
     case 'house':
       house(w, d, v)
+      const j = Math.abs(o.x + o.z)
+      sign(g, ['VINVM', 'PANIS', 'OLEVM', 'TABERNA', 'FVLLO'][j % 5], 0, 3.84, d / 2 + 0.18, 3.6, 0.74)
+      if (w >= 9)
+        sign(g, ['MILO', 'CLODIVE', 'AVE', 'FELIX'][j % 4], -w * 0.28, 2.1, d / 2 + 0.06, 2.45, 0.63, true)
       break
     case 'basilica':
       house(w, d, 1)
@@ -773,6 +740,161 @@ export function person(id, cloak = false) {
   g.traverse((m) => (m.castShadow = false))
   return { g, body, limbs }
 }
+const signs = new Map()
+function sign(g, text, x, y, z, width, height, graffiti = false) {
+  if (!signs.has(text)) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 104
+    const c = canvas.getContext('2d')
+    if (!graffiti) {
+      c.fillStyle = '#67231c'
+      c.fillRect(0, 0, 512, 104)
+      c.strokeStyle = '#d69551'
+      c.lineWidth = 4
+      c.strokeRect(5, 5, 502, 94)
+    }
+    c.fillStyle = graffiti ? '#822419' : '#ffe0a7'
+    c.font = graffiti ? 'italic bold 74px Georgia' : 'bold 64px Georgia'
+    c.textAlign = 'center'
+    c.fillText(text, 256, 76, 490)
+    const map = new T.CanvasTexture(canvas)
+    map.colorSpace = T.SRGBColorSpace
+    signs.set(text, new T.MeshBasicMaterial({ map, alphaTest: 0.36 }))
+  }
+  const m = new T.Mesh(plane, signs.get(text))
+  m.scale.set(width, height, 1)
+  m.position.set(x, y, z)
+  g.add(m)
+}
+function theatre(g, scene, cut) {
+  // The orchestra opens to the east. Each tier is made of individual stone wedges.
+  for (let i = 0; i < 26; i++) {
+    const r = 12.45 + i,
+      h = 0.73 + i * 0.7
+    for (let j = 0; j < 54; j++) {
+      const a = pi * ((j + 0.5) / 54 - 0.5)
+      const x = 4 - r * Math.cos(a),
+        z = r * Math.sin(a)
+      box(x, h / 2, z, 1.04, h, r * 0.059, j % 9 === 4 ? trim : i % 4 === 0 ? ivory : stone, 0, a)
+      if (j % 9 !== 4 && rand() < 0.23) {
+        cyl(x, h + 0.46, z, 0.39, 0.9, pick([wine, stone, brick, ivory, 0x367371]), 7, 0.72)
+        rock(x, h + 1.16, z, 0.27, 0.35, 0.26, wood)
+      }
+    }
+  }
+  for (let i = 0; i <= 24; i++) {
+    const a = pi * (i / 24 - 0.5)
+    const x = 4 - 37 * Math.cos(a),
+      z = 37 * Math.sin(a)
+    column(x, z, 18.2, 6, 0.39)
+    box(x, 24.35, z, 3, 0.5, 5.1, brick, 0, a)
+  }
+  const bowl = batch(g)
+  bowl.name = 'theatre'
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const z = side * (10 + i * 6)
+      column(13, z, 0, 12, 0.75)
+      box(13, 12, z, 4, 0.7, 6.2, ivory)
+      box(13, 12.8, z, 4.5, 0.6, 6.2, brick)
+    }
+  }
+  box(21, 0.85, 0, 9, 1.7, 66, wood)
+  box(24, 8, 0, 1, 16, 66, wine)
+  for (let i = -7; i <= 7; i++) {
+    column(19, i * 4.35, 1.7, 10, 0.59)
+    column(20, i * 4.35, 12, 5, 0.36)
+  }
+  for (const y of [12, 17.3]) box(21, y, 0, 8, 0.62, 67, stone)
+  const stage = new T.Group()
+  stage.position.copy(g.position)
+  scene.add(stage)
+  const mesh = batch(stage)
+  cut.push({
+    g: stage,
+    k: 'stage',
+    x: -59,
+    z: -125,
+    w: 12,
+    d: 67,
+    h: 18,
+    mesh,
+    shade: spot(scene, -59, -125, 15, 68),
+  })
+  return bowl
+  for (let i = -2; i <= 2; i++) column(-31, i * 2, 18.6, 10, 0.52)
+  box(-32, 29, 0, 10, 0.86, 12, ivory)
+  box(-32, 30, 0, 11, 1.2, 13, brick)
+}
+function publicHall(g, o, scene, cut, picks) {
+  const { x, z, width: w, depth: d, kind: k } = o
+  const bath = k === 'baths',
+    h = bath ? 11 : 16,
+    accent = bath ? 0x196563 : wine
+  const front = new T.Group()
+  front.position.set(x, 0, z)
+  scene.add(front)
+  for (const side of [-1, 1]) {
+    box(side * (w / 4 + 1.25), h / 2, d / 2, (w - 5) / 2, h, 1, stone)
+    box(side * (w / 4 + 1.25), 1.2, d / 2, (w - 5) / 2, 2.4, 1.1, accent)
+    column(side * 3.25, d / 2 + 0.65, 0, h - 1, 0.55)
+    column(side * (w / 2 - 1.5), d / 2 + 0.65, 0, h - 1, 0.55)
+    flag(front, side * 6, h - 2, d / 2 + 0.63, 2.3, 4.7)
+    vase(side * 4.65, 0, d / 2 + 0.97, 0.91)
+  }
+  box(0, (6 + h) / 2, d / 2, 5, h - 6, 1, stone)
+  box(0, 6.1, d / 2 + 0.6, 7.7, 0.52, 1.6, trim)
+  box(0, h - 0.6, d / 2, w + 1, 0.7, 3, ivory)
+  roof(w + 2, d + 3, h)
+  sign(front, bath ? 'BALNEVM' : k === 'curia' ? 'CVRIA' : 'AEMILIA', 0, 7.5, d / 2 + 0.57, 7.6, 1.58)
+  const mesh = batch(front)
+  mesh.castShadow = false
+  mesh.name = k
+  picks.push(mesh)
+  cut.push({
+    g: front,
+    k,
+    x,
+    z: z + d / 2,
+    w,
+    d: 2,
+    h: h + 6,
+    shade: spot(scene, x, z + d / 2, w, 3),
+    mesh,
+    door: true,
+  })
+  for (const side of [-1, 1]) {
+    box((side * w) / 2, h / 2, 0, 0.86, h, d, stone)
+    box((side * w) / 2, 1, 0, 0.94, 2, d, accent)
+    if (!bath) for (let j = -d / 2 + 3; j < d / 2; j += 4) column(side * (w / 2 - 4), j, 0, h - 1, 0.68)
+    for (let j = -d / 2 + 2; j < d / 2; j += 4) {
+      box(side * (w / 2 - 0.5), 4, j, 0.2, 6, 3.6, accent)
+      box(side * (w / 2 - 0.63), 4, j, 0.09, 2, 2, gold, 0, 0, pi / 4)
+    }
+  }
+  box(0, h / 2, -d / 2, w, h, 1, stone)
+  for (let i = -2; i <= 2; i++) {
+    box(i * 4, 5, -d / 2 + 0.6, 3.7, 9, 0.32, accent)
+    box(i * 4, 5, -d / 2 + 0.85, 2, 2, 0.2, trim, pi / 4)
+  }
+  if (!bath) {
+    box(0, 0.026, 0, w, 0.078, d, stone)
+    for (let i = -5; i <= 5; i++)
+      for (let j = -4; j <= 4; j++)
+        box(i * 1.85, 0.074, j * 1.85, 1.13, 0.012, 1.13, (i + j) % 2 ? accent : trim, 0, pi / 4, 0)
+    for (const side of [-1, 1])
+      for (let j = -d / 2 + 3; j < d / 2; j += 4) {
+        box(side * (w / 2 - 4), 0.55, j, 2, 1.1, 3.5, wood)
+        vase(side * (w / 2 - 4), 1.11, j, 0.4)
+      }
+  }
+  const rear = batch(g)
+  rear.name = k
+  picks.push(rear)
+  cut.push({ g, k, x, z, w, d, h, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
+}
+
 export function city(scene) {
   seed = 912
   const cut = [],
@@ -787,11 +909,6 @@ export function city(scene) {
     picks.push(m)
   }
   box(2, -0.66, 3, 54, 1.26, 86, 0xbc986f)
-  for (const { x, z, w, d, kind } of objects) {
-    if (!['house', 'basilica', 'temple'].includes(kind)) continue
-    box(x, 0.11, z, w, 0.19, d, trim)
-    box(x, 0.21, z, w - 0.18, 0.06, d - 0.18, stone)
-  }
   for (let j = -33; j <= 41; j++) {
     const z = j * 1.05
     for (let i = -13; i <= 13; i++) {
@@ -873,7 +990,35 @@ export function city(scene) {
     for (let j of [-1, 1])
       box(i * 0.77 - 3, 0.051, i * 0.41 - 1 + 1.46 * j, 0.91, 0.014, 0.14, 0xb56745, 0, -0.49)
   const ground = batch(scene)
+  ground.scale.set(5, 1, 5)
   ground.castShadow = false
+  const joints = surface((c, n) => {
+    c.fillStyle = '#e3cbac'
+    c.fillRect(0, 0, n, n)
+    for (let y = 0; y < 30; y++)
+      for (let x = -1; x < 17; x++) {
+        const u = (x + (y % 2) * 0.5) * 64,
+          v = y * 34.14
+        c.fillStyle = pick(['#fff4de', '#fff7e8', '#fff5e3', '#f7ecdc', '#fff9e9'])
+        c.fillRect(u + 1, v + 1, 63, 33)
+        c.fillStyle = '#ead5bc'
+        for (let i = 0; i < 7; i++) c.fillRect(u + rand() * 59, v + rand() * 31, rand() * 4, 1)
+      }
+  }, 1024)
+  joints.wrapS = joints.wrapT = T.RepeatWrapping
+  const vertices = ground.geometry.attributes.position,
+    uv = []
+  for (let i = 0; i < vertices.count; i++) uv.push(vertices.getX(i) / 6, vertices.getZ(i) / 6)
+  ground.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  ground.material = material.clone()
+  ground.material.map = joints
+  for (let side of [-1, 1]) {
+    for (let j = 0; j < 36; j++) {
+      box(side * 10, 0.057, j - 26, 0.56, 0.012, 0.99, brick)
+      box(side * 10, 0.066, j - 26, 0.27, 0.01, 0.27, ivory, 0, pi / 4)
+    }
+  }
+  batch(scene)
   const backdrop = []
   for (let j = -5; j <= 6; j++)
     for (let i = -4; i <= 4; i++) {
@@ -882,8 +1027,9 @@ export function city(scene) {
         kind: 'house',
         w: 8 + rand() * 2,
         d: 7 + rand() * 2,
-        x: i * 10,
-        z: j * 9,
+        x: i * 50,
+        size: 4,
+        z: j * 45,
         variant: i === 0 ? 0 : Math.floor(rand() * 3),
       })
     }
@@ -904,34 +1050,63 @@ export function city(scene) {
     const g = new T.Group()
     g.position.set(x, 0, z)
     scene.add(g)
+    if (venues[k]?.door) {
+      publicHall(g, o, scene, cut, picks)
+      continue
+    }
+    g.scale.setScalar(o.size)
+    if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
+    if (k === 'theatre') {
+      picks.push(theatre(g, scene, cut))
+      continue
+    }
     feature(g, o)
     const mesh = batch(g)
     mesh.geometry.computeBoundingBox()
-    const h = mesh.geometry.boundingBox.max.y
+    const h = mesh.geometry.boundingBox.max.y * g.scale.y
     if (s?.type === 'land') {
       mesh.name = k
       picks.push(mesh)
     } else if (s) pickable(k, g, w + 0.3, h, d + 0.3)
+
     if (!backdrop.includes(o) || (Math.abs(x) < 34 && Math.abs(z) < 55)) {
-      const shade = spot(scene, x, z, w * 1.68 + 1, d * 1.66 + 1)
+      const shade = spot(scene, x, z, o.width * 1.52 + 1, o.depth * 1.52 + 1)
       if (s) {
         mesh.material = material.clone()
         mesh.material.transparent = true
         mesh.material.forceSinglePass = true
       }
-      cut.push({ g, mesh, shade, x, z, w, d, h, k })
+      cut.push({ g, mesh, shade, x, z, w: o.width, d: o.depth, h, k })
     }
   }
-  for (const [x, z, X, Z] of [
-    [-9, -1, -2, -1],
-    [4, -7, 9, -7],
-    [-9, 7, -4, 7],
-    [8, 6, 12, 6],
-    [-24, -6, -17, -6],
-    [14, -6, 19, -6],
-    [-6, 15, 1, 15],
-    [-15, 0, -9, 0],
-  ]) {
+  for (const [i, zone] of zones.entries()) {
+    const g = new T.Group()
+    g.position.set(zone.x, 0, zone.z - 6)
+    for (const x of [-3, 3]) box(x, 2.1, 0, 0.13, 4.2, 0.13, wood)
+    box(0, 4, 0, 6.5, 0.14, 0.2, wood)
+    sign(g, zone.side ? 'MILO' : 'CLODIVS', 0, 3.26, 0.05, 6, 1.32)
+    batch(g)
+    scene.add(g)
+  }
+  const lanes = [
+    [-5, -10, 5, -10],
+    [2, -8, 10, -8],
+    [-1, -24, 10, -24],
+    [-14, -14, -10, -14],
+    [-12, 6, -7, 6],
+    [-12, -3, -5, -3],
+    [-6, -6, 7, -6],
+    [4, 7, 12, 7],
+    [-9, 9, 1, 9],
+    [5, -12, 12, -12],
+    [-7, -21, 3, -21],
+  ]
+  for (let i = 0; i < 230 && lanes.length < 43; i++) {
+    const x = Math.round(rand() * 220 - 110),
+      z = Math.round(rand() * 340 - 150)
+    if (Array.from({ length: 11 }, (_, i) => walkable(x + i, z)).every(Boolean)) lanes.push([x, z, x + 10, z])
+  }
+  for (const [x, z, X, Z] of lanes) {
     const a = person('citizen')
     a.g.scale.setScalar(0.84)
     scene.add(a.g)
@@ -976,8 +1151,8 @@ export function boats(scene) {
     for (let j = -3; j <= 3; j++)
       box(j * 0.337, 2.77, -1.93, 0.34, 1.57, 0.074, j % 2 ? ivory : i ? red : 0x188b91)
     batch(hull)
-    hull.scale.setScalar(i ? 1 : 0.77)
-    hull.position.set([-30, -28, -28][i], -0.32, [-5, 4, -13][i])
+    hull.scale.setScalar(i ? 2.2 : 1.8)
+    hull.position.set([-135, -132, -132][i], -0.32, [-25, 20, -65][i])
     fleet.push(hull)
   }
   return fleet

@@ -1,5 +1,3 @@
-import { distance } from './world.js'
-
 const rooms = [
   [
     'Apodyterium',
@@ -30,43 +28,32 @@ const rooms = [
   ],
 ]
 
-export function baths(s, view, { stop, close, display, save, btn, actions, hud, sound }) {
+export function baths(s, p, { travel, close, display, save, btn, actions, hud, sound }) {
   const el = document.createElement('div')
   el.id = 'baths'
   document.body.append(el)
-  let goal,
-    inspect = false,
-    last = ''
-  const room = () => Math.max(0, Math.min(3, Math.round(-s.bath.z / 7)))
+  let last = ''
   function sync() {
-    document.body.classList.toggle('inside', s.bath.inside)
-    if (!s.bath.inside) {
-      el.replaceChildren()
-      last = ''
-      return
-    }
-    const i = room(),
-      step = s.bath.step
-    const id = [i, step, !!goal].join()
-    if (last === id) return
-    last = id
-    el.innerHTML =
-      '<div id="chamber"><small>Balneum · ' +
-      (i + 1) +
-      ' / 4</small><br>' +
-      rooms[i][0] +
-      '</div>' +
-      '<div id="bathActions"><small>' +
-      rooms[i][1] +
-      ' · ' +
-      (step < 4 ? 'The double toll' : 'Tally settled') +
-      '</small>' +
-      actions(
-        (step < 4
-          ? btn(goal ? 'Stop' : step === i ? rooms[i][2] : 'Walk to ' + rooms[step][0], 'search', true)
-          : btn('Read the tally', 'search')) + btn('Leave baths', 'leave'),
-      ) +
-      '</div>'
+    const b = s.bath
+    b.inside = Math.abs(p.x - 85) < 12.6 && p.z <= 40 && p.z >= 10
+    b.z = Math.max(-23, Math.min(3, p.z - 35))
+    const i = Math.max(0, Math.min(3, Math.round((35 - p.z) / 7)))
+    const key = [b.inside, i, b.step].join()
+    if (last === key) return
+    last = key
+    document.body.classList.toggle('inside', b.inside)
+    el.innerHTML = b.inside
+      ? '<div id="chamber">' +
+        rooms[i][0] +
+        '</div><div id="bathActions">' +
+        btn(
+          b.step >= 4 ? 'Read tally' : i === b.step ? rooms[i][2] : 'Follow clue · ' + rooms[b.step][0],
+          'search',
+          true,
+        ) +
+        btn('Street', 'leave') +
+        '</div>'
+      : ''
   }
   function show() {
     const step = s.bath.step
@@ -101,75 +88,36 @@ export function baths(s, view, { stop, close, display, save, btn, actions, hud, 
         ),
     )
   }
+
+  function search() {
+    const i = s.bath.step
+    if (i >= 4) return show()
+    travel({ x: i % 2 ? 84 : 86, z: 35 - i * 7, inspect: true })
+  }
   function handle(a, k) {
+    if (!s.bath.inside) return false
     const b = s.bath
-    if (a === 'bathe') {
-      stop()
-      close()
-      b.inside = true
-      b.z = 1
-      b.x = 0
-      goal = null
-      view.enter()
-    } else if (!b.inside) return false
-    else if (a === 'leave') {
-      close()
-      b.inside = false
-      view.reset()
-    } else if (a === 'search') {
-      if (b.step >= 4) show()
-      else if (goal) goal = null
-      else {
-        goal = { x: b.step % 2 ? -0.77 : 0.77, z: -b.step * 7 }
-        inspect = true
-      }
-    } else if (a === 'trace') {
-      if (b.step >= 4 || room() !== b.step) return true
+    if (a === 'leave') travel({ x: 85, z: 45 })
+    else if (a === 'search') search()
+    else if (a === 'trace' && b.step < 4) {
       b.step = Number(k)
       close()
       sound([392, 494, 587])
-      if (b.step >= 4) {
-        if (b.step === 4) {
-          s.xp.Oratory += 24
-          s.bag.tonic = (s.bag.tonic || 0) + 2
-        } else {
-          s.gold += 20
-          s.xp.Streetwise += 16
-        }
-        show()
-        hud()
+      if (b.step === 4) {
+        s.xp.Oratory += 24
+        s.bag.tonic = (s.bag.tonic || 0) + 2
       }
+      if (b.step === 5) {
+        s.gold += 20
+        s.xp.Streetwise += 16
+      }
+      if (b.step >= 4) show()
+      save()
+      hud()
+      sync()
     } else return false
-    save()
-    sync()
     return true
   }
-  function tap(x, y) {
-    const q = view.paving(x, y)
-    if (!q) return
-    inspect = Math.abs(q.x) > 1.25 && Math.abs(q.z + 7 * s.bath.step) < 2.8 && s.bath.step < 4
-    goal = {
-      x: Math.max(-0.8, Math.min(0.8, q.x)),
-      z: inspect ? -7 * s.bath.step : Math.max(-21.55, Math.min(2.2, q.z)),
-    }
-    sync()
-  }
-  function draw(t, dt, paused) {
-    const b = s.bath
-    if (goal && !paused) {
-      const d = distance(b, goal)
-      const fraction = Math.min(1, (dt * 4.5) / (d || 0.001))
-      b.x += (goal.x - b.x) * fraction
-      b.z += (goal.z - b.z) * fraction
-      if (fraction === 1) {
-        goal = null
-        save()
-        if (inspect) show()
-      }
-    }
-    sync()
-    view.indoor(b, goal, t, dt)
-  }
   sync()
-  return { draw, handle, tap }
+  return { handle, sync, show, search }
 }
