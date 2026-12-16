@@ -1,6 +1,6 @@
 import { consume } from './game.js'
-import { turf, zones, route, distance, walkable } from './world.js'
-import { strike, fighter, interval, gangs } from './brawl.js'
+import { turf, zones, distance } from './world.js'
+import { strike, fighter, interval, gangs, approach } from './brawl.js'
 import { drop, collect, equipment, equip } from './kit.js'
 
 export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display }) {
@@ -29,23 +29,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   }
   function engage(e) {
     if (battle?.e === e) return
-    // Approach from the camera's left or right so both faces stay visible.
-    let destination,
-      best = Infinity
-    for (let dx = -1; dx <= 1; dx++)
-      for (let dz = -1; dz <= 1; dz++) {
-        const point = { x: e.x + dx, z: e.z + dz }
-        if ((!dx && !dz) || !walkable(point.x, point.z)) continue
-        if (dx && dz && (!walkable(e.x + dx, e.z) || !walkable(e.x, e.z + dz))) continue
-        const path = route(p, point)
-        if (!path) continue
-        const separation = Math.abs(dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw))
-        const cost = path.length + (loot(e) ? 0 : 8 * Math.max(0, 1 - separation))
-        if (cost < best) {
-          best = cost
-          destination = point
-        }
-      }
+    const destination = approach(p, e, view.yaw, loot(e))?.point
     if (!destination) return
     travel({
       ...destination,

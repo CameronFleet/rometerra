@@ -347,7 +347,7 @@ export function createView(canvas, state) {
       if (Math.hypot(p.x - s.x, p.z - s.z) < 3.3) turn(a, Math.atan2(p.x - s.x, p.z - s.z), dt)
       animate(a, t + s.x, dt, false)
     }
-    life.update(p, t, dt)
+    life.update(p, t, dt, !!(fight || enemy))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,

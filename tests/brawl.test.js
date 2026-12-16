@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { challenge, strike, tick, eat } from '../brawl.js'
+import { challenge, strike, tick, eat, approach } from '../brawl.js'
 import { fresh, restore } from '../game.js'
 import { won, settle, retreat } from '../streets.js'
 import { mission } from '../chronicle.js'
@@ -48,7 +48,7 @@ test('two reachable rivals at every combat stop, either approach, one reward', (
       assert.ok(challenge(s, p, angle), index + ' ' + angle)
       const b = s.watch.board
       for (const [i, e] of b.foes.entries()) {
-        const q = route(p, e).at(-2) || p
+        const q = approach(p, e, angle).point
         while (e.hp && b.hp && b.turn < 500) {
           const rolls = b.cooldown <= 1 ? [0.99, 0, 0.99] : []
           tick(s, q, i, () => rolls.shift() || 0)

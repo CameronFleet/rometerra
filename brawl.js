@@ -117,3 +117,27 @@ export function tick(s, p, target, random = Math.random) {
   })
   return events
 }
+
+export function approach(p, e, yaw, collecting = false) {
+  // Approach from the camera's left or right so both faces stay visible.
+  let destination,
+    pathTo,
+    best = Infinity
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dz = -1; dz <= 1; dz++) {
+      const point = { x: e.x + dx, z: e.z + dz }
+      if ((!dx && !dz) || !walkable(point.x, point.z)) continue
+      if (dx && dz && (!walkable(e.x + dx, e.z) || !walkable(e.x, e.z + dz))) continue
+      const path = route(p, point)
+      if (!path || path.some((q) => !distance(q, e))) continue
+      const separation = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw))
+      const cost = path.length + (collecting ? 0 : 8 * Math.max(0, 1 - separation))
+      if (cost < best) {
+        best = cost
+        destination = point
+        pathTo = path
+      }
+    }
+
+  if (destination) return { point: destination, path: pathTo }
+}

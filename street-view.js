@@ -1,4 +1,4 @@
-import { interval, gangs, challenge, tick, healItem, eat, fighter } from './brawl.js'
+import { interval, gangs, challenge, tick, healItem, eat, fighter, approach } from './brawl.js'
 import { route, distance, nearest } from './world.js'
 import { items } from './game.js'
 import { mission } from './chronicle.js'
@@ -67,12 +67,11 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
   function attack(i) {
     const e = b.foes[i]
     if (!e?.hp || finish) return
-    const path = route(p, e)
+    const path = approach(p, e, view.yaw)?.path ?? route(p, e)?.slice(0, -1)
     if (!path) return
-    path.pop()
     engaged = true
     target = i
-    walk(distance(p, e) <= 1.6 ? [] : path)
+    walk(path)
     const f = fighter(s)
     message.textContent = gangs[e.side] + ' · Max hit ' + f.hit + ' · Every ' + f.speed + ' ticks'
     refresh()

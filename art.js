@@ -1492,7 +1492,9 @@ function streetLife(scene, lanes) {
       return { x, y, z, i, m }
     }),
   )
-  function update(p, t, dt) {
+  let clearance = 0
+  function update(p, t, dt, fighting) {
+    clearance += (Number(fighting) - clearance) * (1 - Math.exp(-dt * 5))
     let count = 0
     for (const { a, pieces, batchList } of crowd) {
       let n = 0
@@ -1504,9 +1506,12 @@ function streetLife(scene, lanes) {
         const gap = (1 - T.MathUtils.smoothstep(dist, 0, 2.35)) * 1.04
         const x = q.px + gap * Math.cos(q.angle),
           z = q.pz - gap * Math.sin(q.angle)
+        // Bystanders step back as a fight starts, leaving room for both crews.
+        const side = Math.hypot(x - p.x, z - p.z)
+        const step = (clearance * Math.max(0, 4.6 - side)) / Math.max(0.25, side)
         const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69, 82))
         a.g.scale.setScalar(size)
-        a.g.position.set(x, 0.067, z)
+        a.g.position.set(x + step * (x - p.x), 0.067, z + step * (z - p.z))
         a.g.rotation.y = q.yaw
         q.phase += dt * 7.4 * q.speed
         const stride = Math.sin(q.phase) * 0.51 * q.speed
@@ -1514,7 +1519,7 @@ function streetLife(scene, lanes) {
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
         a.g.updateMatrixWorld(true)
         for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
-        contact.position.set(x, 0.069, z)
+        contact.position.set(a.g.position.x, 0.069, a.g.position.z)
         contact.scale.set(1.75 * size, 1.29 * size, 1)
         contact.updateMatrix()
         shadows.setMatrixAt(count++, contact.matrix)
