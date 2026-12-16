@@ -323,7 +323,7 @@ details summary {
   transition-delay: 1s;
   pointer-events: none !important;
 }
-#street em {
+:is(#street, #turf) em {
   text-align: center;
   z-index: 2;
   position: absolute;
@@ -354,7 +354,7 @@ details summary {
   animation: impact 1s ease-out forwards;
   pointer-events: none;
 }
-#street .miss {
+:is(#street, #turf) .miss {
   background: #354455;
 }
 @keyframes impact {
@@ -403,7 +403,7 @@ details summary {
 .mark span {
   font-weight: 650;
 }
-#street em {
+:is(#street, #turf) em {
   font-family: system-ui;
 }
 #places .action {
@@ -411,4 +411,28 @@ details summary {
 }
 #places {
   flex-wrap: wrap;
+}
+
+#turf {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#turf .mark {
+  width: 118px;
+  font-size: 12px;
+}
+#turf .mark[hidden] {
+  display: none;
+}
+#turf .purse span {
+  color: #ffdea3;
+  background: #222a2e;
+  padding: 6px;
+}
+#turf .Uncommon span {
+  color: #90f4cd;
+}
+#turf .Rare span {
+  color: #e7b8ff;
 }

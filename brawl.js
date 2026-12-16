@@ -1,3 +1,4 @@
+import { equipment } from './kit.js'
 import { level, has } from './game.js'
 import { mission } from './chronicle.js'
 import { distance, walkable, route } from './world.js'
@@ -15,9 +16,9 @@ export function strike(attacker, defender, random = Math.random) {
 export function fighter(s) {
   const lv = level(s.xp.Brawling)
   return {
-    accuracy: 15 + lv,
-    defence: 11 + lv,
-    hit: 4 + Math.floor(lv / 3) + Number(s.gear.includes('wraps')),
+    accuracy: 15 + lv + equipment[s.kit.weapon].accuracy,
+    defence: 11 + lv + equipment[s.kit.armour].defence,
+    hit: 4 + equipment[s.kit.weapon].hit + Math.floor(lv / 3) + Number(s.gear.includes('wraps')),
     speed: 3,
     max: 18 + lv + Math.min(6, s.watch.trust) + (s.gear.includes('pads') ? 7 : 0),
   }

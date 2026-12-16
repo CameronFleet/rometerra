@@ -1,4 +1,4 @@
-import { objects as lots, nodes as locations, sites, distance } from './world.js'
+import { zones, objects as lots, nodes as locations, sites, distance } from './world.js'
 const reduced = (q) => ({ ...q, x: q.x / 5, z: q.z / 5 })
 const nodes = locations.map(reduced)
 const objects = lots.map((o) => ({ ...reduced(o), w: o.width / 5, d: o.depth / 5 }))
@@ -7,6 +7,7 @@ export const layers = {
   People: ['talk', 'trade', 'orders'],
   Supplies: ['craft', 'gather'],
   Voices: ['voice'],
+  Rivals: [],
 }
 function show(canvas, id) {
   return !canvas.dataset.layer
@@ -79,14 +80,17 @@ const labels = {
 export function mapTarget(canvas, e) {
   const r = canvas.getBoundingClientRect(),
     p = { x: ((e.clientX - r.left) / r.width) * 60 - 33, z: ((e.clientY - r.top) / r.height) * 78 - 34 }
-  return (
+  if (canvas.dataset.layer === 'Rivals') {
+    const zone = zones.find((z) => distance(reduced(z), p) < 4)
+    if (zone) return { x: zone.x, z: zone.z + 7 }
+  }
+  const n =
     nodes.find((n) => {
       if (!show(canvas, n.id)) return false
       const [x, z] = spots[n.id]
       return Math.abs(x - p.x) < (labels[n.id] || n.name).length * 0.39 + 0.42 && Math.abs(z - p.z) < 1.01
-    }) ||
-    nodes.find((n) => show(canvas, n.id) && distance(n, p) < 1.38) || { x: p.x * 5, z: p.z * 5 }
-  )
+    }) || nodes.find((n) => show(canvas, n.id) && distance(n, p) < 1.38)
+  return n ? sites[n.id] : { x: p.x * 5, z: p.z * 5 }
 }
 export function draw(canvas, p, angle, target, path, large = false) {
   p = reduced(p)
@@ -167,6 +171,19 @@ export function draw(canvas, p, angle, target, path, large = false) {
     ])
       c.fillText(t, x, z)
   }
+  if (!large || canvas.dataset.layer === 'Rivals')
+    for (const zone of zones) {
+      const { x, z } = reduced(zone)
+      dot(x, z, 1.25, '#b43a2e')
+      c.fillStyle = 'white'
+      c.font = 'bold 1.8px system-ui'
+      c.fillText(zone.level, x, z)
+      if (large) {
+        rect(x, z + 3, 14, 3, '#42291eeb')
+        c.fillStyle = 'white'
+        c.fillText(zone.name, x, z + 3)
+      }
+    }
   for (const n of nodes) {
     if (!large && distance(n, p) > 15) continue
     const active = n.id === target

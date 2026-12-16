@@ -1,3 +1,4 @@
+import { newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
 import { sites, walkable, residents, nearest } from './world.js'
 export const items = {
@@ -74,6 +75,7 @@ export function fresh() {
     bag: {},
     xp: Object.fromEntries(Object.keys(skills).map((k) => [k, 0])),
     gear: [],
+    kit: newKit(),
     step: 0,
     choice: '',
     side: { nia: 0, rufus: 0 },
@@ -101,6 +103,7 @@ export function restore(raw, fallback = fresh()) {
       // A neighbour now occupies a formerly open save tile.
       if (Object.values(residents).some(([, x, z]) => s.x === x && s.z === z)) Object.assign(s, nearest(s))
     }
+    if (s.kit === undefined) s.kit = newKit()
     if (s.bath === undefined) s.bath = fresh().bath
     if (!s.cityScale) {
       s.cityScale = 5
@@ -153,6 +156,7 @@ export function restore(raw, fallback = fresh()) {
       typeof s.bag === 'object' &&
       Object.keys(s.xp).length === Object.keys(skills).length &&
       typeof s.sound === 'boolean' &&
+      validKit(s.kit) &&
       Array.isArray(s.gear) &&
       s.gear.every((k) => typeof k === 'string' && Object.hasOwn(upgrades, k)) &&
       !Array.isArray(s.bag) &&

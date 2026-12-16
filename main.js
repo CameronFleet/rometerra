@@ -1,3 +1,5 @@
+import { field } from './field.js'
+import { zones, zoneAt } from './world.js'
 import { baths } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
@@ -240,6 +242,7 @@ const duel = streetView(s, p, view, {
     path = steps
   },
 })
+const patrol = field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display })
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 function display(name, title, html, cls = '') {
@@ -278,6 +281,10 @@ function layer(name) {
         : go(n.id),
     )
     .join('')
+  if (name === 'Rivals')
+    $('.mobile-routes').innerHTML = zones
+      .map((z, i) => btn(z.name + ' · Lv ' + z.level + '–' + (z.level + 1), 'zone ' + i))
+      .join('')
   draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
 }
 function menu(name) {
@@ -287,6 +294,7 @@ function menu(name) {
       name,
       'Inventory',
       cash +
+        patrol.inventory() +
         (Object.keys(s.bag).length
           ? Object.entries(s.bag)
               .map(([k, n]) =>
@@ -299,7 +307,7 @@ function menu(name) {
               )
               .join('')
           : '<p>Your satchel is empty. Gather water from the fountain or harvest wheat in the gardens.</p>') +
-        '<h2>Equipment</h2>' +
+        '<h2>Market upgrades</h2>' +
         (s.gear.length
           ? s.gear.map((k) => row(k, upgrades[k][0], upgrades[k][2])).join('')
           : '<small>Titus sells permanent upgrades at the market.</small>') +
@@ -404,7 +412,7 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Tap the compass to reset.</p><p>The journal lets you switch between the feud and the grain investigation. Choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+      '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Tap the compass to reset.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -528,6 +536,7 @@ function talk(n) {
   display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
 }
 function stop() {
+  patrol.clear()
   planned = null
   document.body.classList.remove('moving')
   repeat = null
@@ -619,6 +628,7 @@ function backup() {
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if (patrol.handle(a, k)) return
   if (bath.handle(a, k)) return
   if (a === 'challenge') return duel.start()
   if (a === 'attack') return duel.attack(Number(k))
@@ -652,6 +662,10 @@ function act(value) {
       if (storage) location.reload()
       break
     }
+    case 'danger':
+      menu('Map')
+      layer('Rivals')
+      break
     case 'voices':
       menu('Map')
       layer('Voices')
@@ -763,6 +777,11 @@ document.addEventListener('click', (e) => {
 })
 let hold
 function examine(x, y) {
+  if (patrol.pick(x, y, true)) {
+    moved = true
+    feedback(x, y)
+    return
+  }
   const n = view.pick(x, y)
   if (!n) return
   moved = true
@@ -850,6 +869,7 @@ canvas.onpointerup = (e) => {
   if (!moved) {
     feedback(e.clientX, e.clientY)
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
+    if (patrol.pick(e.clientX, e.clientY)) return
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id) {
       let best = 25
@@ -932,6 +952,7 @@ function loop(t) {
     }
     if (!path.length && pending) arrive()
     if (duel.active()) duel.update(dt, path.length)
+    patrol.update(dt)
     if (work) {
       work.time += dt
       $('#progress i').style.width = Math.min(100, (100 * work.time) / work.duration) + '%'
@@ -948,9 +969,10 @@ function loop(t) {
     }
   }
   bath.sync()
-  view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null)
+  view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
+  patrol.position()
   if (duel.active()) duel.position()
-  const title = district(p.x, p.z)
+  const title = zoneAt(p)?.name || district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {

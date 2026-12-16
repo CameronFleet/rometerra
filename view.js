@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { city, person, spot, boats, balneum } from './art.js'
-import { sites } from './world.js'
+import { sites, turf } from './world.js'
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -28,7 +28,7 @@ export function createView(canvas, state) {
   function dress() {
     const yaw = hero?.g.rotation.y ?? 0.83
     if (hero) scene.remove(hero.g)
-    hero = person('hero', state.gear.includes('cloak'))
+    hero = person('hero', state.gear.includes('cloak'), state.kit)
     hero.g.rotation.y = yaw
     scene.add(hero.g)
   }
@@ -67,6 +67,21 @@ export function createView(canvas, state) {
     scene.add(m)
     return m
   }
+  const locals = turf.map((e) => {
+    const a = person(e.side ? 'milonian' : 'clodian', false, e.level >= 8 ? { weapon: 'prize' } : {})
+    a.g.scale.setScalar(0.91 + e.level * 0.017)
+    a.g.position.set(e.x, 0.07, e.z)
+    a.shade = spot(scene, e.x, e.z, 2, 1.5)
+    a.purse = new T.Mesh(
+      new T.DodecahedronGeometry(0.36),
+      new T.MeshStandardMaterial({ color: 0xeaa236, flatShading: true }),
+    )
+    a.purse.position.set(e.x, 0.4, e.z)
+    a.ring = ring(0.86, 0xffd361, 0.073)
+    a.ring.position.set(e.x, 0.095, e.z)
+    scene.add(a.g, a.purse)
+    return a
+  })
   const halo = ring(0.863, 0xffe278, 0.052),
     border = ring(0.923, 0xb87129, 0.018),
     goal = ring(0.58, 0xfff499, 0.085),
@@ -153,7 +168,7 @@ export function createView(canvas, state) {
       l.rotation.x += (angle - l.rotation.x) * blend
     })
   }
-  function render(p, path, selected, work, t, dt, target) {
+  function render(p, path, selected, work, t, dt, target, enemy) {
     const fight = target !== null ? state.watch.board : null
     const ease = 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
@@ -199,10 +214,10 @@ export function createView(canvas, state) {
         along > 0.6 &&
         offset < (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5 + margin &&
         o.h > near * Math.tan(tilt) + 0.59
-      const coversOpponent = fight?.foes.some((e) => {
+      const coversOpponent = (enemy ? [enemy] : fight?.foes)?.some((e) => {
         const along = (o.x - e.x) * sx + (o.z - e.z) * sz
         return (
-          e.hp &&
+          (e === enemy || e.hp) &&
           along > 0.5 &&
           Math.abs((o.x - e.x) * sz - (o.z - e.z) * sx) <
             (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5 + 0.6 &&
@@ -250,11 +265,23 @@ export function createView(canvas, state) {
     shadow.position.set(p.x, lift + 0.065, p.z)
     halo.position.set(p.x, lift + 0.079, p.z)
     border.position.set(p.x, lift + 0.078, p.z)
-    const aim = path[0] || work || fight?.foes[target]
+    const aim = path[0] || work || enemy || fight?.foes[target]
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
     hero.pace = state.gear.includes('sandals') ? 1.35 : 1
-    animate(hero, t, dt, path.length, work, !!fight)
+    animate(hero, t, dt, path.length, work, !!fight || !!enemy)
+    locals.forEach((a, i) => {
+      const e = turf[i],
+        d = state.kit.fallen[i]
+      a.g.visible = a.shade.visible = !d && !fight
+      a.ring.visible = a.purse.visible = !!d && !d.rest && !fight
+      if (Math.hypot(p.x - e.x, p.z - e.z) > 32) return
+      a.ring.scale.setScalar(1 + 0.1 * Math.sin(t * 4))
+      a.purse.rotation.y = t
+      if (!a.g.visible) return
+      turn(a, Math.atan2(p.x - e.x, p.z - e.z), dt)
+      animate(a, t + i, dt, false, false, true)
+    })
     rivals.forEach((a, i) => {
       const e = fight?.foes.find((e) => e.side === i)
       a.g.visible = a.shade.visible = !!e
@@ -313,6 +340,15 @@ export function createView(canvas, state) {
   return {
     render,
     paving,
+    punch(i, attack, damage) {
+      const a = locals[i]
+      if (attack) hero.swing = 1
+      else a.swing = 1
+      if (damage) {
+        if (attack) a.recoil = 1
+        else hero.recoil = 1
+      }
+    },
     blow(from, to, damage) {
       const who = (i) => (i === -1 ? hero : rivals[state.watch.board.foes[i].side])
       who(from).swing = 1
