@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { city, person, purse, spot, boats, balneum } from './art.js'
+import { vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf, walkable } from './world.js'
 export function createView(canvas, state) {
   const phone = innerWidth < 720
@@ -40,7 +40,8 @@ export function createView(canvas, state) {
   rooms.position.set(85, 0.07, 35)
   rooms.scale.set(2.9, 1.55, 1)
   scene.add(rooms)
-  const steam = balneum(rooms)
+  const steam = balneum(rooms),
+    vault = vaults(scene)
   const collector = person('porter')
   collector.g.position.set(86.8, 0.14, 12)
   scene.add(collector.g)
@@ -49,9 +50,9 @@ export function createView(canvas, state) {
     animate(collector, t, dt, false)
     steam.children.forEach((m, i) => {
       const phase = (t * 0.34 + i * 0.33) % 1
-      m.position.y = 1 + phase * 2
+      m.position.y = 0.9 + phase * 3
       m.scale.setScalar(1.2 + phase * 1.6)
-      m.material.opacity = 0.38 * Math.sin(phase * Math.PI)
+      m.material.opacity = 0.65 * Math.sin(phase * Math.PI)
     })
   }
   const rivals = ['clodian', 'milonian'].map((id) => {
@@ -213,16 +214,22 @@ export function createView(canvas, state) {
     const still = document.body.classList.contains('still')
     const ease = still ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
+    const fov = indoor ? 47 : 34
+    if (camera.fov !== fov) {
+      camera.fov += (fov - camera.fov) * ease
+      if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
+      camera.updateProjectionMatrix()
+    }
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     const wide = vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
-    tilt += (Math.max(indoor ? 0.78 : 0, pitch, wide * 0.975) - tilt) * ease
+    tilt += (Math.max(indoor ? 0.39 : 0, pitch, wide * 0.975) - tilt) * ease
     range += ((fight || enemy ? Math.min(zoom, 21) : zoom) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
-    scene.fog.near = dist + 14
-    scene.fog.far = dist + 73
+    scene.fog.near = dist + 26
+    scene.fog.far = dist + 265
     for (const [i, b] of fleet.entries()) {
-      b.visible = !i || !!state.choice
+      b.visible = i !== 2 || !!state.choice
       b.position.y = -0.32 + 0.055 * Math.cos(t * 1.6 + i)
       b.rotation.z = 0.045 * Math.sin(t + i)
       b.rotation.y = i === 0 ? 0.38 + 0.05 * Math.sin(t * 0.4) : 0.08
@@ -232,7 +239,7 @@ export function createView(canvas, state) {
       zoom = 25
       pitch = 0.275
     }
-    const look = new T.Vector3(p.x, vista?.height ?? 1.92 + wide * 6, p.z)
+    const look = new T.Vector3(p.x, indoor ? 3.65 : (vista?.height ?? 1.92 + wide * 6), p.z)
     if (vista?.ahead) look.z -= vista.ahead
     if (fight)
       for (const e of fight.foes) {
@@ -401,13 +408,14 @@ export function createView(canvas, state) {
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
       animate(a, t + s.x, dt, walking)
     }
-    life.update(p, t, dt, !!(fight || enemy))
+    life.update(p, t, dt, !!(fight || enemy), state.bath.step === 4)
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
-        r = 1.48 + f * 0.33
-      m.position.set(-5 + r * Math.sin(i * 2.4), 0.92 + f * (1 - f) * 1.28, 2 + r * Math.cos(i * 2.4))
+        r = 0.05 + f * 0.52
+      m.position.set(-5 + r * Math.sin(i * 2.4), 0.69 + f * (1 - f) * 0.44, 1.15 + r * Math.cos(i * 2.4))
     })
+    vault(p, t, dt, indoor, camera)
     mist(t, dt)
     initial = false
     renderer.render(scene, camera)

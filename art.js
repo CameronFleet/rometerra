@@ -110,23 +110,13 @@ const banner = surface((c, n) => {
   c.textAlign = 'center'
   c.fillText('SPQR', 128, 175)
   c.fillRect(32, 193, 192, 3)
-  for (let s of [-1, 1]) {
-    c.save()
-    c.translate(128, 85)
-    c.scale(s, 1)
-    for (let i = 0; i < 5; i++) {
+  for (const side of [-1, 1])
+    for (let j = 0; j < 7; j++) {
+      const a = 0.36 + j * 0.4
       c.beginPath()
-      c.moveTo(0, -20 + i * 6)
-      c.lineTo(101 - i * 12, -49 + i * 16)
-      c.lineTo(85 - i * 12, -30 + i * 15)
-      c.lineTo(0, 10 + i * 5)
+      c.ellipse(128 + side * 54 * Math.sin(a), 68 + 42 * Math.cos(a), 19, 8, side * (0.32 - a), 0, tau)
       c.fill()
     }
-    c.restore()
-  }
-  c.beginPath()
-  c.ellipse(128, 80, 15, 36, 0, 0, tau)
-  c.fill()
   c.fillRect(30, 223, 196, 7)
 })
 function flag(g, x, y, z, w = 1.25, h = 2.55) {
@@ -349,24 +339,18 @@ function stall(v) {
   vase(-1.6, 0, 1.51, 0.31)
 }
 function fountain() {
-  cyl(0, 0.12, 0, 2.32, 0.24, trim, 12)
-  cyl(0, 0.4, 0, 2.13, 0.58, stone)
-  cyl(0, 0.74, 0, 2.23, 0.18, ivory)
-  cyl(0, 0.85, 0, 1.96, 0.05, 0x2abfbf, 48)
-  cyl(0, 1.41, 0, 0.48, 1.23, stone, 12, 0.62)
-  cyl(0, 1.97, 0, 0.42, 0.38, ivory, 16, 2.7)
-  cyl(0, 2.2, 0, 1.2, 0.15, stone, 16)
-  cyl(0, 2.29, 0, 1.08, 0.06, 0x49d4cf, 24)
-  cyl(0, 2.52, 0, 0.24, 0.57, ivory)
-  rock(0, 2.9, 0, 0.33, 0.36, 0.33, gold)
-  for (let i = 0; i < 12; i++) {
-    const t = (i * tau) / 12
-    box(Math.sin(t) * 2.07, 0.824, Math.cos(t) * 2.07, 0.025, 0.022, 0.33, trim, 0, t)
-    for (let j = 0; j < 10; j++) {
-      let r = 1.05 + j * 0.056
-      rock(Math.sin(t) * r, 2.3 - j * j * 0.016, Math.cos(t) * r, 0.043, 0.075 + j * 0.011, 0.049, 0x99f5ee)
-    }
+  box(0, 0.32, 0, 4.24, 0.62, 3.44, trim)
+  box(0, 0.64, 0, 4, 0.08, 3.2, 0x279897)
+  for (const d of [-1, 1]) {
+    box(2 * d, 0.73, 0, 0.32, 0.48, 3.78, ivory)
+    box(0, 0.73, d * 1.72, 3.72, 0.48, 0.34, stone)
   }
+  box(0, 1.3, -1.68, 1.26, 1.84, 0.43, stone)
+  box(0, 2.22, -1.68, 1.48, 0.16, 0.62, ivory)
+  rock(0, 1.64, -1.41, 0.32, 0.32, 0.22, 0x947040)
+  cyl(0, 1.58, -1.12, 0.092, 0.48, gold, 10, 1, 0, 0, pi / 2)
+  cyl(0, 1.15, -0.89, 0.055, 0.88, 0x9ef5ed)
+  for (let i = -4; i <= 4; i++) box(i * 0.37, 0.69, 0.64 * Math.sin(i), 0.25, 0.02, 0.055, 0xb3eae3)
 }
 function feature(g, o) {
   const { kind: k, w, d, variant: v } = o
@@ -647,7 +631,7 @@ export function person(id, cloak = false, kit = {}) {
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [
       { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832 }[kit.armour] || ivory,
-      cloak ? 0x763197 : red,
+      cloak ? 0x763197 : 0x37767b,
       0x432321,
       0xe2925f,
     ],
@@ -693,7 +677,7 @@ export function person(id, cloak = false, kit = {}) {
     )
   if (woman) rock(0, 2.19, -0.32, 0.32, 0.36, 0.34, hair)
   if (id === 'titus' || id === 'gaius') rock(0, 1.64, 0.22, 0.35, 0.31, 0.26, hair)
-  if (main || woman) {
+  if (woman) {
     cyl(0, 2.097, 0, 0.46, 0.056, main ? gold : sash, 16)
     for (let i = -3; i <= 3; i++)
       rock(i * 0.12, 2.135, 0.437 - i * i * 0.019, 0.066, 0.11, 0.044, main ? gold : sash, i * 0.32)
@@ -737,9 +721,10 @@ export function person(id, cloak = false, kit = {}) {
     cyl(0, 1.02, 0.59, 0.405, 0.24, wood, 12, 1.24)
     for (let i = -2; i <= 2; i++) rock(i * 0.14, 1.16, 0.61, 0.1, 0.13, 0.11, i % 2 ? 0x733743 : 0x939b41)
   }
-  if (id === 'porter' || id === 'runner') {
+  if (main || id === 'porter' || id === 'runner') {
     box(0.12, 1.19, 0.37, 0.114, 0.83, 0.06, wood, -0.75)
-    box(-0.22, 0.88, 0.42, 0.39, 0.33, 0.19, 0x965131)
+    box(-0.22, 0.88, 0.42, 0.49, 0.39, 0.22, 0x965131)
+    box(-0.22, 0.99, 0.54, 0.51, 0.14, 0.035, 0xb97443)
     if (id === 'porter') vase(0, 0.83, -0.54, 0.31)
   }
   if (id === 'clodian' || id === 'milonian') {
@@ -785,7 +770,7 @@ function sign(g, text, x, y, z, width, height, graffiti = false) {
       c.lineWidth = 4
       c.strokeRect(5, 5, 502, 94)
     }
-    c.fillStyle = graffiti ? '#822419' : '#ffe0a7'
+    c.fillStyle = text === 'SATIS' ? '#fff7dc' : graffiti ? '#822419' : '#ffe0a7'
     c.font = graffiti ? 'italic bold 74px Georgia' : 'bold 64px Georgia'
     c.textAlign = 'center'
     c.fillText(text, 256, 76, 490)
@@ -946,7 +931,18 @@ function taberna(g, shop, scene, cut, picks) {
       }
     }
   }
-  roof(w + 1, d + 1, flats ? 16.16 : 10.16)
+  const base = flats ? 16.16 : 10.16
+  const floors = x > 57 && z < 42 && !temple ? (flats ? 1 : 2) : 0
+  for (let level = 0; level < floors; level++) {
+    const h = base + level * 3.86
+    box(0, h + 1.9, 0.36, w + 0.48, 3.87, d + 0.74, level ? 0xc08662 : 0xad6544)
+    box(0, h + 0.16, 0.87, w + 0.82, 0.32, d + 1.9, wood)
+    for (let j = -2; j <= 2; j++) {
+      box(j * 1.85, h + 1.89, d / 2 + 0.77, 0.9, 1.64, 0.14, dark)
+      box(j * 1.85, h + 1.12, d / 2 + 0.92, 1.24, 0.13, 0.52, trim)
+    }
+  }
+  roof(w + 1, d + 2, base + floors * 3.86)
   const mesh = batch(front)
   mesh.userData.shop = shop
   picks.push(mesh)
@@ -959,7 +955,7 @@ function taberna(g, shop, scene, cut, picks) {
     z,
     w,
     d,
-    h: flats ? 19 : 13,
+    h: base + 3 + floors * 3.86,
     shade: spot(scene, x, z + d / 2, w, 1),
   })
   for (const side of [-1, 1]) {
@@ -1001,12 +997,40 @@ function taberna(g, shop, scene, cut, picks) {
       box(j, 0.077, 1, 0.51, 0.012, 0.51, tint, 0, pi / 4)
     }
   }
+  if (item === 'bread') {
+    box(2.1, 1.69, -4.1, 2.6, 3.1, 1.2, brick)
+    rock(2.1, 1.92, -3.45, 0.81, 0.89, 0.23, dark)
+    for (let i = 0; i < 4; i++)
+      rock(1.66 + i * 0.29, 1.67, -3.19, 0.18, 0.23 + i * 0.061, 0.22, i % 2 ? gold : red)
+  }
+  if (inn || flats || (!item && !temple)) {
+    for (const x of [-3.4, 3.4]) {
+      cyl(x, 0.41, 0.52, 0.51, 0.8, wood)
+      cyl(x, 0.87, 0.52, 0.85, 0.15, trim)
+      vase(x, 0.96, 0.52, 0.26, brick)
+      box(x - 0.36, 0.975, 0.75, 0.39, 0.06, 0.36, ivory)
+    }
+  }
   const rear = batch(g)
   sign(g, shop.sign, 0, 3.66, -d / 2 + 0.35, 3.65, 0.84)
   const clerk = person(temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques')
   clerk.g.position.set(item ? -2.15 : 1.42, item ? 0.26 : 0.06, item ? -3.88 : -1.45)
   clerk.g.rotation.y = 0.46
   g.add(clerk.g)
+  clerk.g.position.y = item ? 0.7 : 0.09
+  clerk.g.position.z = item ? -3.46 : -1.72
+  workers.push({ a: clerk, x, z, job: shop.name })
+  if (inn || flats) {
+    const guest = person(inn ? 'veteran' : 'citizen')
+    guest.g.position.set(-2.36, 0.08, 0.64)
+    guest.g.rotation.y = -1.63
+    g.add(guest.g)
+    workers.push({ a: guest, x, z, job: 'guest' })
+  }
+  if (flats || inn) {
+    sign(front, 'SATIS', -3, 2.12, d / 2 + 0.35, 1.51, 0.61, true)
+    chalk.push(front.children.at(-1))
+  }
   rear.userData.shop = shop
   picks.push(rear)
   cut.push({ g, k: 'taberna', x, z, w, d, h: 5, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
@@ -1073,14 +1097,36 @@ function publicHall(g, o, scene, cut, picks) {
         vase(side * (w / 2 - 4), 1.11, j, 0.4)
       }
   }
+  if (!bath) {
+    for (const side of [-1, 1])
+      for (let j = -1; j <= 1; j++) {
+        const sx = side * (w / 2 - 6),
+          sz = j * 4
+        box(sx, 0.6, sz, 2.86, 1.16, 1.18, wood)
+        box(sx, 1.2, sz, 3, 0.11, 1.29, stone)
+        box(sx, 1.29, sz, 1.11, 0.04, 0.75, ivory)
+        for (let k = 0; k < 3; k++) cyl(sx + 0.8 + k * 0.13, 1.36, sz, 0.086, 0.87, trim, 8, 1, 0, 0, pi / 2)
+      }
+  }
   const rear = batch(g)
+  if (!bath)
+    for (const side of [-1, 1])
+      for (let j = -1; j <= 1; j++) {
+        const a = person(j ? 'citizen' : 'eques')
+        a.g.position.set(side * (w / 2 - 6), 0.1, j * 4 - 0.88)
+        g.add(a.g)
+        workers.push({ a, x, z, job: 'scribe' })
+      }
   rear.userData.hall = o
   rear.name = k
   picks.push(rear)
   cut.push({ g, k, x, z, w, d, h, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
 }
 
+const workers = [],
+  chalk = []
 export function city(scene) {
+  workers.length = chalk.length = 0
   seed = 912
   const cut = [],
     actors = {},
@@ -1106,7 +1152,27 @@ export function city(scene) {
         : path
           ? pick([0xd5b58f, 0xe8cda1, 0xdfbf94])
           : pick([0xf0d4ac, 0xe9cca4, 0xefd7b6, 0xf5dcb2, 0xe6c6a1])
-      box(x, 0.003, z, 1.915, 0.075, 1.022, c)
+      const lane = x > 11 && z < 9,
+        quay = x < -17
+      box(
+        x,
+        0.003,
+        z,
+        1.915,
+        0.075,
+        1.022,
+        lane
+          ? pick([0xb6886d, 0x986e58, 0x94756a])
+          : quay
+            ? 0xad957e
+            : !grass && Math.abs(x) < 7 && z < 5 && z > -9
+              ? ivory
+              : c,
+      )
+      if (lane)
+        for (let u = 0; u < 5; u++)
+          rock(x + rand() - 0.5, 0.048, z + rand() - 0.5, 0.062, 0.041, 0.048, pick([wood, trim, brick]))
+
       if (grass)
         for (let u = 0; u < 12; u++)
           rock(
@@ -1203,6 +1269,27 @@ export function city(scene) {
     }
   }
   batch(scene)
+  // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
+  for (let j = 0; j < 18; j++) {
+    const z = 39 + j * 2.28
+    for (let x of [-36, -24, 12, 34]) {
+      box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
+      for (let i = -3; i <= 3; i++) {
+        rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
+        rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
+      }
+    }
+    box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
+  }
+  for (let i = 0; i < 14; i++) {
+    const z = i * 6 - 22
+    cyl(-121, 1, z, 0.26, 2, wood)
+    for (let n = 0; n < 4; n++) cyl(-121, 1.4 + n * 0.09, z, 0.33, 0.07, trim)
+    for (let j = 0; j < 6; j++)
+      vase(-116 + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
+    box(-119, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
+  }
+  batch(scene)
   const backdrop = []
   for (let j = -5; j <= 6; j++)
     for (let i = -4; i <= 4; i++) {
@@ -1296,7 +1383,10 @@ export function city(scene) {
 // instanced draw for its costume rather than one draw per pedestrian.
 function streetLife(scene, lanes) {
   const street = (x, z) =>
-    walkable(x, z) && !shopAt({ x, z }) && !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
+    !(x > 72 && x < 98 && z > 9 && z < 41) &&
+    walkable(x, z) &&
+    !shopAt({ x, z }) &&
+    !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
   const carts = [],
     dogs = [],
     smoke = [],
@@ -1356,30 +1446,67 @@ function streetLife(scene, lanes) {
     }
     if (['oven', 'kiln', 'still'].includes(q.kind)) smoke.push([x, 3.1, z])
   }
-  // Wait to inspect a stall, then turn and retrace the lane.
-  const routes = lanes.map(([x, z, X, Z], i) => ({
+  // Each walk ends with an independent decision, biased towards side streets and home.
+  const routes = lanes.map(([x, z, X, Z]) => ({
     x,
     z,
     X,
     Z,
+    homeX: x,
+    homeZ: z,
     angle: Math.atan2(X - x, Z - z),
-    start: rand() * 46,
     walk: Math.hypot(X - x, Z - z) / (1.15 + rand() * 1.38),
-    rest: 1 + rand() * 4,
     height: 0.78 + rand() * 0.18,
     phase: rand() * 6,
+    progress: rand(),
   }))
-  function leg(q, t) {
-    const clock = (q.start + t) % (2 * (q.walk + q.rest)),
-      back = clock > q.walk + q.rest
-    const u = back ? clock - q.walk - q.rest : clock
-    const f = Math.min(1, u / q.walk),
-      v = back ? 1 - f : f
-    q.px = q.x + (q.X - q.x) * v
-    q.pz = q.z + (q.Z - q.z) * v
-    q.speed = T.MathUtils.smoothstep(u, 0, 0.23) * (1 - T.MathUtils.smoothstep(u, q.walk - 0.23, q.walk))
-    q.yaw =
-      q.angle + (back ? pi : 0) + pi * T.MathUtils.smoothstep(u, q.walk + q.rest - 0.67, q.walk + q.rest)
+  function wander(q, dt) {
+    q.progress += dt / q.walk
+    const f = Math.min(1, q.progress)
+    q.px = q.x + (q.X - q.x) * f
+    q.pz = q.z + (q.Z - q.z) * f
+    q.speed = Math.min(1, Math.min(f, 1 - f) * q.walk * 4)
+    q.yaw ??= q.angle
+    q.yaw += Math.atan2(Math.sin(q.angle - q.yaw), Math.cos(q.angle - q.yaw)) * Math.min(1, dt * 6)
+    if (f < 1) return
+    if (q.rest === undefined) q.rest = 0.28 + Math.random() ** 2 * 6
+    q.rest -= dt
+    if (q.rest > 0) return
+    q.rest = undefined
+    const options = []
+    for (const [dx, dz] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      let n = 0,
+        limit = 4 + Math.floor(Math.random() * 15)
+      while (n < limit) {
+        const x = q.X + dx * (n + 1),
+          z = q.Z + dz * (n + 1)
+        if (!street(x, z) || (q.cart && (!street(x + dz, z + dx) || !street(x - dz, z - dx)))) break
+        n++
+      }
+      if (n) {
+        const x = q.X + n * dx,
+          z = q.Z + n * dz
+        const score =
+          Math.random() * 15 +
+          n * 0.4 -
+          0.27 * Math.hypot(x - q.homeX, z - q.homeZ) -
+          ((q.X - q.x) * dx + (q.Z - q.z) * dz < 0 ? 12 : 0)
+        options.push({ x, z, score })
+      }
+    }
+    const best = options.sort((a, b) => b.score - a.score)[0] || { x: q.x, z: q.z }
+    q.x = q.X
+    q.z = q.Z
+    q.X = best.x
+    q.Z = best.z
+    q.angle = Math.atan2(q.X - q.x, q.Z - q.z)
+    q.walk = Math.max(0.5, Math.hypot(q.X - q.x, q.Z - q.z) / (1 + Math.random() * 1.53))
+    q.progress = 0
   }
   function instances(m, n) {
     const inst = new T.InstancedMesh(m.geometry, m.material, n)
@@ -1457,7 +1584,10 @@ function streetLife(scene, lanes) {
         wheels,
         shadow: spot(scene, x, z, kind ? 3 : 1.3, kind ? 3 : 0.83),
         angle: Math.atan2(X - x, Z - z),
-        start: rand() * 53,
+        homeX: x,
+        homeZ: z,
+        progress: rand(),
+        cart: !!kind,
         walk: Math.hypot(X - x, Z - z) / (kind ? 1.31 : 2.4),
         rest: kind ? 3 : 1.6,
         phase: 0,
@@ -1493,13 +1623,23 @@ function streetLife(scene, lanes) {
     }),
   )
   let clearance = 0
-  function update(p, t, dt, fighting) {
+  function update(p, t, dt, fighting, warned) {
+    for (const mark of chalk) mark.visible = warned
+    for (const { a, x, z, job } of workers) {
+      if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
+      const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
+      a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
+      a.body.rotation.y = 0.26 * Math.sin(u * 0.5)
+      a.limbs[0].rotation.x = -1.05 + 0.39 * Math.cos(u)
+      a.limbs[2].rotation.x = -0.92 + 0.35 * Math.cos(u + (job === 'Bakery' ? 0 : 1.9))
+      if (job === 'guest') a.limbs[0].rotation.x = -1.28 + 0.93 * Math.sin(u * 0.56)
+    }
     clearance += (Number(fighting) - clearance) * (1 - Math.exp(-dt * 5))
     let count = 0
     for (const { a, pieces, batchList } of crowd) {
       let n = 0
       for (const q of batchList) {
-        leg(q, t)
+        wander(q, dt)
         const dist = Math.hypot(q.px - p.x, q.pz - p.z)
         if (dist > 82) continue
         // Pass to one side of the courier.
@@ -1533,7 +1673,7 @@ function streetLife(scene, lanes) {
     shadows.count = count
     shadows.instanceMatrix.needsUpdate = true
     for (const q of animals) {
-      leg(q, t)
+      wander(q, dt)
       q.g.position.set(q.px, 0.07, q.pz)
       q.g.rotation.y = q.yaw
       q.shadow.position.set(q.px, 0.069, q.pz)
@@ -1645,7 +1785,7 @@ export function balneum(scene) {
       }
       box(x, 0.68, z - 3.5, 2.96, 1.34, 0.25, accent)
       box(x, 1.37, z - 3.5, 3.04, 0.19, 0.36, stone)
-      column(side * 1.5, z - 3.5, 0, 2.94, 0.175)
+
       for (let j = 0; j < 5; j++)
         box(side * (1.95 + j * 0.44), 1.02, z - 3.35, 0.26, 0.26, 0.039, stone, pi / 4)
       if (i === 0) {
@@ -1670,22 +1810,23 @@ export function balneum(scene) {
         for (let j = -2; j <= 2; j++)
           rock(x + j * 0.19, 1.1, z + Math.sin(j) * 0.22, 0.19, 0.19, 0.19, j % 2 ? red : gold)
       } else {
-        const water = i === 1 ? 0x289ea9 : 0x67b5ab
-        box(x, 0.36, z, 2.54, 0.69, 4.87, trim)
-        box(x, 0.72, z, 2.52, 0.08, 4.86, water)
+        const water = i === 1 ? 0x187baa : 0xc48c57
+        const base = i === 1 ? 0.12 : 0.71
+        box(x, base / 2, z, 2.54, base, 4.87, trim)
+        box(x, base, z, 2.52, 0.08, 4.86, water)
         for (let j of [-1, 1]) {
-          box(x + 1.22 * j, 0.79, z, 0.24, 0.25, 5.15, stone)
-          box(x, 0.79, z + j * 2.42, 2.2, 0.25, 0.31, stone)
+          box(x + 1.22 * j, base + 0.07, z, 0.24, 0.25, 5.15, stone)
+          box(x, base + 0.07, z + j * 2.42, 2.2, 0.25, 0.31, stone)
         }
         for (let j = 0; j < 29; j++)
           box(
             x + rand() * 1.39 - 0.7,
-            0.77,
+            base + 0.05,
             z + rand() * 4.34 - 2.17,
             0.1 + rand() * 0.6,
             0.014,
             0.047,
-            pick([0x96e4da, 0x4599a6, ivory]),
+            pick(i === 1 ? [0x96e4da, 0x4599a6, ivory] : [0xffcc83, ivory, trim]),
           )
         cyl(x, 1.09, z - 2.49, 0.22, 0.52, gold)
       }
@@ -1705,7 +1846,7 @@ export function balneum(scene) {
   })
   const steam = new T.Group()
   scene.add(steam)
-  for (const x of [-2.7, 2.7])
+  for (const x of [-2.7, -1.69, 1.69, 2.7])
     for (let j = 0; j < 8; j++) {
       const puff = new T.Sprite(
         new T.SpriteMaterial({ map: mist, color: 0xfff4d9, transparent: true, depthWrite: false }),
@@ -1714,4 +1855,129 @@ export function balneum(scene) {
       steam.add(puff)
     }
   return steam
+}
+// Barrel vault in independent bays. Cut the near bay back to its spring line.
+export function vaults(scene) {
+  const wing = new T.Group()
+  scene.add(wing)
+  wing.position.x = 85
+  scene = wing
+  const bays = [],
+    guests = [],
+    lights = []
+  for (let i = 0; i < 4; i++) {
+    const z = 35 - i * 7,
+      accent = [0x883b28, 0x096478, 0xd88327, 0xa2321b][i]
+    const group = new T.Group()
+    scene.add(group)
+    for (let side of [-1, 1]) {
+      for (let j = -5; j <= 5; j++) {
+        const a = (j * pi) / 11
+        box(
+          side * 8.54 + 3.52 * Math.sin(a),
+          5.8 + 3.52 * Math.cos(a),
+          3.26,
+          1.06,
+          0.61,
+          0.86,
+          j % 2 ? trim : stone,
+          -a,
+        )
+      }
+      column(side * 12, 3.32, 0.11, 6, 0.52)
+      box(side * 8.6, 9.34, 0, 7.9, 0.36, 7, accent)
+      box(side * 8.6, 9.01, 0, 7.96, 0.37, 7, trim)
+      column(side * 4.55, 3.32, 0.12, 6.4, 0.48)
+      for (let j = 0; j < 4; j++) cyl(side * 4.55, 0.98 + j * 0.32, 3.32, 0.51, 0.12, accent)
+      box(side * 4.55, 6.49, 0, 1.28, 0.34, 7, trim)
+      box(side * 4.55, 6.74, 0, 1.52, 0.15, 7, ivory)
+      for (let k = -2; k <= 2; k++) box(side * 4.55, 6.26, k * 1.34, 0.21, 0.25, 0.24, gold)
+    }
+    // Radiating brick courses, painted coffers and a central band of daylight.
+    for (let j = -12; j <= 12; j++) {
+      const a = (j * Math.PI) / 25
+      const voussoir = (r, t, w, h, d, c) => box(r * Math.sin(a), 6.65 + r * Math.cos(a), t, w, h, d, c, -a)
+      voussoir(4.66, 0, 0.613, 0.42, 7, j % 2 ? stone : ivory)
+      voussoir(4.59, 3.34, 0.574, 0.7, 0.42, j % 2 ? stone : trim)
+      voussoir(4.52, 3.59, 0.34, 0.31, 0.12, j % 2 ? accent : gold)
+      voussoir(4.46, -3.22, 0.58, 0.57, 0.68, j % 2 ? trim : ivory)
+      for (const t of [-1.84, 0.29, 2.42]) {
+        voussoir(4.398, t, 0.49, 0.11, 1.89, j === 0 ? gold : accent)
+        voussoir(4.33, t, 0.35, 0.052, 1.54, j === 0 ? ivory : trim)
+        voussoir(4.295, t, 0.18, 0.04, 0.19, gold)
+      }
+    }
+    batch(group, 0, 0, z).castShadow = false
+    bays.push({ group, z })
+    for (const side of [-1, 1]) {
+      for (let j = -1; j <= 1; j++) {
+        if ((j === side && i !== 1) || (!j && i === 2)) continue
+        const a = person(i === 0 ? (j ? 'porter' : 'citizen') : j ? 'arena' : side > 0 ? 'fuller' : 'citizen')
+        const x = side * (i === 0 ? 5.7 : i === 2 ? 5.53 : 5.51 + Math.abs(j) * 1.24)
+        const y = i === 1 ? -0.9 : i === 3 ? -0.18 : 0.14
+        a.g.position.set(x, y, z + j * 1.41)
+        a.g.rotation.y = -side * (1.35 + j * 0.58)
+        scene.add(a.g)
+        guests.push({ a, y, i, j })
+      }
+    }
+    const shaft = new T.Mesh(
+      new T.CylinderGeometry(0.42, 1.62, 10, 16, 1, true),
+      new T.MeshBasicMaterial({
+        color: 0xffedac,
+        transparent: true,
+        opacity: 0.104,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
+    )
+    shaft.rotation.z = -0.29
+    shaft.position.set(-0.55, 5, z)
+    scene.add(shaft)
+    lights.push(shaft)
+    if (i >= 2) {
+      const lamp = new T.PointLight(i === 2 ? 0xff9933 : 0xff6e30, 27, 10)
+      lamp.position.set(0, 3.6, z)
+      scene.add(lamp)
+      lights.push(lamp)
+    }
+  }
+  for (const side of [-1, 1]) {
+    box(side * 8.49, 7.55, 11.28, 8.22, 9.1, 0.23, 0x8c3422)
+    for (let n = 0; n < 4; n++) box(side * (5.61 + n * 1.98), 6.29, 11.48, 1.58, 4.86, 0.23, trim)
+  }
+  box(0, 16.9, 10.99, 29, 12, 0.22, 0xab6746)
+  for (let j = -4; j <= 4; j++) {
+    box(j * 3, 14.57, 11.17, 2.62, 6.5, 0.32, 0x215960)
+    box(j * 3, 14.26, 11.36, 1.48, 1.48, 0.11, trim, pi / 4)
+    box(j * 3, 14.26, 11.44, 1.21, 1.21, 0.1, 0x873322, pi / 4)
+  }
+  box(0, 11.23, 11.31, 29, 0.39, 0.5, stone)
+  box(0, 10.97, 11.34, 29, 0.14, 0.52, gold)
+  box(0, 6.38, 11.32, 8.12, 0.42, 0.34, gold)
+  // Sunlit lunette above the hot bath.
+  for (let j = -10; j <= 10; j++) {
+    const h = Math.sqrt(14.4 - (j * 0.355) ** 2)
+    box(j * 0.355, 6.45 + h / 2, 11.24, 0.328, h, 0.12, 0xffdf92)
+    box(j * 0.355, 6.45 + h, 11.38, 0.35, 0.24, 0.19, gold)
+  }
+  const endWall = batch(scene)
+  endWall.castShadow = false
+  return function (p, t, dt, indoor, camera) {
+    endWall.visible = indoor && camera.position.z > p.z
+    for (const { group, z } of bays) {
+      const behind = (z - p.z) * Math.sign(camera.position.z - p.z) > 3.48
+      group.visible = indoor && !behind
+    }
+    for (const l of lights) l.visible = indoor
+    for (const { a, y, i, j } of guests) {
+      a.g.visible = indoor
+      if (!indoor) continue
+      const f = t * 1.64 + i + j * 3 + a.g.position.x
+      a.g.position.y = y + (i % 2 ? 0.065 * Math.sin(f) : 0)
+      a.body.rotation.y = 0.32 * Math.sin(f * 0.42)
+      a.limbs[0].rotation.x = -1.24 + Math.cos(f) * 0.66
+      a.limbs[2].rotation.x = -1.04 + Math.sin(f) * 0.43
+    }
+  }
 }
