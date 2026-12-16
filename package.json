@@ -12,7 +12,8 @@
     "long": "node tests/long.js && FULL=1 node tests/phone.js",
     "webkit": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install webkit",
     "backup": "node tests/backup.js",
-    "tour": "node tests/tour.js"
+    "tour": "node tests/tour.js",
+    "build": "node build.js"
   },
   "dependencies": {
     "@fontsource/cinzel": "5.3.1",

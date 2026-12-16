@@ -5,18 +5,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('.', import.meta.url))
-const types = {
-  html: 'text/html',
-  js: 'text/javascript',
-  css: 'text/css',
-  woff2: 'font/woff2',
-  svg: 'image/svg+xml',
-}
-const publicFiles = new Set(
-  'index.html style.css phone.css main.js icons.js game.js streets.js chronicle.js campaign.js view.js art.js world.js map.js node_modules/three/build/three.module.js node_modules/three/build/three.core.js node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2 node_modules/@fontsource/lora/files/lora-latin-500-normal.woff2'.split(
-    ' ',
-  ),
-)
+import {types, publicFiles} from './files.js'
 const server = createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
