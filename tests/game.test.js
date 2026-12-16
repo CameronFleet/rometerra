@@ -43,3 +43,33 @@ test('speakers can be approached at all orbit angles',()=>{
  for(const a of nodes.filter(n=>['talk','trade'].includes(n.type)))for(let i=0;i<72;i++)
   assert.ok(route(fresh(),a,i*Math.PI/36),a.name+' at '+i*5+' degrees')
 })
+test('a working citizen can learn all recipes, complete both errands and cycle the board',()=>{
+ const s=fresh()
+ for(const k of ['water','grain','olives','clay','fish'])for(let i=0;i<12;i++)gather(s,k)
+ for(const [job,items] of Object.entries({
+  Cooking:['bread','bread','bread','stew','stew','stew','stew','feast'],
+  Pottery:['tablet','tablet','lamp','lamp','lamp','vase']
+ }))for(const k of items)assert.ok(craft(s,job,k),k)
+ for(const npc of ['nia','rufus']){
+  assert.ok(finish(s,npc,npc))
+  assert.ok(finish(s,npc,npc))
+  assert.equal(finish(s,npc,npc),false)
+ }
+ const first=task(s,'orders')[5]
+ for(let i=0;i<5;i++)assert.ok(finish(s,'board','orders'))
+ assert.deepEqual(task(s)[5],first)
+ for(const k of ['basket','sandals','cloak'])assert.ok(trade(s,k))
+ assert.deepEqual(restore(JSON.stringify(s)),s)
+})
+test('insufficient supplies never spend money, items or XP',()=>{
+ const s=fresh()
+ gather(s,'grain')
+ const before=structuredClone(s)
+ assert.equal(trade(s,'cloak'),false)
+ assert.equal(craft(s,'Cooking','bread'),false)
+ assert.equal(finish(s,'board','orders'),false)
+ assert.deepEqual(s,before)
+ assert.ok(trade(s,'grain'))
+ assert.equal(s.bag.grain,1)
+ assert.equal(s.gold,14)
+})

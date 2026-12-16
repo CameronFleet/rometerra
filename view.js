@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {city,person,spot} from './art.js'
+import {city,person,spot,boats} from './art.js'
 import {sites} from './world.js'
 export function createView(canvas,state){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
@@ -20,6 +20,7 @@ export function createView(canvas,state){
  sun.shadow.bias=-.00023;sun.shadow.normalBias=.033;sun.shadow.radius=2.3
  scene.add(sun,new T.HemisphereLight(0xe1ebff,0xffccd6,1.58))
  const {cut,actors,picks,walkers}=city(scene)
+ const fleet=boats(scene)
  let hero
  function dress(){
   const yaw=hero?.g.rotation.y??.83
@@ -73,6 +74,13 @@ export function createView(canvas,state){
  }
  function render(p,path,selected,work,t,dt){
   const dist=zoom*Math.max(1,Math.min(1.44,1/camera.aspect))
+  scene.fog.near=dist+4;scene.fog.far=dist+41
+  for(const [i,b] of fleet.entries()){
+   b.visible=!i||!!state.choice
+   b.position.y=-.32+.055*Math.cos(t*1.6+i)
+   b.rotation.z=.045*Math.sin(t+i)
+   b.rotation.y=i===0?.38+.05*Math.sin(t*.4):.08
+  }
   focus.lerp(new T.Vector3(p.x,1.92,p.z),1-Math.exp(-dt*9))
   const sx=Math.sin(yaw),sz=Math.cos(yaw)
   camera.position.set(sx*Math.cos(pitch),Math.sin(pitch),sz*Math.cos(pitch)).multiplyScalar(dist).add(focus)
@@ -82,7 +90,11 @@ export function createView(canvas,state){
    const near=along-(Math.abs(sx)*o.w+Math.abs(sz)*o.d)*.5
    const offset=Math.abs(dx*sz-dz*sx)
    const margin=o.k==='pine'?4.6:o.h>5?3.4:.61
-   o.g.visible=!!sites[o.k]||!(along>.6&&offset<(o.w*Math.abs(sz)+o.d*Math.abs(sx))*.5+margin&&o.h>near*Math.tan(pitch)+.59)
+   const blocks=along>.6&&offset<(o.w*Math.abs(sz)+o.d*Math.abs(sx))*.5+margin&&o.h>near*Math.tan(pitch)+.59
+   if(sites[o.k]){
+    o.mesh.material.opacity=blocks?.32:1
+    o.mesh.material.depthWrite=!blocks
+   }else o.g.visible=!blocks
   }
   hero.g.position.set(p.x,.07,p.z)
   shadow.position.set(p.x,.065,p.z)

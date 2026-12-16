@@ -381,7 +381,13 @@ export function city(scene){
   box(24.7,.23,i-20,.5,.55,.97,stone)
  }
  box(-35,-.44,0,20,.2,90,0x268e98)
- for(let i=0;i<540;i++)box(-25-rand()*16,-.33,rand()*60-30,.2+rand()*1.8,.02,.065,pick([0x52c5bf,0x56aca8,0x2c999d,0x8fddd2]))
+ box(-44,-.39,0,22,.9,100,0xcb996a)
+ box(12,-.56,0,74,1,100,0xe0b68b)
+ for(let i=-30;i<=30;i++){
+  box(-33.1,-.06,i*1.45,.51,.8,1.425,i%2?stone:trim)
+  if(i%4===0)cyl(-33.5,.27,i*1.45,.28,1.35,shadow,8)
+ }
+ for(let i=0;i<540;i++)box(-25-rand()*7.9,-.33,rand()*60-30,.2+rand()*1.8,.02,.065,pick([0x52c5bf,0x56aca8,0x2c999d,0x8fddd2]))
  const ground=batch(scene);ground.castShadow=false
  const backdrop=[]
  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
@@ -405,7 +411,12 @@ export function city(scene){
   if(s)pickable(k,g,w+.3,h,d+.3)
   if(!backdrop.includes(o)||Math.abs(x)<34&&Math.abs(z)<32){
     spot(scene,x,z,w*1.68+1,d*1.66+1)
-    cut.push({g,x,z,w,d,h,k})
+    if(s){
+     mesh.material=material.clone()
+     mesh.material.transparent=true
+     mesh.material.forceSinglePass=true
+    }
+    cut.push({g,mesh,x,z,w,d,h,k})
   }
  }
  for(const [x,z,X,Z] of [[-9,-1,-2,-1],[3,-7,9,-7],[-8,7,-6,7],[6,6,12,6],[-20,-7,-20,-1],[14,-6,20,-6],[3,15,3,19],[-15,0,-9,0]]){
@@ -414,4 +425,44 @@ export function city(scene){
   walkers.push({...a,x,z,X,Z})
  }
  return {cut,actors,picks,walkers}
+}
+
+// The ferryman's skiff stays in the river. Grain barges return with the ledger resolved.
+export function boats(scene){
+ const fleet=[]
+ for(let i=0;i<3;i++){
+  const hull=new T.Group()
+  scene.add(hull)
+  for(let j=-7;j<=7;j++){
+   const taper=1-j*j*.016
+   box(0,.14,j*.46,taper*2.47,.41,.48,wood)
+   for(const sign of [-1,1]){
+    box(sign*taper*1.22,.41+j*j*.006,j*.46,.15,.68,.51,i?red:0x295a56)
+    box(sign*taper*1.22,.78+j*j*.006,j*.46,.18,.081,.51,0xe9b56b)
+   }
+  }
+  for(let j of [-1,1]){
+   box(0,.84,j*2.4,1.57,.13,.6,shadow)
+   box(0,.87,j*3.36,.47,1.15,.18,wood)
+  }
+  if(i){
+   for(let x of [-.48,.48])for(let j=-2;j<=2;j++){
+    const z=j*.83
+    rock(x,.92,z,.51,.68,.5,0xe9bc79)
+    cyl(x,1.47,z,.18,.2,wood)
+    cyl(x,1.62,z,.16,.24,stone,8,1.6)
+   }
+  }else{
+   for(let z of [-1,0,1])box(0,.72,z,2.27,.16,.36,shadow)
+   vase(.12,.81,1,.39)
+  }
+  cyl(0,1.98,-1.93,.077,3.5,wood)
+  box(0,3.59,-1.96,2.59,.093,.092,wood)
+  for(let j=-3;j<=3;j++)box(j*.337,2.77,-1.93,.34,1.57,.074,j%2?ivory:(i?red:0x188b91))
+  batch(hull)
+  hull.scale.setScalar(i?1:.77)
+  hull.position.set([-30,-28,-32][i],-.32,[-5,4,10][i])
+  fleet.push(hull)
+ }
+ return fleet
 }

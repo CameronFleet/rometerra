@@ -8,6 +8,7 @@ const canvas=$('#world'),veil=$('#veil'),panel=$('section'),mini=$('#radar canva
 let s,storage=true
 try{s=restore(localStorage.getItem(saveKey))}catch{s=fresh();storage=false}
 const p={x:s.x,z:s.z}
+let repeat=null
 let path=[],pending=null,selected=null,work=null,page='',person=null,noticeTimer,audio
 let view
 try{view=createView(canvas,s)}catch(error){
@@ -69,7 +70,7 @@ function change(fn){
  const result=fn()
  if(!result)return false
  const up=Object.keys(xp).find(k=>level(xp[k])<level(s.xp[k]))
- const bonus=rank(s)>before?'Lucius reached level '+rank(s)+'!':up?up+' reached level '+level(s.xp[up])+'!':''
+ const bonus=[rank(s)>before?'Lucius reached level '+rank(s):'',up?up+' level '+level(s.xp[up]):''].filter(Boolean).join('  ·  ')
  if(bonus)log(result)
  notify(bonus||result);sound(bonus?[392,494,587,784]:[523,659],.46)
  save();hud();return true
@@ -98,7 +99,7 @@ function menu(name){
  }else if(name==='Skills'){
   display(name,'Lucius · Level '+rank(s),'<small>'+total(s)+' / '+60*rank(s)**2+' total XP to the next civic level</small>'+xpbar(total(s)/3)+Object.entries(skills).map(([k,desc])=>row(k,k+' · Level '+level(s.xp[k]),s.xp[k]+' / '+20*level(s.xp[k])**2+' XP'+xpbar(s.xp[k])+desc)).join('')+actions(go('oven')+go('kiln')+go('board')))
  }else if(name==='Map'){
-  display(name,'City map','<canvas id="city" width="1350" height="1100"></canvas><small>Select a name to interact or a street to walk there. North is up.</small>','wide')
+  display(name,'City map','<canvas id="city" width="1350" height="1100"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes">'+nodes.map(n=>go(n.id)).join('')+'</div>','wide')
   draw($('#city'),p,view.yaw,task(s)[0],path,true)
  }else if(name==='Journal'){
   let html=''
@@ -114,7 +115,7 @@ function menu(name){
   }
   display(name,'Quest journal',html)
  }else if(name==='Settings'){
-  display(name,'Via Sacra','<small>ROME  ·  JANUARY 49 BC</small><p>Pompey has fled the city. You are Lucius, a courier with a stake in the price of bread.</p><h2>How to play</h2><p>Click or tap to travel and interact. Drag to orbit. Scroll or pinch to zoom. Select the gold marker to meet your contact.</p><p>Open the journal for recipes and directions. Select a map label to walk straight to a destination.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Esc Close or stop</small><hr><small>'+(storage?'Progress saves automatically in this browser.':'Storage is blocked. Progress is temporary.')+'</small>'+actions(btn('Sound '+(s.sound?'on':'off'),'sound')+btn('Reset camera','reset')+btn('New game','new')))
+  display(name,'Via Sacra','<small>ROME  ·  JANUARY 49 BC</small><p>Pompey has fled the city. You are Lucius, a courier with a stake in the price of bread.</p><h2>How to play</h2><p>Click or tap to travel and interact. Drag to orbit. Scroll or pinch to zoom. Select the gold marker to meet your contact.</p><p>Open the journal for recipes and directions. Select a map label to walk straight to a destination.</p><small>I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>'+(storage?'Progress saves automatically in this browser.':'Storage is blocked. Progress is temporary.')+'</small>'+actions(btn('Sound '+(s.sound?'on':'off'),'sound')+btn('Reset camera','reset')+btn('New game','new')))
  }
 }
 const remarks={flavia:'A clerk is just a person who knows where the spare key is.',rufus:'Every road out of Rome is suddenly very popular.',nia:'Sixteen crossings yesterday. Not one passenger coming back.',gaius:'A dropped pot sings one clear note. That’s how I know when the apprentices are awake.',livia:'When the Senate sits late we sell out of honey cakes. Make of that what you will.'}
@@ -136,7 +137,17 @@ function talk(n){
   }
  }else{
   const opts=options(s,id)
-  if(!opts.length)html+='<p>“'+remarks[id]+'”</p>'+actions(btn('Farewell','close'))
+  if(s.choice){
+   const epilogue={
+    flavia:s.choice==='rufus'?'Someone got our grain back. Pity about the ledger.':'The senator’s taken to the back streets. People keep asking him about dolphins.',
+    livia:'The price of flour fell again. Look, I can afford to burn a loaf!',
+    gaius:'Someone asked me to cut a seal in the shape of a dolphin. I suggested a nice, honest turnip.',
+    nia:'Hear that? Ropes creaking. Grain boats, right here at my pier.',
+    rufus:s.choice==='rufus'?'The millers are paid and the senator owes us a favour. A good day’s work.':'You’ve made an enemy of a senator. I suppose there are plenty to spare.'
+   }
+   if(epilogue[id])html+='<p>“'+epilogue[id]+'”</p>'
+  }
+  if(!opts.length)html+=(s.choice?'':'<p>“'+remarks[id]+'”</p>')+actions(btn('Farewell','close'))
   for(const [key,t] of opts){
    html+='<h2>'+t[1]+'</h2><p>'+t[3]+'</p>'+(t[6]?'<small>Reward · '+t[6]+' denarii</small>':'')+actions(needs(t[5]||{}))+actions(btn(t[4],'finish '+key,true,has(s,t[5]||{}))+(s.track===key?'':btn('Track','track '+key)))
    if(s.step===6&&key==='main')html+='<p><small>This decides the fate of the ledger.</small></p>'+go(id==='flavia'?'rufus':'flavia')
@@ -145,6 +156,7 @@ function talk(n){
  display(id,name,html,n.type==='talk'?'dialogue':'')
 }
 function stop(){
+ repeat=null;$('#repeat').hidden=true
  path=[];pending=work=null;$('#progress').style.display='none'
 }
 function travel(dest){
@@ -158,7 +170,7 @@ function travel(dest){
  sound([295],.14)
 }
 function startWork(n,key){
- close()
+ close();stop()
  const making=n.type==='craft'
  work={...n,key,time:0,duration:making?1.15:Math.max(.55,1.7-.14*level(s.xp.Harvest))}
  const el=$('#progress')
@@ -177,6 +189,7 @@ function arrive(){
 function act(value){
  const [a,k]=value.split(' ')
  switch(a){
+ case 'again':if(repeat)startWork(repeat,repeat.key);break
  case 'close':close();break
  case 'reset':view.reset();close();break
  case 'in':view.zoom(-2.5);break
@@ -251,16 +264,19 @@ canvas.onwheel=e=>{e.preventDefault();view.zoom(e.deltaY*.018)}
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return
  const k=e.key.toUpperCase(),i=keys.indexOf(k)
- if(k==='ESCAPE'){if(page)close();else stop()}
+ if(k===' '&&repeat&&!page){e.preventDefault();act('again')}
+ else if(k==='ESCAPE'){if(page)close();else stop()}
  else if(i>=0&&!e.repeat){stop();const name=Object.keys(menus)[i];if(page===name)close();else menu(name)}
  else if(!page){
   if(k==='Q'||k==='E')view.orbit(k==='Q'?32:-32)
   if(k==='R')view.reset()
  }
 })
-let last=performance.now(),mapState=''
+let last=performance.now(),mapState='',paint=0
 function loop(t){
- const dt=Math.min(.12,(t-last)/1000);last=t
+ if(page&&t-paint<65){requestAnimationFrame(loop);return}
+ paint=t
+ const dt=Math.min(.16,(t-last)/1000);last=t
  if(!page){
   let remaining=dt*(s.gear.includes('sandals')?7.7:5.7)
   while(path.length&&remaining>0){
@@ -280,6 +296,11 @@ function loop(t){
     const n=work
     stop()
     change(()=>n.type==='craft'?craft(s,n.job,n.key):gather(s,n.key))
+    if(n.type==='gather'||has(s,recipes[n.job][n.key][1])){
+     repeat=n
+     $('#repeat').textContent=(n.type==='gather'?'Gather':'Make')+' again · '+items[n.key][0]
+     $('#repeat').hidden=false
+    }
    }
   }
  }

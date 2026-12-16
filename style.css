@@ -45,7 +45,7 @@ header{left:26px;top:26px}
 @keyframes float{50%{translate:0 -6px}}
 #tip,#progress,#notice{pointer-events:none;left:50%;z-index:3;border-radius:5px;text-align:center;white-space:nowrap}
 #tip{display:none;transform:translate(-50%,-110%);padding:9px 14px;font-size:14px;color:#ffdf92}
-#notice{bottom:136px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#20120ff0 12% 88%,transparent);color:#ffe09b;padding:13px 54px;opacity:0;transition:opacity .3s}
+#notice{bottom:172px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#20120ff0 12% 88%,transparent);color:#ffe09b;padding:13px 54px;opacity:0;transition:opacity .3s}
 #progress{display:none;transform:translateX(-50%);bottom:147px;width:230px;padding:9px 14px 4px}
 nav{bottom:27px;left:50%;transform:translateX(-50%);display:flex;border-radius:12px;padding:7px;gap:5px}
 nav button{width:68px;height:68px;background:linear-gradient(#624436,#342521);border:1px solid #a27748;border-radius:7px;position:relative;box-shadow:inset 0 0 0 2px #302018}
@@ -90,9 +90,16 @@ hr{border:0;height:1px;background:linear-gradient(90deg,#cda15a99,#cda15a33);mar
  #place{display:none}#radar{width:108px;top:18px;right:10px}
  nav{bottom:13px;gap:3px;padding:5px}nav button{width:55px;height:58px}nav button svg{width:34px;height:34px}nav button span{font-size:10px}
  #camera{right:11px;bottom:98px;gap:4px}#camera button{width:32px;height:32px}
- #notice,#progress{bottom:97px;font-size:13px}#notice{white-space:normal;width:96%;padding:9px 28px}
+ #notice,#progress{bottom:143px;font-size:13px}#notice{white-space:normal;width:96%;padding:9px 28px}
  section{padding:16px;font-size:14px}section.dialogue{margin-bottom:2vh}
  .action{font-size:13px;padding:8px 10px}
  #labels button{font-size:13px}
 }
 @media(max-height:560px){#camera{bottom:16px}#quest{margin-top:10px}#radar{width:90px}#place{display:none}}
+
+#repeat{position:fixed;bottom:122px;left:50%;translate:-50% 0;box-shadow:0 3px 9px #16090587;white-space:nowrap}
+#repeat[hidden]{display:none}
+@media(max-width:720px),(max-height:560px){#repeat{bottom:94px}}
+@media(max-height:440px){#notice{bottom:auto;top:12px}}
+@media(min-width:721px){.mobile-routes{display:none}}
+@media(max-width:720px){.balance{float:none;margin:0 0 10px}.mobile-routes button{flex:auto}}
