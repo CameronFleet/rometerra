@@ -638,6 +638,8 @@ export function person(id, cloak = false) {
   const main = id === 'hero',
     woman = ['flavia', 'nia', 'livia'].includes(id)
   const [cloth, sash, hair, skin] = {
+    clodian: [0xb22c1d, 0xf49044, 0x431f17, 0xbe7549],
+    milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [ivory, cloak ? 0x763197 : red, 0x432321, 0xe2925f],
     flavia: [ivory, 0x158987, 0x582622, 0xdb865b],
     nia: [0x257883, 0xf5af34, dark, 0x9b5435],
@@ -686,6 +688,11 @@ export function person(id, cloak = false) {
     for (let i = -3; i <= 3; i++)
       rock(i * 0.12, 2.135, 0.437 - i * i * 0.019, 0.066, 0.11, 0.044, main ? gold : sash, i * 0.32)
   }
+  if (id === 'clodian' || id === 'milonian') {
+    cyl(0, 2.08, 0, 0.48, 0.13, cloth, 12)
+    rock(0.42, 2, -0.15, 0.11, 0.21, 0.1, cloth, 0.3)
+    if (id === 'milonian') rock(0, 1.6, 0.24, 0.36, 0.35, 0.26, hair)
+  }
   batch(body)
   const limbs = []
   for (let s of [-1, 1]) {
@@ -700,6 +707,7 @@ export function person(id, cloak = false) {
     limbs.push(batch(g, s * 0.178, 0.66, 0))
   }
   g.scale.setScalar(main ? 1 : 0.92)
+  g.traverse((m) => (m.castShadow = false))
   return { g, body, limbs }
 }
 export function city(scene) {

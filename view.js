@@ -33,6 +33,12 @@ export function createView(canvas, state) {
     scene.add(hero.g)
   }
   dress()
+  const rivals = ['clodian', 'milonian'].map((id) => {
+    const a = person(id)
+    scene.add(a.g)
+    a.shade = spot(scene, 0, 0, 1.9, 1.4)
+    return a
+  })
   const shadow = spot(scene, 0, 0, 2.4, 1.7)
   function ring(r, c, thick) {
     const m = new T.Mesh(
@@ -72,7 +78,10 @@ export function createView(canvas, state) {
   let yaw = 0.39,
     pitch = 0.56,
     zoom = 24,
-    frame = 0
+    bearing = yaw,
+    tilt = pitch,
+    range = zoom,
+    facing = hero.g.rotation.y
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
@@ -81,6 +90,11 @@ export function createView(canvas, state) {
   }
   resize()
   addEventListener('resize', resize)
+  function paving(x, y) {
+    ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
+    const pt = ray.ray.intersectPlane(floor, new T.Vector3())
+    return pt && { x: pt.x, z: pt.z }
+  }
   function pick(x, y) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
     const hit = ray
@@ -94,21 +108,40 @@ export function createView(canvas, state) {
     const v = new T.Vector3(x, y, z).project(camera)
     return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2, v.z]
   }
-  function animate(a, t, walk, work = false) {
-    a.body.position.y = 0.025 * Math.sin(t * 2.5) + (walk ? 0.084 * Math.abs(Math.sin(t * 12)) : 0)
-    a.body.rotation.x = work ? 0.21 + 0.17 * Math.sin(t * 9) : 0
-    a.limbs.forEach(
-      (l, i) =>
-        (l.rotation.x =
-          work && i % 2 === 0
-            ? -1 + 0.52 * Math.sin(t * 9)
-            : walk
-              ? 0.53 * (i === 1 || i === 2 ? 1 : -1) * Math.sin(t * 12)
-              : -0.07),
-    )
+  function turn(a, angle, dt) {
+    const diff = angle - a.g.rotation.y
+    a.g.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 16))
   }
-  function render(p, path, selected, work, t, dt) {
-    const dist = zoom * Math.max(1, Math.min(1.44, 1 / camera.aspect))
+  function animate(a, t, dt, walk, work = false, guard = false) {
+    const blend = 1 - Math.exp(-dt * 15)
+    a.stride = (a.stride || 0) + ((walk ? 1 : 0) - (a.stride || 0)) * blend
+    a.swing = Math.max(0, (a.swing || 0) - dt * 2.35)
+    a.recoil = Math.max(0, (a.recoil || 0) - dt * 3)
+    const punch = Math.sin(a.swing * Math.PI),
+      flinch = Math.sin(a.recoil * Math.PI)
+    const step = Math.sin(t * 12) * a.stride
+    a.body.position.y = 0.022 * Math.sin(t * 2.5) + 0.073 * Math.abs(step)
+    a.body.rotation.x +=
+      ((work ? 0.21 + 0.17 * Math.sin(t * 9) : 0.26 * punch - 0.31 * flinch) - a.body.rotation.x) * blend
+    a.body.rotation.y = punch * 0.4
+    a.limbs.forEach((l, i) => {
+      const angle =
+        i % 2 === 0 && work
+          ? -1 + 0.52 * Math.sin(t * 9)
+          : i % 2 === 0 && guard && !walk
+            ? -0.72 - (i === 0 ? 1.2 : 0.33) * punch
+            : 0.53 * (i === 1 || i === 2 ? 1 : -1) * step - 0.07
+      l.rotation.x += (angle - l.rotation.x) * blend
+    })
+  }
+  function render(p, path, selected, work, t, dt, target) {
+    const fight = target !== null ? state.watch.board : null
+    const ease = 1 - Math.exp(-dt * 11)
+    const diff = yaw - bearing
+    bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
+    tilt += (pitch - tilt) * ease
+    range += ((fight ? Math.min(zoom, 21) : zoom) - range) * ease
+    const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 4
     scene.fog.far = dist + 41
     for (const [i, b] of fleet.entries()) {
@@ -118,10 +151,10 @@ export function createView(canvas, state) {
       b.rotation.y = i === 0 ? 0.38 + 0.05 * Math.sin(t * 0.4) : 0.08
     }
     focus.lerp(new T.Vector3(p.x, 1.92, p.z), 1 - Math.exp(-dt * 9))
-    const sx = Math.sin(yaw),
-      sz = Math.cos(yaw)
+    const sx = Math.sin(bearing),
+      sz = Math.cos(bearing)
     camera.position
-      .set(sx * Math.cos(pitch), Math.sin(pitch), sz * Math.cos(pitch))
+      .set(sx * Math.cos(tilt), Math.sin(tilt), sz * Math.cos(tilt))
       .multiplyScalar(dist)
       .add(focus)
     camera.lookAt(focus)
@@ -136,24 +169,49 @@ export function createView(canvas, state) {
       const blocks =
         along > 0.6 &&
         offset < (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5 + margin &&
-        o.h > near * Math.tan(pitch) + 0.59
-      if (sites[o.k]?.type === 'land') {
-        o.g.visible = !blocks
-      } else if (sites[o.k]) {
-        o.mesh.material.opacity = blocks && offset < 1.18 ? 0.26 : 1
-        o.mesh.material.depthWrite = o.mesh.material.opacity === 1
-      } else o.g.visible = !blocks
+        o.h > near * Math.tan(tilt) + 0.59
+      const obscure = blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18)
+      const opacity = obscure ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
+      const previous = o.mesh.material.opacity
+      const alpha = previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * 5)
+      if (previous !== alpha) {
+        if (!o.own) {
+          o.g.traverse((m) => {
+            if (m.material) {
+              m.material = m.material.clone()
+              m.material.transparent = true
+              m.material.forceSinglePass = true
+            }
+          })
+          o.own = true
+        }
+        o.g.visible = alpha > 0
+        o.g.traverse((m) => {
+          if (m.material) {
+            m.material.opacity = alpha
+            m.material.depthWrite = alpha === 1
+          }
+        })
+      }
     }
     hero.g.position.set(p.x, 0.07, p.z)
     shadow.position.set(p.x, 0.065, p.z)
     halo.position.set(p.x, 0.079, p.z)
     border.position.set(p.x, 0.078, p.z)
-    const target = path[0] || work
-    if (target) {
-      const a = Math.atan2(target.x - p.x, target.z - p.z) - hero.g.rotation.y
-      hero.g.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, 16 * dt)
-    }
-    animate(hero, t, path.length, work)
+    const aim = path[0] || work || fight?.foes[target]
+    if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
+    turn(hero, facing, dt)
+    animate(hero, t, dt, path.length, work, !!fight)
+    rivals.forEach((a, i) => {
+      const e = fight?.foes.find((e) => e.side === i)
+      a.g.visible = a.shade.visible = !!e
+      if (!e) return
+      a.g.position.set(e.x, 0.07, e.z)
+      a.shade.position.set(e.x, 0.065, e.z)
+      turn(a, Math.atan2(p.x - e.x, p.z - e.z), dt)
+      animate(a, t + i, dt, false, false, true)
+      a.g.rotation.x = e.hp ? 0 : Math.max(-1.42, a.g.rotation.x - dt * 3)
+    })
     goal.visible = !!path.length
     if (path.length) {
       const end = path.at(-1)
@@ -175,8 +233,8 @@ export function createView(canvas, state) {
     }
     for (const [id, a] of Object.entries(actors)) {
       const s = sites[id]
-      if (Math.hypot(p.x - s.x, p.z - s.z) < 3.3) a.g.rotation.y = Math.atan2(p.x - s.x, p.z - s.z)
-      animate(a, t + s.x, false)
+      if (Math.hypot(p.x - s.x, p.z - s.z) < 3.3) turn(a, Math.atan2(p.x - s.x, p.z - s.z), dt)
+      animate(a, t + s.x, dt, false)
     }
     walkers.forEach((a, i) => {
       const phase = t * 0.25 + i * 5.31,
@@ -185,8 +243,8 @@ export function createView(canvas, state) {
         z = a.z + u * (a.Z - a.z)
       a.g.position.set(x, 0.06, z)
       a.shade.position.set(x, 0.063, z)
-      a.g.rotation.y = Math.atan2(a.X - a.x, a.Z - a.z) + (Math.cos(phase) > 0 ? 0 : Math.PI)
-      animate(a, t * 0.58 + i, Math.abs(Math.cos(phase)) > 0.24)
+      turn(a, Math.atan2(a.X - a.x, a.Z - a.z) + (Math.cos(phase) > 0 ? 0 : Math.PI), dt)
+      animate(a, t * 0.58 + i, dt, Math.abs(Math.cos(phase)) > 0.24)
     })
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
@@ -194,11 +252,16 @@ export function createView(canvas, state) {
         r = 1.48 + f * 0.33
       m.position.set(-5 + r * Math.sin(i * 2.4), 0.92 + f * (1 - f) * 1.28, 2 + r * Math.cos(i * 2.4))
     })
-    if (frame++ % (phone ? 10 : 4) === 0) renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
   }
   return {
     render,
+    paving,
+    blow(from, to, damage) {
+      const who = (i) => (i === -1 ? hero : rivals[state.watch.board.foes[i].side])
+      who(from).swing = 1
+      if (damage) who(to).recoil = 1
+    },
     dress,
     screen,
     pick,
@@ -218,7 +281,7 @@ export function createView(canvas, state) {
           zoom = 32
         }
       }
-      hero.g.rotation.y = Math.atan2(n.x - p.x, n.z - p.z)
+      facing = Math.atan2(n.x - p.x, n.z - p.z)
     },
     get yaw() {
       return yaw

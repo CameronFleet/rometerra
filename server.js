@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('.', import.meta.url))
-import {types, publicFiles} from './files.js'
+import { types, publicFiles } from './files.js'
 const server = createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)

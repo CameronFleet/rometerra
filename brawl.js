@@ -1,0 +1,114 @@
+import { level, has } from './game.js'
+import { mission } from './chronicle.js'
+import { distance, walkable, route } from './world.js'
+
+export const interval = 0.6
+export const gangs = ['Clodius’s gang', 'Milo’s gang']
+
+// Each contestant rolls separately. Defender wins ties. Successful hits start at one.
+export function strike(attacker, defender, random = Math.random) {
+  const roll = (n) => Math.floor(random() * n)
+  if (roll(attacker.accuracy) <= roll(defender.defence)) return 0
+  return 1 + roll(attacker.hit)
+}
+
+export function fighter(s) {
+  const lv = level(s.xp.Brawling)
+  return {
+    accuracy: 15 + lv,
+    defence: 11 + lv,
+    hit: 4 + Math.floor(lv / 3) + Number(s.gear.includes('wraps')),
+    speed: 3,
+    max: 18 + lv + Math.min(6, s.watch.trust) + (s.gear.includes('pads') ? 7 : 0),
+  }
+}
+
+// Choose two clear pitches beside the mission approach. Prefer screen separation
+// and short, walkable approaches, even in the narrower lanes and on the island.
+export function pitches(p, yaw) {
+  const side = (q) => (q.x - p.x) * Math.cos(yaw) - (q.z - p.z) * Math.sin(yaw)
+  const score = (q, sign) => Math.abs(side(q) * sign - 3) * 2 + Math.abs(distance(p, q) - 3.4)
+  const cells = []
+  for (let x = p.x - 6; x <= p.x + 6; x++)
+    for (let z = p.z - 6; z <= p.z + 6; z++) {
+      if (!walkable(x, z) || distance(p, { x, z }) < 2.4) continue
+      cells.push({ x, z })
+    }
+  const chosen = []
+  for (const sign of [-1, 1]) {
+    cells.sort((a, b) => score(a, sign) - score(b, sign))
+    const q =
+      cells.find(
+        (c) =>
+          chosen.every((a) => distance(a, c) > 3 && Math.abs(side(a) - side(c)) > 1.6) &&
+          route(p, c)?.length <= 6,
+      ) || cells.find((c) => chosen.every((a) => distance(a, c) > 2) && route(p, c))
+    if (q) chosen.push(q)
+  }
+  return chosen
+}
+
+export function challenge(s, p, yaw) {
+  const m = mission(s)
+  if (!m || m.puzzle || s.watch.board || !has(s, m.need)) return false
+  const max = fighter(s).max
+  const foes = pitches(p, yaw).map((q, i) => {
+    const side = (i + m.index) % 2
+    const health = 7 + 2 * m.chapter + side * 2 + m.leg + (m.leg === 7 ? 4 : 0)
+    return { ...q, side, hp: health, max: health, cooldown: 2 + side }
+  })
+  if (foes.length !== 2) return false
+  s.watch.board = { foes, max, hp: max, turn: 0, cooldown: 1 }
+  s.track = 'watch'
+  return true
+}
+
+export function opponent(s, e) {
+  const c = mission(s).chapter
+  return {
+    speed: 3 + e.side,
+    accuracy: 10 + c,
+    defence: 8 + c + e.side * 2,
+    hit: 2 + e.side + Math.floor(c / 3),
+  }
+}
+export function healItem(s) {
+  const need = mission(s).need
+  return ['kit', 'salve', 'tonic', 'stew', 'bread'].find((k) => s.bag[k] > (need[k] || 0))
+}
+export function eat(s) {
+  const b = s.watch.board,
+    k = healItem(s)
+  if (!b?.foes || !k || !b.hp || b.hp >= b.max) return false
+  if (!--s.bag[k]) delete s.bag[k]
+  b.hp = Math.min(b.max, b.hp + { kit: 16, salve: 12, tonic: 8, stew: 7, bread: 4 }[k])
+  b.cooldown = Math.max(2, b.cooldown)
+  return true
+}
+
+export function tick(s, p, target, random = Math.random) {
+  const b = s.watch.board,
+    events = []
+  if (!b?.foes || !b.hp || !b.foes.some((e) => e.hp)) return events
+  const hero = fighter(s)
+  b.turn++
+  const e = b.foes[target]
+  if (b.cooldown > 0) b.cooldown--
+  if (e?.hp && distance(p, e) <= 1.6 && !b.cooldown) {
+    const damage = Math.min(e.hp, strike(hero, opponent(s, e), random))
+    e.hp -= damage
+    s.xp.Brawling += damage
+    b.cooldown = hero.speed
+    events.push({ from: -1, to: target, damage })
+  }
+  b.foes.forEach((enemy, i) => {
+    if (!enemy.hp || !b.hp || distance(p, enemy) > 1.6) return
+    if (--enemy.cooldown > 0) return
+    const rival = opponent(s, enemy)
+    const damage = Math.min(b.hp, strike(rival, hero, random))
+    b.hp -= damage
+    enemy.cooldown = rival.speed
+    events.push({ from: i, to: -1, damage })
+  })
+  return events
+}

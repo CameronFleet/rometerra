@@ -5,7 +5,7 @@ import { sites } from './world.js'
 import { icon } from './icons.js'
 
 const bulletins = [
-  'The Curia is emptying. A collector for Clodius’s old gang and men who ran with Milo are taking papers from departing households. Carry the warnings past both crews.',
+  'The Curia is emptying. Milo’s men killed Clodius three years ago. Milo is in exile. Now veterans of Clodius’s gang and Milo’s gang are seizing papers from departing households. Carry the warnings past both crews.',
   'At the Rostra a man shouts that Caesar is already at the gates. The rider knows better. Find him and the copies of his report.',
   'The consuls have gone south with Pompey. Many senators follow. A clerk needs you to retrieve the names left on the benches.',
   'The lock on the treasury bears a seal. Piece together the impression before a rumour empties the street.',
@@ -128,7 +128,7 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
   function card(m, here = false) {
     const b = s.watch.board,
       req = nextSupply(s, m.need)
-    const caption = here && !req ? (m.puzzle ? 'Restore seal' : 'Enter street') : nextLabel(s, m)
+    const caption = here && !req ? (m.puzzle ? 'Restore seal' : 'Plan on the board') : nextLabel(s, m)
     return (
       keyline(m) +
       '<h2>' +
@@ -139,7 +139,12 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
       (here ? '<p>' + report(m) + '</p>' : '') +
       (Object.keys(m.need).length ? '<small>Supplies for this stop</small>' + actions(needs(m.need)) : '') +
       actions(
-        btn(b ? 'Resume encounter' : caption, b ? 'resume' : here && !req ? 'enter' : 'guide', true) +
+        (here && !b && !req && !m.puzzle ? btn('Fight in the street', 'challenge', true) : '') +
+          btn(
+            b ? 'Resume encounter' : caption,
+            b ? 'resume' : here && !req ? 'enter' : 'guide',
+            !!b || !here || !!req || m.puzzle,
+          ) +
           btn('History', 'history'),
       )
     )
@@ -185,6 +190,7 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
       display('result', m.leg === 7 ? 'Your decision' : 'Street secured', out, 'dialogue')
       return
     }
+    if (b.foes) return close()
     const heal = ['kit', 'salve', 'tonic', 'stew', 'bread'].find((k) => s.bag[k] > (m.need[k] || 0))
     const stats = b.tiles
       ? '<span>Seal ' + connected(b).size + '/42</span><span>Hints ' + b.hints + '</span>'
@@ -269,7 +275,7 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
         display(
           'withdraw',
           'Leave this street?',
-          '<p>The board resets. You keep experience and unspent supplies.</p>' +
+          '<p>The encounter resets. You keep experience and unspent supplies.</p>' +
             actions(btn('Stay', 'resume', true) + btn('Leave', 'retire')),
         )
         break

@@ -1,3 +1,4 @@
+import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor } from './game.js'
@@ -120,6 +121,7 @@ function xpbar(xp) {
   return bar(xp - prev, 20 * lv * lv - prev)
 }
 function hud() {
+  duel.sync()
   const t = task(s)
   const m = mission(s)
   const watch = s.track === 'watch'
@@ -222,6 +224,19 @@ const needs = (cost) =>
         ' ↗</button>',
     )
     .join('')
+const duel = streetView(s, p, view, {
+  save,
+  stop,
+  close,
+  hud,
+  act,
+  sound,
+  notify,
+  walk: (steps) => {
+    stop()
+    path = steps
+  },
+})
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 function display(name, title, html, cls = '') {
   const y = page === name ? panel.scrollTop : 0
@@ -569,6 +584,9 @@ function backup() {
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if (a === 'challenge') return duel.start()
+  if (a === 'attack') return duel.attack(Number(k))
+  if (a === 'eat') return duel.snack()
   if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
   if (feud.handle(a, k)) return
   switch (a) {
@@ -732,7 +750,7 @@ canvas.onpointermove = (e) => {
       view.orbit(dx, dy)
       pointers.set(e.pointerId, [x, y])
     }
-  } else if (e.pointerType !== 'touch') {
+  } else if (e.pointerType !== 'touch' && !duel.active()) {
     const n = view.pick(x, y)
     canvas.style.cursor = n?.id ? 'pointer' : 'default'
     if (n?.id) {
@@ -759,6 +777,7 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId)
   if (!moved) {
+    if (duel.active()) return duel.tap(e.clientX, e.clientY)
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id) {
       let best = 25
@@ -787,11 +806,13 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.key.toUpperCase(),
     i = keys.indexOf(k)
+  if (duel.active() && k !== 'ESCAPE') return
   if (k === ' ' && repeat && !page) {
     e.preventDefault()
     act('again')
   } else if (k === 'ESCAPE') {
     if (page) close()
+    else if (duel.active()) act('withdraw')
     else stop()
   } else if (i >= 0 && !e.repeat) {
     stop()
@@ -829,6 +850,7 @@ function loop(t) {
       }
     }
     if (!path.length && pending) arrive()
+    if (duel.active()) duel.update(dt, path.length)
     if (work) {
       work.time += dt
       $('#progress i').style.width = Math.min(100, (100 * work.time) / work.duration) + '%'
@@ -844,7 +866,8 @@ function loop(t) {
       }
     }
   }
-  view.render(p, path, selected, work, t / 1000, dt)
+  view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null)
+  if (duel.active()) duel.position()
   const title = district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
   for (const el of $('#labels').children) {

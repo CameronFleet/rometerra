@@ -6,7 +6,7 @@ export const history = [
   ],
   [
     'The Appian Way · 52 BC',
-    'Clodius and Milo had used rival street gangs in Roman politics. Their parties met near Bovillae on the Appian Way in January 52 BC. Clodius was killed. His supporters burned his body in the Senate house, destroying the building. Cicero defended Milo, who was convicted and went into exile. The rival crews and their actions three years later are imagined.',
+    'Clodius and Milo had used rival street gangs in Roman politics. Their parties met near Bovillae on the Appian Way in January 52 BC. Milo’s men killed Clodius. His supporters burned his body in the Senate house, destroying the building. Cicero defended Milo, who was convicted and went into exile. The rival crews and their actions three years later are imagined.',
   ],
   [
     'Stone and timber',

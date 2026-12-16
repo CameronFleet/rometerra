@@ -319,6 +319,26 @@ export function ending(s) {
 }
 
 export function validBoard(b, m) {
+  if (b.foes) {
+    const health = (e) =>
+      count(e.max) && e.max > 0 && count(e.hp) && e.hp <= e.max && count(e.cooldown) && e.cooldown <= 4
+    return (
+      m &&
+      !m.puzzle &&
+      count(b.turn) &&
+      health(b) &&
+      Array.isArray(b.foes) &&
+      b.foes.length === 2 &&
+      b.foes.every(
+        (e) =>
+          health(e) &&
+          [0, 1].includes(e.side) &&
+          Number.isInteger(e.x) &&
+          Number.isInteger(e.z) &&
+          walkable(e.x, e.z),
+      )
+    )
+  }
   if (!m || !count(b.turn) || !count(b.at) || b.at > 41) return false
   const positions = (arr) => Array.isArray(arr) && arr.every((p) => count(p) && p < 42)
   if (typeof b.log !== 'string' || /[<>]/.test(b.log)) return false

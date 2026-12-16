@@ -111,6 +111,7 @@ export function start(s) {
   return true
 }
 export function won(b) {
+  if(b.foes) return b.foes.every(e=>e.hp===0)
   return b.tiles
     ? connected(b).size === 42
     : b.at === b.exit && !b.goals.length && (!b.clear || !b.enemies.length)
@@ -119,7 +120,7 @@ export function turn(s, input) {
   const w = s.watch,
     b = w.board,
     m = mission(s)
-  if (!b || !m || b.hp === 0 || won(b)) return false
+  if (!b || b.foes || !m || b.hp === 0 || won(b)) return false
   const p = Number(input)
   if (b.tiles) {
     if (input === 'hint') {
