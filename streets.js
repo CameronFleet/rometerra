@@ -163,10 +163,10 @@ export function turn(s, input) {
     b.enemies.sort((a, c) => walk(b.at, a.p, b.walls).length - walk(b.at, c.p, b.walls).length).shift()
     msgs.push('Bought safe passage')
   } else if (input === 'heal' && b.hp < b.max) {
-    const k = ['kit', 'salve', 'tonic', 'stew', 'bread'].find((k) => s.bag[k] > (m.need[k] || 0))
+    const k = ['kit', 'salve', 'tonic', 'feast', 'stew', 'bread'].find((k) => s.bag[k] > (m.need[k] || 0))
     if (!k) return false
     if (!--s.bag[k]) delete s.bag[k]
-    b.hp = Math.min(b.max, b.hp + { bread: 6, stew: 10, tonic: 9, salve: 16, kit: 30 }[k])
+    b.hp = Math.min(b.max, b.hp + { feast: 18, bread: 6, stew: 10, tonic: 9, salve: 16, kit: 30 }[k])
     msgs.push('Recovered')
   } else if (neighbors(b.at).includes(p) && !b.walls.includes(p)) {
     if (enemy) {

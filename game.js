@@ -76,6 +76,10 @@ export function fresh() {
     xp: Object.fromEntries(Object.keys(skills).map((k) => [k, 0])),
     gear: [],
     kit: newKit(),
+    running: true,
+    pin: '',
+    meal: 0,
+    laurel: 0,
     step: 0,
     choice: '',
     side: { nia: 0, rufus: 0 },
@@ -103,6 +107,20 @@ export function restore(raw, fallback = fresh()) {
       // A neighbour now occupies a formerly open save tile.
       if (Object.values(residents).some(([, x, z]) => s.x === x && s.z === z)) Object.assign(s, nearest(s))
     }
+    s.running ??= true
+    s.pin ??= ''
+    s.meal ??= 0
+    s.laurel ??= 0
+    if (
+      typeof s.running !== 'boolean' ||
+      typeof s.pin !== 'string' ||
+      (s.pin && !Object.hasOwn(items, s.pin)) ||
+      !count(s.meal) ||
+      s.meal > 12 ||
+      !count(s.laurel) ||
+      s.laurel > 8
+    )
+      return fallback
     if (s.kit === undefined) s.kit = newKit()
     if (s.bath === undefined) s.bath = fresh().bath
     if (!s.cityScale) {
@@ -183,7 +201,8 @@ function spend(s, cost) {
   for (const [k, v] of Object.entries(cost)) add(s, k, -v)
 }
 export function gather(s, key) {
-  const n = s.gear.includes('basket') ? 4 : 2
+  const n = (s.gear.includes('basket') ? 4 : 2) + Number(s.laurel > 0)
+  if (s.laurel) s.laurel--
   add(s, key, n)
   s.xp.Harvest += 10
   return '+' + n + ' ' + items[key][0] + '  ·  +10 Harvest XP'
@@ -408,4 +427,48 @@ export function nextSupply(s, cost) {
     }
     return nextSupply(s, parts) || [workshop[job], k]
   }
+}
+
+export const healing = { bread: 4, stew: 7, feast: 12, tonic: 8, salve: 12, kit: 16 }
+export function spare(s, k) {
+  return (s.bag[k] || 0) > (mission(s)?.need?.[k] || 0)
+}
+export function consume(s, k, battle) {
+  if (!healing[k] || !spare(s, k)) return false
+  if (battle) {
+    if (!battle.hp || battle.hp >= battle.you.max) return false
+    const n = Math.min(battle.you.max - battle.hp, healing[k])
+    battle.hp += n
+    add(s, k, -1)
+    return '+' + n + ' HP'
+  }
+  const bonus = Math.min(12, healing[k])
+  if (s.meal >= bonus) return false
+  s.meal = bonus
+  add(s, k, -1)
+  return '+' + bonus + ' HP for your next brawl'
+}
+export function visitHome(s, name) {
+  if (name === 'Tavern') {
+    if (s.gold < 12) return false
+    s.gold -= 12
+    add(s, 'stew', 1)
+    return 'Fish stew · −12 denarii'
+  }
+  if (name === 'Temple' && spare(s, 'lamp') && !s.laurel) {
+    add(s, 'lamp', -1)
+    s.laurel = 8
+    return 'Laurel token · +1 on the next eight harvests'
+  }
+  if (name === 'Insula' && spare(s, 'band')) {
+    add(s, 'band', -1)
+    s.xp.Oratory += 12
+    return 'The tenants thank you · +12 Oratory XP'
+  }
+  if (name === 'Domus' && spare(s, 'vase')) {
+    add(s, 'vase', -1)
+    s.gold += 52
+    return 'The patron pays 52 denarii'
+  }
+  return false
 }

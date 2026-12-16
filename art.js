@@ -890,6 +890,10 @@ function theatre(g, scene, cut, picks) {
 function taberna(g, shop, scene, cut, picks) {
   const { x, z, w, d, item } = shop
   const accent = { bread: brick, olives: 0x43775a, fish: 0x236583, herbs: wine }[item]
+  const temple = shop.name === 'Temple',
+    inn = shop.name === 'Tavern',
+    flats = shop.name === 'Insula'
+  const tint = accent ?? (temple ? wine : inn ? brick : flats ? 0x37636a : 0x325666)
   const front = new T.Group()
   front.position.copy(g.position)
   scene.add(front)
@@ -897,7 +901,7 @@ function taberna(g, shop, scene, cut, picks) {
   for (const side of [-1, 1]) {
     const u = side * (w / 4 + 1)
     box(u, 2.6, d / 2, w / 2 - 2, 5.2, 0.62, stone)
-    box(u, 0.65, d / 2, w / 2 - 2, 1.3, 0.66, accent)
+    box(u, 0.65, d / 2, w / 2 - 2, 1.3, 0.66, tint)
     column(side * 2.34, d / 2 + 0.3, 0, 4.65, 0.31)
     vase(side * 3.23, 0, d / 2 + 0.56, 0.52)
   }
@@ -908,13 +912,29 @@ function taberna(g, shop, scene, cut, picks) {
     box(2 * i, 6.52, d / 2 + 0.11, 1.4, 0.16, 0.5, ivory)
     for (const side of [-1, 1]) box(i * 2 + side * 0.61, 7.55, d / 2 + 0.18, 0.34, 1.92, 0.22, wood)
   }
-  for (let j = -4; j <= 4; j++) {
-    const color = j % 2 ? ivory : accent
-    box(j * 0.69, 4.33, d / 2 + 0.95, 0.7, 0.14, 2, color, 0, 0, 0.24)
-    box(j * 0.69, 3.88, d / 2 + 1.91, 0.7, 0.52, 0.12, color)
-  }
+  if (temple) {
+    for (const side of [-1, 1]) {
+      column(side * 2.65, d / 2 + 0.81, 0, 9.4, 0.42)
+      box(side * w * 0.25, 10.96, d / 2 + 0.77, w * 0.58, 0.38, 1, ivory, -side * 0.36)
+    }
+    box(0, 9.66, d / 2 + 0.75, w + 1, 0.56, 1.38, ivory)
+    cyl(0, 10.76, d / 2 + 0.69, 0.68, 0.21, gold, 12, 1, 0, 0, pi / 2)
+  } else if (flats) {
+    box(0, 13, 0, w, 6, d, 0xe6ae78)
+    for (let j = -2; j <= 2; j++) box(j * 1.63, 13, d / 2, 0.82, 1.8, 0.15, wood)
+    box(0, 11.86, d / 2 + 0.68, w, 0.2, 1.65, wood)
+    for (let i = 0; i < 13; i++) box(((i - 6) * w) / 13, 12.44, d / 2 + 1.42, 0.1, 1.17, 0.16, wood)
+    box(0, 13, d / 2 + 1.42, w, 0.12, 0.16, wood)
+  } else if (!item && !inn) {
+    for (const side of [-1, 1]) flag(front, side * 3.1, 6.92, d / 2 + 0.53, 1.7, 3.25)
+  } else
+    for (let j = -4; j <= 4; j++) {
+      const color = j % 2 ? ivory : tint
+      box(j * 0.69, 4.33, d / 2 + 0.95, 0.7, 0.14, 2, color, 0, 0, 0.24)
+      box(j * 0.69, 3.88, d / 2 + 1.91, 0.7, 0.52, 0.12, color)
+    }
   sign(front, shop.sign, 0, 5.81, d / 2 + 0.26, 4.6, 1.03)
-  roof(w + 1, d + 1, 10.16)
+  roof(w + 1, d + 1, flats ? 16.16 : 10.16)
   const mesh = batch(front)
   mesh.userData.shop = shop
   picks.push(mesh)
@@ -924,30 +944,55 @@ function taberna(g, shop, scene, cut, picks) {
     mesh,
     door: true,
     x,
-    z: z + d / 2,
+    z,
     w,
-    d: 1,
-    h: 12,
+    d,
+    h: flats ? 19 : 13,
     shade: spot(scene, x, z + d / 2, w, 1),
   })
   for (const side of [-1, 1]) {
     box((side * w) / 2, 2.4, 0, 0.48, 4.8, d, stone)
-    box((side * w) / 2, 0.84, 0, 0.54, 1.68, d, accent)
+    box((side * w) / 2, 0.84, 0, 0.54, 1.68, d, tint)
   }
-  box(0, 2.4, -d / 2, w, 4.8, 0.6, accent)
+  box(0, 2.4, -d / 2, w, 4.8, 0.6, tint)
   box(0, 0.02, 0, w, 0.093, d, ivory)
-  box(0, 0.62, -2.8, w - 1, 1.24, 1.5, accent)
-  box(0, 1.25, -2.8, w - 0.84, 0.23, 1.68, stone)
-  for (let j = -4; j <= 4; j++) {
-    if (item === 'bread') rock(j, 1.55, -2.62, 0.47, 0.23, 0.42, 0xdf9447)
-    else if (item === 'fish') rock(j, 1.49, -2.71, 0.32, 0.16, 0.57, 0x78a5ad, 0, 0.35)
-    else vase(j, 1.36, -2.7, 0.36, j % 2 ? brick : trim)
-    box(j, 0.077, 1, 0.51, 0.012, 0.51, accent, 0, pi / 4)
+  if (!item) {
+    for (let j = -3; j <= 3; j++) box(j, 0.083, 1, 0.55, 0.03, 0.55, tint, 0, pi / 4)
+    if (temple) {
+      for (const side of [-1, 1]) {
+        column(side * 3, -2.92, 0, 4.4, 0.37)
+        vase(side * 2.4, 0, -2.54, 0.56)
+      }
+      box(0, 0.68, -2.95, 2.4, 1.36, 1.45, stone)
+      box(0, 1.4, -2.95, 2.7, 0.2, 1.72, gold)
+      cyl(0, 2.2, -2.95, 0.49, 1.46, ivory, 10, 0.72)
+      rock(0, 3.17, -2.95, 0.46, 0.49, 0.46, ivory)
+    } else {
+      for (const side of [-1, 1]) {
+        box(side * 2.54, 0.46, -2.95, 2.64, 0.92, 1.48, wood)
+        box(side * 2.54, 0.98, -2.95, 2.79, 0.22, 1.58, inn ? trim : flats ? ivory : wine)
+        if (inn) for (let j = -1; j < 2; j++) vase(side * 2.54 + j * 0.79, 1.1, -2.95, 0.31)
+        else rock(side * 3.4, 1.19, -2.95, 0.54, 0.31, 0.66, stone)
+      }
+      if (!flats && !inn) {
+        box(0, 0.13, -3, 1.94, 0.25, 1.7, trim)
+        box(0, 0.26, -3, 1.7, 0.04, 1.46, 0x37a6a6)
+      }
+    }
+  } else {
+    box(0, 0.62, -2.8, w - 1, 1.24, 1.5, tint)
+    box(0, 1.25, -2.8, w - 0.84, 0.23, 1.68, stone)
+    for (let j = -4; j <= 4; j++) {
+      if (item === 'bread') rock(j, 1.55, -2.62, 0.47, 0.23, 0.42, 0xdf9447)
+      else if (item === 'fish') rock(j, 1.49, -2.71, 0.32, 0.16, 0.57, 0x78a5ad, 0, 0.35)
+      else vase(j, 1.36, -2.7, 0.36, j % 2 ? brick : trim)
+      box(j, 0.077, 1, 0.51, 0.012, 0.51, tint, 0, pi / 4)
+    }
   }
   const rear = batch(g)
   sign(g, shop.sign, 0, 3.66, -d / 2 + 0.35, 3.65, 0.84)
-  const clerk = person('citizen')
-  clerk.g.position.set(-2.15, 0.26, -3.88)
+  const clerk = person(temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques')
+  clerk.g.position.set(item ? -2.15 : 1.42, item ? 0.26 : 0.06, item ? -3.88 : -1.45)
   clerk.g.rotation.y = 0.46
   g.add(clerk.g)
   rear.userData.shop = shop
@@ -983,9 +1028,9 @@ function publicHall(g, o, scene, cut, picks) {
     g: front,
     k,
     x,
-    z: z + d / 2,
+    z,
     w,
-    d: 2,
+    d,
     h: h + 6,
     shade: spot(scene, x, z + d / 2, w, 3),
     mesh,

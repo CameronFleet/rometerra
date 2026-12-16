@@ -11,7 +11,7 @@ export function createView(canvas, state) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xafd8df)
   scene.fog = new T.Fog(0xf6d8ba, 28, 65)
-  const camera = new T.PerspectiveCamera(34, 1, 0.24, 195)
+  const camera = new T.PerspectiveCamera(34, 1, 0.24, 295)
   const sun = new T.DirectionalLight(0xffedce, 2.47)
   sun.position.set(-172, 285, 130)
   sun.castShadow = true
@@ -187,7 +187,8 @@ export function createView(canvas, state) {
     const indoor = state.bath.inside
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
-    tilt += ((indoor ? Math.max(0.78, pitch) : pitch) - tilt) * ease
+    const wide = vista || fight ? 0 : T.MathUtils.smoothstep(zoom, 32, 82)
+    tilt += (Math.max(indoor ? 0.78 : 0, pitch, wide * 1.08) - tilt) * ease
     range += ((fight ? Math.min(zoom, 21) : zoom) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 14
@@ -203,7 +204,7 @@ export function createView(canvas, state) {
       zoom = 25
       pitch = 0.275
     }
-    const look = new T.Vector3(p.x, vista?.height ?? 1.92, p.z)
+    const look = new T.Vector3(p.x, vista?.height ?? 1.92 + wide * 6, p.z)
     if (vista?.ahead) look.z -= vista.ahead
     if (fight)
       for (const e of fight.foes) {
@@ -226,13 +227,18 @@ export function createView(canvas, state) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
-      const near = along - (Math.abs(sx) * o.w + Math.abs(sz) * o.d) * 0.5
       const offset = Math.abs(dx * sz - dz * sx)
-      const margin = o.k === 'pine' ? 4.6 : o.h > 5 ? 3.4 : 0.61
+      // Clip the ray from eye level to the camera against the footprint.
+      const pad = o.k === 'pine' ? 3.2 : 1.05
+      const ax = (dx - Math.sign(sx || 1) * (o.w / 2 + pad)) / (sx || 1e-8)
+      const az = (dz - Math.sign(sz || 1) * (o.d / 2 + pad)) / (sz || 1e-8)
+      const enter = Math.max(0, ax, az)
+      const exit = Math.min(
+        ax + (o.w + pad * 2) / Math.abs(sx || 1e-8),
+        az + (o.d + pad * 2) / Math.abs(sz || 1e-8),
+      )
       const blocks =
-        along > 0.6 &&
-        offset < (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5 + margin &&
-        o.h > near * Math.tan(tilt) + 0.59
+        along > 0 && enter < exit && enter < dist * Math.cos(tilt) && o.h > enter * Math.tan(tilt) + 0.65
       const coversOpponent = (enemy ? [enemy] : fight?.foes)?.some((e) => {
         const along = (o.x - e.x) * sx + (o.z - e.z) * sz
         return (
@@ -246,7 +252,7 @@ export function createView(canvas, state) {
       const obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
       const hide = o.door
-        ? (Math.abs(dx) < o.w / 2 + 1 && dz > -1.35) || blocks
+        ? (Math.abs(dx) < o.w / 2 && Math.abs(dz) < o.d / 2 + 0.55) || blocks
         : o.shell
           ? blocks && (Math.abs(dx) > o.w / 2 || Math.abs(dz) > o.d / 2 || sz < 0.25)
           : obscure
@@ -428,7 +434,7 @@ export function createView(canvas, state) {
     },
     zoom(d) {
       vista = null
-      zoom = T.MathUtils.clamp(zoom + d, 12, 61)
+      zoom = T.MathUtils.clamp(zoom + d, 12, 86)
     },
     reset() {
       vista = null

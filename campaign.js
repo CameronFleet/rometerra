@@ -201,7 +201,7 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
       return
     }
     if (b.foes) return close()
-    const heal = ['kit', 'salve', 'tonic', 'stew', 'bread'].find((k) => s.bag[k] > (m.need[k] || 0))
+    const heal = ['kit', 'salve', 'tonic', 'feast', 'stew', 'bread'].find((k) => s.bag[k] > (m.need[k] || 0))
     const stats = b.tiles
       ? '<span>Seal ' + connected(b).size + '/42</span><span>Hints ' + b.hints + '</span>'
       : '<span>♥ ' +

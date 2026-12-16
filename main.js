@@ -4,7 +4,7 @@ import { baths } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
-import { nextSupply, source, jobFor } from './game.js'
+import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
 import { createView } from './view.js'
 import { sites, route, distance, district, nearest, nodes, residents } from './world.js'
 import {
@@ -62,7 +62,10 @@ function shopSync() {
   if (shop !== nearby) {
     nearby = shop
     counter.hidden = !shop
-    if (shop) counter.textContent = 'Buy ' + items[shop.item][0] + ' · ' + shopPrice(shop.item) + ' d'
+    if (shop)
+      counter.textContent = !shop.item
+        ? shop.job
+        : 'Buy ' + items[shop.item][0] + ' · ' + shopPrice(shop.item) + ' d'
   }
 }
 let planned = null
@@ -680,6 +683,18 @@ function act(value) {
       break
     case 'buy': {
       if (!nearby) return
+      if (!nearby.item) {
+        if (!change(() => visitHome(s, nearby.name)))
+          notify(
+            nearby.name === 'Tavern'
+              ? 'Bring 12 denarii'
+              : nearby.name === 'Temple' && s.laurel
+                ? 'Laurel active · ' + s.laurel + ' harvests'
+                : 'Bring a spare ' +
+                  { Domus: 'painted vase', Insula: 'linen band', Temple: 'lamp' }[nearby.name],
+          )
+        return
+      }
       const item = nearby.item,
         cost = shopPrice(item)
       if (s.gold < cost) return notify('You need ' + cost + ' denarii.')

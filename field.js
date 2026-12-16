@@ -1,3 +1,4 @@
+import { consume } from './game.js'
 import { turf, zones, route, distance, walkable } from './world.js'
 import { strike, fighter, interval, gangs } from './brawl.js'
 import { drop, collect, equipment, equip } from './kit.js'
@@ -61,6 +62,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           return
         }
         const you = fighter(s)
+        s.meal = 0
+        save()
+        hud()
         const max = 4 + 2 * e.level
         battle = {
           e,
@@ -237,6 +241,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     return true
   }
   return {
+    snack(k) {
+      return consume(s, k, battle)
+    },
     position,
     handle,
     pick,

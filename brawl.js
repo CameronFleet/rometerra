@@ -1,5 +1,5 @@
 import { equipment } from './kit.js'
-import { level, has } from './game.js'
+import { level, has, healing } from './game.js'
 import { mission } from './chronicle.js'
 import { distance, walkable, route } from './world.js'
 
@@ -20,7 +20,7 @@ export function fighter(s) {
     defence: 11 + lv + equipment[s.kit.armour].defence,
     hit: 4 + equipment[s.kit.weapon].hit + Math.floor(lv / 3) + Number(s.gear.includes('wraps')),
     speed: 3,
-    max: 18 + lv + Math.min(6, s.watch.trust) + (s.gear.includes('pads') ? 7 : 0),
+    max: 18 + s.meal + lv + Math.min(6, s.watch.trust) + (s.gear.includes('pads') ? 7 : 0),
   }
 }
 
@@ -62,6 +62,7 @@ export function challenge(s, p, yaw) {
     return { ...q, side, hp: health, max: health, cooldown: 2 + side }
   })
   if (foes.length !== 2) return false
+  s.meal = 0
   s.watch.board = { foes, max, hp: max, turn: 0, cooldown: 1 }
   s.track = 'watch'
   return true
@@ -78,14 +79,14 @@ export function opponent(s, e) {
 }
 export function healItem(s) {
   const need = mission(s).need
-  return ['kit', 'salve', 'tonic', 'stew', 'bread'].find((k) => s.bag[k] > (need[k] || 0))
+  return ['kit', 'salve', 'tonic', 'feast', 'stew', 'bread'].find((k) => s.bag[k] > (need[k] || 0))
 }
 export function eat(s) {
   const b = s.watch.board,
     k = healItem(s)
   if (!b?.foes || !k || !b.hp || b.hp >= b.max) return false
   if (!--s.bag[k]) delete s.bag[k]
-  b.hp = Math.min(b.max, b.hp + { kit: 16, salve: 12, tonic: 8, stew: 7, bread: 4 }[k])
+  b.hp = Math.min(b.max, b.hp + healing[k])
   b.cooldown = Math.max(2, b.cooldown)
   return true
 }

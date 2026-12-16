@@ -470,6 +470,13 @@ export function freeLot(x, z, w, d, gap = 2) {
   )
 }
 export const shops = []
+const houses = [
+  ['INSVLA', 'Insula', 'Give a linen band to the tenants · 12 Oratory XP'],
+  ['DOMVS', 'Domus', 'Deliver a painted vase · 52 denarii'],
+  ['CAUPONA', 'Tavern', 'Order fish stew · 12 denarii'],
+  ['AEDES', 'Temple', 'Offer a lamp · Laurel token'],
+]
+let residential = 0
 const stock = [
   ['PANIS', 'Bakery', 'bread'],
   ['OLEVM', 'Oil merchant', 'olives'],
@@ -481,8 +488,10 @@ function infill(kind, x, z, w, d, variant, gap) {
   if (!freeLot(x, z, w, d, gap)) return
   objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
-  if (kind === 'house' && w >= 11 && d >= 9 && Math.abs(z) < 150) {
-    const [sign, name, item] = stock[shops.length % stock.length]
+  if (kind === 'house' && z + d / 2 < 209) {
+    const home = w < 11 || d < 9 || Math.abs(z) >= 150
+    const [sign, name, value] = home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
+    const item = home ? null : value
     const shop = {
       x,
       z,
@@ -492,7 +501,7 @@ function infill(kind, x, z, w, d, variant, gap) {
       name,
       item,
       type: 'shop',
-      job: 'Walk through the striped doorway to buy supplies.',
+      job: home ? value : 'Walk through the striped doorway to buy supplies.',
     }
     shops.push(shop)
     objects.at(-1).shop = shop
