@@ -364,120 +364,174 @@ function feature(g, o) {
       temple(g)
       break
     case 'curia':
-      house(5.5,5,0)
-      for(let i=-2;i<=2;i++)box(0,.15*(3-i),2.6-.15*i,5.7,.26,1.1,stone)
-      for(let x of [-2,2])flag(g,x,5,2.63,1,2.6)
+      house(5.5, 5, 0)
+      for (let i = -2; i <= 2; i++) box(0, 0.15 * (3 - i), 2.6 - 0.15 * i, 5.7, 0.26, 1.1, stone)
+      for (let x of [-2, 2]) flag(g, x, 5, 2.63, 1, 2.6)
       break
     case 'rostra':
-      for(let i=0;i<4;i++)box(0,.18+i*.33,-i*.12,3.6-i*.2,.36,2-i*.15,stone)
-      for(let x of [-1,0,1]){
-        box(x,.87,.72,.42,.39,.81,0x996433)
-        rock(x,1.13,1.12,.19,.44,.21,gold)
+      for (let i = 0; i < 4; i++) box(0, 0.18 + i * 0.33, -i * 0.12, 3.6 - i * 0.2, 0.36, 2 - i * 0.15, stone)
+      for (let x of [-1, 0, 1]) {
+        box(x, 0.87, 0.72, 0.42, 0.39, 0.81, 0x996433)
+        rock(x, 1.13, 1.12, 0.19, 0.44, 0.21, gold)
       }
       break
-    case 'aemilia':case 'works':
-      box(0,.22,0,w,.45,d,stone)
-      for(let x=-3;x<=3;x+=1.5){
-        if(k==='aemilia')column(x,1.4,.45,4,.27)
-        else {box(x,1.6,0,.14,3.2,.14,wood);cyl(x,.87,1,.33,.86,ivory)}
+    case 'aemilia':
+    case 'works':
+      box(0, 0.22, 0, w, 0.45, d, stone)
+      for (let x = -3; x <= 3; x += 1.5) {
+        if (k === 'aemilia') column(x, 1.4, 0.45, 4, 0.27)
+        else {
+          box(x, 1.6, 0, 0.14, 3.2, 0.14, wood)
+          cyl(x, 0.87, 1, 0.33, 0.86, ivory)
+        }
       }
-      if(k==='aemilia'){
-        box(0,2.54,-.87,w,4.21,2.18,stone)
-        box(0,4.65,0,w+.5,.52,4.36,ivory)
-        roof(8.44,4.5,4.9)
-      }else for(let y of [1,2,3])box(0,y,0,w,.12,.23,wood)
+      if (k === 'aemilia') {
+        box(0, 2.54, -0.87, w, 4.21, 2.18, stone)
+        box(0, 4.65, 0, w + 0.5, 0.52, 4.36, ivory)
+        roof(8.44, 4.5, 4.9)
+      } else for (let y of [1, 2, 3]) box(0, y, 0, w, 0.12, 0.23, wood)
       break
     case 'sacra':
-      cyl(0,1,0,.44,2,ivory);rock(0,2.19,0,.46,.39,.46,gold); break
-    case 'capitol':case 'palatine':case 'aventine':{
-      const h=k==='capitol'?4.7:3.4
-      for(let i=0;i<6;i++)box(0,h*(i+.5)/6,0,w+.5-i*.38,h/6,d+.6-i*.38,i===5?0x849747:i%2?trim:0xb88658)
-      for(let i=0;i<12;i++)box(0,h*(i+.5)/12,d/2+.49-i*.088,2,h/12,.64,i%2?ivory:stone)
-      const width=Math.min(w-1,6)
-      box(0,h+1.86,-.9,width,3.72,2,stone)
-      for(let x of [-.44,-.15,.15,.44])column(x*width,1,h,3.7,.23)
-      roof(width+.5,4.7,h+3.79)
-      box(0,h+1.47,.14,1.63,2.95,.19,wood)
-      for(let side of [-1,1]){
-        if(k==='capitol')flag(g,side*1.48,h+3.67,1.4,.87,2.21)
-        else{
-          box(side*2.1,h+1.85,.14,.84,1.39,.19,dark)
-          box(side*2.1,h+1.13,.24,1,.21,.41,brick)
-          if(k==='palatine')box(side*3.52,h+1,-.2,1.11,2,2.1,0xd37148)
+      cyl(0, 1, 0, 0.44, 2, ivory)
+      rock(0, 2.19, 0, 0.46, 0.39, 0.46, gold)
+      break
+    case 'capitol':
+    case 'palatine':
+    case 'aventine': {
+      const h = k === 'capitol' ? 4.7 : 3.4
+      for (let i = 0; i < 6; i++)
+        box(
+          0,
+          (h * (i + 0.5)) / 6,
+          0,
+          w + 0.5 - i * 0.38,
+          h / 6,
+          d + 0.6 - i * 0.38,
+          i === 5 ? 0x849747 : i % 2 ? trim : 0xb88658,
+        )
+      for (let i = 0; i < 12; i++)
+        box(0, (h * (i + 0.5)) / 12, d / 2 + 0.49 - i * 0.088, 2, h / 12, 0.64, i % 2 ? ivory : stone)
+      const width = Math.min(w - 1, 6)
+      box(0, h + 1.86, -0.9, width, 3.72, 2, stone)
+      for (let x of [-0.44, -0.15, 0.15, 0.44]) column(x * width, 1, h, 3.7, 0.23)
+      roof(width + 0.5, 4.7, h + 3.79)
+      box(0, h + 1.47, 0.14, 1.63, 2.95, 0.19, wood)
+      for (let side of [-1, 1]) {
+        if (k === 'capitol') flag(g, side * 1.48, h + 3.67, 1.4, 0.87, 2.21)
+        else {
+          box(side * 2.1, h + 1.85, 0.14, 0.84, 1.39, 0.19, dark)
+          box(side * 2.1, h + 1.13, 0.24, 1, 0.21, 0.41, brick)
+          if (k === 'palatine') box(side * 3.52, h + 1, -0.2, 1.11, 2, 2.1, 0xd37148)
         }
       }
-      for(let x of [-1,1])rock(x*(w/2-.8),h+1.22,1,.68,2,.73,0x3d6839)
-      break}
+      for (let x of [-1, 1]) rock(x * (w / 2 - 0.8), h + 1.22, 1, 0.68, 2, 0.73, 0x3d6839)
+      break
+    }
     case 'theatre':
-      for(let i=0;i<10;i++){
-        const r=2.6+i*.51,h=.47+i*.49
-        for(let j=0;j<28;j++){
-          const a=pi*((j+.5)/28-.5)
-          box(-r*Math.cos(a)+1,h/2,r*Math.sin(a),.62,h,r*.122,j%7?stone:ivory,0,a)
+      for (let i = 0; i < 10; i++) {
+        const r = 2.6 + i * 0.51,
+          h = 0.47 + i * 0.49
+        for (let j = 0; j < 28; j++) {
+          const a = pi * ((j + 0.5) / 28 - 0.5)
+          box(-r * Math.cos(a) + 1, h / 2, r * Math.sin(a), 0.62, h, r * 0.122, j % 7 ? stone : ivory, 0, a)
         }
       }
-      box(3,.48,0,3,.94,12,wood)
-      for(let z=-5;z<=5;z+=2)column(4,z,.9,3,.22)
-      box(4,4,0,1,.3,12,brick)
-      for(let z of [-1,1])column(-5.52,z,4.82,2,.16)
-      box(-6,7,0,2.6,.36,3,brick)
-      for(let i=0;i<40;i++){
-        const a=pi*(rand()-.5),r=4.1+Math.floor(rand()*5)*.51
-        rock(-r*Math.cos(a)+1,(r-2.6)*.96+.68,r*Math.sin(a),.25,.37,.25,pick([red,wood,ivory,0x34687b]))
-        rock(-r*Math.cos(a)+1,(r-2.6)*.96+1.1,r*Math.sin(a),.19,.21,.18,wood)
+      box(3, 0.48, 0, 3, 0.94, 12, wood)
+      for (let z = -5; z <= 5; z += 2) column(4, z, 0.9, 3, 0.22)
+      box(4, 4, 0, 1, 0.3, 12, brick)
+      for (let z of [-1, 1]) column(-5.52, z, 4.82, 2, 0.16)
+      box(-6, 7, 0, 2.6, 0.36, 3, brick)
+      for (let i = 0; i < 40; i++) {
+        const a = pi * (rand() - 0.5),
+          r = 4.1 + Math.floor(rand() * 5) * 0.51
+        rock(
+          -r * Math.cos(a) + 1,
+          (r - 2.6) * 0.96 + 0.68,
+          r * Math.sin(a),
+          0.25,
+          0.37,
+          0.25,
+          pick([red, wood, ivory, 0x34687b]),
+        )
+        rock(-r * Math.cos(a) + 1, (r - 2.6) * 0.96 + 1.1, r * Math.sin(a), 0.19, 0.21, 0.18, wood)
       }
       break
     case 'circus':
-      box(0,.07,0,29,.12,8,0xedbc70)
-      box(0,.3,0,20,.44,.76,trim)
-      for(let team of [-1,1]){
-        const x=team*4,z=team*1.81
-        for(let lane of [-.38,.38]){
-          const coat=lane<0?dark:0xa55229
-          rock(x,.94,z+lane,.83,.42,.34,coat)
-          rock(x+.66*team,1.29,z+lane,.21,.62,.24,coat,.46*-team)
-          rock(x+.97*team,1.72,z+lane,.39,.24,.2,coat)
-          for(let dx of [-.48,.5])for(let dz of [-.15,.15])box(x+dx,.52,z+lane+dz,.135,.87,.129,coat,dx*.53)
+      box(0, 0.07, 0, 29, 0.12, 8, 0xedbc70)
+      box(0, 0.3, 0, 20, 0.44, 0.76, trim)
+      for (let team of [-1, 1]) {
+        const x = team * 4,
+          z = team * 1.81
+        for (let lane of [-0.38, 0.38]) {
+          const coat = lane < 0 ? dark : 0xa55229
+          rock(x, 0.94, z + lane, 0.83, 0.42, 0.34, coat)
+          rock(x + 0.66 * team, 1.29, z + lane, 0.21, 0.62, 0.24, coat, 0.46 * -team)
+          rock(x + 0.97 * team, 1.72, z + lane, 0.39, 0.24, 0.2, coat)
+          for (let dx of [-0.48, 0.5])
+            for (let dz of [-0.15, 0.15])
+              box(x + dx, 0.52, z + lane + dz, 0.135, 0.87, 0.129, coat, dx * 0.53)
         }
-        const bx=x-1.68*team
-        box(bx,.68,z,1,.65,1.25,team===1?red:0x296c89)
-        for(let j of [-1,1])cyl(bx,.58,z+j*.67,.44,.12,wood,12,1,0,0,pi/2)
-        rock(bx,1.27,z,.28,.57,.29,ivory);rock(bx,1.87,z,.24,.24,.24,wood)
+        const bx = x - 1.68 * team
+        box(bx, 0.68, z, 1, 0.65, 1.25, team === 1 ? red : 0x296c89)
+        for (let j of [-1, 1]) cyl(bx, 0.58, z + j * 0.67, 0.44, 0.12, wood, 12, 1, 0, 0, pi / 2)
+        rock(bx, 1.27, z, 0.28, 0.57, 0.29, ivory)
+        rock(bx, 1.87, z, 0.24, 0.24, 0.24, wood)
       }
-      for(let side of [-1,1]){
-        for(let j=0;j<5;j++)box(0,.34+j*.43,side*(3.1+j*.35),24,.36,.49,j%2?wood:0xb37446)
-        for(let i=-11;i<12;i+=2){
-          box(i,1,4.47*side,.16,2,.19,wood)
-          for(let j=0;j<4;j++){
-            rock(i+j*.5,2.38,side*4.34,.24,.33,.24,pick([red,stone,0x257873,gold]))
-            rock(i+j*.5,2.79,side*4.34,.18,.22,.18,pick([wood,trim,shadow]))
+      for (let side of [-1, 1]) {
+        for (let j = 0; j < 5; j++)
+          box(0, 0.34 + j * 0.43, side * (3.1 + j * 0.35), 24, 0.36, 0.49, j % 2 ? wood : 0xb37446)
+        for (let i = -11; i < 12; i += 2) {
+          box(i, 1, 4.47 * side, 0.16, 2, 0.19, wood)
+          for (let j = 0; j < 4; j++) {
+            rock(i + j * 0.5, 2.38, side * 4.34, 0.24, 0.33, 0.24, pick([red, stone, 0x257873, gold]))
+            rock(i + j * 0.5, 2.79, side * 4.34, 0.18, 0.22, 0.18, pick([wood, trim, shadow]))
           }
         }
-        for(let j=-1;j<=1;j++)cyl(side*(9.4+j*.53),1.29,0,.31,1.6,j?brick:ivory,10,.18)
-        for(let j=0;j<13;j++){
-          const a=pi*j/12
-          box(side*(12+2.9*Math.sin(a)),.61,3.3*Math.cos(a),.4,1.2,.89,wood,0,side*(a-pi/2))
+        for (let j = -1; j <= 1; j++)
+          cyl(side * (9.4 + j * 0.53), 1.29, 0, 0.31, 1.6, j ? brick : ivory, 10, 0.18)
+        for (let j = 0; j < 13; j++) {
+          const a = (pi * j) / 12
+          box(
+            side * (12 + 2.9 * Math.sin(a)),
+            0.61,
+            3.3 * Math.cos(a),
+            0.4,
+            1.2,
+            0.89,
+            wood,
+            0,
+            side * (a - pi / 2),
+          )
         }
       }
-      for(let i=-3;i<=3;i++)rock(i*.7,1,0,.26,.4,.26,gold)
+      for (let i = -3; i <= 3; i++) rock(i * 0.7, 1, 0, 0.26, 0.4, 0.26, gold)
       break
     case 'island':
-      cyl(0,.26,0,1.8,.46,stone)
-      for(let j=0;j<8;j++)column(1.25*Math.cos(j*pi/4),1.25*Math.sin(j*pi/4),.5,2.64,.135)
-      cyl(0,3.43,0,1.8,.7,brick,16,.1)
+      cyl(0, 0.26, 0, 1.8, 0.46, stone)
+      for (let j = 0; j < 8; j++)
+        column(1.25 * Math.cos((j * pi) / 4), 1.25 * Math.sin((j * pi) / 4), 0.5, 2.64, 0.135)
+      cyl(0, 3.43, 0, 1.8, 0.7, brick, 16, 0.1)
       break
-    case 'herbs':case 'flax':
-      box(0,.09,0,3,.12,2,0x665336)
-      for(let i=0;i<93;i++){
-        const x=rand()*2.8-1.4,z=rand()*1.9-.95,h=.4+rand()*.52
-        rock(x,h*.5,z,.143,h*.55,.14,pick(leaf))
-        rock(x,h,z,.115,.12,.11,k==='herbs'?0xd05a97:0x779bee)
-      }break
-    case 'still':flowers();vase(.72,0,0,.45);vase(-.71,0,.2,.52);break
+    case 'herbs':
+    case 'flax':
+      box(0, 0.09, 0, 3, 0.12, 2, 0x665336)
+      for (let i = 0; i < 93; i++) {
+        const x = rand() * 2.8 - 1.4,
+          z = rand() * 1.9 - 0.95,
+          h = 0.4 + rand() * 0.52
+        rock(x, h * 0.5, z, 0.143, h * 0.55, 0.14, pick(leaf))
+        rock(x, h, z, 0.115, 0.12, 0.11, k === 'herbs' ? 0xd05a97 : 0x779bee)
+      }
+      break
+    case 'still':
+      flowers()
+      vase(0.72, 0, 0, 0.45)
+      vase(-0.71, 0, 0.2, 0.52)
+      break
     case 'loom':
-      for(const x of [-1,1])box(x,1.5,0,.13,3,.16,wood)
-      for(const y of [.55,2.84])box(0,y,0,2.36,.18,.16,wood)
-      for(let i=-6;i<=6;i++)box(i*.14,1.7,0,.128,2,.075,i%3?ivory:0x227679)
+      for (const x of [-1, 1]) box(x, 1.5, 0, 0.13, 3, 0.16, wood)
+      for (const y of [0.55, 2.84]) box(0, y, 0, 2.36, 0.18, 0.16, wood)
+      for (let i = -6; i <= 6; i++) box(i * 0.14, 1.7, 0, 0.128, 2, 0.075, i % 3 ? ivory : 0x227679)
       break
     case 'arch':
       arch(g)
@@ -714,7 +768,7 @@ export function city(scene) {
       box(x, 0.051, i, 0.13, 0.005, 0.13, stone, 0, 0.785)
     }
   for (let i = 0; i < 76; i++) {
-    if(Math.abs(i-49)>1)box(-24.56, 0.11, i - 33, 0.56, 0.27, 0.96, stone)
+    if (Math.abs(i - 49) > 1) box(-24.56, 0.11, i - 33, 0.56, 0.27, 0.96, stone)
     for (let s of [-1, 1]) box(i - 36, 0.23, s < 0 ? -33.76 : 42.76, 0.98, 0.54, 0.52, stone)
     box(24.7, 0.23, i - 33, 0.5, 0.55, 0.97, stone)
   }
@@ -735,22 +789,24 @@ export function city(scene) {
       0.065,
       pick([0x52c5bf, 0x56aca8, 0x2c999d, 0x8fddd2]),
     )
-  for(let z=9;z<=21;z++){
-    const w=5.7-Math.max(0,Math.abs(z-15)-4)*1.1
-    box(-29,-.16,z,w,.41,1,stone)
-    box(-29,.05,z,w-.4,.007,.94,0xdbaa76)
+  for (let z = 9; z <= 21; z++) {
+    const w = 5.7 - Math.max(0, Math.abs(z - 15) - 4) * 1.1
+    box(-29, -0.16, z, w, 0.41, 1, stone)
+    box(-29, 0.05, z, w - 0.4, 0.007, 0.94, 0xdbaa76)
   }
-  for(let x=-27;x<=-24;x++){
-    box(x,-.18,16,1,.49,3.18,stone)
-    for(let i of [-1,1])box(x,.21,16+1.46*i,.98,.37,.25,ivory)
+  for (let x = -27; x <= -24; x++) {
+    box(x, -0.18, 16, 1, 0.49, 3.18, stone)
+    for (let i of [-1, 1]) box(x, 0.21, 16 + 1.46 * i, 0.98, 0.37, 0.25, ivory)
   }
-  for(let i=0;i<22;i++)for(let j of [-1,1])box(i*.77-3,.051,i*.41-1+1.46*j,.91,.014,.14,0xb56745,0,-.49)
+  for (let i = 0; i < 22; i++)
+    for (let j of [-1, 1])
+      box(i * 0.77 - 3, 0.051, i * 0.41 - 1 + 1.46 * j, 0.91, 0.014, 0.14, 0xb56745, 0, -0.49)
   const ground = batch(scene)
   ground.castShadow = false
   const backdrop = []
   for (let j = -5; j <= 6; j++)
     for (let i = -4; i <= 4; i++) {
-      if ((j>=-4 && j<=5 && Math.abs(i) < 3) || i === -3) continue
+      if ((j >= -4 && j <= 5 && Math.abs(i) < 3) || i === -3) continue
       backdrop.push({
         kind: 'house',
         w: 8 + rand() * 2,
@@ -781,8 +837,10 @@ export function city(scene) {
     const mesh = batch(g)
     mesh.geometry.computeBoundingBox()
     const h = mesh.geometry.boundingBox.max.y
-    if(s?.type==='land'){mesh.name=k;picks.push(mesh)}
-    else if (s) pickable(k, g, w + 0.3, h, d + 0.3)
+    if (s?.type === 'land') {
+      mesh.name = k
+      picks.push(mesh)
+    } else if (s) pickable(k, g, w + 0.3, h, d + 0.3)
     if (!backdrop.includes(o) || (Math.abs(x) < 34 && Math.abs(z) < 55)) {
       spot(scene, x, z, w * 1.68 + 1, d * 1.66 + 1)
       if (s) {

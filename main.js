@@ -1,6 +1,6 @@
-import {campaign} from './campaign.js'
-import {mission} from './chronicle.js'
-import {nextSupply,source,jobFor} from './game.js'
+import { campaign } from './campaign.js'
+import { mission } from './chronicle.js'
+import { nextSupply, source, jobFor } from './game.js'
 import { createView } from './view.js'
 import { sites, route, distance, district, nearest, nodes } from './world.js'
 import {
@@ -27,7 +27,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { draw, mapTarget,layers } from './map.js'
+import { draw, mapTarget, layers } from './map.js'
 import { icon } from './icons.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -43,7 +43,7 @@ try {
   storage = false
 }
 const p = { x: s.x, z: s.z }
-let planned=null
+let planned = null
 let repeat = null
 let path = [],
   pending = null,
@@ -70,7 +70,7 @@ function save() {
   } catch {
     storage = false
   }
-  $('#warning').hidden=storage
+  $('#warning').hidden = storage
 }
 function sound(notes = [440], duration = 0.23) {
   if (!s.sound || !window.AudioContext) return
@@ -121,12 +121,12 @@ function xpbar(xp) {
 }
 function hud() {
   const t = task(s)
-  const m=mission(s)
-  const watch=s.track==='watch'
-  const active=watch?(nextSupply(s,m.need)?.[0]||t[0]):t[0]
-  $('#advance').dataset.act='advance'
-  $('#advance').textContent=watch&&s.watch.board?'Play':'Go'
-  $('#advance').title=watch?feud.nextLabel(s,m):t[2]
+  const m = mission(s)
+  const watch = s.track === 'watch'
+  const active = watch ? nextSupply(s, m.need)?.[0] || t[0] : t[0]
+  $('#advance').dataset.act = 'advance'
+  $('#advance').textContent = watch && s.watch.board ? 'Play' : 'Go'
+  $('#advance').title = watch ? feud.nextLabel(s, m) : t[2]
   $('#info').innerHTML =
     '<span>Lucius <small>Lv. ' +
     rank(s) +
@@ -135,7 +135,8 @@ function hud() {
     '<label>' +
     coin(s.gold) +
     '</label>'
-  $('#quest').innerHTML = diamond + '<strong>' + t[1] + '</strong><span>' + (watch?feud.nextLabel(s,m):t[2]) + '</span>'
+  $('#quest').innerHTML =
+    diamond + '<strong>' + t[1] + '</strong><span>' + (watch ? feud.nextLabel(s, m) : t[2]) + '</span>'
   const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
@@ -205,7 +206,7 @@ const row = (image, title, desc, action = '') =>
   '</div>'
 const actions = (html) => '<div class="actions">' + html + '</div>'
 const go = (id) => btn(sites[id].name, 'go ' + id)
-const goItem=source
+const goItem = source
 const needs = (cost) =>
   Object.entries(cost)
     .map(
@@ -221,7 +222,7 @@ const needs = (cost) =>
         ' ↗</button>',
     )
     .join('')
-const feud=campaign(s,{btn,actions,display,close,travel,save,hud,sound,change,stop,needs})
+const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 function display(name, title, html, cls = '') {
   const y = page === name ? panel.scrollTop : 0
   page = name
@@ -230,7 +231,8 @@ function display(name, title, html, cls = '') {
   panel.innerHTML =
     '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
   panel.scrollTop = y
-  if(name!=='fight'&&!matchMedia('(pointer: coarse)').matches)panel.querySelector('.close').focus({ preventScroll: true })
+  if (name !== 'fight' && !matchMedia('(pointer: coarse)').matches)
+    panel.querySelector('.close').focus({ preventScroll: true })
   selected = null
   $('#tip').style.display = 'none'
 }
@@ -239,12 +241,17 @@ function close() {
   veil.hidden = true
   person = null
 }
-function layer(name){
- const el=$('#city')
- el.dataset.layer=name
- $('#places').innerHTML=Object.keys(layers).map(k=>btn(k,'layer '+k,k===name)).join('')
- $('.mobile-routes').innerHTML=nodes.filter(n=>layers[name].includes(n.type)).map(n=>go(n.id)).join('')
- draw(el,p,view.yaw,$('#labels button')?.dataset.go,path,true)
+function layer(name) {
+  const el = $('#city')
+  el.dataset.layer = name
+  $('#places').innerHTML = Object.keys(layers)
+    .map((k) => btn(k, 'layer ' + k, k === name))
+    .join('')
+  $('.mobile-routes').innerHTML = nodes
+    .filter((n) => layers[name].includes(n.type))
+    .map((n) => go(n.id))
+    .join('')
+  draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
 }
 function menu(name) {
   const cash = '<div class="balance">' + coin(s.gold) + ' denarii</div>'
@@ -290,7 +297,7 @@ function menu(name) {
             ),
           )
           .join('') +
-        actions(go('oven') + go('kiln') + go('loom')+go('still')+go('board')),
+        actions(go('oven') + go('kiln') + go('loom') + go('still') + go('board')),
     )
   } else if (name === 'Map') {
     display(
@@ -301,7 +308,8 @@ function menu(name) {
         '</div>',
       'wide',
     )
-    if(innerWidth<=720)layer('Places');else draw($('#city'),p,view.yaw,task(s)[0],path,true)
+    if (innerWidth <= 720) layer('Places')
+    else draw($('#city'), p, view.yaw, task(s)[0], path, true)
   } else if (name === 'Journal') {
     let html = feud.journal()
     for (const id of ['main', 'nia', 'rufus', 'orders']) {
@@ -365,9 +373,12 @@ function menu(name) {
           : 'Storage is blocked. Progress is temporary.') +
         '</small>' +
         actions(
-          btn('Backup to file','backup')+btn('Restore file','import')+btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
+          btn('Backup to file', 'backup') +
+            btn('Restore file', 'import') +
+            btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
             btn('Reset camera', 'reset') +
-            btn('New game', 'new')+btn('What really happened','history'),
+            btn('New game', 'new') +
+            btn('What really happened', 'history'),
         ),
     )
   }
@@ -384,7 +395,11 @@ function talk(n) {
   const name = n.name,
     id = n.id
   let html = '<small>' + n.job + '</small>'
-  if(n.type==='gather'){html=btn('Gather '+items[n.job][0],'gather')}else if(n.type==='land'){html='<p>'+n.job+'</p>'+actions(btn('Return to the street','close'))}else if (n.type === 'trade') {
+  if (n.type === 'gather') {
+    html = btn('Gather ' + items[n.job][0], 'gather')
+  } else if (n.type === 'land') {
+    html = '<p>' + n.job + '</p>' + actions(btn('Return to the street', 'close'))
+  } else if (n.type === 'trade') {
     html += '<h2>Market · ' + s.gold + ' denarii</h2><small>Upgrades take effect immediately.</small>'
     for (const [k, [label, cost, desc]] of Object.entries(upgrades)) {
       html += row(
@@ -459,15 +474,15 @@ function talk(n) {
           go(id === 'flavia' ? 'rufus' : 'flavia')
     }
   }
-  const m=mission(s)
-  if(m?.site===id){
-    const story=feud.card(m,true)+'<hr>'
-    html=s.track==='watch'?story+html:html+'<hr>'+story
+  const m = mission(s)
+  if (m?.site === id) {
+    const story = feud.card(m, true) + '<hr>'
+    html = s.track === 'watch' ? story + html : html + '<hr>' + story
   }
   display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
 }
 function stop() {
-  planned=null
+  planned = null
   document.body.classList.remove('moving')
   repeat = null
   $('#repeat').hidden = true
@@ -475,11 +490,11 @@ function stop() {
   pending = work = null
   $('#progress').style.display = 'none'
 }
-function travel(dest,key=null) {
+function travel(dest, key = null) {
   close()
   stop()
   if (!dest) return
-  planned=key
+  planned = key
   path = route(p, dest, view.yaw)
   if (!path) {
     stop()
@@ -512,53 +527,83 @@ function arrive() {
   const n = pending
   pending = null
   view.face(n, p)
-  if (n.type === 'gather'&&s.track==='watch'&&mission(s)?.site===n.id&&has(s,mission(s).need))talk(n)
+  if (n.type === 'gather' && s.track === 'watch' && mission(s)?.site === n.id && has(s, mission(s).need))
+    talk(n)
   else if (n.type === 'gather') startWork(n, n.job)
-  else if(planned)startWork(n,planned)
+  else if (planned) startWork(n, planned)
   else talk(n)
 }
-let incoming=null
-async function loadFile(file){
-  if(!file)return
-  try{
-    incoming=file.size<=40000?restore(await file.text(),null):null
-    if(!incoming)throw Error()
-    display('import','Replace your journey?',
-      '<p>The selected journey has '+incoming.watch.index+' feud stops completed and '+incoming.gold+' denarii. Restoring it will replace your current progress.</p>'+
-      actions(btn('Keep playing','close')+btn('Restore journey','confirmImport',true)))
-  }catch{
-    display('invalid','Unreadable save','<p>Choose a Via Sacra JSON backup. Your current journey is unchanged.</p>'+btn('Close','close'))
+let incoming = null
+async function loadFile(file) {
+  if (!file) return
+  try {
+    incoming = file.size <= 40000 ? restore(await file.text(), null) : null
+    if (!incoming) throw Error()
+    display(
+      'import',
+      'Replace your journey?',
+      '<p>The selected journey has ' +
+        incoming.watch.index +
+        ' feud stops completed and ' +
+        incoming.gold +
+        ' denarii. Restoring it will replace your current progress.</p>' +
+        actions(btn('Keep playing', 'close') + btn('Restore journey', 'confirmImport', true)),
+    )
+  } catch {
+    display(
+      'invalid',
+      'Unreadable save',
+      '<p>Choose a Via Sacra JSON backup. Your current journey is unchanged.</p>' + btn('Close', 'close'),
+    )
   }
 }
-function backup(){
+function backup() {
   save()
-  const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
-  link.download='via-sacra-'+s.watch.index+'.json'
-  document.body.append(link);link.click();link.remove()
-  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }))
+  link.download = 'via-sacra-' + s.watch.index + '.json'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }
 function act(value) {
   const [a, k] = value.split(' ')
-  if(a==='advance')return act(s.track==='watch'?'guide':'visit '+s.track)
-  if(feud.handle(a,k))return
+  if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
+  if (feud.handle(a, k)) return
   switch (a) {
-    case 'backup':backup();break
-    case 'import':{
-      const picker=document.createElement('input')
-      picker.type='file';picker.accept='.json,application/json'
-      picker.onchange=()=>loadFile(picker.files[0])
-      picker.click();break
-    }
-    case 'confirmImport':{
-      if(!incoming)return
-      stop();for(const key of Object.keys(fresh()))s[key]=incoming[key];incoming=null
-      p.x=s.x;p.z=s.z;view.dress();save();hud();close()
-      if(storage)location.reload()
+    case 'backup':
+      backup()
+      break
+    case 'import': {
+      const picker = document.createElement('input')
+      picker.type = 'file'
+      picker.accept = '.json,application/json'
+      picker.onchange = () => loadFile(picker.files[0])
+      picker.click()
       break
     }
-    case 'layer':layer(k);break
-    case 'cancel':stop();save();break
+    case 'confirmImport': {
+      if (!incoming) return
+      stop()
+      for (const key of Object.keys(fresh())) s[key] = incoming[key]
+      incoming = null
+      p.x = s.x
+      p.z = s.z
+      view.dress()
+      save()
+      hud()
+      close()
+      if (storage) location.reload()
+      break
+    }
+    case 'layer':
+      layer(k)
+      break
+    case 'cancel':
+      stop()
+      save()
+      break
     case 'again':
       if (repeat) startWork(repeat, repeat.key)
       break
@@ -603,7 +648,9 @@ function act(value) {
         talk(person)
       }
       break
-    case 'gather':startWork(person,person.job);break
+    case 'gather':
+      startWork(person, person.job)
+      break
     case 'craft':
       startWork(person, k)
       break
@@ -641,7 +688,11 @@ document.addEventListener('click', (e) => {
   if (e.target === veil) close()
   if (e.target.id === 'city') travel(mapTarget(e.target, e))
   if (!b) return
-  if(b.id==='advance'&&(path.length||work)){stop();save();return}
+  if (b.id === 'advance' && (path.length || work)) {
+    stop()
+    save()
+    return
+  }
   if (b.dataset.open) {
     stop()
     menu(b.dataset.open)
@@ -676,7 +727,7 @@ canvas.onpointermove = (e) => {
         gap = Math.hypot(a[0] - b[0], a[1] - b[1])
       if (lastGap) view.zoom((lastGap - gap) * 0.06)
       lastGap = gap
-    } else if (moved || Math.hypot(dx, dy) > (e.pointerType==="touch"?11:5)) {
+    } else if (moved || Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 11 : 5)) {
       moved = true
       view.orbit(dx, dy)
       pointers.set(e.pointerId, [x, y])
@@ -687,7 +738,14 @@ canvas.onpointermove = (e) => {
     if (n?.id) {
       selected = n
       tip.textContent =
-        { gather: 'Gather', talk: 'Talk to', trade: 'Trade with', craft: 'Use', orders: 'Read',land:'Visit' }[n.type] +
+        {
+          gather: 'Gather',
+          talk: 'Talk to',
+          trade: 'Trade with',
+          craft: 'Use',
+          orders: 'Read',
+          land: 'Visit',
+        }[n.type] +
         ' · ' +
         (n.type === 'gather' ? items[n.job][0] : n.name)
       Object.assign(tip.style, {
@@ -700,15 +758,18 @@ canvas.onpointermove = (e) => {
 }
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId)
-  if(!moved){
-    let target=view.pick(e.clientX,e.clientY)
-    if(e.pointerType==='touch'&&!target?.id){
-     let best=25
-     for(const n of nodes){
-       const [x,y,z]=view.screen(n,1)
-       const d=Math.hypot(e.clientX-x,e.clientY-y)
-       if(d<best&&z>0&&z<1){best=d;target=n}
-     }
+  if (!moved) {
+    let target = view.pick(e.clientX, e.clientY)
+    if (e.pointerType === 'touch' && !target?.id) {
+      let best = 25
+      for (const n of nodes) {
+        const [x, y, z] = view.screen(n, 1)
+        const d = Math.hypot(e.clientX - x, e.clientY - y)
+        if (d < best && z > 0 && z < 1) {
+          best = d
+          target = n
+        }
+      }
     }
     travel(target)
   }
@@ -746,7 +807,7 @@ let last = performance.now(),
   mapState = '',
   paint = 0
 function loop(t) {
-  if (t - paint < (page ? 180 : innerWidth<720?30:0)) {
+  if (t - paint < (page ? 180 : innerWidth < 720 ? 30 : 0)) {
     requestAnimationFrame(loop)
     return
   }
@@ -789,7 +850,16 @@ function loop(t) {
   for (const el of $('#labels').children) {
     const n = sites[el.dataset.go],
       [x, y, z] = view.screen(n, n.type === 'orders' ? 2.44 : 2.55)
-    el.style.visibility = z > 1 || z < 0 || y < (innerWidth<720?156:60) || x<24 || x>innerWidth-24 || y>innerHeight-125 || distance(p, n) > 14 ? 'hidden' : 'visible'
+    el.style.visibility =
+      z > 1 ||
+      z < 0 ||
+      y < (innerWidth < 720 ? 156 : 60) ||
+      x < 24 ||
+      x > innerWidth - 24 ||
+      y > innerHeight - 125 ||
+      distance(p, n) > 14
+        ? 'hidden'
+        : 'visible'
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }
@@ -801,8 +871,10 @@ function loop(t) {
   }
   requestAnimationFrame(loop)
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
-addEventListener('pagehide',save)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save()
+})
+addEventListener('pagehide', save)
 hud()
 save()
 log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')

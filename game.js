@@ -1,14 +1,14 @@
-import {mission} from './chronicle.js'
+import { mission } from './chronicle.js'
 import { sites, walkable } from './world.js'
 export const items = {
-  herbs:['Mint',3,'Cut at the herb terrace on the Aventine.'],
-  flax:['Flax',3,'Pull in the Campus Martius.'],
-  band:['Linen band',9,'Weave in Subura.'],
-  cloth:['Dyed cloth',18,'Weave in Subura.'],
-  sail:['Sailcloth',38,'Weave in Subura.'],
-  tonic:['Mint tonic',9,'Brew at the herbalist. Restores 9 HP.'],
-  salve:['Olive salve',19,'Blend at the herbalist. Restores 16 HP.'],
-  kit:['Care kit',36,'Assemble at the herbalist. Restores 30 HP.'],
+  herbs: ['Mint', 3, 'Cut at the herb terrace on the Aventine.'],
+  flax: ['Flax', 3, 'Pull in the Campus Martius.'],
+  band: ['Linen band', 9, 'Weave in Subura.'],
+  cloth: ['Dyed cloth', 18, 'Weave in Subura.'],
+  sail: ['Sailcloth', 38, 'Weave in Subura.'],
+  tonic: ['Mint tonic', 9, 'Brew at the herbalist. Restores 9 HP.'],
+  salve: ['Olive salve', 19, 'Blend at the herbalist. Restores 16 HP.'],
+  kit: ['Care kit', 36, 'Assemble at the herbalist. Restores 30 HP.'],
   water: ['Spring water', 1, 'Draw at the Forum fountain.'],
   grain: ['Wheat', 2, 'Reap in the gardens.'],
   olives: ['Olives', 3, 'Pick in the gardens.'],
@@ -22,8 +22,16 @@ export const items = {
   vase: ['Painted vase', 34, 'Throw at the Subura kiln.'],
 }
 export const recipes = {
-  Weaving:{band:[1,{flax:2}],cloth:[2,{flax:3,herbs:1}],sail:[3,{cloth:1,band:1,flax:2}]},
-  Medicine:{tonic:[1,{herbs:2,water:1}],salve:[2,{herbs:2,olives:2}],kit:[3,{salve:1,band:1,tonic:1}]},
+  Weaving: {
+    band: [1, { flax: 2 }],
+    cloth: [2, { flax: 3, herbs: 1 }],
+    sail: [3, { cloth: 1, band: 1, flax: 2 }],
+  },
+  Medicine: {
+    tonic: [1, { herbs: 2, water: 1 }],
+    salve: [2, { herbs: 2, olives: 2 }],
+    kit: [3, { salve: 1, band: 1, tonic: 1 }],
+  },
   Cooking: {
     bread: [1, { grain: 2, water: 1 }],
     stew: [2, { water: 1, fish: 1, olives: 1 }],
@@ -36,18 +44,18 @@ export const recipes = {
   },
 }
 export const upgrades = {
-  wraps:['Boxer’s wraps',165,'Gain one extra point of brawl damage.'],
-  pads:['Quilted tunic',245,'Start each street with seven extra HP.'],
+  wraps: ['Boxer’s wraps', 165, 'Gain one extra point of brawl damage.'],
+  pads: ['Quilted tunic', 245, 'Start each street with seven extra HP.'],
   basket: ['Reed panniers', 35, 'Gather four at a time instead of two.'],
   sandals: ['Winged sandals', 50, 'Travel 35% faster.'],
   cloak: ['Tyrian mantle', 90, 'Wear the purple of a patron.'],
 }
 export const skills = {
-  Brawling:'Fight or counter in the streets. Gain health every level and strength every third level.',
-  Streetwise:'Recover objectives and win street missions. Earn an extra denarius per level on each mission.',
-  Scribing:'Restore wax messages. Each level makes another hint free.',
-  Weaving:'Work the loom in Subura. Unlock dyed cloth at 2 and sailcloth at 3.',
-  Medicine:'Visit the herbalist. Unlock salve at 2 and care kits at 3.',
+  Brawling: 'Fight or counter in the streets. Gain health every level and strength every third level.',
+  Streetwise: 'Recover objectives and win street missions. Earn an extra denarius per level on each mission.',
+  Scribing: 'Restore wax messages. Each level makes another hint free.',
+  Weaving: 'Work the loom in Subura. Unlock dyed cloth at 2 and sailcloth at 3.',
+  Medicine: 'Visit the herbalist. Unlock salve at 2 and care kits at 3.',
   Harvest: 'Collect water, crops, clay and fish. Each level speeds gathering.',
   Cooking: 'Use the oven in the gardens. Unlock stew at 2 and feast baskets at 3.',
   Pottery: 'Use the kiln in Subura. Unlock lamps at 2 and painted vases at 3.',
@@ -55,12 +63,13 @@ export const skills = {
 }
 export function fresh() {
   return {
-    version: 2,watch:{index:0,turns:0,trust:0,decisions:[],board:null},
+    version: 2,
+    watch: { index: 0, turns: 0, trust: 0, decisions: [], board: null },
     x: 0,
     z: 3,
     gold: 12,
     bag: {},
-    xp: Object.fromEntries(Object.keys(skills).map(k=>[k,0])),
+    xp: Object.fromEntries(Object.keys(skills).map((k) => [k, 0])),
     gear: [],
     step: 0,
     choice: '',
@@ -72,18 +81,31 @@ export function fresh() {
 }
 export const saveKey = 'via-sacra-1'
 const count = (n) => Number.isSafeInteger(n) && n >= 0
-export function restore(raw, fallback=fresh()) {
+export function restore(raw, fallback = fresh()) {
   try {
     const s = JSON.parse(raw)
-    if(s.version===1){
-      s.version=2;s.watch=fresh().watch;s.xp={...fresh().xp,...s.xp}
-      if(!walkable(s.x,s.z)){s.x=0;s.z=3}
+    if (s.version === 1) {
+      s.version = 2
+      s.watch = fresh().watch
+      s.xp = { ...fresh().xp, ...s.xp }
+      if (!walkable(s.x, s.z)) {
+        s.x = 0
+        s.z = 3
+      }
     }
-    const w=s.watch
+    const w = s.watch
     if (
-      s.version === 2 && w && count(w.index)&&w.index<=96&&count(w.turns)&&count(w.trust)&&
-      Array.isArray(w.decisions)&&w.trust===w.decisions.filter(v=>v===0).length&&w.decisions.length===Math.floor(w.index/8)&&w.decisions.every(v=>v===0||v===1)&&
-      (!w.board||validBoard(w.board,mission(s))) &&
+      s.version === 2 &&
+      w &&
+      count(w.index) &&
+      w.index <= 96 &&
+      count(w.turns) &&
+      count(w.trust) &&
+      Array.isArray(w.decisions) &&
+      w.trust === w.decisions.filter((v) => v === 0).length &&
+      w.decisions.length === Math.floor(w.index / 8) &&
+      w.decisions.every((v) => v === 0 || v === 1) &&
+      (!w.board || validBoard(w.board, mission(s))) &&
       Number.isInteger(s.x) &&
       Number.isInteger(s.z) &&
       walkable(s.x, s.z) &&
@@ -94,14 +116,14 @@ export function restore(raw, fallback=fresh()) {
       s.side.nia <= 2 &&
       s.side.rufus <= 2 &&
       ['', 'flavia', 'rufus'].includes(s.choice) &&
-      ['watch','main', 'nia', 'rufus', 'orders'].includes(s.track) &&
+      ['watch', 'main', 'nia', 'rufus', 'orders'].includes(s.track) &&
       Boolean(s.choice) === (s.step === story.length) &&
       task(s) &&
       typeof s.bag === 'object' &&
       Object.keys(s.xp).length === Object.keys(skills).length &&
       typeof s.sound === 'boolean' &&
       Array.isArray(s.gear) &&
-      s.gear.every((k) => typeof k==='string'&&Object.hasOwn(upgrades, k)) &&
+      s.gear.every((k) => typeof k === 'string' && Object.hasOwn(upgrades, k)) &&
       !Array.isArray(s.bag) &&
       Object.entries(s.bag).every(([k, v]) => Object.hasOwn(items, k) && count(v))
     )
@@ -253,9 +275,11 @@ export function order(s) {
   ]
 }
 export function task(s, id = s.track) {
-  if(id==='watch'){
-    const m=mission(s)
-    return m?[m.site,m.c[0],m.name+' · '+sites[m.site].name,m.c[2],'Enter',m.need,m.pay]:undefined
+  if (id === 'watch') {
+    const m = mission(s)
+    return m
+      ? [m.site, m.c[0], m.name + ' · ' + sites[m.site].name, m.c[2], 'Enter', m.need, m.pay]
+      : undefined
   }
   if (id === 'main') return story[s.step]
   if (id === 'orders') return order(s)
@@ -294,28 +318,39 @@ export function ending(s) {
     : 'By noon a crowd is reading the ledger aloud. By dusk the first barge is unloading. Tomorrow, for once, the bakers will open before the moneylenders.'
 }
 
-export function validBoard(b,m){
- if(!m||!count(b.turn)||!count(b.at)||b.at>41)return false
- const positions=arr=>Array.isArray(arr)&&arr.every(p=>count(p)&&p<42)
- if(typeof b.log!=='string'||/[<>]/.test(b.log))return false
- if(b.last&&(!positions([b.last.p])||!count(b.last.value)||b.last.value>15))return false
- if(m.puzzle)return positions(b.tiles)&&b.tiles.length===42&&b.tiles.every(v=>v>=1&&v<=15)&&count(b.hints)
- return !b.tiles&&[b.walls,b.traps,b.goals].every(positions)&&[b.hp,b.max,b.focus,b.exit].every(count)&&Array.isArray(b.enemies)&&b.enemies.every(e=>positions([e.p])&&count(e.hp)&&[0,1].includes(e.side)&&[2,3].includes(e.speed))
+export function validBoard(b, m) {
+  if (!m || !count(b.turn) || !count(b.at) || b.at > 41) return false
+  const positions = (arr) => Array.isArray(arr) && arr.every((p) => count(p) && p < 42)
+  if (typeof b.log !== 'string' || /[<>]/.test(b.log)) return false
+  if (b.last && (!positions([b.last.p]) || !count(b.last.value) || b.last.value > 15)) return false
+  if (m.puzzle)
+    return (
+      positions(b.tiles) && b.tiles.length === 42 && b.tiles.every((v) => v >= 1 && v <= 15) && count(b.hints)
+    )
+  return (
+    !b.tiles &&
+    [b.walls, b.traps, b.goals].every(positions) &&
+    [b.hp, b.max, b.focus, b.exit].every(count) &&
+    Array.isArray(b.enemies) &&
+    b.enemies.every(
+      (e) => positions([e.p]) && count(e.hp) && [0, 1].includes(e.side) && [2, 3].includes(e.speed),
+    )
+  )
 }
-export const workshop={Cooking:'oven',Pottery:'kiln',Weaving:'loom',Medicine:'still'}
-export const jobFor=k=>Object.keys(recipes).find(job=>recipes[job][k])
-export const source=k=>Object.values(sites).find(n=>n.job===k)?.id||workshop[jobFor(k)]
+export const workshop = { Cooking: 'oven', Pottery: 'kiln', Weaving: 'loom', Medicine: 'still' }
+export const jobFor = (k) => Object.keys(recipes).find((job) => recipes[job][k])
+export const source = (k) => Object.values(sites).find((n) => n.job === k)?.id || workshop[jobFor(k)]
 // Identify a real next action, including training for recipes above the player's level.
-export function nextSupply(s,cost){
- for(const [k,n] of Object.entries(cost)){
-  if((s.bag[k]||0)>=n)continue
-  const job=jobFor(k)
-  if(!job)return [source(k),k]
-  const [lv,parts]=recipes[job][k]
-  if(level(s.xp[job])<lv){
-    const basic=Object.keys(recipes[job])[0]
-    return nextSupply(s,recipes[job][basic][1])||[workshop[job],basic,'Train '+job]
+export function nextSupply(s, cost) {
+  for (const [k, n] of Object.entries(cost)) {
+    if ((s.bag[k] || 0) >= n) continue
+    const job = jobFor(k)
+    if (!job) return [source(k), k]
+    const [lv, parts] = recipes[job][k]
+    if (level(s.xp[job]) < lv) {
+      const basic = Object.keys(recipes[job])[0]
+      return nextSupply(s, recipes[job][basic][1]) || [workshop[job], basic, 'Train ' + job]
+    }
+    return nextSupply(s, parts) || [workshop[job], k]
   }
-  return nextSupply(s,parts)||[workshop[job],k]
- }
 }

@@ -101,56 +101,67 @@ test('corrupt locations and finished quest trackers recover on load', () => {
     { step: story.length, choice: 'rufus', track: 'main' },
     { side: { nia: 2, rufus: 1 }, track: 'nia' },
     { bag: '' },
-  ]) assert.deepEqual(restore(JSON.stringify({ ...fresh(), gold: 100, ...patch })), fresh())
+  ])
+    assert.deepEqual(restore(JSON.stringify({ ...fresh(), gold: 100, ...patch })), fresh())
 })
-import {turn,start,retreat,won,settle,connected} from '../streets.js'
-import {mission} from '../chronicle.js'
-test('v1 migration retains the ledger, gear, coins and experience',()=>{
- const old={...fresh(),step:3,gold:162,bag:{clay:3},gear:['cloak'],track:'main',version:1,xp:{Harvest:90,Cooking:60,Oratory:20,Pottery:0}}
- delete old.watch
- const next=restore(JSON.stringify(old))
- assert.equal(next.gold,162)
- assert.equal(next.step,3)
- assert.equal(next.xp.Harvest,90)
- assert.equal(next.xp.Brawling,0)
- assert.ok(next.gear.includes('cloak'))
- assert.equal(next.watch.index,0)
+import { turn, start, retreat, won, settle, connected } from '../streets.js'
+import { mission } from '../chronicle.js'
+test('v1 migration retains the ledger, gear, coins and experience', () => {
+  const old = {
+    ...fresh(),
+    step: 3,
+    gold: 162,
+    bag: { clay: 3 },
+    gear: ['cloak'],
+    track: 'main',
+    version: 1,
+    xp: { Harvest: 90, Cooking: 60, Oratory: 20, Pottery: 0 },
+  }
+  delete old.watch
+  const next = restore(JSON.stringify(old))
+  assert.equal(next.gold, 162)
+  assert.equal(next.step, 3)
+  assert.equal(next.xp.Harvest, 90)
+  assert.equal(next.xp.Brawling, 0)
+  assert.ok(next.gear.includes('cloak'))
+  assert.equal(next.watch.index, 0)
 })
-test('street rules reject invalid actions, resolve defeat and allow retries',()=>{
- const s=fresh()
- assert.ok(start(s))
- assert.equal(start(s),false)
- assert.equal(turn(s,2),false)
- assert.equal(turn(s,'heal'),false)
- assert.equal(settle(s,0),false)
- const b=s.watch.board
- b.hp=1
- assert.ok(turn(s,32))
- assert.equal(b.hp,0)
- assert.equal(turn(s,'brace'),false)
- assert.ok(retreat(s))
- assert.equal(s.gold,2)
- assert.ok(start(s))
- assert.equal(turn(s,'pay'),false)
- s.gold=12
- assert.ok(turn(s,'pay'))
- assert.equal(s.gold,0)
- assert.ok(turn(s,'brace'))
- assert.ok(turn(s,'rally'))
+test('street rules reject invalid actions, resolve defeat and allow retries', () => {
+  const s = fresh()
+  assert.ok(start(s))
+  assert.equal(start(s), false)
+  assert.equal(turn(s, 2), false)
+  assert.equal(turn(s, 'heal'), false)
+  assert.equal(settle(s, 0), false)
+  const b = s.watch.board
+  b.hp = 1
+  assert.ok(turn(s, 32))
+  assert.equal(b.hp, 0)
+  assert.equal(turn(s, 'brace'), false)
+  assert.ok(retreat(s))
+  assert.equal(s.gold, 2)
+  assert.ok(start(s))
+  assert.equal(turn(s, 'pay'), false)
+  s.gold = 12
+  assert.ok(turn(s, 'pay'))
+  assert.equal(s.gold, 0)
+  assert.ok(turn(s, 'brace'))
+  assert.ok(turn(s, 'rally'))
 })
-test('wax rotates, undo restores, hints solve, handoff spends supplies only once',()=>{
- const s=fresh()
- s.watch.index=3
- assert.equal(start(s),false)
- s.bag={...mission(s).need}
- assert.ok(start(s))
- const b=s.watch.board
- const original=b.tiles.slice()
- turn(s,1);turn(s,'undo')
- assert.deepEqual(b.tiles,original)
- for(let i=0;i<42&&!won(b);i++)assert.ok(turn(s,'hint'))
- assert.equal(connected(b).size,42)
- assert.ok(settle(s,0))
- assert.deepEqual(s.bag,{})
- assert.equal(settle(s,0),false)
+test('wax rotates, undo restores, hints solve, handoff spends supplies only once', () => {
+  const s = fresh()
+  s.watch.index = 3
+  assert.equal(start(s), false)
+  s.bag = { ...mission(s).need }
+  assert.ok(start(s))
+  const b = s.watch.board
+  const original = b.tiles.slice()
+  turn(s, 1)
+  turn(s, 'undo')
+  assert.deepEqual(b.tiles, original)
+  for (let i = 0; i < 42 && !won(b); i++) assert.ok(turn(s, 'hint'))
+  assert.equal(connected(b).size, 42)
+  assert.ok(settle(s, 0))
+  assert.deepEqual(s.bag, {})
+  assert.equal(settle(s, 0), false)
 })

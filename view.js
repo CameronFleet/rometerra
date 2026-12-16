@@ -2,7 +2,7 @@ import * as T from 'three'
 import { city, person, spot, boats } from './art.js'
 import { sites } from './world.js'
 export function createView(canvas, state) {
-  const phone=innerWidth<720
+  const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -17,7 +17,7 @@ export function createView(canvas, state) {
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 0.1, far: 85 })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.mapSize.setScalar(phone?1024:2048)
+  sun.shadow.mapSize.setScalar(phone ? 1024 : 2048)
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
@@ -76,7 +76,7 @@ export function createView(canvas, state) {
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, phone?1.45:1.8, 2300 / innerWidth))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.45 : 1.8, 2300 / innerWidth))
     renderer.setSize(innerWidth, innerHeight, false)
   }
   resize()
@@ -137,11 +137,11 @@ export function createView(canvas, state) {
         along > 0.6 &&
         offset < (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5 + margin &&
         o.h > near * Math.tan(pitch) + 0.59
-      if(sites[o.k]?.type==='land'){
-        o.g.visible=!blocks
-      }else if (sites[o.k]) {
-        o.mesh.material.opacity = blocks && offset<1.18 ? 0.26 : 1
-        o.mesh.material.depthWrite = o.mesh.material.opacity===1
+      if (sites[o.k]?.type === 'land') {
+        o.g.visible = !blocks
+      } else if (sites[o.k]) {
+        o.mesh.material.opacity = blocks && offset < 1.18 ? 0.26 : 1
+        o.mesh.material.depthWrite = o.mesh.material.opacity === 1
       } else o.g.visible = !blocks
     }
     hero.g.position.set(p.x, 0.07, p.z)
@@ -194,7 +194,7 @@ export function createView(canvas, state) {
         r = 1.48 + f * 0.33
       m.position.set(-5 + r * Math.sin(i * 2.4), 0.92 + f * (1 - f) * 1.28, 2 + r * Math.cos(i * 2.4))
     })
-    if (frame++ % (phone?10:4) === 0) renderer.shadowMap.needsUpdate = true
+    if (frame++ % (phone ? 10 : 4) === 0) renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
   }
   return {
@@ -203,11 +203,20 @@ export function createView(canvas, state) {
     screen,
     pick,
     face(n, p) {
-      if(n.type==='land'){
-        yaw=Math.atan2(p.x-n.x,p.z-n.z)+.17
-        pitch=.66;zoom=26
-        if(n.id==='circus'){yaw=1.64;pitch=.54;zoom=28}
-        if(n.id==='theatre'){yaw=1.31;pitch=.78;zoom=32}
+      if (n.type === 'land') {
+        yaw = Math.atan2(p.x - n.x, p.z - n.z) + 0.17
+        pitch = 0.66
+        zoom = 26
+        if (n.id === 'circus') {
+          yaw = 1.64
+          pitch = 0.54
+          zoom = 28
+        }
+        if (n.id === 'theatre') {
+          yaw = 1.31
+          pitch = 0.78
+          zoom = 32
+        }
       }
       hero.g.rotation.y = Math.atan2(n.x - p.x, n.z - p.z)
     },

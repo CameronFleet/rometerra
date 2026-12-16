@@ -1,11 +1,26 @@
 import { objects, nodes, sites, distance } from './world.js'
-export const layers={Places:['land'],People:['talk','trade','orders'],Supplies:['craft','gather']}
-function show(canvas,id){return !canvas.dataset.layer||layers[canvas.dataset.layer].includes(sites[id].type)}
+export const layers = { Places: ['land'], People: ['talk', 'trade', 'orders'], Supplies: ['craft', 'gather'] }
+function show(canvas, id) {
+  return !canvas.dataset.layer || layers[canvas.dataset.layer].includes(sites[id].type)
+}
 const spots = {
   flavia: [2, -2],
-  saturn:[-10,-9],curia:[0,-14],rostra:[1,-5],aemilia:[9,-10],works:[-10,7],sacra:[12,8],
-  capitol:[-19,-13],theatre:[-16,-25],palatine:[10,18],aventine:[-6,38],circus:[5,29],island:[-28,14],
-  herbs:[-16,35],flax:[-5,-24],loom:[18,-23],still:[-19,21],
+  saturn: [-10, -9],
+  curia: [0, -14],
+  rostra: [1, -5],
+  aemilia: [9, -10],
+  works: [-10, 7],
+  sacra: [12, 8],
+  capitol: [-19, -13],
+  theatre: [-16, -25],
+  palatine: [10, 18],
+  aventine: [-6, 38],
+  circus: [5, 29],
+  island: [-28, 14],
+  herbs: [-16, 35],
+  flax: [-5, -24],
+  loom: [18, -23],
+  still: [-19, 21],
   titus: [8, 5],
   nia: [-18, 3],
   gaius: [14, -5],
@@ -21,7 +36,15 @@ const spots = {
   oven: [-4, 14],
 }
 const labels = {
-  saturn:'Saturn',aemilia:'Aemilia',works:'Works',island:'Island',theatre:'Pompey’s Theatre',loom:'Loom',still:'Herbalist',flax:'Flax',herbs:'Herbs',
+  saturn: 'Saturn',
+  aemilia: 'Aemilia',
+  works: 'Works',
+  island: 'Island',
+  theatre: 'Pompey’s Theatre',
+  loom: 'Loom',
+  still: 'Herbalist',
+  flax: 'Flax',
+  herbs: 'Herbs',
   water: 'Fountain',
   olives: 'Olives',
   fish: 'Pier',
@@ -36,7 +59,7 @@ export function mapTarget(canvas, e) {
     p = { x: ((e.clientX - r.left) / r.width) * 60 - 33, z: ((e.clientY - r.top) / r.height) * 78 - 34 }
   return (
     nodes.find((n) => {
-      if(!show(canvas,n.id))return false
+      if (!show(canvas, n.id)) return false
       const [x, z] = spots[n.id]
       return Math.abs(x - p.x) < (labels[n.id] || n.name).length * 0.39 + 0.42 && Math.abs(z - p.z) < 1.01
     }) ||
@@ -65,7 +88,8 @@ export function draw(canvas, p, angle, target, path, large = false) {
   rect(0, 4, 50, 77, '#e2c18c')
   rect(-37, 0, 24, 120, '#64a6a2')
   for (let i = 0; i < 54; i++) rect(-26 - ((i * 7) % 11), Math.sin(i * 47) * 22, 0.96, 0.1, '#9bcec0')
-  rect(-29,15,5.5,12,'#d8b071');rect(-26,16,6,2,'#f6dfab')
+  rect(-29, 15, 5.5, 12, '#d8b071')
+  rect(-26, 16, 6, 2, '#f6dfab')
   rect(-2, 13, 23, 12, '#a7ac61')
   for (const [x, z, w, d] of [
     [0, 0, 9, 41],
@@ -78,7 +102,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
     rect(x, z, w, d, '#f6dfab')
   for (const o of objects) {
     const { kind: k, x, z, w, d } = o
-    if (sites[k]?.type==='land'||k==='house'||k==='stall') {
+    if (sites[k]?.type === 'land' || k === 'house' || k === 'stall') {
       rect(x + 0.2, z + 0.3, w + 0.13, d + 0.1, '#a77d50')
       rect(x, z, w, d, '#995c36')
       rect(x, z, w - 0.18, d - 0.18, k === 'saturn' ? '#efd3a2' : '#c88050')
@@ -93,14 +117,17 @@ export function draw(canvas, p, angle, target, path, large = false) {
     }
     if (k === 'grain') rect(x, z, 4, 2.5, '#d29028')
   }
-  for(let i=0;i<=16;i++)rect(-4+i, -1+i*.5,1.25,.5,'#b27847')
-  for(let i=0;i<4;i++){
-    rect(4,29,30-i,9-i,i%2?'#e6b269':'#93562f')
+  for (let i = 0; i <= 16; i++) rect(-4 + i, -1 + i * 0.5, 1.25, 0.5, '#b27847')
+  for (let i = 0; i < 4; i++) {
+    rect(4, 29, 30 - i, 9 - i, i % 2 ? '#e6b269' : '#93562f')
   }
-  rect(4,29,21,.8,'#ae683b')
-  for(let i=0;i<6;i++){
-    c.beginPath();c.arc(-15,-25,7-i*.8,Math.PI*.5,Math.PI*1.5)
-    c.lineWidth=.78;c.strokeStyle=i%2?'#d9ad7b':'#9b5e3e';c.stroke()
+  rect(4, 29, 21, 0.8, '#ae683b')
+  for (let i = 0; i < 6; i++) {
+    c.beginPath()
+    c.arc(-15, -25, 7 - i * 0.8, Math.PI * 0.5, Math.PI * 1.5)
+    c.lineWidth = 0.78
+    c.strokeStyle = i % 2 ? '#d9ad7b' : '#9b5e3e'
+    c.stroke()
   }
   for (const v of path) dot(v.x, v.z, 0.18, '#8a3525')
   c.textAlign = 'center'
@@ -109,7 +136,8 @@ export function draw(canvas, p, angle, target, path, large = false) {
     c.font = 'bold 1.6px Georgia'
     c.fillStyle = '#66331caa'
     for (let [x, z, t] of [
-      [-6, -2, 'FORUM'],[-12,-31,'CAMPUS MARTIUS'],
+      [-6, -2, 'FORUM'],
+      [-12, -31, 'CAMPUS MARTIUS'],
       [19, 12, 'HORTI'],
       [17, -16, 'SUBURA'],
       [-20, 10, 'TIBER'],
@@ -151,10 +179,16 @@ export function draw(canvas, p, angle, target, path, large = false) {
   c.restore()
   if (large)
     for (const [id, [x, z]] of Object.entries(spots)) {
-      if(!show(canvas,id))continue
+      if (!show(canvas, id)) continue
       const t = labels[id] || sites[id].name
-      c.font = canvas.dataset.layer?'bold 2.1px Georgia':'bold 1.47px Georgia'
-      rect(x, z, c.measureText(t).width + .9, canvas.dataset.layer?3:2.1, id === target ? '#922b1e' : '#42291eeb')
+      c.font = canvas.dataset.layer ? 'bold 2.1px Georgia' : 'bold 1.47px Georgia'
+      rect(
+        x,
+        z,
+        c.measureText(t).width + 0.9,
+        canvas.dataset.layer ? 3 : 2.1,
+        id === target ? '#922b1e' : '#42291eeb',
+      )
       c.fillStyle = '#fff3cd'
       c.fillText(t, x, z + 0.06)
     }
