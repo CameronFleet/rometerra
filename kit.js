@@ -82,5 +82,5 @@ export function collect(s, e, now = Date.now()) {
   }
   s.gold += coins
   k.fallen[e.key] = { rest: now + 30000 }
-  return title + '+' + coins + ' denarii'
+  return title + '+' + coins + (coins === 1 ? ' denarius' : ' denarii')
 }

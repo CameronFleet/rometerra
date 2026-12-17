@@ -17,6 +17,7 @@ test('six walkable opponents, three tiers, persistent purses and both equipment 
     assert.ok(game)
     assert.ok(collect(game, e))
     assert.equal(collect(game, e), false)
+    assert.equal(game.bag.bread, 1)
     assert.ok(equip(game.kit, game.kit.owned[2]))
     assert.ok(fighter(game).defence > base.defence)
     drop(game.kit, e, () => 0.01)
@@ -26,6 +27,8 @@ test('six walkable opponents, three tiers, persistent purses and both equipment 
     assert.ok(fighter(game).hit > base.hit)
     drop(game.kit, e, () => 0.99)
     assert.equal(game.kit.fallen[e.key].rarity, 'Common')
+    assert.equal(game.kit.fallen[e.key].bread, false)
+    assert.equal(game.bag.bread, 2)
     assert.deepEqual(restore(JSON.stringify(game)), game)
   }
 })

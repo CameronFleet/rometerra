@@ -35,13 +35,13 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       ...destination,
       arrival() {
         if (distance(e, p) > 1.6) return
-        if (loot(e)) {
+        const purse = loot(e)
+        if (purse) {
           const message = collect(s, e)
           if (message) {
             save()
             hud()
-            sound('coin')
-            notify(message + (s.kit.wins <= 2 ? ' · Loaf included · Tap Eat' : ' · Inventory'))
+            notify(message + (purse.bread ? ' · Loaf included · Tap Eat' : ' · Inventory'))
           }
           return
         }
@@ -167,7 +167,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           y,
           gear
             ? gear.name + ' +' + (gear.defence || gear.hit) + (gear.defence ? ' def' : ' hit')
-            : d.coins + ' denarii · Take',
+            : d.coins + (d.coins === 1 ? ' denarius' : ' denarii') + (d.bread ? ' · Loaf' : ' · Take'),
           null,
           'mark purse ' + d.rarity,
         )
@@ -215,7 +215,10 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           d ? d.rarity + ' purse' : e.role + ' · Level ' + e.level,
           '<p>' +
             (d
-              ? (d.item ? equipment[d.item].name + ' · ' : '') + d.coins + ' denarii'
+              ? (d.item ? equipment[d.item].name + ' · ' : '') +
+                d.coins +
+                (d.coins === 1 ? ' denarius' : ' denarii') +
+                (d.bread ? ' · Flatbread' : '')
               : gangs[e.side] + ' · ' + e.name + '. Rivals drop coin and sometimes fighting gear.') +
             '</p>' +
             btn(d ? 'Take' : 'Fight', 'target ' + e.key, true),
