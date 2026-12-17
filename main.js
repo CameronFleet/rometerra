@@ -37,7 +37,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { draw, mapTarget, layers } from './map.js'
+import { draw, chart, layers } from './map.js'
 import { die, icon } from './icons.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -369,6 +369,7 @@ function close() {
   veil.hidden = true
   person = null
 }
+let mapZoom
 function layer(name) {
   const el = $('#city')
   el.dataset.layer = name
@@ -404,7 +405,16 @@ function layer(name) {
         ),
       )
       .join('')
-  draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
+  if(name==='Trade')$('.mobile-routes').innerHTML=go('argent')+go('titus')+['bread','fish','herbs','olives'].map(k=>btn('Nearest '+items[k][0].toLowerCase(),'shop '+k)).join('')
+  const render=()=>draw(el,p,view.yaw,$('#labels button')?.dataset.go,path,true)
+  render()
+  const caption=$('#destination')
+  caption.innerHTML='<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
+  mapZoom=chart(el,render,n=>{
+    const route=n.level?'zone '+zones.indexOf(n):n.id?'go '+n.id:n.type==='shop'?'stall '+shops.indexOf(n):'waypoint'
+    if(route==='waypoint')waypoint=n
+    caption.innerHTML=btn((n.name||'Walk here')+(n.level?' · Lv '+n.level+'–'+(n.level+1):'')+' ↗',route,true)
+  })
 }
 function purpose(k) {
   if (healing[k])
@@ -453,7 +463,7 @@ function inspectItem(k) {
         btn('Find', 'go ' + source(k))
       : btn('Visit Titus', 'go titus')
   display(
-    'inspect',
+    'detail',
     title(k),
     '<div class="inspectItem">' +
       glyph(k) +
@@ -563,10 +573,10 @@ function menu(name) {
     display(
       name,
       'City map',
-      '<div id="places"></div><canvas id="city"  width="900" height="1170"></canvas><small>Select a name to interact or a street to walk there. North is up.</small><div class="actions mobile-routes"></div>',
+      '<div id="places"></div><div class="atlas"><canvas id="city" width="1000" height="940"></canvas><div class="zoomSet"><button data-act="zoom 1.7">+</button><button data-act="zoom 0.6">−</button><button data-act="zoom 0">⌂</button></div></div><div id="destination"></div><div class="actions mobile-routes"></div>',
       'wide',
     )
-    layer(innerWidth <= 720 ? 'Places' : '')
+    layer('Places')
   } else if (name === 'Journal') {
     let html =
       actions(btn('Courier posts · ' + s.posts.length + ' / 12', 'posts', true)) +
@@ -975,6 +985,9 @@ function useItem(k) {
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if(a==='zoom')return mapZoom(+k)
+  if(a==='stall')return travel(shops[k])
+  if(a==='shop')return travel(shops.filter(q=>q.item===k).sort((a,b)=>distance(p,a)-distance(p,b))[0])
   if (a === 'item') return inspectItem(k)
   if (a === 'bag') return menu('Inventory')
   if (a === 'doll') return menu('Equipment')
@@ -1270,7 +1283,7 @@ document.addEventListener('click', (e) => {
   if (b) sound('tap')
   if (b && navigator.vibrate) navigator.vibrate(6)
   if (e.target === veil) close()
-  if (e.target.id === 'city') travel(mapTarget(e.target, e))
+
   if (!b) return
   if (b.id === 'advance' && (path.length || work)) {
     stop()

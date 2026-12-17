@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import {fresh,saveKey} from '../game.js'
+import {readFile,mkdir} from 'node:fs/promises'
+import {sites,route} from '../world.js'
+process.env.PORT='0'
+process.env.PLAYWRIGHT_BROWSERS_PATH='0'
+const {webkit,devices}=await import('playwright')
+const {default:server}=await import('../server.js')
+const b=await webkit.launch()
+const out=process.env.CAPTURE?'screenshots':'.playtest'
+const origin='http://127.0.0.1:'+server.address().port
+const errors=[]
+try{
+const p=await b.newPage({...devices['iPhone 13'],viewport:{width:393,height:659}})
+p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,560))})
+const s=fresh()
+Object.assign(s,{gold:520,track:'main',tips:15,bag:{water:22,grain:9,bread:3,fish:5,stew:1,feast:2,vase:2,kit:1,herbs:3},motion:'on'})
+s.kit.owned.push('galea','gladius','parma','guards','boots','mail','sagum','greaves','signet')
+await p.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s))},[saveKey,s])
+p.setDefaultTimeout(14000)
+const tap=sel=>p.locator(sel).first().tap(),act=k=>tap('[data-act="'+k+'"]'),menu=k=>tap('nav [data-open='+k+']'),state=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey)
+const shot=async n=>{await p.waitForTimeout(580);await p.screenshot({path:out+'/atlas-'+n+'.png',scale:'css'})}
+await p.goto(origin)
+await tap('#begin')
+await shot('forum')
+await tap('#radar')
+await shot('map')
+await act('zoom 1.7');await act('zoom 1.7')
+await shot('zoom')
+await act('layer Rivals');await act('zoom 0');await shot('rivals')
+const pos=await p.locator('#city').evaluate(el=>{const pin=el.pins.find(v=>v.n.level===12);const r=el.getBoundingClientRect();return [r.left+pin.x*r.width/el.width,r.top+pin.y*r.height/el.height]})
+await p.touchscreen.tap(...pos)
+await p.waitForSelector('#destination [data-act="zone 6"]')
+await act('close')
+assert.equal(await p.locator('nav button').count(),3)
+await menu('Inventory')
+assert.equal(await p.locator('.satchel>*').count(),30)
+await shot('inventory')
+const rect=await p.locator('[data-act="item vase"]').first().boundingBox()
+await p.mouse.move(rect.x+12,rect.y+12);await p.mouse.down();await p.waitForTimeout(520)
+await p.waitForSelector('.inspectItem')
+await p.mouse.up();await shot('examine')
+await act('drop vase')
+assert.equal((await state()).bag.vase,1)
+await act('close');await menu('Equipment');await act('best')
+await shot('equipment')
+assert.equal((await state()).kit.weapon,'gladius')
+await act('slot head');await act('remove galea')
+await act('close');await menu('Inventory');await act('item galea');await act('equip galea');await act('close')
+await menu('Inventory');await act('go argent');await act('Store water');await p.reload();await tap('#begin')
+assert.equal((await state()).bank.water,1)
+await menu('Inventory');await act('go argent');await act('Take water');await act('close')
+assert.equal((await state()).bag.water,22)
+for(const id of ['northquirinal','westvilla','eastminerva','southdiana','northcircus','westplain','eastkilns','southporticus','island','theatre','circus','regia','vesta']){
+ await tap('#radar')
+ await act('go '+id)
+ await p.waitForSelector('body:not(.moving) #radar')
+ await shot(id)
+ console.log(id,(await state()).x,(await state()).z)
+}
+assert.ok((await state()).survey.length>=8)
+assert.deepEqual(errors,[])
+console.log('Portrait map, pin, inventory, equipment, deposits and 4 districts passed')
+}finally{await b.close();server.close()}

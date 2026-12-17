@@ -1,239 +1,169 @@
-import { zones, objects as lots, nodes as locations, sites, distance } from './world.js'
-const reduced = (q) => ({ ...q, x: q.x / 5, z: q.z / 5 })
-const nodes = locations.map(reduced)
-const objects = lots.map((o) => ({ ...reduced(o), w: o.width / 5, d: o.depth / 5 }))
-export const layers = {
-  Places: ['land'],
-  People: ['talk', 'trade', 'orders'],
-  Supplies: ['craft', 'gather'],
-  Voices: ['voice'],
-  Rivals: [],
+import {nodes,sites,objects,zones,shops} from './world.js'
+import {river,bridges,hills,roads,walls,gates,island} from './geography.js'
+export const layers={Places:['land'],People:['talk','orders','trade'],Supplies:['craft','gather'],Voices:['voice'],Rivals:[],Trade:['trade']}
+const major=['theatre','circus','northquirinal','westvilla','westplain','eastkilns','southporticus','eastminerva','easttumulus','westjaniculum','northmuster','southappia','northorchards','eastpress']
+const labels=[[-569,-290,'VATICAN'],[-304,-178,'CAMPUS'],[-91,17,'FORUM'],[94,-427,'QUIRINAL'],[300,-180,'ESQUILINE'],[-571,135,'JANICULUM'],[-379,269,'TRANS TIBERIM'],[-63,389,'AVENTINE'],[351,215,'CAELIAN'],[94,104,'PALATINE']]
+function line(c,pts,color,w){
+ c.strokeStyle=color;c.lineWidth=w;c.beginPath()
+ for(const [x,z] of pts)c.lineTo(x,z)
+ c.stroke()
 }
-function show(canvas, id) {
-  return !canvas.dataset.layer
-    ? sites[id].type !== 'voice'
-    : layers[canvas.dataset.layer].includes(sites[id].type)
+function oval(c,x,y,w,d,color,a=0){
+ c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,d,a,0,7);c.fill()
 }
-const spots = {
-  baths: [18, 4],
-  praetor: [-3, -7],
-  eques: [6, -11],
-  porter: [-22, 8],
-  fuller: [16, -7],
-  vendor: [9, 0],
-  vestal: [7, 6],
-  priest: [-9, -3],
-  soldier: [-1, -21],
-  veteran: [-15, 4],
-  arena: [18, 22],
-  runner: [21, 0],
-  flavia: [2, -2],
-  saturn: [-10, -9],
-  curia: [0, -14],
-  rostra: [1, -5],
-  aemilia: [9, -10],
-  works: [-10, 7],
-  sacra: [12, 8],
-  capitol: [-19, -13],
-  theatre: [-16, -25],
-  palatine: [10, 18],
-  aventine: [-6, 38],
-  circus: [5, 29],
-  island: [-28, 14],
-  herbs: [-16, 35],
-  flax: [-5, -24],
-  loom: [18, -23],
-  still: [-19, 21],
-  titus: [8, 5],
-  nia: [-18, 3],
-  gaius: [14, -5],
-  livia: [4, 12],
-  rufus: [8, -16],
-  water: [-6, 4],
-  grain: [-6, 8],
-  olives: [6, 9],
-  fish: [-20, 7],
-  clay: [-21, -6],
-  board: [-4, -6],
-  kiln: [20, -1],
-  oven: [-4, 14],
+function box(c,x,z,w,d,color,r=3){
+ c.fillStyle=color;c.beginPath();c.roundRect(x-w/2,z-d/2,w,d,r);c.fill()
 }
-const labels = {
-  saturn: 'Saturn',
-  aemilia: 'Aemilia',
-  works: 'Works',
-  island: 'Island',
-  theatre: 'Pompey’s Theatre',
-  loom: 'Loom',
-  still: 'Herbalist',
-  flax: 'Flax',
-  herbs: 'Herbs',
-  water: 'Fountain',
-  olives: 'Olives',
-  fish: 'Pier',
-  grain: 'Wheat',
-  kiln: 'Kiln',
-  oven: 'Oven',
-  clay: 'Clay',
-  board: 'Notices',
+function base(c,m,mini){
+ const {x,z,scale:s,hw,hh}=m,u=1/s
+ c.save();c.translate(hw,hh);c.scale(s,s);c.translate(-x,-z)
+ c.lineCap=c.lineJoin='round'
+ box(c,0,0,6000,6000,'#a6c48d')
+ for(const [,a,b,w,d] of hills){
+ for(let i=0;i<4;i++)oval(c,a,b-i*2,w*(1-i*.17),d*(1-i*.17),['#8cb689','#80aa7b','#76a274','#68986e'][i])
+ }
+ for(const path of roads){
+ line(c,path,'#bfaa79',15)
+ line(c,path,'#f9dfac',10)
+ }
+ for(const path of walls){
+ line(c,path,'#62554c',9)
+ line(c,path,'#ae7860',6)
+ }
+ for(const [a,b] of gates)box(c,a,b,13,13,'#ffeaba')
+ line(c,river,'#e5c58c',43)
+ line(c,river,'#318f9f',36)
+ line(c,river,'#65bfca',28)
+ for(const [a,b] of bridges)box(c,a,b,92,10,'#ffdfaf')
+ oval(c,...island,35,13,'#ded6a6',.45)
+ for(const o of objects){
+ const {kind:k,x:a,z:b}=o
+ if(Math.abs(a-x)>hw*u+100||Math.abs(b-z)>hh*u+100)continue
+ if(!sites[k]&&!o.shop&&k!=='house'&&k!=='stall')continue
+ const w=o.width,d=o.depth
+ if(k==='circus'){
+ c.save();c.translate(a,b);c.rotate(.56)
+ box(c,0,0,w,d,'#924c33',d/2);box(c,0,0,w-14,d-14,'#ffd494',d/2);box(c,0,0,w*.63,5,'#bd7447');c.restore()
+ }else if(k==='theatre'){
+ c.beginPath();c.arc(a+4,b,38,Math.PI*.5,1.5*Math.PI);c.fillStyle='#964932';c.fill()
+ box(c,a+13,b,23,69,'#f2bc83')
+ }else if(o.shop||k==='house'||sites[k]?.type==='land'||k==='stall'){
+ box(c,a,b+1,w,d,'#91513d')
+ box(c,a,b,w,d*.85,o.shop?'#e49c65':'#ffd18c')
+ box(c,a,b-d*.19,w*.91,d*.4,o.shop?'#c66a45':'#e48548')
+ }
+ }
+ if(!mini){
+ c.textAlign='center';c.textBaseline='middle';c.font='bold '+(31*u)+'px system-ui'
+ for(const [a,b,t] of labels){
+ c.strokeStyle='#fef2cbdf';c.lineWidth=u*5;c.strokeText(t,a,b)
+ c.fillStyle='#365247';c.fillText(t,a,b)
+ }
+ }
+ c.restore()
 }
-export function mapTarget(canvas, e) {
-  const r = canvas.getBoundingClientRect(),
-    p = { x: ((e.clientX - r.left) / r.width) * 60 - 33, z: ((e.clientY - r.top) / r.height) * 78 - 34 }
-  if (canvas.dataset.layer === 'Rivals') {
-    const zone = zones.find((z) => distance(reduced(z), p) < 4)
-    if (zone) return { x: zone.x, z: zone.z + 7 }
-  }
-  const n =
-    nodes.find((n) => {
-      if (!show(canvas, n.id)) return false
-      const [x, z] = spots[n.id]
-      return Math.abs(x - p.x) < (labels[n.id] || n.name).length * 0.39 + 0.42 && Math.abs(z - p.z) < 1.01
-    }) || nodes.find((n) => show(canvas, n.id) && distance(n, p) < 1.38)
-  return n ? sites[n.id] : { x: p.x * 5, z: p.z * 5 }
+const colors={quest:'#ce4d16',bank:'#533a87',land:'#31776b',rival:'#aa3030',trade:'#9c571b',shop:'#a2522c',voice:'#3f647f',talk:'#2d608c',gather:'#45712e',craft:'#a2522c'}
+function pin(c,x,y,r,type,lv){
+ c.save();c.translate(x,y);c.scale(r/16,r/16)
+ c.fillStyle=colors[type]||'#76492e';c.strokeStyle='#fff6d6';c.lineWidth=2
+ c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-3,-3,-16,-12,-16,-22);c.arc(0,-22,16,Math.PI,Math.PI*2);c.bezierCurveTo(16,-12,3,-3,0,0);c.fill();c.stroke()
+ c.translate(0,-22)
+ c.lineCap=c.lineJoin='round'
+ if(lv||type==='quest'){
+ c.textAlign='center';c.textBaseline='middle';c.font='bold 19px system-ui';c.fillStyle='#fff';c.fillText(lv||'!',0,1)
+ }else if(type==='land'||type==='bank'){
+ line(c,[[-9,-3],[0,-9],[9,-3],[-9,-3]],'#fff',2.3)
+ for(const i of [-6,0,6])line(c,[[i,0],[i,6]],'#fff',2.4)
+ line(c,[[-9,8],[9,8]],'#fff',2)
+ }else if(['trade','shop','craft'].includes(type)){
+ line(c,[[-8,-3],[8,-3],[7,7],[-7,7],[-8,-3]],'#fff',2)
+ line(c,[[-4,0],[-3,-7],[3,-7],[4,0]],'#fff',2)
+ }else{
+ oval(c,0,-4,4,4,'#fff');oval(c,0,5,8,4,'#fff')
+ }
+ c.restore()
 }
-export function draw(canvas, p, angle, target, path, large = false) {
-  p = reduced(p)
-  path = path.map(reduced)
-  const c = canvas.getContext('2d')
-  const scale = large ? canvas.width / 60 : canvas.width / 30
-  const rect = (x, z, w, d, col) => {
-    c.fillStyle = col
-    c.fillRect(x - w / 2, z - d / 2, w, d)
-  }
-  const dot = (x, z, r, col) => {
-    c.fillStyle = col
-    c.beginPath()
-    c.arc(x, z, r, 0, 7)
-    c.fill()
-  }
-  c.save()
-  c.scale(scale, scale)
-  if (large) c.translate(33, 34)
-  else c.translate(15 - p.x, canvas.height / (2 * scale) - p.z)
-  rect(0, 0, 140, 120, '#232e3a')
-  rect(0, 4, 50, 77, '#354553')
-  rect(-37, 0, 24, 120, '#226279')
-  for (let i = 0; i < 54; i++) rect(-26 - ((i * 7) % 11), Math.sin(i * 47) * 22, 0.96, 0.1, '#44839a')
-  rect(-29, 15, 5.5, 12, '#435460')
-  rect(-26, 16, 6, 2, '#465862')
-  rect(-2, 13, 23, 12, '#3b6659')
-  for (const [x, z, w, d] of [
-    [0, 0, 9, 41],
-    [-8, 0, 33, 5],
-    [14, -2, 20, 4],
-    [-20, 0, 3, 40],
-    [8, -10, 4, 21],
-    [0, 10, 50, 2],
-  ])
-    rect(x, z, w, d, '#465862')
-  for (const o of objects) {
-    const { kind: k, x, z, w, d } = o
-    if (sites[k]?.type === 'land' || k === 'house' || k === 'stall') {
-      rect(x + 0.2, z + 0.3, w + 0.13, d + 0.1, '#263644')
-      rect(x, z, w, d, '#1d2e3b')
-      rect(x, z, w - 0.18, d - 0.18, k === 'saturn' ? '#c7976b' : '#8e7563')
-      rect(x - w * 0.22, z, w * 0.39, d - 0.27, k === 'saturn' ? '#dfbb8d' : '#a99078')
-      if (o.shop) {
-        rect(x, z + d / 2, 0.65, 0.3, o.shop.item ? '#ffca74' : '#fff4df')
-      }
-      if (k === 'saturn') for (let i = -5; i <= 5; i += 2) dot(x + i, z + 4, 0.55, '#fff4ce')
-    }
-    if (['cypress', 'pine', 'olives', 'pot'].includes(k)) dot(x, z, k === 'pine' ? 1.25 : 0.64, '#69a58a')
-    if (k === 'water') {
-      dot(x, z, 0.56, '#264058')
-      dot(x, z, 0.46, '#55acab')
-      dot(x, z, 0.25, '#7bc1c6')
-    }
-    if (k === 'grain') rect(x, z, 4, 2.5, '#c5a352')
-  }
-  for (let i = 0; i <= 16; i++) rect(-4 + i, -1 + i * 0.5, 1.25, 0.5, '#947968')
-  for (let i = 0; i < 4; i++) {
-    rect(4, 29, 30 - i, 9 - i, i % 2 ? '#b79977' : '#544b42')
-  }
-  rect(4, 29, 21, 0.8, '#705446')
-  for (let i = 0; i < 6; i++) {
-    c.beginPath()
-    c.arc(-15, -25, 7 - i * 0.8, Math.PI * 0.5, Math.PI * 1.5)
-    c.lineWidth = 0.78
-    c.strokeStyle = i % 2 ? '#b59074' : '#665143'
-    c.stroke()
-  }
-  for (const v of path) dot(v.x, v.z, 0.18, '#ffd482')
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  if (large) {
-    c.font = 'bold 1.6px system-ui'
-    c.fillStyle = '#c0d1d9cd'
-    for (let [x, z, t] of [
-      [-6, -2, 'FORUM'],
-      [-12, -31, 'CAMPUS MARTIUS'],
-      [19, 12, 'HORTI'],
-      [17, -16, 'SUBURA'],
-      [-20, 10, 'TIBER'],
-    ])
-      c.fillText(t, x, z)
-  }
-  if (!large || canvas.dataset.layer === 'Rivals')
-    for (const zone of zones) {
-      const { x, z } = reduced(zone)
-      dot(x, z, 1.25, '#b43a2e')
-      c.fillStyle = 'white'
-      c.font = 'bold 1.8px system-ui'
-      c.fillText(zone.level, x, z)
-      if (large) {
-        rect(x, z + 3, 14, 3, '#14212ef5')
-        c.fillStyle = 'white'
-        c.fillText(zone.name, x, z + 3)
-      }
-    }
-  for (const n of nodes) {
-    if (!large && distance(n, p) > 15) continue
-    const active = n.id === target
-    if (active || large || n.type === 'trade' || n.type === 'talk') {
-      dot(n.x, n.z, active ? 0.98 : 0.56, '#55331f')
-      dot(
-        n.x,
-        n.z,
-        active ? 0.8 : 0.39,
-        active ? '#ffce25' : n.type === 'talk' ? '#fbf6df' : n.type === 'trade' ? '#fb9c23' : '#4f9382',
-      )
-      if (active) {
-        c.fillStyle = '#442010'
-        c.font = 'bold 1.5px system-ui'
-        c.fillText('!', n.x, n.z + 0.09)
-      }
-    }
-  }
-  c.save()
-  c.translate(p.x, p.z)
-  c.rotate(-angle)
-  c.beginPath()
-  c.moveTo(0, -1.51)
-  c.lineTo(1.08, 1.12)
-  c.lineTo(0, 0.67)
-  c.lineTo(-1.08, 1.12)
-  c.closePath()
-  c.strokeStyle = '#fff5cc'
-  c.lineWidth = 0.53
-  c.stroke()
-  c.fillStyle = '#982a1c'
-  c.fill()
-  c.restore()
-  if (large)
-    for (const [id, [x, z]] of Object.entries(spots)) {
-      if (!show(canvas, id)) continue
-      const t = labels[id] || sites[id].name
-      c.font = canvas.dataset.layer ? 'bold 2.1px system-ui' : 'bold 1.47px system-ui'
-      rect(
-        x,
-        z,
-        c.measureText(t).width + 0.9,
-        canvas.dataset.layer ? 3 : 2.1,
-        id === target ? '#922b1e' : '#14212ef5',
-      )
-      c.fillStyle = '#f1f6fb'
-      c.fillText(t, x, z + 0.06)
-    }
-  c.restore()
+export function draw(canvas,p,angle,target,path,large=false){
+ const c=canvas.getContext('2d'),hw=canvas.width/2,hh=canvas.height/2
+ const m=large?(canvas.mapView??={x:-5,z:10,scale:canvas.width/1750,hw,hh}):{x:p.x,z:p.z,scale:canvas.width/146,hw,hh}
+ const {x,z,scale:s}=m
+ c.clearRect(0,0,hw*2,hh*2)
+ base(c,m,!large)
+ if(canvas.dataset.survey)return
+ const project=q=>[hw+(q.x-x)*s,hh+(q.z-z)*s]
+ if(path.length)line(c,[project(p),...path.map(project)],'#ffefae',6)
+ const layer=canvas.dataset.layer||'Places'
+ const spots=canvas.pins=[]
+ let candidates=[...nodes.filter(n=>layers[layer]?.includes(n.type))]
+ if(layer==='Trade') candidates=[sites.argent,sites.titus,...shops.filter(o=>o.item)]
+ if(layer==='Places'&&s<1)candidates=candidates.filter(n=>major.includes(n.id))
+ if(layer==='Places')candidates.sort((a,b)=>Number(major.includes(b.id))-Number(major.includes(a.id)))
+ if(!large)candidates=[sites.argent,sites.titus,...nodes.filter(n=>n.type==='talk'||n.type==='gather'),...shops.filter(o=>o.item)]
+ if(layer==='Rivals'||!large)candidates.unshift(...zones)
+ if(target&&(!large||layer==='Places'))candidates.unshift(sites[target])
+ const [px,py]=project(p)
+ for(const n of candidates){
+ if(!n)continue
+ let [a,b]=project(n)
+ const r=large?35:n.level?16:12
+ if(a<r||a>hw*2-r||b<r*2.4||b>hh*2-3)continue
+ const clear=(x,y)=>spots.every(q=>Math.hypot(x-q.x,y-q.tip)>r*2.32)
+ if(!clear(a,b)){
+   if(!large||!n.level)continue
+   const shift=[[76,0],[0,-83],[0,85],[-80,0],[63,-68],[-69,52]].find(([dx,dy])=>clear(a+dx,b+dy))
+   if(!shift)continue
+   line(c,[[a,b],[a+shift[0],b+shift[1]-24]],'#85313a',5)
+   a+=shift[0];b+=shift[1]
+ }
+ const type=n.id===target?'quest':n.level?'rival':n.id==='argent'?'bank':n.type
+ pin(c,a,b,r,type,n.level)
+ spots.push({x:a,y:b-r*1.25,tip:b,n})
+ }
+ c.save();c.translate(px,py);c.rotate(-angle)
+ const r=large?19:15
+ c.beginPath();c.moveTo(0,-1.45*r);c.lineTo(r,r);c.lineTo(0,.62*r);c.lineTo(-r,r);c.closePath()
+ c.strokeStyle='#fff8da';c.lineWidth=5;c.stroke();c.fillStyle='#292943';c.fill()
+ c.restore()
+}
+export function mapTarget(canvas,e){
+ const r=canvas.getBoundingClientRect(),m=canvas.mapView
+ const x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height
+ const a=canvas.pins.map(q=>({...q,d:Math.hypot(x-q.x,y-q.y)})).sort((a,b)=>a.d-b.d)[0]
+ if(a&&a.d<58)return a.n
+ return {x:m.x+(x-m.hw)/m.scale,z:m.z+(y-m.hh)/m.scale}
+}
+export function chart(el,redraw,choose){
+ const m=el.mapView
+ const pointers=new Map()
+ let moved=false
+ function change(f){
+ m.scale=Math.max(el.width/1750,Math.min(9,m.scale*f))
+ m.x=Math.max(-820,Math.min(810,m.x));m.z=Math.max(-730,Math.min(750,m.z));redraw()
+ }
+ el.onpointerdown=e=>{
+ el.setPointerCapture(e.pointerId)
+ pointers.set(e.pointerId,e)
+ moved=pointers.size>1
+ }
+ el.onpointermove=e=>{
+ const old=pointers.get(e.pointerId)
+ if(!old)return
+ if(!moved&&Math.hypot(old.clientX-e.clientX,old.clientY-e.clientY)<6)return
+ moved=true
+ if(pointers.size===1){
+ const units=el.width/el.clientWidth/m.scale
+ m.x-=(e.clientX-old.clientX)*units;m.z-=(e.clientY-old.clientY)*units
+ change(1)
+ }else{
+ const q=[...pointers.values()].find(v=>v!==old)
+ const d=v=>Math.hypot(v.clientX-q.clientX,v.clientY-q.clientY)
+ if(d(old)>10)change(d(e)/d(old))
+ }
+ pointers.set(e.pointerId,e)
+ }
+ el.onpointercancel=e=>pointers.delete(e.pointerId)
+ el.onpointerup=e=>{
+ if(pointers.delete(e.pointerId)&&!moved)choose(mapTarget(el,e))
+ }
+ return f=>{if(!f){m.x=-5;m.z=10;m.scale=el.width/1750}change(f||1)}
 }

@@ -18,7 +18,8 @@
     "walk": "node tests/walk.js",
     "city": "node tests/city.js",
     "opening": "node tests/opening.js",
-    "wards": "node tests/wards.js"
+    "wards": "node tests/wards.js",
+    "atlas": "node tests/atlas.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",
