@@ -58,3 +58,29 @@ test('the Tiber blocks walkers, the three deck axes and all fourteen gate thresh
     assert.ok(path.some(({ x, z }) => onBridge(x, z) && near(water, x, z, 8)))
   }
 })
+test('round six positions under new buildings move to paving without replacing the ledger', () => {
+  const s = fresh()
+  delete s.atlas
+  delete s.bank
+  delete s.survey
+  s.x = 43
+  s.z = 15
+  s.gear = ['sandals', 'wraps']
+  s.gold = 80
+  s.bag = { water: 7, bread: 4 }
+  s.xp.Harvest = 379
+  assert.equal(walkable(s.x, s.z), false)
+  const next = restore(JSON.stringify(s), null)
+  assert.ok(walkable(next.x, next.z))
+  assert.equal(next.atlas, 7)
+  assert.deepEqual(next.bank, {})
+  assert.deepEqual(next.survey, [])
+  for (const k of ['gear', 'gold', 'bag', 'xp']) assert.deepEqual(next[k], s[k])
+  for (const bad of [
+    { bank: { fake: 1 } },
+    { survey: ['westvilla', 'westvilla'] },
+    { gear: ['sandals', 'sandals'] },
+  ]) {
+    assert.equal(restore(JSON.stringify({ ...next, ...bad }), null), null)
+  }
+})

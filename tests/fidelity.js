@@ -1,8 +1,9 @@
 // Independent sample points read from the supplied plate at 779 x 1080.
 import { writeFileSync } from 'node:fs'
 import { hills, river, walls, gates, roads, bridges, aqueducts, segments, island } from '../geography.js'
-import { objects } from '../world.js'
+import { objects, sites } from '../world.js'
 const lot = (k) => objects.find((o) => o.kind === k)
+const nameOf = (id) => (id === 'capitol' ? 'Jupiter Capitolinus' : sites[id].name)
 const table = []
 let passed = 0,
   total = 0
@@ -38,7 +39,7 @@ function line(name, path, samples, r = 14) {
       ),
     ),
   )
-  score(name, samples.length + ' fixes · worst Δ ' + d.toFixed(1) + ' / ' + r, d <= r)
+  score(name, samples.length + ' samples · worst Δ ' + d.toFixed(1) + ' / ' + r, d <= r)
 }
 group('Relief and water')
 for (const [name, x, z] of hills) {
@@ -268,7 +269,7 @@ for (const [id, u, v] of [
   ['westgardens', 134, 648],
 ]) {
   const q = lot(id)
-  point(id, [q.x, q.z], u, v)
+  point(nameOf(id), [q.x, q.z], u, v)
 }
 function size(name, actual, ref) {
   const a = actual.map((n) => n / 1.5)
@@ -285,7 +286,7 @@ for (const [id, w, d] of [
   ['capitol', 14, 17],
 ]) {
   const q = lot(id)
-  size(id + ' footprint', [q.width, q.depth], [w, d])
+  size(nameOf(id) + ' footprint', [q.width, q.depth], [w, d])
 }
 size(
   'Theatre and portico combined',
@@ -306,7 +307,7 @@ for (const [id, angle] of [
   ['northcircus', 30],
 ]) {
   const a = (-lot(id).yaw * 180) / Math.PI
-  score(id + ' bearing', angle + '° → ' + a.toFixed(1) + '°', Math.abs(a - angle) < 10)
+  score(nameOf(id) + ' bearing', angle + '° → ' + a.toFixed(1) + '°', Math.abs(a - angle) < 10)
 }
 group('Forum inset · local relationships')
 for (const [a, dir, b] of [
@@ -327,13 +328,13 @@ for (const [a, dir, b] of [
 ]) {
   const p = lot(a),
     q = lot(b)
-  score(a, dir + ' of ' + b, { N: p.z < q.z, S: p.z > q.z, W: p.x < q.x, E: p.x > q.x }[dir])
+  score(nameOf(a), dir + ' of ' + nameOf(b), { N: p.z < q.z, S: p.z > q.z, W: p.x < q.x, E: p.x > q.x }[dir])
 }
 // Long axes in the inset run roughly 30 degrees clockwise. Check these
 // separately from the local adjacency tests for the enlarged street grid.
 for (const id of ['works', 'aemilia']) {
   const deg = (-(lot(id).yaw || 0) * 180) / Math.PI
-  score(id + ' long axis', 'Inset about 28° clockwise → ' + deg + '°', Math.abs(deg - 28) < 10)
+  score(nameOf(id) + ' long axis', 'Inset about 28° clockwise → ' + deg + '°', Math.abs(deg - 28) < 10)
 }
 const percent = (100 * passed) / total
 console.log(
@@ -356,7 +357,7 @@ Run \`npm run fidelity\` to recompute this file. With both supplied plates in re
 
 The Republican sheet is reduced to 779 × 1080. The main map ends at row 765. Coordinates are plate pixels from the upper left, with game (0,0) at (414,394) and 1.5 game units per pixel on both axes. The printed scale is about 5 metres per pixel. The first pair is the reference, the second the game. Δ is distance in pixels, followed by the limit. Curves use the largest distance from a hand-read sample to the indicated polyline. The limits allow for broad shaded hill crests (30), schematic labels and enlarged site footprints (18), line generalisation (14) and water, walls and gates (12). Each row is one point. Footprint checks require both dimensions within 25%, bearings within 10°. Bearings increase clockwise from east.
 
-The Forum has its own enlarged inset. Its tests use adjacency directions rather than the city scale. The Curia represents the Republican senate house, the basilicas are works in progress, and the voting pens are timber. The later Curia Julia and completed Caesarian forum are excluded. Terrain heights, local paths, lesser buildings and interiors are artistic reconstructions. Aqueduct lines are map annotations. Walls have extra gaps for walkable paths. The overall placement test does not guarantee every road is clear in a straight line.
+The Forum has its own enlarged inset. The two basilicas keep their original east-west orientation to preserve playable doorways and the quest plaza. Its tests use adjacency directions rather than the city scale. The Curia represents the Republican senate house, the basilicas are works in progress, and the voting pens are timber. The later Curia Julia and completed Caesarian forum are excluded. Terrain heights, local paths, lesser buildings and interiors are artistic reconstructions. Aqueduct lines are map annotations. Walls have extra gaps for walkable paths. The overall placement test does not guarantee every road is clear in a straight line.
 
 Visual iteration shortened the theatre complex, narrowed the Circus Maximus, rotated the southern warehouses, enlarged the voting enclosure and moved Ceres and Diana towards the river market. The paired views preserve the map's actual placement and disable pins for legibility.
 

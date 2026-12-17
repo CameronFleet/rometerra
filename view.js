@@ -266,9 +266,9 @@ export function createView(canvas, state) {
     }
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
-    const wide = vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
-    tilt += (Math.max(indoor ? 0.135 : 0, indoor ? pitch - 0.14 : pitch, wide * 0.975) - tilt) * ease
-    range += ((fight || enemy ? Math.min(zoom, 21) : zoom) - range) * ease
+    const wide = indoor || vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
+    tilt += (Math.max(indoor ? 0.18 : 0, indoor ? pitch - 0.14 : pitch, wide * 0.975) - tilt) * ease
+    range += ((indoor ? Math.min(zoom, 14.5) : fight || enemy ? Math.min(zoom, 21) : zoom) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
@@ -283,7 +283,7 @@ export function createView(canvas, state) {
       zoom = 25
       pitch = 0.275
     }
-    const look = new T.Vector3(p.x, indoor ? 4.2 : (vista?.height ?? 1.92 + wide * 6), p.z)
+    const look = new T.Vector3(p.x, indoor ? 3.6 : (vista?.height ?? 1.92 + wide * 6), p.z)
     look.y += elevation(look.x, look.z)
     if (vista?.ahead) look.z -= vista.ahead
     if (fight)
@@ -301,8 +301,24 @@ export function createView(canvas, state) {
       .set(sx * Math.cos(tilt), Math.sin(tilt), sz * Math.cos(tilt))
       .multiplyScalar(dist)
       .add(focus)
+    // A long lens on the downhill side can back into the next hill.
+    // Lift the eye just enough for the line of sight to clear intervening ground.
+    const eye = camera.position
+    const span = Math.max(1, Math.ceil(dist / 5))
+    for (let i = 1; i <= span; i++) {
+      const u = i / span
+      const floor = elevation(focus.x + (eye.x - focus.x) * u, focus.z + (eye.z - focus.z) * u)
+      eye.y = Math.max(eye.y, focus.y + (floor - focus.y) / u + 2.6)
+    }
     camera.lookAt(focus)
     camera.updateMatrixWorld()
+    // Monument views aim above the player. Test visibility down to the courier's feet.
+    const baseY = vista ? elevation(p.x, p.z) + 0.5 : look.y - 1.3
+    const rise =
+      vista || indoor || eye.y > focus.y + dist * Math.sin(tilt) + 0.02
+        ? (camera.position.y - baseY) /
+          Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
+        : Math.tan(tilt)
     for (const o of cut) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
@@ -336,7 +352,7 @@ export function createView(canvas, state) {
         (along > 0 &&
           enter < exit &&
           enter < dist * Math.cos(tilt) &&
-          o.h + elevation(o.x, o.z) > enter * Math.tan(tilt) + look.y - 1.3)
+          o.h + elevation(o.x, o.z) > enter * rise + baseY)
       const coversOpponent = (enemy ? [enemy] : fight?.foes)?.some((e) => {
         const along = (o.x - e.x) * sx + (o.z - e.z) * sz
         return (
@@ -531,13 +547,13 @@ export function createView(canvas, state) {
           yaw = -0.42
           pitch = 0.86
           zoom = 87
-          vista = { height: 4, ahead: 23 }
+          vista = { height: 4, ahead: 16 }
         }
         if (['capitol', 'saturn', 'palatine', 'aventine'].includes(n.id)) {
           yaw = 0.28
-          pitch = 0.29
-          zoom = 51
-          vista = { height: n.id === 'capitol' || n.id === 'saturn' ? 12 : 9 }
+          pitch = 0.37
+          zoom = 56
+          vista = { height: 7.3 }
         }
         if (['curia', 'aemilia'].includes(n.id)) {
           zoom = 34

@@ -77,9 +77,9 @@ export function onBridge(x, z, margin = 0) {
   )
 }
 export const hills = [
-  ['Velia', 130, 33, 48, 68, 6],
+  ['Velia', 130, 33, 29, 68, 6],
   ['Capitol', -77, -44, 68, 98, 14],
-  ['Palatine', 66, 128, 108, 90, 16],
+  ['Palatine', 66, 128, 108, 82, 16],
   ['Aventine', -86, 353, 120, 126, 17],
   ['Caelian', 359, 249, 215, 112, 21],
   ['Oppian', 269, -52, 115, 110, 16],

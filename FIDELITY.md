@@ -10,7 +10,7 @@ Run `npm run fidelity` to recompute this file. With both supplied plates in refe
 
 The Republican sheet is reduced to 779 × 1080. The main map ends at row 765. Coordinates are plate pixels from the upper left, with game (0,0) at (414,394) and 1.5 game units per pixel on both axes. The printed scale is about 5 metres per pixel. The first pair is the reference, the second the game. Δ is distance in pixels, followed by the limit. Curves use the largest distance from a hand-read sample to the indicated polyline. The limits allow for broad shaded hill crests (30), schematic labels and enlarged site footprints (18), line generalisation (14) and water, walls and gates (12). Each row is one point. Footprint checks require both dimensions within 25%, bearings within 10°. Bearings increase clockwise from east.
 
-The Forum has its own enlarged inset. Its tests use adjacency directions rather than the city scale. The Curia represents the Republican senate house, the basilicas are works in progress, and the voting pens are timber. The later Curia Julia and completed Caesarian forum are excluded. Terrain heights, local paths, lesser buildings and interiors are artistic reconstructions. Aqueduct lines are map annotations. Walls have extra gaps for walkable paths. The overall placement test does not guarantee every road is clear in a straight line.
+The Forum has its own enlarged inset. The two basilicas keep their original east-west orientation to preserve playable doorways and the quest plaza. Its tests use adjacency directions rather than the city scale. The Curia represents the Republican senate house, the basilicas are works in progress, and the voting pens are timber. The later Curia Julia and completed Caesarian forum are excluded. Terrain heights, local paths, lesser buildings and interiors are artistic reconstructions. Aqueduct lines are map annotations. Walls have extra gaps for walkable paths. The overall placement test does not guarantee every road is clear in a straight line.
 
 Visual iteration shortened the theatre complex, narrowed the Circus Maximus, rotated the southern warehouses, enlarged the voting enclosure and moved Ceres and Diana towards the river market. The paired views preserve the map's actual placement and disable pins for legibility.
 
@@ -29,9 +29,9 @@ Visual iteration shortened the theatre complex, narrowed the Circus Maximus, rot
 | Viminal | 544, 232 → 551, 229 · Δ 7.2 / 30 | 1 |
 | Quirinal | 517, 47 → 517, 73 · Δ 25.7 / 30 | 1 |
 | Janiculum | 42, 600 → 27, 601 · Δ 14.7 / 30 | 1 |
-| Tiber · bend | 7 fixes · worst Δ 3.3 / 12 | 1 |
-| Tiber · Campus to island | 6 fixes · worst Δ 3.4 / 12 | 1 |
-| Tiber · Aventine to gardens | 7 fixes · worst Δ 2.1 / 12 | 1 |
+| Tiber · bend | 7 samples · worst Δ 3.3 / 12 | 1 |
+| Tiber · Campus to island | 6 samples · worst Δ 3.4 / 12 | 1 |
+| Tiber · Aventine to gardens | 7 samples · worst Δ 2.1 / 12 | 1 |
 | Tiber Island | 261, 421 → 265, 423 · Δ 4.6 / 12 | 1 |
 | Island crossing | 272, 423 → 272, 423 · Δ 0.3 / 12 | 1 |
 | Pons Aemilius | 289, 448 → 290, 448 · Δ 1.0 / 12 | 1 |
@@ -41,11 +41,11 @@ Visual iteration shortened the theatre complex, narrowed the Circus Maximus, rot
 
 | Feature | Check | Point |
 | --- | --- | --- |
-| Capitol and western scarp | 7 fixes · worst Δ 9.2 / 12 | 1 |
-| Northern ridge | 7 fixes · worst Δ 2.9 / 12 | 1 |
-| Agger and eastern return | 7 fixes · worst Δ 2.8 / 12 | 1 |
-| Caelian and southern salient | 7 fixes · worst Δ 11.3 / 12 | 1 |
-| Aventine and quay | 6 fixes · worst Δ 5.1 / 12 | 1 |
+| Capitol and western scarp | 7 samples · worst Δ 9.2 / 12 | 1 |
+| Northern ridge | 7 samples · worst Δ 2.9 / 12 | 1 |
+| Agger and eastern return | 7 samples · worst Δ 2.8 / 12 | 1 |
+| Caelian and southern salient | 7 samples · worst Δ 11.3 / 12 | 1 |
+| Aventine and quay | 6 samples · worst Δ 5.1 / 12 | 1 |
 | Colline | 643, 39 → 643, 41 · Δ 2.4 / 12 | 1 |
 | Esquiline | 684, 305 → 684, 305 · Δ 0.3 / 12 | 1 |
 | Eastern saddle | 652, 480 → 654, 480 · Δ 2.0 / 12 | 1 |
@@ -65,64 +65,64 @@ Visual iteration shortened the theatre complex, narrowed the Circus Maximus, rot
 
 | Feature | Check | Point |
 | --- | --- | --- |
-| Flaminia | 4 fixes · worst Δ 3.8 / 14 | 1 |
-| Argiletum | 6 fixes · worst Δ 8.2 / 14 | 1 |
-| Aurelia | 4 fixes · worst Δ 11.2 / 14 | 1 |
-| Appia | 4 fixes · worst Δ 5.3 / 14 | 1 |
-| Ostiensis | 4 fixes · worst Δ 12.4 / 14 | 1 |
-| Road through Carinae | 3 fixes · worst Δ 2.4 / 14 | 1 |
-| Via Sacra eastward | 3 fixes · worst Δ 6.8 / 14 | 1 |
-| Aqua Marcia | 4 fixes · worst Δ 3.8 / 14 | 1 |
-| Anio Vetus | 4 fixes · worst Δ 4.5 / 14 | 1 |
-| Aqua Appia | 7 fixes · worst Δ 11.3 / 14 | 1 |
+| Flaminia | 4 samples · worst Δ 3.8 / 14 | 1 |
+| Argiletum | 6 samples · worst Δ 8.2 / 14 | 1 |
+| Aurelia | 4 samples · worst Δ 11.2 / 14 | 1 |
+| Appia | 4 samples · worst Δ 5.3 / 14 | 1 |
+| Ostiensis | 4 samples · worst Δ 12.4 / 14 | 1 |
+| Road through Carinae | 3 samples · worst Δ 2.4 / 14 | 1 |
+| Via Sacra eastward | 3 samples · worst Δ 6.8 / 14 | 1 |
+| Aqua Marcia | 4 samples · worst Δ 3.8 / 14 | 1 |
+| Anio Vetus | 4 samples · worst Δ 4.5 / 14 | 1 |
+| Aqua Appia | 7 samples · worst Δ 11.3 / 14 | 1 |
 
 ## Landmarks and proportions
 
 | Feature | Check | Point |
 | --- | --- | --- |
-| northvote | 288, 260 → 286, 260 · Δ 2.0 / 18 | 1 |
-| theatre | 208, 315 → 204, 314 · Δ 4.1 / 18 | 1 |
-| porticus | 240, 314 → 241, 314 · Δ 0.7 / 18 | 1 |
-| northcircus | 239, 366 → 234, 367 · Δ 5.2 / 18 | 1 |
-| moneta | 372, 346 → 371, 343 · Δ 3.4 / 18 | 1 |
-| capitol | 351, 386 → 349, 380 · Δ 6.2 / 18 | 1 |
-| maxima | 351, 493 → 355, 490 · Δ 5.3 / 18 | 1 |
-| southceres | 344, 513 → 334, 519 · Δ 11.5 / 18 | 1 |
-| southdiana | 330, 569 → 341, 573 · Δ 11.5 / 18 | 1 |
-| circus | 412, 530 → 409, 535 · Δ 6.3 / 18 | 1 |
-| southporticus | 229, 651 → 237, 654 · Δ 8.2 / 18 | 1 |
-| westvilla | 135, 634 → 121, 634 · Δ 14.3 / 18 | 1 |
-| westgardens | 134, 648 → 121, 657 · Δ 16.3 / 18 | 1 |
-| northvote footprint | 28 × 66 → 28.0 × 64.0 | 1 |
-| circus footprint | 126 × 25 → 120.0 × 20.7 | 1 |
-| southporticus footprint | 84 × 14 → 72.0 × 16.7 | 1 |
-| capitol footprint | 14 × 17 → 14.2 × 18.9 | 1 |
+| Voting Enclosure | 288, 260 → 286, 260 · Δ 2.0 / 18 | 1 |
+| Theatre of Pompey | 208, 315 → 204, 314 · Δ 4.1 / 18 | 1 |
+| Pompey’s portico | 240, 314 → 241, 314 · Δ 0.7 / 18 | 1 |
+| Circus Flaminius | 239, 366 → 234, 367 · Δ 5.2 / 18 | 1 |
+| Juno Moneta | 372, 346 → 371, 343 · Δ 3.4 / 18 | 1 |
+| Jupiter Capitolinus | 351, 386 → 349, 380 · Δ 6.2 / 18 | 1 |
+| Ara Maxima | 351, 493 → 355, 490 · Δ 5.3 / 18 | 1 |
+| Temple of Ceres | 344, 513 → 334, 519 · Δ 11.5 / 18 | 1 |
+| Temple of Diana on the Aventine | 330, 569 → 341, 573 · Δ 11.5 / 18 | 1 |
+| Circus Maximus | 412, 530 → 409, 535 · Δ 6.3 / 18 | 1 |
+| Porticus Aemilia | 229, 651 → 237, 654 · Δ 8.2 / 18 | 1 |
+| Caesar’s Garden Villa | 135, 634 → 121, 634 · Δ 14.3 / 18 | 1 |
+| Gardens of Caesar | 134, 648 → 121, 657 · Δ 16.3 / 18 | 1 |
+| Voting Enclosure footprint | 28 × 66 → 28.0 × 64.0 | 1 |
+| Circus Maximus footprint | 126 × 25 → 120.0 × 20.7 | 1 |
+| Porticus Aemilia footprint | 84 × 14 → 72.0 × 16.7 | 1 |
+| Jupiter Capitolinus footprint | 14 × 17 → 14.2 × 18.9 | 1 |
 | Theatre and portico combined | 73 × 34 → 71.7 × 36.0 | 1 |
 | Circus Flaminius span | 91 → 76.6 | 1 |
-| southporticus bearing | -47° → -47.0° | 1 |
-| circus bearing | 35° → 32.1° | 1 |
-| northcircus bearing | 30° → 29.8° | 1 |
+| Porticus Aemilia bearing | -47° → -47.0° | 1 |
+| Circus Maximus bearing | 35° → 32.1° | 1 |
+| Circus Flaminius bearing | 30° → 29.8° | 1 |
 
 ## Forum inset · local relationships
 
 | Feature | Check | Point |
 | --- | --- | --- |
-| records | W of concord | 1 |
-| concord | W of mundus | 1 |
-| mundus | N of rostra | 1 |
-| curia | N of rostra | 1 |
-| consentes | W of saturn | 1 |
-| saturn | W of rostra | 1 |
-| aemilia | E of curia | 1 |
-| works | S of rostra | 1 |
-| castor | E of works | 1 |
-| juturna | E of castor | 1 |
-| regia | S of aemilia | 1 |
-| vesta | S of regia | 1 |
-| publica | E of vesta | 1 |
-| atrium | S of vesta | 1 |
-| works long axis | Inset about 28° clockwise → 0° | 0 |
-| aemilia long axis | Inset about 28° clockwise → 0° | 0 |
+| Tabularium | W of Temple of Concord | 1 |
+| Temple of Concord | W of Mundus | 1 |
+| Mundus | N of Rostra | 1 |
+| Curia | N of Rostra | 1 |
+| Dei Consentes | W of Temple of Saturn | 1 |
+| Temple of Saturn | W of Rostra | 1 |
+| Basilica Aemilia | E of Curia | 1 |
+| Basilica Julia works | S of Rostra | 1 |
+| Castor and Pollux | E of Basilica Julia works | 1 |
+| Lacus Juturnae | E of Castor and Pollux | 1 |
+| Regia | S of Basilica Aemilia | 1 |
+| Shrine of Vesta | S of Regia | 1 |
+| Domus Publica | E of Shrine of Vesta | 1 |
+| House of the Vestals | S of Shrine of Vesta | 1 |
+| Basilica Julia works long axis | Inset about 28° clockwise → 0° | 0 |
+| Basilica Aemilia long axis | Inset about 28° clockwise → 0° | 0 |
 
 ## Credits
 

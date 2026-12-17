@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { fresh, saveKey } from '../game.js'
-import { readFile, mkdir } from 'node:fs/promises'
-import { sites, route } from '../world.js'
+import { mkdir } from 'node:fs/promises'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -11,6 +10,7 @@ const out = process.env.CAPTURE ? 'screenshots' : '.playtest'
 const origin = 'http://127.0.0.1:' + server.address().port
 const errors = []
 try {
+  await mkdir(out, { recursive: true })
   const p = await b.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 } })
   p.on('pageerror', (e) => {
     console.error(e)
@@ -51,6 +51,16 @@ try {
   await act('zoom 1.7')
   await act('zoom 1.7')
   await shot('zoom')
+  await act('zoom 0')
+  await act('layer Trade')
+  await shot('trade')
+  const bankPin = await p.locator('#city').evaluate((el) => {
+    const pin = el.pins.find((v) => v.n.id === 'argent')
+    const rect = el.getBoundingClientRect()
+    return [rect.left + (pin.x * rect.width) / el.width, rect.top + (pin.y * rect.height) / el.height]
+  })
+  await p.touchscreen.tap(...bankPin)
+  await p.waitForSelector('#destination [data-act="go argent"]')
   await act('layer Rivals')
   await act('zoom 0')
   await shot('rivals')
