@@ -863,3 +863,36 @@ nav button {
   font: 12px/1.35 system-ui;
   display: block;
 }
+.outfit {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+}
+.portrait {
+  width: 100%;
+  height: clamp(90px, 15dvh, 128px);
+}
+.outfit .stats {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(2, 1fr);
+}
+.outfit .stats div {
+  width: auto;
+  padding: 4px;
+}
+@media (max-height: 710px) {
+  .doll button {
+    height: 90px;
+  }
+  .doll svg {
+    height: 31px;
+  }
+  .outfit .stats strong {
+    font-size: 18px;
+  }
+}
+section a {
+  color: var(--gold);
+}

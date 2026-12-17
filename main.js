@@ -169,7 +169,22 @@ function celebrate() {
 const health = document.createElement('div')
 health.id = 'health'
 document.body.append(health)
+let inMelee = false
+function meleeAction() {
+  const el = $('#advance')
+  inMelee = !!patrol.target
+  if (inMelee) {
+    el.dataset.act = 'snack'
+    el.textContent = 'Eat'
+    el.title = 'Heal with spare food'
+  } else {
+    el.dataset.act = 'advance'
+    el.textContent = s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
+    el.title = direction()
+  }
+}
 function vitals() {
+  if (inMelee !== !!patrol.target) meleeAction()
   const b = duel.active() ? s.watch.board : patrol.battle
   const max = b?.max || b?.you?.max || fighter(s).max,
     hp = b?.hp ?? max
@@ -243,9 +258,7 @@ function hud() {
   const m = mission(s)
   const watch = s.track === 'watch'
   const active = nextSupply(s, t[5] || {})?.[0] || t[0]
-  $('#advance').dataset.act = 'advance'
-  $('#advance').textContent = watch && s.watch.board ? 'Play' : 'Go'
-  $('#advance').title = direction(t)
+  meleeAction()
   $('#info').innerHTML =
     '<span>Lucius <small>Lv. ' +
     rank(s) +
@@ -346,8 +359,10 @@ const patrol = field(s, p, view, { travel, stop, save, hud, notify, sound, btn, 
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
+let undoDrop
 function display(name, title, html, cls = '') {
   $('#notice').style.opacity = 0
+  if (name !== 'Inventory') undoDrop = null
   const y = page === name ? panel.scrollTop : 0
   page = name
   veil.hidden = false
@@ -364,6 +379,7 @@ function display(name, title, html, cls = '') {
   $('#tip').style.display = 'none'
 }
 function close() {
+  undoDrop = null
   page = ''
   veil.classList.remove('context')
   veil.hidden = true
@@ -557,7 +573,8 @@ function menu(name) {
     display(
       name,
       'Inventory',
-      grid(s, btn) +
+      (undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : '') +
+        grid(s, btn) +
         (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
         (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
       'carry',
@@ -694,7 +711,8 @@ function menu(name) {
             btn('Reset camera', 'reset') +
             btn('New game', 'new') +
             btn('What really happened', 'history'),
-        ),
+        ) +
+        '<p><small>Map adapted from <a href="https://commons.wikimedia.org/wiki/File:Rome_in_the_Late_Republic.pdf" target="_blank" rel="noopener">Rome in the Late Republic</a>, Ancient World Mapping Center, 2011. Adapted cartography and geographic data licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></p>',
     )
   }
 }
@@ -1019,7 +1037,22 @@ function act(value) {
     sound([440, 660])
     return menu('Equipment')
   }
+  if (a === 'recover' && undoDrop && page === 'Inventory') {
+    const { k, worn } = undoDrop
+    if (k === 'coin') pay(s, 1)
+    else if (equipment[k]) {
+      s.kit.owned.push(k)
+      if (worn) equip(s.kit, k)
+    } else if (upgrades[k]) s.gear.push(k)
+    else s.bag[k] = (s.bag[k] || 0) + 1
+    undoDrop = null
+    view.dress()
+    save()
+    hud()
+    return menu('Inventory')
+  }
   if (a === 'drop') {
+    const worn = equipment[k] && s.kit[equipment[k].slot] === k
     if (!contents(s).includes(k)) return
     if (k === 'coin') pay(s, -1)
     else if (equipment[k]) {
@@ -1029,6 +1062,7 @@ function act(value) {
     else if (s.bag[k] && (!s.watch.board || spare(s, k))) {
       if (!--s.bag[k]) delete s.bag[k]
     } else return
+    undoDrop = { k, worn }
     save()
     view.dress()
     hud()

@@ -75,6 +75,8 @@ try {
   await shot('examine')
   await act('drop vase')
   assert.equal((await state()).bag.vase, 1)
+  await act('recover')
+  assert.equal((await state()).bag.vase, 2)
   await act('close')
   await menu('Equipment')
   await act('best')

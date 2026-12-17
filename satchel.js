@@ -81,9 +81,38 @@ export function grid(s, btn) {
     '</div>'
   )
 }
+// Courier in the same clay, bronze and wool as the street model.
+function portrait(k) {
+  const coat =
+    { mail: '#8c9ba4', bronze: '#cf813e', hide: '#80503a', vest: '#a48269', tunic: '#be4924' }[k.armour] ||
+    '#f5cf98'
+  return `<svg class="portrait" viewBox="0 0 88 106" aria-hidden="true">
+ <ellipse cx="44" cy="99" rx="33" ry="5" fill="#0b1014"/>
+ <g stroke="#361e22" stroke-width="1.6" stroke-linejoin="round">
+ ${k.cape ? '<path fill="#8c394e" d="M30 34L14 89Q55 98 73 86L54 33Z"/>' : ''}
+ <path fill="#d58b54" d="M32 62L28 96H38L44 71L49 96H59L55 61Z"/>
+ ${k.legs ? '<path fill="#efac49" d="M29 76L40 78L37 93L28 92ZM47 78L57 76L59 92L50 93Z"/>' : ''}
+ <path fill="${k.feet ? '#6b3924' : '#c7834a'}" d="M28 89L38 90V98H22V95ZM49 90L59 89L65 95V98H49Z"/>
+ <path fill="#d58b54" d="M29 36L17 54L26 59L35 43L55 45L64 60L71 52L58 35Z"/>
+ <path fill="${coat}" d="M31 32L23 39L29 48L32 46L28 70L58 71L54 46L59 48L64 38L55 32Z"/>
+ <path fill="#71402c" d="M31 53H55V58H31Z"/><path fill="#ffcb62" d="M39 52H47V59H39Z"/>
+ <path fill="#efa665" d="M30 18H56V29L50 36H36L30 29Z"/>
+ <path fill="#442725" d="M29 26L28 16L34 11L51 10L58 17L57 27L53 23V19H34V23Z"/>
+ <path d="M37 24V28M49 24V28" stroke-width="3"/>
+ ${k.head ? `<path fill="${k.head === 'galea' ? '#e6ab4a' : '#9e4b38'}" d="M28 22Q29 6 43 6T58 22ZM28 22L33 22V34L28 31ZM53 22H58V32L53 34Z"/>` : ''}
+ ${k.head === 'galea' ? '<path fill="#d3391c" d="M32 8Q42 -4 57 6L53 12L48 9L34 13Z"/>' : ''}
+ ${k.hands ? '<path fill="#b76c35" d="M23 44L31 49L26 56L18 51Z"/>' : ''}
+ ${k.weapon === 'gladius' || k.weapon === 'pugio' ? `<g transform="rotate(-17 19 57)"><path fill="#fff3be" d="M16 51V29L19 ${k.weapon === 'gladius' ? 10 : 23}L22 29V51Z"/><path fill="#ffc24e" d="M11 49H27V53H21V65H17V53H11Z"/></g>` : ''}
+ <circle cx="20" cy="58" r="5.8" fill="${k.weapon === 'indigo' ? '#7358bc' : '#ba7044'}"/>
+ ${k.ring ? '<circle cx="18" cy="59" r="2.7" fill="#d5361b" stroke="#ffda72"/>' : ''}
+ ${k.shield ? `<ellipse cx="66" cy="54" rx="16" ry="${k.shield === 'scutum' ? 25 : 16}" fill="#ae3223" stroke="#efb751" stroke-width="3"/><path d="M57 45L75 63M57 63L75 45" stroke="#ffcf69" stroke-width="3"/><circle cx="66" cy="54" r="6" fill="#ffcf69"/>` : ''}
+ </g></svg>`
+}
 export function doll(s, f, btn) {
   const order = ['cape', 'head', 'ring', 'weapon', 'armour', 'shield', 'hands', 'legs', 'feet']
   return (
+    '<div class="outfit">' +
+    portrait(s.kit) +
     '<div class="stats">' +
     [
       ['Accuracy', f.accuracy],
@@ -93,7 +122,7 @@ export function doll(s, f, btn) {
     ]
       .map(([k, v]) => '<div><strong>' + v + '</strong>' + k + '</div>')
       .join('') +
-    '</div><div class="doll">' +
+    '</div></div><div class="doll">' +
     order
       .map((slot) => {
         const k = s.kit[slot]
