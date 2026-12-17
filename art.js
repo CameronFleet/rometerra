@@ -1643,9 +1643,15 @@ function streetLife(scene, lanes) {
         const dist = Math.hypot(q.px - p.x, q.pz - p.z)
         if (dist > 82) continue
         // Pass to one side of the courier.
-        const gap = (1 - T.MathUtils.smoothstep(dist, 0, 2.35)) * 1.04
-        const x = q.px + gap * Math.cos(q.angle),
-          z = q.pz - gap * Math.sin(q.angle)
+        const nx = Math.cos(q.yaw),
+          nz = -Math.sin(q.yaw)
+        const lateral = (q.px - p.x) * nx + (q.pz - p.z) * nz
+        if (dist > 3.6) q.pass = 0
+        else if (!q.pass) q.pass = lateral < 0 ? -1 : 1
+        const gap =
+          (1 - T.MathUtils.smoothstep(dist, 1.3, 3.6)) * Math.max(0, 1.45 - lateral * q.pass) * q.pass
+        const x = q.px + gap * nx,
+          z = q.pz + gap * nz
         // Bystanders step back as a fight starts, leaving room for both crews.
         const side = Math.hypot(x - p.x, z - p.z)
         const step = (clearance * Math.max(0, 4.6 - side)) / Math.max(0.25, side)

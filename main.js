@@ -318,15 +318,9 @@ function change(fn) {
   const result = fn()
   if (!result) return false
   const up = Object.keys(xp).find((k) => level(xp[k]) < level(s.xp[k]))
-  const bonus = [
-    rank(s) > before ? 'Lucius reached level ' + rank(s) : '',
-    up ? up + ' level ' + level(s.xp[up]) : '',
-  ]
-    .filter(Boolean)
-    .join('  ·  ')
-  if (bonus) log(result)
-  notify(bonus || result)
-  if (!bonus) sound([523, 659], 0.29)
+  // The stamp already announces skill levels. Keep the item or payment visible too.
+  notify(!up && rank(s) > before ? result + ' · Lucius reached level ' + rank(s) : result)
+  if (!up) sound([523, 659], 0.29)
   save()
   hud()
   return true
@@ -1525,6 +1519,7 @@ $('#begin').onclick = () => {
   document.body.classList.remove('opening')
   navigator.storage?.persist?.().catch(() => {})
   save()
+  if (returning) return
   lesson(1, 'Tap the street to walk · Drag to turn')
   setTimeout(() => {
     if (!page && !path.length) lesson(2, 'Tap Flavia to speak, or follow Go')
