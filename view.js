@@ -1,3 +1,4 @@
+import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
 relief()
@@ -180,7 +181,10 @@ export function createView(canvas, state) {
     // The hall floor belongs to the building mesh. Inside, the exact tile wins.
     if (hit?.object.userData.hall) {
       const { x: u, z: v, width, depth } = hit.object.userData.hall
-      if (Math.abs(hero.g.position.x - u) < width / 2 && Math.abs(hero.g.position.z - v) < depth / 2)
+      const o=hit.object.userData.hall
+      const {x,z}=hero.g.position
+      const [a,b]=o.style?local(o,x,z):[x-u,z-v]
+      if (Math.abs(a)<width/2&&Math.abs(b)<depth/2)
         return paving(x, y)
     }
     if (hit) return sites[hit.object.name]
@@ -365,11 +369,18 @@ export function createView(canvas, state) {
       })
       const obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
-      const hide = o.door
+      let hide = o.door
         ? (Math.abs(dx) < o.w / 2 && Math.abs(dz) < o.d / 2 + 0.55) || blocks
         : o.shell
           ? blocks && (Math.abs(dx) > o.w / 2 || Math.abs(dz) > o.d / 2 || sz < 0.25)
           : obscure
+      if(o.plan){
+        const [a,b]=local(o.plan,p.x,p.z)
+        const inside=Math.abs(a)<o.plan.w/2+1&&Math.abs(b)<o.plan.d/2+1
+        const atDoor=Math.abs(a)<5&&b>=0&&b<o.plan.d/2+6
+        if(inside||atDoor)hide=o.door||Math.cos(bearing-o.plan.yaw)<.15
+        else hide=blocks||coversOpponent
+      }
       const opacity = hide ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
       const alpha =
@@ -564,6 +575,13 @@ export function createView(canvas, state) {
           pitch = 0.26
           zoom = 52
           vista = { height: 8 }
+        }
+        if(n.style){
+          const arena=n.style==='colosseum', grand=['diocletian','caracalla','fortress','constantine','circus'].includes(n.style)
+          yaw=n.yaw+.08
+          pitch=arena?.35:grand?.24:.33
+          zoom=arena?38:grand?27:18
+          vista={height:arena?7:grand?5:3}
         }
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)

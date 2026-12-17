@@ -37,7 +37,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { draw, chart, layers } from './map.js'
+import { directory,entries,draw, chart, layers } from './map.js'
 import { die, icon } from './icons.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -421,6 +421,7 @@ function layer(name) {
         ),
       )
       .join('')
+  if(['Regions','Gates','Index'].includes(name))$('.mobile-routes').innerHTML=entries(name).map(n=>btn(n.name,'locate '+directory.indexOf(n))).join('')
   if (name === 'Trade')
     $('.mobile-routes').innerHTML =
       go('argent') +
@@ -433,7 +434,7 @@ function layer(name) {
   const caption = $('#destination')
   caption.innerHTML = '<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
   mapZoom = chart(el, render, (n) => {
-    const route = n.level
+    const route = n.type==='mark'?'locate '+directory.indexOf(n):n.level
       ? 'zone ' + zones.indexOf(n)
       : n.id
         ? 'go ' + n.id
@@ -621,7 +622,7 @@ function menu(name) {
       s.survey.length +
       ' / ' +
       districts.length +
-      '</h2><p>Visit the four wards and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.</p>' +
+      '</h2><p>Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.</p>' +
       actions(
         districts
           .filter((n) => !s.survey.includes(n.id))
@@ -920,12 +921,13 @@ function arrive() {
   if (!pending) return
   const n = pending
   pending = null
+  if(n.type==='mark')return notify(n.name)
   if (n.inspect) return bath.show()
   if (n.arrival) return n.arrival()
   view.face(n, p)
   if (n.id === 'baths') return
   if (n.id === 'argent') return bank()
-  if (n.ward) {
+  if (n.ward && mission(s)?.site!==n.id) {
     const first = !s.survey.includes(n.id)
     if (first) {
       s.survey.push(n.id)
@@ -1020,6 +1022,7 @@ function useItem(k) {
 function act(value) {
   const [a, k] = value.split(' ')
   if (a === 'zoom') return mapZoom(+k)
+  if(a==='locate')return travel(directory[k])
   if (a === 'stall') return travel(shops[k])
   if (a === 'shop')
     return travel(shops.filter((q) => q.item === k).sort((a, b) => distance(p, a) - distance(p, b))[0])
@@ -1713,7 +1716,7 @@ function lesson(bit, text) {
 hud()
 document.body.classList.add('opening')
 welcome.innerHTML =
-  '<div class="mast"><img src="seal.png" alt=""><h1>Via Sacra</h1><small>ROME &nbsp; · &nbsp; 17 JANUARY 49 BC</small></div><div class="arrival">' +
+  '<div class="mast"><img src="seal.png" alt=""><h1>Via Sacra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival">' +
   (returning
     ? '<small>LUCIUS &nbsp; · &nbsp; LEVEL ' +
       rank(s) +

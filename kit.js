@@ -31,6 +31,9 @@ export const equipment = {
   pugio: { name: 'Iron pugio', slot: 'weapon', hit: 3, accuracy: 8 },
   scutum: { name: 'Oval scutum', slot: 'shield', defence: 7 },
   gladius: { name: 'Hispanic sword', slot: 'weapon', hit: 4, accuracy: 10 },
+  trident:{name:'Arena trident',slot:'weapon',accuracy:13,hit:5},
+  imperial:{name:'Praetorian cuirass',slot:'armour',defence:14,max:4},
+  eagle:{name:'Eagle signet',slot:'ring',accuracy:4,hit:2},
   mail: { name: 'Lorica hamata', slot: 'armour', defence: 11 },
 }
 export function totals(kit) {
@@ -91,18 +94,18 @@ const prizes = [
   ['pugio', 'galea'],
   ['pugio', 'parma'],
   ['gladius', 'scutum'],
-  ['gladius', 'mail'],
+  ['gladius', 'mail'],['trident','mail'],['trident','imperial'],['eagle','imperial'],
 ]
 export const lootNames = (i) => prizes[i].map((id) => equipment[id].name).join(' · ')
 export function drop(k, e, random = Math.random) {
   const zone = Math.floor(e.key / 2)
-  const ladder = [0, 3, 1, 4, 2, 5, 6, 7, 8]
+  const ladder = [0, 3, 1, 4, 2, 5, 6, 7, 8,9,10,11]
   const tier = ladder.indexOf(zone)
   const roll = random()
   const rare = roll < 0.08
   const item =
     rare || roll < 0.4 || !k.wins
-      ? prizes[ladder[Math.min(8, tier + Number(rare))]][Math.floor(2 * random())]
+      ? prizes[ladder[Math.min(ladder.length-1, tier + Number(rare))]][Math.floor(2 * random())]
       : ''
   k.wins++
   k.fallen[e.key] = {

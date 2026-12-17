@@ -6,7 +6,7 @@ const banks=project([[523,-18],[545,64],[573,126],[630,219],[645,259],[640,314],
 export const river=banks.flatMap(([x,z],i)=>!i||i===banks.length-1?[[x,z]]:[i-1,i+1].map(j=>[x*.85+banks[j][0]*.15,z*.85+banks[j][1]*.15]))
 export const island=at(726,821)
 export const bridgeNames=['Aelius','Neronianus','Aurelius','Fabricius','Cestius','Aemilius','Theodosius']
-export const decks=[[428,431,82,58],[367,459,22,62],[552,759,-49,56],[737,803,-58,48],[713,835,-61,48],[775,859,-4,62],[740,976,27,57]].map(([u,v,a,length])=>{const [x,z]=at(u,v),angle=a*Math.PI/180;return {x,z,angle,length,dx:Math.cos(angle),dz:Math.sin(angle)}})
+export const decks=[[428,431,82,58],[367,459,22,62],[552,759,-49,56],[734,805,-60,54],[716,836,-60,54],[775,859,-4,62],[740,976,27,57]].map(([u,v,a,length])=>{const [x,z]=at(u,v),angle=a*Math.PI/180;return {x,z,angle,length,dx:Math.cos(angle),dz:Math.sin(angle)}})
 export const bridges=decks.map(({x,z})=>[x,z])
 export function onBridge(x,z,margin=0){return decks.some(q=>Math.abs((x-q.x)*q.dx+(z-q.z)*q.dz)<=q.length/2+margin&&Math.abs((z-q.z)*q.dx-(x-q.x)*q.dz)<=5+margin)}
 export const hills=[
@@ -92,7 +92,7 @@ for (const q of segments(walls)) {
   for (let j = 0; j < n; j++) {
     const x = q.x + (q.dx * q.l * (j + 0.5)) / n,
       z = q.z + (q.dz * q.l * (j + 0.5)) / n
-    if (!gates.some(([a, b]) => Math.hypot(x - a, z - b) < 12))
+    if (!onBridge(x,z,8) && !gates.some(([a, b]) => Math.hypot(x - a, z - b) < 12))
       ramparts.push({ x, z, yaw: Math.atan2(-q.dz, q.dx), width: q.l / n + 0.4, tower: j % 6 === 0 })
   }
 }

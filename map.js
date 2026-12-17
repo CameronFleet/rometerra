@@ -1,41 +1,18 @@
 import { nodes, sites, objects, zones, shops } from './world.js'
-import { aqueducts, river, decks, hills, roads, walls, gates, island } from './geography.js'
+import {shrines} from './monuments.js'
+import { regions,gateNames,aqueducts, river, decks, hills, roads, walls, gates, island } from './geography.js'
 export const layers = {
   Places: ['land'],
   People: ['talk', 'orders', 'trade'],
   Supplies: ['craft', 'gather'],
   Voices: ['voice'],
   Rivals: [],
+  Regions:[],Gates:[],Index:[],
   Trade: ['trade'],
 }
-const major = [
-  'theatre',
-  'circus',
-  'northquirinal',
-  'westvilla',
-  'westplain',
-  'eastkilns',
-  'southporticus',
-  'eastminerva',
-  'easttumulus',
-  'westjaniculum',
-  'northmuster',
-  'southappia',
-  'northorchards',
-  'eastpress',
-]
-const labels = [
-  [-569, -290, 'VATICAN'],
-  [-304, -178, 'CAMPUS'],
-  [-91, 17, 'FORUM'],
-  [94, -427, 'QUIRINAL'],
-  [300, -180, 'ESQUILINE'],
-  [-571, 135, 'JANICULUM'],
-  [-379, 269, 'TRANS TIBERIM'],
-  [-63, 389, 'AVENTINE'],
-  [351, 215, 'CAELIAN'],
-  [94, 104, 'PALATINE'],
-]
+const major=['colosseum','diocletian','caracalla','pantheon','hadrian','fortress','theatre','circus','capitol','emporium','maecenas','nerocircus','hortipompey','sessorium','westjaniculum','westvilla','eastpress']
+export const directory=[...regions.map(({point:[x,z],num,name})=>({x,z,name:num+' · '+name})),...gates.map(([x,z],i)=>({x,z,name:'Porta '+gateNames[i]})),...shrines].map((n,i)=>({...n,id:'index'+i,type:'mark'}))
+const washes=['#dda374','#f1d985','#a5bf8e','#e88775','#80c6bc','#d5a7b9','#e99760','#d89067','#ebcd94','#c696ba','#82cac7','#c3c589','#e99884','#f3d690']
 function line(c, pts, color, w) {
   c.strokeStyle = color
   c.lineWidth = w
@@ -64,6 +41,14 @@ function base(c, m, mini) {
   c.translate(-x, -z)
   c.lineCap = c.lineJoin = 'round'
   box(c, 0, 0, 6000, 6000, '#a6c48d')
+  for (const [i,r] of regions.entries()){
+    c.fillStyle=washes[i]
+    c.beginPath()
+    for(const [u,v]of r.outline)c.lineTo(u,v)
+    c.closePath()
+    c.fill()
+  }
+  c.globalAlpha=.28
   for (const [, a, b, w, d] of hills) {
     for (let i = 0; i < 4; i++)
       oval(
@@ -75,6 +60,8 @@ function base(c, m, mini) {
         ['#8cb689', '#80aa7b', '#76a274', '#68986e'][i],
       )
   }
+  c.globalAlpha=1
+  for (const {outline}of regions)line(c,[...outline,outline[0]],'#94553085',2.5)
   for (const path of roads) {
     line(c, path, '#bfaa79', 15)
     line(c, path, '#f9dfac', 10)
@@ -106,7 +93,27 @@ function base(c, m, mini) {
     if (!sites[k] && !o.shop && k !== 'house' && k !== 'stall') continue
     const w = o.width,
       d = o.depth
-    if (k === 'circus') {
+    if(o.style){
+      c.save()
+      c.translate(a,b)
+      c.rotate(-o.yaw)
+      const rim='#783f36', tile='#c76241', sand='#ffde9b'
+      if(['colosseum','castrense','mausoleum','pantheon','hadrian','ludus'].includes(o.style)){
+        for(const [f,t]of [[1,rim],[.87,sand],[.73,tile],[.51,sand]])oval(c,0,0,w*f/2,d*f/2,t)
+      }else{
+        const long=['circus','smallcircus','stadium'].includes(o.style)
+        for(const [f,t]of [[1,rim],[.94,tile],[.78,sand]])box(c,0,0,w*f,d*f,t,long?Math.min(w,d)/2:2)
+        if(long)box(c,0,0,w*(d>w?.13:.7),d*(d>w?.7:.13),tile)
+        else if(o.style==='horti'){
+          for(const i of [-1,1])for(const j of [-1,1])box(c,i*w*.19,j*d*.19,w*.33,d*.32,'#608852',4)
+        }else{
+          box(c,0,-d*.12,w*.56,d*.36,tile)
+          if(Math.min(w,d)>38)for(const i of [-1,0,1])
+            box(c,i*w*.22,d*.12,w*.14,d*.44,i||o.style==='fortress'?rim:'#409594')
+        }
+      }
+      c.restore()
+    }else if(k==='circus'){
       c.save()
       c.translate(a, b)
       c.rotate(0.56)
@@ -131,11 +138,16 @@ function base(c, m, mini) {
       c.restore()
     }
   }
-  if (!mini && !c.canvas.dataset.survey) {
+  if(!mini)for(const {x,z}of shrines){
+    box(c,x,z,6,6,'#713b29',1)
+    box(c,x,z,3,3,'#fff0aa',1)
+  }
+  if (!mini) {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = 'bold ' + 31 * u + 'px system-ui'
-    for (const [a, b, t] of labels) {
+    c.font = 'bold ' + (c.canvas.dataset.survey?25:28)*u + 'px system-ui'
+    for(const {point:[a,b],num,name} of regions){
+      const t=s>1.5&&!c.canvas.dataset.survey?num+' · '+name:num
       c.strokeStyle = '#fef2cbdf'
       c.lineWidth = u * 5
       c.strokeText(t, a, b)
@@ -157,6 +169,7 @@ const colors = {
   gather: '#45712e',
   craft: '#a2522c',
 }
+export const entries=k=>k==='Regions'?directory.slice(0,14):k==='Gates'?directory.slice(14,30):directory.slice(30)
 function pin(c, x, y, r, type, lv) {
   c.save()
   c.translate(x, y)
@@ -245,7 +258,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
     hw = canvas.width / 2,
     hh = canvas.height / 2
   const m = large
-    ? (canvas.mapView ??= { x: -5, z: 10, scale: canvas.width / 1750, hw, hh })
+    ? (canvas.mapView ??= { x: -6, z: -37, scale: canvas.width / 2920, hw, hh })
     : { x: p.x, z: p.z, scale: canvas.width / 146, hw, hh }
   const { x, z, scale: s } = m
   c.clearRect(0, 0, hw * 2, hh * 2)
@@ -256,6 +269,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
   const layer = canvas.dataset.layer || 'Places'
   const spots = (canvas.pins = [])
   let candidates = [...nodes.filter((n) => layers[layer]?.includes(n.type))]
+  if(['Regions','Index','Gates'].includes(layer))candidates=entries(layer)
   if (layer === 'Trade') candidates = [sites.argent, sites.titus, ...shops.filter((o) => o.item)]
   if (layer === 'Places' && s < 1) candidates = candidates.filter((n) => major.includes(n.id))
   if (layer === 'Places')
@@ -334,9 +348,9 @@ export function chart(el, redraw, choose) {
   const pointers = new Map()
   let moved = false
   function change(f) {
-    m.scale = Math.max(el.width / 1750, Math.min(9, m.scale * f))
-    m.x = Math.max(-820, Math.min(810, m.x))
-    m.z = Math.max(-730, Math.min(750, m.z))
+    m.scale = Math.max(el.width / 2920, Math.min(9, m.scale * f))
+    m.x = Math.max(-1386, Math.min(1374, m.x))
+    m.z = Math.max(-1134, Math.min(1060, m.z))
     redraw()
   }
   el.onpointerdown = (e) => {
@@ -367,9 +381,9 @@ export function chart(el, redraw, choose) {
   }
   return (f) => {
     if (!f) {
-      m.x = -5
-      m.z = 10
-      m.scale = el.width / 1750
+      m.x = -6
+      m.z = -37
+      m.scale = el.width / 2920
     }
     change(f || 1)
   }

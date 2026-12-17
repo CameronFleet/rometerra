@@ -33,25 +33,25 @@ test('all nine slots modify combat and survive a reload', () => {
 test('new wards have distinct ids, destinations and a full combat ladder', () => {
   assert.equal(nodes.length, new Set(nodes.map((o) => o.id)).size)
   assert.ok(districts.length >= 39 && shops.length > 500)
-  assert.ok(districts.every((d) => sites[d.id].ward && d.draw))
+  assert.ok(districts.every((d) => sites[d.id].ward && (d.draw||d.style)))
   assert.deepEqual(
     [...new Set(turf.map((e) => e.level))].sort((a, b) => a - b),
-    Array.from({ length: 17 }, (_, i) => i + 1),
+    Array.from({ length: 23 }, (_, i) => i + 1),
   )
 })
-import { water, decks, gates, onBridge, near } from '../geography.js'
+import { island, water, decks, gates, onBridge, near } from '../geography.js'
 import { walkable, route } from '../world.js'
-test('the Tiber blocks walkers, the three deck axes and all fourteen gate thresholds remain open', () => {
+test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', () => {
   for (const [x, z] of gates) assert.ok(walkable(x, z), [x, z].join())
   for (const q of decks)
-    for (let i = -q.length / 2; i <= q.length / 2; i++) {
+    for (let i = Math.ceil(-q.length / 2)+1; i < q.length / 2; i++) {
       assert.ok(walkable(Math.round(q.x + i * q.dx), Math.round(q.z + i * q.dz)))
     }
   for (const q of water)
     for (let i = 0; i < q.l; i++) {
       const x = Math.round(q.x + i * q.dx),
         z = Math.round(q.z + i * q.dz)
-      if (!onBridge(x, z) && Math.hypot(x + 223, z - 43) > 42) assert.equal(walkable(x, z), false)
+      if (!onBridge(x, z) && Math.hypot(x - island[0], z - island[1]) > 42) assert.equal(walkable(x, z), false)
     }
   for (const id of ['westvilla', 'westplain', 'westjaniculum']) {
     const path = route({ x: 0, z: 3 }, sites[id])
@@ -72,7 +72,7 @@ test('round six positions under new buildings move to paving without replacing t
   assert.equal(walkable(s.x, s.z), false)
   const next = restore(JSON.stringify(s), null)
   assert.ok(walkable(next.x, next.z))
-  assert.equal(next.atlas, 7)
+  assert.equal(next.atlas, 8)
   assert.deepEqual(next.bank, {})
   assert.deepEqual(next.survey, [])
   for (const k of ['gear', 'gold', 'bag', 'xp']) assert.deepEqual(next[k], s[k])

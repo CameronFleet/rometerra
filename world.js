@@ -1,3 +1,6 @@
+import {monuments} from './monuments.js'
+import {shapeOf,globalPoint} from './architecture.js'
+import {at} from './geography.js'
 import {
   bounds,
   water,
@@ -318,6 +321,7 @@ export const residents = {
     'Vestal · keeper of the sacred fire',
     'I have flour to prepare for the rites. Can either of your two gangs bring me a mill that grinds in silence?',
   ],
+  fuller:[113,-78],
   priest: [
     'Aulus',
     -8,
@@ -359,20 +363,23 @@ export const scale = 5
 export const bathOrigin = { x: 85, z: 35 }
 export const venues = {
   baths: { x: 85, z: 35, door: 40 },
-  theatre: { x: -312, z: -120 },
+  theatre: { x: -456, z: -151 },
   curia: { x: 0, z: -55, door: -41 },
   aemilia: { x: 40, z: -50, door: -40 },
 }
 export const zones = [
-  { name: 'Salt quay', x: -135, z: 48, level: 1, side: 0, role: 'Pickpocket' },
+  { name: 'Salt quay', x: -160, z: 76, level: 1, side: 0, role: 'Pickpocket' },
   { name: 'Subura', x: 79, z: -19, level: 4, side: 1, role: 'Milo’s collector' },
-  { name: 'North road', x: 47, z: -210, level: 8, side: 0, role: 'Clodian veteran' },
-  { name: 'Cattle market', x: -79, z: 124, level: 3, side: 1, role: 'Street thug', model: 'fuller' },
-  { name: 'Argiletum', x: 145, z: -100, level: 6, side: 0, role: 'Clodian bruiser' },
-  { name: 'Esquiline road', x: 558, z: -118, level: 10, side: 1, role: 'Deserter', model: 'soldier' },
-  { name: 'Janiculum pass', x: -523, z: 233, level: 12, side: 0, role: 'Hill bandit', model: 'porter' },
-  { name: 'Appian tombs', x: 255, z: 398, level: 14, side: 1, role: 'Gladiator', model: 'arena' },
-  { name: 'Caelian school', x: 414, z: 305, level: 16, side: 0, role: 'Champion', model: 'veteran' },
+  { name: 'North road', x: 161, z: -296, level: 8, side: 0, role: 'Clodian veteran' },
+  { name: 'Cattle market', x: -118, z: 139, level: 3, side: 1, role: 'Street thug', model: 'fuller' },
+  { name: 'Argiletum', x: 199, z: -115, level: 6, side: 0, role: 'Clodian bruiser' },
+  { name: 'Esquiline road', x: 620, z: -126, level: 10, side: 1, role: 'Deserter', model: 'soldier' },
+  { name: 'Janiculum pass', x: -879, z: 108, level: 12, side: 0, role: 'Hill bandit', model: 'porter' },
+  { name: 'Appian tombs', x: 458, z: 694, level: 14, side: 1, role: 'Gladiator', model: 'arena' },
+  { name: 'Caelian school', x: 446, z: 321, level: 16, side: 0, role: 'Champion', model: 'veteran' },
+ { name:'Flavian sand',x:276,z:190,level:18,side:0,role:'Retiarius',model:'arena'},
+ { name:'Praetorian drill',x:800,z:-649,level:20,side:1,role:'Praetorian',model:'soldier'},
+ { name:'Aurelian frontier',x:940,z:70,level:22,side:0,role:'Centurion',model:'veteran'},
 ]
 export const turf = zones.flatMap((area, i) =>
   [-1, 1].map((sign, j) => ({
@@ -397,19 +404,20 @@ const landmarks = {
 }
 const core = {
   sacra: [62, 16],
+  fuller:[113,-78],
   priest: [-24, -12],
-  theatre: [-315, -120],
-  island,
+  theatre: [-459, -151],
+  island: [island[0]+17,island[1]+8],
   circus: [-8, 212],
-  aventine: [-88, 390],
+  aventine: [-124, 560],
   palatine: [60, 127],
-  herbs: [-78, 309],
-  nia: [-148, 84],
-  fish: [-148, 95],
-  clay: [-173, 27],
-  porter: [-144, 70],
-  flax: [-181, -262],
-  soldier: [-161, -249],
+  herbs: [-98, 473],
+  nia: [-187, 89],
+  fish: [-182, 100],
+  clay: [-211, 32],
+  porter: [-196, 65],
+  flax: [-218, -568],
+  soldier: [-203,-565],
   saturn: [-50, -17],
   capitol: [-97, -21],
   works: [-20, 25],
@@ -436,7 +444,7 @@ for (let i = objects.length - 1; i >= 0; i--) {
   const o = objects[i]
   if (
     !sites[o.kind] &&
-    ((o.x === 95 && o.z === 10) ||
+    ((o.kind==="house"&&o.x>53)|| (o.x>47&&o.z< -27)|| (o.x === 95 && o.z === 10) ||
       (o.x === 70 && o.z === 55) ||
       Math.abs(o.z) > 104 ||
       o.x < -32 ||
@@ -444,9 +452,20 @@ for (let i = objects.length - 1; i >= 0; i--) {
   )
     objects.splice(i, 1)
 }
-export const districts = [...west, ...north, ...east, ...south]
+const outposts=[
+ [668,706],[800,705],[1038,246],[1011,251],[1110,307],[1190,516],[774,112],
+ [833,884],[829,914],[907,1109],[681,1171],[581,1241],[1095,1090],[919,1323],
+ [312,715],[562,879],[527,877],[660,834],[519,1063],[521,1094],[211,315],[323,954],[342,960],[167,800],[207,650],
+ [1253,612],[1230,609],[1507,563],[1531,557],[1654,495],[1682,497],[1336,948],[1367,951],[1650,385],[1615,389],[1340,1264],[1361,1266]
+]
+const old=[...north,...south,...west,...east].filter(o=>!monuments.some(m=>m.id===o.id)).map((o,i)=>{
+ const [x,z]=at(...outposts[i])
+ return {...o,x,z}
+})
+export const districts=[...old,...monuments.filter(o=>!sites[o.id])]
+for(let i=objects.length-1;i>=0;i--)if(monuments.some(m=>m.id===objects[i].kind))objects.splice(i,1)
 for (const lot of [
-  ...districts,
+  ...monuments,...old,
   ...[
     ['moneta', 'Juno Moneta', -64, -77, 23, 23, 'The mint lies by the shrine on the Arx.'],
     ['records', 'Tabularium', -47, -48, 29, 12, 'Public records line the hillside above the Forum.'],
@@ -487,19 +506,11 @@ for (const lot of [
     d: 6,
     job: 'Leave goods in the care of an argentarius.',
   },
-  {
-    id: 'porticus',
-    name: 'Pompey’s portico',
-    x: -260,
-    z: -120,
-    w: 55,
-    d: 52,
-    job: 'Plane trees shade a public walk behind the stage.',
-  },
 ]) {
   const { x, z, id, name, job, w, d, draw } = lot
-  sites[id] = { id, name, job, x, z, type: 'land', ward: districts.includes(lot) }
-  objects.push({ x, z, kind: id, w, d, size: 1, draw })
+  sites[id] = { id, name, job, x, z, type: 'land', ward: districts.includes(lot),style:lot.style,yaw:lot.yaw }
+ if(lot.style)venues[id]=globalPoint(lot,0,lot.d*.15)
+  objects.push({ x, z, kind: id, w, d, size: 1, draw,style:lot.style,yaw:lot.yaw })
 }
 const footprints = []
 solids.length = 0
@@ -515,7 +526,7 @@ for (const o of objects) {
     d = 30
   }
   if (k === 'theatre') {
-    w = 50
+    w = 44
     d = 54
   }
   if (k === 'curia' || k === 'aemilia') {
@@ -527,7 +538,9 @@ for (const o of objects) {
     o.d = d
     o.size = 1
   }
-  if (k === 'circus') d = 31
+  if(o.style){
+ o.width=w;o.depth=d;sites[k].radius=Math.max(w,d)/2+4; const c=Math.abs(Math.cos(o.yaw)),s=Math.abs(Math.sin(o.yaw));footprints.push([x,z,c*w+s*d+4,c*d+s*w+4]);continue
+ }
   if (k === 'southporticus' || k === 'northcircus' || k === 'northbenches') {
     o.yaw = k === 'southporticus' ? 0.82 : -0.52
   }
@@ -603,13 +616,13 @@ const stock = [
   ['PISCES', 'Fishmonger', 'fish'],
   ['HERBAE', 'Herbalist', 'herbs'],
 ]
-export const shopAt = (p) => shopCells.get(Math.round(p.x) + 2048 * Math.round(p.z))
+export const shopAt = (p) => shopCells.get(Math.round(p.x) + 4096 * Math.round(p.z))
 function infill(kind, x, z, w, d, variant, gap) {
   if (
-    x < -807 ||
-    x > 797 ||
-    z < -717 ||
-    z > 737 ||
+    x < -1364 ||
+    x > 1350 ||
+    z < -1112 ||
+    z > 1038 ||
     !freeLot(x, z, w, d, gap) ||
     near(water, x, z, 20 + w) ||
     near(paths, x, z, w / 2 + 5) ||
@@ -635,7 +648,7 @@ function infill(kind, x, z, w, d, variant, gap) {
     }
     shops.push(shop)
     for (let a = x - Math.floor((w - 1) / 2); a < x + w / 2; a++)
-      for (let b = z - Math.floor((d - 1) / 2); b < z + d / 2; b++) shopCells.set(a + 2048 * b, shop)
+      for (let b = z - Math.floor((d - 1) / 2); b < z + d / 2; b++) shopCells.set(a + 4096 * b, shop)
     objects.at(-1).shop = shop
     block(x, z - d / 4 - 1, w, d / 2 - 2)
     for (const side of [-1, 1]) {
@@ -666,29 +679,13 @@ for (let i = 0; i < 430; i++) {
 }
 // Build clusters along roads and around civic centres. Standard modules reuse geometry.
 for (const [cx, cz] of [
-  ...districts.map((o) => [o.x, o.z]),
-  ...zones.map((o) => [o.x, o.z]),
-  [-311, -120],
-  [-345, 60],
-  [-500, -353],
-  [63, -282],
-  [250, 82],
-  [-36, 332],
-  [222, 515],
-  [712, 622],
-  [-705, 569],
-  [-640, -159],
-  [-374, -580],
-  [-268, -361],
-  [370, -385],
-  [638, -484],
-  [715, -333],
-  [270, -635],
-  [-650, -622],
+ ...districts.map(o=>[o.x,o.z]),
+ ...zones.map(o=>[o.x,o.z]),
+ ...Array.from({length:45},(_,i)=>at(102+(i%9)*199,173+Math.floor(i/9)*271))
 ]) {
-  for (let i = 0; i < 17; i++) {
-    let x = cx + roll(151) - 75,
-      z = cz + roll(129) - 64
+  for (let i = 0; i < 13; i++) {
+    let x = cx + roll(221) - 110,
+      z = cz + roll(201) - 100
     if (Math.abs(x) < 118 && z > -160 && z < 209) continue
     infill('house', x, z, i % 3 === 1 ? 10 : 14, 12, i % 3, 4)
   }
@@ -714,8 +711,8 @@ for (const q of paths) {
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius
-const key = (x, z) => x + 820 + 1631 * (z + 730)
-const cells = new Uint8Array(1631 * 1481).fill(1)
+const key = (x, z) => x + 1386 + 2761 * (z + 1134)
+const cells = new Uint8Array(2761 * 2195).fill(1)
 for (const q of water) {
   for (let x = Math.floor(Math.min(q.x, q.X)) - 17; x <= Math.max(q.x, q.X) + 17; x++)
     for (let z = Math.floor(Math.min(q.z, q.Z)) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
@@ -725,14 +722,17 @@ for (const q of water) {
 for (const { x: cx, z: cz } of decks)
   for (let z = cz - 36; z <= cz + 36; z++)
     for (let x = cx - 36; x <= cx + 36; x++) if (onBridge(x, z)) cells[key(x, z)] = 1
-for (let x = -260; x <= -185; x++)
-  for (let z = 13; z <= 72; z++)
-    if (((x + 223) / 33) ** 2 + ((z - 43 - (x + 223) * 0.48) / 13) ** 2 <= 1) cells[key(x, z)] = 1
-for (let x = -340; x <= -312; x++)
-  for (let z = -159; z <= -81; z++) {
-    const r = Math.hypot(x + 312, z + 120)
-    if (r >= 8 && r <= 28) cells[key(x, z)] = 0
-  }
+for(let i=-34;i<=34;i++)for(let j=-36;j<=36;j++)
+ if((i/34)**2+((j-i*.45)/14)**2<=1)cells[key(island[0]+i,island[1]+j)]=1
+for(let x=-485;x<=-456;x++)
+ for(let z=-180;z<=-122;z++){
+ const r=Math.hypot(x+456,z+151)
+ if(r>=8&&r<=28)cells[key(x,z)]=0
+ }
+for (const o of monuments){
+ const blocked=shapeOf(o),r=Math.ceil(Math.hypot(o.w,o.d)/2+1)
+ for(let x=o.x-r;x<=o.x+r;x++)for(let z=o.z-r;z<=o.z+r;z++)if(blocked(x,z))cells[key(x,z)]=0
+}
 for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
@@ -766,51 +766,63 @@ export function nearest(p) {
       }
   return pt
 }
-// Coarse flow fields guide long journeys around walls and across bridges.
-// The final search still checks every stride on the exact collision grid.
-const W = 408,
-  H = 371
-const passable = new Uint8Array(W * H)
-for (let z = 1; z < H - 1; z++)
-  for (let x = 1; x < W - 1; x++) {
-    const a = x * 4 - 820,
-      b = z * 4 - 730
-    passable[x + W * z] =
-      walkable(a, b) || walkable(a - 1, b) || walkable(a + 1, b) || walkable(a, b - 1) || walkable(a, b + 1)
-  }
-const cell = (x, z) => Math.floor((x + 820) / 4) + W * Math.floor((z + 730) / 4)
-const flows = new Map()
-function flow(goal) {
-  const i = cell(goal.x, goal.z)
-  if (flows.has(i)) return flows.get(i)
-  const costs = new Int16Array(passable.length),
-    queue = new Int32Array(passable.length)
-  let end = 0
-  for (let x = -9; x <= 9; x++)
-    for (let z = -9; z <= 9; z++) {
-      const q = i + x + W * z
-      if (passable[q] && Math.hypot(x, z) < Math.max(3, (goal.radius || 0) / 4 + 2)) {
-        queue[end++] = q
-        costs[q] = 1
-      }
-    }
-  const dirs = [1, -1, W, -W, 1 + W, 1 - W, W - 1, -1 - W]
-  for (let a = 0; a < end; a++) {
-    const v = queue[a]
-    for (let j = 0; j < 8; j++) {
-      const q = v + dirs[j]
-      if (passable[q] && !costs[q]) {
-        costs[q] = costs[v] + 1
-        queue[end++] = q
-      }
-    }
-  }
-  if (flows.size >= 96) flows.delete(flows.keys().next().value)
-  flows.set(i, costs)
-  return costs
+// Split each 6×6 tile into connected pieces. Adjacent pieces share an edge only
+// where there is a physical stride across it (a gate, bridge or open ground).
+const piece = new Int32Array(cells.length)
+let pieces=0
+function linkStreets(){
+ const w=2761, stack=new Int32Array(36)
+ for(let y=0;y<2195;y+=6)for(let x=0;x<w;x+=6){
+ const lo=y*w+x,hi=Math.min(2195,y+6)*w+x,width=Math.min(6,w-x)
+ for(let row=lo;row<hi;row+=w)for(let j=row;j<row+width;j++){
+ if(!cells[j]||piece[j])continue
+ piece[j]=++pieces;stack[0]=j;let n=1
+ for(let i=0;i<n;i++){
+ const p=stack[i],u=p%w-x
+ function visit(b){if(cells[b]&&!piece[b]){stack[n++]=b;piece[b]=pieces}}
+ if(u>0)visit(p-1)
+ if(u<width-1)visit(p+1)
+ if(p>=lo+w)visit(p-w)
+ if(p<hi-w)visit(p+w)
+ }
+ }
+ }
+ const degree=new Uint8Array(pieces+1),adj=new Int32Array((pieces+1)*24)
+ function edge(a,b){
+ if(!a||!b||a===b)return
+ const off=a*24
+ for(let i=0;i<degree[a];i++)if(adj[off+i]===b)return
+ adj[off+degree[a]++]=b
+ }
+ for(let x=6;x<w;x+=6)for(let i=x;i<piece.length;i+=w){edge(piece[i],piece[i-1]);edge(piece[i-1],piece[i])}
+ for(let y=6;y<2195;y+=6)for(let i=y*w;i<(y+1)*w;i++){edge(piece[i],piece[i-w]);edge(piece[i-w],piece[i])}
+ return {degree,adj}
 }
+const {degree,adj}=linkStreets()
+const cell=(x,z)=>piece[key(x,z)]
+const flows=new Map(),queue=new Int32Array(pieces+1)
+function flow(goal){
+ const g=nearest(goal),i=cell(g.x,g.z)
+ if(flows.has(i))return flows.get(i)
+ const costs=new Uint16Array(pieces+1)
+ queue[0]=i;costs[i]=1
+ let end=1
+ for(let a=0;a<end;a++){
+ const v=queue[a]
+ for(let j=0;j<degree[v];j++){
+ const q=adj[v*24+j]
+ if(!costs[q]){costs[q]=costs[v]+1;queue[end++]=q}
+ }
+ }
+ if(flows.size>=(typeof window==='undefined'?180:12))flows.delete(flows.keys().next().value)
+ flows.set(i,costs)
+ return costs
+}
+const connected=flow({x:0,z:3})
+for(let i=0;i<cells.length;i++)if(!connected[piece[i]])cells[i]=0
 export function route(start, dest, yaw = 0.39) {
-  const large = dest.type === 'land'
+  if(dest.type==='mark')dest=nearest(dest)
+ const large = dest.type === 'land'
   const goal = large
     ? nearest(
         venues[dest.id] || {
@@ -844,7 +856,7 @@ export function route(start, dest, yaw = 0.39) {
   const origin = nearest(start),
     open = [{ ...origin, g: 0, f: 0 }],
     cost = new Map([[key(origin.x, origin.z), 0]])
-  const costs = distance(start, goal) > 55 ? flow(goal) : null
+  const costs = distance(start, goal) > 16 ? flow(goal) : null
   while (open.length) {
     let cur = open[0]
     const tail = open.pop()
@@ -880,7 +892,7 @@ export function route(start, dest, yaw = 0.39) {
           x,
           z,
           g,
-          f: g + (costs ? (costs[cell(x, z)] ? 9 * costs[cell(x, z)] + 0.28 * h : 1.86 * h) : 1.15 * h),
+          f: g + (costs ? (costs[cell(x, z)] ? 14 * costs[cell(x, z)] + 0.28 * h : 1.86 * h) : 1.15 * h),
           parent: cur,
         }
         let i = open.length

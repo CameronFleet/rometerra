@@ -33,7 +33,7 @@ test('only in reach, timed hits, spare food and mid-fight save', () => {
   assert.ok(eat(s))
   assert.equal(b.hp, b.max - 1)
   assert.deepEqual(restore(JSON.stringify(s)), s)
-  b.foes[0].x = 1000
+  b.foes[0].x = 3000
   assert.equal(restore(JSON.stringify(s), null), null)
 })
 test('two reachable rivals at every combat stop, either approach, one reward', () => {

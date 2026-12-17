@@ -1,3 +1,5 @@
+import {pattern,globalPoint} from './architecture.js'
+import {shrines} from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
 import { objects, sites, walkable, venues, zones, shopAt } from './world.js'
@@ -701,7 +703,7 @@ export function person(id, cloak = false, kit = {}) {
     clodian: [0xb22c1d, 0xf49044, 0x431f17, 0xbe7549],
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [
-      { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, mail: 0x788890 }[kit.armour] || ivory,
+      { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial:0xc88c38,mail: 0x788890 }[kit.armour] || ivory,
       cloak ? 0x763197 : 0x37767b,
       0x432321,
       0xe2925f,
@@ -827,6 +829,11 @@ export function person(id, cloak = false, kit = {}) {
       const tall = kit.shield === 'scutum'
       rock(0.17, -0.42, 0.12, 0.18, tall ? 0.86 : 0.58, 0.55, red)
       rock(0.31, -0.42, 0.12, 0.1, 0.21, 0.21, gold)
+    }
+    if(kit.weapon==='trident'&&s===-1){
+      box(0,-.54,.84,.065,.065,2.95,wood)
+      for(let j=-1;j<=1;j++)box(.13*j,-.54,2.4,.043,.04,.57,gold)
+      box(0,-.54,2.2,.335,.05,.06,gold)
     }
     if (['gladius', 'pugio'].includes(kit.weapon) && s === -1) {
       box(0, -0.57, 0.21, 0.33, 0.08, 0.08, gold)
@@ -1131,6 +1138,92 @@ function taberna(g, shop, scene, cut, picks) {
   picks.push(rear)
   cut.push({ g, k: 'taberna', x, z, w, d, h: 5, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
 }
+// Bronze dedicants, painted cult statues and gilded figures against the sky.
+function statue(x,y,z,h,c=0x458171){
+ const n=h/4
+ const bead=(a,b,d,w,l,r,t,roll=0)=>rock(x+a*n,y+b*n,z+d*n,w*n,l*n,r*n,t,roll)
+ const slab=(a,b,d,w,l,r,t,roll=0)=>box(x+a*n,y+b*n,z+d*n,w*n,l*n,r*n,t,roll)
+ slab(0,.11,0,1.65,.22,1.18,trim)
+ slab(0,.25,0,1.35,.13,1.09,gold)
+ cyl(x,y+1.04*n,z,.64*n,1.47*n,c,9,.66)
+ for(let i=-2;i<=2;i++)slab(i*.197,1,.51,.074,1.22,.09,i?c:gold,i*.059)
+ bead(0,2.17,0,.64,.78,.44,c)
+ slab(0,2.22,.41,1.26,.22,.15,c===gold?red:gold,.66)
+ bead(0,3.23,0,.38,.53,.37,c)
+ bead(0,3.58,-.04,.46,.32,.405,c)
+ slab(0,3.49,.12,.84,.1,.67,gold)
+ bead(0,3.19,.37,.08,.12,.1,c)
+ for(const side of [-1,1]){
+ bead(side*.73,2.32,0,.23,.56,.22,c,side*.61)
+ bead(side*.98,side>0?2.75:1.81,.06,.18,.54,.19,c,-.21)
+ }
+ slab(1.08,2.03,.08,.06,3.71,.06,gold)
+ bead(1.08,3.93,.08,.135,.27,.135,gold)
+}
+function monument(scene,o,cut,picks){
+ const {x,z,w,d,style,yaw,kind}=o
+ const [draw,W,D]=pattern(o)
+ const stretch=Math.min(1.22,Math.max(.77,Math.sqrt(w*d/(W*D))))
+ const kit={box,cyl,rock,statue,stone,ivory,trim,shadow,brick,red,wine,gold,wood,dark,leaf,block:()=>{}}
+ for(const door of [false,true]){
+ const g=new T.Group()
+ g.position.set(x,.09,z)
+ g.rotation.y=yaw
+ scene.add(g)
+ draw(kit,style,W,D,door)
+ if(!pos.length)continue
+ const mesh=batch(g)
+ mesh.geometry.scale(w/W,stretch,d/D)
+ mesh.geometry.computeBoundingBox()
+ mesh.name=kind
+ mesh.userData.hall=o
+ picks.push(mesh)
+ const r=Math.abs(Math.cos(yaw)),t=Math.abs(Math.sin(yaw))
+ cut.push({x,z,g,k:kind,w:w*r+d*t,d:d*r+w*t,h:mesh.geometry.boundingBox.max.y,mesh,door,shell:!door,plan:o,shade:spot(scene,x,z,w*.85,d*.85)})
+ if(!door){
+ for(const side of [-1,1])for(let i=0;i<(w>55?4:1);i++){
+ const u=side*(2.5+(i%2)*1.75), v=d*(.18-i*.1)
+ const q=globalPoint(o,u,v)
+ if(!walkable(q.x,q.z))continue
+ const job=['scribe','citizen','eques','vendor','vestal'][Math.abs(x+side+i)%5]
+ const a=person(job)
+ a.g.position.set(u,.12,v)
+ a.g.rotation.y=-side*(1.18+.17*i)
+ g.add(a.g)
+ workers.push({a,x,z,job})
+ }
+ }
+ }
+}
+function votives(scene){
+ for(const {x,z,name,id} of shrines){
+ const g=new T.Group()
+ g.position.set(x,0,z)
+ const arch=/Arcus|Porta |Septizodium/.test(name)
+ const col=name.includes('Colossus')
+ const metal=name.length%3?0x3b8071:gold
+ if(arch){
+ for(const side of [-1,1]){
+ box(side*3.3,3,0,2,6,2.6,brick)
+ for(const j of [-.6,.6])cyl(side*3.3+j,3,1.35,.23,6,ivory)
+ for(const h of [.35,5.9])box(side*3.3,h,0,2.4,.6,3,trim)
+ }
+ box(0,7,0,9,2,3,stone)
+ box(0,7.1,1.54,6,1,.1,red)
+ box(0,8.2,0,9.5,.45,3.3,gold)
+ statue(0,8.4,0,3.8,metal)
+ }else{
+ const high=name.includes('Obeliscus')
+ box(0,.42,0,2,.84,1.68,brick)
+ box(0,.91,0,2.28,.19,1.91,trim)
+ if(high)cyl(0,10,0,1.25,18,0xc06943,4,.17)
+ else statue(0,1,0,col?16:3.8,metal)
+ }
+ const m=batch(g)
+ m.name=id
+ scene.add(g)
+ }
+}
 function publicHall(g, o, scene, cut, picks) {
   const { x, z, width: w, depth: d, kind: k } = o
   const bath = k === 'baths',
@@ -1334,8 +1427,8 @@ export function city(scene) {
     }
   }
   batch(scene)
-  cyl(-312, 0.008, -120, 12, 0.07, 0xdbb67d, 36)
-  for (let i = 0; i < 22; i++) box(-301, 0.013, -141 + i * 2, 6, 0.07, 1.98, stone)
+  cyl(-456, 0.008, -151, 12, 0.07, 0xdbb67d, 36)
+  for (let i = 0; i < 22; i++) box(-445, 0.013, -172 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
   for (let j = 0; j < 18; j++) {
@@ -1359,10 +1452,12 @@ export function city(scene) {
   }
   batch(scene)
   landscape(scene, cut, { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick })
+  votives(scene)
   const shopsCache = new Map()
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
+    if(o.style){monument(scene,o,cut,picks);continue}
     if (k === 'pier') continue
     if (s && ['talk', 'trade', 'voice'].includes(s.type)) {
       const a = person(k)
@@ -1482,8 +1577,8 @@ function streetLife(scene, lanes) {
     smoke = [],
     birds = [],
     calls = []
-  for (let a = -817; a < 803; a += 24)
-    for (let b = -729; b < 739; b += 24) {
+  for (let a = -1384; a < 1370; a += 31)
+    for (let b = -1131; b < 1054; b += 31) {
       if (Math.abs(a) < 130 && Math.abs(b) < 194) continue
       if (walkable(a, b) && Array.from({ length: 10 }, (_, i) => street(a + i, b)).every(Boolean))
         lanes.push([a, b, a + 9, b])
@@ -1523,7 +1618,7 @@ function streetLife(scene, lanes) {
   }
   for (const q of objects) {
     const { x, z, shop } = q
-    if (q.draw || q.kind === 'porticus') {
+    if (q.style || q.draw || q.kind === 'porticus') {
       const j = z + Math.ceil(q.depth / 2) + 3
       for (let i = -4; i <= 4; i++) {
         const u = x + i * 2,
@@ -1862,7 +1957,7 @@ export function boats(scene) {
       box(j * 0.337, 2.77, -1.93, 0.34, 1.57, 0.074, j % 2 ? ivory : i ? red : 0x188b91)
     batch(hull)
     hull.scale.setScalar(i ? 2.2 : 1.8)
-    hull.position.set([-166, -174, -196][i], 0, [104, 121, 60][i])
+    hull.position.set([-229, -236, -250][i], 0, [126, 198, 290][i])
     fleet.push(hull)
   }
   return fleet

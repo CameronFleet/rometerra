@@ -16,7 +16,7 @@ page.setDefaultTimeout(12000)
 const s = fresh()
 s.motion = 'on'
 s.bag.stew = 48
-s.xp.Brawling = 5200
+s.xp.Brawling = 9800
 s.tips = 15
 for (const k of ['galea', 'sagum', 'mail', 'greaves', 'boots', 'guards', 'gladius', 'scutum', 'signet']) {
   s.kit.owned.push(k)
@@ -76,7 +76,7 @@ try {
     assert.ok(after.gold > before.gold && after.xp.Brawling > before.xp.Brawling)
   }
   assert.deepEqual(errors, [])
-  console.log('Nine districts won and purses collected')
+  console.log('Twelve districts won and purses collected')
 } catch (e) {
   await page.screenshot({ path: '.playtest/rival-fail.png', scale: 'css' })
   throw e

@@ -97,7 +97,7 @@ test('insufficient supplies never spend money, items or XP', () => {
 })
 test('corrupt locations and finished quest trackers recover on load', () => {
   for (const patch of [
-    { x: 1000, z: 2 },
+    { x: 3000, z: 2 },
     { step: story.length, choice: 'rufus', track: 'main' },
     { side: { nia: 2, rufus: 1 }, track: 'nia' },
     { bag: '' },

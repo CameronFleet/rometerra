@@ -5,7 +5,7 @@ import { fighter } from '../brawl.js'
 import { collect, drop, equip } from '../kit.js'
 import { turf, route, walkable, zones } from '../world.js'
 
-test('eighteen walkable opponents, nine tiers and persistent purses', () => {
+test('twenty-four walkable opponents, twelve tiers and persistent purses', () => {
   for (const e of turf) {
     const s = fresh()
     const z = zones[Math.floor(e.key / 2)]

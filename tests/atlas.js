@@ -111,6 +111,7 @@ try {
   await act('close')
   assert.equal((await state()).bag.water, 22)
   for (const id of [
+    'colosseum','diocletian','caracalla','pantheon','fortress','stadium','aurea','forumtrajan','capitol','hadrian','palatine','trajan',
     'northquirinal',
     'westvilla',
     'eastminerva',

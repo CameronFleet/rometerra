@@ -1,0 +1,63 @@
+import {draw as games} from './games.js'
+import {draw as campus} from './campus.js'
+import {draw as castra} from './castra.js'
+import {draw as thermae} from './thermae.js'
+const patterns={
+ colosseum:[games,108,84],ludus:[games,42,30],castrense:[games,34,43],aurea:[games,132,73],palace:[games,112,95],
+ pantheon:[campus,43,50],hadrian:[campus,44,44],mausoleum:[campus,29,29],theatre:[campus,49,39],stadium:[campus,44,122],smallcircus:[campus,39,150],naumachia:[campus,69,80],horti:[campus,80,55],
+ fortress:[castra,200,193],imperialforum:[castra,65,80],temple:[castra,30,25],warehouses:[castra,35,198],circus:[castra,289,57],
+ diocletian:[thermae,145,158],caracalla:[thermae,154,155],constantine:[thermae,112,134],trajan:[thermae,98,56],titus:[thermae,140,93],bath:[thermae,40,70]
+}
+function court({box,cyl,statue,trim,gold,ivory,wood,red,brick},kind,w,d,front){
+ const ink=0x166671
+ if(front){
+ box(0,7,0,w+1,.55,d+1,brick)
+ box(0,6.56,d/2,w,.46,.62,gold)
+ for(let i=-1;i<=1;i++)statue(i*w*.31,7.3,d*.42,2.45,i?0x55806c:gold)
+ return
+ }
+ box(0,0,0,w,.16,d,trim)
+ box(0,3.4,-d/2,w,6.8,.54,red)
+ for(let x=-w/2+1.5;x<w/2;x+=4){
+ box(x,3.38,-d/2+.3,2.58,4.65,.18,gold)
+ box(x,3.38,-d/2+.46,2.34,4.3,.17,ink)
+ box(x,3.35,-d/2+.6,1,1,.17,ivory,.785)
+ for(const i of [-1,1]){
+ if(Math.abs(x)<2.6)continue
+ cyl(x,3.3,i*(d/2-1),.32,6.42,ivory)
+ cyl(x,6.3,i*(d/2-1),.56,.34,gold)
+ box(x,.14,i*d*.21,1.1,.04,1.1,ink,0,.785)
+ }
+ }
+ for(const i of [-1,1]){
+ box(i*(w/2-.5),1.35,0,.95,2.7,d,red)
+ box(i*(w/2-2),.64,0,1.4,1,d*.68,wood)
+ statue(i*(w/2-2),1.16,0,3.75,gold)
+ }
+}
+export const pattern=o=>patterns[o.style]||[court,o.w,o.d]
+export function local(o,x,z){
+ const c=Math.cos(o.yaw),s=Math.sin(o.yaw)
+ return [(x-o.x)*c-(z-o.z)*s,(x-o.x)*s+(z-o.z)*c]
+}
+export function globalPoint(o,u,v){
+ const c=Math.cos(o.yaw),s=Math.sin(o.yaw)
+ return {x:Math.round(o.x+u*c+v*s),z:Math.round(o.z-u*s+v*c)}
+}
+export function shapeOf(o){
+ const [draw,w,d]=pattern(o)
+ const blocks=[]
+ const skip=()=>{}
+ draw({box:skip,cyl:skip,rock:skip,statue:skip,leaf:[1,2,3,4],block:(x,z,a,b)=>blocks.push([x*o.w/w,z*o.d/d,a*o.w/w,b*o.d/d])},o.style,w,d,false)
+ return (x,z)=>{
+ const [a,b]=local(o,x,z),u=Math.abs(a),v=Math.abs(b)
+ if(u>o.w/2+.6||v>o.d/2+.6)return false
+ if(u<2.25&&b>=-2)return false
+ if(o.style==='colosseum'||o.style==='castrense'){
+ const r=Math.hypot(a*2/o.w,b*2/o.d)
+ return r>=.58&&r<=1
+ }
+ if(Math.abs(u-o.w/2)<1||Math.abs(v-o.d/2)<1)return true
+ return blocks.some(([cx,cz,w,d])=>Math.abs(a-cx)<w/2+.25&&Math.abs(b-cz)<d/2+.25)
+ }
+}

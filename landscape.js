@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { hills, water, paths, near, decks, onBridge, ramparts, gates } from './geography.js'
+import { aqueducts, segments,island,hills, water, paths, near, decks, onBridge, ramparts, gates } from './geography.js'
 import { freeLot, objects, walkable } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
@@ -35,7 +35,7 @@ export function landscape(
   cut,
   { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick },
 ) {
-  const plane = new T.PlaneGeometry(1800, 1600, 360, 320)
+  const plane = new T.PlaneGeometry(2890, 2300, 578, 460)
   plane.rotateX(-Math.PI / 2)
   const mat = new T.MeshStandardMaterial({ color: 0x94aa62, roughness: 1 })
   const land = new T.Mesh(plane, mat)
@@ -80,7 +80,7 @@ export function landscape(
       for (const j of [-5.6, 5.6]) {
         const a = cx - j * dz,
           b = cz + j * dx
-        if (!near(water, a, b, 17) || Math.hypot(a + 223, b - 43) < 13) continue
+        if (!near(water, a, b, 17) || Math.hypot(a - island[0], b - island[1]) < 13) continue
         box(a, 0.37, b, 2, 0.65, 0.48, trim, 0, -angle)
         if (i % 3 === 0) cyl(a, 0.65, b, 0.4, 1.33, wood)
       }
@@ -88,9 +88,26 @@ export function landscape(
   }
   for (let i = -33; i <= 33; i++) {
     let d = 13 * Math.sqrt(Math.max(0, 1 - (i / 34) ** 2))
-    box(-223 + i, 0.018, 43 + i * 0.48, 1.03, 0.12, d * 2, 0xe2bf8a)
+    box(island[0] + i, 0.018, island[1] + i * 0.45, 1.03, 0.12, d * 2, 0xe2bf8a)
   }
   batch(scene).castShadow = false
+  // The elevated Claudia and its southern branch stand on high brick arcades.
+  for(const q of segments(aqueducts.slice(3,5))){
+    const yaw=Math.atan2(-q.dz,q.dx)
+    const count=Math.ceil(q.l/11),step=q.l/count
+    for(let i=0;i<count;i++){
+     const x=q.x+q.dx*i*step,z=q.z+q.dz*i*step
+     if(!freeLot(x,z,8,8)||near(water,x,z,17))continue
+     box(x,4.9,z,1.65,9.8,2.2,brick,0,yaw)
+     for(const side of [-1,1])for(let j=0;j<4;j++){
+       const a=side*(j+.5)*.97
+       box(x+a*q.dx,8.6+j*.65,z+a*q.dz,1.42,1.93,2,trim,side*.56,yaw)
+     }
+     box(x+q.dx*step/2,11.5,z+q.dz*step/2,step+.1,2.1,2.4,brick,0,yaw)
+     box(x+q.dx*step/2,12.6,z+q.dz*step/2,step+.1,.34,2.8,stone,0,yaw)
+    }
+    batch(scene)
+  }
   function wall(x, z, yaw, w, tower, gate = false) {
     const h = tower ? 10 : 6
     const g = new T.Group()
@@ -123,8 +140,8 @@ export function landscape(
     wall(x, z, q.yaw, 22, true, true)
   }
   // Small batches keep distant vineyards, orchards and paving off the GPU.
-  for (let a = -840; a < 810; a += 120)
-    for (let b = -750; b < 750; b += 120) {
+  for (let a = -1410; a < 1375; a += 120)
+    for (let b = -1140; b < 1060; b += 120) {
       const lots = objects.filter((o) => o.x >= a && o.x < a + 120 && o.z >= b && o.z < b + 120)
       for (const o of lots)
         if (o.shop || o.draw) {
