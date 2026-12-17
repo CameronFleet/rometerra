@@ -1,3 +1,4 @@
+import { streetEvents, ledger, posts, charter } from './civic.js'
 import { score } from './audio.js'
 import { money, pay, coins, retail } from './game.js'
 import { fighter } from './brawl.js'
@@ -137,7 +138,8 @@ function celebrate() {
     cancelAnimationFrame(coinFrame)
     function count(t) {
       const u = Math.min(1, Math.max(0, (t - start) / 440))
-      label.textContent = coins(Math.round(from + (cash - from) * u))
+      const n = Math.round(from + (cash - from) * u)
+      label.textContent = n % 16 ? Math.floor(n / 16) + ' d ' + (n % 16) + ' as' : coins(n)
       if (u < 1) coinFrame = requestAnimationFrame(count)
     }
     count(start)
@@ -382,13 +384,14 @@ const duel = streetView(s, p, view, {
 })
 const patrol = field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display })
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
+const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 function display(name, title, html, cls = '') {
   $('#notice').style.opacity = 0
   const y = page === name ? panel.scrollTop : 0
   page = name
   veil.hidden = false
-  const context = !!sites[name] || ['tally', 'inspect'].includes(name)
+  const context = name === 'happening' || !!sites[name] || ['tally', 'inspect'].includes(name)
   veil.classList.toggle('context', context)
   panel.setAttribute('aria-modal', String(!context))
   panel.className = cls
@@ -519,6 +522,10 @@ function menu(name) {
     layer(innerWidth <= 720 ? 'Places' : '')
   } else if (name === 'Journal') {
     let html =
+      actions(btn('Courier posts · ' + s.posts.length + ' / 12', 'posts', true)) +
+      '<small>' +
+      s.helped +
+      ' street events · 15 denarii for every three</small><hr>' +
       feud.journal() +
       '<h2>The double toll</h2><p>' +
       (s.bath.step >= 4 ? '✓ The tally is settled.' : 'Search the baths for a collector’s missing list.') +
@@ -880,6 +887,27 @@ function useItem(k) {
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if (events.handle(a, k)) return
+  if (a === 'posts') return display('posts', 'The city relay', ledger(s, btn))
+  if (a === 'charter') {
+    if (change(() => charter(s, +k))) close()
+    return
+  }
+  if (a === 'ride' && s.posts.includes(+k)) {
+    const dest = sites[posts[k][1]],
+      routeTo = route(p, dest)
+    if (!routeTo) return notify('No clear road')
+    stop()
+    close()
+    events.clear(true)
+    if (routeTo.length > 5) {
+      Object.assign(p, routeTo.at(-6))
+      view.jump(p)
+    }
+    save()
+    travel({ ...(routeTo.at(-1) || p), arrival: () => notify(posts[k][0] + ' · Courier post') })
+    return
+  }
   if (patrol.handle(a, k)) return
   if (bath.handle(a, k)) return
   if (a === 'challenge') return duel.start()
@@ -1229,6 +1257,20 @@ canvas.onpointerup = (e) => {
       target = view.paving(e.clientX, e.clientY)
       if (target && Math.abs(target.x - 85) > 3 && Math.abs(target.z - (35 - s.bath.step * 7)) < 3)
         return bath.search()
+      // Above the horizon or beyond a wall, choose the nearest part of the
+      // projected aisle. A tap on a vault mustn't route outside the building.
+      if (!target || target.z < 12 || target.z > 44 || Math.abs(target.x - 85) > 2) {
+        let best = Infinity
+        for (let z = 12; z <= 43; z++) {
+          const q = { x: 85, z },
+            [u, v] = view.screen(q, 0.14)
+          const delta = Math.hypot(u - e.clientX, v - e.clientY)
+          if (delta < best) {
+            best = delta
+            target = q
+          }
+        }
+      }
     }
     travel(target)
   }
@@ -1293,7 +1335,14 @@ function vendors(t) {
     if (speaker) callout.textContent = '“' + speaker.text + '”'
   }
   const visible =
-    speaker && t < nextCall - 7300 && !page && !s.bath.inside && !duel.active() && !patrol.target && !nearby
+    $('#encounter').hidden &&
+    speaker &&
+    t < nextCall - 7300 &&
+    !page &&
+    !s.bath.inside &&
+    !duel.active() &&
+    !patrol.target &&
+    !nearby
   callout.hidden = !visible
   if (!visible) return
   const [x, y, z] = view.screen(speaker, 3.18)
@@ -1359,6 +1408,11 @@ function loop(t) {
       s.running,
     )
   patrol.position()
+  events.update(
+    dt,
+    playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p),
+    !!path.length,
+  )
   vendors(t)
   if (duel.active()) duel.position()
   const title = nearby?.name || zoneAt(p)?.name || district(p.x, p.z)

@@ -1936,8 +1936,18 @@ export function vaults(scene) {
     scene.add(shaft)
     lights.push(shaft)
     if (i >= 2) {
-      const lamp = new T.PointLight(i === 2 ? 0xff9933 : 0xff6e30, 27, 10)
-      lamp.position.set(0, 3.6, z)
+      const lamp = new T.Sprite(
+        new T.SpriteMaterial({
+          map: shade,
+          color: i === 2 ? 0xff9933 : 0xff6e30,
+          transparent: true,
+          opacity: 0.19,
+          blending: T.AdditiveBlending,
+          depthWrite: false,
+        }),
+      )
+      lamp.scale.set(16, 7, 1)
+      lamp.position.set(0, 2.1, z)
       scene.add(lamp)
       lights.push(lamp)
     }
@@ -1979,5 +1989,72 @@ export function vaults(scene) {
       a.limbs[0].rotation.x = -1.24 + Math.cos(f) * 0.66
       a.limbs[2].rotation.x = -1.04 + Math.sin(f) * 0.43
     }
+  }
+}
+
+// Small groups for chance encounters. The same set can be visited from any street.
+export function tableaux(scene) {
+  const stage = new T.Group()
+  stage.visible = false
+  scene.add(stage)
+  const sets = []
+  for (let i = 0; i < 6; i++) {
+    const g = new T.Group()
+    stage.add(g)
+    if (i === 0) {
+      for (let j = 0; j < 9; j++)
+        rock(Math.sin(j * 2) * 0.7, 0.16, j * 0.19 - 0.7, 0.24, 0.22, 0.39, 0xf0bb52)
+      cyl(0, 0.78, -0.7, 0.61, 0.14, wood, 12, 1, 0, 0, pi / 2)
+    } else if (i === 1) {
+      box(0, 0.41, 0, 1.6, 0.82, 1, wood)
+      for (let j = -1; j <= 1; j++) vase(j * 0.52, 0.85, 0, 0.22, j ? trim : brick)
+    } else if (i === 2) {
+      box(0, 1.43, 0, 0.12, 2.86, 0.14, wood)
+      box(0, 2.15, 0, 1.59, 1.17, 0.1, ivory)
+      for (let j = 0; j < 5; j++) box(0, 1.95 + 0.13 * j, 0.07, 1.15 - j * 0.08, 0.04, 0.03, red)
+    } else if (i === 3) {
+      for (let j = 0; j < 7; j++) cyl(Math.sin(j) * 0.63, 0.11, Math.cos(j) * 0.63, 0.12, 0.063, gold)
+    } else if (i === 4) {
+      box(0, 0.27, 0, 1.32, 0.54, 0.92, wood)
+      for (let j = -3; j <= 3; j++)
+        rock(j * 0.16, 0.69, Math.sin(j) * 0.21, 0.22, 0.45 + 0.14 * j, 0.25, j % 2 ? gold : brick)
+    } else {
+      box(0, 0.72, 0, 1.62, 0.39, 0.91, wood)
+      box(0, 0.97, 0, 1.66, 0.18, 0.95, wine)
+      vase(0, 1.06, 0, 0.43, ivory)
+    }
+    batch(g)
+    const cast = [
+      ['porter', 'livia'],
+      ['gaius', 'vendor'],
+      ['eques', 'runner'],
+      ['soldier', 'citizen'],
+      ['livia', 'porter'],
+      ['priest', 'flavia'],
+    ][i].map((id, j) => {
+      const a = person(id)
+      g.add(a.g)
+      a.g.position.set(j ? 1.35 : -1.35, 0.1, 0)
+      a.g.rotation.y = j ? -1.13 : 1.13
+      return a
+    })
+    sets.push({ g, cast })
+  }
+  let active
+  return {
+    stage(q, i) {
+      stage.visible = !!q
+      if (!q) return
+      stage.position.set(q.x, 0.04, q.z)
+      active = sets[i]
+      sets.forEach((set) => (set.g.visible = set === active))
+    },
+    animate(t) {
+      if (stage.visible)
+        active.cast.forEach((a, j) => {
+          a.body.rotation.x = 0.19 + 0.21 * Math.sin(t * 2 + j * 3)
+          a.limbs[j * 2].rotation.x = -1.3 + 0.54 * Math.sin(t * 3 + j)
+        })
+    },
   }
 }

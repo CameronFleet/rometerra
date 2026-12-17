@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { vaults, city, person, purse, spot, boats, balneum } from './art.js'
+import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf, walkable } from './world.js'
 export function createView(canvas, state) {
   const phone = innerWidth < 720
@@ -23,6 +23,7 @@ export function createView(canvas, state) {
   sun.shadow.radius = 2.3
   scene.add(sun, new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58))
   const { cut, actors, picks, life } = city(scene)
+  const street = tableaux(scene)
   const fleet = boats(scene)
   let hero
   function dress() {
@@ -214,7 +215,7 @@ export function createView(canvas, state) {
     const still = document.body.classList.contains('still')
     const ease = still ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
-    const fov = indoor ? 47 : 34
+    const fov = indoor ? 41 : 34
     if (camera.fov !== fov) {
       camera.fov += (fov - camera.fov) * ease
       if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
@@ -223,7 +224,7 @@ export function createView(canvas, state) {
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     const wide = vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
-    tilt += (Math.max(indoor ? 0.39 : 0, pitch, wide * 0.975) - tilt) * ease
+    tilt += (Math.max(indoor ? 0.135 : 0, indoor ? pitch - 0.14 : pitch, wide * 0.975) - tilt) * ease
     range += ((fight || enemy ? Math.min(zoom, 21) : zoom) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
@@ -239,7 +240,7 @@ export function createView(canvas, state) {
       zoom = 25
       pitch = 0.275
     }
-    const look = new T.Vector3(p.x, indoor ? 3.65 : (vista?.height ?? 1.92 + wide * 6), p.z)
+    const look = new T.Vector3(p.x, indoor ? 4.2 : (vista?.height ?? 1.92 + wide * 6), p.z)
     if (vista?.ahead) look.z -= vista.ahead
     if (fight)
       for (const e of fight.foes) {
@@ -416,11 +417,13 @@ export function createView(canvas, state) {
       m.position.set(-5 + r * Math.sin(i * 2.4), 0.69 + f * (1 - f) * 0.44, 1.15 + r * Math.cos(i * 2.4))
     })
     vault(p, t, dt, indoor, camera)
+    street.animate(t)
     mist(t, dt)
     initial = false
     renderer.render(scene, camera)
   }
   return {
+    stage: street.stage,
     calls: life.calls,
     render,
     paving,
@@ -452,7 +455,7 @@ export function createView(canvas, state) {
         pitch = 0.28
         if (n.id === 'baths' || n.id === 'curia' || n.id === 'aemilia') {
           yaw = 0.08
-          pitch = 0.57
+          pitch = n.id === 'baths' ? 0.275 : 0.57
         }
         zoom = 26
         if (n.id === 'circus') {

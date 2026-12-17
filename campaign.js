@@ -313,7 +313,11 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
                       : 'The guilds make Lucius their broker.') +
                     ' No decree ends an old feud. But for the first time in years the two crews leave by the same door.</p>'
                   : '<h2>Next · ' + next.c[0] + '</h2>') +
-                actions((next ? btn('Continue', 'guide', true) : '') + btn('Back to Rome', 'close')) +
+                actions(
+                  (next ? btn('Continue', 'guide', true) : '') +
+                    btn('Back to Rome', 'close') +
+                    btn('New courier post', 'posts'),
+                ) +
                 (m.chapter < 2 ? '<h2>What really happened</h2><p>' + history[m.chapter][1] + '</p>' : ''),
             )
           }

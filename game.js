@@ -65,6 +65,8 @@ export const skills = {
 export function fresh() {
   return {
     version: 2,
+    posts: [],
+    helped: 0,
     asses: 0,
     played: 0,
     tips: 0,
@@ -123,6 +125,15 @@ export function restore(raw, fallback = fresh()) {
       !['auto', 'on', 'off'].includes(s.motion) ||
       !count(s.volume) ||
       s.volume > 100
+    )
+      return fallback
+    s.posts ??= []
+    s.helped ??= 0
+    if (
+      !count(s.helped) ||
+      !Array.isArray(s.posts) ||
+      new Set(s.posts).size !== s.posts.length ||
+      !s.posts.every((i) => count(i) && i < 12 && (i + 1) * 8 <= s.watch.index)
     )
       return fallback
     s.running ??= true
