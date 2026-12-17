@@ -19,7 +19,8 @@
     "city": "node tests/city.js",
     "opening": "node tests/opening.js",
     "wards": "node tests/wards.js",
-    "atlas": "node tests/atlas.js"
+    "atlas": "node tests/atlas.js",
+    "fidelity": "node tests/fidelity.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

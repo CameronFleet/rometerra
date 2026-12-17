@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { hills, water, paths, near, bridges, ramparts, gates } from './geography.js'
+import { hills, water, paths, near, decks, onBridge, ramparts, gates } from './geography.js'
 import { freeLot, objects, walkable } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
@@ -67,20 +67,25 @@ export function landscape(
         for (const side of [-16.5, 16.5]) {
           const bx = q.x + i * q.dx - side * q.dz,
             bz = q.z + i * q.dz + side * q.dx
-          if (bridges.some(([, j]) => Math.abs(j - bz) < 9)) continue
+          if (onBridge(bx, bz, 4)) continue
           rock(bx, 0.15, bz, 1, 0.49, 1.08, pick([stone, trim, wood]))
         }
     }
   }
-  for (const [x, z] of bridges)
-    for (let i = -51; i <= 51; i += 2) {
-      box(x + i, 0.01, z, 1.98, 0.14, 11, z > 100 ? wood : stone)
-      for (const j of [-5.6, 5.6])
-        if (near(water, x + i, z + j, 17)) {
-          box(x + i, 0.37, z + j, 2, 0.65, 0.48, trim)
-          if (i % 3 === 0) cyl(x + i, 0.65, z + j, 0.4, 1.33, wood)
-        }
+  for (const { x, z, angle, dx, dz, length } of decks) {
+    for (let i = 1 - length / 2; i < length / 2; i += 2) {
+      const cx = x + i * dx,
+        cz = z + i * dz
+      box(cx, 0.022, cz, 1.99, 0.16, 11, z > 100 ? wood : stone, 0, -angle)
+      for (const j of [-5.6, 5.6]) {
+        const a = cx - j * dz,
+          b = cz + j * dx
+        if (!near(water, a, b, 17) || Math.hypot(a + 223, b - 43) < 13) continue
+        box(a, 0.37, b, 2, 0.65, 0.48, trim, 0, -angle)
+        if (i % 3 === 0) cyl(a, 0.65, b, 0.4, 1.33, wood)
+      }
     }
+  }
   for (let i = -33; i <= 33; i++) {
     let d = 13 * Math.sqrt(Math.max(0, 1 - (i / 34) ** 2))
     box(-223 + i, 0.018, 43 + i * 0.48, 1.03, 0.12, d * 2, 0xe2bf8a)

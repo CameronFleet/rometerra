@@ -1421,7 +1421,7 @@ export function city(scene) {
     }
     if (o.yaw) g.rotation.y = o.yaw
     if (k === 'northvote') g.scale.set(1.5, 1, 2)
-    if (k === 'southporticus') g.scale.x = 108 / 78
+    if (k === 'southporticus') g.scale.set(108 / 78, 1, 25 / 28)
     if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
     if (k === 'circus') g.scale.z = 3.42
     if (o.draw)

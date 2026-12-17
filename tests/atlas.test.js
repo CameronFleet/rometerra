@@ -39,3 +39,22 @@ test('new wards have distinct ids, destinations and a full combat ladder', () =>
     Array.from({ length: 17 }, (_, i) => i + 1),
   )
 })
+import { water, decks, gates, onBridge, near } from '../geography.js'
+import { walkable, route } from '../world.js'
+test('the Tiber blocks walkers, the three deck axes and all fourteen gate thresholds remain open', () => {
+  for (const [x, z] of gates) assert.ok(walkable(x, z), [x, z].join())
+  for (const q of decks)
+    for (let i = -q.length / 2; i <= q.length / 2; i++) {
+      assert.ok(walkable(Math.round(q.x + i * q.dx), Math.round(q.z + i * q.dz)))
+    }
+  for (const q of water)
+    for (let i = 0; i < q.l; i++) {
+      const x = Math.round(q.x + i * q.dx),
+        z = Math.round(q.z + i * q.dz)
+      if (!onBridge(x, z) && Math.hypot(x + 223, z - 43) > 42) assert.equal(walkable(x, z), false)
+    }
+  for (const id of ['westvilla', 'westplain', 'westjaniculum']) {
+    const path = route({ x: 0, z: 3 }, sites[id])
+    assert.ok(path.some(({ x, z }) => onBridge(x, z) && near(water, x, z, 8)))
+  }
+})

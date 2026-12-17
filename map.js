@@ -1,5 +1,5 @@
 import { nodes, sites, objects, zones, shops } from './world.js'
-import { aqueducts, river, bridges, hills, roads, walls, gates, island } from './geography.js'
+import { aqueducts, river, decks, hills, roads, walls, gates, island } from './geography.js'
 export const layers = {
   Places: ['land'],
   People: ['talk', 'orders', 'trade'],
@@ -92,7 +92,13 @@ function base(c, m, mini) {
   line(c, river, '#e5c58c', 43)
   line(c, river, '#318f9f', 36)
   line(c, river, '#65bfca', 28)
-  for (const [a, b] of bridges) box(c, a, b, 92, 10, '#ffdfaf')
+  for (const { x, z, angle, length } of decks) {
+    c.save()
+    c.translate(x, z)
+    c.rotate(angle)
+    box(c, 0, 0, length, 10, '#ffdfaf')
+    c.restore()
+  }
   oval(c, ...island, 35, 13, '#ded6a6', 0.45)
   for (const o of objects) {
     const { kind: k, x: a, z: b } = o

@@ -25,7 +25,7 @@ const banks = project([
   [193, 635],
   [143, 688],
   [130, 727],
-  [128, 918],
+  [128, 950],
 ])
 // Cut the inside of each bend into short chords shared by ground, chart and collision.
 export const river = banks.flatMap(([x, z], i) => {
@@ -45,7 +45,7 @@ export const aqueducts = [
     [700, 182],
     [723, 183],
     [748, 203],
-    [815, 278],
+    [810, 319],
   ],
   [
     [359, 599],
@@ -59,9 +59,23 @@ export const aqueducts = [
 ].map(project)
 export const bridges = project([
   [272, 423],
-  [283, 448],
+  [290, 448],
   [304, 492],
 ])
+// Deck axis, shared by routing, the atlas and the timber or stone crossing.
+export const decks = bridges.map(([x, z], i) => {
+  const angle = [-1.04, -0.56, 0.29][i]
+  const dx = Math.cos(angle),
+    dz = Math.sin(angle)
+  return { x, z, angle, dx, dz, length: i === 0 ? 66 : 50 }
+})
+export function onBridge(x, z, margin = 0) {
+  return decks.some(
+    (q) =>
+      Math.abs((x - q.x) * q.dx + (z - q.z) * q.dz) <= q.length / 2 + margin &&
+      Math.abs((z - q.z) * q.dx - (x - q.x) * q.dz) <= 5 + margin,
+  )
+}
 export const hills = [
   ['Velia', 130, 33, 48, 68, 6],
   ['Capitol', -77, -44, 68, 98, 14],
@@ -82,7 +96,8 @@ export const walls = [
     [330, 388],
     [356, 354],
     [368, 320],
-    [403, 301],
+    [386, 318],
+    [408, 314],
     [425, 285],
     [419, 272],
     [411, 265],
@@ -120,11 +135,14 @@ export const gates = project([
   [500, 574],
   [467, 679],
   [367, 668],
-  [299, 592],
+  [306, 642],
   [411, 265],
   [412, 212],
-  [403, 301],
+  [386, 318],
   [492, 145],
+  [589, 544],
+  [425, 285],
+  [318, 519],
 ])
 export const roads = [
   [
@@ -173,7 +191,7 @@ export const roads = [
     [-150, 473],
     [55, 453],
     [186, 442],
-    [283, 448],
+    [290, 448],
     [346, 444],
     [386, 412],
   ],
@@ -183,7 +201,7 @@ export const roads = [
     [394, 533],
     [500, 574],
     [548, 632],
-    [746, 907],
+    [797, 907],
   ],
   [
     [496, 574],
@@ -222,6 +240,12 @@ export const roads = [
     [657, 450],
     [820, 425],
     [976, 393],
+  ],
+  [
+    [463, 416],
+    [488, 373],
+    [586, 336],
+    [639, 302],
   ],
   [
     [412, 727],

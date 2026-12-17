@@ -234,6 +234,7 @@ export function restore(raw, fallback = fresh()) {
       typeof s.sound === 'boolean' &&
       validKit(s.kit) &&
       Array.isArray(s.gear) &&
+      new Set(s.gear).size === s.gear.length &&
       s.gear.every((k) => typeof k === 'string' && Object.hasOwn(upgrades, k)) &&
       !Array.isArray(s.bag) &&
       Object.entries(s.bag).every(([k, v]) => Object.hasOwn(items, k) && count(v))

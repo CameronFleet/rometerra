@@ -1,4 +1,15 @@
-import { bounds, water, near, paths, ramparts, bridges, district, island } from './geography.js'
+import {
+  bounds,
+  water,
+  near,
+  paths,
+  ramparts,
+  decks,
+  onBridge,
+  gates,
+  district,
+  island,
+} from './geography.js'
 import { lots as north } from './north.js'
 import { lots as west } from './west.js'
 import { lots as south } from './south.js'
@@ -375,7 +386,7 @@ export const turf = zones.flatMap((area, i) =>
 export const zoneAt = (p) => zones.find((z) => Math.hypot(z.x - p.x, z.z - p.z) < 20)
 const landmarks = {
   saturn: 2.1,
-  capitol: 4,
+  capitol: 3.55,
   palatine: 4,
   aventine: 4,
   circus: 6,
@@ -400,7 +411,7 @@ const core = {
   flax: [-181, -262],
   soldier: [-161, -249],
   saturn: [-50, -17],
-  capitol: [-97, -35],
+  capitol: [-97, -21],
   works: [-20, 25],
   vestal: [42, 37],
   olives: [32, 61],
@@ -571,7 +582,12 @@ export function freeLot(x, z, w, d, gap = 2) {
     ([a, b, c, f]) => Math.abs(a - x) > (w + c) / 2 + gap || Math.abs(b - z) > (d + f) / 2 + gap,
   )
 }
+for (const [x, z] of gates) footprints.push([x, z, 24, 24])
 for (const { x, z } of ramparts) block(x, z, 8, 8)
+for (const [x, z] of gates) {
+  const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
+  for (const sign of [-8, 8]) block(x + sign * Math.cos(q.yaw), z - sign * Math.sin(q.yaw), 5, 5)
+}
 export const shops = []
 const shopCells = new Map()
 const houses = [
@@ -677,19 +693,38 @@ for (const [cx, cz] of [
     infill('house', x, z, i % 3 === 1 ? 10 : 14, 12, i % 3, 4)
   }
 }
+// Continuous merchant streets along the valley roads. Keep the Campus free for muster.
+for (const q of paths) {
+  for (let t = 5; t < q.l; t += 19) {
+    for (const side of [-1, 1]) {
+      const x = Math.round(q.x + t * q.dx - side * 16 * q.dz)
+      const z = Math.round(q.z + t * q.dz + side * 16 * q.dx)
+      if (
+        (x > 115 && x < 402 && z > -360 && z < 160) ||
+        (x > -214 && x < -116 && z > -108 && z < 175) ||
+        (x > -440 && x < -248 && z > 28 && z < 204) ||
+        (x > -43 && x < 200 && z < -173 && z > -410) ||
+        (x > -143 && x < 216 && z > 280 && z < 411)
+      ) {
+        infill('house', x, z, side > 0 ? 14 : 10, 12, roll(3), 3)
+      }
+    }
+  }
+}
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius
 const key = (x, z) => x + 820 + 1631 * (z + 730)
 const cells = new Uint8Array(1631 * 1481).fill(1)
 for (const q of water) {
-  for (let x = Math.min(q.x, q.X) - 17; x <= Math.max(q.x, q.X) + 17; x++)
-    for (let z = Math.min(q.z, q.Z) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
+  for (let x = Math.floor(Math.min(q.x, q.X)) - 17; x <= Math.max(q.x, q.X) + 17; x++)
+    for (let z = Math.floor(Math.min(q.z, q.Z)) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
       if (near([q], x, z, 16)) cells[key(x, z)] = 0
     }
 }
-for (const [cx, cz] of bridges)
-  for (let z = cz - 5; z <= cz + 5; z++) for (let x = cx - 51; x <= cx + 51; x++) cells[key(x, z)] = 1
+for (const { x: cx, z: cz } of decks)
+  for (let z = cz - 36; z <= cz + 36; z++)
+    for (let x = cx - 36; x <= cx + 36; x++) if (onBridge(x, z)) cells[key(x, z)] = 1
 for (let x = -260; x <= -185; x++)
   for (let z = 13; z <= 72; z++)
     if (((x + 223) / 33) ** 2 + ((z - 43 - (x + 223) * 0.48) / 13) ** 2 <= 1) cells[key(x, z)] = 1
@@ -702,7 +737,13 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 export const walkable = (x, z) =>
-  Number.isInteger(x) && Number.isInteger(z) && x >= bounds[0] && x <= bounds[1] && !!cells[key(x, z)]
+  Number.isInteger(x) &&
+  Number.isInteger(z) &&
+  x >= bounds[0] &&
+  x <= bounds[1] &&
+  z >= bounds[2] &&
+  z <= bounds[3] &&
+  !!cells[key(x, z)]
 export function nearest(p) {
   const x = Math.round(Math.max(bounds[0], Math.min(bounds[1], p.x))),
     z = Math.round(Math.max(bounds[2], Math.min(bounds[3], p.z)))

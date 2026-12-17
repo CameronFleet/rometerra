@@ -35,23 +35,23 @@ async function waitFor(field, value) {
     [saveKey, field, value],
   )
 }
-async function map(x, z) {
+async function map(id) {
   await key('m')
-  const r = await page.locator('#city').boundingBox()
-  await page.mouse.click(r.x + ((x + 33) / 60) * r.width, r.y + ((z + 34) / 78) * r.height)
+  await act('layer ' + (['nia', 'titus'].includes(id) ? 'People' : 'Supplies'))
+  await act('go ' + id)
 }
-async function harvest(x, z, k) {
+async function harvest(id, k) {
   const n = (await state()).bag[k] || 0
-  await map(x, z)
+  await map(id)
   await page.waitForFunction(
     ([save, k, n]) => JSON.parse(localStorage.getItem(save)).bag[k] > n,
     [saveKey, k, n],
   )
   console.log('Gathered', k)
 }
-async function craft(x, z, k) {
+async function craft(id, k) {
   const n = (await state()).bag[k] || 0
-  await map(x, z)
+  await map(id)
   await act('craft ' + k)
   await page.waitForFunction(
     ([save, k, n]) => JSON.parse(localStorage.getItem(save)).bag[k] > n,
@@ -82,11 +82,14 @@ try {
   await key('j')
   await shot('03-journal')
   await key('Escape')
-  await harvest(-4, 8, 'grain')
+  await key('o')
+  await page.selectOption('#motion', 'on')
+  await key('Escape')
+  await harvest('grain', 'grain')
   await act('again')
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.grain === 4, saveKey)
-  await harvest(-6, 4, 'water')
-  await craft(-4, 14, 'bread')
+  await harvest('water', 'water')
+  await craft('oven', 'bread')
   await key('Space')
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.bread === 2, saveKey)
   await shot('04-gardens')
@@ -96,17 +99,17 @@ try {
   assert.equal((await state()).bag.bread, 2)
   await visit(3)
   await visit(4)
-  await map(8, 5)
+  await map('titus')
   await act('trade basket')
   await key('Escape')
   assert.ok((await state()).gear.includes('basket'))
-  await harvest(-21, -6, 'clay')
+  await harvest('clay', 'clay')
   await shot('05-tiber')
   assert.equal((await state()).bag.clay, 4)
-  await craft(20, -1, 'tablet')
+  await craft('kiln', 'tablet')
   await visit(5)
-  await harvest(6, 9, 'olives')
-  await craft(20, -1, 'lamp')
+  await harvest('olives', 'olives')
+  await craft('kiln', 'lamp')
   await key('i')
   await shot('06-satchel')
   await key('Escape')
@@ -118,7 +121,7 @@ try {
   await key('m')
   await shot('08-map')
   await key('Escape')
-  await map(-18, 3)
+  await map('nia')
   await page.waitForSelector('[data-act="finish nia"]')
   assert.match(await page.locator('section').textContent(), /Grain boats/)
   await act('finish nia')
