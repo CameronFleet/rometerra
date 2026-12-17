@@ -1,15 +1,18 @@
-# Rome, January 49 BC · district plan
+# Rome of legend · four regional commissions
 
-North is negative Z. The AWMC reference reduced to 779 × 1080 including its inset gives x = (u − 414) × 1.5 and z = (v − 394) × 1.5. One game unit approximates a long stride. Bounds −820 to 810, −730 to 750 extend beyond the Republican plate for the outer extent in the German plan. Use the latter only for extent. The centre of the Forum stays near (0,0). Use the larger inset for its streets. Keep the eye level, clear doorways, warm flat-shaded colours and large silhouettes of Via Sacra. Work in independent branches.
+The German ROMA plan is the sole survey. Use the supplied 1840 × 1463 image with north up. Each pixel spans 1.5 world units. The Forum lies at (924,756). Pixel u,v gives X = round((u−924) × 1.5), Z = round((v−756) × 1.5). All eras stand together. The story takes place in January 49 BC.
 
-| File | Limits and architectural commissions | Story and dangers |
-| --- | --- | --- |
-| west.js | West of the Tiber. Janiculum (−580,310), trans-Tiber workshops (−350,175), Caesar’s gardens and villa (−440,360), Vatican plain (−650,−490), Via Aurelia tombs and farms | Ferry crossing, garden courier, bandits 12–13 |
-| north.js | Campus and northern hills. Circus Flaminius (−270,−40), voting enclosure (−192,−201), field muster (−336,−329), Quirinal (160,−475), Viminal (205,−245), northern orchards (−75,−610) | Muster, North road veterans 8–9 |
-| east.js | Eastern city and edges. Oppian (290,−50), Esquiline (465,−100), Via Tiburtina outskirts (640,−165), Caelian (350,260), eastern farms (630,130), south-east funerary road (570,525) | Potters, deserters 10–11, gladiators 16–17 |
-| south.js | River market (−117,145), Ceres (−120,187), Diana on Aventine (−110,269), Porticus Aemilia (−266,390), south warehouses (−348,515), Via Appia departure (148,410), southern farms (−70,630) | Merchant delivery, thugs 3–4, fighters 14–15 |
-| Main integration | Tiber, bridges, Servian circuit and gates, roads, populations, infill, terrain. Forum and Capitol, Subura, Pompey theatre, island, Palatine and Circus Maximus | Grain enquiry and Feud, quay 1–2, Milo 4–5, Clodius 6–7 |
+| Module | Regions and signature buildings | Activity |
+|---|---|---|
+| games.js | II, III, IV, X · Flavian amphitheatre, Ludus, Palace, golden house | Arena, gladiators and champions |
+| thermae.js | VI, XII · great baths of Diocletian and Caracalla, plus Constantine, Titus, Trajan and smaller baths in III, V and IX | Training, healing and the existing neighbourhood bath investigation |
+| campus.js | VII, IX, XIV · Pantheon, Hadrian, theatres, naval basin, circuses, gardens and stadium | Veterans, bandits and the garden road |
+| castra.js | I, V, VIII, XI, XIII · fortress, temples, warehouses, imperial fora and Circus Maximus | Quay deliveries, garrison and Wall patrol |
 
-## Shared kit
+Integration supplies catalogue and coordinates, walls, roads, river, relief, water lines, streets, homes, figures, access and story. Builders use local coordinates and supply architecture NOT world placement.
 
-Each district file is a standalone ES module with one export, an array named lots. Each lot is {id,name,job,x,z,w,d,draw}. Use a unique lowercase id prefixed by the section, English name, one vivid sentence of first-person local lore in job, integer centre and dimensions. draw({box,cyl,rock,stone,ivory,trim,shadow,brick,red,wine,gold,wood,dark,leaf}) emits local geometry around (0,0,0), +Z front. Signatures as in art.js, boxes use full dimensions, rock uses radii, leaf is an array. No imports, textures or globals. Stay inside w × d. One solid footprint per lot, main game handles collision, approach, pick, culling, naming and a visit quest. Compose courtyards and streets by separating buildings into lots. Keep 8 units between lots. Build detailed architectural vignettes with purposeful goods and furnishings. Use credible heights (person 2, house 6–11, temple 14–23). No floating type, no modern objects or later imperial structures. Budget 2200 primitives per district total. Integrator adds pedestrian lanes, usable shops, trees and street life, crossings and enemies. No remote publication.
+## Builder contract
+
+Each assigned JS module exports one function draw(k,kind,w,d,front). No dependencies or imports. w,d are full local footprint dimensions in WORLD units. Ground y=0. +Z is south toward the entry. West is −x. Centre building at local 0,0. Called twice, first with front=false to draw open, furnished interior, rear and side structures and statues, then front=true for ONLY front wall/stands, doorway arch, roof, occluding sections. Root hides the latter batch as player approaches or enters. Keep an open main doorway 5 wide on +Z, a clear centre lane x=−2..2 from +d/2 through origin and a usable interior plaza. Root supplies animated people and collisions. If custom obstacles needed call k.block(x,z,w,d) for large SOLID features on false pass only, no perimeter needed. Keep floors and rugs BELOW y=.13. Baths and arena can have richly detailed sides, outer walls and furnished rear spaces. Aim for vivid terracotta, ochre, Tyrian red, lapis, teal, mosaic pavements, statuary, bronze, gold and awnings. Distinctive views inside AND out. Human height 2. Columns 5–16. Three.js flat-shaded art.
+
+k has box(x,y,z,w,h,d,color,rotationZ=0,rotationY=0,rotationX=0), cyl(x,y,z,radius,height,color,sides=8,topRadiusMultiplier=1,rotationY=0,rotationX=0,rotationZ=0) [check art.js for exact cyl signature], rock(x,y,z,rx,ry,rz,color,rotationZ=0), stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf (array of greens). Use k.statue(x,baseY,z,height,color) for detailed standing classical statues provided by integrator. Limit about 3000 primitives per major landmark and 400 per small one. No texture assets, floating type or external resources.
