@@ -1187,7 +1187,7 @@ function monument(scene,o,cut,picks){
  if(!walkable(q.x,q.z))continue
  const job=['scribe','citizen','eques','vendor','vestal'][Math.abs(x+side+i)%5]
  const a=person(job)
- a.g.position.set(u,.12,v)
+ a.g.position.set(u,.23,v)
  a.g.rotation.y=-side*(1.18+.17*i)
  g.add(a.g)
  workers.push({a,x,z,job})
@@ -1212,6 +1212,33 @@ function votives(scene){
  box(0,7.1,1.54,6,1,.1,red)
  box(0,8.2,0,9.5,.45,3.3,gold)
  statue(0,8.4,0,3.8,metal)
+ }else if(name.includes('Sepulcrum Cestii')){
+ cyl(0,7,0,9,14,ivory,4,.015,0,.785)
+ box(0,.4,0,13,.8,13,stone)
+ }else if(/Columna/.test(name)){
+ box(0,1,0,4,2,4,trim)
+ cyl(0,10,0,1.13,16,ivory,16,.85)
+ for(let j=0;j<16;j++)cyl(0,2+j,0,1.2-j*.01,.19,gold,16,1,.15)
+ cyl(0,18,0,1.78,.7,gold)
+ statue(0,18.35,0,3,metal)
+ }else if(/Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum/.test(name)){
+ box(0,.19,0,9,.38,8,stone)
+ box(0,3.12,-3,8,5.52,.43,wine)
+ box(0,3.36,-2.72,5,4.71,.23,0x146475)
+ for(const a of [-3.6,-2.1,2.1,3.6]){
+ cyl(a,3.1,3,.33,5.55,ivory)
+ cyl(a,5.67,3,.47,.5,gold)
+ }
+ box(0,6,0,9,.65,8,red)
+ box(0,6.42,0,9.45,.21,8.5,gold)
+ for(const s of [-1,1])box(2.3*s,7.28,0,5.2,.46,9,brick,-s*.34)
+ statue(0,.39,0,4.65,metal)
+ }else if(/Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(name)){
+ cyl(0,.44,0,4,.88,trim,12)
+ cyl(0,.9,0,3.55,.12,0x339ba7,12)
+ cyl(0,1.21,0,1.23,1.04,stone)
+ statue(0,1.73,0,3.86,metal)
+ for(let j=0;j<6;j++)cyl(2.55*Math.cos(j*1.047),1.76,2.55*Math.sin(j*1.047),.16,1.55,0x91e6da)
  }else{
  const high=name.includes('Obeliscus')
  box(0,.42,0,2,.84,1.68,brick)

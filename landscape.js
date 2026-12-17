@@ -1,24 +1,16 @@
 import * as T from 'three'
-import { aqueducts, segments,island,hills, water, paths, near, decks, onBridge, ramparts, gates } from './geography.js'
+import { aqueducts, segments,island,contour, water, paths, near, decks, onBridge, ramparts, gates } from './geography.js'
 import { freeLot, objects, walkable } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
-  const h = hills
-    .map(
-      ([_, a, b, w, d, r]) =>
-        'hillUV=(survey.xz-vec2(' +
-        a +
-        '.0,' +
-        b +
-        '.0))/vec2(' +
-        w +
-        '.0,' +
-        d +
-        '.0);survey.y=max(survey.y,' +
-        r +
-        '.0*smoothstep(0.,1.,1.-dot(hillUV,hillUV)));',
-    )
-    .join('\n')
+  const surface=new T.DataTexture(contour,1841,1464,T.RedFormat)
+  surface.minFilter=surface.magFilter=T.LinearFilter
+  surface.needsUpdate=true
+  T.Material.prototype.onBeforeCompile=function(shader){
+    shader.uniforms.terrainSampler={value:surface}
+    shader.vertexShader='uniform highp sampler2D terrainSampler;\n'+shader.vertexShader
+  }
+  const h='survey.y=texture2D(terrainSampler,(survey.xz/1.5+vec2(924.5,756.5))/vec2(1841.,1464.)).r*25.5;'
   T.ShaderChunk.project_vertex = T.ShaderChunk.project_vertex.replace(
     'mvPosition = modelViewMatrix * mvPosition;',
     'vec4 survey = modelMatrix * mvPosition;float streetY=survey.y;survey.y=0.;vec2 hillUV;' +

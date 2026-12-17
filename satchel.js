@@ -84,7 +84,7 @@ export function grid(s, btn) {
 // Courier in the same clay, bronze and wool as the street model.
 function portrait(k) {
   const coat =
-    { mail: '#8c9ba4', bronze: '#cf813e', hide: '#80503a', vest: '#a48269', tunic: '#be4924' }[k.armour] ||
+    { imperial:'#e9a442',mail: '#8c9ba4', bronze: '#cf813e', hide: '#80503a', vest: '#a48269', tunic: '#be4924' }[k.armour] ||
     '#f5cf98'
   return `<svg class="portrait" viewBox="0 0 88 106" aria-hidden="true">
  <ellipse cx="44" cy="99" rx="33" ry="5" fill="#0b1014"/>
@@ -102,7 +102,9 @@ function portrait(k) {
  ${k.head ? `<path fill="${k.head === 'galea' ? '#e6ab4a' : '#9e4b38'}" d="M28 22Q29 6 43 6T58 22ZM28 22L33 22V34L28 31ZM53 22H58V32L53 34Z"/>` : ''}
  ${k.head === 'galea' ? '<path fill="#d3391c" d="M32 8Q42 -4 57 6L53 12L48 9L34 13Z"/>' : ''}
  ${k.hands ? '<path fill="#b76c35" d="M23 44L31 49L26 56L18 51Z"/>' : ''}
- ${k.weapon === 'gladius' || k.weapon === 'pugio' ? `<g transform="rotate(-17 19 57)"><path fill="#fff3be" d="M16 51V29L19 ${k.weapon === 'gladius' ? 10 : 23}L22 29V51Z"/><path fill="#ffc24e" d="M11 49H27V53H21V65H17V53H11Z"/></g>` : ''}
+ ${k.weapon === 'trident'?'<path stroke="#ffca62" stroke-width="3" fill="none" d="M19 78V11 M12 7L13 25L19 29L25 25L26 7"/>':''}
+ ${k.weapon === 'gladius' || k.weapon === 'pugio' ? `<g transform="rotate(-17 19 57)"><path fill="#fff3be" d="M16 51V29L19 ${k.weapon === 'trident'?'<path stroke="#ffca62" stroke-width="3" fill="none" d="M19 78V11 M12 7L13 25L19 29L25 25L26 7"/>':''}
+ ${k.weapon === 'gladius' ? 10 : 23}L22 29V51Z"/><path fill="#ffc24e" d="M11 49H27V53H21V65H17V53H11Z"/></g>` : ''}
  <circle cx="20" cy="58" r="5.8" fill="${k.weapon === 'indigo' ? '#7358bc' : '#ba7044'}"/>
  ${k.ring ? '<circle cx="18" cy="59" r="2.7" fill="#d5361b" stroke="#ffda72"/>' : ''}
  ${k.shield ? `<ellipse cx="66" cy="54" rx="16" ry="${k.shield === 'scutum' ? 25 : 16}" fill="#ae3223" stroke="#efb751" stroke-width="3"/><path d="M57 45L75 63M57 63L75 45" stroke="#ffcf69" stroke-width="3"/><circle cx="66" cy="54" r="6" fill="#ffcf69"/>` : ''}

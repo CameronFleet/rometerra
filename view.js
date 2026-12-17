@@ -323,6 +323,7 @@ export function createView(canvas, state) {
         ? (camera.position.y - baseY) /
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
+    let onDais=false
     for (const o of cut) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
@@ -378,6 +379,7 @@ export function createView(canvas, state) {
         const [a,b]=local(o.plan,p.x,p.z)
         const inside=Math.abs(a)<o.plan.w/2+1&&Math.abs(b)<o.plan.d/2+1
         const atDoor=Math.abs(a)<5&&b>=0&&b<o.plan.d/2+6
+        if(inside)onDais=true
         if(inside||atDoor)hide=o.door||Math.cos(bearing-o.plan.yaw)<.15
         else hide=blocks||coversOpponent
       }
@@ -413,7 +415,7 @@ export function createView(canvas, state) {
         })
       }
     }
-    const lift = indoor ? 0.14 : 0.022
+    const lift = indoor ? 0.14 : onDais?.17:.022
     hero.g.position.set(p.x, 0.07 + lift, p.z)
     shadow.position.set(p.x, lift + 0.065, p.z)
     halo.position.set(p.x, lift + 0.079, p.z)
@@ -579,9 +581,9 @@ export function createView(canvas, state) {
         if(n.style){
           const arena=n.style==='colosseum', grand=['diocletian','caracalla','fortress','constantine','circus'].includes(n.style)
           yaw=n.yaw+.08
-          pitch=arena?.35:grand?.24:.33
-          zoom=arena?38:grand?27:18
-          vista={height:arena?7:grand?5:3}
+          pitch=arena?.3:grand?.14:.33
+          zoom=arena?52:grand?38:18
+          vista={height:arena?8:grand?6:3}
         }
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)

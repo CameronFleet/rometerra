@@ -1,6 +1,6 @@
 import {monuments} from './monuments.js'
 import {shapeOf,globalPoint} from './architecture.js'
-import {at} from './geography.js'
+import {at,terraces} from './geography.js'
 import {
   bounds,
   water,
@@ -708,6 +708,7 @@ for (const q of paths) {
     }
   }
 }
+terraces(objects)
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius

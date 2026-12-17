@@ -166,6 +166,17 @@ export function draw(k, kind, w, d, front) {
         const y = 3.66+j*1.29, base = i?0:6
         g.b(0,(base+y)/2,0,g.span+.21,y-base,1.66,j%5===0?wine:trim)
         g.b(0,y,0,g.span+.19,.34,1.74,j%5===0?gold:ivory)
+        // Section colours, gaps at the staircases and the imperial box.
+        if(i%4!==2 && (i*13+j*17)%7>0 && (i!==22||j>8)){
+          for(let a=-1;a<=1;a++){
+            if((a+i+j)%5===0)continue
+            const u=a*g.span*.29
+            const cloth=[ivory,lapis,sea,red,trim,rose,saffron][(i*3+j+a+7)%7]
+            g.b(u,y+.56,0,.87,.84,.69,cloth)
+            g.b(u,y+1.25,-.14,.59,.6,.61,(i+j)%3?0xbc754f:0x8d4832)
+            g.b(u,y+1.59,-.1,.67,.23,.68,a===0?ink:wood)
+          }
+        }
         if (i%4===2) {
           g.b(0,y+.21,0,1.45,.17,1.77,rose)
           g.b(0,y-.33,-.89,1.45,1,.17,rose)

@@ -54,7 +54,7 @@ try {
     const before = await state()
     console.log(z.name, z.level + 1, await page.locator(rival).innerText())
     await hit(rival)
-    await page.waitForSelector('#advance[data-act=snack]')
+    await page.waitForSelector('#advance[data-act=snack], '+rival+'.purse')
     for (let t = 0; t < 110; t++) {
       if (await page.locator(rival + '.purse').isVisible()) break
       if (

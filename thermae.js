@@ -243,6 +243,9 @@ export function draw(k, kind, w, d, front) {
       if(kind==='diocletian'||kind==='constantine')
         dome(s*M,.68*Z,10,wallH,kind==='constantine'?8:20)
     }
+    return
+  }
+  {
     if(rotunda) {
       const n=kind==='constantine'?8:32
       dome(0,0,R+1,H+R+.8,n)
@@ -259,7 +262,6 @@ export function draw(k, kind, w, d, front) {
       for(const s of sides) for(const t of sides)
         vault(s*(R+7),t*(L+V)/2,6,L-V,11)
     }
-    return
   }
 
   b(0,.015,0,w,.03,d,0xe3c498)

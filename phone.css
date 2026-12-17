@@ -896,3 +896,10 @@ nav button {
 section a {
   color: var(--gold);
 }
+#notice.account {
+  bottom: auto;
+  top: calc(var(--top) + 120px);
+  font-size: 13px;
+  line-height: 1.3;
+}
+body:has(#notice.account[style*="opacity: 1"]) #stamp { top: 37%; }

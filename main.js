@@ -286,6 +286,7 @@ function log(msg) {
 function notify(msg, duration = 2900) {
   clearTimeout(noticeTimer)
   const el = $('#notice')
+  el.classList.toggle('account',duration===5200)
   el.textContent = msg
   el.style.opacity = 1
   noticeTimer = setTimeout(() => (el.style.opacity = 0), duration)
@@ -927,6 +928,8 @@ function arrive() {
   view.face(n, p)
   if (n.id === 'baths') return
   if (n.id === 'argent') return bank()
+  const bathing=['diocletian','caracalla','titus','trajan','constantine','bath'].includes(n.style)
+  if(bathing&&s.meal<6){s.meal=6;save();hud();sound([415,523,659])}
   if (n.ward && mission(s)?.site!==n.id) {
     const first = !s.survey.includes(n.id)
     if (first) {
@@ -939,7 +942,7 @@ function arrive() {
     return notify(
       n.name +
         ' · ' +
-        n.job +
+        n.job + (bathing?'  +6 HP next fight':'')+
         (first ? '  +8 Oratory · +' + (s.survey.length % 4 === 0 ? 36 : 6) + ' d' : ''),
       5200,
     )
