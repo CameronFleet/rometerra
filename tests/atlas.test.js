@@ -84,3 +84,28 @@ test('round six positions under new buildings move to paving without replacing t
     assert.equal(restore(JSON.stringify({ ...next, ...bad }), null), null)
   }
 })
+
+import { objects, venues } from '../world.js'
+import { globalPoint } from '../architecture.js'
+import { elevation } from '../geography.js'
+import { directory } from '../map.js'
+test('imperial foundations, approach tiles, markers and doors stay connected',()=>{
+ for(const o of objects.filter(o=>o.style)){
+   const h=elevation(o.x,o.z)
+   for(const u of [-.5,0,.5])for(const v of [-.5,0,.5]){
+     const pt=globalPoint(o,u*o.w,v*o.d)
+     assert.ok(Math.abs(h-elevation(pt.x,pt.z))<.15,o.kind+' slope')
+   }
+   const a=globalPoint(o,0,o.d/2+1.5)
+   assert.ok(walkable(a.x,a.z),o.kind+' doorstep')
+   const path=route(a,sites[o.kind])
+   assert.deepEqual(path.at(-1),venues[o.kind])
+   assert.ok(path.length<o.d*.75+6,o.kind+' detour')
+ }
+ for(const n of directory){
+   const path=route({x:0,z:3},n)
+   assert.ok(path,n.name)
+   const {x,z}=path.at(-1)||{x:0,z:3}
+   assert.ok(Math.hypot(n.x-x,n.z-z)<16,n.name)
+ }
+})

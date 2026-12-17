@@ -11,7 +11,7 @@ export const history = [
   ],
   [
     'Stone and timber',
-    'Pompey opened his stone theatre on the Campus Martius in 55 BC. In 49, the older Republican Rostra still stood by the Comitium. The Forum’s southern basilica is shown as a building site. The precise appearance of the rebuilding projects is conjectural. Distances, hill profiles and street alignments are compressed.',
+    'Pompey opened his stone theatre on the Campus Martius in 55 BC. In 49, the older Republican Rostra still stood by the Comitium. The Basilica Julia was still under construction when the messengers set out. Lucius can visit the finished building here. The precise appearance of the rebuilding projects is conjectural. Distances, hill profiles and street alignments are compressed.',
   ],
 ]
 export const chapters = [

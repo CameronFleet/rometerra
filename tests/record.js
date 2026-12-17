@@ -58,6 +58,7 @@ try {
     ['iPhone 13', 390, 844, 'forum'],
     ['iPhone SE', 375, 667, 'subura'],
     ['iPhone 13', 390, 844, 'quay'],
+    ['iPhone 13', 393, 659, 'imperial'],
   ]) {
     if (process.env.RUN && process.env.RUN !== id) continue
     const viewport = { width, height }
@@ -134,7 +135,25 @@ try {
       assert.ok(await page.evaluate(() => isSecureContext))
       await wait(700)
       await page.evaluate(() => (framesMS.length = 0))
-      if (id === 'quay') {
+      if(id==='imperial'){
+        for(const id of ['colosseum','diocletian','caracalla']){
+          await tap('#radar')
+          await act('go '+id)
+          await act('shorten')
+          await page.waitForSelector('body:not(.moving) #radar')
+          await wait(5700)
+          await shot(id)
+          for(let j=0;j<2;j++){
+            await page.mouse.move(346,307)
+            await page.mouse.down()
+            await page.mouse.move(49,307,{steps:22})
+            await page.mouse.up()
+          }
+          await wait(800)
+          await shot(id+'-return')
+        }
+        assert.equal((await state()).survey.length,3)
+      }else if (id === 'quay') {
         await tap('#radar')
         await act('layer Rivals')
         await wait(350)
@@ -252,7 +271,7 @@ try {
         await act('go island')
         await page.waitForSelector('body:not(.moving) #radar')
       }
-      assert.equal((await state()).heard.length, id === 'quay' ? 0 : 1)
+      assert.equal((await state()).heard.length, ['quay','imperial'].includes(id) ? 0 : 1)
       assert.deepEqual(errors, [])
       await collect()
       frames.sort((a, b) => a - b)
@@ -281,6 +300,10 @@ try {
       await video.saveAs(out + '/' + id + '.webm')
       await video.delete()
     }
+  }
+  if(process.env.RUN){
+    const prior=JSON.parse(await readFile(out+'/timing.json','utf8').catch(()=>'{}'))
+    for(const k of Object.keys(prior))report[k]??=prior[k]
   }
   await writeFile(out + '/timing.json', JSON.stringify(report, null, 2) + '\n')
 } finally {

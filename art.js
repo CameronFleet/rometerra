@@ -920,7 +920,7 @@ function theatre(g, scene, cut, picks) {
     bank.position.copy(g.position)
     scene.add(bank)
     const bowl = batch(bank)
-    bowl.geometry.scale(0.71, 0.8, 0.71)
+    bowl.geometry.scale(0.57, 0.77, 0.62)
     bowl.name = 'theatre'
     picks.push(bowl)
     bowl.geometry.computeBoundingBox()
@@ -958,17 +958,17 @@ function theatre(g, scene, cut, picks) {
   stage.position.copy(g.position)
   scene.add(stage)
   const mesh = batch(stage)
-  mesh.geometry.scale(0.71, 0.8, 0.71)
+  mesh.geometry.scale(0.57, 0.77, 0.62)
   cut.push({
     g: stage,
     k: 'stage',
-    x: g.position.x + 15,
+    x: g.position.x + 12,
     z: g.position.z,
     w: 12,
-    d: 48,
+    d: 42,
     h: 18,
     mesh,
-    shade: spot(scene, g.position.x + 15, g.position.z, 10, 48),
+    shade: spot(scene, g.position.x + 12, g.position.z, 10, 42),
   })
 }
 function taberna(g, shop, scene, cut, picks) {
@@ -1173,6 +1173,7 @@ function monument(scene,o,cut,picks){
  draw(kit,style,W,D,door)
  if(!pos.length)continue
  const mesh=batch(g)
+ if(door)mesh.castShadow=false
  mesh.geometry.scale(w/W,stretch,d/D)
  mesh.geometry.computeBoundingBox()
  mesh.name=kind
@@ -1195,8 +1196,9 @@ function monument(scene,o,cut,picks){
  }
  }
 }
-function votives(scene){
- for(const {x,z,name,id} of shrines){
+function votives(scene,picks,cut){
+ for(const mark of shrines){
+ const {x,z,name,id}=mark
  const g=new T.Group()
  g.position.set(x,0,z)
  const arch=/Arcus|Porta |Septizodium/.test(name)
@@ -1248,6 +1250,11 @@ function votives(scene){
  }
  const m=batch(g)
  m.name=id
+ m.userData.mark=mark
+ picks.push(m)
+ m.geometry.computeBoundingBox()
+ const {max}=m.geometry.boundingBox
+ cut.push({g,mesh:m,k:id,x,z,w:max.x*2,d:max.z*2,h:max.y,shade:spot(scene,x,z,4,3)})
  scene.add(g)
  }
 }
@@ -1479,7 +1486,7 @@ export function city(scene) {
   }
   batch(scene)
   landscape(scene, cut, { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick })
-  votives(scene)
+  votives(scene,picks,cut)
   const shopsCache = new Map()
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,

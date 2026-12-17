@@ -51,6 +51,8 @@ export function draw(k, kind, w, d, front) {
     }
     for (const s of sides) {
       place(s*r,h,0,1.8,.75,len,ivory)
+      // Leave the viewer-facing lunette with the removable entrance.
+      if(!front&&s>0&&!yaw)continue
       const v=s*(len/2-.35)
       arc(x+v*sin(yaw),h,z+v*cos(yaw),r,1.3,1.05,n,yaw)
       const count=small ? 7 : 21
@@ -255,6 +257,15 @@ export function draw(k, kind, w, d, front) {
         b(r*sin(a),H+R/2+.4,r*cos(a),span+.08,R+.8,1.2,marble,0,a)
         b((r+.64)*sin(a),H+R*.56,(r+.64)*cos(a),span*.64,R*.54,.18,blue,0,a)
         b((r+.8)*sin(a),H+R*.56,(r+.8)*cos(a),.28,R*.58,.24,gold,0,a)
+        for(const [h,col]of [[.1,ivory],[.84,gold],[R*.245,gold]]){
+          b(r*sin(a),H+h,r*cos(a),span+.32,.38,1.87,col,0,a)
+        }
+        for(const s of sides){
+          const q=r+s*.71
+          b(q*sin(a),H+R*.15,q*cos(a),1.58,1.58,.18,gold,pi/4,a)
+          b((q+s*.12)*sin(a),H+R*.15,(q+s*.12)*cos(a),1.07,1.07,.2,inset,pi/4,a)
+        }
+        if(n===32&&i%8===4)column((R+.4)*sin(i*2*pi/n), (R+.4)*cos(i*2*pi/n),H,1.03,jade)
       }
       for(const s of sides) vault(0,s*(L+R*.65)/2,R,L-R*.65,H)
     } else vault(0,0,R,2*L,H)

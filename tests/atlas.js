@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { venues } from '../world.js'
 import { fresh, saveKey } from '../game.js'
 import { mkdir } from 'node:fs/promises'
 process.env.PORT = '0'
@@ -129,8 +130,19 @@ try {
     await tap('#radar')
     await act('go ' + id)
     await p.waitForSelector('body:not(.moving) #radar')
+    if(venues[id]) {
+      const {x,z}=await state()
+      assert.deepEqual([x,z],[venues[id].x,venues[id].z],id)
+    }
+    if(['diocletian','caracalla','colosseum','pantheon','fortress','aurea','trajan','vesta'].includes(id))await p.waitForTimeout(5050)
     await shot(id)
     console.log(id, (await state()).x, (await state()).z)
+  }
+  for(const [tab,i] of [['Index',36],['Gates',18],['Regions',12]]){
+    await tap('#radar')
+    await act('layer '+tab)
+    await act('locate '+i)
+    await p.waitForSelector('body:not(.moving) #radar')
   }
   assert.ok((await state()).survey.length >= 8)
   assert.deepEqual(errors, [])

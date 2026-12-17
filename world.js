@@ -421,12 +421,12 @@ const core = {
   saturn: [-50, -17],
   capitol: [-97, -21],
   works: [-20, 25],
-  vestal: [42, 37],
+  vestal: [49, 37],
   olives: [32, 61],
   flavia: [2, -1],
   water: [-5, 2],
   board: [-8, -9],
-  rostra: [-3, -15],
+  rostra: [-2, -20],
   vendor: [9, 0],
   titus: [10, 5],
   praetor: [-8, -17],
@@ -467,15 +467,10 @@ for(let i=objects.length-1;i>=0;i--)if(monuments.some(m=>m.id===objects[i].kind)
 for (const lot of [
   ...monuments,...old,
   ...[
-    ['moneta', 'Juno Moneta', -64, -77, 23, 23, 'The mint lies by the shrine on the Arx.'],
-    ['records', 'Tabularium', -47, -48, 29, 12, 'Public records line the hillside above the Forum.'],
-    ['concord', 'Temple of Concord', -27, -30, 16, 12, 'A temple to concord overlooks the assembly ground.'],
     ['consentes', 'Dei Consentes', -76, -4, 8, 12, 'The old gods stand by the ascent to the Capitol.'],
     ['mundus', 'Mundus', -14, -21, 4, 4, 'The paved hollow is usually sealed.'],
-    ['castor', 'Castor and Pollux', 16, 30, 17, 20, 'The horsemen are honoured beside the spring.'],
-    ['juturna', 'Lacus Juturnae', 33, 33, 5, 5, 'Spring water collects below the Palatine.'],
-    ['atrium', 'House of the Vestals', 54, 54, 23, 12, 'The priestesses live beside the sacred hearth.'],
-    ['publica', 'Domus Publica', 69, 58, 6, 11, 'The official residence of the pontifex maximus.'],
+    ['juturna', 'Lacus Juturnae', 28, 33, 5, 5, 'Spring water collects below the Palatine.'],
+    ['publica', 'Domus Publica', 73, 58, 6, 11, 'The official residence of the pontifex maximus.'],
     ['maxima', 'Ara Maxima', -88, 144, 8, 7, 'The cattle traders bring offerings to Hercules.'],
   ].map(([id, name, x, z, w, d, job]) => ({ id, name, x, z, w, d, job })),
 
@@ -489,15 +484,6 @@ for (const lot of [
     job: 'The pontiffs keep the public calendar here.',
   },
   {
-    id: 'vesta',
-    name: 'Shrine of Vesta',
-    x: 55,
-    z: 35,
-    w: 12,
-    d: 12,
-    job: 'The Vestals keep Rome’s hearth alight.',
-  },
-  {
     id: 'argent',
     name: 'Bankers’ tables',
     x: 20,
@@ -507,6 +493,7 @@ for (const lot of [
     job: 'Leave goods in the care of an argentarius.',
   },
 ]) {
+  if(!lot.style&&monuments.some(m=>m.id===lot.id))continue
   const { x, z, id, name, job, w, d, draw } = lot
   sites[id] = { id, name, job, x, z, type: 'land', ward: districts.includes(lot),style:lot.style,yaw:lot.yaw }
  if(lot.style)venues[id]=globalPoint(lot,0,lot.d*.15)
@@ -526,8 +513,8 @@ for (const o of objects) {
     d = 30
   }
   if (k === 'theatre') {
-    w = 44
-    d = 54
+    w = 36
+    d = 48
   }
   if (k === 'curia' || k === 'aemilia') {
     w = k === 'curia' ? 28 : 39
@@ -549,8 +536,8 @@ for (const o of objects) {
   footprints.push([x, z, w, d])
   if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
   if (k === 'theatre') {
-    block(x + 15, z, 7, 48)
-    for (const s of [-1, 1]) block(x + 9, z + s * 16, 4, 20)
+    block(x + 12, z, 6, 42)
+    for (const s of [-1, 1]) block(x + 8, z + s * 14, 4, 17)
   } else if (venues[k]) {
     block(x, z - d / 2, w, 1)
     for (const s of [-1, 1]) {
@@ -596,6 +583,7 @@ export function freeLot(x, z, w, d, gap = 2) {
   )
 }
 for (const [x, z] of gates) footprints.push([x, z, 24, 24])
+for(const {x,z,dx,dz,length}of decks)for(const s of [-1,1])footprints.push([x+s*dx*length/2,z+s*dz*length/2,16,16])
 for (const { x, z } of ramparts) block(x, z, 8, 8)
 for (const [x, z] of gates) {
   const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
@@ -728,7 +716,7 @@ for(let i=-34;i<=34;i++)for(let j=-36;j<=36;j++)
 for(let x=-485;x<=-456;x++)
  for(let z=-180;z<=-122;z++){
  const r=Math.hypot(x+456,z+151)
- if(r>=8&&r<=28)cells[key(x,z)]=0
+ if(r>=7&&r<=23.5)cells[key(x,z)]=0
  }
 for (const o of monuments){
  const blocked=shapeOf(o),r=Math.ceil(Math.hypot(o.w,o.d)/2+1)

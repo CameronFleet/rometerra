@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { aqueducts, segments,island,contour, water, paths, near, decks, onBridge, ramparts, gates } from './geography.js'
+import { aqueducts, segments,servian,island,contour, water, paths, near, decks, onBridge, ramparts, gates } from './geography.js'
 import { freeLot, objects, walkable } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
@@ -46,6 +46,7 @@ export function landscape(
     }
   }
   for (const q of paths) strip(q, 10, 0, 0xd5b48a)
+  for(const q of segments([servian]))strip(q,2.3,.025,0xb96e4f)
   for (const q of water) {
     const yaw = Math.atan2(-q.dz, q.dx)
     box((q.x + q.X) / 2, -0.14, (q.z + q.Z) / 2, q.l + 0.2, 0.38, 32, 0x278e91, 0, yaw)

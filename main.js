@@ -1375,7 +1375,7 @@ function examine(x, y) {
       (job || 'Walk here or drag across the street to turn the camera.') +
       '</p>' +
       actions(
-        n.id
+        n.type==='mark'?btn('Approach','waypoint',true):n.id
           ? btn(n.type === 'gather' ? 'Gather' : 'Approach', 'go ' + n.id, true)
           : btn('Walk here', 'waypoint', true),
       ),

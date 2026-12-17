@@ -1,6 +1,6 @@
 import { nodes, sites, objects, zones, shops } from './world.js'
 import {shrines} from './monuments.js'
-import { regions,gateNames,aqueducts, river, decks, hills, roads, walls, gates, island } from './geography.js'
+import { regions,servian,gateNames,aqueducts, river, decks, hills, roads, walls, gates, island } from './geography.js'
 export const layers = {
   Places: ['land'],
   People: ['talk', 'orders', 'trade'],
@@ -68,6 +68,7 @@ function base(c, m, mini) {
   }
   if (!mini) {
     c.setLineDash([4, 5])
+    line(c,servian,"#805142",2.6)
     for (const path of aqueducts) line(c, path, '#36768a', 3)
     c.setLineDash([])
   }
@@ -123,10 +124,10 @@ function base(c, m, mini) {
       c.restore()
     } else if (k === 'theatre') {
       c.beginPath()
-      c.arc(a + 3, b, 27, Math.PI * 0.5, 1.5 * Math.PI)
+      c.arc(a + 3, b, 23, Math.PI * 0.5, 1.5 * Math.PI)
       c.fillStyle = '#964932'
       c.fill()
-      box(c, a + 10, b, 16, 48, '#f2bc83')
+      box(c, a + 9, b, 13, 42, '#f2bc83')
     } else if (o.shop || k === 'house' || sites[k]?.type === 'land' || k === 'stall') {
       c.save()
       c.translate(a, b)

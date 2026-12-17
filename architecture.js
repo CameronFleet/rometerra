@@ -2,7 +2,35 @@ import {draw as games} from './games.js'
 import {draw as campus} from './campus.js'
 import {draw as castra} from './castra.js'
 import {draw as thermae} from './thermae.js'
+function hearth({box,cyl,statue,red,ivory,brick,gold,wine,trim,wood},kind,w,d,front){
+ if(front){
+ cyl(0,7.2,0,5.95,.59,trim,24)
+ cyl(0,8.8,0,6.23,2.6,brick,24,.15)
+ cyl(0,10.12,0,1,.32,gold,24)
+ }else{
+ cyl(0,0,0,6,.18,ivory,32)
+ cyl(0,.093,0,4.2,.02,wine,32)
+ cyl(0,.12,0,3.93,.02,0x26787a,32)
+ for(const i of [-1,1]){
+  statue(3.65*i,.13,-1.1,3.2,ivory)
+  box(3.6*i,.48,1.2,1,.78,.62,wood)
+  cyl(3.6*i,1.02,1.2,.36,.38,gold,8)
+ }
+ cyl(0,.52,-2.9,1.36,.95,trim,16)
+ cyl(0,1.07,-2.9,1.62,.44,wood,16,1.3)
+ for(let j=-3;j<=3;j++)cyl(j*.4,1.85,-2.92,.32,1.6-Math.abs(j)*.25,j%2?gold:0xf95d1c,5,.08,.12*j)
+ }
+ for(let j=1;j<16;j++){
+  const a=j*Math.PI/8,x=5.37*Math.sin(a),z=5.37*Math.cos(a)
+  if((z>1)!==front||Math.abs(x)<2.38&&z>1)continue
+  cyl(x,3.6,z,.33,7,ivory)
+  cyl(x,6.82,z,.45,.51,gold)
+  cyl(x,.44,z,.48,.82,brick)
+  if(z<-1)box(x,3.47,z,2.29,6.9,.3,j%2?wine:red,0,a)
+ }
+}
 const patterns={
+ hearth:[hearth,12,12],
  colosseum:[games,108,84],ludus:[games,42,30],castrense:[games,34,43],aurea:[games,132,73],palace:[games,112,95],
  pantheon:[campus,43,50],hadrian:[campus,44,44],mausoleum:[campus,29,29],theatre:[campus,49,39],stadium:[campus,44,122],smallcircus:[campus,39,150],naumachia:[campus,69,80],horti:[campus,80,55],
  fortress:[castra,200,193],imperialforum:[castra,65,80],temple:[castra,30,25],warehouses:[castra,35,198],circus:[castra,289,57],
