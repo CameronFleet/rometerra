@@ -282,7 +282,7 @@ export const lots = [
   lot('turn', 'Turning Posts', 'I gild the knobs each winter and spend the games watching for a flying wheel.',
     -226, -24, 12, 6, turningPosts),
   lot('vote', 'Voting Enclosure', 'I tally the tribes by lamplight while the last wax tablets rattle into the baskets.',
-    -200, -200, 28, 48, voting),
+    -192, -201, 42, 96, voting),
   lot('muster', 'Field Muster', 'I read the rolls twice today and still the old soldiers of Gaul stood silent.',
     -336, -329, 28, 20, muster),
   lot('targets', 'Javelin Range', 'I pull the bent irons out of the straw before the next rank throws.',

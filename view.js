@@ -314,7 +314,7 @@ export function createView(canvas, state) {
         continue
       }
       if (o.far) {
-        o.g.visible = o.shade.visible = true
+        o.g.visible = o.shade.visible = o.mesh.material.opacity > 0.005
         o.far = false
       }
       const offset = Math.abs(dx * sz - dz * sx)
@@ -327,8 +327,16 @@ export function createView(canvas, state) {
         ax + (o.w + pad * 2) / Math.abs(sx || 1e-8),
         az + (o.d + pad * 2) / Math.abs(sz || 1e-8),
       )
+      const nearLens =
+        Math.abs(camera.position.x - o.x) < o.w / 2 + 2.5 &&
+        Math.abs(camera.position.z - o.z) < o.d / 2 + 2.5 &&
+        camera.position.y < o.h + elevation(camera.position.x, camera.position.z) + 3
       const blocks =
-        along > 0 && enter < exit && enter < dist * Math.cos(tilt) && o.h > enter * Math.tan(tilt) + 0.65
+        nearLens ||
+        (along > 0 &&
+          enter < exit &&
+          enter < dist * Math.cos(tilt) &&
+          o.h + elevation(o.x, o.z) > enter * Math.tan(tilt) + look.y - 1.3)
       const coversOpponent = (enemy ? [enemy] : fight?.foes)?.some((e) => {
         const along = (o.x - e.x) * sx + (o.z - e.z) * sz
         return (
@@ -348,9 +356,10 @@ export function createView(canvas, state) {
           : obscure
       const opacity = hide ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
-      const alpha = initial
-        ? opacity
-        : previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * 5)
+      const alpha =
+        initial || nearLens
+          ? opacity
+          : previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * 5)
       if (previous !== alpha) {
         if (!o.own) {
           o.g.traverse((m) => {
@@ -521,8 +530,8 @@ export function createView(canvas, state) {
         if (n.id === 'circus') {
           yaw = -0.42
           pitch = 0.86
-          zoom = 52
-          vista = { height: 4, ahead: 13 }
+          zoom = 87
+          vista = { height: 4, ahead: 23 }
         }
         if (['capitol', 'saturn', 'palatine', 'aventine'].includes(n.id)) {
           yaw = 0.28
@@ -537,7 +546,7 @@ export function createView(canvas, state) {
         if (n.id === 'theatre') {
           yaw = 1.41
           pitch = 0.26
-          zoom = 44
+          zoom = 52
           vista = { height: 8 }
         }
       }

@@ -356,6 +356,37 @@ function fountain() {
 function feature(g, o) {
   const { kind: k, w, d, variant: v } = o
   switch (k) {
+    case 'juturna':
+      fountain()
+      break
+    case 'mundus':
+    case 'maxima':
+      for (let i = 0; i < 4; i++)
+        cyl(0, 0.24 + i * 0.35, 0, w * (0.48 - i * 0.06), 0.45, i % 2 ? trim : stone, 8)
+      if (k === 'maxima') for (let i = -1; i <= 1; i++) rock(i, 1.7, 0, 0.52, 0.72, 0.38, i ? red : gold)
+      break
+    case 'castor':
+    case 'moneta':
+    case 'records':
+    case 'consentes':
+    case 'concord':
+    case 'atrium':
+    case 'publica': {
+      const h = k === 'records' ? 14 : k === 'castor' ? 10 : k === 'atrium' ? 6 : 8
+      for (let i = 0; i < 5; i++) box(0, i * 0.21 + 0.11, 0, w - i * 0.31, 0.22, d - i * 0.28, stone)
+      box(0, h / 2 + 1, -1.7, w - 2, h, d - 5, k === 'atrium' ? wine : stone)
+      const n = Math.floor(w / 3)
+      for (let i = 0; i <= n; i++) {
+        const x = (w - 2.3) * (i / n - 0.5)
+        column(x, d / 2 - 1, 1, h, 0.44)
+        box(x, h * 0.49 + 1, d / 2 - 4.13, 1.7, h * 0.64, 0.33, wood)
+        if (k === 'records') box(x, h * 0.91 + 1, d / 2 - 4.12, 1.32, 1.7, 0.35, dark)
+      }
+      box(0, h + 1.02, 0, w, 0.72, d, trim)
+      box(0, h + 1.5, 0, w, 0.28, d, wine)
+      roof(w, d, h + 1.66)
+      break
+    }
     case 'vesta':
       cyl(0, 0.55, 0, 5.9, 1.1, stone, 24)
       cyl(0, 4.2, 0, 3.24, 6.5, ivory, 24)
@@ -882,6 +913,7 @@ function theatre(g, scene, cut, picks) {
     bank.position.copy(g.position)
     scene.add(bank)
     const bowl = batch(bank)
+    bowl.geometry.scale(0.71, 0.8, 0.71)
     bowl.name = 'theatre'
     picks.push(bowl)
     bowl.geometry.computeBoundingBox()
@@ -919,16 +951,17 @@ function theatre(g, scene, cut, picks) {
   stage.position.copy(g.position)
   scene.add(stage)
   const mesh = batch(stage)
+  mesh.geometry.scale(0.71, 0.8, 0.71)
   cut.push({
     g: stage,
     k: 'stage',
-    x: g.position.x + 21,
+    x: g.position.x + 15,
     z: g.position.z,
     w: 12,
-    d: 67,
+    d: 48,
     h: 18,
     mesh,
-    shade: spot(scene, g.position.x + 21, g.position.z, 15, 68),
+    shade: spot(scene, g.position.x + 15, g.position.z, 10, 48),
   })
 }
 function taberna(g, shop, scene, cut, picks) {
@@ -1301,6 +1334,9 @@ export function city(scene) {
     }
   }
   batch(scene)
+  cyl(-312, 0.008, -120, 12, 0.07, 0xdbb67d, 36)
+  for (let i = 0; i < 22; i++) box(-301, 0.013, -141 + i * 2, 6, 0.07, 1.98, stone)
+  batch(scene)
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
   for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28
@@ -1384,6 +1420,10 @@ export function city(scene) {
       continue
     }
     if (o.yaw) g.rotation.y = o.yaw
+    if (k === 'northvote') g.scale.set(1.5, 1, 2)
+    if (k === 'southporticus') g.scale.x = 108 / 78
+    if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
+    if (k === 'circus') g.scale.z = 3.42
     if (o.draw)
       o.draw({ box, cyl, rock, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf })
     else feature(g, o)
@@ -1483,7 +1523,7 @@ function streetLife(scene, lanes) {
   }
   for (const q of objects) {
     const { x, z, shop } = q
-    if (q.draw) {
+    if (q.draw || q.kind === 'porticus') {
       const j = z + Math.ceil(q.depth / 2) + 3
       for (let i = -4; i <= 4; i++) {
         const u = x + i * 2,

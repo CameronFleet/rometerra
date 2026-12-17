@@ -405,15 +405,31 @@ function layer(name) {
         ),
       )
       .join('')
-  if(name==='Trade')$('.mobile-routes').innerHTML=go('argent')+go('titus')+['bread','fish','herbs','olives'].map(k=>btn('Nearest '+items[k][0].toLowerCase(),'shop '+k)).join('')
-  const render=()=>draw(el,p,view.yaw,$('#labels button')?.dataset.go,path,true)
+  if (name === 'Trade')
+    $('.mobile-routes').innerHTML =
+      go('argent') +
+      go('titus') +
+      ['bread', 'fish', 'herbs', 'olives']
+        .map((k) => btn('Nearest ' + items[k][0].toLowerCase(), 'shop ' + k))
+        .join('')
+  const render = () => draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
   render()
-  const caption=$('#destination')
-  caption.innerHTML='<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
-  mapZoom=chart(el,render,n=>{
-    const route=n.level?'zone '+zones.indexOf(n):n.id?'go '+n.id:n.type==='shop'?'stall '+shops.indexOf(n):'waypoint'
-    if(route==='waypoint')waypoint=n
-    caption.innerHTML=btn((n.name||'Walk here')+(n.level?' · Lv '+n.level+'–'+(n.level+1):'')+' ↗',route,true)
+  const caption = $('#destination')
+  caption.innerHTML = '<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
+  mapZoom = chart(el, render, (n) => {
+    const route = n.level
+      ? 'zone ' + zones.indexOf(n)
+      : n.id
+        ? 'go ' + n.id
+        : n.type === 'shop'
+          ? 'stall ' + shops.indexOf(n)
+          : 'waypoint'
+    if (route === 'waypoint') waypoint = n
+    caption.innerHTML = btn(
+      (n.name || 'Walk here') + (n.level ? ' · Lv ' + n.level + '–' + (n.level + 1) : '') + ' ↗',
+      route,
+      true,
+    )
   })
 }
 function purpose(k) {
@@ -985,9 +1001,10 @@ function useItem(k) {
 }
 function act(value) {
   const [a, k] = value.split(' ')
-  if(a==='zoom')return mapZoom(+k)
-  if(a==='stall')return travel(shops[k])
-  if(a==='shop')return travel(shops.filter(q=>q.item===k).sort((a,b)=>distance(p,a)-distance(p,b))[0])
+  if (a === 'zoom') return mapZoom(+k)
+  if (a === 'stall') return travel(shops[k])
+  if (a === 'shop')
+    return travel(shops.filter((q) => q.item === k).sort((a, b) => distance(p, a) - distance(p, b))[0])
   if (a === 'item') return inspectItem(k)
   if (a === 'bag') return menu('Inventory')
   if (a === 'doll') return menu('Equipment')

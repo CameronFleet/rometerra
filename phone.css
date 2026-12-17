@@ -811,13 +811,55 @@ nav button {
   height: 58px;
   flex-shrink: 0;
 }
-#places:not(:empty){display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#places .action{margin:0;min-height:44px;padding:5px;border-radius:14px}
-.atlas{position:relative;border-radius:22px;overflow:hidden;width:min(100%,50dvh);margin:auto}
-#city{max-width:100%;touch-action:none;border-radius:0}
-.zoomSet{display:flex;position:absolute;right:5px;bottom:5px;background:#16232be3;border-radius:15px}
-.zoomSet button{width:44px;height:44px;font-size:22px}
-#destination{min-height:52px;display:grid;place-items:center}
-#destination .action{width:100%;margin:4px 0}
-.mobile-routes{margin-top:4px}
-.mobile-routes small{font:12px/1.35 system-ui;display:block}
+#places:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+#places .action {
+  margin: 0;
+  min-height: 44px;
+  padding: 5px;
+  border-radius: 14px;
+}
+.atlas {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  width: min(100%, 50dvh);
+  margin: auto;
+}
+#city {
+  max-width: 100%;
+  touch-action: none;
+  border-radius: 0;
+}
+.zoomSet {
+  display: flex;
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  background: #16232be3;
+  border-radius: 15px;
+}
+.zoomSet button {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+#destination {
+  min-height: 52px;
+  display: grid;
+  place-items: center;
+}
+#destination .action {
+  width: 100%;
+  margin: 4px 0;
+}
+.mobile-routes {
+  margin-top: 4px;
+}
+.mobile-routes small {
+  font: 12px/1.35 system-ui;
+  display: block;
+}

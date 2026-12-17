@@ -348,12 +348,12 @@ export const scale = 5
 export const bathOrigin = { x: 85, z: 35 }
 export const venues = {
   baths: { x: 85, z: 35, door: 40 },
-  theatre: { x: -311, z: -120 },
+  theatre: { x: -312, z: -120 },
   curia: { x: 0, z: -55, door: -41 },
   aemilia: { x: 40, z: -50, door: -40 },
 }
 export const zones = [
-  { name: 'Salt quay', x: -135, z: 48, level: 1, side: 0, role: 'Dock runner' },
+  { name: 'Salt quay', x: -135, z: 48, level: 1, side: 0, role: 'Pickpocket' },
   { name: 'Subura', x: 79, z: -19, level: 4, side: 1, role: 'Milo’s collector' },
   { name: 'North road', x: 47, z: -210, level: 8, side: 0, role: 'Clodian veteran' },
   { name: 'Cattle market', x: -79, z: 124, level: 3, side: 1, role: 'Street thug', model: 'fuller' },
@@ -374,7 +374,7 @@ export const turf = zones.flatMap((area, i) =>
 )
 export const zoneAt = (p) => zones.find((z) => Math.hypot(z.x - p.x, z.z - p.z) < 20)
 const landmarks = {
-  saturn: 4,
+  saturn: 2.1,
   capitol: 4,
   palatine: 4,
   aventine: 4,
@@ -423,11 +423,32 @@ for (const o of objects) {
 // Remove legacy scenery in relocated precincts.
 for (let i = objects.length - 1; i >= 0; i--) {
   const o = objects[i]
-  if (!sites[o.kind] && (Math.abs(o.z) > 104 || o.x < -32 || Math.abs(o.x) < 53)) objects.splice(i, 1)
+  if (
+    !sites[o.kind] &&
+    ((o.x === 95 && o.z === 10) ||
+      (o.x === 70 && o.z === 55) ||
+      Math.abs(o.z) > 104 ||
+      o.x < -32 ||
+      Math.abs(o.x) < 53)
+  )
+    objects.splice(i, 1)
 }
 export const districts = [...west, ...north, ...east, ...south]
 for (const lot of [
   ...districts,
+  ...[
+    ['moneta', 'Juno Moneta', -64, -77, 23, 23, 'The mint lies by the shrine on the Arx.'],
+    ['records', 'Tabularium', -47, -48, 29, 12, 'Public records line the hillside above the Forum.'],
+    ['concord', 'Temple of Concord', -27, -30, 16, 12, 'A temple to concord overlooks the assembly ground.'],
+    ['consentes', 'Dei Consentes', -76, -4, 8, 12, 'The old gods stand by the ascent to the Capitol.'],
+    ['mundus', 'Mundus', -14, -21, 4, 4, 'The paved hollow is usually sealed.'],
+    ['castor', 'Castor and Pollux', 16, 30, 17, 20, 'The horsemen are honoured beside the spring.'],
+    ['juturna', 'Lacus Juturnae', 33, 33, 5, 5, 'Spring water collects below the Palatine.'],
+    ['atrium', 'House of the Vestals', 54, 54, 23, 12, 'The priestesses live beside the sacred hearth.'],
+    ['publica', 'Domus Publica', 69, 58, 6, 11, 'The official residence of the pontifex maximus.'],
+    ['maxima', 'Ara Maxima', -88, 144, 8, 7, 'The cattle traders bring offerings to Hercules.'],
+  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x, z, w, d, job })),
+
   {
     id: 'regia',
     name: 'Regia',
@@ -458,9 +479,9 @@ for (const lot of [
   {
     id: 'porticus',
     name: 'Pompey’s portico',
-    x: -248,
+    x: -260,
     z: -120,
-    w: 61,
+    w: 55,
     d: 52,
     job: 'Plane trees shade a public walk behind the stage.',
   },
@@ -483,8 +504,8 @@ for (const o of objects) {
     d = 30
   }
   if (k === 'theatre') {
-    w = 70
-    d = 76
+    w = 50
+    d = 54
   }
   if (k === 'curia' || k === 'aemilia') {
     w = k === 'curia' ? 28 : 39
@@ -495,13 +516,17 @@ for (const o of objects) {
     o.d = d
     o.size = 1
   }
+  if (k === 'circus') d = 31
+  if (k === 'southporticus' || k === 'northcircus' || k === 'northbenches') {
+    o.yaw = k === 'southporticus' ? 0.82 : -0.52
+  }
   o.width = w
   o.depth = d
   footprints.push([x, z, w, d])
   if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
   if (k === 'theatre') {
-    block(x + 21, z, 9, 66)
-    for (const s of [-1, 1]) block(x + 13, z + s * 23, 5, 28)
+    block(x + 15, z, 7, 48)
+    for (const s of [-1, 1]) block(x + 9, z + s * 16, 4, 20)
   } else if (venues[k]) {
     block(x, z - d / 2, w, 1)
     for (const s of [-1, 1]) {
@@ -510,6 +535,12 @@ for (const o of objects) {
       if (k === 'baths') block(x + s * 8, z, 10, 28)
       else block(x + s * (w / 2 - 4), z, 2, d - 6)
     }
+  } else if (o.yaw) {
+    const a = -o.yaw
+    for (let u = -w / 2 + 1; u < w / 2; u += 2)
+      for (let v = -d / 2 + 1; v < d / 2; v += 2)
+        block(x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a), 2.25, 2.25)
+    footprints.push([x, z, w, d + Math.abs(Math.sin(a)) * w])
   } else if (k === 'circus') {
     o.yaw = -0.56
     for (let i = -88; i <= 88; i += 4)
@@ -546,7 +577,7 @@ const shopCells = new Map()
 const houses = [
   ['INSVLA', 'Insula', 'Give a linen band to the tenants · 12 Oratory XP'],
   ['DOMVS', 'Domus', 'Deliver a painted vase · 52 denarii'],
-  ['CAUPONA', 'Tavern', 'Order fish stew · 12 denarii'],
+  ['CAUPONA', 'Tavern', 'Order fish stew'],
   ['AEDES', 'Temple', 'Offer a lamp · Laurel token'],
 ]
 let residential = 0
@@ -662,10 +693,10 @@ for (const [cx, cz] of bridges)
 for (let x = -260; x <= -185; x++)
   for (let z = 13; z <= 72; z++)
     if (((x + 223) / 33) ** 2 + ((z - 43 - (x + 223) * 0.48) / 13) ** 2 <= 1) cells[key(x, z)] = 1
-for (let x = -350; x <= -311; x++)
+for (let x = -340; x <= -312; x++)
   for (let z = -159; z <= -81; z++) {
-    const r = Math.hypot(x + 311, z + 120)
-    if (r >= 12 && r <= 39) cells[key(x, z)] = 0
+    const r = Math.hypot(x + 312, z + 120)
+    if (r >= 8 && r <= 28) cells[key(x, z)] = 0
   }
 for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
@@ -743,7 +774,17 @@ export function route(start, dest, yaw = 0.39) {
     ? nearest(
         venues[dest.id] || {
           x: dest.x,
-          z: dest.z + (dest.id === 'circus' ? 14 : 0) + objects.find((o) => o.kind === dest.id).depth / 2 + 2,
+          z:
+            dest.z +
+            (dest.id === 'circus'
+              ? 9
+              : dest.id === 'southporticus'
+                ? 9
+                : dest.id === 'northcircus' || dest.id === 'northbenches'
+                  ? 3
+                  : 0) +
+            objects.find((o) => o.kind === dest.id).depth / 2 +
+            2,
         },
       )
     : dest.id

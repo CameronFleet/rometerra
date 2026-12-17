@@ -321,9 +321,9 @@ function farm(k) {
 
 export const lots = [
   { id: 'southmarket', name: 'River Cattle Market', job: 'I weigh oil beneath the bronze bull while the drovers argue over his price.', x: -117, z: 145, w: 36, d: 22, draw: market },
-  { id: 'southceres', name: 'Temple of Ceres', job: 'I carry the first grain of every cargo up these steps before the millers take their share.', x: -124, z: 260, w: 34, d: 40, draw: k => sanctuary(k, false) },
-  { id: 'southdiana', name: 'Temple of Diana on the Aventine', job: 'I polish the bronze hinds until I can see the moon twice in their flanks.', x: -104, z: 339, w: 30, d: 40, draw: k => sanctuary(k, true) },
-  { id: 'southporticus', name: 'Porticus Aemilia', job: 'I know which vault holds the salt by the way my sandals crunch in the dark.', x: -300, z: 404, w: 78, d: 28, draw: portico },
+  { id: 'southceres', name: 'Temple of Ceres', job: 'I carry the first grain of every cargo up these steps before the millers take their share.', x: -120, z: 187, w: 34, d: 40, draw: k => sanctuary(k, false) },
+  { id: 'southdiana', name: 'Temple of Diana on the Aventine', job: 'I polish the bronze hinds until I can see the moon twice in their flanks.', x: -110, z: 269, w: 30, d: 40, draw: k => sanctuary(k, true) },
+  { id: 'southporticus', name: 'Porticus Aemilia', job: 'I know which vault holds the salt by the way my sandals crunch in the dark.', x: -266, z: 390, w: 108, d: 28, draw: portico },
   { id: 'southwarehouses', name: 'Southern Warehouses', job: 'I mark each Spanish jar with chalk before the crane swings another load over my head.', x: -348, z: 515, w: 48, d: 32, draw: warehouses },
   { id: 'southappia', name: 'Stables on the Appian Way', job: 'I can tell a rider bound for Capua by the spare shoes rattling in his bag.', x: 148, z: 410, w: 36, d: 24, draw: stables },
   { id: 'southfarms', name: 'Southern Olive Farm', job: 'I turn the press at dawn when the pigeons start cooing in the tower.', x: -70, z: 630, w: 36, d: 24, draw: farm },

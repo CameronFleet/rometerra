@@ -1,7 +1,7 @@
 // Survey in coordinates of the 779px-wide AWMC plate. See FIDELITY.md.
 export const bounds = [-820, 810, -730, 750]
 const project = (a) => a.map(([x, y]) => [Math.round((x - 414) * 1.5), Math.round((y - 394) * 1.5)])
-export const river = project([
+const banks = project([
   [188, -120],
   [212, -20],
   [226, 35],
@@ -27,12 +27,43 @@ export const river = project([
   [130, 727],
   [128, 918],
 ])
+// Cut the inside of each bend into short chords shared by ground, chart and collision.
+export const river = banks.flatMap(([x, z], i) => {
+  if (!i || i === banks.length - 1) return [[x, z]]
+  return [i - 1, i + 1].map((j) => [x * 0.83 + banks[j][0] * 0.17, z * 0.83 + banks[j][1] * 0.17])
+})
+export const aqueducts = [
+  [
+    [665, 144],
+    [695, 133],
+    [718, 140],
+    [785, 208],
+  ],
+  [
+    [685, 259],
+    [688, 200],
+    [700, 182],
+    [723, 183],
+    [748, 203],
+    [815, 278],
+  ],
+  [
+    [359, 599],
+    [384, 645],
+    [458, 594],
+    [510, 554],
+    [624, 537],
+    [719, 492],
+    [840, 443],
+  ],
+].map(project)
 export const bridges = project([
   [272, 423],
   [283, 448],
   [304, 492],
 ])
 export const hills = [
+  ['Velia', 130, 33, 48, 68, 6],
   ['Capitol', -77, -44, 68, 98, 14],
   ['Palatine', 66, 128, 108, 90, 16],
   ['Aventine', -86, 353, 120, 126, 17],
@@ -91,12 +122,14 @@ export const gates = project([
   [367, 668],
   [299, 592],
   [411, 265],
+  [412, 212],
   [403, 301],
   [492, 145],
 ])
 export const roads = [
   [
-    [267, -104],
+    [240, -104],
+    [272, 0],
     [282, 45],
     [361, 307],
     [388, 330],
@@ -235,6 +268,7 @@ for (const q of segments(walls)) {
 export const island = [-223, 43]
 export function district(x, z) {
   if (x < -490 && z < -295) return 'Vaticanus'
+  if (x < -395 && z > 315 && z < 450) return 'Horti Caesaris'
   if (x < -465 && z > 50) return 'Janiculum'
   if (x < -270 && z > 20 && z < 332) return 'Trans Tiberim'
   if (x < -235 && z > 332) return 'Emporium'

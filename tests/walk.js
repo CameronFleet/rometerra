@@ -24,7 +24,9 @@ const state = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), sa
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 try {
-  const q = shops.find((q) => q.x === -53)
+  const q = shops
+    .filter((q) => q.item && q.z < 0 && q.x < 0)
+    .sort((a, b) => Math.hypot(a.x + 52, a.z + 57) - Math.hypot(b.x + 52, b.z + 57))[0]
   const origin = 'http://127.0.0.1:' + server.address().port
   await page.addInitScript(
     ([k, v]) => {

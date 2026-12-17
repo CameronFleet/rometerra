@@ -5,9 +5,9 @@ North is negative Z. The AWMC reference reduced to 779 × 1080 including its ins
 | File | Limits and architectural commissions | Story and dangers |
 | --- | --- | --- |
 | west.js | West of the Tiber. Janiculum (−580,310), trans-Tiber workshops (−350,175), Caesar’s gardens and villa (−440,360), Vatican plain (−650,−490), Via Aurelia tombs and farms | Ferry crossing, garden courier, bandits 12–13 |
-| north.js | Campus and northern hills. Circus Flaminius (−270,−40), voting enclosure (−200,−200), field muster (−336,−329), Quirinal (160,−475), Viminal (205,−245), northern orchards (−75,−610) | Muster, North road veterans 8–9 |
+| north.js | Campus and northern hills. Circus Flaminius (−270,−40), voting enclosure (−192,−201), field muster (−336,−329), Quirinal (160,−475), Viminal (205,−245), northern orchards (−75,−610) | Muster, North road veterans 8–9 |
 | east.js | Eastern city and edges. Oppian (290,−50), Esquiline (465,−100), Via Tiburtina outskirts (640,−165), Caelian (350,260), eastern farms (630,130), south-east funerary road (570,525) | Potters, deserters 10–11, gladiators 16–17 |
-| south.js | River market (−117,145), Ceres (−124,260), Diana on Aventine (−104,339), Porticus Aemilia (−300,404), south warehouses (−348,515), Via Appia departure (148,410), southern farms (−70,630) | Merchant delivery, thugs 3–4, fighters 14–15 |
+| south.js | River market (−117,145), Ceres (−120,187), Diana on Aventine (−110,269), Porticus Aemilia (−266,390), south warehouses (−348,515), Via Appia departure (148,410), southern farms (−70,630) | Merchant delivery, thugs 3–4, fighters 14–15 |
 | Main integration | Tiber, bridges, Servian circuit and gates, roads, populations, infill, terrain. Forum and Capitol, Subura, Pompey theatre, island, Palatine and Circus Maximus | Grain enquiry and Feud, quay 1–2, Milo 4–5, Clodius 6–7 |
 
 ## Shared kit

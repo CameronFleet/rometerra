@@ -180,7 +180,7 @@ try {
         await page.click('#begin')
         await page.waitForSelector('#labels button', { state: 'attached' })
         const s = await state()
-        assert.ok([s.kit.weapon, s.kit.armour].includes(prize))
+        assert.ok(Object.values(s.kit).includes(prize))
         assert.ok(s.kit.fallen[0].rest && s.gold > 12)
       } else if (id === 'forum') {
         await tap('#advance')
