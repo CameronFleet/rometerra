@@ -1,4 +1,35 @@
-# Via Sacra · 16 December 2026
+# Via Sacra · 17 December 2026
+
+## Round 6 · A courier’s first hour
+
+### Play-test follow-up
+
+| Report | Result |
+| --- | --- |
+| 1 · Go | The quest strip tracks the first missing supply through wheat, water, baking and handover. Gaius asks for his own loaf before the tablet. |
+| 2 · Opening | Begin in the Forum with one goal. Flavia shows a single thread, the action stays within reach and brief prompts teach walking, talking and examining. Dispatches are in the Journal. |
+| 3 · Sound | Original Web Audio strings, footsteps, five ambient soundscapes, taps, blows, misses, coins and level-ups start on a gesture. Volume and mute persist. |
+| 4 · Rewards | Skill stamps announce levels and recipes, the balance counts up and purses identify gear. The bath decision reveals its reward afterwards. Warning families leaves chalk marks. |
+| 5 · Combat | Persistent HP, explicit rival levels, victim-relative damage numbers and falling opponents. Rivals above Lucius’s training are tougher. The first two street purses include food. |
+| 6 · Picking | Offset overlapping labels, prioritise rival taps and offer a choice for closely grouped rival bodies. |
+| 7 · Camera | Kept Round 5’s obstruction cutaways. Checked a full Horti orbit at 24 angles in WebKit. Added one-handed zoom. Adjusted indoor pitch, framing and floor picking after testing the bath entrance. |
+| 8 · Touch | Stronger copper ripple, pressed buttons and audible taps work independently of vibration. |
+| 9 · Saves | Continue shows the objective, level and play time. Added a backup shortcut, Home Screen hint, icon, standalone manifest and storage persistence request. |
+| 10 · Districts | Extended Round 5’s boats and street detail with quayside cargo, denser housing, gardens, longer views and four furnished bath chambers. |
+| 11 · Setting | Wreath standards, simple water basin, courier’s satchel and kit-dependent clothing. Small trades use asses at sixteen to a denarius. Prices are illustrative. |
+| 12 · Accessibility | Self-hosted Cinzel headings, adjustable text, reduced motion including travel and camera changes, torch and shield gang symbols. |
+
+### City and progression
+
+- Pedestrians, dogs and carts choose new walkable stretches, pause and favour routes near home. Animated workers and customers accompany neighbourhood exchanges. The enlarged fictional Republican bath has painted barrel vaults, shafts of light, bathers and hot-room steam.
+- Six chance encounters offer a short sequence task and a choice. Every third completion pays an extra 15 denarii. Each campaign chapter earns access to another courier post. Funding it requires money and skill, grants supplies or gear and unlocks express travel. Walking remains unrestricted.
+
+### Verification
+
+- 26 rules tests passed. All four 96-stop simulations finished. The accelerated WebKit run completed 3,735 moves with chapter reloads. The two real-time combat models required 2,019–2,169 seconds of combat ticks and 285–299 seconds of work. Adding 1,241 seal turns at an assumed second each gives **59–62 minutes before travel, reading and decisions**. Taking every supply trip on foot adds about 65–67 minutes. Purchases, express travel, hints and play style change the duration.
+- WebKit at 393 × 659 followed the grain story from Begin through the first loaf and Continue. A separate test measured nonzero Web Audio output and silence at zero volume, changed text and motion, opened a courier post, rode to it, joined a random event and reloaded. WebKit and Chrome exercised portrait play at 390 × 844 and 375 × 667. Other checks covered walk-in transactions, equipment, rooftop targeting, both bath endings, save export and restore and the QR launcher.
+- The static HTTPS recordings cover the [Forum](recordings/forum.webm), [baths and island](recordings/subura.webm) and [quay](recordings/quay.webm). Across [5,534 intervals](recordings/timing.json) between active draws, median frame time was 17 ms in each run. The 95th percentiles were 22, 21 and 21 ms. Four intervals exceeded 50 ms, reaching 73 ms. Measurements exclude open sheets and initial warm-up. A concurrent browser run previously reached 436 ms. Final recordings ran separately.
+- Limits include occasional crowd overlap, recurring event types and twelve closed neighbourhood lots. Timing and audio checks used Mac WebKit. Physical iPhone behaviour and uninterrupted human play duration are unverified.
 
 ## Round 5 · Neighbourhood life
 

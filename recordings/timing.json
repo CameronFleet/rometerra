@@ -2,37 +2,37 @@
   "forum": {
     "width": 390,
     "height": 844,
-    "intervals": 1049,
-    "seconds": 17.4,
-    "meanFPS": 60.3,
+    "intervals": 1371,
+    "seconds": 22.9,
+    "meanFPS": 60,
     "medianMS": 17,
-    "p95MS": 21,
-    "p99MS": 24,
-    "maxMS": 65,
-    "over50MS": 1
+    "p95MS": 22,
+    "p99MS": 26,
+    "maxMS": 60,
+    "over50MS": 2
   },
   "subura": {
     "width": 375,
     "height": 667,
-    "intervals": 2933,
-    "seconds": 48.7,
+    "intervals": 2936,
+    "seconds": 48.8,
     "meanFPS": 60.2,
     "medianMS": 17,
-    "p95MS": 22,
-    "p99MS": 25,
-    "maxMS": 73,
+    "p95MS": 21,
+    "p99MS": 26,
+    "maxMS": 64,
     "over50MS": 1
   },
   "quay": {
     "width": 390,
     "height": 844,
-    "intervals": 1107,
-    "seconds": 18.4,
-    "meanFPS": 60.1,
+    "intervals": 1227,
+    "seconds": 20.5,
+    "meanFPS": 59.8,
     "medianMS": 17,
     "p95MS": 21,
-    "p99MS": 25,
-    "maxMS": 42,
-    "over50MS": 0
+    "p99MS": 26,
+    "maxMS": 73,
+    "over50MS": 1
   }
 }
