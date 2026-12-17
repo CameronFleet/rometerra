@@ -670,7 +670,7 @@ export function person(id, cloak = false, kit = {}) {
     clodian: [0xb22c1d, 0xf49044, 0x431f17, 0xbe7549],
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [
-      { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832 }[kit.armour] || ivory,
+      { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, mail: 0x788890 }[kit.armour] || ivory,
       cloak ? 0x763197 : 0x37767b,
       0x432321,
       0xe2925f,
@@ -772,6 +772,12 @@ export function person(id, cloak = false, kit = {}) {
     rock(0.42, 2, -0.15, 0.11, 0.21, 0.1, cloth, 0.3)
     if (id === 'milonian') rock(0, 1.6, 0.24, 0.36, 0.35, 0.26, hair)
   }
+  if (kit.head) {
+    cyl(0, 2.19, 0, 0.54, 0.41, kit.head === 'cap' ? red : 0xaf793f, 14, 0.78)
+    cyl(0, 2.01, 0, 0.56, 0.08, kit.head === 'cap' ? ivory : gold)
+    if (kit.head === 'galea') rock(0, 2.54, -0.12, 0.11, 0.29, 0.53, wine)
+  }
+  if (kit.cape) box(0, 1, -0.43, 0.92, 1.35, 0.1, wine, 0, 0, -0.08)
   batch(body)
   const limbs = []
   for (let s of [-1, 1]) {
@@ -786,10 +792,23 @@ export function person(id, cloak = false, kit = {}) {
       { gloves: 0x56352b, indigo: 0x363983, prize: gold, linen: ivory }[kit.weapon] || wood,
     )
     rock(0, -0.576, 0, 0.142, 0.152, 0.138, skin)
+    if (kit.shield && s === 1) {
+      const tall = kit.shield === 'scutum'
+      rock(0.17, -0.42, 0.12, 0.18, tall ? 0.86 : 0.58, 0.55, red)
+      rock(0.31, -0.42, 0.12, 0.1, 0.21, 0.21, gold)
+    }
+    if (['gladius', 'pugio'].includes(kit.weapon) && s === -1) {
+      box(0, -0.57, 0.21, 0.33, 0.08, 0.08, gold)
+      box(0, -0.57, 0.6, 0.13, 0.06, kit.weapon === 'gladius' ? 1.03 : 0.63, 0xbfcfdb)
+    }
+    if (kit.hands) cyl(0, -0.31, 0, 0.15, 0.18, trim)
+    if (kit.ring && s === -1) cyl(0, -0.61, 0, 0.149, 0.067, gold)
     limbs.push(batch(body, s * 0.43, 1.38, 0))
     cyl(0, -0.25, 0, 0.13, 0.49, skin, 8)
     cyl(0, -0.44, 0, 0.144, 0.25, wood, 8)
     box(0, -0.55, 0.06, 0.27, 0.15, 0.415, dark)
+    if (kit.legs) cyl(0, -0.21, 0, 0.149, 0.29, gold, 8)
+    if (kit.feet) box(0, -0.49, 0.09, 0.3, 0.24, 0.49, wood)
     limbs.push(batch(g, s * 0.178, 0.66, 0))
   }
   g.scale.setScalar(main || id === 'arena' ? 1 : 0.92)

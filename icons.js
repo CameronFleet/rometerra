@@ -237,3 +237,30 @@ export function die(key) {
     '"/></svg>'
   )
 }
+Object.assign(icons, {
+  head:
+    path('M9 35Q7 9 32 9T55 35L48 55L41 52L42 34H22L23 52L15 55Z', honey) +
+    line('M8 33Q32 24 56 33', rust, 5) +
+    path('M13 15Q28 -4 51 10L49 16Q31 8 19 22Z', red),
+  armour:
+    path('M19 7L28 13H36L45 7L59 25L49 32L45 28L48 55H16L19 28L15 32L5 25Z', rust) +
+    line('M22 14L22 49M42 14L42 49M17 38H47', honey, 4),
+  legs:
+    path('M11 13L26 9L29 53L14 57ZM37 9L53 13L50 57L35 53Z', honey) +
+    line('M13 23L26 21M51 23L38 21M15 46L28 43M49 46L36 43', leather, 4),
+  hands:
+    path('M19 52L10 34Q6 20 18 27L16 16Q18 5 27 12Q34 5 39 13Q48 8 50 17L52 33L43 53Z', leather) +
+    line('M16 39L48 44M18 47L43 51M25 14L27 27M38 14L37 26', honey, 4),
+  weapon:
+    path('M16 40L41 10L57 6L54 20L25 48Z', light) +
+    line('M19 44L8 56', rust, 8) +
+    line('M10 34L31 54', honey, 6) +
+    line('M26 38L52 12', '#b28155', 3),
+  shield:
+    path('M10 9Q32 2 54 9V39Q52 50 32 59Q12 50 10 39Z', red, honey, 4) +
+    line('M16 16L48 44M48 16L16 44', honey, 4) +
+    circle(32, 29, 9, honey),
+  ring: circle(32, 37, 19, 'none', honey, 8) + path('M19 8L42 8L47 18L32 29L15 18Z', red, honey, 3),
+  cape: icons.cloak,
+  feet: icons.sandals,
+})

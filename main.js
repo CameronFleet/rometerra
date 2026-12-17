@@ -2,9 +2,10 @@ import { streetEvents, ledger, posts, charter } from './civic.js'
 import { score } from './audio.js'
 import { money, pay, coins, retail } from './game.js'
 import { fighter } from './brawl.js'
-import { equipment, equip } from './kit.js'
+import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
+import { slots, lootNames, equipment, equip } from './kit.js'
 import { field } from './field.js'
-import { zones, zoneAt, shopAt, shops } from './world.js'
+import { districts, zones, zoneAt, shopAt, shops } from './world.js'
 import { baths } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
@@ -107,6 +108,7 @@ try {
   throw error
 }
 function save() {
+  if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
     Object.assign(s, nearest(p))
     localStorage.setItem(saveKey, JSON.stringify(s))
@@ -194,44 +196,9 @@ const quick = (name, label, action, menu = false) =>
   label +
   '</span></button>'
 $('nav').innerHTML =
-  quick('eat', 'Eat', 'snack') +
-  quick('equip', 'Equip', 'best') +
-  quick('use', 'Use', 'use') +
-  quick('run', 'Run', 'pace') +
-  quick('map', 'Map', 'Map', true) +
-  quick('bag', 'Bag', 'Inventory', true) +
-  quick('menu', 'Menu', 'Settings', true)
-const pinNames = {
-  clay: 'Clay',
-  bread: 'Bread',
-  stew: 'Stew',
-  kit: 'Kit',
-  lamp: 'Lamp',
-  vase: 'Vase',
-  water: 'Water',
-  tablet: 'Tablet',
-  sail: 'Sail',
-  cloth: 'Cloth',
-  band: 'Band',
-  tonic: 'Tonic',
-  salve: 'Salve',
-  feast: 'Feast',
-  fish: 'Fish',
-  herbs: 'Mint',
-  flax: 'Flax',
-  grain: 'Wheat',
-  olives: 'Olives',
-}
-function quickState() {
-  const pace = $('nav [data-act=pace]')
-  pace.innerHTML = die(s.running ? 'run' : 'walk') + '<span>' + (s.running ? 'Run' : 'Walk') + '</span>'
-  pace.setAttribute('aria-pressed', s.running)
-  const use = $('nav [data-act=use]')
-  use.innerHTML =
-    (s.pin ? icon(s.pin) : die('use')) + '<span>' + (s.pin ? pinNames[s.pin] : 'Use') + '</span>'
-  use.title = s.pin ? items[s.pin][0] : 'Use item'
-  use.setAttribute('aria-label', s.pin ? 'Use ' + items[s.pin][0] : 'Use item')
-}
+  quick('bag', 'Inventory', 'Inventory', true) +
+  quick('equip', 'Equipment', 'Equipment', true) +
+  quick('menu', 'Settings', 'Settings', true)
 const pulse = document.createElement('div')
 pulse.id = 'pulse'
 document.body.append(pulse)
@@ -271,7 +238,6 @@ function direction(t = task(s)) {
   )
 }
 function hud() {
-  quickState()
   duel.sync()
   const t = task(s)
   const m = mission(s)
@@ -419,7 +385,24 @@ function layer(name) {
     .join('')
   if (name === 'Rivals')
     $('.mobile-routes').innerHTML = zones
-      .map((z, i) => btn(z.name + ' · Lv ' + z.level + '–' + (z.level + 1), 'zone ' + i))
+      .map((z, i) => ({ ...z, i }))
+      .sort((a, b) => a.level - b.level)
+      .map((z) =>
+        btn(
+          'Lv ' +
+            z.level +
+            '–' +
+            (z.level + 1) +
+            ' · ' +
+            z.name +
+            '<small>' +
+            z.role +
+            '<br>' +
+            lootNames(z.i) +
+            '</small>',
+          'zone ' + z.i,
+        ),
+      )
       .join('')
   draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
 }
@@ -447,44 +430,114 @@ function purpose(k) {
       '.'
   )
 }
+function inspectItem(k) {
+  const gear = equipment[k],
+    own = gear && s.kit[gear.slot] === k
+  const desc = gear
+    ? slots[gear.slot] +
+      ' · ' +
+      rating(k) +
+      '. ' +
+      (gear.cost ? 'Sold at Titus’s market.' : 'Recover from a street purse or courier post.') +
+      ' Wear in a street fight.'
+    : items[k]
+      ? items[k][2] + ' ' + purpose(k) + ' Sell to Titus for ' + coins(price(s, k)) + '.'
+      : upgrades[k]
+        ? upgrades[k][2] + ' A permanent market upgrade while carried.'
+        : 'Sixteen asses make a denarius. Spend them at shops and courier posts.'
+  const use = gear
+    ? btn(own ? 'Remove' : 'Equip', (own ? 'remove ' : 'equip ') + k, true)
+    : items[k]
+      ? btn('Use', 'use ' + k, true) +
+        btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
+        btn('Find', 'go ' + source(k))
+      : btn('Visit Titus', 'go titus')
+  display(
+    'inspect',
+    title(k),
+    '<div class="inspectItem">' +
+      glyph(k) +
+      '<p>' +
+      desc +
+      '</p></div>' +
+      actions(
+        use +
+          btn('Drop one', 'drop ' + k, false, !items[k] || spare(s, k) || !s.watch.board) +
+          btn('Back', 'bag'),
+      ),
+  )
+}
+function bank() {
+  const rows = (stock, action) =>
+    Object.entries(stock)
+      .map(([k, n]) =>
+        row(
+          k,
+          items[k][0] + ' × ' + n,
+          '',
+          btn(
+            action,
+            action + ' ' + k,
+            true,
+            action === 'Store' ? spare(s, k) : contents(s).length < 30 || (stackable(k) && s.bag[k]),
+          ),
+        ),
+      )
+      .join('')
+  display(
+    'bank',
+    'Bankers’ tables',
+    '<small>Forum · Deposits are free. Excess goods arrive here automatically.</small><h2>Stored</h2>' +
+      (rows(s.bank, 'Take') || 'Nothing on deposit.') +
+      '<h2>Carried</h2>' +
+      rows(s.bag, 'Store'),
+  )
+}
+function slotPage(slot) {
+  const list = Object.keys(equipment).filter((k) => equipment[k].slot === slot && s.kit.owned.includes(k))
+  display(
+    'slot',
+    slots[slot],
+    list
+      .map((k) =>
+        row(
+          slot,
+          title(k),
+          rating(k),
+          btn(s.kit[slot] === k ? 'Remove' : 'Equip', (s.kit[slot] === k ? 'remove ' : 'equip ') + k, true),
+        ),
+      )
+      .join('') +
+      (list.length ? '' : '<p>Check Titus’s stock or look for this slot in the rival districts.</p>') +
+      actions(btn('Visit Titus', 'go titus') + btn('Find rivals', 'danger') + btn('Back', 'doll')),
+  )
+}
+let pressTimer
+panel.addEventListener('pointerdown', (e) => {
+  const target = e.target.closest('[data-act^="item "]')
+  if (!target) return
+  clearTimeout(pressTimer)
+  pressTimer = setTimeout(() => {
+    if (target.isConnected && page === 'Inventory') {
+      sound('tap')
+      inspectItem(target.dataset.act.split(' ')[1])
+    }
+  }, 440)
+})
+for (const name of ['pointerup', 'pointercancel', 'scroll', 'pointerleave'])
+  panel.addEventListener(name, () => clearTimeout(pressTimer))
 function menu(name) {
-  const cash = '<div class="balance">' + coins(money(s)) + '</div>'
   if (name === 'Inventory') {
     display(
       name,
       'Inventory',
-      cash +
-        (s.laurel ? '<p>Laurel token · +1 yield for ' + s.laurel + ' harvests</p>' : '') +
-        (s.meal ? '<p>Prepared · +' + s.meal + ' HP next brawl</p>' : '') +
-        (s.pin && !s.bag[s.pin] ? actions(btn('Unpin ' + items[s.pin][0], 'pin ' + s.pin)) : '') +
-        patrol.inventory() +
-        '<small>Pin an item to the quick bar. Tap Use to consume it, make something or follow a delivery.</small>' +
-        (Object.keys(s.bag).length
-          ? Object.entries(s.bag)
-              .map(([k, n]) =>
-                row(
-                  k,
-                  items[k][0] + ' × ' + n,
-                  purpose(k) + ' Sells for ' + coins(price(s, k)) + '.',
-                  actions(
-                    btn('Use', 'use ' + k, true) +
-                      btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
-                      btn('Find', 'go ' + goItem(k)),
-                  ),
-                ),
-              )
-              .join('')
-          : '<p>Your satchel is empty. Gather water from the fountain or harvest wheat in the gardens.</p>') +
-        '<h2>Market upgrades</h2>' +
-        (s.gear.length
-          ? s.gear
-              .map((k) =>
-                row(k, upgrades[k][0], upgrades[k][2], k === 'basket' ? btn('Gather', 'gatherNow') : ''),
-              )
-              .join('')
-          : '<small>Titus sells permanent upgrades at the market.</small>') +
-        actions(btn('Visit Titus', 'go titus', true) + go('water')),
+      grid(s, btn) +
+        (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
+        (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
+      'carry',
     )
+  } else if (name === 'Equipment') {
+    display(name, 'Equipment', doll(s, fighter(s), btn), 'carry')
   } else if (name === 'Skills') {
     display(
       name,
@@ -521,6 +574,19 @@ function menu(name) {
       s.helped +
       ' street events · 15 denarii for every three</small><hr>' +
       feud.journal() +
+      '<h2>Witnesses of Rome · ' +
+      s.survey.length +
+      ' / ' +
+      districts.length +
+      '</h2><p>Visit the four wards and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.</p>' +
+      actions(
+        districts
+          .filter((n) => !s.survey.includes(n.id))
+          .slice(0, 3)
+          .map((n) => go(n.id))
+          .join(''),
+      ) +
+      '<hr>' +
       '<h2>The double toll</h2><p>' +
       (s.bath.step >= 4 ? '✓ The tally is settled.' : 'Search the baths for a collector’s missing list.') +
       '</p>' +
@@ -589,7 +655,8 @@ function menu(name) {
       name,
       'Via Sacra',
       settings() +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Menu. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Tap the sandal to change pace.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Settings. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -641,6 +708,15 @@ function talk(n) {
         s.gear.includes(k) ? '✓' : btn(cost + ' d', 'trade ' + k, true, s.gold >= cost),
       )
     }
+    html += '<h2>Outfitter</h2>'
+    for (const [id, item] of Object.entries(equipment))
+      if (item.cost)
+        html += row(
+          item.slot,
+          item.name,
+          rating(id),
+          s.kit.owned.includes(id) ? '✓' : btn(item.cost + ' d', 'buyKit ' + id, true, s.gold >= item.cost),
+        )
     html +=
       '<h2>Sell goods</h2>' +
       (Object.keys(s.bag).length
@@ -804,6 +880,24 @@ function arrive() {
   if (n.arrival) return n.arrival()
   view.face(n, p)
   if (n.id === 'baths') return
+  if (n.id === 'argent') return bank()
+  if (n.ward) {
+    const first = !s.survey.includes(n.id)
+    if (first) {
+      s.survey.push(n.id)
+      s.xp.Oratory += 8
+      s.gold += s.survey.length % 4 === 0 ? 36 : 6
+      save()
+      hud()
+    }
+    return notify(
+      n.name +
+        ' · ' +
+        n.job +
+        (first ? '  +8 Oratory · +' + (s.survey.length % 4 === 0 ? 36 : 6) + ' d' : ''),
+      5200,
+    )
+  }
   if (n.type === 'land' && mission(s)?.site !== n.id) return notify(n.name)
   if (n.type === 'gather' && s.track === 'watch' && mission(s)?.site === n.id && has(s, mission(s).need))
     talk(n)
@@ -881,6 +975,57 @@ function useItem(k) {
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if (a === 'item') return inspectItem(k)
+  if (a === 'bag') return menu('Inventory')
+  if (a === 'doll') return menu('Equipment')
+  if (a === 'slot') return slotPage(k)
+  if (a === 'equip' || a === 'remove') {
+    if (patrol.target) return
+    if (a === 'equip') equip(s.kit, k)
+    else s.kit[equipment[k].slot] = ''
+    save()
+    view.dress()
+    hud()
+    sound([440, 660])
+    return menu('Equipment')
+  }
+  if (a === 'drop') {
+    if (!contents(s).includes(k)) return
+    if (k === 'coin') pay(s, -1)
+    else if (equipment[k]) {
+      if (s.kit[equipment[k].slot] === k) s.kit[equipment[k].slot] = ''
+      s.kit.owned = s.kit.owned.filter((item) => item !== k)
+    } else if (upgrades[k]) s.gear = s.gear.filter((id) => id !== k)
+    else if (s.bag[k] && (!s.watch.board || spare(s, k))) {
+      if (!--s.bag[k]) delete s.bag[k]
+    } else return
+    save()
+    view.dress()
+    hud()
+    menu('Inventory')
+    return
+  }
+  if (a === 'Take' || a === 'Store') {
+    if (page !== 'bank') return
+    const [from, to] = a === 'Take' ? [s.bank, s.bag] : [s.bag, s.bank]
+    if (!from[k] || (a === 'Store' && !spare(s, k))) return
+    if (!--from[k]) delete from[k]
+    to[k] = (to[k] || 0) + 1
+    save()
+    hud()
+    bank()
+    return
+  }
+  if (a === 'buyKit') {
+    const price = equipment[k].cost
+    if (!price || s.kit.owned.includes(k) || page !== 'titus' || s.gold < price) return
+    s.gold -= price
+    s.kit.owned.push(k)
+    save()
+    hud()
+    talk(sites.titus)
+    return
+  }
   if (events.handle(a, k)) return
   if (a === 'posts') return display('posts', 'The city relay', ledger(s, btn))
   if (a === 'charter') {
@@ -913,14 +1058,18 @@ function act(value) {
   switch (a) {
     case 'pace':
       s.running = !s.running
-      quickState()
+
       save()
+      if (page === 'Settings') menu(page)
       notify(s.running ? 'Running' : 'Walking')
       break
     case 'best': {
       if (patrol.target) return notify('Finish this fight to change kit')
-      for (const slot of ['weapon', 'armour']) {
-        const strength = (id) => equipment[id].accuracy ?? equipment[id].defence
+      for (const slot of Object.keys(slots)) {
+        const strength = (id) =>
+          Object.values(equipment[id])
+            .filter((v) => typeof v === 'number')
+            .reduce((a, b) => a + b, 0) - (equipment[id].cost || 0)
         equip(
           s.kit,
           s.kit.owned
@@ -931,12 +1080,12 @@ function act(value) {
       view.dress()
       save()
       sound([440, 660])
-      notify(equipment[s.kit.weapon].name + ' · ' + equipment[s.kit.armour].name)
+      menu('Equipment')
       break
     }
     case 'pin':
       s.pin = s.pin === k ? '' : k
-      quickState()
+
       save()
       menu('Inventory')
       break
@@ -1397,7 +1546,15 @@ function loop(t) {
   vitals()
   if (playing)
     audio.update(
-      s.bath.inside ? 'bath' : p.x < -82 ? 'river' : p.x > 52 ? 'lanes' : p.z > 33 ? 'garden' : 'forum',
+      s.bath.inside
+        ? 'bath'
+        : district(p.x, p.z) === 'Ripa Tiberis'
+          ? 'river'
+          : p.x > 52
+            ? 'lanes'
+            : p.z > 33
+              ? 'garden'
+              : 'forum',
       !!path.length,
       s.running,
     )

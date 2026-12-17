@@ -5,7 +5,7 @@ import { fighter } from '../brawl.js'
 import { collect, drop, equip } from '../kit.js'
 import { turf, route, walkable, zones } from '../world.js'
 
-test('six walkable opponents, three tiers, persistent purses and both equipment slots', () => {
+test('eighteen walkable opponents, nine tiers and persistent purses', () => {
   for (const e of turf) {
     const s = fresh()
     const z = zones[Math.floor(e.key / 2)]
@@ -24,7 +24,8 @@ test('six walkable opponents, three tiers, persistent purses and both equipment 
     assert.equal(game.kit.fallen[e.key].rarity, 'Rare')
     collect(game, e)
     assert.ok(equip(game.kit, game.kit.owned[3]))
-    assert.ok(fighter(game).hit > base.hit)
+    const rare = fighter(game)
+    assert.ok(rare.hit > base.hit || rare.accuracy > base.accuracy || rare.max > base.max)
     drop(game.kit, e, () => 0.99)
     assert.equal(game.kit.fallen[e.key].rarity, 'Common')
     assert.equal(game.kit.fallen[e.key].bread, false)

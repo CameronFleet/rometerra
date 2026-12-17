@@ -1,5 +1,16 @@
 import { turf } from './world.js'
 
+export const slots = {
+  head: 'Head',
+  cape: 'Cape',
+  armour: 'Body',
+  legs: 'Legs',
+  feet: 'Feet',
+  hands: 'Hands',
+  weapon: 'Weapon',
+  shield: 'Shield',
+  ring: 'Ring',
+}
 export const equipment = {
   linen: { name: 'Linen bindings', slot: 'weapon', accuracy: 0, hit: 0 },
   tunic: { name: 'Courier’s tunic', slot: 'armour', defence: 0 },
@@ -9,6 +20,26 @@ export const equipment = {
   hide: { name: 'Hide jerkin', slot: 'armour', defence: 5 },
   prize: { name: 'Victor’s gloves', slot: 'weapon', accuracy: 6, hit: 2 },
   bronze: { name: 'Veteran’s coat', slot: 'armour', defence: 8 },
+  cap: { name: 'Felt cap', slot: 'head', defence: 1, cost: 32 },
+  sagum: { name: 'Wool sagum', slot: 'cape', max: 3, cost: 57 },
+  greaves: { name: 'Bronze greaves', slot: 'legs', defence: 3, cost: 160 },
+  boots: { name: 'Hobnailed boots', slot: 'feet', max: 2, cost: 41 },
+  guards: { name: 'Wrist guards', slot: 'hands', accuracy: 3, cost: 95 },
+  parma: { name: 'Painted parma', slot: 'shield', defence: 4, cost: 200 },
+  signet: { name: 'Carnelian ring', slot: 'ring', hit: 1, cost: 250 },
+  galea: { name: 'Crested helmet', slot: 'head', defence: 5 },
+  pugio: { name: 'Iron pugio', slot: 'weapon', hit: 3, accuracy: 8 },
+  scutum: { name: 'Oval scutum', slot: 'shield', defence: 7 },
+  gladius: { name: 'Hispanic sword', slot: 'weapon', hit: 4, accuracy: 10 },
+  mail: { name: 'Lorica hamata', slot: 'armour', defence: 11 },
+}
+export function totals(kit) {
+  const stats = { hit: 0, defence: 0, max: 0, accuracy: 0 }
+  for (const slot of Object.keys(slots)) {
+    const item = equipment[kit[slot]]
+    if (item) for (const stat in stats) stats[stat] += item[stat] || 0
+  }
+  return stats
 }
 export const newKit = () => ({
   owned: ['linen', 'tunic'],
@@ -23,7 +54,11 @@ export function validKit(k) {
     k &&
     Array.isArray(k.owned) &&
     k.owned.every(known) &&
-    ['weapon', 'armour'].every((slot) => k.owned.includes(k[slot]) && equipment[k[slot]].slot === slot) &&
+    new Set(k.owned).size === k.owned.length &&
+    Object.keys(slots).every(
+      (slot) =>
+        k[slot] == null || k[slot] === '' || (k.owned.includes(k[slot]) && equipment[k[slot]].slot === slot),
+    ) &&
     Number.isSafeInteger(k.wins) &&
     k.wins >= 0 &&
     k.fallen &&
@@ -51,13 +86,24 @@ const prizes = [
   ['gloves', 'vest'],
   ['indigo', 'hide'],
   ['prize', 'bronze'],
+  ['boots', 'cap'],
+  ['guards', 'greaves'],
+  ['pugio', 'galea'],
+  ['pugio', 'parma'],
+  ['gladius', 'scutum'],
+  ['gladius', 'mail'],
 ]
+export const lootNames = (i) => prizes[i].map((id) => equipment[id].name).join(' · ')
 export function drop(k, e, random = Math.random) {
-  const tier = Math.floor(e.key / 2)
+  const zone = Math.floor(e.key / 2)
+  const ladder = [0, 3, 1, 4, 2, 5, 6, 7, 8]
+  const tier = ladder.indexOf(zone)
   const roll = random()
   const rare = roll < 0.08
   const item =
-    rare || roll < 0.4 || !k.wins ? prizes[Math.min(2, tier + Number(rare))][Math.floor(2 * random())] : ''
+    rare || roll < 0.4 || !k.wins
+      ? prizes[ladder[Math.min(8, tier + Number(rare))]][Math.floor(2 * random())]
+      : ''
   k.wins++
   k.fallen[e.key] = {
     item,

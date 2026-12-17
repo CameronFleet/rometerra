@@ -51,7 +51,7 @@ try {
       const sizes = await page.evaluate(() =>
         Array.from(document.querySelectorAll('nav button'), (b) => b.getBoundingClientRect().width),
       )
-      assert.ok(sizes.length === 7 && Math.min(...sizes) >= 44)
+      assert.ok(sizes.length === 3 && Math.min(...sizes) >= 44)
       const mm = await page.locator('#radar').boundingBox()
       assert.ok(mm.width > 150 && mm.width > mm.height)
       if (q) {
@@ -64,10 +64,16 @@ try {
         if (id === 'Domus') assert.equal(after.gold, 64)
       } else {
         const act = (k) => page.tap('[data-act="' + k + '"]')
-        await act('snack')
-        await act('best')
-        await act('pace')
         await page.tap('nav [data-open=Inventory]')
+        await act('snack')
+        await page.tap('nav [data-open=Equipment]')
+        await act('best')
+        await act('close')
+        await page.tap('nav [data-open=Settings]')
+        await act('pace')
+        await act('close')
+        await page.tap('nav [data-open=Inventory]')
+        await act('item stew')
         await act('pin stew')
         await shot('pin')
         await act('close')
@@ -80,9 +86,12 @@ try {
         assert.equal(saved.kit.armour, 'hide')
         assert.equal(saved.running, false)
         assert.equal(saved.pin, 'stew')
+        await page.tap('nav [data-open=Inventory]')
         await act('use')
         assert.equal((await get()).meal, 7)
+        await page.tap('nav [data-open=Settings]')
         await act('pace')
+        await act('close')
         // Pinch from the edges towards the centre using simultaneous touch pointers.
         await page.evaluate(() => {
           const el = document.querySelector('#world')

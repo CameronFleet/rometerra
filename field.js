@@ -1,7 +1,7 @@
 import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
 import { strike, fighter, interval, gangs, approach } from './brawl.js'
-import { drop, collect, equipment, equip } from './kit.js'
+import { drop, collect, equipment, lootNames } from './kit.js'
 
 export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display }) {
   const layer = document.createElement('div')
@@ -23,7 +23,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       z: zone.z + 7,
       arrival() {
         view.reset()
-        notify(zone.name + ' · ' + gangs[zone.side] + ' · Tap a rival')
+        notify(zone.name + ' · ' + (zone.model ? zone.role : gangs[zone.side]) + ' · Tap a rival')
       },
     })
   }
@@ -166,7 +166,10 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           x,
           y,
           gear
-            ? gear.name + ' +' + (gear.defence || gear.hit) + (gear.defence ? ' def' : ' hit')
+            ? gear.name +
+                ' +' +
+                (gear.defence || gear.hit || gear.max || gear.accuracy) +
+                (gear.defence ? ' def' : gear.max ? ' HP' : gear.hit ? ' hit' : ' acc')
             : d.coins + (d.coins === 1 ? ' denarius' : ' denarii') + (d.bread ? ' · Loaf' : ' · Take'),
           null,
           'mark purse ' + d.rarity,
@@ -219,7 +222,11 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
                 d.coins +
                 (d.coins === 1 ? ' denarius' : ' denarii') +
                 (d.bread ? ' · Flatbread' : '')
-              : gangs[e.side] + ' · ' + e.name + '. Rivals drop coin and sometimes fighting gear.') +
+              : (e.model ? e.role : gangs[e.side]) +
+                ' · ' +
+                e.name +
+                '. Drops include ' +
+                lootNames(Math.floor(e.key / 2))) +
             '</p>' +
             btn(d ? 'Take' : 'Fight', 'target ' + e.key, true),
         )
@@ -228,49 +235,10 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     }
     return false
   }
-  function inventory() {
-    const f = fighter(s)
-    return (
-      '<h2>Fighting kit</h2><small>Accuracy ' +
-      f.accuracy +
-      '　 Defence ' +
-      f.defence +
-      '　 Max hit ' +
-      f.hit +
-      '</small>' +
-      ['weapon', 'armour']
-        .map((slot) =>
-          s.kit.owned
-            .filter((id) => equipment[id].slot === slot)
-            .map((id) => {
-              const item = equipment[id],
-                on = s.kit[slot] === id
-              return row(
-                '',
-                item.name,
-                slot === 'weapon'
-                  ? 'Weapon · +' + item.accuracy + ' accuracy · +' + item.hit + ' hit'
-                  : 'Armour · +' + item.defence + ' defence',
-                on ? '<small>Equipped</small>' : btn('Equip', 'equip ' + id),
-              )
-            })
-            .join(''),
-        )
-        .join('') +
-      '<div class="actions">' +
-      btn('Find rivals', 'danger') +
-      '</div><h2>Satchel</h2>'
-    )
-  }
   function handle(a, k) {
     if (a === 'zone') visit(k)
     else if (a === 'target') engage(turf[k])
-    else if (a === 'equip' && equip(s.kit, k)) {
-      view.dress()
-      save()
-      sound([440, 660])
-      menu('Inventory')
-    } else return false
+    else return false
     return true
   }
   return {
@@ -290,7 +258,6 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     position,
     handle,
     pick,
-    inventory,
     update,
     clear() {
       battle = null

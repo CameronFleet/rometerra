@@ -66,6 +66,9 @@ export function fresh() {
   return {
     version: 2,
     posts: [],
+    bank: {},
+    survey: [],
+    atlas: 7,
     helped: 0,
     asses: 0,
     played: 0,
@@ -162,6 +165,32 @@ export function restore(raw, fallback = fresh()) {
       for (const e of s.watch.board?.foes || [])
         Object.assign(e, nearest({ x: pos.x + e.x - old.x, z: pos.z + e.z - old.z }))
     }
+    if (s.atlas == null) {
+      if (
+        !Number.isInteger(s.x) ||
+        !Number.isInteger(s.z) ||
+        s.x < -155 ||
+        s.x > 120 ||
+        s.z < -165 ||
+        s.z > 210
+      )
+        return fallback
+      Object.assign(s, nearest(s))
+      for (const e of s.watch.board?.foes || []) Object.assign(e, nearest(e))
+      s.atlas = 7
+    }
+    s.bank ??= {}
+    s.survey ??= []
+    if (
+      s.atlas !== 7 ||
+      Array.isArray(s.bank) ||
+      typeof s.bank !== 'object' ||
+      !Object.entries(s.bank).every(([k, v]) => Object.hasOwn(items, k) && count(v)) ||
+      !Array.isArray(s.survey) ||
+      !s.survey.every((id) => typeof id === 'string' && sites[id]?.ward) ||
+      new Set(s.survey).size !== s.survey.length
+    )
+      return fallback
     const b = s.bath
     const w = s.watch
     if (

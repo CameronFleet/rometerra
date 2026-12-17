@@ -174,6 +174,7 @@ try {
         await tap('nav [data-open=Inventory]')
         await wait(450)
         await shot('kit')
+        await act('item ' + prize)
         await act('equip ' + prize)
         await page.reload()
         await page.click('#begin')
