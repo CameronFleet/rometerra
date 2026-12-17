@@ -1,3 +1,6 @@
+import { relief } from './landscape.js'
+import { elevation } from './geography.js'
+relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf, walkable } from './world.js'
@@ -34,6 +37,7 @@ export function createView(canvas, state) {
     }
     hero = person('hero', state.gear.includes('cloak'), state.kit)
     hero.g.rotation.y = yaw
+    hero.g.traverse((m) => (m.frustumCulled = false))
     scene.add(hero.g)
   }
   dress()
@@ -73,7 +77,11 @@ export function createView(canvas, state) {
     return m
   }
   const locals = turf.map((e) => {
-    const a = person(e.side ? 'milonian' : 'clodian', false, e.level >= 8 ? { weapon: 'prize' } : {})
+    const a = person(
+      e.model || (e.side ? 'milonian' : 'clodian'),
+      false,
+      e.level >= 8 ? { weapon: 'prize' } : {},
+    )
     a.g.scale.setScalar(0.91 + e.level * 0.017)
     a.g.position.set(e.x, 0.07, e.z)
     a.shade = spot(scene, e.x, e.z, 2, 1.5)
@@ -117,6 +125,19 @@ export function createView(canvas, state) {
     tilt = pitch,
     range = zoom,
     facing = hero.g.rotation.y
+  // Three computes frustum bounds before the vertex shader applies the hills.
+  scene.updateMatrixWorld(true)
+  scene.traverse((m) => {
+    if (!m.isMesh || m.isInstancedMesh) return
+    const pos = m.getWorldPosition(new T.Vector3())
+    const h = elevation(pos.x, pos.z)
+    if (h <= 0) return
+    m.geometry.computeBoundingSphere()
+    m.boundingSphere = m.geometry.boundingSphere.clone()
+    m.boundingSphere.radius += h + 1
+  })
+  for (const q of [...rivals, ...locals]) q.g.traverse((m) => (m.frustumCulled = false))
+  for (const m of [halo, shadow, border, goal, ...dots]) m.frustumCulled = false
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
@@ -127,13 +148,29 @@ export function createView(canvas, state) {
   addEventListener('resize', resize)
   function paving(x, y) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
-    const pt = ray.ray.intersectPlane(floor, new T.Vector3())
+    let pt
+    floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
+    for (let i = 0; i < 5; i++) {
+      pt = ray.ray.intersectPlane(floor, new T.Vector3())
+      if (!pt) break
+      floor.constant = -elevation(pt.x, pt.z)
+    }
     return pt && { x: pt.x, z: pt.z }
   }
   function pick(x, y) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
-    const hit = ray
-      .intersectObjects(picks, false)
+    const hit = picks
+      .flatMap((o) => {
+        if (!o.parent.visible || o.material.opacity < 0.15) return []
+        const { x, z } = o.parent === scene ? o.position : o.parent.position
+        if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
+        const h = elevation(x, z)
+        ray.ray.origin.y -= h
+        const hits = ray.intersectObject(o, false)
+        ray.ray.origin.y += h
+        return hits
+      })
+      .sort((a, b) => a.distance - b.distance)
       .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
@@ -147,11 +184,17 @@ export function createView(canvas, state) {
         return paving(x, y)
     }
     if (hit) return sites[hit.object.name]
-    const pt = ray.ray.intersectPlane(floor, new T.Vector3())
+    let pt
+    floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
+    for (let i = 0; i < 5; i++) {
+      pt = ray.ray.intersectPlane(floor, new T.Vector3())
+      if (!pt) break
+      floor.constant = -elevation(pt.x, pt.z)
+    }
     return pt && { x: pt.x, z: pt.z }
   }
   function screen({ x, z }, y = 0) {
-    const v = new T.Vector3(x, y, z).project(camera)
+    const v = new T.Vector3(x, y + elevation(x, z), z).project(camera)
     return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2, v.z]
   }
   function turn(a, angle, dt) {
@@ -231,7 +274,7 @@ export function createView(canvas, state) {
     scene.fog.far = dist + 265
     for (const [i, b] of fleet.entries()) {
       b.visible = i !== 2 || !!state.choice
-      b.position.y = -0.32 + 0.055 * Math.cos(t * 1.6 + i)
+      b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
       b.rotation.z = 0.045 * Math.sin(t + i)
       b.rotation.y = i === 0 ? 0.38 + 0.05 * Math.sin(t * 0.4) : 0.08
     }
@@ -241,6 +284,7 @@ export function createView(canvas, state) {
       pitch = 0.275
     }
     const look = new T.Vector3(p.x, indoor ? 4.2 : (vista?.height ?? 1.92 + wide * 6), p.z)
+    look.y += elevation(look.x, look.z)
     if (vista?.ahead) look.z -= vista.ahead
     if (fight)
       for (const e of fight.foes) {
@@ -263,6 +307,16 @@ export function createView(canvas, state) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
+      const far = Math.abs(dx) > dist + 221 || Math.abs(dz) > dist + 221
+      if (far) {
+        o.g.visible = o.shade.visible = false
+        o.far = true
+        continue
+      }
+      if (o.far) {
+        o.g.visible = o.shade.visible = true
+        o.far = false
+      }
       const offset = Math.abs(dx * sz - dz * sx)
       // Clip the ray from eye level to the camera against the footprint.
       const pad = o.k === 'pine' ? 3.2 : 1.05
@@ -428,7 +482,7 @@ export function createView(canvas, state) {
     render,
     paving,
     jump(p) {
-      focus.set(p.x, 1.92, p.z)
+      focus.set(p.x, 1.92 + elevation(p.x, p.z), p.z)
       initial = true
     },
     punch(i, attack, damage) {
@@ -458,6 +512,12 @@ export function createView(canvas, state) {
           pitch = n.id === 'baths' ? 0.275 : 0.57
         }
         zoom = 26
+        if (n.ward || n.id === 'porticus') {
+          yaw = 0.27
+          pitch = 0.35
+          zoom = Math.max(37, Math.min(90, n.radius * 2.1))
+          vista = { height: 5, ahead: 6 }
+        }
         if (n.id === 'circus') {
           yaw = -0.42
           pitch = 0.86

@@ -1,17 +1,9 @@
-export const bounds = [-155, 120, -165, 210]
-export function district(x, z) {
-  x /= 5
-  z /= 5
-  if (x < -24) return 'Insula Tiberina'
-  if (z > 34 && x < 6) return 'Aventinus'
-  if (z > 23) return 'Circus Maximus'
-  if (z <= -18 && x < 1) return 'Campus Martius'
-  if (x < -13 && z < -5) return 'Capitolium'
-  if (x < -15) return 'Ripa Tiberis'
-  if (z > 12) return 'Palatium'
-  if (x > 13 || z < -16) return 'Subura'
-  return z > 7 ? 'Horti' : 'Forum Romanum'
-}
+import { bounds, water, near, paths, ramparts, bridges, district, island } from './geography.js'
+import { lots as north } from './north.js'
+import { lots as west } from './west.js'
+import { lots as south } from './south.js'
+import { lots as east } from './east.js'
+export { bounds, district }
 export const objects = []
 export const solids = []
 export function place(kind, x, z, w, d, variant = 0) {
@@ -127,7 +119,7 @@ site(
 )
 site(
   'works',
-  'Basilica works',
+  'Basilica Julia works',
   -11,
   5,
   'land',
@@ -356,14 +348,20 @@ export const scale = 5
 export const bathOrigin = { x: 85, z: 35 }
 export const venues = {
   baths: { x: 85, z: 35, door: 40 },
-  theatre: { x: -76, z: -125 },
+  theatre: { x: -311, z: -120 },
   curia: { x: 0, z: -55, door: -41 },
   aemilia: { x: 40, z: -50, door: -40 },
 }
 export const zones = [
-  { name: 'Salt quay', x: -102, z: 30, level: 1, side: 0, role: 'Dock runner' },
+  { name: 'Salt quay', x: -135, z: 48, level: 1, side: 0, role: 'Dock runner' },
   { name: 'Subura', x: 79, z: -19, level: 4, side: 1, role: 'Milo’s collector' },
-  { name: 'North road', x: 29, z: -132, level: 8, side: 0, role: 'Clodian veteran' },
+  { name: 'North road', x: 47, z: -210, level: 8, side: 0, role: 'Clodian veteran' },
+  { name: 'Cattle market', x: -79, z: 124, level: 3, side: 1, role: 'Street thug', model: 'fuller' },
+  { name: 'Argiletum', x: 145, z: -100, level: 6, side: 0, role: 'Clodian bruiser' },
+  { name: 'Esquiline road', x: 558, z: -118, level: 10, side: 1, role: 'Deserter', model: 'soldier' },
+  { name: 'Janiculum pass', x: -523, z: 233, level: 12, side: 0, role: 'Hill bandit', model: 'porter' },
+  { name: 'Appian tombs', x: 255, z: 398, level: 14, side: 1, role: 'Gladiator', model: 'arena' },
+  { name: 'Caelian school', x: 414, z: 305, level: 16, side: 0, role: 'Champion', model: 'veteran' },
 ]
 export const turf = zones.flatMap((area, i) =>
   [-1, 1].map((sign, j) => ({
@@ -380,13 +378,32 @@ const landmarks = {
   capitol: 4,
   palatine: 4,
   aventine: 4,
-  circus: 4.8,
+  circus: 6,
   island: 3,
   works: 4,
   rostra: 1.75,
   sacra: 1.4,
 }
 const core = {
+  sacra: [62, 16],
+  priest: [-24, -12],
+  theatre: [-315, -120],
+  island,
+  circus: [-8, 212],
+  aventine: [-88, 390],
+  palatine: [60, 127],
+  herbs: [-78, 309],
+  nia: [-148, 84],
+  fish: [-148, 95],
+  clay: [-173, 27],
+  porter: [-144, 70],
+  flax: [-181, -262],
+  soldier: [-161, -249],
+  saturn: [-50, -17],
+  capitol: [-97, -35],
+  works: [-20, 25],
+  vestal: [42, 37],
+  olives: [32, 61],
   flavia: [2, -1],
   water: [-5, 2],
   board: [-8, -9],
@@ -402,6 +419,55 @@ for (const o of objects) {
   o.z = core[k]?.[1] ?? o.z * scale
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
+}
+// Remove legacy scenery in relocated precincts.
+for (let i = objects.length - 1; i >= 0; i--) {
+  const o = objects[i]
+  if (!sites[o.kind] && (Math.abs(o.z) > 104 || o.x < -32 || Math.abs(o.x) < 53)) objects.splice(i, 1)
+}
+export const districts = [...west, ...north, ...east, ...south]
+for (const lot of [
+  ...districts,
+  {
+    id: 'regia',
+    name: 'Regia',
+    x: 43,
+    z: 15,
+    w: 16,
+    d: 12,
+    job: 'The pontiffs keep the public calendar here.',
+  },
+  {
+    id: 'vesta',
+    name: 'Shrine of Vesta',
+    x: 55,
+    z: 35,
+    w: 12,
+    d: 12,
+    job: 'The Vestals keep Rome’s hearth alight.',
+  },
+  {
+    id: 'argent',
+    name: 'Bankers’ tables',
+    x: 20,
+    z: -22,
+    w: 10,
+    d: 6,
+    job: 'Leave goods in the care of an argentarius.',
+  },
+  {
+    id: 'porticus',
+    name: 'Pompey’s portico',
+    x: -248,
+    z: -120,
+    w: 61,
+    d: 52,
+    job: 'Plane trees shade a public walk behind the stage.',
+  },
+]) {
+  const { x, z, id, name, job, w, d, draw } = lot
+  sites[id] = { id, name, job, x, z, type: 'land', ward: districts.includes(lot) }
+  objects.push({ x, z, kind: id, w, d, size: 1, draw })
 }
 const footprints = []
 solids.length = 0
@@ -444,11 +510,16 @@ for (const o of objects) {
       if (k === 'baths') block(x + s * 8, z, 10, 28)
       else block(x + s * (w / 2 - 4), z, 2, d - 6)
     }
+  } else if (k === 'circus') {
+    o.yaw = -0.56
+    for (let i = -88; i <= 88; i += 4)
+      block(x + Math.cos(0.56) * i, z + Math.sin(0.56) * i, 4 + Math.sin(0.56) * d, 4 + Math.cos(0.56) * d)
+    footprints.push([x, z, 188, 145])
   } else block(x, z, w, d)
 }
 // Reserve clear plazas and lanes into each portico.
 for (const [x, z, kind] of [
-  [-6, -13, 'standard'],
+  [-7, -11, 'standard'],
   [2, -13, 'standard'],
   [10, -11, 'stall'],
   [-11, -3, 'crates'],
@@ -469,7 +540,9 @@ export function freeLot(x, z, w, d, gap = 2) {
     ([a, b, c, f]) => Math.abs(a - x) > (w + c) / 2 + gap || Math.abs(b - z) > (d + f) / 2 + gap,
   )
 }
+for (const { x, z } of ramparts) block(x, z, 8, 8)
 export const shops = []
+const shopCells = new Map()
 const houses = [
   ['INSVLA', 'Insula', 'Give a linen band to the tenants · 12 Oratory XP'],
   ['DOMVS', 'Domus', 'Deliver a painted vase · 52 denarii'],
@@ -483,13 +556,23 @@ const stock = [
   ['PISCES', 'Fishmonger', 'fish'],
   ['HERBAE', 'Herbalist', 'herbs'],
 ]
-export const shopAt = (p) => shops.find((q) => Math.abs(q.x - p.x) < q.w / 2 && Math.abs(q.z - p.z) < q.d / 2)
+export const shopAt = (p) => shopCells.get(Math.round(p.x) + 2048 * Math.round(p.z))
 function infill(kind, x, z, w, d, variant, gap) {
-  if (!freeLot(x, z, w, d, gap)) return
+  if (
+    x < -807 ||
+    x > 797 ||
+    z < -717 ||
+    z > 737 ||
+    !freeLot(x, z, w, d, gap) ||
+    near(water, x, z, 20 + w) ||
+    near(paths, x, z, w / 2 + 5) ||
+    ramparts.some((q) => Math.abs(q.x - x) < w / 2 + 8 && Math.abs(q.z - z) < d / 2 + 8)
+  )
+    return
   objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
-  if (kind === 'house' && z + d / 2 < 209) {
-    const home = w < 11 || d < 9 || Math.abs(z) >= 150
+  if (kind === 'house') {
+    const home = w < 11 || d < 9 || (Math.abs(z) >= 150 && shops.length % 5 > 1)
     const [sign, name, value] = home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
     const item = home ? null : value
     const shop = {
@@ -504,6 +587,8 @@ function infill(kind, x, z, w, d, variant, gap) {
       job: home ? value : 'Walk through the striped doorway to buy supplies.',
     }
     shops.push(shop)
+    for (let a = x - Math.floor((w - 1) / 2); a < x + w / 2; a++)
+      for (let b = z - Math.floor((d - 1) / 2); b < z + d / 2; b++) shopCells.set(a + 2048 * b, shop)
     objects.at(-1).shop = shop
     block(x, z - d / 4 - 1, w, d / 2 - 2)
     for (const side of [-1, 1]) {
@@ -532,24 +617,61 @@ for (let i = 0; i < 430; i++) {
     z = roll(360) - 156
   infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], x, z, 4, 3, roll(3), 2)
 }
+// Build clusters along roads and around civic centres. Standard modules reuse geometry.
+for (const [cx, cz] of [
+  ...districts.map((o) => [o.x, o.z]),
+  ...zones.map((o) => [o.x, o.z]),
+  [-311, -120],
+  [-345, 60],
+  [-500, -353],
+  [63, -282],
+  [250, 82],
+  [-36, 332],
+  [222, 515],
+  [712, 622],
+  [-705, 569],
+  [-640, -159],
+  [-374, -580],
+  [-268, -361],
+  [370, -385],
+  [638, -484],
+  [715, -333],
+  [270, -635],
+  [-650, -622],
+]) {
+  for (let i = 0; i < 17; i++) {
+    let x = cx + roll(151) - 75,
+      z = cz + roll(129) - 64
+    if (Math.abs(x) < 118 && z > -160 && z < 209) continue
+    infill('house', x, z, i % 3 === 1 ? 10 : 14, 12, i % 3, 4)
+  }
+}
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius
-const key = (x, z) => x + 512 * z
-const cells = new Set()
-for (let x = bounds[0]; x <= bounds[1]; x++)
-  for (let z = bounds[2]; z <= bounds[3]; z++) {
-    if (x < -120 && !(x <= -134 && z >= 51 && z <= 99) && !(z >= 74 && z <= 86)) continue
-    const dx = x + 76,
-      r = Math.hypot(dx, z + 125)
-    if (dx <= 0 && r >= 12 && r <= 39) continue
-    cells.add(key(x, z))
+const key = (x, z) => x + 820 + 1631 * (z + 730)
+const cells = new Uint8Array(1631 * 1481).fill(1)
+for (const q of water) {
+  for (let x = Math.min(q.x, q.X) - 17; x <= Math.max(q.x, q.X) + 17; x++)
+    for (let z = Math.min(q.z, q.Z) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
+      if (near([q], x, z, 16)) cells[key(x, z)] = 0
+    }
+}
+for (const [cx, cz] of bridges)
+  for (let z = cz - 5; z <= cz + 5; z++) for (let x = cx - 51; x <= cx + 51; x++) cells[key(x, z)] = 1
+for (let x = -260; x <= -185; x++)
+  for (let z = 13; z <= 72; z++)
+    if (((x + 223) / 33) ** 2 + ((z - 43 - (x + 223) * 0.48) / 13) ** 2 <= 1) cells[key(x, z)] = 1
+for (let x = -350; x <= -311; x++)
+  for (let z = -159; z <= -81; z++) {
+    const r = Math.hypot(x + 311, z + 120)
+    if (r >= 12 && r <= 39) cells[key(x, z)] = 0
   }
 for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
-    for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells.delete(key(i, j))
+    for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 export const walkable = (x, z) =>
-  Number.isInteger(x) && Number.isInteger(z) && x >= bounds[0] && x <= bounds[1] && cells.has(key(x, z))
+  Number.isInteger(x) && Number.isInteger(z) && x >= bounds[0] && x <= bounds[1] && !!cells[key(x, z)]
 export function nearest(p) {
   const x = Math.round(Math.max(bounds[0], Math.min(bounds[1], p.x))),
     z = Math.round(Math.max(bounds[2], Math.min(bounds[3], p.z)))
@@ -572,11 +694,57 @@ export function nearest(p) {
       }
   return pt
 }
+// Coarse flow fields guide long journeys around walls and across bridges.
+// The final search still checks every stride on the exact collision grid.
+const W = 408,
+  H = 371
+const passable = new Uint8Array(W * H)
+for (let z = 1; z < H - 1; z++)
+  for (let x = 1; x < W - 1; x++) {
+    const a = x * 4 - 820,
+      b = z * 4 - 730
+    passable[x + W * z] =
+      walkable(a, b) || walkable(a - 1, b) || walkable(a + 1, b) || walkable(a, b - 1) || walkable(a, b + 1)
+  }
+const cell = (x, z) => Math.floor((x + 820) / 4) + W * Math.floor((z + 730) / 4)
+const flows = new Map()
+function flow(goal) {
+  const i = cell(goal.x, goal.z)
+  if (flows.has(i)) return flows.get(i)
+  const costs = new Int16Array(passable.length),
+    queue = new Int32Array(passable.length)
+  let end = 0
+  for (let x = -9; x <= 9; x++)
+    for (let z = -9; z <= 9; z++) {
+      const q = i + x + W * z
+      if (passable[q] && Math.hypot(x, z) < Math.max(3, (goal.radius || 0) / 4 + 2)) {
+        queue[end++] = q
+        costs[q] = 1
+      }
+    }
+  const dirs = [1, -1, W, -W, 1 + W, 1 - W, W - 1, -1 - W]
+  for (let a = 0; a < end; a++) {
+    const v = queue[a]
+    for (let j = 0; j < 8; j++) {
+      const q = v + dirs[j]
+      if (passable[q] && !costs[q]) {
+        costs[q] = costs[v] + 1
+        queue[end++] = q
+      }
+    }
+  }
+  if (flows.size >= 96) flows.delete(flows.keys().next().value)
+  flows.set(i, costs)
+  return costs
+}
 export function route(start, dest, yaw = 0.39) {
   const large = dest.type === 'land'
   const goal = large
     ? nearest(
-        venues[dest.id] || { x: dest.x, z: dest.z + objects.find((o) => o.kind === dest.id).depth / 2 + 2 },
+        venues[dest.id] || {
+          x: dest.x,
+          z: dest.z + (dest.id === 'circus' ? 14 : 0) + objects.find((o) => o.kind === dest.id).depth / 2 + 2,
+        },
       )
     : dest.id
       ? dest
@@ -594,6 +762,7 @@ export function route(start, dest, yaw = 0.39) {
   const origin = nearest(start),
     open = [{ ...origin, g: 0, f: 0 }],
     cost = new Map([[key(origin.x, origin.z), 0]])
+  const costs = distance(start, goal) > 55 ? flow(goal) : null
   while (open.length) {
     let cur = open[0]
     const tail = open.pop()
@@ -624,7 +793,14 @@ export function route(start, dest, yaw = 0.39) {
           k = key(x, z)
         if (g >= (cost.get(k) ?? Infinity)) continue
         cost.set(k, g)
-        const node = { x, z, g, f: g + 1.15 * distance({ x, z }, goal), parent: cur }
+        const h = distance({ x, z }, goal)
+        const node = {
+          x,
+          z,
+          g,
+          f: g + (costs ? (costs[cell(x, z)] ? 9 * costs[cell(x, z)] + 0.28 * h : 1.86 * h) : 1.15 * h),
+          parent: cur,
+        }
         let i = open.length
         while (i && open[(i - 1) >> 1].f > node.f) {
           open[i] = open[(i - 1) >> 1]

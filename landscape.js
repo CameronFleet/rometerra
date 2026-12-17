@@ -1,0 +1,178 @@
+import * as T from 'three'
+import { hills, water, paths, near, bridges, ramparts, gates } from './geography.js'
+import { freeLot, objects, walkable } from './world.js'
+// The same displacement is applied after instancing to buildings, crowds and ground.
+export function relief() {
+  const h = hills
+    .map(
+      ([_, a, b, w, d, r]) =>
+        'hillUV=(survey.xz-vec2(' +
+        a +
+        '.0,' +
+        b +
+        '.0))/vec2(' +
+        w +
+        '.0,' +
+        d +
+        '.0);survey.y=max(survey.y,' +
+        r +
+        '.0*smoothstep(0.,1.,1.-dot(hillUV,hillUV)));',
+    )
+    .join('\n')
+  T.ShaderChunk.project_vertex = T.ShaderChunk.project_vertex.replace(
+    'mvPosition = modelViewMatrix * mvPosition;',
+    'vec4 survey = modelMatrix * mvPosition;float streetY=survey.y;survey.y=0.;vec2 hillUV;' +
+      h +
+      'survey.y+=streetY;mvPosition=viewMatrix * survey;',
+  )
+  T.ShaderChunk.worldpos_vertex = T.ShaderChunk.worldpos_vertex.replace(
+    'worldPosition = modelMatrix * worldPosition;',
+    'worldPosition = survey;',
+  )
+}
+export function landscape(
+  scene,
+  cut,
+  { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick },
+) {
+  const plane = new T.PlaneGeometry(1800, 1600, 360, 320)
+  plane.rotateX(-Math.PI / 2)
+  const mat = new T.MeshStandardMaterial({ color: 0x94aa62, roughness: 1 })
+  const land = new T.Mesh(plane, mat)
+  land.position.y = -0.078
+  land.receiveShadow = true
+  scene.add(land)
+  // Break strips up so that the paving follows the slopes.
+  function strip(q, width, y, c) {
+    const n = Math.ceil(q.l / 5)
+    for (let i = 0; i < n; i++) {
+      const u = (q.l * (i + 0.5)) / n,
+        x = q.x + u * q.dx,
+        z = q.z + u * q.dz
+      if (y < 0.02 && near(water, x, z, 18)) continue
+      box(x, y - 0.09, z, q.l / n + 0.2, 0.18, width, c, 0, Math.atan2(-q.dz, q.dx))
+    }
+  }
+  for (const q of paths) strip(q, 10, 0, 0xd5b48a)
+  for (const q of water) {
+    const yaw = Math.atan2(-q.dz, q.dx)
+    box((q.x + q.X) / 2, -0.14, (q.z + q.Z) / 2, q.l + 0.2, 0.38, 32, 0x278e91, 0, yaw)
+    cyl(q.x, -0.15, q.z, 16, 0.39, 0x278e91, 24)
+    for (let i = 0; i < q.l; i += 2) {
+      const a = rand() * 28 - 14,
+        x = q.x + i * q.dx - a * q.dz,
+        z = q.z + i * q.dz + a * q.dx
+      box(x, 0.059, z, rand() * 3 + 0.7, 0.012, 0.15, pick([0x98e2d3, 0x42b8b2, 0x54b3b2]), 0, yaw)
+      if (i % 8 === 0)
+        for (const side of [-16.5, 16.5]) {
+          const bx = q.x + i * q.dx - side * q.dz,
+            bz = q.z + i * q.dz + side * q.dx
+          if (bridges.some(([, j]) => Math.abs(j - bz) < 9)) continue
+          rock(bx, 0.15, bz, 1, 0.49, 1.08, pick([stone, trim, wood]))
+        }
+    }
+  }
+  for (const [x, z] of bridges)
+    for (let i = -51; i <= 51; i += 2) {
+      box(x + i, 0.01, z, 1.98, 0.14, 11, z > 100 ? wood : stone)
+      for (const j of [-5.6, 5.6])
+        if (near(water, x + i, z + j, 17)) {
+          box(x + i, 0.37, z + j, 2, 0.65, 0.48, trim)
+          if (i % 3 === 0) cyl(x + i, 0.65, z + j, 0.4, 1.33, wood)
+        }
+    }
+  for (let i = -33; i <= 33; i++) {
+    let d = 13 * Math.sqrt(Math.max(0, 1 - (i / 34) ** 2))
+    box(-223 + i, 0.018, 43 + i * 0.48, 1.03, 0.12, d * 2, 0xe2bf8a)
+  }
+  batch(scene).castShadow = false
+  function wall(x, z, yaw, w, tower, gate = false) {
+    const h = tower ? 10 : 6
+    const g = new T.Group()
+    g.position.set(x, 0, z)
+    g.rotation.y = yaw
+    scene.add(g)
+    if (gate) {
+      for (const s of [-1, 1]) {
+        box(s * 8, 5, 0, 5, 10, 6, stone)
+        box(s * 8, 10, 0, 6, 0.65, 7, brick)
+        for (const t of [-1, 1]) box(s * 8, 7.8, t * 3, 0.8, 1.52, 0.13, wood)
+      }
+      box(0, 7.6, 0, 12, 3.5, 5, trim)
+      box(0, 9.53, 0, 13, 0.42, 5.6, brick)
+      for (let i = -4; i <= 4; i++)
+        box(5 * Math.sin(i * 0.31), 3.58 + 3 * Math.cos(i * 0.31), 0, 1.75, 1.5, 5.26, ivory, -i * 0.31)
+    } else {
+      box(0, h / 2, 0, w, h, tower ? 6 : 3.7, 0xaa8462)
+      for (let i = 0; i < h; i++)
+        box(0, i + 0.43, 0, w - 0.04, 0.83, tower ? 6.2 : 3.9, i % 3 === 0 ? 0xc49e76 : 0xb89068)
+      box(0, h, 0, w + 0.2, 0.4, tower ? 6.6 : 4.4, stone)
+      for (let i = -1; i <= 1; i++) box(i * 2.55, h + 0.52, 0, 1.45, 1.04, 3.77, trim)
+    }
+    const mesh = batch(g)
+    cut.push({ g, mesh, x, z, w, d: gate ? 7 : 8, h: 11, k: 'wall', shade: spot(scene, x, z, w, 6) })
+  }
+  for (const q of ramparts) wall(q.x, q.z, q.yaw, q.width, q.tower)
+  for (const [x, z] of gates) {
+    const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
+    wall(x, z, q.yaw, 22, true, true)
+  }
+  // Small batches keep distant vineyards, orchards and paving off the GPU.
+  for (let a = -840; a < 810; a += 120)
+    for (let b = -750; b < 750; b += 120) {
+      const lots = objects.filter((o) => o.x >= a && o.x < a + 120 && o.z >= b && o.z < b + 120)
+      for (const o of lots)
+        if (o.shop || o.draw) {
+          for (let i = -o.width / 2 - 4; i < o.width / 2 + 4; i += 4)
+            for (let j = -o.depth / 2 - 4; j < o.depth / 2 + 6; j += 4) {
+              const x = o.x + i + 2,
+                z = o.z + j + 2
+              if (near(water, x, z, 18)) continue
+              box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]))
+            }
+        }
+      for (let i = 0; i < 34; i++) {
+        const x = Math.floor(a + rand() * 120),
+          z = Math.floor(b + rand() * 120)
+        if (
+          (Math.abs(x) < 121 && z > -164 && z < 209) ||
+          !walkable(x, z) ||
+          !freeLot(x, z, 3, 3) ||
+          near(paths, x, z, 7) ||
+          near(water, x, z, 19)
+        )
+          continue
+        if (i < 15) {
+          const h = 3 + rand() * 4
+          cyl(x, h * 0.5, z, 0.31, h, wood, 6, 0.74)
+          if (i % 3)
+            for (let j = 0; j < 3; j++)
+              rock(
+                x + Math.cos(j * 2.1) * 1.34,
+                h + j * 0.46,
+                z + Math.sin(j * 2.1) * 1.3,
+                2.6,
+                1.54,
+                2.6,
+                pick(leaf),
+              )
+          else rock(x, h, z, 1.3, 4.2, 1.3, leaf[3])
+        } else {
+          for (let j = 0; j < 4; j++)
+            rock(x + rand() * 2, 0.16, z + rand() * 1.6, 0.4, 0.22 + rand() * 0.42, 0.55, pick(leaf))
+        }
+      }
+      if (!lots.length || !lots.some((o) => o.shop))
+        for (let j = 0; j < 6; j++) {
+          const x = a + 26 + j * 3,
+            z = b + 55
+          if (!freeLot(x, z, 6, 33) || near(water, x, z, 40) || near(paths, x, z, 22)) continue
+          for (let t = -14; t < 15; t += 4) {
+            box(x, -0.1, z + t, 2.2, 0.24, 4, 0xab733e)
+            box(x, 0.29, z + t, 1.18, 0.65, 3.86, j % 2 ? 0xc8933d : 0xd7af4d)
+          }
+        }
+      const m = batch(scene)
+      m.castShadow = false
+    }
+}
