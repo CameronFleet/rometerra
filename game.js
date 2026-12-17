@@ -179,11 +179,12 @@ export function restore(raw, fallback = fresh()) {
       for (const e of s.watch.board?.foes || []) Object.assign(e, nearest(e))
       s.atlas = 7
     }
-    if(s.atlas===7){
-      if(!Number.isInteger(s.x)||!Number.isInteger(s.z)||Math.abs(s.x)>820||Math.abs(s.z)>750)return fallback
-      Object.assign(s,nearest(s))
-      for(const e of s.watch.board?.foes||[])Object.assign(e,nearest(e))
-      s.atlas=8
+    if (s.atlas === 7) {
+      if (!Number.isInteger(s.x) || !Number.isInteger(s.z) || Math.abs(s.x) > 820 || Math.abs(s.z) > 750)
+        return fallback
+      Object.assign(s, nearest(s))
+      for (const e of s.watch.board?.foes || []) Object.assign(e, nearest(e))
+      s.atlas = 8
     }
     s.bank ??= {}
     s.survey ??= []

@@ -318,7 +318,9 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
                     btn('Back to Rome', 'close') +
                     btn('New courier post', 'posts'),
                 ) +
-                (m.chapter < 2 ? '<h2>What really happened</h2><p>' + history[m.chapter+1][1] + '</p>' : ''),
+                (m.chapter < 2
+                  ? '<h2>What really happened</h2><p>' + history[m.chapter + 1][1] + '</p>'
+                  : ''),
             )
           }
         }

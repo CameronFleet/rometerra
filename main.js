@@ -37,7 +37,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { directory,entries,draw, chart, layers } from './map.js'
+import { directory, entries, draw, chart, layers } from './map.js'
 import { die, icon } from './icons.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -286,7 +286,7 @@ function log(msg) {
 function notify(msg, duration = 2900) {
   clearTimeout(noticeTimer)
   const el = $('#notice')
-  el.classList.toggle('account',duration===5200)
+  el.classList.toggle('account', duration === 5200)
   el.textContent = msg
   el.style.opacity = 1
   noticeTimer = setTimeout(() => (el.style.opacity = 0), duration)
@@ -422,7 +422,10 @@ function layer(name) {
         ),
       )
       .join('')
-  if(['Regions','Gates','Index'].includes(name))$('.mobile-routes').innerHTML=entries(name).map(n=>btn(n.name,'locate '+directory.indexOf(n))).join('')
+  if (['Regions', 'Gates', 'Index'].includes(name))
+    $('.mobile-routes').innerHTML = entries(name)
+      .map((n) => btn(n.name, 'locate ' + directory.indexOf(n)))
+      .join('')
   if (name === 'Trade')
     $('.mobile-routes').innerHTML =
       go('argent') +
@@ -435,13 +438,16 @@ function layer(name) {
   const caption = $('#destination')
   caption.innerHTML = '<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
   mapZoom = chart(el, render, (n) => {
-    const route = n.type==='mark'?'locate '+directory.indexOf(n):n.level
-      ? 'zone ' + zones.indexOf(n)
-      : n.id
-        ? 'go ' + n.id
-        : n.type === 'shop'
-          ? 'stall ' + shops.indexOf(n)
-          : 'waypoint'
+    const route =
+      n.type === 'mark'
+        ? 'locate ' + directory.indexOf(n)
+        : n.level
+          ? 'zone ' + zones.indexOf(n)
+          : n.id
+            ? 'go ' + n.id
+            : n.type === 'shop'
+              ? 'stall ' + shops.indexOf(n)
+              : 'waypoint'
     if (route === 'waypoint') waypoint = n
     caption.innerHTML = btn(
       (n.name || 'Walk here') + (n.level ? ' · Lv ' + n.level + '–' + (n.level + 1) : '') + ' ↗',
@@ -512,6 +518,23 @@ function inspectItem(k) {
   )
 }
 function bank() {
+  const rack = (stored) =>
+    s.kit.owned
+      .filter((id) => s.kit[equipment[id].slot] !== id && !!s.kit.stored?.includes(id) === stored)
+      .map((id) =>
+        row(
+          equipment[id].slot,
+          title(id),
+          rating(id),
+          btn(
+            stored ? 'Take' : 'Store',
+            (stored ? 'fetchKit ' : 'storeKit ') + id,
+            true,
+            !stored || contents(s).length < 30,
+          ),
+        ),
+      )
+      .join('')
   const rows = (stock, action) =>
     Object.entries(stock)
       .map(([k, n]) =>
@@ -532,13 +555,16 @@ function bank() {
     'bank',
     'Bankers’ tables',
     '<small>Forum · Deposits are free. Excess goods arrive here automatically.</small><h2>Stored</h2>' +
-      (rows(s.bank, 'Take') || 'Nothing on deposit.') +
+      (rows(s.bank, 'Take') + rack(true) || 'Nothing on deposit.') +
       '<h2>Carried</h2>' +
-      rows(s.bag, 'Store'),
+      rows(s.bag, 'Store') +
+      rack(false),
   )
 }
 function slotPage(slot) {
-  const list = Object.keys(equipment).filter((k) => equipment[k].slot === slot && s.kit.owned.includes(k))
+  const list = Object.keys(equipment).filter(
+    (k) => equipment[k].slot === slot && s.kit.owned.includes(k) && !s.kit.stored?.includes(k),
+  )
   display(
     'slot',
     slots[slot],
@@ -701,7 +727,7 @@ function menu(name) {
       'Via Sacra',
       settings() +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the baths on the Places map. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Settings. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Settings. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -922,15 +948,20 @@ function arrive() {
   if (!pending) return
   const n = pending
   pending = null
-  if(n.type==='mark')return notify(n.name)
+  if (n.type === 'mark') return notify(n.name)
   if (n.inspect) return bath.show()
   if (n.arrival) return n.arrival()
   view.face(n, p)
   if (n.id === 'baths') return
   if (n.id === 'argent') return bank()
-  const bathing=['diocletian','caracalla','titus','trajan','constantine','bath'].includes(n.style)
-  if(bathing&&s.meal<6){s.meal=6;save();hud();sound([415,523,659])}
-  if (n.ward && mission(s)?.site!==n.id) {
+  const bathing = ['diocletian', 'caracalla', 'titus', 'trajan', 'constantine', 'bath'].includes(n.style)
+  if (bathing && s.meal < 6) {
+    s.meal = 6
+    save()
+    hud()
+    sound([415, 523, 659])
+  }
+  if (n.ward && mission(s)?.site !== n.id) {
     const first = !s.survey.includes(n.id)
     if (first) {
       s.survey.push(n.id)
@@ -942,7 +973,8 @@ function arrive() {
     return notify(
       n.name +
         ' · ' +
-        n.job + (bathing?'  +6 HP next fight':'')+
+        n.job +
+        (bathing ? '  +6 HP next fight' : '') +
         (first ? '  +8 Oratory · +' + (s.survey.length % 4 === 0 ? 36 : 6) + ' d' : ''),
       5200,
     )
@@ -1025,7 +1057,7 @@ function useItem(k) {
 function act(value) {
   const [a, k] = value.split(' ')
   if (a === 'zoom') return mapZoom(+k)
-  if(a==='locate')return travel(directory[k])
+  if (a === 'locate') return travel(directory[k])
   if (a === 'stall') return travel(shops[k])
   if (a === 'shop')
     return travel(shops.filter((q) => q.item === k).sort((a, b) => distance(p, a) - distance(p, b))[0])
@@ -1074,6 +1106,16 @@ function act(value) {
     hud()
     menu('Inventory')
     return
+  }
+  if (a === 'storeKit' || a === 'fetchKit') {
+    const kit = s.kit
+    if (page !== 'bank' || !kit.owned.includes(k) || kit[equipment[k].slot] === k) return
+    kit.stored ??= []
+    if (a === 'storeKit' && !kit.stored.includes(k)) kit.stored.push(k)
+    if (a === 'fetchKit' && contents(s).length < 30) kit.stored = kit.stored.filter((id) => id !== k)
+    save()
+    hud()
+    return bank()
   }
   if (a === 'Take' || a === 'Store') {
     if (page !== 'bank') return
@@ -1143,7 +1185,7 @@ function act(value) {
         equip(
           s.kit,
           s.kit.owned
-            .filter((id) => equipment[id].slot === slot)
+            .filter((id) => equipment[id].slot === slot && !s.kit.stored?.includes(id))
             .sort((a, b) => strength(b) - strength(a))[0],
         )
       }
@@ -1375,9 +1417,11 @@ function examine(x, y) {
       (job || 'Walk here or drag across the street to turn the camera.') +
       '</p>' +
       actions(
-        n.type==='mark'?btn('Approach','waypoint',true):n.id
-          ? btn(n.type === 'gather' ? 'Gather' : 'Approach', 'go ' + n.id, true)
-          : btn('Walk here', 'waypoint', true),
+        n.type === 'mark'
+          ? btn('Approach', 'waypoint', true)
+          : n.id
+            ? btn(n.type === 'gather' ? 'Gather' : 'Approach', 'go ' + n.id, true)
+            : btn('Walk here', 'waypoint', true),
       ),
   )
   waypoint = n

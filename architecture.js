@@ -1,91 +1,131 @@
-import {draw as games} from './games.js'
-import {draw as campus} from './campus.js'
-import {draw as castra} from './castra.js'
-import {draw as thermae} from './thermae.js'
-function hearth({box,cyl,statue,red,ivory,brick,gold,wine,trim,wood},kind,w,d,front){
- if(front){
- cyl(0,7.2,0,5.95,.59,trim,24)
- cyl(0,8.8,0,6.23,2.6,brick,24,.15)
- cyl(0,10.12,0,1,.32,gold,24)
- }else{
- cyl(0,0,0,6,.18,ivory,32)
- cyl(0,.093,0,4.2,.02,wine,32)
- cyl(0,.12,0,3.93,.02,0x26787a,32)
- for(const i of [-1,1]){
-  statue(3.65*i,.13,-1.1,3.2,ivory)
-  box(3.6*i,.48,1.2,1,.78,.62,wood)
-  cyl(3.6*i,1.02,1.2,.36,.38,gold,8)
- }
- cyl(0,.52,-2.9,1.36,.95,trim,16)
- cyl(0,1.07,-2.9,1.62,.44,wood,16,1.3)
- for(let j=-3;j<=3;j++)cyl(j*.4,1.85,-2.92,.32,1.6-Math.abs(j)*.25,j%2?gold:0xf95d1c,5,.08,.12*j)
- }
- for(let j=1;j<16;j++){
-  const a=j*Math.PI/8,x=5.37*Math.sin(a),z=5.37*Math.cos(a)
-  if((z>1)!==front||Math.abs(x)<2.38&&z>1)continue
-  cyl(x,3.6,z,.33,7,ivory)
-  cyl(x,6.82,z,.45,.51,gold)
-  cyl(x,.44,z,.48,.82,brick)
-  if(z<-1)box(x,3.47,z,2.29,6.9,.3,j%2?wine:red,0,a)
- }
+import { draw as games } from './games.js'
+import { draw as campus } from './campus.js'
+import { draw as castra } from './castra.js'
+import { draw as thermae } from './thermae.js'
+function hearth({ box, cyl, statue, red, ivory, brick, gold, wine, trim, wood }, kind, w, d, front) {
+  if (front) {
+    cyl(0, 7.2, 0, 5.95, 0.59, trim, 24)
+    cyl(0, 8.8, 0, 6.23, 2.6, brick, 24, 0.15)
+    cyl(0, 10.12, 0, 1, 0.32, gold, 24)
+  } else {
+    cyl(0, 0, 0, 6, 0.18, ivory, 32)
+    cyl(0, 0.093, 0, 4.2, 0.02, wine, 32)
+    cyl(0, 0.12, 0, 3.93, 0.02, 0x26787a, 32)
+    for (const i of [-1, 1]) {
+      statue(3.65 * i, 0.13, -1.1, 3.2, ivory)
+      box(3.6 * i, 0.48, 1.2, 1, 0.78, 0.62, wood)
+      cyl(3.6 * i, 1.02, 1.2, 0.36, 0.38, gold, 8)
+    }
+    cyl(0, 0.52, -2.9, 1.36, 0.95, trim, 16)
+    cyl(0, 1.07, -2.9, 1.62, 0.44, wood, 16, 1.3)
+    for (let j = -3; j <= 3; j++)
+      cyl(j * 0.4, 1.85, -2.92, 0.32, 1.6 - Math.abs(j) * 0.25, j % 2 ? gold : 0xf95d1c, 5, 0.08, 0.12 * j)
+  }
+  for (let j = 1; j < 16; j++) {
+    const a = (j * Math.PI) / 8,
+      x = 5.37 * Math.sin(a),
+      z = 5.37 * Math.cos(a)
+    if (z > 1 !== front || (Math.abs(x) < 2.38 && z > 1)) continue
+    cyl(x, 3.6, z, 0.33, 7, ivory)
+    cyl(x, 6.82, z, 0.45, 0.51, gold)
+    cyl(x, 0.44, z, 0.48, 0.82, brick)
+    if (z < -1) box(x, 3.47, z, 2.29, 6.9, 0.3, j % 2 ? wine : red, 0, a)
+  }
 }
-const patterns={
- hearth:[hearth,12,12],
- colosseum:[games,108,84],ludus:[games,42,30],castrense:[games,34,43],aurea:[games,132,73],palace:[games,112,95],
- pantheon:[campus,43,50],hadrian:[campus,44,44],mausoleum:[campus,29,29],theatre:[campus,49,39],stadium:[campus,44,122],smallcircus:[campus,39,150],naumachia:[campus,69,80],horti:[campus,80,55],
- fortress:[castra,200,193],imperialforum:[castra,65,80],temple:[castra,30,25],warehouses:[castra,35,198],circus:[castra,289,57],
- diocletian:[thermae,145,158],caracalla:[thermae,154,155],constantine:[thermae,112,134],trajan:[thermae,98,56],titus:[thermae,140,93],bath:[thermae,40,70]
+const patterns = {
+  hearth: [hearth, 12, 12],
+  colosseum: [games, 108, 84],
+  ludus: [games, 42, 30],
+  castrense: [games, 34, 43],
+  aurea: [games, 132, 73],
+  palace: [games, 112, 95],
+  pantheon: [campus, 43, 50],
+  hadrian: [campus, 44, 44],
+  mausoleum: [campus, 29, 29],
+  theatre: [campus, 49, 39],
+  stadium: [campus, 44, 122],
+  smallcircus: [campus, 39, 150],
+  naumachia: [campus, 69, 80],
+  horti: [campus, 80, 55],
+  fortress: [castra, 200, 193],
+  imperialforum: [castra, 65, 80],
+  temple: [castra, 30, 25],
+  warehouses: [castra, 35, 198],
+  circus: [castra, 289, 57],
+  diocletian: [thermae, 145, 158],
+  caracalla: [thermae, 154, 155],
+  constantine: [thermae, 112, 134],
+  trajan: [thermae, 98, 56],
+  titus: [thermae, 140, 93],
+  bath: [thermae, 40, 70],
 }
-function court({box,cyl,statue,trim,gold,ivory,wood,red,brick},kind,w,d,front){
- const ink=0x166671
- if(front){
- box(0,7,0,w+1,.55,d+1,brick)
- box(0,6.56,d/2,w,.46,.62,gold)
- for(let i=-1;i<=1;i++)statue(i*w*.31,7.3,d*.42,2.45,i?0x55806c:gold)
- return
- }
- box(0,0,0,w,.16,d,trim)
- box(0,3.4,-d/2,w,6.8,.54,red)
- for(let x=-w/2+1.5;x<w/2;x+=4){
- box(x,3.38,-d/2+.3,2.58,4.65,.18,gold)
- box(x,3.38,-d/2+.46,2.34,4.3,.17,ink)
- box(x,3.35,-d/2+.6,1,1,.17,ivory,.785)
- for(const i of [-1,1]){
- if(Math.abs(x)<2.6)continue
- cyl(x,3.3,i*(d/2-1),.32,6.42,ivory)
- cyl(x,6.3,i*(d/2-1),.56,.34,gold)
- box(x,.14,i*d*.21,1.1,.04,1.1,ink,0,.785)
- }
- }
- for(const i of [-1,1]){
- box(i*(w/2-.5),1.35,0,.95,2.7,d,red)
- box(i*(w/2-2),.64,0,1.4,1,d*.68,wood)
- statue(i*(w/2-2),1.16,0,3.75,gold)
- }
+function court({ box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, w, d, front) {
+  const ink = 0x166671
+  if (front) {
+    box(0, 7, 0, w + 1, 0.55, d + 1, brick)
+    box(0, 6.56, d / 2, w, 0.46, 0.62, gold)
+    for (let i = -1; i <= 1; i++) statue(i * w * 0.31, 7.3, d * 0.42, 2.45, i ? 0x55806c : gold)
+    return
+  }
+  box(0, 0, 0, w, 0.16, d, trim)
+  box(0, 3.4, -d / 2, w, 6.8, 0.54, red)
+  for (let x = -w / 2 + 1.5; x < w / 2; x += 4) {
+    box(x, 3.38, -d / 2 + 0.3, 2.58, 4.65, 0.18, gold)
+    box(x, 3.38, -d / 2 + 0.46, 2.34, 4.3, 0.17, ink)
+    box(x, 3.35, -d / 2 + 0.6, 1, 1, 0.17, ivory, 0.785)
+    for (const i of [-1, 1]) {
+      if (Math.abs(x) < 2.6) continue
+      cyl(x, 3.3, i * (d / 2 - 1), 0.32, 6.42, ivory)
+      cyl(x, 6.3, i * (d / 2 - 1), 0.56, 0.34, gold)
+      box(x, 0.14, i * d * 0.21, 1.1, 0.04, 1.1, ink, 0, 0.785)
+    }
+  }
+  for (const i of [-1, 1]) {
+    box(i * (w / 2 - 0.5), 1.35, 0, 0.95, 2.7, d, red)
+    box(i * (w / 2 - 2), 0.64, 0, 1.4, 1, d * 0.68, wood)
+    statue(i * (w / 2 - 2), 1.16, 0, 3.75, gold)
+  }
 }
-export const pattern=o=>patterns[o.style]||[court,o.w,o.d]
-export function local(o,x,z){
- const c=Math.cos(o.yaw),s=Math.sin(o.yaw)
- return [(x-o.x)*c-(z-o.z)*s,(x-o.x)*s+(z-o.z)*c]
+export const pattern = (o) => patterns[o.style] || [court, o.w, o.d]
+export function local(o, x, z) {
+  const c = Math.cos(o.yaw),
+    s = Math.sin(o.yaw)
+  return [(x - o.x) * c - (z - o.z) * s, (x - o.x) * s + (z - o.z) * c]
 }
-export function globalPoint(o,u,v){
- const c=Math.cos(o.yaw),s=Math.sin(o.yaw)
- return {x:Math.round(o.x+u*c+v*s),z:Math.round(o.z-u*s+v*c)}
+export function globalPoint(o, u, v) {
+  const c = Math.cos(o.yaw),
+    s = Math.sin(o.yaw)
+  return { x: Math.round(o.x + u * c + v * s), z: Math.round(o.z - u * s + v * c) }
 }
-export function shapeOf(o){
- const [draw,w,d]=pattern(o)
- const blocks=[]
- const skip=()=>{}
- draw({box:skip,cyl:skip,rock:skip,statue:skip,leaf:[1,2,3,4],block:(x,z,a,b)=>blocks.push([x*o.w/w,z*o.d/d,a*o.w/w,b*o.d/d])},o.style,w,d,false)
- return (x,z)=>{
- const [a,b]=local(o,x,z),u=Math.abs(a),v=Math.abs(b)
- if(u>o.w/2+.6||v>o.d/2+.6)return false
- if(u<2.25&&b>=-2)return false
- if(o.style==='colosseum'||o.style==='castrense'){
- const r=Math.hypot(a*2/o.w,b*2/o.d)
- return r>=.58&&r<=1
- }
- if(Math.abs(u-o.w/2)<1||Math.abs(v-o.d/2)<1)return true
- return blocks.some(([cx,cz,w,d])=>Math.abs(a-cx)<w/2+.25&&Math.abs(b-cz)<d/2+.25)
- }
+export function shapeOf(o) {
+  const [draw, w, d] = pattern(o)
+  const blocks = []
+  const skip = () => {}
+  draw(
+    {
+      box: skip,
+      cyl: skip,
+      rock: skip,
+      statue: skip,
+      leaf: [1, 2, 3, 4],
+      block: (x, z, a, b) => blocks.push([(x * o.w) / w, (z * o.d) / d, (a * o.w) / w, (b * o.d) / d]),
+    },
+    o.style,
+    w,
+    d,
+    false,
+  )
+  return (x, z) => {
+    const [a, b] = local(o, x, z),
+      u = Math.abs(a),
+      v = Math.abs(b)
+    if (u > o.w / 2 + 0.6 || v > o.d / 2 + 0.6) return false
+    if (u < 2.25 && b >= -2) return false
+    if (o.style === 'colosseum' || o.style === 'castrense') {
+      const r = Math.hypot((a * 2) / o.w, (b * 2) / o.d)
+      return r >= 0.58 && r <= 1
+    }
+    if (Math.abs(u - o.w / 2) < 1 || Math.abs(v - o.d / 2) < 1) return true
+    return blocks.some(([cx, cz, w, d]) => Math.abs(a - cx) < w / 2 + 0.25 && Math.abs(b - cz) < d / 2 + 0.25)
+  }
 }

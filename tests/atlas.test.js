@@ -33,7 +33,7 @@ test('all nine slots modify combat and survive a reload', () => {
 test('new wards have distinct ids, destinations and a full combat ladder', () => {
   assert.equal(nodes.length, new Set(nodes.map((o) => o.id)).size)
   assert.ok(districts.length >= 39 && shops.length > 500)
-  assert.ok(districts.every((d) => sites[d.id].ward && (d.draw||d.style)))
+  assert.ok(districts.every((d) => sites[d.id].ward && (d.draw || d.style)))
   assert.deepEqual(
     [...new Set(turf.map((e) => e.level))].sort((a, b) => a - b),
     Array.from({ length: 23 }, (_, i) => i + 1),
@@ -44,14 +44,15 @@ import { walkable, route } from '../world.js'
 test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', () => {
   for (const [x, z] of gates) assert.ok(walkable(x, z), [x, z].join())
   for (const q of decks)
-    for (let i = Math.ceil(-q.length / 2)+1; i < q.length / 2; i++) {
+    for (let i = Math.ceil(-q.length / 2) + 1; i < q.length / 2; i++) {
       assert.ok(walkable(Math.round(q.x + i * q.dx), Math.round(q.z + i * q.dz)))
     }
   for (const q of water)
     for (let i = 0; i < q.l; i++) {
       const x = Math.round(q.x + i * q.dx),
         z = Math.round(q.z + i * q.dz)
-      if (!onBridge(x, z) && Math.hypot(x - island[0], z - island[1]) > 42) assert.equal(walkable(x, z), false)
+      if (!onBridge(x, z) && Math.hypot(x - island[0], z - island[1]) > 42)
+        assert.equal(walkable(x, z), false)
     }
   for (const id of ['westvilla', 'westplain', 'westjaniculum']) {
     const path = route({ x: 0, z: 3 }, sites[id])
@@ -89,23 +90,37 @@ import { objects, venues } from '../world.js'
 import { globalPoint } from '../architecture.js'
 import { elevation } from '../geography.js'
 import { directory } from '../map.js'
-test('imperial foundations, approach tiles, markers and doors stay connected',()=>{
- for(const o of objects.filter(o=>o.style)){
-   const h=elevation(o.x,o.z)
-   for(const u of [-.5,0,.5])for(const v of [-.5,0,.5]){
-     const pt=globalPoint(o,u*o.w,v*o.d)
-     assert.ok(Math.abs(h-elevation(pt.x,pt.z))<.15,o.kind+' slope')
-   }
-   const a=globalPoint(o,0,o.d/2+1.5)
-   assert.ok(walkable(a.x,a.z),o.kind+' doorstep')
-   const path=route(a,sites[o.kind])
-   assert.deepEqual(path.at(-1),venues[o.kind])
-   assert.ok(path.length<o.d*.75+6,o.kind+' detour')
- }
- for(const n of directory){
-   const path=route({x:0,z:3},n)
-   assert.ok(path,n.name)
-   const {x,z}=path.at(-1)||{x:0,z:3}
-   assert.ok(Math.hypot(n.x-x,n.z-z)<16,n.name)
- }
+test('imperial foundations, approach tiles, markers and doors stay connected', () => {
+  for (const o of objects.filter((o) => o.style)) {
+    const h = elevation(o.x, o.z)
+    for (const u of [-0.5, 0, 0.5])
+      for (const v of [-0.5, 0, 0.5]) {
+        const pt = globalPoint(o, u * o.w, v * o.d)
+        assert.ok(Math.abs(h - elevation(pt.x, pt.z)) < 0.15, o.kind + ' slope')
+      }
+    const a = globalPoint(o, 0, o.d / 2 + 1.5)
+    assert.ok(walkable(a.x, a.z), o.kind + ' doorstep')
+    const path = route(a, sites[o.kind])
+    assert.deepEqual(path.at(-1), venues[o.kind])
+    assert.ok(path.length < o.d * 0.75 + 6, o.kind + ' detour')
+  }
+  for (const n of directory) {
+    const path = route({ x: 0, z: 3 }, n)
+    assert.ok(path, n.name)
+    const { x, z } = path.at(-1) || { x: 0, z: 3 }
+    assert.ok(Math.hypot(n.x - x, n.z - z) < 16, n.name)
+  }
+})
+
+test('unworn prizes can stay at the bank without losing ownership', () => {
+  const s = fresh()
+  s.kit.owned.push('trident', 'imperial', 'eagle')
+  s.kit.stored = ['trident', 'imperial']
+  const restored = restore(JSON.stringify(s), null)
+  assert.deepEqual(restored, s)
+  assert.equal(equip(s.kit, 'trident'), false)
+  assert.ok(!contents(s).includes('imperial'))
+  assert.ok(contents(s).includes('eagle'))
+  s.kit.stored.push('tunic')
+  assert.equal(restore(JSON.stringify(s), null), null)
 })

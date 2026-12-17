@@ -1,18 +1,69 @@
 import { nodes, sites, objects, zones, shops } from './world.js'
-import {shrines} from './monuments.js'
-import { regions,servian,gateNames,aqueducts, river, decks, hills, roads, walls, gates, island } from './geography.js'
+import { shrines } from './monuments.js'
+import {
+  regions,
+  servian,
+  gateNames,
+  aqueducts,
+  river,
+  decks,
+  hills,
+  roads,
+  walls,
+  gates,
+  island,
+} from './geography.js'
 export const layers = {
   Places: ['land'],
   People: ['talk', 'orders', 'trade'],
   Supplies: ['craft', 'gather'],
   Voices: ['voice'],
   Rivals: [],
-  Regions:[],Gates:[],Index:[],
+  Regions: [],
+  Gates: [],
+  Index: [],
   Trade: ['trade'],
 }
-const major=['colosseum','diocletian','caracalla','pantheon','hadrian','fortress','theatre','circus','capitol','emporium','maecenas','nerocircus','hortipompey','sessorium','westjaniculum','westvilla','eastpress']
-export const directory=[...regions.map(({point:[x,z],num,name})=>({x,z,name:num+' · '+name})),...gates.map(([x,z],i)=>({x,z,name:'Porta '+gateNames[i]})),...shrines].map((n,i)=>({...n,id:'index'+i,type:'mark'}))
-const washes=['#dda374','#f1d985','#a5bf8e','#e88775','#80c6bc','#d5a7b9','#e99760','#d89067','#ebcd94','#c696ba','#82cac7','#c3c589','#e99884','#f3d690']
+const major = [
+  'colosseum',
+  'diocletian',
+  'caracalla',
+  'pantheon',
+  'hadrian',
+  'fortress',
+  'theatre',
+  'circus',
+  'capitol',
+  'emporium',
+  'maecenas',
+  'nerocircus',
+  'hortipompey',
+  'sessorium',
+  'westjaniculum',
+  'westvilla',
+  'eastpress',
+]
+export const directory = [
+  ...regions.map(({ point: [x, z], num, name }) => ({ x, z, name: num + ' · ' + name })),
+  ...gates.map(([x, z], i) => ({ x, z, name: 'Porta ' + gateNames[i] })),
+  ...shrines,
+].map((n, i) => ({ ...n, id: 'index' + i, type: 'mark' }))
+const washes = [
+  '#dda374',
+  '#f1d985',
+  '#a5bf8e',
+  '#e88775',
+  '#80c6bc',
+  '#d5a7b9',
+  '#e99760',
+  '#d89067',
+  '#ebcd94',
+  '#c696ba',
+  '#82cac7',
+  '#c3c589',
+  '#e99884',
+  '#f3d690',
+]
 function line(c, pts, color, w) {
   c.strokeStyle = color
   c.lineWidth = w
@@ -41,14 +92,14 @@ function base(c, m, mini) {
   c.translate(-x, -z)
   c.lineCap = c.lineJoin = 'round'
   box(c, 0, 0, 6000, 6000, '#a6c48d')
-  for (const [i,r] of regions.entries()){
-    c.fillStyle=washes[i]
+  for (const [i, r] of regions.entries()) {
+    c.fillStyle = washes[i]
     c.beginPath()
-    for(const [u,v]of r.outline)c.lineTo(u,v)
+    for (const [u, v] of r.outline) c.lineTo(u, v)
     c.closePath()
     c.fill()
   }
-  c.globalAlpha=.28
+  c.globalAlpha = 0.28
   for (const [, a, b, w, d] of hills) {
     for (let i = 0; i < 4; i++)
       oval(
@@ -60,15 +111,15 @@ function base(c, m, mini) {
         ['#8cb689', '#80aa7b', '#76a274', '#68986e'][i],
       )
   }
-  c.globalAlpha=1
-  for (const {outline}of regions)line(c,[...outline,outline[0]],'#94553085',2.5)
+  c.globalAlpha = 1
+  for (const { outline } of regions) line(c, [...outline, outline[0]], '#94553085', 2.5)
   for (const path of roads) {
     line(c, path, '#bfaa79', 15)
     line(c, path, '#f9dfac', 10)
   }
   if (!mini) {
     c.setLineDash([4, 5])
-    line(c,servian,"#805142",2.6)
+    line(c, servian, '#805142', 2.6)
     for (const path of aqueducts) line(c, path, '#36768a', 3)
     c.setLineDash([])
   }
@@ -94,27 +145,49 @@ function base(c, m, mini) {
     if (!sites[k] && !o.shop && k !== 'house' && k !== 'stall') continue
     const w = o.width,
       d = o.depth
-    if(o.style){
+    if (o.style) {
       c.save()
-      c.translate(a,b)
+      c.translate(a, b)
       c.rotate(-o.yaw)
-      const rim='#783f36', tile='#c76241', sand='#ffde9b'
-      if(['colosseum','castrense','mausoleum','pantheon','hadrian','ludus'].includes(o.style)){
-        for(const [f,t]of [[1,rim],[.87,sand],[.73,tile],[.51,sand]])oval(c,0,0,w*f/2,d*f/2,t)
-      }else{
-        const long=['circus','smallcircus','stadium'].includes(o.style)
-        for(const [f,t]of [[1,rim],[.94,tile],[.78,sand]])box(c,0,0,w*f,d*f,t,long?Math.min(w,d)/2:2)
-        if(long)box(c,0,0,w*(d>w?.13:.7),d*(d>w?.7:.13),tile)
-        else if(o.style==='horti'){
-          for(const i of [-1,1])for(const j of [-1,1])box(c,i*w*.19,j*d*.19,w*.33,d*.32,'#608852',4)
-        }else{
-          box(c,0,-d*.12,w*.56,d*.36,tile)
-          if(Math.min(w,d)>38)for(const i of [-1,0,1])
-            box(c,i*w*.22,d*.12,w*.14,d*.44,i||o.style==='fortress'?rim:'#409594')
+      const rim = '#783f36',
+        tile = '#c76241',
+        sand = '#ffde9b'
+      if (['colosseum', 'castrense', 'mausoleum', 'pantheon', 'hadrian', 'ludus'].includes(o.style)) {
+        for (const [f, t] of [
+          [1, rim],
+          [0.87, sand],
+          [0.73, tile],
+          [0.51, sand],
+        ])
+          oval(c, 0, 0, (w * f) / 2, (d * f) / 2, t)
+      } else {
+        const long = ['circus', 'smallcircus', 'stadium'].includes(o.style)
+        for (const [f, t] of [
+          [1, rim],
+          [0.94, tile],
+          [0.78, sand],
+        ])
+          box(c, 0, 0, w * f, d * f, t, long ? Math.min(w, d) / 2 : 2)
+        if (long) box(c, 0, 0, w * (d > w ? 0.13 : 0.7), d * (d > w ? 0.7 : 0.13), tile)
+        else if (o.style === 'horti') {
+          for (const i of [-1, 1])
+            for (const j of [-1, 1]) box(c, i * w * 0.19, j * d * 0.19, w * 0.33, d * 0.32, '#608852', 4)
+        } else {
+          box(c, 0, -d * 0.12, w * 0.56, d * 0.36, tile)
+          if (Math.min(w, d) > 38)
+            for (const i of [-1, 0, 1])
+              box(
+                c,
+                i * w * 0.22,
+                d * 0.12,
+                w * 0.14,
+                d * 0.44,
+                i || o.style === 'fortress' ? rim : '#409594',
+              )
         }
       }
       c.restore()
-    }else if(k==='circus'){
+    } else if (k === 'circus') {
       c.save()
       c.translate(a, b)
       c.rotate(0.56)
@@ -139,16 +212,21 @@ function base(c, m, mini) {
       c.restore()
     }
   }
-  if(!mini)for(const {x,z}of shrines){
-    box(c,x,z,6,6,'#713b29',1)
-    box(c,x,z,3,3,'#fff0aa',1)
-  }
+  if (!mini)
+    for (const { x, z } of shrines) {
+      box(c, x, z, 6, 6, '#713b29', 1)
+      box(c, x, z, 3, 3, '#fff0aa', 1)
+    }
   if (!mini) {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = 'bold ' + (c.canvas.dataset.survey?25:28)*u + 'px system-ui'
-    for(const {point:[a,b],num,name} of regions){
-      const t=s>1.5&&!c.canvas.dataset.survey?num+' · '+name:num
+    c.font = 'bold ' + (c.canvas.dataset.survey ? 25 : 28) * u + 'px system-ui'
+    for (const {
+      point: [a, b],
+      num,
+      name,
+    } of regions) {
+      const t = s > 1.5 && !c.canvas.dataset.survey ? num + ' · ' + name : num
       c.strokeStyle = '#fef2cbdf'
       c.lineWidth = u * 5
       c.strokeText(t, a, b)
@@ -170,7 +248,8 @@ const colors = {
   gather: '#45712e',
   craft: '#a2522c',
 }
-export const entries=k=>k==='Regions'?directory.slice(0,14):k==='Gates'?directory.slice(14,30):directory.slice(30)
+export const entries = (k) =>
+  k === 'Regions' ? directory.slice(0, 14) : k === 'Gates' ? directory.slice(14, 30) : directory.slice(30)
 function pin(c, x, y, r, type, lv) {
   c.save()
   c.translate(x, y)
@@ -270,7 +349,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
   const layer = canvas.dataset.layer || 'Places'
   const spots = (canvas.pins = [])
   let candidates = [...nodes.filter((n) => layers[layer]?.includes(n.type))]
-  if(['Regions','Index','Gates'].includes(layer))candidates=entries(layer)
+  if (['Regions', 'Index', 'Gates'].includes(layer)) candidates = entries(layer)
   if (layer === 'Trade') candidates = [sites.argent, sites.titus, ...shops.filter((o) => o.item)]
   if (layer === 'Places' && s < 1) candidates = candidates.filter((n) => major.includes(n.id))
   if (layer === 'Places')

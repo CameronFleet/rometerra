@@ -30,10 +30,15 @@ export function createView(canvas, state) {
   const { cut, actors, picks, life } = city(scene)
   // Use one moving section per hall. Keep the far walls, people and floors
   // visible when the camera rotates through a building's outer shell.
-  for(const o of cut)if(o.plan){
-    const mat=o.mesh.material=o.mesh.material.clone()
-    mat.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),10000)]
-  }
+  for (const o of cut)
+    if (o.plan) {
+      const mat = (o.mesh.material = o.mesh.material.clone())
+      mat.clipIntersection = true
+      mat.clippingPlanes = [
+        new T.Plane(new T.Vector3(0, 1, 0), 10000),
+        new T.Plane(new T.Vector3(0, -1, 0), elevation(o.x, o.z) + 0.42),
+      ]
+    }
   const street = tableaux(scene)
   const fleet = boats(scene)
   let hero
@@ -175,10 +180,12 @@ export function createView(canvas, state) {
         const h = elevation(x, z)
         ray.ray.origin.y -= h
         const hits = ray.intersectObject(o, false)
-        const plane=o.material.clippingPlanes?.[0]
-        if(plane)for(let i=hits.length-1;i>=0;i--){
-          if(plane.distanceToPoint(hits[i].point)+plane.normal.y*h<0)hits.splice(i,1)
-        }
+        const plane = o.material.clippingPlanes?.[0]
+        if (plane)
+          for (let i = hits.length - 1; i >= 0; i--) {
+            if (hits[i].point.y > 0.42 && plane.distanceToPoint(hits[i].point) + plane.normal.y * h < 0)
+              hits.splice(i, 1)
+          }
         ray.ray.origin.y += h
         return hits
       })
@@ -192,13 +199,12 @@ export function createView(canvas, state) {
     // The hall floor belongs to the building mesh. Inside, the exact tile wins.
     if (hit?.object.userData.hall) {
       const { x: u, z: v, width, depth } = hit.object.userData.hall
-      const o=hit.object.userData.hall
-      const {x,z}=hero.g.position
-      const [a,b]=o.style?local(o,x,z):[x-u,z-v]
-      if (Math.abs(a)<width/2&&Math.abs(b)<depth/2)
-        return paving(x, y)
+      const o = hit.object.userData.hall
+      const { x, z } = hero.g.position
+      const [a, b] = o.style ? local(o, x, z) : [x - u, z - v]
+      if (Math.abs(a) < width / 2 && Math.abs(b) < depth / 2) return paving(x, y)
     }
-    if (hit) return hit.object.userData.mark||sites[hit.object.name]
+    if (hit) return hit.object.userData.mark || sites[hit.object.name]
     let pt
     floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
@@ -273,7 +279,7 @@ export function createView(canvas, state) {
     const still = document.body.classList.contains('still')
     const ease = still ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
-    const fov = vista?.fov??(indoor ? 41 : 34)
+    const fov = vista?.fov ?? (indoor ? 41 : 34)
     if (camera.fov !== fov) {
       camera.fov += (fov - camera.fov) * ease
       if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
@@ -334,7 +340,7 @@ export function createView(canvas, state) {
         ? (camera.position.y - baseY) /
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
-    let onDais=false
+    let onDais = false
     for (const o of cut) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
@@ -386,20 +392,21 @@ export function createView(canvas, state) {
         : o.shell
           ? blocks && (Math.abs(dx) > o.w / 2 || Math.abs(dz) > o.d / 2 || sz < 0.25)
           : obscure
-      if(o.plan){
-        const [a,b]=local(o.plan,p.x,p.z)
-        const inside=Math.abs(a)<o.plan.w/2+1&&Math.abs(b)<o.plan.d/2+1
-        const atDoor=Math.abs(a)<5&&b>=0&&b<o.plan.d/2+6
-        if(inside)onDais=true
-        const section=o.mesh.material.clippingPlanes[0]
-        if(inside||atDoor){
-          const lift=Math.max(0,tilt-.4)
-          section.normal.set(-sx,-lift*1.65,-sz).normalize()
-          section.constant=4.7-section.normal.x*p.x-section.normal.z*p.z-section.normal.y*elevation(p.x,p.z)
-          hide=o.door&&Math.cos(bearing-o.plan.yaw)>.02
-        }else{
-          section.constant=10000
-          hide=blocks||coversOpponent
+      if (o.plan) {
+        const [a, b] = local(o.plan, p.x, p.z)
+        const inside = Math.abs(a) < o.plan.w / 2 + 1 && Math.abs(b) < o.plan.d / 2 + 1
+        const atDoor = Math.abs(a) < 5 && b >= 0 && b < o.plan.d / 2 + 6
+        if (inside) onDais = true
+        const section = o.mesh.material.clippingPlanes[0]
+        if (inside || atDoor) {
+          const lift = Math.max(0, tilt - 0.4)
+          section.normal.set(-sx, -lift * 1.65, -sz).normalize()
+          section.constant =
+            4.7 - section.normal.x * p.x - section.normal.z * p.z - section.normal.y * elevation(p.x, p.z)
+          hide = o.door && Math.cos(bearing - o.plan.yaw) > 0.02
+        } else {
+          section.constant = 10000
+          hide = blocks || coversOpponent
         }
       }
       const opacity = hide ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
@@ -434,7 +441,7 @@ export function createView(canvas, state) {
         })
       }
     }
-    const lift = indoor ? 0.14 : onDais?.17:.022
+    const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022
     hero.g.position.set(p.x, 0.07 + lift, p.z)
     shadow.position.set(p.x, lift + 0.065, p.z)
     halo.position.set(p.x, lift + 0.079, p.z)
@@ -597,13 +604,14 @@ export function createView(canvas, state) {
           zoom = 52
           vista = { height: 8 }
         }
-        if(n.style){
-          const arena=n.style==='colosseum', grand=['diocletian','caracalla','fortress','constantine','circus'].includes(n.style)
-          const vaulted=grand&&n.style!=='circus'&&n.style!=='fortress'
-          yaw=n.yaw+.08
-          pitch=arena?.24:vaulted?.065:grand?.14:.33
-          zoom=arena?43:vaulted?29:grand?38:18
-          vista={height:arena?10:grand?7:3,fov:vaulted?52:arena?45:36}
+        if (n.style) {
+          const arena = n.style === 'colosseum',
+            grand = ['diocletian', 'caracalla', 'fortress', 'constantine', 'circus'].includes(n.style)
+          const vaulted = grand && n.style !== 'circus' && n.style !== 'fortress'
+          yaw = n.yaw + 0.08
+          pitch = arena ? 0.24 : vaulted ? 0.065 : grand ? 0.14 : 0.33
+          zoom = arena ? 43 : vaulted ? 29 : grand ? 38 : 18
+          vista = { height: arena ? 10 : grand ? 7 : 3, fov: vaulted ? 52 : arena ? 45 : 36 }
         }
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)

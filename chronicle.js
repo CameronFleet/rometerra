@@ -1,6 +1,9 @@
 // Each chapter follows eight stops in the 3D city. The last stop settles a choice.
 export const history = [
-  ['Rome of legend', 'Lucius carries dispatches in January 49 BC. The city he walks through gathers many centuries into a single day. The Colosseum, the imperial baths and the Aurelian Walls came long after his journey. The fourteen regions and monuments follow H. Jordan’s coloured plan of Rome.'],
+  [
+    'Rome of legend',
+    'Lucius carries dispatches in January 49 BC. The city he walks through gathers many centuries into a single day. The Colosseum, the imperial baths and the Aurelian Walls came long after his journey. The fourteen regions and monuments follow H. Jordan’s coloured plan of Rome.',
+  ],
   [
     'The Rubicon · January 49 BC',
     'Caesar brought troops from his province of Cisalpine Gaul across the Rubicon into Italy and occupied Ariminum, today’s Rimini. The exact crossing date is disputed. On 17 January, amid alarming reports, Pompey, the consuls and many senators left Rome for the south. Caesar was still far from Rome. Lucius and the dispatches are fictional.',

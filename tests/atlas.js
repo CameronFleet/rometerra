@@ -103,16 +103,31 @@ try {
   await menu('Inventory')
   await act('go argent')
   await act('Store water')
+  await act('storeKit linen')
   await p.reload()
   await tap('#begin')
   assert.equal((await state()).bank.water, 1)
   await menu('Inventory')
   await act('go argent')
+  assert.deepEqual((await state()).kit.stored, ['linen'])
+  await act('fetchKit linen')
   await act('Take water')
+  assert.deepEqual((await state()).kit.stored, [])
   await act('close')
   assert.equal((await state()).bag.water, 22)
   for (const id of [
-    'colosseum','diocletian','caracalla','pantheon','fortress','stadium','aurea','forumtrajan','capitol','hadrian','palatine','trajan',
+    'colosseum',
+    'diocletian',
+    'caracalla',
+    'pantheon',
+    'fortress',
+    'stadium',
+    'aurea',
+    'forumtrajan',
+    'capitol',
+    'hadrian',
+    'palatine',
+    'trajan',
     'northquirinal',
     'westvilla',
     'eastminerva',
@@ -130,18 +145,27 @@ try {
     await tap('#radar')
     await act('go ' + id)
     await p.waitForSelector('body:not(.moving) #radar')
-    if(venues[id]) {
-      const {x,z}=await state()
-      assert.deepEqual([x,z],[venues[id].x,venues[id].z],id)
+    if (venues[id]) {
+      const { x, z } = await state()
+      assert.deepEqual([x, z], [venues[id].x, venues[id].z], id)
     }
-    if(['diocletian','caracalla','colosseum','pantheon','fortress','aurea','trajan','vesta'].includes(id))await p.waitForTimeout(5050)
+    if (
+      ['diocletian', 'caracalla', 'colosseum', 'pantheon', 'fortress', 'aurea', 'trajan', 'vesta'].includes(
+        id,
+      )
+    )
+      await p.waitForTimeout(5050)
     await shot(id)
     console.log(id, (await state()).x, (await state()).z)
   }
-  for(const [tab,i] of [['Index',36],['Gates',18],['Regions',12]]){
+  for (const [tab, i] of [
+    ['Index', 36],
+    ['Gates', 18],
+    ['Regions', 12],
+  ]) {
     await tap('#radar')
-    await act('layer '+tab)
-    await act('locate '+i)
+    await act('layer ' + tab)
+    await act('locate ' + i)
     await p.waitForSelector('body:not(.moving) #radar')
   }
   assert.ok((await state()).survey.length >= 8)

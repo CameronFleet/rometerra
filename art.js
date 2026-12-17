@@ -1,5 +1,5 @@
-import {pattern,globalPoint} from './architecture.js'
-import {shrines} from './monuments.js'
+import { pattern, globalPoint } from './architecture.js'
+import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
 import { objects, sites, walkable, venues, zones, shopAt } from './world.js'
@@ -703,7 +703,8 @@ export function person(id, cloak = false, kit = {}) {
     clodian: [0xb22c1d, 0xf49044, 0x431f17, 0xbe7549],
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [
-      { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial:0xc88c38,mail: 0x788890 }[kit.armour] || ivory,
+      { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial: 0xc88c38, mail: 0x788890 }[kit.armour] ||
+        ivory,
       cloak ? 0x763197 : 0x37767b,
       0x432321,
       0xe2925f,
@@ -830,10 +831,10 @@ export function person(id, cloak = false, kit = {}) {
       rock(0.17, -0.42, 0.12, 0.18, tall ? 0.86 : 0.58, 0.55, red)
       rock(0.31, -0.42, 0.12, 0.1, 0.21, 0.21, gold)
     }
-    if(kit.weapon==='trident'&&s===-1){
-      box(0,-.54,.84,.065,.065,2.95,wood)
-      for(let j=-1;j<=1;j++)box(.13*j,-.54,2.4,.043,.04,.57,gold)
-      box(0,-.54,2.2,.335,.05,.06,gold)
+    if (kit.weapon === 'trident' && s === -1) {
+      box(0, -0.54, 0.84, 0.065, 0.065, 2.95, wood)
+      for (let j = -1; j <= 1; j++) box(0.13 * j, -0.54, 2.4, 0.043, 0.04, 0.57, gold)
+      box(0, -0.54, 2.2, 0.335, 0.05, 0.06, gold)
     }
     if (['gladius', 'pugio'].includes(kit.weapon) && s === -1) {
       box(0, -0.57, 0.21, 0.33, 0.08, 0.08, gold)
@@ -1139,124 +1140,170 @@ function taberna(g, shop, scene, cut, picks) {
   cut.push({ g, k: 'taberna', x, z, w, d, h: 5, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
 }
 // Bronze dedicants, painted cult statues and gilded figures against the sky.
-function statue(x,y,z,h,c=0x458171){
- const n=h/4
- const bead=(a,b,d,w,l,r,t,roll=0)=>rock(x+a*n,y+b*n,z+d*n,w*n,l*n,r*n,t,roll)
- const slab=(a,b,d,w,l,r,t,roll=0)=>box(x+a*n,y+b*n,z+d*n,w*n,l*n,r*n,t,roll)
- slab(0,.11,0,1.65,.22,1.18,trim)
- slab(0,.25,0,1.35,.13,1.09,gold)
- cyl(x,y+1.04*n,z,.64*n,1.47*n,c,9,.66)
- for(let i=-2;i<=2;i++)slab(i*.197,1,.51,.074,1.22,.09,i?c:gold,i*.059)
- bead(0,2.17,0,.64,.78,.44,c)
- slab(0,2.22,.41,1.26,.22,.15,c===gold?red:gold,.66)
- bead(0,3.23,0,.38,.53,.37,c)
- bead(0,3.58,-.04,.46,.32,.405,c)
- slab(0,3.49,.12,.84,.1,.67,gold)
- bead(0,3.19,.37,.08,.12,.1,c)
- for(const side of [-1,1]){
- bead(side*.73,2.32,0,.23,.56,.22,c,side*.61)
- bead(side*.98,side>0?2.75:1.81,.06,.18,.54,.19,c,-.21)
- }
- slab(1.08,2.03,.08,.06,3.71,.06,gold)
- bead(1.08,3.93,.08,.135,.27,.135,gold)
+function statue(x, y, z, h, c = 0x458171) {
+  const n = h / 4
+  const bead = (a, b, d, w, l, r, t, roll = 0) =>
+    rock(x + a * n, y + b * n, z + d * n, w * n, l * n, r * n, t, roll)
+  const slab = (a, b, d, w, l, r, t, roll = 0) =>
+    box(x + a * n, y + b * n, z + d * n, w * n, l * n, r * n, t, roll)
+  slab(0, 0.11, 0, 1.65, 0.22, 1.18, trim)
+  slab(0, 0.25, 0, 1.35, 0.13, 1.09, gold)
+  cyl(x, y + 1.04 * n, z, 0.64 * n, 1.47 * n, c, 9, 0.66)
+  for (let i = -2; i <= 2; i++) slab(i * 0.197, 1, 0.51, 0.074, 1.22, 0.09, i ? c : gold, i * 0.059)
+  bead(0, 2.17, 0, 0.64, 0.78, 0.44, c)
+  slab(0, 2.22, 0.41, 1.26, 0.22, 0.15, c === gold ? red : gold, 0.66)
+  bead(0, 3.23, 0, 0.38, 0.53, 0.37, c)
+  bead(0, 3.58, -0.04, 0.46, 0.32, 0.405, c)
+  slab(0, 3.49, 0.12, 0.84, 0.1, 0.67, gold)
+  bead(0, 3.19, 0.37, 0.08, 0.12, 0.1, c)
+  for (const side of [-1, 1]) {
+    bead(side * 0.73, 2.32, 0, 0.23, 0.56, 0.22, c, side * 0.61)
+    bead(side * 0.98, side > 0 ? 2.75 : 1.81, 0.06, 0.18, 0.54, 0.19, c, -0.21)
+  }
+  slab(1.08, 2.03, 0.08, 0.06, 3.71, 0.06, gold)
+  bead(1.08, 3.93, 0.08, 0.135, 0.27, 0.135, gold)
 }
-function monument(scene,o,cut,picks){
- const {x,z,w,d,style,yaw,kind}=o
- const [draw,W,D]=pattern(o)
- const stretch=Math.min(1.22,Math.max(.77,Math.sqrt(w*d/(W*D))))
- const kit={box,cyl,rock,statue,stone,ivory,trim,shadow,brick,red,wine,gold,wood,dark,leaf,block:()=>{}}
- for(const door of [false,true]){
- const g=new T.Group()
- g.position.set(x,.09,z)
- g.rotation.y=yaw
- scene.add(g)
- draw(kit,style,W,D,door)
- if(!pos.length)continue
- const mesh=batch(g)
- if(door)mesh.castShadow=false
- mesh.geometry.scale(w/W,stretch,d/D)
- mesh.geometry.computeBoundingBox()
- mesh.name=kind
- mesh.userData.hall=o
- picks.push(mesh)
- const r=Math.abs(Math.cos(yaw)),t=Math.abs(Math.sin(yaw))
- cut.push({x,z,g,k:kind,w:w*r+d*t,d:d*r+w*t,h:mesh.geometry.boundingBox.max.y,mesh,door,shell:!door,plan:o,shade:spot(scene,x,z,w*.85,d*.85)})
- if(!door){
- for(const side of [-1,1])for(let i=0;i<(w>55?4:1);i++){
- const u=side*(2.5+(i%2)*1.75), v=d*(.18-i*.1)
- const q=globalPoint(o,u,v)
- if(!walkable(q.x,q.z))continue
- const job=['scribe','citizen','eques','vendor','vestal'][Math.abs(x+side+i)%5]
- const a=person(job)
- a.g.position.set(u,.23,v)
- a.g.rotation.y=-side*(1.18+.17*i)
- g.add(a.g)
- workers.push({a,x,z,job})
- }
- }
- }
+function monument(scene, o, cut, picks) {
+  const { x, z, w, d, style, yaw, kind } = o
+  const [draw, W, D] = pattern(o)
+  const stretch = Math.min(1.22, Math.max(0.77, Math.sqrt((w * d) / (W * D))))
+  const kit = {
+    box,
+    cyl,
+    rock,
+    statue,
+    stone,
+    ivory,
+    trim,
+    shadow,
+    brick,
+    red,
+    wine,
+    gold,
+    wood,
+    dark,
+    leaf,
+    block: () => {},
+  }
+  for (const door of [false, true]) {
+    const g = new T.Group()
+    g.position.set(x, 0.09, z)
+    g.rotation.y = yaw
+    scene.add(g)
+    draw(kit, style, W, D, door)
+    if (!pos.length) continue
+    const mesh = batch(g)
+    if (door) mesh.castShadow = false
+    mesh.geometry.scale(w / W, stretch, d / D)
+    mesh.geometry.computeBoundingBox()
+    mesh.name = kind
+    mesh.userData.hall = o
+    picks.push(mesh)
+    const r = Math.abs(Math.cos(yaw)),
+      t = Math.abs(Math.sin(yaw))
+    cut.push({
+      x,
+      z,
+      g,
+      k: kind,
+      w: w * r + d * t,
+      d: d * r + w * t,
+      h: mesh.geometry.boundingBox.max.y,
+      mesh,
+      door,
+      shell: !door,
+      plan: o,
+      shade: spot(scene, x, z, w * 0.85, d * 0.85),
+    })
+    if (!door) {
+      for (const side of [-1, 1])
+        for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
+          const u = side * (2.5 + (i % 2) * 1.75),
+            v = d * (0.18 - i * 0.1)
+          const q = globalPoint(o, u, v)
+          if (!walkable(q.x, q.z)) continue
+          const job = ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
+          const a = person(job)
+          a.g.position.set(u, 0.23, v)
+          a.g.rotation.y = -side * (1.18 + 0.17 * i)
+          g.add(a.g)
+          workers.push({ a, x, z, job })
+        }
+    }
+  }
 }
-function votives(scene,picks,cut){
- for(const mark of shrines){
- const {x,z,name,id}=mark
- const g=new T.Group()
- g.position.set(x,0,z)
- const arch=/Arcus|Porta |Septizodium/.test(name)
- const col=name.includes('Colossus')
- const metal=name.length%3?0x3b8071:gold
- if(arch){
- for(const side of [-1,1]){
- box(side*3.3,3,0,2,6,2.6,brick)
- for(const j of [-.6,.6])cyl(side*3.3+j,3,1.35,.23,6,ivory)
- for(const h of [.35,5.9])box(side*3.3,h,0,2.4,.6,3,trim)
- }
- box(0,7,0,9,2,3,stone)
- box(0,7.1,1.54,6,1,.1,red)
- box(0,8.2,0,9.5,.45,3.3,gold)
- statue(0,8.4,0,3.8,metal)
- }else if(name.includes('Sepulcrum Cestii')){
- cyl(0,7,0,9,14,ivory,4,.015,0,.785)
- box(0,.4,0,13,.8,13,stone)
- }else if(/Columna/.test(name)){
- box(0,1,0,4,2,4,trim)
- cyl(0,10,0,1.13,16,ivory,16,.85)
- for(let j=0;j<16;j++)cyl(0,2+j,0,1.2-j*.01,.19,gold,16,1,.15)
- cyl(0,18,0,1.78,.7,gold)
- statue(0,18.35,0,3,metal)
- }else if(/Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum/.test(name)){
- box(0,.19,0,9,.38,8,stone)
- box(0,3.12,-3,8,5.52,.43,wine)
- box(0,3.36,-2.72,5,4.71,.23,0x146475)
- for(const a of [-3.6,-2.1,2.1,3.6]){
- cyl(a,3.1,3,.33,5.55,ivory)
- cyl(a,5.67,3,.47,.5,gold)
- }
- box(0,6,0,9,.65,8,red)
- box(0,6.42,0,9.45,.21,8.5,gold)
- for(const s of [-1,1])box(2.3*s,7.28,0,5.2,.46,9,brick,-s*.34)
- statue(0,.39,0,4.65,metal)
- }else if(/Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(name)){
- cyl(0,.44,0,4,.88,trim,12)
- cyl(0,.9,0,3.55,.12,0x339ba7,12)
- cyl(0,1.21,0,1.23,1.04,stone)
- statue(0,1.73,0,3.86,metal)
- for(let j=0;j<6;j++)cyl(2.55*Math.cos(j*1.047),1.76,2.55*Math.sin(j*1.047),.16,1.55,0x91e6da)
- }else{
- const high=name.includes('Obeliscus')
- box(0,.42,0,2,.84,1.68,brick)
- box(0,.91,0,2.28,.19,1.91,trim)
- if(high)cyl(0,10,0,1.25,18,0xc06943,4,.17)
- else statue(0,1,0,col?16:3.8,metal)
- }
- const m=batch(g)
- m.name=id
- m.userData.mark=mark
- picks.push(m)
- m.geometry.computeBoundingBox()
- const {max}=m.geometry.boundingBox
- cut.push({g,mesh:m,k:id,x,z,w:max.x*2,d:max.z*2,h:max.y,shade:spot(scene,x,z,4,3)})
- scene.add(g)
- }
+function votives(scene, picks, cut) {
+  for (const mark of shrines) {
+    const { x, z, name, id } = mark
+    const g = new T.Group()
+    g.position.set(x, 0, z)
+    const arch = /Arcus|Porta |Septizodium/.test(name)
+    const col = name.includes('Colossus')
+    const metal = name.length % 3 ? 0x3b8071 : gold
+    if (arch) {
+      for (const side of [-1, 1]) {
+        box(side * 3.3, 3, 0, 2, 6, 2.6, brick)
+        for (const j of [-0.6, 0.6]) cyl(side * 3.3 + j, 3, 1.35, 0.23, 6, ivory)
+        for (const h of [0.35, 5.9]) box(side * 3.3, h, 0, 2.4, 0.6, 3, trim)
+      }
+      box(0, 7, 0, 9, 2, 3, stone)
+      box(0, 7.1, 1.54, 6, 1, 0.1, red)
+      box(0, 8.2, 0, 9.5, 0.45, 3.3, gold)
+      statue(0, 8.4, 0, 3.8, metal)
+    } else if (name.includes('Sepulcrum Cestii')) {
+      cyl(0, 7, 0, 9, 14, ivory, 4, 0.015, 0, 0.785)
+      box(0, 0.4, 0, 13, 0.8, 13, stone)
+    } else if (/Columna/.test(name)) {
+      box(0, 1, 0, 4, 2, 4, trim)
+      cyl(0, 10, 0, 1.13, 16, ivory, 16, 0.85)
+      for (let j = 0; j < 16; j++) cyl(0, 2 + j, 0, 1.2 - j * 0.01, 0.19, gold, 16, 1, 0.15)
+      cyl(0, 18, 0, 1.78, 0.7, gold)
+      statue(0, 18.35, 0, 3, metal)
+    } else if (/Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum/.test(name)) {
+      box(0, 0.19, 0, 9, 0.38, 8, stone)
+      box(0, 3.12, -3, 8, 5.52, 0.43, wine)
+      box(0, 3.36, -2.72, 5, 4.71, 0.23, 0x146475)
+      for (const a of [-3.6, -2.1, 2.1, 3.6]) {
+        cyl(a, 3.1, 3, 0.33, 5.55, ivory)
+        cyl(a, 5.67, 3, 0.47, 0.5, gold)
+      }
+      box(0, 6, 0, 9, 0.65, 8, red)
+      box(0, 6.42, 0, 9.45, 0.21, 8.5, gold)
+      for (const s of [-1, 1]) box(2.3 * s, 7.28, 0, 5.2, 0.46, 9, brick, -s * 0.34)
+      statue(0, 0.39, 0, 4.65, metal)
+    } else if (/Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(name)) {
+      cyl(0, 0.44, 0, 4, 0.88, trim, 12)
+      cyl(0, 0.9, 0, 3.55, 0.12, 0x339ba7, 12)
+      cyl(0, 1.21, 0, 1.23, 1.04, stone)
+      statue(0, 1.73, 0, 3.86, metal)
+      for (let j = 0; j < 6; j++)
+        cyl(2.55 * Math.cos(j * 1.047), 1.76, 2.55 * Math.sin(j * 1.047), 0.16, 1.55, 0x91e6da)
+    } else {
+      const high = name.includes('Obeliscus')
+      box(0, 0.42, 0, 2, 0.84, 1.68, brick)
+      box(0, 0.91, 0, 2.28, 0.19, 1.91, trim)
+      if (high) cyl(0, 10, 0, 1.25, 18, 0xc06943, 4, 0.17)
+      else statue(0, 1, 0, col ? 16 : 3.8, metal)
+    }
+    const m = batch(g)
+    m.name = id
+    m.userData.mark = mark
+    picks.push(m)
+    m.geometry.computeBoundingBox()
+    const { max } = m.geometry.boundingBox
+    cut.push({
+      g,
+      mesh: m,
+      k: id,
+      x,
+      z,
+      w: max.x * 2,
+      d: max.z * 2,
+      h: max.y,
+      shade: spot(scene, x, z, 4, 3),
+    })
+    scene.add(g)
+  }
 }
 function publicHall(g, o, scene, cut, picks) {
   const { x, z, width: w, depth: d, kind: k } = o
@@ -1486,12 +1533,15 @@ export function city(scene) {
   }
   batch(scene)
   landscape(scene, cut, { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick })
-  votives(scene,picks,cut)
+  votives(scene, picks, cut)
   const shopsCache = new Map()
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
-    if(o.style){monument(scene,o,cut,picks);continue}
+    if (o.style) {
+      monument(scene, o, cut, picks)
+      continue
+    }
     if (k === 'pier') continue
     if (s && ['talk', 'trade', 'voice'].includes(s.type)) {
       const a = person(k)
