@@ -1,5 +1,31 @@
 # Via Sacra · 17 December 2026
 
+## Round 7 · Across the Tiber
+
+Four local district branches supplied 39 architectural commissions. The joined world runs from the Vatican plain to the eastern suburbs and from the northern orchards to the Via Appia. It spans 1,630 × 1,480 units. The old bounds were 275 × 375. The [district plan](SECTIONS.md) describes the division of work and the [map audit](FIDELITY.md) records 82 of 84 successful checks against hand-read features. The Forum’s two basilicas retain east-west axes.
+
+The three tabs open the 30-slot inventory, equipment with nine wearable slots and paper doll, and settings. The map supports pin selection, layers, panning and zooming. Free-roam combat spans 18 opponents over nine districts. The banker stores goods and keeps overflow from older saves. Witnesses of Rome rewards first visits.
+
+### Checks and changes
+
+- Compared the rendered game chart with both supplied plans. Corrected the theatre, circus, warehouses, voting pens, temples, gates and street axes. Moved the Tiber collision checks onto integer cells and shared the bridge angles between the chart, rendering and pathfinding.
+- The rules suite exercises routes between 95 named destinations, all 651 neighbourhood doors, three bridge decks, 14 gate thresholds, equipment bonuses, purses, full bags, old-save migration and corrupt saves.
+- Played the opening, grain story, shop exchanges, bath endings, street events, fights, saves, map pins and backup transfer. Verified sound output, the mute control, touch targets, camera gestures and the local QR launcher. Portrait runs used WebKit and Chromium at 390 × 844 and 375 × 667 with additional WebKit checks at 393 × 659.
+- A level-17 WebKit save beat the higher-level rival in each district with accelerated combat ticks. The run checked each purse and the resulting XP and coins. Four separate campaign simulations completed 96 stops apiece across both combat styles and choice paths. The accelerated WebKit board run finished all 12 chapters in 3,735 moves with reloads. These are automated playthroughs. Play time varies with route shortcuts, puzzles and fight choices.
+- Reviewing the videos caught the uphill camera clipping into the changing room. Levelled the bath terrace, checked camera clearance against terrain, shortened the indoor camera distance and verified all four rooms at both portrait sizes. Also corrected roof cutaways near Saturn and the Capitol.
+
+### HTTPS recording
+
+The local static build was served over loopback HTTPS. Times measure intervals between active WebGL draws, excluding menus. The [videos and timing data](recordings/) come from Playwright WebKit on this Mac. No physical iPhone was tested. A slow interval can still occur, particularly when a scene resumes after a reload.
+
+| Route | Viewport | Intervals | Average FPS | Median | P95 | Longest | Over 50 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Forum](recordings/forum.webm) | 390 × 844 | 1481 | 60.1 | 17 ms | 18 ms | 64 ms | 1 |
+| [Subura](recordings/subura.webm) | 375 × 667 | 3367 | 60.2 | 17 ms | 18 ms | 68 ms | 1 |
+| [Quay](recordings/quay.webm) | 390 × 844 | 1440 | 59.6 | 17 ms | 18 ms | 115 ms | 2 |
+
+Four of 6,288 intervals exceeded 50 ms. The longest was at the Salt quay. The recordings include reloads and capture overhead.
+
 ## Round 6 · A courier’s first hour
 
 ### Play-test follow-up

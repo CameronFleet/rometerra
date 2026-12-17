@@ -119,9 +119,10 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | `npm run backup` | WebKit save download, restart, import, street withdrawal and second bath ending |
 | `npm run walk` | WebKit shop, bath entry, shortcut, gestures and rival districts |
 | `npm run city` | WebKit pin and reload, meals, kit, pace, touch sizes, rooftop targeting and four interior exchanges |
+| `npm run vaults` | Eight WebKit views of the bath rooms, including checks for blocked light and Lucius’s teal clothing |
 | `npm run tour` | WebKit landmark views from prepared approach positions |
 | `npm run controls` | Chrome world picking, camera and touch controls |
 | `npm run playtest` | Chrome grain story, equipment, reload and restart |
 | `node tests/launch.js` | Phone launcher and QR with a simulated private address, bound only to loopback |
 
-Prefix the atlas, opening, wards, mobile, city, tour, walk, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Normal runs write to the ignored `.playtest` folder.
+Prefix the atlas, vaults, opening, wards, mobile, city, tour, walk, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Normal runs write to the ignored `.playtest` folder.
