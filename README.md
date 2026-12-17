@@ -1,8 +1,10 @@
 # Via Sacra · The Feud
 
-January 49 BC. Word reaches Rome that Caesar has crossed the Rubicon. As Pompey and the consuls leave, two crews claiming the old colours of Clodius and Milo are collecting tolls in the streets. You are Lucius, a courier with a list of households to warn.
+In this Rome of legend the great buildings of many centuries stand together. The story begins in January 49 BC. Word reaches Rome that Caesar has crossed the Rubicon. As Pompey and the consuls leave, two crews claiming the old colours of Clodius and Milo are collecting tolls in the streets. You are Lucius, a courier with a list of households to warn.
 
 <img src="screenshots/opening-title.png" width="245" alt="The city on 17 January"> <img src="screenshots/phone-hit.png" width="245" alt="A street encounter"> <img src="screenshots/phone-caldarium.png" width="245" alt="Inside the hot room">
+
+<img src="screenshots/atlas-colosseum.png" width="245" alt="The imperial box and banked seating"> <img src="screenshots/atlas-diocletian.png" width="245" alt="Diocletian’s blue and gold vaults"> <img src="screenshots/atlas-caracalla.png" width="245" alt="The drum of the rotunda at Caracalla">
 
 ## Play on iPhone
 
@@ -38,7 +40,7 @@ The HTTPS address will have separate storage. Use **Settings → Backup to file*
 
 Drag to orbit or change the camera height. Pinch inward for a rooftop view. **Settings** has a one-handed zoom slider and a camera reset. You can also change text size, reduce motion or adjust volume. Tap Begin or Continue to start the original synthesised score, street ambience and effects. Hold a person, supply, landmark or rival to examine it. Short taps show a pulse. Supported browsers can also vibrate. Touch actions work without vibration on iPhone.
 
-Tap the rectangular minimap or **Settings → Map**. Drag the chart, pinch or use + and −, or hit the house to frame Rome. Tap a pin and confirm a destination, tap open ground to walk, or scroll to the named routes. Choose Places for the current quest and landmarks, People for contacts, Trade for the bank and shops, Supplies for gathering and crafting, Voices for local histories and Rivals for the fighting districts. Zoom in to separate nearby pins. On long trips **Skip ahead** takes you to the final stretch. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
+Tap the rectangular minimap or **Settings → Map**. Drag the chart, pinch or use + and −, or hit the house to frame Rome. Tap a pin and confirm a destination, tap open ground to walk, or scroll to the named routes. Choose Places for the current quest and landmarks, People for contacts, Trade for the bank and shops, Supplies for gathering and crafting, Voices for local histories and Rivals for the fighting districts. **Regions** takes you to each of the fourteen neighbourhoods on the coloured plan. **Gates** lists Aurelian entrances. **Index** includes the small numbered monuments, fields and shrines. Zoom in to separate nearby pins. On long trips **Skip ahead** takes you to the final stretch. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
 
 Tap the location at top left for Skills and the quest title for the Journal. The three bottom tabs are Inventory, Equipment and Settings. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
 
@@ -47,10 +49,10 @@ Tap the location at top left for Skills and the quest title for the Journal. The
 <img src="screenshots/atlas-map.png" width="245" alt="Districts and routes"> <img src="screenshots/atlas-inventory.png" width="245" alt="The thirty-slot bag"> <img src="screenshots/atlas-equipment.png" width="245" alt="Nine equipment slots">
 
 - **Inventory** holds 30 slots including money, upgrades and worn gear. Staples stack. Each feast, care kit, sailcloth, painted vase and piece of equipment takes its own slot. Hold an item to examine it, or tap it for the same details and actions. **Drop one** discards a unit. **Undo drop** is available until you leave the grid.
-- Select **Bank** to walk to the argentarius in the Forum. Store or withdraw goods there for free. New goods that won’t fit go there automatically, including excess items from older saves. Worn gear stays with you.
+- Select **Bank** to walk to the argentarius in the Forum. Store or withdraw goods there for free. New goods that won’t fit go there automatically, including excess items from older saves. You can also store unworn equipment. It remains yours and stays out of Equip best until you take it back.
 - **Inventory → Eat** prepares up to 12 extra HP for the next brawl. A stronger meal replaces an earlier bonus. During a street fight, **Eat** heals with spare food or medicine. Required dispatch items are protected from eating and local exchanges.
 - **Inventory → item → Pin** puts a shortcut in the bag. Use it for a recipe, a delivery or a meal. If you run out, it leads back to the source. **Settings** lets you switch running and walking. The pin and pace survive a reload.
-- Walk into any of 651 neighbourhood buildings. In addition to 230 shops, look for **CAUPONA** for stew, **INSVLA** to give a linen band for 12 Oratory XP, **DOMVS** to deliver a painted vase for 52 denarii and **AEDES** to offer an oil lamp. The temple’s laurel token gives one extra item on each of the next eight harvests. At starting prices, a loaf costs two asses and fish stew five. Sixteen asses make one denarius. The Tyrian mantle earns one more denarius on fine crafts sold to Titus. Bread and stew are everyday goods.
+- Walk into any of 963 neighbourhood buildings. In addition to 333 shops, look for **CAUPONA** for stew, **INSVLA** to give a linen band for 12 Oratory XP, **DOMVS** to deliver a painted vase for 52 denarii and **AEDES** to offer an oil lamp. The temple’s laurel token gives one extra item on each of the next eight harvests. At starting prices, a loaf costs two asses and fish stew five. Sixteen asses make one denarius. The Tyrian mantle earns one more denarius on fine crafts sold to Titus. Bread and stew are everyday goods.
 
 <img src="screenshots/phone-roofs-forum.png" width="245" alt="Forum and rooftops"> <img src="screenshots/phone-roofs-subura.png" width="245" alt="Subura from above"> <img src="screenshots/phone-temple.png" width="245" alt="An oil lamp offering">
 
@@ -69,8 +71,11 @@ Choose **Map → Rivals** or **Equipment → Find rivals**. A name and level app
 | Janiculum pass | Hill bandits | 12–13 | Iron pugio, painted parma |
 | Appian tombs | Gladiators | 14–15 | Hispanic sword, oval scutum |
 | Caelian school | Champions | 16–17 | Hispanic sword, lorica hamata |
+| Flavian sand | Retiarii | 18–19 | Arena trident, lorica hamata |
+| Praetorian drill | Praetorians | 20–21 | Arena trident, Praetorian cuirass |
+| Aurelian frontier | Centurions | 22–23 | Eagle signet, Praetorian cuirass |
 
-Tap the purse on the ground to take its contents. The first win guarantees equipment. The first two purses also contain bread. After that, purses have a 60% chance of coins alone, 32% of coins and local kit, and 8% of coins and kit from the next tier, capped at the Caelian school. Duplicates convert to five extra denarii. The opponent returns 30 seconds after collection.
+Tap the purse on the ground to take its contents. The first win guarantees equipment. The first two purses also contain bread. After that, purses have a 60% chance of coins alone, 32% of coins and local kit, and 8% of coins and kit from the next tier, capped at the Aurelian frontier. Duplicates convert to five extra denarii. The opponent returns 30 seconds after collection.
 
 **Equipment** shows Lucius wearing his kit and totals for accuracy, defence, maximum hit and health. Tap a slot to change or remove an item, or **Equip best** to fill each slot. Gear affects free-roam and campaign street fights. Titus sells additional pieces and upgrades. A big gap between the rival’s level and your Brawling skill gives the rival an advantage.
 
@@ -82,7 +87,7 @@ Nine skills gain experience from use. Harvest speeds gathering. Cooking, Pottery
 
 Open **Journal → Courier posts** to see each chapter’s rewards. After every eight dispatches you can open another post if you meet the listed skill requirement and pay the fee (45 to 265 denarii). Pick up supplies or kit and use **Ride** to return to that district. All districts are open on foot from the start.
 
-**Journal → Witnesses of Rome** leads to 39 new places. On the first visit, hear a local voice and earn 8 Oratory XP and six denarii, plus 30 denarii every fourth visit.
+**Journal → Witnesses of Rome** leads to 101 places. On the first visit, hear a local voice and earn 8 Oratory XP and six denarii, plus 30 denarii every fourth visit.
 
 Watch for **Join** over small groups on the street. Help with a spilled load, an auction, a lost message, a disputed purse, a fire or a funeral. Tap the marks in the order given, then decide who should benefit. Every third completed event pays another 15 denarii.
 
@@ -94,9 +99,9 @@ The game saves on the device after actions and on hiding the tab. Use one tab at
 
 ## History and scope
 
-The journal includes **History**. The flight from Rome is real. The rival crews are fictional successors to the factions of 52 BC. Clodius was dead and Milo in exile by the time of the game. The street contracts, families, routes, choice of colours and grain conspiracy are invented. The map compresses hills and streets. Building shapes, scenery and prices are artistic interpretations. The new district monuments are exterior encounters. Neighbourhood interiors reuse a small family of designs. Pedestrians, carts and animals choose new routes and pauses as they go. Streets can be retraced and the six kinds of event recur. The bath is an imagined neighbourhood establishment inspired by Republican Pompeii, with exaggerated vaults for dramatic effect. The four-room investigation sets one route through it. Most historical figures are glimpsed through the neighbours’ reports.
+The journal includes **History**. The flight from Rome is real. The rival crews are fictional successors to the factions of 52 BC. Clodius was dead and Milo in exile by the time of the game. The street contracts, families, routes, choice of colours and grain conspiracy are invented. The map compresses hills and streets. Building shapes, scenery and prices are artistic interpretations. The arena and great baths, the Pantheon, imperial courts and other venues open as you walk in. At the imperial baths Lucius prepares six extra HP for the next fight, unless he already has a stronger bonus. The separate Balneum has the four-room investigation. Small sites may have a statue, fountain or arch. Some district landmarks remain exterior visits. Neighbourhood interiors reuse a small family of designs. Pedestrians, carts and animals choose new routes and pauses as they go. Streets can be retraced and the six kinds of event recur. The bath is an imagined neighbourhood establishment inspired by Republican Pompeii, with exaggerated vaults for dramatic effect. The four-room investigation sets one route through it. Most historical figures are glimpsed through the neighbours’ reports.
 
-The 1,630 × 1,480 world covers about 23 times the previous area. See the [district plan](SECTIONS.md), [scored alignment checks and map credits](FIDELITY.md), [Republican comparison](screenshots/compare-republic.png) and [extent comparison](screenshots/compare-extent.png). The AWMC reference informs the geography, while the imperial map sets the outer extent. Neither scan is a game asset.
+The 2,760 × 2,194 world follows the supplied coloured **ROMA** plan, including the imperial buildings, all fourteen regions and the Aurelian circuit. Walking coordinates, cutaway buildings, the relief surface and map use the same north-up projection. The [district plan](SECTIONS.md), [294-point checklist](FIDELITY.md) and [native-scale comparison](screenshots/compare-imperial.png) document the layout and its limits. The scan is only used in the comparison. The previous round’s Republican and extent comparisons are historical snapshots.
 
 See [PLAN.md](PLAN.md) for sources, [CHANGELOG.md](CHANGELOG.md) for measurements and [screenshots](screenshots/) for captures with spoilers. Art, writing and sound cues were created for this game. Cinzel Latin is bundled from @fontsource/cinzel under the [SIL Open Font License](Cinzel-LICENSE.txt). Three.js, Playwright and qrcode-terminal are pinned in the lockfile.
 
@@ -107,15 +112,15 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | Command | Checks |
 | --- | --- |
 | `npm test` | Rules, reachability, migration, battle and puzzle outcomes |
-| `npm run atlas` | WebKit map pin, grid, examination, drop and undo, equipment, deposits, reload and four districts |
-| `npm run rivals` | WebKit high-level fighter against the stronger rival in all nine zones with accelerated ticks |
+| `npm run atlas` | WebKit map pin, grid, examination, drop and undo, equipment, deposits of kit and goods, reload, 25 locations and three index layers |
+| `npm run rivals` | WebKit high-level fighter against the stronger rival in all twelve zones with accelerated ticks |
 | `npm run fidelity` | Recalculate the registration checklist |
-| `CAPTURE=1 node tests/compare.js` | Render the game map next to each local reference plate |
+| `CAPTURE=1 node tests/compare.js` | Render the game map beside the coloured ROMA plan |
 | `npm run opening` | WebKit first visit, bread guidance, handover and Continue at 393 × 659 |
 | `npm run wards` | WebKit audio signal and mute, settings, courier post, ride, random interaction and reload |
 | `npm run mobile` | Normal-speed WebKit and Chromium portrait touch journeys |
 | `npm run long` | Four full rules simulations across both combat styles and a full accelerated WebKit board journey |
-| `npm run record` | Build, serve dist on loopback HTTPS with a temporary OpenSSL certificate, record three WebKit videos and measure frame intervals |
+| `npm run record` | Build, serve dist on loopback HTTPS with a temporary OpenSSL certificate, record four WebKit videos and measure frame intervals |
 | `npm run backup` | WebKit save download, restart, import, street withdrawal and second bath ending |
 | `npm run walk` | WebKit shop, bath entry, shortcut, gestures and rival districts |
 | `npm run city` | WebKit pin and reload, meals, kit, pace, touch sizes, rooftop targeting and four interior exchanges |

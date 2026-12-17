@@ -1,38 +1,50 @@
 {
+  "imperial": {
+    "width": 393,
+    "height": 659,
+    "intervals": 1767,
+    "seconds": 29.4,
+    "meanFPS": 60.1,
+    "medianMS": 17,
+    "p95MS": 19,
+    "p99MS": 25,
+    "maxMS": 125,
+    "over50MS": 1
+  },
   "forum": {
     "width": 390,
     "height": 844,
-    "intervals": 1481,
-    "seconds": 24.7,
-    "meanFPS": 60.1,
+    "intervals": 1946,
+    "seconds": 32.5,
+    "meanFPS": 59.8,
     "medianMS": 17,
     "p95MS": 18,
-    "p99MS": 22,
-    "maxMS": 64,
+    "p99MS": 21,
+    "maxMS": 178,
     "over50MS": 1
   },
   "subura": {
     "width": 375,
     "height": 667,
-    "intervals": 3367,
-    "seconds": 56,
-    "meanFPS": 60.2,
+    "intervals": 4222,
+    "seconds": 70.3,
+    "meanFPS": 60,
     "medianMS": 17,
-    "p95MS": 18,
-    "p99MS": 20,
-    "maxMS": 68,
+    "p95MS": 19,
+    "p99MS": 23,
+    "maxMS": 190,
     "over50MS": 1
   },
   "quay": {
     "width": 390,
     "height": 844,
-    "intervals": 1440,
-    "seconds": 24.1,
-    "meanFPS": 59.6,
+    "intervals": 1901,
+    "seconds": 31.7,
+    "meanFPS": 59.9,
     "medianMS": 17,
-    "p95MS": 18,
-    "p99MS": 20,
-    "maxMS": 115,
-    "over50MS": 2
+    "p95MS": 19,
+    "p99MS": 23,
+    "maxMS": 77,
+    "over50MS": 1
   }
 }

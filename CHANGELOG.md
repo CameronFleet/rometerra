@@ -1,5 +1,15 @@
 # Via Sacra · 17 December 2026
 
+## Round 8 · Rome of legend
+
+The coloured German ROMA plan replaces the earlier base map. Four regional builds came together on local branches. Their painted architecture shares one system for doors, furnishings, visitors, entry routes and cutaway views. The story still follows the January 49 BC flight from Rome. History explains why later monuments are present.
+
+- [Comparison](screenshots/compare-imperial.png) and [feature audit](FIDELITY.md) cover the whole plate. **289/294 (98.30%)** passed. The two basilicas and Curia in the Forum are displaced to fit the quest streets. At Ceres and Caesar’s gardens the destination or approach is outside tolerance. Small sites are scored for position and access, and may be represented by a sculpture or arch.
+- Built terraces to stop floors swallowing figures, kept mosaics visible while turning through walls, corrected the Aqua Virgo, scaled up the Circus and Castra, and reserved clear bridgeheads. Removed a coordinate collision that could make two distant shops share stock.
+- The 33 rules checks include 150 named destinations, 963 ordinary doors, terrain and approach checks at 69 imperial-plan buildings and precincts, bank storage, combat and migration. Four campaign simulations reached both outcomes in both combat modes. The accelerated WebKit journey completed 96 stops and 3,735 moves.
+- Tested normal-speed portrait touch in Playwright WebKit and Chromium at 390 × 844 and 375 × 667. Tested map layers, storage, gear, the level 1–23 ladder, free walking, interiors, audio, saves and the bread quest. The rival test uses a trained fighter and accelerated ticks.
+- [Four HTTPS recordings](recordings/) from local static builds cover the street fight, bath investigation, quay and a tour of the arena and both imperial baths. [Frame data](recordings/timing.json) measures intervals between game draws in active scenes after warm-up. The median was 17 ms and the 95th percentile was 18–19 ms. Each run included one interval above 50 ms. Peak measured gaps ranged from 77 to 190 ms, including first frames after reload and a long trip. Initial loading and menu time are outside the rate estimate. WebKit viewport testing cannot establish physical iPhone performance.
+
 ## Round 7 · Across the Tiber
 
 Four local district branches supplied 39 architectural commissions. The joined world runs from the Vatican plain to the eastern suburbs and from the northern orchards to the Via Appia. It spans 1,630 × 1,480 units. The old bounds were 275 × 375. The [district plan](SECTIONS.md) describes the division of work and the [map audit](FIDELITY.md) records 82 of 84 successful checks against hand-read features. The Forum’s two basilicas retain east-west axes.
