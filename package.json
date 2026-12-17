@@ -20,7 +20,8 @@
     "opening": "node tests/opening.js",
     "wards": "node tests/wards.js",
     "atlas": "node tests/atlas.js",
-    "fidelity": "node tests/fidelity.js"
+    "fidelity": "node tests/fidelity.js",
+    "rivals": "node tests/rivals.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",
