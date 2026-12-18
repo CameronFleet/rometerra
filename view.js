@@ -238,10 +238,16 @@ export function createView(canvas, state) {
       }
     }
   }
+  let finishFrame = null
   let initial = true,
     vista = null
   function render(p, path, selected, work, t, dt, target, enemy) {
     const fight = target !== null ? state.watch.board : null
+    if (finishFrame) {
+      finishFrame.left -= dt
+      if (finishFrame.left <= 0 || path.length || fight || initial) finishFrame = null
+    }
+    const opponent = enemy || finishFrame?.e
     const still = document.body.classList.contains('still')
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
@@ -276,7 +282,8 @@ export function createView(canvas, state) {
       : fight || enemy
         ? 21
         : 144
-    range += (Math.min(zoom, cap) - range) * ease
+    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : Math.min(zoom, cap)
+    range += (wanted - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
@@ -298,6 +305,11 @@ export function createView(canvas, state) {
     )
     look.y += elevation(look.x, look.z)
     if (!inside && vista?.ahead) look.z -= vista.ahead
+    if (opponent && !inside) {
+      const weight = 0.54 * (1 - T.MathUtils.smoothstep(zoom, 15, 24))
+      look.x += (opponent.x - p.x) * weight
+      look.z += (opponent.z - p.z) * weight
+    }
     if (fight)
       for (const e of fight.foes) {
         if (e.hp) {
@@ -441,7 +453,7 @@ export function createView(canvas, state) {
     const marker = 1 + wide * 2.6
     halo.scale.setScalar(marker)
     border.scale.setScalar(marker)
-    const aim = path[0] || work || enemy || fight?.foes[target]
+    const aim = path[0] || work || opponent || fight?.foes[target]
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
@@ -518,7 +530,7 @@ export function createView(canvas, state) {
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
       animate(a, t + s.x, dt, walking)
     }
-    life.update(p, t, dt, !!(fight || enemy), state.bath.step === 4)
+    life.update(p, t, dt, !!(fight || enemy), state.bath.step === 4, eye)
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
@@ -545,6 +557,7 @@ export function createView(canvas, state) {
     },
     punch(i, attack, damage, lethal = false) {
       const a = locals[i]
+      if (attack && lethal) finishFrame = { left: 1.2, e: turf[i] }
       strikePose(attack ? hero : a, attack ? a : hero, damage, lethal)
     },
     blow(from, to, damage, lethal = false) {

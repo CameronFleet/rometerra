@@ -1,3 +1,4 @@
+import { elevation } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
@@ -1397,11 +1398,16 @@ function monument(scene, o, cut, picks) {
     if (!door) {
       for (const side of [-1, 1])
         for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
-          const u = side * (2.5 + (i % 2) * 1.75),
-            v = d * (0.18 - i * 0.1)
+          const arena = style === 'colosseum'
+          const u = side * (arena ? 10 + i * 2 : 2.5 + (i % 2) * 1.75),
+            v = arena ? [-13, -10, 6, 9][i] : d * (0.18 - i * 0.1)
           const q = globalPoint(o, u, v)
           if (!walkable(q.x, q.z)) continue
-          const job = ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
+          const job = arena
+            ? i === 0
+              ? 'soldier'
+              : 'arena'
+            : ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
           const a = person(job)
           a.g.position.set(u, 0.23, v)
           a.g.rotation.y = -side * (1.18 + 0.17 * i)
@@ -2126,10 +2132,26 @@ function streetLife(scene, lanes) {
     }),
   )
   let clearance = 0
-  function update(p, t, dt, fighting, warned) {
+  const loc = new T.Vector3()
+  function update(p, t, dt, fighting, warned, eye) {
+    const dx = eye.x - p.x,
+      dz = eye.z - p.z,
+      range = Math.hypot(dx, dz)
+    const intercept = (x, z) => {
+      const along = ((x - p.x) * dx + (z - p.z) * dz) / range
+      const side = Math.abs((x - p.x) * dz - (z - p.z) * dx) / range
+      return (
+        along > 0 &&
+        along < range + 0.6 &&
+        side < 0.94 &&
+        ((eye.y - elevation(p.x, p.z) - 1.3) * along) / range < 1.35
+      )
+    }
     for (const mark of chalk) mark.visible = warned
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
+      a.body.getWorldPosition(loc)
+      a.body.visible = !intercept(loc.x, loc.z)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
       a.body.rotation.y = 0.26 * Math.sin(u * 0.5)
@@ -2162,6 +2184,7 @@ function streetLife(scene, lanes) {
         const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69, 82))
         a.g.scale.setScalar(size)
         a.g.position.set(x + step * (x - p.x), 0.067, z + step * (z - p.z))
+        if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = q.yaw
         q.phase += dt * 7.4 * q.speed
         const stride = Math.sin(q.phase) * 0.51 * q.speed
