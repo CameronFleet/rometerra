@@ -121,6 +121,9 @@ export function replaceSave(s, incoming) {
     'parked',
     'radar',
     'mapZoom',
+    'uiScale',
+    'dock',
+    'dockTab',
     'intro',
     'issued',
     'graduate',
@@ -140,6 +143,10 @@ export function restore(raw, fallback = fresh()) {
     }
     if (s.radar != null && !count(s.radar)) delete s.radar
     if (s.mapZoom != null && !(Number.isFinite(s.mapZoom) && s.mapZoom >= 0.32 && s.mapZoom <= 2.6)) delete s.mapZoom
+    // Round 12 desktop preferences: UI scale (90-150, 100 = Auto), docked panel and its tab.
+    if (s.uiScale != null && !(Number.isFinite(s.uiScale) && s.uiScale >= 90 && s.uiScale <= 150)) delete s.uiScale
+    if (s.dock != null && typeof s.dock !== 'boolean') delete s.dock
+    if (s.dockTab != null && !['Inventory', 'Equipment', 'Skills', 'Journal'].includes(s.dockTab)) delete s.dockTab
     if (s.version === 1) {
       s.version = 2
       s.watch = fresh().watch

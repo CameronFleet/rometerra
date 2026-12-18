@@ -1,0 +1,268 @@
+/* Round 12: laptop and desktop layout. Everything here is scoped to body.desk,
+   which main.js sets only for wide windows with a mouse or trackpad
+   (desktop.js deskQuery), so phones keep their layout exactly.
+   --ui is the UI scale (auto from the window, nudged in Settings). Zoomed
+   elements scale their own insets too, so anchored clusters grow together. */
+#dock {
+  display: none;
+}
+body.desk :is(header, #health, #place, #trail, nav, #notice, #progress, #repeat, #counter, #fieldEat, #warning, #stamp, #dispatch, #dock),
+body.desk #veil section:not(.wide) {
+  zoom: var(--ui);
+}
+body.desk #veil section:not(.wide) {
+  max-height: calc(var(--vh) / var(--ui) - 48px);
+}
+body.desk #veil.context section {
+  max-height: min(calc(var(--vh) * 0.44 / var(--ui)), 380px);
+}
+body.desk #veil section.wide {
+  width: min(92vw, 760px);
+  max-height: calc(var(--vh) - 40px);
+}
+/* The minimap itself is sized in JS (radar width x --ui) so its pointer maths
+   stays in plain pixels. Its buttons zoom and undo the zoom on their insets. */
+body.desk #cog {
+  zoom: var(--ui);
+  right: calc(12px / var(--ui));
+  top: calc((var(--top) + var(--mapH)) / var(--ui) + 4px);
+}
+body.desk #expand {
+  zoom: var(--ui);
+  right: calc(6px / var(--ui));
+  top: calc(var(--top) / var(--ui));
+}
+body.desk #mapZoom {
+  zoom: var(--ui);
+  right: calc(12px / var(--ui) + 48px);
+  top: calc((var(--top) + var(--mapH)) / var(--ui) + 9px);
+}
+
+/* Pointer affordances */
+body.desk :is(button, [data-act], [data-go], [data-open], #radar, #bearing, summary, select, input[type='range']):not(:disabled) {
+  cursor: pointer;
+}
+body.desk button:not(:disabled):hover {
+  filter: brightness(1.16);
+}
+body.desk :is(nav button, #dock .tabs button):hover {
+  background: #ffffff1a;
+}
+body.desk :is(.satchel button, .doll button, .skills button):not(:disabled):hover {
+  outline: 2px solid #e9b677;
+  outline-offset: -2px;
+}
+body.desk button:focus-visible {
+  outline: 2px solid #ffd27a;
+  outline-offset: 2px;
+}
+
+/* Tooltips with key hints (HUD icons). Native title tooltips are too slow. */
+body.desk :is(nav button, #dock .tabs button, #mapZoom button, #profile, #quest) {
+  position: relative;
+}
+body.desk [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  translate: -50%;
+  white-space: nowrap;
+  font: 600 12px/1.2 system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffe7a9;
+  background: #1b130fef;
+  border: 1px solid #e9b67788;
+  border-radius: 8px;
+  padding: 5px 9px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 30;
+}
+body.desk [data-tip]:hover::after {
+  opacity: 1;
+  transition-delay: 0.25s;
+}
+body.desk :is(#cog, #expand, #profile, #mapZoom button)::after {
+  bottom: auto;
+  top: calc(100% + 7px);
+}
+body.desk #cog::after,
+body.desk #expand::after {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+body.desk #profile::after {
+  left: 0;
+  translate: none;
+}
+body.desk #dock .tabs button::after {
+  bottom: auto;
+  top: calc(100% + 7px);
+}
+
+/* Keys overlay */
+.keyhelp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 18px;
+  margin: 4px 0 12px;
+}
+.keyhelp div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  padding: 3px 0;
+  border-bottom: 1px solid #ffffff14;
+}
+.keyhelp kbd {
+  font: 600 12px/1 ui-monospace, Menlo, monospace;
+  color: #ffe7a9;
+  background: #2a1d16;
+  border: 1px solid #e9b67777;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+#veil section[data-page='keys'] {
+  width: min(94vw, 600px);
+}
+body.desk #veil section[data-page='keys'] {
+  width: min(calc(var(--vw) / var(--ui) - 40px), 600px);
+}
+#uiScaleOut {
+  min-width: 3.2em;
+  display: inline-block;
+  text-align: right;
+  color: #ffc684;
+}
+
+/* Docked side panel (desktop only). Insets are in zoomed units. */
+body.docked #dock {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  width: 304px;
+  height: min(600px, calc((var(--vh) - var(--top) - var(--mapH) - 66px * var(--ui)) / var(--ui)));
+  z-index: 3;
+  border-radius: 20px;
+  background: #141e26f2;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px #0006;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #f5f6f8;
+}
+body.docked #dock.folded {
+  height: auto;
+}
+body.docked #dock.folded section {
+  display: none;
+}
+body:is(.opening, .flying, .duel).docked #dock {
+  display: none;
+}
+#dock .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 36px;
+  gap: 2px;
+  padding: 5px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#dock .tabs button {
+  height: 40px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#dock .tabs button svg {
+  width: 26px;
+  height: 26px;
+}
+#dock .tabs button[aria-selected='true'] {
+  background: #ffffff1f;
+  box-shadow: inset 0 -2px 0 var(--gold, #e9b677);
+}
+#dock .tabs .fold span {
+  color: #ffe7a9;
+  font-size: 16px;
+  transition: rotate 0.15s;
+}
+#dock.folded .tabs .fold span {
+  rotate: 180deg;
+}
+#dock section {
+  position: static;
+  width: auto;
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px 14px;
+  border: 0;
+  border-radius: 0 0 20px 20px;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#dock section h1 {
+  font-size: 17px;
+  margin: 2px 0 8px;
+}
+#dock .satchel {
+  gap: 4px;
+}
+#dock .actions {
+  flex-wrap: wrap;
+}
+/* The tab bar is replaced by the panel; keep the quest card clear of it. */
+body.docked nav {
+  display: none;
+}
+body.docked :is(#trail, #notice, #progress, #repeat, #counter) {
+  left: calc(var(--vw) / 2 / var(--ui) - 164px);
+}
+body.docked #trail {
+  bottom: calc(var(--safe) + 14px);
+}
+body.docked #fieldEat {
+  right: 328px;
+}
+/* Lift hovered minimap buttons above the dock so their tooltips show. */
+body.desk :is(#cog, #expand, #mapZoom):hover {
+  z-index: 10;
+}
+/* Modals centre in the street area, beside the docked panel. */
+body.docked #veil {
+  padding-right: calc(328px * var(--ui));
+  box-sizing: border-box;
+}
+/* The docked inventory's actions stay in view; the grid scrolls under them. */
+#dock .carry > .actions:last-child,
+#dock .carry .actions:last-of-type {
+  position: sticky;
+  bottom: -14px;
+  margin: 8px -12px -14px;
+  padding: 8px 12px 12px;
+  background: #141e26f7;
+  border-top: 1px solid var(--line);
+  z-index: 1;
+}
+#dock .carry > small {
+  font-size: 11px;
+  opacity: 0.8;
+}

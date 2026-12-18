@@ -83,8 +83,8 @@ try {
   await visit(2)
   await key('j')
   await shot('03-journal')
+  // Round 12: Esc with nothing open shows Settings (the journal is docked).
   await key('Escape')
-  await key('o')
   await page.selectOption('#motion', 'on')
   await key('Escape')
   await harvest('grain', 'grain')

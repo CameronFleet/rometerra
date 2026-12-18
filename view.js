@@ -808,6 +808,16 @@ export function createView(canvas, state) {
     get yaw() {
       return yaw
     },
+    // Slide the picture left by px so the player stays centred in the part of
+    // the window not covered by the desktop side panel (0 = centred as before).
+    shift(px) {
+      if (px > 0) camera.setViewOffset(innerWidth, innerHeight, px, 0, innerWidth, innerHeight)
+      else camera.clearViewOffset()
+    },
+    // The eased camera heading actually on screen (keyboard walking follows it).
+    get bearing() {
+      return bearing
+    },
     orbit(dx, dy = 0) {
       vista = null
       yaw -= dx * 0.006

@@ -16,7 +16,8 @@ import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
 import { carried, unworn, slots, lootNames, equipment, equip } from './kit.js'
 import { field } from './field.js'
-import { districts, zones, zoneAt, shopAt, shops } from './world.js'
+import { districts, zones, zoneAt, shopAt, shops, walkable, turf } from './world.js'
+import { deskQuery, uiScale, heading, step, panelKeys, moveKeys, lookKeys, typing, hints, keyRows } from './desktop.js'
 import { baths, clues } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
@@ -102,6 +103,26 @@ function accessibility() {
   document.body.classList.toggle('still', reduced)
 }
 accessibility()
+// Round 12: laptops and desktops get a scaled HUD, keyboard control and a docked
+// side panel. Phones never match deskQuery, so their layout is untouched.
+const deskMedia = matchMedia(deskQuery),
+  dockTabs = ['Inventory', 'Equipment', 'Skills', 'Journal']
+let desk = false,
+  ui = 1
+const held = new Set() // keys held down for walking, running and the camera
+const docked = () => desk && s.dock !== false
+function layout() {
+  desk = deskMedia.matches
+  ui = desk ? uiScale(innerWidth, innerHeight, s.uiScale) : 1
+  // The docked panel (328) and quest card (392) must sit side by side.
+  if (desk) ui = Math.max(0.9, Math.min(ui, innerWidth / (s.dock !== false ? 740 : 420), innerHeight / 600))
+  document.body.classList.toggle('desk', desk)
+  document.body.classList.toggle('docked', docked())
+  document.body.style.setProperty('--ui', ui)
+  document.body.style.setProperty('--vh', innerHeight + 'px')
+  document.body.style.setProperty('--vw', innerWidth + 'px')
+}
+layout()
 const p = { x: s.x, z: s.z }
 const counter = document.createElement('button')
 counter.id = 'counter'
@@ -290,8 +311,9 @@ const quick = (name, label, action, menu = false) =>
   action +
   '" aria-label="' +
   action +
-  '" title="' +
+  '" data-tip="' +
   label +
+  (hints[action] ? ' (' + hints[action] + ')' : '') +
   '">' +
   die(name) +
   '<span>' +
@@ -312,33 +334,143 @@ document.body.insertAdjacentHTML(
   'beforeend',
   '<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"></button><div id="mapZoom"><button data-z="in" aria-label="Zoom minimap in"><span>+</span></button><button data-z="out" aria-label="Zoom minimap out"><span>−</span></button></div>',
 )
+// Desktop side panel: Inventory, Equipment, Skills and Quests stay open beside
+// the street (RuneScape style). The same pages render here instead of the veil.
+const dock = document.createElement('aside')
+dock.id = 'dock'
+dock.innerHTML =
+  '<div class="tabs" role="tablist">' +
+  [
+    ['bag', 'Inventory', 'Inventory'],
+    ['equip', 'Equipment', 'Equipment'],
+    ['skills', 'Skills', 'Skills'],
+    ['quests', 'Quests', 'Journal'],
+  ]
+    .map(
+      ([glyph, label, name]) =>
+        '<button role="tab" data-dock="' +
+        name +
+        '" aria-label="' +
+        label +
+        '" data-tip="' +
+        label +
+        ' (' +
+        hints[name] +
+        ')">' +
+        die(glyph) +
+        '</button>',
+    )
+    .join('') +
+  '<button class="fold" data-dock="fold" aria-label="Fold panel" data-tip="Fold panel"><span>▾</span></button></div><section class="body"></section>'
+document.body.append(dock)
+const dockBody = dock.querySelector('section')
+let dockPage = s.dockTab || 'Inventory',
+  dockSig = ''
+// What each tab shows, so a refresh only happens when its own content changed
+// (and the Equipment turntable keeps its spin otherwise).
+const dockState = () =>
+  JSON.stringify(
+    {
+      Inventory: () => [s.bag, s.kit, s.gear, s.gold, s.asses, s.meal, s.laurel, s.pin, s.intro, s.bank, !!undoDrop],
+      Equipment: () => [s.kit, s.gear, s.xp.Brawling, s.bag.glandes, s.meal, s.intro],
+      Skills: () => [s.xp, s.intro],
+      Journal: () => [
+        s.step, s.track, s.errand, s.focus, s.parked, s.orders, s.helped, s.posts, s.survey, s.heard,
+        s.tales, s.watch, s.side, s.bath.step, s.intro, s.bag, s.choice, oddJobs(),
+      ],
+    }[dockPage](),
+  )
+let dockAuto = false
+function dockShow(name, title, html, cls) {
+  const y = dockPage === name ? dockBody.scrollTop : 0
+  dockPage = name
+  s.dockTab = name
+  dockBody.className = 'body ' + cls
+  dockBody.dataset.page = name
+  dockBody.innerHTML = '<h1>' + title + '</h1>' + html
+  dockBody.scrollTop = y
+  for (const tab of dock.querySelectorAll('[role=tab]'))
+    tab.setAttribute('aria-selected', String(tab.dataset.dock === name))
+  // Item and slot pop-ups opened from the panel close once it shows the result
+  // (not when the panel merely refreshes in the background).
+  if (!dockAuto && ['itemMenu', 'detail', 'slot', 'skill', ...dockTabs].includes(page)) {
+    const undo = undoDrop
+    close()
+    undoDrop = undo
+  }
+  dockSig = name + dockState()
+}
+function syncDock(force = false) {
+  if (!docked() || !playing || document.body.classList.contains('opening')) return
+  // A folded panel repaints when it is opened again.
+  if (dock.classList.contains('folded')) return (dockSig = '')
+  if (!force && dockSig === dockPage + dockState()) return
+  dockAuto = true
+  try {
+    menu(dockPage, true)
+  } finally {
+    dockAuto = false
+  }
+}
+function dockTab(name, show = false) {
+  if (name === 'fold') {
+    dock.classList.toggle('folded')
+    return sound('tap')
+  }
+  if (!show && dockPage === name && !dock.classList.contains('folded') && dockBody.innerHTML) {
+    // Clicking the open tab folds the panel to its tab strip.
+    dock.classList.add('folded')
+    return
+  }
+  dock.classList.remove('folded')
+  menu(name)
+  sound([392], 0.16)
+}
+for (const [sel, text] of [
+  ['#cog', 'Settings (Esc)'],
+  ['#expand', 'City map (M)'],
+  ['#profile', 'Skills (K)'],
+  ['#quest', 'Quest journal (J)'],
+  ['#mapZoom [data-z="in"]', 'Zoom minimap in'],
+  ['#mapZoom [data-z="out"]', 'Zoom minimap out'],
+  ['#fieldEat', 'Eat (1)'],
+])
+  $(sel).dataset.tip = text
 function sizeMap(n = s.radar) {
-  const width = radarWidth(n, innerWidth, innerHeight)
+  const logical = radarWidth(n, innerWidth / ui, innerHeight / ui),
+    width = Math.round(logical * ui)
   document.body.classList.toggle('bigMap', innerWidth - width < 200)
   document.body.style.setProperty('--mapW', width + 'px')
   document.body.style.setProperty('--mapH', Math.round(width * 0.65) + 'px')
   mini.width = Math.max(480, Math.round(width * 2))
   mini.height = Math.round(mini.width * 0.65)
   if (playing) draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
-  return width
+  return logical
 }
 let grip
 const handle = $('#resize')
 handle.onpointerdown = (e) => {
   handle.setPointerCapture(e.pointerId)
-  grip = { x: e.clientX, y: e.clientY, w: $('#radar').offsetWidth }
+  grip = { x: e.clientX, y: e.clientY, w: $('#radar').offsetWidth / ui }
 }
 handle.onpointermove = (e) => {
   if (!grip || !resizeGesture(e.clientX, e.clientY, grip)) return
-  const dx = grip.x - e.clientX,
-    dy = (e.clientY - grip.y) / 0.65
+  const dx = (grip.x - e.clientX) / ui,
+    dy = (e.clientY - grip.y) / 0.65 / ui
   s.radar = sizeMap(grip.w + (Math.abs(dx) > Math.abs(dy) ? dx : dy))
 }
 handle.onlostpointercapture = () => {
   grip = null
   save()
 }
-window.addEventListener('resize', () => sizeMap())
+function relayout() {
+  const was = docked()
+  layout()
+  sizeMap()
+  if (docked() && (!was || !dockBody.innerHTML)) syncDock(true)
+}
+window.addEventListener('resize', relayout)
+deskMedia.addEventListener?.('change', relayout)
 // Minimap scale, separate from the corner resize: buttons, pinch and wheel set
 // a remembered target, and the loop eases the drawn scale towards it.
 let miniZoom = clampZoom(s.mapZoom ?? 1),
@@ -535,6 +667,12 @@ function currentGoal() {
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
   return (s.bath.inside && clues[s.bath.step]) || tracked
 }
+// The right edge of the street that's not under the docked panel.
+function dockLeft() {
+  if (!docked()) return innerWidth
+  const r = dock.getBoundingClientRect()
+  return r.width ? Math.min(innerWidth, r.left) : innerWidth
+}
 function guidance() {
   const goal = currentGoal(),
     clue = $('#clueRange')
@@ -555,7 +693,8 @@ function guidance() {
   const cx = innerWidth / 2,
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
-  const edge = behind || x < 24 || x > innerWidth - 24 || y < 147 || y > innerHeight - 172
+  const right = dockLeft()
+  const edge = behind || x < 24 || x > right - 24 || y < 147 || y > innerHeight - 172
   marker.classList.toggle('edge', edge)
   marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
@@ -577,7 +716,7 @@ function guidance() {
     const mx = cx,
       my = Math.max(top, Math.min(cy, bottom))
     const scale = Math.min(
-      (cx - 35) / Math.max(0.01, Math.abs(dx)),
+      (dx > 0 ? Math.min(cx, right - cx) - 35 : cx - 35) / Math.max(0.01, Math.abs(dx)),
       (dy < 0 ? my - top : bottom - my) / Math.max(0.01, Math.abs(dy)),
     )
     const u = mx + dx * scale
@@ -699,6 +838,7 @@ function hud() {
       (id) => '<button data-go="' + id + '">' + (id === 'board' ? 'Notices' : sites[id].name) + '</button>',
     )
     .join('')
+  syncDock()
 }
 function log(msg) {
   const el = $('#log')
@@ -798,6 +938,7 @@ const events = streetEvents(s, p, view, { btn, display, travel, change, close, n
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 let undoDrop
 function display(name, title, html, cls = '') {
+  if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
   $('#notice').style.opacity = 0
   if (name !== 'Inventory') undoDrop = null
   const y = page === name ? panel.scrollTop : 0
@@ -829,12 +970,15 @@ function display(name, title, html, cls = '') {
   $('#tip').style.display = 'none'
 }
 function close() {
+  const undo = undoDrop
   undoDrop = null
   page = ''
   veil.classList.remove('context')
   veil.hidden = true
   panel.onclick = null
   person = null
+  // Drop the stale Undo button from the docked inventory (after any restore).
+  if (undo) queueMicrotask(() => syncDock())
 }
 let mapZoom
 function layer(name) {
@@ -960,7 +1104,8 @@ function itemMenu(k, extra) {
     'compact',
   )
 }
-panel.addEventListener('contextmenu', (e) => {
+const pageOf = (el) => (el.closest('#dock') ? dockPage : page)
+for (const root of [panel, dockBody]) root.addEventListener('contextmenu', (e) => {
   const slot = e.target.closest('[data-act^="item "]')
   if (!slot) return
   e.preventDefault()
@@ -1067,22 +1212,22 @@ function slotPage(slot) {
   )
 }
 let pressTimer
-panel.addEventListener('pointerdown', (e) => {
+for (const root of [panel, dockBody]) root.addEventListener('pointerdown', (e) => {
   const target = e.target.closest('[data-act^="item "],[data-act^="skill "]')
   if (!target || e.button !== 0) return
   clearTimeout(pressTimer)
   pressTimer = setTimeout(() => {
-    if (target.isConnected && page === 'Skills') return act(target.dataset.act)
-    if (target.isConnected && page === 'Inventory') {
+    if (target.isConnected && pageOf(target) === 'Skills') return act(target.dataset.act)
+    if (target.isConnected && pageOf(target) === 'Inventory') {
       sound('tap')
       itemMenu(...target.dataset.act.split(' ').slice(1))
     }
   }, 440)
 })
 for (const name of ['pointerup', 'pointercancel', 'scroll', 'pointerleave'])
-  panel.addEventListener(name, () => clearTimeout(pressTimer))
-function menu(name) {
-  const teachingSkills = name === 'Skills' && s.intro === 6
+  for (const root of [panel, dockBody]) root.addEventListener(name, () => clearTimeout(pressTimer))
+function menu(name, auto = false) {
+  const teachingSkills = !auto && name === 'Skills' && s.intro === 6
   if (teachingSkills) teach('skills')
   if (name === 'Inventory') {
     display(
@@ -1092,7 +1237,7 @@ function menu(name) {
         (s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
           ? btn('Eat a practice ration', 'practiceFood', true)
           : '') +
-        grid(s, btn) +
+        (desk ? grid(s, btn).replace('Hold for actions', 'Right-click or hold for actions') : grid(s, btn)) +
         (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
         (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
       'carry',
@@ -1145,14 +1290,14 @@ function menu(name) {
       'school',
     )
     if (teachingSkills) {
-      const bar = panel.querySelector('[data-act="skill Brawling"] .bar i')
+      const bar = (docked() ? dockBody : panel).querySelector('[data-act="skill Brawling"] .bar i')
       if (!document.body.classList.contains('still'))
         bar?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
           duration: 1250,
           easing: 'ease-out',
         })
     }
-    newLevels.clear()
+    if (!auto) newLevels.clear()
   } else if (name === 'Map') {
     display(
       name,
@@ -1162,7 +1307,7 @@ function menu(name) {
     )
     layer('Places')
   } else if (name === 'Journal') {
-    teach('journal')
+    if (!auto) teach('journal')
     const journal = listQuests(
       s,
       btn,
@@ -1269,7 +1414,7 @@ function menu(name) {
         btn('Skill editor', 'levels') +
         '</div></details>' +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -1566,6 +1711,8 @@ function stop() {
 function travel(dest, key = null) {
   close()
   stop()
+  // A click or E hands control to the route until the keys are pressed again.
+  for (const k of 'wasd') held.delete(k)
   if (!dest) return
   planned = key
   const steps = journey(p, dest, view.yaw)
@@ -1875,7 +2022,7 @@ function act(value) {
       },
     })
   }
-  if (a === 'recover' && undoDrop && page === 'Inventory') {
+  if (a === 'recover' && undoDrop && (page === 'Inventory' || (docked() && dockPage === 'Inventory'))) {
     const { id, worn, k, n } = undoDrop
     if (pickup(s, id, n) && worn) equip(s.kit, k)
     undoDrop = null
@@ -2233,8 +2380,14 @@ document.addEventListener('click', (e) => {
     save()
     return
   }
+  if (b.dataset.dock) return dockTab(b.dataset.dock)
+  if (b.dataset.open && docked() && dockTabs.includes(b.dataset.open)) {
+    if (page) close()
+    dockTab(b.dataset.open, true)
+    return sound([392], 0.16)
+  }
   if (b.dataset.open) {
-    stop()
+    if (!(docked() && dockTabs.includes(b.dataset.open))) stop()
     menu(b.dataset.open)
     sound([392], 0.16)
   }
@@ -2401,29 +2554,155 @@ canvas.onwheel = (e) => {
   e.preventDefault()
   view.zoom(e.deltaY * 0.018)
 }
+// Keyboard: WASD walks, arrows turn and tilt the camera, letters open panels.
+let steering = false,
+  steerSpeed = 0
+const steerAim = []
+const blocking = () => !!page && (!veil.classList.contains('context') || panel.classList.contains('speech'))
+function keysHelp() {
+  display(
+    'keys',
+    'Keys',
+    '<div class="keyhelp">' +
+      keyRows.map(([what, key]) => '<div><span>' + what + '</span><kbd>' + key + '</kbd></div>').join('') +
+      '</div><small>Click to walk and drag to orbit as before. Right-drag also orbits.</small>',
+    'keys',
+  )
+}
+function interact() {
+  if (s.bath.inside) return notify('Click a niche beside you to search it')
+  const near = (list, r) =>
+    list.filter((q) => distance(p, q) < r).sort((a, b) => distance(p, a) - distance(p, b))[0]
+  // People first, then dropped goods, then stalls and workplaces.
+  const person = near(
+    nodes.filter((q) => q.id && sites[q.id] && ['talk', 'voice', 'trade'].includes(q.type)),
+    9,
+  )
+  if (person) return travel(sites[person.id])
+  const pile = near(s.ground || [], 4)
+  if (pile) return act('pickup ' + pile.id)
+  const place = near(
+    nodes.filter((q) => q.id && sites[q.id]),
+    6,
+  )
+  if (place) return travel(sites[place.id])
+  // Shop counters cost money, so they stay a deliberate click.
+  notify(counter.hidden ? 'Nobody close enough · walk nearer and press E' : 'Click ' + counter.textContent)
+}
+function targetRival() {
+  const list = turf
+    .map((e, i) => [e, i])
+    .filter(([e]) => distance(p, e) < 45 && !s.kit.fallen[e.key])
+    .sort((a, b) => distance(p, a[0]) - distance(p, b[0]))
+  if (!list.length) return notify('No rivals nearby · Map → Rivals')
+  const now = list.findIndex(([e]) => e === patrol.target)
+  act('target ' + list[(now + 1) % list.length][1])
+}
+addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()))
+addEventListener('blur', () => held.clear())
+document.addEventListener('contextmenu', (e) => {
+  if (desk && !typing(e.target) && !e.target.closest('a')) e.preventDefault()
+})
 addEventListener('keydown', (e) => {
-  if (!playing || e.target.matches('input,select')) return
+  if (!playing || typing(e.target)) return
   if (e.metaKey || e.ctrlKey || e.altKey) return
-  const k = e.key.toUpperCase(),
-    i = keys.indexOf(k)
-  if (duel.active() && k !== 'ESCAPE') return
-  if (k === ' ' && repeat && !page) {
-    e.preventDefault()
-    act('again')
-  } else if (k === 'ESCAPE') {
+  // Flyovers handle their own Escape (skip).
+  if (document.body.classList.contains('flying')) return
+  const k = e.key.toLowerCase()
+  if (k === 'shift') held.add(k)
+  if (duel.active() && k !== 'escape') return
+  if (k === 'escape') {
     if (page) close()
     else if (duel.active()) act('withdraw')
-    else stop()
-  } else if (i >= 0 && !e.repeat) {
-    stop()
-    const name = menus[i]
-    if (page === name) close()
-    else menu(name)
-  } else if (!page) {
-    if (k === 'Q' || k === 'E') view.orbit(k === 'Q' ? 32 : -32)
-    if (k === 'R') view.reset()
+    else if (path.length || work || patrol.target || steering) stop()
+    else menu('Settings')
+    return
   }
+  if (k === 'h' || k === '?') return page === 'keys' ? close() : keysHelp()
+  const next = page && panel.querySelector('#nextLine')
+  if ((k === 'enter' || k === ' ') && next) {
+    e.preventDefault()
+    return next.click()
+  }
+  if (/^[1-4]$/.test(k)) {
+    const answers = page ? panel.querySelectorAll('.answers button') : []
+    if (answers.length) return answers[k - 1]?.click()
+    if (!page && k === '1' && patrol.target) act('snack')
+    return
+  }
+  if (panelKeys[k]) {
+    if (e.repeat) return
+    const name = panelKeys[k]
+    if (docked() && dockTabs.includes(name)) {
+      if (page) close()
+      return dockTab(name, true)
+    }
+    if (page === name) return close()
+    stop()
+    return menu(name)
+  }
+  // With a modal panel open, leave Space, Enter and Tab to its buttons.
+  if (blocking()) return
+  if (k in moveKeys || k in lookKeys) {
+    if (k in lookKeys) e.preventDefault()
+    if (page) close()
+    held.add(k)
+    return
+  }
+  if (k === ' ') {
+    e.preventDefault()
+    return repeat && !page ? act('again') : interact()
+  }
+  if (k === 'e') return interact()
+  if (k === 'tab') {
+    e.preventDefault()
+    return targetRival()
+  }
+  if (k === 'r') view.reset()
 })
+// Walk on with WASD: camera-relative, eased in, sliding along walls, and
+// stopping dead on release. The renderer gets a short aim so Lucius faces
+// the way he walks and plays his stride.
+function steer(dt) {
+  const dir = !blocking() && !duel.active() ? heading(held, view.bearing ?? view.yaw) : null
+  if (!dir) {
+    if (steering) {
+      steering = false
+      steerSpeed = 0
+      steerAim.length = 0
+      save()
+    }
+    return
+  }
+  if (!steering) {
+    // Keyboard movement overrides any route, job, repeat or fight in progress.
+    stop()
+    if (page) close()
+    steering = true
+  }
+  const open = s.bath.inside ? (x, z) => walkable(x, z) && Math.abs(x - 85) <= 3 && z >= 12 && z <= 44 : walkable
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (held.has('shift') ? 1 : 0.5)
+  steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
+  const q = step(p, dir, steerSpeed * dt, open)
+  if (q) Object.assign(p, q)
+  else steerSpeed = 0
+  steerAim[0] = { x: p.x + dir.x * 3, z: p.z + dir.z * 3 }
+}
+let framing = ''
+function frame() {
+  const open = docked() && !dock.classList.contains('folded') && playing && !document.body.classList.contains('flying')
+  const px = open ? Math.round((innerWidth - dockLeft()) / 2) : 0
+  const key = px + ' ' + innerWidth + ' ' + innerHeight
+  if (key !== framing) {
+    framing = key
+    view.shift(px)
+  }
+}
+function look(dt) {
+  const turn = (held.has('arrowleft') ? 1 : 0) - (held.has('arrowright') ? 1 : 0),
+    tilt = (held.has('arrowup') ? 1 : 0) - (held.has('arrowdown') ? 1 : 0)
+  if ((turn || tilt) && !blocking()) view.orbit(-turn * dt * 330, tilt * dt * 170)
+}
 const callout = document.createElement('div')
 callout.id = 'callout'
 document.body.append(callout)
@@ -2495,8 +2774,11 @@ function loop(t) {
   paint = t
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
+  steer(dt)
+  look(dt)
+  frame()
   if (!page) {
-    let remaining = strideDistance(dt)
+    let remaining = steering ? 0 : strideDistance(dt)
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -2529,7 +2811,7 @@ function loop(t) {
   }
   shopSync()
   bath.sync()
-  view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
+  view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
   vitals()
   if (playing)
     audio.update(
@@ -2542,8 +2824,8 @@ function loop(t) {
             : p.z > 33
               ? 'garden'
               : 'forum',
-      !!path.length,
-      s.running,
+      !!path.length || steering,
+      steering ? held.has('shift') : s.running,
     )
   patrol.position()
   guidance()
@@ -2552,7 +2834,7 @@ function loop(t) {
   events.update(
     dt,
     playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p),
-    !!path.length,
+    !!path.length || steering,
   )
   vendors(t)
   if (duel.active()) duel.position()
@@ -2567,7 +2849,7 @@ function loop(t) {
       z < 0 ||
       y < (innerWidth < 720 ? 156 : 60) ||
       x < 24 ||
-      x > innerWidth - 24 ||
+      x > dockLeft() - 24 ||
       y > innerHeight - 125 ||
       distance(p, n) > 14
         ? 'hidden'
@@ -2631,7 +2913,19 @@ function settings() {
       .join('') +
     '</select></label><label>Zoom <input type="range" id="zoom" min="3" max="144" value="' +
     view.distance +
-    '"></label></div>'
+    '"></label>' +
+    (desk
+      ? '<label>UI scale <input id="uiScale" type="range" min="90" max="150" step="5" value="' +
+        (s.uiScale || 100) +
+        '"><output id="uiScaleOut">' +
+        ((s.uiScale || 100) === 100 ? 'Auto' : s.uiScale + '%') +
+        '</output></label><label>Docked inventory <select id="dockPref">' +
+        ['on', 'off']
+          .map((x) => '<option ' + ((s.dock !== false) === (x === 'on') ? 'selected' : '') + '>' + x + '</option>')
+          .join('') +
+        '</select></label>'
+      : '') +
+    '</div>'
   )
 }
 document.addEventListener('input', (e) => {
@@ -2642,7 +2936,16 @@ document.addEventListener('input', (e) => {
   } else if (el.id === 'textSize') s.size = el.value
   else if (el.id === 'motion') s.motion = el.value
   else if (el.id === 'zoom') view.zoom(Number(el.value) - view.distance)
-  else return
+  else if (el.id === 'uiScale') {
+    s.uiScale = Number(el.value)
+    if (s.uiScale === 100) delete s.uiScale
+    $('#uiScaleOut').textContent = s.uiScale ? s.uiScale + '%' : 'Auto'
+    relayout()
+  } else if (el.id === 'dockPref') {
+    s.dock = el.value === 'on'
+    relayout()
+    if (!docked()) dockBody.innerHTML = ''
+  } else return
   accessibility()
   save()
 })
@@ -2688,6 +2991,7 @@ $('#begin').onclick = () => {
   playing = true
   welcome.remove()
   document.body.classList.remove('opening')
+  syncDock(true)
   navigator.storage?.persist?.().catch(() => {})
   save()
   if (!returning) film.play(0)
@@ -2696,6 +3000,7 @@ setInterval(() => {
   if (playing && !document.hidden && !erasing) {
     s.played++
     expire(s)
+    if (dockPage === 'Journal') syncDock()
     if (s.played % 15 === 0) save()
   }
 }, 1000)

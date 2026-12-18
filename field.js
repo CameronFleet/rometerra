@@ -1,4 +1,5 @@
 import { splat } from './impact.js'
+import { deskQuery } from './desktop.js'
 import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
 import { strike, swing, inReach, fighter, interval, gangs, approach } from './brawl.js'
@@ -68,7 +69,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           clock: 0,
           tick: 0,
         }
-        notify('Tap the street to break away', 1500)
+        notify(matchMedia(deskQuery).matches ? 'Click away or press W A S D to break away' : 'Tap the street to break away', 1500)
       },
     })
   }

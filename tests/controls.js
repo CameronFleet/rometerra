@@ -35,8 +35,9 @@ try {
   await page.keyboard.press('r')
   await page.waitForTimeout(550)
   assert.ok(Math.abs((await marker.boundingBox()).x - original.x) < 6)
-  await page.keyboard.press('s')
-  assert.match(await page.locator('section').textContent(), /10 \/ 20 XP/)
+  // Round 12: S walks now; K shows Skills (docked beside the street on desktop).
+  await page.keyboard.press('k')
+  assert.match(await page.locator('#dock section').textContent(), /10 \/ 20 XP/)
   const phone = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,

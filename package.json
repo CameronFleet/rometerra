@@ -28,7 +28,9 @@
     "round11-before": "node tests/round11-before.js",
     "round11": "node tests/round11.js",
     "round10": "node tests/round10.js",
-    "minimap": "node tests/minimap-zoom.js"
+    "minimap": "node tests/minimap-zoom.js",
+    "round12": "node tests/round12.js",
+    "contact12": "node tests/contact12.js screenshots/round12 screenshots/round12/contact-sheet.jpg"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",
