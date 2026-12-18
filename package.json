@@ -22,7 +22,9 @@
     "atlas": "node tests/atlas.js",
     "fidelity": "node tests/fidelity.js",
     "rivals": "node tests/rivals.js",
-    "vaults": "node tests/vaults.js"
+    "vaults": "node tests/vaults.js",
+    "round9": "node tests/round9.js",
+    "armoury": "node tests/armoury.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

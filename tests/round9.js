@@ -1,0 +1,352 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { fresh, saveKey } from '../game.js'
+import { venues, sites, turf } from '../world.js'
+import { equip } from '../kit.js'
+process.env.PORT = '0'
+process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
+const { webkit, devices } = await import('playwright')
+const { default: server } = await import('../server.js')
+const browser = await webkit.launch()
+const out = process.env.OUT || 'screenshots/round9'
+await mkdir(out, { recursive: true })
+const page = await browser.newPage({
+  ...devices['iPhone 13'],
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+})
+const errors = []
+page.on('pageerror', (e) => {
+  console.error(e)
+  errors.push(e.message)
+})
+page.on('console', (m) => {
+  if (m.type() === 'error') console.error(m.text().slice(0, 300))
+})
+page.setDefaultTimeout(12000)
+const shot = async (name, ms = 360) => {
+  await page.waitForTimeout(ms)
+  console.log(name, await page.locator('#district').textContent())
+  await page.screenshot({ path: out + '/' + name + '.png' })
+}
+const drag = async (dx, dy) => {
+  const x = dx > 0 ? 45 : 345,
+    y = dy < 0 ? 595 : 238
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx, y + dy, { steps: 5 })
+  await page.mouse.up()
+}
+let slot = 0
+const load = async ({ x, z }, items = [], overrides = {}) => {
+  const s = { ...fresh(), x, z, tips: 15, motion: 'on', ...overrides }
+  for (const k of items) {
+    s.kit.owned.push(k)
+    assert.ok(equip(s.kit, k), k)
+  }
+  console.log('Starting at', x, z, items)
+  slot++
+  await page.addInitScript(
+    ([k, s, i]) => {
+      if (location.search === '?slot=' + i) localStorage.setItem(k, JSON.stringify(s))
+    },
+    [saveKey, s, slot],
+  )
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?slot=' + slot)
+  await page.tap('#begin')
+  await page.waitForTimeout(300)
+}
+// Test-only taps into the renderer. The production bundle has no debug controls.
+// Sweeps invoke the normal camera path up to (but excluding) the GPU draw.
+// Fight captures pause on a rendered pose, without setting actor transforms.
+await page.route('**/view.js', async (r) => {
+  const response = await r.fetch()
+  const body = (await response.text())
+    .replace('const onDais =', 'if (window.sweep) return; const onDais =')
+    .replace(
+      'stage: street.stage,',
+      `sample(p,yawIn,pitchIn){
+      window.sweep=true
+      initial=true
+      yaw=yawIn
+      pitch=pitchIn
+      state.bath.inside=Math.abs(p.x-85)<12.6 && p.z<=40 && p.z>=10
+      render(p,[],null,null,0,.016,null,null)
+      return {camera,rig,room}
+    },stage: street.stage,`,
+    )
+    .replace(
+      'renderer.render(scene, camera)',
+      `
+    renderer.render(scene,camera)
+    if(window.wanted && ((window.wanted==='down' && locals.some(a=>a.g.visible&&a.down>.92))||
+      (hero.action===window.wanted && hero.elapsed>=window.when))) window.frozen=true`,
+    )
+  await r.fulfill({ response, body })
+})
+await page.route('**/main.js', async (r) => {
+  const response = await r.fetch()
+  const body = (await response.text())
+    .replace('view = createView(canvas, s)', 'view = window.viewer = createView(canvas, s)')
+    .replace('function loop(t) {', 'function loop(t){ if(window.frozen){requestAnimationFrame(loop);return}')
+  await r.fulfill({ response, body })
+})
+// Catch gear silently inheriting the default mesh. Hold the headgear constant
+// for other slots so the character's random curls cannot affect the result.
+async function checkRigs() {
+  const results = await page.evaluate(async () => {
+    const { person, fighter } = await import('./art.js')
+    const { equipment, slots } = await import('./kit.js')
+    const { animate, strikePose } = await import('./animation.js')
+    const actions = new Set()
+    let pieces = 0,
+      frames = 0
+    for (const slot of Object.keys(slots)) {
+      const seen = new Map()
+      for (const id of ['', ...Object.keys(equipment).filter((k) => equipment[k].slot === slot)]) {
+        const a = person('hero', false, { head: 'galea', [slot]: id })
+        let hash = 0
+        a.g.traverse((m) => {
+          if (!m.isMesh) return
+          for (const name of ['position', 'color']) {
+            const v = m.geometry.attributes[name].array
+            if (slot === 'head' && !id && name === 'position') continue
+            for (const value of v) hash = Math.imul(hash ^ Math.round(value * 1e4), 16777619)
+          }
+        })
+        if (seen.has(hash)) throw Error('Same appearance for ' + id + ' and ' + seen.get(hash))
+        seen.set(hash, id)
+        if (id) pieces++
+      }
+    }
+    for (const weapon of ['linen', 'gladius', 'pugio', 'sling', 'pilum', 'hasta', 'trident']) {
+      const a = person('hero', false, { weapon, shield: 'scutum' })
+      const b = fighter('clodian')
+      b.g.position.set(1, 0, 0)
+      let airborne = false
+      for (let step = 0; step < 4; step++) {
+        if (step < 3) strikePose(a, b, step, false)
+        else strikePose(b, a, 4, true)
+        actions.add(a.action)
+        let fell = false
+        for (let j = 0; j < 105; j++) {
+          animate(a, j / 60, 1 / 60, false, false, true)
+          a.g.updateMatrixWorld(true)
+          a.g.traverse((m) => {
+            if (!m.matrixWorld.elements.every(Number.isFinite)) throw Error('Nonfinite transform ' + weapon)
+          })
+          airborne ||= !!a.missile?.visible
+          fell ||= a.down > 0.95
+          frames++
+        }
+        if (step === 3 && (!fell || a.down > 0.01)) throw Error('Incomplete fall and recovery')
+      }
+      if (['sling', 'pilum'].includes(weapon) && !airborne) throw Error('No projectile ' + weapon)
+    }
+    return { pieces, frames, actions: [...actions].filter(Boolean).sort() }
+  })
+  console.log('Equipment and animation', results)
+  assert.deepEqual(results.actions, ['bash', 'pilum', 'punch', 'slash', 'sling', 'thrust'])
+}
+
+async function audit() {
+  const report = await page.evaluate(async () => {
+    const T = await import('three')
+    const { shops, venues, sites, walkable } = await import('./world.js')
+    const { elevation } = await import('./geography.js')
+    const ray = new T.Raycaster(),
+      mat = new T.MeshBasicMaterial({ side: T.DoubleSide })
+    const pts = new T.Vector3(),
+      dir = new T.Vector3(),
+      up = new T.Vector3(0.001, 1, 0.00023).normalize()
+    let count = 0,
+      visits = 0
+    const errors = []
+    const structures = [...Object.entries(venues), ...shops.map((s, i) => ['shop' + i, s])]
+    for (const [id, center] of structures) {
+      const meshes = new Map()
+      const y = sites[id]?.yaw || 0
+      const poses = [
+        [0.14, 0.275],
+        [2.15, 0.75],
+        [-1.2, -1.05],
+      ]
+      if (!center.sign) poses.push([Math.PI, 0.24], [0, 1.22], [1.5, -0.16])
+      // Back up to a side wall and the doorway, including the arena tunnel.
+      if (center.sign) {
+        poses.push([Math.PI / 2, 0.28, { x: center.x + Math.floor(center.w / 2) - 1, z: center.z }])
+        poses.push([0, 1.05, { x: center.x, z: center.z + Math.floor(center.d / 2) - 1 }])
+      } else {
+        const { objects } = await import('./world.js')
+        const o = objects.find((o) => o.kind === id)
+        for (const [a, b, angle] of [
+          [0, 1, 0],
+          [1, 0, Math.PI / 2],
+          [0, -1, Math.PI],
+        ]) {
+          for (let d = Math.floor((a ? o.width : o.depth) / 2) - 1; d > 0; d--) {
+            const x = Math.round(o.x + d * (a * Math.cos(y) + b * Math.sin(y)))
+            const z = Math.round(o.z + d * (b * Math.cos(y) - a * Math.sin(y)))
+            if (walkable(x, z)) {
+              poses.push([angle, 0.2, { x, z }])
+              break
+            }
+          }
+        }
+      }
+      for (const [yaw, pitch, q = center] of poses) {
+        const { camera, rig, room } = window.viewer.sample(q, yaw + y, pitch)
+        const eye = camera.position
+        count++
+        if (!room || (center.sign ? room !== center : room.kind !== id)) errors.push([id, 'room', room?.kind])
+        if (
+          !walkable(q.x, q.z) ||
+          eye.y < elevation(eye.x, eye.z) + 0.2 ||
+          (eye.y - elevation(eye.x, eye.z) <= 2.35 && !walkable(Math.round(eye.x), Math.round(eye.z)))
+        )
+          errors.push([id, 'floor'])
+        // Independent Three.js raycaster over terrain-displaced world triangles.
+        // A ray escaping a solid crosses more outward than inward faces.
+        for (const o of rig.buildings) {
+          if (Math.abs(q.x - o.x) > o.w / 2 + 22 || Math.abs(q.z - o.z) > o.d / 2 + 22) continue
+          if (!meshes.has(o)) {
+            const a = o.mesh.geometry.attributes.position
+            const v = new T.BufferAttribute(new Float32Array(a.count * 3), 3)
+            o.mesh.updateWorldMatrix(true, false)
+            for (let i = 0; i < a.count; i++) {
+              pts.fromBufferAttribute(a, i).applyMatrix4(o.mesh.matrixWorld)
+              v.setXYZ(i, pts.x, pts.y + elevation(pts.x, pts.z), pts.z)
+            }
+            const g = new T.BufferGeometry()
+            g.setAttribute('position', v)
+            meshes.set(o, new T.Mesh(g, mat))
+          }
+          const mesh = meshes.get(o)
+          const clipped = (h) => o.mesh.material.clippingPlanes?.every((p) => p.distanceToPoint(h.point) < 0)
+          ray.set(eye, up)
+          ray.far = Infinity
+          const crosses = ray.intersectObject(mesh, false)
+          let winding = 0
+          for (const h of crosses) winding += Math.sign(h.face.normal.dot(up))
+          if (winding > 0) errors.push([id, yaw, pitch, 'inside', o.k, winding, eye.toArray()])
+          for (const height of [1.45, 2.1]) {
+            pts.set(q.x, elevation(q.x, q.z) + height, q.z)
+            ray.set(eye, dir.subVectors(pts, eye).normalize())
+            ray.far = eye.distanceTo(pts) - 0.02
+            const opaque = ray.intersectObject(mesh, false).find((h) => !clipped(h))
+            if (opaque) errors.push([id, yaw, pitch, 'blocked', o.k, height, opaque.distance])
+          }
+        }
+      }
+      visits++
+    }
+    window.sweep = false
+    return { visits, count, bad: errors.length, errors: errors.slice(0, 16) }
+  })
+  console.log('Camera inspection', JSON.stringify(report))
+  assert.equal(report.bad, 0)
+}
+// Spread two fingers apart on the street. Playwright WebKit exposes a
+// single-touch tap, so dispatch the overlapping pointer pair on the canvas.
+async function pinch(distance) {
+  await page.evaluate((distance) => {
+    const canvas = document.querySelector('#world')
+    const old = canvas.setPointerCapture
+    canvas.setPointerCapture = () => {}
+    const send = (type, id, x) =>
+      canvas.dispatchEvent(
+        new PointerEvent(type, { pointerType: 'touch', pointerId: id, clientX: x, clientY: 472 }),
+      )
+    const gap = (310 * distance) / 25
+    send('pointerdown', 1, 40)
+    send('pointerdown', 2, 40 + gap)
+    send('pointermove', 2, 350)
+    send('pointerup', 2, 350)
+    send('pointerup', 1, 40)
+    canvas.setPointerCapture = old
+  }, distance)
+  await page.waitForTimeout(280)
+}
+async function capture() {
+  // Centre of the sand. Turn toward the imperial box, then drag up.
+  await load({ x: 276, z: 103 })
+  await drag(70, 0)
+  await shot('arena-level')
+  assert.equal(await page.locator('#district').textContent(), 'Colosseum')
+  await drag(0, -76)
+  await shot('arena-up')
+  for (const [name, p, dx, dy] of [
+    ['pantheon', sites.pantheon, 23, -350],
+    ['basilica', venues.aemilia, 188, -98],
+    ['tepidarium', venues.diocletian, -84, -86],
+    ['baths', sites.caracalla, 140, -357],
+    ['temple', venues.saturn, 23, -111],
+  ]) {
+    await load(p)
+    await drag(dx, dy)
+    await shot('interior-' + name)
+  }
+  // Stand by the river at the salt quay. Zoom in and turn to the sword side.
+  for (const [name, items] of [
+    ['gladius', ['gladius', 'scutum']],
+    ['pilum', ['pilum']],
+    ['sling', ['sling']],
+    ['armour', ['galea', 'cingulum', 'mail', 'greaves', 'boots', 'guards', 'gladius', 'scutum', 'signet']],
+  ]) {
+    await load({ x: -160, z: 86 }, items)
+    await pinch(6.8)
+    await drag(name === 'gladius' ? 25 : -27, -25)
+    await shot('gear-' + name)
+  }
+  // Approach the second pickpocket at the salt quay from the west. Tap his
+  // label to fight. Pause the frame clock when the requested action arrives.
+  const e = turf[1]
+  for (const [item, action, when, gap] of [
+    ['gladius', 'thrust', 0.24, 1],
+    ['pilum', 'pilum', 0.155, 3],
+    ['sling', 'sling', 0.145, 3],
+  ]) {
+    const xp = fresh().xp
+    xp.Brawling = 9800
+    await load({ x: e.x - gap, z: e.z + (gap === 1 ? 1 : 0) }, [item, ...(gap === 1 ? ['scutum'] : [])], {
+      xp,
+      motion: 'off',
+      bag: { glandes: 10 },
+    })
+    await pinch(gap === 1 ? 12.4 : 18.2)
+    await drag(gap === 1 ? -93 : -107, -24)
+    await page.waitForTimeout(350)
+    const box = await page.locator('#turf>div:nth-child(2)').boundingBox()
+    assert.ok(box, 'Target on screen')
+    await page.evaluate(([wanted, when]) => Object.assign(window, { wanted, when }) && true, [action, when])
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 14)
+    await page.waitForFunction(() => window.frozen)
+    await shot('anim-' + action, 30)
+    if (item === 'pilum') {
+      await page.evaluate(() => {
+        window.when = 0.37
+        window.frozen = false
+      })
+      await page.waitForFunction(() => window.frozen)
+      await shot('anim-release', 30)
+    }
+    if (gap === 1) {
+      await page.evaluate(() => {
+        window.wanted = 'down'
+        window.frozen = false
+      })
+      await page.waitForFunction(() => window.frozen, null, { timeout: 32000 })
+      await shot('anim-knockdown', 30)
+    }
+  }
+}
+try {
+  if (!process.env.AUDIT) await capture()
+  await load(sites.colosseum)
+  await checkRigs()
+  await audit()
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  server.close()
+}

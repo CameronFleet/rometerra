@@ -793,7 +793,7 @@ export function person(
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [
       { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial: 0xc88c38, mail: 0x788890 }[kit.armour] ||
-        ivory,
+        (kit.armour ? ivory : 0xc5996c),
       cloak ? 0x763197 : 0x37767b,
       0x432321,
       0xe2925f,
@@ -889,11 +889,7 @@ export function person(
     cyl(0, 1.02, 0.59, 0.405, 0.24, wood, 12, 1.24)
     for (let i = -2; i <= 2; i++) rock(i * 0.14, 1.16, 0.61, 0.1, 0.13, 0.11, i % 2 ? 0x733743 : 0x939b41)
   }
-  if (
-    (main && (!kit.armour || kit.armour === 'tunic') && kit.cape !== 'cingulum') ||
-    id === 'porter' ||
-    id === 'runner'
-  ) {
+  if ((main && kit.armour === 'tunic' && kit.cape !== 'cingulum') || id === 'porter' || id === 'runner') {
     box(0.12, 1.19, 0.37, 0.114, 0.83, 0.06, wood, -0.75)
     box(-0.22, 0.88, 0.42, 0.49, 0.39, 0.22, 0x965131)
     box(-0.22, 0.99, 0.54, 0.51, 0.14, 0.035, 0xb97443)
