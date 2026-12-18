@@ -730,6 +730,7 @@ export function createView(canvas, state) {
   }
   return {
     sweep,
+    scene,
     get place() {
       return roomName(room)
     },

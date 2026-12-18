@@ -1,0 +1,75 @@
+// Multiplayer helpers with no screen or 3D in them, so node --test can check them (tests/multiplayer.test.js).
+import { equipment, slots } from './kit.js'
+
+export const NAME_KEY = 'via-sacra-name'
+export const EMOTES = { wave: 'waves', bow: 'bows', cheer: 'cheers' }
+export const CHAT_MAX = 120
+
+// The server decides (it also has the word filter); this only catches typing slips before connecting.
+export function nameProblem(raw) {
+  const n = String(raw ?? '').trim().replace(/\s+/g, ' ')
+  if (!n) return null
+  if (n.length < 2 || n.length > 16) return 'Use 2 to 16 letters or numbers'
+  if (!/^[A-Za-z0-9 ]+$/.test(n)) return 'Only letters, numbers and spaces'
+  if (!/[A-Za-z]/.test(n)) return 'Use at least one letter'
+  return ''
+}
+export const tidyName = (raw) => String(raw ?? '').trim().replace(/\s+/g, ' ')
+
+// Where the server is: this host's /mp over https. Plain http (npm start, the phone server) stays single-player,
+// unless a test passes ?mp=ws://127.0.0.1:PORT/mp (loopback only).
+export function serverUrl(loc = location) {
+  const q = new URLSearchParams(loc.search).get('mp')
+  if (q && /^ws:\/\/(127\.0\.0\.1|localhost):\d+\/mp$/.test(q)) return q
+  if (loc.protocol === 'https:') return 'wss://' + loc.host + '/mp'
+  return null
+}
+
+// What you're wearing, as the item ids the other side can dress a figure in.
+export const lookOf = (s) => Object.keys(slots).map((k) => s.kit?.[k]).filter((k) => k && equipment[k])
+export function kitOf(list) {
+  const kit = {}
+  for (const k of list || []) if (equipment[k]) kit[equipment[k].slot] = k
+  return kit
+}
+
+// Positions: 7 bytes out, 8 bytes a player back (mp.ts has the layout).
+export function packPos(x, z, yaw, jump) {
+  const b = new Uint8Array(7),
+    v = new DataView(b.buffer)
+  b[0] = 1
+  v.setInt16(1, Math.max(-32768, Math.min(32767, Math.round(x * 10))), true)
+  v.setInt16(3, Math.max(-32768, Math.min(32767, Math.round(z * 10))), true)
+  b[5] = Math.round(((((yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI)) * 256) & 255
+  b[6] = jump ? 2 : 0
+  return b
+}
+export function readSnapshot(buf) {
+  const b = new Uint8Array(buf),
+    v = new DataView(b.buffer, b.byteOffset, b.byteLength),
+    out = []
+  if (b[0] !== 2) return out
+  for (let i = 0; i < b[1] && 2 + i * 8 + 8 <= b.length; i++) {
+    const o = 2 + i * 8
+    out.push({ id: v.getUint16(o, true), x: v.getInt16(o + 2, true) / 10, z: v.getInt16(o + 4, true) / 10, yaw: (b[o + 6] / 256) * 2 * Math.PI })
+  }
+  return out
+}
+
+// Smooth movement: draw each player 150 ms in the past, between the two updates either side.
+export const DELAY = 150
+export function sample(track, now) {
+  const t = now - DELAY
+  if (!track.length) return null
+  if (t <= track[0].t) return track[0]
+  for (let i = track.length - 1; i > 0; i--) {
+    const a = track[i - 1],
+      b = track[i]
+    if (t >= a.t && t <= b.t) {
+      const f = (t - a.t) / Math.max(1, b.t - a.t)
+      return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, yaw: b.yaw }
+    }
+  }
+  return track.at(-1)
+}
+

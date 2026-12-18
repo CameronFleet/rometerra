@@ -1,5 +1,12 @@
 # Via Sacra · 18 December 2026
 
+## Round 13 · Citizens of Rome (multiplayer)
+
+- Other players now walk the same city at rometerra.tirothepa.com. Type a name on the opening card (2 to 16 letters, numbers and spaces; blank plays alone) and Continue. Everyone you can see within about 120 m appears as a Lucius in their own equipped kit, walking smoothly, with a blue name tag and a blue dot on the minimap.
+- Chat: Enter (or /) on a keyboard, the blue Chat button on a phone. Lines reach players within about 120 m, as bubbles over the speaker and in a short log at the lower left; Wave, Bow and Cheer are quick emotes. One line every 1.5 s, 120 characters, with the same word filter as names. The badge under the health bar says how many citizens are online; Settings → Citizens lists them and changes your name.
+- Presence and chat only: saves, money, quests and fights stay in this browser. The small server keeps everything in memory and logs nothing. If it can't be reached the game plays exactly as before with an "offline" badge. Local http (`npm start`, `npm run phone`) stays single-player.
+- `npm run mp` starts the real server (from `~/little-stalling-server`) on a spare port and checks three Chrome players, chat, emotes, the filter, duplicate and refused names, leaving, offline play and an iPhone-size WebKit player. Unit tests cover the name check, the wire format, interpolation and kit ids. [Screenshots](screenshots/round13/).
+
 ## Round 11.1 · Minimap zoom
 
 - The corner minimap zooms between a close-up of the street and a wide district view. Pinch it, scroll or trackpad-pinch over it, or use the + and − pill under its frame beside the cog. The scale eases, stays centred on Lucius and is remembered in the save, separately from the corner resize. Shop stalls drop out when zoomed far out so story and job marks stay readable. Dots, story icons, the goal ring and tap-to-walk work at every zoom, and a pinch never counts as a tap.

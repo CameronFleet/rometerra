@@ -51,6 +51,7 @@ import {
 } from './game.js'
 import { directory, entries, draw, mapTarget, chart, layers } from './map.js'
 import { die, icon } from './icons.js'
+import { multiplayer } from './multiplayer.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -165,6 +166,8 @@ try {
     '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
   throw error
 }
+// Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
+const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
 function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
@@ -1406,6 +1409,7 @@ function menu(name, auto = false) {
       'Via Sacra',
       badge(s) +
         settings() +
+        mp.panel() +
         '<div class="restart">' +
         btn('Restart / New game', 'new') +
         '</div>' +
@@ -2279,6 +2283,15 @@ function act(value) {
       view.reset()
       close()
       break
+    case 'mpRename': {
+      const why = mp.rename($('#mpRename')?.value)
+      if (why) notify(why)
+      else {
+        notify(mp.name() ? 'Joining as ' + mp.name() : 'Playing alone')
+        menu('Settings')
+      }
+      break
+    }
     case 'in':
       view.zoom(-2.5)
       break
@@ -2624,6 +2637,12 @@ addEventListener('keydown', (e) => {
     e.preventDefault()
     return next.click()
   }
+  // Enter (or /) opens the chat bar when other players are connected.
+  if ((k === 'enter' || k === '/') && !blocking() && mp.openChat()) {
+    e.preventDefault()
+    held.clear()
+    return
+  }
   if (/^[1-4]$/.test(k)) {
     const answers = page ? panel.querySelectorAll('.answers button') : []
     if (answers.length) return answers[k - 1]?.click()
@@ -2810,6 +2829,7 @@ function loop(t) {
   }
   shopSync()
   bath.sync()
+  mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
   vitals()
   if (playing)
@@ -2883,7 +2903,8 @@ function loop(t) {
     if (Math.abs(target - miniZoom) < 0.004) miniZoom = target
   }
   mini.zoom = miniZoom
-  const hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160), miniZoom].join()
+  mini.others = mp.others()
+  const hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
   if (hash !== mapState) {
     draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
     mapState = hash
@@ -2978,6 +2999,7 @@ welcome.innerHTML =
     ? '<div class="more"><button data-act="backup">Backup to file</button><button data-act="new">New game</button></div>'
     : '<button id="seasoned">Skip tutorial</button>') +
   '</div>'
+mp.welcome(welcome)
 if (!returning)
   $('#seasoned').onclick = () => {
     delete s.intro
@@ -2994,6 +3016,7 @@ $('#begin').onclick = () => {
   navigator.storage?.persist?.().catch(() => {})
   save()
   if (!returning) film.play(0)
+  mp.start()
 }
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {

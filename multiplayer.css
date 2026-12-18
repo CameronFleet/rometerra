@@ -1,0 +1,256 @@
+/* Round 13: other players. Badge and chat button under the health bar, chat log bottom left,
+   name tags and speech bubbles over heads. Nothing shows unless a name is set and the server is in reach. */
+#mp,
+#mpLog,
+#mpSay {
+  display: none;
+}
+body.mp-on:not(.opening):not(.flying):not(.duel) #mp {
+  display: flex;
+}
+body.mp-on:not(.opening):not(.flying):not(.duel) #mpLog {
+  display: flex;
+}
+body.mp-on:not(.opening):not(.flying) #mpSay:not([hidden]) {
+  display: flex;
+}
+#mp {
+  position: fixed;
+  top: calc(var(--top) + 92px);
+  left: 19px;
+  gap: 6px;
+  z-index: 2;
+}
+#mp button {
+  font: 650 11px/19px system-ui;
+  border-radius: 10px;
+  padding: 0 9px;
+  border: 0;
+  color: white;
+  background: #291f1ee6;
+  white-space: nowrap;
+}
+#mpBadge::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 0.5px;
+  background: #9a8f88;
+}
+#mpBadge.online::before {
+  background: #5fd06b;
+}
+#mpBadge.connecting::before {
+  background: #f0b74a;
+}
+#mpBadge.refused::before {
+  background: #e0563f;
+}
+#mp #mpChat {
+  background: #2f7fe0;
+}
+#mp #mpChat[hidden] {
+  display: none;
+}
+#mpLog {
+  position: fixed;
+  left: 12px;
+  bottom: calc(var(--safe) + 162px);
+  max-width: min(330px, calc(100vw - 24px));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 2;
+}
+#mpLog div {
+  font: 12px/16px system-ui;
+  color: white;
+  background: #1a1a2acc;
+  border-radius: 9px;
+  padding: 3px 8px;
+  overflow-wrap: anywhere;
+  transition: opacity 1.2s;
+}
+#mpLog div.old {
+  opacity: 0;
+}
+#mpLog b {
+  color: #9cc6ff;
+  font-weight: 700;
+}
+#mpLog .mine b {
+  color: #ffd27a;
+}
+#mpSay {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--safe) + 150px);
+  z-index: 6;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #141e26f2;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 18px #1a172560;
+}
+#mpSay input {
+  flex: 1;
+  min-width: 0;
+  font: 16px system-ui; /* 16px stops iPhone zooming in */
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid #ffffff40;
+  background: #0d141a;
+  color: white;
+}
+#mpSay > button {
+  padding: 0 14px;
+  border-radius: 10px;
+}
+#mpSay .emotes {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+#mpSay .emotes button {
+  flex: 1;
+  font: 600 12px/26px system-ui;
+  border-radius: 9px;
+  border: 1px solid #ffffff30;
+  background: #ffffff14;
+  color: white;
+}
+#mpTags {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+body.flying #mpTags,
+body.duel #mpTags,
+body.opening #mpTags {
+  display: none;
+}
+.mp-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.mp-tag b {
+  font: 700 12px/18px system-ui;
+  color: white;
+  background: #1f4f8fe6;
+  border: 1px solid #9cc6ff80;
+  border-radius: 9px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.mp-bubble {
+  position: relative;
+  max-width: 190px;
+  width: max-content;
+  font: 13px/17px system-ui;
+  color: #1d1a1a;
+  background: #fffdf6;
+  border-radius: 12px;
+  padding: 5px 10px;
+  box-shadow: 0 2px 8px #0003;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.mp-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  translate: -50%;
+  border: 6px solid transparent;
+  border-top-color: #fffdf6;
+  border-bottom: 0;
+}
+.mp-bubble[hidden] {
+  display: none;
+}
+/* The name field on the opening card and in Settings */
+.mp-name {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 12px;
+  text-align: left;
+}
+.mp-name > span {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffc684;
+}
+.mp-name input {
+  font: 17px system-ui;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid #ffffff50;
+  background: #0d141acc;
+  color: white;
+  width: 100%;
+  box-sizing: border-box;
+}
+.mp-name small {
+  opacity: 0.8;
+}
+.mp-name small.bad {
+  color: #ff9c86;
+  opacity: 1;
+}
+section .mp-name {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+section .mp-name label {
+  display: grid;
+  gap: 4px;
+}
+ul.mp-who {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+ul.mp-who li {
+  background: #1f4f8f;
+  border-radius: 9px;
+  padding: 2px 9px;
+  font-size: 13px;
+}
+ul.mp-who li.mine {
+  background: #7a5520;
+}
+/* Desktop: scaled like the rest of the HUD; the log sits bottom left, clear of the quest card. */
+body.desk #mp {
+  zoom: var(--ui);
+}
+body.desk #mpLog {
+  zoom: var(--ui);
+  bottom: 112px;
+  left: 16px;
+}
+body.desk #mpSay {
+  zoom: var(--ui);
+  right: auto;
+  width: 400px;
+  left: 16px;
+  bottom: 112px;
+}

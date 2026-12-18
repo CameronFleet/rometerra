@@ -604,6 +604,18 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
     }
     c.restore()
   }
+  // Other players (round 13): blue dots, under your own arrow.
+  for (const o of canvas.others || []) {
+    const [a, b] = project(o)
+    if (a < 6 || a > hw * 2 - 6 || b < 6 || b > hh * 2 - 6) continue
+    c.beginPath()
+    c.arc(a, b, large ? 10 : 8.5, 0, Math.PI * 2)
+    c.fillStyle = '#2f7fe0'
+    c.fill()
+    c.lineWidth = 3.5
+    c.strokeStyle = '#f4f8ff'
+    c.stroke()
+  }
   c.translate(px, py)
   c.rotate(-angle)
   const r = large ? 19 : 15
