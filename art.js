@@ -2439,16 +2439,17 @@ function streetLife(scene, lanes) {
   const loc = new T.Vector3()
   function update(p, t, dt, fighting, warned, intercept) {
     let index = 0
-    function dot(x, z) {
+    function dot(x, z, type) {
       const q = (people[index++] ??= {})
       q.x = x
       q.z = z
+      q.type = type
     }
     for (const mark of chalk) mark.visible = warned
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
       a.body.getWorldPosition(loc)
-      dot(loc.x, loc.z)
+      dot(loc.x, loc.z, a.body.parent.userData.person ? 'shop' : undefined)
       fadeFigure(a.body.parent, !intercept(loc.x, loc.z), dt)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
@@ -2930,6 +2931,58 @@ export function foundObject(k) {
             0.074,
             j % 2 ? 0xffda65 : gold,
           )
+    } else if (k === 'galea' || k === 'cap') {
+      const metal = k === 'cap' ? 0x875436 : gold
+      cyl(0, 0.33, 0, 0.36, 0.36, metal, 10, 0.7)
+      cyl(0, 0.2, 0, 0.41, 0.07, metal)
+      if (k === 'galea') {
+        for (const side of [-1, 1]) box(0.29 * side, 0.18, 0.12, 0.1, 0.29, 0.24, gold)
+        for (let j = -2; j <= 2; j++)
+          box(0, 0.61 - 0.025 * j * j, j * 0.145, 0.12, 0.22, 0.16, j % 2 ? red : wine)
+      }
+    } else if (
+      ['boots', 'greaves', 'guards', 'sandals', 'gloves', 'prize', 'wraps', 'indigo', 'linen'].includes(k)
+    ) {
+      const c =
+        k === 'greaves' || k === 'prize' ? gold : k === 'linen' ? ivory : k === 'indigo' ? 0x38428f : wood
+      for (const side of [-1, 1]) {
+        const h = k === 'greaves' ? 0.58 : 0.3
+        cyl(side * 0.21, h / 2 + 0.08, 0, 0.15, h, c, 8, 1.16)
+        cyl(side * 0.21, h + 0.08, 0, 0.18, 0.052, gold, 8)
+        if (k !== 'greaves') box(side * 0.21, 0.14, 0.12, 0.29, 0.16, 0.48, c)
+      }
+    } else if (
+      ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'sagum', 'cloak'].includes(k)
+    ) {
+      const c =
+        k === 'mail'
+          ? 0x8fabc2
+          : k === 'imperial'
+            ? gold
+            : k === 'sagum'
+              ? wine
+              : k === 'cloak'
+                ? 0x7f406b
+                : 0xc56532
+      box(0, 0.42, 0, 0.56, 0.66, 0.36, c)
+      box(0, 0.64, 0, 0.87, 0.24, 0.36, c)
+      box(0, 0.31, 0, 0.58, 0.09, 0.38, wood)
+      box(0, 0.31, 0.21, 0.13, 0.1, 0.05, gold)
+      cyl(0, 0.75, 0, 0.13, 0.05, dark)
+    } else if (k === 'signet' || k === 'eagle' || k === 'cingulum') {
+      cyl(0, 0.2, 0, 0.35, 0.19, k === 'cingulum' ? wood : gold)
+      cyl(0, 0.3, 0, 0.26, 0.02, dark)
+      rock(0, 0.29, 0.3, 0.16, 0.11, 0.11, k === 'signet' ? red : gold)
+    } else if (k === 'fish') {
+      rock(0, 0.2, 0, 0.36, 0.16, 0.18, 0x72b9c1)
+      rock(0.35, 0.22, 0, 0.12, 0.19, 0.07, 0x286b88)
+      rock(-0.18, 0.23, 0.15, 0.04, 0.046, 0.04, dark)
+    } else if (k === 'grain' || k === 'flax' || k === 'herbs') {
+      for (let j = -2; j <= 2; j++) {
+        box(j * 0.09, 0.32, 0, 0.045, 0.55, 0.05, leaf[0])
+        rock(j * 0.09, 0.57 - 0.034 * j * j, 0, 0.075, 0.17, 0.09, k === 'grain' ? gold : leaf[j + 2])
+      }
+      box(0, 0.29, 0, 0.46, 0.08, 0.1, wood)
     } else if (['bread', 'feast', 'stew'].includes(k)) {
       rock(0, 0.24, 0, 0.48, 0.23, 0.44, 0xe79535)
       for (let i = -1; i <= 1; i++) box(i * 0.17, 0.45 - Math.abs(i) * 0.036, 0, 0.06, 0.04, 0.42, 0xffde87)

@@ -339,9 +339,9 @@ function pin(c, x, y, r, type, lv) {
 // Dots use live positions rather than replaying the crowd's wander paths.
 export const dotColor = (n) =>
   n.level ? 'red' : ['voice', 'talk', 'trade', 'shop'].includes(n.type) ? 'yellow' : 'white'
-const contacts = nodes.filter((n) => dotColor(n) === 'yellow').concat(shops.filter((n) => n.item))
+const contacts = nodes.filter((n) => dotColor(n) === 'yellow')
 const inks = { white: '#fff', yellow: '#ffdc24', red: '#fa2e35' }
-function traces(c, state, people, project, large, target, hw, hh, spots) {
+function traces(c, state, people, project, large, target, hw, hh, spots, p) {
   const pulse = document.body.classList.contains('still') ? 0 : Math.sin(performance.now() * 0.006)
   const starts = new Set([
     !state.step && 'flavia',
@@ -350,12 +350,13 @@ function traces(c, state, people, project, large, target, hw, hh, spots) {
     !state.watch.index && mission(state)?.site,
     !state.bath.step && 'baths',
   ])
-  const [px, py] = project(sites[target] || state),
-    [mx, my] = project(state)
+  const [px, py] = project(target || p),
+    [mx, my] = project(p)
   const occupied = [
     { x: px, y: py },
     { x: mx, y: my },
   ]
+  const avoid = []
   const badge = (id, job) => {
     const n = sites[id]
     if (!n) return
@@ -372,6 +373,7 @@ function traces(c, state, people, project, large, target, hw, hh, spots) {
       v = y + (job ? 1 : -1) * radius * Math.cos(angle)
       if (u < r || v < r || u > hw * 2 - r || v > hh * 2 - r) continue
       if (
+        avoid.every(([x, y]) => Math.hypot(x - u, y - v) > r + 9) &&
         occupied.every((o) => Math.hypot(o.x - u, o.y - v) > r * 2.32) &&
         spots.every((o) => Math.hypot(o.x - u, o.y - v) > r * (large ? 2.4 : 1.5))
       )
@@ -422,6 +424,7 @@ function traces(c, state, people, project, large, target, hw, hh, spots) {
     const [x, y] = project(n)
     if (x < 0 || y < 0 || x > hw * 2 || y > hh * 2) return
     const color = dotColor(n)
+    if (color !== 'white') avoid.push([x, y])
     c.fillStyle = inks[color]
     c.strokeStyle = '#351e22'
     c.lineWidth = 2.5
@@ -436,15 +439,10 @@ function traces(c, state, people, project, large, target, hw, hh, spots) {
     for (const e of turf) if (!state.kit.fallen[e.key]) dot(e)
     for (const e of state.watch.board?.foes || []) if (e.hp) dot({ ...e, level: 1 })
   }
-  if (large) {
-    for (const id of starts) badge(id, false)
-    if (c.canvas.mapView.scale > 2) for (const id in jobs) if (available(state, id)) badge(id, true)
-  } else {
-    for (const id in jobs) if (available(state, id)) badge(id, true)
-    for (const id of starts) badge(id, false)
-  }
+  for (const id of starts) badge(id, false)
+  if (!large || c.canvas.mapView.scale > 2) for (const id in jobs) if (available(state, id)) badge(id, true)
   if (!target) return
-  const [a, b] = project(sites[target]),
+  const [a, b] = project(target),
     u = a - hw,
     v = b - hh
   const k = large ? 1 : Math.min(1, (hw - 36) / Math.abs(u), (hh - 36) / Math.abs(v))
@@ -534,11 +532,19 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
       a += shift[0]
       b += shift[1]
     }
-    const type = n.id === target ? 'quest' : n.level ? 'rival' : n.id === 'argent' ? 'bank' : n.type
+    const type =
+      n.id && n.id === (target?.id || target)
+        ? 'quest'
+        : n.level
+          ? 'rival'
+          : n.id === 'argent'
+            ? 'bank'
+            : n.type
     pin(c, a, b, r, type, n.level)
     spots.push({ x: a, y: b - r * 1.25, tip: b, n })
   }
-  if (state && (!large || layer === 'Places')) traces(c, state, people, project, large, target, hw, hh, spots)
+  if (state && (!large || layer === 'Places'))
+    traces(c, state, people, project, large, sites[target] || target, hw, hh, spots, p)
   c.save()
   c.translate(px, py)
   c.rotate(-angle)

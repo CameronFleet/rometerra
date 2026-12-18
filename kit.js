@@ -83,16 +83,33 @@ export const newKit = () => ({
   wins: 0,
 })
 const known = (k) => typeof k === 'string' && Object.hasOwn(equipment, k)
+// One worn instance per slot. Recovered copies can be carried and
+// deposited independently, even if another copy is already equipped.
+function subtract(stock, items) {
+  const remaining = stock.slice()
+  for (const id of items) {
+    const i = remaining.indexOf(id)
+    if (i < 0) return null
+    remaining.splice(i, 1)
+  }
+  return remaining
+}
+export const carried = (k) => subtract(k.owned, k.stored || [])
+export const unworn = (k) =>
+  subtract(
+    carried(k),
+    Object.keys(slots)
+      .map((slot) => k[slot])
+      .filter(Boolean),
+  )
 export function validKit(k) {
   return (
     k &&
     Array.isArray(k.owned) &&
     k.owned.every(known) &&
-    (k.stored === undefined ||
-      (Array.isArray(k.stored) &&
-        new Set(k.stored).size === k.stored.length &&
-        k.stored.every((id) => k.owned.includes(id) && k[equipment[id].slot] !== id))) &&
-    new Set(k.owned).size === k.owned.length &&
+    (k.stored === undefined || Array.isArray(k.stored)) &&
+    carried(k) !== null &&
+    unworn(k) !== null &&
     Object.keys(slots).every(
       (slot) =>
         k[slot] == null || k[slot] === '' || (k.owned.includes(k[slot]) && equipment[k[slot]].slot === slot),
@@ -116,7 +133,7 @@ export function validKit(k) {
   )
 }
 export function equip(k, id) {
-  if (!k.owned.includes(id) || k.stored?.includes(id)) return false
+  if (!carried(k).includes(id)) return false
   k[equipment[id].slot] = id
   return true
 }

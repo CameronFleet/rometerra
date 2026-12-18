@@ -28,6 +28,7 @@ const rooms = [
   ],
 ]
 
+export const clues = rooms.map(([name], i) => ({ name, x: i % 2 ? 84 : 86, z: 35 - i * 7, inspect: true }))
 export function baths(s, p, { travel, close, display, save, btn, actions, hud, sound }) {
   const el = document.createElement('div')
   el.id = 'baths'
@@ -45,6 +46,7 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
     el.innerHTML = b.inside
       ? '<div id="chamber">' +
         rooms[i][0] +
+        '<small id="clueRange"></small>' +
         '</div><div id="bathActions">' +
         btn(
           b.step >= 4 ? 'Read tally' : i === b.step ? rooms[i][2] : 'Follow clue · ' + rooms[b.step][0],
@@ -92,7 +94,7 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
   function search() {
     const i = s.bath.step
     if (i >= 4) return show()
-    travel({ x: i % 2 ? 84 : 86, z: 35 - i * 7, inspect: true })
+    travel(clues[i])
   }
   function handle(a, k) {
     if (!s.bath.inside) return false

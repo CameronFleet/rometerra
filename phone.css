@@ -1292,3 +1292,37 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
   background: transparent;
   border: 2px solid #fff489;
 }
+.inside #radar {
+  display: block;
+}
+.inside #chamber {
+  left: 12px;
+  translate: none;
+  max-width: 49vw;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+#clueRange {
+  display: block;
+  color: #ffcd77;
+  font: 12px/18px system-ui;
+}
+#stamp {
+  top: 24%;
+}
+.splat.block:before {
+  content: '';
+  position: absolute;
+  inset: -8px -7px -10px;
+  clip-path: polygon(50% 0, 100% 13%, 96% 69%, 50% 100%, 4% 69%, 0 13%);
+  background: #8be5e0;
+  z-index: -1;
+}
+.splat.block:after {
+  content: '';
+  position: absolute;
+  inset: -5px -4px -7px;
+  clip-path: polygon(50% 0, 100% 13%, 96% 69%, 50% 100%, 4% 69%, 0 13%);
+  background: #125967;
+  z-index: -1;
+}

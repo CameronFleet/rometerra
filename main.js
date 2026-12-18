@@ -7,10 +7,10 @@ import { score } from './audio.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
-import { slots, lootNames, equipment, equip } from './kit.js'
+import { carried, unworn, slots, lootNames, equipment, equip } from './kit.js'
 import { field } from './field.js'
 import { districts, zones, zoneAt, shopAt, shops } from './world.js'
-import { baths } from './baths.js'
+import { baths, clues } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
@@ -219,7 +219,7 @@ function meleeAction() {
     el.title = 'Heal with spare food'
   } else {
     el.dataset.act = 'advance'
-    el.textContent = s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
+    el.textContent = !s.errand && s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
     el.title = direction()
   }
 }
@@ -302,7 +302,8 @@ let tracked, dispatchTimer, stageKey
 function guide(id) {
   tracked = sites[id]
   const key = s.errand ? s.errand + '/' + id : [s.track, task(s)[1], id].join('/')
-  if (playing && stageKey !== key) announce(!stageKey || key.split('/')[0] !== stageKey.split('/')[0])
+  if (playing && !s.bath.inside && stageKey !== key)
+    announce(!stageKey || key.split('/')[0] !== stageKey.split('/')[0])
   stageKey = key
 }
 function announce(start) {
@@ -318,9 +319,18 @@ function announce(start) {
   clearTimeout(dispatchTimer)
   dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
 }
+function currentGoal() {
+  return (s.bath.inside && clues[s.bath.step]) || tracked
+}
 function guidance() {
+  const goal = currentGoal(),
+    clue = $('#clueRange')
+  if (clue) {
+    const text = goal.name + ' · ' + Math.round(distance(goal, p)) + ' m'
+    if (clue.textContent !== text) clue.textContent = text
+  }
   const range = $('#range'),
-    d = distance(tracked, p),
+    d = distance(goal, p),
     marker = $('#bearing')
   if (range) {
     const text = tracked.name + ' · ' + district(tracked.x, tracked.z) + ' · ' + Math.round(d) + ' m'
@@ -328,7 +338,7 @@ function guidance() {
   }
   marker.hidden = !!(patrol.target || duel.active() || page || d < 1.6)
   if (marker.hidden) return
-  const [x, y, z] = view.screen(tracked, 3.6)
+  const [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
   const cx = innerWidth / 2,
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
@@ -374,11 +384,15 @@ function groundLabels() {
       x > innerWidth
     )
     if (el.hidden) continue
-    const label = title(q.k) + (q.n > 1 ? ' ×' + q.n : '')
+    const label = q.k === 'coin' ? coins(q.n) : title(q.k) + (q.n > 1 ? ' ×' + q.n : '')
     if (el.textContent !== label) el.textContent = label
     x = Math.max(64, Math.min(innerWidth - 64, x))
     y += 34
-    while (placed.some(([u, v]) => Math.abs(x - u) < 108 && Math.abs(y - v) < 34)) y += 36
+    while (placed.some(([u, v]) => Math.abs(x - u) < 99 && Math.abs(y - v) < 34)) y += 36
+    if (y > innerHeight - 175) {
+      el.hidden = true
+      continue
+    }
     placed.push([x, y])
     el.style.left = x + 'px'
     el.style.top = y + 'px'
@@ -576,7 +590,7 @@ function layer(name) {
       ['bread', 'fish', 'herbs', 'olives']
         .map((k) => btn('Nearest ' + items[k][0].toLowerCase(), 'shop ' + k))
         .join('')
-  const render = () => draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true, s, view.people)
+  const render = () => draw(el, p, view.yaw, currentGoal(), path, true, s, view.people)
   render()
   const caption = $('#destination')
   caption.innerHTML = '<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
@@ -625,9 +639,9 @@ function purpose(k) {
       '.'
   )
 }
-function itemMenu(k) {
+function itemMenu(k, extra) {
   const gear = equipment[k],
-    worn = gear && s.kit[gear.slot] === k
+    worn = gear && !extra && s.kit[gear.slot] === k
   const use = gear
     ? btn(worn ? 'Remove' : 'Equip', (worn ? 'remove ' : 'equip ') + k, true)
     : items[k]
@@ -643,8 +657,8 @@ function itemMenu(k) {
       '</p></div>' +
       actions(
         use +
-          btn('Examine', 'item ' + k) +
-          btn('Drop', 'drop ' + k) +
+          btn('Examine', 'item ' + k + (extra ? ' spare' : '')) +
+          btn('Drop', 'drop ' + k + (extra ? ' spare' : '')) +
           (quantity(s, k) > 1 ? btn('Drop all', 'all ' + k) : '') +
           btn('Back', 'bag'),
       ),
@@ -656,11 +670,11 @@ panel.addEventListener('contextmenu', (e) => {
   if (!slot) return
   e.preventDefault()
   clearTimeout(pressTimer)
-  itemMenu(slot.dataset.act.split(' ')[1])
+  itemMenu(...slot.dataset.act.split(' ').slice(1))
 })
-function inspectItem(k) {
+function inspectItem(k, extra) {
   const gear = equipment[k],
-    own = gear && s.kit[gear.slot] === k
+    own = gear && !extra && s.kit[gear.slot] === k
   const desc = gear
     ? slots[gear.slot] +
       ' · ' +
@@ -692,17 +706,12 @@ function inspectItem(k) {
       '<p>' +
       desc +
       '</p></div>' +
-      actions(
-        use +
-          btn('Drop one', 'drop ' + k, false, !items[k] || spare(s, k) || !s.watch.board) +
-          btn('Back', 'bag'),
-      ),
+      actions(use + btn('Drop one', 'drop ' + k + (extra ? ' spare' : '')) + btn('Back', 'bag')),
   )
 }
 function bank() {
   const rack = (stored) =>
-    s.kit.owned
-      .filter((id) => s.kit[equipment[id].slot] !== id && !!s.kit.stored?.includes(id) === stored)
+    (stored ? s.kit.stored || [] : unworn(s.kit))
       .map((id) =>
         row(
           equipment[id].slot,
@@ -744,9 +753,7 @@ function bank() {
   )
 }
 function slotPage(slot) {
-  const list = Object.keys(equipment).filter(
-    (k) => equipment[k].slot === slot && s.kit.owned.includes(k) && !s.kit.stored?.includes(k),
-  )
+  const list = Object.keys(equipment).filter((k) => equipment[k].slot === slot && carried(s.kit).includes(k))
   display(
     'slot',
     slots[slot],
@@ -773,7 +780,7 @@ panel.addEventListener('pointerdown', (e) => {
     if (target.isConnected && page === 'Skills') return act(target.dataset.act)
     if (target.isConnected && page === 'Inventory') {
       sound('tap')
-      itemMenu(target.dataset.act.split(' ')[1])
+      itemMenu(...target.dataset.act.split(' ').slice(1))
     }
   }, 440)
 })
@@ -1318,7 +1325,7 @@ function useItem(k) {
   if (!s.bag[k]) return travel(sites[source(k)])
   if (k === 'glandes') {
     if (!s.kit.owned.includes('sling')) return travel(sites[s.survey.includes('ludus') ? 'titus' : 'ludus'])
-    if (s.kit.stored?.includes('sling')) return travel(sites.argent)
+    if (!carried(s.kit).includes('sling')) return travel(sites.argent)
     if (s.kit.weapon !== 'sling') return act('equip sling')
     return notify('Sling ready · ' + s.bag.glandes + ' shots')
   }
@@ -1351,7 +1358,7 @@ function useItem(k) {
   travel(sites.titus)
 }
 function act(value) {
-  const [a, k] = value.split(' ')
+  const [a, k, extra] = value.split(' ')
   if (a === 'skill')
     return display(
       'skill',
@@ -1380,7 +1387,7 @@ function act(value) {
   if (a === 'stall') return travel(shops[k])
   if (a === 'shop')
     return travel(shops.filter((q) => q.item === k).sort((a, b) => distance(p, a) - distance(p, b))[0])
-  if (a === 'item') return inspectItem(k)
+  if (a === 'item') return inspectItem(k, extra)
   if (a === 'bag') return menu('Inventory')
   if (a === 'doll') return menu('Equipment')
   if (a === 'slot') return slotPage(k)
@@ -1401,7 +1408,13 @@ function act(value) {
       ...q,
       id: undefined,
       arrival() {
-        if (!pickup(s, q.id)) return notify('No room · Free a slot or drop duplicate kit')
+        if (!pickup(s, q.id))
+          return notify(
+            upgrades[q.k] && s.gear.includes(q.k)
+              ? 'Already carrying this upgrade'
+              : 'Inventory full · Free a slot first',
+          )
+        if (q.k === 'cloak') view.dress()
         save()
         hud()
         sound('coin')
@@ -1425,9 +1438,9 @@ function act(value) {
         'In combat',
         'Finish fighting before dropping items.' + actions(btn('Back', 'bag')),
       )
-    const worn = equipment[k] && s.kit[equipment[k].slot] === k
+    const worn = !extra && equipment[k] && s.kit[equipment[k].slot] === k
     const n = a === 'all' ? quantity(s, k) : 1
-    const q = discard(s, p, k, a === 'all')
+    const q = discard(s, p, k, a === 'all', extra)
     if (!q)
       return display(
         'detail',
@@ -1443,10 +1456,11 @@ function act(value) {
   }
   if (a === 'storeKit' || a === 'fetchKit') {
     const kit = s.kit
-    if (page !== 'bank' || !kit.owned.includes(k) || kit[equipment[k].slot] === k) return
+    if (page !== 'bank' || !kit.owned.includes(k)) return
     kit.stored ??= []
-    if (a === 'storeKit' && !kit.stored.includes(k)) kit.stored.push(k)
-    if (a === 'fetchKit' && contents(s).length < 30) kit.stored = kit.stored.filter((id) => id !== k)
+    if (a === 'storeKit' && unworn(kit).includes(k)) kit.stored.push(k)
+    if (a === 'fetchKit' && contents(s).length < 30 && kit.stored.includes(k))
+      kit.stored.splice(kit.stored.indexOf(k), 1)
     save()
     hud()
     return bank()
@@ -1553,8 +1567,8 @@ function act(value) {
         }
         equip(
           s.kit,
-          s.kit.owned
-            .filter((id) => equipment[id].slot === slot && !s.kit.stored?.includes(id))
+          carried(s.kit)
+            .filter((id) => equipment[id].slot === slot)
             .sort((a, b) => strength(b) - strength(a))[0],
         )
       }
@@ -2097,7 +2111,12 @@ function loop(t) {
     }
     el.style.top = top + 'px'
     const marker = $('#bearing')
-    if (n === tracked && el.style.visibility === 'visible' && !marker.classList.contains('edge')) {
+    if (
+      n === tracked &&
+      !s.bath.inside &&
+      el.style.visibility === 'visible' &&
+      !marker.classList.contains('edge')
+    ) {
       marker.style.left = el.style.left
       marker.style.top = top - 57 + 'px'
     }
@@ -2105,7 +2124,7 @@ function loop(t) {
   const id = $('#labels button')?.dataset.go || task(s)[0],
     hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160)].join()
   if (hash !== mapState) {
-    draw(mini, p, view.yaw, id, path, false, s, view.people)
+    draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
     mapState = hash
   }
   requestAnimationFrame(loop)

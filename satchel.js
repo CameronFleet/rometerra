@@ -2,7 +2,7 @@ import { jobs } from './jobs.js'
 import { mission } from './chronicle.js'
 import { nearest } from './world.js'
 import { items, upgrades, money, coins, pay, task } from './game.js'
-import { slots, equipment } from './kit.js'
+import { slots, equipment, carried, unworn } from './kit.js'
 import { icon } from './icons.js'
 export const stackable = (k) => !equipment[k] && !upgrades[k] && !['kit', 'vase', 'feast', 'sail'].includes(k)
 export const title = (k) => items[k]?.[0] || upgrades[k]?.[0] || equipment[k]?.name || 'Coin purse'
@@ -19,11 +19,7 @@ export const glyph = (k) =>
           : k,
   )
 export function contents(s) {
-  const keys = [
-    ...(money(s) ? ['coin'] : []),
-    ...s.kit.owned.filter((id) => !s.kit.stored?.includes(id)),
-    ...s.gear,
-  ]
+  const keys = [...(money(s) ? ['coin'] : []), ...carried(s.kit), ...s.gear]
   for (const [k, n] of Object.entries(s.bag))
     if (n) for (let j = 0; j < Math.min(31, stackable(k) ? 1 : n); j++) keys.push(k)
   return keys
@@ -33,7 +29,7 @@ export function pack(s) {
   let moved = false
   while (contents(s).length > 30) {
     // Keep cargo room even for a veteran who has found every piece of kit.
-    const spare = s.kit.owned.filter((id) => !s.kit.stored?.includes(id) && s.kit[equipment[id].slot] !== id)
+    const spare = unworn(s.kit)
     const k = contents(s).at(-1)
     if (spare.length && (spare.length > 8 || !s.bag[k])) {
       ;(s.kit.stored ??= []).push(spare[0])
@@ -72,7 +68,8 @@ export function grid(s, btn) {
     Array.from({ length: 30 }, (_, i) => {
       const k = list[i]
       if (!k) return '<i></i>'
-      const worn = equipment[k] && s.kit[equipment[k].slot] === k
+      const extra = equipment[k] && list.indexOf(k) !== i
+      const worn = equipment[k] && !extra && s.kit[equipment[k].slot] === k
       const n = k === 'coin' ? money(s) : stackable(k) ? s.bag[k] : 1
       return (
         '<button class="' +
@@ -81,9 +78,10 @@ export function grid(s, btn) {
         title(k) +
         '" data-act="item ' +
         k +
+        (extra ? ' spare' : '') +
         '">' +
         glyph(k) +
-        (n > 1 ? '<b>' + n + '</b>' : '') +
+        (n > 1 ? '<b>' + n + (k === 'coin' ? ' as' : '') + '</b>' : '') +
         (worn ? '<em>✓</em>' : '') +
         '</button>'
       )
@@ -151,13 +149,14 @@ export function expire(s) {
   while (s.ground.length > 40 || s.played - s.ground[0]?.at >= 1800) s.ground.shift()
 }
 export const quantity = (s, k) => (k === 'coin' ? money(s) : stackable(k) ? s.bag[k] : 1)
-export function discard(s, p, k, all = false) {
+export function discard(s, p, k, all = false, extra = false) {
   if (!contents(s).includes(k)) return
   const n = all ? quantity(s, k) : 1,
     gear = equipment[k]
   if (k === 'coin') pay(s, -n)
   else if (gear) {
-    if (s.kit[gear.slot] === k) s.kit[gear.slot] = ''
+    if (extra && !unworn(s.kit).includes(k)) return
+    if (!extra && s.kit[gear.slot] === k) s.kit[gear.slot] = ''
     s.kit.owned.splice(s.kit.owned.indexOf(k), 1)
   } else if (upgrades[k]) s.gear.splice(s.gear.indexOf(k), 1)
   else {
@@ -190,7 +189,7 @@ export function pickup(s, id, n) {
   if (k === 'coin') pay(s, n)
   else if (equipment[k] || upgrades[k]) {
     const list = equipment[k] ? s.kit.owned : s.gear
-    if (list.includes(k)) return false
+    if (upgrades[k] && list.includes(k)) return false
     list.push(k)
   } else s.bag[k] = (s.bag[k] || 0) + n
   if (!(q.n -= n)) s.ground.splice(s.ground.indexOf(q), 1)
