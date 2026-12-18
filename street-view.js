@@ -67,7 +67,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
   function attack(i) {
     const e = b.foes[i]
     if (!e?.hp || finish) return
-    const path = approach(p, e, view.yaw)?.path ?? route(p, e)?.slice(0, -1)
+    const path = approach(p, e, view.yaw, false, fighter(s).reach)?.path ?? route(p, e)?.slice(0, -1)
     if (!path) return
     engaged = true
     target = i
@@ -123,7 +123,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       if (layer.querySelector('em[data-to="' + to + '"]')) el.style.marginLeft = '30px'
       layer.append(el)
       el.onanimationend = () => el.remove()
-      view.blow(from, to, damage)
+      view.blow(from, to, damage, !(b.foes[to] || b).hp)
       sound(damage ? 'hit' : 'miss')
       if (from === -1 && damage)
         message.textContent = 'Brawling +' + damage + ' XP · ' + s.xp.Brawling + ' XP earned'

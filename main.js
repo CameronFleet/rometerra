@@ -1,6 +1,6 @@
 import { streetEvents, ledger, posts, charter } from './civic.js'
 import { score } from './audio.js'
-import { money, pay, coins, retail } from './game.js'
+import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
 import { slots, lootNames, equipment, equip } from './kit.js'
@@ -457,6 +457,8 @@ function layer(name) {
   })
 }
 function purpose(k) {
+  if (k === 'glandes')
+    return 'Equip a sling to fire automatically. Each bullet adds 3 accuracy and 2 max hit. When empty you throw pebbles.'
   if (healing[k])
     return (
       'Heals ' + healing[k] + ' HP in a brawl or prepares up to ' + Math.min(12, healing[k]) + ' extra HP.'
@@ -489,7 +491,11 @@ function inspectItem(k) {
       rating(k) +
       '. ' +
       (gear.cost ? 'Sold at Titus’s market.' : 'Recover from a street purse or courier post.') +
-      ' Wear in a street fight.'
+      (k === 'sling'
+        ? ' Uses glandes first, then pebbles.'
+        : k === 'pilum'
+          ? ' Throw at range. A fresh shaft is readied between casts.'
+          : ' Wear in a street fight.')
     : items[k]
       ? items[k][2] + ' ' + purpose(k) + ' Sell to Titus for ' + coins(price(s, k)) + '.'
       : upgrades[k]
@@ -727,7 +733,7 @@ function menu(name) {
       'Via Sacra',
       settings() +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Settings. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius closes in and fights every three ticks (1.8 seconds). Hits train Brawling. Zero means a miss. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Reset the camera in Settings. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Zero means a miss or block. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -778,6 +784,16 @@ function talk(n) {
         label,
         desc,
         s.gear.includes(k) ? '✓' : btn(cost + ' d', 'trade ' + k, true, s.gold >= cost),
+      )
+    }
+    html += '<h2>Provisions</h2>'
+    for (const [id, n] of Object.entries(provisions)) {
+      const cost = n * retail(s, id)
+      html += row(
+        id,
+        title(id) + (n > 1 ? ' × ' + n : ''),
+        (s.bag[id] || 0) + ' carried · ' + (healing[id] ? '+' + healing[id] + ' HP' : 'Sling shot'),
+        btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
       )
     }
     html += '<h2>Outfitter</h2>'
@@ -963,6 +979,11 @@ function arrive() {
   }
   if (n.ward && mission(s)?.site !== n.id) {
     const first = !s.survey.includes(n.id)
+    const school = first && n.id === 'ludus'
+    if (school) {
+      if (!s.kit.owned.includes('sling')) s.kit.owned.push('sling')
+      s.bag.glandes = (s.bag.glandes || 0) + 24
+    }
     if (first) {
       s.survey.push(n.id)
       s.xp.Oratory += 8
@@ -973,7 +994,7 @@ function arrive() {
     return notify(
       n.name +
         ' · ' +
-        n.job +
+        (school ? 'Training kit · Balearic sling and 24 glandes' : n.job) +
         (bathing ? '  +6 HP next fight' : '') +
         (first ? '  +8 Oratory · +' + (s.survey.length % 4 === 0 ? 36 : 6) + ' d' : ''),
       5200,
@@ -1026,6 +1047,12 @@ function useItem(k) {
     if (!k) return act('gatherNow')
   }
   if (!s.bag[k]) return travel(sites[source(k)])
+  if (k === 'glandes') {
+    if (!s.kit.owned.includes('sling')) return travel(sites[s.survey.includes('ludus') ? 'titus' : 'ludus'])
+    if (s.kit.stored?.includes('sling')) return travel(sites.argent)
+    if (s.kit.weapon !== 'sling') return act('equip sling')
+    return notify('Sling ready · ' + s.bag.glandes + ' shots')
+  }
   if (healing[k]) {
     if (page) close()
     if (!spare(s, k)) return notify('Reserved for the next dispatch')
@@ -1128,6 +1155,14 @@ function act(value) {
     bank()
     return
   }
+  if (a === 'provision') {
+    if (page !== 'titus' || !provision(s, k)) return
+    save()
+    hud()
+    talk(sites.titus)
+    sound([510, 710])
+    return
+  }
   if (a === 'buyKit') {
     const price = equipment[k].cost
     if (!price || s.kit.owned.includes(k) || page !== 'titus' || s.gold < price) return
@@ -1178,10 +1213,19 @@ function act(value) {
     case 'best': {
       if (patrol.target) return notify('Finish this fight to change kit')
       for (const slot of Object.keys(slots)) {
-        const strength = (id) =>
-          Object.values(equipment[id])
-            .filter((v) => typeof v === 'number')
-            .reduce((a, b) => a + b, 0) - (equipment[id].cost || 0)
+        const strength = (id) => {
+          const e = equipment[id]
+          const shot = id === 'sling' && s.bag.glandes
+          const damage = ((4 + (e.hit || 0) + (shot ? 2 : 0)) * 3) / (e.speed || 3)
+          return (
+            damage * 2 +
+            (e.accuracy || 0) +
+            (shot ? 3 : 0) +
+            (e.max || 0) +
+            (e.defence || 0) +
+            (e.block || 0) / 3
+          )
+        }
         equip(
           s.kit,
           s.kit.owned

@@ -1,7 +1,7 @@
-import { totals } from './kit.js'
+import { totals, equipment } from './kit.js'
 import { level, has, healing } from './game.js'
 import { mission } from './chronicle.js'
-import { distance, walkable, route } from './world.js'
+import { distance, walkable, route, nearest } from './world.js'
 
 export const interval = 0.6
 export const gangs = ['Clodius’s gang', 'Milo’s gang']
@@ -10,19 +10,53 @@ export const gangs = ['Clodius’s gang', 'Milo’s gang']
 export function strike(attacker, defender, random = Math.random) {
   const roll = (n) => Math.floor(random() * n)
   if (roll(attacker.accuracy) <= roll(defender.defence)) return 0
+  if (defender.block && roll(100) < defender.block) return 0
   return 1 + roll(attacker.hit)
 }
 
 export function fighter(s) {
   const lv = level(s.xp.Brawling),
+    weapon = equipment[s.kit.weapon],
     bonus = totals(s.kit)
+  if (s.kit.weapon === 'sling' && s.bag.glandes) {
+    bonus.hit += 2
+    bonus.accuracy += 3
+  }
   return {
     accuracy: 15 + lv + bonus.accuracy,
     defence: 11 + lv + bonus.defence,
     hit: 4 + bonus.hit + Math.floor(lv / 3) + Number(s.gear.includes('wraps')),
-    speed: 3,
+    speed: weapon?.speed || 3,
+    reach: weapon?.reach || 1.6,
+    block: bonus.block,
     max: 18 + bonus.max + s.meal + lv + Math.min(6, s.watch.trust) + (s.gear.includes('pads') ? 7 : 0),
   }
+}
+
+// Spend a cast bullet on release, hit or miss. With an empty pouch a slinger
+// can still fight with pebbles. The pilum's slower cycle includes rearming.
+export function swing(s, hero, rival, random) {
+  if (s.kit.weapon === 'sling' && s.bag.glandes && !--s.bag.glandes) delete s.bag.glandes
+  return strike(hero, rival, random)
+}
+
+// The paving grid also defines walls. Reject a shot through a closed corner
+// and trim the normal approach to the first clear tile within weapon reach.
+export function inReach(p, e, reach) {
+  const d = distance(p, e)
+  if (d > reach) return false
+  if (d <= 1.6) return true
+  let x = Math.round(p.x),
+    z = Math.round(p.z)
+  const steps = Math.ceil(d * 4)
+  for (let i = 1; i <= steps; i++) {
+    const u = Math.round(p.x + ((e.x - p.x) * i) / steps)
+    const v = Math.round(p.z + ((e.z - p.z) * i) / steps)
+    if (!walkable(u, v) || (x !== u && z !== v && (!walkable(x, v) || !walkable(u, z)))) return false
+    x = u
+    z = v
+  }
+  return true
 }
 
 // Choose two clear pitches beside the mission approach. Prefer screen separation
@@ -80,7 +114,9 @@ export function opponent(s, e) {
 }
 export function healItem(s) {
   const need = mission(s).need
-  return ['kit', 'salve', 'tonic', 'feast', 'stew', 'bread'].find((k) => s.bag[k] > (need[k] || 0))
+  return ['kit', 'salve', 'tonic', 'feast', 'stew', 'wine', 'oil', 'bread', 'posca'].find(
+    (k) => s.bag[k] > (need[k] || 0),
+  )
 }
 export function eat(s) {
   const b = s.watch.board,
@@ -100,15 +136,16 @@ export function tick(s, p, target, random = Math.random) {
   b.turn++
   const e = b.foes[target]
   if (b.cooldown > 0) b.cooldown--
-  if (e?.hp && distance(p, e) <= 1.6 && !b.cooldown) {
-    const damage = Math.min(e.hp, strike(hero, opponent(s, e), random))
+  if (e?.hp && inReach(p, e, hero.reach) && !b.cooldown) {
+    const damage = Math.min(e.hp, swing(s, hero, opponent(s, e), random))
     e.hp -= damage
     s.xp.Brawling += damage
     b.cooldown = hero.speed
     events.push({ from: -1, to: target, damage })
   }
   b.foes.forEach((enemy, i) => {
-    if (!enemy.hp || !b.hp || distance(p, enemy) > 1.6) return
+    // The targeted rival can answer a ranged attack by throwing stones.
+    if (!enemy.hp || !b.hp || !inReach(p, enemy, i === target ? Math.max(hero.reach, 1.6) : 1.6)) return
     if (--enemy.cooldown > 0) return
     const rival = opponent(s, enemy)
     const damage = Math.min(b.hp, strike(rival, hero, random))
@@ -119,7 +156,7 @@ export function tick(s, p, target, random = Math.random) {
   return events
 }
 
-export function approach(p, e, yaw, collecting = false) {
+export function approach(p, e, yaw, collecting = false, reach = 1.6) {
   // Approach from the camera's left or right so both faces stay visible.
   let destination,
     pathTo,
@@ -140,5 +177,10 @@ export function approach(p, e, yaw, collecting = false) {
       }
     }
 
+  if (destination && !collecting && reach > 1.6) {
+    const trail = [nearest(p), ...pathTo]
+    const i = trail.findIndex((q) => distance(q, e) > 0 && inReach(q, e, reach))
+    if (i >= 0) return { point: trail[i], path: pathTo.slice(0, i) }
+  }
   if (destination) return { point: destination, path: pathTo }
 }
