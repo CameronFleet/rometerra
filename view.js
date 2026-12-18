@@ -1,4 +1,6 @@
 import { architectureCamera, roomAt, roomName } from './camera.js'
+import { animate, turn, strikePose } from './animation.js'
+import { fighter } from './art.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
@@ -71,7 +73,7 @@ export function createView(canvas, state) {
     })
   }
   const rivals = ['clodian', 'milonian'].map((id) => {
-    const a = person(id)
+    const a = fighter(id)
     scene.add(a.g)
     a.shade = spot(scene, 0, 0, 1.9, 1.4)
     return a
@@ -87,11 +89,7 @@ export function createView(canvas, state) {
     return m
   }
   const locals = turf.map((e) => {
-    const a = person(
-      e.model || (e.side ? 'milonian' : 'clodian'),
-      false,
-      e.level >= 8 ? { weapon: 'prize' } : {},
-    )
+    const a = fighter(e.model || (e.side ? 'milonian' : 'clodian'), e.level >= 8 ? 'prize' : '')
     a.g.scale.setScalar(0.91 + e.level * 0.017)
     a.g.position.set(e.x, 0.07, e.z)
     a.shade = spot(scene, e.x, e.z, 2, 1.5)
@@ -214,35 +212,6 @@ export function createView(canvas, state) {
   function screen({ x, z }, y = 0) {
     const v = new T.Vector3(x, y + elevation(x, z), z).project(camera)
     return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2, v.z]
-  }
-  function turn(a, angle, dt) {
-    const diff = angle - a.g.rotation.y
-    a.g.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 16))
-  }
-  function animate(a, t, dt, walk, work = false, guard = false) {
-    const blend = 1 - Math.exp(-dt * 15)
-    a.stride = (a.stride || 0) + ((walk ? 1 : 0) - (a.stride || 0)) * blend
-    a.swing = Math.max(0, (a.swing || 0) - dt * 2.35)
-    a.recoil = Math.max(0, (a.recoil || 0) - dt * 3)
-    const punch = Math.sin(a.swing * Math.PI),
-      flinch = Math.sin(a.recoil * Math.PI)
-    a.phase = (a.phase || 0) + (walk ? dt * 12 * (a.pace || 1) : 0)
-    const step = Math.sin(a.phase) * a.stride
-    a.body.position.y = document.body.classList.contains('still')
-      ? 0
-      : 0.022 * Math.sin(t * 2.5) + 0.073 * Math.abs(step)
-    a.body.rotation.x +=
-      ((work ? 0.21 + 0.17 * Math.sin(t * 9) : 0.26 * punch - 0.31 * flinch) - a.body.rotation.x) * blend
-    a.body.rotation.y = punch * 0.4
-    a.limbs.forEach((l, i) => {
-      const angle =
-        i % 2 === 0 && work
-          ? -1 + 0.52 * Math.sin(t * 9)
-          : i % 2 === 0 && guard && !walk
-            ? -0.72 - (i === 0 ? 1.2 : 0.33) * punch
-            : (a === hero ? 0.7 : 0.53) * (i === 1 || i === 2 ? 1 : -1) * step - 0.07
-      l.rotation.x += (angle - l.rotation.x) * blend
-    })
   }
   // The person who offered a street mission may be standing between the crews.
   // Step aside along clear paving, then return to the same conversation spot.
@@ -471,16 +440,16 @@ export function createView(canvas, state) {
     const aim = path[0] || work || enemy || fight?.foes[target]
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
-    hero.pace = (state.gear.includes('sandals') ? 1.65 : 1.36) * (state.running ? 1 : 0.58)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     locals.forEach((a, i) => {
       const e = turf[i],
         d = state.kit.fallen[i]
       if (!d) a.fall = 0
-      else if (!a.wasDown && !initial) a.fall = 0.6
+      else if (!a.wasDown && !initial) a.fall = 1.11
       a.wasDown = !!d
       a.fall = Math.max(0, (a.fall || 0) - dt)
-      a.g.rotation.x = d ? -1.47 * (1 - a.fall / 0.6) : 0
+      a.dead = !!d
+
       if (a.fall && !a.fading) {
         a.g.traverse((m) => {
           if (m.material) {
@@ -510,9 +479,8 @@ export function createView(canvas, state) {
       a.g.position.set(e.x, 0.07, e.z)
       a.shade.position.set(e.x, 0.065, e.z)
       turn(a, Math.atan2(p.x - e.x, p.z - e.z), dt)
+      a.dead = !e.hp
       animate(a, t + i, dt, false, false, true)
-      a.g.rotation.x = e.hp ? 0 : Math.max(-1.49, a.g.rotation.x - dt * 3)
-      a.g.position.y -= Math.sin(a.g.rotation.x) * 0.29
     })
     goal.visible = !!path.length
     if (path.length) {
@@ -571,19 +539,13 @@ export function createView(canvas, state) {
       focus.set(p.x, 1.92 + elevation(p.x, p.z), p.z)
       initial = true
     },
-    punch(i, attack, damage) {
+    punch(i, attack, damage, lethal = false) {
       const a = locals[i]
-      if (attack) hero.swing = 1
-      else a.swing = 1
-      if (damage) {
-        if (attack) a.recoil = 1
-        else hero.recoil = 1
-      }
+      strikePose(attack ? hero : a, attack ? a : hero, damage, lethal)
     },
-    blow(from, to, damage) {
+    blow(from, to, damage, lethal = false) {
       const who = (i) => (i === -1 ? hero : rivals[state.watch.board.foes[i].side])
-      who(from).swing = 1
-      if (damage) who(to).recoil = 1
+      strikePose(who(from), who(to), damage, lethal)
     },
     dress,
     screen,

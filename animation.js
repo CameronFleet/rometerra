@@ -1,0 +1,216 @@
+import * as T from 'three'
+import { walkable } from './world.js'
+const { sin, cos, PI } = Math
+const clamp = (x) => Math.max(0, Math.min(1, x))
+function smooth(x) {
+  x = clamp(x)
+  return x * x * (3 - 2 * x)
+}
+export function turn(a, angle, dt) {
+  if (a.dead || a.down > 0.2) return
+  const diff = angle - a.g.rotation.y
+  a.g.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-dt * 16))
+}
+
+const shot = new T.DodecahedronGeometry(0.115),
+  lead = new T.MeshStandardMaterial({ color: 0x5e5d6a, flatShading: true })
+export function strikePose(a, b, damage, lethal) {
+  const distance = a.g.position.distanceTo(b.g.position)
+  a.count = (a.count || 0) + 1
+  const toss = a.held === 'pilum' || a.held === 'sling' || (!a.main && distance > 2.45)
+  const action = toss
+    ? a.held || 'stone'
+    : a.buckler && distance < 2.5 && a.count % 3 === 0
+      ? 'bash'
+      : a.held === 'gladius' && a.count % 2 === 0
+        ? 'slash'
+        : a.weapon
+          ? 'thrust'
+          : 'punch'
+  a.action = action
+  a.elapsed = 0
+  if (toss) {
+    a.missile?.removeFromParent()
+    a.missile = action === 'pilum' ? a.weapon.clone() : new T.Mesh(shot, lead)
+    a.missile.visible = false
+    a.g.add(a.missile)
+    a.destination = b.g.position.clone()
+    a.destination.y += 1.28
+    a.origin = null
+  }
+  b.impact = toss ? -0.43 : -0.14
+  b.blocked = !damage
+  if (lethal && b.main) b.rise = 1.48
+}
+
+// Integrate flight in world space. In particular the stone should not swing
+// around in the air if Lucius turns or retreats before it lands.
+function projectile(a) {
+  const p = a.missile
+  const u = clamp((a.elapsed - 0.285) / 0.255)
+  if (a.elapsed < 0.285) return
+  if (u >= 1) {
+    p.removeFromParent()
+    a.missile = null
+    return
+  }
+  if (!a.origin) {
+    a.origin = a.joints[0].localToWorld(new T.Vector3(0, -0.298, 0))
+    if (a.action === 'sling') a.origin.y += 0.69
+  }
+  p.visible = true
+  p.position.lerpVectors(a.origin, a.destination, u)
+  p.position.y += 3.1 * u * (1 - u)
+  a.g.worldToLocal(p.position)
+  if (a.action === 'pilum') {
+    const tangent = a.destination.clone().sub(a.origin)
+    tangent.y += 3.1 * (1 - 2 * u)
+    tangent.applyQuaternion(a.g.quaternion.clone().invert())
+    p.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), tangent.normalize())
+  }
+}
+
+// Step phase follows metres actually travelled, including acceleration and
+// stopping at corners. Running adds a flight phase and more knee flexion.
+export function animate(a, t, dt, walk, work = false, guard = false) {
+  const { g, body, limbs, joints, weapon, buckler } = a
+  const { x, z } = g.position
+  const step = a.lastX === undefined ? 0 : Math.hypot(x - a.lastX, z - a.lastZ)
+  a.lastX = x
+  a.lastZ = z
+  const speed = dt > 0 && step < 1.6 ? step / dt : 0
+  const mix = 1 - Math.exp(-dt * 18)
+  a.speed = (a.speed || 0) + (speed - (a.speed || 0)) * mix
+  const moving = clamp(a.speed / 2.9)
+  const run = clamp((a.speed - 5.8) / 3.4)
+  const stride = 1.76 + 1.73 * run
+  a.phase = ((a.phase || 0) + ((step < 1.6 ? step : 0) * 2 * PI) / stride) % (2 * PI)
+  const cycle = sin(a.phase) * moving
+  const still = document.body.classList.contains('still')
+  const breath = still ? 0 : sin(t * 2.87) * (1 - moving)
+  const weight = still ? 0 : 0.033 * sin(t * 1.53) * (1 - moving)
+  if (a.action) {
+    a.elapsed += dt
+    if (a.elapsed > 0.62) a.action = ''
+  }
+  if (a.impact !== undefined) {
+    a.impact += dt
+    if (a.impact > 0.38) a.impact = undefined
+  }
+  const reaction = a.impact > 0 ? sin(PI * clamp(a.impact / 0.38)) : 0
+  const block = a.blocked ? reaction : 0,
+    hit = a.blocked ? 0 : reaction
+  const act = a.action,
+    u = act ? a.elapsed : 0
+  const draw = sin(PI * clamp(u / 0.254))
+  const strike = smooth((u - 0.118) / 0.14) * (1 - smooth((u - 0.318) / 0.255))
+  const slash = act === 'slash',
+    bash = act === 'bash',
+    sling = act === 'sling',
+    toss = sling || act === 'pilum' || act === 'stone'
+  const release = smooth((u - 0.22) / 0.111) * (1 - smooth((u - 0.38) / 0.227))
+  const brace = guard && !walk ? 1 : 0
+  a.rise = Math.max(0, (a.rise || 0) - dt)
+  const knocked = a.dead || a.rise > 0.55
+  const falling = knocked && !(a.impact < 0)
+  a.down = clamp((a.down || 0) + dt * (falling ? 2.82 : -2.37))
+  const down = smooth(a.down)
+  if (a.rig !== g) {
+    a.rig.rotation.x = -1.55 * down
+    // Recoil is a rendered offset only. Leave the navigation anchor on
+    // its original tile, and shorten the fall if against a wall.
+    const v = g.rotation.y
+    const clear = (d) => walkable(Math.round(x - sin(v) * d), Math.round(z - cos(v) * d))
+    const back = (hit > 0 || block > 0) && clear(1) ? 0.34 * hit + 0.13 * block : 0
+    const room = !down || (clear(2) && clear(1))
+    a.rig.position.set(0, 0.49 * down + 0.083 * hit, 0.15 * strike - back + down * (room ? 0 : 1.18))
+  }
+  body.position.y = still
+    ? 0
+    : 0.019 * breath + (0.055 + 0.046 * run) * Math.abs(cos(a.phase)) * moving - 0.076 * moving
+  body.position.x = weight
+  body.rotation.x =
+    (work ? 0.21 + 0.17 * sin(t * 9) : 0.24 * strike - 0.31 * hit + 0.17 * run + 0.064 * moving) +
+    0.29 * sin(down * PI)
+  body.rotation.z = weight - 0.087 * hit
+  body.rotation.y =
+    0.114 * cycle + (bash ? -0.55 : slash ? 0.71 : toss ? 0.117 : 0.331) * strike - 0.31 * draw - 0.26 * block
+  if (a.mantle) a.mantle.rotation.x = 0.18 + moving * (0.31 + 0.13 * sin(a.phase)) + 0.034 * breath
+  for (let j = 0; j < 2; j++) {
+    const i = j * 2,
+      s = j ? 1 : -1
+    const arm = limbs[i],
+      thigh = limbs[i + 1],
+      forearm = joints[i],
+      shin = joints[i + 1]
+    const lift = Math.max(0, -s * cos(a.phase)) * moving
+    const bend = lift * (0.5 + 0.566 * run)
+    // Heel and toe travel in opposite directions to the hip during support.
+    // Invert the .645-unit straight leg arc, easing out at the end of its reach.
+    const arc = (Math.asin(s * cycle) * stride) / (2 * PI)
+    const extent = 0.39 + 0.082 * run
+    const reach = Math.min(1, Math.abs(arc) / (1.33 * extent))
+    const angle = Math.asin((Math.sign(arc) * extent * (1 - (1 - reach) ** 1.33)) / 0.645)
+    thigh.rotation.x = angle - 0.53 * bend - 0.229 * down
+    if (shin) thigh.position.y = 0.66 - (0.645 * (1 - cos(angle)) - 0.094 * Math.abs(sin(angle))) * (1 - lift)
+    if (shin) shin.rotation.x = bend + 0.31 * down
+    let pitch = -s * cycle * (0.497 + 0.18 * run) - 0.05 - 0.29 * brace - 0.28 * run
+    let elbow = -0.145 - 0.48 * run - 0.53 * brace
+    let yaw = 0,
+      spread = 0.071
+    if (work) pitch = -1 + 0.52 * sin(t * 9)
+    if (j) {
+      pitch -= 0.75 * block + 1.11 * (bash ? strike : 0)
+      elbow -= 0.31 * block
+      if (buckler) {
+        pitch = 0.43 * pitch - 0.196 - 0.34 * block - 0.45 * (bash ? strike : 0)
+        elbow = -0.67 - 0.32 * block + 0.42 * (bash ? strike : 0)
+        buckler.rotation.y = -1.13 - 0.32 * block + (bash ? -0.29 : 0.61) * strike
+        buckler.rotation.x = -pitch - elbow
+        spread += 0.037
+      }
+    } else {
+      if (weapon) {
+        spread += 0.181
+        pitch = 0.52 * pitch - 0.106
+        elbow = -0.387 - 0.37 * brace
+      }
+      if (!bash) {
+        pitch += 0.41 * draw - 1.084 * strike
+        elbow -= 0.38 * draw
+        elbow *= 1 - 0.81 * strike
+        if (slash) {
+          spread += 1.21 * draw
+          yaw = -0.59 * draw + 0.54 * strike
+        }
+        if (toss) {
+          const wind = smooth(u / 0.18) * (1 - smooth((u - 0.228) / 0.224))
+          pitch = -0.513 - 2.61 * wind - 0.82 * release
+          elbow = -0.49 - 0.681 * wind + 0.343 * release
+          spread += 0.31 * wind
+        }
+      }
+      if (weapon && a.held === 'pugio' && !guard && !act) {
+        // Carry the dagger at the left hip until Lucius draws it.
+        if (weapon.parent !== body) body.add(weapon)
+        weapon.position.set(0.387, 1.082, 0.293)
+        weapon.rotation.set(1.82, 0, 0.12)
+      } else if (weapon) {
+        if (weapon.parent !== forearm) {
+          forearm.add(weapon)
+          weapon.position.set(0, -0.298, 0)
+        }
+        const pole = ['pilum', 'hasta', 'trident'].includes(a.held)
+        const angle = a.held === 'sling' ? 0.614 : pole ? -1.08 : -0.52
+        let aim = angle * (1 - strike) - 0.183 * strike
+        if (sling) aim = angle - 4 * PI * clamp(u / 0.295)
+        if (act === 'pilum') aim = -0.06 - 0.635 * (1 - smooth(u / 0.166))
+        weapon.rotation.set(aim - pitch - elbow, -0.34 * (1 - strike) - 0.11 * strike, 0)
+        weapon.visible = !(act === 'pilum' && u > 0.285 && u < 0.58)
+      }
+    }
+    arm.rotation.set(pitch + 0.347 * hit - 0.27 * down, yaw, s * (spread + down * 0.55), 'YXZ')
+    if (forearm) forearm.rotation.x = elbow
+  }
+  if (a.missile) projectile(a)
+}
