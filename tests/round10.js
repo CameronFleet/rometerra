@@ -28,7 +28,7 @@ page.setDefaultTimeout(12000)
 const shot = async (name, ms = 360) => {
   await page.waitForTimeout(ms)
   console.log(name)
-  await page.screenshot({ path: out + '/' + name + '.png' })
+  return page.screenshot({ path: out + '/' + name + '.png' })
 }
 const tap = (sel) => page.locator(sel).first().tap()
 const act = (k) => tap('[data-act="' + k + '"]')
@@ -51,14 +51,14 @@ async function start(s) {
   await page.waitForTimeout(300)
 }
 // Supply only the random draws, leaving the real field clock, attacks, HP,
-// animations and UI in charge. Hero hits 1 then 2 then max, foe misses.
+// animations and UI in charge. Hero hits 1 then 2, crit, max, foe misses.
 await page.route('**/field.js', async (r) => {
   const response = await r.fetch()
   const body = (await response.text())
     .replace(
       'const roll = {}',
       `const roll = {}
- const dice = attack ? [.98, 0, b.tick === 1 ? 0 : b.tick === 3 ? .26 : .999] : [0, .99]
+ const dice = attack ? [.98, 0, b.tick === 1 ? 0 : b.tick === 3 ? .26 : b.tick === 5 ? .598 : .999] : [0, .99]
  const draw=()=>dice.shift()`,
     )
     .replaceAll('Math.random, roll', 'draw, roll')
@@ -90,6 +90,7 @@ try {
   await start(duel)
   await act('attack 0')
   await page.waitForSelector('#street .splat.block')
+  assert.ok(await page.locator('#street .splat.block svg').isVisible())
   await shot('hitsplats', 520)
   const rects = await page
     .locator('#street .splat')
@@ -102,7 +103,24 @@ try {
       assert.ok(r.bottom + 9 < b.top || b.bottom + 9 < r.top || b.right < r.left || r.right < b.left)
   const lanes = Object.assign(fresh(), { x: 70, z: -6, track: 'main', tips: 15 })
   await start(lanes)
-  await shot('thugs-subura')
+  const laneShot = await shot('thugs-subura')
+  // The cutaway used to leave a solid crimson wall across the lower lane.
+  // Sample the strip between Lucius and the quest card at phone resolution.
+  const redFraction = await page.evaluate(async (data) => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + data
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 390
+    canvas.height = 844
+    const c = canvas.getContext('2d')
+    c.drawImage(img, 0, 0, 390, 844)
+    const pixels = c.getImageData(100, 550, 280, 118).data
+    let red = 0
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 2 * pixels[i + 1] && pixels[i + 1] < 65) red++
+    return (red * 4) / pixels.length
+  }, laneShot.toString('base64'))
+  assert.ok(redFraction < 0.07, 'obstructed Subura street ' + redFraction)
   assert.equal(await page.locator('#district').textContent(), 'Subura')
   await start({ ...fresh(), tips: 15, x: 6, z: 34, track: 'main' })
   await shot('quest-beam')
@@ -151,7 +169,7 @@ try {
     s.track = 'main'
     s.tips = 15
     s.bag = { bread: 5, water: 2, oil: 2, glandes: 20 }
-    for (const k of ['galea', 'gladius', 'mail', 'scutum', 'sagum', 'greaves', 'boots']) {
+    for (const k of ['galea', 'gladius', 'mail', 'scutum', 'sagum', 'greaves', 'boots', 'signet', 'guards']) {
       s.kit.owned.push(k)
       assert.ok(equip(s.kit, k))
     }
@@ -178,6 +196,8 @@ try {
     assert.match(await page.locator('.inspectItem').textContent(), /596 total XP/)
     await act('close')
     await nav('Equipment')
+    assert.equal(await page.locator('.doll .worn').count(), 9)
+    assert.ok(await page.locator('section').evaluate((el) => el.scrollHeight <= el.clientHeight + 1))
     await shot('equipment-3d-a')
     const r = await page.locator('.portrait canvas').boundingBox()
     const drag = async () => {
@@ -218,12 +238,26 @@ try {
     await start({ ...saved, z: 6 })
     await tap('#piles button')
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.bread === 5, saveKey)
+    await page.waitForSelector('#notice:has-text("+5 Flatbread")')
+    await shot('pickup', 300)
     await nav('Inventory')
-    await shot('pickup')
+    await shot('pickup-bag')
     assert.equal((await state()).z, 3)
     await act('close')
     await tap('#quest')
     await shot('oddjobs')
+    assert.ok(
+      await page.locator('section').evaluate((el) => {
+        const footer = el.querySelector('[data-act="posts"]').parentElement.nextElementSibling
+        const visible = footer.getBoundingClientRect().bottom < el.getBoundingClientRect().bottom - 12
+        el.scrollTop = el.scrollHeight
+        const reachable =
+          el.scrollTop > 0 &&
+          el.lastElementChild.getBoundingClientRect().bottom < el.getBoundingClientRect().bottom - 12
+        el.scrollTop = 0
+        return reachable && visible
+      }),
+    )
     await act('go vendor')
     await act('accept vendor')
     await tap('#advance')
@@ -240,14 +274,19 @@ try {
   equip(q.kit, 'pugio')
   await start(q)
   await shot('thugs')
-  const foe = turf[26]
+  const foe = turf[27]
   const tag = await page.locator('#turf>div:nth-child(' + (foe.key + 1) + ')').boundingBox()
   await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + tag.height / 2)
   await page.waitForSelector('#stamp:visible')
   await shot('levelup', 470)
+  assert.equal(await page.locator('#advance').textContent(), 'Go')
+  assert.ok(await page.locator('#fieldEat').isVisible())
   await page.waitForSelector('#turf .miss')
   await page.waitForSelector('#turf .hit')
+  assert.equal(await page.locator('#turf .miss b').first().textContent(), '–')
   await shot('miss', 460)
+  await page.waitForSelector('#turf .crit')
+  await shot('crit', 420)
   await page.waitForSelector('#turf .max')
   await shot('maxhit', 470)
   await nav('Skills')
