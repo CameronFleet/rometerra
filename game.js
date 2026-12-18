@@ -655,7 +655,9 @@ export function progress(xp) {
   const lv = level(xp),
     base = 20 * (lv - 1) ** 2,
     next = 20 * lv ** 2
-  return { lv, next, left: next - xp, ratio: (xp - base) / (next - base) }
+  const earned = xp - base,
+    required = next - base
+  return { lv, earned, required, left: next - xp, ratio: earned / required }
 }
 export const promotions = (before, after) =>
   Object.keys(skills).filter((k) => level(after[k]) > level(before[k]))

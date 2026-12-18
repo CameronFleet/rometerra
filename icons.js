@@ -139,6 +139,15 @@ const icons = {
   gear,
   grain: wheat,
   water: path('M32 4Q67 45 42 56Q16 64 12 42Q10 31 32 4', blue) + line('M22 32Q16 42 25 48', light, 4),
+  figs:
+    leaf(33, 15, 62, green) +
+    leaf(26, 20, -50, green) +
+    circle(31, 25, 12, '#995180') +
+    circle(17, 33, 11, '#683e70') +
+    circle(45, 32, 11, '#813c6c') +
+    path('M32 18 Q15 38 31 41 Q47 37 32 18Z', '#ed7e74', '#ffd68d', 3) +
+    path('M5 35H59L51 56H13Z', '#c87a32') +
+    line('M8 40H56M12 49H52M20 40L22 55M32 40V55M44 40L42 55', honey, 3),
   olives:
     leaf(33, 25, 69, green) +
     leaf(29, 24, -49, green) +

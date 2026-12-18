@@ -41,6 +41,16 @@ export const jobs = {
   ],
   veteran: ['Sore feet', 'priest', 'Aulus has blisters again. Bring him this pot of salve.', 'Medicine', 3],
 }
+export const jobIcons = {
+  vendor: 'figs',
+  praetor: 'scroll',
+  eques: 'coin',
+  priest: 'water',
+  porter: 'vase',
+  runner: 'lamp',
+  vestal: 'grain',
+  veteran: 'sandals',
+}
 export function available(s, id) {
   return Object.hasOwn(jobs, id) && !s.errand && !(s.rests[id] > s.played)
 }

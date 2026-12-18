@@ -809,7 +809,16 @@ export function regionAt(x, z) {
     })
 }
 export function district(x, z) {
-  if (Math.abs(x) < 46 && Math.abs(z) < 43) return 'Forum Romanum'
+  // Named local quarters inside the larger regions on the printed plan.
+  // Use the same boundaries for the arrival HUD and remote quest cards.
+  if (x >= -33 && x <= 42 && z >= 40 && z <= 83) return 'Gardens'
+  if (x >= -215 && x <= -137 && z >= 49 && z <= 117) return 'Salt Quay'
+  if (x >= -232 && x < -172 && z >= 12 && z < 49) return 'Tiber bank'
+  if (x >= -113 && x < -54 && z >= 11 && z <= 96) return 'Velabrum'
+  if (x >= -143 && x < -93 && z >= 115 && z <= 161) return 'Forum Boarium'
+  if (x >= -153 && x < -90 && z >= -56 && z <= 10) return 'Capitoline'
+  if (x >= -242 && x <= -178 && z >= -590 && z <= -535) return 'Campus Martius'
+  if (x >= -58 && x <= 51 && z >= -76 && z < 40) return 'Forum Romanum'
   if (x < -625 && z < -440) return 'Vaticanus'
   if (x < -815 && z < 235) return 'Janiculum'
   if (Math.hypot(x - island[0], z - island[1]) < 37) return 'Insula Tiberina'

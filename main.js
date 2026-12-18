@@ -1,7 +1,7 @@
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
-import { jobs, available, accept, deliver } from './jobs.js'
+import { jobIcons, jobs, available, accept, deliver } from './jobs.js'
 import { streetEvents, ledger, posts, charter } from './civic.js'
 import { score } from './audio.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
@@ -156,15 +156,15 @@ function celebrate() {
   if (!up.length) return
   for (const name of up) newLevels.add(name)
   if (!document.body.classList.contains('still')) {
-    const [x, y] = view.screen(p, 1.7)
+    const [x, y] = view.screen(p, 0.1)
     for (let i = 0; i < 18; i++) {
       const petal = document.createElement('i')
       petal.className = 'petal'
       petal.style.left = x + 'px'
       petal.style.top = y + 'px'
       document.body.append(petal)
-      const angle = i * 2.4,
-        r = 55 + 4 * i
+      const angle = (i * Math.PI) / 9,
+        r = 64 + 3 * i
       petal.animate(
         [
           { opacity: 0 },
@@ -176,7 +176,7 @@ function celebrate() {
               'translate(' +
               Math.cos(angle) * r +
               'px,' +
-              (Math.sin(angle) * r - 52) +
+              (Math.sin(angle) * r * 0.36 - 7) +
               'px) rotate(' +
               i * 57 +
               'deg)',
@@ -799,7 +799,13 @@ function menu(name) {
     )
   } else if (name === 'Equipment') {
     display(name, 'Equipment', doll(s, fighter(s), btn), 'carry')
-    showKit($('.portrait'), s)
+    const host = $('.portrait')
+    if (!(s.tips & 16)) {
+      host.classList.add('teachTurn')
+      s.tips |= 16
+      save()
+    }
+    showKit(host, s)
   } else if (name === 'Skills') {
     const sum = Object.values(s.xp).reduce((v, x) => v + level(x), 0)
     display(
@@ -812,7 +818,7 @@ function menu(name) {
         '</b></div><div class="skills">' +
         Object.entries(s.xp)
           .map(([k, xp]) => {
-            const { lv, next, left, ratio } = progress(xp)
+            const { lv, earned, required, left, ratio } = progress(xp)
             return (
               '<button data-act="skill ' +
               k +
@@ -821,14 +827,14 @@ function menu(name) {
               '"><div>' +
               icon(k) +
               k +
-              '<strong>' +
+              '<strong>Lv ' +
               lv +
               '</strong></div>' +
               bar(ratio, 1) +
               '<small>' +
-              xp +
+              earned +
               ' / ' +
-              next +
+              required +
               ' XP <span>' +
               left +
               ' to go</span></small></button>'
@@ -986,7 +992,7 @@ function oddJobs() {
         const [name, to, , skill, d] = jobs[id]
         const left = s.rests[id] - s.played
         return row(
-          skill,
+          jobIcons[id],
           name,
           sites[id].name + ' → ' + sites[jobs[id][5] || to].name + ' · ' + d + ' d · ' + skill,
           btn(
@@ -1366,6 +1372,9 @@ function act(value) {
       '<div class="inspectItem">' +
         icon(k) +
         '<p>' +
+        '<b>' +
+        s.xp[k] +
+        ' total XP</b><br>' +
         skills[k] +
         '</p></div>' +
         actions(

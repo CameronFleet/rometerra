@@ -910,10 +910,11 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
   top: 37%;
 }
 .outfit .stats {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 .outfit .stats div {
-  padding-inline: 0;
+  padding: 5px 0;
   font-size: clamp(10px, 2.9vw, 12px);
 }
 .cadence {
@@ -1053,7 +1054,8 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
 }
 .skills strong {
   margin-left: auto;
-  font-size: 22px;
+  font-size: 15px;
+  white-space: nowrap;
   color: #ffd58c;
 }
 .skills svg {
@@ -1078,7 +1080,37 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
 }
 .skills .promoted {
   border-color: #ffc655;
+  position: relative;
+  box-shadow:
+    0 0 16px #f88d2755,
+    inset 0 0 9px #ffb22a33;
   background: #8b3f1a70;
+}
+.skills .promoted:after {
+  content: 'New!';
+  position: absolute;
+  top: -10px;
+  right: 9px;
+  background: #ffcf63;
+  color: #462516;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.portrait.teachTurn:after {
+  content: '↔';
+  position: absolute;
+  pointer-events: none;
+  bottom: 6px;
+  left: 50%;
+  translate: -50%;
+  color: #ffdf95;
+  background: #331d15da;
+  border: 1px solid #facb6977;
+  padding: 0 8px;
+  border-radius: 20px;
+  font: 600 19px/20px system-ui;
 }
 .school {
   padding: 16px;
@@ -1101,8 +1133,8 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
 .petal {
   position: fixed;
   background: linear-gradient(50deg, #ff9d1c 40%, #fff5a1 43%);
-  width: 10px;
-  height: 19px;
+  width: 8px;
+  height: 15px;
   border-radius: 95% 0;
   box-shadow: 0 0 6px #ffbc46;
   pointer-events: none;
@@ -1120,7 +1152,7 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
   color: #ffa17b;
 }
 .outfit {
-  grid-template-columns: 47% 1fr;
+  grid-template-columns: 47% minmax(0, 1fr);
   gap: 8px;
 }
 .portrait {

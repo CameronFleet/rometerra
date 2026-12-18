@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fresh, restore, money, destination, progress, promotions, gather, finish } from '../game.js'
-import { sites, turf, route } from '../world.js'
+import { fresh, restore, money, story, items, destination, progress, promotions, gather, finish } from '../game.js'
+import { mission } from '../chronicle.js'
+import { sites, turf, route, district } from '../world.js'
 import { jobs, accept, deliver, available } from '../jobs.js'
 import { discard, pickup, expire, contents, stackable } from '../satchel.js'
 import { dotColor } from '../map.js'
@@ -113,7 +114,9 @@ test('miss, block, hit and MAX are resolved on the attack roll before HP clampin
   }
 })
 test('skill progress resets on a level boundary and promotion events name all changed skills', () => {
-  assert.deepEqual(progress(20), { lv: 2, next: 80, ratio: 0, left: 60 })
+  assert.deepEqual(progress(20), { lv: 2, earned: 0, required: 60, ratio: 0, left: 60 })
+  assert.deepEqual(progress(596), { lv: 6, earned: 96, required: 220, left: 124, ratio: 96 / 220 })
+  assert.equal(progress(193).earned, 13)
   assert.equal(progress(50).ratio, 0.5)
   const s = fresh(),
     before = { ...s.xp }
@@ -186,4 +189,57 @@ test('recovering a second copy of a sword takes its own slot, even with one alre
   assert.equal(contents(v).filter((k) => k === 'gladius').length, 1)
   assert.ok(discard(s, s, 'gladius', false, true))
   assert.equal(s.kit.weapon, 'gladius')
+})
+
+test('story, contract, dispatch and errand destinations resolve to their own neighbourhoods', () => {
+  const quarters = {
+    'Forum Romanum': 'flavia water rufus titus board saturn curia rostra works aemilia eques priest',
+    Gardens: 'livia grain olives oven',
+    'Salt Quay': 'fish nia',
+    'Tiber bank': 'clay',
+    'Campus Martius': 'flax',
+    Subura: 'gaius kiln loom sacra',
+    Aventinus: 'herbs aventine',
+    Palatium: 'palatine',
+    'Circus Flaminius': 'theatre',
+    Capitoline: 'capitol',
+    'Insula Tiberina': 'island',
+    Velabrum: 'still',
+    'Circus Maximus': 'circus',
+  }
+  const check = (s) => {
+    const n = destination(s)
+    assert.ok(quarters[district(n.x, n.z)]?.split(' ').includes(n.id), n.id)
+  }
+  for (const bag of [{}, Object.fromEntries(Object.keys(items).map((k) => [k, 50]))]) {
+    const s = { ...fresh(), bag }
+    for (s.watch.index = 0; s.watch.index < 96; s.watch.index++) {
+      if (bag.bread) assert.equal(destination(s).id, mission(s).site)
+      check(s)
+    }
+    s.track = 'main'
+    for (s.step = 0; s.step < story.length; s.step++) check(s)
+    for (const id of ['nia', 'rufus']) {
+      s.track = id
+      check(s)
+      s.side[id] = 1
+      check(s)
+    }
+    s.track = 'orders'
+    for (s.orders = 0; s.orders < 5; s.orders++) check(s)
+    for (const id of Object.keys(jobs)) {
+      s.errand = id
+      check(s)
+    }
+  }
+})
+test('each starter quarter has two or more low-level rivals and paid work', () => {
+  for (const name of ['Subura', 'Velabrum', 'Salt Quay']) {
+    const nearby = (n) => district(n.x, n.z) === name
+    assert.ok(turf.filter((e) => e.level <= 5 && nearby(e)).length >= 2, name)
+    assert.ok(
+      Object.keys(jobs).some((id) => nearby(sites[id])),
+      name,
+    )
+  }
 })

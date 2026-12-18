@@ -34,6 +34,7 @@ function turntable() {
   canvas.onpointermove = (e) => {
     if (drag?.id !== e.pointerId) return
     const dx = ((e.clientX - drag.x) * Math.PI) / (canvas.clientWidth * 0.7)
+    if (Math.abs(e.clientX - drag.start) > 4) canvas.parentElement.classList.remove('teachTurn')
     yaw += dx
     vel = T.MathUtils.clamp((dx * 1000) / Math.max(10, e.timeStamp - drag.t), -5, 5)
     drag.x = e.clientX
