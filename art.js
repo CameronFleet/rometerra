@@ -1357,6 +1357,58 @@ function statue(x, y, z, h, c = 0x458171) {
   slab(1.08, 2.03, 0.08, 0.06, 3.71, 0.06, gold)
   bead(1.08, 3.93, 0.08, 0.135, 0.27, 0.135, gold)
 }
+// One repeating tile, mapped to the processional pavement. Keep the
+// compass inlays and border strips above it and the floor collider below.
+function sectile(g, kind, d) {
+  const map = surface((ctx, n) => {
+    ctx.fillStyle = '#f6dbad'
+    ctx.fillRect(0, 0, n, n)
+    ctx.translate(n / 2, n / 2)
+    const band = (r, color, sides, angle = 0) => {
+      ctx.beginPath()
+      for (let i = 0; i < sides; i++) {
+        const a = (i * 2 * pi) / sides + angle
+        ctx.lineTo(r * Math.cos(a), r * Math.sin(a))
+      }
+      ctx.closePath()
+      ctx.fillStyle = color
+      ctx.fill()
+      ctx.strokeStyle = '#bf915d'
+      ctx.lineWidth = 1.8
+      ctx.stroke()
+    }
+    const dark = kind === 'caracalla' ? '#742936' : '#1c4b65'
+    band(126, dark, 4)
+    band(115, '#e8b061', 4)
+    band(105, '#fff0c8', 4)
+    band(76, '#306769', 8, pi / 8)
+    band(60, '#fbdf9c', 8, pi / 8)
+    band(49, dark, 4, pi / 4)
+    band(31, '#ffe4ac', 4)
+    for (const x of [-128, 128])
+      for (const y of [-128, 128]) {
+        ctx.save()
+        ctx.translate(x, y)
+        band(77, dark, 8, pi / 8)
+        band(70, '#edbc79', 8, pi / 8)
+        band(61, '#fff4da', 8, pi / 8)
+        band(48, '#b3583a', 8, pi / 8)
+        band(31, '#fad284', 4)
+        ctx.restore()
+      }
+  })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.repeat.set(7, Math.round(d / 3.4))
+  map.anisotropy = 4
+  const pavement = new T.Mesh(
+    new T.PlaneGeometry(24, d, 8, 52),
+    new T.MeshStandardMaterial({ map, roughness: 0.8 }),
+  )
+  pavement.rotation.x = -pi / 2
+  pavement.position.y = 0.061
+  pavement.receiveShadow = true
+  g.add(pavement)
+}
 function monument(scene, o, cut, picks) {
   const { x, z, w, d, style, yaw, kind } = o
   const [draw, W, D] = pattern(o)
@@ -1411,6 +1463,7 @@ function monument(scene, o, cut, picks) {
       shade: spot(scene, x, z, w * 0.85, d * 0.85),
     })
     if (!door) {
+      if (style === 'diocletian' || style === 'caracalla') sectile(g, style, d)
       for (const side of [-1, 1])
         for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
           const arena = style === 'colosseum'

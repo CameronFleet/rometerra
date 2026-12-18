@@ -545,8 +545,8 @@ for (const lot of [
     style: lot.style,
     yaw: lot.yaw,
   }
-  // Continue through the arena tunnel so the arriving camera clears the gate.
-  if (lot.style) venues[id] = globalPoint(lot, 0, id === 'colosseum' ? 3 : lot.d * 0.15)
+  // Finish on the sand and under the Caracalla crossing, clear of the entry vaults.
+  if (lot.style) venues[id] = globalPoint(lot, 0, id === 'colosseum' || id === 'caracalla' ? 3 : lot.d * 0.15)
   objects.push({ x, z, kind: id, w, d, size: 1, draw, style: lot.style, yaw: lot.yaw })
 }
 const footprints = []

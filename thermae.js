@@ -20,7 +20,7 @@ export function draw(k, kind, w, d, front) {
     short = kind === 'trajan'
   const [paint, inset, marble, tile, R, H] = {
     diocletian: [blue, cinnabar, 0x518878, 0xc45332, 17, 16],
-    caracalla: [plum, jade, 0xb45138, 0x9f4129, 19, 15],
+    caracalla: [plum, jade, 0xb45138, 0x9f4129, 19, 18],
     constantine: [jade, plum, 0x474668, 0x367572, 14, 14],
     trajan: [cinnabar, blue, 0xc78542, 0xb9492d, 11, 11],
     titus: [honey, blue, 0x944736, 0xc96439, 13, 12],
@@ -327,7 +327,38 @@ export function draw(k, kind, w, d, front) {
     return
   }
   {
-    if (rotunda) {
+    if (kind === 'caracalla') {
+      // Four open arches carry the high drum. The barrel roofs end at
+      // the crossing, leaving the entire coffered shell clear from below.
+      const radius = R + 3.5,
+        spring = H + R
+      dome(0, 0, radius, spring + 3, 32)
+      for (let i = 0; i < 32; i++) {
+        const a = (pi * i) / 16
+        const rim = (r, y, l, h, t, color) => b(r * sin(a), y, r * cos(a), l, h, t, color, 0, a)
+        rim(radius, spring + 1.5, 4.52, 3, 1.1, paint)
+        rim(radius, spring, 4.62, 0.52, 1.75, ivory)
+        rim(radius, spring + 0.4, 4.62, 0.23, 1.54, gold)
+        rim(radius - 0.62, spring + 1.72, 3.14, 1.64, 0.22, jade)
+        rim(radius - 0.79, spring + 1.7, 0.8, 0.81, 0.21, gold)
+        if (i % 8 === 4) {
+          column(radius * sin(a), radius * cos(a), H, 1.29, jade)
+          rim(radius, (spring + H) / 2, 3.6, spring - H, 2.84, stone)
+          rim(radius - 1.45, H + 9, 1.95, 15, 0.4, marble)
+        }
+      }
+      const half = radius / Math.sqrt(2)
+      for (const s of sides) {
+        for (const axis of [0, pi / 2]) {
+          const x = s * half * sin(axis),
+            z = s * half * cos(axis)
+          arc(x, H, z, half, 1.96, 2.8, 25, axis, ivory)
+          arc(x, H, z, half - 0.87, 0.32, 2.94, 25, axis, gold)
+          arc(x, H, z, half + 1.05, 0.38, 2.94, 25, axis, jade)
+        }
+        vault(0, (s * (L + R)) / 2, R, L - R, H)
+      }
+    } else if (rotunda) {
       const n = kind === 'constantine' ? 8 : 32
       dome(0, 0, R + 1, H + R + 0.8, n)
       // Clerestory above the four intersecting barrel vaults
@@ -385,7 +416,7 @@ export function draw(k, kind, w, d, front) {
       b(x + s * 0.51, 0.095, z, 0.36, 0.012, 0.36, i % 2 ? gold : paint, 0, pi / 4)
     })
   }
-  wheel(0, 0, R * 0.76)
+  wheel(0, 0, kind === 'caracalla' ? 5.7 : R * 0.76)
   wheel(0, 0.69 * Z, Math.min(0.2 * Z, R * 0.7))
   wall(0, 1 - Z, w - 2, 0)
   for (const s of sides) {

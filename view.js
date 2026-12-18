@@ -264,18 +264,21 @@ export function createView(canvas, state) {
     const close = 1 - T.MathUtils.smoothstep(zoom, 3.1, 10)
     // Limit the arena's angular response, keeping the raw gesture reversible.
     const raise = T.MathUtils.smoothstep(0.24 - pitch, 0, 1.15)
+    const rotunda = room?.style === 'caracalla'
     const hall = room?.kind === 'aemilia' || room?.kind === 'curia'
     const fov = arena
       ? 112 + raise * 6
-      : hall
-        ? 86
-        : inside
-          ? bath
-            ? 48
-            : room?.type === 'shop'
-              ? 69
-              : 68
-          : (vista?.fov ?? 34)
+      : rotunda
+        ? 93 + 7 * raise
+        : hall
+          ? 86
+          : inside
+            ? bath
+              ? 48
+              : room?.type === 'shop'
+                ? 69
+                : 68
+            : (vista?.fov ?? 34)
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     const nearPlane = inside ? 0.96 : 0.085
     if (camera.near !== nearPlane) {
@@ -373,7 +376,7 @@ export function createView(canvas, state) {
       camera.lookAt(focus)
     }
     if (interior > 0.001) {
-      const offset = bath ? 0.12 : arena ? 0.283 : hall ? 0.232 : 0.112
+      const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
       camera.rotateX(
         interior *
