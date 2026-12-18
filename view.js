@@ -1,3 +1,4 @@
+import { architectureCamera, roomAt, roomName } from './camera.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
@@ -16,7 +17,7 @@ export function createView(canvas, state) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xafd8df)
   scene.fog = new T.Fog(0xf6d8ba, 28, 65)
-  const camera = new T.PerspectiveCamera(34, 1, 0.24, 382)
+  const camera = new T.PerspectiveCamera(34, 1, 0.085, 382)
   const sun = new T.DirectionalLight(0xffedce, 2.47)
   sun.position.set(-172, 285, 130)
   sun.castShadow = true
@@ -28,17 +29,6 @@ export function createView(canvas, state) {
   sun.shadow.radius = 2.3
   scene.add(sun, new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58))
   const { cut, actors, picks, life } = city(scene)
-  // Use one moving section per hall. Keep the far walls, people and floors
-  // visible when the camera rotates through a building's outer shell.
-  for (const o of cut)
-    if (o.plan) {
-      const mat = (o.mesh.material = o.mesh.material.clone())
-      mat.clipIntersection = true
-      mat.clippingPlanes = [
-        new T.Plane(new T.Vector3(0, 1, 0), 10000),
-        new T.Plane(new T.Vector3(0, -1, 0), elevation(o.x, o.z) + 0.42),
-      ]
-    }
   const street = tableaux(scene)
   const fleet = boats(scene)
   let hero
@@ -60,6 +50,13 @@ export function createView(canvas, state) {
   scene.add(rooms)
   const steam = balneum(rooms),
     vault = vaults(scene)
+  const rig = architectureCamera([
+    ...cut,
+    ...vault.bays,
+    { mesh: rooms.children[0], x: 85, z: 25, w: 26, d: 30, bay: true },
+  ])
+  let room,
+    interior = 0
   const collector = person('porter')
   collector.g.position.set(86.8, 0.14, 12)
   scene.add(collector.g)
@@ -200,8 +197,8 @@ export function createView(canvas, state) {
     if (hit?.object.userData.hall) {
       const { x: u, z: v, width, depth } = hit.object.userData.hall
       const o = hit.object.userData.hall
-      const { x, z } = hero.g.position
-      const [a, b] = o.style ? local(o, x, z) : [x - u, z - v]
+      const pos = hero.g.position
+      const [a, b] = o.style ? local(o, pos.x, pos.z) : [pos.x - u, pos.z - v]
       if (Math.abs(a) < width / 2 && Math.abs(b) < depth / 2) return paving(x, y)
     }
     if (hit) return hit.object.userData.mark || sites[hit.object.name]
@@ -277,9 +274,17 @@ export function createView(canvas, state) {
   function render(p, path, selected, work, t, dt, target, enemy) {
     const fight = target !== null ? state.watch.board : null
     const still = document.body.classList.contains('still')
-    const ease = still ? 1 : 1 - Math.exp(-dt * 11)
+    const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
-    const fov = vista?.fov ?? (indoor ? 41 : 34)
+    room = roomAt(p)
+    const inside = !!room || indoor
+    const arena = room?.style === 'colosseum'
+    const bath = indoor && pitch >= 0.2
+    interior += (Number(inside) - interior) * ease
+    if (!inside && pitch < 0.17) pitch = 0.17
+    const wide = inside || vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
+    const close = 1 - T.MathUtils.smoothstep(zoom, 3.1, 10)
+    const fov = inside ? (bath ? 48 : arena ? 77 : room?.type === 'shop' ? 69 : 68) : (vista?.fov ?? 34)
     if (camera.fov !== fov) {
       camera.fov += (fov - camera.fov) * ease
       if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
@@ -287,9 +292,22 @@ export function createView(canvas, state) {
     }
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
-    const wide = indoor || vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
-    tilt += (Math.max(indoor ? 0.18 : 0, indoor ? pitch - 0.14 : pitch, wide * 0.975) - tilt) * ease
-    range += ((indoor ? Math.min(zoom, 14.5) : fight || enemy ? Math.min(zoom, 21) : zoom) - range) * ease
+    tilt +=
+      (Math.max(inside ? -1.23 : wide * 0.975, pitch - (inside ? (bath ? 0.09 : arena ? 0.18 : 0.056) : 0)) -
+        tilt) *
+      ease
+    const cap = inside
+      ? room?.type === 'shop'
+        ? 3.5
+        : arena
+          ? 10
+          : bath
+            ? 10.5
+            : 8.6
+      : fight || enemy
+        ? 21
+        : 144
+    range += (Math.min(zoom, cap) - range) * ease
     const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
@@ -304,9 +322,13 @@ export function createView(canvas, state) {
       zoom = 25
       pitch = 0.275
     }
-    const look = new T.Vector3(p.x, indoor ? 3.6 : (vista?.height ?? 1.92 + wide * 6), p.z)
+    const look = new T.Vector3(
+      p.x,
+      inside ? (bath ? 3.25 : 1.57) : (vista?.height ?? 1.92 + wide * 6 - close * 0.53),
+      p.z,
+    )
     look.y += elevation(look.x, look.z)
-    if (vista?.ahead) look.z -= vista.ahead
+    if (!inside && vista?.ahead) look.z -= vista.ahead
     if (fight)
       for (const e of fight.foes) {
         if (e.hp) {
@@ -315,11 +337,12 @@ export function createView(canvas, state) {
           look.z += (e.z - p.z) * weight
         }
       }
-    focus.lerp(look, still ? 1 : 1 - Math.exp(-dt * 9))
+    focus.lerp(look, still || initial || inside ? 1 : 1 - Math.exp(-dt * 9))
     const sx = Math.sin(bearing),
       sz = Math.cos(bearing)
+    const boom = Math.max(-0.06, tilt)
     camera.position
-      .set(sx * Math.cos(tilt), Math.sin(tilt), sz * Math.cos(tilt))
+      .set(sx * Math.cos(boom), Math.sin(boom), sz * Math.cos(boom))
       .multiplyScalar(dist)
       .add(focus)
     // A long lens on the downhill side can back into the next hill.
@@ -329,9 +352,19 @@ export function createView(canvas, state) {
     for (let i = 1; i <= span; i++) {
       const u = i / span
       const floor = elevation(focus.x + (eye.x - focus.x) * u, focus.z + (eye.z - focus.z) * u)
-      eye.y = Math.max(eye.y, focus.y + (floor - focus.y) / u + 2.6)
+      eye.y = Math.max(eye.y, focus.y + (floor - focus.y) / u + (inside ? 0.58 : 2.6))
     }
-    camera.lookAt(focus)
+    const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
+    if (inside) {
+      rig.resolve(p, eye, ease, inside)
+      camera.lookAt(origin)
+    } else camera.lookAt(focus)
+    const arm = eye.distanceTo(origin)
+    if (interior > 0.001) {
+      const offset = bath ? 0.12 : arena ? 0.17 : 0.112
+      camera.rotateX(interior * (offset + boom - tilt))
+    }
+    const direction = eye.clone().sub(origin).normalize()
     camera.updateMatrixWorld()
     // Monument views aim above the player. Test visibility down to the courier's feet.
     const baseY = vista ? elevation(p.x, p.z) + 0.5 : look.y - 1.3
@@ -340,7 +373,7 @@ export function createView(canvas, state) {
         ? (camera.position.y - baseY) /
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
-    let onDais = false
+    const onDais = !!room?.style
     for (const o of cut) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
@@ -387,28 +420,15 @@ export function createView(canvas, state) {
       })
       const obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
-      let hide = o.door
-        ? (Math.abs(dx) < o.w / 2 && Math.abs(dz) < o.d / 2 + 0.55) || blocks
-        : o.shell
-          ? blocks && (Math.abs(dx) > o.w / 2 || Math.abs(dz) > o.d / 2 || sz < 0.25)
-          : obscure
-      if (o.plan) {
-        const [a, b] = local(o.plan, p.x, p.z)
-        const inside = Math.abs(a) < o.plan.w / 2 + 1 && Math.abs(b) < o.plan.d / 2 + 1
-        const atDoor = Math.abs(a) < 5 && b >= 0 && b < o.plan.d / 2 + 6
-        if (inside) onDais = true
-        const section = o.mesh.material.clippingPlanes[0]
-        if (inside || atDoor) {
-          const lift = Math.max(0, tilt - 0.4)
-          section.normal.set(-sx, -lift * 1.65, -sz).normalize()
-          section.constant =
-            4.7 - section.normal.x * p.x - section.normal.z * p.z - section.normal.y * elevation(p.x, p.z)
-          hide = o.door && Math.cos(bearing - o.plan.yaw) > 0.02
-        } else {
-          section.constant = 10000
-          hide = blocks || coversOpponent
+      if (o.door || o.shell || o.k === 'theatre' || o.k === 'stage') {
+        if (!inside && (blocks || coversOpponent)) {
+          rig.section(o, origin, direction, coversOpponent ? -0.2 : 0.35)
+        } else if (!inside && o.mesh.material.clippingPlanes) {
+          o.mesh.material.clippingPlanes[0].constant = 10000
         }
+        continue
       }
+      const hide = obscure
       const opacity = hide ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
       const alpha =
@@ -541,6 +561,9 @@ export function createView(canvas, state) {
     renderer.render(scene, camera)
   }
   return {
+    get place() {
+      return roomName(room)
+    },
     stage: street.stage,
     calls: life.calls,
     render,
@@ -628,14 +651,14 @@ export function createView(canvas, state) {
     orbit(dx, dy = 0) {
       vista = null
       yaw -= dx * 0.006
-      pitch = T.MathUtils.clamp(pitch + dy * 0.004, 0.17, 1.29)
+      pitch = T.MathUtils.clamp(pitch + dy * 0.004, room || state.bath.inside ? -1.23 : 0.17, 1.29)
     },
     pinch(ratio) {
       this.zoom(zoom * (ratio - 1))
     },
     zoom(d) {
       vista = null
-      zoom = T.MathUtils.clamp(zoom + d, 12, 144)
+      zoom = T.MathUtils.clamp(zoom + d, 3, 144)
     },
     reset() {
       vista = null

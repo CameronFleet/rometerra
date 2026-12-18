@@ -1,0 +1,164 @@
+// Collision uses the same triangles and terrain displacement as the renderer.
+// Build small spatial hashes on demand. Keep only recently visited structures.
+import * as T from 'three'
+import { local } from './architecture.js'
+import { elevation } from './geography.js'
+import { objects, venues, shopAt, sites } from './world.js'
+
+const halls = objects.filter((o) => venues[o.kind])
+export function roomAt(p) {
+  const shop = shopAt(p)
+  if (shop) return shop
+  for (const o of halls) {
+    if (Math.abs(o.x - p.x) + Math.abs(o.z - p.z) > o.width + o.depth) continue
+    const [a, b] = o.style ? local(o, p.x, p.z) : [p.x - o.x, p.z - o.z]
+    const u = Math.abs((2 * a) / o.width),
+      v = Math.abs((2 * b) / o.depth)
+    if (u > 1 || v > 1) continue
+    if (['colosseum', 'castrense', 'hearth'].includes(o.style) && u * u + v * v > 1.02) continue
+    return o
+  }
+}
+export const roomName = (o) =>
+  o?.kind === 'colosseum' ? 'Colosseum' : o?.name || sites[o?.kind]?.name.split(' · ')[0]
+const cell = (x) => Math.floor(x / 4)
+const A = new T.Vector3(),
+  B = new T.Vector3(),
+  C = new T.Vector3(),
+  hit = new T.Vector3()
+function index(m) {
+  const grid = new Map(),
+    positions = m.geometry.attributes.position
+  const v = new Float32Array(positions.count * 3)
+  m.updateWorldMatrix(true, false)
+  for (let i = 0; i < positions.count; i++) {
+    A.fromBufferAttribute(positions, i).applyMatrix4(m.matrixWorld)
+    A.y += elevation(A.x, A.z)
+    A.toArray(v, 3 * i)
+  }
+  for (let i = 0; i < v.length; i += 9) {
+    if (Math.max(v[i + 1], v[i + 4], v[i + 7]) < 0.3) continue
+    const x0 = cell(Math.min(v[i], v[i + 3], v[i + 6])),
+      x1 = cell(Math.max(v[i], v[i + 3], v[i + 6]))
+    const z0 = cell(Math.min(v[i + 2], v[i + 5], v[i + 8])),
+      z1 = cell(Math.max(v[i + 2], v[i + 5], v[i + 8]))
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++) {
+        const key = x + z * 1024
+        if (!grid.has(key)) grid.set(key, [])
+        grid.get(key).push(i)
+      }
+  }
+  return { grid, v }
+}
+
+const ray = new T.Ray()
+function trace({ grid, v }, origin, end, margin) {
+  const d = origin.distanceTo(end)
+  if (d < 0.01) return Infinity
+  ray.origin.copy(origin)
+  ray.direction.subVectors(end, origin).divideScalar(d)
+  let best = Infinity
+  const n = Math.ceil(d)
+  // Include the cells either side of diagonal crossings.
+  let last = -Infinity
+  for (let j = 0; j <= n; j++) {
+    const u = (j / n) * (d + margin)
+    const x = cell(origin.x + u * ray.direction.x),
+      z = cell(origin.z + u * ray.direction.z)
+    const key = x + 1024 * z
+    if (last === key) continue
+    function test(key) {
+      const ids = grid.get(key)
+      if (!ids) return
+      for (const i of ids) {
+        if (
+          ray.intersectTriangle(A.fromArray(v, i), B.fromArray(v, i + 3), C.fromArray(v, i + 6), false, hit)
+        ) {
+          const t = origin.distanceTo(hit)
+          if (t <= d + margin && t < best) best = t
+        }
+      }
+    }
+    test(key)
+    if (Math.abs(last - key) === 1023 || Math.abs(last - key) === 1025) {
+      test(last + Math.sign(last - key) * (Math.abs(last - key) === 1023 ? 1 : -1))
+      test(key - Math.sign(last - key) * (Math.abs(last - key) === 1023 ? 1 : -1))
+    }
+    last = key
+  }
+  return best
+}
+
+export function architectureCamera(cut) {
+  const buildings = cut.filter((o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage' || o.bay)
+  const cache = new Map()
+  const clipped = new Set()
+  function get(m) {
+    if (cache.has(m)) return cache.get(m)
+    if (cache.size >= 12) cache.delete(cache.keys().next().value)
+    const data = index(m)
+    cache.set(m, data)
+    return data
+  }
+  function section(o, origin, axis, depth) {
+    const mesh = o.mesh
+    if (!mesh.material.clippingPlanes) {
+      mesh.material = mesh.material.clone()
+      mesh.material.clipIntersection = true
+      mesh.material.clippingPlanes = [
+        new T.Plane(),
+        new T.Plane(new T.Vector3(0, -1, 0), elevation(o.x, o.z) + 0.38),
+      ]
+    }
+    const plane = mesh.material.clippingPlanes[0]
+    plane.normal.copy(axis).negate()
+    plane.constant = axis.dot(origin) + depth
+    clipped.add(o)
+  }
+  const axis = new T.Vector3(),
+    from = new T.Vector3(),
+    to = new T.Vector3()
+  let previous = Infinity
+  function resolve(p, eye, ease, inside) {
+    for (const o of clipped) o.mesh.material.clippingPlanes[0].constant = 10000
+    clipped.clear()
+    const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
+    const length = eye.distanceTo(origin)
+    axis.subVectors(eye, origin).normalize()
+    const near = buildings.filter(
+      (o) => Math.abs(o.x - p.x) <= o.w / 2 + length + 3 && Math.abs(o.z - p.z) <= o.d / 2 + length + 3,
+    )
+    // Probe the lens edges and sightlines from both shoulders, head and waist.
+    const span = Math.hypot(axis.x, axis.z) || 1
+    function first(data, target) {
+      let t = trace(data, origin, target, 0.32)
+      for (const side of [-1, 1]) {
+        from.set(origin.x + (side * 0.19 * axis.z) / span, origin.y, origin.z - (side * 0.19 * axis.x) / span)
+        to.subVectors(from, origin).add(target)
+        t = Math.min(t, trace(data, from, to, 0.32))
+        from.set(origin.x, origin.y + side * 0.78, origin.z)
+        to.copy(target)
+        to.y += side * 0.18
+        t = Math.min(t, trace(data, from, to, 0.32))
+      }
+      return t
+    }
+    let limit = length
+    for (const o of near) {
+      const t = first(get(o.mesh), eye)
+      if (t < Infinity) limit = Math.min(limit, Math.max(0, t - 0.44))
+    }
+    // Leave elbow room when pinned to a wall. The short section only removes
+    // masonry behind the courier, retaining the floor, ceiling and opposite wall.
+    const desired = limit < 3.15 ? Math.min(length, 3.15) : limit
+    previous = Math.min(desired, previous + (desired - previous) * ease)
+    if (!Number.isFinite(previous) || ease === 1) previous = desired
+    eye.copy(origin).addScaledVector(axis, previous)
+    for (const o of near) {
+      if (limit <= 3.15 && first(get(o.mesh), eye) < Infinity) section(o, origin, axis, -0.05)
+    }
+    return near
+  }
+  return { resolve, section, buildings }
+}

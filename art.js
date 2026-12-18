@@ -2323,11 +2323,10 @@ export function vaults(scene) {
   }
   const endWall = batch(scene)
   endWall.castShadow = false
-  return function (p, t, dt, indoor, camera) {
-    endWall.visible = indoor && camera.position.z > p.z
+  function animateBays(p, t, dt, indoor, camera) {
+    endWall.visible = indoor
     for (const { group, z } of bays) {
-      const behind = (z - p.z) * Math.sign(camera.position.z - p.z) > 3.48
-      group.visible = indoor && !behind
+      group.visible = indoor
     }
     for (const l of lights) l.visible = indoor
     for (const { a, y, i, j } of guests) {
@@ -2340,6 +2339,11 @@ export function vaults(scene) {
       a.limbs[2].rotation.x = -1.04 + Math.sin(f) * 0.43
     }
   }
+  animateBays.bays = [
+    ...bays.map(({ group, z }) => ({ mesh: group.children[0], x: 85, z, w: 26, d: 7, bay: true })),
+    { mesh: endWall, x: 85, z: 11, w: 29, d: 1, bay: true },
+  ]
+  return animateBays
 }
 
 // Small groups for chance encounters. The same set can be visited from any street.

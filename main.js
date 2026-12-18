@@ -1610,6 +1610,17 @@ function vendors(t) {
 let last = performance.now(),
   mapState = '',
   paint = 0
+let strideSpeed = 0
+function strideDistance(dt) {
+  if (!path.length) {
+    strideSpeed = 0
+    return 0
+  }
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
+  const left = distance(p, path[0]) + path.length - 1
+  strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
+  return dt * strideSpeed
+}
 function loop(t) {
   if ((page || !playing) && t - paint < 30) {
     requestAnimationFrame(loop)
@@ -1619,10 +1630,7 @@ function loop(t) {
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
   if (!page) {
-    let remaining =
-      document.body.classList.contains('still') && path.length > 6
-        ? Infinity
-        : dt * (s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
+    let remaining = document.body.classList.contains('still') && path.length > 6 ? Infinity : strideDistance(dt)
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -1680,7 +1688,7 @@ function loop(t) {
   )
   vendors(t)
   if (duel.active()) duel.position()
-  const title = nearby?.name || zoneAt(p)?.name || district(p.x, p.z)
+  const title = nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {
@@ -1737,7 +1745,7 @@ function settings() {
     ['auto', 'on', 'off']
       .map((x) => '<option ' + (x === s.motion ? 'selected' : '') + '>' + x + '</option>')
       .join('') +
-    '</select></label><label>Zoom <input type="range" id="zoom" min="12" max="144" value="' +
+    '</select></label><label>Zoom <input type="range" id="zoom" min="3" max="144" value="' +
     view.distance +
     '"></label></div>'
   )
