@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { fresh, saveKey } from '../game.js'
 import { venues, sites, turf } from '../world.js'
 import { equip } from '../kit.js'
@@ -45,6 +45,9 @@ const load = async ({ x, z }, items = [], overrides = {}) => {
     assert.ok(equip(s.kit, k), k)
   }
   console.log('Starting at', x, z, items)
+  await start(s)
+}
+async function start(s) {
   slot++
   await page.addInitScript(
     ([k, s, i]) => {
@@ -65,7 +68,7 @@ await page.route('**/view.js', async (r) => {
     .replace('const onDais =', 'if (window.sweep) return; const onDais =')
     .replace(
       'stage: street.stage,',
-      `sample(p,yawIn,pitchIn){
+      `outfit(){return {model:hero.g,kit:state.kit,gold:state.gold}},sample(p,yawIn,pitchIn){
       window.sweep=true
       initial=true
       yaw=yawIn
@@ -280,25 +283,72 @@ async function pinch(distance) {
   }, distance)
   await page.waitForTimeout(280)
 }
-async function capture() {
-  // Centre of the sand. Turn toward the imperial box, then drag up.
-  await load(venues.colosseum)
-  await drag(70, 0)
-  await shot('arena-level')
-  assert.equal(await page.locator('#district').textContent(), 'Colosseum')
-  await drag(0, -76)
-  await shot('arena-up')
-  for (const [name, p, dx, dy] of [
-    ['pantheon', sites.pantheon, 23, -350],
-    ['basilica', venues.aemilia, 188, -98],
-    ['tepidarium', venues.diocletian, -84, -86],
-    ['baths', sites.caracalla, 140, -357],
-    ['temple', venues.saturn, 23, -111],
-  ]) {
-    await load(p)
-    await drag(dx, dy)
-    await shot('interior-' + name)
+// Fixture generated with fresh() and equip() in an archive of ceac67b.
+// Inject the original record unchanged, before the current restore() runs.
+async function tour() {
+  const legacy = JSON.parse(await readFile(new URL('./fixtures/ceac67b.json', import.meta.url), 'utf8'))
+  assert.ok(!('masonry' in legacy))
+  await start(legacy)
+  const worn = await page.evaluate(async (expected) => {
+    const { person } = await import('./art.js')
+    function digest(root) {
+      let hash = 0
+      root.traverseVisible((m) => {
+        if (!m.isMesh) return
+        for (const id of ['position', 'color'])
+          for (const v of m.geometry.attributes[id].array)
+            hash = Math.imul(hash ^ Math.round(v * 10000), 16777619)
+      })
+      return hash
+    }
+    const { model, kit, gold } = window.viewer.outfit()
+    const actual = digest(model)
+    if (actual !== digest(person('hero', false, expected).g))
+      throw Error('Restored mesh differs from the fully dressed model')
+    for (const slot of ['head', 'weapon', 'shield', 'armour', 'legs', 'cape']) {
+      if (actual === digest(person('hero', false, { ...expected, [slot]: '' }).g))
+        throw Error('Invisible ' + slot)
+    }
+    return { kit, gold }
+  }, legacy.kit)
+  assert.deepEqual(worn, { kit: legacy.kit, gold: legacy.gold })
+  await pinch(7)
+  await shot('gear-ceac67b')
+  for (const id of ['colosseum', 'pantheon', 'diocletian', 'curia', 'aemilia', 'caracalla', 'saturn']) {
+    await page.tap('#radar')
+    await page.tap('[data-act="go ' + id + '"]')
+    await page.waitForSelector('body:not(.moving) #radar')
+    await page.waitForFunction(
+      ([key, pos]) => {
+        const s = JSON.parse(localStorage.getItem(key))
+        return s.x === pos.x && s.z === pos.z
+      },
+      [saveKey, venues[id]],
+    )
+    const name =
+      {
+        colosseum: 'arena-level',
+        pantheon: 'interior-rotunda',
+        diocletian: 'interior-tepidarium',
+        saturn: 'interior-temple',
+      }[id] || 'interior-' + id
+    await shot(name)
+    const before = await page.evaluate(() => window.viewer.yaw)
+    await drag(0, -260)
+    await shot(
+      {
+        colosseum: 'arena-up',
+        pantheon: 'interior-pantheon',
+        aemilia: 'interior-basilica',
+        caracalla: 'interior-baths',
+      }[id] || name + '-up',
+    )
+    await drag(0, 260)
+    await page.waitForTimeout(125)
+    assert.equal(await page.evaluate(() => window.viewer.yaw), before)
   }
+}
+async function capture() {
   // Stand by the river at the salt quay. Zoom in and turn to the sword side.
   for (const [name, items] of [
     ['gladius', ['gladius', 'scutum']],
@@ -354,10 +404,13 @@ async function capture() {
   }
 }
 try {
-  if (!process.env.AUDIT) await capture()
-  await load(sites.colosseum)
-  await checkRigs()
-  await audit()
+  if (!process.env.AUDIT) await tour()
+  if (!process.env.AUDIT && !process.env.TOUR) await capture()
+  if (!process.env.TOUR) {
+    await load(sites.colosseum)
+    await checkRigs()
+    await audit()
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
