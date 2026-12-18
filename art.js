@@ -742,6 +742,9 @@ function armament(type, hand) {
 }
 
 function shield(type, hand) {
+  // The horizontal grip is fastened to the boards under the boss.
+  box(0, 0, 0, 0.075, 0.078, 0.445, wood)
+  for (const s of [-1, 1]) box(0.133, 0, 0.202 * s, 0.311, 0.082, 0.057, wood)
   // The long shield is made from bowed boards. The smaller parma is round.
   if (type === 'scutum') {
     for (let j = -4; j <= 4; j++) {

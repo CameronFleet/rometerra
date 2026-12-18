@@ -27,7 +27,42 @@ page.setDefaultTimeout(12000)
 const shot = async (name, ms = 360) => {
   await page.waitForTimeout(ms)
   console.log(name, await page.locator('#district').textContent())
-  await page.screenshot({ path: out + '/' + name + '.png' })
+  const png = await page.screenshot({ path: out + '/' + name + '.png' })
+  if (name === 'arena-up') {
+    // Check the rendered phone crop, excluding the map and the action bar.
+    const coverage = await page.evaluate(async (uri) => {
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + uri
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = 100
+      canvas.height = 200
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(image, 0, 0, 100, 200)
+      const pixels = ctx.getImageData(0, 0, 100, 200).data
+      let sky = 0,
+        rim = 0,
+        stands = 0
+      for (let y = 35; y < 155; y++)
+        for (let x = 0; x < 100; x++) {
+          const i = (y * 100 + x) * 4
+          const r = pixels[i],
+            g = pixels[i + 1],
+            b = pixels[i + 2]
+          if (b > 190 && g > 186 && b > r + 25) sky++
+          if (r > 92 && r > 1.23 * g && r > 1.34 * b) {
+            if (y > 118) stands++
+            else rim++
+          }
+        }
+      return { sky, rim, stands }
+    }, png.toString('base64'))
+    console.log('Arena crop', coverage)
+    assert.ok(
+      coverage.sky > 1500 && coverage.rim > 1500 && coverage.stands > 820,
+      'Sky, velarium and seating should share the frame',
+    )
+  }
 }
 const drag = async (dx, dy) => {
   const x = dx > 0 ? 45 : 345,
@@ -68,7 +103,8 @@ await page.route('**/view.js', async (r) => {
     .replace('const onDais =', 'if (window.sweep) return; const onDais =')
     .replace(
       'stage: street.stage,',
-      `outfit(){return {model:hero.g,kit:state.kit,gold:state.gold}},sample(p,yawIn,pitchIn){
+      `framing(){return {yaw,pitch,leak:cut.some(o=>o.door&&!o.plan&&room?.x===o.x&&room?.z===o.z&&o.g.children.some(m=>m!==o.mesh&&m.visible))}},
+      outfit(){return {model:hero.g,kit:state.kit,gold:state.gold}},sample(p,yawIn,pitchIn){
       window.sweep=true
       initial=true
       yaw=yawIn
@@ -380,8 +416,14 @@ async function tour() {
         diocletian: 'interior-tepidarium',
         saturn: 'interior-temple',
       }[id] || 'interior-' + id
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector('#notice')).opacity === '0' &&
+        document.querySelector('#stamp').hidden,
+    )
     await shot(name)
-    const before = await page.evaluate(() => window.viewer.yaw)
+    const before = await page.evaluate(() => window.viewer.framing())
+    assert.equal(before.leak, false, id + ' exterior visible on arrival')
     await drag(0, -260)
     await shot(
       {
@@ -391,9 +433,12 @@ async function tour() {
         caracalla: 'interior-baths',
       }[id] || name + '-up',
     )
+    const up = await page.evaluate(() => window.viewer.framing())
+    assert.ok(up.pitch < before.pitch - 0.99 && !up.leak, id + ' upward view')
     await drag(0, 260)
     await page.waitForTimeout(125)
-    assert.equal(await page.evaluate(() => window.viewer.yaw), before)
+    const back = await page.evaluate(() => window.viewer.framing())
+    assert.ok(Math.abs(back.pitch - before.pitch) < 0.001 && back.yaw === before.yaw, id + ' drag back')
   }
 }
 async function capture() {
@@ -426,7 +471,7 @@ async function capture() {
       bag: { glandes: 10 },
     })
     await pinch(gap === 1 ? 14.3 : 17.8)
-    await drag(gap === 1 ? -143 : item === 'pilum' ? -19 : -61, -24)
+    await drag(gap === 1 ? -143 : item === 'pilum' ? -24 : -61, item === 'pilum' ? -60 : -24)
     await page.waitForTimeout(350)
     const box = await page.locator('#turf>div:nth-child(2)').boundingBox()
     assert.ok(box, 'Target on screen')

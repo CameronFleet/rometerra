@@ -52,7 +52,8 @@ export function sightline(p, eye) {
     const depth = span - along
     if (along <= 0 || depth < -radius) return false
     const lateral = Math.abs((x - p.x) * zAxis - (z - p.z) * xAxis)
-    if (lateral > radius + (depth < 4.8 ? 2.55 : 0.41)) return false
+    const foreground = depth < 4.8 || (depth < 8.3 && along > span / 3)
+    if (lateral > radius + (foreground ? 2.55 : 0.41)) return false
     return base + ((eye.y - base) * Math.max(0, along - radius)) / span < elevation(x, z) + height
   }
 }

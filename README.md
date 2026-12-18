@@ -42,7 +42,7 @@ Drag sideways to orbit. Inside a building, drag up to follow the columns to the 
 
 Tap the rectangular minimap or **Settings → Map**. Drag the chart, pinch or use + and −, or hit the house to frame Rome. Tap a pin and confirm a destination, tap open ground to walk, or scroll to the named routes. Choose Places for the current quest and landmarks, People for contacts, Trade for the bank and shops, Supplies for gathering and crafting, Voices for local histories and Rivals for the fighting districts. **Regions** takes you to each of the fourteen neighbourhoods on the coloured plan. **Gates** lists Aurelian entrances. **Index** includes the small numbered monuments, fields and shrines. Zoom in to separate nearby pins. On long trips **Skip ahead** takes you to the final stretch. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
 
-For the arena, use **Map → Places → Colosseum**. Walk forward on the sand until you can see the gold eagle above the imperial box, then drag up about a finger’s width to see the awnings against the sky. In the Pantheon, stand near the centre of the mosaic and drag from the lower half of the screen to just below the minimap. The camera shortens its reach as you look up at the oculus.
+Choose **Map → Places → Colosseum**. From the sand, drag up about a third of the phone screen to frame the striped awning and the sky. Try the same gesture under the Pantheon’s oculus, in the nave of Basilica Aemilia or beside the Senate benches in the Curia. Drag back down to return to the arrival view.
 
 Tap the location at top left for Skills and the quest title for the Journal. The three bottom tabs are Inventory, Equipment and Settings. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
 
@@ -118,7 +118,7 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | Command | Checks |
 | --- | --- |
 | `npm test` | Rules, reachability, migration, battle and puzzle outcomes |
-| `npm run round9` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves to [screenshots/round9](screenshots/round9/) or `OUT`. Checks all building cameras, equipment meshes, attack actions, projectile flight and recovery |
+| `npm run round9` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves to [screenshots/round9](screenshots/round9/) or `OUT`. Replays the 260 px upward drag and return at seven landmarks. Checks the arena image, every interior camera, the equipped save from `ceac67b`, gear clearance, attacks, projectile flight and recovery |
 | `npm run armoury` | WebKit Ludus reward, merchant stock, healing and ranged kit |
 | `npm run atlas` | WebKit map pin, grid, examination, drop and undo, equipment, deposits of kit and goods, reload, 25 locations and three index layers |
 | `npm run rivals` | WebKit high-level fighter against the stronger rival in all twelve zones with accelerated ticks |
