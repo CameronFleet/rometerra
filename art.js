@@ -701,7 +701,77 @@ function feature(g, o) {
       break
   }
 }
-export function person(id, cloak = false, kit = {}) {
+// Weapons point along local +Z. Keeping a separate wrist pivot lets the blade
+// stay level through a thrust, the shaft go overhand and the sling wind up.
+function armament(type, hand) {
+  const steel = 0xb1ccdb
+  if (type === 'sling') {
+    for (const s of [-1, 1]) box(s * 0.065, 0, 0.46, 0.029, 0.035, 0.95, wood)
+    rock(0, 0, 0.95, 0.153, 0.071, 0.21, 0xb16838)
+    rock(0, 0.067, 0.96, 0.107, 0.094, 0.115, 0x485965)
+    for (const z of [0.14, 0.8]) box(0, 0, z, 0.185, 0.045, 0.049, gold)
+  } else if (['pilum', 'hasta', 'trident'].includes(type)) {
+    const pilum = type === 'pilum',
+      fork = type === 'trident'
+    box(0, 0, 0.24, 0.082, 0.082, 2.11, wood)
+    box(0, 0, -0.8, 0.099, 0.095, 0.185, steel)
+    for (const z of [-0.2, 0.2, 1.2]) box(0, 0, z, 0.114, 0.11, 0.09, gold)
+    if (fork) {
+      for (let j = -1; j <= 1; j++) box(0.16 * j, 0, 1.61, 0.065, 0.069, 0.7 - 0.14 * Math.abs(j), gold)
+      box(0, 0, 1.31, 0.38, 0.089, 0.09, gold)
+    } else {
+      const tip = pilum ? 2.11 : 1.71
+      if (pilum) {
+        box(0, 0, 1.28, 0.133, 0.154, 0.31, 0x713024)
+        box(0, 0, 1.73, 0.05, 0.05, 0.74, steel)
+      }
+      cyl(0, 0, tip - 0.1, pilum ? 0.102 : 0.139, pilum ? 0.26 : 0.67, steel, 5, 0.02, 0, 0, pi / 2)
+    }
+  } else if (type === 'gladius' || type === 'pugio') {
+    const short = type === 'pugio',
+      length = short ? 0.51 : 0.92
+    box(0, 0, 0, 0.1, 0.115, 0.51, short ? wine : wood)
+    rock(0, 0, -0.26, 0.11, 0.115, 0.11, gold)
+    box(0, 0, 0.19, short ? 0.283 : 0.399, 0.134, 0.11, gold)
+    box(0, 0, 0.22 + length / 2, 0.167, 0.063, length, steel)
+    box(0, 0, 0.22 + length / 2, 0.038, 0.08, length, ivory)
+    cyl(0, 0, 0.31 + length, 0.09, 0.19, steel, 4, 0.02, 0, 0, pi / 2)
+  } else return null
+  return batch(hand, 0, -0.298, 0)
+}
+
+function shield(type, hand) {
+  // The long shield is made from bowed boards. The smaller parma is round.
+  if (type === 'scutum') {
+    for (let j = -4; j <= 4; j++) {
+      const x = 0.29 - 0.012 * j * j,
+        h = 1.56 - 0.036 * j * j
+      box(x, 0, 0.113 * j, 0.118, h, 0.119, Math.abs(j) === 4 ? gold : j % 2 ? red : wine)
+      for (const s of [-1, 1]) {
+        box(x + 0.01, h * 0.5 * s, 0.113 * j, 0.128, 0.062, 0.121, gold)
+        if (j) box(x + 0.064, s * (0.23 + 0.052 * Math.abs(j)), 0.113 * j, 0.04, 0.096, 0.119, gold)
+      }
+    }
+    box(0.36, 0, 0, 0.059, 1.42, 0.077, gold)
+  } else {
+    cyl(0.22, 0, 0, 0.58, 0.108, gold, 16, 1, pi / 2)
+    cyl(0.282, 0, 0, 0.523, 0.056, 0x277476, 16, 1, pi / 2)
+    for (let j = 0; j < 8; j++) {
+      const a = (j * pi) / 4
+      box(0.31, 0.34 * Math.sin(a), 0.34 * Math.cos(a), 0.046, 0.058, 0.239, ivory, 0, 0, -a)
+    }
+  }
+  rock(0.384, 0, 0, 0.114, 0.211, 0.209, gold)
+  rock(0.434, 0, 0, 0.109, 0.147, 0.144, 0x906037)
+  return batch(hand, 0, -0.25, 0)
+}
+
+export function person(
+  id,
+  cloak = false,
+  kit = {},
+  flex = id === 'hero' || id === 'clodian' || id === 'milonian',
+) {
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
@@ -734,7 +804,10 @@ export function person(id, cloak = false, kit = {}) {
     livia: [0xf9d192, 0x99394d, 0xe4cbac, 0xdca57a],
     rufus: [0x4c6978, wine, wood, 0xda8555],
   }[id] || [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645]), dark, 0xc97c54]
-  g.add(body)
+  const rig = flex ? new T.Group() : g
+  if (flex) g.add(rig)
+  rig.add(body)
+  cyl(0, 1.49, 0, 0.198, 0.324, skin, 8)
   cyl(0, 0.9, 0, 0.39, 0.74, cloth, 10, 0.83)
   cyl(0, 1.27, 0, 0.328, 0.29, cloth, 10, 1.3)
   cyl(0, 0.96, 0, 0.359, 0.144, wood, 12)
@@ -744,7 +817,7 @@ export function person(id, cloak = false, kit = {}) {
   rock(0, 1.43, 0, 0.5, 0.19, 0.41, sash)
   box(0.05, 1.26, 0.335, 0.178, 0.63, 0.056, sash, -0.89)
   rock(-0.24, 1.42, 0.35, 0.086, 0.09, 0.056, gold)
-  if (main || id === 'rufus') {
+  if (id === 'rufus') {
     box(0, 1, -0.35, 0.86, 1.13, 0.15, sash, 0, 0, 0.22)
     box(0, 0.45, -0.48, 0.88, 0.074, 0.155, gold)
   }
@@ -813,7 +886,11 @@ export function person(id, cloak = false, kit = {}) {
     cyl(0, 1.02, 0.59, 0.405, 0.24, wood, 12, 1.24)
     for (let i = -2; i <= 2; i++) rock(i * 0.14, 1.16, 0.61, 0.1, 0.13, 0.11, i % 2 ? 0x733743 : 0x939b41)
   }
-  if (main || id === 'porter' || id === 'runner') {
+  if (
+    (main && (!kit.armour || kit.armour === 'tunic') && kit.cape !== 'cingulum') ||
+    id === 'porter' ||
+    id === 'runner'
+  ) {
     box(0.12, 1.19, 0.37, 0.114, 0.83, 0.06, wood, -0.75)
     box(-0.22, 0.88, 0.42, 0.49, 0.39, 0.22, 0x965131)
     box(-0.22, 0.99, 0.54, 0.51, 0.14, 0.035, 0xb97443)
@@ -825,52 +902,132 @@ export function person(id, cloak = false, kit = {}) {
     if (id === 'milonian') rock(0, 1.6, 0.24, 0.36, 0.35, 0.26, hair)
   }
   if (kit.head) {
-    cyl(0, 2.19, 0, 0.54, 0.41, kit.head === 'cap' ? red : 0xaf793f, 14, 0.78)
-    cyl(0, 2.01, 0, 0.56, 0.08, kit.head === 'cap' ? ivory : gold)
-    if (kit.head === 'galea') rock(0, 2.54, -0.12, 0.11, 0.29, 0.53, wine)
+    const helm = kit.head === 'galea'
+    cyl(0, 2.209, 0, 0.54, 0.443, helm ? 0xa6642e : red, 14, 0.78)
+    cyl(0, 2.01, 0, 0.567, 0.08, helm ? gold : ivory)
+    if (helm) {
+      rock(0, 2.39, -0.041, 0.421, 0.113, 0.431, gold)
+      for (let j = -4; j <= 4; j++)
+        box(
+          0,
+          2.57 - 0.01 * j * j,
+          j * 0.125 - 0.062,
+          0.156,
+          0.346,
+          0.134,
+          j % 2 ? wine : red,
+          0,
+          0,
+          -j * 0.157,
+        )
+      for (const s of [-1, 1]) {
+        box(s * 0.381, 1.79, 0.249, 0.114, 0.436, 0.212, 0xc48a41, 0, -s * 0.476)
+        rock(s * 0.422, 1.88, 0.277, 0.061, 0.063, 0.072, gold)
+      }
+    }
   }
-  if (kit.cape) box(0, 1, -0.43, 0.92, 1.35, 0.1, wine, 0, 0, -0.08)
+  if (kit.armour === 'mail') {
+    for (let j = 0; j < 6; j++)
+      cyl(0, 1.073 + j * 0.066, 0, 0.357 + j * 0.014, 0.033, j % 2 ? 0xa3bbc4 : 0x4c6677, 12)
+    for (const s of [-1, 1]) rock(s * 0.354, 1.417, 0, 0.223, 0.149, 0.411, 0x91b1bf)
+  }
+  if (kit.armour === 'imperial' || kit.armour === 'bronze') {
+    for (const s of [-1, 1])
+      rock(s * 0.181, 1.303, 0.27, 0.245, 0.182, 0.247, kit.armour === 'imperial' ? gold : 0xc28339)
+    if (kit.armour === 'imperial')
+      for (let j = -3; j <= 3; j++)
+        box(0.127 * j, 0.69, 0.402 - 0.02 * j * j, 0.102, 0.408, 0.078, j % 2 ? wine : gold)
+  }
+  if (kit.cape === 'cingulum') {
+    cyl(0, 0.937, 0, 0.402, 0.178, 0x5d2621)
+    for (let j = -3; j <= 3; j++) {
+      box(j * 0.114, 0.933, 0.422 - j * j * 0.018, 0.092, 0.119, 0.061, gold)
+      if (Math.abs(j) < 3) {
+        box(j * 0.091, 0.689, 0.449 - j * j * 0.012, 0.077, 0.387, 0.065, wood)
+        for (let k = 0; k < 3; k++)
+          box(j * 0.091, 0.555 + k * 0.127, 0.486 - j * j * 0.012, 0.049, 0.046, 0.028, gold)
+      }
+    }
+  }
   batch(body)
-  const limbs = []
+  let mantle
+  if (main) {
+    const colour = kit.cape === 'sagum' ? wine : sash,
+      h = kit.cape === 'sagum' ? 1.284 : 1.051
+    for (let j = -3; j <= 3; j++) {
+      const z = 0.011 * j * j
+      box(0.121 * j, -h * 0.5, z, 0.13, h, 0.09, colour)
+      box(0.121 * j, 0.042 - h, z - 0.01, 0.128, 0.055, 0.094, gold)
+      if (j % 2)
+        box(0.121 * j, -h * 0.5, z - 0.05, 0.048, h - 0.16, 0.054, kit.cape === 'sagum' ? red : 0x549895)
+    }
+    mantle = batch(body, 0, 1.48, -0.41)
+  }
+  const limbs = [],
+    joints = []
+  let weapon, buckler
   for (let s of [-1, 1]) {
-    rock(0, -0.14, 0, 0.16, 0.21, 0.19, cloth)
-    cyl(0, -0.35, 0, 0.12, 0.39, skin, 8, 0.94)
-    cyl(
-      0,
-      -0.47,
-      0,
-      0.144,
-      0.17,
-      { gloves: 0x56352b, indigo: 0x363983, prize: gold, linen: ivory }[kit.weapon] || wood,
-    )
-    rock(0, -0.576, 0, 0.142, 0.152, 0.138, skin)
-    if (kit.shield && s === 1) {
-      const tall = kit.shield === 'scutum'
-      rock(0.17, -0.42, 0.12, 0.18, tall ? 0.86 : 0.58, 0.55, red)
-      rock(0.31, -0.42, 0.12, 0.1, 0.21, 0.21, gold)
+    rock(0, -0.125, 0, 0.177, 0.212, 0.201, cloth)
+    cyl(0, -0.247, 0, 0.129, 0.238, skin, 8)
+    const arm = flex ? batch(body, s * 0.467, 1.385, 0) : null
+    const y = flex ? 0 : -0.345
+    const wrap = { gloves: 0x55322a, indigo: 0x313785, prize: gold, linen: ivory }[kit.weapon]
+    cyl(0, y - 0.114, 0, 0.119, 0.267, skin, 8, 0.96)
+    cyl(0, y - 0.171, 0, 0.136, 0.157, kit.hands ? 0x8b492b : wrap || wood, 8)
+    if (kit.hands) for (const yy of [-0.245, -0.086]) cyl(0, yy, 0, 0.144, 0.035, gold, 8)
+    rock(0, y - 0.296, 0, 0.146, 0.144, 0.151, wrap || skin)
+    if (kit.ring && s < 0) {
+      cyl(0, y - 0.313, 0, 0.149, 0.068, gold, 8)
+      rock(-0.146, y - 0.313, 0, 0.059, 0.062, 0.064, kit.ring === 'eagle' ? 0x235c72 : red)
     }
-    if (kit.weapon === 'trident' && s === -1) {
-      box(0, -0.54, 0.84, 0.065, 0.065, 2.95, wood)
-      for (let j = -1; j <= 1; j++) box(0.13 * j, -0.54, 2.4, 0.043, 0.04, 0.57, gold)
-      box(0, -0.54, 2.2, 0.335, 0.05, 0.06, gold)
+    if (flex) {
+      const hand = batch(arm, 0, -0.345, 0)
+      joints.push(hand)
+      if (s < 0) weapon = armament(kit.weapon, hand)
+      if (s > 0 && kit.shield) buckler = shield(kit.shield, hand)
     }
-    if (['gladius', 'pugio'].includes(kit.weapon) && s === -1) {
-      box(0, -0.57, 0.21, 0.33, 0.08, 0.08, gold)
-      box(0, -0.57, 0.6, 0.13, 0.06, kit.weapon === 'gladius' ? 1.03 : 0.63, 0xbfcfdb)
+    limbs.push(arm || batch(body, s * 0.43, 1.38, 0))
+    cyl(0, -0.155, 0, 0.135, 0.324, skin, 8)
+    const thigh = flex ? batch(rig, s * 0.178, 0.66, 0) : null
+    const k = flex ? 0 : -0.298
+    cyl(0, k - 0.129, 0, 0.122, 0.268, kit.feet ? wood : skin, 8)
+    box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, kit.feet ? wood : skin)
+    box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, dark)
+    for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.103, 0.055, kit.feet ? trim : wood)
+    if (kit.legs) {
+      cyl(0, k - 0.065, 0, 0.151, 0.269, 0xba7931, 8)
+      box(0, k - 0.068, 0.142, 0.074, 0.268, 0.053, gold)
+      rock(0, k + 0.039, 0.09, 0.14, 0.144, 0.108, gold)
     }
-    if (kit.hands) cyl(0, -0.31, 0, 0.15, 0.18, trim)
-    if (kit.ring && s === -1) cyl(0, -0.61, 0, 0.149, 0.067, gold)
-    limbs.push(batch(body, s * 0.43, 1.38, 0))
-    cyl(0, -0.25, 0, 0.13, 0.49, skin, 8)
-    cyl(0, -0.44, 0, 0.144, 0.25, wood, 8)
-    box(0, -0.55, 0.06, 0.27, 0.15, 0.415, dark)
-    if (kit.legs) cyl(0, -0.21, 0, 0.149, 0.29, gold, 8)
-    if (kit.feet) box(0, -0.49, 0.09, 0.3, 0.24, 0.49, wood)
-    limbs.push(batch(g, s * 0.178, 0.66, 0))
+    if (flex) joints.push(batch(thigh, 0, -0.298, 0))
+    limbs.push(thigh || batch(g, s * 0.178, 0.66, 0))
   }
   g.scale.setScalar(main || id === 'arena' ? 1 : 0.92)
   g.traverse((m) => (m.castShadow = false))
-  return { g, body, limbs }
+  return { g, body, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
+}
+
+// Turf crews reuse a small set of rigs. Clone the hierarchy for independent
+// joints, sharing every BufferGeometry and the vertex-colour material.
+const crew = new Map()
+export function fighter(id, weapon = '') {
+  const key = id + ':' + weapon
+  if (!crew.has(key)) {
+    const a = person(id, false, { weapon }, true)
+    a.rig.name = 'skeleton'
+    a.body.name = 'body'
+    a.limbs.forEach((m, i) => (m.name = 'limb' + i))
+    a.joints.forEach((m, i) => (m.name = 'joint' + i))
+    crew.set(key, a.g)
+  }
+  const g = crew.get(key).clone()
+  return {
+    g,
+    rig: g.getObjectByName('skeleton'),
+    body: g.getObjectByName('body'),
+    limbs: [0, 1, 2, 3].map((i) => g.getObjectByName('limb' + i)),
+    joints: [0, 1, 2, 3].map((i) => g.getObjectByName('joint' + i)),
+  }
 }
 const signs = new Map()
 function sign(g, text, x, y, z, width, height, graffiti = false) {
