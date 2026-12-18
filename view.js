@@ -325,12 +325,16 @@ export function createView(canvas, state) {
     }
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
     if (inside) {
-      rig.resolve(p, eye, ease, inside)
+      rig.resolve(p, eye, ease)
       camera.lookAt(origin)
     } else camera.lookAt(focus)
     if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.17 : 0.112
-      camera.rotateX(interior * (offset + boom - tilt))
+      const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
+      camera.rotateX(
+        interior *
+          (offset + boom - tilt + Math.max(0, armTilt - boom) * T.MathUtils.smoothstep(-tilt, 0.1, 0.6)),
+      )
     }
     const direction = eye.clone().sub(origin).normalize()
     camera.updateMatrixWorld()

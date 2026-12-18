@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { local } from './architecture.js'
 import { elevation } from './geography.js'
-import { objects, venues, shopAt, sites } from './world.js'
+import { objects, venues, shopAt, sites, walkable } from './world.js'
 
 const halls = objects.filter((o) => venues[o.kind])
 export function roomAt(p) {
@@ -90,6 +90,37 @@ function trace({ grid, v }, origin, end, margin) {
   return best
 }
 
+// An eye can be inside a thick pier even if the nearest face has been cut.
+// Count signed exits up to the sky and leave the near-plane corners clear.
+const triangle = new T.Triangle(A, B, C)
+const normal = new T.Vector3()
+function clearLens({ grid, v }, eye) {
+  const x = cell(eye.x),
+    z = cell(eye.z)
+  ray.origin.copy(eye)
+  ray.direction.set(0.000013, 1, 0.000017)
+  let winding = 0
+  for (let i = cell(eye.x - 0.18); i <= cell(eye.x + 0.18); i++)
+    for (let j = cell(eye.z - 0.18); j <= cell(eye.z + 0.18); j++) {
+      const ids = grid.get(i + j * 1024)
+      if (!ids) continue
+      for (const k of ids) {
+        A.fromArray(v, k)
+        B.fromArray(v, k + 3)
+        C.fromArray(v, k + 6)
+        if (Math.max(A.y, B.y, C.y) < eye.y - 0.18) continue
+        if (i === x && j === z && ray.intersectTriangle(A, B, C, false, hit))
+          winding += Math.sign(triangle.getNormal(normal).dot(ray.direction))
+        if (
+          Math.min(A.y, B.y, C.y) < eye.y + 0.18 &&
+          triangle.closestPointToPoint(eye, hit).distanceToSquared(eye) < 0.18 ** 2
+        )
+          return false
+      }
+    }
+  return winding <= 0
+}
+
 export function architectureCamera(cut) {
   const buildings = cut.filter((o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage' || o.bay)
   const cache = new Map()
@@ -119,8 +150,8 @@ export function architectureCamera(cut) {
   const axis = new T.Vector3(),
     from = new T.Vector3(),
     to = new T.Vector3()
-  let previous = Infinity
-  function resolve(p, eye, ease, inside) {
+  let previous = 0
+  function resolve(p, eye, ease) {
     for (const o of clipped) o.mesh.material.clippingPlanes[0].constant = 10000
     clipped.clear()
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
@@ -152,12 +183,41 @@ export function architectureCamera(cut) {
     // Leave elbow room when pinned to a wall. The short section only removes
     // masonry behind the courier, retaining the floor, ceiling and opposite wall.
     const desired = limit < 3.15 ? Math.min(length, 3.15) : limit
-    previous = Math.min(desired, previous + (desired - previous) * ease)
-    if (!Number.isFinite(previous) || ease === 1) previous = desired
+    previous = !previous || ease === 1 ? desired : Math.min(desired, previous + (desired - previous) * ease)
     eye.copy(origin).addScaledVector(axis, previous)
-    for (const o of near) {
-      if (limit <= 3.15 && first(get(o.mesh), eye) < Infinity) section(o, origin, axis, -0.05)
+    const free = () => {
+      const h = eye.y - elevation(eye.x, eye.z)
+      return (
+        h > 0.28 &&
+        (h > 2.35 || walkable(Math.round(eye.x), Math.round(eye.z))) &&
+        near.every((o) => clearLens(get(o.mesh), eye))
+      )
     }
+    let adjusted = false
+    if (!free()) {
+      adjusted = true
+      // Find air along the same bearing first. With the cavea directly
+      // behind us, follow the rake upwards until the lens clears the seats.
+      search: for (let step = 0; step <= 10; step++) {
+        for (const delta of [0, -0.42, 0.42, -0.84, 0.84, 1.26, 1.68]) {
+          eye.copy(origin).addScaledVector(axis, previous + delta)
+          eye.y += step * 0.46
+          if (free()) break search
+        }
+      }
+      if (!free()) {
+        eye.copy(origin)
+        for (let d = previous; d > 0.1; d -= 0.12) {
+          eye.copy(origin).addScaledVector(axis, d)
+          if (free()) break
+        }
+      }
+      axis.subVectors(eye, origin).normalize()
+    }
+    if (limit <= 3.15 || adjusted)
+      for (const o of near)
+        if (first(get(o.mesh), eye) < Infinity) section(o, origin, axis, -0.05 - 0.85 * Math.abs(axis.y))
+
     return near
   }
   return { resolve, section, buildings }
