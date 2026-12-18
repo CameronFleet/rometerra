@@ -811,17 +811,19 @@ export function person(
     rock(s * 0.344, 1.996, 0.084, 0.107, 0.194, 0.228, hair)
   }
   rock(0, 1.78, 0.398, 0.074, 0.086, 0.077, skin)
-  rock(0, 2.096, -0.032, 0.47, 0.317, 0.469, hair)
-  for (let i = 0; i < 7; i++)
-    rock(
-      0.13 * (i - 3),
-      2.13 + rand() * 0.074,
-      0.31 - 0.022 * (i - 3) ** 2,
-      0.127,
-      0.134 + rand() * 0.054,
-      0.142,
-      hair,
-    )
+  if (!kit.head && id !== 'soldier') {
+    rock(0, 2.096, -0.032, 0.47, 0.317, 0.469, hair)
+    for (let i = 0; i < 7; i++)
+      rock(
+        0.13 * (i - 3),
+        2.13 + rand() * 0.074,
+        0.31 - 0.022 * (i - 3) ** 2,
+        0.127,
+        0.134 + rand() * 0.054,
+        0.142,
+        hair,
+      )
+  }
   if (woman) rock(0, 2.19, -0.32, 0.32, 0.36, 0.34, hair)
   if (id === 'titus' || id === 'gaius') rock(0, 1.64, 0.22, 0.35, 0.31, 0.26, hair)
   if (woman) {
@@ -975,7 +977,8 @@ export function person(
     cyl(0, k - 0.129, 0, 0.122, 0.268, kit.feet ? wood : skin, 8)
     box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, kit.feet ? wood : skin)
     box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, dark)
-    for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.103, 0.055, kit.feet ? trim : wood)
+    for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.141, 0.055, kit.feet ? trim : wood)
+    if (kit.feet) box(0, k - 0.279, 0.211, 0.267, 0.084, 0.129, 0x613427)
     if (kit.legs) {
       cyl(0, k - 0.065, 0, 0.151, 0.269, 0xba7931, 8)
       box(0, k - 0.068, 0.142, 0.074, 0.268, 0.053, gold)
