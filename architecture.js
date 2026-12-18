@@ -104,6 +104,7 @@ export function shapeOf(o) {
   draw(
     {
       box: skip,
+      wedge: skip,
       cyl: skip,
       rock: skip,
       statue: skip,
@@ -120,11 +121,15 @@ export function shapeOf(o) {
       u = Math.abs(a),
       v = Math.abs(b)
     if (u > o.w / 2 + 0.6 || v > o.d / 2 + 0.6) return false
-    if (u < 2.25 && b >= -2) return false
     if (o.style === 'colosseum' || o.style === 'castrense') {
-      const r = Math.hypot((a * 2) / o.w, (b * 2) / o.d)
-      return r >= 0.58 && r <= 1
+      const arena = o.style === 'colosseum'
+      const x = (a * w) / o.w,
+        z = (b * d) / o.d
+      if (Math.abs(x) < 2.14 && z > 0) return false
+      const sand = Math.hypot(x / (arena ? 25.75 : 8.17), z / (arena ? 17.73 : 12.62))
+      return sand >= 1 && Math.hypot((2 * x) / w, (2 * z) / d) <= 1.01
     }
+    if (u < 2.25 && b >= -2) return false
     if (Math.abs(u - o.w / 2) < 1 || Math.abs(v - o.d / 2) < 1) return true
     return blocks.some(([cx, cz, w, d]) => Math.abs(a - cx) < w / 2 + 0.25 && Math.abs(b - cz) < d / 2 + 0.25)
   }
