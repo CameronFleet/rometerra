@@ -614,9 +614,9 @@ export function createView(canvas, state) {
           const arena = n.style === 'colosseum',
             grand = ['diocletian', 'caracalla', 'fortress', 'constantine', 'circus'].includes(n.style)
           const vaulted = grand && n.style !== 'circus' && n.style !== 'fortress'
-          yaw = n.yaw + 0.08
+          yaw = n.yaw + (arena ? 0 : 0.08)
           pitch = arena ? 0.24 : vaulted ? 0.065 : grand ? 0.14 : 0.33
-          zoom = arena ? 43 : vaulted ? 29 : grand ? 38 : 18
+          zoom = arena ? 24 : vaulted ? 29 : grand ? 38 : 18
           vista = { height: arena ? 10 : grand ? 7 : 3, fov: vaulted ? 52 : arena ? 45 : 36 }
         }
       }

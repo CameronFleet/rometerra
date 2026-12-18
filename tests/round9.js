@@ -172,6 +172,19 @@ async function audit() {
         [-1.2, -1.05],
       ]
       if (!center.sign) poses.push([Math.PI, 0.24], [0, 1.22], [1.5, -0.16])
+      if (id === 'baths')
+        for (const z of [35, 28, 21, 14])
+          for (const yaw of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2])
+            poses.push([yaw, 0.23, { x: 85, z }], [yaw, -1.22, { x: 85, z }])
+      if (id === 'colosseum') {
+        // Include the earlier save location and an orbit from just inside the sand rail.
+        for (const q of [
+          { x: 273, z: 111 },
+          { x: 276, z: 99 },
+          { x: 299, z: 105 },
+        ])
+          for (let i = 0; i < 16; i++) poses.push([(i * Math.PI) / 8, 0.275, q], [(i * Math.PI) / 8, -0.3, q])
+      }
       // Back up to a side wall and the doorway, including the arena tunnel.
       if (center.sign) {
         poses.push([Math.PI / 2, 0.28, { x: center.x + Math.floor(center.w / 2) - 1, z: center.z }])
@@ -269,7 +282,7 @@ async function pinch(distance) {
 }
 async function capture() {
   // Centre of the sand. Turn toward the imperial box, then drag up.
-  await load({ x: 276, z: 103 })
+  await load(venues.colosseum)
   await drag(70, 0)
   await shot('arena-level')
   assert.equal(await page.locator('#district').textContent(), 'Colosseum')
