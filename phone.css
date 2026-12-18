@@ -657,18 +657,22 @@ body[data-size]:not([data-size='M']) section :is(p, small, b, button.action) {
   display: block;
   color: white;
 }
+.mark:is(.blue, .red) span {
+  box-shadow:
+    0 0 0 1.5px #ff5144,
+    0 2px 4px #39111888;
+}
 .mark:is(.blue, .red):not(.stamp) span:before {
   content: '';
-  background: #ffe7aa;
   display: inline-block;
-  width: 9px;
-  height: 12px;
+  background: #dd1e27
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 4L16 16M4 16L16 4M11 16L16 11M4 11L9 16' fill='none' stroke='%23fff4ce' stroke-width='2.4'/%3E%3C/svg%3E")
+    center/cover;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
   margin-right: 3px;
-  vertical-align: middle;
-  clip-path: polygon(44% 100%, 55% 64%, 14% 52%, 0 31%, 44% 0, 48% 30%, 81% 10%, 100% 42%, 68% 63%, 67% 100%);
-}
-.mark.blue:not(.stamp) span:before {
-  clip-path: polygon(50% 0, 100% 19%, 88% 73%, 50% 100%, 12% 73%, 0 19%);
+  vertical-align: -3px;
 }
 #turf .mark:not(.stamp) span {
   font-size: 11px;
@@ -1201,7 +1205,7 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
   font-size: 12px;
   font-weight: 640;
   border-radius: 10px;
-  padding: 7px;
+  padding: 5px 6px;
   translate: -50% -50%;
   white-space: nowrap;
   z-index: 1;
@@ -1440,4 +1444,126 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
 .still #piles button:before {
   animation: none;
   scale: 0.58;
+}
+
+/* Field healing stays independent of the travel control. */
+#fieldEat {
+  position: fixed;
+  right: 14px;
+  bottom: calc(var(--safe) + 148px);
+  color: #fff6dc;
+  border: 1px solid #e2ae5f;
+  background: #753423;
+  min-width: 64px;
+}
+.levelRing {
+  position: fixed;
+  translate: -50% -50%;
+  width: 136px;
+  height: 50px;
+  border-radius: 50%;
+  border: 3px solid #ffef9a;
+  box-shadow:
+    0 0 14px #ffb40b,
+    inset 0 0 10px #ffe181;
+  pointer-events: none;
+}
+:is(#street, #turf) em.splat.miss {
+  background: #d6e3f1;
+  color: #29475b;
+  text-shadow: none;
+  border-color: #f5ffff;
+  box-shadow:
+    0 0 0 2px #415767,
+    0 3px 4px #20141655;
+  font-size: 26px;
+}
+.splat.miss small {
+  background: #e3f3ff;
+  color: #22394a;
+  border-color: #29475b;
+  text-shadow: none;
+}
+.splat.block b {
+  display: grid;
+  height: 36px;
+  place-items: center;
+}
+.splat.block:before {
+  background: #d6def0;
+}
+.splat.block:after {
+  background: linear-gradient(115deg, #758ca8, #28374c 60%);
+}
+:is(#street, #turf) em.splat.crit {
+  background: #ad3b0c;
+  border-color: #ffd561;
+  font-size: 26px;
+  color: #fff7bd;
+  filter: drop-shadow(0 2px 2px #56250e);
+}
+.splat.crit:before,
+.splat.crit:after {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  clip-path: polygon(
+    50% 0,
+    60% 16%,
+    79% 6%,
+    80% 25%,
+    99% 31%,
+    87% 48%,
+    100% 64%,
+    81% 71%,
+    80% 94%,
+    60% 84%,
+    50% 100%,
+    40% 84%,
+    20% 94%,
+    19% 71%,
+    0 64%,
+    13% 48%,
+    1% 31%,
+    20% 25%,
+    21% 6%,
+    40% 16%
+  );
+  background: #ffe479;
+  z-index: -1;
+}
+.splat.crit:after {
+  inset: -9px;
+  background: radial-gradient(#a93109 35%, #ff9420 65%);
+}
+.splat.crit small {
+  background: #79260d;
+  color: #fff193;
+  border-color: #ffdc5b;
+  bottom: -12px;
+}
+section[data-page='Journal'],
+section[data-page='Equipment'] {
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-bottom: var(--safe);
+  padding-bottom: calc(var(--safe) + 8px);
+}
+section[data-page='Journal'] .row {
+  padding-block: 7px;
+}
+section[data-page='Equipment'] .doll button {
+  min-height: 91px;
+  height: auto;
+}
+section[data-page='Equipment'] .doll svg {
+  height: 38px;
+}
+section[data-page='Equipment'] .actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+section[data-page='Equipment'] .action {
+  font-size: 13px;
+  padding: 4px 6px;
 }

@@ -429,23 +429,32 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
     c.restore()
     spots.push({ n, x: u, y: v, tip: y })
   }
+  const bystanders = []
   function dot(n) {
     const [x, y] = project(n)
     if (x < 0 || y < 0 || x > hw * 2 || y > hh * 2) return
     const color = dotColor(n)
-    if (color !== 'white') avoid.push([x, y])
+    if (color === 'white') {
+      if (
+        bystanders.length >= (large ? 48 : 14) ||
+        bystanders.some(([u, v]) => Math.abs(u - x) < 20 && Math.abs(v - y) < 20)
+      )
+        return
+      bystanders.push([x, y])
+    } else avoid.push([x, y])
     c.globalAlpha = color === 'white' ? 0.74 : 1
     c.fillStyle = inks[color]
     c.strokeStyle = '#351e22'
     c.lineWidth = 2.5
     c.beginPath()
-    c.arc(x, y, color === 'white' ? 3.7 : 6, 0, Math.PI * 2)
+    c.arc(x, y, color === 'white' ? 3 : 6, 0, Math.PI * 2)
     c.fill()
     c.stroke()
     c.globalAlpha = 1
   }
   if (!large || c.canvas.mapView.scale > 3) {
-    people.forEach(dot)
+    for (const n of people) if (dotColor(n) === 'white') dot(n)
+    for (const n of people) if (dotColor(n) !== 'white') dot(n)
     contacts.forEach(dot)
     for (const e of turf) if (!state.kit.fallen[e.key]) dot(e)
     for (const e of state.watch.board?.foes || []) if (e.hp) dot({ ...e, level: 1 })

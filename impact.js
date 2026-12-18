@@ -7,8 +7,13 @@ export function splat(layer, to, damage, kind, delay) {
   tag.dataset.lane = lane
   tag.style.marginTop = 64 * lane + 'px'
   tag.className = 'splat ' + kind + (to === -1 ? ' taken' : '')
-  tag.innerHTML =
-    '<b>' + damage + '</b>' + (kind === 'hit' ? '' : '<small>' + kind.toUpperCase() + '</small>')
+  const glyph =
+    kind === 'block'
+      ? '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M3 5L16 1 29 5V14Q29 24 16 31Q3 24 3 14Z" fill="#eafaff"/><path d="M16 5L25 8V14Q25 21 16 26Z" fill="#739bb6"/></svg>'
+      : kind === 'miss'
+        ? '–'
+        : damage
+  tag.innerHTML = '<b>' + glyph + '</b>' + (kind === 'hit' ? '' : '<small>' + kind.toUpperCase() + '</small>')
   tag.style.animationDelay = delay + 'ms'
   layer.append(tag)
   if (kind === 'max' && !document.body.classList.contains('still')) {

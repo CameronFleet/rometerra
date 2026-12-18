@@ -15,8 +15,15 @@ export function strike(attacker, defender, random = Math.random, result = {}) {
     result.kind = 'block'
     return 0
   }
-  const damage = 1 + roll(attacker.hit)
+  // Split each uniform damage interval into an integer hit and a
+  // uniform remainder. No extra draw, and natural maximums always win.
+  const draw = random() * attacker.hit
+  const damage = 1 + Math.floor(draw)
   result.kind = damage === attacker.hit ? 'max' : 'hit'
+  if (result.kind === 'hit' && draw - Math.floor(draw) >= 0.95) {
+    result.kind = 'crit'
+    return Math.min(attacker.hit + 2, damage + Math.ceil(damage / 2))
+  }
   return damage
 }
 

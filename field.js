@@ -138,6 +138,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     const now = Date.now()
     const occupied = []
     const compact = view.overhead && !battle
+    const collecting = !battle && s.ground.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 5)
     hero.hidden = !battle
     if (battle) {
       const [x, y] = view.screen(p, s.kit.weapon === 'sling' ? 3.88 : s.kit.weapon === 'pilum' ? 3.52 : 2.7)
@@ -163,6 +164,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
         el.hidden = true
         continue
       }
+      if (collecting && y > innerHeight * 0.45 && y < innerHeight * 0.65) y = innerHeight * 0.45
       if (compact && !d) {
         // At rooftop height each gang gets a level stamp and a full touch target.
         x = Math.max(23, Math.min(innerWidth - 23, x))

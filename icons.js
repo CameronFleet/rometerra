@@ -174,7 +174,10 @@ const icons = {
   Harvest: wheat,
   Cooking: bread,
   Pottery: pot,
-  Oratory: scroll,
+  Oratory:
+    path('M8 25H56L51 33H13Z M15 34H49V53H15Z M9 53H55V60H9Z', rust) +
+    path('M22 34V52M32 34V52M42 34V52', 'none', honey, 5) +
+    path('M16 21L10 13M32 18V5M48 21L55 13', 'none', honey, 5),
   basket: bag,
   sandals:
     path('M14 9H36L34 33L56 42V53H9L14 32Z', leather) +

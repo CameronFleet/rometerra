@@ -1,7 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fresh, restore, money, story, items, destination, progress, promotions, gather, finish } from '../game.js'
+import {
+  fresh,
+  restore,
+  money,
+  story,
+  items,
+  destination,
+  progress,
+  promotions,
+  gather,
+  finish,
+} from '../game.js'
 import { mission } from '../chronicle.js'
 import { sites, turf, route, district } from '../world.js'
 import { jobs, accept, deliver, available } from '../jobs.js'
@@ -96,13 +107,14 @@ test('ground storage evicts oldest first, expires on play time and validates sav
   expire(s)
   assert.deepEqual(s.ground, [])
 })
-test('miss, block, hit and MAX are resolved on the attack roll before HP clamping', () => {
+test('miss, block, hit, crit and MAX are resolved on the attack roll before HP clamping', () => {
   const a = { accuracy: 10, hit: 6 },
     d = { defence: 10, block: 10 }
   for (const [dice, kind, damage] of [
     [[0, 0], 'miss', 0],
     [[0.99, 0, 0], 'block', 0],
     [[0.99, 0, 0.4, 0.3], 'hit', 2],
+    [[0.99, 0, 0.8, 0.83], 'crit', 8],
     [[0.99, 0, 0.8, 0.999], 'max', 6],
   ]) {
     const result = {}
@@ -112,6 +124,17 @@ test('miss, block, hit and MAX are resolved on the attack roll before HP clampin
     )
     assert.equal(result.kind, kind)
   }
+})
+test('one in twenty non-maximum hits crit without displacing natural MAX rolls', () => {
+  const counts = { hit: 0, crit: 0, max: 0 }
+  for (let i = 0; i < 2000; i++) {
+    const result = {},
+      dice = [0.9, 0, (i + 0.5) / 2000]
+    const n = strike({ accuracy: 10, hit: 10 }, { defence: 1 }, () => dice.shift(), result)
+    counts[result.kind]++
+    assert.ok(n > 0 && n <= 12)
+  }
+  assert.deepEqual(counts, { hit: 1710, crit: 90, max: 200 })
 })
 test('skill progress resets on a level boundary and promotion events name all changed skills', () => {
   assert.deepEqual(progress(20), { lv: 2, earned: 0, required: 60, ratio: 0, left: 60 })

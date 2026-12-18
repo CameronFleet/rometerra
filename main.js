@@ -157,6 +157,20 @@ function celebrate() {
   for (const name of up) newLevels.add(name)
   if (!document.body.classList.contains('still')) {
     const [x, y] = view.screen(p, 0.1)
+    const ring = document.createElement('i')
+    ring.className = 'levelRing'
+    ring.style.left = x + 'px'
+    ring.style.top = y + 'px'
+    document.body.append(ring)
+    ring.animate(
+      [
+        { scale: 0.2, opacity: 0 },
+        { scale: 0.7, opacity: 1, offset: 0.26 },
+        { scale: 1, opacity: 0.9, offset: 0.55 },
+        { scale: 1.35, opacity: 0 },
+      ],
+      { duration: 1050, easing: 'ease-out' },
+    ).onfinish = () => ring.remove()
     for (let i = 0; i < 18; i++) {
       const petal = document.createElement('i')
       petal.className = 'petal'
@@ -199,29 +213,28 @@ function celebrate() {
   clearTimeout(stampTimer)
   stamp.hidden = false
   if (!document.body.classList.contains('still'))
-    stamp.animate([{ scale: 1.45, opacity: 0 }, { scale: 0.92 }, { scale: 1, opacity: 1 }], 260)
+    stamp.querySelector('svg').animate(
+      [
+        { scale: 0.25, rotate: '-25deg' },
+        { scale: 1.32, rotate: '8deg', offset: 0.48 },
+        { scale: 1, rotate: '0deg' },
+      ],
+      560,
+    )
   stampTimer = setTimeout(() => (stamp.hidden = true), 2400)
   sound('level')
 }
 const health = document.createElement('div')
 health.id = 'health'
 document.body.append(health)
-let inMelee = false,
-  advanceAfter = 0
+let inMelee = false
 function meleeAction() {
   const el = $('#advance')
-  // A thumb reaching for Eat on the last tick must not start a new journey.
-  if (inMelee && !patrol.target) advanceAfter = performance.now() + 450
   inMelee = !!patrol.target
-  if (inMelee) {
-    el.dataset.act = 'snack'
-    el.textContent = 'Eat'
-    el.title = 'Heal with spare food'
-  } else {
-    el.dataset.act = 'advance'
-    el.textContent = !s.errand && s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
-    el.title = direction()
-  }
+  $('#fieldEat').hidden = !inMelee
+  el.dataset.act = 'advance'
+  el.textContent = !s.errand && s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
+  el.title = direction()
 }
 function vitals() {
   if (inMelee !== !!patrol.target) meleeAction()
@@ -425,19 +438,24 @@ function groundLabels() {
     if (el.hidden) continue
     const originX = x,
       originY = y
-    const label = q.k === 'coin' ? coins(q.n) : title(q.k) + (q.n > 1 ? ' ×' + q.n : '')
+    const label =
+      q.k === 'coin'
+        ? coins(q.n)
+        : (q.k === 'gladius' ? 'Gladius' : q.k === 'water' ? 'Water' : title(q.k)) +
+          (q.n > 1 ? ' ×' + q.n : '')
     if (el.textContent !== label) el.textContent = label
-    if (Math.abs(x - innerWidth / 2) > 38) x += Math.sign(x - innerWidth / 2) * 48
-    x = Math.max(67, Math.min(innerWidth - 67, x))
-    y += 34
-    while (placed.some(([u, v]) => Math.abs(x - u) < 124 && Math.abs(y - v) < 34)) y += 36
-    if (y > innerHeight - 175) {
+    if (Math.abs(x - innerWidth / 2) > 25) x += Math.sign(x - innerWidth / 2) * 22
+    const half = el.offsetWidth / 2
+    x = Math.max(half + 5, Math.min(innerWidth - half - 5, x))
+    y -= q.k === 'water' ? 47 : 26
+    while (placed.some(([u, v, w]) => Math.abs(x - u) < w + half + 4 && Math.abs(y - v) < 34)) y -= 34
+    if (y < 150 || y > innerHeight - 175) {
       el.hidden = true
       continue
     }
-    placed.push([x, y])
+    placed.push([x, y, half])
     el.style.setProperty('--shine-x', originX - x + 13 + 'px')
-    el.style.setProperty('--shine-y', originY - y - 20 + 'px')
+    el.style.setProperty('--shine-y', originY - y - 6 + 'px')
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }
@@ -571,6 +589,7 @@ function display(name, title, html, cls = '') {
   const context = name === 'happening' || !!sites[name] || ['tally', 'inspect'].includes(name)
   veil.classList.toggle('context', context)
   panel.setAttribute('aria-modal', String(!context))
+  panel.dataset.page = name
   panel.className = cls
   panel.innerHTML =
     '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
@@ -987,7 +1006,7 @@ function menu(name) {
       'Via Sacra',
       settings() +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Zero means a miss or block. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -1461,6 +1480,7 @@ function act(value) {
       ...q,
       id: undefined,
       arrival() {
+        const count = q.n
         if (!pickup(s, q.id))
           return notify(
             upgrades[q.k] && s.gear.includes(q.k)
@@ -1471,7 +1491,7 @@ function act(value) {
         save()
         hud()
         sound('coin')
-        notify('Picked up · ' + title(q.k))
+        notify('+' + count + ' ' + title(q.k))
       },
     })
   }
@@ -1821,7 +1841,6 @@ document.addEventListener('click', (e) => {
   if (e.target === veil) close()
 
   if (!b) return
-  if (b.id === 'advance' && !inMelee && performance.now() < advanceAfter) return
   if (b.id === 'advance' && (path.length || work)) {
     stop()
     save()

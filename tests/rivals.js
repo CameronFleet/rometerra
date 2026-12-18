@@ -54,14 +54,14 @@ try {
     const before = await state()
     console.log(z.name, z.level + 1, await page.locator(rival).innerText())
     await hit(rival)
-    await page.waitForSelector('#advance[data-act=snack], ' + rival + '.purse')
+    await page.waitForSelector('#fieldEat[data-act=snack], ' + rival + '.purse')
     for (let t = 0; t < 110; t++) {
       if (await page.locator(rival + '.purse').isVisible()) break
       if (
         (await page.locator('#health span').innerText()).split(' / ')[0] * 1 < 29 &&
-        (await page.locator('#advance[data-act=snack]').isVisible())
+        (await page.locator('#fieldEat[data-act=snack]').isVisible())
       )
-        await tap('#advance')
+        await tap('#fieldEat')
       await page.waitForTimeout(100)
     }
     await page.waitForSelector(rival + '.purse')
