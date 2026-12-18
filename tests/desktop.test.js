@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { autoScale, uiScale, heading, step, panelKeys, keyRows } from '../desktop.js'
+import { autoScale, uiScale, heading, step, panelKeys, keyRows, lookAxes } from '../desktop.js'
 import { restore, fresh } from '../game.js'
 import { walkable } from '../world.js'
 
@@ -64,4 +64,17 @@ test('Desktop preferences survive a save, bad values are dropped, old saves load
     assert.ok(old, sha + ' loads')
     assert.equal(old.uiScale, undefined)
   }
+})
+
+test('Arrow keys: Left and Right are inverted from round 12, Up and Down unchanged', () => {
+  const ax = (...k) => lookAxes(new Set(k))
+  // view.orbit(dx) gets turn * speed: Left now drags +dx (was -dx), Right -dx.
+  assert.equal(ax('arrowleft').turn, 1)
+  assert.equal(ax('arrowright').turn, -1)
+  assert.equal(ax('arrowleft', 'arrowright').turn, 0)
+  assert.equal(ax('arrowup').tilt, 1)
+  assert.equal(ax('arrowdown').tilt, -1)
+  assert.equal(ax().turn, 0)
+  const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8')
+  assert.match(main, /view\.orbit\(turn \* dt \* 330, tilt \* dt \* 170\)/)
 })

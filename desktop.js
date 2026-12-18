@@ -65,6 +65,13 @@ export const panelKeys = {
 }
 export const moveKeys = { w: 'w', a: 'a', s: 's', d: 'd' }
 export const lookKeys = { arrowleft: 1, arrowright: 1, arrowup: 1, arrowdown: 1 }
+// Arrow keys as camera input. turn is the orbit dx sign per second: Right
+// drags the view one way and Left the other (Cameron, 18 Dec: inverted from
+// round 12). tilt is unchanged: Up is positive.
+export const lookAxes = (held) => ({
+  turn: (held.has('arrowright') ? -1 : 0) + (held.has('arrowleft') ? 1 : 0),
+  tilt: (held.has('arrowup') ? 1 : 0) - (held.has('arrowdown') ? 1 : 0),
+})
 // Never steal keys from a text box, slider or select.
 export const typing = (el) =>
   !!el?.closest?.('input:not([type=button]):not([type=checkbox]), textarea, select, [contenteditable=""], [contenteditable="true"]')

@@ -17,7 +17,7 @@ import { grid, doll, rating, pack, contents, stackable, title, glyph } from './s
 import { carried, unworn, slots, lootNames, equipment, equip } from './kit.js'
 import { field } from './field.js'
 import { districts, zones, zoneAt, shopAt, shops, walkable, turf } from './world.js'
-import { deskQuery, uiScale, heading, step, panelKeys, moveKeys, lookKeys, typing, hints, keyRows } from './desktop.js'
+import { deskQuery, uiScale, heading, step, panelKeys, moveKeys, lookKeys, lookAxes, typing, hints, keyRows } from './desktop.js'
 import { baths, clues } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
@@ -2699,9 +2699,8 @@ function frame() {
   }
 }
 function look(dt) {
-  const turn = (held.has('arrowleft') ? 1 : 0) - (held.has('arrowright') ? 1 : 0),
-    tilt = (held.has('arrowup') ? 1 : 0) - (held.has('arrowdown') ? 1 : 0)
-  if ((turn || tilt) && !blocking()) view.orbit(-turn * dt * 330, tilt * dt * 170)
+  const { turn, tilt } = lookAxes(held)
+  if ((turn || tilt) && !blocking()) view.orbit(turn * dt * 330, tilt * dt * 170)
 }
 const callout = document.createElement('div')
 callout.id = 'callout'
