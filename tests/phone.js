@@ -77,6 +77,7 @@ try {
             await tap('#repeat')
             await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 4, saveKey)
             await tap('#advance')
+            await tap('#skipLine')
             await act('history')
             assert.match(await page.locator('section').textContent(), /Ariminum/)
             await shot('history')
@@ -102,6 +103,7 @@ try {
               await page.waitForFunction(() => !document.body.classList.contains('moving'), null, {
                 timeout: 65000,
               })
+              if (await page.locator('#skipLine').isVisible()) await tap('#skipLine')
               if (await page.locator('[data-act=enter]').isVisible()) break
               assert.ok(j < 39, 'Could not reach stop ' + i)
             }
@@ -145,6 +147,7 @@ try {
               state = next
               presses++
             }
+            if (i % 8 === 7) await tap('#skipLine')
             if (i === 7) await shot('choice')
             await act('settle ' + (i % 16 === 15 ? 1 : 0))
             assert.equal((await get()).watch.index, i + 1)

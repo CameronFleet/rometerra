@@ -34,7 +34,7 @@ try {
   await shot('teach')
   for (const name of ['flavia', 'livia']) {
     await tap('#advance')
-    await page.waitForSelector('[data-act="finish main"]')
+    await tap('#skipLine')
     assert.equal(await page.locator('[data-act=challenge]').count(), 0)
     await shot(name)
     await act('finish main')
@@ -49,6 +49,7 @@ try {
     await shot(key)
   }
   await tap('#advance')
+  await tap('#skipLine')
   await act('finish main')
   assert.equal((await state()).step, 3)
   await page.reload()

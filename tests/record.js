@@ -202,6 +202,7 @@ try {
         assert.ok(s.kit.fallen[0].rest && s.gold > 12)
       } else if (id === 'forum') {
         await tap('#advance')
+        await tap('#skipLine')
         await act('challenge')
         await wait(850)
         await shot('gangs')
@@ -239,12 +240,14 @@ try {
         await shot('apodyterium')
         for (let i = 1; i <= 4; i++) {
           await act('search')
+          await tap('#skipLine')
           await page.waitForSelector('[data-act="trace ' + i + '"]')
           if (i === 4) {
-            await act('close')
+            await page.keyboard.press('Escape')
             await wait(650)
             await shot('caldarium')
             await act('search')
+            await tap('#skipLine')
           }
           await act('trace ' + i)
           if (i === 2) {

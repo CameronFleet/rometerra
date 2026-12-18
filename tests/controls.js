@@ -46,6 +46,7 @@ try {
   await phone.goto(url)
   await phone.click('#begin')
   await phone.locator('#labels button').tap()
+  await phone.tap('#skipLine')
   await phone.locator('[data-act="finish main"]').tap()
   await phone.locator('[data-open="Inventory"]').tap()
   await phone.locator('[data-act="go water"]').tap()

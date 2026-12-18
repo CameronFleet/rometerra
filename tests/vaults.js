@@ -74,6 +74,7 @@ try {
         'Check room lighting and courier visibility in ' + name,
       )
       await act('search')
+      await page.tap('#skipLine')
       await act('trace ' + (i + 1))
     }
     assert.deepEqual(errors, [])
