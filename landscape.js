@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {
+  elevation,
   aqueducts,
   segments,
   servian,
@@ -38,7 +39,7 @@ export function relief() {
 export function landscape(
   scene,
   cut,
-  { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick },
+  { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount },
 ) {
   const plane = new T.PlaneGeometry(2890, 2300, 578, 460)
   plane.rotateX(-Math.PI / 2)
@@ -148,9 +149,46 @@ export function landscape(
     const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
     wall(x, z, q.yaw, 22, true, true)
   }
+  // A whole grove shares one draw with its paving. Give each tree a centre
+  // and crown radius so it can clear the line of sight independently.
+  const watch = new T.Vector3()
+  let orchard
+  function canopyMaterial(base) {
+    const mat = base.clone()
+    mat.onBeforeCompile = (shader) => {
+      base.onBeforeCompile(shader)
+      shader.uniforms.courier = { value: watch }
+      shader.vertexShader =
+        'attribute vec4 crown; uniform vec3 courier; varying float leafCover;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `
+        #include <project_vertex>
+        leafCover=1.;
+        if(crown.w>0.){
+          vec3 arm=cameraPosition-courier;
+          vec3 centre=crown.xyz-courier;
+          float t=clamp(dot(centre,arm)/max(.01,dot(arm,arm)),0.,1.);
+          float gap=length(centre-t*arm)-crown.w;
+          leafCover=smoothstep(1.2,2.7,gap);
+          if(leafCover<=0.)gl_Position=vec4(2.,2.,2.,1.);
+        }`,
+        )
+      shader.fragmentShader =
+        'varying float leafCover;\n' +
+        shader.fragmentShader.replace(
+          '#include <clipping_planes_fragment>',
+          `
+        #include <clipping_planes_fragment>
+        if(leafCover<1. && fract(52.982*fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))))>leafCover)discard;`,
+        )
+    }
+    return mat
+  }
   // Small batches keep distant vineyards, orchards and paving off the GPU.
   for (let a = -1410; a < 1375; a += 120)
     for (let b = -1140; b < 1060; b += 120) {
+      const trees = []
       const lots = objects.filter((o) => o.x >= a && o.x < a + 120 && o.z >= b && o.z < b + 120)
       for (const o of lots)
         if (o.shop || o.draw) {
@@ -174,7 +212,8 @@ export function landscape(
         )
           continue
         if (i < 15) {
-          const h = 3 + rand() * 4
+          const start = vertexCount(),
+            h = 3 + rand() * 4
           cyl(x, h * 0.5, z, 0.31, h, wood, 6, 0.74)
           if (i % 3)
             for (let j = 0; j < 3; j++)
@@ -188,6 +227,7 @@ export function landscape(
                 pick(leaf),
               )
           else rock(x, h, z, 1.3, 4.2, 1.3, leaf[3])
+          trees.push([start, vertexCount(), x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4])
         } else {
           for (let j = 0; j < 4; j++)
             rock(x + rand() * 2, 0.16, z + rand() * 1.6, 0.4, 0.22 + rand() * 0.42, 0.55, pick(leaf))
@@ -205,5 +245,14 @@ export function landscape(
         }
       const m = batch(scene)
       m.castShadow = false
+      if (trees.length) {
+        const crowns = new T.BufferAttribute(new Float32Array(4 * m.geometry.attributes.position.count), 4)
+        for (const [start, end, x, y, z, r] of trees)
+          for (let j = start; j < end; j++) crowns.setXYZW(j, x, y, z, r)
+        m.geometry.setAttribute('crown', crowns)
+        orchard ??= canopyMaterial(m.material)
+        m.material = orchard
+      }
     }
+  return watch
 }

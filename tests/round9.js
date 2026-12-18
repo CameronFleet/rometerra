@@ -316,8 +316,8 @@ async function capture() {
   const e = turf[1]
   for (const [item, action, when, gap] of [
     ['gladius', 'thrust', 0.24, 1],
-    ['pilum', 'pilum', 0.155, 3],
-    ['sling', 'sling', 0.145, 3],
+    ['pilum', 'pilum', 0.195, 3],
+    ['sling', 'sling', 0.095, 3],
   ]) {
     const xp = fresh().xp
     xp.Brawling = 9800
@@ -326,8 +326,8 @@ async function capture() {
       motion: 'off',
       bag: { glandes: 10 },
     })
-    await pinch(gap === 1 ? 12.4 : 18.2)
-    await drag(gap === 1 ? -93 : -107, -24)
+    await pinch(gap === 1 ? 14.3 : 17.8)
+    await drag(gap === 1 ? -143 : item === 'pilum' ? -19 : -61, -24)
     await page.waitForTimeout(350)
     const box = await page.locator('#turf>div:nth-child(2)').boundingBox()
     assert.ok(box, 'Target on screen')

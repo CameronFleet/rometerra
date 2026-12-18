@@ -30,7 +30,7 @@ export function createView(canvas, state) {
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
   scene.add(sun, new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58))
-  const { cut, actors, picks, life } = city(scene)
+  const { cut, actors, picks, life, watch } = city(scene)
   const street = tableaux(scene)
   const fleet = boats(scene)
   let hero
@@ -337,6 +337,7 @@ export function createView(canvas, state) {
       eye.y = Math.max(eye.y, focus.y + (floor - focus.y) / u + (inside ? 0.58 : 2.6))
     }
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
+    watch.copy(origin)
     if (inside) {
       rig.resolve(p, eye, ease)
       camera.lookAt(origin)

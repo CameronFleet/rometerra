@@ -1741,7 +1741,22 @@ export function city(scene) {
     box(-149, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
   }
   batch(scene)
-  landscape(scene, cut, { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick })
+  const watch = landscape(scene, cut, {
+    vertexCount: () => pos.length / 3,
+    box,
+    rock,
+    cyl,
+    batch,
+    spot,
+    wood,
+    brick,
+    trim,
+    ivory,
+    stone,
+    leaf,
+    rand,
+    pick,
+  })
   votives(scene, picks, cut)
   const shopsCache = new Map()
   for (let o of objects) {
@@ -1855,7 +1870,7 @@ export function city(scene) {
     [5, -12, 12, -12],
     [-7, -21, 3, -21],
   ]
-  return { cut, actors, picks, life: streetLife(scene, lanes) }
+  return { cut, actors, picks, watch, life: streetLife(scene, lanes) }
 }
 // Residents share articulated models. Each visible limb goes into a single
 // instanced draw for its costume rather than one draw per pedestrian.
