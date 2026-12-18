@@ -47,7 +47,7 @@ try {
   await p.goto(origin)
   await tap('#begin')
   await shot('forum')
-  await tap('#radar')
+  await tap('#expand')
   await shot('map')
   await act('zoom 1.7')
   await act('zoom 1.7')
@@ -142,7 +142,7 @@ try {
     'regia',
     'vesta',
   ]) {
-    await tap('#radar')
+    await tap('#expand')
     await act('go ' + id)
     await p.waitForSelector('body:not(.moving) #radar')
     if (venues[id]) {
@@ -163,7 +163,7 @@ try {
     ['Gates', 18],
     ['Regions', 12],
   ]) {
-    await tap('#radar')
+    await tap('#expand')
     await act('layer ' + tab)
     await act('locate ' + i)
     await p.waitForSelector('body:not(.moving) #radar')

@@ -1,3 +1,4 @@
+import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject } from './art.js'
@@ -150,7 +151,7 @@ export function createView(canvas, state) {
   })
   const halo = ring(0.863, 0xffe278, 0.052),
     border = ring(0.923, 0xb87129, 0.018),
-    goal = ring(0.58, 0xfff499, 0.085),
+    goal = ring(0.84, 0xffe067, 0.17),
     hover = ring(1, 0xffed94, 0.053)
   const dots = Array.from({ length: 24 }, () => ring(0.092, 0xffefba, 0.092))
   const dust = new T.BufferGeometry()
@@ -289,6 +290,7 @@ export function createView(canvas, state) {
   let finishFrame = null
   let initial = true,
     vista = null
+  let terrainTilt=0
   function render(p, path, selected, work, t, dt, target, enemy) {
     const fight = target !== null ? state.watch.board : null
     if (finishFrame) {
@@ -337,7 +339,7 @@ export function createView(canvas, state) {
                 : room?.type === 'shop'
                   ? 69
                   : 68
-              : (vista?.fov ?? 34)
+              : (vista?.fov ?? streetFov)
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     const nearPlane = inside ? 0.96 : 0.085
     if (camera.near !== nearPlane) {
@@ -421,11 +423,19 @@ export function createView(canvas, state) {
     // A long lens on the downhill side can back into the next hill.
     // Lift the eye just enough for the line of sight to clear intervening ground.
     const eye = camera.position
-    const span = Math.max(1, Math.ceil(dist / 5))
-    for (let i = 1; i <= span; i++) {
-      const u = i / span
-      const floor = elevation(focus.x + (eye.x - focus.x) * u, focus.z + (eye.z - focus.z) * u)
-      eye.y = Math.max(eye.y, focus.y + (floor - focus.y) / u + (inside ? 0.58 : 2.6))
+    // Orbit on a fixed-length boom instead of stretching it vertically.
+    const length=eye.distanceTo(focus)
+    let clearance=0
+    if(!inside){
+      for(let i=1;i<=18;i++){
+        const d=length*i/18
+        clearance=Math.max(clearance,Math.atan2(elevation(focus.x+sx*d,focus.z+sz*d)+0.7-focus.y,d))
+      }
+    }
+    terrainTilt+=(clearance-terrainTilt)*(initial?1:1-Math.exp(-dt*8))
+    if(!inside){
+      const angle=Math.max(boom,terrainTilt)
+      eye.set(sx*Math.cos(angle),Math.sin(angle),sz*Math.cos(angle)).multiplyScalar(length).add(focus)
     }
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
     watch.copy(origin)
@@ -713,10 +723,6 @@ export function createView(canvas, state) {
     finds,
     render,
     paving,
-    jump(p) {
-      focus.set(p.x, 1.92 + elevation(p.x, p.z), p.z)
-      initial = true
-    },
     punch(i, attack, damage, lethal = false) {
       const a = locals[i]
       if (attack && lethal) finishFrame = { left: 1.2, e: turf[i] }

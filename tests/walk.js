@@ -44,9 +44,8 @@ try {
   await page.tap('#counter')
   const s = await state()
   assert.ok(s.bag[q.item] === 1 && s.gold === 11 && s.asses > 0)
-  await page.tap('#radar')
+  await page.tap('#expand')
   await page.tap('[data-act="go baths"]')
-  await page.tap('[data-act=shorten]')
   await page.waitForSelector('.inside:not(.moving) #chamber')
   await page.tap('[data-act=leave]')
   await page.waitForSelector('body:not(.moving) #radar')
@@ -104,10 +103,9 @@ try {
     [1, 'Milo’s collector'],
     [2, 'Clodian veteran'],
   ]) {
-    await page.tap('#radar')
+    await page.tap('#expand')
     await page.tap('[data-act="layer Rivals"]')
     await page.tap('[data-act="zone ' + index + '"]')
-    if (await page.locator('[data-act=shorten]').isVisible()) await page.tap('[data-act=shorten]')
     const heads = page.locator('body:not(.moving) #turf .mark:visible')
     await heads.first().waitFor()
     await wait(600)
@@ -122,7 +120,7 @@ try {
     await page.waitForSelector('body:not(.moving) #radar')
   }
   assert.deepEqual(errors, [])
-  console.log('Walk-in trade, shortcut, bath doorway, pinch, reset and orbit passed')
+  console.log('Walk-in trade, bath doorway, pinch, reset and orbit passed')
 } catch (e) {
   console.error(errors, await state())
   await shot('walk-failure')

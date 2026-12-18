@@ -114,6 +114,9 @@ const count = (n) => Number.isSafeInteger(n) && n >= 0
 export function restore(raw, fallback = fresh()) {
   try {
     const s = JSON.parse(raw)
+    for(const key of Object.keys(s))if(/^(skip|shortcut|pending.?jump|teleport)/i.test(key))delete s[key]
+    if(s.test!==true||!count(s.testSince)){delete s.test;delete s.testSince}
+    if(s.radar!=null&&!count(s.radar))delete s.radar
     if (s.version === 1) {
       s.version = 2
       s.watch = fresh().watch

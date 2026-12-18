@@ -28,7 +28,7 @@ export function relief() {
   T.ShaderChunk.project_vertex = T.ShaderChunk.project_vertex.replace(
     'mvPosition = modelViewMatrix * mvPosition;',
     'vec4 survey = modelMatrix * mvPosition;float streetY=survey.y;survey.y=0.;vec2 hillUV;' +
-      h +
+      '\n#ifndef RIGID_BODY\n'+h+'\n#endif\n' +
       'survey.y+=streetY;mvPosition=viewMatrix * survey;',
   )
   T.ShaderChunk.worldpos_vertex = T.ShaderChunk.worldpos_vertex.replace(

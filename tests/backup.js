@@ -80,7 +80,7 @@ try {
   await act('withdraw')
   await act('retire')
   assert.equal((await get()).watch.board, null)
-  await page.tap('#radar')
+  await page.tap('#expand')
   await act('go baths')
   await page.waitForSelector('.inside:not(.moving) #chamber')
   await page.waitForTimeout(650)

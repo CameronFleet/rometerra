@@ -27,7 +27,7 @@ try {
     await page.addInitScript(([key, s]) => localStorage.setItem(key, JSON.stringify(s)), [saveKey, s])
     await page.goto('http://127.0.0.1:' + server.address().port)
     await page.tap('#begin')
-    await page.tap('#radar')
+    await page.tap('#expand')
     await act('go baths')
     await page.waitForSelector('#chamber')
     for (const [i, name] of names.entries()) {

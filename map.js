@@ -1,3 +1,4 @@
+import {unproject} from './roads.js'
 import { turf } from './world.js'
 import { mission } from './chronicle.js'
 import { available, jobs } from './jobs.js'
@@ -434,6 +435,7 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
     const [x, y] = project(n)
     if (x < 0 || y < 0 || x > hw * 2 || y > hh * 2) return
     const color = dotColor(n)
+    if(!large)c.canvas.contacts.push({x,y,n})
     if (color === 'white') {
       if (
         bystanders.length >= (large ? 48 : 14) ||
@@ -505,6 +507,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   const m = large
     ? (canvas.mapView ??= { x: -6, z: -37, scale: canvas.width / 2920, hw, hh })
     : { x: p.x, z: p.z, scale: canvas.width / 86, hw, hh }
+  canvas.mapView=m
   const { x, z, scale: s } = m
   c.clearRect(0, 0, hw * 2, hh * 2)
   base(c, m, !large)
@@ -512,6 +515,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   const project = (q) => [hw + (q.x - x) * s, hh + (q.z - z) * s]
   if (path.length) line(c, [project(p), ...path.map(project)], '#ffefae', 6)
   const layer = canvas.dataset.layer || 'Places'
+  canvas.contacts=[]
   const spots = (canvas.pins = [])
   let candidates = [...nodes.filter((n) => layers[layer]?.includes(n.type))]
   if (['Regions', 'Index', 'Gates'].includes(layer)) candidates = entries(layer)
@@ -572,6 +576,14 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   if (state && (!large || layer === 'Places'))
     traces(c, state, people, project, large, sites[target] || target, hw, hh, spots, p)
   c.save()
+  if(path.length){
+   const [x,y]=project(path.at(-1))
+   c.save(); c.translate(x,y);c.rotate(Math.PI/4)
+   for(const [colour,w] of [['#432022',12],['#fff6a3',7]]){
+    c.strokeStyle=colour;c.lineWidth=w;c.beginPath();c.moveTo(-14,0);c.lineTo(14,0);c.moveTo(0,-14);c.lineTo(0,14);c.stroke()
+   }
+   c.restore()
+  }
   c.translate(px, py)
   c.rotate(-angle)
   const r = large ? 19 : 15
@@ -594,8 +606,9 @@ export function mapTarget(canvas, e) {
   const x = ((e.clientX - r.left) * canvas.width) / r.width,
     y = ((e.clientY - r.top) * canvas.height) / r.height
   const a = canvas.pins.map((q) => ({ ...q, d: Math.hypot(x - q.x, y - q.y) })).sort((a, b) => a.d - b.d)[0]
-  if (a && a.d < 58) return a.n
-  return { x: m.x + (x - m.hw) / m.scale, z: m.z + (y - m.hh) / m.scale }
+  if(a&&a.d<(canvas.id==='city'?58:19))return a.n
+  const dot=canvas.contacts?.map(q=>({...q,d:Math.hypot(x-q.x,y-q.y)})).filter(q=>q.d<=13).sort((a,b)=>a.d-b.d)[0]
+  return dot?.n||unproject(m,x,y)
 }
 export function chart(el, redraw, choose) {
   const m = el.mapView

@@ -4,7 +4,7 @@ import { level, items } from './game.js'
 import { chapters } from './chronicle.js'
 
 // Routes are available on foot from the outset. Each completed chapter earns
-// a concession to run a local post, with a permanent shortcut to that ward.
+// a concession to run a local post, with a signed route to that ward.
 export const posts = [
   ['Forum', 'flavia', 'Harvest', 1, 'bread', 3],
   ['Subura', 'gaius', 'Pottery', 2, 'gloves'],
@@ -44,7 +44,7 @@ export function ledger(s, btn) {
   return (
     '<h2>Courier posts · ' +
     s.posts.length +
-    ' / 12</h2><p>Finish eight dispatches in each chapter to earn a charter. Fund a post to unlock express travel and collect its goods. Duplicate kit returns 35 denarii.</p>' +
+    ' / 12</h2><p>Finish eight dispatches in each chapter to earn a charter. Fund a post to unlock a marked route and collect its goods. Duplicate kit returns 35 denarii.</p>' +
     posts
       .map(([name, , skill, lv], i) => {
         const done = s.posts.includes(i),
@@ -63,7 +63,7 @@ export function ledger(s, btn) {
           (done ? '' : '<small>' + skill + ' ' + have + '/' + lv + ' · ' + reward(i) + '</small>') +
           '</div>' +
           (done
-            ? btn('Ride', 'ride ' + i, true)
+            ? btn('Walk', 'ride ' + i, true)
             : btn(fee(i) + ' d', 'charter ' + i, ready, ready && have >= lv && s.gold >= fee(i))) +
           '</div>'
         )

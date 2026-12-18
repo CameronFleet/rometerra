@@ -423,7 +423,7 @@ async function tour() {
   await pinch(7)
   await shot('gear-ceac67b')
   for (const id of ['colosseum', 'pantheon', 'diocletian', 'curia', 'aemilia', 'caracalla', 'saturn']) {
-    await page.tap('#radar')
+    await page.tap('#expand')
     await page.tap('[data-act="go ' + id + '"]')
     await page.waitForSelector('body:not(.moving) #radar')
     await page.waitForFunction(

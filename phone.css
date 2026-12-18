@@ -1567,3 +1567,28 @@ section[data-page='Equipment'] .action {
   font-size: 13px;
   padding: 4px 6px;
 }
+body {--mapW: min(43vw,194px);--mapH:min(28vw,126px)}
+body #radar{width:var(--mapW);height:var(--mapH);padding:0}
+body #cog,#expand,#resize{position:fixed;left:auto;right:12px;top:calc(var(--top) + var(--mapH) + 4px);width:44px;height:44px}
+#expand,#resize{padding:0;display:grid;place-items:center;top:var(--top);right:6px}
+#resize{top:calc(var(--top) + var(--mapH) - 36px);right:calc(var(--mapW) - 24px);touch-action:none}
+#expand span,#resize span{background:#261a13e8;color:#ffe7a9;border:1px solid #e9b677;border-radius:50%;width:27px;line-height:25px;font-size:18px}
+#resize span{transform:rotate(90deg);font-size:13px}
+.duel :is(#expand,#resize){display:none}
+body #bearing,body #bearing span{pointer-events:auto;cursor:pointer}
+body #bearing.beam span{pointer-events:none}
+body #bearing:not(.edge):before{position:absolute;inset:0}
+#bearing:not(.edge){padding:0}
+body #profile{max-width:calc(100vw - var(--mapW) - 31px)}
+#info span{white-space:normal}
+#testing,.testBadge {background:#522912;padding:12px;border-radius:13px;color:#ffd596;margin:10px 0}
+.testBadge {display:inline-block;font:bold 11px system-ui;letter-spacing:1px}
+summary{cursor:pointer;font-weight:700;padding:8px 0}
+.catalog button,.editor{display:flex;align-items:center;text-align:left;gap:8px;width:100%;min-height:55px;border-bottom:1px solid var(--line)}
+.catalog button[hidden]{display:none}
+.catalog span,.editor b{flex:1}
+.editor svg,.catalog svg{width:30px}
+.editor button{width:39px;height:44px;background:#ffffff12;border-radius:12px;font-size:22px}
+#filter,#amount,.editor input{font:16px system-ui;padding:10px;border:1px solid #fff4;background:#0e161f;color:white;border-radius:10px;user-select:text;-webkit-user-select:text;width:100%}
+#amount,.editor input{width:58px;text-align:center}
+.giveIcon{width:70px;margin:auto}

@@ -1,3 +1,4 @@
+import {groundMatrix} from './roads.js'
 import { elevation } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
@@ -26,6 +27,20 @@ const material = new T.MeshStandardMaterial({
   roughness: 1,
   side: T.DoubleSide,
 })
+// Sample the ground once at the root, before cloning limbs into instance buffers.
+const rigid=material.clone()
+rigid.defines={...material.defines,RIGID_BODY:1}
+const anchor=new T.Vector3()
+function stand(g){
+ g.traverse(m=>{if(m.material===material)m.material=rigid})
+ g.updateMatrix=function(){
+ T.Object3D.prototype.updateMatrix.call(this)
+ anchor.copy(this.position)
+ if(this.parent)anchor.applyMatrix4(this.parent.matrixWorld)
+ groundMatrix(this.matrix,anchor.x,anchor.z)
+ }
+ return g
+}
 let pos = [],
   colors = []
 const shapes = new Map()
@@ -112,7 +127,7 @@ export function purse(scene) {
   for (const side of [-1, 1]) rock(side * 0.19, 0.23, 0, 0.11, 0.094, 0.12, gold)
   const pouch = batch(scene)
   pouch.castShadow = false
-  return pouch
+  return stand(pouch)
 }
 export function spot(group, x, z, w, d) {
   const m = new T.Mesh(plane, spotMat)
@@ -812,10 +827,10 @@ function shield(type, hand) {
 export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
-    group.fadeMaterial = material.clone()
+    group.fadeMaterial = rigid.clone()
     group.fadeMaterial.forceSinglePass = true
     group.traverse((m) => {
-      if (m.material === material) m.material = group.fadeMaterial
+      if (m.material === rigid) m.material = group.fadeMaterial
     })
   }
   const mat = group.fadeMaterial
@@ -1108,6 +1123,7 @@ export function person(
   }
   g.scale.setScalar(main || id === 'arena' ? 1 : 0.92)
   g.traverse((m) => (m.castShadow = false))
+  stand(g)
   return { g, body, head, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
 }
 
@@ -1124,7 +1140,7 @@ export function fighter(id, weapon = '') {
     a.joints.forEach((m, i) => (m.name = 'joint' + i))
     crew.set(key, a.g)
   }
-  const g = crew.get(key).clone()
+  const g = stand(crew.get(key).clone())
   return {
     g,
     rig: g.getObjectByName('skeleton'),
@@ -3093,5 +3109,5 @@ export function foundObject(k) {
   if (k === 'water') g.scale.setScalar(1.42)
   if (k === 'salve') g.scale.set(1.24, 0.65, 1.24)
   if (k === 'tonic') g.scale.set(0.83, 1.12, 0.83)
-  return g
+  return stand(g)
 }

@@ -1,3 +1,5 @@
+import {laboratory,badge} from './testing.js'
+import {journey,cancelPath,radarWidth,resizeGesture} from './roads.js'
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
@@ -41,7 +43,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { directory, entries, draw, chart, layers } from './map.js'
+import { directory, entries, draw, mapTarget, chart, layers } from './map.js'
 import { die, icon } from './icons.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -273,6 +275,35 @@ document.body.insertAdjacentHTML(
     die('cog') +
     '</button><div id="piles"></div><div id="bearing"><span></span></div><div id="dispatch" hidden></div>',
 )
+document.body.insertAdjacentHTML('beforeend','<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"><span>◢</span></button>')
+function sizeMap(n=s.radar){
+ const width=radarWidth(n,innerWidth,innerHeight)
+ document.body.style.setProperty('--mapW',width+'px')
+ document.body.style.setProperty('--mapH',Math.round(width*.65)+'px')
+ mini.width=Math.max(480,Math.round(width*2));mini.height=Math.round(mini.width*.65)
+ if(playing)draw(mini,p,view.yaw,currentGoal(),path,false,s,view.people)
+ return width
+}
+let grip
+const handle=$('#resize')
+handle.onpointerdown=e=>{handle.setPointerCapture(e.pointerId);grip={x:e.clientX,y:e.clientY,w:$('#radar').offsetWidth}}
+handle.onpointermove=e=>{
+ if(!grip||!resizeGesture(e.clientX,e.clientY,grip))return
+ const dx=grip.x-e.clientX,dy=(e.clientY-grip.y)/.65
+ s.radar=sizeMap(grip.w+(Math.abs(dx)>Math.abs(dy)?dx:dy))
+}
+handle.onlostpointercapture=()=>{grip=null;save()}
+window.addEventListener('resize',()=>sizeMap())
+$('#radar').onclick=e=>{
+ if(!mini.mapView||grip)return
+ const n=mapTarget(mini,e)
+ feedback(e.clientX,e.clientY)
+ travel(n.id?sites[n.id]||n:{x:n.x,z:n.z})
+}
+const bearingButton=$('#bearing')
+bearingButton.setAttribute('role','button')
+bearingButton.setAttribute('aria-label','Walk to objective')
+bearingButton.onclick=()=>travel(currentGoal())
 const pulse = document.createElement('div')
 pulse.id = 'pulse'
 document.body.append(pulse)
@@ -462,6 +493,7 @@ function groundLabels() {
 }
 
 function hud() {
+ if(!mini.mapView)sizeMap()
   duel.sync()
   const t = task(s)
   const m = mission(s)
@@ -1004,7 +1036,7 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      settings() +
+      badge(s)+settings() + '<details id="testing"><summary>Testing</summary><small>Changes permanently mark this journey as a test save.</small><div class="actions">'+btn('Item browser','browser')+btn('Skill editor','levels')+'</div></details>'+
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
         '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
@@ -1248,26 +1280,13 @@ function talk(n) {
   }
   display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
 }
-function shortcut(active) {
-  if (active) {
-    $('#quest').innerHTML =
-      '<strong>Skip ahead ↗</strong><span>Walk the last stretch</span><small id="range"></small>'
-    $('#quest').dataset.act = 'shorten'
-    delete $('#quest').dataset.open
-  } else if ($('#quest').dataset.act) {
-    delete $('#quest').dataset.act
-    $('#quest').dataset.open = 'Journal'
-    hud()
-  }
-}
 function stop() {
-  shortcut(false)
   patrol.clear()
   planned = null
   document.body.classList.remove('moving')
   repeat = null
   $('#repeat').hidden = true
-  path = []
+  cancelPath(path)
   pending = work = null
   $('#progress').style.display = 'none'
 }
@@ -1276,13 +1295,12 @@ function travel(dest, key = null) {
   stop()
   if (!dest) return
   planned = key
-  path = route(p, dest, view.yaw)
+  path = journey(p, dest, view.yaw)
   if (!path) {
     stop()
-    notify('No open path from here.')
+    notify('No open path')
     return
   }
-  if (path.length > 64) shortcut(true)
   pending = dest.id || dest.inspect || dest.arrival ? dest : null
   selected = null
   $('#tip').style.display = 'none'
@@ -1303,7 +1321,6 @@ function startWork(n, key) {
   sound([330, 247])
 }
 function arrive() {
-  shortcut(false)
   save()
   document.body.classList.remove('moving')
   if (!pending) return
@@ -1426,8 +1443,10 @@ function useItem(k) {
   // Finished trade goods also supply contracts. Take them to the market.
   travel(sites.titus)
 }
+const tools=laboratory(s,{display,btn,menu,hud,save,refresh(){previousXP={...s.xp};view.dress()}})
 function act(value) {
   const [a, k, extra] = value.split(' ')
+  if(tools(a,k,extra))return
   if (a === 'skill')
     return display(
       'skill',
@@ -1580,10 +1599,6 @@ function act(value) {
     stop()
     close()
     events.clear(true)
-    if (routeTo.length > 5) {
-      Object.assign(p, routeTo.at(-6))
-      view.jump(p)
-    }
     save()
     travel({ ...(routeTo.at(-1) || p), arrival: () => notify(posts[k][0] + ' · Courier post') })
     return
@@ -1672,15 +1687,6 @@ function act(value) {
         s.meal && !patrol.target ? 'Prepared · +' + s.meal + ' HP' : 'No spare food · visit a tavern',
       )
     }
-    case 'shorten':
-      if (path.length > 24) {
-        Object.assign(p, path[path.length - 25])
-        path = path.slice(-24)
-        view.jump(p)
-        sound([330, 495])
-      }
-      shortcut(false)
-      break
     case 'buy': {
       if (!nearby) return
       if (!nearby.item) {
@@ -2079,7 +2085,7 @@ function strideDistance(dt) {
     strideSpeed = 0
     return 0
   }
-  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
+  const cruise = (1+0.48*Math.min(1,path.length/100))*(s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
   const left = distance(p, path[0]) + path.length - 1
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
@@ -2093,8 +2099,7 @@ function loop(t) {
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
   if (!page) {
-    let remaining =
-      document.body.classList.contains('still') && path.length > 6 ? Infinity : strideDistance(dt)
+    let remaining = strideDistance(dt)
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -2125,7 +2130,6 @@ function loop(t) {
       }
     }
   }
-  if (path.length <= 24 && $('#quest').dataset.act) shortcut(false)
   shopSync()
   bath.sync()
   view.render(p, path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)

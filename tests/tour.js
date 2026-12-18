@@ -25,7 +25,7 @@ try {
     await p.addInitScript(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [saveKey, s])
     await p.goto('http://127.0.0.1:' + server.address().port)
     await p.click('#begin')
-    await p.tap('#radar')
+    await p.tap('#expand')
     await p
       .locator('[data-act="go ' + id + '"]')
       .first()

@@ -183,7 +183,7 @@ try {
     await tap('#cog')
     await page.waitForSelector('[data-act="reset"]')
     await page.keyboard.press('o')
-    await tap('#radar')
+    await tap('#expand')
     await shot('map-legend')
     await act('close')
     await nav('Skills')

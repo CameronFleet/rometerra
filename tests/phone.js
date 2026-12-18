@@ -62,7 +62,7 @@ try {
           console.log(engine, model, await page.evaluate(() => [innerWidth, innerHeight]))
           await shot('forum')
           if (!full) {
-            await tap('#radar')
+            await tap('#expand')
             await shot('map')
             await act('layer People')
             await page.waitForSelector('[data-act="go flavia"]')
