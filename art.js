@@ -1159,9 +1159,6 @@ function taberna(g, shop, scene, cut, picks) {
   scene.add(front)
   // Street facade, awning and living quarters lift away at the threshold.
   for (const side of [-1, 1]) {
-    const u = side * (w / 4 + 1)
-    box(u, 2.6, d / 2, w / 2 - 2, 5.2, 0.62, stone)
-    box(u, 0.65, d / 2, w / 2 - 2, 1.3, 0.66, tint)
     column(side * 2.34, d / 2 + 0.3, 0, 4.65, 0.31)
     vase(side * 3.23, 0, d / 2 + 0.56, 0.52)
   }
@@ -1218,6 +1215,17 @@ function taberna(g, shop, scene, cut, picks) {
     }
   }
   roof(w + 1, d + 2, base + floors * 3.86)
+  const outside = batch(front)
+  outside.userData.shop = shop
+  picks.push(outside)
+  // The shop's inhabited floor has its own ceiling and door jambs.
+  for (const side of [-1, 1]) {
+    const u = side * (w / 4 + 1)
+    box(u, 2.35, d / 2, w / 2 - 2, 4.7, 0.62, stone)
+    box(u, 0.65, d / 2, w / 2 - 2, 1.3, 0.66, tint)
+  }
+  box(0, 4.75, 0, w, 0.24, d, stone)
+  for (let i = -1; i <= 1; i++) box(0, 4.55, i * d * 0.34, w, 0.25, 0.24, wood)
   const mesh = batch(front)
   mesh.userData.shop = shop
   picks.push(mesh)
@@ -1486,26 +1494,123 @@ function votives(scene, picks, cut) {
     scene.add(g)
   }
 }
+// The nave runs east-west. Two ranks carry the galleries and an open
+// truss above each bay. Keep the centre bay clear opposite the doorway.
+function basilica(w, d) {
+  const blue = 0x174056,
+    jade = 0x21736e
+  const bays = [-15, -10, -5, -2.5, 2.5, 5, 10, 15]
+  for (const side of [-1, 1]) {
+    const z = side * 4.7
+    for (const x of bays) {
+      column(x, z, 0.09, 7, 0.52)
+      cyl(x, 0.87, z, 0.56, 1.13, jade)
+      cyl(x, 1.47, z, 0.57, 0.13, gold)
+      column(x, z, 8.55, 6.3, 0.39)
+      cyl(x, 8.89, z, 0.52, 0.33, gold)
+      if (side < 0) continue
+      for (const s of [-1, 1]) {
+        box(x, 15.57, s * 2.36, 0.36, 0.43, 5.58, wood, 0, 0, s * 0.51)
+        box(x, 15.04, s * 3.67, 0.46, 0.51, 1.9, trim)
+      }
+      box(x, 14.87, 0, 0.51, 0.48, 10.38, wood)
+      box(x, 14.59, 0, 0.19, 0.08, 10.38, gold)
+      box(x, 15.97, 0, 0.27, 2.14, 0.27, wood)
+    }
+    box(0, 7.87, side * 7.08, w, 1.29, 5.66, stone)
+    box(0, 7.79, side * 4.19, w, 0.64, 0.24, wine)
+    for (const y of [7.11, 7.41, 8.18, 8.48, 14.94]) {
+      box(0, y, z, w, 0.18, 1.74, y === 7.41 || y === 8.18 ? gold : trim)
+    }
+    for (let i = -18; i <= 18; i++) {
+      box(i, 9, z, 0.18, 0.95, 0.18, ivory)
+      box(i, 7.77, side * 4.04, 0.31, 0.31, 0.1, gold, pi / 4)
+    }
+    box(0, 9.53, z, w, 0.16, 0.38, wood)
+    box(0, 15.8, z, w, 1.35, 1.32, blue)
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 4
+      box(x, 11.55, side * (d / 2 - 0.5), 2.55, 4.7, 0.15, trim)
+      box(x, 11.55, side * (d / 2 - 0.62), 2.11, 4.33, 0.15, 0xffdf94)
+      for (const s of [-1, 0, 1]) box(x + s * 0.59, 11.55, side * (d / 2 - 0.72), 0.1, 4.33, 0.14, wood)
+      box(x, 12, side * (d / 2 - 0.72), 2.25, 0.12, 0.14, wood)
+    }
+    // Mosaic runners and bronze grilles at the gallery ends.
+    box(0, 0.106, side * 3.4, w - 0.8, 0.04, 0.46, blue)
+    box(0, 0.107, side * 3.03, w - 0.8, 0.04, 0.12, trim)
+    for (let j = -18; j <= 18; j++) box(j, 0.14, side * 3.4, 0.24, 0.025, 0.24, gold, 0, pi / 4)
+    const end = side * (w / 2 - 0.59)
+    box(end, 8, 0, 0.23, 15.9, 9.4, blue)
+    for (let i = -3; i <= 3; i++) box(end - side * 0.2, 7.8, i * 1.38, 0.19, 14.7, 0.09, trim)
+    for (const s of [-1, 1]) column(side * 17.85, s * 3.72, 0.1, 13.1, 0.54)
+    for (const y of [7.26, 13.42]) box(side * 18.1, y, 0, 1.89, 0.35, 9.21, gold)
+    cyl(side * 18.4, 10.28, 0, 2, 0.36, gold, 24, 1, pi / 2)
+    cyl(side * 18.15, 10.28, 0, 1.68, 0.22, wine, 24, 1, pi / 2)
+    for (let i = 0; i < 8; i++) box(side * 17.96, 10.28, 0, 0.2, 0.24, 2.91, gold, 0, 0, (i * pi) / 8)
+    box(side * 16.7, 0.44, 0, 3, 0.8, 5.6, trim)
+    box(side * 16.7, 0.91, 0, 2.85, 0.18, 5.24, ivory)
+    // Turn the cult image inward from the short end of the hall.
+    const first = pos.length
+    statue(0, 1, 0, 5.78, 0x43887d)
+    for (let j = first; j < pos.length; j += 3) {
+      const u = pos[j]
+      pos[j] = side * (16.9 - pos[j + 2])
+      pos[j + 2] = side * u
+    }
+  }
+}
+
+function senate(d) {
+  const z = -d / 2
+  box(0, 7.66, z + 0.95, 8.5, 14.9, 0.33, 0x1e455c)
+  for (const side of [-1, 1]) {
+    column(side * 4.42, z + 1.76, 0.11, 12.04, 0.55)
+    for (let i = 0; i < 3; i++) {
+      const x = side * (4.48 + 1.35 * i)
+      box(x, 0.39 + i * 0.12, 0, 1, 0.69 + i * 0.24, 14, wood)
+      box(x, 0.77 + i * 0.24, 0, 1.19, 0.1, 14, trim)
+      for (let j = -3; j <= 3; j++) box(x, 0.86 + i * 0.24, j * 1.97, 0.81, 0.13, 1.68, wine)
+    }
+    for (let i = 0; i < 4; i++) column(side * 3.54, z + 1.4 + i * 0.61, 0, 2.64 - i * 0.31, 0.21)
+  }
+  box(0, 12.4, z + 1.5, 11, 0.5, 2, trim)
+  box(0, 12.72, z + 1.5, 11.5, 0.19, 2, gold)
+  for (let i = 0; i < 3; i++) box(0, 0.23 + i * 0.34, z + 2, 8.5 - i * 0.45, 0.43, 4.82 - i * 0.71, stone)
+  statue(0, 1.12, z + 2.48, 7.16, gold)
+  cyl(0, 8.3, z + 1.26, 2.47, 0.16, trim, 32, 1, 0, 0, pi / 2)
+  cyl(0, 8.3, z + 1.38, 2.14, 0.15, wine, 32, 1, 0, 0, pi / 2)
+  for (let j = -4; j <= 4; j++) box(0, 0.087, j * 1.72, 1.21, 0.04, 1.21, j % 2 ? wine : trim, 0, pi / 4)
+}
+
 function publicHall(g, o, scene, cut, picks) {
   const { x, z, width: w, depth: d, kind: k } = o
   const bath = k === 'baths',
-    h = bath ? 11 : 16,
+    nave = k === 'aemilia',
+    h = bath ? 11 : nave ? 18 : 16,
     accent = bath ? 0x196563 : wine
   const front = new T.Group()
   front.position.set(x, 0, z)
   scene.add(front)
   for (const side of [-1, 1]) {
-    box(side * (w / 4 + 1.25), h / 2, d / 2, (w - 5) / 2, h, 1, stone)
-    box(side * (w / 4 + 1.25), 1.2, d / 2, (w - 5) / 2, 2.4, 1.1, accent)
     column(side * 3.25, d / 2 + 0.65, 0, h - 1, 0.55)
     column(side * (w / 2 - 1.5), d / 2 + 0.65, 0, h - 1, 0.55)
     flag(front, side * 6, h - 2, d / 2 + 0.63, 2.3, 4.7)
     vase(side * 4.65, 0, d / 2 + 0.97, 0.91)
   }
-  box(0, (6 + h) / 2, d / 2, 5, h - 6, 1, stone)
+
   box(0, 6.1, d / 2 + 0.6, 7.7, 0.52, 1.6, trim)
   box(0, h - 0.6, d / 2, w + 1, 0.7, 3, ivory)
   roof(w + 2, d + 3, h)
+  const outside = batch(front)
+  outside.castShadow = false
+  outside.name = k
+  picks.push(outside)
+  sign(front, bath ? 'BALNEVM' : k === 'curia' ? 'CVRIA' : 'AEMILIA', 0, 7.5, d / 2 + 0.57, 7.6, 1.58)
+  for (const side of [-1, 1]) {
+    box(side * (w / 4 + 1.25), h / 2, d / 2, (w - 5) / 2, h, 1, stone)
+    box(side * (w / 4 + 1.25), 1.2, d / 2, (w - 5) / 2, 2.4, 1.1, accent)
+  }
+  box(0, (6 + h) / 2, d / 2, 5, h - 6, 1, stone)
   if (!bath) {
     // A painted timber soffit, with inset rosettes and a continuous entablature.
     const n = Math.round(w / 4),
@@ -1526,6 +1631,7 @@ function publicHall(g, o, scene, cut, picks) {
     }
     for (let i = 0; i <= m; i++) box(0, h - 0.43, (i / m - 0.5) * d, w, 0.53, 0.31, trim)
     for (const side of [-1, 1]) {
+      if (nave) continue
       const u = side * (w / 2 - 4)
       box(u, h - 1, 0, 1.86, 1.4, d, accent)
       box(u, h - 1.6, 0, 2, 0.28, d, trim)
@@ -1533,7 +1639,7 @@ function publicHall(g, o, scene, cut, picks) {
       statue(side * 7.8, 0.1, -d / 2 + 1.8, 5.4, 0x52857b)
     }
   }
-  sign(front, bath ? 'BALNEVM' : k === 'curia' ? 'CVRIA' : 'AEMILIA', 0, 7.5, d / 2 + 0.57, 7.6, 1.58)
+
   const mesh = batch(front)
   mesh.castShadow = false
   mesh.name = k
@@ -1554,7 +1660,8 @@ function publicHall(g, o, scene, cut, picks) {
   for (const side of [-1, 1]) {
     box((side * w) / 2, h / 2, 0, 0.86, h, d, stone)
     box((side * w) / 2, 1, 0, 0.94, 2, d, accent)
-    if (!bath) for (let j = -d / 2 + 3; j < d / 2; j += 4) column(side * (w / 2 - 4), j, 0, h - 1, 0.68)
+    if (!bath && !nave)
+      for (let j = -d / 2 + 3; j < d / 2; j += 4) column(side * (w / 2 - 4), j, 0, h - 1, 0.68)
     for (let j = -d / 2 + 2; j < d / 2; j += 4) {
       box(side * (w / 2 - 0.5), 4, j, 0.2, 6, 3.6, accent)
       box(side * (w / 2 - 0.63), 4, j, 0.09, 2, 2, gold, 0, 0, pi / 4)
@@ -1565,20 +1672,25 @@ function publicHall(g, o, scene, cut, picks) {
     box(i * 4, 5, -d / 2 + 0.6, 3.7, 9, 0.32, accent)
     box(i * 4, 5, -d / 2 + 0.85, 2, 2, 0.2, trim, pi / 4)
   }
+  if (nave) basilica(w, d)
+  else if (!bath) senate(d)
   if (!bath) {
     box(0, 0.026, 0, w, 0.078, d, stone)
-    for (let i = -5; i <= 5; i++)
-      for (let j = -4; j <= 4; j++)
-        box(i * 1.85, 0.074, j * 1.85, 1.13, 0.012, 1.13, (i + j) % 2 ? accent : trim, 0, pi / 4, 0)
-    for (const side of [-1, 1])
-      for (let j = -d / 2 + 3; j < d / 2; j += 4) {
-        box(side * (w / 2 - 4), 0.55, j, 2, 1.1, 3.5, wood)
-        vase(side * (w / 2 - 4), 1.11, j, 0.4)
-      }
+    if (nave)
+      for (let i = -8; i <= 8; i++)
+        for (let j = -1; j <= 1; j++)
+          box(i * 1.85, 0.074, j * 1.85, 1.13, 0.012, 1.13, (i + j) % 2 ? accent : trim, 0, pi / 4, 0)
+    if (!nave)
+      for (const side of [-1, 1])
+        for (let j = -d / 2 + 3; j < d / 2; j += 4) {
+          box(side * (w / 2 - 4), 0.55, j, 2, 1.1, 3.5, wood)
+          vase(side * (w / 2 - 4), 1.11, j, 0.4)
+        }
   }
   if (!bath) {
     for (const side of [-1, 1])
       for (let j = -1; j <= 1; j++) {
+        if (nave && j) continue
         const sx = side * (w / 2 - 6),
           sz = j * 4
         box(sx, 0.6, sz, 2.86, 1.16, 1.18, wood)
@@ -1588,11 +1700,20 @@ function publicHall(g, o, scene, cut, picks) {
       }
   }
   const rear = batch(g)
+  if (nave)
+    for (const side of [-1, 1]) {
+      for (const x of [-12, 8]) {
+        const a = person(x < 0 ? 'eques' : 'citizen')
+        a.g.position.set(x, 8.57, side * 5.42)
+        a.g.rotation.y = side > 0 ? pi : 0
+        g.add(a.g)
+      }
+    }
   if (!bath)
     for (const side of [-1, 1])
       for (let j = -1; j <= 1; j++) {
         const a = person(j ? 'citizen' : 'eques')
-        a.g.position.set(side * (w / 2 - 6), 0.1, j * 4 - 0.88)
+        a.g.position.set(side * (w / 2 - 6), 0.1, j * (nave ? 3 : 4) - 0.88)
         g.add(a.g)
         workers.push({ a, x, z, job: 'scribe' })
       }
@@ -1790,6 +1911,11 @@ export function city(scene) {
           part.position.set(x, 0, z)
           const mesh = part.children[a.g.children.indexOf(a.mesh)]
           mesh.userData.shop = o.shop
+          for (const m of part.children)
+            if (m !== mesh && m.userData.shop) {
+              m.userData.shop = o.shop
+              picks.push(m)
+            }
           scene.add(part)
           picks.push(mesh)
           cut.push({ ...a, x, z, g: part, mesh, shade: spot(scene, x, z, w, a.door ? 1 : d) })
@@ -1958,6 +2084,7 @@ function streetLife(scene, lanes) {
       vendor.g.position.set(x + 0.83, 0.067, z + 1.69)
       vendor.g.rotation.y = -0.54
       scene.add(vendor.g)
+      workers.push({ a: vendor, x, z, job: 'vendor' })
       calls.push({
         x,
         z: z + 1.45,
@@ -2144,20 +2271,7 @@ function streetLife(scene, lanes) {
   )
   let clearance = 0
   const loc = new T.Vector3()
-  function update(p, t, dt, fighting, warned, eye) {
-    const dx = eye.x - p.x,
-      dz = eye.z - p.z,
-      range = Math.hypot(dx, dz)
-    const intercept = (x, z) => {
-      const along = ((x - p.x) * dx + (z - p.z) * dz) / range
-      const side = Math.abs((x - p.x) * dz - (z - p.z) * dx) / range
-      return (
-        along > 0 &&
-        along < range + 0.6 &&
-        side < 0.94 &&
-        ((eye.y - elevation(p.x, p.z) - 1.3) * along) / range < 1.35
-      )
-    }
+  function update(p, t, dt, fighting, warned, intercept) {
     for (const mark of chalk) mark.visible = warned
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
@@ -2220,6 +2334,7 @@ function streetLife(scene, lanes) {
       wander(q, dt)
       q.g.position.set(q.px, 0.07, q.pz)
       q.g.rotation.y = q.yaw
+      q.g.visible = q.shadow.visible = !intercept(q.px, q.pz, q.wheels.length ? 2.5 : 0.9)
       q.shadow.position.set(q.px, 0.069, q.pz)
       q.phase += dt * q.speed * 7
       q.feet.forEach(
@@ -2517,14 +2632,14 @@ export function vaults(scene) {
   }
   const endWall = batch(scene)
   endWall.castShadow = false
-  function animateBays(p, t, dt, indoor, camera) {
+  function animateBays(t, indoor, intercept) {
     endWall.visible = indoor
     for (const { group, z } of bays) {
       group.visible = indoor
     }
     for (const l of lights) l.visible = indoor
     for (const { a, y, i, j } of guests) {
-      a.g.visible = indoor
+      a.g.visible = indoor && !intercept(wing.position.x + a.g.position.x, a.g.position.z)
       if (!indoor) continue
       const f = t * 1.64 + i + j * 3 + a.g.position.x
       a.g.position.y = y + (i % 2 ? 0.065 * Math.sin(f) : 0)
@@ -2571,7 +2686,7 @@ export function tableaux(scene) {
       box(0, 0.97, 0, 1.66, 0.18, 0.95, wine)
       vase(0, 1.06, 0, 0.43, ivory)
     }
-    batch(g)
+    const prop = batch(g)
     const cast = [
       ['porter', 'livia'],
       ['gaius', 'vendor'],
@@ -2586,7 +2701,7 @@ export function tableaux(scene) {
       a.g.rotation.y = j ? -1.13 : 1.13
       return a
     })
-    sets.push({ g, cast })
+    sets.push({ g, cast, prop })
   }
   let active
   return {
@@ -2597,12 +2712,15 @@ export function tableaux(scene) {
       active = sets[i]
       sets.forEach((set) => (set.g.visible = set === active))
     },
-    animate(t) {
-      if (stage.visible)
+    animate(t, intercept) {
+      if (stage.visible) {
+        active.prop.visible = !intercept(stage.position.x, stage.position.z, 1.5)
         active.cast.forEach((a, j) => {
+          a.g.visible = !intercept(stage.position.x + a.g.position.x, stage.position.z)
           a.body.rotation.x = 0.19 + 0.21 * Math.sin(t * 2 + j * 3)
           a.limbs[j * 2].rotation.x = -1.3 + 0.54 * Math.sin(t * 3 + j)
         })
+      }
     },
   }
 }

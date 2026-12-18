@@ -1,4 +1,4 @@
-import { architectureCamera, roomAt, roomName } from './camera.js'
+import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { animate, turn, strikePose } from './animation.js'
 import { fighter } from './art.js'
 import { local } from './architecture.js'
@@ -57,12 +57,13 @@ export function createView(canvas, state) {
     ...vault.bays,
     { mesh: rooms.children[0], x: 85, z: 25, w: 26, d: 30, bay: true },
   ])
-  let room,
+  let room = roomAt(state),
     interior = 0
   const collector = person('porter')
   collector.g.position.set(86.8, 0.14, 12)
   scene.add(collector.g)
-  spot(scene, 86.8, 12, 2, 0.9).position.y = 0.18
+  collector.shade = spot(scene, 86.8, 12, 2, 0.9)
+  collector.shade.position.y = 0.18
   function mist(t, dt) {
     animate(collector, t, dt, false)
     steam.children.forEach((m, i) => {
@@ -126,9 +127,7 @@ export function createView(canvas, state) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const focus = new T.Vector3(state.x, 1.92, state.z)
-  let yaw = 0.14,
-    pitch = 0.275,
-    zoom = 25,
+  let [yaw, pitch, zoom] = room ? arrival(room) : [0.14, 0.275, 25],
     bearing = yaw,
     tilt = pitch,
     range = zoom,
@@ -169,7 +168,7 @@ export function createView(canvas, state) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
     const hit = picks
       .flatMap((o) => {
-        if (!o.parent.visible || o.material.opacity < 0.15) return []
+        if (!o.visible || !o.parent.visible || o.material.opacity < 0.15) return []
         const { x, z } = o.parent === scene ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
         const h = elevation(x, z)
@@ -251,7 +250,11 @@ export function createView(canvas, state) {
     const still = document.body.classList.contains('still')
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
+    const previousRoom = room
     room = roomAt(p)
+    if (room && previousRoom !== room && !fight && !opponent && !initial) {
+      ;[yaw, pitch, zoom] = arrival(room)
+    }
     const inside = !!room || indoor
     const arena = room?.style === 'colosseum'
     const bath = indoor && pitch >= 0.2
@@ -259,7 +262,26 @@ export function createView(canvas, state) {
     if (!inside && pitch < 0.17) pitch = 0.17
     const wide = inside || vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
     const close = 1 - T.MathUtils.smoothstep(zoom, 3.1, 10)
-    const fov = inside ? (bath ? 48 : arena ? 77 : room?.type === 'shop' ? 69 : 68) : (vista?.fov ?? 34)
+    // Limit the arena's angular response, keeping the raw gesture reversible.
+    const raise = T.MathUtils.smoothstep(0.24 - pitch, 0, 1.15)
+    const hall = room?.kind === 'aemilia' || room?.kind === 'curia'
+    const fov = arena
+      ? 112 + raise * 6
+      : hall
+        ? 86
+        : inside
+          ? bath
+            ? 48
+            : room?.type === 'shop'
+              ? 69
+              : 68
+          : (vista?.fov ?? 34)
+    // Trim the very nearest baked details, even when just outside a shoulder ray.
+    const nearPlane = inside ? 0.96 : 0.085
+    if (camera.near !== nearPlane) {
+      camera.near = nearPlane
+      camera.updateProjectionMatrix()
+    }
     if (camera.fov !== fov) {
       camera.fov += (fov - camera.fov) * ease
       if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
@@ -268,14 +290,19 @@ export function createView(canvas, state) {
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     tilt +=
-      (Math.max(inside ? -1.23 : wide * 0.975, pitch - (inside ? (bath ? 0.09 : arena ? 0.18 : 0.056) : 0)) -
+      (Math.max(
+        inside ? -1.23 : wide * 0.975,
+        arena
+          ? Math.max(-0.71, 0.018 + (pitch - 0.24) * (pitch < 0.24 ? 0.66 : 1))
+          : pitch - (inside ? (bath ? 0.09 : 0.056) : 0),
+      ) -
         tilt) *
       ease
     const cap = inside
       ? room?.type === 'shop'
         ? 3.5
         : arena
-          ? 10
+          ? 6.6
           : bath
             ? 10.5
             : 8.6
@@ -346,7 +373,7 @@ export function createView(canvas, state) {
       camera.lookAt(focus)
     }
     if (interior > 0.001) {
-      const offset = bath ? 0.12 : arena ? 0.17 : 0.112
+      const offset = bath ? 0.12 : arena ? 0.283 : hall ? 0.232 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
       camera.rotateX(
         interior *
@@ -362,6 +389,7 @@ export function createView(canvas, state) {
         ? (camera.position.y - baseY) /
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
+    const intercept = sightline(p, eye)
     const onDais = !!room?.style
     for (const o of cut) {
       const dx = o.x - p.x,
@@ -410,6 +438,11 @@ export function createView(canvas, state) {
       const obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
       if (o.door || o.shell || o.k === 'theatre' || o.k === 'stage') {
+        if (o.door && !o.plan)
+          for (const part of o.g.children) {
+            if (part !== o.mesh)
+              part.visible = (room?.x !== o.x || room?.z !== o.z) && !(blocks || coversOpponent)
+          }
         if (!inside && (blocks || coversOpponent)) {
           rig.section(o, origin, direction, coversOpponent ? -0.2 : 0.35)
         } else if (!inside && o.mesh.material.clippingPlanes) {
@@ -417,8 +450,8 @@ export function createView(canvas, state) {
         }
         continue
       }
-      const hide = obscure
-      const opacity = hide ? (!sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
+      const hide = obscure || nearLens
+      const opacity = hide ? (nearLens || !sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
       const alpha =
         initial || nearLens
@@ -485,7 +518,11 @@ export function createView(canvas, state) {
           if (m.material) m.material.opacity = d ? Math.min(1, a.fall * 5) : 1
         })
       const distance = Math.hypot(p.x - e.x, p.z - e.z)
-      a.g.visible = a.shade.visible = (!d || a.fall > 0) && !fight && distance < dist + 94
+      a.g.visible = a.shade.visible =
+        (!d || a.fall > 0) &&
+        !fight &&
+        distance < dist + 94 &&
+        (!inside || enemy === e || !intercept(e.x, e.z))
       a.ring.visible = a.purse.visible = !!d && !a.fall && !d.rest && !fight && distance < dist + 94
       if (distance > 32) return
       a.ring.scale.setScalar(1 + 0.1 * Math.sin(t * 4))
@@ -531,20 +568,22 @@ export function createView(canvas, state) {
       const step = initial ? 1 : 1 - Math.exp(-dt * 5)
       pos.x += (s.x - pos.x) * step
       pos.z += (s.z - pos.z) * step
+      a.shade.visible = a.g.visible = !intercept(pos.x, pos.z)
       a.shade.position.set(pos.x, 0.063, pos.z)
       if (fight || Math.hypot(p.x - pos.x, p.z - pos.z) < 3.3)
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
       animate(a, t + s.x, dt, walking)
     }
-    life.update(p, t, dt, !!(fight || enemy), state.bath.step === 4, eye)
+    life.update(p, t, dt, !!(fight || enemy), state.bath.step === 4, intercept)
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
         r = 0.05 + f * 0.52
       m.position.set(-5 + r * Math.sin(i * 2.4), 0.69 + f * (1 - f) * 0.44, 1.15 + r * Math.cos(i * 2.4))
     })
-    vault(p, t, dt, indoor, camera)
-    street.animate(t)
+    vault(t, indoor, intercept)
+    collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
+    street.animate(t, intercept)
     mist(t, dt)
     initial = false
     renderer.render(scene, camera)
@@ -575,13 +614,16 @@ export function createView(canvas, state) {
     pick,
     face(n, p) {
       vista = null
+      const destination = roomAt(p)
+      if (destination && (n.type === 'shop' || n.id === destination.kind)) {
+        ;[yaw, pitch, zoom] = arrival(destination)
+        facing = yaw + Math.PI
+        return
+      }
+      facing = Math.atan2(n.x - p.x, n.z - p.z)
       if (n.type === 'land') {
         yaw = Math.atan2(p.x - n.x, p.z - n.z) + 0.17
         pitch = 0.28
-        if (n.id === 'baths' || n.id === 'curia' || n.id === 'aemilia') {
-          yaw = 0.08
-          pitch = n.id === 'baths' ? 0.275 : 0.57
-        }
         zoom = 26
         if (n.ward || n.id === 'porticus') {
           yaw = 0.27
@@ -601,10 +643,6 @@ export function createView(canvas, state) {
           zoom = 56
           vista = { height: 7.3 }
         }
-        if (['curia', 'aemilia'].includes(n.id)) {
-          zoom = 34
-          vista = { height: 4 }
-        }
         if (n.id === 'theatre') {
           yaw = 1.41
           pitch = 0.26
@@ -621,7 +659,6 @@ export function createView(canvas, state) {
           vista = { height: arena ? 10 : grand ? 7 : 3, fov: vaulted ? 52 : arena ? 45 : 36 }
         }
       }
-      facing = Math.atan2(n.x - p.x, n.z - p.z)
     },
     get overhead() {
       return range > 65

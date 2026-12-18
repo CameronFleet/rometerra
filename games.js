@@ -150,6 +150,28 @@ export function draw(k, kind, w, d, front) {
       // the west are furled, leaving a view of clear sky from the sand.
       const raised = i >= 29 && i < 35
       const sail = i % 2 ? 0xffedbf : i % 4 ? 0xe15e39 : saffron
+      // A continuous ring carries the striped inner canopy and its pendants.
+      arcBand(i, n, 16, 11.5, 34, 24, [25.2, 25.2, 27.6, 27.6], 0.14, sail)
+      arcBand(i, n, 15.93, 11.43, 16.2, 11.7, 24.62, 0.58, i % 2 ? wine : lapis)
+      arcBand(i, n, 15.9, 11.4, 16.25, 11.75, 24.49, 0.13, gold)
+      const post = oval(16, 11.5, i, n)
+      post.b(0, 24.32, 0, 0.09, 1.46, 0.09, bronze)
+      post.b(0, 23.59, 0, 0.24, 0.24, 0.24, gold)
+      const seam = (tau * (i - 0.5)) / n,
+        a = 18 * Math.sin(seam),
+        seamZ = 12.5 * Math.cos(seam)
+      box(
+        25 * Math.sin(seam),
+        26.18,
+        17.75 * Math.cos(seam),
+        0.13,
+        0.13,
+        Math.hypot(a, seamZ, 2.4),
+        bronze,
+        0,
+        Math.atan2(a, seamZ),
+        -Math.atan2(2.4, Math.hypot(a, seamZ)),
+      )
       if (!raised) {
         arcBand(i, n, 34, 24, 43, 32, [27.6, 27.6, 28.7, 28.7], 0.14, sail)
         arcBand(i, n, 43, 32, 52.7, 40.7, [28.7, 28.7, 31.4, 31.4], 0.14, sail)

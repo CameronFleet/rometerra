@@ -19,6 +19,43 @@ export function roomAt(p) {
     return o
   }
 }
+// Most plans face their door along local +Z. Wide, transverse halls have
+// their processional axis along X. Round plans keep the sanctuary in view.
+export function arrival(room) {
+  const kind = room.kind,
+    style = room.style
+  const alongX = (room.width ?? room.w) > (room.depth ?? room.d)
+  const axis = (room.yaw || 0) + (alongX ? Math.PI / 2 : 0)
+  if (style === 'colosseum') return [room.yaw + 0.24, 0.24, 23]
+  if (kind === 'aemilia') return [Math.PI / 2, 0.218, 19]
+  if (kind === 'curia') return [0, 0.222, 17]
+  if (kind === 'baths') return [0, 0.275, 25]
+  if (room.type === 'shop') return [room.name === 'Temple' ? 0 : axis, 0.39, 23]
+  if (style === 'temple' || style === 'hearth') return [room.yaw, 0.2, 18]
+  if (style === 'pantheon') return [room.yaw + 0.08, 0.33, 18]
+  if (['diocletian', 'caracalla', 'constantine', 'bath', 'titus', 'trajan'].includes(style))
+    return [axis, 0.085, 25]
+  if (kind === 'theatre') return [1.41, 0.26, 25]
+  return [axis, 0.235, 22]
+}
+// Cull a whole moving figure before its face or shoulder crosses the lens.
+// Use a wider corridor in the foreground and test height for overhead views.
+export function sightline(p, eye) {
+  const dx = eye.x - p.x,
+    dz = eye.z - p.z
+  const span = Math.max(0.001, Math.hypot(dx, dz))
+  const xAxis = dx / span,
+    zAxis = dz / span,
+    base = elevation(p.x, p.z) + 1.3
+  return (x, z, radius = 0.64, height = 2.75) => {
+    const along = (x - p.x) * xAxis + (z - p.z) * zAxis
+    const depth = span - along
+    if (along <= 0 || depth < -radius) return false
+    const lateral = Math.abs((x - p.x) * zAxis - (z - p.z) * xAxis)
+    if (lateral > radius + (depth < 4.8 ? 2.55 : 0.41)) return false
+    return base + ((eye.y - base) * Math.max(0, along - radius)) / span < elevation(x, z) + height
+  }
+}
 export const roomName = (o) =>
   o?.kind === 'colosseum' ? 'Colosseum' : o?.name || sites[o?.kind]?.name.split(' · ')[0]
 const cell = (x) => Math.floor(x / 4)

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, restore } from '../game.js'
-import { sites, venues, walkable, route } from '../world.js'
-import { roomAt, roomName } from '../camera.js'
+import { shops, sites, venues, walkable, route } from '../world.js'
+import { sightline, arrival, roomAt, roomName } from '../camera.js'
 
 test('pre-masonry v2 courier beside a new basilica desk keeps the ledger and moves to usable floor', () => {
   const old = { ...fresh(), x: 53, z: -50, gold: 82, bag: { bread: 2 }, survey: ['colosseum'] }
@@ -11,7 +11,7 @@ test('pre-masonry v2 courier beside a new basilica desk keeps the ledger and mov
   const s = restore(JSON.stringify(old), null)
   assert.ok(s && walkable(s.x, s.z))
   assert.equal(roomAt(s).kind, 'aemilia')
-  assert.deepEqual(s, { ...old, x: s.x, z: s.z, masonry: 1 })
+  assert.deepEqual(s, { ...old, x: s.x, z: s.z, masonry: 2 })
   assert.deepEqual(restore(JSON.stringify(s), null), s)
 })
 test('venues identify themselves and the sand connects to both arena entrances', () => {
@@ -24,4 +24,30 @@ test('venues identify themselves and the sand connects to both arena entrances',
     assert.ok(path.every((p) => roomAt(p)?.kind === id))
   }
   assert.equal(roomName(roomAt(sites.colosseum)), 'Colosseum')
+})
+
+test('hall entrances follow their processional axes and old saves clear new columns', () => {
+  const a = roomAt(venues.aemilia)
+  assert.equal(arrival(a)[0], Math.PI / 2)
+  assert.equal(arrival(roomAt(venues.curia))[0], 0)
+  for (const home of shops) {
+    const [axis] = arrival(home)
+    assert.equal(axis, home.name !== 'Temple' && home.w > home.d ? Math.PI / 2 : 0)
+  }
+  const old = { ...fresh(), masonry: 1, x: a.x + 5, z: a.z + 5 }
+  assert.ok(!walkable(old.x, old.z))
+  const fixed = restore(JSON.stringify(old), null)
+  assert.ok(walkable(fixed.x, fixed.z))
+  assert.equal(roomAt(fixed), a)
+})
+
+test('lens clearance includes peripheral heads, passing carts and overhead views', () => {
+  const p = { x: 0, z: 0 }
+  const near = sightline(p, { x: 0, y: 2, z: 8 })
+  assert.ok(near(0, 2))
+  assert.ok(near(1.7, 7))
+  assert.ok(near(3.7, 7, 2.5))
+  assert.ok(!near(1, -2))
+  assert.ok(!near(5, 7))
+  assert.ok(!sightline(p, { x: 0, y: 14, z: 8 })(0, 6))
 })

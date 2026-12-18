@@ -606,7 +606,14 @@ for (const o of objects) {
           block(x + s * 8.12, bay - 3.5, 8.55, 0.28)
           block(x + s * 4.55, bay + 3.32, 1.04, 1.04)
         }
+      } else if (k === 'aemilia') {
+        for (const bay of [-15, -10, -5, -2.5, 2.5, 5, 10, 15]) block(x + bay, z + s * 4.7, 1.5, 1.5)
+        block(x + s * 13.5, z, 3, 1.29)
+        block(x + s * 16.7, z, 3, 5.6)
+        for (const end of [-1, 1]) block(x + s * 17.85, z + end * 3.72, 1.6, 1.6)
       } else {
+        block(x, z - d / 2 + 2, 9.8, 5)
+        block(x + s * 5.83, z, 3.9, 14)
         block(x + s * (w / 2 - 4), z, 2, d - 2)
         for (let j = -1; j <= 1; j++) block(x + s * (w / 2 - 6), z + 4 * j, 3, 1.29)
         block(x + s * 7.8, z - d / 2 + 1.8, 2, 2)
