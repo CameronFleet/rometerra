@@ -111,9 +111,9 @@ export function draw(k, kind, w, d, front) {
       for (let j = 0; j < 24; j++) {
         const a = (j * pi) / 12
         if (cos(a) > 0.94) continue
-        const { slab } = bay((R - 5) * sin(a), z + (R - 5) * cos(a), a)
-        slab(0, 0.069, 0, 2, 0.024, 2, ivory, pi / 4)
-        slab(0, 0.086, 0, 1.45, 0.016, 1.45, j % 2 ? jade : wine, pi / 4)
+        const { slab } = bay((R - 5) * sin(a), z + (R - 5) * cos(a), a + pi / 4)
+        slab(0, 0.069, 0, 2, 0.024, 2, ivory)
+        slab(0, 0.086, 0, 1.45, 0.016, 1.45, j % 2 ? jade : wine)
       }
     }
     const n = 32,
@@ -129,12 +129,29 @@ export function draw(k, kind, w, d, front) {
         const shift = ((j === 1 ? 1 : -1) * cut) / 2
         slab(shift, h / 2, 0, span + 0.19 - cut, h, 1.5, temple ? brick : stone)
         slab(shift, h * 0.45, -0.78, span - 0.14 - cut, h * 0.77, 0.18, j % 2 ? rose : blue)
+        if (temple) {
+          slab(0, h * 0.85, -1.25, span + 0.22, 0.91, 1.42, ivory)
+          slab(0, h * 0.89, -1.21, span + 0.33, 0.34, 1.7, gold)
+          slab(0, h * 0.92, -1.15, span + 0.25, 0.74, 1.18, teal)
+        }
         if (j % 2 === 0) {
           pillar(0, 0, -1.3, h * 0.82, 0.44, j % 4 ? ivory : jade)
           if (!square) slab(0, h * 0.46, 0.85, 0.47, h * 0.92, 0.44, trim)
         } else if (j % 4 === 3 && cos(a) < 0.8) {
-          idol(0, 0, -2.04, temple ? 4 : 3)
-          arch(h * 0.57, 1.24, -0.99, 0.45, ivory)
+          // A projecting aedicula. Recess the statue between columns
+          // and carry the arch on the same spring line as their capitals.
+          const spring = temple ? 6.9 : 4.84
+          slab(0, spring / 2, -0.98, 3.26, spring, 0.24, teal)
+          slab(0, 0.33, -1.92, 3.96, 0.66, 2.45, wine)
+          slab(0, 0.7, -1.92, 4, 0.19, 2.65, gold)
+          for (const s of signs) {
+            pillar(s * 1.46, 0.8, -2.67, spring - 0.8, 0.31, ivory)
+            slab(s * 1.46, spring - 0.16, -1.95, 0.86, 0.32, 2.03, ivory)
+          }
+          idol(0, 0.8, -1.98, temple ? 4.65 : 2.54)
+          arch(spring, 1.46, -1.98, 2.18, ivory)
+          slab(0, spring + 2, -1.86, 3.89, 0.3, 2.27, gold)
+          slab(0, spring + 2.26, -1.86, 4.02, 0.23, 2.4, ivory)
         }
         slab(shift, 0.53, 0, span + 0.23 - cut, 1.06, 1.95, trim)
       }

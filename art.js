@@ -770,6 +770,23 @@ function shield(type, hand) {
   return batch(hand, 0, -0.25, 0)
 }
 
+// Ordinary figures use one shared material. Only allocate a private
+// copy while a figure first crosses the camera's clearance envelope.
+export function fadeFigure(group, show, dt) {
+  if (show && !group.fadeMaterial) return
+  if (!group.fadeMaterial) {
+    group.fadeMaterial = material.clone()
+    group.fadeMaterial.forceSinglePass = true
+    group.traverse((m) => {
+      if (m.material === material) m.material = group.fadeMaterial
+    })
+  }
+  const mat = group.fadeMaterial
+  mat.opacity = T.MathUtils.clamp(mat.opacity + dt * (show ? 6 : -12), 0, 1)
+  mat.transparent = mat.opacity < 1
+  mat.depthWrite = !mat.transparent
+  group.visible = mat.opacity > 0
+}
 export function person(
   id,
   cloak = false,
@@ -1414,6 +1431,7 @@ function monument(scene, o, cut, picks) {
   const [draw, W, D] = pattern(o)
   const stretch = Math.min(1.22, Math.max(0.77, Math.sqrt((w * d) / (W * D))))
   const kit = {
+    kind,
     wedge,
     box,
     cyl,
@@ -1468,7 +1486,11 @@ function monument(scene, o, cut, picks) {
         for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
           const arena = style === 'colosseum'
           const u = side * (arena ? 10 + i * 2 : 2.5 + (i % 2) * 1.75),
-            v = arena ? [-13, -10, 6, 9][i] : d * (0.18 - i * 0.1)
+            v = arena
+              ? [-13, -10, 6, 9][i]
+              : style === 'pantheon' || style === 'temple'
+                ? -d * (0.088 + i * 0.06)
+                : d * (0.18 - i * 0.1)
           const q = globalPoint(o, u, v)
           if (!walkable(q.x, q.z)) continue
           const job = arena
@@ -1664,7 +1686,9 @@ function publicHall(g, o, scene, cut, picks) {
 
   box(0, 6.1, d / 2 + 0.6, 7.7, 0.52, 1.6, trim)
   box(0, h - 0.6, d / 2, w + 1, 0.7, 3, ivory)
-  roof(w + 2, d + 3, h)
+  // Keep the sloped tiles and their infill entirely above the flat soffit.
+  if (k === 'curia') box(0, h + 0.54, 0, w + 0.84, 1.12, d + 1, trim)
+  roof(w + 2, d + 3, h + (k === 'curia' ? 1.18 : 0))
   const outside = batch(front)
   outside.castShadow = false
   outside.name = k
@@ -2351,7 +2375,7 @@ function streetLife(scene, lanes) {
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
       a.body.getWorldPosition(loc)
-      a.body.parent.visible = !intercept(loc.x, loc.z)
+      fadeFigure(a.body.parent, !intercept(loc.x, loc.z), dt)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
       a.body.rotation.y = 0.26 * Math.sin(u * 0.5)

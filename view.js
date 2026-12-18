@@ -1,6 +1,6 @@
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { animate, turn, strikePose, separate } from './animation.js'
-import { fighter } from './art.js'
+import { fighter, fadeFigure } from './art.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
@@ -38,6 +38,7 @@ export function createView(canvas, state) {
     const yaw = hero?.g.rotation.y ?? 0.83
     if (hero) {
       scene.remove(hero.g)
+      hero.g.fadeMaterial?.dispose()
       hero.g.traverse((m) => m.geometry?.dispose())
     }
     hero = person('hero', state.gear.includes('cloak'), state.kit)
@@ -275,19 +276,22 @@ export function createView(canvas, state) {
     const raise = T.MathUtils.smoothstep(0.24 - pitch, 0, 1.15)
     const rotunda = room?.style === 'caracalla'
     const hall = room?.kind === 'aemilia' || room?.kind === 'curia'
-    const fov = arena
-      ? 112 + raise * 6
-      : rotunda
-        ? 93 + 7 * raise
-        : hall
-          ? 86
-          : inside
-            ? bath
-              ? 48
-              : room?.type === 'shop'
-                ? 69
-                : 68
-            : (vista?.fov ?? 34)
+    const saturn = room?.kind === 'saturn'
+    const fov = saturn
+      ? 77 + raise * 18
+      : arena
+        ? 112 + raise * 6
+        : rotunda
+          ? 93 + 7 * raise
+          : hall
+            ? 86
+            : inside
+              ? bath
+                ? 48
+                : room?.type === 'shop'
+                  ? 69
+                  : 68
+              : (vista?.fov ?? 34)
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     const nearPlane = inside ? 0.96 : 0.085
     if (camera.near !== nearPlane) {
@@ -403,7 +407,7 @@ export function createView(canvas, state) {
         ? (camera.position.y - baseY) /
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
-    const intercept = sightline(p, eye)
+    const intercept = sightline(p, eye, camera)
     const onDais = !!room?.style
     for (const o of cut) {
       const dx = o.x - p.x,
@@ -502,6 +506,10 @@ export function createView(canvas, state) {
         })
       }
     }
+    // The near helmet occupies most of the bottom edge on a steep tilt.
+    const reveal = arena && tilt < -0.36
+    fadeFigure(hero.g, !reveal, dt)
+    shadow.visible = halo.visible = border.visible = !reveal
     const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022
     hero.g.position.set(p.x, 0.07 + lift, p.z)
     shadow.position.set(p.x, lift + 0.065, p.z)
@@ -593,7 +601,8 @@ export function createView(canvas, state) {
       const step = initial ? 1 : 1 - Math.exp(-dt * 5)
       pos.x += (s.x - pos.x) * step
       pos.z += (s.z - pos.z) * step
-      a.shade.visible = a.g.visible = !intercept(pos.x, pos.z)
+      fadeFigure(a.g, !intercept(pos.x, pos.z), dt)
+      a.shade.visible = a.g.visible
       a.shade.position.set(pos.x, 0.063, pos.z)
       if (fight || Math.hypot(p.x - pos.x, p.z - pos.z) < 3.3)
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)

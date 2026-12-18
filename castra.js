@@ -146,7 +146,20 @@ export function draw(k, kind, w, d, front) {
     }
     b(0, height / 2, rear, width, height, 1, red)
     b(0, height / 2, rear + 0.55, 8, height, 0.24, blue)
-    idol(0, rear + 3, height * 0.69, gold)
+    if (height > 15) {
+      for (const y of [13.26, 17.6]) {
+        b(0, y, rear + 0.73, width - 6, 0.36, 1.04, gold)
+        for (const s of sides) b(s * (half - 3.54), y, mid - 2, 0.8, 0.36, len - 4, gold)
+      }
+      for (const s of sides)
+        for (let i = 0; i < 5; i++) {
+          const z = rear + 2 + i * 3.65
+          b(s * (half - 3.57), 14.8, z, 0.54, 4.59, 2.78, blue)
+          b(s * (half - 3.91), 14.8, z, 0.31, 4.06, 2.23, 0xffdf96)
+          b(s * (half - 4.1), 14.8, z, 0.17, 4.17, 0.2, ochre)
+        }
+    }
+    idol(0, rear + 3, Math.min(10, height * 0.69), gold)
     block(0, rear + 3, 3.2, 3.2)
     for (const s of sides) {
       b(s * (half - 3.2), height / 2, mid - 2, 0.6, height, len - 4, stone)
@@ -177,7 +190,7 @@ export function draw(k, kind, w, d, front) {
   }
 
   if (kind === 'temple') {
-    sanctuary(w - 4, -Z + 2, Z - 2, 13)
+    sanctuary(w - 4, -Z + 2, Z - 2, k.kind === 'saturn' ? 20 : 13)
     return
   }
   if (kind === 'imperialforum') {
