@@ -361,14 +361,14 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
     const n = sites[id]
     if (!n) return
     const [x, y] = project(n),
-      r = large ? 23 : 16
+      r = job ? (large ? 19 : 13) : large ? 28 : 21
     if (x < -r || y < -r || x > hw * 2 + r || y > hh * 2 + r) return
     // Fan out crowded Forum starts around the destination and arrow.
     let u = x,
       v = y
     for (let i = 0; i < 40; i++) {
       const angle = (Math.PI * (i % 8)) / 4,
-        radius = (large ? 2.5 : 2.7) * r + Math.floor(i / 8) * r
+        radius = (job ? 2.05 : 2.48) * r + Math.floor(i / 8) * r
       u = x + radius * Math.sin(angle)
       v = y + (job ? 1 : -1) * radius * Math.cos(angle)
       if (u < r || v < r || u > hw * 2 - r || v > hh * 2 - r) continue
@@ -380,43 +380,52 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
         break
     }
     occupied.push({ x: u, y: v })
-    line(
-      c,
-      [
-        [u, v],
-        [x, y],
-      ],
-      job ? '#723717' : '#542f69',
-      large ? 4 : 2,
-    )
+    if (large || Math.hypot(u - x, v - y) > r * 3)
+      line(
+        c,
+        [
+          [u, v],
+          [x, y],
+        ],
+        job ? '#7b451999' : '#60330cb3',
+        large ? 3 : 2,
+      )
     c.save()
     c.translate(u, v)
     c.scale(r / 16, r / 16)
-    c.fillStyle = job ? '#67320e' : '#452061'
-    c.strokeStyle = job ? '#ffcf48' : '#fffbeb'
-    c.lineWidth = 2.5
-    c.beginPath()
-    c.arc(0, 0, 16, 0, Math.PI * 2)
-    c.fill()
-    c.stroke()
+    c.fillStyle = job ? '#ffe36e' : '#ffbd27'
+    c.strokeStyle = '#512207'
+    c.lineJoin = 'round'
+    c.lineWidth = 3
     c.beginPath()
     if (job) {
-      c.rect(-9, -4, 18, 11)
-      c.rect(-4, -8, 8, 4)
-      c.moveTo(-8, 1)
-      c.lineTo(8, 1)
+      c.rotate(-0.55)
+      c.moveTo(-14, -10)
+      c.lineTo(6, -10)
+      c.lineTo(16, 0)
+      c.lineTo(6, 10)
+      c.lineTo(-14, 10)
     } else {
-      c.rect(-6, -8, 12, 16)
-      c.moveTo(-9, -8)
-      c.lineTo(9, -8)
-      c.moveTo(-9, 8)
-      c.lineTo(9, 8)
-      c.moveTo(-3, -3)
-      c.lineTo(3, -3)
-      c.moveTo(-3, 2)
-      c.lineTo(2, 2)
+      c.moveTo(0, -18)
+      c.lineTo(17, 0)
+      c.lineTo(0, 18)
+      c.lineTo(-17, 0)
     }
+    c.closePath()
+    c.fill()
     c.stroke()
+    if (!job) {
+      c.strokeStyle = '#fff6a9'
+      c.lineWidth = 1.5
+      c.scale(0.83, 0.83)
+      c.stroke()
+      c.fillStyle = '#4a1e03'
+      c.fillRect(-2.6, -11, 5.2, 13)
+    }
+    c.fillStyle = '#4a1e03'
+    c.beginPath()
+    c.arc(job ? 6 : 0, job ? 0 : 7, 3, 0, Math.PI * 2)
+    c.fill()
     c.restore()
     spots.push({ n, x: u, y: v, tip: y })
   }
@@ -425,13 +434,15 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
     if (x < 0 || y < 0 || x > hw * 2 || y > hh * 2) return
     const color = dotColor(n)
     if (color !== 'white') avoid.push([x, y])
+    c.globalAlpha = color === 'white' ? 0.74 : 1
     c.fillStyle = inks[color]
     c.strokeStyle = '#351e22'
     c.lineWidth = 2.5
     c.beginPath()
-    c.arc(x, y, color === 'white' ? 4.6 : 6, 0, Math.PI * 2)
+    c.arc(x, y, color === 'white' ? 3.7 : 6, 0, Math.PI * 2)
     c.fill()
     c.stroke()
+    c.globalAlpha = 1
   }
   if (!large || c.canvas.mapView.scale > 3) {
     people.forEach(dot)
@@ -448,13 +459,19 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
   const k = large ? 1 : Math.min(1, (hw - 36) / Math.abs(u), (hh - 36) / Math.abs(v))
   c.save()
   c.translate(hw + u * k, hh + v * k)
-  c.strokeStyle = '#4c2010'
-  c.lineWidth = 10
+  c.shadowColor = '#ffa000'
+  c.shadowBlur = 13
+  c.strokeStyle = '#5a2006'
+  c.lineWidth = 14
   c.beginPath()
-  c.arc(0, 0, (large ? 36 : 21) + pulse * 4, 0, Math.PI * 2)
+  c.arc(0, 0, (large ? 38 : 23) + pulse * 3, 0, Math.PI * 2)
   c.stroke()
-  c.lineWidth = 6
-  c.strokeStyle = '#fff489'
+  c.shadowBlur = 0
+  c.lineWidth = 8
+  c.strokeStyle = '#ffbf18'
+  c.stroke()
+  c.lineWidth = 4
+  c.strokeStyle = '#fffde2'
   c.stroke()
   if (k < 1) {
     c.rotate(Math.atan2(v, u))

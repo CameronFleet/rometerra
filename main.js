@@ -258,7 +258,7 @@ document.body.insertAdjacentHTML(
   'beforeend',
   '<button id="cog" aria-label="Settings" data-open="Settings">' +
     die('cog') +
-    '</button><div id="piles"></div><div id="bearing"></div><div id="dispatch" hidden></div>',
+    '</button><div id="piles"></div><div id="bearing"><span></span></div><div id="dispatch" hidden></div>',
 )
 const pulse = document.createElement('div')
 pulse.id = 'pulse'
@@ -298,12 +298,23 @@ function direction(t = task(s)) {
       : '')
   )
 }
-let tracked, dispatchTimer, stageKey
+let tracked,
+  dispatchTimer,
+  stageKey,
+  pulseBearing = true
 function guide(id) {
   tracked = sites[id]
-  const key = s.errand ? s.errand + '/' + id : [s.track, task(s)[1], id].join('/')
+  const key = s.errand
+    ? s.errand + '/' + id
+    : [
+        s.track,
+        task(s)[1],
+        id,
+        s.track === 'watch' ? s.watch.index : s.track === 'main' ? s.step : s.side[s.track],
+      ].join('/')
   if (playing && !s.bath.inside && stageKey !== key)
     announce(!stageKey || key.split('/')[0] !== stageKey.split('/')[0])
+  if (stageKey !== key) pulseBearing = true
   stageKey = key
 }
 function announce(start) {
@@ -333,7 +344,7 @@ function guidance() {
     d = distance(goal, p),
     marker = $('#bearing')
   if (range) {
-    const text = tracked.name + ' · ' + district(tracked.x, tracked.z) + ' · ' + Math.round(d) + ' m'
+    const text = goal.name + ' · ' + district(goal.x, goal.z) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
   marker.hidden = !!(patrol.target || duel.active() || page || d < 1.6)
@@ -344,19 +355,46 @@ function guidance() {
   const behind = z > 1 || z < 0
   const edge = behind || x < 24 || x > innerWidth - 24 || y < 147 || y > innerHeight - 172
   marker.classList.toggle('edge', edge)
+  marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
     const dx = (x - cx) * (behind ? -1 : 1),
       dy = behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
-    const ratio = Math.min((cx - 25) / Math.abs(dx), Math.max(35, cy - (dy < 0 ? 155 : 183)) / Math.abs(dy))
-    marker.style.left = cx + dx * ratio + 'px'
-    marker.style.top = cy + dy * ratio + 'px'
-    marker.style.rotate = Math.atan2(dy, dx) + 'rad'
+    const top =
+      Math.max(
+        ...['#radar', '#cog', '#health', '#stamp', '#dispatch'].map(
+          (sel) => $(sel).getBoundingClientRect().bottom,
+        ),
+      ) + 37
+    let bottom = innerHeight - 40
+    for (const sel of ['#trail', '#repeat', '#progress', '#notice', '#bathActions']) {
+      const el = $(sel)
+      if (!el || (sel === '#notice' && Number(getComputedStyle(el).opacity) === 0)) continue
+      const rect = el.getBoundingClientRect()
+      if (rect.height) bottom = Math.min(bottom, rect.top - 38)
+    }
+    const mx = cx,
+      my = Math.max(top, Math.min(cy, bottom))
+    const scale = Math.min(
+      (cx - 35) / Math.max(0.01, Math.abs(dx)),
+      (dy < 0 ? my - top : bottom - my) / Math.max(0.01, Math.abs(dy)),
+    )
+    const u = mx + dx * scale
+    marker.style.left = u + 'px'
+    marker.style.top = my + dy * scale + 'px'
+    marker.style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
+    marker.classList.toggle('west', u < cx)
+    const text = Math.round(d) + ' m'
+    if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
   } else {
     marker.style.left = x + 'px'
     marker.style.top = y + 'px'
-    marker.style.rotate = '0deg'
   }
-  marker.style.scale = edge ? 1 : Math.max(0.68, 1 - d / 160)
+  if (pulseBearing) {
+    if (!document.body.classList.contains('still'))
+      marker.animate([{ scale: 0.75 }, { scale: 1.15 }, { scale: 1 }], { duration: 550, easing: 'ease-out' })
+    pulseBearing = false
+  }
+  marker.style.scale = edge ? 1 : Math.max(0.76, 1 - d / 220)
 }
 function groundLabels() {
   const layer = $('#piles')

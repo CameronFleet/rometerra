@@ -139,10 +139,10 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
   function position() {
     for (const el of layer.querySelectorAll('em')) {
       const who = b.foes[el.dataset.to] || p
-      const [u, v] = view.screen(who, 1.9)
+      const [u, v] = view.screen(who, 1.34)
       el.style.left =
         Math.round(
-          u - 20 + (u > view.screen(who === p ? b.foes[target] || b.foes[0] : p, 1.9)[0] ? 17 : -17),
+          u - 20 + (u > view.screen(who === p ? b.foes[target] || b.foes[0] : p, 1.34)[0] ? 35 : -35),
         ) + 'px'
       el.style.top = Math.round(v - 20) + 'px'
     }
