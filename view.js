@@ -1,6 +1,6 @@
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { animate, turn, strikePose, separate } from './animation.js'
-import { fighter, fadeFigure } from './art.js'
+import { fighter, fadeFigure, foundObject } from './art.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
@@ -89,6 +89,40 @@ export function createView(canvas, state) {
     m.rotation.x = -Math.PI / 2
     scene.add(m)
     return m
+  }
+  const finds = new Map()
+  let previous = []
+  function ground() {
+    if (previous.length === state.ground.length && previous.every((q, i) => q === state.ground[i])) return
+    previous = state.ground.slice()
+    for (const [q, g] of finds) {
+      if (state.ground.includes(q)) continue
+      g.removeFromParent()
+      g.traverse((m) => m.geometry?.dispose())
+      finds.delete(q)
+    }
+    let i = 0
+    for (const q of state.ground) {
+      let g = finds.get(q)
+      if (!g) {
+        g = foundObject(q.k)
+        finds.set(q, g)
+        scene.add(g)
+      }
+      const j = state.ground.slice(0, i++).filter((o) => o.x === q.x && o.z === q.z).length
+      const angle = j === 1 ? -1.12 : 2.4 * j + 1.3,
+        r = 1.32 + 0.36 * Math.sqrt(j)
+      g.position.set(q.x, 0.14, q.z)
+      for (let i = 0; i < 12; i++) {
+        const a = angle + (i * Math.PI) / 6,
+          x = q.x + r * Math.sin(a),
+          z = q.z + r * Math.cos(a)
+        if (walkable(Math.round(x), Math.round(z))) {
+          g.position.set(x, 0.14, z)
+          break
+        }
+      }
+    }
   }
   const locals = turf.map((e) => {
     const a = fighter(e.model || (e.side ? 'milonian' : 'clodian'), e.level >= 8 ? 'prize' : '')
@@ -619,6 +653,7 @@ export function createView(canvas, state) {
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
     mist(t, dt)
+    if (finds.size || state.ground.length) ground()
     initial = false
     renderer.render(scene, camera)
   }
@@ -628,6 +663,8 @@ export function createView(canvas, state) {
     },
     stage: street.stage,
     calls: life.calls,
+    people: life.people,
+    finds,
     render,
     paving,
     jump(p) {

@@ -660,7 +660,10 @@ export function progress(xp) {
 export const promotions = (before, after) =>
   Object.keys(skills).filter((k) => level(after[k]) > level(before[k]))
 export function destination(s) {
-  if (s.errand) return sites[jobs[s.errand][1]]
+  if (s.errand) {
+    const j = jobs[s.errand]
+    return sites[j[5] && !s.bag[j[5]] ? j[5] : j[1]]
+  }
   const t = task(s)
   return sites[nextSupply(s, t[5] || {})?.[0] || t[0]]
 }

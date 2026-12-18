@@ -132,7 +132,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     for (const tag of layer.querySelectorAll('em')) {
       const [x, y] = view.screen(tag.victim, 1.45)
       const [other] = view.screen(tag.other, 1.45)
-      tag.style.left = x - 20 + (x > other ? 19 : -19) + 'px'
+      tag.style.left = x - 20 + (x > other ? 36 : -36) + 'px'
       tag.style.top = y - 18 + 'px'
     }
     const now = Date.now()

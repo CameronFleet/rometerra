@@ -2140,7 +2140,7 @@ export function city(scene) {
     }
   }
   for (const zone of zones) {
-    if(zone.street)continue
+    if (zone.street) continue
     const g = new T.Group()
     g.position.set(zone.x, 0, zone.z - 6)
     for (const x of [-3, 3]) box(x, 2.1, 0, 0.13, 4.2, 0.13, wood)
@@ -2434,13 +2434,21 @@ function streetLife(scene, lanes) {
       return { x, y, z, i, m }
     }),
   )
+  const people = []
   let clearance = 0
   const loc = new T.Vector3()
   function update(p, t, dt, fighting, warned, intercept) {
+    let index = 0
+    function dot(x, z) {
+      const q = (people[index++] ??= {})
+      q.x = x
+      q.z = z
+    }
     for (const mark of chalk) mark.visible = warned
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
       a.body.getWorldPosition(loc)
+      dot(loc.x, loc.z)
       fadeFigure(a.body.parent, !intercept(loc.x, loc.z), dt)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
@@ -2474,6 +2482,7 @@ function streetLife(scene, lanes) {
         const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69, 82))
         a.g.scale.setScalar(size)
         a.g.position.set(x + step * (x - p.x), 0.067, z + step * (z - p.z))
+        dot(a.g.position.x, a.g.position.z)
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = q.yaw
         q.phase += dt * 7.4 * q.speed
@@ -2493,6 +2502,7 @@ function streetLife(scene, lanes) {
         inst.instanceMatrix.needsUpdate = true
       }
     }
+    people.length = index
     shadows.count = count
     shadows.instanceMatrix.needsUpdate = true
     for (const q of animals) {
@@ -2525,7 +2535,7 @@ function streetLife(scene, lanes) {
       m.scale.setScalar(Math.sin(u * pi) * 4)
     }
   }
-  return { update, calls }
+  return { update, calls, people }
 }
 // The ferryman's skiff stays in the river. Grain barges return with the ledger resolved.
 export function boats(scene) {
@@ -2889,4 +2899,60 @@ export function tableaux(scene) {
       }
     },
   }
+}
+
+// Street-sized silhouettes share the metalwork and pigment of the worn kit.
+export function foundObject(k) {
+  const g = new T.Group()
+  cyl(0, 0.01, 0, 0.56, 0.024, 0x874923, 24)
+  cyl(0, 0.03, 0, 0.53, 0.022, gold, 24)
+  cyl(0, 0.05, 0, 0.48, 0.022, 0x463338, 24)
+  batch(g)
+  const weapon = armament(k, g)
+  if (weapon) {
+    weapon.position.set(-0.22, 0.18, 0)
+    weapon.rotation.y = 1.21
+    weapon.scale.setScalar(['pilum', 'hasta', 'trident'].includes(k) ? 0.42 : 0.77)
+  } else if (k === 'parma' || k === 'scutum') {
+    const board = shield(k, g)
+    board.rotation.z = 1.57
+    board.position.set(0, 0.12, 0)
+    board.scale.setScalar(0.64)
+  } else {
+    if (k === 'coin') {
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 4 - i; j++)
+          cyl(
+            0.24 * Math.cos(i * 2.1),
+            0.11 + j * 0.083,
+            0.24 * Math.sin(i * 2.1),
+            0.21,
+            0.074,
+            j % 2 ? 0xffda65 : gold,
+          )
+    } else if (['bread', 'feast', 'stew'].includes(k)) {
+      rock(0, 0.24, 0, 0.48, 0.23, 0.44, 0xe79535)
+      for (let i = -1; i <= 1; i++) box(i * 0.17, 0.45 - Math.abs(i) * 0.036, 0, 0.06, 0.04, 0.42, 0xffde87)
+    } else if (['water', 'wine', 'posca', 'oil', 'tonic', 'salve', 'vase'].includes(k)) {
+      const glaze = k === 'water' ? 0x47bed1 : k === 'wine' ? wine : 0xda692f
+      rock(0, 0.36, 0, 0.32, 0.35, 0.32, glaze)
+      cyl(0, 0.67, 0, 0.137, 0.28, glaze)
+      cyl(0, 0.8, 0, 0.164, 0.075, gold)
+      cyl(0, 0.35, 0, 0.32, 0.092, ivory)
+    } else if (k === 'glandes') {
+      for (let i = 0; i < 6; i++)
+        rock(0.27 * Math.cos(i), 0.2, 0.27 * Math.sin(i), 0.115, 0.16, 0.115, 0xb2ccdf)
+    } else {
+      const c = ['flax', 'herbs', 'olives'].includes(k)
+        ? leaf[0]
+        : ['band', 'cloth', 'sail', 'kit'].includes(k)
+          ? ivory
+          : 0xb84d2c
+      box(0, 0.28, 0, 0.66, 0.45, 0.55, c)
+      box(0, 0.28, 0, 0.09, 0.48, 0.57, gold)
+      box(0, 0.28, 0, 0.68, 0.49, 0.08, gold)
+    }
+    batch(g)
+  }
+  return g
 }

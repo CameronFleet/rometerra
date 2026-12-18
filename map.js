@@ -1,3 +1,6 @@
+import { turf } from './world.js'
+import { mission } from './chronicle.js'
+import { available, jobs } from './jobs.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
 import { shrines } from './monuments.js'
 import {
@@ -333,13 +336,151 @@ function pin(c, x, y, r, type, lv) {
   }
   c.restore()
 }
-export function draw(canvas, p, angle, target, path, large = false) {
+// Dots use live positions rather than replaying the crowd's wander paths.
+export const dotColor = (n) =>
+  n.level ? 'red' : ['voice', 'talk', 'trade', 'shop'].includes(n.type) ? 'yellow' : 'white'
+const contacts = nodes.filter((n) => dotColor(n) === 'yellow').concat(shops.filter((n) => n.item))
+const inks = { white: '#fff', yellow: '#ffdc24', red: '#fa2e35' }
+function traces(c, state, people, project, large, target, hw, hh, spots) {
+  const pulse = document.body.classList.contains('still') ? 0 : Math.sin(performance.now() * 0.006)
+  const starts = new Set([
+    !state.step && 'flavia',
+    !state.side.rufus && 'rufus',
+    !state.side.nia && 'nia',
+    !state.watch.index && mission(state)?.site,
+    !state.bath.step && 'baths',
+  ])
+  const [px, py] = project(sites[target] || state),
+    [mx, my] = project(state)
+  const occupied = [
+    { x: px, y: py },
+    { x: mx, y: my },
+  ]
+  const badge = (id, job) => {
+    const n = sites[id]
+    if (!n) return
+    const [x, y] = project(n),
+      r = large ? 23 : 16
+    if (x < -r || y < -r || x > hw * 2 + r || y > hh * 2 + r) return
+    // Fan out crowded Forum starts around the destination and arrow.
+    let u = x,
+      v = y
+    for (let i = 0; i < 40; i++) {
+      const angle = (Math.PI * (i % 8)) / 4,
+        radius = (large ? 2.5 : 2.7) * r + Math.floor(i / 8) * r
+      u = x + radius * Math.sin(angle)
+      v = y + (job ? 1 : -1) * radius * Math.cos(angle)
+      if (u < r || v < r || u > hw * 2 - r || v > hh * 2 - r) continue
+      if (
+        occupied.every((o) => Math.hypot(o.x - u, o.y - v) > r * 2.32) &&
+        spots.every((o) => Math.hypot(o.x - u, o.y - v) > r * (large ? 2.4 : 1.5))
+      )
+        break
+    }
+    occupied.push({ x: u, y: v })
+    line(
+      c,
+      [
+        [u, v],
+        [x, y],
+      ],
+      job ? '#723717' : '#542f69',
+      large ? 4 : 2,
+    )
+    c.save()
+    c.translate(u, v)
+    c.scale(r / 16, r / 16)
+    c.fillStyle = job ? '#67320e' : '#452061'
+    c.strokeStyle = job ? '#ffcf48' : '#fffbeb'
+    c.lineWidth = 2.5
+    c.beginPath()
+    c.arc(0, 0, 16, 0, Math.PI * 2)
+    c.fill()
+    c.stroke()
+    c.beginPath()
+    if (job) {
+      c.rect(-9, -4, 18, 11)
+      c.rect(-4, -8, 8, 4)
+      c.moveTo(-8, 1)
+      c.lineTo(8, 1)
+    } else {
+      c.rect(-6, -8, 12, 16)
+      c.moveTo(-9, -8)
+      c.lineTo(9, -8)
+      c.moveTo(-9, 8)
+      c.lineTo(9, 8)
+      c.moveTo(-3, -3)
+      c.lineTo(3, -3)
+      c.moveTo(-3, 2)
+      c.lineTo(2, 2)
+    }
+    c.stroke()
+    c.restore()
+    spots.push({ n, x: u, y: v, tip: y })
+  }
+  function dot(n) {
+    const [x, y] = project(n)
+    if (x < 0 || y < 0 || x > hw * 2 || y > hh * 2) return
+    const color = dotColor(n)
+    c.fillStyle = inks[color]
+    c.strokeStyle = '#351e22'
+    c.lineWidth = 2.5
+    c.beginPath()
+    c.arc(x, y, color === 'white' ? 4.6 : 6, 0, Math.PI * 2)
+    c.fill()
+    c.stroke()
+  }
+  if (!large || c.canvas.mapView.scale > 3) {
+    people.forEach(dot)
+    contacts.forEach(dot)
+    for (const e of turf) if (!state.kit.fallen[e.key]) dot(e)
+    for (const e of state.watch.board?.foes || []) if (e.hp) dot({ ...e, level: 1 })
+  }
+  if (large) {
+    for (const id of starts) badge(id, false)
+    if (c.canvas.mapView.scale > 2) for (const id in jobs) if (available(state, id)) badge(id, true)
+  } else {
+    for (const id in jobs) if (available(state, id)) badge(id, true)
+    for (const id of starts) badge(id, false)
+  }
+  if (!target) return
+  const [a, b] = project(sites[target]),
+    u = a - hw,
+    v = b - hh
+  const k = large ? 1 : Math.min(1, (hw - 36) / Math.abs(u), (hh - 36) / Math.abs(v))
+  c.save()
+  c.translate(hw + u * k, hh + v * k)
+  c.strokeStyle = '#4c2010'
+  c.lineWidth = 10
+  c.beginPath()
+  c.arc(0, 0, (large ? 36 : 21) + pulse * 4, 0, Math.PI * 2)
+  c.stroke()
+  c.lineWidth = 6
+  c.strokeStyle = '#fff489'
+  c.stroke()
+  if (k < 1) {
+    c.rotate(Math.atan2(v, u))
+    c.beginPath()
+    c.moveTo(16, 0)
+    c.lineTo(-9, -13)
+    c.lineTo(-5, 0)
+    c.lineTo(-9, 13)
+    c.closePath()
+    c.fillStyle = '#fff489'
+    c.strokeStyle = '#502016'
+    c.lineWidth = 5
+    c.stroke()
+    c.fill()
+  }
+  c.restore()
+}
+export function draw(canvas, p, angle, target, path, large = false, state, people = []) {
   const c = canvas.getContext('2d'),
     hw = canvas.width / 2,
     hh = canvas.height / 2
   const m = large
     ? (canvas.mapView ??= { x: -6, z: -37, scale: canvas.width / 2920, hw, hh })
-    : { x: p.x, z: p.z, scale: canvas.width / 146, hw, hh }
+    : { x: p.x, z: p.z, scale: canvas.width / 86, hw, hh }
   const { x, z, scale: s } = m
   c.clearRect(0, 0, hw * 2, hh * 2)
   base(c, m, !large)
@@ -358,11 +499,11 @@ export function draw(canvas, p, angle, target, path, large = false) {
     candidates = [
       sites.argent,
       sites.titus,
-      ...nodes.filter((n) => n.type === 'talk' || n.type === 'gather'),
+      ...nodes.filter((n) => n.type === 'gather'),
       ...shops.filter((o) => o.item),
     ]
-  if (layer === 'Rivals' || !large) candidates.unshift(...zones)
-  if (target && (!large || layer === 'Places')) candidates.unshift(sites[target])
+  if (layer === 'Rivals') candidates.unshift(...zones)
+  if (target && large && layer === 'Places' && !state) candidates.unshift(sites[target])
   const [px, py] = project(p)
   for (const n of candidates) {
     if (!n) continue
@@ -397,6 +538,7 @@ export function draw(canvas, p, angle, target, path, large = false) {
     pin(c, a, b, r, type, n.level)
     spots.push({ x: a, y: b - r * 1.25, tip: b, n })
   }
+  if (state && (!large || layer === 'Places')) traces(c, state, people, project, large, target, hw, hh, spots)
   c.save()
   c.translate(px, py)
   c.rotate(-angle)

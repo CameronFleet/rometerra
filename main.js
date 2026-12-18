@@ -1,3 +1,7 @@
+import { showKit } from './preview.js'
+import { discard, pickup, expire, quantity } from './satchel.js'
+import { progress, promotions, destination } from './game.js'
+import { jobs, available, accept, deliver } from './jobs.js'
 import { streetEvents, ledger, posts, charter } from './civic.js'
 import { score } from './audio.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
@@ -129,6 +133,7 @@ stamp.id = 'stamp'
 stamp.hidden = true
 stamp.role = 'status'
 document.body.append(stamp)
+const newLevels = new Set()
 function celebrate() {
   const cash = money(s),
     label = $('#info label')
@@ -146,18 +151,50 @@ function celebrate() {
     }
     count(start)
   }
-  const up = Object.keys(s.xp).filter((k) => level(s.xp[k]) > level(previousXP[k]))
+  const up = promotions(previousXP, s.xp)
   previousXP = { ...s.xp }
   if (!up.length) return
+  for (const name of up) newLevels.add(name)
+  if (!document.body.classList.contains('still')) {
+    const [x, y] = view.screen(p, 1.7)
+    for (let i = 0; i < 18; i++) {
+      const petal = document.createElement('i')
+      petal.className = 'petal'
+      petal.style.left = x + 'px'
+      petal.style.top = y + 'px'
+      document.body.append(petal)
+      const angle = i * 2.4,
+        r = 55 + 4 * i
+      petal.animate(
+        [
+          { opacity: 0 },
+          { opacity: 1, offset: 0.14 },
+          { opacity: 1, offset: 0.74 },
+          {
+            opacity: 0,
+            transform:
+              'translate(' +
+              Math.cos(angle) * r +
+              'px,' +
+              (Math.sin(angle) * r - 52) +
+              'px) rotate(' +
+              i * 57 +
+              'deg)',
+          },
+        ],
+        { duration: 1350, easing: 'ease-out' },
+      ).onfinish = () => petal.remove()
+    }
+  }
   const k = up[0],
     lv = level(s.xp[k])
   const unlocked = Object.entries(recipes[k] || {}).find(([, r]) => r[0] === lv)
   stamp.innerHTML =
     icon(k) +
     '<div><b>' +
-    up.map((x) => x + ' ' + level(s.xp[x])).join(' · ') +
+    up.map((x) => x + ' level ' + level(s.xp[x]) + '!').join(' · ') +
     '</b><small>' +
-    (unlocked ? items[unlocked[0]][0] + ' unlocked' : 'Lucius · Level ' + rank(s)) +
+    (unlocked ? items[unlocked[0]][0] + ' unlocked' : 'Civic level ' + rank(s)) +
     '</small></div>'
   clearTimeout(stampTimer)
   stamp.hidden = false
@@ -216,7 +253,13 @@ const quick = (name, label, action, menu = false) =>
 $('nav').innerHTML =
   quick('bag', 'Inventory', 'Inventory', true) +
   quick('equip', 'Equipment', 'Equipment', true) +
-  quick('menu', 'Settings', 'Settings', true)
+  quick('skills', 'Skills', 'Skills', true)
+document.body.insertAdjacentHTML(
+  'beforeend',
+  '<button id="cog" aria-label="Settings" data-open="Settings">' +
+    die('cog') +
+    '</button><div id="piles"></div><div id="bearing"></div><div id="dispatch" hidden></div>',
+)
 const pulse = document.createElement('div')
 pulse.id = 'pulse'
 document.body.append(pulse)
@@ -255,12 +298,99 @@ function direction(t = task(s)) {
       : '')
   )
 }
+let tracked, dispatchTimer, stageKey
+function guide(id) {
+  tracked = sites[id]
+  const key = s.errand ? s.errand + '/' + id : [s.track, task(s)[1], id].join('/')
+  if (playing && stageKey !== key) announce(!stageKey || key.split('/')[0] !== stageKey.split('/')[0])
+  stageKey = key
+}
+function announce(start) {
+  const el = $('#dispatch')
+  el.innerHTML =
+    '<small>' +
+    (s.errand ? 'Odd job' : start ? 'New storyline' : 'Next step') +
+    '</small><b>' +
+    (s.errand ? jobs[s.errand][0] : task(s)[1]) +
+    '</b>Go to ' +
+    tracked.name
+  el.hidden = false
+  clearTimeout(dispatchTimer)
+  dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
+}
+function guidance() {
+  const range = $('#range'),
+    d = distance(tracked, p),
+    marker = $('#bearing')
+  if (range) {
+    const text = tracked.name + ' · ' + district(tracked.x, tracked.z) + ' · ' + Math.round(d) + ' m'
+    if (range.textContent !== text) range.textContent = text
+  }
+  marker.hidden = !!(patrol.target || duel.active() || page || d < 1.6)
+  if (marker.hidden) return
+  const [x, y, z] = view.screen(tracked, 3.6)
+  const cx = innerWidth / 2,
+    cy = innerHeight / 2
+  const behind = z > 1 || z < 0
+  const edge = behind || x < 24 || x > innerWidth - 24 || y < 147 || y > innerHeight - 172
+  marker.classList.toggle('edge', edge)
+  if (edge) {
+    const dx = (x - cx) * (behind ? -1 : 1),
+      dy = behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
+    const ratio = Math.min((cx - 25) / Math.abs(dx), Math.max(35, cy - (dy < 0 ? 155 : 183)) / Math.abs(dy))
+    marker.style.left = cx + dx * ratio + 'px'
+    marker.style.top = cy + dy * ratio + 'px'
+    marker.style.rotate = Math.atan2(dy, dx) + 'rad'
+  } else {
+    marker.style.left = x + 'px'
+    marker.style.top = y + 'px'
+    marker.style.rotate = '0deg'
+  }
+  marker.style.scale = edge ? 1 : Math.max(0.68, 1 - d / 160)
+}
+function groundLabels() {
+  const layer = $('#piles')
+  if (!s.ground.length && !layer.firstChild) return
+  for (const el of [...layer.children]) if (!view.finds.has(el.pile)) el.remove()
+  const placed = []
+  for (const [q, g] of view.finds) {
+    let el = layer.querySelector('[data-act="pickup ' + q.id + '"]')
+    if (!el) {
+      el = document.createElement('button')
+      el.pile = q
+      el.dataset.act = 'pickup ' + q.id
+      layer.append(el)
+    }
+    let [x, y, z] = view.screen(g.position, 0.35)
+    el.hidden = !!(
+      patrol.target ||
+      duel.active() ||
+      distance(p, q) > 18 ||
+      z > 1 ||
+      z < 0 ||
+      y < 138 ||
+      y > innerHeight - 128 ||
+      x < 0 ||
+      x > innerWidth
+    )
+    if (el.hidden) continue
+    const label = title(q.k) + (q.n > 1 ? ' ×' + q.n : '')
+    if (el.textContent !== label) el.textContent = label
+    x = Math.max(64, Math.min(innerWidth - 64, x))
+    y += 34
+    while (placed.some(([u, v]) => Math.abs(x - u) < 108 && Math.abs(y - v) < 34)) y += 36
+    placed.push([x, y])
+    el.style.left = x + 'px'
+    el.style.top = y + 'px'
+  }
+}
+
 function hud() {
   duel.sync()
   const t = task(s)
   const m = mission(s)
   const watch = s.track === 'watch'
-  const active = nextSupply(s, t[5] || {})?.[0] || t[0]
+  const active = destination(s).id
   meleeAction()
   $('#info').innerHTML =
     '<span>Lucius <small>Lv. ' +
@@ -272,7 +402,17 @@ function hud() {
     '</label>'
   celebrate()
   $('#quest').innerHTML = '<strong>' + t[1] + '</strong><span>' + direction(t) + '</span>'
-  const ids = s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
+  if (s.errand)
+    $('#quest').innerHTML =
+      '<strong>' +
+      jobs[s.errand][0] +
+      '</strong><span>' +
+      (sites[active].type === 'gather' ? 'Gather at ' : 'Deliver to ') +
+      sites[active].name +
+      '</span>'
+  $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>')
+  guide(active)
+  const ids = !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
       (id) => '<button data-go="' + id + '">' + (id === 'board' ? 'Notices' : sites[id].name) + '</button>',
@@ -436,7 +576,7 @@ function layer(name) {
       ['bread', 'fish', 'herbs', 'olives']
         .map((k) => btn('Nearest ' + items[k][0].toLowerCase(), 'shop ' + k))
         .join('')
-  const render = () => draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true)
+  const render = () => draw(el, p, view.yaw, $('#labels button')?.dataset.go, path, true, s, view.people)
   render()
   const caption = $('#destination')
   caption.innerHTML = '<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
@@ -485,6 +625,39 @@ function purpose(k) {
       '.'
   )
 }
+function itemMenu(k) {
+  const gear = equipment[k],
+    worn = gear && s.kit[gear.slot] === k
+  const use = gear
+    ? btn(worn ? 'Remove' : 'Equip', (worn ? 'remove ' : 'equip ') + k, true)
+    : items[k]
+      ? btn(['bread', 'stew', 'feast'].includes(k) ? 'Eat' : 'Use', 'use ' + k, true)
+      : ''
+  display(
+    'itemMenu',
+    title(k),
+    '<div class="inspectItem">' +
+      glyph(k) +
+      '<p>' +
+      (k === 'coin' ? coins(money(s)) : quantity(s, k) + ' carried') +
+      '</p></div>' +
+      actions(
+        use +
+          btn('Examine', 'item ' + k) +
+          btn('Drop', 'drop ' + k) +
+          (quantity(s, k) > 1 ? btn('Drop all', 'all ' + k) : '') +
+          btn('Back', 'bag'),
+      ),
+    'compact',
+  )
+}
+panel.addEventListener('contextmenu', (e) => {
+  const slot = e.target.closest('[data-act^="item "]')
+  if (!slot) return
+  e.preventDefault()
+  clearTimeout(pressTimer)
+  itemMenu(slot.dataset.act.split(' ')[1])
+})
 function inspectItem(k) {
   const gear = equipment[k],
     own = gear && s.kit[gear.slot] === k
@@ -593,13 +766,14 @@ function slotPage(slot) {
 }
 let pressTimer
 panel.addEventListener('pointerdown', (e) => {
-  const target = e.target.closest('[data-act^="item "]')
-  if (!target) return
+  const target = e.target.closest('[data-act^="item "],[data-act^="skill "]')
+  if (!target || e.button !== 0) return
   clearTimeout(pressTimer)
   pressTimer = setTimeout(() => {
+    if (target.isConnected && page === 'Skills') return act(target.dataset.act)
     if (target.isConnected && page === 'Inventory') {
       sound('tap')
-      inspectItem(target.dataset.act.split(' ')[1])
+      itemMenu(target.dataset.act.split(' ')[1])
     }
   }, 440)
 })
@@ -618,37 +792,57 @@ function menu(name) {
     )
   } else if (name === 'Equipment') {
     display(name, 'Equipment', doll(s, fighter(s), btn), 'carry')
+    showKit($('.portrait'), s)
   } else if (name === 'Skills') {
+    const sum = Object.values(s.xp).reduce((v, x) => v + level(x), 0)
     display(
       name,
-      'Lucius · Level ' + rank(s),
-      '<small>' +
-        total(s) +
-        ' / ' +
-        60 * rank(s) ** 2 +
-        ' total XP to the next civic level</small>' +
-        xpbar(total(s) / 3) +
-        Object.entries(skills)
-          .map(([k, desc]) =>
-            row(
-              k,
-              k + ' · Level ' + level(s.xp[k]),
-              s.xp[k] + ' / ' + 20 * level(s.xp[k]) ** 2 + ' XP' + xpbar(s.xp[k]) + desc,
-            ),
-          )
+      'Skills',
+      '<div class="totals">Total level ' +
+        sum +
+        ' <b>Civic level ' +
+        rank(s) +
+        '</b></div><div class="skills">' +
+        Object.entries(s.xp)
+          .map(([k, xp]) => {
+            const { lv, next, left, ratio } = progress(xp)
+            return (
+              '<button data-act="skill ' +
+              k +
+              '" class="' +
+              (newLevels.has(k) ? 'promoted' : '') +
+              '"><div>' +
+              icon(k) +
+              k +
+              '<strong>' +
+              lv +
+              '</strong></div>' +
+              bar(ratio, 1) +
+              '<small>' +
+              xp +
+              ' / ' +
+              next +
+              ' XP <span>' +
+              left +
+              ' to go</span></small></button>'
+            )
+          })
           .join('') +
-        actions(go('oven') + go('kiln') + go('loom') + go('still') + go('board')),
+        '</div><small>Tap a skill for training and rewards</small>',
+      'school',
     )
+    newLevels.clear()
   } else if (name === 'Map') {
     display(
       name,
       'City map',
-      '<div id="places"></div><div class="atlas"><canvas id="city" width="1000" height="940"></canvas><div class="zoomSet"><button data-act="zoom 1.7">+</button><button data-act="zoom 0.6">−</button><button data-act="zoom 0">⌂</button></div></div><div id="destination"></div><div class="actions mobile-routes"></div>',
+      '<div id="places"></div><div class="atlas"><canvas id="city" width="1000" height="940"></canvas><div class="zoomSet"><button data-act="zoom 1.7">+</button><button data-act="zoom 0.6">−</button><button data-act="zoom 0">⌂</button></div></div><div class="legend"><span>Town</span><span>Talk</span><span>Rival</span><span>Story</span><span>Job</span><span>Goal</span></div><div id="destination"></div><div class="actions mobile-routes"></div>',
       'wide',
     )
     layer('Places')
   } else if (name === 'Journal') {
     let html =
+      oddJobs() +
       actions(btn('Courier posts · ' + s.posts.length + ' / 12', 'posts', true)) +
       '<small>' +
       s.helped +
@@ -736,7 +930,7 @@ function menu(name) {
       'Via Sacra',
       settings() +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Zero means a miss or block. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Zero means a miss or block. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -760,11 +954,64 @@ const remarks = {
   gaius: 'A dropped pot sings one clear note. That’s how I know when the apprentices are awake.',
   livia: 'When the Senate sits late we sell out of honey cakes. Make of that what you will.',
 }
+function oddJobs() {
+  let html = '<h2>Odd jobs</h2>'
+  if (s.errand) {
+    const [name, to, desc] = jobs[s.errand]
+    return (
+      html +
+      '<p>' +
+      desc +
+      '</p>' +
+      actions(
+        btn(name + ' · ' + destination(s).name, 'go ' + destination(s).id, true) +
+          btn('Leave job', 'cancelJob'),
+      ) +
+      '<hr>'
+    )
+  }
+  return (
+    html +
+    '<small>Local work · Earn 6 XP and a few denarii</small>' +
+    Object.keys(jobs)
+      .sort((a, b) => distance(sites[a], p) - distance(sites[b], p))
+      .map((id) => {
+        const [name, to, , skill, d] = jobs[id]
+        const left = s.rests[id] - s.played
+        return row(
+          skill,
+          name,
+          sites[id].name + ' → ' + sites[jobs[id][5] || to].name + ' · ' + d + ' d · ' + skill,
+          btn(
+            left > 0 ? left + ' s' : Math.round(distance(sites[id], p)) + ' m ↗',
+            'go ' + id,
+            false,
+            !(left > 0),
+          ),
+        )
+      })
+      .join('') +
+    '<hr>'
+  )
+}
 function talk(n) {
   person = n
   if (n.id === 'flavia') s.tips |= 2
   const name = n.name,
     id = n.id
+  if (s.errand && destination(s).id === id) {
+    const j = jobs[s.errand]
+    return display(
+      id,
+      name,
+      '<h2>' +
+        j[0] +
+        '</h2><p>' +
+        j[2] +
+        '</p>' +
+        actions(btn('Deliver · ' + j[4] + ' d', 'deliver', true) + btn('Later', 'close')),
+    )
+  }
   let html = '<small>' + n.job + '</small>'
   if (n.type === 'voice') {
     if (!s.heard.includes(id)) {
@@ -772,6 +1019,24 @@ function talk(n) {
       s.xp.Oratory += 4
       save()
       hud()
+    }
+    if (available(s, id)) {
+      const [name, to, desc, skill, pay] = jobs[id]
+      return display(
+        id,
+        n.name,
+        html +
+          '<p>“' +
+          residents[id][4] +
+          '”</p><h2>' +
+          name +
+          '</h2><p>' +
+          desc +
+          '</p>' +
+          actions(
+            btn('Accept · ' + pay + ' d · 6 ' + skill + ' XP', 'accept ' + id, true) + btn('Later', 'close'),
+          ),
+      )
     }
     notify(name + ' · ' + n.job + ' — “' + residents[id][4] + '”', 6500)
     return
@@ -909,7 +1174,8 @@ function talk(n) {
 }
 function shortcut(active) {
   if (active) {
-    $('#quest').innerHTML = '<strong>Skip ahead ↗</strong><span>Walk the last stretch</span>'
+    $('#quest').innerHTML =
+      '<strong>Skip ahead ↗</strong><span>Walk the last stretch</span><small id="range"></small>'
     $('#quest').dataset.act = 'shorten'
     delete $('#quest').dataset.open
   } else if ($('#quest').dataset.act) {
@@ -1086,6 +1352,29 @@ function useItem(k) {
 }
 function act(value) {
   const [a, k] = value.split(' ')
+  if (a === 'skill')
+    return display(
+      'skill',
+      k + ' · Level ' + level(s.xp[k]),
+      '<div class="inspectItem">' +
+        icon(k) +
+        '<p>' +
+        skills[k] +
+        '</p></div>' +
+        actions(
+          btn('Skills', 'school') +
+            ({
+              Pottery: go('kiln'),
+              Cooking: go('oven'),
+              Medicine: go('still'),
+              Harvest: go('water'),
+              Weaving: go('loom'),
+              Brawling: btn('Find rivals', 'danger'),
+              Oratory: go('board'),
+            }[k] || btn('Journal', 'journal')),
+        ),
+    )
+  if (a === 'school' || a === 'journal') return menu(a === 'school' ? 'Skills' : 'Journal')
   if (a === 'zoom') return mapZoom(+k)
   if (a === 'locate') return travel(directory[k])
   if (a === 'stall') return travel(shops[k])
@@ -1105,37 +1394,52 @@ function act(value) {
     sound([440, 660])
     return menu('Equipment')
   }
+  if (a === 'pickup') {
+    const q = s.ground.find((o) => o.id === +k)
+    if (!q || patrol.target) return
+    return travel({
+      ...q,
+      id: undefined,
+      arrival() {
+        if (!pickup(s, q.id)) return notify('No room · Free a slot or drop duplicate kit')
+        save()
+        hud()
+        sound('coin')
+        notify('Picked up · ' + title(q.k))
+      },
+    })
+  }
   if (a === 'recover' && undoDrop && page === 'Inventory') {
-    const { k, worn } = undoDrop
-    if (k === 'coin') pay(s, 1)
-    else if (equipment[k]) {
-      s.kit.owned.push(k)
-      if (worn) equip(s.kit, k)
-    } else if (upgrades[k]) s.gear.push(k)
-    else s.bag[k] = (s.bag[k] || 0) + 1
+    const { id, worn, k, n } = undoDrop
+    if (pickup(s, id, n) && worn) equip(s.kit, k)
     undoDrop = null
     view.dress()
     save()
     hud()
     return menu('Inventory')
   }
-  if (a === 'drop') {
+  if (a === 'drop' || a === 'all') {
+    if (patrol.target || s.watch.board?.foes)
+      return display(
+        'detail',
+        'In combat',
+        'Finish fighting before dropping items.' + actions(btn('Back', 'bag')),
+      )
     const worn = equipment[k] && s.kit[equipment[k].slot] === k
-    if (!contents(s).includes(k)) return
-    if (k === 'coin') pay(s, -1)
-    else if (equipment[k]) {
-      if (s.kit[equipment[k].slot] === k) s.kit[equipment[k].slot] = ''
-      s.kit.owned = s.kit.owned.filter((item) => item !== k)
-    } else if (upgrades[k]) s.gear = s.gear.filter((id) => id !== k)
-    else if (s.bag[k] && (!s.watch.board || spare(s, k))) {
-      if (!--s.bag[k]) delete s.bag[k]
-    } else return
-    undoDrop = { k, worn }
+    const n = a === 'all' ? quantity(s, k) : 1
+    const q = discard(s, p, k, a === 'all')
+    if (!q)
+      return display(
+        'detail',
+        title(k),
+        'Reserved for a quest. You can drop spare goods once you have enough for the delivery.' +
+          actions(btn('Back', 'bag')),
+      )
+    undoDrop = { k, worn, n, id: q.id }
     save()
-    view.dress()
+    if (worn || k === 'cloak') view.dress()
     hud()
-    menu('Inventory')
-    return
+    return menu('Inventory')
   }
   if (a === 'storeKit' || a === 'fetchKit') {
     const kit = s.kit
@@ -1203,7 +1507,25 @@ function act(value) {
   if (a === 'attack') return duel.attack(Number(k))
   if (a === 'eat') return duel.snack()
   if (a === 'waypoint') return travel(waypoint)
+  if (a === 'accept' && person?.id === k && accept(s, k)) {
+    close()
+    save()
+    hud()
+    return
+  }
+  if (a === 'deliver' && person) {
+    if (change(() => deliver(s, person.id))) close()
+    return
+  }
+  if (a === 'cancelJob') {
+    s.errand = ''
+    save()
+    hud()
+    return menu('Journal')
+  }
+  if (a === 'advance' && s.errand) return travel(destination(s))
   if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
+  if (a === 'guide') s.errand = ''
   if (feud.handle(a, k)) return
   switch (a) {
     case 'pace':
@@ -1413,6 +1735,7 @@ function act(value) {
       break
     case 'visit':
     case 'track':
+      s.errand = ''
       s.track = k
       save()
       hud()
@@ -1545,6 +1868,12 @@ canvas.onpointerup = (e) => {
   if (!moved) {
     feedback(e.clientX, e.clientY)
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
+    if (!patrol.target)
+      for (const [q, g] of view.finds) {
+        const [x, y, z] = view.screen(g.position, 0.26)
+        if (z > 0 && z < 1 && distance(p, q) < 18 && Math.hypot(e.clientX - x, e.clientY - y) < 22)
+          return act('pickup ' + q.id)
+      }
     if (patrol.pick(e.clientX, e.clientY)) return
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id && !target?.type) {
@@ -1678,7 +2007,8 @@ function loop(t) {
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
   if (!page) {
-    let remaining = document.body.classList.contains('still') && path.length > 6 ? Infinity : strideDistance(dt)
+    let remaining =
+      document.body.classList.contains('still') && path.length > 6 ? Infinity : strideDistance(dt)
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -1729,6 +2059,8 @@ function loop(t) {
       s.running,
     )
   patrol.position()
+  guidance()
+  groundLabels()
   events.update(
     dt,
     playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p),
@@ -1764,11 +2096,16 @@ function loop(t) {
       }
     }
     el.style.top = top + 'px'
+    const marker = $('#bearing')
+    if (n === tracked && el.style.visibility === 'visible' && !marker.classList.contains('edge')) {
+      marker.style.left = el.style.left
+      marker.style.top = top - 57 + 'px'
+    }
   }
   const id = $('#labels button')?.dataset.go || task(s)[0],
-    hash = [p.x, p.z, id, view.yaw, path.length].join()
+    hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160)].join()
   if (hash !== mapState) {
-    draw(mini, p, view.yaw, id, path)
+    draw(mini, p, view.yaw, id, path, false, s, view.people)
     mapState = hash
   }
   requestAnimationFrame(loop)
@@ -1847,6 +2184,7 @@ $('#begin').onclick = () => {
   navigator.storage?.persist?.().catch(() => {})
   save()
   if (returning) return
+  announce(true)
   lesson(1, 'Tap the street to walk · Drag to turn')
   setTimeout(() => {
     if (!page && !path.length) lesson(2, 'Tap Flavia to speak, or follow Go')
@@ -1855,6 +2193,7 @@ $('#begin').onclick = () => {
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {
     s.played++
+    expire(s)
     if (s.played % 15 === 0) save()
   }
 }, 1000)

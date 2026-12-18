@@ -55,7 +55,7 @@ try {
   await page.waitForTimeout(1200)
   console.log('Web Audio peak', await peak())
   assert.ok((await peak()) > 0.0001)
-  await tap('nav [data-open=Settings]')
+  await tap('#cog')
   await page.selectOption('#textSize', 'L')
   await page.selectOption('#motion', 'on')
   await page.fill('#volume', '0')

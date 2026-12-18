@@ -9,7 +9,7 @@ export const types = {
   svg: 'image/svg+xml',
 }
 export const publicFiles = new Set(
-  'index.html jobs.js impact.js seal.png cinzel.woff2 Cinzel-LICENSE.txt app.webmanifest style.css phone.css games.js thermae.js campus.js castra.js architecture.js monuments.js main.js civic.js audio.js kit.js field.js brawl.js baths.js street-view.js icons.js game.js streets.js chronicle.js campaign.js view.js camera.js animation.js art.js world.js satchel.js geography.js landscape.js east.js west.js north.js south.js map.js node_modules/three/build/three.module.js node_modules/three/build/three.core.js'.split(
+  'index.html jobs.js impact.js preview.js seal.png cinzel.woff2 Cinzel-LICENSE.txt app.webmanifest style.css phone.css games.js thermae.js campus.js castra.js architecture.js monuments.js main.js civic.js audio.js kit.js field.js brawl.js baths.js street-view.js icons.js game.js streets.js chronicle.js campaign.js view.js camera.js animation.js art.js world.js satchel.js geography.js landscape.js east.js west.js north.js south.js map.js node_modules/three/build/three.module.js node_modules/three/build/three.core.js'.split(
     ' ',
   ),
 )

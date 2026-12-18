@@ -15,7 +15,14 @@ export const jobs = {
     'Oratory',
     2,
   ],
-  priest: ['Temple linen', 'vendor', 'Return the folded altar cloth to Prima for mending.', 'Weaving', 2],
+  priest: [
+    'Wash the steps',
+    'priest',
+    'Draw spring water in the Forum and bring it back to wash my temple steps.',
+    'Harvest',
+    2,
+    'water',
+  ],
   porter: [
     'The unmarked jar',
     'nia',
@@ -24,7 +31,14 @@ export const jobs = {
     2,
   ],
   runner: ['Fire the kiln', 'gaius', 'Bring Gaius the order for six new lamps.', 'Pottery', 2],
-  vestal: ['Sacred flour', 'livia', 'Take the spelt to Livia to grind for the offerings.', 'Harvest', 3],
+  vestal: [
+    'Sacred flour',
+    'livia',
+    'Reap wheat in the gardens and take it to Livia to grind for the offerings.',
+    'Harvest',
+    3,
+    'grain',
+  ],
   veteran: ['Sore feet', 'priest', 'Aulus has blisters again. Bring him this pot of salve.', 'Medicine', 3],
 }
 export function available(s, id) {
@@ -38,6 +52,10 @@ export function accept(s, id) {
 export function deliver(s, id) {
   const j = jobs[s.errand]
   if (!j || j[1] !== id) return false
+  if (j[5]) {
+    if (!s.bag[j[5]]) return false
+    if (!--s.bag[j[5]]) delete s.bag[j[5]]
+  }
   s.gold += j[4]
   s.xp[j[3]] += 6
   s.rests[s.errand] = s.played + 90
