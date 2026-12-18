@@ -40,9 +40,9 @@ export function draw(k, kind, w, d, front) {
     cyl(x, y + h - 0.69, z, r, 0.21, gold, 10)
     cyl(x, y + h - 0.32, z, r * 1.04, 0.64, ivory, 8, 1.45)
   }
-  function roundel(f, u, y, v, r, color) {
+  function roundel(f, u, y, v, r, color, facing = 1) {
     const disc = (off, size, c) =>
-      cyl(f.X(u, v + off), y, f.Z(u, v + off), size, 0.14, c, 12, 1, 0, f.a, pi / 2)
+      cyl(f.X(u, v + facing * off), y, f.Z(u, v + facing * off), size, 0.14, c, 12, 1, 0, f.a, pi / 2)
     disc(0, r, gold)
     disc(0.09, r * 0.8, color)
     disc(0.18, r * 0.32, gold)
@@ -118,15 +118,27 @@ export function draw(k, kind, w, d, front) {
         for (const t of sides) box(s * 11.31, 0.09, t * 3.5, 1.62, 0.023, 0.24, ivory)
       }
     } else {
+      // The sand spills over a paved processional way.
+      box(0, 0.018, 30, 5.37, 0.087, 23.5, trim)
+      for (let j = 0; j < 12; j++)
+        box(0, 0.071, 19.43 + j * 1.93, 4.36, 0.016, 1.82, j % 2 ? stone : 0xf0c999)
       for (const s of sides) {
+        box(s * 2.23, 0.077, 30, 0.17, 0.022, 23.48, bronze)
         box(s * 2.94, 2.98, 29.5, 0.74, 5.96, 21, shadow)
         box(s * 2.84, 1.12, 29.5, 0.66, 2.24, 21, wine)
         for (let j = 0; j < 4; j++) {
           box(s * 2.96, 3, 23 + j * 5, 0.87, 6, 0.62, trim)
+          box(s * 2.65, 3.89, 23 + j * 5, 0.16, 1.64, 0.76, bronze)
+          box(s * 2.41, 4.05, 23 + j * 5, 0.54, 0.27, 0.68, gold)
+          cyl(s * 2.27, 4.62, 23 + j * 5, 0.31, 0.95, saffron, 6, 0.12)
           box(s * 2.96, 5.65, 23 + j * 5, 0.96, 0.48, 0.92, ivory)
         }
       }
       box(0, 6.13, 31, 7, 0.38, 18, wood)
+      for (let j = 0; j < 4; j++) {
+        box(0, 5.72, 23 + j * 5, 5.8, 0.5, 0.63, trim)
+        box(0, 5.48, 23 + j * 5, 5.76, 0.14, 0.8, ivory)
+      }
     }
     for (let i = 0; i < n; i++) {
       const facing = Math.cos((i * tau) / n) > 0.22
@@ -207,7 +219,7 @@ export function draw(k, kind, w, d, front) {
           for (let j = -3; j <= 3; j++) wall.b(j * 0.47, 1.49, -0.66, 0.12, 2.98, 0.16, bronze)
           for (const s of sides) wall.b(s * 1.68, 1.61, -0.65, 0.34, 3.22, 0.6, trim)
           wall.b(0, 2.12, -0.78, 3.64, 0.19, 0.16, gold)
-        } else if (!(i % 2)) roundel(wall, 0, 1.77, -0.42, 0.76, red)
+        } else if (!(i % 2)) roundel(wall, 0, 1.77, -0.42, 0.76, red, -1)
       }
       // Praecinctiones divide the cavea into three banks. Narrow access
       // stairs and vaulted vomitoria replace the seats in their own bays.
@@ -256,18 +268,25 @@ export function draw(k, kind, w, d, front) {
         for (let a = -1; a <= 1; a++) {
           const seed = (i * 17 + j * 31 + a * 11 + 27) % 103
           if (seed % 7 === 0 || (passage && (i === 1 || i === n - 1) && a !== 0)) continue
-          const u = a * g.span * 0.295
+          const u = a * g.span * 0.3 + (j % 2 ? 0.12 : -0.12) + 0.04 * ((seed % 5) - 2)
+          const skin = [0xbc754f, 0x8d4832, 0xe7a674][seed % 3]
+          const rise = ((seed % 5) - 2) * 0.078
           g.b(
             u,
-            y + 0.45,
+            y + 0.45 + rise / 2,
             0,
             0.83,
-            0.86,
+            0.86 + rise,
             0.64,
             [ivory, lapis, sea, red, trim, rose, saffron, ivory][seed % 8],
           )
-          g.b(u, y + 1.16, -0.1, 0.57, 0.58, 0.56, [0xbc754f, 0x8d4832, 0xe7a674][seed % 3])
-          g.b(u, y + 1.49, -0.06, 0.64, 0.19, 0.62, seed % 3 ? ink : wood)
+          g.b(u, y + 1.16 + rise, -0.1, 0.57, 0.58, 0.56, skin)
+          if (seed % 4 === 0) {
+            const side = seed % 8 === 0 ? -1 : 1
+            g.b(u + 0.53 * side, y + 1.05 + rise, -0.13, 0.2, 1, 0.22, skin, -0.38 * side)
+          } else if (seed % 3 === 0) g.b(u, y + 0.56 + rise, -0.33, 0.94, 0.24, 0.19, ivory, -0.44)
+
+          g.b(u, y + 1.49 + rise, -0.06, 0.64, 0.19, 0.62, seed % 3 ? ink : wood)
         }
       }
       const gallery = oval(49.1, 36.9, i, n)
@@ -283,7 +302,22 @@ export function draw(k, kind, w, d, front) {
           column(s * 4.45, -23.05, 7.98, 6, 0.47, sea)
           k.statue(s * 3.2, 7.98, -20.3, 3.5, gold)
         }
+        // The pulvinar carries the imperial aquila and flanking standards.
+        box(0, 5.82, -19.09, 11.77, 4.24, 0.91, lapis)
+        for (const s of sides) {
+          box(0, 5.83 + s * 1.98, -18.58, 11.86, 0.24, 0.22, gold)
+          box(s * 4.48, 5.88, -18.57, 1.93, 3.54, 0.28, red)
+          box(s * 4.48, 5.88, -18.38, 1.09, 1.09, 0.22, gold, pi / 4)
+          box(s * 4.48, 5.88, -18.2, 0.62, 0.62, 0.23, wine, pi / 4)
+          for (let j = 0; j < 4; j++)
+            box(s * (1.64 - j * 0.19), 6.56 - j * 0.36, -18.5, 2.69 - j * 0.44, 0.34, 0.3, gold, s * 0.35)
+          box(s * 0.35, 5.05, -18.26, 0.41, 1.53, 0.34, saffron, s * 0.56)
+        }
+        cyl(0, 5.94, -18.31, 0.33, 1.78, gold, 8, 1.67)
+        box(0, 6.93, -18.27, 0.68, 0.71, 0.67, gold)
+        box(0.48, 6.9, -18.19, 0.49, 0.24, 0.54, saffron, -0.22)
         box(0, 14.26, -22, 12, 0.58, 6, red)
+        for (let j = -5; j <= 5; j++) box(j, 14.37, -18.92, 0.42, 0.39, 0.23, j % 2 ? saffron : ivory, pi / 4)
         box(0, 14, -18.97, 12.1, 0.25, 0.29, gold)
         throne(0, 7.98, -21)
       }
