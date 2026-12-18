@@ -51,7 +51,7 @@ try {
       return Math.max(...data.map(Math.abs))
     })
   await page.goto('http://127.0.0.1:' + server.address().port)
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   await page.waitForTimeout(1200)
   console.log('Web Audio peak', await peak())
   assert.ok((await peak()) > 0.0001)
@@ -82,7 +82,7 @@ try {
   }
   await act('decide 1')
   await page.reload()
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   const after = await state()
   assert.equal(after.helped, 1)
   assert.deepEqual(after.posts, [0])

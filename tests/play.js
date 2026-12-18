@@ -69,7 +69,7 @@ async function visit(step) {
 }
 try {
   await page.goto(url)
-  await page.click('#begin')
+  await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await page.waitForSelector('#labels button', { state: 'attached' })
   await shot('01-forum')
   await page.mouse.click(640, 534)
@@ -96,7 +96,7 @@ try {
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.bread === 2, saveKey)
   await shot('04-gardens')
   await page.reload()
-  await page.click('#begin')
+  await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await page.waitForSelector('#labels button', { state: 'attached' })
   assert.equal((await state()).bag.bread, 2)
   await visit(3)
@@ -136,7 +136,7 @@ try {
   await act('sound')
   await act('new')
   await act('erase')
-  await page.click('#begin')
+  await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await waitFor('step', 0)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForSelector('#labels button', { state: 'attached' })

@@ -128,7 +128,7 @@ try {
     }
     try {
       await page.goto(origin)
-      await page.click('#begin')
+      await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
       await page.click('#quest')
       await page.click('[data-act="track watch"]')
       await page.waitForSelector('#labels button')
@@ -184,7 +184,7 @@ try {
         assert.ok(prize)
         await collect()
         await page.reload()
-        await page.click('#begin')
+        await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
         await page.waitForSelector('#turf .purse')
         await wait(500)
         await touch('purse')
@@ -195,7 +195,7 @@ try {
         await act('item ' + prize)
         await act('equip ' + prize)
         await page.reload()
-        await page.click('#begin')
+        await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
         await page.waitForSelector('#labels button', { state: 'attached' })
         const s = await state()
         assert.ok(Object.values(s.kit).includes(prize))
@@ -215,7 +215,7 @@ try {
         assert.ok(before.watch.board.turn > 0)
         await collect()
         await page.reload()
-        await page.click('#begin')
+        await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
         await page.waitForSelector('.mark.red')
         assert.equal((await state()).xp.Brawling, before.xp.Brawling)
         await tap('.mark.red')
@@ -253,7 +253,7 @@ try {
           if (i === 2) {
             await collect()
             await page.reload()
-            await page.click('#begin')
+            await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
             await page.waitForSelector('#chamber')
             assert.equal((await state()).bath.step, 2)
           }

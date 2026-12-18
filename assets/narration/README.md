@@ -59,4 +59,3 @@ Jupiter Optimus Maximus watches from the Capitol.
 Cicero writes to Atticus, weighing his options. Even Jupiter might need a second opinion.
 
 Livy 2.8. Cicero, Letters to Atticus 7–9.
-

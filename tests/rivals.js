@@ -41,7 +41,7 @@ try {
     await r.fulfill({ response, body })
   })
   await page.goto('http://127.0.0.1:' + server.address().port)
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   let wins = 0
   for (const z of [...zones].sort((a, b) => a.level - b.level)) {
     const i = zones.indexOf(z)

@@ -45,7 +45,7 @@ try {
     await p.screenshot({ path: out + '/atlas-' + n + '.png', scale: 'css' })
   }
   await p.goto(origin)
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   await shot('forum')
   await tap('#expand')
   await shot('map')
@@ -105,7 +105,7 @@ try {
   await act('Store water')
   await act('storeKit linen')
   await p.reload()
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   assert.equal((await state()).bank.water, 1)
   await menu('Inventory')
   await act('go argent')

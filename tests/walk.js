@@ -35,7 +35,7 @@ try {
     [saveKey, { ...fresh(), x: q.x, z: q.z + 14 }],
   )
   await page.goto(origin)
-  await page.click('#begin')
+  await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await page.waitForSelector('#info span')
   await shot('shop')
   await page.touchscreen.tap(229, 351)
@@ -60,7 +60,7 @@ try {
   })
   next.on('pageerror', (e) => errors.push(e.message))
   await next.goto(origin)
-  await next.click('#begin')
+  await next.click('#seasoned, body:not(:has(#seasoned)) #begin')
   const marker = next.locator('#labels button')
   await marker.waitFor()
   const before = await marker.boundingBox()

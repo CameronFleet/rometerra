@@ -28,9 +28,9 @@ try {
     })
   }
   await page.goto('http://127.0.0.1:' + server.address().port)
-  await page.waitForSelector('#begin')
+  await page.waitForSelector('#seasoned, body:not(:has(#seasoned)) #begin')
   await shot('title')
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   await shot('teach')
   for (const name of ['flavia', 'livia']) {
     await tap('#advance')
@@ -53,9 +53,9 @@ try {
   await act('finish main')
   assert.equal((await state()).step, 3)
   await page.reload()
-  await page.waitForSelector('#begin')
+  await page.waitForSelector('#seasoned, body:not(:has(#seasoned)) #begin')
   await shot('return')
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   assert.match(await page.locator('#quest').textContent(), /Wheat/)
   assert.deepEqual(errors, [])
   console.log('Guided first loaf and return passed')

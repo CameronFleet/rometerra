@@ -47,7 +47,7 @@ async function start(s) {
     [saveKey, s, slot],
   )
   await page.goto('http://127.0.0.1:' + server.address().port + '/?slot=' + slot)
-  await tap('#begin')
+  await tap(s === null ? '#seasoned' : '#begin')
   await page.waitForTimeout(300)
 }
 // Supply only the random draws, leaving the real field clock, attacks, HP,

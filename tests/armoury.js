@@ -28,7 +28,7 @@ const act = (key) => tap('[data-act="' + key + '"]')
 const equip = () => tap('nav [data-open=Equipment]')
 try {
   await p.goto('http://127.0.0.1:' + server.address().port)
-  await tap('#begin')
+  await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   await equip()
   await act('go ludus')
   await p.waitForSelector('body:not(.moving) #radar')

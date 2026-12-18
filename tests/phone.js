@@ -55,7 +55,7 @@ try {
         }
         try {
           await page.goto(url)
-          await page.click('#begin')
+          await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
           await page.click('#quest')
           await page.click('[data-act="track watch"]')
           await page.waitForSelector('#labels button')
@@ -130,7 +130,7 @@ try {
               presses++
               const before = await get()
               await page.reload()
-              await page.click('#begin')
+              await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
               await page.waitForSelector('#labels button', { state: 'attached' })
               assert.deepEqual({ ...(await get()), played: before.played }, before)
               await tap('#advance')
@@ -155,7 +155,7 @@ try {
               console.log('Chapter', (i + 1) / 8, 'moves', presses)
               await act('close')
               await page.reload()
-              await page.click('#begin')
+              await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
               await page.waitForSelector('#labels button', { state: 'attached' })
             }
           }

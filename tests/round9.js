@@ -91,7 +91,7 @@ async function start(s) {
     [saveKey, s, slot],
   )
   await page.goto('http://127.0.0.1:' + server.address().port + '/?slot=' + slot)
-  await page.tap('#begin')
+  await page.tap('#seasoned, body:not(:has(#seasoned)) #begin')
   await page.waitForTimeout(300)
 }
 // Test-only taps into the renderer. The production bundle has no debug controls.
