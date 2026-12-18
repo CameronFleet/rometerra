@@ -44,13 +44,13 @@ Tap the rectangular minimap or **Settings → Map**. Drag the chart, pinch or us
 
 Choose **Map → Places → Colosseum**. From the sand, drag up about a third of the phone screen to frame the striped awning and the sky. Try the same gesture under the Pantheon’s oculus, in the nave of Basilica Aemilia or beside the Senate benches in the Curia. Drag back down to return to the arrival view.
 
-Tap the location at top left for Skills and the quest title for the Journal. The three bottom tabs are Inventory, Equipment and Settings. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
+Tap the location at top left for Skills and the quest title for the Journal. The three bottom tabs are Inventory, Equipment and Skills. Tap the cog under the health bar for Settings. Tap a skill to see how to train it. Newly raised skills glow the next time you open the grid. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
 
 ### Carrying goods and getting around
 
 <img src="screenshots/atlas-map.png" width="245" alt="Districts and routes"> <img src="screenshots/atlas-inventory.png" width="245" alt="The thirty-slot bag"> <img src="screenshots/atlas-equipment.png" width="245" alt="Nine equipment slots">
 
-- **Inventory** holds 30 slots including money, upgrades and worn gear. Staples stack. Each feast, care kit, sailcloth, painted vase and piece of equipment takes its own slot. Hold an item to examine it, or tap it for the same details and actions. **Drop one** discards a unit. **Undo drop** is available until you leave the grid.
+- **Inventory** holds 30 slots including money, upgrades and worn gear. Staples stack. Each feast, care kit, sailcloth, painted vase and piece of equipment takes its own slot. Tap an item for details. Hold it for a moment or right-click for quick actions, including **Drop** and **Drop all**. Tap a dropped object or its name to retrieve it. A full bag leaves it in place. Up to 40 piles persist for 30 minutes of play, oldest out first. **Undo drop** is available until you leave the grid. The coin slot counts asses, sixteen per denarius.
 - Select **Bank** to walk to the argentarius in the Forum. Store or withdraw goods there for free. New goods that won’t fit go there automatically, including excess items from older saves. You can also store unworn equipment. It remains yours and stays out of Equip best until you take it back.
 - **Inventory → Eat** prepares up to 12 extra HP for the next brawl. A stronger meal replaces an earlier bonus. During a street fight, **Eat** heals with spare food or medicine. Required dispatch items are protected from eating and local exchanges.
 - **Inventory → item → Pin** puts a shortcut in the bag. Use it for a recipe, a delivery or a meal. If you run out, it leads back to the source. **Settings** lets you switch running and walking. The pin and pace survive a reload.
@@ -59,6 +59,10 @@ Tap the location at top left for Skills and the quest title for the Journal. The
 <img src="screenshots/phone-roofs-forum.png" width="245" alt="Forum and rooftops"> <img src="screenshots/phone-roofs-subura.png" width="245" alt="Subura from above"> <img src="screenshots/phone-temple.png" width="245" alt="An oil lamp offering">
 
 ### Street rivals and kit
+
+White radar dots are bystanders, yellow dots are contacts and red dots are opponents. Purple scrolls mark stories you can start. Follow the gold ring and the floating diamond, or their edge arrows, to the next ingredient, workshop or contact. The distance under the quest is measured in a straight line.
+
+For early work, look for a gold case or open **Journal → Odd jobs**. Eight neighbours offer errands, from delivering figs to drawing water for temple steps. Each pays 1–3 denarii and 6 XP. The same neighbour will have work again after 90 seconds of play.
 
 Choose **Map → Rivals** or **Equipment → Find rivals**. A name and level appear over each opponent. At rooftop height, tap a coloured level marker to approach and start a brawl. A street tap ends a practice fight. Each hit earns two Brawling XP per damage point. Losing pushes Lucius back. These fights are separate from the 96 campaign stops.
 
@@ -77,11 +81,13 @@ Choose **Map → Rivals** or **Equipment → Find rivals**. A name and level app
 | Praetorian drill | Praetorians | 20–21 | Arena trident, Praetorian cuirass |
 | Aurelian frontier | Centurions | 22–23 | Eagle signet, Praetorian cuirass |
 
-Tap the purse on the ground to take its contents. The first win guarantees equipment. The first two purses also contain bread. After that, purses have a 60% chance of coins alone, 32% of coins and local kit, and 8% of coins and kit from the next tier, capped at the Aurelian frontier. Duplicates convert to five extra denarii. The opponent returns 30 seconds after collection.
+An outlined zero signals a miss or block. A gold **MAX** ribbon marks the highest possible roll, even when the rival had fewer hit points left. A white rim marks incoming blows. The Forum steps, Via Sacra, amphora yard, Subura lanes, Velabrum and market gardens have twelve extra level 1–5 rivals. Their purses can include bread or glandes and have a 14% kit chance after the guaranteed first win.
+
+Tap the purse on the ground to take its contents. The first win guarantees equipment. The first two purses also contain bread. In the twelve districts above, subsequent purses have a 60% chance of coins alone, 32% of coins and local kit, and 8% of coins and kit from the next tier, capped at the Aurelian frontier. Duplicates convert to five extra denarii. The opponent returns 30 seconds after collection.
 
 <img src="screenshots/round9/gear-armour.png" width="245" alt="Mail, greaves and crested galea"> <img src="screenshots/round9/anim-thrust.png" width="245" alt="A gladius thrust at the salt quay"> <img src="screenshots/round9/gear-sling.png" width="245" alt="Leather sling with a lead bullet">
 
-**Equipment** shows what Lucius is wearing, weapon reach and speed, block chance, accuracy, defence, maximum hit and health. A studded cingulum occupies the cape or belt slot. Tap a slot to change or remove an item, or **Equip best** to fill each slot. Gear affects free-roam and campaign street fights. Titus sells additional pieces and upgrades. A big gap between the rival’s level and your Brawling skill gives the rival an advantage.
+Drag Lucius in **Equipment** to turn him, and double-tap to reset. The panel shows his kit, weapon reach and speed, block chance, accuracy, defence, maximum hit and health. A studded cingulum occupies the cape or belt slot. Tap a slot to change or remove an item, or **Equip best** to fill each slot. Gear affects free-roam and campaign street fights. Titus sells additional pieces and upgrades. A big gap between the rival’s level and your Brawling skill gives the rival an advantage.
 
 On a first visit to **Ludus Magnus** you can claim a sling and 24 lead bullets. Lucius uses one per cast, then switches to weaker pebbles. A pilum purchase supplies a reusable set. The four-tick interval includes rearming. Keep a clear line to the target. Rivals can throw stones back. Titus sells ammunition, gear, bread, posca, wine and oil. The herbalist and loom supply salve and linen bands.
 
@@ -118,6 +124,7 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | Command | Checks |
 | --- | --- |
 | `npm test` | Rules, reachability, migration, battle and puzzle outcomes |
+| `npm run round10` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves 17 [phone captures](screenshots/round10/) or writes to `OUT`. Exercises the opening, Skills, equipment rotation, a weapon swap, drop and recovery, paid work and street combat. Test-only random draws force a miss and a maximum roll. |
 | `npm run round9` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves to [screenshots/round9](screenshots/round9/) or `OUT`. Replays the 260 px upward drag and return at seven landmarks. Checks the arena image, every interior camera, the equipped save from `ceac67b`, gear clearance, attacks, projectile flight and recovery |
 | `npm run armoury` | WebKit Ludus reward, merchant stock, healing and ranged kit |
 | `npm run atlas` | WebKit map pin, grid, examination, drop and undo, equipment, deposits of kit and goods, reload, 25 locations and three index layers |
