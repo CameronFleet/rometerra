@@ -13,7 +13,7 @@ import {
   ramparts,
   gates,
 } from './geography.js'
-import { freeLot, objects, walkable } from './world.js'
+import { freeLot, objects, walkable, wallBay } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
   const surface = new T.DataTexture(contour, 1841, 1464, T.RedFormat)
@@ -143,7 +143,7 @@ export function landscape(
     const mesh = batch(g)
     cut.push({ g, mesh, x, z, w, d: gate ? 7 : 8, h: 11, k: 'wall', shade: spot(scene, x, z, w, 6) })
   }
-  for (const q of ramparts) wall(q.x, q.z, q.yaw, q.width, q.tower)
+  for (const q of ramparts) if (wallBay(q)) wall(q.x, q.z, q.yaw, q.width, q.tower)
   for (const [x, z] of gates) {
     const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
     wall(x, z, q.yaw, 22, true, true)

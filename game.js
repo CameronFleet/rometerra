@@ -73,6 +73,7 @@ export function fresh() {
     bank: {},
     survey: [],
     atlas: 8,
+    masonry: 1,
     helped: 0,
     asses: 0,
     played: 0,
@@ -189,6 +190,20 @@ export function restore(raw, fallback = fresh()) {
       Object.assign(s, nearest(s))
       for (const e of s.watch.board?.foes || []) Object.assign(e, nearest(e))
       s.atlas = 8
+    }
+    // A wall or furnishing may now occupy a previously open save tile.
+    if (s.atlas === 8 && s.masonry == null) {
+      for (const pt of [s, ...(s.watch.board?.foes || [])]) {
+        if (
+          !Number.isInteger(pt.x) ||
+          !Number.isInteger(pt.z) ||
+          Math.abs(pt.x) > 1386 ||
+          Math.abs(pt.z) > 1134
+        )
+          return fallback
+        if (!walkable(pt.x, pt.z)) Object.assign(pt, nearest(pt))
+      }
+      s.masonry = 1
     }
     s.bank ??= {}
     s.survey ??= []

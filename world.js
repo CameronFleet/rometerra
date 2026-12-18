@@ -598,8 +598,18 @@ for (const o of objects) {
     for (const s of [-1, 1]) {
       block(x + s * (w / 2 - 0.3), z, 1, d)
       block(x + s * (w / 4 + 1.25), z + d / 2, w / 2 - 2.5, 1)
-      if (k === 'baths') block(x + s * 8, z, 10, 28)
-      else block(x + s * (w / 2 - 4), z, 2, d - 6)
+      if (k === 'baths') {
+        for (let j = 0; j < 4; j++) {
+          const bay = 35 - j * 7
+          block(x + s * 8.12, bay, 7.7, 5.12)
+          block(x + s * 8.12, bay - 3.5, 8.55, 0.28)
+          block(x + s * 4.55, bay + 3.32, 1.04, 1.04)
+        }
+      } else {
+        block(x + s * (w / 2 - 4), z, 2, d - 2)
+        for (let j = -1; j <= 1; j++) block(x + s * (w / 2 - 6), z + 4 * j, 3, 1.29)
+        block(x + s * 7.8, z - d / 2 + 1.8, 2, 2)
+      }
     }
   } else if (o.yaw) {
     const a = -o.yaw
@@ -640,7 +650,12 @@ export function freeLot(x, z, w, d, gap = 2) {
 for (const [x, z] of gates) footprints.push([x, z, 24, 24])
 for (const { x, z, dx, dz, length } of decks)
   for (const s of [-1, 1]) footprints.push([x + (s * dx * length) / 2, z + (s * dz * length) / 2, 16, 16])
-for (const { x, z } of ramparts) block(x, z, 8, 8)
+// Castrense's outer arcade forms this length of the Aurelian circuit.
+export function wallBay({ x, z }) {
+  const arena = sites.castrense
+  return Math.hypot((x - arena.x) / 23, (z - arena.z) / 29) > 1
+}
+for (const q of ramparts) if (wallBay(q)) block(q.x, q.z, 8, 8)
 for (const [x, z] of gates) {
   const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
   for (const sign of [-8, 8]) block(x + sign * Math.cos(q.yaw), z - sign * Math.sin(q.yaw), 5, 5)
@@ -694,7 +709,14 @@ function infill(kind, x, z, w, d, variant, gap) {
     for (let a = x - Math.floor((w - 1) / 2); a < x + w / 2; a++)
       for (let b = z - Math.floor((d - 1) / 2); b < z + d / 2; b++) shopCells.set(a + 4096 * b, shop)
     objects.at(-1).shop = shop
-    block(x, z - d / 4 - 1, w, d / 2 - 2)
+    block(x, z - d / 2, w, 0.6)
+    if (item) {
+      block(x, z - 2.8, w - 0.84, 1.68)
+      if (item === 'bread') block(x + 2.1, z - 4.1, 2.6, 1.2)
+    } else if (name === 'Temple') {
+      block(x, z - 2.95, 2.7, 1.72)
+      for (const side of [-1, 1]) block(x + side * 3, z - 2.92, 1.4, 1.35)
+    } else for (const side of [-1, 1]) block(x + side * 2.54, z - 2.95, 2.79, 1.58)
     for (const side of [-1, 1]) {
       block(x + side * (w / 2 - 0.25), z, 0.5, d)
       block(x + side * (w / 4 + 1), z + d / 2, w / 2 - 2, 0.5)

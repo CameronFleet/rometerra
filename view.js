@@ -343,7 +343,7 @@ export function createView(canvas, state) {
     const boom = Math.max(-0.06, tilt)
     camera.position
       .set(sx * Math.cos(boom), Math.sin(boom), sz * Math.cos(boom))
-      .multiplyScalar(dist)
+      .multiplyScalar(dist * (1 - 0.6 * T.MathUtils.smoothstep(-tilt, 0.35, 1.19)))
       .add(focus)
     // A long lens on the downhill side can back into the next hill.
     // Lift the eye just enough for the line of sight to clear intervening ground.
@@ -359,7 +359,6 @@ export function createView(canvas, state) {
       rig.resolve(p, eye, ease, inside)
       camera.lookAt(origin)
     } else camera.lookAt(focus)
-    const arm = eye.distanceTo(origin)
     if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.17 : 0.112
       camera.rotateX(interior * (offset + boom - tilt))
