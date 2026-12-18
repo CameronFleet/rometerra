@@ -596,6 +596,7 @@ for (const o of objects) {
     for (const s of [-1, 1]) block(x + 8, z + s * 14, 4, 17)
   } else if (venues[k]) {
     block(x, z - d / 2, w, 1)
+    if (k === 'curia') block(x, z - d / 2 + 2, 9.8, 5)
     for (const s of [-1, 1]) {
       block(x + s * (w / 2 - 0.3), z, 1, d)
       block(x + s * (w / 4 + 1.25), z + d / 2, w / 2 - 2.5, 1)
@@ -612,7 +613,6 @@ for (const o of objects) {
         block(x + s * 16.7, z, 3, 5.6)
         for (const end of [-1, 1]) block(x + s * 17.85, z + end * 3.72, 1.6, 1.6)
       } else {
-        block(x, z - d / 2 + 2, 9.8, 5)
         block(x + s * 5.83, z, 3.9, 14)
         block(x + s * (w / 2 - 4), z, 2, d - 2)
         for (let j = -1; j <= 1; j++) block(x + s * (w / 2 - 6), z + 4 * j, 3, 1.29)

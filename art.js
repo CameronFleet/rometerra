@@ -2357,7 +2357,8 @@ function streetLife(scene, lanes) {
       const u = 0.236 * t + i * 0.072 + Math.floor(i / 5) * 1.7
       g.position.set(
         ((i % 3) - 1) * 69 + Math.sin(u) * 24,
-        8 + (i % 6) + Math.sin(u * 3),
+        // The northern flock crosses the Curia roof on its way to the Forum.
+        (i < 15 ? 25 : 8) + (i % 6) + Math.sin(u * 3),
         Math.floor(i / 15) * 103 - 91 + Math.cos(u) * 27 + (i % 5),
       )
       g.rotation.y = u + pi / 2

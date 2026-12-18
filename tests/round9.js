@@ -104,11 +104,12 @@ await page.route('**/view.js', async (r) => {
     .replace(
       'stage: street.stage,',
       `framing(){return {yaw,pitch,leak:cut.some(o=>o.door&&!o.plan&&room?.x===o.x&&room?.z===o.z&&o.g.children.some(m=>m!==o.mesh&&m.visible))}},
-      outfit(){return {model:hero.g,kit:state.kit,gold:state.gold}},sample(p,yawIn,pitchIn){
+      outfit(){return {model:hero.g,kit:state.kit,gold:state.gold}},sample(p,yawIn,pitchIn,zoomIn){
       window.sweep=true
       initial=true
       yaw=yawIn
       pitch=pitchIn
+      zoom=zoomIn
       state.bath.inside=Math.abs(p.x-85)<12.6 && p.z<=40 && p.z>=10
       render(p,[],null,null,0,.016,null,null)
       return {camera,rig,room}
@@ -249,11 +250,15 @@ async function audit() {
     let count = 0,
       visits = 0
     const errors = []
+    const { arrival, roomAt } = await import('./camera.js')
     const structures = [...Object.entries(venues), ...shops.map((s, i) => ['shop' + i, s])]
     for (const [id, center] of structures) {
       const meshes = new Map()
       const y = sites[id]?.yaw || 0
+      const [bearing, tilt, range] = arrival(roomAt(center))
       const poses = [
+        [bearing - y, tilt, center, range],
+        [bearing - y, tilt - 1.04, center, range],
         [0.14, 0.275],
         [2.15, 0.75],
         [-1.2, -1.05],
@@ -294,8 +299,8 @@ async function audit() {
           }
         }
       }
-      for (const [yaw, pitch, q = center] of poses) {
-        const { camera, rig, room } = window.viewer.sample(q, yaw + y, pitch)
+      for (const [yaw, pitch, q = center, zoom = 23] of poses) {
+        const { camera, rig, room } = window.viewer.sample(q, yaw + y, pitch, zoom)
         const eye = camera.position
         count++
         if (!room || (center.sign ? room !== center : room.kind !== id)) errors.push([id, 'room', room?.kind])
