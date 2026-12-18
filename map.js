@@ -509,7 +509,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
     hh = canvas.height / 2
   const m = large
     ? (canvas.mapView ??= { x: -6, z: -37, scale: canvas.width / 2920, hw, hh })
-    : { x: p.x, z: p.z, scale: canvas.width / 86, hw, hh }
+    : { x: p.x, z: p.z, scale: (canvas.width / 86) * (canvas.zoom || 1), hw, hh }
   canvas.mapView = m
   const { x, z, scale: s } = m
   c.clearRect(0, 0, hw * 2, hh * 2)
@@ -531,7 +531,8 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
       sites.argent,
       sites.titus,
       ...nodes.filter((n) => n.type === 'gather'),
-      ...shops.filter((o) => o.item),
+      // Zoomed out to the district, stalls would bury the story and job marks.
+      ...((canvas.zoom || 1) < 0.7 ? [] : shops.filter((o) => o.item)),
     ]
   if (layer === 'Rivals') candidates.unshift(...zones)
   if (target && large && layer === 'Places' && !state) candidates.unshift(sites[target])

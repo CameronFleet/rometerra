@@ -120,6 +120,7 @@ export function replaceSave(s, incoming) {
     'focus',
     'parked',
     'radar',
+    'mapZoom',
     'intro',
     'issued',
     'graduate',
@@ -138,6 +139,7 @@ export function restore(raw, fallback = fresh()) {
       delete s.testSince
     }
     if (s.radar != null && !count(s.radar)) delete s.radar
+    if (s.mapZoom != null && !(Number.isFinite(s.mapZoom) && s.mapZoom >= 0.32 && s.mapZoom <= 2.6)) delete s.mapZoom
     if (s.version === 1) {
       s.version = 2
       s.watch = fresh().watch

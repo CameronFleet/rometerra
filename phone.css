@@ -1609,11 +1609,61 @@ body #cog,
   line-height: 25px;
   font-size: 18px;
 }
-#resize span {
-  transform: rotate(90deg);
-  font-size: 13px;
+/* The corner stays a drag-to-resize hit area, with no visible glyph. */
+#resize {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: nesw-resize;
+  -webkit-tap-highlight-color: transparent;
 }
-.duel :is(#expand, #resize) {
+#mapZoom {
+  position: fixed;
+  z-index: 2;
+  /* A small pill under the frame, left of the cog: clear of the expand
+     button at every resize and of goal rings clipped to the map rim. */
+  right: 60px;
+  top: calc(var(--top) + var(--mapH) + 9px);
+  display: flex;
+  gap: 4px;
+  padding: 1px 3px;
+  border-radius: 18px;
+  background: #261a13b8;
+  border: 1px solid #e9b67766;
+}
+#mapZoom button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#mapZoom span {
+  background: #261a13e8;
+  color: #ffe7a9;
+  border: 1px solid #e9b677;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  line-height: 23px;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+#mapZoom button:disabled span {
+  color: #7d6a52;
+  border-color: #7d6a52;
+}
+#radar {
+  touch-action: none;
+}
+.duel :is(#expand, #resize, #mapZoom) {
   display: none;
 }
 body #bearing,

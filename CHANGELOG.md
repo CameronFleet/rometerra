@@ -1,5 +1,10 @@
 # Via Sacra · 18 December 2026
 
+## Round 11.1 · Minimap zoom
+
+- The corner minimap zooms between a close-up of the street and a wide district view. Pinch it, scroll or trackpad-pinch over it, or use the + and − pill under its frame beside the cog. The scale eases, stays centred on Lucius and is remembered in the save, separately from the corner resize. Shop stalls drop out when zoomed far out so story and job marks stay readable. Dots, story icons, the goal ring and tap-to-walk work at every zoom, and a pinch never counts as a tap.
+- The resize arrow in the lower-left corner is gone; the corner still drags to resize. The full city map keeps its own zoom. Old saves load at the original scale. `npm run minimap` checks it all in WebKit at iPhone size and on desktop.
+
 ## Round 9 · On the sand
 
 - The map route into the Colosseum now ends clear of the tunnel. A continuous elliptical cavea climbs to the painted upper arcade. Look up from the trapdoors to see the imperial box, spectators, masts and awning. Try the same gesture beneath the oculi, bath vaults and painted ceilings in the [portrait captures](screenshots/round9/).

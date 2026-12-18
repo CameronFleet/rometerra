@@ -4,7 +4,7 @@ import { replaceSave } from './game.js'
 import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
 import { laboratory, badge } from './testing.js'
-import { journey, cancelPath, radarWidth, resizeGesture } from './roads.js'
+import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
@@ -310,7 +310,7 @@ document.body.insertAdjacentHTML(
 )
 document.body.insertAdjacentHTML(
   'beforeend',
-  '<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"><span>◢</span></button>',
+  '<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"></button><div id="mapZoom"><button data-z="in" aria-label="Zoom minimap in"><span>+</span></button><button data-z="out" aria-label="Zoom minimap out"><span>−</span></button></div>',
 )
 function sizeMap(n = s.radar) {
   const width = radarWidth(n, innerWidth, innerHeight)
@@ -339,8 +339,73 @@ handle.onlostpointercapture = () => {
   save()
 }
 window.addEventListener('resize', () => sizeMap())
+// Minimap scale, separate from the corner resize: buttons, pinch and wheel set
+// a remembered target, and the loop eases the drawn scale towards it.
+let miniZoom = clampZoom(s.mapZoom ?? 1),
+  zoomSaved
+function zoomLimits(z = clampZoom(s.mapZoom ?? 1)) {
+  for (const b of document.querySelectorAll('#mapZoom button'))
+    b.disabled = b.dataset.z === 'in' ? z >= radarZoom.max - 1e-6 : z <= radarZoom.min + 1e-6
+}
+mini.zoom = miniZoom
+zoomLimits()
+function zoomMap(f) {
+  const z = clampZoom((s.mapZoom ?? 1) * f)
+  if (z === (s.mapZoom ?? 1)) return
+  s.mapZoom = z
+  zoomLimits()
+  clearTimeout(zoomSaved)
+  zoomSaved = setTimeout(save, 400)
+}
+for (const b of document.querySelectorAll('#mapZoom button')) {
+  b.onclick = (e) => {
+    e.stopPropagation()
+    zoomMap(b.dataset.z === 'in' ? radarZoom.step : 1 / radarZoom.step)
+  }
+  b.onpointerdown = (e) => e.stopPropagation()
+}
+const radarTouches = new Map()
+let radarGap = 0,
+  radarPinched = 0,
+  pinching = false
+$('#radar').addEventListener('pointerdown', (e) => {
+  radarTouches.set(e.pointerId, [e.clientX, e.clientY])
+  if (radarTouches.size > 1) pinching = true
+  radarGap = 0
+})
+$('#radar').addEventListener('pointermove', (e) => {
+  if (!radarTouches.has(e.pointerId)) return
+  radarTouches.set(e.pointerId, [e.clientX, e.clientY])
+  if (radarTouches.size < 2) return
+  const [a, b] = [...radarTouches.values()],
+    gap = Math.hypot(a[0] - b[0], a[1] - b[1])
+  if (radarGap > 8 && gap > 8) zoomMap(gap / radarGap)
+  radarGap = gap
+})
+for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
+  $('#radar').addEventListener(type, (e) => {
+    radarTouches.delete(e.pointerId)
+    radarGap = 0
+    // A pinch stays a pinch until the last finger lifts, however long it rests.
+    if (pinching && !radarTouches.size) {
+      pinching = false
+      radarPinched = performance.now()
+    }
+  })
+$('#radar').addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+    zoomMap(Math.exp(-Math.max(-120, Math.min(120, dy)) * (e.ctrlKey ? 0.012 : 0.0028)))
+  },
+  { passive: false },
+)
 $('#radar').onclick = (e) => {
   if (!mini.mapView || grip) return
+  // The lifting finger of a pinch shouldn't count as a tap to walk.
+  if (pinching || performance.now() - radarPinched < 450) return
   const n = mapTarget(mini, e)
   const ripple = document.createElement('i')
   ripple.id = 'radarTouch'
@@ -1204,7 +1269,7 @@ function menu(name) {
         btn('Skill editor', 'levels') +
         '</div></details>' +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -2531,7 +2596,13 @@ function loop(t) {
     }
   }
   const id = $('#labels button')?.dataset.go || task(s)[0],
-    hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160)].join()
+    target = clampZoom(s.mapZoom ?? 1)
+  if (miniZoom !== target) {
+    miniZoom += (target - miniZoom) * (document.body.classList.contains('still') ? 1 : 0.22)
+    if (Math.abs(target - miniZoom) < 0.004) miniZoom = target
+  }
+  mini.zoom = miniZoom
+  const hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160), miniZoom].join()
   if (hash !== mapState) {
     draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
     mapState = hash
