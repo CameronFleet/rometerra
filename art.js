@@ -2140,6 +2140,7 @@ export function city(scene) {
     }
   }
   for (const zone of zones) {
+    if(zone.street)continue
     const g = new T.Group()
     g.position.set(zone.x, 0, zone.z - 6)
     for (const x of [-3, 3]) box(x, 2.1, 0, 0.13, 4.2, 0.13, wood)

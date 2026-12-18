@@ -1,0 +1,69 @@
+{
+  "version": 2,
+  "posts": [],
+  "bank": {},
+  "survey": [],
+  "atlas": 8,
+  "masonry": 2,
+  "helped": 0,
+  "asses": 0,
+  "played": 0,
+  "tips": 0,
+  "size": "M",
+  "motion": "auto",
+  "volume": 65,
+  "cityScale": 5,
+  "bath": {
+    "step": 0,
+    "inside": false,
+    "x": 0,
+    "z": 1
+  },
+  "heard": [],
+  "watch": {
+    "index": 0,
+    "turns": 0,
+    "trust": 0,
+    "decisions": [],
+    "board": null
+  },
+  "x": 0,
+  "z": 3,
+  "gold": 12,
+  "bag": {},
+  "xp": {
+    "Brawling": 0,
+    "Streetwise": 0,
+    "Scribing": 0,
+    "Weaving": 0,
+    "Medicine": 0,
+    "Harvest": 0,
+    "Cooking": 0,
+    "Pottery": 0,
+    "Oratory": 0
+  },
+  "gear": [],
+  "kit": {
+    "owned": [
+      "linen",
+      "tunic"
+    ],
+    "weapon": "linen",
+    "armour": "tunic",
+    "fallen": {},
+    "wins": 0
+  },
+  "running": true,
+  "pin": "",
+  "meal": 0,
+  "laurel": 0,
+  "step": 0,
+  "choice": "",
+  "side": {
+    "nia": 0,
+    "rufus": 0
+  },
+  "orders": 0,
+  "track": "watch",
+  "sound": true
+}

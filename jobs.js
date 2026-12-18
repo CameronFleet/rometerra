@@ -1,0 +1,46 @@
+// Each parcel is carried in the job record. It cannot be sold, lost or dropped.
+export const jobs = {
+  vendor: [
+    'A basket of figs',
+    'flavia',
+    'Take these ripe figs to Flavia before the heat spoils them.',
+    'Cooking',
+    1,
+  ],
+  praetor: ['Under seal', 'eques', 'Carry my sealed tax roll to Numerius across the Forum.', 'Scribing', 2],
+  eques: [
+    'A line of credit',
+    'titus',
+    'Tell Titus I will cover the cost of his next cartload.',
+    'Oratory',
+    2,
+  ],
+  priest: ['Temple linen', 'vendor', 'Return the folded altar cloth to Prima for mending.', 'Weaving', 2],
+  porter: [
+    'The unmarked jar',
+    'nia',
+    'Stow this amphora with Nia at the landing. Keep it upright.',
+    'Streetwise',
+    2,
+  ],
+  runner: ['Fire the kiln', 'gaius', 'Bring Gaius the order for six new lamps.', 'Pottery', 2],
+  vestal: ['Sacred flour', 'livia', 'Take the spelt to Livia to grind for the offerings.', 'Harvest', 3],
+  veteran: ['Sore feet', 'priest', 'Aulus has blisters again. Bring him this pot of salve.', 'Medicine', 3],
+}
+export function available(s, id) {
+  return Object.hasOwn(jobs, id) && !s.errand && !(s.rests[id] > s.played)
+}
+export function accept(s, id) {
+  if (!available(s, id)) return false
+  s.errand = id
+  return true
+}
+export function deliver(s, id) {
+  const j = jobs[s.errand]
+  if (!j || j[1] !== id) return false
+  s.gold += j[4]
+  s.xp[j[3]] += 6
+  s.rests[s.errand] = s.played + 90
+  s.errand = ''
+  return j[0] + ' · +' + j[4] + ' d · +6 ' + j[3] + ' XP'
+}

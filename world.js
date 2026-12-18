@@ -390,7 +390,7 @@ export const turf = zones.flatMap((area, i) =>
     key: i * 2 + j,
   })),
 )
-export const zoneAt = (p) => zones.find((z) => Math.hypot(z.x - p.x, z.z - p.z) < 20)
+export const zoneAt = (p) => zones.find((z) => !z.street && Math.hypot(z.x - p.x, z.z - p.z) < 20)
 const landmarks = {
   saturn: 2.1,
   capitol: 3.55,
@@ -1010,4 +1010,25 @@ export function route(start, dest, yaw = 0.39) {
       }
   }
   return null
+}
+
+// Small street encounters use existing paving, without reserving a new arena
+// or displacing any of the old lots. Append to preserve saved purse keys.
+for (const [name, x, z, level, role, model] of [
+  ['Forum steps', -6, 8, 1, 'Cutpurse', 'porter'],
+  ['Via Sacra', 6, 9, 2, 'Street thug', 'fuller'],
+  ['Amphora yard', -152, 72, 1, 'Quay thief', 'porter'],
+  ['Subura lanes', 70, -10, 3, 'Street thug', 'fuller'],
+  ['Velabrum', -90, 28, 4, 'Fence', 'porter'],
+  ['Market gardens', -6, 50, 1, 'Fig thief', 'fuller'],
+]) {
+  const area = { name, x, z, level, role, model, side: level % 2, street: true }
+  zones.push(area)
+  for (const sign of [-1, 1])
+    turf.push({
+      ...area,
+      ...nearest({ x: x + sign * 3, z: z + sign }),
+      level: level + Number(sign > 0),
+      key: turf.length,
+    })
 }

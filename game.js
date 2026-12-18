@@ -1,4 +1,5 @@
-import { newKit, validKit } from './kit.js'
+import { jobs } from './jobs.js'
+import { equipment, newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
 import { sites, walkable, residents, nearest } from './world.js'
 export const items = {
@@ -69,6 +70,10 @@ export const skills = {
 export function fresh() {
   return {
     version: 2,
+    ground: [],
+    serial: 0,
+    errand: '',
+    rests: {},
     posts: [],
     bank: {},
     survey: [],
@@ -118,6 +123,39 @@ export function restore(raw, fallback = fresh()) {
         s.z = 3
       }
     }
+    s.ground ??= []
+    s.serial ??= 0
+    s.errand ??= ''
+    s.rests ??= {}
+    if (
+      !count(s.serial) ||
+      !Array.isArray(s.ground) ||
+      s.ground.length > 40 ||
+      new Set(s.ground.map((q) => q.id)).size !== s.ground.length ||
+      !s.ground.every(
+        ({ id, k, n, x, z, at }) =>
+          count(id) &&
+          id <= s.serial &&
+          Number.isInteger(x) &&
+          Number.isInteger(z) &&
+          walkable(x, z) &&
+          count(at) &&
+          at <= s.played &&
+          count(n) &&
+          n > 0 &&
+          typeof k === 'string' &&
+          (k === 'coin' ||
+            Object.hasOwn(items, k) ||
+            ((Object.hasOwn(upgrades, k) || Object.hasOwn(equipment, k)) && n === 1)),
+      ) ||
+      typeof s.errand !== 'string' ||
+      (s.errand && !Object.hasOwn(jobs, s.errand)) ||
+      typeof s.rests !== 'object' ||
+      Array.isArray(s.rests) ||
+      !Object.entries(s.rests).every(([k, v]) => Object.hasOwn(jobs, k) && count(v))
+    )
+      return fallback
+    s.ground = s.ground.filter((q) => s.played - q.at < 1800)
     if (s.heard === undefined) {
       s.heard = []
       // A neighbour now occupies a formerly open save tile.
@@ -611,4 +649,18 @@ export function visitHome(s, name) {
     return 'The patron pays 52 denarii'
   }
   return false
+}
+
+export function progress(xp) {
+  const lv = level(xp),
+    base = 20 * (lv - 1) ** 2,
+    next = 20 * lv ** 2
+  return { lv, next, left: next - xp, ratio: (xp - base) / (next - base) }
+}
+export const promotions = (before, after) =>
+  Object.keys(skills).filter((k) => level(after[k]) > level(before[k]))
+export function destination(s) {
+  if (s.errand) return sites[jobs[s.errand][1]]
+  const t = task(s)
+  return sites[nextSupply(s, t[5] || {})?.[0] || t[0]]
 }

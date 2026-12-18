@@ -923,3 +923,86 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
   margin: 6px 0 10px;
   text-align: center;
 }
+
+/* Hammered bosses. A cold rim marks damage taken. */
+:is(#turf, #street) em.splat {
+  background: #a52b21;
+  font: 800 21px/36px system-ui;
+  clip-path: none;
+  border: 3px solid #ffb061;
+  border-radius: 44% 44% 52% 52%;
+  box-shadow:
+    0 0 0 2px #421613,
+    0 4px 8px #220d104d,
+    inset 0 0 0 2px #681921;
+  text-shadow: 0 1px 2px #2f1214;
+  animation: blow 1.24s both;
+}
+:is(#turf, #street) em.splat:is(.block, .miss) {
+  background: #42576b;
+  border-color: #c2d5e7;
+  box-shadow:
+    0 0 0 2px #1e2a36,
+    0 4px 8px #220d104d,
+    inset 0 0 0 2px #293c4e;
+}
+:is(#turf, #street) em.splat.block {
+  border-radius: 6px 6px 48% 48%;
+  background: #0c6670;
+}
+:is(#turf, #street) em.splat.taken {
+  border-color: white;
+  outline: 2px solid #3d2433;
+}
+.splat small {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  bottom: -10px;
+  padding: 1px 5px;
+  background: #1d2b38;
+  color: white;
+  border: 1px solid #c1cede;
+  font: 800 10px/12px system-ui;
+  letter-spacing: 1px;
+  border-radius: 4px;
+}
+:is(#turf, #street) em.splat.max {
+  color: #fff6ba;
+  background: #961631;
+  border-color: #ffda60;
+  box-shadow:
+    0 0 0 2px #7d2814,
+    0 0 13px 4px #ffbc35,
+    inset 0 0 0 2px #e94d20;
+  font-size: 24px;
+}
+.splat.max small {
+  background: #ffda60;
+  border-color: #791e13;
+  color: #5e1609;
+  text-shadow: none;
+}
+@keyframes blow {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  10% {
+    opacity: 1;
+    scale: 1.24;
+  }
+  23%,
+  78% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 -5px;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -22px;
+  }
+}
+.still :is(#street, #turf) em.splat {
+  animation: none !important;
+}

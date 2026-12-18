@@ -1,7 +1,9 @@
-import { items, upgrades, money, coins } from './game.js'
+import { mission } from './chronicle.js'
+import { nearest } from './world.js'
+import { items, upgrades, money, coins, pay, task } from './game.js'
 import { slots, equipment } from './kit.js'
 import { icon } from './icons.js'
-export const stackable = (k) => !['kit', 'vase', 'feast', 'sail'].includes(k)
+export const stackable = (k) => !equipment[k] && !upgrades[k] && !['kit', 'vase', 'feast', 'sail'].includes(k)
 export const title = (k) => items[k]?.[0] || upgrades[k]?.[0] || equipment[k]?.name || 'Coin purse'
 export const glyph = (k) =>
   icon(
@@ -70,7 +72,7 @@ export function grid(s, btn) {
       const k = list[i]
       if (!k) return '<i></i>'
       const worn = equipment[k] && s.kit[equipment[k].slot] === k
-      const n = k === 'coin' ? s.gold || s.asses : stackable(k) ? s.bag[k] : 1
+      const n = k === 'coin' ? money(s) : stackable(k) ? s.bag[k] : 1
       return (
         '<button class="' +
         (worn ? 'worn' : '') +
@@ -85,7 +87,7 @@ export function grid(s, btn) {
         '</button>'
       )
     }).join('') +
-    '</div><small>Hold to examine · ✓ worn · Excess goes to the bank</small><div class="actions">' +
+    '</div><small>Hold for actions · ✓ worn · Excess goes to the bank</small><div class="actions">' +
     btn('Eat', 'snack', true) +
     btn(s.pin ? title(s.pin) : 'Use', 'use') +
     btn('Bank · ' + (Object.keys(s.bank).length + (s.kit.stored?.length || 0)), 'go argent') +
@@ -183,4 +185,50 @@ export function doll(s, f, btn) {
     btn('Visit Titus', 'go titus') +
     '</div>'
   )
+}
+
+export function expire(s) {
+  while (s.ground.length > 40 || s.played - s.ground[0]?.at >= 1800) s.ground.shift()
+}
+export const quantity = (s, k) => (k === 'coin' ? money(s) : stackable(k) ? s.bag[k] : 1)
+export function discard(s, p, k, all = false) {
+  if (!contents(s).includes(k)) return
+  const n = all ? quantity(s, k) : 1,
+    gear = equipment[k]
+  if (k === 'coin') pay(s, -n)
+  else if (gear) {
+    if (s.kit[gear.slot] === k) s.kit[gear.slot] = ''
+    s.kit.owned.splice(s.kit.owned.indexOf(k), 1)
+  } else if (upgrades[k]) s.gear.splice(s.gear.indexOf(k), 1)
+  else {
+    const reserved = Math.max(task(s)[5]?.[k] || 0, mission(s)?.need?.[k] || 0)
+    if (s.bag[k] - n < reserved) return
+    if (!(s.bag[k] -= n)) delete s.bag[k]
+  }
+  const { x, z } = nearest({ x: Math.round(p.x), z: Math.round(p.z) })
+  expire(s)
+  const i = stackable(k) ? s.ground.findIndex((q) => q.x === x && q.z === z && q.k === k) : -1
+  const q = i < 0 ? { x, z, k, n: 0, id: ++s.serial } : s.ground.splice(i, 1)[0]
+  q.n += n
+  q.at = s.played
+  s.ground.push(q)
+  expire(s)
+  return q
+}
+export function pickup(s, id, n) {
+  expire(s)
+  const q = s.ground.find((v) => v.id === id)
+  if (!q) return false
+  const { k } = q,
+    keys = contents(s)
+  if (keys.length >= 30 && !(stackable(k) && keys.includes(k))) return false
+  n = Math.min(q.n, n ?? q.n)
+  if (k === 'coin') pay(s, n)
+  else if (equipment[k] || upgrades[k]) {
+    const list = equipment[k] ? s.kit.owned : s.gear
+    if (list.includes(k)) return false
+    list.push(k)
+  } else s.bag[k] = (s.bag[k] || 0) + n
+  if (!(q.n -= n)) s.ground.splice(s.ground.indexOf(q), 1)
+  return true
 }

@@ -134,19 +134,21 @@ const prizes = [
   ['trident', 'imperial'],
   ['eagle', 'imperial'],
 ]
-export const lootNames = (i) => prizes[i].map((id) => equipment[id].name).join(' · ')
+export const lootNames = (i) => (prizes[i] || prizes[0]).map((id) => equipment[id].name).join(' · ')
 export function drop(k, e, random = Math.random) {
   const zone = Math.floor(e.key / 2)
   const ladder = [0, 3, 1, 4, 2, 5, 6, 7, 8, 9, 10, 11]
-  const tier = ladder.indexOf(zone)
+  const tier = e.street ? 0 : ladder.indexOf(zone)
   const roll = random()
   const rare = roll < 0.08
   const pool = prizes[ladder[Math.min(ladder.length - 1, tier + Number(rare))]]
-  const item = rare || roll < 0.4 || !k.wins ? pool[Math.floor(pool.length * random())] : ''
+  const item =
+    rare || roll < (e.street ? 0.14 : 0.4) || !k.wins ? pool[Math.floor(pool.length * random())] : ''
   k.wins++
   k.fallen[e.key] = {
     item,
-    bread: k.wins <= 2,
+    bread: k.wins <= 2 || (!!e.street && roll > 0.44 && roll < 0.59),
+    shot: !!e.street && roll >= 0.59 && roll < 0.72,
     coins: 1 + Math.floor(random() * 3) + tier * 2,
     rarity: rare ? 'Rare' : item ? 'Uncommon' : 'Common',
   }
@@ -155,6 +157,7 @@ export function collect(s, e, now = Date.now()) {
   const k = s.kit,
     d = k.fallen[e.key]
   if (!d || d.rest) return false
+  if (d.shot === true) s.bag.glandes = (s.bag.glandes || 0) + 4
   if (d.item === 'sling') s.bag.glandes = (s.bag.glandes || 0) + 12
   if (d.bread === true) s.bag.bread = (s.bag.bread || 0) + 1
   let coins = d.coins

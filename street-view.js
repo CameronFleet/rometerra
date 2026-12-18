@@ -1,3 +1,4 @@
+import { splat } from './impact.js'
 import { interval, gangs, challenge, tick, healItem, eat, fighter, approach } from './brawl.js'
 import { route, distance, nearest } from './world.js'
 import { items } from './game.js'
@@ -115,16 +116,9 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     if (clock < interval) return
     clock -= interval
     const events = tick(s, p, moving ? -1 : target)
-    for (const { from, to, damage } of events) {
-      const el = document.createElement('em')
-      el.className = damage ? 'hit' : 'miss'
-      el.textContent = damage
-      el.dataset.to = to
-      if (layer.querySelector('em[data-to="' + to + '"]')) el.style.marginLeft = '30px'
-      layer.append(el)
-      el.onanimationend = () => el.remove()
+    for (const { from, to, damage, kind } of events) {
       const delay = view.blow(from, to, damage, !(b.foes[to] || b).hp)
-      el.style.animationDelay = delay + 'ms'
+      splat(layer, to, damage, kind, delay)
       setTimeout(() => sound(damage ? 'hit' : 'miss'), delay)
       if (from === -1 && damage)
         message.textContent = 'Brawling +' + damage + ' XP · ' + s.xp.Brawling + ' XP earned'

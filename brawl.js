@@ -7,11 +7,17 @@ export const interval = 0.6
 export const gangs = ['Clodius’s gang', 'Milo’s gang']
 
 // Each contestant rolls separately. Defender wins ties. Successful hits start at one.
-export function strike(attacker, defender, random = Math.random) {
+export function strike(attacker, defender, random = Math.random, result = {}) {
+  result.kind = 'miss'
   const roll = (n) => Math.floor(random() * n)
   if (roll(attacker.accuracy) <= roll(defender.defence)) return 0
-  if (defender.block && roll(100) < defender.block) return 0
-  return 1 + roll(attacker.hit)
+  if (defender.block && roll(100) < defender.block) {
+    result.kind = 'block'
+    return 0
+  }
+  const damage = 1 + roll(attacker.hit)
+  result.kind = damage === attacker.hit ? 'max' : 'hit'
+  return damage
 }
 
 export function fighter(s) {
@@ -35,9 +41,9 @@ export function fighter(s) {
 
 // Spend a cast bullet on release, hit or miss. With an empty pouch a slinger
 // can still fight with pebbles. The pilum's slower cycle includes rearming.
-export function swing(s, hero, rival, random) {
+export function swing(s, hero, rival, random, result) {
   if (s.kit.weapon === 'sling' && s.bag.glandes && !--s.bag.glandes) delete s.bag.glandes
-  return strike(hero, rival, random)
+  return strike(hero, rival, random, result)
 }
 
 // The paving grid also defines walls. Reject a shot through a closed corner
@@ -137,21 +143,23 @@ export function tick(s, p, target, random = Math.random) {
   const e = b.foes[target]
   if (b.cooldown > 0) b.cooldown--
   if (e?.hp && inReach(p, e, hero.reach) && !b.cooldown) {
-    const damage = Math.min(e.hp, swing(s, hero, opponent(s, e), random))
+    const outcome = {}
+    const damage = Math.min(e.hp, swing(s, hero, opponent(s, e), random, outcome))
     e.hp -= damage
     s.xp.Brawling += damage
     b.cooldown = hero.speed
-    events.push({ from: -1, to: target, damage })
+    events.push({ ...outcome, from: -1, to: target, damage })
   }
   b.foes.forEach((enemy, i) => {
     // The targeted rival can answer a ranged attack by throwing stones.
     if (!enemy.hp || !b.hp || !inReach(p, enemy, i === target ? Math.max(hero.reach, 1.6) : 1.6)) return
     if (--enemy.cooldown > 0) return
     const rival = opponent(s, enemy)
-    const damage = Math.min(b.hp, strike(rival, hero, random))
+    const outcome = {}
+    const damage = Math.min(b.hp, strike(rival, hero, random, outcome))
     b.hp -= damage
     enemy.cooldown = rival.speed
-    events.push({ from: i, to: -1, damage })
+    events.push({ ...outcome, from: i, to: -1, damage })
   })
   return events
 }

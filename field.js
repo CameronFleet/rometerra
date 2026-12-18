@@ -1,3 +1,4 @@
+import { splat } from './impact.js'
 import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
 import { strike, swing, inReach, fighter, interval, gangs, approach } from './brawl.js'
@@ -82,17 +83,16 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   }
   function blow(b, attack) {
     const target = attack ? b.foe : b
-    const dmg = Math.min(target.hp, attack ? swing(s, fighter(s), b.foe) : strike(b.foe, b.you))
+    const roll = {}
+    const dmg = Math.min(
+      target.hp,
+      attack ? swing(s, fighter(s), b.foe, Math.random, roll) : strike(b.foe, b.you, Math.random, roll),
+    )
     target.hp -= dmg
     const delay = view.punch(b.e.key, attack, dmg, !target.hp)
-    const tag = document.createElement('em')
-    tag.className = dmg ? '' : 'miss'
-    tag.textContent = dmg
+    const tag = splat(layer, attack ? b.e.key : -1, dmg, roll.kind, delay)
     tag.victim = attack ? b.e : p
     tag.other = attack ? p : b.e
-    layer.append(tag)
-    tag.style.animationDelay = delay + 'ms'
-    setTimeout(() => tag.remove(), 1000 + delay)
     setTimeout(() => sound(dmg ? 'hit' : 'miss'), delay)
     if (attack) s.xp.Brawling += dmg * 2
     if (!b.foe.hp) {
@@ -188,7 +188,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
                 ' +' +
                 (gear.defence || gear.hit || gear.max || gear.accuracy) +
                 (gear.defence ? ' def' : gear.max ? ' HP' : gear.hit ? ' hit' : ' acc')
-            : d.coins + (d.coins === 1 ? ' denarius' : ' denarii') + (d.bread ? ' · Loaf' : ' · Take'),
+            : d.coins +
+                (d.coins === 1 ? ' denarius' : ' denarii') +
+                (d.bread ? ' · Loaf' : d.shot ? ' · Shot' : ' · Take'),
           null,
           'mark purse ' + d.rarity,
         )
