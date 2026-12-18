@@ -99,38 +99,77 @@ export function globalPoint(o, u, v) {
 }
 export function shapeOf(o) {
   const [draw, w, d] = pattern(o)
-  const blocks = []
+  // Rasterise the same geometry the player sees. Both sides of an
+  // entrance, interior colonnades and furniture contribute footprints.
+  // The rotated lot is a broad phase only, never an invisible perimeter.
+  const sx = o.w / w,
+    sz = o.d / d
+  const sy = Math.min(1.22, Math.max(0.77, Math.sqrt(sx * sz)))
+  const size = Math.ceil(Math.hypot(o.w, o.d) / 2 + 1),
+    width = 2 * size + 1
+  const grid = new Uint8Array(width * width)
+  const cos = Math.cos(o.yaw),
+    sin = Math.sin(o.yaw)
+  const index = (x, z) => x + size + (z + size) * width
   const skip = () => {}
-  draw(
-    {
-      box: skip,
-      wedge: skip,
-      cyl: skip,
-      rock: skip,
-      statue: skip,
-      leaf: [1, 2, 3, 4],
-      block: (x, z, a, b) => blocks.push([(x * o.w) / w, (z * o.d) / d, (a * o.w) / w, (b * o.d) / d]),
-    },
-    o.style,
-    w,
-    d,
-    false,
-  )
-  return (x, z) => {
-    const [a, b] = local(o, x, z),
-      u = Math.abs(a),
-      v = Math.abs(b)
-    if (u > o.w / 2 + 0.6 || v > o.d / 2 + 0.6) return false
-    if (o.style === 'colosseum' || o.style === 'castrense') {
-      const arena = o.style === 'colosseum'
-      const x = (a * w) / o.w,
-        z = (b * d) / o.d
-      if (Math.abs(x) < 2.14 && z > 0) return false
-      const sand = Math.hypot(x / (arena ? 25.75 : 8.17), z / (arena ? 17.73 : 12.62))
-      return sand >= 1 && Math.hypot((2 * x) / w, (2 * z) / d) <= 1.01
+  function footprint(u, v, a, b, angle = 0, round = false) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle)
+    // Orient in the architect's coordinates first. The lot's anisotropic
+    // scale and global yaw are applied after that, just as in the renderer.
+    const ux = (c * cos) / sx - (s * sin) / sz,
+      uz = (-c * sin) / sx - (s * cos) / sz
+    const vx = (s * cos) / sx + (c * sin) / sz,
+      vz = (-s * sin) / sx + (c * cos) / sz
+    const pu = a + 0.42 * Math.hypot(ux, uz),
+      pv = b + 0.42 * Math.hypot(vx, vz)
+    const X = u * sx * cos + v * sz * sin,
+      Z = -u * sx * sin + v * sz * cos
+    const dx = pu * Math.abs(c * sx * cos - s * sz * sin) + pv * Math.abs(s * sx * cos + c * sz * sin)
+    const dz = pu * Math.abs(c * sx * sin + s * sz * cos) + pv * Math.abs(c * sz * cos - s * sx * sin)
+    for (let x = Math.max(-size, Math.ceil(X - dx)); x <= Math.min(size, X + dx); x++)
+      for (let z = Math.max(-size, Math.ceil(Z - dz)); z <= Math.min(size, Z + dz); z++) {
+        const A = ((x - X) * ux + (z - Z) * uz) / pu
+        const B = ((x - X) * vx + (z - Z) * vz) / pv
+        if (round ? A * A + B * B <= 1 : Math.abs(A) <= 1 && Math.abs(B) <= 1) grid[index(x, z)] = 1
+      }
+  }
+  const intersects = (y, h) => (y - h * 0.5) * sy < 2.08 && (y + h * 0.5) * sy > 0.37
+  function box(x, y, z, a, h, b, color, roll = 0, angle = 0) {
+    if (intersects(y, h)) footprint(x, z, a / 2, b / 2, angle)
+  }
+  function cyl(x, y, z, r, h, color, n, ratio = 1, roll = 0, angle = 0, pitch = 0) {
+    if (intersects(y, h)) {
+      if (pitch) footprint(x, z, r, h / 2, angle)
+      else footprint(x, z, r, r, 0, true)
     }
-    if (u < 2.25 && b >= -2) return false
-    if (Math.abs(u - o.w / 2) < 1 || Math.abs(v - o.d / 2) < 1) return true
-    return blocks.some(([cx, cz, w, d]) => Math.abs(a - cx) < w / 2 + 0.25 && Math.abs(b - cz) < d / 2 + 0.25)
+  }
+  const kit = {
+    box,
+    cyl,
+    statue: (x, y, z, h) => {
+      if (y * sy < 2.08) footprint(x, z, 0.18 * h, 0.18 * h)
+    },
+    rock: skip,
+    leaf: [1, 2, 3, 4],
+    block: skip,
+    wedge: skip,
+  }
+  for (const front of [false, true]) draw(kit, o.style, w, d, front)
+  return (x, z) => {
+    const dx = Math.round(x - o.x),
+      dz = Math.round(z - o.z)
+    if (Math.abs(dx) > size || Math.abs(dz) > size) return false
+    if (grid[index(dx, dz)]) return true
+    if (o.style === 'colosseum' || o.style === 'castrense') {
+      const [a, b] = local(o, x, z)
+      const arena = o.style === 'colosseum'
+      const u = a / sx,
+        v = b / sz
+      if (Math.abs(u) < 2.14 && v > 0) return false
+      const sand = Math.hypot(u / (arena ? 25.75 : 8.17), v / (arena ? 17.73 : 12.62))
+      return sand >= 1 && Math.hypot((2 * u) / w, (2 * v) / d) <= 1.01
+    }
+    return false
   }
 }
