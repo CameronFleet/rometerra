@@ -32,7 +32,7 @@ export function draw(k, kind, w, d, front) {
       z = rz * Math.cos(t)
     const dx = rx * Math.cos(t),
       dz = rz * Math.sin(t)
-    return frame(x * Math.cos(m), z * Math.cos(m), Math.atan2(-dz, dx), 2 * Math.sin(m) * Math.hypot(dx, dz))
+    return frame(x * Math.cos(m), z * Math.cos(m), Math.atan2(dz, dx), 2 * Math.sin(m) * Math.hypot(dx, dz))
   }
   function column(x, z, y, h, r, color) {
     cyl(x, y + 0.22, z, r * 1.44, 0.44, ivory, 8)
@@ -76,27 +76,37 @@ export function draw(k, kind, w, d, front) {
       )
     }
   }
-  // Trim only the inner ends of the two wedges beside the entrance.
-  function seatingBay(rx, rz, i, n) {
-    const f = oval(rx, rz, i, n)
-    if (i !== 1 && i !== n - 1) return f
-    const cut = Math.max(
-      0,
-      (2.6 + Math.abs(Math.sin(f.a)) - Math.abs(f.X(0, 0))) / Math.cos(f.a) + f.span / 2 + 0.2,
+  // Identical angular boundaries on both sides of every joint. The entry
+  // cut is measured across x, so even the innermost row clears the passage.
+  function arcBand(i, n, x, z, X, Z, y, h, color, portal = false) {
+    function point(j, rx, rz) {
+      const a = (tau * j) / n
+      let u = rx * Math.sin(a)
+      if (portal && (j === 0.5 || j === n - 0.5)) u = Math.sign(u) * 2.65
+      return [u, rz * Math.cos(a)]
+    }
+    k.wedge(
+      [point(i - 0.5, x, z), point(i + 0.5, x, z), point(i + 0.5, X, Z), point(i - 0.5, X, Z)],
+      y,
+      h,
+      color,
     )
-    const u = ((i === 1 ? 1 : -1) * cut) / 2
-    return frame(f.X(u, 0), f.Z(u, 0), f.a, f.span - cut)
   }
   function sandFloor(rx, rz, n) {
-    for (let j = 0; j < n; j++) {
-      const t = (2 * j + 1) / n - 1
-      box(0, 0.035, t * rz, 2 * rx * Math.sqrt(1 - t * t), 0.07, (2 * rz) / n + 0.003, sand)
-    }
+    for (let i = 0; i < n; i++) arcBand(i, n, 0.03, 0.03, rx, rz, 0, 0.07, sand)
+    cyl(0, 0.036, 0, 0.04, 0.072, sand, 8)
   }
   function colosseum() {
     const n = 44
     if (!front) {
-      sandFloor(29, 21, 64)
+      sandFloor(27, 19, n)
+      // Flush bronze trapdoors reveal the shadows of the lifts below.
+      for (const s of sides) {
+        box(s * 8, 0.081, -6, 3.6, 0.04, 2.4, bronze)
+        box(s * 8, 0.103, -6, 3.26, 0.013, 2.07, ink)
+        for (let j = -4; j <= 4; j++) box(s * 8 + j * 0.36, 0.12, -6, 0.15, 0.03, 2.1, wood)
+        for (const t of sides) box(s * 8, 0.147, -6 + t * 0.69, 3.35, 0.043, 0.14, gold)
+      }
       // Raked bands in the sand and the white starting marks.
       for (let i = 0; i < n; i++) {
         const track = oval(24, 16, i, n)
@@ -109,40 +119,47 @@ export function draw(k, kind, w, d, front) {
       }
     } else {
       for (const s of sides) {
-        box(s * 2.94, 2.98, 31, 0.74, 5.96, 17, shadow)
-        box(s * 2.84, 1.12, 31, 0.66, 2.24, 17, wine)
+        box(s * 2.94, 2.98, 29.5, 0.74, 5.96, 21, shadow)
+        box(s * 2.84, 1.12, 29.5, 0.66, 2.24, 21, wine)
         for (let j = 0; j < 4; j++) {
           box(s * 2.96, 3, 23 + j * 5, 0.87, 6, 0.62, trim)
           box(s * 2.96, 5.65, 23 + j * 5, 0.96, 0.48, 0.92, ivory)
         }
       }
-      box(0, 6.13, 31, 6, 0.38, 17, wood)
+      box(0, 6.13, 31, 7, 0.38, 18, wood)
     }
     for (let i = 0; i < n; i++) {
       const facing = Math.cos((i * tau) / n) > 0.22
       const f = oval(W - 1.3, D - 1.3, i, n)
       const { b, X, Z, span } = f
       const hue = [red, lapis, sea, wine][Math.floor(i / 2) % 4]
-      // The velarium is rigged in strips between the attic and inner cable.
-      if (front) {
-        for (let j = 0; j < 6; j++) {
-          const g = oval(W - 2 - j * 2.25, D - 2 - j * 2.25, i, n)
-          g.b(
-            0,
-            30.6 - j * 0.45,
-            0,
-            g.span + 0.17,
-            0.13,
-            2.45,
-            i % 2 ? ivory : i % 4 === 0 ? red : saffron,
-            0,
-            -0.197,
-          )
-          g.b(-g.span / 2, 30.72 - j * 0.45, 0, 0.1, 0.11, 2.48, bronze, 0, -0.197)
-          if (j === 5) g.b(0, 27.88, -1, g.span + 0.1, 0.67, 0.13, i % 2 ? trim : hue)
-        }
-      }
       if (facing !== front) continue
+      // Rigging between the mast-heads and the inner cable. Sails to
+      // the west are furled, leaving a view of clear sky from the sand.
+      const raised = i >= 29 && i < 35
+      const sail = i % 2 ? 0xffedbf : i % 4 ? 0xe15e39 : saffron
+      if (!raised) {
+        arcBand(i, n, 34, 24, 43, 32, [27.6, 27.6, 28.7, 28.7], 0.14, sail)
+        arcBand(i, n, 43, 32, 52.7, 40.7, [28.7, 28.7, 31.4, 31.4], 0.14, sail)
+        arcBand(i, n, 34, 24, 34.17, 24.17, 26.84, 0.76, i % 2 ? trim : hue)
+        arcBand(i, n, 33.99, 23.99, 34.18, 24.18, 26.83, 0.14, gold)
+      } else arcBand(i, n, 49, 37, 52.7, 40.7, [30, 30, 31.4, 31.4], 0.28, sail)
+      const angle = (tau * (i - 0.5)) / n
+      const dx = 18.7 * Math.sin(angle),
+        dz = 16.7 * Math.cos(angle)
+      box(
+        43.35 * Math.sin(angle),
+        29.77,
+        32.35 * Math.cos(angle),
+        0.11,
+        0.12,
+        Math.hypot(dx, dz, 4.44),
+        bronze,
+        0,
+        Math.atan2(dx, dz),
+        -Math.atan2(4.44, Math.hypot(dx, dz)),
+      )
+      arcBand(i, n, 33.87, 23.87, 34.03, 24.03, 27.46, 0.22, bronze)
       for (let level = 0; level < 3; level++) {
         const y = level * 7.4
         arch(f, y, 7.12, span * (level ? 0.342 : 0.365), 1.54, level === 1 ? stone : 0xefd3a6)
@@ -179,68 +196,96 @@ export function draw(k, kind, w, d, front) {
       b(-span / 2, 28.75, 0, 0.26, 7.4, 0.26, wood)
       b(-span / 2, 32.53, 0, 0.38, 0.36, 0.38, gold)
       b(-span / 2 + 1, 31.86, 0, 2, 0.93, 0.1, hue)
-      // Continuous entrance tunnel through the southern seating wedge.
-      const wall = seatingBay(27, 19, i, n)
-      if (i !== 0) {
-        wall.b(0, 1.68, 0, wall.span + 0.23, 3.36, 1.06, wine)
-        wall.b(0, 3.32, 0, wall.span + 0.24, 0.34, 1.38, ivory)
-        wall.b(0, 0.43, 0, wall.span + 0.15, 0.75, 1.22, trim)
+      const wall = oval(26.8, 18.8, i, n)
+      if (i) {
+        arcBand(i, n, 26.6, 18.6, 27.8, 19.8, 0, 3.55, wine, true)
+        arcBand(i, n, 26.42, 18.42, 27.8, 19.8, 0, 0.63, trim, true)
+        arcBand(i, n, 26.34, 18.34, 27.85, 19.85, 3.24, 0.38, ivory, true)
+        arcBand(i, n, 26.51, 18.51, 27.8, 19.8, 2.92, 0.16, gold, true)
         if (i % 11 === 0) {
-          wall.b(0, 1.55, -0.68, 3.6, 3.1, 0.25, ink)
-          for (let j = -3; j <= 3; j++) wall.b(j * 0.47, 1.52, -0.88, 0.12, 3.04, 0.17, bronze)
-          for (const s of sides) wall.b(s * 1.87, 1.61, -0.8, 0.34, 3.22, 0.6, trim)
-          wall.b(0, 2.12, -1, 3.64, 0.19, 0.16, gold)
-        } else if (!(i % 2)) roundel(wall, 0, 1.94, -0.83, 0.76, red)
+          wall.b(0, 1.55, -0.44, 3.35, 3.1, 0.25, ink)
+          for (let j = -3; j <= 3; j++) wall.b(j * 0.47, 1.49, -0.66, 0.12, 2.98, 0.16, bronze)
+          for (const s of sides) wall.b(s * 1.68, 1.61, -0.65, 0.34, 3.22, 0.6, trim)
+          wall.b(0, 2.12, -0.78, 3.64, 0.19, 0.16, gold)
+        } else if (!(i % 2)) roundel(wall, 0, 1.77, -0.42, 0.76, red)
       }
-      for (let j = 0; j < 16; j++) {
-        if (!i && j < 4) continue
-        const g = seatingBay(28.15 + j * 1.47, 20.08 + j * 1.17, i, n)
-        const y = 3.66 + j * 1.29,
-          base = i ? 0 : 6
-        g.b(0, (base + y) / 2, 0, g.span + 0.21, y - base, 1.66, j % 5 === 0 ? wine : trim)
-        g.b(0, y, 0, g.span + 0.19, 0.34, 1.74, j % 5 === 0 ? gold : ivory)
-        // Section colours, gaps at the staircases and the imperial box.
-        if (i % 4 !== 2 && (i * 13 + j * 17) % 7 > 0 && (i !== 22 || j > 8)) {
-          for (let a = -1; a <= 1; a++) {
-            if ((a + i + j) % 5 === 0) continue
-            const u = a * g.span * 0.29
-            const cloth = [ivory, lapis, sea, red, trim, rose, saffron][(i * 3 + j + a + 7) % 7]
-            g.b(u, y + 0.56, 0, 0.87, 0.84, 0.69, cloth)
-            g.b(u, y + 1.25, -0.14, 0.59, 0.6, 0.61, (i + j) % 3 ? 0xbc754f : 0x8d4832)
-            g.b(u, y + 1.59, -0.1, 0.67, 0.23, 0.68, a === 0 ? ink : wood)
-          }
+      // Praecinctiones divide the cavea into three banks. Narrow access
+      // stairs and vaulted vomitoria replace the seats in their own bays.
+      for (let j = 0; j < 15; j++) {
+        if (!i && j < 3) continue
+        const rx = 27.8 + j * 1.35,
+          rz = 19.8 + j * 1.08
+        const g = oval(rx + 0.675, rz + 0.54, i, n)
+        const dais = Math.abs(i - 22) <= 1 && j < 5
+        const gate = i % 4 === 0 && j >= 7 && j < 10
+        const stair = i % 4 === 2
+        const y = 3.62 + 1.09 * (dais ? 4 : gate ? 9 : j)
+        const passage = j < 3
+        const base = i ? 0 : 6.32
+        arcBand(
+          i,
+          n,
+          rx,
+          rz,
+          rx + 1.35,
+          rz + 1.08,
+          base,
+          y - base - 0.22,
+          dais || j % 5 === 0 ? wine : 0xcb9365,
+          passage,
+        )
+        arcBand(
+          i,
+          n,
+          rx,
+          rz,
+          rx + 1.35,
+          rz + 1.08,
+          y - 0.22,
+          0.22,
+          stair ? rose : j % 5 === 0 ? gold : ivory,
+          passage,
+        )
+        if (gate && j === 7) {
+          const t = oval(rx, rz, i, n)
+          t.b(0, y - 1.69, -0.09, 3, 3.08, 0.17, ink)
+          for (const s of sides) t.b(1.54 * s, y - 1.64, -0.16, 0.34, 3.02, 0.42, trim)
+          t.b(0, y - 0.18, -0.17, 3.7, 0.34, 0.56, gold)
         }
-        if (i % 4 === 2) {
-          g.b(0, y + 0.21, 0, 1.45, 0.17, 1.77, rose)
-          g.b(0, y - 0.33, -0.89, 1.45, 1, 0.17, rose)
+        if (stair || gate || dais) continue
+        for (let a = -1; a <= 1; a++) {
+          const seed = (i * 17 + j * 31 + a * 11 + 27) % 103
+          if (seed % 7 === 0 || (passage && (i === 1 || i === n - 1) && a !== 0)) continue
+          const u = a * g.span * 0.295
+          g.b(
+            u,
+            y + 0.45,
+            0,
+            0.83,
+            0.86,
+            0.64,
+            [ivory, lapis, sea, red, trim, rose, saffron, ivory][seed % 8],
+          )
+          g.b(u, y + 1.16, -0.1, 0.57, 0.58, 0.56, [0xbc754f, 0x8d4832, 0xe7a674][seed % 3])
+          g.b(u, y + 1.49, -0.06, 0.64, 0.19, 0.62, seed % 3 ? ink : wood)
         }
       }
-      // Marble-framed entrances interrupt the upper banks of seats.
-      if (i % 4 === 0 && i !== 0) {
-        const gate = oval(39, 28.55, i, n)
-        gate.b(0, 14, -0.74, 3.45, 3.98, 2.7, shadow)
-        gate.b(0, 13.94, -2.14, 2.7, 3.88, 0.16, ink)
-        for (const s of sides) {
-          gate.b(s * 1.58, 14, -2.21, 0.47, 4.25, 0.48, ivory)
-          gate.b(s * 1.58, 15.76, -2.3, 0.66, 0.41, 0.62, trim)
-        }
-        gate.b(0, 16.18, -0.97, 4.12, 0.47, 3.38, stone)
-        gate.b(0, 16.61, -0.97, 4.28, 0.41, 3.5, hue)
-        gate.b(0, 16.87, -0.97, 4.44, 0.15, 3.6, gold)
-      }
+      const gallery = oval(49.1, 36.9, i, n)
+      arcBand(i, n, 48.05, 36, 51.4, 39, i ? 0 : 6.32, i ? 19.18 : 12.86, stone)
+      arch(gallery, 19.18, 7.6, gallery.span * 0.365, 1.15, stone)
+      gallery.b(0, 26.97, 0, gallery.span + 0.23, 0.48, 1.98, ivory)
+      gallery.b(0, 26.58, -0.62, gallery.span + 0.18, 0.29, 0.42, gold)
       b(0, 24, -1.08, span + 0.15, 3.75, 0.58, hue)
       b(0, 22.4, -1.48, span + 0.12, 0.25, 0.4, gold)
       if (i === 22) {
-        // Imperial box above the podium
-        wall.b(0, 5.88, 2, 12, 4.95, 4.8, wine)
-        wall.b(0, 8.4, 2, 12.6, 0.37, 5.1, ivory)
         for (const s of sides) {
-          column(s * 5.3, -19, 8.58, 6, 0.47, sea)
-          k.statue(s * 3.8, 8.58, -19.7, 3.5, gold)
+          column(s * 4.45, -20.85, 7.98, 6, 0.47, sea)
+          column(s * 4.45, -23.05, 7.98, 6, 0.47, sea)
+          k.statue(s * 3.2, 7.98, -20.3, 3.5, gold)
         }
-        wall.b(0, 14.82, 2, 13.5, 0.5, 6.1, red)
-        wall.b(0, 14.48, -1, 13.6, 0.25, 0.29, gold)
-        throne(0, 8.6, -20)
+        box(0, 14.26, -22, 12, 0.58, 6, red)
+        box(0, 14, -18.97, 12.1, 0.25, 0.29, gold)
+        throne(0, 7.98, -21)
       }
     }
   }
@@ -260,10 +305,11 @@ export function draw(k, kind, w, d, front) {
         if (i % 4 === 0) k.statue(f.X(0, 1), 0.82, f.Z(0, 1), 4.9, stone)
         else roundel(f, 0, 4.45, 0.93, 1.12, i % 2 ? sea : red)
         for (let j = 0; j < 5; j++) {
-          const g = seatingBay(9.48 + j * 1.29, 13.98 + j * 1.29, i, n)
+          const rx = 8.85 + j * 1.29,
+            rz = 13.35 + j * 1.29
           const h = 2.28 + j * 1.07
-          g.b(0, h / 2, 0, g.span + 0.32, h, 1.64, j === 0 ? wine : shadow)
-          g.b(0, h, 0, g.span + 0.4, 0.23, 1.78, stone)
+          arcBand(i, n, rx, rz, rx + 1.29, rz + 1.29, 0, h, j === 0 ? wine : shadow, true)
+          arcBand(i, n, rx, rz, rx + 1.29, rz + 1.29, h, 0.23, stone, true)
         }
       }
       const angle = ((i - 0.5) * tau) / n
