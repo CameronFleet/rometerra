@@ -306,7 +306,8 @@ export function createView(canvas, state) {
     look.y += elevation(look.x, look.z)
     if (!inside && vista?.ahead) look.z -= vista.ahead
     if (opponent && !inside) {
-      const weight = 0.54 * (1 - T.MathUtils.smoothstep(zoom, 15, 24))
+      const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
+      const weight = (0.54 + 0.4 * landing) * (1 - T.MathUtils.smoothstep(zoom, 15, 24))
       look.x += (opponent.x - p.x) * weight
       look.z += (opponent.z - p.z) * weight
     }
@@ -339,7 +340,10 @@ export function createView(canvas, state) {
     if (inside) {
       rig.resolve(p, eye, ease)
       camera.lookAt(origin)
-    } else camera.lookAt(focus)
+    } else {
+      rig.reset()
+      camera.lookAt(focus)
+    }
     if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.17 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
@@ -479,9 +483,10 @@ export function createView(canvas, state) {
         a.g.traverse((m) => {
           if (m.material) m.material.opacity = d ? Math.min(1, a.fall * 5) : 1
         })
-      a.g.visible = a.shade.visible = (!d || a.fall > 0) && !fight
-      a.ring.visible = a.purse.visible = !!d && !a.fall && !d.rest && !fight
-      if (Math.hypot(p.x - e.x, p.z - e.z) > 32) return
+      const distance = Math.hypot(p.x - e.x, p.z - e.z)
+      a.g.visible = a.shade.visible = (!d || a.fall > 0) && !fight && distance < dist + 94
+      a.ring.visible = a.purse.visible = !!d && !a.fall && !d.rest && !fight && distance < dist + 94
+      if (distance > 32) return
       a.ring.scale.setScalar(1 + 0.1 * Math.sin(t * 4))
       a.purse.rotation.y = t
       if (!a.g.visible) return
@@ -558,11 +563,11 @@ export function createView(canvas, state) {
     punch(i, attack, damage, lethal = false) {
       const a = locals[i]
       if (attack && lethal) finishFrame = { left: 1.2, e: turf[i] }
-      strikePose(attack ? hero : a, attack ? a : hero, damage, lethal)
+      return strikePose(attack ? hero : a, attack ? a : hero, damage, lethal)
     },
     blow(from, to, damage, lethal = false) {
       const who = (i) => (i === -1 ? hero : rivals[state.watch.board.foes[i].side])
-      strikePose(who(from), who(to), damage, lethal)
+      return strikePose(who(from), who(to), damage, lethal)
     },
     dress,
     screen,

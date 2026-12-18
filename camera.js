@@ -150,8 +150,20 @@ export function architectureCamera(cut) {
   const axis = new T.Vector3(),
     from = new T.Vector3(),
     to = new T.Vector3()
-  let previous = 0
+  const requested = new T.Vector3(),
+    lastEye = new T.Vector3()
+  let previous = 0,
+    px,
+    pz,
+    settled = false
   function resolve(p, eye, ease) {
+    if (settled && p.x === px && p.z === pz && requested.distanceToSquared(eye) < 1e-8) {
+      eye.copy(lastEye)
+      return
+    }
+    px = p.x
+    pz = p.z
+    requested.copy(eye)
     for (const o of clipped) o.mesh.material.clippingPlanes[0].constant = 10000
     clipped.clear()
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
@@ -218,7 +230,18 @@ export function architectureCamera(cut) {
       for (const o of near)
         if (first(get(o.mesh), eye) < Infinity) section(o, origin, axis, -0.05 - 0.85 * Math.abs(axis.y))
 
-    return near
+    settled = Math.abs(desired - previous) < 1e-4
+    lastEye.copy(eye)
   }
-  return { resolve, section, buildings }
+  return {
+    resolve,
+    section,
+    buildings,
+    reset() {
+      settled = false
+      previous = 0
+      for (const o of clipped) o.mesh.material.clippingPlanes[0].constant = 10000
+      clipped.clear()
+    },
+  }
 }

@@ -123,8 +123,9 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       if (layer.querySelector('em[data-to="' + to + '"]')) el.style.marginLeft = '30px'
       layer.append(el)
       el.onanimationend = () => el.remove()
-      view.blow(from, to, damage, !(b.foes[to] || b).hp)
-      sound(damage ? 'hit' : 'miss')
+      const delay = view.blow(from, to, damage, !(b.foes[to] || b).hp)
+      el.style.animationDelay = delay + 'ms'
+      setTimeout(() => sound(damage ? 'hit' : 'miss'), delay)
       if (from === -1 && damage)
         message.textContent = 'Brawling +' + damage + ' XP · ' + s.xp.Brawling + ' XP earned'
     }

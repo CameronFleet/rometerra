@@ -41,6 +41,7 @@ export function strikePose(a, b, damage, lethal) {
   b.impact = toss ? -0.43 : -0.14
   b.blocked = !damage
   if (lethal && b.main) b.rise = 1.48
+  return -b.impact * 1000
 }
 
 // Integrate flight in world space. In particular the stone should not swing

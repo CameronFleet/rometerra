@@ -83,15 +83,16 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     const target = attack ? b.foe : b
     const dmg = Math.min(target.hp, attack ? swing(s, fighter(s), b.foe) : strike(b.foe, b.you))
     target.hp -= dmg
-    view.punch(b.e.key, attack, dmg, !target.hp)
+    const delay = view.punch(b.e.key, attack, dmg, !target.hp)
     const tag = document.createElement('em')
     tag.className = dmg ? '' : 'miss'
     tag.textContent = dmg
     tag.victim = attack ? b.e : p
     tag.other = attack ? p : b.e
     layer.append(tag)
-    setTimeout(() => tag.remove(), 1000)
-    sound(dmg ? 'hit' : 'miss')
+    tag.style.animationDelay = delay + 'ms'
+    setTimeout(() => tag.remove(), 1000 + delay)
+    setTimeout(() => sound(dmg ? 'hit' : 'miss'), delay)
     if (attack) s.xp.Brawling += dmg * 2
     if (!b.foe.hp) {
       drop(s.kit, b.e)

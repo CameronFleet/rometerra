@@ -2151,7 +2151,7 @@ function streetLife(scene, lanes) {
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
       a.body.getWorldPosition(loc)
-      a.body.visible = !intercept(loc.x, loc.z)
+      a.body.parent.visible = !intercept(loc.x, loc.z)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
       a.body.rotation.y = 0.26 * Math.sin(u * 0.5)

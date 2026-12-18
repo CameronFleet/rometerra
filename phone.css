@@ -345,7 +345,7 @@ details summary {
     10% 10%,
     34% 13%
   );
-  animation: impact 1s ease-out forwards;
+  animation: impact 1s ease-out both;
   pointer-events: none;
 }
 :is(#street, #turf) .miss {
@@ -353,7 +353,11 @@ details summary {
 }
 @keyframes impact {
   0% {
+    opacity: 0;
     scale: 0.5;
+  }
+  5% {
+    opacity: 1;
   }
   15% {
     scale: 1.2;
@@ -902,7 +906,9 @@ section a {
   font-size: 13px;
   line-height: 1.3;
 }
-body:has(#notice.account[style*="opacity: 1"]) #stamp { top: 37%; }
+body:has(#notice.account[style*='opacity: 1']) #stamp {
+  top: 37%;
+}
 .outfit .stats {
   grid-template-columns: repeat(3, 1fr);
 }
