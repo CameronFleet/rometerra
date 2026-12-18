@@ -47,6 +47,24 @@ function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
     colors.push(c.r, c.g, c.b)
   }
 }
+// Closed radial bay. Adjacent bays share the exact rim points even on an ellipse.
+function wedge(points, y, height, color) {
+  const c = new T.Color(color)
+  const corners = points.map(([x, z], i) => [x, Array.isArray(y) ? y[i] : y, z])
+  const [[x, , z], [u, , v], [a, , b]] = corners
+  if ((u - x) * (b - z) > (v - z) * (a - x)) corners.reverse()
+  const top = corners.map(([x, y, z]) => [x, y + height, z])
+  function face(a, b, c1, d) {
+    pos.push(...a, ...b, ...c1, ...a, ...c1, ...d)
+    for (let i = 0; i < 6; i++) colors.push(c.r, c.g, c.b)
+  }
+  face(...top)
+  face(...corners.slice().reverse())
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4
+    face(corners[i], corners[j], top[j], top[i])
+  }
+}
 const box = (...args) => shape('box', () => new T.BoxGeometry(), ...args)
 const rock = (x, y, z, w, h, d, c, r = 0, angle = 0) =>
   shape('rock', () => new T.DodecahedronGeometry(1), x, y, z, w, h, d, c, r, angle)
@@ -1168,6 +1186,7 @@ function monument(scene, o, cut, picks) {
   const [draw, W, D] = pattern(o)
   const stretch = Math.min(1.22, Math.max(0.77, Math.sqrt((w * d) / (W * D))))
   const kit = {
+    wedge,
     box,
     cyl,
     rock,
@@ -1325,10 +1344,38 @@ function publicHall(g, o, scene, cut, picks) {
   box(0, 6.1, d / 2 + 0.6, 7.7, 0.52, 1.6, trim)
   box(0, h - 0.6, d / 2, w + 1, 0.7, 3, ivory)
   roof(w + 2, d + 3, h)
+  if (!bath) {
+    // A painted timber soffit, with inset rosettes and a continuous entablature.
+    const n = Math.round(w / 4),
+      m = Math.round(d / 4)
+    box(0, h, 0, w, 0.48, d, 0x213b4d)
+    for (let i = 0; i <= n; i++) {
+      const u = (i / n - 0.5) * w
+      box(u, h - 0.47, 0, 0.32, 0.55, d, wood)
+      box(u, h - 0.76, 0, 0.17, 0.05, d, gold)
+      if (i < n)
+        for (let j = 0; j < m; j++) {
+          const x = u + w / n / 2,
+            z = ((j + 0.5) / m - 0.5) * d
+          box(x, h - 0.27, z, w / n - 0.8, 0.12, d / m - 0.8, wine)
+          cyl(x, h - 0.39, z, 0.68, 0.19, trim, 8)
+          cyl(x, h - 0.53, z, 0.42, 0.15, gold, 8)
+        }
+    }
+    for (let i = 0; i <= m; i++) box(0, h - 0.43, (i / m - 0.5) * d, w, 0.53, 0.31, trim)
+    for (const side of [-1, 1]) {
+      const u = side * (w / 2 - 4)
+      box(u, h - 1, 0, 1.86, 1.4, d, accent)
+      box(u, h - 1.6, 0, 2, 0.28, d, trim)
+      for (let z = -d / 2 + 2; z < d / 2; z += 2) box(u, h - 0.89, z, 1.91, 0.68, 0.68, gold, 0, 0, pi / 4)
+      statue(side * 7.8, 0.1, -d / 2 + 1.8, 5.4, 0x52857b)
+    }
+  }
   sign(front, bath ? 'BALNEVM' : k === 'curia' ? 'CVRIA' : 'AEMILIA', 0, 7.5, d / 2 + 0.57, 7.6, 1.58)
   const mesh = batch(front)
   mesh.castShadow = false
   mesh.name = k
+  mesh.userData.hall = o
   picks.push(mesh)
   cut.push({
     g: front,
