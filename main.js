@@ -169,9 +169,12 @@ function celebrate() {
 const health = document.createElement('div')
 health.id = 'health'
 document.body.append(health)
-let inMelee = false
+let inMelee = false,
+  advanceAfter = 0
 function meleeAction() {
   const el = $('#advance')
+  // A thumb reaching for Eat on the last tick must not start a new journey.
+  if (inMelee && !patrol.target) advanceAfter = performance.now() + 450
   inMelee = !!patrol.target
   if (inMelee) {
     el.dataset.act = 'snack'
@@ -494,7 +497,7 @@ function inspectItem(k) {
       (k === 'sling'
         ? ' Uses glandes first, then pebbles.'
         : k === 'pilum'
-          ? ' Throw at range. A fresh shaft is readied between casts.'
+          ? ' Reusable set of throwing spears. Each cast includes four ticks to rearm. No spare ammunition required.'
           : ' Wear in a street fight.')
     : items[k]
       ? items[k][2] + ' ' + purpose(k) + ' Sell to Titus for ' + coins(price(s, k)) + '.'
@@ -1428,6 +1431,7 @@ document.addEventListener('click', (e) => {
   if (e.target === veil) close()
 
   if (!b) return
+  if (b.id === 'advance' && !inMelee && performance.now() < advanceAfter) return
   if (b.id === 'advance' && (path.length || work)) {
     stop()
     save()
