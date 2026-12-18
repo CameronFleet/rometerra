@@ -1,4 +1,13 @@
-# Via Sacra · 17 December 2026
+# Via Sacra · 18 December 2026
+
+## Round 9 · On the sand
+
+- The map route into the Colosseum now ends clear of the tunnel. A continuous elliptical cavea climbs to the painted upper arcade. Look up from the trapdoors to see the imperial box, spectators, masts and awning. Try the same gesture beneath the oculi, bath vaults and painted ceilings in the [portrait captures](screenshots/round9/).
+- Indoor camera rays use the same triangles and terrain displacement as the renderer. When Lucius backs into a wall, a short cut through obstructing masonry leaves the rest of the building in place. The movement grid follows the architecture and the Castrense arena replaces the wall segment through it. The imperial map audit remains at 289/294. Legacy saves on newly occupied tiles move to nearby free floor.
+- Lucius and fighters have jointed limbs. Equipped gear changes the visible model. Stride follows distance travelled, glandes and pila fly in arcs, and blows can trigger a block, recoil, fall and recovery. The cingulum shares a slot with the sagum. The Ludus provides a sling and ammunition. Pila are reusable and take four ticks between throws.
+- The WebKit sweep sampled 5,599 poses in 73 venues and 963 smaller buildings. Independent ray tests found no solid enclosing the camera and no opaque building surface between it and the courier’s chest or head. The samples include wall edges, doorways, the previous arena save position and all four bath rooms. They cannot guarantee every frame of every route. The rig test checked 27 pieces and 2,940 animation frames.
+- All 39 Node tests passed. WebKit completed 96 dispatches in 3,735 moves with accelerated travel, and all twelve rival districts with accelerated combat. Normal-speed mobile tests passed on iPhone 13 and SE layouts in WebKit and Chromium.
+- [Four recordings over local HTTPS](recordings/) and [draw timings](recordings/timing.json) cover the Forum, bath investigation, salt quay and imperial interiors. The arena tour was recorded again after moving the walk destination. A second quay recording checked the foliage fix. Across runs the median interval was 17 ms and the 95th percentile was 20–22 ms. Three measured gaps exceeded 50 ms, with a maximum of 114 ms on reopening the bath. The initial warm-up is excluded and had a gap of up to 315 ms during concurrent testing. The imperial tour peaked at 46 ms. These are Playwright measurements on the Mac, excluding menu time and initial warm-up. Physical iPhone performance remains unverified.
 
 ## Round 8 · Rome of legend
 

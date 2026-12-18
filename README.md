@@ -4,7 +4,7 @@ In this Rome of legend the great buildings of many centuries stand together. The
 
 <img src="screenshots/opening-title.png" width="245" alt="The city on 17 January"> <img src="screenshots/phone-hit.png" width="245" alt="A street encounter"> <img src="screenshots/phone-caldarium.png" width="245" alt="Inside the hot room">
 
-<img src="screenshots/atlas-colosseum.png" width="245" alt="The imperial box and banked seating"> <img src="screenshots/atlas-diocletian.png" width="245" alt="Diocletian’s blue and gold vaults"> <img src="screenshots/atlas-caracalla.png" width="245" alt="The drum of the rotunda at Caracalla">
+<img src="screenshots/round9/arena-level.png" width="245" alt="The imperial box and banked seating"> <img src="screenshots/round9/interior-tepidarium.png" width="245" alt="Diocletian’s blue and gold vaults"> <img src="screenshots/round9/interior-baths.png" width="245" alt="The drum of the rotunda at Caracalla">
 
 ## Play on iPhone
 
@@ -30,7 +30,7 @@ The HTTPS address will have separate storage. Use **Settings → Backup to file*
 
 1. Tap **Begin**, then **Go** to meet Flavia. Follow the missing grain to Livia. **Go** now takes you to each missing ingredient, then to the oven, then to the handover. Check the counts in the quest strip. Gaius needs his own loaf.
 2. For the civil war campaign, tap the quest title and choose **Track dispatches**. Follow **Go** to the messenger and choose **Fight**. Tap a rival or their name and Lucius runs into reach and fights automatically. Tap paving to break off. A nearby rival can still strike until you move clear. A red torch marks Clodius’s gang and an indigo shield marks Milo’s. Drive off both to secure the street.
-3. Each tick lasts 600 ms. Lucius and the red crew strike every three ticks, the indigo crew every four. Each side rolls from zero up to one below its accuracy or defence rating. The attacker must beat the defender. A miss shows **0**. A hit rolls from one to the maximum, capped by remaining health, and earns one Brawling XP per damage dealt. Use spare food or medicine to recover. **Withdraw** pauses for confirmation. Leaving resets the fight. A defeat costs up to ten denarii.
+3. Each tick lasts 600 ms. Lucius strikes every two to four ticks depending on his weapon. The red crew strikes every three ticks and the indigo crew every four. Each side rolls from zero up to one below its accuracy or defence rating. After beating the defence roll, the attacker still has to get past any block from a shield or weapon. A miss or block shows **0**. A hit rolls from one to the maximum, capped by remaining health, and earns one Brawling XP per damage dealt. Use spare food or medicine to recover. **Withdraw** pauses for confirmation. Leaving resets the fight. A defeat costs up to ten denarii.
 4. **Tactics** is a second way through the same encounter. Tap adjacent tiles to move or fight. Brace counters and builds focus. Rally hits nearby rivals. Pay dismisses an opponent. Complete the objective and reach the green exit. Close to pause and tap Play to resume.
 5. On wax tablets, turn pieces until every line joins the central seal. Begin at the edges. **Align piece** solves one fragment. Scribing levels grant free hints.
 6. **Go** follows the next requirement, including training for a locked recipe. Tap a person, workshop, crop or street directly to explore. Use the journal to switch to the grain investigation. Visit Titus to sell goods or buy equipment. Panniers double gathering, sandals speed travel, and wraps and padding help in street encounters.
@@ -38,9 +38,11 @@ The HTTPS address will have separate storage. Use **Settings → Backup to file*
 
 ### Walking through Rome
 
-Drag to orbit or change the camera height. Pinch inward for a rooftop view. **Settings** has a one-handed zoom slider and a camera reset. You can also change text size, reduce motion or adjust volume. Tap Begin or Continue to start the original synthesised score, street ambience and effects. Hold a person, supply, landmark or rival to examine it. Short taps show a pulse. Supported browsers can also vibrate. Touch actions work without vibration on iPhone.
+Drag sideways to orbit. Inside a building, drag up to follow the columns to the ceiling. Drag down again to aim a tap at the floor. Spread two fingers to check your kit up close. Pinch inward outdoors for a rooftop view. **Settings** has a one-handed zoom slider and a camera reset. You can also change text size, reduce motion or adjust volume. Tap Begin or Continue to start the original synthesised score, street ambience and effects. Hold a person, supply, landmark or rival to examine it. Short taps show a pulse. Supported browsers can also vibrate. Touch actions work without vibration on iPhone.
 
 Tap the rectangular minimap or **Settings → Map**. Drag the chart, pinch or use + and −, or hit the house to frame Rome. Tap a pin and confirm a destination, tap open ground to walk, or scroll to the named routes. Choose Places for the current quest and landmarks, People for contacts, Trade for the bank and shops, Supplies for gathering and crafting, Voices for local histories and Rivals for the fighting districts. **Regions** takes you to each of the fourteen neighbourhoods on the coloured plan. **Gates** lists Aurelian entrances. **Index** includes the small numbered monuments, fields and shrines. Zoom in to separate nearby pins. On long trips **Skip ahead** takes you to the final stretch. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
+
+For the arena, use **Map → Places → Colosseum**. Walk forward on the sand until you can see the gold eagle above the imperial box, then drag up about a finger’s width to see the awnings against the sky. In the Pantheon, stand near the centre of the mosaic and drag from the lower half of the screen to just below the minimap. The camera shortens its reach as you look up at the oculus.
 
 Tap the location at top left for Skills and the quest title for the Journal. The three bottom tabs are Inventory, Equipment and Settings. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
 
@@ -77,7 +79,11 @@ Choose **Map → Rivals** or **Equipment → Find rivals**. A name and level app
 
 Tap the purse on the ground to take its contents. The first win guarantees equipment. The first two purses also contain bread. After that, purses have a 60% chance of coins alone, 32% of coins and local kit, and 8% of coins and kit from the next tier, capped at the Aurelian frontier. Duplicates convert to five extra denarii. The opponent returns 30 seconds after collection.
 
-**Equipment** shows Lucius wearing his kit and totals for accuracy, defence, maximum hit and health. Tap a slot to change or remove an item, or **Equip best** to fill each slot. Gear affects free-roam and campaign street fights. Titus sells additional pieces and upgrades. A big gap between the rival’s level and your Brawling skill gives the rival an advantage.
+<img src="screenshots/round9/gear-armour.png" width="245" alt="Mail, greaves and crested galea"> <img src="screenshots/round9/anim-thrust.png" width="245" alt="A gladius thrust at the salt quay"> <img src="screenshots/round9/gear-sling.png" width="245" alt="Leather sling with a lead bullet">
+
+**Equipment** shows what Lucius is wearing, weapon reach and speed, block chance, accuracy, defence, maximum hit and health. A studded cingulum occupies the cape or belt slot. Tap a slot to change or remove an item, or **Equip best** to fill each slot. Gear affects free-roam and campaign street fights. Titus sells additional pieces and upgrades. A big gap between the rival’s level and your Brawling skill gives the rival an advantage.
+
+On a first visit to **Ludus Magnus** you can claim a sling and 24 lead bullets. Lucius uses one per cast, then switches to weaker pebbles. A pilum purchase supplies a reusable set. The four-tick interval includes rearming. Keep a clear line to the target. Rivals can throw stones back. Titus sells ammunition, gear, bread, posca, wine and oil. The herbalist and loom supply salve and linen bands.
 
 ## Progress and saves
 
@@ -112,6 +118,8 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | Command | Checks |
 | --- | --- |
 | `npm test` | Rules, reachability, migration, battle and puzzle outcomes |
+| `npm run round9` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves to [screenshots/round9](screenshots/round9/) or `OUT`. Checks all building cameras, equipment meshes, attack actions, projectile flight and recovery |
+| `npm run armoury` | WebKit Ludus reward, merchant stock, healing and ranged kit |
 | `npm run atlas` | WebKit map pin, grid, examination, drop and undo, equipment, deposits of kit and goods, reload, 25 locations and three index layers |
 | `npm run rivals` | WebKit high-level fighter against the stronger rival in all twelve zones with accelerated ticks |
 | `npm run fidelity` | Recalculate the registration checklist |
@@ -130,4 +138,4 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | `npm run playtest` | Chrome grain story, equipment, reload and restart |
 | `node tests/launch.js` | Phone launcher and QR with a simulated private address, bound only to loopback |
 
-Prefix the atlas, vaults, opening, wards, mobile, city, tour, walk, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Normal runs write to the ignored `.playtest` folder.
+Prefix the atlas, vaults, opening, wards, mobile, city, tour, walk, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Those commands normally write to the ignored `.playtest` folder. Use `AUDIT=1 npm run round9` to run the geometry and rig checks without refreshing screenshots.
