@@ -111,6 +111,21 @@ export function draw(k, kind, w, d, front) {
       for (const s of sides)
         for (const offset of [3.9, half - 1]) column(s * offset, 0, porch, height, 0.78, ivory)
       b(0, height + 0.48, mid, width + 0.6, 0.96, len + 2, stone)
+      // Carved, painted soffit. Leave a border over the heads of the
+      // outer columns so the coffer pattern stays clear of their abaci.
+      const pitch = (width - 5) / 5
+      b(0, height - 0.07, mid, width - 4, 0.16, len, blue)
+      row(5, pitch * 4, (x, i) =>
+        row(5, len - 5, (z, j) => {
+          b(x, height - 0.18, mid + z, pitch - 0.34, 0.12, 3.57, gold)
+          b(x, height - 0.25, mid + z, pitch - 0.67, 0.1, 3.25, (i + j) % 2 ? teal : wine)
+          b(x, height - 0.36, mid + z, 1.4, 0.16, 1.4, gold, 0, pi / 4)
+          c(x, height - 0.47, mid + z, 0.64, 0.16, ivory, 8)
+          c(x, height - 0.57, mid + z, 0.33, 0.09, gold, 8)
+        }),
+      )
+      for (const s of sides) b(s * (half - 2.2), height - 0.31, mid, 0.45, 0.62, len, ochre)
+
       b(0, height + 1.44, mid, width + 1, 0.98, len + 2.4, blue)
       row(17, width, (x, i) => b(x, height + 1.51, porch + 1.24, 0.56, 0.62, 0.28, i % 2 ? ivory : gold))
       b(0, height + 2.16, mid, width + 2, 0.52, len + 3, ivory)
@@ -162,7 +177,7 @@ export function draw(k, kind, w, d, front) {
   }
 
   if (kind === 'temple') {
-    sanctuary(w - 4, -Z + 2, Z - 2, 10)
+    sanctuary(w - 4, -Z + 2, Z - 2, 13)
     return
   }
   if (kind === 'imperialforum') {

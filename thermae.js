@@ -1,3 +1,4 @@
+import { cofferedDome } from './campus.js'
 // The great halls share a mason's kit. Dimensions below are spring heights,
 // clear radii and half spans. The long axis runs from the gate to the natatio.
 export function draw(k, kind, w, d, front) {
@@ -80,8 +81,8 @@ export function draw(k, kind, w, d, front) {
     }
     for (const s of sides) {
       place(s * r, h, 0, 1.8, 0.75, len, ivory)
-      // Leave the viewer-facing lunette with the removable entrance.
-      if (!front && s > 0 && !yaw) continue
+      // Open the inner lunettes into the rotunda.
+      if (!small && rotunda && !yaw && r === R && s * z < 0) continue
       const v = s * (len / 2 - 0.35)
       arc(x + v * sin(yaw), h, z + v * cos(yaw), r, 1.3, 1.05, n, yaw)
       const count = small ? 7 : 21
@@ -97,6 +98,17 @@ export function draw(k, kind, w, d, front) {
     }
     if (!small) {
       const bays = Math.max(2, Math.round(len / 12))
+      for (let j = 0; j < bays; j++) {
+        const v = len * ((j + 0.5) / bays - 0.5)
+        for (let i = 3; i < n; i += 4) {
+          const a = ((i + 0.5) * pi) / n
+          const medallion = (off, w, col) =>
+            place((r - off) * cos(a), h + (r - off) * sin(a), v, w, 0.17, w, col, a - pi / 2)
+          medallion(0.65, 1.58, inset)
+          medallion(0.75, 1.14, gold)
+          medallion(0.85, 0.63, ivory)
+        }
+      }
       for (let i = 1; i < bays; i++) {
         const v = len * (i / bays - 0.5)
         arc(x + v * sin(yaw), h, z + v * cos(yaw), r, 1.65, 0.68, 19, yaw, marble)
@@ -104,26 +116,25 @@ export function draw(k, kind, w, d, front) {
     }
   }
   function dome(x, z, r, y, n = 24) {
-    c(x, y + 0.4, z, r * 1.04, 0.8, ivory, n)
-    c(x, y + 1.3, z, r, 1.1, paint, n)
-    c(x, y + 2, z, r * 1.03, 0.36, gold, n)
-    for (let i = 0; i < 9; i++) {
-      const a = (i * pi) / 21,
-        q = ((i + 1) * pi) / 21
-      c(
-        x,
-        y + 2.15 + r * 0.44 * (sin(a) + sin(q)),
-        z,
-        r * cos(a),
-        r * 0.88 * (sin(q) - sin(a)) + 0.04,
-        i % 3 === 2 ? brick : tile,
-        n,
-        cos(q) / cos(a),
-      )
+    // Hollow drum and ribbed shell. A stack of solid cylinders here
+    // used to leave a flat disc where the ceiling should be.
+    cofferedDome(k, x, z, r, y + 2.15, 0.88 * r, n, paint, tile)
+    for (let i = 0; i < n; i++) {
+      const a = (2 * pi * i) / n,
+        b = (2 * pi * (i + 1)) / n
+      function course(radius, base, height, color) {
+        const point = (rad, angle) => [x + rad * sin(angle), z + rad * cos(angle)]
+        k.wedge(
+          [point(r - 0.52, a), point(r - 0.52, b), point(radius, b), point(radius, a)],
+          y + base,
+          height,
+          color,
+        )
+      }
+      course(r * 1.04, 0, 0.8, ivory)
+      course(r, 0.8, 1.02, paint)
+      course(r * 1.03, 1.82, 0.33, gold)
     }
-    const top = y + 2.15 + 0.88 * r * sin((9 * pi) / 21)
-    c(x, top, z, 0.25 * r, 0.45, gold, n)
-    c(x, top + 0.25, z, 0.19 * r, 0.15, blue, n)
     for (let i = 0; i < n; i++) {
       const a = (2 * pi * i) / n
       b(x + r * sin(a), y + 1.34, z + r * cos(a), 0.54, 0.54, 0.18, gold, pi / 4, a)
