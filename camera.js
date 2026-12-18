@@ -178,7 +178,7 @@ export function architectureCamera(cut) {
     cache.set(m, data)
     return data
   }
-  function section(o, origin, axis, depth) {
+  function section(o, origin, axis, depth, indoor = false) {
     const mesh = o.mesh
     if (!mesh.material.clippingPlanes) {
       mesh.material = mesh.material.clone()
@@ -190,7 +190,7 @@ export function architectureCamera(cut) {
     }
     // Retain the walkable floor while indoors. Outdoors, slice heavy
     // skirting with the foreground wall so a thin strip cannot survive.
-    mesh.material.clippingPlanes[1].constant = elevation(o.x, o.z) + (depth > 0 ? 0.025 : 0.38)
+    mesh.material.clippingPlanes[1].constant = elevation(o.x, o.z) + (indoor ? 0.38 : 0.025)
     const plane = mesh.material.clippingPlanes[0]
     plane.normal.copy(axis).negate()
     plane.constant = axis.dot(origin) + depth
@@ -277,7 +277,8 @@ export function architectureCamera(cut) {
     }
     if (limit <= 3.15 || adjusted)
       for (const o of near)
-        if (first(get(o.mesh), eye) < Infinity) section(o, origin, axis, -0.05 - 0.85 * Math.abs(axis.y))
+        if (first(get(o.mesh), eye) < Infinity)
+          section(o, origin, axis, -0.05 - 0.85 * Math.abs(axis.y), true)
 
     settled = Math.abs(desired - previous) < 1e-4
     lastEye.copy(eye)
