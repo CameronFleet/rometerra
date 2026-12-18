@@ -9,7 +9,9 @@ function smooth(x) {
 export function turn(a, angle, dt) {
   if (a.dead || a.down > 0.2) return
   const diff = angle - a.g.rotation.y
-  a.g.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-dt * 16))
+  const delta = Math.atan2(sin(diff), cos(diff))
+  a.g.rotation.y += delta * (1 - Math.exp(-dt * 13))
+  a.gaze = Math.max(-0.62, Math.min(0.62, delta))
 }
 
 // Combat uses integer tiles for reach and saves. Resolve the bodies on
@@ -83,9 +85,10 @@ function projectile(a) {
   }
   if (!a.origin) {
     a.origin = a.joints[0].localToWorld(new T.Vector3(0, -0.298, 0))
-    if (a.action === 'sling') a.origin.y += 0.69
+    if (a.action === 'sling') a.origin = a.weapon.localToWorld(new T.Vector3(0, 0.08, 1.28))
   }
   p.visible = true
+  if (a.action === 'sling') p.scale.setScalar(1.34)
   p.position.lerpVectors(a.origin, a.destination, u)
   p.position.y += 3.1 * u * (1 - u)
   a.g.worldToLocal(p.position)
@@ -135,6 +138,7 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     bash = act === 'bash',
     sling = act === 'sling',
     toss = sling || act === 'pilum' || act === 'stone'
+  const whirl = sling ? smooth(u / 0.105) * (1 - smooth((u - 0.285) / 0.14)) : 0
   const wind = toss ? smooth(u / 0.18) * (1 - smooth((u - 0.228) / 0.224)) : 0
   const release = smooth((u - 0.22) / 0.111) * (1 - smooth((u - 0.38) / 0.227))
   const brace = guard && !walk ? 1 : 0
@@ -151,7 +155,8 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     const clear = (d) => walkable(Math.round(x - sin(v) * d), Math.round(z - cos(v) * d))
     const back = (hit > 0 || block > 0) && clear(1) ? 0.34 * hit + 0.13 * block : 0
     const room = !down || (clear(2) && clear(1))
-    a.rig.position.set(0, 0.49 * down + 0.083 * hit, 0.15 * strike - back + down * (room ? 0 : 1.18))
+    const lunge = act === 'punch' ? 0.65 : bash ? 0.48 : 0.15
+    a.rig.position.set(0, 0.49 * down + 0.083 * hit, lunge * strike - back + down * (room ? 0 : 1.18))
   }
   body.position.y = still
     ? 0
@@ -160,12 +165,28 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
   body.rotation.x =
     (work
       ? 0.21 + 0.17 * sin(t * 9)
-      : 0.24 * strike - (act === 'pilum' ? 0.325 * wind : 0) - 0.31 * hit + 0.17 * run + 0.064 * moving) +
+      : 0.24 * strike -
+        (act === 'pilum' ? 0.325 * wind : 0.2 * whirl) -
+        0.31 * hit +
+        0.17 * run +
+        0.064 * moving) +
     0.29 * sin(down * PI)
   body.rotation.z = weight - 0.087 * hit
   body.rotation.y =
     0.114 * cycle + (bash ? -0.55 : slash ? 0.71 : toss ? 0.117 : 0.331) * strike - 0.31 * draw - 0.26 * block
-  if (a.mantle) a.mantle.rotation.x = 0.18 + moving * (0.31 + 0.13 * sin(a.phase)) + 0.034 * breath
+  if (a.head) {
+    const look = (a.gaze || 0) - body.rotation.y * 0.77
+    a.head.rotation.y += (look - a.head.rotation.y) * (1 - Math.exp(-dt * 21))
+    a.head.rotation.x = -body.rotation.x * 0.47 - 0.1 * hit + 0.03 * moving * cos(a.phase * 2)
+    a.head.rotation.z = -body.rotation.z * 0.44
+  }
+  if (a.mantle) {
+    const lag = 1 - Math.exp(-dt * 8)
+    const flare = 0.18 + moving * (0.33 + 0.23 * run + 0.13 * sin(a.phase - 0.43)) + 0.034 * breath
+    a.mantle.rotation.x += (flare - a.mantle.rotation.x) * lag
+    a.mantle.rotation.y += (-body.rotation.y * 0.68 - 0.17 * (a.gaze || 0) - a.mantle.rotation.y) * lag
+    a.mantle.rotation.z = 0.178 * moving * sin(a.phase - 0.87) - 0.07 * strike
+  }
   for (let j = 0; j < 2; j++) {
     const i = j * 2,
       s = j ? 1 : -1
@@ -174,7 +195,7 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
       forearm = joints[i],
       shin = joints[i + 1]
     const lift = Math.max(0, -s * cos(a.phase)) * moving
-    const bend = lift * (0.5 + 0.566 * run)
+    const bend = lift * (0.79 + 0.52 * run)
     // Heel and toe travel in opposite directions to the hip during support.
     // Invert the .645-unit straight leg arc, easing out at the end of its reach.
     const arc = (Math.asin(s * cycle) * stride) / (2 * PI)
@@ -185,7 +206,7 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     if (shin) thigh.position.y = 0.66 - (0.645 * (1 - cos(angle)) - 0.094 * Math.abs(sin(angle))) * (1 - lift)
     if (shin) shin.rotation.x = bend + 0.31 * down
     let pitch = -s * cycle * (0.497 + 0.18 * run) - 0.05 - 0.29 * brace - 0.28 * run
-    let elbow = -0.145 - 0.48 * run - 0.53 * brace
+    let elbow = -0.145 - 0.79 * run - 0.53 * brace - moving * (0.24 + 0.18 * s * cycle)
     let yaw = 0,
       spread = 0.071
     const pole = !j && (a.held === 'pilum' || a.held === 'hasta' || a.held === 'trident')
@@ -204,7 +225,7 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
       if (weapon) {
         spread += pole ? 0.401 : a.held === 'gladius' ? 0.33 : 0.181
         pitch = 0.52 * pitch - 0.106
-        elbow = -0.387 - 0.37 * brace
+        elbow = -0.387 - 0.37 * brace - moving * (0.18 + 0.22 * run + 0.15 * s * cycle)
       }
       if (!bash) {
         pitch += 0.41 * draw - 1.084 * strike
@@ -219,6 +240,12 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
           elbow = -0.49 + (pole ? 0.26 : -0.681) * wind + 0.343 * release
           if (pole) liftShoulder = 0.208 * wind
           spread += (pole ? 0.063 : 0.31) * wind
+          if (sling) {
+            pitch = -0.54 - 2.42 * whirl - 0.97 * release * (1 - whirl)
+            elbow = -0.48 + 0.24 * whirl
+            liftShoulder = 0.275 * whirl
+            spread = 0.26 + 0.134 * whirl
+          }
         }
       }
       if (weapon && a.held === 'pugio' && !guard && !act) {
@@ -231,9 +258,8 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
           forearm.add(weapon)
           weapon.position.set(0, -0.298, 0)
         }
-        const angle = a.held === 'sling' ? 0.614 : pole ? -1.08 : -0.52
+        const angle = a.held === 'sling' ? 0.45 : pole ? -1.08 : -0.52
         let aim = angle * (1 - strike) - 0.183 * strike
-        if (sling) aim = angle - 4 * PI * clamp(u / 0.295)
         if (act === 'pilum') aim = -1.08 + 0.645 * smooth(u / 0.172) * (1 - smooth((u - 0.39) / 0.19))
         if (pole) shaftPitch = aim
         else weapon.rotation.set(aim - pitch - elbow, -0.34 * (1 - strike) - 0.11 * strike, 0)
@@ -242,8 +268,20 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     }
     arm.rotation.set(pitch + 0.347 * hit - 0.27 * down, yaw, s * (spread + down * 0.55), 'YXZ')
     if (forearm) forearm.rotation.x = elbow
+    if (!j && weapon) arm.position.y = 1.385 + liftShoulder
+    if (weapon?.arc && !j) {
+      // The pouch passes inward above the helmet and releases on the
+      // outside tangent. Keep the streak in the same plane as the cords.
+      weapon.arc.visible = sling && u >= 0.103 && u < 0.285
+      weapon.bullet.visible = !(sling && u >= 0.285)
+      if (sling && u <= 0.42) {
+        const phase = -PI / 2 + 3 * PI * clamp((u - 0.101) / 0.184) - 3 * PI
+        wrist.multiplyQuaternions(arm.quaternion, forearm.quaternion).invert()
+        orientation.set(0.45 * (1 - whirl) + 0.09 * whirl, phase * whirl, 0.79 * whirl, 'ZXY')
+        weapon.quaternion.setFromEuler(orientation).premultiply(wrist)
+      }
+    }
     if (pole && weapon) {
-      arm.position.y = 1.385 + liftShoulder
       grip(weapon, arm, forearm, shaftPitch, -0.37 + 0.32 * strike)
     }
     if (j && buckler) grip(buckler, arm, forearm, 0, -1.21 - 0.17 * block - (bash ? 0.2 : -0.31) * strike)

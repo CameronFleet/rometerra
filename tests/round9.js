@@ -103,7 +103,10 @@ await page.route('**/view.js', async (r) => {
     .replace('const onDais =', 'if (window.sweep) return; const onDais =')
     .replace(
       'stage: street.stage,',
-      `framing(){return {yaw,pitch,leak:cut.some(o=>o.door&&!o.plan&&room?.x===o.x&&room?.z===o.z&&o.g.children.some(m=>m!==o.mesh&&m.visible))}},
+      `pose(){return {heroVisible:hero.g.visible,arc:hero.weapon?.arc?.visible,airborne:hero.missile?.visible,
+       gap:hero.g.position.distanceTo(locals[1].g.position),
+       posts:cut.filter(o=>o.k==='bollard'&&o.mesh.material.opacity<.1).length}},
+      framing(){return {yaw,pitch,leak:cut.some(o=>o.door&&!o.plan&&room?.x===o.x&&room?.z===o.z&&o.g.children.some(m=>m!==o.mesh&&m.visible))}},
       outfit(){return {model:hero.g,kit:state.kit,gold:state.gold}},sample(p,yawIn,pitchIn,zoomIn){
       window.sweep=true
       initial=true
@@ -119,6 +122,7 @@ await page.route('**/view.js', async (r) => {
       'renderer.render(scene, camera)',
       `
     renderer.render(scene,camera)
+    if(window.wanted==='stride' && path.length && hero.speed>window.when && Math.abs(Math.sin(hero.phase))>.76 && Math.max(hero.joints[1].rotation.x,hero.joints[3].rotation.x)>.21)window.frozen=true
     if(window.wanted && ((window.wanted==='down' && locals.some(a=>a.g.visible&&a.down>.92))||
       (hero.action===window.wanted && hero.elapsed>=window.when))) window.frozen=true`,
     )
@@ -137,7 +141,7 @@ async function checkRigs() {
   const results = await page.evaluate(async () => {
     const { person, fighter } = await import('./art.js')
     const { equipment, slots } = await import('./kit.js')
-    const { animate, strikePose } = await import('./animation.js')
+    const { animate, strikePose, turn } = await import('./animation.js')
     const actions = new Set()
     let pieces = 0,
       frames = 0
@@ -231,7 +235,22 @@ async function checkRigs() {
         strides++
       }
     }
-    return { pieces, frames, strides, actions: [...actions].filter(Boolean).sort() }
+    const runner = person('hero', false, { cape: 'sagum' })
+    const ranges = [[], [], [], []]
+    for (let i = 0; i < 120; i++) {
+      runner.g.position.z += (i < 60 ? 4 : 9) / 60
+      turn(runner, i < 60 ? 0 : 1.25, 1 / 60)
+      animate(runner, i / 60, 1 / 60, true)
+      ;[
+        runner.joints[0].rotation.x,
+        runner.joints[1].rotation.x,
+        runner.mantle.rotation.z,
+        runner.head.rotation.y,
+      ].forEach((angle, index) => ranges[index].push(angle))
+    }
+    const swing = ranges.map((v) => Math.max(...v) - Math.min(...v))
+    if (swing.some((v, i) => !(v > [0.68, 1, 0.28, 0.29][i]))) throw Error('Stride articulation ' + swing)
+    return { pieces, frames, strides, swing, actions: [...actions].filter(Boolean).sort() }
   })
   console.log('Equipment and animation', results)
   assert.deepEqual(results.actions, ['bash', 'pilum', 'punch', 'slash', 'sling', 'thrust'])
@@ -439,9 +458,11 @@ async function tour() {
       }[id] || name + '-up',
     )
     const up = await page.evaluate(() => window.viewer.framing())
+    if (id === 'colosseum') assert.equal((await page.evaluate(() => window.viewer.pose())).heroVisible, false)
     assert.ok(up.pitch < before.pitch - 0.99 && !up.leak, id + ' upward view')
     await drag(0, 260)
     await page.waitForTimeout(125)
+    if (id === 'colosseum') assert.equal((await page.evaluate(() => window.viewer.pose())).heroVisible, true)
     const back = await page.evaluate(() => window.viewer.framing())
     assert.ok(Math.abs(back.pitch - before.pitch) < 0.001 && back.yaw === before.yaw, id + ' drag back')
   }
@@ -460,13 +481,30 @@ async function capture() {
     await drag(name === 'gladius' ? 25 : -27, -25)
     await shot('gear-' + name)
   }
+  // Head inland from the quay. Freeze during swing phase at both paces.
+  for (const running of [false, true]) {
+    await load({ x: -160, z: 86 }, ['sagum', 'boots'], { running })
+    await pinch(11)
+    await drag(-80, 16)
+    await page.waitForTimeout(320)
+    await page.evaluate(
+      (speed) => {
+        window.wanted = 'stride'
+        window.when = speed
+      },
+      running ? 6.8 : 3.1,
+    )
+    await page.touchscreen.tap(350, 594)
+    await page.waitForFunction(() => window.frozen)
+    await shot(running ? 'anim-run' : 'anim-walk', 30)
+  }
   // Approach the second pickpocket at the salt quay from the west. Tap his
   // label to fight. Pause the frame clock when the requested action arrives.
   const e = turf[1]
   for (const [item, action, when, gap] of [
     ['gladius', 'thrust', 0.24, 1],
     ['pilum', 'pilum', 0.195, 3],
-    ['sling', 'sling', 0.095, 3],
+    ['sling', 'sling', 0.216, 3],
   ]) {
     const xp = fresh().xp
     xp.Brawling = 9800
@@ -476,7 +514,10 @@ async function capture() {
       bag: { glandes: 10 },
     })
     await pinch(gap === 1 ? 14.3 : 17.8)
-    await drag(gap === 1 ? -143 : item === 'pilum' ? -24 : -61, item === 'pilum' ? -60 : -24)
+    await drag(
+      gap === 1 ? -143 : item === 'pilum' ? -24 : 81,
+      item === 'gladius' ? -24 : item === 'pilum' ? -60 : -50,
+    )
     await page.waitForTimeout(350)
     const box = await page.locator('#turf>div:nth-child(2)').boundingBox()
     assert.ok(box, 'Target on screen')
@@ -484,13 +525,21 @@ async function capture() {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 14)
     await page.waitForFunction(() => window.frozen)
     await shot('anim-' + action, 30)
-    if (item === 'pilum') {
+    const pose = await page.evaluate(() => window.viewer.pose())
+    if (gap === 1) {
+      assert.ok(pose.gap > 2, 'shield and torso clearance')
+      assert.ok(pose.posts, 'the foreground mooring post should fade')
+    }
+    if (item === 'sling') assert.ok(pose.arc && !pose.airborne, 'wind-up before release')
+    if (item === 'pilum' || item === 'sling') {
       await page.evaluate(() => {
-        window.when = 0.37
+        window.when = window.wanted === 'sling' ? 0.41 : 0.37
         window.frozen = false
       })
       await page.waitForFunction(() => window.frozen)
-      await shot('anim-release', 30)
+      const released = await page.evaluate(() => window.viewer.pose())
+      assert.ok(released.airborne && !released.arc, 'flight after release')
+      await shot(item === 'sling' ? 'anim-sling-release' : 'anim-release', 30)
     }
     if (gap === 1) {
       await page.evaluate(() => {

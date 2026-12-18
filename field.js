@@ -14,6 +14,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   })
   const hero = labels.at(-1)
   let battle = null
+  const impacts = new Map()
   const loot = (e) => s.kit.fallen[e.key]
   function visit(i) {
     const zone = zones[i]
@@ -96,7 +97,15 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     if (attack) s.xp.Brawling += dmg * 2
     if (!b.foe.hp) {
       drop(s.kit, b.e)
-      notify('+' + 2 * b.foe.max + ' Brawling XP · Tap the purse')
+      // Commit the drop immediately for save safety, but reveal it when
+      // the strike lands. A cast bullet can still be in flight at this point.
+      const purse = loot(b.e)
+      impacts.set(b.e, purse)
+      setTimeout(() => {
+        if (impacts.get(b.e) !== purse) return
+        impacts.delete(b.e)
+        if (loot(b.e) === purse) notify('+' + 2 * b.foe.max + ' Brawling XP · Tap the purse')
+      }, delay)
       battle = null
     } else if (!b.hp) {
       notify('Driven back · Train or change equipment')
@@ -131,7 +140,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     const compact = view.overhead && !battle
     hero.hidden = !battle
     if (battle) {
-      const [x, y] = view.screen(p, 2.7)
+      const [x, y] = view.screen(p, s.kit.weapon === 'sling' ? 3.88 : s.kit.weapon === 'pilum' ? 3.52 : 2.7)
       place(hero, x, y, battle.hp + ' HP', battle.hp / battle.you.max, 'mark self')
       occupied.push([x, y])
     }
@@ -139,7 +148,13 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       const el = labels[e.key]
       if (loot(e)?.rest <= now) delete s.kit.fallen[e.key]
       const d = loot(e)
-      if (d?.rest || distance(e, p) > 23 || s.bath.inside || document.body.classList.contains('duel')) {
+      if (
+        impacts.has(e) ||
+        d?.rest ||
+        distance(e, p) > 23 ||
+        s.bath.inside ||
+        document.body.classList.contains('duel')
+      ) {
         el.hidden = true
         continue
       }

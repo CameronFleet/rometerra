@@ -51,3 +51,23 @@ test('lens clearance includes peripheral heads, passing carts and overhead views
   assert.ok(!near(5, 7))
   assert.ok(!sightline(p, { x: 0, y: 14, z: 8 })(0, 6))
 })
+
+test('combat spacing clears shield reach and respects the underlying paving', async () => {
+  const { separate } = await import('../animation.js')
+  const { turf } = await import('../world.js')
+  for (const e of turf) {
+    for (const [dx, dz] of [
+      [0, 0],
+      [1, 0],
+      [-1, 1],
+      [0, -1],
+    ]) {
+      const p = { x: e.x + dx, z: e.z + dz }
+      if (!walkable(p.x, p.z)) continue
+      const next = separate(p, e, 2.14)
+      assert.ok(Math.hypot(next.x - p.x, next.z - p.z) > 2.139, e.name)
+      assert.ok(walkable(Math.round(next.x), Math.round(next.z)))
+    }
+    assert.equal(separate({ x: e.x + 4, z: e.z }, e, 2.14), e)
+  }
+})

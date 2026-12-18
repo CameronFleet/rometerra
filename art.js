@@ -707,26 +707,63 @@ function feature(g, o) {
 function armament(type, hand) {
   const steel = 0xb1ccdb
   if (type === 'sling') {
-    for (const s of [-1, 1]) box(s * 0.065, 0, 0.46, 0.029, 0.035, 0.95, wood)
-    rock(0, 0, 0.95, 0.153, 0.071, 0.21, 0xb16838)
-    rock(0, 0.067, 0.96, 0.107, 0.094, 0.115, 0x485965)
-    for (const z of [0.14, 0.8]) box(0, 0, z, 0.185, 0.045, 0.049, gold)
+    for (const s of [-1, 1]) box(s * 0.073, 0, 0.64, 0.045, 0.045, 1.3, wood)
+    rock(0, 0, 1.28, 0.171, 0.081, 0.23, 0xad512c)
+    for (const z of [0.16, 1.12]) box(0, 0, z, 0.19, 0.058, 0.062, gold)
+    const sling = batch(hand, 0, -0.298, 0)
+    rock(0, 0.08, 1.28, 0.141, 0.14, 0.16, 0x333343)
+    sling.bullet = batch(sling)
+    // A tapering pair of streaks follows the pouch in its own orbital plane.
+    for (let i = 0; i < 34; i++) {
+      const angle = -0.132 * (i + 1),
+        width = (34 - i) / 34
+      box(
+        1.28 * Math.sin(angle),
+        0,
+        1.28 * Math.cos(angle),
+        0.174,
+        0.097 * width,
+        0.13 * width,
+        i < 7 ? ivory : gold,
+        0,
+        angle,
+      )
+      if (i < 19)
+        box(
+          1.08 * Math.sin(angle),
+          0,
+          1.08 * Math.cos(angle),
+          0.144,
+          0.032 * width,
+          0.042 * width,
+          ivory,
+          0,
+          angle,
+        )
+    }
+    sling.arc = batch(sling)
+    sling.arc.visible = false
+    return sling
   } else if (['pilum', 'hasta', 'trident'].includes(type)) {
-    const pilum = type === 'pilum',
-      fork = type === 'trident'
-    box(0, 0, 0.24, 0.082, 0.082, 2.11, wood)
+    const shaft = type === 'hasta' ? 1.74 : type === 'pilum' ? 1.03 : 1.28
+    box(0, 0, (shaft - 0.82) / 2, 0.09, 0.092, shaft + 0.82, wood)
     box(0, 0, -0.8, 0.099, 0.095, 0.185, steel)
-    for (const z of [-0.2, 0.2, 1.2]) box(0, 0, z, 0.114, 0.11, 0.09, gold)
-    if (fork) {
+    for (const z of [-0.2, 0.2, shaft - 0.13]) box(0, 0, z, 0.114, 0.11, 0.09, gold)
+    if (type === 'trident') {
       for (let j = -1; j <= 1; j++) box(0.16 * j, 0, 1.61, 0.065, 0.069, 0.7 - 0.14 * Math.abs(j), gold)
       box(0, 0, 1.31, 0.38, 0.089, 0.09, gold)
+    } else if (type === 'pilum') {
+      // A square tang and iron weight below the long shank and pyramidal point.
+      box(0, 0, 1.04, 0.156, 0.15, 0.29, 0x742c20)
+      cyl(0, 0, 1.15, 0.142, 0.18, 0x424750, 8, 1, 0, 0, pi / 2)
+      cyl(0, 0, 1.21, 0.146, 0.061, gold, 8, 1, 0, 0, pi / 2)
+      box(0, 0, 1.643, 0.061, 0.061, 0.864, steel)
+      cyl(0, 0, 2.16, 0.13, 0.27, 0x506071, 4, 0.02, 0, 0, pi / 2)
     } else {
-      const tip = pilum ? 2.11 : 1.71
-      if (pilum) {
-        box(0, 0, 1.28, 0.133, 0.154, 0.31, 0x713024)
-        box(0, 0, 1.73, 0.05, 0.05, 0.74, steel)
-      }
-      cyl(0, 0, tip - 0.1, pilum ? 0.102 : 0.139, pilum ? 0.26 : 0.67, steel, 5, 0.02, 0, 0, pi / 2)
+      // Broad forged leaf and bronze socket.
+      cyl(0, 0, 1.68, 0.092, 0.24, gold, 8, 0.81, 0, 0, pi / 2)
+      cyl(0, 0, 1.89, 0.083, 0.24, steel, 6, 2.65, 0, 0, pi / 2)
+      cyl(0, 0, 2.24, 0.22, 0.48, steel, 6, 0.025, 0, 0, pi / 2)
     }
   } else if (type === 'gladius' || type === 'pugio') {
     const short = type === 'pugio',
@@ -842,6 +879,16 @@ export function person(
     box(0, 1, -0.35, 0.86, 1.13, 0.15, sash, 0, 0, 0.22)
     box(0, 0.45, -0.48, 0.88, 0.074, 0.155, gold)
   }
+  // Only articulated rigs get a separate neck pivot. The instanced
+  // street crowd keeps its single head-and-torso batch.
+  const headPos = [],
+    headColors = []
+  let neckStart = pos.length
+  function collectHead() {
+    if (!flex) return
+    headPos.push(...pos.splice(neckStart))
+    headColors.push(...colors.splice(neckStart))
+  }
   rock(0, 1.826, 0, 0.422, 0.47, 0.408, skin)
   for (let s of [-1, 1]) {
     rock(s * 0.394, 1.815, 0, 0.081, 0.123, 0.093, skin)
@@ -870,6 +917,7 @@ export function person(
     for (let i = -3; i <= 3; i++)
       rock(i * 0.12, 2.135, 0.437 - i * i * 0.019, 0.066, 0.11, 0.044, main ? gold : sash, i * 0.32)
   }
+  collectHead()
   if (['praetor', 'priest', 'veteran', 'eques'].includes(id)) {
     // Curved fall of wool across the chest, with a deep fold at the left shoulder.
     const edge = id === 'praetor' ? 0x742346 : 0xe1bb89
@@ -896,9 +944,11 @@ export function person(
     cyl(0, 1.23, 0, 0.378, 0.42, 0x716861, 12)
     for (let i = 0; i < 4; i++) cyl(0, 1.12 + i * 0.077, 0, 0.382, 0.029, 0xa59c87)
     box(0, 0.98, -0.38, 0.87, 1.12, 0.12, wine, 0, 0, 0.15)
+    neckStart = pos.length
     cyl(0, 2.15, 0, 0.5, 0.32, 0xa77d39, 14, 0.79)
     cyl(0, 2.02, 0, 0.53, 0.073, gold)
     rock(0, 2.36, 0, 0.1, 0.14, 0.1, 0x865323)
+    collectHead()
   }
   if (id === 'arena') {
     cyl(0, 1.26, 0, 0.39, 0.49, skin, 10, 1.15)
@@ -915,6 +965,7 @@ export function person(
     box(-0.22, 0.99, 0.54, 0.51, 0.14, 0.035, 0xb97443)
     if (id === 'porter') vase(0, 0.83, -0.54, 0.31)
   }
+  neckStart = pos.length
   if (id === 'clodian' || id === 'milonian') {
     cyl(0, 2.08, 0, 0.48, 0.13, cloth, 12)
     rock(0.42, 2, -0.15, 0.11, 0.21, 0.1, cloth, 0.3)
@@ -945,6 +996,7 @@ export function person(
       }
     }
   }
+  collectHead()
   if (kit.armour === 'mail') {
     for (let j = 0; j < 6; j++)
       cyl(0, 1.073 + j * 0.066, 0, 0.357 + j * 0.014, 0.033, j % 2 ? 0xa3bbc4 : 0x4c6677, 12)
@@ -969,6 +1021,14 @@ export function person(
     }
   }
   batch(body)
+  let head
+  if (flex) {
+    pos = headPos
+    colors = headColors
+    for (let i = 1; i < pos.length; i += 3) pos[i] -= 1.52
+    head = batch(body, 0, 1.52, 0)
+    head.name = 'head'
+  }
   if (kit.weapon === 'gladius') {
     // Empty leather scabbard, suspended at the right hip with a brass chape.
     box(0, 0, -0.51, 0.105, 0.177, 1.02, 0x692e22)
@@ -1008,6 +1068,7 @@ export function person(
       rock(-0.146, y - 0.313, 0, 0.059, 0.062, 0.064, kit.ring === 'eagle' ? 0x235c72 : red)
     }
     if (flex) {
+      rock(0, 0, 0, 0.133, 0.139, 0.132, skin)
       const hand = batch(arm, 0, -0.345, 0)
       joints.push(hand)
       if (s < 0) weapon = armament(kit.weapon, hand)
@@ -1027,12 +1088,15 @@ export function person(
       box(0, k - 0.068, 0.142, 0.074, 0.268, 0.053, gold)
       rock(0, k + 0.039, 0.09, 0.14, 0.144, 0.108, gold)
     }
-    if (flex) joints.push(batch(thigh, 0, -0.298, 0))
+    if (flex) {
+      rock(0, 0.017, 0.012, 0.139, 0.133, 0.142, skin)
+      joints.push(batch(thigh, 0, -0.298, 0))
+    }
     limbs.push(thigh || batch(g, s * 0.178, 0.66, 0))
   }
   g.scale.setScalar(main || id === 'arena' ? 1 : 0.92)
   g.traverse((m) => (m.castShadow = false))
-  return { g, body, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
+  return { g, body, head, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
 }
 
 // Turf crews reuse a small set of rigs. Clone the hierarchy for independent
@@ -1053,6 +1117,7 @@ export function fighter(id, weapon = '') {
     g,
     rig: g.getObjectByName('skeleton'),
     body: g.getObjectByName('body'),
+    head: g.getObjectByName('head'),
     limbs: [0, 1, 2, 3].map((i) => g.getObjectByName('limb' + i)),
     joints: [0, 1, 2, 3].map((i) => g.getObjectByName('joint' + i)),
   }
