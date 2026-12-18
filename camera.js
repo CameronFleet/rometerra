@@ -40,13 +40,13 @@ export function arrival(room) {
 }
 // Cull a whole moving figure before its face or shoulder crosses the lens.
 // Use a wider corridor in the foreground and test height for overhead views.
-export function sightline(p, eye, camera) {
+export function sightline(p, eye, camera, focusHeight = 1.3) {
   const dx = eye.x - p.x,
     dz = eye.z - p.z
   const span = Math.max(0.001, Math.hypot(dx, dz))
   const xAxis = dx / span,
     zAxis = dz / span,
-    base = elevation(p.x, p.z) + 1.3
+    base = elevation(p.x, p.z) + focusHeight
   const halfView = camera ? Math.tan((camera.fov * Math.PI) / 360) * camera.aspect : 0
   return (x, z, radius = 0.64, height = 2.75) => {
     const along = (x - p.x) * xAxis + (z - p.z) * zAxis

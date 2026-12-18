@@ -386,6 +386,7 @@ function guidance() {
     const text = Math.round(d) + ' m'
     if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
   } else {
+    if (marker.firstChild.textContent) marker.firstChild.textContent = ''
     marker.style.left = x + 'px'
     marker.style.top = y + 'px'
   }
@@ -422,16 +423,21 @@ function groundLabels() {
       x > innerWidth
     )
     if (el.hidden) continue
+    const originX = x,
+      originY = y
     const label = q.k === 'coin' ? coins(q.n) : title(q.k) + (q.n > 1 ? ' ×' + q.n : '')
     if (el.textContent !== label) el.textContent = label
-    x = Math.max(64, Math.min(innerWidth - 64, x))
+    if (Math.abs(x - innerWidth / 2) > 38) x += Math.sign(x - innerWidth / 2) * 48
+    x = Math.max(67, Math.min(innerWidth - 67, x))
     y += 34
-    while (placed.some(([u, v]) => Math.abs(x - u) < 99 && Math.abs(y - v) < 34)) y += 36
+    while (placed.some(([u, v]) => Math.abs(x - u) < 124 && Math.abs(y - v) < 34)) y += 36
     if (y > innerHeight - 175) {
       el.hidden = true
       continue
     }
     placed.push([x, y])
+    el.style.setProperty('--shine-x', originX - x + 13 + 'px')
+    el.style.setProperty('--shine-y', originY - y - 20 + 'px')
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }

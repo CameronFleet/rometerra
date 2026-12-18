@@ -2911,9 +2911,11 @@ export function foundObject(k) {
   batch(g)
   const weapon = armament(k, g)
   if (weapon) {
-    weapon.position.set(-0.22, 0.18, 0)
-    weapon.rotation.y = 1.21
-    weapon.scale.setScalar(['pilum', 'hasta', 'trident'].includes(k) ? 0.42 : 0.77)
+    const pole = ['pilum', 'hasta', 'trident'].includes(k)
+    weapon.position.set(pole ? -0.38 : -0.46, 0.2, -0.17)
+    weapon.rotation.y = 1.12
+    weapon.rotation.z = 0.52
+    weapon.scale.set(pole ? 0.93 : 1.7, 1, pole ? 0.64 : 1.03)
   } else if (k === 'parma' || k === 'scutum') {
     const board = shield(k, g)
     board.rotation.z = 1.57
@@ -2943,27 +2945,41 @@ export function foundObject(k) {
     } else if (
       ['boots', 'greaves', 'guards', 'sandals', 'gloves', 'prize', 'wraps', 'indigo', 'linen'].includes(k)
     ) {
-      const c =
-        k === 'greaves' || k === 'prize' ? gold : k === 'linen' ? ivory : k === 'indigo' ? 0x38428f : wood
+      const c = {
+        greaves: gold,
+        guards: 0xac593c,
+        prize: gold,
+        linen: ivory,
+        indigo: 0x38428f,
+        boots: dark,
+        gloves: wood,
+        sandals: 0xd78640,
+        wraps: red,
+      }[k]
       for (const side of [-1, 1]) {
         const h = k === 'greaves' ? 0.58 : 0.3
         cyl(side * 0.21, h / 2 + 0.08, 0, 0.15, h, c, 8, 1.16)
         cyl(side * 0.21, h + 0.08, 0, 0.18, 0.052, gold, 8)
-        if (k !== 'greaves') box(side * 0.21, 0.14, 0.12, 0.29, 0.16, 0.48, c)
+        if (['gloves', 'prize'].includes(k)) rock(side * 0.096, 0.29, 0.12, 0.084, 0.11, 0.095, c)
+        if (['guards', 'wraps', 'linen', 'indigo'].includes(k))
+          box(side * 0.21, 0.24, 0.146, 0.22, 0.055, 0.023, ivory, side * 0.54)
+        if (['boots', 'sandals'].includes(k)) box(side * 0.21, 0.09, 0.09, 0.32, 0.07, 0.55, dark)
+        if (k !== 'greaves' && k !== 'guards') box(side * 0.21, 0.14, 0.12, 0.29, 0.16, 0.48, c)
       }
     } else if (
       ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'sagum', 'cloak'].includes(k)
     ) {
-      const c =
-        k === 'mail'
-          ? 0x8fabc2
-          : k === 'imperial'
-            ? gold
-            : k === 'sagum'
-              ? wine
-              : k === 'cloak'
-                ? 0x7f406b
-                : 0xc56532
+      const c = {
+        mail: 0x8fabc2,
+        imperial: gold,
+        sagum: wine,
+        cloak: 0x7f406b,
+        tunic: ivory,
+        hide: wood,
+        vest: 0xa38b76,
+        bronze: 0xb86e32,
+        pads: 0x5d7062,
+      }[k]
       box(0, 0.42, 0, 0.56, 0.66, 0.36, c)
       box(0, 0.64, 0, 0.87, 0.24, 0.36, c)
       box(0, 0.31, 0, 0.58, 0.09, 0.38, wood)
@@ -2980,14 +2996,78 @@ export function foundObject(k) {
     } else if (k === 'grain' || k === 'flax' || k === 'herbs') {
       for (let j = -2; j <= 2; j++) {
         box(j * 0.09, 0.32, 0, 0.045, 0.55, 0.05, leaf[0])
-        rock(j * 0.09, 0.57 - 0.034 * j * j, 0, 0.075, 0.17, 0.09, k === 'grain' ? gold : leaf[j + 2])
+        rock(
+          j * 0.09,
+          0.57 - 0.034 * j * j,
+          0,
+          0.075,
+          0.17,
+          0.09,
+          k === 'grain' ? gold : k === 'flax' ? 0x969cf1 : leaf[j + 2],
+        )
       }
       box(0, 0.29, 0, 0.46, 0.08, 0.1, wood)
-    } else if (['bread', 'feast', 'stew'].includes(k)) {
+    } else if (k === 'stew') {
+      cyl(0, 0.28, 0, 0.29, 0.36, brick, 12, 1.55)
+      cyl(0, 0.46, 0, 0.39, 0.04, 0xf59423)
+      for (let i = -1; i <= 1; i++) rock(0.18 * i, 0.51, 0.09 * i, 0.09, 0.06, 0.09, leaf[0])
+    } else if (['feast', 'basket', 'olives'].includes(k)) {
+      cyl(0, 0.27, 0, 0.31, 0.39, 0xc78642, 10, 1.41)
+      for (let i = 0; i < 3; i++) cyl(0, 0.14 + 0.14 * i, 0, 0.36 + i * 0.05, 0.04, 0x7a4928)
+      for (const side of [-1, 1]) box(side * 0.32, 0.55, 0, 0.06, 0.45, 0.06, wood)
+      box(0, 0.78, 0, 0.67, 0.07, 0.08, wood)
+      if (k !== 'basket')
+        for (let i = 0; i < 8; i++)
+          rock(
+            Math.cos(i) * 0.27,
+            0.47,
+            Math.sin(i) * 0.27,
+            0.14,
+            0.13,
+            0.13,
+            k === 'olives' ? leaf[i % 4] : i % 2 ? gold : red,
+          )
+    } else if (k === 'tablet' || k === 'clay') {
+      if (k === 'tablet') {
+        box(0, 0.37, 0, 0.72, 0.6, 0.12, brick)
+        for (let i = 0; i < 3; i++) box(-0.04, 0.23 + i * 0.15, 0.071, 0.4 + 0.08 * i, 0.052, 0.02, wood)
+        rock(0.21, 0.25, 0.09, 0.13, 0.13, 0.06, wine)
+      } else {
+        rock(0, 0.23, 0, 0.46, 0.23, 0.38, brick)
+        rock(-0.08, 0.44, 0.04, 0.28, 0.19, 0.23, 0xe88754)
+      }
+    } else if (k === 'lamp') {
+      rock(0, 0.22, 0, 0.36, 0.19, 0.33, brick)
+      box(0.33, 0.25, 0, 0.4, 0.18, 0.22, 0xed9e4d)
+      rock(0.46, 0.47, 0, 0.095, 0.22, 0.093, gold)
+      rock(0.46, 0.42, 0.05, 0.08, 0.13, 0.07, ivory)
+    } else if (['band', 'cloth', 'sail', 'kit'].includes(k)) {
+      const dye = k === 'cloth' ? 0x634491 : ivory
+      for (let i = 0; i < (k === 'band' ? 1 : 3); i++) {
+        cyl(0, 0.19 + 0.22 * i, 0, 0.14, 0.77, dye, 10, 1, pi / 2)
+        for (const side of [-1, 1])
+          cyl(side * 0.23, 0.19 + 0.22 * i, 0, 0.15, 0.08, k === 'kit' ? 0x308372 : gold, 10, 1, pi / 2)
+      }
+    } else if (k === 'bread') {
       rock(0, 0.24, 0, 0.48, 0.23, 0.44, 0xe79535)
       for (let i = -1; i <= 1; i++) box(i * 0.17, 0.45 - Math.abs(i) * 0.036, 0, 0.06, 0.04, 0.42, 0xffde87)
     } else if (['water', 'wine', 'posca', 'oil', 'tonic', 'salve', 'vase'].includes(k)) {
-      const glaze = k === 'water' ? 0x47bed1 : k === 'wine' ? wine : 0xda692f
+      const glaze = {
+        water: 0x1cc8df,
+        wine,
+        oil: 0x78852b,
+        posca: 0xcf5025,
+        tonic: 0x398a79,
+        salve: 0xffcf78,
+        vase: brick,
+      }[k]
+      if (k === 'water' || k === 'vase') {
+        for (const side of k === 'vase' ? [-1, 1] : [1]) {
+          box(0.31 * side, 0.68, 0, 0.35, 0.09, 0.11, gold)
+          box(0.45 * side, 0.5, 0, 0.09, 0.41, 0.11, glaze)
+          box(0.35 * side, 0.33, 0, 0.25, 0.09, 0.11, glaze)
+        }
+      }
       rock(0, 0.36, 0, 0.32, 0.35, 0.32, glaze)
       cyl(0, 0.67, 0, 0.137, 0.28, glaze)
       cyl(0, 0.8, 0, 0.164, 0.075, gold)
@@ -2995,17 +3075,11 @@ export function foundObject(k) {
     } else if (k === 'glandes') {
       for (let i = 0; i < 6; i++)
         rock(0.27 * Math.cos(i), 0.2, 0.27 * Math.sin(i), 0.115, 0.16, 0.115, 0xb2ccdf)
-    } else {
-      const c = ['flax', 'herbs', 'olives'].includes(k)
-        ? leaf[0]
-        : ['band', 'cloth', 'sail', 'kit'].includes(k)
-          ? ivory
-          : 0xb84d2c
-      box(0, 0.28, 0, 0.66, 0.45, 0.55, c)
-      box(0, 0.28, 0, 0.09, 0.48, 0.57, gold)
-      box(0, 0.28, 0, 0.68, 0.49, 0.08, gold)
     }
     batch(g)
   }
+  if (k === 'water') g.scale.setScalar(1.42)
+  if (k === 'salve') g.scale.set(1.24, 0.65, 1.24)
+  if (k === 'tonic') g.scale.set(0.83, 1.12, 0.83)
   return g
 }

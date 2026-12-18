@@ -1322,8 +1322,16 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
   left: 50%;
   translate: -50%;
   z-index: -1;
-  mask-image: linear-gradient(transparent, #000 72%);
-  background: linear-gradient(90deg, transparent, #ffc74b66 42%, #fff9cf 50%, #ffc74b66 58%, transparent);
+  mask-image: linear-gradient(transparent, #000 55%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffac2c95 37%,
+    #fffccc 47%,
+    #fffde4 53%,
+    #ffac2c95 63%,
+    transparent
+  );
 }
 .legend {
   display: flex;
@@ -1402,4 +1410,34 @@ body:has(#notice.account[style*='opacity: 1']) #stamp {
   clip-path: polygon(50% 0, 100% 13%, 96% 69%, 50% 100%, 4% 69%, 0 13%);
   background: #125967;
   z-index: -1;
+}
+#piles button:before {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--shine-x));
+  top: calc(50% + var(--shine-y));
+  translate: -50% -50%;
+  width: 15px;
+  height: 20px;
+  background: linear-gradient(#fff9d5, #fff, #ffc32d);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: glint 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes glint {
+  0%,
+  20%,
+  70%,
+  100% {
+    scale: 0.57;
+    opacity: 0.82;
+  }
+  45% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+.still #piles button:before {
+  animation: none;
+  scale: 0.58;
 }

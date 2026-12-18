@@ -101,27 +101,42 @@ export function createView(canvas, state) {
       g.traverse((m) => m.geometry?.dispose())
       finds.delete(q)
     }
-    let i = 0
     for (const q of state.ground) {
-      let g = finds.get(q)
-      if (!g) {
-        g = foundObject(q.k)
-        finds.set(q, g)
-        scene.add(g)
-      }
-      const j = state.ground.slice(0, i++).filter((o) => o.x === q.x && o.z === q.z).length
-      const angle = j === 1 ? -1.12 : 2.4 * j + 1.3,
-        r = 1.32 + 0.36 * Math.sqrt(j)
-      g.position.set(q.x, 0.14, q.z)
-      for (let i = 0; i < 12; i++) {
-        const a = angle + (i * Math.PI) / 6,
-          x = q.x + r * Math.sin(a),
-          z = q.z + r * Math.cos(a)
-        if (walkable(Math.round(x), Math.round(z))) {
-          g.position.set(x, 0.14, z)
-          break
+      if (finds.has(q)) continue
+      const g = foundObject(q.k)
+      // Start to either side of the courier. Keep each mesh anchored when
+      // the camera moves or another object from the same stack is taken.
+      const slots = [1, -1, 0, 2.35, -2.35, Math.PI]
+      let best = -Infinity
+      for (let j = 0; j < 60; j++) {
+        const angle = bearing + (slots[j] ?? j * 2.4),
+          radius = j < 2 ? 1.74 : j === 2 ? 2.86 : j < 6 ? 2.08 : 1.32 + 0.45 * Math.sqrt(j - 5)
+        const dx = radius * Math.sin(angle),
+          dz = radius * Math.cos(angle)
+        const x = q.x + dx,
+          z = q.z + dz
+        if (!walkable(Math.round(x), Math.round(z))) continue
+        let clear = true
+        for (let step = 0.45; step < radius; step += 0.45) {
+          if (!walkable(Math.round(q.x + (dx * step) / radius), Math.round(q.z + (dz * step) / radius))) {
+            clear = false
+            break
+          }
         }
+        if (!clear) continue
+        let gap = 2
+        for (const m of finds.values()) gap = Math.min(gap, Math.hypot(x - m.position.x, z - m.position.z))
+        if (gap > best) {
+          g.position.set(x, 0.14, z)
+          best = gap
+        }
+        if (gap >= 1.7) break
       }
+      if (best === -Infinity) g.position.set(q.x, 0.14, q.z)
+      g.rotation.y = bearing
+      g.traverse((m) => (m.frustumCulled = false))
+      scene.add(g)
+      finds.set(q, g)
     }
   }
   const locals = turf.map((e) => {
@@ -627,6 +642,20 @@ export function createView(canvas, state) {
         ] || 0.86,
       )
     }
+    if (finds.size || state.ground.length) ground()
+    // A shoe-height item needs a lower sightline than the hero's chest.
+    // Check the nearby ground disks before instancing foreground walkers.
+    let clearView = intercept
+    if (finds.size) {
+      const rays = []
+      for (const { position } of finds.values()) {
+        if (Math.hypot(position.x - p.x, position.z - p.z) < 7)
+          rays.push(sightline(position, eye, null, 0.27))
+      }
+      if (rays.length)
+        clearView = (x, z, r, h) =>
+          intercept(x, z, r, h) || rays.some((ray) => ray(x, z, r ?? 1.03, h ?? 3.3))
+    }
     if (fight !== currentBout) clearStreet(fight, p)
     for (const [id, a] of Object.entries(actors)) {
       const s = a.stand || sites[id]
@@ -635,14 +664,16 @@ export function createView(canvas, state) {
       const step = initial ? 1 : 1 - Math.exp(-dt * 5)
       pos.x += (s.x - pos.x) * step
       pos.z += (s.z - pos.z) * step
-      fadeFigure(a.g, !intercept(pos.x, pos.z), dt)
+      fadeFigure(a.g, !clearView(pos.x, pos.z), dt)
       a.shade.visible = a.g.visible
       a.shade.position.set(pos.x, 0.063, pos.z)
       if (fight || Math.hypot(p.x - pos.x, p.z - pos.z) < 3.3)
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
       animate(a, t + s.x, dt, walking)
     }
-    life.update(p, t, dt, !!(fight || enemy), state.bath.step === 4, intercept)
+    // Make the same small opening in the crowd used for a street bout.
+    const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
+    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
@@ -653,7 +684,6 @@ export function createView(canvas, state) {
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
     mist(t, dt)
-    if (finds.size || state.ground.length) ground()
     initial = false
     renderer.render(scene, camera)
   }
