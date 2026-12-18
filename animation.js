@@ -12,6 +12,14 @@ export function turn(a, angle, dt) {
   a.g.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-dt * 16))
 }
 
+// Keep the grip on the moving hand, but aim long shafts and shields
+// in the frame of the shoulders. Elbow flexion mustn't roll the tip inwards.
+const wrist = new T.Quaternion(),
+  orientation = new T.Euler()
+function grip(item, arm, forearm, pitch, yaw) {
+  wrist.multiplyQuaternions(arm.quaternion, forearm.quaternion).invert()
+  item.quaternion.setFromEuler(orientation.set(pitch, yaw, 0, 'YXZ')).premultiply(wrist)
+}
 const shot = new T.DodecahedronGeometry(0.115),
   lead = new T.MeshStandardMaterial({ color: 0x5e5d6a, flatShading: true })
 export function strikePose(a, b, damage, lethal) {
@@ -159,6 +167,8 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     let elbow = -0.145 - 0.48 * run - 0.53 * brace
     let yaw = 0,
       spread = 0.071
+    const pole = !j && (a.held === 'pilum' || a.held === 'hasta' || a.held === 'trident')
+    let shaftPitch
     if (work) pitch = -1 + 0.52 * sin(t * 9)
     if (j) {
       pitch -= 0.75 * block + 1.11 * (bash ? strike : 0)
@@ -166,13 +176,11 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
       if (buckler) {
         pitch = 0.43 * pitch - 0.196 - 0.34 * block - 0.45 * (bash ? strike : 0)
         elbow = -0.67 - 0.32 * block + 0.42 * (bash ? strike : 0)
-        buckler.rotation.y = -1.13 - 0.32 * block + (bash ? -0.29 : 0.61) * strike
-        buckler.rotation.x = -pitch - elbow
-        spread += 0.037
+        spread += 0.245
       }
     } else {
       if (weapon) {
-        spread += 0.181
+        spread += pole ? 0.401 : a.held === 'gladius' ? 0.33 : 0.181
         pitch = 0.52 * pitch - 0.106
         elbow = -0.387 - 0.37 * brace
       }
@@ -188,7 +196,7 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
           const wind = smooth(u / 0.18) * (1 - smooth((u - 0.228) / 0.224))
           pitch = -0.513 - 2.61 * wind - 0.82 * release
           elbow = -0.49 - 0.681 * wind + 0.343 * release
-          spread += 0.31 * wind
+          spread += (pole ? 0.063 : 0.31) * wind
         }
       }
       if (weapon && a.held === 'pugio' && !guard && !act) {
@@ -201,17 +209,19 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
           forearm.add(weapon)
           weapon.position.set(0, -0.298, 0)
         }
-        const pole = ['pilum', 'hasta', 'trident'].includes(a.held)
         const angle = a.held === 'sling' ? 0.614 : pole ? -1.08 : -0.52
         let aim = angle * (1 - strike) - 0.183 * strike
         if (sling) aim = angle - 4 * PI * clamp(u / 0.295)
-        if (act === 'pilum') aim = -0.06 - 0.635 * (1 - smooth(u / 0.166))
-        weapon.rotation.set(aim - pitch - elbow, -0.34 * (1 - strike) - 0.11 * strike, 0)
+        if (act === 'pilum') aim = -1.08 + 0.95 * smooth(u / 0.172) * (1 - smooth((u - 0.39) / 0.19))
+        if (pole) shaftPitch = aim
+        else weapon.rotation.set(aim - pitch - elbow, -0.34 * (1 - strike) - 0.11 * strike, 0)
         weapon.visible = !(act === 'pilum' && u > 0.285 && u < 0.58)
       }
     }
     arm.rotation.set(pitch + 0.347 * hit - 0.27 * down, yaw, s * (spread + down * 0.55), 'YXZ')
     if (forearm) forearm.rotation.x = elbow
+    if (pole && weapon) grip(weapon, arm, forearm, shaftPitch, -0.061)
+    if (j && buckler) grip(buckler, arm, forearm, 0, -0.71 - 0.57 * block - (bash ? 0.56 : -0.22) * strike)
   }
   if (a.missile) projectile(a)
 }

@@ -949,6 +949,14 @@ export function person(
     }
   }
   batch(body)
+  if (kit.weapon === 'gladius') {
+    // Empty leather scabbard, suspended at the right hip with a brass chape.
+    box(0, 0, -0.51, 0.105, 0.177, 1.02, 0x692e22)
+    for (const z of [-0.03, -0.24, -0.91, -1.01]) box(0, 0, z, 0.135, 0.196, 0.058, gold)
+    const sheath = batch(body, -0.524, 0.97, 0.06)
+    sheath.name = 'scabbard'
+    sheath.rotation.x = -0.72
+  }
   let mantle
   if (main) {
     const colour = kit.cape === 'sagum' ? wine : sash,

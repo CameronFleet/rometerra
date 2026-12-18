@@ -146,7 +146,55 @@ async function checkRigs() {
       }
       if (['sling', 'pilum'].includes(weapon) && !airborne) throw Error('No projectile ' + weapon)
     }
-    return { pieces, frames, actions: [...actions].filter(Boolean).sort() }
+    const T = await import('three')
+    const point = new T.Vector3(),
+      relative = new T.Matrix4(),
+      inverse = new T.Matrix4()
+    let strides = 0
+    // Test in the animated chest frame, including the length between the
+    // ends of a long shaft. A clear butt and tip alone can straddle the face.
+    function clearance(a, mesh, name, pole = false) {
+      if (!mesh?.visible) return
+      relative.multiplyMatrices(inverse, mesh.matrixWorld)
+      function check() {
+        const { x, y, z } = point.applyMatrix4(relative)
+        const r = y > 1.5 && y < 2.44 ? 0.5 : y > 0.57 && y <= 1.5 ? 0.422 : 0
+        if (x * x + z * z < r * r) throw Error([name, a.held, a.action, a.elapsed, x, y, z].join(' '))
+      }
+      if (pole) {
+        for (let i = -9; i <= 21; i++) {
+          point.set(0, 0, i / 10)
+          check()
+        }
+      }
+      const v = mesh.geometry.attributes.position
+      for (let i = 0; i < v.count; i++) {
+        point.fromBufferAttribute(v, i)
+        check()
+      }
+    }
+    for (const weapon of ['gladius', 'pilum', 'hasta']) {
+      const a = person('hero', false, { head: 'galea', armour: 'mail', weapon, shield: 'scutum' })
+      const sheath = a.body.getObjectByName('scabbard')
+      if (weapon === 'gladius' && !sheath) throw Error('Missing scabbard')
+      const b = fighter('clodian')
+      for (let i = 0; i < 240; i++) {
+        if (i < 120) a.g.position.z += (i < 60 ? 4 : 9) / 60
+        if (i === 150) {
+          b.g.position.set(0, 0, a.g.position.z + 3)
+          strikePose(a, b, 2, false)
+        }
+        animate(a, i / 60, 1 / 60, i < 120, false, i >= 150)
+        a.g.updateMatrixWorld(true)
+        inverse.copy(a.body.matrixWorld).invert()
+        clearance(a, a.weapon, 'weapon', weapon !== 'gladius')
+        clearance(a, a.missile, 'release', true)
+        clearance(a, sheath, 'sheath')
+        clearance(a, a.buckler, 'shield')
+        strides++
+      }
+    }
+    return { pieces, frames, strides, actions: [...actions].filter(Boolean).sort() }
   })
   console.log('Equipment and animation', results)
   assert.deepEqual(results.actions, ['bash', 'pilum', 'punch', 'slash', 'sling', 'thrust'])
@@ -353,6 +401,7 @@ async function capture() {
   for (const [name, items] of [
     ['gladius', ['gladius', 'scutum']],
     ['pilum', ['pilum']],
+    ['hasta', ['hasta']],
     ['sling', ['sling']],
     ['armour', ['galea', 'cingulum', 'mail', 'greaves', 'boots', 'guards', 'gladius', 'scutum', 'signet']],
   ]) {
