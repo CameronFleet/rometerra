@@ -9,7 +9,7 @@ export function draw(k, kind, w, d, front) {
     rose = 0xbb5148,
     water = 0x38acb8,
     foam = 0x94e0d4
-  const { PI: pi, sin, cos, tan, hypot, atan2 } = Math
+  const { PI: pi, sin, cos, tan } = Math
   const X = w / 2,
     Z = d / 2,
     signs = [-1, 1]
@@ -99,7 +99,7 @@ export function draw(k, kind, w, d, front) {
       square = kind === 'hadrian'
     const R = X - 1.35,
       z = temple ? -Z + X : 0,
-      h = temple ? 14 : square ? 9 : 7
+      h = temple ? 17 : square ? 9 : 7
     if (!front) {
       if (square) b(0, 0.028, 0, w, 0.055, d, trim)
       else c(0, 0.028, z, R + 1, 0.055, trim, 48)
@@ -144,45 +144,13 @@ export function draw(k, kind, w, d, front) {
     }
     if (temple) {
       if (front) {
-        // Sloping copper panels surround a real open oculus.
-        for (let j = 0; j < 32; j++) {
-          const a = j * step
-          const { slab } = bay(0, z, a)
-          for (let i = 0; i < 8; i++) {
-            const t = i * 0.17,
-              u = t + 0.17
-            const r = R * cos(t),
-              q = R * cos(u),
-              y = h + 13 * sin(t),
-              dy = 13 * (sin(u) - sin(t))
-            const pitch = atan2(dy, r - q),
-              len = hypot(dy, r - q)
-            slab(
-              0,
-              y + dy / 2,
-              (r + q) / 2,
-              2 * r * tan(step / 2) + 0.08,
-              0.52,
-              len + 0.12,
-              i < 2 ? trim : j % 2 ? jade : teal,
-              0,
-              pitch,
-            )
-            slab(
-              0,
-              y + dy / 2 - 0.34 * cos(pitch),
-              (r + q) / 2 - 0.34 * sin(pitch),
-              q * 0.138,
-              0.18,
-              len * 0.72,
-              i % 2 ? trim : stone,
-              0,
-              pitch,
-            )
-          }
-          slab(0, h + 12.74, R * cos(1.36), 0.92, 0.66, 0.64, gold)
-        }
+        // The rotunda has a real opening, five rows of 28 coffers and
+        // a bronze collar. The drum and dome have the same clear rise.
+        cofferedDome(k, 0, z, R, h, h, 28, blue, jade)
         gate(z + R, 11, 6)
+        b(0, 13.92, z + R, 6.3, 4.48, 1.5, brick)
+        b(0, 13.88, z + R - 0.86, 5.85, 3.68, 0.24, blue)
+        c(0, 13.88, z + R - 1.09, 1.5, 0.24, gold, 16, 1, 0, 0, pi / 2)
         b(0, 11.75, 20.4, 27, 1.5, 8.8, ivory)
         b(0, 11.75, 24.85, 26, 0.84, 0.19, wine)
         for (let i = -12; i <= 12; i++) {
@@ -525,5 +493,61 @@ export function draw(k, kind, w, d, front) {
         }
       }
     }
+  }
+}
+
+// Each course is a ring of trapezoidal facets. Interpolate on the chords
+// rather than interpolating angles, so neighbouring blocks share edges.
+// The interior of each coffer is set back into the shell. The hole at the
+// crown goes all the way through, including the projecting bronze lip.
+export function cofferedDome(k, x, z, r, h, rise, n, paint, tile) {
+  const { cos, sin, PI } = Math
+  const rows = r > 14 ? 5 : 3
+  const turn = (2 * PI) / n
+  const cap = 1.36,
+    lip = r * cos(cap),
+    top = h + rise * sin(cap)
+  for (let i = 0; i < n; i++) {
+    const a = i * turn,
+      b = (i + 1) * turn
+    function slab(inner, outer, y1, y2, thick, color, u = 0, v = 1) {
+      const p = (rad, t) => [
+        x + rad * (sin(a) + (sin(b) - sin(a)) * t),
+        z + rad * (cos(a) + (cos(b) - cos(a)) * t),
+      ]
+      k.wedge([p(inner, u), p(inner, v), p(outer, v), p(outer, u)], [y1, y1, y2, y2], thick, color)
+    }
+    for (let j = 0; j < rows; j++) {
+      const lo = (cap * j) / rows,
+        hi = (cap * (j + 1)) / rows
+      const outer = r * cos(lo),
+        inner = r * cos(hi)
+      const y1 = h + rise * sin(hi),
+        y2 = h + rise * sin(lo)
+      // A fine bronze fillet runs along each cream transverse rib.
+      const R = (t) => outer + (inner - outer) * t,
+        Y = (t) => y2 + (y1 - y2) * t
+      slab(inner, outer, y1, y2, 0.54, tile)
+      slab(inner, outer, y1 - 0.07, y2 - 0.07, 0.09, paint)
+      slab(R(0.12), outer, Y(0.12) - 0.48, y2 - 0.48, 0.45, k.ivory)
+      slab(R(0.075), R(0.045), Y(0.075) - 0.52, Y(0.045) - 0.52, 0.05, k.gold)
+      slab(inner, R(0.12), y1 - 0.44, Y(0.12) - 0.44, 0.4, k.stone, 0, 0.135)
+      slab(inner, R(0.12), y1 - 0.48, Y(0.12) - 0.48, 0.06, k.gold, 0.049, 0.086)
+      // Small gilded bosses, shrinking toward the oculus.
+      const mid = 0.565,
+        width = 0.078
+      slab(
+        R(mid + width),
+        R(mid - width),
+        Y(mid + width) - 0.22,
+        Y(mid - width) - 0.22,
+        0.17,
+        k.gold,
+        mid - width,
+        mid + width,
+      )
+    }
+    slab(lip - 0.28, lip + 0.28, top - 0.34, top - 0.34, 1.04, k.gold)
+    slab(lip + 0.27, lip + 0.74, top - 0.51, top - 0.65, 0.41, k.ivory)
   }
 }
