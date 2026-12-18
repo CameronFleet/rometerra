@@ -264,3 +264,38 @@ Object.assign(icons, {
   cape: icons.cloak,
   feet: icons.sandals,
 })
+Object.assign(icons, {
+  cingulum:
+    path('M7 18H57V34H50V53H43V34H36V57H28V34H21V53H14V34H7Z', leather) +
+    line('M9 22H55M9 30H55M17 37V48M32 36V52M47 37V48', honey, 3) +
+    circle(32, 26, 8, honey) +
+    jewel(32, 26),
+  hasta:
+    line('M10 56L43 21', rust, 7) + path('M30 26L38 11L59 4L53 24L38 33Z') + line('M33 31L56 7', honey, 3),
+  pilum:
+    line('M8 57L35 30', rust, 8) +
+    line('M32 33L54 11', light, 4) +
+    path('M45 11L60 4L54 20L52 13Z', light) +
+    line('M27 27L38 38', honey, 5),
+  sling:
+    line('M9 54Q51 47 51 17Q33 3 8 51', honey, 4) +
+    path('M31 10Q58 1 55 31L44 34L29 20Z', leather) +
+    circle(43, 19, 7, light),
+  glandes:
+    path('M8 39Q8 12 35 12Q35 39 8 39Z M26 52Q27 26 55 25Q55 50 26 52Z', light) +
+    line('M17 28L25 20M35 43L45 34', rust, 3),
+  trident:
+    line('M30 57L32 7M14 8L16 25L31 32L48 26L51 8', honey, 5) +
+    path('M7 12L13 3L20 11Z M26 11L32 2L38 11Z M45 11L52 3L58 13Z', light),
+  pugio:
+    path('M16 37L30 20L53 11L44 35L27 47Z') +
+    line('M20 43L9 55', rust, 9) +
+    line('M11 31L33 53', honey, 6) +
+    jewel(8, 56, 5),
+  posca: path('M9 17H48L42 52H15Z', rust) + line('M48 24Q66 27 44 41M15 29H42', honey, 5),
+  wine:
+    path('M10 13H54Q54 32 36 38V49L46 55H18L28 49V38Q10 32 10 13Z', honey) +
+    path('M15 18H49Q32 48 15 18Z', '#8f2841'),
+  oil:
+    path('M23 6H41L38 20Q62 32 34 57H30Q2 32 26 20Z', green) + line('M23 12H41M19 33H45M20 40H44', honey, 4),
+})

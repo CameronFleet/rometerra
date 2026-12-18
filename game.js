@@ -2,6 +2,10 @@ import { newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
 import { sites, walkable, residents, nearest } from './world.js'
 export const items = {
+  glandes: ['Lead glandes', 1, 'Cast sling bullets. Buy by the dozen from Titus.'],
+  oil: ['Olive oil', 1, 'A flask of pressed oil from Titus.'],
+  wine: ['Diluted wine', 1, 'A ration from Titus.'],
+  posca: ['Posca', 1, 'Vinegar and water from Titus.'],
   herbs: ['Mint', 3, 'Cut at the herb terrace on the Aventine.'],
   flax: ['Flax', 3, 'Pull in the Campus Martius.'],
   band: ['Linen band', 9, 'Weave in Subura.'],
@@ -271,10 +275,31 @@ export function coins(n) {
       .join(' · ') || '0 asses'
   )
 }
-const market = { bread: 1, stew: 4, water: 1, herbs: 2, flax: 2, fish: 3, olives: 2, grain: 2, clay: 2 }
+const market = {
+  glandes: 1,
+  oil: 4,
+  wine: 5,
+  posca: 2,
+  bread: 1,
+  stew: 4,
+  water: 1,
+  herbs: 2,
+  flax: 2,
+  fish: 3,
+  olives: 2,
+  grain: 2,
+  clay: 2,
+}
 export const price = (s, k) =>
   Math.ceil((market[k] || items[k][1] * 16) * (1 + (level(s.xp.Oratory) - 1) * 0.1)) +
   (s.gear.includes('cloak') && jobFor(k) && !market[k] ? 16 : 0)
+export const provisions = { glandes: 12, posca: 1, wine: 1, oil: 1, bread: 1 }
+export function provision(s, k) {
+  const n = provisions[k]
+  if (!Number.isInteger(n) || !pay(s, -n * retail(s, k))) return false
+  add(s, k, n)
+  return true
+}
 export const retail = (s, k) => price(s, k) + 1
 export const has = (s, cost) => Object.entries(cost).every(([k, n]) => (s.bag[k] || 0) >= n)
 export const list = (cost) =>
@@ -501,7 +526,10 @@ export function validBoard(b, m) {
 }
 export const workshop = { Cooking: 'oven', Pottery: 'kiln', Weaving: 'loom', Medicine: 'still' }
 export const jobFor = (k) => Object.keys(recipes).find((job) => recipes[job][k])
-export const source = (k) => Object.values(sites).find((n) => n.job === k)?.id || workshop[jobFor(k)]
+export const source = (k) =>
+  Object.hasOwn(provisions, k) && k !== 'bread'
+    ? 'titus'
+    : Object.values(sites).find((n) => n.job === k)?.id || workshop[jobFor(k)]
 // Identify a real next action, including training for recipes above the player's level.
 export function nextSupply(s, cost) {
   for (const [k, n] of Object.entries(cost)) {
@@ -517,7 +545,17 @@ export function nextSupply(s, cost) {
   }
 }
 
-export const healing = { bread: 4, stew: 7, feast: 12, tonic: 8, salve: 12, kit: 16 }
+export const healing = {
+  bread: 4,
+  stew: 7,
+  feast: 12,
+  tonic: 8,
+  salve: 12,
+  kit: 16,
+  posca: 3,
+  wine: 6,
+  oil: 5,
+}
 export function spare(s, k) {
   return (s.bag[k] || 0) > (mission(s)?.need?.[k] || 0)
 }

@@ -259,8 +259,12 @@ export function settle(s, choice) {
   w.turns += b.turn
   w.board = null
   w.index++
+  // The first two completed patrol circuits supply a belt and a throwing set.
+  const prize = w.index === 8 ? 'cingulum' : w.index === 16 ? 'pilum' : null
+  const earned = prize && !s.kit.owned.includes(prize)
+  if (earned) s.kit.owned.push(prize)
   if (w.index === count) s.track = s.step < 7 ? 'main' : 'orders'
-  return 'Street secured · ' + w.index + ' / ' + count
+  return 'Street secured · ' + w.index + ' / ' + count + (earned ? ' · New ' + prize : '')
 }
 export function retreat(s) {
   if (!s.watch.board) return false

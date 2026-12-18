@@ -1,6 +1,6 @@
 import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
-import { strike, fighter, interval, gangs, approach } from './brawl.js'
+import { strike, swing, inReach, fighter, interval, gangs, approach } from './brawl.js'
 import { drop, collect, equipment, lootNames } from './kit.js'
 
 export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display }) {
@@ -29,13 +29,13 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   }
   function engage(e) {
     if (battle?.e === e) return
-    const destination = approach(p, e, view.yaw, loot(e))?.point
+    const destination = approach(p, e, view.yaw, loot(e), fighter(s).reach)?.point
     if (!destination) return
     travel({
       ...destination,
       arrival() {
-        if (distance(e, p) > 1.6) return
         const purse = loot(e)
+        if (!inReach(p, e, purse ? 1.6 : fighter(s).reach)) return
         if (purse) {
           const message = collect(s, e)
           if (message) {
@@ -76,12 +76,14 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     if (b.clock < interval) return
     b.clock -= interval
     b.tick++
-    const attack = b.tick % 3 === 1
-    if (!attack && b.tick % 3 !== 0) return
+    if ((b.tick - 1) % b.you.speed === 0) blow(b, true)
+    if (battle && b.tick % 3 === 0) blow(b, false)
+  }
+  function blow(b, attack) {
     const target = attack ? b.foe : b
-    const dmg = Math.min(target.hp, attack ? strike(b.you, b.foe) : strike(b.foe, b.you))
+    const dmg = Math.min(target.hp, attack ? swing(s, fighter(s), b.foe) : strike(b.foe, b.you))
     target.hp -= dmg
-    view.punch(b.e.key, attack, dmg)
+    view.punch(b.e.key, attack, dmg, !target.hp)
     const tag = document.createElement('em')
     tag.className = dmg ? '' : 'miss'
     tag.textContent = dmg

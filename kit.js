@@ -2,7 +2,7 @@ import { turf } from './world.js'
 
 export const slots = {
   head: 'Head',
-  cape: 'Cape',
+  cape: 'Cape / belt',
   armour: 'Body',
   legs: 'Legs',
   feet: 'Feet',
@@ -25,19 +25,50 @@ export const equipment = {
   greaves: { name: 'Bronze greaves', slot: 'legs', defence: 3, cost: 160 },
   boots: { name: 'Hobnailed boots', slot: 'feet', max: 2, cost: 41 },
   guards: { name: 'Wrist guards', slot: 'hands', accuracy: 3, cost: 95 },
-  parma: { name: 'Painted parma', slot: 'shield', defence: 4, cost: 200 },
+  parma: { name: 'Painted parma', slot: 'shield', block: 9, defence: 4, cost: 200 },
   signet: { name: 'Carnelian ring', slot: 'ring', hit: 1, cost: 250 },
-  galea: { name: 'Crested helmet', slot: 'head', defence: 5 },
-  pugio: { name: 'Iron pugio', slot: 'weapon', hit: 3, accuracy: 8 },
-  scutum: { name: 'Oval scutum', slot: 'shield', defence: 7 },
-  gladius: { name: 'Hispanic sword', slot: 'weapon', hit: 4, accuracy: 10 },
-  trident: { name: 'Arena trident', slot: 'weapon', accuracy: 13, hit: 5 },
+  galea: { name: 'Crested galea', slot: 'head', defence: 5, cost: 220 },
+  cingulum: { name: 'Studded cingulum', slot: 'cape', defence: 2, accuracy: 2, cost: 86 },
+  sling: { name: 'Balearic sling', slot: 'weapon', hit: 1, accuracy: 4, reach: 7, speed: 3, cost: 45 },
+  hasta: {
+    name: 'Ash hasta',
+    slot: 'weapon',
+    hit: 3,
+    accuracy: 6,
+    reach: 2.6,
+    speed: 3,
+    block: 3,
+    cost: 175,
+  },
+  pilum: { name: 'Heavy pilum', slot: 'weapon', hit: 6, accuracy: 8, reach: 5, speed: 4, cost: 285 },
+  pugio: {
+    name: 'Iron pugio',
+    slot: 'weapon',
+    hit: 1,
+    accuracy: 7,
+    speed: 2,
+    reach: 1.45,
+    block: 2,
+    cost: 195,
+  },
+  scutum: { name: 'Oval scutum', slot: 'shield', block: 15, defence: 7, cost: 365 },
+  gladius: {
+    name: 'Gladius Hispaniensis',
+    slot: 'weapon',
+    hit: 4,
+    accuracy: 10,
+    reach: 1.85,
+    speed: 3,
+    block: 6,
+    cost: 420,
+  },
+  trident: { name: 'Arena trident', slot: 'weapon', accuracy: 13, hit: 5, reach: 2.6, speed: 3, block: 5 },
   imperial: { name: 'Praetorian cuirass', slot: 'armour', defence: 14, max: 4 },
   eagle: { name: 'Eagle signet', slot: 'ring', accuracy: 4, hit: 2 },
-  mail: { name: 'Lorica hamata', slot: 'armour', defence: 11 },
+  mail: { name: 'Lorica hamata', slot: 'armour', defence: 11, cost: 510 },
 }
 export function totals(kit) {
-  const stats = { hit: 0, defence: 0, max: 0, accuracy: 0 }
+  const stats = { block: 0, hit: 0, defence: 0, max: 0, accuracy: 0 }
   for (const slot of Object.keys(slots)) {
     const item = equipment[kit[slot]]
     if (item) for (const stat in stats) stats[stat] += item[stat] || 0
@@ -91,12 +122,12 @@ export function equip(k, id) {
 }
 const prizes = [
   ['gloves', 'vest'],
-  ['indigo', 'hide'],
-  ['prize', 'bronze'],
+  ['indigo', 'sling', 'hide'],
+  ['prize', 'hasta', 'bronze'],
   ['boots', 'cap'],
-  ['guards', 'greaves'],
+  ['guards', 'cingulum', 'greaves'],
   ['pugio', 'galea'],
-  ['pugio', 'parma'],
+  ['pugio', 'pilum', 'parma'],
   ['gladius', 'scutum'],
   ['gladius', 'mail'],
   ['trident', 'mail'],
@@ -110,10 +141,8 @@ export function drop(k, e, random = Math.random) {
   const tier = ladder.indexOf(zone)
   const roll = random()
   const rare = roll < 0.08
-  const item =
-    rare || roll < 0.4 || !k.wins
-      ? prizes[ladder[Math.min(ladder.length - 1, tier + Number(rare))]][Math.floor(2 * random())]
-      : ''
+  const pool = prizes[ladder[Math.min(ladder.length - 1, tier + Number(rare))]]
+  const item = rare || roll < 0.4 || !k.wins ? pool[Math.floor(pool.length * random())] : ''
   k.wins++
   k.fallen[e.key] = {
     item,
@@ -126,6 +155,7 @@ export function collect(s, e, now = Date.now()) {
   const k = s.kit,
     d = k.fallen[e.key]
   if (!d || d.rest) return false
+  if (d.item === 'sling') s.bag.glandes = (s.bag.glandes || 0) + 12
   if (d.bread === true) s.bag.bread = (s.bag.bread || 0) + 1
   let coins = d.coins
   let title = ''
@@ -133,7 +163,7 @@ export function collect(s, e, now = Date.now()) {
     if (k.owned.includes(d.item)) coins += 5
     else {
       k.owned.push(d.item)
-      title = equipment[d.item].name + ' · '
+      title = equipment[d.item].name + (d.item === 'sling' ? ' +12 shot' : '') + ' · '
     }
   }
   s.gold += coins

@@ -5,13 +5,15 @@ export const stackable = (k) => !['kit', 'vase', 'feast', 'sail'].includes(k)
 export const title = (k) => items[k]?.[0] || upgrades[k]?.[0] || equipment[k]?.name || 'Coin purse'
 export const glyph = (k) =>
   icon(
-    k === 'coin'
-      ? 'coin'
-      : equipment[k]
-        ? ['linen', 'gloves', 'indigo', 'prize'].includes(k)
-          ? 'hands'
-          : equipment[k].slot
-        : k,
+    ['pilum', 'hasta', 'sling', 'cingulum', 'pugio', 'trident'].includes(k)
+      ? k
+      : k === 'coin'
+        ? 'coin'
+        : equipment[k]
+          ? ['linen', 'gloves', 'indigo', 'prize'].includes(k)
+            ? 'hands'
+            : equipment[k].slot
+          : k,
   )
 export function contents(s) {
   const keys = [
@@ -27,7 +29,14 @@ export function contents(s) {
 export function pack(s) {
   let moved = false
   while (contents(s).length > 30) {
+    // Keep cargo room even for a veteran who has found every piece of kit.
+    const spare = s.kit.owned.filter((id) => !s.kit.stored?.includes(id) && s.kit[equipment[id].slot] !== id)
     const k = contents(s).at(-1)
+    if (spare.length && (spare.length > 8 || !s.bag[k])) {
+      ;(s.kit.stored ??= []).push(spare[0])
+      moved = true
+      continue
+    }
     const n = stackable(k) ? s.bag[k] : Math.max(1, s.bag[k] - Math.max(0, 30 - contents(s).indexOf(k)))
     s.bank[k] = (s.bank[k] || 0) + n
     if (!(s.bag[k] -= n)) delete s.bag[k]
@@ -37,17 +46,17 @@ export function pack(s) {
 }
 export function rating(k) {
   const e = equipment[k]
-  return (
-    [
-      ['accuracy', 'accuracy'],
-      ['defence', 'defence'],
-      ['hit', 'max hit'],
-      ['max', 'HP'],
-    ]
-      .filter(([s]) => e[s])
-      .map(([s, t]) => '+' + e[s] + ' ' + t)
-      .join(' · ') || 'Starting kit'
-  )
+  const parts = [
+    ['accuracy', 'accuracy'],
+    ['defence', 'defence'],
+    ['hit', 'max hit'],
+    ['max', 'HP'],
+  ]
+    .filter(([s]) => e[s])
+    .map(([s, t]) => '+' + e[s] + ' ' + t)
+  if (e.block) parts.push(e.block + '% block')
+  if (e.slot === 'weapon') parts.push((e.reach || 1.6) + ' reach', (e.speed || 3) + ' ticks')
+  return parts.join(' · ') || 'Starting kit'
 }
 export function grid(s, btn) {
   const list = contents(s)
@@ -99,13 +108,14 @@ function portrait(k) {
   return `<svg class="portrait" viewBox="0 0 88 106" aria-hidden="true">
  <ellipse cx="44" cy="99" rx="33" ry="5" fill="#0b1014"/>
  <g stroke="#361e22" stroke-width="1.6" stroke-linejoin="round">
- ${k.cape ? '<path fill="#8c394e" d="M30 34L14 89Q55 98 73 86L54 33Z"/>' : ''}
+ ${k.cape === 'sagum' ? '<path fill="#8c394e" d="M30 34L14 89Q55 98 73 86L54 33Z"/>' : ''}
  <path fill="#d58b54" d="M32 62L28 96H38L44 71L49 96H59L55 61Z"/>
  ${k.legs ? '<path fill="#efac49" d="M29 76L40 78L37 93L28 92ZM47 78L57 76L59 92L50 93Z"/>' : ''}
  <path fill="${k.feet ? '#6b3924' : '#c7834a'}" d="M28 89L38 90V98H22V95ZM49 90L59 89L65 95V98H49Z"/>
  <path fill="#d58b54" d="M29 36L17 54L26 59L35 43L55 45L64 60L71 52L58 35Z"/>
  <path fill="${coat}" d="M31 32L23 39L29 48L32 46L28 70L58 71L54 46L59 48L64 38L55 32Z"/>
  <path fill="#71402c" d="M31 53H55V58H31Z"/><path fill="#ffcb62" d="M39 52H47V59H39Z"/>
+ ${k.cape === 'cingulum' ? '<path fill="#ebae48" d="M29 51H57V58H50V71H45V58H41V71H36V58H29Z"/><circle cx="43" cy="55" r="4" fill="#af4322"/>' : ''}
  <path fill="#efa665" d="M30 18H56V29L50 36H36L30 29Z"/>
  <path fill="#442725" d="M29 26L28 16L34 11L51 10L58 17L57 27L53 23V19H34V23Z"/>
  <path d="M37 24V28M49 24V28" stroke-width="3"/>
@@ -115,10 +125,11 @@ function portrait(k) {
  ${k.weapon === 'trident' ? '<path stroke="#ffca62" stroke-width="3" fill="none" d="M19 78V11 M12 7L13 25L19 29L25 25L26 7"/>' : ''}
  ${
    k.weapon === 'gladius' || k.weapon === 'pugio'
-     ? `<g transform="rotate(-17 19 57)"><path fill="#fff3be" d="M16 51V29L19 ${k.weapon === 'trident' ? '<path stroke="#ffca62" stroke-width="3" fill="none" d="M19 78V11 M12 7L13 25L19 29L25 25L26 7"/>' : ''}
- ${k.weapon === 'gladius' ? 10 : 23}L22 29V51Z"/><path fill="#ffc24e" d="M11 49H27V53H21V65H17V53H11Z"/></g>`
+     ? `<g transform="rotate(-17 19 57)"><path fill="#fff3be" d="M16 51V29L19 ${k.weapon === 'gladius' ? 10 : 23}L22 29V51Z"/><path fill="#ffc24e" d="M11 49H27V53H21V65H17V53H11Z"/></g>`
      : ''
  }
+ ${k.weapon === 'pilum' || k.weapon === 'hasta' ? `<path stroke="#b77043" stroke-width="4" d="M20 87V26"/><path fill="#fbead1" d="${k.weapon === 'hasta' ? 'M20 4L13 19L20 30L27 19Z' : 'M18 31V11L15 12L20 3L25 12L22 11V31Z'}"/>` : ''}
+ ${k.weapon === 'sling' ? '<path stroke="#feb957" fill="none" stroke-width="2.5" d="M20 57Q4 36 10 23Q20 24 20 57Z"/><ellipse cx="12" cy="26" rx="7" ry="5" fill="#826354"/>' : ''}
  <circle cx="20" cy="58" r="5.8" fill="${k.weapon === 'indigo' ? '#7358bc' : '#ba7044'}"/>
  ${k.ring ? '<circle cx="18" cy="59" r="2.7" fill="#d5361b" stroke="#ffda72"/>' : ''}
  ${k.shield ? `<ellipse cx="66" cy="54" rx="16" ry="${k.shield === 'scutum' ? 25 : 16}" fill="#ae3223" stroke="#efb751" stroke-width="3"/><path d="M57 45L75 63M57 63L75 45" stroke="#ffcf69" stroke-width="3"/><circle cx="66" cy="54" r="6" fill="#ffcf69"/>` : ''}
@@ -135,10 +146,18 @@ export function doll(s, f, btn) {
       ['Defence', f.defence],
       ['Max hit', f.hit],
       ['HP', f.max],
+      ['Reach', f.reach],
+      ['Block', f.block + '%'],
     ]
       .map(([k, v]) => '<div><strong>' + v + '</strong>' + k + '</div>')
       .join('') +
-    '</div></div><div class="doll">' +
+    '</div></div><div class="cadence">Attack every ' +
+    f.speed +
+    ' ticks · ' +
+    (f.speed * 0.6).toFixed(1) +
+    ' s' +
+    (s.kit.weapon === 'sling' ? ' · ' + (s.bag.glandes ? s.bag.glandes + ' shot' : 'Pebbles') : '') +
+    '</div><div class="doll">' +
     order
       .map((slot) => {
         const k = s.kit[slot]
@@ -160,6 +179,7 @@ export function doll(s, f, btn) {
     '</div><div class="actions">' +
     btn('Equip best', 'best', true) +
     btn('Find rivals', 'danger') +
+    (s.survey.includes('ludus') ? '' : btn('Claim sling · Ludus Magnus', 'go ludus')) +
     btn('Visit Titus', 'go titus') +
     '</div>'
   )
