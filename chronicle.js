@@ -3,7 +3,7 @@ export const chapters = [
   [
     'The road out of Rome',
     'Flavia',
-    'A rider says Caesar crossed the Rubicon with soldiers and took Ariminum. Pompey and the consuls are leaving today. I copy addresses for a senator. You know who actually lives at them. Get these warnings through.',
+    'Caesar has taken Ariminum. Pompey and the consuls are leaving. I have eight addresses and seven warnings. Find the rider.',
     'flavia rostra curia saturn sacra rufus palatine aventine',
     'Dispatches|Find the rider|Check the roll|Seal the notice|Clear the carts|Find the laggards|Copy the addresses|The south road',
     'There’s one seat in the last cart. A clerk holds the consuls’ letters. A laundress holds a sleeping child.',
@@ -15,7 +15,7 @@ export const chapters = [
   [
     'The ashes of Clodius',
     'Gaius',
-    'Three years ago, when Clodius died, the Senate house burned. Today men in his colours demand a penny for every hearth in Subura. Milo’s old lot want two for protection. Bring back their chalk marks.',
+    'Clodius’s men demand an as for every hearth in Subura. Milo’s lot want two for protection. Bring back their chalk marks.',
     'gaius kiln aemilia curia rostra board loom gaius',
     'Shop marks|Broken jars|Trace the hand|Ash on stone|Count the doors|False receipts|The red cord|Name the collector',
     'The collector was a child when the Curia burned. Does his name belong on a public wall?',
@@ -27,7 +27,7 @@ export const chapters = [
   [
     'A seat for Milo',
     'Rufus',
-    'Milo is in exile, but his old friends still keep a seat for him at Pompey’s theatre. There’s a list of paid hecklers under the cushion. The other side would very much like it.',
+    'Milo’s in exile. His friends keep a seat for him at Pompey’s theatre. Under the cushion lies a list of paid hecklers. I want it.',
     'rufus flax theatre capitol saturn theatre board flavia',
     'Reserved seats|Sweep the field|Read the tokens|High steps|A missing purse|Behind the stage|Counterfeit names|The usher’s fee',
     'The names include porters who only wanted a meal. Flavia holds the list above a lamp.',
@@ -51,7 +51,7 @@ export const chapters = [
   [
     'Wool for the living',
     'Livia',
-    'Each gang has bought half the winter cloth. A red stripe means Clodius. An indigo one means Milo. What happens to a family with one son on either side?',
+    'Red stripes for Clodius, indigo for Milo. Between them they bought all our cloth. How do I dress two sons on opposite sides?',
     'livia loom flax theatre aemilia works oven livia',
     'Measure the loss|Unpick the hem|Winter fibre|The costume room|Match the dye|Carriers wanted|Unmarked bundles|A common colour',
     'There’s enough plain cloth to cover the children or repay the weavers. They have children too.',
@@ -63,7 +63,7 @@ export const chapters = [
   [
     'The missing lap',
     'Titus',
-    'A man from each gang came for my betting book. One swears a chariot ran a lap short. The other knows it did. Find the stable hands before the crowd does.',
+    'Two men want my betting book. One swears a chariot ran a lap short. The other knows it did. Find the stable hands before the crowd does.',
     'titus circus palatine sacra circus aventine herbs titus',
     'The betting book|Inside the rail|A patron’s box|Painted numbers|The last turn|Walk the horses|Treat the groom|Settle the race',
     'The stable boy was paid to miscount. His master paid him. Who should hear his confession?',
@@ -75,7 +75,7 @@ export const chapters = [
   [
     'An empty treasury',
     'Flavia',
-    'People say Pompey carried the treasury south in his cloak. A fine large cloak that would be. Someone has started paying both gangs in coins too new to have seen a purse.',
+    'Pompey took the treasury south in his cloak? A fine large cloak. Someone’s paying both gangs in coins too new to have seen a purse.',
     'flavia saturn capitol works clay kiln curia flavia',
     'Under the lock|Weigh the coins|The counting steps|The labour roll|A clay mould|Match the stamp|A copied order|The fifth purse',
     'The coins are short of silver. There’s a widow at the door with a year’s wages in bad money.',
@@ -99,14 +99,14 @@ export const chapters = [
   [
     'Bovillae remembered',
     'Gaius',
-    'I was on the Appian Way that day in 52. I saw two parties meet. I did not see who struck first. Now a man offers me a fine house to remember differently.',
+    'I was on the Appian Way the day Clodius died, three winters back. I missed the first blow. A man offers me a house to remember it.',
     'gaius rostra curia sacra aventine circus works gaius',
     'Find the witness|The old platform|Read the record|Wrong footprints|The southern carts|Lost testimony|A new doorway|What I saw',
     'We have three honest statements. No two agree.',
     'Preserve all three',
-    'Print a digest',
+    'Copy a digest',
     'The archive is messier and more truthful for it.',
-    'The printers sell every copy. The margins fill with corrections.',
+    'The copyists sell every copy. The margins fill with corrections.',
   ],
   [
     'The bread line',
@@ -135,7 +135,7 @@ export const chapters = [
   [
     'Who owns the street?',
     'Flavia',
-    'Pompey has gone. Caesar has yet to arrive. But Rome is full of people who will be here tomorrow. Bring them to the Rostra. Red, indigo, or neither.',
+    'Pompey’s gone. Caesar has yet to arrive. Bring the people who’ll still be here tomorrow to the Rostra. Red, indigo, or neither.',
     'flavia island aventine circus palatine theatre curia rostra',
     'A call to assembly|The river vote|Bring the bakers|Silence the stands|The patron flees|The last mask|Count the seals|A voice for Rome',
     'The crews offer to keep the peace in exchange for a monopoly on street work. The neighbourhoods want to choose their own stewards.',

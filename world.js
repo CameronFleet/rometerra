@@ -107,7 +107,7 @@ site(
   0,
   -11,
   'land',
-  'The Senate house by the Comitium. After the fire of 52 BC it was rebuilt under Faustus Sulla.',
+  'The Senate house by the Comitium burned in 52 BC. Faustus Sulla is rebuilding it. The Curia shown is later.',
   6,
   6,
 )
@@ -259,7 +259,7 @@ site(
   17,
   5,
   'land',
-  'A small public bath. Dama has lost a list of the doors that pay both gangs. Look for it under the clothes on the pegs.',
+  'A small public bath. Pylades has lost a list of the doors that pay both gangs. Look for it under the clothes on the pegs.',
   7,
   6,
 )

@@ -1,3 +1,7 @@
+import { facts } from '../facts.js'
+import { flights } from '../flyovers.js'
+import { baths, clues } from '../baths.js'
+import { chapters } from '../chronicle.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -99,7 +103,7 @@ test('each scene fits phone dialogue, including every dispatch, ledger choice, b
   const check = (lines) => {
     assert.ok(lines.length >= 3 && lines.length <= 8)
     assert.ok(
-      lines.every((t) => t && t.length <= 140),
+      lines.every((t) => t && t.length <= 140 && !/\bBC\b|\bin (52|55|58)\b/.test(t)),
       lines.join('/'),
     )
     const d = conversation(lines)
@@ -118,6 +122,17 @@ test('each scene fits phone dialogue, including every dispatch, ledger choice, b
   s.step = 6
   check(scene(s, 'main', 'rufus'))
   for (const key of ['orders', 'nia', 'rufus', ...Object.keys(jobs)]) check(scene(s, key))
+  for (const key of ['nia', 'rufus']) {
+    s.side[key] = 1
+    check(scene(s, key))
+  }
+  for (const [i, [, steps]] of tales.entries()) {
+    s.tales = [0, 0, 0]
+    for (let j = 0; j < steps.length; j++) {
+      s.tales[i] = j
+      check(scene(s, 'story' + i))
+    }
+  }
   for (const id in jobs) {
     s.errand = id
     check(scene(s, 'deliver'))
@@ -178,4 +193,80 @@ test('backup replacement transfers testing status and deletes it for a clean jou
   assert.deepEqual(s, backup)
   replaceSave(s, fresh())
   assert.deepEqual(s, fresh())
+})
+
+test('All dispatches fit the dialogue box and the 96 Feud exchanges have unique answers and chapter facts', () => {
+  const s = fresh()
+  for (const line of [...story.map((row) => row[3]), ...chapters.flatMap((c) => [c[2], c[5], c[8], c[9]])])
+    assert.ok(line.length <= 140, line)
+  const notes = new Set(Object.values(facts).map(([line]) => line))
+  const used = new Set(),
+    answers = new Set()
+  for (let i = 0; i < 96; i++) {
+    s.watch.index = i
+    const lines = scene(s, 'watch')
+    if (notes.has(lines.at(-1))) {
+      const note = lines.pop()
+      assert.ok(!used.has(note), note)
+      used.add(note)
+    }
+    assert.equal(lines.length, 4)
+    answers.add(lines[i % 8 ? 3 : 2])
+    if (i % 8 === 7) assert.equal(used.size, (2 * (i + 1)) / 8)
+  }
+  assert.equal(answers.size, 96)
+})
+test('The source catalogue and recording script match the game', () => {
+  const doc = read('../FACTS.md'),
+    voice = read('../assets/narration/README.md')
+  for (const [id, [line, source]] of Object.entries(facts))
+    assert.ok(doc.includes('| ' + id + ' | ' + line + ' | ' + source + ' |'), id)
+  for (const f of flights)
+    for (const line of [...f.captions.map((c) => c[1]), f.source])
+      assert.ok(doc.includes(line) && voice.includes(line), f.id)
+})
+test('Previously paid two-stop queues stay complete, new unpaid returns survive a save', () => {
+  const old = round({ ...fresh(), tales: [2, 0, 0] })
+  assert.equal(old.tales[0], 3)
+  assert.equal(progressTale(old, 0, 'vendor'), false)
+  const s = fresh()
+  for (const id of ['vendor', 'eques']) assert.ok(progressTale(s, 0, id))
+  const restored = round(s)
+  assert.equal(restored.tales[0], 2)
+  assert.ok(progressTale(restored, 0, 'vendor'))
+  assert.equal(round(restored).tales[0], 3)
+})
+test('The double toll resolves once in both directions after all four conversations', (t) => {
+  t.after(() => delete globalThis.document)
+  globalThis.document = { createElement: () => ({}), body: { append() {}, classList: { toggle() {} } } }
+  const noop = () => '',
+    ui = {
+      travel: noop,
+      close: noop,
+      display: noop,
+      save: noop,
+      btn: noop,
+      actions: noop,
+      hud: noop,
+      sound: noop,
+    }
+  for (const ending of [4, 5]) {
+    const s = fresh(),
+      gold = s.gold,
+      tonic = s.bag.tonic || 0
+    const p = { ...clues[0] },
+      room = baths(s, p, ui)
+    for (const [i, clue] of clues.entries()) {
+      Object.assign(p, clue)
+      room.sync()
+      assert.equal(s.bath.step, i)
+      assert.ok(scene(s, 'bath').length >= 3)
+      room.show()
+      assert.ok(room.handle('trace', i === 3 ? ending : i + 1))
+    }
+    assert.equal(room.handle('trace', ending), false)
+    assert.equal(round(s).bath.step, ending)
+    assert.equal(s.gold, gold + (ending === 5 ? 20 : 0))
+    assert.equal(s.bag.tonic || 0, tonic + (ending === 4 ? 2 : 0))
+  }
 })

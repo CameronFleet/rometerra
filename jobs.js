@@ -26,7 +26,7 @@ export const jobs = {
   porter: [
     'The unmarked jar',
     'nia',
-    'Stow this amphora with Nia at the landing. Keep it upright.',
+    'Stow this amphora with Nysa at the landing. Keep it upright.',
     'Streetwise',
     2,
   ],
@@ -34,7 +34,7 @@ export const jobs = {
   vestal: [
     'Sacred flour',
     'livia',
-    'Reap wheat in the gardens and take it to Livia to grind for the offerings.',
+    'Reap spelt in the gardens and take it to Livia to roast for the Vestals.',
     'Harvest',
     3,
     'grain',

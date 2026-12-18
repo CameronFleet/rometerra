@@ -159,7 +159,7 @@ try {
   await shot('minimap-tap', 55)
   await idle()
   await shot('minimap-arrive')
-  assert.ok(await page.isHidden('#walkFlag'))
+  await page.waitForSelector('#walkFlag', { state: 'hidden', timeout: 5000 })
   await resize(105)
   await shot('minimap-small')
   await resize(-180)
@@ -174,8 +174,8 @@ try {
   await tap('#line')
   await shot('dialogue-2', 850)
   await tap('#nextLine')
+  await tap('#nextLine')
   await shot('dialogue-fact', 1550)
-  await tap('#skipLine')
   await act('finish main')
   await page.waitForSelector('#bearing.edge')
   await shot('quest-arrow')
@@ -184,7 +184,7 @@ try {
   await shot('quest-arrow-walk', 530)
   await tap('#advance')
   await idle()
-  assert.ok(await page.isHidden('#walkFlag'))
+  await page.waitForSelector('#walkFlag', { state: 'hidden', timeout: 5000 })
   await nav('Journal')
   await shot('quests')
   await act('close')
@@ -206,15 +206,15 @@ try {
     await page.waitForSelector('#nextLine')
     await shot('newquest-' + (i + 1), 1150)
     if (i === 0) {
-      for (let step = 1; step <= 2; step++) {
+      for (let step = 1; step <= 3; step++) {
         await tap('#skipLine')
         await act('tale 0')
         assert.equal((await state()).tales[0], step)
-        if (step === 1) await tap('#advance')
+        if (step < 3) await tap('#advance')
       }
     }
   }
-  await start(slotSave({ track: 'watch', tales: [2, 3, 3], step: 7, choice: 'flavia' }))
+  await start(slotSave({ track: 'watch', tales: [3, 3, 3], step: 7, choice: 'flavia' }))
   await nav('Journal')
   await tap('#done summary')
   await page.locator('#done').evaluate((e) => e.scrollIntoView())

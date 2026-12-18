@@ -165,7 +165,7 @@ const commissions = [
     22,
     18,
     'aurea',
-    'Nero wanted a house as large as a city. Even the ceilings flower here.',
+    'A century from now, Nero will want a house as large as a city.',
   ],
   [
     'ludus',
@@ -530,7 +530,7 @@ const commissions = [
     104,
     -17,
     'court',
-    'The tribes once queued here to vote. Today the merchants have the best pitches.',
+    'The tribes queue here to vote. Caesar plans marble pens. For now it’s planks and rope.',
   ],
   [
     'diribitorium',

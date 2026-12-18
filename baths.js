@@ -17,14 +17,14 @@ const rooms = [
     'Tepidarium',
     'Warm room',
     'Soften the wax',
-    'The wax curls in the gentle heat. A folded scrap of papyrus comes loose. Ink bleeds through it in two columns, red on one side and black on the other.',
+    'The wax curls in the heat. A scrap of papyrus comes loose. Ink bleeds through in two columns, red on one side and indigo on the other.',
     'Unfold the scrap',
   ],
   [
     'Caldarium',
     'Hot room',
     'Find the collector',
-    'A porter by the hot pool whispers, “That’s my tally. Both gangs charge the same families for the same door. If you show them the names, they can refuse together. Or sell it back to me.”',
+    'Pylades whispers, “Both gangs charge the same families. Show them the names and they can refuse together. Or sell the list back to me.”',
   ],
 ]
 

@@ -747,7 +747,8 @@ function display(name, title, html, cls = '') {
   panel.innerHTML =
     '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
   panel.scrollTop = y
-  if (name === 'tally' && s.bath.step < 4) speak(panel, scene(s, 'bath'), 'Bath porter', title, html, 'water')
+  if (name === 'tally' && s.bath.step < 4)
+    speak(panel, scene(s, 'bath'), s.bath.step === 3 ? 'Pylades · porter' : 'Syrus · attendant', title, html, 'water')
   if (name === 'result' && mission(s)?.leg === 7)
     speak(
       panel,
@@ -1266,8 +1267,7 @@ function oddJobs() {
           name +
           '</b><small>' +
           sites[id].name +
-          ' → ' +
-          sites[to].name +
+          (id === to ? '' : ' → ' + sites[to].name) +
           ' · ' +
           d +
           ' d · ' +

@@ -16,7 +16,7 @@ export const items = {
   salve: ['Olive salve', 19, 'Blend at the herbalist. Restores 12 HP in a brawl.'],
   kit: ['Care kit', 36, 'Assemble at the herbalist. Restores 16 HP in a brawl.'],
   water: ['Spring water', 1, 'Draw at the Forum fountain.'],
-  grain: ['Wheat', 2, 'Reap in the gardens.'],
+  grain: ['Wheat', 2, 'Reap in the gardens. Keep some spelt wheat for the Vestals.'],
   olives: ['Olives', 3, 'Pick in the gardens.'],
   fish: ['River fish', 4, 'Cast a line on the Tiber pier.'],
   clay: ['Red clay', 2, 'Dig on the Tiber bank.'],
@@ -123,6 +123,7 @@ export function replaceSave(s, incoming) {
     'intro',
     'issued',
     'graduate',
+    'unclePending',
   ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
 }
@@ -150,9 +151,12 @@ export function restore(raw, fallback = fresh()) {
       s.tales &&
       (!Array.isArray(s.tales) ||
         s.tales.length !== 3 ||
-        !s.tales.every((n, i) => count(n) && n <= [2, 3, 3][i]))
+        !s.tales.every((n) => count(n) && n <= 3))
     )
       delete s.tales
+    // Two visits completed the original version. Only new, unpaid returns need Prima.
+    if (s.tales?.[0] === 2 && s.unclePending !== true) s.tales[0] = 3
+    if (s.tales?.[0] !== 2) delete s.unclePending
     if (
       typeof s.focus !== 'string' ||
       !(
@@ -441,21 +445,21 @@ export const story = [
     'flavia',
     'A City Divided',
     'Speak to Flavia in the Forum',
-    'Pompey has gone south. Half the Senate went with him, and Caesar is marching. Know what they left me? A list of mouths to feed. Find Livia. Ask how much flour she has.',
+    'Pompey went south with most of the Senate. They left me a list of mouths to feed. Find Livia. Ask how much flour she has.',
     'I’ll find the baker.',
   ],
   [
     'livia',
     'A City Divided',
     'Find Livia in the gardens',
-    'Flour? Enough to dust my hands. Draw water from the Forum fountain and cut wheat just here. Bake a flatbread at my oven. I’ll show you why the grain stopped coming.',
+    'Cut wheat here. Draw water at the Forum fountain. Bake a flatbread at my oven and I’ll show you why the grain stopped coming.',
     'I’ll bake a loaf.',
   ],
   [
     'livia',
     'Bread for Rome',
     'Bring Livia a flatbread',
-    'See this mark on the empty sack? A dolphin. Our public grain went to a private wharf. Gaius in Subura made the seal. Take him a loaf too. He talks more freely when he’s eaten.',
+    'That dolphin on the sack means our grain went to a private wharf. Gaius made the seal. Take him a loaf in Subura. Bread helps him talk.',
     'Share the bread.',
     { bread: 1 },
     15,
@@ -464,7 +468,7 @@ export const story = [
     'gaius',
     'Bread for Rome',
     'Take a flatbread to Gaius',
-    'I know that dolphin. I made it for a senator who swore he wanted it for his bathhouse. Let me eat first. I’ll check the seal against my old moulds.',
+    'I made that dolphin for a senator’s bathhouse. Let me eat first. I’ll check the seal against my old moulds.',
     'Hand over the loaf.',
     { bread: 1 },
     15,
@@ -473,7 +477,7 @@ export const story = [
     'gaius',
     'The Dolphin Seal',
     'Bring Gaius a clay tablet',
-    'There. Every nick in the tail matches. Find Nysa at the ferry. She sees more cargo after dark than most men do by daylight. Bring an oil lamp. She’ll need it to read this.',
+    'Every nick in the tail matches. Find Nysa at the ferry. Bring an oil lamp. She’ll need it to read this.',
     'Take the impression.',
     { tablet: 1 },
     20,
@@ -482,7 +486,7 @@ export const story = [
     'nia',
     'The Dolphin Seal',
     'Bring Nysa an oil lamp',
-    'Hold that light steady. Yes, the dolphin. Look here in my ledger. Six barges, all paid from the treasury. Flavia can post this in the Forum. Or give it to Rufus and he’ll bargain for the grain in private.',
+    'Six barges, all paid from the treasury. Give Flavia the ledger to post in the Forum or let Rufus bargain for the grain in private.',
     'Take the ledger.',
     { lamp: 1 },
     25,

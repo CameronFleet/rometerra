@@ -1,4 +1,7 @@
+import { facts } from './facts.js'
 import { conversation } from './stories.js'
+
+const notes = new Set(Object.values(facts).map(([line]) => line))
 export function speak(panel, lines, name, title, choices, side, replyAt = 1) {
   const dialog = conversation(lines)
   const action = document.createElement('div')
@@ -13,7 +16,7 @@ export function speak(panel, lines, name, title, choices, side, replyAt = 1) {
   function paint() {
     clearInterval(timer)
     const lucius = dialog.at === replyAt
-    const who = lucius ? 'Lucius' : name
+    const who = notes.has(dialog.line) ? 'History' : lucius ? 'Lucius' : name
     $('.speaker i').textContent = who[0]
     $('.speaker strong').textContent = who
     panel.classList.toggle('reply', lucius)

@@ -361,7 +361,7 @@ export const lots = [
   lot('dyers', 'Trans-Tiber Dye Works', 'I know which senator is behind on his bills by the purple drying on my rail.', -350, 175, 28, 20, dyeWorks),
   lot('kiln', 'Potters’ Kiln', 'I tap every jug before it leaves here and keep the dull ones for my roof.', -389, 174, 24, 18, pottery),
   lot('ferry', 'Ferryman’s Shed', 'I keep a spare sweep for the days the current takes the first one.', -259, 161, 20, 16, ferry),
-  lot('villa', 'Caesar’s Garden Villa', 'I set the table for twelve each dusk and still no word from Gaul.', -440, 360, 44, 30, villa),
+  lot('villa', 'Caesar’s Garden Villa', 'I set the table for twelve each dusk. The master’s in Italy, they say, but not here.', -440, 360, 44, 30, villa),
   lot('gardens', 'Gardens of Caesar', 'I hide the courier’s wax tablets under the loose coping by the cypresses.', -440, 395, 26, 16, fountain),
   lot('plain', 'Vatican Plain Sheepfold', 'I sleep among the ewes when the wolves come down through the reeds.', -650, -490, 28, 22, fold),
   lot('tumulus', 'Via Aurelia Family Tomb', 'I pour wine here for three brothers who never made it back from Spain.', -474, 57, 20, 20, tomb),

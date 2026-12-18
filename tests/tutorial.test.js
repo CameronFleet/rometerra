@@ -57,7 +57,10 @@ test('Each flyover has two timed captions without audio, sources and a static re
   for (const f of flights) {
     assert.ok(f.source)
     assert.equal(caption(f, 0), f.captions[0][1])
-    assert.equal(caption(f, 0.5), f.captions[1][1])
+    const [a, b] = f.captions.map((c) => c[1])
+    const split = a.length / (a.length + b.length)
+    assert.equal(caption(f, split - 0.001), a)
+    assert.equal(caption(f, split + 0.001), b)
     assert.deepEqual(frame(f, 0, true), frame(f, 1, true))
     assert.notDeepEqual(frame(f, 0, false), frame(f, 1, false))
     assert.ok(
@@ -108,7 +111,7 @@ test('Skip releases the cinematic camera, with silent fallback and duration-base
   reel.play(0)
   reel.sample()
   assert.equal(controls.p.textContent, flights[0].captions[0][1])
-  voice.currentTime = 6
+  voice.currentTime = 10
   reel.sample()
   assert.equal(controls.p.textContent, flights[0].captions[1][1])
   controls.button.onclick()

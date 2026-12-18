@@ -2,60 +2,74 @@
 
 Place one file per scene here before running `npm run build`. Use the lowercase ID with an .mp3 or .m4a extension. If both exist, MP3 wins. Restart the development server after adding files. For static hosting deploy dist/ including voice-index.js and the generated assets/narration/ folder.
 
-Read both caption strings in [flyovers.js](../../flyovers.js) in order. Aim for 8–12 seconds per file with the second sentence group beginning halfway through. The player scales the caption timing to the recording. Without a recording, captions change at four seconds and the pass lasts eight seconds. The code uses the game's Web Audio mixer and stops the clip when the player skips.
+Read each pair in order as one recording. Caption two starts at the first caption’s share of the total character count, scaled to the clip duration. Without audio the same split applies over eight seconds. Skipping stops playback. The percentages below are rounded.
 
 ## forum
 
-January, 49 BC. Caesar has crossed the Rubicon with the Thirteenth.
+January, 49 BC. Caesar has crossed the Rubicon with one legion, the Thirteenth.
 
-Pompey and the consuls are leaving Rome. I have just arrived.
+Pompey and the consuls are packing. I have just arrived. Excellent timing, Lucius.
 
-Caesar, Civil War 1.7–8, 14. Plutarch, Caesar 32 and Pompey 60–61.
+Caption two starts at 49%.
+
+Caesar BC 1.7-8, 1.14; Plutarch Caesar 32, Pompey 61.
 
 ## curia
 
-Clodius died in 52. At his funeral the Senate house burned.
+Three years ago, Clodius's friends built his funeral pyre inside the Senate house.
 
-Senators can meet in temples. Apparently the gods have room.
+It burned down with him. Now the Senate meets in temples. The gods charge no rent.
 
-Asconius, On Milo 31–33C. Gellius, Attic Nights 14.7. The visible Curia is later.
+Caption two starts at 50%.
+
+Asconius 33C; Cassius Dio 40.49; Gellius 14.7.7.
 
 ## arena
 
-That arena is over a century early.
+That arena is over a century early. The emperor Titus opens it in AD 80.
 
-Titus will open the Colosseum in AD 80. We have excellent seats.
+Until then, we have excellent seats.
 
-Suetonius, Titus 7. Cassius Dio 66.25.
+Caption two starts at 67%.
+
+Suetonius Titus 7; Dio 66.25.
 
 ## subura
 
-Caesar once lived in a modest house in the Subura.
+The Subura: six floors of timber, smoke and opinions. Caesar himself once lived here, in a modest house.
 
-Milo and Clodius had street gangs. I have a delivery bag.
+The rent has not been modest since.
 
-Suetonius, Julius 46. Asconius, On Milo 30–33C.
+Caption two starts at 75%.
+
+Suetonius Iul. 46; Juvenal 3 (on insula fires, later but descriptive).
 
 ## baths
 
-Private baths already exist. The great imperial baths lie centuries ahead.
+Private bath houses already steam all over Rome. The giant imperial baths are centuries away.
 
-My towel, meanwhile, lies somewhere in the Forum.
+My towel, meanwhile, is somewhere in the Forum.
 
-Cicero, Letters to Quintus 3.1. Historia Augusta, Caracalla 9.
+Caption two starts at 66%.
+
+Seneca Ep. 86; Pliny NH 9.168 (Sergius Orata); Historia Augusta Caracalla 9.
 
 ## quay
 
-Clodius made the grain dole free in 58 BC.
+Nine years ago, Clodius made the grain dole free. The queue has not ended since.
 
 Somebody still has to carry the sacks. Stop looking at me.
 
-Cassius Dio 38.13.1.
+Caption two starts at 58%.
+
+Cassius Dio 38.13; Asconius 8C.
 
 ## capitol
 
-Jupiter Optimus Maximus watches from the Capitol.
+Jupiter Best and Greatest watches from the Capitol. Out at his villa, Cicero writes to Atticus, unable to pick a side.
 
-Cicero writes to Atticus, weighing his options. Even Jupiter might need a second opinion.
+Even Jupiter might need a second opinion.
 
-Livy 2.8. Cicero, Letters to Atticus 7–9.
+Caption two starts at 74%.
+
+Cicero Ad Att. 7.10-8.3 (Jan-Feb 49, Formiae); temple rededicated by Catulus 69 BC.
