@@ -1,5 +1,8 @@
-import {laboratory,badge} from './testing.js'
-import {journey,cancelPath,radarWidth,resizeGesture} from './roads.js'
+import { replaceSave } from './game.js'
+import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from './stories.js'
+import { speak } from './conversation.js'
+import { laboratory, badge } from './testing.js'
+import { journey, cancelPath, radarWidth, resizeGesture } from './roads.js'
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
@@ -268,42 +271,79 @@ const quick = (name, label, action, menu = false) =>
 $('nav').innerHTML =
   quick('bag', 'Inventory', 'Inventory', true) +
   quick('equip', 'Equipment', 'Equipment', true) +
-  quick('skills', 'Skills', 'Skills', true)
+  quick('skills', 'Skills', 'Skills', true) +
+  quick('quests', 'Quests', 'Journal', true)
 document.body.insertAdjacentHTML(
   'beforeend',
   '<button id="cog" aria-label="Settings" data-open="Settings">' +
     die('cog') +
     '</button><div id="piles"></div><div id="bearing"><span></span></div><div id="dispatch" hidden></div>',
 )
-document.body.insertAdjacentHTML('beforeend','<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"><span>◢</span></button>')
-function sizeMap(n=s.radar){
- const width=radarWidth(n,innerWidth,innerHeight)
- document.body.style.setProperty('--mapW',width+'px')
- document.body.style.setProperty('--mapH',Math.round(width*.65)+'px')
- mini.width=Math.max(480,Math.round(width*2));mini.height=Math.round(mini.width*.65)
- if(playing)draw(mini,p,view.yaw,currentGoal(),path,false,s,view.people)
- return width
+document.body.insertAdjacentHTML(
+  'beforeend',
+  '<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"><span>◢</span></button>',
+)
+function sizeMap(n = s.radar) {
+  const width = radarWidth(n, innerWidth, innerHeight)
+  document.body.classList.toggle('bigMap', innerWidth - width < 200)
+  document.body.style.setProperty('--mapW', width + 'px')
+  document.body.style.setProperty('--mapH', Math.round(width * 0.65) + 'px')
+  mini.width = Math.max(480, Math.round(width * 2))
+  mini.height = Math.round(mini.width * 0.65)
+  if (playing) draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
+  return width
 }
 let grip
-const handle=$('#resize')
-handle.onpointerdown=e=>{handle.setPointerCapture(e.pointerId);grip={x:e.clientX,y:e.clientY,w:$('#radar').offsetWidth}}
-handle.onpointermove=e=>{
- if(!grip||!resizeGesture(e.clientX,e.clientY,grip))return
- const dx=grip.x-e.clientX,dy=(e.clientY-grip.y)/.65
- s.radar=sizeMap(grip.w+(Math.abs(dx)>Math.abs(dy)?dx:dy))
+const handle = $('#resize')
+handle.onpointerdown = (e) => {
+  handle.setPointerCapture(e.pointerId)
+  grip = { x: e.clientX, y: e.clientY, w: $('#radar').offsetWidth }
 }
-handle.onlostpointercapture=()=>{grip=null;save()}
-window.addEventListener('resize',()=>sizeMap())
-$('#radar').onclick=e=>{
- if(!mini.mapView||grip)return
- const n=mapTarget(mini,e)
- feedback(e.clientX,e.clientY)
- travel(n.id?sites[n.id]||n:{x:n.x,z:n.z})
+handle.onpointermove = (e) => {
+  if (!grip || !resizeGesture(e.clientX, e.clientY, grip)) return
+  const dx = grip.x - e.clientX,
+    dy = (e.clientY - grip.y) / 0.65
+  s.radar = sizeMap(grip.w + (Math.abs(dx) > Math.abs(dy) ? dx : dy))
 }
-const bearingButton=$('#bearing')
-bearingButton.setAttribute('role','button')
-bearingButton.setAttribute('aria-label','Walk to objective')
-bearingButton.onclick=()=>travel(currentGoal())
+handle.onlostpointercapture = () => {
+  grip = null
+  save()
+}
+window.addEventListener('resize', () => sizeMap())
+$('#radar').onclick = (e) => {
+  if (!mini.mapView || grip) return
+  const n = mapTarget(mini, e)
+  feedback(e.clientX, e.clientY)
+  if (n.objective) return followObjective()
+  if (n.tale != null) {
+    act('walk story' + n.tale)
+    return
+  }
+  if (n.type === 'shop') return travel(n)
+  travel(n.id ? sites[n.id] || n : { x: n.x, z: n.z })
+}
+const bearingButton = $('#bearing')
+bearingButton.setAttribute('role', 'button')
+bearingButton.setAttribute('aria-label', 'Walk to objective')
+bearingButton.onclick = () => followObjective()
+function followObjective() {
+  const goal = currentGoal()
+  if (goal.inspect || s.focus || s.errand) return travel(goal)
+  act('advance')
+}
+const flag = document.createElement('div')
+flag.id = 'walkFlag'
+flag.hidden = true
+document.body.append(flag)
+function markWalk() {
+  const end = path.at(-1)
+  flag.hidden = !end || duel.active() || !!page
+  if (flag.hidden) return
+  const [x, y, z] = view.screen(end, 0.3)
+  const behind = z < 0 || z > 1
+  flag.style.left = Math.max(19, Math.min(innerWidth - 20, behind ? innerWidth - x : x)) + 'px'
+  flag.style.top = Math.max(185, Math.min(innerHeight - 245, behind ? innerHeight - 245 : y)) + 'px'
+}
 const pulse = document.createElement('div')
 pulse.id = 'pulse'
 document.body.append(pulse)
@@ -348,14 +388,16 @@ let tracked,
   pulseBearing = true
 function guide(id) {
   tracked = sites[id]
-  const key = s.errand
-    ? s.errand + '/' + id
-    : [
-        s.track,
-        task(s)[1],
-        id,
-        s.track === 'watch' ? s.watch.index : s.track === 'main' ? s.step : s.side[s.track],
-      ].join('/')
+  const key = s.focus
+    ? s.focus + id
+    : s.errand
+      ? s.errand + '/' + id
+      : [
+          s.track,
+          task(s)[1],
+          id,
+          s.track === 'watch' ? s.watch.index : s.track === 'main' ? s.step : s.side[s.track],
+        ].join('/')
   if (playing && !s.bath.inside && stageKey !== key)
     announce(!stageKey || key.split('/')[0] !== stageKey.split('/')[0])
   if (stageKey !== key) pulseBearing = true
@@ -365,9 +407,13 @@ function announce(start) {
   const el = $('#dispatch')
   el.innerHTML =
     '<small>' +
-    (s.errand ? 'Odd job' : start ? 'New storyline' : 'Next step') +
+    (s.focus?.startsWith('job') || (!s.focus && s.errand)
+      ? 'Odd job'
+      : start
+        ? 'New storyline'
+        : 'Next step') +
     '</small><b>' +
-    (s.errand ? jobs[s.errand][0] : task(s)[1]) +
+    (trackedExtra(s)?.[0] || (s.errand ? jobs[s.errand][0] : task(s)[1])) +
     '</b>Go to ' +
     tracked.name
   el.hidden = false
@@ -493,12 +539,13 @@ function groundLabels() {
 }
 
 function hud() {
- if(!mini.mapView)sizeMap()
+  if (s.focus === 'bath' && s.bath.step >= 4) delete s.focus
+  if (!mini.mapView) sizeMap()
   duel.sync()
   const t = task(s)
   const m = mission(s)
-  const watch = s.track === 'watch'
-  const active = destination(s).id
+  const extra = trackedExtra(s)
+  const active = (extra?.[1] || destination(s)).id
   meleeAction()
   $('#info').innerHTML =
     '<span>Lucius <small>Lv. ' +
@@ -518,9 +565,11 @@ function hud() {
       (sites[active].type === 'gather' ? 'Gather at ' : 'Deliver to ') +
       sites[active].name +
       '</span>'
+  if (extra)
+    $('#quest').innerHTML = '<strong>' + extra[0] + '</strong><span>Find ' + extra[1].name + '</span>'
   $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>')
   guide(active)
-  const ids = !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
+  const ids = !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
       (id) => '<button data-go="' + id + '">' + (id === 'board' ? 'Notices' : sites[id].name) + '</button>',
@@ -622,12 +671,23 @@ function display(name, title, html, cls = '') {
   veil.classList.toggle('context', context)
   panel.setAttribute('aria-modal', String(!context))
   panel.dataset.page = name
+  panel.onclick = null
   panel.className = cls
   panel.innerHTML =
     '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
   panel.scrollTop = y
+  if (name === 'tally' && s.bath.step < 4) speak(panel, scene(s, 'bath'), 'Bath porter', title, html, 'water')
+  if (name === 'result' && mission(s)?.leg === 7)
+    speak(
+      panel,
+      ['We can only choose one.', 'Naturally. Two would require a larger form.', mission(s).c[5]],
+      mission(s).c[1],
+      title,
+      html,
+      'crew',
+    )
   if (name !== 'fight' && !matchMedia('(pointer: coarse)').matches)
-    panel.querySelector('.close').focus({ preventScroll: true })
+    panel.querySelector('.close, #nextLine')?.focus({ preventScroll: true })
   selected = null
   $('#tip').style.display = 'none'
 }
@@ -636,6 +696,7 @@ function close() {
   page = ''
   veil.classList.remove('context')
   veil.hidden = true
+  panel.onclick = null
   person = null
 }
 let mapZoom
@@ -691,15 +752,17 @@ function layer(name) {
   caption.innerHTML = '<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
   mapZoom = chart(el, render, (n) => {
     const route =
-      n.type === 'mark'
-        ? 'locate ' + directory.indexOf(n)
-        : n.level
-          ? 'zone ' + zones.indexOf(n)
-          : n.id
-            ? 'go ' + n.id
-            : n.type === 'shop'
-              ? 'stall ' + shops.indexOf(n)
-              : 'waypoint'
+      n.tale != null
+        ? 'walk story' + n.tale
+        : n.type === 'mark'
+          ? 'locate ' + directory.indexOf(n)
+          : n.level
+            ? 'zone ' + zones.indexOf(n)
+            : n.id
+              ? 'go ' + n.id
+              : n.type === 'shop'
+                ? 'stall ' + shops.indexOf(n)
+                : 'waypoint'
     if (route === 'waypoint') waypoint = n
     caption.innerHTML = btn(
       (n.name || 'Walk here') + (n.level ? ' · Lv ' + n.level + '–' + (n.level + 1) : '') + ' ↗',
@@ -950,6 +1013,7 @@ function menu(name) {
     layer('Places')
   } else if (name === 'Journal') {
     let html =
+      listQuests(s, btn) +
       oddJobs() +
       actions(btn('Courier posts · ' + s.posts.length + ' / 12', 'posts', true)) +
       '<small>' +
@@ -1036,9 +1100,14 @@ function menu(name) {
     display(
       name,
       'Via Sacra',
-      badge(s)+settings() + '<details id="testing"><summary>Testing</summary><small>Changes permanently mark this journey as a test save.</small><div class="actions">'+btn('Item browser','browser')+btn('Skill editor','levels')+'</div></details>'+
+      badge(s) +
+        settings() +
+        '<details id="testing"><summary>Testing</summary><small>Changes permanently mark this journey as a test save.</small><div class="actions">' +
+        btn('Item browser', 'browser') +
+        btn('Skill editor', 'levels') +
+        '</div></details>' +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap Go for the next errand or supply. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">I Inventory · S Skills · J Journal · M Map · O Settings<br>Q / E Rotate · R Center view · Space Repeat work · Esc Close or stop</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -1063,7 +1132,15 @@ const remarks = {
   livia: 'When the Senate sits late we sell out of honey cakes. Make of that what you will.',
 }
 function oddJobs() {
-  let html = '<h2>Odd jobs</h2>'
+  let html = '<h2 id="odd">Odd jobs</h2>'
+  if (s.parked && !s.errand)
+    return (
+      html +
+      '<p>' +
+      jobs[s.parked][0] +
+      '</p>' +
+      actions(btn('Track', 'unpark') + btn('Walk there', 'unpark walk', true) + btn('Leave job', 'cancelJob'))
+    )
   if (s.errand) {
     const [name, to, desc] = jobs[s.errand]
     return (
@@ -1072,7 +1149,8 @@ function oddJobs() {
       desc +
       '</p>' +
       actions(
-        btn(name + ' · ' + destination(s).name, 'go ' + destination(s).id, true) +
+        btn('Track', 'resumeJob') +
+          btn('Walk there · ' + destination(s).name, 'resumeJob walk', true) +
           btn('Leave job', 'cancelJob'),
       ) +
       '<hr>'
@@ -1086,16 +1164,23 @@ function oddJobs() {
       .map((id) => {
         const [name, to, , skill, d] = jobs[id]
         const left = s.rests[id] - s.played
-        return row(
-          jobIcons[id],
-          name,
-          sites[id].name + ' → ' + sites[jobs[id][5] || to].name + ' · ' + d + ' d · ' + skill,
-          btn(
-            left > 0 ? left + ' s' : Math.round(distance(sites[id], p)) + ' m ↗',
-            'go ' + id,
-            false,
-            !(left > 0),
-          ),
+        return (
+          '<div class="jobRow">' +
+          icon(jobIcons[id]) +
+          '<div><b>' +
+          name +
+          '</b><small>' +
+          sites[id].name +
+          ' → ' +
+          sites[to].name +
+          ' · ' +
+          d +
+          ' d · ' +
+          skill +
+          '</small></div>' +
+          btn('Track', 'follow job' + id, false, !(left > 0)) +
+          btn(left > 0 ? left + ' s' : 'Walk there', 'go ' + id, false, !(left > 0)) +
+          '</div>'
         )
       })
       .join('') +
@@ -1107,19 +1192,38 @@ function talk(n) {
   if (n.id === 'flavia') s.tips |= 2
   const name = n.name,
     id = n.id
-  if (s.errand && destination(s).id === id) {
-    const j = jobs[s.errand]
-    return display(
-      id,
-      name,
-      '<h2>' +
-        j[0] +
-        '</h2><p>' +
-        j[2] +
-        '</p>' +
-        actions(btn('Deliver · ' + j[4] + ' d', 'deliver', true) + btn('Later', 'close')),
+  function chat(key, title, choices) {
+    display(id, name, '')
+    speak(
+      panel,
+      scene(s, key, id),
+      key === 'watch' ? mission(s).c[1] : name,
+      title,
+      choices,
+      key === 'watch' ? 'crew' : id === 'nia' ? 'water' : '',
+      key === 'watch' && mission(s).leg ? 2 : 1,
     )
   }
+  const i = tales.findIndex(
+    (q, i) =>
+      taleStep(s, i)?.[0] === id &&
+      (s.focus === 'story' + i ||
+        (!s.focus && !s.errand && !s.tales?.[i] && n.type === 'voice' && !available(s, id))),
+  )
+  if (i >= 0) {
+    const final = s.tales?.[i] === tales[i][1].length - 1
+    return chat(
+      'story' + i,
+      tales[i][0],
+      btn(final ? 'Collect · 6 d' : 'I’ll go', 'tale ' + i, true) + btn('Later', 'close'),
+    )
+  }
+  if (!s.focus && s.errand && destination(s).id === id) {
+    const j = jobs[s.errand]
+    return chat('deliver', j[0], btn('Deliver · ' + j[4] + ' d', 'deliver', true) + btn('Later', 'close'))
+  }
+  if (s.track === 'watch' && mission(s)?.site === id && !s.focus && !s.errand)
+    return chat('watch', mission(s).name, feud.card(mission(s), true))
   let html = '<small>' + n.job + '</small>'
   if (n.type === 'voice') {
     if (!s.heard.includes(id)) {
@@ -1130,20 +1234,10 @@ function talk(n) {
     }
     if (available(s, id)) {
       const [name, to, desc, skill, pay] = jobs[id]
-      return display(
+      return chat(
         id,
-        n.name,
-        html +
-          '<p>“' +
-          residents[id][4] +
-          '”</p><h2>' +
-          name +
-          '</h2><p>' +
-          desc +
-          '</p>' +
-          actions(
-            btn('Accept · ' + pay + ' d · 6 ' + skill + ' XP', 'accept ' + id, true) + btn('Later', 'close'),
-          ),
+        name,
+        btn('Accept · ' + pay + ' d · 6 ' + skill + ' XP', 'accept ' + id, true) + btn('Later', 'close'),
       )
     }
     notify(name + ' · ' + n.job + ' — “' + residents[id][4] + '”', 6500)
@@ -1270,7 +1364,9 @@ function talk(n) {
       if (s.step === 6 && key === 'main')
         html +=
           '<p><small>This decides the fate of the ledger.</small></p>' +
-          go(id === 'flavia' ? 'rufus' : 'flavia')
+          (id === 'flavia'
+            ? btn('Visit Rufus to bargain', 'go rufus')
+            : btn('Take it to Flavia', 'go flavia'))
     }
   }
   const m = mission(s)
@@ -1278,6 +1374,8 @@ function talk(n) {
     const story = feud.card(m, true) + '<hr>'
     if (s.track === 'watch') html = story
   }
+  const q = options(s, id).find(([k]) => s.track === k) || options(s, id)[0]
+  if (q && html.includes('finish ' + q[0])) return chat(q[0], q[1][1], html)
   display(id, name, html, n.type === 'talk' ? 'dialogue' : '')
 }
 function stop() {
@@ -1295,12 +1393,13 @@ function travel(dest, key = null) {
   stop()
   if (!dest) return
   planned = key
-  path = journey(p, dest, view.yaw)
-  if (!path) {
+  const steps = journey(p, dest, view.yaw)
+  if (!steps) {
     stop()
     notify('No open path')
     return
   }
+  path = steps
   pending = dest.id || dest.inspect || dest.arrival ? dest : null
   selected = null
   $('#tip').style.display = 'none'
@@ -1330,6 +1429,7 @@ function arrive() {
   if (n.inspect) return bath.show()
   if (n.arrival) return n.arrival()
   view.face(n, p)
+  if (s.focus?.startsWith('story') && trackedExtra(s)?.[1].id === n.id) return talk(n)
   if (n.id === 'baths') return
   if (n.id === 'argent') return bank()
   const bathing = ['diocletian', 'caracalla', 'titus', 'trajan', 'constantine', 'bath'].includes(n.style)
@@ -1443,10 +1543,57 @@ function useItem(k) {
   // Finished trade goods also supply contracts. Take them to the market.
   travel(sites.titus)
 }
-const tools=laboratory(s,{display,btn,menu,hud,save,refresh(){previousXP={...s.xp};view.dress()}})
+const tools = laboratory(s, {
+  display,
+  btn,
+  menu,
+  hud,
+  save,
+  refresh() {
+    previousXP = { ...s.xp }
+    view.dress()
+  },
+})
 function act(value) {
   const [a, k, extra] = value.split(' ')
-  if(tools(a,k,extra))return
+  if (tools(a, k, extra)) return
+  if (a === 'unpark' || a === 'resumeJob') {
+    if (s.parked) {
+      s.errand = s.parked
+      delete s.parked
+    }
+    delete s.focus
+    save()
+    hud()
+    close()
+    if (k === 'walk') travel(destination(s))
+    return
+  }
+  if (a === 'follow' || a === 'walk') {
+    delete s.focus
+    if (k.startsWith('story') || k === 'bath' || k.startsWith('job')) s.focus = k
+    else {
+      s.track = k
+      if (s.errand) {
+        s.parked = s.errand
+        s.errand = ''
+      }
+    }
+    save()
+    hud()
+    close()
+    if (a === 'walk') act('advance')
+    return
+  }
+  if (a === 'tale') {
+    if (person && progressTale(s, +k, person.id)) {
+      close()
+      save()
+      hud()
+      if (!taleStep(s, +k)) notify('Story complete · +6 denarii · +12 Oratory XP')
+    }
+    return
+  }
   if (a === 'skill')
     return display(
       'skill',
@@ -1609,7 +1756,9 @@ function act(value) {
   if (a === 'attack') return duel.attack(Number(k))
   if (a === 'eat') return duel.snack()
   if (a === 'waypoint') return travel(waypoint)
+  if (a === 'accept' && s.parked) return notify('Resume or leave your current job first')
   if (a === 'accept' && person?.id === k && accept(s, k)) {
+    delete s.focus
     close()
     save()
     hud()
@@ -1619,15 +1768,23 @@ function act(value) {
     if (change(() => deliver(s, person.id))) close()
     return
   }
+
   if (a === 'cancelJob') {
+    delete s.parked
     s.errand = ''
     save()
     hud()
     return menu('Journal')
   }
+  if (a === 'advance' && trackedExtra(s))
+    return travel(s.focus === 'bath' ? currentGoal() : trackedExtra(s)[1])
   if (a === 'advance' && s.errand) return travel(destination(s))
   if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
-  if (a === 'guide') s.errand = ''
+  if (a === 'guide') {
+    delete s.focus
+    if (s.errand) s.parked = s.errand
+    s.errand = ''
+  }
   if (feud.handle(a, k)) return
   switch (a) {
     case 'pace':
@@ -1725,7 +1882,7 @@ function act(value) {
     case 'confirmImport': {
       if (!incoming) return
       stop()
-      for (const key of Object.keys(fresh())) s[key] = incoming[key]
+      replaceSave(s, incoming)
       incoming = null
       p.x = s.x
       p.z = s.z
@@ -1784,7 +1941,7 @@ function act(value) {
       break
     case 'erase':
       stop()
-      Object.assign(s, fresh(), { track: 'main' })
+      replaceSave(s, { ...fresh(), track: 'main' })
       p.x = s.x
       p.z = s.z
       save()
@@ -1828,6 +1985,8 @@ function act(value) {
       break
     case 'visit':
     case 'track':
+      delete s.focus
+      if (s.errand) s.parked = s.errand
       s.errand = ''
       s.track = k
       save()
@@ -1844,7 +2003,11 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (b) sound('tap')
   if (b && navigator.vibrate) navigator.vibrate(6)
-  if (e.target === veil) close()
+  if (e.target === veil) {
+    const next = panel.querySelector('#nextLine')
+    if (next) return next.click()
+    close()
+  }
 
   if (!b) return
   if (b.id === 'advance' && (path.length || work)) {
@@ -2085,7 +2248,10 @@ function strideDistance(dt) {
     strideSpeed = 0
     return 0
   }
-  const cruise = (1+0.48*Math.min(1,path.length/100))*(s.gear.includes('sandals') ? 12.6 : 9.5) * (s.running ? 1 : 0.48)
+  const cruise =
+    (1 + 0.48 * Math.min(1, path.length / 100)) *
+    (s.gear.includes('sandals') ? 12.6 : 9.5) *
+    (s.running ? 1 : 0.48)
   const left = distance(p, path[0]) + path.length - 1
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
@@ -2151,6 +2317,7 @@ function loop(t) {
   patrol.position()
   guidance()
   groundLabels()
+  markWalk()
   events.update(
     dt,
     playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p),

@@ -1,4 +1,4 @@
-import {unproject} from './roads.js'
+import { unproject } from './roads.js'
 import { turf } from './world.js'
 import { mission } from './chronicle.js'
 import { available, jobs } from './jobs.js'
@@ -345,6 +345,7 @@ const inks = { white: '#fff', yellow: '#ffdc24', red: '#fa2e35' }
 function traces(c, state, people, project, large, target, hw, hh, spots, p) {
   const pulse = document.body.classList.contains('still') ? 0 : Math.sin(performance.now() * 0.006)
   const starts = new Set([
+    ...['vendor', 'runner', 'praetor'].filter((_, i) => !state.tales?.[i]),
     !state.step && 'flavia',
     !state.side.rufus && 'rufus',
     !state.side.nia && 'nia',
@@ -428,14 +429,14 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
     c.arc(job ? 6 : 0, job ? 0 : 7, 3, 0, Math.PI * 2)
     c.fill()
     c.restore()
-    spots.push({ n, x: u, y: v, tip: y })
+    const tale = ['vendor', 'runner', 'praetor'].indexOf(id)
+    spots.push({ n: !job && tale >= 0 ? { ...n, tale } : n, x: u, y: v, tip: y })
   }
   const bystanders = []
   function dot(n) {
     const [x, y] = project(n)
     if (x < 0 || y < 0 || x > hw * 2 || y > hh * 2) return
     const color = dotColor(n)
-    if(!large)c.canvas.contacts.push({x,y,n})
     if (color === 'white') {
       if (
         bystanders.length >= (large ? 48 : 14) ||
@@ -444,6 +445,7 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
         return
       bystanders.push([x, y])
     } else avoid.push([x, y])
+    if (!large) c.canvas.contacts.push({ x, y, n })
     c.globalAlpha = color === 'white' ? 0.74 : 1
     c.fillStyle = inks[color]
     c.strokeStyle = '#351e22'
@@ -469,6 +471,7 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
     v = b - hh
   const k = large ? 1 : Math.min(1, (hw - 36) / Math.abs(u), (hh - 36) / Math.abs(v))
   c.save()
+  if (!large && k < 1) spots.push({ x: hw + u * k, y: hh + v * k, n: { ...target, objective: true } })
   c.translate(hw + u * k, hh + v * k)
   c.shadowColor = '#ffa000'
   c.shadowBlur = 13
@@ -507,7 +510,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   const m = large
     ? (canvas.mapView ??= { x: -6, z: -37, scale: canvas.width / 2920, hw, hh })
     : { x: p.x, z: p.z, scale: canvas.width / 86, hw, hh }
-  canvas.mapView=m
+  canvas.mapView = m
   const { x, z, scale: s } = m
   c.clearRect(0, 0, hw * 2, hh * 2)
   base(c, m, !large)
@@ -515,7 +518,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   const project = (q) => [hw + (q.x - x) * s, hh + (q.z - z) * s]
   if (path.length) line(c, [project(p), ...path.map(project)], '#ffefae', 6)
   const layer = canvas.dataset.layer || 'Places'
-  canvas.contacts=[]
+  canvas.contacts = []
   const spots = (canvas.pins = [])
   let candidates = [...nodes.filter((n) => layers[layer]?.includes(n.type))]
   if (['Regions', 'Index', 'Gates'].includes(layer)) candidates = entries(layer)
@@ -576,13 +579,29 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   if (state && (!large || layer === 'Places'))
     traces(c, state, people, project, large, sites[target] || target, hw, hh, spots, p)
   c.save()
-  if(path.length){
-   const [x,y]=project(path.at(-1))
-   c.save(); c.translate(x,y);c.rotate(Math.PI/4)
-   for(const [colour,w] of [['#432022',12],['#fff6a3',7]]){
-    c.strokeStyle=colour;c.lineWidth=w;c.beginPath();c.moveTo(-14,0);c.lineTo(14,0);c.moveTo(0,-14);c.lineTo(0,14);c.stroke()
-   }
-   c.restore()
+  if (path.length) {
+    const [x, y] = project(path.at(-1))
+    // Clip the direction vector to the radar rim, retaining its bearing.
+    const dx = x - hw,
+      dy = y - hh
+    const t = large ? 1 : Math.min(1, (hw - 36) / Math.abs(dx), (hh - 36) / Math.abs(dy))
+    c.save()
+    c.translate(hw + dx * t, hh + dy * t)
+    c.rotate(Math.PI / 4)
+    for (const [colour, w] of [
+      ['#432022', 12],
+      ['#fff6a3', 7],
+    ]) {
+      c.strokeStyle = colour
+      c.lineWidth = w
+      c.beginPath()
+      c.moveTo(-14, 0)
+      c.lineTo(14, 0)
+      c.moveTo(0, -14)
+      c.lineTo(0, 14)
+      c.stroke()
+    }
+    c.restore()
   }
   c.translate(px, py)
   c.rotate(-angle)
@@ -606,9 +625,12 @@ export function mapTarget(canvas, e) {
   const x = ((e.clientX - r.left) * canvas.width) / r.width,
     y = ((e.clientY - r.top) * canvas.height) / r.height
   const a = canvas.pins.map((q) => ({ ...q, d: Math.hypot(x - q.x, y - q.y) })).sort((a, b) => a.d - b.d)[0]
-  if(a&&a.d<(canvas.id==='city'?58:19))return a.n
-  const dot=canvas.contacts?.map(q=>({...q,d:Math.hypot(x-q.x,y-q.y)})).filter(q=>q.d<=13).sort((a,b)=>a.d-b.d)[0]
-  return dot?.n||unproject(m,x,y)
+  if (a && a.d < (canvas.id === 'city' ? 58 : 19)) return a.n
+  const dot = canvas.contacts
+    ?.map((q) => ({ ...q, d: Math.hypot(x - q.x, y - q.y) }))
+    .filter((q) => q.d <= 13)
+    .sort((a, b) => a.d - b.d)[0]
+  return dot?.n || unproject(m, x, y)
 }
 export function chart(el, redraw, choose) {
   const m = el.mapView

@@ -52,7 +52,7 @@ export const jobIcons = {
   veteran: 'sandals',
 }
 export function available(s, id) {
-  return Object.hasOwn(jobs, id) && !s.errand && !(s.rests[id] > s.played)
+  return Object.hasOwn(jobs, id) && !s.errand && !s.parked && !(s.rests[id] > s.played)
 }
 export function accept(s, id) {
   if (!available(s, id)) return false

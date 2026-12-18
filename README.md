@@ -40,11 +40,11 @@ The HTTPS address will have separate storage. Use **Settings → Backup to file*
 
 Drag sideways to orbit. Inside a building, drag up to follow the columns to the ceiling. Drag down again to aim a tap at the floor. Spread two fingers to check your kit up close. Pinch inward outdoors for a rooftop view. **Settings** has a one-handed zoom slider and a camera reset. You can also change text size, reduce motion or adjust volume. Tap Begin or Continue to start the original synthesised score, street ambience and effects. Hold a person, supply, landmark or rival to examine it. Short taps show a pulse. Supported browsers can also vibrate. Touch actions work without vibration on iPhone.
 
-Tap the rectangular minimap or **Settings → Map**. Drag the chart, pinch or use + and −, or hit the house to frame Rome. Tap a pin and confirm a destination, tap open ground to walk, or scroll to the named routes. Choose Places for the current quest and landmarks, People for contacts, Trade for the bank and shops, Supplies for gathering and crafting, Voices for local histories and Rivals for the fighting districts. **Regions** takes you to each of the fourteen neighbourhoods on the coloured plan. **Gates** lists Aurelian entrances. **Index** includes the small numbered monuments, fields and shrines. Zoom in to separate nearby pins. On long trips **Skip ahead** takes you to the final stretch. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
+Tap the minimap to walk to a street, person or story. Drag its lower left corner to resize it. Tap the expand arrow at top right or **Settings → Map** for the city chart. Drag the chart, pinch or use + and −, or hit the house to frame Rome. Tap a pin and confirm a destination, tap open ground to walk, or scroll to the named routes. Choose Places for the current quest and landmarks, People for contacts, Trade for the bank and shops, Supplies for gathering and crafting, Voices for local histories and Rivals for the fighting districts. **Regions** takes you to each of the fourteen neighbourhoods on the coloured plan. **Gates** lists Aurelian entrances. **Index** includes the small numbered monuments, fields and shrines. Zoom in to separate nearby pins. Tap the gold quest arrow, distance or world marker to follow your objective on foot. A cross and a flag mark your destination. **Stop** cancels a journey. The Curia, Basilica Aemilia, Pompey’s theatre and the baths share the same streets and camera. Walk through a striped shop entrance for bread, olives, fish or herbs. A single price button buys one item.
 
 Choose **Map → Places → Colosseum**. From the sand, drag up about a third of the phone screen to frame the striped awning and the sky. Try the same gesture under the Pantheon’s oculus, in the nave of Basilica Aemilia or beside the Senate benches in the Curia. Drag back down to return to the arrival view.
 
-Tap the location at top left for Skills and the quest title for the Journal. The three bottom tabs are Inventory, Equipment and Skills. Tap the cog under the health bar for Settings. Tap a skill to see how to train it. Newly raised skills glow the next time you open the grid. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
+Tap the location at top left for Skills and the quest title for the Journal. The four tabs are Inventory, Equipment, Skills and Quests. Track a story or job and choose **Walk there**. Tap dialogue to advance or skip to the decision. Tap the cog under the map for Settings. Tap a skill to see how to train it. Newly raised skills glow the next time you open the grid. Desktop shortcuts are I, S, J, M and O for the five menus, Q/E for rotation, R for reset, Space for repeat work and Esc for close or stop.
 
 ### Carrying goods and getting around
 
@@ -97,7 +97,7 @@ The Feud follows 12 chapters with 96 stops, including 72 street encounters, 24 w
 
 Nine skills gain experience from use. Harvest speeds gathering. Cooking, Pottery, Weaving and Medicine each unlock recipes at levels two and three. Oratory raises sale prices. Brawling improves health and damage, Streetwise increases mission pay, and Scribing reduces hint costs.
 
-Open **Journal → Courier posts** to see each chapter’s rewards. After every eight dispatches you can open another post if you meet the listed skill requirement and pay the fee (45 to 265 denarii). Pick up supplies or kit and use **Ride** to return to that district. All districts are open on foot from the start.
+Open **Quests → Courier posts** to see each chapter’s rewards. After every eight dispatches you can open another post if you meet the listed skill requirement and pay the fee (45 to 265 denarii). Pick up supplies or kit and use **Walk** to return to that district. All districts are open on foot from the start.
 
 **Journal → Witnesses of Rome** leads to 101 places. On the first visit, hear a local voice and earn 8 Oratory XP and six denarii, plus 30 denarii every fourth visit.
 
@@ -146,3 +146,9 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | `node tests/launch.js` | Phone launcher and QR with a simulated private address, bound only to loopback |
 
 Prefix the atlas, vaults, opening, wards, mobile, city, tour, walk, long, record or playtest command with `CAPTURE=1` to refresh its screenshots. The record command also refreshes the WebM files and timing data in [recordings](recordings/). Those commands normally write to the ignored `.playtest` folder. Use `AUDIT=1 npm run round9` to run the geometry and rig checks without refreshing screenshots.
+
+### Round 11 checks
+
+**Settings → Testing** can grant items or set a skill to the start of levels 1–99. This changes your active save. Back up first. A successful change records its first use and marks the journey **TEST SAVE**, including in exported backups. Restore a clean backup to return to an unmarked journey.
+
+Run `npm run round11-before` with commit 1af1a41 available locally to reproduce the baseline. Run `npm run round11` for the current iPhone 13 WebKit checks. Both accept an OUT directory. See [the historical notes](FACTS.md) for dialogue sources.

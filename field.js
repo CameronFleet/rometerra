@@ -160,7 +160,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
         continue
       }
       let [x, y, z] = view.screen(e, d ? 2.64 : 2.72)
-      if (z < 0 || z > 1 || x < 0 || x > innerWidth || y < 105 || y > innerHeight - 95) {
+      if (z < 0 || z > 1 || x < 0 || x > innerWidth || y < 105 || y > innerHeight - 152) {
         el.hidden = true
         continue
       }

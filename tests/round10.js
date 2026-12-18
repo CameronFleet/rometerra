@@ -151,6 +151,7 @@ try {
     await start(null)
     await shot('quest-start')
     await tap('#advance')
+    await tap('#skipLine')
     await act('finish main')
     await page.waitForSelector('#bearing.edge')
     await shot('quest-offscreen')
@@ -178,7 +179,12 @@ try {
     await start(s)
     await shot('hud')
     await page.locator('#radar').screenshot({ path: out + '/minimap.png' })
-    assert.deepEqual(await page.locator('nav button').allTextContents(), ['Inventory', 'Equipment', 'Skills'])
+    assert.deepEqual(await page.locator('nav button').allTextContents(), [
+      'Inventory',
+      'Equipment',
+      'Skills',
+      'Quests',
+    ])
     assert.ok((await page.locator('#cog').boundingBox()).width >= 44)
     await tap('#cog')
     await page.waitForSelector('[data-act="reset"]')
@@ -245,6 +251,7 @@ try {
     assert.equal((await state()).z, 3)
     await act('close')
     await tap('#quest')
+    await page.locator('#odd').evaluate((el) => el.scrollIntoView())
     await shot('oddjobs')
     assert.ok(
       await page.locator('section').evaluate((el) => {
@@ -259,8 +266,10 @@ try {
       }),
     )
     await act('go vendor')
+    await tap('#skipLine')
     await act('accept vendor')
     await tap('#advance')
+    await tap('#skipLine')
     await act('deliver')
     assert.equal((await state()).errand, '')
   }

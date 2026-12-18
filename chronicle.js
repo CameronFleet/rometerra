@@ -1,22 +1,4 @@
-// Each chapter follows eight stops in the 3D city. The last stop settles a choice.
-export const history = [
-  [
-    'Rome of legend',
-    'Lucius carries dispatches in January 49 BC. The city he walks through gathers many centuries into a single day. The Colosseum, the imperial baths and the Aurelian Walls came long after his journey. The fourteen regions and monuments follow H. Jordan’s coloured plan of Rome.',
-  ],
-  [
-    'The Rubicon · January 49 BC',
-    'Caesar brought troops from his province of Cisalpine Gaul across the Rubicon into Italy and occupied Ariminum, today’s Rimini. The exact crossing date is disputed. On 17 January, amid alarming reports, Pompey, the consuls and many senators left Rome for the south. Caesar was still far from Rome. Lucius and the dispatches are fictional.',
-  ],
-  [
-    'The Appian Way · 52 BC',
-    'Clodius and Milo had used rival street gangs in Roman politics. Their parties met near Bovillae on the Appian Way in January 52 BC. Milo’s men killed Clodius. His supporters burned his body in the Senate house, destroying the building. Cicero defended Milo, who was convicted and went into exile. The rival crews and their actions three years later are imagined.',
-  ],
-  [
-    'Stone and timber',
-    'Pompey opened his stone theatre on the Campus Martius in 55 BC. In 49, the older Republican Rostra still stood by the Comitium. The Basilica Julia was still under construction when the messengers set out. Lucius can visit the finished building here. The precise appearance of the rebuilding projects is conjectural. Distances, hill profiles and street alignments are compressed.',
-  ],
-]
+export {history} from './facts.js'
 export const chapters = [
   [
     'The road out of Rome',

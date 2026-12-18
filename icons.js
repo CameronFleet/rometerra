@@ -209,6 +209,7 @@ export const icon = (k) =>
 
 // Two-tone dies for the thumb strip. The lighter cut marks sit over the bronze face.
 const dies = {
+ quests:['M7 4H25Q29 4 28 10H23V25Q23 29 18 29H5Q1 29 3 23H7Z','M7 23H18Q16 28 20 28M23 10V7Q23 4 26 4M11 10H19M11 15H19M11 19H16'],
   eat: [
     'M4 17C4 7 15 3 23 7Q30 10 27 20L23 24H9Q4 22 4 17Z',
     'M6 15Q15 20 27 14M10 9L22 22M19 6L12 22M5 19Q16 24 26 18',

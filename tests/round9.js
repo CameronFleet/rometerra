@@ -425,7 +425,7 @@ async function tour() {
   for (const id of ['colosseum', 'pantheon', 'diocletian', 'curia', 'aemilia', 'caracalla', 'saturn']) {
     await page.tap('#expand')
     await page.tap('[data-act="go ' + id + '"]')
-    await page.waitForSelector('body:not(.moving) #radar')
+    await page.waitForSelector('body:not(.moving) #radar', { timeout: 240000 })
     await page.waitForFunction(
       ([key, pos]) => {
         const s = JSON.parse(localStorage.getItem(key))

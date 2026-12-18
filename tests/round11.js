@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { fresh, saveKey } from '../game.js'
+process.env.PORT = '0'
+process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
+const { webkit, devices } = await import('playwright')
+const { default: server } = await import('../server.js')
+const browser = await webkit.launch()
+const out = process.env.OUT || 'screenshots/round11'
+await mkdir(out, { recursive: true })
+const page = await browser.newPage({
+  ...devices['iPhone 13'],
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+})
+const errors = []
+page.on('pageerror', (e) => {
+  console.error(e)
+  errors.push(e.message)
+})
+page.on('console', (m) => {
+  if (m.type() === 'error') console.error(m.text().slice(0, 300))
+})
+page.setDefaultTimeout(12000)
+const shot = async (name, ms = 360) => {
+  await page.waitForTimeout(ms)
+  console.log(name)
+  return page.screenshot({ path: out + '/' + name + '.png' })
+}
+const tap = (sel) => page.locator(sel).first().tap()
+const act = (k) => tap('[data-act="' + k + '"]')
+const nav = (name) => tap('nav [data-open="' + name + '"]')
+const state = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
+let slot = 0
+async function start(s) {
+  slot++
+  await page.addInitScript(
+    ([k, data, i]) => {
+      if (location.search === '?slot=' + i) {
+        if (data) localStorage.setItem(k, JSON.stringify(data))
+        else if (data === null) localStorage.removeItem(k)
+      }
+    },
+    [saveKey, s, slot],
+  )
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?slot=' + slot)
+  await tap('#begin')
+  await page.waitForTimeout(300)
+}
+// Expose the existing world-tap handler for reproducible pavement coordinates.
+await page.route('**/main.js', async (r) => {
+  const response = await r.fetch()
+  await r.fulfill({ response, body: (await response.text()) + '\nwindow.walkTo=travel' })
+})
+// Inspect actual rendered transforms on the two Capitoline climbs.
+await page.route('**/view.js', async (r) => {
+  const response = await r.fetch()
+  const body = (await response.text()).replace(
+    'renderer.render(scene, camera)',
+    '$&;if(path.length && p.x===-65)(window.climb??=[]).push([camera.fov,...hero.g.matrixWorld.elements])',
+  )
+  await r.fulfill({ response, body })
+})
+const slotSave = (more = {}) => ({ ...fresh(), track: 'main', tips: 15, ...more })
+const rect = (sel) => page.locator(sel).boundingBox()
+const waitWalk = () => page.waitForSelector('body.moving')
+const idle = () => page.waitForSelector('body:not(.moving)')
+async function resize(dx) {
+  const r = await rect('#resize')
+  await page.mouse.move(r.x + 22, r.y + 22)
+  await page.mouse.down()
+  await page.mouse.move(r.x + 22 + dx, r.y + 22, { steps: 8 })
+  await page.mouse.up()
+  await idle()
+  assert.equal(await page.locator('body.moving').count(), 0)
+  const m = await rect('#radar'),
+    c = await rect('#cog')
+  assert.ok(c.y >= m.y + m.height - 1 && c.width >= 44)
+}
+try {
+  await start(slotSave())
+  await shot('hud')
+  await shot('cog')
+  const m = await rect('#radar')
+  await page.touchscreen.tap(m.x + m.width * 0.48, m.y + m.height * 0.26)
+  await waitWalk()
+  await page.waitForSelector('#walkFlag:visible')
+  await shot('minimap-tap', 55)
+  await idle()
+  await shot('minimap-arrive')
+  assert.ok(await page.isHidden('#walkFlag'))
+  await resize(105)
+  await shot('minimap-small')
+  await resize(-180)
+  await shot('minimap-large')
+  assert.ok((await state()).radar >= 230)
+  await start(await state())
+  assert.ok((await rect('#radar')).width >= 230)
+  await start(slotSave())
+  await tap('#bearing')
+  await page.waitForSelector('#nextLine')
+  await shot('dialogue-1', 1200)
+  await tap('#line')
+  await shot('dialogue-2', 850)
+  await tap('#nextLine')
+  await shot('dialogue-fact', 1550)
+  await tap('#skipLine')
+  await act('finish main')
+  await page.waitForSelector('#bearing.edge')
+  await shot('quest-arrow')
+  await tap('#bearing.edge span')
+  await waitWalk()
+  await shot('quest-arrow-walk', 530)
+  await tap('#advance')
+  await idle()
+  assert.ok(await page.isHidden('#walkFlag'))
+  await nav('Journal')
+  await shot('quests')
+  await act('close')
+  await start(slotSave({ step: 6 }))
+  await tap('#advance')
+  await tap('#skipLine')
+  await shot('dialogue-choice', 1400)
+  await act('finish main')
+  assert.equal((await state()).choice, 'flavia')
+  for (const [i, [x, z]] of [
+    [6, 1],
+    [103, 1],
+    [-6, -16],
+  ].entries()) {
+    await start(slotSave({ x, z }))
+    await nav('Journal')
+    await tap('#more summary')
+    await act('walk story' + i)
+    await page.waitForSelector('#nextLine')
+    await shot('newquest-' + (i + 1), 1150)
+    if (i === 0) {
+      for (let step = 1; step <= 2; step++) {
+        await tap('#skipLine')
+        await act('tale 0')
+        assert.equal((await state()).tales[0], step)
+        if (step === 1) await tap('#advance')
+      }
+    }
+  }
+  await start(slotSave({ track: 'watch', tales: [2, 3, 3], step: 7, choice: 'flavia' }))
+  await nav('Journal')
+  await tap('#done summary')
+  await shot('quests-done')
+  await act('close')
+  await tap('#cog')
+  await tap('#testing summary')
+  await shot('settings-testing')
+  await act('browser')
+  await shot('item-browser')
+  await page.fill('#filter', 'Flatbread')
+  await act('selectItem bread')
+  await act('amount 5')
+  await act('give bread')
+  await shot('item-given')
+  await act('close')
+  await tap('#cog')
+  await shot('test-badge')
+  await tap('#testing summary')
+  await act('levels')
+  await page.fill('#lvBrawling', '9')
+  await page.locator('#lvBrawling').blur()
+  await shot('skill-editor')
+  assert.equal((await state()).xp.Brawling, 1280)
+  assert.ok((await state()).test)
+  await start(slotSave({ x: -65, z: -7 }))
+  await page.evaluate(() => walkTo({ x: -65, z: -21 }))
+  await shot('slope-up', 650)
+  await idle()
+  await page.evaluate(() => walkTo({ x: -65, z: -7 }))
+  await shot('slope-down', 650)
+  await idle()
+  const frames = await page.evaluate(() => window.climb)
+  assert.ok(frames.length > 5)
+  for (const [fov, ...e] of frames) {
+    assert.equal(fov, 34)
+    assert.ok(Math.hypot(e[4], e[5] - 1, e[6]) < 1e-6)
+    for (const k of [0, 4, 8]) assert.ok(Math.abs(Math.hypot(...e.slice(k, k + 3)) - 1) < 1e-6)
+  }
+  assert.deepEqual(errors, [])
+} catch (e) {
+  console.log((await page.locator('body').innerText()).slice(-580))
+  await shot('failure', 0)
+  throw e
+} finally {
+  await browser.close()
+  server.close()
+}

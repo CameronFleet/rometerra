@@ -109,14 +109,23 @@ export function fresh() {
     sound: true,
   }
 }
+// Keep the live state object used by the renderer and menus, but clear stale optional fields.
+export function replaceSave(s, incoming) {
+  for (const key of Object.keys(s)) delete s[key]
+  for (const key of [...Object.keys(fresh()), 'test', 'testSince', 'tales', 'focus', 'parked', 'radar'])
+    if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
+}
 export const saveKey = 'via-sacra-1'
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 export function restore(raw, fallback = fresh()) {
   try {
     const s = JSON.parse(raw)
-    for(const key of Object.keys(s))if(/^(skip|shortcut|pending.?jump|teleport)/i.test(key))delete s[key]
-    if(s.test!==true||!count(s.testSince)){delete s.test;delete s.testSince}
-    if(s.radar!=null&&!count(s.radar))delete s.radar
+    for (const key of Object.keys(s)) if (/^(skip|shortcut|pending.?jump|teleport)/i.test(key)) delete s[key]
+    if (s.test !== true || !count(s.testSince)) {
+      delete s.test
+      delete s.testSince
+    }
+    if (s.radar != null && !count(s.radar)) delete s.radar
     if (s.version === 1) {
       s.version = 2
       s.watch = fresh().watch
@@ -126,6 +135,22 @@ export function restore(raw, fallback = fresh()) {
         s.z = 3
       }
     }
+    if (
+      s.tales &&
+      (!Array.isArray(s.tales) ||
+        s.tales.length !== 3 ||
+        !s.tales.every((n, i) => count(n) && n <= [2, 3, 3][i]))
+    )
+      delete s.tales
+    if (
+      typeof s.focus !== 'string' ||
+      !(
+        /^(story[0-2]|bath)$/.test(s.focus) ||
+        (s.focus.startsWith('job') && Object.hasOwn(jobs, s.focus.slice(3)))
+      )
+    )
+      delete s.focus
+    if (!Object.hasOwn(jobs, s.parked)) delete s.parked
     s.ground ??= []
     s.serial ??= 0
     s.errand ??= ''

@@ -847,6 +847,7 @@ export function terraces(objects) {
       contour[i] = Math.max(contour[i], Math.round(10 * h * t * t * (3 - 2 * t)))
     })
   const weight = new Uint8Array(contour.length)
+  const locked = new Uint8Array(contour.length)
   const plans = objects
     .filter((o) => o.shop || o.style || o.width > 14)
     .map((o) => [
@@ -864,6 +865,7 @@ export function terraces(objects) {
     sweep(x, z, span, span, (i, a, b) => {
       if (!h && !contour[i] && !style) return
       const r = Math.max(Math.abs(a * c - b * s) - w / 2, Math.abs(a * s + b * c) - d / 2)
+      if (style && r <= 2.13) locked[i] = 1
       const t = clamp(1 - (r - 3) / (style ? 30 : 9), 0, 1)
       const k = Math.floor(t * 240) + (style ? 10 : 0)
       if (!t || weight[i] >= k) return
@@ -871,6 +873,33 @@ export function terraces(objects) {
       contour[i] = Math.round(contour[i] * (1 - t) + h * 10 * t)
     })
   }
+  // Two adjacent level terraces can disagree by several metres at
+  // their boundary. Diffuse only steep seams into a short graded ramp.
+  const seams = []
+  for (let i = pitch; i < contour.length - pitch; i++)
+    if (Math.abs(contour[i] - contour[i + 1]) > 6 || Math.abs(contour[i] - contour[i + pitch]) > 6)
+      seams.push(i)
+  const affected = []
+  for (const i of seams)
+    for (let y = -10; y <= 10; y++)
+      for (let x = -10; x <= 10; x++) {
+        const j = i + y * pitch + x
+        if (j > pitch && j < contour.length - pitch && !locked[j] && weight[j] !== 255) {
+          weight[j] = 255
+          affected.push(j)
+        }
+      }
+  const surface = new Float32Array(contour)
+  const next = new Float32Array(affected.length)
+  for (let step = 0; step < 21; step++) {
+    for (let k = 0; k < affected.length; k++) {
+      const i = affected[k]
+      next[k] =
+        (surface[i] * 2 + surface[i - 1] + surface[i + 1] + surface[i - pitch] + surface[i + pitch]) / 6
+    }
+    for (let k = 0; k < affected.length; k++) surface[affected[k]] = next[k]
+  }
+  for (const i of affected) contour[i] = Math.round(surface[i])
 }
 export function elevation(x, z) {
   const a = x / 1.5 + 924,

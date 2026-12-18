@@ -1,3 +1,4 @@
+import { sources } from './facts.js'
 import { mission, history, chapters, count } from './chronicle.js'
 import { payment, won, turn, start, retreat, settle, connected, directions } from './streets.js'
 import { nextSupply, items, has, level, list } from './game.js'
@@ -5,7 +6,7 @@ import { sites } from './world.js'
 import { icon } from './icons.js'
 
 const bulletins = [
-  'The Curia is emptying. Milo’s men killed Clodius three years ago. Milo is in exile. Now veterans of Clodius’s gang and Milo’s gang are seizing papers from departing households. Carry the warnings past both crews.',
+  'The meeting has broken up. Milo’s men killed Clodius three years ago. Milo is in exile. Now veterans of Clodius’s gang and Milo’s gang are seizing papers from departing households. Carry the warnings past both crews.',
   'At the Rostra a man shouts that Caesar is already at the gates. The rider knows better. Find him and the copies of his report.',
   'The consuls have gone south with Pompey. Many senators follow. A clerk needs you to retrieve the names left on the benches.',
   'The lock on the treasury bears a seal. Piece together the impression before a rumour empties the street.',
@@ -34,7 +35,7 @@ const report = (m) =>
     : m.puzzle
       ? 'Someone has cut the message into pieces. Turn the fragments until the lines meet.'
       : detail[m.mode]
-const historyText = () => history.map(([h, t]) => '<h2>' + h + '</h2><p>' + t + '</p>').join('')
+const historyText = () => history.map(([h, t]) => '<h2>' + h + '</h2><p>' + t + '</p>').join('') + sources()
 const countText = (s) => s.watch.turns + ' moves · ' + s.watch.trust + ' neighbourhood allies'
 function nextLabel(s, m) {
   const req = nextSupply(s, m.need)

@@ -1,9 +1,7 @@
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { fresh, saveKey } from '../game.js'
-import { turf } from '../world.js'
-import { challenge } from '../brawl.js'
-import { equip } from '../kit.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -50,10 +48,16 @@ async function start(s) {
   await tap('#begin')
   await page.waitForTimeout(300)
 }
-// Expose the existing world-tap handler for reproducible pavement coordinates.
-await page.route('**/main.js', async (r) => {
-  const response = await r.fetch()
-  await r.fulfill({ response, body: (await response.text()) + '\nwindow.walkTo=travel' })
+// Replay the same pre-change static files even on a newer checkout.
+await page.route('**/*', async (r) => {
+  const file = new URL(r.request().url()).pathname.slice(1) || 'index.html'
+  if (!/^[a-z0-9_-]+\.(html|css|js)$/i.test(file)) return r.continue()
+  let body = execFileSync('git', ['show', '1af1a41:' + file], { encoding: 'utf8' })
+  if (file === 'main.js') body += '\nwindow.walkTo=travel'
+  await r.fulfill({
+    body,
+    contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html',
+  })
 })
 try {
   await start(null)

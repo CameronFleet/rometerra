@@ -25,7 +25,9 @@
     "vaults": "node tests/vaults.js",
     "round9": "node tests/round9.js",
     "armoury": "node tests/armoury.js",
-    "round11-before":"node tests/round11-before.js", "round11":"node tests/round11.js", "round10": "node tests/round10.js"
+    "round11-before": "node tests/round11-before.js",
+    "round11": "node tests/round11.js",
+    "round10": "node tests/round10.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",
