@@ -1009,6 +1009,13 @@ export function person(
       for (let j = -3; j <= 3; j++)
         box(0.127 * j, 0.69, 0.402 - 0.02 * j * j, 0.102, 0.408, 0.078, j % 2 ? wine : gold)
   }
+  if (kit.cape === 'sagum') {
+    // Folded wool sweeps across the collar to a pin on the right shoulder.
+    for (const side of [-1, 1]) rock(side * 0.338, 1.467, 0.025, 0.269, 0.157, 0.465, 0x792d77)
+    box(0, 1.39, 0.425, 0.71, 0.164, 0.087, 0x983480, 0, 0, 0.13)
+    rock(-0.291, 1.408, 0.495, 0.124, 0.124, 0.058, gold)
+    rock(-0.291, 1.408, 0.548, 0.063, 0.063, 0.033, 0x912250)
+  }
   if (kit.cape === 'cingulum') {
     cyl(0, 0.937, 0, 0.402, 0.178, 0x5d2621)
     for (let j = -3; j <= 3; j++) {
@@ -1039,14 +1046,19 @@ export function person(
   }
   let mantle
   if (main) {
-    const colour = kit.cape === 'sagum' ? wine : sash,
+    const colour = kit.cape === 'sagum' ? 0x772670 : sash,
       h = kit.cape === 'sagum' ? 1.284 : 1.051
     for (let j = -3; j <= 3; j++) {
       const z = 0.011 * j * j
       box(0.121 * j, -h * 0.5, z, 0.13, h, 0.09, colour)
       box(0.121 * j, 0.042 - h, z - 0.01, 0.128, 0.055, 0.094, gold)
       if (j % 2)
-        box(0.121 * j, -h * 0.5, z - 0.05, 0.048, h - 0.16, 0.054, kit.cape === 'sagum' ? red : 0x549895)
+        box(0.121 * j, -h * 0.5, z - 0.05, 0.048, h - 0.16, 0.054, kit.cape === 'sagum' ? 0xba5599 : 0x549895)
+    }
+    if (kit.cape === 'sagum') {
+      for (const side of [-1, 1]) box(side * 0.41, -h * 0.5, 0.04, 0.048, h, 0.06, gold)
+      box(0, -0.41, -0.11, 0.26, 0.26, 0.044, gold, 0, 0, pi / 4)
+      box(0, -0.41, -0.14, 0.14, 0.14, 0.044, wine, 0, 0, pi / 4)
     }
     mantle = batch(body, 0, 1.48, -0.41)
   }
@@ -1065,7 +1077,7 @@ export function person(
     rock(0, y - 0.296, 0, 0.146, 0.144, 0.151, wrap || skin)
     if (kit.ring && s < 0) {
       cyl(0, y - 0.313, 0, 0.149, 0.068, gold, 8)
-      rock(-0.146, y - 0.313, 0, 0.059, 0.062, 0.064, kit.ring === 'eagle' ? 0x235c72 : red)
+      rock(-0.115, y - 0.313, 0.094, 0.078, 0.076, 0.077, kit.ring === 'eagle' ? 0x235c72 : red)
     }
     if (flex) {
       rock(0, 0, 0, 0.133, 0.139, 0.132, skin)

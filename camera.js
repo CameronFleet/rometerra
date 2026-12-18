@@ -188,6 +188,9 @@ export function architectureCamera(cut) {
         new T.Plane(new T.Vector3(0, -1, 0), elevation(o.x, o.z) + 0.38),
       ]
     }
+    // Retain the walkable floor while indoors. Outdoors, slice heavy
+    // skirting with the foreground wall so a thin strip cannot survive.
+    mesh.material.clippingPlanes[1].constant = elevation(o.x, o.z) + (depth > 0 ? 0.025 : 0.38)
     const plane = mesh.material.clippingPlanes[0]
     plane.normal.copy(axis).negate()
     plane.constant = axis.dot(origin) + depth

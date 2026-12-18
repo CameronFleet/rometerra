@@ -53,11 +53,8 @@ export function createView(canvas, state) {
   scene.add(rooms)
   const steam = balneum(rooms),
     vault = vaults(scene)
-  const rig = architectureCamera([
-    ...cut,
-    ...vault.bays,
-    { mesh: rooms.children[0], x: 85, z: 25, w: 26, d: 30, bay: true },
-  ])
+  const bathRooms = { mesh: rooms.children[0], x: 85, z: 25, w: 26, d: 30, bay: true }
+  const rig = architectureCamera([...cut, ...vault.bays, bathRooms])
   let room = roomAt(state),
     interior = 0
   const collector = person('porter')
@@ -110,7 +107,7 @@ export function createView(canvas, state) {
       let best = -Infinity
       for (let j = 0; j < 60; j++) {
         const angle = bearing + (slots[j] ?? j * 2.4),
-          radius = j < 2 ? 1.74 : j === 2 ? 2.86 : j < 6 ? 2.08 : 1.32 + 0.45 * Math.sqrt(j - 5)
+          radius = j < 2 ? 1.74 : j === 2 ? 3.68 : j < 6 ? 2.08 : 1.32 + 0.45 * Math.sqrt(j - 5)
         const dx = radius * Math.sin(angle),
           dz = radius * Math.cos(angle)
         const x = q.x + dx,
@@ -457,6 +454,14 @@ export function createView(canvas, state) {
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
     const intercept = sightline(p, eye, camera)
+    // The Balneum furnishings are a separate mesh from the facade.
+    // Cut them on the same plane when the street camera backs into the baths.
+    if (!inside) {
+      if (Math.abs(p.x - bathRooms.x) < dist + 20 && Math.abs(p.z - bathRooms.z) < dist + 20) {
+        rig.section(bathRooms, origin, direction, 0.35)
+      }
+      steam.visible = false
+    } else steam.visible = indoor
     const onDais = !!room?.style
     for (const o of cut) {
       const dx = o.x - p.x,
@@ -486,7 +491,18 @@ export function createView(canvas, state) {
         Math.abs(camera.position.x - o.x) < o.w / 2 + 2.5 &&
         Math.abs(camera.position.z - o.z) < o.d / 2 + 2.5 &&
         camera.position.y < o.h + elevation(camera.position.x, camera.position.z) + 3
+      // Include the lower portrait frustum, where near roofs can fill the
+      // foreground even though the centre ray passes over their eaves.
+      const across = offset - (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5
+      const foreground =
+        !inside &&
+        along > 0 &&
+        enter < dist &&
+        across < 2.5 &&
+        o.h + elevation(o.x, o.z) >
+          baseY + Math.max(0, along - (o.w * Math.abs(sx) + o.d * Math.abs(sz)) * 0.5) * rise - 3
       const blocks =
+        foreground ||
         nearLens ||
         (along > 0 &&
           enter < exit &&
