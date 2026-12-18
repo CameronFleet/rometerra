@@ -17,7 +17,7 @@ export function speak(panel, lines, name, title, choices, side, replyAt = 1) {
     $('.speaker i').textContent = who[0]
     $('.speaker strong').textContent = who
     panel.classList.toggle('reply', lucius)
-    $('#skipLine').hidden = dialog.last
+    $('#skipLine').disabled = dialog.last
     const text = dialog.line
     const line = $('#line')
     line.textContent = ''

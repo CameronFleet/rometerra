@@ -1,3 +1,5 @@
+import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons } from './tutorial.js'
+import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
 import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
@@ -64,7 +66,33 @@ try {
   s = fresh()
   storage = false
 }
-if (!returning) s.track = 'main'
+if (!returning) s = newJourney()
+function teach(key) {
+  if (!advanceLesson(s, key)) return
+  save()
+  hud()
+  const movie = movieAfter(key)
+  if (movie != null) film.play(movie)
+  if (s.intro == null) notify('First Day complete · Follow your gold marker')
+}
+function guideLesson() {
+  const [key, text, , id] = lessonFor(s)
+  if (id === 'baths') return travel({ x: 85, z: 43, arrival: () => teach('baths') })
+  if (id) return travel(sites[id])
+  if (key === 'fight') {
+    const rival = [25, 24, 26, 0, 1].find((n) => !s.kit.fallen[n])
+    return rival == null ? notify('Wait for a pickpocket to return') : act('target ' + rival)
+  }
+  const tabs = {
+    eat: 'Inventory',
+    equip: 'Equipment',
+    skills: 'Skills',
+    journal: 'Journal',
+    track: 'Journal',
+  }
+  if (tabs[key]) return menu(tabs[key])
+  notify(text)
+}
 const welcome = $('#welcome')
 let playing = false
 function accessibility() {
@@ -129,6 +157,7 @@ function save() {
 }
 const audio = score(s),
   sound = audio.play
+const film = cinema(s, audio)
 let lastCoins = money(s),
   previousXP = { ...s.xp },
   stampTimer,
@@ -313,6 +342,18 @@ window.addEventListener('resize', () => sizeMap())
 $('#radar').onclick = (e) => {
   if (!mini.mapView || grip) return
   const n = mapTarget(mini, e)
+  const ripple = document.createElement('i')
+  ripple.id = 'radarTouch'
+  Object.assign(ripple.style, { left: e.clientX + 'px', top: e.clientY + 'px' })
+  document.body.append(ripple)
+  ripple.animate(
+    [
+      { opacity: 1, scale: document.body.classList.contains('still') ? 1 : 0.6 },
+      { opacity: 1, offset: 0.45 },
+      { opacity: 0, scale: 1 },
+    ],
+    1150,
+  ).onfinish = () => ripple.remove()
   feedback(e.clientX, e.clientY)
   if (n.objective) return followObjective()
   if (n.tale != null) {
@@ -321,12 +362,17 @@ $('#radar').onclick = (e) => {
   }
   if (n.type === 'shop') return travel(n)
   travel(n.id ? sites[n.id] || n : { x: n.x, z: n.z })
+  if (path.length && s.intro === 1) {
+    pending = { arrival: () => teach('map') }
+    planned = null
+  }
 }
 const bearingButton = $('#bearing')
 bearingButton.setAttribute('role', 'button')
 bearingButton.setAttribute('aria-label', 'Walk to objective')
 bearingButton.onclick = () => followObjective()
 function followObjective() {
+  if (lessonFor(s)) return guideLesson()
   const goal = currentGoal()
   if (goal.inspect || s.focus || s.errand) return travel(goal)
   act('advance')
@@ -398,7 +444,7 @@ function guide(id) {
           id,
           s.track === 'watch' ? s.watch.index : s.track === 'main' ? s.step : s.side[s.track],
         ].join('/')
-  if (playing && !s.bath.inside && stageKey !== key)
+  if (!lessonFor(s) && playing && !s.bath.inside && stageKey !== key)
     announce(!stageKey || key.split('/')[0] !== stageKey.split('/')[0])
   if (stageKey !== key) pulseBearing = true
   stageKey = key
@@ -421,6 +467,7 @@ function announce(start) {
   dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
 }
 function currentGoal() {
+  if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
   return (s.bath.inside && clues[s.bath.step]) || tracked
 }
 function guidance() {
@@ -437,7 +484,7 @@ function guidance() {
     const text = goal.name + ' · ' + district(goal.x, goal.z) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
-  marker.hidden = !!(patrol.target || duel.active() || page || d < 1.6)
+  marker.hidden = !!((lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6)
   if (marker.hidden) return
   const [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
   const cx = innerWidth / 2,
@@ -569,6 +616,18 @@ function hud() {
     $('#quest').innerHTML = '<strong>' + extra[0] + '</strong><span>Find ' + extra[1].name + '</span>'
   $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>')
   guide(active)
+  const lesson = lessonFor(s)
+  if (lesson) {
+    const hint =
+      s.intro === 5 && !s.kit.owned.includes('parma')
+        ? 'Equipment · equip any item'
+        : s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
+          ? 'Inventory · Eat a practice ration'
+          : lesson[1]
+    $('#quest').innerHTML =
+      '<strong>First Day in Rome · ' + (s.intro + 1) + '/13</strong><span>' + hint + '</span>'
+    $('#advance').textContent = lesson[0] === 'fight' ? 'Train' : lesson[3] ? 'Go' : 'Help'
+  }
   const ids = !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
@@ -656,7 +715,19 @@ const duel = streetView(s, p, view, {
     path = steps
   },
 })
-const patrol = field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display })
+const patrol = field(s, p, view, {
+  won: () => teach('fight'),
+  travel,
+  stop,
+  save,
+  hud,
+  notify,
+  sound,
+  btn,
+  row,
+  menu,
+  display,
+})
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
@@ -945,11 +1016,16 @@ panel.addEventListener('pointerdown', (e) => {
 for (const name of ['pointerup', 'pointercancel', 'scroll', 'pointerleave'])
   panel.addEventListener(name, () => clearTimeout(pressTimer))
 function menu(name) {
+  const teachingSkills = name === 'Skills' && s.intro === 6
+  if (teachingSkills) teach('skills')
   if (name === 'Inventory') {
     display(
       name,
       'Inventory',
       (undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : '') +
+        (s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
+          ? btn('Eat a practice ration', 'practiceFood', true)
+          : '') +
         grid(s, btn) +
         (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
         (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
@@ -1002,6 +1078,14 @@ function menu(name) {
         '</div><small>Tap a skill for training and rewards</small>',
       'school',
     )
+    if (teachingSkills) {
+      const bar = panel.querySelector('[data-act="skill Brawling"] .bar i')
+      if (!document.body.classList.contains('still'))
+        bar?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+          duration: 1250,
+          easing: 'ease-out',
+        })
+    }
     newLevels.clear()
   } else if (name === 'Map') {
     display(
@@ -1012,9 +1096,18 @@ function menu(name) {
     )
     layer('Places')
   } else if (name === 'Journal') {
+    teach('journal')
+    const journal = listQuests(
+      s,
+      btn,
+      oddJobs(),
+      '<article><strong>Tutorial · First Day in Rome</strong><div>' +
+        btn(lessonFor(s) ? 'Leave tutorial' : 'Replay tutorial', 'tutorial') +
+        btn('Replay flyovers', 'movies') +
+        '</div></article>',
+    )
     let html =
-      listQuests(s, btn) +
-      oddJobs() +
+      journal.stories +
       actions(btn('Courier posts · ' + s.posts.length + ' / 12', 'posts', true)) +
       '<small>' +
       s.helped +
@@ -1095,13 +1188,16 @@ function menu(name) {
         ) +
         '<hr>'
     }
-    display(name, 'Quest journal', html)
+    display(name, 'Quest journal', html + journal.completed)
   } else if (name === 'Settings') {
     display(
       name,
       'Via Sacra',
       badge(s) +
         settings() +
+        '<div class="restart">' +
+        btn('Restart / New game', 'new') +
+        '</div>' +
         '<details id="testing"><summary>Testing</summary><small>Changes permanently mark this journey as a test save.</small><div class="actions">' +
         btn('Item browser', 'browser') +
         btn('Skill editor', 'levels') +
@@ -1117,7 +1213,6 @@ function menu(name) {
             btn('Restore file', 'import') +
             btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
             btn('Reset camera', 'reset') +
-            btn('New game', 'new') +
             btn('What really happened', 'history'),
         ) +
         '<p><small>Map adapted from <a href="https://commons.wikimedia.org/wiki/File:Rome_in_the_Late_Republic.pdf" target="_blank" rel="noopener">Rome in the Late Republic</a>, Ancient World Mapping Center, 2011. Adapted cartography and geographic data licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></p>',
@@ -1188,6 +1283,21 @@ function oddJobs() {
   )
 }
 function talk(n) {
+  if (s.intro === 2 && n.id === 'flavia') {
+    display('flavia', 'Flavia', '')
+    return speak(
+      panel,
+      [
+        'First day? Excellent. A man just picked my pocket.',
+        'Did he get much?',
+        'My list of errands. Catch him before he starts doing them. Tap Train, then let your fists do the work.',
+      ],
+      'Flavia',
+      'First Day in Rome',
+      btn('I’ll get him', 'train', true),
+      '',
+    )
+  }
   person = n
   if (n.id === 'flavia') s.tips |= 2
   const name = n.name,
@@ -1420,6 +1530,11 @@ function startWork(n, key) {
   sound([330, 247])
 }
 function arrive() {
+  if (pending?.id && pending.id === lessonFor(s)?.[3] && s.intro >= 7) {
+    const key = lessonFor(s)[0]
+    pending = null
+    teach(key)
+  }
   save()
   document.body.classList.remove('moving')
   if (!pending) return
@@ -1518,8 +1633,8 @@ function useItem(k) {
   if (healing[k]) {
     if (page) close()
     if (!spare(s, k)) return notify('Reserved for the next dispatch')
-    if (!change(() => patrol.snack(k)))
-      notify(patrol.target ? 'Already at full health' : 'Already prepared · +' + s.meal + ' HP')
+    if (change(() => patrol.snack(k))) teach('eat')
+    else notify(patrol.target ? 'Already at full health' : 'Already prepared · +' + s.meal + ' HP')
     return
   }
   const delivery = { band: 'Insula', vase: 'Domus', lamp: 'Temple' }
@@ -1556,6 +1671,33 @@ const tools = laboratory(s, {
 })
 function act(value) {
   const [a, k, extra] = value.split(' ')
+  if (a === 'tutorial') {
+    if (lessonFor(s)) {
+      delete s.intro
+      close()
+      hud()
+      save()
+      announce(true)
+    } else {
+      s.intro = 0
+      close()
+      save()
+      hud()
+      film.play(0)
+    }
+    return
+  }
+  if (a === 'movies')
+    return display('movies', 'Replay flyovers', flights.map((f, i) => btn(f.name, 'movie ' + i)).join(''))
+  if (a === 'movie') {
+    close()
+    return film.play(+k)
+  }
+  if (a === 'train') {
+    close()
+    return teach('talk')
+  }
+  if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
     if (s.parked) {
@@ -1570,6 +1712,7 @@ function act(value) {
     return
   }
   if (a === 'follow' || a === 'walk') {
+    if (a === 'follow') teach('track')
     delete s.focus
     if (k.startsWith('story') || k === 'bath' || k.startsWith('job')) s.focus = k
     else {
@@ -1625,14 +1768,20 @@ function act(value) {
   if (a === 'stall') return travel(shops[k])
   if (a === 'shop')
     return travel(shops.filter((q) => q.item === k).sort((a, b) => distance(p, a) - distance(p, b))[0])
+  if (a === 'practiceFood') {
+    close()
+    teach('eat')
+    return
+  }
   if (a === 'item') return inspectItem(k, extra)
   if (a === 'bag') return menu('Inventory')
   if (a === 'doll') return menu('Equipment')
   if (a === 'slot') return slotPage(k)
   if (a === 'equip' || a === 'remove') {
     if (patrol.target) return
-    if (a === 'equip') equip(s.kit, k)
-    else s.kit[equipment[k].slot] = ''
+    if (a === 'equip') {
+      if (equip(s.kit, k) && page === 'slot') teach('equip')
+    } else s.kit[equipment[k].slot] = ''
     save()
     view.dress()
     hud()
@@ -1934,14 +2083,17 @@ function act(value) {
     case 'new':
       display(
         'new',
-        'Begin again?',
-        '<p>This erases your local journey, including all items and completed errands.</p>' +
-          actions(btn('Keep playing', 'close') + btn('Erase and restart', 'erase', true)),
+        'Restart / New game',
+        '<p>You’ll lose all levels, items, money and quest progress on this device.</p><div class="restart">' +
+          confirmButtons(btn) +
+          '</div>',
       )
       break
-    case 'erase':
+    case 'erase': {
+      const next = restart(page, a)
+      if (!next) return
       stop()
-      replaceSave(s, { ...fresh(), track: 'main' })
+      replaceSave(s, next)
       p.x = s.x
       p.z = s.z
       save()
@@ -1949,6 +2101,7 @@ function act(value) {
       if (storage) localStorage.removeItem(saveKey)
       location.reload()
       break
+    }
     case 'trade':
       if (change(() => trade(s, k))) {
         if (k === 'cloak') view.dress()
@@ -2118,6 +2271,8 @@ canvas.onpointermove = (e) => {
   }
 }
 canvas.onpointerup = (e) => {
+  // A long press can close a film before the finger lifts.
+  if (!pointers.has(e.pointerId)) return
   clearTimeout(hold)
   pointers.delete(e.pointerId)
   if (!moved) {
@@ -2162,6 +2317,10 @@ canvas.onpointerup = (e) => {
       }
     }
     travel(target)
+    if (path.length && s.intro === 0) {
+      pending = { arrival: () => teach('walk') }
+      planned = null
+    }
   }
 }
 canvas.onpointercancel = (e) => {
@@ -2257,6 +2416,13 @@ function strideDistance(dt) {
   return dt * strideSpeed
 }
 function loop(t) {
+  const shot = film.sample()
+  if (shot) {
+    last = t
+    view.sweep(shot)
+    requestAnimationFrame(loop)
+    return
+  }
   if ((page || !playing) && t - paint < 30) {
     requestAnimationFrame(loop)
     return
@@ -2427,30 +2593,33 @@ welcome.innerHTML =
       'm ' +
       (s.played % 60) +
       's</small><h2>' +
-      task(s)[1] +
+      (lessonFor(s) ? 'First Day in Rome' : task(s)[1]) +
       '</h2><p>' +
-      (s.bath.inside ? 'Continue in the baths' : direction()) +
+      (lessonFor(s)?.[1] || (s.bath.inside ? 'Continue in the baths' : direction())) +
       '</p>'
-    : '<h2>A City Divided</h2><p>Pompey has left Rome. The city’s grain is missing. Find Flavia in the Forum.</p>') +
+    : '<h2>First Day in Rome</h2><p>Learn the streets with Flavia, one errand at a time.</p>') +
   '<button class="primary" id="begin">' +
   (returning ? 'Continue' : 'Begin') +
   '</button>' +
   (returning
     ? '<div class="more"><button data-act="backup">Backup to file</button><button data-act="new">New game</button></div>'
-    : '') +
+    : '<button id="seasoned">Skip tutorial</button>') +
   '</div>'
+if (!returning)
+  $('#seasoned').onclick = () => {
+    delete s.intro
+    returning = true
+    hud()
+    $('#begin').click()
+    announce(true)
+  }
 $('#begin').onclick = () => {
   playing = true
   welcome.remove()
   document.body.classList.remove('opening')
   navigator.storage?.persist?.().catch(() => {})
   save()
-  if (returning) return
-  announce(true)
-  lesson(1, 'Tap the street to walk · Drag to turn')
-  setTimeout(() => {
-    if (!page && !path.length) lesson(2, 'Tap Flavia to speak, or follow Go')
-  }, 4700)
+  if (!returning) film.play(0)
 }
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {

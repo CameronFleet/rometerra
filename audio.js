@@ -143,5 +143,36 @@ export function score(s) {
   document.addEventListener('pointerdown', unlock)
   document.addEventListener('keydown', unlock)
   document.addEventListener('visibilitychange', mix)
-  return { play, mix, update }
+  // Reuse the context unlocked on the first touch, including at automatic arrivals.
+  function narrate(src) {
+    if (!ctx || !s.sound || !s.volume) return
+    const controller = new AbortController()
+    let node, start
+    const track = {
+      get currentTime() {
+        return node ? ctx.currentTime - start : 0
+      },
+      stop() {
+        controller.abort()
+        node?.stop()
+      },
+    }
+    fetch(src, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw Error()
+        const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+        if (controller.signal.aborted) return
+        node = ctx.createBufferSource()
+        node.buffer = buffer
+        node.connect(master)
+        track.duration = buffer.duration
+        start = ctx.currentTime
+        node.start()
+      })
+      .catch(() => {
+        track.error = true
+      })
+    return track
+  }
+  return { play, mix, update, narrate }
 }

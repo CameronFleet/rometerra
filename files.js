@@ -1,4 +1,11 @@
+import { existsSync } from 'node:fs'
+import { flights } from './flyovers.js'
+export const narration = flights
+  .flatMap((f) => [f.audio, f.audio.replace('.mp3', '.m4a')])
+  .filter((k) => existsSync(new URL(k, import.meta.url)))
 export const types = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
   html: 'text/html',
   js: 'text/javascript',
   css: 'text/css',
@@ -9,7 +16,10 @@ export const types = {
   svg: 'image/svg+xml',
 }
 export const publicFiles = new Set(
-  'index.html roads.js testing.js stories.js facts.js conversation.js jobs.js impact.js preview.js seal.png cinzel.woff2 Cinzel-LICENSE.txt app.webmanifest style.css phone.css games.js thermae.js campus.js castra.js architecture.js monuments.js main.js civic.js audio.js kit.js field.js brawl.js baths.js street-view.js icons.js game.js streets.js chronicle.js campaign.js view.js camera.js animation.js art.js world.js satchel.js geography.js landscape.js east.js west.js north.js south.js map.js node_modules/three/build/three.module.js node_modules/three/build/three.core.js'.split(
+  'index.html flyovers.js tutorial.js roads.js testing.js stories.js facts.js conversation.js jobs.js impact.js preview.js seal.png cinzel.woff2 Cinzel-LICENSE.txt app.webmanifest style.css phone.css games.js thermae.js campus.js castra.js architecture.js monuments.js main.js civic.js audio.js kit.js field.js brawl.js baths.js street-view.js icons.js game.js streets.js chronicle.js campaign.js view.js camera.js animation.js art.js world.js satchel.js geography.js landscape.js east.js west.js north.js south.js map.js node_modules/three/build/three.module.js node_modules/three/build/three.core.js'.split(
     ' ',
   ),
 )
+
+for (const k of narration) publicFiles.add(k)
+export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)

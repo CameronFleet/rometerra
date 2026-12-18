@@ -153,7 +153,7 @@ export function createView(canvas, state) {
     border = ring(0.923, 0xb87129, 0.018),
     goal = ring(0.84, 0xffe067, 0.17),
     hover = ring(1, 0xffed94, 0.053)
-  const dots = Array.from({ length: 24 }, () => ring(0.092, 0xffefba, 0.092))
+  const dots = Array.from({ length: 24 }, () => ring(0.154, 0x9d370e, 0.12))
   const dust = new T.BufferGeometry()
   const coords = Array.from({ length: 320 }, () => [
     Math.random() * 50 - 25,
@@ -713,7 +713,23 @@ export function createView(canvas, state) {
     initial = false
     renderer.render(scene, camera)
   }
+  const lens=new T.PerspectiveCamera(49,1,1,470)
+  function sweep({eye,aim}){
+    lens.aspect=camera.aspect
+    lens.updateProjectionMatrix()
+    lens.position.fromArray(eye)
+    lens.lookAt(...aim)
+    scene.fog.near=110
+    scene.fog.far=320
+    watch.set(...aim)
+    for(const o of cut){
+     o.g.visible=o.shade.visible=Math.hypot(o.x-aim[0],o.z-aim[2])<260
+     o.far=true
+    }
+    renderer.render(scene,lens)
+  }
   return {
+    sweep,
     get place() {
       return roomName(room)
     },

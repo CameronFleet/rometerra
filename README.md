@@ -152,3 +152,7 @@ Prefix the atlas, vaults, opening, wards, mobile, city, tour, walk, long, record
 **Settings → Testing** can grant items or set a skill to the start of levels 1–99. This changes your active save. Back up first. A successful change records its first use and marks the journey **TEST SAVE**, including in exported backups. Restore a clean backup to return to an unmarked journey.
 
 Run `npm run round11-before` with commit 1af1a41 available locally to reproduce the baseline. Run `npm run round11` for the current iPhone 13 WebKit checks. Both accept an OUT directory. See [the historical notes](FACTS.md) for dialogue sources.
+
+### First Day in Rome
+
+Begin starts the optional tutorial. Tap Skip, hold anywhere or press Escape to leave a camera pass. Quests offers the tutorial and individual flyovers on existing journeys. Settings → Restart / New game offers a backup before erasing the local journey. See the [recording script and filenames](assets/narration/README.md) before adding narration.

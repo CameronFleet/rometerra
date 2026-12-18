@@ -4,7 +4,7 @@ import { turf, zones, distance } from './world.js'
 import { strike, swing, inReach, fighter, interval, gangs, approach } from './brawl.js'
 import { drop, collect, equipment, lootNames } from './kit.js'
 
-export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display }) {
+export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display, won }) {
   const layer = document.createElement('div')
   layer.id = 'turf'
   document.body.append(layer)
@@ -52,7 +52,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
         save()
         hud()
         const gap = Math.max(0, e.level - level(s.xp.Brawling) - 1)
-        const max = 4 + 2 * e.level + gap * 3
+        const training = s.intro === 3 && e.level <= 2
+        const max = training ? 4 : 4 + 2 * e.level + gap * 3
         battle = {
           e,
           you,
@@ -62,7 +63,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
             hp: max,
             accuracy: 8 + e.level + gap * 4,
             defence: 5 + e.level + gap * 2,
-            hit: 2 + Math.floor(e.level / 2) + gap * 2,
+            hit: training ? 1 : 2 + Math.floor(e.level / 2) + gap * 2,
           },
           clock: 0,
           tick: 0,
@@ -97,6 +98,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     if (attack) s.xp.Brawling += dmg * 2
     if (!b.foe.hp) {
       drop(s.kit, b.e)
+      if (b.e.level <= 2) won()
       // Commit the drop immediately for save safety, but reveal it when
       // the strike lands. A cast bullet can still be in flight at this point.
       const purse = loot(b.e)

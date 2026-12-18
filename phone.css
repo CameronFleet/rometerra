@@ -1879,3 +1879,100 @@ article summary {
 #pulse {
   z-index: 3;
 }
+#walkFlag {
+  scale: 1.24;
+  transform-origin: bottom;
+  filter: drop-shadow(0 1px 1px #5c1c08) drop-shadow(0 2px 4px #51190099);
+}
+#walkFlag:after {
+  background: #a2391680;
+  box-shadow:
+    0 0 0 2px #71260c,
+    0 0 10px #c95721;
+}
+#skipLine:disabled {
+  opacity: 0.65;
+}
+.restart {
+  display: grid;
+  gap: 9px;
+  margin-block: 14px;
+  padding: 12px 0;
+  border-block: 1px solid #fff2;
+}
+.restart [data-act='erase'] {
+  background: #ae3021;
+  color: white;
+}
+#seasoned {
+  min-height: 44px;
+  margin: auto;
+  display: block;
+  color: #ffdda3;
+}
+.flying > :not(#world, #film) {
+  display: none !important;
+}
+#film {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  touch-action: none;
+  background: linear-gradient(#100f12 0 10%, transparent 10% 75%, #100f12 90%);
+  color: #fff;
+  animation: fadeIn 0.28s;
+}
+#film button {
+  position: absolute;
+  right: 14px;
+  top: max(12px, env(safe-area-inset-top));
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 26px;
+  border: 1px solid #ffd48e77;
+  color: #ffe1ab;
+  font-weight: bold;
+  background: #241915;
+}
+#film footer {
+  position: absolute;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  width: 100%;
+  padding: 0 16px;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+#film b {
+  font: 600 21px Cinzel;
+  color: #ffdb88;
+}
+#film p {
+  max-width: 490px;
+  min-height: 46px;
+  margin: 8px auto 0;
+  font: 500 16px/1.36 system-ui;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+#radarTouch {
+  position: fixed;
+  pointer-events: none;
+  width: 29px;
+  height: 29px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 2px #b14300,
+    0 0 8px #551800;
+  z-index: 9;
+}
+.skills .bar i {
+  transform-origin: left;
+}

@@ -537,7 +537,7 @@ export function journal(s) {
   active.sort((a, b) => Number(b.key === current) - Number(a.key === current))
   return { active, done, job: s.errand, current }
 }
-export function listQuests(s, button) {
+export function listQuests(s, button, jobsHTML = '', tutorialHTML = '') {
   const { active, done, current } = journal(s)
   const cards = active.map(
     ({ key, name, next, past }) =>
@@ -560,17 +560,22 @@ export function listQuests(s, button) {
       button('Walk there', 'walk ' + key, true) +
       '</div></article>',
   )
-  return (
-    '<details id="done"><summary>Completed · ' +
-    done.length +
-    '</summary>' +
-    done.map((n) => '<p>✓ ' + n + '</p>').join('') +
-    '</details><h2>Active storylines</h2>' +
+  const completed = done.length
+    ? '<details id="done"><summary>Completed · ' +
+      done.length +
+      '</summary>' +
+      done.map((n) => '<p>✓ ' + n + '</p>').join('') +
+      '</details>'
+    : ''
+  const stories =
+    '<h2>Active storylines</h2>' +
     cards.slice(0, 2).join('') +
+    tutorialHTML +
+    jobsHTML +
     '<details id="more"><summary>More stories · ' +
     (cards.length - 2) +
     '</summary>' +
     cards.slice(2).join('') +
     '</details>'
-  )
+  return { stories, completed }
 }

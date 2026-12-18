@@ -112,7 +112,18 @@ export function fresh() {
 // Keep the live state object used by the renderer and menus, but clear stale optional fields.
 export function replaceSave(s, incoming) {
   for (const key of Object.keys(s)) delete s[key]
-  for (const key of [...Object.keys(fresh()), 'test', 'testSince', 'tales', 'focus', 'parked', 'radar'])
+  for (const key of [
+    ...Object.keys(fresh()),
+    'test',
+    'testSince',
+    'tales',
+    'focus',
+    'parked',
+    'radar',
+    'intro',
+    'issued',
+    'graduate',
+  ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
 }
 export const saveKey = 'via-sacra-1'
@@ -151,6 +162,8 @@ export function restore(raw, fallback = fresh()) {
     )
       delete s.focus
     if (!Object.hasOwn(jobs, s.parked)) delete s.parked
+    if (!count(s.intro) || s.intro >= 13) delete s.intro
+    for (const k of ['issued', 'graduate']) if (s[k] !== true) delete s[k]
     s.ground ??= []
     s.serial ??= 0
     s.errand ??= ''
