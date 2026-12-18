@@ -1,5 +1,5 @@
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
-import { animate, turn, strikePose } from './animation.js'
+import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter } from './art.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
@@ -208,7 +208,9 @@ export function createView(canvas, state) {
     }
     return pt && { x: pt.x, z: pt.z }
   }
-  function screen({ x, z }, y = 0) {
+  const stances = new Map()
+  function screen(q, y = 0) {
+    const { x, z } = stances.get(q) || q
     const v = new T.Vector3(x, y + elevation(x, z), z).project(camera)
     return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2, v.z]
   }
@@ -247,6 +249,13 @@ export function createView(canvas, state) {
       if (finishFrame.left <= 0 || path.length || fight || initial) finishFrame = null
     }
     const opponent = enemy || finishFrame?.e
+    stances.clear()
+    const combatants = opponent ? [opponent] : fight?.foes
+    if (combatants)
+      for (const e of combatants) {
+        const spacing = (hero.buckler ? 2.14 : 1.72) + Math.max(0, (e.level || 0) - 6) * 0.012
+        stances.set(e, separate(p, e, spacing))
+      }
     const still = document.body.classList.contains('still')
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
@@ -314,7 +323,9 @@ export function createView(canvas, state) {
         : 144
     const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : Math.min(zoom, cap)
     range += (wanted - range) * ease
-    const dist = range * Math.max(1, Math.min(1.44, 1 / camera.aspect))
+    // During the fall the head travels another body length past the tile.
+    const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
+    const dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
     for (const [i, b] of fleet.entries()) {
@@ -336,10 +347,10 @@ export function createView(canvas, state) {
     look.y += elevation(look.x, look.z)
     if (!inside && vista?.ahead) look.z -= vista.ahead
     if (opponent && !inside) {
-      const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
       const weight = (0.54 + 0.4 * landing) * (1 - T.MathUtils.smoothstep(zoom, 15, 24))
-      look.x += (opponent.x - p.x) * weight
-      look.z += (opponent.z - p.z) * weight
+      const rival = stances.get(opponent)
+      look.x += (rival.x - p.x) * weight
+      look.z += (rival.z - p.z) * weight
     }
     if (fight)
       for (const e of fight.foes) {
@@ -410,7 +421,7 @@ export function createView(canvas, state) {
       }
       const offset = Math.abs(dx * sz - dz * sx)
       // Clip the ray from eye level to the camera against the footprint.
-      const pad = o.k === 'pine' ? 3.2 : 1.05
+      const pad = o.k === 'pine' ? 3.2 : combatants && (o.k === 'bollard' || o.k === 'sign') ? 1.9 : 1.05
       const ax = (dx - Math.sign(sx || 1) * (o.w / 2 + pad)) / (sx || 1e-8)
       const az = (dz - Math.sign(sz || 1) * (o.d / 2 + pad)) / (sz || 1e-8)
       const enter = Math.max(0, ax, az)
@@ -428,14 +439,19 @@ export function createView(canvas, state) {
           enter < exit &&
           enter < dist * Math.cos(tilt) &&
           o.h + elevation(o.x, o.z) > enter * rise + baseY)
-      const coversOpponent = (enemy ? [enemy] : fight?.foes)?.some((e) => {
+      const coversOpponent = combatants?.some((q) => {
+        const e = stances.get(q)
+        // Allow for the whole falling body, including low ropes by its head.
+        const prop = ['bollard', 'pine', 'sign'].includes(o.k)
+        const pad = prop ? 1.18 + landing * 1.95 : 0.6
         const along = (o.x - e.x) * sx + (o.z - e.z) * sz
         return (
-          (e === enemy || e.hp) &&
-          along > 0.5 &&
+          (q === opponent || q.hp) &&
+          along > (prop ? -pad : 0.5) &&
+          along < dist + pad &&
           Math.abs((o.x - e.x) * sz - (o.z - e.z) * sx) <
-            (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5 + 0.6 &&
-          o.h > (along - 1) * Math.tan(tilt) + 0.6
+            (o.w * Math.abs(sz) + o.d * Math.abs(sx)) * 0.5 + pad &&
+          o.h > (along - 1) * Math.tan(tilt) + (prop ? 0.11 : 0.6)
         )
       })
       const obscure =
@@ -494,7 +510,7 @@ export function createView(canvas, state) {
     const marker = 1 + wide * 2.6
     halo.scale.setScalar(marker)
     border.scale.setScalar(marker)
-    const aim = path[0] || work || opponent || fight?.foes[target]
+    const aim = path[0] || work || stances.get(opponent || fight?.foes[target])
     if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
@@ -528,19 +544,25 @@ export function createView(canvas, state) {
         (!inside || enemy === e || !intercept(e.x, e.z))
       a.ring.visible = a.purse.visible = !!d && !a.fall && !d.rest && !fight && distance < dist + 94
       if (distance > 32) return
+      const spot = stances.get(e) || e
+      const approach = stances.has(e) || initial ? 1 : 1 - Math.exp(-dt * 10)
+      a.g.position.x += (spot.x - a.g.position.x) * approach
+      a.g.position.z += (spot.z - a.g.position.z) * approach
+      a.shade.position.set(a.g.position.x, 0.065, a.g.position.z)
       a.ring.scale.setScalar(1 + 0.1 * Math.sin(t * 4))
       a.purse.rotation.y = t
       if (!a.g.visible) return
-      turn(a, Math.atan2(p.x - e.x, p.z - e.z), dt)
+      turn(a, Math.atan2(p.x - a.g.position.x, p.z - a.g.position.z), dt)
       animate(a, t + i, dt, false, false, true)
     })
     rivals.forEach((a, i) => {
       const e = fight?.foes.find((e) => e.side === i)
       a.g.visible = a.shade.visible = !!e
       if (!e) return
-      a.g.position.set(e.x, 0.07, e.z)
-      a.shade.position.set(e.x, 0.065, e.z)
-      turn(a, Math.atan2(p.x - e.x, p.z - e.z), dt)
+      const stance = stances.get(e) || e
+      a.g.position.set(stance.x, 0.07, stance.z)
+      a.shade.position.set(stance.x, 0.065, stance.z)
+      turn(a, Math.atan2(p.x - a.g.position.x, p.z - a.g.position.z), dt)
       a.dead = !e.hp
       animate(a, t + i, dt, false, false, true)
     })

@@ -1917,13 +1917,25 @@ export function city(scene) {
     }
     box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
   }
+  batch(scene)
+  // Keep mooring ropes and noticeboards independent of the ground batch
+  // so an occluder can fade without taking the whole quay with it.
+  function prop(g, k, x, z, w, d, h) {
+    const mesh = batch(g)
+    scene.add(g)
+    cut.push({ g, k, x, z, w, d, h, mesh, shade: spot(scene, x, z, w, 0.6) })
+  }
   for (let i = 0; i < 14; i++) {
     const z = i * 4 + 66
     cyl(-151, 1, z, 0.26, 2, wood)
     for (let n = 0; n < 4; n++) cyl(-151, 1.4 + n * 0.09, z, 0.33, 0.07, trim)
+    box(-149, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
+    prop(new T.Group(), 'bollard', -149, z, 4.75, 0.7, 2)
+  }
+  for (let i = 0; i < 14; i++) {
+    const z = i * 4 + 66
     for (let j = 0; j < 6; j++)
       vase(-146 + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
-    box(-149, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
   }
   batch(scene)
   const watch = landscape(scene, cut, {
@@ -2044,8 +2056,7 @@ export function city(scene) {
     for (const x of [-3, 3]) box(x, 2.1, 0, 0.13, 4.2, 0.13, wood)
     box(0, 4, 0, 6.5, 0.14, 0.2, wood)
     sign(g, zone.model ? zone.role.toUpperCase() : zone.side ? 'MILO' : 'CLODIVS', 0, 3.26, 0.05, 6, 1.32)
-    batch(g)
-    scene.add(g)
+    prop(g, 'sign', zone.x, zone.z - 6, 6.5, 0.22, 4.2)
   }
   const lanes = [
     [-5, -10, 5, -10],

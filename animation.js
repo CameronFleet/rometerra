@@ -12,6 +12,24 @@ export function turn(a, angle, dt) {
   a.g.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-dt * 16))
 }
 
+// Combat uses integer tiles for reach and saves. Resolve the bodies on
+// the continuous floor between ticks, allowing room for the shield boss.
+export function separate(p, foe, spacing) {
+  const dx = foe.x - p.x,
+    dz = foe.z - p.z
+  if (dx * dx + dz * dz >= spacing * spacing) return foe
+  const heading = Math.atan2(dx, dz)
+  for (const angle of [0, 0.52, -0.52, 1.05, -1.05, 1.57, -1.57, PI]) {
+    const x = p.x + spacing * sin(heading + angle),
+      z = p.z + spacing * cos(heading + angle)
+    if (
+      walkable(Math.round(x), Math.round(z)) &&
+      walkable(Math.round((foe.x + x) / 2), Math.round((foe.z + z) / 2))
+    )
+      return { x, z }
+  }
+  return foe
+}
 // Keep the grip on the moving hand, but aim long shafts and shields
 // in the frame of the shoulders. Elbow flexion mustn't roll the tip inwards.
 const wrist = new T.Quaternion(),

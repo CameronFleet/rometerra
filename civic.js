@@ -278,8 +278,20 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
     }
     chip.textContent = episodes[index][0] + ' · Join'
     chip.hidden = false
-    chip.style.left = Math.min(innerWidth - 97, Math.max(97, x)) + 'px'
-    chip.style.top = y + 'px'
+    // The prompt is anchored at bottom centre. Reserve the courier's
+    // projected silhouette including the helmet crest, even at pinch zoom.
+    const left = Math.min(innerWidth - 97, Math.max(97, x))
+    const [hx, top] = view.screen(p, 2.95)
+    const [, feet] = view.screen(p, 0)
+    const radius = Math.max(28, Math.abs(feet - top) * 0.36)
+    let bottom = y
+    if (Math.abs(left - hx) < 97 + radius && y > top - 9 && y - 46 < feet + 9) {
+      bottom = top - 10
+      if (bottom < 154) bottom = feet + 58
+      if (bottom > innerHeight - 158) chip.hidden = true
+    }
+    chip.style.left = left + 'px'
+    chip.style.top = bottom + 'px'
   }
   function handle(a, k) {
     if (!current) return false
