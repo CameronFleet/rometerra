@@ -60,9 +60,9 @@ Tap the location at top left for Skills and the quest title for the Journal. The
 
 ### Street rivals and kit
 
-White radar dots are bystanders, yellow dots are contacts and red dots are opponents. Purple scrolls mark stories you can start. Follow the gold ring and the floating diamond, or their edge arrows, to the next ingredient, workshop or contact. The distance under the quest is measured in a straight line.
+White radar dots are bystanders, yellow dots are contacts and red dots are opponents. Gold diamonds mark stories you can start. Follow the gold ring and the floating diamond, or their edge arrows, to the next ingredient, workshop or contact. The distance under the quest is measured in a straight line.
 
-For early work, look for a gold case or open **Journal → Odd jobs**. Eight neighbours offer errands, from delivering figs to drawing water for temple steps. Each pays 1–3 denarii and 6 XP. The same neighbour will have work again after 90 seconds of play.
+For early work, look for a yellow tag or open **Journal → Odd jobs**. Eight neighbours offer errands, from delivering figs to drawing water for temple steps. Each pays 1–3 denarii and 6 XP. The same neighbour will have work again after 90 seconds of play.
 
 Choose **Map → Rivals** or **Equipment → Find rivals**. A name and level appear over each opponent. At rooftop height, tap a coloured level marker to approach and start a brawl. A street tap ends a practice fight. Each hit earns two Brawling XP per damage point. Losing pushes Lucius back. These fights are separate from the 96 campaign stops.
 
@@ -124,7 +124,7 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | Command | Checks |
 | --- | --- |
 | `npm test` | Rules, reachability, migration, battle and puzzle outcomes |
-| `npm run round10` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves 17 [phone captures](screenshots/round10/) or writes to `OUT`. Exercises the opening, Skills, equipment rotation, a weapon swap, drop and recovery, paid work and street combat. Test-only random draws force a miss and a maximum roll. |
+| `npm run round10` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves 21 [phone captures](screenshots/round10/) or writes to `OUT`. Exercises the opening, Skills, equipment rotation, a weapon swap, drop and recovery, paid work and street combat. Checks the models of all droppable items. Test-only random draws force a miss, a maximum roll and simultaneous incoming and outgoing hits with a block. |
 | `npm run round9` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves to [screenshots/round9](screenshots/round9/) or `OUT`. Replays the 260 px upward drag and return at seven landmarks. Checks the arena image, every interior camera, the equipped save from `ceac67b`, gear clearance, attacks, projectile flight and recovery |
 | `npm run armoury` | WebKit Ludus reward, merchant stock, healing and ranged kit |
 | `npm run atlas` | WebKit map pin, grid, examination, drop and undo, equipment, deposits of kit and goods, reload, 25 locations and three index layers |

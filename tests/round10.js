@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { fresh, saveKey } from '../game.js'
 import { turf } from '../world.js'
+import { challenge } from '../brawl.js'
 import { equip } from '../kit.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
@@ -63,7 +64,71 @@ await page.route('**/field.js', async (r) => {
     .replaceAll('Math.random, roll', 'draw, roll')
   await r.fulfill({ response, body })
 })
+// Two opponents strike Lucius on one tick. Only the dice and initial
+// checkpoint are fixed. Both incoming results share the same victim.
+await page.route('**/street-view.js', async (r) => {
+  const response = await r.fetch()
+  const src = await response.text()
+  const body = src.replace(
+    'const events = tick(s, p, moving ? -1 : target)',
+    `
+   const rolls=[.98,0,.41, .98,0,0, .98,0,.98,.51]
+   const events=tick(s,p,moving?-1:target,()=>rolls.shift()??0)
+ `,
+  )
+  assert.notEqual(body, src)
+  await r.fulfill({ response, body })
+})
 try {
+  const duel = fresh()
+  for (const id of ['gladius', 'scutum', 'galea']) {
+    duel.kit.owned.push(id)
+    equip(duel.kit, id)
+  }
+  assert.ok(challenge(duel, duel, 0.39))
+  duel.watch.board.foes.forEach((e, i) => Object.assign(e, { x: i ? -1 : 1, z: 3, cooldown: 1 }))
+  await start(duel)
+  await act('attack 0')
+  await page.waitForSelector('#street .splat.block')
+  await shot('hitsplats', 520)
+  const rects = await page
+    .locator('#street .splat')
+    .evaluateAll((tags) => tags.map((t) => ({ cls: t.className, ...t.getBoundingClientRect().toJSON() })))
+  assert.equal(rects.length, 3)
+  assert.ok(rects.some((r) => r.cls.includes('hit taken')))
+  assert.ok(rects.some((r) => r.cls.endsWith('hit')))
+  for (const [i, r] of rects.entries())
+    for (const b of rects.slice(i + 1))
+      assert.ok(r.bottom + 9 < b.top || b.bottom + 9 < r.top || b.right < r.left || r.right < b.left)
+  const lanes = Object.assign(fresh(), { x: 70, z: -6, track: 'main', tips: 15 })
+  await start(lanes)
+  await shot('thugs-subura')
+  assert.equal(await page.locator('#district').textContent(), 'Subura')
+  await start({ ...fresh(), tips: 15, x: 6, z: 34, track: 'main' })
+  await shot('quest-beam')
+  await page.waitForSelector('#bearing.beam')
+  const failures = await page.evaluate(async () => {
+    const { foundObject } = await import('./art.js')
+    const { equipment } = await import('./kit.js')
+    const { items, upgrades } = await import('./game.js')
+    const seen = new Map(),
+      bad = []
+    for (const k of Object.keys({ ...items, ...equipment, ...upgrades, coin: true })) {
+      const group = foundObject(k)
+      let hash = 0
+      for (const mesh of group.children.slice(1)) {
+        for (const attr of ['position', 'color'])
+          for (const f of mesh.geometry.attributes[attr].array) {
+            hash = (Math.imul(hash, 31) + Math.round(f * 10000)) | 0
+          }
+      }
+      if (!hash || seen.has(hash)) bad.push([k, seen.get(hash)])
+      seen.set(hash, k)
+      group.traverse((o) => o.geometry?.dispose())
+    }
+    return bad
+  })
+  assert.deepEqual(failures, [])
   {
     await start(null)
     await shot('quest-start')
@@ -71,6 +136,17 @@ try {
     await act('finish main')
     await page.waitForSelector('#bearing.edge')
     await shot('quest-offscreen')
+    assert.match(await page.locator('#range').textContent(), /Livia · Gardens/)
+    assert.ok(
+      await page.locator('#bearing.edge').evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return (
+          r.width >= 43 &&
+          r.top > document.querySelector('#radar').getBoundingClientRect().bottom &&
+          r.bottom < document.querySelector('#notice').getBoundingClientRect().top
+        )
+      }),
+    )
     const s = fresh()
     s.track = 'main'
     s.tips = 15
@@ -80,7 +156,7 @@ try {
       assert.ok(equip(s.kit, k))
     }
     s.kit.owned.push('hasta')
-    Object.keys(s.xp).forEach((k, i) => (s.xp[k] = [327, 105, 54, 13, 42, 193, 66, 7, 19][i]))
+    Object.keys(s.xp).forEach((k, i) => (s.xp[k] = [596, 105, 54, 13, 42, 193, 66, 7, 19][i]))
     await start(s)
     await shot('hud')
     await page.locator('#radar').screenshot({ path: out + '/minimap.png' })
@@ -95,9 +171,11 @@ try {
     await nav('Skills')
     assert.equal(await page.locator('.skills button').count(), 9)
     assert.ok(await page.locator('section').evaluate((el) => el.scrollHeight <= el.clientHeight + 1))
+    assert.match(await page.locator('[data-act="skill Brawling"]').textContent(), /96 \/ 220 XP/)
     await shot('skills')
     await act('skill Brawling')
     await page.waitForSelector('.inspectItem')
+    assert.match(await page.locator('.inspectItem').textContent(), /596 total XP/)
     await act('close')
     await nav('Equipment')
     await shot('equipment-3d-a')
@@ -129,12 +207,15 @@ try {
     await act('all bread')
     await act('item water')
     await act('drop water')
+    await act('item gladius')
+    await act('drop gladius')
     await act('close')
     const saved = await state()
     assert.equal(saved.ground[0].n, 5)
     // Load a few paving stones away to exercise walk-to-pickup, not just collection in place.
+    await start(saved)
+    await shot('ground-items', 700)
     await start({ ...saved, z: 6 })
-    await shot('ground-items')
     await tap('#piles button')
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.bread === 5, saveKey)
     await nav('Inventory')
@@ -166,11 +247,12 @@ try {
   await shot('levelup', 470)
   await page.waitForSelector('#turf .miss')
   await page.waitForSelector('#turf .hit')
-  await shot('hitsplats', 480)
+  await shot('miss', 460)
   await page.waitForSelector('#turf .max')
   await shot('maxhit', 470)
   await nav('Skills')
-  assert.equal(await page.locator('.promoted strong').textContent(), '2')
+  assert.equal(await page.locator('.promoted strong').textContent(), 'Lv 2')
+  await shot('skills-new')
   await act('close')
   await nav('Skills')
   assert.equal(await page.locator('.promoted').count(), 0)
