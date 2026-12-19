@@ -121,6 +121,13 @@ const setPref = (k, on) => {
     on ? localStorage.setItem(k, '1') : localStorage.removeItem(k)
   } catch {}
 }
+const otherOpen = () => {
+  try {
+    return localStorage.getItem(OTHER_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
 // Settings → Testing (quests) shows only with ?dev=1 in the URL.
 export const devMode = () => {
   try {
@@ -160,7 +167,13 @@ export function questsStage(s, view, deps) {
     const el = e.target
     if (el.matches?.('select[data-devjump]') && devMode()) devAct('jump', el.dataset.devjump + ':' + el.value)
   })
-  document.addEventListener('toggle', (e) => e.target.id === 'otherWork' && setPref(OTHER_KEY, e.target.open), true)
+  // The fold starts open (the storylines stay where players knew them) and remembers a close.
+  document.addEventListener('toggle', (e) => {
+    if (e.target.id !== 'otherWork') return
+    try {
+      localStorage.setItem(OTHER_KEY, e.target.open ? '1' : '0')
+    } catch {}
+  }, true)
   let logId = null,
     devConfirm = false
   let tab = 'quests',
@@ -666,7 +679,7 @@ export function questsStage(s, view, deps) {
     }
     if (hide && t.locked) out += '<small class="qHidden">' + t.locked + ' locked quest' + (t.locked === 1 ? '' : 's') + ' hidden.</small>'
     // The older storylines (the grain story, The Feud, errands, contracts) stay one tap away.
-    if (existing) out += '<details id="otherWork"' + (pref(OTHER_KEY) ? ' open' : '') + '><summary>Other work · storylines, errands and contracts</summary>' + existing + '</details>'
+    if (existing) out += '<details id="otherWork"' + (otherOpen() ? ' open' : '') + '><summary>Other work · storylines, errands and contracts</summary>' + existing + '</details>'
     return out
   }
   function placeLine(step) {

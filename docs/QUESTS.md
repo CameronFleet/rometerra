@@ -245,7 +245,7 @@ quests as dated diary pages; recollections marked "written out of order"), **Pap
   Tap a row (`m1 log <id>`) for its log.
 - "Hide quests I can't start yet" (`m1 hide`): localStorage `rometerra-quests-hide`, not the save.
 - The older storylines (grain story, The Feud, errands, contracts, witnesses) sit under a fold,
-  `#otherWork` ("Other work"), its open state in localStorage `rometerra-quests-other`.
+  `#otherWork` ("Other work"), open by default, a close remembered in localStorage `rometerra-quests-other`.
 - **The log**: not started → "You can/can't start this quest", requirements with ✓/✕ (quests, skills with your
   level, Dignitas, date, gates with the quest that opens them), "Good to have" (items its steps ask for, advised
   combat), where it begins, Show on map. Started → `Next: <hint>` with the place and distance, Go or Follow,
