@@ -208,3 +208,32 @@ test('the clearings cover every quest place, compitum, shrine, course gate and s
   for (const p of points)
     for (const o of generic) assert.ok(!inRect(o, p.x, p.z, 1), (p.id || p.name) + ' is under a house at ' + o.x + ',' + o.z)
 })
+
+test('no two houses overlap', () => {
+  const corner = (o) => rect(o)
+  const sep = (a, b) => {
+    for (const poly of [a, b])
+      for (let i = 0; i < 4; i++) {
+        const [px, pz] = poly[i],
+          [qx, qz] = poly[(i + 1) % 4]
+        const nx = -(qz - pz),
+          nz = qx - px
+        const pa = a.map(([x, z]) => x * nx + z * nz),
+          pb = b.map(([x, z]) => x * nx + z * nz)
+        if (Math.max(...pa) <= Math.min(...pb) + 1e-6 || Math.max(...pb) <= Math.min(...pa) + 1e-6) return true
+      }
+    return false
+  }
+  const bad = []
+  for (let i = 0; i < buildings.length; i++)
+    for (let j = i + 1; j < buildings.length; j++) {
+      const a = buildings[i],
+        b = buildings[j]
+      if (a.kind !== 'house' && b.kind !== 'house') continue
+      const ra = Math.hypot(frame(a).w, frame(a).d) / 2,
+        rb = Math.hypot(frame(b).w, frame(b).d) / 2
+      if (Math.hypot(a.x - b.x, a.z - b.z) > ra + rb) continue
+      if (!sep(corner(a), corner(b))) bad.push(a.kind + '@' + a.x + ',' + a.z + ' / ' + b.kind + '@' + b.x + ',' + b.z)
+    }
+  assert.deepEqual(bad, [])
+})

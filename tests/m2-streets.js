@@ -8,6 +8,7 @@ import { once } from 'node:events'
 import { homedir } from 'node:os'
 import { fresh, saveKey } from '../game.js'
 import { nearest } from '../world.js'
+import { named } from '../viae.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { chromium, webkit } = await import('playwright')
@@ -21,12 +22,12 @@ const errors = []
 // [name, where Lucius stands (x, z), camera yaw, pitch, distance]: pulled up and out so the street and the
 // buildings beside it are both in the picture.
 const spots = [
-  ['forum-regia', 52, 4, 2.5, 0.95, 70],
-  ['forum-castor-vesta', 26, 40, -2.6, 0.95, 70],
-  ['baths-via-sacra', 100, 10, 2.2, 0.95, 70],
-  ['argiletum-aemilia', 52, -38, 2.7, 0.95, 70],
-  ['subura-peace', 120, -76, 2.4, 0.95, 70],
-  ['circus-vicus-tuscus', -40, 300, -2.2, 0.95, 100],
+  ['forum-regia', 52, 4, 2.5, 1.15, 90],
+  ['forum-castor-vesta', 26, 40, -2.6, 1.15, 90],
+  ['baths-via-sacra', 100, 10, 2.2, 1.15, 90],
+  ['argiletum-aemilia', 52, -38, 2.7, 1.15, 90],
+  ['subura-peace', 120, -76, 2.4, 1.15, 90],
+  ['circus-vicus-tuscus', -40, 300, -2.2, 1.15, 120],
 ]
 const only = process.env.ONLY?.split(',')
 let slot = 0
@@ -39,7 +40,8 @@ async function start(browser, opts, x, z) {
     await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={p,s,get view(){return view}}' })
   })
   slot++
-  const save = { ...fresh(), track: 'main', tips: 255, intro: 99, ...nearest({ x, z }) }
+  // Every street already walked, so no street card covers the picture.
+  const save = { ...fresh(), track: 'main', tips: 255, intro: 99, viae: [...new Set(named.map((v) => v.key))], ...nearest({ x, z }) }
   await page.addInitScript(
     ([k, d, i]) => {
       if (location.search.startsWith('?slot=' + i) && !sessionStorage.getItem('seeded')) {

@@ -677,13 +677,16 @@ for (const [x, z, kind] of [
 for (const z of zones) footprints.push([z.x, z.z, 16, 15])
 footprints.push([0, 0, 40, 34], [85, 42, 9, 9], [0, -39, 10, 8], [40, -39, 8, 8])
 // A lot (turned by yaw, M2-W11) clear of every footprint by gap. Footprints are [x, z, w, d, yaw?].
+// Half extents of a (turned) footprint along x and z.
+const spanX = (w, d, yaw) => (Math.abs(Math.cos(yaw)) * w + Math.abs(Math.sin(yaw)) * d) / 2
+const spanZ = (w, d, yaw) => (Math.abs(Math.sin(yaw)) * w + Math.abs(Math.cos(yaw)) * d) / 2
 export function freeLot(x, z, w, d, gap = 2, yaw = 0) {
-  const r = Math.hypot(w, d) / 2 + gap
+  const ex = spanX(w, d, yaw),
+    ez = spanZ(w, d, yaw)
   let mine = null
   return footprints.every(([a, b, c, f, turn = 0]) => {
-    if (Math.abs(a - x) > (w + c) / 2 + gap || Math.abs(b - z) > (d + f) / 2 + gap) return true
+    if (Math.abs(a - x) > ex + spanX(c, f, turn) + gap || Math.abs(b - z) > ez + spanZ(c, f, turn) + gap) return true
     if (!yaw && !turn) return false
-    if (Math.hypot(a - x, b - z) > r + Math.hypot(c, f) / 2) return true
     mine ??= corners({ x, z, w, d, yaw }, gap / 2)
     return !overlap(mine, corners({ x: a, z: b, w: c, d: f, yaw: turn }, gap / 2))
   })
@@ -769,7 +772,7 @@ function infill(kind, x, z, w, d, variant, gap, sign = null) {
   const yaw = kind === 'house' ? (facing(x, z) ?? 0) : 0
   const lot = { x, z, w, d, yaw }
   if (
-    !freeLot(x, z, w, d, gap, yaw) ||
+    (!sign && !freeLot(x, z, w, d, gap, yaw)) || // (a named house's lot is reserved: the streets went round it)
     near(water, x, z, 20 + w) ||
     !streetLines.clear(lot, kind === 'house' ? 1 : 0.4) ||
     ramparts.some((q) => Math.abs(q.x - x) < w / 2 + 8 && Math.abs(q.z - z) < d / 2 + 8)
@@ -824,7 +827,7 @@ infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS
 {
   const yaw = Math.atan2(-0.333, 0.943)
   for (const s of [-1, 1])
-    handPlaced.push({ kind: 'house', x: -85.7 + s * 9.5 * 0.943, z: 95.5 + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
+    handPlaced.push({ kind: 'house', x: -87.1 + s * 9.5 * 0.943, z: 99.3 + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
 }
 for (const o of handPlaced) {
   const yaw = o.yaw ?? facing(o.x, o.z) ?? 0
