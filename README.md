@@ -162,3 +162,17 @@ Run `npm run round11-before` with commit 1af1a41 available locally to reproduce 
 ### First Day in Rome
 
 Begin starts the optional tutorial. Tap Skip, hold anywhere or press Escape to leave a camera pass. Quests offers the tutorial and individual flyovers on existing journeys. Settings → Restart / New game offers a backup before erasing the local journey. See the [recording script and filenames](assets/narration/README.md) before adding narration.
+
+## The Aventine fire pit · multiplayer
+
+Enter a name and join Rome. In Map → Rivals choose **Cacus** or tap the C pin. The pit is on the Aventine at (−191, 308). One giant is shared by the whole server. He rises 30 minutes after server start or his last defeat and stays until beaten. After the first two minutes, two different players can wake him early. Both stand within six metres of the centre and tap **Offer flame** within 20 seconds. Stay there until the second flame. No items are spent.
+
+Tap Cacus or the attack bar to approach and strike. Bring food. He starts at 180 HP plus 95 for each extra living player within 16 m at engagement, counting up to eight players. **Red is unsafe**, including the unfilled part. Gold fills as the strike approaches. Tap clear ground or use WASD, then attack again. The server checks your position at impact, so move early.
+
+- **I** · Sidestep Furnace breath (2.4 s), get inside the hollow of Cinder crown or beyond its rim (2.5 s), and leave the five-metre Hammer fall circle (2.3 s).
+- **II** · At 60% HP, Split earth adds a four-metre-wide lane (1.9 s).
+- **III** · At 25%, Vulcan’s brand marks one player’s ground (1.8 s). Move away. Recovery between attacks falls from 2 s to 1.3 s to 0.7 s.
+
+Stay connected through the kill. Anyone who dealt damage gets 12 denarii and an independent roll for Cacus’s mantle (10%, +4 HP and +2 defence) or Vulcan’s fang (2.5%, +12 accuracy, +6 hit, 2 m reach, 3 ticks, 4% block). Rewards go straight to Inventory with normal bank overflow. No last-hit advantage.
+
+For a local recording run `npm run boss` with Bun, Chrome and Playwright WebKit installed. Set MP_SERVER to the matching mp.ts path if it is outside ~/little-stalling-server-boss/server/rome-mp. The harness uses loopback port 5594, MP_BOSS_NOW=1 (instant first spawn, 120 HP) and OUT for the capture folder. Never set that flag on the public service.

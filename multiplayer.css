@@ -254,3 +254,60 @@ body.desk #mpSay {
   left: 16px;
   bottom: 112px;
 }
+#cacus {
+  position: fixed;
+  z-index: 3;
+  bottom: calc(var(--safe) + 158px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  border-radius: 14px;
+  padding: 8px 14px;
+  background: #28151af2;
+  border: 1px solid #ffc464;
+  color: #ffdf98;
+  text-align: center;
+  box-shadow: 0 3px 14px #1b0c1255;
+}
+#cacus strong {
+  font:
+    bold 17px Cinzel,
+    serif;
+}
+#cacus i {
+  display: block;
+  height: 5px;
+  margin: 4px 0;
+  border-radius: 4px;
+  background: #ff8042;
+}
+#cacus span {
+  font: 600 13px system-ui;
+  color: #fff1db;
+}
+#cacus.danger {
+  background: #8d1911;
+  border-color: #fff5ce;
+}
+body.desk #cacus {
+  top: 24px;
+  bottom: auto;
+  zoom: var(--ui);
+}
+body:is(.duel, .flying, .opening) #cacus,
+#cacus[hidden] {
+  display: none;
+}
+body.inPit #bearing {
+  display: none;
+}
+body.inPit #notice {
+  bottom: calc(var(--safe) + 236px);
+}
+@media (max-width: 480px) {
+  body.inPit #cacus {
+    left: 12px;
+    transform: none;
+    width: calc(100vw - 108px);
+  }
+}

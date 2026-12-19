@@ -304,7 +304,7 @@ export function createView(canvas, state) {
     if (combatants)
       for (const e of combatants) {
         const spacing = (hero.buckler ? 2.14 : 1.72) + Math.max(0, (e.level || 0) - 6) * 0.012
-        stances.set(e, separate(p, e, spacing))
+        stances.set(e, e.boss ? e : separate(p, e, spacing))
       }
     const still = document.body.classList.contains('still')
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
@@ -397,7 +397,7 @@ export function createView(canvas, state) {
       inside ? (bath ? 3.25 : 1.57) : (vista?.height ?? 1.92 + wide * 6 - close * 0.53),
       p.z,
     )
-    look.y += elevation(look.x, look.z)
+    look.y += elevation(look.x, look.z) + (enemy?.boss ? 1.35 : 0)
     if (!inside && vista?.ahead) look.z -= vista.ahead
     if (opponent && !inside) {
       const weight = (0.54 + 0.4 * landing) * (1 - T.MathUtils.smoothstep(zoom, 15, 24))
@@ -730,6 +730,7 @@ export function createView(canvas, state) {
     renderer.render(scene,lens)
   }
   return {
+    strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },
     sweep,
     scene,
     get place() {
