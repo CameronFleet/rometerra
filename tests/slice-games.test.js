@@ -476,12 +476,14 @@ test('chickens: reasoning finds the feeder and the coop; wrong names cost; feedi
 })
 
 test('rite: misses, mashing and silence all fail; the core keeps combos', () => {
+  // Hotfix 19 Dec: the rite is in order with no beat and cannot be lost; mashing all three in turn
+  // still completes it, but silence does not.
   let st = run(create('rite', { random: seeded(1) }))
-  assert.deepEqual([st.status, st.reason], ['lost', 'misses'])
+  assert.equal(st.status, 'play')
   st = run(create('rite', { random: seeded(1) }), (s) => {
     for (const a of ['bean', 'bronze', 'words']) input(s, 'press', a), input(s, 'release', a)
   })
-  assert.equal(st.status, 'lost')
+  assert.equal(st.status, 'won')
   const pattern = ritePattern({ rounds: 9, random: seeded(4) })
   assert.ok(pattern.length >= 27 && pattern.length <= 33)
   assert.equal(new Set(pattern.map((b) => b.round)).size, 9)
@@ -492,6 +494,7 @@ test('rite: misses, mashing and silence all fail; the core keeps combos', () => 
   for (let i = 1; i < pattern.length; i++) assert.ok(pattern[i].t - pattern[i - 1].t >= 600, 'beats are at least 0.6 s apart')
   // The core on its own, as the Lemures boss uses it.
   const core = riteCore({
+    free: false,
     pattern: [
       { t: 1000, action: 'bean' },
       { t: 2000, action: 'bronze' },
@@ -538,7 +541,6 @@ test('skill makes each game gentler', () => {
   more(pair('chickens', (s) => s.hints))
   more(pair('chickens', (s) => (s.data.start = 'feed', games.chickens.feed(s), s.handfuls)))
   more(pair('rite', (s) => s.window))
-  more(pair('rite', (s) => s.maxMisses))
 })
 
 test('content comes in through data', () => {

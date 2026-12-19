@@ -47,7 +47,7 @@ test('the arena is the puticuli just outside the Esquiline gate, on open walkabl
 })
 
 test('the rite core: beans, bronze, words on the beat; wrong order, off-beat and short holds break it', () => {
-  const r = riteCore({ start: 0, beatMs: 1000, windowMs: 400, holdMs: 500 })
+  const r = riteCore({ start: 0, beatMs: 1000, windowMs: 400, holdMs: 500, free: false, holds: ['words'] }) // the old timed mode
   assert.equal(r.feed('bean', 20).hit, true)
   assert.equal(r.feed('bronze', 990).hit, true)
   const w = r.feed('words', 2010)
@@ -66,6 +66,17 @@ test('the rite core: beans, bronze, words on the beat; wrong order, off-beat and
   r.feed('bean', 8000)
   assert.equal(r.feed('bronze', 13000).reason, 'late') // too many beats skipped
   assert.equal(r.combo, 0)
+})
+
+test('hotfix: the default rite core is in order, with no beat: any time counts, a wrong press keeps the place', () => {
+  const r = riteCore({ start: 0, beatMs: 1000, windowMs: 400 })
+  assert.equal(r.feed('bean', 137).hit, true)
+  assert.equal(r.feed('words', 200).reason, 'wrong')
+  assert.equal(r.step, 1)
+  assert.equal(r.feed('bronze', 9999).hit, true)
+  const w = r.feed('words', 10001)
+  assert.ok(w.hit && w.done && !w.pending)
+  assert.equal(r.lapse(60000), false)
 })
 
 test('perfect input completes a rite and banishes a shade; nine rites banish nine', () => {
@@ -266,10 +277,9 @@ test('balance: a typical slice player wins in 1.5-3.5 min; Brawling 3 with no ki
   assert.ok(median >= 90000 && median <= 210000, 'median ' + median)
   assert.ok(won.every((r) => r.ms >= 80000), 'no walkover')
   const weakWins = weak.filter((r) => r.won).length
-  assert.ok(weakWins <= 20, 'novice wins ' + weakWins + '/40')
-  // Sloppy hands lose even with decent stats more often than not.
-  const sloppy = Array.from({ length: 20 }, (_, i) => simulate({ hero: typical, strike, seed: i + 1, skill: players.weakHands }))
-  assert.ok(sloppy.filter((r) => r.won).length < 15)
+  // Hotfix 19 Dec: the rite no longer needs the beat, so a novice wins more often (was <= 20); kit still matters.
+  assert.ok(weakWins <= 30, 'novice wins ' + weakWins + '/40')
+  // (Hotfix 19 Dec: the 'sloppy hands lose' check went with the beat; timing no longer matters.)
 })
 
 test('rhythm alone carries most of the way: a no-dodge player with perfect rhythm banishes at least six shades', () => {
