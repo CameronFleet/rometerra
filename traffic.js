@@ -89,7 +89,7 @@ export const PULL = 0.62
 // middle where they could and to the RIGHT where a street had two lanes; a
 // left-hand claim from a Roman quarry near Swindon is unverified. So right
 // (docs/ROADS.md, "Traffic"). Flip to -1 for keep-left.
-export const KEEP = 1
+export const KEEP = -1
 // Build lane runs: every named section, both directions, a footway lane on
 // each side and a roadway lane each way, sampled every metre and split where
 // a building, monument or the river cuts the line. Wheeled runs also need
