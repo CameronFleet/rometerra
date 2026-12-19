@@ -825,6 +825,18 @@ export const aquilaHouse = shops
   footprints.push([x, z, w, d])
   solids.push([x, z, w, d])
 }
+// M2-W4: the three new gathering nodes (M2-W1): madder in the dye beds of the market gardens
+// (Harvest 10), myrtle on the Aventine slope (15), ash wood on the Janiculum slopes (20).
+for (const [id, name, x, z, w, d] of [
+  ['madder', 'Madder beds', -13, 51, 3, 2],
+  ['myrtle', 'Myrtle grove', -86, 473, 2.6, 2.6],
+  ['ash', 'Ash woodpile', -867, 108, 3, 2],
+]) {
+  sites[id] = { id, name, x, z, type: 'gather', job: id, radius: Math.max(w, d) / 2 + 1.8 }
+  objects.push({ kind: id, x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
+  footprints.push([x, z, w, d])
+  solids.push([x, z, w, d])
+}
 terraces(objects)
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)

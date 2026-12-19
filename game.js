@@ -7,7 +7,7 @@ import { sites, walkable, residents, nearest } from './world.js'
 import { level, progress, oratoryBonus } from './xp.js' // M1: the new XP curve
 import { isOpen, skillOpen } from './gates.js' // M1: story gates and quest unlocks
 import { SAVE_VERSION, v3Defaults, v3Keys, migrate, cleanV3 } from './save-v3.js' // M1: save v3
-import { LADDERS, GOODS, HEALING, IMPORTS, RATES, LADDER_VERSION, craftXp, upgradeLadders } from './ladders.js' // M2: ladders to 20, Metalwork
+import { LADDERS, GOODS, HEALING, IMPORTS, NODES, SALE, SELL, craftXp } from './ladders.js' // M2: ladders to 20, Metalwork (M2-W1 numbers)
 export { level, progress }
 export { isOpen }
 export const items = {
@@ -43,7 +43,7 @@ export const items = {
   rivets: ['Bronze rivets', 7, 'Cast at the Velabrum forge. Every armourer in Rome needs them.'],
   ...GOODS, // M2: imports, Metalwork and the new ladder goods (ladders.js)
 }
-// M2: the crafting ladders to level 20 live in ladders.js (one table, numbers from the model).
+// M2: the crafting ladders to level 20 live in ladders.js: [level, inputs, XP, seconds, first-make XP].
 export const recipes = LADDERS
 export const upgrades = {
   wraps: ['Boxer’s wraps', 165, 'Gain one extra point of brawl damage.'],
@@ -108,7 +108,6 @@ export function fresh() {
     orders: 0,
     track: 'watch',
     sound: true,
-    ladder: LADDER_VERSION, // M2: recipes on the ladders to 20
     ...v3Defaults(), // M1: quests, papers, dignitas, rep, calendar, vows, unlocks, flags
   }
 }
@@ -176,7 +175,6 @@ export function restore(raw, fallback = fresh()) {
     // validate the new keys: a malformed one is reset, never the whole save.
     migrate(s)
     if (s.version === SAVE_VERSION) cleanV3(s)
-    if (s.version === SAVE_VERSION) upgradeLadders(s) // M2: whoever could make a recipe still can
     // A gated storyline can't be tracked: follow the public contracts instead.
     if (s.track === 'main' ? !isOpen(s, 'grain') : s.track === 'watch' && !isOpen(s, 'feud')) s.track = 'orders'
     if (
@@ -426,17 +424,20 @@ const market = {
   grain: 2,
   clay: 2,
   scrap: 3,
-  ...Object.fromEntries(Object.entries(IMPORTS).map(([k, [asses]]) => [k, asses])), // M2: imports
+  ...Object.fromEntries(Object.entries(IMPORTS).map(([k, [asses]]) => [k, Math.max(1, asses - 1)])), // M2: imports sell back at a loss
 }
 export const price = (s, k) =>
-  Math.ceil((market[k] || items[k][1] * 16) * (1 + oratoryBonus(level(s.xp.Oratory)))) +
+  Math.ceil((market[k] || SALE[k] || items[k][1] * 16) * (1 + oratoryBonus(level(s.xp.Oratory)))) + // M2: SALE (ladders.js)
   (s.gear.includes('cloak') && jobFor(k) && !market[k] ? 16 : 0)
 export const provisions = { glandes: 12, posca: 1, wine: 1, oil: 1, bread: 1, beans: 6, rattle: 1, scrap: 2 } // M1: beans and rattles for vows (also Lemures loot); scrap bronze for Metalwork
-// M2: imported metals, dyes and garum, sold by Titus a unit at a time (ladders.js IMPORTS).
+// M2: imports (wool, garum, honey, cheese, copper, tin, charcoal, iron bloom) at a fixed
+// retail price in asses each (ladders.js IMPORTS), a few at a time.
 export const imports = Object.fromEntries(Object.entries(IMPORTS).map(([k, [, n]]) => [k, n]))
+export const importPrice = (k) => IMPORTS[k]?.[0]
 export function provision(s, k) {
   const n = Object.hasOwn(provisions, k) ? provisions[k] : imports[k]
-  if (!Number.isInteger(n) || !pay(s, -n * retail(s, k))) return false
+  const each = Object.hasOwn(provisions, k) ? retail(s, k) : importPrice(k)
+  if (!Number.isInteger(n) || !pay(s, -n * each)) return false
   add(s, k, n)
   return true
 }
@@ -456,10 +457,11 @@ function spend(s, cost) {
   for (const [k, v] of Object.entries(cost)) add(s, k, -v)
 }
 export function gather(s, key) {
+  const [need = 1, , xp = 2] = NODES[key] || [] // M2: nodes table (ladders.js)
+  if (level(s.xp.Harvest) < need) return false
   const n = (s.gear.includes('basket') ? 4 : 2) + Number(s.laurel > 0)
   if (s.laurel) s.laurel--
   add(s, key, n)
-  const xp = RATES.gather.xp // M2: rates table (ladders.js)
   s.xp.Harvest += xp
   return '+' + n + ' ' + items[key][0] + '  ·  +' + xp + ' Harvest XP'
 }
@@ -472,11 +474,14 @@ export function craft(s, job, key) {
   spend(s, cost)
   if (equipment[key]) s.kit.owned.push(key) // M2: forged kit goes to the kit
   else add(s, key, 1)
-  const xp = craftXp(recipe)
+  // M2: the first make of each recipe pays its lesson (first-make XP), then the recipe's XP.
+  const first = !s.made?.includes(key)
+  if (first) (s.made ??= []).push(key)
+  const xp = craftXp(recipe, first)
   s.xp[job] += xp
   return named(key) + '  ·  +' + xp + ' ' + job + ' XP'
 }
-export function trade(s, k) {
+export function trade(s, k, now = Date.now()) {
   if (Object.hasOwn(upgrades, k)) {
     const [name, cost] = upgrades[k]
     if (s.gold < cost || s.gear.includes(k)) return false
@@ -485,10 +490,37 @@ export function trade(s, k) {
     return name + ' equipped'
   }
   if (!s.bag[k]) return false
-  const n = price(s, k)
+  const n = salePrice(s, k, now)
   add(s, k, -1)
   pay(s, n)
-  return 'Sold ' + items[k][0]
+  tally(s, k, now)
+  return 'Sold ' + items[k][0] + (n < price(s, k) ? ' · Titus has enough of these this hour' : '')
+}
+// M2 (PM decision a): the listed price for the first 20 of each good in a real hour, then 1 as.
+// s.sales[k] = [sold, window start in ms]; the window restarts after an hour.
+const saleWindow = (s, k, now) => {
+  const w = s.sales?.[k]
+  return w && now - w[1] < SELL.window && now >= w[1] ? w : null
+}
+export const salePrice = (s, k, now = Date.now()) =>
+  (saleWindow(s, k, now)?.[0] || 0) >= SELL.perHour ? SELL.after : price(s, k)
+// Drop tallies and rests older than the hour, so the save stays small.
+function prune(s, now) {
+  for (const [k, [, t]] of Object.entries(s.sales || {})) if (now - t >= SELL.window || now < t) delete s.sales[k]
+}
+function tally(s, k, now) {
+  const w = saleWindow(s, k, now)
+  prune(s, now)
+  s.sales ??= {}
+  s.sales[k] = w ? [w[0] + 1, w[1]] : [1, now]
+}
+// One use per `gap` ms for a key (the Domus, each Insula): true if allowed now (and stamped).
+function rested(s, key, gap, now) {
+  const t = s.sales?.[key]?.[1]
+  if (t !== undefined && now - t < gap && now >= t) return false
+  prune(s, now)
+  ;(s.sales ??= {})[key] = [1, now]
+  return true
 }
 export const story = [
   [
@@ -725,7 +757,7 @@ export function consume(s, k, battle) {
   add(s, k, -1)
   return '+' + bonus + ' HP for your next brawl'
 }
-export function visitHome(s, name) {
+export function visitHome(s, name, place = '', now = Date.now()) {
   if (name === 'Tavern') {
     if (!pay(s, -retail(s, 'stew'))) return false
     add(s, 'stew', 1)
@@ -746,15 +778,19 @@ export function visitHome(s, name) {
     s.laurel = 8
     return 'Laurel token · +1 on the next eight harvests'
   }
-  if (name === 'Insula' && spare(s, 'band')) {
+  // M2 (PM decision b): each Insula takes one band every 2 minutes.
+  if (name === 'Insula' && spare(s, 'band') && rested(s, 'insula' + (place ? '-' + place : ''), SELL.insula, now)) {
     add(s, 'band', -1)
     s.xp.Oratory += 12
     return 'The tenants thank you · +12 Oratory XP'
   }
-  if (name === 'Domus' && spare(s, 'vase')) {
-    add(s, 'vase', -1)
-    s.gold += 52
-    return 'The patron pays 52 denarii'
+  // M2 (PM decision a): the Domus takes one piece every 30 minutes; a painted antefix pays more.
+  if (name === 'Domus' && (spare(s, 'antefix') || spare(s, 'vase')) && rested(s, 'domus', SELL.domus, now)) {
+    const k = spare(s, 'antefix') ? 'antefix' : 'vase',
+      d = k === 'antefix' ? 80 : 52
+    add(s, k, -1)
+    s.gold += d
+    return 'The patron pays ' + d + ' denarii'
   }
   return false
 }

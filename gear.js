@@ -21,9 +21,7 @@ export const tierNames = [
 export const tiers = {
   linen: 0,
   tunic: 0,
-  rudis: 0, // M2: the wooden practice sword and the club (spec §8.2 tier 0)
-  fustis: 0,
-  subarmalis: 1, // M2: padded linen under-armour (Weaving 20)
+  subarmalis: 2,
   vest: 0,
   cap: 0,
   sagum: 0,
@@ -50,7 +48,8 @@ export const tiers = {
   pilum: 3,
   scutum: 3,
   pugio: 3,
-  coolus: 3, // M2: the Coolus helmet completes the tier-3 iron set
+  coolus: 3,
+  padded: 3,
   imperial: 4,
   trident: 4,
   eagle: 4,

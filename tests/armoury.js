@@ -16,6 +16,7 @@ s.motion = 'on'
 s.tips = 15
 s.gold = 1500
 s.track = 'main'
+s.xp.Missile = 1620 // M2: Titus sells the pilum (tier 3) from Missile 10
 await p.addInitScript(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [saveKey, s])
 const errors = []
 p.on('pageerror', (e) => {

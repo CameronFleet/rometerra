@@ -1,23 +1,25 @@
 // M2-W4: the workshop ladders (Weaving, Medicine, Cooking, Pottery, Metalwork) and Titus's
 // imports and tiered outfitter, as HTML for main.js. The helpers (row, btn, actions, needs)
 // are main.js's own, passed in. No state of its own.
-import { level, list, has, coins, money, retail, imports, named, recipes } from './game.js'
+import { level, list, has, coins, money, imports, importPrice, named, recipes } from './game.js'
 import { equipment } from './kit.js'
-import { ladder, USES } from './ladders.js'
+import { ladder, USES, MEND, mendBar, mendLevel, smithFee } from './ladders.js'
 import { outfitter, tierNote } from './gear.js'
 import { rating } from './satchel.js'
 
 const uses = (k) =>
-  USES[k]?.light > 1
-    ? ' · burns long in dark places'
+  USES[k]?.light === 'underground'
+    ? ' · stays lit underground'
     : USES[k]?.cures
       ? ' · cures poison'
-      : equipment[k]
-        ? ' · ' + tierNote(k)
-        : ''
+      : USES[k]?.stamina
+        ? ' · +' + USES[k].stamina + ' stamina on the road'
+        : equipment[k]
+          ? ' · ' + tierNote(k)
+          : ''
 
 // The picture for a row: goods by key, kit by its own art or its slot (as satchel.glyph).
-const own = ['pilum', 'pugio', 'gladius', 'mail', 'coolus', 'scutum', 'subarmalis']
+const own = ['pilum', 'pugio', 'gladius', 'mail', 'coolus', 'scutum', 'subarmalis', 'padded']
 const pic = (k) => (equipment[k] && !own.includes(k) ? equipment[k].slot : k)
 // The ladder of one workshop: every row, the locked ones greyed with their level.
 export function workshopHtml(s, job, { row, btn, actions, needs }) {
@@ -27,7 +29,7 @@ export function workshopHtml(s, job, { row, btn, actions, needs }) {
     job +
     ' · level ' +
     lv +
-    '</h2><small>Recipes open at levels 1, 5, 10, 15 and 20. Select an ingredient to go to its source.</small>'
+    '</h2><small>New recipes open at levels 5, 10, 15 and 20. The first make of each pays a lesson. Select an ingredient to go to its source.</small>'
   for (const rung of ladder(s, job)) {
     html +=
       '<h3 class="rung' +
@@ -46,21 +48,39 @@ export function workshopHtml(s, job, { row, btn, actions, needs }) {
           '</div>'
     }
   }
-  if (job === 'Metalwork')
-    html +=
-      '<small>Copper, tin and iron come in through Ostia: buy them from Titus. Repairs open with the named smiths later.</small>'
+  if (job === 'Metalwork') html += mendHtml(s, { row, btn })
+  return html
+}
+// Dented armour (a lost fight): mend it here with a bar of its own metal.
+function mendHtml(s, { row, btn }) {
+  let html = '<h3 class="rung">Mending</h3>'
+  const dents = s.kit.dents || []
+  if (!dents.length)
+    return html + '<small>A lost fight dents tier 2–3 body armour. Mend it here from Metalwork ' + MEND.level + ' with one bar of its metal.</small>'
+  for (const id of dents) {
+    const bar = mendBar(id),
+      need = mendLevel(id),
+      ok = level(s.xp.Metalwork) >= need
+    html += row(
+      'armour',
+      'Mend · ' + equipment[id].name,
+      (ok ? '' : 'Needs Metalwork ' + need + ' · ') + '1 × ' + named(bar) + ' · ' + (s.bag[bar] || 0) + ' carried',
+      btn(ok ? 'Mend' : 'Level ' + need, 'mend ' + id, true, ok && s.bag[bar] > 0),
+    )
+  }
   return html
 }
 
 // Titus's imports (metals, dyes, garum), a unit at a time.
 export function importsHtml(s, { row, btn }) {
   let html = '<h2>Imports from Ostia</h2><small>Rome has no mines. Metal for the forge comes in by ship.</small>'
+  const forFor = { wool: 'the loom', garum: 'the oven', honey: 'the oven', cheese: 'the oven' }
   for (const [id, n] of Object.entries(imports)) {
-    const cost = n * retail(s, id)
+    const cost = n * importPrice(id)
     html += row(
       id,
       named(id) + (n > 1 ? ' × ' + n : ''),
-      (s.bag[id] || 0) + ' carried · for ' + (['copper', 'tin', 'iron'].includes(id) ? 'the forge' : id === 'garum' ? 'the oven' : 'the loom'),
+      (s.bag[id] || 0) + ' carried · for ' + (forFor[id] || 'the Velabrum forge'),
       btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
     )
   }
@@ -69,7 +89,11 @@ export function importsHtml(s, { row, btn }) {
 
 // The outfitter: up to one tier above Lucius's own; higher tiers greyed with their level.
 export function outfitterHtml(s, { row, btn }) {
-  let html = '<h2>Outfitter</h2><small>Titus stocks kit up to one tier above yours.</small>'
+  let html = ''
+  // Titus's smith mends dented armour for a share of its price.
+  for (const id of s.kit.dents || [])
+    html += row('armour', 'Smith · mend ' + equipment[id].name, 'Dented: half its defence until mended', btn(coins(smithFee(id)), 'smith ' + id, true, money(s) >= smithFee(id)))
+  html = (html ? '<h2>Smith</h2>' + html : '') + '<h2>Outfitter</h2><small>Titus stocks kit up to one tier above yours.</small>'
   for (const { id, item, sale, note } of outfitter(s))
     html +=
       '<div class="' +

@@ -343,24 +343,32 @@ const robe = (c, trim) =>
 Object.assign(icons, {
   copper: ingot('#d0703f', '#8f3f22'),
   tin: ingot('#d6dbe0', '#8d949c'),
-  iron: ingot('#7d8a96', '#46505a'),
+  ironbar: ingot('#7d8a96', '#46505a'),
+  bloom: path('M10 40Q8 22 24 18Q36 10 48 20Q60 30 52 44Q40 54 24 50Q12 50 10 40Z', '#5f5a58') + circle(22, 34, 3, '#3b3634') + circle(40, 28, 4, '#3b3634') + circle(38, 42, 3, '#3b3634'),
+  charcoal: [[18, 40], [32, 34], [46, 42], [26, 50], [40, 52]].map(([x, y]) => path('M' + (x - 8) + ' ' + y + 'L' + (x - 3) + ' ' + (y - 8) + 'L' + (x + 6) + ' ' + (y - 6) + 'L' + (x + 8) + ' ' + (y + 3) + 'L' + x + ' ' + (y + 7) + 'Z', '#2e2a2c')).join(''),
   bronzebar: ingot('#e2a447', '#a5652a'),
   fittings:
     path('M10 14H38V42H10Z M17 21H31V35H17Z', honey) + line('M24 28H50', rust, 4) + circle(48, 46, 5, honey) + circle(52, 18, 4, honey),
-  rings: [16, 32, 48].map((x, i) => circle(x, 26 + (i % 2) * 12, 10, 'none', '#7d8a96', 5)).join('') + circle(32, 44, 10, 'none', '#a7b6c2', 5),
-  pilumhead: line('M8 56L44 20', '#6d7b86', 5) + path('M40 16L58 6L50 24Z', light) + path('M6 52L16 46L18 58Z', rust),
-  rubia: line('M20 8L24 56M32 8L30 56M44 8L38 56', '#a2392a', 6) + line('M16 14H48', honey, 4),
-  isatis: leaf(30, 52, -30, green) + leaf(34, 52, 20, green) + leaf(32, 40, -5, '#4b6aa8') + leaf(26, 48, -60, '#5d7f3a'),
+  madder: line('M20 8L24 56M32 8L30 56M44 8L38 56', '#a2392a', 6) + line('M16 14H48', honey, 4),
+  myrtle: leaf(30, 52, -30, '#3f5a32') + leaf(34, 52, 20, '#3f5a32') + leaf(32, 40, -5, '#4f6d3c') + leaf(26, 46, -60, '#3f5a32') + circle(40, 20, 4, light) + circle(24, 26, 3, light),
+  ash: [0, 1, 2].map((i) => path('M8 ' + (24 + i * 10) + 'H54V' + (32 + i * 10) + 'H8Z', i % 2 ? '#c9a77a' : '#b08a5e') + circle(54, 28 + i * 10, 4, '#e7cfa5')).join(''),
+  wool: circle(24, 36, 12, '#efe6d2') + circle(38, 30, 13, '#f6eedc') + circle(42, 42, 10, '#e6dcc4'),
+  honey: jar('#e0a42e'),
+  cheese: path('M8 40L32 20L56 40V48H8Z', '#f1d98a') + circle(24, 42, 3, '#d9b95d') + circle(40, 40, 2, '#d9b95d'),
   garum: jar('#9a5a2c') + line('M22 34H42', honey, 3),
-  madder: robe('#b43226', honey),
-  woad: robe('#3f5fa6', honey),
+  redcloth: robe('#b43226', honey),
+  felt: path('M10 26H54V44H10Z', '#8f7f6a') + line('M14 32H50M14 38H50', '#6f6150', 2),
   subarmalis: robe('#e9dcc0', '#b49a73') + line('M20 22H44M20 30H44M20 38H44M20 46H44', '#b49a73', 1.5),
+  padded: robe('#b43226', '#e6c88f') + line('M20 22H44M20 30H44M20 38H44M20 46H44', '#7a2018', 1.5),
   antidote: path('M26 6H38V16Q50 24 48 40Q46 56 32 57Q18 56 16 40Q14 24 26 16Z', '#5b8a3b') + line('M22 36H42', honey, 3) + leaf(36, 14, 30, green),
   poultice: roll('#c99b5f', '#8d6232'),
   dressing: roll(light, '#e6c88f') + circle(30, 33, 5, honey),
   puls: path('M6 30H58Q55 54 32 54Q9 54 6 30Z', rust) + path('M10 30Q32 18 54 30Z', '#efd9a3') + line('M8 37H56', honey, 3),
   patina: path('M4 38Q32 56 60 38L56 34H8Z', '#c86a3a') + path('M14 30Q24 20 40 28L50 22L48 36L40 32Q26 40 14 30', blue) + jewel(22, 28),
-  rations: bag + circle(46, 46, 7, '#dc8032'),
+  ration: bread + line('M14 30H50', '#a55a20', 2),
+  savillum: path('M6 40Q32 24 58 40L54 48H10Z', '#e8b04a') + path('M14 38Q32 30 50 38', 'none', '#fff0bc', 3),
+  case: bag + circle(46, 44, 6, green),
+  antefix: path('M14 56V30Q14 8 32 8Q50 8 50 30V56Z', '#c4602f') + circle(32, 30, 9, honey) + line('M20 48H44', light, 3),
   amphora:
     path('M26 6H38V14Q52 20 48 36L34 60H30L16 36Q12 20 26 14Z', rust) +
     line('M26 12Q14 12 20 26M38 12Q50 12 44 26', rust, 4) +
@@ -391,8 +399,6 @@ Object.assign(icons, {
     robe('#7d8a96', '#b8c6d0') +
     path('M10 22L26 12L32 20L38 12L54 22L48 28L32 24L16 28Z', '#a7b6c2') +
     line('M20 34H44M20 40H44M20 46H44', '#46505a', 1.5),
-  rudis: path('M30 6H36V44H30Z', '#c48a4e') + path('M20 44H46V49H20Z', '#8a5a33') + path('M29 49H37V58H29Z', '#8a5a33'),
-  fustis: path('M26 58L24 30Q22 8 34 6Q46 8 42 30L36 58Z', '#8a5a33') + line('M28 20L36 18M30 32L38 30', '#c48a4e', 3),
 })
 // M2-W4: two M1 goods that had no picture (Titus's provisions rows showed "undefined").
 Object.assign(icons, {

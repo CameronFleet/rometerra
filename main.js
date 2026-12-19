@@ -65,7 +65,7 @@ import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in 
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
 import { named } from './game.js' // M2 hook
-import { gatherTime, RATES } from './ladders.js' // M2 hook: rates table
+import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -1732,7 +1732,8 @@ function talk(n) {
     notify(name + ' · ' + n.job + ' — “' + residents[id][4] + '”', 6500)
     return
   } else if (n.type === 'gather') {
-    html = btn('Gather ' + items[n.job][0], 'gather')
+    const need = NODES[n.job]?.[0] || 1 // M2 hook: madder, myrtle and ash need Harvest 10, 15, 20
+    html = level(s.xp.Harvest) < need ? '<p>Needs Harvest ' + need + '.</p>' + btn('Harvest ' + need, 'gather', true, false) : btn('Gather ' + items[n.job][0], 'gather')
   } else if (n.type === 'land') {
     html = '<p>' + n.job + '</p>' + actions(btn('Return to the street', 'close'))
   } else if (n.type === 'trade') {
@@ -1880,7 +1881,7 @@ function startWork(n, key) {
   stop()
   const making = n.type === 'craft'
   document.body.classList.add('moving')
-  work = { ...n, key, time: 0, duration: making ? RATES.craft.time : gatherTime(level(s.xp.Harvest)) } // M2 hook: rates table
+  work = { ...n, key, time: 0, duration: making ? craftTime(recipes[jobFor(key)][key]) : gatherTime(key, level(s.xp.Harvest)) } // M2 hook: times table
   const el = $('#progress')
   el.innerHTML = (making ? 'Making ' : 'Gathering ') + named(key) + bar(0, 1) // M2 hook
   el.style.display = 'block'
@@ -2369,7 +2370,7 @@ function act(value) {
     case 'buy': {
       if (!nearby) return
       if (!nearby.item) {
-        if (!change(() => visitHome(s, nearby.name)))
+        if (!change(() => visitHome(s, nearby.name, shops.indexOf(nearby)))) // M2 hook: each Insula rests 2 min
           notify(
             nearby.name === 'Tavern'
               ? 'Bring ' + coins(retail(s, 'stew'))
@@ -2492,7 +2493,20 @@ function act(value) {
       }
       break
     case 'gather':
+      if (level(s.xp.Harvest) < (NODES[person.job]?.[0] || 1)) break // M2 hook: node level
       startWork(person, person.job)
+      break
+    case 'mend': // M2 hook: mend a dented piece at the forge
+      if (change(() => mend(s, k))) talk(person)
+      break
+    case 'smith': // M2 hook: Titus's smith mends a dented piece for a fee
+      if (s.kit.dents?.includes(k) && pay(s, -smithFee(k))) {
+        undent(s.kit, k)
+        save()
+        hud()
+        notify(equipment[k].name + ' mended by Titus’s smith')
+        talk(person)
+      }
       break
     case 'craft':
       startWork(person, k)

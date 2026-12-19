@@ -37,9 +37,12 @@ runner stage `quests-view.js` and the CSS in `quests.css`. Tests: `tests/m1-core
     the oven), offered at any AEDES temple (`visitHome(s, 'Temple')`).
   - **Athletics**: 1 XP per 25 m run on foot, at most 12 XP a minute (`training.js`, called from the
     main loop through the stage's `frame`).
-  - **Metalwork (placeholder)**: `rivets` (Bronze rivets) from 2 `scrap` (Scrap bronze, sold by Titus)
-    and 1 clay, made at the Subura kiln (`recipes.Metalwork`, `workshop.Metalwork = 'kiln'`). Sells
-    for 7 d. Replace when the forges arrive.
+  - **Metalwork (M2-W4)**: the Velabrum forge (`sites.forge`, `workshop.Metalwork = 'forge'`). All
+    crafting numbers live in `ladders.js` (M2-W1's tables): `LADDERS` ([level, inputs, XP, seconds,
+    first-make XP]), `NODES` (gathering), `IMPORTS`, `SALE`, `SELL` (Titus's 20-an-hour cap, the Domus
+    and Insula rests), `USES` (hooks: lantern light, antidote cures, ration stamina, mould hint,
+    savillum double offering), dents (`dent`, `mend`, `smithFee`). Saves: optional `made`, `sales`,
+    `kit.dents`, `kit.under`.
 - Locked skills show greyed in Skills with where they are learned (`gates.js lockedSkills`).
 - The test skill editor clamps to 1–60.
 

@@ -53,10 +53,10 @@ window.shots = {
   'tier3-back': () => [lineup([['hero', { head: 'coolus', armour: 'mail' }], ['hero', { shield: 'scutum' }], ['hero', iron]], Math.PI, 1.6), [0, 1.9, 7], [0, 1.2, 0], 'From behind: Coolus neck guard and hamata; the inner face of the scutum'],
   'tier3-coolus': () => [lineup([['hero', { head: 'coolus', armour: 'mail' }], ['hero', { head: 'coolus', armour: 'mail' }]], [-0.9, 2.2], 1.1), [0, 2.3, 4.2], [0, 1.75, 0], 'Coolus helmet: low bowl, knob, brow band, flat neck guard'],
   'tier3-hamata': () => [lineup([['hero', { armour: 'mail' }]], -0.35), [0, 1.9, 4], [0, 1.2, 0], 'Lorica hamata with shoulder doubling and hook plate'],
-  'tier3-weapons': () => [lineup([['hero', { weapon: 'gladius', armour: 'mail' }], ['hero', { weapon: 'pugio', armour: 'mail' }], ['hero', { weapon: 'pilum', armour: 'mail' }], ['hero', { weapon: 'rudis' }], ['hero', { weapon: 'fustis' }]], 0.9, 1.5), [0, 1.8, 8.5], [0, 1.1, 0], 'gladius, pugio, pilum (T3); rudis, fustis (T0)'],
-  'tier-ladder': () => [lineup([['hero', { armour: 'tunic', weapon: 'rudis', head: 'cap' }], ['hero', { armour: 'hide', weapon: 'fustis', head: 'leathercap', shield: 'parma' }], ['hero', { armour: 'pectorale', head: 'montefortino', legs: 'greaves', weapon: 'hasta', shield: 'parma' }], ['hero', iron]], -0.3, 1.6), [0, 1.9, 8.5], [0, 1.1, 0], 'Tiers 0, 1, 2, 3'],
-  'loot-forge': () => [lineup(['copper', 'tin', 'iron', 'bronzebar', 'fittings', 'rings', 'pilumhead', 'coolus'].map((k) => ['icon', k]), 0, 1.25), [0, 3.4, 7.5], [0, 0.2, 0], 'copper, tin, iron, bronze, fittings, rings, pilum head, Coolus'],
-  'loot-goods': () => [lineup(['madder', 'woad', 'subarmalis', 'antidote', 'poultice', 'dressing', 'puls', 'patina', 'rations', 'amphora', 'lantern', 'mould'].map((k) => ['icon', k]), 0, 1.05), [0, 5.5, 13.5], [0, 0.2, 0], 'madder, woad, subarmalis, antidote, poultice, dressing, puls, patina, rations, amphora, lantern, mould'],
+  'tier3-weapons': () => [lineup([['hero', { weapon: 'gladius', armour: 'mail' }], ['hero', { weapon: 'pugio', armour: 'mail' }], ['hero', { weapon: 'pilum', armour: 'mail' }]], 0.9, 1.5), [0, 1.8, 6.5], [0, 1.1, 0], 'gladius hispaniensis, pugio, pilum'],
+  'tier-ladder': () => [lineup([['hero', { armour: 'vest', weapon: 'linen', head: 'cap' }], ['hero', { armour: 'hide', weapon: 'indigo', head: 'leathercap', shield: 'parma' }], ['hero', { armour: 'pectorale', head: 'montefortino', legs: 'greaves', weapon: 'hasta', shield: 'parma' }], ['hero', iron]], -0.3, 1.6), [0, 1.9, 8.5], [0, 1.1, 0], 'Tiers 0, 1, 2, 3'],
+  'loot-forge': () => [lineup(['copper', 'tin', 'charcoal', 'bloom', 'bronzebar', 'ironbar', 'fittings', 'coolus'].map((k) => ['icon', k]), 0, 1.25), [0, 3.4, 7.5], [0, 0.2, 0], 'copper, tin, charcoal, iron bloom, bronze bar, iron bar, fittings, Coolus'],
+  'loot-goods': () => [lineup(['felt', 'redcloth', 'subarmalis', 'padded', 'antidote', 'case', 'puls', 'patina', 'savillum', 'amphora', 'lantern', 'antefix'].map((k) => ['icon', k]), 0, 1.05), [0, 5.5, 13.5], [0, 0.2, 0], 'felt, madder cloth, subarmales, antidote, physicians case, puls, patina, savillum, amphora, lantern, antefix'],
 }
 window.show = (name) => {
   const [scene, p, t, label] = window.shots[name]()
@@ -100,10 +100,10 @@ async function closeups(size) {
 function save(brawling) {
   const s = fresh()
   delete s.intro
-  Object.assign(s, { graduate: true, issued: true, tips: 31, motion: 'off', gold: 2000, x: -80, z: 40 })
-  s.xp.Metalwork = xpFor(15)
+  Object.assign(s, { graduate: true, issued: true, tips: 31, motion: 'off', gold: 2000, x: -78, z: 40 })
+  s.xp.Metalwork = xpFor(20)
   s.xp.Brawling = xpFor(brawling)
-  s.bag = { iron: 2, fittings: 1, copper: 1, tin: 1 }
+  s.bag = { ironbar: 3, fittings: 1, copper: 1, tin: 1, charcoal: 2 }
   return s
 }
 async function game(size) {
@@ -145,7 +145,8 @@ async function game(size) {
     const sz = R.getSize(new T.Vector2())
     const cam = new T.PerspectiveCamera(sz.x < sz.y ? 50 : 38, sz.x / sz.y, 0.3, 600)
     const g = elevation(-80, 35)
-    cam.position.set(-80 + 4.5, g + 3.6, 35 + 6.5)
+    cam.position.set(-80 + 5.5, g + 4.2, 35 + 7)
+    document.querySelector('#viaCard')?.remove()
     cam.lookAt(-80, g + 1, 35)
     const render = R.render.bind(R)
     R.render = (sc, c) => render(sc, sc === v.scene ? cam : c)
@@ -160,18 +161,18 @@ async function game(size) {
   await wait(400)
   await shot('02-forge-ladder')
   const metal = await page.locator('section[role=dialog]').innerText()
-  assert.match(metal, /Level 20 · locked/i)
+  assert.match(metal, /Mending/i)
   assert.match(metal, /Iron pugio/)
   await press('[data-act="craft pugio"]')
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).kit.owned.includes('pugio'), saveKey, { timeout: 15000 })
   const forged = await state()
-  assert.equal(forged.bag.iron, 1)
-  assert.ok(forged.xp.Metalwork > xpFor(15))
+  assert.equal(forged.bag.ironbar, 1)
+  assert.equal(forged.xp.Metalwork, xpFor(20) + 400, 'the first pugio pays its lesson')
   await wait(300)
   await shot('03-forged-pugio')
   // Titus at Brawling 5: tier 2 on sale, tier 3 greyed with its level.
   await act('go titus')
-  await page.waitForSelector('[data-act="provision iron"]', { timeout: 60000 })
+  await page.waitForSelector('[data-act="provision bloom"]', { timeout: 60000 })
   await page.locator('h2', { hasText: 'Outfitter' }).scrollIntoViewIfNeeded()
   await wait(300)
   await shot('04-titus-tiers')

@@ -20,8 +20,9 @@ export const v3Defaults = () => ({
 })
 // Reserved for later milestones (area Fasti, tabellae, collection roll, receipts).
 export const reservedKeys = ['fasti', 'tabellae', 'collection', 'receipts']
-// M2: `ladder` marks a save whose crafting levels are on the ladders to 20 (ladders.js).
-export const v3Keys = [...Object.keys(v3Defaults()), 'opening', 'ladder', ...reservedKeys]
+// M2 (optional): `made`, recipes made at least once (the first make pays its lesson);
+// `sales`, Titus's hourly tally and the Domus/Insula rests ({ key: [count, ms] }).
+export const v3Keys = [...Object.keys(v3Defaults()), 'opening', 'made', 'sales', ...reservedKeys]
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const id = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(k)
@@ -101,9 +102,22 @@ export function cleanV3(s) {
     delete s.opening
     reset.push('opening')
   }
-  if (s.ladder !== undefined && !(Number.isInteger(s.ladder) && s.ladder >= 1 && s.ladder <= 99)) {
-    delete s.ladder
-    reset.push('ladder')
+  if (s.made !== undefined && !ids(s.made, 200)) {
+    delete s.made
+    reset.push('made')
+  }
+  if (
+    s.sales !== undefined &&
+    !(
+      plain(s.sales) &&
+      Object.keys(s.sales).length <= 300 &&
+      Object.entries(s.sales).every(
+        ([k, v]) => id(k) && Array.isArray(v) && v.length === 2 && count(v[0]) && count(v[1]),
+      )
+    )
+  ) {
+    delete s.sales
+    reset.push('sales')
   }
   for (const k of reservedKeys)
     if (s[k] !== undefined && (s[k] === null || typeof s[k] !== 'object')) {

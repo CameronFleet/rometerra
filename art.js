@@ -712,6 +712,27 @@ function feature(g, o) {
       for (let i = 0; i < 3; i++) vase(-1.29, 0, i * 0.57, 0.33)
       break
     }
+    case 'madder':
+      // M2: dye beds, low leafy rows with the red roots dug out and drying.
+      box(0, 0.09, 0, 3, 0.12, 2, 0x665336)
+      for (let i = -3; i <= 3; i++)
+        for (const z of [-0.55, 0, 0.55]) rock(i * 0.4, 0.3, z, 0.17, 0.26, 0.16, leaf[(i + 3) % 4])
+      for (let i = -2; i <= 2; i++) box(i * 0.5, 0.2, 0.95, 0.4, 0.05, 0.08, 0xa2392a, 0, 0.3 * i)
+      break
+    case 'myrtle':
+      // M2: a clump of dark myrtle bushes with white flowers.
+      for (const [x, z, r] of [[-0.6, 0, 0.7], [0.5, -0.3, 0.8], [0.2, 0.6, 0.6]]) {
+        cyl(x, 0.3, z, 0.08, 0.6, wood, 6)
+        rock(x, 0.6 + r * 0.6, z, r, r * 0.9, r, 0x3f5a32)
+        rock(x + 0.2, 0.7 + r, z + 0.2, 0.1, 0.1, 0.1, ivory)
+      }
+      break
+    case 'ash':
+      // M2: split ash logs stacked between two stakes.
+      for (const x of [-1.4, 1.4]) box(x, 0.6, 0, 0.12, 1.2, 0.12, wood)
+      for (let j = 0; j < 3; j++)
+        for (let i = 0; i < 4 - j; i++) cyl(-0.75 + i * 0.5 + j * 0.25, 0.22 + j * 0.4, 0, 0.2, 2.4, i % 2 ? 0xc9a77a : 0xb08a5e, 7, 1, 0, 0, pi / 2)
+      break
     case 'forge': {
       // M2-W4: the Velabrum forge. A brick hearth under a hood with glowing coals, a pair
       // of leather bellows feeding it, an iron anvil on an oak stump with hammer and tongs,
@@ -835,18 +856,6 @@ function armament(type, hand) {
     for (const [a, b, w] of segs) box(0, 0, (a + b) / 2, w, 0.05, b - a, steel)
     cyl(0, 0, end + tip / 2, segs.at(-1)[2] / 2, tip, steel, 4, 0.02, 0, pi / 4, pi / 2)
     box(0, 0, (0.22 + end) / 2 + 0.02, 0.03, 0.066, end - 0.2, ivory)
-  } else if (type === 'rudis' || type === 'fustis') {
-    // M2: tier 0. The wooden practice sword and the oak club of the street gangs.
-    if (type === 'rudis') {
-      box(0, 0, 0, 0.1, 0.115, 0.4, wood)
-      box(0, 0, 0.19, 0.28, 0.12, 0.09, 0x6d3a22)
-      box(0, 0, 0.62, 0.16, 0.07, 0.82, 0xc48a4e)
-      cyl(0, 0, 1.1, 0.08, 0.14, 0xc48a4e, 4, 0.05, 0, pi / 4, pi / 2)
-    } else {
-      cyl(0, 0, 0.3, 0.07, 0.8, wood, 7, 1.6, 0, 0, pi / 2)
-      rock(0, 0, 0.78, 0.15, 0.15, 0.22, 0x6d3a22)
-      for (const z of [0.55, 0.7]) rock(0.08, 0.04, z, 0.05, 0.05, 0.05, dark)
-    }
   } else if (type === 'fulmen') {
     const short = false,
       length = 0.92
@@ -3342,28 +3351,31 @@ export function foundObject(k) {
         cyl(x, 0.235, z, 0.067, 0.35, 0xab632d, 7)
         cyl(x, 0.448, z, 0.156, 0.107, 0xe6a742, 8, 0.77)
       }
-    } else if (['copper', 'tin', 'iron', 'bronzebar'].includes(k)) {
+    } else if (['copper', 'tin', 'ironbar', 'bronzebar'].includes(k)) {
       // M2: imported bars and the forge's bronze ingots, stacked crosswise.
-      const c = { copper: 0xd0703f, tin: 0xd6dbe0, iron: 0x6f7c88, bronzebar: 0xe2a447 }[k]
+      const c = { copper: 0xd0703f, tin: 0xd6dbe0, ironbar: 0x6f7c88, bronzebar: 0xe2a447 }[k]
       for (let i = 0; i < 3; i++) {
         const up = i === 2
         box(up ? 0 : (i - 0.5) * 0.3, up ? 0.27 : 0.11, 0, up ? 0.62 : 0.26, 0.16, up ? 0.26 : 0.6, c)
       }
-    } else if (k === 'fittings' || k === 'rings') {
-      if (k === 'rings')
-        for (let i = 0; i < 5; i++)
-          shape('ring', () => new T.TorusGeometry(1, 0.28, 4, 10), 0.24 * Math.cos(i * 1.26), 0.09 + 0.03 * i,
-            0.24 * Math.sin(i * 1.26), 0.15, 0.15, 0.15, i % 2 ? 0xa7b6c2 : 0x6f7c88, 0, 0, pi / 2)
+    } else if (k === 'bloom' || k === 'charcoal') {
+      for (let i = 0; i < (k === 'bloom' ? 1 : 6); i++)
+        rock(k === 'bloom' ? 0 : 0.22 * Math.cos(i), k === 'bloom' ? 0.24 : 0.12, k === 'bloom' ? 0 : 0.22 * Math.sin(i),
+          k === 'bloom' ? 0.36 : 0.13, k === 'bloom' ? 0.26 : 0.11, k === 'bloom' ? 0.32 : 0.12, k === 'bloom' ? 0x5f5a58 : 0x2e2a2c, i)
+    } else if (k === 'fittings') {
+      for (const s of [-1, 1]) box(s * 0.18, 0.14, 0, 0.06, 0.18, 0.4, 0xe2a447)
+      for (const z of [-0.18, 0.18]) box(0, 0.14, z, 0.42, 0.18, 0.06, 0xe2a447)
+      box(0, 0.16, 0, 0.05, 0.05, 0.5, 0xa5652a)
+      cyl(0.36, 0.1, 0.2, 0.08, 0.12, gold, 8)
+    } else if (k === 'ash') {
+      for (let i = 0; i < 3; i++) cyl(-0.2 + i * 0.2, 0.12 + (i % 2) * 0.16, 0, 0.1, 0.8, 0xc9a77a, 7, 1, 0, 0, pi / 2)
+    } else if (k === 'wool' || k === 'cheese' || k === 'honey') {
+      if (k === 'wool') for (let i = 0; i < 4; i++) rock(0.18 * Math.cos(i * 1.6), 0.2, 0.18 * Math.sin(i * 1.6), 0.2, 0.17, 0.2, 0xefe6d2)
+      else if (k === 'cheese') cyl(0, 0.14, 0, 0.32, 0.24, 0xf1d98a, 12)
       else {
-        for (const s of [-1, 1]) box(s * 0.18, 0.14, 0, 0.06, 0.18, 0.4, 0xe2a447)
-        for (const z of [-0.18, 0.18]) box(0, 0.14, z, 0.42, 0.18, 0.06, 0xe2a447)
-        box(0, 0.16, 0, 0.05, 0.05, 0.5, 0xa5652a)
-        cyl(0.36, 0.1, 0.2, 0.08, 0.12, gold, 8)
+        rock(0, 0.24, 0, 0.26, 0.24, 0.26, 0xe0a42e)
+        cyl(0, 0.46, 0, 0.12, 0.08, wood, 8)
       }
-    } else if (k === 'pilumhead') {
-      box(0, 0.12, 0, 0.06, 0.06, 0.9, 0x6f7c88)
-      cyl(0, 0.12, 0.52, 0.07, 0.16, 0xa7b6c2, 4, 0.02, 0, 0, pi / 2)
-      box(0, 0.12, -0.45, 0.14, 0.12, 0.12, 0x742c20)
     } else if (k === 'coolus') {
       shape('skullcap', () => new T.SphereGeometry(1, 12, 4, 0, tau, 0, pi / 2),
         0, 0.2, 0, 0.39, 0.37, 0.39, 0xc98a3c)
@@ -3372,7 +3384,7 @@ export function foundObject(k) {
       cyl(0, 0.6, 0, 0.045, 0.07, 0xeab45a, 8)
       for (const s of [-1, 1]) box(s * 0.32, 0.08, 0.13, 0.035, 0.24, 0.21, 0xc98a3c, 0, s * 0.42)
     } else if (k === 'amphora' || k === 'garum' || k === 'antidote') {
-      const c = { amphora: brick, garum: 0x9a5a2c, antidote: 0x5b8a3b }[k]
+      const c = { amphora: brick, garum: 0x9a5a2c, antidote: 0x5b8a3b }[k] // M2
       const tall = k === 'amphora' ? 1.4 : 0.8
       rock(0, 0.42 * tall, 0, 0.3, 0.34 * tall, 0.3, c)
       cyl(0, 0.82 * tall, 0, 0.1, 0.22 * tall, c, 8)
@@ -3385,6 +3397,10 @@ export function foundObject(k) {
       for (let i = 0; i < 4; i++) box(0.27 * Math.cos(i * pi / 2), 0.36, 0.27 * Math.sin(i * pi / 2), 0.04, 0.6, 0.04, 0xb07832)
       rock(0, 0.36, 0, 0.09, 0.15, 0.09, 0xff9a2e)
       shape('ring', () => new T.TorusGeometry(1, 0.28, 4, 10), 0, 0.82, 0, 0.09, 0.09, 0.09, 0xb07832)
+    } else if (k === 'antefix') {
+      box(0, 0.3, 0, 0.5, 0.6, 0.1, 0xc4602f)
+      cyl(0, 0.6, 0, 0.25, 0.1, 0xc4602f, 10, 1, 0, 0, pi / 2)
+      rock(0, 0.42, 0.07, 0.12, 0.12, 0.04, gold)
     } else if (k === 'mould') {
       box(0, 0.12, 0, 0.62, 0.22, 0.48, brick)
       cyl(0, 0.24, 0, 0.15, 0.03, 0x9c4223, 12)
@@ -3466,10 +3482,11 @@ export function foundObject(k) {
         if (k !== 'greaves' && k !== 'guards') box(side * 0.21, 0.14, 0.12, 0.29, 0.16, 0.48, c)
       }
     } else if (
-      ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'clinker', 'sagum', 'cloak', 'subarmalis'].includes(k)
+      ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'clinker', 'sagum', 'cloak', 'subarmalis', 'padded'].includes(k)
     ) {
       const c = {
         subarmalis: 0xe9dcc0,
+        padded: 0xb43226,
         mail: 0x8fabc2,
         imperial: gold,
         clinker: 0xff6413, sagum: wine,
@@ -3493,7 +3510,7 @@ export function foundObject(k) {
       rock(0, 0.2, 0, 0.36, 0.16, 0.18, 0x72b9c1)
       rock(0.35, 0.22, 0, 0.12, 0.19, 0.07, 0x286b88)
       rock(-0.18, 0.23, 0.15, 0.04, 0.046, 0.04, dark)
-    } else if (['grain', 'flax', 'herbs', 'rubia', 'isatis'].includes(k)) {
+    } else if (['grain', 'flax', 'herbs', 'madder', 'myrtle'].includes(k)) {
       for (let j = -2; j <= 2; j++) {
         box(j * 0.09, 0.32, 0, 0.045, 0.55, 0.05, leaf[0])
         rock(
@@ -3503,19 +3520,19 @@ export function foundObject(k) {
           0.075,
           0.17,
           0.09,
-          k === 'grain' ? gold : k === 'flax' ? 0x969cf1 : k === 'rubia' ? 0xa2392a : k === 'isatis' ? 0x4b6aa8 : leaf[j + 2],
+          k === 'grain' ? gold : k === 'flax' ? 0x969cf1 : k === 'madder' ? 0xa2392a : k === 'myrtle' ? 0xf4f1e6 : leaf[j + 2],
         )
       }
       box(0, 0.29, 0, 0.46, 0.08, 0.1, wood)
-    } else if (k === 'puls' || k === 'patina') {
-      cyl(0, 0.13, 0, 0.42, 0.14, k === 'puls' ? brick : 0xc86a3a, 12, 1.3)
-      cyl(0, 0.21, 0, 0.47, 0.03, k === 'puls' ? 0xefd9a3 : 0xf59423, 12)
+    } else if (k === 'puls' || k === 'patina' || k === 'savillum') {
+      cyl(0, 0.13, 0, 0.42, 0.14, k === 'patina' ? 0xc86a3a : brick, 12, 1.3)
+      cyl(0, 0.21, 0, 0.47, 0.03, k === 'puls' ? 0xefd9a3 : k === 'savillum' ? 0xe8b04a : 0xf59423, 12)
       if (k === 'patina') rock(0, 0.27, 0, 0.3, 0.09, 0.12, 0x72b9c1)
     } else if (k === 'stew') {
       cyl(0, 0.28, 0, 0.29, 0.36, brick, 12, 1.55)
       cyl(0, 0.46, 0, 0.39, 0.04, 0xf59423)
       for (let i = -1; i <= 1; i++) rock(0.18 * i, 0.51, 0.09 * i, 0.09, 0.06, 0.09, leaf[0])
-    } else if (['feast', 'basket', 'olives', 'rations'].includes(k)) {
+    } else if (['feast', 'basket', 'olives', 'ration'].includes(k)) {
       cyl(0, 0.27, 0, 0.31, 0.39, 0xc78642, 10, 1.41)
       for (let i = 0; i < 3; i++) cyl(0, 0.14 + 0.14 * i, 0, 0.36 + i * 0.05, 0.04, 0x7a4928)
       for (const side of [-1, 1]) box(side * 0.32, 0.55, 0, 0.06, 0.45, 0.06, wood)
@@ -3545,9 +3562,9 @@ export function foundObject(k) {
       box(0.33, 0.25, 0, 0.4, 0.18, 0.22, 0xed9e4d)
       rock(0.46, 0.47, 0, 0.095, 0.22, 0.093, gold)
       rock(0.46, 0.42, 0.05, 0.08, 0.13, 0.07, ivory)
-    } else if (['band', 'cloth', 'sail', 'kit', 'madder', 'woad', 'poultice', 'dressing'].includes(k)) {
-      const dye = { cloth: 0x634491, madder: 0xb43226, woad: 0x3f5fa6, poultice: 0xc99b5f }[k] || ivory
-      for (let i = 0; i < (['band', 'poultice', 'dressing'].includes(k) ? 1 : 3); i++) {
+    } else if (['band', 'cloth', 'sail', 'kit', 'redcloth', 'felt', 'poultice', 'dressing', 'case'].includes(k)) {
+      const dye = { cloth: 0x634491, redcloth: 0xb43226, felt: 0x8f7f6a, poultice: 0xc99b5f }[k] || ivory
+      for (let i = 0; i < (['band', 'poultice', 'dressing', 'felt'].includes(k) ? 1 : 3); i++) {
         cyl(0, 0.19 + 0.22 * i, 0, 0.14, 0.77, dye, 10, 1, pi / 2)
         for (const side of [-1, 1])
           cyl(side * 0.23, 0.19 + 0.22 * i, 0, 0.15, 0.08, k === 'kit' ? 0x308372 : gold, 10, 1, pi / 2)

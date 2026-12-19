@@ -4,6 +4,7 @@ import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
 import { strike, swing, inReach, fighter, interval, gangs, approach, hitSkill } from './brawl.js'
 import { drop, collect, equipment, lootNames } from './kit.js'
+import { dent } from './ladders.js' // M2: dents
 import { foeId, keyOf, statsOf, seeded, KINDS } from './foes.js'
 
 export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display, won, net, idle }) {
@@ -186,7 +187,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       const k = keyOf(m.k)
       battle = null
       health = null
-      notify('Driven back · Train or change equipment')
+      const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
       const z = zones[Math.floor((k >= 0 ? k : 0) / 2)]
       if (k >= 0 && z) travel({ x: z.x, z: z.z + 8 })
     })
@@ -294,7 +296,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       }, delay)
       battle = null
     } else if (!b.hp) {
-      notify('Driven back · Train or change equipment')
+      const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
       battle = null
       travel({ x: zones[Math.floor(b.e.key / 2)].x, z: zones[Math.floor(b.e.key / 2)].z + 8 })
     }
@@ -477,7 +480,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     bossDown() {
       if (!battle?.e?.boss) return
       battle = null
-      notify('Driven back · Train or change equipment')
+      const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
     },
     endBoss(e) {
       if (battle?.e === e) battle = null
