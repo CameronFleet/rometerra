@@ -16,9 +16,9 @@ import { hiddenNodes } from './map.js'
 import { shops, turf } from './world.js'
 import { level } from './xp.js'
 import { fighter, strike } from './brawl.js'
-import { text } from './quests/text-slice.js'
-import { text as ink2 } from './quests/text-ink2.js'
-const ink2Title = ink2.lepidus.reward.title
+import { text, cast as sliceCast } from './quests/text-slice.js'
+import { text as text2 } from './quests/text-ink2.js' // M2 (W6): the 'arrival' mood
+const ink2Title = text2.lepidus.reward.title
 import { lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
 import { voices } from './quests-view.js'
 import { lines as castLines } from './quests/ink-and-wax.js'
@@ -26,10 +26,25 @@ import { lines as castLines } from './quests/ink-and-wax.js'
 const W = text.wiring
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 // People who stand about only while the city is in flight, and what they say.
-export const extras = { gellia: 'rumour', levy: 'soldier', 'levy-gate': 'soldier', looter: 'looter', knot: 'crowd' }
+export const extras = { gellia: 'rumour', levy: 'soldier', 'levy-gate': 'soldier', looter: 'looter', knot: 'crowd', picket: 'soldier', caesar: 'caesar' }
+// M2 (W6): who is out in each mood. 'arrival' (The Doors of Saturn): Caesar's picket in the Forum,
+// the rumour-monger and the frightened man stay; the levy and the looter are gone.
+export const moodExtras = {
+  flight: ['gellia', 'levy', 'levy-gate', 'looter', 'knot'],
+  arrival: ['gellia', 'knot', 'picket', 'caesar'],
+}
+// What an extra says in a mood (text-slice mood.flight, text-ink2 mood.arrival).
+export function extraLines(mood, kind) {
+  const A = text2.mood.arrival
+  if (mood === 'arrival' && kind === 'caesar') return A.caesar.lines
+  if (mood === 'arrival' && kind === 'soldier') return [...A.soldier, ...A.orders] // Caesar's orders too
+  const pools = mood === 'arrival' ? A : text.mood.flight
+  return pools[kind] || pools.crowd
+}
+export const moodNotice = (s) => (cityMood(s).id === 'arrival' ? text2.mood.arrival.notice : text.mood.flight.notice)
 // Pure helpers (tests): who is out, which shops are shut.
 export function onDuty(s, id) {
-  if (extras[id]) return cityMood(s).id === 'flight'
+  if (extras[id]) return !!moodExtras[cityMood(s).id]?.includes(id)
   if (id === 'mettius') return Q.done(s, 'seven-copies') && !Q.done(s, 'rubicon')
   return true
 }
@@ -170,9 +185,9 @@ export function inkStage(s, view, deps) {
   function talk(n) {
     const kind = extras[n.id]
     if (kind) {
-      const pool = kind === 'crowd' ? text.mood.flight.crowd : text.mood.flight[kind]
+      const pool = extraLines(cityMood(s).id, kind)
       told[n.id] = ((told[n.id] ?? -1) + 1) % pool.length
-      notify(n.name + ' · “' + pool[told[n.id]] + '”', 6500)
+      notify(n.name + ' · “' + pool[told[n.id]] + '”', pool[told[n.id]].length > 90 ? 9000 : 6500)
       return true
     }
     const idle = W.idle[n.id]
@@ -197,6 +212,22 @@ export function inkStage(s, view, deps) {
     if (was?.id === 'flight' && m.id === 'normal') {
       notify(text.mood.restore[0], 6000)
       setTimeout(() => notify(text.mood.restore[1], 6000), 6400)
+    }
+    // M2 (W6): the arrival begins with a soldier's word in the street and, for a player who met the
+    // Red crew, their line about the clerk with the speeches (or the fists).
+    if (m.id === 'arrival' && was && was.id !== 'arrival') {
+      const A = text2.mood.arrival
+      // Street words, so not over the vaults' scenes (aerarium-view.js) once Lucius has gone in.
+      const street = (line) => () => !document.body.classList.contains('aerarium') && notify(line, 6000)
+      setTimeout(street(A.picket + ' · “' + A.soldier[0] + '”'), 1500)
+      const g = text2.mood.consequences.gang[s.flags?.gang]
+      if (g) setTimeout(street(sliceCast.gang.name + ' · “' + g[0][1] + '”'), 8000)
+    }
+    // M2 (W6): Caesar's soldiers leave the Forum when The Doors of Saturn is done.
+    if (was?.id === 'arrival' && m.id === 'normal') {
+      const r = text2.mood.restore
+      setTimeout(() => notify(r[0], 6000), 400)
+      setTimeout(() => notify(r[1], 6000), 6800)
     }
   }
   // The walk lesson's line, once the rent scene is over.
@@ -338,5 +369,19 @@ export function inkStage(s, view, deps) {
       return stop
     },
   })
-  return { opening, skipped, lesson, lessonStart, talk, frame, shut, title, deliver, news, notice: text.mood.flight.notice }
+  return {
+    opening,
+    skipped,
+    lesson,
+    lessonStart,
+    talk,
+    frame,
+    shut,
+    title,
+    deliver,
+    news,
+    get notice() {
+      return moodNotice(s) // M2 (W6): the arrival mood has its own shutter notice
+    },
+  }
 }

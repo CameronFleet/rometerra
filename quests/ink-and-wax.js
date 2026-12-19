@@ -291,16 +291,98 @@ export const quests = [
   },
 ]
 
+// ==== M2-W6: The Doors of Saturn (1.7) ============================================================
+// Minimal wiring so the set piece plays from a dev/test entry (?doors=1, tests/m2-doors.js). Words from
+// quests/text-ink2.js `doors`; the vaults and staging in aerarium.js / aerarium-view.js; the two games
+// are registry ids 'hide' and 'inventory' (W5's ink2-games.js, or the fallbacks in doors-games.js).
+// Gated by W7: 1.6 The Auction of the Absent and The Muster Line ('muster', quests/road.js), plus the skill
+// gates of PROGRESSION.md §4. DOORS_DEV stays exported (the ?doors=1 dev entry) but gates nothing.
+import { text as T2, cast as cast2 } from './text-ink2.js'
+import { PLACE as AERARIUM } from '../aerarium.js'
+export const DOORS_DEV = 'doors-dev'
+const D = T2.doors
+registerPlace(AERARIUM.id, { name: AERARIUM.name, x: AERARIUM.x, z: AERARIUM.z, radius: 1.5 })
+registerPaper('centurion-tally', {
+  name: T2.papers.centurionTally.title,
+  kind: 'Tablet · ' + T2.papers.centurionTally.from,
+  date: day(4, 3),
+  text: [T2.papers.centurionTally.date, ...T2.papers.centurionTally.text].join('\n'),
+  note: T2.papers.centurionTally.note,
+})
+// [castKey, line] with M2's cast → [display name, line] (the names the speech panel and aerarium.js read).
+const short2 = { metellus: 'Metellus', centurion: 'Herennius', aquila: 'Aquila' }
+export const lines2 = (list) =>
+  list.map(([k, line]) => [k === 'lucius' ? 'Lucius' : k === 'narrator' ? W.narrator : short2[k] || cap(cast2[k]?.name || cast[k]?.name || k), line])
+// The two games' data: W5's games and the fallbacks read the same shapes (docs/QUESTS.md).
+export const doorsUnsafe = D.hiding.filter((h) => !h.safe).map((h) => h.id)
+export const doorsHide = { places: D.hiding, help: D.steps.hideHelp }
+const m1Ledger = (id) => T.openDoor.count.lines.find((l) => l.id === id)?.ledger
+export const doorsCount = {
+  lines: D.count.lines,
+  totals: D.count.totals,
+  tally: D.count.tally,
+  barks: D.count.barks,
+  help: D.steps.countHelp,
+  wrong: D.steps.countWrong[0][1],
+  ledger: { gold3: m1Ledger('gold'), sacks3: m1Ledger('sacks') }, // the third bay: what the ledger says
+}
+const H = D.hints
+const vault = { at: AERARIUM.id }
+quests.push({
+  id: 'doors',
+  series: 'ink',
+  tier: 'Centurio',
+  name: D.title,
+  date: day(4, 3),
+  chapter: 2, // M2 (W7)
+  requires: { quests: ['auction', 'muster'], skills: { Brawling: 20, Scribing: 28, Streetwise: 25 } }, // W7: 1.6 and The Muster Line (quests/road.js)
+  steps: [
+    { id: 'card', type: 'card', date: day(4, 3), ...card(D.card) },
+    // Cutscenes (Cameron's playtest): the summons at the treasury door, the standoff, the breach (aerarium-view.js).
+    { id: 'summons', type: 'talk', ...vault, hint: H.summons, lines: lines2(D.steps.summons) },
+    // Phase 1: the standoff heard through the doors; the ledger hidden.
+    { id: 'standoff', type: 'scene', ...vault, hint: H.standoff, lines: lines2(D.steps.standoff) },
+    { id: 'hide', type: 'minigame', game: 'hide', ...vault, skill: 'Streetwise', hint: H.hide, data: doorsHide, keep: 'place', xp: { Streetwise: 1000 }, lose: D.steps.hideHelp },
+    { id: 'keys', type: 'scene', ...vault, hint: H.doors, lines: lines2(D.steps.keys) },
+    { id: 'threat', type: 'scene', ...vault, hint: H.doors, lines: lines2(D.steps.threat) },
+    { id: 'breach', type: 'scene', ...vault, hint: H.doors, lines: lines2(D.steps.breach) },
+    // Phase 2: soldiers in; Lucius calls the count to the centurion's scribe.
+    { id: 'inventory', type: 'talk', ...vault, hint: H.count, lines: lines2(D.steps.inventory) },
+    { id: 'told', type: 'scene', ...vault, hint: H.count, when: { flag: 'tribunes', in: ['told'] }, lines: lines2(D.consequences.tribunes.told) },
+    { id: 'silent', type: 'scene', ...vault, hint: H.count, when: { flag: 'tribunes', in: ['silent'] }, lines: lines2(D.consequences.tribunes.silent) },
+    { id: 'count', type: 'minigame', game: 'inventory', ...vault, skill: 'Scribing', hint: H.count, data: doorsCount, xp: { Scribing: 1000 }, lose: lines2(D.steps.countWrong) },
+    { id: 'search', type: 'scene', ...vault, hint: H.count, when: { step: 'hide', not: doorsUnsafe }, lines: lines2(D.steps.search) },
+    { id: 'found', type: 'scene', ...vault, hint: H.count, when: { step: 'hide', in: doorsUnsafe }, lines: lines2(D.steps.found) },
+    // A fight (Cameron's playtest: more action): the man with the sack, turn by turn (aerarium-view.js boss).
+    { id: 'thief', type: 'scene', ...vault, hint: D.fight.title, lines: lines2(D.steps.thief) },
+    { id: 'fight', type: 'boss', boss: 'vault-thief', ...vault, hint: D.fight.title, xp: { Brawling: 200 } },
+    // Phase 3: the drain, the missing clerk and the choice.
+    { id: 'drain', type: 'scene', ...vault, hint: H.drain, lines: lines2(D.steps.drain) },
+    { id: 'missed', type: 'talk', ...vault, hint: H.choice, lines: lines2(D.steps.missed) },
+    {
+      id: 'aquila',
+      type: 'choose',
+      ...vault,
+      hint: H.choice,
+      prompt: D.choice.prompt,
+      options: D.choice.options.map((o) => ({ id: o.id, label: o.label, flags: o.flag, rep: o.rep, reply: lines2([...o.reply, ['narrator', o.after]]) })),
+    },
+    { id: 'history', type: 'card', kind: 'page', ...vault, title: 'History', text: D.history },
+  ],
+  rewards: { xp: { Scribing: 6000, Streetwise: 4000, Oratory: 2000 }, gold: 350, papers: ['centurion-tally'] },
+  milestone: day(4, 3),
+  close: D.close,
+  page: D.commentarii,
+})
+
 // =====================================================================================
 // M2 (W7 wiring): Ink and Wax 1.4 Letters for Formiae, 1.5 The Bearers' Strike, 1.6 The
 // Auction of the Absent, 1.8 Under Lepidus. Every word from quests/text-ink2.js (W2; W7's
 // connective lines are text.wiring); the mini-games are W5's (ink2-games.js); numbers from
 // docs/PROGRESSION.md "Numbers for M2" §4 and docs/progression/quests.csv. Fights (Bassus on
 // the Appian Way, the Red crew at the litters), the oven and the Muster drill are bosses
-// registered by ink2-view.js; cutscenes are cutscene.js. 1.7 The Doors of Saturn is W6's:
-// only a placeholder here (marked below).
+// registered by ink2-view.js; cutscenes are cutscene.js. 1.7 The Doors of Saturn is W6's (above).
 // =====================================================================================
-import { text as T2 } from './text-ink2.js'
 import { registerMinigame } from '../registry.js'
 import { ink2Games, defaults as gameDefaults } from '../ink2-games.js'
 
@@ -312,10 +394,9 @@ const T2Cast = (k) => {
   const n = cast2[k]?.name || k
   return n[0].toUpperCase() + n.slice(1)
 }
-import { cast as cast2 } from './text-ink2.js'
-export const lines2 = (list = []) => list.map(([k, line]) => [who2(k), line])
+export const lines7 = (list = []) => list.map(([k, line]) => [who2(k), line])
 const card2 = ([title, ...rest], date) => ({ type: 'card', title, text: rest.join('\n'), date })
-const flagLines = (flag, byValue, replace = false) => ({ flag, replace, lines: Object.fromEntries(Object.entries(byValue).map(([k, v]) => [k, lines2(v)])) })
+const flagLines = (flag, byValue, replace = false) => ({ flag, replace, lines: Object.fromEntries(Object.entries(byValue).map(([k, v]) => [k, lines7(v)])) })
 // A letter of introduction (§7.4, a minor one: 500 XP to a skill, the player's choice).
 const intro = (hint) => ({
   id: 'intro',
@@ -358,6 +439,14 @@ for (const [key, id] of Object.entries(paperIds2)) {
 registerAll2()
 function registerAll2() {
   for (const [id, impl] of Object.entries(ink2Games)) registerMinigame(id, impl)
+  // 1.7 (W6's steps) passes the fallback games' data shapes (doors-games.js). W5's games win the
+  // registry (this module loads before aerarium-view.js), so adapt: W5's own defaults are built from
+  // the same text, and the count's soldier watches the place the hide step kept (doorsSpot).
+  registerMinigame('hide', { ...ink2Games.hide, create: (opts = {}) => ink2Games.hide.create({ ...opts, data: w5Data(opts.data, 'places', 'x') }) })
+  registerMinigame('inventory', {
+    ...ink2Games.inventory,
+    create: (opts = {}) => ink2Games.inventory.create({ ...opts, data: { ...w5Data(opts.data, 'lines', 'units'), spot: doorsSpot(opts.s) } }),
+  })
   registerMinigame('formiae-road', {
     ...ink2Games.road,
     create(opts = {}) {
@@ -366,6 +455,20 @@ function registerAll2() {
       return ink2Games.road.create({ ...opts, data: { ...opts.data, stamina: gameDefaults.road.stamina + (ration ? 1 : 0) } })
     },
   })
+}
+// Keep only the keys W5's game understands: a list whose items lack W5's field is the fallback's shape.
+function w5Data(data, list, field) {
+  if (!data) return { xp: 0 }
+  const out = { xp: 0 }
+  if (Array.isArray(data[list]) && data[list][0]?.[field] !== undefined) out[list] = data[list]
+  if (data.help) out.help = data.help
+  return out
+}
+// Where 1.7's hide step put the ledger (W6 keep: 'place'), as W5's count wants it: { name, x, y }.
+export function doorsSpot(s) {
+  const id = s?.quests?.doors?.flags?.hide
+  const p = gameDefaults.hide.places.find((x) => x.id === id)
+  return p ? { name: p.name.charAt(0).toLowerCase() + p.name.slice(1), x: p.x, y: p.y } : { ...gameDefaults.inventory.spot }
 }
 function takeRation(s) {
   if (!--s.bag.ration) delete s.bag.ration
@@ -382,8 +485,7 @@ const close = { r: 9, h: 4, from: 0.4, turn: 0.5, aimY: 1.4 }
 const F = T2.formiae,
   B = T2.bearers,
   A = T2.auction,
-  L = T2.lepidus,
-  D = T2.doors
+  L = T2.lepidus
 export const quests2 = [
   {
     id: 'formiae',
@@ -395,17 +497,17 @@ export const quests2 = [
     requires: { quests: ['open-door'], feud: 1 },
     steps: [
       { id: 'card', ...card2(F.card, d2(F.date)) },
-      { id: 'brief', type: 'talk', npc: 'eques', hint: X.formiae.hints.brief, lines: lines2(F.steps.brief) },
-      { id: 'aquila', type: 'talk', npc: 'aquila-saturn', hint: X.formiae.hints.aquila, lines: lines2(F.steps.aquila) },
-      { id: 'depart', type: 'cutscene', at: 'porta-capena', hint: X.formiae.hints.road, title: F.title, lines: lines2(X.formiae.depart), shots: [road] },
-      { id: 'road', type: 'minigame', game: 'formiae-road', at: 'porta-capena', skill: 'Oratory', hint: F.steps.roadHelp, data: { xp: 0 }, xp: { Oratory: 150, Streetwise: 150, Athletics: 100 }, lose: lines2([['narrator', F.road.events[0].outcome.lose]]) },
-      { id: 'inn', type: 'scene', hint: X.formiae.hints.inn, lines: lines2(F.steps.inn) },
-      { id: 'villa', type: 'scene', hint: X.formiae.hints.villa, lines: lines2(F.steps.villa) },
-      { id: 'tombs', type: 'cutscene', at: 'porta-capena', light: 'dusk', hint: X.formiae.hints.ambush, title: X.formiae.ambush.foes[0], lines: lines2(X.formiae.ambush.intro), shots: [{ r: 12, h: 5, from: -0.4, turn: -0.6, r2: 7, h2: 3 }] },
+      { id: 'brief', type: 'talk', npc: 'eques', hint: X.formiae.hints.brief, lines: lines7(F.steps.brief) },
+      { id: 'aquila', type: 'talk', npc: 'aquila-saturn', hint: X.formiae.hints.aquila, lines: lines7(F.steps.aquila) },
+      { id: 'depart', type: 'cutscene', at: 'porta-capena', hint: X.formiae.hints.road, title: F.title, lines: lines7(X.formiae.depart), shots: [road] },
+      { id: 'road', type: 'minigame', game: 'formiae-road', at: 'porta-capena', skill: 'Oratory', hint: F.steps.roadHelp, data: { xp: 0 }, xp: { Oratory: 150, Streetwise: 150, Athletics: 100 }, lose: lines7([['narrator', F.road.events[0].outcome.lose]]) },
+      { id: 'inn', type: 'scene', hint: X.formiae.hints.inn, lines: lines7(F.steps.inn) },
+      { id: 'villa', type: 'scene', hint: X.formiae.hints.villa, lines: lines7(F.steps.villa) },
+      { id: 'tombs', type: 'cutscene', at: 'porta-capena', light: 'dusk', hint: X.formiae.hints.ambush, title: X.formiae.ambush.foes[0], lines: lines7(X.formiae.ambush.intro), shots: [{ r: 12, h: 5, from: -0.4, turn: -0.6, r2: 7, h2: 3 }] },
       { id: 'ambush', type: 'boss', boss: 'quest-fight', at: 'porta-capena', light: 'dusk', hint: X.formiae.hints.ambush, data: { fight: 'ambush' } },
-      { id: 'eros', type: 'talk', at: 'eros-desk', hint: X.formiae.hints.eros, lines: lines2(F.steps.eros) },
-      { id: 'cipher', type: 'minigame', game: 'greek', at: 'eros-desk', skill: 'Scribing', hint: X.formiae.hints.cipher, data: { xp: 0 }, xp: { Scribing: 300 }, lose: lines2(F.steps.cipherWrong) },
-      { id: 'decoded', type: 'scene', at: 'eros-desk', lines: lines2(F.steps.decoded) },
+      { id: 'eros', type: 'talk', at: 'eros-desk', hint: X.formiae.hints.eros, lines: lines7(F.steps.eros) },
+      { id: 'cipher', type: 'minigame', game: 'greek', at: 'eros-desk', skill: 'Scribing', hint: X.formiae.hints.cipher, data: { xp: 0 }, xp: { Scribing: 300 }, lose: lines7(F.steps.cipherWrong) },
+      { id: 'decoded', type: 'scene', at: 'eros-desk', lines: lines7(F.steps.decoded) },
       intro(X.formiae.hints.intro),
     ],
     // M2 model: top of the Miles band; minor introduction (the intro step, 500 to a skill).
@@ -424,15 +526,15 @@ export const quests2 = [
     requires: { quests: ['open-door'], skills: { Oratory: 12 } },
     steps: [
       { id: 'card', ...card2(B.card, d2(B.date)) },
-      { id: 'street-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.street, title: B.title, lines: lines2([B.steps.street[0], ['narrator', B.card[1]]]), shots: [{ r: 18, h: 7, from: 1.2, turn: 0.8, r2: 11, h2: 4 }] },
-      { id: 'street', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.street, lines: lines2(B.steps.street.slice(1)) },
-      { id: 'stewards', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.stewards, lines: lines2(B.steps.stewards), byFlag: flagLines('gang', B.consequences.gang) },
-      { id: 'economics', type: 'scene', at: 'litter-rank', lines: lines2(B.steps.economics) },
-      { id: 'deal', type: 'minigame', game: 'bearers', at: 'litter-rank', skill: 'Oratory', hint: X.bearers.hints.deal, data: { xp: 0 }, xp: { Oratory: 300, Streetwise: 100 }, lose: lines2(B.steps.deadlock) },
-      { id: 'dealt', type: 'scene', at: 'litter-rank', lines: lines2(B.steps.deal) },
-      { id: 'crew-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.crew, title: X.bearers.crew.foes[0], lines: lines2(X.bearers.crew.intro), shots: [close] },
+      { id: 'street-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.street, title: B.title, lines: lines7([B.steps.street[0], ['narrator', B.card[1]]]), shots: [{ r: 18, h: 7, from: 1.2, turn: 0.8, r2: 11, h2: 4 }] },
+      { id: 'street', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.street, lines: lines7(B.steps.street.slice(1)) },
+      { id: 'stewards', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.stewards, lines: lines7(B.steps.stewards), byFlag: flagLines('gang', B.consequences.gang) },
+      { id: 'economics', type: 'scene', at: 'litter-rank', lines: lines7(B.steps.economics) },
+      { id: 'deal', type: 'minigame', game: 'bearers', at: 'litter-rank', skill: 'Oratory', hint: X.bearers.hints.deal, data: { xp: 0 }, xp: { Oratory: 300, Streetwise: 100 }, lose: lines7(B.steps.deadlock) },
+      { id: 'dealt', type: 'scene', at: 'litter-rank', lines: lines7(B.steps.deal) },
+      { id: 'crew-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.crew, title: X.bearers.crew.foes[0], lines: lines7(X.bearers.crew.intro), shots: [close] },
       { id: 'crew', type: 'boss', boss: 'quest-fight', at: 'litter-rank', hint: X.bearers.hints.crew, data: { fight: 'crew' } },
-      { id: 'after', type: 'scene', at: 'litter-rank', hint: X.bearers.hints.after, lines: lines2(B.steps.after) },
+      { id: 'after', type: 'scene', at: 'litter-rank', hint: X.bearers.hints.after, lines: lines7(B.steps.after) },
       intro(X.bearers.hints.intro),
     ],
     rewards: { xp: { Oratory: 1500, Streetwise: 1000 }, gold: 60, papers: [paperIds2.bearersContract], unlocks: ['litters'] },
@@ -451,48 +553,19 @@ export const quests2 = [
     requires: { quests: ['formiae'], skills: { Scribing: 20 } },
     steps: [
       { id: 'card', ...card2(A.card, d2(A.date)) },
-      { id: 'brief', type: 'talk', npc: 'aquila-saturn', hint: X.auction.hints.brief, lines: lines2(A.steps.brief) },
-      { id: 'spear', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.spear, title: A.title, lines: lines2(X.auction.spear), shots: [{ r: 20, h: 8, from: 3.6, turn: 0.6, r2: 12, h2: 4 }] },
-      { id: 'crowd', type: 'talk', at: 'auction-spear', hint: X.auction.hints.crowd, lines: lines2(A.steps.crowd) },
-      { id: 'spot', type: 'minigame', game: 'auction', at: 'auction-spear', skill: 'Streetwise', hint: X.auction.hints.spot, data: auctionData, xp: { Streetwise: 600, Oratory: 300 }, lose: lines2(A.steps.spotWrong) },
-      { id: 'caught', type: 'scene', at: 'auction-spear', lines: lines2(A.steps.caught) },
-      { id: 'company', type: 'talk', at: 'auction-spear', hint: X.auction.hints.company, lines: lines2(A.steps.company), byFlag: flagLines('tribunes', A.consequences.tribunes) },
-      { id: 'initials', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.initials, title: T2.papers.companyReceipt.title, lines: lines2(A.steps.initials), shots: [{ r: 4, h: 2.4, from: 0.2, turn: 0.25, r2: 2.6, h2: 1.9, aimY: 1.2 }], xp: { Scribing: 400 } },
+      { id: 'brief', type: 'talk', npc: 'aquila-saturn', hint: X.auction.hints.brief, lines: lines7(A.steps.brief) },
+      { id: 'spear', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.spear, title: A.title, lines: lines7(X.auction.spear), shots: [{ r: 20, h: 8, from: 3.6, turn: 0.6, r2: 12, h2: 4 }] },
+      { id: 'crowd', type: 'talk', at: 'auction-spear', hint: X.auction.hints.crowd, lines: lines7(A.steps.crowd) },
+      { id: 'spot', type: 'minigame', game: 'auction', at: 'auction-spear', skill: 'Streetwise', hint: X.auction.hints.spot, data: auctionData, xp: { Streetwise: 600, Oratory: 300 }, lose: lines7(A.steps.spotWrong) },
+      { id: 'caught', type: 'scene', at: 'auction-spear', lines: lines7(A.steps.caught) },
+      { id: 'company', type: 'talk', at: 'auction-spear', hint: X.auction.hints.company, lines: lines7(A.steps.company), byFlag: flagLines('tribunes', A.consequences.tribunes) },
+      { id: 'initials', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.initials, title: T2.papers.companyReceipt.title, lines: lines7(A.steps.initials), shots: [{ r: 4, h: 2.4, from: 0.2, turn: 0.25, r2: 2.6, h2: 1.9, aimY: 1.2 }], xp: { Scribing: 400 } },
       intro(X.auction.hints.intro),
     ],
     rewards: { xp: { Scribing: 3000, Streetwise: 2000, Oratory: 1000 }, gold: 150, papers: [paperIds2.companyReceipt], unlocks: ['auctions'] },
     milestone: d2(A.date),
     close: A.close,
     page: A.commentarii,
-  },
-  // ---- W6 PLACEHOLDER: 1.7 The Doors of Saturn. W6 (its own branch) builds the vaults, the
-  // set piece and the 'arrival' mood and registers quest 'doors' itself; when it merges, DELETE
-  // THIS RECORD (same id). Until then: the gates (spec), the awards (§4), the page and the choice
-  // that 1.8 reads (flag aquila: named | covered), so the series plays through.
-  {
-    id: 'doors',
-    chapter: 2,
-    placeholder: true,
-    series: 'ink',
-    tier: 'Centurio',
-    name: D.title,
-    date: d2(D.date),
-    requires: { quests: ['auction', 'muster'], skills: { Brawling: 20, Scribing: 28, Streetwise: 25 } },
-    steps: [
-      { id: 'card', ...card2(D.card, d2(D.date)) },
-      { id: 'page', type: 'scene', npc: 'aquila-saturn', hint: X.doors.hint, lines: lines2([['narrator', X.doors.page]]) },
-      {
-        id: 'choice',
-        type: 'choose',
-        npc: 'aquila-saturn',
-        prompt: D.choice.prompt,
-        options: D.choice.options.map((o) => ({ id: o.id, label: o.label, flags: o.flag, rep: o.rep, reply: lines2([...o.reply, ['narrator', o.after]]) })),
-      },
-    ],
-    rewards: { xp: { Scribing: 6000, Streetwise: 4000, Oratory: 2000 }, gold: 350 },
-    milestone: d2(D.date),
-    close: D.close,
-    page: D.commentarii,
   },
   {
     id: 'lepidus',
@@ -504,14 +577,14 @@ export const quests2 = [
     requires: { quests: ['doors'] },
     steps: [
       { id: 'card', ...card2(L.card, d2(L.date)) },
-      { id: 'office', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.office, lines: lines2(L.steps.office) },
-      // record: where the clerk's plea went (ink2-games petitions flags.clerk); the close reads it.
-      { id: 'sort', type: 'minigame', game: 'petitions', at: 'praetor-table', skill: 'Scribing', hint: X.lepidus.hints.sort, data: { xp: 0 }, record: 'clerk', xp: { Scribing: 900 }, lose: lines2(L.steps.sortWrong) },
-      { id: 'praetor', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.praetor, lines: lines2(L.steps.praetor) },
-      { id: 'river', type: 'cutscene', at: 'sublician-bank', hint: X.lepidus.hints.river, title: L.title, lines: lines2([L.steps.river[0], ...X.lepidus.bank]), shots: [{ r: 24, h: 10, from: -2.2, turn: 0.5, r2: 9, h2: 3 }] },
-      { id: 'paccius', type: 'talk', at: 'sublician-bank', hint: X.lepidus.hints.river, lines: lines2(L.steps.river.slice(1)), byFlag: flagLines('aquila', L.consequences.aquila) },
-      { id: 'ring', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.ring, lines: lines2(L.steps.ring), flags: { title: 'scriba' } },
-      { id: 'notes', type: 'talk', npc: 'hilarus', hint: X.lepidus.hints.notes, lines: lines2(L.steps.notesCovered), byFlag: flagLines('aquila', { named: L.steps.notesNamed, covered: L.steps.notesCovered }, true) },
+      { id: 'office', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.office, lines: lines7(L.steps.office) },
+      // keep: where the clerk's plea went (ink2-games petitions flags.clerk); the close reads it.
+      { id: 'sort', type: 'minigame', game: 'petitions', at: 'praetor-table', skill: 'Scribing', hint: X.lepidus.hints.sort, data: { xp: 0 }, keep: 'clerk', xp: { Scribing: 900 }, lose: lines7(L.steps.sortWrong) },
+      { id: 'praetor', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.praetor, lines: lines7(L.steps.praetor) },
+      { id: 'river', type: 'cutscene', at: 'sublician-bank', hint: X.lepidus.hints.river, title: L.title, lines: lines7([L.steps.river[0], ...X.lepidus.bank]), shots: [{ r: 24, h: 10, from: -2.2, turn: 0.5, r2: 9, h2: 3 }] },
+      { id: 'paccius', type: 'talk', at: 'sublician-bank', hint: X.lepidus.hints.river, lines: lines7(L.steps.river.slice(1)), byFlag: flagLines('aquila', L.consequences.aquila) },
+      { id: 'ring', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.ring, lines: lines7(L.steps.ring), flags: { title: 'scriba' } },
+      { id: 'notes', type: 'talk', npc: 'hilarus', hint: X.lepidus.hints.notes, lines: lines7(L.steps.notesCovered), byFlag: flagLines('aquila', { named: L.steps.notesNamed, covered: L.steps.notesCovered }, true) },
     ],
     rewards: { xp: { Scribing: 2500, Oratory: 2000 }, gold: 150, papers: [paperIds2.pacciusPlea, paperIds2.marginNotes], kit: ['scribaring'] },
     milestone: d2(L.date),

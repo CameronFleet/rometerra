@@ -988,7 +988,7 @@ view.stage = (q, i) => {
 }
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 // Round 13 legion hook: the drill battle set piece (legion.js, legion-view.js).
-const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
+const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
 const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) }) // M2 hook: vows at arena shrines too; amends at temples
@@ -996,6 +996,7 @@ const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, b
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
+import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)

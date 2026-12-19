@@ -6,7 +6,11 @@
 //   in the slice's cast gets a short role subtitle (from text-slice.js's cast notes).
 // - purse(n): the HUD's money label for n asses, short enough for a 375 px header
 //   (4-digit denarii and more are abbreviated; the full sum is the title).
-import { cast } from './quests/text-slice.js'
+import { cast as castM1 } from './quests/text-slice.js'
+import { cast as castM2 } from './quests/text-ink2.js' // M2 (W6): the new cast's names and roles
+// M1's cast first (and in M1's order), so a name or word both use keeps its M1 key.
+const cast = { ...castM1 }
+for (const [k, c] of Object.entries(castM2)) cast[k] ??= c
 import { coins } from './game.js'
 
 // One short role per cast key, distilled from cast[k].who.
@@ -41,6 +45,10 @@ export const roles = {
   matron: 'a senator’s wife on the Palatine',
   steward: 'steward of a great house',
   oldporter: 'porter of a shut house',
+  // M2 (W6): The Doors of Saturn. W7 adds the rest of the M2 cast.
+  metellus: 'tribune of the plebs',
+  centurion: 'centurion, for Caesar',
+  smith: 'sent for with hammers',
 }
 // Lucius's own voice on the page, whatever a scene calls it.
 export const narrator = 'Lucius, later'

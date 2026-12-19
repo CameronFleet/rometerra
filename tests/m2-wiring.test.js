@@ -59,7 +59,7 @@ test('M2 quests are registered: ids, series, chapter 2, dates in story order, pl
   for (const id of m2) assert.equal(registry[id].chapter, 2, id)
   const dates = ['muster', 'formiae', 'vesta', 'bearers', 'mola', 'auction', 'doors', 'lepidus'].map((id) => registry[id].date)
   assert.deepEqual(dates, [...dates].sort((a, b) => a - b))
-  assert.equal(registry.doors.placeholder, true, '1.7 is W6’s: a marked placeholder')
+  assert.equal(registry.doors.series, 'ink', '1.7 is W6’s set piece, gated here')
   for (const id of m2)
     for (const st of registry[id].steps) {
       if (st.type === 'minigame') assert.ok(minigames[st.game], id + ' ' + st.game)
@@ -169,7 +169,7 @@ test('the whole series plays from an end-of-M1 save: gates met by play, rewards,
   assert.ok(isOpen(s, 'auctions'))
   assert.ok(s.papers.includes('company-receipt'))
   Object.assign(s.xp, { Brawling: Math.max(s.xp.Brawling, xpFor(20)), Scribing: Math.max(s.xp.Scribing, xpFor(28)), Streetwise: Math.max(s.xp.Streetwise, xpFor(25)) })
-  play(s, 'doors', { choice: 'cover' })
+  play(s, 'doors', { aquila: 'cover' }, { hide: { flags: { place: 'decrees' } } })
   assert.equal(s.flags.aquila, 'covered')
   // Under Lepidus: the plea filed under 'urgent' gives that ending.
   play(s, 'lepidus', {}, { sort: { flags: { clerk: 'urgent' } } })
@@ -369,4 +369,19 @@ test('old saves: v2 fixtures, the M1-era v3 save and a finished slice load and s
   mid.quests['seven-copies'] = { at: 2 }
   assert.equal(Q.current(mid, 'seven-copies').id, 'copy')
   assert.equal(Q.advance(mid, 'seven-copies', {}).ok, true, 'the copy cutscene passes with Continue/Skip')
+})
+
+test('1.7 runs on W5’s hide and count: W6’s fallback data is adapted, the count watches the kept place', async () => {
+  const { doorsHide, doorsCount, doorsSpot } = await import('../quests/ink-and-wax.js')
+  const { games } = await import('../ink2-games.js')
+  assert.ok(minigames.hide.nextHint && minigames.inventory.nextHint, 'W5’s games (with guidance) are registered, not the fallbacks')
+  const hide = minigames.hide.create({ level: 20, data: doorsHide })
+  assert.ok(hide.places.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)))
+  const s = { quests: { doors: { at: 9, flags: { hide: 'sacks' } } } }
+  const inv = minigames.inventory.create({ level: 20, s, data: doorsCount })
+  assert.ok(inv.lines?.length || inv.data.lines.length)
+  assert.equal(inv.spot.name, doorsSpot(s).name)
+  assert.match(doorsSpot(s).name, /sack/i)
+  assert.equal(doorsSpot({}).name, 'the old decrees')
+  assert.ok(games.hide && games.inventory)
 })

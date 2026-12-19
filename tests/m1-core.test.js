@@ -16,6 +16,7 @@ import { cityMood, scaled, stallOpen, busier, moods } from '../city-mood.js'
 import { athletics } from '../training.js'
 import { hitSkill } from '../brawl.js'
 import { flag } from '../quests.js'
+import { cleanLegion } from '../legion.js' // M2-W12
 const load = (s) => restore(JSON.stringify(s), null)
 const fixture = (f) => readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8')
 
@@ -90,7 +91,8 @@ test('real v2 saves from 9ed42e4 restore, migrate to v3 and keep everything', ()
     assert.ok(s, f + ' restores')
     assert.equal(s.version, 3)
     for (const k of ['gold', 'asses', 'bag', 'bank', 'kit', 'gear', 'step', 'choice', 'side', 'orders', 'watch', 'tales', 'legion', 'viae', 'posts', 'survey', 'heard', 'ground', 'errand', 'test', 'testSince', 'intro', 'graduate', 'track'])
-      assert.deepEqual(s[k], old[k], f + ' keeps ' + k)
+      // M2-W12: a Round 13 drill in progress is mapped onto the five new orders (legion.js migrateAt).
+      assert.deepEqual(s[k], k === 'legion' && old[k] ? cleanLegion(old[k]) : old[k], f + ' keeps ' + k)
     for (const [k, xp] of Object.entries(old.xp)) {
       assert.ok(s.xp[k] >= xp, f + ' ' + k + ' XP kept')
       assert.ok(level(s.xp[k]) >= Math.min(MAX_LEVEL, legacyLevel(xp)), f + ' ' + k + ' level kept')

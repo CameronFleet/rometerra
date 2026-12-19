@@ -926,7 +926,7 @@ export function person(
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
-    levy = id === 'levy' || id === 'levy-gate',
+    levy = id === 'levy' || id === 'levy-gate' || id === 'picket', // M2 (W6): Caesar's picket
     helmet = levy || kit.head === 'montefortino',
     coolus = kit.head === 'coolus', // M2: the tier-3 bronze Coolus helmet
     clerk = id === 'aquila' || id === 'aquila-saturn',
@@ -976,13 +976,16 @@ export function person(
     gellia: [0xb85a3a, 0xe8c070, dark, 0xd08a5e],
     looter: [0x4a4440, 0x2b2522, dark, 0xa8673f],
     knot: [0x6d8a99, 0xc18132, 0x3a2a20, 0xc97c54],
+    picket: [0xa8322a, 0x9f7f41, dark, 0xb8714a], // M2 (W6)
+    caesar: [0xc39a4c, 0xa31f1b, 0x4e4338, 0xc4865c], // M2 (W6): bronze cuirass, red cloak, thin dark hair
   }[id] || [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645]), dark, 0xc97c54]
   const rig = flex ? new T.Group() : g
   if (flex) g.add(rig)
   rig.add(body)
   cyl(0, 1.49, 0, 0.198, 0.324, skin, 8)
   const stout = id === 'murrius'
-  const plain = plate || levy || clerk || id === 'rex' || id === 'hilarus' || id === 'looter' || kit.armour === 'mail' // M2: no sash over the hamata
+  const caesar = id === 'caesar' // M2 (W6): a distinctive Caesar (laurel, paludamentum, muscled cuirass, receding hair)
+  const plain = plate || levy || clerk || caesar || id === 'rex' || id === 'hilarus' || id === 'looter' || kit.armour === 'mail' // M2: no sash over the hamata
   cyl(0, 0.9, 0, stout ? 0.51 : 0.39, 0.74, cloth, 10, stout ? 0.93 : 0.83)
   if (levy) cyl(0, 1.22, 0, 0.35, 0.39, 0x667784, 10, 1.22)
   else cyl(0, 1.27, 0, stout ? 0.49 : 0.328, 0.29, cloth, 10, stout ? 0.92 : 1.3)
@@ -1040,18 +1043,27 @@ export function person(
     headPos.push(...pos.splice(neckStart))
     headColors.push(...colors.splice(neckStart))
   }
-  rock(0, 1.826, 0, 0.422, 0.47, 0.408, skin)
+  const lean = caesar ? 0.86 : 1 // Caesar's long, lean face
+  rock(0, 1.826, 0, 0.422 * lean, caesar ? 0.5 : 0.47, 0.408, skin)
   for (let s of [-1, 1]) {
-    if (!hood && !helmet && !coolus) rock(s * 0.394, 1.815, 0, 0.081, 0.123, 0.093, skin)
+    if (!hood && !helmet && !coolus) rock(s * 0.394 * lean, 1.815, 0, 0.081, 0.123, 0.093, skin)
     box(s * 0.157, 1.845, 0.373, 0.063, 0.103, 0.034, dark)
     box(s * 0.163, 1.95, 0.36, 0.141, 0.039, 0.046, hair, 0.14 * s)
-    if (!hood && !helmet && !coolus) {
+    if (!hood && !helmet && !coolus && !caesar) {
       const y = id === 'mettius' || kit.head === 'leathercap' ? 1.96 : 1.996
       rock(s * 0.344, y, 0.084, 0.107, 0.194, 0.228, hair)
     }
   }
   rock(0, 1.78, 0.398, 0.074, 0.086, 0.077, skin)
-  if (!kit.head && !levy && !hood && id !== 'mettius' && id !== 'soldier') {
+  if (caesar) {
+    // Receding hairline: hair only at the back and over the ears, the crown and temples bare; a laurel wreath.
+    rock(0, 1.98, -0.2, 0.4, 0.26, 0.24, hair)
+    for (const s of [-1, 1]) rock(s * 0.33, 1.93, -0.05, 0.08, 0.16, 0.2, hair)
+    for (let i = 0; i < 20; i++) {
+      const a = -2.6 + (i * 5.2) / 19 // round the head, open at the back where it is tied
+      box(Math.sin(a) * 0.38, 2.08 + 0.012 * Math.cos(a * 3), Math.cos(a) * 0.37, 0.095, 0.035, 0.045, i % 2 ? 0x4f7a2c : 0x6b9a3a, i % 2 ? 0.3 : -0.3, a)
+    }
+  } else if (!kit.head && !levy && !hood && id !== 'mettius' && id !== 'soldier') {
     rock(0, 2.096, -0.032, 0.47, 0.317, 0.469, hair)
     for (let i = 0; i < 7; i++)
       rock(
@@ -1072,6 +1084,23 @@ export function person(
       rock(i * 0.12, 2.135, 0.437 - i * i * 0.019, 0.066, 0.11, 0.044, main ? gold : sash, i * 0.32)
   }
   collectHead()
+  if (caesar) {
+    // Muscled cuirass (chest and belly modelled in the bronze), leather strips at the waist and shoulders,
+    // the general's red cloak, the paludamentum, pinned on the left shoulder and falling behind.
+    for (const s of [-1, 1]) {
+      rock(s * 0.15, 1.34, 0.33, 0.17, 0.13, 0.1, 0xd4ac5a)
+      rock(s * 0.37, 1.42, 0.02, 0.16, 0.13, 0.17, 0x7a3a22)
+    }
+    for (let r = 0; r < 2; r++) for (const s of [-1, 1]) box(s * 0.08, 1.12 - r * 0.13, 0.33, 0.12, 0.09, 0.04, 0xcfa553)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2
+      box(Math.sin(a) * 0.4, 0.7, Math.cos(a) * 0.4, 0.16, 0.36, 0.04, 0x7a3a22, 0, a)
+    }
+    box(0, 0.98, 0.37, 0.4, 0.07, 0.05, sash) // the red sash of command
+    box(0, 0.95, -0.4, 0.86, 1.25, 0.09, sash, 0.05)
+    rock(0.34, 1.4, -0.08, 0.3, 0.2, 0.34, sash) // over his left shoulder
+    cyl(0.33, 1.46, 0.29, 0.1, 0.05, gold, 10, 1, 0, 0, Math.PI / 2) // the brooch
+  }
   if (id === 'rex') {
     // Keep the broad tunic stripe visible above the fold of the toga.
     cyl(0, 0.68, 0, 0.466, 0.98, ivory, 10, 0.9)

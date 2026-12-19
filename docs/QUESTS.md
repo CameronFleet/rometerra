@@ -361,6 +361,69 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
 | `skills-view.js` | The stage: stamina bar, vow and course chips, action prompt, map pins (filters `shortcut`, `training`), traversal, courses, shrines. `window.__skills` for playtests. |
 
 Vows are watched in field.js (local rivals), street-view.js / brawl.js (the Feud brawls), boss.js (Cacus; protection offline only, the server rolls online damage) and lemures-view.js (the arena altar, `fight.vow(id)`). Save keys `athletics` and `pietas` are optional (save-v3.js `m2Keys`).
+## M2-W6: The Doors of Saturn (1.7), the Aerarium vaults, the 'arrival' mood
+
+**Files.** `aerarium.js` (pure: plan of the vaults, hiding spots, beats, shots, the turn-based fight),
+`aerarium-view.js` (the 3D interior on the city's renderer, the staging, the `vault-thief` boss, the arrival pickets,
+`window.__aerarium`), `doors-games.js` + `doors-games-ui.js` (fallback mini-games `hide` and `inventory`), the quest
+block at the end of `quests/ink-and-wax.js` (marked), `city-mood.js` ('arrival'), `ink-view.js` (arrival extras).
+One main.js line (`// M2 hook (W6)`). Tests: `tests/aerarium.test.js`, `tests/m2-doors.js`, `tests/m2-mood-mp.js`.
+
+**The vaults.** Under the Temple of Saturn's podium: a vestibule behind bronze-faced doors, a barrel-vaulted
+corridor, three bays (gold; silver; the third bay = M1's count, with the drain grating), the Senate's decrees, the
+priests' oil store. Place `aerarium` (registry.js, by Aquila's spot). Any quest step with `at: 'aerarium'` is played
+inside while Lucius is within 12 m (Go walks there); the city's render call draws the vaults instead. While inside, the
+HUD is hidden except the speech panel, cards and toasts; an idle bar offers Continue (`m1 run <quest>`) and Leave.
+Outside the quest: Aquila at the treasury offers "Down to the vaults" once `aerarium` is unlocked (`m1 aerarium`),
+emptied after 1.7. Dev: `?aerarium=1` (visit), `?doors=1` (sets up 1.7 on the save: dev only).
+
+**Staging.** `beat(stepId, { line, speaker, hid })` picks the shot and props from the step on screen, the speaker
+in the panel and the line being read (Metellus or the voice → the shot outside the doors; the breach's third line
+opens the doors; the drain's fifth line takes Aquila down). Cutscene beats (`summons`, `standoff`, `keys`,
+`threat`, `breach`) are letterboxed with a slow camera move. Inside the doors Caesar is only the voice outside;
+he is drawn in the arrival film and in the street (below).
+
+**Engine additions (generic).** A step may carry `when: { step, in | not }` or `when: { flag, in | not }` (passed
+over unless it holds), and a mini-game step `keep: key` records the game's `result(st).flags[key]` (a scalar) under
+the step id. `quests-view.js` passes `ext.result(st).flags` to `advance`.
+
+**Mini-game contract (W5's `hide` and `inventory` replace the fallbacks: `registerFallbacks` skips registered ids).**
+`create({ level, s, data, random })`, `tick`, `input`, `info`, `help: { goal, touch, keys }`, `nextHint(st)`,
+`result(st) → { won, flags }`; no clock (Cameron's direction).
+- `hide`: `data = { places: text-ink2 doors.hiding (id, name, text, safe, why), help }`. Won when the ledger is
+  hidden; `result(st).flags.place` = the place id (step `keep: 'place'`). The quest plays `search` if that place is
+  safe, `found` if not (`doorsUnsafe`). W5's ids must be doors.hiding's ids for the found branch.
+- `inventory`: `data = { lines: doors.count.lines, totals, tally, barks, help, wrong, ledger: { gold3: 48, sacks3: 25 } }`.
+  Won when every line is called right; lost after 3 wrong calls (step `lose` = countWrong).
+
+**The fight** (`vault-thief`, step `fight`): turn by turn on `brawl.js strike()` (`thiefFight`, `thiefInput`): each
+turn the thief is open or drawing back; Strike when open, Duck the swing for a sure counter. No clock. After two lost
+fights a skip ("Let the soldiers deal with him") finishes the step.
+
+**Arrival mood.** `cityMood(s)` is `arrival` while quest `doors` is started and not done (flight still wins first):
+crowd and traffic × 0.5, one stall in three shut (`text-ink2 mood.arrival.notice`), street events off; out: the
+picket (world site `picket`, Caesar's soldier in the Forum), `gellia` (rumour lines) and `knot` (crowd lines), and a
+merged mesh of soldiers at the Forum, the treasury door and the Porta Fontinalis with the Thirteenth's standard
+(LEG XIII), one livery (red tunics and cloaks, red shields with gilt rims: `LIVERY`, `legionary()`). Their lines are
+`mood.arrival.soldier` + `orders`. When it ends, `mood.restore`. Per player; `busier()` ranks normal > arrival > flight.
+
+**Caesar** (Cameron, 19 Dec): world site `caesar` at (-34, -2) by the treasury, out only in the arrival mood, with
+his twelve lictors (fasces) in two files and a guard of three (merged, `escortParts`). Talk to him: one of
+`mood.arrival.caesar.lines`. His model is `person('caesar')` in art.js: laurel wreath, red paludamentum pinned at the
+left shoulder, muscled bronze cuirass with pteruges, the red sash, a lean face, the crown bare. The wreath in 49 BC
+and his walk into the Forum are licence (fact `caesarLooks`).
+
+**The arrival film** (`arrival-film.js` pure: shots, cameras, staging, music; `arrival-film-view.js`: drawn on the
+city renderer with `view.sweep`). Plays once per player when 1.7 begins (step 0 or 1 only, so an old save part-way
+through is not interrupted), remembered as `s.quests.doors.flags.film = 'seen'`. Five shots, 60 s, each with a
+Charon voiceover clip (`assets/narration/arrival-<id>.mp3`, Gemini TTS) and its caption from `text-ink2 arrival.film`:
+`news` (a rider down the Via Sacra), `exodus` (the Pompeians leaving up the road to the Porta Fontinalis with carts),
+`march` (the Thirteenth through the Porta Capena arch, four abreast: horsemen, LEG XIII standards and the eagle,
+136 legionaries; a music swell and marching drum on `sound()`), `caesar` (a close-up, then his lictors and guard,
+his men lining the way, townspeople hurrying off), `treasury` (his pickets on the steps, Caesar holding court).
+One InstancedMesh per kind. Skip button or Escape ends it at once; the body has `flying` (HUD hidden) while it runs.
+Dev: `window.__arrivalFilm` (`seek(t)`, `cam = { eye, aim }`, `shot`, `calls`).
+
 
 ## M2 (W7): the series wiring
 
@@ -379,7 +442,7 @@ included) first, so the opening's chain and end card are unchanged.
 **Engine additions (`quests.js`).**
 - `requires.feud: n`: The Feud must be open and `n` chapters finished (`feudChapters(s)`; missing kind `feud`,
   text "The Feud, chapter n"). 1.4 needs chapter 1.
-- `step.record: key`: a mini-game step keeps `result.flags[key]` as `quests[id].flags[stepId]` (1.8 records
+- `step.keep: key` (W6's, shared): a mini-game step keeps `result.flags[key]` as `quests[id].flags[stepId]` (1.8 keeps
   where the clerk's plea was filed; its `close` reads it: routine, urgent, or the false/bribe piles).
 - `step.byFlag: { flag, lines: { value: [...] }, replace? }` and `stepLines(s, step)`: lines keyed by a global
   story flag go before the step's own lines (or replace them). Used for the consequences of M1 choices

@@ -59,7 +59,25 @@ export function start(s, id, reg = registry) {
   const q = reg[id]
   if (!q || state(s, id) || missing(s, q, reg).length) return false
   ;(s.quests ??= {})[id] = { at: 0 }
+  skip(s, id, reg)
   return true
+}
+// M2 (W6): a step may carry `when` and is passed over unless it holds:
+//   { step: stepId, in: [values] } / { step, not: [values] }   (this quest's recorded flags)
+//   { flag: key, in: [...] } / { flag, not: [...] } / { flag }   (global story flags)
+// e.g. The Doors of Saturn plays 'found' only if the ledger was hidden somewhere unsafe.
+export function applies(s, id, step) {
+  const w = step?.when
+  if (!w) return true
+  const v = w.flag ? s.flags?.[w.flag] : s.quests?.[id]?.flags?.[w.step]
+  if (w.in) return w.in.includes(v)
+  if (w.not) return !w.not.includes(v)
+  return v !== undefined && v !== null && v !== false
+}
+function skip(s, id, reg) {
+  const st = s.quests[id],
+    steps = reg[id].steps
+  while (st.at < steps.length && !applies(s, id, steps[st.at])) st.at++
 }
 // The step the player is on, or null (not started or finished).
 export function current(s, id, reg = registry) {
@@ -129,13 +147,17 @@ export function advance(s, id, result = {}, reg = registry) {
     addRep(s, o.rep)
     addXp(s, o.xp)
   }
-  // M2 (W7): a mini-game step may keep one of the game's result flags (step.record names it),
-  // e.g. where the clerk's plea was filed in Under Lepidus: quests[id].flags[stepId].
-  if (step.record && ['string', 'number', 'boolean'].includes(typeof result.flags?.[step.record])) (st.flags ??= {})[step.id] = result.flags[step.record]
+  // M2 (W6): a mini-game step with `keep: key` records the game's result.flags[key] (a
+  // scalar) under this step's id, for later steps' `when` (the ledger's hiding place).
+  if (step.keep && plain(result.flags)) {
+    const v = result.flags[step.keep]
+    if (['string', 'number', 'boolean'].includes(typeof v)) (st.flags ??= {})[step.id] = v
+  }
   for (const [k, v] of Object.entries(step.flags || {})) flag(s, k, v)
   addXp(s, step.xp)
   grant(s, step.grant)
   st.at++
+  skip(s, id, reg)
   if (st.at >= reg[id].steps.length) return { ok: true, done: true, step, rewards: complete(s, id, reg) }
   return { ok: true, done: false, step, next: reg[id].steps[st.at] }
 }

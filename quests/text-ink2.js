@@ -758,6 +758,12 @@ export const text = {
         ['aquila', 'It is a ledger. Of oil. For the priests.'],
         ['centurion', 'Put it down. I want the silver first. Then I want you somewhere I can see you.'],
       ],
+      // W6 (Cameron's playtest, more action): while the soldiers count, a man who came in with the smiths goes for a sack.
+      thief: [
+        ['narrator', 'In the third bay a man in a smith’s apron had a sack under his arm and his eye on the grating.'],
+        ['smith', 'One sack. Caesar has seven thousand. He won’t miss it, and you won’t say.'],
+        ['lucius', 'That shelf has been one sack short for years. It is not going to be two. Put it down.'],
+      ],
       // Phase 3: the drain.
       drain: [
         ['narrator', 'When the soldiers were busy with the silver, Aquila touched my arm and looked at the grating in the floor of the third bay.'],
@@ -771,6 +777,14 @@ export const text = {
         ['centurion', 'He was here when we came in. Now he isn’t. Clerks don’t vanish. Clerks are paid to stay.'],
         ['centurion', 'Who is he, and where does he live? Think before you answer. I will know if you have.'],
       ],
+    },
+    // The fight in the third bay (W6): the brawl engine's Strike and Duck. Not timed against the player: he waits.
+    fight: {
+      title: 'The man with the sack',
+      help: 'Strike while he is open. When he draws back, Duck, then strike back hard.',
+      win: [['narrator', 'He dropped the sack, and went out with the next cart as if he had come to push it.']],
+      lose: [['smith', 'Count that, clerk.']],
+      skip: 'Let the soldiers deal with him',
     },
     // Hiding places for the ledger (W5/W6). safe: the soldiers never find it there.
     hiding: [
@@ -843,6 +857,20 @@ export const text = {
         told: [['centurion', 'Your name is on a list from the consul’s office. “Gave notice of the tribunes at the gate. Zealous.” Are you zealous, clerk?']],
         silent: [['centurion', 'Your name is on no list at all. In this city, this month, that is almost suspicious.']],
       },
+    },
+    // W6: the quest strip's step hints, and the vaults when Lucius walks in after the count (an empty treasury).
+    hints: {
+      summons: 'Aquila at the treasury, with the ledger',
+      standoff: 'Listen at the doors of Saturn',
+      hide: 'Hide Aquila’s ledger in the vaults',
+      doors: 'The doors of Saturn',
+      count: 'Call the count for the centurion',
+      drain: 'The grating in the third bay',
+      choice: 'Herennius is waiting for a name',
+    },
+    vault: {
+      title: 'The Aerarium',
+      empty: 'Under the Temple of Saturn. Bare shelves, and the shapes of the bars still in the dust. The old decrees are all here. Nobody wanted them.',
     },
     close: 'When the doors went, I felt it in my teeth. Men said afterwards the rock of the Capitol answered. I only know that Aquila was gone, and the ledger with him.',
     history:
@@ -952,6 +980,25 @@ export const text = {
         'There’s a tribune who says the treasury is shut. There’s an army that says it isn’t. Place your bets.',
       ],
       notice: 'Shop shut. The owner is at home, sitting very quietly. Please knock quietly too.',
+      // W6: the name over the soldier posted in the Forum (a world.js site, shown only in this mood).
+      picket: 'A soldier from Brundisium',
+      // W6 (Cameron, 20:59): Caesar's men at the Forum, the treasury and the gates; what the pickets say when passed.
+      orders: [
+        'Caesar’s orders. Nobody is robbed today. That includes by us.',
+        'Thirteenth Legion. We crossed the river first. Ask anyone. Ask the river.',
+        'Keep to the middle of the street, citizen, where we can see you being peaceful.',
+        'Caesar’s orders. If you have a complaint, he will hear it. He hears everything. Move along.',
+      ],
+      // Caesar himself, holding court by the Forum with his lictors (talkable while the mood lasts).
+      caesar: {
+        name: 'Gaius Julius Caesar',
+        who: 'Proconsul. Thin, bald at the temples, in a red general’s cloak. Listens more than he talks.',
+        lines: [
+          'At Corfinium I let every man I took go home, and gave back the money they had brought. I am told this makes me dangerous.',
+          'I asked the Senate to send envoys to Pompey. Nobody would go. It seems peace is the one thing in Rome without a buyer.',
+          'You have ink on your fingers. Good. I need men who write things down, and fewer who make speeches about them.',
+        ],
+      },
     },
     restore: [
       'Shutters up on the Sacred Way. The soldiers are buying bread. They pay, which has calmed everyone down.',
@@ -963,6 +1010,22 @@ export const text = {
         brawling: [['gang', 'The clerk with the fists. Keep them in your sleeves, scriba. There are five hundred bigger ones about.']],
       },
     },
+  },
+
+  // W6 (Cameron, 20:59): the arrival cutscene before 1.7, narrated by Lucius later. Caesar's coming up the Appian
+  // Way and the meeting outside the boundary are history (rumpSenate); the legion marching in at the Porta Capena is
+  // the game's staging [I].
+  arrival: {
+    facts: ['rumpSenate', 'corfinium', 'caesarLooks'],
+    title: 'Caesar comes to Rome',
+    film: [
+      { id: 'news', line: 'The last day of March. Word came up the Appian Way ahead of the dust: Caesar was a day out, and his army with him.' },
+      { id: 'exodus', line: 'The ones who had waited for Pompey went now, with their silver in carts. The rest of us stayed. We had nowhere else to keep our lives.' },
+      { id: 'march', line: 'They came in at the Porta Capena four abreast, the Thirteenth’s standard first and the eagle after it. Nobody cheered. Nobody threw anything either.' },
+      { id: 'caesar', line: 'Then Caesar, on foot, with his lictors. He looked at the city the way a clerk looks at a ledger he means to balance.' },
+      { id: 'treasury', line: 'He had come for the Senate, he said. Aquila said he had come for the treasury. Aquila was usually right about money.' },
+    ],
+    skip: 'Skip',
   },
 
   // Shortcuts (W3, spec 11.5). line: crossing it; locked: shown on the map with the lock.

@@ -84,6 +84,7 @@ const pilumTip = 2.295
 const releaseTime = 0.285
 const flightTime = 0.255
 export function strikePose(a, b, damage, lethal) {
+  if (a.drill?.step) return drillStrike(a, b, damage)
   // Cacus lives under the arena root. Compare and aim in world coordinates.
   const target = b.g.getWorldPosition(new T.Vector3())
   const distance = a.g.getWorldPosition(new T.Vector3()).distanceTo(target)
@@ -175,6 +176,7 @@ export function soleHeight(thigh, shin = 0) {
 // Step phase follows metres actually travelled, including acceleration and
 // stopping at corners. Running adds a flight phase and more knee flexion.
 export function animate(a, t, dt, walk, work = false, guard = false, marchPhase) {
+  if (a.drill?.step) return animateDrill(a, t, dt, walk, guard, marchPhase)
   const { g, body, limbs, joints, weapon, buckler } = a
   const { x, z } = g.position
   const step = a.lastX === undefined ? 0 : Math.hypot(x - a.lastX, z - a.lastZ)
@@ -378,4 +380,223 @@ export function animate(a, t, dt, walk, work = false, guard = false, marchPhase)
     if (j && buckler) grip(buckler, arm, forearm, 0, -1.21 - 0.17 * block - (bash ? 0.2 : -0.31) * strike)
   }
   if (a.missile) projectile(a)
+}
+
+// Metres per landing, in left hind, left fore, right hind, right fore order.
+export const DOG_BEAT = 0.19
+
+export function dogPose(distance, near) {
+  return near ? Math.floor(distance / DOG_BEAT) & 3 : 0
+}
+
+// Height is the centre of the paw. On the passing beat the fore paw
+// folds back under the wrist and the hind paw comes forward under the belly.
+export function pawPose(pose, leg) {
+  const beat = (pose - leg) & 3
+  const lifted = beat === 3
+  const forward = lifted ? (leg % 2 ? -0.09 : 0.09) : (1 - beat) * DOG_BEAT
+  return { forward, height: lifted ? 0.125 : 0.04, lifted }
+}
+
+export function tailWag(t, mood) {
+  if (mood === 'happy') return 0.6 * sin(6 * PI * t)
+  if (mood === 'walk') return 0.25 * sin(3 * PI * t)
+  return (mood === 'sit' ? 0.18 : 0.12) * sin(1.5 * PI * t)
+}
+
+// Muster only. Keep the navigation root on the drill ground. The hands follow
+// the weapons in rig space, with the elbow on the outside of the line of reach.
+const downAxis = new T.Vector3(0, -1, 0), forwardAxis = new T.Vector3(0, 0, 1)
+const hand = new T.Vector3(), elbow = new T.Vector3(), pole = new T.Vector3()
+const aim = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
+function reachHand(a, i, p) {
+  const arm = a.limbs[i], fore = a.joints[i]
+  hand.subVectors(p, a.body.position).applyQuaternion(wrist.copy(a.body.quaternion).invert()).sub(arm.position)
+  const length = Math.max(0.048, Math.min(0.643, hand.length()))
+  hand.setLength(length)
+  const along = (0.345 ** 2 - 0.298 ** 2 + length * length) / (2 * length)
+  pole.set(i ? 0.69 : -0.69, -1, -0.45)
+  pole.addScaledVector(hand, -pole.dot(hand) / (length * length)).normalize()
+  elbow.copy(hand).multiplyScalar(along / length).addScaledVector(pole, Math.sqrt(Math.max(0, 0.345 ** 2 - along ** 2)))
+  arm.quaternion.setFromUnitVectors(downAxis, elbow.normalize())
+  hand.addScaledVector(elbow, -0.345).normalize()
+  fore.quaternion.setFromUnitVectors(downAxis, hand).premultiply(wrist.copy(arm.quaternion).invert())
+}
+
+function carryShield(a, start, end, u) {
+  const shield = a.buckler
+  shield.position.lerpVectors(start.p, end.p, u)
+  shield.quaternion.slerpQuaternions(start.q, end.q, u)
+}
+
+function carrySword(a) {
+  const { holster, blade } = a.drill
+  a.weapon.geometry = blade
+  a.weapon.position.copy(holster.p).applyQuaternion(a.body.quaternion).add(a.body.position)
+  a.weapon.quaternion.multiplyQuaternions(a.body.quaternion, holster.q)
+}
+
+function drillStrike(a, b, damage) {
+  a.count = (a.count || 0) + 1
+  a.action = a.buckler && a.count % 3 === 0 ? 'bash' : a.count % 2 ? 'thrust' : 'slash'
+  a.elapsed = 0
+  a.g.getWorldPosition(from)
+  b.g.getWorldPosition(to)
+  a.drill.distance = Math.max(1.15, Math.min(1.78, from.distanceTo(to)))
+  b.impact = -contact[a.action]
+  b.blocked = !damage
+  a.drill.blocked = !damage && !!b.buckler
+  return -b.impact * 1000
+}
+
+// Drive the sword point or boss to the receiving surface at the event time.
+// A defending scutum sits ahead of the mail. Stop the blow there on a block.
+function spar(a, u, draw) {
+  const bash = a.action === 'bash', slash = a.action === 'slash'
+  const d = a.drill, weapon = a.weapon
+  const z = d.distance - (d.blocked ? 0.69 : 0.19)
+  const reach = z - (bash ? 0.27 : 0.72)
+  // Keep the trailing foot planted as weight moves onto the lead foot.
+  // Pitch about the hips, not about the floor.
+  const advance = Math.max(0, reach - 0.824) * u
+  const pitch = (bash ? 0.31 : 0.24) * u
+  a.rig.position.z = advance
+  if (advance) {
+    d.plant(a.limbs[1], a.joints[1], -1, advance, 0)
+    d.plant(a.limbs[3], a.joints[3], 1, -0.44 * advance, 0.86 * sin(PI * u))
+  }
+  a.body.rotation.set(pitch, (bash ? -0.41 : 0.38) * u - 0.19 * draw, 0)
+  a.body.position.set(0, -0.035 * u, -0.8 * sin(pitch) - 0.053 * draw)
+  if (bash) {
+    a.buckler.position.lerp(aim.set(0, 1.19, reach), u)
+    a.buckler.position.z -= advance
+    weapon.position.x -= 0.13 * u
+    weapon.position.z -= 0.21 * u
+    a.buckler.quaternion.slerp(d.shields.front.q, u)
+  } else {
+    carryShield(a, d.shields.front, d.shields.rest, u)
+    weapon.position.x -= (slash ? 0.24 : 0.036) * draw
+    weapon.position.y += (slash ? 0.36 : 0.085) * draw
+    weapon.position.z -= 0.17 * draw
+    weapon.position.lerp(aim.set(-0.205, 1.21, z - 0.69), u)
+    weapon.position.z -= advance
+    const yaw = 0.289 * u - (slash ? 0.99 : 0.15) * draw
+    weapon.rotation.set(-0.78 * (1 - u), yaw, slash ? PI / 2 * u : 0, 'YXZ')
+  }
+}
+
+function animateDrill(a, t, dt, walk, guard, marchPhase) {
+  const { g, body, weapon, buckler, drill: d } = a
+  const travel = a.lastX === undefined ? 0 : Math.hypot(g.position.x - a.lastX, g.position.z - a.lastZ)
+  a.lastX = g.position.x
+  a.lastZ = g.position.z
+  a.phase = marchPhase ?? ((a.phase || 0) + (walk && travel < 1.6 ? travel * 2 * PI / 1.76 : 0)) % (2 * PI)
+  const phase = walk || marchPhase !== undefined ? a.phase : undefined
+  d.step(a.limbs[1], a.joints[1], phase, -1)
+  d.step(a.limbs[3], a.joints[3], phase, 1)
+  const cycle = phase === undefined ? 0 : sin(phase)
+  if (a.action && (a.elapsed += dt) > 0.59) a.action = ''
+  if (a.impact !== undefined && (a.impact += dt) > 0.38) a.impact = undefined
+  const recoil = a.impact > 0 ? sin(PI * a.impact / 0.38) * (a.blocked ? 0.32 : 1) : 0
+  const defend = a.blocked && a.impact !== undefined ? smooth((a.impact + 0.16) / 0.16) * (1 - smooth(a.impact / 0.38)) : 0
+  a.rig.position.z = 0
+  a.limbs[2].position.y = 1.393
+  const ready = d.role !== 'centurion' && (guard || !!a.action)
+  d.uniform.setDrawRange(0, ready ? d.torsoCount : Infinity)
+  const breath = phase === undefined ? 0.007 * sin(t * 2.87) : -0.031 * cycle * cycle
+  body.position.set(0, breath - 0.046 * recoil, -0.075 * recoil)
+  body.rotation.set(-0.173 * recoil, 0.064 * cycle, -0.074 * recoil)
+  weapon.visible = true
+  weapon.geometry = d.weapon
+  if (buckler) {
+    const open = a.impact !== undefined && !a.blocked ? smooth((a.impact + 0.18) / 0.18) * (1 - smooth(a.impact / 0.38)) : 0
+    carryShield(a, d.shields.rest, d.shields.front, ready ? 1 - open : defend)
+    buckler.position.x *= 1 - defend
+    buckler.position.y += 0.16 * defend
+    buckler.position.z -= 0.13 * recoil
+  }
+  if (d.role === 'centurion' || (d.role === 'optio' && !ready)) {
+    weapon.position.set(-0.405, 1.024 + breath, 0.26 - 0.13 * cycle)
+    weapon.rotation.set(d.role === 'optio' ? -1.46 : 0.72 + 0.23 * cycle, -0.09, 0)
+  } else if (ready) {
+    weapon.geometry = d.blade
+    weapon.position.set(-0.39, 1.031 + breath, 0.288)
+    weapon.rotation.set(-0.78, 0, 0)
+  } else {
+    carrySword(a)
+    weapon.visible = false
+  }
+  if (a.action) {
+    const at = contact[a.action]
+    const u = smooth((a.elapsed - 0.1) / (at - 0.1)) * (1 - smooth((a.elapsed - at - 0.037) / 0.26))
+    spar(a, u, sin(PI * clamp(a.elapsed / at)))
+  }
+  a.head.rotation.set(-body.rotation.x * 0.5, (a.gaze || 0) - body.rotation.y * 0.8, 0)
+  reachHand(a, 0, ready || d.role ? weapon.position : aim.set(-0.409, 0.82 + breath, -0.126 * cycle + 0.057))
+  reachHand(a, 2, buckler ? buckler.position : aim.set(0.411, 0.824 + breath, 0.17 * cycle))
+  d.update()
+}
+
+// Call after animate with an amount in [0,1]. Raise from front guard or
+// punch out of it. The arc lifts the lower rim clear of the face.
+export function shieldPose(a, kind, u) {
+  if (!a.buckler) return
+  const d = a.drill, poses = d.shields
+  u = clamp(u)
+  carryShield(a, poses.front, poses[kind], u)
+  if (kind === 'up') {
+    a.limbs[2].position.y = 1.393 + 0.036 * u
+    a.buckler.position.z += 0.265 * sin(PI * u)
+    a.head.rotation.x = -0.235 * u
+  } else if (kind === 'push') {
+    a.body.rotation.set(0.205 * u, -0.355 * u, 0)
+    a.body.position.set(0, -0.053 * u, -0.109 * u)
+    a.head.rotation.set(-0.096 * u, 0.3 * u, 0)
+    if (!a.weapon.visible) carrySword(a)
+    else reachHand(a, 0, a.weapon.position)
+  }
+  reachHand(a, 2, a.buckler.position)
+  d.update()
+}
+
+// Call after animate, 0 = carry, 1 = point the vitis down the line.
+export function gesturePose(a, u) {
+  u = clamp(u)
+  a.weapon.position.lerp(aim.set(-0.3, 1.436, 0.618), u)
+  a.weapon.quaternion.slerp(wrist.setFromEuler(orientation.set(-0.094, 0.152, 0)), u)
+  a.head.rotation.y = 0.152 * u
+  reachHand(a, 0, a.weapon.position)
+  a.drill.update()
+}
+
+// Elapsed seconds after the order. Target is optional and in rig-local metres.
+// The returned record is owned by the rig. Launch once at delay, from hand
+// transformed by rig.g.localToWorld(), then stop driving the pose at 0.62 s.
+export function throwPilumPose(a, elapsed, target) {
+  const d = a.drill, release = d.release
+  if (!d.pilum || elapsed >= 0.62) return release
+  const wind = smooth(elapsed / 0.17)
+  const snap = smooth((elapsed - 0.17) / (release.delay - 0.17))
+  const follow = smooth((elapsed - release.delay) / 0.123)
+  const recover = smooth((elapsed - 0.408) / 0.212)
+  const p = release.hand.set(-0.347, 1.77, 0.49)
+  a.body.rotation.set(-0.105 * wind + 0.19 * snap + 0.064 * follow, -0.32 * wind + 0.56 * snap, 0)
+  a.body.rotation.x *= 1 - recover
+  a.body.rotation.y *= 1 - recover
+  a.head.rotation.y = -a.body.rotation.y
+  hand.set(-0.436, 1.14, 0.237).lerp(aim.set(-0.53, 1.738, -0.413), wind).lerp(p, snap)
+  hand.lerp(aim.set(-0.205, 1.112, 0.62), follow).lerp(aim.set(-0.409, 0.82, 0.057), recover)
+  d.uniform.setDrawRange(0, Infinity)
+  a.weapon.geometry = d.pilum
+  a.weapon.visible = elapsed < release.delay
+  a.weapon.position.copy(hand)
+  if (target) aim.subVectors(target, p).normalize()
+  else aim.copy(forwardAxis)
+  aim.y += 0.38
+  a.weapon.quaternion.setFromUnitVectors(forwardAxis, aim.normalize())
+  a.weapon.rotateX(-1.08 * (1 - wind))
+  reachHand(a, 0, a.weapon.position)
+  reachHand(a, 2, a.buckler.position)
+  d.update()
+  return release
 }
