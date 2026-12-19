@@ -164,8 +164,8 @@ async function shootTraffic(page, tag) {
         return { x: a.x, z: a.z, yaw: a.yaw, y }
       }, id)
       const side = pose.yaw + Math.PI / 2
-      const near = ['mulecart', 'oxcart'].includes(kind) ? 8 : 5
-      const eye = [pose.x + near * Math.sin(side), pose.y + 3, pose.z + near * Math.cos(side)]
+      const near = ['mulecart', 'oxcart'].includes(kind) ? 6.5 : 4.5
+      const eye = [pose.x + near * Math.sin(side), pose.y + 2.2, pose.z + near * Math.cos(side)]
       await still(page, `traffic-${kind}-${tag}-f${f}`, eye, [pose.x, pose.y + 1, pose.z])
       await run(page, 110)
     }
@@ -262,7 +262,8 @@ for (const [tag, type, opts] of devices) {
     await ctx.close()
   }
   if (want('traffic')) {
-    const { ctx, page } = await start(browser, opts, { ...base, ...nearest({ x: 32, z: 8.2 }) })
+    // Open country on the Via Appia outside the gate: few walls to block the side camera.
+    const { ctx, page } = await start(browser, opts, { ...base, ...nearest({ x: 449.8, z: 700.9 }) })
     await page.waitForTimeout(3000)
     await shootTraffic(page, tag)
     await ctx.close()
