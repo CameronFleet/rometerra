@@ -1,3 +1,22 @@
+// A square shaft has a circumradius of width / sqrt(2). Turn about Y,
+// leaving the axis vertical, and start the cap exactly at the top ring.
+export function obelisk(cyl, x, base, z, h, stone, gold, box, ochre) {
+  const width = h / 9.5
+  const radius = width / Math.SQRT2
+  const taper = 0.68
+  const yaw = Math.PI / 4
+  cyl(x, base + h / 2, z, radius, h, stone, 4, taper, 0, yaw)
+  cyl(x, base + h + width / 2, z, radius * taper, width, gold, 4, 0, 0, yaw)
+  if (!box) return
+  const pitch = Math.atan((width * (1 - taper)) / (2 * h))
+  for (let i = 0; i < 9; i++) {
+    const u = 0.06 + i * 0.11
+    const face = width * (1 - u * (1 - taper)) / 2
+    for (const side of [-1, 1])
+      box(x, base + h * u, z + side * face, 0.76, 0.76, 0.08, ochre, yaw, 0, -side * pitch)
+  }
+}
+
 // Campus Martius and the gardens across the Tiber. Angles run from south to east.
 export function draw(k, kind, w, d, front) {
   const { box: b, cyl: c, rock, ivory, stone, trim, brick, red, wine, gold, wood, dark, leaf } = k
@@ -230,8 +249,7 @@ export function draw(k, kind, w, d, front) {
         for (const s of signs) {
           const x = s * (square ? 8 : 6)
           b(x, 0.7, Z - 5, 2.6, 1.4, 2.6, blue)
-          c(x, 6.4, Z - 5, 1.18, 10, rose, 4, 0.49, 0, pi / 4)
-          c(x, 12.2, Z - 5, 0.58, 1.6, gold, 4, 0, 0, pi / 4)
+          obelisk(c, x, 1.4, Z - 5, 10, rose, gold)
           k.block(x, Z - 5, 2.6, 2.6)
         }
     }
@@ -336,8 +354,7 @@ export function draw(k, kind, w, d, front) {
         b(0, 1.34, -31, 4.3, 0.2, 50.4, ivory)
         b(0, 1.46, -31, 3.6, 0.1, 49, water)
         k.block(0, -31, 4.3, 50.4)
-        c(0, 10, -31, 1.7, 17, rose, 4, 0.42, 0, pi / 4)
-        c(0, 19.5, -31, 0.72, 2, gold, 4, 0, 0, pi / 4)
+        obelisk(c, 0, 1.51, -31, 17, rose, gold)
         for (const s of signs) {
           for (let j = -1; j <= 1; j++) {
             const z = -31 + s * (22 + j * 1.6)
