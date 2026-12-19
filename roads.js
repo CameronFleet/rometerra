@@ -1,6 +1,7 @@
 import { nearest, route, walkable } from './world.js'
 import { smooth } from './movement.js'
 import { elevation } from './geography.js'
+import { lift } from './viae.js'
 export const streetFov = 34
 export const radarWidth = (n, w, h) =>
   Math.round(Math.max(96, Math.min(n || Math.min(w * 0.43, 194), w * 0.6, h * 0.46, 420)))
@@ -24,6 +25,7 @@ export function cancelPath(path) {
   path.length = 0
 }
 export function groundMatrix(matrix, x, z) {
-  matrix.elements[13] += elevation(x, z)
+  // Round 14: people and props on a raised town footway stand on its slabs.
+  matrix.elements[13] += elevation(x, z) + lift(x, z)
   return matrix
 }

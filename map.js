@@ -5,6 +5,7 @@ import { available, jobs } from './jobs.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { legionDone, questName, contact } from './legion.js'
+import { named as namedStreets, along as alongStreet } from './viae.js'
 import {
   regions,
   servian,
@@ -680,6 +681,7 @@ export const filters = [
   { key: 'player', label: 'Players', color: '#2f7fe0' },
   { key: 'event', label: 'Street events', color: '#8a4fd0' },
   { key: 'boss', label: 'Boss arena', color: '#5c1020' },
+  { key: 'road', label: 'Roads', color: '#7a4a32' }, // Round 14: named streets and roads
   { key: 'gate', label: 'Gates', color: '#8a6d45' },
   { key: 'region', label: 'Regions', color: '#4b6b5e' },
   { key: 'minor', label: 'Minor sites', color: '#76492e' },
@@ -872,6 +874,8 @@ export function catalogue({ state, goal, others = [], extras = mapExtras } = {})
     const angry = aggressive(z)
     add({ key: 'zone:' + i, f: 'rival', kind: 'rival', name: z.name, sub: 'Lv ' + z.level + '–' + (z.level + 1) + ' · ' + z.role + (angry ? ' · attacks on sight' : NIGHT.includes(z.name) ? ' · attacks at night' : ''), x: z.x, z: z.z, tier: z.street ? 1 : 0, pri: angry ? 3 : 4, n: z, act: 'zone ' + i, aggressive: angry })
   })
+  // Round 14: one label per named street, at the middle of its longest stretch.
+  streetLabels().forEach((e) => add(e))
   directory.forEach((n, i) => {
     const f = i < 14 ? 'region' : i < 30 ? 'gate' : 'minor'
     add({ key: 'locate:' + i, f, kind: f, name: n.name, sub: f === 'region' ? 'Region' : f === 'gate' ? 'Gate' : n.job ? 'Site' : 'Shrine', x: n.x, z: n.z, tier: f === 'region' ? 0 : f === 'gate' ? 1 : 2, pri: f === 'region' ? 9 : f === 'gate' ? 7 : 9, n, act: 'locate ' + i })
@@ -879,6 +883,17 @@ export function catalogue({ state, goal, others = [], extras = mapExtras } = {})
   return out
 }
 
+let streets
+export function streetLabels() {
+  if (streets) return streets
+  const best = new Map()
+  for (const v of namedStreets) if (!best.has(v.name) || best.get(v.name).len < v.len) best.set(v.name, v)
+  return (streets = [...best.values()].map((v) => {
+    const m = alongStreet(v, v.len / 2)
+    const kind = v.cls === 'via' ? 'Road' : 'Street'
+    return { key: 'road:' + v.key, f: 'road', kind: 'road', name: v.name, sub: kind + ' · ' + v.english, x: m.x, z: m.z, tier: v.cls === 'via' || v.cls === 'artery' ? 1 : 2, pri: 7, n: { x: m.x, z: m.z, name: v.name }, act: 'waypoint' }
+  }))
+}
 // ---- Drawing ---------------------------------------------------------------
 let cache
 function baseCache() {
@@ -904,7 +919,7 @@ function marker(c, e, x, y, d, selected) {
     c.stroke()
     return { x, y, r: 9 * d }
   }
-  if (e.tier === 2 || e.kind === 'minor') {
+  if (e.tier === 2 || e.kind === 'minor' || e.kind === 'road') {
     c.beginPath()
     c.arc(x, y, (selected ? 6 : 4.5) * d, 0, Math.PI * 2)
     c.fillStyle = filters.find((f) => f.key === e.f).color

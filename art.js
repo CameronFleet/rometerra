@@ -3199,3 +3199,5 @@ export function forgeFloor(root) {
   }
   batch(root)
 }
+// Round 14: the low-poly toolkit for the road paving and traffic modules.
+export const kit = { box, rock, cyl, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark } }

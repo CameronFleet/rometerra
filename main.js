@@ -55,6 +55,7 @@ import { directory, draw, mapTarget, cityChart, filters, optional, presets, pres
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
 import { stick as stickReading, stickHeading } from './movement.js'
+import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -172,6 +173,7 @@ try {
 }
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
+const streetCard = viaCard()
 function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
@@ -3114,6 +3116,7 @@ function loop(t) {
   )
   vendors(t)
   if (duel.active()) duel.position()
+  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work)) save()
   const title = nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
