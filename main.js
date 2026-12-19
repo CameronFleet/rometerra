@@ -52,6 +52,7 @@ import {
 import { directory, entries, draw, mapTarget, chart, layers } from './map.js'
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
+import { stick as stickReading, stickHeading } from './movement.js'
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -1418,7 +1419,7 @@ function menu(name, auto = false) {
         btn('Skill editor', 'levels') +
         '</div></details>' +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -2679,11 +2680,16 @@ addEventListener('keydown', (e) => {
   }
   if (k === 'r') view.reset()
 })
-// Walk on with WASD: camera-relative, eased in, sliding along walls, and
-// stopping dead on release. The renderer gets a short aim so Lucius faces
-// the way he walks and plays his stride.
+// Walk on with WASD (or the touch joystick): camera-relative, eased in,
+// sliding along walls, and stopping dead on release. The renderer gets a
+// short aim so Lucius faces the way he walks and plays his stride.
+let steerRun = false
 function steer(dt) {
-  const dir = !blocking() && !duel.active() ? heading(held, view.bearing ?? view.yaw) : null
+  const free = !blocking() && !duel.active()
+  const yaw = view.bearing ?? view.yaw
+  const keys = free ? heading(held, yaw) : null
+  const reading = free && !keys ? pad.reading : null
+  const dir = keys || stickHeading(reading, yaw)
   if (!dir) {
     if (steering) {
       steering = false
@@ -2700,12 +2706,85 @@ function steer(dt) {
     steering = true
   }
   const open = s.bath.inside ? (x, z) => walkable(x, z) && Math.abs(x - 85) <= 3 && z >= 12 && z <= 44 : walkable
-  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (held.has('shift') ? 1 : 0.5)
+  // The stick walks slower for a light push and runs when pushed to the rim.
+  steerRun = keys ? held.has('shift') : reading.running
+  const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? 1 : 0.5 * pace)
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   const q = step(p, dir, steerSpeed * dt, open)
   if (q) Object.assign(p, q)
   else steerSpeed = 0
   steerAim[0] = { x: p.x + dir.x * 3, z: p.z + dir.z * 3 }
+}
+// Round 13: optional virtual joystick for touch screens. A subtle fixed ring
+// in the lower-left thumb zone, above the quest card; drag the knob for an
+// analog, camera-relative walk, push to the rim to run. Settings → Joystick.
+const touchScreen = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches
+const stickWanted = () => !desk && (s.stick ?? touchScreen)
+const pad = { el: document.createElement('div'), id: null, reading: null, cx: 0, cy: 0, radius: 44 }
+pad.el.id = 'stick'
+pad.el.hidden = true
+pad.el.setAttribute('aria-label', 'Walking joystick')
+pad.el.innerHTML = '<i></i>'
+document.body.append(pad.el)
+function stickMove(e) {
+  const dx = e.clientX - pad.cx,
+    dy = e.clientY - pad.cy,
+    r = Math.hypot(dx, dy),
+    k = r > pad.radius ? pad.radius / r : 1
+  pad.reading = stickReading(dx, dy, pad.radius)
+  pad.el.firstChild.style.translate = dx * k + 'px ' + dy * k + 'px'
+  pad.el.classList.toggle('run', !!pad.reading?.running)
+}
+function stickEnd(e) {
+  if (e && e.pointerId !== pad.id) return
+  pad.id = pad.reading = null
+  pad.el.classList.remove('live', 'run')
+  pad.el.firstChild.style.translate = ''
+}
+pad.el.addEventListener('pointerdown', (e) => {
+  e.preventDefault()
+  e.stopPropagation()
+  if (pad.id !== null) return
+  try {
+    pad.el.setPointerCapture(e.pointerId)
+  } catch {}
+  const r = pad.el.getBoundingClientRect()
+  pad.cx = r.left + r.width / 2
+  pad.cy = r.top + r.height / 2
+  pad.id = e.pointerId
+  pad.el.classList.add('live')
+  if (page && veil.classList.contains('context')) close()
+  stickMove(e)
+})
+pad.el.addEventListener('pointermove', (e) => {
+  if (e.pointerId === pad.id) {
+    e.preventDefault()
+    stickMove(e)
+  }
+})
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.el.addEventListener(type, stickEnd)
+pad.el.addEventListener('contextmenu', (e) => e.preventDefault())
+let stickFrame = 0
+function stickSync() {
+  const show =
+    playing && stickWanted() && !blocking() && !duel.active() && !document.body.classList.contains('flying')
+  if (pad.el.hidden === show) {
+    pad.el.hidden = !show
+    if (!show) stickEnd({ pointerId: pad.id })
+  }
+  // Sit just above the quest card (or the tab bar), clear of the HUD.
+  if (show && stickFrame++ % 20 === 0) {
+    const tops = ['#trail', 'nav', '#fieldEat']
+      .map((q) => $(q))
+      .filter((el) => el && !el.hidden)
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.height && r.left < 180 && r.top > innerHeight / 2)
+      .map((r) => r.top)
+    const top = Math.min(innerHeight - 20, ...tops)
+    const bottom = innerHeight - top + 14 + 'px'
+    if (pad.el.style.bottom !== bottom) pad.el.style.bottom = bottom
+  }
 }
 let framing = ''
 function frame() {
@@ -2769,11 +2848,14 @@ function strideDistance(dt) {
     strideSpeed = 0
     return 0
   }
+  // Routes are straight legs now (round 13), so measure the metres left
+  // rather than counting one metre per waypoint.
+  let left = distance(p, path[0])
+  for (let i = 1; i < path.length; i++) left += distance(path[i - 1], path[i])
   const cruise =
-    (1 + 0.48 * Math.min(1, path.length / 100)) *
+    (1 + 0.48 * Math.min(1, left / 100)) *
     (s.gear.includes('sandals') ? 12.6 : 9.5) *
     (s.running ? 1 : 0.48)
-  const left = distance(p, path[0]) + path.length - 1
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
 }
@@ -2792,6 +2874,7 @@ function loop(t) {
   paint = t
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
+  stickSync()
   steer(dt)
   look(dt)
   frame()
@@ -2844,7 +2927,7 @@ function loop(t) {
               ? 'garden'
               : 'forum',
       !!path.length || steering,
-      steering ? held.has('shift') : s.running,
+      steering ? steerRun : s.running,
     )
   patrol.position()
   guidance()
@@ -2935,6 +3018,13 @@ function settings() {
     view.distance +
     '"></label>' +
     (desk
+      ? ''
+      : '<label>Joystick <select id="stickPref">' +
+        ['on', 'off']
+          .map((x) => '<option ' + (stickWanted() === (x === 'on') ? 'selected' : '') + '>' + x + '</option>')
+          .join('') +
+        '</select></label>') +
+    (desk
       ? '<label>UI scale <input id="uiScale" type="range" min="90" max="150" step="5" value="' +
         (s.uiScale || 100) +
         '"><output id="uiScaleOut">' +
@@ -2961,6 +3051,8 @@ document.addEventListener('input', (e) => {
     if (s.uiScale === 100) delete s.uiScale
     $('#uiScaleOut').textContent = s.uiScale ? s.uiScale + '%' : 'Auto'
     relayout()
+  } else if (el.id === 'stickPref') {
+    s.stick = el.value === 'on'
   } else if (el.id === 'dockPref') {
     s.dock = el.value === 'on'
     relayout()

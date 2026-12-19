@@ -1,4 +1,5 @@
-import { nearest, route } from './world.js'
+import { nearest, route, walkable } from './world.js'
+import { smooth } from './movement.js'
 import { elevation } from './geography.js'
 export const streetFov = 34
 export const radarWidth = (n, w, h) =>
@@ -14,7 +15,10 @@ export function unproject(m, x, y) {
 }
 export function journey(p, n, yaw) {
   const dest = n.id || n.inspect || n.arrival ? n : nearest(n)
-  return dest && route(p, dest, yaw)
+  const steps = dest && route(p, dest, yaw)
+  // Round 13: walk straight legs, not the grid's stair-steps. The arrival
+  // cell is kept, so reach and talk distances are unchanged.
+  return steps && smooth(p, steps, walkable)
 }
 export function cancelPath(path) {
   path.length = 0

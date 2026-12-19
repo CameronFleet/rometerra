@@ -31,7 +31,8 @@
     "minimap": "node tests/minimap-zoom.js",
     "round12": "node tests/round12.js",
     "contact12": "node tests/contact12.js screenshots/round12 screenshots/round12/contact-sheet.jpg",
-    "mp": "node tests/multiplayer.js"
+    "mp": "node tests/multiplayer.js",
+    "round13move": "node tests/round13-move.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

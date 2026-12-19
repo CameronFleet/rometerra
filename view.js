@@ -1,5 +1,7 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
+import { lookAhead } from './movement.js'
+import { solids, solidAt, reach, settle, occluders, ease as easeBoom } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject } from './art.js'
 import { local } from './architecture.js'
@@ -56,6 +58,55 @@ export function createView(canvas, state) {
     vault = vaults(scene)
   const bathRooms = { mesh: rooms.children[0], x: 85, z: 25, w: 26, d: 30, bay: true }
   const rig = architectureCamera([...cut, ...vault.bays, bathRooms])
+  // Round 13: buildings as boxes for the street camera. The eye never sits
+  // inside one (the boom pulls in, then springs back), and a building
+  // between the eye and Lucius fades instead of being sliced open.
+  const isBuilding = (o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage'
+  const blockers = solids(
+    cut.filter(
+      (o) =>
+        isBuilding(o) ||
+        (o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
+          !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
+    ),
+    elevation,
+  )
+  const ghosts = new Set()
+  const chest = [{}, {}, {}]
+  let pull = 1
+  // Fade a building group's own materials (not the people inside it).
+  function ghost(o, target, dt, snap) {
+    const from = o.ghost ?? 1
+    if (from === target) return
+    const a = snap ? target : from + Math.sign(target - from) * Math.min(Math.abs(target - from), dt * 4.5)
+    o.ghost = a
+    const each = (g, fn) => {
+      for (const c of g.children) {
+        if (c.userData.person) continue
+        if (c.material && !Array.isArray(c.material)) fn(c)
+        each(c, fn)
+      }
+    }
+    if (!o.ghostOwn) {
+      o.ghostOwn = true
+      each(o.g, (m) => {
+        m.material = m.material.clone()
+        m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
+      })
+    }
+    const solid = a >= 0.999
+    o.g.visible = a > 0.004
+    each(o.g, (m) => {
+      const [opacity, transparent, depthWrite] = m.userData.base
+      const mat = m.material
+      mat.opacity = opacity * a
+      if (mat.transparent !== (transparent || !solid)) {
+        mat.transparent = transparent || !solid
+        mat.needsUpdate = true
+      }
+      mat.depthWrite = depthWrite && solid
+    })
+  }
   let room = roomAt(state),
     interior = 0
   const collector = person('porter')
@@ -341,7 +392,9 @@ export function createView(canvas, state) {
                   : 68
               : (vista?.fov ?? streetFov)
     // Trim the very nearest baked details, even when just outside a shoulder ray.
-    const nearPlane = inside ? 0.96 : 0.085
+    // Outdoors the eye is kept clear of buildings, so a slightly deeper near
+    // plane buys depth precision on a long boom without slicing anything.
+    const nearPlane = inside ? 0.96 : range > 8 ? 0.2 : 0.085
     if (camera.near !== nearPlane) {
       camera.near = nearPlane
       camera.updateProjectionMatrix()
@@ -442,8 +495,14 @@ export function createView(canvas, state) {
     if (inside) {
       rig.resolve(p, eye, ease)
       camera.lookAt(origin)
+      pull = 1
     } else {
       rig.reset()
+      // Pull the eye in front of any building it would sit inside (a wall
+      // right behind Lucius), quickly, and let it spring back out when clear.
+      const want = reach(blockers, origin, eye)
+      pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
+      if (pull < 0.999) eye.sub(origin).multiplyScalar(pull).add(origin)
       camera.lookAt(focus)
     }
     if (interior > 0.001) {
@@ -464,6 +523,10 @@ export function createView(canvas, state) {
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
     const intercept = sightline(p, eye, camera)
+    const ground = elevation(p.x, p.z)
+    for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: ground + 0.35 + 0.85 * i, z: p.z })
+    if (inside) ghosts.clear()
+    else occluders(blockers, camera.position, chest, 0.45, ghosts)
     // The Balneum furnishings are a separate mesh from the facade.
     // Cut them on the same plane when the street camera backs into the baths.
     if (!inside) {
@@ -535,26 +598,27 @@ export function createView(canvas, state) {
       })
       const obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
-      if (o.door || o.shell || o.k === 'theatre' || o.k === 'stage') {
+      if (isBuilding(o)) {
         if (o.door && !o.plan)
           for (const part of o.g.children) {
-            if (part !== o.mesh)
-              part.visible = (room?.x !== o.x || room?.z !== o.z) && !(blocks || coversOpponent)
+            if (part !== o.mesh) part.visible = room?.x !== o.x || room?.z !== o.z
           }
-        if (!inside && (blocks || coversOpponent)) {
-          rig.section(o, origin, direction, coversOpponent ? -0.2 : 0.35)
-        } else if (!inside && o.mesh.material.clippingPlanes) {
-          o.mesh.material.clippingPlanes[0].constant = 10000
-        }
+        // Round 13: fade the whole building between the eye and Lucius (or a
+        // rival) instead of slicing it open at his shoulder. Foreground roofs
+        // fade only when they sit wholly in front of him. Buildings well in
+        // front fade right out (no haze of stacked ghosts); the one he is
+        // standing against keeps a faint outline.
+        const halfAlong = (o.w * Math.abs(sx) + o.d * Math.abs(sz)) * 0.5
+        const fade = !inside && (ghosts.has(o) || coversOpponent || (foreground && along - halfAlong > 0.6))
+        ghost(o, fade ? (along - halfAlong > 2.5 ? 0 : 0.07) : 1, dt, initial)
         continue
       }
       const hide = obscure || nearLens
       const opacity = hide ? (nearLens || !sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
-      const alpha =
-        initial || nearLens
-          ? opacity
-          : previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * 5)
+      const alpha = initial
+        ? opacity
+        : previous + Math.sign(opacity - previous) * Math.min(Math.abs(opacity - previous), dt * (nearLens ? 9 : 5))
       if (previous !== alpha) {
         if (!o.own) {
           o.g.traverse((m) => {
@@ -593,8 +657,10 @@ export function createView(canvas, state) {
     const marker = 1 + wide * 2.6
     halo.scale.setScalar(marker)
     border.scale.setScalar(marker)
-    const aim = path[0] || work || stances.get(opponent || fight?.foes[target])
-    if (aim) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
+    // Round 13: face a point a stride or so along the route, so Lucius leans
+    // into each bend instead of snapping round at the waypoint.
+    const aim = (path.length && lookAhead(p, path)) || work || stances.get(opponent || fight?.foes[target])
+    if (aim && Math.abs(aim.x - p.x) + Math.abs(aim.z - p.z) > 0.02) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     locals.forEach((a, i) => {
@@ -799,6 +865,11 @@ export function createView(canvas, state) {
           vista = { height: arena ? 10 : grand ? 7 : 3, fov: vaulted ? 52 : arena ? 45 : 36 }
         }
       }
+    },
+    // Test probe: where the lens is and whether it sits inside a building.
+    get lens() {
+      const e = camera.position
+      return { x: e.x, y: e.y, z: e.z, solid: !!solidAt(blockers, e.x, e.y, e.z, 0), pull, ghosts: ghosts.size }
     },
     get overhead() {
       return range > 65

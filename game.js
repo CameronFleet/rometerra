@@ -124,6 +124,7 @@ export function replaceSave(s, incoming) {
     'uiScale',
     'dock',
     'dockTab',
+    'stick',
     'intro',
     'issued',
     'graduate',
@@ -147,6 +148,8 @@ export function restore(raw, fallback = fresh()) {
     if (s.uiScale != null && !(Number.isFinite(s.uiScale) && s.uiScale >= 90 && s.uiScale <= 150)) delete s.uiScale
     if (s.dock != null && typeof s.dock !== 'boolean') delete s.dock
     if (s.dockTab != null && !['Inventory', 'Equipment', 'Skills', 'Journal'].includes(s.dockTab)) delete s.dockTab
+    // Round 13: touch joystick on/off (absent = on for touch screens).
+    if (s.stick != null && typeof s.stick !== 'boolean') delete s.stick
     if (s.version === 1) {
       s.version = 2
       s.watch = fresh().watch

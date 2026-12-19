@@ -2026,3 +2026,48 @@ article summary {
 .skills .bar i {
   transform-origin: left;
 }
+
+/* Round 13: touch joystick. A faint ring in the lower-left thumb zone, above
+   the quest card (main.js sets bottom); the knob brightens while held. */
+#stick {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: calc(var(--safe) + 200px);
+  width: 112px;
+  height: 112px;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #1d171452;
+  border: 2px solid #ffe9c4aa;
+  box-sizing: border-box;
+  box-shadow: 0 2px 10px #0003;
+  opacity: 0.62;
+  transition: opacity 0.2s;
+}
+#stick[hidden] {
+  display: none;
+}
+#stick i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff6e2, #e9cf9f);
+  border: 1.5px solid #fff;
+  box-shadow: 0 2px 8px #0004;
+  pointer-events: none;
+}
+#stick.live {
+  opacity: 0.95;
+}
+#stick.run i {
+  background: #ffd27acc;
+}
+body.desk #stick {
+  display: none;
+}

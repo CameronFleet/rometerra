@@ -1,5 +1,14 @@
 # Via Sacra · 18 December 2026
 
+## Round 13 · Movement and camera
+
+- **No more sliced buildings.** The real cause of the "clipping" beside buildings was the street camera's cutaway: every shop, insula, temple or colonnade near the line of sight was cut by a clipping plane through Lucius's shoulder, leaving sawn-off roofs, floating roof wedges and hollow walls that slid as the camera turned. Outdoors that cut is gone. A building between the camera and Lucius (or a rival) now fades smoothly as a whole: the one he stands against keeps a faint outline, the ones further forward fade right out, and props near the lens fade quickly instead of popping. Interiors keep their round 9 camera.
+- **Camera collision.** Buildings are boxes in an 8 m spatial hash (`boom.js`), so the check is a few box tests along the camera boom, not raycasts. If the eye would sit inside a building (a wall right behind Lucius, a close zoom, an orbit into a facade) the boom pulls in quickly in front of it and springs back out gently when clear, hopping past anything it crosses rather than parking inside. The outdoor near plane is a little deeper on a long boom for depth precision.
+- **Straight walking.** Tap-to-walk, minimap and map routes are string-pulled into straight legs (`movement.js`) with a line-of-sight test on the walkable grid that keeps a shoulder's width from walls and uses the same corner rule as walking, so routes never cut a blocked corner. Arrival cells are unchanged, so talk and trade reach work as before. Across the Forum a 75-step stair-step route becomes 5 legs. Lucius faces a stride ahead along the route, so he turns into bends instead of snapping at each waypoint.
+- **Walls.** WASD into a wall at an angle now glides along it at a steady pace (the larger free direction first) instead of crawling or sticking at corners; a head-on push still stops.
+- **Touch joystick.** A faint ring at the lower left, just above the quest card: drag it to walk relative to the camera, lightly to stroll, to the rim to run. Taps and drags elsewhere still walk and orbit. Settings → Joystick turns it off or on (saved; old saves default to on for touch screens). Hidden on desktop.
+- 10 new unit tests (diagonal speed, gliding, stick maths, route smoothing on real streets, reach kept, camera never inside a wall and pulled in for one behind Lucius, old saves). `npm run round13move` checks it all in Chrome at 1440 × 900 and WebKit at iPhone 15 and 13 sizes.
+
 ## Round 13 · Citizens of Rome (multiplayer)
 
 - Other players now walk the same city at rometerra.tirothepa.com. Type a name on the opening card (2 to 16 letters, numbers and spaces; blank plays alone) and Continue. Everyone you can see within about 120 m appears as a Lucius in their own equipped kit, walking smoothly, with a blue name tag and a blue dot on the minimap.

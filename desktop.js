@@ -30,23 +30,40 @@ export function heading(held, yaw) {
 
 // Move up to d along dir, sliding along walls. open(x, z) tests a walkable
 // cell (integer metres). Returns the new point or null when fully blocked.
+// Round 13: against a wall, glide along it (the larger free component first,
+// at no less than ~60% pace) instead of crawling or sticking at corners.
 export function step(p, dir, d, open) {
   const ok = (x, z) => open(Math.round(x), Math.round(z))
   const n = Math.max(1, Math.ceil(d / 0.25))
+  const len = d / n
   let x = p.x,
     z = p.z,
     moved = false
+  const glide = (c) => Math.sign(c) * Math.max(Math.abs(c), 0.6) * len
   for (let i = 0; i < n; i++) {
-    const u = (dir.x * d) / n,
-      v = (dir.z * d) / n
+    const u = dir.x * len,
+      v = dir.z * len
     // Crossing into a diagonal cell needs both side cells open (as route() does).
     const corner = Math.round(x + u) !== Math.round(x) && Math.round(z + v) !== Math.round(z)
     if (ok(x + u, z + v) && (!corner || (ok(x + u, z) && ok(x, z + v)))) {
       x += u
       z += v
-    } else if (Math.abs(u) > 1e-4 && ok(x + u, z)) x += u
-    else if (Math.abs(v) > 1e-4 && ok(x, z + v)) z += v
-    else break
+    } else {
+      // Slide along the wall; a nearly head-on push (under ~10 degrees off) stops.
+      const axes = Math.abs(dir.x) >= Math.abs(dir.z) ? ['x', 'z'] : ['z', 'x']
+      let slid = false
+      for (const axis of axes) {
+        const c = axis === 'x' ? dir.x : dir.z
+        if (Math.abs(c) < 0.17) continue
+        const g = glide(c)
+        if (axis === 'x' && ok(x + g, z)) x += g
+        else if (axis === 'z' && ok(x, z + g)) z += g
+        else continue
+        slid = true
+        break
+      }
+      if (!slid) break
+    }
     moved = true
   }
   return moved ? { x, z } : null
