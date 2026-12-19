@@ -144,19 +144,20 @@ export const arenaShrines = [
   { id: 'pits', name: 'Shrine at the pits', sub: 'Arena shrine · the Lemures', x: 628, z: -218, local: { x: -7.5, z: -7.5 }, fight: 'lemures' },
   { id: 'curtius', name: 'Altar by the Lacus Curtius', sub: 'Field shrine · Forum rivals', x: 1, z: 14, fight: 'field' },
 ]
-// Where each vow is learned. Mars and Apollo from their priests on the Campus Martius; Vesta
-// once the Hearth quests set the unlock 'vow-vesta' (W7). Pietas level is checked by make().
+// Where each vow is learned (W1/PM): Mars in The Muster Line at the Ara Martis, Apollo in Mola
+// Salsa at the temple of Apollo Medicus, Vesta in the Hearth quests. A quest grants the unlock
+// key (gates.js unlock) and the teacher then teaches it, or W7 calls learn(s, id) directly.
 export const teachers = [
-  { id: 'ara-martis', vow: 'mars', name: 'Ara Martis', sub: 'Campus Martius · the Vow to Mars', x: -224, z: -176 },
-  { id: 'apollo-medicus', vow: 'apollo', name: 'Temple of Apollo Medicus', sub: 'Campus Martius · the Vow to Apollo', x: -214, z: 2 },
-  { id: 'aedes-vestae', vow: 'vesta', name: 'Aedes Vestae', sub: 'Forum · the Vow to Vesta', x: 46, z: 40, unlock: 'vow-vesta' },
+  { id: 'ara-martis', vow: 'mars', name: 'Ara Martis', sub: 'Campus Martius · the Vow to Mars', x: -224, z: -176, unlock: 'vow-mars', note: 'Learned in The Muster Line' },
+  { id: 'apollo-medicus', vow: 'apollo', name: 'Temple of Apollo Medicus', sub: 'Campus Martius · the Vow to Apollo', x: -214, z: 2, unlock: 'vow-apollo', note: 'Learned in Mola Salsa' },
+  { id: 'aedes-vestae', vow: 'vesta', name: 'Aedes Vestae', sub: 'Forum · the Vow to Vesta', x: 46, z: 40, unlock: 'vow-vesta', note: 'Learned in the Hearth quests' },
 ]
 // Why this teacher can't teach yet ('' when it can; 'known' when already learned).
 export function teachBlocked(s, t) {
   const w = vows[t.vow]
   if (!skillOpen(s, 'Pietas')) return 'Learn Pietas first'
   if (v(s).known.includes(t.vow)) return 'known'
-  if (t.unlock && !isOpen(s, t.unlock)) return 'Not yet: the Hearth quests'
+  if (t.unlock && !isOpen(s, t.unlock)) return t.note || 'Not yet'
   if (level(s.xp.Pietas || 0) < w.level) return 'Pietas ' + w.level
   return ''
 }

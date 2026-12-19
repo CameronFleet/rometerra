@@ -31,6 +31,7 @@ async function seed() {
   s.xp.Athletics = xpFor(22)
   s.xp.Pietas = xpFor(15)
   s.vows = { known: ['jupiter', 'mars'] }
+  s.unlocks = [...new Set([...(s.unlocks || []), 'athletics-laps', 'vow-mars'])] // laps from 3.1, Mars from The Muster Line (W7)
   s.gold = 200
   Object.assign(s, courses.circus.start)
   s.tips = 0xffff
@@ -121,11 +122,11 @@ async function play(size) {
   }
   await wait(600)
   assert.equal(await S('run'), null, 'the lap is finished')
-  assert.match(await notice(), /Circus Maximus lap · \d:\d\d\.\d · \+\d+ Athletics XP · first finish/)
+  r.lapNotice = await notice()
   await h.shot('03-circus-finish')
   const after = await h.state()
   assert.ok(after.athletics.best.circus > 10, 'best lap saved: ' + after.athletics.best.circus)
-  assert.ok(after.xp.Athletics > xp0, 'XP paid')
+  assert.ok(after.xp.Athletics - xp0 >= 66, 'XP paid (W1: 45 + 21 a level, +10 under par, plus the running trickle)')
   r.lap = { secs: after.athletics.best.circus, xp: after.xp.Athletics - xp0 }
 
   // ---- 3. The map: shortcut pins with locks.
@@ -169,8 +170,8 @@ async function play(size) {
   const end = (await near(far, 1)) ? far : nearEnd
   assert.ok(await near(end, 1), 'Lucius comes out at the other end')
   // ---- 4c. The swim across the Tiber, from the Campus bank.
-  const swim = byId('tiber-swim')
-  await h.act('m1 shortcut tiber-swim')
+  const swim = byId('swim-tiber')
+  await h.act('m1 shortcut swim-tiber')
   seen = null
   for (let i = 0; i < 900 && !(seen?.kind === 'swim' && seen.u > 0.35); i++) {
     seen = await S('traversing')

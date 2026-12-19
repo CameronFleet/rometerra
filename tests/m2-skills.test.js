@@ -9,6 +9,7 @@ import { unlock } from '../gates.js'
 import { cleanV3, v3Keys } from '../save-v3.js'
 import { walkable, route } from '../world.js'
 import { journey } from '../roads.js'
+import { day } from '../calendar.js'
 import { TUNE } from '../tuning.js'
 import * as ST from '../stamina.js'
 import * as SC from '../shortcuts.js'
@@ -62,7 +63,7 @@ test('stamina: running drains, walking and standing regenerate, level raises max
 })
 
 test('shortcuts: the seven in-city shortcuts of spec §11.5 with their requirements', () => {
-  const want = { 'velabrum-gap': 10, 'subura-roofs-west': 15, 'julia-scaffold': 18, 'tiber-swim': 20, 'aventine-stair': 22, 'tarpeian-descent': 25, 'subura-roofs-east': 30 }
+  const want = { 'velabrum-gap': 10, 'subura-roofs-west': 15, 'basilica-scaffold': 18, 'swim-tiber': 20, 'aventine-stair': 22, 'tarpeian-descent': 25, 'subura-roofs-east': 30 }
   assert.deepEqual(Object.fromEntries(SC.shortcuts.map((c) => [c.id, c.athletics])), want)
   assert.deepEqual(SC.byId('tarpeian-descent').quests, ['open-door'])
   for (const c of SC.shortcuts) {
@@ -92,6 +93,11 @@ test('shortcuts: gating by Athletics level and quests', () => {
   s = player({ athletics: 25, quests: { 'open-door': { at: 4, done: true } } })
   assert.equal(SC.open(s, rope), true)
   assert.equal(SC.requirement(rope), 'Athletics 25 + Ink and Wax 3: The Open Door')
+  // W1: the first crossing pays 10 x its level once, later ones 8. W2's words.
+  assert.equal(SC.crossingXp(s, rope), 250)
+  assert.equal(SC.crossingXp(s, rope), 8)
+  assert.deepEqual(s.athletics.crossed, ['tarpeian-descent'])
+  assert.match(rope.lockedText, /Athletics 25 and The Open Door/)
   // At either end.
   const [a, b] = SC.ends(gap)
   assert.deepEqual(SC.at({ x: a.x + 1, z: a.z }), { c: gap, from: 0 })
@@ -121,8 +127,8 @@ test('shortcuts: the walk planner takes an open shortcut when it saves the walk,
   // Short walks never bother.
   assert.equal(SC.plan(player({ athletics: 60, quests: { 'open-door': { at: 1, done: true } } }), { x: 0, z: 3 }, { x: 10, z: 8 }, walk), null)
   // `only` forces one (the map pin): the swim, both ways.
-  const swim = SC.plan(player({ athletics: 20 }), { x: -455, z: 20 }, { x: -460, z: 94 }, walk, { only: 'tiber-swim' })
-  assert.equal(swim.path.at(-1).via ?? swim.path.find((q) => q.via).via, 'tiber-swim')
+  const swim = SC.plan(player({ athletics: 20 }), { x: -455, z: 20 }, { x: -460, z: 94 }, walk, { only: 'swim-tiber' })
+  assert.equal(swim.path.at(-1).via ?? swim.path.find((q) => q.via).via, 'swim-tiber')
   // Animation helpers.
   assert.equal(SC.lift('swim', 0.5) < 0, true)
   assert.equal(SC.lift('roofs', 0.5) > 5, true)
@@ -144,7 +150,9 @@ test('courses: the Circus lap and the Campus course, timed, XP by time, best kep
   }
   assert.equal(C.blocked(player({ athletics: 9 }), 'campus'), 'Athletics 10')
   assert.equal(C.start(player({ athletics: 9 }), 'campus', 0), 'Athletics 10')
-  const s = player()
+  assert.equal(C.blocked(player(), 'circus'), 'Learned in Water for Vesta')
+  const s = player({ athletics: 5 })
+  unlock(s, 'athletics-laps')
   const run = C.start(s, 'circus', 100)
   assert.equal(C.step(run, { x: 0, z: 0 }, 101), null)
   let r
@@ -154,19 +162,20 @@ test('courses: the Circus lap and the Campus course, timed, XP by time, best kep
   const f = C.finish(s, run, 150)
   assert.equal(f.secs, 50)
   assert.equal(f.first, true)
-  assert.equal(f.xp, C.courseXp('circus', 50, true))
+  // W1: 45 XP + 1 a level above 1, +10 under par (55 s).
+  assert.equal(f.xp, 45 + 4 + 10)
   assert.equal(s.xp.Athletics - before, f.xp)
   assert.equal(C.best(s, 'circus'), 50)
-  // Slower: no new best, less XP; faster: a new best, capped bonus.
   const slow = C.finish(s, C.start(s, 'circus', 0), 90)
   assert.equal(slow.record, false)
+  assert.equal(slow.xp, 45 + 4)
   assert.equal(C.best(s, 'circus'), 50)
-  assert.ok(C.courseXp('circus', 90) < C.courseXp('circus', 55))
-  assert.equal(C.courseXp('circus', 55), TUNE.courses.circus.xp)
-  assert.equal(C.courseXp('circus', 1), Math.round(TUNE.courses.circus.xp * TUNE.courses.fast))
   const fast = C.finish(s, C.start(s, 'circus', 0), 40.04)
   assert.equal(fast.record, true)
   assert.equal(C.best(s, 'circus'), 40)
+  // Campus: 140 + 3 a level above 10.
+  assert.equal(C.courseXp('campus', 120, 14), 152)
+  assert.equal(C.courseXp('campus', 80, 10), 150)
   // The Campus course has a hurdle and a swim.
   assert.ok(C.courses.campus.gates.some((g) => g.jump))
   assert.ok(C.courses.campus.gates.some((g) => g.swim))
@@ -174,41 +183,57 @@ test('courses: the Circus lap and the Campus course, timed, XP by time, best kep
   assert.deepEqual(load(s).athletics.best, { circus: 40 })
 })
 
-test('Pietas: crossroads offerings, the daily first offering, festival rites', () => {
+test('Pietas: offering rounds at the compita (W1 numbers), the daily Favour, temple rites', () => {
   assert.ok(P.crossroads.length >= 6 && P.crossroads.length <= 8)
-  for (const q of P.crossroads) assert.ok(walkable(q.x, q.z), q.id)
-  assert.ok(P.crossroads.filter((q) => q.id.includes('subura') || q.id.includes('clivus')).length >= 2, 'the Subura has its shrines')
+  for (const q of [...P.crossroads, ...P.temples]) assert.ok(walkable(q.x, q.z), q.id)
+  // A round of six in the Subura, each 40-65 m of walking from the next.
+  const round = P.crossroads.slice(0, 6)
+  for (let i = 0; i < 6; i++) {
+    const a = { x: round[i].x, z: round[i].z },
+      b = { x: round[(i + 1) % 6].x, z: round[(i + 1) % 6].z }
+    const d = len(a, route(a, b))
+    assert.ok(d > 30 && d < 70, round[i].id + ' ' + Math.round(d))
+  }
   const s = player({ pietas: 9 })
-  s.bag = { lamp: 2, libum: 1 }
-  assert.equal(P.offer(s, 'lamp', 0), false, 'Pietas is learned in a quest first')
+  s.bag = { lamp: 3, libum: 1, wine: 1 }
+  const [a, b] = round
+  assert.equal(P.offer(s, 'lamp', a.id, 0), false, 'Pietas is learned in a quest first')
   unlock(s, 'pietas')
-  const day1 = Date.UTC(2026, 11, 19, 12)
+  const t0 = Date.UTC(2026, 11, 19, 12)
   const x0 = s.xp.Pietas
-  assert.match(P.offer(s, 'lamp', day1), /\+60 Pietas XP · the day’s first · Favour with Jupiter \+2/)
-  assert.equal(s.xp.Pietas - x0, TUNE.pietas.offerings.lamp * TUNE.pietas.daily)
+  assert.match(P.offer(s, 'lamp', a.id, t0), /\+18 Pietas XP · the day’s first · Favour with Jupiter \+2/)
+  assert.equal(s.xp.Pietas - x0, 9 * TUNE.pietas.daily)
   assert.equal(V.favour(s, 'jupiter'), TUNE.pietas.dailyFavour)
-  assert.match(P.offer(s, 'libum', day1 + 60000), /\+15 Pietas XP$/)
+  // The shrine rests 60 s; the next one is ready.
+  assert.equal(P.resting(s, a.id, t0 + 10000), 50)
+  assert.equal(P.offer(s, 'lamp', a.id, t0 + 10000), false)
+  assert.match(P.offer(s, 'libum', b.id, t0 + 12000), /\+6 Pietas XP$/)
   assert.equal(V.favour(s, 'jupiter'), TUNE.pietas.dailyFavour, 'once a day')
-  assert.equal(P.offer(s, 'libum', day1), false, 'none left')
-  // The next day, the Favour goes to the god of the last vow.
+  assert.match(P.offer(s, 'lamp', a.id, t0 + 61000), /\+9 Pietas XP$/)
+  // The next day the Favour goes to the god of the last vow.
   s.pietas.god = 'mars'
-  assert.match(P.offer(s, 'lamp', day1 + 86400000), /Favour with Mars/)
-  assert.deepEqual(s.bag, {})
-  // Rites: Compitalia at Pietas 10, a cooldown, XP from the game's result.
-  const q = P.crossroads.find((c) => c.rite === 'compitalia')
-  assert.equal(P.riteBlocked(s, q), 'Pietas 10')
-  s.xp.Pietas = at(10)
-  assert.equal(P.riteBlocked(s, q, day1), '')
-  assert.deepEqual(P.riteData(q), { rounds: 5, bpm: 72, xp: 70 })
+  assert.match(P.offer(s, 'wine', b.id, t0 + 86400000), /\+12 Pietas XP · .*Favour with Mars/)
+  assert.deepEqual(Object.keys(s.pietas.rested), [b.id], 'rested shrines are forgotten once ready')
+  // Temple rites: Pietas 10, one offering, 100 + 4 a level above 10, +50% on a festival day.
+  assert.equal(P.riteBlocked(s), 'Pietas 10')
+  s.xp.Pietas = at(12)
+  assert.equal(P.riteBlocked(s), '')
+  assert.equal(P.riteXp(12, 1), 108)
+  assert.equal(P.riteXp(12, day(2, 15)), 162, 'Lupercalia')
+  assert.equal(P.festival(day(2, 18)).name, 'Parentalia')
+  assert.deepEqual(P.riteData(), { rounds: 9, bpm: 76, xp: 100 })
+  s.calendar = 40
+  assert.equal(P.riteStart(s), 'lamp')
+  assert.equal(s.bag.lamp, undefined)
   const y0 = s.xp.Pietas
-  assert.equal(P.riteDone(s, q, { won: true, xp: 64 }, day1), 64)
-  assert.equal(s.xp.Pietas - y0, 64)
-  assert.match(P.riteBlocked(s, q, day1 + 10000), /clearing up/)
-  assert.equal(P.riteBlocked(s, q, day1 + (TUNE.pietas.riteCooldown + 1) * 1000), '')
-  assert.equal(P.riteBlocked(s, P.crossroads.find((c) => !c.rite)), 'No festival here')
+  assert.equal(P.riteDone(s, { won: true }), 108)
+  assert.equal(P.riteDone(s, { won: false }), 16)
+  assert.equal(s.xp.Pietas - y0, 124)
+  assert.match(P.riteBlocked(s), /Bring an offering/)
+  assert.equal(P.riteStart(s), null)
   const back = load(s)
   assert.equal(back.pietas.god, 'mars')
-  assert.ok(back.pietas.rites[q.id] > 0)
+  assert.ok(back.pietas.rested[b.id] > 0)
 })
 
 test('vows: arena shrines, teachers, Favour discount, a change of vow at the shrine', () => {
@@ -221,6 +246,9 @@ test('vows: arena shrines, teachers, Favour discount, a change of vow at the shr
     vesta = V.teachers.find((t) => t.vow === 'vesta')
   assert.equal(V.teachBlocked(s, mars), 'Learn Pietas first')
   unlock(s, 'pietas')
+  assert.equal(V.teachBlocked(s, mars), 'Learned in The Muster Line')
+  unlock(s, 'vow-mars')
+  unlock(s, 'vow-apollo')
   assert.equal(V.teachBlocked(s, mars), 'Pietas 10')
   s.xp.Pietas = at(15)
   assert.match(V.teach(s, mars), /Vow to Mars learned/)
@@ -382,8 +410,8 @@ test('vows: protection in each fight type (field rivals, street brawls, Cacus, t
 test('save: M2 keys survive a round trip, malformed ones are dropped, M1 v3 saves load unchanged', () => {
   assert.ok(v3Keys.includes('athletics') && v3Keys.includes('pietas'))
   const s = fresh()
-  s.athletics = { best: { circus: 48.2 }, runs: 3 }
-  s.pietas = { day: 20441, god: 'mars', rites: { 'compitum-subura': 1766000000 } }
+  s.athletics = { best: { circus: 48.2 }, runs: 3, crossed: ['velabrum-gap'] }
+  s.pietas = { day: 20441, god: 'mars', rested: { 'compitum-subura': 1766000000 } }
   const back = load(s)
   assert.deepEqual(back.athletics, s.athletics)
   assert.deepEqual(back.pietas, s.pietas)
@@ -395,7 +423,7 @@ test('save: M2 keys survive a round trip, malformed ones are dropped, M1 v3 save
     assert.deepEqual(cleanV3(t), ['athletics'])
     assert.equal(t.athletics, undefined)
   }
-  for (const bad of [{ day: -2 }, { god: 7 }, { rites: { a: 'b' } }, { other: 1 }]) {
+  for (const bad of [{ day: -2 }, { god: 7 }, { rested: { a: 'b' } }, { other: 1 }]) {
     const t = { ...fresh(), pietas: bad }
     assert.deepEqual(cleanV3(t), ['pietas'])
   }

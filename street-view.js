@@ -39,7 +39,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       ring: TUNE.vows.ring.brawl,
       centre: { x: p.x, z: p.z },
       weapon: s.kit.weapon,
-      onBreak: (id) => notify(vows[id].name + ' broken · the protection lapses', 3000),
+      onBreak: (id) => (notify(vows[id].name + ' broken · the protection lapses', 3000), save()),
     })
     engaged = false
     target = -1

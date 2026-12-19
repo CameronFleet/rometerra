@@ -36,7 +36,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
         ring: TUNE.vows.ring.field,
         centre: { x: p.x, z: p.z },
         weapon: s.kit.weapon,
-        onBreak: (id) => notify(vows[id].name + ' broken · the protection lapses', 3000),
+        onBreak: (id) => (notify(vows[id].name + ' broken · the protection lapses', 3000), save()),
       })
       vw.battle = local
     }

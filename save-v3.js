@@ -21,7 +21,8 @@ export const v3Defaults = () => ({
 // Reserved for later milestones (area Fasti, tabellae, collection roll, receipts).
 export const reservedKeys = ['fasti', 'tabellae', 'collection', 'receipts']
 // M2 (W3): optional keys, absent until first used: Athletics course bests and Pietas training.
-//   athletics: { best?: { courseId: seconds }, runs?: n }   pietas: { day?: n, god?: vowId, rites?: { shrineId: unix s } }
+//   athletics: { best?: { courseId: seconds }, runs?: n, crossed?: [shortcutId] }
+//   pietas: { day?: n, god?: vowId, rested?: { shrineId: unix s } }
 export const m2Keys = ['athletics', 'pietas']
 export const v3Keys = [...Object.keys(v3Defaults()), 'opening', ...reservedKeys, ...m2Keys]
 const count = (n) => Number.isSafeInteger(n) && n >= 0
@@ -110,7 +111,8 @@ export function cleanV3(s) {
     a !== undefined &&
     !(
       plain(a) &&
-      Object.keys(a).every((x) => ['best', 'runs'].includes(x)) &&
+      Object.keys(a).every((x) => ['best', 'runs', 'crossed'].includes(x)) &&
+      (a.crossed === undefined || ids(a.crossed, 20)) &&
       (a.best === undefined || (plain(a.best) && Object.entries(a.best).every(([k, n]) => id(k) && secs(n)))) &&
       (a.runs === undefined || count(a.runs))
     )
@@ -123,10 +125,10 @@ export function cleanV3(s) {
     pt !== undefined &&
     !(
       plain(pt) &&
-      Object.keys(pt).every((x) => ['day', 'god', 'rites'].includes(x)) &&
+      Object.keys(pt).every((x) => ['day', 'god', 'rested'].includes(x)) &&
       (pt.day === undefined || count(pt.day)) &&
       (pt.god === undefined || id(pt.god)) &&
-      (pt.rites === undefined || (plain(pt.rites) && Object.entries(pt.rites).every(([k, n]) => id(k) && count(n))))
+      (pt.rested === undefined || (plain(pt.rested) && Object.entries(pt.rested).every(([k, n]) => id(k) && count(n))))
     )
   ) {
     delete s.pietas

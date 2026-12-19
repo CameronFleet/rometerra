@@ -1,6 +1,6 @@
 // M2 (W3): every number for Athletics and Pietas training in one object, so W1's model
-// (tools/progression-sim.js) can retune them in one place. Placeholders until W1's table
-// lands; the targets are spec §7.2 (about 2,500 XP/h at levels 1-10, 4,500 at 10-25).
+// (tools/progression-sim.js) can retune them in one place. Training XP follows W1's "Numbers
+// for M2" (docs/PROGRESSION.md); stamina and vow-obligation numbers are W3's own.
 // Pure data: no DOM.
 export const TUNE = {
   stamina: {
@@ -14,25 +14,28 @@ export const TUNE = {
     tiredBelow: 0.2, // once empty, running resumes above this share of max
     tiredPace: 0.72, // tired running pace (share of full running speed); walking is never slowed
   },
+  // W1 "Numbers for M2" §1 (docs/PROGRESSION.md, docs/progression/training.csv).
   courses: {
-    // XP for one run at par; faster pays up to `fast` x, slower down to `slow` x.
-    circus: { xp: 45, par: 55, level: 1 },
-    campus: { xp: 80, par: 70, level: 10 },
-    fast: 1.3,
-    slow: 0.5,
-    firstClear: 2, // the first finish of a course pays this many times
+    // XP for a finish: xp + perLevel x (Athletics - level); +underPar when faster than par (seconds).
+    circus: { xp: 45, perLevel: 1, level: 1, par: 55, unlock: 'athletics-laps' }, // learned in 3.1 Water for Vesta (W7 unlocks 'athletics-laps')
+    campus: { xp: 140, perLevel: 3, level: 10, par: 90 },
+    underPar: 10,
   },
   shortcuts: {
-    xp: 6, // Athletics XP each time a shortcut is taken (small: travel, not training)
+    firstXpPerLevel: 10, // the first crossing of each pays 10 x its Athletics level, once
+    xp: 8, // each later use (a convenience, not a training method)
     speed: { climb: 6, rope: 8, scaffold: 9, stair: 8, gap: 10, roofs: 14, swim: 6 }, // metres a second along the line (a run is 9.5-14)
   },
   pietas: {
-    // Street-shrine offerings: item -> XP (lamps and cakes, spec §7.3 band 1-10).
-    offerings: { lamp: 30, libum: 15, wine: 12, oil: 8, beans: 6 },
+    // Offering rounds at the compita: a 5 s rite, then that shrine rests 60 s.
+    offerings: { lamp: 9, libum: 6, wine: 6, oil: 6, savillum: 12 }, // savillum counts as two offerings
+    offerSeconds: 5,
+    shrineRest: 60,
     daily: 2, // the day's first offering at a crossroads shrine pays this many times
     dailyFavour: 2, // and raises Favour with the god of your last vow by this much
-    rite: { compitalia: { xp: 70, level: 10, rounds: 5, bpm: 72 }, parentalia: { xp: 95, level: 15, rounds: 6, bpm: 76 } },
-    riteCooldown: 90, // seconds before the same shrine's rite pays again
+    // Temple rites (Pietas 10): the rite rhythm game (~75 s), one offering, 100 + 4 a level above 10, +50% on a festival.
+    rite: { xp: 100, perLevel: 4, level: 10, rounds: 9, bpm: 76, festival: 1.5 },
+    riteOfferings: ['savillum', 'myrtle', 'lamp', 'libum', 'wine'],
   },
   vows: {
     ring: { field: 7, brawl: 9, cacus: 12.1 }, // the fighting ring (Vow to Mars): step out of it and the vow lapses

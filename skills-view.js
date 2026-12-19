@@ -5,8 +5,8 @@
 //     the planner for walks and Go, and the traversal (climb, rope, swim, roofs) as a cheap
 //     animation of Lucius along the shortcut's line (p.lift raises or sinks him);
 //   - courses (courses.js): the Circus lap and the Campus course, timed, with one gate marker;
-//   - Pietas (pietas.js): offerings at the crossroads shrines, the festival rites (the rite
-//     rhythm game, shortened), the vow teachers;
+//   - Pietas (pietas.js): offerings at the crossroads shrines (a 5 s rite, then the shrine
+//     rests), temple rites (the rite rhythm game), the vow teachers;
 //   - vows (vows.js): arena shrines (stand 2 s: the vows you know, to make or change one, or to
 //     relight Vesta's lamp) and the HUD chip with the vow and its obligation during a fight.
 // Rules live in the pure modules; this file only draws and routes taps. Cheap: two instanced
@@ -19,11 +19,12 @@ import { TUNE } from './tuning.js'
 import { createStamina, stepStamina, dodge as spend, pace as staminaPace, runningNow } from './stamina.js'
 import * as SC from './shortcuts.js'
 import * as C from './courses.js'
-import { crossroads, offer, offerable, riteBlocked, riteData, riteDone, riteName, dailyDue } from './pietas.js'
+import { crossroads, temples, offer, offerable, resting, riteBlocked, riteData, riteStart, riteDone, riteXp, festival, dailyDue } from './pietas.js'
 import { vows, arenaShrines, teachers, teachBlocked, teach, current as liveVow, change as changeVow, make as makeVow, blocked as vowBlocked, cost as vowCost, hooks as vowHooks } from './vows.js'
 import { mapExtras } from './map.js'
 import { minigames } from './registry.js'
 import { items } from './game.js'
+import { text as ink2 } from './quests/text-ink2.js'
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -92,7 +93,7 @@ export function skillsStage(s, view, deps) {
 
   // ---- 3D markers: posts at shortcut ends and course starts, small altars at shrines and teachers.
   const posts = [...SC.shortcuts.flatMap((c) => SC.ends(c)), ...Object.values(C.courses).map((c) => c.start)]
-  const altars = [...arenaShrines.filter((q) => q.id !== 'pits'), ...crossroads, ...teachers] // the pits have hearth-view's shrine
+  const altars = [...arenaShrines.filter((q) => q.id !== 'pits'), ...crossroads, ...temples, ...teachers] // the pits have hearth-view's shrine
   const node = new T.Object3D()
   const postMesh = new T.InstancedMesh(new T.BoxGeometry(0.22, 2.4, 0.22), new T.MeshLambertMaterial({ color: 0xc98a3a }), posts.length)
   const altarMesh = new T.InstancedMesh(new T.BoxGeometry(0.9, 1, 0.7), new T.MeshLambertMaterial({ color: 0xd8c7a6 }), altars.length)
@@ -136,7 +137,7 @@ export function skillsStage(s, view, deps) {
         id: 'sc:' + c.id,
         type: 'shortcut',
         name: c.name,
-        sub: (locked ? 'Locked · ' + SC.requirement(c) : 'Shortcut · ' + c.saves) + ' · ' + c.text,
+        sub: locked ? 'Locked · ' + c.lockedText : 'Shortcut · ' + c.saves + ' · ' + c.text,
         x: mid.x,
         z: mid.z,
         locked,
@@ -149,7 +150,8 @@ export function skillsStage(s, view, deps) {
     }
     const training = [
       ...Object.values(C.courses).map((c) => ({ id: 'course:' + c.id, name: c.name, sub: c.sub + (C.best(s, c.id) ? ' · best ' + C.clock(C.best(s, c.id)) : '') + (C.blocked(s, c.id) ? ' · ' + C.blocked(s, c.id) : ''), ...c.start, act: 'm1 course ' + c.id })),
-      ...crossroads.map((q) => ({ id: 'lar:' + q.id, name: q.name, sub: q.sub + (q.rite ? ' · ' + riteName(q.rite) + ' rite' : ''), x: q.x, z: q.z, act: 'm1 goto lar:' + q.id })),
+      ...crossroads.map((q) => ({ id: 'lar:' + q.id, name: q.name, sub: q.sub + ' · offerings', x: q.x, z: q.z, act: 'm1 goto lar:' + q.id })),
+      ...temples.map((q) => ({ id: 'rite:' + q.id, name: q.name + ' · rite', sub: q.sub, x: q.x, z: q.z, act: 'm1 goto rite:' + q.id })),
       ...arenaShrines.map((q) => ({ id: 'ara:' + q.id, name: q.name, sub: q.sub + ' · stand 2 s to make a vow', x: q.x, z: q.z, act: 'm1 goto ara:' + q.id })),
       ...teachers.map((q) => ({ id: 'teach:' + q.id, name: q.name, sub: q.sub, x: q.x, z: q.z, act: 'm1 goto teach:' + q.id })),
     ]
@@ -164,6 +166,7 @@ export function skillsStage(s, view, deps) {
   const placeOf = (key) => {
     const [kind, id] = key.split(':')
     if (kind === 'lar') return crossroads.find((q) => q.id === id)
+    if (kind === 'rite') return temples.find((q) => q.id === id)
     if (kind === 'ara') return arenaShrines.find((q) => q.id === id)
     if (kind === 'teach') return teachers.find((q) => q.id === id)
     return null
@@ -227,8 +230,7 @@ export function skillsStage(s, view, deps) {
     p.z = v.z
     path.shift()
     if (tr.c) {
-      s.xp.Athletics = (s.xp.Athletics || 0) + TUNE.shortcuts.xp
-      s.athletics ??= {}
+      s.xp.Athletics = (s.xp.Athletics || 0) + SC.crossingXp(s, tr.c)
       save()
       hud?.()
     }
@@ -287,12 +289,26 @@ export function skillsStage(s, view, deps) {
     } else gateShow()
   }
 
-  // ---- Pietas at the crossroads and the teachers.
+  // ---- Pietas at the crossroads (a 5 s rite, then the offering), temple rites, the teachers.
+  let offering = null // { id, item, t0, at: {x, z} }
   function offerAt(id) {
     const k = offerable(s)[0]
     if (!skillOpen(s, 'Pietas')) return notify(lockedSkills.Pietas.note)
     if (!k) return notify('Bring a lamp, a honey cake, wine or oil to offer', 3200)
-    const r = offer(s, k)
+    const rest = resting(s, id)
+    if (rest) return notify('The Lares here have had their due · ' + rest + ' s', 2600)
+    offering = { id, item: k, t0: secs(), at: { x: p.x, z: p.z } }
+    sound?.([392])
+  }
+  function offeringFrame() {
+    if (!offering) return
+    if (dist(p, offering.at) > 1.5 || getPath().length) {
+      offering = null
+      return notify('The offering is interrupted')
+    }
+    if (secs() - offering.t0 < TUNE.pietas.offerSeconds) return
+    const r = offer(s, offering.item, offering.id)
+    offering = null
     notify(r || 'The Lares ignore you', 4200)
     if (r) {
       sound?.([440, 554])
@@ -302,13 +318,16 @@ export function skillsStage(s, view, deps) {
   }
   let halt = null
   function rite(id) {
-    const q = crossroads.find((x) => x.id === id)
-    const why = riteBlocked(s, q)
-    if (why) return notify(riteName(q?.rite) + ' · ' + why, 3200)
+    const q = temples.find((x) => x.id === id)
+    const why = riteBlocked(s)
+    if (!q || why) return notify('Temple rite · ' + why, 3200)
     const ext = minigames.rite
     if (!ext) return notify('The rite is not ready')
-    const st = ext.create({ level: level(s.xp.Pietas || 0), s, data: riteData(q) })
-    display('rite', riteName(q.rite) + ' · ' + q.name, '<div class="mgStage"></div><div class="actions">' + btn('Leave', 'close') + '</div>', 'mgPanel')
+    const used = riteStart(s)
+    const fest = festival(s.calendar || 0)
+    save()
+    const st = ext.create({ level: level(s.xp.Pietas || 0), s, data: riteData() })
+    display('rite', 'Rite · ' + q.name + (fest ? ' · ' + fest.name : ''), '<div class="mgStage"></div><div class="actions">' + btn('Leave', 'close') + '</div>', 'mgPanel')
     const mount = document.querySelector('#veil .mgStage') || document.querySelector('.mgStage')
     import(ext.ui).then((m) => {
       halt = m.play(st, {
@@ -317,11 +336,11 @@ export function skillsStage(s, view, deps) {
         onEnd(status) {
           halt?.()
           halt = null
-          const xp = riteDone(s, q, ext.result(st))
+          const xp = riteDone(s, ext.result(st))
           save()
           hud?.()
           close?.()
-          notify(riteName(q.rite) + (status === 'won' ? ' kept · +' : ' · the rhythm broke · +') + xp + ' Pietas XP', 4200)
+          notify((status === 'won' ? 'The rite is kept · ' : 'The rhythm broke · ') + (items[used]?.[0] || used) + ' offered · +' + xp + ' Pietas XP', 4200)
         },
       })
     })
@@ -418,7 +437,7 @@ export function skillsStage(s, view, deps) {
       left = Math.round(r.left) + 'px'
     if (box.style.top !== top) box.style.top = top
     if (box.style.left !== left) box.style.left = left
-    box.style.minWidth = Math.round(r.width) + 'px'
+    bar.style.width = Math.round(r.width) + 'px' // the stamina bar matches the health bar
   }
   function chips() {
     const k = stamina.value / stamina.max
@@ -457,6 +476,7 @@ export function skillsStage(s, view, deps) {
     const here = free && SC.at(p, 3.5)
     const course = free && !run && Object.values(C.courses).find((c) => dist(p, c.start) < 5)
     const lar = free && crossroads.find((q) => dist(p, q) < 3.5)
+    const temple = free && temples.find((q) => dist(p, q) < 4)
     const teacher = free && teachers.find((q) => dist(p, q) < 4)
     if (here) {
       const { c, from } = here
@@ -471,13 +491,29 @@ export function skillsStage(s, view, deps) {
     } else if (lar) {
       const k = offerable(s)[0]
       const open = skillOpen(s, 'Pietas')
-      const why = lar.rite ? riteBlocked(s, lar) : 'none'
-      key = 'lar ' + lar.id + ' ' + k + ' ' + open + ' ' + why + ' ' + dailyDue(s)
+      const rest = resting(s, lar.id)
+      const busy = offering?.id === lar.id
+      key = 'lar ' + lar.id + ' ' + k + ' ' + open + ' ' + rest + ' ' + busy + ' ' + dailyDue(s)
       html =
-        '<button class="' + (open && k ? 'go' : 'locked') + '" data-act="m1 offer ' + lar.id + '">' +
-        (!open ? 'The Lares · learn Pietas first' : k ? 'Offer ' + esc(items[k][0].toLowerCase()) + ' · +' + TUNE.pietas.offerings[k] * (dailyDue(s) ? TUNE.pietas.daily : 1) + ' Pietas' : 'Lares · bring a lamp or a cake') +
-        '</button>' +
-        (lar.rite && open ? '<button class="' + (why ? 'locked' : 'go') + '" data-act="m1 rite ' + lar.id + '">' + riteName(lar.rite) + ' rite' + (why ? ' · ' + esc(why) : '') + '</button>' : '')
+        '<button class="' + (open && k && !rest && !busy ? 'go' : 'locked') + '" data-act="m1 offer ' + lar.id + '">' +
+        (!open
+          ? 'The Lares · learn Pietas first'
+          : busy
+            ? 'Offering…'
+            : rest
+              ? 'The Lares are content · ' + rest + ' s'
+              : k
+                ? 'Offer ' + esc(items[k]?.[0]?.toLowerCase() || k) + ' · +' + TUNE.pietas.offerings[k] * (dailyDue(s) ? TUNE.pietas.daily : 1) + ' Pietas'
+                : 'Lares · bring a lamp or a cake') +
+        '</button>'
+    } else if (temple) {
+      const why = riteBlocked(s)
+      const fest = festival(s.calendar || 0)
+      key = 'rite ' + temple.id + ' ' + why + ' ' + !!fest
+      html =
+        '<button class="' + (why ? 'locked' : 'go') + '" data-act="m1 rite ' + temple.id + '">' +
+        (why ? 'Temple rite · ' + esc(why) : 'Hold a rite · +' + riteXp(level(s.xp.Pietas || 0), s.calendar || 0) + ' Pietas' + (fest ? ' · ' + fest.name : '')) +
+        '</button>'
     } else if (teacher) {
       const why = teachBlocked(s, teacher)
       key = 'teach ' + teacher.id + ' ' + why
@@ -507,9 +543,12 @@ export function skillsStage(s, view, deps) {
       p.lift = 0.9 * Math.sin((Math.PI * (0.55 - hop)) / 0.55)
       if (!hop) p.lift = 0
     }
+    const wasTired = stamina.tired
     stepStamina(stamina, { dt, lv: athletics(), running: wantRun && !tr, moving: moving && !tr })
+    if (stamina.tired !== wasTired) notify(ink2.athletics.stamina[stamina.tired ? 'low' : 'back'], 2200)
     shrineFrame(dt)
     courseFrame()
+    offeringFrame()
     if (frameNo % 6 === 0) {
       hudFrame()
       chips()

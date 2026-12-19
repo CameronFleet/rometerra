@@ -7,16 +7,20 @@
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
 import { done as questDone } from './quests.js'
+import { text } from './quests/text-ink2.js'
 
-// Placeholder lines until W2 writes one per shortcut (quests/text-ink2.js).
+// Ids as W1's docs/progression/shortcuts.csv; names and lines from W2 (quests/text-ink2.js
+// text.shortcuts: `line` when crossing it, `locked` on the map while it is shut).
+const T = text.shortcuts
+const row = (id, key, kind, athletics, saves, line, quests) => ({ id, key, kind, athletics, saves, line, ...(quests ? { quests } : {}), name: T[key].name, text: T[key].line, lockedText: T[key].locked })
 export const shortcuts = [
-  { id: 'velabrum-gap', name: 'Velabrum wall gap', kind: 'gap', athletics: 10, saves: 'Forum ↔ Forum Boarium', line: [[-71, 53], [-83, 88], [-95, 121]], text: 'A gap in the old wall, just wide enough for a thin man.' },
-  { id: 'subura-roofs-west', name: 'Subura roofs (west)', kind: 'roofs', athletics: 15, saves: 'Argiletum ↔ Subura centre', line: [[53, -90], [115, -50]], text: 'Over the tiles from the Argiletum, if the tiles hold.' },
-  { id: 'julia-scaffold', name: 'Basilica Julia scaffold', kind: 'scaffold', athletics: 18, saves: 'Across the Forum’s south side', line: [[-21, 33], [-15, 6]], text: 'Caesar’s new basilica is all poles and ropes. Up one side, down the other.' },
-  { id: 'tiber-swim', name: 'Swim the Tiber', kind: 'swim', athletics: 20, saves: 'Campus Martius ↔ Transtiberim', line: [[-460, 28], [-460, 61], [-460, 94]], text: 'Cold, brown and quicker than the bridges.' },
-  { id: 'aventine-stair', name: 'Aventine stair', kind: 'stair', athletics: 22, saves: 'Circus ↔ Aventine fire pit', line: [[-98, 272], [-140, 284], [-181, 295]], text: 'A stair cut in the cliff, steep enough to make a goat think twice.' },
-  { id: 'tarpeian-descent', name: 'Tarpeian descent', kind: 'rope', athletics: 25, quests: ['open-door'], saves: 'Capitol ↔ Forum Holitorium', line: [[-145, -28], [-168, -19], [-192, -10]], text: 'A rope down the rock they throw traitors from. Hold on.' },
-  { id: 'subura-roofs-east', name: 'Subura roofs (east)', kind: 'roofs', athletics: 30, saves: 'Subura ↔ Esquiline gate', line: [[238, -18], [400, -127], [560, -236]], text: 'The long way over the roofs, all the way to the gate.' },
+  row('velabrum-gap', 'velabrum', 'gap', 10, 'Forum ↔ Forum Boarium', [[-71, 53], [-83, 88], [-95, 121]]),
+  row('subura-roofs-west', 'suburaWest', 'roofs', 15, 'Argiletum ↔ Subura centre', [[53, -90], [115, -50]]),
+  row('basilica-scaffold', 'basilica', 'scaffold', 18, 'Across the Forum’s south side', [[-21, 33], [-15, 6]]),
+  row('swim-tiber', 'tiber', 'swim', 20, 'Campus Martius ↔ Transtiberim', [[-460, 28], [-460, 61], [-460, 94]]),
+  row('aventine-stair', 'aventine', 'stair', 22, 'Circus ↔ Aventine fire pit', [[-98, 272], [-140, 284], [-181, 295]]),
+  row('tarpeian-descent', 'tarpeian', 'rope', 25, 'Capitol ↔ Forum Holitorium', [[-145, -28], [-168, -19], [-192, -10]], ['open-door']),
+  row('subura-roofs-east', 'suburaEast', 'roofs', 30, 'Subura ↔ Esquiline gate', [[238, -18], [400, -127], [560, -236]]),
 ]
 export const byId = (id) => shortcuts.find((c) => c.id === id)
 // Quest names for the requirement text (only the ones shortcuts need).
@@ -97,6 +101,14 @@ export function plan(s, start, dest, walk, { only = null, metresPerSecond = 11, 
     saved: Math.round(baseLen - best.total),
     path: [...head, { x: best.b.x, z: best.b.z, via: best.c.id, from: best.from, line: best.line }, ...best.on],
   }
+}
+// Athletics XP for a crossing (W1): the first pays 10 x its level once, later ones 8. Marks it crossed.
+export function crossingXp(s, c) {
+  const a = (s.athletics ??= {})
+  const crossed = (a.crossed ??= [])
+  if (crossed.includes(c.id)) return TUNE.shortcuts.xp
+  crossed.push(c.id)
+  return TUNE.shortcuts.firstXpPerLevel * c.athletics
 }
 // The height of Lucius above the ground along a shortcut (u = 0..1), for the animation.
 export function lift(kind, u) {

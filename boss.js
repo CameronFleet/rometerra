@@ -156,7 +156,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
       ring: TUNE.vows.ring.cacus,
       centre: arena,
       weapon: s.kit.weapon,
-      onBreak: (id) => notify(vows[id].name + ' broken · the protection lapses', 3000),
+      onBreak: (id) => (notify(vows[id].name + ' broken · the protection lapses', 3000), save()),
     })
   }
   function vowEnd(won) {

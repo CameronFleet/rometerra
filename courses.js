@@ -1,9 +1,10 @@
 // M2 (W3): Athletics training courses (spec §7.3): a timed lap of the Circus Maximus round the
 // spina, and the Campus Martius course (a run, a hurdle to jump, a swim at the Tiber bathing
-// place, and back). Short and repeatable; XP by time against par (TUNE.courses), best times
+// place, round the Saepta, and back). Repeatable; XP per finish from W1 (TUNE.courses), best times
 // kept in s.athletics.best (seconds, one decimal). Pure: no DOM.
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
+import { isOpen } from './gates.js'
 
 // The Circus Maximus lies on a skew (world.js object 'circus', yaw -0.61): its long axis runs
 // north-west to south-east. Track points are (along, across) in its own frame.
@@ -24,16 +25,18 @@ export const courses = {
   campus: {
     id: 'campus',
     name: 'Campus Martius course',
-    sub: 'Athletics course · run, jump, swim',
-    start: { x: -280, z: -600 },
+    sub: 'Athletics course · run, jump the ditch, swim the bend, round the Saepta',
+    start: { x: -230, z: -560 },
     gates: [
-      { x: -340, z: -640 },
-      { x: -372, z: -658, jump: true }, // the hurdle
+      { x: -300, z: -640 },
+      { x: -372, z: -658, jump: true }, // the ditch
       // The bathing place: in at the bank, down the river, out downstream.
       { x: -400, z: -656, swim: [[-400, -656], [-422, -652], [-448, -612], [-432, -594]] },
-      { x: -400, z: -560 },
-      { x: -340, z: -556 },
-      { x: -280, z: -600 },
+      { x: -420, z: -500 },
+      { x: -330, z: -430 },
+      { x: -190, z: -360 }, // by the Saepta's pens
+      { x: -200, z: -460 },
+      { x: -230, z: -560 },
     ],
   },
 }
@@ -42,6 +45,7 @@ export const GATE = 4.5 // metres: close enough to a gate to pass it
 export function blocked(s, id) {
   const c = courses[id]
   if (!c) return 'No such course'
+  if (c.unlock && !isOpen(s, c.unlock)) return 'Learned in Water for Vesta'
   const lv = level(s.xp?.Athletics || 0)
   return lv < c.level ? 'Athletics ' + c.level : ''
 }
@@ -61,18 +65,17 @@ export function step(run, p, t) {
 }
 export const elapsed = (run, t) => Math.max(0, t - run.t0)
 export const best = (s, id) => s.athletics?.best?.[id] ?? null
-// XP for a finish in `secs`: par pays the course's xp; faster up to fast x, slower down to slow x.
-export function courseXp(id, secs, first = false) {
+// XP for a finish (W1): xp + perLevel a level above the course's level, +underPar when under par.
+export function courseXp(id, secs, lv = 1) {
   const c = courses[id]
-  const k = Math.max(TUNE.courses.slow, Math.min(TUNE.courses.fast, c.par / Math.max(1, secs)))
-  return Math.round(c.xp * k * (first ? TUNE.courses.firstClear : 1))
+  return c.xp + c.perLevel * Math.max(0, lv - c.level) + (secs < c.par ? TUNE.courses.underPar : 0)
 }
 // A finished run: pays XP, keeps the best. Returns { secs, xp, best, record, first }.
 export function finish(s, run, t) {
   const secs = Math.round(elapsed(run, t) * 10) / 10
   const prev = best(s, run.id)
   const first = prev === null
-  const xp = courseXp(run.id, secs, first)
+  const xp = courseXp(run.id, secs, level(s.xp.Athletics || 0))
   s.xp.Athletics = (s.xp.Athletics || 0) + xp
   const a = (s.athletics ??= {})
   const b = (a.best ??= {})
