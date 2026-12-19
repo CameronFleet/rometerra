@@ -75,8 +75,8 @@ function court({ box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, 
     box(x, 3.35, -d / 2 + 0.6, 1, 1, 0.17, ivory, 0.785)
     for (const i of [-1, 1]) {
       if (Math.abs(x) < 2.6) continue
-      cyl(x, 3.3, i * (d / 2 - 1), 0.32, 6.42, ivory)
-      cyl(x, 6.3, i * (d / 2 - 1), 0.56, 0.34, gold)
+      cyl(x, 3.41, i * (d / 2 - 1), 0.32, 6.66, ivory)
+      cyl(x, 6.56, i * (d / 2 - 1), 0.56, 0.34, gold)
       box(x, 0.14, i * d * 0.21, 1.1, 0.04, 1.1, ink, 0, 0.785)
     }
   }
