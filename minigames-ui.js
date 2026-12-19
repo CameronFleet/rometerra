@@ -53,10 +53,15 @@ function regions(st, w, h) {
   return r
 }
 
-export function play(st, { mount, sound = () => {}, onEnd }) {
+// `engine` (optional) lets another rules module reuse this panel, loop and
+// input plumbing: { tick, info, height(st, w), cap, maxHeight, regions(st, w, h),
+// draw(ctx, st, w, h, opts), end(st), hud(st) -> { score, note },
+// down(st, region, x, y, w, h, pointerId), move(st, x, y, w, h), up(st, pointerId),
+// key(st, key, isDown, repeat) }. Without it, the street events play as before.
+export function play(st, { mount, sound = () => {}, onEnd, engine: E = null }) {
   const still = () => document.body.classList.contains('still')
   const scale = () => ({ S: 0.9, L: 1.18 })[document.body.dataset.size] || 1
-  const meta = info[st.id]
+  const meta = (E ? E.info : info)[st.id]
   const touch = matchMedia('(pointer: coarse)').matches
   mount.innerHTML =
     '<div class="mgHud"><b class="mgScore"></b><span class="mgTimer"><i></i></span><b class="mgClock"></b></div>' +
@@ -89,7 +94,8 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
     const zoom = document.body.classList.contains('desk')
       ? parseFloat(getComputedStyle(document.body).getPropertyValue('--ui')) || 1
       : 1
-    const ch = Math.round(Math.min(cw * heights[st.id], (innerHeight * 0.36) / zoom, 300))
+    const ratio = E ? E.height(st, cw) : heights[st.id]
+    const ch = Math.round(Math.min(cw * ratio, (innerHeight * (E?.cap ?? 0.36)) / zoom, E?.maxHeight ?? 300))
     if (cw === w && ch === h) return
     w = cw
     h = ch
@@ -103,6 +109,22 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
   }
   const font = (px, bold = true) => (bold ? '600 ' : '') + Math.round(px * scale()) + 'px Cinzel, Georgia, serif'
   function hud() {
+    if (E) {
+      const timed = Number.isFinite(st.limit)
+      $bar.parentNode.hidden = $clock.hidden = !timed
+      if (timed) {
+        const left = Math.max(0, st.time)
+        $bar.style.width = (100 * left) / st.limit + '%'
+        $bar.classList.toggle('low', left < 6)
+        const clock = Math.ceil(left) + ' s'
+        if ($clock.textContent !== clock) $clock.textContent = clock
+      }
+      const { score, note } = E.hud(st)
+      if ($score.textContent !== score) $score.textContent = score
+      if (note && note !== lastNote) $note.textContent = note
+      lastNote = note || lastNote
+      return
+    }
     const left = Math.max(0, st.time)
     $bar.style.width = (100 * left) / st.limit + '%'
     $bar.classList.toggle('low', left < 6)
@@ -127,10 +149,11 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
     if (gone()) return stop()
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
-    tick(st, dt)
+    ;(E ? E.tick : tick)(st, dt)
     feedback()
     size()
-    draw(ctx, st, w, h, { still: still(), font, keyed, now })
+    if (E) canvas.regions = E.regions(st, w, h)
+    draw(ctx, st, w, h, { still: still(), font, keyed, now }, E)
     hud()
     if (st.status !== 'play' && !ended) {
       ended = true
@@ -155,6 +178,7 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
     keyed = false
     const [x, y] = local(e)
     const r = hitRegion(x, y)
+    if (E) return E.down(st, r, x, y, w, h, e.pointerId)
     switch (st.id) {
       case 'modius':
         return input(st, 'press')
@@ -185,11 +209,13 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
     else input(st, kind)
   }
   function move(e) {
+    if (E) return e.buttons && st.status === 'play' && E.move?.(st, ...local(e), w, h)
     if (st.id !== 'anseres' || !e.buttons) return
     const [x, y] = local(e)
     input(st, 'target', (x / w) * W, y / h)
   }
-  function up() {
+  function up(e) {
+    if (E) return st.status === 'play' && E.up?.(st, e.pointerId)
     if (st.id === 'modius') input(st, 'release')
   }
   const dirs = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] }
@@ -205,6 +231,7 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
     if (st.status !== 'play') return
     const isDown = e.type === 'keydown'
     keyed = true
+    if (E) return E.key?.(st, k, isDown, e.repeat)
     if (st.id === 'anseres' && dirs[k]) {
       isDown ? held.add(k) : held.delete(k)
       const v = [...held].reduce((a, j) => [a[0] + dirs[j][0], a[1] + dirs[j][1]], [0, 0])
@@ -265,18 +292,18 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
 }
 
 // Drawing ------------------------------------------------------------
-function rr(ctx, x, y, w, h, r) {
+export function rr(ctx, x, y, w, h, r) {
   ctx.beginPath()
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h)
 }
-function text(ctx, s, x, y, font, color = ivory, align = 'center') {
+export function text(ctx, s, x, y, font, color = ivory, align = 'center') {
   ctx.font = font
   ctx.fillStyle = color
   ctx.textAlign = align
   ctx.textBaseline = 'middle'
   ctx.fillText(s, x, y)
 }
-function person(ctx, x, y, s, tunic, arm) {
+export function person(ctx, x, y, s, tunic, arm) {
   // arm: 'down' | 'bid' | 'wave' | 'scratch'
   ctx.lineCap = 'round'
   ctx.fillStyle = tunic
@@ -322,18 +349,20 @@ function goose(ctx, x, y, s, flip, t) {
   ctx.lineTo(x + 12 * s * flip, y - 10 * s)
   ctx.fill()
 }
-function draw(ctx, st, w, h, { still, font, keyed, now }) {
+function draw(ctx, st, w, h, { still, font, keyed, now }, E) {
   const t = still ? 0 : now / 1000
   ctx.clearRect(0, 0, w, h)
   rr(ctx, 0, 0, w, h, 14)
   ctx.fillStyle = '#1b2a33'
   ctx.fill()
-  ;({ modius: drawModius, auctio: drawAuctio, cipher: drawCipher, fur: drawFur, ignis: drawIgnis, tibia: drawTibia, anseres: drawAnseres, libra: drawLibra })[st.id](ctx, st, w, h, { t, font, keyed, still })
+  const fn = E ? E.draw : { modius: drawModius, auctio: drawAuctio, cipher: drawCipher, fur: drawFur, ignis: drawIgnis, tibia: drawTibia, anseres: drawAnseres, libra: drawLibra }[st.id]
+  fn(ctx, st, w, h, { t, font, keyed, still, now })
   if (st.status !== 'play') {
     ctx.fillStyle = '#101b22b8'
     rr(ctx, 0, 0, w, h, 14)
     ctx.fill()
-    text(ctx, st.status === 'won' ? 'Done!' : st.reason === 'time' ? 'Time’s up' : 'Not this time', w / 2, h / 2, font(24), st.status === 'won' ? gold : ivory)
+    const end = E?.end?.(st) || (st.status === 'won' ? 'Done!' : st.reason === 'time' ? 'Time’s up' : 'Not this time')
+    text(ctx, end, w / 2, h / 2, font(24), st.status === 'won' ? gold : ivory)
   }
 }
 function drawModius(ctx, st, w, h, { t, font }) {
