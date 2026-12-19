@@ -64,7 +64,7 @@ export const propFootprints = (() => {
     fu = P('fuller-house'),
     sh = P('pits-shrine')
   if (aug) out.tent = frame(aug.x, aug.z, 0.35)(0, -2, 2.2, 1.8) // the augur's tabernaculum
-  if (co) out.coops = frame(co.x, co.z, 0)(-0.1, -2.2, 4.7, 1.1) // two cages and Zoilus's basket
+  if (co) out.coops = frame(co.x, co.z, 0)(-0.1, -2.2, 5, 1.3) // two cages and Zoilus's basket
   out.stall = frame(-88, -44, 0.9)(0, -0.1, 1.9, 1.1) // Cominia's barley stall
   if (fu) {
     const F = frame(fu.x - 4.6, fu.z + 0.8, Math.PI / 2)
@@ -72,7 +72,7 @@ export const propFootprints = (() => {
     out.vat1 = F(-2.4, 3.2, 1.2, 1.2)
     out.vat2 = F(-1.1, 3.4, 1.1, 1.1)
   }
-  if (sh) out.shrine = frame(sh.x + 1.3, sh.z - 1.3, -Math.PI / 4)(0, 0, 1.8, 1.4)
+  if (sh) out.shrine = frame(sh.x + 1.3, sh.z - 1.3, -0.36)(0, 0, 2.1, 1.6)
   return out
 })()
 export const blocked = Object.fromEntries(Object.entries(propFootprints).map(([k, f]) => [k, blockProp(...f)]))
