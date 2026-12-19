@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { saveKey } from '../game.js'
+import { guideOff } from './guide-off.js'
 // Loaded softly so the perf tour (tests/m1-perf.js) can also run on a pre-M1 checkout (main).
 const { quests: registry } = await import('../quests/index.js').catch(() => ({ quests: {} }))
 const { FW } = await import('../slice-games.js').catch(() => ({ FW: 1 }))
@@ -65,6 +66,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
   const phone = size === 'iphone'
   const opts = { ...(phone ? { ...env.devices['iPhone 13'], ...sizes.iphone } : sizes.desktop), ...(context || {}) }
   const page = given || (await env.browser.newPage(opts))
+  await page.addInitScript(guideOff) // guide.js: no first-time cards in scripted play
   const errors = []
   const consoleErrors = []
   page.on('pageerror', (e) => errors.push(e.message))

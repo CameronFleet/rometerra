@@ -80,6 +80,14 @@ export function score(s) {
       note(f * 6, 0.19, 0.42, 'air', 0, 150)
       return
     }
+    if (notes === 'bark') {
+      // Otto: two short, happy woofs.
+      for (const [d, f] of [[0, 520], [0.17, 610]]) {
+        note(f, 0.11, 0.16, 'sawtooth', d, f * 0.45, 0.008)
+        note(f * 2.2, 0.08, 0.1, 'air', d, f)
+      }
+      return
+    }
     if (notes === 'miss') {
       note(570, 0.29, 0.23, 'air', 0, 1940, 0.085)
       return

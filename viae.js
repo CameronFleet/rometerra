@@ -8,71 +8,14 @@
 // metres along it) or, for two short streets the plate does not print, along
 // open ground we checked is walkable. Where the plate's name is later than
 // 49 BC the label uses the Republican name and the note says so.
-import { roadNames, roads, servian, regionAt, gates, gateNames, gateLabels, SERVIAN_GATES } from './geography.js'
-import { walkable } from './world.js'
+import { servian, regionAt, gates, gateNames, gateLabels, SERVIAN_GATES } from './geography.js'
+import { walkable, streets } from './world.js'
+import { CLASSES, HEIGHT } from './streetplan.js'
+export { CLASSES, HEIGHT }
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 
-// Widths in metres. carriage = the paved roadway (silex), side = raised
-// footway (crepido) in town or a gravel verge (glarea) in the country,
-// kerb = the kerbstones (margines) between them.
-export const CLASSES = {
-  artery: { carriage: 6.4, side: 2.3, kerb: 0.35, urban: true }, // main streets: Via Sacra, Via Lata, Argiletum...
-  street: { carriage: 4.6, side: 1.5, kerb: 0.3, urban: true }, // ordinary vici and clivi
-  lane: { carriage: 3, side: 0.9, kerb: 0.25, urban: true }, // narrow semitae and back lanes
-  via: { carriage: 4.4, side: 2.8, kerb: 0.4, urban: false }, // consular roads beyond the built city
-}
-// Heights (m) of the paving above the ground. People and props standing on a
-// footway are lifted by `lift()` so their feet are on the slabs.
-export const HEIGHT = { crown: 0.05, kerb: 0.17, side: 0.14 }
-
-// [key, route on the plate | points, from m, to m, Latin name, English, class, kind, fact id]
-// `null` names mean the stretch is paved but has no name we can source.
-const SPEC = [
-  ['via-sacra', 'Via Sacra', 0, Infinity, 'Sacra Via', 'the Sacred Way', 'artery'],
-  ['via-flaminia-urbs', 'Via Flaminia / Lata', 140, Infinity, 'Via Flaminia', 'across the Campus Martius (later “Via Lata”)', 'artery'],
-  ['via-flaminia', 'Via Flaminia / Lata', 0, 140, 'Via Flaminia', 'the Flaminian Way, to Ariminum', 'via'],
-  ['argiletum', 'Argiletum', 0, Infinity, 'Argiletum', 'from the Subura into the Forum', 'artery'],
-  ['vicus-tuscus', 'Vicus Tuscus', 0, Infinity, 'Vicus Tuscus', 'the Etruscan Street', 'artery'],
-  ['vicus-iugarius', 'Vicus Iugarius', 0, Infinity, 'Vicus Iugarius', 'the street of Juno Juga', 'street'],
-  ['subura', 'Subura', 0, 140, 'Subura', 'the street through the Subura', 'artery'],
-  ['clivus-suburanus', 'Subura', 140, Infinity, 'Clivus Suburanus', 'the Subura slope, to the Esquiline gate', 'street'],
-  ['alta-semita', 'Nomentana', 30, 690, 'Alta Semita', 'the High Path along the Quirinal', 'street'],
-  ['via-nomentana', 'Nomentana', 690, Infinity, 'Via Nomentana', 'the road to Nomentum', 'via'],
-  ['via-nomentana-in', 'Nomentana', 0, 30, null, null, 'street'],
-  ['via-salaria', 'Salaria', 0, Infinity, 'Via Salaria', 'the Salt Road', 'via'],
-  ['vicus-longus', 'Vicus Longus', 0, 702, 'Vicus Longus', 'the Long Street', 'street'],
-  ['vicus-longus-out', 'Vicus Longus', 702, Infinity, null, null, 'via'],
-  ['vicus-patricius', 'Vicus Patricius', 0, Infinity, 'Vicus Patricius', 'the Patricians’ Street', 'street'],
-  ['via-tiburtina-in', 'Tiburtina', 0, 326, null, null, 'street'],
-  ['via-tiburtina', 'Tiburtina', 326, Infinity, 'Via Tiburtina', 'the road to Tibur', 'via'],
-  ['via-praenestina', 'Praenestina', 0, Infinity, 'Via Praenestina', 'the road to Praeneste', 'via'],
-  ['via-praenestina-2', 'Praenestina vetus', 0, Infinity, 'Via Praenestina', 'the road to Praeneste', 'via'],
-  ['via-labicana-in', 'Labicana', 0, 380, null, null, 'street'],
-  ['via-labicana', 'Labicana', 380, Infinity, 'Via Labicana', 'the road to Labici', 'via'],
-  ['via-appia-in', 'Appia', 0, 90, 'Via Appia', 'the Appian Way', 'artery'],
-  ['via-appia', 'Appia', 90, Infinity, 'Via Appia', 'the Appian Way, queen of roads', 'via'],
-  ['via-latina', 'Latina', 0, Infinity, 'Via Latina', 'the Latin Way', 'via'],
-  ['via-ardeatina', 'Ardeatina', 0, Infinity, 'Via Ardeatina', 'the road to Ardea', 'via'],
-  ['via-ostiensis', 'Ostiensis', 0, Infinity, 'Via Ostiensis', 'the road to Ostia', 'via'],
-  ['via-aurelia', 'Aurelia', 0, Infinity, 'Via Aurelia', 'the Aurelian Way, up the coast', 'via'],
-  ['via-aurelia-2', 'Aurelia vetus', 0, Infinity, 'Via Aurelia', 'the Aurelian Way, up the coast', 'via'],
-  ['via-campana', 'Portuensis', 0, Infinity, 'Via Campana', 'the salt-flats road (later Via Portuensis)', 'via'],
-  ['via-triumphalis', 'Triumphalis', 0, Infinity, null, null, 'via'],
-  ['via-pinciana', 'Pinciana', 0, Infinity, null, null, 'via'],
-  ['via-aurelia-nova', 'Aurelia nova', 0, Infinity, null, null, 'via'],
-  ['via-asinaria', 'Asinaria', 0, Infinity, null, null, 'via'],
-  ['clivus-scauri', 'Clivus Scauri', 0, 369, 'Clivus Scauri', 'the Scaurus slope, up the Caelian', 'street'],
-  ['clivus-scauri-out', 'Clivus Scauri', 369, Infinity, null, null, 'via'],
-  ['vicus-capitis-africae', 'Vicus Capitis Africae', 0, Infinity, null, null, 'lane'],
-  ['vicus-pallacinae', 'Vicus Pallacinae', 0, Infinity, 'Vicus Pallacinae', 'the Pallacina street', 'street'],
-  ['vicus-tiberinus', 'Vicus Tiberinus', 0, Infinity, null, null, 'street'],
-  ['vicus-trans-tiberim', 'Vicus Trans Tiberim', 0, Infinity, null, null, 'lane'],
-  ['vicus-portae', 'Vicus Portae', 0, Infinity, null, null, 'street'],
-  ['clivus-publicius', 'Clivus Publicius', 0, Infinity, 'Clivus Publicius', 'the Publician slope, up the Aventine', 'street'],
-  // Not printed on the plate: laid on open ground (tests/viae.test.js checks it is walkable).
-  ['clivus-capitolinus', [[-46, -36], [-62, -36], [-80, -30], [-100, -26], [-112, -22]], 0, Infinity, 'Clivus Capitolinus', 'the Capitol slope', 'street'],
-  ['via-nova', [[70, 40], [40, 52], [10, 58], [-20, 66], [-50, 76]], 0, Infinity, 'Nova Via', 'the New Street under the Palatine', 'lane'],
-]
+// The sections (key, plate route, names, class) and their lines are in streetplan.js; world.js reroutes
+// them round the landmarks (M2-W11) before the houses are placed along them.
 
 // One short sourced fact per named street, shown the first time Lucius walks
 // it. Each ends with the source's short title; full references in docs/ROADS.md.
@@ -124,28 +67,7 @@ export const SERVIAN_GATE = {
   'via-campana': 'Porta Flumentana',
 }
 
-function slice(pts, from, to) {
-  const out = []
-  let s = 0
-  for (let i = 1; i < pts.length; i++) {
-    const [x, z] = pts[i - 1],
-      [X, Z] = pts[i],
-      l = Math.hypot(X - x, Z - z)
-    const a = Math.max(from, s),
-      b = Math.min(to, s + l)
-    if (b > a) {
-      const p = (t) => [x + ((X - x) * (t - s)) / l, z + ((Z - z) * (t - s)) / l]
-      if (!out.length) out.push(p(a))
-      out.push(p(b))
-    }
-    s += l
-  }
-  return out
-}
-export const viae = SPEC.map(([key, route, from, to, name, english, cls, extra]) => {
-  const source = typeof route === 'string' ? roads[roadNames.indexOf(route)] : route
-  if (!source) throw new Error('unknown route ' + route)
-  const pts = slice(source, from, to)
+export const viae = streets.map(({ key, route, name, english, cls, pts, extra }) => {
   const c = CLASSES[cls]
   const segs = []
   let len = 0
@@ -159,7 +81,7 @@ export const viae = SPEC.map(([key, route, from, to, name, english, cls, extra])
   }
   return {
     key,
-    route: typeof route === 'string' ? route : null,
+    route,
     name,
     english,
     cls,

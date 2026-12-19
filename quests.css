@@ -1,8 +1,10 @@
 /* M1: quests, Commentarii, Papers, the Fasti strip and locked skills. */
 #fasti {
+  /* Bottom corner, clear of the profile, the multiplayer badge and the chat (questlog round):
+     phones bottom-right above the quest strip, desktop bottom-left (body.desk below). */
   position: fixed;
-  top: calc(var(--top) + 90px);
-  left: 19px;
+  right: 12px;
+  bottom: calc(var(--safe) + 146px);
   z-index: 3;
   padding: 2px 9px 3px;
   border-radius: 9px;
@@ -12,6 +14,7 @@
   color: #ffe9c9;
   pointer-events: none;
   max-width: 176px;
+  text-align: right;
 }
 #fasti b {
   display: block;
@@ -35,11 +38,14 @@ body.flying #fasti,
   display: none;
 }
 .duel #fasti {
-  top: calc(var(--top) + 96px);
+  display: none;
 }
 body.desk #fasti {
-  top: calc(var(--top) + 96px * var(--ui, 1));
-  font-size: calc(11px * var(--ui, 1));
+  zoom: var(--ui);
+  right: auto;
+  left: 16px;
+  bottom: 16px;
+  text-align: left;
 }
 #questCard {
   position: fixed;
@@ -413,4 +419,326 @@ body.flying > #cutscene {
   content: 'The Knot · ';
   color: #e2a64a;
   font-weight: bold;
+}
+/* ---- Questlog round: the quest list and log (OSRS quest-helper style) ---------------- */
+:root {
+  --q-green: #6fd37c;
+  --q-yellow: #f2cc55;
+  --q-red: #f0705f;
+}
+#questNow {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 46px;
+  margin-right: 2px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  color: var(--q-yellow);
+  background: #f2cc5514;
+  border: 1px solid #f2cc5555;
+}
+#questNow[hidden] {
+  display: none;
+}
+#questNow svg {
+  width: 24px;
+  height: 24px;
+}
+.qOpen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 4px;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+.qOpen > div {
+  flex: 1;
+  min-width: 0;
+}
+.qOpen .chev {
+  font-size: 22px;
+  opacity: 0.5;
+}
+.qRow.ql {
+  padding: 2px 0;
+}
+.qRow.ql.locked,
+.qRow.ql.done {
+  opacity: 1;
+}
+.qRow.ql .action {
+  min-height: 44px;
+}
+.qIcon {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 16px/1 system-ui;
+  font-style: normal;
+  border: 2px solid currentColor;
+}
+.qRow.green b,
+.qLog.green h2,
+.green > .qIcon,
+.qLog.green .qIcon,
+.qKey .green {
+  color: var(--q-green);
+}
+.qRow.yellow b,
+.qLog.yellow h2,
+.qLog.yellow .qIcon,
+.yellow > .qIcon,
+.qKey .yellow {
+  color: var(--q-yellow);
+}
+.qRow.red b,
+.qLog.red h2,
+.qLog.red .qIcon,
+.red > .qIcon,
+.qKey .red {
+  color: var(--q-red);
+}
+.qRow.ql .qIcon {
+  color: inherit;
+}
+.qRow.ql.green .qIcon {
+  color: var(--q-green);
+}
+.qRow.ql.yellow .qIcon {
+  color: var(--q-yellow);
+}
+.qRow.ql.red .qIcon {
+  color: var(--q-red);
+}
+.qRow.ql.locked .qIcon {
+  border-style: dashed;
+}
+.qRow.ql.locked b {
+  opacity: 0.75;
+}
+.qRow.ql.green {
+  opacity: 0.85;
+}
+.nextBest .qOpen {
+  display: block;
+  padding: 0;
+  min-height: 0;
+}
+.nextBest .qOpen b {
+  display: block;
+  font-size: 16px;
+}
+.qNextLine {
+  display: block;
+  font-size: 13px;
+  color: #ffecd7;
+  margin-top: 2px;
+}
+.qTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+.qTools small {
+  color: #ffecd7cc;
+}
+.qHide {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: #ffddb30d;
+  border: 1px solid #ffdcac40;
+  color: #ffecd7;
+}
+.qHide.on {
+  background: #ffcf8a33;
+  border-color: #ffd396aa;
+  color: #fff;
+}
+.qKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11.5px;
+  margin-bottom: 2px;
+}
+.qKey i {
+  font-style: normal;
+}
+.qHidden {
+  display: block;
+  margin-top: 8px;
+  color: #ffecd7aa;
+}
+#otherWork {
+  margin-top: 14px;
+  border-top: 1px solid #ffffff1f;
+  padding-top: 8px;
+}
+#otherWork > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 650;
+}
+.qBack {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #ffddb30d;
+  border: 1px solid #ffdcac29;
+  color: #ffecd7;
+  font-size: 14px;
+}
+.qLog .qHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+}
+.qLog .qHead h2 {
+  margin: 0;
+}
+.qLog .qHead small {
+  display: block;
+  color: #ffecd7cc;
+}
+.qLog h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  color: var(--gold);
+}
+.qVerdict {
+  margin: 6px 0;
+  font-weight: 650;
+}
+.reqs,
+.qSteps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.reqs li,
+.qSteps li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid #ffffff10;
+}
+.reqs li i,
+.qSteps li i {
+  flex: 0 0 18px;
+  font-style: normal;
+  font-weight: 700;
+  text-align: center;
+}
+.reqs li.ok i {
+  color: var(--q-green);
+}
+.reqs li.no i {
+  color: var(--q-red);
+}
+.reqs.soft li {
+  opacity: 0.85;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.qSteps li.done {
+  opacity: 0.6;
+}
+.qSteps li.done i {
+  color: var(--q-green);
+}
+.qSteps li.current {
+  background: #f2cc5522;
+  border-radius: 8px;
+  padding: 6px;
+  font-weight: 650;
+}
+.qSteps li.current i {
+  color: var(--q-yellow);
+}
+.qSteps li.todo {
+  opacity: 0.55;
+}
+.qNext {
+  margin: 8px 0 4px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f2cc551f;
+  border: 1px solid #f2cc5566;
+  font-size: 15px;
+}
+.qNext small {
+  display: block;
+  margin-top: 2px;
+  color: #ffecd7cc;
+}
+.qWhere {
+  margin: 2px 0 6px;
+}
+.qLog .action,
+.nextBest .action {
+  min-height: 44px;
+}
+#devQuests {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px dashed #f0705f88;
+  border-radius: 12px;
+}
+#devQuests > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--q-red);
+  cursor: pointer;
+}
+.devRow {
+  padding: 6px 0;
+  border-bottom: 1px solid #ffffff14;
+}
+.devRow small {
+  display: block;
+  color: #ffecd7cc;
+}
+.devRow .action {
+  min-height: 44px;
+}
+.devJump select {
+  min-height: 44px;
+  min-width: 64px;
+  font-size: 15px;
+}
+.devWarn {
+  color: var(--q-red);
+  font-weight: 650;
+}
+.nextBest .qOpen .qNextLine b {
+  display: inline;
+  font-size: inherit;
 }

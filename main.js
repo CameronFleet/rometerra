@@ -991,7 +991,7 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) }) // M2 hook: vows at arena shrines too; amends at temples
+const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
@@ -1188,6 +1188,28 @@ function mapAct(a, k) {
       cityMap.focus(e.key)
       mapCard(e)
       mapSync()
+    }
+    return true
+  }
+  // M1 hook: a quest log's "Show on map": open the map on the step's pin (its site, the
+  // current objective or a quest-place pin), else a pin dropped at the place.
+  if (a === 'questpin') {
+    if (page !== 'Map') menu('Map')
+    const list = cityMap?.list || []
+    const at = k
+    const near = (e) => Math.hypot(e.x - at.x, e.z - at.z) < 3
+    let e = list.find((q) => q.key === 'goal' && near(q)) || list.find((q) => at.id && (q.n?.id === at.id || q.key === 'go:' + at.id) && near(q)) || list.find((q) => q.f === 'quest' && near(q))
+    if (!e) {
+      const pin = mapExtras.find((x) => x.id === 'm1:show') || (mapExtras.push({ id: 'm1:show', type: 'quest' }), mapExtras.at(-1))
+      Object.assign(pin, { name: at.name, sub: at.sub || 'Quest step', x: at.x, z: at.z })
+      cityMap?.refresh()
+      e = cityMap?.list.find((q) => q.key === 'extra:m1:show')
+    }
+    if (e && cityMap) {
+      mapOn.add(e.f)
+      mapSync()
+      cityMap.focus(e.key)
+      mapCard(e)
     }
     return true
   }
@@ -1596,6 +1618,7 @@ function menu(name, auto = false) {
         btn('Skill editor', 'levels') +
         btn('Street events', 'eventTest') +
         '</div></details>' +
+        m1.devPanel() + // M1 hook: Testing · quests (only with ?dev=1)
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
         '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. The map’s Minor sites filter lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Online, rivals are shared with other citizens, those outside the walls (and the Subura after dark) attack on sight, and Cacus, a fire-breathing giant, rises in his pit below the Aventine every 30 minutes. Don’t wait: tap his card at the altar to offer flame and he wakes in a few seconds, alone or with friends (a second offering wakes him at once, and he grows stronger for each fighter). Offline you can still fight him alone (Map → Boss arena). Step out of the red rings he paints on the ground. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
         (storage
@@ -2693,6 +2716,7 @@ canvas.onpointerup = (e) => {
         if (z > 0 && z < 1 && distance(p, q) < 18 && Math.hypot(e.clientX - x, e.clientY - y) < 22)
           return act('pickup ' + q.id)
       }
+    if (view.otto.tap(e.clientX, e.clientY)) return sound('bark') // M1 hook: pet Otto
     if (boss.pick(e.clientX, e.clientY)) return
     if (patrol.pick(e.clientX, e.clientY)) return
     let target = view.pick(e.clientX, e.clientY)

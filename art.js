@@ -5,7 +5,7 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
-import { objects, sites, walkable, venues, zones, shopAt } from './world.js'
+import { objects, sites, walkable, venues, zones, shopAt, nearStreet } from './world.js'
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
@@ -132,8 +132,10 @@ export function purse(scene) {
   pouch.castShadow = false
   return stand(pouch)
 }
-export function spot(group, x, z, w, d) {
+export function spot(group, x, z, w, d, yaw = 0) {
   const m = new T.Mesh(plane, spotMat)
+  m.rotation.order = 'YXZ'
+  m.rotation.y = yaw
   m.rotation.x = -pi / 2
   m.scale.set(w, d, 1)
   m.position.set(x, 0.054, z)
@@ -1654,6 +1656,7 @@ function taberna(g, shop, scene, cut, picks) {
   const tint = accent ?? (temple ? wine : inn ? brick : flats ? 0x37636a : 0x325666)
   const front = new T.Group()
   front.position.copy(g.position)
+  front.rotation.y = g.rotation.y
   scene.add(front)
   // Street facade, awning and living quarters lift away at the threshold.
   for (const side of [-1, 1]) {
@@ -1727,6 +1730,7 @@ function taberna(g, shop, scene, cut, picks) {
   const mesh = batch(front)
   mesh.userData.shop = shop
   picks.push(mesh)
+  const yaw = shop.yaw || 0
   cut.push({
     g: front,
     k: 'taberna',
@@ -1736,8 +1740,9 @@ function taberna(g, shop, scene, cut, picks) {
     z,
     w,
     d,
+    yaw,
     h: base + 3 + floors * 3.86,
-    shade: spot(scene, x, z + d / 2, w, 1),
+    shade: spot(scene, x + Math.sin(yaw) * (d / 2), z + Math.cos(yaw) * (d / 2), w, 1, yaw),
   })
   for (const side of [-1, 1]) {
     box((side * w) / 2, 2.4, 0, 0.48, 4.8, d, stone)
@@ -1818,7 +1823,7 @@ function taberna(g, shop, scene, cut, picks) {
   }
   rear.userData.shop = shop
   picks.push(rear)
-  cut.push({ g, k: 'taberna', x, z, w, d, h: 5, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
+  cut.push({ g, k: 'taberna', x, z, w, d, yaw, h: 5, mesh: rear, shade: spot(scene, x, z, w, d, yaw), shell: true })
 }
 // Bronze dedicants, painted cult statues and gilded figures against the sky.
 function statue(x, y, z, h, c = 0x458171) {
@@ -2403,13 +2408,14 @@ export function city(scene) {
   for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28
     for (let x of [-36, -24, 12, 34]) {
+      if (nearStreet(x, z, 3.2)) continue // M2-W11: no bed under a street
       box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
       for (let i = -3; i <= 3; i++) {
         rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
         rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
       }
     }
-    box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
+    if (!nearStreet(-31, z, 1.5)) box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
   }
   batch(scene)
   // Keep mooring ropes and noticeboards independent of the ground batch
@@ -2472,6 +2478,9 @@ export function city(scene) {
     g.position.set(x, 0, z)
     scene.add(g)
     if (o.shop) {
+      // M2-W11: each house is turned to face its street.
+      const yaw = o.shop.yaw || 0
+      g.rotation.y = yaw
       const id = [o.shop.name, w, d, x > 57 && z < 42].join()
       // Reuse identical architecture without sharing ownership, picks or door fade.
       if (shopsCache.has(id)) {
@@ -2479,6 +2488,7 @@ export function city(scene) {
         for (const a of shopsCache.get(id)) {
           const part = a.g.clone()
           part.position.set(x, 0, z)
+          part.rotation.y = yaw
           const mesh = part.children[a.g.children.indexOf(a.mesh)]
           mesh.userData.shop = o.shop
           for (const m of part.children)
@@ -2488,7 +2498,8 @@ export function city(scene) {
             }
           scene.add(part)
           picks.push(mesh)
-          cut.push({ ...a, x, z, g: part, mesh, shade: spot(scene, x, z, w, a.door ? 1 : d) })
+          const at = a.door ? d / 2 : 0
+          cut.push({ ...a, x, z, yaw, g: part, mesh, shade: spot(scene, x + Math.sin(yaw) * at, z + Math.cos(yaw) * at, w, a.door ? 1 : d, yaw) })
           if (a.shell)
             for (const m of part.children)
               if (m.userData.person) {
@@ -2535,13 +2546,13 @@ export function city(scene) {
     } else if (s) pickable(k, g, w + 0.3, h, d + 0.3)
 
     if (mesh) {
-      const shade = spot(scene, x, z, o.width * 1.52 + 1, o.depth * 1.52 + 1)
+      const shade = spot(scene, x, z, o.width * 1.52 + 1, o.depth * 1.52 + 1, o.yaw || 0)
       if (s) {
         mesh.material = material.clone()
         mesh.material.transparent = true
         mesh.material.forceSinglePass = true
       }
-      cut.push({ g, mesh, shade, x, z, w: o.width, d: o.depth, h, k })
+      cut.push({ g, mesh, shade, x, z, w: o.width, d: o.depth, yaw: o.yaw || 0, h, k })
     }
   }
   for (const zone of zones) {

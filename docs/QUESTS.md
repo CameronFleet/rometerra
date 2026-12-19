@@ -17,6 +17,8 @@ runner stage `quests-view.js` and the CSS in `quests.css`. Tests: `tests/m1-core
 | `quests/example.js` | A two-quest example used only by tests (every step type). Not registered or shipped. |
 | `registry.js` | Registries other packages fill: `registerMinigame`, `registerBoss`, `registerPlace`, `registerPaper` and the maps `minigames`, `bosses`, `places`, `papers`. |
 | `quests-view.js` | The runner stage, Journal tabs, Papers reader, vows UI and the Fasti strip. |
+| `quest-status.js` | The Journal's quest list and quest log: statuses, colours, requirements, steps (pure). |
+| `dev-tools.js` | Settings → Testing · quests (`?dev=1`): complete, jump, skip to, reset (pure). |
 | `vows.js` | Vows (spec §8.3). |
 | `gear.js` | Gear tiers 0–6 and level requirements (spec §8.2). |
 | `city-mood.js` | `cityMood(s)` and helpers. |
@@ -235,17 +237,45 @@ hook as a second card.
 
 ## Journal
 
-Tabs over the existing quest journal: **Quests** (next best quest; every registered quest by series
-with tier, date and what is missing, locked ones greyed; then the existing storylines), **Commentarii**
-(closing lines of finished quests as dated diary pages; recollections marked "written out of order"),
-**Papers** (s.papers; tap to read), **Standing** (Dignitas, reputation, city mood note, vows with
-Favour; make or amend a vow when standing at a temple).
+Tabs over the existing quest journal: **Quests** (the default), **Commentarii** (closing lines of finished
+quests as dated diary pages; recollections marked "written out of order"), **Papers** (s.papers; tap to read),
+**Standing** (Dignitas, reputation, city mood note, vows with Favour; make or amend a vow at a temple).
+
+**Quests tab (questlog round, OSRS quest-helper style; `quest-status.js`, rendered in `quests-view.js`).**
+- A "Current quest" / "Next best quest" card (`.nextBest`) with one button: Begin, Follow or Open quest log.
+- Every registered quest by series, one row each (`.qRow.ql`), colour-coded and never by colour alone:
+  green ✓ Done, yellow ◐ In progress, red ○ Not started (can start; a Begin button), red ✕ locked (dashed).
+  Tap a row (`m1 log <id>`) for its log.
+- "Hide quests I can't start yet" (`m1 hide`): localStorage `rometerra-quests-hide`, not the save.
+- The older storylines (grain story, The Feud, errands, contracts, witnesses) sit under a fold,
+  `#otherWork` ("Other work"), open by default, a close remembered in localStorage `rometerra-quests-other`.
+- **The log**: not started → "You can/can't start this quest", requirements with ✓/✕ (quests, skills with your
+  level, Dignitas, date, gates with the quest that opens them), "Good to have" (items its steps ask for, advised
+  combat), where it begins, Show on map. Started → `Next: <hint>` with the place and distance, Go or Follow,
+  Show on map (`m1 map <id>`: main.js `mapAct('questpin')` focuses the step's pin, else drops `m1:show`), then
+  the steps: done ✓ struck through, current ▶ highlighted, the rest dimmed (same consecutive text folds).
+- **HUD**: `#questNow`, a 44 px log button at the left of the quest strip (`m1 now`), opens the followed (else
+  in-progress) quest's log. Hidden when there is none and during the First Day.
+- Pure API (`quest-status.js`): `questStatus(s, q)`, `requirements(s, q)`, `questList(s, { hideLocked })`,
+  `questLog(s, q, hint)`, `currentQuest(s)`, `tally(s)`, `look`, `unlockedBy(key)`, `startStep(q)`.
+
+## Testing tools (`dev-tools.js`, Settings → Testing · quests)
+
+Only with `?dev=1` in the URL (`devMode()` in quests-view.js). Per quest: **Complete** (`devComplete`: passes
+every step through `Q.advance`, first non-vow choice, won games and bosses, items supplied, so rewards, flags,
+unlocks and the calendar are the engine's), **Skip to** (`devSkipTo`: completes `prereqs(id)` in order, meeting
+each one's requirements with `devMeet`: skill XP to `xpFor(level)`, gates unlocked, date, Dignitas, Brawling up to
+the advised combat, step items; then starts and follows the quest), **Step N** (`devJump`, 1-based) and **Reset
+quest progress** (two taps; `devReset`: quests, papers, unlocks, flags, Dignitas, rep, vows, calendar; skills, bag
+and coin stay). Every one sets `s.flags.dev = true`. Nothing quest-related is sent to the multiplayer server.
 
 ## Fasti strip
 
-`#fasti`, under the health bar (top-left): the story date in Roman form and English. While a
-recollection is followed it shows that page's date, dimmed. Hidden on the title screen, in flyovers,
-interiors and during the tutorial.
+`#fasti`: the story date in Roman form and English, in a bottom corner (questlog round): phones bottom-right,
+just above the quest strip (portrait and landscape); desktop bottom-left (below the chat log, which sits at
+112 px). Clear of the online badge, chat, minimap, joystick and tab bar (tests/questlog.js checks the boxes).
+While a recollection is followed it shows that page's date, dimmed. Hidden on the title screen, in flyovers,
+interiors, duels and during the tutorial.
 
 ## Vows (`vows.js`)
 
@@ -500,3 +530,67 @@ Chapters finished before M2 are not paid back.
 Tests: `tests/m2-wiring.test.js` (registration, gates, awards, the whole series in Node, endings, consequence
 lines, the Feud awards, the cutscene camera, the fights, the jar, the jobs, old saves, the M1 audit) and the
 WebKit playtest `tests/m2-series.js`.
+## Mini-game guidance
+
+Every slice mini-game (`slice-games.js`) gets the same guidance layer, with no change to its rules, timers or
+miss limits (Cameron, 19 Dec: "way more indication ... especially for the first time doing a puzzle").
+New games (M2's ink2-games: road, greek cipher, bearers, auction, hide, inventory, petitions) follow the same
+contract.
+
+**What the player sees**
+- **First-time card**: before a game's first play, a card over the paused game: a title, 2–3 lines, a small
+  tap or drag picture, the keys on desktop, and *Start* (Enter or Space also close it). A game with two halves
+  has a card per half (`chickens` and `chickens:feed`, shown when the cage opens).
+- **First move, first play only**: a pulsing yellow outline on the first thing to tap and a ghost hand that
+  glides in and taps it (or presses and drags, for a drag), every 2.4 s until the player's first touch.
+  Two-step moves (`from`) show both taps. Reduced motion (`body.still`): the hand stands still on the target.
+- **Hints, every play**: the yellow outline on `nextHint(st)` after 15 s with no input, or straight after two
+  wrong moves in a row. It stays until the player makes progress (the score rises or the hint moves on).
+- **?** in the HUD reopens the card (the game pauses under it).
+- What was seen is kept in localStorage `rometerra.guide` (`{ seen: { [helpKey]: true }, off }`), never in the
+  save, so old saves are untouched. `off: true` turns the whole layer off (the scripted playtests set it through
+  `tests/guide-off.js`).
+
+**What a game exports** (beside its rules, in its logic module, pure and Node-testable)
+- `help(st) -> { key, title, lines: [2–3 short lines], picture: 'tap' | 'drag', keys }`: the card. `key` names
+  what was seen (usually the game id; `'id:half'` for a second half).
+- `nextHint(st) -> { id, kind: 'tap' | 'drag', at?, to?, from? } | null`: the next correct move, computed from
+  the state alone. `id` is a region id from the game's UI layout (the same regions that take taps), `at`/`to`
+  are points in the game's own units inside that region (a spot in a field, a drag's start and end), `from` is
+  a region to tap first (pick, then place). `null` when there is nothing useful to show (the game is over, the
+  lamp is out). It must be a legal, non-losing move: following hints alone should win.
+- `wrongs(st) -> [st.last values]`: the outcomes that count as a wrong move (a rise in `st.misses` always does).
+  The layer clears `st.last` before each input and reads what the input set, so a game only has to keep
+  setting `st.last` as it already does.
+
+In `slice-games.js` each game object carries `nextHint(st)` and `wrongs`; the module exports `help`,
+`nextHint` and `wrongs` dispatchers.
+
+**How the UI draws it** (`guide-ui.js`, pure half `guide.js`)
+```js
+import { guide } from './guide-ui.js'
+const g = guide(st, { mount, engine, help, nextHint, wrongs, point, idleMs })
+const stop = panel(st, { ...opts, engine: g.engine }) // minigames-ui.js play()
+g.attach() // adds the ? button and opens the card if this game is new to the player
+```
+`guide()` wraps a `minigames-ui.js` engine: `tick` pauses under the card, `draw` paints the outline and the
+ghost over the game, `down`/`key` note activity and wrong moves. `point(st, region, p, w, h) -> [x, y]` maps
+a hint's game-unit point to canvas px (the slice games: the wax for `copy`, the field for `posting` and the
+yard). `idleMs` (or `window.__guideIdleMs`) shortens the idle wait for tests; the bench takes `?idle=ms`.
+The canvas exposes `canvas.guide = { card, ghost, hint, why: 'idle' | 'wrong', target }` for tests.
+
+**Per game (M1)**
+| Game | Card | `nextHint` | Wrong moves |
+|---|---|---|---|
+| salutatio | tap a caller, then their door | the selected caller's door (`from` the caller); then the right place for Lucius | `wrong` |
+| copy | drag from the gold ring; flag the other hand | drag on from where the ink stops, to the end of the stroke; the odd line while copying it | `same` |
+| posting | tap a board; the desk for more; run at a tough | the desk when empty-handed; a board being torn; else the nearest empty board | none (idle only) |
+| count | open a line, tap each stack, Enter; Trim; the short line | next uncounted line; next lit stack, else Trim, else Enter; a short line counted right | `dark`, `matches`, `recount` |
+| chickens | read every page, pick a name and a coop | ▶ until every page is read; the augur's Hint; then the feeder, the coop, Name them | `wrong`, `choose` |
+| chickens:feed | throw grain by the white hens | the hungry hen furthest from the fed birds | none (idle only) |
+| rite | tap what glows | the next due action | `miss` |
+
+Tests: `tests/guide.test.js` (each `nextHint` from fresh and mid-game states, following hints alone wins every
+game with no wrong move, the store and the trigger) and the WebKit playtest `npm run guide` (`tests/guide.js`:
+card on the first play only, ghost and outline drawn, idle hint, two-wrong hint, ? reopens; screenshots to
+`~/tiro/assets/rome-game/guide/`).

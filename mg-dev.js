@@ -70,6 +70,7 @@ if (jobs[job]) {
   play(st, {
     mount: $('#mount'),
     sound,
+    guide: q.has('idle') ? { idleMs: +q.get('idle') } : undefined,
     onEnd(status, s) {
       window.mgResult = result(s)
       $('#result').textContent = JSON.stringify(window.mgResult, null, 1)
