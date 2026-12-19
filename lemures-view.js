@@ -134,6 +134,7 @@ function shadeGeometry() {
     p.setXYZ(i, r * fold * sin(a), y + rag, trail + r * fold * cos(a) * 0.8)
   }
   const hood = new T.DodecahedronGeometry()
+  const frost = new T.Color(0xdfffff).multiplyScalar(2.1)
   const body = [
     [cloth, 0x96bad4, M(0, 0, 0), 0.78],
     [hood, 0xc5e2f4, M(0, 1.63, 0, 0.61, 0.26, 0.36)],
@@ -144,9 +145,9 @@ function shadeGeometry() {
     body.push([new T.ConeGeometry(0.14, 0.86, 5), 0xb9daee, M(side * 0.24, 1.42, 0.24, 1, 1, 0.68, PI, 0, side * 0.3)])
   }
   // Tip the opening towards the high camera, clear of the brow.
-  body.push([hood, 0x050c1c, M(0, 2.03, 0.29, 0.325, 0.37, 0.17, -0.28)])
+  body.push([hood, 0x050c1c, M(0, 2.03, 0.29, 0.325, 0.37, 0.17, -0.28), 1.25])
   for (const side of [-1, 1])
-    body.push([hood, 0xdfffff, M(side * 0.13, 2.09, 0.45, 0.078, 0.048, 0.03, 0, 0, side * 0.22)])
+    body.push([hood, frost, M(side * 0.13, 2.09, 0.45, 0.081, 0.054, 0.03, 0, 0, side * 0.22)])
 
   // Swing both flared sleeves from the shoulders. Long split fingers lead the reach.
   const pose = (pitch) => {
@@ -157,10 +158,10 @@ function shadeGeometry() {
       parts.push(
         [new T.CylinderGeometry(0.145, 0.23, 0.65, 7), 0xb4d2ec, local(0, -0.29, 0)],
         [new T.CylinderGeometry(0.076, 0.05, 0.29, 6), 0x94b6cf, local(0, -0.73, 0)],
-        [hood, 0xeeffff, local(0, -0.91, 0, 0.14, 0.16, 0.082)],
+        [hood, frost, local(0, -0.91, 0, 0.14, 0.16, 0.082)],
       )
       for (let j = -1; j <= 1; j++) {
-        parts.push([new T.ConeGeometry(0.052, j ? 0.24 : 0.34, 4), 0xe2faff, local(j * 0.091, -1.09, 0.027, 1, 1, 1, PI - 0.24, 0, -j * 0.21)])
+        parts.push([new T.ConeGeometry(0.052, j ? 0.24 : 0.34, 4), frost, local(j * 0.091, -1.09, 0.027, 1, 1, 1, PI - 0.24, 0, -j * 0.21)])
       }
     }
     return merge(parts, true)
@@ -175,15 +176,61 @@ function shadeGeometry() {
   return g
 }
 
-// One draw per warning. Only the centre expands, leaving the full danger radius visible.
+// Start just outside Lucius's feet. The bright edge meets the fixed rim at impact.
 function warningGeometry() {
-  const fill = new T.CircleGeometry(1, 40).rotateX(-PI / 2)
-  const ring = new T.RingGeometry(0.86, 1, 48).rotateX(-PI / 2)
-  const g = merge([[fill, 0xc52214, M(0, 0.14, 0), 0.45], [ring, 0xff513e, M(0, 0.16, 0)]], true)
-  const end = g.attributes.position.clone()
-  for (let i = 0; i < fill.index.count; i++) g.attributes.position.setXYZ(i, 0, 0.14, 0)
+  const disc = new T.CircleGeometry(1, 48).rotateX(-PI / 2)
+  const edge = new T.RingGeometry(0.94, 1, 48).rotateX(-PI / 2)
+  const rim = new T.RingGeometry(0.8, 1, 48).rotateX(-PI / 2)
+  const g = merge([
+    [disc, 0xf02118, M(0, 0.14, 0), 0.62],
+    [edge, 0xff9663, M(0, 0.15, 0), 0.95],
+    [rim, 0xff4233, M(0, 0.16, 0)],
+  ], true)
+  const start = g.attributes.position
+  const end = start.clone()
+  for (let i = 0; i < disc.index.count + edge.index.count; i++) {
+    const x = start.getX(i),
+      z = start.getZ(i)
+    start.setXYZ(i, x * 0.29, start.getY(i), z * 0.29)
+    end.setXYZ(i, x * 0.8, end.getY(i), z * 0.8)
+  }
   g.morphAttributes.position = [end]
   return g
+}
+
+// Wrap the cheeks back towards the ears, tapering below the headband to the chin.
+function maskedHead(head) {
+  // Each row runs from the bridge of the nose to one temple or jaw.
+  const rows = [
+    [[0, 0.49, 0.451], [0.07, 0.49, 0.444], [0.24, 0.49, 0.402], [0.32, 0.47, 0.245]],
+    [[0, 0.39, 0.463], [0.07, 0.39, 0.45], [0.24, 0.39, 0.397], [0.34, 0.379, 0.243]],
+    [[0, 0.245, 0.54], [0.07, 0.245, 0.448], [0.24, 0.245, 0.363], [0.35, 0.25, 0.177]],
+    [[0, 0.187, 0.45], [0.07, 0.187, 0.424], [0.226, 0.187, 0.348], [0.313, 0.17, 0.165]],
+    [[0, 0.093, 0.394], [0.07, 0.093, 0.382], [0.19, 0.093, 0.321], [0.26, 0.081, 0.202]],
+    [[0, -0.032, 0.234], [0.068, -0.032, 0.225], [0.133, -0.015, 0.208], [0.188, 0.016, 0.176]],
+  ]
+  const pos = []
+  for (let i = 1; i < rows.length; i++) {
+    for (let j = 1; j < rows[i].length; j++) {
+      const top = rows[i - 1],
+        bottom = rows[i]
+      pos.push(...top[j - 1], ...bottom[j - 1], ...top[j], ...top[j], ...bottom[j - 1], ...bottom[j])
+    }
+  }
+  const cheek = new T.BufferGeometry()
+  cheek.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  cheek.computeVertexNormals()
+  const facet = new T.DodecahedronGeometry()
+  const bone = new T.Color(0xfff1ce).multiplyScalar(3)
+  const parts = [
+    [head, null, M(0, 0, 0)],
+    [facet, 0x261619, M(0, 0.131, 0.423, 0.084, 0.033, 0.018, 0.42)],
+  ]
+  for (const side of [-1, 1]) {
+    parts.push([cheek, bone, M(0, 0, 0, side, 1, 1)])
+    parts.push([facet, 0x100d13, M(side * 0.151, 0.33, 0.429, 0.105, 0.069, 0.021, 0.13, side * 0.35, side * 0.14)])
+  }
+  return merge(parts)
 }
 
 // ---------- the scene ----------
@@ -299,7 +346,8 @@ function build(s) {
   fogGeo.setAttribute('uv', coords)
   const fog = new T.Mesh(fogGeo, new T.MeshBasicMaterial({ map: fogTexture(), transparent: true, depthWrite: false, vertexColors: true }))
   fog.position.set(wx(0), 0, wz(0))
-  fog.renderOrder = 5
+  // Draw the mist before the warning so it cannot wash out the red.
+  fog.renderOrder = 3
   scene.add(fog)
   const shadeGeo = shadeGeometry()
   const shades = []
@@ -315,7 +363,7 @@ function build(s) {
   }
   const warning = warningGeometry()
   const teles = []
-  const warningMaterial = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })
+  const warningMaterial = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })
   for (let i = 0; i < L.grab.most; i++) {
     const g = new T.Mesh(warning, warningMaterial)
     g.frustumCulled = false
@@ -352,21 +400,7 @@ function build(s) {
   scene.add(hero.g)
   const chief = person('clodian', true, { weapon: 'pugio', armour: 'hide' }, true)
   chief.g.traverse((m) => (m.frustumCulled = false))
-  // The head pivot is at the neck. Wrap the mask over the nose and cheekbones.
-  const facet = new T.DodecahedronGeometry()
-  // Let the pale mask catch the moonlight even when the lamp is on the far side.
-  const bone = new T.Color(0xfff1ce).multiplyScalar(3)
-  const mask = [
-    [chief.head.geometry, null, M(0, 0, 0)],
-    [facet, bone, M(0, 0.31, 0.32, 0.485, 0.425, 0.245)],
-    [facet, new T.Color(0xe7cea0).multiplyScalar(2.7), M(0, 0.12, 0.4, 0.29, 0.216, 0.154)],
-    [facet, bone, M(0, 0.28, 0.54, 0.07, 0.14, 0.088)],
-    [facet, 0x261619, M(0, 0.107, 0.545, 0.12, 0.055, 0.026)],
-  ]
-  for (const side of [-1, 1]) {
-    mask.push([facet, 0x110d15, M(side * 0.18, 0.38, 0.528, 0.14, 0.092, 0.05, 0, side * 0.25, side * 0.23)])
-  }
-  chief.head.geometry = merge(mask)
+  chief.head.geometry = maskedHead(chief.head.geometry)
   // The bent left forearm supports the lamp. Its wick supplies the fifth glow point.
   const hand = chief.joints[2]
   const held = [[hand.geometry, null, M(0, 0, 0)]]
@@ -1085,7 +1119,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       g.position.set(wx(x.x), 0, wz(x.z))
       g.scale.set(x.r, 1, x.r)
       g.morphTargetInfluences[0] = clamp(1 - (x.at - t) / x.ms)
-      g.material.opacity = 0.82 + 0.18 * sin(time * 12)
+      g.material.opacity = 0.95 + 0.05 * sin(time * 12)
     }
     // The chief.
     const c = st.chief
