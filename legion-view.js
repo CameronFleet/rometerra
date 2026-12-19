@@ -81,6 +81,54 @@ function merge(parts) {
   out.setAttribute('color', new T.Float32BufferAttribute(col, 3))
   return out
 }
+// Near-men LOD: men within CLOSE metres of the camera (at most NEAR of them, nearest first) get
+// the full model and scutum, others within MID metres the mid model and a lighter curved scutum.
+const NEAR = 28,
+  CLOSE = 15,
+  MID = 36
+const skinC = 0xc48156,
+  mailC = 0x8296a0,
+  bronzeC = 0xc1843a
+// The mid legionary (~200 triangles): Astra's near legs (so marchLegs keeps working on them) and
+// a plain torso, arms, head and Montefortino on top, in the same proportions as the near model.
+function midGeometry(key) {
+  const near = soldierGeometry(key, 'near')
+  const n = near.userData.legs.length
+  const c = sides[key]
+  const top = merge([
+    [new T.CylinderGeometry(0.27, 0.31, 0.24, 6, 1, true), c.tunic, M(0, 0.74, 0)],
+    [new T.CylinderGeometry(0.25, 0.27, 0.66, 6), mailC, M(0, 1.15, 0, 1, 1, 0.78)],
+    [unitBox, c.tunic, M(0.33, 1.32, 0, 0.13, 0.2, 0.15)],
+    [unitBox, c.tunic, M(-0.33, 1.32, 0, 0.13, 0.2, 0.15)],
+    [unitBox, skinC, M(0.36, 1.0, 0.05, 0.1, 0.42, 0.11, 0.2)],
+    [unitBox, skinC, M(-0.36, 1.0, 0.05, 0.1, 0.42, 0.11, 0.2)],
+    [unitBox, skinC, M(0, 1.6, 0.01, 0.19, 0.22, 0.2)],
+    [new T.CylinderGeometry(0.07, 0.14, 0.2, 6), bronzeC, M(0, 1.76, 0)],
+    [unitBox, bronzeC, M(0, 1.66, 0, 0.3, 0.04, 0.3)],
+  ])
+  const out = new T.BufferGeometry()
+  for (const k of ['position', 'normal', 'color']) {
+    const a = near.attributes[k].array.slice(0, n),
+      b = top.attributes[k].array
+    const arr = new Float32Array(n + b.length)
+    arr.set(a)
+    arr.set(b, n)
+    out.setAttribute(k, new T.BufferAttribute(arr, 3))
+  }
+  out.attributes.position.setUsage(T.DynamicDrawUsage)
+  out.userData = { legs: near.userData.legs.slice(), knee: near.userData.knee, range: { start: 0, count: n } }
+  return out
+}
+const lowShield = (key) => merge([[unitBox, sides[key].shield, M(0, 0, 0, 0.72, 1.18, 0.07)]])
+// The mid scutum (~50 triangles): an oval dome segment, boss forward, centred on its grip like
+// shieldGeometry.
+function midShield(key) {
+  const dome = new T.SphereGeometry(1, 5, 4, PI / 2 - 0.62, 1.24, PI / 2 - 0.72, 1.44)
+  return merge([
+    [dome, sides[key].shield, M(0, 0, -0.95 * 0.18, 0.66, 0.92, 0.18)], // 0.76 x 1.22 m, as the near scutum
+    [unitBox, sides[key].rim, M(0, 0, 0.03, 0.13, 0.13, 0.06)],
+  ])
+}
 const stride = 1.76 // metres per full leg cycle (animation.js, legion-models.js marchLegs)
 const POST_Y = 1.13 // the painted rings on the straw man (legion-models.js targetGeometry)
 
@@ -93,7 +141,7 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
     guideFirst = false, // this order's first time: highlight the first move until he makes it
     acted = false,
     shownHint = ''
-  const stats = { frames: [], started: 0, calls: [] }
+  const stats = { frames: [], started: 0, calls: [], tris: 0 }
   const desk = () => matchMedia(deskQuery).matches
 
   // ---------- the scene ----------
@@ -175,21 +223,21 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
       // Far men: every cohort except the near one's prior centuries, at half depth
       // (four ranks drawn at double spacing keep each block's footprint).
       const farGeo = soldierGeometry(key, 'far')
-      // The far men's scutum: a flat board and boss (24 triangles; the near one has 232).
-      const farShield = merge([
-        [unitBox, sides[key].shield, M(0, 0, 0, 0.72, 1.18, 0.07)],
-        [unitBox, sides[key].rim, M(0, 0, 0.04, 0.14, 0.14, 0.05)],
-      ])
+      // The far men's scutum: one flat board (12 triangles; the near one has 232).
+      const farShield = lowShield(key)
       const farMat = material()
       const group = new T.Group()
       const lines = [[], [], []]
       cohorts.forEach((co, ci) =>
         centuries.forEach((ce) => {
           if (ci === nearCohort && ce.prior) return
-          for (let r = 0; r < 4; r++)
+          // The first line in three ranks, the second and third lines (60 m and more behind) in
+          // two, spaced to keep each century's eight-rank footprint.
+          const R = co.line ? 2 : 3
+          for (let r = 0; r < R; r++)
             for (let f = 0; f < century.files; f++) {
               const x = origin + co.x + ce.x + (f - (century.files - 1) / 2) * FILE
-              const z = sign * (co.z + ce.z + r * RANK * 2)
+              const z = sign * (co.z + ce.z + r * RANK * (8 / R))
               lines[co.line].push(M(x, 0, z, 1, 1, 1, 0, sign > 0 ? PI : 0))
             }
         }),
@@ -197,10 +245,10 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
       // One draw call for each line's bodies and one for all their shields.
       const rest = new T.Matrix4().compose(shieldPoses.rest.p, shieldPoses.rest.q, new T.Vector3(1, 1, 1))
       const all = lines.flat()
-      const shields = new T.InstancedMesh(farShield, farMat, all.length)
-      all.forEach((mx, i) => shields.setMatrixAt(i, mx.clone().multiply(rest)))
-      shields.computeBoundingSphere()
-      group.add(shields)
+      const farShields = new T.InstancedMesh(farShield, farMat, all.length)
+      all.forEach((mx, i) => farShields.setMatrixAt(i, mx.clone().multiply(rest)))
+      farShields.computeBoundingSphere()
+      group.add(farShields)
       for (const list of lines) {
         const m = new T.InstancedMesh(farGeo, farMat, list.length)
         list.forEach((mx, i) => m.setMatrixAt(i, mx))
@@ -230,14 +278,22 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
           })
         }
       }
-      const body = new T.InstancedMesh(soldierGeometry(key, 'near'), material(), men.length)
-      const shield = new T.InstancedMesh(shieldGeometry(key), material(), men.length)
-      for (const m of [body, shield]) {
+      // Distance LOD for the near men (writeArmy picks each frame): the NEAR closest to the
+      // camera get the full model and the curved scutum, the rest out to MID metres the mid
+      // model, everyone else the far model; mid and far carry the flat board.
+      const mat = material(),
+        both = material({ side: T.DoubleSide }) // the mid scutum is a single dome surface, seen from behind too
+      const lod = (geo, n, m2 = mat) => {
+        const m = new T.InstancedMesh(geo, m2, n)
         m.instanceMatrix.setUsage(T.DynamicDrawUsage)
         m.frustumCulled = false
+        m.count = 0
         scene.add(m)
+        return m
       }
-      army[key] = { sign, group, men, body, shield }
+      const bodies = { near: lod(soldierGeometry(key, 'near'), NEAR), mid: lod(midGeometry(key), men.length, both), far: lod(farGeo, men.length) }
+      const shields = { near: lod(shieldGeometry(key), NEAR), mid: lod(midShield(key), men.length, both), low: lod(farShield, men.length) }
+      army[key] = { sign, group, men, bodies, shields }
     }
     // Officers' gear in the player's century: the signum and the cornu.
     const standard = new T.Mesh(
@@ -385,28 +441,46 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
     m.sq.slerp(target.q, sk)
     return { kneel, yaw: ours ? PI : 0 }
   }
+  const order = []
   function writeArmy(a, d, phase, dt) {
-    const { men, body, shield } = a
-    marchLegs(body.geometry, phase)
+    const { men, bodies, shields } = a
+    marchLegs(bodies.near.geometry, phase)
+    marchLegs(bodies.mid.geometry, phase)
     const cam = built.camera.position
+    for (const k in bodies) bodies[k].count = 0
+    for (const k in shields) shields[k].count = 0
+    // Rank the shown men by distance to the camera for the LOD.
+    order.length = 0
     for (let i = 0; i < men.length; i++) {
       const m = men[i]
-      const o = place(m, d, dt)
+      m.o = place(m, d, dt)
       // The man opposite steps back for the bout (the optio fights Lucius); his instance fills the gap.
       if (m.rig) m.rig.g.visible = hypot(cam.x - m.x, cam.z - m.z) < 46 && d.testudo < 0.05 && d.phase !== 'end' && !(m.rig === built.foe && beatId(d) === 'bout')
-      const show = !m.rig?.g.visible && Math.abs(cam.x - m.x) + Math.abs(cam.z - m.z) > 2.4
+      const dist = hypot(cam.x - m.x, cam.y, cam.z - m.z)
+      m.dist = dist
+      if (!m.rig?.g.visible && Math.abs(cam.x - m.x) + Math.abs(cam.z - m.z) > 2.4) order.push(i)
+    }
+    order.sort((x, y) => men[x].dist - men[y].dist)
+    for (let j = 0; j < order.length; j++) {
+      const m = men[order[j]],
+        o = m.o,
+        dist = m.dist
+      const lv = j < NEAR && dist < CLOSE ? 'near' : dist < MID ? 'mid' : 'far'
+      const body = bodies[lv]
+      const shield = shields[lv === 'far' ? 'low' : lv]
       yawQ.setFromAxisAngle(up, o.yaw)
       tmpP.set(m.x, 0, m.z)
-      tmpS.set(show ? 1 : 0, show ? 1 - o.kneel * 0.36 : 0, show ? 1 : 0)
+      tmpS.set(1, 1 - o.kneel * 0.36, 1)
       tmpM.compose(tmpP, yawQ, tmpS)
-      body.setMatrixAt(i, tmpM)
+      body.setMatrixAt(body.count++, tmpM)
       // Kneel from the soles, without scaling or burying the shield.
-      tmpM.compose(tmpP, yawQ, tmpS.setScalar(show ? 1 : 0))
+      tmpM.compose(tmpP, yawQ, tmpS.setScalar(1))
       shieldM.compose(m.sp, m.sq, tmpS)
       tmpM.multiply(shieldM)
-      shield.setMatrixAt(i, tmpM)
+      shield.setMatrixAt(shield.count++, tmpM)
     }
-    body.instanceMatrix.needsUpdate = shield.instanceMatrix.needsUpdate = true
+    for (const k in bodies) bodies[k].instanceMatrix.needsUpdate = true
+    for (const k in shields) shields[k].instanceMatrix.needsUpdate = true
     // The far lines follow the front: march as one block per side.
     a.group.position.z = (a.sign * d.gap) / 2 - d.shove
   }
@@ -1183,6 +1257,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
     clock = 0
     stats.frames.length = 0
     stats.calls.length = 0
+    stats.tris = 0
     stats.started = performance.now()
     document.body.classList.add('legion')
     root.hidden = false
@@ -1305,6 +1380,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
     view.renderer.render(built.scene, built.camera)
     stats.frames.push(dt)
     stats.calls.push(view.renderer.info.render.calls)
+    stats.tris = max(stats.tris, view.renderer.info.render.triangles)
     if (stats.frames.length > 900) stats.frames.shift(), stats.calls.shift()
   }
   function offer() {
@@ -1370,6 +1446,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
         p95: Math.round(sorted[Math.floor(sorted.length * 0.95)] * 1000),
         frames: f.length,
         maxCalls: calls.length ? Math.max(...calls) : null,
+        maxTriangles: stats.tris, // the worst frame since the drill started
       }
     },
   }

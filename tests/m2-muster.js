@@ -198,8 +198,9 @@ async function play(size) {
   await h.shot('12-reward')
   r.marks = marks
   r.result = end.result
-  if (phone) r.perf = await page.evaluate(() => ({ ...window.__legion.fps(), calls: window.__legion.calls, triangles: window.__legion.triangles }))
+  r.perf = await page.evaluate(() => ({ ...window.__legion.fps(), calls: window.__legion.calls, triangles: window.__legion.triangles }))
   assert.ok(end.result.win, 'the drill is won')
+  assert.ok(r.perf.maxTriangles <= 350000, 'triangle budget: ' + r.perf.maxTriangles)
   const after = await h.state()
   assert.equal(after.legion.wins, 1)
   assert.ok(after.legion.paid)

@@ -84,7 +84,7 @@ export const legionFacts = {
     'Vegetius, Epitome of Military Science 1.10.',
   ],
   rudis: [
-    'Recruits fought with a wicker shield and a wooden sword, each about twice the weight of the real thing.',
+    'Recruits trained with a wicker shield and a wooden club, each twice the weight of the weapon it replaced.',
     'Vegetius, Epitome of Military Science 1.11.',
   ],
   acies: [
@@ -170,8 +170,8 @@ export const beats = [
   {
     id: 'march',
     name: 'At the double',
-    la: 'Pleno gradu!',
-    en: 'At the full step!',
+    la: 'Currite!',
+    en: 'Run!',
     act: 'Run',
     skill: 'Athletics',
     how: 'Keep up with the century across the field. Hold Run; let go to get your breath back.',
@@ -565,7 +565,7 @@ export function createDrill({
       d.cue = null
       d.want = ''
       emit({ type: 'yield' })
-      order('Satis! Vicisti.', 'Enough! You have him.', 'Optio')
+      order('Satis! Vicisti.', 'Enough! You’ve won.', 'Optio')
     } else if (b.hp <= 0) {
       b.over = true
       b.down = d.t
@@ -587,12 +587,12 @@ export function createDrill({
       s.me = 0
       d.want = 'hold'
       emit({ type: 'cornu' })
-      order('Pleno gradu!', 'At the full step!')
+      order('Currite!', 'Run!')
     },
     pila() {
       s.last = 0
       d.want = 'throw'
-      order('Ad palum! Pila mittite!', 'At the posts! Throw pila!')
+      order('Ad palos! Pila mittite!', 'At the posts! Throw pila!')
     },
     push() {
       s.volleys = DRILL.push.volleys.map((at) => ({ at }))

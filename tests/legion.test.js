@@ -148,9 +148,9 @@ test('Following the hints wins with high marks; the orders come in sequence', ()
   assert.deepEqual(orders, [
     'Ad signa!',
     'Dirigite aciem!',
-    'Pleno gradu!',
+    'Currite!',
     'Consistite!',
-    'Ad palum! Pila mittite!',
+    'Ad palos! Pila mittite!',
     'Testudinem facite!',
     'Testudinem solvite! Urgete!',
     'Satis! Consistite!',
