@@ -1,4 +1,12 @@
-# Via Sacra · 18 December 2026
+# Via Sacra · 19 December 2026
+
+## Round 13.1 · Shared fights
+
+- Online, rivals are shared: the server owns each rival's health, whom it fights, where it stands, when it falls and when it comes back (30 s), and rolls every blow, so two or three citizens can fight the same thug and see one health bar. Your own blows look as before; other citizens' blows show as smaller, fainter hit numbers.
+- Everyone who hurt a rival gets their own purse when it falls (the server rolls a loot seed per player), plus Brawling XP for their own damage. "Another citizen finished it" if someone else's blow lands first and you hadn't hit it.
+- Some turf now attacks on sight (a yellow edge and crossed swords on the name): the roads outside the walls (North road, Esquiline road, Janiculum pass, Appian tombs, Praetorian drill, Aurelian frontier) all the time, and the Subura after dark, 20:00 to 06:00 Rome time. A hostile rival notices you within 6 m, chases up to 16 m from its post, then gives up, walks back and heals. Struck while standing about, Lucius fights back on his own; walk away to break off. Your health in shared fights lives on the server too, and comes back a tenth a second once you're out of a fight for 8 s.
+- Offline, or with no name, every fight is local exactly as before.
+- `npm run shared` runs the real server with two Chrome players and an iPhone-size WebKit player on one thug, a hostile veteran on the North road, and an offline fight. Unit tests cover the rival table (it must match the server's `turf.json`: re-export with `node tools/export-foes.js`), the loot dice and the telegraph shapes the boss uses.
 
 ## Round 13 · Citizens of Rome (multiplayer)
 

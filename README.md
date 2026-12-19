@@ -24,6 +24,8 @@ For this Mac alone, run `npm start` in the project folder and visit [the local g
 
 At https://rometerra.tirothepa.com, type a name on the opening card and you share the city with everyone else online: you see them in their kit with name tags and blue minimap dots, and chat with those nearby with Enter or the Chat button. Saves stay in your own browser; only your name, kit, position and chat lines go to the server, which keeps them in memory only. Leave the name blank to play alone. To try it, open the game in two tabs with different names.
 
+Online, the street rivals are shared: tap the same thug as a friend and you fight one health bar together, and each of you gets your own purse when it falls. Rivals with a yellow edge and crossed swords attack on sight: those on the roads outside the walls, and the Subura's after dark (Rome time). Walk away to break off; they give up after about 16 m and heal. Offline, fights are your own as before.
+
 ## Static HTTPS build
 
 Run `npm run build` in this folder. **The entire public site is in `dist/`.** Use the contents of that folder as the document root for rometerra.tirothepa.com. The build uses relative paths, so a subdirectory with a trailing slash also works. Keep `vendor/`, the manifest, icon, Cinzel font and licence intact. The game needs only a static HTTPS host serving index.html, JavaScript modules and CSS with their usual MIME types. There’s no server process, package installation or network service required at runtime. Opening index.html with a file URL won’t load modules reliably. The build is local and does not publish anything.
