@@ -128,3 +128,12 @@ The Golden House appears in [Suetonius, Nero 31](https://penelope.uchicago.edu/T
 | Caesar’s first dictatorship late in 49 lasted eleven days. | [Plutarch, *Caesar* 37.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Caesar%2A.html#37) |
 | The Flavian arena, imperial baths, fourteen-region plan and Aurelian walls belong to later Rome. | [Imperial plan](reference/map-extent-imperial-plan.jpg), Suetonius, *Titus* 7, *Historia Augusta*, *Caracalla* 9 and *Aurelian* 21 |
 | The Republican Rostra stood by the Comitium. The Basilica Julia was still a building project in 49. | Platner and Ashby, *A Topographical Dictionary of Ancient Rome*, entries for Rostra and Basilica Julia |
+
+## Cacus and the stolen herd
+
+| ID | Line | Source |
+| --- | --- | --- |
+| cacus | Virgil makes Cacus a fire-breathing son of Vulcan. He hides stolen cattle in his cave on the Aventine, where Hercules kills him. | [Virgil, Aeneid 8.184–267](https://www.poetryintranslation.com/PITBR/Latin/VirgilAeneidVIII.php) |
+| herd | In Livy’s version Cacus is a strong shepherd. He pulls the cattle backwards to disguise their tracks. The story connects Hercules’ victory with the Great Altar. | [Livy, History of Rome 1.7.5–12](https://adfonteslibrary.org/work-livy-history-1-10) |
+
+The encounter follows Virgil. Its fire pit, horned mask, ritual, weapons and return from death are inventions for the game. The map marks the pit separately from the Ara Maxima.

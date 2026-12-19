@@ -62,6 +62,8 @@ export const equipment = {
     block: 6,
     cost: 420,
   },
+  clinker: { name: 'Cacus’s mantle', slot: 'cape', max: 4, defence: 2 },
+  fulmen: { name: 'Vulcan’s fang', slot: 'weapon', accuracy: 12, hit: 6, reach: 2, speed: 3, block: 4 },
   trident: { name: 'Arena trident', slot: 'weapon', accuracy: 13, hit: 5, reach: 2.6, speed: 3, block: 5 },
   imperial: { name: 'Praetorian cuirass', slot: 'armour', defence: 14, max: 4 },
   eagle: { name: 'Eagle signet', slot: 'ring', accuracy: 4, hit: 2 },

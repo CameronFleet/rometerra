@@ -188,6 +188,7 @@ export function createView(canvas, state) {
       finds.set(q, g)
     }
   }
+  const downed = { rest: Infinity }
   const locals = turf.map((e) => {
     const a = fighter(e.model || (e.side ? 'milonian' : 'clodian'), e.level >= 8 ? 'prize' : '')
     a.g.scale.setScalar(0.91 + e.level * 0.017)
@@ -354,7 +355,7 @@ export function createView(canvas, state) {
     if (combatants)
       for (const e of combatants) {
         const spacing = (hero.buckler ? 2.14 : 1.72) + Math.max(0, (e.level || 0) - 6) * 0.012
-        stances.set(e, separate(p, e, spacing))
+        stances.set(e, e.boss ? e : separate(p, e, spacing))
       }
     const still = document.body.classList.contains('still')
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
@@ -449,7 +450,7 @@ export function createView(canvas, state) {
       inside ? (bath ? 3.25 : 1.57) : (vista?.height ?? 1.92 + wide * 6 - close * 0.53),
       p.z,
     )
-    look.y += elevation(look.x, look.z)
+    look.y += elevation(look.x, look.z) + (enemy?.boss ? 1.35 : 0)
     if (!inside && vista?.ahead) look.z -= vista.ahead
     if (opponent && !inside) {
       const weight = (0.54 + 0.4 * landing) * (1 - T.MathUtils.smoothstep(zoom, 15, 24))
@@ -665,7 +666,7 @@ export function createView(canvas, state) {
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     locals.forEach((a, i) => {
       const e = turf[i],
-        d = state.kit.fallen[i]
+        d = state.kit.fallen[i] || (e.down ? downed : undefined) // round 13: felled by another player (shared rivals)
       if (!d) a.fall = 0
       else if (!a.wasDown && !initial) a.fall = 1.11
       a.wasDown = !!d
@@ -795,6 +796,7 @@ export function createView(canvas, state) {
     renderer.render(scene,lens)
   }
   return {
+    strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },
     sweep,
     scene,
     renderer, // Round 13 legion hook: the drill battle renders its own scene with it

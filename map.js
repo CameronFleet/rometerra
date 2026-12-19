@@ -272,12 +272,12 @@ function pin(c, x, y, r, type, lv) {
   c.stroke()
   c.translate(0, -22)
   c.lineCap = c.lineJoin = 'round'
-  if (lv || type === 'quest') {
+  if (lv || type === 'quest' || type === 'boss') {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.font = 'bold 19px system-ui'
     c.fillStyle = '#fff'
-    c.fillText(lv || '!', 0, 1)
+    c.fillText(type === 'boss' ? 'C' : lv || '!', 0, 1)
   } else if (type === 'land' || type === 'bank') {
     line(
       c,
@@ -545,6 +545,8 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
       ...((canvas.zoom || 1) < 0.7 ? [] : shops.filter((o) => o.item)),
     ]
   if (layer === 'Rivals') candidates.unshift(...zones)
+  if (canvas.ownerDocument?.body.classList.contains('mp-on') && ['Rivals', 'Places'].includes(layer))
+    candidates.unshift(...mapExtras)
   if (target && large && layer === 'Places' && !state) candidates.unshift(sites[target])
   const [px, py] = project(p)
   for (const n of candidates) {

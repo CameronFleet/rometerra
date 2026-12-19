@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "boss": "node tests/boss.js",
     "start": "node server.js",
     "test": "node --test tests/*.test.js",
     "playtest": "node tests/play.js",
@@ -35,7 +36,8 @@
     "round13move": "node tests/round13-move.js",
     "round13map": "node tests/round13-map.js",
     "round13events": "node tests/round13-events.js",
-    "round13legion": "node tests/round13-legion.js"
+    "round13legion": "node tests/round13-legion.js",
+    "shared": "node tests/shared-combat.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

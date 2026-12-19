@@ -2070,4 +2070,16 @@ article summary {
 }
 body.desk #stick {
   display: none;
+
+/* Round 13: shared rivals. A rival that attacks on sight (outside the walls; the Subura at night) wears a
+   jagged warning edge; blows in other citizens' fights are smaller and fainter than your own. */
+.mark.hostile span {
+  box-shadow: 0 0 0 2px #ffcf4a;
+}
+.mark.hostile span:before {
+  content: '⚔ ';
+}
+:is(#turf, #street) em.splat.other {
+  opacity: 0.72;
+  transform: scale(0.72);
 }

@@ -780,14 +780,15 @@ function armament(type, hand) {
       cyl(0, 0, 1.89, 0.083, 0.24, steel, 6, 2.65, 0, 0, pi / 2)
       cyl(0, 0, 2.24, 0.22, 0.48, steel, 6, 0.025, 0, 0, pi / 2)
     }
-  } else if (type === 'gladius' || type === 'pugio') {
+  } else if (type === 'fulmen' || type === 'gladius' || type === 'pugio') {
     const short = type === 'pugio',
       length = short ? 0.51 : 0.92
     box(0, 0, 0, 0.1, 0.115, 0.51, short ? wine : wood)
     rock(0, 0, -0.26, 0.11, 0.115, 0.11, gold)
     box(0, 0, 0.19, short ? 0.283 : 0.399, 0.134, 0.11, gold)
-    box(0, 0, 0.22 + length / 2, 0.167, 0.063, length, steel)
-    box(0, 0, 0.22 + length / 2, 0.038, 0.08, length, ivory)
+    box(0, 0, 0.22 + length / 2, 0.167, 0.063, length, type === 'fulmen' ? 0xc73713 : steel)
+    box(0, 0, 0.22 + length / 2, 0.038, 0.08, length, type === 'fulmen' ? 0xffdd38 : ivory)
+    if(type==='fulmen')for(const i of [-1,1])cyl(i*.14,0,.37,.072,.38,gold,5,.02,0,0,pi/2)
     cyl(0, 0, 0.31 + length, 0.09, 0.19, steel, 4, 0.02, 0, 0, pi / 2)
   } else return null
   return batch(hand, 0, -0.298, 0)
@@ -1024,7 +1025,8 @@ export function person(
       for (let j = -3; j <= 3; j++)
         box(0.127 * j, 0.69, 0.402 - 0.02 * j * j, 0.102, 0.408, 0.078, j % 2 ? wine : gold)
   }
-  if (kit.cape === 'sagum') {
+  const woven = kit.cape === 'sagum' || kit.cape === 'clinker'
+  if (woven) {
     // Folded wool sweeps across the collar to a pin on the right shoulder.
     for (const side of [-1, 1]) rock(side * 0.338, 1.467, 0.025, 0.269, 0.157, 0.465, 0x792d77)
     box(0, 1.39, 0.425, 0.71, 0.164, 0.087, 0x983480, 0, 0, 0.13)
@@ -1059,7 +1061,7 @@ export function person(
     head = batch(body, 0, 1.52, 0)
     head.name = 'head'
   }
-  if (kit.weapon === 'gladius') {
+  if (kit.weapon === 'gladius' || kit.weapon === 'fulmen') {
     // Empty leather scabbard, suspended at the right hip with a brass chape.
     box(0, 0, -0.51, 0.105, 0.177, 1.02, 0x692e22)
     for (const z of [-0.03, -0.24, -0.91, -1.01]) box(0, 0, z, 0.135, 0.196, 0.058, gold)
@@ -1069,16 +1071,16 @@ export function person(
   }
   let mantle
   if (main) {
-    const colour = kit.cape === 'sagum' ? 0x772670 : sash,
-      h = kit.cape === 'sagum' ? 1.284 : 1.051
+    const colour = woven ? (kit.cape === 'clinker' ? 0x321831 : 0x772670) : sash,
+      h = woven ? 1.284 : 1.051
     for (let j = -3; j <= 3; j++) {
       const z = 0.011 * j * j
       box(0.121 * j, -h * 0.5, z, 0.13, h, 0.09, colour)
       box(0.121 * j, 0.042 - h, z - 0.01, 0.128, 0.055, 0.094, gold)
       if (j % 2)
-        box(0.121 * j, -h * 0.5, z - 0.05, 0.048, h - 0.16, 0.054, kit.cape === 'sagum' ? 0xba5599 : 0x549895)
+        box(0.121 * j, -h * 0.5, z - 0.05, 0.048, h - 0.16, 0.054, woven ? (kit.cape === 'clinker' ? 0xff6413 : 0xba5599) : 0x549895)
     }
-    if (kit.cape === 'sagum') {
+    if (woven) {
       for (const side of [-1, 1]) box(side * 0.41, -h * 0.5, 0.04, 0.048, h, 0.06, gold)
       box(0, -0.41, -0.11, 0.26, 0.26, 0.044, gold, 0, 0, pi / 4)
       box(0, -0.41, -0.14, 0.14, 0.14, 0.044, wine, 0, 0, pi / 4)
@@ -3003,12 +3005,12 @@ export function foundObject(k) {
         if (k !== 'greaves' && k !== 'guards') box(side * 0.21, 0.14, 0.12, 0.29, 0.16, 0.48, c)
       }
     } else if (
-      ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'sagum', 'cloak'].includes(k)
+      ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'clinker', 'sagum', 'cloak'].includes(k)
     ) {
       const c = {
         mail: 0x8fabc2,
         imperial: gold,
-        sagum: wine,
+        clinker: 0xff6413, sagum: wine,
         cloak: 0x7f406b,
         tunic: ivory,
         hide: wood,
@@ -3118,4 +3120,82 @@ export function foundObject(k) {
   if (k === 'salve') g.scale.set(1.24, 0.65, 1.24)
   if (k === 'tonic') g.scale.set(0.83, 1.12, 0.83)
   return stand(g)
+}
+
+// The cattle thief wears a bull mask over a furnace mouth. One batch per moving part.
+export function forgeGiant(scene) {
+  const g = new T.Group(),
+    body = new T.Group()
+  scene.add(g)
+  g.add(body)
+  const iron = 0x342638,
+    basalt = 0x231d2a,
+    coal = 0x5d3030,
+    brass = 0xe09436,
+    red = 0xc1361a,
+    fire = 0xff7615,
+    hot = 0xffef82
+  const arms = []
+  for (const i of [-1, 1]) {
+    rock(i * 0.72, 1.28, 0, 0.6, 1.34, 0.66, coal)
+    box(i * 0.78, 0.39, 0.22, 1.16, 0.7, 1.6, iron)
+    for (let j = 0; j < 3; j++) box(i * 0.78 + 0.32 * (j - 1), 0.33, 1, 0.24, 0.37, 0.31, brass)
+    cyl(i * 0.75, 0.86, 0, 0.63, 0.24, brass, 8)
+    rock(i * 0.7, 1.45, 0.52, 0.46, 0.52, 0.26, iron)
+  }
+  batch(g)
+  body.position.y = 2
+  cyl(0, 0.37, 0, 1.4, 0.98, red, 10, 0.81)
+  cyl(0, 0.91, 0, 1.26, 0.38, iron)
+  cyl(0, 1.11, 0, 1.29, 0.1, brass)
+  box(0, 0.92, 1.24, 0.54, 0.54, 0.1, brass, pi / 4)
+  rock(0, 1.83, 0, 1.85, 1.21, 1, coal)
+  for (const i of [-1, 1]) {
+    rock(i * 0.72, 2.12, 0.58, 0.91, 0.6, 0.62, iron)
+    for (let j = 0; j < 3; j++)
+      box(i * (0.42 + 0.15 * j), 1.38 + 0.2 * j, 1, 0.84, 0.085, 0.09, fire, i * 0.33)
+    rock(i * 1.61, 2.3, 0, 0.97, 0.75, 1, iron)
+    cyl(i * 1.72, 2.97, 0, 0.28, 0.94, brass, 6, 0.04, -i * 0.4)
+    for (let j = 0; j < 3; j++) rock(i * (1.42 + j * 0.31), 2.34 - j * 0.14, 0.89, 0.12, 0.12, 0.13, brass)
+  }
+  rock(0, 3.28, 0, 1.14, 1.23, 1.06, basalt)
+  for (const i of [-1, 1]) {
+    // Swept ivory horns, with bronze collars.
+    cyl(i * 1.19, 3.81, 0, 0.39, 1.21, 0xffdda1, 8, 0.68, -i * 1.18)
+    cyl(i * 1.84, 4.48, 0, 0.27, 1.12, 0xfff1bc, 8, 0.01, -i * 0.32)
+    cyl(i * 0.94, 3.71, 0, 0.435, 0.31, brass, 8, 1, -i * 1.18)
+    box(i * 0.46, 3.46, 0.96, 0.66, 0.155, 0.18, hot, i * 0.26)
+    box(i * 0.46, 3.69, 0.92, 1, 0.25, 0.32, brass, i * 0.29)
+    box(i * 0.72, 3.04, 0.83, 0.3, 0.7, 0.28, red, -i * 0.29)
+    cyl(i * 0.44, 2.72, 1.04, 0.115, 0.46, 0xffe6af, 6, 0.03)
+  }
+  box(0, 3.33, 1.11, 0.26, 0.91, 0.25, brass)
+  box(0, 3.03, 1.09, 0.85, 0.28, 0.37, iron)
+  box(0, 2.74, 1, 0.8, 0.24, 0.19, fire)
+  for (let j = -2; j <= 2; j++) cyl(j * 0.22, 2.38, 1, 0.15, 0.69 - 0.12 * Math.abs(j), brass, 6, 0.04, pi)
+  batch(body)
+  for (const i of [-1, 1]) {
+    rock(0, -0.75, 0, 0.61, 0.91, 0.65, coal)
+    cyl(0, -1.51, 0, 0.68, 1.02, iron, 8, 0.79)
+    for (const y of [-1.06, -1.76, -2]) cyl(0, y, 0, 0.72, 0.14, y === -1.76 ? fire : brass, 8)
+    rock(0, -2.34, 0.08, 0.72, 0.69, 0.77, basalt)
+    for (let j = -1; j < 2; j++) box(j * 0.36, -2.37, 0.62, 0.29, 0.57, 0.36, coal)
+    arms.push(batch(body, i * 1.91, 2.2, 0))
+  }
+  return { g, body, arms }
+}
+
+// Fired tile and obsidian inlay. The altar is flush with the playable floor.
+export function forgeFloor(root) {
+  cyl(0, -0.06, 0, 12, 0.12, 0x874032, 48)
+  cyl(0, 0.003, 0, 11.7, 0.012, 0x562d36, 48)
+  for (let j = 0; j < 48; j++) {
+    const a = (j * pi) / 24
+    for (const r of [3, 10.9]) {
+      const l = r === 3 ? 0.27 : 0.69
+      box(Math.sin(a) * r, 0.014, Math.cos(a) * r, l, 0.016, l, j % 2 ? 0xffbc49 : 0xe76a2a, 0, a + pi / 4)
+    }
+    if (!(j % 3)) box(Math.sin(a) * 6.8, 0.012, Math.cos(a) * 6.8, 0.08, 0.015, 6.6, 0x9a5340, 0, a)
+  }
+  batch(root)
 }

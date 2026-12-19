@@ -42,6 +42,19 @@
 - Rendering: its own three.js scene on the city’s renderer (the city isn’t drawn meanwhile). About 4,500 far soldiers are instanced per line, 480 nearby soldiers are animated man by man from instance matrices, Lucius’s file and the men beside and opposite him use the detailed jointed figures within about 40 m, and arrows and pila are instanced streaks. 15 draw calls and about 330,000 triangles at the widest view. In the WebKit playtest at 390 × 844 it held 60 fps (median frame 17 ms, 95th percentile 18 ms) on this Mac; Chrome with software GL (swiftshader, no GPU) averaged 17 to 28 fps across runs. Physical iPhone performance is unmeasured.
 - Saves gain an optional `legion` key (runs, wins, best and a resume point). Older saves load unchanged and bad values are dropped without losing the save. 11 new Node tests cover century, cohort, triplex acies and testudo slots, relief ordering, the order sequence, scoring, breaking ranks, checkpoints, save compatibility, rewards and the fact sources (100 pass). `npm run round13legion` plays every order in WebKit at iPhone size (touch) and Chrome at desktop size (keyboard), including an early step and a chase, a leave-reload-resume and the reward. [Screenshots](screenshots/round13/legion/).
 
+## Round 13.1 · Shared fights
+
+- Online, rivals are shared: the server owns each rival's health, whom it fights, where it stands, when it falls and when it comes back (30 s), and rolls every blow, so two or three citizens can fight the same thug and see one health bar. Your own blows look as before; other citizens' blows show as smaller, fainter hit numbers.
+- Everyone who hurt a rival gets their own purse when it falls (the server rolls a loot seed per player), plus Brawling XP for their own damage. "Another citizen finished it" if someone else's blow lands first and you hadn't hit it.
+- Some turf now attacks on sight (a yellow edge and crossed swords on the name): the roads outside the walls (North road, Esquiline road, Janiculum pass, Appian tombs, Praetorian drill, Aurelian frontier) all the time, and the Subura after dark, 20:00 to 06:00 Rome time. A hostile rival notices you within 6 m, chases up to 16 m from its post, then gives up, walks back and heals. Struck while standing about, Lucius fights back on his own; walk away to break off. Your health in shared fights lives on the server too, and comes back a tenth a second once you're out of a fight for 8 s.
+- Offline, or with no name, every fight is local exactly as before.
+- `npm run shared` runs the real server with two Chrome players and an iPhone-size WebKit player on one thug, a hostile veteran on the North road, and an offline fight. Unit tests cover the rival table (it must match the server's `turf.json`: re-export with `node tools/export-foes.js`), the loot dice and the telegraph shapes the boss uses.
+
+## Round 13 · Cacus on the Aventine
+
+- Join another citizen to light the altar or wait for the shared giant. Read the attack shapes, dodge five attacks across three phases and earn a personal roll for a mantle or blade. The server checks positions and awards every contributor.
+- Added the multiplayer map pin and boss playtest. Fixed the connection greeting and the shared-foe module’s static packaging.
+
 ## Round 13 · Citizens of Rome (multiplayer)
 
 - Other players now walk the same city at rometerra.tirothepa.com. Type a name on the opening card (2 to 16 letters, numbers and spaces; blank plays alone) and Continue. Everyone you can see within about 120 m appears as a Lucius in their own equipped kit, walking smoothly, with a blue name tag and a blue dot on the minimap.

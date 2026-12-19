@@ -15,6 +15,8 @@ import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
 import { carried, unworn, slots, lootNames, equipment, equip } from './kit.js'
+import { encounter } from './boss.js'
+import { arena } from './boss-data.js'
 import { field } from './field.js'
 import { districts, zones, zoneAt, shopAt, shops, walkable, turf } from './world.js'
 import { deskQuery, uiScale, heading, step, panelKeys, moveKeys, lookKeys, lookAxes, typing, hints, keyRows } from './desktop.js'
@@ -298,7 +300,7 @@ function meleeAction() {
 }
 function vitals() {
   if (inMelee !== !!patrol.target) meleeAction()
-  const b = duel.active() ? s.watch.board : patrol.battle
+  const b = duel.active() ? s.watch.board : patrol.battle || patrol.wounds
   const max = b?.max || b?.you?.max || fighter(s).max,
     hp = b?.hp ?? max
   const text = hp + ' / ' + max + ' HP'
@@ -927,6 +929,8 @@ const duel = streetView(s, p, view, {
 })
 const patrol = field(s, p, view, {
   won: () => teach('fight'),
+  net: mp,
+  idle: () => !path.length && !steering && !work && !page,
   travel,
   stop,
   save,
@@ -938,9 +942,14 @@ const patrol = field(s, p, view, {
   menu,
   display,
 })
+const boss = encounter({ mp, s, p, view, patrol, travel, save, hud, notify, sound })
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound, stop })
 // Round 13 map: the street event staged right now appears under Street events.
+// Round 13 boss: the Cacus fire pit is on the map while you're online (it's a multiplayer fight).
+const bossPin = { id: 'cacus', ...arena, act: 'firepit' }
+mp.on('online', () => mapExtras.includes(bossPin) || mapExtras.push(bossPin))
+mp.on('offline', () => mapExtras.includes(bossPin) && mapExtras.splice(mapExtras.indexOf(bossPin), 1))
 const stageEvent = view.stage
 view.stage = (q, i) => {
   const k = mapExtras.findIndex((e) => e.id === 'street')
@@ -2002,6 +2011,7 @@ const tools = laboratory(s, {
 })
 function act(value) {
   const [a, k, extra] = value.split(' ')
+  if (a === 'firepit') return travel({ ...arena, z: arena.z + 4 })
   if (a === 'tutorial') {
     if (lessonFor(s)) {
       delete s.intro
@@ -2637,6 +2647,7 @@ canvas.onpointerup = (e) => {
         if (z > 0 && z < 1 && distance(p, q) < 18 && Math.hypot(e.clientX - x, e.clientY - y) < 22)
           return act('pickup ' + q.id)
       }
+    if (boss.pick(e.clientX, e.clientY)) return
     if (patrol.pick(e.clientX, e.clientY)) return
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id && !target?.type) {
@@ -3057,6 +3068,7 @@ function loop(t) {
   }
   shopSync()
   bath.sync()
+  boss.frame()
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
   vitals()
