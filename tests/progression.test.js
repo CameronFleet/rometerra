@@ -8,7 +8,8 @@ import {
   simulateAll,
   simulateRoute,
   simulateSlice,
-  tuneLemures,
+  lemuresOdds,
+  LEMURES_PROFILES,
   bossPity,
   combos,
   TOTAL,
@@ -93,7 +94,20 @@ test('the M1 slice: requirements met without grinding, Vow to Jupiter usable at 
   }
   const typical = await simulateSlice(data, 'typical')
   assert.ok(typical.minutes <= 180, 'slice fits in about two and a half hours')
-  const { pick } = await tuneLemures(data, 200)
-  assert.ok(pick.typical.win >= 0.97)
-  assert.ok(pick.typical.seconds >= 60 && pick.typical.seconds <= 180)
+})
+
+test('the Lemures on the game simulate(): typical wins, no side play is a gate after 10 min of rivals, not a wall', async () => {
+  const want = ['typical', 'none+10', 'oratory']
+  const odds = Object.fromEntries((await lemuresOdds(data, 120, { profiles: LEMURES_PROFILES.filter((p) => want.includes(p.id)) })).map((x) => [x.id, x]))
+  assert.ok(odds.typical.win >= 0.97, 'typical ' + odds.typical.win)
+  assert.ok(odds.typical.seconds >= 60 && odds.typical.seconds <= 180, 'length ' + odds.typical.seconds)
+  assert.ok(odds['none+10'].win >= 0.5, 'no side play + 10 min ' + odds['none+10'].win)
+  assert.ok(odds.oratory.combat < 8, 'the Oratory-only player arrives under the advised combat 8')
+})
+
+test('rival side play respects the 30 s rest: no more kills than the rivals in reach can give', async () => {
+  const r = await simulateSlice(data, 'keen')
+  // Keen side play has 22 min of rivals; at most ~4 rivals in a cluster, each back 30 s after its purse.
+  assert.ok(r.tally.kills <= 22 * 2 * 4, 'kills ' + r.tally.kills)
+  assert.ok(r.tally.waited > 0, 'he waits for rivals at some point')
 })
