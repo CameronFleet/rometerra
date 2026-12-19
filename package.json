@@ -41,7 +41,9 @@
     "round13legion": "node tests/round13-legion.js",
     "shared": "node tests/shared-combat.js",
     "round14-roads": "node tests/round14-roads.js",
-    "m1-games": "node tests/m1-games.js"
+    "m1-games": "node tests/m1-games.js",
+    "round14-shimmer": "node tests/round14-shimmer.js",
+    "round14-card": "node tests/round14-card.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

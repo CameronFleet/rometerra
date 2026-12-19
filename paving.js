@@ -136,10 +136,17 @@ export function paving(scene, { anisotropy = 4 } = {}) {
   const stoneMap = texture(bc),
     stoneNormal = texture(bn, true, false)
   stoneMap.anisotropy = stoneNormal.anisotropy = anisotropy
-  const lava = new T.MeshStandardMaterial({ map: stoneMap, normalMap: stoneNormal, normalScale: new T.Vector2(0.9, 0.9), roughness: 0.88, side: T.DoubleSide })
-  const slabMat = new T.MeshStandardMaterial({ map: texture(slabs()), roughness: 1, side: T.DoubleSide })
-  const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
-  const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide })
+  // Round 14 fix (shimmer): the paving lies a few millimetres to centimetres
+  // over other flat ground (the Forum's flags, plazas, the wall strip), so it
+  // also carries a polygon offset: when depths are that close it wins,
+  // steadily, instead of the two flickering. The ruts sit on top of that.
+  // (The slope term is only used pulled far out: closer in it would also
+  // pull the road over the path dots and markers lying on it.)
+  const ahead = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }
+  const lava = new T.MeshStandardMaterial({ map: stoneMap, normalMap: stoneNormal, normalScale: new T.Vector2(0.9, 0.9), roughness: 0.88, side: T.DoubleSide, ...ahead })
+  const slabMat = new T.MeshStandardMaterial({ map: texture(slabs()), roughness: 1, side: T.DoubleSide, ...ahead })
+  const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, ...ahead })
+  const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -10 })
   const tiles = new Map()
   const tile = (x, z) => {
     const k = Math.floor(x / 256) * 65536 + Math.floor(z / 256)
@@ -340,7 +347,21 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     for (const t of tiles.values()) for (const m of t.meshes) m.visible = true
     tick = 0
   }
-  function update(p, dt) {
+  // Pulled far out (boom over ~60 m), the joints' normal-map relief fades and
+  // the ruts go: both are finer than a pixel there and only sparkle.
+  let farNow = false
+  function distance(boom) {
+    const far = boom > 60
+    const k = 0.9 * (1 - Math.min(1, Math.max(0, (boom - 40) / 50)) * 0.7)
+    lava.normalScale.setScalar(k)
+    if (far === farNow) return
+    for (const m of [lava, slabMat, plain]) m.polygonOffsetFactor = far ? -1 : 0
+    rutMat.polygonOffsetFactor = far ? -2 : -1
+    farNow = far
+    tick = 0
+  }
+  function update(p, dt, boom = 0) {
+    distance(boom)
     tick -= dt
     if (tick > 0) return
     tick = 0.25
@@ -348,7 +369,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
       const dx = Math.max(0, Math.abs(t.cx - p.x) - 128),
         dz = Math.max(0, Math.abs(t.cz - p.z) - 128)
       const show = Math.hypot(dx, dz) < 150
-      for (const m of t.meshes) m.visible = show
+      for (const m of t.meshes) m.visible = show && !(farNow && m.material === rutMat)
     }
     for (const l of labels) {
       const show = Math.abs(l.x - p.x) < (l.tiny ? 26 : 48) && Math.abs(l.z - p.z) < (l.tiny ? 26 : 48)

@@ -1,4 +1,4 @@
-/* Round 14: the street-name card (viacard.js). A painted-board look, top centre, never in the way of taps. */
+/* Round 14: the street-name card (viacard.js). A painted-board look, top centre. The name-only card never takes taps; the first-walk fact card closes on a tap. */
 #viaCard {
   position: fixed;
   top: 27%;
@@ -49,6 +49,35 @@
   text-align: right;
   font-size: 10.5px;
   color: #7a5a44;
+}
+#viaCard.fact {
+  pointer-events: auto;
+  cursor: pointer;
+  padding-right: 30px;
+  padding-left: 30px;
+}
+#viaCard .close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: #8f3b2522;
+  color: #7a2a1a;
+  font-size: 20px;
+  line-height: 30px;
+  padding: 0;
+  cursor: pointer;
+}
+#viaCard em {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-style: normal;
+  color: #8f3b25;
+  opacity: 0.75;
 }
 body.desk #viaCard {
   top: 96px;
