@@ -5,6 +5,7 @@ import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
 import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
+import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
@@ -831,9 +832,7 @@ function hud() {
     rank(s) +
     '</small></span>' +
     xpbar(total(s) / 3) +
-    '<label>' +
-    (s.asses ? s.gold + ' d ' + s.asses + ' as' : coins(money(s))) +
-    '</label>'
+    (({ text, title }) => '<label title="' + title + '">' + text + '</label>')(purse(money(s))) // M1 hook: short purse for the phone header
   celebrate()
   $('#quest').innerHTML = '<strong>' + t[1] + '</strong><span>' + direction(t) + '</span>'
   if (s.errand)
@@ -1278,7 +1277,7 @@ function inspectItem(k, extra) {
   const desc = gear
     ? slots[gear.slot] +
       ' · ' +
-      rating(k) +
+      rating(k, s) + // M1 hook: level fit
       '. ' +
       (gear.cost ? 'Sold at Titus’s market.' : 'Recover from a street purse or courier post.') +
       (k === 'sling'
@@ -1316,7 +1315,7 @@ function bank() {
         row(
           equipment[id].slot,
           title(id),
-          rating(id),
+          rating(id, s), // M1 hook: level fit
           btn(
             stored ? 'Take' : 'Store',
             (stored ? 'fetchKit ' : 'storeKit ') + id,
@@ -1362,7 +1361,7 @@ function slotPage(slot) {
         row(
           slot,
           title(k),
-          rating(k),
+          rating(k, s), // M1 hook: level fit
           btn(s.kit[slot] === k ? 'Remove' : 'Equip', (s.kit[slot] === k ? 'remove ' : 'equip ') + k, true),
         ),
       )
@@ -1573,7 +1572,7 @@ function menu(name, auto = false) {
   } else if (name === 'Settings') {
     display(
       name,
-      'Via Sacra',
+      'Rometerra', // M1 hook: the game's name
       badge(s) +
         settings() +
         mp.panel() +
@@ -1756,7 +1755,7 @@ function talk(n) {
         html += row(
           item.slot,
           item.name,
-          rating(id),
+          rating(id, s), // M1 hook: level fit
           s.kit.owned.includes(id) ? '✓' : btn(item.cost + ' d', 'buyKit ' + id, true, s.gold >= item.cost),
         )
     html +=
@@ -1983,7 +1982,7 @@ async function loadFile(file) {
     display(
       'invalid',
       'Unreadable save',
-      '<p>Choose a Via Sacra JSON backup. Your current journey is unchanged.</p>' + btn('Close', 'close'),
+      '<p>Choose a Rometerra backup (a via-sacra JSON file). Your current journey is unchanged.</p>' + btn('Close', 'close'),
     )
   }
 }
@@ -3278,7 +3277,7 @@ function lesson(bit, text) {
 hud()
 document.body.classList.add('opening')
 welcome.innerHTML =
-  '<div class="mast"><img src="seal.png" alt=""><h1>Via Sacra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival">' +
+  '<div class="mast"><img src="seal.png" alt=""><h1>Rometerra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival">' +
   (returning
     ? '<small>LUCIUS &nbsp; · &nbsp; LEVEL ' +
       rank(s) +
