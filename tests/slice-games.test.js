@@ -22,6 +22,9 @@ import {
   lit,
   easeOf,
   bandOf,
+  chunks,
+  lampRadii,
+  perStack,
 } from '../slice-games.js'
 
 export function seeded(a = 1) {
@@ -43,6 +46,42 @@ function run(st, bot, max = 240) {
 }
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 
+// Where a player who read the tip throws grain: by the hungry (white) hens, well away from the fed ones.
+export function feedSpot(st) {
+  const hungry = st.hens.filter((h) => h.hungry),
+    fed = st.hens.filter((h) => !h.hungry),
+    c = hungry.reduce((a, h) => ({ x: a.x + h.x / hungry.length, y: a.y + h.y / hungry.length }), { x: 0, y: 0 })
+  let best = [c.x, c.y],
+    score = -Infinity
+  for (let x = 0.1; x <= 1.35; x += 0.05)
+    for (let y = 0.15; y <= 0.85; y += 0.05) {
+      const p = { x, y },
+        far = Math.min(1, ...fed.map((h) => near(h, p))),
+        v = -near(p, c) - (far < 0.5 ? 2 : 0)
+      if (v > score) (score = v), (best = [x, y])
+    }
+  return best
+}
+// A person following the posting tip, who takes `delay` seconds to look and decide between
+// taps: post the nearest empty board, and when a notice is being torn, run at the tough.
+export const postingHuman = (delay = 1.5, follow = true) => (st) => {
+  st.wait = (st.wait ?? delay) - dt
+  if (st.wait > 0) return
+  st.wait = delay
+  const L = st.lucius
+  if (!st.hand) return st.goal?.desk || input(st, 'desk')
+  if (follow) {
+    const t = st.toughs.filter((t) => t.state === 'tear').sort((a, b) => near(a, L) - near(b, L))[0]
+    if (t) return input(st, 'board', t.board)
+  }
+  const g = st.goal
+  if (g && (g.desk || (g.board >= 0 && !st.boards[g.board].up))) return
+  const free = st.boards
+    .map((b, i) => [b, i])
+    .filter(([b]) => !b.up)
+    .sort((a, b) => near(a[0], L) - near(b[0], L))[0]
+  if (free) input(st, 'board', free[1])
+}
 // Players who know the rules and think between taps.
 export const bots = {
   salutatio(st) {
@@ -57,7 +96,8 @@ export const bots = {
     st.wait = (st.wait ?? 0.5) - dt
     if (st.wait > 0) return
     if (!st.noticed && st.odd >= 0 && st.t > 1) input(st, 'notice', st.odd)
-    if (st.finger?.line !== st.line || st.finger.at > st.at + 12) st.finger = { line: st.line, j: st.at, f: 0 }
+    const pass = st.line + '/' + st.chunk
+    if (st.finger?.pass !== pass || st.finger.at > st.at + 12) st.finger = { pass, j: st.at, f: 0 }
     const pts = st.path.pts,
       F = st.finger
     F.f += speed * dt
@@ -68,10 +108,9 @@ export const bots = {
       F.j++
     }
     F.at = st.at
-    const p = pts[F.j],
-      line = st.line
+    const p = pts[F.j]
     input(st, 'pen', p.x + 0.08, p.y - 0.06)
-    if (st.line !== line) st.wait = 0.6 // look at the next line
+    if (st.line + '/' + st.chunk !== pass) st.wait = 0.6 // look at the next words
   },
   posting(st) {
     st.wait = (st.wait ?? 0.4) - dt
@@ -99,7 +138,7 @@ export const bots = {
     if (st.wait > 0) return
     st.wait = 0.3
     if (st.dark > 0) return
-    if (st.light < 0.45) return input(st, 'trim')
+    if (st.phase === 'pile' && st.bright <= 0 && st.light < 0.45) return input(st, 'trim')
     if (st.phase === 'check') return input(st, 'confirm', st.lines.findIndex((l) => l.entered !== l.ledger))
     if (st.phase === 'ledger') return input(st, 'open', st.lines.findIndex((l) => l.entered == null))
     const l = st.lines[st.open]
@@ -119,8 +158,7 @@ export const bots = {
       return input(st, 'accuse')
     }
     if (st.piles.some((p) => p.left > 0)) return
-    const c = st.hens.reduce((a, h) => ({ x: a.x + h.x / st.hens.length, y: a.y + h.y / st.hens.length }), { x: 0, y: 0 })
-    input(st, 'scatter', c.x, c.y)
+    input(st, 'scatter', ...feedSpot(st))
   },
   rite(st) {
     const t = st.t * 1000
@@ -198,8 +236,18 @@ test('copy: the wax cools, tracing follows the line, the odd hand can be noticed
   // Every letter of the alphabet has a path; Latin spelling folds J, U and W.
   for (const ch of Object.keys(glyphs)) assert.ok(tracePath(ch).pts.length >= 3, ch)
   assert.equal(latin('Julius, Wu!'), 'IVLIVS VVV')
-  let st = run(create('copy', { random: seeded(1) }))
+  // The wax waits while you read the rules; after the first touch it sets on an idle hand.
+  let st = run(create('copy', { random: seeded(1) }), null, 30)
+  assert.deepEqual([st.status, st.misses, st.started], ['play', 0, false])
+  input(st, 'pen', 5, 5)
+  assert.equal(st.started, true)
+  run(st)
   assert.deepEqual([st.status, st.reason, st.misses], ['lost', 'misses', 3])
+  // Long lines are traced a word or two at a time, so the letters can be big.
+  assert.deepEqual(chunks('DENT OPERAM CONSVLES'), ['DENT', 'OPERAM', 'CONSVLES'])
+  assert.deepEqual(chunks('NE QVID RES PVBLICA'), ['NE QVID', 'RES', 'PVBLICA'])
+  assert.deepEqual(chunks('VALE'), ['VALE'])
+  for (const l of ['AQVILAE SAL', 'PONDERA CONVENIVNT', 'DETRIMENTI CAPIAT']) assert.ok(chunks(l).length >= 2, l)
   // A finger far from the line does nothing; one on the line moves along it.
   st = create('copy', { random: seeded(1) })
   input(st, 'pen', 5, 5)
@@ -260,6 +308,17 @@ test('posting: toughs tear notices down; standing by a board saves it; time runs
   run(a, null, 0.5)
   run(b, null, 0.5)
   assert.ok(a.lucius.x - 0.5 < b.lucius.x - 0.5, 'crowd slows')
+  // A shoved tough keeps away for a while, even from a board Lucius has left.
+  st = create('posting', { random: seeded(1) })
+  const t = st.toughs[0]
+  Object.assign(t, { state: 'walk', x: 0.5, y: 0.5 })
+  st.lucius = { x: 0.55, y: 0.5 }
+  tick(st, dt)
+  assert.equal(t.state, 'fled')
+  assert.ok(st.away >= 5)
+  st.lucius = { x: 0.07, y: 0.63 }
+  run(st, null, st.away - 0.5)
+  assert.equal(t.state, 'fled')
   // Running out of copies is a loss.
   st = create('posting', { random: seeded(1) })
   st.copies = 2
@@ -268,15 +327,37 @@ test('posting: toughs tear notices down; standing by a board saves it; time runs
   assert.deepEqual([st.status, st.reason], ['lost', 'copies'])
 })
 
+test('posting: a person following the tip, slow to decide, wins at Streetwise 1', () => {
+  const rate = (bot, level = 1, n = 100) => {
+    let won = 0
+    for (let seed = 1; seed <= n; seed++) won += run(create('posting', { level, random: seeded(seed * 7 + 3) }), bot, 90).status === 'won'
+    return won / n
+  }
+  const tip = rate(postingHuman(1.5, true))
+  assert.ok(tip >= 0.8, 'tip-follower with a 1.5 s delay wins ' + tip)
+  assert.ok(rate(postingHuman(2, true)) >= 0.8)
+  // The tip is the best plan, not a trap: it does at least as well as ignoring the toughs.
+  assert.ok(tip >= rate(postingHuman(1.5, false)) - 0.02)
+  // Doing nothing still loses.
+  assert.equal(run(create('posting', { random: seeded(3) })).status, 'lost')
+})
+
 test('count: the lamp gutters, darkness hides stacks, the short line must be confirmed', () => {
   const d = defaults.count
   assert.ok(d.lines.length >= 6 && d.lines.length <= 8)
   assert.equal(d.lines.filter((l) => l.actual < l.ledger).length, 1)
-  // Leave the lamp untrimmed while counting: it goes out three times.
+  // Leave the lamp untrimmed while counting: it goes out three times. That is its own loss,
+  // counted apart from wrong figures.
   let st = create('count', { random: seeded(1) })
   input(st, 'open', 0)
   run(st)
-  assert.deepEqual([st.status, st.reason], ['lost', 'misses'])
+  assert.deepEqual([st.status, st.reason, st.outs, st.misses], ['lost', 'lamp', 3, 0])
+  // The lamp mask's radii stay positive at any flicker (WebKit threw on rad 1, flick -5).
+  for (const rad of [0, 1, 2, 40, 300])
+    for (const flick of [-5, -3, 0, 5]) {
+      const [r0, r1] = lampRadii(rad, flick)
+      assert.ok(r0 > 0 && r1 > r0, rad + ' ' + flick + ' -> ' + r0 + ', ' + r1)
+    }
   // The lamp doesn't burn while you read the ledger.
   st = create('count', { random: seeded(1) })
   run(st, null, 20)
@@ -294,6 +375,13 @@ test('count: the lamp gutters, darkness hides stacks, the short line must be con
   assert.ok(lit(st, l.items[st.glow], st.glow))
   input(st, 'trim')
   assert.equal(st.light, 1)
+  // A fresh trim lights the whole pile for a few seconds, and the lamp holds steady meanwhile.
+  assert.ok(l.items.every((it, j) => lit(st, it, j)))
+  run(st, null, st.brightTime - 0.5)
+  assert.ok(l.items.every((it, j) => lit(st, it, j)))
+  assert.equal(st.light, 1)
+  run(st, null, 1)
+  assert.ok(st.bright <= 0)
   // Entering too low a count shows a false shortfall; confirming it means a recount.
   input(st, 'mark', 0)
   input(st, 'enter')
@@ -306,6 +394,7 @@ test('count: the lamp gutters, darkness hides stacks, the short line must be con
   assert.equal(st.misses, 1)
   assert.equal(st.lines[1].entered, null)
   assert.equal(st.phase, 'ledger')
+  assert.equal(st.outs, 0)
   // Counting the short line right and confirming it wins and reports it.
   input(st, 'open', 1)
   st.lines[1].items.forEach((it) => (it.on = true))
@@ -314,6 +403,16 @@ test('count: the lamp gutters, darkness hides stacks, the short line must be con
   input(st, 'confirm', st.short)
   assert.equal(st.status, 'won')
   assert.deepEqual(result(st).flags, { short: 'Spanish silver', missing: 3 })
+  // Long lines come in stacks, so no pile is a slog: 48 bars are 16 stacks of 3, and 45 are 15.
+  const big = create('count', { random: seeded(1), data: { lines: [{ label: 'Gold bars', kind: 'bar', ledger: 48, actual: 45 }, { label: 'Sacks', kind: 'sack', ledger: 25, actual: 24 }] } })
+  assert.equal(perStack(big.data.lines[0]), 3)
+  assert.equal(big.lines[0].items.length, 15)
+  assert.equal(big.lines[1].items.length, 12)
+  input(big, 'open', 0)
+  input(big, 'trim')
+  big.lines[0].items.forEach((_, j) => input(big, 'mark', j))
+  assert.equal(tally(big), 45)
+  for (const l of big.lines) assert.ok(l.items.length <= 16)
 })
 
 test('chickens: reasoning finds the feeder and the coop; wrong names cost; feeding gives the omen', () => {
@@ -341,15 +440,39 @@ test('chickens: reasoning finds the feeder and the coop; wrong names cost; feedi
   input(st, 'hint')
   assert.equal(st.used, 1)
   assert.equal(st.hint, d.hints[0])
-  // Grain thrown far from the hens, one handful at a time, still brings them; running out loses.
+  // The right names open the cage: hungry birds on the right, fed ones on the left.
   st = create('chickens', { random: seeded(2) })
   input(st, 'who', 'statius')
   input(st, 'coop', 'A')
   input(st, 'accuse')
   assert.equal(st.phase, 'feed')
-  st.hens = st.hens.slice(0, 2) // only two hungry birds: never three at once
-  run(st, (s) => !s.piles.some((p) => p.left > 0) && input(s, 'scatter', 0.7, 0.5))
-  assert.deepEqual([st.status, st.reason], ['lost', 'grain'])
+  assert.equal(st.hens.filter((h) => h.hungry).length, 4)
+  assert.equal(st.hens.filter((h) => !h.hungry).length, 3)
+  // Grain thrown among the fed birds gives no sign: they peck at it and it's gone.
+  const fed = st.hens.find((h) => !h.hungry)
+  input(st, 'scatter', fed.x, fed.y)
+  run(st, null, 12)
+  assert.equal(st.score, 0)
+  assert.equal(st.piles[0].fed, true)
+  // Only the hungry ones crowding in give it.
+  input(st, 'scatter', ...feedSpot(st))
+  run(st, null, 8)
+  assert.equal(st.score, 1)
+  // Keep feeding the fed birds and the grain runs out.
+  st = create('chickens', { random: seeded(2), data: { start: 'feed' } })
+  run(st, (s) => {
+    if (s.piles.some((p) => p.left > 0)) return
+    const f = s.hens.find((h) => !h.hungry)
+    input(s, 'scatter', f.x, f.y)
+  })
+  assert.deepEqual([st.status, st.reason, st.score], ['lost', 'grain', 0])
+  // The quest's split: naming alone wins at the right names; feeding alone starts in the yard.
+  st = create('chickens', { random: seeded(2), data: { feed: false } })
+  input(st, 'who', 'statius')
+  input(st, 'coop', 'A')
+  input(st, 'accuse')
+  assert.equal(st.status, 'won')
+  assert.equal(create('chickens', { data: { start: 'feed' } }).phase, 'feed')
 })
 
 test('rite: misses, mashing and silence all fail; the core keeps combos', () => {
@@ -413,7 +536,7 @@ test('skill makes each game gentler', () => {
   less(pair('count', (s) => s.burn))
   more(pair('count', (s) => s.hints))
   more(pair('chickens', (s) => s.hints))
-  more(pair('chickens', (s) => s.handfuls))
+  more(pair('chickens', (s) => (s.data.start = 'feed', games.chickens.feed(s), s.handfuls)))
   more(pair('rite', (s) => s.window))
   more(pair('rite', (s) => s.maxMisses))
 })

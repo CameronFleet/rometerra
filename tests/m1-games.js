@@ -57,7 +57,11 @@ const players = {
   async copy({ page, tap, phone, shot }) {
     let s = await snap(page)
     await tap(s, 'line ' + s.st.odd)
-    for (let line = 0; line < s.st.lines.length; line++) {
+    // Each line is traced a word or two at a time: one drag per pass.
+    for (let pass = 0; pass < 40; pass++) {
+      s = await snap(page)
+      if (s.st.status !== 'play') break
+      const line = s.st.line
       if (phone)
         await page.evaluate(async () => {
           const c = document.querySelector('.mgCanvas'),
@@ -76,10 +80,10 @@ const players = {
                 clientY: b().top + (y * b().width) / c.cssW,
               }),
             )
-          const line = st.line
+          const pass = st.line + '/' + st.chunk
           let j = 0,
             down = false
-          while (st.line === line && st.status === 'play') {
+          while (st.line + '/' + st.chunk === pass && st.status === 'play') {
             await new Promise(requestAnimationFrame)
             const a = c.regions.find((r) => r.id === 'trace'),
               p = st.path.pts[Math.min(j, st.path.pts.length - 1)]
@@ -101,7 +105,7 @@ const players = {
         await page.mouse.move(...P(pts[pts.length - 1]))
         await page.mouse.up()
       }
-      if (line === 1) await shot('mid')
+      if (line === 1 && s.st.chunk === 0) await shot('mid')
       await wait(150)
     }
   },
@@ -184,9 +188,11 @@ const players = {
       if (s.st.status !== 'play') return
       if (k === 1) await shot('feed')
       if (!s.st.piles.some((p) => p.left > 0)) {
+        // By the hungry white hens, as the tip says (they come out of the cage on the right).
         const y = s.regions[0],
-          c = s.st.hens.reduce((a, h) => ({ x: a.x + h.x / s.st.hens.length, y: a.y + h.y / s.st.hens.length }), { x: 0, y: 0 })
-        await at(s, (c.x / FW) * y.w, c.y * y.h)
+          hungry = s.st.hens.filter((h) => h.hungry),
+          c = hungry.reduce((a, h) => ({ x: a.x + h.x / hungry.length, y: a.y + h.y / hungry.length }), { x: 0, y: 0 })
+        await at(s, ((c.x + 0.04) / FW) * y.w, c.y * y.h)
       }
       await wait(250)
     }
@@ -273,7 +279,7 @@ async function run(name, context, phone) {
     // Layout checks: tap targets, fit on screen.
     const s = await snap(page)
     for (const r of s.regions) {
-      if (['field', 'trace', 'pile', 'card', 'yard'].includes(r.id)) continue
+      if (['field', 'trace', 'pile', 'card', 'yard', 'detail', 'title'].includes(r.id)) continue
       assert.ok(r.w * s.box.k >= 44 && r.h * s.box.k >= 44, name + ' ' + id + ' ' + r.id + ' is ' + r.w.toFixed(0) + 'x' + r.h.toFixed(0))
     }
     const vh = await page.evaluate(() => innerHeight)
