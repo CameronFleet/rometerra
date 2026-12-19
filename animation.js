@@ -379,3 +379,25 @@ export function animate(a, t, dt, walk, work = false, guard = false, marchPhase)
   }
   if (a.missile) projectile(a)
 }
+
+// Metres per landing, in left hind, left fore, right hind, right fore order.
+export const DOG_BEAT = 0.19
+
+export function dogPose(distance, near) {
+  return near ? Math.floor(distance / DOG_BEAT) & 3 : 0
+}
+
+// Height is the centre of the paw. On the passing beat the fore paw
+// folds back under the wrist and the hind paw comes forward under the belly.
+export function pawPose(pose, leg) {
+  const beat = (pose - leg) & 3
+  const lifted = beat === 3
+  const forward = lifted ? (leg % 2 ? -0.09 : 0.09) : (1 - beat) * DOG_BEAT
+  return { forward, height: lifted ? 0.125 : 0.04, lifted }
+}
+
+export function tailWag(t, mood) {
+  if (mood === 'happy') return 0.6 * sin(6 * PI * t)
+  if (mood === 'walk') return 0.25 * sin(3 * PI * t)
+  return (mood === 'sit' ? 0.18 : 0.12) * sin(1.5 * PI * t)
+}

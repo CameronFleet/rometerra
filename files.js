@@ -32,6 +32,8 @@ for (const k of ['ladders.js', 'workshop-view.js']) publicFiles.add(k)
 for (const k of ['tuning.js', 'stamina.js', 'courses.js', 'shortcuts.js', 'pietas.js', 'skills-view.js', 'quests/text-ink2.js']) publicFiles.add(k)
 // M2-W5: the Ink and Wax 1.4–1.8 set-piece mini-games and their canvas UI.
 for (const k of ['ink2-games.js', 'ink2-games-ui.js', 'ink2-jobs.js', 'quests/text-ink2.js']) publicFiles.add(k)
+// Easter egg: Bernese mountain dogs (roaming and milk carts).
+for (const k of ['berners.js', 'berner-model.js']) publicFiles.add(k)
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
