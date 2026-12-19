@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { viae, named, FACTS, factKey, SERVIAN_GATE, CLASSES, viaAt, lift, locate, milestones, crossings, boards, HEIGHT, byKey } from '../viae.js'
-import { network, traffic, CAPS, KINDS, density, mix, curfew, governor, trafficHour } from '../traffic.js'
+import { network, traffic, CAPS, KINDS, density, mix, curfew, governor, trafficHour, KEEP } from '../traffic.js'
 import { walkable, nearest, route } from '../world.js'
 import { roadNames } from '../geography.js'
 import { journey } from '../roads.js'
@@ -85,6 +85,11 @@ test('milestones outside the gates, stepping stones and boards stand on walkable
   for (const m of [...milestones, ...crossings, ...boards]) assert.ok(open(m.x, m.z), JSON.stringify(m))
   assert.ok(milestones.every((m) => !byKey[m.via].urban))
   assert.ok(milestones.find((m) => m.via === 'via-appia')?.servian === 'Porta Capena')
+  // A milestone's arch, its Servian gate and the street card's gate agree.
+  for (const m of milestones) {
+    assert.ok(m.arch.startsWith(m.gate + ' · '), m.via + ' ' + m.arch)
+    if (m.servian) assert.equal(m.gate, m.servian, m.via)
+  }
   assert.ok(crossings.length >= 4 && !crossings.some((c) => c.via === 'via-sacra'))
 })
 
@@ -229,4 +234,99 @@ test('the city map lists the named roads under a Roads filter', () => {
   assert.equal(roads.length, streetLabels().length)
   assert.ok(roads.find((e) => e.name === 'Sacra Via'))
   assert.equal(new Set(roads.map((e) => e.name)).size, roads.length, 'one label per name')
+})
+
+test('two-way traffic: every street has lanes both ways, each keeping to one side, and both directions show on the same strip', () => {
+  const ways = new Map()
+  for (const r of net.runs) {
+    const k = r.via + '|' + (r.type === 'foot' ? 'foot' : 'road')
+    ;(ways.get(k) || ways.set(k, new Set()).get(k)).add(r.dir)
+  }
+  for (const [k, dirs] of ways) assert.equal(dirs.size, 2, 'both ways on ' + k)
+  // A wheeled lane sits on its traveller's KEEP side of the crown.
+  const byKey = Object.fromEntries(viae.map((v) => [v.key, v]))
+  for (const r of net.runs.filter((r) => r.type === 'wheeled').slice(0, 40)) {
+    const v = byKey[r.via],
+      i = r.xs.length >> 1
+    let best = null
+    for (const q of v.segs) {
+      const t = Math.max(0, Math.min(q.l, (r.xs[i] - q.x) * q.dx + (r.zs[i] - q.z) * q.dz))
+      const d = Math.hypot(q.x + q.dx * t - r.xs[i], q.z + q.dz * t - r.zs[i])
+      if (!best || d < best.d) best = { d, q, t }
+    }
+    const cx = best.q.x + best.q.dx * best.t,
+      cz = best.q.z + best.q.dz * best.t
+    const right = -(r.xs[i] - cx) * r.hz[i] + (r.zs[i] - cz) * r.hx[i]
+    assert.ok(right * KEEP > 0.5, r.via + ' keeps to its side ' + right.toFixed(2))
+  }
+  // Simulated: at a moment, the same strip carries people both ways.
+  for (const [hour, p] of [
+    [11, { x: 70, z: 22 }],
+    [23, { x: 190, z: -104 }],
+    [14, { x: 560, z: 820 }],
+  ]) {
+    const sim = traffic({ net, caps: CAPS.phone, rand: seeded(hour + 1) })
+    for (let i = 0; i < 300; i++) sim.step(1 / 10, p, { hour })
+    const strips = new Map()
+    for (const a of sim.agents) {
+      const k = a.run.via + '|' + (a.foot ? 'foot' : 'road')
+      ;(strips.get(k) || strips.set(k, new Set()).get(k)).add(a.run.dir)
+    }
+    const twoWay = [...strips.entries()].filter(([, d]) => d.size === 2).map(([k]) => k)
+    assert.ok(twoWay.some((k) => k.endsWith('foot')), hour + 'h walkers both ways: ' + JSON.stringify([...strips.keys()]))
+    if (hour !== 11) assert.ok(twoWay.some((k) => k.endsWith('road')), hour + 'h carts both ways: ' + twoWay)
+  }
+})
+
+test('oncoming carts pass without touching; on a one-file roadway one waits and both pull aside', () => {
+  const overlap = (a, b) => {
+    const ex = b.x - a.x,
+      ez = b.z - a.z
+    const f = Math.abs(ex * a.hx + ez * a.hz),
+      l = Math.abs(-ex * a.hz + ez * a.hx)
+    return f < (a.len + b.len) / 2 - 0.1 && l < (a.w + b.w) / 2 - 0.02
+  }
+  let passes = 0,
+    waits = 0
+  for (const [seed, p] of [
+    [4, { x: 40, z: 52 }], // Nova Via (narrow)
+    [4, { x: 327, z: 140 }], // Vicus Capitis Africae (narrow)
+    [6, { x: 560, z: 820 }], // Via Appia
+    [7, { x: 190, z: -104 }],
+  ]) {
+    const sim = traffic({ net, caps: { foot: 0, wheeled: 18 }, rand: seeded(seed), radius: 60 })
+    const met = new Set()
+    for (let i = 0; i < 3000; i++) {
+      sim.step(1 / 20, p, { hour: 23 })
+      const w = sim.agents.filter((a) => !a.foot)
+      for (let x = 0; x < w.length; x++)
+        for (let y = x + 1; y < w.length; y++) {
+          const a = w[x],
+            b = w[y]
+          if (a.hx * b.hx + a.hz * b.hz > -0.5 || Math.hypot(a.x - b.x, a.z - b.z) > 8) continue
+          assert.ok(!overlap(a, b) && !overlap(b, a), `${a.kind} ${a.run.via} meets ${b.kind} ${b.run.via}`)
+          if (Math.hypot(a.x - b.x, a.z - b.z) < 3) met.add(Math.min(a.seq, b.seq) + ':' + Math.max(a.seq, b.seq))
+          if (a.run.tight && (a.v < 0.05 || b.v < 0.05)) waits++
+        }
+    }
+    passes += met.size
+  }
+  assert.ok(passes > 0, 'some carts met and passed')
+  assert.ok(waits > 0, 'on a narrow roadway one waited')
+})
+
+test('gates: every arch is named for the Servian gate its road left by in 49 BC, not the Aurelian name', async () => {
+  const { gateNames, gateLabels, SERVIAN_GATES } = await import('../geography.js')
+  const { directory } = await import('../map.js')
+  const servianNames = ['Capena', 'Collina', 'Esquilina', 'Viminalis', 'Quirinalis', 'Salutaris', 'Sanqualis', 'Fontinalis', 'Ratumena', 'Carmentalis', 'Triumphalis', 'Flumentana', 'Trigemina', 'Raudusculana', 'Naevia', 'Lavernalis', 'Caelimontana', 'Querquetulana', 'Minucia', 'Navalis']
+  assert.equal(gateLabels.length, gateNames.length)
+  for (const n of gateNames) assert.ok(servianNames.some((s) => SERVIAN_GATES[n][0] === 'Porta ' + s), n)
+  assert.equal(SERVIAN_GATES.Appia[0], 'Porta Capena')
+  assert.equal(SERVIAN_GATES.Salaria[0], 'Porta Collina')
+  assert.equal(SERVIAN_GATES.Nomentana[0], 'Porta Collina')
+  assert.equal(new Set(gateLabels).size, gateLabels.length, 'labels are unique')
+  // No Aurelian gate name left on the map.
+  const aurelian = /Porta (Flaminia|Pinciana|Salaria|Nomentana|Tiburtina|Praenestina|Asinaria|Metrovia|Metronia|Latina|Appia|Ardeatina|Ostiensis|Portuensis|Aurelia|Septimiana)\b/
+  for (const d of directory) assert.ok(!aurelian.test(d.name), d.name)
+  for (const [k, gate] of Object.entries(SERVIAN_GATE)) assert.ok(gateLabels.some((l) => l.startsWith(gate)), k)
 })

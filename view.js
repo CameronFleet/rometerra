@@ -427,11 +427,6 @@ export function createView(canvas, state) {
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     // Outdoors the eye is kept clear of buildings, so a slightly deeper near
     // plane buys depth precision on a long boom without slicing anything.
-    const nearPlane = inside ? 0.96 : range > 8 ? 0.2 : 0.085
-    if (camera.near !== nearPlane) {
-      camera.near = nearPlane
-      camera.updateProjectionMatrix()
-    }
     if (camera.fov !== fov) {
       camera.fov += (fov - camera.fov) * ease
       if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
@@ -466,6 +461,18 @@ export function createView(canvas, state) {
     const dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
+    // Round 14 fix (road shimmer): depth precision falls with the square of
+    // distance over the near plane, so with a fixed 0.2 m near plane the
+    // paving, its kerbs and the flat ground under it (Forum flags, plazas)
+    // could not be told apart from 100+ m and z-fought as the camera moved.
+    // Pulled out, the eye is far above everything, so the near plane moves
+    // out with the boom once it is long (from 34 m; 6 m at most): up to 30x
+    // more precision. Street-level and fight cameras keep 0.2 m.
+    const nearPlane = inside ? 0.96 : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06)) : 0.085
+    if (Math.abs(camera.near - nearPlane) > 0.01 * nearPlane) {
+      camera.near = nearPlane
+      camera.updateProjectionMatrix()
+    }
     for (const [i, b] of fleet.entries()) {
       b.visible = i !== 2 || !!state.choice
       b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
@@ -813,7 +820,7 @@ export function createView(canvas, state) {
     // Make the same small opening in the crowd used for a street bout.
     const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
-    roadway.update(p, dt)
+    roadway.update(p, dt, range)
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {

@@ -74,7 +74,7 @@ test('filter counts cover every catalogue entry and the optional filters only co
   assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), list.length)
   assert.equal(counts.rival, zones.length)
   assert.equal(counts.region, 14)
-  assert.equal(counts.gate, 16)
+  assert.ok(counts.gate >= 16 + 14, 'road arches and Servian gates ' + counts.gate)
   assert.ok(counts.quest >= 5 && counts.landmark > 100 && counts.trade > 300 && counts.minor > 100)
   assert.equal(counts.player, 0)
   assert.equal(counts.boss, 0)

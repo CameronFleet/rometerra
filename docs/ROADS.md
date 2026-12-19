@@ -48,16 +48,45 @@ This note covers how the game's streets are named, paved and used, and where it 
 | Via Campana | Yes [61] | The plate's "Portuensis", which is Claudian [57] |
 | Unnamed (paved only) | The name is imperial or unknown | The plate's Pinciana, Aurelia nova, Asinaria, Triumphalis [60], Vicus Capitis Africae (imperial [35]), Vicus Tiberinus, Vicus Trans Tiberim, Vicus Portae |
 
-**Gates.** The plate's gates are those of the Aurelian Wall (AD 271–275), so they are anachronistic [63]. The street-card facts name the Servian gate each road used in 49 BC [62]:
-- Porta Capena: Appia, Latina
-- Porta Collina: Salaria, Nomentana
-- Porta Esquilina: Tiburtina, Praenestina, Labicana
-- Porta Fontinalis: Flaminia
-- Porta Trigemina: Ostiensis
-- Porta Naevia: Ardeatina
-- Porta Flumentana side: Aurelia and Campana
+**Gates.** The plate's gates are those of the Aurelian Wall (AD 271–275), so their names are anachronistic for 49 BC [63]. Since this round each arch is called after the **Servian Wall** gate that its road left the city by in 49 BC, with the road: "Porta Capena · Via Appia". The gate still stands where the plate draws it (on the Aurelian line), so it marks where the road leaves the built city, not the Servian gate's own site. The plate's own labels for the Servian gates (Porta Capena, Collina, Esquilina, Viminalis, Salutaris, Sanqualis, Ratumena, Fontinalis, Querquetulana, Caelimontana, Raudusculana, Lavernalis, Navalis, Trigemina, Naevia, Minucia) are pins at their true sites, and both kinds are now under the map's **Gates** filter ("Road arch" and "Servian gate"). Miles were counted from the Servian gates [11], so each milestone records its arch and its Servian gate (`viae.js` `milestones[].arch`, `.gate`).
 
-`viae.js` has the list (`SERVIAN_GATE`). The gate markers on the map were not renamed in this round.
+| Plate (Aurelian) gate | Road | Servian gate, 49 BC | Confidence |
+|---|---|---|---|
+| Flaminia | Via Flaminia | Porta Fontinalis | Usual modern view; older view Ratumena [37][39][40] |
+| Pinciana | north road (the Pinciana is imperial) | Porta Salutaris | **Conjectural**: the Quirinal gate nearest its line; no source names a Republican road here |
+| Salaria | Via Salaria | Porta Collina | Secure [43][44] |
+| Nomentana | Via Nomentana | Porta Collina | Secure; it split from the Salaria just outside [45] |
+| Tiburtina | Via Tiburtina | Porta Esquilina | Probable; some say Viminalis [47] |
+| Praenestina | Via Praenestina (and Labicana) | Porta Esquilina | Secure [49][50][51] |
+| Asinaria | Caelian road (the Asinaria is imperial) | Porta Caelimontana | **Uncertain** [62] |
+| Metrovia (Metronia) | Tusculan road | Porta Querquetulana | **Uncertain**: the Querquetulana's site is disputed [62] |
+| Latina | Via Latina | Porta Capena | Secure; it branched off the Appia outside the gate [42] |
+| Appia | Via Appia | Porta Capena | Secure [13][41] |
+| Ardeatina | Via Ardeatina | Porta Naevia | Probable; its city stretch was the Vicus Portae Naeviae [58][59] |
+| Ostiensis | Via Ostiensis | Porta Trigemina | Secure, with branches from the Lavernalis and Raudusculana [52][53][54] |
+| Portuensis | Via Campana (over the river) | Porta Flumentana | Probable: the river-side gate for the bridges [62][70] |
+| Aurelia | Via Aurelia (over the river) | Porta Flumentana | Probable [55][62] |
+| Septimiana | river road (the gate is Severan) | Porta Flumentana | **Conjectural**: Transtiberim had no wall in 49 BC |
+| Aurelia nova | Vatican road | Porta Triumphalis | **Debated**: the Triumphalis's site and even its form are argued over [60] |
+
+The names live in `geography.js` (`SERVIAN_GATES`, `gateLabels`); `gateNames` keeps the plate's labels for the plate-fidelity report. Map pins have positional ids (`index<n>`), and no save stores a gate name, so old saves load unchanged.
+
+## Two-way traffic
+
+Every street carries traffic both ways: on each footway, walkers go both ways, each keeping to one half; on roadways of 4 m or more, one lane each way either side of the crown, where the ruts are. On the narrow lanes (3 m: Nova Via, Vicus Capitis Africae, Vicus Trans Tiberim) there is one shared file. Oncoming handcarts both pull over 0.62 m, and the newer one waits until they are past. Walkers on narrow footways also step aside for each other. Nothing ever appears head-on to someone coming the other way. Lane counts on a shared strip are halved, so the density and the phone caps (64 people and 9 wheels) are unchanged.
+
+**Which side?** No Roman rule is known. Poehler's study of the kerb and rut wear at Pompeii found that carts kept to the middle of the street where they could, and to the **right** where a street had two lanes (Poehler, *The Traffic Systems of Pompeii*, OUP 2017; Wikipedia, "Left- and right-hand traffic", Europe). The often-repeated claim that Romans drove on the left rests on deeper ruts on one side of a Roman quarry road near Swindon, and the original report can no longer be traced. So the game keeps right, and this remains uncertain. `traffic.js` `KEEP` switches it (`-1` = keep left).
+
+## Zoomed-out shimmer (fixed after round 14)
+
+When the camera was pulled out, the roads crawled and flickered. The cause was z-fighting. The paving lies a few millimetres to centimetres above other flat ground: the Forum's flagstones (whose tops, at 4 cm, cross the cambered roadway), plazas and the Servian strip. With a fixed 0.2 m near plane, depth precision at 150 m is about 7 mm, so those surfaces swapped places pixel by pixel as the camera moved. The texture itself was already mipmapped with 8x anisotropy, and was not the problem. The fix has four parts:
+
+- **Near plane.** The near plane moves out with a long boom (`view.js`: 6% of the distance beyond 30 m, at most 6 m), giving up to 30 times more depth precision. Street and fight cameras keep 0.2 m.
+- **Polygon offset.** The paving materials carry a polygon offset, so in a close depth tie the road wins every frame. The ruts are offset further.
+- **Ruts.** They are hidden beyond a 60 m boom.
+- **Normal map.** Its relief fades from a 40 m boom to 90 m.
+
+`npm run round14-shimmer` measures this. It freezes the game, orbits the camera in sub-pixel steps and counts pixels that flip from one frame to the next. Over the Forum, pulled right out, the road went from 75 (iPhone) and 48 (desktop) flips per thousand road pixels per step to 3.3 and 4.2. It asserts at most 10, writes heat maps (red: whole picture, green: paving alone), and with `CLIP=1` records an orbit clip.
 
 ## Where it lives in the code
 
@@ -65,5 +94,5 @@ This note covers how the game's streets are named, paved and used, and where it 
 - `paving.js`: the road meshes, built per 256 m tile.
 - `traffic.js`: the pure simulation and its caps.
 - `traffic-view.js`: instanced drawing.
-- `viacard.js` and `roads.css`: the street card.
-- Tests are `tests/viae.test.js`. The WebKit/Chrome tour is `npm run round14-roads`.
+- `viacard.js` and `roads.css`: the street card. The first-walk card (with a fact) closes on a tap or click on it or its ×, or Escape; otherwise it stays 7 s. The name-only card lets taps through.
+- Tests are `tests/viae.test.js`. The WebKit/Chrome tour is `npm run round14-roads`, the flicker metric `npm run round14-shimmer`, and the street-card check `npm run round14-card`.

@@ -199,8 +199,33 @@ const portals = {
   Septimiana: [461, 769],
   'Aurelia nova': [431, 445],
 }
+// gateNames are the plate's labels (its gates are those of the Aurelian Wall,
+// AD 271-275), kept for the plate-fidelity report. In January 49 BC there was
+// no wall here: a road left the city by a gate of the Servian Wall. So each
+// arch is called after the Servian gate its road left by, with the road
+// (docs/ROADS.md lists the sources; * = uncertain or conjectural).
 export const gateNames = Object.keys(portals),
   gates = project(Object.values(portals))
+export const SERVIAN_GATES = {
+  Flaminia: ['Porta Fontinalis', 'Via Flaminia'], // older view: Ratumena
+  Pinciana: ['Porta Salutaris', 'north road'], // * conjectural; the Pinciana is imperial
+  Salaria: ['Porta Collina', 'Via Salaria'],
+  Nomentana: ['Porta Collina', 'Via Nomentana'],
+  Tiburtina: ['Porta Esquilina', 'Via Tiburtina'], // some say Viminalis
+  Praenestina: ['Porta Esquilina', 'Via Praenestina'], // and the Labicana
+  Asinaria: ['Porta Caelimontana', 'Caelian road'], // * the Asinaria is imperial
+  Metrovia: ['Porta Querquetulana', 'Tusculan road'], // * the gate's site is disputed
+  Latina: ['Porta Capena', 'Via Latina'],
+  Appia: ['Porta Capena', 'Via Appia'],
+  Ardeatina: ['Porta Naevia', 'Via Ardeatina'],
+  Ostiensis: ['Porta Trigemina', 'Via Ostiensis'],
+  Portuensis: ['Porta Flumentana', 'Via Campana'], // over the river
+  Aurelia: ['Porta Flumentana', 'Via Aurelia'], // over the river
+  Septimiana: ['Porta Flumentana', 'river road'], // * no gate across the river in 49 BC
+  'Aurelia nova': ['Porta Triumphalis', 'Vatican road'], // * the Triumphalis's site is debated
+}
+// What the game calls each arch: "Porta Capena · Via Appia".
+export const gateLabels = gateNames.map((n) => SERVIAN_GATES[n].join(' · '))
 const routes = {
   'Via Flaminia / Lata': [
     [644, 0],

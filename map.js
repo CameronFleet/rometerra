@@ -9,7 +9,7 @@ import { named as namedStreets, along as alongStreet } from './viae.js'
 import {
   regions,
   servian,
-  gateNames,
+  gateLabels,
   aqueducts,
   river,
   decks,
@@ -53,7 +53,7 @@ const major = [
 ]
 export const directory = [
   ...regions.map(({ point: [x, z], num, name }) => ({ x, z, name: num + ' · ' + name })),
-  ...gates.map(([x, z], i) => ({ x, z, name: 'Porta ' + gateNames[i] })),
+  ...gates.map(([x, z], i) => ({ x, z, name: gateLabels[i] })),
   ...shrines,
 ].map((n, i) => ({ ...n, id: 'index' + i, type: 'mark' }))
 const washes = [
@@ -877,8 +877,9 @@ export function catalogue({ state, goal, others = [], extras = mapExtras } = {})
   // Round 14: one label per named street, at the middle of its longest stretch.
   streetLabels().forEach((e) => add(e))
   directory.forEach((n, i) => {
-    const f = i < 14 ? 'region' : i < 30 ? 'gate' : 'minor'
-    add({ key: 'locate:' + i, f, kind: f, name: n.name, sub: f === 'region' ? 'Region' : f === 'gate' ? 'Gate' : n.job ? 'Site' : 'Shrine', x: n.x, z: n.z, tier: f === 'region' ? 0 : f === 'gate' ? 1 : 2, pri: f === 'region' ? 9 : f === 'gate' ? 7 : 9, n, act: 'locate ' + i })
+    // The arches where the roads leave (named for their Servian gate), and the Servian gates themselves.
+    const f = i < 14 ? 'region' : i < 30 || /^Porta /.test(n.name) ? 'gate' : 'minor'
+    add({ key: 'locate:' + i, f, kind: f, name: n.name, sub: f === 'region' ? 'Region' : f === 'gate' ? (i < 30 ? 'Road arch' : 'Servian gate') : n.job ? 'Site' : 'Shrine', x: n.x, z: n.z, tier: f === 'region' ? 0 : f === 'gate' ? 1 : 2, pri: f === 'region' ? 9 : f === 'gate' ? 7 : 9, n, act: 'locate ' + i })
   })
   return out
 }

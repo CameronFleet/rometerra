@@ -159,7 +159,8 @@ async function checks(page, phone, tag) {
   } else assert.ok(await page.locator('#mapSide').isVisible(), 'desktop sidebar visible')
   const count = (f) => page.locator('[data-act="filter ' + f + '"] b').textContent().then(Number)
   assert.ok((await count('rival')) >= 12 && (await count('landmark')) > 100 && (await count('quest')) > 0)
-  assert.equal(await page.locator('[data-act="filter boss"]').count(), 0, 'boss hidden without data')
+  // Round 14: Cacus's arena is always on the map (solo and offline fights), so the boss filter is always there.
+  assert.equal(await page.locator('[data-act="filter boss"]').count(), 1, 'boss arena always listed')
   // Toggle rivals off and on.
   await tap('[data-act="filter rival"]')
   assert.equal(await page.locator('[data-act="filter rival"]').getAttribute('aria-pressed'), 'false')
