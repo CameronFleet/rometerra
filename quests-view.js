@@ -6,7 +6,7 @@
 // the Fasti strip. The Journal's Commentarii, Quests, Papers and Vows sections are
 // built here too. Rules live in quests.js, vows.js, gear.js and training.js.
 import * as Q from './quests.js'
-import { quests as registry } from './quests/index.js'
+import { quests as registry, series as seriesInfo } from './quests/index.js'
 import { minigames, bosses, places, papers as paperBook, registerMinigame } from './registry.js'
 import { registerAll } from './slice-games.js'
 // W4's slice mini-games (they bring their own canvas UI, impl.ui). W5's Lemures boss is
@@ -27,6 +27,8 @@ import { cityMood } from './city-mood.js'
 import { mapExtras } from './map.js'
 import { questPins, placeLabel } from './quest-places.js'
 import { lightFor } from './lighting.js' // F4
+import { questList, questStatus, requirements, questLog, currentQuest, tally, look, startStep } from './quest-status.js'
+import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
 // How near (m) Lucius must be for a step at a place to open without walking there.
 export const NEAR = 7
@@ -103,10 +105,35 @@ export const recalled = (s, q) => !!q && (!!q.recollection || (veteran(s) && !!q
 export const sliceIds = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
 export const sliceOver = (s, reg = registry) => sliceIds.every((id) => !reg[id] || Q.done(s, id))
 // Long Go walks inside the walls during a story step: offer a hired litter (1 d, 2 d past 800 m).
+// The quest list's "Hide quests I can't start yet" and the "Other work" fold: device
+// preferences in localStorage, never in the save.
+const HIDE_KEY = 'rometerra-quests-hide'
+const OTHER_KEY = 'rometerra-quests-other'
+const pref = (k) => {
+  try {
+    return localStorage.getItem(k) === '1'
+  } catch {
+    return false
+  }
+}
+const setPref = (k, on) => {
+  try {
+    on ? localStorage.setItem(k, '1') : localStorage.removeItem(k)
+  } catch {}
+}
+// Settings → Testing (quests) shows only with ?dev=1 in the URL.
+export const devMode = () => {
+  try {
+    return new URLSearchParams(globalThis.location?.search || '').get('dev') === '1'
+  } catch {
+    return false
+  }
+}
+const LOG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l3 3v15H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9h7M9 13h7M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 export const LITTER_FROM = 400
 export const litterFare = (d) => (d > 800 ? 2 : 1)
 export function questsStage(s, view, deps) {
-  const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine, hop } = deps
+  const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine, hop, pinMap } = deps
   const W = sliceText.wiring
   const handlers = {} // other stages' m1 actions (ink-view.js: deliveries)
   let chained = null
@@ -119,6 +146,23 @@ export function questsStage(s, view, deps) {
   card.hidden = true
   card.setAttribute('role', 'dialog')
   document.body.append(card)
+  const now = document.createElement('button')
+  now.id = 'questNow'
+  now.hidden = true
+  now.dataset.act = 'm1 now'
+  now.setAttribute('aria-label', 'Current quest log')
+  now.dataset.tip = 'Current quest log'
+  now.innerHTML = LOG_ICON
+  document.querySelector('#trail')?.prepend(now)
+  // Opening the Journal from its buttons shows the list, not the last quest log.
+  document.addEventListener('click', (e) => e.target.closest?.('[data-open="Journal"], [data-dock="Journal"]') && (logId = null), true)
+  document.addEventListener('change', (e) => {
+    const el = e.target
+    if (el.matches?.('select[data-devjump]') && devMode()) devAct('jump', el.dataset.devjump + ':' + el.value)
+  })
+  document.addEventListener('toggle', (e) => e.target.id === 'otherWork' && setPref(OTHER_KEY, e.target.open), true)
+  let logId = null,
+    devConfirm = false
   let tab = 'quests',
     last = { x: p.x, z: p.z },
     mem = {},
@@ -140,6 +184,7 @@ export function questsStage(s, view, deps) {
   }
   function questStrip(el) {
     fasti()
+    now.hidden = !currentQuest(s, reg) || s.intro != null
     const q = followed(s, reg)
     if (!q || !el) return
     const step = Q.current(s, q.id, reg)
@@ -504,8 +549,32 @@ export function questsStage(s, view, deps) {
       close()
     } else if (k === 'tab') {
       tab = extra
+      logId = null
       menu('Journal', true)
-    } else if (k === 'paper') readPaper(extra)
+    } else if (k === 'log' || k === 'now') {
+      const id = k === 'now' ? currentQuest(s, reg)?.id : extra
+      if (!id || !reg[id]) return true
+      logId = id
+      tab = 'quests'
+      menu('Journal', true)
+    } else if (k === 'list') {
+      logId = null
+      menu('Journal', true)
+    } else if (k === 'hide') {
+      setPref(HIDE_KEY, !pref(HIDE_KEY))
+      menu('Journal', true)
+    } else if (k === 'map') {
+      const q = reg[extra]
+      const step = q && (Q.current(s, q.id, reg) || (!Q.state(s, q.id) && startStep(q)))
+      const at = step && placeOf(step)
+      if (!at) notify('No place to show yet')
+      else pinMap?.({ x: at.x, z: at.z, id: Q.stepPlace(step), name: at.name, sub: q.name + ' · ' + stepHint(step) })
+    } else if (k === 'golog') {
+      s.focus = 'q:' + extra
+      close()
+      if (!advance()) run(extra, here(extra))
+    } else if (k.startsWith('dev')) return devAct(k.slice(3), extra)
+    else if (k === 'paper') readPaper(extra)
     else if (k === 'vow') {
       const r = shrine() ? makeVow(s, extra, 'coin') : false
       notify(r || (shrine() ? vowBlocked(s, extra) || 'Bring ' + vows[extra].cost + ' denarii' : 'Make vows at a temple'))
@@ -557,29 +626,142 @@ export function questsStage(s, view, deps) {
       '</div>'
     )
   }
-  function questsSection() {
-    const best = Q.nextBest(s, reg)
-    let out = best
-      ? '<div class="nextBest"><small>' + (veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : 'Next best quest') + '</small><b>' + esc(best.name) + '</b>' +
-        actions(Q.started(s, best.id) ? btn('Follow', 'm1 follow ' + best.id, true) : btn('Begin', 'm1 begin ' + best.id, true)) + '</div>'
+  // ---- Quest list and quest log (OSRS quest-helper style, quest-status.js) ----------
+  const metaLine = (q, status) =>
+    look[status].word + ' · ' + (q.tier && q.tier !== 'none' ? q.tier + ' · ' : '') + (q.recollection ? 'Recollection · ' : '') + dateLabel(q.date || 1).english +
+    (q.advised && status !== 'done' ? ' · Advised combat ' + q.advised : '')
+  const advice = (q, status) =>
+    q.advised && status !== 'done' && combatLevel(s) < q.advised
+      ? '<small class="advice">Your combat is ' + combatLevel(s) + '. ' + esc(q.advice || '') + '</small>'
       : ''
-    for (const g of Q.bySeries(s, reg)) {
+  function questsSection(existing = '') {
+    if (logId && reg[logId]) return logSection(reg[logId], existing)
+    const best = Q.nextBest(s, reg)
+    const hide = pref(HIDE_KEY)
+    const t = tally(s, reg)
+    let out = ''
+    if (best) {
+      const going = Q.started(s, best.id)
+      const followedNow = s.focus === 'q:' + best.id
+      const label = veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : going ? 'Current quest' : 'Next best quest'
+      out +=
+        '<div class="nextBest"><button class="qOpen" data-act="m1 log ' + best.id + '"><small>' + label + '</small><b>' + esc(best.name) + '</b>' +
+        (going ? '<span class="qNextLine"><b>Next:</b> ' + esc(stepHint(Q.current(s, best.id, reg))) + '</span>' : '') +
+        '</button>' +
+        actions(going ? (followedNow ? btn('Open quest log', 'm1 log ' + best.id, true) : btn('Follow', 'm1 follow ' + best.id, true)) : btn('Begin', 'm1 begin ' + best.id, true)) +
+        '</div>'
+    }
+    out +=
+      '<div class="qTools"><small>' + t.done + ' done · ' + t.active + ' in progress · ' + (t.ready + t.locked) + ' not started</small>' +
+      '<button class="qHide' + (hide ? ' on' : '') + '" data-act="m1 hide" aria-pressed="' + hide + '">' + (hide ? '✓ ' : '') + 'Hide quests I can’t start yet</button></div>' +
+      '<small class="qKey"><i class="green">✓ Done</i><i class="yellow">◐ In progress</i><i class="red">○ Not started</i><i class="red">✕ Locked</i></small>'
+    for (const g of questList(s, { hideLocked: hide }, reg)) {
       out += '<h2>' + esc(g.name) + '</h2>'
-      for (const { q, status, missing } of g.quests)
+      for (const { q, status, colour, icon } of g.quests)
         out +=
-          '<div class="qRow ' + status + '"><div><b>' + (status === 'done' ? '✓ ' : '') + esc(q.name) + '</b><small>' + q.tier + ' · ' +
-          (q.recollection ? 'Recollection · ' : '') + dateLabel(q.date || 1).english +
-          (status === 'locked' ? ' · Needs ' + missing.map((m) => m.text).join(', ') : status === 'active' ? ' · ' + esc(stepHint(Q.current(s, q.id, reg))) : '') +
-          (q.advised && status !== 'done' ? ' · Advised combat ' + q.advised : '') +
-          '</small>' +
-          (q.advised && status !== 'done' && combatLevel(s) < q.advised
-            ? '<small class="advice">Your combat is ' + combatLevel(s) + '. ' + esc(q.advice || '') + '</small>'
-            : '') +
-          '</div>' +
-          (status === 'open' ? btn('Begin', 'm1 begin ' + q.id) : status === 'active' && s.focus !== 'q:' + q.id ? btn('Follow', 'm1 follow ' + q.id) : '') +
+          '<div class="qRow ql ' + status + ' ' + colour + '"><button class="qOpen" data-act="m1 log ' + q.id + '"><i class="qIcon" aria-hidden="true">' + icon + '</i><div><b>' + esc(q.name) + '</b><small>' +
+          metaLine(q, status) + '</small>' + advice(q, status) + '</div><span class="chev" aria-hidden="true">›</span></button>' +
+          (status === 'ready' ? btn('Begin', 'm1 begin ' + q.id) : '') +
           '</div>'
     }
+    if (hide && t.locked) out += '<small class="qHidden">' + t.locked + ' locked quest' + (t.locked === 1 ? '' : 's') + ' hidden.</small>'
+    // The older storylines (the grain story, The Feud, errands, contracts) stay one tap away.
+    if (existing) out += '<details id="otherWork"' + (pref(OTHER_KEY) ? ' open' : '') + '><summary>Other work · storylines, errands and contracts</summary>' + existing + '</details>'
     return out
+  }
+  function placeLine(step) {
+    const at = placeOf(step)
+    return at ? esc(at.name) + ' · ' + Math.round(distance(at, p)) + ' m' : ''
+  }
+  function logSection(q, existing) {
+    const status = questStatus(s, q, reg)
+    const L = look[status]
+    let out =
+      '<div class="qLog ' + L.colour + '"><button class="qBack" data-act="m1 list">‹ All quests</button>' +
+      '<div class="qHead"><i class="qIcon" aria-hidden="true">' + L.icon + '</i><div><h2>' + esc(q.name) + '</h2><small>' + esc(registrySeries(q)) + ' · ' + metaLine(q, status) + '</small></div></div>' +
+      advice(q, status)
+    if (status === 'ready' || status === 'locked') {
+      const reqs = requirements(s, q, reg)
+      const hard = reqs.filter((r) => !r.advisory),
+        soft = reqs.filter((r) => r.advisory)
+      const li = (r) => '<li class="' + (r.ok ? 'ok' : 'no') + '"><i aria-hidden="true">' + (r.ok ? '✓' : '✕') + '</i>' + esc(r.text) + '<span class="sr">' + (r.ok ? ' (met)' : ' (not met)') + '</span></li>'
+      out +=
+        '<p class="qVerdict">' + (status === 'ready' ? 'You can start this quest now.' : 'You can’t start this quest yet.') + '</p>' +
+        '<h3>Requirements</h3>' + (hard.length ? '<ul class="reqs">' + hard.map(li).join('') + '</ul>' : '<p class="none">None.</p>') +
+        (soft.length ? '<h3>Good to have</h3><ul class="reqs soft">' + soft.map(li).join('') + '</ul>' : '')
+      const first = startStep(q)
+      out +=
+        '<h3>Where it begins</h3><p class="qWhere">' + (first ? placeLine(first) : 'Anywhere: it opens with a page.') + '</p>' +
+        actions((status === 'ready' ? btn('Begin', 'm1 begin ' + q.id, true) : '') + (first ? btn('Show on map', 'm1 map ' + q.id) : ''))
+    } else {
+      const step = Q.current(s, q.id, reg)
+      if (step) {
+        const where = placeLine(step)
+        out +=
+          '<div class="qNext"><b>Next:</b> ' + esc(stepHint(step)) + (where ? '<small>' + where + '</small>' : '') + '</div>' +
+          actions(
+            (s.focus === 'q:' + q.id ? btn('Go', 'm1 golog ' + q.id, true) : btn('Follow', 'm1 follow ' + q.id, true)) +
+              (placeOf(step) && step.type !== 'card' ? btn('Show on map', 'm1 map ' + q.id) : ''),
+          )
+      } else out += '<p class="qVerdict">Completed.' + (Q.closeText(s, q) ? ' <i>' + esc(Q.closeText(s, q)) + '</i>' : '') + '</p>'
+      out +=
+        '<h3>Steps</h3><ol class="qSteps">' +
+        questLog(s, q, stepHint, reg)
+          .map((l) => '<li class="' + l.state + '"><i aria-hidden="true">' + (l.state === 'done' ? '✓' : l.state === 'current' ? '▶' : '·') + '</i>' + (l.state === 'done' ? '<s>' + esc(l.text) + '</s>' : esc(l.text)) + '</li>')
+          .join('') +
+        '</ol>'
+    }
+    return out + '</div>'
+  }
+  const registrySeries = (q) => seriesInfo[q.series]?.name || q.series
+  // ---- Settings → Testing (quests), ?dev=1 only ---------------------------------------
+  function devPanel() {
+    if (!devMode()) return ''
+    let out =
+      '<details id="devQuests" open><summary>Testing · quests</summary><small>Dev tools: using them marks this save as a test save. Nothing here is sent to other players.</small>'
+    for (const q of Object.values(reg)) {
+      const st = Q.state(s, q.id)
+      const status = questStatus(s, q, reg)
+      out +=
+        '<div class="devRow ' + look[status].colour + '"><div><b>' + look[status].icon + ' ' + esc(q.name) + '</b><small>' + look[status].word +
+        (st && !st.done ? ' · step ' + (st.at + 1) + ' of ' + q.steps.length : '') + '</small></div><div class="actions">' +
+        btn('Complete', 'm1 devdone ' + q.id, false, status !== 'done') +
+        btn('Skip to', 'm1 devskip ' + q.id, false, status !== 'done') +
+        '<label class="devJump">Step <select data-devjump="' + q.id + '" aria-label="Jump to step of ' + esc(q.name) + '"><option value="">…</option>' +
+        q.steps.map((x, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('') +
+        '</select></label></div></div>'
+    }
+    out += devConfirm
+      ? '<p class="devWarn">Reset all quest progress? Skills, bag and coin stay.</p>' + actions(btn('Yes, reset quests', 'm1 devresetyes', true) + btn('Cancel', 'm1 devcancel'))
+      : actions(btn('Reset quest progress', 'm1 devreset'))
+    return out + '</details>'
+  }
+  function devAct(k, extra) {
+    if (!devMode()) return false
+    let msg = ''
+    if (k === 'done') {
+      const r = devComplete(s, extra, reg)
+      msg = r ? 'Testing: ' + reg[extra].name + ' completed' : 'Already done'
+    } else if (k === 'skip') {
+      const did = devSkipTo(s, extra, reg)
+      msg = 'Testing: skipped to ' + reg[extra].name + (did?.length ? ' (' + did.length + ' quests completed)' : '')
+    } else if (k === 'jump') {
+      const [id, n] = extra.split(':')
+      if (!n) return true
+      devJump(s, id, Number(n), reg)
+      msg = 'Testing: ' + reg[id].name + ' at step ' + n
+    } else if (k === 'reset') devConfirm = true
+    else if (k === 'cancel') devConfirm = false
+    else if (k === 'resetyes') {
+      devReset(s)
+      devConfirm = false
+      msg = 'Testing: quest progress reset'
+    }
+    save()
+    hud()
+    if (msg) notify(msg)
+    menu('Settings', true)
+    return true
   }
   function commentarii() {
     const pages = Q.commentarii(s, reg)
@@ -626,7 +808,7 @@ export function questsStage(s, view, deps) {
   // The Journal: tabs over the existing quest journal.
   function journal(existing) {
     const body =
-      tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection() + existing
+      tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection(existing)
     return tabs() + body
   }
   return {
@@ -637,6 +819,7 @@ export function questsStage(s, view, deps) {
     act,
     frame,
     journal,
+    devPanel,
     begin,
     run,
     next,
