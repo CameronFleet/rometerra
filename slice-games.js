@@ -1064,7 +1064,7 @@ const rite = {
   input(st, cmd, action) {
     if (!ACTIONS.includes(action)) return
     if (cmd === 'press') {
-      if (st.down[action]) return
+      if (st.down[action] && !st.free) return
       st.down[action] = true
       this.sync(st, [st.core.feed(action, st.t * 1000)])
     } else if (cmd === 'release') {
