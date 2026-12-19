@@ -9,7 +9,7 @@ import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
 import { jobIcons, jobs, available, accept, deliver } from './jobs.js'
-import { streetEvents, ledger, posts, charter } from './civic.js'
+import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
@@ -49,7 +49,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { directory, entries, draw, mapTarget, chart, layers } from './map.js'
+import { directory, draw, mapTarget, cityChart, filters, optional, presets, presetFor, filterCounts, matches, mapExtras } from './map.js'
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
 import { stick as stickReading, stickHeading } from './movement.js'
@@ -939,10 +939,19 @@ const patrol = field(s, p, view, {
 })
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound })
+// Round 13 map: the street event staged right now appears under Street events.
+const stageEvent = view.stage
+view.stage = (q, i) => {
+  const k = mapExtras.findIndex((e) => e.id === 'street')
+  if (k >= 0) mapExtras.splice(k, 1)
+  if (q) mapExtras.push({ id: 'street', type: 'event', name: episodes[i]?.[0] || 'Street event', x: q.x, z: q.z, act: 'encounter' })
+  return stageEvent(q, i)
+}
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
+  if (name !== 'Map') unmountMap()
   $('#notice').style.opacity = 0
   if (name !== 'Inventory') undoDrop = null
   const y = page === name ? panel.scrollTop : 0
@@ -974,6 +983,7 @@ function display(name, title, html, cls = '') {
   $('#tip').style.display = 'none'
 }
 function close() {
+  unmountMap()
   const undo = undoDrop
   undoDrop = null
   page = ''
@@ -984,77 +994,171 @@ function close() {
   // Drop the stale Undo button from the docked inventory (after any restore).
   if (undo) queueMicrotask(() => syncDock())
 }
-let mapZoom
-function layer(name) {
-  const el = $('#city')
-  el.dataset.layer = name
-  $('#places').innerHTML = Object.keys(layers)
-    .map((k) => btn(k, 'layer ' + k, k === name))
-    .join('')
-  $('.mobile-routes').innerHTML = nodes
-    .filter((n) => layers[name]?.includes(n.type))
-    .map((n) =>
-      n.type === 'voice'
-        ? btn((s.heard.includes(n.id) ? '✓ ' : '') + n.name + ' · ' + n.job, 'go ' + n.id)
-        : go(n.id),
-    )
-    .join('')
-  if (name === 'Rivals')
-    $('.mobile-routes').innerHTML = zones
-      .map((z, i) => ({ ...z, i }))
-      .sort((a, b) => a.level - b.level)
-      .map((z) =>
-        btn(
-          'Lv ' +
-            z.level +
-            '–' +
-            (z.level + 1) +
-            ' · ' +
-            z.name +
-            '<small>' +
-            z.role +
-            '<br>' +
-            lootNames(z.i) +
-            '</small>',
-          'zone ' + z.i,
-        ),
+// Round 13: the full-screen city map. Filters with counts and a searchable
+// list in a sidebar (a drawer on phones); the chart itself is map.js cityChart.
+let cityMap = null,
+  mapOn = null,
+  mapQuery = '',
+  mapSearchTimer
+const mapDefaults = () => new Set(filters.map((f) => f.key).filter((k) => k !== 'minor'))
+function unmountMap() {
+  if (!cityMap) return
+  cityMap.destroy()
+  cityMap = null
+  document.body.classList.remove('mapOpen', 'mapDrawer')
+}
+const mapDot = (f) => '<i style="--c:' + (filters.find((q) => q.key === f)?.color || '#888') + '"></i>'
+const walkAct = (e) => (e.act === 'waypoint' ? 'mapwalk ' + e.key : e.act)
+const metres = (e) => Math.round(distance(p, e)) + ' m'
+function mapFilters() {
+  const el = $('#mapFilters')
+  if (!el || !cityMap) return
+  const counts = filterCounts(cityMap.list)
+  el.innerHTML = filters
+    .filter((f) => !optional.has(f.key) || counts[f.key])
+    .map((f) => {
+      const on = mapOn.has(f.key)
+      const angry = f.key === 'rival' ? cityMap.list.filter((e) => e.aggressive).length : 0
+      return (
+        '<div class="mf' + (on ? ' on' : '') + '"><button class="mfT" data-act="filter ' + f.key + '" aria-pressed="' + on + '">' +
+        mapDot(f.key) + '<span>' + f.label + (angry ? ' <em title="Attack on sight">' + angry + ' hostile</em>' : '') + '</span><b>' + counts[f.key] + '</b></button>' +
+        '<button class="mfO" data-act="' + (presetFor[f.key] && f.key !== 'quest' ? 'layer ' + presetFor[f.key] : 'solo ' + f.key) + '" aria-label="Show only ' + f.label + '">only</button></div>'
       )
-      .join('')
-  if (['Regions', 'Gates', 'Index'].includes(name))
-    $('.mobile-routes').innerHTML = entries(name)
-      .map((n) => btn(n.name, 'locate ' + directory.indexOf(n)))
-      .join('')
-  if (name === 'Trade')
-    $('.mobile-routes').innerHTML =
-      go('argent') +
-      go('titus') +
-      ['bread', 'fish', 'herbs', 'olives']
-        .map((k) => btn('Nearest ' + items[k][0].toLowerCase(), 'shop ' + k))
-        .join('')
-  const render = () => draw(el, p, view.yaw, currentGoal(), path, true, s, view.people)
-  render()
-  const caption = $('#destination')
-  caption.innerHTML = '<small>Tap a pin · Drag to explore · Pinch to zoom</small>'
-  mapZoom = chart(el, render, (n) => {
-    const route =
-      n.tale != null
-        ? 'walk story' + n.tale
-        : n.type === 'mark'
-          ? 'locate ' + directory.indexOf(n)
-          : n.level
-            ? 'zone ' + zones.indexOf(n)
-            : n.id
-              ? 'go ' + n.id
-              : n.type === 'shop'
-                ? 'stall ' + shops.indexOf(n)
-                : 'waypoint'
-    if (route === 'waypoint') waypoint = n
-    caption.innerHTML = btn(
-      (n.name || 'Walk here') + (n.level ? ' · Lv ' + n.level + '–' + (n.level + 1) : '') + ' ↗',
-      route,
-      true,
-    )
+    })
+    .join('')
+}
+function mapList() {
+  const el = $('#mapList')
+  if (!el || !cityMap) return
+  const q = mapQuery.trim()
+  const pool = cityMap.list.filter((e) => (q ? matches(e, q) : mapOn.has(e.f)))
+  const cap = q ? 40 : 30
+  let html = ''
+  for (const f of filters) {
+    const group = pool.filter((e) => e.f === f.key)
+    if (!group.length) continue
+    group.sort((a, b) => (f.key === 'quest' ? a.pri - b.pri : 0) || distance(p, a) - distance(p, b))
+    const capped = ['trade', 'minor'].includes(f.key) || q ? group.slice(0, cap) : group
+    html +=
+      '<h3>' + mapDot(f.key) + f.label + '<b>' + group.length + '</b></h3>' +
+      capped
+        .map(
+          (e) =>
+            '<div class="mrow' + (cityMap.selected?.key === e.key ? ' sel' : '') + (e.aggressive ? ' hostile' : '') + '" data-key="' + e.key + '"><button class="mname" data-act="mapfocus ' + e.key + '"><span>' + e.name + '<small>' + (e.sub ? e.sub + ' · ' : '') + metres(e) + '</small></span></button>' +
+            '<button class="mgo" data-act="' + walkAct(e) + '" aria-label="Walk to ' + e.name.replace(/"/g, '') + '">Walk</button></div>',
+        )
+        .join('') +
+      (group.length > capped.length ? '<p class="more">' + (group.length - capped.length) + ' more · search or zoom in</p>' : '')
+  }
+  el.innerHTML = html || '<p class="more">Nothing matches' + (q ? ' “' + q.replace(/</g, '') + '”' : '') + '</p>'
+}
+function mapCard(n) {
+  const el = $('#destination')
+  if (!el) return
+  if (!n) {
+    el.hidden = true
+    el.innerHTML = ''
+    return
+  }
+  const e = n.key ? n : null
+  if (!e) waypoint = { x: n.x, z: n.z }
+  el.hidden = false
+  el.innerHTML =
+    '<div class="mcInfo">' + mapDot(e ? e.f : 'landmark') + '<div><strong>' + (e ? e.name : 'Open ground') + '</strong><small>' +
+    (e ? (e.sub ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small></div>' +
+    '<button class="mcX" data-act="mapclear" aria-label="Clear selection">×</button></div>' +
+    btn((e ? 'Walk there' : 'Walk here') + ' ↗', e ? walkAct(e) : 'waypoint', true)
+}
+function mapSync() {
+  mapFilters()
+  mapList()
+  cityMap?.redraw()
+}
+function layer(name) {
+  if (page !== 'Map') menu('Map')
+  if (!presets[name]) return
+  mapOn = new Set(presets[name])
+  mapSync()
+  if (name === 'Rivals' || name === 'Voices') mapDrawer(true)
+}
+function mapDrawer(open = !document.body.classList.contains('mapDrawer')) {
+  document.body.classList.toggle('mapDrawer', open)
+  $('#mapHandle')?.setAttribute('aria-expanded', String(open))
+}
+function mountMap() {
+  unmountMap()
+  mapOn ??= mapDefaults()
+  document.body.classList.add('mapOpen')
+  const el = $('#city')
+  cityMap = cityChart(el, {
+    data: () => ({ state: s, goal: currentGoal(), p, angle: view.yaw, path, others: mp.others() }),
+    filtersOn: () => mapOn,
+    pick: (n) => {
+      mapCard(n)
+      if (n.key) {
+        const row = $('#mapList [data-key="' + n.key + '"]')
+        $('#mapList .sel')?.classList.remove('sel')
+        row?.classList.add('sel')
+        row?.scrollIntoView({ block: 'nearest' })
+      }
+    },
   })
+  const find = $('#mapSearch')
+  find.value = mapQuery
+  find.oninput = () => {
+    clearTimeout(mapSearchTimer)
+    mapSearchTimer = setTimeout(() => {
+      mapQuery = find.value
+      mapList()
+    }, 90)
+  }
+  find.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      if (find.value) {
+        find.value = mapQuery = ''
+        mapList()
+      } else find.blur()
+    }
+    if (e.key === 'Enter') {
+      const first = $('#mapList .mname')
+      if (first) act(first.dataset.act)
+      find.blur()
+    }
+  }
+  mapSync()
+}
+function mapAct(a, k) {
+  if (!cityMap) return false
+  if (a === 'filter') {
+    if (mapOn.has(k)) mapOn.delete(k)
+    else mapOn.add(k)
+  } else if (a === 'solo') mapOn = new Set([k])
+  else if (a === 'mapfocus') {
+    const e = cityMap.focus(k)
+    if (!e) return true
+    mapCard(e)
+    if (!desk) mapDrawer(false)
+    $('#mapList .sel')?.classList.remove('sel')
+    $('#mapList [data-key="' + k + '"]')?.classList.add('sel')
+    return true
+  } else if (a === 'mapwalk') {
+    const e = cityMap.list.find((q) => q.key === k)
+    if (e) travel({ x: e.x, z: e.z })
+    return true
+  } else if (a === 'mapclear') {
+    cityMap.clear()
+    mapCard(null)
+    return true
+  } else if (a === 'mapme') {
+    cityMap.centre(p)
+    return true
+  } else if (a === 'drawer') {
+    mapDrawer()
+    return true
+  } else return false
+  mapSync()
+  return true
 }
 function purpose(k) {
   if (k === 'glandes')
@@ -1306,10 +1410,14 @@ function menu(name, auto = false) {
     display(
       name,
       'City map',
-      '<div id="places"></div><div class="atlas"><canvas id="city" width="1000" height="940"></canvas><div class="zoomSet"><button data-act="zoom 1.7">+</button><button data-act="zoom 0.6">−</button><button data-act="zoom 0">⌂</button></div></div><div class="legend"><span>Town</span><span>Talk</span><span>Rival</span><span>Story</span><span>Job</span><span>Goal</span></div><div id="destination"></div><div class="actions mobile-routes"></div>',
-      'wide',
+      '<div class="cmap"><aside id="mapSide" aria-label="Map filters and places"><input id="mapSearch" type="search" placeholder="Search places, people, rivals…" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><div id="mapFilters"></div><div id="mapList"></div></aside>' +
+        '<div class="mapStage"><canvas id="city" width="10" height="10" aria-label="City of Rome"></canvas>' +
+        '<button class="mapScrim" data-act="drawer" aria-label="Hide the list" tabindex="-1"></button><button id="mapHandle" data-act="drawer" aria-controls="mapSide" aria-expanded="false"><span>☰</span> Filters · List</button>' +
+        '<div class="zoomSet"><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button><button data-act="zoom 0" aria-label="Show all of Rome">⌂</button><button data-act="mapme" aria-label="Centre on Lucius">◎</button></div>' +
+        '<div id="destination" hidden></div><small class="mapHint">' + (desk ? 'Drag · scroll or pinch to zoom · double-click to zoom in · M or Esc to close' : 'Drag · pinch to zoom · double-tap to zoom in') + '</small></div></div>',
+      'wide cityMap',
     )
-    layer('Places')
+    mountMap()
   } else if (name === 'Journal') {
     if (!auto) teach('journal')
     const journal = listQuests(
@@ -1419,7 +1527,7 @@ function menu(name, auto = false) {
         btn('Skill editor', 'levels') +
         '</div></details>' +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. Map → Index lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. The map’s Minor sites filter lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -1980,7 +2088,13 @@ function act(value) {
         ),
     )
   if (a === 'school' || a === 'journal') return menu(a === 'school' ? 'Skills' : 'Journal')
-  if (a === 'zoom') return mapZoom(+k)
+  if (a === 'zoom') return cityMap?.zoom(+k)
+  if (a === 'objective') return followObjective()
+  if (a === 'encounter') {
+    close()
+    return $('#encounter').click()
+  }
+  if (mapAct(a, k)) return
   if (a === 'locate') return travel(directory[k])
   if (a === 'stall') return travel(shops[k])
   if (a === 'shop')
@@ -2638,6 +2752,22 @@ addEventListener('keydown', (e) => {
     e.preventDefault()
     return next.click()
   }
+  // City map: arrows pan, + and - zoom, 0 frames Rome, / or F searches.
+  if (page === 'Map' && cityMap) {
+    const pan = { arrowleft: [-90, 0], arrowright: [90, 0], arrowup: [0, -90], arrowdown: [0, 90] }[k]
+    if (pan) {
+      e.preventDefault()
+      return cityMap.pan(...pan)
+    }
+    if (k === '+' || k === '=') return cityMap.zoom(1.6)
+    if (k === '-' || k === '_') return cityMap.zoom(1 / 1.6)
+    if (k === '0') return cityMap.zoom(0)
+    if (k === '/' || k === 'f') {
+      e.preventDefault()
+      mapDrawer(true)
+      return $('#mapSearch')?.focus()
+    }
+  }
   // Enter (or /) opens the chat bar when other players are connected.
   if ((k === 'enter' || k === '/') && !blocking() && mp.openChat()) {
     e.preventDefault()
@@ -2867,11 +2997,12 @@ function loop(t) {
     requestAnimationFrame(loop)
     return
   }
-  if ((page || !playing) && t - paint < 30) {
+  if ((page || !playing) && t - paint < (page === 'Map' ? 250 : 30)) {
     requestAnimationFrame(loop)
     return
   }
   paint = t
+  if (page === 'Map') cityMap?.live()
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
   stickSync()

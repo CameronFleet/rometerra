@@ -556,3 +556,403 @@ body:has(#veil:not([hidden])) #counter {
   pointer-events: none;
   white-space: nowrap;
 }
+
+/* Round 13: the full-screen city map. While it is open nothing else of the
+   HUD shows; the sidebar is a drawer on phones. */
+body.mapOpen > :not(#veil, #world, script) {
+  visibility: hidden !important;
+}
+body.mapOpen #veil,
+body.docked.mapOpen #veil {
+  padding: 0;
+  background: #0e161c;
+  align-items: stretch;
+  justify-items: stretch;
+  z-index: 50;
+}
+#veil section.cityMap,
+body.desk #veil section.wide.cityMap {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #0e161c;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: none;
+  zoom: 1;
+  position: relative;
+}
+section.cityMap > h1,
+section.cityMap > hr {
+  display: none;
+}
+section.cityMap > .close {
+  position: absolute;
+  float: none;
+  margin: 0;
+  top: calc(var(--top) - 4px);
+  right: 12px;
+  z-index: 6;
+  width: 46px;
+  height: 46px;
+  background: #141e26ee;
+  border: 1px solid #ffffff38;
+  box-shadow: 0 2px 10px #0006;
+}
+.cmap {
+  display: flex;
+  height: 100%;
+}
+#mapSide {
+  flex: 0 0 272px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #121b22;
+  border-right: 1px solid var(--line);
+  padding: calc(var(--top) - 4px) 10px 10px;
+  box-sizing: border-box;
+  gap: 8px;
+  font: 13px/1.25 system-ui, sans-serif;
+}
+#mapSearch {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid #ffffff30;
+  background: #0b1217;
+  color: #fff;
+  font: 15px system-ui, sans-serif;
+}
+#mapFilters {
+  display: grid;
+  gap: 2px;
+}
+.mf {
+  display: flex;
+  align-items: stretch;
+  border-radius: 8px;
+}
+.mf button {
+  background: none;
+  color: #8f9aa1;
+  font: inherit;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.mf .mfT {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  min-height: 28px;
+}
+.mf.on .mfT {
+  color: #f2f4f5;
+}
+.mf .mfT i,
+#mapList i,
+.mcInfo i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px #fff3;
+}
+.mf:not(.on) .mfT i {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+.mf .mfT span {
+  flex: 1;
+}
+.mf em {
+  font-style: normal;
+  font-size: 11px;
+  color: #ff8c80;
+  margin-left: 4px;
+}
+.mf b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  opacity: 0.8;
+}
+.mf .mfO {
+  font-size: 11px;
+  opacity: 0.55;
+}
+.mf:hover {
+  background: #ffffff0d;
+}
+.mf .mfO:hover {
+  opacity: 1;
+  color: var(--gold);
+}
+#mapList {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  scrollbar-width: thin;
+}
+#mapList h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 9px 2px 3px;
+  font: 700 11px system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #aeb8be;
+}
+#mapList h3 b {
+  margin-left: auto;
+  font-weight: 600;
+}
+#mapList h3 i {
+  width: 8px;
+  height: 8px;
+}
+.mrow {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.mrow:hover,
+.mrow.sel {
+  background: #ffffff12;
+}
+.mrow.sel {
+  box-shadow: inset 3px 0 0 #ffd23f;
+}
+.mrow .mname {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  color: #eef1f2;
+  text-align: left;
+  font: inherit;
+  padding: 5px 6px;
+}
+.mrow .mname span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mrow small {
+  display: block;
+  font-size: 11px;
+  color: #93a0a7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mrow.hostile small {
+  color: #ff9a8f;
+}
+.mrow .mgo {
+  flex: none;
+  font: 600 12px system-ui, sans-serif;
+  color: var(--gold);
+  background: #ffd39614;
+  border-radius: 7px;
+  padding: 5px 9px;
+  margin-right: 3px;
+}
+#mapList .more {
+  font-size: 12px;
+  color: #8d999f;
+  margin: 4px 6px 8px;
+}
+.mapStage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+#veil #city {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#veil #city:active {
+  cursor: grabbing;
+}
+section.cityMap .zoomSet {
+  position: absolute;
+  right: 12px;
+  bottom: calc(var(--safe) + 12px);
+  left: auto;
+  display: flex;
+  flex-direction: column;
+  background: #141e26e8;
+  border: 1px solid #ffffff2a;
+  border-radius: 14px;
+  overflow: hidden;
+}
+section.cityMap .zoomSet button {
+  width: 44px;
+  height: 44px;
+  font-size: 21px;
+  color: #fff;
+  background: none;
+  border-radius: 0;
+}
+section.cityMap .zoomSet button + button {
+  border-top: 1px solid #ffffff1c;
+}
+#mapHandle,
+.mapScrim {
+  display: none;
+}
+section.cityMap #destination {
+  position: absolute;
+  left: 12px;
+  bottom: calc(var(--safe) + 12px);
+  width: min(360px, calc(100% - 92px));
+  min-height: 0;
+  display: block;
+  background: #141e26f2;
+  border: 1px solid #ffffff2e;
+  border-radius: 16px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 6px 24px #0008;
+  box-sizing: border-box;
+}
+section.cityMap #destination[hidden] {
+  display: none;
+}
+.mcInfo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mcInfo > div {
+  flex: 1;
+  min-width: 0;
+}
+.mcInfo strong {
+  display: block;
+  font-size: 16px;
+}
+.mcInfo small {
+  margin: 0;
+}
+.mcX {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff14;
+  color: #fff;
+  font-size: 18px;
+}
+section.cityMap #destination .action {
+  width: 100%;
+  margin: 9px 0 0;
+}
+.mapHint {
+  position: absolute;
+  top: calc(var(--top) + 6px);
+  left: 50%;
+  translate: -50%;
+  background: #141e26c8;
+  color: #d9e0e3 !important;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 12px !important;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Phones: the map takes the whole screen; the sidebar slides in from the left. */
+@media (max-width: 720px) {
+  #mapSide {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(84vw, 320px);
+    translate: -102% 0;
+    transition: translate 0.22s ease-out;
+    box-shadow: 6px 0 24px #0009;
+    font-size: 14px;
+    padding-bottom: var(--safe);
+    visibility: hidden;
+  }
+  body.mapDrawer #mapSide {
+    translate: 0 0;
+    visibility: visible;
+  }
+  .mf .mfT {
+    min-height: 34px;
+  }
+  .mrow .mname {
+    padding: 7px 6px;
+  }
+  .mrow .mgo {
+    padding: 8px 11px;
+  }
+  #mapHandle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    z-index: 4;
+    left: 12px;
+    top: calc(var(--top) - 4px);
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 23px;
+    background: #141e26ee;
+    border: 1px solid #ffffff38;
+    color: #fff;
+    font: 600 15px system-ui, sans-serif;
+    box-shadow: 0 2px 10px #0006;
+  }
+  body.mapDrawer #mapHandle {
+    visibility: hidden;
+  }
+  body.mapDrawer .mapScrim {
+    display: block;
+    position: absolute;
+    inset: 0 0 0 min(84vw, 320px);
+    z-index: 4;
+    background: #0008;
+    border-radius: 0;
+  }
+  .mapHint {
+    top: auto;
+    bottom: calc(var(--safe) + 14px);
+    left: 12px;
+    translate: none;
+    font-size: 11px !important;
+  }
+  section.cityMap #destination:not([hidden]) ~ .mapHint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mapSide {
+    transition: none !important;
+  }
+}
+body.still #mapSide {
+  transition: none;
+}

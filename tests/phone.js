@@ -63,6 +63,7 @@ try {
           await shot('forum')
           if (!full) {
             await tap('#expand')
+            await tap('#mapHandle')
             await shot('map')
             await act('layer People')
             await page.waitForSelector('[data-act="go flavia"]')

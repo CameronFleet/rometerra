@@ -28,6 +28,7 @@ try {
     await page.goto('http://127.0.0.1:' + server.address().port)
     await page.tap('#seasoned, body:not(:has(#seasoned)) #begin')
     await page.tap('#expand')
+    await page.tap('#mapHandle')
     await act('go baths')
     await page.waitForSelector('#chamber')
     for (const [i, name] of names.entries()) {
