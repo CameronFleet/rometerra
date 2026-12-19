@@ -102,3 +102,14 @@ W1–W5 run in parallel. W6 starts when W2–W5 are merged into `m1` and the roa
 5. Migration never lowers a displayed level: XP is topped up to the new curve's threshold where needed.
 6. City mood: per-player, busier mood wins in future parties.
 7. *The Open Door* moves to 18 Jan (Caesar *BC* 1.14.3: the consul fled the day after Pompey left on the 17th); grain story from 19 Jan.
+
+## Added by Cameron (14:04): Astra reviews every new model
+
+In the playtest phase (after W6, before the blind reviewer), Astra (`python3 ~/tiro/hooks/codex.py ask -m astra --effort high`,
+brief starting with the absolute worktree folder) reviews every new 3D model and asset added in M1: Lemures shades and
+chief, the pits and lamps, sacred chickens and coops, treasury props, new NPCs (Aquila, Rex, Hilarus, augur, pullarius,
+keeper, Zoilus, rider, soldiers, rumour-mongers), new gear pieces (Montefortino, pectorale, leather cap, shroud set) and
+scene dressing (shutters). Input: iPhone and desktop renders of each in context plus the code paths. Astra improves what it
+finds (silhouette, proportions, history, materials, animation, triangle budget) in its own worktree `m1-astra-models`;
+the PM reviews the diffs, re-runs perf and all tests, then merges. It also sanity-checks the progression model.
+Before/after screenshots go to `~/tiro/assets/rome-game/m1-slice/models/`.

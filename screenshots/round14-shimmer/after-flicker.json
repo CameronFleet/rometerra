@@ -1,0 +1,186 @@
+{
+ "iphone15": {
+  "forum/mid-low": {
+   "w": 569,
+   "h": 955,
+   "all": 3.947,
+   "road": 4.486,
+   "roadShare": 0.298,
+   "paving": 1.262,
+   "allMax": 4.275,
+   "pavingMax": 1.34
+  },
+  "forum/mid-steep": {
+   "w": 569,
+   "h": 955,
+   "all": 2.455,
+   "road": 2.362,
+   "roadShare": 0.438,
+   "paving": 0.324,
+   "allMax": 2.668,
+   "pavingMax": 0.442
+  },
+  "forum/far": {
+   "w": 569,
+   "h": 955,
+   "all": 5.423,
+   "road": 3.554,
+   "roadShare": 0.194,
+   "paving": 1.053,
+   "allMax": 5.639,
+   "pavingMax": 1.119
+  },
+  "subura/mid-low": {
+   "w": 569,
+   "h": 955,
+   "all": 1.708,
+   "road": 1.864,
+   "roadShare": 0.301,
+   "paving": 1.767,
+   "allMax": 1.848,
+   "pavingMax": 1.837
+  },
+  "subura/mid-steep": {
+   "w": 569,
+   "h": 955,
+   "all": 0.405,
+   "road": 0.536,
+   "roadShare": 0.476,
+   "paving": 0.289,
+   "allMax": 0.445,
+   "pavingMax": 0.305
+  },
+  "subura/far": {
+   "w": 569,
+   "h": 955,
+   "all": 3.355,
+   "road": 2.76,
+   "roadShare": 0.264,
+   "paving": 1.741,
+   "allMax": 3.474,
+   "pavingMax": 1.805
+  },
+  "via-appia-outside/mid-low": {
+   "w": 569,
+   "h": 955,
+   "all": 1.152,
+   "road": 1.594,
+   "roadShare": 0.531,
+   "paving": 2.286,
+   "allMax": 1.307,
+   "pavingMax": 2.385
+  },
+  "via-appia-outside/mid-steep": {
+   "w": 569,
+   "h": 955,
+   "all": 0.274,
+   "road": 0.401,
+   "roadShare": 0.651,
+   "paving": 0.659,
+   "allMax": 0.307,
+   "pavingMax": 0.732
+  },
+  "via-appia-outside/far": {
+   "w": 569,
+   "h": 955,
+   "all": 0.799,
+   "road": 0.682,
+   "roadShare": 0.309,
+   "paving": 1.837,
+   "allMax": 0.837,
+   "pavingMax": 1.964
+  }
+ },
+ "desktop": {
+  "forum/mid-low": {
+   "w": 1440,
+   "h": 900,
+   "all": 2.958,
+   "road": 3.048,
+   "roadShare": 0.231,
+   "paving": 1.211,
+   "allMax": 3.1,
+   "pavingMax": 1.254
+  },
+  "forum/mid-steep": {
+   "w": 1440,
+   "h": 900,
+   "all": 3.01,
+   "road": 2.704,
+   "roadShare": 0.333,
+   "paving": 0.988,
+   "allMax": 3.187,
+   "pavingMax": 1.036
+  },
+  "forum/far": {
+   "w": 1440,
+   "h": 900,
+   "all": 4.493,
+   "road": 4.158,
+   "roadShare": 0.18,
+   "paving": 1.55,
+   "allMax": 4.693,
+   "pavingMax": 1.579
+  },
+  "subura/mid-low": {
+   "w": 1440,
+   "h": 900,
+   "all": 1.627,
+   "road": 2.059,
+   "roadShare": 0.184,
+   "paving": 0.792,
+   "allMax": 1.742,
+   "pavingMax": 0.81
+  },
+  "subura/mid-steep": {
+   "w": 1440,
+   "h": 900,
+   "all": 0.944,
+   "road": 0.587,
+   "roadShare": 0.251,
+   "paving": 0.135,
+   "allMax": 1.204,
+   "pavingMax": 0.145
+  },
+  "subura/far": {
+   "w": 1440,
+   "h": 900,
+   "all": 2.346,
+   "road": 2.603,
+   "roadShare": 0.162,
+   "paving": 0.829,
+   "allMax": 2.495,
+   "pavingMax": 0.853
+  },
+  "via-appia-outside/mid-low": {
+   "w": 1440,
+   "h": 900,
+   "all": 0.637,
+   "road": 0.61,
+   "roadShare": 0.419,
+   "paving": 1.297,
+   "allMax": 0.694,
+   "pavingMax": 1.328
+  },
+  "via-appia-outside/mid-steep": {
+   "w": 1440,
+   "h": 900,
+   "all": 0.397,
+   "road": 0.632,
+   "roadShare": 0.581,
+   "paving": 1.16,
+   "allMax": 0.416,
+   "pavingMax": 1.194
+  },
+  "via-appia-outside/far": {
+   "w": 1440,
+   "h": 900,
+   "all": 0.445,
+   "road": 0.703,
+   "roadShare": 0.194,
+   "paving": 0.985,
+   "allMax": 0.486,
+   "pavingMax": 1.021
+  }
+ }
+}
