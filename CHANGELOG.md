@@ -1,5 +1,10 @@
 # Via Sacra · 18 December 2026
 
+## Round 13 · Cacus on the Aventine
+
+- Join another citizen to light the altar or wait for the shared giant. Read the attack shapes, dodge five attacks across three phases and earn a personal roll for a mantle or blade. The server checks positions and awards every contributor.
+- Added the multiplayer map pin and boss playtest. Fixed the connection greeting and the shared-foe module’s static packaging.
+
 ## Round 13 · Citizens of Rome (multiplayer)
 
 - Other players now walk the same city at rometerra.tirothepa.com. Type a name on the opening card (2 to 16 letters, numbers and spaces; blank plays alone) and Continue. Everyone you can see within about 120 m appears as a Lucius in their own equipped kit, walking smoothly, with a blue name tag and a blue dot on the minimap.
