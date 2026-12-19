@@ -1,0 +1,239 @@
+// M1 W6a: the opening and Ink and Wax 1.1–1.3 (docs/BUILD-PLAN-M1.md beats 0, 1, 3, 4, 5).
+// Every word comes from text-slice.js (W3); numbers from docs/PROGRESSION.md
+// "Numbers for the M1 slice". People and places are world.js sites (hilarus, rex,
+// aquila, aquila-saturn, murrius, mettius, septimus; the Forum's rostra).
+// The Hearth quests (birds, beans) live in quests/hearth.js (W6b).
+import { day } from '../calendar.js'
+import { registerPaper } from '../registry.js'
+import { text, cast } from './text-slice.js'
+
+const T = text
+const W = T.wiring
+// [castKey, line] → [display name, line] for the runner's multi-voice scenes.
+const short = { aquila: 'Aquila', rex: 'Rex', landlord: 'Murrius', gateguard: 'Septimus', rider: 'Mettius' }
+const cap = (n) => n[0].toUpperCase() + n.slice(1)
+const who = (k) => (k === 'lucius' ? 'Lucius' : k === 'narrator' ? W.narrator : short[k] || cap(cast[k]?.name || k))
+export const lines = (list) => list.map(([k, line]) => [who(k), line])
+const card = ([title, ...rest]) => ({ title, text: rest.join('\n') })
+
+// ---- Papers (Journal → Papers) --------------------------------------------------
+export const paperIds = { letter: 'letter', rentReceipt: 'rent-receipt', decree: 'decree', ledgerLeaf: 'ledger-leaf', countTally: 'count-tally' }
+const paperDates = { letter: day(1, 6), rentReceipt: day(1, 6), decree: day(1, 7), ledgerLeaf: day(1, 18), countTally: day(1, 18) }
+for (const [key, id] of Object.entries(paperIds)) {
+  const p = T.papers[key]
+  registerPaper(id, {
+    name: p.title,
+    kind: p.kind[0].toUpperCase() + p.kind.slice(1) + ' · ' + p.from,
+    date: paperDates[key],
+    text: [p.date, ...p.text].join('\n'),
+    note: p.note,
+  })
+}
+
+// ---- Mini-game data, fed from the text ----------------------------------------------
+// The salutatio (W4 shape): W3's callers sorted into five rooms by W3's rules.
+const why = { 1: T.morningCall.rules[0], 2: T.morningCall.rules[1], 3: T.morningCall.rules[3] }
+const looks = {
+  rex: { toga: 'broad', ring: 'gold' },
+  calca: { toga: 'narrow', ring: 'gold' },
+  varus: { toga: 'narrow', ring: 'gold' },
+  nepos: { toga: 'plain', letter: true },
+  vinnius: { toga: 'plain', ring: 'iron' },
+  eros: { toga: 'plain' },
+  phyllis: { toga: 'none' },
+  spurius: { toga: 'none' },
+  pamphilus: { toga: 'plain', ring: 'iron' },
+}
+const room = (r) => ({ 1: 'first', 2: 'second', 3: 'third' })[r] || r
+const sortLine = (c) => {
+  const l = T.morningCall.sortLines[c.room]?.[c.id]
+  return l ? l[1] : c.id === 'nepos' ? T.morningCall.rules[2] : why[c.room]
+}
+export const salutatio = {
+  xp: 0, // paid by the quest step (Streetwise 100)
+  patron: 'Aquila',
+  rule: W.morningCall.rule,
+  groups: [
+    { id: 'first', label: 'First' },
+    { id: 'second', label: 'Second' },
+    { id: 'third', label: 'Third' },
+    { id: 'back', label: 'Back' },
+    { id: 'away', label: 'Away' },
+  ],
+  callers: T.morningCall.callers.map((c) => ({
+    name: c.name.split(' ').at(-1),
+    look: looks[c.id] || { toga: 'plain' },
+    clues: W.morningCall.clues[c.id] || c.clue.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')),
+    group: room(c.room),
+    why: sortLine(c),
+  })),
+  self: {
+    prompt: T.morningCall.steps.talkIn.prompt,
+    options: T.morningCall.steps.talkIn.options.map((o) => ({
+      group: o.id === 'first' ? 'first' : 'second',
+      reason: o.label,
+      ok: o.id !== 'first',
+      reply: o.reply[0][1],
+    })),
+  },
+}
+export const letterCopy = { xp: 0, lines: W.morningCall.copyLines, odd: T.papers.letter.hands.lastIndexOf(1), noticed: T.papers.letter.note }
+export const decreeCopy = { xp: 0, lines: W.sevenCopies.copyLines, odd: -1 }
+// The treasury count: W3's ledger and shelves. Aquila takes the two longest lines
+// himself (silver by the scale, the sealed jar), so Lucius counts five by hand.
+const kinds = { bar: 'bar', sack: 'sack', coin: 'sack', piece: 'ingot', chest: 'sack' }
+export const treasuryCount = {
+  xp: 0,
+  lines: T.openDoor.count.lines.map((l) => ({
+    id: l.id,
+    label: W.openDoor.countLabels[l.id] || l.item.split(',')[0],
+    kind: kinds[l.unit] || 'bar',
+    ledger: l.ledger,
+    actual: l.shelf,
+    given: l.id === 'silver' || l.id === 'philips',
+  })),
+  found: T.openDoor.steps.countShort[0][1],
+}
+
+// ---- The quests -------------------------------------------------------------------
+export const quests = [
+  {
+    id: 'prologue',
+    series: 'act1',
+    tier: 'none',
+    name: T.prologue.title,
+    date: day(1, 5),
+    requires: {},
+    steps: [
+      { id: 'card', type: 'card', ...card(['The First Day', ...T.prologue.card]) },
+      { id: 'rent', type: 'scene', lines: lines(T.prologue.rent) },
+      { id: 'letter', type: 'talk', npc: 'flavia', wait: 'intro', hint: W.prologue.letterHint, lines: lines(T.prologue.letter) },
+    ],
+    rewards: { xp: { Streetwise: 150 }, gold: 10 },
+    milestone: day(1, 5),
+    page: T.prologue.commentarii,
+  },
+  {
+    id: 'morning-call',
+    series: 'ink',
+    tier: 'Tiro',
+    name: T.morningCall.title,
+    date: day(1, 6),
+    requires: { quests: ['prologue'] },
+    steps: [
+      { id: 'card', type: 'card', date: day(1, 6), ...card(T.morningCall.card) },
+      { id: 'door', type: 'talk', npc: 'hilarus', hint: W.morningCall.hints.door, lines: lines(T.morningCall.steps.door) },
+      { id: 'sort', type: 'minigame', game: 'salutatio', at: 'hilarus', skill: 'Oratory', hint: W.morningCall.hints.sort, data: salutatio, xp: { Streetwise: 100 } },
+      { id: 'admitted', type: 'scene', npc: 'hilarus', lines: lines(T.morningCall.steps.sortWin) },
+      { id: 'atrium', type: 'talk', npc: 'rex', lines: lines(T.morningCall.steps.atrium) },
+      { id: 'commission', type: 'talk', npc: 'aquila', lines: lines(T.morningCall.steps.commission) },
+      { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila', skill: 'Scribing', hint: W.morningCall.hints.copy, data: letterCopy, xp: { Scribing: 50 } },
+      { id: 'hand', type: 'scene', npc: 'aquila', lines: lines(T.morningCall.steps.copyNotice) },
+      { id: 'evening', type: 'talk', npc: 'murrius', hint: W.morningCall.hints.evening, lines: lines(T.morningCall.steps.evening) },
+    ],
+    rewards: { xp: { Scribing: 400, Oratory: 100 }, gold: 20, papers: [paperIds.letter, paperIds.rentReceipt] },
+    milestone: day(1, 6),
+    close: T.morningCall.close,
+    page: T.morningCall.commentarii,
+  },
+  {
+    id: 'seven-copies',
+    series: 'ink',
+    tier: 'Tiro',
+    name: T.sevenCopies.title,
+    date: day(1, 7),
+    requires: { quests: ['birds'], skills: { Scribing: 5 } },
+    steps: [
+      { id: 'card', type: 'card', date: day(1, 7), ...card(T.sevenCopies.card) },
+      { id: 'brief', type: 'talk', npc: 'aquila-saturn', hint: W.sevenCopies.hints.brief, lines: lines(T.sevenCopies.steps.brief) },
+      { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila-saturn', skill: 'Scribing', hint: W.sevenCopies.hints.copy, data: decreeCopy },
+      { id: 'post', type: 'minigame', game: 'posting', at: 'rostra', skill: 'Streetwise', hint: W.sevenCopies.hints.post, xp: { Streetwise: 150, Brawling: 60 } },
+      { id: 'gate', type: 'talk', npc: 'septimus', hint: W.sevenCopies.hints.gate, lines: lines(T.sevenCopies.steps.gate) },
+      {
+        id: 'tribunes',
+        type: 'choose',
+        npc: 'septimus',
+        prompt: T.sevenCopies.choice.prompt,
+        options: T.sevenCopies.choice.options.map((o) => ({
+          id: o.id,
+          label: o.label,
+          flags: o.flag,
+          rep: o.rep,
+          reply: lines([...o.reply, ['narrator', o.after]]),
+        })),
+      },
+    ],
+    rewards: { xp: { Scribing: 250, Streetwise: 300 }, gold: 20, papers: [paperIds.decree] },
+    milestone: day(1, 7),
+    close: T.sevenCopies.close,
+    page: T.sevenCopies.commentarii,
+  },
+  {
+    id: 'rubicon',
+    series: 'act1',
+    tier: 'none',
+    name: T.rubicon.title,
+    date: day(1, 14),
+    requires: { quests: ['seven-copies'] },
+    steps: [
+      { id: 'card', type: 'card', date: day(1, 14), ...card(T.rubicon.card) },
+      // The news starts the flight: city mood turns as the rider speaks (city-mood.js).
+      { id: 'rider', type: 'talk', npc: 'mettius', hint: W.rubicon.hint, lines: lines(T.rubicon.rider), flags: { 'rubicon-news': true } },
+      { id: 'panic', type: 'scene', npc: 'mettius', lines: lines(T.rubicon.panic) },
+    ],
+    rewards: { xp: { Oratory: 100 }, unlocks: ['feud'], flags: { 'rubicon-news': true } },
+    milestone: day(1, 14),
+    close: T.rubicon.close,
+    hook: T.rubicon.hook,
+    page: T.rubicon.commentarii,
+  },
+  {
+    id: 'open-door',
+    series: 'ink',
+    tier: 'Miles',
+    name: T.openDoor.title,
+    date: day(1, 18),
+    requires: { quests: ['rubicon'], skills: { Streetwise: 8 } },
+    steps: [
+      { id: 'card', type: 'card', date: day(1, 18), ...card(T.openDoor.card) },
+      { id: 'summons', type: 'talk', npc: 'aquila-saturn', hint: W.openDoor.hints.summons, lines: lines(T.openDoor.steps.summons) },
+      { id: 'corax', type: 'scene', npc: 'aquila-saturn', lines: lines(T.openDoor.steps.corax) },
+      ...['lamps', 'doors'].map((k, i) => ({
+        id: k,
+        type: 'choose',
+        npc: 'aquila-saturn',
+        hint: W.openDoor.hints.defend,
+        prompt: (i ? '' : T.openDoor.steps.defendHelp + ' ') + W.openDoor[k].prompt,
+        options: W.openDoor[k].options.map((o) => ({ id: o.id, label: o.label, reply: lines(o.reply) })),
+        xp: { Streetwise: 75 },
+      })),
+      { id: 'gang', type: 'talk', npc: 'aquila-saturn', hint: W.openDoor.hints.gang, lines: lines(T.openDoor.steps.gang) },
+      {
+        id: 'crew',
+        type: 'choose',
+        npc: 'aquila-saturn',
+        prompt: T.openDoor.steps.gangChoice.prompt,
+        options: T.openDoor.steps.gangChoice.options.map((o) => ({ id: o.id, label: o.label, flags: { gang: o.id } })),
+      },
+      // The crew: an Oratory check, or a short street fight on the brawl engine (ink-view.js).
+      { id: 'steps', type: 'boss', boss: 'red-crew', at: 'aquila-saturn', hint: W.openDoor.hints.gang },
+      { id: 'aerarium', type: 'card', kind: 'lamp', title: W.openDoor.aerarium.title, text: W.openDoor.aerarium.text },
+      { id: 'brief', type: 'talk', npc: 'aquila-saturn', lines: lines(T.openDoor.steps.countBrief) },
+      { id: 'count', type: 'minigame', game: 'count', at: 'aquila-saturn', skill: 'Scribing', hint: W.openDoor.hints.count, data: treasuryCount, xp: { Scribing: 100 } },
+      { id: 'short', type: 'scene', npc: 'aquila-saturn', lines: lines(T.openDoor.steps.countShort) },
+      { id: 'hired', type: 'scene', npc: 'aquila-saturn', lines: lines(T.openDoor.steps.hired), flags: { title: 'junior-scriba' } },
+    ],
+    rewards: {
+      xp: { Scribing: 700, Streetwise: 600, Oratory: 400 },
+      gold: 60,
+      papers: [paperIds.ledgerLeaf, paperIds.countTally],
+      unlocks: ['grain', 'aerarium'],
+      flags: { 'treasury-short': true },
+    },
+    // The grain story opens the next morning (19 Jan).
+    milestone: day(1, 19),
+    close: T.openDoor.close,
+    hook: T.openDoor.hook,
+    page: T.openDoor.commentarii,
+  },
+]

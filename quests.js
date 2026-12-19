@@ -73,6 +73,11 @@ const addRep = (s, rep = {}) => {
   s.rep ??= {}
   for (const [k, n] of Object.entries(rep)) s.rep[k] = Math.max(0, Math.min(100, (s.rep[k] ?? 50) + n))
 }
+// In-quest XP (docs/PROGRESSION.md "In-quest XP"): a step or a chosen option may
+// carry xp: { Skill: n }, paid when it is completed. Not counted in the tier band.
+const addXp = (s, xp = {}) => {
+  for (const [k, n] of Object.entries(xp)) if (Object.hasOwn(s.xp || {}, k)) s.xp[k] += n
+}
 const hasItems = (s, need = {}) => Object.entries(need).every(([k, n]) => (s.bag?.[k] || 0) >= n)
 // Has the step's condition been met by this result? Steps the runner simply shows
 // (talk, card, scene, reach) pass with any result.
@@ -105,8 +110,10 @@ export function advance(s, id, result = {}, reg = registry) {
     ;(st.flags ??= {})[step.id] = o.id
     for (const [k, v] of Object.entries(o.flags || {})) flag(s, k, v)
     addRep(s, o.rep)
+    addXp(s, o.xp)
   }
   for (const [k, v] of Object.entries(step.flags || {})) flag(s, k, v)
+  addXp(s, step.xp)
   st.at++
   if (st.at >= reg[id].steps.length) return { ok: true, done: true, step, rewards: complete(s, id, reg) }
   return { ok: true, done: false, step, next: reg[id].steps[st.at] }
@@ -178,9 +185,10 @@ export function nextBest(s, reg = registry) {
 // Finished quests as Commentarii pages, in story order (recollections by their own date).
 export const commentarii = (s, reg = registry) =>
   Object.values(reg)
-    .filter((q) => done(s, q.id) && q.close)
+    .filter((q) => done(s, q.id) && (q.page || q.close))
     .sort((a, b) => (a.date || 0) - (b.date || 0))
-    .map((q) => ({ id: q.id, name: q.name, date: q.date, recollection: !!q.recollection, text: plainLine(q.close) }))
+    // q.page: the longer diary page, when a quest has one (the close is its last line on the card).
+    .map((q) => ({ id: q.id, name: q.name, date: q.date, recollection: !!q.recollection, text: plainLine(q.page || q.close) }))
 // Quests grouped by series for the Journal: [{ id, name, quests: [{ q, status, missing }] }].
 export function bySeries(s, reg = registry) {
   const groups = {}

@@ -3,7 +3,7 @@
 // live in slice-games.js. Phone first: every tap target is at least 44 px and
 // no text is drawn under 12 px.
 import { play as panel, rr, text, person } from './minigames-ui.js'
-import { tick, input, info, tally, lit, lampRadius, FW, PW, LAMP } from './slice-games.js'
+import { tick, input, info, tally, lit, lampRadius, FW, PW, LAMP, pileCols } from './slice-games.js'
 
 const gold = '#e9b44c',
   ivory = '#f4ead2',
@@ -104,7 +104,7 @@ const layouts = {
     if (st.phase === 'pile') {
       const l = st.lines[st.open],
         n = l.items.length,
-        cols = n <= 12 ? 4 : 5,
+        cols = pileCols(n),
         rows = Math.ceil(n / cols),
         area = { x: 6, y: 34, w: w - 12, h: h - 34 - 58 },
         iw = Math.max(T, Math.min(68, area.w / cols - 4)),
@@ -356,7 +356,7 @@ const draws = {
         text(ctx, l.ledger + '', w - 96, r.y + r.h / 2, font(15), '#d9c79b', 'right')
         text(ctx, l.entered == null ? '–' : l.entered + '', w - 16, r.y + r.h / 2, font(15), off ? '#ff9b85' : l.entered == null ? dim : mint, 'right')
       })
-      const tip = st.phase === 'check' ? 'Tap the line that is short' : 'Tap a line to count it'
+      const tip = st.phase === 'check' ? (st.need > 1 ? 'Tap each line that is short (' + st.score + '/' + st.need + ')' : 'Tap the line that is short') : 'Tap a line to count it'
       text(ctx, tip, w / 2, h - 16, font(13, false), st.phase === 'check' ? gold : dim)
       return
     }
@@ -631,6 +631,7 @@ const notes = {
   matches: 'That line matches the book',
   recount: 'Aquila counts it again: your figure was wrong',
   short: 'Short before anyone touched it',
+  found: 'Short. Is there another?',
   choose: 'Pick a name and a coop first',
   scatter: 'Grain scattered',
   tripudium: 'Grain falls from their beaks!',
@@ -748,7 +749,7 @@ function key(st, k, isDown, repeat) {
     case 'salutatio':
       if (st.phase === 'self') return n >= 0 && input(st, 'choose', n)
       if (n >= 0) input(st, 'inspect', n)
-      else if ('qwer'.includes(k) && st.groups['qwer'.indexOf(k)]) input(st, 'assign', st.groups['qwer'.indexOf(k)].id)
+      else if ('qwert'.includes(k) && st.groups['qwert'.indexOf(k)]) input(st, 'assign', st.groups['qwert'.indexOf(k)].id)
       else if (k === 'h') input(st, 'hint')
       return
     case 'copy':

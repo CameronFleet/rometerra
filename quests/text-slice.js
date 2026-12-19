@@ -816,3 +816,78 @@ export const text = {
     preface: 'What follows I wrote down after the fact. Where I write it out of order, I say so.',
   },
 }
+
+// M1 W6a: connective lines for the wiring of beats 0, 1, 3, 4 and 5 (same voice;
+// checked by tests/text-slice.test.js with the rest).
+text.wiring = {
+  narrator: 'Lucius, later',
+  title: 'Junior scriba to Aquila',
+  prologue: {
+    welcome: 'Lucius, courier. Sixth floor, Subura. Rent overdue.',
+    talk: [
+      ['lucius', 'Short of money? It is the Forum.'],
+      ['flavia', 'Shorter than usual. Keep one hand on the satchel and the other free.'],
+    ],
+    train: 'Hold on to the satchel',
+    letterHint: 'Back to Flavia for the thirteenth letter',
+    trackHint: 'Tap Follow on The First Day',
+  },
+  morningCall: {
+    rule: 'Broad stripe: first room. Narrow stripe, gold ring: second. A letter lifts a man a room. A debt sends him away. No toga: back door or away.',
+    // Short cards for the crowd-sort (the full clues are in morningCall.callers).
+    clues: { pamphilus: ['Moneylender', 'Holds a bond with your father’s seal'], nepos: ['Plain toga', 'A letter sealed by a senator'] },
+    // The letter on the wax, in Latin capitals; the last line is in the second hand.
+    copyLines: ['AQVILAE SAL', 'PONDERA CONVENIVNT', 'SIGNA SALVA', 'VALE', 'CONVENIT'],
+    hints: { door: 'Dawn at Aquila’s door', sort: 'Help Hilarus sort the callers', copy: 'Copy the letter onto clean wax', evening: 'Home to the Subura. Murrius is waiting' },
+  },
+  sevenCopies: {
+    copyLines: ['DENT OPERAM CONSVLES', 'NE QVID RES PVBLICA', 'DETRIMENTI CAPIAT'],
+    hints: { brief: 'Aquila at the treasury', copy: 'Seven copies of the decree', post: 'Post the copies in the Forum', gate: 'At dusk, to the gate on the Flaminian road' },
+  },
+  rubicon: { hint: 'A rider in the Forum' },
+  openDoor: {
+    hints: { summons: 'Aquila at the treasury, with a lamp', defend: 'Hold the treasury until dawn', gang: 'Ursus on the steps of Saturn', count: 'Count the inner reserve' },
+    lamps: {
+      prompt: 'Lamp on the Saturn side is out.',
+      options: [
+        { id: 'relight', label: 'Relight it from yours', reply: [['narrator', 'I cupped the flame across the bay. The shadows went back where they belonged.'], ['aquila', 'Good. A dark room is an open room.'], ['lucius', 'Oil?'], ['aquila', 'In the priests’ store, if the priests haven’t taken it.']] },
+        { id: 'listen', label: 'Leave it dark and listen', reply: [['narrator', 'I stood in the dark and counted to twenty. Somebody on the steps was counting too.'], ['aquila', 'Light it, Lucius. We are not hiding. We are keeping.'], ['lucius', 'Lighting it.']] },
+      ],
+    },
+    doors: {
+      prompt: 'Somebody is trying the grille. Somebody who knows where the grille is.',
+      options: [
+        { id: 'bar', label: 'Bar the Clivus door. Both bars', reply: [['narrator', 'The second bar went home with a noise like a vote being counted.'], ['aquila', 'Now they have to knock.'], ['lucius', 'Will they?']] },
+        { id: 'call', label: 'Call out that the watch is inside', reply: [['lucius', 'Six men of the watch in here, and a dog!'], ['gang', 'There’s no watch in Rome tonight, clerk. There’s barely a Rome.'], ['aquila', 'Bar the door anyway.']] },
+      ],
+    },
+    aerarium: {
+      title: 'The Aerarium',
+      text: 'Under the Temple of Saturn. Three bays, one lamp each, and the smell of cold metal. The inner door stands open, as the consul left it. The shelves are waiting to be counted.',
+    },
+    oratory: { pass: 'Oratory', fail: 'Ursus is not listening. Hold the door.' },
+    fight: {
+      start: 'Ursus comes up the steps with his sleeves rolled. The crew waits below.',
+      strike: 'You hit Ursus.',
+      miss: 'Ursus steps inside the blow.',
+      hurt: 'Ursus catches you on the ear.',
+      block: 'You take it on the parma.',
+      flee: 'Back off',
+    },
+    // Short ledger labels for the count on a phone (the full entries are on the ledger leaf).
+    countLabels: { gold: 'Gold bars, stamped', oldgold: 'Gold bars, old', silver: 'Silver bars', sacks: 'Sacks of denarii', philips: 'Gold Philips, jar', plate: 'Silver plate', bronze: 'Bronze, chests' },
+    countLines: {
+      silver: 'Aquila weighs the silver himself: ninety bars by the scale. Agrees.',
+      philips: 'The jar of Philips is sealed, the seal is whole. Two hundred and fifty, as written.',
+    },
+  },
+  idle: {
+    hilarus: 'The master is at home to callers at dawn. It is not dawn. I am not a caller.',
+    rex: 'Lucius. Your father would have liked this house. He liked anywhere with a good lamp.',
+    aquila: 'If you have nothing to copy, Lucius, copy that. And then come back.',
+    'aquila-saturn': 'The treasury keeps its hours. So do I. Come back when there is something to count.',
+    murrius: 'Paid to the Kalends of February. I keep saying it. It is a beautiful sentence.',
+    mettius: 'Water for the horse first. Then ask me what I saw.',
+    septimus: 'I count carts, not faces. A face has never once paid the toll.',
+  },
+}

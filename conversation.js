@@ -2,7 +2,9 @@ import { facts } from './facts.js'
 import { conversation } from './stories.js'
 
 const notes = new Set(Object.values(facts).map(([line]) => line))
-export function speak(panel, lines, name, title, choices, side, replyAt = 1) {
+// M1: `who` (optional) names the speaker of each line, for scenes with several voices;
+// a line spoken by 'Lucius' is shown as his reply.
+export function speak(panel, lines, name, title, choices, side, replyAt = 1, who = null) {
   const dialog = conversation(lines)
   const action = document.createElement('div')
   action.innerHTML = choices
@@ -15,10 +17,10 @@ export function speak(panel, lines, name, title, choices, side, replyAt = 1) {
   let timer
   function paint() {
     clearInterval(timer)
-    const lucius = dialog.at === replyAt
-    const who = notes.has(dialog.line) ? 'History' : lucius ? 'Lucius' : name
-    $('.speaker i').textContent = who[0]
-    $('.speaker strong').textContent = who
+    const lucius = who ? who[dialog.at] === 'Lucius' : dialog.at === replyAt
+    const speaker = notes.has(dialog.line) ? 'History' : lucius ? 'Lucius' : who?.[dialog.at] || name
+    $('.speaker i').textContent = speaker[0]
+    $('.speaker strong').textContent = speaker
     panel.classList.toggle('reply', lucius)
     $('#skipLine').disabled = dialog.last
     const text = dialog.line

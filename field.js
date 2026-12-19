@@ -204,7 +204,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     })
   }
   function engage(e) {
-    if (battle?.e === e) return
+    if (battle?.e === e || e.calm) return // M1 hook: not during the First Day's first lessons
     const destination = approach(p, e, view.yaw, loot(e), fighter(s).reach)?.point
     if (!destination) return
     travel({
@@ -339,6 +339,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       if (loot(e)?.rest <= now) delete s.kit.fallen[e.key]
       const d = loot(e)
       if (
+        e.calm || // M1 hook: kept away from the First Day's spawn (ink-view.js)
         impacts.has(e) ||
         d?.rest ||
         (e.down && !d) ||

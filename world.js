@@ -277,6 +277,27 @@ site('fish', 'Fishing pier', -23, 4, 'gather', 'fish', 2)
 site('kiln', 'Potter’s kiln', 18, -3, 'craft', 'Pottery', 3)
 site('oven', 'Bread oven', -2, 12, 'craft', 'Cooking', 2.5)
 site('board', 'Public notices', -3, -4, 'orders', 'Contracts', 1.6, 0.7)
+// M1 W6a (Ink and Wax 1.1–1.3): people of the opening. Coordinates are world
+// metres (divided by the plan scale here; the loop below multiplies them back).
+// Aquila's house is the domus on the Quirinal slope north of the Forum
+// (door at -46, -90): Hilarus at the door, Rex and Aquila in the atrium.
+// Extras (gellia, levy, levy-gate, looter, knot) are drawn only while the city
+// is in flight (ink-view.js); the rider only on the day of the news.
+for (const [id, name, x, z, job] of [
+  ['hilarus', 'Hilarus', -48, -89, 'Aquila’s doorkeeper'],
+  ['rex', 'Caecilius Rex', -48.5, -94, 'Senator · Pompey’s party'],
+  ['aquila', 'Aquila', -44, -95, 'Senior clerk of the treasury'],
+  ['aquila-saturn', 'Aquila at the treasury', -48, -7, 'The Aerarium · Temple of Saturn'],
+  ['murrius', 'Murrius', 120, -89, 'Landlord · Lucius’s block'],
+  ['mettius', 'Mettius', -10, -8, 'Post rider'],
+  ['septimus', 'Septimus', -74, -137, 'Watchman · Porta Fontinalis'],
+  ['gellia', 'Gellia', -20, -2, 'Chickpeas and news'],
+  ['levy', 'A soldier of the levy', -14, -14, 'Posted in the Forum'],
+  ['levy-gate', 'A soldier at the gate', -78, -139, 'Posted at the Porta Fontinalis'],
+  ['looter', 'A furtive man', 112, -88, 'Subura'],
+  ['knot', 'A man in the crowd', -3, 5, 'Frightened citizen'],
+])
+  site(id, name, x / 5, z / 5, 'talk', job)
 // Fictional neighbours. Their testimony puts the historical figures at a distance.
 export const residents = {
   praetor: [

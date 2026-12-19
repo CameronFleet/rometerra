@@ -523,14 +523,18 @@ const posting = {
 // seen. When every line is entered, find the short line and confirm it.
 // Pile coordinates: x 0..PW, y 0..1, the lamp hangs above the middle.
 export const PW = 1.6
+// Columns for a pile of n stacks (shared with the UI): wider piles for long lines.
+export const pileCols = (n) => (n <= 12 ? 4 : n <= 25 ? 5 : 8)
 export const LAMP = { x: PW / 2, y: -0.12 }
 const count = {
   skill: 'Scribing',
   init(st, d) {
-    st.lines = d.lines.map((l) => ({ ...l, entered: null, items: [] }))
+    // given: a line Aquila checks himself (a sealed jar, bars by the scale): entered already.
+    st.lines = d.lines.map((l) => ({ ...l, entered: l.given ? l.actual : null, items: [] }))
     st.lines.forEach((l) => {
+      if (l.given) return
       const n = l.actual,
-        cols = n <= 12 ? 4 : 5,
+        cols = pileCols(n),
         rows = Math.ceil(n / cols)
       // Stacks sit in a loose grid, jittered so the eye has to work.
       l.items = Array.from({ length: n }, (_, j) => ({
@@ -540,9 +544,11 @@ const count = {
       }))
     })
     st.short = st.lines.findIndex((l) => l.actual < l.ledger)
+    // Every line that is short must be found (the slice's count is short on two lines).
+    st.shorts = st.lines.flatMap((l, i) => (l.actual < l.ledger ? [i] : []))
     st.phase = 'ledger' // 'ledger' | 'pile' | 'check'
     st.open = -1
-    st.need = 1
+    st.need = Math.max(1, st.shorts.length)
     st.maxMisses = 3
     st.light = 1
     st.burn = 0.06 - 0.02 * st.ease
@@ -593,10 +599,12 @@ const count = {
       } else if (cmd === 'confirm' && st.phase === 'check' && st.lines[a]) {
         const l = st.lines[a]
         if (l.entered === l.ledger) return (st.last = 'matches')
-        if (a === st.short && l.entered === l.actual) {
-          st.score = 1
-          st.last = 'short'
-          st.status = 'won'
+        if (l.found) return
+        if (st.shorts.includes(a) && l.entered === l.actual) {
+          l.found = true
+          st.score++
+          st.last = st.score >= st.need ? 'short' : 'found'
+          if (st.score >= st.need) st.status = 'won'
         } else {
           // Aquila counts it again himself: your figure was wrong.
           st.misses++
@@ -636,7 +644,10 @@ const count = {
   },
   tally: (st) => (st.open >= 0 ? st.lines[st.open].items.filter((it) => it.on).length : 0),
   quality: (st) => clamp(1 - 0.25 * st.misses - 0.05 * st.used, 0, 1),
-  flags: (st) => ({ short: st.short >= 0 ? st.lines[st.short].label : '', missing: st.short >= 0 ? st.lines[st.short].ledger - st.lines[st.short].actual : 0 }),
+  flags: (st) => ({
+    short: st.short >= 0 ? st.lines[st.short].label : '',
+    missing: st.short >= 0 ? st.lines[st.short].ledger - st.lines[st.short].actual : 0,
+  }),
 }
 
 // ---------------------------------------------------------------- chickens

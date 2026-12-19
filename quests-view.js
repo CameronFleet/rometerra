@@ -70,6 +70,15 @@ export function stepHint(step) {
   }
   return ''
 }
+// Lines are strings (speak() order: speaker, Lucius, speaker…) or [speaker, text]
+// pairs for scenes with several voices. Returns { lines, who } for speak().
+export function voices(lines = []) {
+  if (!lines.some(Array.isArray)) return { lines: lines.map(Q.plainLine), who: null }
+  return {
+    lines: lines.map((l) => Q.plainLine(Array.isArray(l) ? l[1] : l)),
+    who: lines.map((l) => (Array.isArray(l) ? l[0] : '')),
+  }
+}
 // The quest followed in the strip: the focused one, else the next best in progress.
 export function followed(s, reg = registry) {
   const id = s.focus?.startsWith('q:') ? s.focus.slice(2) : null
@@ -95,7 +104,8 @@ export function questsStage(s, view, deps) {
   // Fasti strip: the story date, Roman form + English. A recollection shows its own date dimmed.
   function fasti() {
     const q = followed(s, reg)
-    const d = q?.recollection ? q.date : s.calendar || 5
+    // A followed story quest set later than the calendar shows its own day (the calendar catches up on completion).
+    const d = q?.recollection ? q.date : Math.max(s.calendar || 5, q?.date || 0)
     const { roman, english } = dateLabel(d)
     const html = '<b>' + roman + '</b><span>' + english + ' · 49 BC</span>'
     if (strip.innerHTML !== html) strip.innerHTML = html
@@ -111,6 +121,7 @@ export function questsStage(s, view, deps) {
   }
   // A story card over the street, with a date header. Returns via onDone.
   function showCard({ title, text, date, kind = '' }, button, onDone) {
+    text = Array.isArray(text) ? text.join('\n') : text
     const d = date ? dateLabel(date) : null
     card.className = kind
     card.innerHTML =
@@ -138,16 +149,19 @@ export function questsStage(s, view, deps) {
     if (!step) return false
     if (step.type === 'card') {
       close()
-      showCard({ title: step.title, text: step.text, date: step.date || q.date }, 'Continue', () => next(id))
+      showCard({ title: step.title, text: step.text, date: step.date || q.date, kind: step.kind }, 'Continue', () => next(id))
       return true
     }
     const at = Q.stepPlace(step)
+    // wait: 'intro' holds a step until the First Day lessons are over.
+    if (step.wait === 'intro' && s.intro != null) return false
     if (at && here !== at && step.type !== 'reach') return false
     if (step.type === 'reach') return false
     const name = sites[at]?.name || places[at]?.name || q.name
     if (step.type === 'talk' || step.type === 'scene') {
       display('quest', name, '')
-      speak(panel, step.lines.map(Q.plainLine), name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '')
+      const v = voices(step.lines)
+      speak(panel, v.lines, name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '', 1, v.who)
       return true
     }
     if (step.type === 'item') {
@@ -180,7 +194,8 @@ export function questsStage(s, view, deps) {
       return true
     }
     const lv = level(s.xp[step.skill || 'Scribing'] || 0)
-    const st = ext ? ext.create({ level: lv, s }) : createBuiltIn(step.game, { level: lv })
+    // step.data feeds the game its words and numbers (slice-games.js `data`).
+    const st = ext ? ext.create({ level: lv, s, data: step.data }) : createBuiltIn(step.game, { level: lv })
     halt?.()
     display(
       'quest',
@@ -233,8 +248,23 @@ export function questsStage(s, view, deps) {
     hud()
     if (r.done) return finished(id, r.rewards)
     close()
+    // A chosen option may answer back before the story moves on.
+    const o = r.step.type === 'choose' && r.step.options.find((x) => x.id === result.choice)
+    if (o?.reply?.length) {
+      const v = voices(o.reply)
+      display('quest', placeOf(r.step)?.name || reg[id].name, '')
+      speak(panel, v.lines, placeOf(r.step)?.name || reg[id].name, reg[id].name, btn('Continue', 'm1 run ' + id, true), '', 1, v.who)
+      return true
+    }
     run(id, Q.stepPlace(r.step)) // the next step may happen right here
     return true
+  }
+  // After a quest's last card: follow the next story quest, so the strip and Go
+  // always point somewhere (its first card, if it has one, shows at once).
+  function onward() {
+    if (s.focus || s.intro != null) return
+    const nb = Q.nextBest(s, reg)
+    if (nb && !Q.started(s, nb.id)) begin(nb.id)
   }
   function finished(id, rewards) {
     const q = reg[id]
@@ -249,7 +279,7 @@ export function questsStage(s, view, deps) {
     close()
     sound([392, 523, 659])
     notify(q.name + ' complete · ' + bits.join(' · '), 5200)
-    const hook = () => q.hook && showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close')
+    const hook = () => (q.hook ? showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close', onward) : onward())
     if (q.close)
       showCard(
         { title: 'Commentarii', text: q.close, date: q.recollection ? q.date : s.calendar, kind: 'page' },
@@ -301,7 +331,10 @@ export function questsStage(s, view, deps) {
       next(id, { choice })
     }
     else if (k === 'begin') begin(extra)
-    else if (k === 'run') run(extra, Q.stepPlace(Q.current(s, extra, reg)))
+    else if (k === 'run') {
+      close()
+      run(extra, Q.stepPlace(Q.current(s, extra, reg)))
+    }
     else if (k === 'follow') {
       s.focus = 'q:' + extra
       save()
@@ -342,8 +375,9 @@ export function questsStage(s, view, deps) {
     display(
       'paper',
       pp?.name || 'A paper',
-      '<article class="paper"><small>' + esc(pp?.kind || 'Paper') + (pp?.date ? ' · ' + dateLabel(pp.date).english : '') + '</small><p>' +
-        esc(pp?.text || 'The ink has run. Whatever it said, it says no longer.') + '</p></article>' +
+      '<article class="paper"><small>' + esc(pp?.kind || 'Paper') + (pp?.date ? ' · ' + (typeof pp.date === 'string' ? esc(pp.date) : dateLabel(pp.date).english) : '') + '</small><p>' +
+        esc([].concat(pp?.text || 'The ink has run. Whatever it said, it says no longer.').join('\n')) + '</p>' +
+        (pp?.note ? '<small class="note">' + esc(pp.note) + '</small>' : '') + '</article>' +
         actions(btn('Journal', 'm1 tab papers', true)),
     )
   }
@@ -424,5 +458,5 @@ export function questsStage(s, view, deps) {
       tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection() + existing
     return tabs() + body
   }
-  return { hud: questStrip, fasti, talk, advance, act, frame, journal, begin, run, next, followed: () => followed(s, reg), card: showCard }
+  return { hud: questStrip, fasti, talk, advance, act, frame, journal, begin, run, next, onward, followed: () => followed(s, reg), card: showCard }
 }

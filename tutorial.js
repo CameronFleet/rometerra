@@ -1,19 +1,37 @@
 import { fresh } from './game.js'
+import { text, cast } from './quests/text-slice.js'
+// M1: the First Day is Lucius's courier round on the Nones of January (text-slice.js
+// prologue.lessons): the same thirteen lessons, flyovers and mechanics, new words.
+const say = text.prologue.lessons
 export const lessons = [
-  ['walk', 'Tap the street to walk', 0],
-  ['map', 'Tap open ground on the minimap'],
-  ['talk', 'Speak to Flavia · tap Go', 1, 'flavia'],
-  ['fight', 'Tap Train to face a pickpocket', 2],
-  ['eat', 'Inventory → Flatbread → Eat'],
-  ['equip', 'Equipment → Shield → Painted parma'],
-  ['skills', 'Open Skills · see Brawling XP'],
-  ['subura', 'Walk to Subura', 3, 'gaius'],
-  ['baths', 'Walk to the baths', 4, 'baths'],
-  ['quay', 'Walk to Salt Quay', 5, 'porter'],
-  ['capitol', 'Walk to the Capitol', 6, 'capitol'],
-  ['journal', 'Open Quests'],
-  ['track', 'Tap Track on a storyline'],
+  ['walk', say.walk.hint, 0],
+  ['map', say.map.hint],
+  ['talk', say.talk.hint, 1, 'flavia'],
+  ['fight', say.fight.hint, 2],
+  ['eat', say.eat.hint],
+  ['equip', say.equip.hint],
+  ['skills', say.skills.hint],
+  ['subura', say.subura.hint, 3, 'gaius'],
+  ['baths', say.baths.hint, 4, 'baths'],
+  ['quay', say.quay.hint, 5, 'porter'],
+  ['capitol', say.capitol.hint, 6, 'capitol'],
+  ['journal', say.journal.hint],
+  ['track', text.wiring.prologue.trackHint],
 ]
+// The line that goes with a lesson: [speaker name ('' for Lucius's own page), line].
+// Deliveries are spoken on arrival; the rest when the lesson begins.
+export const spokenOnArrival = ['subura', 'baths', 'quay', 'capitol', 'track']
+export function lessonLine(key) {
+  const l = say[key]?.say
+  if (!l) return null
+  return [l[0] === 'narrator' ? '' : cast[l[0]]?.name || l[0], l[1]]
+}
+// Flavia's lesson: the round of twelve letters, and a cutpurse who has seen the satchel.
+export const flaviaLesson = {
+  lines: [say.talk.say[1], ...text.wiring.prologue.talk.map((l) => l[1]), say.fight.say[1]],
+  who: ['Flavia', 'Lucius', 'Flavia', cast.cutpurse.name[0].toUpperCase() + cast.cutpurse.name.slice(1)],
+  button: text.wiring.prologue.train,
+}
 // After the introductory scenes, each camera pass waits for arrival on foot.
 export function movieAfter(key) {
   const i = lessons.findIndex((row) => row[0] === key)

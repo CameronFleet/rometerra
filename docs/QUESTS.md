@@ -239,3 +239,45 @@ applies a factor. Ambient people, traffic and stalls are client-side, so moods c
 real players, server rivals, Cacus and shared events are never thinned. **Rule for later group
 content:** a party uses the busier mood of its members (`busier(a, b)`), so nobody empties a friend's
 city.
+
+**Wiring (W6a, `ink-view.js`).** While `cityMood(s).id === 'flight'`: the traffic sim's caps and wants are
+multiplied by `mood.traffic` (`traffic.js` `sim.density`; the surplus goes indoors at once, near or far), the
+street crowd by `mood.crowd` (`art.js` street life `density`, a fixed golden-ratio spread), shops with goods for
+which `stallOpen(mood, i)` is false (i = index in `world.js shops`) get a shutter across the door (one instanced
+mesh) and refuse to sell (`text.mood.flight.notice`), street events are off (`civic.js`), and the extras
+`gellia`, `levy`, `levy-gate`, `looter`, `knot` (world sites, hidden otherwise) stand about with the
+`text.mood.flight` lines. The rider `mettius` stands in the Forum between *Seven Copies* and *News from the
+Rubicon*. The flag `rubicon-news` is set as the rider speaks (step flag), so the city empties during the scene;
+finishing *The Open Door* restores everything and shows `text.mood.restore`. Multiplayer figures
+(`multiplayer.js`), server rivals, Cacus and shared events are never touched (tests/m1-mood-mp.js).
+
+**Multiplayer rule (binding for later group content).** Ambient density is a per-player view. When parties,
+raids or shared instances arrive, a group uses the **busier** mood of its members, `busier(a, b)`: nobody ever
+empties a friend's city, and a player in flight who joins a normal friend sees the friend's normal street for as
+long as they are grouped. Moods never change anything that is shared (players, rivals, bosses, events).
+
+## The opening and Ink and Wax 1.1–1.3 (W6a)
+
+`quests/ink-and-wax.js`: `prologue` (act1, none, 5 Jan), `morning-call` (ink, Tiro, 6 Jan), `seven-copies`
+(ink, Tiro, 7 Jan; needs `birds` and Scribing 5), `rubicon` (act1, none, 14 Jan; unlocks `feud`), `open-door`
+(ink, Miles, 18 Jan, milestone 19 Jan; needs Streetwise 8; unlocks `grain`, `aerarium`; flag `title:
+'junior-scriba'` shown in Skills). Papers: `letter`, `rent-receipt`, `decree`, `ledger-leaf`, `count-tally`.
+Consequence flags: `tribunes` (`told` | `silent`, with Pompeian/Caesarian rep), `gang` (`oratory` |
+`brawling`), `treasury-short`.
+
+Runner additions used here (generic, `quests-view.js` / `quests.js`): talk and scene lines may be
+`[speaker, text]` pairs (several voices; `speak(…, who)`); a choose option may carry `reply` lines shown before
+the story moves on; steps may carry `data` (fed to a slice mini-game's `create`), `xp` (in-quest XP, paid when
+the step completes; options too), `wait: 'intro'` (held until the First Day's lessons end) and `kind` (card
+style; `lamp` for the Aerarium). A quest may carry `page`, the longer Commentarii page (the `close` stays the
+line on the completion card). After a quest's last card, the next best quest is begun and followed if nothing
+else is (`onward()`), so the strip and Go always point at the story.
+
+The new game: Begin on a new journey shows the prologue's title card and the rent scene instead of the first
+flyover (its caption has the Rubicon already crossed); the thirteen lessons and their flyovers run as before
+with `text.prologue.lessons` hints and lines; Flavia's lesson is the round of twelve letters; the last lesson is
+following *The First Day*; then Flavia gives the letter for Aquila and *The Morning Call* begins.
+`ink-view.js` registers the boss `red-crew` (the crew on the steps of Saturn: Oratory 5 passes, or a short
+fight on `brawl.js strike()` against Ursus). The Aerarium is a lamplit card plus the count mini-game, played
+at the treasury door (`aquila-saturn`), not a 3D interior.
+
