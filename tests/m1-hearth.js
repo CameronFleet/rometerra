@@ -293,6 +293,13 @@ async function play(size) {
       assert.equal(s.calendar, 7)
       assert.equal(s.flags['dolphin-soft-coin'], true)
       assert.match(await fasti(), /a\.d\. VII Id\. Ian\..*7 January/)
+      // The slice chains on: Seven Copies begins by itself (its card), the same morning.
+      await page.waitForSelector('#questCard:not([hidden])')
+      assert.equal((await state()).focus, 'q:seven-copies')
+      await shot('birds-next-seven-copies')
+      await press('#questCard button')
+      // Its brief waits at the treasury (Go), not here on the Arx.
+      assert.equal(await page.locator('#skipLine:visible').count(), 0)
       // Pietas in Skills, no longer greyed.
       await press('#profile')
       await page.waitForSelector('.skills')

@@ -72,9 +72,27 @@ async function visit(step) {
   await waitFor('step', step)
   console.log('Story', step)
 }
+// M1: a new journey opens on the First Day and gates the grain story behind the slice;
+// this journey plays the grain story, so it runs as an old (pre-M1) save would.
+async function legacy() {
+  await page.waitForFunction((k) => !!localStorage.getItem(k), saveKey)
+  await page.evaluate((k) => {
+    const s = JSON.parse(localStorage.getItem(k))
+    delete s.opening
+    delete s.focus
+    delete s.intro
+    delete s.quests
+    s.track = 'main'
+    localStorage.setItem(k, JSON.stringify(s))
+    Storage.prototype.setItem = () => {}
+  }, saveKey)
+  await page.reload()
+  await page.click('#begin')
+}
 try {
   await page.goto(url)
   await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
+  await legacy()
   await page.waitForSelector('#labels button', { state: 'attached' })
   await shot('01-forum')
   await page.mouse.click(640, 534)
@@ -140,6 +158,7 @@ try {
   await page.getByText(/Bring two lamps/).waitFor()
   await page.locator('.speech .factNote:not([hidden])').waitFor()
   await page.locator('.speech .answers button').first().waitFor()
+  await shot('10a-skip-ask')
   await act('finish nia')
   await page.mouse.move(815, 390)
   await page.mouse.down()
@@ -151,6 +170,7 @@ try {
   await act('new')
   await act('erase')
   await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
+  await legacy()
   await waitFor('step', 0)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForSelector('#labels button', { state: 'attached' })
