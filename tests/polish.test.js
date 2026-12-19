@@ -28,7 +28,9 @@ test('Skip lands on the ask: trailing History lines become a footnote', () => {
 test('Aquila’s household: Hilarus at the domus door, Rex and Aquila inside it', () => {
   assert.equal(aquilaHouse.sign, 'DOMVS')
   for (const id of ['rex', 'aquila']) assert.equal(shopAt(sites[id]), aquilaHouse, id + ' is inside the domus')
-  const door = { x: aquilaHouse.x, z: aquilaHouse.z + aquilaHouse.d / 2 }
+  // M2-W11: the house is turned to its street; the door is on its own +v face.
+  const yaw = aquilaHouse.yaw || 0
+  const door = { x: aquilaHouse.x + Math.sin(yaw) * (aquilaHouse.d / 2), z: aquilaHouse.z + Math.cos(yaw) * (aquilaHouse.d / 2) }
   assert.ok(distance(sites.hilarus, door) < 3, 'Hilarus stands at the door')
   assert.equal(shopAt(sites.hilarus), undefined, 'Hilarus stands outside')
   for (const id of ['hilarus', 'rex', 'aquila']) assert.ok(walkable(Math.round(sites[id].x), Math.round(sites[id].z)), id + ' stands on open ground')

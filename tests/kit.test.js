@@ -46,13 +46,18 @@ test('earlier journeys receive starting kit and invalid items are rejected', () 
   assert.equal(restore(JSON.stringify(v), null), null)
 })
 import { shops, shopAt, venues, sites } from '../world.js'
+import { toLocal } from '../streetplan.js'
 test('striped doorways and public porticos connect to actual interior tiles', () => {
   const start = fresh()
   for (const q of shops) {
     const path = route(start, q)
+    // M2-W11: each house is turned to its street; its door is on its own +v face.
     assert.ok(
       path.some((pt) => pt.x === q.x && pt.z === q.z) &&
-        path.some((pt) => pt.z >= q.z + q.d / 2 && Math.abs(pt.x - q.x) < 2),
+        path.some((pt) => {
+          const [u, v] = toLocal(q, pt.x, pt.z)
+          return v >= q.d / 2 && Math.abs(u) < 2
+        }),
     )
     assert.equal(shopAt(path.at(-1)), q)
   }

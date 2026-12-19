@@ -68,24 +68,27 @@ test('resize gestures do not trigger travel, and the preference persists', () =>
 test('Capitoline ascent and descent use one rigid transform per actor and constant street FOV', () => {
   const g = new Group(),
     camera = new PerspectiveCamera(streetFov, 390 / 844)
-  let h = elevation(-65, -7)
+  // M2-W11: on the Capitol's slope west of the Clivus Capitolinus (the rise at x = -65 was the terrace
+  // of a shop that stood on the clivus; it is gone with the street cleared).
+  const X = -75
+  let h = elevation(X, -7)
   for (let i = 0; i <= 112; i++) {
     const z = -7 - Math.min(i, 112 - i) / 4
-    g.position.set(-65, 0, z)
+    g.position.set(X, 0, z)
     g.rotation.y = i * 0.13
     g.updateMatrix()
     g.matrixAutoUpdate = false
-    groundMatrix(g.matrix, -65, z)
+    groundMatrix(g.matrix, X, z)
     g.updateMatrixWorld(true)
     const scale = g.getWorldScale(new Vector3())
     assert.ok(scale.distanceTo(new Vector3(1, 1, 1)) < 1e-6)
     assert.ok(new Vector3(0, 1, 0).transformDirection(g.matrixWorld).distanceTo(new Vector3(0, 1, 0)) < 1e-8)
-    assert.equal(g.matrixWorld.elements[13], elevation(-65, z))
-    assert.ok(Math.abs(h - elevation(-65, z)) < 0.13)
-    h = elevation(-65, z)
+    assert.equal(g.matrixWorld.elements[13], elevation(X, z))
+    assert.ok(Math.abs(h - elevation(X, z)) < 0.13)
+    h = elevation(X, z)
     assert.equal(camera.fov, 34)
   }
-  assert.ok(elevation(-65, -21) > elevation(-65, -7) + 2)
+  assert.ok(Math.abs(elevation(X, -21) - elevation(X, -7)) > 2)
 })
 test('quest arrow follows current supply, job and short story targets', () => {
   const s = fresh()

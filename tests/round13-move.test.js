@@ -179,18 +179,24 @@ test('The camera eye never sits inside a building and pulls in for a wall behind
 
 test('Beside real city walls the default camera eye stays out of every house', () => {
   const houses = objects.filter((o) => o.kind === 'house' && Math.hypot(o.x, o.z) < 140)
-  const index = solids(houses.map((o) => ({ x: o.x, z: o.z, w: o.w, d: o.d, h: 7 })))
+  // M2-W11: houses are turned to their streets; the boxes and the spots beside each wall follow the turn.
+  const index = solids(houses.map((o) => ({ x: o.x, z: o.z, w: o.w, d: o.d, h: 7, yaw: o.yaw || 0 })))
   let checked = 0,
     pulled = 0
   for (const o of houses)
-    for (const [dx, dz] of [
+    for (const [u, v] of [
       [0, 1],
       [0, -1],
       [1, 0],
       [-1, 0],
     ]) {
-      const x = Math.round(o.x + dx * (o.w / 2 + 1)),
-        z = Math.round(o.z + dz * (o.d / 2 + 1))
+      const c = Math.cos(o.yaw || 0),
+        s = Math.sin(o.yaw || 0)
+      const dx = u * c + v * s,
+        dz = -u * s + v * c
+      const out = u ? o.w / 2 + 1 : o.d / 2 + 1
+      const x = Math.round(o.x + dx * out),
+        z = Math.round(o.z + dz * out)
       if (!walkable(x, z)) continue
       const origin = { x, y: 1.55, z }
       // Camera at a close zoom, looking at Lucius with the wall behind him.

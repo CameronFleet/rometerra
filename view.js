@@ -12,6 +12,7 @@ relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf, walkable, shops } from './world.js'
+import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { trafficView } from './traffic-view.js'
@@ -91,7 +92,8 @@ export function createView(canvas, state) {
     for (let i = 0; i < shops.length; i++) {
       const q = shops[i]
       if (!q.item || stallOpen(m, i)) continue
-      shutterMatrix.makeTranslation(q.x, 0, q.z + q.d / 2)
+      const yaw = q.yaw || 0
+      shutterMatrix.makeRotationY(yaw).setPosition(q.x + Math.sin(yaw) * (q.d / 2), 0, q.z + Math.cos(yaw) * (q.d / 2))
       shutters.setMatrixAt(n++, shutterMatrix)
     }
     shutters.count = n
@@ -386,7 +388,8 @@ export function createView(canvas, state) {
       .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
-      if (Math.abs(hero.g.position.x - q.x) > q.w / 2 || Math.abs(hero.g.position.z - q.z) > q.d / 2) return q
+      const [u, v] = toLocal(q, hero.g.position.x, hero.g.position.z)
+      if (Math.abs(u) > q.w / 2 || Math.abs(v) > q.d / 2) return q
       return paving(x, y)
     }
     // The hall floor belongs to the building mesh. Inside, the exact tile wins.
@@ -1067,7 +1070,11 @@ export function createView(canvas, state) {
         minGhost: Math.min(1, ...cut.map((o) => o.ghost ?? 1)),
         hidden: cut.filter((o) => (isBuilding(o) || blockerRefs.has(o)) && !o.far && !o.g.visible).length,
         lensNear: blockers.boxes
-          .filter((b) => e.x > b.x0 - 3 && e.x < b.x1 + 3 && e.z > b.z0 - 3 && e.z < b.z1 + 3)
+          .filter((b) => {
+            const u = b.c === undefined ? e.x : (e.x - b.cx) * b.c - (e.z - b.cz) * b.s,
+              v = b.c === undefined ? e.z : (e.x - b.cx) * b.s + (e.z - b.cz) * b.c
+            return u > b.x0 - 3 && u < b.x1 + 3 && v > b.z0 - 3 && v < b.z1 + 3
+          })
           .map((b) => [b.ref.k, +b.x0.toFixed(1), +b.x1.toFixed(1), +b.z0.toFixed(1), +b.z1.toFixed(1), +b.y0.toFixed(1), +b.y1.toFixed(1)]),
       }
     },

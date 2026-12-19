@@ -5,7 +5,7 @@ import { available, jobs } from './jobs.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { legionDone, questName, contact } from './legion.js'
-import { named as namedStreets, along as alongStreet } from './viae.js'
+import { viae, named as namedStreets, along as alongStreet } from './viae.js'
 import {
   regions,
   servian,
@@ -14,7 +14,6 @@ import {
   river,
   decks,
   hills,
-  roads,
   walls,
   gates,
   island,
@@ -121,10 +120,9 @@ function base(c, m, mini, bare = false) {
   }
   c.globalAlpha = 1
   for (const { outline } of regions) line(c, [...outline, outline[0]], '#94553085', 2.5)
-  for (const path of roads) {
-    line(c, path, '#bfaa79', 15)
-    line(c, path, '#f9dfac', 10)
-  }
+  // M2-W11: the streets as paved (rerouted round the buildings), at their paved width.
+  for (const v of viae) line(c, v.pts, '#bfaa79', v.half * 2 + 3.5)
+  for (const v of viae) line(c, v.pts, '#f9dfac', v.half * 2 - 1)
   if (!mini) {
     c.setLineDash([4, 5])
     line(c, servian, '#805142', 2.6)
