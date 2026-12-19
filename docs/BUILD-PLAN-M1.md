@@ -113,3 +113,11 @@ scene dressing (shutters). Input: iPhone and desktop renders of each in context 
 finds (silhouette, proportions, history, materials, animation, triangle budget) in its own worktree `m1-astra-models`;
 the PM reviews the diffs, re-runs perf and all tests, then merges. It also sanity-checks the progression model.
 Before/after screenshots go to `~/tiro/assets/rome-game/m1-slice/models/`.
+
+## Widened by Cameron (14:27): existing models and animations too
+
+Astra also reviews EXISTING models and animations (worktree `m1-astra-existing`, started in parallel with W6): replace the
+anachronistic Circus Maximus obelisks (Flaminian obelisk brought by Augustus 10 BC; Constantius's AD 357) with a
+Republican spina (seven eggs counter, metae cones, small shrines/statues), cited in docs; fix donkeys/mules (proportions,
+gait, harness); sweep character, animal and cart animations (gait cycles and foot sliding, turning, idle, wheel rotation
+matching speed, litter bearers in step, oxen, combat); a quick 49 BC sweep of the landmarks, fixing the clear errors.
