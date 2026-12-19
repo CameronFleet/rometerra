@@ -13,8 +13,15 @@ import { cityMood, stallOpen } from '../city-mood.js'
 import { level } from '../xp.js'
 import { create, input, tick } from '../slice-games.js'
 import { network, traffic, CAPS } from '../traffic.js'
-import { onDuty, shopShut, calmSpawn, spawnRivals } from '../ink-view.js'
-import { shops } from '../world.js'
+import { onDuty, shopShut, calmSpawn, spawnRivals, brawl, brawlTick, brawlInput, BRAWL, URSUS, veteranOpening } from '../ink-view.js'
+import { shops, sites, walkable, route } from '../world.js'
+import { places } from '../registry.js'
+import { warningPlaces } from '../quests/ink-and-wax.js'
+import { recalled, sliceOver, sliceIds, litterFare, LITTER_FROM } from '../quests-view.js'
+import { migrate } from '../save-v3.js'
+import { money } from '../game.js'
+import { day } from '../calendar.js'
+import { readFileSync } from 'node:fs'
 import { text } from '../quests/text-slice.js'
 const seeded = (a = 1) => () => {
   a = (a + 0x6d2b79f5) | 0
@@ -23,7 +30,7 @@ const seeded = (a = 1) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-const ids = ['prologue', 'morning-call', 'seven-copies', 'rubicon', 'open-door']
+const ids = ['prologue', 'morning-call', 'seven-copies', 'rubicon', 'warnings', 'open-door']
 // Play one quest to the end through the engine, winning every game and taking the first option.
 function play(s, id, pick = {}) {
   assert.ok(Q.start(s, id) || Q.started(s, id), id + ' starts: ' + Q.missing(s, registry[id]).map((m) => m.text))
@@ -47,7 +54,8 @@ test('the slice quests are registered in order with the agreed ids and requireme
   for (const id of ids) assert.ok(registry[id], id)
   assert.deepEqual(ink.map((q) => q.id), ids)
   assert.deepEqual(registry['seven-copies'].requires, { quests: ['birds'], skills: { Scribing: 5 } })
-  assert.deepEqual(registry['open-door'].requires, { quests: ['rubicon'], skills: { Streetwise: 8 } })
+  assert.deepEqual(registry.warnings.requires, { quests: ['rubicon'] })
+  assert.deepEqual(registry['open-door'].requires, { quests: ['warnings'], skills: { Streetwise: 8 } })
   assert.deepEqual(registry.rubicon.rewards.unlocks, ['feud'])
   assert.deepEqual(registry['open-door'].rewards.unlocks, ['grain', 'aerarium'])
   for (const p of ['letter', 'rent-receipt', 'decree', 'ledger-leaf', 'count-tally']) assert.ok(papers[p]?.text, p)
@@ -80,6 +88,11 @@ test('a new journey plays the opening through The Open Door: calendar, gates, mo
   play(s, 'rubicon')
   assert.ok(isOpen(s, 'feud') && !isOpen(s, 'grain'))
   assert.equal(s.calendar, 14)
+  // Flavia's eight addresses (15–17 Jan): the city stays in flight the whole way.
+  assert.equal(Q.nextBest(s).id, 'warnings')
+  play(s, 'warnings', { vettia: 'read' })
+  assert.equal(cityMood(s).id, 'flight')
+  assert.equal(s.calendar, 17)
   assert.ok(level(s.xp.Streetwise) >= 8, 'Streetwise 8 for The Open Door: ' + s.xp.Streetwise)
   const before = { ...s.xp }
   play(s, 'open-door', { crew: 'brawling' })
@@ -93,7 +106,7 @@ test('a new journey plays the opening through The Open Door: calendar, gates, mo
   assert.equal(s.calendar, 19)
   assert.equal(s.dignitas, 1 + 1 + 2)
   // The Birds (quests/hearth.js) falls at dawn on 7 Jan, between The Morning Call and Seven Copies.
-  assert.deepEqual(Q.commentarii(s).map((p) => p.id), ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'open-door'])
+  assert.deepEqual(Q.commentarii(s).map((p) => p.id), ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door'])
   assert.match(Q.commentarii(s).find((p) => p.id === 'open-door').text, /counted/)
 })
 
@@ -187,4 +200,104 @@ test('the street rivals by the spawn keep away until the First Day’s fight les
   const old = { ...newJourney({ legacy: true }) }
   delete old.intro
   assert.ok(!calmSpawn(old))
+})
+
+test('Aquila pays the two sesterces for the clean copy (8 asses)', () => {
+  const s = newJourney()
+  delete s.intro
+  play(s, 'prologue')
+  const before = money(s)
+  const step = registry['morning-call'].steps.find((st) => st.id === 'hand')
+  assert.deepEqual(step.grant, { asses: 8 })
+  assert.ok(step.paid)
+  play(s, 'morning-call')
+  assert.equal(money(s) - before, 8 + 20 * 16, 'two sesterces plus the quest’s 20 d')
+})
+
+test('the warnings beat: four doors across the emptying city, all open and routed from Flavia', () => {
+  const q = registry.warnings
+  assert.equal(q.series, 'act1')
+  assert.equal(q.tier, 'none')
+  assert.ok(q.date >= day(1, 14) && q.milestone <= day(1, 18))
+  const doors = q.steps.filter((st) => st.type === 'reach').map((st) => st.at)
+  assert.deepEqual(doors, Object.keys(warningPlaces))
+  let from = sites.flavia,
+    walked = 0
+  for (const id of [...doors, 'hilarus']) {
+    const to = places[id] || sites[id]
+    assert.ok(walkable(Math.round(to.x), Math.round(to.z)) || sites[id], id + ' is open')
+    const r = route(from, { ...to, radius: 2 })
+    assert.ok(r.length, id + ' is reachable')
+    walked += r.reduce((d, pt, i) => d + (i ? Math.hypot(pt.x - r[i - 1].x, pt.z - r[i - 1].z) : 0), 0)
+    from = to
+  }
+  assert.ok(walked > 400 && walked < 1200, 'a walk across the city: ' + Math.round(walked) + ' m')
+  // Every door speaks (a scene right after each reach), and the Palatine door asks Lucius to choose.
+  for (const [i, st] of q.steps.entries()) if (st.type === 'reach') assert.equal(q.steps[i + 1].npc, st.at)
+  assert.equal(q.steps.find((st) => st.id === 'vettia').options.length, 2)
+  // The mood extras stand on the way: the looter by the Subura door.
+  assert.ok(Math.hypot(sites.looter.x - places['house-subura'].x, sites.looter.z - places['house-subura'].z) < 20)
+})
+
+test('the fight on the steps takes input: strike when open, duck the wind-up, counter', () => {
+  const hero = { accuracy: 20, defence: 14, hit: 5, block: 0, max: 24 }
+  const rand = seeded(4)
+  // Doing nothing: Ursus winds up and lands.
+  let b = brawl(hero, URSUS, rand)
+  while (b.phase === 'open') brawlTick(b, 0.1)
+  assert.equal(b.log, 'windup')
+  for (let t = 0; t < BRAWL.wind + 0.2; t += 0.1) brawlTick(b, 0.1)
+  assert.ok(b.mine < hero.max && b.log === 'hurt')
+  // Ducking the wind-up: no damage, and the next strike is a sure counter.
+  b = brawl(hero, URSUS, rand)
+  while (b.phase === 'open') brawlTick(b, 0.1)
+  brawlInput(b, 'duck')
+  assert.equal(b.mine, hero.max)
+  assert.ok(b.counter)
+  brawlInput(b, 'strike')
+  assert.equal(b.log, 'counter')
+  assert.ok(b.dealt >= 3)
+  // Striking into the wind-up lets the blow land.
+  b = brawl(hero, URSUS, rand)
+  while (b.phase === 'open') brawlTick(b, 0.1)
+  brawlInput(b, 'strike')
+  assert.equal(b.log, 'early')
+  // A player who reads him wins in well under half a minute of fight time.
+  b = brawl(hero, URSUS, rand)
+  let t = 0
+  for (; t < 60 && b.status === 'play'; t += 0.05) {
+    brawlTick(b, 0.05)
+    brawlInput(b, b.phase === 'windup' ? 'duck' : 'strike')
+  }
+  assert.equal(b.status, 'won')
+  assert.ok(t < 30, 'fight time ' + t.toFixed(1))
+  // A player who only mashes Strike gets hurt.
+  b = brawl(hero, URSUS, rand)
+  for (t = 0; t < 60 && b.status === 'play'; t += 0.05) {
+    brawlTick(b, 0.05)
+    brawlInput(b, 'strike')
+  }
+  assert.ok(b.mine < hero.max - 6, 'mashing costs HP: ' + b.mine)
+})
+
+test('veteran saves: no First Day, the opening is recalled with dimmed dates, the end card lists what is open', () => {
+  const vet = migrate(JSON.parse(readFileSync(new URL('./fixtures/v2-veteran.json', import.meta.url), 'utf8')))
+  assert.equal(vet.calendar, 19)
+  assert.ok(veteranOpening(vet))
+  assert.ok(Q.done(vet, 'prologue'))
+  assert.ok(!veteranOpening(vet), 'once')
+  assert.equal(Q.nextBest(vet).id, 'morning-call')
+  assert.ok(recalled(vet, registry['morning-call']) && recalled(vet, registry['open-door']))
+  play(vet, 'morning-call')
+  assert.equal(vet.calendar, 19, 'a recollection never moves the calendar back')
+  // A new journey is never a veteran: no recollection, and the First Day stays.
+  const s = newJourney()
+  assert.ok(!veteranOpening(s) && !recalled(s, registry['morning-call']) && recalled(s, registry.beans))
+  assert.ok(!sliceOver(s))
+  for (const id of sliceIds) (s.quests[id] = { at: 99, done: true })
+  assert.ok(sliceOver(s))
+  assert.match(text.wiring.end.text.join(' '), /Feud.*grain.*Cacus.*Muster Line/)
+  assert.equal(litterFare(500), 1)
+  assert.equal(litterFare(900), 2)
+  assert.ok(LITTER_FROM >= 300 && LITTER_FROM <= 500)
 })

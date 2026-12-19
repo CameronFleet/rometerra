@@ -164,6 +164,16 @@ export const cast = {
     who: 'Men of the levy posted in the Forum and at the gates.',
     voice: 'Bored, young, out of their depth.',
   },
+  matron: {
+    name: 'Vettia',
+    who: 'A senator’s wife on the Palatine. Her husband has gone to Capua with the consuls. She has not.',
+    voice: 'Cool, amused, immovable. Treats panic as bad manners.',
+  },
+  steward: {
+    name: 'Philo',
+    who: 'Steward of a great house in the Carinae, packing it into carts by torchlight.',
+    voice: 'Harassed, precise, keeps an inventory in his head and recites it.',
+  },
   looter: { name: 'a looter', who: 'Opportunists in the emptied streets.', voice: 'Furtive.' },
   narrator: { name: '', who: 'Lucius’s own voice on the page.', voice: 'Older Lucius: plain, exact.' },
 }
@@ -198,10 +208,10 @@ export const text = {
       eat: { hint: 'Inventory → Flatbread → Eat', say: ['flavia', 'Eat something. A courier who faints on the Sacred Way delivers nothing but himself.'] },
       equip: { hint: 'Equipment → Shield → Painted parma', say: ['flavia', 'Take the parma. It was my brother’s. He said it stopped everything except bad news.'] },
       skills: { hint: 'Open Skills · see Brawling XP', say: ['narrator', 'Skills keeps count of my bruises. It calls them Brawling. Flavia called them “letters, delivered”.'] },
-      subura: { hint: 'Walk to Subura', say: ['gaius', 'A letter for me? If it’s my brother-in-law, I’ve died. If it’s a commission, I’ve recovered.'] },
-      baths: { hint: 'Walk to the baths', say: ['bathkeeper', 'Sign for it? Here. A wet thumb is as good as a seal in this house.'] },
-      quay: { hint: 'Walk to Salt Quay', say: ['porter', 'For the grain office? Put it on a sack. Everything here ends up on a sack.'] },
-      capitol: { hint: 'Walk to the Capitol', say: ['narrator', 'On the Capitol a man with a curved staff was watching the sky. He had been at it since noon. I left him to it.'] },
+      subura: { hint: 'Letters 1–3 · Gaius in the Subura', say: ['gaius', 'A letter for me? If it’s my brother-in-law, I’ve died. If it’s a commission, I’ve recovered.'] },
+      baths: { hint: 'Letters 4–6 · the Balneum', say: ['bathkeeper', 'Sign for it? Here. A wet thumb is as good as a seal in this house.'] },
+      quay: { hint: 'Letters 7–9 · the Salt Quay', say: ['porter', 'For the grain office? Put it on a sack. Everything here ends up on a sack.'] },
+      capitol: { hint: 'Letters 10–12 · the Capitol', say: ['narrator', 'On the Capitol a man with a curved staff was watching the sky. He had been at it since noon. I left him to it.'] },
       journal: { hint: 'Open Quests', say: ['narrator', 'Every courier keeps a list. The good ones cross things off.'] },
       track: { hint: 'Tap Track on a storyline', say: ['flavia', 'Twelve of twelve. Come back to the office. I have one more, and it pays better.'] },
     },
@@ -891,6 +901,15 @@ text.wiring = {
       hurt: 'Ursus catches you on the ear.',
       block: 'You take it on the parma.',
       flee: 'Back off',
+      // The timing input (F3): strike when he is open, duck when he winds up.
+      strikeButton: 'Strike',
+      duckButton: 'Duck',
+      windup: 'Ursus draws his right hand back. Duck.',
+      ducked: 'You go under it. He is open.',
+      counter: 'You hit him while he is still turning:',
+      early: 'You swing into his wind-up. He was waiting for that:',
+      idle: 'Ursus circles. Strike while he is open.',
+      help: 'Strike while he is open. When he draws back, duck, then hit him while he turns.',
     },
     // Short ledger labels for the count on a phone (the full entries are on the ledger leaf).
     countLabels: { gold: 'Gold bars, stamped', oldgold: 'Gold bars, old', silver: 'Silver bars', sacks: 'Sacks of denarii', philips: 'Gold Philips, jar', plate: 'Silver plate', bronze: 'Bronze, chests' },
@@ -898,6 +917,111 @@ text.wiring = {
       silver: 'Aquila weighs the silver himself: ninety bars by the scale. Agrees.',
       philips: 'The jar of Philips is sealed, the seal is whole. Two hundred and fifty, as written.',
     },
+  },
+  // M1 fix round (F3): the courier round's four stops are real deliveries, three letters each.
+  deliveries: {
+    subura: { to: 'Gaius', where: 'Seal-cutter · Subura', give: 'Hand over letters 1–3' },
+    baths: { to: 'The bath-keeper', where: 'Balneum', give: 'Hand over letters 4–6' },
+    quay: { to: 'The porter', where: 'Salt Quay', give: 'Hand over letters 7–9' },
+    capitol: {
+      to: 'Pudens',
+      where: 'Keeper of the precinct · Capitol',
+      give: 'Hand over letters 10–12',
+      lines: [
+        ['keeper', 'For the priests? Leave them with me. Everything for the priests comes to me first. Most of it arrives.'],
+        ['narrator', 'On the Capitol a man with a curved staff was watching the sky. He had been at it since noon. I left him to it.'],
+      ],
+    },
+  },
+  // A long Go inside the walls during a story step: a hired litter, or walk (spec §4.4 litters come later).
+  litter: {
+    title: 'A long walk',
+    text: 'Litter-bearers wait at every corner of the Forum for fares. They charge by the mile and run like men paid by the mile.',
+    walk: 'Walk',
+    hire: 'Hire a litter',
+    broke: 'Not enough coin for the bearers',
+    ride: 'The bearers set me down at the door, took their denarius and argued about it all the way back.',
+  },
+  // Ink and Wax 1.1: Aquila pays for the clean copy.
+  paid: 'Two sesterces, counted into my palm one at a time, as if each might be the one I would steal.',
+  // Migrated (veteran) saves: the opening is a recollection, set down after the fact.
+  veteran: {
+    frame: 'I set down here how I came to the treasury, though by then I had money of my own and nobody asked me for rent.',
+    page: 'Set down later',
+    news: 'New story · Ink and Wax',
+    newsHint: 'Open Quests and begin The Morning Call',
+  },
+  // Act I's opening is over (after Nine Black Beans): what is open now.
+  end: {
+    title: 'End of the opening',
+    text: [
+      'That is how I came to the treasury: a letter, a door, and a count that came out short.',
+      'Open now: The Feud between the crews; the grain story at the Salt Quay; Cacus in his pit below the Aventine; the Muster Line on the Campus.',
+      'Ink and Wax goes on in a later update. Aquila has not finished with me. Neither has the dust.',
+    ],
+    grain: 'The grain story',
+    feud: 'The Feud',
+    close: 'Later',
+  },
+  // News from the Rubicon → The Open Door: Flavia’s eight addresses (15–17 Jan), the city emptying.
+  warnings: {
+    title: 'Eight Addresses',
+    card: ['Eight Addresses', 'The day after the rider. Half the Forum is packing and the other half is watching it pack.'],
+    hints: {
+      brief: 'Flavia’s office: eight addresses',
+      sacra: 'Warning 1 · a house on the Sacred Way',
+      palatine: 'Warning 2 · a house on the Palatine',
+      carinae: 'Warning 3 · a great house in the Carinae',
+      subura: 'Warning 4 · an insula in the Subura',
+      aquila: 'The eighth address · Aquila’s door',
+    },
+    brief: [
+      ['flavia', 'Eight addresses. Seven warnings. The eighth is Aquila’s, and it isn’t a warning.'],
+      ['lucius', 'What do the warnings say?'],
+      ['flavia', 'That the consuls are going and the writers would like their friends to go first. Not in those words. I charge by the word.'],
+      ['flavia', 'Four you take on foot. Three I gave the boy, who is faster and less honest. Knock. Wait. If nobody answers, push it under.'],
+    ],
+    sacra: [
+      ['narrator', 'The door was on the latch. Inside, every lamp was lit, and nobody was there to need them.'],
+      ['narrator', 'Bread on the table, half eaten. A cloak on the peg. They had left in the time it takes to stand up.'],
+      ['lucius', 'Warning for the master of the house. From Flavia’s office.'],
+      ['narrator', 'I left it by the bread. It was the only thing in the house still expecting someone.'],
+    ],
+    palatine: [
+      ['matron', 'My husband is in Capua with the consuls. I am not. Somebody must be here when the slaves decide what belongs to whom.'],
+      ['lucius', 'The letter asks you to follow him, domina.'],
+      ['matron', 'The letter is from his brother, who owes us forty thousand sesterces and would like us gone before the Kalends.'],
+    ],
+    palatineChoice: {
+      prompt: 'She holds the warning out to you, unopened.',
+      options: [
+        { id: 'leave', label: 'Leave it with her', reply: [['matron', 'Then I shall read it at dinner. Aloud. It will be the only entertainment.'], ['narrator', 'Her door was barred before I reached the street.']] },
+        { id: 'read', label: 'Read it to her', reply: [['narrator', 'I read it out. It said what she said it would, with more adjectives.'], ['matron', 'You read well. Tell his brother I am staying, and tell him in that voice.']] },
+      ],
+    },
+    carinae: [
+      ['narrator', 'In the Carinae a steward was packing a great house into carts by the light of its own torches.'],
+      ['steward', 'Put it on the pile. The pile is going to Brundisium. So am I, apparently.'],
+      ['steward', 'Ninety-one slaves, fourteen carts, and he wants the fish ponds emptied. Do you know what a moray costs?'],
+      ['lucius', 'No.'],
+      ['steward', 'Neither does he. That is why I am taking them.'],
+    ],
+    subura: [
+      ['narrator', 'The fourth address was on the second floor. The door had been taken off its hinges and leaned neatly against the wall.'],
+      ['narrator', 'Whoever had been through it left the bed, the shrine and a jar of fish sauce. Thieves have their standards.'],
+      ['looter', 'Nobody lives there. I asked.'],
+      ['lucius', 'Who did you ask?'],
+      ['looter', 'The door.'],
+    ],
+    aquila: [
+      ['doorman', 'The master is not at home. He sleeps at the treasury now. He says the shelves need company.'],
+      ['lucius', 'Flavia sent this. It isn’t a warning.'],
+      ['doorman', 'Then it is the only letter this week that isn’t.'],
+      ['doorman', 'He left word for you. The night after next, at the Temple of Saturn. Bring a lamp. Bring two.'],
+    ],
+    close: 'Seven warnings: one to a lamp, one to a lady, one to a steward, one to a looter. The boy took the other three and came back with one.',
+    commentarii:
+      'The middle of January. Flavia had eight addresses and seven warnings. I found a house with its lamps lit and nobody home, a senator’s wife who would not leave, a steward packing fish, and a door off its hinges. The eighth address was Aquila’s. He had stopped going home.',
   },
   idle: {
     hilarus: 'The master is at home to callers at dawn. It is not dawn. I am not a caller.',
