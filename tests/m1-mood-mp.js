@@ -120,6 +120,10 @@ try {
     b.click()
     b.remove()
   })
+  // W7: since W7-polish the runner opens a step only at its place: if the scene did not open, Go walks
+  // to Aquila at the treasury and it opens on arrival.
+  if (!(await flee.locator('#skipLine').isVisible().catch(() => false))) await flee.click('#advance').catch(() => {})
+  await flee.waitForSelector('#skipLine', { timeout: 120000 })
   await flee.click('#skipLine')
   await flee.click('[data-act="m1 next open-door"]:visible')
   await until(() => flee.evaluate(() => __traffic.sim.density === 1), 'density restored')
