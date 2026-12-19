@@ -3,7 +3,8 @@
 // live in slice-games.js. Phone first: every tap target is at least 44 px and
 // no text is drawn under 12 px.
 import { play as panel, rr, text, person } from './minigames-ui.js'
-import { tick, input, info, tally, lit, lampRadius, lampRadii, FW, PW, LAMP, pileCols } from './slice-games.js'
+import { tick, input, info, tally, lit, lampRadius, lampRadii, FW, PW, LAMP, pileCols, help, nextHint, wrongs } from './slice-games.js'
+import { guide } from './guide-ui.js'
 
 const gold = '#e9b44c',
   ivory = '#f4ead2',
@@ -812,7 +813,8 @@ function hud(st) {
       if (st.last === 'tripudium' && st.score >= st.need) note = st.data.omen
       break
     case 'rite':
-      score = 'Beats ' + st.score + '/' + st.total + slips
+      score = st.free ? 'Rite ' + st.score + '/' + st.total : 'Beats ' + st.score + '/' + st.total + slips
+      if (st.free) note = st.last === 'hit' ? 'Good' : st.last === 'miss' ? 'Tap the glowing one' : note
       break
   }
   return { score, note }
@@ -972,11 +974,20 @@ function infoFor(st) {
   if (st.id === 'chickens' && st.phase === 'feed') return { ...i, goal: 'Feed the hungry birds so eagerly the grain falls from their beaks', touch: i.feedTouch, keys: i.feedKeys }
   return i
 }
+// Where a hint's game-unit point sits on the canvas (guide-ui.js): on the wax, or in a field.
+function point(st, r, p, w, h) {
+  if (r.id === 'trace') return [r.ox + p.x * r.k, r.oy + p.y * r.k]
+  return [(p.x / FW) * w, p.y * h]
+}
 export function play(st, opts) {
   held.clear()
   holds.clear()
   warned = false
-  const stop = panel(st, { ...opts, engine: { ...engine, info: { ...info, [st.id]: infoFor(st) } } })
+  // Guidance (guide-ui.js): first-time card, ghost hand, idle and wrong-move hints.
+  // opts.guide: { idleMs } (tests use a short idle).
+  const g = guide(st, { mount: opts.mount, engine: { ...engine, info: { ...info, [st.id]: infoFor(st) } }, help, nextHint, wrongs, point, idleMs: opts.guide?.idleMs })
+  const stop = panel(st, { ...opts, engine: g.engine })
+  g.attach()
   // Two lines kept for the note, so the panel doesn't jump when a note wraps.
   const note = opts.mount?.querySelector?.('.mgNote')
   if (note) note.style.minHeight = '2.8em'

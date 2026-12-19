@@ -61,7 +61,8 @@ async function look(page, x, z, zoom = 9, pitch = 0.5, off = 0.3) {
       d = Math.atan2(Math.sin(d), Math.cos(d))
       view.orbit(-d / 0.006, 0)
       view.zoom(zoom - view.distance)
-      view.orbit(0, (pitch - 0.275) / 0.004)
+      view.orbit(0, -1000)
+      view.orbit(0, (pitch - 0.17) / 0.004)
       document.querySelector('#viaCard')?.setAttribute('hidden', '')
     },
     [x, z, zoom, pitch, off],
@@ -84,6 +85,101 @@ async function stand(page, x, z, back = 4) {
     },
     [x, z, back],
   )
+}
+
+const ottoState = (page) => page.evaluate(() => {
+  const { o } = window.__t.view.otto.sim
+  const { p } = window.__t
+  return { state: o.state, x: o.x, z: o.z, holding: o.holding, stick: o.stick, pets: o.pets, d: Math.hypot(o.x - p.x, o.z - p.z), seen: window.__t.view.otto.seen }
+})
+async function until(page, test, ms = 20000) {
+  for (let t = 0; t < ms; t += 250) {
+    const st = await ottoState(page)
+    if (test(st)) return st
+    await wait(250)
+  }
+  return ottoState(page)
+}
+// Walk Lucius by small steps (as the game would) for `secs`.
+const stroll = (page, dx, dz, secs) =>
+  page.evaluate(
+    ([dx, dz, secs]) =>
+      new Promise((done) => {
+        const { p } = window.__t
+        const t0 = performance.now()
+        const tick = () => {
+          const u = Math.min(1, (performance.now() - t0) / (secs * 1000))
+          p.x += dx / 60
+          p.z += dz / 60
+          if (u < 1) requestAnimationFrame(tick)
+          else done()
+        }
+        tick()
+      }),
+    [dx / secs, dz / secs, secs],
+  )
+async function ottoVisit(page, size) {
+  const res = {}
+  // Back to an open bit of the Forum, then Otto comes.
+  await page.evaluate(() => {
+    window.__t.p.x = 22
+    window.__t.p.z = 2
+  })
+  await wait(400)
+  await page.evaluate(() => window.__t.view.otto.sim.visit(window.__t.p))
+  let st = await until(page, (st) => st.state === 'sit' || st.state === 'follow')
+  assert.ok(['sit', 'follow'].includes(st.state), size + ': Otto arrives: ' + JSON.stringify(st))
+  // Following.
+  await stroll(page, 3.2, 0.4, 2.2)
+  st = await ottoState(page)
+  res.following = st
+  assert.ok(st.d < 6, size + ': Otto keeps up: ' + st.d)
+  await look(page, st.x, st.z, size === 'iphone' ? 9 : 8, 0.6, 0.45)
+  await wait(500)
+  await page.evaluate(() => document.querySelector('#viaCard')?.setAttribute('hidden', ''))
+  await page.screenshot({ path: `${out}/${size}-otto-following.png` })
+  // He sits when Lucius stops.
+  st = await until(page, (st) => st.state === 'sit', 8000)
+  assert.equal(st.state, 'sit', size + ': Otto sits when Lucius stops')
+  await look(page, st.x, st.z, size === 'iphone' ? 7 : 7, 0.5, 0.55)
+  await wait(500)
+  // The name tag.
+  const tag = await page.evaluate(() => {
+    const el = document.querySelector('#ottoTag')
+    const r = el.getBoundingClientRect()
+    return { text: el.textContent, hidden: el.hidden, w: r.width, x: r.x, y: r.y }
+  })
+  assert.equal(tag.text, 'Ottonius Lanatus Maximus')
+  assert.ok(!tag.hidden && tag.w > 40, size + ': name tag shows ' + JSON.stringify(tag))
+  res.tag = tag
+  // Pet him: tap where he is.
+  const at = await page.evaluate(() => window.__t.view.otto.where())
+  assert.ok(at, size + ': Otto on screen')
+  if (size === 'iphone') await page.touchscreen.tap(at[0], at[1])
+  else await page.mouse.click(at[0], at[1])
+  await wait(220)
+  st = await ottoState(page)
+  const hearts = await page.locator('.ottoHeart').count()
+  assert.ok(st.pets >= 1 && hearts > 0, size + ': petted, hearts ' + hearts + ' ' + JSON.stringify(st))
+  res.petted = { pets: st.pets, hearts }
+  await page.screenshot({ path: `${out}/${size}-otto-petting.png` })
+  // The stick: he fetches one and drops it at Lucius's feet.
+  await wait(1500)
+  await page.evaluate(() => window.__t.view.otto.sim.fetch(window.__t.p))
+  st = await until(page, (st) => st.holding, 10000)
+  assert.ok(st.holding, size + ': Otto carries a stick')
+  await look(page, st.x, st.z, size === 'iphone' ? 11 : 10, 0.5, 0.12)
+  await wait(250)
+  await page.screenshot({ path: `${out}/${size}-otto-stick-carry.png` })
+  st = await until(page, (st) => !!st.stick, 12000)
+  assert.ok(st.stick, size + ': the stick is dropped')
+  const fromLucius = await page.evaluate((s) => Math.hypot(s.x - window.__t.p.x, s.z - window.__t.p.z), st.stick)
+  assert.ok(fromLucius < 1.6, size + ': at his feet ' + fromLucius)
+  await look(page, st.stick.x, st.stick.z, size === 'iphone' ? 6.5 : 7, 0.8, 0.5)
+  await wait(400)
+  await page.screenshot({ path: `${out}/${size}-otto-stick.png` })
+  res.stick = { ...st.stick, fromLucius }
+  return res
 }
 
 try {
@@ -139,6 +235,9 @@ try {
     await page.evaluate(() => document.querySelector('#viaCard')?.setAttribute('hidden', ''))
     await page.screenshot({ path: `${out}/${size}-cart.png` })
     found[size].cart = { ...cart, drawn: drawn2 }
+    // 3. Otto: force a visit, see him follow and sit, read his name tag, pet him, get a stick.
+    const o = await ottoVisit(page, size)
+    found[size].otto = o
     await ctx.close()
   }
 } finally {

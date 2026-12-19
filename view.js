@@ -15,6 +15,7 @@ import { sites, turf, walkable, shops } from './world.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { trafficView } from './traffic-view.js'
+import { ottoView } from './otto-view.js' // M1 hook: Otto the Bernedoodle (easter egg)
 // The taberna jambs leave a four-metre bay. Dark backing shows in the board joints.
 function shutterGeometry() {
   const pos = [],
@@ -72,6 +73,7 @@ export function createView(canvas, state) {
   const roadway = pave(scene, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(scene, { phone })
   globalThis.__traffic = flow
+  const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
   // One instance per closed shop. The terrain shader lifts it with the facade.
   const shutters = new T.InstancedMesh(shutterGeometry(), new T.MeshLambertMaterial({ vertexColors: true }), shops.length)
   shutters.count = 0
@@ -931,6 +933,7 @@ export function createView(canvas, state) {
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
     roadway.update(p, dt, range)
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
+    otto.update(p, t, dt, { away: !!(fight || enemy), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
@@ -999,6 +1002,7 @@ export function createView(canvas, state) {
     dress,
     screen,
     pick,
+    otto, // M1 hook: tap to pet (main.js)
     face(n, p) {
       vista = null
       const destination = roomAt(p)

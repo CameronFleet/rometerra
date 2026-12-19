@@ -74,3 +74,72 @@ body[data-size='S'] :is(.mgHud, .mgNote) {
 body.desk #veil.context section.mgPanel {
   max-height: min(calc(var(--vh) * 0.72 / var(--ui)), 620px);
 }
+/* Mini-game guidance (guide-ui.js): the first-time card over the paused game, and the ? button. */
+.mgGuided {
+  position: relative;
+}
+.mgGuide {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  /* Near the top, not centred: in the quest panel the stage can be taller than the panel and scroll. */
+  align-items: flex-start;
+  justify-content: center;
+  padding: 36px 8px 8px;
+  background: #0d171dcc;
+  border-radius: 14px;
+  overflow: auto;
+}
+.mgGuideCard {
+  max-width: 340px;
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  background: #24363f;
+  border: 2px solid #ffd400;
+  box-shadow: 0 6px 24px #000a;
+  text-align: center;
+  color: #f4ead2;
+}
+.mgGuideCard h3 {
+  margin: 2px 0 8px;
+  font: 600 17px Cinzel, Georgia, serif;
+  color: #ffd400;
+}
+.mgGuideCard p {
+  margin: 0 0 7px !important;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.mgGuideCard .mgGuideKeys {
+  font-size: 13px;
+  color: #c9d4d9;
+}
+.mgGuidePic {
+  display: block;
+  margin: 0 auto 2px;
+}
+.mgGuideGo {
+  min-width: 140px;
+  min-height: 44px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: #e9b44c;
+  color: #101b22;
+  font: 600 16px Cinzel, Georgia, serif;
+  cursor: pointer;
+}
+.mgHelpBtn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin: -5px 0 -5px auto;
+  border: 1.5px solid #e9b44c;
+  border-radius: 50%;
+  background: #ffffff14;
+  color: #e9b44c;
+  font: 600 16px Cinzel, Georgia, serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}

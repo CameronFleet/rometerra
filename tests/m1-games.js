@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { lit, FW } from '../slice-games.js'
+import { guideOff } from './guide-off.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -246,6 +247,7 @@ const players = {
 async function run(name, context, phone) {
   const browser = await webkit.launch()
   const page = await browser.newPage(context)
+  await page.addInitScript(guideOff) // guide.js: tests/guide.js covers the cards and hints
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(30000)

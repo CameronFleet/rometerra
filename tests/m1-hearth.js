@@ -14,6 +14,7 @@
 //     Lucius at the Esquiline gate, and Go starts the fight again from the quest step.
 // Screenshots: .playtest/m1-hearth/<size>-<nn>-<beat>.png. SIZE=iphone|desktop, PART=birds|beans|loss.
 import assert from 'node:assert/strict'
+import { guideOff } from './guide-off.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { saveKey } from '../game.js'
@@ -137,6 +138,7 @@ async function play(size) {
   const phone = size === 'iphone'
   const browser = await webkit.launch()
   const page = await browser.newPage(sizes[size])
+  await page.addInitScript(guideOff) // guide.js: no first-time cards in scripted play
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text()) && errors.push(m.text()))
