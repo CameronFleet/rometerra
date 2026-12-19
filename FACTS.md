@@ -71,6 +71,13 @@ These notes follow [the game’s source catalogue](facts.js). Later events belon
 | aerarium | The consul Lentulus opened the inner treasury to take its money to Pompey, then fled and left it open. | Caesar, Civil War 1.14. M1 mini-game: the treasury count. |
 | tripudium | When grain falls from a hungry chicken’s beak as it eats, the augurs call it a tripudium solistimum, the best of omens. | Cicero, On Divination 2.72–73. M1 mini-game: the sacred chickens. |
 | lemuria | At the Lemuria the head of the house throws black beans behind him nine times, then clashes bronze and asks the shades to leave. | Ovid, Fasti 5.429–444. M1 mini-game: the Lemuria rite. |
+| road | Cicero left Rome on 18 January 49 BC and spent the next weeks at his villas near Formiae. | Cicero, Letters to Atticus 7.10–7.13. M2 mini-game: the road to Formiae. |
+| greek | Caesar wrote in a cipher that put the fourth letter of the alphabet for the first, and so on. | Suetonius, Julius 56.6. Cicero also wrote to Atticus in Greek when a letter might be read on the road (Letters to Atticus 2.20.3). M2 mini-game: the Greek cipher. |
+| bearers | Rich Romans were carried through the city in litters by teams of enslaved bearers, six or eight to a litter. | Juvenal, Satires 1.64–65; Martial 9.2.11. M2 mini-game: the bearers’ strike. |
+| auction | Auctions in Rome were held at a spear stuck in the ground, the sign of a public sale. | Cicero, On Duties 2.83; Festus, s.v. hasta. M2 mini-game: the auction of the absent. |
+| hide | When Caesar’s men came for the treasury the keys could not be found, so the doors were broken open. | Plutarch, Caesar 35; Appian, Civil Wars 2.41. M2 mini-game: hiding the ledger. |
+| inventory | Pliny says Caesar took 15,000 gold bars, 30,000 silver bars and 30 million sesterces from the treasury. | Pliny, Natural History 33.56. M2 mini-game: the inventory for the centurion. |
+| petitions | In April 49 BC Caesar left the praetor Marcus Aemilius Lepidus in charge of Rome. | Appian, Civil Wars 2.41; Cassius Dio 41.18.3. M2 mini-game: sorting petitions. |
 
 ## Flyover narration
 

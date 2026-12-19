@@ -1,8 +1,12 @@
-// Dev-only bench for the M1 slice mini-games (served by server.js, never
-// deployed): /mg-dev.html?mg=<id>&level=<n>&seed=<n>[&still][&data=<json>].
-// Exposes window.mgState and, when a game ends, window.mgResult.
-import { create, result, info, sliceGames } from './slice-games.js'
-import { play } from './slice-games-ui.js'
+// Dev-only bench for the M1 slice and M2 ink2 mini-games (served by server.js,
+// never deployed): /mg-dev.html?mg=<id>&level=<n>&seed=<n>[&still][&data=<json>],
+// or a repeatable job: /mg-dev.html?job=<copywork|clerks|auctions>&level=<n>&seed=<n>.
+// Exposes window.mgState and, when a game (or job) ends, window.mgResult.
+import * as slice from './slice-games.js'
+import * as ink2 from './ink2-games.js'
+import { play as playSlice } from './slice-games-ui.js'
+import { play as playInk2, playJob } from './ink2-games-ui.js'
+import { jobs } from './ink2-jobs.js'
 
 const q = new URLSearchParams(location.search)
 const id = q.get('mg')
@@ -17,10 +21,32 @@ function seeded(a = 1) {
   }
 }
 if (q.has('still')) document.body.classList.add('still')
-if (!sliceGames[id]) {
-  $('#list').innerHTML = Object.keys(sliceGames)
-    .map((k) => '<a href="?mg=' + k + '">' + k + ' · ' + info[k].goal + '</a>')
-    .join('')
+const M2 = !!ink2.ink2Games[id]
+const { create, result, info } = M2 ? ink2 : slice
+const play = M2 ? playInk2 : playSlice
+const job = q.get('job')
+if (jobs[job]) {
+  const level = +(q.get('level') || jobs[job].min)
+  $('#title').textContent = jobs[job].name + ' · ' + jobs[job].skill + ' ' + level
+  playJob(job, {
+    level,
+    random: seeded(+(q.get('seed') || 1)),
+    mount: $('#mount'),
+    onStep(st) {
+      window.mgState = st
+      $('#goal').textContent = (st.id in ink2.info ? ink2.info : slice.info)[st.id].goal
+    },
+    onEnd(won, reward, results) {
+      window.mgResult = { won, reward, results }
+      $('#result').textContent = JSON.stringify(window.mgResult, null, 1)
+    },
+  })
+} else if (!slice.sliceGames[id] && !M2) {
+  const all = { ...slice.info, ...ink2.info }
+  $('#list').innerHTML =
+    Object.keys(all)
+      .map((k) => '<a href="?mg=' + k + '">' + k + ' · ' + all[k].goal + '</a>')
+      .join('') + Object.entries(jobs).map(([k, j]) => '<a href="?job=' + k + '">Job: ' + j.name + '</a>').join('')
 } else {
   const st = create(id, { level: +(q.get('level') || 1), random: seeded(+(q.get('seed') || 1)), data: q.has('data') ? JSON.parse(q.get('data')) : undefined })
   window.mgState = st

@@ -26,6 +26,8 @@ for (const k of narration) publicFiles.add(k)
 for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) publicFiles.add(k)
 // M1 fix round (F4): speaker roles, the purse label, dusk and night looks.
 for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
+// M2-W5: the Ink and Wax 1.4–1.8 set-piece mini-games and their canvas UI.
+for (const k of ['ink2-games.js', 'ink2-games-ui.js', 'ink2-jobs.js', 'quests/text-ink2.js']) publicFiles.add(k)
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
