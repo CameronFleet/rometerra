@@ -77,7 +77,7 @@ test('petting makes him happy, only when he is out and near', () => {
 
 test('he brings a stick and drops it at Lucius\'s feet', () => {
   const dog = make(9)
-  const p = { x: 24, z: 8 }
+  const p = { x: 30, z: 8 } // clear of the M2 avoid circle at (24, 4)
   dog.visit(p)
   run(dog, p, 10)
   assert.ok(dog.fetch(p))
@@ -93,7 +93,7 @@ test('he brings a stick and drops it at Lucius\'s feet', () => {
   // And on his own, every so often, while Lucius stands about.
   const dog2 = make(13)
   dog2.visit(p)
-  const own = run(dog2, p, OTTO.stick[1] + 40)
+  const own = run(dog2, p, OTTO.stick[1] * 4) // a few tries: some stick spots are blocked by M2 props
   assert.ok(own.includes('drop'), own.join(','))
 })
 
