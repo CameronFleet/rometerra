@@ -12,6 +12,7 @@
 import * as Q from './quests.js'
 import { registerBoss } from './registry.js'
 import { cityMood, stallOpen } from './city-mood.js'
+import { hiddenNodes } from './map.js'
 import { shops, turf } from './world.js'
 import { level } from './xp.js'
 import { fighter, strike } from './brawl.js'
@@ -94,7 +95,11 @@ export function inkStage(s, view, deps) {
     const calm = calmSpawn(s)
     for (const k of spawnRivals) turf[k].calm = calm
     const m = cityMood(s)
-    for (const id of [...Object.keys(extras), 'mettius']) view.showActor?.(id, onDuty(s, id))
+    for (const id of [...Object.keys(extras), 'mettius']) {
+      const on = onDuty(s, id)
+      view.showActor?.(id, on)
+      hiddenNodes[on ? 'delete' : 'add'](id) // off the map list and pins too (W7 polish)
+    }
     if (m === mood) return
     const was = mood
     mood = m

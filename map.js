@@ -474,7 +474,7 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
   if (!large || c.canvas.mapView.scale > 3) {
     for (const n of people) if (dotColor(n) === 'white') dot(n)
     for (const n of people) if (dotColor(n) !== 'white') dot(n)
-    contacts.forEach(dot)
+    contacts.forEach((n) => !hiddenNodes.has(n.id) && dot(n)) // M1: off-duty people hidden
     for (const e of turf) if (!state.kit.fallen[e.key]) dot(e)
     for (const e of state.watch.board?.foes || []) if (e.hp) dot({ ...e, level: 1 })
   }
@@ -535,7 +535,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   const layer = canvas.dataset.layer || 'Places'
   canvas.contacts = []
   const spots = (canvas.pins = [])
-  let candidates = [...nodes.filter((n) => layers[layer]?.includes(n.type))]
+  let candidates = [...nodes.filter((n) => layers[layer]?.includes(n.type) && !hiddenNodes.has(n.id))]
   if (['Regions', 'Index', 'Gates'].includes(layer)) candidates = entries(layer)
   if (layer === 'Trade') candidates = [sites.argent, sites.titus, ...shops.filter((o) => o.item)]
   if (layer === 'Places' && s < 1) candidates = candidates.filter((n) => major.includes(n.id))
@@ -551,7 +551,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
     ]
   if (layer === 'Rivals') candidates.unshift(...zones)
   if (canvas.ownerDocument?.body.classList.contains('mp-on') && ['Rivals', 'Places'].includes(layer))
-    candidates.unshift(...mapExtras)
+    candidates.unshift(...mapExtras.filter((o) => o.type !== 'quest')) // M1: quest-place pins stay on the big map
   if (target && large && layer === 'Places' && !state) candidates.unshift(sites[target])
   const [px, py] = project(p)
   for (const n of candidates) {
@@ -671,6 +671,8 @@ export function mapTarget(canvas, e) {
 // name, x, z }) (also 'event' or 'player'; optional id, sub and act). The
 // boss filter stays hidden until something of that type is listed.
 export const mapExtras = []
+// M1: site ids kept off the map (people who are off duty: ink-view.js keeps this current).
+export const hiddenNodes = new Set()
 export const filters = [
   { key: 'quest', label: 'Quests', color: '#e8a21b' },
   { key: 'landmark', label: 'Landmarks', color: '#31776b' },
@@ -842,12 +844,16 @@ export function catalogue({ state, goal, others = [], extras = mapExtras } = {})
   others.forEach((o, i) =>
     add({ key: 'player:' + i, f: 'player', kind: 'player', name: o.name || 'Citizen ' + (i + 1), sub: 'Another player', x: o.x, z: o.z, tier: 0, pri: 2, n: { x: o.x, z: o.z, name: o.name || 'Citizen' }, act: 'waypoint' }),
   )
+  // M1 (W7 polish): quest-place pins (quests-view.js) stand in for their people's 'people'
+  // pins (o.sites); people off duty (city-mood extras while the city is calm) are not listed.
+  for (const o of extras) for (const id of o.sites || []) seen.add(id)
   extras.forEach((o, i) => {
+    if (o.sites?.some((id) => hiddenNodes.has(id))) return
     const f = filters.some((q) => q.key === o.type) ? o.type : 'event'
     add({ key: 'extra:' + (o.id ?? i), f, kind: f, name: o.name || (f === 'boss' ? 'Boss arena' : 'Street event'), sub: o.sub || (f === 'boss' ? 'Boss' : 'Happening now'), x: o.x, z: o.z, tier: 0, pri: 1, n: { x: o.x, z: o.z, name: o.name }, act: o.act || 'waypoint' })
   })
   for (const n of nodes) {
-    if (seen.has(n.id)) continue
+    if (seen.has(n.id) || hiddenNodes.has(n.id)) continue
     const bank = n.id === 'argent' || n.id === 'titus' || n.type === 'trade'
     const f = bank ? 'trade' : n.type === 'land' ? 'landmark' : ['talk', 'orders', 'voice'].includes(n.type) ? 'people' : ['gather', 'craft'].includes(n.type) ? 'supplies' : null
     if (!f) continue
