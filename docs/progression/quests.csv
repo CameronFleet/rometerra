@@ -1,5 +1,5 @@
 id,series,name,tier,date,day,recollection,req_quests,req_skills,req_combat,req_dignitas,req_day,award_xp,intro,inquest_xp,dignitas,denarii,min_low,min_typical,boss,unlocks,invented
-TUT,act1,Prologue: First Day (rewritten tutorial),none,5 Jan,5,0,,,,,,Streetwise:150,,Brawling:40;Harvest:20;Oratory:20,0,10,12,15,,Ink and Wax; parma; 2 bread,all numbers (tutorial has no tier)
+TUT,act1,Prologue: First Day (rewritten tutorial),none,5 Jan,5,0,,,,,,Streetwise:150,,Brawling:8;Harvest:20;Oratory:20,0,10,12,15,,Ink and Wax; parma; 2 bread,all numbers (tutorial has no tier); Brawling 8 = the one training bout (field.js: a 4 HP cutpurse at 2 XP per point)
 1.1,ink,The Morning Call,Tiro,6 Jan,6,0,TUT,,,,,Scribing:400;Oratory:100,,Streetwise:100;Scribing:50,1,20,15,18,,Rex; rent paid,Oratory 100;inquest;denarii;minutes (Scribing 400 is the spec example)
 3.3,hearth,The Birds Will Not Be Hurried,Miles,7 Jan,7,0,1.1,,,,,Pietas:1200;Streetwise:300;Oratory:300,,Streetwise:100;Pietas:100,2,60,20,25,,Pietas; Vow to Jupiter,xp;inquest;denarii;minutes;date moved to 7 Jan by PM
 1.2,ink,Seven Copies,Tiro,7 Jan,7,0,1.1,Scribing:5,,,,Scribing:250;Streetwise:300,,Streetwise:150;Brawling:60,1,20,15,18,,consequence flag tribunes,xp;inquest;denarii;minutes

@@ -62,12 +62,20 @@ purse allows; the player never borrows.
 **The slice** is played by the real game code: `fresh()` from `game.js`, `fighter()` and `strike()` from `brawl.js`,
 rival stats and XP exactly as `field.js` computes them, drops and purses from `kit.js` `drop()`/`collect()` (seeded),
 odd jobs from `jobs.js` (6 XP and the job's pay), witnesses (8 Oratory, 6 d, +30 d every fourth), *Feud* stops at the
-`streets.js` rates. Three amounts of side play: **none** (straight through the story), **typical** (24 min: 11 of
-rivals, 6 of odd jobs, 2 of witnesses, 5 of *Feud* ch. 1), **keen** (twice that).
+`streets.js` rates. The tutorial pays the one training bout `field.js` really pays (a 4 HP cutpurse: Brawling 8).
+Rivals are played in real time: each zone has two rivals (levels L and L+1, about 9 m apart) and a collected purse
+rests its rival for 30 s (`kit.js` `collect()`), so the player works the strongest zone at or below his level plus any
+rival within 30 m (the Amphora yard by the Salt quay, the Subura lanes by the Subura), walks between them at 4.2 m/s
+(2 s to engage, 2 s to pick up the purse) and waits when all of them are resting. Three amounts of side play:
+**none** (straight through the story), **typical** (24 min: 11 of rivals, 6 of odd jobs, 2 of witnesses, 5 of *Feud*
+ch. 1), **keen** (twice that). *The Open Door*'s crew can be fought (Brawling 150) or talked down (Oratory 150;
+`ink-view.js` red-crew); the sim runs both, and **Oratory only** is the no-side-play player who talks.
 
-**The Lemures** fight is modelled on the tick engine (`strike()`, 600 ms ticks): nine rites of about six seconds, the
-chief joining at rite four, three shades with 2.5 s grab telegraphs, the player eating under 35% HP. Chief levels 4–16
-were tried against the slice players; see the numbers section.
+**The Lemures** are not modelled by the sim: every fight is the game's own `simulate()` from `lemures-data.js`, a
+seeded bot that plays the real `localLemures()` (the rite at the 1100 ms beat, nine actions per banishing, so about
+10 s each; grabs with their telegraphs; 1 HP back per banishing; the chief on `strike()`) with the slice player's
+`fighter()`, his Pietas at the boss and the Vow to Jupiter, 300 seeds per player, on the bot's `decent` hands (and
+`weakHands` for comparison). The bot never eats, so the odds leave out his food: they are a floor.
 
 ## Results
 
@@ -75,8 +83,8 @@ were tried against the slice players; see the numbers section.
 
 | Profile | Routes reaching 9.8 | Quest h | Training h (min-max) | Total h | Dignitas at 9.1 | Combat at end | Income d | Sinks d | Lowest balance |
 |---|---|---|---|---|---|---|---|---|---|
-| efficient | 35/35 | 30.3-33.2 | 7.1-14.2 | 39.3-45.9 | 100-114 | 59-68 | 11696-13602 | 3910-4415 | 10 |
-| typical | 35/35 | 37.5-41.1 | 9.3-17.7 | 48.3-56.9 | 100-114 | 59-68 | 12167-14265 | 3999-4553 | 12 |
+| efficient | 35/35 | 30.3-33.2 | 7.1-14.2 | 39.3-45.9 | 100-114 | 59-68 | 11698-13603 | 3910-4415 | 10 |
+| typical | 35/35 | 37.5-41.1 | 9.3-17.7 | 48.3-56.9 | 100-114 | 59-68 | 12169-14267 | 3999-4553 | 12 |
 | low | 35/35 | 45.0-49.3 | 17.7-30.3 | 62.8-78.6 | 100-114 | 59-68 | 13072-15939 | 3951-4896 | 12 |
 
 Routes that needed an extra quest for Dignitas 100: four of the 35 (those with *Silver Tongues* but neither *Bread and
@@ -108,41 +116,41 @@ Scr/Str/Ora/Bra = Scribing, Streetwise, Oratory, Brawling levels when the capsto
 
 | Series | Quest h | Train h | Total h | Dignitas at 9.1 | Extra quests for Dignitas | Scr/Str/Ora/Bra at 9.1 | Combat end | Income / sinks d |
 |---|---|---|---|---|---|---|---|---|
-| cross + hearth + bread + sand | 39.0 | 13.6 | 52.6 | 105 | - | 45/45/40/40 | 60 | 12761 / 4098 |
+| cross + hearth + bread + sand | 39.0 | 13.6 | 52.6 | 105 | - | 45/45/40/40 | 60 | 12762 / 4098 |
 | cross + hearth + bread + road | 39.0 | 13.8 | 52.8 | 106 | - | 45/45/40/40 | 62 | 13098 / 4021 |
-| cross + hearth + bread + silver | 38.5 | 16.1 | 54.7 | 102 | - | 45/45/40/40 | 59 | 12933 / 4034 |
-| cross + hearth + bread + dead | 41.1 | 10.4 | 51.4 | 112 | - | 45/45/40/41 | 62 | 12848 / 4288 |
-| cross + hearth + sand + road | 37.7 | 13.6 | 51.3 | 101 | - | 45/45/40/40 | 61 | 12779 / 4055 |
-| cross + hearth + sand + silver | 37.9 | 14.6 | 52.5 | 100 | S8 | 45/45/40/40 | 59 | 12583 / 4074 |
+| cross + hearth + bread + silver | 38.5 | 16.2 | 54.7 | 102 | - | 45/45/40/40 | 59 | 12933 / 4034 |
+| cross + hearth + bread + dead | 41.1 | 10.4 | 51.5 | 112 | - | 45/45/40/41 | 62 | 12850 / 4288 |
+| cross + hearth + sand + road | 37.7 | 13.6 | 51.3 | 101 | - | 45/45/40/40 | 61 | 12781 / 4055 |
+| cross + hearth + sand + silver | 37.9 | 14.6 | 52.5 | 100 | S8 | 45/45/40/40 | 59 | 12584 / 4074 |
 | cross + hearth + sand + dead | 39.8 | 13.0 | 52.8 | 107 | - | 45/45/40/44 | 65 | 13099 / 4247 |
 | cross + hearth + road + silver | 37.9 | 15.1 | 53.0 | 101 | S8 | 45/45/40/40 | 61 | 12900 / 3999 |
-| cross + hearth + road + dead | 39.8 | 9.3 | 49.1 | 108 | - | 45/45/40/41 | 64 | 12501 / 4191 |
-| cross + hearth + silver + dead | 39.3 | 12.4 | 51.7 | 104 | - | 45/45/40/41 | 62 | 12580 / 4188 |
-| cross + bread + sand + road | 38.6 | 13.8 | 52.4 | 106 | - | 45/45/40/40 | 61 | 12857 / 4134 |
+| cross + hearth + road + dead | 39.8 | 9.3 | 49.1 | 108 | - | 45/45/40/41 | 64 | 12502 / 4191 |
+| cross + hearth + silver + dead | 39.3 | 12.5 | 51.7 | 104 | - | 45/45/40/41 | 62 | 12580 / 4188 |
+| cross + bread + sand + road | 38.6 | 13.8 | 52.4 | 106 | - | 45/45/40/40 | 61 | 12859 / 4134 |
 | cross + bread + sand + silver | 38.2 | 14.3 | 52.5 | 102 | - | 45/45/40/40 | 59 | 12399 / 4118 |
-| cross + bread + sand + dead | 40.7 | 14.4 | 55.1 | 112 | - | 45/45/40/47 | 67 | 13574 / 4377 |
+| cross + bread + sand + dead | 40.7 | 14.4 | 55.1 | 112 | - | 45/45/40/47 | 67 | 13575 / 4352 |
 | cross + bread + road + silver | 38.1 | 15.4 | 53.6 | 103 | - | 45/45/40/40 | 61 | 12937 / 4086 |
 | cross + bread + road + dead | 40.7 | 9.5 | 50.2 | 113 | - | 45/45/40/43 | 65 | 12817 / 4290 |
-| cross + bread + silver + dead | 40.2 | 12.7 | 53.0 | 109 | - | 45/45/40/42 | 62 | 12888 / 4287 |
-| cross + sand + road + silver | 37.5 | 10.8 | 48.3 | 101 | S8 | 45/45/40/40 | 59 | 12167 / 4017 |
-| cross + sand + road + dead | 39.4 | 14.8 | 54.3 | 108 | - | 45/45/40/47 | 68 | 13511 / 4413 |
-| cross + sand + silver + dead | 39.0 | 16.2 | 55.1 | 104 | - | 45/45/40/44 | 65 | 12982 / 4401 |
-| cross + road + silver + dead | 38.9 | 14.9 | 53.8 | 105 | - | 45/45/40/43 | 65 | 13023 / 4316 |
-| hearth + bread + sand + road | 39.0 | 15.1 | 54.2 | 107 | - | 45/45/40/40 | 62 | 13482 / 4268 |
+| cross + bread + silver + dead | 40.2 | 12.8 | 53.0 | 109 | - | 45/45/40/42 | 62 | 12888 / 4287 |
+| cross + sand + road + silver | 37.5 | 10.8 | 48.3 | 101 | S8 | 45/45/40/40 | 59 | 12169 / 4017 |
+| cross + sand + road + dead | 39.4 | 14.8 | 54.3 | 108 | - | 45/45/40/47 | 68 | 13513 / 4413 |
+| cross + sand + silver + dead | 39.0 | 16.2 | 55.2 | 104 | - | 45/45/40/44 | 65 | 12983 / 4401 |
+| cross + road + silver + dead | 38.9 | 14.9 | 53.8 | 105 | - | 45/45/40/43 | 65 | 13023 / 4317 |
+| hearth + bread + sand + road | 39.0 | 14.9 | 54.0 | 107 | - | 45/45/40/40 | 62 | 13441 / 4267 |
 | hearth + bread + sand + silver | 38.6 | 17.7 | 56.3 | 103 | - | 45/45/40/40 | 60 | 13448 / 4342 |
-| hearth + bread + sand + dead | 41.1 | 15.3 | 56.5 | 113 | - | 45/45/40/45 | 66 | 14046 / 4553 |
+| hearth + bread + sand + dead | 41.1 | 15.4 | 56.5 | 113 | - | 45/45/40/45 | 66 | 14046 / 4553 |
 | hearth + bread + road + silver | 38.5 | 16.4 | 54.9 | 104 | - | 45/45/40/40 | 62 | 13398 / 4137 |
 | hearth + bread + road + dead | 41.1 | 12.3 | 53.3 | 114 | - | 45/45/40/40 | 63 | 13694 / 4419 |
-| hearth + bread + silver + dead | 40.6 | 13.7 | 54.4 | 110 | - | 45/45/40/41 | 62 | 13280 / 4488 |
-| hearth + sand + road + silver | 37.9 | 15.9 | 53.8 | 102 | S8 | 45/45/40/40 | 61 | 13230 / 4242 |
-| hearth + sand + road + dead | 39.8 | 13.8 | 53.6 | 109 | - | 45/45/40/43 | 65 | 13687 / 4453 |
-| hearth + sand + silver + dead | 39.3 | 15.1 | 54.5 | 105 | - | 45/45/40/41 | 63 | 13366 / 4441 |
-| hearth + road + silver + dead | 39.3 | 14.5 | 53.8 | 106 | - | 45/45/40/41 | 64 | 13655 / 4360 |
-| bread + sand + road + silver | 38.2 | 16.9 | 55.1 | 104 | - | 45/45/40/40 | 61 | 13304 / 4293 |
-| bread + sand + road + dead | 40.8 | 15.9 | 56.6 | 114 | - | 45/45/40/47 | 68 | 14265 / 4514 |
+| hearth + bread + silver + dead | 40.6 | 13.7 | 54.4 | 110 | - | 45/45/40/41 | 62 | 13282 / 4488 |
+| hearth + sand + road + silver | 37.9 | 15.9 | 53.8 | 102 | S8 | 45/45/40/40 | 61 | 13232 / 4243 |
+| hearth + sand + road + dead | 39.8 | 13.8 | 53.6 | 109 | - | 45/45/40/43 | 65 | 13689 / 4454 |
+| hearth + sand + silver + dead | 39.3 | 15.1 | 54.5 | 105 | - | 45/45/40/41 | 63 | 13367 / 4441 |
+| hearth + road + silver + dead | 39.3 | 14.6 | 53.9 | 106 | - | 45/45/40/41 | 64 | 13655 / 4360 |
+| bread + sand + road + silver | 38.2 | 16.9 | 55.1 | 104 | - | 45/45/40/40 | 61 | 13306 / 4293 |
+| bread + sand + road + dead | 40.8 | 15.9 | 56.6 | 114 | - | 45/45/40/47 | 68 | 14267 / 4514 |
 | bread + sand + silver + dead | 40.3 | 16.6 | 56.9 | 110 | - | 45/45/40/45 | 66 | 13832 / 4547 |
-| bread + road + silver + dead | 40.3 | 10.8 | 51.0 | 111 | - | 45/45/40/41 | 64 | 12908 / 4440 |
-| sand + road + silver + dead | 39.0 | 17.1 | 56.0 | 106 | - | 45/45/40/45 | 67 | 13735 / 4528 |
+| bread + road + silver + dead | 40.3 | 10.8 | 51.0 | 111 | - | 45/45/40/41 | 64 | 12909 / 4440 |
+| sand + road + silver + dead | 39.0 | 17.1 | 56.1 | 106 | - | 45/45/40/45 | 67 | 13737 / 4528 |
 
 ### All quests ("Dignitas cape")
 
@@ -196,7 +204,9 @@ two great on Legatus; minutes inside the §6.1 tier bands, scaled so each series
 (`main.js` work duration) and crafting 20 × recipe level per 1.15 s, i.e. 15,000–30,000 XP/h with materials to hand:
 far above the §7.2 bands (2,500–4,500 XP/h below level 25). Harmless at levels 1–10 (the whole band is 1,620 XP) but
 it will flatten the crafting ladders of M2. When those land, make an action 3–4 s and size XP per recipe so the best
-method matches §7.2. Rival combat already matches (about 2,500 XP/h at 1–10 in the slice model).
+method matches §7.2. Rival combat runs about twice the band: with the 30 s rest and the walking, the slice model's
+rivals pay about 5,000 Brawling XP/h at levels 1–10 (typical: ~900 XP in 11 min; §7.2 says 2,500). Harmless in the
+slice (it is what gets a story-only player from combat 6 to 10 in ten minutes), but worth a look with the M2 ladders.
 
 ## Numbers for the M1 slice
 
@@ -208,12 +218,12 @@ the end):
 
 | Beat | Quest | Tier | Fixed award | In-quest XP | Denarii | Dignitas | Minutes fast / typical |
 |---|---|---|---|---|---|---|---|
-| 0 | Prologue: First Day | none | Streetwise 150 | Brawling 40 (training bouts), Harvest 20, Oratory 20 | 10 | 0 | 12 / 15 |
+| 0 | Prologue: First Day | none | Streetwise 150 | Brawling 8 (the one training bout), Harvest 20, Oratory 20 | 10 | 0 | 12 / 15 |
 | 1 | 1.1 The Morning Call | Tiro | Scribing 400, Oratory 100 | Streetwise 100 (crowd sort), Scribing 50 (copy) | 20 | 1 | 15 / 18 |
 | 2 | 3.3 The Birds Will Not Be Hurried | Miles | Pietas 1,200, Streetwise 300, Oratory 300 | Streetwise 100, Pietas 100 | 60 | 2 | 20 / 25 |
 | 3 | 1.2 Seven Copies | Tiro | Scribing 250, Streetwise 300 | Streetwise 150 (posting run), Brawling 60 (toughs) | 20 | 1 | 15 / 18 |
 | 4 | News from the Rubicon | none | Oratory 100 | none | 0 | 0 | 3 / 4 |
-| 5 | 1.3 The Open Door | Miles | Scribing 700, Streetwise 600, Oratory 400 | Streetwise 150 (stealth), Brawling 150 or Oratory 150 (the gang crew, by the player's choice), Scribing 100 (count) | 60 | 2 | 25 / 28 |
+| 5 | 1.3 The Open Door | Miles | Scribing 700, Streetwise 600, Oratory 400 | Streetwise 150 (stealth), Brawling 150 or Oratory 150 (the crew: fight Ursus or talk them down), Scribing 100 (count) | 60 | 2 | 25 / 28 |
 | 6 | 3.4 Nine Black Beans + Lemures | Miles | Pietas 1,500, Brawling 800 | Pietas 300 (the rite, before the boss), Brawling about 150 (2 per point of damage, as rivals pay, plus the shades) | 60 | 2 | 22 / 27 |
 
 Slice totals: 8 Dignitas, 230 denarii in purses, 112 min of quests on the fast route and 135 min typical (plus
@@ -223,63 +233,95 @@ side play: about 2.6 h for a typical player).
 450 against 320); 1.3 needs Streetwise 8 (he has 8: 1,100 against 980); the Vow to Jupiter needs Pietas 5 (he has 9
 from *Birds*). Do not trim these awards without re-running `node tools/progression-sim.js`.
 
-**Expected levels at the start of each beat** (no side play / typical / keen):
+**Expected levels at the start of each beat** (no side play / typical / keen; re-run 19 Dec 2026 with the real
+tutorial XP and the 30 s rival rest):
 
 | Beat | Brawling | Pietas | Scribing | Streetwise | Oratory | Combat |
 |---|---|---|---|---|---|---|
-| 1.1 The Morning Call | 2 / 4 / 6 | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 | 2 / 4 / 6 |
-| 3.3 Birds | 2 / 4 / 6 | 1 / 1 / 1 | 5 / 5 / 5 | 4 / 4 / 4 | 3 / 3 / 3 | 2 / 4 / 6 |
-| 1.2 Seven Copies | 2 / 6 / 8 | 9 / 9 / 9 | 5 / 5 / 5 | 6 / 6 / 6 | 5 / 5 / 5 | 4 / 8 / 10 |
-| News from the Rubicon | 3 / 6 / 8 | 9 / 9 / 9 | 6 / 6 / 6 | 8 / 8 / 8 | 5 / 5 / 5 | 5 / 8 / 10 |
-| 1.3 The Open Door | 3 / 6 / 9 | 9 / 9 / 9 | 6 / 7 / 7 | 8 / 8 / 8 | 6 / 6 / 6 | 5 / 8 / 11 |
+| 1.1 The Morning Call | 1 / 4 / 6 | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 | 1 / 4 / 6 |
+| 3.3 Birds | 1 / 4 / 6 | 1 / 1 / 1 | 5 / 5 / 5 | 4 / 4 / 4 | 3 / 3 / 3 | 1 / 4 / 6 |
+| 1.2 Seven Copies | 1 / 6 / 8 | 9 / 9 / 9 | 5 / 5 / 5 | 6 / 6 / 6 | 5 / 5 / 5 | 3 / 8 / 10 |
+| News from the Rubicon | 2 / 6 / 8 | 9 / 9 / 9 | 6 / 6 / 6 | 8 / 8 / 8 | 5 / 5 / 5 | 4 / 8 / 10 |
+| 1.3 The Open Door | 2 / 6 / 9 | 9 / 9 / 9 | 6 / 7 / 7 | 8 / 8 / 9 | 6 / 6 / 6 | 4 / 8 / 11 |
 | 3.4 Nine Black Beans (before the Lemures) | **4 / 8 / 11** | **9 / 9 / 9** | **9 / 9 / 9** | **10 / 10 / 11** | **7 / 7 / 7** | **6 / 10 / 13** |
 | After the slice | 8 / 11 / 13 | 13 / 13 / 13 | 9 / 9 / 9 | 10 / 10 / 11 | 7 / 7 / 7 | 11 / 14 / 16 |
 
-Combat level = Brawling + ⌊Missile/4⌋ + ⌊Pietas/4⌋ (Missile stays 1 in the slice). Typical side play is 11 min of
-rivals (about 30 kills, Salt quay then Cattle market, Subura and Argiletum as he levels), 6 odd jobs, 2 witnesses and
-4 *Feud* stops; he reaches the Lemures with about 480 denarii (none: 180; keen: 850).
+**Oratory only** (no side play, talks the crew down at *The Open Door*): reaches the Lemures at **Brawling 2, Oratory
+8, combat 4**, half the advised 8 (Astra's estimate of ~4 was right).
 
-**Kit at the Lemures** (worn, from today's drops; `brawl.js` `fighter()` numbers):
+Combat level = Brawling + ⌊Missile/4⌋ + ⌊Pietas/4⌋ (Missile stays 1 in the slice). Typical side play is 11 min of
+rivals: about 35 kills, of which 4.4 min is fighting and 1.9 min is waiting for rivals to come back (keen: 63 kills,
+5.4 min waiting); 6 odd jobs, 2 witnesses and 4 *Feud* stops. He reaches the Lemures with about **470 denarii** (none:
+180; keen: 860).
+
+**Kit at the Lemures** (worn, from today's drops, seeded; `brawl.js` `fighter()` numbers; drops are luck, so another
+seed gives different pieces with similar totals):
 - no side play: linen bindings, courier's tunic, the tutorial's painted parma: accuracy 19, defence 19, max hit 5,
-  HP 22, block 9;
-- typical: indigo bindings, veteran's coat, felt cap, parma, wrist guards, studded cingulum, bronze greaves: accuracy
-  32, defence 37, max hit 7, HP 26, block 9;
-- keen: ash hasta (Reach) and the same armour: accuracy 37, defence 40, max hit 10, HP 29, block 12.
+  HP 22, block 9 (Oratory only: 17 / 17 / 4 / 20 / 9);
+- typical: ash hasta (Reach), hide jerkin, felt cap, parma, wrist guards, hobnailed boots: accuracy 32, defence 29,
+  max hit 9, HP 28, block 12;
+- keen: Victor's gloves, veteran's coat, felt cap, parma, wrist guards, studded cingulum, bronze greaves, boots:
+  accuracy 37, defence 40, max hit 9, HP 31, block 9.
 
 **Gear tier reachable in the slice:** tier 1 (level 5) for anyone who fights a few rivals (typical players pass
-Brawling 5 before *Seven Copies*). Tier 2 pieces (veteran's coat, greaves, galea; the parma from the tutorial)
-already drop from the Subura and Argiletum rivals, but at Brawling 8 a typical player wears them under the tier's
-level 10, so they show the level warning; keen players (Brawling 11) wear tier 2 properly. Nothing in the slice should
-offer tier 3.
+Brawling 5 before *Seven Copies*). Tier 2 pieces (veteran's coat, greaves, galea, ash hasta; the parma from the
+tutorial) already drop from the Subura and Argiletum rivals, but at Brawling 8 a typical player wears them under the
+tier's level 10, so they show the level warning; keen players (Brawling 11) wear tier 2 properly.
+
+**Tier 3 can be bought in the slice.** The M0 text said nothing in the slice should offer tier 3; that is not true of
+today's code. Titus's Outfitter lists every `kit.js` item with a `cost`, and `main.js` `buyKit` checks only the purse:
+the iron pugio (195 d), heavy pilum (285 d), oval scutum (365 d), gladius (420 d) and lorica hamata (510 d) are all
+tier 3 (`gear.js`, Brawling 20) and on sale from day one. A typical player has about 470 d at the Lemures, so he can buy
+the gladius or the scutum; a keen one (860 d) two of them. `gear.js` never blocks: the piece works at full strength
+and Equipment shows "made for Brawling 20". It does not break the Lemures (a typical player with the gladius wins
+100% either way: +4 accuracy, +1 max hit, +3 block over the hasta), but it shortcuts the rival ladder and the tier-2 drops. Recommendation
+(a `main.js`/`gear.js` change for W2 or W6, not made here): at Titus, show a piece more than one tier above the
+player's level greyed out with "Brawling 20" instead of a price, so tier 3 is for sale from Brawling 10 (tier 2's
+level) and nothing in the slice sells it to a typical player; or, if a big early purchase is wanted, keep it and
+accept the warning. The gear tiers in `gear-tiers.csv` now match `gear.js` (boots, Victor's gloves and the leather
+cap tier 1; phalerae, Montefortino and pectorale tier 2).
 
 **Vow to Jupiter: level 5** (spec 12). +5% accuracy while he strikes first in each exchange; made at the shrine at the
 pits' edge before the fight for one offering (1 denarius). Unlocked by *Birds*; every slice player has Pietas 9 by then.
 
-**The Lemures of the Puticuli, recommended numbers** (for `lemures-data.js`, on the existing `strike()` and 600 ms
-ticks):
+**The Lemures of the Puticuli, as built** (`lemures-data.js` today; the M0 recommendation, which W5 took):
 
 | Part | Number |
 |---|---|
 | Advised combat (shown on the quest and the name bar) | **8** |
-| Rites to banish the shades | **9**, about 6 s each (bean tap, bronze tap, words hold); weapons do not hurt shades |
-| Chief joins | after rite 4 (the bar at 50%) |
-| Robbers' chief | **level 7, HP 49 solo (+25 per extra fighter), accuracy 15, defence 12, max hit 4, one blow every 4 ticks (2.4 s), Close style** |
-| Shades | 3, each tries a grab about every 12 s with a **2.5 s** telegraph; a grab drains **2 HP** and costs 3 s of rite rhythm |
-| Food | the household gives **2 flatbreads** before the pits, on top of what he carries |
+| Rite | **9** banishings; each is 9 correct actions (bean tap, bronze tap, words hold) on a **1100 ms** beat, about 10 s; window 460 ms + 8 ms per Pietas level above 1; a banishing gives back **1 HP** |
+| Chief joins | after the 4th banishing |
+| Robbers' chief | **level 7, HP 49 solo (+25 per extra fighter), accuracy 15, defence 12, max hit 4, one blow every 4 ticks (2.4 s)** |
+| Shades | 3 at once, a grab every 9–11 s each (at least 2 s between any two), **2.5 s** telegraph, **2 HP** and 3 actions of rite meter |
+| Food | the household gives **2 flatbreads** before the pits (the bot does not eat, so the odds below leave them out) |
 | Loot | the chief's ledger page (always); Shroud pieces 1/40 each, guaranteed by kill 120 |
 
-What the model expects with those numbers (1,000 fights each; Vow to Jupiter kept):
+**What the game's own fight gives** (`simulate()`, 300 seeds each, Vow to Jupiter, no food; `node
+tools/progression-sim.js`):
 
-| Player at the Lemures | Wins | Fight length | Food eaten |
-|---|---|---|---|
-| typical (combat 10) | 100% | about 1 min 47 s | 1.7 |
-| keen (combat 13) | 100% | about 1 min 29 s | 0.2 |
-| no side play (combat 6) | about 20% | about 2 min | 4 (all) |
-| no side play + 5 min of rivals first (Brawling 6) | about 87% | | 4.5 |
-| no side play + 10 min of rivals first (Brawling 8) | about 96% | | 3.8 |
+| Player at the Lemures | Combat | Wins (decent hands) | Fight length (median) | HP left | Wins (weak hands) |
+|---|---|---|---|---|---|
+| typical (side play 24 min) | 10 | **100%** | 1 min 48 s | 23 of 28 | 45% |
+| keen | 13 | **100%** | 1 min 48 s | 28 of 31 | 64% |
+| no side play | 6 | **74%** | 1 min 48 s | 10 of 22 | |
+| no side play + 5 min of rivals first | 8 | 97% | 1 min 48 s | 15 of 24 | |
+| no side play + 10 min of rivals first | 10 | **100%** | 1 min 48 s | 19 of 26 | 30% |
+| Oratory only (talks the crew down) | 4 | **39%** | 1 min 49 s | 7 of 20 | |
+| Oratory only + 10 min of rivals first | 9 | 100% | 1 min 48 s | 23 of 27 | |
+| typical, bought the gladius (tier 3) | 10 | 100% | 1 min 48 s | 24 of 28 | |
 
-So the fight is a fair gate, not a wall: a player who skipped every rival needs five to ten minutes at the Salt quay
-or Cattle market. W6 should show the advised combat 8 on the quest and, below it, point at the training rivals. If
-W5 wants the 2–3 minute fight of the plan, lengthen the rite (8 s a rite gives about 2 min 7 s for the typical player,
-still 99.7% wins on 2.2 food) rather than raising the chief's stats. A level-8 chief (HP 56) is the hardest that still
-suits the typical player (100%, 2.3 food) but drops the no-side-play player to 7%.
+What this means:
+- **Not too hard.** A player with no side play wins three times in four on the story alone, and 10 minutes at the
+  rivals takes him to 100%; even the Oratory-only player (combat 4) wins two in five, and every one of them also has
+  the household's two flatbreads, which the bot ignores. No change to `lemures-data.js` is needed for difficulty.
+- **The rite sets the length, the hands set the outcome.** Every decent-hands win takes about 1 min 48 s (nine
+  banishings of ~10 s plus the intro; the chief dies inside that). Stats decide only how much health is left; sloppy
+  rhythm (the bot's `weakHands`: wider timing jitter, 55% dodges) loses half the fights even at combat 10-13, because
+  grabs both hurt and break the meter. That is the design (rhythm boss), but if W5 wants more than a coin flip for
+  clumsy thumbs, the levers are the grabs, not the chief: `grab.dmg` [2, 2] → [1, 2] lifts weak hands to 77% (typical)
+  and 63% (no side play + 10 min); `rite.grabLoss` 3 → 2 to 71% and 58%. Decent hands stay at 100%.
+- **The 2–3 minute fight of the plan** is a rite-length choice, and a longer rite is also harder for the weak: `rite.beatMs`
+  1100 → 1300 gives about 2 min 10 s (typical 100%, no side play 63%, Oratory only 24%); `rite.perRite` 9 → 12 about
+  2 min 27 s (100% / 61% / 15%). If W5 lengthens the rite, keep the 10-minute training nudge in W6's hint.
+- W6 should still show advised combat 8 and point under it at the training rivals: the Oratory-only player is the one
+  who needs that nudge (combat 4, 39%).

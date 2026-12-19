@@ -62,7 +62,7 @@ registerBoss('lemures', {
 
 // ---- Geometry helpers.
 const M = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
-  new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz))
+  new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(sx, sy, sz))
 // parts: [geometry, colour hex | null (keep the geometry's colours), matrix]
 function merge(parts) {
   const pos = [],
@@ -91,14 +91,17 @@ function merge(parts) {
 }
 const box = new T.BoxGeometry(),
   cyl = (n = 8) => new T.CylinderGeometry(1, 1, 1, n),
-  ball = new T.SphereGeometry(1, 8, 6),
+  rock = new T.DodecahedronGeometry(),
+  chip = new T.OctahedronGeometry(),
   roof = new T.ConeGeometry(1, 1, 4)
 // A person from art.js, recoloured (paint: [[from, to], ...]) and placed: geometry parts.
-function figure(model, x, z, yaw, paint = []) {
+function figure(model, x, z, yaw, paint = [], carry) {
   const a = person(model)
+  if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
   a.g.updateMatrixWorld(true)
   const root = a.g.matrixWorld.clone().invert()
-  const place = M(x, 0.05, z, a.g.scale.x, a.g.scale.y, a.g.scale.z, 0, yaw, 0)
+  const floor = model === 'priest' ? 0.13 : 0
+  const place = M(x, floor + 0.05, z, a.g.scale.x, a.g.scale.y, a.g.scale.z, 0, yaw, 0)
   const swaps = paint.map(([f, t]) => [new T.Color(f), new T.Color(t)])
   const parts = []
   a.g.traverse((m) => {
@@ -114,8 +117,14 @@ function figure(model, x, z, yaw, paint = []) {
           }
     parts.push([g, null, place.clone().multiply(root.clone().multiply(m.matrixWorld))])
   })
+  // Bake the prop at the right fist, upright in the figure's frame.
+  if (carry) {
+    const fist = new T.Vector3(0, -0.641, 0).applyMatrix4(a.limbs[0].matrixWorld).applyMatrix4(root)
+    const grip = place.clone().multiply(M(fist.x, fist.y, fist.z))
+    for (const [g, tint, m] of carry()) parts.push([g, tint, grip.clone().multiply(m)])
+  }
   // A soft dark patch under the feet.
-  parts.push([new T.CircleGeometry(0.55, 10).rotateX(-PI / 2), 0x4a4034, M(x, 0.04, z)])
+  parts.push([new T.CircleGeometry(0.55, 10).rotateX(-PI / 2), 0x4a4034, M(x, floor + 0.04, z)])
   return parts
 }
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z)
@@ -138,107 +147,243 @@ function auguraculum() {
     [box, stone, L(0, 0.05, 0, 7, 0.1, 7)], // the marked ground, squared to the sky
     [box, 0xcbb994, L(0, 0.11, 0, 6.2, 0.03, 6.2)],
   ]
-  for (const [cx, cz] of [[-3.3, -3.3], [3.3, -3.3], [-3.3, 3.3], [3.3, 3.3]]) out.push([box, wood, L(cx, 0.95, cz, 0.22, 1.5, 0.22)])
-  for (const [cx, cz, w, d] of [[0, -3.3, 6.6, 0.08], [0, 3.3, 6.6, 0.08], [-3.3, 0, 0.08, 6.6], [3.3, 0, 0.08, 6.6]])
-    out.push([box, 0xe7d9b8, L(cx, 1.45, cz, w, 0.06, d)]) // a cord round the templum
-  // The augur's tent (tabernaculum), open to the south-east, and his stone seat.
-  out.push([box, linen, L(0, 1.05, -2, 2.2, 1.6, 1.8)], [roof, 0xd9caa8, L(0, 2.35, -2, 1.75, 1, 1.55, 0, PI / 4, 0)])
-  out.push([box, 0x241a14, L(0, 0.9, -1.09, 0.8, 1.3, 0.04)])
-  out.push([box, stone, L(-0.2, 0.5, 0.2, 0.9, 0.5, 0.6)])
+  for (const side of [-1, 1]) {
+    for (const x of [-3.3, 3.3]) {
+      out.push([box, wood, L(x, 0.71, side * 3.3, 0.2, 1.22, 0.2)])
+      out.push([box, 0xb33426, L(x, 1.2, side * 3.3, 0.23, 0.18, 0.23)])
+    }
+    // Pale cords above a dark, square border.
+    for (const yaw of [0, PI / 2]) {
+      const x = sin(yaw) * side * 3.3,
+        z = cos(yaw) * side * 3.3
+      out.push([box, 0x93462e, L(x, 0.112, z, 6.65, 0.022, 0.16, 0, yaw)])
+      out.push([box, 0xffedbb, L(x, 1.07, z, 6.6, 0.084, 0.084, 0, yaw)])
+    }
+  }
+  // Canvas over a ridge pole, with the front flaps drawn apart.
+  const triangle = new T.BufferGeometry()
+  triangle.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 0, 1, 0], 3))
+  out.push([triangle, 0x483025, L(0, 0.13, -1.68, 1.42, 2.66, 1)])
+  const flap = new T.BufferGeometry()
+  flap.setAttribute('position', new T.Float32BufferAttribute([0.54, 0, 0, 1.46, 0, 0, 0, 2.67, 0], 3))
+  for (const side of [-1, 1]) {
+    out.push(
+      [box, side > 0 ? linen : 0xd1b88f, L(side * 0.73, 1.46, -2.22, 0.087, 3.04, 1.82, 0, 0, side * 0.5)],
+      [flap, linen, L(0, 0.13, -1.3, side, 1, 1)],
+      [box, 0xb36942, L(side * 0.74, 1.46, -1.3, 0.105, 3.06, 0.09, 0, 0, side * 0.5)],
+    )
+  }
+  out.push([cyl(6), wood, L(0, 2.81, -2.22, 0.084, 2.08, 0.084, PI / 2)])
+  out.push([box, stone, L(-0.2, 0.42, 0.2, 0.9, 0.6, 0.6)])
   return out
 }
+
+// A continuous crook winding inwards from the shaft, clear of the veil.
+function lituus() {
+  const path = [new T.Vector3(0, -0.79, 0), new T.Vector3(0, 1.04, 0)]
+  for (let i = 0; i <= 24; i++) {
+    const a = i * PI / 9,
+      r = 0.35 - i * 0.011
+    path.push(new T.Vector3(-0.35 + r * cos(a), 1.43 + r * sin(a), 0))
+  }
+  const curve = new T.CatmullRomCurve3(path)
+  return [[new T.TubeGeometry(curve, 48, 0.05, 5), 0x8a4a20, M(0, 0, 0)]]
+}
+
 function coops() {
   const { x: ox, z: oz } = hearthPlaces.coops
   const out = []
   // Lucius stands at the place; the cages are a step in front of him, towards the augur.
   const L0 = at(ox, oz, 0)
   const L = (x, y, z, ...r) => L0(x, y, z - 2.2, ...r)
-  // Three cages in a row: left (speckled, seal broken), right (white, ring seal), and Zoilus's basket.
-  const cage = (cx, hens, colour, sealed) => {
-    out.push([box, wood, L(cx, 0.1, 0, 1.4, 0.16, 0.95)], [box, wood, L(cx, 1.05, 0, 1.5, 0.08, 1.05)], [box, wicker, L(cx, 0.6, -0.44, 1.36, 0.9, 0.05)])
-    for (const [px, pz] of [[-0.66, -0.44], [0.66, -0.44], [-0.66, 0.44], [0.66, 0.44]]) out.push([box, wood, L(cx + px, 0.58, pz, 0.08, 0.95, 0.08)])
-    for (let i = -3; i <= 3; i++) out.push([box, 0x5a3a22, L(cx + i * 0.19, 0.6, 0.45, 0.03, 0.86, 0.03)])
-    out.push([box, wood, L(cx, 0.6, 0.47, 1.36, 0.05, 0.04)])
-    out.push([ball, sealed ? 0xb3241a : 0x6e2a20, L(cx + 0.5, 0.62, 0.5, 0.06, 0.06, 0.03)]) // the seal on the door
-    for (let i = 0; i < hens; i++) {
-      const hx = cx - 0.45 + (i % 3) * 0.45,
-        hz = i < 3 ? 0.05 : -0.22
-      out.push([ball, colour, L(hx, 0.34, hz, 0.15, 0.13, 0.2)], [ball, colour, L(hx, 0.48, hz + 0.13, 0.08, 0.08, 0.08)], [box, 0xc8281e, L(hx, 0.57, hz + 0.14, 0.02, 0.05, 0.07)])
+  // Keep the puzzle counts and give each bird a profile, comb and raised tail.
+  function hen(x, y, z, plumage, side) {
+    const wing = plumage === 0xb58a57 ? 0x563b2c : plumage === 0x28242a ? 0x484353 : 0xe0cfad
+    out.push(
+      [rock, plumage, L(x, y, z, 0.21, 0.205, 0.23)],
+      [rock, wing, L(x - side * 0.035, y, z + 0.125, 0.15, 0.125, 0.103)],
+      [box, wing, L(x - side * 0.15, y + 0.13, z - 0.09, 0.12, 0.21, 0.15, -0.36, 0, side * 0.58)],
+      [rock, plumage, L(x + side * 0.12, y + 0.2, z + 0.076, 0.13, 0.167, 0.127)],
+      [box, 0xd82d1e, L(x + side * 0.12, y + 0.37, z + 0.075, 0.135, 0.094, 0.076)],
+      [chip, 0xffb72f, L(x + side * 0.24, y + 0.19, z + 0.138, 0.118, 0.067, 0.063)],
+      [chip, 0x1e1420, L(x + side * 0.154, y + 0.24, z + 0.181, 0.031, 0.031, 0.023)],
+    )
+  }
+  const cage = (cx, columns, colour, sealed) => {
+    out.push([box, wood, L(cx, 0.1, 0, 1.65, 0.2, 1.26)], [box, wicker, L(cx, 0.64, -0.58, 1.6, 0.94, 0.08)])
+    for (const side of [-1, 1]) {
+      out.push([box, wood, L(cx, 1.09, side * 0.57, 1.67, 0.12, 0.12)])
+      for (const z of [-0.56, 0, 0.56]) out.push([box, wood, L(cx + side * 0.77, 0.65, z, 0.094, 0.97, 0.094)])
+    }
+    for (let i = -3; i <= 3; i++) {
+      out.push([box, wicker, L(cx + i * 0.25, 1.1, 0, 0.12, 0.08, 1.13)])
+      if (i % 2) out.push([box, 0x603920, L(cx + i * 0.195, 0.62, 0.57, 0.058, 0.88, 0.07)])
+    }
+    out.push([box, wood, L(cx, 0.34, 0.57, 1.57, 0.077, 0.076)])
+    out.push([box, linen, L(cx + 0.61, 0.54, 0.62, 0.057, 0.4, 0.045)])
+    if (sealed) {
+      out.push([cyl(9), 0xd32218, L(cx + 0.61, 0.5, 0.67, 0.134, 0.07, 0.134, PI / 2)])
+      out.push([cyl(8), 0x851310, L(cx + 0.61, 0.5, 0.71, 0.071, 0.02, 0.071, PI / 2)])
+    } else {
+      for (const side of [-1, 1]) out.push([rock, 0xa03520, L(cx + 0.61 + side * 0.077, 0.5 - side * 0.041, 0.67, 0.074, 0.106, 0.053, 0, 0, -0.3)])
+    }
+    for (let i = 0; i < columns * 2; i++) {
+      const back = i >= columns
+      const offset = (i % columns) - (columns - 1) / 2
+      const spacing = columns === 2 ? 0.75 : 0.49
+      hen(cx + offset * spacing, back ? 0.55 : 0.395, back ? -0.29 : 0.22, colour, columns === 2 ? Math.sign(offset) : back ? -1 : 1)
     }
   }
-  cage(-1.7, 6, 0xb89a74, false)
-  cage(0, 4, 0xf4efe0, true)
-  // Zoilus's basket: market birds, fat and calm.
-  out.push([cyl(10), wicker, L(1.75, 0.28, 0.1, 0.5, 0.56, 0.5)], [cyl(10), 0x8a6638, L(1.75, 0.57, 0.1, 0.52, 0.04, 0.52)])
-  for (let i = 0; i < 3; i++) out.push([ball, 0x2b2a28, L(1.6 + i * 0.16, 0.72, 0.1 + (i - 1) * 0.12, 0.13, 0.12, 0.16)])
-  // A measure of barley spilt by the left coop.
-  out.push([cyl(8), 0xe3c27a, L(-1.2, 0.03, 0.75, 0.3, 0.02, 0.22)])
+  cage(-1.83, 3, 0xb58a57, false)
+  cage(0, 2, 0xfff9e7, true)
+  // Zoilus's open market basket.
+  out.push([new T.CylinderGeometry(0.64, 0.46, 0.54, 10), wicker, L(1.75, 0.27, 0.1)])
+  for (const y of [0.18, 0.49]) out.push([cyl(10), 0x754324, L(1.75, y, 0.1, 0.49 + y * 0.34, 0.064, 0.49 + y * 0.34)])
+  out.push([new T.TorusGeometry(0.61, 0.052, 4, 12, PI), wicker, L(1.75, 0.53, 0, 1, 1.38, 1)])
+  for (let i = -1; i <= 1; i++) hen(1.75 + i * 0.35, i ? 0.62 : 0.74, i ? 0.29 : -0.09, 0x28242a, i || 1)
+  for (let i = 0; i < 8; i++) out.push([chip, 0xffc85e, L(-1.54 + 0.33 * sin(i * 4), 0.04, 0.95 + i * 0.051, 0.085, 0.06, 0.069)])
   return out
 }
 // Cominia's grain stall below the steps.
 function stall(x, z) {
   const L = at(x, z, 0.9)
-  return [
-    [box, wood, L(0, 0.45, 0, 1.6, 0.9, 0.7)],
-    [box, 0x9f3a27, L(0, 1.95, -0.1, 1.9, 0.06, 1.1, 0.12, 0, 0)],
-    [box, wood, L(-0.85, 1, -0.55, 0.07, 2, 0.07)],
-    [box, wood, L(0.85, 1, -0.55, 0.07, 2, 0.07)],
-    [cyl(8), 0xd9c08a, L(-0.45, 1.02, 0.05, 0.25, 0.22, 0.25)],
-    [cyl(8), 0x9b6a3c, L(0.05, 1.02, 0.05, 0.22, 0.22, 0.22)],
-    [cyl(8), 0xe3c27a, L(0.5, 1.02, 0.05, 0.24, 0.22, 0.24)],
+  const out = [
+    [box, wood, L(0, 0.45, 0, 1.74, 0.9, 0.74)],
+    [box, wicker, L(0, 0.91, 0, 1.92, 0.11, 0.87)],
   ]
+  for (const side of [-1, 1]) out.push([box, wood, L(side * 0.87, 1.17, -0.53, 0.094, 2.34, 0.094)])
+  for (let i = -2; i <= 2; i++) {
+    const tint = i % 2 ? linen : 0xa43422
+    out.push([box, tint, L(i * 0.414, 2.23, 0, 0.414, 0.07, 1.37, 0.18)])
+    out.push([box, tint, L(i * 0.414, 2.01, 0.65, 0.414, 0.23, 0.07)])
+  }
+  // Rolled sack mouths framing heaped barley and lentils.
+  for (const [x, y, z, r, grain] of [[-0.54, 0.96, 0, 0.26, 0xfac552], [0, 0.96, 0, 0.25, 0xa95c2e], [0.54, 0.96, 0, 0.25, 0xdb9d3c], [1.27, 0, 0.3, 0.41, 0xfac552]]) {
+    const h = y ? 0.26 : 0.75
+    out.push(
+      [new T.CylinderGeometry(0.86, 1, 1, 8), 0xc39560, L(x, y + h / 2, z, r, h, r)],
+      [cyl(), 0xf3d19a, L(x, y + h, z, r, 0.08, r)],
+      [rock, grain, L(x, y + h + 0.035, z, r * 0.91, r * 0.51, r * 0.91)],
+    )
+  }
+  out.push([box, wood, L(1.36, 0.99, 0.27, 0.085, 0.44, 0.09, -0.28, 0, -0.5)])
+  return out
 }
 // ---- The Esquiline: the fuller's house inside the gate, the shrine at the pits' edge.
 function fullerHouse() {
   const { x: ox, z: oz } = hearthPlaces['fuller-house']
   const L = at(ox - 4.6, oz + 0.8, PI / 2) // its door faces east, to the gate road; Lucius stands outside it
-  return [
+  const out = [
     [box, 0xd2ad80, L(0, 1.6, 0, 6, 3.2, 4.6)],
     [roof, 0xa4492f, L(0, 3.9, 0, 4.6, 1.4, 3.6, 0, PI / 4, 0)],
-    [box, 0x2a1c14, L(0.8, 1.05, 2.31, 1, 2.1, 0.04)],
+    [box, 0x2a1c14, L(0.8, 1.17, 2.31, 1.46, 2.34, 0.04)],
+    [box, wood, L(0.8, 2.4, 2.36, 1.8, 0.2, 0.22)],
     [box, 0x3b2a20, L(-1.6, 2, 2.31, 0.6, 0.5, 0.04)],
-    // Fulling vats and a line of cloth drying.
-    [cyl(10), 0x8b5a2b, L(-2.4, 0.38, 3.2, 0.6, 0.76, 0.6)],
-    [cyl(10), 0xb9c9cf, L(-2.4, 0.77, 3.2, 0.54, 0.02, 0.54)],
-    [cyl(10), 0x8b5a2b, L(-1.1, 0.38, 3.4, 0.55, 0.76, 0.55)],
-    [cyl(10), 0xb9c9cf, L(-1.1, 0.77, 3.4, 0.5, 0.02, 0.5)],
-    [box, wood, L(-0.6, 1, 5.6, 0.08, 2, 0.08)],
-    [box, wood, L(-4.6, 1, 5.6, 0.08, 2, 0.08)],
-    [box, 0xf2ede0, L(-3.6, 1.45, 5.6, 1.6, 0.9, 0.03)],
-    [box, 0xc6a3c8, L(-1.7, 1.5, 5.6, 1.1, 0.8, 0.03)],
   ]
+  // Low partitions to brace against while treading the cloth.
+  for (const x of [-2.97, -1.62, -0.27]) out.push([box, stone, L(x, 0.63, 3.05, 0.17, 1.26, 1.5)])
+  for (const x of [-2.3, -0.94]) {
+    out.push(
+      [cyl(10), 0x99502d, L(x, 0.36, 3.18, 0.55, 0.72, 0.55)],
+      [cyl(10), 0xbe7652, L(x, 0.73, 3.18, 0.59, 0.13, 0.59)],
+      [cyl(10), 0x709da7, L(x, 0.8, 3.18, 0.5, 0.02, 0.5)],
+      [rock, linen, L(x, 0.83, 3.48, 0.29, 0.1, 0.35)],
+      [box, linen, L(x, 0.65, 3.76, 0.47, 0.45, 0.077, -0.12)],
+    )
+  }
+  // Hang the washing to one side so the vats remain visible.
+  for (const x of [-5.35, -2.37]) out.push([box, wood, L(x, 1.12, 4.47, 0.098, 2.24, 0.098)])
+  out.push([box, wood, L(-3.86, 2.12, 4.47, 3, 0.059, 0.059)])
+  for (const [x, h, tint] of [[-4.59, 1.25, 0xfff7e6], [-3.16, 0.93, 0xc89dba]]) {
+    for (let i = -1; i <= 1; i++) {
+      const z = i ? 4.48 : 4.53
+      out.push([box, tint, L(x + i * 0.389, 2.14 - h / 2, z, 0.4, h, 0.074, 0, i * 0.16)])
+      out.push([box, 0x854553, L(x + i * 0.389, 2.27 - h, z, 0.4, 0.066, 0.088, 0, i * 0.16)])
+    }
+  }
+  return out
 }
 function shrine() {
   const { x: ox, z: oz } = hearthPlaces['pits-shrine']
-  const L = at(ox + 1.3, oz - 1.3, -PI / 4) // off the road, facing Lucius where he stands
-  return [
-    [box, stone, L(0, 0.2, 0, 1.8, 0.4, 1.4)],
-    [box, 0xc9b48f, L(0, 0.85, 0.1, 0.8, 0.9, 0.6)], // the altar
-    [ball, 0xffc060, L(0, 1.36, 0.18, 0.1, 0.07, 0.14)], // a lamp, guttering
-    [ball, 0xfff0b0, L(0, 1.46, 0.24, 0.04, 0.08, 0.04)],
-    [cyl(8), stone, L(-0.7, 1.2, -0.45, 0.09, 2, 0.09)],
-    [cyl(8), stone, L(0.7, 1.2, -0.45, 0.09, 2, 0.09)],
-    [box, 0xc2ae8a, L(0, 2.25, -0.3, 1.7, 0.12, 0.8)],
-    [roof, 0xa4492f, L(0, 2.55, -0.3, 1.25, 0.5, 0.7, 0, PI / 4, 0)],
-    [box, 0x2b2420, L(0.4, 0.43, 0.55, 0.1, 0.06, 0.1)], // black beans in a dish
+  const L = at(ox + 1.3, oz - 1.3, -0.36)
+  const out = [
+    [box, stone, L(0, 0.18, 0, 2.1, 0.36, 1.6)],
+    [box, 0xbd996f, L(0, 1.25, -0.42, 1.8, 1.8, 0.62)],
+    [box, 0x68291e, L(0, 1.6, -0.09, 1.4, 1.06, 0.06)],
+    [box, linen, L(0, 2.17, -0.22, 2, 0.16, 1.06)],
+    [box, 0xc9b48f, L(0, 0.73, 0.24, 1.32, 0.74, 0.74)],
+    [box, linen, L(0, 1.11, 0.29, 1.64, 0.15, 0.86)],
   ]
+  // Solid pediment, projecting eaves and two short pilasters.
+  const gable = new T.Shape()
+  gable.moveTo(-1, 0)
+  gable.lineTo(0, 0.48)
+  gable.lineTo(1, 0)
+  out.push([new T.ExtrudeGeometry(gable, { depth: 0.95, bevelEnabled: false }), stone, L(0, 2.24, -0.7)])
+  for (const side of [-1, 1]) {
+    out.push(
+      [box, 0xa4442d, L(side * 0.52, 2.51, -0.21, 1.22, 0.14, 1.16, 0, 0, -side * 0.45)],
+      [box, stone, L(side * 0.79, 1.23, 0.04, 0.23, 1.74, 0.35)],
+      [box, linen, L(side * 0.79, 2.01, 0.04, 0.33, 0.16, 0.47)],
+    )
+  }
+  // A spouted lamp and a light dish to set off the nine black beans.
+  out.push(
+    [rock, 0xc76532, L(-0.32, 1.3, 0.39, 0.25, 0.14, 0.21)],
+    [box, 0xdf7734, L(-0.31, 1.31, 0.57, 0.13, 0.1, 0.31, -0.18)],
+    [chip, 0xffbf34, L(-0.31, 1.57, 0.67, 0.098, 0.22, 0.095, 0, 0, -0.18)],
+    [new T.CylinderGeometry(0.29, 0.18, 0.115, 10), 0xf5d68d, L(0.32, 1.24, 0.42)],
+  )
+  for (let i = 0; i < 9; i++) {
+    const r = i < 7 ? 0.187 : 0.061
+    out.push([rock, 0x241a21, L(0.32 + r * cos(i * 0.9), i < 7 ? 1.33 : 1.4, 0.42 + r * sin(i * 0.9), 0.079, 0.06, 0.064)])
+  }
+  return out
 }
+
 const castle = () => {
   const aug = hearthPlaces.auguraculum,
     co = hearthPlaces.coops
+  const yaw = face(aug.x, aug.z, aug.x + 2, aug.z + 4)
+  const veil = at(aug.x - 0.4, aug.z - 0.8, yaw)
+  const feed = () => [
+    [new T.CylinderGeometry(0.285, 0.18, 0.15, 8), 0xb35031, M(0, 0.14, 0)],
+    [rock, 0xf2cd76, M(0, 0.21, 0, 0.25, 0.107, 0.25)],
+    [chip, 0xffdc8f, M(0.083, 0.3, 0.07, 0.104, 0.081, 0.103)],
+  ]
+  const lantern = () => {
+    const parts = [
+      [new T.TorusGeometry(0.152, 0.033, 4, 8, PI), wood, M(0, -0.15, 0)],
+      [cyl(6), 0xffbf49, M(0, -0.37, 0, 0.169, 0.39, 0.169)],
+    ]
+    for (const side of [-1, 1]) {
+      parts.push([cyl(6), 0x694426, M(0, -0.37 + side * 0.2, 0, 0.211, 0.078, 0.211)])
+      parts.push([box, wood, M(side * 0.15, -0.37, 0, 0.046, 0.4, 0.064)])
+    }
+    return parts
+  }
+  const purse = () => [
+    [rock, 0xa55225, M(0, -0.217, 0, 0.213, 0.224, 0.19)],
+    [cyl(6), 0xf9bc44, M(0, -0.088, 0, 0.148, 0.059, 0.148)],
+  ]
+  const dispatch = () => [
+    [cyl(8), linen, M(0, 0.08, 0, 0.1, 0.79, 0.1, 0, 0, -0.31)],
+    [cyl(8), 0x9e2420, M(0.063, 0.2, 0, 0.109, 0.081, 0.109, 0, 0, -0.31)],
+  ]
   return [
     // Gnaeus Vibius Cursor, augur: the priest's toga, a scarlet-and-purple trabea, a curved staff.
-    ...figure('priest', aug.x - 0.4, aug.z - 0.8, face(aug.x, aug.z, aug.x + 2, aug.z + 4), [[0xfff1ce, 0xb8323a], [0xf5dfbc, 0x5a2460]]),
-    [box, wood, M(aug.x + 0.05, 1.0, aug.z - 0.55, 0.05, 1.9, 0.05)],
-    [new T.TorusGeometry(0.14, 0.03, 4, 10, PI * 1.3), 0x9a6a3a, M(aug.x + 0.15, 2.0, aug.z - 0.55, 1, 1, 1, 0, 0.6, 0)],
+    ...figure('priest', aug.x - 0.4, aug.z - 0.8, yaw,
+      [[0xfff1ce, 0xc7332c], [0xf5dfbc, 0x60204e], [0xedd3ae, 0xde4936], [0xe1bb89, 0x642258]], lituus),
+    [rock, 0xbe302f, veil(0, 2.22, 0.17, 0.505, 0.282, 0.375)],
+    [rock, 0x60204e, veil(0, 2.139, 0.23, 0.5, 0.174, 0.308)],
     // Spurius Ancharius, the pullarius, by his coops; Pudens the night keeper; Zoilus; Corax.
-    ...figure('porter', co.x - 1.4, co.z - 0.4, face(co.x - 1.4, co.z - 0.4, co.x, co.z + 2), [[0xb1976d, 0x8a6f4a], [0x7f573c, 0xe2c88f]]),
-    ...figure('veteran', co.x - 3.4, co.z + 1.2, face(co.x - 3.4, co.z + 1.2, co.x, co.z), [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650]]),
-    ...figure('eques', co.x + 2.6, co.z + 0.2, face(co.x + 2.6, co.z + 0.2, co.x, co.z + 1), [[0x6d2752, 0x2f7a4a], [0xf5dfbc, 0xe6e1d2]]),
-    ...figure('runner', aug.x + 2.2, aug.z + 4.4, face(aug.x + 2.2, aug.z + 4.4, aug.x, aug.z), [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]]),
+    ...figure('porter', co.x - 1.4, co.z - 0.4, face(co.x - 1.4, co.z - 0.4, co.x, co.z + 2), [[0xb1976d, 0x8a6f4a], [0x7f573c, 0xe2c88f]], feed),
+    ...figure('veteran', co.x - 3.4, co.z + 1.2, face(co.x - 3.4, co.z + 1.2, co.x, co.z), [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650], [0xfff1ce, 0x677788]], lantern),
+    ...figure('eques', co.x + 2.6, co.z + 0.2, face(co.x + 2.6, co.z + 0.2, co.x, co.z + 1), [[0x6d2752, 0x2f7a4a], [0xf5dfbc, 0xe6e1d2], [0xfff1ce, 0x38764d]], purse),
+    ...figure('runner', aug.x + 2.2, aug.z + 4.4, face(aug.x + 2.2, aug.z + 4.4, aug.x, aug.z), [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]], dispatch),
     // Cominia below the Capitol steps, with her barley.
     ...stall(-88, -44),
-    ...figure('vendor', -88.6, -42.6, face(-88.6, -42.6, -80, -38), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a]]),
+    ...figure('vendor', -88.6, -42.6, face(-88.6, -42.6, -80, -38), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a], [0x733743, 0xb9732b], [0x939b41, 0xf0c360]]),
     ...auguraculum(),
     ...coops(),
   ]
@@ -246,13 +391,17 @@ const castle = () => {
 // Aquila on the treasury steps at dawn, waiting for the auspices like everyone else.
 const treasury = () => {
   const t = hearthPlaces['treasury-steps']
-  return figure('eques', t.x - 1.2, t.z - 0.8, face(t.x - 1.2, t.z - 0.8, t.x + 2, t.z + 1), [[0x6d2752, 0x1f3f5c], [0xf5dfbc, 0xe9e2cf]])
+  return figure('aquila-saturn', t.x - 1.2, t.z - 0.8, face(t.x - 1.2, t.z - 0.8, t.x + 2, t.z + 1))
 }
 const esquiline = () => {
   const h = hearthPlaces['fuller-house']
   return [
     // Publius Minucius the fuller at his door.
-    ...figure('fuller', h.x - 1.4, h.z - 0.6, face(h.x - 1.4, h.z - 0.6, h.x + 3, h.z + 1), [[0x567868, 0x8a7d5c], [0xfff1ce, 0xd8cdb2]]),
+    ...figure('fuller', h.x - 1.4, h.z - 0.6, face(h.x - 1.4, h.z - 0.6, h.x + 3, h.z + 1), [[0x567868, 0x8a7d5c], [0xfff1ce, 0xd8cdb2]], () => [
+      [box, linen, M(0, -0.149, 0.11, 0.34, 0.61, 0.11)],
+      [box, 0x854553, M(0, -0.36, 0.11, 0.35, 0.065, 0.12)],
+      [box, linen, M(0, 0.116, 0, 0.34, 0.1, 0.28)],
+    ]),
     ...fullerHouse(),
     ...shrine(),
   ]
