@@ -1,0 +1,38 @@
+skill,key,kind,name,level,place,unlock,seconds,xp,xp_per_level,cost_as,status,notes
+Harvest,water,gather,Spring water,1,Forum fountain,,2.8,2,0,,existing,"gather time = base x (1 - 0.02 x min(L-1, 10)): -18% by Harvest 11; yield 2, 4 with panniers (unchanged)"
+Harvest,grain,gather,Wheat (spelt),1,Market gardens,,2.8,2,0,,existing,
+Harvest,olives,gather,Olives,1,Market gardens,,2.8,2,0,,existing,
+Harvest,herbs,gather,Mint,1,Aventine herb terrace,,2.8,2,0,,existing,
+Harvest,flax,gather,Flax,1,Campus Martius,,2.8,2,0,,existing,
+Harvest,clay,gather,Red clay,1,Tiber bank,,2.8,2,0,,existing,
+Harvest,fish,gather,River fish,1,Tiber pier,,3.6,3,0,,existing,slower cast; best Harvest method to level 10
+Harvest,madder,gather,Madder root,10,Market gardens (dye beds),,3.6,4,0,,new,red dye for madder cloth and antefixes
+Harvest,myrtle,gather,Myrtle,15,Aventine slope above the Circus,,4,5,0,,new,"wreaths: an offering at a temple rite; sacred to Venus (Murcia, by the Circus) [H]"
+Harvest,ash,gather,Ash wood,20,Janiculum slopes (by the Janiculum pass),,4.4,6,0,,new,pilum shafts and scutum boards
+Import,wool,import,Raw wool,1,Titus,,,,,2,new,sold by Titus like glandes (a handful at a time)
+Import,garum,import,Garum,1,Titus,,,,,6,new,
+Import,honey,import,Honey,1,Titus,,,,,3,new,
+Import,cheese,import,Sheep's cheese,1,Titus,,,,,4,new,
+Import,oil,import,Olive oil,1,Titus,,,,,5,existing,retail (market 4 + 1)
+Import,wine,import,Diluted wine,1,Titus,,,,,6,existing,retail
+Import,posca,import,Posca,1,Titus,,,,,3,existing,retail
+Import,scrap,import,Scrap bronze,1,Titus,,,,,4,existing,retail
+Import,copper,import,Copper cake,1,Titus (Velabrum forge counter),,,,,4,new,a small cake of Cyprian copper
+Import,tin,import,Tin,1,Titus (Velabrum forge counter),,,,,3,new,a little tin (one part in ten of the bronze)
+Import,charcoal,import,Charcoal,1,Titus (Velabrum forge counter),,,,,1,new,
+Import,bloom,import,Iron bloom,1,Titus (Velabrum forge counter),,,,,5,new,an Elban bloom for the forge
+Athletics,running,method,Running on foot,1,anywhere,,60,12,0,,existing,training.js: 1 XP per 25 m run; at most 12 XP a minute (720 XP/h); kept as the trickle
+Athletics,laps,method,Laps of the Circus,1,Circus Maximus,learned in 3.1,60,45,1,,new,one timed lap (about 55 s at a run plus the turn); +1 XP a level above 1; under par time +10
+Athletics,campus,method,Campus course,10,Campus Martius,Athletics 10,100,140,3,,new,"run, jump the ditch, swim the bend, climb the rope: about 90 s plus the walk back"
+Athletics,shortcut,method,Using a shortcut,10,the seven shortcuts,,20,8,0,,new,"first crossing pays 10 x its level once; each later use 8 XP (a convenience, not a method)"
+Pietas,shrine,method,Offering round (lamp),1,street shrines (compita),Birds (pietas unlock),12,9,0,,new,"a 5 s rite; each shrine takes one offering, then rests 60 s; a round of six shrines about 40 m apart gives one offering every ~12 s; lamp 9 XP, libum 6, wine or oil 6"
+Pietas,rite,method,Temple rite,10,"Temples of Saturn, Castor, Vesta's precinct",Pietas 10,90,100,4,6,new,"a 75 s rhythm rite (the beans-rite engine) and the walk; one offering (lamp, libum, savillum, myrtle wreath, wine); 100 + 4 a level above 10; +50% on a festival of the story calendar"
+Scribing,copy,method,Copy work for Aquila,1,Aquila's house (after The Morning Call),1.1,50,40,0,,proposed,"the existing copy mini-game, repeatable: one letter about 40 s; pays 2 d"
+Scribing,cipher,method,Ciphers and ledgers at the Aerarium,10,Aerarium clerks' table,1.4,80,100,3,,proposed,"W5's Greek-cipher game (from 1.4), then petition sorting: one job about 70 s; 100 + 3 a level above 10; pays 4 d + 1 d per 5 levels"
+Scribing,seals,method,Feud seal puzzles,1,Feud street boards,,75,30,0,,existing,streets.js: Scribing 30 and Streetwise 16 per seal board; finite (two in eight stops)
+Streetwise,feud,method,Feud street stops,1,Feud street boards,,75,28,0,,existing,streets.js: Streetwise 16 + 4 a won objective; finite: 96 stops in all
+Streetwise,jobs,method,Odd jobs and street events,1,anywhere,,90,15,0,,existing,"jobs.js 6 XP per job (~75 s) and civic.js events 12-24 XP; about 600 XP/h when events are about"
+Oratory,witnesses,method,Witnesses and contracts,1,Forum,,60,8,0,,existing,civic witnesses 8 XP per 60 s; board contracts +20 each
+Oratory,insula,method,Linen bands for the Insula tenants,1,Insula,,120,12,0,,existing-capped,"today unlimited: 12 XP a band, ~5,000 XP/h with the new weaving and ~40,000 from a stock of bands; proposed: one gift per Insula per 2 minutes (this row)"
+Scribing,jobs,method,Odd jobs and street events,1,anywhere,,90,10,0,,existing,"the praetor's errand (6 XP), seal and wax events; about 400 XP/h"
+Streetwise,auction,method,Auctions in the Forum (spot the shills),15,Forum auction spear,1.6,80,95,3,,proposed,"W5's shill-spotting auction, repeatable after 1.6: one auction about 70 s; 95 + 3 a level above 15; pays 3 d; 3,800 XP/h at 15, 4,400 at 20"

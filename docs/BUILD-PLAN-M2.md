@@ -68,3 +68,10 @@ and the PM decides.
 | Deploy | Merge to main, `./site rome && ./site check`, prod smoke | all | Live |
 
 W1–W5 run in parallel; W6 and W7 start when W2 and W5 land.
+
+## PM decisions after W1's numbers (19 Dec, ~20:30)
+- **Spec gates kept** (1.5 Oratory 12; 1.6 Scribing 20; 1.7 Brawling 20, Scribing 28, Streetwise 25), on condition that repeatable training exists: copy work for Aquila, the clerks' table (Scribing 10) and Forum auctions (Streetwise 15). Added to W5's scope; W7 places them in the world. If playtests show the hour of copying before 1.7 drags, drop 1.7 to Scribing 26. If the training games slip, use the fallback gates (1.6 Scr 16; 1.7 Scr 22, Str 24).
+- **W7 wires the Feud chapter-end awards** (M0 table); without them training rises to 27%.
+- **W4:** sale caps (Titus pays full price for the first 20 of a good per hour, then 1 as; the Domus takes one piece per 30 min) and an Insula gift cap (one band per Insula per 2 min).
+- **Deferred to an M3 economy pass:** rival XP (7–16k/h) and purses (~3,000 d/h).
+- Vows: Mars is learned in The Muster Line (Ara Martis), Apollo in Mola Salsa (Apollo Medicus).
