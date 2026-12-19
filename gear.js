@@ -1,0 +1,79 @@
+// M1: the gear ladder (spec §8.2). Every kit item sits on a tier; each tier has a
+// level, in Brawling (or Missile for missile weapons). Existing kit keeps working:
+// a requirement above the player's level is shown as a warning, never a block.
+// Pure: no DOM.
+import { equipment } from './kit.js'
+import { level } from './xp.js'
+export const tierLevels = [1, 5, 10, 20, 30, 40, 50]
+export const tierNames = [
+  'Wool, linen, wood',
+  'Leather and hide',
+  'Bronze and wrought iron',
+  'Iron',
+  'Noric steel',
+  'Hispanic steel',
+  'Corinthian bronze',
+]
+// 'U' = boss unique (level 30). Spec: felt vest and cap → T0; hide jerkin, dock gloves
+// → T1; bronze greaves, painted parma, crested galea → T2; lorica hamata, gladius,
+// pilum, oval scutum, iron pugio → T3; Praetorian cuirass, arena trident, eagle signet
+// → T4 ("officer's"); Cacus's mantle and Vulcan's fang → uniques. The rest by material.
+export const tiers = {
+  linen: 0,
+  tunic: 0,
+  vest: 0,
+  cap: 0,
+  sagum: 0,
+  gloves: 1,
+  indigo: 1,
+  hide: 1,
+  prize: 1,
+  boots: 1,
+  guards: 1,
+  cingulum: 1,
+  sling: 1,
+  leathercap: 1,
+  greaves: 2,
+  parma: 2,
+  galea: 2,
+  bronze: 2,
+  hasta: 2,
+  signet: 2,
+  phalerae: 2,
+  montefortino: 2,
+  pectorale: 2,
+  mail: 3,
+  gladius: 3,
+  pilum: 3,
+  scutum: 3,
+  pugio: 3,
+  imperial: 4,
+  trident: 4,
+  eagle: 4,
+  clinker: 'U',
+  fulmen: 'U',
+}
+export const tierOf = (id) => tiers[id] ?? 0
+export function requirement(id) {
+  const t = tierOf(id)
+  const skill = equipment[id]?.missile ? 'Missile' : 'Brawling'
+  return { tier: t, skill, level: t === 'U' ? 30 : tierLevels[t] }
+}
+export const meets = (s, id) => {
+  const r = requirement(id)
+  return level(s.xp[r.skill] || 0) >= r.level
+}
+export function tierNote(id) {
+  const r = requirement(id)
+  return (r.tier === 'U' ? 'Unique' : 'Tier ' + r.tier) + ' · ' + r.skill + ' ' + r.level
+}
+// Worn pieces above the player's level (shown in Equipment; never blocked).
+export function warnings(s) {
+  return Object.values(s.kit || {})
+    .filter((id) => typeof id === 'string' && equipment[id] && !meets(s, id))
+    .filter((id, i, a) => a.indexOf(id) === i)
+    .map((id) => {
+      const r = requirement(id)
+      return equipment[id].name + ' is made for ' + r.skill + ' ' + r.level
+    })
+}

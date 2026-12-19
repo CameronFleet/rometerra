@@ -5,6 +5,7 @@ import { level, items } from './game.js'
 import { chapters } from './chronicle.js'
 import { create, info } from './minigames.js'
 import { play } from './minigames-ui.js'
+import { cityMood } from './city-mood.js' // M1: city mood
 
 // Routes are available on foot from the outset. Each completed chapter earns
 // a concession to run a local post, with a signed route to that ward.
@@ -321,6 +322,7 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
     }
     joining = false
     if (!current) {
+      if (!cityMood(s).events) return // M1: no street events while the city is in flight
       clock -= dt
       if (clock > 0 || moving) return
       clock = 2

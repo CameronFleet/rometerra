@@ -1,5 +1,5 @@
 import { mission, count } from './chronicle.js'
-import { has, level } from './game.js'
+import { has, level, isOpen } from './game.js'
 const neighbors = (p) =>
   [p - 6, p + 1, p + 6, p - 1].filter(
     (q) => q >= 0 && q < 42 && (Math.abs(q - p) === 6 || Math.floor(q / 6) === Math.floor(p / 6)),
@@ -263,7 +263,7 @@ export function settle(s, choice) {
   const prize = w.index === 8 ? 'cingulum' : w.index === 16 ? 'pilum' : null
   const earned = prize && !s.kit.owned.includes(prize)
   if (earned) s.kit.owned.push(prize)
-  if (w.index === count) s.track = s.step < 7 ? 'main' : 'orders'
+  if (w.index === count) s.track = s.step < 7 && isOpen(s, 'grain') ? 'main' : 'orders'
   return 'Street secured · ' + w.index + ' / ' + count + (earned ? ' · New ' + prize : '')
 }
 export function retreat(s) {

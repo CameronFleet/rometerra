@@ -173,11 +173,12 @@ test('testing inventory respects stacks and capacity and round-trips every catal
   assert.equal(contents(s).length, 30)
   assert.equal(round(s).bag.bread, 15)
 })
-test('editor clamps to 1–99, saves the first use and starts each level at its threshold', () => {
+test('editor clamps to 1–60, saves the first use and starts each level at its threshold', () => {
   const s = fresh()
   assert.equal(setLevel(s, 'Cooking', -1), 1)
   const t = s.testSince
-  assert.equal(setLevel(s, 'Cooking', 400), 99)
+  // M1: the new curve caps levels at 60 (was 99).
+  assert.equal(setLevel(s, 'Cooking', 400), 60)
   for (const k in s.xp) {
     setLevel(s, k, 9)
     assert.equal(level(s.xp[k]), 9)

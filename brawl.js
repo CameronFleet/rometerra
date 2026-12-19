@@ -27,6 +27,8 @@ export function strike(attacker, defender, random = Math.random, result = {}) {
   return damage
 }
 
+// M1: hits with a missile weapon (sling, pilum) train Missile instead of Brawling.
+export const hitSkill = (s) => (equipment[s.kit.weapon]?.missile ? 'Missile' : 'Brawling')
 export function fighter(s) {
   const lv = level(s.xp.Brawling),
     weapon = equipment[s.kit.weapon],
@@ -153,7 +155,7 @@ export function tick(s, p, target, random = Math.random) {
     const outcome = {}
     const damage = Math.min(e.hp, swing(s, hero, opponent(s, e), random, outcome))
     e.hp -= damage
-    s.xp.Brawling += damage
+    s.xp[hitSkill(s)] += damage
     b.cooldown = hero.speed
     events.push({ ...outcome, from: -1, to: target, damage })
   }

@@ -4,6 +4,11 @@ import { mission } from './chronicle.js'
 import { cleanLegion } from './legion.js'
 import { cleanViae } from './viacard.js'
 import { sites, walkable, residents, nearest } from './world.js'
+import { level, progress, oratoryBonus } from './xp.js' // M1: the new XP curve
+import { isOpen, skillOpen } from './gates.js' // M1: story gates and quest unlocks
+import { SAVE_VERSION, v3Defaults, v3Keys, migrate, cleanV3 } from './save-v3.js' // M1: save v3
+export { level, progress }
+export { isOpen }
 export const items = {
   glandes: ['Lead glandes', 1, 'Cast sling bullets. Buy by the dozen from Titus.'],
   oil: ['Olive oil', 1, 'A flask of pressed oil from Titus.'],
@@ -28,6 +33,10 @@ export const items = {
   lamp: ['Oil lamp', 16, 'Make at the Subura kiln.'],
   feast: ['Feast basket', 36, 'Prepare at the garden oven.'],
   vase: ['Painted vase', 34, 'Throw at the Subura kiln.'],
+  // M1: an offering for a street shrine (Pietas), and the Metalwork placeholder.
+  libum: ['Honey cake', 4, 'A little cake of spelt and honey for the household gods. Bake at the garden oven.'],
+  scrap: ['Scrap bronze', 2, 'Broken hinges and old buckles. Titus sells it by the handful.'],
+  rivets: ['Bronze rivets', 7, 'Cast at the Subura kiln. Every armourer in Rome needs them.'],
 }
 export const recipes = {
   Weaving: {
@@ -44,11 +53,16 @@ export const recipes = {
     bread: [1, { grain: 2, water: 1 }],
     stew: [2, { water: 1, fish: 1, olives: 1 }],
     feast: [3, { bread: 1, stew: 1, olives: 1 }],
+    libum: [1, { grain: 1, herbs: 1 }],
   },
   Pottery: {
     tablet: [1, { clay: 2 }],
     lamp: [2, { clay: 2, olives: 1 }],
     vase: [3, { clay: 3, water: 1, olives: 2 }],
+  },
+  // M1 placeholder: one Metalwork method until the forges arrive (docs/QUESTS.md).
+  Metalwork: {
+    rivets: [1, { scrap: 2, clay: 1 }],
   },
 }
 export const upgrades = {
@@ -67,11 +81,16 @@ export const skills = {
   Harvest: 'Collect water, crops, clay and fish. Each level speeds gathering.',
   Cooking: 'Use the oven in the gardens. Unlock stew at 2 and feast baskets at 3.',
   Pottery: 'Use the kiln in Subura. Unlock lamps at 2 and painted vases at 3.',
-  Oratory: 'Finish errands and contracts. Each level adds 10% to sale prices.',
+  Oratory: 'Finish errands and contracts. Each level to 5 adds 10% to sale prices, then 1% a level.',
+  // M1: four new skills (spec §7.1).
+  Missile: 'Hit with a sling or a pilum from range. Slingers and throwers earn this instead of Brawling.',
+  Pietas: 'Offer a lamp or a honey cake at a street shrine. Rites, omens and vows made before a fight.',
+  Athletics: 'Run the streets on foot. A little for every stretch you run, more on longer runs.',
+  Metalwork: 'Cast bronze rivets from scrap at the Subura kiln. Forges and the gear ladder come later.',
 }
 export function fresh() {
   return {
-    version: 2,
+    version: SAVE_VERSION,
     ground: [],
     serial: 0,
     errand: '',
@@ -109,6 +128,7 @@ export function fresh() {
     orders: 0,
     track: 'watch',
     sound: true,
+    ...v3Defaults(), // M1: quests, papers, dignitas, rep, calendar, vows, unlocks, flags
   }
 }
 // Keep the live state object used by the renderer and menus, but clear stale optional fields.
@@ -133,6 +153,7 @@ export function replaceSave(s, incoming) {
     'graduate',
     'unclePending',
     'legion', // Round 13: The Muster Line progress (optional)
+    ...v3Keys, // M1: save v3 keys, the opening gate and reserved keys
   ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
 }
@@ -164,11 +185,18 @@ export function restore(raw, fallback = fresh()) {
       s.version = 2
       s.watch = fresh().watch
       s.xp = { ...fresh().xp, ...s.xp }
+      for (const k of ['Missile', 'Pietas', 'Athletics', 'Metalwork']) delete s.xp[k]
       if (!walkable(s.x, s.z)) {
         s.x = 0
         s.z = 3
       }
     }
+    // M1: v2 → v3 (new skills, no level lost, calendar and story gates), then
+    // validate the new keys: a malformed one is reset, never the whole save.
+    migrate(s)
+    if (s.version === SAVE_VERSION) cleanV3(s)
+    // A gated storyline can't be tracked: follow the public contracts instead.
+    if (s.track === 'main' ? !isOpen(s, 'grain') : s.track === 'watch' && !isOpen(s, 'feud')) s.track = 'orders'
     if (
       s.tales &&
       (!Array.isArray(s.tales) ||
@@ -183,6 +211,7 @@ export function restore(raw, fallback = fresh()) {
       typeof s.focus !== 'string' ||
       !(
         /^(story[0-2]|bath|legion)$/.test(s.focus) ||
+        (/^q:[a-z0-9-]+$/.test(s.focus) && s.quests?.[s.focus.slice(2)] && !s.quests[s.focus.slice(2)].done) ||
         (s.focus.startsWith('job') && Object.hasOwn(jobs, s.focus.slice(3)))
       )
     )
@@ -331,7 +360,7 @@ export function restore(raw, fallback = fresh()) {
     const b = s.bath
     const w = s.watch
     if (
-      s.version === 2 &&
+      s.version === SAVE_VERSION &&
       count(b.step) &&
       b.step <= 5 &&
       typeof b.inside === 'boolean' &&
@@ -380,7 +409,6 @@ export function restore(raw, fallback = fresh()) {
   } catch {}
   return fallback
 }
-export const level = (xp) => 1 + Math.floor(Math.sqrt(xp / 20))
 export const total = (s) => Object.values(s.xp).reduce((a, b) => a + b, 0)
 export const rank = (s) => level(total(s) / 3)
 // Store change separately to preserve whole denarius saves and campaign payments.
@@ -415,11 +443,12 @@ const market = {
   olives: 2,
   grain: 2,
   clay: 2,
+  scrap: 3,
 }
 export const price = (s, k) =>
-  Math.ceil((market[k] || items[k][1] * 16) * (1 + (level(s.xp.Oratory) - 1) * 0.1)) +
+  Math.ceil((market[k] || items[k][1] * 16) * (1 + oratoryBonus(level(s.xp.Oratory)))) +
   (s.gear.includes('cloak') && jobFor(k) && !market[k] ? 16 : 0)
-export const provisions = { glandes: 12, posca: 1, wine: 1, oil: 1, bread: 1 }
+export const provisions = { glandes: 12, posca: 1, wine: 1, oil: 1, bread: 1, scrap: 2 }
 export function provision(s, k) {
   const n = provisions[k]
   if (!Number.isInteger(n) || !pay(s, -n * retail(s, k))) return false
@@ -447,6 +476,8 @@ export function gather(s, key) {
   return '+' + n + ' ' + items[key][0] + '  ·  +10 Harvest XP'
 }
 export function craft(s, job, key) {
+  if (!recipes[job]?.[key]) job = jobFor(key) // M1: Metalwork is worked at the kiln
+  if (!job) return false
   const [lv, cost] = recipes[job][key]
   if (!has(s, cost) || level(s.xp[job]) < lv) return false
   spend(s, cost)
@@ -568,6 +599,8 @@ export function order(s) {
   ]
 }
 export function task(s, id = s.track) {
+  // M1: the grain story and The Feud are closed until the opening quests open them.
+  if ((id === 'main' && !isOpen(s, 'grain')) || (id === 'watch' && !isOpen(s, 'feud'))) return
   if (id === 'watch') {
     const m = mission(s)
     return m
@@ -585,8 +618,8 @@ export function task(s, id = s.track) {
 }
 export function options(s, npc) {
   const rows = []
-  if (story[s.step]?.[0] === npc) rows.push(['main', story[s.step]])
-  if (npc === 'rufus' && s.step === 6) rows.push(['main', privateEnding])
+  if (story[s.step]?.[0] === npc && isOpen(s, 'grain')) rows.push(['main', story[s.step]])
+  if (npc === 'rufus' && s.step === 6 && isOpen(s, 'grain')) rows.push(['main', privateEnding])
   if (sides[npc] && task(s, npc)) rows.push([npc, task(s, npc)])
   if (npc === 'board') rows.push(['orders', order(s)])
   return rows
@@ -650,7 +683,7 @@ export function validBoard(b, m) {
     )
   )
 }
-export const workshop = { Cooking: 'oven', Pottery: 'kiln', Weaving: 'loom', Medicine: 'still' }
+export const workshop = { Cooking: 'oven', Pottery: 'kiln', Weaving: 'loom', Medicine: 'still', Metalwork: 'kiln' }
 export const jobFor = (k) => Object.keys(recipes).find((job) => recipes[job][k])
 export const source = (k) =>
   Object.hasOwn(provisions, k) && k !== 'bread'
@@ -706,6 +739,16 @@ export function visitHome(s, name) {
     add(s, 'stew', 1)
     return 'Fish stew · −' + coins(retail(s, 'stew'))
   }
+  // M1: Pietas. Once learned, a lamp or a honey cake at the shrine trains it.
+  if (name === 'Temple' && skillOpen(s, 'Pietas') && (spare(s, 'lamp') || spare(s, 'libum'))) {
+    const k = spare(s, 'lamp') ? 'lamp' : 'libum',
+      xp = k === 'lamp' ? 30 : 15
+    add(s, k, -1)
+    s.xp.Pietas += xp
+    const laurel = k === 'lamp' && !s.laurel
+    if (laurel) s.laurel = 8
+    return items[k][0] + ' offered · +' + xp + ' Pietas XP' + (laurel ? ' · Laurel token' : '')
+  }
   if (name === 'Temple' && spare(s, 'lamp') && !s.laurel) {
     add(s, 'lamp', -1)
     s.laurel = 8
@@ -724,14 +767,6 @@ export function visitHome(s, name) {
   return false
 }
 
-export function progress(xp) {
-  const lv = level(xp),
-    base = 20 * (lv - 1) ** 2,
-    next = 20 * lv ** 2
-  const earned = xp - base,
-    required = next - base
-  return { lv, earned, required, left: next - xp, ratio: earned / required }
-}
 export const promotions = (before, after) =>
   Object.keys(skills).filter((k) => level(after[k]) > level(before[k]))
 export function destination(s) {
@@ -739,6 +774,6 @@ export function destination(s) {
     const j = jobs[s.errand]
     return sites[j[5] && !s.bag[j[5]] ? j[5] : j[1]]
   }
-  const t = task(s)
+  const t = task(s) || order(s)
   return sites[nextSupply(s, t[5] || {})?.[0] || t[0]]
 }

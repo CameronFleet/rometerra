@@ -4,6 +4,7 @@ import { nearest } from './world.js'
 import { items, upgrades, money, coins, pay, task } from './game.js'
 import { slots, equipment, carried, unworn } from './kit.js'
 import { icon } from './icons.js'
+import { tierNote, warnings } from './gear.js' // M1: gear tiers
 export const stackable = (k) => !equipment[k] && !upgrades[k] && !['kit', 'vase', 'feast', 'sail'].includes(k)
 export const title = (k) => items[k]?.[0] || upgrades[k]?.[0] || equipment[k]?.name || 'Coin purse'
 export const glyph = (k) =>
@@ -55,7 +56,7 @@ export function rating(k) {
     .map(([s, t]) => '+' + e[s] + ' ' + t)
   if (e.block) parts.push(e.block + '% block')
   if (e.slot === 'weapon') parts.push((e.reach || 1.6) + ' reach', (e.speed || 3) + ' ticks')
-  return parts.join(' · ') || 'Starting kit'
+  return (parts.join(' · ') || 'Starting kit') + ' · ' + tierNote(k)
 }
 export function grid(s, btn) {
   const list = contents(s)
@@ -136,7 +137,11 @@ export function doll(s, f, btn) {
         )
       })
       .join('') +
-    '</div><div class="actions">' +
+    '</div>' +
+    warnings(s)
+      .map((w) => '<small class="gearWarn">Above your level · ' + w + '</small>')
+      .join('') +
+    '<div class="actions">' +
     btn('Equip best', 'best', true) +
     btn('Find rivals', 'danger') +
     (s.survey.includes('ludus') ? '' : btn('Claim sling · Ludus Magnus', 'go ludus')) +

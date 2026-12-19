@@ -4,6 +4,7 @@ import { fresh, restore, pay, coins, retail, money, trade, items } from '../game
 import { posts, fee, charter, episodes, resolve, consolation } from '../civic.js'
 import { games, info } from '../minigames.js'
 import { sites, route } from '../world.js'
+import { xpFor } from '../xp.js'
 test('the twelve courier posts require skills, silver and a completed chapter', () => {
   const s = fresh()
   s.gold = 3000
@@ -13,7 +14,7 @@ test('the twelve courier posts require skills, silver and a completed chapter', 
     s.watch.index += 8
     s.watch.decisions.push(1)
     if (lv > 1) assert.equal(charter(s, i), false)
-    s.xp[job] = 20 * (lv - 1) ** 2
+    s.xp[job] = xpFor(lv) // M1: thresholds come from xp.js
     const before = s.gold
     assert.ok(charter(s, i))
     assert.equal(before - s.gold, fee(i))

@@ -1,0 +1,94 @@
+{
+ "version": 2,
+ "ground": [],
+ "serial": 0,
+ "errand": "",
+ "rests": {},
+ "posts": [],
+ "bank": {},
+ "survey": [],
+ "atlas": 8,
+ "masonry": 2,
+ "helped": 0,
+ "asses": 0,
+ "played": 32400,
+ "tips": 0,
+ "size": "M",
+ "motion": "auto",
+ "volume": 65,
+ "cityScale": 5,
+ "bath": {
+  "step": 0,
+  "inside": false,
+  "x": 0,
+  "z": 1
+ },
+ "heard": [],
+ "watch": {
+  "index": 95,
+  "turns": 1302,
+  "trust": 7,
+  "decisions": [
+   0,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  "board": null
+ },
+ "x": 2,
+ "z": 0,
+ "gold": 3900,
+ "bag": {
+  "flax": 1,
+  "herbs": 1,
+  "fish": 1,
+  "olives": 1,
+  "water": 1
+ },
+ "xp": {
+  "Brawling": 710,
+  "Streetwise": 1520,
+  "Scribing": 720,
+  "Weaving": 1440,
+  "Medicine": 1020,
+  "Harvest": 2300,
+  "Cooking": 1840,
+  "Pottery": 1060,
+  "Oratory": 110
+ },
+ "gear": [],
+ "kit": {
+  "owned": [
+   "linen",
+   "tunic",
+   "cingulum",
+   "pilum"
+  ],
+  "weapon": "linen",
+  "armour": "tunic",
+  "fallen": {},
+  "wins": 0
+ },
+ "running": true,
+ "pin": "",
+ "meal": 0,
+ "laurel": 0,
+ "step": 7,
+ "choice": "flavia",
+ "side": {
+  "nia": 0,
+  "rufus": 0
+ },
+ "orders": 0,
+ "track": "watch",
+ "sound": true,
+ "graduate": true
+}
