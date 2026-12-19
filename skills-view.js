@@ -1,0 +1,616 @@
+// M2 (W3): Athletics and Pietas in the world. One stage main.js mounts with a few lines marked
+// `// M2 hook`:
+//   - stamina (stamina.js): a slim bar under the health bar; running pace and dodges;
+//   - shortcuts (shortcuts.js): map pins with a lock and the requirement, a prompt at either end,
+//     the planner for walks and Go, and the traversal (climb, rope, swim, roofs) as a cheap
+//     animation of Lucius along the shortcut's line (p.lift raises or sinks him);
+//   - courses (courses.js): the Circus lap and the Campus course, timed, with one gate marker;
+//   - Pietas (pietas.js): offerings at the crossroads shrines (a 5 s rite, then the shrine
+//     rests), temple rites (the rite rhythm game), the vow teachers;
+//   - vows (vows.js): arena shrines (stand 2 s: the vows you know, to make or change one, or to
+//     relight Vesta's lamp) and the HUD chip with the vow and its obligation during a fight.
+// Rules live in the pure modules; this file only draws and routes taps. Cheap: two instanced
+// meshes for every marker in the city, one gate marker while a course runs, a few DOM nodes.
+import * as T from 'three'
+import { level } from './xp.js'
+import { money } from './game.js'
+import { skillOpen, lockedSkills } from './gates.js'
+import { TUNE } from './tuning.js'
+import { createStamina, stepStamina, dodge as spend, pace as staminaPace, runningNow } from './stamina.js'
+import * as SC from './shortcuts.js'
+import * as C from './courses.js'
+import { crossroads, temples, offer, offerable, resting, riteBlocked, riteData, riteStart, riteDone, riteXp, festival, dailyDue } from './pietas.js'
+import { vows, arenaShrines, teachers, teachBlocked, teach, current as liveVow, change as changeVow, make as makeVow, blocked as vowBlocked, cost as vowCost, hooks as vowHooks } from './vows.js'
+import { mapExtras } from './map.js'
+import { minigames } from './registry.js'
+import { items } from './game.js'
+import { text as ink2 } from './quests/text-ink2.js'
+
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+const kindVerb = { gap: 'Squeeze through', roofs: 'Over the roofs', scaffold: 'Climb the scaffold', swim: 'Swim', stair: 'Take the stair', rope: 'Rope down', climb: 'Climb' }
+const hint = { mars: 'stay in the ring', apollo: 'a missile hit every 20 s', vesta: 'keep the lamp lit', carna: 'no weapon swaps', jupiter: 'strike first', junoSospita: 'an offering at each niche', neptune: 'stay in the water', disPater: 'speak to no one' }
+const godName = (id) => vows[id].name.replace('Vow to ', '').replace(' (minor)', '')
+
+const css = `
+#skillsHud{position:fixed;left:19px;top:120px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:4;min-width:114px}
+#skillsHud[hidden]{display:none}
+#stam{position:relative;height:7px;border-radius:5px;background:#291f1ecc;overflow:hidden;box-shadow:0 0 0 1px #00000030}
+#stam i{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,#c9a23a,#e7cf6a);transform-origin:left;transition:transform .15s linear}
+#stam.tired i{background:#b5523a}
+#stam.full{opacity:.55}
+#skillsHud .chip{align-self:flex-start;max-width:58vw;background:#271914e6;color:#ffe7b5;border-radius:9px;padding:3px 8px;font:650 11px/15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#skillsHud .chip b{color:#fff}
+#skillsHud .chip.broken{background:#6d2318e6}
+#skillsHud .chip.warn{background:#7a4a12e6}
+#skillsHud .chip.tired{color:#ffb79d}
+#skillAct{position:fixed;left:50%;translate:-50%;bottom:calc(var(--safe,0px) + 138px);display:flex;gap:6px;z-index:5;max-width:92vw;flex-wrap:wrap;justify-content:center}
+#skillAct[hidden]{display:none}
+#skillAct button{font:650 13px/1.2 system-ui,sans-serif;padding:9px 13px;border-radius:13px;border:1px solid #e2ae5f;background:#3b2a1df2;color:#fff3d6;min-height:40px}
+#skillAct button.locked{background:#3a3532f2;border-color:#8d8379;color:#d9d1c6}
+#skillAct button.go{background:#7b4a17f2}
+#vowChoose{position:fixed;left:50%;translate:-50%;bottom:calc(var(--safe,0px) + 190px);z-index:30;background:#1d1410f2;border:1px solid #e2ae5f;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;max-width:92vw;color:#ffe7b5;font:600 12px/1.3 system-ui,sans-serif}
+#vowChoose[hidden]{display:none}
+#vowChoose .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#vowChoose button{font:650 12px/1.2 system-ui,sans-serif;padding:8px 10px;border-radius:11px;border:1px solid #e2ae5f;background:#4a3020;color:#fff3d6;min-height:38px}
+#vowChoose button:disabled{opacity:.45}
+#vowChoose button small{display:block;font-weight:500;opacity:.8}
+`
+
+export function skillsStage(s, view, deps) {
+  const { p, save, hud, notify, sound, travel, walk, getPath, m1, display, btn, close } = deps
+  const style = document.createElement('style')
+  style.textContent = css
+  document.head.append(style)
+  const box = document.createElement('div')
+  box.id = 'skillsHud'
+  box.innerHTML = '<div id="stam" class="full"><i></i></div><div class="chip" data-k="vow" hidden></div><div class="chip" data-k="course" hidden></div>'
+  document.body.append(box)
+  const bar = box.querySelector('#stam'),
+    fill = bar.firstChild,
+    vowChip = box.querySelector('[data-k=vow]'),
+    courseChip = box.querySelector('[data-k=course]')
+  const act = document.createElement('div')
+  act.id = 'skillAct'
+  act.hidden = true
+  document.body.append(act)
+  const choose = document.createElement('div')
+  choose.id = 'vowChoose'
+  choose.hidden = true
+  document.body.append(choose)
+
+  const athletics = () => level(s.xp.Athletics || 0)
+  const stamina = createStamina(athletics())
+  const secs = () => performance.now() / 1000
+  let tr = null, // a traversal in progress: { v, u, line, kind, secs, name }
+    run = null, // a course run (courses.js)
+    hop = 0, // a hurdle jump: seconds left
+    frameNo = 0,
+    actKey = '',
+    shrineAt = null, // the arena shrine Lucius stands at, and since when
+    shrineSince = 0,
+    lemuresCtx = null // the Lemures fight's shrine context while Lucius stands at its altar
+
+  // ---- 3D markers: posts at shortcut ends and course starts, small altars at shrines and teachers.
+  const posts = [...SC.shortcuts.flatMap((c) => SC.ends(c)), ...Object.values(C.courses).map((c) => c.start)]
+  const altars = [...arenaShrines.filter((q) => q.id !== 'pits'), ...crossroads, ...temples, ...teachers] // the pits have hearth-view's shrine
+  const node = new T.Object3D()
+  const postMesh = new T.InstancedMesh(new T.BoxGeometry(0.22, 2.4, 0.22), new T.MeshLambertMaterial({ color: 0xc98a3a }), posts.length)
+  const altarMesh = new T.InstancedMesh(new T.BoxGeometry(0.9, 1, 0.7), new T.MeshLambertMaterial({ color: 0xd8c7a6 }), altars.length)
+  posts.forEach((q, i) => {
+    node.position.set(q.x, 1.2, q.z)
+    node.updateMatrix()
+    postMesh.setMatrixAt(i, node.matrix)
+  })
+  altars.forEach((q, i) => {
+    node.position.set(q.x, 0.5, q.z)
+    node.rotation.y = (i * 0.7) % 3
+    node.updateMatrix()
+    altarMesh.setMatrixAt(i, node.matrix)
+  })
+  for (const m of [postMesh, altarMesh]) {
+    m.frustumCulled = false // the terrain shader lifts them; they are tiny
+    view.scene.add(m)
+  }
+  // The course's next gate: a ground ring and two poles, moved from gate to gate.
+  const gate = new T.Group()
+  const ringMat = new T.MeshBasicMaterial({ color: 0xffd34f, transparent: true, opacity: 0.75, side: T.DoubleSide, depthWrite: false })
+  const ring = new T.Mesh(new T.RingGeometry(C.GATE - 0.35, C.GATE, 40).rotateX(-Math.PI / 2), ringMat)
+  ring.position.y = 0.12
+  gate.add(ring)
+  for (const sx of [-1, 1]) {
+    const pole = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 3.2, 6), new T.MeshLambertMaterial({ color: 0xffc24a }))
+    pole.position.set(sx * C.GATE, 1.6, 0)
+    gate.add(pole)
+  }
+  gate.visible = false
+  gate.traverse((o) => (o.frustumCulled = false))
+  view.scene.add(gate)
+
+  // ---- Map pins.
+  const pins = new Map()
+  function pinsSync() {
+    for (const c of SC.shortcuts) {
+      const locked = !SC.open(s, c)
+      const mid = SC.along(SC.directed(c), 0.5)
+      const pin = {
+        id: 'sc:' + c.id,
+        type: 'shortcut',
+        name: c.name,
+        sub: locked ? 'Locked · ' + c.lockedText : 'Shortcut · ' + c.saves + ' · ' + c.text,
+        x: mid.x,
+        z: mid.z,
+        locked,
+        link: c.line,
+        act: 'm1 shortcut ' + c.id,
+      }
+      const had = pins.get(pin.id)
+      if (had) Object.assign(had, pin)
+      else (pins.set(pin.id, pin), mapExtras.push(pin))
+    }
+    const training = [
+      ...Object.values(C.courses).map((c) => ({ id: 'course:' + c.id, name: c.name, sub: c.sub + (C.best(s, c.id) ? ' · best ' + C.clock(C.best(s, c.id)) : '') + (C.blocked(s, c.id) ? ' · ' + C.blocked(s, c.id) : ''), ...c.start, act: 'm1 course ' + c.id })),
+      ...crossroads.map((q) => ({ id: 'lar:' + q.id, name: q.name, sub: q.sub + ' · offerings', x: q.x, z: q.z, act: 'm1 goto lar:' + q.id })),
+      ...temples.map((q) => ({ id: 'rite:' + q.id, name: q.name + ' · rite', sub: q.sub, x: q.x, z: q.z, act: 'm1 goto rite:' + q.id })),
+      ...arenaShrines.map((q) => ({ id: 'ara:' + q.id, name: q.name, sub: q.sub + ' · stand 2 s to make a vow', x: q.x, z: q.z, act: 'm1 goto ara:' + q.id })),
+      ...teachers.map((q) => ({ id: 'teach:' + q.id, name: q.name, sub: q.sub, x: q.x, z: q.z, act: 'm1 goto teach:' + q.id })),
+    ]
+    for (const t of training) {
+      const pin = { ...t, type: 'training', tier: 1, pri: 5 }
+      const had = pins.get(pin.id)
+      if (had) Object.assign(had, pin)
+      else (pins.set(pin.id, pin), mapExtras.push(pin))
+    }
+  }
+  pinsSync()
+  const placeOf = (key) => {
+    const [kind, id] = key.split(':')
+    if (kind === 'lar') return crossroads.find((q) => q.id === id)
+    if (kind === 'rite') return temples.find((q) => q.id === id)
+    if (kind === 'ara') return arenaShrines.find((q) => q.id === id)
+    if (kind === 'teach') return teachers.find((q) => q.id === id)
+    return null
+  }
+
+  // ---- Shortcuts.
+  const walkFn = (a, d) => deps.journey(a, d)
+  // Main's travel(): a route that takes an open shortcut when it saves enough (or `dest.shortcut`).
+  function plan(dest) {
+    if (!dest || tr) return null
+    if (dest.shortcut) return SC.plan(s, p, dest, walkFn, { only: dest.shortcut })?.path || null
+    if (!(dist(p, dest) > 60) || !SC.shortcuts.some((c) => SC.open(s, c))) return null
+    return SC.plan(s, p, dest, walkFn)?.path || null
+  }
+  // Take a shortcut from where Lucius stands (within reach of one end): the traversal starts now.
+  function take(c, from) {
+    if (!SC.open(s, c)) {
+      notify(c.name + ' · ' + SC.requirement(c) + ' · ' + SC.missing(s, c).map((m) => m.text).join(', ') + ' needed', 3600)
+      sound?.([196, 165])
+      return false
+    }
+    const line = SC.directed(c, from)
+    const end = line.at(-1)
+    walk([{ x: end.x, z: end.z, via: c.id, from, line }])
+    return true
+  }
+  // A map pin: locked tells what it needs; open walks to the nearer end and takes it.
+  function goShortcut(id) {
+    const c = SC.byId(id)
+    if (!c) return
+    if (!SC.open(s, c)) {
+      close?.()
+      return take(c, 0)
+    }
+    const [a, b] = SC.ends(c)
+    const from = dist(p, a) <= dist(p, b) ? 0 : 1
+    const far = from ? a : b
+    travel({ x: far.x, z: far.z, shortcut: id })
+  }
+  // Each frame while path[0] is a via point. Returns true on the frame the far end is reached.
+  function traverse(path, dt) {
+    const v = path[0]
+    if (!tr || tr.v !== v) {
+      const c = SC.byId(v.via)
+      const line = [...(v.line || [])]
+      if (!line.length || dist(p, line[0]) > 0.3) line.unshift({ x: p.x, z: p.z })
+      const kind = c?.kind || v.kind || 'swim'
+      const length = SC.length(line.map((q) => [q.x, q.z]))
+      tr = { v, u: 0, line, kind, secs: Math.max(0.6, length / (TUNE.shortcuts.speed[kind] || 6)), c }
+      if (c) notify((kindVerb[kind] || 'Shortcut') + ' · ' + c.name, Math.min(4000, tr.secs * 1000 + 600))
+      sound?.(kind === 'swim' ? [220, 196] : [330, 392])
+    }
+    tr.u += dt / tr.secs
+    const q = SC.along(tr.line, tr.u)
+    p.x = q.x
+    p.z = q.z
+    p.lift = SC.lift(tr.kind, tr.u)
+    if (tr.u < 1) return false
+    p.lift = 0
+    p.x = v.x
+    p.z = v.z
+    path.shift()
+    if (tr.c) {
+      s.xp.Athletics = (s.xp.Athletics || 0) + SC.crossingXp(s, tr.c)
+      save()
+      hud?.()
+    }
+    tr = null
+    return true
+  }
+  const traversing = () => !!tr
+
+  // ---- Courses.
+  function startCourse(id) {
+    const r = C.start(s, id, secs())
+    if (typeof r === 'string') {
+      notify(C.courses[id].name + ' · ' + r + ' needed', 3200)
+      return
+    }
+    run = r
+    notify(C.courses[id].name + ' · Go! Run through the gates', 2400)
+    sound?.([392, 523])
+    gateShow()
+  }
+  function gateShow() {
+    const g = run && C.courses[run.id].gates[run.at]
+    gate.visible = !!g
+    if (g) gate.position.set(g.x, 0, g.z)
+  }
+  function courseFrame() {
+    if (!run) return
+    const t = secs()
+    const c = C.courses[run.id]
+    const g = c.gates[run.at]
+    // Wandered off or gave up: the run lapses.
+    if (!g || dist(p, g) > 320 || C.elapsed(run, t) > 600) {
+      run = null
+      gate.visible = false
+      notify(c.name + ' · run abandoned')
+      return
+    }
+    if (tr) return // a swim in progress: the gate after it is checked when he climbs out
+    const r = C.step(run, p, t)
+    if (!r) return
+    sound?.(r.done ? [523, 659, 784] : [587])
+    if (r.jump) hop = 0.55
+    if (r.swim) {
+      const line = r.swim.map(([x, z]) => ({ x, z }))
+      const end = line.at(-1)
+      walk([{ x: end.x, z: end.z, via: 'swim', kind: 'swim', line }])
+    }
+    if (r.done) {
+      const f = C.finish(s, run, t)
+      run = null
+      gate.visible = false
+      notify(c.name + ' · ' + C.clock(f.secs) + ' · +' + f.xp + ' Athletics XP' + (f.record ? (f.first ? ' · first finish' : ' · new best') : ' · best ' + C.clock(f.best)), 5200)
+      save()
+      hud?.()
+      pinsSync()
+    } else gateShow()
+  }
+
+  // ---- Pietas at the crossroads (a 5 s rite, then the offering), temple rites, the teachers.
+  let offering = null // { id, item, t0, at: {x, z} }
+  function offerAt(id) {
+    const k = offerable(s)[0]
+    if (!skillOpen(s, 'Pietas')) return notify(lockedSkills.Pietas.note)
+    if (!k) return notify('Bring a lamp, a honey cake, wine or oil to offer', 3200)
+    const rest = resting(s, id)
+    if (rest) return notify('The Lares here have had their due · ' + rest + ' s', 2600)
+    offering = { id, item: k, t0: secs(), at: { x: p.x, z: p.z } }
+    sound?.([392])
+  }
+  function offeringFrame() {
+    if (!offering) return
+    if (dist(p, offering.at) > 1.5 || getPath().length) {
+      offering = null
+      return notify('The offering is interrupted')
+    }
+    if (secs() - offering.t0 < TUNE.pietas.offerSeconds) return
+    const r = offer(s, offering.item, offering.id)
+    offering = null
+    notify(r || 'The Lares ignore you', 4200)
+    if (r) {
+      sound?.([440, 554])
+      save()
+      hud?.()
+    }
+  }
+  let halt = null
+  function rite(id) {
+    const q = temples.find((x) => x.id === id)
+    const why = riteBlocked(s)
+    if (!q || why) return notify('Temple rite · ' + why, 3200)
+    const ext = minigames.rite
+    if (!ext) return notify('The rite is not ready')
+    const used = riteStart(s)
+    const fest = festival(s.calendar || 0)
+    save()
+    const st = ext.create({ level: level(s.xp.Pietas || 0), s, data: riteData() })
+    display('rite', 'Rite · ' + q.name + (fest ? ' · ' + fest.name : ''), '<div class="mgStage"></div><div class="actions">' + btn('Leave', 'close') + '</div>', 'mgPanel')
+    const mount = document.querySelector('#veil .mgStage') || document.querySelector('.mgStage')
+    import(ext.ui).then((m) => {
+      halt = m.play(st, {
+        mount,
+        sound,
+        onEnd(status) {
+          halt?.()
+          halt = null
+          const xp = riteDone(s, ext.result(st))
+          save()
+          hud?.()
+          close?.()
+          notify((status === 'won' ? 'The rite is kept · ' : 'The rhythm broke · ') + (items[used]?.[0] || used) + ' offered · +' + xp + ' Pietas XP', 4200)
+        },
+      })
+    })
+  }
+  function learnAt(id) {
+    const t = teachers.find((x) => x.id === id)
+    const r = t && teach(s, t)
+    notify(r || vows[t.vow].name + ' · ' + teachBlocked(s, t), 4200)
+    if (r) {
+      save()
+      hud?.()
+    }
+  }
+
+  // ---- Vows at the arena shrines.
+  function vowButtons(ctxLemures) {
+    const known = s.vows?.known || []
+    const w = liveVow()
+    if (!skillOpen(s, 'Pietas')) return '<span>' + esc(lockedSkills.Pietas.note) + '</span>'
+    if (!known.length) return '<span>You know no vows yet.</span>'
+    return (
+      '<span>' + (w || ctxLemures ? 'Make a new vow for the rest of the fight' : 'Make a vow before the fight') + '</span><div class="row">' +
+      known
+        .map((id) => {
+          const why = vowBlocked(s, id) || (money(s) < vowCost(s, id) * 16 ? 'Bring ' + vowCost(s, id) + ' d' : '')
+          const on = (w?.id || s.vows?.active) === id && !(w?.lapsed)
+          return '<button data-vow="' + id + '"' + (why || on ? ' disabled' : '') + '>' + esc(godName(id)) + ' · ' + vowCost(s, id) + ' d<small>' + esc(on ? 'made' : why || hint[id] || '') + '</small></button>'
+        })
+        .join('') +
+      '</div>'
+    )
+  }
+  function chooserShow(on, ctx = null) {
+    lemuresCtx = on ? ctx : null
+    if (!on) {
+      choose.hidden = true
+      choose.dataset.k = ''
+      return
+    }
+    choose.innerHTML = vowButtons(!!ctx)
+    choose.hidden = false
+  }
+  choose.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-vow]')
+    if (!b || b.disabled) return
+    e.stopPropagation()
+    const id = b.dataset.vow
+    const w = liveVow()
+    let r
+    if (lemuresCtx) {
+      r = changeVow(s, null, id)
+      if (r) lemuresCtx.setVow(id)
+    } else if (w) r = w.change(id, w.clock ?? secs())
+    else r = makeVow(s, id, 'coin')
+    notify(r || vowBlocked(s, id) || 'Bring ' + vowCost(s, id) + ' denarii', 3200)
+    if (r) {
+      sound?.([392, 494, 587])
+      save()
+      hud?.()
+    }
+    chooserShow(true, lemuresCtx)
+  })
+  // The Lemures has its own scene: it tells us when Lucius has stood at its altar long enough.
+  vowHooks.shrine = (on, ctx) => chooserShow(on, on ? ctx : null)
+  function shrineFrame(dt) {
+    if (lemuresCtx) return
+    const q = arenaShrines.find((x) => dist(p, x) < 2.6) || null
+    if (q !== shrineAt) {
+      shrineAt = q
+      shrineSince = 0
+      if (!q) chooserShow(false)
+    }
+    if (!q || tr) return
+    const was = shrineSince
+    shrineSince += dt
+    if (was < TUNE.vows.stand && shrineSince >= TUNE.vows.stand) {
+      const w = liveVow()
+      if (w?.lampOut && w.relight(secs())) notify('The lamp is lit again · Vesta’s vow holds', 3000)
+      chooserShow(true)
+    }
+  }
+
+  // ---- The HUD.
+  function hudFrame() {
+    const h = document.querySelector('#health')
+    const r = h?.getBoundingClientRect()
+    const show = !!r && r.height > 0 && !document.body.classList.contains('flying')
+    if (box.hidden === show) box.hidden = !show
+    if (!show) return
+    // Under the health bar, or under the Fasti date strip when it sits there too.
+    const f = document.querySelector('#fasti')?.getBoundingClientRect()
+    const below = f && f.height > 0 && f.top < r.bottom + 40 && Math.abs(f.left - r.left) < 60 ? Math.max(r.bottom, f.bottom) : r.bottom
+    const top = Math.round(below + 4) + 'px',
+      left = Math.round(r.left) + 'px'
+    if (box.style.top !== top) box.style.top = top
+    if (box.style.left !== left) box.style.left = left
+    bar.style.width = Math.round(r.width) + 'px' // the stamina bar matches the health bar
+  }
+  function chips() {
+    const k = stamina.value / stamina.max
+    fill.style.transform = 'scaleX(' + k.toFixed(3) + ')'
+    bar.classList.toggle('tired', stamina.tired)
+    bar.classList.toggle('full', k > 0.999)
+    bar.title = 'Stamina ' + Math.round(stamina.value) + ' / ' + Math.round(stamina.max) + (stamina.tired ? ' · tired' : '')
+    // The vow and its obligation (in a fight), or the vow made (before one), or at a shrine.
+    const w = liveVow()
+    let text = '',
+      cls = ''
+    if (w?.id) {
+      const st = w.state()
+      text = '<b>' + esc(godName(w.id)) + '</b> · ' + (st === 'broken' ? 'lapsed · amends owed' : st === 'lamp-out' ? 'lamp out · relight it at the altar' : 'kept · ' + hint[w.id])
+      cls = st === 'broken' ? 'broken' : st === 'lamp-out' ? 'warn' : ''
+    } else if (shrineAt && shrineSince < TUNE.vows.stand) text = '<b>' + esc(shrineAt.name) + '</b> · hold still…'
+    else if (shrineAt && s.vows?.active) text = '<b>' + esc(godName(s.vows.active)) + '</b> · vow made'
+    if (vowChip.innerHTML !== text) vowChip.innerHTML = text
+    vowChip.hidden = !text
+    vowChip.className = 'chip ' + cls
+    // The course: gate, clock, best.
+    let ct = ''
+    if (run) {
+      const c = C.courses[run.id]
+      const b = C.best(s, run.id)
+      ct = '<b>' + esc(c.name) + '</b> · ' + run.at + '/' + run.n + ' · ' + C.clock(C.elapsed(run, secs())) + (b ? ' · best ' + C.clock(b) : '')
+    }
+    if (courseChip.innerHTML !== ct) courseChip.innerHTML = ct
+    courseChip.hidden = !ct
+  }
+  // The action prompt: what Lucius can do where he stands.
+  function prompt() {
+    let key = '',
+      html = ''
+    const free = !getPath().length && !tr
+    const here = free && SC.at(p, 3.5)
+    const course = free && !run && Object.values(C.courses).find((c) => dist(p, c.start) < 5)
+    const lar = free && crossroads.find((q) => dist(p, q) < 3.5)
+    const temple = free && temples.find((q) => dist(p, q) < 4)
+    const teacher = free && teachers.find((q) => dist(p, q) < 4)
+    if (here) {
+      const { c, from } = here
+      const ok = SC.open(s, c)
+      key = 'sc ' + c.id + ' ' + from + ' ' + ok
+      html = '<button class="' + (ok ? 'go' : 'locked') + '" data-act="m1 take ' + c.id + ':' + from + '">' + (ok ? esc(kindVerb[c.kind] || 'Take') + ' · ' + esc(c.name) : 'Locked · ' + esc(c.name) + ' · ' + esc(SC.requirement(c))) + '</button>'
+    } else if (course) {
+      const why = C.blocked(s, course.id)
+      const b = C.best(s, course.id)
+      key = 'course ' + course.id + ' ' + why + ' ' + b
+      html = '<button class="' + (why ? 'locked' : 'go') + '" data-act="m1 course-start ' + course.id + '">' + (why ? esc(course.name) + ' · ' + why : 'Start · ' + esc(course.name) + (b ? ' · best ' + C.clock(b) : '')) + '</button>'
+    } else if (lar) {
+      const k = offerable(s)[0]
+      const open = skillOpen(s, 'Pietas')
+      const rest = resting(s, lar.id)
+      const busy = offering?.id === lar.id
+      key = 'lar ' + lar.id + ' ' + k + ' ' + open + ' ' + rest + ' ' + busy + ' ' + dailyDue(s)
+      html =
+        '<button class="' + (open && k && !rest && !busy ? 'go' : 'locked') + '" data-act="m1 offer ' + lar.id + '">' +
+        (!open
+          ? 'The Lares · learn Pietas first'
+          : busy
+            ? 'Offering…'
+            : rest
+              ? 'The Lares are content · ' + rest + ' s'
+              : k
+                ? 'Offer ' + esc(items[k]?.[0]?.toLowerCase() || k) + ' · +' + TUNE.pietas.offerings[k] * (dailyDue(s) ? TUNE.pietas.daily : 1) + ' Pietas'
+                : 'Lares · bring a lamp or a cake') +
+        '</button>'
+    } else if (temple) {
+      const why = riteBlocked(s)
+      const fest = festival(s.calendar || 0)
+      key = 'rite ' + temple.id + ' ' + why + ' ' + !!fest
+      html =
+        '<button class="' + (why ? 'locked' : 'go') + '" data-act="m1 rite ' + temple.id + '">' +
+        (why ? 'Temple rite · ' + esc(why) : 'Hold a rite · +' + riteXp(level(s.xp.Pietas || 0), s.calendar || 0) + ' Pietas' + (fest ? ' · ' + fest.name : '')) +
+        '</button>'
+    } else if (teacher) {
+      const why = teachBlocked(s, teacher)
+      key = 'teach ' + teacher.id + ' ' + why
+      html = '<button class="' + (why ? 'locked' : 'go') + '" data-act="m1 learn ' + teacher.id + '">' + (why === 'known' ? esc(vows[teacher.vow].name) + ' · learned' : why ? esc(vows[teacher.vow].name) + ' · ' + esc(why) : 'Learn the ' + esc(vows[teacher.vow].name)) + '</button>'
+    }
+    const blocked = !document.querySelector('#repeat')?.hidden || !document.querySelector('#veil')?.hidden
+    if (blocked) key = ''
+    if (key !== actKey) {
+      actKey = key
+      act.innerHTML = key ? html : ''
+      act.hidden = !key
+    }
+  }
+
+  // ---- Each frame (main loop): dt, whether Lucius moves, and whether he wants to run.
+  function frame(dt, moving, wantRun) {
+    frameNo++
+    // A traversal cut short (keys pressed, a new route): he lands at the far end.
+    if (tr && getPath()[0] !== tr.v) {
+      p.x = tr.v.x
+      p.z = tr.v.z
+      p.lift = 0
+      tr = null
+    }
+    if (hop > 0 && !tr) {
+      hop = Math.max(0, hop - dt)
+      p.lift = 0.9 * Math.sin((Math.PI * (0.55 - hop)) / 0.55)
+      if (!hop) p.lift = 0
+    }
+    const wasTired = stamina.tired
+    stepStamina(stamina, { dt, lv: athletics(), running: wantRun && !tr, moving: moving && !tr })
+    if (stamina.tired !== wasTired) notify(ink2.athletics.stamina[stamina.tired ? 'low' : 'back'], 2200)
+    shrineFrame(dt)
+    courseFrame()
+    offeringFrame()
+    if (frameNo % 6 === 0) {
+      hudFrame()
+      chips()
+      prompt()
+    }
+    if (frameNo % 240 === 0) pinsSync()
+  }
+  m1.on('shortcut', goShortcut)
+  m1.on('take', (x) => {
+    const [id, from] = x.split(':')
+    const c = SC.byId(id)
+    if (c) take(c, Number(from) || 0)
+  })
+  m1.on('course', (id) => {
+    const c = C.courses[id]
+    if (!c) return
+    if (dist(p, c.start) < 5) return startCourse(id)
+    travel({ x: c.start.x, z: c.start.z })
+  })
+  m1.on('course-start', startCourse)
+  m1.on('offer', offerAt)
+  m1.on('rite', rite)
+  m1.on('learn', learnAt)
+  m1.on('goto', (key) => {
+    const q = placeOf(key)
+    if (q) travel({ x: q.x, z: q.z })
+  })
+  // For the playtests (tests/m2-skills.js), like window.__lemures: walk with the real travel().
+  globalThis.__skills = {
+    walkTo: (x, z) => travel({ x, z }),
+    get p() {
+      return { x: p.x, z: p.z, lift: p.lift || 0 }
+    },
+    get run() {
+      return run && { ...run }
+    },
+    get traversing() {
+      return tr ? { kind: tr.kind, u: tr.u } : null
+    },
+    get stamina() {
+      return { ...stamina }
+    },
+    get vow() {
+      const w = liveVow()
+      return w ? { id: w.id, state: w.state() } : null
+    },
+  }
+  return {
+    frame,
+    plan,
+    traverse,
+    traversing,
+    // Running pace (share of full running speed) and whether this counts as a real run.
+    pace: () => staminaPace(stamina),
+    running: (want) => runningNow(stamina, want) && !tr,
+    dodge: () => spend(stamina),
+    atShrine: () => !!shrineAt || arenaShrines.some((q) => dist(p, q) < 3),
+    get stamina() {
+      return stamina
+    },
+    get run() {
+      return run
+    },
+  }
+}

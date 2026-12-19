@@ -10,6 +10,7 @@ export const slots = {
   weapon: 'Weapon',
   shield: 'Shield',
   ring: 'Ring',
+  under: 'Under-armour', // M2: the padded subarmalis, worn under the body armour
 }
 export const equipment = {
   linen: { name: 'Linen bindings', slot: 'weapon', accuracy: 0, hit: 0 },
@@ -79,12 +80,19 @@ export const equipment = {
   leathercap: { name: 'Leather cap', slot: 'head', defence: 2, cost: 48 },
   montefortino: { name: 'Montefortino helmet', slot: 'head', defence: 4, max: 1, cost: 185 },
   pectorale: { name: 'Bronze pectorale', slot: 'armour', defence: 7, cost: 265 },
+  // M2: the tier-3 bronze Coolus helmet, and the two subarmales worn under any body
+  // armour (Weaving 15 and 20; M2-W1 gear table).
+  coolus: { name: 'Coolus helmet', slot: 'head', defence: 6, max: 2, cost: 290 },
+  subarmalis: { name: 'Linen subarmalis', slot: 'under', max: 2 },
+  padded: { name: 'Padded subarmalis', slot: 'under', defence: 1, max: 4 },
 }
 export function totals(kit) {
   const stats = { block: 0, hit: 0, defence: 0, max: 0, accuracy: 0 }
   for (const slot of Object.keys(slots)) {
     const item = equipment[kit[slot]]
     if (item) for (const stat in stats) stats[stat] += item[stat] || 0
+    // M2: a dented piece keeps half its defence until mended (ladders.js).
+    if (item?.defence && kit.dents?.includes(kit[slot])) stats.defence -= Math.ceil(item.defence / 2)
   }
   return stats
 }
@@ -121,6 +129,7 @@ export function validKit(k) {
     Array.isArray(k.owned) &&
     k.owned.every(known) &&
     (k.stored === undefined || Array.isArray(k.stored)) &&
+    (k.dents === undefined || (Array.isArray(k.dents) && k.dents.length <= 12 && k.dents.every((d) => known(d) && k.owned.includes(d)))) && // M2: dents
     carried(k) !== null &&
     unworn(k) !== null &&
     Object.keys(slots).every(
@@ -159,7 +168,7 @@ const prizes = [
   ['pugio', 'galea'],
   ['pugio', 'pilum', 'parma'],
   ['gladius', 'scutum'],
-  ['gladius', 'mail'],
+  ['gladius', 'mail', 'coolus'], // M2: the Coolus joins the Caelian prizes (M2-W1)
   ['trident', 'mail'],
   ['trident', 'imperial'],
   ['eagle', 'imperial'],

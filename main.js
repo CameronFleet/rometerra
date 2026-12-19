@@ -62,7 +62,12 @@ import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
+import { skillsStage } from './skills-view.js' // M2 hook: Athletics (stamina, courses, climbs and swims), Pietas training, vows at arena shrines
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
+import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
+import { named } from './game.js' // M2 hook
+import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
+import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -281,7 +286,7 @@ function celebrate() {
     '<div><b>' +
     up.map((x) => x + ' level ' + level(s.xp[x]) + '!').join(' · ') +
     '</b><small>' +
-    (unlocked ? items[unlocked[0]][0] + ' unlocked' : 'Civic level ' + rank(s)) +
+    (unlocked ? named(unlocked[0]) + ' unlocked' : 'Civic level ' + rank(s)) +
     '</small></div>'
   clearTimeout(stampTimer)
   stamp.hidden = false
@@ -964,7 +969,7 @@ const patrol = field(s, p, view, {
   menu,
   display,
 })
-const boss = encounter({ mp, s, p, view, patrol, travel, save, hud, notify, sound })
+const boss = encounter({ mp, s, p, view, patrol, travel, save, hud, notify, sound, skills: { dodge: () => sk.dodge() } }) // M2 hook: dodges cost stamina
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound, stop })
 // Round 13 map: the street event staged right now appears under Street events.
@@ -984,7 +989,8 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) })
+const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) }) // M2 hook: vows at arena shrines too; amends at temples
+const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 let undoDrop
@@ -1232,7 +1238,7 @@ function purpose(k) {
         .flatMap((set) =>
           Object.entries(set)
             .filter(([, r]) => r[1][k])
-            .map(([out]) => items[out][0].toLowerCase()),
+            .map(([out]) => named(out).toLowerCase()), // M2 hook
         )
         .join(', ') +
       '.'
@@ -1280,7 +1286,8 @@ function inspectItem(k, extra) {
       ' · ' +
       rating(k, s) + // M1 hook: level fit
       '. ' +
-      (gear.cost ? 'Sold at Titus’s market.' : 'Recover from a street purse or courier post.') +
+      (gear.cost ? 'Sold at Titus’s market.' : '') + // M2 hook: forged and woven kit
+      (jobFor(k) ? ' Made at the ' + sites[source(k)].name + ' (' + jobFor(k) + ' ' + recipes[jobFor(k)][k][0] + ').' : gear.cost ? '' : 'Recover from a street purse or courier post.') +
       (k === 'sling'
         ? ' Uses glandes first, then pebbles.'
         : k === 'pilum'
@@ -1727,7 +1734,8 @@ function talk(n) {
     notify(name + ' · ' + n.job + ' — “' + residents[id][4] + '”', 6500)
     return
   } else if (n.type === 'gather') {
-    html = btn('Gather ' + items[n.job][0], 'gather')
+    const need = NODES[n.job]?.[0] || 1 // M2 hook: madder, myrtle and ash need Harvest 10, 15, 20
+    html = level(s.xp.Harvest) < need ? '<p>Needs Harvest ' + need + '.</p>' + btn('Harvest ' + need, 'gather', true, false) : btn('Gather ' + items[n.job][0], 'gather')
   } else if (n.type === 'land') {
     html = '<p>' + n.job + '</p>' + actions(btn('Return to the street', 'close'))
   } else if (n.type === 'trade') {
@@ -1750,15 +1758,7 @@ function talk(n) {
         btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
       )
     }
-    html += '<h2>Outfitter</h2>'
-    for (const [id, item] of Object.entries(equipment))
-      if (item.cost)
-        html += row(
-          item.slot,
-          item.name,
-          rating(id, s), // M1 hook: level fit
-          s.kit.owned.includes(id) ? '✓' : btn(item.cost + ' d', 'buyKit ' + id, true, s.gold >= item.cost),
-        )
+    html += importsHtml(s, { row, btn }) + outfitterHtml(s, { row, btn }) // M2 hook: imports and tier gates
     html +=
       '<h2>Sell goods</h2>' +
       (Object.keys(s.bag).length
@@ -1769,24 +1769,7 @@ function talk(n) {
             .join('')
         : '<small>Come back with produce or wares to sell.</small>')
   } else if (n.type === 'craft') {
-    const lv = level(s.xp[n.job])
-    html += '<h2>Level ' + lv + '</h2><small>Select an ingredient to go to its source.</small>'
-    // M1 hook: the Metalwork placeholder is worked at the kiln.
-    for (const [k, [required, cost]] of Object.entries({ ...recipes[n.job], ...(n.job === 'Pottery' ? recipes.Metalwork : {}) })) {
-      const kl = level(s.xp[jobFor(k)])
-      html +=
-        row(
-          k,
-          items[k][0] + (jobFor(k) === n.job ? '' : ' · ' + jobFor(k)),
-          list(cost),
-          btn(
-            kl < required ? 'Level ' + required : 'Make',
-            'craft ' + k,
-            true,
-            kl >= required && has(s, cost),
-          ),
-        ) + actions(needs(cost))
-    }
+    html += workshopHtml(s, n.job, { row, btn, actions, needs }) // M2 hook: the ladder, locked rows greyed
   } else {
     const all = options(s, id)
     const opts = [all.find(([k]) => k === s.track) || all[0]].filter(Boolean)
@@ -1881,7 +1864,7 @@ function travel(dest, key = null) {
   for (const k of 'wasd') held.delete(k)
   if (!dest) return
   planned = key
-  const steps = journey(p, dest, view.yaw)
+  const steps = sk.plan(dest) || journey(p, dest, view.yaw) // M2 hook: an open Athletics crossing when it saves the walk
   if (!steps) {
     stop()
     notify('No open path')
@@ -1900,9 +1883,9 @@ function startWork(n, key) {
   stop()
   const making = n.type === 'craft'
   document.body.classList.add('moving')
-  work = { ...n, key, time: 0, duration: making ? 1.15 : Math.max(0.55, 1.7 - 0.14 * level(s.xp.Harvest)) }
+  work = { ...n, key, time: 0, duration: making ? craftTime(recipes[jobFor(key)][key]) : gatherTime(key, level(s.xp.Harvest)) } // M2 hook: times table
   const el = $('#progress')
-  el.innerHTML = (making ? 'Making ' : 'Gathering ') + items[key][0] + bar(0, 1)
+  el.innerHTML = (making ? 'Making ' : 'Gathering ') + named(key) + bar(0, 1) // M2 hook
   el.style.display = 'block'
   $('#notice').style.opacity = 0
   sound([330, 247])
@@ -2029,7 +2012,7 @@ function useItem(k) {
       if (has(s, cost) && level(s.xp[job]) >= lv) return travel(sites[source(out)], out)
       const next = nextSupply(s, { [out]: (s.bag[out] || 0) + 1 })
       if (next) {
-        notify('For ' + items[out][0] + ' · ' + items[next[1]][0])
+        notify('For ' + named(out) + ' · ' + items[next[1]][0]) // M2 hook
         return travel(sites[next[0]], next[1])
       }
     }
@@ -2143,7 +2126,7 @@ function act(value) {
               Brawling: btn('Find rivals', 'danger'),
               Oratory: go('board'),
               Missile: go('ludus'), // M1 hook: the new skills
-              Metalwork: go('kiln'),
+              Metalwork: go('forge'), // M2 hook: the Velabrum forge
               Athletics: go('ludus'),
             }[k] || btn('Journal', 'journal')),
         ),
@@ -2266,7 +2249,7 @@ function act(value) {
   }
   if (a === 'buyKit') {
     const price = equipment[k].cost
-    if (!price || s.kit.owned.includes(k) || page !== 'titus' || s.gold < price) return
+    if (!price || s.kit.owned.includes(k) || page !== 'titus' || s.gold < price || !onSale(s, k)) return // M2 hook: tier rule
     s.gold -= price
     s.kit.owned.push(k)
     save()
@@ -2389,7 +2372,7 @@ function act(value) {
     case 'buy': {
       if (!nearby) return
       if (!nearby.item) {
-        if (!change(() => visitHome(s, nearby.name)))
+        if (!change(() => visitHome(s, nearby.name, shops.indexOf(nearby)))) // M2 hook: each Insula rests 2 min
           notify(
             nearby.name === 'Tavern'
               ? 'Bring ' + coins(retail(s, 'stew'))
@@ -2512,7 +2495,20 @@ function act(value) {
       }
       break
     case 'gather':
+      if (level(s.xp.Harvest) < (NODES[person.job]?.[0] || 1)) break // M2 hook: node level
       startWork(person, person.job)
+      break
+    case 'mend': // M2 hook: mend a dented piece at the forge
+      if (change(() => mend(s, k))) talk(person)
+      break
+    case 'smith': // M2 hook: Titus's smith mends a dented piece for a fee
+      if (s.kit.dents?.includes(k) && pay(s, -smithFee(k))) {
+        undent(s.kit, k)
+        save()
+        hud()
+        notify(equipment[k].name + ' mended by Titus’s smith')
+        talk(person)
+      }
       break
     case 'craft':
       startWork(person, k)
@@ -2904,7 +2900,7 @@ function steer(dt) {
   // The stick walks slower for a light push and runs when pushed to the rim.
   steerRun = keys ? held.has('shift') : reading.running
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
-  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? 1 : 0.5 * pace)
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) // M2 hook: stamina
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   const q = step(p, dir, steerSpeed * dt, open)
   if (q) Object.assign(p, q)
@@ -3050,7 +3046,7 @@ function strideDistance(dt) {
   const cruise =
     (1 + 0.48 * Math.min(1, left / 100)) *
     (s.gear.includes('sandals') ? 12.6 : 9.5) *
-    (s.running ? 1 : 0.48)
+    (s.running ? sk.pace() : 0.48) // M2 hook: stamina
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
 }
@@ -3084,6 +3080,11 @@ function loop(t) {
   frame()
   if (!page) {
     let remaining = steering ? 0 : strideDistance(dt)
+    if (path[0]?.via) {
+      // M2 hook: an Athletics crossing (or the course's swim): the traversal carries Lucius to its far end.
+      remaining = 0
+      if (sk.traverse(path, dt) && !path.length) arrive()
+    }
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -3097,7 +3098,8 @@ function loop(t) {
       }
     }
     if (!path.length && pending) arrive()
-    m1.frame(dt, steering ? steerRun : s.running) // M1 hook: Athletics XP and reach steps
+    m1.frame(dt, sk.running(steering ? steerRun : s.running)) // M1 hook: Athletics XP and reach steps (M2: a tired jog is no run)
+    sk.frame(dt, !!path.length || steering, steering ? steerRun : s.running) // M2 hook: stamina, courses, shrines, prompts
     ink.lessonStart() // M1 hook: the walk lesson's line after the rent
     if (duel.active()) duel.update(dt, path.length)
     patrol.update(dt)
@@ -3110,7 +3112,7 @@ function loop(t) {
         change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
         if (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1])) { // M1 hook: Metalwork at the kiln
           repeat = n
-          $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + items[n.key][0]
+          $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + named(n.key) // M2 hook
           $('#repeat').hidden = false
         }
       }

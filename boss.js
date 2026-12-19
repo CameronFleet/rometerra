@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { forgeGiant, forgeFloor } from './art.js'
-import { arena, bounty, cacus, localCacus } from './boss-data.js'
+import { arena, bounty, cacus, localCacus, moveKinds } from './boss-data.js'
 import { inShape, KINDS } from './foes.js'
 import { equipment } from './kit.js'
 import { distance } from './world.js'
 import { fighter, strike, hitSkill } from './brawl.js'
 import { elevation } from './geography.js'
+import { watch as watchVow, vows } from './vows.js' // M2: vows against Cacus
+import { TUNE } from './tuning.js'
 
 // Build on first sight. The floor of the clearing is flat. Positive angles run
 // from south towards east, exactly as in the server's inShape().
@@ -126,7 +128,7 @@ function stage(scene) {
   return { root, giant, sparks, wave, warn, clear, boom, frame }
 }
 
-export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, sound }) {
+export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, sound, skills = null }) {
   const card = document.createElement('button')
   card.id = 'cacus'
   card.hidden = true
@@ -141,14 +143,36 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     prize,
     victoryUntil = 0
   const now = () => performance.now()
+  // M2: the fight's vow watcher, from the first blow until he falls or Lucius leaves. Its
+  // obligations are watched online and offline; its protection only offline (online the
+  // server rolls the damage).
+  let vw = null,
+    dodging = null
+  const secs = () => now() / 1000
+  function vowStart() {
+    if (vw && !vw.over) return
+    vw = watchVow(s, {
+      now: secs(),
+      ring: TUNE.vows.ring.cacus,
+      centre: arena,
+      weapon: s.kit.weapon,
+      onBreak: (id) => (notify(vows[id].name + ' broken · the protection lapses', 3000), save()),
+    })
+  }
+  function vowEnd(won) {
+    if (vw && !vw.over) vw.end(won)
+    vw = null
+  }
   // Online the server runs Cacus; offline (or with no server at all) the same fight runs here, alone.
   const local = localCacus({
     where: () => p,
     strike(a, d, random) {
       const roll = {}
-      const dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, random, roll)
+      const acc = Math.round(a.acc * (vw && !vw.over ? vw.mods().accuracy : 1))
+      const dmg = strike({ accuracy: acc, hit: a.hit }, { defence: d.def }, random, roll)
       return { dmg, kind: Math.max(0, KINDS.indexOf(roll.kind)) }
     },
+    scale: (tele, d) => (vw && !vw.over ? vw.hurt(d, moveKinds[tele.n] || 'close') : d),
   })
   const link = () => (mp.online ? mp : local)
   // Listen to both; only the one in charge right now counts.
@@ -162,6 +186,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
       art.clear()
     }
     if (foe) patrol.endBoss(foe)
+    vowEnd(false)
     document.body.classList.remove('inPit')
     foe = info = tele = altar = null
     card.hidden = true
@@ -214,15 +239,23 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
   on('tele', (m) => {
     if (m.k !== foe?.id) return
     tele = { ...m, start: now() }
+    // M2: an attack begins: Jupiter wants Lucius to have struck first; a dodge out of it costs stamina.
+    if (vw && !vw.over) vw.foeStrike(secs())
+    dodging = inShape(tele, p.x, p.z) ? tele.id : null
     art.warn(m)
     if (distance(p, arena) < 20) sound([130, 98, 65])
   })
   on('boom', (m) => {
     if (!tele || tele.id !== m.id) return
     art.boom(tele)
+    const was = tele
     tele = null
+    dodging = null
     if (distance(p, arena) > 22) return
     sound('hit')
+    // M2: a fire attack that lands may knock Vesta's lamp out.
+    if (m.hit.includes(link().me.id) && moveKinds[was.n] === 'fire' && vw && !vw.over && vw.fire(secs()))
+      notify('Your lamp is out · relight it at the altar', 3000)
     if (m.hit.includes(link().me.id) && !document.body.classList.contains('still'))
       document
         .querySelector('#world')
@@ -235,6 +268,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     for (const [id, from, , dmg, kind] of m.l)
       if (id === foe?.id) {
         const mine = from === link().me.id
+        if (mine && vw && !vw.over) vw.heroStrike(secs(), { missile: !!equipment[s.kit.weapon]?.missile, landed: dmg > 0 })
         if (mine) {
           s.xp[hitSkill(s)] += dmg * 2
           save()
@@ -249,6 +283,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
   })
   on('kill', (m) => {
     if (m.loot !== 'boss-cacus') return
+    vowEnd(true)
     const { gold, item } = bounty(m.seed)
     s.gold += gold
     // A repeat drop is worth 5 denarii, like a duplicate purse item.
@@ -292,6 +327,21 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     if (!foe && !altar) return
     const d = distance(p, arena),
       time = now()
+    // M2: the vow watcher runs from his first engagement until he falls or Lucius walks off.
+    if (foe && patrol.target === foe) vowStart()
+    if (vw && !vw.over) {
+      if (!foe || d > 36) vowEnd(false)
+      else {
+        vw.move(time / 1000, p)
+        vw.weapon(time / 1000, s.kit.weapon)
+        vw.tick(time / 1000)
+      }
+    }
+    // M2: stepping out of a telegraph he stood in is a dodge (stamina).
+    if (tele && dodging === tele.id && !inShape(tele, p.x, p.z)) {
+      dodging = null
+      skills?.dodge?.()
+    }
     card.hidden = d > 36
     document.body.classList.toggle('inPit', d < 16)
     if (!art && d < 100) art = stage(view.scene)

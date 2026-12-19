@@ -37,9 +37,12 @@ runner stage `quests-view.js` and the CSS in `quests.css`. Tests: `tests/m1-core
     the oven), offered at any AEDES temple (`visitHome(s, 'Temple')`).
   - **Athletics**: 1 XP per 25 m run on foot, at most 12 XP a minute (`training.js`, called from the
     main loop through the stage's `frame`).
-  - **Metalwork (placeholder)**: `rivets` (Bronze rivets) from 2 `scrap` (Scrap bronze, sold by Titus)
-    and 1 clay, made at the Subura kiln (`recipes.Metalwork`, `workshop.Metalwork = 'kiln'`). Sells
-    for 7 d. Replace when the forges arrive.
+  - **Metalwork (M2-W4)**: the Velabrum forge (`sites.forge`, `workshop.Metalwork = 'forge'`). All
+    crafting numbers live in `ladders.js` (M2-W1's tables): `LADDERS` ([level, inputs, XP, seconds,
+    first-make XP]), `NODES` (gathering), `IMPORTS`, `SALE`, `SELL` (Titus's 20-an-hour cap, the Domus
+    and Insula rests), `USES` (hooks: lantern light, antidote cures, ration stamina, mould hint,
+    savillum double offering), dents (`dent`, `mend`, `smithFee`). Saves: optional `made`, `sales`,
+    `kit.dents`, `kit.under`.
 - Locked skills show greyed in Skills with where they are learned (`gates.js lockedSkills`).
 - The test skill editor clamps to 1–60.
 
@@ -344,3 +347,17 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
   moves back; the Morning Call card opens with the recollection frame; the resume card and the Journal say
   *New story · Ink and Wax*.
 - Step `grant: { asses }` pays coin (Aquila's two sesterces = 8 asses, with a toast line `step.paid`).
+
+## M2 (W3): Athletics, Pietas training, vows complete
+
+| File | What |
+|---|---|
+| `tuning.js` | `TUNE`: every Athletics/Pietas number (W1's "Numbers for M2"), stamina, vow obligations. |
+| `stamina.js` | `createStamina`, `stepStamina`, `dodge`, `pace` (tired jog 0.72), `runningNow`. Never blocks walking. |
+| `courses.js` | Circus lap (unlock key `athletics-laps`, W7 grants it in 3.1) and Campus course (Athletics 10): `start`, `step`, `finish`, `courseXp`, `best`. Bests in `s.athletics.best`. |
+| `shortcuts.js` | The seven shortcuts (ids as `docs/progression/shortcuts.csv`, words from `text-ink2.js`), `open`, `missing`, `requirement`, `plan` (the walk planner), `crossingXp` (first 10 x level, then 8; `s.athletics.crossed`), `lift`, `along`. |
+| `pietas.js` | Six Subura compita + two more (`crossroads`), `offer` (5 s rite in the view, then the shrine rests 60 s; `s.pietas.rested`), daily Favour, temple rites (`temples`, `riteStart`, `riteDone`, `riteXp`, festivals of the story calendar). |
+| `vows.js` | Adds `arenaShrines` (Cacus altar, the pits, Lacus Curtius), `teachers` (unlock keys `vow-mars`, `vow-apollo`, `vow-vesta`), `teach`, `change`, `cost` (Favour 25: 1 d off), `watch(s, ctx)` (a fight's watcher: `hurt`, `heroStrike`, `foeStrike`, `move`, `weapon`, `fire`, `relight`, `tick`, `change`, `end`), `current()`, `hooks.shrine`. |
+| `skills-view.js` | The stage: stamina bar, vow and course chips, action prompt, map pins (filters `shortcut`, `training`), traversal, courses, shrines. `window.__skills` for playtests. |
+
+Vows are watched in field.js (local rivals), street-view.js / brawl.js (the Feud brawls), boss.js (Cacus; protection offline only, the server rolls online damage) and lemures-view.js (the arena altar, `fight.vow(id)`). Save keys `athletics` and `pietas` are optional (save-v3.js `m2Keys`).

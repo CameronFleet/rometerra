@@ -4,7 +4,10 @@ import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
 import { strike, swing, inReach, fighter, interval, gangs, approach, hitSkill } from './brawl.js'
 import { drop, collect, equipment, lootNames } from './kit.js'
+import { dent } from './ladders.js' // M2: dents
 import { foeId, keyOf, statsOf, seeded, KINDS } from './foes.js'
+import { watch as watchVow, vows } from './vows.js' // M2: vows in local rival fights
+import { TUNE } from './tuning.js'
 
 export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display, won, net, idle }) {
   const layer = document.createElement('div')
@@ -17,6 +20,34 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   })
   const hero = labels.at(-1)
   let battle = null
+  // M2: the local fight's vow watcher (protection, obligations, lapse). Online rivals are the server's.
+  let vw = null
+  const secs = () => performance.now() / 1000
+  function vowSync() {
+    const local = battle && !battle.shared ? battle : null
+    if (vw && vw.battle !== local) {
+      // Gone without a win or a fall: he broke away, out of the fighting ring.
+      vw.event({ type: 'retreat', t: secs() })
+      vw.end(false)
+      vw = null
+    }
+    if (local && !vw) {
+      vw = watchVow(s, {
+        now: secs(),
+        ring: TUNE.vows.ring.field,
+        centre: { x: p.x, z: p.z },
+        weapon: s.kit.weapon,
+        onBreak: (id) => (notify(vows[id].name + ' broken · the protection lapses', 3000), save()),
+      })
+      vw.battle = local
+    }
+    if (vw) {
+      const t = secs()
+      vw.move(t, p)
+      vw.weapon(t, s.kit.weapon)
+      vw.tick(t)
+    }
+  }
   const impacts = new Map()
   const loot = (e) => s.kit.fallen[e.key]
   // ---- Round 13: shared rivals. Online, the server owns each rival (health, where it stands, whom it fights,
@@ -186,7 +217,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       const k = keyOf(m.k)
       battle = null
       health = null
-      notify('Driven back · Train or change equipment')
+      const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
       const z = zones[Math.floor((k >= 0 ? k : 0) / 2)]
       if (k >= 0 && z) travel({ x: z.x, z: z.z + 8 })
     })
@@ -257,6 +289,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   }
   function update(dt) {
     if (net) tellStats()
+    vowSync()
     if (!battle || battle.shared) return
     const b = battle
     b.clock += dt
@@ -269,10 +302,13 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   function blow(b, attack) {
     const target = attack ? b.foe : b
     const roll = {}
-    const dmg = Math.min(
-      target.hp,
-      attack ? swing(s, fighter(s), b.foe, Math.random, roll) : strike(b.foe, b.you, Math.random, roll),
-    )
+    const w = vw?.battle === b ? vw : null // M2: the vow's accuracy, protection and obligations
+    const hero = fighter(s)
+    if (w) hero.accuracy = Math.round(hero.accuracy * w.mods().accuracy)
+    if (w && !attack) w.foeStrike(secs())
+    let dmg = Math.min(target.hp, attack ? swing(s, hero, b.foe, Math.random, roll) : strike(b.foe, b.you, Math.random, roll))
+    if (w && !attack) dmg = Math.min(target.hp, w.hurt(dmg, 'close'))
+    if (w && attack) w.heroStrike(secs(), { missile: !!equipment[s.kit.weapon]?.missile, landed: dmg > 0 })
     target.hp -= dmg
     const delay = view.punch(b.e.key, attack, dmg, !target.hp)
     const tag = splat(layer, attack ? b.e.key : -1, dmg, roll.kind, delay)
@@ -281,6 +317,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     setTimeout(() => sound(dmg ? 'hit' : 'miss'), delay)
     if (attack) s.xp[hitSkill(s)] += dmg * 2
     if (!b.foe.hp) {
+      if (w) (w.end(true), (vw = null))
       drop(s.kit, b.e)
       if (b.e.level <= 2) won()
       // Commit the drop immediately for save safety, but reveal it when
@@ -294,7 +331,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       }, delay)
       battle = null
     } else if (!b.hp) {
-      notify('Driven back · Train or change equipment')
+      if (w) (w.end(false), (vw = null))
+      const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
       battle = null
       travel({ x: zones[Math.floor(b.e.key / 2)].x, z: zones[Math.floor(b.e.key / 2)].z + 8 })
     }
@@ -477,7 +516,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     bossDown() {
       if (!battle?.e?.boss) return
       battle = null
-      notify('Driven back · Train or change equipment')
+      const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
     },
     endBoss(e) {
       if (battle?.e === e) battle = null

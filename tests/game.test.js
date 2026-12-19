@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { nodes, walkable, route, distance, reach } from '../world.js'
 import { fresh, craft, finish, gather, restore, trade, story, task } from '../game.js'
+import { xpFor } from '../xp.js'
 test('every pair of destinations connects without clipping corners', () => {
   for (const a of nodes)
     for (const b of nodes) {
@@ -30,7 +31,7 @@ for (const ending of ['flavia', 'rufus'])
     }
     gather(s, 'clay')
     gather(s, 'olives')
-    assert.equal(craft(s, 'Pottery', 'lamp'), false)
+    assert.equal(craft(s, 'Pottery', 'vase'), false) // M2: vases are Pottery 5; the lamp stays at 1
     assert.ok(craft(s, 'Pottery', 'tablet'))
     give('gaius')
     gather(s, 'clay')
@@ -67,6 +68,9 @@ test('speakers can be approached at all orbit angles', () => {
 test('a working citizen can learn all recipes, complete both errands and cycle the board', () => {
   const s = fresh()
   for (const k of ['water', 'grain', 'olives', 'clay', 'fish']) for (let i = 0; i < 12; i++) gather(s, k)
+  // M2: the ladders put stew and vases at 5 and feasts at 10 (ladders.js): train there first.
+  s.xp.Cooking = xpFor(10)
+  s.xp.Pottery = xpFor(5)
   for (const [job, items] of Object.entries({
     Cooking: ['bread', 'bread', 'bread', 'stew', 'stew', 'stew', 'stew', 'feast'],
     Pottery: ['tablet', 'tablet', 'lamp', 'lamp', 'lamp', 'vase'],

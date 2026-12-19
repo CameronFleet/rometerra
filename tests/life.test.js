@@ -59,5 +59,6 @@ test('the mantle earns a premium on crafted goods only', () => {
   assert.ok(trade(s, 'clay'))
   assert.equal(s.asses, 2)
   assert.ok(trade(s, 'lamp'))
-  assert.equal(s.gold, 17)
+  // M2 (M2-W1 sale table): a lamp sells for 12 asses, plus the mantle's denarius.
+  assert.deepEqual([s.gold, s.asses], [1, 14])
 })

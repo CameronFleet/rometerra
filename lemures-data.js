@@ -590,6 +590,12 @@ export function localLemures({
     begin,
     send,
     tick,
+    // M2: a new vow made at the arena shrine mid-fight (vows.js change() has paid for it).
+    vow(id) {
+      if (!state || state.over) return false
+      Object.assign(state, { vow: id, lapsed: false, exchange: null })
+      return true
+    },
     get state() {
       return state
     },

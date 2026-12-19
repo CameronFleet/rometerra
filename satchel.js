@@ -9,7 +9,7 @@ export const stackable = (k) => !equipment[k] && !upgrades[k] && !['kit', 'vase'
 export const title = (k) => items[k]?.[0] || upgrades[k]?.[0] || equipment[k]?.name || 'Coin purse'
 export const glyph = (k) =>
   icon(
-    ['pilum', 'hasta', 'sling', 'cingulum', 'pugio', 'trident'].includes(k)
+    ['pilum', 'hasta', 'sling', 'cingulum', 'pugio', 'trident', 'gladius', 'scutum', 'mail', 'coolus', 'subarmalis', 'padded'].includes(k) // M2: tier art
       ? k
       : k === 'coin'
         ? 'coin'
@@ -137,6 +137,18 @@ export function doll(s, f, btn) {
         )
       })
       .join('') +
+    // M2: the padded subarmalis under the body armour, once Lucius has one.
+    (s.kit.under || carried(s.kit).some((k) => equipment[k].slot === 'under')
+      ? '<button data-act="slot under" class="under ' +
+        (s.kit.under ? 'worn' : '') +
+        '">' +
+        icon(s.kit.under || 'subarmalis') +
+        '<small>' +
+        slots.under +
+        '</small><span>' +
+        (s.kit.under ? title(s.kit.under) : 'Empty') +
+        '</span></button>'
+      : '') +
     '</div>' +
     warnings(s)
       .map((w) => '<small class="gearWarn">Above your level · ' + w + '</small>')
