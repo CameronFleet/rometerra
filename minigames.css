@@ -1,0 +1,76 @@
+/* Round 13: street-event mini-games in the context panel. Prefix: mg. */
+#veil.context section.mgPanel {
+  max-height: min(62dvh, 540px);
+}
+.mgPanel .mgStage {
+  margin: 4px 0 2px;
+}
+.mgHud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.mgHud b {
+  white-space: nowrap;
+}
+.mgTimer {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #ffffff1f;
+  overflow: hidden;
+}
+.mgTimer i {
+  display: block;
+  height: 100%;
+  background: var(--mint, #8fd0c0);
+}
+.mgTimer i.low {
+  background: #d4573b;
+}
+.mgCanvas {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.mgNote {
+  min-height: 1.4em;
+  margin-top: 6px !important;
+  font-size: 13px;
+  color: #c9d4d9;
+  text-align: center;
+}
+.mgGoal {
+  margin: 6px 0 !important;
+  font-weight: 600;
+  color: #f1d48b;
+}
+.mgFact {
+  display: block;
+  margin-top: 6px;
+  color: #b9c6cc;
+}
+.mgFact cite {
+  font-style: normal;
+  opacity: 0.75;
+}
+body[data-size='L'] :is(.mgHud, .mgNote) {
+  font-size: 16px;
+}
+body[data-size='S'] :is(.mgHud, .mgNote) {
+  font-size: 12px;
+}
+.mgList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+body.desk #veil.context section.mgPanel {
+  max-height: min(calc(var(--vh) * 0.72 / var(--ui)), 620px);
+}
