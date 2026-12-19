@@ -28,6 +28,7 @@
     "armoury": "node tests/armoury.js",
     "round11-before": "node tests/round11-before.js",
     "round11": "node tests/round11.js",
+    "round14-map": "node tests/round14-map.js",
     "round10": "node tests/round10.js",
     "minimap": "node tests/minimap-zoom.js",
     "round12": "node tests/round12.js",

@@ -1141,6 +1141,19 @@ function mountMap() {
   mapSync()
 }
 function mapAct(a, k) {
+  // Round 14: Quests → "On the map" opens the map on that quest's pin (Decimus, else the drill ground).
+  if (a === 'questmap') {
+    if (page !== 'Map') menu('Map')
+    const list = cityMap?.list || []
+    const e = list.find((q) => q.n?.id === 'soldier' && q.f === 'quest') || list.find((q) => q.key === 'drill')
+    if (e) {
+      mapOn.add(e.f)
+      cityMap.focus(e.key)
+      mapCard(e)
+      mapSync()
+    }
+    return true
+  }
   if (!cityMap) return false
   if (a === 'filter') {
     if (mapOn.has(k)) mapOn.delete(k)

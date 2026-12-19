@@ -4,6 +4,7 @@ import { mission } from './chronicle.js'
 import { available, jobs } from './jobs.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
 import { shrines } from './monuments.js'
+import { legionDone, questName, contact } from './legion.js'
 import {
   regions,
   servian,
@@ -378,6 +379,8 @@ function badgeShape(c, u, v, r, job) {
   c.fill()
   c.restore()
 }
+// Round 14: the open field of the Campus Martius where the legion drill is held (Decimus stands at its edge).
+export const drillGround = { x: -222, z: -580 }
 // Story openings still waiting for Lucius (the gold diamonds).
 export const storyStarts = (state) =>
   new Set(
@@ -388,6 +391,7 @@ export const storyStarts = (state) =>
       !state.side?.nia && 'nia',
       !state.watch?.index && mission(state)?.site,
       !state.bath?.step && 'baths',
+      !legionDone(state) && contact, // Round 14: Decimus starts The Muster Line
     ].filter(Boolean),
   )
 // Dots use live positions rather than replaying the crowd's wander paths.
@@ -720,6 +724,14 @@ export const lodTier = (ratio) => (ratio >= 3.2 ? 2 : ratio >= 1.6 ? 1 : 0)
 // The zoom ratio a tier first appears at (for "zoom to it").
 export const tierZoom = [1, 1.9, 3.8]
 
+// Round 14: the map opens at street level on Lucius: about this many metres across the shorter side of the
+// chart (a few blocks, people and shops showing), never closer than the people tier.
+export const streetSpan = 450
+export function openView(w, h, p, box = cityBox) {
+  const fit = fitScale(w, h, box)
+  const scale = Math.max(Math.min(w, h) / streetSpan, fit * tierZoom[1] * 1.15)
+  return clampView({ x: p.x, z: p.z, scale }, w, h, { min: fit * 0.8, max: Math.max(fit * 16, scale) , box })
+}
 // The populated city (regions and the Aurelian circuit), used to frame it.
 export const cityBox = (() => {
   const pts = [...regions.flatMap((r) => r.outline), ...walls.flat()]
@@ -810,8 +822,14 @@ export function catalogue({ state, goal, others = [], extras = mapExtras } = {})
       if (!n || seen.has(id)) continue
       seen.add(id)
       const tale = sideIds.indexOf(id)
-      add({ key: 'story:' + id, f: 'quest', kind: 'story', name: n.name, sub: 'Story', x: n.x, z: n.z, tier: 0, pri: 1, n: tale >= 0 ? { ...n, tale } : n, act: tale >= 0 ? 'walk story' + tale : 'go ' + id })
+      // Round 14: Decimus's pin tracks The Muster Line and walks there (the gold arrow follows it).
+      if (id === contact) add({ key: 'story:' + id, f: 'quest', kind: 'story', name: n.name + ' · ' + questName, sub: 'Quest · start the legion drill', x: n.x, z: n.z, tier: 0, pri: 1, n, act: 'walk legion' })
+      else add({ key: 'story:' + id, f: 'quest', kind: 'story', name: n.name, sub: 'Story', x: n.x, z: n.z, tier: 0, pri: 1, n: tale >= 0 ? { ...n, tale } : n, act: tale >= 0 ? 'walk story' + tale : 'go ' + id })
     }
+    // Round 14: the drill ground on the Campus Martius, where Decimus musters the line. A quest pin until the drill
+    // is won, then a landmark (the drill can be replayed).
+    const done = legionDone(state)
+    add({ key: 'drill', f: done ? 'landmark' : 'quest', kind: done ? 'land' : 'drill', name: 'Drill ground', sub: done ? 'Campus Martius · replay the drill with Decimus' : questName + ' · Campus Martius', ...drillGround, tier: done ? 1 : 0, pri: done ? 6 : 1, n: { ...drillGround, name: 'Drill ground' }, act: done ? 'waypoint' : 'walk legion' })
     for (const id in jobs)
       if (sites[id] && !seen.has(id) && available(state, id)) {
         seen.add(id)
@@ -919,7 +937,7 @@ function marker(c, e, x, y, d, selected) {
     return { x, y, r }
   }
   // Teardrop pins: the tip sits on the place, the head carries the icon.
-  pin(c, x, y, r, e.kind === 'goal' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
+  pin(c, x, y, r, e.kind === 'goal' || e.kind === 'drill' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
   return { x, y: y - (22 * r) / 16, tip: y, r }
 }
 function goalRing(c, x, y, d) {
@@ -1032,26 +1050,7 @@ export function drawCity(el, m, { list, on, selected, ground, p, angle = 0, path
     c.arc(a, bb, 30 * d, 0, Math.PI * 2)
     c.stroke()
   }
-  // You: the heading arrow.
-  if (p) {
-    const [a, bb] = project(p)
-    c.save()
-    c.translate(a, bb)
-    c.rotate(-angle)
-    const r = 13 * d
-    c.beginPath()
-    c.moveTo(0, -1.45 * r)
-    c.lineTo(r, r)
-    c.lineTo(0, 0.62 * r)
-    c.lineTo(-r, r)
-    c.closePath()
-    c.strokeStyle = '#fff8da'
-    c.lineWidth = 4 * d
-    c.stroke()
-    c.fillStyle = '#292943'
-    c.fill()
-    c.restore()
-  }
+  // You: drawn by cityChart as a DOM marker above everything (see #mapMe); only its space is kept clear here.
   // Labels: greedy, so overlapping ones give way by priority.
   const font = (e) => (e.tier === 0 ? '700 ' : '600 ') + (e.f === 'region' ? 13 : 12) * d + 'px system-ui, sans-serif'
   const items = [
@@ -1083,7 +1082,7 @@ export function drawCity(el, m, { list, on, selected, ground, p, angle = 0, path
   const wanted = labels.filter((l) => l.e === selected || l.e.tier < 2 || ratio > 7.5)
   // Pins (and the arrow) are obstacles too, so names never cover a marker.
   const blocks = pins.map((q) => ({ x: q.x - q.r * 0.8, y: q.y - q.r * 0.8, w: q.r * 1.6, h: q.r * 1.6 }))
-  if (p) blocks.push({ x: project(p)[0] - 14 * d, y: project(p)[1] - 19 * d, w: 28 * d, h: 34 * d })
+  if (p) blocks.push({ x: project(p)[0] - 24 * d, y: project(p)[1] - 24 * d, w: 48 * d, h: 58 * d })
   const placed = placeLabels(wanted, blocks, { x: 0, y: 0, w: W, h: H })
   c.textBaseline = 'middle'
   c.textAlign = 'left'
@@ -1115,11 +1114,28 @@ export function cityPick(drawn, m, x, y, reach) {
 }
 
 // ---- Controller --------------------------------------------------------------
-// The view is remembered for the session, so reopening the map keeps your place.
-let remembered = null
 const still = () => globalThis.document?.body.classList.contains('still')
 export function cityChart(el, { data, pick, filtersOn }) {
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
+  // Round 14: "you are here" is a DOM marker over the canvas, so it sits above every pin and label and can pulse
+  // with CSS (no redraws): a big pulsing ring, a dark-and-white rimmed disc and a heading arrow.
+  const you = el.parentElement ? document.createElement('div') : null
+  if (you) {
+    you.id = 'mapMe'
+    you.setAttribute('aria-hidden', 'true')
+    you.innerHTML = '<i class="pulse"></i><i class="pulse two"></i><b class="arrow"><svg viewBox="-20 -24 40 44"><path d="M0-20 15 15 0 7-15 15Z"/></svg></b><span>You</span>'
+    el.parentElement.append(you)
+  }
+  function placeYou(p, angle) {
+    if (!you) return
+    if (!p) return void (you.hidden = true)
+    const k = el.clientWidth / el.width || 1 / dpr
+    const a = (m.hw + (p.x - m.x) * m.scale) * k,
+      b = (m.hh + (p.z - m.z) * m.scale) * k
+    you.hidden = a < -40 || b < -40 || a > el.clientWidth + 40 || b > el.clientHeight + 40
+    you.style.transform = 'translate(' + a.toFixed(1) + 'px,' + b.toFixed(1) + 'px)'
+    you.style.setProperty('--turn', (-angle).toFixed(3) + 'rad')
+  }
   let m = { x: 0, z: 0, scale: 1, hw: 1, hh: 1 },
     list = [],
     selected = null,
@@ -1141,8 +1157,20 @@ export function cityChart(el, { data, pick, filtersOn }) {
     el.height = h
     m.hw = w / 2
     m.hh = h / 2
+    if (!opened && typeof data === 'function') opening()
     settle()
     redraw()
+  }
+  // Round 14: open at street level, centred on Lucius (the whole city is one tap away on ⌂, or pinch out).
+  // Until the chart has its real size (layout can come a frame later), keep re-opening there.
+  let opened = false
+  function opening() {
+    const me0 = data().p
+    opened = el.clientWidth > 40 && el.clientHeight > 40
+    if (me0 && Number.isFinite(me0.x)) {
+      m = { ...m, ...openView(W(), H(), me0) }
+      settle()
+    } else frameCity()
   }
   function frameCity() {
     const [x0, x1, z0, z1] = cityBox
@@ -1163,6 +1191,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
       dpr,
       ratio: m.scale / fit(),
     })
+    placeYou(d.p, d.angle || 0)
     el.pins = drawn.pins
     el.mapView = m
     el.dataset.tier = lodTier(m.scale / fit())
@@ -1357,21 +1386,8 @@ export function cityChart(el, { data, pick, filtersOn }) {
   }
   const ro = globalThis.ResizeObserver ? new ResizeObserver(size) : null
   ro?.observe(el)
-  // Start where we left off (or framing the city).
   size()
-  if (remembered) {
-    m = { ...m, x: remembered.x, z: remembered.z, scale: remembered.css * dpr }
-    settle()
-  } else {
-    frameCity()
-    // Portrait phones: open a little closer, around Lucius, rather than a
-    // thin strip of city between two green bands.
-    const me = data().p
-    if (H() > W() * 1.3 && me) {
-      m = { ...m, x: (m.x + me.x) / 2, z: (m.z + me.z) / 2, scale: fit() * 1.45 }
-      settle()
-    }
-  }
+  if (!opened) opening()
   refresh()
   render()
   return {
@@ -1413,7 +1429,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
     // Refresh when other players, events or Lucius move (called a few times a second).
     live() {
       const d = data()
-      const h = [Math.round(d.p.x), Math.round(d.p.z), (d.others || []).map((o) => Math.round(o.x) + ',' + Math.round(o.z)).join(';'), mapExtras.map((o) => o.type + o.x + ',' + o.z).join(';')].join('|')
+      const h = [Math.round(d.p.x), Math.round(d.p.z), Math.round((d.angle || 0) * 8), (d.others || []).map((o) => Math.round(o.x) + ',' + Math.round(o.z)).join(';'), mapExtras.map((o) => o.type + o.x + ',' + o.z).join(';')].join('|')
       if (h !== liveHash) {
         if (liveHash) refresh()
         liveHash = h
@@ -1424,7 +1440,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
       cancelAnimationFrame(frame)
       ro?.disconnect()
       el.removeEventListener('wheel', wheel)
-      remembered = { x: m.x, z: m.z, css: m.scale / dpr }
+      you?.remove()
     },
   }
 }
