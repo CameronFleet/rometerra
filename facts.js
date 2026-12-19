@@ -294,6 +294,115 @@ export const facts = {
     'Outside the Esquiline gate lay the puticuli, old pits where the poor were thrown. How long they stayed in use is uncertain.',
     'Varro, On the Latin Language 5.25. Horace, Satires 1.8. J. Bodel, Dealing with the Dead, in Death and Disease in the Ancient City (2000).',
   ],
+  // M2 (quests/text-ink2.js)
+  formiae: [
+    'Cicero left Rome about 18 January and spent much of the following weeks at his villa at Formiae, on the Appian Way, and travelling to Capua.',
+    'Cicero, Letters to Atticus 7.10–7.20 and 8.1–8.3. D. R. Shackleton Bailey, Cicero’s Letters to Atticus, vol. 4 (1968).',
+  ],
+  forumAppii: [
+    'Travellers on the Appian Way could cross the Pomptine marshes by a canal from Forum Appii, on a barge towed by a mule.',
+    'Strabo 5.3.6. Horace, Satires 1.5.3–24 (a journey of 37 BC).',
+  ],
+  balbus: [
+    'Caesar’s agent Lucius Cornelius Balbus wrote to Cicero in these weeks, on Caesar’s behalf, to keep him from joining Pompey.',
+    'Cicero, Letters to Atticus 8.15A, 9.7A and 9.7B. Shackleton Bailey, Cicero’s Letters to Atticus, vol. 4 (1968).',
+  ],
+  greek: [
+    'Cicero often slipped into Greek when writing to Atticus and said he would write in veiled terms. In March 49 he sent him a list of political questions in Greek.',
+    'Cicero, Letters to Atticus 2.19.5, 2.20.3 and 9.4.',
+  ],
+  cipher: [
+    'Suetonius says Caesar wrote confidential letters in cipher, changing the order of the letters: the fourth letter, D, stood for A, and so on.',
+    'Suetonius, Julius 56.6. Gellius, Attic Nights 17.9.1–5.',
+  ],
+  camenae: [
+    'The Vestals used water from the spring of the Camenae, outside the Porta Capena, to sprinkle and purify the temple of Vesta.',
+    'Plutarch, Numa 13.2. Platner and Ashby, A Topographical Dictionary of Ancient Rome (1929), Camenae.',
+  ],
+  futtile: [
+    'A late commentator says the water for Vesta must not be set on the ground, so it was carried in a vessel with a narrow foot that could not stand.',
+    'Servius on Virgil, Aeneid 11.339 (4th–5th century AD, so late evidence).',
+  ],
+  egeria: [
+    'King Numa was said to meet the nymph Egeria in the grove of the Camenae by the Porta Capena, and to have his laws from her.',
+    'Livy 1.19.5 and 1.21.3. Plutarch, Numa 4 and 13.',
+  ],
+  mola: [
+    'The three eldest Vestals gathered the spelt in May, roasted and ground it, and made the salted meal for the Lupercalia, the Vestalia and the Ides of September.',
+    'Servius on Virgil, Eclogues 8.82. Festus, under muries. M. Beard, J. North and S. Price, Religions of Rome (1998).',
+  ],
+  lectica: [
+    'A rich Roman went about in a litter carried by six or eight bearers. Catullus’s speaker pretends to own eight and is caught out.',
+    'Catullus 10.14–27. Cicero, Against Verres 2.5.27. Juvenal 1.64 is later.',
+  ],
+  cibaria: [
+    'Cato allows a slave doing field work four modii of wheat a month in winter and four and a half in summer.',
+    'Cato, On Agriculture 56. K. R. Bradley, Slavery and Society at Rome (1994).',
+  ],
+  peculium: [
+    'Enslaved people could manage a fund their owner allowed them, the peculium, and some used it to buy their freedom.',
+    'Digest 15.1 (Ulpian). K. R. Bradley, Slavery and Society at Rome (1994).',
+  ],
+  credit: [
+    'In 49 credit dried up across Italy and debts went unpaid. Caesar later appointed arbitrators to value property at its pre-war price.',
+    'Caesar, Civil War 3.1.2. M. W. Frederiksen, Caesar, Cicero and the Problem of Debt, JRS 56 (1966).',
+  ],
+  bonorum: [
+    'When a debtor could not pay, the praetor let his creditors sell his whole estate to one buyer, who offered them a share of what they were owed.',
+    'Gaius, Institutes 3.78–81. A. Watson, The Law of Obligations in the Later Roman Republic (1965).',
+  ],
+  hasta: [
+    'Public auctions were held under a spear set in the ground, with a crier calling the bids.',
+    'Cicero, Philippics 2.64. Cicero, On Duties 2.27.',
+  ],
+  licitator: [
+    'Cicero says an honest seller would not put up a sham bidder, nor an honest buyer one to bid against himself.',
+    'Cicero, On Duties 3.61.',
+  ],
+  partes: [
+    'Men held shares in the companies that farmed public taxes. Cicero speaks of shares being very valuable at one time.',
+    'Cicero, Against Vatinius 29. Polybius 6.17.3–4. E. Badian, Publicans and Sinners (1972).',
+  ],
+  rumpSenate: [
+    'On 1 April the tribunes Antony and Cassius called the senators left in Rome to meet Caesar outside the city boundary. Envoys to Pompey were voted, but nobody would go.',
+    'Cassius Dio 41.15.2–16.1. Caesar, Civil War 1.32–33. Cicero, Letters to Atticus 9.17.1.',
+  ],
+  metellus: [
+    'The tribune Lucius Metellus cited laws against taking money from the reserve. Caesar replied that arms and laws each have their own time.',
+    'Plutarch, Caesar 35.6–7. Caesar, Civil War 1.33.3 mentions only Metellus’s obstruction.',
+  ],
+  harder: [
+    'When Metellus still stood in the way, Caesar threatened to kill him, saying it was harder for him to say this than to do it. Whether Caesar was there in person is uncertain.',
+    'Plutarch, Caesar 35.8–11. Cicero, Letters to Atticus 10.4.8. Plutarch, Pompey 62.1. Caesar’s own account leaves the episode out.',
+  ],
+  smiths: [
+    'The keys of the treasury could not be found, so smiths were sent for and the doors were broken open. Dio says the consuls had the key.',
+    'Plutarch, Caesar 35.9. Cassius Dio 41.17.2. That the consuls took the keys to Capua is the game’s invention.',
+  ],
+  tarpeia: [
+    'The poet Lucan, a century later, has the Tarpeian rock resound as the treasury doors are forced. This is poetry, not report.',
+    'Lucan, Civil War 3.153–155.',
+  ],
+  lepidus: [
+    'When Caesar left for Spain, the praetor Marcus Aemilius Lepidus was left in charge of Rome, and Antony of Italy.',
+    'Appian, Civil Wars 2.41. Compare Cassius Dio 41.18.3, who names Antony alone. T. R. S. Broughton, The Magistrates of the Roman Republic, vol. 2 (1952).',
+  ],
+  corfinium: [
+    'At Corfinium Caesar let Domitius and the senators and knights go unharmed, and gave back the public money Domitius had brought to pay his troops.',
+    'Caesar, Civil War 1.23. Plutarch, Caesar 34.',
+  ],
+  curio: [
+    'Caesar sent Curio to Sicily and Valerius to Sardinia, and ordered grain from the islands.',
+    'Caesar, Civil War 1.30–31. Cassius Dio 41.16.1.',
+  ],
+  swim: [
+    'Young men exercised on the Campus Martius and cooled off by swimming in the Tiber.',
+    'Cicero, For Caelius 36. Horace, Odes 1.8.8 and 3.12.7.',
+  ],
+  rock: [
+    'Traitors were thrown from the Tarpeian rock on the Capitol.',
+    'Livy 6.20.12. Dionysius of Halicarnassus 7.35. Platner and Ashby, A Topographical Dictionary of Ancient Rome (1929), Tarpeius Mons.',
+  ],
 }
 export const sources = () =>
   '<details><summary>Historical notes · sources</summary>' +
