@@ -65,6 +65,12 @@ These notes follow [the game’s source catalogue](facts.js). Later events belon
 | tibicines | The Twelve Tables limited a funeral to ten flute players. | Cicero, On the Laws 2.59. Street event: A street funeral. |
 | geese | The censors’ first contract is for feeding Juno’s geese, who woke the Capitol when the Gauls climbed it. | Pliny, Natural History 10.51. Livy 5.47. Plutarch, Roman Questions 98. Street event: Juno’s geese. |
 | uncia | A libra splits into twelve unciae. Varro derives uncia from unus, “one”. | Varro, On the Latin Language 5.171. Fraction names (sextans, quadrans, triens, semis) as on the bronze coinage. Street event: Short weight. |
+| salutatio | Gaius Gracchus and Livius Drusus first split their morning callers into those received alone, those with a few, and the rest. | Seneca, On Benefits 6.34.1–2. M1 mini-game: the salutatio at Aquila’s door. |
+| stilus | A Roman turned his stylus round to rub out: the flat end smooths the wax. | Horace, Satires 1.10.72. M1 mini-game: copying on wax. |
+| decree | On 7 January the Senate passed its last decree: the magistrates were to see that the state came to no harm. | Caesar, Civil War 1.5. M1 mini-game: posting the copies. |
+| aerarium | The consul Lentulus opened the inner treasury to take its money to Pompey, then fled and left it open. | Caesar, Civil War 1.14. M1 mini-game: the treasury count. |
+| tripudium | When grain falls from a hungry chicken’s beak as it eats, the augurs call it a tripudium solistimum, the best of omens. | Cicero, On Divination 2.72–73. M1 mini-game: the sacred chickens. |
+| lemuria | At the Lemuria the head of the house throws black beans behind him nine times, then clashes bronze and asks the shades to leave. | Ovid, Fasti 5.429–444. M1 mini-game: the Lemuria rite. |
 
 ## Flyover narration
 
