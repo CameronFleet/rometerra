@@ -365,7 +365,7 @@ export function localLemures({
       state.phase = 2
       state.chief = { x: chiefPit.x, z: chiefPit.z, hp: c.hp, max: c.hp, cool: 2, level: c.level, from: now() + 1200 }
       emit('phase', { phase: 2 })
-      say('A man in a mask climbs out of the far pit, a lamp in his hand. This one bleeds.')
+      say('A masked man climbs from the far pit. He bleeds: strike him.')
     }
     if (state.banished >= L.shades) {
       say('Nine shades sent away.' + (state.chief?.hp ? ' Only the chief is left.' : ''))

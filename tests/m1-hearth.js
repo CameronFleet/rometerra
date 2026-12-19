@@ -71,6 +71,9 @@ function bot(opts = {}) {
   }
   window.__bot = log
   const id = setInterval(() => {
+    // The Ready card (the intro) holds the fight's clock until it is tapped.
+    const ready = root.querySelector('[data-lm="ready"]')
+    if (ready) return ready.click()
     const st = api.state
     if (!st || st.over) {
       unstick()
