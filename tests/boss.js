@@ -13,7 +13,7 @@ const out = process.env.OUT || homedir() + '/tiro/assets/rome-game/round13/boss'
 await mkdir(out, { recursive: true })
 const url = 'http://127.0.0.1:' + server.address().port
 const MP_PORT = Number(process.env.MP_PORT || 5594)
-const mpSource = process.env.MP_SERVER || homedir() + '/little-stalling-server-boss/server/rome-mp/mp.ts'
+const mpSource = process.env.MP_SERVER || homedir() + '/little-stalling-server/server/rome-mp/mp.ts'
 const mp = spawn('bun', [mpSource], {
   env: {
     ...process.env,

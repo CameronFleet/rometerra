@@ -39,12 +39,39 @@ export function viaCard(doc = globalThis.document) {
   const memo = { key: '', held: 0, shown: false }
   let timer = 0
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+  // The first-walk card (with a fact) can be closed: tap or click it or its
+  // ×, or Escape on a keyboard. Otherwise it stays 7 s. The short name-only
+  // card lets taps through to the street underneath.
+  function dismiss() {
+    if (el.hidden) return false
+    timer = 0
+    el.hidden = true
+    el.style.opacity = 0
+    return true
+  }
+  el.addEventListener('click', (e) => {
+    e.stopPropagation()
+    e.preventDefault()
+    dismiss()
+  })
+  globalThis.addEventListener?.(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && !el.hidden && el.classList.contains('fact') && dismiss()) {
+        e.stopImmediatePropagation()
+        e.preventDefault()
+      }
+    },
+    true,
+  )
   function show(ev) {
     const { via, fact } = ev
     el.classList.toggle('fact', !!fact)
     el.innerHTML =
+      (fact ? '<button type="button" class="close" aria-label="Close">×</button>' : '') +
       '<small>' + (via.cls === 'via' ? 'Road' : via.cls === 'lane' ? 'Lane' : 'Street') + '</small><b>' + esc(via.name) + '</b><i>' + esc(via.english || '') + '</i>' +
-      (fact ? '<p>' + esc(fact[0]) + '</p><cite>' + esc(fact[1]) + '</cite>' : '')
+      (fact ? '<p>' + esc(fact[0]) + '</p><cite>' + esc(fact[1]) + '</cite><em>' + (doc.body.classList.contains('desk') ? 'Click or press Esc to close' : 'Tap to close') + '</em>' : '')
+    el.setAttribute('role', fact ? 'dialog' : 'status')
     el.hidden = false
     el.style.opacity = 1
     timer = fact ? 7 : 2.6
@@ -52,6 +79,7 @@ export function viaCard(doc = globalThis.document) {
   return {
     el,
     memo,
+    dismiss,
     // Returns true when the save changed (a street walked for the first time).
     update(p, state, dt, active) {
       if (timer > 0) {

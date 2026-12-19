@@ -8,7 +8,7 @@
 // metres along it) or, for two short streets the plate does not print, along
 // open ground we checked is walkable. Where the plate's name is later than
 // 49 BC the label uses the Republican name and the note says so.
-import { roadNames, roads, servian, regionAt, gates, gateNames } from './geography.js'
+import { roadNames, roads, servian, regionAt, gates, gateNames, gateLabels, SERVIAN_GATES } from './geography.js'
 import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 
@@ -280,7 +280,9 @@ for (const v of viae) {
   milestones.push({
     via: v.key,
     name: v.name,
-    gate: gateNames[best.gi],
+    // The arch it stands beyond, and the Servian gate its miles were counted from.
+    arch: gateLabels[best.gi],
+    gate: SERVIAN_GATES[gateNames[best.gi]][0],
     servian: SERVIAN_GATE[v.key] || null,
     x: p.x - p.dz * side,
     z: p.z + p.dx * side,
