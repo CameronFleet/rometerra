@@ -75,3 +75,14 @@ W1–W5 run in parallel; W6 and W7 start when W2 and W5 land.
 - **W4:** sale caps (Titus pays full price for the first 20 of a good per hour, then 1 as; the Domus takes one piece per 30 min) and an Insula gift cap (one band per Insula per 2 min).
 - **Deferred to an M3 economy pass:** rival XP (7–16k/h) and purses (~3,000 d/h).
 - Vows: Mars is learned in The Muster Line (Ara Martis), Apollo in Mola Salsa (Apollo Medicus).
+
+## Cameron's playtest direction (19 Dec, 20:44–20:48), binding for M2
+"More action, more cutscenes, more doing the various skills in the game, not just puzzles."
+- **Fewer puzzles:** at most about one puzzle per quest step. Convert or cut the weakest M1 puzzles (the audit is part of W7/W10).
+- **More combat in quests:** street toughs, gang fights, escort ambushes on the Appian road (1.4), soldiers at the Aerarium, and the Lemures fight earlier and more often.
+- **More cutscenes:** short in-engine camera moments for the story beats (Rubicon news, the treasury doors, the senator's reveal).
+- **Use the game's skills inside quests:** combat, Athletics (chases, the carry, shortcuts), Pietas (rites), crafting (lanterns, rations, seal moulds).
+- **Every puzzle or mini-game gets guidance:** a first-time "how this works" card, a yellow highlight and ghost-hand demo of the first move, and an idle (~15 s) or two-wrong-moves hint that highlights the next correct element. The difficulty itself doesn't change. The contract is in docs/QUESTS.md "Mini-game guidance" (built on main as a follow-up and merged into m2).
+- **No rhythm or timing requirements** on phone puzzles (the Lemuria hotfix). There is a skip after two failed tries of any mini-game or story boss.
+- **OSRS-style quest list and log:** red, yellow or green status, ticked steps, "Next:", ✓/✗ requirements, and a hide toggle. Dev tools at ?dev=1. The Fasti date strip moves away from the online count. Built on main as a follow-up and merged into m2; M2 quests must show their requirements and steps in it.
+- **M2-W11 streets** (parallel): no road clips a building, and buildings face their street. Merged before W8 playtests.
