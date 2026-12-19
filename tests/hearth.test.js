@@ -15,7 +15,7 @@ import { isOpen, skillOpen } from '../gates.js'
 import { blocked, make, beginFight, endFight, vowModifiers } from '../vows.js'
 import { lemures as L, simulate, ledger } from '../lemures-data.js'
 import { strike } from '../brawl.js'
-import { walkable } from '../world.js'
+import { walkable, sites } from '../world.js'
 
 const birds = registry.birds,
   beans = registry.beans
@@ -51,7 +51,7 @@ test('hearth quests are registered with the slice ids, series, dates and require
   assert.deepEqual(beans.requires.open, ['pietas'])
   assert.equal(beans.recollection, true)
   assert.equal(beans.advised, 8)
-  for (const q of hearth) for (const st of q.steps) if (Q.stepPlace(st)) assert.ok(places[Q.stepPlace(st)], st.id)
+  for (const q of hearth) for (const st of q.steps) if (Q.stepPlace(st)) assert.ok(places[Q.stepPlace(st)] || sites[Q.stepPlace(st)], st.id) // M2: Livia and the oven are world sites
   for (const p of Object.values(hearthPlaces)) assert.ok(walkable(p.x, p.z), p.name + ' is walkable')
   assert.ok(papers[ledger]?.text.includes('dolphin'))
   assert.ok(minigames['birds-chickens'] && minigames['birds-feed'] && minigames['beans-rite'])

@@ -169,6 +169,17 @@ export const cast = {
     who: 'Freedman trainer of runners on the Campus and at the Circus. Once ran at Olympia. Came fourth.',
     voice: 'Gruff, encouraging, counts out loud.',
   },
+  // W7 (wiring): the people the connective scenes need.
+  latro: {
+    name: 'Bassus',
+    who: 'Works the tombs on the Appian Way after dark with two friends. Calls it collecting the road tax.',
+    voice: 'Polite, patient, very sure of the numbers. Never raises his club before his voice.',
+  },
+  decimus: {
+    name: 'Decimus',
+    who: 'A citizen soldier of the levy, left behind on the Campus when half the levy marched south. Drills every evening.',
+    voice: 'Cheerful, blunt, counts everything twice.',
+  },
 }
 
 const day = (month, d, roman, english) => ({ month, day: d, roman, english })
@@ -1200,6 +1211,184 @@ export const text = {
         'For L., if he reads this: your father’s ring will seal the first inventory or condemn it. Do not use it in anger.',
       ],
       note: 'The first Knot paper. Some notes are years old, some fresh. The last is in the same steady hand, smaller.',
+    },
+  },
+
+  // W7 (wiring): connective lines, quest-strip hints, the fights, the carry, the cutscenes' captions,
+  // the repeatable jobs and the letters of introduction. Same voice, same limits.
+  wiring: {
+    narrator: 'Commentarii',
+    intro: {
+      prompt: 'A letter of introduction, from Aquila. To whom?',
+      options: [
+        { id: 'scribing', label: 'The copyists by the Argiletum · Scribing +500', skill: 'Scribing' },
+        { id: 'streetwise', label: 'The crossroads wardens · Streetwise +500', skill: 'Streetwise' },
+        { id: 'oratory', label: 'A pleader in the Basilica · Oratory +500', skill: 'Oratory' },
+      ],
+    },
+    // Words for the quest fights (quest-fights.js): Bassus on the Appian Way, the Red crew at the litters.
+    fight: {
+      strike: 'You land one:',
+      miss: 'He steps back from it.',
+      hurt: 'He catches you:',
+      block: 'You take it on the parma.',
+      windup: 'He draws back to swing. Duck.',
+      ducked: 'You go under it. He is open.',
+      counter: 'You hit him while he turns:',
+      early: 'You swing into his wind-up:',
+      idle: 'Strike while he is open.',
+      down: 'Down. The next one comes on.',
+      ate: 'You eat on your feet:',
+      help: 'Strike while he is open. Duck when he draws back, then hit him as he turns. Eat if you are hurt.',
+      strikeButton: 'Strike',
+      duckButton: 'Duck',
+      eatButton: 'Eat',
+      flee: 'Back off',
+      talk: 'Talk them down (Oratory)',
+      skip: 'Get past them',
+    },
+    formiae: {
+      hints: {
+        brief: 'Numerius, by the Rostra',
+        aquila: 'Aquila at the treasury',
+        road: 'The Porta Capena: south on the Appian Way',
+        inn: 'Tarracina, by lamplight',
+        villa: 'The villa at Formiae',
+        ambush: 'The road home, among the tombs',
+        eros: 'Eros, at Aquila’s house',
+        cipher: 'Read the Greek with Eros',
+        intro: 'A letter of introduction',
+      },
+      depart: [
+        ['narrator', 'The road starts at a gate that drips. Nobody has fixed it, so by now it is a tradition.'],
+        ['narrator', 'Then tombs on both sides for miles, the old families lying by the road so that people will read their names.'],
+        ['narrator', 'Formiae is four days south for a man on a hired horse. I had a hired horse, and a packet, and a warm knife.'],
+      ],
+      ration: 'The hard bread goes in the saddlebag: one more hard run in the horse, and in you.',
+      ambush: {
+        intro: [
+          ['narrator', 'Two miles from Rome, coming home in the dusk among the tombs, three men stepped into the road.'],
+          ['latro', 'Evening, courier. Satchel, purse, sandals. In that order, if you would. We are not unreasonable.'],
+          ['lucius', 'The satchel belongs to the treasury.'],
+          ['latro', 'Then the treasury can come out here and ask for it. Lads.'],
+        ],
+        start: 'Bassus comes first, a club in his hand. The other two wait to see how it goes.',
+        foes: ['Bassus', 'The big one', 'The quiet one'],
+        win: [
+          ['narrator', 'The quiet one ran first. Bassus followed, holding his jaw and complaining about the tombs, as if they had hit him.'],
+          ['lucius', 'Satchel, purse, sandals. All mine. In that order.'],
+        ],
+        lose: [
+          ['latro', 'There. Nobody hurt who did not insist on it. Keep the sandals, courier. We are not animals.'],
+          ['narrator', 'I woke in the ditch with the satchel under me. They had not thought to look under me. I went back for them anyway.'],
+        ],
+      },
+    },
+    vesta: {
+      hints: {
+        grille: 'Cornelia, at the House of the Vestals',
+        spring: 'The spring of the Camenae, outside the Porta Capena',
+        carry: 'Carry the jar to the Vestals. Do not stop.',
+        home: 'Cornelia, at the grille',
+      },
+      carry: 'Do not stop. The jar has no foot. Run if you have the breath, walk if you have not, but keep going.',
+      steady: 'Cornelia has sent a girl to walk beside you and steady the jar. It will not fall now.',
+      spilt: 'The jar is down. Back to the spring.',
+      laps: 'Agathon the trainer saw you run with the jar. The Circus laps are open to you now.',
+    },
+    mola: {
+      hints: {
+        brief: 'Cornelia, at the House of the Vestals',
+        livia: 'Livia, at her oven in the gardens',
+        reap: 'Reap four sheaves of wheat in the gardens (Harvest)',
+        oven: 'Thresh, roast and grind at the garden oven (Cooking)',
+        salt: 'Livia',
+        deliver: 'Cornelia, with the meal',
+        apollo: 'The temple of Apollo Medicus, on the Flaminian meadows',
+      },
+      oven: { title: 'The salted meal', thresh: 'Thresh the ears', roast: 'Roast the grain', grind: 'Grind it, not too fine', done: 'Coarse, dry, and it smells of bread.' },
+      apollo: [
+        ['narrator', 'Cornelia sent the first of the meal to the temple of Apollo Medicus by the Flaminian meadows, with me to carry it.'],
+        ['narrator', 'The healer god takes a vow from a man who comes to him whole and asks to stay that way.'],
+        ['narrator', 'The priest taught me the words. Swear it before a fight, and keep your wounds clean after.'],
+      ],
+    },
+    bearers: {
+      hints: { street: 'The litters on the Palatine slope', stewards: 'Hermippus, the steward', deal: 'Broker a deal', crew: 'The Red crew comes down the slope', after: 'Mazaeus', intro: 'A letter of introduction' },
+      crew: {
+        intro: [
+          ['narrator', 'Before the deal was a minute old, four of Ursus’s Red crew came down the slope to see who was making money in their street.'],
+          ['tough', 'Nine litters and no owners. That is a gift from the gods to the crew.'],
+          ['bithus', 'The litters are under contract. Ask the clerk. He wrote it.'],
+          ['tough', 'Then the clerk can unwrite it.'],
+        ],
+        start: 'The biggest of them comes at you first. Thirty bearers watch to see who wins.',
+        foes: ['A Red tough', 'His brother'],
+        talk: [
+          ['lucius', 'Ursus took my word on the Saturn steps. Go and ask him whether he wants it back.'],
+          ['tough', 'He said you would say that. He said to say he is busy.'],
+          ['narrator', 'They went back up the slope. Bithus wrote it into the contract as weather.'],
+        ],
+        win: [
+          ['narrator', 'The first of them sat down in a litter he had not paid for. The bearers carried him to the end of the street and tipped him out.'],
+          ['bithus', 'No charge. Consider it an opening offer.'],
+        ],
+        lose: [
+          ['tough', 'Tell Bithus the crew takes one fare in five. Same as the bearers. Fair is fair.'],
+          ['narrator', 'They took a litter cushion each, for the principle of it.'],
+        ],
+      },
+      network: 'The bearers now carry anyone in Rome. Hire a litter on any long walk; Bithus’s men talk on the way.',
+    },
+    auction: {
+      hints: { brief: 'Aquila at the treasury', spear: 'The spear by the Rostra', crowd: 'Murrius, in the crowd', spot: 'Watch the bidders', company: 'Calca, who bought the estate', initials: 'The receipt', intro: 'A letter of introduction' },
+      spear: [
+        ['narrator', 'A spear stood in the ground by the Rostra, the old sign that the people are selling. Today the people were selling Plotius.'],
+        ['praeco', 'Citizens! Under the spear, for the buyer of his estate, the goods of Gnaeus Plotius, who is in Capua and will not be needing them.'],
+        ['praeco', 'Everything must go, as Plotius did. Cash only. Silver only. Bronze if you must, but I shall weigh it.'],
+      ],
+    },
+    lepidus: {
+      hints: { office: 'Philargyrus, at the praetor’s table', sort: 'Sort the petitions', praetor: 'The praetor Lepidus', river: 'The Tiber, below the Sublician bridge', ring: 'Philargyrus', notes: 'Hilarus, at Aquila’s door' },
+      bank: [
+        ['narrator', 'The boatmen had laid him on the bank below the Sublician bridge, on a sail, with a fold of it over his face.'],
+        ['narrator', 'His fingers were stained to the second joint. A clerk’s hands. Mine look the same.'],
+        ['narrator', 'Nobody on the bank asked who he was. In April, in Rome, that was the safest question not to ask.'],
+      ],
+    },
+    // 1.7 placeholder (W6 replaces the quest): a page that says what happened, and the choice.
+    doors: { hint: 'The Temple of Saturn', page: 'Caesar’s soldiers came to the Temple of Saturn for the treasury. Metellus the tribune stood in the doorway. The smiths broke the doors. Aquila went down the drain with his ledger.' },
+    muster: {
+      title: 'The Muster Line',
+      card: ['The Muster Line', 'The sixteenth day of January. Half the levy has marched south to the consuls. The other half drills on the Campus every evening.'],
+      hints: { drill: 'Decimus, at the muster on the Campus', ara: 'The altar of Mars, on the Campus' },
+      ara: [
+        ['narrator', 'The altar of Mars stands on the Campus where the levy musters. The men touch it on the way to the line.'],
+        ['decimus', 'You held the line. Mars likes a man who holds the line. Make your vow here, before the next fight, not after.'],
+        ['lucius', 'What does he ask?'],
+        ['decimus', 'That you never step back. Not once, not in the whole fight. He is not a subtle god.'],
+      ],
+      close: 'Wicker shields, wooden swords, a century that dressed its line like a queue for bread. I slept like a soldier.',
+      commentarii:
+        'The sixteenth of January. Half the levy had marched south. The half that stayed drilled on the Campus every evening, century against century, with wicker shields and wooden swords. Decimus put me in his file. Afterwards he took me to the altar of Mars, where soldiers make their vows, and told me the god asks only one thing: never step back.',
+    },
+    jobs: {
+      copywork: { offer: 'Copy work, if you want it. Two lines, a sesterce a line, and nobody reads them twice.', done: 'Aquila reads both lines twice. He pays for one reading.' },
+      clerks: { offer: 'The clerks’ table: a cipher to read and a basket of petitions to sort. The treasury pays by the basket.', done: 'The basket is empty. Another one is coming.', locked: 'Scribing 10 and Letters for Formiae' },
+      auctions: { offer: 'An auction under the spear. The crier needs a clerk who can spot his own men. He does not know that is what he is paying for.', done: 'The hammer falls. The clerk’s fee is paid in bronze, by weight.', locked: 'Streetwise 15 and The Auction of the Absent' },
+    },
+    // M1 puzzle audit (W7): beats that were puzzles and are now short in-engine scenes.
+    audit: {
+      sevenCopies: [
+        ['narrator', 'Seven copies on seven boards, the same three lines each time, by the lamp in the treasury porch.'],
+        ['narrator', 'DENT OPERAM CONSVLES. NE QVID RES PVBLICA DETRIMENTI CAPIAT.'],
+        ['narrator', 'By the fifth copy my letters were steadier than the Senate’s. By the seventh it was light.'],
+      ],
+      feed: [
+        ['narrator', 'Ancharius opened the right-hand cage and scattered the meal in front of the four starved birds.'],
+        ['narrator', 'Nobody on the Arx breathed. The consul’s freedman held his hat in both hands.'],
+        ['narrator', 'Four white hens walked out of the cage as if they had been invited to dinner by the consul himself.'],
+      ],
     },
   },
 

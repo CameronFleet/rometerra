@@ -263,8 +263,18 @@ export function settle(s, choice) {
   const prize = w.index === 8 ? 'cingulum' : w.index === 16 ? 'pilum' : null
   const earned = prize && !s.kit.owned.includes(prize)
   if (earned) s.kit.owned.push(prize)
+  // M2 (W7): the Feud's chapter-end award (docs/PROGRESSION.md §4, the M0 table), paid as a
+  // chapter's last dispatch is settled. Chapters finished before M2 are not paid back.
+  const award = m.leg === 7 ? feudAward(w.index / 8) : null
+  if (award) for (const [k, n] of Object.entries(award)) s.xp[k] += n
   if (w.index === count) s.track = s.step < 7 && isOpen(s, 'grain') ? 'main' : 'orders'
-  return 'Street secured · ' + w.index + ' / ' + count + (earned ? ' · New ' + prize : '')
+  return 'Street secured · ' + w.index + ' / ' + count + (earned ? ' · New ' + prize : '') + (award ? ' · Chapter ' + w.index / 8 + ' closed · ' + Object.entries(award).map(([k, n]) => '+' + n + ' ' + k).join(' ') : '')
+}
+// M2 (W7): odd chapters Streetwise 200, Brawling 150, Oratory 100; even chapters Streetwise 200,
+// Scribing 150, Oratory 100 (M0 table, docs/progression/quests.csv F1–F12).
+export function feudAward(chapter) {
+  if (!Number.isInteger(chapter) || chapter < 1 || chapter > 12) return null
+  return chapter % 2 ? { Streetwise: 200, Brawling: 150, Oratory: 100 } : { Streetwise: 200, Scribing: 150, Oratory: 100 }
 }
 export function retreat(s) {
   if (!s.watch.board) return false

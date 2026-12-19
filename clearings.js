@@ -65,4 +65,15 @@ export const clearings = [
   [-192, -10, 4], // shortcut:tarpeian-descent1
   [238, -18, 4], // shortcut:subura-roofs-east0
   [560, -236, 4], // shortcut:subura-roofs-east1
+  [150, 445, 4], // place:porta-capena (M2-W7)
+  [-55, -121, 4], // place:eros-desk (M2-W7)
+  [40, 110, 4], // place:litter-rank (M2-W7)
+  [6, -25, 4], // place:auction-spear (M2-W7)
+  [-14, -28, 4], // place:praetor-table (M2-W7)
+  [-205, 230, 4], // place:sublician-bank (M2-W7)
+  [-44, -4, 4], // place:clerks-table (M2-W7)
+  [52, 44, 4], // place:vestals-house (M2-W7)
+  [170, 470, 4], // place:camenae-spring (M2-W7)
+  [-211, 4, 4], // place:apollo-medicus (M2-W7)
+  [-221, -173, 4], // place:ara-martis (M2-W7)
 ]

@@ -358,7 +358,7 @@ async function run(size) {
         await act('m1 begin birds')
       }
       const r = await quest('birds', {
-        shots: { title: '17-birds-card', climb: '18-birds-capitol', arrive: '19-augur', 'game:puzzle': '20-chickens', 'game:feed': '20b-chickens-feed', sign: '21-the-sign', vow: '22-vow-card' },
+        shots: { title: '17-birds-card', climb: '18-birds-capitol', arrive: '19-augur', 'game:puzzle': '20-chickens', feed: '20b-chickens-feed', sign: '21-the-sign', vow: '22-vow-card' },
         hooks: {
           step: async (stepId) => {
             if (stepId === 'climb') {
@@ -389,7 +389,7 @@ async function run(size) {
       }
       const r = await quest('seven-copies', {
         picks: { tribunes },
-        shots: { brief: '23-seven-copies-brief', 'game:copy': '24-copy-decree', 'game:post': '25-posting-run', tribunes: '26-tribunes-choice' },
+        shots: { brief: '23-seven-copies-brief', copy: '24-copy-decree', 'game:post': '25-posting-run', tribunes: '26-tribunes-choice' },
         hooks: { choice: async (id) => id === 'tribunes' && (await shot('26-tribunes-choice')) },
       })
       s = await after('seven-copies', r.s0, { tribunes }, { min: ['Brawling'] })

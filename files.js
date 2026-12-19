@@ -40,6 +40,8 @@ publicFiles.add('legion-models.js')
 for (const k of ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js', 'arrival-film.js', 'arrival-film-view.js']) publicFiles.add(k)
 // The arrival film's voiceover (Gemini TTS, Charon, recorded 19 Dec 2026 from text-ink2 arrival.film).
 for (const id of ['news', 'exodus', 'march', 'caesar', 'treasury']) publicFiles.add('assets/narration/arrival-' + id + '.mp3')
+// M2 (W7): the series wiring (quest fights, cutscenes, the M2 places and jobs, The Muster Line record).
+for (const k of ['ink2-view.js', 'quest-fights.js', 'cutscene.js', 'quests/road.js']) publicFiles.add(k)
 for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'otto-model.js']) publicFiles.add(k)
 // Questlog round: the quest list/log (quest-status.js) and the ?dev=1 testing tools (dev-tools.js).
 for (const k of ['quest-status.js', 'dev-tools.js']) publicFiles.add(k)

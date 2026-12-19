@@ -62,6 +62,8 @@ import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
+import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
+import { cutSample } from './cutscene.js' // M2 hook: in-engine cutscene steps
 import { skillsStage } from './skills-view.js' // M2 hook: Athletics (stamina, courses, climbs and swims), Pietas training, vows at arena shrines
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
@@ -993,6 +995,7 @@ const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, b
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
+const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
 import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
 let undoDrop
 function display(name, title, html, cls = '') {
@@ -1702,7 +1705,7 @@ function talk(n) {
     return speak(panel, flaviaLesson.lines, 'Flavia', 'First Day in Rome', btn(flaviaLesson.button, 'train', true), '', 1, flaviaLesson.who)
   }
   person = n
-  if (m1.talk(n) || ink.talk(n)) return // M1 hook: a quest step here runs first; then the opening's people
+  if (m1.talk(n) || ink.talk(n) || ink2.talk(n)) return // M1 hook: a quest step here runs first; then the opening's people (M2: Aquila's copy work)
   if (n.id === 'flavia') s.tips |= 2
   const name = n.name,
     id = n.id
@@ -3076,7 +3079,7 @@ function strideDistance(dt) {
   return dt * strideSpeed
 }
 function loop(t) {
-  const shot = film.sample()
+  const shot = film.sample() || cutSample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
     last = t
     view.sweep(shot)

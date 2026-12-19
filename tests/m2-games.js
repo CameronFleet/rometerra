@@ -12,6 +12,7 @@ import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { homedir } from 'node:os'
 import { make } from './ink2-players.js'
+import { guideOff } from './guide-off.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -70,6 +71,7 @@ async function run(name, context, phone) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'warning' && /ink2 game frame/.test(m.text()) && errors.push(m.text()))
   page.setDefaultTimeout(30000)
+  await page.addInitScript(guideOff) // guide.js: no first-time cards in scripted play
   // Record the smallest font any canvas text is drawn in.
   await page.addInitScript(() => {
     window.minFont = Infinity

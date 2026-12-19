@@ -24,7 +24,9 @@ export const tierXp = {
 }
 // Prologue and interludes use tier 'none': no XP band, no Dignitas (M0 model).
 export const tierDignitas = { none: 0, Tiro: 1, Miles: 2, Optio: 3, Centurio: 4, Legatus: 5 }
-export const stepTypes = ['talk', 'reach', 'item', 'minigame', 'boss', 'choose', 'card', 'scene']
+export const stepTypes = ['talk', 'reach', 'item', 'minigame', 'boss', 'choose', 'card', 'scene', 'cutscene']
+// M2 (W7): chapters of The Feud finished (eight dispatches each), for requires.feud.
+export const feudChapters = (s) => Math.floor((s.watch?.index || 0) / 8)
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 // Lines may carry a history tag, '[H:key] text' (key in FACTS.md); shown without it.
 export const plainLine = (line) => String(line).replace(/^\[H(:[\w-]+)?\]\s*/, '')
@@ -45,6 +47,9 @@ export function missing(s, q, reg = registry) {
   if (r.date && (s.calendar || 1) < r.date)
     out.push({ kind: 'date', need: r.date, text: 'From ' + dateLabel(r.date).english })
   for (const k of r.open || []) if (!isOpen(s, k)) out.push({ kind: 'open', id: k, text: 'Not yet open' })
+  // M2 (W7): The Feud's chapters (spec: 1.4 needs Feud ch. 1). The Feud must be open too.
+  if (r.feud && (feudChapters(s) < r.feud || !isOpen(s, 'feud')))
+    out.push({ kind: 'feud', need: r.feud, text: 'The Feud, chapter ' + r.feud })
   return out
 }
 // Quests that can be started now (not started, not done, requirements met).
@@ -212,7 +217,10 @@ const opens = (id, reg) => Object.values(reg).filter((q) => q.requires?.quests?.
 // story date, preferring story quests over recollections, lower tiers, and quests
 // that open the most others.
 export function nextBest(s, reg = registry) {
+  // M2 (W7): chapter (default 1): the M1 slice, Nine Black Beans included, is offered before
+  // any M2 quest (chapter 2), so the opening's chain and its end card are unchanged.
   const order = (a, b) =>
+    (a.chapter || 1) - (b.chapter || 1) ||
     Number(!!a.recollection) - Number(!!b.recollection) ||
     (a.date || 0) - (b.date || 0) ||
     tiers.indexOf(a.tier) - tiers.indexOf(b.tier) ||
@@ -239,6 +247,16 @@ export function bySeries(s, reg = registry) {
   return Object.values(groups)
     .sort((a, b) => a.order - b.order)
     .map((g) => ({ ...g, quests: g.quests.sort((a, b) => (a.q.date || 0) - (b.q.date || 0)) }))
+}
+// M2 (W7): the lines a talk/scene/cutscene shows for this save. step.byFlag = { flag, lines: { value: [...] },
+// replace? }: lines keyed by a global story flag (the consequences of M1 choices) go before the step's
+// own lines, or replace them (replace: true). Unknown or unset flags show the step's own lines.
+export function stepLines(s, step) {
+  const own = step?.lines || []
+  const b = step?.byFlag
+  const extra = b && b.lines?.[s.flags?.[b.flag]]
+  if (!extra?.length) return own
+  return b.replace ? extra : [...extra, ...own]
 }
 // Where a step happens: a site/place id or coordinates (for the Go arrow).
 export const stepPlace = (step) => step?.at || step?.npc || step?.site || null

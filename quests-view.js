@@ -27,6 +27,10 @@ import { cityMood } from './city-mood.js'
 import { mapExtras } from './map.js'
 import { questPins, placeLabel } from './quest-places.js'
 import { lightFor } from './lighting.js' // F4
+import { playCutscene, stopCutscene } from './cutscene.js' // M2 (W7): in-engine cutscene steps
+import { elevation } from './geography.js'
+import { isOpen } from './gates.js'
+import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { questList, questStatus, requirements, questLog, currentQuest, tally, look, startStep } from './quest-status.js'
 import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
@@ -245,10 +249,18 @@ export function questsStage(s, view, deps) {
     if (at && here !== at && step.type !== 'reach') return false
     if (step.type === 'reach') return false
     const name = sites[at]?.name || places[at]?.name || q.name
+    // M2 (W7): a short camera move round the beat's place, captions under letterbox bars
+    // (cutscene.js). Skip and the end both move the story on.
+    if (step.type === 'cutscene') {
+      close()
+      const lines = Q.stepLines(s, step).map((l) => (Array.isArray(l) ? [l[0], Q.plainLine(l[1])] : Q.plainLine(l)))
+      playCutscene(step, { lines, title: step.title || q.name, centre: placeOf(step) || { x: p.x, z: p.z }, ground: elevation, skipAct: 'm1 next ' + id, onEnd: () => next(id) })
+      return true
+    }
     if (step.type === 'talk' || step.type === 'scene') {
       view?.frameTalk?.(sites[at] || places[at], p) // F4: indoors, frame Lucius and the speaker
       display('quest', name, '')
-      const v = voices(step.lines)
+      const v = voices(Q.stepLines(s, step)) // M2: lines keyed by M1 choices (step.byFlag)
       speak(panel, v.lines, name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '', 1, v.who)
       return true
     }
@@ -290,7 +302,8 @@ export function questsStage(s, view, deps) {
     }
     const lv = level(s.xp[step.skill || 'Scribing'] || 0)
     // step.data feeds the game its words and numbers (slice-games.js `data`).
-    const st = ext ? ext.create({ level: lv, s, data: step.data }) : createBuiltIn(step.game, { level: lv })
+    const data = typeof step.data === 'function' ? step.data(s) : step.data // M2: data may depend on the save
+    const st = ext ? ext.create({ level: lv, s, data }) : createBuiltIn(step.game, { level: lv })
     halt?.()
     display(
       'quest',
@@ -303,11 +316,15 @@ export function questsStage(s, view, deps) {
     host.then((go) => (halt = go(st, {
       mount,
       sound,
-      onEnd(status) {
+      onEnd(status, end) {
         halt?.()
         halt = null
-        // M2 (W6): a registered game's result(st).flags reach the engine (a step's `keep`).
-        if (status === 'won') next(id, { status, flags: ext?.result?.(st)?.flags })
+        // M2 (W7): the game's result flags (ink2-games result()), for steps that record one.
+        let flags
+        try {
+          flags = ext?.result?.(end || st)?.flags
+        } catch {}
+        if (status === 'won') next(id, { status, flags })
         else lost(id, step, name)
       },
     })))
@@ -346,12 +363,16 @@ export function questsStage(s, view, deps) {
       onEnd(status, extra) {
         halt = null
         if (status === 'won') next(id, { status, ...(extra || {}) })
+        // Hotfix rule for story bosses too (M2, W7): after two lost tries the fight can be skipped.
+        else if ((fails[id] = (fails[id] || 0) + 1) >= 2 && Q.current(s, id, reg) === step)
+          display('quest', name, '<h2>' + esc(b.name) + '</h2><p>' + esc(step.loseText || 'Not this time.') + '</p>' + actions(btn('Try again', 'm1 run ' + id, true) + btn('Skip it', 'm1 skipgame ' + id) + btn('Later', 'close')))
         else notify(b.name + ' · Try again when you are ready')
       },
     })
     return true
   }
   function next(id, result = {}) {
+    stopCutscene() // a cutscene's Skip (m1 next) or anything else that moves the story on
     const r = Q.advance(s, id, result, reg)
     if (!r.ok) {
       notify('Not yet')
@@ -423,7 +444,9 @@ export function questsStage(s, view, deps) {
     notify(q.name + ' complete · ' + bits.join(' · '), 5200)
     // Chain: follow the next story quest at once (strip, Go and resume card stay on the story).
     chained = null
-    if (s.intro == null && !s.focus) {
+    // The opening's end card comes before any M2 chapter quest is chained (M2, W7).
+    const endFirst = sliceIds.includes(id) && sliceOver(s, reg) && !s.flags?.['opening-end']
+    if (s.intro == null && !s.focus && !endFirst) {
       const nb = Q.nextBest(s, reg)
       if (nb && (Q.started(s, nb.id) || Q.start(s, nb.id, reg))) {
         s.focus = 'q:' + nb.id
@@ -490,10 +513,17 @@ export function questsStage(s, view, deps) {
       last = { x: p.x, z: p.z } // a litter ride is not Athletics
       save()
       hud()
-      notify(W.litter.ride, 5200)
+      notify(litterLine(), 5200)
       veil.classList.add('out')
       setTimeout(() => veil.remove(), 700)
     }, globalThis.__inkFast ? 0 : 650)
+  }
+  // M2 (W7): once The Bearers' Strike opens the litter network, a named bearer talks on the way.
+  function litterLine() {
+    if (!isOpen(s, 'litters')) return W.litter.ride
+    const barks = Object.entries(ink2Text.bearers.litterBarks)
+    const [who, list] = barks[Math.floor(Math.random() * barks.length)]
+    return (ink2Cast[who]?.name || who[0].toUpperCase() + who.slice(1)) + ': ' + list[Math.floor(Math.random() * list.length)]
   }
   // ---- main.js hooks --------------------------------------------------------
   // talk(n): a quest step at this person or place runs first; an available quest
@@ -521,7 +551,7 @@ export function questsStage(s, view, deps) {
     const dest = placeOf(step)
     if (!dest) return run(q.id)
     // A long walk inside the walls: offer a litter (walking stays the default).
-    if (distance(dest, p) > LITTER_FROM && !step.walkIn) return offerLitter(q, dest, distance(dest, p))
+    if (distance(dest, p) > LITTER_FROM && !step.walkIn && !step.carry) return offerLitter(q, dest, distance(dest, p)) // M2: no litter with the Vestals' jar
     goTo(q.id)
     return true
   }
@@ -624,7 +654,7 @@ export function questsStage(s, view, deps) {
     display(
       'paper',
       pp?.name || 'A paper',
-      '<article class="paper"><small>' + esc(pp?.kind || 'Paper') + (pp?.date ? ' · ' + (typeof pp.date === 'string' ? esc(pp.date) : dateLabel(pp.date).english) : '') + '</small><p>' +
+      '<article class="paper' + (pp?.knot ? ' knot' : '') + '"><small>' + esc(pp?.kind || 'Paper') + (pp?.date ? ' · ' + (typeof pp.date === 'string' ? esc(pp.date) : dateLabel(pp.date).english) : '') + '</small><p>' +
         esc([].concat(pp?.text || 'The ink has run. Whatever it said, it says no longer.').join('\n')) + '</p>' +
         (pp?.note ? '<small class="note">' + esc(pp.note) + '</small>' : '') + '</article>' +
         actions(btn('Journal', 'm1 tab papers', true)),

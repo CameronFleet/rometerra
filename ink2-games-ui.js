@@ -5,7 +5,8 @@
 // drawn under 12 px, and the panel fits a 375x667 screen.
 // playJob(kind, opts) runs a repeatable job (ink2-jobs.js) game after game in one mount.
 import { play as panel, rr, text, person } from './minigames-ui.js'
-import { tick, input, info, why, roadOdds, runOdds, roadOpen, roadStage, soldierAt, groupsOf, bearerTiles, YOU, VW, create, result } from './ink2-games.js'
+import { guide } from './guide-ui.js'
+import { nextHint, tick, input, info, why, roadOdds, runOdds, roadOpen, roadStage, soldierAt, groupsOf, bearerTiles, YOU, VW, create, result } from './ink2-games.js'
 import { jobPlan, jobDone } from './ink2-jobs.js'
 import { create as createSlice, result as resultSlice } from './slice-games.js'
 import { play as playSlice } from './slice-games-ui.js'
@@ -916,9 +917,19 @@ export const engine = {
 }
 export const regions = engine.regions
 // Mount an ink2 game: play(create(id, {...}), { mount, sound, onEnd(status, st) }).
+// Guidance (guide-ui.js, docs/QUESTS.md "Mini-game guidance"): the card from info (goal, touch, keys),
+// the ghost and hints from nextHint (tap regions), wrong moves from st.last.
+const titles = { road: 'The road', greek: 'The Greek cipher', bearers: 'The bearers’ deal', auction: 'The auction', hide: 'Hide the ledger', inventory: 'The count', petitions: 'The petitions' }
+const guideHelp = (st) => {
+  const i = info[st.id]
+  return i && { key: st.id, title: titles[st.id] || st.id, lines: [i.goal, i.touch].filter(Boolean), picture: 'tap', keys: i.keys }
+}
+const guideWrongs = () => ['wrong', 'wrongful', 'nofit']
 export function play(st, opts) {
   warned = false
-  const stop = panel(st, { ...opts, engine })
+  const g = guide(st, { mount: opts.mount, engine, help: guideHelp, nextHint, wrongs: guideWrongs, idleMs: opts.guide?.idleMs })
+  const stop = panel(st, { ...opts, engine: g.engine })
+  g.attach()
   const note = opts.mount?.querySelector?.('.mgNote')
   if (note) note.style.minHeight = '2.8em'
   return stop

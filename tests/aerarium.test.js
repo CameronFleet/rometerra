@@ -15,19 +15,19 @@ import { places, minigames } from '../registry.js'
 import { PLACE, plan, hidingSpots, inside, bayAt, beat, beats, lineIndex, insideStep, shots, shotFor, THIEF, thiefFight, thiefInput } from '../aerarium.js'
 import { strike } from '../brawl.js'
 import { create, tick, input, result, calls, stack, registerFallbacks, doorsGames, MAX_WRONG, help, nextHint } from '../doors-games.js'
-import { DOORS_DEV, doorsHide, doorsCount, doorsUnsafe } from '../quests/ink-and-wax.js'
+import { doorsHide, doorsCount, doorsUnsafe } from '../quests/ink-and-wax.js'
 import { publicFiles } from '../files.js'
 import { xpFor } from '../xp.js'
 import { day } from '../calendar.js'
 
 const D = text.doors
 const done = (s, ids) => ids.forEach((id) => (s.quests[id] = { at: 99, done: true }))
-// A save that may begin The Doors of Saturn (the dev gate stands in for 1.6 and The Muster Line until W7).
+// A save that may begin The Doors of Saturn (W7's gate: 1.6 and The Muster Line, plus the skills).
 function ready() {
   const s = fresh()
-  done(s, ['open-door'])
+  done(s, ['open-door', 'auction', 'muster'])
   Object.assign(s.xp, { Brawling: xpFor(20), Scribing: xpFor(28), Streetwise: xpFor(25) })
-  s.unlocks = ['aerarium', DOORS_DEV]
+  s.unlocks = ['aerarium']
   return s
 }
 const at = (s) => Q.current(s, 'doors')?.id
@@ -96,16 +96,17 @@ test('arrival mood: Caesar’s picket, the rumour-monger and the frightened man 
   assert.ok(onDuty(f, 'levy') && onDuty(f, 'looter') && !onDuty(f, 'picket'))
 })
 
-test('The Doors of Saturn: registered with the §4 gates, a dev gate for W7, Centurio rewards in band', () => {
+test('The Doors of Saturn: registered with the §4 gates (W7: 1.6 and The Muster Line), Centurio rewards in band', () => {
   const q = registry.doors
   assert.equal(q.tier, 'Centurio')
   assert.equal(q.date, day(4, 3))
   assert.deepEqual(q.requires.skills, { Brawling: 20, Scribing: 28, Streetwise: 25 })
-  assert.deepEqual(q.requires.open, [DOORS_DEV])
+  assert.deepEqual(q.requires.quests, ['auction', 'muster'])
+  assert.equal(q.requires.open, undefined)
   const s = fresh()
   done(s, ['open-door'])
   const miss = Q.missing(s, q).map((m) => m.kind + ':' + (m.id || ''))
-  assert.deepEqual(miss.sort(), ['open:doors-dev', 'skill:Brawling', 'skill:Scribing', 'skill:Streetwise'])
+  assert.deepEqual(miss.sort(), ['quest:auction', 'quest:muster', 'skill:Brawling', 'skill:Scribing', 'skill:Streetwise'])
   assert.deepEqual(Q.missing(ready(), q), [])
   assert.deepEqual(q.rewards.xp, { Scribing: 6000, Streetwise: 4000, Oratory: 2000 })
   assert.equal(q.steps.find((x) => x.id === 'hide').xp.Streetwise, 1000)

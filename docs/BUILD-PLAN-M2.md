@@ -93,6 +93,37 @@ W1–W5 run in parallel; W6 and W7 start when W2 and W5 land.
   - More building types and variants: domus, insula, taberna rows, workshops, horrea, baths, popinae.
   - Carved or incised Roman-capital signage.
   - Must keep 60 fps on phone, quest spots and collisions. Before and after shots.
+
+## M1 puzzle audit (W7, 19 Dec)
+
+Cameron: "more action, more cutscenes, not just puzzles"; at most about one puzzle per quest step. Every M1 slice
+step that was a puzzle or mini-game, and what it is now. Step ids and step counts are unchanged, so a save in the
+middle of an M1 quest lands on the same beat (`tests/m2-wiring.test.js`).
+
+| Quest | Step | Before | After | Why |
+|---|---|---|---|---|
+| Prologue | Flavia's lesson | Round of twelve letters (tutorial) | Kept | It teaches the controls; part of the First Day. |
+| The Morning Call | `sort` | Salutatio (sort the callers into rooms) | Kept | The signature puzzle of 1.1, and the best-reviewed one. |
+| The Morning Call | `copy` | Copy the letter (finds the odd hand) | Kept | The odd hand is the story's first clue. |
+| The Birds Will Not Be Hurried | `puzzle` | Name the feeder and the coop | Kept | The quest's puzzle. |
+| The Birds Will Not Be Hurried | `feed` | Second round of the chickens game (feed the hungry birds) | **Cutscene** (the cage opens, the omen) | A second game in the same quest with no decision in it; the omen reads better as a camera beat. |
+| Seven Copies | `copy` | The copy game again, no odd hand | **Cutscene** (seven copies by the lamp) | The same game as 1.1's with nothing to find: the weakest puzzle in the slice. |
+| Seven Copies | `post` | Posting run past the toughs | Kept (action) | It is action, not a puzzle. |
+| The Open Door | `lamps`, `doors` | Two choices | Kept (choices) | No fail state: they are decisions with replies, not puzzles. |
+| The Open Door | `steps` | The crew on the steps (Oratory or a fight) | Kept (combat) | |
+| The Open Door | `count` | The treasury count | Kept | The set piece of 1.3. |
+| Nine Black Beans | `rite` | The rite (no rhythm since the Lemuria hotfix) | Kept | One per step. |
+| Nine Black Beans | `lemures` | The Lemures | Kept (combat) | |
+
+Before: 8 puzzle mini-games in the slice (salutatio, copy, chickens, feeding, copy, posting, count, rite). After:
+6 (posting is action). Two new cutscenes. Story bosses now also offer *Skip it* after two lost tries.
+Playtests updated: `tests/m1-hearth.js` and `tests/m1-helpers.js` (the feeding), `tests/m1-slice.js` (shots).
+
+**M2 (W7), same rule:** at most one mini-game per step; every M2 quest has at least one cutscene and uses a
+skill beyond puzzles: 1.4 the road game, an ambush fight among the tombs (Brawling) and the cipher; 1.5 the
+negotiation and the Red crew (a fight, or Oratory for a clerk who talked Ursus down); 1.6 the auction (five
+lots, not seven); 1.8 the petitions; 3.1 an Athletics carry (no puzzle); 3.2 Harvest and Cooking (no puzzle);
+The Muster Line the legion drill.
 - **Horses** (Cameron, 22:09): the cavalry horses and every other horse go into the W9 Astra pass. They need proper equine proportions, a head and neck that read as a horse, jointed legs, mane and tail, saddle cloth and a real walk cycle.
 - **Usage guard** (22:09): weekly usage hard stop at 40%. Priority order: tonight's deploy, then the M2 story (W7 → W8 → W9 → W10 → deploy). Nothing runs in parallel unless it's on that path. W13 city look runs only if the budget allows after the M2 story is done; otherwise it's left as a ready brief. If a tool is denied with "USAGE GUARD", stop at once, with clean branches.
 - **W8 known items (22:45):**

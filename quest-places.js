@@ -25,6 +25,10 @@ export const localities = [
     ...at(id),
     r: id === 'puticuli' ? 14 : 6,
   })),
+  // M2 (W7): the Ink and Wax 1.4–1.8, Hearth 3.1–3.2 and Muster Line places (ink2-view.js pins them).
+  ...['porta-capena', 'eros-desk', 'litter-rank', 'auction-spear', 'praetor-table', 'sublician-bank', 'clerks-table', 'vestals-house', 'camenae-spring', 'apollo-medicus', 'ara-martis']
+    .filter((id) => places[id])
+    .map((id) => ({ id, name: places[id].name, ...at(id), r: id === 'porta-capena' ? 9 : 5 })),
 ].filter((l) => Number.isFinite(l.x))
 
 // The nearest named place Lucius stands in, or null.

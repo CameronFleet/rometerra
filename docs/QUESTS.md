@@ -453,6 +453,83 @@ Charon voiceover clip (`assets/narration/arrival-<id>.mp3`, Gemini TTS) and its 
 his men lining the way, townspeople hurrying off), `treasury` (his pickets on the steps, Caesar holding court).
 One InstancedMesh per kind. Skip button or Escape ends it at once; the body has `flying` (HUD hidden) while it runs.
 Dev: `window.__arrivalFilm` (`seek(t)`, `cam = { eye, aim }`, `shot`, `calls`).
+
+
+## M2 (W7): the series wiring
+
+| File | What |
+|---|---|
+| `quests/ink-and-wax.js` (M2 block) | 1.4 `formiae`, 1.5 `bearers`, 1.6 `auction`, 1.8 `lepidus`; places (`ink2Places`), papers (`paperIds2`), W5's games registered (`ink2Games` ids, plus `formiae-road`, which takes one ration). 1.7 `doors` is W6's record (above), gated here by `auction` and `muster` plus Brawling 20, Scribing 28, Streetwise 25. |
+| `quests/hearth.js` (M2 block) | 3.1 `vesta`, 3.2 `mola`; places `vestals-house`, `camenae-spring`, `apollo-medicus`; `CARRY`. |
+| `quests/road.js` | 6.1 `muster` (The Muster Line as a quest record; the drill is the Round 13 legion battle). |
+| `quest-fights.js` | Pure multi-foe fights on the crew fight's rules (`createFight`, `fightTick`, `fightInput`, `fightEat`, `FIGHTS`, `FOES`), with the vows.js watcher. |
+| `cutscene.js` | Cutscene steps (below). |
+| `ink2-view.js` | The stage: props and people at the M2 places, the bosses `quest-fight`, `muster-drill`, `mola-oven`, the Vestals' jar, walk-up, the repeatable jobs, map pins. |
+
+All M2 quests carry `chapter: 2`: `nextBest` offers every chapter-1 quest (the M1 slice, Nine Black Beans
+included) first, so the opening's chain and end card are unchanged.
+
+**Engine additions (`quests.js`).**
+- `requires.feud: n`: The Feud must be open and `n` chapters finished (`feudChapters(s)`; missing kind `feud`,
+  text "The Feud, chapter n"). 1.4 needs chapter 1.
+- `step.keep: key` (W6's, shared): a mini-game step keeps `result.flags[key]` as `quests[id].flags[stepId]` (1.8 keeps
+  where the clerk's plea was filed; its `close` reads it: routine, urgent, or the false/bribe piles).
+- `step.byFlag: { flag, lines: { value: [...] }, replace? }` and `stepLines(s, step)`: lines keyed by a global
+  story flag go before the step's own lines (or replace them). Used for the consequences of M1 choices
+  (`gang`, `tribunes`) and 1.7's (`aquila`: Aquila's notes reach Lucius two ways).
+- Step `carry: true` (a reach): no litter is offered; `ink2-view.js` spills the jar after `CARRY.still`
+  seconds standing still (never while a card, menu or cutscene is open), back to the `to-spring` step; after
+  `CARRY.spills` spills a girl steadies it and it never falls again.
+- Step `data` may be a function of the save. A mini-game's result flags reach `advance` (`result.flags`).
+- Story bosses follow the mini-game rule: after two lost tries the step offers *Skip it*.
+- 1.7 on W5's games: this module registers before `aerarium-view.js`, so `registerFallbacks` finds `hide` and
+  `inventory` taken and W5's games play. They are re-registered with adapters: W6's fallback data is passed only
+  where W5 reads the same shape (`help`; lists with W5's fields), else W5's defaults (built from the same text);
+  the count's watched place (`data.spot`) is where the hide step kept the ledger (`doorsSpot(s)`, from
+  `quests.doors.flags.hide`); and in 1.7 a ledger the soldiers find is not a loss: the game ends played
+  (score 0.5) with `flags.place` set, so W6's `found` branch follows.
+- TODO (guidance): when guide.js / guide-ui.js (docs "Mini-game guidance") merge into m2, the ink2 games
+  call `guide()`; not on this branch yet.
+
+**Cutscenes (`type: 'cutscene'`).** A short in-engine camera move for a story beat: the street camera is
+swapped for an eased orbit round the beat's place (rendered by the flyover renderer, `view.sweep`), with the
+step's lines as captions under letterbox bars.
+
+```js
+{ id: 'tombs', type: 'cutscene', at: 'porta-capena', title: 'Bassus', lines: [[speaker, text], …],
+  shots: [{ r: 12, h: 5, from: -0.4, turn: -0.6, r2: 7, h2: 3, aimY: 1.6, x?, z?, aim? }], seconds?: 3.6 }
+```
+- Lines: `[speaker, text]` pairs or strings, at most 8 (each ≤ 180 characters); each shows for `seconds`
+  (default `LINE_SECONDS` 3.6). `byFlag` works here too.
+- Shots: an orbit of radius `r` at height `h` (metres over the ground at the centre; the eye never dips under
+  the terrain) from angle `from` turning by `turn` radians, dollying to `r2`/`h2`, looking at `aimY` over the
+  ground. Several shots share the length equally (a cut). The centre is the step's place unless `x`/`z` are
+  given.
+- Phone first: a tap shows the next line at once; *Skip ›* ends it. Neither needs timing. Skip carries
+  `data-act="m1 next <quest>"`, so it moves the story on through the normal path; the natural end calls
+  `next` too. With no `at`, it plays wherever Lucius is (like a card); with one, Go walks there first.
+- API: `cutLength(step)`, `captionAt(step, t)`, `shotAt(step, t, { centre, ground })` (pure, tested);
+  `playCutscene(step, { lines, title, centre, ground, onEnd, skipAct })`, `stopCutscene()`, `cutSample()`
+  (main.js's loop: `film.sample() || cutSample()`), `cutsceneActive()`.
+
+**The quests.** Gates and awards are `docs/PROGRESSION.md` §4 (spec gates kept). Minor introductions are a
+`choose` step (`intro`: 500 XP to Scribing, Streetwise or Oratory). Rewards add unlocks: `clerks` (1.4, the
+clerks' table), `litters` (1.5, the litter network: a named bearer talks on each hired ride, and a map pin),
+`auctions` (1.6), `athletics-laps` (3.1), `vow-apollo` + vow `apollo` (3.2), `vow-mars` + vow `mars` (6.1).
+1.8 pays the kit `scribaring` (Scriba's ring, +2 accuracy) and the flag `title: 'scriba'`.
+
+**Jobs (`ink2-jobs.js`, placed by `ink2-view.js`).** Copy work: talk to Aquila at the treasury
+(`aquila-saturn`) after The Morning Call. The clerks' table: stand at `clerks-table` (by the Aerarium),
+Scribing 10, after 1.4. Auctions: stand at `auction-spear` (the Rostra), Streetwise 15, after 1.6. Each is
+`playJob()` in the quest panel; the reward is `jobReward()` (XP and denarii).
+
+**Feud chapter-end awards.** `streets.js settle()` pays `feudAward(chapter)` as a chapter's last dispatch is
+settled (odd: Streetwise 200, Brawling 150, Oratory 100; even: Streetwise 200, Scribing 150, Oratory 100).
+Chapters finished before M2 are not paid back.
+
+Tests: `tests/m2-wiring.test.js` (registration, gates, awards, the whole series in Node, endings, consequence
+lines, the Feud awards, the cutscene camera, the fights, the jar, the jobs, old saves, the M1 audit) and the
+WebKit playtest `tests/m2-series.js`.
 ## Mini-game guidance
 
 Every slice mini-game (`slice-games.js`) gets the same guidance layer, with no change to its rules, timers or

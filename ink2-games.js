@@ -777,6 +777,7 @@ const hide = {
     st.checked = []
     st.searchT = 0
     st.need = 1
+    st.foundPlays = !!d.foundPlays // M2 (W7): in 1.7 a found ledger ends the game played (W6's 'found' branch)
   },
   // Seconds to run to place i and hide there, from where Lucius stands.
   eta(st, i) {
@@ -821,8 +822,11 @@ const hide = {
       st.last = 'searched'
       st.searchT = 1.4
       if (st.places[st.hidden].id === id) {
-        st.status = 'lost'
-        st.reason = 'found'
+        if (st.foundPlays) Object.assign(st, { status: 'won', score: 0.5, last: 'found' })
+        else {
+          st.status = 'lost'
+          st.reason = 'found'
+        }
       }
     }
   },

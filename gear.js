@@ -53,6 +53,7 @@ export const tiers = {
   imperial: 4,
   trident: 4,
   eagle: 4,
+  scribaring: 'U', // M2 (W7): Under Lepidus's iron ring, a story unique
   clinker: 'U',
   fulmen: 'U',
   // Shroud of the Lemures (boss uniques, W5).
@@ -61,7 +62,7 @@ export const tiers = {
   lemring: 'U',
 }
 // Uniques default to level 30; the slice's Lemures set is tuned for the slice player (M0: combat ~8).
-export const uniqueLevels = { lemhood: 8, lemshroud: 8, lemring: 8 } // M0 check: story-only players reach Brawling ~8 at the Lemures
+export const uniqueLevels = { lemhood: 8, lemshroud: 8, lemring: 8, scribaring: 10 } // M0 check: story-only players reach Brawling ~8 at the Lemures
 export const tierOf = (id) => tiers[id] ?? 0
 export function requirement(id) {
   const t = tierOf(id)

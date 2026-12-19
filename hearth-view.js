@@ -61,10 +61,10 @@ registerBoss('lemures', {
 })
 
 // ---- Geometry helpers.
-const M = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
+export const M = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
   new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(sx, sy, sz))
 // parts: [geometry, colour hex | null (keep the geometry's colours), matrix]
-function merge(parts) {
+export function merge(parts) {
   const pos = [],
     nor = [],
     col = []
@@ -95,7 +95,7 @@ const box = new T.BoxGeometry(),
   chip = new T.OctahedronGeometry(),
   roof = new T.ConeGeometry(1, 1, 4)
 // A person from art.js, recoloured (paint: [[from, to], ...]) and placed: geometry parts.
-function figure(model, x, z, yaw, paint = [], carry) {
+export function figure(model, x, z, yaw, paint = [], carry) {
   const a = person(model)
   if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
   a.g.updateMatrixWorld(true)
@@ -127,7 +127,7 @@ function figure(model, x, z, yaw, paint = [], carry) {
   parts.push([new T.CircleGeometry(0.55, 10).rotateX(-PI / 2), 0x4a4034, M(x, floor + 0.04, z)])
   return parts
 }
-const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z)
+export const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z)
 // Parts placed in a local frame (x, z, yaw) around an origin.
 const at = (ox, oz, yaw) => (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
   const c = cos(yaw),

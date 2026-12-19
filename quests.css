@@ -363,6 +363,63 @@ body.still #litterVeil {
   color: #ffcf7a;
 }
 
+/* M2 (W7): in-engine cutscenes (cutscene.js). Letterbox bars, a caption, Skip; tap for the next line. */
+body.flying > #cutscene {
+  display: block !important;
+}
+#cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  touch-action: none;
+  background: linear-gradient(#100f12 0 9%, transparent 9% 76%, #100f12e6 88%);
+  color: #fff;
+  animation: fadeIn 0.28s;
+  cursor: pointer;
+}
+#cutscene .skip {
+  position: absolute;
+  right: 14px;
+  top: max(12px, env(safe-area-inset-top));
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 26px;
+  border: 1px solid #ffd48e77;
+  color: #ffe1ab;
+  font-weight: bold;
+  background: #241915;
+}
+#cutscene footer {
+  position: absolute;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  width: 100%;
+  padding: 0 18px;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+#cutscene b {
+  font: 600 19px Cinzel;
+  color: #ffdb88;
+}
+#cutscene p {
+  max-width: 520px;
+  min-height: 46px;
+  margin: 6px auto 4px;
+  font: 500 16px/1.38 system-ui;
+}
+#cutscene small {
+  font-size: 12px;
+  color: #ffdfae99;
+}
+/* M2 (W7): quest fights (ink2-view.js) reuse the crew fight's panel; the Knot paper's mark. */
+#inkFight .foeName {
+  color: #ffcf7a;
+}
+.paper.knot small:first-child::before {
+  content: 'The Knot · ';
+  color: #e2a64a;
+  font-weight: bold;
+}
 /* ---- Questlog round: the quest list and log (OSRS quest-helper style) ---------------- */
 :root {
   --q-green: #6fd37c;
