@@ -37,7 +37,7 @@ const spots = [
   ['aquila-house', base(-47, -86, { quests: { ...done(['prologue']), 'morning-call': { at: 4 } }, focus: 'q:morning-call', calendar: 6 }), 0.2],
   ['puticuli-phase1', base(601, -222, { xp: { ...fresh().xp, Brawling: 1620 } }), 0, true, '&lemures=1', 'phase1'],
   ['puticuli-phase2', base(601, -222, { xp: { ...fresh().xp, Brawling: 1620 } }), 0, true, '&lemures=1', 'phase2'],
-  ['count-minigame', base(-48, -9, { quests: { ...done([...story, 'rubicon']), 'open-door': { at: 12 } }, flags: { 'rubicon-news': true }, unlocks: ['feud', 'pietas'], calendar: 14, focus: 'q:open-door', xp: { ...fresh().xp, Streetwise: 1000, Scribing: 400 } }), 0, true, '', 'count'],
+  ['count-minigame', base(-48, -9, { quests: { ...done([...story, 'rubicon']), 'open-door': { at: 10 } }, flags: { 'rubicon-news': true }, unlocks: ['feud', 'pietas'], calendar: 14, focus: 'q:open-door', xp: { ...fresh().xp, Streetwise: 1000, Scribing: 400 } }), 0, true, '', 'count'],
   ['street-traffic-subura', base(135.1, -80.6), -1.21],
 ]
 let slot = 0
@@ -103,8 +103,11 @@ try {
       await page.waitForSelector('.mgCanvas', { timeout: 20000 })
       await wait(1500)
     } else await wait(2500)
+    if (mode?.startsWith('phase')) await page.evaluate(() => window.__lemures.stage?.resetFrames?.())
     const m = await measure(page, ms)
     if (mode?.startsWith('phase')) {
+      // The fight draws inside the city's render call: its own frame intervals (lemures-view.js fps()).
+      m.fight = await page.evaluate(() => window.__lemures.fps())
       m.calls = await page.evaluate(() => window.__lemures.calls)
       m.triangles = await page.evaluate(() => window.__lemures.triangles)
     }

@@ -4,7 +4,7 @@
 # .playtest/sweep/summary.txt. NAMES="a b" runs only those. Exit code: number of failures.
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p .playtest/sweep
-names=${NAMES:-"test opening playtest controls mobile boss-solo round14-map round13map round13events round13legion round13move round12 round14-roads round14-card round14-shimmer shared mp m1-games m1-core m1-ink m1-hearth m1-opening m1-mood-mp lemures-solo m1-slice m1-oldsave"}
+names=${NAMES:-"test opening playtest controls mobile boss-solo round14-map round13map round13events round13legion round13move round12 round14-roads round14-card round14-shimmer shared mp m1-games m1-core m1-ink m1-hearth m1-opening m1-mood-mp lemures-solo m1-existing m1-slice m1-oldsave"}
 summary=.playtest/sweep/summary.txt
 echo "M1 sweep $(date '+%Y-%m-%d %H:%M') on $(git rev-parse --short HEAD) ($(git branch --show-current))" > $summary
 fails=0
