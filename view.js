@@ -1,7 +1,7 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, occluders, ease as easeBoom } from './boom.js'
+import { solids, solidAt, reach, settle, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject } from './art.js'
 import { local } from './architecture.js'
@@ -71,18 +71,39 @@ export function createView(canvas, state) {
     ),
     elevation,
   )
-  const ghosts = new Set()
+  // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
+  const blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
+  const ghosts = new Set(), // buildings the thin eye→Lucius capsule passes through
+    nearSight = new Set() // ... or the wider one (keeps a faded building faded: no flicker at the edge)
   const chest = [{}, {}, {}]
+  const sightTargets = []
   let pull = 1
+  // A faded building draws only its nearest surface (a depth-only twin of each mesh goes first), so its
+  // walls, piers and roof don't stack into a murky haze over Lucius: one clear layer at GHOST_MIN.
+  const depthOnly = [T.FrontSide, T.BackSide, T.DoubleSide].map(
+    (side) => // Pushed back a hair so the surface itself (and coplanar faces of its neighbours) always passes.
+      new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true, side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }),
+  )
+  function twin(m) {
+    const mat = depthOnly[m.material.side] || depthOnly[0]
+    const t = m.isInstancedMesh ? new T.InstancedMesh(m.geometry, mat, m.count) : new T.Mesh(m.geometry, mat)
+    if (m.isInstancedMesh) t.instanceMatrix = m.instanceMatrix
+    t.userData.depthTwin = true
+    t.renderOrder = -1
+    t.frustumCulled = m.frustumCulled
+    t.visible = false
+    m.add(t)
+    return t
+  }
   // Fade a building group's own materials (not the people inside it).
   function ghost(o, target, dt, snap) {
     const from = o.ghost ?? 1
     if (from === target) return
-    const a = snap ? target : from + Math.sign(target - from) * Math.min(Math.abs(target - from), dt * 4.5)
+    const a = snap ? target : ghostStep(from, target, dt)
     o.ghost = a
     const each = (g, fn) => {
-      for (const c of g.children) {
-        if (c.userData.person) continue
+      for (const c of [...g.children]) {
+        if (c.userData.person || c.userData.depthTwin) continue
         if (c.material && !Array.isArray(c.material)) fn(c)
         each(c, fn)
       }
@@ -92,10 +113,11 @@ export function createView(canvas, state) {
       each(o.g, (m) => {
         m.material = m.material.clone()
         m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
+        // Only meshes that are solid to begin with get a depth twin (glass, awnings, haze stay as they are).
+        if ((m.isMesh || m.isInstancedMesh) && !m.material.transparent && m.material.depthWrite) m.userData.twin = twin(m)
       })
     }
     const solid = a >= 0.999
-    o.g.visible = a > 0.004
     each(o.g, (m) => {
       const [opacity, transparent, depthWrite] = m.userData.base
       const mat = m.material
@@ -105,6 +127,10 @@ export function createView(canvas, state) {
         mat.needsUpdate = true
       }
       mat.depthWrite = depthWrite && solid
+      if (m.userData.twin) {
+        m.userData.twin.visible = !solid
+        if (m.isInstancedMesh) m.userData.twin.count = m.count
+      }
     })
   }
   let room = roomAt(state),
@@ -525,9 +551,20 @@ export function createView(canvas, state) {
         : Math.tan(tilt)
     const intercept = sightline(p, eye, camera)
     const floorY = elevation(p.x, p.z) // (not `ground`: that's the dropped-items function called later in render)
-    for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.35 + 0.85 * i, z: p.z })
-    if (inside) ghosts.clear()
-    else occluders(blockers, camera.position, chest, 0.45, ghosts)
+    // Torso to head (not the feet: a kerb-high footing beside him isn't blocking the view of him).
+    for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.95 + 0.45 * i, z: p.z })
+    sightTargets.length = 0
+    sightTargets.push(...chest)
+    // A rival he is fighting must stay in view too.
+    for (const q of combatants || []) {
+      const e = stances.get(q)
+      if (e && (q === opponent || q.hp)) sightTargets.push({ x: e.x, y: elevation(e.x, e.z) + 1.2, z: e.z })
+    }
+    if (inside) ghosts.clear(), nearSight.clear()
+    else {
+      sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
+      sightBlockers(blockers, camera.position, sightTargets, SIGHT.soft, nearSight)
+    }
     // The Balneum furnishings are a separate mesh from the facade.
     // Cut them on the same plane when the street camera backs into the baths.
     if (!inside) {
@@ -599,19 +636,22 @@ export function createView(canvas, state) {
       })
       const obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
-      if (isBuilding(o)) {
+      if (isBuilding(o) || blockerRefs.has(o)) {
         if (o.door && !o.plan)
           for (const part of o.g.children) {
             if (part !== o.mesh) part.visible = room?.x !== o.x || room?.z !== o.z
           }
-        // Round 13: fade the whole building between the eye and Lucius (or a
-        // rival) instead of slicing it open at his shoulder. Foreground roofs
-        // fade only when they sit wholly in front of him. Buildings well in
-        // front fade right out (no haze of stacked ghosts); the one he is
-        // standing against keeps a faint outline.
-        const halfAlong = (o.w * Math.abs(sx) + o.d * Math.abs(sz)) * 0.5
-        const fade = !inside && (ghosts.has(o) || coversOpponent || (foreground && along - halfAlong > 0.6))
-        ghost(o, fade ? (along - halfAlong > 2.5 ? 0 : 0.07) : 1, dt, initial)
+        // Round 14: fade the whole building only while it is in the way of the camera and Lucius (or the
+        // rival he fights), never just for being near him, and never below GHOST_MIN (it stays readable).
+        // A lens inside its drawn bounds (eaves, portico, steps) also counts: then it covers the whole view.
+        o.sight ??= { on: false, hold: 0 }
+        if (inside) o.sight.on = false
+        let lens = false
+        if (!inside && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
+          o.bounds ??= new T.Box3().setFromObject(o.g) // buildings don't move: measure once
+          lens = lensInside(o.bounds, camera.position)
+        }
+        ghost(o, inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt), dt, initial)
         continue
       }
       const hide = obscure || nearLens
@@ -872,7 +912,22 @@ export function createView(canvas, state) {
     // Test probe: where the lens is and whether it sits inside a building.
     get lens() {
       const e = camera.position
-      return { x: e.x, y: e.y, z: e.z, solid: !!solidAt(blockers, e.x, e.y, e.z, 0), pull, ghosts: ghosts.size }
+      const faded = cut.filter((o) => (o.ghost ?? 1) < 0.999)
+      return {
+        x: e.x,
+        y: e.y,
+        z: e.z,
+        solid: !!solidAt(blockers, e.x, e.y, e.z, 0),
+        pull,
+        ghosts: ghosts.size,
+        faded: faded.length,
+        fadedKeys: faded.map((o) => o.k + '@' + Math.round(o.x) + ',' + Math.round(o.z)),
+        minGhost: Math.min(1, ...cut.map((o) => o.ghost ?? 1)),
+        hidden: cut.filter((o) => (isBuilding(o) || blockerRefs.has(o)) && !o.far && !o.g.visible).length,
+        lensNear: blockers.boxes
+          .filter((b) => e.x > b.x0 - 3 && e.x < b.x1 + 3 && e.z > b.z0 - 3 && e.z < b.z1 + 3)
+          .map((b) => [b.ref.k, +b.x0.toFixed(1), +b.x1.toFixed(1), +b.z0.toFixed(1), +b.z1.toFixed(1), +b.y0.toFixed(1), +b.y1.toFixed(1)]),
+      }
     },
     get overhead() {
       return range > 65

@@ -148,3 +148,59 @@ export function ease(current, target, dt, inRate = 16, outRate = 3.2) {
   const rate = target < current ? inRate : outRate
   return current + (target - current) * (1 - Math.exp(-dt * rate))
 }
+
+// ---- Round 14: fade only what blocks the line of sight (Cameron: "buildings should never disappear, just
+// fade; and only if they're in the way of the camera and your character").
+// A building fades when the thin capsule eye→Lucius (head and torso) passes through it, never because it is
+// merely near him. It never drops below GHOST_MIN, so its silhouette stays readable.
+export const GHOST_MIN = 0.3
+export const SIGHT = { hard: 0.12, soft: 0.25, hold: 0.3, end: 0.6 }
+
+// Buildings that truly cut the segments eye→targets: crossed with a thin pad, and not just grazed in the last
+// `end` metres before the target (a wall he walks beside or leans on is not in front of him).
+export function sightBlockers(index, eye, targets, pad = SIGHT.hard, out = new Set(), end = SIGHT.end) {
+  out.clear()
+  for (const q of targets) {
+    const length = Math.hypot(q.x - eye.x, q.y - eye.y, q.z - eye.z)
+    if (length < 1e-6) continue
+    const limit = 1 - end / length
+    for (const b of candidates(index, eye, q, pad, scratch)) {
+      if (out.has(b.ref)) continue
+      if (contains(b, q.x, q.y, q.z, 0) || contains(b, eye.x, eye.y, eye.z, 0)) continue
+      const span = slab(b, eye, q, pad)
+      if (span && span[0] < limit) out.add(b.ref)
+    }
+  }
+  return out
+}
+
+// Fade with hysteresis: a building starts fading only on a hard hit (thin capsule), stays faded while the wider
+// soft capsule still touches it, and comes back only after `hold` seconds clear. Returns the opacity to ease to.
+export function ghostTarget(state, hard, soft, dt, hold = SIGHT.hold) {
+  if (hard) {
+    state.on = true
+    state.hold = hold
+  } else if (state.on) {
+    if (soft) state.hold = hold
+    else if ((state.hold -= dt) <= 0) state.on = false
+  }
+  return state.on ? GHOST_MIN : 1
+}
+
+// Ease an opacity towards its target (about a fifth of a second end to end), never below GHOST_MIN.
+export function ghostStep(current, target, dt, rate = 4.5) {
+  const next = current + Math.sign(target - current) * Math.min(Math.abs(target - current), dt * rate)
+  return Math.max(GHOST_MIN, Math.min(1, next))
+}
+
+// Is the lens inside a building's own drawn bounds (eaves, porticoes and steps reach past its footprint box)?
+// Then that building covers the whole view and is in the way, wherever Lucius stands.
+// bounds: { min: {x,y,z}, max: {x,y,z} } (a THREE.Box3 works).
+export const lensInside = (bounds, eye, pad = 0.15) =>
+  !!bounds &&
+  eye.x > bounds.min.x - pad &&
+  eye.x < bounds.max.x + pad &&
+  eye.y > bounds.min.y - pad &&
+  eye.y < bounds.max.y + pad &&
+  eye.z > bounds.min.z - pad &&
+  eye.z < bounds.max.z + pad
