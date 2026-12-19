@@ -4,10 +4,15 @@ import { mkdir } from 'node:fs/promises'
 import { move, spot } from './pilot.js'
 import { won } from '../streets.js'
 import { saveKey } from '../game.js'
+import { newJourney } from '../tutorial.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0'
 process.env.PORT = '0'
 const { webkit, chromium, devices } = await import('playwright')
 const { default: server } = await import('../server.js')
+// M1: a new game now opens with the First Day (grain story gated); this pre-M1 test plays the old
+// opening, so it starts an old-style journey with the tutorial skipped, as tests/opening.js does.
+const legacy = { ...newJourney({ legacy: true }) }
+delete legacy.intro
 if (!server.listening) await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port
 await mkdir('.playtest', { recursive: true })
@@ -54,6 +59,7 @@ try {
           })
         }
         try {
+          await page.addInitScript(([k, v]) => localStorage.getItem(k) || localStorage.setItem(k, v), [saveKey, JSON.stringify(legacy)])
           await page.goto(url)
           await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
           await page.click('#quest')

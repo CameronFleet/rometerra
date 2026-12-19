@@ -82,8 +82,10 @@ try {
   await page.tap('#questCard button')
   assert.match(await page.locator('#quest').textContent(), /A Letter for the Capitol.*Flavia/)
   const step = async () => (await state()).quests['example-errand'].at
-  // talk at Flavia: Go walks there and the conversation opens.
-  await page.tap('#advance')
+  // talk at Flavia: Go walks there and the conversation opens (W7: since W7-polish it opens by itself
+  // when he already stands at the step's place, as he does at the spawn by Flavia).
+  await page.waitForTimeout(800)
+  if (!(await page.locator('#skipLine').isVisible())) await page.tap('#advance')
   await page.waitForSelector('[data-act="m1 next example-errand"], #skipLine', { timeout: 60000 })
   await page.tap('#skipLine')
   await page.tap('[data-act="m1 next example-errand"]')
