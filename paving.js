@@ -140,11 +140,13 @@ export function paving(scene, { anisotropy = 4 } = {}) {
   // over other flat ground (the Forum's flags, plazas, the wall strip), so it
   // also carries a polygon offset: when depths are that close it wins,
   // steadily, instead of the two flickering. The ruts sit on top of that.
-  const ahead = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }
+  // (The slope term is only used pulled far out: closer in it would also
+  // pull the road over the path dots and markers lying on it.)
+  const ahead = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }
   const lava = new T.MeshStandardMaterial({ map: stoneMap, normalMap: stoneNormal, normalScale: new T.Vector2(0.9, 0.9), roughness: 0.88, side: T.DoubleSide, ...ahead })
   const slabMat = new T.MeshStandardMaterial({ map: texture(slabs()), roughness: 1, side: T.DoubleSide, ...ahead })
   const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, ...ahead })
-  const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -10 })
+  const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -10 })
   const tiles = new Map()
   const tile = (x, z) => {
     const k = Math.floor(x / 256) * 65536 + Math.floor(z / 256)
@@ -353,6 +355,8 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     const k = 0.9 * (1 - Math.min(1, Math.max(0, (boom - 40) / 50)) * 0.7)
     lava.normalScale.setScalar(k)
     if (far === farNow) return
+    for (const m of [lava, slabMat, plain]) m.polygonOffsetFactor = far ? -1 : 0
+    rutMat.polygonOffsetFactor = far ? -2 : -1
     farNow = far
     tick = 0
   }

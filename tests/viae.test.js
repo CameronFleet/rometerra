@@ -330,3 +330,32 @@ test('gates: every arch is named for the Servian gate its road left by in 49 BC,
   for (const d of directory) assert.ok(!aurelian.test(d.name), d.name)
   for (const [k, gate] of Object.entries(SERVIAN_GATE)) assert.ok(gateLabels.some((l) => l.startsWith(gate)), k)
 })
+
+test('walkers passing on a narrow footway step apart', () => {
+  let met = 0,
+    close = 0
+  for (const [seed, p] of [
+    [1, { x: 40, z: 52 }],
+    [2, { x: 327, z: 140 }],
+    [3, { x: 10, z: 58 }],
+  ]) {
+    const sim = traffic({ net, caps: { foot: 60, wheeled: 0 }, rand: seeded(seed), radius: 60 })
+    for (let i = 0; i < 2400; i++) {
+      sim.step(1 / 20, { x: p.x + 30, z: p.z + 30 }, { hour: 11 })
+      const w = sim.agents.filter((a) => a.foot && a.run.tight)
+      for (let x = 0; x < w.length; x++)
+        for (let y = x + 1; y < w.length; y++) {
+          const a = w[x],
+            b = w[y]
+          if (a.run.pair !== b.run.pair || a.hx * b.hx + a.hz * b.hz > -0.5) continue
+          const ex = b.x - a.x,
+            ez = b.z - a.z
+          if (Math.abs(ex * a.hx + ez * a.hz) > 0.4) continue
+          met++
+          if (Math.abs(-ex * a.hz + ez * a.hx) < 0.55) close++
+        }
+    }
+  }
+  assert.ok(met > 20, 'walkers met ' + met)
+  assert.ok(close / met < 0.1, `${close} of ${met} passes too close`)
+})

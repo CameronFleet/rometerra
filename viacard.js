@@ -49,7 +49,6 @@ export function viaCard(doc = globalThis.document) {
     el.style.opacity = 0
     return true
   }
-  el.addEventListener('pointerdown', (e) => e.stopPropagation())
   el.addEventListener('click', (e) => {
     e.stopPropagation()
     e.preventDefault()

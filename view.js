@@ -461,18 +461,6 @@ export function createView(canvas, state) {
     const dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
-    // Round 14 fix (road shimmer): depth precision falls with the square of
-    // distance over the near plane, so with a fixed 0.2 m near plane the
-    // paving, its kerbs and the flat ground under it (Forum flags, plazas)
-    // could not be told apart from 100+ m and z-fought as the camera moved.
-    // Pulled out, the eye is far above everything, so the near plane moves
-    // out with the boom once it is long (from 34 m; 6 m at most): up to 30x
-    // more precision. Street-level and fight cameras keep 0.2 m.
-    const nearPlane = inside ? 0.96 : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06)) : 0.085
-    if (Math.abs(camera.near - nearPlane) > 0.01 * nearPlane) {
-      camera.near = nearPlane
-      camera.updateProjectionMatrix()
-    }
     for (const [i, b] of fleet.entries()) {
       b.visible = i !== 2 || !!state.choice
       b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
@@ -544,6 +532,20 @@ export function createView(canvas, state) {
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
       if (pull < 0.999) eye.sub(origin).multiplyScalar(pull).add(origin)
       camera.lookAt(focus)
+    }
+    // Round 14 fix (road shimmer): depth precision falls with the square of
+    // distance over the near plane, so with a fixed 0.2 m near plane the
+    // paving, its kerbs and the flat ground under it (Forum flags, plazas)
+    // could not be told apart from 100+ m and z-fought as the camera moved.
+    // Pulled out, the eye is far above everything, so the near plane moves
+    // out with the boom once it is long (from 34 m; 6 m at most): up to 30x
+    // more precision. Street-level and fight cameras keep 0.2 m, and so does
+    // an eye pulled in front of a building (never more than 8% of the way
+    // from the eye to Lucius, so nothing near the lens is cut).
+    const nearPlane = inside ? 0.96 : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
+    if (Math.abs(camera.near - nearPlane) > 0.01 * nearPlane) {
+      camera.near = nearPlane
+      camera.updateProjectionMatrix()
     }
     if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112

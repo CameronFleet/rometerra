@@ -390,7 +390,9 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
             l2 = -ox * a.hz + oz * a.hx
           const both = (a.len + o.len) / 2
           if (f2 < -both || f2 > both + (a.foot ? 2.6 : 11) || Math.abs(l2) > (a.w + o.w) / 2 + 1.4) continue
-          pass = KEEP * (a.foot ? 0.45 : PULL)
+          // Walkers: only the one with the roadway on his KEEP side steps
+          // over (the other has the shopfronts there).
+          pass = a.foot ? (KEEP * a.run.out < 0 ? KEEP * 0.6 : 0) : KEEP * PULL
           if (!a.foot && f2 > both + 0.3) {
             const aside = Math.abs(a.side - KEEP * PULL) < 0.06
             // The newer cart waits; neither comes alongside until pulled over.

@@ -73,7 +73,7 @@ The names live in `geography.js` (`SERVIAN_GATES`, `gateLabels`); `gateNames` ke
 
 ## Two-way traffic
 
-Every street carries traffic both ways: on each footway, walkers go both ways, each keeping to one half; on roadways of 4 m or more, one lane each way either side of the crown, where the ruts are. On the narrow lanes (3 m: Nova Via, Vicus Capitis Africae, Vicus Trans Tiberim) there is one shared file. Oncoming handcarts both pull over 0.62 m, and the newer one waits until they are past. Walkers on narrow footways also step aside for each other. Nothing ever appears head-on to someone coming the other way. Lane counts on a shared strip are halved, so the density and the phone caps (64 people and 9 wheels) are unchanged.
+Every street carries traffic both ways: on each footway, walkers go both ways, each keeping to one half; on roadways of 4 m or more, one lane each way either side of the crown, where the ruts are. On the narrow lanes (3 m: Nova Via, Vicus Capitis Africae, Vicus Trans Tiberim) there is one shared file. Oncoming handcarts both pull over 0.62 m, and the newer one waits until they are past. On a narrow footway the walker with the roadway on his side steps over to let the other pass. Nothing ever appears head-on to someone coming the other way. Lane counts on a shared strip are halved, so the density and the phone caps (64 people and 9 wheels) are unchanged.
 
 **Which side?** No Roman rule is known. Poehler's study of the kerb and rut wear at Pompeii found that carts kept to the middle of the street where they could, and to the **right** where a street had two lanes (Poehler, *The Traffic Systems of Pompeii*, OUP 2017; Wikipedia, "Left- and right-hand traffic", Europe). The often-repeated claim that Romans drove on the left rests on deeper ruts on one side of a Roman quarry road near Swindon, and the original report can no longer be traced. So the game keeps right, and this remains uncertain. `traffic.js` `KEEP` switches it (`-1` = keep left).
 
@@ -81,10 +81,10 @@ Every street carries traffic both ways: on each footway, walkers go both ways, e
 
 When the camera was pulled out, the roads crawled and flickered. The cause was z-fighting. The paving lies a few millimetres to centimetres above other flat ground: the Forum's flagstones (whose tops, at 4 cm, cross the cambered roadway), plazas and the Servian strip. With a fixed 0.2 m near plane, depth precision at 150 m is about 7 mm, so those surfaces swapped places pixel by pixel as the camera moved. The texture itself was already mipmapped with 8x anisotropy, and was not the problem. The fix has four parts:
 
-- **Near plane.** The near plane moves out with a long boom (`view.js`: 6% of the distance beyond 30 m, at most 6 m), giving up to 30 times more depth precision. Street and fight cameras keep 0.2 m.
-- **Polygon offset.** The paving materials carry a polygon offset, so in a close depth tie the road wins every frame. The ruts are offset further.
+- **Near plane.** The near plane moves out with a long boom (`view.js`: 6% of the distance beyond 30 m, at most 6 m, and never more than 8% of the eye's distance to Lucius, so an eye pulled in front of a building keeps a close near plane), giving up to 30 times more depth precision. Street and fight cameras keep 0.2 m.
+- **Polygon offset.** The paving materials carry a polygon offset, so in a close depth tie the road wins every frame. The ruts are offset further. The slope term is used only beyond a 60 m boom, so closer in the road never covers the path dots or markers lying on it.
 - **Ruts.** They are hidden beyond a 60 m boom.
-- **Normal map.** Its relief fades from a 40 m boom to 90 m.
+- **Normal map.** Its relief fades to 30% between a 40 m and a 90 m boom.
 
 `npm run round14-shimmer` measures this. It freezes the game, orbits the camera in sub-pixel steps and counts pixels that flip from one frame to the next. Over the Forum, pulled right out, the road went from 75 (iPhone) and 48 (desktop) flips per thousand road pixels per step to 3.3 and 4.2. It asserts at most 10, writes heat maps (red: whole picture, green: paving alone), and with `CLIP=1` records an orbit clip.
 
