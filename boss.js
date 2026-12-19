@@ -207,7 +207,9 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     if (m.loot !== 'boss-cacus') return
     const { gold, item } = bounty(m.seed)
     s.gold += gold
-    if (item) s.kit.owned.push(item)
+    // A repeat drop is worth 5 denarii, like a duplicate purse item.
+    if (item && s.kit.owned.includes(item)) s.gold += 5
+    else if (item) s.kit.owned.push(item)
     save()
     hud()
     sound([294, 440, 587, 880])
@@ -232,7 +234,8 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     mp.send({ t: 'act', a: 'altar' })
   }
   function pick(x, y) {
-    if (!foe || card.hidden) return false
+    // While he is winding up an attack, or you are already fighting him, a tap is a step (a dodge), not a new attack.
+    if (!foe || card.hidden || tele || patrol.target === foe) return false
     const [u, v, z] = view.screen(foe, 3.4),
       [, top] = view.screen(foe, 6.5)
     if (z < 0 || z > 1 || Math.abs(x - u) > Math.abs(v - top) * 0.66 || Math.abs(y - v) > Math.abs(v - top))
@@ -268,17 +271,17 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
               (((1 - progress) * tele.ms) / 1000).toFixed(1) +
               's'
             : patrol.target === foe
-              ? 'Attacking · Tap to dodge'
+              ? 'Attacking · ' + (document.body.classList.contains('desk') ? 'WASD' : 'walk') + ' out of the red to dodge'
               : 'Attack · Son of Vulcan'
     } else {
       const secs = Math.ceil(Math.max(0, altar.due - time) / 1000)
-      title = 'Cacus · ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0')
+      title = 'Cacus rises in ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0')
       hint =
         d > 6
           ? 'Walk to the fire pit'
           : time < altar.lock
             ? 'Altar cooling · ' + Math.ceil((altar.lock - time) / 1000) + 's'
-            : 'Offer flame · ' +
+            : 'Offer flame with another citizen · ' +
               altar.offers +
               ' / 2 · ' +
               (altar.offers ? Math.max(0, Math.ceil((altar.expires - time) / 1000)) : 20) +

@@ -198,6 +198,7 @@ export function play(st, { mount, sound = () => {}, onEnd }) {
     if (gone()) return stop()
     const k = e.key.toLowerCase()
     if (k === 'escape' || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.target?.closest?.('input, textarea, [contenteditable]')) return // typing in chat
     // The game owns the keyboard while it runs: no walking off mid-task.
     e.stopImmediatePropagation()
     if (/^(arrow|tab$| $|enter$)/.test(k) || k.length === 1) e.preventDefault()

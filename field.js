@@ -122,8 +122,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       health = { hp: Number(m.hp) || 0, max: Number(m.max) || 1 }
       if (m.hp < m.max) hurtAt = Date.now()
       if (battle?.shared) {
-        battle.hp = m.hp
-        battle.you.max = m.max
+        battle.hp = health.hp
+        battle.you.max = health.max
       }
     })
     net.on('fx', (m) => {
@@ -502,7 +502,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     pick,
     update,
     clear() {
-      if (battle?.shared) net.send({ t: 'flee' })
+      // Stepping out of a boss's fire ring isn't giving up: the server keeps you on him (blows land when in reach).
+      if (battle?.shared && !battle.e?.boss) net.send({ t: 'flee' })
       battle = null
     },
     get target() {
