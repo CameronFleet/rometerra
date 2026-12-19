@@ -30,6 +30,8 @@ for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
 for (const k of ['ladders.js', 'workshop-view.js']) publicFiles.add(k)
 // M2 (W3): Athletics and Pietas (stamina, courses, shortcuts, crossroads shrines, the skills stage).
 for (const k of ['tuning.js', 'stamina.js', 'courses.js', 'shortcuts.js', 'pietas.js', 'skills-view.js', 'quests/text-ink2.js']) publicFiles.add(k)
+// M2-W12: the Muster Line's legionaries, officers and drill kit.
+publicFiles.add('legion-models.js')
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)

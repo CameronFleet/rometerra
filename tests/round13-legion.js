@@ -1,4 +1,4 @@
-// Round 13: The Muster Line (legion drill battle). Starts the quest from the
+// Round 13: The Muster Line (legion drill; five orders since M2-W12). Starts the quest from the
 // Journal ("Walk there" to Decimus on the Campus Martius), plays every order
 // through, leaves and resumes once, and records frame timings - in WebKit at
 // iPhone size (touch) and in Chrome at desktop size (keyboard).
@@ -78,81 +78,53 @@ async function ready(page, mobile) {
   await until(page, (d) => d.phase === 'live')
 }
 const tag = (mobile) => (mobile ? 'iphone' : 'desktop')
-async function playOrder(page, mobile, opts = {}) {
+// M2-W12: the five orders (fall in, the run, pila at the posts, tortoise and push, the bout).
+const holdBtn = (page, down) =>
+  page.evaluate((down) => document.querySelector('#legion [data-hold]')?.dispatchEvent(new PointerEvent(down ? 'pointerdown' : 'pointerup', { bubbles: true, pointerId: 3 })), down)
+async function playOrder(page, mobile) {
   const d0 = await until(page, (d) => d.phase === 'brief')
-  const id = ['form', 'advance', 'testudo', 'pila', 'gladius', 'relief'][d0.beat]
+  const id = ['form', 'march', 'pila', 'push', 'bout'][d0.beat]
   const beat = d0.beat
   await ready(page, mobile)
   const go = () => press(page, mobile, '[data-lg="go"]', 'Space')
+  const hold = (v) => (mobile ? holdBtn(page, v) : v ? page.keyboard.down(' ') : page.keyboard.up(' '))
   if (id === 'form') {
     await page.waitForTimeout(700)
     await go()
     await until(page, (d) => d.order?.la === 'Dirigite aciem!')
     await page.waitForTimeout(900)
     await shot(page, tag(mobile) + '-1-line-formed')
-  } else if (id === 'advance') {
-    if (opts.early) {
-      // Stepping off before the cornu: shouted at, Ordo drops.
-      const before = (await state(page)).ordo
-      await go()
-      const d = await until(page, (d) => d.ordo < before)
-      assert.match(d.shout, /cornu/, 'early step is called out')
-    }
-    await until(page, (d) => d.order?.la === 'Signa inferte!')
-    await go()
-  } else if (id === 'testudo') {
-    if (mobile) await page.locator('[data-hold]').dispatchEvent('pointerdown', { pointerId: 1 })
-    else await page.keyboard.down(' ')
-    await until(page, (d) => d.t > 1.35)
-    await shot(page, tag(mobile) + '-2-testudo-arrows')
-    await until(page, (d) => d.t > 6.7)
-    if (mobile) await page.locator('[data-hold]').dispatchEvent('pointerup', { pointerId: 1 })
-    else await page.keyboard.up(' ')
-  } else if (id === 'pila') {
-    for (const [lo, hi] of [
-      [12, 20],
-      [7, 13],
-    ]) {
-      await until(page, (d) => d.window && d.window[0] === lo && d.gap <= hi - 2 && d.gap >= lo)
-      await go()
-    }
-    await page.waitForTimeout(350)
-    await shot(page, tag(mobile) + '-3-pila-volley')
-  } else if (id === 'gladius') {
-    await go()
-    await until(page, (d) => d.want === 'melee' && d.order?.la === 'Ferite!')
-    let shotTaken = false,
-      chased = false
-    for (;;) {
+  } else if (id === 'march' || id === 'push') {
+    await hold(true)
+    for (let shotDone = false; ; ) {
       const d = await state(page)
-      if (d.phase !== 'live' || d.beat !== beat) break
-      const c = d.cue
-      if (c && !c.handled) {
-        if (c.kind === 'shield' || c.kind === 'cover') await press(page, mobile, '[data-lg="shield"]', 'a')
-        else if (c.kind === 'stab') await press(page, mobile, '[data-lg="stab"]', 'd')
-        else if (c.kind === 'bait' && opts.chase && !chased) {
-          chased = true
-          const before = d.ordo
-          await press(page, mobile, '[data-lg="chase"]', 'c')
-          const after = await state(page)
-          assert.ok(after.ordo < before && /file/.test(after.shout), 'chasing breaks ranks')
-        }
-        if (!shotTaken && c.kind === 'stab') {
-          await page.waitForTimeout(200)
-          await shot(page, tag(mobile) + '-4-melee')
-          shotTaken = true
-        }
-        await page.waitForTimeout(c.kind === 'bait' ? 400 : 150)
-      }
+      if (d.marks.length > beat || d.phase !== 'live') break
+      if (!shotDone && (d.line > 25 || d.push > 0.2)) (await shot(page, tag(mobile) + '-' + (id === 'march' ? '2-run' : '4-push')), (shotDone = true))
+      if (d.stamina.tired) await hold(false)
+      else if (!d.shield && d.stamina.value > 50) await hold(true)
       await page.waitForTimeout(80)
     }
-  } else if (id === 'relief') {
-    await until(page, (d) => d.order?.la === 'Primi, recedite!')
-    await go()
-    await until(page, (d) => d.relief > 0.45)
-    await shot(page, tag(mobile) + '-5-rotation')
+    await hold(false)
+  } else if (id === 'pila') {
+    for (let i = 0; i < 4; i++) {
+      const q = (await page.evaluate(() => window.__legion.posts()))[i % 3]
+      if (mobile) await page.touchscreen.tap(q.x, q.y)
+      else await page.mouse.click(q.x, q.y)
+      await page.waitForTimeout(700)
+    }
+    await shot(page, tag(mobile) + '-3-pila')
+  } else if (id === 'bout') {
+    for (let shotDone = false; ; ) {
+      const d = await state(page)
+      if (d.phase !== 'live' || d.marks.length > beat) break
+      const h = await page.evaluate(() => window.__legion.hint())
+      const keys = { shield: 'a', bash: 'w', stab: 'd', skip: 'x' }
+      if (keys[h.target] && !(h.target === 'shield' && d.bout.guard > d.t)) await press(page, mobile, '[data-lg="' + h.target + '"]', keys[h.target])
+      if (!shotDone && d.t > 3) (await shot(page, tag(mobile) + '-5-bout'), (shotDone = true))
+      await page.waitForTimeout(150)
+    }
   }
-  const d = await until(page, (d) => d.marks.length > beat || d.phase === 'end')
+  const d = await until(page, (d) => d.marks.length > beat || d.phase === 'end', 60000)
   return d.marks[beat]
 }
 
@@ -170,7 +142,7 @@ async function run(page, mobile) {
   const marks = []
   // Orders 1-2, then leave and resume from Decimus.
   marks.push(await playOrder(page, mobile))
-  marks.push(await playOrder(page, mobile, { early: !mobile }))
+  marks.push(await playOrder(page, mobile))
   await page.waitForSelector('[data-lg="ready"]')
   await press(page, mobile, '[data-lg="pause"]', 'Escape')
   await page.locator('[data-lg="leave"]').click()
@@ -187,8 +159,8 @@ async function run(page, mobile) {
   await openDrill(page, mobile)
   await page.locator('[data-act="legion resume"]').click()
   await page.waitForSelector('#legion:not([hidden])')
-  assert.equal((await state(page)).beat, 2, 'resumed at the testudo')
-  for (let i = 2; i < 6; i++) marks.push(await playOrder(page, mobile, { chase: !mobile }))
+  assert.equal((await state(page)).beat, 2, 'resumed at the pila')
+  for (let i = 2; i < 5; i++) marks.push(await playOrder(page, mobile))
   const d = await until(page, (d) => d.phase === 'end')
   await page.waitForTimeout(1500)
   await shot(page, tag(mobile) + '-6-reward')

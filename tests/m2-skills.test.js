@@ -431,7 +431,9 @@ test('save: M2 keys survive a round trip, malformed ones are dropped, M1 v3 save
   const m1 = JSON.parse(readFileSync(new URL('./fixtures/v3-m1-veteran.json', import.meta.url), 'utf8'))
   const r = restore(JSON.stringify(m1), null)
   assert.equal(r.version, 3)
-  for (const k of ['quests', 'vows', 'papers', 'unlocks', 'xp', 'gold', 'kit', 'calendar']) assert.deepEqual(r[k], m1[k], k)
+  for (const k of ['quests', 'vows', 'papers', 'xp', 'gold', 'kit', 'calendar']) assert.deepEqual(r[k], m1[k], k)
+  // M2-W12: the veteran won the Round 13 drill, so the Vow to Mars opens (legion.js, game.js restore).
+  assert.deepEqual(r.unlocks, [...m1.unlocks, 'vow-mars'])
   assert.equal(r.athletics, undefined)
   assert.equal(r.pietas, undefined)
   // The vow made in M1 still works with the M2 watcher; its shortcut needs are computed, not stored.

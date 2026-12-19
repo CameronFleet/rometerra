@@ -986,7 +986,7 @@ view.stage = (q, i) => {
 }
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 // Round 13 legion hook: the drill battle set piece (legion.js, legion-view.js).
-const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
+const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
 const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) }) // M2 hook: vows at arena shrines too; amends at temples

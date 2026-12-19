@@ -39,6 +39,7 @@
     "round13map": "node tests/round13-map.js",
     "round13events": "node tests/round13-events.js",
     "round13legion": "node tests/round13-legion.js",
+    "m2-muster": "node tests/m2-muster.js",
     "shared": "node tests/shared-combat.js",
     "round14-roads": "node tests/round14-roads.js",
     "m1-games": "node tests/m1-games.js",
