@@ -1,5 +1,6 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
+import { lighting } from './lighting.js'
 import { lookAhead } from './movement.js'
 import { solids, solidAt, reach, settle, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
@@ -63,7 +64,9 @@ export function createView(canvas, state) {
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
-  scene.add(sun, new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58))
+  const hemi = new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58)
+  scene.add(sun, hemi)
+  const lights = lighting({ scene, sun, hemi }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
   const { cut, actors, picks, life, watch } = city(scene)
   // Round 14: paved, named Roman streets and the traffic on them.
   const roadway = pave(scene, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
@@ -434,10 +437,42 @@ export function createView(canvas, state) {
     }
   }
   let finishFrame = null
+  // M1 (F4): a talk indoors frames Lucius and the person he talks to (a two-shot):
+  // the boom swings off the line between them, towards the room's open side, looks at the
+  // midpoint from a little higher, and stays short enough to keep the eye in the room.
+  // Cleared when Lucius moves or leaves the room.
+  let talkShot = null
+  function frameTalk(n, p) {
+    talkShot = null
+    const r = n && roomAt(p)
+    const sep = n ? Math.hypot(n.x - p.x, n.z - p.z) : 0
+    if (!r || r.style === 'colosseum' || sep < 0.3 || sep > 9) return false
+    const mid = { x: (p.x + n.x) / 2, z: (p.z + n.z) / 2 }
+    const behind = Math.atan2(p.x - n.x, p.z - n.z)
+    let best = null
+    // Score: room to stand back in, times how far apart the pair will look.
+    for (const off of [0.55, -0.55, 0.8, -0.8, 1.05, -1.05]) {
+      const y = behind + off
+      let d = 0.5
+      while (d < 7 && roomAt({ x: mid.x + Math.sin(y) * d, z: mid.z + Math.cos(y) * d }) === r) d += 0.25
+      const score = Math.min(d, 6) * (0.6 + Math.abs(Math.sin(off)))
+      if (!best || score > best.score + 0.05) best = { y, d, score }
+    }
+    const stretch = Math.max(1, Math.min(1.44, 1 / camera.aspect))
+    const want = T.MathUtils.clamp(Math.min(sep * 1.1 + 2.8, (best.d - 0.4) / stretch), 2.6, 5.2)
+    const cap = r.type === 'shop' ? 3.5 : 8.6
+    ;[yaw, pitch, zoom] = [best.y, 0.36, (25 * want) / cap]
+    vista = null
+    room = r
+    facing = Math.atan2(n.x - p.x, n.z - p.z)
+    talkShot = { x: n.x, z: n.z, px: p.x, pz: p.z }
+    return true
+  }
   let initial = true,
     vista = null
   let terrainTilt=0
   function render(p, path, selected, work, t, dt, target, enemy) {
+    lights.tick(dt)
     const fight = target !== null ? state.watch.board : null
     if (finishFrame) {
       finishFrame.left -= dt
@@ -539,6 +574,11 @@ export function createView(canvas, state) {
       inside ? (bath ? 3.25 : 1.57) : (vista?.height ?? 1.92 + wide * 6 - close * 0.53),
       p.z,
     )
+    if (talkShot && (!inside || fight || opponent || Math.hypot(p.x - talkShot.px, p.z - talkShot.pz) > 0.6)) talkShot = null
+    if (talkShot) {
+      look.x = (p.x + talkShot.x) / 2
+      look.z = (p.z + talkShot.z) / 2
+    }
     look.y += elevation(look.x, look.z) + (enemy?.boss ? 1.35 : 0)
     if (!inside && vista?.ahead) look.z -= vista.ahead
     if (opponent && !inside) {
@@ -584,7 +624,8 @@ export function createView(canvas, state) {
     watch.copy(origin)
     if (inside) {
       rig.resolve(p, eye, ease)
-      camera.lookAt(origin)
+      if (talkShot) camera.lookAt((talkShot.x + p.x) / 2, origin.y - 0.15, (talkShot.z + p.z) / 2)
+      else camera.lookAt(origin)
       pull = 1
     } else {
       rig.reset()
@@ -609,7 +650,9 @@ export function createView(canvas, state) {
       camera.near = nearPlane
       camera.updateProjectionMatrix()
     }
-    if (interior > 0.001) {
+    // A two-shot sits the pair above the speech panel (the lower part of the screen).
+    if (talkShot) camera.rotateX(camera.aspect < 1 ? -0.17 : -0.08)
+    else if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
       camera.rotateX(
@@ -927,6 +970,11 @@ export function createView(canvas, state) {
     },
     stage: street.stage,
     mood, // M1 hook: city mood (ink-view.js)
+    light: (name) => lights.set(name), // M1 (F4): 'dusk' | 'night' | 'day'
+    frameTalk, // M1 (F4): frame Lucius and the person he talks to indoors
+    get lightLook() {
+      return lights.current
+    },
     showActor, // M1 hook
     get crowdDrawn() {
       return life.drawn

@@ -134,6 +134,7 @@ export const quests = [
     series: 'hearth',
     tier: 'Miles',
     name: beans.title,
+    light: 'night', // F4: the midnight rite and the pits (the ask is at dusk)
     date: day(5, 9),
     recollection: true,
     advised: 8,
@@ -141,7 +142,7 @@ export const quests = [
     requires: { quests: ['open-door'], open: ['pietas'] },
     steps: [
       card('page', beans.card, { at: 'fuller-house' }),
-      { id: 'ask', type: 'talk', at: 'fuller-house', lines: lines(beans.steps.ask), reply: 'Midnight, then', hint: 'Publius Minucius, the fuller' },
+      { id: 'ask', type: 'talk', at: 'fuller-house', light: 'dusk', lines: lines(beans.steps.ask), reply: 'Midnight, then', hint: 'Publius Minucius, the fuller' },
       { id: 'instruct', type: 'scene', at: 'fuller-house', lines: lines(beans.steps.rite), reply: 'Begin the rite' },
       { id: 'rite', type: 'minigame', game: 'beans-rite', at: 'fuller-house', skill: 'Pietas', hint: beans.steps.riteHelp, grant: { xp: { Pietas: 300 } }, lose: beans.steps.riteBarks.miss },
       {

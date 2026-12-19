@@ -69,9 +69,12 @@ export const meets = (s, id) => {
   const r = requirement(id)
   return level(s.xp[r.skill] || 0) >= r.level
 }
-export function tierNote(id) {
+// The level is a recommendation (spec §8.2: warnings, not blocks), and the note says so.
+// With the save: whether Lucius is there yet; without: that anyone can wear it.
+export function tierNote(id, s = null) {
   const r = requirement(id)
-  return (r.tier === 'U' ? 'Unique' : 'Tier ' + r.tier) + ' · ' + r.skill + ' ' + r.level
+  const fit = !s ? 'wear it at any level' : meets(s, id) ? 'your level' : 'you can wear it now'
+  return (r.tier === 'U' ? 'Unique' : 'Tier ' + r.tier) + ' · suits ' + r.skill + ' ' + r.level + ' · ' + fit
 }
 // Worn pieces above the player's level (shown in Equipment; never blocked).
 export function warnings(s) {
@@ -80,6 +83,6 @@ export function warnings(s) {
     .filter((id, i, a) => a.indexOf(id) === i)
     .map((id) => {
       const r = requirement(id)
-      return equipment[id].name + ' is made for ' + r.skill + ' ' + r.level
+      return equipment[id].name + ' suits ' + r.skill + ' ' + r.level + ' · you can still wear it'
     })
 }
