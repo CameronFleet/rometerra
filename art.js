@@ -1,3 +1,4 @@
+import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
 import { elevation } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
@@ -101,6 +102,8 @@ function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   return m
 }
 function surface(draw, size = 256) {
+  // Geometry can be built without a canvas in Node.
+  if (typeof document === 'undefined') return new T.Texture()
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   draw(canvas.getContext('2d'), size)
@@ -1093,8 +1096,8 @@ export function person(
   for (let s of [-1, 1]) {
     rock(0, -0.125, 0, 0.177, 0.212, 0.201, cloth)
     cyl(0, -0.247, 0, 0.129, 0.238, skin, 8)
-    const arm = flex ? batch(body, s * 0.467, 1.385, 0) : null
-    const y = flex ? 0 : -0.345
+    const arm = flex || kit.bearer === s ? batch(body, s * 0.467, 1.385, 0) : null
+    const y = arm ? 0 : -0.345
     const wrap = { gloves: 0x55322a, indigo: 0x313785, prize: gold, linen: ivory }[kit.weapon]
     cyl(0, y - 0.114, 0, 0.119, 0.267, skin, 8, 0.96)
     cyl(0, y - 0.171, 0, 0.136, 0.157, kit.hands ? 0x8b492b : wrap || wood, 8)
@@ -1104,10 +1107,10 @@ export function person(
       cyl(0, y - 0.313, 0, 0.149, 0.068, gold, 8)
       rock(-0.115, y - 0.313, 0.094, 0.078, 0.076, 0.077, kit.ring === 'eagle' ? 0x235c72 : red)
     }
-    if (flex) {
-      rock(0, 0, 0, 0.133, 0.139, 0.132, skin)
+    if (arm) {
+      if (flex) rock(0, 0, 0, 0.133, 0.139, 0.132, skin)
       const hand = batch(arm, 0, -0.345, 0)
-      joints.push(hand)
+      joints[limbs.length] = hand
       if (s < 0) weapon = armament(kit.weapon, hand)
       if (s > 0 && kit.shield) buckler = shield(kit.shield, hand)
     }
@@ -1219,7 +1222,7 @@ function theatre(g, scene, cut, picks) {
       box(x, 24.35, z, 3, 0.5, 5.1, brick, 0, a)
     }
     if (section === 4) {
-      for (let i = -2; i <= 2; i++) column(-31, i * 2, 18.6, 10, 0.52)
+      for (let i = -2; i <= 2; i++) column(-31, i * 2, 16.83, 11.77, 0.52)
       box(-32, 29, 0, 10, 0.86, 12, ivory)
       box(-32, 30, 0, 11, 1.2, 13, brick)
     }
@@ -1251,7 +1254,7 @@ function theatre(g, scene, cut, picks) {
       const z = side * (10 + i * 6)
       column(13, z, 0, 12, 0.75)
       box(13, 12, z, 4, 0.7, 6.2, ivory)
-      box(13, 12.8, z, 4.5, 0.6, 6.2, brick)
+      box(13, 12.65, z, 4.5, 0.6, 6.2, brick)
     }
   }
   box(21, 0.85, 0, 9, 1.7, 66, wood)
@@ -1660,7 +1663,7 @@ function votives(scene, picks, cut) {
       const high = name.includes('Obeliscus')
       box(0, 0.42, 0, 2, 0.84, 1.68, brick)
       box(0, 0.91, 0, 2.28, 0.19, 1.91, trim)
-      if (high) cyl(0, 10, 0, 1.25, 18, 0xc06943, 4, 0.17)
+      if (high) obelisk(cyl, 0, 1.005, 0, 18, 0xc06943, gold)
       else statue(0, 1, 0, col ? 16 : 3.8, metal)
     }
     const m = batch(g)
@@ -1788,7 +1791,7 @@ function publicHall(g, o, scene, cut, picks) {
   }
 
   box(0, 6.1, d / 2 + 0.6, 7.7, 0.52, 1.6, trim)
-  box(0, h - 0.6, d / 2, w + 1, 0.7, 3, ivory)
+  box(0, h - 0.64, d / 2, w + 1, 0.8, 3, ivory)
   // Keep the sloped tiles and their infill entirely above the flat soffit.
   if (k === 'curia') box(0, h + 0.54, 0, w + 0.84, 1.12, d + 1, trim)
   roof(w + 2, d + 3, h + (k === 'curia' ? 1.18 : 0))
@@ -3182,7 +3185,7 @@ export function forgeGiant(scene) {
     for (let j = -1; j < 2; j++) box(j * 0.36, -2.37, 0.62, 0.29, 0.57, 0.36, coal)
     arms.push(batch(body, i * 1.91, 2.2, 0))
   }
-  return { g, body, arms }
+  return { g, body, arms, aimHeight: 3.2 }
 }
 
 // Fired tile and obsidian inlay. The altar is flush with the playable floor.
@@ -3200,4 +3203,14 @@ export function forgeFloor(root) {
   batch(root)
 }
 // Round 14: the low-poly toolkit for the road paving and traffic modules.
-export const kit = { box, rock, cyl, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark } }
+// Shear the box so both ends stay horizontal at a bent knee or a flat hoof.
+function legSection(x, y, z, topY, topZ, width, depth, coat) {
+  const start = pos.length
+  box(x, 0, 0, width, 1, depth, coat)
+  for (let i = start + 1; i < pos.length; i += 3) {
+    const top = pos[i] > 0
+    pos[i] = top ? topY : y
+    pos[i + 1] += top ? topZ : z
+  }
+}
+export const kit = { box, rock, cyl, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark } }
