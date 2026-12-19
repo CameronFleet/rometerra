@@ -64,7 +64,7 @@ test('a new journey plays the opening through The Open Door: calendar, gates, mo
   assert.equal(s.calendar, 6)
   assert.deepEqual(s.papers, ['letter', 'rent-receipt'])
   assert.ok(level(s.xp.Scribing) >= 5, 'Scribing 5 for Seven Copies: ' + s.xp.Scribing)
-  assert.equal(Q.nextBest(s)?.id, undefined) // birds is W6b's (not registered on this branch)
+  assert.equal(Q.nextBest(s)?.id, 'birds') // The Hearth's Birds comes next (quests/hearth.js)
   birds(s)
   play(s, 'seven-copies', { tribunes: 'silent' })
   assert.equal(s.flags.tribunes, 'silent')
@@ -92,8 +92,9 @@ test('a new journey plays the opening through The Open Door: calendar, gates, mo
   assert.equal(cityMood(s).id, 'normal')
   assert.equal(s.calendar, 19)
   assert.equal(s.dignitas, 1 + 1 + 2)
-  assert.deepEqual(Q.commentarii(s).map((p) => p.id), ids)
-  assert.match(Q.commentarii(s)[4].text, /counted/)
+  // The Birds (quests/hearth.js) falls at dawn on 7 Jan, between The Morning Call and Seven Copies.
+  assert.deepEqual(Q.commentarii(s).map((p) => p.id), ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'open-door'])
+  assert.match(Q.commentarii(s).find((p) => p.id === 'open-door').text, /counted/)
 })
 
 test('the First Day keeps its thirteen lessons with the prologue’s words, and Flavia gives no grain story', () => {

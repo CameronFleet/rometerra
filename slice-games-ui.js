@@ -446,7 +446,7 @@ const draws = {
     const colours = { white: '#f7f4ea', speckled: '#b89a74', black: '#2a2a2a' }
     for (const k of st.coops) {
       const r = find(R, 'coop ' + k.id)
-      button(ctx, r, 'Coop ' + k.name, font(14), { on: st.coop === k.id })
+      button(ctx, r, k.label || 'Coop ' + k.name, font(14), { on: st.coop === k.id })
       ctx.fillStyle = colours[k.birds] || ivory
       ctx.beginPath()
       ctx.arc(r.x + 14, r.y + r.h / 2, 6, 0, 7)

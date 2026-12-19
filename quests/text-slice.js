@@ -382,6 +382,14 @@ export const text = {
       { id: 'basket', label: 'Zoilus’s basket', birds: 3, seal: 'None. Fattened for the market', crops: 'Full', cage: false, fed: true },
     ],
     answer: { culprit: 'rival', birds: 'right' },
+    // W6b: connective lines for the puzzle screen (hints, the omen) and the coop buttons.
+    hints: [
+      'The augur’s rule first: the bird must come from the keeper’s cage, and it must be hungry. Which birds fail it?',
+      'Pudens saw the lantern go to the left-hand coop. Who else knew it was the left-hand coop?',
+      'Cominia sold barley after dark. Whose coins squeaked?',
+    ],
+    coopLabels: { left: 'Left', right: 'Right', basket: 'Basket' },
+    omen: 'The meal spills from their beaks. Tripudium solistimum.',
     wrong: {
       culprit: [['augur', 'You accuse a man because his face is wrong. The college requires a better reason. So do I.']],
       left: [['pullarius', 'Full as a senator after a triumph. They won’t look at it.']],
@@ -699,6 +707,16 @@ export const text = {
       ],
       win: 'The pits were dark and quiet. Every lamp was out.',
     },
+    // W6b: connective lines for the household's bread, the shrine at the pits and the advised level.
+    bread: [['paterfamilias', 'Take these. My wife baked them for the dead, but the living get hungry first.']],
+    shrine: {
+      title: 'A shrine at the pits’ edge',
+      prompt: 'A lamp gutters on a little altar where the wall ends and the pits begin. A vow is not required. It is only wise.',
+      none: 'Go on without a vow',
+      hint: 'Optional: make a vow at the shrine by the pits',
+    },
+    advised: 'Advised combat 8.',
+    train: 'Spar with the rivals at the Salt quay or the Cattle market until you are ready.',
     readings: {
       prompt: 'What did you see?',
       options: [

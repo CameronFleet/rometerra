@@ -733,11 +733,13 @@ const chickens = {
         st.last = 'right'
         st.reply = ''
         // The hungry hens scatter round the yard.
-        st.hens = Array.from({ length: 5 }, () => ({ x: 0.15 + st.rand() * 1.1, y: 0.2 + st.rand() * 0.7, wander: st.rand() * 6.28, peck: false }))
+        st.hens = Array.from({ length: st.data.hens || 5 }, () => ({ x: 0.15 + st.rand() * 1.1, y: 0.2 + st.rand() * 0.7, wander: st.rand() * 6.28, peck: false }))
       } else {
         st.misses++
         st.last = 'wrong'
-        st.reply = !w ? st.data.wrong.feeder : st.data.wrong.coop
+        // wrong.coop may be one line, or a line per coop ({ [coopId]: line }).
+        const coop = st.data.wrong.coop
+        st.reply = !w ? st.data.wrong.feeder : typeof coop === 'object' ? coop[st.coop] || '' : coop
       }
     }
   },
