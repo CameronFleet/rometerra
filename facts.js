@@ -223,7 +223,7 @@ export const facts = {
     'Gellius, Attic Nights 14.7.2–3 and 14.7.9. J. Linderski, The Augural Law, ANRW II.16.3 (1986).',
   ],
   tripudium: [
-    'The keeper starved the sacred chickens in a cage. If food fell from their beaks as they ate, the sign was the best. Any bird could once give it.',
+    'The keeper starved the sacred chickens in a cage. If food fell from their beaks as they ate, the sign was best. Any bird could once give it.',
     'Cicero, On Divination 2.71–74. M. Beard, J. North and S. Price, Religions of Rome (1998).',
   ],
   pulcher: [
