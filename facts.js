@@ -197,6 +197,102 @@ export const facts = {
   forum: [
     'The old Rostra stood at the Comitium. The Basilica Julia was still a building project in 49 BC.',
     'Platner and Ashby, Topographical Dictionary of Ancient Rome, Rostra and Basilica Julia.',
+  ],  // M1 slice (quests/text-slice.js)
+  nones: [
+    'The Nones of January fall on the 5th, the Ides on the 13th. Romans counted days backwards to these markers.',
+    'Varro, On the Latin Language 6.27–28. Macrobius, Saturnalia 1.15. A. K. Michels, The Calendar of the Roman Republic (1967).',
+  ],
+  january: [
+    'Before Caesar’s reform January had twenty-nine days, so 17 January was the fourteenth day before the Kalends of February.',
+    'Macrobius, Saturnalia 1.13.6–7 and 1.14.7. Censorinus, On the Birthday 20. A. K. Michels, The Calendar of the Roman Republic (1967).',
+  ],
+  salutatio: [
+    'Gracchus and Drusus first received morning callers in groups: some alone, some with a few others, the rest all together.',
+    'Seneca, On Benefits 6.34.1–2. Q. Cicero, Handbook of Electioneering 34–35. A. Wallace-Hadrill, Houses and Society in Pompeii and Herculaneum (1994).',
+  ],
+  stripes: [
+    'Senators wore a broad purple stripe on the tunic. Knights wore a narrower one and had the right to a gold ring.',
+    'Pliny, Natural History 33.29–35. Velleius Paterculus 2.88.2. C. Nicolet, L’ordre équestre à l’époque républicaine (1966).',
+  ],
+  scribae: [
+    'The treasury’s clerks, the scribae of the quaestors, formed a respected order. Places in it could be bought.',
+    'Cicero, Against Verres 2.3.182–184. Suetonius, Life of Horace. N. Purcell, The Apparitores, PBSR 51 (1983).',
+  ],
+  auspicesFirst: [
+    'A magistrate had to sacrifice and take the auspices before holding the Senate. Varro wrote this out for Pompey.',
+    'Gellius, Attic Nights 14.7.2–3 and 14.7.9. J. Linderski, The Augural Law, ANRW II.16.3 (1986).',
+  ],
+  tripudium: [
+    'The keeper starved the sacred chickens in a cage. If food fell from their beaks as they ate, the sign was the best. Any bird could once give it.',
+    'Cicero, On Divination 2.71–74. M. Beard, J. North and S. Price, Religions of Rome (1998).',
+  ],
+  pulcher: [
+    'In 249 BC Claudius Pulcher threw the sacred chickens overboard, since they would not eat. He lost the battle and most of his fleet.',
+    'Cicero, On the Nature of the Gods 2.7. Valerius Maximus 1.4.3. Livy, Summaries 19. Suetonius, Tiberius 2.2. Polybius 1.51.',
+  ],
+  votum: [
+    'A Roman vow was a contract: if the god grants this, I will give that. The giver paid when the god delivered.',
+    'Livy 22.10.2–6. M. Beard, J. North and S. Price, Religions of Rome (1998).',
+  ],
+  ultimum: [
+    'The decree of 7 January told the consuls, praetors, tribunes and proconsuls near Rome to see that the republic came to no harm.',
+    'Caesar, Civil War 1.5. Cicero, Against Catiline 1.4 and Sallust, Catiline 29.2 for older decrees. A. Lintott, The Constitution of the Roman Republic (1999).',
+  ],
+  lodged: [
+    'Decrees of the Senate were lodged at the treasury. Cato as quaestor was strict about which he accepted.',
+    'Plutarch, Cato the Younger 17.3. A. Lintott, The Constitution of the Roman Republic (1999).',
+  ],
+  tribunes: [
+    'The tribunes Antony and Quintus Cassius left Rome for Caesar in slaves’ clothing, in a hired carriage.',
+    'Plutarch, Antony 5.9–10. Plutarch, Caesar 31.2–3. Appian, Civil Wars 2.33. Caesar, Civil War 1.5. C. Pelling, Plutarch: Life of Antony (1988).',
+  ],
+  antony: [
+    'Antony was famous for his strong build. Plutarch compares him to Hercules.',
+    'Plutarch, Antony 4.1–2. C. Pelling, Plutarch: Life of Antony (1988).',
+  ],
+  panic: [
+    'When the news of Ariminum came, people poured into Rome from the countryside, and Romans poured out.',
+    'Plutarch, Caesar 33. Plutarch, Pompey 60–61. R. Seager, Pompey the Great (2002).',
+  ],
+  stamp: [
+    'Pompey once said he had only to stamp his foot to raise legions. Favonius told him to stamp.',
+    'Plutarch, Pompey 57.5 and 60.4. Plutarch, Caesar 33.5. R. Seager, Pompey the Great (2002).',
+  ],
+  neutrals: [
+    'Pompey warned that senators who stayed behind would count as Caesar’s men. Caesar said neutrals would count as his friends.',
+    'Plutarch, Pompey 61.3. Suetonius, Julius 75.1. Cicero, For Ligarius 33. R. Seager, Pompey the Great (2002).',
+  ],
+  lentulus: [
+    'Caesar says the consul Lentulus was driven partly by the size of his debts.',
+    'Caesar, Civil War 1.4.2. T. R. S. Broughton, The Magistrates of the Roman Republic, vol. 2 (1952).',
+  ],
+  sanctius: [
+    'On a false alarm that Caesar was near, Lentulus opened the inner treasury and fled without taking the money.',
+    'Caesar, Civil War 1.14.1–3. A. Lintott, The Constitution of the Roman Republic (1999).',
+  ],
+  vicesima: [
+    'The inner reserve held gold from the tax of one twentieth of the value of each slave formally freed, a tax since 357 BC.',
+    'Livy 7.16.7 and 27.10.11–12. K. R. Bradley, Slavery and Society at Rome (1994).',
+  ],
+  haul: [
+    'When Caesar took the treasury that year he took 15,000 gold bars, 30,000 silver bars and 30 million sesterces from it.',
+    'Pliny, Natural History 33.56. H. Rackham, Pliny: Natural History, Loeb vol. 9 (1952).',
+  ],
+  philips: [
+    'Macedonian gold Philips came to Rome as war booty. Flamininus carried thousands of them in his triumph.',
+    'Livy 34.52.7. M. H. Crawford, Roman Republican Coinage (1974).',
+  ],
+  lemuria: [
+    'On the Lemuria, 9, 11 and 13 May, Romans believed the restless dead walked and had to be sent out of the house.',
+    'Ovid, Fasti 5.419–492. M. Beard, J. North and S. Price, Religions of Rome (1998).',
+  ],
+  beans: [
+    'At midnight, barefoot, the head of the house threw black beans behind him, said the words nine times, clashed bronze, bade the shades go.',
+    'Ovid, Fasti 5.429–444. J. G. Frazer, Ovid’s Fasti, Loeb (1931).',
+  ],
+  puticuli: [
+    'Outside the Esquiline gate lay the puticuli, old pits where the poor were thrown. How long they stayed in use is uncertain.',
+    'Varro, On the Latin Language 5.25. Horace, Satires 1.8. J. Bodel, Dealing with the Dead, in Death and Disease in the Ancient City (2000).',
   ],
 }
 export const sources = () =>
