@@ -26,6 +26,11 @@ export const hearthPlaces = {
   'pits-shrine': { name: 'Shrine at the pits', x: 628, z: -218 },
   puticuli: { name: 'The Puticuli', x: arena.x, z: arena.z },
   'esquiline-gate': { name: 'Porta Esquilina', x: wake.x, z: wake.z },
+  // M2 (W7): 3.1 and 3.2. The House of the Vestals' grille by the Aedes Vestae; the spring of the
+  // Camenae in its grove just outside the Porta Capena; Apollo Medicus by the Flaminian meadows.
+  'vestals-house': { name: 'House of the Vestals · the grille', x: 52, z: 44 },
+  'camenae-spring': { name: 'Spring of the Camenae', x: 170, z: 470 },
+  'apollo-medicus': { name: 'Temple of Apollo Medicus', x: -211, z: 4 },
 }
 // radius: how close the Go walk stops (world.js route() needs it for an id'd destination).
 for (const [id, spec] of Object.entries(hearthPlaces)) registerPlace(id, { radius: 1.5, ...spec })
@@ -111,7 +116,9 @@ export const quests = [
       { id: 'puzzle', type: 'minigame', game: 'birds-chickens', at: 'coops', skill: 'Pietas', hint: birds.steps.puzzleHelp, grant: { xp: { Streetwise: 100 } }, lose: lines(birds.wrong.culprit) },
       { id: 'accuse', type: 'talk', at: 'coops', lines: lines(birds.steps.accuse), hint: 'Name Zoilus' },
       { id: 'ruling', type: 'talk', at: 'coops', lines: lines(birds.steps.ruling), hint: 'The augur rules' },
-      { id: 'feed', type: 'minigame', game: 'birds-feed', at: 'coops', skill: 'Pietas', hint: 'Feed the hungry birds', lose: lines(birds.wrong.left) },
+      // M1 puzzle audit (W7): the feeding was a second round of the same puzzle; now a cutscene of
+      // the omen (the naming stays the puzzle). 'birds-feed' stays registered for old tests.
+      { id: 'feed', type: 'cutscene', at: 'coops', hint: 'The hungry birds are fed', title: birds.title, lines: lines(T2.wiring.audit.feed), shots: [{ r: 6, h: 3, from: 0.9, turn: 0.6, r2: 3.6, h2: 1.6, aimY: 0.5 }] },
       { id: 'sign', type: 'scene', at: 'coops', lines: lines([...birds.steps.sign, ['narrator', birds.close]]), hint: 'The sign' },
       { id: 'reward', type: 'talk', at: 'auguraculum', lines: lines(birds.steps.reward), reply: 'Learn the vow', hint: 'The augur', grant: { xp: { Pietas: 100 } } },
       card('vow', [birds.vow.name, birds.vow.words + ' Obligation: ' + birds.vow.obligation]),
@@ -186,3 +193,75 @@ export const quests = [
     },
   },
 ]
+
+// =====================================================================================
+// M2 (W7 wiring): The Hearth 3.1 Water for Vesta and 3.2 Mola Salsa (docs/BUILD-PLAN-M2.md;
+// words from quests/text-ink2.js, numbers from docs/PROGRESSION.md "Numbers for M2" §4–5).
+// 3.1 is an Athletics carry, not a puzzle: the 'carry' step is a reach with carry: true, and
+// ink2-view.js spills the jar (back to the spring) if Lucius stands still on the way; after two
+// spills a girl steadies it. 3.2 is Harvest (four sheaves from the wheat field) and Cooking (the
+// boss 'mola-oven': thresh, roast, grind at the garden oven), then the Vow to Apollo.
+// =====================================================================================
+import { text as T2, cast as cast2 } from './text-ink2.js'
+import { day as cday } from '../calendar.js'
+const X2 = T2.wiring
+const who2 = (k) => (k === 'lucius' ? 'Lucius' : k === 'narrator' ? X2.narrator : cast2[k]?.name || k)
+export const lines2 = (pairs) => pairs.map(([k, line]) => [who2(k), line])
+const d2 = (d) => cday(d.month, d.day)
+const V = T2.vesta,
+  Mo = T2.mola
+export const CARRY = { still: 3.5, spills: 2 } // seconds standing still before the jar falls; spills before help
+quests.push(
+  {
+    id: 'vesta',
+    chapter: 2,
+    series: 'hearth',
+    tier: 'Tiro',
+    name: V.title,
+    date: d2(V.date),
+    requires: { quests: ['birds'] },
+    steps: [
+      card('card', V.card, { date: d2(V.date) }),
+      { id: 'grille', type: 'talk', at: 'vestals-house', hint: X2.vesta.hints.grille, lines: lines2(V.steps.grille) },
+      { id: 'jar', type: 'talk', at: 'vestals-house', hint: X2.vesta.hints.grille, lines: lines2(V.steps.jar) },
+      { id: 'to-spring', type: 'reach', site: 'camenae-spring', radius: 5, hint: X2.vesta.hints.spring },
+      { id: 'spring', type: 'cutscene', at: 'camenae-spring', hint: X2.vesta.hints.spring, title: V.title, lines: lines2(V.steps.spring), shots: [{ r: 10, h: 4, from: 2.2, turn: 0.7, r2: 6, h2: 2.6 }] },
+      // The carry (Athletics): no litter, no stopping. In-quest Athletics 150.
+      { id: 'carry', type: 'reach', site: 'vestals-house', radius: 5, carry: true, hint: X2.vesta.hints.carry, xp: { Athletics: 150 } },
+      { id: 'home', type: 'talk', at: 'vestals-house', hint: X2.vesta.hints.home, lines: lines2(V.steps.home) },
+      { id: 'brother', type: 'talk', at: 'vestals-house', lines: lines2(V.steps.brother) },
+    ],
+    // M2 model: Pietas 400, Athletics 200, 20 d, Tiro. The Circus laps open (courses.js).
+    rewards: { xp: { Pietas: 400, Athletics: 200 }, gold: 20, unlocks: ['athletics-laps'] },
+    milestone: d2(V.date),
+    close: V.close,
+    hook: X2.vesta.laps,
+    page: V.commentarii,
+  },
+  {
+    id: 'mola',
+    chapter: 2,
+    series: 'hearth',
+    tier: 'Tiro',
+    name: Mo.title,
+    date: d2(Mo.date),
+    requires: { quests: ['vesta'], skills: { Harvest: 5, Cooking: 3 } },
+    steps: [
+      card('card', Mo.card, { date: d2(Mo.date) }),
+      { id: 'brief', type: 'talk', at: 'vestals-house', hint: X2.mola.hints.brief, lines: lines2(Mo.steps.brief) },
+      { id: 'livia', type: 'talk', npc: 'livia', hint: X2.mola.hints.livia, lines: lines2(Mo.steps.livia) },
+      // Harvest: four sheaves from the wheat field in the gardens (real gathering).
+      { id: 'reap', type: 'item', npc: 'livia', need: { grain: 4 }, give: 'Hand Livia the sheaves', hint: X2.mola.hints.reap, xp: { Harvest: 100 } },
+      // Cooking: thresh, roast and grind at the garden oven (ink2-view.js 'mola-oven').
+      { id: 'oven', type: 'boss', boss: 'mola-oven', npc: 'oven', hint: X2.mola.hints.oven, xp: { Cooking: 100 } },
+      { id: 'salt', type: 'talk', npc: 'livia', hint: X2.mola.hints.salt, lines: lines2(Mo.steps.salt) },
+      { id: 'deliver', type: 'talk', at: 'vestals-house', hint: X2.mola.hints.deliver, lines: lines2(Mo.steps.deliver) },
+      { id: 'apollo', type: 'talk', at: 'apollo-medicus', hint: X2.mola.hints.apollo, lines: lines2(X2.mola.apollo) },
+    ],
+    // M2 model: Pietas 350, Harvest 125, Cooking 125, 20 d. The Vow to Apollo (Pietas 15).
+    rewards: { xp: { Pietas: 350, Harvest: 125, Cooking: 125 }, gold: 20, papers: ['cornelia-letter'], unlocks: ['vow-apollo'], vows: ['apollo'] },
+    milestone: d2(Mo.date),
+    close: Mo.close,
+    page: Mo.commentarii,
+  },
+)

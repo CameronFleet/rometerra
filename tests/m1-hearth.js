@@ -258,23 +258,13 @@ async function play(size) {
       await shot('birds-accuse')
       await converse('m1 next birds')
       await converse('m1 next birds')
-      // Only now the feeding: grain by the hungry white birds, away from the fed ones.
-      await page.waitForSelector('.mgCanvas', { timeout: 20000 })
-      await page.waitForTimeout(600)
+      // Only now the feeding (M2 W7 puzzle audit: a cutscene of the omen, no longer a second game).
+      await page.waitForSelector('#cutscene', { timeout: 20000 })
       assert.equal(await at('birds'), 8)
-      for (let k = 0; k < 300; k++) {
-        s = await snap()
-        if (!s || s.st.status !== 'play') break
-        if (k === 0) await shot('birds-chickens-feed')
-        if (s.st.phase === 'feed' && !s.st.piles.some((p) => p.left > 0)) {
-          const y = s.regions[0],
-            hungry = s.st.hens.filter((h) => h.hungry),
-            c = hungry.reduce((a, h) => ({ x: a.x + h.x / hungry.length, y: a.y + h.y / hungry.length }), { x: 0, y: 0 })
-          await tapAt(s.box.x + ((c.x + 0.04) / FW) * y.w * s.box.k, s.box.y + c.y * y.h * s.box.k)
-        }
-        await wait(250)
-      }
-      await page.waitForFunction(() => !document.querySelector('.mgCanvas'), null, { timeout: 20000 })
+      await page.waitForTimeout(1400)
+      await shot('birds-chickens-feed')
+      await press('#cutscene [data-act="m1 next birds"]')
+      await page.waitForFunction(() => !document.querySelector('#cutscene'), null, { timeout: 20000 })
       assert.equal(await at('birds'), 9)
       await page.waitForSelector('#skipLine')
       await shot('birds-sign')

@@ -85,6 +85,8 @@ export const equipment = {
   coolus: { name: 'Coolus helmet', slot: 'head', defence: 6, max: 2, cost: 290 },
   subarmalis: { name: 'Linen subarmalis', slot: 'under', max: 2 },
   padded: { name: 'Padded subarmalis', slot: 'under', defence: 1, max: 4 },
+  // M2 (W7): Under Lepidus's reward, the treasury's plain iron ring (text-ink2.js lepidus.reward).
+  scribaring: { name: 'Scriba’s ring', slot: 'ring', accuracy: 2 },
 }
 export function totals(kit) {
   const stats = { block: 0, hit: 0, defence: 0, max: 0, accuracy: 0 }

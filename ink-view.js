@@ -17,6 +17,8 @@ import { shops, turf } from './world.js'
 import { level } from './xp.js'
 import { fighter, strike } from './brawl.js'
 import { text } from './quests/text-slice.js'
+import { text as ink2 } from './quests/text-ink2.js'
+const ink2Title = ink2.lepidus.reward.title
 import { lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
 import { voices } from './quests-view.js'
 import { lines as castLines } from './quests/ink-and-wax.js'
@@ -205,7 +207,7 @@ export function inkStage(s, view, deps) {
     notify(l[1], 5600)
   }
   const shut = (shop) => shopShut(s, shop)
-  const title = () => (s.flags?.title === 'junior-scriba' ? W.title : '')
+  const title = () => (s.flags?.title === 'junior-scriba' ? W.title : s.flags?.title === 'scriba' ? ink2Title : '') // M2 (W7): Scriba of the treasury after Under Lepidus
   // ---- the crew on the steps (boss 'red-crew') -------------------------------------------------
   registerBoss('red-crew', {
     name: 'Ursus and the Red crew',

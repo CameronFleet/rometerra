@@ -265,8 +265,9 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
       }
     },
     // The sacred chickens (F3 order, tests/m1-hearth.js): the naming puzzle first (read the
-    // evidence, name Zoilus and the right-hand coop, accuse: the game closes); after the ruling a
-    // second game ('birds-feed', same canvas) feeds the hungry white birds until they eat.
+    // evidence, name Zoilus and the right-hand coop, accuse: the game closes). Since the M2 (W7)
+    // puzzle audit the feeding is a cutscene (the driver skips it); the 'feed' branch stays for
+    // the stand-alone 'birds-feed' game.
     async chickens() {
       let s = await snap()
       if (s && s.regions.some((r) => r.id === 'accuse')) {
