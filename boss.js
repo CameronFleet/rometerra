@@ -35,7 +35,8 @@ function stage(scene) {
     sparks.setColorAt(i, new T.Color([0xffde62, 0xfd6127, 0xe83916, 0x694340, 0x382937, 0xff9622][i % 6]))
   const wave = floor(root, new T.RingGeometry(0.89, 1, 64), 0xffdd84, 0.9, 0.15)
   let warning,
-    impact = -10
+    impact = -10,
+    recoilAt = -Infinity
   function clear() {
     if (!warning) return
     warning.traverse((o) => {
@@ -80,6 +81,13 @@ function stage(scene) {
     const time = now / 1000,
       age = (now - impact) / 600
     const { arms, body, g } = giant
+    // Cacus has his own rig. Consume the same contact delay as the human rigs.
+    if (giant.impact !== undefined) {
+      if (!giant.blocked) recoilAt = now - giant.impact * 1000
+      giant.impact = undefined
+    }
+    const hit = (now - recoilAt) / 320
+    body.rotation.x = hit > 0 && hit < 1 ? -0.075 * Math.sin(Math.PI * hit) : 0
     if (t) {
       if (t.a !== undefined || t.x !== arena.x || t.z !== arena.z)
         g.rotation.y = t.a ?? Math.atan2(t.x - arena.x, t.z - arena.z)

@@ -1,3 +1,4 @@
+import { obelisk } from './campus.js'
 // Local axes throughout. The second batch lifts away to reveal the courtyards.
 export function draw(k, kind, w, d, front) {
   const {
@@ -131,7 +132,7 @@ export function draw(k, kind, w, d, front) {
       b(0, height + 2.16, mid, width + 2, 0.52, len + 3, ivory)
       for (let i = 0; i < 9; i++)
         b(0, height + 2.63 + i * 0.46, porch + 0.63, width * (1 - i / 9), 0.47, 1.4, wine)
-      wings(0, height + 3.9, porch + 1.55, 1.32)
+      wings(0, height + 3.9, porch + 1.42, 1.32)
       roof(0, height + 2.45, mid, width + 2.6, len + 3.6, 4.5)
       statue(0, height + 7.21, porch + 0.55, 3.6, gold)
       for (const s of sides) statue(s * half, height + 2.95, porch + 0.55, 2.8, bronze)
@@ -461,6 +462,17 @@ export function draw(k, kind, w, d, front) {
     function breadth(r) {
       return curved ? 2 * (r + 0.8) * Math.tan(span / 2) : span
     }
+    // Radial edges keep adjacent curved treads and sails from overlapping.
+    function panel(from, to, y, rise, height, color, left = -0.5, right = 0.5) {
+      const corner = (r, edge) => {
+        const t = 2 * r * Math.tan(span / 2) * edge
+        return [x + t * cos + r * sin, z - t * sin + r * cos]
+      }
+      k.wedge(
+        [corner(from, left), corner(from, right), corner(to, right), corner(to, left)],
+        [y, y, y + rise, y + rise], height, color,
+      )
+    }
     const outer = Z - 0.8,
       width = breadth(outer)
     part(0, 4.9, outer - 0.6, width, 9.8, 1.2, brick)
@@ -479,33 +491,32 @@ export function draw(k, kind, w, d, front) {
     part(0, 1.94, 15.25, breadth(15.25), 0.48, 0.5, paint)
     for (let j = 0; j < 8; j++) {
       const r = 16.66 + j * 1.36
-      part(0, 1.24 + j * 0.44, r, breadth(r), 2.48 + j * 0.88, 1.4, j === 3 ? ochre : j % 2 ? stone : trim)
+      const height = 2.48 + j * 0.88
+      const color = j === 3 ? ochre : j % 2 ? stone : trim
+      if (curved) panel(r - 0.68, r + 0.68, 0, 0, height, color)
+      else part(0, height / 2, r, span, height, 1.36, color)
     }
-    part(0, 5.6, 21.55, 1.15, 0.32, 13.2, ivory, -0.575)
+    // Follow the tread centres from the first row to the last.
+    part(0, 5.56, 21.42, 1.15, 0.32, 12.6, ivory, -Math.atan2(0.88, 1.36))
     // Reefed sections between groups of coloured sails.
     if (index % 3 !== 2 && (front || Math.abs(x) > 16)) {
       for (const s of sides) {
-        part(s * breadth(26) * 0.4, 11.62, 26, 0.24, 5.5, 0.24, dark)
-        part(
-          s * breadth(24) * 0.25,
-          12.54,
-          23.45,
-          breadth(24) * 0.49,
-          0.21,
-          7.12,
-          s === 1 ? paint : sand,
-          -0.34,
-        )
-        part(s * breadth(24) * 0.25, 10.96, 20.11, breadth(24) * 0.49, 0.9, 0.2, s === 1 ? paint : sand)
+        part(s * breadth(26) * 0.4, 11.9, 26.85, 0.24, 4.8, 0.24, dark)
+        const color = s === 1 ? paint : sand
+        if (curved) panel(20.1, 26.8, 11.24, 2.38, 0.22, color, Math.min(0, s / 2), Math.max(0, s / 2))
+        else part(s * span / 4, 12.54, 23.45, span / 2, 0.21, 7.12, color, -0.34)
+        const hem = curved ? 20.1 * Math.tan(span / 2) : span / 2
+        part(s * hem / 2, 10.96, 20.11, hem, 0.9, 0.2, color)
       }
     }
   }
   const facing = front ? 0 : pi
+  const clearance = front ? opening : 10.5 // north stands abut the imperial box
   for (const end of [start, bend]) {
     const count = 10,
-      length = Math.abs(end) - opening
+      length = Math.abs(end) - clearance
     for (let i = 0; i < count; i++) {
-      const x = Math.sign(end) * (opening + ((i + 0.5) * length) / count)
+      const x = Math.sign(end) * (clearance + ((i + 0.5) * length) / count)
       bay(x, 0, facing, length / count, i)
     }
   }
@@ -523,7 +534,10 @@ export function draw(k, kind, w, d, front) {
 
   paving(0, 0, w - 2 * Z, d, sand)
   paving((start - bend) / 2, 0, -bend - start, d, sand)
-  c(bend, 0.05, 0, Z, 0.016, sand, 48)
+  // End the sand at the straightaway seam instead of overlaying a full disc.
+  const rim = (j) => [bend + Z * Math.cos(j * pi / 24), Z * Math.sin(j * pi / 24)]
+  for (let j = -12; j < 12; j += 2)
+    k.wedge([[bend, 0], rim(j), rim(j + 1), rim(j + 2)], 0.046, 0.012, sand)
   for (const s of sides) {
     for (const r of [6, 13]) paving(0, s * r, 205, 0.16, ivory, 1)
     if (s < 0) block((start + bend) / 2, -21.8, bend - start, 13.5)
@@ -584,12 +598,7 @@ export function draw(k, kind, w, d, front) {
       h = s === 1 ? 24 : 18
     b(ob, 2.84, 0, 5, 3, 5, bronze)
     b(ob, 4.64, 0, 5.5, 0.6, 5.5, gold)
-    c(ob, 4.94 + h / 2, 0, 3, h, 0xb44d38, 4, 0.57, pi / 4)
-    c(ob, 6.44 + h, 0, 1.71, 3, gold, 4, 0, pi / 4)
-    row(9, h * 0.88, (t) => {
-      const r = 2.13 * (1 - 0.43 * (0.5 + t / h))
-      b(ob, 5 + h / 2 + t, r, 0.76, 0.76, 0.25, ochre, pi / 4)
-    })
+    obelisk(c, ob, 4.94, 0, h, 0xb44d38, gold, b, ochre)
     for (const u of [8, 19, 44, 82, 91]) idol(s * u, 0, 4.8, u % 2 ? ivory : bronze, 1.34)
     // Seven lap counters, eggs at one end and diving dolphins at the other.
     for (const u of [53, 73]) column(s * u, 1.34, 0, 5, 0.63, stone)
