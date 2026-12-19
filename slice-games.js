@@ -85,6 +85,7 @@ export const defaults = {
     toughs: [
       { x: 1.38, y: 0.04, at: 3 },
       { x: 1.38, y: 0.96, at: 7 },
+      { x: 1.38, y: 0.5, at: 11 },
     ],
   },
   count: {
@@ -297,6 +298,17 @@ export function tracePath(text) {
   }
   return { pts, width: Math.max(0.1, x - GAP), ink }
 }
+// A line is traced a few words at a time, so the letters can be big on a phone.
+export const CHUNK = 5.2 // the widest pass, in letter-heights
+export function chunks(line) {
+  const out = []
+  for (const word of line.split(' ').filter(Boolean)) {
+    const prev = out.at(-1)
+    if (prev && tracePath(prev + ' ' + word).width <= CHUNK) out[out.length - 1] = prev + ' ' + word
+    else out.push(word)
+  }
+  return out.length ? out : [line]
+}
 const copy = {
   skill: 'Scribing',
   init(st, d) {
@@ -311,20 +323,24 @@ const copy = {
     st.noticed = false
     st.tries = 2
     st.line = 0
+    st.started = false // the wax waits until the first touch on the tablet
     this.start(st)
   },
-  start(st) {
-    st.path = tracePath(st.lines[st.line])
+  start(st, chunk = 0) {
+    st.chunks = chunks(st.lines[st.line])
+    st.chunk = chunk
+    st.path = tracePath(st.chunks[chunk])
     st.at = 0
     st.cool = 2.5 + st.path.ink / st.pace
     st.warm = st.cool
   },
   tick(st, dt) {
+    if (!st.started) return
     st.warm -= dt
     if (st.warm > 0) return
     st.misses++
     st.last = 'cooled'
-    if (st.misses < st.maxMisses) this.start(st) // warm the tablet and start the line again
+    if (st.misses < st.maxMisses) this.start(st, st.chunk) // warm the tablet and take the words again
   },
   input(st, cmd, x, y) {
     if (cmd === 'notice') {
@@ -337,6 +353,7 @@ const copy = {
       return
     }
     if (cmd !== 'pen') return
+    st.started = true
     const pts = st.path.pts,
       look = Math.ceil(st.reach / STEP)
     let best = -1
@@ -345,6 +362,10 @@ const copy = {
     st.at = best + 1
     st.last = 'trace'
     if (st.at < pts.length) return
+    if (st.chunk < st.chunks.length - 1) {
+      st.last = 'word'
+      return this.start(st, st.chunk + 1)
+    }
     st.score++
     st.last = 'line'
     if (st.score >= st.need) st.status = 'won'
@@ -363,8 +384,10 @@ const copy = {
 // ---------------------------------------------------------------- posting
 // Top-down Forum. Walk Lucius to the album boards to post copies of the
 // decree; he carries a few at a time and fetches more from Aquila's desk.
-// Gang toughs tear them down; stand near a board being torn and the tough
-// backs off. Seven notices up at once wins. Field is FW x 1.
+// Gang toughs tear them down. Run at a tough (get close) and he is shoved off
+// and keeps away for a while, so the best play is: post the nearest boards,
+// and when one is being torn, go and chase the tough off. Seven notices up at
+// once wins. Field is FW x 1.
 export const FW = 1.4
 const posting = {
   skill: 'Streetwise',
@@ -384,18 +407,15 @@ const posting = {
     st.fetch = 0
     st.postTime = 0.5
     st.posting = 0
-    st.guard = 0.17 + 0.05 * st.ease
-    st.tearTime = 2.4 + 1.0 * st.ease
+    st.guard = 0.2 + 0.05 * st.ease // how close Lucius must get to shove a tough off
+    st.away = 5 + 2 * st.ease // seconds a shoved tough keeps away
+    st.tearTime = 4 + 1.5 * st.ease
     // They come in from the east side, a little earlier or later each time.
-    st.toughs = d.toughs.map((t) => ({
-      x: t.x,
-      y: clamp(t.y + (st.rand() - 0.5) * 0.3, 0.02, 0.98),
-      at: t.at + 2 * st.rand(),
-      board: -1,
-      state: 'off',
-      wait: 0,
-    }))
-    st.toughSpeed = 0.2 - 0.04 * st.ease
+    st.toughs = d.toughs.map((t) => {
+      const home = { x: t.x, y: clamp(t.y + (st.rand() - 0.5) * 0.3, 0.02, 0.98) }
+      return { ...home, home, at: t.at + 2 * st.rand(), board: -1, state: 'off', wait: 0 }
+    })
+    st.toughSpeed = 0.16 - 0.04 * st.ease
     st.torn = 0
     st.saved = 0
   },
@@ -464,6 +484,25 @@ const posting = {
       if (st.t >= t.at) t.state = 'walk'
       return
     }
+    if (t.state === 'fled') {
+      // Shoved off: he backs away towards where he came in, then tries again.
+      this.step(t, t.home, st.toughSpeed * 1.5 * dt)
+      if ((t.wait -= dt) <= 0) t.state = 'walk'
+      return
+    }
+    if (dist(L, t) < st.guard) {
+      // Lucius gets in his face: the notice stays, and he keeps away for a while.
+      const b = st.boards[t.board]
+      if (t.state === 'tear' && b) {
+        b.tear = 0
+        st.saved++
+        st.last = 'saved'
+      } else st.last = 'shoved'
+      t.state = 'fled'
+      t.board = -1
+      t.wait = st.away
+      return
+    }
     if (t.wait > 0) {
       t.wait -= dt
       return
@@ -471,16 +510,6 @@ const posting = {
     const b = st.boards[t.board]
     if (t.state === 'tear') {
       if (!b.up) return (t.state = 'walk'), (t.board = -1)
-      if (dist(L, b) < st.guard) {
-        // Shoved off: the notice stays.
-        b.tear = 0
-        t.state = 'walk'
-        t.board = -1
-        t.wait = 2.5
-        st.saved++
-        st.last = 'saved'
-        return
-      }
       b.tear += dt / st.tearTime
       if (b.tear >= 1) {
         b.up = false
@@ -518,28 +547,34 @@ const posting = {
 }
 
 // ---------------------------------------------------------------- count
-// The treasury count by a guttering lamp. Open a ledger line, tap each bar or
-// sack once to count it, enter the count. Items beyond the lamplight can't be
-// seen. When every line is entered, find the short line and confirm it.
+// The treasury count by a guttering lamp. Open a ledger line, tap each stack
+// or sack once to count it, enter the count. Items beyond the lamplight can't
+// be seen; trimming the wick lights the whole pile for a few seconds. When
+// every line is entered, find the short line and confirm it. Long lines come
+// in stacks (three bars to a stack), so no pile is more than PILE taps.
 // Pile coordinates: x 0..PW, y 0..1, the lamp hangs above the middle.
 export const PW = 1.6
+export const PILE = 16
 // Columns for a pile of n stacks (shared with the UI): wider piles for long lines.
-export const pileCols = (n) => (n <= 12 ? 4 : n <= 25 ? 5 : 8)
+export const pileCols = (n) => (n <= 16 ? 4 : n <= 25 ? 5 : 8)
 export const LAMP = { x: PW / 2, y: -0.12 }
+// How many go to a stack on a line: enough that the pile stays at PILE stacks or fewer.
+export const perStack = (l) => l.per || Math.max(1, Math.ceil(Math.max(l.ledger, l.actual) / PILE))
 const count = {
   skill: 'Scribing',
   init(st, d) {
     // given: a line Aquila checks himself (a sealed jar, bars by the scale): entered already.
-    st.lines = d.lines.map((l) => ({ ...l, entered: l.given ? l.actual : null, items: [] }))
+    st.lines = d.lines.map((l) => ({ ...l, entered: l.given ? l.actual : null, items: [], per: perStack(l) }))
     st.lines.forEach((l) => {
       if (l.given) return
-      const n = l.actual,
+      const n = Math.ceil(l.actual / l.per),
         cols = pileCols(n),
         rows = Math.ceil(n / cols)
-      // Stacks sit in a loose grid, jittered so the eye has to work.
+      // Stacks sit in a loose grid, jittered so the eye has to work. The last stack holds the rest.
       l.items = Array.from({ length: n }, (_, j) => ({
-        x: ((j % cols) + 0.5 + (st.rand() - 0.5) * 0.25) * (PW / cols),
-        y: (Math.floor(j / cols) + 0.5 + (st.rand() - 0.5) * 0.2) / rows,
+        x: ((j % cols) + 0.5 + (st.rand() - 0.5) * 0.2) * (PW / cols),
+        y: (Math.floor(j / cols) + 0.5 + (st.rand() - 0.5) * 0.16) / rows,
+        n: Math.min(l.per, l.actual - j * l.per),
         on: false,
       }))
     })
@@ -549,8 +584,12 @@ const count = {
     st.phase = 'ledger' // 'ledger' | 'pile' | 'check'
     st.open = -1
     st.need = Math.max(1, st.shorts.length)
-    st.maxMisses = 3
+    st.maxMisses = 3 // wrong figures confirmed (Aquila recounts)
+    st.outs = 0 // times the lamp went out
+    st.maxOuts = 3
     st.light = 1
+    st.bright = 0 // seconds the fresh-trimmed lamp lights the whole pile
+    st.brightTime = 6 + 2 * st.ease
     st.burn = 0.06 - 0.02 * st.ease
     st.sputter = 2 + 2 * st.rand()
     st.dark = 0
@@ -559,9 +598,11 @@ const count = {
     st.glow = -1
     st.glowT = 0
   },
-  radius: (st) => (st.dark > 0 ? 0 : 0.3 + 1.1 * st.light),
+  radius: (st) => (st.dark > 0 ? 0 : st.bright > 0 ? 9 : 0.45 + 1.2 * st.light),
   visible(st, it, j) {
-    return (j === st.glow && st.glowT > 0) || Math.hypot(it.x - LAMP.x, it.y - LAMP.y) <= this.radius(st)
+    if (st.dark > 0) return false
+    // A stack counts as lit if any part of it is in the light (0.1: half a stack).
+    return (j === st.glow && st.glowT > 0) || Math.hypot(it.x - LAMP.x, it.y - LAMP.y) - 0.1 <= this.radius(st)
   },
   tick(st, dt) {
     if (st.glowT > 0) st.glowT -= dt
@@ -570,6 +611,10 @@ const count = {
       return
     }
     if (st.phase !== 'pile') return // the lamp only burns down while you count
+    if (st.bright > 0) {
+      st.bright -= dt // a fresh wick burns steady
+      return
+    }
     st.light -= st.burn * dt
     st.sputter -= dt
     if (st.sputter <= 0) {
@@ -578,16 +623,21 @@ const count = {
       st.last = 'sputter'
     }
     if (st.light <= 0.12) {
-      st.misses++
+      st.outs++
       st.last = 'out'
       st.light = 0
       st.dark = 2.5 // fumbling for the flint
+      if (st.outs >= st.maxOuts) {
+        st.status = 'lost'
+        st.reason = 'lamp'
+      }
     }
   },
   input(st, cmd, a) {
     if (cmd === 'trim') {
       if (st.dark > 0) return
       st.light = 1
+      if (st.phase === 'pile') st.bright = st.brightTime
       st.last = 'trim'
       return
     }
@@ -620,7 +670,7 @@ const count = {
     if (cmd === 'mark') {
       const it = l.items[a]
       if (!it || it.on) return
-      if (st.dark > 0 || !this.visible(st, it, a)) return (st.last = 'dark')
+      if (!this.visible(st, it, a)) return (st.last = 'dark')
       it.on = true
       st.last = 'tick'
     } else if (cmd === 'hint' && st.hints > 0) {
@@ -632,7 +682,7 @@ const count = {
       st.glowT = 3
       st.last = 'hint'
     } else if (cmd === 'enter') {
-      l.entered = l.items.filter((it) => it.on).length
+      l.entered = count.tally(st)
       st.last = 'entered'
       this.back(st)
     } else if (cmd === 'back') this.back(st)
@@ -640,10 +690,12 @@ const count = {
   back(st) {
     st.open = -1
     st.glow = -1
+    st.bright = 0
     st.phase = st.lines.every((l) => l.entered != null) ? 'check' : 'ledger'
   },
-  tally: (st) => (st.open >= 0 ? st.lines[st.open].items.filter((it) => it.on).length : 0),
-  quality: (st) => clamp(1 - 0.25 * st.misses - 0.05 * st.used, 0, 1),
+  // The running count of the open line, in bars or sacks (a stack of three counts three).
+  tally: (st) => (st.open >= 0 ? st.lines[st.open].items.reduce((a, it) => a + (it.on ? it.n : 0), 0) : 0),
+  quality: (st) => clamp(1 - 0.25 * st.misses - 0.1 * st.outs - 0.05 * st.used, 0, 1),
   flags: (st) => ({
     short: st.short >= 0 ? st.lines[st.short].label : '',
     missing: st.short >= 0 ? st.lines[st.short].ledger - st.lines[st.short].actual : 0,
@@ -653,7 +705,13 @@ const count = {
 // ---------------------------------------------------------------- chickens
 // Who fed the sacred chickens in the night, and which coop still counts?
 // Then feed the hungry ones so eagerly that grain falls from their beaks.
-// Feeding field is FW x 1.
+// The quest splits the two (data.feed false: naming only; data.start 'feed':
+// feeding only), so the story can rule on the birds in between.
+// Feeding: the hungry birds of the coop that counts (white) rush any grain;
+// the fed birds (speckled) amble over to grain near them and only peck at it.
+// Only hungry birds give the sign, and only with no fed bird at the pile.
+// Field is FW x 1; the open cage is on the right, the fed birds on the left.
+const CAGE = { x: 1.22, y: 0.5 }
 const chickens = {
   skill: 'Pietas',
   init(st, d) {
@@ -665,28 +723,61 @@ const chickens = {
     st.who = ''
     st.coop = ''
     st.phase = 'think'
-    st.need = 3
+    st.need = 1
     st.maxMisses = 3
     st.hints = Math.min(d.hints.length, 1 + bandOf(st.level))
     st.used = 0
     st.hint = ''
     st.reply = ''
-    st.handfuls = 6 + Math.round(2 * st.ease)
+    st.handfuls = 0
     st.piles = []
     st.hens = []
+    if (d.start === 'feed') this.feed(st)
+  },
+  // Open the cage: the hungry birds come out on the right, the fed ones scratch about on the left.
+  feed(st) {
+    const d = st.data
+    st.phase = 'feed'
+    st.need = d.signs ?? 2
+    st.handfuls = 4 + st.need + Math.round(2 * st.ease)
+    st.wasted = 0
+    const hungry = Math.min(5, d.hens || 4),
+      fed = Math.min(4, d.fed ?? 3)
+    st.hens = [
+      ...Array.from({ length: hungry }, (_, i) => ({
+        hungry: true,
+        x: CAGE.x - 0.05 + 0.08 * st.rand(),
+        y: CAGE.y + (i - (hungry - 1) / 2) * 0.12,
+        wander: st.rand() * 6.28,
+        peck: false,
+      })),
+      ...Array.from({ length: fed }, (_, i) => ({
+        hungry: false,
+        x: 0.45 + 0.45 * st.rand(),
+        y: 0.2 + (0.6 * (i + st.rand())) / fed,
+        wander: st.rand() * 6.28,
+        peck: false,
+      })),
+    ]
   },
   tick(st, dt) {
     if (st.phase !== 'feed') return
+    const live = st.piles.filter((p) => p.left > 0)
     for (const h of st.hens) {
-      const p = st.piles.filter((p) => p.left > 0).sort((a, b) => dist(a, h) - dist(b, h))[0]
+      // Hungry birds run to the nearest grain anywhere; fed birds only stroll to grain close by.
+      const p = live.filter((p) => h.hungry || dist(p, h) < 0.4).sort((a, b) => dist(a, h) - dist(b, h))[0]
       h.peck = false
       if (!p) {
         h.wander += (st.rand() - 0.5) * 2 * dt
-        h.x = clamp(h.x + Math.cos(h.wander) * 0.05 * dt, 0.05, FW - 0.05)
-        h.y = clamp(h.y + Math.sin(h.wander) * 0.05 * dt, 0.1, 0.95)
+        const home = h.hungry ? { x: 1.05, y: 0.5 } : { x: 0.7, y: 0.5 },
+          pull = dist(h, home) > 0.35 ? 0.5 : 0
+        const ax = Math.cos(h.wander) + pull * Math.sign(home.x - h.x),
+          ay = Math.sin(h.wander) + pull * Math.sign(home.y - h.y)
+        h.x = clamp(h.x + ax * 0.05 * dt, 0.05, FW - 0.05)
+        h.y = clamp(h.y + ay * 0.05 * dt, 0.12, 0.9)
         continue
       }
-      if (dist(h, p) > 0.06) posting.step(h, p, 0.55 * dt)
+      if (dist(h, p) > 0.06) posting.step(h, p, (h.hungry ? 0.5 : 0.22) * dt)
       else h.peck = true
     }
     for (const p of st.piles) {
@@ -694,14 +785,20 @@ const chickens = {
         p.fall = Math.max(0, p.fall - dt)
         continue
       }
-      const eaters = st.hens.filter((h) => h.peck && dist(h, p) <= 0.07).length
-      p.left -= 0.3 * eaters * dt
-      if (eaters >= 3 && !p.omen) {
+      const at = st.hens.filter((h) => h.peck && dist(h, p) <= 0.07),
+        hungry = at.filter((h) => h.hungry).length,
+        fed = at.length - hungry
+      p.left -= (0.35 * hungry + 0.25 * fed) * dt
+      p.fed = p.fed || fed > 0
+      if (hungry >= 2 && !fed && !p.fed && !p.omen) {
         p.omen = true
         p.left = 0
-        p.fall = 1.2
+        p.fall = 1.4
         st.score++
         st.last = 'tripudium'
+      } else if (p.left <= 0 && !p.omen) {
+        st.wasted++
+        st.last = p.fed ? 'fedbirds' : 'eaten'
       }
     }
     if (st.score >= st.need) st.status = 'won'
@@ -714,7 +811,7 @@ const chickens = {
     if (st.phase === 'feed') {
       if (cmd !== 'scatter' || st.handfuls <= 0) return
       st.handfuls--
-      st.piles.push({ x: clamp(a, 0.05, FW - 0.05), y: clamp(b, 0.1, 0.95), left: 1, omen: false, fall: 0 })
+      st.piles.push({ x: clamp(a, 0.05, FW - 0.05), y: clamp(b, 0.12, 0.9), left: 1, omen: false, fed: false, fall: 0 })
       st.last = 'scatter'
       return
     }
@@ -729,11 +826,13 @@ const chickens = {
       const w = st.who === st.answer.feeder,
         c = st.coop === st.answer.coop
       if (w && c) {
-        st.phase = 'feed'
         st.last = 'right'
         st.reply = ''
-        // The hungry hens scatter round the yard.
-        st.hens = Array.from({ length: st.data.hens || 5 }, () => ({ x: 0.15 + st.rand() * 1.1, y: 0.2 + st.rand() * 0.7, wander: st.rand() * 6.28, peck: false }))
+        st.named = true
+        if (st.data.feed === false) {
+          st.score = st.need
+          st.status = 'won'
+        } else this.feed(st)
       } else {
         st.misses++
         st.last = 'wrong'
@@ -743,7 +842,7 @@ const chickens = {
       }
     }
   },
-  quality: (st) => clamp(1 - 0.25 * st.misses - 0.1 * st.used, 0, 1),
+  quality: (st) => clamp(1 - 0.25 * st.misses - 0.1 * st.used - 0.1 * (st.wasted || 0), 0, 1),
   flags: (st) => ({ feeder: st.answer.feeder, coop: st.answer.coop }),
 }
 
@@ -884,6 +983,13 @@ export const games = { salutatio, copy, posting, count, chickens, rite }
 export const tally = (st) => count.tally(st)
 export const lit = (st, it, j) => count.visible(st, it, j)
 export const lampRadius = (st) => count.radius(st)
+// The lamplight mask's inner and outer radii in px for a radius and a flicker: always
+// positive and apart, however low the lamp and however hard it flickers (WebKit throws
+// IndexSizeError on a negative radius, which used to kill the whole game loop).
+export const lampRadii = (rad, flick = 0) => {
+  const r0 = Math.max(0.1, rad * 0.55)
+  return [r0, Math.max(r0 + 1, rad + flick + 1)]
+}
 
 const merge = (base, over) => (over ? { ...base, ...over } : { ...base })
 export function create(id, { level = 1, random = Math.random, data } = {}) {
@@ -968,13 +1074,15 @@ export const info = {
     goal: 'Trace each line before the wax sets. One line of the letter is in another hand: tap it',
     touch: 'Drag along the glowing line. Tap a line of the letter to flag it',
     keys: 'Drag with the mouse. Click a line of the letter to flag it',
+    plainTouch: 'Touch the gold ring and drag along the line. The wax starts to set when you begin',
+    plainKeys: 'Drag along the line with the mouse. The wax starts to set when you begin',
     fact: 'A Roman turned his stylus round to rub out: the flat end smooths the wax.',
     source: 'Horace, Satires 1.10.72.',
   },
   posting: {
     skill: 'Streetwise',
-    goal: 'Get seven notices up on the boards at once. Stand by a board to scare off a tough',
-    touch: 'Tap a board to post there, or the ground to walk',
+    goal: 'Get seven notices up at once. When a tough starts tearing one, run at him: he backs off for a while',
+    touch: 'Tap a board to run there and post. The number on Lucius is copies in hand: tap the desk for more',
     keys: 'Arrows or WASD walk, 1–9 run to a board',
     fact: 'On 7 January the Senate passed its last decree: the magistrates were to see that the state came to no harm.',
     source: 'Caesar, Civil War 1.5.',
@@ -982,8 +1090,8 @@ export const info = {
   count: {
     skill: 'Scribing',
     goal: 'Count every line against the ledger by lamplight, then find the line that is short',
-    touch: 'Tap a line, tap each item once, then Enter. Trim the lamp before it gutters',
-    keys: '1–8 open a line, click items, Enter, T trims the lamp',
+    touch: 'Tap a line, tap each stack once, then Enter. Trim lights the whole pile for a few seconds',
+    keys: '1–8 open a line, click stacks, Enter, T trims the lamp',
     fact: 'The consul Lentulus opened the inner treasury to take its money to Pompey, then fled and left it open.',
     source: 'Caesar, Civil War 1.14.',
   },
@@ -992,6 +1100,8 @@ export const info = {
     goal: 'Find who fed the birds in the night and which coop still counts, then feed them',
     touch: 'Read the evidence with ◀ ▶, pick a name and a coop, then Name them',
     keys: '← → read, 1–5 a name, A B C a coop, Enter to name them',
+    feedTouch: 'Tap the yard to throw grain where the hungry white hens can reach it, away from the fed brown ones',
+    feedKeys: 'Click the yard to throw grain near the hungry white hens, away from the fed brown ones',
     fact: 'When grain falls from a hungry chicken’s beak as it eats, the augurs call it a tripudium solistimum, the best of omens.',
     source: 'Cicero, On Divination 2.72–73.',
   },
