@@ -370,10 +370,11 @@ async function run(size) {
       assert.equal(s.calendar, 14)
       await act('close')
       await wait(2500)
-      const flight = await page.evaluate(() => {
+      const flight = await page.evaluate(async () => {
+        const N = (await import('/world.js')).shops.length
         let shut = 0
         __hearth.view.scene.traverse((o) => {
-          if (o.isInstancedMesh && o.visible && o.geometry?.parameters?.width === 2.3 && o.geometry.parameters.depth === 0.16) shut += o.count
+          if (o.isInstancedMesh && o.visible && o.instanceMatrix.count === N) shut += o.count // view.js shutters: one instance per shop
         })
         return { density: __traffic.sim.density, foot: __traffic.sim.stats().foot, want: __traffic.sim.want.foot, shut }
       })
@@ -406,10 +407,11 @@ async function run(size) {
       assert.equal(s.calendar, 19)
       await act('close')
       await wait(2000)
-      const restored = await page.evaluate(() => {
+      const restored = await page.evaluate(async () => {
+        const N = (await import('/world.js')).shops.length
         let shut = 0
         __hearth.view.scene.traverse((o) => {
-          if (o.isInstancedMesh && o.visible && o.geometry?.parameters?.width === 2.3 && o.geometry.parameters.depth === 0.16) shut += o.count
+          if (o.isInstancedMesh && o.visible && o.instanceMatrix.count === N) shut += o.count // view.js shutters: one instance per shop
         })
         return { density: __traffic.sim.density, shut }
       })
