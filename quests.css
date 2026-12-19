@@ -64,6 +64,15 @@ body.desk #fasti {
   box-shadow: 0 10px 40px #0008;
   font: 16px/1.5 Georgia, serif;
 }
+/* The game's HUD <header> is fixed top-left (style.css); card and diary headers are not. */
+:is(#questCard, .diary) header,
+.inside :is(#questCard, .diary) header,
+.duel :is(#questCard, .diary) header,
+body.desk :is(#questCard, .diary) header {
+  position: static;
+  display: block;
+  zoom: 1;
+}
 #questCard header {
   border-bottom: 1px solid #7a5a3a55;
   padding-bottom: 6px;
@@ -265,4 +274,31 @@ body.desk #fasti {
 }
 #inkFight .actions button {
   flex: 1;
+}
+/* W7 polish: the top-centre toasts stack below the Fasti strip and the map's zoom and cog
+   buttons instead of on top of them (iPhone 393x659, iPhone SE 375x667, desktop). The
+   quest-complete line (#notice.account) comes first, the "New storyline" card under it. */
+#notice.account {
+  top: calc(var(--top) + 164px);
+  max-width: min(88vw, 420px);
+}
+#dispatch {
+  top: calc(var(--top) + 164px);
+  max-width: min(92vw, 420px);
+}
+body:has(#notice.account[style*='opacity: 1']) #dispatch {
+  top: calc(var(--top) + 244px);
+}
+body:has(#notice.account[style*='opacity: 1']) #stamp {
+  top: calc(var(--top) + 244px);
+}
+body:has(#dispatch:not([hidden])) #stamp {
+  top: calc(var(--top) + 300px);
+}
+body:has(#notice.account[style*='opacity: 1']):has(#dispatch:not([hidden])) #stamp {
+  top: calc(var(--top) + 380px);
+}
+/* A street card never sits over a conversation. */
+body:has(#veil:not([hidden]) .speech) #viaCard {
+  display: none;
 }

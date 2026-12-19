@@ -72,9 +72,27 @@ async function visit(step) {
   await waitFor('step', step)
   console.log('Story', step)
 }
+// M1: a new journey opens on the First Day and gates the grain story behind the slice;
+// this journey plays the grain story, so it runs as an old (pre-M1) save would.
+async function legacy() {
+  await page.waitForFunction((k) => !!localStorage.getItem(k), saveKey)
+  await page.evaluate((k) => {
+    const s = JSON.parse(localStorage.getItem(k))
+    delete s.opening
+    delete s.focus
+    delete s.intro
+    delete s.quests
+    s.track = 'main'
+    localStorage.setItem(k, JSON.stringify(s))
+    Storage.prototype.setItem = () => {}
+  }, saveKey)
+  await page.reload()
+  await page.click('#begin')
+}
 try {
   await page.goto(url)
   await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
+  await legacy()
   await page.waitForSelector('#labels button', { state: 'attached' })
   await shot('01-forum')
   await page.mouse.click(640, 534)
@@ -134,13 +152,13 @@ try {
   await shot('08-map')
   await key('Escape')
   await map('nia')
-  // Conversations end on a sourced History line since f6fbe85, so Skip lands
-  // there; step through with Next to see Nia's ask, then on to the history.
-  await click('#nextLine')
-  await click('#nextLine')
+  // Conversations end on Nia's ask; the sourced History line is a footnote under it,
+  // so Skip lands on the ask with its answers (W7 polish).
+  await click('#skipLine')
   await page.getByText(/Bring two lamps/).waitFor()
-  await click('#nextLine')
-  await page.locator('.speech .speaker strong', { hasText: 'History' }).waitFor()
+  await page.locator('.speech .factNote:not([hidden])').waitFor()
+  await page.locator('.speech .answers button').first().waitFor()
+  await shot('10a-skip-ask')
   await act('finish nia')
   await page.mouse.move(815, 390)
   await page.mouse.down()
@@ -152,6 +170,7 @@ try {
   await act('new')
   await act('erase')
   await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
+  await legacy()
   await waitFor('step', 0)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForSelector('#labels button', { state: 'attached' })

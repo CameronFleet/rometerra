@@ -79,6 +79,8 @@ export const salutatio = {
 }
 export const letterCopy = { xp: 0, lines: W.morningCall.copyLines, odd: T.papers.letter.hands.lastIndexOf(1), noticed: T.papers.letter.note }
 export const decreeCopy = { xp: 0, lines: W.sevenCopies.copyLines, odd: -1 }
+// Failure lines (W7 polish): a lost mini-game shows its step's `lose` (W3's sortLose,
+// copyCold, countWrong) instead of a generic line (quests-view.js lost()).
 // The treasury count: W3's ledger and shelves. Aquila takes the two longest lines
 // himself (silver by the scale, the sealed jar), so Lucius counts five by hand.
 const kinds = { bar: 'bar', sack: 'sack', coin: 'sack', piece: 'ingot', chest: 'sack' }
@@ -123,11 +125,11 @@ export const quests = [
     steps: [
       { id: 'card', type: 'card', date: day(1, 6), ...card(T.morningCall.card) },
       { id: 'door', type: 'talk', npc: 'hilarus', hint: W.morningCall.hints.door, lines: lines(T.morningCall.steps.door) },
-      { id: 'sort', type: 'minigame', game: 'salutatio', at: 'hilarus', skill: 'Oratory', hint: W.morningCall.hints.sort, data: salutatio, xp: { Streetwise: 100 } },
+      { id: 'sort', type: 'minigame', game: 'salutatio', at: 'hilarus', skill: 'Oratory', hint: W.morningCall.hints.sort, data: salutatio, xp: { Streetwise: 100 }, lose: lines(T.morningCall.steps.sortLose) },
       { id: 'admitted', type: 'scene', npc: 'hilarus', lines: lines(T.morningCall.steps.sortWin) },
-      { id: 'atrium', type: 'talk', npc: 'rex', lines: lines(T.morningCall.steps.atrium) },
+      { id: 'atrium', type: 'talk', npc: 'rex', walkIn: true, hint: W.morningCall.hints.atrium, lines: lines(T.morningCall.steps.atrium) }, // walkIn: through the domus door (Go), never opened from the street
       { id: 'commission', type: 'talk', npc: 'aquila', lines: lines(T.morningCall.steps.commission) },
-      { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila', skill: 'Scribing', hint: W.morningCall.hints.copy, data: letterCopy, xp: { Scribing: 50 } },
+      { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila', skill: 'Scribing', hint: W.morningCall.hints.copy, data: letterCopy, xp: { Scribing: 50 }, lose: T.morningCall.steps.copyCold },
       { id: 'hand', type: 'scene', npc: 'aquila', lines: lines(T.morningCall.steps.copyNotice) },
       { id: 'evening', type: 'talk', npc: 'murrius', hint: W.morningCall.hints.evening, lines: lines(T.morningCall.steps.evening) },
     ],
@@ -146,8 +148,8 @@ export const quests = [
     steps: [
       { id: 'card', type: 'card', date: day(1, 7), ...card(T.sevenCopies.card) },
       { id: 'brief', type: 'talk', npc: 'aquila-saturn', hint: W.sevenCopies.hints.brief, lines: lines(T.sevenCopies.steps.brief) },
-      { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila-saturn', skill: 'Scribing', hint: W.sevenCopies.hints.copy, data: decreeCopy },
-      { id: 'post', type: 'minigame', game: 'posting', at: 'rostra', skill: 'Streetwise', hint: W.sevenCopies.hints.post, xp: { Streetwise: 150, Brawling: 60 } },
+      { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila-saturn', skill: 'Scribing', hint: W.sevenCopies.hints.copy, data: decreeCopy, lose: T.morningCall.steps.copyCold },
+      { id: 'post', type: 'minigame', game: 'posting', at: 'rostra', skill: 'Streetwise', hint: W.sevenCopies.hints.post, xp: { Streetwise: 150, Brawling: 60 }, lose: lines([['tough', T.sevenCopies.steps.runBarks.tough.at(-1)]]) },
       { id: 'gate', type: 'talk', npc: 'septimus', hint: W.sevenCopies.hints.gate, lines: lines(T.sevenCopies.steps.gate) },
       {
         id: 'tribunes',
@@ -219,7 +221,7 @@ export const quests = [
       { id: 'steps', type: 'boss', boss: 'red-crew', at: 'aquila-saturn', hint: W.openDoor.hints.gang },
       { id: 'aerarium', type: 'card', kind: 'lamp', title: W.openDoor.aerarium.title, text: W.openDoor.aerarium.text },
       { id: 'brief', type: 'talk', npc: 'aquila-saturn', lines: lines(T.openDoor.steps.countBrief) },
-      { id: 'count', type: 'minigame', game: 'count', at: 'aquila-saturn', skill: 'Scribing', hint: W.openDoor.hints.count, data: treasuryCount, xp: { Scribing: 100 } },
+      { id: 'count', type: 'minigame', game: 'count', at: 'aquila-saturn', skill: 'Scribing', hint: W.openDoor.hints.count, data: treasuryCount, xp: { Scribing: 100 }, lose: lines(T.openDoor.steps.countWrong) },
       { id: 'short', type: 'scene', npc: 'aquila-saturn', lines: lines(T.openDoor.steps.countShort) },
       { id: 'hired', type: 'scene', npc: 'aquila-saturn', lines: lines(T.openDoor.steps.hired), flags: { title: 'junior-scriba' } },
     ],

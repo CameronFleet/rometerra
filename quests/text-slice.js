@@ -856,7 +856,7 @@ text.wiring = {
     clues: { pamphilus: ['Moneylender', 'Holds a bond with your father’s seal'], nepos: ['Plain toga', 'A letter sealed by a senator'] },
     // The letter on the wax, in Latin capitals; the last line is in the second hand.
     copyLines: ['AQVILAE SAL', 'PONDERA CONVENIVNT', 'SIGNA SALVA', 'VALE', 'CONVENIT'],
-    hints: { door: 'Dawn at Aquila’s door', sort: 'Help Hilarus sort the callers', copy: 'Copy the letter onto clean wax', evening: 'Home to the Subura. Murrius is waiting' },
+    hints: { door: 'Dawn at Aquila’s door', sort: 'Help Hilarus sort the callers', atrium: 'In through the door: Rex is in the atrium', copy: 'Copy the letter onto clean wax', evening: 'Home to the Subura. Murrius is waiting' },
   },
   sevenCopies: {
     copyLines: ['DENT OPERAM CONSVLES', 'NE QVID RES PVBLICA', 'DETRIMENTI CAPIAT'],
