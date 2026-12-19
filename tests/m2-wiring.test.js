@@ -372,7 +372,7 @@ test('old saves: v2 fixtures, the M1-era v3 save and a finished slice load and s
 })
 
 test('1.7 runs on W5’s hide and count: W6’s fallback data is adapted, the count watches the kept place', async () => {
-  const { doorsHide, doorsCount, doorsSpot } = await import('../quests/ink-and-wax.js')
+  const { doorsHide, doorsCount, doorsSpot, doorsUnsafe } = await import('../quests/ink-and-wax.js')
   const { games } = await import('../ink2-games.js')
   assert.ok(minigames.hide.nextHint && minigames.inventory.nextHint, 'W5’s games (with guidance) are registered, not the fallbacks')
   const hide = minigames.hide.create({ level: 20, data: doorsHide })
@@ -384,4 +384,15 @@ test('1.7 runs on W5’s hide and count: W6’s fallback data is adapted, the co
   assert.match(doorsSpot(s).name, /sack/i)
   assert.equal(doorsSpot({}).name, 'the old decrees')
   assert.ok(games.hide && games.inventory)
+  // A place the soldiers search: W5 would lose, 1.7 plays on to its 'found' branch with the place kept.
+  for (const [id, branch] of [['sacks', 'found'], ['decrees', 'search']]) {
+    const st = minigames.hide.create({ level: 20, data: doorsHide })
+    const i = st.places.findIndex((p) => p.id === id)
+    minigames.hide.input(st, 'pick', i)
+    minigames.hide.input(st, 'go')
+    for (let k = 0; k < 4000 && st.status === 'play'; k++) minigames.hide.tick(st, 0.05)
+    assert.equal(st.status, 'won', id)
+    assert.equal(minigames.hide.result(st).flags.place, id)
+    assert.equal(branch === 'found', doorsUnsafe.includes(id), id)
+  }
 })

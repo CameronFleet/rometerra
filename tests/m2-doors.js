@@ -93,7 +93,39 @@ async function play(size, picks) {
       await wait(350)
       continue
     }
-    // The fallback games (or W5's when merged: then this test's game players need theirs).
+    // W5's games (the registry's, since W7): hide in picks.hide, then call the count (one wrong call first).
+    const w5 = await h.snap()
+    if (w5?.st.status === 'play' && (w5.st.id === 'hide' || w5.st.id === 'inventory')) {
+      const a = await aer(page)
+      assert.ok(a.active, 'the game is played inside the vaults')
+      const st = w5.st
+      if (st.id === 'hide') {
+        assert.equal(a.beat.shot, 'over')
+        const i = st.places.findIndex((x) => x.id === picks.hide)
+        assert.ok(i >= 0, 'hiding place ' + picks.hide)
+        if (st.phase === 'listen') {
+          if (st.sel !== i) await h.tap(w5, 'place ' + i), await wait(250), await shoot('hiding')
+          else await h.tap(w5, 'go')
+        }
+        await wait(300)
+      } else {
+        assert.equal(a.beat.shot, 'count')
+        const l = st.lines[st.cur]
+        if (l) {
+          const right = l.options.indexOf(l.count)
+          const wrong = l.options.findIndex((v, j) => j !== right && !l.gone.includes(j))
+          if (!wrongTried && wrong >= 0) {
+            wrongTried = true
+            await h.tap(w5, 'call ' + wrong)
+            await wait(250)
+            await shoot('inventory')
+          } else await h.tap(w5, 'call ' + right)
+        }
+        await wait(150)
+      }
+      continue
+    }
+    // The fallback games (doors-games.js), when W5's are not registered.
     const game = await page.evaluate(() => {
       const g = document.querySelector('.dg')
       return g?.mg ? JSON.parse(JSON.stringify({ id: g.mg.id, status: g.mg.status, look: g.mg.look, cur: g.mg.cur, line: g.mg.lines?.[g.mg.cur] })) : null

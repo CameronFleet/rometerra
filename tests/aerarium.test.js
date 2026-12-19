@@ -15,7 +15,7 @@ import { places, minigames } from '../registry.js'
 import { PLACE, plan, hidingSpots, inside, bayAt, beat, beats, lineIndex, insideStep, shots, shotFor, THIEF, thiefFight, thiefInput } from '../aerarium.js'
 import { strike } from '../brawl.js'
 import { create, tick, input, result, calls, stack, registerFallbacks, doorsGames, MAX_WRONG, help, nextHint } from '../doors-games.js'
-import { DOORS_DEV, doorsHide, doorsCount, doorsUnsafe } from '../quests/ink-and-wax.js'
+import { doorsHide, doorsCount, doorsUnsafe } from '../quests/ink-and-wax.js'
 import { publicFiles } from '../files.js'
 import { xpFor } from '../xp.js'
 import { day } from '../calendar.js'
@@ -27,7 +27,7 @@ function ready() {
   const s = fresh()
   done(s, ['open-door', 'auction', 'muster'])
   Object.assign(s.xp, { Brawling: xpFor(20), Scribing: xpFor(28), Streetwise: xpFor(25) })
-  s.unlocks = ['aerarium', DOORS_DEV]
+  s.unlocks = ['aerarium']
   return s
 }
 const at = (s) => Q.current(s, 'doors')?.id

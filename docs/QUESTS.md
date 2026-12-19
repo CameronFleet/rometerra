@@ -429,7 +429,7 @@ Dev: `window.__arrivalFilm` (`seek(t)`, `cam = { eye, aim }`, `shot`, `calls`).
 
 | File | What |
 |---|---|
-| `quests/ink-and-wax.js` (M2 block) | 1.4 `formiae`, 1.5 `bearers`, 1.6 `auction`, 1.7 `doors` (**placeholder**, W6 replaces it), 1.8 `lepidus`; places (`ink2Places`), papers (`paperIds2`), W5's games registered (`ink2Games` ids, plus `formiae-road`, which takes one ration). |
+| `quests/ink-and-wax.js` (M2 block) | 1.4 `formiae`, 1.5 `bearers`, 1.6 `auction`, 1.8 `lepidus`; places (`ink2Places`), papers (`paperIds2`), W5's games registered (`ink2Games` ids, plus `formiae-road`, which takes one ration). 1.7 `doors` is W6's record (above), gated here by `auction` and `muster` plus Brawling 20, Scribing 28, Streetwise 25. |
 | `quests/hearth.js` (M2 block) | 3.1 `vesta`, 3.2 `mola`; places `vestals-house`, `camenae-spring`, `apollo-medicus`; `CARRY`. |
 | `quests/road.js` | 6.1 `muster` (The Muster Line as a quest record; the drill is the Round 13 legion battle). |
 | `quest-fights.js` | Pure multi-foe fights on the crew fight's rules (`createFight`, `fightTick`, `fightInput`, `fightEat`, `FIGHTS`, `FOES`), with the vows.js watcher. |
@@ -452,6 +452,14 @@ included) first, so the opening's chain and end card are unchanged.
   `CARRY.spills` spills a girl steadies it and it never falls again.
 - Step `data` may be a function of the save. A mini-game's result flags reach `advance` (`result.flags`).
 - Story bosses follow the mini-game rule: after two lost tries the step offers *Skip it*.
+- 1.7 on W5's games: this module registers before `aerarium-view.js`, so `registerFallbacks` finds `hide` and
+  `inventory` taken and W5's games play. They are re-registered with adapters: W6's fallback data is passed only
+  where W5 reads the same shape (`help`; lists with W5's fields), else W5's defaults (built from the same text);
+  the count's watched place (`data.spot`) is where the hide step kept the ledger (`doorsSpot(s)`, from
+  `quests.doors.flags.hide`); and in 1.7 a ledger the soldiers find is not a loss: the game ends played
+  (score 0.5) with `flags.place` set, so W6's `found` branch follows.
+- TODO (guidance): when guide.js / guide-ui.js (docs "Mini-game guidance") merge into m2, the ink2 games
+  call `guide()`; not on this branch yet.
 
 **Cutscenes (`type: 'cutscene'`).** A short in-engine camera move for a story beat: the street camera is
 swapped for an eased orbit round the beat's place (rendered by the flyover renderer, `view.sweep`), with the

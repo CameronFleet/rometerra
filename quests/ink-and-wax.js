@@ -296,10 +296,9 @@ export const quests = [
 // quests/text-ink2.js `doors`; the vaults and staging in aerarium.js / aerarium-view.js; the two games
 // are registry ids 'hide' and 'inventory' (W5's ink2-games.js, or the fallbacks in doors-games.js).
 // Gated by W7: 1.6 The Auction of the Absent and The Muster Line ('muster', quests/road.js), plus the skill
-// gates of PROGRESSION.md §4. DOORS_DEV stays exported (the ?doors=1 dev entry) but gates nothing.
+// gates of PROGRESSION.md §4 (?doors=1 meets them on a dev save: aerarium-view.js dev()).
 import { text as T2, cast as cast2 } from './text-ink2.js'
 import { PLACE as AERARIUM } from '../aerarium.js'
-export const DOORS_DEV = 'doors-dev'
 const D = T2.doors
 registerPlace(AERARIUM.id, { name: AERARIUM.name, x: AERARIUM.x, z: AERARIUM.z, radius: 1.5 })
 registerPaper('centurion-tally', {
@@ -437,12 +436,15 @@ for (const [key, id] of Object.entries(paperIds2)) {
 // ---- W5's games for the runner. The road takes a ration from the bag once (W4 USES: +1 hard
 // run for the horse, "and in you"); the auction is cut to five lots (Cameron: shorter).
 registerAll2()
+// TODO (guidance): call guide() from W5's games once guide.js / guide-ui.js merge into m2 (docs/QUESTS.md).
 function registerAll2() {
   for (const [id, impl] of Object.entries(ink2Games)) registerMinigame(id, impl)
   // 1.7 (W6's steps) passes the fallback games' data shapes (doors-games.js). W5's games win the
   // registry (this module loads before aerarium-view.js), so adapt: W5's own defaults are built from
   // the same text, and the count's soldier watches the place the hide step kept (doorsSpot).
-  registerMinigame('hide', { ...ink2Games.hide, create: (opts = {}) => ink2Games.hide.create({ ...opts, data: w5Data(opts.data, 'places', 'x') }) })
+  // In 1.7 a found ledger is not a loss: W6's story goes on (the soldiers find it later, the 'found'
+  // branch), so W5's 'found' ends the game as played (data.foundPlays), keeping the place (flags.place, W6 keep).
+  registerMinigame('hide', { ...ink2Games.hide, create: (opts = {}) => ink2Games.hide.create({ ...opts, data: { ...w5Data(opts.data, 'places', 'x'), foundPlays: true } }) })
   registerMinigame('inventory', {
     ...ink2Games.inventory,
     create: (opts = {}) => ink2Games.inventory.create({ ...opts, data: { ...w5Data(opts.data, 'lines', 'units'), spot: doorsSpot(opts.s) } }),

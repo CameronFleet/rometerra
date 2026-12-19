@@ -3,8 +3,8 @@
 // touch): The Muster Line (the drill was won in Round 13, so its step passes; the altar of Mars
 // teaches the vow), 1.4 Letters for Formiae (cutscenes, the road game, the ambush fight among the
 // tombs, the Greek cipher), 3.1 Water for Vesta (the carry), 1.5 The Bearers' Strike (the deal, the
-// Red crew), 3.2 Mola Salsa (sheaves, the oven, Apollo), 1.6 The Auction of the Absent, then 1.7 is
-// passed by a test hook (W6 builds it) and 1.8 Under Lepidus (petitions, the river, the ring, the
+// Red crew), 3.2 Mola Salsa (sheaves, the oven, Apollo), 1.6 The Auction of the Absent, 1.7 The
+// Doors of Saturn (W6's set piece: the film, the hiding, the count, the thief, the choice) and 1.8 Under Lepidus (petitions, the river, the ring, the
 // Knot paper). Then a desktop spot-check (1280x800): 1.4 start to finish.
 // Screenshots: OUT (default ~/tiro/assets/rome-game/m2/series). SIZE=iphone|desktop runs one.
 import assert from 'node:assert/strict'
@@ -56,6 +56,10 @@ function regionsFor(st, [cmd, a, b]) {
       return [cmd]
     case 'petitions':
       return [cmd === 'file' ? 'pile ' + a : cmd]
+    case 'hide':
+      return [cmd === 'pick' ? 'place ' + a : cmd]
+    case 'inventory':
+      return ['call ' + a]
   }
   return [cmd]
 }
@@ -64,7 +68,7 @@ async function run(size) {
   const phone = size === 'iphone'
   const ctx = await env.browser.newContext(phone ? { ...env.devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
-  // Test hook: the live save, for skipping 1.7 (W6's) and reading state between steps.
+  // Test hook: the live save, for reading state between steps.
   await page.route('**/main.js', async (r) => {
     const response = await r.fetch()
     await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={travel,p,s,get view(){return view}}' })
@@ -89,7 +93,7 @@ async function run(size) {
   // Test only: the driver skips cutscenes as soon as Skip shows; hold Skip back 2 s so each one is seen.
   await page.addStyleTag({ content: '@keyframes w7late { from { visibility: hidden } to { visibility: visible } } #cutscene .skip { animation: w7late 2.2s step-end }' })
   // W5's games, played by the careful players through the quest runner's canvas.
-  for (const id of ['road', 'greek', 'bearers', 'auction', 'petitions'])
+  for (const id of ['road', 'greek', 'bearers', 'auction', 'petitions', 'hide', 'inventory'])
     h.games[id] = async () => {
       const player = make(id)
       for (let k = 0; k < 900; k++) {
@@ -105,7 +109,7 @@ async function run(size) {
       }
     }
   const live = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__t.s)))
-  const seen = { cutscenes: 0, fights: 0 }
+  const seen = { cutscenes: 0, fights: 0, vault: 0 }
   const shotsFor = {
     formiae: { brief: 'formiae-numerius', depart: 'formiae-cutscene-road', road: 'formiae-road-game', tombs: 'formiae-cutscene-tombs', ambush: 'formiae-ambush-fight', cipher: 'formiae-cipher', intro: 'formiae-introduction' },
     vesta: { grille: 'vesta-cornelia', spring: 'vesta-cutscene-spring', carry: 'vesta-carry', home: 'vesta-home' },
@@ -143,6 +147,25 @@ async function run(size) {
         await wait(300)
       }
     })()
+    // 1.7's own staging (W6, aerarium-view.js): the arrival film, the vault bar and the thief's fight.
+    let assisting = id === 'doors'
+    const assist = (async () => {
+      while (assisting) {
+        if (await h.visible('#arrivalFilm:not([hidden]) button')) {
+          await h.shot('doors-arrival-film')
+          await h.click('#arrivalFilm button').catch(() => {})
+        } else if (await h.visible('#vaultFight [data-ink="strike"]')) {
+          if (!seen.vault++) await h.shot('doors-vault-fight')
+          const windup = await page.locator('#vaultFight .tell.windup').count()
+          await h.click('#vaultFight [data-ink="' + (windup ? 'duck' : 'strike') + '"]').catch(() => {})
+          await wait(60)
+          continue
+        } else if (await h.visible('#vaultFight [data-ink="won"]')) await h.click('#vaultFight [data-ink="won"]').catch(() => {})
+        else if (await h.visible('#vaultFight [data-ink="again"]')) await h.click('#vaultFight [data-ink="again"]').catch(() => {})
+        else if (await h.visible('#aerarium .aer-bar:not([hidden]) [data-aer="continue"]')) await h.click('#aerarium [data-aer="continue"]').catch(() => {})
+        await wait(300)
+      }
+    })()
     await h.drive(id, {
       picks,
       stepMs: 240000,
@@ -163,8 +186,9 @@ async function run(size) {
         },
       },
     })
-    watching = false
+    watching = assisting = false
     await watcher
+    await assist
     await h.closeCards(async (i) => i === 0 && (await h.shot(id + '-commentarii')))
     const s1 = await live()
     assert.ok(s1.quests[id]?.done, id + ' done')
@@ -187,13 +211,17 @@ async function run(size) {
       assert.ok(s.vows.known.includes('apollo'))
       s = await quest('auction', { intro: 'streetwise' })
       assert.ok(s.papers.includes('company-receipt') && s.unlocks.includes('auctions'))
-      // 1.7 is W6's: passed by a test hook (the choice it would set: cover).
-      await page.evaluate((n) => {
-        const s = window.__t.s
-        s.quests.doors = { at: n, done: true }
-        s.flags.aquila = 'covered'
-        s.calendar = Math.max(s.calendar, 93)
-      }, registry.doors.steps.length)
+      // 1.7 The Doors of Saturn (W6's set piece), open now by its gates: hide the ledger somewhere safe,
+      // the count, the thief, and cover for Aquila.
+      // The 1.7 skill gates (Brawling 20, Scribing 28, Streetwise 25) come from the repeatable training
+      // (the clerks' table, the auctions, the Feud) between quests, as in tests/m2-wiring.test.js: topped up here.
+      await page.evaluate((g) => {
+        const x = window.__t.s.xp
+        for (const [k, v] of Object.entries(g)) x[k] = Math.max(x[k] || 0, v)
+      }, { Brawling: xpFor(20), Scribing: xpFor(28), Streetwise: xpFor(25) })
+      s = await quest('doors', { aquila: 'cover' })
+      assert.equal(s.flags.aquila, 'covered')
+      assert.ok(s.quests.doors.flags?.hide, 'the hiding place kept')
       s = await quest('lepidus')
       assert.equal(s.flags.title, 'scriba')
       assert.ok(s.kit.owned.includes('scribaring'))
@@ -240,6 +268,9 @@ async function run(size) {
     assert.ok(seen.fights >= (phone ? 2 : 1), 'fights seen: ' + seen.fights)
     assert.deepEqual(h.errors, [], size + ' page errors')
     assert.deepEqual(h.consoleErrors, [], size + ' console errors')
+  } catch (e) {
+    await h.shot('failed').catch(() => {})
+    throw e
   } finally {
     await ctx.close()
   }
