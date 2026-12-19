@@ -344,3 +344,68 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
   moves back; the Morning Call card opens with the recollection frame; the resume card and the Journal say
   *New story · Ink and Wax*.
 - Step `grant: { asses }` pays coin (Aquila's two sesterces = 8 asses, with a toast line `step.paid`).
+
+## Mini-game guidance
+
+Every slice mini-game (`slice-games.js`) gets the same guidance layer, with no change to its rules, timers or
+miss limits (Cameron, 19 Dec: "way more indication ... especially for the first time doing a puzzle").
+New games (M2's ink2-games: road, greek cipher, bearers, auction, hide, inventory, petitions) follow the same
+contract.
+
+**What the player sees**
+- **First-time card**: before a game's first play, a card over the paused game: a title, 2–3 lines, a small
+  tap or drag picture, the keys on desktop, and *Start* (Enter or Space also close it). A game with two halves
+  has a card per half (`chickens` and `chickens:feed`, shown when the cage opens).
+- **First move, first play only**: a pulsing yellow outline on the first thing to tap and a ghost hand that
+  glides in and taps it (or presses and drags, for a drag), every 2.4 s until the player's first touch.
+  Two-step moves (`from`) show both taps. Reduced motion (`body.still`): the hand stands still on the target.
+- **Hints, every play**: the yellow outline on `nextHint(st)` after 15 s with no input, or straight after two
+  wrong moves in a row. It stays until the player makes progress (the score rises or the hint moves on).
+- **?** in the HUD reopens the card (the game pauses under it).
+- What was seen is kept in localStorage `rometerra.guide` (`{ seen: { [helpKey]: true }, off }`), never in the
+  save, so old saves are untouched. `off: true` turns the whole layer off (the scripted playtests set it through
+  `tests/guide-off.js`).
+
+**What a game exports** (beside its rules, in its logic module, pure and Node-testable)
+- `help(st) -> { key, title, lines: [2–3 short lines], picture: 'tap' | 'drag', keys }`: the card. `key` names
+  what was seen (usually the game id; `'id:half'` for a second half).
+- `nextHint(st) -> { id, kind: 'tap' | 'drag', at?, to?, from? } | null`: the next correct move, computed from
+  the state alone. `id` is a region id from the game's UI layout (the same regions that take taps), `at`/`to`
+  are points in the game's own units inside that region (a spot in a field, a drag's start and end), `from` is
+  a region to tap first (pick, then place). `null` when there is nothing useful to show (the game is over, the
+  lamp is out). It must be a legal, non-losing move: following hints alone should win.
+- `wrongs(st) -> [st.last values]`: the outcomes that count as a wrong move (a rise in `st.misses` always does).
+  The layer clears `st.last` before each input and reads what the input set, so a game only has to keep
+  setting `st.last` as it already does.
+
+In `slice-games.js` each game object carries `nextHint(st)` and `wrongs`; the module exports `help`,
+`nextHint` and `wrongs` dispatchers.
+
+**How the UI draws it** (`guide-ui.js`, pure half `guide.js`)
+```js
+import { guide } from './guide-ui.js'
+const g = guide(st, { mount, engine, help, nextHint, wrongs, point, idleMs })
+const stop = panel(st, { ...opts, engine: g.engine }) // minigames-ui.js play()
+g.attach() // adds the ? button and opens the card if this game is new to the player
+```
+`guide()` wraps a `minigames-ui.js` engine: `tick` pauses under the card, `draw` paints the outline and the
+ghost over the game, `down`/`key` note activity and wrong moves. `point(st, region, p, w, h) -> [x, y]` maps
+a hint's game-unit point to canvas px (the slice games: the wax for `copy`, the field for `posting` and the
+yard). `idleMs` (or `window.__guideIdleMs`) shortens the idle wait for tests; the bench takes `?idle=ms`.
+The canvas exposes `canvas.guide = { card, ghost, hint, why: 'idle' | 'wrong', target }` for tests.
+
+**Per game (M1)**
+| Game | Card | `nextHint` | Wrong moves |
+|---|---|---|---|
+| salutatio | tap a caller, then their door | the selected caller's door (`from` the caller); then the right place for Lucius | `wrong` |
+| copy | drag from the gold ring; flag the other hand | drag on from where the ink stops, to the end of the stroke; the odd line while copying it | `same` |
+| posting | tap a board; the desk for more; run at a tough | the desk when empty-handed; a board being torn; else the nearest empty board | none (idle only) |
+| count | open a line, tap each stack, Enter; Trim; the short line | next uncounted line; next lit stack, else Trim, else Enter; a short line counted right | `dark`, `matches`, `recount` |
+| chickens | read every page, pick a name and a coop | ▶ until every page is read; the augur's Hint; then the feeder, the coop, Name them | `wrong`, `choose` |
+| chickens:feed | throw grain by the white hens | the hungry hen furthest from the fed birds | none (idle only) |
+| rite | tap what glows | the next due action | `miss` |
+
+Tests: `tests/guide.test.js` (each `nextHint` from fresh and mid-game states, following hints alone wins every
+game with no wrong move, the store and the trigger) and the WebKit playtest `npm run guide` (`tests/guide.js`:
+card on the first play only, ghost and outline drawn, idle hint, two-wrong hint, ? reopens; screenshots to
+`~/tiro/assets/rome-game/guide/`).
