@@ -59,7 +59,7 @@ import { multiplayer } from './multiplayer.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
-import { questsStage, questGoal } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
+import { questsStage, questGoal, followed as followedQuest } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 const $ = (selector) => document.querySelector(selector)
@@ -647,7 +647,9 @@ let tracked,
 function guide(id) {
   tracked = sites[id]
   const key = s.focus
-    ? s.focus + id
+    ? s.focus.startsWith('q:') // M1 hook: a quest's step place (a story card keeps the last key)
+      ? questGoal(s) ? s.focus + '/' + questGoal(s).name : stageKey || s.focus
+      : s.focus + id
     : s.errand
       ? s.errand + '/' + id
       : [
@@ -663,6 +665,17 @@ function guide(id) {
 }
 function announce(start) {
   const el = $('#dispatch')
+  if ($('#questCard')?.hidden === false) return // M1 hook: no toast under a story card
+  const quest = followedQuest(s) // M1 hook: a followed quest names itself and its step's place
+  if (quest) {
+    const goal = questGoal(s)
+    if (!goal) return
+    el.innerHTML = '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name
+    el.hidden = false
+    clearTimeout(dispatchTimer)
+    dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
+    return
+  }
   el.innerHTML =
     '<small>' +
     (s.focus?.startsWith('job') || (!s.focus && s.errand)
@@ -3135,7 +3148,7 @@ function loop(t) {
   vendors(t)
   if (duel.active()) duel.position()
   if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work)) save()
-  const title = nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z)
+  const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z) // M1 hook: a quest place's own name
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {

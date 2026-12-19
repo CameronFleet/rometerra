@@ -279,8 +279,8 @@ site('oven', 'Bread oven', -2, 12, 'craft', 'Cooking', 2.5)
 site('board', 'Public notices', -3, -4, 'orders', 'Contracts', 1.6, 0.7)
 // M1 W6a (Ink and Wax 1.1–1.3): people of the opening. Coordinates are world
 // metres (divided by the plan scale here; the loop below multiplies them back).
-// Aquila's house is the domus on the Quirinal slope north of the Forum
-// (door at -46, -90): Hilarus at the door, Rex and Aquila in the atrium.
+// Aquila's house: these three are moved into the walk-in domus by the Porta Fontinalis
+// once the lots are built (aquilaHouse, below): Hilarus at the door, Rex and Aquila inside.
 // Extras (gellia, levy, levy-gate, looter, knot) are drawn only while the city
 // is in flight (ink-view.js); the rider only on the day of the news.
 for (const [id, name, x, z, job] of [
@@ -803,6 +803,19 @@ for (const q of paths) {
     }
   }
 }
+// M1 (W7 polish): Aquila's household moves into the walk-in domus (DOMVS) at the foot of
+// the Quirinal by the Porta Fontinalis, once the lots are built (a site placed earlier would
+// take the lot): Hilarus at the door on its south face, Rex and Aquila inside, in the atrium.
+// The people's old spots in the open street (their lots above) are left as they were.
+export const aquilaHouse = shops
+  .filter((q) => q.sign === 'DOMVS')
+  .reduce((a, b) => (Math.hypot(a.x + 62, a.z + 131) <= Math.hypot(b.x + 62, b.z + 131) ? a : b))
+{
+  const { x, z, d } = aquilaHouse
+  Object.assign(sites.hilarus, { x: x + 2.4, z: z + d / 2 + 1.3 })
+  Object.assign(sites.rex, { x: x - 3, z })
+  Object.assign(sites.aquila, { x: x + 2, z: z - 0.5 })
+}
 terraces(objects)
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -843,6 +856,24 @@ export const walkable = (x, z) =>
   z >= bounds[2] &&
   z <= bounds[3] &&
   !!cells[key(x, z)]
+// M1 (W7 polish): a small prop added after load (a coop, a stall, a shrine) blocks the
+// whole-metre cells under its footprint: centre x, z, size w × d, turned by yaw like
+// hearth-view.js's local frames. Only cells, never the street graph, so routes still find
+// a way round it. Returns the cells blocked.
+export function blockProp(x, z, w, d, yaw = 0) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    out = []
+  for (let u = -w / 2; u <= w / 2 + 1e-9; u += Math.min(0.25, w / 2))
+    for (let v = -d / 2; v <= d / 2 + 1e-9; v += Math.min(0.25, d / 2)) {
+      const i = Math.round(x + u * c + v * s),
+        j = Math.round(z - u * s + v * c)
+      if (i < bounds[0] || i > bounds[1] || j < bounds[2] || j > bounds[3] || !cells[key(i, j)]) continue
+      cells[key(i, j)] = 0
+      out.push([i, j])
+    }
+  return out
+}
 export function nearest(p) {
   const x = Math.round(Math.max(bounds[0], Math.min(bounds[1], p.x))),
     z = Math.round(Math.max(bounds[2], Math.min(bounds[3], p.z)))

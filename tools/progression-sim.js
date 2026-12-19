@@ -443,14 +443,15 @@ function rng(seed) {
 let game = null
 async function loadGame() {
   if (game) return game
-  const [g, b, k, j, w] = await Promise.all([
+  const [g, b, k, j, w, lem] = await Promise.all([
     import('../game.js'),
     import('../brawl.js'),
     import('../kit.js'),
     import('../jobs.js'),
     import('../world.js'),
+    import('../lemures-data.js'),
   ])
-  game = { fresh: g.fresh, healing: g.healing, fighter: b.fighter, strike: b.strike, drop: k.drop, collect: k.collect, equipment: k.equipment, jobs: j.jobs, turf: w.turf }
+  game = { fresh: g.fresh, healing: g.healing, fighter: b.fighter, strike: b.strike, drop: k.drop, collect: k.collect, equipment: k.equipment, jobs: j.jobs, turf: w.turf, lem }
   return game
 }
 // Wear the best piece per slot (by a simple score).
@@ -464,7 +465,8 @@ function wearBest(G, s) {
   }
 }
 // One street rival fight, using field.js's numbers: rival stats by level and level gap, blows every 600 ms tick,
-// Lucius on his weapon's cycle and the rival every 3 ticks. Returns seconds and whether he won.
+// Lucius on his weapon's cycle and the rival every 3 ticks; he starts every fight on full health (field.js engage).
+// Returns seconds and whether he won.
 function rivalFight(G, s, e, random) {
   const L = levelOf(s.xp.Brawling)
   const you = G.fighter(s)
@@ -484,27 +486,63 @@ function rivalFight(G, s, e, random) {
   }
   return { seconds: tick * 0.6, won: foe.hp <= 0 }
 }
-const SIDE_RATES = { jobSeconds: 75, witnessSeconds: 60, feudStopSeconds: 75, rivalOverhead: 15 }
+// Rival side play in real time. Each zone has two rivals (levels L and L+1, about 9 m apart; world.js turf) and a
+// few street spots sit close to some zones (the Amphora yard by the Salt quay, the Subura lanes by the Subura). A
+// collected purse puts its rival to rest for 30 s (kit.js collect), so he works a cluster: the strongest zone at or
+// below his level plus every rival within `cluster` m of it that is at most one level above him, walking between
+// them at Lucius's 4.2 m/s (2 s to engage, 2 s to pick up the purse), and waits when all of them are resting.
+export const SIDE_RATES = { jobSeconds: 75, witnessSeconds: 60, feudStopSeconds: 75, walk: 4.2, engage: 2, collect: 2, rest: 30, lost: 20, cluster: 30 }
+const ROADS = ['North road', 'Esquiline road']
+function rivalCluster(G, L) {
+  const home = G.turf
+    .filter((x) => !x.street && !ROADS.includes(x.name) && x.level <= Math.max(1, L) && x.key % 2 === 0)
+    .sort((a, b) => b.level - a.level)[0]
+  const zone = { x: home.x + 4, z: home.z + 2, name: home.name }
+  const near = G.turf.filter((x) => !ROADS.includes(x.name) && x.level <= Math.max(1, L) + 1 && Math.hypot(x.x - zone.x, x.z - zone.z) <= SIDE_RATES.cluster)
+  return { zone, near }
+}
 function sidePlay(G, s, kind, minutes, random, tally) {
   let t = minutes * 60
   if (kind === 'rivals') {
-    while (t > 0) {
-      const L = levelOf(s.xp.Brawling)
-      // The strongest turf rival at or below his level (the drill pickpockets at level 1).
-      const e = [...G.turf].filter((x) => x.level <= Math.max(1, L) && !['North road', 'Esquiline road'].includes(x.name)).sort((a, b) => b.level - a.level)[0]
+    // A quest sits between two bouts of side play, so every rival is back by the start of each one.
+    const R = SIDE_RATES
+    const ready = {}
+    let clock = 0,
+      at = null
+    while (clock < t) {
+      const { zone, near } = rivalCluster(G, levelOf(s.xp.Brawling))
+      if (!at || Math.hypot(at.x - zone.x, at.z - zone.z) > R.cluster + 10) {
+        if (at) clock += Math.hypot(at.x - zone.x, at.z - zone.z) / R.walk
+        at = { x: zone.x, z: zone.z }
+      }
+      const free = near
+        .filter((e) => (ready[e.key] || 0) <= clock)
+        .sort((a, b) => b.level - a.level || Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))
+      if (!free.length) {
+        const next = Math.min(...near.map((e) => ready[e.key] || 0))
+        tally.waited += next - clock
+        clock = next
+        continue
+      }
+      const e = free[0]
+      clock += Math.hypot(e.x - at.x, e.z - at.z) / R.walk + R.engage
+      at = { x: e.x, z: e.z }
       const f = rivalFight(G, s, e, random)
-      t -= f.seconds + SIDE_RATES.rivalOverhead
+      clock += f.seconds
+      tally.fightSeconds += f.seconds
       if (f.won) {
         G.drop(s.kit, e, random)
         const before = s.gold
         G.collect(s, e, 0)
         delete s.kit.fallen[e.key]
+        clock += R.collect
+        ready[e.key] = clock + R.rest
         tally.kills++
         tally.gold += s.gold - before
         wearBest(G, s)
       } else {
         tally.losses++
-        t -= 20
+        clock += R.lost
       }
     }
   } else if (kind === 'jobs') {
@@ -545,8 +583,10 @@ function sidePlay(G, s, kind, minutes, random, tally) {
     }
   }
 }
-// side: 'none' | 'typical' | 'keen'
-export async function simulateSlice(data = loadData(), side = 'typical', seed = 7) {
+// side: 'none' | 'typical' | 'keen'. opts.crew: the Open Door crew choice, 'brawling' (fight Ursus: Brawling 150) or
+// 'oratory' (talk them down: Oratory 150; ink-view.js red-crew). opts.train: extra minutes of rivals just before 3.4.
+// opts.buy: a Titus item bought at the door of 3.4 if the purse allows (main.js buyKit has no level check).
+export async function simulateSlice(data = loadData(), side = 'typical', seed = 7, { crew = 'brawling', train = 0, buy = null } = {}) {
   const G = await loadGame()
   const random = rng(seed)
   const s = G.fresh()
@@ -555,7 +595,7 @@ export async function simulateSlice(data = loadData(), side = 'typical', seed = 
   s.kit.owned.push('parma')
   s.kit.shield = 'parma'
   s.bag.bread = 2
-  const tally = { kills: 0, losses: 0, jobs: 0, witnesses: 0, feudStops: 0, gold: 0 }
+  const tally = { kills: 0, losses: 0, jobs: 0, witnesses: 0, feudStops: 0, gold: 0, waited: 0, fightSeconds: 0 }
   const beats = []
   let minutes = 0
   const snap = (id, when) => {
@@ -585,9 +625,24 @@ export async function simulateSlice(data = loadData(), side = 'typical', seed = 
       at.pietasAtBoss = levelOf(s.xp.Pietas + (q.inquest.Pietas || 0))
       at.vowJupiter = at.pietasAtBoss >= data.vows.jupiter.level
     }
+    if (id === '3.4' && train) {
+      at.trained = train
+      sidePlay(G, s, 'rivals', train, random, tally)
+      minutes += train
+      Object.assign(at, snap(id, 'start'), { unmet, pietasAtBoss: at.pietasAtBoss, vowJupiter: at.vowJupiter, trained: train })
+    }
+    if (id === '3.4' && buy && s.gold >= G.equipment[buy].cost) {
+      s.gold -= G.equipment[buy].cost
+      s.kit.owned.push(buy)
+      s.kit[G.equipment[buy].slot] = buy
+      Object.assign(at, snap(id, 'start'), { unmet, pietasAtBoss: at.pietasAtBoss, vowJupiter: at.vowJupiter, bought: buy })
+    }
     beats.push(at)
     minutes += q.minTypical
-    for (const [k, x] of Object.entries(q.inquest)) s.xp[k] += x
+    for (let [k, x] of Object.entries(q.inquest)) {
+      if (id === '1.3' && k === 'Brawling' && crew === 'oratory') k = 'Oratory'
+      s.xp[k] += x
+    }
     for (const [k, x] of Object.entries(q.award)) s.xp[k] += x
     s.gold += q.denarii
     if (mult && SIDE[id])
@@ -597,110 +652,62 @@ export async function simulateSlice(data = loadData(), side = 'typical', seed = 
       }
   }
   beats.push(snap('end', 'after 3.4'))
-  return { side, beats, tally, minutes, state: s }
+  return { side, crew, train, beats, tally, minutes, state: s }
 }
 
-// ---------------------------------------------------------------- the Lemures (boss 2), slice tuning
-// A model of the fight on the existing tick engine (brawl.js strike): phase 1 is the rite alone (shades only);
-// at 50% the robbers' chief joins and must be beaten while the remaining rites are finished. A rite takes ~6 s of
-// thumb work in rhythm; in phase 2 Lucius spends `riteShare` of his ticks on the rite and the rest attacking.
-// Three shades each try a grab every ~12 s (one every ~4 s between them) with a 2.5 s telegraph; a missed dodge
-// drains 2 HP and costs 3 s of rhythm. He eats (game.js healing) under 35% HP.
-export const LEMURES_DEFAULTS = { rites: 9, riteSeconds: 6, riteShare: 0.4, shadeEvery: 12, grab: 2, chiefSpeed: 4 }
-export function lemuresFight(G, you, chief, { dodge = 0.7, food = {}, vow = false, random = Math.random, opts = {} } = {}) {
-  const o = { ...LEMURES_DEFAULTS, ...opts }
-  const me = { ...you, accuracy: Math.round(you.accuracy * (vow ? 1.05 : 1)) }
-  let hp = you.max,
-    t = 0,
-    rites = 0,
-    riteClock = 0,
-    chiefHp = chief.hp,
-    tick = 0,
-    eaten = 0,
-    shadeClock = 0,
-    phase2At = null
-  const bag = { ...food }
-  const order = ['kit', 'salve', 'tonic', 'feast', 'stew', 'wine', 'oil', 'bread', 'posca']
-  while (tick < 2000) {
-    tick++
-    t = tick * 0.6
-    const phase2 = rites >= Math.floor(o.rites / 2)
-    if (phase2 && phase2At === null) phase2At = t
-    // Shades
-    shadeClock += 0.6
-    if (shadeClock >= o.shadeEvery / 3) {
-      shadeClock = 0
-      if (random() > dodge) {
-        hp -= o.grab
-        riteClock -= 3
-      }
-    }
-    // Lucius: rite or blade
-    const riteTick = !phase2 || chiefHp <= 0 || random() < o.riteShare
-    if (rites < o.rites && riteTick) {
-      riteClock += 0.6
-      if (riteClock >= o.riteSeconds) {
-        riteClock = 0
-        rites++
-      }
-    } else if (phase2 && chiefHp > 0 && tick % you.speed === 0) chiefHp -= Math.min(chiefHp, G.strike(me, chief, random))
-    // Chief
-    if (phase2 && chiefHp > 0 && tick % o.chiefSpeed === 0) hp -= G.strike(chief, me, random)
-    if (hp <= you.max * 0.35) {
-      const k = order.find((k) => bag[k] > 0)
-      if (k) {
-        bag[k]--
-        eaten++
-        hp = Math.min(you.max, hp + G.healing[k])
-        tick += 2
-      }
-    }
-    if (hp <= 0) return { won: false, seconds: t, eaten }
-    if (rites >= o.rites && chiefHp <= 0) return { won: true, seconds: t, chiefSeconds: t - phase2At, eaten }
-  }
-  return { won: false, seconds: t, eaten }
+// ---------------------------------------------------------------- the Lemures (boss 2), from the game's own fight
+// No model of our own: each fight is lemures-data.js simulate(), the seeded bot that plays the real localLemures()
+// (rite rhythm at the 1100 ms beat, 9 actions per banishing, grabs with their telegraphs, +1 HP per banishing, the
+// chief on brawl.js strike()) with the hero from brawl.js fighter() and his Pietas at the boss, Vow to Jupiter made.
+// The bot never eats, so these odds leave out his food (the household's 2 flatbreads and what he carries): a floor.
+export const LEMURES_PROFILES = [
+  { id: 'typical', side: 'typical', label: 'typical side play' },
+  { id: 'keen', side: 'keen', label: 'keen side play' },
+  { id: 'none', side: 'none', label: 'no side play' },
+  { id: 'none+5', side: 'none', train: 5, label: 'no side play, 5 min of rivals first' },
+  { id: 'none+10', side: 'none', train: 10, label: 'no side play, 10 min of rivals first' },
+  { id: 'none+20', side: 'none', train: 20, label: 'no side play, 20 min of rivals first' },
+  { id: 'oratory', side: 'none', crew: 'oratory', label: 'Oratory only (talks the crew down, no side play)' },
+  { id: 'oratory+10', side: 'none', crew: 'oratory', train: 10, label: 'Oratory only, 10 min of rivals first' },
+  { id: 'typical-oratory', side: 'typical', crew: 'oratory', label: 'typical side play, talks the crew down' },
+  { id: 'typical+gladius', side: 'typical', buy: 'gladius', label: 'typical, buys the tier-3 gladius from Titus (420 d)' },
+]
+export async function lemuresPlayer(data, pr) {
+  const r = await simulateSlice(data, pr.side, 7, { crew: pr.crew, train: pr.train, buy: pr.buy })
+  const b = r.beats.find((x) => x.beat === '3.4')
+  return { ...pr, combat: b.combat, levels: b.levels, pietas: b.pietasAtBoss, vow: b.vowJupiter, gold: b.gold, hero: b.fighter, bought: b.bought, minutes: b.minutes }
 }
-// Chief stats from one number, on the rival pattern but kinder in hit (a boss hits often, not hard).
-export const chiefOf = (L) => ({ level: L, hp: 7 * L, accuracy: 8 + L, defence: 5 + L, hit: 1 + Math.ceil(L / 3) })
-export async function tuneLemures(data = loadData(), runs = 400) {
+export async function lemuresOdds(data = loadData(), runs = 300, { skill = 'decent', profiles = LEMURES_PROFILES } = {}) {
   const G = await loadGame()
-  const players = {}
-  for (const side of ['none', 'typical', 'keen']) {
-    const r = await simulateSlice(data, side)
-    players[side] = r.beats.find((b) => b.beat === '3.4')
-  }
-  // The quest hands Lucius the household's bread for the night (2) on top of what he carries.
-  const table = []
-  for (let L = 4; L <= 16; L++) {
-    const chief = chiefOf(L)
-    const row = { ...chief }
-    for (const [side, b] of Object.entries(players)) {
-      const random = rng(1000 + L)
-      let wins = 0,
-        secs = 0,
-        chiefSecs = 0,
-        food = 0
-      const dodge = side === 'none' ? 0.65 : side === 'typical' ? 0.75 : 0.85
-      for (let i = 0; i < runs; i++) {
-        const bag = { ...b.bag, bread: (b.bag.bread || 0) + 2 }
-        const f = lemuresFight(G, b.fighter, chief, { dodge, food: bag, vow: true, random })
-        if (f.won) {
-          wins++
-          secs += f.seconds
-          chiefSecs += f.chiefSeconds
-        }
-        food += f.eaten
+  const out = []
+  for (const pr of profiles) {
+    const p = await lemuresPlayer(data, pr)
+    let wins = 0
+    const ms = [],
+      hp = []
+    for (let i = 0; i < runs; i++) {
+      const f = G.lem.simulate({ hero: p.hero, strike: G.strike, seed: 1 + i, skill: G.lem.players[skill], pietas: p.pietas, vow: p.vow ? 'jupiter' : null })
+      if (f.won) {
+        wins++
+        ms.push(f.ms)
+        hp.push(f.hp)
       }
-      row[side] = { win: wins / runs, seconds: wins ? secs / wins : 0, chiefSeconds: wins ? chiefSecs / wins : 0, food: food / runs }
     }
-    table.push(row)
+    ms.sort((a, b) => a - b)
+    out.push({ ...p, skill, win: wins / runs, seconds: ms.length ? ms[ms.length >> 1] / 1000 : 0, hpLeft: hp.length ? hp.reduce((a, b) => a + b, 0) / hp.length : 0 })
   }
-  // Pick: the strongest chief that the typical slice player beats at least 97% of the time on no more than two
-  // pieces of food, and that a player who skipped all side play can still beat one time in five (a nudge to fight
-  // a few rivals first, not a wall).
-  const ok = table.filter((r) => r.typical.win >= 0.97 && r.typical.food <= 2 && r.none.win >= 0.2)
-  const pick = ok[ok.length - 1] || table[0]
-  return { players, table, pick }
+  return out
+}
+// Try chief numbers (lemures-data.js tune(), restored afterwards) against the slice players. Used only to recommend.
+export async function lemuresTry(data, patch, runs = 200, ids = ['typical', 'none', 'none+10', 'oratory']) {
+  const G = await loadGame()
+  const keep = structuredClone(G.lem.lemures)
+  G.lem.tune(patch)
+  try {
+    return await lemuresOdds(data, runs, { profiles: LEMURES_PROFILES.filter((p) => ids.includes(p.id)) })
+  } finally {
+    for (const k of Object.keys(keep)) G.lem.lemures[k] = keep[k]
+  }
 }
 
 // Hours of solo kills (plus a minute to reset) until bad-luck protection guarantees a boss's rarest unique.
@@ -744,7 +751,10 @@ export async function report(data = loadData()) {
   const all = Object.keys(PROFILES).map((p) => simulateRoute(data, Object.keys(SERIES), p, { all: true }))
   const slices = {}
   for (const side of ['none', 'typical', 'keen']) slices[side] = await simulateSlice(data, side)
-  const lemures = await tuneLemures(data)
+  slices['oratory-only'] = await simulateSlice(data, 'none', 7, { crew: 'oratory' })
+  const lemures = await lemuresOdds(data, 300)
+  const weak = await lemuresOdds(data, 300, { skill: 'weakHands', profiles: LEMURES_PROFILES.filter((p) => ['typical', 'keen', 'none+10'].includes(p.id)) })
+  lemures.push(...weak)
   return { results, summary: summarise(results), all, slices, lemures, pity: bossPity(data) }
 }
 function markdown(r) {
@@ -769,12 +779,18 @@ function markdown(r) {
   for (const [side, sl] of Object.entries(r.slices))
     for (const b of sl.beats)
       L.push(`| ${b.beat} ${b.when} | ${side} | ${b.minutes} | ${b.levels.Brawling} | ${b.levels.Pietas} | ${b.levels.Scribing} | ${b.levels.Streetwise} | ${b.levels.Oratory} | ${b.combat} | ${b.gold} | ${(b.unmet || []).map((u) => u.join(' ')).join(', ') || '-'} |`)
-  L.push('\n## Lemures chief tuning (win rate / seconds / food eaten)\n')
-  L.push('| Chief L | HP | Acc | Def | Max hit | none | typical | keen |')
-  L.push('|---|---|---|---|---|---|---|---|')
-  const cell = (c) => `${Math.round(c.win * 100)}% / ${Math.round(c.seconds)} s / ${fmt(c.food)}`
-  for (const t of r.lemures.table) L.push(`| ${t.level} | ${t.hp} | ${t.accuracy} | ${t.defence} | ${t.hit} | ${cell(t.none)} | ${cell(t.typical)} | ${cell(t.keen)} |`)
-  L.push(`\nPick: level ${r.lemures.pick.level}.`)
+  L.push('\n## Side play (rivals with the 30 s rest, walking between them)\n')
+  for (const [side, sl] of Object.entries(r.slices)) {
+    const t = sl.tally
+    L.push(`- ${side}: ${t.kills} kills, ${t.losses} losses, ${fmt(t.fightSeconds / 60)} min fighting, ${fmt(t.waited / 60)} min waiting for rests, ${t.gold} d from side play`)
+  }
+  L.push('\n## The Lemures (lemures-data.js simulate(), Vow to Jupiter; win rate / median length / HP left on a win)\n')
+  L.push('| Player | Hands | Combat | Brawling | Pietas | Acc / Def / Max hit / HP / Block | Gold | Win | Length | HP left |')
+  L.push('|---|---|---|---|---|---|---|---|---|---|')
+  for (const x of r.lemures) {
+    const h = x.hero
+    L.push(`| ${x.label}${x.buy && !x.bought ? ' (cannot afford)' : ''} | ${x.skill} | ${x.combat} | ${x.levels.Brawling} | ${x.pietas} | ${h.accuracy} / ${h.defence} / ${h.hit} / ${h.max} / ${h.block} | ${x.gold} | ${Math.round(x.win * 100)}% | ${fmt(x.seconds, 0)} s | ${fmt(x.hpLeft)} |`)
+  }
   L.push('\n## Bad-luck protection (hours of solo kills to the rarest unique)\n')
   for (const b of r.pity) L.push(`- ${b.id}: 1/${b.worst}, guaranteed by kill ${b.kills}, ${fmt(b.hours)} h`)
   return L.join('\n')

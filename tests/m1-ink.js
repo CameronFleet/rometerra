@@ -302,7 +302,10 @@ async function size(name, opts, phone) {
   // 1. The Morning Call.
   assert.equal((await state()).focus, 'q:morning-call')
   await drive('morning-call', { })
-  assert.match(await fasti(), /6 January/)
+  assert.equal((await state()).calendar, 6)
+  // The slice chains on: The Birds begins by itself (W7 polish), its card read by drive().
+  assert.equal((await state()).focus, 'q:birds')
+  assert.match(await fasti(), /7 January/)
   // 'birds' is W6b's: mark it done with its rewards (PROGRESSION.md), unlocking Pietas and the Vow to Jupiter.
   await seed(
     's.quests.birds = { at: 1, done: true }; s.xp.Pietas += 1300; s.xp.Streetwise += 400; s.xp.Oratory += 300; s.unlocks = [...(s.unlocks || []), "pietas"]; s.vows = { known: ["jupiter"] }; s.calendar = 7; return s',
@@ -346,7 +349,11 @@ async function size(name, opts, phone) {
   s = await state()
   assert.ok(s.unlocks.includes('grain') && s.unlocks.includes('aerarium'))
   assert.equal(s.flags.title, 'junior-scriba')
-  assert.match(await fasti(), /19 January/)
+  assert.equal(s.calendar, 19)
+  // The slice chains on: Nine Black Beans, a page set down out of order (W7 polish), its
+  // card read by drive(); the Fasti shows its own day dimmed, the calendar stays on 19 January.
+  assert.equal(s.focus, 'q:beans')
+  assert.match(await fasti(), /9 May/)
   await wait(1200)
   const after = await page.evaluate(() => ({ density: __traffic.sim.density }))
   assert.equal(after.density, 1, 'the city restored')

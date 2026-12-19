@@ -58,7 +58,7 @@ export const tiers = {
   lemring: 'U',
 }
 // Uniques default to level 30; the slice's Lemures set is tuned for the slice player (M0: combat ~8).
-export const uniqueLevels = { lemhood: 10, lemshroud: 10, lemring: 10 }
+export const uniqueLevels = { lemhood: 8, lemshroud: 8, lemring: 8 } // M0 check: story-only players reach Brawling ~8 at the Lemures
 export const tierOf = (id) => tiers[id] ?? 0
 export function requirement(id) {
   const t = tierOf(id)
