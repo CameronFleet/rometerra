@@ -57,8 +57,14 @@ export const chickensData = {
   },
   hints: birds.hints,
   hens: birds.coops.find((c) => c.id === birds.answer.birds).birds,
+  // The fed birds of the other coop scratch about the yard too (three of them, to keep it readable).
+  fed: Math.min(3, birds.coops.find((c) => c.id !== birds.answer.birds && c.cage).birds),
   omen: birds.omen,
 }
+// The quest splits the game (F2 fix): naming first, then the ruling and the silence, and only
+// then the cage opens and the hungry birds are fed.
+export const namingData = { ...chickensData, feed: false }
+export const feedData = { ...chickensData, start: 'feed' }
 function roleOf(k) {
   return { pullarius: 'the pullarius', keeper: 'night keeper', rival: 'the rival', grainseller: 'grain-seller', augur: 'the augur', 'consul-man': 'the consul’s freedman' }[k] || ''
 }
@@ -66,7 +72,8 @@ export const riteData = { words: [beans.steps.riteBarks.bean, beans.steps.riteBa
 // The quest's own copies of the slice games, fed the story's words (W4's defaults are a
 // stand-alone version of the puzzle).
 const withData = (id, data) => ({ ...sliceGames[id], create: (opts = {}) => sliceGames[id].create({ ...opts, data }) })
-registerMinigame('birds-chickens', withData('chickens', chickensData))
+registerMinigame('birds-chickens', withData('chickens', namingData))
+registerMinigame('birds-feed', withData('chickens', feedData))
 registerMinigame('beans-rite', withData('rite', riteData))
 
 // ---- The Lemures: vows.js modifiers in the shape lemures-data.js expects.
@@ -104,6 +111,7 @@ export const quests = [
       { id: 'puzzle', type: 'minigame', game: 'birds-chickens', at: 'coops', skill: 'Pietas', hint: birds.steps.puzzleHelp, grant: { xp: { Streetwise: 100 } }, lose: lines(birds.wrong.culprit) },
       { id: 'accuse', type: 'talk', at: 'coops', lines: lines(birds.steps.accuse), hint: 'Name Zoilus' },
       { id: 'ruling', type: 'talk', at: 'coops', lines: lines(birds.steps.ruling), hint: 'The augur rules' },
+      { id: 'feed', type: 'minigame', game: 'birds-feed', at: 'coops', skill: 'Pietas', hint: 'Feed the hungry birds', lose: lines(birds.wrong.left) },
       { id: 'sign', type: 'scene', at: 'coops', lines: lines([...birds.steps.sign, ['narrator', birds.close]]), hint: 'The sign' },
       { id: 'reward', type: 'talk', at: 'auguraculum', lines: lines(birds.steps.reward), reply: 'Learn the vow', hint: 'The augur', grant: { xp: { Pietas: 100 } } },
       card('vow', [birds.vow.name, birds.vow.words + ' Obligation: ' + birds.vow.obligation]),

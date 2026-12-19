@@ -2,8 +2,8 @@
 // touch) and desktop size (1280x800, mouse and keys).
 //  1. The Birds Will Not Be Hurried, from a save just after The Morning Call: Journal → Begin,
 //     the title card, Aquila at the Temple of Saturn, Go up to the auguraculum, the augur's
-//     scenes, the sacred chickens (W3's puzzle in W4's game, named and fed by taps), the
-//     ruling, the sign, the vow card, the Commentarii page and the soft-coin hook. Pietas
+//     scenes, the sacred chickens (W3's puzzle in W4's game, named by taps), the accusation and
+//     the ruling, then the feeding (the cage opens after the silence), the sign, the vow card, the Commentarii page and the soft-coin hook. Pietas
 //     shows in Skills, the Vow to Jupiter is known, the story date moves to 7 January.
 //  2. Nine Black Beans, from a save after The Open Door: the page out of order (Fasti dimmed,
 //     9 May), Minucius the fuller, the Lemuria rite (played on the beat), the household's
@@ -249,23 +249,30 @@ async function play(size) {
       await tapRegion(s, 'coop r')
       await shot('birds-chickens-named')
       await tapRegion(s, 'accuse')
-      for (let k = 0; k < 300; k++) {
-        s = await snap()
-        if (!s || s.st.status !== 'play') break
-        if (k === 3) await shot('birds-chickens-feed')
-        if (s.st.phase === 'feed' && !s.st.piles.some((p) => p.left > 0)) {
-          const y = s.regions[0],
-            c = s.st.hens.reduce((a, h) => ({ x: a.x + h.x / s.st.hens.length, y: a.y + h.y / s.st.hens.length }), { x: 0, y: 0 })
-          await tapAt(s.box.x + (c.x / FW) * y.w * s.box.k, s.box.y + c.y * y.h * s.box.k)
-        }
-        await wait(250)
-      }
-      // Won: Zoilus is accused, the augur rules, the sign.
+      // Named: the game closes, Zoilus is accused, the augur rules, silence, the cage opens.
       await page.waitForFunction(() => !document.querySelector('.mgCanvas'), null, { timeout: 20000 })
       assert.equal(await at('birds'), 6)
       await shot('birds-accuse')
       await converse('m1 next birds')
       await converse('m1 next birds')
+      // Only now the feeding: grain by the hungry white birds, away from the fed ones.
+      await page.waitForSelector('.mgCanvas', { timeout: 20000 })
+      await page.waitForTimeout(600)
+      assert.equal(await at('birds'), 8)
+      for (let k = 0; k < 300; k++) {
+        s = await snap()
+        if (!s || s.st.status !== 'play') break
+        if (k === 0) await shot('birds-chickens-feed')
+        if (s.st.phase === 'feed' && !s.st.piles.some((p) => p.left > 0)) {
+          const y = s.regions[0],
+            hungry = s.st.hens.filter((h) => h.hungry),
+            c = hungry.reduce((a, h) => ({ x: a.x + h.x / hungry.length, y: a.y + h.y / hungry.length }), { x: 0, y: 0 })
+          await tapAt(s.box.x + ((c.x + 0.04) / FW) * y.w * s.box.k, s.box.y + c.y * y.h * s.box.k)
+        }
+        await wait(250)
+      }
+      await page.waitForFunction(() => !document.querySelector('.mgCanvas'), null, { timeout: 20000 })
+      assert.equal(await at('birds'), 9)
       await page.waitForSelector('#skipLine')
       await shot('birds-sign')
       await converse('m1 next birds')
