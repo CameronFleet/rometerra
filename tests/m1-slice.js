@@ -23,7 +23,7 @@ import { level, combatLevel } from '../xp.js'
 import { lessons as lessonList } from '../tutorial.js'
 import { quests as registry } from '../quests/index.js'
 import { zones } from '../world.js'
-import { boot, harness, wait, questXp, questDignitas, lemuresBot } from './m1-helpers.js'
+import { boot, harness, wait, questXp, questDignitas, questMoney, lemuresBot } from './m1-helpers.js'
 
 const out = process.env.SHOTS || homedir() + '/tiro/assets/rome-game/m1-slice'
 const work = '.playtest/m1-slice'
@@ -110,6 +110,16 @@ async function run(size) {
     checkXp(id, s0, s1, picks, opts)
     return s1
   }
+  // Money in asses (16 to the denarius). A quest pays its registry money (rewards.gold and step
+  // grants, e.g. Aquila's 8 asses); a hired litter on the way costs 1-2 d.
+  const money = (s) => s.gold * 16 + (s.asses || 0)
+  const litterCost = (id) => h.litters.filter((l) => l.quest === id).reduce((a, l) => a + l.cost, 0)
+  const checkMoney = (id, s0, s1) => {
+    const got = money(s1) - money(s0)
+    const want = questMoney(id) - litterCost(id)
+    assert.equal(got, want, size + ' ' + id + ' money (asses): got ' + got + ', want ' + want + ' (registry ' + questMoney(id) + ', litters ' + litterCost(id) + ')')
+    return got
+  }
   // The next quest's title card, shown by itself when a quest ends (W7-polish chaining): read and close it.
   const readNextCard = async () => {
     for (let i = 0; i < 3 && (await visible('#questCard:not([hidden]) button')); i++) {
@@ -174,6 +184,7 @@ async function run(size) {
     // ================================================================ 1. The thirteen lessons
     if (await begin('lessons')) {
       const seen = []
+      const deliveries = []
       for (let k = 0; k < 300; k++) {
         const s = await state()
         if (s.intro == null) break
@@ -205,6 +216,25 @@ async function run(size) {
         }
         if (await visible('[data-act="train"]')) {
           await press('[data-act="train"]')
+          continue
+        }
+        // The courier round's stops are real deliveries (F3): "Hand over letters", the reply, then
+        // the delivered button (the Subura and Capitol flyovers follow).
+        if (await visible('[data-act^="m1 deliver"]:visible')) {
+          if (!seen.includes('deliver-shot')) {
+            seen.push('deliver-shot')
+            await shot('08a-lesson-delivery')
+          }
+          deliveries.push(await page.locator('[data-act^="m1 deliver"]:visible').first().getAttribute('data-act'))
+          await press('[data-act^="m1 deliver"]:visible')
+          await wait(400)
+          continue
+        }
+        if (await visible('[data-act^="m1 walk "]:visible')) {
+          const sel = '[data-act^="m1 ' + (phone ? 'litter' : 'walk') + ' "]:visible'
+          h.litters.push({ quest: 'lessons', step: key, choice: phone ? 'litter' : 'walk', cost: 0 })
+          await press(sel)
+          await wait(1500)
           continue
         }
         if (key === 'walk') {
@@ -264,15 +294,17 @@ async function run(size) {
         // Deliveries (Subura, baths, quay, Capitol): Go walks there; a flyover plays on arrival.
         await act('close')
         await click('#advance').catch(() => {})
-        await page.waitForSelector('#film:not([hidden]) button, #skipLine', { timeout: 150000 }).catch(() => {})
+        await page.waitForSelector('#film:not([hidden]) button, #skipLine, [data-act^="m1 deliver"]:visible, [data-act^="m1 walk "]:visible', { timeout: 150000 }).catch(() => {})
         if (key === 'capitol' && (await visible('#film:not([hidden])'))) await shot('08-lesson-capitol-flyover')
         await wait(500)
       }
       const s = await state()
       assert.equal(s.intro, undefined, 'the lessons are done (' + seen.join(',') + ')')
       assert.ok(s.graduate)
+      const flyovers = deliveries.filter((d) => /delivered/.test(d))
+      assert.ok(flyovers.length >= 4, 'the four courier stops are real deliveries: ' + deliveries.join(', '))
       await film()
-      await end({ lessons: seen.filter((k) => !k.endsWith('-shot')).length })
+      await end({ lessons: seen.filter((k) => !k.endsWith('-shot')).length, deliveries })
     }
     // ================================================================ 2. Flavia's letter: the First Day ends
     if (await begin('letter')) {
@@ -310,6 +342,7 @@ async function run(size) {
       })
       const s = await after('morning-call', r.s0)
       assert.equal(s.calendar, 6)
+      checkMoney('morning-call', r.s0, s) // includes Aquila's two sesterces (8 asses) after the copy
       assert.ok(s.papers.includes('letter') || s.papers.length >= 2, 'the letter and the rent receipt')
       await end({ games: r.games })
     }
@@ -325,7 +358,7 @@ async function run(size) {
         await act('m1 begin birds')
       }
       const r = await quest('birds', {
-        shots: { title: '17-birds-card', climb: '18-birds-capitol', arrive: '19-augur', 'game:puzzle': '20-chickens', sign: '21-the-sign', vow: '22-vow-card' },
+        shots: { title: '17-birds-card', climb: '18-birds-capitol', arrive: '19-augur', 'game:puzzle': '20-chickens', 'game:feed': '20b-chickens-feed', sign: '21-the-sign', vow: '22-vow-card' },
         hooks: {
           step: async (stepId) => {
             if (stepId === 'climb') {
@@ -397,6 +430,39 @@ async function run(size) {
       await act('close')
       await end({ pre, flight })
     }
+    // ================================================================ 6b. Eight Addresses: Flavia's warnings in the emptied city
+    const cityMood = () =>
+      page.evaluate(async (k) => {
+        const { cityMood } = await import('/city-mood.js')
+        return { mood: cityMood(JSON.parse(localStorage.getItem(k))).id, density: __traffic.sim.density }
+      }, saveKey)
+    const vettia = phone ? 'read' : 'leave'
+    if (await begin('warnings')) {
+      await act('close')
+      assert.equal((await state()).focus, 'q:warnings')
+      const moods = []
+      const r = await quest('warnings', {
+        picks: { vettia },
+        shots: { brief: '28a-warnings-flavia', palatine: '28b-warnings-palatine', vettia: '28c-warnings-vettia', aquila: '28d-warnings-aquila' },
+        hooks: {
+          step: async (stepId) => {
+            if (!/^(sacra|carinae|subura|quirinal|aquila)$/.test(stepId)) return
+            const m = await cityMood()
+            moods.push(stepId + ':' + m.mood)
+            assert.equal(m.mood, 'flight', 'the city is in flight at ' + stepId)
+          },
+          choice: async (id) => id === 'vettia' && (await shot('28c-warnings-vettia')),
+        },
+      })
+      const s = await after('warnings', r.s0, { vettia })
+      assert.equal(s.calendar, 17)
+      assert.equal(s.quests.warnings.flags?.vettia ?? vettia, vettia)
+      const m = await cityMood()
+      assert.equal(m.mood, 'flight', 'still in flight after the warnings')
+      assert.equal(m.density, 0.35, 'traffic still thin')
+      const paid = checkMoney('warnings', r.s0, s)
+      await end({ games: r.games, vettia, moods, paid, litters: h.litters.filter((l) => l.quest === 'warnings') })
+    }
     // ================================================================ 7. The Open Door: the city restored
     const crew = phone ? 'oratory' : 'brawling'
     if (await begin('open-door')) {
@@ -424,6 +490,7 @@ async function run(size) {
         return { density: __traffic.sim.density, shut }
       })
       assert.equal(restored.density, 1, 'the city restored')
+      assert.equal((await cityMood()).mood, 'normal', 'the city mood restored after The Open Door')
       assert.equal(restored.shut, 0, 'shutters open')
       // The next best quest (Nine Black Beans, a recollection) is begun by itself: the Fasti shows its
       // date dimmed; otherwise the story date, 19 January.
@@ -548,7 +615,8 @@ async function run(size) {
       // Play up to the boss step (the generic driver stops when the fight is up).
       const steps = registry.beans.steps
       const bossAt = steps.findIndex((x) => x.type === 'boss')
-      let gold = null
+      let gold = null,
+        hired = 0
       await h
         .drive('beans', {
           picks: { vow: 'jupiter' },
@@ -566,6 +634,7 @@ async function run(size) {
               if (id === 'vow') {
                 await shot('40-shrine-vow')
                 gold = (await state()).gold
+                hired = h.litters.length
               }
             },
             boss: async () => {
@@ -579,7 +648,8 @@ async function run(size) {
       s = await state()
       assert.equal(s.quests.beans.at, bossAt, 'at the Lemures')
       assert.equal(s.vows.active, 'jupiter', 'the Vow to Jupiter is made')
-      assert.equal(s.gold, gold - 1, 'the vow cost 1 denarius')
+      const fares = h.litters.slice(hired).reduce((a, l) => a + l.cost, 0) / 16
+      assert.equal(s.gold, gold - 1 - fares, 'the vow cost 1 denarius (plus ' + fares + ' d of litter after it)')
       assert.equal(s.xp.Pietas - s0.xp.Pietas, 300, 'the rite pays Pietas 300')
       assert.equal(s.bag.bread - (s0.bag.bread || 0) >= 2 - 0, true)
       await end({ combat: combatLevel(s) })
@@ -589,6 +659,12 @@ async function run(size) {
       await page.waitForFunction(() => window.__lemures?.active, null, { timeout: 60000 })
       await wait(1500)
       await shot('41-lemures-start')
+      // The fight opens with a Ready card (F3) that holds the clock until it is tapped.
+      const ready = async () => {
+        if (await visible('[data-lm="ready"]')) await press('[data-lm="ready"]')
+        await page.waitForFunction(() => window.__lemures?.state, null, { timeout: 20000 })
+      }
+      await ready()
       const s0 = await state()
       // A real player who loses wakes at the Esquiline gate and taps Go to try again: up to three tries.
       const attempts = []
@@ -601,8 +677,9 @@ async function run(size) {
             await click('#advance').catch(() => {})
             await wait(2500)
           }
-          await page.waitForFunction(() => window.__lemures?.active && window.__lemures.state, null, { timeout: 60000 })
+          await page.waitForFunction(() => window.__lemures?.active, null, { timeout: 60000 })
           await wait(1500)
+          await ready()
         }
         await page.evaluate(lemuresBot, { eat: 4 })
         const shots = new Set()
@@ -613,7 +690,10 @@ async function run(size) {
             const t = window.__lemures.clock()
             return st && { over: st.over, meter: st.meter, chief: st.chief && { hp: st.chief.hp, max: st.chief.max, up: t >= st.chief.from + 1500 }, tele: st.teles.map((x) => 1 - (x.at - t) / x.ms), fight: st.you.fight }
           })
-          if (!st) break
+          if (!st) {
+            await wait(150)
+            continue
+          }
           if (!shots.has('tele') && st.tele.some((u) => u > 0.45 && u < 0.8)) shots.add('tele') && (await shot('42-lemures-grab'))
           if (!shots.has('chief') && st.chief?.up && st.fight && st.chief.hp < st.chief.max - 6) shots.add('chief') && (await shot('43-lemures-chief'))
           if (st.over) break
@@ -643,6 +723,13 @@ async function run(size) {
       assert.match(await page.locator('#questCard').textContent(), /The restless dead came up from the pits/)
       await shot('47-beans-page')
       await h.closeCards()
+      // The end of the opening (F3): a card lists what is open now; the grain story is followed.
+      await page.waitForSelector('#questCard.end:not([hidden])', { timeout: 20000 })
+      assert.match(await page.locator('#questCard').textContent(), /End of the opening.*Feud.*grain/s)
+      await shot('47b-end-of-opening')
+      await press('#questCard [data-act="follow main"]')
+      await wait(400)
+      assert.equal((await state()).track, 'main', 'the grain story followed from the end card')
       const s = await state()
       assert.equal(s.quests.beans.done, true)
       assert.equal(s.quests.beans.flags.reading, 'pious')
@@ -650,8 +737,11 @@ async function run(size) {
       assert.ok(s.papers.includes('chief-ledger'))
       assert.ok(!s.vows.active, 'the vow is used up')
       // Every slice quest done; Dignitas 8 (PROGRESSION.md: slice totals).
-      for (const id of ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'open-door', 'beans']) assert.ok(s.quests[id]?.done, id + ' done')
-      assert.equal(s.dignitas, 8, 'slice Dignitas 8')
+      const slice = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
+      for (const id of slice) assert.ok(s.quests[id]?.done, id + ' done')
+      const dig = slice.reduce((a, id) => a + questDignitas(id), 0)
+      assert.equal(dig, 8, 'registry slice Dignitas is 8')
+      assert.equal(s.dignitas, dig, 'slice Dignitas ' + dig)
       // The Journal: Commentarii pages and every Paper.
       await act('close')
       await readNextCard()
@@ -692,6 +782,7 @@ async function run(size) {
       await act('close')
       await end({ papers, pages, final: { levels: Object.fromEntries(Object.entries(s.xp).map(([k, v]) => [k, level(v)])), combat: combatLevel(s), gold: s.gold, dignitas: s.dignitas } })
     }
+    report[size].litters = h.litters
     report[size].total = Math.round((Date.now() - t00) / 1000)
     console.log(size, 'slice passed in', report[size].total, 's')
   } catch (e) {

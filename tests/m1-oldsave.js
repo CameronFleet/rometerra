@@ -14,7 +14,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { saveKey } from '../game.js'
 import { level, legacyLevel } from '../xp.js'
 import { journal } from '../stories.js'
-import { boot, harness, wait } from './m1-helpers.js'
+import { boot, harness, wait, questMoney } from './m1-helpers.js'
 
 const out = process.env.OUT || '.playtest/m1-oldsave'
 await mkdir(out, { recursive: true })
@@ -141,11 +141,19 @@ if (veteran) {
     await page.waitForSelector('.jTabs')
     const begins = await page.$$eval('[data-act^="m1 begin"]', (bs) => bs.map((b) => b.dataset.act))
     r.offered = begins
+    // F3: a migrated save has The First Day done; The Morning Call opens as a recollection.
+    assert.ok((await h.state()).quests.prologue?.done, 'the First Day is marked done for a veteran')
     const first = begins.includes('m1 begin morning-call') ? 'morning-call' : 'prologue'
     await h.act('m1 begin ' + first)
     const t0 = Date.now()
+    if (first === 'morning-call') {
+      await page.waitForSelector('#questCard:not([hidden])', { timeout: 15000 })
+      r.card = (await page.locator('#questCard').textContent()).replace(/\s+/g, ' ').slice(0, 120)
+      assert.match(r.card, /6 January.*Set down later/, 'The Morning Call is a recollection')
+      await h.shot('veteran-morning-call-card')
+    }
     if (first === 'prologue') {
-      await h.drive('prologue')
+      await h.drive('prologue', { stepMs: 120000 })
       await h.closeCards()
       const s = await h.state()
       if (s.focus !== 'q:morning-call') {
@@ -157,6 +165,8 @@ if (veteran) {
     }
     const s0 = await h.state()
     await h.drive('morning-call', {
+      stepMs: 120000,
+      limit: 200,
       hooks: { game: async (g) => g === 'salutatio' && (await wait(400), await h.shot('veteran-salutatio')) },
     })
     await h.shot('veteran-morning-call-done')
@@ -170,6 +180,11 @@ if (veteran) {
     const s1 = await h.state()
     assert.ok(s1.quests['morning-call'].done)
     assert.equal(s1.xp.Scribing - s0.xp.Scribing, 450, 'Morning Call Scribing 450')
+    // Money: the registry's reward plus Aquila's two sesterces (8 asses) after the copy (litters excepted).
+    const money = (s) => s.gold * 16 + (s.asses || 0)
+    const fares = h.litters.reduce((a, l) => a + l.cost, 0)
+    r.paid = money(s1) - money(s0)
+    assert.equal(r.paid, questMoney('morning-call') - fares, 'Morning Call pays ' + questMoney('morning-call') + ' asses (litters ' + fares + ')')
     assert.equal(s1.step, 7, 'the grain story untouched')
     assert.equal(s1.watch.index, 50, 'the Feud untouched')
     assert.ok(s1.calendar >= 19, 'the story date stays at or after 19 Jan (' + s1.calendar + ')')

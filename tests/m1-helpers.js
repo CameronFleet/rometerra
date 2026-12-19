@@ -50,6 +50,14 @@ export function questXp(id, picks = {}) {
   }
   return out
 }
+// Expected money (in asses, 16 to the denarius) a quest pays by itself: rewards.gold plus every
+// step's grant (gold/asses), e.g. Aquila's two sesterces (8 asses) in The Morning Call.
+export function questMoney(id) {
+  const q = registry[id]
+  let m = (q.rewards?.gold || 0) * 16
+  for (const st of q.steps) m += (st.grant?.gold || 0) * 16 + (st.grant?.asses || 0)
+  return m
+}
 export const tierDignitas = { none: 0, Tiro: 1, Miles: 2, Optio: 3, Centurio: 4, Legatus: 5 }
 export const questDignitas = (id) => registry[id].rewards?.dignitas ?? tierDignitas[registry[id].tier] ?? 0
 
@@ -64,6 +72,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
   page.setDefaultTimeout(30000)
   let n = 0
   const shots = []
+  const litters = []
   const shot = async (name, dir = out) => {
     await wait(300)
     const file = dir + '/' + (/^\d/.test(name) ? name : String(++n).padStart(2, '0') + '-' + name) + '-' + prefix + '.png'
@@ -143,11 +152,15 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
     async copy() {
       let s = await snap()
       if (s.st.odd >= 0) await tap(s, 'line ' + s.st.odd)
-      for (let line = 0; line < s.st.lines.length; line++) {
+      // Each line is traced a word or two at a time (tests/m1-ink.js): one drag per pass.
+      for (let pass = 0; pass < 40; pass++) {
+        s = await snap()
+        if (!s || s.st.status !== 'play') break
         if (phone)
           await page.evaluate(async () => {
             const c = document.querySelector('.mgCanvas'),
-              st = c.mg
+              st = c?.mg
+            if (!st) return
             const b = () => c.getBoundingClientRect()
             const ptr = (type, x, y) =>
               c.dispatchEvent(
@@ -162,10 +175,10 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
                   clientY: b().top + (y * b().width) / c.cssW,
                 }),
               )
-            const line = st.line
+            const pass = st.line + '/' + st.chunk
             let j = 0,
               down = false
-            while (st.line === line && st.status === 'play') {
+            while (st.line + '/' + st.chunk === pass && st.status === 'play') {
               await new Promise(requestAnimationFrame)
               const a = c.regions.find((r) => r.id === 'trace'),
                 p = st.path.pts[Math.min(j, st.path.pts.length - 1)]
@@ -251,22 +264,27 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
         else await tap(s, 'enter')
       }
     },
-    // The sacred chickens: read the evidence, name Zoilus (the rival pullarius) and the right-hand
-    // coop, accuse, then feed (tap the flock when the piles are empty) until the birds eat.
+    // The sacred chickens (F3 order, tests/m1-hearth.js): the naming puzzle first (read the
+    // evidence, name Zoilus and the right-hand coop, accuse: the game closes); after the ruling a
+    // second game ('birds-feed', same canvas) feeds the hungry white birds until they eat.
     async chickens() {
       let s = await snap()
-      for (let k = 0; k < 2; k++) await tap(s, 'next')
-      s = await snap()
-      await tap(s, 'who rival')
-      await tap(s, 'coop r')
-      await tap(s, 'accuse')
+      if (s && s.regions.some((r) => r.id === 'accuse')) {
+        for (let k = 0; k < 2; k++) await tap(s, 'next')
+        s = await snap()
+        await tap(s, 'who rival')
+        await tap(s, 'coop r')
+        await tap(s, 'accuse')
+        await wait(800)
+      }
       for (let k = 0; k < 400; k++) {
         s = await snap()
         if (!s || s.st.status !== 'play') break
         if (s.st.phase === 'feed' && !s.st.piles.some((p) => p.left > 0)) {
           const y = s.regions[0],
-            c = s.st.hens.reduce((a, h) => ({ x: a.x + h.x / s.st.hens.length, y: a.y + h.y / s.st.hens.length }), { x: 0, y: 0 })
-          await tapAt(s.box.x + (c.x / FW) * y.w * s.box.k, s.box.y + c.y * y.h * s.box.k)
+            hungry = s.st.hens.filter((h) => h.hungry).length ? s.st.hens.filter((h) => h.hungry) : s.st.hens,
+            c = hungry.reduce((a, h) => ({ x: a.x + h.x / hungry.length, y: a.y + h.y / hungry.length }), { x: 0, y: 0 })
+          await tapAt(s.box.x + ((c.x + 0.04) / FW) * y.w * s.box.k, s.box.y + c.y * y.h * s.box.k)
         }
         await wait(250)
       }
@@ -318,14 +336,20 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
   // ---- the generic driver: read the screen, do the obvious next thing, until the quest is done ----
   // hooks.step(stepId, tag) is called once per step the first time it is seen (screenshots, checks);
   // hooks.boss(id) plays a boss step (the Lemures); picks names the choice per choose step.
-  async function drive(id, { picks = {}, hooks = {}, limit = 500 } = {}) {
+  async function drive(id, { picks = {}, hooks = {}, limit = 500, stepMs = 0 } = {}) {
     const steps = registry[id].steps
     const seen = new Set()
     const timing = {}
+    let windups = 0
+    let stepAt = null,
+      stepT0 = Date.now()
     for (let k = 0; k < limit; k++) {
       const s = await state()
       if (s.quests?.[id]?.done) break
       const step = steps[s.quests?.[id]?.at ?? 0]
+      // Fail fast (stepMs): one step that does not move on in time is a stuck run, not a slow one.
+      if (step.id !== stepAt) (stepAt = step.id), (stepT0 = Date.now())
+      else if (stepMs && Date.now() - stepT0 > stepMs) throw new Error(size + ': ' + id + ' stuck at step ' + step.id + ' for ' + Math.round((Date.now() - stepT0) / 1000) + ' s')
       if (!seen.has(step.id)) {
         seen.add(step.id)
         await hooks.step?.(step.id, step)
@@ -336,6 +360,14 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
         continue
       }
       if (await visible('#inkFight')) {
+        // The fight takes input (F3): Duck Ursus's 1.3 s wind-up, Strike while he is open.
+        if (await page.locator('#inkFight .fight').count()) {
+          const phase = await page.locator('#inkFight article').getAttribute('data-phase').catch(() => null)
+          if (phase === 'windup') windups++
+          await click('#inkFight [data-ink="' + (phase === 'windup' ? 'duck' : 'strike') + '"]').catch(() => {})
+          await wait(90)
+          continue
+        }
         const b = page.locator('#inkFight [data-ink="next"], #inkFight [data-ink="won"], #inkFight [data-ink="fight"]')
         if (await b.count()) await b.first().click()
         else if ((await page.locator('#inkFight [data-ink="lost"]').count()) && (await page.locator('#inkFight .fight').count()) === 0)
@@ -368,6 +400,16 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
         await wait(200)
         continue
       }
+      // A long Go (> 400 m) offers a hired litter (F3): the phone hires, the desktop walks.
+      const litter = page.locator('[data-act="m1 ' + (phone ? 'litter' : 'walk') + ' ' + id + '"]:visible')
+      if (await litter.count()) {
+        const m0 = await state()
+        await litter.first().click()
+        await wait(phone ? 1500 : 400)
+        const m1 = await state()
+        litters.push({ quest: id, step: step.id, choice: phone ? 'litter' : 'walk', cost: m0.gold * 16 + (m0.asses || 0) - (m1.gold * 16 + (m1.asses || 0)) })
+        continue
+      }
       const next = page.locator('[data-act="m1 next ' + id + '"]:visible, [data-act="m1 run ' + id + '"]:visible')
       if (await next.count()) {
         await next.first().click()
@@ -382,12 +424,14 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
     }
     const s = await state()
     assert.ok(s.quests?.[id]?.done, size + ': ' + id + ' finished (at ' + s.quests?.[id]?.at + ', ' + steps[s.quests?.[id]?.at]?.id + ')')
+    if (windups) timing.windups = windups
     return timing
   }
   // The completion cards (Commentarii page, then the hook), read with a screenshot callback.
   async function closeCards(each) {
-    // Only the finished quest's own cards (.page, .hook): the next quest's title card is left for its beat.
-    for (let i = 0; i < 4 && (await visible('#questCard.page:not([hidden]) button, #questCard.hook:not([hidden]) button')); i++) {
+    // Only the finished quest's own cards (.page, .hook): the next quest's title card is left for its beat,
+    // and so is the end-of-opening card ('page end', F3), whose buttons choose what to follow.
+    for (let i = 0; i < 4 && (await visible('#questCard.page:not(.end):not([hidden]) button, #questCard.hook:not([hidden]) button')); i++) {
       await each?.(i)
       await click('#questCard button')
       await wait(400)
@@ -432,6 +476,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
     drive,
     closeCards,
     seed,
+    litters,
   }
 }
 
@@ -474,6 +519,9 @@ export function lemuresBot(opts = {}) {
   }
   window.__bot = log
   const id = setInterval(() => {
+    // The Ready card (the fight's intro) holds the clock until it is tapped (F3).
+    const ready = root.querySelector('[data-lm="ready"]')
+    if (ready) return ready.click()
     const st = api.state
     if (!st || st.over) {
       unstick()
