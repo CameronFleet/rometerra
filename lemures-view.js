@@ -9,7 +9,7 @@ import { animate, strikePose } from './animation.js'
 import { elevation } from './geography.js'
 import { fighter, strike } from './brawl.js'
 import { equipment } from './kit.js'
-import { items } from './game.js'
+import { items, healing } from './game.js'
 import { deskQuery } from './desktop.js'
 import { arena, lemures as L, pits, chiefPit, localLemures, lemuresLoot, ledger, shroudSet } from './lemures-data.js'
 
@@ -201,15 +201,44 @@ function build(s) {
     scene.add(m)
     return m
   })
-  // The shades: shrouded, hooded, translucent, flickering. One merged geometry, three meshes.
-  const shadeGeo = merge([
-    [new T.CylinderGeometry(0.2, 0.62, 1.7, 12, 1, true), 0xc8d6ec, M(0, 0.95, 0)],
-    [new T.SphereGeometry(0.3, 12, 8), 0xd8e2f2, M(0, 1.9, 0, 1, 1.1, 1)],
-    [new T.SphereGeometry(0.06, 6, 4), 0x05070c, M(-0.1, 1.92, 0.26)],
-    [new T.SphereGeometry(0.06, 6, 4), 0x05070c, M(0.1, 1.92, 0.26)],
-    [new T.CylinderGeometry(0.07, 0.12, 0.8, 6), 0xc8d6ec, M(-0.42, 1.35, 0.25, 1, 1, 1, -1.1, 0, -0.3)],
-    [new T.CylinderGeometry(0.07, 0.12, 0.8, 6), 0xc8d6ec, M(0.42, 1.35, 0.25, 1, 1, 1, -1.1, 0, 0.3)],
-  ])
+  // The shades: shrouded human figures, translucent and flickering. A hooded head with a dark
+  // hollow where the face should be, a shroud that falls in ragged folds to the ground, and two
+  // sleeved arms on a shoulder pivot that hang at rest and reach out during a grab's telegraph.
+  // Two meshes a shade (body, arms), sharing one material; about 1k triangles each.
+  const hem = new T.CylinderGeometry(0.3, 0.72, 1.5, 16, 3, true)
+  {
+    const p = hem.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i),
+        a = Math.atan2(z, x),
+        low = clamp((0.75 - y) / 1.5) // 0 at the shoulders, 1 at the hem
+      const fold = 1 + 0.1 * low * sin(a * 7) + 0.05 * sin(a * 3 + 1)
+      p.setXYZ(i, x * fold, y - low * 0.14 * (0.5 + 0.5 * sin(a * 5 + 0.7)), z * fold)
+    }
+  }
+  const body = [
+    [hem, 0xb9c8e2, M(0, 0.82, 0)],
+    [new T.SphereGeometry(0.4, 12, 8), 0xc8d6ec, M(0, 1.55, 0, 1, 0.55, 0.78)], // shoulders under the shroud
+    [new T.SphereGeometry(0.3, 12, 8), 0xd8e2f2, M(0, 1.93, -0.03, 1, 1.12, 1.08)], // the hood
+    [new T.ConeGeometry(0.16, 0.34, 8), 0xd8e2f2, M(0, 2.12, -0.2, 1, 1, 1, -0.9, 0, 0)], // its peak, falling back
+    [new T.CylinderGeometry(0.31, 0.38, 0.22, 12, 1, true), 0xc8d6ec, M(0, 1.72, 0)], // drape at the neck
+    [new T.SphereGeometry(0.2, 10, 6), 0x080b14, M(0, 1.9, 0.17, 1, 1.15, 0.55)], // the dark hollow of the face
+    [new T.SphereGeometry(0.035, 5, 4), 0x9fd0ff, M(-0.07, 1.94, 0.27)],
+    [new T.SphereGeometry(0.035, 5, 4), 0x9fd0ff, M(0.07, 1.94, 0.27)],
+  ]
+  // Arms from the shoulder pivot (origin) hanging down -y: a wide sleeve, a thin wrist, a pale hand.
+  const arm = (side) => [
+    [new T.CylinderGeometry(0.07, 0.15, 0.62, 7, 1, true), 0xc8d6ec, M(side * 0.36, -0.31, 0, 1, 1, 1, 0, 0, side * 0.12)],
+    [new T.CylinderGeometry(0.035, 0.05, 0.22, 6), 0xe4ecf8, M(side * 0.4, -0.7, 0)],
+    [new T.SphereGeometry(0.06, 6, 4), 0xeef4ff, M(side * 0.41, -0.84, 0.02, 0.9, 1.6, 0.6)],
+  ]
+  // One mesh a shade (the draw-call budget): the arms hang in the geometry and reach out in a
+  // morph target (influence = how far the grab has wound up).
+  const pose = (rx) => [...arm(-1), ...arm(1)].map(([g, c, m]) => [g, c, M(0, 1.62, 0.06, 1, 1, 1, rx, 0, 0).multiply(m)])
+  const shadeGeo = merge([...body, ...pose(-0.3)])
+  shadeGeo.morphAttributes.position = [merge([...body, ...pose(-1.55)]).attributes.position]
   const shades = []
   for (let i = 0; i < L.onField; i++) {
     const m = new T.Mesh(
@@ -367,7 +396,7 @@ export function lemuresStage(c) {
     '<div class="lm-pad"></div>' +
     '<div class="lm-top"><div class="lm-card"><strong></strong><i><b></b></i><span></span><div class="lm-chief" hidden><em></em><i><b></b></i></div></div>' +
     '<button class="lm-pause" data-lm="pause" aria-label="Pause">II</button></div>' +
-    '<div class="lm-you"><span>Lucius</span><i><b></b></i><em></em></div>' +
+    '<div class="lm-you"><span>Lucius</span><i><b></b></i><em></em><button class="lm-eat" data-lm="eat" hidden><b>Eat</b><small></small></button></div>' +
     '<div class="lm-shout"></div><div class="lm-splats"></div>' +
     '<div class="lm-stick" hidden><b></b></div>' +
     '<div class="lm-rite"><div class="lm-meter"><i><b></b></i><span></span></div>' +
@@ -404,6 +433,12 @@ body.lemures > #lemures:not([hidden]){display:block!important}
 #lemures .lm-you i b{display:block;height:100%;background:#6dc26b;transition:width .25s}
 #lemures .lm-you i b.low{background:#e0503f}
 #lemures .lm-you em{font-style:normal;min-width:38px}
+#lemures .lm-eat{pointer-events:auto;min-height:44px;min-width:64px;margin-left:4px;border-radius:12px;border:1px solid #9fd39a;background:#2f5a34;color:#eef2ff;padding:3px 10px;line-height:1.1}
+#lemures .lm-eat[hidden]{display:none}
+#lemures .lm-eat b{display:block;font-size:14px}
+#lemures .lm-eat small{display:block;font-size:11px;opacity:.85}
+#lemures .lm-eat:disabled{opacity:.5}
+#lemures .lm-splats .heal{background:#2f7a3a;color:#fff}
 #lemures .lm-shout{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 140px);transform:translateX(-50%);max-width:86vw;background:rgba(14,18,32,.85);border:1px solid #8ea2d6;border-radius:10px;padding:7px 13px;font-size:14px;font-weight:600;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #lemures .lm-shout.on{opacity:1}
 #lemures .lm-shout.bad{background:rgba(130,24,18,.92);border-color:#ff8a6a}
@@ -545,7 +580,11 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     })
     f.on('win', (m) => {
       const first = !(s.papers || []).includes(ledger)
-      const loot = lemuresLoot(m.seed, { first, owned: s.kit.owned })
+      // Kills so far (save v3 reserved key `collection`): the Shroud pieces' bad-luck protection.
+      const kills = s.collection?.lemures?.kills || 0
+      const loot = lemuresLoot(m.seed, { first, kills, owned: s.kit.owned })
+      s.collection = s.collection && typeof s.collection === 'object' && !Array.isArray(s.collection) ? s.collection : {}
+      s.collection.lemures = { ...(s.collection.lemures || {}), kills: kills + 1 }
       const got = []
       s.gold += loot.gold
       got.push('+' + loot.gold + ' denarii')
@@ -715,6 +754,8 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     } else if (a === 'restart' || a === 'again') {
       paused = false
       begin()
+    } else if (a === 'eat') {
+      eat()
     } else if (a === 'won') {
       const r = result
       exit()
@@ -725,6 +766,27 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       opts.onLose?.(r)
     }
   })
+  // Eating in the fight (the household's flatbreads and whatever Lucius carries): the best food
+  // first, as brawl.js does; the fight decides the cooldown (1.8 s) and caps HP at the max.
+  const foods = ['kit', 'salve', 'tonic', 'feast', 'stew', 'wine', 'oil', 'bread', 'posca']
+  const food = () => foods.find((k) => s.bag?.[k] > 0 && healing[k])
+  function eat() {
+    const st = fight?.state,
+      k = food()
+    if (!st || st.over || paused || !k) return false
+    const before = st.you.hp
+    fight.send({ t: 'eat', h: healing[k] })
+    const gained = st.you.hp - before
+    if (gained <= 0) {
+      shout(st.you.hp >= st.you.max ? 'You are not hungry' : 'Swallow first', false, 900)
+      return false
+    }
+    if (!--s.bag[k]) delete s.bag[k]
+    splat('+' + gained, 'heal', me.x, me.z, 2.2)
+    c.sound?.([523, 659], 0.12)
+    c.save?.()
+    return true
+  }
   // The pad: a floating joystick on the left, taps elsewhere (on the chief to fight him).
   const pad = $('.lm-pad')
   let down = null
@@ -809,6 +871,10 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
         else if (!isDown && held !== k) return
       }
       return rite(riteKeys[k], isDown)
+    }
+    if (k === 'e' && isDown && !e.repeat) {
+      e.preventDefault()
+      return eat()
     }
     if ((k === 'f' || k === ' ') && isDown) {
       e.preventDefault()
@@ -913,7 +979,10 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       const wind = x.tele ? clamp(1 - (x.tele.at - t) / x.tele.ms) : 0
       m.position.set(wx(x.x), -1.9 * (1 - rise) + 0.15 + 0.12 * sin(time * 2 + x.k), wz(x.z))
       m.rotation.y = Math.atan2(me.x - x.x, me.z - x.z)
+      m.rotation.x = wind * 0.22 // leaning in to grab
       m.scale.set(1 + wind * 0.25, 1 + wind * 0.15, 1 + wind * 0.25)
+      // Arms hang a little forward at rest, stirring; during the telegraph they rise and reach.
+      m.morphTargetInfluences[0] = clamp(0.05 + 0.05 * sin(time * 1.7 + x.k) + wind * 0.95)
       m.material.opacity = (0.32 + 0.18 * sin(time * 9 + x.k * 3) * sin(time * 2.3 + x.k)) * (0.4 + 0.6 * rise) + wind * 0.3
       m.material.color.setRGB(1, 1 - wind * 0.45, 1 - wind * 0.55)
     }
@@ -1041,6 +1110,16 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     yb.style.width = (100 * y.hp) / y.max + '%'
     yb.classList.toggle('low', y.hp <= y.max * 0.3)
     $('.lm-you em').textContent = y.hp + ' / ' + y.max
+    const k = food(),
+      eatBtn = $('.lm-eat')
+    eatBtn.hidden = !k || !!st.over
+    if (k) {
+      const label = items[k][0] + ' ×' + s.bag[k]
+      if (eatBtn.lastChild.textContent !== label) eatBtn.lastChild.textContent = label
+      eatBtn.disabled = y.hp >= y.max
+    }
+    const shoutTop = Math.round(pill.getBoundingClientRect().bottom + 8) + 'px'
+    if ($('.lm-shout').style.top !== shoutTop) $('.lm-shout').style.top = shoutTop
     // The rite meter and the beat.
     const done = st.banished >= L.shades
     $('.lm-meter b').style.width = (100 * st.meter) / st.need + '%'

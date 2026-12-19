@@ -27,6 +27,10 @@ for (const f of files) {
     all[q.id] = { ...q, file: f }
   }
 }
+// W6a's Ink and Wax quests are built in a parallel branch: until quests/ink-and-wax.js exists,
+// The Hearth may require them by their fixed ids (docs/BUILD-PLAN-M1.md). Strict once it lands.
+const inkIds = new Set(['prologue', 'morning-call', 'seven-copies', 'rubicon', 'open-door'])
+const pendingInk = (k) => !files.includes('ink-and-wax.js') && inkIds.has(k)
 const strings = (v, out = []) => {
   if (typeof v === 'string') out.push(v)
   else if (v && typeof v === 'object') for (const x of Object.values(v)) strings(x, out)
@@ -65,7 +69,7 @@ test('quest linter: every quests/*.js record is well formed', () => {
       const [lo, hi] = Q.tierXp[q.tier]
       assert.ok(xp >= lo && xp <= hi, where + ' XP ' + xp + ' within ' + q.tier + ' band ' + lo + '-' + hi)
     }
-    for (const k of q.requires?.quests || []) assert.ok(all[k], where + ' requires known quest ' + k)
+    for (const k of q.requires?.quests || []) assert.ok(all[k] || pendingInk(k), where + ' requires known quest ' + k)
     for (const k of Object.keys(q.requires?.skills || {})) assert.ok(skills[k], where + ' requires skill ' + k)
     // History lines: '[H:key] …' with key in FACTS.md. A bare [H] is not allowed.
     for (const line of strings(q))

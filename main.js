@@ -57,7 +57,8 @@ import { multiplayer } from './multiplayer.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
-import { questsStage } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
+import { questsStage, questGoal } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
+import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -674,7 +675,7 @@ function announce(start) {
 }
 function currentGoal() {
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
-  return (s.bath.inside && clues[s.bath.step]) || tracked
+  return (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step
 }
 // The right edge of the street that's not under the docked panel.
 function dockLeft() {
@@ -966,6 +967,7 @@ const legion = legionStage(s, view, { save, hud, notify, sound, close, display, 
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
 const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' })
+hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)

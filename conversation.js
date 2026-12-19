@@ -2,7 +2,8 @@ import { facts } from './facts.js'
 import { conversation } from './stories.js'
 
 const notes = new Set(Object.values(facts).map(([line]) => line))
-export function speak(panel, lines, name, title, choices, side, replyAt = 1) {
+// names (optional): a speaker per line, for scenes with several voices; 'Lucius' lines show as replies.
+export function speak(panel, lines, name, title, choices, side, replyAt = 1, names = null) {
   const dialog = conversation(lines)
   const action = document.createElement('div')
   action.innerHTML = choices
@@ -15,8 +16,8 @@ export function speak(panel, lines, name, title, choices, side, replyAt = 1) {
   let timer
   function paint() {
     clearInterval(timer)
-    const lucius = dialog.at === replyAt
-    const who = notes.has(dialog.line) ? 'History' : lucius ? 'Lucius' : name
+    const lucius = names ? names[dialog.at] === 'Lucius' : dialog.at === replyAt
+    const who = notes.has(dialog.line) ? 'History' : names?.[dialog.at] || (lucius ? 'Lucius' : name)
     $('.speaker i').textContent = who[0]
     $('.speaker strong').textContent = who
     panel.classList.toggle('reply', lucius)

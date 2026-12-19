@@ -7,32 +7,18 @@
 // built here too. Rules live in quests.js, vows.js, gear.js and training.js.
 import * as Q from './quests.js'
 import { quests as registry } from './quests/index.js'
-import { minigames, bosses, places, papers as paperBook, registerMinigame, registerBoss } from './registry.js'
+import { minigames, bosses, places, papers as paperBook, registerMinigame } from './registry.js'
 import { registerAll } from './slice-games.js'
-// W4's slice mini-games (they bring their own canvas UI, impl.ui) and W5's Lemures boss.
+// W4's slice mini-games (they bring their own canvas UI, impl.ui). W5's Lemures boss is
+// registered by hearth-view.js (vows, the wake at the gate, the kill count).
 registerAll(registerMinigame)
-registerBoss('lemures', {
-  name: 'The Lemures',
-  start: ({ s, onEnd, vowModifiers }) => {
-    let stage = null
-    import('./lemures-view.js').then((m) => {
-      stage = m.startLemures({
-        vow: s.vows?.active,
-        vowMods: vowModifiers(),
-        onWin: (r) => onEnd('won', r),
-        onLose: (r) => onEnd('lost', r),
-      })
-    })
-    return () => stage?.leave?.()
-  },
-})
 import { create as createBuiltIn, games as builtIn } from './minigames.js'
 import { play } from './minigames-ui.js'
 import { dateLabel } from './calendar.js'
 import { sites, distance } from './world.js'
 import { items, has, list, money } from './game.js'
 import { equipment } from './kit.js'
-import { level } from './xp.js'
+import { level, combatLevel } from './xp.js'
 import { lockedSkills, skillOpen } from './gates.js'
 import { vows, blocked as vowBlocked, make as makeVow, amends, favour, vowModifiers } from './vows.js'
 import { athletics } from './training.js'
@@ -75,6 +61,14 @@ export function followed(s, reg = registry) {
   const id = s.focus?.startsWith('q:') ? s.focus.slice(2) : null
   if (id && Q.started(s, id)) return reg[id]
   return null
+}
+// Where the Go arrow and its range label point while a quest is followed: its step's place
+// (null for a card, or a step with no place, so the old guidance stays).
+export function questGoal(s, reg = registry) {
+  const q = followed(s, reg)
+  const step = q && Q.current(s, q.id, reg)
+  const at = step && step.type !== 'card' && placeOf(step)
+  return at ? { ...at, name: at.name } : null
 }
 export function questsStage(s, view, deps) {
   const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine } = deps
@@ -147,7 +141,11 @@ export function questsStage(s, view, deps) {
     const name = sites[at]?.name || places[at]?.name || q.name
     if (step.type === 'talk' || step.type === 'scene') {
       display('quest', name, '')
-      speak(panel, step.lines.map(Q.plainLine), name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '')
+      // Lines are strings (speaker, Lucius, speaker…) or [speaker name, line] pairs.
+      const named = step.lines.some(Array.isArray)
+      const text = step.lines.map((l) => Q.plainLine(Array.isArray(l) ? l[1] : l))
+      const names = named ? step.lines.map((l) => (Array.isArray(l) ? l[0] : name)) : null
+      speak(panel, text, name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '', 1, names)
       return true
     }
     if (step.type === 'item') {
@@ -165,13 +163,20 @@ export function questsStage(s, view, deps) {
         'quest',
         name,
         '<h2>' + esc(q.name) + '</h2><p>' + esc(Q.plainLine(step.prompt || '')) + '</p>' +
-          actions(step.options.map((o) => btn(esc(o.label), 'm1 choose ' + id + ':' + o.id, true)).join('')),
+          actions(step.options.filter((o) => !o.vow || s.vows?.known?.includes(o.vow)).map((o) => option(id, o)).join('')),
       )
       return true
     }
     if (step.type === 'minigame') return minigame(id, step, name)
     if (step.type === 'boss') return boss(id, step, name)
     return false
+  }
+  // A choice button. An option with `vow` makes that vow (vows.js make, paid in coin) when
+  // picked; it is shown only once the vow is learned, and greyed while it can't be made.
+  function option(id, o) {
+    if (!o.vow) return btn(esc(o.label), 'm1 choose ' + id + ':' + o.id, true)
+    const why = vowBlocked(s, o.vow) || (money(s) < vows[o.vow].cost * 16 ? 'Bring ' + vows[o.vow].cost + ' d' : '')
+    return btn(esc(o.label) + ' · ' + vows[o.vow].cost + ' d' + (why ? ' · ' + esc(why) : ''), 'm1 choose ' + id + ':' + o.id, !why, !why)
   }
   function minigame(id, step, name) {
     const ext = minigames[step.game]
@@ -214,6 +219,10 @@ export function questsStage(s, view, deps) {
       s,
       view,
       step,
+      p,
+      save,
+      hud,
+      notify,
       vowModifiers: (ctx) => vowModifiers(s, ctx),
       onEnd(status, extra) {
         halt = null
@@ -245,6 +254,7 @@ export function questsStage(s, view, deps) {
       ...rewards.kit.map((k) => equipment[k].name),
       rewards.papers.length ? rewards.papers.length + (rewards.papers.length > 1 ? ' papers' : ' paper') : '',
       rewards.dignitas ? '+' + rewards.dignitas + ' Dignitas' : '',
+      ...(rewards.vows || []).map((k) => vows[k].name),
     ].filter(Boolean)
     close()
     sound([392, 523, 659])
@@ -252,7 +262,7 @@ export function questsStage(s, view, deps) {
     const hook = () => q.hook && showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close')
     if (q.close)
       showCard(
-        { title: 'Commentarii', text: q.close, date: q.recollection ? q.date : s.calendar, kind: 'page' },
+        { title: 'Commentarii', text: Q.closeText(s, q), date: q.recollection ? q.date : s.calendar, kind: 'page' },
         q.hook ? 'Turn the page' : 'Close',
         hook,
       )
@@ -298,6 +308,12 @@ export function questsStage(s, view, deps) {
     if (k === 'next') next(extra)
     else if (k === 'choose') {
       const [id, choice] = extra.split(':')
+      const o = Q.current(s, id, reg)?.options?.find((x) => x.id === choice)
+      if (o?.vow) {
+        const r = makeVow(s, o.vow, 'coin')
+        notify(r || vowBlocked(s, o.vow) || 'Bring ' + vows[o.vow].cost + ' denarii')
+        if (!r) return true
+      }
       next(id, { choice })
     }
     else if (k === 'begin') begin(extra)
@@ -370,7 +386,12 @@ export function questsStage(s, view, deps) {
           '<div class="qRow ' + status + '"><div><b>' + (status === 'done' ? '✓ ' : '') + esc(q.name) + '</b><small>' + q.tier + ' · ' +
           (q.recollection ? 'Recollection · ' : '') + dateLabel(q.date || 1).english +
           (status === 'locked' ? ' · Needs ' + missing.map((m) => m.text).join(', ') : status === 'active' ? ' · ' + esc(stepHint(Q.current(s, q.id, reg))) : '') +
-          '</small></div>' +
+          (q.advised && status !== 'done' ? ' · Advised combat ' + q.advised : '') +
+          '</small>' +
+          (q.advised && status !== 'done' && combatLevel(s) < q.advised
+            ? '<small class="advice">Your combat is ' + combatLevel(s) + '. ' + esc(q.advice || '') + '</small>'
+            : '') +
+          '</div>' +
           (status === 'open' ? btn('Begin', 'm1 begin ' + q.id) : status === 'active' && s.focus !== 'q:' + q.id ? btn('Follow', 'm1 follow ' + q.id) : '') +
           '</div>'
     }

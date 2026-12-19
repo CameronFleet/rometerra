@@ -2,6 +2,7 @@
 // quest records (docs/QUESTS.md); add it to `files` below. quests/example.js is a
 // test fixture and is NOT registered here.
 // W6: import { quests as inkAndWax } from './ink-and-wax.js' and add it to files.
+import { quests as hearth } from './hearth.js'
 export const series = {
   act1: { name: 'Act I · The Flight', order: 0 },
   ink: { name: 'Ink and Wax', order: 1 },
@@ -17,7 +18,7 @@ export const series = {
   standalone: { name: 'Standalone', order: 11 },
   example: { name: 'Example (tests only)', order: 99 },
 }
-export const files = []
+export const files = [hearth]
 export const quests = {}
 export function register(list, into = quests) {
   for (const q of list) {

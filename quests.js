@@ -10,6 +10,7 @@ import { equipment } from './kit.js'
 import { level } from './xp.js'
 import { isOpen, unlock } from './gates.js'
 import { dateLabel } from './calendar.js'
+import { learn } from './vows.js'
 import { quests as registry, series as seriesInfo } from './quests/index.js'
 export { dateLabel, romanDate, englishDate, day } from './calendar.js'
 export const tiers = ['Tiro', 'Miles', 'Optio', 'Centurio', 'Legatus']
@@ -89,6 +90,16 @@ export function satisfied(s, step, result = {}) {
       return true
   }
 }
+// In-quest XP and items a step pays when it is passed (step.grant = { xp, items }),
+// e.g. a household's food before a fight. Fixed quest awards stay in rewards.
+export function grant(s, g) {
+  if (!g) return
+  for (const [k, n] of Object.entries(g.xp || {})) if (Object.hasOwn(s.xp, k)) s.xp[k] += n
+  for (const [k, n] of Object.entries(g.items || {})) if (items[k]) s.bag[k] = (s.bag[k] || 0) + n
+}
+// The Commentarii page of a finished quest: close may be a function of the save
+// (a page that depends on a choice, e.g. the reading of the Lemures).
+export const closeText = (s, q) => plainLine((typeof q.close === 'function' ? q.close(s) : q.close) || '')
 // Report a step's result. Returns { ok, done, step, next, rewards? }.
 export function advance(s, id, result = {}, reg = registry) {
   if (!state(s, id) && !start(s, id, reg)) return { ok: false }
@@ -107,6 +118,7 @@ export function advance(s, id, result = {}, reg = registry) {
     addRep(s, o.rep)
   }
   for (const [k, v] of Object.entries(step.flags || {})) flag(s, k, v)
+  grant(s, step.grant)
   st.at++
   if (st.at >= reg[id].steps.length) return { ok: true, done: true, step, rewards: complete(s, id, reg) }
   return { ok: true, done: false, step, next: reg[id].steps[st.at] }
@@ -120,8 +132,9 @@ export function complete(s, id, reg = registry) {
   st.at = q.steps.length
   st.done = true
   const r = q.rewards || {}
-  const out = { xp: {}, gold: 0, items: {}, kit: [], papers: [], unlocks: [], close: q.close, hook: q.hook }
+  const out = { xp: {}, gold: 0, items: {}, kit: [], papers: [], unlocks: [], vows: [], close: closeText(s, q), hook: q.hook }
   for (const k of r.unlocks || []) if (unlock(s, k)) out.unlocks.push(k)
+  for (const k of r.vows || []) if (learn(s, k)) out.vows.push(k)
   for (const [k, n] of Object.entries(r.xp || {}))
     if (Object.hasOwn(s.xp, k)) {
       s.xp[k] += n
@@ -180,7 +193,7 @@ export const commentarii = (s, reg = registry) =>
   Object.values(reg)
     .filter((q) => done(s, q.id) && q.close)
     .sort((a, b) => (a.date || 0) - (b.date || 0))
-    .map((q) => ({ id: q.id, name: q.name, date: q.date, recollection: !!q.recollection, text: plainLine(q.close) }))
+    .map((q) => ({ id: q.id, name: q.name, date: q.date, recollection: !!q.recollection, text: closeText(s, q) }))
 // Quests grouped by series for the Journal: [{ id, name, quests: [{ q, status, missing }] }].
 export function bySeries(s, reg = registry) {
   const groups = {}

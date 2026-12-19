@@ -136,7 +136,19 @@ level 99 / 40: caps at 60). The only shortcut: a Feud street board is marked won
 | `minigame` | `game` (registry.js id, or a built-in street game id), `at`, `skill?` (sets the tier) | `{ status: 'won' }` |
 | `boss` | `boss` (registry.js id), `at` | `{ status: 'won' }` |
 
-Every step may also carry `hint` (quest strip text), `flags` (set on completion) and `at`/`npc`.
+Every step may also carry `hint` (quest strip text), `flags` (set on completion), `grant`
+(`{ xp, items }` paid when the step is passed: in-quest XP and a household's food, separate from
+the fixed `rewards`) and `at`/`npc`.
+
+- `talk`/`scene` `lines` may also be `[speaker name, line]` pairs for scenes with several voices
+  (`speak()` takes a name per line; lines named `Lucius` show as his replies).
+- A `choose` option with `vow: id` makes that vow (`vows.js make`, paid in coin) when picked. It
+  is listed only once the vow is learned and greyed while it can't be made (level, coin, amends).
+- `close` may be a function of the save (`Q.closeText(s, q)`), for a Commentarii page that
+  depends on a choice (the reading of the Lemures).
+- `advised` (a combat level) and `advice` (one line) on a quest: the Journal shows
+  "Advised combat N", and the advice when the player's combat level is below it.
+- `rewards.vows`: vow ids learned on completion (`vows.js learn`).
 
 ### Engine API (`quests.js`)
 
@@ -164,6 +176,30 @@ date 1–355, step ids unique, step types known, every `npc`/`at`/`site` exists 
 residents or `registry.js places`, items/kit/skills exist, XP within the tier band, required quests
 exist, no requirement cycles, every `[H…]` line has a FACTS.md key. Places registered with
 `registerPlace` must be registered by a module the quest file imports.
+
+## The Hearth (W6b: `quests/hearth.js`, `hearth-view.js`)
+
+- **birds** (3.3, 7 Jan, Miles, requires `morning-call`): title card and Aquila at `treasury-steps` (by the Temple of Saturn),
+  reach the `auguraculum` (on the Arx, -130, -67), the augur's scenes, the sacred chickens at
+  `coops` (game `birds-chickens`: W4's `chickens` fed W3's testimonies and coops, ids `l r b`,
+  answer Zoilus + the right-hand coop), accusation, ruling, the sign, the augur, the vow card.
+  Rewards: Pietas 1,200 (+100 in-quest), Streetwise 300 (+100), Oratory 300, 60 d, unlock
+  `pietas`, vow `jupiter`, flag `dolphin-soft-coin`; the story date moves to 7 Jan.
+- **beans** (3.4, 9 May, recollection, Miles, requires `open-door` and `pietas` open, advised
+  combat 8): the page out of order and Publius Minucius at `fuller-house` (593, -232), the rite
+  (game `beans-rite`, +300 Pietas), two flatbreads (`grant`), the optional vow at
+  `pits-shrine` (628, -218), the boss `lemures` at `puticuli`, then "What did you see?"
+  (`pious`/`plain`, flag `lemures-reading`; the Commentarii page opens with that reading).
+  Rewards: Pietas 1,500, Brawling 800, 60 d, the paper `chief-ledger`; the calendar never moves.
+- `hearth-view.js` registers the `lemures` boss for the runner: `vowMods` is
+  `lemuresVowMods(s)` (vows.js `{ damage.drain, accuracy }` → lemures-data `{ drainMul, accMul }`),
+  a broken obligation lapses the vow in vows.js, a win fulfils it (`endFight`), and a loss (or
+  leaving) wakes Lucius at the Esquiline gate (lemures-data `wake`); the quest stays on the
+  fight step, so Go starts it again. Lemures kills: `s.collection.lemures.kills` (bad-luck
+  protection for the Shroud pieces). The Eat button in the fight eats the best food in the bag.
+- The people and props (augur, pullarius, Pudens, Zoilus, Corax, Cominia's stall, three coops,
+  the fuller's house, the shrine) are art.js persons, recoloured and merged with the props into
+  one mesh per cluster (3 draw calls). Standing still at a Hearth step's place opens it.
 
 ## Registries (`registry.js`)
 
