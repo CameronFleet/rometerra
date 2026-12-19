@@ -731,6 +731,7 @@ export function listQuests(s, button, jobsHTML = '', tutorialHTML = '') {
       '</small><div>' +
       button(current === key ? 'Tracked' : 'Track', 'follow ' + key) +
       button('Walk there', 'walk ' + key, true) +
+      (key === 'legion' ? button('On the map', 'questmap ' + key) : '') + // Round 14: find the drill ground
       '</div></article>',
   )
   const completed = done.length
