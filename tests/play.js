@@ -134,13 +134,12 @@ try {
   await shot('08-map')
   await key('Escape')
   await map('nia')
-  // Conversations end on a sourced History line since f6fbe85, so Skip lands
-  // there; step through with Next to see Nia's ask, then on to the history.
-  await click('#nextLine')
-  await click('#nextLine')
+  // Conversations end on Nia's ask; the sourced History line is a footnote under it,
+  // so Skip lands on the ask with its answers (W7 polish).
+  await click('#skipLine')
   await page.getByText(/Bring two lamps/).waitFor()
-  await click('#nextLine')
-  await page.locator('.speech .speaker strong', { hasText: 'History' }).waitFor()
+  await page.locator('.speech .factNote:not([hidden])').waitFor()
+  await page.locator('.speech .answers button').first().waitFor()
   await act('finish nia')
   await page.mouse.move(815, 390)
   await page.mouse.down()
