@@ -27,6 +27,10 @@ export function multiplayer({ s, p, view, notify }) {
     facing = 0,
     myBubble = null,
     who = []
+  // Round 13: other modules listen for server messages here (shared rivals in field.js, the boss). mp.on('fs', fn).
+  // 'online' fires when the server accepts us, 'offline' when the link drops.
+  const handlers = new Map()
+  const emit = (t, m) => handlers.get(t)?.forEach((fn) => fn(m))
   const name = () => {
     try {
       return localStorage.getItem(NAME_KEY) || ''
@@ -174,6 +178,7 @@ export function multiplayer({ s, p, view, notify }) {
       ws = null
       me = null
       clear()
+      emit('offline')
       if (e.code === 4001) {
         state = 'refused'
         badge()
@@ -201,6 +206,7 @@ export function multiplayer({ s, p, view, notify }) {
     me = null
     sock?.close(1000)
     clear()
+    emit('offline')
   }
   function clear() {
     for (const id of [...others.keys()]) drop(id)
@@ -215,6 +221,7 @@ export function multiplayer({ s, p, view, notify }) {
       tries = 0
       badge()
       if (m.n !== name()) notify('Another citizen is called ' + name() + ', so you are ' + m.n + ' today')
+      emit('online', m)
       else notify('You joined Rome as ' + m.n)
     } else if (m.t === 'no') {
       state = m.why === 'name' ? 'refused' : m.why === 'full' || m.why === 'ip' ? 'full' : 'offline'
@@ -236,6 +243,7 @@ export function multiplayer({ s, p, view, notify }) {
       if (o) o.emote = { kind: m.e, at: performance.now() }
       bubble(m.id, '*' + EMOTES[m.e] + '*')
     } else if (m.t === 'slow') notify('Wait a moment before speaking again')
+    else if (handlers.has(m.t)) emit(m.t, m)
     else if (m.t === 'who') {
       who = m.l
       const el = document.querySelector('#mpWho')
@@ -399,6 +407,21 @@ export function multiplayer({ s, p, view, notify }) {
     },
     get me() {
       return me
+    },
+    get online() {
+      return state === 'online' && !!me
+    },
+    on(t, fn) {
+      if (!handlers.has(t)) handlers.set(t, new Set())
+      handlers.get(t).add(fn)
+      return () => handlers.get(t).delete(fn)
+    },
+    // Send a JSON message to the server (only while online). Returns false otherwise.
+    send: (o) => !!me && send(o),
+    // Where another player stands (for drawing their blows and telegraph hits), or null.
+    where(id) {
+      const o = others.get(id)
+      return o ? o.fig.g.position : null
     },
     enabled: !!url,
     name,

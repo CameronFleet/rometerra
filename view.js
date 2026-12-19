@@ -137,6 +137,7 @@ export function createView(canvas, state) {
       finds.set(q, g)
     }
   }
+  const downed = { rest: Infinity }
   const locals = turf.map((e) => {
     const a = fighter(e.model || (e.side ? 'milonian' : 'clodian'), e.level >= 8 ? 'prize' : '')
     a.g.scale.setScalar(0.91 + e.level * 0.017)
@@ -599,7 +600,7 @@ export function createView(canvas, state) {
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     locals.forEach((a, i) => {
       const e = turf[i],
-        d = state.kit.fallen[i]
+        d = state.kit.fallen[i] || (e.down ? downed : undefined) // round 13: felled by another player (shared rivals)
       if (!d) a.fall = 0
       else if (!a.wasDown && !initial) a.fall = 1.11
       a.wasDown = !!d

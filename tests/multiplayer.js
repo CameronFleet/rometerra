@@ -17,7 +17,7 @@ if (!server.listening) await once(server, 'listening')
 const out = process.env.OUT || 'screenshots/round13'
 await mkdir(out, { recursive: true })
 const url = 'http://127.0.0.1:' + server.address().port
-const MP_PORT = 5593
+const MP_PORT = Number(process.env.MP_PORT || 5593)
 const mpSource = process.env.MP_SERVER || homedir() + '/little-stalling-server/server/rome-mp/mp.ts'
 const mp = spawn('bun', [mpSource], {
   env: { ...process.env, PORT: String(MP_PORT), MP_ORIGINS: url, MP_PER_IP: '20', MP_TRUST_PROXY: '0' },

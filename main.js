@@ -925,6 +925,8 @@ const duel = streetView(s, p, view, {
 })
 const patrol = field(s, p, view, {
   won: () => teach('fight'),
+  net: mp,
+  idle: () => !path.length && !steering && !work && !page,
   travel,
   stop,
   save,
