@@ -52,12 +52,18 @@ export const tiers = {
   eagle: 4,
   clinker: 'U',
   fulmen: 'U',
+  // Shroud of the Lemures (boss uniques, W5).
+  lemhood: 'U',
+  lemshroud: 'U',
+  lemring: 'U',
 }
+// Uniques default to level 30; the slice's Lemures set is tuned for the slice player (M0: combat ~8).
+export const uniqueLevels = { lemhood: 10, lemshroud: 10, lemring: 10 }
 export const tierOf = (id) => tiers[id] ?? 0
 export function requirement(id) {
   const t = tierOf(id)
   const skill = equipment[id]?.missile ? 'Missile' : 'Brawling'
-  return { tier: t, skill, level: t === 'U' ? 30 : tierLevels[t] }
+  return { tier: t, skill, level: t === 'U' ? (uniqueLevels[id] ?? 30) : tierLevels[t] }
 }
 export const meets = (s, id) => {
   const r = requirement(id)

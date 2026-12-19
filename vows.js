@@ -22,7 +22,7 @@ export function setVowLevel(id, lv) {
   if (vows[id] && Number.isInteger(lv) && lv >= 1) vows[id].level = lv
 }
 // Offerings accepted from the bag instead of coin (one each).
-export const offerings = ['libum', 'lamp', 'wine', 'oil']
+export const offerings = ['libum', 'beans', 'lamp', 'wine', 'oil', 'rattle']
 const v = (s) => (s.vows ??= { known: [] })
 export const favour = (s, id) => s.vows?.favour?.[id] || 0
 const bump = (s, id, n) => {

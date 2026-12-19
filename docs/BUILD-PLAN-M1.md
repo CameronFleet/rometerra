@@ -6,7 +6,7 @@ reviewed and merged by the PM into `m1`, then into `main`.
 
 ## Scope
 
-**In:** M0 progression model; M1 slice ≈ 2 h: new opening (6–17 Jan), *Ink and Wax* 1.1–1.3, *The Birds Will Not Be
+**In:** M0 progression model; M1 slice ≈ 2 h: new opening (6–18 Jan), *Ink and Wax* 1.1–1.3, *The Birds Will Not Be
 Hurried*, *Nine Black Beans* + the Lemures boss, first Dolphin clues and hooks; groundwork: 13 skills, new XP curve,
 save v3 + migration, quest engine (series, requirements, calendar, hooks, consequences), Papers, Commentarii journal,
 Fasti calendar strip, vows (framework + the slice's vows), gear tiers 0–2, city mood (Cameron 13:01).
@@ -24,7 +24,7 @@ recipes, Missile/Metalwork content beyond one training method each.
 | 2 | **3.3 The Birds Will Not Be Hurried** (Miles, comedy) | 7 Jan, dawn | Aquila sends Lucius to the augur on the Capitol before the Senate sits. The sacred chickens won't eat: logic puzzle about who fed them in the night and which birds still count (Cicero, *De Div.* 2.71–73). Unlocks **Pietas** and the **Vow to Jupiter** | Who paid the rival pullarius? A coin "too new" |
 | 3 | **1.2 Seven Copies** (Tiro) | 7 Jan | The *senatus consultum ultimum*; a timed copying-and-posting run across the Forum with toughs tearing notices down; at dusk the tribunes leave in slaves' clothes. Choice (Pompeian / Caesarian rep, recorded as a consequence flag) | — |
 | 4 | **News from the Rubicon** (interlude) | ~14 Jan | A rider in the Forum: Caesar has crossed the Rubicon and taken Ariminum. Panic. **City mood: flight** begins. *The Feud* ch. 1 opens (existing) | — |
-| 5 | **1.3 The Open Door** (Miles) | 17 Jan, night | The consuls have fled leaving the inner treasury open (Caesar *BC* 1.14). Stealth-defence (lamps, doors, a gang crew turned by Oratory or Brawling) then the **treasury count** against the ledger: short before anyone has touched it. Lucius is taken on as a junior *scriba*. Unlocks the Aerarium interior. **City mood restores**; the grain story opens (18 Jan) | The count is short; Aquila writes *counted* |
+| 5 | **1.3 The Open Door** (Miles) | 18 Jan, night (Pompey left on the 17th; the consul fled the day after, Caesar *BC* 1.14.3) | The consuls have fled leaving the inner treasury open (Caesar *BC* 1.14). Stealth-defence (lamps, doors, a gang crew turned by Oratory or Brawling) then the **treasury count** against the ledger: short before anyone has touched it. Lucius is taken on as a junior *scriba*. Unlocks the Aerarium interior. **City mood restores**; the grain story opens (19 Jan) | The count is short; Aquila writes *counted* |
 | 6 | **3.4 Nine Black Beans** + **Lemures** (Miles → boss) | 9 May, *a page written out of order* | Lemuria rite rhythm game (beans, bronze, words), then the Lemures of the Puticuli outside the Esquiline gate: rite meter banishes shades, phase 2 the robbers' chief. Recollection: does not move the story date | The chief's ledger page with a dolphin in the margin |
 
 **Calendar decision (PM call).** The Lemuria is 9 May and cannot move. The spec lets the Commentarii be written out of
@@ -58,7 +58,7 @@ A per-player `cityMood(s)` → `{ id, crowd, traffic, shops, extras }` derived p
   `vows` `{ known: [ids], active?: id }`, `mood` (none: derived), reserved `fasti`, `tabellae`, `collection`.
   `xp` gains Missile, Pietas, Athletics, Metalwork. `migrate(v2)` → v3: fills new skills at 0, tops up any skill whose
   level would fall under the new curve to the new threshold of its old level (nobody loses a level), maps grain story
-  / Feud progress to calendar ≥ 18 Jan and opens *The Feud* and grain story as they were, leaves the new quests
+  / Feud progress to calendar ≥ 19 Jan and opens *The Feud* and grain story as they were, leaves the new quests
   available (not done). Unknown/malformed new keys are dropped, never the whole save.
 - **XP curve** (`xp.js`): `xpFor(L)` = `20(L−1)²` for L ≤ 10; above, each level costs 8.5% more than the last; cap 60.
   `level(xp)`, `progress(xp)` keep their signatures. Combat level = Brawling + ⌊Missile/4⌋ + ⌊Pietas/4⌋. Oratory price
@@ -101,3 +101,4 @@ W1–W5 run in parallel. W6 starts when W2–W5 are merged into `m1` and the roa
 4. Lemures tuned for the slice player's level (M0 model), not the spec's advised combat 25, which assumes Act II.
 5. Migration never lowers a displayed level: XP is topped up to the new curve's threshold where needed.
 6. City mood: per-player, busier mood wins in future parties.
+7. *The Open Door* moves to 18 Jan (Caesar *BC* 1.14.3: the consul fled the day after Pompey left on the 17th); grain story from 19 Jan.

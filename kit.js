@@ -70,6 +70,11 @@ export const equipment = {
   mail: { name: 'Lorica hamata', slot: 'armour', defence: 11, cost: 510 },
   // Round 13: the prize for winning the legion drill (The Muster Line).
   phalerae: { name: 'Drill phalerae', slot: 'cape', defence: 2, accuracy: 1, max: 3 },
+  // M1: the Shroud of the Lemures (boss 2, 1/40 per piece; lemures-data.js). Set bonus with all three worn:
+  // Streetwise stealth + and a 20% chance on hit to sap the target's accuracy for 5 ticks (applied in the Lemures fight).
+  lemhood: { name: 'Hood of the Lemures', slot: 'head', defence: 3, accuracy: 1, set: 'lemures' },
+  lemshroud: { name: 'Shroud of the Lemures', slot: 'cape', defence: 2, max: 2, set: 'lemures' },
+  lemring: { name: 'Bean-pouch ring', slot: 'ring', accuracy: 2, hit: 1, set: 'lemures' },
   // M1: gear tiers 1-2 for the opening (gear.js). Sold by Titus; also quest rewards.
   leathercap: { name: 'Leather cap', slot: 'head', defence: 2, cost: 48 },
   montefortino: { name: 'Montefortino helmet', slot: 'head', defence: 4, max: 1, cost: 185 },

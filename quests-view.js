@@ -7,7 +7,25 @@
 // built here too. Rules live in quests.js, vows.js, gear.js and training.js.
 import * as Q from './quests.js'
 import { quests as registry } from './quests/index.js'
-import { minigames, bosses, places, papers as paperBook } from './registry.js'
+import { minigames, bosses, places, papers as paperBook, registerMinigame, registerBoss } from './registry.js'
+import { registerAll } from './slice-games.js'
+// W4's slice mini-games (they bring their own canvas UI, impl.ui) and W5's Lemures boss.
+registerAll(registerMinigame)
+registerBoss('lemures', {
+  name: 'The Lemures',
+  start: ({ s, onEnd, vowModifiers }) => {
+    let stage = null
+    import('./lemures-view.js').then((m) => {
+      stage = m.startLemures({
+        vow: s.vows?.active,
+        vowMods: vowModifiers(),
+        onWin: (r) => onEnd('won', r),
+        onLose: (r) => onEnd('lost', r),
+      })
+    })
+    return () => stage?.leave?.()
+  },
+})
 import { create as createBuiltIn, games as builtIn } from './minigames.js'
 import { play } from './minigames-ui.js'
 import { dateLabel } from './calendar.js'
@@ -171,7 +189,8 @@ export function questsStage(s, view, deps) {
       'mgPanel',
     )
     const mount = document.querySelector('#veil .mgStage') || document.querySelector('.mgStage')
-    halt = play(st, {
+    const host = ext?.ui ? import(ext.ui).then((m) => m.play) : Promise.resolve(play)
+    host.then((go) => (halt = go(st, {
       mount,
       sound,
       onEnd(status) {
@@ -181,7 +200,7 @@ export function questsStage(s, view, deps) {
         else
           display('quest', name, '<p>Not this time.</p>' + actions(btn('Try again', 'm1 run ' + id, true) + btn('Later', 'close')))
       },
-    })
+    })))
     return true
   }
   function boss(id, step, name) {
@@ -196,9 +215,9 @@ export function questsStage(s, view, deps) {
       view,
       step,
       vowModifiers: (ctx) => vowModifiers(s, ctx),
-      onEnd(status) {
+      onEnd(status, extra) {
         halt = null
-        if (status === 'won') next(id, { status })
+        if (status === 'won') next(id, { status, ...(extra || {}) })
         else notify(b.name + ' · Try again when you are ready')
       },
     })

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Rometerra mini-game bench</title>
+    <link rel="stylesheet" href="minigames.css" />
+    <style>
+      @font-face {
+        font-family: Cinzel;
+        src: url(./cinzel.woff2) format('woff2');
+        font-display: swap;
+      }
+      body {
+        margin: 0;
+        background: #0d171d;
+        color: #f4ead2;
+        font: 15px Georgia, serif;
+      }
+      main {
+        max-width: 460px;
+        margin: 0 auto;
+        padding: 8px;
+      }
+      h1 {
+        font: 600 16px Cinzel, Georgia, serif;
+        margin: 4px 0;
+        color: #e9b44c;
+      }
+      .mgGoal {
+        font-size: 14px;
+        margin: 0 0 6px !important;
+      }
+      #result {
+        white-space: pre-wrap;
+        font-size: 12px;
+        color: #9fb0b8;
+      }
+      a {
+        color: #e9b44c;
+        display: block;
+        padding: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Mini-game bench</h1>
+      <p class="mgGoal" id="goal"></p>
+      <div id="mount"></div>
+      <pre id="result"></pre>
+      <nav id="list"></nav>
+    </main>
+    <script type="module" src="mg-dev.js"></script>
+  </body>
+</html>

@@ -82,6 +82,14 @@ export function governor({ target = 1000 / 50, floor = 0.3 } = {}) {
 }
 
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
+// How far oncoming carts on a one-file roadway pull over to pass.
+export const PULL = 0.62
+// Which side traffic keeps to: +1 right, -1 left. No Roman rule is known.
+// Poehler's study of the kerb and rut wear at Pompeii found carts kept to the
+// middle where they could and to the RIGHT where a street had two lanes; a
+// left-hand claim from a Roman quarry near Swindon is unverified. So right
+// (docs/ROADS.md, "Traffic"). Flip to -1 for keep-left.
+export const KEEP = 1
 // Build lane runs: every named section, both directions, a footway lane on
 // each side and a roadway lane each way, sampled every metre and split where
 // a building, monument or the river cuts the line. Wheeled runs also need
@@ -89,14 +97,21 @@ const open = (x, z) => walkable(Math.round(x), Math.round(z))
 export function network({ sections = viae, step = 1, check = open } = {}) {
   const runs = []
   for (const v of sections) {
-    const foot = v.carriage / 2 + v.kerb + v.side / 2
-    const lanes = [
-      [1, foot, 'foot'],
-      [-1, foot, 'foot'],
-    ]
-    if (v.carriage >= 4) lanes.push([1, v.carriage / 4, 'wheeled'], [-1, v.carriage / 4, 'wheeled'])
-    else lanes.push([1, 0, 'narrow'])
-    for (const [dir, off, type] of lanes) {
+    // Two-way everywhere, keeping to the KEEP side. Offsets are along the
+    // traveller's right-hand normal, so a negative offset is on his left.
+    // Footways: both directions on each side, each keeping to its KEEP half.
+    // A narrow footway (under 1.4 m) is one file each way, and people
+    // passing step aside (step()).
+    const fw = v.carriage / 2 + v.kerb + v.side / 2
+    const tightFoot = v.side < 1.4
+    const split = tightFoot ? 0.15 : v.side / 4
+    const lanes = []
+    for (const s of [1, -1]) for (const dir of [1, -1]) lanes.push([dir, s * dir * fw + KEEP * split, 'foot', s * dir, 'f' + s, tightFoot])
+    // Roadway: one lane each way, either side of the crown; a narrow roadway is one
+    // shared file, and oncoming wheels pull aside and one waits.
+    if (v.carriage >= 4) lanes.push([1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false], [-1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false])
+    else lanes.push([1, 0, 'narrow', 0, 'r', true], [-1, 0, 'narrow', 0, 'r', true])
+    for (const [dir, off, type, out, side, tight] of lanes) {
       // Sample along the centre line in travel direction; offset to the right.
       const pts = []
       for (const q of v.segs) for (let t = 0; t < q.l; t += step) pts.push([q.x + q.dx * t, q.z + q.dz * t, q.dx, q.dz])
@@ -122,7 +137,8 @@ export function network({ sections = viae, step = 1, check = open } = {}) {
           flush()
           continue
         }
-        if (!cur) cur = { id: 0, via: v.key, urban: v.urban, type, dir, xs: [], zs: [], hx: [], hz: [] }
+        // out: which way (+1 his right, -1 his left) the shopfronts are; pair: the lanes that share a strip both ways.
+        if (!cur) cur = { id: 0, via: v.key, urban: v.urban, type, dir, out, pair: v.key + '|' + side, tight, share: type === 'wheeled' ? 1 : 0.5, xs: [], zs: [], hx: [], hz: [] }
         cur.xs.push(px)
         cur.zs.push(pz)
         cur.hx.push(dx)
@@ -182,9 +198,11 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
   const byRun = new Map()
   const gov = governor()
   let tick = 0,
+    seq = 0,
     want = { foot: 0, wheeled: 0 },
     filled = false
   const nudge = { x: 0, z: 0 }
+  const groups = new Map()
   const at = { x: 0, z: 0, hx: 0, hz: 1 }
   function point(r, s) {
     const f = Math.max(0, Math.min(r.xs.length - 1.0001, s / r.step)),
@@ -213,7 +231,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
           const d = Math.hypot(r.xs[idx] - p.x, r.zs[idx] - p.z)
           if (d > R) continue
           const use = r.type === 'foot' ? 'foot' : 'wheeled'
-          out[use][r.urban ? 0 : 1] += 4 * r.step
+          out[use][r.urban ? 0 : 1] += 4 * r.step * r.share // lanes sharing one strip count once
           out.spots.push(r, idx, d)
         }
       }
@@ -227,6 +245,11 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     const K = KINDS[kind]
     const s = idx * r.step
     if (s < K.len || s > r.len - K.len || crowded(r, s, K.len)) return null
+    // Never appear head-on to someone coming the other way on a shared strip.
+    if (r.tight) {
+      const { x, z } = point(r, s)
+      for (const o of agents) if (o.run.pair === r.pair && Math.hypot(o.x - x, o.z - z) < (o.len + K.len) / 2 + (K.foot ? 2 : 12)) return null
+    }
     const a = {
       kind,
       foot: !!K.foot,
@@ -244,6 +267,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
       yaw: 0,
       wait: 0,
       roll: 0,
+      seq: seq++,
     }
     a.v = a.vmax
     place(a, 0)
@@ -343,9 +367,38 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
       fill(p, hour, near, filled ? 6 : 400)
       filled = true
     }
+    // Who shares a strip both ways (a narrow footway or a one-file roadway).
+    groups.clear()
+    for (const a of agents)
+      if (a.run.tight) {
+        if (!groups.has(a.run.pair)) groups.set(a.run.pair, [])
+        groups.get(a.run.pair).push(a)
+      }
     for (let i = agents.length - 1; i >= 0; i--) {
       const a = agents[i]
       const list = byRun.get(a.run.id)
+      // Oncoming on a shared strip: both pull over to the KEEP side;
+      // on a one-file roadway the newer cart also waits until they are past.
+      let pass = 0,
+        hold = false
+      if (a.run.tight)
+        for (const o of groups.get(a.run.pair)) {
+          if (o === a || o.hx * a.hx + o.hz * a.hz > -0.3) continue
+          const ox = o.x - a.x,
+            oz = o.z - a.z
+          const f2 = ox * a.hx + oz * a.hz,
+            l2 = -ox * a.hz + oz * a.hx
+          const both = (a.len + o.len) / 2
+          if (f2 < -both || f2 > both + (a.foot ? 2.6 : 11) || Math.abs(l2) > (a.w + o.w) / 2 + 1.4) continue
+          // Walkers: only the one with the roadway on his KEEP side steps
+          // over (the other has the shopfronts there).
+          pass = a.foot ? (KEEP * a.run.out < 0 ? KEEP * 0.6 : 0) : KEEP * PULL
+          if (!a.foot && f2 > both + 0.3) {
+            const aside = Math.abs(a.side - KEEP * PULL) < 0.06
+            // The newer cart waits; neither comes alongside until pulled over.
+            if ((a.seq > o.seq && (f2 < both + 6 || !aside)) || (!aside && f2 < both + 1.5)) hold = true
+          }
+        }
       let ahead = null
       for (const o of list) if (o !== a && o.s > a.s && (!ahead || o.s < ahead.s)) ahead = o
       let target = a.vmax
@@ -370,18 +423,21 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
           nudge.x += -a.hz * sgn * push
           nudge.z += a.hx * sgn * push
         }
+        if (hold) target = 0
+        a.side += (pass - a.side) * Math.min(1, dt * 2.4)
         a.wait = target === 0 ? a.wait + dt : 0
       } else {
         // Step aside to pass Lucius (or to clear a fight), then drift back.
-        // Lanes run on the right-hand footway, so stepping right means the
-        // shopfronts: step left (towards the roadway) freely, right only a little.
-        let want = 0
+        // Stepping towards the shopfronts (run.out) only a little; towards
+        // the roadway freely. Oncoming walkers on a narrow footway: pull over.
+        let want = pass
         if (dist < (busy ? 5 : 3.4) && f > -0.6) want = (lat > 0 ? -1 : 1) * Math.min(busy ? 2.4 : 1.3, (busy ? 5 : 3.4) - dist + 0.4)
-        if (want > 0.4) want = 0.4
+        if (want * a.run.out > 0.4) want = 0.4 * a.run.out
         a.side += (want - a.side) * Math.min(1, dt * 3.2)
-        if (a.side > 0.05) {
-          const p2 = point(a.run, a.s)
-          if (!open(p2.x - p2.hz * (a.side + 0.3), p2.z + p2.hx * (a.side + 0.3))) a.side = 0
+        if (a.side * a.run.out > 0.05) {
+          const p2 = point(a.run, a.s),
+            o2 = a.side + 0.3 * a.run.out
+          if (!open(p2.x - p2.hz * o2, p2.z + p2.hx * o2)) a.side = 0
         }
         if (f > 0 && f < 1.4 && Math.abs(lat - a.side) < 0.55) target = Math.min(target, 0.35)
       }

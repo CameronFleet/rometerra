@@ -31,10 +31,10 @@
     "total": 16,
     "ordo": 91,
     "fps": {
-      "fps": 17,
-      "median": 50,
-      "p95": 150,
-      "frames": 870,
+      "fps": 13.4,
+      "median": 67,
+      "p95": 133,
+      "frames": 764,
       "triangles": 331278,
       "calls": 15
     }
