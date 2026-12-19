@@ -41,8 +41,10 @@ async function solo(browser, online) {
   // Walk onto the altar, then offer flame, alone.
   await page.tap('#cacus')
   // Generous: the walk onto the altar is frame-driven, and a busy machine drops frames.
-  await page.waitForFunction(() => /Tap to offer flame/.test(document.querySelector('#cacus').innerText), null, { timeout: 60000 })
-  await page.tap('#cacus')
+  // If Lucius already stands on the altar, that first tap offers flame at once (he stirs); otherwise
+  // he walks there and the card asks again.
+  await page.waitForFunction(() => /Tap to offer flame|stirs/.test(document.querySelector('#cacus').innerText), null, { timeout: 60000 })
+  if (!/stirs/.test(await card.innerText())) await page.tap('#cacus')
   await page.waitForFunction(() => /stirs/.test(document.querySelector('#cacus').innerText), null, { timeout: 20000 })
   await page.screenshot({ path: out + '/' + tag + '-2-kindling.png' })
   await page.waitForSelector('#cacus[data-phase="1"]', { timeout: 45000 })
