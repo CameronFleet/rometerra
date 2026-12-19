@@ -172,7 +172,10 @@ exist, no requirement cycles, every `[H…]` line has a FACTS.md key. Places reg
   receives `{ level, s }` and returns a state with `status` ('play' | 'won' | 'lost'), `time`,
   `limit`, `score`, `need`. `info = { goal, touch, keys, fact, source }`. `minigames-ui.js play()`
   hosts registered games (a generic canvas host) as well as the built-in street games.
-- `registerBoss(id, { name, start(ctx) })`; `ctx = { s, view, step, vowModifiers(ctx), onEnd(status) }`;
+- W4's slice games are registered by `quests-view.js` (`registerAll(registerMinigame)` from
+  `slice-games.js`); games with `impl.ui` are played through that module's own `play()`.
+- `registerBoss(id, { name, start(ctx) })`; `lemures` is registered by `quests-view.js` and calls
+  `lemures-view.js startLemures({ vow, vowMods, onWin, onLose })`; `ctx = { s, view, step, vowModifiers(ctx), onEnd(status) }`;
   `start` returns a stop function.
 - `registerPlace(id, { name, x, z })` for quest places that are not world sites. Prefer adding real
   sites to `world.js` (the Go arrow's distance label and the map use sites).
@@ -210,7 +213,7 @@ interiors and during the tutorial.
 The spec §8.3 table (`vows`: Mars 10, Apollo 15, Vesta 25, Carna 25, Juno Sospita 35, Neptune 30,
 Dis Pater 45, Jupiter (minor) **5**, per the M0 model). Level requirements are data
 (`setVowLevel(id, lv)`). Costs 1–6 denarii per vow (Jupiter 1), or an offering from the bag (`libum`,
-`lamp`, `wine`, `oil`). API: `learn(s, id)` (quests teach vows), `blocked(s, id)` → reason or `''`,
+`beans`, `lamp`, `wine`, `oil`, `rattle`). API: `learn(s, id)` (quests teach vows), `blocked(s, id)` → reason or `''`,
 `make(s, id, offering)`, `beginFight(s, t)` → `fight` with `fight.event({ type, t, … })` → `'kept'|'broken'|'none'`,
 `endFight(s, fight)` (kept: +2 Favour), `amends(s, id)`, `favour(s, id)`, `vowModifiers(s, { fight? })`
 → `{ id, damage: { close, reach, missile, fire, night, drain, venom, flood, fear, slow }, accuracy }`.
@@ -221,7 +224,7 @@ lapses, Favour −10, amends owed (one more offering's worth).
 ## Gear tiers (`gear.js`)
 
 Every kit item has a tier (spec mapping; the rest by material) and a requirement: Brawling (Missile
-for missile weapons) at 1/5/10/20/30/40/50; boss uniques 30. Shown in item details (`rating()`) and as
+for missile weapons) at 1/5/10/20/30/40/50; boss uniques 30 (the Lemures set 10, tuned for the slice). Shown in item details (`rating()`) and as
 warnings in Equipment; never blocked. New pieces (Titus's outfitter; also quest rewards via
 `rewards.kit`): Leather cap (T1), Montefortino helmet (T2), Bronze pectorale (T2). The hide jerkin
 already existed. The 3D portrait draws them with the default head/body colours for now.
