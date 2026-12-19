@@ -86,3 +86,10 @@ W1–W5 run in parallel; W6 and W7 start when W2 and W5 land.
 - **No rhythm or timing requirements** on phone puzzles (the Lemuria hotfix). There is a skip after two failed tries of any mini-game or story boss.
 - **OSRS-style quest list and log:** red, yellow or green status, ticked steps, "Next:", ✓/✗ requirements, and a hide toggle. Dev tools at ?dev=1. The Fasti date strip moves away from the online count. Built on main as a follow-up and merged into m2; M2 quests must show their requirements and steps in it.
 - **M2-W11 streets** (parallel): no road clips a building, and buildings face their street. Merged before W8 playtests.
+- **M2-W13 city look** (Cameron, 20:55; Astra leads the models). Starts from W11's branch as soon as W11 lands, because both touch the building code.
+  - Pompeii-style Latin graffiti and dipinti as sparse instanced decals.
+  - Organic density: mixed insula heights, maeniana, lean-tos, awnings, setbacks, alleys.
+  - Roofs: replace the stepped "staircase" supports with tiled pitched roofs (tegulae/imbrices), eaves and brackets.
+  - More building types and variants: domus, insula, taberna rows, workshops, horrea, baths, popinae.
+  - Carved or incised Roman-capital signage.
+  - Must keep 60 fps on phone, quest spots and collisions. Before and after shots.
