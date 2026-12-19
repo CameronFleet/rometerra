@@ -1,0 +1,95 @@
+id,series,name,tier,date,day,recollection,req_quests,req_skills,req_combat,req_dignitas,req_day,award_xp,intro,inquest_xp,dignitas,denarii,min_low,min_typical,boss,unlocks,invented
+TUT,act1,Prologue: First Day (rewritten tutorial),none,5 Jan,5,0,,,,,,Streetwise:150,,Brawling:40;Harvest:20;Oratory:20,0,10,12,15,,Ink and Wax; parma; 2 bread,all numbers (tutorial has no tier)
+1.1,ink,The Morning Call,Tiro,6 Jan,6,0,TUT,,,,,Scribing:400;Oratory:100,,Streetwise:100;Scribing:50,1,20,15,18,,Rex; rent paid,Oratory 100;inquest;denarii;minutes (Scribing 400 is the spec example)
+3.3,hearth,The Birds Will Not Be Hurried,Miles,7 Jan,7,0,1.1,,,,,Pietas:1200;Streetwise:300;Oratory:300,,Streetwise:100;Pietas:100,2,60,20,25,,Pietas; Vow to Jupiter,xp;inquest;denarii;minutes;date moved to 7 Jan by PM
+1.2,ink,Seven Copies,Tiro,7 Jan,7,0,1.1,Scribing:5,,,,Scribing:250;Streetwise:300,,Streetwise:150;Brawling:60,1,20,15,18,,consequence flag tribunes,xp;inquest;denarii;minutes
+RUB,act1,News from the Rubicon (interlude),none,14 Jan,14,0,1.2,,,,,Oratory:100,,,0,0,3,4,,Feud ch. 1; city mood flight,all numbers
+1.3,ink,The Open Door,Miles,17 Jan,17,0,1.2;RUB,Streetwise:8,,,,Scribing:700;Streetwise:600;Oratory:400,,Streetwise:150;Brawling:150;Scribing:100,2,60,25,28,,Aerarium interior; scriba; city mood normal,xp;inquest;denarii;minutes
+3.4,hearth,Nine Black Beans,Miles,9 May,126,1,3.3;1.3,,,,,Pietas:1500;Brawling:800,,Pietas:300;Brawling:150,2,60,22,27,lemures,chief ledger page (dolphin),inquest;denarii;minutes (award is the spec example)
+G,act1,"The grain story (Flavia, Livia, Gaius, Nysa)",Tiro,18 Jan,18,0,1.3,,,,,Oratory:300;Harvest:150,,Oratory:140;Harvest:60;Cooking:40,1,60,15,20,,Bread and Water,award (new: completion award);minutes from section 1.5
+F1,act1,The Feud ch. 1,Tiro,14 Jan,14,0,RUB,,,,,Streetwise:200;Brawling:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F2,act1,The Feud ch. 2,Tiro,20 Jan,20,0,F1;1.3,,,,,Streetwise:200;Scribing:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,Crossroads,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F3,act1,The Feud ch. 3,Tiro,24 Jan,24,0,F2,,,,,Streetwise:200;Brawling:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F4,act1,The Feud ch. 4,Tiro,28 Jan,28,0,F3,,,,,Streetwise:200;Scribing:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F5,act1,The Feud ch. 5,Tiro,5 Feb,34,0,F4,,,,,Streetwise:200;Brawling:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F6,act1,The Feud ch. 6,Tiro,12 Feb,41,0,F5,,,,,Streetwise:200;Scribing:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F7,act1,The Feud ch. 7,Tiro,19 Feb,48,0,F6,,,,,Streetwise:200;Brawling:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,Silver Tongues,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F8,act1,The Feud ch. 8,Tiro,26 Feb,55,0,F7,,,,,Streetwise:200;Scribing:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,Atellan Players,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F9,act1,The Feud ch. 9,Tiro,5 Mar,62,0,F8,,,,,Streetwise:200;Brawling:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F10,act1,The Feud ch. 10,Tiro,12 Mar,69,0,F9,,,,,Streetwise:200;Scribing:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F11,act1,The Feud ch. 11,Tiro,19 Mar,76,0,F10,,,,,Streetwise:200;Brawling:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+F12,act1,The Feud ch. 12,Tiro,26 Mar,83,0,F11,,,,,Streetwise:200;Scribing:150;Oratory:100,,Streetwise:200;Brawling:180;Scribing:60,1,150,10,12,,,award (new chapter-end award);inquest = existing streets.js rates;minutes from section 1.5
+1.4,ink,Letters for Formiae,Miles,25 Jan,25,0,1.3;F1,,,,,Scribing:900;Streetwise:500;Oratory:400;Athletics:200,minor,Oratory:200;Streetwise:100;Brawling:100,2,60,30,38,,,xp;inquest;denarii;minutes
+1.5,ink,The Bearers’ Strike,Miles,10 Feb,39,0,1.3,Oratory:12,,,,Oratory:1500;Streetwise:300,,Oratory:300,2,60,25,32,,litter network,xp;inquest;denarii;minutes
+1.6,ink,The Auction of the Absent,Optio,15 Mar,72,0,1.4,Scribing:20,,,,Scribing:2500;Oratory:1500;Streetwise:1000,good,Oratory:600;Scribing:400,3,150,40,50,,,xp;inquest;denarii;minutes
+1.7,ink,The Doors of Saturn,Centurio,3 Apr,91,0,1.6;6.1,Brawling:20;Scribing:28;Streetwise:25,,,,Scribing:6000;Streetwise:4000;Oratory:2000,great,Scribing:1000;Streetwise:1000;Brawling:500,4,350,70,85,,,inquest;denarii;minutes (award is the spec example)
+1.8,ink,Under Lepidus,Optio,20 Apr,108,0,1.7,,,,,Scribing:2500;Oratory:2000,,Scribing:900,3,150,40,50,,Scriba’s ring; Knot paper; rent starts,xp;inquest;denarii;minutes
+2.1,cross,The Lares of the Corner,Tiro,20 Jan,20,0,F2,,,,18,Oratory:250;Pottery:200,,Pottery:100,1,20,18,22,,,xp;inquest;denarii;minutes
+2.2,cross,The Wardens’ Election,Miles,1 Feb,30,0,2.1,Streetwise:10,,,,Oratory:1000;Streetwise:800,,Streetwise:200;Scribing:100,2,60,28,35,,,xp;inquest;denarii;minutes
+2.3,cross,The Burned Benches,Miles,20 Feb,49,0,2.2,,,,,Scribing:800;Oratory:600;Streetwise:400,minor,Scribing:200,2,60,25,32,,,xp;inquest;denarii;minutes
+2.4,cross,Bovillae,Optio,10 Mar,67,0,2.3,Streetwise:18;Oratory:15,,,,Streetwise:3000;Oratory:2000,,Streetwise:600;Athletics:300,3,150,45,55,,,inquest;denarii;minutes (award is the spec example)
+2.5,cross,The Two Purses,Optio,25 Mar,82,0,2.4,Streetwise:25,,,,Streetwise:2500;Scribing:1500;Oratory:1000,good,Streetwise:800,3,150,45,55,,Knot paper,xp;inquest;denarii;minutes
+2.6,cross,No Colours at Compitalia,Centurio,20 Dec,346,0,2.5,Brawling:30;Streetwise:30,,,,Brawling:4000;Streetwise:4000;Oratory:3000,good,Brawling:1500;Streetwise:1000,4,350,65,80,,Warden’s staff; shrine network,xp;inquest;denarii;minutes
+3.1,hearth,Water for Vesta,Tiro,12 Jan,12,0,TUT,,,,,Pietas:300;Athletics:200,,Athletics:100,1,20,15,20,,Pietas (if Birds skipped),xp;inquest;denarii;minutes
+3.2,hearth,Mola Salsa,Tiro,15 Feb,44,0,3.1,Harvest:5;Cooking:5,,,,Pietas:250;Harvest:150;Cooking:150,,Harvest:100;Cooking:100,1,20,18,22,,,xp;inquest;denarii;minutes
+3.5,hearth,The Hawthorn Window,Optio,1 Jun,149,0,3.4,Medicine:10,,,,Pietas:2000;Medicine:1500;Missile:1000,good,Medicine:300;Missile:500;Brawling:300,3,150,45,55,strix,Vow to Carna,xp;inquest;denarii;minutes
+3.6,hearth,The Sibyl’s Leaves,Optio,5 Apr,93,0,3.5,Scribing:20,,,,Scribing:3000;Pietas:1000;Oratory:500,,Scribing:600,3,150,40,50,,,xp;inquest;denarii;minutes
+3.7,hearth,Vestalia,Centurio,9 Jun,157,0,3.6,Athletics:20;Streetwise:22,,,,Streetwise:4000;Athletics:3000;Pietas:3000,good,Athletics:1000;Streetwise:1000,4,350,60,75,,,xp;inquest;denarii;minutes
+3.8,hearth,The Fire That Must Not Fail,Centurio,20 Jun,168,0,3.7;3.2,Medicine:18;Streetwise:25;Scribing:25,,,,Scribing:4000;Pietas:3000;Medicine:2000;Streetwise:2000,great,Medicine:1000;Streetwise:1000,4,350,65,80,,Vow to Vesta; Knot paper,xp;inquest;denarii;minutes
+4.1,bread,The Long Queue,Tiro,25 Jan,25,0,G;S1,,,,,Scribing:300;Oratory:200,,Scribing:100,1,20,18,22,,,xp;inquest;denarii;minutes
+4.2,bread,Down to Ostia,Miles,10 Feb,39,0,4.1,Harvest:10,,,,Harvest:800;Streetwise:600;Athletics:400,,Harvest:300,2,60,25,32,,barge; Ostia,xp;inquest;denarii;minutes
+4.3,bread,Ships That Never Sailed,Optio,20 Mar,77,0,4.2,Streetwise:20;Athletics:15,,,,Streetwise:2500;Athletics:1500;Scribing:1000,good,Streetwise:700,3,150,45,55,,Knot paper,xp;inquest;denarii;minutes
+4.4,bread,When the Tiber Rises,Optio,15 Apr,103,0,4.3,Harvest:15,,,,Harvest:2000;Athletics:1500;Medicine:1000,,Harvest:500;Athletics:500,3,150,40,50,,Flood event,xp;inquest;denarii;minutes
+4.5,bread,Cloacina,Centurio,20 May,137,0,4.4,Pietas:20,,,,Pietas:3000;Harvest:2000;Streetwise:3000;Brawling:2000,good,Harvest:500;Pietas:500,4,350,50,65,,,xp;inquest;denarii;minutes
+4.6,bread,Cloacina’s Deep (Raid 1 first clear),Centurio,25 May,142,0,4.5,Athletics:20;Pietas:20,35,,,Brawling:4000;Streetwise:2000;Athletics:2000;Pietas:2000;Missile:1000,,Brawling:2500;Missile:500,4,350,50,65,raid1,,"tier (Centurio, so the series totals 20 Dignitas);xp;inquest;denarii;minutes"
+4.7,bread,Bread on the Kalends,Optio,1 Jun,149,0,4.6,,,,,Oratory:3000;Cooking:1500,,Oratory:500,3,150,40,50,,,xp;inquest;denarii;minutes
+5.1,sand,The Wooden Sword,Tiro,1 Feb,30,0,F1,Brawling:15,,,,Brawling:300;Missile:200,,Brawling:200,1,20,18,22,,Ludus,xp;inquest;denarii;minutes
+5.2,sand,Caesar’s Gladiators,Miles,5 Feb,34,0,5.1,Streetwise:12,,,,Streetwise:800;Brawling:600;Oratory:400,,Streetwise:200,2,60,28,35,,,xp;inquest;denarii;minutes
+5.3,sand,The Road to Capua,Optio,5 Mar,62,0,5.2,Scribing:18,,,,Scribing:2000;Athletics:1000;Oratory:1000;Streetwise:1000,good,Brawling:500;Athletics:300,3,150,45,55,,Knot paper,xp;inquest;denarii;minutes
+5.4,sand,Munus for a Dead Man,Optio,25 Mar,82,0,5.3,Brawling:25,,,,Brawling:3000;Scribing:1500,,Brawling:1500,3,150,40,50,,,xp;inquest;denarii;minutes
+5.5,sand,The Capuan,Centurio,20 Apr,108,0,5.4,Brawling:30;Missile:15,,,,Brawling:6000;Missile:3000;Athletics:2000,great,Brawling:2000;Missile:500,4,350,55,70,capuan,,xp;inquest;denarii;minutes
+5.6,sand,The Rudis,Optio,1 May,118,0,5.5,Oratory:25,,,,Oratory:3000;Scribing:1500,,Oratory:500,3,150,40,50,,wooden sword cosmetic,xp;inquest;denarii;minutes
+6.1,road,The Muster Line (exists),Miles,16 Jan,16,0,RUB,,,,,Brawling:1000;Missile:500;Athletics:300,,Brawling:100,2,60,10,15,,drill phalerae,award (new);minutes (the drill itself is 3-5 min)
+6.2,road,Ride to Corfinium,Optio,21 Feb,50,0,6.1,Brawling:12;Streetwise:12,,,,Streetwise:2000;Athletics:1500;Scribing:1500,good,Streetwise:600;Athletics:300,3,150,45,55,,,xp;inquest;denarii;minutes
+6.3,road,The Second Line,Optio,1 Mar,58,0,6.2,Brawling:18,,,,Brawling:2500;Missile:2000,,Brawling:600;Missile:600,3,150,40,45,,,xp;inquest;denarii;minutes
+6.4,road,Brundisium,Centurio,17 Mar,74,0,6.3,Athletics:20;Streetwise:22,,,,Streetwise:4000;Athletics:3000;Missile:2000;Oratory:2000,good,Athletics:1000;Streetwise:800,4,350,60,70,,Knot paper,xp;inquest;denarii;minutes
+6.5,road,Formiae,Optio,28 Mar,85,0,6.4,Oratory:20,,,,Oratory:3000;Scribing:1500,,Oratory:400,3,150,25,35,,,xp;inquest;denarii;minutes
+6.6,road,The Mullets of Massilia,Centurio,1 Sep,238,0,6.5,Missile:25,,,,Missile:4000;Brawling:4000;Oratory:2000,great,Missile:1500,4,350,60,75,,,xp;inquest;denarii;minutes
+7.1,silver,Bite the Coin,Tiro,15 Feb,44,0,F7,Streetwise:20,,,,Metalwork:300;Streetwise:200,,Metalwork:100,1,20,18,22,,coin testing,xp;inquest;denarii;minutes
+7.2,silver,The Mould,Miles,1 Mar,58,0,7.1,Metalwork:5,,,,Metalwork:1000;Streetwise:800,,Metalwork:300,2,60,28,35,,,xp;inquest;denarii;minutes
+7.3,silver,Inside Moneta,Optio,20 Mar,77,0,7.2,Streetwise:25;Oratory:18,,,,Streetwise:2500;Oratory:1500;Scribing:1000,good,Streetwise:800,3,150,50,60,,,xp;inquest;denarii;minutes
+7.4,silver,The Elephant,Centurio,22 Apr,110,0,7.3,Streetwise:30;Metalwork:15,,,89,Streetwise:5000;Metalwork:3000;Scribing:2000;Athletics:1000,great,Streetwise:1500;Athletics:500,4,350,70,85,,,xp;inquest;denarii;minutes
+7.5,silver,A Clean Weight,Optio,5 May,122,0,7.4,Scribing:25,,,,Scribing:2500;Oratory:2000,,Scribing:500,3,150,40,50,,Moneta ring; Knot paper,xp;inquest;denarii;minutes
+8.1,dead,The Sibyl of Tibur,Miles,10 May,127,0,count:ink:3,Pietas:15,,,,Scribing:800;Pietas:1000,,Scribing:200,2,60,28,35,,Tibur,xp;inquest;denarii;minutes
+8.2,dead,The Golden Bough,Optio,20 May,137,0,8.1,Brawling:25,,,,Brawling:2500;Pietas:1000;Oratory:1000,good,Brawling:1000,3,150,45,55,grove,,xp;inquest;denarii;minutes
+8.3,dead,Lots at Praeneste,Miles,1 Jun,149,0,8.1,,,,,Pietas:1000;Scribing:800,,Scribing:200,2,60,25,30,,,xp;inquest;denarii;minutes
+8.4,dead,The Tunnels of Veii,Optio,15 Jun,163,0,8.2,Athletics:25,,,,Athletics:2000;Streetwise:1500;Brawling:1000,,Athletics:500;Brawling:500,3,150,45,55,,,xp;inquest;denarii;minutes
+8.5,dead,The Serpent of Lanuvium,Centurio,1 Qui,178,0,8.4;8.3,Pietas:25;Medicine:15,,,,Pietas:4000;Brawling:4000;Missile:2000;Medicine:1000,great,Brawling:2000;Pietas:500,4,350,60,75,serpent,,xp;inquest;denarii;minutes
+8.6,dead,Arruns,Centurio,20 Qui,197,0,8.5,Pottery:10,,,,Brawling:4000;Pietas:3000;Scribing:2000;Streetwise:2000,great,Brawling:2000;Pottery:300,4,350,65,80,tuchulcha,Knot paper,xp;inquest;denarii;minutes
+8.7,dead,The Hundred Mouths (Raid 2 first clear),Legatus,10 Sex,218,0,8.6,Pietas:30;Scribing:30,45,,,Pietas:8000;Brawling:8000;Scribing:6000;Missile:4000;Oratory:4000,great;great,Brawling:3000;Pietas:2000,5,800,60,75,raid2,,xp;inquest;denarii;minutes
+9.1,ledger,Aquila’s Hand,Optio,15 Jun,163,0,1.8;four-series,Scribing:45;Streetwise:45;Oratory:40;Brawling:40,,100,,Scribing:4000;Streetwise:1000,,Scribing:1000,3,150,45,55,,,xp;inquest;denarii;minutes (requirements are the spec’s)
+9.2,ledger,The Board,Centurio,1 Qui,178,0,9.1,,,,,Scribing:8000;Streetwise:4000;Oratory:3000,great,Scribing:2000,4,350,60,70,,,xp;inquest;denarii;minutes
+9.3,ledger,The Salutatio of Wolves,Centurio,15 Qui,192,0,9.2,,,,,Oratory:6000;Streetwise:6000;Scribing:3000,,Streetwise:2000,4,350,55,65,,,xp;inquest;denarii;minutes
+9.4,ledger,Among the Dead,Centurio,1 Sex,209,0,9.3,,,,,Pietas:5000;Brawling:5000;Oratory:3000,,Brawling:2000;Pietas:1000,4,350,55,65,lemures2,,xp;inquest;denarii;minutes
+9.5,ledger,The Second Copy,Optio,1 Oct,267,0,9.4,,,,,Athletics:2000;Medicine:1500;Streetwise:1500,,Athletics:1000,3,150,45,55,,,xp;inquest;denarii;minutes
+9.6,ledger,Clemency,Centurio,1 Nov,298,0,9.5,,,,,Oratory:10000;Scribing:4000,great,Oratory:2000,4,350,55,70,,,xp;inquest;denarii;minutes
+9.7,ledger,The Latin Festival,Legatus,15 Nov,312,0,9.6,,,,,Brawling:12000;Athletics:8000;Missile:6000;Streetwise:4000,great;great,Brawling:4000;Athletics:2000,5,800,80,100,knife,,xp;inquest;denarii;minutes
+9.8,ledger,What the Ledger Is For,Legatus,1 Dec,327,0,9.7,,,,,Oratory:12000;Scribing:10000;Streetwise:8000,,Oratory:1000,5,800,50,70,,,"split (spec: 30,000 split by ending);inquest;denarii;minutes"
+A1,atellan,Four Masks,Tiro,10 Mar,67,0,F8,,,,,Oratory:300;Streetwise:200,,Oratory:100,1,20,18,22,,,xp;inquest;denarii;minutes
+A2,atellan,The Aedile’s Pencil,Miles,15 Mar,72,0,A1,Scribing:15,,,,Scribing:1000;Oratory:800,,Scribing:200,2,60,25,30,,,xp;inquest;denarii;minutes
+A3,atellan,Opening Night,Miles,20 Mar,77,0,A2,,,,,Oratory:1200;Athletics:600,,Oratory:300,2,60,25,30,,,xp;inquest;denarii;minutes
+A4,atellan,Bucco Rides Again,Optio,1 Apr,89,0,A3,Oratory:25,,,,Oratory:3000;Streetwise:1500,good,Oratory:400,3,150,35,40,,actor’s mask; theatre shortcut,xp;inquest;denarii;minutes
+S1,stand,Uncle on the Roll (exists),Tiro,22 Jan,22,0,G,,,,,Oratory:300;Scribing:200,,Oratory:50,1,20,15,20,,,xp;inquest;denarii;minutes
+S2,stand,"Fireproof, Mostly (exists)",Tiro,30 Jan,30,0,TUT,,,,,Oratory:250;Streetwise:250,,Oratory:50,1,20,15,20,,,xp;inquest;denarii;minutes
+S3,stand,A Quorum of Cushions (exists),Tiro,3 Feb,32,0,TUT,,,,,Oratory:400,,Oratory:50,1,20,15,20,,,xp;inquest;denarii;minutes
+S4,stand,Two and a Half Feet,Miles,15 Feb,44,0,TUT,Scribing:12,,,,Scribing:1000;Oratory:800,,Scribing:200,2,60,22,27,,,xp;inquest;denarii;minutes
+S5,stand,The Eel’s Inheritance,Miles,20 Feb,49,0,TUT,Streetwise:12,,,,Streetwise:800;Athletics:600;Harvest:400,,Harvest:200,2,60,22,27,,,xp;inquest;denarii;minutes
+S6,stand,The Lake of Curtius,Miles,1 Mar,58,0,TUT,Pietas:10,,,,Pietas:900;Streetwise:900,,Pietas:200,2,60,22,27,,,xp;inquest;denarii;minutes
+S7,stand,The Goose That Got Away,Tiro,10 Mar,67,0,TUT,,,,,Athletics:300;Pietas:200,,Athletics:100,1,20,15,20,,,xp;inquest;denarii;minutes
+S8,stand,One Percent a Month,Optio,20 Mar,77,0,1.6,Oratory:25,,,,Oratory:3000;Scribing:1500,,Oratory:500,3,150,35,40,,,xp;inquest;denarii;minutes
+S9,stand,Seven Seals,Optio,1 Apr,89,0,TUT,Scribing:25,,,,Scribing:3000;Streetwise:1500,,Scribing:500,3,150,35,40,,,xp;inquest;denarii;minutes
+S10,stand,The Cloakroom,Tiro,5 Apr,93,0,TUT,,,,,Streetwise:400,,Streetwise:50,1,20,15,20,,,xp;inquest;denarii;minutes
+S11,stand,Red and White,Miles,10 Apr,98,0,F6,,,,,Athletics:1000;Oratory:800,,Athletics:200,2,60,22,27,,,xp;inquest;denarii;minutes
+S12,stand,A Dream on the Island,Miles,15 Apr,103,0,TUT,Medicine:10,,,,Medicine:1000;Pietas:800,,Medicine:200,2,60,22,27,,,xp;inquest;denarii;minutes
+S13,stand,The Birds of Casinum,Miles,1 May,118,0,TUT,Athletics:12,,,,Athletics:900;Harvest:900,,Athletics:200,2,60,22,27,,,xp;inquest;denarii;minutes
+S14,stand,The Axe at the Door,Miles,10 May,127,0,TUT,Streetwise:15,,,,Streetwise:1000;Pietas:800,,Streetwise:200,2,60,22,27,,,xp;inquest;denarii;minutes
