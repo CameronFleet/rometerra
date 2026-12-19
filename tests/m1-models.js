@@ -191,7 +191,7 @@ const places = [
   ['city-stall', -88, -43.5, 5, 3.5, 6],
   ['city-fuller', 591, -231, 9, 6, 9],
   ['city-shrine', 629, -219, 5, 4, 6],
-  ['city-shutters', null, null, 6, 3.5, 8],
+  ['city-shutters', null, null, 2, 6, 11],
 ]
 async function city2(browser, size) {
   for (const [name, tx, tz, dx, dy, dz] of places.filter((q) => !process.env.PLACE || q[0].includes(process.env.PLACE))) {
@@ -206,7 +206,7 @@ async function city2(browser, size) {
         const m = cityMood(base())
         const shut = shops.map((q, i) => ({ q, i })).filter(({ q, i }) => q.item && !stallOpen(m, i))
         shut.sort((a, b) => Math.hypot(a.q.x, a.q.z) - Math.hypot(b.q.x, b.q.z))
-        const q = shut[0].q
+        const q = shut[1].q
         return [q.x, q.z + q.d / 2]
       })()
     }
@@ -228,6 +228,12 @@ async function city2(browser, size) {
         const g = elevation(x, z)
         cam.position.set(x + dx, g + dy, z + dz)
         cam.lookAt(x, g + 1.1, z)
+        // The city in flight, drawn directly (the seeded flag does not survive the new-game opening): shutters
+        // and the mood extras on, and the extras kept on (ink-view.js re-applies duty every frame).
+        const { moods } = await import('./city-mood.js')
+        v.mood(moods.flight)
+        for (const id of ['gellia', 'levy', 'levy-gate', 'looter', 'knot', 'mettius']) v.showActor(id, true)
+        v.showActor = () => {}
         const render = R.render.bind(R)
         R.render = (sc, c) => render(sc, sc === v.scene ? cam : c)
       },
