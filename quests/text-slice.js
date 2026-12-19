@@ -267,7 +267,7 @@ export const text = {
       copyHelp: 'Trace each stroke before the wax cools. Copy what is there, not what should be.',
       copyCold: 'The wax has gone hard. Warm the tablet over the brazier and take the line again.',
       copyNotice: [
-        ['narrator', 'The last line was in another hand. Rounder. The tail of the R went down and back, like a man flicking ink off a pen.'],
+        ['narrator', 'The last line was in another hand. Rounder. The V had a little hook at its foot, like a man flicking ink off a pen.'],
         ['lucius', 'Who wrote the last line?'],
         ['aquila', 'The clerk who checked the weights. Why?'],
         ['lucius', 'No reason.'],
@@ -753,7 +753,7 @@ export const text = {
         'Agreed and sealed, as before.',
       ],
       hands: [0, 0, 0, 0, 1],
-      note: 'The last line is in a second hand: round letters, the tail of the R flicked down and back.',
+      note: 'The last line is in a second hand: round letters, and the V of CONVENIT hooked at its foot, like ink flicked off a pen.',
     },
     decree: {
       title: 'The last decree (copy)',
