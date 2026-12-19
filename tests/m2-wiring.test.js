@@ -396,3 +396,12 @@ test('1.7 runs on W5’s hide and count: W6’s fallback data is adapted, the co
     assert.equal(branch === 'found', doorsUnsafe.includes(id), id)
   }
 })
+
+test('the quest log lists 1.4’s Feud gate and 1.7’s gates from requires', async () => {
+  const { requirements } = await import('../quest-status.js')
+  const s = fresh()
+  const f = requirements(s, registry.formiae).find((r) => r.kind === 'feud')
+  assert.ok(f && !f.ok && /The Feud, chapter 1/.test(f.text))
+  const d = requirements(s, registry.doors).map((r) => r.kind + ':' + (r.id || ''))
+  assert.deepEqual(d, ['quest:auction', 'quest:muster', 'skill:Brawling', 'skill:Scribing', 'skill:Streetwise'])
+})
