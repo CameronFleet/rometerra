@@ -30,13 +30,14 @@ for (const [key, id] of Object.entries(paperIds)) {
   })
 }
 
-// ---- Flavia's warnings (15–17 Jan): four doors across the emptying city (F3 fix round).
+// ---- Flavia's warnings (15–17 Jan): five doors across the emptying city (F3 fix round).
 // Open ground checked by tests/ink.test.js (walkable, routed from Flavia's office).
 export const warningPlaces = {
   'house-sacra': { name: 'House on the Sacred Way', x: 70, z: -30 },
   'house-palatine': { name: 'House on the Palatine', x: 30, z: 120 },
   'house-carinae': { name: 'Great house in the Carinae', x: 150, z: -20 },
   'house-subura': { name: 'Insula in the Subura', x: 118, z: -78 },
+  'house-quirinal': { name: 'Shut house on the Quirinal', x: 20, z: -250 },
 }
 for (const [id, spec] of Object.entries(warningPlaces)) registerPlace(id, { radius: 1.5, ...spec })
 
@@ -226,6 +227,8 @@ export const quests = [
       { id: 'carinae', type: 'scene', npc: 'house-carinae', hint: W.warnings.hints.carinae, lines: lines(W.warnings.carinae), xp: { Streetwise: 40 } },
       { id: 'to-subura', type: 'reach', at: 'house-subura', hint: W.warnings.hints.subura },
       { id: 'subura', type: 'scene', npc: 'house-subura', hint: W.warnings.hints.subura, lines: lines(W.warnings.subura), xp: { Streetwise: 40 } },
+      { id: 'to-quirinal', type: 'reach', at: 'house-quirinal', hint: W.warnings.hints.quirinal },
+      { id: 'quirinal', type: 'scene', npc: 'house-quirinal', hint: W.warnings.hints.quirinal, lines: lines(W.warnings.quirinal), xp: { Streetwise: 40 } },
       { id: 'aquila', type: 'talk', npc: 'hilarus', hint: W.warnings.hints.aquila, lines: lines(W.warnings.aquila) },
     ],
     rewards: { xp: { Streetwise: 200 }, gold: 2 },

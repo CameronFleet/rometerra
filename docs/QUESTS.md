@@ -324,8 +324,8 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
   `warnings`): Flavia's eight addresses and seven warnings, walked through the emptied city (mood `flight` the whole
   way): a house on the Sacred Way with its lamps lit, a senator's wife on the Palatine who will not leave (a choice:
   leave it or read it to her), a steward packing a great house in the Carinae, a looted insula in the Subura (the
-  `looter` extra stands by it), and the eighth address, Aquila's door, where Hilarus passes on the summons for the
-  night of 18 Jan. Places `house-sacra`, `house-palatine`, `house-carinae`, `house-subura` (`warningPlaces`). Lines
+  `looter` extra stands by it), a shut house on the Quirinal kept by its old porter, and the eighth address, Aquila's door, where Hilarus passes on the summons for the
+  night of 18 Jan. Places `house-sacra`, `house-palatine`, `house-carinae`, `house-subura`, `house-quirinal` (`warningPlaces`). Lines
   in `text.wiring.warnings`.
 - **Chaining**: when a story quest finishes and nothing else is followed, the next best quest is started and
   followed at once (before the completion cards), so the strip, Go, its tooltip and the resume card never fall back

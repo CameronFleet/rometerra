@@ -174,6 +174,11 @@ export const cast = {
     who: 'Steward of a great house in the Carinae, packing it into carts by torchlight.',
     voice: 'Harassed, precise, keeps an inventory in his head and recites it.',
   },
+  oldporter: {
+    name: 'Dama',
+    who: 'Porter of a shut house on the Quirinal. His master left at dawn; the key hangs round his neck.',
+    voice: 'Slow, loyal, quietly scornful of anyone who runs.',
+  },
   looter: { name: 'a looter', who: 'Opportunists in the emptied streets.', voice: 'Furtive.' },
   narrator: { name: '', who: 'Lucius’s own voice on the page.', voice: 'Older Lucius: plain, exact.' },
 }
@@ -973,13 +978,14 @@ text.wiring = {
       palatine: 'Warning 2 · a house on the Palatine',
       carinae: 'Warning 3 · a great house in the Carinae',
       subura: 'Warning 4 · an insula in the Subura',
+      quirinal: 'Warning 5 · a shut house on the Quirinal',
       aquila: 'The eighth address · Aquila’s door',
     },
     brief: [
       ['flavia', 'Eight addresses. Seven warnings. The eighth is Aquila’s, and it isn’t a warning.'],
       ['lucius', 'What do the warnings say?'],
       ['flavia', 'That the consuls are going and the writers would like their friends to go first. Not in those words. I charge by the word.'],
-      ['flavia', 'Four you take on foot. Three I gave the boy, who is faster and less honest. Knock. Wait. If nobody answers, push it under.'],
+      ['flavia', 'Five you take on foot. Two I gave the boy, who is faster and less honest. Knock. Wait. If nobody answers, push it under.'],
     ],
     sacra: [
       ['narrator', 'The door was on the latch. Inside, every lamp was lit, and nobody was there to need them.'],
@@ -1013,15 +1019,21 @@ text.wiring = {
       ['lucius', 'Who did you ask?'],
       ['looter', 'The door.'],
     ],
+    quirinal: [
+      ['narrator', 'On the Quirinal an old porter sat on the step of a shut house, with the key on a string round his neck.'],
+      ['oldporter', 'The master left at dawn for Capua. He said to give any letters to Pompey. I said, which way is Pompey? He said, away.'],
+      ['lucius', 'Then I will leave it with you.'],
+      ['oldporter', 'Leave it. I have eleven already. When he comes back I shall read them to him in order, and he will wish he had stayed.'],
+    ],
     aquila: [
       ['doorman', 'The master is not at home. He sleeps at the treasury now. He says the shelves need company.'],
       ['lucius', 'Flavia sent this. It isn’t a warning.'],
       ['doorman', 'Then it is the only letter this week that isn’t.'],
       ['doorman', 'He left word for you. The night after next, at the Temple of Saturn. Bring a lamp. Bring two.'],
     ],
-    close: 'Seven warnings: one to a lamp, one to a lady, one to a steward, one to a looter. The boy took the other three and came back with one.',
+    close: 'Seven warnings: one to a lamp, one to a lady, one to a steward, one to a looter, one to a porter who had eleven. The boy took the other two and came back with one.',
     commentarii:
-      'The middle of January. Flavia had eight addresses and seven warnings. I found a house with its lamps lit and nobody home, a senator’s wife who would not leave, a steward packing fish, and a door off its hinges. The eighth address was Aquila’s. He had stopped going home.',
+      'The middle of January. Flavia had eight addresses and seven warnings. I found a house with its lamps lit and nobody home, a senator’s wife who would not leave, a steward packing fish, a door off its hinges and a porter keeping letters for a master who had gone. The eighth address was Aquila’s. He had stopped going home.',
   },
   idle: {
     hilarus: 'The master is at home to callers at dawn. It is not dawn. I am not a caller.',

@@ -287,6 +287,51 @@ try {
     await p5.screenshot({ path: out + '23-litter-arrived-' + tag + '.png', scale: 'css' })
     await p5.close()
   }
+  // 8. The fight on the steps takes input, at desktop size with the mouse: Duck the
+  // wind-up, Strike while Ursus is open, until he gives up the steps.
+  {
+    const p6 = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    p6.on('pageerror', (e) => errors.push(e.message))
+    await p6.goto(url)
+    await p6.click('#begin')
+    await p6.waitForTimeout(400)
+    await p6.evaluate((k) => {
+      const s = JSON.parse(localStorage.getItem(k))
+      delete s.intro
+      s.graduate = true
+      for (const id of ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings']) s.quests[id] = { at: 99, done: true }
+      s.unlocks = ['feud', 'pietas']
+      s.flags = { 'rubicon-news': true, gang: 'brawling' }
+      s.calendar = 17
+      s.quests['open-door'] = { at: 7, flags: { crew: 'brawling' } }
+      s.focus = 'q:open-door'
+      s.xp.Brawling = 2000
+      localStorage.setItem(k, JSON.stringify(s))
+      Storage.prototype.setItem = () => {}
+    }, saveKey)
+    await p6.reload()
+    await p6.click('#begin')
+    await p6.waitForTimeout(500)
+    await p6.click('#advance')
+    await p6.waitForSelector('#inkFight .fight', { timeout: 60000 })
+    let ducked = 0,
+      windup = false
+    for (let i = 0; i < 400 && (await p6.locator('#inkFight .fight').count()); i++) {
+      const phase = await p6.locator('#inkFight article').getAttribute('data-phase').catch(() => null)
+      if (phase === 'windup' && !windup) {
+        windup = true
+        await p6.screenshot({ path: out + '24-fight-windup-desktop.png', scale: 'css' })
+      }
+      if (phase === 'windup') ducked++
+      await p6.click('#inkFight [data-ink="' + (phase === 'windup' ? 'duck' : 'strike') + '"]').catch(() => {})
+      await p6.waitForTimeout(90)
+    }
+    assert.ok(ducked > 0, 'Ursus wound up at least once')
+    await p6.waitForSelector('#inkFight [data-ink="next"], #inkFight [data-ink="won"]', { timeout: 10000 })
+    assert.match(await p6.locator('#inkFight').textContent(), /temper|All right/)
+    await p6.screenshot({ path: out + '25-fight-won-desktop.png', scale: 'css' })
+    await p6.close()
+  }
   assert.deepEqual(errors, [])
   console.log('M1 opening playtest passed')
 } finally {

@@ -214,7 +214,7 @@ test('Aquila pays the two sesterces for the clean copy (8 asses)', () => {
   assert.equal(money(s) - before, 8 + 20 * 16, 'two sesterces plus the quest’s 20 d')
 })
 
-test('the warnings beat: four doors across the emptying city, all open and routed from Flavia', () => {
+test('the warnings beat: five doors across the emptying city, all open and routed from Flavia', () => {
   const q = registry.warnings
   assert.equal(q.series, 'act1')
   assert.equal(q.tier, 'none')
@@ -231,7 +231,7 @@ test('the warnings beat: four doors across the emptying city, all open and route
     walked += r.reduce((d, pt, i) => d + (i ? Math.hypot(pt.x - r[i - 1].x, pt.z - r[i - 1].z) : 0), 0)
     from = to
   }
-  assert.ok(walked > 400 && walked < 1200, 'a walk across the city: ' + Math.round(walked) + ' m')
+  assert.ok(walked > 600 && walked < 1500, 'a walk across the city: ' + Math.round(walked) + ' m')
   // Every door speaks (a scene right after each reach), and the Palatine door asks Lucius to choose.
   for (const [i, st] of q.steps.entries()) if (st.type === 'reach') assert.equal(q.steps[i + 1].npc, st.at)
   assert.equal(q.steps.find((st) => st.id === 'vettia').options.length, 2)
