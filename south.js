@@ -42,10 +42,10 @@ function jar({ cyl, rock, brick, dark, trim }, x, y, z, clay = brick) {
 }
 
 // The cattle dealers' emblem, Diana's hind and the posting-house horses.
-function beast({ box, rock, cyl, dark, gold }, x, y, z, coat, kind) {
-  const horse = kind === 'horse'
+function beast({ box, rock, cyl, dark, gold, yardHorse }, x, y, z, coat, kind) {
+  if (kind === 'horse') return yardHorse(x, y, z, coat)
   const bull = kind === 'bull'
-  const h = horse ? 1.65 : 1.3
+  const h = 1.3
   rock(x, y + h, z, 1.35, bull ? .83 : .64, .56, coat)
   for (const s of sides) {
     for (const t of sides) {
@@ -60,7 +60,6 @@ function beast({ box, rock, cyl, dark, gold }, x, y, z, coat, kind) {
   rock(x + 1.53, head, z, .56, .37, .34, coat, -.45)
   rock(x + 1.91, head - .2, z, .22, .22, .29, dark)
   rock(x - 1.31, y + h - .36, z, .14, .72, .14, dark, -.24)
-  if (horse) box(x, y + h + .34, z, 1.1, .68, 1.16, 0x983728)
 }
 
 function market(k) {
@@ -278,7 +277,7 @@ function stables(k) {
     box(x, 3.87, 4.6, 2.2, .24, .31, wood, x === 15 ? .7 : -.7)
   }
   for (const x of [0, 6, 12]) {
-    beast(k, x, 0, 2.2, x === 6 ? ivory : wood, 'horse')
+    beast(k, x, 0, 2.2, ['chestnut', 'grey', 'bay'][x / 6], 'horse')
     box(x, .56, 5, 4.6, 1.12, 1.4, trim)
     box(x, 1.13, 5, 4.2, .06, 1, bronze)
   }

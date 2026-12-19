@@ -125,3 +125,61 @@ Line numbers refer to the edited worktree. Measurements are in local model units
 `tests/model-fixes.test.js` exercises the builders, gait order, wheel projection, planted soles, turning, idle, running, combat and translated projectile targets. The Node path in `art.js:104–107` skips canvas textures. Tests inspect the actual ankle, knee, grip, sole and weapon geometry. The software projections omit terrain displacement, WebGL lighting and camera cutaways.
 
 Against the original geometry, the Circus adds 240 triangles and the Palatine adds 24. The Solarium adds one four-sided cap. Each visible mule team saves 76 triangles. Each ox team or handcart adds 12. Traffic has 46 possible pools, up from 42, with four additional near animal poses. The buildings and drill add no draw calls. Round two adds no pools or per-vehicle triangles. Paired bearers store a second figure in each of three static geometries. The PM measured 5–6 ms median CPU frame time on the first-pass iPhone road tour. Round two device timing and in-game renders remain unverified.
+
+## Horses (M2-W9)
+
+**FIXED** in `horse-model.js:36–216`, `art.js:93–102,556` and `south.js:45–46,280`. The film's boxes, the Appian yard and the old Circus teams now share one horse. The withers stand at 1.51 m, the croup at 1.48 m. Tapered sections form the chest, arched neck, jaw, muzzle and jointed legs. The saddled horse uses 998 triangles near and 226 far. The cart horse trades the fringed cloth and four horns for a breast collar and traces at 900 and 222. Counts exclude rider and vehicle.
+
+**FIXED** in `animation.js:25–32`, `horse-model.js:9–34` and `arrival-film.js:65–66,89–94,110–115`. The old bob lifted every foot. Carts walk 1.28 m per cycle, swinging left hind, left fore, right hind, right fore. The cavalry and courier trot 3.2 m per cycle with suspension between diagonals. Each gait blends eight poses by road distance. The supporting hoof retreats by the distance travelled. The courier stands on arrival.
+
+**FIXED** in `aerarium-view.js:88–100,140–141` and `arrival-film-view.js:17–20,36–47,109–123,140–171`. The rider's thighs spread over the 1.54 m seat and the shins hang clear. Paired shafts meet the traces. The film switches detail beyond 41 m. Of 33 horse pools, two draw in the march or exodus and one in the news, at most one extra call per frame. Static horses stay in the lot batch.
+
+`tests/horse-model.test.js` checks budgets, soles, gait order, hocks, travel and rider fit. All 7,350 horse placements sampled at 60 Hz retained their original X, Z and yaw. Across 1,875 interpolated contacts on straight stretches, sole centres moved less than 0.001 mm during support in the CPU projection. Software projections cover the poses, tack, rider and stable. WebGL and device timings remain unverified.
+
+# M2 model review (M2-W9)
+
+### Lucius's tier-3 kit
+
+**FIXED** in `art.js:961–983,1054–1067,1373,3518–3522`. The horizontal hoops read as plate armour. A continuous grey shirt reaches the upper thigh. Staggered facets suggest rings, with doubled shoulders and a bronze fastening across the chest. The loot shirt uses fewer facets.
+
+**FIXED** in `art.js:1319–1335,3523–3529`. The Coolus knob floated above the bowl, the cheek pieces flared out in front and the loot cheeks sank into the base. The socket enters the crown and both sets of cheek pieces follow the jaw.
+
+**FIXED** in `art.js:831–842,853–876,1418–1429,1585–1596,3441–3455`. The pilum's collar hid its shank in the baked pose. A slim iron shank runs from a pinned wood block to a small pyramid. The point stays at local Z 2.295. The gladius and pugio had stepped edges and skewed tips. Both blades taper around a central ridge. The empty sheath hangs close to the right hip, clear of the heel. Weapon loot rests on the plinth.
+
+**FIXED** in `art.js:891–931,1525–1537,1591–1596`. The scutum had stair-stepped ends and the pickets carried flat discs. Curved strips share a continuous oval rim around a raised spina and boss. The static hero holds the shield forward. Pickets use eight strips to Lucius's twelve.
+
+### Aerarium and Legio XIII
+
+**FIXED** in `aerarium-view.js:60–68,249–327,528–542,913–914`. The side vaults crossed the aisle and hid the roof in the far-bay shot. Each stops at its jamb. The main barrel runs from door to end wall, with the stone courses unrolled around the curve. The paving meets at one edge. The threshold clears the sandals and both door leaves swing inward from the inner jambs.
+
+**FIXED** in `aerarium-view.js:330–454,488–518`. Racks crossed their contents, scrolls overlapped, bars floated apart and the three-layer limit lost silver. Shelves follow the walls, rolls lie across the boards and tapered bars stack at their actual height. Bay three now contains 45 plus 12 gold bars, 90 silver and 24 sacks. Separated the overlapping piles, seated the chest, jars and flames, supported the oil bench, hung both scale pans and cut the grate to the drain.
+
+**FIXED** in `art.js:1057–1065,1511–1537` and `aerarium-view.js:88–141,163–170,553`. The levy had a short breastplate, a hovering spear and a cloak above the shoulders. The shirt extends below the belt, the cloak meets the shoulders and the spear reaches the ground. Carriers no longer wield a spear through their loads. The centurion's crest clears the skull. The standard's finial and cloth meet the staff and crossbar.
+
+### Velabrum and shortcuts
+
+**FIXED** in `art.js:743–779`. The forge hood missed its supports, the bellows hung in air and the horn widened away from the anvil. Four piers reach the hood. A trestle supports the bellows, the nozzle reaches the coals and the anvil has a waist, pointed horn and crossed tongs. Bars lean on the quench trough.
+
+**FIXED** in `skills-view.js:94–145`. Identical posts stood in the traversal line. Both ends now have broken masonry, ladders with tile caps, braced scaffold decks, blue mooring rails, steps or a hanging rope. All use the existing post pool, away from the centre line. No route or collision changes.
+
+### Ink and Wax and The Hearth
+
+**FIXED** in `ink2-view.js:63–102,108–143` and `hearth-view.js:98–104`. Solid blocks stood in for desks and the litters floated between detached rails. Writing tables have four legs, tablets and styli. The three parked couches rest on trestles with shoulder-height poles, cushions, curtains and canopies. The sail now folds over Paccius's face. The spring has a stone lip, roofed spout and falling water. The Apollo priest loses the altar offset on bare ground.
+
+**FIXED** in `art.js:1054–1067,1122–1161,1203–1219`. Hair and a second headband broke through the veil. The Vestal wears a long white stola, wool fillet, paired ties and a purple-edged veil pinned at the chest. The priest's hair also stays covered. The city keeps its random sequence.
+
+The auction spear in `ink2-view.js:103–107` already stands upright with its foot at zero and point up. No change.
+
+### M2 model checks
+
+Triangle counts compare the original and edited builders. Lucius in Coolus and mail with gladius and scutum goes from 3,048 to 2,484 (−564), with pilum from 2,392 to 2,176 (−216). Loot deltas are mail +364, Coolus 0, gladius −44, pugio −44, pilum −72 and scutum −376. Each standing picket gains 84. The full default vault scene goes from 86,114 to 85,764 (−350), including hidden actors. The tour renders 85,564 in 22 calls. The forge gains 72, shortcut markers gain 552 across 14 ends, and the merged Ink and Wax mesh drops from 19,882 to 19,434 (−448). No new city draws. The detailed Muster Line hero stays at 1,742.
+
+**NOT FIXED** in `legion-models.js:385–439`. The reported pre-existing Muster Line overrun remains outside this spot check. The drill replaces the torso, blade and shield, and reads the unscaled sheath geometry. Device frame time and full drill scene totals were not measured.
+
+The three focused suites passed 37 tests and `npm test` passed all 487.
+
+### Caesar and the lictors
+
+**FIXED** in `aerarium-view.js:645–655`, `arrival-film-view.js:8,129` and `art.js` (Caesar's head). The lictors were the praetor's figure, toga with the purple border (the magistrate's toga praetexta, never the lictor's) and grey hair. They now wear the plain toga, dark-haired, and the fasces is a bundle of five rods tied with red thongs, no axe (inside the city). The film uses the same `lictor()`. Caesar lost the laurel wreath (the right to wear it always was voted in 45-44 BC, not 49); his thin hair is combed forward instead.
+
+Renders: `node tests/m2-astra.js` (close-ups on a plain stage and in-game shots); before and after in `~/tiro/assets/rome-game/m2/astra/`.

@@ -177,7 +177,7 @@ export const cast = {
   },
   decimus: {
     name: 'Decimus',
-    who: 'A citizen soldier of the levy, left behind on the Campus when half the levy marched south. Drills every evening.',
+    who: 'A citizen called up for the levy. Drills on the Campus every evening and waits for orders.',
     voice: 'Cheerful, blunt, counts everything twice.',
   },
 }
@@ -761,7 +761,7 @@ export const text = {
       // W6 (Cameron's playtest, more action): while the soldiers count, a man who came in with the smiths goes for a sack.
       thief: [
         ['narrator', 'In the third bay a man in a smith’s apron had a sack under his arm and his eye on the grating.'],
-        ['smith', 'One sack. Caesar has seven thousand. He won’t miss it, and you won’t say.'],
+        ['smith', 'One sack. Caesar has seven thousand five hundred. He won’t miss it, and you won’t say.'],
         ['lucius', 'That shelf has been one sack short for years. It is not going to be two. Put it down.'],
       ],
       // Phase 3: the drain.
@@ -994,7 +994,7 @@ export const text = {
         name: 'Gaius Julius Caesar',
         who: 'Proconsul. Thin, bald at the temples, in a red general’s cloak. Listens more than he talks.',
         lines: [
-          'At Corfinium I let every man I took go home, and gave back the money they had brought. I am told this makes me dangerous.',
+          'At Corfinium I let Domitius go and gave him back the money for his men. I am told this makes me dangerous.',
           'I asked the Senate to send envoys to Pompey. Nobody would go. It seems peace is the one thing in Rome without a buyer.',
           'You have ink on your fingers. Good. I need men who write things down, and fewer who make speeches about them.',
         ],
@@ -1019,9 +1019,9 @@ export const text = {
     facts: ['rumpSenate', 'corfinium', 'caesarLooks'],
     title: 'Caesar comes to Rome',
     film: [
-      { id: 'news', line: 'The last day of March. Word came up the Appian Way ahead of the dust: Caesar was a day out, and his army with him.' },
+      { id: 'news', line: 'The last day of March. Word came up the Appian Way ahead of the dust. Caesar was close. Some of his men were closer.' },
       { id: 'exodus', line: 'The ones who had waited for Pompey went now, with their silver in carts. The rest of us stayed. We had nowhere else to keep our lives.' },
-      { id: 'march', line: 'They came in at the Porta Capena four abreast, the Thirteenth’s standard first and the eagle after it. Nobody cheered. Nobody threw anything either.' },
+      { id: 'march', line: 'They came four abreast to the Porta Capena. A man behind me swore he saw the Thirteenth’s eagle. Nobody cheered. Nobody threw anything either.' },
       { id: 'caesar', line: 'Then Caesar, on foot, with his lictors. He looked at the city the way a clerk looks at a ledger he means to balance.' },
       { id: 'treasury', line: 'He had come for the Senate, he said. Aquila said he had come for the treasury. Aquila was usually right about money.' },
     ],
@@ -1300,7 +1300,7 @@ export const text = {
       hints: {
         brief: 'Cornelia, at the House of the Vestals',
         livia: 'Livia, at her oven in the gardens',
-        reap: 'Reap four sheaves of wheat in the gardens (Harvest)',
+        reap: 'Fetch four sheaves of stored spelt in the gardens (Harvest)',
         oven: 'Thresh, roast and grind at the garden oven (Cooking)',
         salt: 'Livia',
         deliver: 'Cornelia, with the meal',
@@ -1343,7 +1343,7 @@ export const text = {
     auction: {
       hints: { brief: 'Aquila at the treasury', spear: 'The spear by the Rostra', crowd: 'Murrius, in the crowd', spot: 'Watch the bidders', company: 'Calca, who bought the estate', initials: 'The receipt', intro: 'A letter of introduction' },
       spear: [
-        ['narrator', 'A spear stood in the ground by the Rostra, the old sign that the people are selling. Today the people were selling Plotius.'],
+        ['narrator', 'A spear stood in the ground by the Rostra. The man who bought Plotius’s estate was selling it again, a piece at a time.'],
         ['praeco', 'Citizens! Under the spear, for the buyer of his estate, the goods of Gnaeus Plotius, who is in Capua and will not be needing them.'],
         ['praeco', 'Everything must go, as Plotius did. Cash only. Silver only. Bronze if you must, but I shall weigh it.'],
       ],
@@ -1360,7 +1360,7 @@ export const text = {
     doors: { hint: 'The Temple of Saturn', page: 'Caesar’s soldiers came to the Temple of Saturn for the treasury. Metellus the tribune stood in the doorway. The smiths broke the doors. Aquila went down the drain with his ledger.' },
     muster: {
       title: 'The Muster Line',
-      card: ['The Muster Line', 'The sixteenth day of January. Half the levy has marched south to the consuls. The other half drills on the Campus every evening.'],
+      card: ['The Muster Line', 'The sixteenth day of January. The levy is on throughout Italy. In Rome the men drill on the Campus every evening.'],
       hints: { drill: 'Decimus, at the muster on the Campus', ara: 'The altar of Mars, on the Campus' },
       ara: [
         ['narrator', 'The altar of Mars stands on the Campus where the levy musters. The men touch it on the way to the line.'],
@@ -1370,7 +1370,7 @@ export const text = {
       ],
       close: 'Wicker shields, wooden swords, a century that dressed its line like a queue for bread. I slept like a soldier.',
       commentarii:
-        'The sixteenth of January. Half the levy had marched south. The half that stayed drilled on the Campus every evening, century against century, with wicker shields and wooden swords. Decimus put me in his file. Afterwards he took me to the altar of Mars, where soldiers make their vows, and told me the god asks only one thing: never step back.',
+        'The sixteenth of January. The levy was on throughout Italy. In Rome the men drilled on the Campus every evening, century against century, with wicker shields and wooden swords. Decimus put me in his file. Afterwards he took me to the altar of Mars, where soldiers make their vows, and told me the god asks only one thing: never step back.',
     },
     jobs: {
       copywork: { offer: 'Copy work, if you want it. Two lines, a sesterce a line, and nobody reads them twice.', done: 'Aquila reads both lines twice. He pays for one reading.' },
@@ -1381,7 +1381,7 @@ export const text = {
     audit: {
       sevenCopies: [
         ['narrator', 'Seven copies on seven boards, the same three lines each time, by the lamp in the treasury porch.'],
-        ['narrator', 'DENT OPERAM CONSVLES. NE QVID RES PVBLICA DETRIMENTI CAPIAT.'],
+        ['narrator', 'DENT OPERAM CONSVLES PRAETORES TRIBVNI PLEBIS … NE QVID RES PVBLICA DETRIMENTI CAPIAT.'],
         ['narrator', 'By the fifth copy my letters were steadier than the Senate’s. By the seventh it was light.'],
       ],
       feed: [

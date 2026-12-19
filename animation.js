@@ -22,11 +22,12 @@ export function beastPose(phase, near, ox) {
 
 // Beats since this hoof landed. Offset the swinging hoof from the planted one
 // in profile, folding the fore knee forward and the hock back.
-export function hoofPose(pose, leg, ox) {
-  const beat = (pose - leg) & 3
-  const lifted = beat === 3
+export function hoofPose(pose, leg, ox, step = beatLength(ox)) {
+  // Horses also sample halfway between beats.
+  const beat = (pose - leg + 4) % 4
+  const lifted = beat >= 3
   const bend = leg % 2 ? 1 : -1
-  const forward = lifted ? (ox ? 0 : -bend * 0.2) : (1 - beat) * beatLength(ox)
+  const forward = lifted ? (ox ? 0 : -bend * 0.2) : (1 - beat) * step
   return { forward, height: lifted ? (ox ? 0.16 : 0.215) : 0.055, lifted }
 }
 

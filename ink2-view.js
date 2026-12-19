@@ -62,18 +62,43 @@ function props() {
   const stand = (model, id, dx, dz, paint = []) => {
     const o = at(id, dx, dz),
       c = P[id]
-    parts.push(...figure(model, o.x, o.z, face(o.x, o.z, c.x, c.z), paint))
+    // No altar beneath the Apollo priest. Keep the shadow just above the street.
+    parts.push(...figure(model, o.x, o.z, face(o.x, o.z, c.x, c.z), paint, null, -0.034))
+  }
+  const desk = ({ x, z }, w, d) => {
+    parts.push([box, 0x75462c, M(x, 0.82, z, w, 0.12, d)])
+    for (const a of [-1, 1]) for (const b of [-1, 1])
+      parts.push([box, 0x54321f, M(x + a * (w / 2 - 0.11), 0.38, z + b * (d / 2 - 0.1), 0.12, 0.76, 0.12)])
+    // Open diptych and a diagonal stylus.
+    parts.push([box, 0xc18b4b, M(x, 0.902, z, 0.87, 0.044, 0.49)])
+    for (const a of [-1, 1]) parts.push([box, 0x4a3026, M(x + a * 0.21, 0.928, z, 0.36, 0.012, 0.4)])
+    parts.push([box, 0xffdb9a, M(x + 0.2, 0.952, z, 0.033, 0.036, 0.47, 0, 0.68)])
   }
   // Eros at his desk outside Aquila's door.
   stand('porter', 'eros-desk', 1.2, -1.2, [[0x7f573c, 0x5f6f86]])
-  parts.push([box, 0x6b4a2e, M(at('eros-desk', 1.4, 0).x, 0.45, at('eros-desk', 1.4, 0).z, 1.1, 0.9, 0.6)])
+  desk(at('eros-desk', 1.4, 0), 1.2, 0.65)
   // The litters: Bithus, Hermippus and Vettia, and three litters on the kerb.
   stand('porter', 'litter-rank', -1.6, -1.4, [[0x7f573c, 0x8b5a2b]])
   stand('eques', 'litter-rank', 1.8, -1.6, [[0x6d2752, 0x4b5f3a]])
   stand('vestal', 'litter-rank', 0.4, -2.6, [[0xfff1ce, 0x9e4f6a]])
   for (let i = 0; i < 3; i++) {
-    const o = at('litter-rank', -4 + i * 2.6, 2.6)
-    parts.push([box, 0x7a2f22, M(o.x, 0.75, o.z, 0.9, 0.8, 2)], [box, 0x4a3324, M(o.x - 0.55, 0.55, o.z, 0.08, 0.08, 3.4)], [box, 0x4a3324, M(o.x + 0.55, 0.55, o.z, 0.08, 0.08, 3.4)])
+    const o = at('litter-rank', -4 + i * 2.6, 2.85)
+    const plank = (x, y, z, w, h, d, tint) => parts.push([box, tint, M(o.x + x, y, o.z + z, w, h, d)])
+    const oak = 0x533223, dye = [0x963932, 0x742845, 0x287470][i]
+    // Parked on trestles with the shoulder poles still under the couch.
+    for (const side of [-1, 1]) {
+      plank(0, 0.565, side * 0.78, 0.89, 1.13, 0.11, oak)
+      plank(side * 0.45, 1.19, 0, 0.11, 0.12, 4.2, oak)
+      for (const end of [-1, 1]) {
+        plank(side * 0.44, 1.79, end * 0.98, 0.075, 0.92, 0.075, oak)
+        plank(side * 0.49, 1.81, end * 0.78, 0.07, 0.88, 0.51, dye)
+        plank(side * 0.494, 1.43, end * 0.78, 0.076, 0.052, 0.52, 0xe7ac55)
+      }
+    }
+    plank(0, 1.29, 0, 1.06, 0.1, 2.16, oak)
+    plank(0, 1.42, 0, 0.88, 0.16, 1.94, 0xeacf9b)
+    plank(0, 2.295, 0, 1.16, 0.11, 2.29, dye)
+    plank(0, 2.22, 0, 1.12, 0.045, 2.25, 0xe7ac55)
   }
   // The spear by the Rostra, the crier and Calca.
   const sp = at('auction-spear', 1.6, 0)
@@ -83,17 +108,38 @@ function props() {
   // The praetor's table and Philargyrus; the clerks' table at the Aerarium.
   for (const id of ['praetor-table', 'clerks-table']) {
     const t = at(id, 0, -1.2)
-    parts.push([box, 0x6b4a2e, M(t.x, 0.42, t.z, 1.8, 0.84, 0.8)], [box, 0xd8cba8, M(t.x, 0.86, t.z, 1.2, 0.04, 0.5)])
-    stand(id === 'praetor-table' ? 'veteran' : 'porter', id, 0, -2)
+    desk(t, 1.8, 0.8)
+    stand(id === 'praetor-table' ? 'veteran' : 'porter', id, 0, -2.22)
   }
   // Paccius under a sail on the bank, and a boatman.
   const bank = at('sublician-bank', 0.8, 0.8)
-  parts.push([box, 0xcfc2a0, M(bank.x, 0.08, bank.z, 0.9, 0.12, 1.9)])
+  // A sail spread on the bank, folded back over Paccius's face.
+  const fold = new T.DodecahedronGeometry()
+  parts.push(
+    [box, 0xcfc2a0, M(bank.x, 0.035, bank.z, 1.06, 0.07, 2.38)],
+    [fold, 0x96614a, M(bank.x, 0.245, bank.z - 0.2, 0.45, 0.205, 0.66)],
+    [fold, 0xe4d8b8, M(bank.x, 0.294, bank.z - 0.79, 0.39, 0.254, 0.4)],
+    [box, 0xeadfbc, M(bank.x, 0.42, bank.z - 0.54, 0.75, 0.07, 0.34, 0.32)],
+  )
+  for (const side of [-1, 1]) {
+    parts.push([box, 0x604537, M(bank.x + side * 0.14, 0.16, bank.z + 0.63, 0.23, 0.19, 0.91)])
+    parts.push([box, 0xb87b54, M(bank.x + side * 0.37, 0.16, bank.z, 0.16, 0.18, 0.72)])
+  }
   stand('fuller', 'sublician-bank', -1.6, 1.2)
   // Cornelia at the Vestals' grille; the spring of the Camenae: a basin and a little shrine.
   stand('vestal', 'vestals-house', 0, -1.4)
   const sp2 = at('camenae-spring', 0, -1.6)
-  parts.push([cyl, 0x8c8a7e, M(sp2.x, 0.2, sp2.z, 1.1, 0.4, 1.1)], [cyl, 0x4f7f9a, M(sp2.x, 0.41, sp2.z, 0.95, 0.03, 0.95)], [box, 0xb9ad94, M(sp2.x + 1.8, 0.7, sp2.z - 0.6, 0.7, 1.4, 0.6)])
+  const { x, z } = sp2
+  parts.push(
+    [cyl, 0x8c8a7e, M(x, 0.2, z, 1.1, 0.4, 1.1)],
+    [cyl, 0xc5b994, M(x, 0.435, z, 1.16, 0.08, 1.16)],
+    [cyl, 0x4f91ac, M(x, 0.475, z, 0.98, 0.02, 0.98)],
+    [box, 0xb9ad94, M(x, 0.72, z - 1.36, 0.79, 1.44, 0.4)],
+    [box, 0xe1cda6, M(x, 1.51, z - 1.36, 0.99, 0.14, 0.58)],
+    [new T.ConeGeometry(0.74, 0.36, 4), 0xab5637, M(x, 1.76, z - 1.36, 1, 1, 0.62, 0, Math.PI / 4)],
+    [cyl, 0xb47b40, M(x, 1.16, z - 0.96, 0.09, 0.52, 0.09, Math.PI / 2)],
+    [cyl, 0x8bc8cc, M(x, 0.8, z - 0.76, 0.042, 0.65, 0.042)],
+  )
   stand('priest', 'apollo-medicus', 0, -1.4)
   return parts
 }

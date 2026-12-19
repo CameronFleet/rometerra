@@ -57,7 +57,11 @@ export function merge(parts, planar = 0) {
       if (c) col.push(c.r, c.g, c.b)
       else if (k) col.push(k.getX(i), k.getY(i), k.getZ(i))
       else col.push(1, 1, 1)
-      if (planar) {
+      if (planar && g.parameters?.openEnded) {
+        // Unroll the barrel. Switching projection axes midway stretched the joints.
+        const { height, radiusTop } = g.parameters
+        uv.push(q.attributes.uv.getY(i) * height / planar, q.attributes.uv.getX(i) * PI * radiusTop / planar)
+      } else if (planar) {
         const ax = Math.abs(n.getX(i)),
           ay = Math.abs(n.getY(i)),
           az = Math.abs(n.getZ(i))
@@ -81,12 +85,24 @@ const box = new T.BoxGeometry(),
   ball = new T.IcosahedronGeometry(1, 1),
   disc = new T.CylinderGeometry(1, 1, 1, 14)
 // A person from art.js baked into one geometry at the origin, facing +z; paint: [[from, to]], carry: parts at the right fist.
-export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [] } = {}) {
-  const a = model === 'hero' ? person('hero', cloak, kit) : person(model)
+export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [], mounted = false } = {}) {
+  const a = mounted ? person(model, false, {}, true) : model === 'hero' ? person('hero', cloak, kit) : person(model, false, { carry })
+  // Spread the thighs around the barrel and let the shins hang from the knees.
+  if (mounted) for (const i of [1, 3]) {
+    const side = i === 1 ? -1 : 1
+    const thigh = a.limbs[i], shin = a.joints[i]
+    a.limbs[i - 1].rotation.set(i === 1 ? -0.42 : -0.29, 0, side * 0.25)
+    thigh.position.x = side * 0.35
+    thigh.rotation.set(-0.61, 0, side * 0.81)
+    shin.quaternion.copy(thigh.quaternion).invert()
+    shin.rotateX(0.2)
+  }
   if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
   a.g.updateMatrixWorld(true)
   const root = a.g.matrixWorld.clone().invert()
-  const place = M(0, 0.02, 0, a.g.scale.x, a.g.scale.y, a.g.scale.z)
+  // The rigid sandal sole is 0.015 above the rig origin.
+  const floor = !mounted && ['levy', 'picket', 'hero', 'porter', 'aquila'].includes(model) ? -0.015 * a.g.scale.y : 0.02
+  const place = M(0, floor, 0, a.g.scale.x, a.g.scale.y, a.g.scale.z)
   const swaps = paint.map(([f, t]) => [new T.Color(f), new T.Color(t)])
   const parts = []
   a.g.traverse((m) => {
@@ -108,7 +124,7 @@ export function figure(model, { paint = [], carry = null, kit, cloak = false, ex
     for (const [g, tint, m] of carry()) parts.push([g, tint, grip.clone().multiply(m)])
   }
   parts.push(...extra)
-  parts.push([new T.CircleGeometry(0.5, 10).rotateX(-PI / 2), 0x2a231c, M(0, 0.03, 0)])
+  if (!mounted) parts.push([new T.CircleGeometry(0.5, 10).rotateX(-PI / 2), 0x2a231c, M(0, floor < 0 ? 0.004 : 0.03, 0)])
   return parts
 }
 // Bake a list of [parts, x, z, yaw] into one geometry.
@@ -117,11 +133,12 @@ export const face = (x, z, tx, tz) => atan2(tx - x, tz - z)
 // Caesar's men, one livery (Cameron, 20:59): red tunics and cloaks, red shields with gilded rims and bosses.
 export const LIVERY = [
   [0x801d22, 0xb0281f],
+  [0x9f221e, 0x981e18],
   [0xd59a46, 0xe8b84a],
   [0xa9b7bf, 0xe8b84a],
 ]
-export const legionary = (carry, more = []) =>
-  figure('levy', { paint: LIVERY, carry, extra: [[new T.BoxGeometry(), 0x9a1f1a, M(0, 1.02, -0.36, 0.72, 1.05, 0.07, 0.06)], ...more] })
+export const legionary = (carry, more = [], mounted = false) =>
+  figure('levy', { paint: LIVERY, carry, mounted, extra: [[new T.BoxGeometry(), 0x9a1f1a, M(0, 0.87, -0.37, 0.72, 0.94, 0.08, 0.12)], ...more] })
 // The Thirteenth's standard: a pole, a crossbar and a red vexillum lettered LEG XIII (the cloth is a textured quad).
 export function vexillumTexture() {
   const c = document.createElement('canvas')
@@ -147,8 +164,8 @@ export function standardParts(x, z, yaw = 0, h = 3.4) {
   const L = (lx, ly, lz, sx, sy, sz) => M(x + lx * cos(yaw) + lz * sin(yaw), ly, z - lx * sin(yaw) + lz * cos(yaw), sx, sy, sz, 0, yaw)
   return [
     [new T.CylinderGeometry(1, 1, 1, 6), 0x6b4a2e, L(0, h / 2, 0, 0.045, h, 0.045)],
-    [new T.BoxGeometry(), 0xc89a48, L(0, h - 0.1, 0, 0.8, 0.05, 0.05)],
-    [new T.ConeGeometry(1, 1, 6), 0xd0d4da, L(0, h + 0.18, 0, 0.06, 0.3, 0.06)],
+    [new T.BoxGeometry(), 0xc89a48, L(0, h - 0.1, 0, 0.8, 0.06, 0.13)],
+    [new T.ConeGeometry(1, 1, 6), 0xd0d4da, L(0, h + 0.14, 0, 0.06, 0.3, 0.06)],
   ]
 }
 // The cloth quads of standards at (x, z, yaw, h): one geometry with UVs for vexillumTexture().
@@ -236,9 +253,9 @@ function shell() {
       d = Math.abs(z1 - z0) || t
     P.push([box, c, M((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2, w, h, d)])
   }
-  const { door, corridor: C, bays, decrees: R, oil } = plan
+  const { door, bays, decrees: R, oil } = plan
   // Floor of the whole vault (flagstones) and the Forum paving outside.
-  P.push([box, floorStone, M(0, -0.1, -10.5, 18, 0.2, 27)])
+  P.push([box, floorStone, M(0, -0.1, -11.5, 18, 0.2, 25)])
   P.push([box, 0xc2b294, M(0, -0.1, 9, 30, 0.2, 16)])
   // The podium face: tufa ashlar, the door opening, a cornice; columns of the temple above.
   wall(-15, 0.4, -door.half, 0.4, 6, 0, 0.8)
@@ -259,8 +276,8 @@ function shell() {
     P.push([box, bronze, M(door.half + 0.1, door.height / 2, z, 0.2, door.height, 0.06)])
     P.push([box, bronze, M(0, door.height + 0.1, z, door.half * 2 + 0.4, 0.2, 0.06)])
   }
-  // Two steps down from the Forum to the door.
-  P.push([box, 0xcdbf9f, M(0, 0.05, 1.3, 4, 0.1, 1)])
+  // A flush threshold clears the sandals of Metellus and the smiths.
+  P.push([box, 0xcdbf9f, M(0, -0.046, 1.3, 4, 0.1, 1)])
   // Vestibule and corridor walls (with gaps where the bays open).
   wall(-2.4, 0, -2.4, -4, SPRING)
   wall(2.4, 0, 2.4, -4, SPRING)
@@ -279,8 +296,10 @@ function shell() {
     wall(far, r.z0, far, r.z1, BAY_SPRING + 0.1)
     wall(r.x0, r.z0, r.x1, r.z0, BAY_SPRING + 0.1)
     wall(r.x0, r.z1, r.x1, r.z1, BAY_SPRING + 0.1)
-    // Lunette closing the vault at the far end.
-    P.push([box, tufaDark, M(far, BAY_SPRING + 1.6, (r.z0 + r.z1) / 2, 0.5, 3.2, r.z1 - r.z0)])
+    // Close the ends above the corridor opening and behind the shelves.
+    const jamb = Math.sign(far) * 2.125
+    wall(jamb, r.z0, jamb, r.z1, 2.4, SPRING, 0.25, tufaDark)
+    P.push([box, tufaDark, M(far, BAY_SPRING + 1.75, (r.z0 + r.z1) / 2, 0.5, 3.3, r.z1 - r.z0)])
   }
   // End wall with the low door to the priests' oil store, and the store itself.
   wall(-2, -21, -0.7, -21, SPRING + 2)
@@ -296,86 +315,92 @@ function shell() {
 function vaults() {
   const P = []
   const arch = (r, len) => new T.CylinderGeometry(r, r, len, 14, 1, true, 0, PI).rotateX(PI / 2).rotateZ(PI / 2)
-  P.push([arch(2.4, 4.2), tufaDark, M(0, SPRING, -2)])
-  P.push([arch(2, 17.2), tufaDark, M(0, SPRING, -12.5)])
+  P.push([arch(2, 21), tufaDark, M(0, SPRING, -10.5)])
   for (const r of [...plan.bays, plan.decrees]) {
     const zc = (r.z0 + r.z1) / 2,
       depth = r.z1 - r.z0
     const far = r.x0 < 0 ? r.x0 : r.x1
-    P.push([arch(depth / 2, Math.abs(far) + 0.2).rotateY(PI / 2), tufaDark, M(far / 2, BAY_SPRING, zc)])
+    // Stop at the jamb. Extending to the centre hung a stone curtain across the aisle.
+    const near = Math.sign(far) * 2
+    P.push([arch(depth / 2, Math.abs(far - near)).rotateY(PI / 2), tufaDark, M((far + near) / 2, BAY_SPRING, zc)])
   }
   return P
 }
 // Shelves, chests, decrees, jars, lampstands, the scales, the clerks' table, the drain grating.
 function props() {
   const P = []
-  const shelf = (x, z, w, d, levels = 3, yaw = 0, h = 1.8) => {
-    const L = (lx, ly, lz, sx, sy, sz) => M(x + lx * cos(yaw) + lz * sin(yaw), ly, z - lx * sin(yaw) + lz * cos(yaw), sx, sy, sz, 0, yaw)
+  const shelf = (x, z, w, d, levels = 3, h = 1.8) => {
+    const L = (lx, ly, lz, sx, sy, sz) => M(x + lx, ly, z + lz, sx, sy, sz)
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.push([box, woodDark, L((sx * w) / 2, h / 2, (sz * d) / 2, 0.08, h, 0.08)])
     for (let i = 0; i < levels; i++) P.push([box, wood, L(0, 0.25 + (i * (h - 0.3)) / (levels - 1), 0, w, 0.05, d)])
   }
   // Racks: bay 1 (gold), bay 2 (silver), bay 3 (the twentieth, the old gold, the silver and the sacks).
   for (const [x, z0, z1] of [
-    [-8, -10.6, -5.4],
-    [8, -10.6, -5.4],
-    [-8, -18.6, -12.9],
+    [-7.9, -10.6, -5.4],
+    [7.9, -10.6, -5.4],
+    [-7.9, -18.6, -12.9],
   ]) {
     const n = 3
-    for (let i = 0; i < n; i++) shelf(x, z0 + ((i + 0.5) * (z1 - z0)) / n, 0.6, (z1 - z0) / n - 0.1, 3, PI / 2)
+    for (let i = 0; i < n; i++) shelf(x, z0 + ((i + 0.5) * (z1 - z0)) / n, 0.6, (z1 - z0) / n - 0.1)
   }
   for (const [x0, x1, z] of [
-    [-7.4, -3, -5.4],
-    [3, 7.4, -5.4],
-    [-7.4, -3, -10.6],
-    [3, 7.4, -10.6],
+    [-7.4, -3, -5.58],
+    [3, 7.4, -5.58],
+    [-7.4, -3, -10.42],
+    [3, 7.4, -10.42],
   ])
-    shelf((x0 + x1) / 2, z, x1 - x0, 0.55, 3, 0, 1.5)
+    shelf((x0 + x1) / 2, z, x1 - x0, 0.55, 3, 1.5)
   // Decrees: shelves of scroll boxes and tied bundles of wax tablets, two hundred years of them.
-  for (let i = 0; i < 3; i++) shelf(8, -18.4 + i * 2, 0.6, 1.9, 4, PI / 2, 2)
+  for (let i = 0; i < 3; i++) shelf(7.9, -17.75 + i * 2, 0.6, 1.9, 4, 2)
   for (const [x0, x1, z] of [
     [3, 7.3, -13],
     [3, 7.3, -18.5],
   ])
-    shelf((x0 + x1) / 2, z, x1 - x0, 0.5, 4, 0, 2)
+    shelf((x0 + x1) / 2, z, x1 - x0, 0.5, 4, 2)
   let seed = 3
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
   const paper = [0xcdb98e, 0xbfa676, 0xd8c8a0, 0x9c8058]
   const bundle = (x, y, z, along) => {
     for (let k = 0; k < 6; k++) {
-      const u = (k - 2.5) * 0.3 + (rnd() - 0.5) * 0.05
+      const u = (k - 2.5) * (along ? 0.3 : 0.22) + (rnd() - 0.5) * 0.01
       const c = paper[Math.floor(rnd() * 4)]
-      if (rnd() < 0.55) P.push([cyl(7), c, M(x + (along ? 0 : u), y + 0.1, z + (along ? u : 0), 0.08, 0.32, 0.08, PI / 2, along ? 0 : PI / 2)])
-      else P.push([box, c, M(x + (along ? 0 : u), y + 0.11, z + (along ? u : 0), along ? 0.3 : 0.2, 0.18, along ? 0.2 : 0.3)])
+      if (rnd() < 0.55) P.push([cyl(8), c, M(x + (along ? 0 : u), y + 0.105, z + (along ? u : 0), 0.08, 0.32, 0.08, PI / 2, along ? PI / 2 : 0)])
+      else P.push([box, c, M(x + (along ? 0 : u), y + 0.115, z + (along ? u : 0), along ? 0.3 : 0.2, 0.18, along ? 0.2 : 0.3)])
     }
   }
-  for (let i = 0; i < 3; i++) for (let l = 0; l < 4; l++) for (const dz of [-0.6, 0, 0.6]) bundle(8, 0.25 + (l * 1.7) / 3, -18.4 + i * 2 + dz, true)
-  for (const z of [-13, -18.5]) for (let l = 0; l < 4; l++) for (let k = 0; k < 3; k++) bundle(3.8 + k * 1.3, 0.25 + (l * 1.7) / 3, z, false)
+  for (let i = 0; i < 3; i++) for (let l = 0; l < 4; l++) bundle(7.9, 0.25 + (l * 1.7) / 3, -17.75 + i * 2, true)
+  for (const z of [-13, -18.5]) for (let l = 0; l < 4; l++) for (let k = 0; k < 3; k++) bundle(3.75 + k * 1.4, 0.25 + (l * 1.7) / 3, z, false)
   // The plate chest in bay 1 (silver plate from old spoils, by the piece), its lid up.
-  P.push([box, woodDark, M(-6.9, 0.38, -9.8, 1.2, 0.72, 0.75)])
-  P.push([box, bronze, M(-6.9, 0.76, -9.8, 1.24, 0.06, 0.79)])
-  P.push([box, woodDark, M(-6.9, 1.05, -10.15, 1.2, 0.6, 0.06, -0.3)])
-  for (let i = 0; i < 5; i++) P.push([cyl(9), 0xd5d8dc, M(-7.3 + i * 0.2, 0.8, -9.75, 0.08, 0.12, 0.08)])
-  // The priests' oil store: jars, a ladle, coils of wick.
+  P.push([box, woodDark, M(-6.9, 0.37, -9.65, 1.2, 0.74, 0.75)])
+  P.push([box, bronze, M(-6.9, 0.76, -9.65, 1.24, 0.06, 0.79)])
+  P.push([box, woodDark, M(-6.9, 1.05, -10.04, 1.2, 0.6, 0.06, -0.16)])
+  for (let i = 0; i < 5; i++) P.push([cyl(9), 0xd5d8dc, M(-7.3 + i * 0.2, 0.85, -9.65, 0.08, 0.12, 0.08)])
+  // Keep the oil jars clear of the lampstand's foot.
   for (let i = 0; i < 7; i++) {
-    const x = -1.2 + (i % 4) * 0.8,
+    const x = i < 4 ? -0.96 + i * 0.64 : [-1.03, -0.41, 0.74][i - 4],
       z = -23.4 + Math.floor(i / 4) * 0.8
-    P.push([ball, clay, M(x, 0.45, z, 0.3, 0.42, 0.3)])
-    P.push([cyl(8), clay, M(x, 0.95, z, 0.1, 0.22, 0.1)])
+    P.push([ball, clay, M(x, 0.42, z, 0.29, 0.42, 0.29)])
+    P.push([cyl(8), clay, M(x, 0.92, z, 0.1, 0.22, 0.1)])
   }
-  P.push([box, wood, M(0.9, 0.5, -21.8, 1.1, 0.06, 0.45)])
+  P.push([box, wood, M(1.03, 0.5, -21.8, 0.7, 0.06, 0.45)])
+  for (const x of [0.78, 1.28]) P.push([box, woodDark, M(x, 0.235, -21.8, 0.06, 0.47, 0.39)])
   // The drain grating in bay 3's floor: a dark mouth and iron bars.
   const D = plan.drain
   P.push([disc, 0x0b0907, M(D.x, 0.012, D.z, D.r + 0.05, 0.02, D.r + 0.05)])
-  for (let i = -3; i <= 3; i++) P.push([box, iron, M(D.x + i * 0.12, 0.03, D.z, 0.04, 0.04, D.r * 2)])
+  for (let i = -3; i <= 3; i++) P.push([box, iron, M(D.x + i * 0.12, 0.03, D.z, 0.04, 0.04, 2 * Math.sqrt(D.r ** 2 - (i * 0.12) ** 2))])
   P.push([box, iron, M(D.x, 0.035, D.z, D.r * 2, 0.04, 0.05)])
   // The clerks' table in the vestibule: the ledger open, a lamp, the scales for weighing.
   P.push([box, wood, M(-1.5, 0.75, -3.1, 0.9, 0.06, 1.5)])
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.push([box, woodDark, M(-1.5 + sx * 0.38, 0.37, -3.1 + sz * 0.66, 0.06, 0.74, 0.06)])
   P.push([box, 0xe8dcbc, M(-1.5, 0.79, -3.0, 0.5, 0.02, 0.36)])
-  P.push([cyl(8), bronze, M(1.8, 0.9, -3.4, 0.05, 1.8, 0.05)])
-  P.push([box, bronze, M(1.8, 1.78, -3.4, 0.9, 0.04, 0.04)])
-  for (const s of [-1, 1]) P.push([cyl(10), bronze, M(1.8 + s * 0.42, 1.45, -3.4, 0.17, 0.03, 0.17)])
-  P.push([cyl(10), bronze, M(1.8, 0.03, -3.4, 0.3, 0.06, 0.3)])
+  P.push([cyl(8), bronze, M(1.44, 0.9, -3.4, 0.05, 1.8, 0.05)])
+  P.push([box, bronze, M(1.44, 1.78, -3.4, 0.9, 0.04, 0.04)])
+  for (const s of [-1, 1]) {
+    const x = 1.44 + s * 0.42
+    P.push([cyl(10), bronze, M(x, 1.45, -3.4, 0.17, 0.03, 0.17)])
+    for (const t of [-1, 1]) P.push([box, bronze, M(x, 1.61, -3.4 + t * 0.07, 0.017, 0.35, 0.017, -t * 0.42)])
+  }
+  P.push([cyl(10), bronze, M(1.44, 0.03, -3.4, 0.3, 0.06, 0.3)])
   // Bronze lampstands (candelabra): base, shaft, dish. Flames and glows are separate.
   for (const [x, z] of plan.lamps) {
     P.push([cyl(8), bronze, M(x, 0.06, z, 0.24, 0.12, 0.24)])
@@ -391,7 +416,7 @@ function valuables() {
     sacks = []
   const fill = (out, x0, x1, y, z0, z1, w, h, d, n) => {
     let k = 0
-    for (let layer = 0; layer < 3 && k < n; layer++)
+    for (let layer = 0; layer < 6 && k < n; layer++)
       for (let z = z0 + d / 2; z <= z1 - d / 2 + 1e-6 && k < n; z += d * 1.04)
         for (let x = x0 + w / 2; x <= x1 - w / 2 + 1e-6 && k < n; x += w * 1.06) {
           out.push([x, y + h / 2 + layer * h, z])
@@ -399,15 +424,15 @@ function valuables() {
         }
   }
   // Bay 1 gold: on the back racks (along z) and the end racks (along x).
-  for (let i = 0; i < 3; i++) for (let l = 0; l < 3; l++) fill(gold, -8.25, -7.75, 0.28 + l * 0.75, -10.5 + i * 1.73, -10.5 + (i + 1) * 1.73 - 0.12, 0.12, 0.07, 0.26, 48)
-  for (const z of [-5.4, -10.6]) for (let l = 0; l < 3; l++) fill(gold, -7.3, -3.1, 0.28 + l * 0.6, z - 0.25, z + 0.25, 0.26, 0.07, 0.12, 70)
+  for (let i = 0; i < 3; i++) for (let l = 0; l < 3; l++) fill(gold, -8.15, -7.65, 0.275 + l * 0.75, -10.5 + i * 1.73, -10.5 + (i + 1) * 1.73 - 0.12, 0.12, 0.07, 0.26, 48)
+  for (const z of [-5.58, -10.42]) for (let l = 0; l < 3; l++) fill(gold, -7.3, -3.1, 0.275 + l * 0.6, z - 0.25, z + 0.25, 0.26, 0.07, 0.12, 70)
   // Bay 2 silver: the same, more of it.
-  for (let i = 0; i < 3; i++) for (let l = 0; l < 3; l++) fill(silver, 7.75, 8.25, 0.28 + l * 0.75, -10.5 + i * 1.73, -10.5 + (i + 1) * 1.73 - 0.12, 0.12, 0.07, 0.26, 60)
-  for (const z of [-5.4, -10.6]) for (let l = 0; l < 3; l++) fill(silver, 3.1, 7.3, 0.28 + l * 0.6, z - 0.25, z + 0.25, 0.26, 0.07, 0.12, 80)
+  for (let i = 0; i < 3; i++) for (let l = 0; l < 3; l++) fill(silver, 7.65, 8.15, 0.275 + l * 0.75, -10.5 + i * 1.73, -10.5 + (i + 1) * 1.73 - 0.12, 0.12, 0.07, 0.26, 60)
+  for (const z of [-5.58, -10.42]) for (let l = 0; l < 3; l++) fill(silver, 3.1, 7.3, 0.275 + l * 0.6, z - 0.25, z + 0.25, 0.26, 0.07, 0.12, 80)
   // Bay 3: the twentieth (45 stamped, a gap where three were), the old gold (12), silver (90).
-  fill(gold, -8.25, -7.75, 0.28, -18.5, -16.9, 0.12, 0.07, 0.26, 45)
-  fill(gold, -8.25, -7.75, 1.03, -16.6, -15.1, 0.12, 0.07, 0.26, 12)
-  fill(silver, -8.25, -7.75, 0.28, -14.8, -13, 0.12, 0.07, 0.26, 90)
+  fill(gold, -8.15, -7.65, 0.275, -18.5, -16.9, 0.12, 0.07, 0.26, 45)
+  fill(gold, -8.15, -7.65, 1.025, -16.6, -15.1, 0.12, 0.07, 0.26, 12)
+  fill(silver, -8.15, -7.65, 0.275, -14.8, -13, 0.12, 0.07, 0.26, 90)
   // Sacks: piles on the bays' floors, and bay 3's twenty-four with one place empty.
   const pile = (cx, cz, n, r = 0.24) => {
     let k = 0
@@ -415,7 +440,7 @@ function valuables() {
       const side = max(1, 4 - layer)
       for (let i = 0; i < side && k < n; i++)
         for (let j = 0; j < side && k < n; j++) {
-          sacks.push([cx + (i - (side - 1) / 2) * r * 1.9, r * 0.8 + layer * r * 1.35, cz + (j - (side - 1) / 2) * r * 1.9])
+          sacks.push([cx + (i - (side - 1) / 2) * r * 1.9, 0.221 + layer * 0.29, cz + (j - (side - 1) / 2) * r * 1.9])
           k++
         }
     }
@@ -424,10 +449,10 @@ function valuables() {
   pile(-4.2, -9.3, 30)
   pile(4.2, -7.2, 30)
   pile(4.2, -9.3, 30)
-  pile(4.4, -6.4, 14)
+  pile(6.3, -7.2, 14)
   for (let i = 0; i < 25; i++) {
     if (i === 17) continue // the missing sack's place: the dust there is even
-    sacks.push([-7.2 + (i % 5) * 0.44, 0.2, -18.4 + Math.floor(i / 5) * 0.44 + 0.2])
+    sacks.push([-7.2 + (i % 5) * 0.44, 0.221, -18.4 + Math.floor(i / 5) * 0.44 + 0.2])
   }
   return { gold, silver, sacks }
 }
@@ -460,9 +485,16 @@ export function buildVaults(s) {
   const goldMat = new T.MeshPhongMaterial({ color: 0xe8b23e, specular: 0xfff0b0, shininess: 70, emissive: 0x3a2200 })
   const silverMat = new T.MeshPhongMaterial({ color: 0xcfd3da, specular: 0xffffff, shininess: 80, emissive: 0x16181c })
   const sackMat = new T.MeshLambertMaterial({ color: 0x8a6a46 })
-  const gold = instanced(v.gold, box, goldMat, [1, 1, 1])
-  const silver = instanced(v.silver, box, silverMat, [1, 1, 1])
-  // Bars: the box is scaled per instance in fill(); here the unit box is resized by the instance scale.
+  // A slight casting taper leaves a visible joint even in a full stack.
+  const ingot = box.clone()
+  const corners = ingot.attributes.position
+  for (let i = 0; i < corners.count; i++) {
+    if (corners.getY(i) > 0) corners.setXYZ(i, corners.getX(i) * 0.87, 0.5, corners.getZ(i) * 0.87)
+  }
+  ingot.computeVertexNormals()
+  const gold = instanced(v.gold, ingot, goldMat, [1, 1, 1])
+  const silver = instanced(v.silver, ingot, silverMat, [1, 1, 1])
+  // Match the stacking pitch in fill so each bar rests on the one below.
   for (const [mesh, pts] of [
     [gold, v.gold],
     [silver, v.silver],
@@ -470,18 +502,18 @@ export function buildVaults(s) {
     const q = new T.Matrix4()
     pts.forEach(([x, y, z], i) => {
       const along = Math.abs(x) > 7.5 // racks against the back wall hold bars end-on
-      q.compose(new T.Vector3(x, y, z), new T.Quaternion(), along ? new T.Vector3(0.11, 0.065, 0.24) : new T.Vector3(0.24, 0.065, 0.11))
+      q.compose(new T.Vector3(x, y, z), new T.Quaternion(), along ? new T.Vector3(0.11, 0.07, 0.24) : new T.Vector3(0.24, 0.07, 0.11))
       mesh.setMatrixAt(i, q)
     })
     mesh.instanceMatrix.needsUpdate = true
   }
-  const sackGeo = new T.SphereGeometry(1, 8, 6)
+  const sackGeo = new T.SphereGeometry(1, 7, 6)
   sackGeo.translate(0, 0.15, 0)
   const sacks = instanced(v.sacks, sackGeo, sackMat, [0.22, 0.26, 0.2], 1)
   for (const m of [gold, silver, sacks]) m.frustumCulled = false
   // Flames and their glow.
   const flames = new T.Mesh(
-    merge(plan.lamps.map(([x, z]) => [cone, 0xffc66a, M(x, 1.72, z, 0.06, 0.2, 0.06)])),
+    merge(plan.lamps.map(([x, z]) => [cone, 0xffc66a, M(x, 1.68, z, 0.06, 0.2, 0.06)])),
     new T.MeshBasicMaterial({ vertexColors: true }),
   )
   const glowGeo = new T.BufferGeometry()
@@ -493,7 +525,7 @@ export function buildVaults(s) {
   markGeo.setAttribute('position', new T.Float32BufferAttribute(ids.flatMap((k) => [hidingSpots[k].x, hidingSpots[k].y + 0.4, hidingSpots[k].z]), 3))
   const markers = new T.Points(markGeo, new T.PointsMaterial({ map: glowTexture(), size: 1.6, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, color: 0xfff0a0 }))
   markers.renderOrder = 5
-  // The doors: two leaves of oak faced with bronze, hinged at the jambs, opening inwards.
+  // Hinge on the inner face so both leaves clear the jambs as they open.
   const leaf = (side) => {
     const w = plan.door.half,
       h = plan.door.height
@@ -504,7 +536,7 @@ export function buildVaults(s) {
     // The bar across the inside, in two halves.
     parts.push([box, 0x4a2e18, M((-side * w) / 2, 1.5, -0.14, w, 0.16, 0.1)])
     const m = new T.Mesh(merge(parts), plain)
-    m.position.set(side * w, 0, 0.3)
+    m.position.set(side * w, 0, 0)
     return m
   }
   const doors = [leaf(1), leaf(-1)]
@@ -518,7 +550,7 @@ export function buildVaults(s) {
   const soldier = (carry) => legionary(carry)
   const barCarry = () => [[box, 0xe8b23e, M(0, -0.02, 0.18, 0.5, 0.14, 0.22)]]
   const sackCarry = () => [[sackGeo, 0x8a6a46, M(0, -0.1, 0.22, 0.26, 0.3, 0.24)]]
-  const crest = [[box, 0xb8281e, M(0, 2.14, 0, 0.62, 0.16, 0.08)]]
+  const crest = [[box, 0xb8281e, M(0, 2.42, 0, 0.75, 0.19, 0.12)]]
   const hammer = () => [
     [cyl(6), wood, M(0, 0.1, 0.12, 0.03, 0.75, 0.03)],
     [box, iron, M(0, 0.45, 0.12, 0.2, 0.1, 0.1)],
@@ -610,12 +642,17 @@ export const standardSpots = [
   [-74.6, -134.4, 0.5],
 ]
 export const CAESAR = { x: -34, z: -2, yaw: 1.4 } // facing the Forum
+// The fasces: a bundle of birch rods tied with red thongs. No axe: inside the city a magistrate's lictors
+// carried the rods alone (M2-W9 history check).
 export const fasces = () => [
-  [new T.CylinderGeometry(1, 1, 1, 7), 0x8a5a32, M(0, -0.05, 0.2, 0.07, 0.95, 0.07)],
-  [new T.BoxGeometry(), 0xb0281f, M(0, 0.1, 0.2, 0.15, 0.04, 0.15)],
-  [new T.BoxGeometry(), 0xb0281f, M(0, -0.35, 0.2, 0.15, 0.04, 0.15)],
+  ...[[0, 0], [0.045, 0.03], [-0.045, 0.03], [0.03, -0.04], [-0.03, -0.04]].map(([dx, dz]) => [new T.CylinderGeometry(1, 1, 1, 5), 0x8a5a32, M(dx, -0.05, 0.2 + dz, 0.026, 0.95, 0.026)]),
+  [new T.BoxGeometry(), 0xb0281f, M(0, 0.15, 0.2, 0.15, 0.04, 0.15)],
+  [new T.BoxGeometry(), 0xb0281f, M(0, -0.05, 0.2, 0.15, 0.03, 0.15, 0.4)],
+  [new T.BoxGeometry(), 0xb0281f, M(0, -0.38, 0.2, 0.15, 0.04, 0.15)],
 ]
-export const lictor = () => figure('praetor', { carry: fasces }) // bareheaded, in the toga
+// A lictor: the praetor's figure without the purple border (that was the magistrate's toga praetexta;
+// lictors wore the plain toga in the city), younger, dark-haired.
+export const lictor = () => figure('praetor', { carry: fasces, paint: [[0x72254a, 0xf1e6cc], [0x742346, 0xe1bb89], [0xa6a09a, 0x3e2c22]] })
 export function escortParts({ x, z, yaw }) {
   const at = (lx, lz) => [x + lx * cos(yaw) + lz * sin(yaw), z - lx * sin(yaw) + lz * cos(yaw)]
   const list = []
@@ -878,8 +915,8 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     fx.open = want ? min(1, fx.open + dt * 1.6) : max(0, fx.open - dt * 0.8)
     const jolt = b.doors === 'shake' ? clamp(1 - (t - fx.shake) / 260) * 0.09 : 0
     const swing = 1.32 * (1 - (1 - fx.open) ** 3) + jolt
-    B.doors[0].rotation.y = swing
-    B.doors[1].rotation.y = -swing
+    B.doors[0].rotation.y = -swing
+    B.doors[1].rotation.y = swing
     B.doorLight.intensity = 14 * fx.open
     for (const l of B.lamps) l.intensity = l.base * (0.92 + 0.08 * sin(t * 0.011 + l.base)) * (outside ? 0.4 : 1)
     // People.

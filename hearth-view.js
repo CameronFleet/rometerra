@@ -95,12 +95,11 @@ const box = new T.BoxGeometry(),
   chip = new T.OctahedronGeometry(),
   roof = new T.ConeGeometry(1, 1, 4)
 // A person from art.js, recoloured (paint: [[from, to], ...]) and placed: geometry parts.
-export function figure(model, x, z, yaw, paint = [], carry) {
+export function figure(model, x, z, yaw, paint = [], carry, floor = model === 'priest' ? 0.13 : 0) {
   const a = person(model)
   if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
   a.g.updateMatrixWorld(true)
   const root = a.g.matrixWorld.clone().invert()
-  const floor = model === 'priest' ? 0.13 : 0
   const place = M(x, floor + 0.05, z, a.g.scale.x, a.g.scale.y, a.g.scale.z, 0, yaw, 0)
   const swaps = paint.map(([f, t]) => [new T.Color(f), new T.Color(t)])
   const parts = []

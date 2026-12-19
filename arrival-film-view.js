@@ -5,23 +5,19 @@
 // Staging, cameras and timings are pure, in arrival-film.js.
 import * as T from 'three'
 import { SHOTS, LENGTH, shotAt, staging, camera, voice, lines, wanted, markSeen, SWELL, drumBeats } from './arrival-film.js'
-import { M, merge, figure, legionary, vexilla, vexillumTexture, fasces } from './aerarium-view.js'
+import { M, merge, figure, legionary, vexilla, vexillumTexture, lictor } from './aerarium-view.js'
+import { horse, horseFrames, horsePhase, seat } from './horse-model.js'
 import { text as text2 } from './quests/text-ink2.js'
+
+export { horse, horseFrames }
 
 const C = () => new T.CylinderGeometry(1, 1, 1, 6),
   B = () => new T.BoxGeometry()
-export function horse(coat = 0x5a3520) {
-  return [
-    [B(), coat, M(0, 1.3, 0, 0.55, 0.6, 1.55)],
-    [B(), coat, M(0, 1.78, 0.78, 0.3, 0.78, 0.36, 0.6)],
-    [B(), coat, M(0, 2.06, 1.12, 0.26, 0.28, 0.62)],
-    [B(), 0x2a1a10, M(0, 2.02, 0.74, 0.08, 0.62, 0.3, 0.6)], // the mane
-    [B(), 0x2a1a10, M(0, 1.2, -0.86, 0.1, 0.62, 0.1, -0.4)],
-    [B(), 0xa3201b, M(0, 1.62, -0.05, 0.62, 0.06, 0.7)], // the red saddle cloth
-    ...[-0.17, 0.17].flatMap((x) => [-0.58, 0.58].map((z) => [C(), coat, M(x, 0.5, z, 0.07, 1, 0.07)])),
-  ]
+// The tunic hem settles just below the seat. Keep the legionary's shield and spear.
+export function seatedRider() {
+  const place = M(0, seat - 0.5, -0.075, 0.92, 0.92, 0.92)
+  return legionary(null, [], true).map(([g, c, m]) => [g, c, place.clone().multiply(m)])
 }
-const lift = (parts, y, s = 1) => parts.map(([g, c, m]) => [g, c, M(0, y, 0, s, s, s).multiply(m)])
 // The eagle: gilded, wings up, on a short crossbar, on a pole held at the soldier's side.
 const eagle = (x, z, h) => [
   [C(), 0x6b4a2e, M(x, h / 2, z, 0.045, h, 0.045)],
@@ -37,16 +33,16 @@ const pole = (x, z, h) => [
   [new T.ConeGeometry(1, 1, 6), 0xd0d4da, M(x, h + 0.18, z, 0.06, 0.3, 0.06)],
   ...[0.4, 0.75, 1.1].map((d) => [new T.CylinderGeometry(1, 1, 1, 10), 0xe8b84a, M(x, h - 1.05 - d, z, 0.13, 0.05, 0.13)]), // phalerae discs
 ]
-function cart() {
+export function cart(parts = horse('dun', { cart: true })) {
   return [
-    ...horse(0x6a5038).map(([g, c, m]) => [g, c, M(0, 0, 2.3).multiply(m)]),
+    ...parts.map(([g, c, m]) => [g, c, M(0, 0, 2.3).multiply(m)]),
     [B(), 0x7a4a2a, M(0, 0.85, 0, 1.3, 0.25, 2.2)],
     [B(), 0x5e3a22, M(0, 1.15, 0, 1.3, 0.35, 0.08)],
     [B(), 0x8a5a2f, M(-0.25, 1.25, 0.3, 0.55, 0.45, 0.6)],
     [B(), 0x6c3f23, M(0.3, 1.2, -0.4, 0.5, 0.4, 0.7)],
     [B(), 0xc9c3b4, M(0, 1.5, -0.2, 0.7, 0.2, 0.5)],
     ...[-0.75, 0.75].map((x) => [new T.CylinderGeometry(1, 1, 1, 10), 0x4a2e1c, M(x, 0.55, 0, 0.55, 0.1, 0.55, 0, 0, Math.PI / 2)]),
-    [B(), 0x4a2e1c, M(0, 0.9, 1.4, 0.08, 0.08, 1.2)],
+    ...[-0.45, 0.45].map((x) => [B(), 0x4a2e1c, M(x, 0.9, 1.65, 0.07, 0.07, 1.64)]),
   ]
 }
 
@@ -91,8 +87,10 @@ body.flying > #arrivalFilm:not([hidden]){display:block!important}
     group.name = 'arrival-film'
     const mat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })
     const kinds = {}
-    const add = (name, parts, max, extra) => {
+    const add = (name, parts, max, extra, animated = false) => {
       const m = new T.InstancedMesh(merge(parts), mat, max)
+      // Allocate weights at capacity before hiding unused instances.
+      if (animated) m.setMorphAt(0, blend)
       m.frustumCulled = false
       m.count = 0
       group.add(m)
@@ -102,39 +100,73 @@ body.flying > #arrivalFilm:not([hidden]){display:block!important}
         extra.count = 0
         group.add(extra)
       }
+      return m.geometry
     }
     const cloth = (x, z, h, max) => new T.InstancedMesh(vexilla([[x, z, 0, h]]), new T.MeshStandardMaterial({ map: vexillumTexture(), roughness: 1, side: T.DoubleSide }), max)
     add('legionary', legionary(), 160)
     add('signifer', [...legionary(), ...pole(0.46, 0.18, 3.5)], 4, cloth(0.46, 0.18, 3.5, 4))
     add('aquilifer', [...legionary(), ...eagle(0.46, 0.18, 3.3)], 1)
-    add('rider', [...horse(), ...lift(legionary(), 0.98, 0.92)], 6)
+    // Interpolate to the next bake. The support stroke cancels the road travel
+    // between samples without moving the rider or cart relative to the horse.
+    const cycle = (name, frames, max) => {
+      const poses = frames.map((parts, i) => add(name + i, parts, max, null, true))
+      poses.forEach((g, i) => {
+        g.morphAttributes.position = [poses[(i + 1) % poses.length].attributes.position]
+      })
+    }
+    const rider = [[merge(seatedRider()), null, new T.Matrix4()]]
+    add('halt', [...horse(), ...rider], 1)
+    for (const far of [false, true]) {
+      const lod = far ? 'far' : 'near'
+      const trot = horseFrames('bay', { trot: true, far }).map((parts) => [...parts, ...rider])
+      cycle('rider' + lod, trot, 6)
+      cycle('cart' + lod, horseFrames('dun', { cart: true, far }).map(cart), 4)
+    }
     add('citizen', figure('knot'), 50)
     add('senator', figure('rex'), 20)
     add('woman', figure('gellia'), 24)
-    add('cart', cart(), 4)
     add('caesar', figure('caesar'), 1)
-    add('lictor', figure('praetor', { carry: fasces }), 12)
+    add('lictor', lictor(), 12)
     add('guard', legionary(), 3)
     view.scene.add(group)
     return { group, kinds }
   }
+  const blend = { morphTargetInfluences: [0] }
   const mx = new T.Matrix4(),
     q = new T.Quaternion(),
     v = new T.Vector3(),
     one = new T.Vector3(1, 1, 1),
     up = new T.Vector3(0, 1, 0)
-  function place(id, local) {
+  function place(id, local, eye) {
     const st = staging(id, local)
     st.rider.push(...st.courier)
+    for (const name of ['rider', 'cart']) for (const entry of st[name]) {
+      const [x, z, yaw, , travel] = entry
+      // The second cart ends at 40.07 m. Avoid a detail change just before the cut.
+      const lod = Math.hypot(x - eye[0], z - eye[2]) > 41 ? 'far' : 'near'
+      const phase = horsePhase(travel ?? 0, name === 'rider')
+      const key = travel == null ? 'halt' : name + lod + Math.floor(phase)
+      st[key] ??= []
+      // Only lift the whole mount during the airborne part of a diagonal change.
+      const rise = name === 'rider' ? 0.04 * Math.max(0, 1 - Math.abs(phase % 4 - 3)) : 0
+      st[key].push([x, z, yaw, rise, phase % 1])
+    }
     for (const [name, k] of Object.entries(built.kinds)) {
       const list = st[name] || []
+      k.m.visible = list.length > 0
       k.m.count = list.length
       if (k.extra) k.extra.count = list.length
-      list.forEach(([x, z, yaw, bob], i) => {
+      if (!list.length) continue
+      list.forEach(([x, z, yaw, bob, fraction], i) => {
+        if (k.m.morphTexture) {
+          blend.morphTargetInfluences[0] = fraction
+          k.m.setMorphAt(i, blend)
+        }
         mx.compose(v.set(x, bob, z), q.setFromAxisAngle(up, yaw), one)
         k.m.setMatrixAt(i, mx)
         k.extra?.setMatrixAt(i, mx)
       })
+      if (k.m.morphTexture) k.m.morphTexture.needsUpdate = true
       k.m.instanceMatrix.needsUpdate = true
       if (k.extra) k.extra.instanceMatrix.needsUpdate = true
     }
@@ -191,11 +223,11 @@ body.flying > #arrivalFilm:not([hidden]){display:block!important}
       if (beats.length) sound('hit')
       drum = sh.local
     }
-    place(sh.id, sh.local)
+    const cam = api.cam || camera(sh.id, sh.k, sh.local)
+    place(sh.id, sh.local, cam.eye)
     // Caesar in the city holds court by the treasury; while the film walks him there, that one is hidden.
     view.showActor?.('caesar', sh.id === 'treasury')
     built.kinds.caesar.m.visible = built.kinds.lictor.m.visible = built.kinds.guard.m.visible = sh.id !== 'treasury'
-    const cam = api.cam || camera(sh.id, sh.k, sh.local) // api.cam: a fixed camera for checking a shot
     view.sweep({ eye: cam.eye, aim: cam.aim })
     return true
   }
