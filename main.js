@@ -2633,7 +2633,7 @@ canvas.onpointermove = (e) => {
     if (n?.id) {
       selected = n
       tip.textContent =
-        {
+        ({
           gather: 'Gather',
           talk: 'Talk to',
           voice: 'Listen to',
@@ -2641,7 +2641,7 @@ canvas.onpointermove = (e) => {
           craft: 'Use',
           orders: 'Read',
           land: 'Visit',
-        }[n.type] +
+        }[n.type] ?? 'Visit') + // M1 hook (W0): monuments with no node type read "undefined · Forum Romanum"
         ' · ' +
         (n.type === 'gather' ? items[n.job][0] : n.name)
       Object.assign(tip.style, {
