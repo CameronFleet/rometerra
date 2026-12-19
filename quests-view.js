@@ -16,7 +16,8 @@ import { create as createBuiltIn, games as builtIn } from './minigames.js'
 import { play } from './minigames-ui.js'
 import { dateLabel } from './calendar.js'
 import { sites, distance } from './world.js'
-import { items, has, list, money } from './game.js'
+import { items, has, list, money, pay, coins } from './game.js'
+import { text as sliceText } from './quests/text-slice.js'
 import { equipment } from './kit.js'
 import { level, combatLevel } from './xp.js'
 import { lockedSkills, skillOpen } from './gates.js'
@@ -83,8 +84,31 @@ export function questGoal(s, reg = registry) {
   const at = step && step.type !== 'card' && placeOf(step)
   return at ? { ...at, name: at.name } : null
 }
+// F3 (fix round): the strip, Go, the resume card and the Go tooltip are built from the
+// followed story quest while one is active. A page or card step has no place, so no
+// range and no arrow (questIdle).
+export const questIdle = (s, reg = registry) => !!followed(s, reg) && !questGoal(s, reg)
+export function questResume(s, reg = registry) {
+  const q = followed(s, reg)
+  const step = q && Q.current(s, q.id, reg)
+  return q ? [q.name, stepHint(step)] : null
+}
+export const questTip = (s, reg = registry) => questResume(s, reg)?.join(' · ') || ''
+// A migrated (veteran) save plays the opening as a recollection: it is set down after the
+// fact, so the Fasti shows the quest's own date dimmed instead of jumping back from 19 Jan.
+export const veteran = (s) => !s.opening
+export const recalled = (s, q) => !!q && (!!q.recollection || (veteran(s) && !!q.date && q.date < (s.calendar || 1)))
+// The slice, in story order; when all of it is done the opening's end card shows once.
+export const sliceIds = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
+export const sliceOver = (s, reg = registry) => sliceIds.every((id) => !reg[id] || Q.done(s, id))
+// Long Go walks inside the walls during a story step: offer a hired litter (1 d, 2 d past 800 m).
+export const LITTER_FROM = 400
+export const litterFare = (d) => (d > 800 ? 2 : 1)
 export function questsStage(s, view, deps) {
-  const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine } = deps
+  const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine, hop } = deps
+  const W = sliceText.wiring
+  const handlers = {} // other stages' m1 actions (ink-view.js: deliveries)
+  let chained = null
   const strip = document.createElement('div')
   strip.id = 'fasti'
   strip.setAttribute('aria-label', 'Story date')
@@ -104,12 +128,13 @@ export function questsStage(s, view, deps) {
   // Fasti strip: the story date, Roman form + English. A recollection shows its own date dimmed.
   function fasti() {
     const q = followed(s, reg)
+    const rec = recalled(s, q)
     // A followed story quest set later than the calendar shows its own day (the calendar catches up on completion).
-    const d = q?.recollection ? q.date : Math.max(s.calendar || 5, q?.date || 0)
+    const d = rec ? q.date : Math.max(s.calendar || 5, q?.date || 0)
     const { roman, english } = dateLabel(d)
     const html = '<b>' + roman + '</b><span>' + english + ' · 49 BC</span>'
     if (strip.innerHTML !== html) strip.innerHTML = html
-    strip.classList.toggle('recollection', !!q?.recollection)
+    strip.classList.toggle('recollection', rec)
     strip.hidden = s.intro != null
   }
   function questStrip(el) {
@@ -120,13 +145,13 @@ export function questsStage(s, view, deps) {
     el.innerHTML = '<strong>' + esc(q.name) + '</strong><span>' + esc(stepHint(step)) + '</span><small id="range"></small>'
   }
   // A story card over the street, with a date header. Returns via onDone.
-  function showCard({ title, text, date, kind = '' }, button, onDone) {
+  function showCard({ title, text, date, kind = '', recollection = false }, button, onDone) {
     text = Array.isArray(text) ? text.join('\n') : text
     const d = date ? dateLabel(date) : null
-    card.className = kind
+    card.className = kind + (recollection ? ' recollection' : '')
     card.innerHTML =
       '<article>' +
-      (d ? '<header><b>' + d.roman + '</b><small>' + d.english + ' · 49 BC</small></header>' : '') +
+      (d ? '<header><b>' + d.roman + '</b><small>' + d.english + ' · 49 BC' + (recollection ? ' · ' + esc(W.veteran.page) : '') + '</small></header>' : '') +
       (title ? '<h2>' + esc(title) + '</h2>' : '') +
       '<p>' + esc(Q.plainLine(text)) + '</p><button class="action primary">' + esc(button) + '</button></article>'
     card.hidden = false
@@ -149,7 +174,10 @@ export function questsStage(s, view, deps) {
     if (!step) return false
     if (step.type === 'card') {
       close()
-      showCard({ title: step.title, text: step.text, date: step.date || q.date, kind: step.kind }, 'Continue', () => next(id))
+      const rec = recalled(s, q)
+      // A veteran's Morning Call opens with the recollection frame (W3 voice).
+      const lead = rec && veteran(s) && id === 'morning-call' && Q.state(s, id).at === 0 ? W.veteran.frame + '\n\n' : ''
+      showCard({ title: step.title, text: lead + step.text, date: step.date || q.date, kind: step.kind, recollection: rec }, 'Continue', () => next(id))
       return true
     }
     const at = Q.stepPlace(step)
@@ -267,6 +295,10 @@ export function questsStage(s, view, deps) {
     }
     save()
     hud()
+    if (r.step.grant?.asses) {
+      sound([523, 659])
+      notify('+' + coins(r.step.grant.asses) + (r.step.paid ? ' · ' + r.step.paid : ''), 6000)
+    }
     if (r.done) return finished(id, r.rewards)
     close()
     // A chosen option may answer back before the story moves on.
@@ -293,7 +325,15 @@ export function questsStage(s, view, deps) {
   // Black Beans (its "set down out of order" card). Another followed quest is left alone; a
   // legacy track (an errand, a story voice) gives way to the story (W7 polish).
   function onward() {
-    if (s.intro != null || followed(s, reg)) return
+    if (s.intro != null) return
+    const f = followed(s, reg)
+    // The next story quest was started and followed as the last one finished (chain), so the
+    // strip never fell back to a public contract between beats: now run its first step.
+    if (f && chained === f.id) {
+      chained = null
+      return run(f.id, here(f.id))
+    }
+    if (f) return
     const nb = Q.nextBest(s, reg)
     if (nb && !Q.started(s, nb.id)) begin(nb.id)
     else if (nb) {
@@ -317,15 +357,79 @@ export function questsStage(s, view, deps) {
     close()
     sound([392, 523, 659])
     notify(q.name + ' complete · ' + bits.join(' · '), 5200)
-    const hook = () => (q.hook ? showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close', onward) : onward())
+    // Chain: follow the next story quest at once (strip, Go and resume card stay on the story).
+    chained = null
+    if (s.intro == null && !s.focus) {
+      const nb = Q.nextBest(s, reg)
+      if (nb && (Q.started(s, nb.id) || Q.start(s, nb.id, reg))) {
+        s.focus = 'q:' + nb.id
+        chained = nb.id
+        save()
+        hud()
+      }
+    }
+    // After Nine Black Beans (the whole slice done): the opening's end card, once.
+    const after = () => (!chained && sliceIds.includes(id) && sliceOver(s, reg) && !s.flags?.['opening-end'] ? endCard() : onward())
+    const hook = () => (q.hook ? showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close', after) : after())
     if (q.close)
       showCard(
-        { title: 'Commentarii', text: Q.closeText(s, q), date: q.recollection ? q.date : s.calendar, kind: 'page' },
+        { title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) },
         q.hook ? 'Turn the page' : 'Close',
         hook,
       )
     else hook()
     return true
+  }
+  // The end of Act I's opening: what is open now, and where to go next.
+  function endCard() {
+    Q.flag(s, 'opening-end', true)
+    save()
+    const e = W.end
+    card.className = 'page end'
+    card.innerHTML =
+      '<article><h2>' + esc(e.title) + '</h2><p>' + esc(e.text.join('\n\n')) + '</p>' +
+      '<button class="action primary" data-act="follow main">' + esc(e.grain) + '</button>' +
+      '<button class="action" data-act="follow watch">' + esc(e.feud) + '</button>' +
+      '<button class="action" data-end="close">' + esc(e.close) + '</button></article>'
+    card.hidden = false
+    for (const b of card.querySelectorAll('button')) b.addEventListener('click', () => (card.hidden = true))
+    return true
+  }
+  // A long Go: walk (the default) or hire a litter for a denarius or two.
+  function offerLitter(q, dest, d) {
+    const fare = litterFare(d)
+    const L = W.litter
+    const can = money(s) >= fare * 16
+    display(
+      'quest',
+      L.title,
+      '<h2>' + esc(dest.name) + ' · ' + Math.round(d) + ' m</h2><p>' + esc(L.text) + '</p>' +
+        actions(btn(L.walk, 'm1 walk ' + q.id, true) + btn(esc(L.hire) + ' · ' + fare + ' d' + (can ? '' : ' · ' + esc(L.broke)), 'm1 litter ' + q.id, false, can)),
+    )
+    return true
+  }
+  function goTo(id, litter = false) {
+    const step = Q.current(s, id, reg)
+    const dest = placeOf(step)
+    if (!dest) return run(id)
+    const go = { ...dest, arrival: () => arrive(id, dest) }
+    if (!litter || !hop) return travel(go)
+    const fare = litterFare(distance(dest, p))
+    if (!pay(s, -fare * 16)) return notify(W.litter.broke)
+    close()
+    sound([262, 330])
+    const veil = document.createElement('div')
+    veil.id = 'litterVeil'
+    document.body.append(veil)
+    setTimeout(() => {
+      hop(go)
+      last = { x: p.x, z: p.z } // a litter ride is not Athletics
+      save()
+      hud()
+      notify(W.litter.ride, 5200)
+      veil.classList.add('out')
+      setTimeout(() => veil.remove(), 700)
+    }, globalThis.__inkFast ? 0 : 650)
   }
   // ---- main.js hooks --------------------------------------------------------
   // talk(n): a quest step at this person or place runs first; an available quest
@@ -352,7 +456,9 @@ export function questsStage(s, view, deps) {
     if (step?.type === 'card') return run(q.id)
     const dest = placeOf(step)
     if (!dest) return run(q.id)
-    travel({ ...dest, arrival: () => arrive(q.id, dest) })
+    // A long walk inside the walls: offer a litter (walking stays the default).
+    if (distance(dest, p) > LITTER_FROM && !step.walkIn) return offerLitter(q, dest, distance(dest, p))
+    goTo(q.id)
     return true
   }
   function arrive(id, dest) {
@@ -375,6 +481,8 @@ export function questsStage(s, view, deps) {
       next(id, { choice })
     }
     else if (k === 'begin') begin(extra)
+    else if (k === 'walk' || k === 'litter') goTo(extra, k === 'litter')
+    else if (handlers[k]) handlers[k](extra)
     else if (k === 'run') {
       close()
       run(extra, here(extra))
@@ -438,7 +546,7 @@ export function questsStage(s, view, deps) {
   function questsSection() {
     const best = Q.nextBest(s, reg)
     let out = best
-      ? '<div class="nextBest"><small>Next best quest</small><b>' + esc(best.name) + '</b>' +
+      ? '<div class="nextBest"><small>' + (veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : 'Next best quest') + '</small><b>' + esc(best.name) + '</b>' +
         actions(Q.started(s, best.id) ? btn('Follow', 'm1 follow ' + best.id, true) : btn('Begin', 'm1 begin ' + best.id, true)) + '</div>'
       : ''
     for (const g of Q.bySeries(s, reg)) {
@@ -507,5 +615,22 @@ export function questsStage(s, view, deps) {
       tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection() + existing
     return tabs() + body
   }
-  return { hud: questStrip, fasti, talk, advance, act, frame, journal, begin, run, next, onward, followed: () => followed(s, reg), card: showCard, placeName: () => placeLabel(p) }
+  return {
+    hud: questStrip,
+    fasti,
+    talk,
+    advance,
+    act,
+    frame,
+    journal,
+    begin,
+    run,
+    next,
+    onward,
+    followed: () => followed(s, reg),
+    card: showCard,
+    placeName: () => placeLabel(p),
+    on: (k, fn) => (handlers[k] = fn),
+    endCard,
+  }
 }

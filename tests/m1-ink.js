@@ -83,6 +83,7 @@ async function size(name, opts, phone) {
     await click('#begin')
   }
   const fasti = () => page.locator('#fasti').textContent()
+  const litters = []
   const visible = (sel) => page.locator(sel).first().isVisible().catch(() => false)
   // ---- mini-game players (the way tests/m1-games.js plays them) --------------------------
   const games = {
@@ -236,9 +237,17 @@ async function size(name, opts, phone) {
       }
       if (await visible('#inkFight')) {
         await shot(tag + '-crew')
+        // The fight takes input (F3): duck Ursus's wind-up, strike while he is open.
+        if (await page.locator('#inkFight .fight').count()) {
+          const phase = await page.locator('#inkFight article').getAttribute('data-phase')
+          if (phase === 'windup') await shot(tag + '-crew-windup')
+          await click('#inkFight [data-ink="' + (phase === 'windup' ? 'duck' : 'strike') + '"]').catch(() => {})
+          await wait(120)
+          continue
+        }
         const b = page.locator('#inkFight [data-ink="next"], #inkFight [data-ink="won"], #inkFight [data-ink="fight"]')
         if (await b.count()) await b.first().click()
-        else if (await page.locator('#inkFight [data-ink="lost"]').count() && (await page.locator('#inkFight .fight').count()) === 0) await page.locator('#inkFight [data-ink="lost"]').click()
+        else if (await page.locator('#inkFight [data-ink="lost"]').count()) await page.locator('#inkFight [data-ink="lost"]').click()
         await wait(phone ? 400 : 300)
         continue
       }
@@ -263,6 +272,15 @@ async function size(name, opts, phone) {
         await shot(tag + '-talk')
         await click('#skipLine')
         await wait(200)
+        continue
+      }
+      // A long Go offers a hired litter (F3): the phone rides, the desktop walks.
+      const litter = page.locator('[data-act="m1 ' + (phone ? 'litter' : 'walk') + ' ' + id + '"]:visible')
+      if (await litter.count()) {
+        await shot(tag + '-litter')
+        litters.push(id + ' ' + step.id)
+        await litter.first().click()
+        await wait(phone ? 1500 : 400)
         continue
       }
       const next = page.locator('[data-act="m1 next ' + id + '"]:visible, [data-act="m1 run ' + id + '"]:visible')
@@ -328,7 +346,7 @@ async function size(name, opts, phone) {
   assert.equal(s.flags['rubicon-news'], true)
   assert.ok(s.unlocks.includes('feud'))
   assert.equal(s.calendar, 14)
-  assert.match(await fasti(), /18 January/) // The Open Door, followed next
+  assert.match(await fasti(), /15 January/) // Flavia's eight addresses, followed next
   await wait(1500)
   const flight = await page.evaluate(() => ({ density: __traffic.sim.density, want: __traffic.sim.want.foot, foot: __traffic.sim.stats().foot }))
   assert.equal(before.density, 1)
@@ -342,10 +360,20 @@ async function size(name, opts, phone) {
   await page.locator('[data-act="follow watch"]').first().scrollIntoViewIfNeeded()
   await shot('rubicon-journal-feud', true)
   await act('close')
-  // 4. The Open Door begins by itself.
+  // 4. Flavia's eight addresses: four doors across the emptying city, then Aquila's.
+  assert.equal((await state()).focus, 'q:warnings')
+  const w0 = Date.now()
+  await drive('warnings', { vettia: phone ? 'read' : 'leave' })
+  s = await state()
+  assert.equal(s.calendar, 17)
+  assert.equal(s.flags['rubicon-news'], true)
+  assert.equal(await page.evaluate(() => __traffic.sim.density), 0.35, 'still in flight')
+  console.log(name, 'warnings beat', Math.round((Date.now() - w0) / 1000) + ' s (driven)')
+  assert.match(await fasti(), /18 January/) // The Open Door, followed next
+  // 5. The Open Door begins by itself.
   assert.equal((await state()).focus, 'q:open-door', 'open-door followed (Streetwise ' + s.xp.Streetwise + ')')
   if (!phone) await page.evaluate(() => (globalThis.__inkFast = true))
-  await drive('open-door', { crew: phone ? 'oratory' : 'brawling' })
+  await drive('open-door', { crew: phone ? 'brawling' : 'oratory' })
   s = await state()
   assert.ok(s.unlocks.includes('grain') && s.unlocks.includes('aerarium'))
   assert.equal(s.flags.title, 'junior-scriba')
@@ -382,6 +410,7 @@ async function size(name, opts, phone) {
   await shot('skills-title', true)
   assert.deepEqual(errors, [])
   await page.close()
+  console.log(name, 'litters', litters.join(', ') || 'none')
   console.log(name, 'passed')
 }
 

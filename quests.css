@@ -302,3 +302,57 @@ body:has(#notice.account[style*='opacity: 1']):has(#dispatch:not([hidden])) #sta
 body:has(#veil:not([hidden]) .speech) #viaCard {
   display: none;
 }
+/* F3 (fix round): story flow. A hired litter fades the street out and in; the fight on the
+   steps flags Ursus's wind-up on the Duck button; a recollected page is dimmed; the
+   opening's end card; a veteran's "New story" line on the resume card. */
+#litterVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #0f0c0b;
+  animation: litterIn 0.6s ease-out both;
+  pointer-events: none;
+}
+#litterVeil.out {
+  animation: litterOut 0.65s ease-in both;
+}
+@keyframes litterIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes litterOut {
+  to {
+    opacity: 0;
+  }
+}
+body.still #litterVeil {
+  animation: none;
+}
+#inkFight .log {
+  min-height: 2.9em;
+  margin: 6px 0 2px;
+}
+#inkFight .help {
+  font-size: 12px;
+  opacity: 0.8;
+}
+#inkFight [data-phase='windup'] .log {
+  color: #ffb27a;
+}
+#inkFight [data-phase='windup'] [data-ink='duck'] {
+  background: #b5452a;
+  color: #fff;
+  box-shadow: 0 0 0 2px #ffcf7a;
+}
+#questCard.recollection header {
+  opacity: 0.6;
+}
+#questCard.end p {
+  font-style: normal;
+}
+.arrival .newStory {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #ffcf7a;
+}

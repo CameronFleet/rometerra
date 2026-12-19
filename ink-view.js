@@ -17,7 +17,7 @@ import { shops, turf } from './world.js'
 import { level } from './xp.js'
 import { fighter, strike } from './brawl.js'
 import { text } from './quests/text-slice.js'
-import { lessonFor, lessonLine, spokenOnArrival } from './tutorial.js'
+import { lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
 import { voices } from './quests-view.js'
 import { lines as castLines } from './quests/ink-and-wax.js'
 
@@ -39,12 +39,98 @@ export const calmSpawn = (s) =>
   s.intro != null ? s.intro < 3 : !!s.opening && !Q.done(s, 'prologue') && s.focus === 'q:prologue' && (Q.current(s, 'prologue')?.id !== 'letter')
 export const ORATORY_CHECK = 5
 export const URSUS = { accuracy: 16, defence: 14, hit: 4, block: 0, max: 22 }
+// F3: the street fight on the steps takes input (pure, Node-tested). Strike while Ursus is
+// open; when he winds up (1.3 s telegraph) duck, then the next strike is a sure counter.
+// Striking into his wind-up, or not ducking, lets his blow land.
+export const BRAWL = { wind: 1.3, gap: [1.2, 2], cool: 0.4 }
+export function brawl(hero, foe = URSUS, rand = Math.random) {
+  return { hero, foe, rand, mine: hero.max, his: foe.max, phase: 'open', next: 1.4, wind: 0, cool: 0, counter: false, status: 'play', log: 'idle', dealt: 0, taken: 0 }
+}
+const gap = (b) => BRAWL.gap[0] + b.rand() * (BRAWL.gap[1] - BRAWL.gap[0])
+function land(b, log) {
+  const blocked = b.hero.block && b.rand() * 100 < b.hero.block
+  b.taken = blocked ? 0 : 1 + Math.floor(b.rand() * b.foe.hit)
+  b.mine = Math.max(0, b.mine - b.taken)
+  b.log = blocked ? 'block' : log
+  b.phase = 'open'
+  b.next = gap(b)
+  if (!b.mine) b.status = 'lost'
+}
+export function brawlTick(b, dt) {
+  if (b.status !== 'play') return b
+  b.cool = Math.max(0, b.cool - dt)
+  if (b.phase === 'open' && (b.next -= dt) <= 0) {
+    b.phase = 'windup'
+    b.wind = BRAWL.wind
+    b.log = 'windup'
+  } else if (b.phase === 'windup' && (b.wind -= dt) <= 0) land(b, 'hurt')
+  return b
+}
+export function brawlInput(b, kind) {
+  if (b.status !== 'play') return b
+  if (kind === 'duck') {
+    if (b.phase !== 'windup') return b
+    b.phase = 'open'
+    b.next = gap(b)
+    b.counter = true
+    b.log = 'ducked'
+    return b
+  }
+  if (kind !== 'strike' || b.cool > 0) return b
+  b.cool = BRAWL.cool
+  if (b.phase === 'windup') {
+    land(b, 'early')
+    return b
+  }
+  let d = strike(b.hero, b.foe, b.rand)
+  if (b.counter) d = Math.max(d, Math.ceil(b.hero.hit * 0.75)) + 2
+  b.log = b.counter ? 'counter' : d ? 'strike' : 'miss'
+  b.counter = false
+  b.dealt = d
+  b.his = Math.max(0, b.his - d)
+  if (!b.his) b.status = 'won'
+  return b
+}
+// A migrated (veteran) save skips the First Day: Lucius is no longer a courier behind
+// on his rent. The opening's quests play as recollections (quests-view.js recalled).
+export function veteranOpening(s) {
+  if (s.opening || Q.state(s, 'prologue') || !Q.quest('prologue')) return false
+  ;(s.quests ??= {}).prologue = { at: Q.quest('prologue').steps.length, done: true }
+  return true
+}
 
 export function inkStage(s, view, deps) {
-  const { m1, save, hud, notify, sound } = deps
+  const { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close } = deps
   let mood = null,
     told = {},
-    walkLine = false
+    walkLine = false,
+    delivering = null
+  if (veteranOpening(s)) save()
+  // ---- the courier round: three letters at each of four doors -------------------------
+  function deliver(key, done) {
+    const d = deliveryLines(key)
+    if (!d || !display) return done()
+    delivering = { key, done }
+    display('quest', d.to, '<p>' + esc(d.where) + '</p>' + actions(btn(esc(d.give), 'm1 deliver ' + key, true)))
+  }
+  m1.on?.('deliver', (key) => {
+    const d = deliveryLines(key)
+    if (!d || delivering?.key !== key) return
+    sound?.([392, 494])
+    display('quest', d.to, '')
+    speak(panel, d.lines, d.to, 'First Day in Rome · ' + d.give.replace(/^Hand over /, ''), btn('Continue', 'm1 delivered ' + key, true), '', -1, d.who)
+  })
+  m1.on?.('delivered', (key) => {
+    const go = delivering?.key === key && delivering.done
+    delivering = null
+    close?.()
+    if (go) go()
+  })
+  // A veteran's resume card: the new story, plainly (W3 voice).
+  function news() {
+    if (s.opening || Q.state(s, 'morning-call')) return ''
+    return '<p class="newStory"><b>' + esc(W.veteran.news) + '</b><br>' + esc(W.veteran.newsHint) + '</p>'
+  }
   // ---- the new game ---------------------------------------------------------------
   // Begin on a new journey: the title card and the rent, then the lessons.
   function opening() {
@@ -67,9 +153,11 @@ export function inkStage(s, view, deps) {
       const l = lessonLine(k)
       if (l) notify(l[0] ? l[0] + ' · “' + l[1] + '”' : l[1], 5600)
     }
-    if (spokenOnArrival.includes(key)) say(key)
+    // A delivery's line was spoken in the panel on arrival (deliver), not as a toast.
+    const toasted = spokenOnArrival.includes(key) && !deliveries.includes(key)
+    if (toasted) say(key)
     const next = lessonFor(s)?.[0]
-    if (next && next !== 'talk' && !spokenOnArrival.includes(next)) setTimeout(() => say(next), spokenOnArrival.includes(key) ? 5800 : 0)
+    if (next && next !== 'talk' && !spokenOnArrival.includes(next)) setTimeout(() => say(next), toasted ? 5800 : 0)
     if (s.intro == null && Q.started(s, 'prologue')) {
       s.focus = 'q:prologue'
       save()
@@ -171,41 +259,75 @@ export function inkStage(s, view, deps) {
           onEnd('lost')
         } else if (k === 'fight') fight()
       }
+      // The fight on the steps: Strike while Ursus is open, Duck when he winds up (brawl*).
       function fight() {
-        const hero = fighter(s)
-        let mine = hero.max,
-          his = URSUS.max,
-          log = W.openDoor.fight.start
+        const F = W.openDoor.fight
+        const b = brawl(fighter(s))
+        box.innerHTML =
+          '<article class="fight"><small>' + esc(g[1].label) + '</small>' +
+          '<div class="hp"><span>Lucius</span><i></i><em></em></div>' +
+          '<div class="hp foe"><span>Ursus</span><i></i><em></em></div>' +
+          '<p class="log"></p><small class="help">' + esc(F.help) + '</small><div class="actions">' +
+          '<button class="action primary" data-ink="strike">' + esc(F.strikeButton) + '</button>' +
+          '<button class="action" data-ink="duck">' + esc(F.duckButton) + '</button>' +
+          '<button class="action" data-ink="lost">' + esc(F.flee) + '</button></div></article>'
+        const art = box.querySelector('article'),
+          bars = box.querySelectorAll('.hp i'),
+          nums = box.querySelectorAll('.hp em'),
+          log = box.querySelector('.log')
+        let said = F.start,
+          shown = ''
+        const words = () =>
+          ({
+            idle: F.idle,
+            windup: F.windup,
+            ducked: F.ducked,
+            counter: F.counter + ' ' + b.dealt,
+            strike: F.strike + ' ' + b.dealt,
+            miss: F.miss,
+            hurt: F.hurt + ' ' + b.taken,
+            early: F.early + ' ' + b.taken,
+            block: F.block,
+          })[b.log]
         const paint = () => {
-          box.innerHTML =
-            '<article class="fight"><small>' + esc(g[1].label) + '</small>' +
-            '<div class="hp"><span>Lucius</span><i style="--v:' + mine / hero.max + '"></i><em>' + mine + '</em></div>' +
-            '<div class="hp foe"><span>Ursus</span><i style="--v:' + his / URSUS.max + '"></i><em>' + his + '</em></div>' +
-            '<p>' + esc(log) + '</p><div class="actions"><button class="action" data-ink="lost">' + esc(W.openDoor.fight.flee) + '</button></div></article>'
+          art.dataset.phase = b.phase
+          bars[0].style.setProperty('--v', b.mine / b.hero.max)
+          bars[1].style.setProperty('--v', b.his / b.foe.max)
+          nums[0].textContent = b.mine
+          nums[1].textContent = b.his
+          const t = said || words()
+          if (t !== shown) log.textContent = shown = t
         }
         box.onclick = (e) => {
-          const b = e.target.closest('[data-ink]')
-          if (b) handle(b.dataset.ink)
-        }
-        paint()
-        timer = setInterval(() => {
-          const r = {}
-          const dealt = strike(hero, URSUS, Math.random, r)
-          his = Math.max(0, his - dealt)
-          log = dealt ? W.openDoor.fight.strike + ' ' + dealt : W.openDoor.fight.miss
-          if (his > 0) {
-            const back = strike(URSUS, hero, Math.random, r)
-            mine = Math.max(0, mine - back)
-            log += ' · ' + (back ? W.openDoor.fight.hurt + ' ' + back : r.kind === 'block' ? W.openDoor.fight.block : 'He misses.')
-          }
-          sound?.([dealt ? 330 : 220])
+          const k = e.target.closest('[data-ink]')?.dataset.ink
+          if (!k) return
+          e.stopPropagation()
+          if (k === 'lost') return handle('lost')
+          said = ''
+          const was = b.log
+          brawlInput(b, k)
+          if (b.log !== was || k === 'strike') sound?.([b.log === 'strike' || b.log === 'counter' ? 330 : 220])
           paint()
-          if (his <= 0 || mine <= 0) {
-            clearInterval(timer)
-            if (his <= 0) win('Brawling', g[1].win)
-            else say(g[1].lose, [['Try again later', 'lost']])
-          }
-        }, (globalThis.__inkFast ? 0.1 : 0.6) * 1000)
+          end()
+        }
+        let then = performance.now()
+        const end = () => {
+          if (b.status === 'play') return
+          clearInterval(timer)
+          if (b.status === 'won') win('Brawling', g[1].win)
+          else say(g[1].lose, [['Try again later', 'lost']])
+        }
+        timer = setInterval(() => {
+          const now = performance.now()
+          const was = b.phase
+          brawlTick(b, Math.min(0.25, (now - then) / 1000))
+          then = now
+          if (b.phase !== was) said = ''
+          if (b.phase === 'windup' && was !== 'windup') sound?.([180])
+          paint()
+          end()
+        }, 50)
+        paint()
       }
       if (choice === 'oratory') {
         if (level(s.xp.Oratory) >= ORATORY_CHECK) win('Oratory', g[0].win)
@@ -214,5 +336,5 @@ export function inkStage(s, view, deps) {
       return stop
     },
   })
-  return { opening, skipped, lesson, lessonStart, talk, frame, shut, title, notice: text.mood.flight.notice }
+  return { opening, skipped, lesson, lessonStart, talk, frame, shut, title, deliver, news, notice: text.mood.flight.notice }
 }

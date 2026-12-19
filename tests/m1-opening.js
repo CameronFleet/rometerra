@@ -7,6 +7,9 @@
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { saveKey } from '../game.js'
+import { readFileSync } from 'node:fs'
+import { places } from '../registry.js'
+import '../quests/index.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -83,6 +86,39 @@ try {
   assert.doesNotMatch(lines.join(' '), /grain/i)
   await shot('05-flavia-lesson')
   assert.match(await page.locator('[data-act=train]').textContent(), /satchel/)
+  // 2b. The courier round's stops are real deliveries (F3): Go to Gaius, hand over three
+  // letters, he answers; the Subura flyover follows (one of two in the First Day). The baths
+  // are a delivery too, with no flyover. The minimap lesson sets off no flyover.
+  await act('close')
+  await seed('s.intro = 7; s.x = 70; s.z = -12; return s')
+  assert.match(await page.locator('#quest').textContent(), /8\/13.*Letters 1–3.*Gaius/)
+  await page.tap('#advance')
+  await page.waitForSelector('[data-act="m1 deliver subura"]', { timeout: 60000 })
+  await shot('12-deliver-gaius')
+  await page.tap('[data-act="m1 deliver subura"]')
+  await page.waitForSelector('#line')
+  await page.tap('#skipLine').catch(() => {})
+  await page.waitForTimeout(300)
+  assert.match(await page.locator('#line').textContent(), /brother-in-law|commission/)
+  await shot('13-gaius-answers')
+  await page.tap('[data-act="m1 delivered subura"]')
+  await page.waitForTimeout(600)
+  s = await state()
+  assert.equal(s.intro, 8)
+  assert.equal(await page.locator('#film:not([hidden])').count(), 1, 'the Subura flyover after the delivery')
+  await shot('14-subura-flyover')
+  await page.keyboard.press('Escape')
+  await seed('s.intro = 8; return s')
+  await page.tap('#advance')
+  await page.waitForSelector('[data-act="m1 deliver baths"]', { timeout: 60000 })
+  await page.tap('[data-act="m1 deliver baths"]')
+  await page.waitForSelector('[data-act="m1 delivered baths"]')
+  assert.match(await page.locator('.speaker strong').textContent(), /bath-keeper/i)
+  await shot('15-deliver-baths')
+  await page.tap('[data-act="m1 delivered baths"]')
+  await page.waitForTimeout(600)
+  assert.equal((await state()).intro, 9)
+  assert.equal(await page.locator('#film:not([hidden])').count(), 0, 'no flyover after the baths')
   // 3. The last lesson: follow The First Day in the Journal; then back to Flavia.
   await act('close')
   await seed('s.intro = 12; return s')
@@ -123,6 +159,134 @@ try {
   await p2.tap('#advance')
   await p2.waitForSelector('#questCard:not([hidden])')
   await p2.screenshot({ path: out + '11-skip-card.png', scale: 'css' })
+  // 5. A veteran (v2 save, level 26, 1800 d): no First Day and no rent; the resume card
+  // names the new story; the Morning Call is a recollection with its date dimmed.
+  const p3 = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  p3.on('pageerror', (e) => errors.push(e.message))
+  await p3.goto(url)
+  await p3.evaluate(([k, v]) => localStorage.setItem(k, v), [saveKey, readFileSync(new URL('./fixtures/v2-veteran.json', import.meta.url), 'utf8')])
+  await p3.reload()
+  await p3.waitForSelector('#begin')
+  const welcome = await p3.locator('#welcome').textContent()
+  assert.match(welcome, /New story · Ink and Wax/)
+  assert.doesNotMatch(welcome, /Rent overdue/)
+  await p3.screenshot({ path: out + '16-veteran-welcome.png', scale: 'css' })
+  await p3.tap('#begin')
+  await p3.waitForTimeout(600)
+  const vs = await p3.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
+  assert.ok(vs.quests.prologue.done, 'the First Day is skipped')
+  await p3.tap('#quest')
+  await p3.waitForSelector('.nextBest')
+  assert.match(await p3.locator('.nextBest').textContent(), /New story · Ink and Wax.*The Morning Call/)
+  await p3.screenshot({ path: out + '17-veteran-journal.png', scale: 'css' })
+  await p3.tap('.nextBest [data-act="m1 begin morning-call"]')
+  await p3.waitForSelector('#questCard:not([hidden])')
+  const vcard = await p3.locator('#questCard').textContent()
+  assert.match(vcard, /6 January.*Set down later/s)
+  assert.match(vcard, /I set down here how I came to the treasury/)
+  assert.match(await p3.locator('#fasti').textContent(), /6 January/)
+  assert.ok(await p3.locator('#fasti.recollection').count(), 'the Fasti date is dimmed')
+  await p3.screenshot({ path: out + '18-veteran-card.png', scale: 'css' })
+  await p3.tap('#questCard button')
+  await p3.waitForTimeout(400)
+  assert.match(await p3.locator('#quest').textContent(), /The Morning Call/)
+  assert.match(await p3.locator('#advance').getAttribute('title'), /The Morning Call/)
+  // Mid-quest, the resume card names the story quest, not a public contract.
+  await p3.reload()
+  await p3.waitForSelector('#begin')
+  assert.match(await p3.locator('.arrival h2').textContent(), /The Morning Call/)
+  await p3.screenshot({ path: out + '19-veteran-resume.png', scale: 'css' })
+  // 6. The end of the opening: after Nine Black Beans, a card lists what is open now.
+  const p4 = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  p4.on('pageerror', (e) => errors.push(e.message))
+  await p4.goto(url)
+  await p4.tap('#begin')
+  await p4.waitForTimeout(400)
+  const pt = places.puticuli
+  await p4.evaluate(
+    ([k, pt]) => {
+      const s = JSON.parse(localStorage.getItem(k))
+      delete s.intro
+      s.graduate = true
+      for (const id of ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door']) s.quests[id] = { at: 99, done: true }
+      s.unlocks = ['feud', 'grain', 'aerarium', 'pietas']
+      s.calendar = 19
+      s.quests.beans = { at: 7 }
+      s.focus = 'q:beans'
+      s.x = pt.x
+      s.z = pt.z
+      localStorage.setItem(k, JSON.stringify(s))
+      Storage.prototype.setItem = () => {}
+    },
+    [saveKey, pt],
+  )
+  await p4.reload()
+  await p4.tap('#begin')
+  await p4.waitForTimeout(500)
+  await p4.tap('#advance')
+  await p4.waitForSelector('[data-act^="m1 choose beans:"]', { timeout: 30000 }).catch(async (e) => {
+    await p4.screenshot({ path: out + 'fail-end.png', scale: 'css' })
+    console.log(JSON.stringify(await p4.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); return [s.x, s.z, s.quests, s.focus] }, saveKey)))
+    throw e
+  })
+  await p4.locator('[data-act^="m1 choose beans:"]').first().click()
+  for (let i = 0; i < 3 && !(await p4.locator('#questCard.end:not([hidden])').count()); i++) {
+    await p4.waitForSelector('#questCard:not([hidden])')
+    await p4.tap('#questCard button')
+    await p4.waitForTimeout(300)
+  }
+  await p4.waitForSelector('#questCard.end:not([hidden])')
+  assert.match(await p4.locator('#questCard').textContent(), /End of the opening.*Feud.*grain.*Cacus.*Muster Line.*later update/s)
+  await p4.screenshot({ path: out + '20-end-card.png', scale: 'css' })
+  await p4.tap('#questCard [data-act="follow main"]')
+  await p4.waitForTimeout(400)
+  assert.equal((await p4.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)).track, 'main')
+  assert.doesNotMatch(await p4.locator('#quest').textContent(), /Public contract/)
+  await p4.screenshot({ path: out + '21-after-end.png', scale: 'css' })
+  // 7. A long Go during a story step (the Forum to the Esquiline, ~680 m) offers a hired
+  // litter; walking stays the default. Phone (tap) and desktop (mouse).
+  for (const [tag, opts, touch] of [
+    ['phone', { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 }, true],
+    ['desktop', { viewport: { width: 1280, height: 800 } }, false],
+  ]) {
+    const p5 = await browser.newPage(opts)
+    p5.on('pageerror', (e) => errors.push(e.message))
+    const press = (sel) => (touch ? p5.tap(sel) : p5.click(sel))
+    await p5.goto(url)
+    await press('#begin')
+    await p5.waitForTimeout(400)
+    await p5.evaluate((k) => {
+      const s = JSON.parse(localStorage.getItem(k))
+      delete s.intro
+      s.graduate = true
+      for (const id of ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door']) s.quests[id] = { at: 99, done: true }
+      s.unlocks = ['feud', 'grain', 'aerarium', 'pietas']
+      s.calendar = 19
+      s.quests.beans = { at: 1 }
+      s.focus = 'q:beans'
+      s.gold = 5
+      localStorage.setItem(k, JSON.stringify(s))
+      Storage.prototype.setItem = () => {}
+    }, saveKey)
+    await p5.reload()
+    await press('#begin')
+    await p5.waitForTimeout(500)
+    await press('#advance')
+    await p5.waitForSelector('[data-act="m1 litter beans"]')
+    const offer = await p5.locator('#veil, .dock, body').first().textContent()
+    assert.match(offer, /A long walk|Hire a litter · 1 d/)
+    assert.match(await p5.locator('[data-act="m1 walk beans"]').getAttribute('class'), /primary/, 'walking is the default')
+    await p5.screenshot({ path: out + '22-litter-offer-' + tag + '.png', scale: 'css' })
+    const t0 = Date.now()
+    await press('[data-act="m1 litter beans"]')
+    // On foot this is about 70 s; the litter sets Lucius down at the door at once.
+    await p5.waitForSelector('#skipLine', { timeout: 15000 })
+    assert.ok(Date.now() - t0 < 15000)
+    assert.match(await p5.locator('#info').textContent(), /4 d/, 'the bearers took their denarius')
+    assert.match(await p5.locator('.speaker strong').textContent(), /Minucius|Publius/)
+    await p5.screenshot({ path: out + '23-litter-arrived-' + tag + '.png', scale: 'css' })
+    await p5.close()
+  }
   assert.deepEqual(errors, [])
   console.log('M1 opening playtest passed')
 } finally {

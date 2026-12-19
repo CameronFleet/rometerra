@@ -21,6 +21,21 @@ export const lessons = [
 // The line that goes with a lesson: [speaker name ('' for Lucius's own page), line].
 // Deliveries are spoken on arrival; the rest when the lesson begins.
 export const spokenOnArrival = ['subura', 'baths', 'quay', 'capitol', 'track']
+// F3: the courier round's four stops are real deliveries (three letters each): on arrival
+// Lucius hands them over and the recipient answers in the speech panel (ink-view.js deliver).
+export const deliveries = ['subura', 'baths', 'quay', 'capitol']
+export function deliveryLines(key) {
+  const d = text.wiring.deliveries[key]
+  if (!d) return null
+  const list = d.lines || [say[key].say]
+  return {
+    lines: list.map((l) => l[1]),
+    who: list.map(([k]) => (k === 'narrator' ? text.wiring.narrator : k === 'lucius' ? 'Lucius' : cast[k]?.name ? cast[k].name[0].toUpperCase() + cast[k].name.slice(1) : k)),
+    to: d.to,
+    where: d.where,
+    give: d.give,
+  }
+}
 export function lessonLine(key) {
   const l = say[key]?.say
   if (!l) return null
@@ -32,12 +47,10 @@ export const flaviaLesson = {
   who: ['Flavia', 'Lucius', 'Flavia', cast.cutpurse.name[0].toUpperCase() + cast.cutpurse.name.slice(1)],
   button: text.wiring.prologue.train,
 }
-// After the introductory scenes, each camera pass waits for arrival on foot.
-export function movieAfter(key) {
-  const i = lessons.findIndex((row) => row[0] === key)
-  if (i < 0) return
-  return i < 6 ? lessons[i + 1][2] : lessons[i][2]
-}
+// F3: at most two flyovers interrupt the First Day, both after a delivery on foot (never
+// after a minimap tap): the Subura and the Capitol. The other five stay in Replay flyovers.
+export const tutorialFlights = { subura: 3, capitol: 6 }
+export const movieAfter = (key) => tutorialFlights[key]
 export const lessonFor = (s) => lessons[s.intro]
 // M1: a new journey begins with the M1 opening (5 January): the grain story and
 // The Feud stay closed until the opening quests unlock 'grain' and 'feud'
