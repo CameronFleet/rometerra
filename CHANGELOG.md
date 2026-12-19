@@ -18,6 +18,22 @@
 - **Touch joystick.** A faint ring at the lower left, just above the quest card: drag it to walk relative to the camera, lightly to stroll, to the rim to run. Taps and drags elsewhere still walk and orbit. Settings → Joystick turns it off or on (saved; old saves default to on for touch screens). Hidden on desktop.
 - 10 new unit tests (diagonal speed, gliding, stick maths, route smoothing on real streets, reach kept, camera never inside a wall and pulled in for one behind Lucius, old saves). `npm run round13move` checks it all in Chrome at 1440 × 900 and WebKit at iPhone 15 and 13 sizes.
 
+## Round 13 · Street events become skill games
+
+- The street events (tap **Join** over a small group) were all “tap three words in order”. Each is now a different 20–60 second task with a timer, touch and keyboard controls, a fair fail screen and a sourced fact at the end:
+  - **Spilled grain** · Hold to pour wheat into a modius and let go in the gold band; the stream speeds up. Four level measures, three slips allowed.
+  - **Public auction** · Six bidders; tap only the arms raised straight up, not waves or head-scratches (Q W E / A S D or 1–6).
+  - **A coded dispatch** · Turn the wheel until each word of a letter in Caesar’s three-letter shift reads as Latin, then Read (← → Enter). Wrong guesses cost 4 s. The 23-letter Latin alphabet, so CAESAR becomes FDHXDV.
+  - **Stop, thief!** · A cutpurse runs for the street; roll handcarts into the gaps in the ring of stalls. Carts can’t go next to him. Three chases (tap, or arrows and Space).
+  - **Oven fire** · Three fires and a bucket line from the fountain; throw each bucket where it matters before a flame reaches the timbers. Out fires relight beside a roaring one. No city firemen in 49 BC: neighbours, and an offer from Crassus’s man.
+  - **A street funeral** · Tap on the pipers’ beat; 14 of 18, five missteps and the procession falls apart.
+  - **Juno’s geese** (new) · Drag (or WASD) to walk behind the Capitol geese and drive them into the pen.
+  - **Short weight** (new) · Level a herb-seller’s balance against each packet with the uncia, sextans, quadrans, triens, semis and libra; at higher skill the uncia is lost and some packets need a weight beside them.
+- Difficulty rises a little with the matching skill level (narrower bands and windows, faster thief and flames, more gaps, geese and packets) and tops out at level 25.
+- Rewards are unchanged for the first six events (same skill, XP, item, the 2-denarius lamp, every third help +15 denarii); the two new ones pay Harvest/flatbread and Medicine/mint tonic. A failed attempt can be retried, or left for +6 XP with no goods and no helped count. Saves are unchanged and old saves load.
+- Mini-game rules are pure state machines in `minigames.js` (injected random and time); drawing and input in `minigames-ui.js`, styles in `minigames.css`. The game owns the keyboard while it runs, so WASD and Space don’t walk Lucius off or start a conversation. Text follows the Text size setting; flicker and wobble stop under Reduce motion.
+- Settings → Testing → Street events starts any event on the spot (marks a test save). `npm run round13events` plays all eight to a win at iPhone size in WebKit (touch) and five on desktop Chrome (mouse and keys), and checks the fail, retry and settle path and that the panel stays clear of the HUD. Unit tests play every game to a win at levels 1–60 over many seeds and check losses, timers and scaling. `tests/wards.js` now plays the new event too.
+
 ## Round 13 · Citizens of Rome (multiplayer)
 
 - Other players now walk the same city at rometerra.tirothepa.com. Type a name on the opening card (2 to 16 letters, numbers and spaces; blank plays alone) and Continue. Everyone you can see within about 120 m appears as a Lucius in their own equipped kit, walking smoothly, with a blue name tag and a blue dot on the minimap.

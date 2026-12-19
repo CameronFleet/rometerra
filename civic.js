@@ -2,6 +2,8 @@ import { sites, walkable, route, distance, shopAt } from './world.js'
 import { equipment } from './kit.js'
 import { level, items } from './game.js'
 import { chapters } from './chronicle.js'
+import { create, info } from './minigames.js'
+import { play } from './minigames-ui.js'
 
 // Routes are available on foot from the outset. Each completed chapter earns
 // a concession to run a local post, with a signed route to that ward.
@@ -72,60 +74,97 @@ export function ledger(s, btn) {
     '<hr>'
   )
 }
+// Round 13: each street event is a short skill game (minigames.js). The first
+// six keep their old index, skill and reward so saves and balance carry over.
+// [title, scene, verb, skill, item, keep choice, generous choice, game, stage set]
 export const episodes = [
   [
     'Spilled grain',
-    'The axle has split. A porter is trying to save the wheat before the dogs get it.',
-    'Fill sacks',
+    'An axle has split by the grain stall. The porter is measuring what he can save into a modius before the dogs get it.',
+    'Measure grain',
     'Harvest',
     'grain',
     'Carry a sack home',
     'Give it to the baker',
+    'modius',
+    0,
   ],
   [
     'Public auction',
-    'The potter is selling the last tray from her kiln. Three bidders crowd the table.',
-    'Count lots',
+    'A spear is planted by the potter’s table: her last kiln-load is going under the hammer. The crier needs a second pair of eyes on the crowd.',
+    'Spot bids',
     'Pottery',
     'lamp',
     'Buy a lamp · 2 denarii',
     'Take a clerk’s fee',
+    'auctio',
+    1,
   ],
   [
-    'A lost message',
-    'The herald has torn his list of families. Match the names before he reads them aloud.',
-    'Match names',
+    'A coded dispatch',
+    'A runner dropped a letter in the gutter. It is written in Caesar’s letter shift. Read it before the herald goes up.',
+    'Decode',
     'Scribing',
     'tablet',
     'Keep a blank tablet',
     'Read for the herald',
+    'cipher',
+    2,
   ],
   [
-    'A cut purse',
-    'The watch caught the thief. Two traders claim the coins. Check the marks pressed into the leather.',
-    'Check marks',
+    'Stop, thief!',
+    'A cutpurse has bolted into the stalls with a trader’s purse. Roll handcarts into the gaps before he reaches a street.',
+    'Trap him',
     'Streetwise',
     'band',
     'Accept a linen band',
     'Return the whole purse',
+    'fur',
+    3,
   ],
   [
     'Oven fire',
-    'The baker is calling for a bucket line. Sparks are reaching the awning.',
-    'Pass water',
+    'Sparks from the baker’s oven have caught the awning. There are no city firemen: neighbours pass buckets from the fountain.',
+    'Throw water',
     'Cooking',
     'stew',
     'Accept hot stew',
     'Feed the neighbours',
+    'ignis',
+    4,
   ],
   [
     'A street funeral',
-    'The mourners need a clear path. Help the family through the market.',
-    'Clear a path',
+    'Pipers lead the bier through the market. Keep the mourners in step so the crowd makes way.',
+    'Keep step',
     'Oratory',
     'herbs',
     'Take a sprig of mint',
     'Stand with the family',
+    'tibia',
+    5,
+  ],
+  [
+    'Juno’s geese',
+    'The sacred geese from the Capitol have slipped their keeper. Walk behind them and steer them into the pen.',
+    'Herd geese',
+    'Harvest',
+    'bread',
+    'Take a flatbread',
+    'Help mend the pen',
+    'anseres',
+    0,
+  ],
+  [
+    'Short weight',
+    'A customer swears the herb-seller’s packets are light. Check each one on the balance with the libra’s fractions.',
+    'Weigh packets',
+    'Medicine',
+    'tonic',
+    'Accept a mint tonic',
+    'Vouch for the seller',
+    'libra',
+    1,
   ],
 ]
 export function resolve(s, i, choice) {
@@ -153,7 +192,21 @@ export function resolve(s, i, choice) {
     (s.helped % 3 === 0 ? ' · +15 denarii' : '')
   )
 }
-export function streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound }) {
+// A failed attempt still teaches something: half the smaller award, no goods,
+// and it doesn't count towards the every-third-help bonus.
+export function consolation(s, i) {
+  const e = episodes[i]
+  if (!e) return false
+  s.xp[e[3]] += 6
+  return '+6 ' + e[3] + ' XP'
+}
+const lost = {
+  time: 'Out of time.',
+  misses: 'Too many slips.',
+  escaped: 'He slipped through to the street.',
+  spread: 'The flames reached the timbers. The neighbours drive you back.',
+}
+export function streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound, stop }) {
   const chip = document.createElement('button')
   chip.id = 'encounter'
   chip.hidden = true
@@ -162,54 +215,78 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
     remaining = 0,
     current = null,
     index = -1,
-    step = 0,
+    phase = 'intro',
+    game = null,
+    halt = null,
     joining = false
   function clear(arriving = false) {
+    halt?.()
+    halt = null
     current = null
-    step = 0
+    game = null
+    phase = 'intro'
     joining = false
     chip.hidden = true
     clock = arriving ? 8 + Math.random() * 9 : 30 + Math.random() * 47
     view.stage(null)
   }
-  // The witness describes three lots in order. Read their marks and identify
-  // them on shuffled counters before deciding who receives the proceeds.
-  const marks = [
-    ['Tie the sacks in order', 'Barley', 'Wheat', 'Spelt'],
-    ['Record the bids in order', 'II', 'IV', 'VI'],
-    ['Restore the list in order', 'Nysa', 'Livia', 'Gaius'],
-    ['Match the owner’s seals', 'Dolphin', 'Olive', 'Eagle'],
-    ['Form the bucket line', 'Well', 'Steps', 'Oven'],
-    ['Guide the mourners', 'Gate', 'Shrine', 'Road'],
-  ]
-  let order,
-    board,
-    wrong = false
-  function shuffle(words) {
-    const pool = words.slice()
-    return words.map(() => pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
-  }
+  const meta = () => info[episodes[index][7]]
+  const touch = () => matchMedia('(pointer: coarse)').matches
+  const fact = () => '<small class="mgFact">' + meta().fact + ' <cite>' + meta().source + '</cite></small>'
   function join() {
     if (!current) return
     const e = episodes[index],
-      prompt = marks[index][0]
-    const task =
-      '<small>' +
-      prompt +
-      '</small><p class="sequence">' +
-      order.map((v, i) => (i < step ? '<s>' + v + '</s>' : i === step ? '<b>' + v + '</b>' : v)).join(' → ') +
-      '</p>'
+      g = create(e[7], { level: level(s.xp[e[3]]) })
+    phase = 'intro'
     display(
       'happening',
       e[0],
       '<p>' +
         e[1] +
-        '</p>' +
-        (step < 3 ? task + (wrong ? '<small>Try again from the first mark.</small>' : '') : '') +
+        '</p><p class="mgGoal">' +
+        meta().goal +
+        '</p><small>' +
+        (touch() ? meta().touch : meta().keys) +
+        ' · ' +
+        Math.round(g.limit) +
+        ' s</small><div class="actions">' +
+        btn(e[2], 'mgStart', true) +
+        btn('Leave', 'depart') +
+        '</div>',
+    )
+  }
+  function start() {
+    const e = episodes[index]
+    halt?.()
+    phase = 'play'
+    game = create(e[7], { level: level(s.xp[e[3]]) })
+    display(
+      'happening',
+      e[0] + ' · ' + e[2],
+      '<p class="mgGoal">' + meta().goal + '</p><div class="mgStage"></div><div class="actions">' + btn('Leave', 'depart') + '</div>',
+      'mgPanel',
+    )
+    const mount = document.querySelector('#veil .mgStage')
+    halt = play(game, { mount, sound, onEnd: finish })
+  }
+  function finish(status, st) {
+    if (!current || st !== game) return
+    halt?.()
+    halt = null
+    phase = status
+    const e = episodes[index]
+    sound(status === 'won' ? [392, 523, 659] : [196, 147])
+    display(
+      'happening',
+      e[0],
+      (status === 'won'
+        ? '<p class="mgGoal">Done. The street thanks you.</p>'
+        : '<p class="mgGoal">' + (lost[st.reason] || 'Not this time.') + '</p>') +
+        fact() +
         '<div class="actions">' +
-        (step < 3
-          ? board.map((v, i) => btn(v, 'help ' + i, false, !order.slice(0, step).includes(v))).join('')
-          : btn(e[5], 'decide 0', true, index !== 1 || s.gold >= 2) + btn(e[6], 'decide 1')) +
+        (status === 'won'
+          ? btn(e[5], 'decide 0', true, index !== 1 || s.gold >= 2) + btn(e[6], 'decide 1')
+          : btn('Try again', 'mgStart', true) + btn('Leave it to them · +6 XP', 'mgSettle')) +
         btn('Leave', 'depart') +
         '</div>',
     )
@@ -225,6 +302,13 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
       },
     })
   }
+  function begin(q, i) {
+    current = q
+    index = i
+    view.stage(current, episodes[index][8])
+    remaining = 34
+    sound([293, 392])
+  }
   function update(dt, available, moving) {
     if (!available) {
       chip.hidden = true
@@ -239,6 +323,7 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
       clock -= dt
       if (clock > 0 || moving) return
       clock = 2
+      let found = null
       for (let j = 0; j < 24; j++) {
         const angle = view.yaw + (Math.random() - 0.5) * 1.14
         const q = { x: Math.round(p.x - 7 * Math.sin(angle)), z: Math.round(p.z - 7 * Math.cos(angle)) }
@@ -254,20 +339,14 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
         if (!path || path.length > 13) continue
         const approach = path.at(-3)
         if (!approach || distance(approach, q) < 1.8 || shopAt(approach)) continue
-        current = { ...q, approach }
+        found = { ...q, approach }
         break
       }
-      if (!current) return
-      index =
-        (index + 1 + Math.floor(Math.random() * (episodes.length - (index >= 0 ? 1 : 0)))) % episodes.length
-      const words = marks[index].slice(1)
-      order = [4, 5].includes(index) ? words : shuffle(words)
-      board = shuffle(words)
-      if (board[0] === order[0]) board.push(board.shift())
-      wrong = false
-      view.stage(current, index)
-      remaining = 34
-      sound([293, 392])
+      if (!found) return
+      begin(
+        found,
+        (index + 1 + Math.floor(Math.random() * (episodes.length - (index >= 0 ? 1 : 0)))) % episodes.length,
+      )
     }
     remaining -= dt
     if (remaining <= 0 || distance(p, current) > 29) return clear()
@@ -294,13 +373,34 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
     chip.style.top = bottom + 'px'
   }
   function handle(a, k) {
-    if (!current) return false
-    if (a === 'help') {
-      wrong = board[Number(k)] !== order[step]
-      step = wrong ? 0 : step + 1
-      sound([wrong ? 135 : 330 + step * 90])
+    // Settings → Testing → Street events: play any event on the spot.
+    if (a === 'eventTest') {
+      display(
+        'happening',
+        'Street events',
+        '<small>Testing: plays an event where Lucius stands and marks this as a test save.</small><div class="mgList">' +
+          episodes.map((e, i) => btn(e[0], 'eventPlay ' + i)).join('') +
+          '</div>',
+      )
+      return true
+    }
+    if (a === 'eventPlay' && episodes[+k]) {
+      s.test = true
+      s.testSince ??= Date.now()
+      stop?.() // stand still: an arrival mid-game would open another panel
+      clear()
+      begin({ x: p.x, z: p.z + 2, approach: { x: p.x, z: p.z } }, +k)
       join()
-    } else if (a === 'decide' && step === 3) {
+      return true
+    }
+    if (!current) return false
+    if (a === 'mgStart' && phase !== 'won') start()
+    else if (a === 'mgSettle' && phase === 'lost') {
+      if (change(() => consolation(s, index))) {
+        clear()
+        close()
+      }
+    } else if (a === 'decide' && phase === 'won') {
       if (change(() => resolve(s, index, +k))) {
         clear()
         close()

@@ -57,6 +57,14 @@ These notes follow [the game’s source catalogue](facts.js). Later events belon
 | dictator | Late in 49 Caesar held the dictatorship for just eleven days. | Plutarch, Caesar 37 |
 | time | This legendary skyline combines centuries. The Flavian arena, imperial baths and Aurelian walls are later. | Jordan imperial plan in reference/SOURCES.md. Suetonius, Titus 7. Historia Augusta, Caracalla 9 and Aurelian 21. |
 | forum | The old Rostra stood at the Comitium. The Basilica Julia was still a building project in 49 BC. | Platner and Ashby, Topographical Dictionary of Ancient Rome, Rostra and Basilica Julia. |
+| modius | Grain for the dole was counted out in modii. Clodius’s law of 58 BC made it free. | Cassius Dio 38.13.1. Asconius, On Piso 8C. Street event: Spilled grain. |
+| hasta | A spear planted in the Forum marked a public sale. Sulla auctioned his victims’ estates “under the spear”. | Cicero, On Duties 2.27. Street event: Public auction. |
+| cipher | Caesar wrote private letters with every letter moved three on: D for A. | Suetonius, Julius 56.6. The game uses the 23-letter Latin alphabet. Street event: A coded dispatch. |
+| furtum | A thief caught in the act owed four times the value under the praetor’s edict. | Gaius, Institutes 3.189. Street event: Stop, thief! |
+| vigiles | Rome has no public fire brigade. Augustus will found the vigiles in AD 6. Until then neighbours, and private crews like Crassus’s, fight fires. | Cassius Dio 55.26.4–5. Plutarch, Crassus 2.4. Street event: Oven fire. |
+| tibicines | The Twelve Tables limited a funeral to ten flute players. | Cicero, On the Laws 2.59. Street event: A street funeral. |
+| geese | The censors’ first contract is for feeding Juno’s geese, who woke the Capitol when the Gauls climbed it. | Pliny, Natural History 10.51. Livy 5.47. Plutarch, Roman Questions 98. Street event: Juno’s geese. |
+| uncia | A libra splits into twelve unciae. Varro derives uncia from unus, “one”. | Varro, On the Latin Language 5.171. Fraction names (sextans, quadrans, triens, semis) as on the bronze coinage. Street event: Short weight. |
 
 ## Flyover narration
 

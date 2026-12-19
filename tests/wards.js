@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { fresh, saveKey } from '../game.js'
 import { mkdir } from 'node:fs/promises'
+import { playToWin } from './mgplay.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -74,12 +75,11 @@ try {
   await page.waitForSelector('#encounter')
   await shot('join')
   await tap('#encounter')
-  await page.waitForSelector('.sequence b')
+  // Round 13: the event is a short skill game; play it to a win.
+  await act('mgStart')
+  await page.waitForSelector('.mgCanvas')
   await shot('challenge')
-  for (let i = 0; i < 3; i++) {
-    const word = await page.locator('.sequence b').textContent()
-    await page.getByRole('button', { name: word, exact: true }).tap()
-  }
+  assert.equal(await playToWin(page, { phone: true }), 'won')
   await act('decide 1')
   await page.reload()
   await tap('#seasoned, body:not(:has(#seasoned)) #begin')

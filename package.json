@@ -33,7 +33,8 @@
     "contact12": "node tests/contact12.js screenshots/round12 screenshots/round12/contact-sheet.jpg",
     "mp": "node tests/multiplayer.js",
     "round13move": "node tests/round13-move.js",
-    "round13map": "node tests/round13-map.js"
+    "round13map": "node tests/round13-map.js",
+    "round13events": "node tests/round13-events.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",
