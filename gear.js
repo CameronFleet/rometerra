@@ -21,6 +21,9 @@ export const tierNames = [
 export const tiers = {
   linen: 0,
   tunic: 0,
+  rudis: 0, // M2: the wooden practice sword and the club (spec §8.2 tier 0)
+  fustis: 0,
+  subarmalis: 1, // M2: padded linen under-armour (Weaving 20)
   vest: 0,
   cap: 0,
   sagum: 0,
@@ -47,6 +50,7 @@ export const tiers = {
   pilum: 3,
   scutum: 3,
   pugio: 3,
+  coolus: 3, // M2: the Coolus helmet completes the tier-3 iron set
   imperial: 4,
   trident: 4,
   eagle: 4,
@@ -85,4 +89,27 @@ export function warnings(s) {
       const r = requirement(id)
       return equipment[id].name + ' suits ' + r.skill + ' ' + r.level + ' · you can still wear it'
     })
+}
+
+// M2: the player's tier in a skill (the highest tier whose level he has) and Titus's
+// stock rule: he sells up to one tier above it. Uniques are never sold.
+export function playerTier(s, skill = 'Brawling') {
+  const lv = level(s.xp?.[skill] || 0)
+  let t = 0
+  tierLevels.forEach((need, i) => lv >= need && (t = i))
+  return t
+}
+export function onSale(s, id) {
+  const r = requirement(id)
+  return !!equipment[id]?.cost && r.tier !== 'U' && r.tier <= playerTier(s, r.skill) + 1
+}
+// The outfitter's rows: every piece with a price, in tier order, sold or greyed.
+export function outfitter(s) {
+  return Object.entries(equipment)
+    .filter(([, e]) => e.cost)
+    .map(([id, e]) => {
+      const r = requirement(id)
+      return { id, item: e, tier: r.tier, sale: onSale(s, id), note: 'Suits ' + r.skill + ' ' + r.level }
+    })
+    .sort((a, b) => a.tier - b.tier || a.item.cost - b.item.cost)
 }

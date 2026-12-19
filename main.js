@@ -63,6 +63,10 @@ import { legionStage } from './legion-view.js' // Round 13: The Muster Line (leg
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
+import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
+import { named } from './game.js' // M2 hook
+import { gatherTime, RATES } from './ladders.js' // M2 hook: rates table
+import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -281,7 +285,7 @@ function celebrate() {
     '<div><b>' +
     up.map((x) => x + ' level ' + level(s.xp[x]) + '!').join(' · ') +
     '</b><small>' +
-    (unlocked ? items[unlocked[0]][0] + ' unlocked' : 'Civic level ' + rank(s)) +
+    (unlocked ? named(unlocked[0]) + ' unlocked' : 'Civic level ' + rank(s)) +
     '</small></div>'
   clearTimeout(stampTimer)
   stamp.hidden = false
@@ -1232,7 +1236,7 @@ function purpose(k) {
         .flatMap((set) =>
           Object.entries(set)
             .filter(([, r]) => r[1][k])
-            .map(([out]) => items[out][0].toLowerCase()),
+            .map(([out]) => named(out).toLowerCase()), // M2 hook
         )
         .join(', ') +
       '.'
@@ -1280,7 +1284,8 @@ function inspectItem(k, extra) {
       ' · ' +
       rating(k, s) + // M1 hook: level fit
       '. ' +
-      (gear.cost ? 'Sold at Titus’s market.' : 'Recover from a street purse or courier post.') +
+      (gear.cost ? 'Sold at Titus’s market.' : '') + // M2 hook: forged and woven kit
+      (jobFor(k) ? ' Made at the ' + sites[source(k)].name + ' (' + jobFor(k) + ' ' + recipes[jobFor(k)][k][0] + ').' : gear.cost ? '' : 'Recover from a street purse or courier post.') +
       (k === 'sling'
         ? ' Uses glandes first, then pebbles.'
         : k === 'pilum'
@@ -1750,15 +1755,7 @@ function talk(n) {
         btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
       )
     }
-    html += '<h2>Outfitter</h2>'
-    for (const [id, item] of Object.entries(equipment))
-      if (item.cost)
-        html += row(
-          item.slot,
-          item.name,
-          rating(id, s), // M1 hook: level fit
-          s.kit.owned.includes(id) ? '✓' : btn(item.cost + ' d', 'buyKit ' + id, true, s.gold >= item.cost),
-        )
+    html += importsHtml(s, { row, btn }) + outfitterHtml(s, { row, btn }) // M2 hook: imports and tier gates
     html +=
       '<h2>Sell goods</h2>' +
       (Object.keys(s.bag).length
@@ -1769,24 +1766,7 @@ function talk(n) {
             .join('')
         : '<small>Come back with produce or wares to sell.</small>')
   } else if (n.type === 'craft') {
-    const lv = level(s.xp[n.job])
-    html += '<h2>Level ' + lv + '</h2><small>Select an ingredient to go to its source.</small>'
-    // M1 hook: the Metalwork placeholder is worked at the kiln.
-    for (const [k, [required, cost]] of Object.entries({ ...recipes[n.job], ...(n.job === 'Pottery' ? recipes.Metalwork : {}) })) {
-      const kl = level(s.xp[jobFor(k)])
-      html +=
-        row(
-          k,
-          items[k][0] + (jobFor(k) === n.job ? '' : ' · ' + jobFor(k)),
-          list(cost),
-          btn(
-            kl < required ? 'Level ' + required : 'Make',
-            'craft ' + k,
-            true,
-            kl >= required && has(s, cost),
-          ),
-        ) + actions(needs(cost))
-    }
+    html += workshopHtml(s, n.job, { row, btn, actions, needs }) // M2 hook: the ladder, locked rows greyed
   } else {
     const all = options(s, id)
     const opts = [all.find(([k]) => k === s.track) || all[0]].filter(Boolean)
@@ -1900,9 +1880,9 @@ function startWork(n, key) {
   stop()
   const making = n.type === 'craft'
   document.body.classList.add('moving')
-  work = { ...n, key, time: 0, duration: making ? 1.15 : Math.max(0.55, 1.7 - 0.14 * level(s.xp.Harvest)) }
+  work = { ...n, key, time: 0, duration: making ? RATES.craft.time : gatherTime(level(s.xp.Harvest)) } // M2 hook: rates table
   const el = $('#progress')
-  el.innerHTML = (making ? 'Making ' : 'Gathering ') + items[key][0] + bar(0, 1)
+  el.innerHTML = (making ? 'Making ' : 'Gathering ') + named(key) + bar(0, 1) // M2 hook
   el.style.display = 'block'
   $('#notice').style.opacity = 0
   sound([330, 247])
@@ -2029,7 +2009,7 @@ function useItem(k) {
       if (has(s, cost) && level(s.xp[job]) >= lv) return travel(sites[source(out)], out)
       const next = nextSupply(s, { [out]: (s.bag[out] || 0) + 1 })
       if (next) {
-        notify('For ' + items[out][0] + ' · ' + items[next[1]][0])
+        notify('For ' + named(out) + ' · ' + items[next[1]][0]) // M2 hook
         return travel(sites[next[0]], next[1])
       }
     }
@@ -2143,7 +2123,7 @@ function act(value) {
               Brawling: btn('Find rivals', 'danger'),
               Oratory: go('board'),
               Missile: go('ludus'), // M1 hook: the new skills
-              Metalwork: go('kiln'),
+              Metalwork: go('forge'), // M2 hook: the Velabrum forge
               Athletics: go('ludus'),
             }[k] || btn('Journal', 'journal')),
         ),
@@ -2266,7 +2246,7 @@ function act(value) {
   }
   if (a === 'buyKit') {
     const price = equipment[k].cost
-    if (!price || s.kit.owned.includes(k) || page !== 'titus' || s.gold < price) return
+    if (!price || s.kit.owned.includes(k) || page !== 'titus' || s.gold < price || !onSale(s, k)) return // M2 hook: tier rule
     s.gold -= price
     s.kit.owned.push(k)
     save()
@@ -3110,7 +3090,7 @@ function loop(t) {
         change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
         if (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1])) { // M1 hook: Metalwork at the kiln
           repeat = n
-          $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + items[n.key][0]
+          $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + named(n.key) // M2 hook
           $('#repeat').hidden = false
         }
       }

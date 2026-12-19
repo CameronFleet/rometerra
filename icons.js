@@ -332,3 +332,70 @@ Object.assign(icons, {
   scrap: anvil,
   rivets: path('M14 20H50V30H14Z M22 30V48M42 30V48', '#b07832') + circle(22, 50, 4, honey) + circle(42, 50, 4, honey),
 })
+// M2-W4: gear tiers 0-3, the forge, imports and the ladder goods.
+const ingot = (c, edge) =>
+  path('M6 42L17 25H49L58 42Z', c) + path('M6 42H58V50H6Z', edge) + line('M20 29H46', light, 2)
+const jar = (c) => path('M24 8H40V15Q52 22 48 40Q45 54 32 56Q19 54 16 40Q12 22 24 15Z', c) + line('M24 15H40', honey, 4)
+const roll = (c, end) =>
+  path('M10 22H48V44H10Z', c) + path('M48 22Q57 33 48 44Q40 33 48 22Z', end) + line('M18 28H40M18 38H40', ink, 1.5)
+const robe = (c, trim) =>
+  path('M19 7L28 13H36L45 7L59 25L49 32L45 28L48 55H16L19 28L15 32L5 25Z', c) + line('M17 50H47M22 14V48M42 14V48', trim, 3)
+Object.assign(icons, {
+  copper: ingot('#d0703f', '#8f3f22'),
+  tin: ingot('#d6dbe0', '#8d949c'),
+  iron: ingot('#7d8a96', '#46505a'),
+  bronzebar: ingot('#e2a447', '#a5652a'),
+  fittings:
+    path('M10 14H38V42H10Z M17 21H31V35H17Z', honey) + line('M24 28H50', rust, 4) + circle(48, 46, 5, honey) + circle(52, 18, 4, honey),
+  rings: [16, 32, 48].map((x, i) => circle(x, 26 + (i % 2) * 12, 10, 'none', '#7d8a96', 5)).join('') + circle(32, 44, 10, 'none', '#a7b6c2', 5),
+  pilumhead: line('M8 56L44 20', '#6d7b86', 5) + path('M40 16L58 6L50 24Z', light) + path('M6 52L16 46L18 58Z', rust),
+  rubia: line('M20 8L24 56M32 8L30 56M44 8L38 56', '#a2392a', 6) + line('M16 14H48', honey, 4),
+  isatis: leaf(30, 52, -30, green) + leaf(34, 52, 20, green) + leaf(32, 40, -5, '#4b6aa8') + leaf(26, 48, -60, '#5d7f3a'),
+  garum: jar('#9a5a2c') + line('M22 34H42', honey, 3),
+  madder: robe('#b43226', honey),
+  woad: robe('#3f5fa6', honey),
+  subarmalis: robe('#e9dcc0', '#b49a73') + line('M20 22H44M20 30H44M20 38H44M20 46H44', '#b49a73', 1.5),
+  antidote: path('M26 6H38V16Q50 24 48 40Q46 56 32 57Q18 56 16 40Q14 24 26 16Z', '#5b8a3b') + line('M22 36H42', honey, 3) + leaf(36, 14, 30, green),
+  poultice: roll('#c99b5f', '#8d6232'),
+  dressing: roll(light, '#e6c88f') + circle(30, 33, 5, honey),
+  puls: path('M6 30H58Q55 54 32 54Q9 54 6 30Z', rust) + path('M10 30Q32 18 54 30Z', '#efd9a3') + line('M8 37H56', honey, 3),
+  patina: path('M4 38Q32 56 60 38L56 34H8Z', '#c86a3a') + path('M14 30Q24 20 40 28L50 22L48 36L40 32Q26 40 14 30', blue) + jewel(22, 28),
+  rations: bag + circle(46, 46, 7, '#dc8032'),
+  amphora:
+    path('M26 6H38V14Q52 20 48 36L34 60H30L16 36Q12 20 26 14Z', rust) +
+    line('M26 12Q14 12 20 26M38 12Q50 12 44 26', rust, 4) +
+    line('M22 30H42', honey, 3),
+  lantern:
+    path('M18 16H46V52H18Z', '#e9c37a') + line('M18 16V52M46 16V52M32 16V52M14 16H50M14 52H50', '#b07832', 3) +
+    path('M32 26Q40 36 32 44Q24 36 32 26', '#ff9a2e') + line('M32 6V16', ink, 3),
+  mould: path('M8 12H56V52H8Z', rust) + circle(32, 32, 13, '#9c4223', honey, 3) + path('M26 34Q32 22 38 34Q32 40 26 34', honey, ink, 1),
+  coolus:
+    path('M12 36Q12 10 32 10Q52 10 52 36Z', '#d8973f') +
+    path('M8 36H56L52 42H12Z', '#a5652a') +
+    path('M44 34L56 46L48 50L40 40Z', '#c27f35') +
+    path('M14 36L20 54L28 50L24 36Z', '#c27f35') +
+    circle(32, 9, 4, honey) +
+    line('M18 26Q32 20 46 26', light, 2),
+  gladius:
+    path('M30 4L36 14L35 30L37 44L33 48L31 48L27 44L29 30L28 14Z', light) +
+    line('M32 8V44', '#b1ccdb', 1.5) +
+    path('M22 48H42V52H22Z', honey) +
+    path('M28 52H36V58H28Z', rust) +
+    circle(32, 60, 4, honey),
+  scutum:
+    path('M32 3Q54 3 54 32Q54 61 32 61Q10 61 10 32Q10 3 32 3Z', red, honey, 3) +
+    line('M32 7V57', honey, 4) +
+    circle(32, 32, 8, '#d8973f') +
+    circle(32, 32, 3, light, ink, 1),
+  mail:
+    robe('#7d8a96', '#b8c6d0') +
+    path('M10 22L26 12L32 20L38 12L54 22L48 28L32 24L16 28Z', '#a7b6c2') +
+    line('M20 34H44M20 40H44M20 46H44', '#46505a', 1.5),
+  rudis: path('M30 6H36V44H30Z', '#c48a4e') + path('M20 44H46V49H20Z', '#8a5a33') + path('M29 49H37V58H29Z', '#8a5a33'),
+  fustis: path('M26 58L24 30Q22 8 34 6Q46 8 42 30L36 58Z', '#8a5a33') + line('M28 20L36 18M30 32L38 30', '#c48a4e', 3),
+})
+// M2-W4: two M1 goods that had no picture (Titus's provisions rows showed "undefined").
+Object.assign(icons, {
+  beans: [[20, 30], [34, 24], [44, 38], [28, 44], [40, 50]].map(([x, y]) => path('M' + (x - 7) + ' ' + y + 'Q' + x + ' ' + (y - 9) + ' ' + (x + 7) + ' ' + y + 'Q' + x + ' ' + (y + 9) + ' ' + (x - 7) + ' ' + y + 'Z', '#2b2233')).join(''),
+  rattle: line('M30 58L32 34', '#844128', 5) + circle(32, 22, 13, '#c98a3c') + line('M22 22H42', honey, 3) + circle(32, 22, 4, ink, 'none'),
+})

@@ -712,6 +712,39 @@ function feature(g, o) {
       for (let i = 0; i < 3; i++) vase(-1.29, 0, i * 0.57, 0.33)
       break
     }
+    case 'forge': {
+      // M2-W4: the Velabrum forge. A brick hearth under a hood with glowing coals, a pair
+      // of leather bellows feeding it, an iron anvil on an oak stump with hammer and tongs,
+      // a quench trough and a few bars waiting. No random draws (the city's sequence).
+      const iron = 0x4a4f58
+      box(-0.85, 0.45, -0.25, 1.45, 0.9, 1.35, brick)
+      box(-0.85, 0.92, -0.25, 1.5, 0.06, 1.4, trim)
+      box(-0.85, 0.97, -0.25, 1.1, 0.06, 1.0, 0x3a2a2a)
+      for (const [x, z, c] of [[-1.1, -0.4, 0xff5a1a], [-0.8, -0.1, 0xffd451], [-0.6, -0.45, 0xff7a1a], [-1.0, 0.05, 0xff9a2e], [-0.7, 0.1, 0xff5a1a]])
+        rock(x, 1.02, z, 0.13, 0.07, 0.13, c)
+      cyl(-0.85, 1.95, -0.35, 0.62, 0.95, brick, 4, 0.42, 0, pi / 4)
+      cyl(-0.85, 2.75, -0.35, 0.2, 0.75, shadow, 6)
+      for (const s of [-1, 1]) box(-0.85 + s * 0.68, 1.2, 0.3, 0.12, 0.5, 0.12, trim)
+      // Bellows: two boards with a leather bag between, the nozzle into the hearth.
+      box(-1.95, 0.55, -0.25, 0.5, 0.05, 0.85, wood)
+      box(-1.95, 0.85, -0.25, 0.5, 0.05, 0.85, wood, 0, 0, -0.12)
+      box(-1.95, 0.7, -0.22, 0.46, 0.24, 0.72, 0x7a4426)
+      cyl(-1.62, 0.66, -0.25, 0.05, 0.4, iron, 6, 0.6, pi / 2)
+      box(-1.95, 0.95, 0.3, 0.06, 0.06, 0.5, wood, 0, 0, 0.5)
+      // Anvil on its stump, horn to the street, hammer and tongs on the face.
+      cyl(0.75, 0.32, 0.2, 0.34, 0.64, wood, 8)
+      box(0.75, 0.74, 0.2, 0.62, 0.2, 0.32, iron)
+      box(0.75, 0.66, 0.2, 0.34, 0.12, 0.22, iron)
+      cyl(1.18, 0.76, 0.2, 0.09, 0.3, iron, 6, 0.1, pi / 2)
+      box(0.65, 0.87, 0.25, 0.07, 0.06, 0.46, wood, 0, 0.5)
+      box(0.68, 0.88, 0.38, 0.16, 0.1, 0.1, iron, 0, 0.5)
+      box(0.92, 0.86, 0.08, 0.04, 0.03, 0.5, iron, 0, -0.4)
+      // Quench trough and a few bars against it.
+      box(1.45, 0.28, -0.7, 0.55, 0.56, 1.05, wood)
+      box(1.45, 0.55, -0.7, 0.45, 0.03, 0.95, 0x3d7f8f)
+      for (let i = 0; i < 3; i++) box(1.0 + i * 0.08, 0.45, -0.95, 0.05, 0.9, 0.05, iron, 0.18)
+      break
+    }
     case 'board':
       for (let x of [-0.67, 0.67]) box(x, 1, 0, 0.13, 2, 0.14, wood)
       box(0, 1.56, 0, 1.81, 1.15, 0.16, wood)
@@ -783,9 +816,40 @@ function armament(type, hand) {
       cyl(0, 0, 1.89, 0.083, 0.24, steel, 6, 2.65, 0, 0, pi / 2)
       cyl(0, 0, 2.24, 0.22, 0.48, steel, 6, 0.025, 0, 0, pi / 2)
     }
-  } else if (type === 'fulmen' || type === 'gladius' || type === 'pugio') {
-    const short = type === 'pugio',
-      length = short ? 0.51 : 0.92
+  } else if (type === 'gladius' || type === 'pugio') {
+    // M2: the gladius hispaniensis, a waisted blade (wide at the shoulders, narrower at
+    // the middle, swelling again) with a long point; the pugio, a broad leaf with a
+    // midrib, a waisted grip and a disc pommel.
+    const dagger = type === 'pugio'
+    const segs = dagger
+      ? [[0.22, 0.36, 0.2], [0.36, 0.5, 0.165], [0.5, 0.6, 0.185]]
+      : [[0.22, 0.48, 0.172], [0.48, 0.74, 0.146], [0.74, 0.94, 0.166]]
+    const tip = dagger ? 0.2 : 0.3,
+      end = segs.at(-1)[1]
+    box(0, 0, 0, 0.1, 0.115, dagger ? 0.36 : 0.51, dagger ? wine : wood)
+    if (dagger) {
+      for (const z of [-0.1, 0.06]) cyl(0, 0, z, 0.072, 0.03, gold, 8, 1, 0, 0, pi / 2)
+      cyl(0, 0, -0.2, 0.12, 0.04, gold, 10, 1, 0, 0, pi / 2)
+    } else rock(0, 0, -0.26, 0.11, 0.115, 0.11, gold)
+    box(0, 0, 0.19, dagger ? 0.27 : 0.3, 0.12, 0.08, gold)
+    for (const [a, b, w] of segs) box(0, 0, (a + b) / 2, w, 0.05, b - a, steel)
+    cyl(0, 0, end + tip / 2, segs.at(-1)[2] / 2, tip, steel, 4, 0.02, 0, pi / 4, pi / 2)
+    box(0, 0, (0.22 + end) / 2 + 0.02, 0.03, 0.066, end - 0.2, ivory)
+  } else if (type === 'rudis' || type === 'fustis') {
+    // M2: tier 0. The wooden practice sword and the oak club of the street gangs.
+    if (type === 'rudis') {
+      box(0, 0, 0, 0.1, 0.115, 0.4, wood)
+      box(0, 0, 0.19, 0.28, 0.12, 0.09, 0x6d3a22)
+      box(0, 0, 0.62, 0.16, 0.07, 0.82, 0xc48a4e)
+      cyl(0, 0, 1.1, 0.08, 0.14, 0xc48a4e, 4, 0.05, 0, pi / 4, pi / 2)
+    } else {
+      cyl(0, 0, 0.3, 0.07, 0.8, wood, 7, 1.6, 0, 0, pi / 2)
+      rock(0, 0, 0.78, 0.15, 0.15, 0.22, 0x6d3a22)
+      for (const z of [0.55, 0.7]) rock(0.08, 0.04, z, 0.05, 0.05, 0.05, dark)
+    }
+  } else if (type === 'fulmen') {
+    const short = false,
+      length = 0.92
     box(0, 0, 0, 0.1, 0.115, 0.51, short ? wine : wood)
     rock(0, 0, -0.26, 0.11, 0.115, 0.11, gold)
     box(0, 0, 0.19, short ? 0.283 : 0.399, 0.134, 0.11, gold)
@@ -804,8 +868,9 @@ function shield(type, hand) {
   // The long shield is made from bowed boards. The smaller parma is round.
   if (type === 'scutum') {
     for (let j = -4; j <= 4; j++) {
+      // M2: an oval outline (taller in the middle, rounded at the ends), bowed boards.
       const x = 0.29 - 0.012 * j * j,
-        h = 1.56 - 0.036 * j * j
+        h = 1.56 * Math.sqrt(1 - (j / 4.9) ** 2)
       box(x, 0, 0.113 * j, 0.118, h, 0.119, Math.abs(j) === 4 ? gold : j % 2 ? red : wine)
       for (const s of [-1, 1]) {
         box(x + 0.01, h * 0.5 * s, 0.113 * j, 0.128, 0.062, 0.121, gold)
@@ -854,6 +919,7 @@ export function person(
   const main = id === 'hero',
     levy = id === 'levy' || id === 'levy-gate',
     helmet = levy || kit.head === 'montefortino',
+    coolus = kit.head === 'coolus', // M2: the tier-3 bronze Coolus helmet
     clerk = id === 'aquila' || id === 'aquila-saturn',
     hood = kit.head === 'lemhood' || id === 'looter',
     shroud = kit.cape === 'lemshroud',
@@ -907,7 +973,7 @@ export function person(
   rig.add(body)
   cyl(0, 1.49, 0, 0.198, 0.324, skin, 8)
   const stout = id === 'murrius'
-  const plain = plate || levy || clerk || id === 'rex' || id === 'hilarus' || id === 'looter'
+  const plain = plate || levy || clerk || id === 'rex' || id === 'hilarus' || id === 'looter' || kit.armour === 'mail' // M2: no sash over the hamata
   cyl(0, 0.9, 0, stout ? 0.51 : 0.39, 0.74, cloth, 10, stout ? 0.93 : 0.83)
   if (levy) cyl(0, 1.22, 0, 0.35, 0.39, 0x667784, 10, 1.22)
   else cyl(0, 1.27, 0, stout ? 0.49 : 0.328, 0.29, cloth, 10, stout ? 0.92 : 1.3)
@@ -967,10 +1033,10 @@ export function person(
   }
   rock(0, 1.826, 0, 0.422, 0.47, 0.408, skin)
   for (let s of [-1, 1]) {
-    if (!hood && !helmet) rock(s * 0.394, 1.815, 0, 0.081, 0.123, 0.093, skin)
+    if (!hood && !helmet && !coolus) rock(s * 0.394, 1.815, 0, 0.081, 0.123, 0.093, skin)
     box(s * 0.157, 1.845, 0.373, 0.063, 0.103, 0.034, dark)
     box(s * 0.163, 1.95, 0.36, 0.141, 0.039, 0.046, hair, 0.14 * s)
-    if (!hood && !helmet) {
+    if (!hood && !helmet && !coolus) {
       const y = id === 'mettius' || kit.head === 'leathercap' ? 1.96 : 1.996
       rock(s * 0.344, y, 0.084, 0.107, 0.194, 0.228, hair)
     }
@@ -1126,6 +1192,23 @@ export function person(
           }
       }
     }
+  } else if (coolus) {
+    // M2: Coolus (Mannheim type): a low, round bronze bowl with a crest knob, a brow
+    // band, a broad flat neck guard straight out at the back and small cheek pieces.
+    const bronze = 0xb8782f,
+      bright = 0xe2a84c
+    shape('skullcap', () => new T.SphereGeometry(1, 12, 4, 0, tau, 0, pi / 2),
+      0, 1.98, 0, 0.49, 0.43, 0.49, bronze)
+    cyl(0, 1.985, 0, 0.5, 0.055, bright, 12)
+    box(0, 2.0, 0.47, 0.44, 0.045, 0.05, bright, 0, 0, 0.35)
+    box(0, 1.95, -0.52, 0.66, 0.035, 0.3, bronze, 0, 0, -0.22)
+    box(0, 1.915, -0.67, 0.66, 0.045, 0.035, bright)
+    cyl(0, 2.47, 0, 0.055, 0.09, bright, 8)
+    rock(0, 2.53, 0, 0.07, 0.06, 0.07, bright)
+    for (const s of [-1, 1]) {
+      box(s * 0.405, 1.8, 0.16, 0.045, 0.34, 0.27, bronze, 0, s * 0.42)
+      rock(s * 0.43, 1.84, 0.2, 0.04, 0.04, 0.04, bright)
+    }
   } else if (kit.head) {
     const helm = kit.head === 'galea'
     cyl(0, 2.209, 0, 0.54, 0.443, helm ? 0xa6642e : red, 14, 0.78)
@@ -1164,9 +1247,20 @@ export function person(
     if (kit.cape !== 'phalerae') cyl(0, 1.225, 0.463, 0.112, 0.07, 0xeaa446, 8, 0.62, 0, 0, pi / 2)
   }
   if (kit.armour === 'mail') {
-    for (let j = 0; j < 6; j++)
-      cyl(0, 1.073 + j * 0.066, 0, 0.357 + j * 0.014, 0.033, j % 2 ? 0xa3bbc4 : 0x4c6677, 12)
-    for (const s of [-1, 1]) rock(s * 0.354, 1.417, 0, 0.223, 0.149, 0.411, 0x91b1bf)
+    // M2: lorica hamata to the hips, ring courses shown as alternating bands, with the
+    // doubled shoulder cape (humeralia) closed on the chest by a bronze hook plate.
+    for (let j = 0; j < 9; j++)
+      cyl(0, 0.82 + j * 0.068, 0, 0.392 - Math.min(j, 4) * 0.008 + Math.max(0, j - 4) * 0.012, 0.036,
+        j % 2 ? 0xa3bbc4 : 0x4c6677, 12)
+    cyl(0, 0.8, 0, 0.41, 0.05, 0x3f5666, 12)
+    for (const s of [-1, 1]) {
+      rock(s * 0.33, 1.43, 0, 0.24, 0.12, 0.43, 0x91b1bf)
+      box(s * 0.2, 1.34, 0.335, 0.2, 0.2, 0.05, 0x8aa6b4, s * 0.18)
+      box(s * 0.2, 1.36, -0.335, 0.22, 0.24, 0.05, 0x8aa6b4, -s * 0.12)
+      box(s * 0.25, 1.266, 0.362, 0.17, 0.035, 0.04, 0x4c6677, s * 0.18)
+    }
+    box(0, 1.29, 0.385, 0.15, 0.09, 0.035, gold)
+    for (const s of [-1, 1]) cyl(s * 0.055, 1.29, 0.41, 0.03, 0.03, 0xe5a94b, 6, 1, 0, 0, pi / 2)
   }
   if (kit.armour === 'imperial' || kit.armour === 'bronze') {
     for (const s of [-1, 1])
@@ -2529,7 +2623,7 @@ function streetLife(scene, lanes) {
         text: ['Fresh figs!', 'Sweet dates!', 'Try the pears!'][calls.length % 3],
       })
     }
-    if (['oven', 'kiln', 'still'].includes(q.kind)) smoke.push([x, 3.1, z])
+    if (['oven', 'kiln', 'still', 'forge'].includes(q.kind)) smoke.push([x, 3.1, z]) // M2: the forge smokes
   }
   // Each walk ends with an independent decision, biased towards side streets and home.
   const routes = lanes.map(([x, z, X, Z]) => ({
@@ -3248,6 +3342,53 @@ export function foundObject(k) {
         cyl(x, 0.235, z, 0.067, 0.35, 0xab632d, 7)
         cyl(x, 0.448, z, 0.156, 0.107, 0xe6a742, 8, 0.77)
       }
+    } else if (['copper', 'tin', 'iron', 'bronzebar'].includes(k)) {
+      // M2: imported bars and the forge's bronze ingots, stacked crosswise.
+      const c = { copper: 0xd0703f, tin: 0xd6dbe0, iron: 0x6f7c88, bronzebar: 0xe2a447 }[k]
+      for (let i = 0; i < 3; i++) {
+        const up = i === 2
+        box(up ? 0 : (i - 0.5) * 0.3, up ? 0.27 : 0.11, 0, up ? 0.62 : 0.26, 0.16, up ? 0.26 : 0.6, c)
+      }
+    } else if (k === 'fittings' || k === 'rings') {
+      if (k === 'rings')
+        for (let i = 0; i < 5; i++)
+          shape('ring', () => new T.TorusGeometry(1, 0.28, 4, 10), 0.24 * Math.cos(i * 1.26), 0.09 + 0.03 * i,
+            0.24 * Math.sin(i * 1.26), 0.15, 0.15, 0.15, i % 2 ? 0xa7b6c2 : 0x6f7c88, 0, 0, pi / 2)
+      else {
+        for (const s of [-1, 1]) box(s * 0.18, 0.14, 0, 0.06, 0.18, 0.4, 0xe2a447)
+        for (const z of [-0.18, 0.18]) box(0, 0.14, z, 0.42, 0.18, 0.06, 0xe2a447)
+        box(0, 0.16, 0, 0.05, 0.05, 0.5, 0xa5652a)
+        cyl(0.36, 0.1, 0.2, 0.08, 0.12, gold, 8)
+      }
+    } else if (k === 'pilumhead') {
+      box(0, 0.12, 0, 0.06, 0.06, 0.9, 0x6f7c88)
+      cyl(0, 0.12, 0.52, 0.07, 0.16, 0xa7b6c2, 4, 0.02, 0, 0, pi / 2)
+      box(0, 0.12, -0.45, 0.14, 0.12, 0.12, 0x742c20)
+    } else if (k === 'coolus') {
+      shape('skullcap', () => new T.SphereGeometry(1, 12, 4, 0, tau, 0, pi / 2),
+        0, 0.2, 0, 0.39, 0.37, 0.39, 0xc98a3c)
+      cyl(0, 0.2, 0, 0.4, 0.05, 0xeab45a, 12)
+      box(0, 0.18, -0.4, 0.58, 0.035, 0.28, 0xc98a3c, 0, 0, -0.1)
+      cyl(0, 0.6, 0, 0.045, 0.07, 0xeab45a, 8)
+      for (const s of [-1, 1]) box(s * 0.32, 0.08, 0.13, 0.035, 0.24, 0.21, 0xc98a3c, 0, s * 0.42)
+    } else if (k === 'amphora' || k === 'garum' || k === 'antidote') {
+      const c = { amphora: brick, garum: 0x9a5a2c, antidote: 0x5b8a3b }[k]
+      const tall = k === 'amphora' ? 1.4 : 0.8
+      rock(0, 0.42 * tall, 0, 0.3, 0.34 * tall, 0.3, c)
+      cyl(0, 0.82 * tall, 0, 0.1, 0.22 * tall, c, 8)
+      cyl(0, 0.08, 0, 0.04, 0.16, c, 6, 3)
+      if (k === 'amphora') for (const s of [-1, 1]) box(s * 0.2, 1.05, 0, 0.06, 0.3, 0.07, c, s * 0.3)
+      cyl(0, 0.94 * tall, 0, 0.12, 0.05, gold, 8)
+    } else if (k === 'lantern') {
+      cyl(0, 0.36, 0, 0.26, 0.58, 0xf0c779, 8)
+      for (const y of [0.06, 0.66]) cyl(0, y, 0, 0.3, 0.06, 0xb07832, 8)
+      for (let i = 0; i < 4; i++) box(0.27 * Math.cos(i * pi / 2), 0.36, 0.27 * Math.sin(i * pi / 2), 0.04, 0.6, 0.04, 0xb07832)
+      rock(0, 0.36, 0, 0.09, 0.15, 0.09, 0xff9a2e)
+      shape('ring', () => new T.TorusGeometry(1, 0.28, 4, 10), 0, 0.82, 0, 0.09, 0.09, 0.09, 0xb07832)
+    } else if (k === 'mould') {
+      box(0, 0.12, 0, 0.62, 0.22, 0.48, brick)
+      cyl(0, 0.24, 0, 0.15, 0.03, 0x9c4223, 12)
+      rock(0, 0.25, 0, 0.07, 0.02, 0.07, gold)
     } else if (k === 'phalerae') {
       for (const s of [-1, 1]) box(s * 0.196, 0.427, 0, 0.105, 0.728, 0.092, dark)
       for (const y of [0.217, 0.578]) box(0, y, 0, 0.431, 0.093, 0.085, wood)
@@ -3325,9 +3466,10 @@ export function foundObject(k) {
         if (k !== 'greaves' && k !== 'guards') box(side * 0.21, 0.14, 0.12, 0.29, 0.16, 0.48, c)
       }
     } else if (
-      ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'clinker', 'sagum', 'cloak'].includes(k)
+      ['mail', 'bronze', 'imperial', 'vest', 'hide', 'tunic', 'pads', 'clinker', 'sagum', 'cloak', 'subarmalis'].includes(k)
     ) {
       const c = {
+        subarmalis: 0xe9dcc0,
         mail: 0x8fabc2,
         imperial: gold,
         clinker: 0xff6413, sagum: wine,
@@ -3351,7 +3493,7 @@ export function foundObject(k) {
       rock(0, 0.2, 0, 0.36, 0.16, 0.18, 0x72b9c1)
       rock(0.35, 0.22, 0, 0.12, 0.19, 0.07, 0x286b88)
       rock(-0.18, 0.23, 0.15, 0.04, 0.046, 0.04, dark)
-    } else if (k === 'grain' || k === 'flax' || k === 'herbs') {
+    } else if (['grain', 'flax', 'herbs', 'rubia', 'isatis'].includes(k)) {
       for (let j = -2; j <= 2; j++) {
         box(j * 0.09, 0.32, 0, 0.045, 0.55, 0.05, leaf[0])
         rock(
@@ -3361,15 +3503,19 @@ export function foundObject(k) {
           0.075,
           0.17,
           0.09,
-          k === 'grain' ? gold : k === 'flax' ? 0x969cf1 : leaf[j + 2],
+          k === 'grain' ? gold : k === 'flax' ? 0x969cf1 : k === 'rubia' ? 0xa2392a : k === 'isatis' ? 0x4b6aa8 : leaf[j + 2],
         )
       }
       box(0, 0.29, 0, 0.46, 0.08, 0.1, wood)
+    } else if (k === 'puls' || k === 'patina') {
+      cyl(0, 0.13, 0, 0.42, 0.14, k === 'puls' ? brick : 0xc86a3a, 12, 1.3)
+      cyl(0, 0.21, 0, 0.47, 0.03, k === 'puls' ? 0xefd9a3 : 0xf59423, 12)
+      if (k === 'patina') rock(0, 0.27, 0, 0.3, 0.09, 0.12, 0x72b9c1)
     } else if (k === 'stew') {
       cyl(0, 0.28, 0, 0.29, 0.36, brick, 12, 1.55)
       cyl(0, 0.46, 0, 0.39, 0.04, 0xf59423)
       for (let i = -1; i <= 1; i++) rock(0.18 * i, 0.51, 0.09 * i, 0.09, 0.06, 0.09, leaf[0])
-    } else if (['feast', 'basket', 'olives'].includes(k)) {
+    } else if (['feast', 'basket', 'olives', 'rations'].includes(k)) {
       cyl(0, 0.27, 0, 0.31, 0.39, 0xc78642, 10, 1.41)
       for (let i = 0; i < 3; i++) cyl(0, 0.14 + 0.14 * i, 0, 0.36 + i * 0.05, 0.04, 0x7a4928)
       for (const side of [-1, 1]) box(side * 0.32, 0.55, 0, 0.06, 0.45, 0.06, wood)
@@ -3399,9 +3545,9 @@ export function foundObject(k) {
       box(0.33, 0.25, 0, 0.4, 0.18, 0.22, 0xed9e4d)
       rock(0.46, 0.47, 0, 0.095, 0.22, 0.093, gold)
       rock(0.46, 0.42, 0.05, 0.08, 0.13, 0.07, ivory)
-    } else if (['band', 'cloth', 'sail', 'kit'].includes(k)) {
-      const dye = k === 'cloth' ? 0x634491 : ivory
-      for (let i = 0; i < (k === 'band' ? 1 : 3); i++) {
+    } else if (['band', 'cloth', 'sail', 'kit', 'madder', 'woad', 'poultice', 'dressing'].includes(k)) {
+      const dye = { cloth: 0x634491, madder: 0xb43226, woad: 0x3f5fa6, poultice: 0xc99b5f }[k] || ivory
+      for (let i = 0; i < (['band', 'poultice', 'dressing'].includes(k) ? 1 : 3); i++) {
         cyl(0, 0.19 + 0.22 * i, 0, 0.14, 0.77, dye, 10, 1, pi / 2)
         for (const side of [-1, 1])
           cyl(side * 0.23, 0.19 + 0.22 * i, 0, 0.15, 0.08, k === 'kit' ? 0x308372 : gold, 10, 1, pi / 2)

@@ -788,6 +788,31 @@ nav button {
   height: clamp(34px, 6dvh, 58px);
   width: 52px;
 }
+.doll button.under {
+  grid-column: 1 / -1;
+  height: auto;
+  min-height: 52px;
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.doll button.under svg {
+  height: 30px;
+  width: 36px;
+}
+.lockedRow {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+}
+h3.rung {
+  margin: 12px 2px 2px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffcf92;
+}
+h3.rung.locked {
+  color: #b9a08a;
+}
 .doll button:not(.worn) svg {
   filter: grayscale(1);
   opacity: 0.36;

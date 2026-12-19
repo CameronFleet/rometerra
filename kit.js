@@ -10,6 +10,7 @@ export const slots = {
   weapon: 'Weapon',
   shield: 'Shield',
   ring: 'Ring',
+  under: 'Under-armour', // M2: the padded subarmalis, worn under the body armour
 }
 export const equipment = {
   linen: { name: 'Linen bindings', slot: 'weapon', accuracy: 0, hit: 0 },
@@ -79,6 +80,12 @@ export const equipment = {
   leathercap: { name: 'Leather cap', slot: 'head', defence: 2, cost: 48 },
   montefortino: { name: 'Montefortino helmet', slot: 'head', defence: 4, max: 1, cost: 185 },
   pectorale: { name: 'Bronze pectorale', slot: 'armour', defence: 7, cost: 265 },
+  // M2: gear tiers 0-3 (gear.js). Tier 0 practice weapons, the tier-3 bronze Coolus
+  // helmet, and the padded subarmalis (Weaving 20) worn under the body armour.
+  rudis: { name: 'Wooden rudis', slot: 'weapon', hit: 1, accuracy: 3, reach: 1.7, speed: 3, block: 2, cost: 18 },
+  fustis: { name: 'Oak fustis', slot: 'weapon', hit: 2, accuracy: 2, reach: 1.9, speed: 4, cost: 26 },
+  coolus: { name: 'Coolus helmet', slot: 'head', defence: 6, max: 2, cost: 330 },
+  subarmalis: { name: 'Subarmalis', slot: 'under', defence: 1, max: 4 },
 }
 export function totals(kit) {
   const stats = { block: 0, hit: 0, defence: 0, max: 0, accuracy: 0 }

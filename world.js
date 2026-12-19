@@ -816,6 +816,15 @@ export const aquilaHouse = shops
   Object.assign(sites.rex, { x: x - 3, z })
   Object.assign(sites.aquila, { x: x + 2, z: z - 0.5 })
 }
+// M2-W4: the Velabrum forge (Metalwork), between the Forum and the Tiber. Added after the
+// lots, the infill and the street crews, with its own footprint, so nothing else moves.
+{
+  const [x, z, w, d] = [-80, 35, 3.6, 2.6]
+  sites.forge = { id: 'forge', name: 'Velabrum forge', x, z, type: 'craft', job: 'Metalwork', radius: w / 2 + 1.8 }
+  objects.push({ kind: 'forge', x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
+  footprints.push([x, z, w, d])
+  solids.push([x, z, w, d])
+}
 terraces(objects)
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)

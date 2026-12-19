@@ -14,7 +14,7 @@ test('full grid banks surplus single items without losing them on reload', () =>
   assert.equal(s.bag.water, 70)
   assert.deepEqual(restore(JSON.stringify(s), null), s)
 })
-test('all nine slots modify combat and survive a reload', () => {
+test('all ten slots (nine and the M2 under-armour) modify combat and survive a reload', () => {
   const s = fresh(),
     base = fighter(s)
   for (const slot of Object.keys(slots)) {
@@ -26,7 +26,7 @@ test('all nine slots modify combat and survive a reload', () => {
     assert.ok(equip(s.kit, k))
     assert.notDeepEqual(fighter(s), prev)
   }
-  assert.equal(Object.keys(slots).length, 9)
+  assert.equal(Object.keys(slots).length, 10)
   assert.ok(fighter(s).defence > base.defence + 18)
   assert.deepEqual(restore(JSON.stringify(s), null), s)
 })

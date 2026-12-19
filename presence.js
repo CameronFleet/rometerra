@@ -26,7 +26,12 @@ export function serverUrl(loc = location) {
 }
 
 // What you're wearing, as the item ids the other side can dress a figure in.
-export const lookOf = (s) => Object.keys(slots).map((k) => s.kit?.[k]).filter((k) => k && equipment[k])
+// M2: the under-armour is hidden under the body armour, so it is not sent.
+export const lookOf = (s) =>
+  Object.keys(slots)
+    .filter((k) => k !== 'under')
+    .map((k) => s.kit?.[k])
+    .filter((k) => k && equipment[k])
 export function kitOf(list) {
   const kit = {}
   for (const k of list || []) if (equipment[k]) kit[equipment[k].slot] = k

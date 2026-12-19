@@ -20,7 +20,8 @@ export const v3Defaults = () => ({
 })
 // Reserved for later milestones (area Fasti, tabellae, collection roll, receipts).
 export const reservedKeys = ['fasti', 'tabellae', 'collection', 'receipts']
-export const v3Keys = [...Object.keys(v3Defaults()), 'opening', ...reservedKeys]
+// M2: `ladder` marks a save whose crafting levels are on the ladders to 20 (ladders.js).
+export const v3Keys = [...Object.keys(v3Defaults()), 'opening', 'ladder', ...reservedKeys]
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const id = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(k)
@@ -99,6 +100,10 @@ export function cleanV3(s) {
   if (s.opening !== undefined && s.opening !== true) {
     delete s.opening
     reset.push('opening')
+  }
+  if (s.ladder !== undefined && !(Number.isInteger(s.ladder) && s.ladder >= 1 && s.ladder <= 99)) {
+    delete s.ladder
+    reset.push('ladder')
   }
   for (const k of reservedKeys)
     if (s[k] !== undefined && (s[k] === null || typeof s[k] !== 'object')) {
