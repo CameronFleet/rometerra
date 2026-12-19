@@ -242,11 +242,21 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
   }
   function shadowAt(x, z, w, d, yaw) {
     q.setFromAxisAngle(up, yaw)
-    v.set(x, elevation(x, z) + lift(x, z) + 0.072, z)
+    // The shadow material follows the terrain in its vertex shader already.
+    v.set(x, lift(x, z) + 0.072, z)
     s.set(w, 1, d)
     put('shadow', M.compose(v, q, s))
   }
-  const pose = (a, near) => (near ? (Math.sin(a.phase) > 0.35 ? 0 : Math.sin(a.phase) < -0.35 ? 2 : 1) : 1)
+  const stride = (ph, near) => (near ? (Math.sin(ph) > 0.35 ? 0 : Math.sin(ph) < -0.35 ? 2 : 1) : 1)
+  // Pool names, made once: walker key[kind][look][pose].
+  const keys = {}
+  for (const [kind, list] of Object.entries(looks)) keys[kind] = list.map((_, li) => [0, 1, 2].map((pz) => kind + li + ':' + pz))
+  const bearers = [
+    [-0.56, 1.35, 0],
+    [0.56, 1.35, 1],
+    [-0.56, -1.35, 1],
+    [0.56, -1.35, 0],
+  ]
   let last = 0,
     hour = trafficHour(),
     hourClock = 0
@@ -276,43 +286,35 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
       const scale = 0.86 + (a.variant % 3) * 0.05
       if (a.foot) {
         if (intercept(a.x, a.z)) continue
-        const list = looks[a.kind]
-        const look = list[a.variant % list.length]
+        const k = keys[a.kind]
         base(a, 0.067, scale)
-        put(a.kind + (a.variant % list.length) + ':' + pose(a, near), M)
+        put(k[a.variant % k.length][stride(a.phase, near)], M)
         if (near) shadowAt(a.x, a.z, 1.6 * scale, 1.2 * scale, a.yaw)
         continue
       }
       if (intercept(a.x, a.z, a.w)) continue
       base(a, 0.067)
       const step = near ? (Math.sin(a.phase) > 0 ? 0 : 1) : 0
-      const walkPose = (ph) => (near ? (Math.sin(ph) > 0.35 ? 0 : Math.sin(ph) < -0.35 ? 2 : 1) : 1)
       if (a.kind === 'oxcart') {
         part('plaustrum', 0, 0, -1.2)
         for (const sx of [-1, 1]) part('disc', sx * 1.02, 0.62, -1.2, a.roll)
-        for (const sx of [-0.55, 0.55]) part('ox:' + step, sx, 0, 2.2)
-        part('citizen0:' + walkPose(a.phase + 1), 1.35, 0, 2.6)
+        for (const sx of [-0.55, 0.55]) part(step ? 'ox:1' : 'ox:0', sx, 0, 2.2)
+        part(keys.citizen[0][stride(a.phase + 1, near)], 1.35, 0, 2.6)
         if (near) shadowAt(a.x, a.z, 3.2, 6.2, a.yaw)
       } else if (a.kind === 'mulecart') {
         part('carrus', 0, 0, -1)
         for (const sx of [-1, 1]) part('spoke', sx * 0.85, 0.5, -1, a.roll * 1.2)
-        part('mule:' + step, 0, 0, 1.75)
-        part('citizen1:' + walkPose(a.phase), -1.1, 0, 1.3)
+        part(step ? 'mule:1' : 'mule:0', 0, 0, 1.75)
+        part(keys.citizen[1][stride(a.phase, near)], -1.1, 0, 1.3)
         if (near) shadowAt(a.x, a.z, 2.6, 5, a.yaw)
       } else if (a.kind === 'handcart') {
         part('handcart', 0, 0, 0.35)
         for (const sx of [-1, 1]) part('small', sx * 0.56, 0.32, 0.4, a.roll * 1.7)
-        part('porter0:' + walkPose(a.phase), 0, 0, -1.0)
+        part(keys.porter[0][stride(a.phase, near)], 0, 0, -1.0)
         if (near) shadowAt(a.x, a.z, 1.8, 2.8, a.yaw)
       } else if (a.kind === 'litter') {
         part('litter', 0, 0, 0)
-        for (const [sx, sz, k] of [
-          [-0.56, 1.35, 0],
-          [0.56, 1.35, 1],
-          [-0.56, -1.35, 1],
-          [0.56, -1.35, 0],
-        ])
-          part('bearer0:' + walkPose(a.phase + k * pi), sx, 0, sz)
+        for (const [sx, sz, k] of bearers) part(keys.bearer[0][stride(a.phase + k * pi, near)], sx, 0, sz)
         if (near) shadowAt(a.x, a.z, 2.2, 3.6, a.yaw)
       }
     }

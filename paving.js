@@ -6,7 +6,9 @@
 // the stone detail is in mipmapped textures, so it fades out cleanly with
 // distance instead of costing triangles.
 import * as T from 'three'
-import { viae, HEIGHT, crossings, milestones, boards } from './viae.js'
+import { viae, HEIGHT, crossings, milestones, boards, roadwayAt } from './viae.js'
+import { walkable } from './world.js'
+const open = (x, z) => walkable(Math.round(x), Math.round(z))
 import { water, near } from './geography.js'
 
 let seed = 1409
@@ -33,7 +35,11 @@ function basalt(size = 512, cells = 7) {
       let d1 = 9,
         d2 = 9,
         k = 0
-      for (let n = 0; n < pts.length; n++) {
+      // Only the 3x3 jittered cells around this pixel can be nearest.
+      const ci = Math.floor(u * cells),
+        cj = Math.floor(v * cells)
+      for (let m = 0; m < 9; m++) {
+        const n = (((cj + Math.floor(m / 3) - 1 + cells) % cells) * cells + ((ci + (m % 3) - 1 + cells) % cells))
         // Wrap so the texture tiles.
         let dx = Math.abs(u - pts[n][0]),
           dy = Math.abs(v - pts[n][1])
@@ -137,7 +143,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
   const tiles = new Map()
   const tile = (x, z) => {
     const k = Math.floor(x / 256) * 65536 + Math.floor(z / 256)
-    if (!tiles.has(k)) tiles.set(k, { lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], rut: [[], [], []] })
+    if (!tiles.has(k)) tiles.set(k, { cx: (Math.floor(x / 256) + 0.5) * 256, cz: (Math.floor(z / 256) + 0.5) * 256, meshes: [], lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], rut: [[], [], []] })
     return tiles.get(k)
   }
   const col = new T.Color()
@@ -162,8 +168,10 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     // Camber across the roadway: offsets and heights.
     const across = [-c, -c / 2, 0, c / 2, c],
       lift = [0.012, crown * 0.72, crown, crown * 0.72, 0.012]
+    const rural = v.cls === 'via'
     for (const q of v.segs) {
-      const n = Math.max(1, Math.ceil(q.l / 5))
+      // Long straight country roads take longer pieces (fewer triangles).
+      const n = Math.max(1, Math.ceil(q.l / (rural ? 9 : 5)))
       for (let i = 0; i < n; i++) {
         const t0 = (q.l * i) / n,
           t1 = (q.l * (i + 1)) / n
@@ -187,8 +195,8 @@ export function paving(scene, { anisotropy = 4 } = {}) {
             [o0 / SCALE, s1],
           ])
         }
-        // Wheel ruts: a worn pair either side of the crown.
-        for (const centre of v.carriage >= 4 ? [-c / 2, c / 2] : [0])
+        // Wheel ruts: a worn pair either side of the crown (town streets).
+        if (!rural) for (const centre of v.carriage >= 4 ? [-c / 2, c / 2] : [0])
           for (const off of [-0.7, 0.7]) {
             const o = centre + off,
               y = crown * (1 - Math.abs(o) / c) * 0.9 + 0.017
@@ -199,11 +207,19 @@ export function paving(scene, { anisotropy = 4 } = {}) {
             b = s * (c + k),
             e = s * (c + k + side)
           const order = (p, q2, r, u) => (s > 0 ? [p, q2, r, u] : [q2, p, u, r])
+          // Stop the kerb and footway where another street's roadway crosses,
+          // and the footway where it would run into a building or monument.
+          const mo = s * (c + k + side * 0.5)
+          if (roadwayAt(mx + nx * s * (c + k * 0.5), mz + nz * s * (c + k * 0.5), v)) continue
+          const footOK = open(mx + nx * s * (c + k + side - 0.2), mz + nz * s * (c + k + side - 0.2)) && !roadwayAt(mx + nx * mo, mz + nz * mo, v)
           // Kerb face, kerb top, footway or verge, footway outer face.
           const kerbCol = v.urban ? 0xbdb3a2 : 0x8f8b84
           quad(T0.plain, ...order(P(t0, a, 0), P(t0, a, kerbH), P(t1, a, kerbH), P(t1, a, 0)).slice(0), null, kerbCol)
           quad(T0.plain, ...order(P(t0, a, kerbH), P(t0, b, kerbH), P(t1, b, kerbH), P(t1, a, kerbH)), null, (i + vi) % 3 ? kerbCol : 0xcac0ae)
-          if (v.urban) {
+          if (!footOK) {
+            // Kerb face down the far side only.
+            quad(T0.plain, ...order(P(t0, b, kerbH), P(t0, b, 0), P(t1, b, 0), P(t1, b, kerbH)), null, 0xa58d6b)
+          } else if (v.urban) {
             quad(T0.slab, ...order(P(t0, b, sideH), P(t0, e, sideH), P(t1, e, sideH), P(t1, b, sideH)), [
               [0, s0 * 1.3],
               [side / SCALE, s0 * 1.3],
@@ -291,6 +307,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
       m.renderOrder = key === 'rut' ? 1 : 0
       group.add(m)
       meshes.push(m)
+      t.meshes.push(m)
       triangles += pos.length / 9
     }
   scene.add(group)
@@ -300,14 +317,14 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     const m = new T.Mesh(new T.PlaneGeometry(1.5, 0.34), boardMaterial(s.name))
     // Face along the street so the name reads as you walk up it.
     m.position.set(s.x, 1.95, s.z)
-    m.rotation.y = s.yaw + Math.PI / 2
+    m.rotation.y = s.yaw
     const back = m.clone()
     back.rotation.y += Math.PI
     labels.push({ x: s.x, z: s.z, meshes: [m, back] })
     group.add(m, back)
   }
   for (const s of milestones) {
-    const m = new T.Mesh(new T.PlaneGeometry(0.7, 0.22), boardMaterial('M·P·I ' + s.name.replace('Via ', '')))
+    const m = new T.Mesh(new T.PlaneGeometry(0.3, 0.22), boardMaterial('I'))
     m.position.set(s.x, 1.1, s.z)
     m.rotation.y = s.yaw + Math.PI / 2
     const back = m.clone()
@@ -317,14 +334,26 @@ export function paving(scene, { anisotropy = 4 } = {}) {
   }
   // (Every material follows the terrain in its vertex shader, see landscape.js relief().)
   let tick = 0
+  // Street view: tiles whose nearest edge is beyond the fog are hidden.
+  // Flyovers (sweep) show everything again.
+  function showAll() {
+    for (const t of tiles.values()) for (const m of t.meshes) m.visible = true
+    tick = 0
+  }
   function update(p, dt) {
     tick -= dt
     if (tick > 0) return
     tick = 0.25
+    for (const t of tiles.values()) {
+      const dx = Math.max(0, Math.abs(t.cx - p.x) - 128),
+        dz = Math.max(0, Math.abs(t.cz - p.z) - 128)
+      const show = Math.hypot(dx, dz) < 150
+      for (const m of t.meshes) m.visible = show
+    }
     for (const l of labels) {
       const show = Math.abs(l.x - p.x) < (l.tiny ? 26 : 48) && Math.abs(l.z - p.z) < (l.tiny ? 26 : 48)
       for (const m of l.meshes) m.visible = show
     }
   }
-  return { group, meshes, update, triangles: Math.round(triangles), labels: labels.length }
+  return { group, meshes, update, showAll, triangles: Math.round(triangles), labels: labels.length }
 }

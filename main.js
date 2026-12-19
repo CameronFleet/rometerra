@@ -3116,7 +3116,7 @@ function loop(t) {
   )
   vendors(t)
   if (duel.active()) duel.position()
-  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !duel.active() && !work)) save()
+  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work)) save()
   const title = nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z)
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)

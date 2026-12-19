@@ -1,7 +1,7 @@
 // Round 14: the street-name card. Stepping onto a named street shows its
 // name for a moment; the first time ever, a short sourced fact as well.
 // Walked streets are kept in the save as `viae` (a list of keys).
-import { viaAt, FACTS, byKey } from './viae.js'
+import { viaAt, FACTS, byKey, factKey } from './viae.js'
 
 // Pure step: which street Lucius is on now, and whether it is new to him.
 // `hold` debounces crossings: he must stay on a street ~0.6 s to count.
@@ -16,12 +16,13 @@ export function streetStep(memo, state, x, z, dt) {
   memo.held += dt
   if (!key || memo.shown || memo.held < 0.6) return null
   memo.shown = true
-  const first = !!FACTS[key] && !(state.viae || []).includes(key)
-  if (first) (state.viae ??= []).push(key)
+  const fk = factKey(via)
+  const first = !!fk && !(state.viae || []).includes(fk)
+  if (first) (state.viae ??= []).push(fk)
   // Crossing back and forth over one street (or its continuation) says its name once.
   if (!first && via.name === memo.lastName) return null
   memo.lastName = via.name
-  return { via, first, fact: first ? FACTS[key] : null }
+  return { via, first, fact: first ? FACTS[fk] : null }
 }
 // Keep only known keys (old or edited saves).
 export function cleanViae(list) {
@@ -46,7 +47,7 @@ export function viaCard(doc = globalThis.document) {
       (fact ? '<p>' + esc(fact[0]) + '</p><cite>' + esc(fact[1]) + '</cite>' : '')
     el.hidden = false
     el.style.opacity = 1
-    timer = fact ? 9 : 2.6
+    timer = fact ? 7 : 2.6
   }
   return {
     el,

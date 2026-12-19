@@ -2,7 +2,7 @@
 
 ## Round 14 · Roman roads and traffic
 
-- **Paved, named streets.** Every road on the plate is now paved the Roman way. Town streets have a crowned roadway of polygonal lava blocks (silex) with earth in the joints, worn wheel ruts, pale kerbstones and raised slab footways. People on the footways now stand on the slabs. Drain grates sit along the gutter and stepping stones cross seven town streets. Outside the walls the consular roads have edge-stones and gravel verges, and a milestone (M·P·I) stands just past each gate. The stone detail is a mipmapped texture and normal map built once at load, in a few meshes per 256 m tile, so it fades with distance and adds about 4 triangles per metre of road.
+- **Paved, named streets.** Every road on the plate is now paved the Roman way. Town streets have a crowned roadway of polygonal lava blocks (silex) with earth in the joints, worn wheel ruts, pale kerbstones and raised slab footways. People on the footways now stand on the slabs. Drain grates sit along the gutter and stepping stones cross the crowded valley streets (Subura, Clivus Suburanus, Vicus Longus, Alta Semita). Outside the walls the consular roads have edge-stones and gravel verges, and a milestone with the numeral I stands just past each gate. The stone detail is a mipmapped texture and normal map built once at load, in a few meshes per 256 m tile, so it fades with distance. Road tiles beyond the fog are hidden in street view. Kerbs and footways stop at crossings and where a building fronts the street.
 - **Wider main streets.** The Sacra Via, Via Flaminia across the Campus, the Argiletum, the Vicus Tuscus, the Subura and the Appia inside the gate now have a 6.4 m roadway and 2.3 m footways (11.3 m in all). Ordinary vici are 7.6 m and lanes 5.3 m. Collision and routes are unchanged: the paving is ground, and round 13's string-pulled routes still work.
 - **Street names, 49 BC style.** Thirty named sections use Republican names: Sacra Via, Nova Via, Clivus Capitolinus, Argiletum, Vicus Tuscus, Vicus Iugarius, Subura, Clivus Suburanus, Alta Semita, Vicus Longus, Vicus Patricius, Clivus Publicius, Clivus Scauri, Vicus Pallacinae, and the roads Via Flaminia, Appia, Latina, Ardeatina, Ostiensis, Salaria, Nomentana, Tiburtina, Praenestina, Labicana, Aurelia and Campana. Later names from the plate (Via Lata, Portuensis, Vicus Capitis Africae and others) are paved but left unnamed.
   - The first time Lucius walks a named street, a card gives its name, a short sourced fact and the source. After that, crossing onto a new street shows just its name for a moment.
@@ -19,7 +19,7 @@
   - None of it runs indoors, in the Cacus fire pit or through the balneum's rooms.
 - Old saves load unchanged; the walked streets are a new optional `viae` list in the save. Tests:
   - `tests/viae.test.js` covers names and sources, the walkability of lanes, props and the two off-plate streets, lane gaps, caps and the governor, the hour mix, carts yielding, routes, the street card and save cleaning, and the map filter.
-  - `npm run round14roads` takes iPhone-size WebKit and desktop Chrome screenshots with frame-time numbers.
+  - `npm run round14-roads` takes iPhone-size WebKit and desktop Chrome screenshots with frame-time numbers.
 
 ## Round 13 · The city map
 

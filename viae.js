@@ -1,6 +1,7 @@
 // Round 14: the named streets and roads of Rome, January 49 BC.
 // Pure data and geometry (no three.js), shared by the paving (paving.js), the
-// traffic (traffic.js), the city map and the HUD. Sources: docs/ROADS.md.
+// traffic (traffic.js), the city map and the HUD. Sources: docs/ROADS.md and
+// docs/ROADS-RESEARCH-raw.md.
 //
 // The game's layout follows the imperial marble-plan style reference, so each
 // named section is laid along one of the printed routes in geography.js (by
@@ -30,9 +31,9 @@ const SPEC = [
   ['via-sacra', 'Via Sacra', 0, Infinity, 'Sacra Via', 'the Sacred Way', 'artery'],
   ['via-flaminia-urbs', 'Via Flaminia / Lata', 140, Infinity, 'Via Flaminia', 'across the Campus Martius (later “Via Lata”)', 'artery'],
   ['via-flaminia', 'Via Flaminia / Lata', 0, 140, 'Via Flaminia', 'the Flaminian Way, to Ariminum', 'via'],
-  ['argiletum', 'Argiletum', 0, Infinity, 'Argiletum', 'the booksellers’ street', 'artery'],
+  ['argiletum', 'Argiletum', 0, Infinity, 'Argiletum', 'from the Subura into the Forum', 'artery'],
   ['vicus-tuscus', 'Vicus Tuscus', 0, Infinity, 'Vicus Tuscus', 'the Etruscan Street', 'artery'],
-  ['vicus-iugarius', 'Vicus Iugarius', 0, Infinity, 'Vicus Iugarius', 'the Yoke-makers’ Street', 'street'],
+  ['vicus-iugarius', 'Vicus Iugarius', 0, Infinity, 'Vicus Iugarius', 'the street of Juno Juga', 'street'],
   ['subura', 'Subura', 0, 140, 'Subura', 'the street through the Subura', 'artery'],
   ['clivus-suburanus', 'Subura', 140, Infinity, 'Clivus Suburanus', 'the Subura slope, to the Esquiline gate', 'street'],
   ['alta-semita', 'Nomentana', 30, 690, 'Alta Semita', 'the High Path along the Quirinal', 'street'],
@@ -78,20 +79,19 @@ const SPEC = [
 export const FACTS = {
   'via-sacra': ['Rome’s oldest and most famous street, running from the top of the Velia down to the Forum and the Regia. Romans said “Sacra via”, in that order.', 'Platner & Ashby, Sacra Via'],
   'via-flaminia-urbs': ['Built by the censor Gaius Flaminius in 220 BC and run dead straight across the Campus Martius to the Mulvian bridge. Its town stretch was only called “Via Lata” from the 4th century AD.', 'Platner & Ashby, Via Flaminia'],
-  'via-flaminia': ['The Flaminian Way runs 200 miles north to Ariminum on the Adriatic. It is the road Caesar must come down from the Rubicon.', 'Wikipedia, Via Flaminia'],
+  'via-flaminia': ['The Flaminian Way runs about 200 miles north to Ariminum on the Adriatic, the town Caesar has just seized after crossing into Italy.', 'Wikipedia, Via Flaminia'],
   argiletum: ['The trade street from the Subura into the Forum, entering between the Curia and the Basilica Aemilia. The Cloaca Maxima gathers the hills’ water beneath it.', 'Platner & Ashby, Argiletum; Cloaca Maxima'],
   'vicus-tuscus': ['The Etruscan Street runs from the Forum past the temple of Castor, along the Palatine to the cattle market and the Circus Maximus. It is a busy street of shops.', 'Platner & Ashby, Vicus Tuscus'],
-  'vicus-iugarius': ['The Yoke-makers’ Street leaves the Forum by the temple of Castor for the Porta Carmentalis. Before Augustus its line lay a little further south-east.', 'Platner & Ashby, Vicus Jugarius'],
+  'vicus-iugarius': ['This street leaves the Forum between the Basilica Iulia’s site and the temple of Castor for the Porta Carmentalis. Festus ties its name to an altar of Juno Juga. Before Augustus its line lay a little further south-east.', 'Platner & Ashby, Vicus Jugarius'],
   subura: ['The crowded valley between the Viminal and the Esquiline. The Argiletum links it to the Forum, and the Clivus Suburanus climbs out of it.', 'Platner & Ashby, Subura'],
-  'clivus-suburanus': ['The slope from the Subura up between the Oppius and Cispius to the Porta Esquilina, where the roads to Tibur, Praeneste and Labici begin.', 'Platner & Ashby, Clivi'],
+  'clivus-suburanus': ['The slope from the Subura up between the Oppius and Cispius to the Porta Esquilina, where the roads to Tibur, Praeneste and Labici begin. The name itself is first found in Martial.', 'Platner & Ashby, Clivi'],
   'alta-semita': ['The High Path follows the Quirinal ridge to the Porta Collina. A semita is a narrow way, “half an iter”, as Varro puts it. The name itself is known from later lists.', 'Platner & Ashby, Alta Semita; Varro, LL 5.35'],
   'via-nomentana': ['This road splits from the Salaria just outside the Porta Collina. It was once the Via Ficulensis, the road to Ficulea.', 'Platner & Ashby, Via Nomentana'],
   'via-salaria': ['The Salt Road is one of Rome’s oldest, the Sabines’ track for salt from the Tiber mouth. It leaves by the Porta Collina.', 'Platner & Ashby, Via Salaria'],
   'vicus-longus': ['The Long Street runs up the valley between the Quirinal and the Viminal. Livy first mentions it for the year 296 BC.', 'Platner & Ashby, Vici'],
-  'vicus-patricius': ['This street branches off the Subura and runs between the Cispius and the Viminal towards the Porta Viminalis.', 'Platner & Ashby, Vici'],
-  'via-tiburtina': ['The road to Tibur probably leaves by the Porta Esquilina. It is tentatively dated to about 307 BC.', 'Platner & Ashby, Via Tiburtina'],
+  'vicus-patricius': ['This street branches off the Subura and runs between the Cispius and the Viminal towards the Porta Viminalis. The name is only attested in imperial sources.', 'Platner & Ashby, Vici'],
+  'via-tiburtina': ['The road to Tibur probably leaves by the Porta Esquilina. It is tentatively dated to about 307 BC.', 'Platner & Ashby, Via Tiburtina; Wikipedia, Via Tiburtina'],
   'via-praenestina': ['This road leaves the Porta Esquilina for Praeneste. Livy still calls its first stretch the Via Gabina, the road to Gabii.', 'Platner & Ashby, Via Praenestina'],
-  'via-praenestina-2': ['This road leaves the Porta Esquilina for Praeneste. Livy still calls its first stretch the Via Gabina, the road to Gabii.', 'Platner & Ashby, Via Praenestina'],
   'via-labicana': ['The road to Labici also leaves by the Porta Esquilina, according to Strabo.', 'Platner & Ashby, Via Labicana'],
   'via-appia-in': ['Appius Claudius built this road to Capua in 312 BC. It was only gravel at first, and its first mile was paved with lava as late as 189 BC.', 'Platner & Ashby, Via Appia; Livy 38.28'],
   'via-appia': ['The Appian Way leaves by the Porta Capena. Lava paving reached Bovillae in 293 BC, and a milestone from about 250 BC still survives.', 'Platner & Ashby, Via Appia'],
@@ -99,8 +99,7 @@ export const FACTS = {
   'via-ardeatina': ['The road to Ardea, 24 miles away, leaves by the Porta Naevia.', 'Platner & Ashby, Via Ardeatina'],
   'via-ostiensis': ['The road to Ostia and the sea leaves by the Porta Trigemina, under the Aventine.', 'Platner & Ashby, Via Ostiensis'],
   'via-aurelia': ['Probably laid out by the censor C. Aurelius Cotta about 241 BC. It crosses the Tiber and climbs the Janiculum towards the Etruscan coast.', 'Platner & Ashby, Via Aurelia'],
-  'via-aurelia-2': ['Probably laid out by the censor C. Aurelius Cotta about 241 BC. It crosses the Tiber and climbs the Janiculum towards the Etruscan coast.', 'Platner & Ashby, Via Aurelia'],
-  'via-campana': ['This road runs down the right bank to the salt beds at the river mouth and is “probably of very early origin”. Claudius later turned it into the Via Portuensis.', 'Platner & Ashby, Via Campana'],
+  'via-campana': ['This road runs down the right bank to the salt beds at the river mouth and is “probably of very early origin”. Its first stretch later became the Via Portuensis to Claudius’s harbour.', 'Platner & Ashby, Via Campana'],
   'clivus-scauri': ['A slope up the Caelian. The name only appears in late sources but is probably ancient.', 'Platner & Ashby, Clivus Scauri'],
   'vicus-pallacinae': ['Cicero, speaking in 80 BC, mentions the Pallacinae baths and a murder “in vico Pallacinae”.', 'Cicero, Pro Roscio Amerino 18'],
   'clivus-publicius': ['The aediles L. and M. Publicius Malleolus built and paved this slope up the Aventine about 238 BC.', 'Platner & Ashby, Clivi; Varro, LL 5.158'],
@@ -289,14 +288,14 @@ for (const v of viae) {
   })
 }
 // Stepping stones (as at Pompeii) across a few town streets, mid-block.
+// (Pompeii's are there because its streets carried water and had few sewers;
+// so only the crowded, wet valley streets get them, not the Sacra Via.)
 export const crossings = [
-  ['via-sacra', 0.62],
-  ['argiletum', 0.55],
   ['subura', 0.5],
-  ['vicus-tuscus', 0.62],
   ['vicus-longus', 0.3],
   ['alta-semita', 0.4],
   ['clivus-suburanus', 0.45],
+  ['vicus-longus', 0.7],
 ].map(([key, f]) => {
   const v = byKey[key]
   const p = along(v, v.len * f)
@@ -316,4 +315,27 @@ for (const v of named) {
     if (!open(p.x - p.dz * side, p.z + p.dx * side)) continue
     boards.push({ via: v.key, name: v.name, x: p.x - p.dz * side, z: p.z + p.dx * side, yaw: Math.atan2(p.dx, p.dz), side: Math.sign(side) })
   }
+}
+
+// The fact for a section: its own, or that of the first stretch with the same name
+// (the plate prints Via Aurelia and Via Praenestina twice).
+export function factKey(v) {
+  if (!v?.name) return null
+  if (FACTS[v.key]) return v.key
+  return named.find((o) => o.name === v.name && FACTS[o.key])?.key || null
+}
+// Is (x, z) on the roadway of a section other than `skip`? (Kerbs and
+// footways stop where another street's roadway crosses.)
+export function roadwayAt(x, z, skip) {
+  const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))
+  if (!list) return false
+  for (let n = 0; n < list.length; n += 2) {
+    const v = viae[list[n]]
+    if (v === skip) continue
+    const q = v.segs[list[n + 1]]
+    const t = (x - q.x) * q.dx + (z - q.z) * q.dz
+    if (t < -0.5 || t > q.l + 0.5) continue
+    if (Math.abs((x - q.x) * -q.dz + (z - q.z) * q.dx) <= v.carriage / 2 + v.kerb) return true
+  }
+  return false
 }

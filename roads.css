@@ -8,7 +8,7 @@
   pointer-events: none;
   text-align: center;
   width: max-content;
-  max-width: min(78vw, 360px);
+  max-width: min(72vw, 320px);
   padding: 7px 16px 8px;
   border-radius: 12px;
   background: #f1e4c8f2;
@@ -42,7 +42,7 @@
 #viaCard p {
   margin: 6px 0 2px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 #viaCard cite {
   display: block;

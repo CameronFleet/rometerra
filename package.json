@@ -40,7 +40,7 @@
     "round13events": "node tests/round13-events.js",
     "round13legion": "node tests/round13-legion.js",
     "shared": "node tests/shared-combat.js",
-    "round14roads": "node tests/round14-roads.js"
+    "round14-roads": "node tests/round14-roads.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

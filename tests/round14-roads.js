@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { fresh, saveKey } from '../game.js'
+import { nearest } from '../world.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { chromium, webkit, devices } = await import('playwright')
@@ -40,6 +41,17 @@ async function start(browser, opts, data, hour) {
     })
   })
   slot++
+  // Time every animation-frame callback (the game's whole frame of JavaScript).
+  await page.addInitScript(() => {
+    window.__cpu = []
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (cb) =>
+      raf((t) => {
+        const t0 = performance.now()
+        cb(t)
+        if (window.__cpu.length < 5000) window.__cpu.push(performance.now() - t0)
+      })
+  })
   await page.addInitScript(
     ([k, d, i]) => {
       if (location.search.startsWith('?slot=' + i) && d && !sessionStorage.getItem('seeded')) {
@@ -52,22 +64,19 @@ async function start(browser, opts, data, hour) {
   await page.goto(url + '/?slot=' + slot + (hour != null ? '&hour=' + hour : ''))
   await page.click('#begin')
   await page.waitForTimeout(1500)
+  // Skip any flyover that opens the day.
+  for (let i = 0; i < 4 && (await page.locator('#film:not([hidden]) button').count()); i++) {
+    await page.click('#film button')
+    await page.waitForTimeout(600)
+  }
   return { ctx, page }
 }
 // Median and 95th percentile frame interval over a few seconds of play, plus
 // draw calls and triangles of the last frame.
 async function measure(page, ms) {
   return page.evaluate(async (ms) => {
-    const d = [],
-      cpu = []
-    const v = window.__t.view,
-      orig = v.render
-    v.render = function (...a) {
-      const t0 = performance.now()
-      const r = orig.apply(this, a)
-      cpu.push(performance.now() - t0)
-      return r
-    }
+    const d = []
+    window.__cpu.length = 0
     let last = performance.now()
     await new Promise((res) => {
       const end = last + ms
@@ -79,9 +88,8 @@ async function measure(page, ms) {
       }
       requestAnimationFrame(f)
     })
-    v.render = orig
     d.sort((a, b) => a - b)
-    cpu.sort((a, b) => a - b)
+    const cpu = window.__cpu.slice().sort((a, b) => a - b)
     const info = window.__t.view.renderer.info.render
     const tr = window.__traffic?.stats?.() || null
     return {
@@ -100,7 +108,7 @@ const results = {}
 async function tour(browser, name, opts, hour) {
   results[name] = {}
   for (const [spot, x, z, yaw] of quick ? spots.slice(0, 2) : spots) {
-    const { ctx, page } = await start(browser, opts, { ...fresh(), track: 'main', tips: 255, x, z }, hour)
+    const { ctx, page } = await start(browser, opts, { ...fresh(), track: 'main', tips: 255, ...nearest({ x, z }) }, hour)
     await page.evaluate((yaw) => window.__t.view.orbit((0.14 - yaw) / 0.006, 0), yaw)
     await page.waitForTimeout(2500)
     const m = await measure(page, quick ? 2000 : 4000)

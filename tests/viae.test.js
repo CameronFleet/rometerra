@@ -1,7 +1,7 @@
 // Round 14: named roads, paving data, traffic caps and lane validity.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { viae, named, FACTS, SERVIAN_GATE, CLASSES, viaAt, lift, locate, milestones, crossings, boards, HEIGHT, byKey } from '../viae.js'
+import { viae, named, FACTS, factKey, SERVIAN_GATE, CLASSES, viaAt, lift, locate, milestones, crossings, boards, HEIGHT, byKey } from '../viae.js'
 import { network, traffic, CAPS, KINDS, density, mix, curfew, governor, trafficHour } from '../traffic.js'
 import { walkable, nearest, route } from '../world.js'
 import { roadNames } from '../geography.js'
@@ -34,7 +34,7 @@ test('named streets: Republican names, one sourced fact each, no imperial names'
   for (const n of ['Via Lata', 'Via Portuensis', 'Vicus Capitis Africae', 'Via Pinciana', 'Via Asinaria', 'Via Aurelia nova'])
     assert.ok(!names.has(n), n + ' is later than 49 BC')
   for (const v of named) {
-    const f = FACTS[v.key]
+    const f = FACTS[factKey(v)]
     assert.ok(f && f[0].length > 30 && f[1].length > 5, v.key + ' fact and source')
     assert.ok(v.english, v.key + ' English gloss')
   }
@@ -85,7 +85,7 @@ test('milestones outside the gates, stepping stones and boards stand on walkable
   for (const m of [...milestones, ...crossings, ...boards]) assert.ok(open(m.x, m.z), JSON.stringify(m))
   assert.ok(milestones.every((m) => !byKey[m.via].urban))
   assert.ok(milestones.find((m) => m.via === 'via-appia')?.servian === 'Porta Capena')
-  assert.ok(crossings.length >= 5)
+  assert.ok(crossings.length >= 4 && !crossings.some((c) => c.via === 'via-sacra'))
 })
 
 const net = network()

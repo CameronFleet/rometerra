@@ -830,6 +830,7 @@ export function createView(canvas, state) {
   }
   const lens=new T.PerspectiveCamera(49,1,1,470)
   function sweep({eye,aim}){
+    roadway.showAll() // Round 14: all road tiles for the flyover
     lens.aspect=camera.aspect
     lens.updateProjectionMatrix()
     lens.position.fromArray(eye)

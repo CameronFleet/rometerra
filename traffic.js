@@ -152,7 +152,7 @@ export function network({ sections = viae, step = 1, check = open } = {}) {
       for (let j = -1; j <= 1; j++)
         for (const o of starts.get(k(ex + i * 12, ez + j * 12)) || []) {
           if (o === r || (o.type === 'foot') !== (r.type === 'foot')) continue
-          if (Math.hypot(o.xs[0] - ex, o.zs[0] - ez) > 9) continue
+          if (Math.hypot(o.xs[0] - ex, o.zs[0] - ez) > 3.5) continue
           if (o.hx[0] * r.hx.at(-1) + o.hz[0] * r.hz.at(-1) < -0.2) continue
           r.next.push(o.id)
         }
@@ -185,11 +185,16 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     want = { foot: 0, wheeled: 0 },
     filled = false
   const nudge = { x: 0, z: 0 }
+  const at = { x: 0, z: 0, hx: 0, hz: 1 }
   function point(r, s) {
     const f = Math.max(0, Math.min(r.xs.length - 1.0001, s / r.step)),
       i = Math.floor(f),
       u = f - i
-    return [r.xs[i] + (r.xs[i + 1] - r.xs[i]) * u, r.zs[i] + (r.zs[i + 1] - r.zs[i]) * u, r.hx[i], r.hz[i]]
+    at.x = r.xs[i] + (r.xs[i + 1] - r.xs[i]) * u
+    at.z = r.zs[i] + (r.zs[i + 1] - r.zs[i]) * u
+    at.hx = r.hx[i]
+    at.hz = r.hz[i]
+    return at
   }
   // Lane-metres near a point, split into town and country, foot and wheeled.
   function nearby(p) {
@@ -249,7 +254,11 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
   }
   function join(a) {
     if (!byRun.has(a.run.id)) byRun.set(a.run.id, [])
-    byRun.get(a.run.id).push(a)
+    const list = byRun.get(a.run.id)
+    // Keep each lane in order along it, so the one ahead is the next entry.
+    let i = list.length
+    while (i && list[i - 1].s > a.s) i--
+    list.splice(i, 0, a)
   }
   function leave(a) {
     const l = byRun.get(a.run.id)
@@ -261,7 +270,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     agents.pop()
   }
   function place(a, dt) {
-    const [x, z, hx, hz] = point(a.run, a.s)
+    const { x, z, hx, hz } = point(a.run, a.s)
     a.hx = hx
     a.hz = hz
     // Sidestep along the right-hand normal (negative = towards the left).
@@ -289,7 +298,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     if (!spots.length) return
     for (const use of ['foot', 'wheeled']) {
       let tries = 0
-      while (counts[use] < want[use] && budget > 0 && tries++ < 40) {
+      while (counts[use] < want[use] && budget > 0 && tries++ < (filled ? 40 : 1500)) {
         const n = Math.floor(rand() * (spots.length / 3)) * 3
         const r = spots[n],
           idx = spots[n + 1],
@@ -334,11 +343,11 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
       fill(p, hour, near, filled ? 6 : 400)
       filled = true
     }
-    for (const list of byRun.values()) list.sort((a, b) => a.s - b.s)
     for (let i = agents.length - 1; i >= 0; i--) {
       const a = agents[i]
       const list = byRun.get(a.run.id)
-      const ahead = list[list.indexOf(a) + 1]
+      let ahead = null
+      for (const o of list) if (o !== a && o.s > a.s && (!ahead || o.s < ahead.s)) ahead = o
       let target = a.vmax
       if (ahead) {
         const gap = ahead.s - a.s - (ahead.len + a.len) / 2
@@ -364,9 +373,16 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
         a.wait = target === 0 ? a.wait + dt : 0
       } else {
         // Step aside to pass Lucius (or to clear a fight), then drift back.
+        // Lanes run on the right-hand footway, so stepping right means the
+        // shopfronts: step left (towards the roadway) freely, right only a little.
         let want = 0
         if (dist < (busy ? 5 : 3.4) && f > -0.6) want = (lat > 0 ? -1 : 1) * Math.min(busy ? 2.4 : 1.3, (busy ? 5 : 3.4) - dist + 0.4)
+        if (want > 0.4) want = 0.4
         a.side += (want - a.side) * Math.min(1, dt * 3.2)
+        if (a.side > 0.05) {
+          const p2 = point(a.run, a.s)
+          if (!open(p2.x - p2.hz * (a.side + 0.3), p2.z + p2.hx * (a.side + 0.3))) a.side = 0
+        }
         if (f > 0 && f < 1.4 && Math.abs(lat - a.side) < 0.55) target = Math.min(target, 0.35)
       }
       a.v += Math.max(-4 * dt, Math.min(1.6 * dt, target - a.v))
@@ -376,21 +392,23 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
       a.roll += (dt * a.v) / 0.55
       if (a.s >= a.run.len - a.len / 2) {
         // Carry on along a joining run, or turn back, or step out of the scene.
+        // (Far from Lucius, or after a wait, they leave the scene: through a
+        // door, round a corner. Near him they pause at the end instead.)
         const options = a.run.next
-        if (options.length) {
-          const r = net.runs[options[Math.floor(rand() * options.length)]]
-          if (!crowded(r, a.len / 2, a.len)) {
-            leave(a)
-            a.run = r
-            a.s = a.len / 2
-            join(a)
-          } else {
-            a.s = a.run.len - a.len / 2
-            a.v = 0
-          }
+        const r = options.length ? net.runs[options[Math.floor(rand() * options.length)]] : null
+        if (r && !crowded(r, a.len / 2, a.len)) {
+          leave(a)
+          a.run = r
+          a.s = a.len / 2
+          join(a)
         } else {
-          remove(i)
-          continue
+          a.s = a.run.len - a.len / 2
+          a.v = 0
+          a.stall = (a.stall || 0) + dt
+          if (dist > 46 || a.stall > (a.foot ? 3 : 8)) {
+            remove(i)
+            continue
+          }
         }
       }
       place(a, dt)
