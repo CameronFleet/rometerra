@@ -143,12 +143,15 @@ export function eat(s) {
   return true
 }
 
-export function tick(s, p, target, random = Math.random) {
+// w (M2, optional): the fight's vow watcher (vows.js watch); its clock is the board's turns.
+export function tick(s, p, target, random = Math.random, w = null) {
   const b = s.watch.board,
     events = []
   if (!b?.foes || !b.hp || !b.foes.some((e) => e.hp)) return events
   const hero = fighter(s)
+  if (w) hero.accuracy = Math.round(hero.accuracy * w.mods().accuracy)
   b.turn++
+  const t = b.turn * interval
   const e = b.foes[target]
   if (b.cooldown > 0) b.cooldown--
   if (e?.hp && inReach(p, e, hero.reach) && !b.cooldown) {
@@ -156,6 +159,7 @@ export function tick(s, p, target, random = Math.random) {
     const damage = Math.min(e.hp, swing(s, hero, opponent(s, e), random, outcome))
     e.hp -= damage
     s.xp[hitSkill(s)] += damage
+    w?.heroStrike(t, { missile: !!equipment[s.kit.weapon]?.missile, landed: damage > 0 })
     b.cooldown = hero.speed
     events.push({ ...outcome, from: -1, to: target, damage })
   }
@@ -165,7 +169,10 @@ export function tick(s, p, target, random = Math.random) {
     if (--enemy.cooldown > 0) return
     const rival = opponent(s, enemy)
     const outcome = {}
-    const damage = Math.min(b.hp, strike(rival, hero, random, outcome))
+    w?.foeStrike(t)
+    // Stones thrown back at a ranged attacker are missiles; everything else is close work.
+    const kind = i === target && distance(p, enemy) > 1.6 ? 'missile' : 'close'
+    const damage = Math.min(b.hp, w ? w.hurt(strike(rival, hero, random, outcome), kind) : strike(rival, hero, random, outcome))
     b.hp -= damage
     enemy.cooldown = rival.speed
     events.push({ ...outcome, from: i, to: -1, damage })

@@ -12,6 +12,9 @@ import { equipment } from './kit.js'
 import { items, healing } from './game.js'
 import { deskQuery } from './desktop.js'
 import { arena, lemures as L, pits, chiefPit, localLemures, lemuresLoot, ledger, shroudSet } from './lemures-data.js'
+import { arenaShrines, hooks as vowHooks } from './vows.js' // M2: the arena shrine (stand 2 s to change a vow)
+import { TUNE } from './tuning.js'
+const SHRINE = arenaShrines.find((q) => q.id === 'pits').local
 
 const { PI, sin, cos, min, max, hypot } = Math
 const clamp = (x, a = 0, b = 1) => max(a, min(b, x))
@@ -287,6 +290,10 @@ function build(s) {
       r = 4 + (i % 3) * 2.6
     parts.push([cyl, 0x8a5a3a, M(cos(a) * r, 0.16, sin(a) * r, 0.22, 0.42, 0.22, PI / 2.3, a, 0)])
   }
+  // M2: the arena shrine, a small altar with a niche (stand by it 2 s to make or change a vow).
+  parts.push([box, 0x9a8b70, M(SHRINE.x, 0.5, SHRINE.z, 0.9, 1, 0.7, 0, 0.8, 0)])
+  parts.push([box, 0xb3a184, M(SHRINE.x, 1.06, SHRINE.z, 1.05, 0.12, 0.85, 0, 0.8, 0)])
+  parts.push([box, 0x3a2418, M(SHRINE.x + 0.2, 0.62, SHRINE.z + 0.2, 0.4, 0.45, 0.4, 0, 0.8, 0)])
   const lamps = [
     [-3.2, 1.5],
     [5.2, -1.2],
@@ -1145,6 +1152,19 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     }
     if (!chief) engaged = false
   }
+  // M2: standing by the arena shrine for TUNE.vows.stand seconds offers a vow change (skills-view.js).
+  let shrineT = 0,
+    shrineOn = false
+  function shrineCheck(dt) {
+    const st = fight?.state
+    const at = !!st && !st.over && !result && hypot(me.x - SHRINE.x, me.z - SHRINE.z) < 1.7
+    if (at) shrineT += dt
+    else shrineT = 0
+    const on = at && shrineT >= TUNE.vows.stand
+    if (on === shrineOn) return
+    shrineOn = on
+    vowHooks.shrine?.(on, { where: 'lemures', setVow: (id) => fight?.vow?.(id), lapsed: () => !!fight?.state?.lapsed })
+  }
   function frame() {
     const real = performance.now()
     const dtReal = min(0.1, (real - realAt) / 1000)
@@ -1156,6 +1176,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     if (fight && !paused) {
       if (!result) move(dt)
       fight.tick()
+      shrineCheck(dt)
     }
     const st = fight?.state
     if (st) draw(st, t, dt, time)

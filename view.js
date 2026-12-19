@@ -811,7 +811,7 @@ export function createView(canvas, state) {
     fadeFigure(hero.g, !reveal, dt)
     shadow.visible = halo.visible = border.visible = !reveal
     const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022
-    hero.g.position.set(p.x, 0.07 + lift, p.z)
+    hero.g.position.set(p.x, 0.07 + lift + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
     shadow.position.set(p.x, lift + 0.065, p.z)
     halo.position.set(p.x, lift + 0.079, p.z)
     border.position.set(p.x, lift + 0.078, p.z)

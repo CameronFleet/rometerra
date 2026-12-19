@@ -28,6 +28,8 @@ for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) 
 for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
 // M2-W4: crafting ladders, Metalwork and the workshop/outfitter views.
 for (const k of ['ladders.js', 'workshop-view.js']) publicFiles.add(k)
+// M2 (W3): Athletics and Pietas (stamina, courses, shortcuts, crossroads shrines, the skills stage).
+for (const k of ['tuning.js', 'stamina.js', 'courses.js', 'shortcuts.js', 'pietas.js', 'skills-view.js', 'quests/text-ink2.js']) publicFiles.add(k)
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)

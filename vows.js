@@ -4,7 +4,8 @@
 // Pure: no DOM. Bosses use beginFight / fight.event / endFight and vowModifiers.
 import { level } from './xp.js'
 import { pay, money } from './game.js'
-import { skillOpen } from './gates.js'
+import { skillOpen, isOpen } from './gates.js'
+import { TUNE } from './tuning.js'
 // protect: damage-taken multipliers by kind; accuracy: multiplier on the player's hits.
 export const vows = {
   mars: { name: 'Vow to Mars', level: 10, cost: 2, protect: { close: 0.6, reach: 0.6 }, obligation: 'Never step back out of the fighting ring', counters: 'Melee bosses, gladiators' },
@@ -47,17 +48,21 @@ export function blocked(s, id) {
 // Make a vow before a fight. offering: 'coin' (pays the cost in denarii) or a bag item.
 export function make(s, id, offering = 'coin') {
   if (blocked(s, id)) return false
-  const w = vows[id]
+  const w = vows[id],
+    d = cost(s, id)
   if (offering === 'coin') {
-    if (money(s) < w.cost * 16) return false
-    pay(s, -w.cost * 16)
+    if (money(s) < d * 16) return false
+    pay(s, -d * 16)
   } else {
     if (!offerings.includes(offering) || !(s.bag[offering] > 0)) return false
     if (!--s.bag[offering]) delete s.bag[offering]
   }
   s.vows.active = id
-  return w.name + ' made · ' + (offering === 'coin' ? w.cost + ' d' : offering)
+  ;(s.pietas ??= {}).god = id // M2: the daily offering's Favour goes to the god of the last vow
+  return w.name + ' made · ' + (offering === 'coin' ? d + ' d' : offering)
 }
+// M2: the offering's price in denarii. High Favour (TUNE.vows.favourCut) takes one off.
+export const cost = (s, id) => Math.max(1, (vows[id]?.cost || 1) - (favour(s, id) >= TUNE.vows.favourCut ? 1 : 0))
 // Amends at a temple: one more offering's worth of denarii; Favour partly restored.
 export function amends(s, id) {
   if (!s.vows?.owed?.includes(id) || money(s) < vows[id].cost * 16) return false
@@ -74,7 +79,15 @@ const rules = {
     if (e.type === 'missile-hit') m.last = e.t
     return e.type === 'tick' && e.t - (m.last ?? m.start) > 20
   },
-  vesta: (e) => e.type === 'lamp-out',
+  // M2: a lamp knocked out with a grace (e.grace s) can be relit at the arena shrine in time;
+  // without one (the Lemures adapter) it breaks at once.
+  vesta: (e, m) => {
+    if (e.type === 'lamp-out') {
+      if (!(e.grace > 0)) return true
+      if (m.outAt == null) Object.assign(m, { outAt: e.t, grace: e.grace })
+    } else if (e.type === 'relight') m.outAt = null
+    return e.type === 'tick' && m.outAt != null && e.t - m.outAt > m.grace
+  },
   carna: (e) => e.type === 'swap',
   junoSospita: (e) => e.type === 'niche-pass' && !e.offered,
   neptune: (e) => e.type === 'tick' && (e.dry || 0) > 10,
@@ -115,7 +128,142 @@ export function vowModifiers(s, ctx = {}) {
   const id = ctx.fight ? (ctx.fight.lapsed ? null : ctx.fight.id) : s.vows?.active
   const w = id && vows[id]
   const damage = { close: 1, reach: 1, missile: 1, fire: 1, night: 1, drain: 1, venom: 1, flood: 1, fear: 1, slow: 1 }
-  if (!w) return { id: null, damage, accuracy: 1 }
-  for (const [k, m] of Object.entries(w.protect)) damage[k] = m
+  // M2: while Vesta's lamp is out the vow gives nothing (it is not lapsed yet: relight it).
+  if (!w || (ctx.fight && ctx.fight.mem?.outAt != null)) return { id: w ? id : null, damage, accuracy: 1 }
+  for (const [kind, m] of Object.entries(w.protect)) damage[kind] = m
   return { id, damage, accuracy: w.accuracy || 1 }
+}
+
+// ---- M2 (W3): vows complete. Arena shrines, learning, mid-fight changes, and a watcher each
+// fight type (field rivals, street brawls, Cacus, the Lemures adapter) feeds with what happens.
+
+// Arena shrines (spec §8.3): stand at one for TUNE.vows.stand seconds to make or change a vow.
+// `local` is the Lemures arena-local spot (lemures-view.js draws its own altar there).
+export const arenaShrines = [
+  { id: 'cacus', name: 'Altar at the fire pit', sub: 'Arena shrine · Cacus', x: -183, z: 301, fight: 'cacus' },
+  { id: 'pits', name: 'Shrine at the pits', sub: 'Arena shrine · the Lemures', x: 628, z: -218, local: { x: -7.5, z: -7.5 }, fight: 'lemures' },
+  { id: 'curtius', name: 'Altar by the Lacus Curtius', sub: 'Field shrine · Forum rivals', x: 1, z: 14, fight: 'field' },
+]
+// Where each vow is learned (W1/PM): Mars in The Muster Line at the Ara Martis, Apollo in Mola
+// Salsa at the temple of Apollo Medicus, Vesta in the Hearth quests. A quest grants the unlock
+// key (gates.js unlock) and the teacher then teaches it, or W7 calls learn(s, id) directly.
+export const teachers = [
+  { id: 'ara-martis', vow: 'mars', name: 'Ara Martis', sub: 'Campus Martius · the Vow to Mars', x: -224, z: -176, unlock: 'vow-mars', note: 'Learned in The Muster Line' },
+  { id: 'apollo-medicus', vow: 'apollo', name: 'Temple of Apollo Medicus', sub: 'Campus Martius · the Vow to Apollo', x: -214, z: 2, unlock: 'vow-apollo', note: 'Learned in Mola Salsa' },
+  { id: 'aedes-vestae', vow: 'vesta', name: 'Aedes Vestae', sub: 'Forum · the Vow to Vesta', x: 46, z: 40, unlock: 'vow-vesta', note: 'Learned in the Hearth quests' },
+]
+// Why this teacher can't teach yet ('' when it can; 'known' when already learned).
+export function teachBlocked(s, t) {
+  const w = vows[t.vow]
+  if (!skillOpen(s, 'Pietas')) return 'Learn Pietas first'
+  if (v(s).known.includes(t.vow)) return 'known'
+  if (t.unlock && !isOpen(s, t.unlock)) return t.note || 'Not yet'
+  if (level(s.xp.Pietas || 0) < w.level) return 'Pietas ' + w.level
+  return ''
+}
+export function teach(s, t) {
+  const why = teachBlocked(s, t)
+  if (why) return why === 'known' ? vows[t.vow].name + ' · already learned' : false
+  learn(s, t.vow)
+  return vows[t.vow].name + ' learned · ' + vows[t.vow].obligation
+}
+// Make a new vow in the middle of a fight, at an arena shrine. The old one (kept or not) is
+// replaced; a vow broken this fight still owes amends, so pick another god.
+export function change(s, fight, id, offering = 'coin', t = 0) {
+  const r = make(s, id, offering)
+  if (!r) return false
+  if (fight) Object.assign(fight, { id, lapsed: false, mem: { start: t } })
+  return r
+}
+// The gods with any Favour, for the Journal.
+export const gods = (s) => Object.keys(vows).filter((id) => v(s).known.includes(id) || favour(s, id))
+
+// Hooks the views fill: hooks.shrine(on, ctx) is called by fights with their own scene (the
+// Lemures) when Lucius has stood at their arena shrine long enough (skills-view.js shows the vows).
+export const hooks = {}
+let live = null
+// The watcher of the fight in progress (for the HUD), or null.
+export const current = () => (live && !live.over ? live : null)
+// A fight's vow watcher. ctx: { now, ring (metres) and centre (Mars), weapon (Carna),
+// random, onBreak(id) }. Every method takes the time t in seconds.
+export function watch(s, { now = 0, ring = 0, centre = null, weapon = null, random = Math.random, onBreak = () => {} } = {}) {
+  const fight = beginFight(s, now)
+  let heroLast = true // Jupiter: the hero must strike first in each exchange
+  const w = {
+    fight,
+    over: false,
+    get id() {
+      return fight.id
+    },
+    get lapsed() {
+      return fight.lapsed
+    },
+    get lampOut() {
+      return fight.id === 'vesta' && !fight.lapsed && fight.mem.outAt != null
+    },
+    state() {
+      return !fight.id ? 'none' : fight.lapsed ? 'broken' : this.lampOut ? 'lamp-out' : 'kept'
+    },
+    event(ev) {
+      if (Number.isFinite(ev.t)) w.t = ev.t // the fight's own clock (a brawl counts turns)
+      const was = fight.lapsed,
+        id = fight.id
+      const r = fight.event(ev)
+      if (r === 'broken' && !was) onBreak(id, ev.type)
+      return r
+    },
+    mods: () => vowModifiers(s, { fight }),
+    // Damage the hero takes, by kind ('close', 'reach', 'missile', 'fire', 'drain', ...).
+    hurt(dmg, kind = 'close') {
+      if (!(dmg > 0)) return 0
+      const m = vowModifiers(s, { fight }).damage[kind] ?? 1
+      return m >= 1 ? dmg : Math.floor(dmg * m + random())
+    },
+    heroStrike(t, { missile = false, landed = false } = {}) {
+      heroLast = true
+      if (missile && landed) w.event({ type: 'missile-hit', t })
+    },
+    foeStrike(t) {
+      const first = heroLast
+      heroLast = false
+      return w.event({ type: 'exchange', first, t })
+    },
+    move(t, pos) {
+      if (ring && centre && pos && Math.hypot(pos.x - centre.x, pos.z - centre.z) > ring) w.event({ type: 'retreat', t })
+    },
+    weapon(t, id) {
+      if (weapon === null) weapon = id
+      else if (id !== weapon) {
+        weapon = id
+        w.event({ type: 'swap', t })
+      }
+    },
+    // A fire attack landed. Under the Vow to Vesta it may knock the lamp out.
+    fire(t) {
+      if (fight.id !== 'vesta' || fight.lapsed || fight.mem.outAt != null || random() >= TUNE.vows.lampKnock) return false
+      w.event({ type: 'lamp-out', grace: TUNE.vows.lampGrace, t })
+      return true
+    },
+    relight(t) {
+      if (!this.lampOut) return false
+      w.event({ type: 'relight', t })
+      return true
+    },
+    tick(t) {
+      return w.event({ type: 'tick', t })
+    },
+    // At an arena shrine: a new vow for the rest of the fight.
+    change(id, t, offering = 'coin') {
+      const r = change(s, fight, id, offering, t)
+      if (r) heroLast = true
+      return r
+    },
+    end(won = true) {
+      w.over = true
+      if (live === w) live = null
+      return won ? endFight(s, fight) : fight.lapsed ? 'broken' : 'none'
+    },
+  }
+  live = w
+  return w
 }

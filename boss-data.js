@@ -28,6 +28,9 @@ export const cacus = {
     { sh: 'circle', at: 'you', r: 4, ms: 2300, n: 'Vulcan’s brand', dmg: [6, 9] },
   ],
 }
+// M2 (W3): the kind of damage each move does, for the vows (kept out of `cacus`, which the
+// server's copy must match exactly). Fire for Vesta, close work for Mars.
+export const moveKinds = { 'Furnace breath': 'fire', 'Cinder crown': 'fire', 'Hammer fall': 'close', 'Split earth': 'close', 'Vulcan’s brand': 'fire' }
 export const vitality = (count) => cacus.hp[0] + cacus.hp[1] * Math.max(0, Math.min(8, count) - 1)
 export const phaseOf = (hp, max) => (hp * 4 <= max ? 3 : hp * 5 <= max * 3 ? 2 : 1)
 // One cast, in the server's telegraph shape (angles positive from south towards east, as inShape()).
@@ -53,7 +56,8 @@ export function nextMove(state, stage) {
 // It speaks the server's messages to boss.js (altar, fs, fi, tele, boom, fx, hp, down, kill, fsay, fgo) and takes
 // its sends ({t:'act',a:'altar'}, fight, flee, eat). Pure logic (no DOM) so Node can test it.
 // `strike(stats, {def}, random)` returns { dmg, kind } with kind an index into foes.js KINDS.
-export function localCacus({ where, strike, random = Math.random, now = () => Date.now() }) {
+// scale (M2, optional): (tele, damage) -> damage the hero takes (the vow's protection).
+export function localCacus({ where, strike, random = Math.random, now = () => Date.now(), scale = null }) {
   const handlers = new Map()
   const emit = (t, m) => handlers.get(t)?.forEach((fn) => fn({ t, ...m }))
   const ID = 1000
@@ -190,7 +194,10 @@ export function localCacus({ where, strike, random = Math.random, now = () => Da
     if (tele && t >= tele.at) {
       const hit = tele.warned && !(you?.downUntil > t) && inShape(tele, p.x, p.z)
       emit('boom', { id: tele.id, hit: hit ? [me.id] : [] })
-      if (hit) hurt(tele.dmg[0] + Math.floor(random() * (tele.dmg[1] - tele.dmg[0] + 1)))
+      if (hit) {
+        const d = tele.dmg[0] + Math.floor(random() * (tele.dmg[1] - tele.dmg[0] + 1))
+        hurt(scale ? scale(tele, d) : d)
+      }
       tele = null
       if (you?.downUntil > t) fighting = false // knocked down by it: no new cast or blow this tick
     }

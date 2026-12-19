@@ -20,9 +20,11 @@ export const v3Defaults = () => ({
 })
 // Reserved for later milestones (area Fasti, tabellae, collection roll, receipts).
 export const reservedKeys = ['fasti', 'tabellae', 'collection', 'receipts']
-// M2 (optional): `made`, recipes made at least once (the first make pays its lesson);
+// M2 (W4, optional): `made`, recipes made at least once (the first make pays its lesson);
 // `sales`, Titus's hourly tally and the Domus/Insula rests ({ key: [count, ms] }).
-export const v3Keys = [...Object.keys(v3Defaults()), 'opening', 'made', 'sales', ...reservedKeys]
+// M2 (W3, optional): athletics { best?, runs?, crossed? }, pietas { day?, god?, rested? }.
+export const m2Keys = ['made', 'sales', 'athletics', 'pietas']
+export const v3Keys = [...Object.keys(v3Defaults()), 'opening', ...reservedKeys, ...m2Keys]
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const id = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(k)
@@ -118,6 +120,36 @@ export function cleanV3(s) {
   ) {
     delete s.sales
     reset.push('sales')
+  }
+  // M2 (W3): a malformed optional key is dropped (it comes back when next used).
+  const secs = (n) => Number.isFinite(n) && n > 0 && n < 36000
+  const a = s.athletics
+  if (
+    a !== undefined &&
+    !(
+      plain(a) &&
+      Object.keys(a).every((x) => ['best', 'runs', 'crossed'].includes(x)) &&
+      (a.crossed === undefined || ids(a.crossed, 20)) &&
+      (a.best === undefined || (plain(a.best) && Object.entries(a.best).every(([k, n]) => id(k) && secs(n)))) &&
+      (a.runs === undefined || count(a.runs))
+    )
+  ) {
+    delete s.athletics
+    reset.push('athletics')
+  }
+  const pt = s.pietas
+  if (
+    pt !== undefined &&
+    !(
+      plain(pt) &&
+      Object.keys(pt).every((x) => ['day', 'god', 'rested'].includes(x)) &&
+      (pt.day === undefined || count(pt.day)) &&
+      (pt.god === undefined || id(pt.god)) &&
+      (pt.rested === undefined || (plain(pt.rested) && Object.entries(pt.rested).every(([k, n]) => id(k) && count(n))))
+    )
+  ) {
+    delete s.pietas
+    reset.push('pietas')
   }
   for (const k of reservedKeys)
     if (s[k] !== undefined && (s[k] === null || typeof s[k] !== 'object')) {

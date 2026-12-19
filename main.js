@@ -62,6 +62,7 @@ import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
+import { skillsStage } from './skills-view.js' // M2 hook: Athletics (stamina, courses, climbs and swims), Pietas training, vows at arena shrines
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
 import { named } from './game.js' // M2 hook
@@ -968,7 +969,7 @@ const patrol = field(s, p, view, {
   menu,
   display,
 })
-const boss = encounter({ mp, s, p, view, patrol, travel, save, hud, notify, sound })
+const boss = encounter({ mp, s, p, view, patrol, travel, save, hud, notify, sound, skills: { dodge: () => sk.dodge() } }) // M2 hook: dodges cost stamina
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound, stop })
 // Round 13 map: the street event staged right now appears under Street events.
@@ -988,7 +989,8 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) })
+const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) }) // M2 hook: vows at arena shrines too; amends at temples
+const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 let undoDrop
@@ -1862,7 +1864,7 @@ function travel(dest, key = null) {
   for (const k of 'wasd') held.delete(k)
   if (!dest) return
   planned = key
-  const steps = journey(p, dest, view.yaw)
+  const steps = sk.plan(dest) || journey(p, dest, view.yaw) // M2 hook: an open Athletics crossing when it saves the walk
   if (!steps) {
     stop()
     notify('No open path')
@@ -2898,7 +2900,7 @@ function steer(dt) {
   // The stick walks slower for a light push and runs when pushed to the rim.
   steerRun = keys ? held.has('shift') : reading.running
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
-  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? 1 : 0.5 * pace)
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) // M2 hook: stamina
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   const q = step(p, dir, steerSpeed * dt, open)
   if (q) Object.assign(p, q)
@@ -3044,7 +3046,7 @@ function strideDistance(dt) {
   const cruise =
     (1 + 0.48 * Math.min(1, left / 100)) *
     (s.gear.includes('sandals') ? 12.6 : 9.5) *
-    (s.running ? 1 : 0.48)
+    (s.running ? sk.pace() : 0.48) // M2 hook: stamina
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
 }
@@ -3078,6 +3080,11 @@ function loop(t) {
   frame()
   if (!page) {
     let remaining = steering ? 0 : strideDistance(dt)
+    if (path[0]?.via) {
+      // M2 hook: an Athletics crossing (or the course's swim): the traversal carries Lucius to its far end.
+      remaining = 0
+      if (sk.traverse(path, dt) && !path.length) arrive()
+    }
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
       if (d <= remaining) {
@@ -3091,7 +3098,8 @@ function loop(t) {
       }
     }
     if (!path.length && pending) arrive()
-    m1.frame(dt, steering ? steerRun : s.running) // M1 hook: Athletics XP and reach steps
+    m1.frame(dt, sk.running(steering ? steerRun : s.running)) // M1 hook: Athletics XP and reach steps (M2: a tired jog is no run)
+    sk.frame(dt, !!path.length || steering, steering ? steerRun : s.running) // M2 hook: stamina, courses, shrines, prompts
     ink.lessonStart() // M1 hook: the walk lesson's line after the rent
     if (duel.active()) duel.update(dt, path.length)
     patrol.update(dt)
