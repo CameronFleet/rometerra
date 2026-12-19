@@ -18,7 +18,7 @@ function rig({ hero = typical, seed = 5, ...o } = {}) {
   const p = { ...L.start }
   const got = []
   const fight = localLemures({ where: () => p, hero, strike, random, now: () => t, ...o })
-  for (const k of ['start', 'rite', 'banish', 'rise', 'tele', 'boom', 'grab', 'phase', 'fx', 'hp', 'say', 'win', 'lose']) fight.on(k, (m) => got.push(m))
+  for (const k of ['start', 'rite', 'banish', 'rise', 'tele', 'boom', 'grab', 'scatter', 'phase', 'fx', 'hp', 'say', 'win', 'lose']) fight.on(k, (m) => got.push(m))
   return { fight, p, got, at: () => t, wait: (ms, step = 50) => { for (let e = 0; e < ms; e += step) { t += step; fight.tick() } }, set: (v) => (t = v) }
 }
 // Play `n` perfect actions on the beat from now (shades kept away so nothing interrupts).
@@ -78,13 +78,28 @@ test('perfect input completes a rite and banishes a shade; nine rites banish nin
   assert.equal(g.fight.state.stats.misses, 0)
 })
 
-test('a grab is telegraphed for at least 1.8 s (ground ring), drains HP and breaks the rhythm; stepping out dodges it', () => {
+test('no grab starts in the first seconds of the rite (grace), however close a shade comes', () => {
+  assert.ok(L.grab.grace >= 6000)
+  const g = rig()
+  g.fight.begin()
+  const st = g.fight.state
+  g.wait(L.riseMs + 900)
+  for (const sh of st.shades) Object.assign(sh, { x: g.p.x + 1, z: g.p.z, cool: 0 })
+  g.wait(L.grab.grace - L.riseMs - 1200)
+  assert.equal(g.got.filter((m) => m.t === 'tele').length, 0)
+  g.wait(600)
+  assert.ok(g.got.some((m) => m.t === 'tele'), 'grabs start after the grace')
+})
+
+test('a grab is telegraphed for at least 1.8 s (ground ring), drains HP, costs two meter steps and a stagger, not the combo; stepping out dodges it', () => {
   assert.ok(L.grab.ms >= 1800)
   const g = rig()
   g.fight.begin()
+  g.wait(L.grab.grace)
   perfect(g, 4)
   const st = g.fight.state
-  const before = st.meter
+  const before = st.meter,
+    combo = st.rite.combo
   // Bring one shade close and let it grab.
   for (const sh of st.shades) Object.assign(sh, { x: 40, z: 40, cool: Infinity })
   Object.assign(st.shades[0], { x: g.p.x + 1, z: g.p.z, cool: 0 })
@@ -95,8 +110,15 @@ test('a grab is telegraphed for at least 1.8 s (ground ring), drains HP and brea
   const grab = g.got.find((m) => m.t === 'grab')
   assert.ok(grab)
   assert.equal(st.you.hp, st.you.max - grab.dmg)
-  assert.equal(st.rite.combo, 0)
+  assert.equal(st.rite.combo, combo, 'the combo survives a grab')
+  assert.equal(L.rite.grabLoss, 2)
   assert.equal(st.meter, Math.max(0, before - L.rite.grabLoss))
+  // Staggered: a tap is lost, not punished.
+  const meter = st.meter
+  g.fight.send({ t: 'rite', a: st.rite.want })
+  assert.equal(st.meter, meter)
+  assert.equal(g.got.at(-1).reason, 'stagger')
+  assert.equal(st.stats.misses, 0)
   // Next one: walk out of the ring before it lands.
   st.shades[0].cool = 0
   st.shades[0].back = null
@@ -171,15 +193,16 @@ test('vows: Carna halves drain, Jupiter adds 5% accuracy and lapses if he strike
   const drained = (vow, vowMods) => {
     const g = rig({ vow, vowMods })
     g.fight.begin()
-    g.wait(L.riseMs + 1200)
+    g.wait(L.grab.grace)
     const st = g.fight.state
     for (const sh of st.shades) Object.assign(sh, { x: 40, z: 40, cool: Infinity })
     Object.assign(st.shades[0], { x: g.p.x + 1, z: g.p.z, cool: 0 })
+    const was = L.grab.dmg
     L.grab.dmg = [4, 4]
     try {
       g.wait(L.grab.ms + 300)
     } finally {
-      L.grab.dmg = [2, 2]
+      L.grab.dmg = was // restore the real numbers (the balance test below runs after this one)
     }
     return g.got.find((m) => m.t === 'grab').dmg
   }
@@ -247,6 +270,45 @@ test('balance: a typical slice player wins in 1.5-3.5 min; Brawling 3 with no ki
   // Sloppy hands lose even with decent stats more often than not.
   const sloppy = Array.from({ length: 20 }, (_, i) => simulate({ hero: typical, strike, seed: i + 1, skill: players.weakHands }))
   assert.ok(sloppy.filter((r) => r.won).length < 15)
+})
+
+test('rhythm alone carries most of the way: a no-dodge player with perfect rhythm banishes at least six shades', () => {
+  // The reviewer's case: 22 perfect beats, zero banished, dead. Grabs now cost two meter steps and a stagger, and
+  // beans on the beat push the nearest shade back, so the rite itself keeps the hands off for a while.
+  for (let seed = 1; seed <= 20; seed++) {
+    const r = simulate({ hero: typical, strike, seed, skill: players.perfectNoDodge, pietas: 1 })
+    assert.ok(r.banished >= 6, 'seed ' + seed + ': banished ' + r.banished)
+  }
+  // Decent (human) rhythm, never dodging: most shades still go, though he may not survive the chief.
+  const decent = Array.from({ length: 20 }, (_, i) => simulate({ hero: typical, strike, seed: i + 1, skill: players.noDodge }).banished).sort((a, b) => a - b)
+  assert.ok(decent[10] >= 6, 'median banished ' + decent[10])
+})
+
+test('beans on the beat push the nearest shade back', () => {
+  const g = rig()
+  g.fight.begin()
+  g.wait(L.riseMs + 900)
+  const st = g.fight.state
+  for (const sh of st.shades) Object.assign(sh, { x: 40, z: 40, cool: Infinity })
+  Object.assign(st.shades[0], { x: g.p.x + 2, z: g.p.z })
+  const b = st.rite.beatAt(Math.max(g.at() + 1, st.beat0))
+  g.set(b.at > g.at() ? b.at : b.next)
+  g.fight.send({ t: 'rite', a: 'bean' })
+  assert.ok(Math.abs(st.shades[0].x - (g.p.x + 2 + L.rite.beanPush)) < 0.01)
+  assert.ok(g.got.some((m) => m.t === 'scatter'))
+})
+
+test('within reach of the chief Lucius fights back on his own, until he stands down', () => {
+  const g = rig()
+  g.fight.begin()
+  perfect(g, L.rite.perRite * L.phaseAt)
+  const c = g.fight.state.chief
+  Object.assign(g.p, { x: c.x, z: c.z + 1.2 })
+  g.set(Math.max(g.at(), c.from) + 10)
+  for (const sh of g.fight.state.shades) Object.assign(sh, { x: 40, z: 40, cool: Infinity })
+  g.wait(3000)
+  assert.equal(g.fight.state.you.fight, true)
+  assert.ok(g.got.some((m) => m.t === 'fx' && m.to === 'chief'))
 })
 
 test('loot: always purse and beans, the ledger page on the first kill only, shroud pieces 1/40 with bad-luck protection', () => {

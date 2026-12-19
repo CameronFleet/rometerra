@@ -412,7 +412,16 @@ function build(s) {
   const wick = new T.Vector3(0.37, 0.34, 0).applyMatrix4(base)
   chief.g.visible = false
   scene.add(chief.g)
-  return { scene, camera, lamp, carried, flames, fog, shades, teles, beans, clash, flash, hero, chief, wick }
+  // A warm ring on the ground under the chief, so the one who bleeds stands out from the shades.
+  const mark = new T.Mesh(
+    new T.RingGeometry(0.72, 0.95, 32).rotateX(-PI / 2),
+    new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, fog: false }),
+  )
+  mark.frustumCulled = false
+  mark.renderOrder = 5
+  mark.visible = false
+  scene.add(mark)
+  return { scene, camera, lamp, carried, flames, fog, shades, teles, beans, clash, flash, hero, chief, wick, mark }
 }
 
 function holdLamp(chief) {
@@ -485,6 +494,8 @@ export function lemuresStage(c) {
   const now = () => clock + (paused || !active ? 0 : min(100, performance.now() - realAt))
   const fx = { beans: -1000, clash: -1000, flash: -1000, flashAt: null, shake: -1000, hurt: -9 }
   let engaged = false,
+    goal = null, // a tapped spot on the ground Lucius walks to (one-thumb play)
+    intro = true, // the Ready card shows before the first fight of the session
     stick = null,
     keys = new Set(),
     held = null, // the pointer / key holding the words
@@ -501,7 +512,11 @@ export function lemuresStage(c) {
     '<div class="lm-you"><span>Lucius</span><i><b></b></i><em></em><button class="lm-eat" data-lm="eat" hidden><b>Eat</b><small></small></button></div>' +
     '<div class="lm-shout"></div><div class="lm-splats"></div>' +
     '<div class="lm-stick" hidden><b></b></div>' +
-    '<div class="lm-rite"><div class="lm-meter"><i><b></b></i><span></span></div>' +
+    '<div class="lm-dest" hidden></div>' +
+    '<div class="lm-tag" hidden><span>' + L.chief.name + '</span><i><b></b></i></div>' +
+    '<div class="lm-hint" hidden><div class="lm-ghost"></div><span>Drag or tap to step out</span></div>' +
+    '<div class="lm-rite"><button class="lm-strike" data-lm="strike" hidden><b>Strike the masked man</b><small>or tap him</small><kbd>F · Space</kbd></button>' +
+    '<div class="lm-meter"><i><b></b></i><span></span></div>' +
     '<div class="lm-buttons">' +
     '<button data-rite="bean"><b>Beans</b><small>tap</small><kbd>1 · J</kbd></button>' +
     '<button data-rite="bronze"><b>Bronze</b><small>tap</small><kbd>2 · K</kbd></button>' +
@@ -553,6 +568,34 @@ body.lemures > #lemures:not([hidden]){display:block!important}
 #lemures .lm-stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(220,230,255,.5);background:rgba(20,26,44,.25);pointer-events:none}
 #lemures .lm-stick b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(220,230,255,.55)}
 #lemures .lm-stick[hidden]{display:none}
+#lemures .lm-dest{position:absolute;width:34px;height:20px;margin:-10px 0 0 -17px;border-radius:50%;border:2px solid rgba(255,236,190,.9);pointer-events:none;animation:lm-dest .6s ease-out infinite alternate}
+@keyframes lm-dest{from{transform:scale(.8);opacity:.9}to{transform:scale(1.15);opacity:.5}}
+#lemures .lm-dest[hidden],#lemures .lm-tag[hidden],#lemures .lm-hint[hidden],#lemures .lm-strike[hidden]{display:none}
+#lemures .lm-tag{position:absolute;transform:translate(-50%,-100%);background:rgba(60,26,10,.88);border:1px solid #ffb070;border-radius:8px;padding:2px 8px 4px;font-size:12px;font-weight:700;color:#ffe2bf;white-space:nowrap;pointer-events:none;text-align:center}
+#lemures .lm-tag i{display:block;width:76px;height:5px;margin:3px auto 0;border-radius:3px;background:#3a2418;overflow:hidden}
+#lemures .lm-tag i b{display:block;height:100%;background:#ff8a4a}
+#lemures .lm-hint{position:absolute;left:0;top:0;pointer-events:none}
+#lemures .lm-hint span{position:absolute;left:0;top:0;transform:translate(-50%,0);white-space:nowrap;background:rgba(130,24,18,.92);border:1px solid #ff8a6a;border-radius:9px;padding:4px 9px;font-size:13px;font-weight:700}
+#lemures .lm-ghost{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,240,220,.5);border:2px solid rgba(255,255,255,.85);box-shadow:0 0 12px rgba(255,220,180,.6)}
+#lemures .lm-strike{pointer-events:auto;display:block;width:100%;min-height:58px;margin-bottom:8px;border-radius:16px;border:2px solid #ffb070;background:#7a3416;color:#fff3e4;box-shadow:0 4px 0 #2a0f06;padding:6px 4px;animation:lm-strike 1s ease-in-out infinite alternate}
+@keyframes lm-strike{from{box-shadow:0 4px 0 #2a0f06,0 0 0 rgba(255,160,80,0)}to{box-shadow:0 4px 0 #2a0f06,0 0 18px rgba(255,160,80,.75)}}
+#lemures .lm-strike b{display:block;font-size:17px}
+#lemures .lm-strike small{display:block;font-size:11px;opacity:.85}
+#lemures .lm-strike kbd{display:none;font-size:10px;opacity:.7;font-family:inherit}
+body.desk #lemures .lm-strike kbd{display:block}
+#lemures .lm-strike.on{animation:none;background:#4a2414;border-color:#c98a5a}
+#lemures .lm-rite.last .lm-buttons,#lemures .lm-rite.last .lm-meter{display:none}
+#lemures .lm-rite.last .lm-strike{min-height:84px}
+#lemures .lm-rite.last .lm-strike b{font-size:20px}
+#lemures .lm-intro .steps{display:grid;grid-template-columns:62px 1fr;gap:12px 12px;align-items:center;margin:10px 0 4px;font-size:14px;line-height:1.3}
+#lemures .lm-intro .mini{display:flex;flex-direction:column;gap:3px;align-items:stretch}
+#lemures .lm-intro .mini b{display:block;border:2px solid #8ea2d6;background:#1d2440;border-radius:8px;padding:1px 4px;font-size:11px;text-align:center}
+#lemures .lm-intro .mini b.w{border-color:#ffe3a6}
+#lemures .lm-intro .ring,#lemures .lm-intro .mask{justify-self:center}
+#lemures .lm-intro .ring{display:inline-block;width:40px;height:24px;border-radius:50%;border:4px solid #ff4233;background:rgba(240,33,24,.45);box-sizing:border-box}
+#lemures .lm-intro .mask{display:inline-block;width:40px;height:24px;border-radius:50%;border:3px solid #ffa040;box-sizing:border-box}
+#lemures .lm-intro .desk{display:none;font-size:12px;opacity:.8}
+body.desk #lemures .lm-intro .desk{display:block}
 #lemures .lm-rite{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(236px,60vw);pointer-events:none}
 #lemures .lm-meter{background:rgba(14,18,32,.78);border:1px solid #8ea2d6;border-radius:10px;padding:5px 9px;margin-bottom:8px;font-size:12px;text-align:center}
 #lemures .lm-meter i{height:10px;margin:2px 0 3px}
@@ -631,7 +674,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       if (!m.hit && m.reason && m.reason !== 'grab' && m.action !== 'lapse') {
         c.sound?.('miss')
         shout(
-          { offbeat: 'Off the beat', wrong: 'Wrong order: beans, bronze, words', short: 'Hold the words longer', held: 'Finish the words first', double: 'One action per beat', late: 'The rhythm slipped', early: 'Wait for the beat' }[m.reason] || 'Missed',
+          { offbeat: 'Off the beat', wrong: 'Wrong order: beans, bronze, words', short: 'Hold the words longer', held: 'Finish the words first', double: 'One action per beat', late: 'The rhythm slipped', early: 'Wait for the beat', stagger: 'Staggered · wait a beat' }[m.reason] || 'Missed',
           true,
           1100,
         )
@@ -656,13 +699,14 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       fx.shake = now()
       splat('-' + m.dmg, 'drain', me.x, me.z, 2.2)
       c.sound?.('hit')
-      shout('Cold hands! The rhythm breaks', true, 1500)
+      shout('Cold hands! The rite slips back two steps', true, 1500)
       document.body.classList.add('flash')
       setTimeout(() => document.body.classList.remove('flash'), 350)
     })
     f.on('phase', () => {
       c.sound?.([196, 147, 98], 0.4)
       built.chief.g.visible = true
+      fx.flash = -1000 // the banishing light would stand in front of him as he climbs out
     })
     f.on('fx', (m) => {
       const st = f.state
@@ -768,6 +812,21 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     fight.begin()
     bigCard('')
     lastBeat = -1
+    goal = null
+    if (intro) {
+      // Teach it in one screen, then begin: the fight's clock waits for Ready.
+      paused = true
+      shoutUntil = 0
+      $('.lm-shout').classList.remove('on')
+      bigCard(
+        '<div class="lm-intro"><h3>The Lemuria · the puticuli</h3><h2>Send the shades away</h2><div class="steps">' +
+          '<span class="mini"><b>Beans</b><b>Bronze</b><b class="w">Words</b></span><span>Tap <b>Beans</b>, tap <b>Bronze</b>, hold <b>Words</b>, each on the beat as its button glows. A full meter sends one shade away; nine in all.</span>' +
+          '<span class="ring"></span><span>A red ring under you means grasping hands. <b>Step out:</b> tap the ground (or drag) to walk.</span>' +
+          '<span class="mask"></span><span>Halfway, a masked man climbs out. He bleeds: <b>strike him</b> (the button, or tap him).</span>' +
+          '</div><p class="desk">Keys: 1 2 3 or J K L for the rite (hold 3 / L), WASD or click to walk, F to strike.</p>' +
+          '<div class="row"><button class="primary" data-lm="ready">Ready</button></div></div>',
+      )
+    }
   }
   function start(o) {
     opts = { ...c, ...o }
@@ -842,14 +901,22 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     e.stopPropagation()
     const a = b.dataset.lm
     if (a === 'pause') {
-      if (result) return
+      if (result || root.querySelector('[data-lm="ready"]')) return
       paused = !paused
       if (paused)
         bigCard(
-          '<h3>Paused</h3><h2>The Lemures of the Puticuli</h2><p>Throw the beans, clash the bronze, speak the words, each on the beat. Nine rites send nine shades away. Step out of the red rings when the shades reach for you. When the masked man comes, tap him to fight.</p><div class="row"><button class="primary" data-lm="resume">Resume</button><button data-lm="restart">Start again</button><button data-lm="leave">Leave</button></div>',
+          '<h3>Paused</h3><h2>The Lemures of the Puticuli</h2><p>Tap Beans, tap Bronze, hold Words, each on the beat. Nine rites send nine shades away. Step out of the red rings when the shades reach for you: tap the ground or drag to walk. When the masked man comes, strike him.</p><div class="row"><button class="primary" data-lm="resume">Resume</button><button data-lm="restart">Start again</button><button data-lm="leave">Leave</button></div>',
         )
       else bigCard('')
       realAt = performance.now()
+    } else if (a === 'ready') {
+      intro = false
+      paused = false
+      realAt = performance.now()
+      bigCard('')
+      shout('Beans on the first beat')
+    } else if (a === 'strike') {
+      if (fight?.state?.chief?.hp) engage()
     } else if (a === 'resume') {
       paused = false
       realAt = performance.now()
@@ -899,19 +966,23 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     try {
       pad.setPointerCapture(e.pointerId)
     } catch {}
-    down = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), moved: false }
-    if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.55) {
-      stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }
-      const el = $('.lm-stick')
-      el.hidden = false
-      el.style.left = e.clientX + 'px'
-      el.style.top = e.clientY + 'px'
-      el.firstChild.style.transform = ''
-    }
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), moved: false, touch: e.pointerType !== 'mouse' }
   })
   pad.addEventListener('pointermove', (e) => {
     if (!down || down.id !== e.pointerId) return
-    if (hypot(e.clientX - down.x, e.clientY - down.y) > 12) down.moved = true
+    if (!down.moved && hypot(e.clientX - down.x, e.clientY - down.y) > 12) {
+      down.moved = true
+      // A drag anywhere on the ground is a floating joystick, anchored where the thumb came down.
+      if (down.touch && !stick) {
+        stick = { id: e.pointerId, x: down.x, y: down.y, dx: 0, dy: 0 }
+        goal = null
+        const el = $('.lm-stick')
+        el.hidden = false
+        el.style.left = down.x + 'px'
+        el.style.top = down.y + 'px'
+        el.firstChild.style.transform = ''
+      }
+    }
     if (stick?.id === e.pointerId) {
       let dx = e.clientX - stick.x,
         dy = e.clientY - stick.y
@@ -933,7 +1004,26 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       $('.lm-stick').hidden = true
     }
     down = null
-    if (tap) pick(e.clientX, e.clientY)
+    if (tap && !pick(e.clientX, e.clientY)) walkTo(e.clientX, e.clientY)
+  }
+  // Tap-to-walk, as in the city: Lucius walks to the tapped spot on the trodden ground.
+  const ray = new T.Raycaster(),
+    plane = new T.Plane(new T.Vector3(0, 1, 0), 0),
+    hitAt = new T.Vector3()
+  function walkTo(x, y) {
+    if (!fight || paused || result || !built) return false
+    ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), built.camera)
+    plane.constant = -elevation(wx(me.x), wz(me.z))
+    if (!ray.ray.intersectPlane(plane, hitAt)) return false
+    let gx = hitAt.x - AX,
+      gz = hitAt.z - AZ
+    const r = hypot(gx, gz)
+    if (r > L.radius) {
+      gx *= L.radius / r
+      gz *= L.radius / r
+    }
+    goal = { x: gx, z: gz }
+    return true
   }
   pad.addEventListener('pointerup', lift)
   pad.addEventListener('pointercancel', lift)
@@ -953,6 +1043,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
   }
   function engage() {
     engaged = true
+    goal = null
     fight?.send({ t: 'fight' })
     shout('You go for the masked man')
   }
@@ -964,7 +1055,11 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     e.stopImmediatePropagation()
     if (k === 'escape' && isDown) {
       e.preventDefault()
-      return root.querySelector('[data-lm="resume"],[data-lm="pause"]')?.click()
+      return root.querySelector('[data-lm="ready"],[data-lm="resume"],[data-lm="pause"]')?.click()
+    }
+    if (k === 'enter' && isDown && root.querySelector('[data-lm="ready"]')) {
+      e.preventDefault()
+      return root.querySelector('[data-lm="ready"]').click()
     }
     if (riteKeys[k]) {
       e.preventDefault()
@@ -1020,6 +1115,19 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       me.x += dx * L.walk * dt
       me.z += dz * L.walk * dt
       me.yaw = Math.atan2(dx, dz)
+      goal = null
+    } else if (goal) {
+      const d = hypot(goal.x - me.x, goal.z - me.z),
+        sp = L.walk * dt
+      if (d <= sp) {
+        me.x = goal.x
+        me.z = goal.z
+        goal = null
+      } else {
+        me.x += ((goal.x - me.x) / d) * sp
+        me.z += ((goal.z - me.z) / d) * sp
+        me.yaw = Math.atan2(goal.x - me.x, goal.z - me.z)
+      }
     } else if (engaged && chief) {
       const reach = fighter(s).reach
       const d = hypot(chief.x - me.x, chief.z - me.z)
@@ -1133,6 +1241,9 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
         B.chief.g.rotation.x = min(PI / 2.2, (B.chief.g.rotation.x || 0) + dt * 3)
       } else B.chief.g.rotation.x = 0
       B.carried.intensity = 14 + 3 * sin(time * 13)
+      B.mark.visible = !!c.hp
+      B.mark.position.set(wx(c.x), 0.2, wz(c.z))
+      B.mark.material.opacity = 0.55 + 0.3 * sin(time * 5)
       holdLamp(B.chief)
       const hand = B.chief.joints[2]
       hand.updateWorldMatrix(true, false)
@@ -1143,6 +1254,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       B.flames.geometry.setDrawRange(0, points.count)
     } else {
       B.chief.g.visible = false
+      B.mark.visible = false
       B.carried.intensity = 0
       B.flames.geometry.setDrawRange(0, B.flames.geometry.attributes.position.count - 1)
     }
@@ -1168,9 +1280,9 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     B.clash.material.opacity = uc < 1 ? 0.9 * (1 - uc) : 0
     B.clash.position.set(wx(me.x), 0.25 + uc, wz(me.z))
     B.clash.scale.setScalar(0.4 + clamp(uc) * 3)
-    const uf = (t - fx.flash) / 900
+    const uf = (t - fx.flash) / 650
     B.flash.visible = uf < 1
-    B.flash.material.opacity = uf < 1 ? 0.55 * (1 - uf) : 0
+    B.flash.material.opacity = uf < 1 ? 0.4 * (1 - uf) * (1 - uf) : 0
     if (fx.flashAt) B.flash.position.set(wx(fx.flashAt.x), 2.4, wz(fx.flashAt.z))
     // Fog drift, lamp flicker.
     B.fog.material.map.offset.set(time * 0.012, time * 0.008)
@@ -1206,10 +1318,11 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     else if (t < st.beat0) hint = 'Get ready · the rite begins on the beat'
     else if (winding) {
       const x = st.teles.slice().sort((a, b) => a.at - b.at)[0]
-      hint = 'Grasping hands · ' + (inside ? 'Move out of the red!' : 'Clear') + ' ' + max(0, (x.at - t) / 1000).toFixed(1) + 's'
-    } else if (st.chief?.hp && t >= st.chief.from && !engaged) hint = 'The masked man bleeds · tap him to fight'
+      hint = 'Grasping hands · ' + (inside ? 'Step out of the red!' : 'Clear') + ' ' + max(0, (x.at - t) / 1000).toFixed(1) + 's'
+    } else if (st.chief?.hp && !left) hint = 'All nine shades are gone · now strike the masked man'
+    else if (st.chief?.hp && t >= st.chief.from && !engaged && !st.you.fight) hint = 'The masked man bleeds · strike him'
     else if (left) hint = 'Beans, bronze, words · on the beat'
-    else hint = 'Only the chief is left'
+    else hint = 'The rite is complete'
     const span = card.querySelector(':scope > span')
     if (span.textContent !== hint) span.textContent = hint
     const ch = card.querySelector('.lm-chief')
@@ -1236,6 +1349,61 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     }
     const shoutTop = Math.round(pill.getBoundingClientRect().bottom + 8) + 'px'
     if ($('.lm-shout').style.top !== shoutTop) $('.lm-shout').style.top = shoutTop
+    // Phase 2: the strike button, the chief's name tag over his head.
+    const chiefUp = !!st.chief?.hp && t >= st.chief.from - 1200 && !st.over
+    const strikeBtn = $('.lm-strike')
+    strikeBtn.hidden = !chiefUp
+    if (chiefUp) {
+      const on = engaged || st.you.fight
+      strikeBtn.classList.toggle('on', on)
+      const label = on ? 'Fighting the masked man' : 'Strike the masked man'
+      if (strikeBtn.firstChild.textContent !== label) strikeBtn.firstChild.textContent = label
+    }
+    $('.lm-rite').classList.toggle('last', chiefUp && !left)
+    const tag = $('.lm-tag')
+    tag.hidden = !chiefUp
+    if (chiefUp) {
+      const [u, v, z] = screen(st.chief.x, 2.75, st.chief.z)
+      tag.hidden = z < 0 || z > 1
+      const w = tag.offsetWidth / 2 + 6
+      tag.style.left = clamp(u, w, innerWidth - w) + 'px'
+      tag.style.top = max(tag.offsetHeight + 6, v) + 'px'
+      tag.querySelector('b').style.width = (100 * st.chief.hp) / st.chief.max + '%'
+    }
+    // Where a tap sent him.
+    const dest = $('.lm-dest')
+    dest.hidden = !goal
+    if (goal) {
+      const [u, v] = screen(goal.x, 0.05, goal.z)
+      dest.style.left = u + 'px'
+      dest.style.top = v + 'px'
+    }
+    // Until he has stepped out of a ring once, a ghost thumb shows the way out of the one he stands in.
+    const hintEl = $('.lm-hint')
+    const ring = inside && !st.stats.dodged && !goal && !stick ? st.teles.find((x) => hypot(me.x - x.x, me.z - x.z) <= x.r) : null
+    hintEl.hidden = !ring
+    if (ring) {
+      // Away from the hands reaching for him (or from the ring's centre, or towards the middle).
+      const from = st.shades.find((x) => x.k === ring.k) || ring
+      let ax = me.x - from.x,
+        az = me.z - from.z
+      if (hypot(ax, az) < 0.3) [ax, az] = [-me.x || 1, -me.z]
+      const d = hypot(ax, az) || 1
+      let gx = ring.x + (ax / d) * (ring.r + 1),
+        gz = ring.z + (az / d) * (ring.r + 1)
+      if (hypot(gx, gz) > L.radius - 0.5) {
+        const k = hypot(ring.x, ring.z) || 1
+        gx = ring.x - (ring.x / k) * (ring.r + 1)
+        gz = ring.z - (ring.z / k) * (ring.r + 1)
+      }
+      const [x0, y0] = screen(me.x, 0.1, me.z),
+        [x1, y1] = screen(gx, 0.1, gz)
+      const u = ((performance.now() / 1100) % 1) ** 0.7
+      const ghost = hintEl.firstChild
+      ghost.style.transform = `translate(${x0 + (x1 - x0) * u}px,${y0 + (y1 - y0) * u}px)`
+      ghost.style.opacity = String(1 - u * 0.6)
+      hintEl.lastChild.style.transform = `translate(${x0}px,${y0 + 26}px) translateX(-50%)`
+    }
     // The rite meter and the beat.
     const done = st.banished >= L.shades
     $('.lm-meter b').style.width = (100 * st.meter) / st.need + '%'

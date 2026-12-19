@@ -32,11 +32,13 @@ export const lemures = {
     ms: 2500, // the telegraph: ground ring + name bar colour, never sound only (spec §9.1: >= 1.8 s offline)
     r: 2.1, // ring radius, centred where Lucius stood when it began
     reach: 3.1, // a shade this close starts a grab
-    dmg: [1, 2], // HP drained by a grab that lands (x drainMul)
+    dmg: [1, 3], // HP drained by a grab that lands (x drainMul)
     cool: [9000, 11000], // that shade's rest after a grab (a grab attempt about every 10-12 s per shade)
     gap: 2000, // at least this long between any two grabs starting
     most: 2, // at most two grabs winding up at once
     recoil: 4.5, // a shade that grabbed (or was dodged) falls back this far
+    grace: 6000, // no grab starts in the first 6 s of the rite (time to read the field and find the beat)
+    stagger: 600, // a landed grab staggers Lucius this long: rite taps are lost (not punished) meanwhile
   },
   rite: {
     pattern: ['bean', 'bronze', 'words'], // throw beans (tap), clash bronze (tap), speak the words (hold)
@@ -46,7 +48,8 @@ export const lemures = {
     maxGap: 3, // beats allowed between two actions before the rhythm is lost
     perRite: 9, // correct actions to fill the meter (three rounds of the pattern, ~10 s) = one shade banished
     missLoss: 1, // a wrong or off-beat action costs this much meter
-    grabLoss: 3, // a grab costs this much meter (about 3 s of rhythm) and breaks the pattern
+    grabLoss: 2, // a grab costs this much meter (two steps); the pattern and combo survive it
+    beanPush: 2.5, // beans on the beat push the nearest shade back this far (it stoops to gather them)
     pietasMs: 8, // each Pietas level above 1 widens the window by this much
     pietasCap: 80,
   },
@@ -227,13 +230,15 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 //   rise {k, x, z}              a shade climbs out of a pit
 //   tele {id, k, sh:'circle', x, z, r, ms}   a grab winds up (ground ring; the view also colours the name bar)
 //   boom {id, k, hit}           the grab resolves (cancelled: true if its shade was banished first)
-//   grab {k, dmg}               a grab landed: HP drained, rhythm broken
+//   scatter {k, x, z}           beans on the beat push the nearest shade back
+//   grab {k, dmg, stagger}      a grab landed: HP drained, two meter steps lost, a short stagger (rite taps lost)
 //   phase {phase: 2}            the chief appears
 //   fx {to: 'chief'|'you', dmg, kind}   a blow (kind is a foes.js KINDS name)
 //   hp {hp, max}                Lucius's health
 //   say {m}                     a line for the notice
 //   win {ms, seed}  /  lose {ms}
-// sends: {t:'rite', a:'bean'|'bronze'|'words'|'release'}, {t:'fight'} (engage the chief), {t:'flee'}, {t:'eat', h},
+// sends: {t:'rite', a:'bean'|'bronze'|'words'|'release'}, {t:'fight'} (engage the chief; within reach he is engaged
+//        on his own anyway), {t:'flee'} (stand down until the next fight), {t:'eat', h},
 //        {t:'swap'} (a weapon swap: breaks the Vow to Carna).
 // Options: where() -> Lucius's arena-local {x, z}; hero = brawl.js fighter(s); strike = brawl.js strike;
 // pietas (or level) = Pietas level; vow = active vow id; vowMods(ctx) -> {drainMul, accMul} (W2's vows.js),
@@ -277,7 +282,7 @@ export function localLemures({
       teles: [],
       lastGrab: -Infinity,
       chief: null,
-      you: { hp: hero.max, max: hero.max, fight: false, cool: 0, eatAt: -Infinity, hits: 0, grabs: 0, dodged: 0 },
+      you: { hp: hero.max, max: hero.max, fight: false, cool: 0, eatAt: -Infinity, hits: 0, grabs: 0, dodged: 0, stagger: -Infinity },
       vow,
       lapsed: false,
       exchange: null,
@@ -360,21 +365,43 @@ export function localLemures({
       state.phase = 2
       state.chief = { x: chiefPit.x, z: chiefPit.z, hp: c.hp, max: c.hp, cool: 2, level: c.level, from: now() + 1200 }
       emit('phase', { phase: 2 })
-      say('A man in a mask climbs out of the far pit, a lamp in his hand. This one bleeds.')
+      say('A masked man climbs from the far pit. He bleeds: strike him.')
     }
     if (state.banished >= L.shades) {
       say('Nine shades sent away.' + (state.chief?.hp ? ' Only the chief is left.' : ''))
       if (state.chief && !state.chief.hp) finish('win')
     }
   }
+  // Beans on the beat: the nearest shade stoops to gather them and falls back (Ovid's beans thrown behind), so good
+  // rhythm alone keeps the hands off for longer. A grab already winding up is not stopped by it.
+  function scatter(t) {
+    const p = where()
+    const sh = state.shades
+      .filter((s) => !s.gone && !s.tele && t >= s.from + L.riseMs)
+      .sort((a, b) => dist(a, p) - dist(b, p))[0]
+    if (!sh || !L.rite.beanPush) return
+    const d = Math.max(0.01, dist(sh, p))
+    let bx = sh.x + ((sh.x - p.x) / d) * L.rite.beanPush,
+      bz = sh.z + ((sh.z - p.z) / d) * L.rite.beanPush
+    const k = Math.min(1, L.radius / Math.max(0.01, Math.hypot(bx, bz)))
+    sh.x = bx * k
+    sh.z = bz * k
+    emit('scatter', { k: sh.k, x: sh.x, z: sh.z })
+  }
   function rite(a) {
     if (state.banished >= L.shades) return
     const t = now()
+    // Staggered by a grab: a press is lost (no meter, no miss); a release still ends the words.
+    if (a !== 'release' && t < state.you.stagger) {
+      emit('rite', { action: a, hit: false, combo: state.rite.combo, meter: state.meter, need: state.need, want: state.rite.want, reason: 'stagger' })
+      return
+    }
     const r = state.rite.feed(a, t)
     if (r.ignored) return
     if (r.hit && !r.pending) {
       state.meter++
       state.stats.hits++
+      if (a === 'bean') scatter(t)
     } else if (r.miss) {
       state.meter = Math.max(0, state.meter - L.rite.missLoss)
       state.stats.misses++
@@ -389,8 +416,14 @@ export function localLemures({
     if (!state || state.over) return true
     const y = state.you
     if (m.t === 'rite') rite(m.a)
-    else if (m.t === 'fight') y.fight = !!state.chief
-    else if (m.t === 'flee') y.fight = false
+    else if (m.t === 'fight') {
+      y.fight = !!state.chief
+      y.standDown = false
+    } else if (m.t === 'flee') {
+      // A deliberate stand-down: no auto-engaging until he fights again.
+      y.fight = false
+      y.standDown = true
+    }
     else if (m.t === 'swap') lapse('carna')
     else if (m.t === 'eat' && now() - y.eatAt >= 1800 && y.hp < y.max) {
       y.eatAt = now()
@@ -450,6 +483,7 @@ export function localLemures({
         t >= sh.cool &&
         dist(sh, p) <= L.grab.reach &&
         t - state.lastGrab >= L.grab.gap &&
+        t >= state.t0 + L.grab.grace &&
         state.teles.length < L.grab.most
       ) {
         const tl = { id: ++teleId, k: sh.k, sh: 'circle', x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, r: L.grab.r, ms: L.grab.ms, at: t + L.grab.ms, n: 'Grasping hands' }
@@ -480,10 +514,11 @@ export function localLemures({
       if (hit) {
         const dmg = Math.max(1, Math.round(range(L.grab.dmg) * mods().drainMul))
         state.stats.grabs++
-        state.rite.break()
+        // Two steps of the meter and a short stagger; the pattern and the combo survive.
         state.meter = Math.max(0, state.meter - L.rite.grabLoss)
-        emit('grab', { k: tl.k, dmg })
-        emit('rite', { action: 'grab', hit: false, combo: 0, meter: state.meter, need: state.need, want: state.rite.want, reason: 'grab' })
+        y.stagger = t + L.grab.stagger
+        emit('grab', { k: tl.k, dmg, stagger: L.grab.stagger })
+        emit('rite', { action: 'grab', hit: false, combo: state.rite.combo, meter: state.meter, need: state.need, want: state.rite.want, reason: 'grab' })
         hurt(dmg)
         if (state.over) return
       } else state.stats.dodged++
@@ -506,6 +541,8 @@ export function localLemures({
       const yourReach = d <= hero.reach + 0.6,
         hisReach = d <= L.chief.reach + 0.3
       // An exchange opens when they come within reach of each other, and closes when they part.
+      // Within reach of him Lucius fights back on his own (no need to tap him first).
+      if (yourReach && !y.standDown) y.fight = true
       if (!yourReach && !hisReach) state.exchange = null
       else if (!state.exchange) {
         state.exchange = { first: null }
@@ -571,6 +608,9 @@ export const kindIndex = (kind) => Math.max(0, KINDS.indexOf(kind))
 export const players = {
   decent: { jitter: 95, wrong: 0.02, dodge: 0.8, react: [450, 950], skip: 0.04 },
   weakHands: { jitter: 150, wrong: 0.05, dodge: 0.55, react: [600, 1300], skip: 0.1 },
+  // Never steps out of a ring: rhythm alone (the reviewer's first try).
+  noDodge: { jitter: 95, wrong: 0.02, dodge: 0, react: [450, 950], skip: 0.04 },
+  perfectNoDodge: { jitter: 0, wrong: 0, dodge: 0, react: [450, 950], skip: 0 },
 }
 export function simulate({ hero, strike, seed = 1, skill = players.decent, pietas = 5, vow = null, vowMods = null, onObligation, shroud = false, limitMs = 600000, step = 50 }) {
   let t = 10000
