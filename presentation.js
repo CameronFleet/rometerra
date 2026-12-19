@@ -38,6 +38,9 @@ export const roles = {
   crowd: 'a citizen',
   soldier: 'man of the levy',
   looter: 'looter',
+  matron: 'a senator’s wife on the Palatine',
+  steward: 'steward of a great house',
+  oldporter: 'porter of a shut house',
 }
 // Lucius's own voice on the page, whatever a scene calls it.
 export const narrator = 'Lucius, later'
