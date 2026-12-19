@@ -67,6 +67,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   }
   if (net) {
     net.on('offline', () => {
+      if (battle?.via?.local) return // the offline Cacus doesn't need the server
       if (battle?.shared) notify('Connection lost · the fight is over')
       resetShared()
       sentStats = ''
@@ -457,12 +458,25 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     get wounds() {
       return online() && health && health.hp < health.max ? health : null
     },
-    startBoss(e) {
+    // `via` is the server link, or boss.js's offline Cacus (same messages, run in the browser).
+    startBoss(e, via = net) {
       if (battle?.e === e) return
       stop()
       const you = fighter(s)
-      battle = { e, you, hp: health?.hp ?? you.max, foe: e, shared: true }
-      net.send({ t: 'fight', k: e.id, s: statsOf(you) })
+      battle = { e, you, hp: (via === net && health?.hp) || you.max, foe: e, shared: true, via }
+      via.send({ t: 'fight', k: e.id, s: statsOf(you) })
+    },
+    // The offline Cacus reports your health and knock-downs here (online, the server's hp/down do it).
+    bossHealth(m) {
+      if (!battle?.e?.boss) return
+      battle.hp = Number(m.hp) || 0
+      battle.you.max = Number(m.max) || 1
+      hud()
+    },
+    bossDown() {
+      if (!battle?.e?.boss) return
+      battle = null
+      notify('Driven back · Train or change equipment')
     },
     endBoss(e) {
       if (battle?.e === e) battle = null
@@ -481,7 +495,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       const said = consume(s, k, battle)
       if (said && battle?.shared) {
         ateAt = Date.now()
-        net.send({ t: 'eat', h: battle.hp - before })
+        ;(battle.via || net).send({ t: 'eat', h: battle.hp - before })
       }
       return said
     },

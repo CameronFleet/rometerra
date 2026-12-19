@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { forgeGiant, forgeFloor } from './art.js'
-import { arena, bounty } from './boss-data.js'
+import { arena, bounty, cacus, localCacus } from './boss-data.js'
 import { inShape, KINDS } from './foes.js'
 import { equipment } from './kit.js'
 import { distance } from './world.js'
-import { fighter } from './brawl.js'
+import { fighter, strike } from './brawl.js'
 import { elevation } from './geography.js'
 
 // Build on first sight. The floor of the clearing is flat. Positive angles run
@@ -133,6 +133,21 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     prize,
     victoryUntil = 0
   const now = () => performance.now()
+  // Online the server runs Cacus; offline (or with no server at all) the same fight runs here, alone.
+  const local = localCacus({
+    where: () => p,
+    strike(a, d, random) {
+      const roll = {}
+      const dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, random, roll)
+      return { dmg, kind: Math.max(0, KINDS.indexOf(roll.kind)) }
+    },
+  })
+  const link = () => (mp.online ? mp : local)
+  // Listen to both; only the one in charge right now counts.
+  const on = (t, fn) => {
+    mp.on(t, (m) => mp.online && fn(m))
+    local.on(t, (m) => !mp.online && fn(m))
+  }
   function reset() {
     if (art) {
       art.root.visible = false
@@ -143,17 +158,38 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     foe = info = tele = altar = null
     card.hidden = true
   }
+  // 'offline' also fires on every failed reconnect: only a real drop ends the shared fight (a local one carries on).
+  let wasOnline = false
   mp.on('offline', () => {
+    if (!wasOnline) return
+    wasOnline = false
     reset()
     down = victoryUntil = 0
   })
-  mp.on('altar', (m) => {
-    altar = { due: now() + m.wait, lock: now() + m.lock, offers: m.offers, expires: now() + m.left }
+  mp.on('online', () => {
+    wasOnline = true
+    // A local fight belongs to the offline world: it ends when the shared Rome arrives.
+    local.reset()
+    reset()
+    down = victoryUntil = 0
   })
-  mp.on('fi', (m) => {
+  // The offline fight's own health and knock-downs (online, field.js hears these from the server).
+  local.on('hp', (m) => !mp.online && patrol.bossHealth?.(m))
+  local.on('down', () => !mp.online && patrol.bossDown?.())
+  on('altar', (m) => {
+    altar = {
+      due: m.local ? 0 : now() + m.wait,
+      lock: now() + m.lock,
+      offers: m.offers,
+      // Older servers sent only `left` (a lone offering's lifetime); newer ones send `kindle`, when he wakes.
+      wakes: m.kindle !== undefined ? now() + m.kindle : 0,
+      local: !!m.local,
+    }
+  })
+  on('fi', (m) => {
     if (m.i.name === 'Cacus') info = { ...m.i, id: m.id }
   })
-  mp.on('fs', (m) => {
+  on('fs', (m) => {
     for (const [id, hp, max, x, z, target, flags, level] of m.l) {
       if (!(flags & 4) || info?.id !== id) continue
       art ??= stage(view.scene)
@@ -161,25 +197,25 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
       Object.assign(foe, { hp, max, target })
     }
   })
-  mp.on('fgo', (m) => {
+  on('fgo', (m) => {
     if (foe && m.l.includes(foe.id)) reset()
   })
-  mp.on('fsay', (m) => {
+  on('fsay', (m) => {
     if (now() > victoryUntil && (foe?.id === m.k || m.m.startsWith('Cacus'))) notify(m.m)
   })
-  mp.on('tele', (m) => {
+  on('tele', (m) => {
     if (m.k !== foe?.id) return
     tele = { ...m, start: now() }
     art.warn(m)
     if (distance(p, arena) < 20) sound([130, 98, 65])
   })
-  mp.on('boom', (m) => {
+  on('boom', (m) => {
     if (!tele || tele.id !== m.id) return
     art.boom(tele)
     tele = null
     if (distance(p, arena) > 22) return
     sound('hit')
-    if (m.hit.includes(mp.me.id) && !document.body.classList.contains('still'))
+    if (m.hit.includes(link().me.id) && !document.body.classList.contains('still'))
       document
         .querySelector('#world')
         .animate(
@@ -187,23 +223,23 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
           190,
         )
   })
-  mp.on('fx', (m) => {
+  on('fx', (m) => {
     for (const [id, from, , dmg, kind] of m.l)
       if (id === foe?.id) {
-        const mine = from === mp.me.id
+        const mine = from === link().me.id
         if (mine) {
           s.xp.Brawling += dmg * 2
           save()
           hud()
         }
         if (distance(p, foe) < 32)
-          patrol.giantHit(foe, mp.where(from) || p, dmg, KINDS[kind], mine ? view.strikeGiant(art.giant, dmg) : 0)
+          patrol.giantHit(foe, link().where(from) || p, dmg, KINDS[kind], mine ? view.strikeGiant(art.giant, dmg) : 0)
       }
   })
-  mp.on('down', (m) => {
+  on('down', (m) => {
     if (m.k === foe?.id) down = now() + 6100
   })
-  mp.on('kill', (m) => {
+  on('kill', (m) => {
     if (m.loot !== 'boss-cacus') return
     const { gold, item } = bounty(m.seed)
     s.gold += gold
@@ -222,7 +258,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     const target = foe,
       reach = fighter(s).reach
     const engage = () => {
-      if (target === foe && mp.online) patrol.startBoss(foe)
+      if (target === foe) patrol.startBoss(foe, link())
     }
     if (distance(p, foe) <= reach + 0.35) return engage()
     const side = p.x < arena.x ? -1 : 1
@@ -231,7 +267,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
   card.onclick = () => {
     if (foe) return attack()
     if (distance(p, arena) > 6) return travel({ ...arena, z: arena.z + 4 })
-    mp.send({ t: 'act', a: 'altar' })
+    link().send({ t: 'act', a: 'altar' })
   }
   function pick(x, y) {
     // While he is winding up an attack, or you are already fighting him, a tap is a step (a dodge), not a new attack.
@@ -244,6 +280,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     return true
   }
   function frame() {
+    if (!mp.online) local.tick()
     if (!foe && !altar) return
     const d = distance(p, arena),
       time = now()
@@ -274,18 +311,23 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
               ? 'Attacking · ' + (document.body.classList.contains('desk') ? 'WASD' : 'walk') + ' out of the red to dodge'
               : 'Attack · Son of Vulcan'
     } else {
-      const secs = Math.ceil(Math.max(0, altar.due - time) / 1000)
-      title = 'Cacus rises in ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0')
+      const secs = Math.ceil(Math.max(0, altar.due - time) / 1000),
+        waking = altar.offers > 0 && altar.wakes > time
+      title = waking
+        ? 'Cacus stirs… ' + Math.ceil((altar.wakes - time) / 1000) + 's'
+        : altar.local
+          ? 'Cacus sleeps in his cave'
+          : 'Cacus rises in ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0')
       hint =
         d > 6
-          ? 'Walk to the fire pit'
+          ? 'Walk to the fire pit · offer flame to wake him'
           : time < altar.lock
             ? 'Altar cooling · ' + Math.ceil((altar.lock - time) / 1000) + 's'
-            : 'Offer flame with another citizen · ' +
-              altar.offers +
-              ' / 2 · ' +
-              (altar.offers ? Math.max(0, Math.ceil((altar.expires - time) / 1000)) : 20) +
-              's'
+            : waking
+              ? altar.local
+                ? 'The fire is kindling · get ready'
+                : 'Kindling · a second citizen’s flame wakes him now'
+              : 'Tap to offer flame · alone or with others'
       if (time < victoryUntil) {
         title = 'Cacus defeated'
         hint = prize

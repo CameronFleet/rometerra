@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "boss": "node tests/boss.js",
+    "boss-solo": "node tests/boss-solo.js",
     "start": "node server.js",
     "test": "node --test tests/*.test.js",
     "playtest": "node tests/play.js",
