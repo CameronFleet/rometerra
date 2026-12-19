@@ -5,26 +5,33 @@ const SIZE = 8
 const cellOf = (v) => Math.floor(v / SIZE)
 const keyOf = (i, j) => i * 4096 + j
 
-// list: [{ x, z, w, d, h, base?, ref? }] axis-aligned footprints, h above base.
+// list: [{ x, z, w, d, h, yaw?, base?, ref? }] footprints, h above base. A footprint turned by yaw (M2-W11:
+// houses face their streets) keeps its bounds in its own frame (x0..x1, z0..z1 about its centre) with the
+// turn in c, s, cx, cz; points are carried into that frame before the slab tests.
 export function solids(list, ground = () => 0) {
   const grid = new Map(),
     boxes = []
   for (const o of list) {
     if (!(o.w > 0 && o.d > 0 && o.h > 0)) continue
     const base = o.base ?? ground(o.x, o.z)
+    const turned = !!o.yaw
     const box = {
-      x0: o.x - o.w / 2,
-      x1: o.x + o.w / 2,
-      z0: o.z - o.d / 2,
-      z1: o.z + o.d / 2,
+      x0: turned ? -o.w / 2 : o.x - o.w / 2,
+      x1: turned ? o.w / 2 : o.x + o.w / 2,
+      z0: turned ? -o.d / 2 : o.z - o.d / 2,
+      z1: turned ? o.d / 2 : o.z + o.d / 2,
       y0: base - 1,
       y1: base + o.h,
       ref: o.ref ?? o,
       stamp: 0,
     }
+    if (turned) Object.assign(box, { c: Math.cos(o.yaw), s: Math.sin(o.yaw), cx: o.x, cz: o.z })
     boxes.push(box)
-    for (let i = cellOf(box.x0); i <= cellOf(box.x1); i++)
-      for (let j = cellOf(box.z0); j <= cellOf(box.z1); j++) {
+    // The world bounds of the (turned) footprint for the grid.
+    const ex = turned ? (Math.abs(box.c) * o.w + Math.abs(box.s) * o.d) / 2 : o.w / 2,
+      ez = turned ? (Math.abs(box.s) * o.w + Math.abs(box.c) * o.d) / 2 : o.d / 2
+    for (let i = cellOf(o.x - ex); i <= cellOf(o.x + ex); i++)
+      for (let j = cellOf(o.z - ez); j <= cellOf(o.z + ez); j++) {
         const k = keyOf(i, j)
         if (!grid.has(k)) grid.set(k, [])
         grid.get(k).push(box)
@@ -33,8 +40,14 @@ export function solids(list, ground = () => 0) {
   return { grid, boxes, stamp: 0 }
 }
 
-const contains = (b, x, y, z, pad) =>
-  x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad && y > b.y0 && y < b.y1 + pad
+// A point in a box's own frame (turned boxes only).
+const localX = (b, x, z) => (b.c === undefined ? x : (x - b.cx) * b.c - (z - b.cz) * b.s)
+const localZ = (b, x, z) => (b.c === undefined ? z : (x - b.cx) * b.s + (z - b.cz) * b.c)
+function contains(b, x, y, z, pad) {
+  const u = localX(b, x, z),
+    v = localZ(b, x, z)
+  return u > b.x0 - pad && u < b.x1 + pad && v > b.z0 - pad && v < b.z1 + pad && y > b.y0 && y < b.y1 + pad
+}
 
 // The box holding a point (padded), or null.
 export function solidAt(index, x, y, z, pad = 0.25, skip = null) {
@@ -66,9 +79,9 @@ export function slab(box, a, b, pad = 0) {
   let t0 = 0,
     t1 = 1
   for (const [p, q, lo, hi] of [
-    [a.x, b.x, box.x0 - pad, box.x1 + pad],
+    [localX(box, a.x, a.z), localX(box, b.x, b.z), box.x0 - pad, box.x1 + pad],
     [a.y, b.y, box.y0, box.y1 + pad],
-    [a.z, b.z, box.z0 - pad, box.z1 + pad],
+    [localZ(box, a.x, a.z), localZ(box, b.x, b.z), box.z0 - pad, box.z1 + pad],
   ]) {
     const d = q - p
     if (Math.abs(d) < 1e-9) {

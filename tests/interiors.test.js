@@ -32,7 +32,7 @@ test('hall entrances follow their processional axes and old saves clear new colu
   assert.equal(arrival(roomAt(venues.curia))[0], 0)
   for (const home of shops) {
     const [axis] = arrival(home)
-    assert.equal(axis, home.name !== 'Temple' && home.w > home.d ? Math.PI / 2 : 0)
+    assert.equal(axis, (home.yaw || 0) + (home.name !== 'Temple' && home.w > home.d ? Math.PI / 2 : 0))
   }
   const old = { ...fresh(), masonry: 1, x: a.x + 5, z: a.z + 5 }
   assert.ok(!walkable(old.x, old.z))

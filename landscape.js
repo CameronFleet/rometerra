@@ -7,14 +7,13 @@ import {
   island,
   contour,
   water,
-  paths,
   near,
   decks,
   onBridge,
   ramparts,
   gates,
 } from './geography.js'
-import { freeLot, objects, walkable, wallBay } from './world.js'
+import { freeLot, objects, walkable, wallBay, nearStreet } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
   const surface = new T.DataTexture(contour, 1841, 1464, T.RedFormat)
@@ -192,12 +191,15 @@ export function landscape(
       const lots = objects.filter((o) => o.x >= a && o.x < a + 120 && o.z >= b && o.z < b + 120)
       for (const o of lots)
         if (o.shop || o.draw) {
+          // In the lot's own frame (M2-W11: houses are turned to their street), the yard deeper at the door.
+          const c = Math.cos(o.yaw || 0),
+            s = Math.sin(o.yaw || 0)
           for (let i = -o.width / 2 - 4; i < o.width / 2 + 4; i += 4)
             for (let j = -o.depth / 2 - 4; j < o.depth / 2 + 6; j += 4) {
-              const x = o.x + i + 2,
-                z = o.z + j + 2
+              const x = o.x + (i + 2) * c + (j + 2) * s,
+                z = o.z - (i + 2) * s + (j + 2) * c
               if (near(water, x, z, 18)) continue
-              box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]))
+              box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]), 0, o.yaw || 0)
             }
         }
       for (let i = 0; i < 34; i++) {
@@ -207,7 +209,7 @@ export function landscape(
           (Math.abs(x) < 121 && z > -164 && z < 209) ||
           !walkable(x, z) ||
           !freeLot(x, z, 3, 3) ||
-          near(paths, x, z, 7) ||
+          nearStreet(x, z, 3) ||
           near(water, x, z, 19)
         )
           continue
@@ -237,7 +239,7 @@ export function landscape(
         for (let j = 0; j < 6; j++) {
           const x = a + 26 + j * 3,
             z = b + 55
-          if (!freeLot(x, z, 6, 33) || near(water, x, z, 40) || near(paths, x, z, 22)) continue
+          if (!freeLot(x, z, 6, 33) || near(water, x, z, 40) || nearStreet(x, z, 17)) continue
           for (let t = -14; t < 15; t += 4) {
             box(x, -0.1, z + t, 2.2, 0.24, 4, 0xab733e)
             box(x, 0.29, z + t, 1.18, 0.65, 3.86, j % 2 ? 0xc8933d : 0xd7af4d)

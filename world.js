@@ -5,7 +5,6 @@ import {
   bounds,
   water,
   near,
-  paths,
   ramparts,
   decks,
   onBridge,
@@ -17,6 +16,8 @@ import { lots as north } from './north.js'
 import { lots as west } from './west.js'
 import { lots as south } from './south.js'
 import { lots as east } from './east.js'
+import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal } from './streetplan.js'
+import { clearings } from './clearings.js'
 export { bounds, district }
 export const objects = []
 export const solids = []
@@ -570,6 +571,10 @@ for (const lot of [
   if (lot.style) venues[id] = globalPoint(lot, 0, id === 'colosseum' || id === 'caracalla' ? 3 : lot.d * 0.15)
   objects.push({ x, z, kind: id, w, d, size: 1, draw, style: lot.style, yaw: lot.yaw })
 }
+// M2-W11: the few hand-placed houses round the Forum are placed again below with the infill, turned to
+// their street (and left out where a street now runs).
+const handPlaced = objects.filter((o) => o.kind === 'house')
+for (const o of handPlaced) objects.splice(objects.indexOf(o), 1)
 const footprints = []
 solids.length = 0
 function block(x, z, w, d) {
@@ -671,14 +676,50 @@ for (const [x, z, kind] of [
 }
 for (const z of zones) footprints.push([z.x, z.z, 16, 15])
 footprints.push([0, 0, 40, 34], [85, 42, 9, 9], [0, -39, 10, 8], [40, -39, 8, 8])
-export function freeLot(x, z, w, d, gap = 2) {
-  return footprints.every(
-    ([a, b, c, f]) => Math.abs(a - x) > (w + c) / 2 + gap || Math.abs(b - z) > (d + f) / 2 + gap,
+// A lot (turned by yaw, M2-W11) clear of every footprint by gap. Footprints are [x, z, w, d, yaw?].
+export function freeLot(x, z, w, d, gap = 2, yaw = 0) {
+  const r = Math.hypot(w, d) / 2 + gap
+  let mine = null
+  return footprints.every(([a, b, c, f, turn = 0]) => {
+    if (Math.abs(a - x) > (w + c) / 2 + gap || Math.abs(b - z) > (d + f) / 2 + gap) return true
+    if (!yaw && !turn) return false
+    if (Math.hypot(a - x, b - z) > r + Math.hypot(c, f) / 2) return true
+    mine ??= corners({ x, z, w, d, yaw }, gap / 2)
+    return !overlap(mine, corners({ x: a, z: b, w: c, d: f, yaw: turn }, gap / 2))
+  })
+}
+// M2-W11 (streets): the paved streets, rerouted round every landmark, monument and district lot (never
+// through one), then each house is turned to face its street. See streetplan.js.
+const LOOSE = new Set(['stall', 'pot', 'cypress', 'crates', 'standard', 'statue', 'pine', 'pier', 'house'])
+export const landmarkLots = objects
+  .filter(
+    (o) =>
+      !LOOSE.has(o.kind) &&
+      (!sites[o.kind] || sites[o.kind].type === 'land') &&
+      Math.min(o.width, o.depth) >= 2.5,
   )
+  .map((o) => ({ kind: o.kind, x: o.x, z: o.z, w: o.width, d: o.depth, yaw: o.yaw || 0 }))
+// Aquila's domus (M1, the morning-call quests) keeps its old lot at the foot of the Quirinal: the streets
+// go round it like a landmark, and it is the first house placed.
+const aquilaLot = { kind: 'aquila-domus', x: -62, z: -131, w: 15, d: 8 }
+export const streets = plan([...landmarkLots, aquilaLot])
+export const streetLines = streetIndex(streets)
+// Quest and skill places stay open ground (clearings.js).
+for (const [x, z, r] of clearings) footprints.push([x, z, 2 * r, 2 * r])
+// Open squares a house may front instead of a street: the Forum and the fighting plazas.
+const plazas = [{ x: 0, z: 0, w: 40, d: 34 }, ...zones.map((z) => ({ x: z.x, z: z.z, w: 16, d: 15 }))]
+export const facing = (x, z) => frontYaw(streetLines, x, z, plazas)
+// Is (x, z) within r metres of a paved strip (footways included)?
+export function nearStreet(x, z, r = 0) {
+  const p = streetLines.nearestPoint(x, z, r + 12)
+  return !!p && p.d < r
 }
 for (const [x, z] of gates) footprints.push([x, z, 24, 24])
-for (const { x, z, dx, dz, length } of decks)
+for (const { x, z, dx, dz, length } of decks) {
   for (const s of [-1, 1]) footprints.push([x + (s * dx * length) / 2, z + (s * dz * length) / 2, 16, 16])
+  // M2-W11: and the whole deck line (a turned house's corner can reach where a square one could not).
+  footprints.push([x, z, length + 12, 10, Math.atan2(-dz, dx)])
+}
 // Castrense's outer arcade forms this length of the Aurelian circuit.
 export function wallBay({ x, z }) {
   const arena = sites.castrense
@@ -705,29 +746,48 @@ const stock = [
   ['HERBAE', 'Herbalist', 'herbs'],
 ]
 export const shopAt = (p) => shopCells.get(Math.round(p.x) + 4096 * Math.round(p.z))
-function infill(kind, x, z, w, d, variant, gap) {
+// M2-W11: a wall or counter of a turned house, in the house's own frame (u across the front, v towards
+// the door). Turned walls block the whole-metre cells whose centres lie within 0.55 m of them (a straight
+// block pads 0.4 m; a little more keeps a diagonal wall watertight, so nobody slips through a corner).
+const turnedCells = []
+function blockIn(lot, u, v, a, b) {
+  if (!lot.yaw) return block(lot.x + u, lot.z + v, a, b)
+  const [cx, cz] = toWorld(lot, u, v),
+    frame = { x: cx, z: cz, yaw: lot.yaw },
+    pad = 0.55,
+    R = Math.hypot(a, b) / 2 + pad
+  for (let i = Math.ceil(cx - R); i <= cx + R; i++)
+    for (let j = Math.ceil(cz - R); j <= cz + R; j++) {
+      const [p, q] = toLocal(frame, i, j)
+      if (Math.abs(p) <= a / 2 + pad && Math.abs(q) <= b / 2 + pad) turnedCells.push(i + 1386 + 2761 * (j + 1134))
+    }
+}
+// Every infill house faces its street (or the square it stands on): facing() turns it square to the
+// nearest street, door towards it. It must keep a metre clear of every paved strip.
+function infill(kind, x, z, w, d, variant, gap, sign = null) {
+  if (x < -1364 || x > 1350 || z < -1112 || z > 1038) return
+  const yaw = kind === 'house' ? (facing(x, z) ?? 0) : 0
+  const lot = { x, z, w, d, yaw }
   if (
-    x < -1364 ||
-    x > 1350 ||
-    z < -1112 ||
-    z > 1038 ||
-    !freeLot(x, z, w, d, gap) ||
+    !freeLot(x, z, w, d, gap, yaw) ||
     near(water, x, z, 20 + w) ||
-    near(paths, x, z, w / 2 + 5) ||
+    !streetLines.clear(lot, kind === 'house' ? 1 : 0.4) ||
     ramparts.some((q) => Math.abs(q.x - x) < w / 2 + 8 && Math.abs(q.z - z) < d / 2 + 8)
   )
     return
-  objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1 })
-  footprints.push([x, z, w, d])
+  objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1, yaw })
+  footprints.push([x, z, w, d, yaw])
   if (kind === 'house') {
-    const home = w < 11 || d < 9 || (Math.abs(z) >= 150 && shops.length % 5 > 1)
-    const [sign, name, value] = home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
+    const home = sign ? true : w < 11 || d < 9 || (Math.abs(z) >= 150 && shops.length % 5 > 1)
+    const [, name, value] = sign ? houses.find((q) => q[0] === sign) : home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
+    sign = sign || (home ? houses : stock).find((q) => q[1] === name)[0]
     const item = home ? null : value
     const shop = {
       x,
       z,
       w,
       d,
+      yaw,
       sign,
       name,
       item,
@@ -735,22 +795,45 @@ function infill(kind, x, z, w, d, variant, gap) {
       job: home ? value : 'Walk through the striped doorway to buy supplies.',
     }
     shops.push(shop)
-    for (let a = x - Math.floor((w - 1) / 2); a < x + w / 2; a++)
-      for (let b = z - Math.floor((d - 1) / 2); b < z + d / 2; b++) shopCells.set(a + 4096 * b, shop)
+    // The floor: every whole-metre cell inside the walls.
+    const R = Math.hypot(w, d) / 2
+    for (let a = Math.floor(x - R); a <= x + R; a++)
+      for (let b = Math.floor(z - R); b <= z + R; b++) {
+        const [u, v] = toLocal(lot, a, b)
+        if (Math.abs(u) < w / 2 - 0.45 && Math.abs(v) < d / 2 - 0.45) shopCells.set(a + 4096 * b, shop)
+      }
     objects.at(-1).shop = shop
-    block(x, z - d / 2, w, 0.6)
+    blockIn(lot, 0, -d / 2, w, 0.6)
     if (item) {
-      block(x, z - 2.8, w - 0.84, 1.68)
-      if (item === 'bread') block(x + 2.1, z - 4.1, 2.6, 1.2)
+      blockIn(lot, 0, -2.8, w - 0.84, 1.68)
+      if (item === 'bread') blockIn(lot, 2.1, -4.1, 2.6, 1.2)
     } else if (name === 'Temple') {
-      block(x, z - 2.95, 2.7, 1.72)
-      for (const side of [-1, 1]) block(x + side * 3, z - 2.92, 1.4, 1.35)
-    } else for (const side of [-1, 1]) block(x + side * 2.54, z - 2.95, 2.79, 1.58)
+      blockIn(lot, 0, -2.95, 2.7, 1.72)
+      for (const side of [-1, 1]) blockIn(lot, side * 3, -2.92, 1.4, 1.35)
+    } else for (const side of [-1, 1]) blockIn(lot, side * 2.54, -2.95, 2.79, 1.58)
     for (const side of [-1, 1]) {
-      block(x + side * (w / 2 - 0.25), z, 0.5, d)
-      block(x + side * (w / 4 + 1), z + d / 2, w / 2 - 2, 0.5)
+      blockIn(lot, side * (w / 2 - 0.25), 0, 0.5, d)
+      blockIn(lot, side * (w / 4 + 1), d / 2, w / 2 - 2, 0.5)
     }
   } else block(x, z, w, d)
+}
+infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS')
+// The hand-placed Forum houses (plain houses, not walk-in shops), turned to their street.
+// The Velabrum gap (the M2 Athletics shortcut, shortcuts.js) is the jump between these two houses: they
+// stand across its line, a stride apart, so the walk round them is the long way.
+{
+  const yaw = Math.atan2(-0.333, 0.943)
+  for (const s of [-1, 1])
+    handPlaced.push({ kind: 'house', x: -85.7 + s * 9.5 * 0.943, z: 95.5 + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
+}
+for (const o of handPlaced) {
+  const yaw = o.yaw ?? facing(o.x, o.z) ?? 0
+  const lot = { x: o.x, z: o.z, w: o.w, d: o.d, yaw }
+  // (The old Forum ones stood before any lot was reserved, so only the streets can turn them away.)
+  if ((o.yaw !== undefined && !freeLot(o.x, o.z, o.w, o.d, 1, yaw)) || !streetLines.clear(lot, 1)) continue
+  objects.push({ ...o, yaw, width: o.w, depth: o.d, size: 1 })
+  footprints.push([o.x, o.z, o.w, o.d, yaw])
+  blockIn(lot, 0, 0, o.w, o.d)
 }
 let seed = 401
 const roll = (n) => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) % n
@@ -786,11 +869,13 @@ for (const [cx, cz] of [
   }
 }
 // Continuous merchant streets along the valley roads. Keep the Campus free for muster.
-for (const q of paths) {
+// M2-W11: along the paved streets as they now run, the shopfronts a step back from the footway.
+for (const q of streetLines.segs) {
   for (let t = 5; t < q.l; t += 19) {
     for (const side of [-1, 1]) {
-      const x = Math.round(q.x + t * q.dx - side * 16 * q.dz)
-      const z = Math.round(q.z + t * q.dz + side * 16 * q.dx)
+      const off = q.half + 2 + 6
+      const x = Math.round(q.x + t * q.dx - side * off * q.dz)
+      const z = Math.round(q.z + t * q.dz + side * off * q.dx)
       if (
         (x > 115 && x < 402 && z > -360 && z < 160) ||
         (x > -214 && x < -116 && z > -108 && z < 175) ||
@@ -805,16 +890,21 @@ for (const q of paths) {
 }
 // M1 (W7 polish): Aquila's household moves into the walk-in domus (DOMVS) at the foot of
 // the Quirinal by the Porta Fontinalis, once the lots are built (a site placed earlier would
-// take the lot): Hilarus at the door on its south face, Rex and Aquila inside, in the atrium.
+// take the lot): Hilarus outside its door, Rex and Aquila inside, in the atrium.
 // The people's old spots in the open street (their lots above) are left as they were.
 export const aquilaHouse = shops
   .filter((q) => q.sign === 'DOMVS')
   .reduce((a, b) => (Math.hypot(a.x + 62, a.z + 131) <= Math.hypot(b.x + 62, b.z + 131) ? a : b))
 {
-  const { x, z, d } = aquilaHouse
-  Object.assign(sites.hilarus, { x: x + 2.4, z: z + d / 2 + 1.3 })
-  Object.assign(sites.rex, { x: x - 3, z })
-  Object.assign(sites.aquila, { x: x + 2, z: z - 0.5 })
+  // In the house's own frame (M2-W11: houses are turned to their street), rounded to the cell.
+  const { d } = aquilaHouse
+  const at = (u, v) => {
+    const [x, z] = toWorld(aquilaHouse, u, v)
+    return { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 }
+  }
+  Object.assign(sites.hilarus, at(2.4, d / 2 + 1.3))
+  Object.assign(sites.rex, at(-3, 0))
+  Object.assign(sites.aquila, at(2, -0.5))
 }
 // M2-W4: the Velabrum forge (Metalwork), between the Forum and the Tiber. Added after the
 // lots, the infill and the street crews, with its own footprint, so nothing else moves.
@@ -869,6 +959,7 @@ for (const o of monuments) {
 for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
+for (const k of turnedCells) cells[k] = 0
 export const walkable = (x, z) =>
   Number.isInteger(x) &&
   Number.isInteger(z) &&

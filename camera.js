@@ -30,7 +30,7 @@ export function arrival(room) {
   if (kind === 'aemilia') return [Math.PI / 2, 0.218, 19]
   if (kind === 'curia') return [0, 0.222, 17]
   if (kind === 'baths') return [0, 0.275, 25]
-  if (room.type === 'shop') return [room.name === 'Temple' ? 0 : axis, 0.39, 23]
+  if (room.type === 'shop') return [room.name === 'Temple' ? room.yaw || 0 : axis, 0.39, 23]
   if (style === 'temple' || style === 'hearth') return [room.yaw, 0.2, 18]
   if (style === 'pantheon') return [room.yaw + 0.08, 0.33, 18]
   if (['diocletian', 'caracalla', 'constantine', 'bath', 'titus', 'trajan'].includes(style))

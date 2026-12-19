@@ -66,7 +66,9 @@ test('the two streets laid off the plate are on open ground', () => {
 
 test('point queries: name, footway lift and road locate', () => {
   const sacra = byKey['via-sacra']
-  const mid = sacra.segs[1]
+  // M2-W11: a stretch of the Sacra Via clear of the other streets (it now winds round the Colosseum).
+  const clearOf = (q, o) => locate(q.x + q.dx * 20 - q.dz * o, q.z + q.dz * 20 + q.dx * o)?.via === sacra
+  const mid = sacra.segs.find((q) => q.l > 40 && [-5, -3, 0, 3, 5].every((o) => clearOf(q, o)))
   const x = mid.x + mid.dx * 20,
     z = mid.z + mid.dz * 20
   assert.equal(viaAt(x, z)?.key, 'via-sacra')
@@ -290,7 +292,7 @@ test('oncoming carts pass without touching; on a one-file roadway one waits and 
     waits = 0
   for (const [seed, p] of [
     [4, { x: 40, z: 52 }], // Nova Via (narrow)
-    [4, { x: 327, z: 140 }], // Vicus Capitis Africae (narrow)
+    [4, { x: 350, z: 197 }], // Vicus Capitis Africae (narrow), half way along (M2-W11: the Sacra Via now meets its north end)
     [6, { x: 560, z: 820 }], // Via Appia
     [7, { x: 190, z: -104 }],
   ]) {
