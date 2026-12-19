@@ -962,6 +962,7 @@ view.stage = (q, i) => {
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 // Round 13 legion hook: the drill battle set piece (legion.js, legion-view.js).
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
+import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
