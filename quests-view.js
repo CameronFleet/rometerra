@@ -23,7 +23,11 @@ import { lockedSkills, skillOpen } from './gates.js'
 import { vows, blocked as vowBlocked, make as makeVow, amends, favour, vowModifiers } from './vows.js'
 import { athletics } from './training.js'
 import { cityMood } from './city-mood.js'
+import { mapExtras } from './map.js'
+import { questPins, placeLabel } from './quest-places.js'
 
+// How near (m) Lucius must be for a step at a place to open without walking there.
+export const NEAR = 7
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 // The place a step happens: a world site, a registered place or coordinates.
 export function placeOf(step) {
@@ -95,6 +99,8 @@ export function questsStage(s, view, deps) {
     mem = {},
     halt = null
   const reg = registry
+  // The slice's places on the map (Quests filter), once.
+  for (const pin of questPins) if (!mapExtras.some((e) => e.id === pin.id)) mapExtras.push(pin)
   // Fasti strip: the story date, Roman form + English. A recollection shows its own date dimmed.
   function fasti() {
     const q = followed(s, reg)
@@ -213,11 +219,21 @@ export function questsStage(s, view, deps) {
         halt?.()
         halt = null
         if (status === 'won') next(id, { status })
-        else
-          display('quest', name, '<p>Not this time.</p>' + actions(btn('Try again', 'm1 run ' + id, true) + btn('Later', 'close')))
+        else lost(id, step, name)
       },
     })))
     return true
+  }
+  // A lost mini-game: the step's own failure line (text-slice.js *Lose / *Wrong / *Cold),
+  // spoken by its speaker, else a plain line; then Try again or Later.
+  function lost(id, step, name) {
+    const again = actions(btn('Try again', 'm1 run ' + id, true) + btn('Later', 'close'))
+    const lose = step.lose
+    if (Array.isArray(lose) && lose.length) {
+      const v = voices(lose)
+      display('quest', name, '')
+      speak(panel, v.lines, name, reg[id].name, again, '', -1, v.who)
+    } else display('quest', name, '<p>' + esc(Q.plainLine(lose || 'Not this time.')) + '</p>' + again)
   }
   function boss(id, step, name) {
     const b = bosses[step.boss]
@@ -261,15 +277,31 @@ export function questsStage(s, view, deps) {
       speak(panel, v.lines, placeOf(r.step)?.name || reg[id].name, reg[id].name, btn('Continue', 'm1 run ' + id, true), '', 1, v.who)
       return true
     }
-    run(id, Q.stepPlace(r.step)) // the next step may happen right here
+    run(id, here(id)) // the next step may happen right here
     return true
+  }
+  // The current step's place if Lucius is standing at it (so a step somewhere else waits
+  // for Go instead of opening wherever he is: Aquila's brief after the Birds' card).
+  function here(id) {
+    const step = Q.current(s, id, reg)
+    const at = placeOf(step)
+    return at && !step.walkIn && distance(at, p) <= NEAR ? Q.stepPlace(step) : null
   }
   // After a quest's last card: follow the next story quest, so the strip and Go
   // always point somewhere (its first card, if it has one, shows at once).
+  // The slice chains: Morning Call → Birds → Seven Copies → Rubicon → Open Door → Nine
+  // Black Beans (its "set down out of order" card). Another followed quest is left alone; a
+  // legacy track (an errand, a story voice) gives way to the story (W7 polish).
   function onward() {
-    if (s.focus || s.intro != null) return
+    if (s.intro != null || followed(s, reg)) return
     const nb = Q.nextBest(s, reg)
     if (nb && !Q.started(s, nb.id)) begin(nb.id)
+    else if (nb) {
+      s.focus = 'q:' + nb.id
+      save()
+      hud()
+      run(nb.id, here(nb.id))
+    }
   }
   function finished(id, rewards) {
     const q = reg[id]
@@ -345,7 +377,7 @@ export function questsStage(s, view, deps) {
     else if (k === 'begin') begin(extra)
     else if (k === 'run') {
       close()
-      run(extra, Q.stepPlace(Q.current(s, extra, reg)))
+      run(extra, here(extra))
     }
     else if (k === 'follow') {
       s.focus = 'q:' + extra
@@ -475,5 +507,5 @@ export function questsStage(s, view, deps) {
       tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection() + existing
     return tabs() + body
   }
-  return { hud: questStrip, fasti, talk, advance, act, frame, journal, begin, run, next, onward, followed: () => followed(s, reg), card: showCard }
+  return { hud: questStrip, fasti, talk, advance, act, frame, journal, begin, run, next, onward, followed: () => followed(s, reg), card: showCard, placeName: () => placeLabel(p) }
 }

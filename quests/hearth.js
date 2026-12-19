@@ -101,7 +101,7 @@ export const quests = [
       { id: 'climb', type: 'reach', site: 'auguraculum', radius: 5, hint: 'Up to the augur on the Arx' },
       { id: 'arrive', type: 'talk', at: 'auguraculum', lines: lines(birds.steps.arrive), hint: 'Speak to the augur' },
       { id: 'pulcher', type: 'scene', at: 'auguraculum', lines: lines(birds.steps.pulcher), reply: 'Look at the coops' },
-      { id: 'puzzle', type: 'minigame', game: 'birds-chickens', at: 'coops', skill: 'Pietas', hint: birds.steps.puzzleHelp, grant: { xp: { Streetwise: 100 } } },
+      { id: 'puzzle', type: 'minigame', game: 'birds-chickens', at: 'coops', skill: 'Pietas', hint: birds.steps.puzzleHelp, grant: { xp: { Streetwise: 100 } }, lose: lines(birds.wrong.culprit) },
       { id: 'accuse', type: 'talk', at: 'coops', lines: lines(birds.steps.accuse), hint: 'Name Zoilus' },
       { id: 'ruling', type: 'talk', at: 'coops', lines: lines(birds.steps.ruling), hint: 'The augur rules' },
       { id: 'sign', type: 'scene', at: 'coops', lines: lines([...birds.steps.sign, ['narrator', birds.close]]), hint: 'The sign' },
@@ -135,7 +135,7 @@ export const quests = [
       card('page', beans.card, { at: 'fuller-house' }),
       { id: 'ask', type: 'talk', at: 'fuller-house', lines: lines(beans.steps.ask), reply: 'Midnight, then', hint: 'Publius Minucius, the fuller' },
       { id: 'instruct', type: 'scene', at: 'fuller-house', lines: lines(beans.steps.rite), reply: 'Begin the rite' },
-      { id: 'rite', type: 'minigame', game: 'beans-rite', at: 'fuller-house', skill: 'Pietas', hint: beans.steps.riteHelp, grant: { xp: { Pietas: 300 } } },
+      { id: 'rite', type: 'minigame', game: 'beans-rite', at: 'fuller-house', skill: 'Pietas', hint: beans.steps.riteHelp, grant: { xp: { Pietas: 300 } }, lose: beans.steps.riteBarks.miss },
       {
         id: 'lamps',
         type: 'scene',
