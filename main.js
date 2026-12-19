@@ -1,4 +1,6 @@
-import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons } from './tutorial.js'
+import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson } from './tutorial.js'
+import { inkStage } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
+import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First Day's words
 import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
 import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from './stories.js'
@@ -83,6 +85,7 @@ function teach(key) {
   const movie = movieAfter(key)
   if (movie != null) film.play(movie)
   if (s.intro == null) notify('First Day complete · Follow your gold marker')
+  ink.lesson(key) // M1 hook: the lesson's line; then back to Flavia for the letter
 }
 function guideLesson() {
   const [key, text, , id] = lessonFor(s)
@@ -148,7 +151,9 @@ function shopSync() {
     nearby = shop
     counter.hidden = !shop
     if (shop)
-      counter.textContent = !shop.item
+      counter.textContent = ink.shut(shop) // M1 hook: shuttered while the city is in flight
+        ? 'Shuttered'
+        : !shop.item
         ? shop.name === 'Tavern'
           ? 'Fish stew · ' + coins(retail(s, 'stew'))
           : shop.job
@@ -966,6 +971,7 @@ const legion = legionStage(s, view, { save, hud, notify, sound, close, display, 
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
 const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' })
+const ink = inkStage(s, view, { m1, save, hud, notify, sound }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
@@ -1395,6 +1401,7 @@ function menu(name, auto = false) {
     display(
       name,
       'Skills',
+      (ink.title() ? '<div class="totals"><b>Lucius · ' + ink.title() + '</b></div>' : '') + // M1 hook: his place at the treasury
       '<div class="totals">Total level ' +
         sum +
         ' <b>Civic level ' +
@@ -1645,21 +1652,11 @@ function oddJobs() {
 function talk(n) {
   if (s.intro === 2 && n.id === 'flavia') {
     display('flavia', 'Flavia', '')
-    return speak(
-      panel,
-      [
-        'First day? Excellent. A man just picked my pocket.',
-        'Did he get much?',
-        'My list of errands. Catch him before he starts doing them. Tap Train, then let your fists do the work.',
-      ],
-      'Flavia',
-      'First Day in Rome',
-      btn('I’ll get him', 'train', true),
-      '',
-    )
+    // M1 hook: the round of twelve letters (text-slice.js prologue)
+    return speak(panel, flaviaLesson.lines, 'Flavia', 'First Day in Rome', btn(flaviaLesson.button, 'train', true), '', 1, flaviaLesson.who)
   }
   person = n
-  if (m1.talk(n)) return // M1 hook: a quest step here runs first
+  if (m1.talk(n) || ink.talk(n)) return // M1 hook: a quest step here runs first; then the opening's people
   if (n.id === 'flavia') s.tips |= 2
   const name = n.name,
     id = n.id
@@ -2067,6 +2064,7 @@ function act(value) {
   }
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
+  if (a === 'm1' && k === 'follow') teach('track') // M1 hook: the First Day's last lesson is following it
   if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
@@ -2387,6 +2385,7 @@ function act(value) {
           )
         return
       }
+      if (ink.shut(nearby)) return notify(ink.notice, 5000) // M1 hook: no buying behind a shutter
       const item = nearby.item,
         cost = shopPrice(item)
       if (money(s) < cost) return notify('You need ' + coins(cost))
@@ -3066,6 +3065,7 @@ function loop(t) {
   stickSync()
   steer(dt)
   look(dt)
+  ink.frame() // M1 hook: city mood (traffic, crowds, shutters, extras)
   frame()
   if (!page) {
     let remaining = steering ? 0 : strideDistance(dt)
@@ -3083,6 +3083,7 @@ function loop(t) {
     }
     if (!path.length && pending) arrive()
     m1.frame(dt, steering ? steerRun : s.running) // M1 hook: Athletics XP and reach steps
+    ink.lessonStart() // M1 hook: the walk lesson's line after the rent
     if (duel.active()) duel.update(dt, path.length)
     patrol.update(dt)
     if (work) {
@@ -3275,7 +3276,7 @@ welcome.innerHTML =
       '</h2><p>' +
       (lessonFor(s)?.[1] || (s.bath.inside ? 'Continue in the baths' : direction())) +
       '</p>'
-    : '<h2>First Day in Rome</h2><p>Learn the streets with Flavia, one errand at a time.</p>') +
+    : '<h2>' + sliceText.prologue.title + '</h2><p>' + sliceText.wiring.prologue.welcome + '</p>') + // M1 hook
   '<button class="primary" id="begin">' +
   (returning ? 'Continue' : 'Begin') +
   '</button>' +
@@ -3288,6 +3289,7 @@ if (!returning)
   $('#seasoned').onclick = () => {
     delete s.intro
     returning = true
+    ink.skipped() // M1 hook: the prologue waits for Go
     hud()
     $('#begin').click()
     announce(true)
@@ -3299,7 +3301,7 @@ $('#begin').onclick = () => {
   syncDock(true)
   navigator.storage?.persist?.().catch(() => {})
   save()
-  if (!returning) film.play(0)
+  if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
   mp.start()
 }
 setInterval(() => {

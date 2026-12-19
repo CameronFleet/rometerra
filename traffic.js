@@ -200,7 +200,12 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
   let tick = 0,
     seq = 0,
     want = { foot: 0, wheeled: 0 },
-    filled = false
+    filled = false,
+    // M1 city mood: a factor on the caps (flight 0.35). When it drops, the surplus
+    // goes indoors at once, near or far (shutters down); when it rises, the
+    // street refills from the edge of the fog as usual.
+    mood = 1,
+    thin = false
   const nudge = { x: 0, z: 0 }
   const groups = new Map()
   const at = { x: 0, z: 0, hx: 0, hz: 1 }
@@ -306,12 +311,15 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
   function plan(p, hour) {
     const near = nearby(p)
     const scale = gov.scale
-    const cap = { foot: Math.round(caps.foot * scale), wheeled: Math.max(1, Math.round(caps.wheeled * scale)) }
+    const cap = {
+      foot: Math.round(caps.foot * scale * mood),
+      wheeled: Math.max(mood < 1 ? 0 : 1, Math.round(caps.wheeled * scale * mood)),
+    }
     const town = density(hour, true),
       country = density(hour, false)
     want = {
-      foot: Math.min(cap.foot, Math.round(near.foot[0] * town.foot + near.foot[1] * country.foot)),
-      wheeled: Math.min(cap.wheeled, Math.round(near.wheeled[0] * town.wheeled + near.wheeled[1] * country.wheeled)),
+      foot: Math.min(cap.foot, Math.round((near.foot[0] * town.foot + near.foot[1] * country.foot) * mood)),
+      wheeled: Math.min(cap.wheeled, Math.round((near.wheeled[0] * town.wheeled + near.wheeled[1] * country.wheeled) * mood)),
     }
     return near
   }
@@ -358,12 +366,13 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
         if (extra > 0) {
           mine.sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z))
           for (const a of mine) {
-            if (extra <= 0 || Math.hypot(a.x - p.x, a.z - p.z) < radius * 0.55) break
+            if (extra <= 0 || (!thin && Math.hypot(a.x - p.x, a.z - p.z) < radius * 0.55)) break
             remove(agents.indexOf(a))
             extra--
           }
         }
       }
+      thin = false
       fill(p, hour, near, filled ? 6 : 400)
       filled = true
     }
@@ -478,6 +487,16 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     gov,
     get want() {
       return want
+    },
+    // M1 city mood: 1 normal, 0.35 in flight (city-mood.js).
+    get density() {
+      return mood
+    },
+    set density(f) {
+      f = Math.max(0, Math.min(1, +f || 0))
+      if (f < mood) thin = true
+      if (f !== mood) tick = 0 // re-plan on the next step
+      mood = f
     },
     stats: () => ({
       foot: agents.filter((a) => a.foot).length,

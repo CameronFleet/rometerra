@@ -188,3 +188,80 @@ body.desk #fasti {
 .mood {
   color: #ffb27a;
 }
+/* M1 W6a: multi-line cards and papers; the Aerarium by lamplight. */
+#questCard p,
+.paper p {
+  white-space: pre-line;
+}
+.paper .note {
+  display: block;
+  margin-top: 6px;
+  font-style: italic;
+}
+#questCard.lamp {
+  background: radial-gradient(circle at 50% 38%, #3a2412ee, #070403f6 70%);
+}
+#questCard.lamp article {
+  background: #2a1b10;
+  color: #f3dfb4;
+  box-shadow: 0 0 60px #e9a04655, 0 10px 40px #000a;
+}
+#questCard.lamp header b,
+#questCard.lamp h2 {
+  color: #ffcf7a;
+}
+#questCard.lamp header small {
+  color: #d8b98a;
+}
+/* The crew on the steps of Saturn (ink-view.js, boss 'red-crew'). */
+#inkFight {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 41;
+  display: grid;
+  place-items: end center;
+  padding: 12px;
+  background: linear-gradient(#0000, #0f0c0bcc 40%);
+}
+#inkFight article {
+  width: min(420px, 100%);
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: #22180f;
+  color: #f3dfb4;
+  box-shadow: 0 8px 30px #000a;
+  font: 15px/1.45 Georgia, serif;
+}
+#inkFight small {
+  display: block;
+  color: #d8b98a;
+}
+#inkFight b {
+  display: block;
+  margin-top: 6px;
+  font: 600 15px Cinzel, Georgia, serif;
+  color: #ffcf7a;
+}
+#inkFight .hp {
+  display: grid;
+  grid-template-columns: 64px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+#inkFight .hp i {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #6fbf73 calc(var(--v) * 100%), #ffffff22 0);
+}
+#inkFight .hp.foe i {
+  background: linear-gradient(90deg, #d4573b calc(var(--v) * 100%), #ffffff22 0);
+}
+#inkFight .actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#inkFight .actions button {
+  flex: 1;
+}

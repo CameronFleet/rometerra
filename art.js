@@ -849,7 +849,7 @@ export function person(
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
-    woman = ['flavia', 'nia', 'livia', 'vestal', 'vendor'].includes(id)
+    woman = ['flavia', 'nia', 'livia', 'vestal', 'vendor', 'gellia'].includes(id)
   const [cloth, sash, hair, skin] = {
     praetor: [ivory, 0x72254a, 0xa6a09a, 0xc7855c],
     priest: [ivory, stone, 0x79706a, 0xb9714b],
@@ -877,6 +877,19 @@ export function person(
     titus: [0xdaa031, red, dark, 0xc4794e],
     livia: [0xf9d192, 0x99394d, 0xe4cbac, 0xdca57a],
     rufus: [0x4c6978, wine, wood, 0xda8555],
+    // M1 W6a: the opening's cast (Aquila's house, the treasury, the gate, the city in flight).
+    hilarus: [0x8a7a62, 0x4a3a2a, 0x2a1d17, 0x8f5432],
+    rex: [ivory, 0x6a1f4f, 0xb9b2a8, 0xd39069],
+    aquila: [0xe9e1cc, 0x3d4f5c, 0x77706a, 0xc98a62],
+    'aquila-saturn': [0xe9e1cc, 0x3d4f5c, 0x77706a, 0xc98a62],
+    murrius: [0xc4762e, 0x6b8a3a, 0x3a2a20, 0xd99a6c],
+    mettius: [0x7a5a3c, 0x2f2f2f, 0x2a1a12, 0xb5703f],
+    septimus: [wine, 0x9f7f41, 0x8d8780, 0xb36a43],
+    levy: [wine, 0x9f7f41, dark, 0xbd7452],
+    'levy-gate': [wine, 0x9f7f41, dark, 0xc98058],
+    gellia: [0xb85a3a, 0xe8c070, dark, 0xd08a5e],
+    looter: [0x4a4440, 0x2b2522, dark, 0xa8673f],
+    knot: [0x6d8a99, 0xc18132, 0x3a2a20, 0xc97c54],
   }[id] || [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645]), dark, 0xc97c54]
   const rig = flex ? new T.Group() : g
   if (flex) g.add(rig)
@@ -2473,7 +2486,10 @@ function streetLife(scene, lanes) {
     }),
   )
   const people = []
-  let clearance = 0
+  let clearance = 0,
+    density = 1 // M1 city mood: the share of the street crowd out of doors
+  // A fixed, even spread of who stays indoors (golden-ratio hash of the route).
+  routes.forEach((q, j) => (q.out = (j * 0.6180339887) % 1))
   const loc = new T.Vector3()
   function update(p, t, dt, fighting, warned, intercept) {
     let index = 0
@@ -2501,7 +2517,7 @@ function streetLife(scene, lanes) {
     for (const { a, pieces, batchList } of crowd) {
       let n = 0
       for (const q of batchList) {
-        if (Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380) continue
+        if (Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
         wander(q, dt)
         const dist = Math.hypot(q.px - p.x, q.pz - p.z)
         if (dist > 82) continue
@@ -2574,7 +2590,21 @@ function streetLife(scene, lanes) {
       m.scale.setScalar(Math.sin(u * pi) * 4)
     }
   }
-  return { update, calls, people }
+  return {
+    update,
+    calls,
+    people,
+    get density() {
+      return density
+    },
+    set density(f) {
+      density = f
+    },
+    // Crowd figures drawn last frame (tests).
+    get drawn() {
+      return crowd.reduce((n, c) => n + (c.pieces[0]?.[1].count || 0), 0)
+    },
+  }
 }
 // The ferryman's skiff stays in the river. Grain barges return with the ledger resolved.
 export function boats(scene) {

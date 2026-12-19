@@ -10,7 +10,8 @@ import { elevation } from './geography.js'
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
-import { sites, turf, walkable } from './world.js'
+import { sites, turf, walkable, shops } from './world.js'
+import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { trafficView } from './traffic-view.js'
 export function createView(canvas, state) {
@@ -40,6 +41,39 @@ export function createView(canvas, state) {
   const roadway = pave(scene, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(scene, { phone })
   globalThis.__traffic = flow
+  // M1 city mood: shutters across the doors of the shops that have closed (one
+  // instanced board each, one draw call), thinner crowds and traffic.
+  const shutters = new T.InstancedMesh(new T.BoxGeometry(2.3, 2.5, 0.16), new T.MeshLambertMaterial({ color: 0x6b4a2c }), shops.length)
+  shutters.count = 0
+  shutters.visible = false
+  shutters.frustumCulled = false
+  scene.add(shutters)
+  let moodId = 'normal'
+  function mood(m) {
+    if (m.id === moodId) return
+    moodId = m.id
+    life.density = m.crowd
+    flow.sim.density = m.traffic
+    const M = new T.Matrix4()
+    let n = 0
+    shops.forEach((q, i) => {
+      if (!q.item || stallOpen(m, i)) return
+      M.makeTranslation(q.x, elevation(q.x, q.z) + 1.25, q.z + q.d / 2)
+      shutters.setMatrixAt(n++, M)
+    })
+    shutters.count = n
+    shutters.visible = n > 0
+    shutters.instanceMatrix.needsUpdate = true
+  }
+  // Show or hide a person drawn at a site (mood extras), with their tap box.
+  function showActor(id, on) {
+    const a = actors[id]
+    if (!a || a.hidden === !on) return
+    a.hidden = !on
+    a.g.visible = on
+    if (a.shade) a.shade.visible = on
+    for (const m of picks) if (m.name === id) m.visible = on
+  }
   const street = tableaux(scene)
   const fleet = boats(scene)
   let hero
@@ -744,6 +778,7 @@ export function createView(canvas, state) {
       const distance = Math.hypot(p.x - e.x, p.z - e.z)
       a.g.visible = a.shade.visible =
         (!d || a.fall > 0) &&
+        !e.calm && // M1 hook: the First Day's spawn is kept clear (ink-view.js)
         !fight &&
         distance < dist + 94 &&
         (!inside || enemy === e || !intercept(e.x, e.z))
@@ -806,6 +841,7 @@ export function createView(canvas, state) {
     }
     if (fight !== currentBout) clearStreet(fight, p)
     for (const [id, a] of Object.entries(actors)) {
+      if (a.hidden) continue // M1 hook: mood extras off duty
       const s = a.stand || sites[id]
       const pos = a.g.position
       const walking = Math.hypot(pos.x - s.x, pos.z - s.z) > 0.12
@@ -862,6 +898,14 @@ export function createView(canvas, state) {
       return roomName(room)
     },
     stage: street.stage,
+    mood, // M1 hook: city mood (ink-view.js)
+    showActor, // M1 hook
+    get crowdDrawn() {
+      return life.drawn
+    },
+    get shuttered() {
+      return shutters.count
+    },
     calls: life.calls,
     people: life.people,
     finds,
