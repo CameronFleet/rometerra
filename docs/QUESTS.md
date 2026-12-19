@@ -364,7 +364,8 @@ emptied after 1.7. Dev: `?aerarium=1` (visit), `?doors=1` (sets up 1.7 on the sa
 **Staging.** `beat(stepId, { line, speaker, hid })` picks the shot and props from the step on screen, the speaker
 in the panel and the line being read (Metellus or the voice → the shot outside the doors; the breach's third line
 opens the doors; the drain's fifth line takes Aquila down). Cutscene beats (`summons`, `standoff`, `keys`,
-`threat`, `breach`) are letterboxed with a slow camera move. Caesar is never drawn.
+`threat`, `breach`) are letterboxed with a slow camera move. Inside the doors Caesar is only the voice outside;
+he is drawn in the arrival film and in the street (below).
 
 **Engine additions (generic).** A step may carry `when: { step, in | not }` or `when: { flag, in | not }` (passed
 over unless it holds), and a mini-game step `keep: key` records the game's `result(st).flags[key]` (a scalar) under
@@ -386,5 +387,23 @@ fights a skip ("Let the soldiers deal with him") finishes the step.
 **Arrival mood.** `cityMood(s)` is `arrival` while quest `doors` is started and not done (flight still wins first):
 crowd and traffic × 0.5, one stall in three shut (`text-ink2 mood.arrival.notice`), street events off; out: the
 picket (world site `picket`, Caesar's soldier in the Forum), `gellia` (rumour lines) and `knot` (crowd lines), and a
-merged mesh of nine soldiers round the Forum. When it ends, `mood.restore`. Per player; `busier()` ranks
-normal > arrival > flight.
+merged mesh of soldiers at the Forum, the treasury door and the Porta Fontinalis with the Thirteenth's standard
+(LEG XIII), one livery (red tunics and cloaks, red shields with gilt rims: `LIVERY`, `legionary()`). Their lines are
+`mood.arrival.soldier` + `orders`. When it ends, `mood.restore`. Per player; `busier()` ranks normal > arrival > flight.
+
+**Caesar** (Cameron, 19 Dec): world site `caesar` at (-34, -2) by the treasury, out only in the arrival mood, with
+his twelve lictors (fasces) in two files and a guard of three (merged, `escortParts`). Talk to him: one of
+`mood.arrival.caesar.lines`. His model is `person('caesar')` in art.js: laurel wreath, red paludamentum pinned at the
+left shoulder, muscled bronze cuirass with pteruges, the red sash, a lean face, the crown bare. The wreath in 49 BC
+and his walk into the Forum are licence (fact `caesarLooks`).
+
+**The arrival film** (`arrival-film.js` pure: shots, cameras, staging, music; `arrival-film-view.js`: drawn on the
+city renderer with `view.sweep`). Plays once per player when 1.7 begins (step 0 or 1 only, so an old save part-way
+through is not interrupted), remembered as `s.quests.doors.flags.film = 'seen'`. Five shots, 60 s, each with a
+Charon voiceover clip (`assets/narration/arrival-<id>.mp3`, Gemini TTS) and its caption from `text-ink2 arrival.film`:
+`news` (a rider down the Via Sacra), `exodus` (the Pompeians leaving up the road to the Porta Fontinalis with carts),
+`march` (the Thirteenth through the Porta Capena arch, four abreast: horsemen, LEG XIII standards and the eagle,
+136 legionaries; a music swell and marching drum on `sound()`), `caesar` (a close-up, then his lictors and guard,
+his men lining the way, townspeople hurrying off), `treasury` (his pickets on the steps, Caesar holding court).
+One InstancedMesh per kind. Skip button or Escape ends it at once; the body has `flying` (HUD hidden) while it runs.
+Dev: `window.__arrivalFilm` (`seek(t)`, `cam = { eye, aim }`, `shot`, `calls`).

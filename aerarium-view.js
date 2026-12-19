@@ -6,7 +6,7 @@
 // forced, the count with soldiers carrying out bars, the drain. Plan, beats and shots: aerarium.js.
 // Also: the city mood 'arrival' pickets (soldiers posted round the Forum, one merged mesh).
 // One main.js hook:
-//   import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, close, display, btn, actions })) // M2 hook
+//   import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook
 // Dev and tests: ?aerarium=1 walks into the vaults after Begin; ?doors=1 sets up The Doors of Saturn (dev
 // save edit: prerequisites, gates, the dev unlock) and follows it. window.__aerarium for tests.
 // Cheap on a phone: static stone, props and each metal are one mesh each; people are art.js persons baked
@@ -22,6 +22,7 @@ import { fighter, strike } from './brawl.js'
 import { registerFallbacks } from './doors-games.js'
 import { PLACE, QUEST, plan, hidingSpots, beat, lineIndex, insideStep, shotFor, stands, outdoors, THIEF, thiefFight, thiefInput } from './aerarium.js'
 import { xpFor } from './xp.js'
+import { arrivalFilm } from './arrival-film-view.js'
 import { text as text2 } from './quests/text-ink2.js'
 import { text as text1 } from './quests/text-slice.js'
 
@@ -31,11 +32,11 @@ registerFallbacks(registerMinigame, minigames)
 const { PI, sin, cos, min, max, atan2 } = Math
 const clamp = (x, a = 0, b = 1) => max(a, min(b, x))
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-const M = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
+export const M = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
   new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(sx, sy, sz))
 // parts: [geometry, colour | null (keep the geometry's colours), matrix]. One vertex-coloured geometry.
 // planar: UVs from world position on the face's main axis (stone texture, metres / tile).
-function merge(parts, planar = 0) {
+export function merge(parts, planar = 0) {
   const pos = [],
     nor = [],
     col = [],
@@ -80,7 +81,7 @@ const box = new T.BoxGeometry(),
   ball = new T.IcosahedronGeometry(1, 1),
   disc = new T.CylinderGeometry(1, 1, 1, 14)
 // A person from art.js baked into one geometry at the origin, facing +z; paint: [[from, to]], carry: parts at the right fist.
-function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [] } = {}) {
+export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [] } = {}) {
   const a = model === 'hero' ? person('hero', cloak, kit) : person(model)
   if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
   a.g.updateMatrixWorld(true)
@@ -111,8 +112,66 @@ function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [
   return parts
 }
 // Bake a list of [parts, x, z, yaw] into one geometry.
-const crowd = (list) => list.flatMap(([parts, x, z, yaw = 0]) => parts.map(([g, c, m]) => [g, c, M(x, 0, z, 1, 1, 1, 0, yaw).multiply(m)]))
-const face = (x, z, tx, tz) => atan2(tx - x, tz - z)
+export const crowd = (list) => list.flatMap(([parts, x, z, yaw = 0]) => parts.map(([g, c, m]) => [g, c, M(x, 0, z, 1, 1, 1, 0, yaw).multiply(m)]))
+export const face = (x, z, tx, tz) => atan2(tx - x, tz - z)
+// Caesar's men, one livery (Cameron, 20:59): red tunics and cloaks, red shields with gilded rims and bosses.
+export const LIVERY = [
+  [0x801d22, 0xb0281f],
+  [0xd59a46, 0xe8b84a],
+  [0xa9b7bf, 0xe8b84a],
+]
+export const legionary = (carry, more = []) =>
+  figure('levy', { paint: LIVERY, carry, extra: [[new T.BoxGeometry(), 0x9a1f1a, M(0, 1.02, -0.36, 0.72, 1.05, 0.07, 0.06)], ...more] })
+// The Thirteenth's standard: a pole, a crossbar and a red vexillum lettered LEG XIII (the cloth is a textured quad).
+export function vexillumTexture() {
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 160
+  const g = c.getContext('2d')
+  g.fillStyle = '#a3201b'
+  g.fillRect(0, 0, 128, 160)
+  g.strokeStyle = '#e8b84a'
+  g.lineWidth = 6
+  g.strokeRect(6, 6, 116, 130)
+  g.fillStyle = '#f3d27a'
+  g.font = 'bold 34px Georgia, serif'
+  g.textAlign = 'center'
+  g.fillText('LEG', 64, 62)
+  g.fillText('XIII', 64, 108)
+  for (let i = 0; i < 6; i++) g.fillRect(10 + i * 21, 140, 8, 20) // the fringe
+  const tex = new T.CanvasTexture(c)
+  tex.colorSpace = T.SRGBColorSpace
+  return tex
+}
+export function standardParts(x, z, yaw = 0, h = 3.4) {
+  const L = (lx, ly, lz, sx, sy, sz) => M(x + lx * cos(yaw) + lz * sin(yaw), ly, z - lx * sin(yaw) + lz * cos(yaw), sx, sy, sz, 0, yaw)
+  return [
+    [new T.CylinderGeometry(1, 1, 1, 6), 0x6b4a2e, L(0, h / 2, 0, 0.045, h, 0.045)],
+    [new T.BoxGeometry(), 0xc89a48, L(0, h - 0.1, 0, 0.8, 0.05, 0.05)],
+    [new T.ConeGeometry(1, 1, 6), 0xd0d4da, L(0, h + 0.18, 0, 0.06, 0.3, 0.06)],
+  ]
+}
+// The cloth quads of standards at (x, z, yaw, h): one geometry with UVs for vexillumTexture().
+export function vexilla(list) {
+  const pos = [],
+    uv = []
+  for (const [x, z, yaw = 0, h = 3.4] of list) {
+    const corners = [
+      [-0.38, h - 0.12],
+      [0.38, h - 0.12],
+      [0.38, h - 1.05],
+      [-0.38, h - 1.05],
+    ].map(([lx, y]) => [x + lx * cos(yaw) + 0.06 * sin(yaw), y, z - lx * sin(yaw) + 0.06 * cos(yaw)])
+    const [a, b, c, d] = corners
+    pos.push(...a, ...d, ...b, ...b, ...d, ...c)
+    uv.push(0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.computeVertexNormals()
+  return g
+}
 
 // ---- textures ------------------------------------------------------------------------------------------
 function ashlar() {
@@ -456,7 +515,7 @@ export function buildVaults(s) {
     m.frustumCulled = false
     return m
   }
-  const soldier = (carry) => figure('levy', { paint: [[0x9b2335, 0xa8322a]], carry })
+  const soldier = (carry) => legionary(carry)
   const barCarry = () => [[box, 0xe8b23e, M(0, -0.02, 0.18, 0.5, 0.14, 0.22)]]
   const sackCarry = () => [[sackGeo, 0x8a6a46, M(0, -0.1, 0.22, 0.26, 0.3, 0.24)]]
   const crest = [[box, 0xb8281e, M(0, 2.14, 0, 0.62, 0.16, 0.08)]]
@@ -468,7 +527,7 @@ export function buildVaults(s) {
     lucius: fig(figure('hero', { kit: s.kit, cloak: s.gear?.includes?.('cloak') })),
     aquila: fig(figure('aquila')),
     metellus: fig(figure('praetor', { paint: [[0x72254a, 0x8a2a2a], [0xa6a09a, 0x3a2a20]] })),
-    centurion: fig(figure('levy', { paint: [[0x9b2335, 0x8a1e1e]], extra: crest })),
+    centurion: fig(figure('levy', { paint: [[0x801d22, 0x8a1e1e], ...LIVERY.slice(1)], extra: crest })),
     scribe: fig(figure('aquila', { paint: [[0xe9e1cc, 0xa89070], [0x3d4f5c, 0x5a4030]] })),
     smiths: fig(
       crowd([
@@ -526,6 +585,9 @@ export function buildVaults(s) {
 }
 
 // The arrival mood's pickets round the Forum (city scene; one mesh, shown only in that mood).
+// Caesar's pickets (Cameron, 20:59): the Forum, the treasury and the Porta Fontinalis, each post with the
+// Thirteenth's standard; and Caesar's escort by the treasury (the world site 'caesar' is Caesar himself):
+// lictors with the fasces in two files before him, a guard behind.
 export const picketSpots = [
   [22, -6, -1.9],
   [23.2, -7.1, -1.6],
@@ -536,14 +598,45 @@ export const picketSpots = [
   [28, 10, -2.4],
   [-6, 14, 3],
   [-20, 10, 2.2],
+  [-43, -13, 0.9], // the treasury door
+  [-52.5, -5.5, 2.4],
+  [-76, -133, 0.5], // the Porta Fontinalis
+  [-71, -141, -0.4],
 ]
+export const standardSpots = [
+  [21.4, -7.6, -1.8],
+  [-26.6, 5.2, 1.2],
+  [-44.2, -12.2, 0.9],
+  [-74.6, -134.4, 0.5],
+]
+export const CAESAR = { x: -34, z: -2, yaw: 1.4 } // facing the Forum
+export const fasces = () => [
+  [new T.CylinderGeometry(1, 1, 1, 7), 0x8a5a32, M(0, -0.05, 0.2, 0.07, 0.95, 0.07)],
+  [new T.BoxGeometry(), 0xb0281f, M(0, 0.1, 0.2, 0.15, 0.04, 0.15)],
+  [new T.BoxGeometry(), 0xb0281f, M(0, -0.35, 0.2, 0.15, 0.04, 0.15)],
+]
+export const lictor = () => figure('praetor', { carry: fasces }) // bareheaded, in the toga
+export function escortParts({ x, z, yaw }) {
+  const at = (lx, lz) => [x + lx * cos(yaw) + lz * sin(yaw), z - lx * sin(yaw) + lz * cos(yaw)]
+  const list = []
+  for (let i = 0; i < 12; i++) list.push([lictor(), ...at((i % 2 ? 1 : -1) * 1.3, 2 + (i >> 1) * 1.2), yaw]) // his twelve, waiting in two files
+  for (const lx of [-1.1, 0, 1.1]) list.push([legionary(), ...at(lx, -1.6), yaw])
+  return crowd(list)
+}
 function pickets(scene) {
-  const parts = crowd(picketSpots.map(([x, z, yaw]) => [figure('levy', { paint: [[0x9b2335, 0xa8322a]] }), x, z, yaw]))
-  const m = new T.Mesh(merge(parts), new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }))
+  const parts = [...crowd(picketSpots.map(([x, z, yaw]) => [legionary(), x, z, yaw])), ...standardSpots.flatMap(([x, z, yaw]) => standardParts(x, z, yaw))]
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })
+  const m = new T.Mesh(merge(parts), mat)
+  const escort = new T.Mesh(merge(escortParts(CAESAR)), mat)
+  escort.name = 'caesar-escort'
+  m.add(escort)
+  m.userData.escort = escort
+  const cloth = new T.Mesh(vexilla(standardSpots), new T.MeshStandardMaterial({ map: vexillumTexture(), roughness: 1, side: T.DoubleSide }))
+  m.add(cloth)
   m.name = 'arrival-pickets'
   m.visible = false
-  m.matrixAutoUpdate = false
   m.geometry.boundingSphere.radius += 3
+  cloth.frustumCulled = false
   scene.add(m)
   return m
 }
@@ -564,7 +657,7 @@ export function aerariumHook(c) {
   return stage
 }
 
-export function aerariumStage({ s, p, view, m1, save, hud, notify, sound, close, display, btn, actions }) {
+export function aerariumStage({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions }) {
   let built = null,
     active = false,
     mode = null, // 'quest' | 'visit'
@@ -579,6 +672,9 @@ export function aerariumStage({ s, p, view, m1, save, hud, notify, sound, close,
     cam = { eye: new T.Vector3(), at: new T.Vector3(), fov: 58, set: false }
   const stats = { frames: [], js: [] }
   const picketMesh = pickets(view.scene)
+  // The arrival film (Cameron, 20:59): once, as the arrival mood starts; it walks Caesar to where he then stands.
+  const film = arrivalFilm({ s, view, save, audio, sound, onEnd: () => (picketMesh.userData.escort.visible = true) })
+  window.__arrivalFilm = film
 
   // ---- overlay ----
   const root = document.createElement('div')
@@ -704,11 +800,17 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   }
   const city = view.render
   view.render = (...a) => {
+    if (!film.on && !active && ready() && film.wanted()) film.start()
+    if (film.on) {
+      picketMesh.visible = true
+      picketMesh.userData.escort.visible = film.shot === 'treasury'
+      if (film.frame()) return
+    }
     check()
     return active ? frame() : city(...a)
   }
-  const film = view.sweep
-  if (film) view.sweep = (...a) => (active ? frame() : film(...a))
+  const flyover = view.sweep
+  if (flyover) view.sweep = (...a) => (active ? frame() : flyover(...a))
 
   // ---- the beat on screen ----
   function current() {
@@ -905,7 +1007,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     paintLabels(b)
     hudBar()
     stats.frames.push(dtReal)
-    stats.js.push(performance.now() - t0)
+    stats.js.push((performance.now() - t0) / 1000) // seconds, like frames (pct() reports ms)
     if (stats.frames.length > 1200) stats.frames.shift(), stats.js.shift()
   }
   const pct = (a, q) => {

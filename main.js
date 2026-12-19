@@ -987,7 +987,7 @@ import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, noti
 const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) })
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
-import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival pickets
+import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)

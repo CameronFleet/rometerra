@@ -984,9 +984,9 @@ export function person(
     // Receding hairline: hair only at the back and over the ears, the crown and temples bare; a laurel wreath.
     rock(0, 1.98, -0.2, 0.4, 0.26, 0.24, hair)
     for (const s of [-1, 1]) rock(s * 0.33, 1.93, -0.05, 0.08, 0.16, 0.2, hair)
-    for (let i = 0; i < 16; i++) {
-      const a = -2.6 + (i * 5.2) / 15 // round the head, open at the back where it is tied
-      rock(Math.sin(a) * 0.37, 2.02 + 0.015 * Math.cos(a * 3), Math.cos(a) * 0.36, 0.07, 0.045, 0.12, i % 2 ? 0x4f7a2c : 0x6b9a3a, a)
+    for (let i = 0; i < 20; i++) {
+      const a = -2.6 + (i * 5.2) / 19 // round the head, open at the back where it is tied
+      box(Math.sin(a) * 0.38, 2.08 + 0.012 * Math.cos(a * 3), Math.cos(a) * 0.37, 0.095, 0.035, 0.045, i % 2 ? 0x4f7a2c : 0x6b9a3a, i % 2 ? 0.3 : -0.3, a)
     }
   } else if (!kit.head && !levy && !hood && id !== 'mettius' && id !== 'soldier') {
     rock(0, 2.096, -0.032, 0.47, 0.317, 0.469, hair)
@@ -1013,18 +1013,18 @@ export function person(
     // Muscled cuirass (chest and belly modelled in the bronze), leather strips at the waist and shoulders,
     // the general's red cloak, the paludamentum, pinned on the left shoulder and falling behind.
     for (const s of [-1, 1]) {
-      rock(s * 0.15, 1.34, 0.27, 0.17, 0.13, 0.1, 0xd4ac5a)
+      rock(s * 0.15, 1.34, 0.33, 0.17, 0.13, 0.1, 0xd4ac5a)
       rock(s * 0.37, 1.42, 0.02, 0.16, 0.13, 0.17, 0x7a3a22)
     }
     for (let r = 0; r < 2; r++) for (const s of [-1, 1]) box(s * 0.08, 1.12 - r * 0.13, 0.33, 0.12, 0.09, 0.04, 0xcfa553)
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2
-      box(Math.sin(a) * 0.37, 0.62, Math.cos(a) * 0.37, 0.12, 0.26, 0.04, 0x7a3a22, a)
+      box(Math.sin(a) * 0.4, 0.7, Math.cos(a) * 0.4, 0.16, 0.36, 0.04, 0x7a3a22, 0, a)
     }
     box(0, 0.98, 0.37, 0.4, 0.07, 0.05, sash) // the red sash of command
     box(0, 0.95, -0.4, 0.86, 1.25, 0.09, sash, 0.05)
-    rock(-0.22, 1.5, 0.05, 0.36, 0.17, 0.46, sash)
-    rock(-0.2, 1.52, 0.33, 0.07, 0.07, 0.05, gold) // the brooch
+    rock(0.34, 1.4, -0.08, 0.3, 0.2, 0.34, sash) // over his left shoulder
+    cyl(0.33, 1.46, 0.29, 0.1, 0.05, gold, 10, 1, 0, 0, Math.PI / 2) // the brooch
   }
   if (id === 'rex') {
     // Keep the broad tunic stripe visible above the fold of the toga.

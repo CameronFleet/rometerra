@@ -391,6 +391,10 @@ export const facts = {
     'At Corfinium Caesar let Domitius and the senators and knights go unharmed, and gave back the public money Domitius had brought to pay his troops.',
     'Caesar, Civil War 1.23. Plutarch, Caesar 34.',
   ],
+  caesarLooks: [
+    'Caesar was tall and fair, with a lean face and dark eyes, and was sensitive about going bald. Of all the honours the Senate later gave him he liked best the right to wear a laurel wreath at all times. The game gives him the wreath already in 49 BC, and has him walk into the Forum; in April 49 he met the Senate outside the city boundary.',
+    'Suetonius, Julius 45.1–2. Cassius Dio 43.43.1–2. Caesar, Civil War 1.32.',
+  ],
   curio: [
     'Caesar sent Curio to Sicily and Valerius to Sardinia, and ordered grain from the islands.',
     'Caesar, Civil War 1.30–31. Cassius Dio 41.16.1.',

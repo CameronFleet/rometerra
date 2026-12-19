@@ -374,3 +374,72 @@ test('the fight in the third bay: turn by turn, no clock; read the tell, duck th
   assert.deepEqual([step.type, step.boss], ['boss', 'vault-thief'])
   assert.ok(text.doors.fight.skip && text.doors.fight.win.length && text.doors.fight.lose.length)
 })
+
+// ---- M2 (W6, Cameron 20:59): the arrival film, Caesar and his men ------------------------------------------
+import * as film from '../arrival-film.js'
+import { existsSync } from 'node:fs'
+
+test('arrival film: five shots in order, 40 to 60 s, a voiceover clip and a caption for each', () => {
+  assert.deepEqual(film.SHOTS.map((x) => x.id), ['news', 'exodus', 'march', 'caesar', 'treasury'])
+  assert.ok(film.LENGTH >= 40 && film.LENGTH <= 60, String(film.LENGTH))
+  for (const sh of film.SHOTS) {
+    assert.ok(film.lines[sh.id], sh.id)
+    assert.ok(existsSync(new URL('../' + film.voice(sh.id), import.meta.url)), film.voice(sh.id))
+    assert.ok(publicFiles.has(film.voice(sh.id)))
+  }
+  assert.equal(film.shotAt(0).id, 'news')
+  assert.equal(film.shotAt(film.SHOTS[0].dur + 0.1).id, 'exodus')
+  assert.equal(film.shotAt(film.LENGTH + 0.1), null)
+  for (const k of ['arrival-film.js', 'arrival-film-view.js']) assert.ok(publicFiles.has(k), k)
+})
+
+test('arrival film: plays once, at the start of 1.7 only, and is remembered in the save', () => {
+  const s = ready()
+  assert.equal(film.wanted(s), false) // 1.7 not begun: no arrival mood
+  s.quests.doors = { at: 0, flags: {} }
+  assert.equal(film.wanted(s), true)
+  film.markSeen(s)
+  assert.equal(s.quests.doors.flags.film, 'seen')
+  assert.equal(film.wanted(s), false)
+  const later = ready()
+  later.quests.doors = { at: 6, flags: {} } // an old save part-way through is not interrupted
+  assert.equal(film.wanted(later), false)
+})
+
+test('arrival film: the march is a column four abreast with horsemen, standards and the eagle, coming in', () => {
+  const a = film.staging('march', 2),
+    b = film.staging('march', 10)
+  assert.ok(a.legionary.length >= 120 && a.legionary.length % 4 === 0, a.legionary.length)
+  assert.equal(a.rider.length, 4)
+  assert.equal(a.aquilifer.length, 1)
+  assert.ok(a.signifer.length >= 2)
+  // The head moves in from the gate along the road into the city.
+  const dist = ([x, z]) => Math.hypot(x - film.GATE.x, z - film.GATE.z)
+  const ahead = ([x, z]) => (x - film.GATE.x) * film.ROAD.inward[0] + (z - film.GATE.z) * film.ROAD.inward[1]
+  assert.ok(ahead(b.rider[0]) > ahead(a.rider[0]) + 15)
+  assert.ok(dist(b.rider[0]) < 40)
+  // Caesar on foot with twelve lictors in single file before him and a guard behind.
+  const c = film.staging('caesar', 4)
+  assert.equal(c.caesar.length, 1)
+  assert.equal(c.lictor.length, 12)
+  assert.equal(c.guard.length, 3)
+  // Every shot has a camera above the ground.
+  for (const sh of film.SHOTS)
+    for (const k of [0, 0.5, 1]) {
+      const cam = film.camera(sh.id, k, k * sh.dur)
+      assert.ok(cam.eye[1] > 1 && cam.eye.every(Number.isFinite) && cam.aim.every(Number.isFinite), sh.id + ' ' + k)
+    }
+  // The music swell rises; the drum keeps a marching pace.
+  assert.ok(film.SWELL.every((x, i) => i === 0 || x[0] > film.SWELL[i - 1][0]))
+  assert.equal(film.drumBeats(0, 5.1).length, 10)
+})
+
+test('Caesar in the city during the arrival mood: a site, talkable, his pickets say Caesar’s orders', () => {
+  const s = ready()
+  s.quests.doors = { at: 1, flags: {} }
+  assert.ok(onDuty(s, 'caesar'))
+  assert.ok(onDuty(s, 'picket'))
+  s.quests.doors.done = true
+  assert.equal(onDuty(s, 'caesar'), false)
+  assert.ok(text.mood.arrival.orders.length >= 3 && text.mood.arrival.orders.every((l) => /Caesar|Thirteenth|citizen/.test(l)))
+})

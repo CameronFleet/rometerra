@@ -1005,10 +1005,10 @@ export const text = {
   // Way and the meeting outside the boundary are history (rumpSenate); the legion marching in at the Porta Capena is
   // the game's staging [I].
   arrival: {
-    facts: ['rumpSenate', 'corfinium'],
+    facts: ['rumpSenate', 'corfinium', 'caesarLooks'],
     title: 'Caesar comes to Rome',
     film: [
-      { id: 'news', line: 'The Kalends of April. Word came up the Appian Way ahead of the dust: Caesar was a day out, and his army with him.' },
+      { id: 'news', line: 'The last day of March. Word came up the Appian Way ahead of the dust: Caesar was a day out, and his army with him.' },
       { id: 'exodus', line: 'The ones who had waited for Pompey went now, with their silver in carts. The rest of us stayed. We had nowhere else to keep our lives.' },
       { id: 'march', line: 'They came in at the Porta Capena four abreast, the Thirteenth’s standard first and the eagle after it. Nobody cheered. Nobody threw anything either.' },
       { id: 'caesar', line: 'Then Caesar, on foot, with his lictors. He looked at the city the way a clerk looks at a ledger he means to balance.' },

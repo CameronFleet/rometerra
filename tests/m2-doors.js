@@ -24,7 +24,7 @@ const report = { sizes: {}, perf: {} }
 const expose = (page) =>
   page.route('**/main.js', async (r) => {
     const response = await r.fetch()
-    await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={p,s,get view(){return view},travel}' })
+    await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={p,s,get view(){return view},travel,talk}' })
   })
 const seedOnce = (page, save) =>
   page.addInitScript(
@@ -60,6 +60,9 @@ async function play(size, picks) {
   await open(h, doorsSave())
   // Begin 1.7 at the treasury: the title card, then Aquila's summons in the street.
   await h.act('m1 begin doors')
+  // The arrival film starts with the quest (film() checks it); skipped here.
+  await page.waitForSelector('#arrivalFilm:not([hidden])')
+  await h.click('#arrivalFilm button')
   await page.waitForSelector('#questCard:not([hidden])')
   assert.match(await page.locator('#questCard').textContent(), /The Doors of Saturn/)
   assert.match(await page.locator('#fasti').textContent(), /Apr/)
@@ -266,9 +269,10 @@ async function perf() {
 async function streets(size) {
   const h = await harness(env, size, { out, prefix: size })
   const save = doorsSave({ x: 14, z: -3 })
-  save.quests.doors = { at: idx('summons') }
+  save.quests.doors = { at: idx('summons'), flags: { film: 'seen' } }
   save.focus = 'q:doors'
   await open(h, save)
+  assert.equal(await h.visible('#arrivalFilm:not([hidden])'), false, 'the film is not played twice')
   await h.page.keyboard.press('Escape').catch(() => {}) // the street's name card
   // Turn the camera to the soldiers posted by the Via Sacra.
   await h.page.evaluate(() => window.__t.view.orbit(Math.PI / 3 / 0.006, 0))
@@ -277,14 +281,61 @@ async function streets(size) {
   assert.ok((await aer(h.page)).pickets)
   const shot = await h.shot('arrival-streets')
   report.sizes[size + '-streets'] = shot
+  // Caesar's pickets at the treasury with the Thirteenth's standard, and Caesar holding court by it.
+  await h.page.evaluate(() => Object.assign(window.__t.p, { x: -27, z: 3 }))
+  await h.page.evaluate(() => window.__t.view.orbit(-Math.PI / 2.2 / 0.006, 0))
+  await wait(2500)
+  report.sizes[size + '-pickets'] = await h.shot('pickets-treasury')
+  // Talk to him: one of his lines (text-ink2 mood.arrival.caesar).
+  await h.page.evaluate((name) => window.__t.talk({ id: 'caesar', name, x: -34, z: -2 }), text.mood.arrival.caesar.name)
+  await wait(600)
+  const said = await h.page.locator('#notice').textContent()
+  assert.ok(text.mood.arrival.caesar.lines.some((l) => said.includes(l)), 'Caesar speaks: ' + said)
+  report.sizes[size + '-caesar-talk'] = await h.shot('caesar-talk')
   assert.deepEqual(h.errors, [])
   await h.page.close()
 }
 
-// ONLY=streets|iphone|desktop|perf runs one part (for debugging).
+// The arrival film (Cameron, 20:59): plays once as 1.7 begins (the arrival mood), in five shots with the
+// voiceover captions; the legion marching in through the Porta Capena, Caesar and his lictors. Skip ends it,
+// it is remembered in the save and not played again. Frame times during the march at this size.
+async function film(size) {
+  const h = await harness(env, size, { out, prefix: size })
+  const { page } = h
+  await page.addInitScript(frameTimer)
+  await open(h, doorsSave())
+  await h.act('m1 begin doors')
+  await page.waitForSelector('#arrivalFilm:not([hidden])')
+  assert.ok(await page.evaluate(() => document.body.classList.contains('flying')), 'the HUD is hidden')
+  const shots = { 'film-news': 6, 'film-exodus': 19, 'march-in': 27.5, 'march-column': 37, 'caesar-close': 41.6, 'caesar-escort': 46.5, 'film-pickets': 54 }
+  for (const [name, at] of Object.entries(shots)) {
+    await page.evaluate((at) => window.__arrivalFilm.seek(at), at)
+    await wait(650)
+    const f = await page.evaluate(() => ({ shot: window.__arrivalFilm.shot, caption: document.querySelector('#arrivalFilm p').textContent }))
+    const want = text.arrival.film.find((x) => x.id === f.shot)
+    assert.equal(f.caption, want.line, name + ': caption')
+    report.sizes[size + '-' + name] = await h.shot(name)
+  }
+  await page.evaluate(() => window.__arrivalFilm.seek(24.5))
+  const m = await measure(page, 6000)
+  report.perf[size + '-film-march'] = m
+  assert.ok(m.median <= 20, size + ': the march holds about 60 fps (median ' + m.median + ' ms)')
+  await h.click('#arrivalFilm button')
+  await wait(400)
+  const st = await h.state()
+  assert.equal(st.quests.doors.flags.film, 'seen')
+  assert.equal(await page.evaluate(() => [window.__arrivalFilm.on, document.body.classList.contains('flying')].join()), 'false,false')
+  assert.ok(await h.visible('#questCard:not([hidden])'), 'the quest card is there after the film')
+  assert.deepEqual(h.errors, [])
+  await page.close()
+}
+
+// ONLY=film|streets|iphone|desktop|perf runs one part (for debugging).
 const only = process.env.ONLY
 const part = (k) => !only || only === k
 try {
+  if (part('film')) await film('iphone')
+  if (part('film')) await film('desktop')
   if (part('streets')) await streets('iphone')
   if (part('streets')) await streets('desktop')
   if (part('iphone')) await play('iphone', { hide: 'decrees', branch: 'search', aquila: 'name' })

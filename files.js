@@ -27,7 +27,9 @@ for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) 
 // M1 fix round (F4): speaker roles, the purse label, dusk and night looks.
 for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
 // M2 W6: the Aerarium vaults and The Doors of Saturn (and the M2 text they read).
-for (const k of ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js']) publicFiles.add(k)
+for (const k of ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js', 'arrival-film.js', 'arrival-film-view.js']) publicFiles.add(k)
+// The arrival film's voiceover (Gemini TTS, Charon, recorded 19 Dec 2026 from text-ink2 arrival.film).
+for (const id of ['news', 'exodus', 'march', 'caesar', 'treasury']) publicFiles.add('assets/narration/arrival-' + id + '.mp3')
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
