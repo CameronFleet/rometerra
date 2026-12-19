@@ -26,7 +26,18 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   const shared = new Map() // turf key -> { hp, max, target, flags }
   let health = null, // { hp, max } from the server
     hurtAt = 0,
-    ateAt = 0
+    ateAt = 0,
+    sentStats = '',
+    statsAt = 0
+  // Hostile rivals need our real numbers before they can come for us: send them on joining and on a kit change.
+  function tellStats(now = Date.now()) {
+    if (!online() || now - statsAt < 1500) return
+    const st = JSON.stringify(statsOf(fighter(s)))
+    if (st === sentStats) return
+    statsAt = now
+    sentStats = st
+    net.send({ t: 'stats', s: JSON.parse(st) })
+  }
   const online = () => !!net?.online
   const mine = () => net?.me?.id
   function resetShared() {
@@ -55,7 +66,25 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     net.send({ t: 'fight', k: foeId(e.key), s: statsOf(you) })
   }
   if (net) {
-    net.on('offline', resetShared)
+    net.on('offline', () => {
+      if (battle?.shared) notify('Connection lost · the fight is over')
+      resetShared()
+      sentStats = ''
+    })
+    net.on('online', () => {
+      // A local fight in progress belongs to the offline world: end it before the shared rivals arrive.
+      if (battle && !battle.shared) battle = null
+      sentStats = ''
+      statsAt = 0
+      tellStats()
+    })
+    net.on('calm', (m) => {
+      const e = turf[keyOf(m.k)]
+      if (e && battle?.e === e) {
+        battle = null
+        notify('The ' + e.role.toLowerCase() + ' gives up and goes back to its post')
+      }
+    })
     net.on('fs', (m) => {
       for (const [id, hp, max, x, z, target, flags] of m.l) {
         const k = keyOf(id),
@@ -90,7 +119,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       }
     })
     net.on('hp', (m) => {
-      health = { hp: m.hp, max: m.max }
+      health = { hp: Number(m.hp) || 0, max: Number(m.max) || 1 }
       if (m.hp < m.max) hurtAt = Date.now()
       if (battle?.shared) {
         battle.hp = m.hp
@@ -99,7 +128,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     })
     net.on('fx', (m) => {
       const me = mine()
-      for (const [id, from, to, dmg, code] of m.l) {
+      for (const [id, from, to, raw, code] of m.l) {
+        const dmg = Number(raw) || 0
         const k = keyOf(id),
           e = turf[k]
         if (!e) continue
@@ -154,6 +184,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     net.on('down', (m) => {
       const k = keyOf(m.k)
       battle = null
+      health = null
       notify('Driven back · Train or change equipment')
       const z = zones[Math.floor((k >= 0 ? k : 0) / 2)]
       if (k >= 0 && z) travel({ x: z.x, z: z.z + 8 })
@@ -224,6 +255,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     })
   }
   function update(dt) {
+    if (net) tellStats()
     if (!battle || battle.shared) return
     const b = battle
     b.clock += dt

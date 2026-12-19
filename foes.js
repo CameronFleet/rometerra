@@ -10,10 +10,8 @@ import { turf, zones } from './world.js'
 export const WILD = ['North road', 'Esquiline road', 'Janiculum pass', 'Appian tombs', 'Praetorian drill', 'Aurelian frontier']
 export const NIGHT = ['Subura', 'Subura lanes']
 export const AGGRO = { radius: 6, leash: 16, giveUp: 20 }
-export function romeHour(now = Date.now()) {
-  const h = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: 'numeric', hourCycle: 'h23' }).format(now)
-  return Number(h) % 24
-}
+const ROME = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: 'numeric', hourCycle: 'h23' })
+export const romeHour = (now = Date.now()) => Number(ROME.format(now)) % 24
 export const isNight = (now = Date.now()) => {
   const h = romeHour(now)
   return h >= 20 || h < 6
