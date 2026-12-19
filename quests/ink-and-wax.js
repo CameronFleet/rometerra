@@ -162,11 +162,12 @@ export const quests = [
       { id: 'brief', type: 'talk', npc: 'aquila-saturn', hint: W.sevenCopies.hints.brief, lines: lines(T.sevenCopies.steps.brief) },
       { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila-saturn', skill: 'Scribing', hint: W.sevenCopies.hints.copy, data: decreeCopy, lose: T.morningCall.steps.copyCold },
       { id: 'post', type: 'minigame', game: 'posting', at: 'rostra', skill: 'Streetwise', hint: W.sevenCopies.hints.post, xp: { Streetwise: 150, Brawling: 60 }, lose: lines([['tough', T.sevenCopies.steps.runBarks.tough.at(-1)]]) },
-      { id: 'gate', type: 'talk', npc: 'septimus', hint: W.sevenCopies.hints.gate, lines: lines(T.sevenCopies.steps.gate) },
+      { id: 'gate', type: 'talk', npc: 'septimus', light: 'dusk', hint: W.sevenCopies.hints.gate, lines: lines(T.sevenCopies.steps.gate) },
       {
         id: 'tribunes',
         type: 'choose',
         npc: 'septimus',
+        light: 'dusk', // F4: the gate at last light
         prompt: T.sevenCopies.choice.prompt,
         options: T.sevenCopies.choice.options.map((o) => ({
           id: o.id,
@@ -241,6 +242,7 @@ export const quests = [
     series: 'ink',
     tier: 'Miles',
     name: T.openDoor.title,
+    light: 'night', // F4: 18 January, night (every step)
     date: day(1, 18),
     requires: { quests: ['warnings'], skills: { Streetwise: 8 } },
     steps: [

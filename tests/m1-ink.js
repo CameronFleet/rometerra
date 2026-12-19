@@ -105,7 +105,11 @@ async function size(name, opts, phone) {
     async copy(tag) {
       let s = await snap(page)
       if (s.st.odd >= 0) await tap(s, 'line ' + s.st.odd)
-      for (let line = 0; line < s.st.lines.length; line++) {
+      // Each line is traced a word or two at a time: one drag per pass.
+      for (let pass = 0; pass < 40; pass++) {
+        s = await snap(page)
+        if (!s || s.st.status !== 'play') break
+        const line = s.st.line
         if (phone)
           await page.evaluate(async () => {
             const c = document.querySelector('.mgCanvas'),
@@ -124,10 +128,10 @@ async function size(name, opts, phone) {
                   clientY: b().top + (y * b().width) / c.cssW,
                 }),
               )
-            const line = st.line
+            const pass = st.line + '/' + st.chunk
             let j = 0,
               down = false
-            while (st.line === line && st.status === 'play') {
+            while (st.line + '/' + st.chunk === pass && st.status === 'play') {
               await new Promise(requestAnimationFrame)
               const a = c.regions.find((r) => r.id === 'trace'),
                 p = st.path.pts[Math.min(j, st.path.pts.length - 1)]
@@ -149,7 +153,7 @@ async function size(name, opts, phone) {
           await page.mouse.move(...P(pts[pts.length - 1]))
           await page.mouse.up()
         }
-        if (line === 1) await shot(tag + '-copy')
+        if (line === 1 && s.st.chunk === 0) await shot(tag + '-copy')
         await wait(150)
       }
     },
@@ -208,11 +212,12 @@ async function size(name, opts, phone) {
         }
         const l = st.lines[st.open]
         if (pile++ === 6) await shot('open-door-count-pile')
-        if (st.light < 0.45) {
+        if (st.bright <= 0 && st.light < 0.45) {
           await tap(s, 'trim')
           continue
         }
-        const lit = (it) => Math.hypot(it.x - 0.8, it.y + 0.12) <= (st.dark > 0 ? 0 : 0.3 + 1.1 * st.light)
+        // slice-games.js count.visible: a fresh trim lights the whole pile for a few seconds.
+        const lit = (it) => st.dark <= 0 && (st.bright > 0 || Math.hypot(it.x - 0.8, it.y + 0.12) - 0.1 <= 0.45 + 1.2 * st.light)
         const j = l.items.findIndex((it) => !it.on && lit(it))
         if (j >= 0) await tap(s, 'item ' + j)
         else if (l.items.some((it) => !it.on)) await tap(s, 'trim')

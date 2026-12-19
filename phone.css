@@ -1690,8 +1690,28 @@ body #bearing:not(.edge):before {
 body #profile {
   max-width: calc(100vw - var(--mapW) - 31px);
 }
-#info span {
-  white-space: normal;
+/* F4: the header line never wraps (Lv. 26, 1,800 d at 375 px): no wrapping, and it
+   shrinks a little before anything is cut. */
+#info {
+  min-width: 0;
+  gap: 7px;
+}
+#info span,
+#info label {
+  white-space: nowrap;
+  flex: none;
+}
+#info label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+@media (max-width: 400px) {
+  #info,
+  #info small {
+    font-size: 11.5px;
+  }
 }
 #testing,
 .testBadge {
@@ -1808,8 +1828,55 @@ nav button {
 .speaker small {
   font-size: 12px;
 }
+/* F4: name over a role subtitle; the narrator (Lucius, later) gets a wax mark, no letter. */
+.speaker > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.speaker small,
+.speaker .role {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.speaker .role {
+  font: italic 13px/1.25 system-ui, sans-serif;
+  color: #e7c38d;
+}
+.speaker .role[hidden] {
+  display: none;
+}
+.narrator .speaker i {
+  background: radial-gradient(circle at 38% 34%, #c7432c, #7d1d12 62%, #5c140c) no-repeat;
+  border-color: #d99a55;
+  height: 44px;
+  position: relative;
+}
+.narrator .speaker i::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 2px solid #f2b98466;
+  border-radius: 50%;
+}
+.narrator .speaker strong {
+  font-style: italic;
+  color: #f0d6aa;
+}
+#veil .speech.narrator {
+  border-top-color: #a8442c;
+  background: linear-gradient(115deg, #2d2620, #1b1d22 75%);
+}
+.narrator #line {
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #f1e4cc;
+}
 #skipLine {
   margin-left: auto;
+  flex: none;
+  white-space: nowrap;
   min-height: 44px;
   font-size: 12px;
   color: #ffcda0;
@@ -2066,6 +2133,15 @@ article summary {
 }
 #stick[hidden] {
   display: none;
+}
+/* F4: toasts sit beside the joystick's resting ring, never under it (393x659, 375x667). */
+body:not(.desk):has(#stick:not([hidden])) #notice {
+  left: calc(max(10px, env(safe-area-inset-left)) + 120px);
+  right: 10px;
+  translate: none;
+  width: fit-content;
+  max-width: none;
+  margin-inline: auto;
 }
 #stick i {
   width: 44px;

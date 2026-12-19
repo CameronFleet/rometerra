@@ -1,5 +1,6 @@
 import { facts } from './facts.js'
 import { conversation } from './stories.js'
+import { speakerOf } from './presentation.js'
 
 const notes = new Set(Object.values(facts).map(([line]) => line))
 // Trailing History lines (stories.js withFact) are not spoken: they are shown as a
@@ -20,7 +21,7 @@ export function speak(panel, lines, name, title, choices, side, replyAt = 1, who
   const controls = [...action.querySelectorAll('button')].map((b) => b.outerHTML).join('')
   panel.className = 'speech ' + side
   panel.innerHTML =
-    '<div class="speaker"><i></i><div><small></small><strong></strong></div><button id="skipLine">Skip conversation ›</button></div><p id="line"></p><p class="factNote" hidden><b>History</b> <span></span></p><div class="answers"></div>'
+    '<div class="speaker"><i></i><div><small></small><strong></strong><em class="role"></em></div><button id="skipLine" aria-label="Skip conversation" title="Skip conversation">Skip ›</button></div><p id="line"></p><p class="factNote" hidden><b>History</b> <span></span></p><div class="answers"></div>'
   const $ = (q) => panel.querySelector(q)
   $('.speaker small').textContent = title
   let timer
@@ -28,9 +29,15 @@ export function speak(panel, lines, name, title, choices, side, replyAt = 1, who
     clearInterval(timer)
     const lucius = who ? who[dialog.at] === 'Lucius' : dialog.at === replyAt
     const speaker = notes.has(dialog.line) ? 'History' : lucius ? 'Lucius' : who?.[dialog.at] || name
-    $('.speaker i').textContent = speaker[0]
-    $('.speaker strong').textContent = speaker
+    // F4: every speaker shows a role; the narrator (Lucius's later account) has no
+    // avatar letter but a wax mark, and an italic line.
+    const sp = speakerOf(speaker)
+    $('.speaker i').textContent = sp.kind === 'narrator' ? '' : (sp.name[0] || '')
+    $('.speaker strong').textContent = sp.name
+    $('.speaker .role').textContent = sp.role
+    $('.speaker .role').hidden = !sp.role
     panel.classList.toggle('reply', lucius)
+    panel.classList.toggle('narrator', sp.kind === 'narrator')
     $('#skipLine').disabled = dialog.last
     const text = dialog.line
     const line = $('#line')

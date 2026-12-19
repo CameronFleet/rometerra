@@ -27,16 +27,14 @@ function afterMorningCall() {
   s.xp.Scribing = 450
   return s
 }
-// Play the chickens game to a win the way a player would: name the feeder and the coop, then
-// throw grain where the hungry birds gather.
-function solveChickens(st) {
-  input(st, 'who', st.answer.feeder)
-  input(st, 'coop', st.answer.coop)
-  input(st, 'accuse')
+// Feed the way a player who read the tip would: grain by the hungry (white) birds, away from
+// the fed ones.
+function feedChickens(st) {
   for (let i = 0; i < 4000 && st.status === 'play'; i++) {
     if (!st.piles.some((p) => p.left > 0)) {
-      const c = st.hens.reduce((a, h) => ({ x: a.x + h.x / st.hens.length, y: a.y + h.y / st.hens.length }), { x: 0, y: 0 })
-      input(st, 'scatter', c.x, c.y)
+      const hungry = st.hens.filter((h) => h.hungry),
+        c = hungry.reduce((a, h) => ({ x: a.x + h.x / hungry.length, y: a.y + h.y / hungry.length }), { x: 0, y: 0 })
+      input(st, 'scatter', c.x + 0.05, c.y)
     }
     tick(st, 0.05)
   }
@@ -56,7 +54,12 @@ test('hearth quests are registered with the slice ids, series, dates and require
   for (const q of hearth) for (const st of q.steps) if (Q.stepPlace(st)) assert.ok(places[Q.stepPlace(st)], st.id)
   for (const p of Object.values(hearthPlaces)) assert.ok(walkable(p.x, p.z), p.name + ' is walkable')
   assert.ok(papers[ledger]?.text.includes('dolphin'))
-  assert.ok(minigames['birds-chickens'] && minigames['beans-rite'])
+  assert.ok(minigames['birds-chickens'] && minigames['birds-feed'] && minigames['beans-rite'])
+  // The order the story needs: name the feeder, the accusation and the ruling (silence, the
+  // cage opens), and only then the feeding and the sign.
+  const ids = birds.steps.map((s) => s.id)
+  assert.deepEqual(ids.slice(ids.indexOf('puzzle'), ids.indexOf('sign') + 1), ['puzzle', 'accuse', 'ruling', 'feed', 'sign'])
+  assert.match(text.birds.steps.ruling.at(-1)[1], /Opening the cage/)
 })
 
 test('the chickens puzzle: W3 evidence in W4 shape, and W3 and W4 agree on the answer', () => {
@@ -90,10 +93,19 @@ test('the chickens puzzle: W3 evidence in W4 shape, and W3 and W4 agree on the a
   input(st, 'coop', 'l')
   input(st, 'accuse')
   assert.equal(st.reply, b.wrong.left[0][1])
-  // The right answer, then the feeding: four hungry birds give the sign.
-  st = solveChickens(minigames['birds-chickens'].create({ level: 1, random: () => 0.3 }))
+  // The right answer wins the naming step; the feeding is its own step after the ruling.
+  st = minigames['birds-chickens'].create({ level: 1, random: () => 0.3 })
+  input(st, 'who', 'rival')
+  input(st, 'coop', 'r')
+  input(st, 'accuse')
   assert.equal(st.status, 'won')
-  assert.equal(st.hens.length, 4)
+  assert.equal(st.phase, 'think')
+  // The feeding: the four starved birds of the right-hand coop, and three fed ones from the left.
+  st = minigames['birds-feed'].create({ level: 1, random: () => 0.3 })
+  assert.equal(st.phase, 'feed')
+  assert.equal(st.hens.filter((h) => h.hungry).length, 4)
+  assert.equal(st.hens.filter((h) => !h.hungry).length, 3)
+  assert.equal(feedChickens(st).status, 'won')
   // W4's own data still works (wrong.coop as one line).
   const own = create('chickens', { random: () => 0.4 })
   input(own, 'who', own.answer.feeder)

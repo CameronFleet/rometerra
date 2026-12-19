@@ -44,7 +44,7 @@ export function pack(s) {
   }
   return moved
 }
-export function rating(k) {
+export function rating(k, s = null) {
   const e = equipment[k]
   const parts = [
     ['accuracy', 'accuracy'],
@@ -56,7 +56,7 @@ export function rating(k) {
     .map(([s, t]) => '+' + e[s] + ' ' + t)
   if (e.block) parts.push(e.block + '% block')
   if (e.slot === 'weapon') parts.push((e.reach || 1.6) + ' reach', (e.speed || 3) + ' ticks')
-  return (parts.join(' · ') || 'Starting kit') + ' · ' + tierNote(k)
+  return (parts.join(' · ') || 'Starting kit') + ' · ' + tierNote(k, s)
 }
 export function grid(s, btn) {
   const list = contents(s)

@@ -26,6 +26,7 @@ import { athletics } from './training.js'
 import { cityMood } from './city-mood.js'
 import { mapExtras } from './map.js'
 import { questPins, placeLabel } from './quest-places.js'
+import { lightFor } from './lighting.js' // F4
 
 // How near (m) Lucius must be for a step at a place to open without walking there.
 export const NEAR = 7
@@ -187,6 +188,7 @@ export function questsStage(s, view, deps) {
     if (step.type === 'reach') return false
     const name = sites[at]?.name || places[at]?.name || q.name
     if (step.type === 'talk' || step.type === 'scene') {
+      view?.frameTalk?.(sites[at] || places[at], p) // F4: indoors, frame Lucius and the speaker
       display('quest', name, '')
       const v = voices(step.lines)
       speak(panel, v.lines, name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '', 1, v.who)
@@ -517,6 +519,10 @@ export function questsStage(s, view, deps) {
     if (xp) s.xp.Athletics += xp
     const q = followed(s, reg)
     const step = q && Q.current(s, q.id, reg)
+    // F4: dusk/night beats (step.light or quest.light) near the step's place; day otherwise.
+    const at = step && placeOf(step)
+    const look = !at || distance(at, p) < 70 ? lightFor(q, step) : 'day'
+    if (look !== mem.look) view?.light?.((mem.look = look))
     if (step?.type === 'reach') {
       const dest = placeOf(step)
       if (dest && distance(dest, p) < (step.radius || 4)) next(q.id)

@@ -3,7 +3,7 @@
 // live in slice-games.js. Phone first: every tap target is at least 44 px and
 // no text is drawn under 12 px.
 import { play as panel, rr, text, person } from './minigames-ui.js'
-import { tick, input, info, tally, lit, lampRadius, FW, PW, LAMP, pileCols } from './slice-games.js'
+import { tick, input, info, tally, lit, lampRadius, lampRadii, FW, PW, LAMP, pileCols } from './slice-games.js'
 
 const gold = '#e9b44c',
   ivory = '#f4ead2',
@@ -16,9 +16,9 @@ const gold = '#e9b44c',
 const T = 44 // smallest tap target
 
 // Canvas height for each game, in CSS px (the panel caps it to the screen).
-const tall = { salutatio: 372, copy: 0, posting: 0, count: 384, chickens: 372, rite: 330 }
+const tall = { salutatio: 430, copy: 0, posting: 0, count: 400, chickens: 372, rite: 330 }
 function height(st, w) {
-  if (st.id === 'copy') return (st.lines.length * T + 150) / w
+  if (st.id === 'copy') return (st.lines.length * T + 176) / w
   if (st.id === 'posting') return 1 / FW
   return tall[st.id] / w
 }
@@ -37,6 +37,22 @@ function wrap(ctx, s, maxW, font) {
   }
   if (line) out.push(line)
   return out
+}
+// Layouts measure text with the same fonts the panel draws in (minigames-ui.js font()).
+let mctx = null
+const sizeNow = () => ({ S: 0.9, L: 1.18 })[globalThis.document?.body?.dataset.size] || 1
+const fontOf = (px, bold = true) => (bold ? '600 ' : '') + Math.round(px * sizeNow()) + 'px Cinzel, Georgia, serif'
+function lineCount(s, maxW, font) {
+  mctx ||= document.createElement('canvas').getContext('2d')
+  return wrap(mctx, s, maxW, font).length
+}
+// The biggest font from `fonts` that fits `s` in maxW (the last one if none does).
+function fit(ctx, s, maxW, fonts) {
+  for (const f of fonts) {
+    ctx.font = f
+    if (ctx.measureText(s).width <= maxW) return f
+  }
+  return fonts[fonts.length - 1]
 }
 function para(ctx, s, x, y, maxW, font, color = ivory, lh = 18, max = 9, align = 'left') {
   const lines = wrap(ctx, s, maxW, font).slice(0, max)
@@ -65,30 +81,48 @@ const layouts = {
   salutatio(st, w, h) {
     const r = []
     if (st.phase === 'self') {
-      const top = 64,
-        bh = Math.max(T, Math.min(56, (h - top - 10) / st.options.length - 8))
-      st.options.forEach((_, k) => r.push({ id: 'option ' + k, x: 8, y: top + k * (bh + 8), w: w - 16, h: bh }))
+      // The prompt wraps to as many lines as it needs; the subtitle sits under it.
+      const pl = lineCount(st.data.self.prompt, w - 24, fontOf(15)),
+        sub = 10 + pl * 20 + 4,
+        top = sub + 18,
+        gap = 8,
+        each = st.options.map((o) => Math.min(3, lineCount(o.reason, w - 116, fontOf(13, false)))),
+        want = each.map((n) => Math.max(T, 16 * n + 18)),
+        k = Math.min(1, (h - top - 6 - gap * st.options.length) / want.reduce((a, b) => a + b, 0))
+      let y = top
+      st.options.forEach((_, i) => {
+        const bh = Math.max(T, want[i] * k)
+        r.push({ id: 'option ' + i, x: 8, y, w: w - 16, h: bh, lines: each[i] })
+        y += bh + gap
+      })
+      r.push({ id: 'title', x: 0, y: 0, w: 0, h: 0, sub })
       return r
     }
-    const n = st.callers.length,
+    // The rule at the top wraps in full; the inspected caller's clues sit under the grid.
+    const rl = lineCount(st.data.rule, w - 20, fontOf(12, false)),
+      top = 8 + rl * 15 + 6,
+      n = st.callers.length,
       cols = n <= 9 ? 3 : 4,
       rows = Math.ceil(n / cols),
-      top = 54,
-      bottom = h - 54,
-      panelH = 70,
-      ch = Math.max(T, (bottom - top - panelH - 8) / rows),
+      panelH = 74,
+      bottom = h - 52,
+      ch = Math.max(T + 4, (bottom - top - panelH) / rows),
       cw = (w - 12) / cols
     st.callers.forEach((_, i) => r.push({ id: 'caller ' + i, x: 6 + (i % cols) * cw, y: top + Math.floor(i / cols) * ch, w: cw - 4, h: ch - 4 }))
-    r.push({ id: 'hint', x: w - 78, y: top + rows * ch + 4, w: 72, h: T })
+    const py = top + rows * ch
+    r.push({ id: 'hint', x: w - 78, y: py + 4, w: 72, h: T })
+    r.push({ id: 'detail', x: 6, y: py, w: w - 92, h: Math.max(T, bottom - py - 4) })
     r.push(...row(st.groups.map((g) => 'group ' + g.id), 6, h - 50, w - 12, 46))
     return r
   },
   copy(st, w, h) {
     const r = st.lines.map((_, i) => ({ id: 'line ' + i, x: 6, y: 4 + i * T, w: w - 12, h: T }))
+    // One word or two at a time, as big as the tablet allows.
     const y = 8 + st.lines.length * T,
       area = { x: 6, y, w: w - 12, h: h - y - 6 },
-      k = Math.min((area.w - 28) / st.path.width, area.h * 0.58)
-    r.push({ id: 'trace', ...area, k, ox: area.x + (area.w - st.path.width * k) / 2, oy: area.y + 16 + (area.h - 16 - k) / 2 })
+      head = 34,
+      k = Math.min((area.w - 36) / st.path.width, (area.h - head - 14) * 0.9)
+    r.push({ id: 'trace', ...area, k, ox: area.x + (area.w - st.path.width * k) / 2, oy: area.y + head + (area.h - head - 6 - k) / 2 })
     return r
   },
   posting(st, w, h) {
@@ -107,8 +141,9 @@ const layouts = {
         cols = pileCols(n),
         rows = Math.ceil(n / cols),
         area = { x: 6, y: 34, w: w - 12, h: h - 34 - 58 },
-        iw = Math.max(T, Math.min(68, area.w / cols - 4)),
-        ih = Math.max(T, Math.min(60, area.h / rows - 4))
+        // Generous targets: each stack's whole cell of the grid.
+        iw = Math.max(T, Math.min(96, area.w / cols - 2)),
+        ih = Math.max(T, Math.min(84, area.h / rows - 2))
       l.items.forEach((it, j) => {
         const cx = area.x + (it.x / PW) * area.w,
           cy = area.y + it.y * area.h
@@ -148,20 +183,22 @@ const draws = {
   salutatio(ctx, st, w, h, { font }) {
     const R = layouts.salutatio(st, w, h)
     if (st.phase === 'self') {
-      para(ctx, st.data.self.prompt, w / 2, 20, w - 24, font(15), gold, 20, 2, 'center')
-      text(ctx, 'Choose where you stand, and why', w / 2, 46, font(12, false), dim)
+      const sub = find(R, 'title').sub
+      para(ctx, st.data.self.prompt, w / 2, 20, w - 24, font(15), gold, 20, 4, 'center')
+      text(ctx, 'Choose where you stand, and why', w / 2, sub + 6, font(12, false), dim)
       st.options.forEach((o, k) => {
         const r = find(R, 'option ' + k),
-          g = st.groups.find((g) => g.id === o.group)
+          g = st.groups.find((g) => g.id === o.group),
+          n = Math.min(r.lines, Math.max(1, Math.floor((r.h - 8) / 16)))
         rr(ctx, r.x, r.y, r.w, r.h, 10)
         ctx.fillStyle = '#ffffff14'
         ctx.fill()
-        text(ctx, g ? g.label : o.group, r.x + 12, r.y + r.h / 2, font(14), gold, 'left')
-        para(ctx, o.reason, r.x + 92, r.y + r.h / 2 - (wrap(ctx, o.reason, r.w - 100, font(13, false)).length - 1) * 8, r.w - 100, font(13, false), ivory, 16, 2)
+        text(ctx, g ? g.label : o.group, r.x + 12, r.y + r.h / 2, fit(ctx, g ? g.label : o.group, 84, [font(14), font(12)]), gold, 'left')
+        para(ctx, o.reason, r.x + 100, r.y + r.h / 2 - (n - 1) * 8, r.w - 108, font(13, false), ivory, 16, n)
       })
       return
     }
-    para(ctx, st.data.rule, w / 2, 14, w - 20, font(12, false), '#d9c79b', 15, 3, 'center')
+    para(ctx, st.data.rule, w / 2, 14, w - 20, font(12, false), '#d9c79b', 15, 9, 'center')
     st.callers.forEach((c, i) => {
       const r = find(R, 'caller ' + i),
         sel = i === st.sel
@@ -169,25 +206,29 @@ const draws = {
       ctx.fillStyle = c.placed ? '#ffffff08' : sel ? '#e9b44c30' : card
       ctx.fill()
       if (sel) {
-        ctx.strokeStyle = gold
+        ctx.strokeStyle = sel && st.last === 'wrong' ? '#f0a08c' : gold
         ctx.lineWidth = 2
         ctx.stroke()
       }
       ctx.globalAlpha = c.placed ? 0.4 : 1
-      caller(ctx, r.x + 22, r.y + r.h * 0.56, Math.min(1, r.h / 62), c.look || {})
-      text(ctx, c.name, r.x + 42, r.y + r.h * 0.4, font(13), ivory, 'left')
+      // A slim figure on the left; the name gets the rest of the card, in a narrower face if it must.
+      const s = Math.min(0.9, r.h / 66),
+        nx = r.x + 6 + 24 * s,
+        room = r.x + r.w - 4 - nx
+      caller(ctx, r.x + 4 + 12 * s, r.y + r.h * 0.56, s, c.look || {})
+      text(ctx, c.name, nx, r.y + r.h * 0.38, fit(ctx, c.name, room, [font(13), font(12), font(12, false), '600 ' + Math.round(12 * sizeNow()) + 'px Georgia, serif']), ivory, 'left')
       ctx.globalAlpha = 1
-      if (c.placed) text(ctx, st.groups.find((g) => g.id === c.placed).label, r.x + 42, r.y + r.h * 0.72, font(12, false), mint, 'left')
+      if (c.placed) text(ctx, st.groups.find((g) => g.id === c.placed).label, nx, r.y + r.h * 0.72, fit(ctx, st.groups.find((g) => g.id === c.placed).label, room, [font(12, false), '12px Georgia, serif']), mint, 'left')
     })
-    // The card being inspected: its clues, or the doorman's last word.
+    // The card being inspected: its clues in full (the doorman's reply is in the note below).
     const c = st.callers[st.sel],
       hint = find(R, 'hint'),
-      y = hint.y
+      box = find(R, 'detail')
     if (c) {
-      text(ctx, c.name + ':', 10, y + 10, font(13), gold, 'left')
-      para(ctx, c.clues.join(' · '), 10, y + 28, w - 100, font(13, false), ivory, 16, 2)
+      const max = Math.max(1, Math.floor((box.h - 22) / 16))
+      text(ctx, c.name + ':', 10, box.y + 12, font(13), gold, 'left')
+      para(ctx, c.clues.join(' · '), 10, box.y + 30, box.w - 8, font(13, false), ivory, 16, max)
     }
-    if (st.reply && st.last === 'wrong') para(ctx, '“' + st.reply + '”', 10, y + 58, w - 20, font(12, false), '#f0a08c', 15, 1)
     button(ctx, hint, 'Hint ' + st.hints, font(13), { off: !st.hints })
     for (const g of st.groups) button(ctx, find(R, 'group ' + g.id), g.label, font(14), { off: !c })
   },
@@ -206,6 +247,16 @@ const draws = {
         ctx.translate(r.x + 40, r.y + r.h / 2)
         ctx.transform(1, 0, -0.28, 1, 0, 0)
         text(ctx, line.split('').join(' '), 0, 0, 'italic 600 ' + font(17).match(/(\d+)px/)[1] + 'px Georgia, serif', '#d8b98a', 'left')
+      } else if (i === st.line && st.chunks.length > 1 && st.status === 'play') {
+        // The words being traced now are underlined in gold.
+        const f = font(17)
+        ctx.font = f
+        const pre = st.chunks.slice(0, st.chunk).join(' ') + (st.chunk ? ' ' : ''),
+          x0 = r.x + 40 + ctx.measureText(pre).width,
+          ww = ctx.measureText(st.chunks[st.chunk]).width
+        text(ctx, line, r.x + 40, r.y + r.h / 2, f, '#e6dcc2', 'left')
+        ctx.fillStyle = gold
+        ctx.fillRect(x0, r.y + r.h / 2 + 11, ww, 2)
       } else text(ctx, line, r.x + 40, r.y + r.h / 2, font(17), '#e6dcc2', 'left')
       ctx.restore()
       text(ctx, done ? '✓' : i === st.line ? '▸' : '', r.x + 18, r.y + r.h / 2, font(16), done ? mint : gold)
@@ -232,7 +283,8 @@ const draws = {
     ctx.fillRect(a.x + 14, a.y + 10, a.w - 28, 6)
     ctx.fillStyle = warm > 0.3 ? '#f0c35a' : red
     ctx.fillRect(a.x + 14, a.y + 10, (a.w - 28) * warm, 6)
-    text(ctx, warm > 0.3 ? 'Wax warm' : 'Setting…', a.x + a.w - 14, a.y + 26, font(12, false), warm > 0.3 ? '#f4e2b8' : '#ffd0c4', 'right')
+    text(ctx, !st.started ? 'Starts when you touch' : warm > 0.3 ? 'Wax warm' : 'Setting…', a.x + a.w - 14, a.y + 26, font(12, false), warm > 0.3 ? '#f4e2b8' : '#ffd0c4', 'right')
+    if (st.chunks.length > 1) text(ctx, 'Part ' + (st.chunk + 1) + ' of ' + st.chunks.length, a.x + 14, a.y + 26, font(12, false), '#f4e2b8', 'left')
     const P = (p) => [a.ox + p.x * a.k, a.oy + p.y * a.k]
     const pts = st.path.pts
     const stroke = (from, to, color, width) => {
@@ -315,7 +367,10 @@ const draws = {
     for (const k of st.toughs) {
       if (k.state === 'off') continue
       const [x, y] = P(k)
+      ctx.globalAlpha = k.state === 'fled' ? 0.5 : 1
       person(ctx, x, y - 4, 0.62, '#7a2418', k.state === 'tear' ? 'bid' : 'down')
+      ctx.globalAlpha = 1
+      if (k.state === 'tear') text(ctx, 'Run at him!', x, Math.max(10, y - 30), font(12), '#ffb4a2')
     }
     const [lx, ly] = P(st.lucius)
     if (st.goal && !st.goal.dir) {
@@ -335,10 +390,26 @@ const draws = {
     ctx.arc(lx, ly, st.guard * s, 0, 7)
     ctx.stroke()
     person(ctx, lx, ly - 4, 0.66, '#c9902c', 'down')
-    rr(ctx, lx + 8, ly - 26, 20, 16, 4)
+    // Copies in hand: a fan of sheets under his arm and the number, red when he must go to the desk.
+    for (let k = 0; k < st.hand; k++) {
+      ctx.save()
+      ctx.translate(lx + 12, ly - 2)
+      ctx.rotate(-0.35 + k * 0.18)
+      ctx.fillStyle = '#f4efe0'
+      ctx.fillRect(0, -5, 13, 10)
+      ctx.fillStyle = '#5b4a35'
+      ctx.fillRect(2, -2, 8, 1.5)
+      ctx.restore()
+    }
     ctx.fillStyle = st.hand ? '#f4efe0' : red
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(lx + 16, ly - 26, 11, 0, 7)
     ctx.fill()
-    text(ctx, st.hand + '', lx + 18, ly - 18, font(12), ink)
+    ctx.stroke()
+    text(ctx, st.hand + '', lx + 16, ly - 26, font(13), st.hand ? ink : ivory)
+    if (!st.hand) text(ctx, 'To the desk', lx, ly + 22, font(12), '#ffb4a2')
   },
   count(ctx, st, w, h, { font, t, still }) {
     const R = layouts.count(st, w, h)
@@ -362,16 +433,19 @@ const draws = {
     }
     const l = st.lines[st.open],
       area = find(R, 'pile')
-    text(ctx, l.label, 12, 16, font(14), gold, 'left')
-    text(ctx, 'book ' + l.ledger + ' · counted ' + tally(st), w - 12, 16, font(13, false), ivory, 'right')
+    const right = 'book ' + l.ledger + ' · counted ' + tally(st)
+    text(ctx, right, w - 12, 16, font(13, false), ivory, 'right')
+    ctx.font = font(13, false)
+    text(ctx, l.label, 12, 16, fit(ctx, l.label, w - 30 - ctx.measureText(right).width, [font(14), font(12), font(12, false)]), gold, 'left')
     ctx.fillStyle = '#2a2219'
     rr(ctx, area.x, area.y, area.w, area.h, 10)
     ctx.fill()
+    const metal = /silver/i.test(l.label) ? 'silver' : /bronze|copper/i.test(l.label) ? 'bronze' : l.kind === 'bar' ? 'gold' : 'bronze'
     l.items.forEach((it, j) => {
       const r = find(R, 'item ' + j),
         cx = r.x + r.w / 2,
         cy = r.y + r.h / 2
-      stack(ctx, l.kind, cx, cy, Math.min(r.w, r.h) / 52, j)
+      stack(ctx, l.kind, cx, cy, Math.min(r.w, r.h) / 52, j, it.n ?? 1, metal)
       if (it.on) {
         ctx.strokeStyle = mint
         ctx.lineWidth = 3
@@ -390,11 +464,19 @@ const draws = {
     ctx.save()
     rr(ctx, area.x, area.y, area.w, area.h, 10)
     ctx.clip()
-    const g = ctx.createRadialGradient(lx, ly, rad * 0.55, lx, ly, rad + flick + 1)
-    g.addColorStop(0, '#00000000')
-    g.addColorStop(1, '#050302f4')
-    ctx.fillStyle = st.dark > 0 ? '#050302f8' : g
-    ctx.fillRect(area.x, area.y, area.w, area.h)
+    if (st.dark > 0) {
+      ctx.fillStyle = '#050302f8'
+      ctx.fillRect(area.x, area.y, area.w, area.h)
+    } else if (st.bright <= 0) {
+      // Both radii stay positive whatever the flicker (WebKit throws on a negative one).
+      const [r0, r1] = lampRadii(rad, flick),
+        g = ctx.createRadialGradient(lx, ly, r0, lx, ly, r1)
+      g.addColorStop(0, '#00000000')
+      g.addColorStop(1, '#050302f4')
+      ctx.fillStyle = g
+      ctx.fillRect(area.x, area.y, area.w, area.h)
+    }
+    if (l.per > 1) text(ctx, 'One stack = ' + l.per + (l.kind === 'sack' ? ' sacks' : ' bars'), area.x + area.w / 2, area.y + area.h - 10, font(12, false), '#d9c79bcc')
     if (st.glow >= 0 && st.glowT > 0) {
       const r = find(R, 'item ' + st.glow)
       ctx.strokeStyle = gold
@@ -541,19 +623,26 @@ function caller(ctx, x, y, s, look) {
     ctx.fillRect(x + 12 * s, y + 8 * s, 3 * s, 3 * s)
   }
 }
-function stack(ctx, kind, x, y, s, j) {
+// One stack: n bars (or n sacks side by side), in one metal so a gold pile never looks silver.
+const metals = { gold: ['#e2b84a', '#c99a2e'], silver: ['#cfd3d6', '#aeb5b9'], bronze: ['#b87a45', '#9c6436'] }
+function stack(ctx, kind, x, y, s, j, n = 1, metal = 'gold') {
   if (kind === 'sack') {
-    ctx.fillStyle = j % 2 ? '#8b6b44' : '#9a7a50'
-    ctx.beginPath()
-    ctx.ellipse(x, y + 4 * s, 15 * s, 13 * s, 0, 0, 7)
-    ctx.fill()
-    ctx.fillStyle = '#6a5034'
-    ctx.fillRect(x - 5 * s, y - 14 * s, 10 * s, 8 * s)
+    const m = Math.min(3, n)
+    for (let k = 0; k < m; k++) {
+      const sx = x + (k - (m - 1) / 2) * 16 * s,
+        ss = m > 1 ? 0.75 * s : s
+      ctx.fillStyle = (j + k) % 2 ? '#8b6b44' : '#9a7a50'
+      ctx.beginPath()
+      ctx.ellipse(sx, y + 4 * ss, 15 * ss, 13 * ss, 0, 0, 7)
+      ctx.fill()
+      ctx.fillStyle = '#6a5034'
+      ctx.fillRect(sx - 5 * ss, y - 14 * ss, 10 * ss, 8 * ss)
+    }
     return
   }
-  const colour = kind === 'bar' ? (j % 3 ? '#e2b84a' : '#cfd3d6') : '#b87a45'
-  for (let k = 0; k < 3; k++) {
-    ctx.fillStyle = colour
+  const [c0, c1] = metals[metal] || metals.gold
+  for (let k = 0; k < Math.min(4, n); k++) {
+    ctx.fillStyle = k % 2 ? c1 : c0
     ctx.beginPath()
     const yy = y + (8 - k * 8) * s
     ctx.moveTo(x - 16 * s, yy + 5 * s)
@@ -565,48 +654,99 @@ function stack(ctx, kind, x, y, s, j) {
     ctx.fillRect(x - 16 * s, yy + 4 * s, 32 * s, 1.5 * s)
   }
 }
-function hen(ctx, x, y, s, peck, t) {
-  const bob = peck ? Math.abs(Math.sin(t * 14)) * 5 * s : 0
-  ctx.fillStyle = '#f7f4ea'
+// A hen side-on: body, tail, wing, head with comb and beak, legs. Hungry birds are white;
+// the fed ones are speckled brown and fat (wider body, head tucked).
+function hen(ctx, x, y, s, peck, t, hungry = true, k = 0) {
+  const bob = peck ? Math.abs(Math.sin(t * (hungry ? 16 : 6) + k)) * (hungry ? 6 : 3) * s : 0,
+    body = hungry ? '#f7f4ea' : '#b48a5c',
+    fat = hungry ? 1 : 1.25
+  ctx.strokeStyle = '#3a2a18'
+  ctx.lineWidth = 1.5 * s
   ctx.beginPath()
-  ctx.ellipse(x, y, 12 * s, 9 * s, 0, 0, 7)
+  ctx.moveTo(x - 3 * s, y + 7 * s)
+  ctx.lineTo(x - 3 * s, y + 14 * s)
+  ctx.moveTo(x + 4 * s, y + 7 * s)
+  ctx.lineTo(x + 4 * s, y + 14 * s)
+  ctx.stroke()
+  ctx.fillStyle = body
+  ctx.beginPath()
+  ctx.moveTo(x - 12 * s * fat, y - 2 * s)
+  ctx.lineTo(x - 19 * s * fat, y - 12 * s)
+  ctx.lineTo(x - 9 * s * fat, y - 6 * s)
   ctx.fill()
   ctx.beginPath()
-  ctx.arc(x + 10 * s, y - 8 * s + bob, 5.5 * s, 0, 7)
+  ctx.ellipse(x, y, 13 * s * fat, 9.5 * s * fat, 0, 0, 7)
+  ctx.fill()
+  ctx.strokeStyle = '#00000040'
+  ctx.lineWidth = 1
+  ctx.stroke()
+  if (!hungry) {
+    ctx.fillStyle = '#7a5634'
+    for (let i = 0; i < 6; i++) ctx.fillRect(x + ((i * 7) % 16) - 9 * s, y + ((i * 5) % 10) - 5 * s, 2.5 * s, 2.5 * s)
+  }
+  ctx.fillStyle = hungry ? '#e6e0cf' : '#94704a'
+  ctx.beginPath()
+  ctx.ellipse(x - 2 * s, y + 1 * s, 7 * s, 4.5 * s, -0.2, 0, 7)
+  ctx.fill()
+  const hx = x + 11 * s * fat,
+    hy = y - (hungry ? 9 : 6) * s + bob
+  ctx.fillStyle = body
+  ctx.beginPath()
+  ctx.arc(hx, hy, 6 * s, 0, 7)
   ctx.fill()
   ctx.fillStyle = red
-  ctx.fillRect(x + 8 * s, y - 15 * s + bob, 4 * s, 4 * s)
+  ctx.beginPath()
+  ctx.arc(hx - 1 * s, hy - 6 * s, 2.6 * s, 0, 7)
+  ctx.arc(hx + 2 * s, hy - 6.5 * s, 2.4 * s, 0, 7)
+  ctx.fill()
+  ctx.fillStyle = '#111'
+  ctx.beginPath()
+  ctx.arc(hx + 2 * s, hy - 1 * s, 1.2 * s, 0, 7)
+  ctx.fill()
   ctx.fillStyle = '#f39a2b'
   ctx.beginPath()
-  ctx.moveTo(x + 15 * s, y - 9 * s + bob)
-  ctx.lineTo(x + 20 * s, y - 7 * s + bob)
-  ctx.lineTo(x + 15 * s, y - 5 * s + bob)
+  ctx.moveTo(hx + 5 * s, hy - 1 * s)
+  ctx.lineTo(hx + 11 * s, hy + 1 * s)
+  ctx.lineTo(hx + 5 * s, hy + 3 * s)
   ctx.fill()
 }
 function drawYard(ctx, st, w, h, { font, t, still }) {
   const s = w / FW,
-    sy = h
+    sy = h,
+    k = Math.max(0.95, w / 360)
   ctx.fillStyle = '#6b5a3a'
   rr(ctx, 0, 0, w, h, 14)
   ctx.fill()
+  // The open cage of the coop that counts, on the right; the fed birds' side on the left.
+  const cx = 1.1 * s
+  ctx.fillStyle = '#5a4a30'
+  rr(ctx, cx, h * 0.2, w - cx - 6, h * 0.6, 10)
+  ctx.fill()
+  ctx.strokeStyle = '#2a2016'
+  ctx.lineWidth = 2
+  ctx.stroke()
+  for (let x = cx + 6; x < w - 8; x += 9) (ctx.beginPath(), ctx.moveTo(x, h * 0.2), ctx.lineTo(x, h * 0.27), ctx.stroke())
+  text(ctx, 'Open cage', cx + (w - cx - 6) / 2, h * 0.2 + h * 0.6 - 12, font(12, false), '#e0d2b0')
+  text(ctx, 'Hungry · white', w - 8, 14, font(12), '#f7f4ea', 'right')
+  text(ctx, 'Fed · brown', 8, 14, font(12), '#e0c39a', 'left')
   for (const p of st.piles) {
     if (p.left > 0) {
       ctx.fillStyle = '#e8c46a'
-      for (let k = 0; k < 10; k++) ctx.fillRect(p.x * s + Math.cos(k * 2.3) * 9 * p.left, p.y * sy + Math.sin(k * 1.7) * 6 * p.left, 3, 2)
+      for (let j = 0; j < 12; j++) ctx.fillRect(p.x * s + Math.cos(j * 2.3) * 10 * p.left, p.y * sy + Math.sin(j * 1.7) * 7 * p.left, 3, 2)
     }
   }
-  for (const k of st.hens) hen(ctx, k.x * s, k.y * sy, Math.max(0.9, w / 380), k.peck, still ? 0 : t)
+  st.hens.forEach((q, j) => hen(ctx, q.x * s, q.y * sy, k, q.peck, still ? 0 : t, q.hungry !== false, j))
   for (const p of st.piles) {
-    if (!p.omen || p.fall <= 0) continue
+    if (p.fall <= 0) continue
     // Grain tumbling from eager beaks.
     ctx.fillStyle = '#ffd36a'
-    for (let k = 0; k < 14; k++) {
-      const f = still ? 0.5 : 1 - p.fall / 1.2
-      ctx.fillRect(p.x * s + ((k * 13) % 40) - 20, p.y * sy - 14 + f * 24 + (k % 4) * 3, 3, 3)
+    for (let j = 0; j < 14; j++) {
+      const f = still ? 0.5 : 1 - p.fall / 1.4
+      ctx.fillRect(p.x * s + ((j * 13) % 40) - 20, p.y * sy - 14 + f * 24 + (j % 4) * 3, 3, 3)
     }
-    text(ctx, 'Tripudium!', p.x * s, Math.max(16, p.y * sy - 34), font(15), gold)
+    text(ctx, 'Tripudium!', p.x * s, Math.max(30, p.y * sy - 34), font(15), gold)
   }
-  text(ctx, 'Tap near the hens to scatter grain', w / 2, h - 14, font(13, false), ivory)
+  text(ctx, 'Signs ' + st.score + ' of ' + st.need + ' · handfuls ' + st.handfuls, w / 2, h - 14, font(13, false), ivory)
 }
 
 // HUD and notes -----------------------------------------------------------
@@ -615,17 +755,19 @@ const notes = {
   hint: 'The doorman tells you',
   self: 'Now find your own place',
   admitted: 'Admitted',
-  cooled: 'The wax set. Warm it and start the line again',
+  cooled: 'The wax set. Warm it and take those words again',
+  word: 'Now the next words',
   line: 'Line copied',
   noticed: 'That line is in another hand',
   same: 'Same hand as the rest',
   posted: 'Posted',
   fetched: 'More copies from the desk',
   torn: 'A notice torn down!',
-  saved: 'The tough backs off',
+  saved: 'You run at him. He backs off for a while',
+  shoved: 'You shove him off. He keeps away for a while',
   sputter: 'The lamp gutters',
   out: 'The lamp went out!',
-  trim: 'Wick trimmed',
+  trim: 'Wick trimmed: the whole pile is lit for a moment',
   dark: 'Too dark to see that one',
   entered: 'Entered in the ledger',
   matches: 'That line matches the book',
@@ -635,6 +777,8 @@ const notes = {
   choose: 'Pick a name and a coop first',
   scatter: 'Grain scattered',
   tripudium: 'Grain falls from their beaks!',
+  fedbirds: 'The fed birds pecked at it. No sign from full birds',
+  eaten: 'One bird ate it alone. Throw where they can crowd in',
   hit: 'On the beat',
   miss: 'Out of step',
 }
@@ -657,14 +801,14 @@ function hud(st) {
       score = 'Up ' + st.score + '/' + st.need + ' · in hand ' + st.hand + ' · copies ' + st.copies
       break
     case 'count':
-      score = 'Entered ' + st.lines.filter((l) => l.entered != null).length + '/' + st.lines.length + ' · lamp out ' + st.misses + '/' + st.maxMisses
+      score = 'Entered ' + st.lines.filter((l) => l.entered != null).length + '/' + st.lines.length + ' · lamp out ' + st.outs + '/' + st.maxOuts + ' · wrong ' + st.misses + '/' + st.maxMisses
       if (st.last === 'short' && st.data.found) note = st.data.found
       break
     case 'chickens':
-      score = st.phase === 'feed' ? 'Tripudium ' + st.score + '/' + st.need + ' · handfuls ' + st.handfuls : 'Wrong names ' + st.misses + '/' + st.maxMisses
+      score = st.phase === 'feed' ? 'Signs ' + st.score + '/' + st.need + ' · handfuls ' + st.handfuls : 'Wrong names ' + st.misses + '/' + st.maxMisses
       if (st.last === 'wrong') note = st.reply
       if (st.last === 'hint') note = st.hint
-      if (st.last === 'right') note = 'The augur nods. Now feed the hungry ones'
+      if (st.last === 'right') note = st.data.feed === false ? 'The augur nods' : 'The augur nods. Now feed the hungry ones'
       if (st.last === 'tripudium' && st.score >= st.need) note = st.data.omen
       break
     case 'rite':
@@ -677,6 +821,8 @@ function end(st) {
   if (st.status === 'won')
     return { salutatio: 'Admitted', copy: 'Copied clean', posting: 'Seven up!', count: 'Counted', chickens: 'Tripudium solistimum!', rite: 'The shades depart' }[st.id]
   if (st.reason === 'time') return 'Time’s up'
+  if (st.id === 'count') return st.reason === 'lamp' ? 'The lamp is out' : 'Wrong count, three times'
+  if (st.id === 'chickens' && st.reason === 'grain') return 'Out of grain'
   return { salutatio: 'Turned away', copy: 'The wax has set', posting: 'Out of copies', count: 'The lamp is out', chickens: 'The augur gives up', rite: 'The rite is broken' }[st.id]
 }
 
@@ -782,16 +928,35 @@ function key(st, k, isDown, repeat) {
   }
 }
 
+// One bad frame (a draw error on some odd size or state) must never kill the game: the
+// panel's loop calls these every frame, so errors are caught here and logged once.
+let warned = false
+const safe = (f, fallback) =>
+  function (...a) {
+    try {
+      return f.apply(this, a)
+    } catch (e) {
+      if (!warned) (warned = true), console.warn('slice game frame', e)
+      return typeof fallback === 'function' ? fallback(...a) : fallback
+    }
+  }
 export const engine = {
   info,
-  tick,
+  tick: safe(tick),
   cap: 0.66,
   maxHeight: 560,
   height,
-  regions: (st, w, h) => layouts[st.id](st, w, h),
-  draw: (ctx, st, w, h, opts) => draws[st.id](ctx, st, w, h, opts),
+  regions: safe((st, w, h) => layouts[st.id](st, w, h), []),
+  draw: safe((ctx, st, w, h, opts) => {
+    ctx.save()
+    try {
+      draws[st.id](ctx, st, w, h, opts)
+    } finally {
+      ctx.restore()
+    }
+  }),
   end,
-  hud,
+  hud: safe(hud, { score: '', note: '' }),
   down,
   move,
   up,
@@ -799,8 +964,21 @@ export const engine = {
 }
 export const regions = engine.regions
 // Mount a slice game: play(create(id, {...}), { mount, sound, onEnd(status, st) }).
+// The first line under the canvas fits the game as it starts: no flagging tip when the
+// letter has no odd hand, feeding tips when the cage opens straight away.
+function infoFor(st) {
+  const i = info[st.id]
+  if (st.id === 'copy' && st.odd < 0) return { ...i, goal: 'Trace each line before the wax sets', touch: i.plainTouch, keys: i.plainKeys }
+  if (st.id === 'chickens' && st.phase === 'feed') return { ...i, goal: 'Feed the hungry birds so eagerly the grain falls from their beaks', touch: i.feedTouch, keys: i.feedKeys }
+  return i
+}
 export function play(st, opts) {
   held.clear()
   holds.clear()
-  return panel(st, { ...opts, engine })
+  warned = false
+  const stop = panel(st, { ...opts, engine: { ...engine, info: { ...info, [st.id]: infoFor(st) } } })
+  // Two lines kept for the note, so the panel doesn't jump when a note wraps.
+  const note = opts.mount?.querySelector?.('.mgNote')
+  if (note) note.style.minHeight = '2.8em'
+  return stop
 }
