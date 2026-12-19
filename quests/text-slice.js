@@ -424,7 +424,7 @@ export const text = {
         ['aquila', 'The original goes to the treasury. Copies go up. If a copy differs from the original by one letter, it is a forgery and you wrote it.'],
       ],
       copyHelp: 'Seven copies. Same words, same order, same mistakes. The ink dries; the crowd doesn’t wait.',
-      runHelp: 'Post every copy before the toughs tear them down. A torn board needs a fresh copy.',
+      runHelp: 'Post every copy. When a tough starts tearing one, run at him: he backs off for a while. Fetch more copies at the desk.',
       posts: ['Rostra', 'Comitium', 'Temple of Saturn', 'Temple of Castor', 'Regia', 'Basilica Aemilia', 'The gate on the Flaminian road'],
       runBarks: {
         crowd: [
