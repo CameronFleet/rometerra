@@ -24,6 +24,12 @@ async function start(page, data) {
     },
     [saveKey, data, slot],
   )
+  // A read-only probe of the camera's yaw (round 13: the street camera's boom and fades move labels, so the turn
+  // direction is checked on the yaw itself).
+  await page.route('**/main.js', async (r) => {
+    const response = await r.fetch()
+    await r.fulfill({ response, body: (await response.text()) + '\nwindow.__yaw=()=>view.yaw' })
+  })
   await page.goto(url + '/?slot=' + slot)
   await page.click('#begin')
   await page.waitForTimeout(900)
@@ -122,27 +128,31 @@ try {
   const m1 = await box(page, marker)
   assert.ok(Math.abs(m1.x - m0.x) > 20, 'ArrowLeft turns the camera')
   // Inverted 18 Dec: ArrowLeft now swings the view like a rightward drag,
-  // ArrowRight the other way.
-  await page.keyboard.press('r')
-  await page.waitForTimeout(700)
-  const g0 = await box(page, marker)
+  // ArrowRight the other way. Compared on the camera's yaw.
+  const yaw = () => page.evaluate(() => window.__yaw())
+  const ya = await yaw()
+  await page.keyboard.down('ArrowLeft')
+  await page.waitForTimeout(300)
+  await page.keyboard.up('ArrowLeft')
+  const yb = await yaw()
   await page.mouse.move(500, 600)
   await page.mouse.down({ button: 'right' })
   await page.mouse.move(560, 600, { steps: 4 })
   await page.mouse.up({ button: 'right' })
-  await page.waitForTimeout(500)
-  const dragSign = Math.sign((await box(page, marker)).x - g0.x)
-  assert.equal(Math.sign(m1.x - m0.x), dragSign, 'ArrowLeft turns like a rightward drag (inverted)')
+  await page.waitForTimeout(300)
+  const yc = await yaw()
+  assert.equal(Math.sign(yb - ya), Math.sign(yc - yb), 'ArrowLeft turns like a rightward drag (inverted)')
   await page.keyboard.press('r')
   await page.waitForTimeout(700)
   const n0 = await box(page, marker)
+  const yr = await yaw()
   await page.keyboard.down('ArrowRight')
   await page.waitForTimeout(450)
   await page.keyboard.up('ArrowRight')
   await page.waitForTimeout(500)
   const n1 = await box(page, marker)
-  assert.ok(Math.abs(n1.x - n0.x) > 20, 'ArrowRight turns the camera')
-  assert.equal(Math.sign(n1.x - n0.x), -dragSign, 'ArrowRight turns opposite to ArrowLeft')
+  assert.ok(Math.abs((await yaw()) - yr) > 0.1, 'ArrowRight turns the camera')
+  assert.equal(Math.sign((await yaw()) - yr), -Math.sign(yb - ya), 'ArrowRight turns opposite to ArrowLeft')
   await page.keyboard.press('r')
   await page.waitForTimeout(700)
   const t0 = await box(page, marker)

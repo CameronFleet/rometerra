@@ -523,8 +523,8 @@ export function createView(canvas, state) {
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
     const intercept = sightline(p, eye, camera)
-    const ground = elevation(p.x, p.z)
-    for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: ground + 0.35 + 0.85 * i, z: p.z })
+    const floorY = elevation(p.x, p.z) // (not `ground`: that's the dropped-items function called later in render)
+    for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.35 + 0.85 * i, z: p.z })
     if (inside) ghosts.clear()
     else occluders(blockers, camera.position, chest, 0.45, ghosts)
     // The Balneum furnishings are a separate mesh from the facade.
