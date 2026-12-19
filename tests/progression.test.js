@@ -111,3 +111,140 @@ test('rival side play respects the 30 s rest: no more kills than the rivals in r
   assert.ok(r.tally.kills <= 22 * 2 * 4, 'kills ' + r.tally.kills)
   assert.ok(r.tally.waited > 0, 'he waits for rivals at some point')
 })
+
+// ---------------------------------------------------------------- M2 (docs/BUILD-PLAN-M2.md, W1): the numbers for
+// the ladders, the training rates and the Ink and Wax path from the end of M1.
+import {
+  loadM2,
+  bestMethod,
+  bandRate,
+  craftRate,
+  makeChain,
+  ladderCost,
+  rivalLadder,
+  simulateM2,
+  shortcutHours,
+  CRAFTS,
+  FALLBACK_GATES,
+  M2_PROFILES,
+} from '../tools/progression-sim.js'
+
+const m2 = loadM2()
+
+test('M2 ladders: every crafting skill has a recipe at 1, 5, 10, 15 and 20, each useful, inputs all resolvable', () => {
+  for (const skill of CRAFTS) {
+    const rs = m2.recipes.filter((r) => r.skill === skill)
+    for (const L of [1, 5, 10, 15, 20]) assert.ok(rs.some((r) => r.level === L), `${skill} has a recipe at ${L}`)
+    for (const r of rs) {
+      assert.ok(r.use.length > 8, `${r.key} says what it is for`)
+      assert.ok(r.seconds >= 3 && r.seconds <= 18 && r.xp > 0, r.key)
+      makeChain(m2, r.key, { full: true }) // throws on an unknown input
+    }
+  }
+  // Existing recipes keep their keys and their levels (the grain story needs a lamp and a stew early).
+  const today = { band: 1, cloth: 2, sail: 3, tonic: 1, salve: 2, kit: 3, bread: 1, stew: 2, feast: 3, libum: 1, tablet: 1, lamp: 2, vase: 3, rivets: 1 }
+  for (const [k, L] of Object.entries(today)) assert.equal(m2.byKey[k]?.level, L, k)
+  // The spec's named uses (section 7.3 and the brief): food heals more, lanterns, under-armour, amphorae, seal
+  // moulds, bronze to iron kit.
+  const heal = (k) => m2.byKey[k].heals
+  assert.ok(heal('savillum') > heal('feast') && heal('case') > heal('kit'))
+  for (const k of ['lantern', 'subarmalis', 'padded', 'amphora', 'mould', 'bronzebar', 'ironbar', 'mend']) assert.ok(m2.byKey[k], k)
+  for (const k of ['pugio', 'gladius', 'pilum', 'scutum', 'coolus', 'mail']) assert.equal(m2.byKey[k].level, 20, k)
+})
+
+test('M2 rates: best methods sit on the section 7.2 bands (2,500 at 1-10, 4,500 at 10-25), far below today', () => {
+  for (const skill of [...CRAFTS, 'Harvest', 'Athletics', 'Pietas', 'Scribing']) {
+    const early = bandRate(m2, skill, 1, 10),
+      mid = bandRate(m2, skill, 10, 20)
+    assert.ok(early >= 2100 && early <= 3200, `${skill} 1-10 ${early}`)
+    assert.ok(mid >= 3900 && mid <= 5200, `${skill} 10-20 ${mid}`)
+    for (let L = 1; L < 25; L++) {
+      const r = bestMethod(m2, skill, L).xpPerHour
+      assert.ok(r <= (L < 10 ? 2500 : 4500) * 1.35, `${skill} ${L}: ${r}`)
+    }
+    // Level 20 in about the spec's 1.9 h of focused training.
+    const c = ladderCost(m2, skill)
+    assert.ok(c.hours >= 1.5 && c.hours <= 2.2, `${skill} to 20: ${c.hours} h`)
+  }
+  // Metalwork runs on bought metal: a real sink, but within a mid-game purse.
+  const metal = ladderCost(m2, 'Metalwork')
+  assert.ok(metal.denarii >= 200 && metal.denarii <= 700, 'Metalwork 1-20 costs ' + metal.denarii)
+  // Forging your own iron kit is the payoff: metal for the six tier-3 pieces costs a fraction of Titus's prices.
+  const metalAs = ['pugio', 'gladius', 'pilum', 'scutum', 'coolus', 'mail'].reduce((a, k) => a + makeChain(m2, k, { full: true }).costAs, 0)
+  const titus = m2.gear.filter((g) => g.tier === 3 && g.titus).reduce((a, g) => a + g.titus, 0)
+  assert.ok(metalAs / 16 < titus / 20, `iron set ${metalAs / 16} d of metal vs ${titus} d at Titus`)
+  assert.ok(craftRate(m2, 'gladius').xpPerHour > 0)
+})
+
+test('M2 gear: tiers 0-3 cover every piece, the full iron set is tier 3 at Brawling 20 with a price and a recipe', () => {
+  const iron = ['mail', 'gladius', 'pugio', 'pilum', 'scutum', 'coolus']
+  for (const id of iron) {
+    const g = m2.gear.find((x) => x.id === id)
+    assert.ok(g, id)
+    assert.equal(g.tier, 3)
+    assert.equal(g.level, 20)
+    assert.ok(g.titus > 0 && g.recipe, id + ' has a Titus price and a Metalwork recipe')
+  }
+  const levels = { 0: 1, 1: 5, 2: 10, 3: 20 }
+  for (const g of m2.gear) assert.equal(g.level, levels[g.tier], g.id)
+  // Every tier 0-3 item in gear.js is in the table.
+  const tiers = JSON.parse(readFileSync(new URL('../gear.js', import.meta.url), 'utf8').match(/export const tiers = ({[\s\S]*?})\n/)[1].replace(/(\w+):/g, '"$1":').replace(/'U'/g, '"U"').replace(/\/\/.*\n/g, '\n').replace(/,(\s*})/, '$1'))
+  for (const [id, t] of Object.entries(tiers)) if (t !== 'U' && t <= 3) assert.ok(m2.gear.some((g) => g.id === id && g.tier === t), id)
+})
+
+let ladder = null
+const brawl = async () => {
+  ladder ||= await rivalLadder(data, { to: 24 })
+  return (lv) => ladder.rates[lv] ?? ladder.rates[Math.max(...Object.keys(ladder.rates).map(Number))]
+}
+
+test('M2 path: Ink and Wax to 1.8 with the spec gates, series in 5-6 h typical, training at most 30% of the time', async () => {
+  const b = await brawl()
+  for (const p of Object.keys(M2_PROFILES)) {
+    const r = await simulateM2(data, m2, p, { brawl: b })
+    assert.ok(Number.isFinite(r.hours), p)
+    assert.ok(r.trainShare <= 0.3, `${p} trains ${Math.round(r.trainShare * 100)}%`)
+    // No single wall: at most ~75 min of training before any one quest (typical and efficient).
+    if (p !== 'low') for (const beat of r.beats) assert.ok(Object.values(beat.unmet).reduce((a, u) => a + u.hours, 0) <= 1.25, `${p} before ${beat.id}`)
+    // Spec gates are the ones played (no override).
+    const g17 = r.beats.find((x) => x.id === '1.7')
+    assert.ok(g17.levels.Scribing >= 28 && g17.levels.Streetwise >= 25 && g17.levels.Brawling >= 20, p + ' meets 1.7')
+    assert.ok(r.beats.find((x) => x.id === '1.5').levels.Oratory >= 12)
+    assert.ok(r.beats.find((x) => x.id === '1.6').levels.Scribing >= 20)
+    if (p === 'typical') assert.ok(r.seriesHours >= 4.5 && r.seriesHours <= 6.5, 'series ' + r.seriesHours)
+  }
+})
+
+test('M2 path without the proposed methods: the fallback gates keep it under 30% training', async () => {
+  const b = await brawl()
+  for (const p of ['efficient', 'typical']) {
+    const r = await simulateM2(data, m2, p, { brawl: b, proposed: false, gates: FALLBACK_GATES })
+    assert.ok(r.trainShare <= 0.3, `${p} ${r.trainShare}`)
+  }
+  // And with the spec gates it would be a wall: the reason for the copy desk and the auctions.
+  const wall = await simulateM2(data, m2, 'typical', { brawl: b, proposed: false })
+  assert.ok(wall.trainShare > 0.5)
+})
+
+test('M2 vows and Pietas: Mars usable from the start of M2, Apollo after Mola Salsa, without training Pietas', async () => {
+  const b = await brawl()
+  for (const p of Object.keys(M2_PROFILES)) {
+    const r = await simulateM2(data, m2, p, { brawl: b })
+    assert.ok(r.beats[0].levels.Pietas >= data.vows.mars.level)
+    assert.ok(r.beats.find((x) => x.id === '1.6').levels.Pietas >= data.vows.apollo.level, p + ' Apollo after 3.2')
+    assert.ok(!r.trained.Pietas)
+  }
+  for (const v of ['mars', 'apollo']) assert.ok(data.vows[v].offering_d >= 1 && data.vows[v].offering_d <= 6)
+})
+
+test('M2 shortcuts: Velabrum gap (10) reached in M2 by everyone, the rest are goals of an hour or so, none a wall', async () => {
+  const b = await brawl()
+  for (const p of Object.keys(M2_PROFILES)) {
+    const r = await simulateM2(data, m2, p, { brawl: b })
+    const s = shortcutHours(m2, r.xp.Athletics, M2_PROFILES[p].rate)
+    assert.equal(s[0].athletics, 10)
+    assert.equal(s[0].hours, 0, p + ' has Athletics 10 by the end of M2')
+    assert.ok(s.find((x) => x.athletics === 20).hours <= 1.5, p + ' Swim the Tiber within ~1.5 h of laps and course')
+    assert.deepEqual(s.map((x) => x.athletics), [10, 15, 18, 20, 22, 25, 30])
+  }
+})

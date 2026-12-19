@@ -796,6 +796,348 @@ function markdown(r) {
   return L.join('\n')
 }
 
+// ---------------------------------------------------------------- M2: training rates, ladders, the Ink and Wax path
+// Everything below is the M2 model (docs/BUILD-PLAN-M2.md, work package W1). Data: recipes.csv (the crafting ladders
+// to 20), training.csv (gathering nodes, imports and the training methods of the non-crafting skills), gear-m2.csv
+// (tiers 0-3, every piece), shortcuts.csv, and the M2 rows of quests.csv.
+//
+//   node tools/progression-sim.js --m2      the M2 tables (markdown)
+export const M2_BANDS = [
+  [1, 10, 2500],
+  [10, 25, 4500],
+  [25, 40, 7000],
+]
+export const bandTarget = (L) => (M2_BANDS.find(([a, b]) => L >= a && L < b) || M2_BANDS[M2_BANDS.length - 1])[2]
+// Share of the clock spent in actions when training with materials to hand (restocking, the walk to the bench).
+export const EFF = 0.9
+// Gathering gets 2% faster a level up to level 11 (spec: "each level speeds gathering"), then stays.
+export const gatherSeconds = (base, L) => base * (1 - 0.02 * Math.min(Math.max(1, L) - 1, 10))
+// Today's code, for the before/after table: main.js startWork (gather max(0.55, 1.7 - 0.14 L) s for 10 Harvest XP;
+// every craft 1.15 s for 20 x recipe level), game.js visitHome (a lamp 30 Pietas XP, a tap), training.js (720 XP/h).
+export const TODAY = { gather: (L) => Math.max(0.55, 1.7 - 0.14 * L), gatherXp: 10, craft: 1.15, craftXp: (lv) => 20 * lv }
+const num = (v) => (v === '' || v === undefined || v === null ? null : Number(v))
+export function loadM2() {
+  const recipes = readCsv('recipes.csv').map((r) => ({
+    ...r,
+    level: Number(r.level),
+    oldLevel: num(r.old_level),
+    inputs: pairs(r.inputs),
+    seconds: Number(r.seconds),
+    xp: Number(r.xp),
+    firstXp: num(r.first_xp),
+    sellAs: num(r.sell_as),
+    heals: num(r.heals),
+  }))
+  const training = readCsv('training.csv').map((r) => ({ ...r, level: Number(r.level), seconds: num(r.seconds), xp: num(r.xp), perLevel: num(r.xp_per_level) || 0, costAs: num(r.cost_as) || 0 }))
+  const byKey = Object.fromEntries(recipes.map((r) => [r.key, r]))
+  const nodes = Object.fromEntries(training.filter((t) => t.kind === 'gather').map((t) => [t.key, t]))
+  const imports = Object.fromEntries(training.filter((t) => t.kind === 'import').map((t) => [t.key, t]))
+  const methods = training.filter((t) => t.kind === 'method')
+  const gear = readCsv('gear-m2.csv').map((g) => ({ ...g, tier: Number(g.tier), level: Number(g.level), titus: num(g.titus_d) }))
+  const shortcuts = readCsv('shortcuts.csv').map((s) => ({ ...s, athletics: Number(s.athletics), firstXp: Number(s.first_xp), useXp: Number(s.use_xp) }))
+  return { recipes, byKey, nodes, imports, methods, gear, shortcuts }
+}
+export const CRAFTS = ['Weaving', 'Medicine', 'Cooking', 'Pottery', 'Metalwork']
+// One make of a recipe with everything it needs. sameSkill: only the recipe's own skill's intermediates are made
+// (and pay XP); other skills' products, gathered goods and imports are "to hand". full: every recipe input is made
+// too (for the self-sufficient loop). Returns seconds, xp by skill, bought cost (asses) and gathered goods.
+export function makeChain(m, key, { full = false } = {}) {
+  const r = m.byKey[key]
+  const out = { seconds: r.seconds, xp: { [r.skill]: r.xp }, costAs: 0, gathered: {} }
+  for (const [k, n] of Object.entries(r.inputs)) {
+    const sub = m.byKey[k]
+    if (sub && (full || sub.skill === r.skill)) {
+      const c = makeChain(m, k, { full })
+      out.seconds += n * c.seconds
+      for (const [s, x] of Object.entries(c.xp)) out.xp[s] = (out.xp[s] || 0) + n * x
+      out.costAs += n * c.costAs
+      for (const [g, x] of Object.entries(c.gathered)) out.gathered[g] = (out.gathered[g] || 0) + n * x
+    } else if (sub) {
+      out.costAs += 0 // another skill's product, made in its own training
+    } else if (m.imports[k]) out.costAs += n * m.imports[k].costAs
+    else if (m.nodes[k]) out.gathered[k] = (out.gathered[k] || 0) + n
+    else throw new Error('unknown input ' + k + ' in ' + key)
+  }
+  return out
+}
+// XP/h of one recipe made over and over with its own skill's intermediates, materials to hand (the best method).
+export function craftRate(m, key) {
+  const c = makeChain(m, key)
+  const r = m.byKey[key]
+  return { xpPerHour: (3600 * EFF * c.xp[r.skill]) / c.seconds, makesPerHour: (3600 * EFF) / c.seconds, costPerHour: ((3600 * EFF) / c.seconds) * (c.costAs / 16), chain: c }
+}
+// The self-sufficient loop: gather every gathered input (yield 2 a gather) and make every intermediate, at Harvest hl.
+export function loopRate(m, key, hl = 10) {
+  const c = makeChain(m, key, { full: true })
+  const r = m.byKey[key]
+  let seconds = c.seconds,
+    harvest = 0
+  for (const [g, n] of Object.entries(c.gathered)) {
+    seconds += (n / 2) * gatherSeconds(Number(m.nodes[g].seconds), hl)
+    harvest += (n / 2) * Number(m.nodes[g].xp)
+  }
+  const per = (3600 * EFF) / seconds
+  return {
+    xpPerHour: per * c.xp[r.skill],
+    harvestPerHour: per * harvest,
+    makesPerHour: per,
+    costPerHour: (per * c.costAs) / 16,
+    incomePerHour: r.sellAs ? (per * (r.sellAs - c.costAs)) / 16 : null,
+    // With the proposed demand cap: Titus pays the listed price for the first DEMAND of a good in any hour, 1 as after.
+    cappedIncomePerHour: r.sellAs ? (Math.min(per, DEMAND) * r.sellAs + Math.max(0, per - DEMAND) - per * c.costAs) / 16 : null,
+  }
+}
+export const DEMAND = 20
+const EXCLUDE = new Set(['shortcut', 'feud', 'seals']) // finite or incidental: never a training method
+// Best training method for a skill at level L. opts.proposed: include the proposed (not yet built) methods.
+export function bestMethod(m, skill, L, { proposed = true } = {}) {
+  let best = { xpPerHour: 0, method: 'none' }
+  const take = (xpPerHour, method) => xpPerHour > best.xpPerHour && (best = { xpPerHour, method })
+  if (CRAFTS.includes(skill)) for (const r of m.recipes) if (r.skill === skill && r.level <= L) take(craftRate(m, r.key).xpPerHour, r.key)
+  if (skill === 'Harvest') for (const n of Object.values(m.nodes)) if (n.level <= L) take((3600 * EFF * n.xp) / gatherSeconds(n.seconds, L), n.key)
+  for (const t of m.methods)
+    if (t.skill === skill && t.level <= L && !EXCLUDE.has(t.key) && (proposed || t.status !== 'proposed'))
+      take(t.key === 'running' ? 720 : (3600 * EFF * (t.xp + t.perLevel * (L - t.level))) / t.seconds, t.key)
+  return best
+}
+// Today's best rate (the gathering loop and crafting loop as the code pays now), for the before/after table.
+export function todayRate(m, skill, L) {
+  if (skill === 'Harvest') return (3600 * EFF * TODAY.gatherXp) / TODAY.gather(L)
+  if (skill === 'Pietas') return (3600 * EFF * 30) / (1.5 + TODAY.craft + TODAY.gather(L) * 1.5) // lamp loop: gather 3 goods, fire, offer
+  if (skill === 'Athletics') return 720
+  if (!CRAFTS.includes(skill)) return null
+  let best = 0
+  for (const r of m.recipes)
+    if (r.skill === skill && r.status === 'existing' && r.oldLevel <= L) {
+      const c = makeChain(m, r.key, { full: true })
+      const makes = Object.values(c.xp).length // crafts in the chain (rough: one per skill touched)
+      let s = TODAY.craft * Math.max(1, makes)
+      for (const [g, n] of Object.entries(c.gathered)) s += (n / 2) * TODAY.gather(L)
+      best = Math.max(best, (3600 * EFF * TODAY.craftXp(r.oldLevel)) / s)
+    }
+  return best
+}
+// Mean best XP/h over a band of levels [a, b).
+export function bandRate(m, skill, a, b, opts) {
+  let s = 0
+  for (let L = a; L < b; L++) s += bestMethod(m, skill, L, opts).xpPerHour
+  return s / (b - a)
+}
+// Hours of best-method training from xp to target at `share` of the best rate; rates(L) overrides the method.
+export function m2TrainHours(m, skill, xp, target, share = 1, { rates = null, proposed = true } = {}) {
+  let h = 0
+  while (xp < target) {
+    const L = levelOf(xp),
+      next = Math.min(target, L >= CAP ? target : TOTAL[L + 1])
+    const r = (rates?.(L) ?? bestMethod(m, skill, L, { proposed }).xpPerHour) * share
+    if (!(r > 0)) return Infinity
+    h += (next - xp) / r
+    xp = next
+  }
+  return h
+}
+
+// Hours and imports (denarii) to take a skill from level `from` to `to` with the best method at each level.
+export function ladderCost(m, skill, from = 1, to = 20) {
+  let hours = 0,
+    denarii = 0
+  for (let L = from; L < to; L++) {
+    const b = bestMethod(m, skill, L)
+    const h = (TOTAL[L + 1] - TOTAL[L]) / b.xpPerHour
+    hours += h
+    if (m.byKey[b.method]) denarii += craftRate(m, b.method).costPerHour * h
+  }
+  return { skill, hours, denarii }
+}
+
+// Brawling from the real rivals (field.js numbers, kit.js drops, the 30 s rest), from the end-of-M1 state: XP/h
+// at each level from where he stands to `to`. Wears the best of what drops (no purchases).
+export async function rivalLadder(data = loadData(), { side = 'typical', to = 22, seed = 11 } = {}) {
+  const G = await loadGame()
+  const sl = await simulateSlice(data, side)
+  const s = structuredClone(sl.state)
+  const random = rng(seed)
+  const tally = { kills: 0, losses: 0, jobs: 0, witnesses: 0, feudStops: 0, gold: 0, waited: 0, fightSeconds: 0 }
+  const rates = {}
+  let minutes = 0
+  while (levelOf(s.xp.Brawling) < to && minutes < 2000) {
+    const L = levelOf(s.xp.Brawling),
+      x0 = s.xp.Brawling
+    sidePlay(G, s, 'rivals', 2, random, tally)
+    minutes += 2
+    const per = ((s.xp.Brawling - x0) / 2) * 60
+    rates[L] = rates[L] ? (rates[L] + per) / 2 : per
+  }
+  return { rates, minutes, gold: tally.gold, kills: tally.kills, losses: tally.losses, goldPerHour: (tally.gold / minutes) * 60, kit: Object.fromEntries(['weapon', 'armour', 'head', 'shield', 'hands', 'cape', 'legs', 'feet'].map((k) => [k, s.kit[k] || ''])) }
+}
+
+// The M2 path from the end of M1. Story content in M2 (story-date order): Ink and Wax 1.4-1.8, The Hearth 3.1-3.2,
+// The Muster Line (needed by 1.7), the grain story and the twelve Feud chapters (Act I, open after the slice).
+export const M2_PATH = ['3.1', 'F1', '6.1', 'G', 'F2', 'F3', '1.4', 'F4', 'F5', '1.5', 'F6', '3.2', 'F7', 'F8', 'F9', 'F10', '1.6', 'F11', 'F12', '1.7', '1.8']
+// If the two proposed training methods (copy desk, auctions) are not built, these gates replace the spec's.
+export const FALLBACK_GATES = { '1.6': { Scribing: 16 }, '1.7': { Scribing: 22, Streetwise: 24 } }
+export const M2_SERIES = ['1.4', '1.5', '1.6', '1.7', '1.8', '3.1', '3.2', '6.1']
+// rate: share of the best training rate; side: minutes of side play per quest minute (half rivals, half odd jobs
+// and street events); run: share of quest and side minutes spent running (Athletics trickle, 12 XP/min at most).
+export const M2_PROFILES = {
+  efficient: { rate: 1, pace: (q) => q.minLow, side: 0, run: 0.5 },
+  typical: { rate: 0.8, pace: (q) => q.minTypical, side: 0.15, run: 0.4 },
+  low: { rate: 0.6, pace: (q) => q.minTypical * 1.2, side: 0.1, run: 0.3 },
+}
+// The Eight Addresses (F3 story flow, not in quests.csv): Streetwise 5 x 40 + 200, about 20 minutes.
+const EIGHT = { xp: { Streetwise: 400 }, minutes: 20 }
+export async function simulateM2(data = loadData(), m = loadM2(), profileName = 'typical', opts = {}) {
+  const { feud = true, feudAwards = true, proposed = true, brawl = null, gates = {}, start = 'typical' } = opts
+  const prof = M2_PROFILES[profileName]
+  const sl = await simulateSlice(data, start)
+  const xp = { ...sl.state.xp }
+  for (const k of SKILLS) xp[k] = xp[k] || 0
+  for (const [k, x] of Object.entries(EIGHT.xp)) xp[k] += x
+  const L = (k) => levelOf(xp[k])
+  const rivals = brawl || ((lv) => bandTarget(lv) * 1.2)
+  let gold = sl.state.gold
+  const t = { quest: 0, series: 0, feud: 0, side: 0, train: 0 },
+    trained = {},
+    beats = []
+  const path = M2_PATH.filter((id) => feud || !/^F([2-9]|1\d)$/.test(id))
+  const gateOf = (q) => ({ ...q.reqSkills, ...(gates[q.id] || {}) })
+  // An introduction (spec 7.4: minor 500 XP for a skill at 10, good 2,000 at 25, great 6,000 at 40) goes to the
+  // skill furthest short of a gate still ahead, else the quest's own skill; if no skill is high enough it is held
+  // (a letter of introduction kept until one is) and not counted here.
+  const intro = (q, i) => {
+    const [amount, min] = INTRO[q.intros[i]]
+    const ahead = path.slice(path.indexOf(q.id) + 1).map((id) => gateOf(data.byId[id]))
+    let best = null
+    for (const g of ahead) for (const [k, n] of Object.entries(g)) if (L(k) >= min && xp[k] < xpFor(n) && (!best || xpFor(n) - xp[k] > best[1])) best = [k, xpFor(n) - xp[k]]
+    const k = best?.[0] || Object.keys(q.award).find((s) => L(s) >= min)
+    if (!k) return 'held'
+    xp[k] += amount
+    return k
+  }
+  const side = (minutes) => {
+    if (!minutes) return
+    t.side += minutes
+    xp.Brawling += (rivals(L('Brawling')) * minutes) / 2 / 60
+    for (const [k, share] of [['Streetwise', 0.4], ['Oratory', 0.3], ['Scribing', 0.3]]) xp[k] += (600 * share * minutes) / 2 / 60
+    gold += (60 * minutes) / 60
+    xp.Athletics += 12 * prof.run * minutes
+  }
+  for (const id of path) {
+    const q = data.byId[id]
+    // Train whatever the gates still ask for.
+    const unmet = {}
+    for (const [k, n] of Object.entries(gateOf(q))) {
+      if (xp[k] >= xpFor(n)) continue
+      const h = m2TrainHours(m, k, xp[k], xpFor(n), prof.rate, { proposed, rates: k === 'Brawling' ? rivals : null })
+      unmet[k] = { from: L(k), to: n, hours: h }
+      t.train += h * 60
+      trained[k] = (trained[k] || 0) + h
+      xp[k] = xpFor(n)
+    }
+    const at = { id, levels: Object.fromEntries(SKILLS.map((k) => [k, L(k)])), unmet, minutesIn: Math.round(t.quest + t.side + t.train + sl.minutes + EIGHT.minutes), gold: Math.round(gold) }
+    beats.push(at)
+    const min = prof.pace(q)
+    t.quest += min
+    if (M2_SERIES.includes(id)) t.series += min
+    else t.feud += min
+    for (const [k, x] of Object.entries(q.inquest)) xp[k] += x
+    if (!/^F/.test(id) || feudAwards) for (const [k, x] of Object.entries(q.award)) xp[k] += x
+    at.intro = q.intros.map((_, i) => intro(q, i))
+    xp.Athletics += 12 * prof.run * min
+    gold += q.denarii
+    side(min * prof.side)
+  }
+  const end = Object.fromEntries(SKILLS.map((k) => [k, L(k)]))
+  const total = t.quest + t.side + t.train
+  return { profile: profileName, opts, beats, end, xp, gold: Math.round(gold), minutes: t, trained, total, trainShare: t.train / total, seriesHours: t.series / 60, hours: total / 60, startMinutes: sl.minutes + EIGHT.minutes }
+}
+// Hours of Athletics training (laps, then the Campus course) from the M2 end level to each shortcut.
+export function shortcutHours(m, xpNow, share = 0.8) {
+  return m.shortcuts.map((s) => ({ ...s, hours: m2TrainHours(m, 'Athletics', xpNow, xpFor(s.athletics), share) }))
+}
+// Every crafting/gathering/training skill: best-method XP/h by band, today and proposed.
+export function m2RateTable(m) {
+  const rows = []
+  for (const skill of [...CRAFTS, 'Harvest', 'Athletics', 'Pietas', 'Scribing', 'Oratory', 'Streetwise']) {
+    const row = { skill }
+    for (const [a, b] of [
+      [1, 10],
+      [10, 20],
+      [20, 25],
+    ]) {
+      row[`${a}-${b}`] = Math.round(bandRate(m, skill, a, b))
+      let s = 0,
+        n = 0
+      for (let L = a; L < b; L++) {
+        const r = todayRate(m, skill, L)
+        if (r !== null) (s += r), n++
+      }
+      row[`today ${a}-${b}`] = n ? Math.round(s / n) : null
+    }
+    rows.push(row)
+  }
+  return rows
+}
+export async function m2Report(data = loadData(), m = loadM2()) {
+  const ladder = await rivalLadder(data, { to: 24 })
+  const brawl = (lv) => ladder.rates[lv] ?? ladder.rates[Math.max(...Object.keys(ladder.rates).map(Number))]
+  const runs = {}
+  for (const p of Object.keys(M2_PROFILES)) runs[p] = await simulateM2(data, m, p, { brawl })
+  const variants = {
+    'typical, no copy desk': await simulateM2(data, m, 'typical', { brawl, proposed: false }),
+    'typical, no Feud chapter awards': await simulateM2(data, m, 'typical', { brawl, feudAwards: false }),
+    'typical, skips Feud ch. 2-12': await simulateM2(data, m, 'typical', { brawl, feud: false }),
+    'typical, 1.7 Scribing 26 (option)': await simulateM2(data, m, 'typical', { brawl, gates: { '1.7': { Scribing: 26 } } }),
+    'typical, no new methods, fallback gates (1.6 Scribing 16; 1.7 Scribing 22, Streetwise 24)': await simulateM2(data, m, 'typical', { brawl, proposed: false, gates: FALLBACK_GATES }),
+    'efficient, no new methods, fallback gates': await simulateM2(data, m, 'efficient', { brawl, proposed: false, gates: FALLBACK_GATES }),
+  }
+  const rates = m2RateTable(m)
+  const recipes = m.recipes.map((r) => {
+    const c = craftRate(m, r.key),
+      l = loopRate(m, r.key)
+    return { ...r, xpPerHour: Math.round(c.xpPerHour), costPerHour: Math.round(c.costPerHour), loopXp: Math.round(l.xpPerHour), loopHarvest: Math.round(l.harvestPerHour), income: l.incomePerHour === null ? null : Math.round(l.incomePerHour), capped: l.cappedIncomePerHour === null ? null : Math.round(l.cappedIncomePerHour), chainCostAs: c.chain.costAs }
+  })
+  const shortcuts = Object.fromEntries(Object.entries(runs).map(([p, r]) => [p, shortcutHours(m, r.xp.Athletics, M2_PROFILES[p].rate)]))
+  const ladders = [...CRAFTS, 'Harvest', 'Athletics', 'Pietas', 'Scribing'].map((k) => ladderCost(m, k))
+  return { ladder, runs, variants, rates, recipes, shortcuts, ladders }
+}
+function m2Markdown(r) {
+  const L = []
+  L.push('## Best-method XP/h by band (proposed; today in brackets)\n')
+  L.push('| Skill | 1-10 | 10-20 | 20-25 |')
+  L.push('|---|---|---|---|')
+  for (const x of r.rates) L.push(`| ${x.skill} | ${x['1-10']}${x['today 1-10'] ? ' (' + x['today 1-10'] + ')' : ''} | ${x['10-20']}${x['today 10-20'] ? ' (' + x['today 10-20'] + ')' : ''} | ${x['20-25']} |`)
+  L.push('\n## Level 1 to 20 with the best method (hours at 100%, imports bought)\n')
+  for (const x of r.ladders) L.push(`- ${x.skill}: ${fmt(x.hours)} h, ${fmt(x.denarii, 0)} d of imports`)
+  L.push('\n## Recipes: XP/h with materials to hand, cost of imports per hour, the self-sufficient loop\n')
+  L.push('| Skill | Recipe | Level | Seconds | XP | XP/h | Imports d/h | Loop XP/h (+Harvest) | Loop income d/h (capped) |')
+  L.push('|---|---|---|---|---|---|---|---|---|')
+  for (const x of r.recipes) L.push(`| ${x.skill} | ${x.name} | ${x.level} | ${x.seconds} | ${x.xp} | ${x.xpPerHour} | ${x.costPerHour} | ${x.loopXp} (+${x.loopHarvest}) | ${x.income ?? '-'}${x.capped !== null ? ' (' + x.capped + ')' : ''} |`)
+  L.push('\n## Brawling on the real rivals from the end of M1 (XP/h by level)\n')
+  L.push(Object.entries(r.ladder.rates).map(([k, v]) => `${k}: ${Math.round(v)}`).join(' · ') + ` · ${r.ladder.minutes} min to 24, ${r.ladder.kills} kills, ${r.ladder.losses} losses, ${Math.round(r.ladder.goldPerHour)} d/h`)
+  const run = (name, x) => {
+    L.push(`\n### ${name}: ${fmt(x.hours)} h (quests ${fmt(x.minutes.quest / 60)} h, of which series ${fmt(x.seriesHours)} h; side play ${fmt(x.minutes.side / 60)} h; training ${fmt(x.minutes.train / 60)} h = ${Math.round(x.trainShare * 100)}%)\n`)
+    L.push('Trained: ' + (Object.entries(x.trained).map(([k, h]) => `${k} ${fmt(h * 60, 0)} min`).join(', ') || 'nothing') + ` · gold at the end ${x.gold} d\n`)
+    L.push('| Quest | Min in | Bra | Pie | Ath | Scr | Str | Ora | Har | Coo | Trained before | Intro to |')
+    L.push('|---|---|---|---|---|---|---|---|---|---|---|---|')
+    for (const b of x.beats) {
+      const v = b.levels
+      L.push(`| ${b.id} | ${b.minutesIn} | ${v.Brawling} | ${v.Pietas} | ${v.Athletics} | ${v.Scribing} | ${v.Streetwise} | ${v.Oratory} | ${v.Harvest} | ${v.Cooking} | ${Object.entries(b.unmet).map(([k, u]) => `${k} ${u.from}->${u.to} ${fmt(u.hours * 60, 0)} min`).join(', ') || '-'} | ${b.intro.join(', ') || '-'} |`)
+    }
+    const e = x.end
+    L.push(`| end | | ${e.Brawling} | ${e.Pietas} | ${e.Athletics} | ${e.Scribing} | ${e.Streetwise} | ${e.Oratory} | ${e.Harvest} | ${e.Cooking} | | |`)
+  }
+  L.push('\n## The M2 path')
+  for (const [k, x] of Object.entries(r.runs)) run(k, x)
+  for (const [k, x] of Object.entries(r.variants)) run(k, x)
+  L.push('\n## Shortcuts: hours of Athletics training from the M2 end level\n')
+  L.push('| Shortcut | Athletics | ' + Object.keys(r.shortcuts).join(' | ') + ' |')
+  L.push('|---|---|' + Object.keys(r.shortcuts).map(() => '---').join('|') + '|')
+  const first = Object.values(r.shortcuts)[0]
+  first.forEach((s, i) => L.push(`| ${s.name} | ${s.athletics} | ` + Object.values(r.shortcuts).map((a) => fmt(a[i].hours * 60, 0) + ' min').join(' | ') + ' |'))
+  return L.join('\n')
+}
+
 export function curveCsv() {
   const rows = curveRows()
   return ['level,total_xp,xp_for_level,hours_from_1', ...rows.map((r) => [r.level, r.total_xp, r.xp_for_level, r.hours_from_1.toFixed(2)].join(','))].join('\n') + '\n'
@@ -805,6 +1147,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (process.argv.includes('--curve')) {
     const { writeFileSync } = await import('node:fs')
     writeFileSync(new URL('curve.csv', DIR), curveCsv())
+  }
+  if (process.argv.includes('--m2')) {
+    const r = await m2Report()
+    console.log(process.argv.includes('--json') ? JSON.stringify(r, null, 1) : m2Markdown(r))
+    process.exit(0)
   }
   const r = await report()
   if (process.argv.includes('--json')) {

@@ -1,7 +1,7 @@
 id,name,level,level_spec,protection,obligation,counters,offering_d,source,invented
 jupiter,Vow to Jupiter (minor),5,12,+5% accuracy,Strike first in each exchange,Everything,1,3.3 The Birds Will Not Be Hurried,"level 12 -> 5 (M0: Birds grants Pietas 9; the slice Lemures fight is its first use)"
-mars,Vow to Mars,10,10,-40% Close/Reach damage,Never step back out of the fighting ring,"Melee bosses, gladiators",2,Hearth / Ludus,
-apollo,Vow to Apollo,15,15,-40% Missile damage,Land a missile hit at least every 20 s,"Slingers, archers, Strix",3,Hearth,
+mars,Vow to Mars,10,10,-40% Close/Reach damage,Never step back out of the fighting ring,"Melee bosses, gladiators",2,6.1 The Muster Line (proposed: the altar of Mars on the Campus),
+apollo,Vow to Apollo,15,15,-40% Missile damage,Land a missile hit at least every 20 s,"Slingers, archers, Strix",2,3.2 Mola Salsa (proposed; Hearth),"offering 2 d as vows.js (was 3)"
 vesta,Vow to Vesta,25,25,-50% fire,Keep your lamp lit,"Cacus, the Fire",3,3.8 The Fire That Must Not Fail,
 carna,Vow to Carna,25,25,-50% night and drain effects,Keep the hawthorn token in your hand (no weapon swaps),"Strix, Lemures",3,3.5 The Hawthorn Window,
 neptune,Vow to Neptune,30,30,No slow in water; -50% flood damage,Never stand on dry ground for more than 10 s,"Cloaca raid, the Flood",4,Bread and Water,
