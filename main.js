@@ -57,6 +57,8 @@ import { multiplayer } from './multiplayer.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
+import { questsStage } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
+import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -616,9 +618,7 @@ function feedback(x, y) {
 }
 const bar = (n, max) => '<div class="bar"><i style="width:' + (100 * n) / max + '%"></i></div>'
 function xpbar(xp) {
-  const lv = level(xp),
-    prev = 20 * (lv - 1) ** 2
-  return bar(xp - prev, 20 * lv * lv - prev)
+  return bar(progress(xp).ratio, 1) // M1 hook: the new XP curve (xp.js)
 }
 function direction(t = task(s)) {
   const req = nextSupply(s, t[5] || {})
@@ -828,6 +828,7 @@ function hud() {
   if (extra)
     $('#quest').innerHTML = '<strong>' + extra[0] + '</strong><span>Find ' + extra[1].name + '</span>'
   $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>')
+  m1.hud($('#quest')) // M1 hook: the followed quest's step and the Fasti strip
   guide(active)
   const lesson = lessonFor(s)
   if (lesson) {
@@ -963,6 +964,8 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 // Round 13 legion hook: the drill battle set piece (legion.js, legion-view.js).
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
+// M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
+const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' })
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
@@ -1400,6 +1403,8 @@ function menu(name, auto = false) {
         Object.entries(s.xp)
           .map(([k, xp]) => {
             const { lv, earned, required, left, ratio } = progress(xp)
+            if (!skillOpen(s, k)) // M1 hook: a skill learned in a quest shows greyed
+              return '<button data-act="skill ' + k + '" class="locked"><div>' + icon(k) + k + '<strong>—</strong></div>' + bar(0, 1) + '<small>' + lockedSkills[k].note + '</small></button>'
             return (
               '<button data-act="skill ' +
               k +
@@ -1542,7 +1547,7 @@ function menu(name, auto = false) {
         ) +
         '<hr>'
     }
-    display(name, 'Quest journal', html + journal.completed)
+    display(name, 'Quest journal', m1.journal(html + journal.completed)) // M1 hook: Commentarii, series, Papers
   } else if (name === 'Settings') {
     display(
       name,
@@ -1654,6 +1659,7 @@ function talk(n) {
     )
   }
   person = n
+  if (m1.talk(n)) return // M1 hook: a quest step here runs first
   if (n.id === 'flavia') s.tips |= 2
   const name = n.name,
     id = n.id
@@ -1753,17 +1759,19 @@ function talk(n) {
   } else if (n.type === 'craft') {
     const lv = level(s.xp[n.job])
     html += '<h2>Level ' + lv + '</h2><small>Select an ingredient to go to its source.</small>'
-    for (const [k, [required, cost]] of Object.entries(recipes[n.job])) {
+    // M1 hook: the Metalwork placeholder is worked at the kiln.
+    for (const [k, [required, cost]] of Object.entries({ ...recipes[n.job], ...(n.job === 'Pottery' ? recipes.Metalwork : {}) })) {
+      const kl = level(s.xp[jobFor(k)])
       html +=
         row(
           k,
-          items[k][0],
+          items[k][0] + (jobFor(k) === n.job ? '' : ' · ' + jobFor(k)),
           list(cost),
           btn(
-            lv < required ? 'Level ' + required : 'Make',
+            kl < required ? 'Level ' + required : 'Make',
             'craft ' + k,
             true,
-            lv >= required && has(s, cost),
+            kl >= required && has(s, cost),
           ),
         ) + actions(needs(cost))
     }
@@ -2059,6 +2067,7 @@ function act(value) {
   }
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
+  if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
     if (s.parked) {
@@ -2075,7 +2084,7 @@ function act(value) {
   if (a === 'follow' || a === 'walk') {
     if (a === 'follow') teach('track')
     delete s.focus
-    if (k.startsWith('story') || k === 'bath' || k.startsWith('job') || k === 'legion') s.focus = k
+    if (k.startsWith('story') || k === 'bath' || k.startsWith('job') || k === 'legion' || k.startsWith('q:')) s.focus = k // M1 hook: q:<id>
     else {
       s.track = k
       if (s.errand) {
@@ -2120,6 +2129,9 @@ function act(value) {
               Weaving: go('loom'),
               Brawling: btn('Find rivals', 'danger'),
               Oratory: go('board'),
+              Missile: go('ludus'), // M1 hook: the new skills
+              Metalwork: go('kiln'),
+              Athletics: go('ludus'),
             }[k] || btn('Journal', 'journal')),
         ),
     )
@@ -2292,6 +2304,7 @@ function act(value) {
     hud()
     return menu('Journal')
   }
+  if (a === 'advance' && !lessonFor(s) && m1.advance()) return // M1 hook: Go walks to the quest step
   if (a === 'advance' && trackedExtra(s))
     return travel(s.focus === 'bath' ? currentGoal() : trackedExtra(s)[1])
   if (a === 'advance' && s.errand) return travel(destination(s))
@@ -3069,6 +3082,7 @@ function loop(t) {
       }
     }
     if (!path.length && pending) arrive()
+    m1.frame(dt, steering ? steerRun : s.running) // M1 hook: Athletics XP and reach steps
     if (duel.active()) duel.update(dt, path.length)
     patrol.update(dt)
     if (work) {
@@ -3078,7 +3092,7 @@ function loop(t) {
         const n = work
         stop()
         change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
-        if (n.type === 'gather' || has(s, recipes[n.job][n.key][1])) {
+        if (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1])) { // M1 hook: Metalwork at the kiln
           repeat = n
           $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + items[n.key][0]
           $('#repeat').hidden = false

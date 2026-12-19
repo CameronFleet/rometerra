@@ -1,0 +1,203 @@
+{
+ "version": 2,
+ "ground": [
+  {
+   "x": 10,
+   "z": 6,
+   "k": "hide",
+   "n": 1,
+   "id": 1,
+   "at": 19234
+  },
+  {
+   "x": 10,
+   "z": 6,
+   "k": "coin",
+   "n": 1,
+   "id": 2,
+   "at": 19234
+  }
+ ],
+ "serial": 2,
+ "errand": "porter",
+ "rests": {},
+ "posts": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "bank": {
+  "clay": 14,
+  "fish": 6,
+  "lamp": 3,
+  "vase": 1,
+  "tonic": 5
+ },
+ "survey": [
+  "northbenches",
+  "northturn",
+  "northmuster",
+  "northtargets",
+  "northquirinal",
+  "northviminal",
+  "northorchards",
+  "southmarket",
+  "southceres"
+ ],
+ "atlas": 8,
+ "masonry": 2,
+ "helped": 0,
+ "asses": 15,
+ "played": 19234,
+ "tips": 0,
+ "size": "M",
+ "motion": "auto",
+ "volume": 65,
+ "cityScale": 5,
+ "bath": {
+  "step": 0,
+  "inside": false,
+  "x": 0,
+  "z": 1
+ },
+ "heard": [
+  "praetor",
+  "eques",
+  "porter",
+  "fuller",
+  "vendor",
+  "vestal",
+  "priest",
+  "soldier",
+  "veteran",
+  "arena",
+  "runner"
+ ],
+ "watch": {
+  "index": 50,
+  "turns": 670,
+  "trust": 3,
+  "decisions": [
+   1,
+   0,
+   0,
+   1,
+   1,
+   0
+  ],
+  "board": null
+ },
+ "x": 10,
+ "z": 6,
+ "gold": 1800,
+ "bag": {
+  "tonic": 3,
+  "olives": 1,
+  "bread": 4,
+  "stew": 4,
+  "glandes": 30,
+  "salve": 2,
+  "oil": 2
+ },
+ "xp": {
+  "Brawling": 9865,
+  "Streetwise": 6277,
+  "Scribing": 3501,
+  "Weaving": 1683,
+  "Medicine": 2420,
+  "Harvest": 5391,
+  "Cooking": 3008,
+  "Pottery": 4258,
+  "Oratory": 4874
+ },
+ "gear": [
+  "sandals",
+  "wraps",
+  "basket"
+ ],
+ "kit": {
+  "owned": [
+   "linen",
+   "tunic",
+   "cingulum",
+   "pilum",
+   "gloves",
+   "vest",
+   "indigo",
+   "galea",
+   "mail",
+   "gladius",
+   "scutum",
+   "greaves",
+   "boots",
+   "guards",
+   "signet",
+   "sagum",
+   "hasta",
+   "trident",
+   "imperial",
+   "sling",
+   "phalerae"
+  ],
+  "weapon": "gladius",
+  "armour": "mail",
+  "fallen": {},
+  "wins": 0,
+  "head": "galea",
+  "shield": "scutum",
+  "legs": "greaves",
+  "feet": "boots",
+  "hands": "guards",
+  "ring": "signet",
+  "cape": "sagum"
+ },
+ "running": true,
+ "pin": "",
+ "meal": 0,
+ "laurel": 0,
+ "step": 7,
+ "choice": "rufus",
+ "side": {
+  "nia": 0,
+  "rufus": 0
+ },
+ "orders": 0,
+ "track": "watch",
+ "sound": true,
+ "graduate": true,
+ "tales": [
+  1,
+  3,
+  1
+ ],
+ "focus": "story2",
+ "legion": {
+  "runs": 1,
+  "wins": 1,
+  "best": 0,
+  "at": {
+   "beat": 2,
+   "ordo": 64,
+   "marks": [
+    3,
+    2
+   ]
+  }
+ },
+ "viae": [
+  "via-sacra",
+  "via-flaminia-urbs",
+  "via-flaminia",
+  "argiletum",
+  "vicus-tuscus",
+  "vicus-iugarius",
+  "subura",
+  "clivus-suburanus"
+ ],
+ "mapZoom": 1.1,
+ "radar": 180,
+ "test": true,
+ "testSince": 1765000000000
+}

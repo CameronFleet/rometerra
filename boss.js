@@ -4,7 +4,7 @@ import { arena, bounty, cacus, localCacus } from './boss-data.js'
 import { inShape, KINDS } from './foes.js'
 import { equipment } from './kit.js'
 import { distance } from './world.js'
-import { fighter, strike } from './brawl.js'
+import { fighter, strike, hitSkill } from './brawl.js'
 import { elevation } from './geography.js'
 
 // Build on first sight. The floor of the clearing is flat. Positive angles run
@@ -228,7 +228,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
       if (id === foe?.id) {
         const mine = from === link().me.id
         if (mine) {
-          s.xp.Brawling += dmg * 2
+          s.xp[hitSkill(s)] += dmg * 2
           save()
           hud()
         }

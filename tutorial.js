@@ -21,8 +21,12 @@ export function movieAfter(key) {
   return i < 6 ? lessons[i + 1][2] : lessons[i][2]
 }
 export const lessonFor = (s) => lessons[s.intro]
-export function newJourney() {
-  return { ...fresh(), track: 'main', intro: 0 }
+// M1: a new journey begins with the M1 opening (5 January): the grain story and
+// The Feud stay closed until the opening quests unlock 'grain' and 'feud'
+// (gates.js), so the strip follows the public contracts meanwhile.
+// newJourney({ legacy: true }) starts the pre-M1 way (grain story first) for tests.
+export function newJourney({ legacy = false } = {}) {
+  return legacy ? { ...fresh(), track: 'main', intro: 0 } : { ...fresh(), track: 'orders', intro: 0, opening: true }
 }
 export function restart(page, action) {
   return page === 'new' && action === 'erase' ? newJourney() : null

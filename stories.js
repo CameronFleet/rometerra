@@ -1,6 +1,8 @@
 import { facts } from './facts.js'
 import { jobs } from './jobs.js'
-import { story, task } from './game.js'
+import { story, task, isOpen } from './game.js'
+import { current, stepPlace } from './quests.js' // M1
+import { quests } from './quests/index.js' // M1
 import { mission } from './chronicle.js'
 import { sites } from './world.js'
 import { questName, legionDone, nextStep, beats, contact } from './legion.js'
@@ -108,6 +110,12 @@ export function trackedExtra(s) {
   if (row) return [tales[i][0], sites[row[0]]]
   if (s.focus === 'bath' && s.bath.step < 4) return ['The double toll', sites.baths]
   if (s.focus === 'legion' && !legionDone(s)) return [questName, sites[contact]] // Round 13 legion
+  // M1: a followed quest whose step happens at a world site.
+  if (s.focus?.startsWith('q:')) {
+    const q = quests[s.focus.slice(2)],
+      at = stepPlace(current(s, q?.id))
+    if (q && sites[at]) return [q.name, sites[at]]
+  }
   if (s.focus?.startsWith('job') && jobs[s.focus.slice(3)])
     return [jobs[s.focus.slice(3)][0], sites[s.focus.slice(3)]]
 }
@@ -658,6 +666,8 @@ export function journal(s) {
   const active = [],
     done = []
   for (const key of ['main', 'watch', 'nia', 'rufus', 'orders']) {
+    // M1: the grain story and The Feud are hidden until the opening quests open them.
+    if ((key === 'main' && !isOpen(s, 'grain')) || (key === 'watch' && !isOpen(s, 'feud'))) continue
     const t = task(s, key),
       past = []
     if (key === 'main') past.push(...story.slice(0, s.step).map((x) => x[2]))

@@ -1,0 +1,198 @@
+// M1: the quest engine (spec §6.1, §7.4). Pure and data-driven: a quest is a
+// record of steps; the runner (quests-view.js) shows a step and reports its
+// result back here with advance(). Quest data lives in quests/*.js and is
+// registered in quests/index.js. State lives in the save:
+//   s.quests[id] = { at: stepIndex, done?: true, flags?: { [stepId]: choice } }
+//   s.flags (global story flags), s.unlocks, s.papers, s.rep, s.dignitas, s.calendar
+// See docs/QUESTS.md for the schema.
+import { items } from './game.js'
+import { equipment } from './kit.js'
+import { level } from './xp.js'
+import { isOpen, unlock } from './gates.js'
+import { dateLabel } from './calendar.js'
+import { quests as registry, series as seriesInfo } from './quests/index.js'
+export { dateLabel, romanDate, englishDate, day } from './calendar.js'
+export const tiers = ['Tiro', 'Miles', 'Optio', 'Centurio', 'Legatus']
+// Fixed quest XP (total over all skills) per tier, and the Dignitas each is worth.
+export const tierXp = {
+  Tiro: [300, 600],
+  Miles: [1000, 2500],
+  Optio: [3000, 6000],
+  Centurio: [8000, 15000],
+  Legatus: [20000, 40000],
+}
+// Prologue and interludes use tier 'none': no XP band, no Dignitas (M0 model).
+export const tierDignitas = { none: 0, Tiro: 1, Miles: 2, Optio: 3, Centurio: 4, Legatus: 5 }
+export const stepTypes = ['talk', 'reach', 'item', 'minigame', 'boss', 'choose', 'card', 'scene']
+const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
+// Lines may carry a history tag, '[H:key] text' (key in FACTS.md); shown without it.
+export const plainLine = (line) => String(line).replace(/^\[H(:[\w-]+)?\]\s*/, '')
+export const quest = (id, reg = registry) => reg[id]
+export const state = (s, id) => s.quests?.[id]
+export const done = (s, id) => !!s.quests?.[id]?.done
+export const started = (s, id) => !!s.quests?.[id] && !s.quests[id].done
+// Story-gate keys a quest needs open (gates.js) as well as the other requirements.
+export function missing(s, q, reg = registry) {
+  const r = q.requires || {},
+    out = []
+  for (const id of r.quests || [])
+    if (!done(s, id)) out.push({ kind: 'quest', id, text: 'Finish ' + (reg[id]?.name || id) })
+  for (const [k, lv] of Object.entries(r.skills || {}))
+    if (level(s.xp?.[k] || 0) < lv) out.push({ kind: 'skill', id: k, need: lv, text: k + ' ' + lv })
+  if (r.dignitas && dignitas(s) < r.dignitas)
+    out.push({ kind: 'dignitas', need: r.dignitas, text: 'Dignitas ' + r.dignitas })
+  if (r.date && (s.calendar || 1) < r.date)
+    out.push({ kind: 'date', need: r.date, text: 'From ' + dateLabel(r.date).english })
+  for (const k of r.open || []) if (!isOpen(s, k)) out.push({ kind: 'open', id: k, text: 'Not yet open' })
+  return out
+}
+// Quests that can be started now (not started, not done, requirements met).
+export const available = (s, reg = registry) =>
+  Object.values(reg).filter((q) => !state(s, q.id) && !missing(s, q, reg).length)
+export function start(s, id, reg = registry) {
+  const q = reg[id]
+  if (!q || state(s, id) || missing(s, q, reg).length) return false
+  ;(s.quests ??= {})[id] = { at: 0 }
+  return true
+}
+// The step the player is on, or null (not started or finished).
+export function current(s, id, reg = registry) {
+  const st = state(s, id),
+    q = reg[id]
+  if (!q || !st || st.done) return null
+  return q.steps[st.at] || null
+}
+export function flag(s, key, value = true) {
+  s.flags ??= {}
+  if (value === undefined || value === null || value === false) delete s.flags[key]
+  else s.flags[key] = value
+  return value
+}
+export const getFlag = (s, key) => s.flags?.[key]
+const addRep = (s, rep = {}) => {
+  s.rep ??= {}
+  for (const [k, n] of Object.entries(rep)) s.rep[k] = Math.max(0, Math.min(100, (s.rep[k] ?? 50) + n))
+}
+const hasItems = (s, need = {}) => Object.entries(need).every(([k, n]) => (s.bag?.[k] || 0) >= n)
+// Has the step's condition been met by this result? Steps the runner simply shows
+// (talk, card, scene, reach) pass with any result.
+export function satisfied(s, step, result = {}) {
+  switch (step.type) {
+    case 'item':
+      return hasItems(s, step.need)
+    case 'minigame':
+    case 'boss':
+      return result.status === 'won' || result.won === true
+    case 'choose':
+      return !!step.options?.some((o) => o.id === result.choice)
+    default:
+      return true
+  }
+}
+// Report a step's result. Returns { ok, done, step, next, rewards? }.
+export function advance(s, id, result = {}, reg = registry) {
+  if (!state(s, id) && !start(s, id, reg)) return { ok: false }
+  const step = current(s, id, reg)
+  if (!step || !satisfied(s, step, result)) return { ok: false, step }
+  const st = s.quests[id]
+  if (step.type === 'item' && step.consume !== false)
+    for (const [k, n] of Object.entries(step.need || {})) {
+      s.bag[k] -= n
+      if (!s.bag[k]) delete s.bag[k]
+    }
+  if (step.type === 'choose') {
+    const o = step.options.find((x) => x.id === result.choice)
+    ;(st.flags ??= {})[step.id] = o.id
+    for (const [k, v] of Object.entries(o.flags || {})) flag(s, k, v)
+    addRep(s, o.rep)
+  }
+  for (const [k, v] of Object.entries(step.flags || {})) flag(s, k, v)
+  st.at++
+  if (st.at >= reg[id].steps.length) return { ok: true, done: true, step, rewards: complete(s, id, reg) }
+  return { ok: true, done: false, step, next: reg[id].steps[st.at] }
+}
+// Finish a quest and pay its rewards. The calendar moves only at a milestone
+// (rewards.calendar or quest.milestone) and never for a recollection.
+export function complete(s, id, reg = registry) {
+  const q = reg[id]
+  if (!q || done(s, id)) return null
+  const st = ((s.quests ??= {})[id] ??= { at: 0 })
+  st.at = q.steps.length
+  st.done = true
+  const r = q.rewards || {}
+  const out = { xp: {}, gold: 0, items: {}, kit: [], papers: [], unlocks: [], close: q.close, hook: q.hook }
+  for (const k of r.unlocks || []) if (unlock(s, k)) out.unlocks.push(k)
+  for (const [k, n] of Object.entries(r.xp || {}))
+    if (Object.hasOwn(s.xp, k)) {
+      s.xp[k] += n
+      out.xp[k] = n
+    }
+  for (const p of r.papers || [])
+    if (!(s.papers ??= []).includes(p)) {
+      s.papers.push(p)
+      out.papers.push(p)
+    }
+  addRep(s, r.rep)
+  const dig = r.dignitas ?? tierDignitas[q.tier] ?? 0
+  s.dignitas = (s.dignitas || 0) + dig
+  out.dignitas = dig
+  for (const [k, n] of Object.entries(r.items || {}))
+    if (items[k]) {
+      s.bag[k] = (s.bag[k] || 0) + n
+      out.items[k] = n
+    }
+  for (const k of r.kit || [])
+    if (equipment[k] && !s.kit.owned.includes(k)) {
+      s.kit.owned.push(k)
+      out.kit.push(k)
+    }
+  if (r.gold) {
+    s.gold += r.gold
+    out.gold = r.gold
+  }
+  for (const [k, v] of Object.entries(r.flags || {})) flag(s, k, v)
+  const milestone = r.calendar ?? q.milestone
+  if (milestone && !q.recollection) s.calendar = Math.max(s.calendar || 1, milestone)
+  if (s.focus === 'q:' + id) delete s.focus
+  return out
+}
+// Legacy Act I progress counts towards Dignitas: the grain story is a Tiro quest
+// and each finished Feud chapter is worth 1 (spec §6.1, Act I = 13).
+export const legacyDignitas = (s) => (s.choice ? 1 : 0) + Math.floor((s.watch?.index || 0) / 8)
+export const dignitas = (s) => (s.dignitas || 0) + legacyDignitas(s)
+// How many other quests list this one as a requirement (for the recommended order).
+const opens = (id, reg) => Object.values(reg).filter((q) => q.requires?.quests?.includes(id)).length
+// The "next best quest": one in progress first, else the earliest available by
+// story date, preferring story quests over recollections, lower tiers, and quests
+// that open the most others.
+export function nextBest(s, reg = registry) {
+  const order = (a, b) =>
+    Number(!!a.recollection) - Number(!!b.recollection) ||
+    (a.date || 0) - (b.date || 0) ||
+    tiers.indexOf(a.tier) - tiers.indexOf(b.tier) ||
+    opens(b.id, reg) - opens(a.id, reg) ||
+    a.id.localeCompare(b.id)
+  const going = Object.values(reg).filter((q) => started(s, q.id)).sort(order)
+  return going[0] || available(s, reg).sort(order)[0] || null
+}
+// Finished quests as Commentarii pages, in story order (recollections by their own date).
+export const commentarii = (s, reg = registry) =>
+  Object.values(reg)
+    .filter((q) => done(s, q.id) && q.close)
+    .sort((a, b) => (a.date || 0) - (b.date || 0))
+    .map((q) => ({ id: q.id, name: q.name, date: q.date, recollection: !!q.recollection, text: plainLine(q.close) }))
+// Quests grouped by series for the Journal: [{ id, name, quests: [{ q, status, missing }] }].
+export function bySeries(s, reg = registry) {
+  const groups = {}
+  for (const q of Object.values(reg)) {
+    const g = (groups[q.series] ??= { id: q.series, name: seriesInfo[q.series]?.name || q.series, order: seriesInfo[q.series]?.order ?? 99, quests: [] })
+    const miss = missing(s, q, reg)
+    g.quests.push({ q, status: done(s, q.id) ? 'done' : started(s, q.id) ? 'active' : miss.length ? 'locked' : 'open', missing: miss })
+  }
+  return Object.values(groups)
+    .sort((a, b) => a.order - b.order)
+    .map((g) => ({ ...g, quests: g.quests.sort((a, b) => (a.q.date || 0) - (b.q.date || 0)) }))
+}
+// Where a step happens: a site/place id or coordinates (for the Go arrow).
+export const stepPlace = (step) => step?.at || step?.npc || step?.site || null
+export const isPlain = plain

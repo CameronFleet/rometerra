@@ -1,6 +1,7 @@
 // Round 13: draws a street mini-game into the context panel and feeds it
 // pointer and keyboard input. The rules live in minigames.js.
 import { tick, input, info, reading, balance, canBlock, N, W, PEN, weights } from './minigames.js'
+import { minigames as registered } from './registry.js' // M1: mini-games registered by later packages
 
 const gold = '#e9b44c',
   ivory = '#f4ead2',
@@ -59,6 +60,7 @@ function regions(st, w, h) {
 // down(st, region, x, y, w, h, pointerId), move(st, x, y, w, h), up(st, pointerId),
 // key(st, key, isDown, repeat) }. Without it, the street events play as before.
 export function play(st, { mount, sound = () => {}, onEnd, engine: E = null }) {
+  if (!E && registered[st.id]) return playRegistered(st, registered[st.id], { mount, sound, onEnd }) // M1: registry.js games
   const still = () => document.body.classList.contains('still')
   const scale = () => ({ S: 0.9, L: 1.18 })[document.body.dataset.size] || 1
   const meta = (E ? E.info : info)[st.id]
@@ -279,6 +281,102 @@ export function play(st, { mount, sound = () => {}, onEnd, engine: E = null }) {
   canvas.addEventListener('pointerup', up)
   canvas.addEventListener('pointercancel', up)
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+  addEventListener('keydown', key, true)
+  addEventListener('keyup', key, true)
+  function stop() {
+    cancelAnimationFrame(raf)
+    removeEventListener('keydown', key, true)
+    removeEventListener('keyup', key, true)
+  }
+  size()
+  raf = requestAnimationFrame(frame)
+  return stop
+}
+
+// M1: a generic host for mini-games registered with registry.js (W4's games).
+// The game supplies tick/input/draw and, optionally, pointer(st, kind, x, y, w, h)
+// with kind 'down' | 'move' | 'up', key(st, key, down) and height (h ÷ w).
+function playRegistered(st, g, { mount, sound, onEnd }) {
+  const meta = g.info
+  const touch = matchMedia('(pointer: coarse)').matches
+  mount.innerHTML =
+    '<div class="mgHud"><b class="mgScore"></b><span class="mgTimer"><i></i></span><b class="mgClock"></b></div>' +
+    '<canvas class="mgCanvas" aria-label="' + meta.goal + '"></canvas><p class="mgNote" aria-live="polite">' +
+    (touch ? meta.touch : meta.keys) + '</p>'
+  const canvas = mount.querySelector('canvas'),
+    ctx = canvas.getContext('2d')
+  const $score = mount.querySelector('.mgScore'),
+    $bar = mount.querySelector('.mgTimer i'),
+    $clock = mount.querySelector('.mgClock')
+  let w = 0,
+    h = 0,
+    raf = 0,
+    last = performance.now(),
+    ended = false,
+    score = st.score
+  canvas.mg = st
+  const gone = () => !canvas.isConnected || !!canvas.closest('[hidden]')
+  const scale = () => ({ S: 0.9, L: 1.18 })[document.body.dataset.size] || 1
+  const font = (px, bold = true) => (bold ? '600 ' : '') + Math.round(px * scale()) + 'px Cinzel, Georgia, serif'
+  function size() {
+    const cw = Math.max(240, mount.clientWidth || 320)
+    const ch = Math.round(Math.min(cw * (g.height || 0.66), innerHeight * 0.4, 320))
+    if (cw === w && ch === h) return
+    w = cw
+    h = ch
+    const dpr = Math.min(2, devicePixelRatio || 1)
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
+    canvas.style.height = h + 'px'
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+  function frame(now) {
+    if (gone()) return stop()
+    const dt = Math.min(0.05, (now - last) / 1000)
+    last = now
+    g.tick(st, dt)
+    if (st.score > score) sound([440 + 60 * st.score])
+    score = st.score
+    size()
+    ctx.clearRect(0, 0, w, h)
+    g.draw?.(ctx, st, w, h, { still: document.body.classList.contains('still'), font, now })
+    const left = Math.max(0, st.time ?? 0)
+    if (st.limit) $bar.style.width = (100 * left) / st.limit + '%'
+    $clock.textContent = st.limit ? Math.ceil(left) + ' s' : ''
+    $score.textContent = (st.score ?? 0) + '/' + (st.need ?? '?')
+    if (st.status !== 'play' && !ended) {
+      ended = true
+      setTimeout(() => !gone() && onEnd(st.status, st), 650)
+    }
+    raf = requestAnimationFrame(frame)
+  }
+  const local = (e) => {
+    const b = canvas.getBoundingClientRect(),
+      k = b.width ? w / b.width : 1
+    return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]
+  }
+  const pointer = (kind) => (e) => {
+    if (st.status !== 'play' || !g.pointer) return
+    if (kind === 'down') {
+      e.preventDefault()
+      try {
+        canvas.setPointerCapture(e.pointerId)
+      } catch {}
+    }
+    g.pointer(st, kind, ...local(e), w, h)
+  }
+  function key(e) {
+    if (gone()) return stop()
+    const k = e.key.toLowerCase()
+    if (k === 'escape' || e.metaKey || e.ctrlKey || e.altKey || !g.key) return
+    if (e.target?.closest?.('input, textarea, [contenteditable]')) return
+    e.stopImmediatePropagation()
+    e.preventDefault()
+    if (st.status === 'play' && !e.repeat) g.key(st, k, e.type === 'keydown')
+  }
+  canvas.addEventListener('pointerdown', pointer('down'))
+  canvas.addEventListener('pointermove', pointer('move'))
+  canvas.addEventListener('pointerup', pointer('up'))
   addEventListener('keydown', key, true)
   addEventListener('keyup', key, true)
   function stop() {

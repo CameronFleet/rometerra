@@ -1,0 +1,190 @@
+/* M1: quests, Commentarii, Papers, the Fasti strip and locked skills. */
+#fasti {
+  position: fixed;
+  top: calc(var(--top) + 90px);
+  left: 19px;
+  z-index: 3;
+  padding: 2px 9px 3px;
+  border-radius: 9px;
+  background: #1e1918c4;
+  border: 1px solid #ffd39633;
+  font: 10.5px/13px var(--title);
+  color: #ffe9c9;
+  pointer-events: none;
+  max-width: 176px;
+}
+#fasti b {
+  display: block;
+  font: 600 11px/14px Cinzel, Georgia, serif;
+  color: var(--gold);
+  letter-spacing: 0.2px;
+}
+#fasti span {
+  opacity: 0.8;
+}
+#fasti.recollection {
+  opacity: 0.55;
+}
+#fasti.recollection span::after {
+  content: ' · recollection';
+}
+#fasti[hidden],
+body.opening #fasti,
+body.flying #fasti,
+.inside #fasti {
+  display: none;
+}
+.duel #fasti {
+  top: calc(var(--top) + 96px);
+}
+body.desk #fasti {
+  top: calc(var(--top) + 96px * var(--ui, 1));
+  font-size: calc(11px * var(--ui, 1));
+}
+#questCard {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: #0f0c0bcc;
+  padding: 20px;
+}
+#questCard[hidden] {
+  display: none;
+}
+#questCard article {
+  width: min(360px, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 18px 18px 14px;
+  border-radius: 18px;
+  background: #f1e4c8;
+  color: #2b1e17;
+  box-shadow: 0 10px 40px #0008;
+  font: 16px/1.5 Georgia, serif;
+}
+#questCard header {
+  border-bottom: 1px solid #7a5a3a55;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+#questCard header b {
+  display: block;
+  font: 600 15px Cinzel, Georgia, serif;
+  color: #7b3a20;
+}
+#questCard header small {
+  color: #6a5040;
+}
+#questCard h2 {
+  margin: 4px 0 6px;
+  font: 600 17px Cinzel, Georgia, serif;
+}
+#questCard.page p {
+  font-style: italic;
+}
+#questCard button {
+  width: 100%;
+  margin-top: 8px;
+}
+.jTabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 10px;
+  overflow-x: auto;
+}
+.jTabs button {
+  flex: 1 0 auto;
+  padding: 6px 9px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  background: #ffddb30d;
+  border: 1px solid #ffdcac29;
+  color: #ffecd7;
+}
+.jTabs button.on {
+  background: #ffcf8a33;
+  border-color: #ffd396aa;
+  color: #fff;
+}
+.qRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #ffffff14;
+}
+.qRow > div {
+  flex: 1;
+  min-width: 0;
+}
+.qRow b,
+.qRow small {
+  display: block;
+}
+.qRow small {
+  font-size: 11.5px;
+  color: #ffecd7cc;
+}
+.qRow.locked,
+.qRow.done {
+  opacity: 0.55;
+}
+.nextBest {
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: #ffcf8a1c;
+  border: 1px solid #ffd39655;
+  margin-bottom: 8px;
+}
+.nextBest small {
+  display: block;
+  color: var(--gold);
+}
+.diary {
+  font: italic 15px/1.5 Georgia, serif;
+  color: #fff3e0;
+  border-left: 2px solid #ffd39655;
+  padding: 2px 0 2px 10px;
+  margin: 0 0 12px;
+}
+.diary header b {
+  font: 600 12px Cinzel, Georgia, serif;
+  font-style: normal;
+  color: var(--gold);
+  margin-right: 6px;
+}
+.diary header small {
+  font: 11px var(--title);
+  font-style: normal;
+  opacity: 0.7;
+}
+.diary h3 {
+  margin: 2px 0;
+  font: 600 14px var(--title);
+  font-style: normal;
+}
+.diary.recollection {
+  opacity: 0.7;
+}
+.paper p {
+  font: 15px/1.55 Georgia, serif;
+  background: #f1e4c8;
+  color: #2b1e17;
+  padding: 12px;
+  border-radius: 10px;
+}
+.skills button.locked {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+.gearWarn {
+  display: block;
+  color: #ffb27a;
+  font-size: 11.5px;
+  margin: 4px 0;
+}
+.mood {
+  color: #ffb27a;
+}

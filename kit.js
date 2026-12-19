@@ -29,7 +29,7 @@ export const equipment = {
   signet: { name: 'Carnelian ring', slot: 'ring', hit: 1, cost: 250 },
   galea: { name: 'Crested galea', slot: 'head', defence: 5, cost: 220 },
   cingulum: { name: 'Studded cingulum', slot: 'cape', defence: 2, accuracy: 2, cost: 86 },
-  sling: { name: 'Balearic sling', slot: 'weapon', hit: 1, accuracy: 4, reach: 7, speed: 3, cost: 45 },
+  sling: { name: 'Balearic sling', slot: 'weapon', hit: 1, accuracy: 4, reach: 7, speed: 3, cost: 45, missile: true },
   hasta: {
     name: 'Ash hasta',
     slot: 'weapon',
@@ -40,7 +40,7 @@ export const equipment = {
     block: 3,
     cost: 175,
   },
-  pilum: { name: 'Heavy pilum', slot: 'weapon', hit: 6, accuracy: 8, reach: 5, speed: 4, cost: 285 },
+  pilum: { name: 'Heavy pilum', slot: 'weapon', hit: 6, accuracy: 8, reach: 5, speed: 4, cost: 285, missile: true },
   pugio: {
     name: 'Iron pugio',
     slot: 'weapon',
@@ -75,6 +75,10 @@ export const equipment = {
   lemhood: { name: 'Hood of the Lemures', slot: 'head', defence: 3, accuracy: 1, set: 'lemures' },
   lemshroud: { name: 'Shroud of the Lemures', slot: 'cape', defence: 2, max: 2, set: 'lemures' },
   lemring: { name: 'Bean-pouch ring', slot: 'ring', accuracy: 2, hit: 1, set: 'lemures' },
+  // M1: gear tiers 1-2 for the opening (gear.js). Sold by Titus; also quest rewards.
+  leathercap: { name: 'Leather cap', slot: 'head', defence: 2, cost: 48 },
+  montefortino: { name: 'Montefortino helmet', slot: 'head', defence: 4, max: 1, cost: 185 },
+  pectorale: { name: 'Bronze pectorale', slot: 'armour', defence: 7, cost: 265 },
 }
 export function totals(kit) {
   const stats = { block: 0, hit: 0, defence: 0, max: 0, accuracy: 0 }

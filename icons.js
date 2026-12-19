@@ -320,3 +320,15 @@ Object.assign(icons, {
   oil:
     path('M23 6H41L38 20Q62 32 34 57H30Q2 32 26 20Z', green) + line('M23 12H41M19 33H45M20 40H44', honey, 4),
 })
+// M1: the four new skills and the new goods.
+const anvil =
+  path('M8 22H46Q58 22 58 30H40L36 40H44V50H18V40H26L22 30H8Z', '#7d8a90') + line('M14 14L22 20M30 10V18M44 13L38 20', honey, 3)
+Object.assign(icons, {
+  Missile: icons.sling,
+  Pietas: icons.lamp,
+  Athletics: icons.sandals,
+  Metalwork: anvil,
+  libum: icons.bread,
+  scrap: anvil,
+  rivets: path('M14 20H50V30H14Z M22 30V48M42 30V48', '#b07832') + circle(22, 50, 4, honey) + circle(42, 50, 4, honey),
+})

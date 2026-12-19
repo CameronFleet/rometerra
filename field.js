@@ -2,7 +2,7 @@ import { splat } from './impact.js'
 import { deskQuery } from './desktop.js'
 import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
-import { strike, swing, inReach, fighter, interval, gangs, approach } from './brawl.js'
+import { strike, swing, inReach, fighter, interval, gangs, approach, hitSkill } from './brawl.js'
 import { drop, collect, equipment, lootNames } from './kit.js'
 import { foeId, keyOf, statsOf, seeded, KINDS } from './foes.js'
 
@@ -143,7 +143,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           tag.victim = attack ? e : p
           tag.other = attack ? p : e
           setTimeout(() => sound(dmg ? 'hit' : 'miss'), delay)
-          if (attack) s.xp.Brawling += dmg * 2
+          if (attack) s.xp[hitSkill(s)] += dmg * 2
           if (!attack && !battle && idle?.()) {
             // Struck while standing about: Lucius turns and fights back, as anyone would.
             notify(e.role + ' attacks!', 1500)
@@ -279,7 +279,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     tag.victim = attack ? b.e : p
     tag.other = attack ? p : b.e
     setTimeout(() => sound(dmg ? 'hit' : 'miss'), delay)
-    if (attack) s.xp.Brawling += dmg * 2
+    if (attack) s.xp[hitSkill(s)] += dmg * 2
     if (!b.foe.hp) {
       drop(s.kit, b.e)
       if (b.e.level <= 2) won()

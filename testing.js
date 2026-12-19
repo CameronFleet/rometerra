@@ -1,4 +1,5 @@
 import { items, upgrades, level, pay, rank } from './game.js'
+import { xpFor, MAX_LEVEL } from './xp.js' // M1: new curve, cap 60
 import { equipment } from './kit.js'
 import { contents, stackable, glyph, title } from './satchel.js'
 import { icon } from './icons.js'
@@ -22,8 +23,8 @@ export function give(s, id, n) {
 }
 export function setLevel(s, k, v) {
   if (!Object.hasOwn(s.xp, k) || !Number.isFinite(v)) return
-  const n = Math.min(99, Math.max(1, Math.round(v)))
-  s.xp[k] = 20 * (n - 1) ** 2
+  const n = Math.min(MAX_LEVEL, Math.max(1, Math.round(v)))
+  s.xp[k] = xpFor(n)
   mark(s)
   return n
 }
@@ -74,7 +75,7 @@ export function laboratory(s, { display, btn, save, hud, refresh, menu }) {
               k +
               '" id="lv' +
               k +
-              '" type="number" min="1" max="99" value="' +
+              '" type="number" min="1" max="' + MAX_LEVEL + '" value="' +
               level(s.xp[k]) +
               '"><button data-act="adjust ' +
               k +
