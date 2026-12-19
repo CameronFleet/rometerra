@@ -168,7 +168,7 @@ export const cast = {
   narrator: { name: '', who: 'Lucius’s own voice on the page.', voice: 'Older Lucius: plain, exact.' },
 }
 
-// Roman date labels (pre-Julian: January has 29 days, so 17 Jan is the 14th day before the Kalends of February).
+// Roman date labels (pre-Julian: January has 29 days, so 18 Jan is the 13th day before the Kalends of February).
 const day = (month, d, roman, english) => ({ month, day: d, roman, english })
 
 export const text = {
@@ -352,8 +352,9 @@ export const text = {
         ['consul-man', 'Use the basket birds. They’re chickens. The college says any bird will do. What more do the gods want?'],
         ['augur', 'Any bird may give the sign, if it comes from the keeper’s cage at the consul’s asking. Those came from a market. And feel them. Full.'],
         ['pullarius', 'The right-hand coop. I seal my doors since Zoilus came sniffing. My ring, unbroken. Four birds, starved correctly since sunset.'],
-        ['augur', 'Then they count. Ancharius, open the cage. Tell me if there seems to be silence.'],
-        ['pullarius', 'There seems to be silence.'],
+        ['augur', 'Then they count. Corax, tell the consul he may ask.'],
+        ['consul-man', 'The consul says: Ancharius, tell me if there seems to be silence.'],
+        ['pullarius', 'There seems to be silence. Opening the cage.'],
       ],
       sign: [
         ['narrator', 'The birds fell on the meal so greedily that it spilled from their beaks onto the ground.'],
@@ -535,13 +536,13 @@ export const text = {
     ],
   },
 
-  // Beat 5 · Ink and Wax 1.3 The Open Door (17 Jan, night).
+  // Beat 5 · Ink and Wax 1.3 The Open Door (18 Jan, night).
   openDoor: {
     title: 'The Open Door',
     series: 'Ink and Wax',
-    date: day(1, 17, 'a.d. XIV Kal. Feb.', '17 January, night'),
+    date: day(1, 18, 'a.d. XIII Kal. Feb.', '18 January, night'),
     facts: ['sanctius', 'vicesima', 'lentulus', 'cash', 'flight', 'philips', 'scribae', 'haul'],
-    card: ['The Open Door', 'The fourteenth day before the Kalends of February. Night. The consuls are leaving.'],
+    card: ['The Open Door', 'The thirteenth day before the Kalends of February. Night. Pompey left yesterday. The consuls are leaving.'],
     steps: {
       summons: [
         ['aquila', 'Lucius. Bring a lamp, and another lamp. The consul came for the inner reserve this evening, to send it to Pompey.'],
@@ -597,7 +598,7 @@ export const text = {
       countBrief: [
         ['aquila', 'Now we count. Not what the ledger says. What is on the shelves. Then we compare.'],
         ['lucius', 'What is this gold?'],
-        ['aquila', 'The twentieth. For three hundred years every slave formally set free has paid one part in twenty of his value. The reserve was built from it.'],
+        ['aquila', 'The twentieth. For three hundred years every formal manumission has been taxed at one twentieth of the slave’s value. The reserve was built from it.'],
         ['aquila', 'Count it as if they were watching. Some of them are still alive.'],
       ],
       countHelp: 'Count each shelf and set your number against the ledger line. Mark every line that disagrees.',
@@ -633,7 +634,7 @@ export const text = {
       short: { gold: 3, sacks: 1 },
     },
     commentarii:
-      'The fourteenth before the Kalends of February, night. The consul Lentulus opened the inner treasury and fled before he could empty it. Aquila and I kept the lamps lit and the Red crew outside. Then we counted. Three bars and a sack were missing, and the dust said they had been missing for years. I did not know then that in the spring soldiers would carry fifteen thousand bars out of that room, and that I would hold the lamp.',
+      'The thirteenth before the Kalends of February, night. The consul Lentulus opened the inner treasury and fled before he could empty it. Aquila and I kept the lamps lit and the Red crew outside. Then we counted. Three bars and a sack were missing, and the dust said they had been missing for years. I did not know then that in the spring soldiers would carry fifteen thousand bars out of that room, and that I would hold the lamp.',
     retrospective: 1,
   },
 
@@ -670,7 +671,7 @@ export const text = {
       lamps: [
         ['paterfamilias', 'There. Past the gate. Lamps among the pits.'],
         ['lucius', 'Somebody is digging.'],
-        ['paterfamilias', 'Nobody digs there. Nobody has to. They throw them in and leave.'],
+        ['paterfamilias', 'Nobody digs there. Nobody has to. They used to throw them in and leave.'],
       ],
     },
     boss: {
@@ -746,7 +747,7 @@ export const text = {
         'Let the consuls, the praetors, the tribunes of the plebs and the proconsuls near the city take care that the republic suffer no harm.',
         'Copied from the decree lodged at the treasury. Copy four of seven.',
       ],
-      note: 'Older decrees of this kind told the consul to see to it (videret). This one names everyone.',
+      note: 'When Opimius was armed against Gracchus, Cicero says, the decree told the consul to see to it (videret). This one names everyone.',
     },
     ledgerLeaf: {
       title: 'Treasury ledger, inner reserve, third bay',
@@ -766,10 +767,10 @@ export const text = {
       note: 'Signed below by Q. Fabius Aquila. A margin left wide, as if for later notes.',
     },
     countTally: {
-      title: 'The count of the seventeenth',
+      title: 'The count of the eighteenth',
       kind: 'tablet',
       from: 'Lucius, on Aquila’s wax',
-      date: 'a.d. XIV Kal. Feb., by lamplight',
+      date: 'a.d. XIII Kal. Feb., by lamplight',
       text: [
         'Gold, stamped: XLV. Ledger XLVIII.',
         'Gold, old: XII. Agrees.',

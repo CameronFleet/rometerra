@@ -6,7 +6,7 @@ export const history = [
   ],
   [
     'The Rubicon · January 49 BC',
-    'Caesar brought troops from his province of Cisalpine Gaul across the Rubicon into Italy and occupied Ariminum, today’s Rimini. The exact crossing date is disputed. On 17 January, amid alarming reports, Pompey, the consuls and many senators left Rome for the south. Caesar was still far from Rome. Lucius and the dispatches are fictional.',
+    'Caesar brought troops from his province of Cisalpine Gaul across the Rubicon into Italy and occupied Ariminum, today’s Rimini. The exact crossing date is disputed. On 17 January, amid alarming reports, Pompey left Rome for the south. The consuls and many senators followed. Caesar was still far from Rome. Lucius and the dispatches are fictional.',
   ],
   [
     'The Appian Way · 52 BC',
@@ -203,7 +203,7 @@ export const facts = {
     'Varro, On the Latin Language 6.27–28. Macrobius, Saturnalia 1.15. A. K. Michels, The Calendar of the Roman Republic (1967).',
   ],
   january: [
-    'Before Caesar’s reform January had twenty-nine days, so 17 January was the fourteenth day before the Kalends of February.',
+    'Before Caesar’s reform January had twenty-nine days, so 18 January was the thirteenth day before the Kalends of February.',
     'Macrobius, Saturnalia 1.13.6–7 and 1.14.7. Censorinus, On the Birthday 20. A. K. Michels, The Calendar of the Roman Republic (1967).',
   ],
   salutatio: [
