@@ -257,7 +257,9 @@ export function questsStage(s, view, deps) {
   // A lost mini-game: the step's own failure line (text-slice.js *Lose / *Wrong / *Cold),
   // spoken by its speaker, else a plain line; then Try again or Later.
   function lost(id, step, name) {
-    const again = actions(btn('Try again', 'm1 run ' + id, true) + btn('Later', 'close'))
+    // Hotfix 19 Dec: after two failed tries a mini-game can be skipped, so no step can softlock.
+    const n = (fails[id] = (fails[id] || 0) + 1)
+    const again = actions(btn('Try again', 'm1 run ' + id, true) + (n >= 2 ? btn('Skip it', 'm1 skipgame ' + id) : '') + btn('Later', 'close'))
     const lose = step.lose
     if (Array.isArray(lose) && lose.length) {
       const v = voices(lose)
@@ -265,6 +267,7 @@ export function questsStage(s, view, deps) {
       speak(panel, v.lines, name, reg[id].name, again, '', -1, v.who)
     } else display('quest', name, '<p>' + esc(Q.plainLine(lose || 'Not this time.')) + '</p>' + again)
   }
+  const fails = {}
   function boss(id, step, name) {
     const b = bosses[step.boss]
     if (!b) {
@@ -485,6 +488,11 @@ export function questsStage(s, view, deps) {
     else if (k === 'begin') begin(extra)
     else if (k === 'walk' || k === 'litter') goTo(extra, k === 'litter')
     else if (handlers[k]) handlers[k](extra)
+    else if (k === 'skipgame') {
+      if ((fails[extra] || 0) < 2) return true
+      close()
+      next(extra, { status: 'won', skipped: true })
+    }
     else if (k === 'run') {
       close()
       run(extra, here(extra))

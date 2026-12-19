@@ -137,8 +137,9 @@ export function riteCore({
   beatMs = lemures.rite.beatMs,
   holdMs = lemures.rite.holdMs,
   maxGap = lemures.rite.maxGap,
-  holds = ['words'],
+  holds = [], // hotfix 19 Dec: Words is a tap now (was ['words'], a hold)
   start = 0,
+  free = true, // hotfix 19 Dec: in order, no beat (Cameron could not keep the beat on a phone)
 } = {}) {
   let step = 0,
     combo = 0,
@@ -169,6 +170,14 @@ export function riteCore({
         return held < holdMs ? lose('short') : advance()
       }
       if (holdAt !== null) return lose('held') // another button while the words are still being spoken
+      if (free) {
+        // A wrong press breaks the combo but keeps the place in the pattern.
+        if (action !== pattern[step]) {
+          combo = 0
+          return result(false, { reason: 'wrong' })
+        }
+        return advance()
+      }
       if (t < start - windowMs / 2) return lose('early')
       if (action !== pattern[step]) return lose('wrong')
       if (off(t) > windowMs / 2) return lose('offbeat')
@@ -186,6 +195,7 @@ export function riteCore({
     break: () => lose('broken'),
     // The rhythm also lapses on its own after maxGap beats without an action.
     lapse(t) {
+      if (free) return false
       if (lastBeat !== null && holdAt === null && beatOf(t) - lastBeat > maxGap && off(t) > windowMs / 2 && t > start) {
         lose('late')
         return true

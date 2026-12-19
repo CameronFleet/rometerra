@@ -683,7 +683,7 @@ export const text = {
         ['paterfamilias', 'Throw them behind you and say it: “These I send. With these beans I redeem me and mine.” Nine times.'],
         ['paterfamilias', 'Wash again. Clash the bronze. Then ask them to go: “Shades of my fathers, go out.” Nine times. Then you may look.'],
       ],
-      riteHelp: 'Bean, bronze, words. Keep the rhythm. Don’t look back.',
+      riteHelp: 'Bean, bronze, words, in the order shown. Don’t look back.',
       riteBarks: {
         bean: 'These I send. With these beans I redeem me and mine.',
         bronze: 'The bronze rang.',

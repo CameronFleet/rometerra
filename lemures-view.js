@@ -452,6 +452,7 @@ export function lemuresHook(c) {
 // called, the context { s, view, save, hud, notify, sound }. onWin gets { won: true, readingChoice: true, loot,
 // first, ms }: the quest runner then shows "What did you see?". onLose gets { won: false, ms } when the player
 // leaves after losing (Try again restarts the fight without leaving).
+let lemuresLosses = 0 // falls this page session (hotfix 19 Dec: skip after two)
 export function startLemures(opts = {}) {
   const c = { ...ctx, ...opts }
   stage ??= lemuresStage(c)
@@ -527,7 +528,7 @@ export function lemuresStage(c) {
     '<div class="lm-buttons">' +
     '<button data-rite="bean"><b>Beans</b><small>tap</small><kbd>1 · J</kbd></button>' +
     '<button data-rite="bronze"><b>Bronze</b><small>tap</small><kbd>2 · K</kbd></button>' +
-    '<button data-rite="words"><b>Words</b><small>hold</small><kbd>3 · L</kbd></button>' +
+    '<button data-rite="words"><b>Words</b><small>tap</small><kbd>3 · L</kbd></button>' +
     '</div></div>' +
     '<div class="lm-card-big" hidden></div>'
   const style = document.createElement('style')
@@ -681,7 +682,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       if (!m.hit && m.reason && m.reason !== 'grab' && m.action !== 'lapse') {
         c.sound?.('miss')
         shout(
-          { offbeat: 'Off the beat', wrong: 'Wrong order: beans, bronze, words', short: 'Hold the words longer', held: 'Finish the words first', double: 'One action per beat', late: 'The rhythm slipped', early: 'Wait for the beat', stagger: 'Staggered · wait a beat' }[m.reason] || 'Missed',
+          { offbeat: 'Off the beat', wrong: 'Tap the glowing one: beans, bronze, words', short: 'Hold the words longer', held: 'Finish the words first', double: 'One action per beat', late: 'The rhythm slipped', early: 'Wait for the beat', stagger: 'Staggered · a moment' }[m.reason] || 'Missed',
           true,
           1100,
         )
@@ -777,13 +778,16 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     })
     f.on('lose', (m) => {
       result = { won: false, ms: m.ms }
+      lemuresLosses++ // hotfix 19 Dec: after two falls the fight can be skipped
       c.save?.()
       c.sound?.([220, 165, 110], 0.5)
       setTimeout(
         () =>
           bigCard(
             '<h3>The Lemuria · the puticuli</h3><h2>The dark closes over you</h2><p>You wake at the Esquiline gate, cold to the bone, the lamps still burning beyond the wall. The rite can be begun again.</p>' +
-              '<div class="row"><button class="primary" data-lm="again">Try again</button><button data-lm="leave">Leave</button></div>',
+              '<div class="row"><button class="primary" data-lm="again">Try again</button>' +
+              (lemuresLosses >= 2 ? '<button data-lm="skip">Skip the fight</button>' : '') +
+              '<button data-lm="leave">Leave</button></div>',
           ),
         1200,
       )
@@ -827,10 +831,10 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       $('.lm-shout').classList.remove('on')
       bigCard(
         '<div class="lm-intro"><h3>The Lemuria · the puticuli</h3><h2>Send the shades away</h2><div class="steps">' +
-          '<span class="mini"><b>Beans</b><b>Bronze</b><b class="w">Words</b></span><span>Tap <b>Beans</b>, tap <b>Bronze</b>, hold <b>Words</b>, each on the beat as its button glows. A full meter sends one shade away; nine in all.</span>' +
+          '<span class="mini"><b>Beans</b><b>Bronze</b><b class="w">Words</b></span><span>Tap <b>Beans</b>, <b>Bronze</b>, <b>Words</b> in that order: tap whichever button glows, no rush. A full meter sends one shade away; nine in all.</span>' +
           '<span class="ring"></span><span>A red ring under you means grasping hands. <b>Step out:</b> tap the ground (or drag) to walk.</span>' +
           '<span class="mask"></span><span>Halfway, a masked man climbs out. He bleeds: <b>strike him</b> (the button, or tap him).</span>' +
-          '</div><p class="desk">Keys: 1 2 3 or J K L for the rite (hold 3 / L), WASD or click to walk, F to strike.</p>' +
+          '</div><p class="desk">Keys: 1 2 3 or J K L for the rite, in order, WASD or click to walk, F to strike.</p>' +
           '<div class="row"><button class="primary" data-lm="ready">Ready</button></div></div>',
       )
     }
@@ -912,7 +916,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       paused = !paused
       if (paused)
         bigCard(
-          '<h3>Paused</h3><h2>The Lemures of the Puticuli</h2><p>Tap Beans, tap Bronze, hold Words, each on the beat. Nine rites send nine shades away. Step out of the red rings when the shades reach for you: tap the ground or drag to walk. When the masked man comes, strike him.</p><div class="row"><button class="primary" data-lm="resume">Resume</button><button data-lm="restart">Start again</button><button data-lm="leave">Leave</button></div>',
+          '<h3>Paused</h3><h2>The Lemures of the Puticuli</h2><p>Tap Beans, Bronze, Words in order (the glowing button). Nine rites send nine shades away. Step out of the red rings when the shades reach for you: tap the ground or drag to walk. When the masked man comes, strike him.</p><div class="row"><button class="primary" data-lm="resume">Resume</button><button data-lm="restart">Start again</button><button data-lm="leave">Leave</button></div>',
         )
       else bigCard('')
       realAt = performance.now()
@@ -921,7 +925,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       paused = false
       realAt = performance.now()
       bigCard('')
-      shout('Beans on the first beat')
+      shout('Beans first')
     } else if (a === 'strike') {
       if (fight?.state?.chief?.hp) engage()
     } else if (a === 'resume') {
@@ -933,6 +937,11 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       begin()
     } else if (a === 'eat') {
       eat()
+    } else if (a === 'skip') {
+      // Hotfix 19 Dec: no softlock. The story goes on as if won; no loot, no kill counted.
+      const r = { won: true, skipped: true, readingChoice: true, loot: null, first: false, ms: result?.ms || 0 }
+      exit()
+      opts.onWin?.(r)
     } else if (a === 'won') {
       const r = result
       exit()
@@ -1336,13 +1345,13 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     let hint
     if (st.over === 'win') hint = 'The pits are quiet'
     else if (st.over === 'lose') hint = 'You fall'
-    else if (t < st.beat0) hint = 'Get ready · the rite begins on the beat'
+    else if (t < st.beat0) hint = 'Get ready'
     else if (winding) {
       const x = st.teles.slice().sort((a, b) => a.at - b.at)[0]
       hint = 'Grasping hands · ' + (inside ? 'Step out of the red!' : 'Clear') + ' ' + max(0, (x.at - t) / 1000).toFixed(1) + 's'
     } else if (st.chief?.hp && !left) hint = 'All nine shades are gone · now strike the masked man'
     else if (st.chief?.hp && t >= st.chief.from && !engaged && !st.you.fight) hint = 'The masked man bleeds · strike him'
-    else if (left) hint = 'Beans, bronze, words · on the beat'
+    else if (left) hint = 'Beans, bronze, words · tap the glowing button'
     else hint = 'The rite is complete'
     const span = card.querySelector(':scope > span')
     if (span.textContent !== hint) span.textContent = hint

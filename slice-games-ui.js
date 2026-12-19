@@ -556,16 +556,16 @@ const draws = {
       ctx.fillRect(0, y, w, lh - 2)
       text(ctx, { bean: 'Bean', bronze: 'Bronze', words: 'Words' }[a], 8, y + lh / 2, font(12), dim, 'left')
     })
-    if (still) {
-      // Reduced motion: no sliding notes. The next actions wait in a row and light up when due.
+    if (still || st.free) {
+      // Reduced motion (and the in-order rite): no sliding notes. The next actions wait in a row and light up when due.
       upcoming.slice(0, 4).forEach((b, k) => {
-        const due = Math.abs(b.t - now) <= st.window || b.state === 'holding',
+        const due = st.free ? k === 0 : Math.abs(b.t - now) <= st.window || b.state === 'holding',
           i = lanes.indexOf(b.action),
           x = line + 8 + k * 62
         rr(ctx, x, top + i * lh + 4, 54, lh - 10, 8)
         ctx.fillStyle = due ? gold : '#ffffff30'
         ctx.fill()
-        text(ctx, k === 0 ? (due ? 'Now' : 'Next') : '', x + 27, top + i * lh + lh / 2, font(12), due ? ink : ivory)
+        text(ctx, k === 0 ? (due ? (st.free ? 'Tap' : 'Now') : 'Next') : '', x + 27, top + i * lh + lh / 2, font(12), due ? ink : ivory)
       })
     } else
       for (const b of st.core.beats) {
@@ -598,7 +598,7 @@ const draws = {
     if (st.core.combo > 2) text(ctx, 'Combo ' + st.core.combo, w - 12, top + 3 * lh + 2, font(12), mint, 'right')
     for (const a of lanes) {
       const r = find(R, 'act ' + a)
-      button(ctx, r, { bean: 'Bean', bronze: 'Bronze', words: 'Hold: Words' }[a], font(15), { on: !!st.down[a] })
+      button(ctx, r, { bean: 'Bean', bronze: 'Bronze', words: st.free ? 'Words' : 'Hold: Words' }[a], font(15), { on: !!st.down[a] || (st.free && upcoming[0]?.action === a) })
     }
   },
 }
