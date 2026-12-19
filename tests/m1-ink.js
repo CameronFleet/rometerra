@@ -9,6 +9,7 @@
 // restored after), the Journal (series, Commentarii, Papers) and no page errors.
 // Screenshots of every beat: .playtest/m1-ink/. SIZE=iphone|desktop runs one.
 import assert from 'node:assert/strict'
+import { guideOff } from './guide-off.js'
 import { mkdirSync } from 'node:fs'
 import { saveKey } from '../game.js'
 import { quests as registry } from '../quests/index.js'
@@ -41,6 +42,7 @@ const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 
 async function size(name, opts, phone) {
   const page = await browser.newPage(opts)
+  await page.addInitScript(guideOff) // guide.js: no first-time cards in scripted play
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(30000)

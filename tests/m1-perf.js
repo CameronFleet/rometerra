@@ -8,6 +8,7 @@
 // (flight, the coops' quest, the fight, the count) are skipped there automatically.
 //   LABEL=before|after (file prefix), OUT (folder; default .playtest/m1-perf), MS (sample ms, 4000)
 import assert from 'node:assert/strict'
+import { guideOff } from './guide-off.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { once } from 'node:events'
@@ -53,6 +54,7 @@ try {
     }
     const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
     const page = await ctx.newPage()
+    await page.addInitScript(guideOff) // guide.js: no first-time cards in scripted play
     page.on('pageerror', (e) => errors.push(name + ': ' + e.message))
     await page.route('**/main.js', async (r) => {
       const response = await r.fetch()

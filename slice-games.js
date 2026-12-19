@@ -225,6 +225,17 @@ const salutatio = {
     }
   },
   quality: (st) => clamp(1 - st.misses / st.maxMisses - 0.1 * st.used, 0, 1),
+  // Guidance (see docs/QUESTS.md "Mini-game guidance"): the door the selected caller belongs at,
+  // or the right place for Lucius himself.
+  wrongs: ['wrong'],
+  nextHint(st) {
+    if (st.phase === 'self') {
+      const i = st.options.findIndex((o) => o.ok)
+      return i < 0 ? null : { id: 'option ' + i, kind: 'tap' }
+    }
+    const c = st.callers[st.sel]
+    return c && !c.placed ? { id: 'group ' + c.group, kind: 'tap', from: 'caller ' + st.sel } : null
+  },
 }
 
 // ---------------------------------------------------------------- copy
@@ -379,6 +390,20 @@ const copy = {
     return st.odd >= 0 ? clamp(0.6 * clean + 0.4 * st.noticed, 0, 1) : clamp(clean, 0, 1)
   },
   flags: (st) => ({ noticed: st.noticed }),
+  wrongs: ['same'],
+  // While the odd line is the one being copied, flag it; otherwise trace on from the ink's end.
+  nextHint(st) {
+    if (st.odd >= 0 && st.line === st.odd && !st.noticed && st.tries > 0) return { id: 'line ' + st.odd, kind: 'tap' }
+    const pts = st.path.pts
+    if (st.at >= pts.length) return null
+    const ahead = Math.max(1, Math.floor(st.reach / STEP) - 1)
+    let end = st.at
+    // Drag along the path, up to a stroke's end (a lift of the pen), at most `reach` ahead.
+    while (end + 1 < pts.length && end - st.at < ahead && !pts[end + 1].start) end++
+    const p = pts[st.at],
+      q = pts[end]
+    return { id: 'trace', kind: 'drag', at: { x: p.x, y: p.y }, to: { x: q.x, y: q.y } }
+  },
 }
 
 // ---------------------------------------------------------------- posting
@@ -544,6 +569,22 @@ const posting = {
   },
   quality: (st) => clamp(0.4 + 0.6 * (st.time / st.limit) + 0.05 * st.saved - 0.05 * st.torn, 0, 1),
   flags: (st) => ({ torn: st.torn, saved: st.saved }),
+  wrongs: [],
+  // Empty hands: the desk. A notice being torn: run at the tough. Else the nearest empty board.
+  nextHint(st) {
+    const L = st.lucius
+    if (!st.hand) return st.copies > 0 ? { id: 'desk', kind: 'tap' } : null
+    const t = st.toughs.find((t) => t.state === 'tear' && st.boards[t.board]?.up)
+    if (t) return { id: 'board ' + t.board, kind: 'tap' }
+    let best = -1,
+      bd = Infinity
+    st.boards.forEach((b, i) => {
+      if (b.up) return
+      const d = dist(b, L)
+      if (d < bd) (bd = d), (best = i)
+    })
+    return best < 0 ? null : { id: 'board ' + best, kind: 'tap' }
+  },
 }
 
 // ---------------------------------------------------------------- count
@@ -700,6 +741,25 @@ const count = {
     short: st.short >= 0 ? st.lines[st.short].label : '',
     missing: st.short >= 0 ? st.lines[st.short].ledger - st.lines[st.short].actual : 0,
   }),
+  wrongs: ['dark', 'matches', 'recount'],
+  // Ledger: the next line not yet counted. Pile: the next lit stack, else Trim, else Enter.
+  // Check: a short line counted right (else a line that disagrees with the book, to recount).
+  nextHint(st) {
+    if (st.phase === 'ledger') {
+      const i = st.lines.findIndex((l) => l.entered == null)
+      return i < 0 ? null : { id: 'line ' + i, kind: 'tap' }
+    }
+    if (st.phase === 'check') {
+      let i = st.lines.findIndex((l, j) => !l.found && st.shorts.includes(j) && l.entered === l.actual)
+      if (i < 0) i = st.lines.findIndex((l) => !l.found && l.entered !== l.ledger)
+      return i < 0 ? null : { id: 'line ' + i, kind: 'tap' }
+    }
+    if (st.dark > 0) return null
+    const l = st.lines[st.open],
+      j = l.items.findIndex((it, k) => !it.on && this.visible(st, it, k))
+    if (j >= 0) return { id: 'item ' + j, kind: 'tap' }
+    return l.items.some((it) => !it.on) ? { id: 'trim', kind: 'tap' } : { id: 'enter', kind: 'tap' }
+  },
 }
 
 // ---------------------------------------------------------------- chickens
@@ -720,6 +780,7 @@ const chickens = {
     st.coops = d.coops
     st.answer = d.answer
     st.page = 0
+    st.read = { 0: true } // evidence pages seen (for the guidance hints only)
     st.who = ''
     st.coop = ''
     st.phase = 'think'
@@ -815,7 +876,11 @@ const chickens = {
       st.last = 'scatter'
       return
     }
-    if (cmd === 'page') st.page = (st.page + a + st.evidence.length) % st.evidence.length
+    if (cmd === 'page') {
+      st.page = (st.page + a + st.evidence.length) % st.evidence.length
+      st.read[st.page] = true
+      st.last = 'page'
+    }
     else if (cmd === 'who' && st.suspects.some((s) => s.id === a)) st.who = a
     else if (cmd === 'coop' && st.coops.some((c) => c.id === a)) st.coop = a
     else if (cmd === 'hint' && st.used < st.hints) {
@@ -844,6 +909,25 @@ const chickens = {
   },
   quality: (st) => clamp(1 - 0.25 * st.misses - 0.1 * st.used - 0.1 * (st.wasted || 0), 0, 1),
   flags: (st) => ({ feeder: st.answer.feeder, coop: st.answer.coop }),
+  wrongs: ['wrong', 'choose'],
+  // Naming: read every page first, then the augur's own hint, then the answer one tap at a time.
+  // Feeding: throw grain on the hungry hen furthest from any fed bird.
+  nextHint(st) {
+    if (st.phase === 'feed') {
+      const hungry = st.hens.filter((h) => h.hungry),
+        fed = st.hens.filter((h) => !h.hungry)
+      if (!hungry.length || st.handfuls <= 0 || st.piles.some((p) => p.left > 0)) return null
+      const far = (h) => (fed.length ? Math.min(...fed.map((f) => dist(f, h))) : 1)
+      const h = hungry.reduce((a, b) => (far(b) > far(a) ? b : a))
+      return { id: 'yard', kind: 'tap', at: { x: clamp(h.x, 0.05, FW - 0.05), y: clamp(h.y, 0.12, 0.9) } }
+    }
+    const unread = st.evidence.findIndex((_, i) => !st.read?.[i])
+    if (unread >= 0) return { id: 'next', kind: 'tap' }
+    if (st.used < st.hints) return { id: 'hint', kind: 'tap' }
+    if (st.who !== st.answer.feeder) return { id: 'who ' + st.answer.feeder, kind: 'tap' }
+    if (st.coop !== st.answer.coop) return { id: 'coop ' + st.answer.coop, kind: 'tap' }
+    return { id: 'accuse', kind: 'tap' }
+  },
 }
 
 // ---------------------------------------------------------------- rite
@@ -992,6 +1076,12 @@ const rite = {
   },
   quality: (st) => clamp(st.core.hits / st.total - 0.02 * st.core.strays, 0, 1),
   flags: (st) => ({ best: st.core.best }),
+  wrongs: ['miss'],
+  // The next beat still due.
+  nextHint(st) {
+    const b = st.core.beats.find((x) => x.state === 'due' || x.state === 'holding')
+    return b ? { id: 'act ' + b.action, kind: 'tap' } : null
+  },
 }
 
 // ---------------------------------------------------------------- engine
@@ -1130,6 +1220,61 @@ export const info = {
     source: 'Ovid, Fasti 5.429–444.',
   },
 }
+
+// ---------------------------------------------------------------- guidance
+// The shared guidance layer (guide.js, guide-ui.js; docs/QUESTS.md "Mini-game guidance").
+// help(st): the first-time card. key names what was seen (a game with two halves has two
+// cards); picture is 'tap' or 'drag', the hand drawn on the card.
+const helps = {
+  salutatio: {
+    title: 'At the door',
+    lines: ['The doorman lets callers in by rank. The rule is at the top.', 'Tap a caller to read their clues, then tap their door: First, Second, Wait or Away.', 'Last of all, choose your own place.'],
+    picture: 'tap',
+  },
+  copy: {
+    title: 'Copy the letter',
+    lines: ['Put your finger on the gold ring and drag along the faint line, as if writing.', 'The wax only starts to set once you begin. A word or two at a time.', 'One line of the letter is in another hand: tap that line to flag it.'],
+    picture: 'drag',
+  },
+  posting: {
+    title: 'Post the decree',
+    lines: ['Tap a board: Lucius runs there and pins up a notice.', 'The number by him is copies in hand. None left? Tap the Desk.', 'Seven up at once wins. If a tough tears one, tap that board to run at him.'],
+    picture: 'tap',
+  },
+  count: {
+    title: 'Count the treasury',
+    lines: ['Tap a ledger line, tap each stack once to count it, then Enter.', 'Only stacks in the lamplight count. Trim lights the whole pile for a moment.', 'When every line is in, tap the line that comes up short.'],
+    picture: 'tap',
+  },
+  chickens: {
+    title: 'The sacred chickens',
+    lines: ['Read every page of evidence with the ▶ button.', 'Pick who fed the birds and which coop still counts, then tap Name them.', 'Stuck? Hint asks the augur.'],
+    picture: 'tap',
+  },
+  'chickens:feed': {
+    title: 'Feed the hungry hens',
+    lines: ['Tap the yard to throw grain right by the hungry white hens.', 'Keep it away from the fed brown ones: hungry hens alone at the grain give the sign.'],
+    picture: 'tap',
+  },
+  rite: {
+    title: 'Keep the rite',
+    lines: ['Tap the button that glows: Bean, Bronze or Words.', 'Follow the order shown. There is no rush and no beat to keep.'],
+    picture: 'tap',
+  },
+}
+export function help(st) {
+  const key = st.id === 'chickens' && st.phase === 'feed' ? 'chickens:feed' : st.id
+  const h = helps[key]
+  if (!h) return null
+  const lines = st.id === 'copy' && st.odd < 0 ? h.lines.slice(0, 2) : h.lines
+  const keys = key === 'chickens:feed' ? info.chickens.feedKeys : st.id === 'copy' && st.odd < 0 ? info.copy.plainKeys : info[st.id]?.keys
+  return { key, ...h, lines, keys }
+}
+// nextHint(st) -> { id: a layout region id, kind: 'tap' | 'drag', at?, to?, from? } or null.
+// at and to are points in the game's own units inside that region (a drag, or a spot in a field).
+export const nextHint = (st) => (st.status === 'play' ? games[st.id].nextHint?.(st) || null : null)
+// st.last values that mean the player's move was wrong (a rise in misses always does too).
+export const wrongs = (st) => games[st.id].wrongs || []
 
 // The quest runner's registry (W2): registerAll(registerMinigame) registers
 // each game as registerMinigame(id, impl). impl.create(opts) makes a state; the

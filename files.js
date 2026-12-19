@@ -30,6 +30,8 @@ for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
 for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'otto-model.js']) publicFiles.add(k)
 // Questlog round: the quest list/log (quest-status.js) and the ?dev=1 testing tools (dev-tools.js).
 for (const k of ['quest-status.js', 'dev-tools.js']) publicFiles.add(k)
+// Mini-game guidance: first-time cards, ghost hand and hints (guide.js, guide-ui.js).
+for (const k of ['guide.js', 'guide-ui.js']) publicFiles.add(k)
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
