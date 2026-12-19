@@ -1,0 +1,238 @@
+# Quests, saves and the M1 core systems
+
+Written for M1 (W2, core systems). Everything here is pure, Node-testable logic, except the
+runner stage `quests-view.js` and the CSS in `quests.css`. Tests: `tests/m1-core.test.js`,
+`tests/quests.test.js` (engine + linter) and the WebKit playtest `tests/m1-core.js`.
+
+## Modules
+
+| File | What |
+|---|---|
+| `xp.js` | The XP curve: `xpFor(L)`, `level(xp)`, `progress(xp)`, `combatLevel(s)`, `oratoryBonus(lv)`, `legacyLevel(xp)`, `MAX_LEVEL` (60). `game.js` re-exports `level` and `progress`. |
+| `gates.js` | `isOpen(s, key)`, `unlock(s, key)`, `lockedSkills`, `skillOpen(s, skill)`. |
+| `save-v3.js` | `SAVE_VERSION` (3), `v3Defaults()`, `v3Keys`, `reservedKeys`, `migrate(s)` (v2 → v3), `cleanV3(s)`. |
+| `calendar.js` | The pre-Julian year of 49 BC: `day(month, date)`, `monthDate(d)`, `romanDate(d)`, `englishDate(d)`, `dateLabel(d)`, `months`, `YEAR_DAYS` (355). |
+| `quests.js` | The quest engine (below). |
+| `quests/index.js` | The registry: `series`, `files`, `quests`, `register(list, into?)`. |
+| `quests/example.js` | A two-quest example used only by tests (every step type). Not registered or shipped. |
+| `registry.js` | Registries other packages fill: `registerMinigame`, `registerBoss`, `registerPlace`, `registerPaper` and the maps `minigames`, `bosses`, `places`, `papers`. |
+| `quests-view.js` | The runner stage, Journal tabs, Papers reader, vows UI and the Fasti strip. |
+| `vows.js` | Vows (spec §8.3). |
+| `gear.js` | Gear tiers 0–6 and level requirements (spec §8.2). |
+| `city-mood.js` | `cityMood(s)` and helpers. |
+| `training.js` | `athletics(mem, metres, dt, running)`. |
+
+## XP curve and skills
+
+- `xpFor(L)` = `20(L−1)²` for L ≤ 10; above, `round(1620 + Σ_{k=11..L} 340 × 1.085^(k−10))`
+  (M0 model; 253,715 at 60). Levels cap at 60. `progress(xp)` keeps the old shape
+  `{ lv, earned, required, left, ratio }`; at 60 it returns `ratio: 1, left: 0`.
+- Combat level = Brawling + ⌊Missile ÷ 4⌋ + ⌊Pietas ÷ 4⌋.
+- Oratory sale bonus: +10% a level to 5, then +1% a level (+95% at 60). Used by `price()`.
+- 13 skills. The new four and their one M1 training method each:
+  - **Missile**: hits with a weapon flagged `missile: true` in `kit.js` (sling, pilum) pay Missile XP
+    instead of Brawling (`brawl.js hitSkill(s)`, used in brawl, field and boss hits).
+  - **Pietas**: locked until the quest unlock `pietas` (The Birds Will Not Be Hurried). Then a lamp
+    (30 XP, plus the old Laurel token when none is active) or a honey cake, `libum` (15 XP, Cooking 1 at
+    the oven), offered at any AEDES temple (`visitHome(s, 'Temple')`).
+  - **Athletics**: 1 XP per 25 m run on foot, at most 12 XP a minute (`training.js`, called from the
+    main loop through the stage's `frame`).
+  - **Metalwork (placeholder)**: `rivets` (Bronze rivets) from 2 `scrap` (Scrap bronze, sold by Titus)
+    and 1 clay, made at the Subura kiln (`recipes.Metalwork`, `workshop.Metalwork = 'kiln'`). Sells
+    for 7 d. Replace when the forges arrive.
+- Locked skills show greyed in Skills with where they are learned (`gates.js lockedSkills`).
+- The test skill editor clamps to 1–60.
+
+## Story gates (`isOpen`)
+
+One function answers every "is this open?" question: `isOpen(s, key)`.
+
+- `'feud'` and `'grain'` are **opening gates**: open unless the save carries `opening: true`, or
+  once unlocked. Only `newJourney()` sets `opening: true` (a new player starts with the M1 opening on
+  5 January). Migrated v2 saves and `fresh()` never carry it, so everything they had stays open.
+- Every other key (`pietas`, `aerarium`, …) is open only once in `s.unlocks`.
+- Consulted by `task()` and `options()` (game.js), `journal()` (stories.js, hides the storyline),
+  `restore()` (a tracked storyline that is closed falls back to `track: 'orders'`), `destination()`
+  (falls back to the contract board) and `streets.settle()`.
+- W6 grants them with quest rewards `unlocks: ['feud']` (News from the Rubicon) and
+  `unlocks: ['grain']` (The Open Door).
+- `newJourney({ legacy: true })` starts a pre-M1 journey (grain story tracked) for older playtests.
+
+## Save v3
+
+`version: 3`. New optional keys (defaults in `v3Defaults()`, all in `fresh()`):
+
+| Key | Shape | Notes |
+|---|---|---|
+| `quests` | `{ [id]: { at, done?: true, flags?: { [stepId]: choiceId } } }` | Per-entry validation: a bad entry is dropped, the rest kept. Unknown quest ids are kept (structure only), so a save from a newer build survives. |
+| `papers` | `[id]` | Unique ids `[a-z0-9:._-]`, ≤ 500 (e.g. `'chief-ledger'`). Not bag slots. |
+| `dignitas` | integer ≥ 0 | Earned by M1+ quests only; legacy Act I progress is added live by `dignitas(s)`. |
+| `rep` | `{ faction: 0..100 }` | A faction starts at 50 when first touched. Bad entries dropped. |
+| `calendar` | 1..366 | Story day of 49 BC, 1 = 1 Jan (pre-Julian: 9 May = 126). New journeys: 5. |
+| `vows` | `{ known: [id], active?: id, favour?: { id: -100..100 }, owed?: [id] }` | Refinement of the contract: Favour and amends owed. |
+| `unlocks` | `[key]` | Refinement: quest unlocks (gates, skills, places). |
+| `flags` | `{ key: string \| number \| boolean }` | Refinement: global story flags (consequences, `rubicon-news`). |
+| `opening` | `true` or absent | Refinement: set only on new journeys (gates.js). |
+| `fasti`, `tabellae`, `collection`, `receipts` | any object/array | Reserved; kept if an object or array, dropped otherwise. |
+
+`replaceSave` keeps all of them (`v3Keys`). `s.focus` may be `q:<id>` for a started quest.
+
+**Validation.** `restore()` runs `migrate()` then `cleanV3()`: a malformed new key is reset to its
+default, never the whole save. The old v2 checks still apply to the old keys.
+
+**Migration v2 → v3** (`migrate`, runs once, in place):
+1. For every skill, if `level(xp)` under the new curve is below its old level, XP is topped up to
+   `xpFor(oldLevel)` (capped at 60). Nobody loses a level; levels 1–10 never change.
+2. Missile, Pietas, Athletics, Metalwork at 0.
+3. The new keys at their defaults; `calendar` = 19 Jan if the grain story was started (`step > 0`
+   or a choice made) or the Feud begun (`watch.index > 0`), else 5 Jan.
+4. No `opening` flag: the grain story and The Feud stay open exactly as they were. The new quests
+   are available, not done.
+5. `version = 3`. Re-saving and re-loading is idempotent.
+
+**Fixtures.** `tests/fixtures/v2-*.json` are real v2 saves built by driving the code of commit
+9ed42e4 (`tools/make-v2-fixtures.mjs`): `fresh`, `tutorial` (five lessons in), `grain-feud5` (grain
+story published, Feud chapter 5 with four decisions, sides, contracts), `veteran` (Brawling 23, others
+10–18, bank, full kit, upgrades, legion win + parked drill, viae, tales, ground items, an errand, test
+flag, five courier posts), `feud-nearly` (last dispatch, eleven decisions), `editor99` (test save at
+level 99 / 40: caps at 60). The only shortcut: a Feud street board is marked won before `settle()`.
+
+## Quest records
+
+```js
+{
+  id: 'open-door',            // [a-z0-9-]
+  series: 'ink',              // a key of quests/index.js series
+  tier: 'Miles',              // Tiro | Miles | Optio | Centurio | Legatus | 'none' (prologue, interludes)
+  name: 'The Open Door',
+  date: 18,                   // story day (calendar.js day(1, 18))
+  recollection: false,        // a page written out of order: shown dimmed, never moves the calendar
+  requires: { quests: ['seven-copies'], skills: { Streetwise: 8 }, dignitas: 0, date: 14, open: ['feud'] },
+  steps: [ { id, type, ... } ],
+  rewards: { xp: { Scribing: 700 }, papers: ['ledger-leaf'], rep: { pompeian: -5 }, dignitas: 2,
+             unlocks: ['grain', 'aerarium'], items: { bread: 1 }, kit: ['montefortino'], gold: 60,
+             flags: { 'treasury-short': true }, calendar: 19 },
+  milestone: 19,              // or rewards.calendar: the story date set on completion
+  close: 'I did not know then …',   // Commentarii page (first person)
+  hook: 'A second letter was waiting under my door.',
+}
+```
+
+- Dignitas defaults to the tier (Tiro 1 … Legatus 5, `none` 0) unless `rewards.dignitas` is given.
+- Lines may carry a history tag: `'[H:decree] On 7 January the Senate …'`. The key must be an ID in
+  `FACTS.md`; the tag is stripped for display (`plainLine`), and `speak()` labels sourced lines
+  "History".
+
+### Step types
+
+| type | Fields | Advances when |
+|---|---|---|
+| `talk` | `npc`, `lines` (speak() order: speaker, Lucius, speaker…), `reply?` | Continue tapped |
+| `scene` | `npc`/`at`, `lines` | Continue tapped |
+| `reach` | `site` (a world site or registered place) or `x, z, name`; `radius?` (4) | Lucius arrives (Go) or is within the radius |
+| `item` | `need: { item: n }`, `npc`/`at`, `consume?` (true), `give?` | The bag has the items (they are taken) |
+| `choose` | `prompt`, `options: [{ id, label, flags?, rep? }]`, `npc`/`at` | An option is picked: `quests[id].flags[stepId] = optionId`, option flags set globally, rep applied |
+| `card` | `title`, `text`, `date?` | Continue on the full-screen card (date header in Roman + English) |
+| `minigame` | `game` (registry.js id, or a built-in street game id), `at`, `skill?` (sets the tier) | `{ status: 'won' }` |
+| `boss` | `boss` (registry.js id), `at` | `{ status: 'won' }` |
+
+Every step may also carry `hint` (quest strip text), `flags` (set on completion) and `at`/`npc`.
+
+### Engine API (`quests.js`)
+
+`available(s, reg?)`, `start(s, id)`, `current(s, id)`, `advance(s, id, result)` →
+`{ ok, done, step, next?, rewards? }`, `complete(s, id)` → rewards summary or `null` if already done,
+`flag(s, key, value)`, `getFlag(s, key)`, `missing(s, q)` (reasons: quest, skill, dignitas, date,
+open), `nextBest(s)` (in-progress first; then story before recollections, earliest date, lower tier,
+most quests opened), `commentarii(s)`, `bySeries(s)`, `dignitas(s)` (stored + legacy: grain story 1,
+each finished Feud chapter 1), `stepPlace(step)`, `plainLine(line)`, `tierXp`, `tierDignitas`,
+`stepTypes`, and calendar re-exports `dateLabel`, `romanDate`, `englishDate`, `day`. Every function
+takes an optional registry as its last argument (tests pass their own).
+
+**Calendar rule.** The story date moves only when a quest with `milestone`/`rewards.calendar`
+completes, and only forwards; recollections never move it. Starting a quest never moves it.
+
+### Tier XP bands (linter)
+
+Tiro 300–600, Miles 1,000–2,500, Optio 3,000–6,000, Centurio 8,000–15,000, Legatus 20,000–40,000
+(total fixed XP across skills). Tier `none` has no band.
+
+### The linter (`tests/quests.test.js`)
+
+Over every `quests/*.js` except `index.js`: ids unique and well formed, series known, tier valid,
+date 1–355, step ids unique, step types known, every `npc`/`at`/`site` exists in `world.js` sites or
+residents or `registry.js places`, items/kit/skills exist, XP within the tier band, required quests
+exist, no requirement cycles, every `[H…]` line has a FACTS.md key. Places registered with
+`registerPlace` must be registered by a module the quest file imports.
+
+## Registries (`registry.js`)
+
+- `registerMinigame(id, { create(opts), tick(st, dt), input(st, cmd, …args), info, draw?(ctx, st, w, h,
+  opts), pointer?(st, 'down'|'move'|'up', x, y, w, h), key?(st, key, down), height? })`. `create`
+  receives `{ level, s }` and returns a state with `status` ('play' | 'won' | 'lost'), `time`,
+  `limit`, `score`, `need`. `info = { goal, touch, keys, fact, source }`. `minigames-ui.js play()`
+  hosts registered games (a generic canvas host) as well as the built-in street games.
+- `registerBoss(id, { name, start(ctx) })`; `ctx = { s, view, step, vowModifiers(ctx), onEnd(status) }`;
+  `start` returns a stop function.
+- `registerPlace(id, { name, x, z })` for quest places that are not world sites. Prefer adding real
+  sites to `world.js` (the Go arrow's distance label and the map use sites).
+- `registerPaper(id, { name, kind, text, date? })`: the text read in Journal → Papers.
+
+## The runner (`quests-view.js`) and main.js hooks
+
+`questsStage(s, view, deps)` returns `{ hud, fasti, talk, advance, act, frame, journal, begin, run,
+next, followed, card }`. main.js calls (each line marked `// M1 hook`): `m1.hud($('#quest'))` in
+`hud()`, `m1.talk(n)` first in `talk()`, `m1.act(a, k, extra)` in `act()`, `m1.advance()` for the Go
+arrow, `m1.frame(dt, running)` in the loop, `m1.journal(html)` for the Journal. The followed quest is
+`s.focus = 'q:<id>'` (Journal → Follow/Begin, or `data-act="follow q:<id>"`). Actions:
+`m1 begin|next|run|follow <id>`, `m1 choose <id>:<option>`, `m1 tab quests|commentarii|papers|standing`,
+`m1 paper <id>`, `m1 vow <id>`, `m1 amends <id>`.
+
+On completion: a toast with the rewards, then the close line as a Commentarii page (dated), then the
+hook as a second card.
+
+## Journal
+
+Tabs over the existing quest journal: **Quests** (next best quest; every registered quest by series
+with tier, date and what is missing, locked ones greyed; then the existing storylines), **Commentarii**
+(closing lines of finished quests as dated diary pages; recollections marked "written out of order"),
+**Papers** (s.papers; tap to read), **Standing** (Dignitas, reputation, city mood note, vows with
+Favour; make or amend a vow when standing at a temple).
+
+## Fasti strip
+
+`#fasti`, under the health bar (top-left): the story date in Roman form and English. While a
+recollection is followed it shows that page's date, dimmed. Hidden on the title screen, in flyovers,
+interiors and during the tutorial.
+
+## Vows (`vows.js`)
+
+The spec §8.3 table (`vows`: Mars 10, Apollo 15, Vesta 25, Carna 25, Juno Sospita 35, Neptune 30,
+Dis Pater 45, Jupiter (minor) **5**, per the M0 model). Level requirements are data
+(`setVowLevel(id, lv)`). Costs 1–6 denarii per vow (Jupiter 1), or an offering from the bag (`libum`,
+`lamp`, `wine`, `oil`). API: `learn(s, id)` (quests teach vows), `blocked(s, id)` → reason or `''`,
+`make(s, id, offering)`, `beginFight(s, t)` → `fight` with `fight.event({ type, t, … })` → `'kept'|'broken'|'none'`,
+`endFight(s, fight)` (kept: +2 Favour), `amends(s, id)`, `favour(s, id)`, `vowModifiers(s, { fight? })`
+→ `{ id, damage: { close, reach, missile, fire, night, drain, venom, flood, fear, slow }, accuracy }`.
+Events: `tick`, `retreat`, `missile-hit`, `lamp-out`, `swap`, `niche-pass` (`offered`), `chat`/`signal`
+(`phase: 'shade'`), `exchange` (`first`), `dry` time via `tick`'s `dry`. Breaking a vow: protection
+lapses, Favour −10, amends owed (one more offering's worth).
+
+## Gear tiers (`gear.js`)
+
+Every kit item has a tier (spec mapping; the rest by material) and a requirement: Brawling (Missile
+for missile weapons) at 1/5/10/20/30/40/50; boss uniques 30. Shown in item details (`rating()`) and as
+warnings in Equipment; never blocked. New pieces (Titus's outfitter; also quest rewards via
+`rewards.kit`): Leather cap (T1), Montefortino helmet (T2), Bronze pectorale (T2). The hide jerkin
+already existed. The 3D portrait draws them with the default head/body colours for now.
+
+## City mood (`city-mood.js`)
+
+`cityMood(s)` → `{ id: 'normal' | 'flight', crowd, traffic, shops, events, extras }`. `flight` while
+flag `rubicon-news` is set and quest `open-door` is not done: crowd and traffic × 0.35, two thirds of
+stalls shut (`stallOpen(mood, i)`), street events off (hooked in `civic.js`), extras listed for W6
+(nervous knots, soldiers at the Forum and gates, rumour-mongers, looters). `scaled(cap, factor)`
+applies a factor. Ambient people, traffic and stalls are client-side, so moods can differ per player;
+real players, server rivals, Cacus and shared events are never thinned. **Rule for later group
+content:** a party uses the busier mood of its members (`busier(a, b)`), so nobody empties a friend's
+city.

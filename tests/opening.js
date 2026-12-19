@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { saveKey } from '../game.js'
+import { newJourney } from '../tutorial.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -28,6 +29,13 @@ try {
     })
   }
   await page.goto('http://127.0.0.1:' + server.address().port)
+  // M1: new journeys begin with the M1 opening (grain story gated until the opening
+  // quests open it). This test covers the grain story's guided first loaf, so it
+  // starts an old-style journey (tutorial skipped) as pre-M1 players had.
+  const legacy = { ...newJourney({ legacy: true }) }
+  delete legacy.intro
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [saveKey, JSON.stringify(legacy)])
+  await page.reload()
   await page.waitForSelector('#seasoned, body:not(:has(#seasoned)) #begin')
   await shot('title')
   await tap('#seasoned, body:not(:has(#seasoned)) #begin')

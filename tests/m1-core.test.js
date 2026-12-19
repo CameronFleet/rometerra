@@ -97,7 +97,7 @@ test('real v2 saves from 9ed42e4 restore, migrate to v3 and keep everything', ()
     }
     for (const k of ['Missile', 'Pietas', 'Athletics', 'Metalwork']) assert.equal(s.xp[k], 0)
     const started = old.step > 0 || old.watch.index > 0
-    assert.equal(s.calendar, started ? 18 : 5, f + ' calendar')
+    assert.equal(s.calendar, started ? 19 : 5, f + ' calendar')
     assert.ok(isOpen(s, 'feud') && isOpen(s, 'grain'), f + ' stories open')
     assert.equal(s.opening, undefined)
     assert.deepEqual(s.quests, {})

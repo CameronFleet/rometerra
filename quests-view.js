@@ -1,0 +1,409 @@
+// M1: the generic quest runner stage (legion-view.js pattern). main.js calls it
+// through a few lines marked `// M1 hook`. It shows the tracked quest step in the
+// quest strip and the Go arrow, runs talk/scene steps with conversation.js speak(),
+// shows story cards (with a date header), choices, items, mini-games (registry.js
+// or the built-in street games) and bosses (registry.js), pays rewards, and draws
+// the Fasti strip. The Journal's Commentarii, Quests, Papers and Vows sections are
+// built here too. Rules live in quests.js, vows.js, gear.js and training.js.
+import * as Q from './quests.js'
+import { quests as registry } from './quests/index.js'
+import { minigames, bosses, places, papers as paperBook } from './registry.js'
+import { create as createBuiltIn, games as builtIn } from './minigames.js'
+import { play } from './minigames-ui.js'
+import { dateLabel } from './calendar.js'
+import { sites, distance } from './world.js'
+import { items, has, list, money } from './game.js'
+import { equipment } from './kit.js'
+import { level } from './xp.js'
+import { lockedSkills, skillOpen } from './gates.js'
+import { vows, blocked as vowBlocked, make as makeVow, amends, favour, vowModifiers } from './vows.js'
+import { athletics } from './training.js'
+import { cityMood } from './city-mood.js'
+
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+// The place a step happens: a world site, a registered place or coordinates.
+export function placeOf(step) {
+  const id = Q.stepPlace(step)
+  if (id && sites[id]) return sites[id]
+  if (id && places[id]) return places[id]
+  if (Number.isFinite(step?.x) && Number.isFinite(step?.z)) return { x: step.x, z: step.z, name: step.name || 'There' }
+  return null
+}
+// Short instruction for the quest strip.
+export function stepHint(step) {
+  if (!step) return ''
+  if (step.hint) return step.hint
+  const where = placeOf(step)?.name
+  switch (step.type) {
+    case 'talk':
+    case 'scene':
+      return where ? 'Speak to ' + where : 'Read on'
+    case 'reach':
+      return 'Go to ' + (where || 'the place')
+    case 'item':
+      return 'Bring ' + list(step.need || {}) + (where ? ' to ' + where : '')
+    case 'choose':
+      return where ? 'Decide at ' + where : 'Decide'
+    case 'minigame':
+    case 'boss':
+      return where ? 'At ' + where : 'Begin'
+    case 'card':
+      return 'Read the page'
+  }
+  return ''
+}
+// The quest followed in the strip: the focused one, else the next best in progress.
+export function followed(s, reg = registry) {
+  const id = s.focus?.startsWith('q:') ? s.focus.slice(2) : null
+  if (id && Q.started(s, id)) return reg[id]
+  return null
+}
+export function questsStage(s, view, deps) {
+  const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine } = deps
+  const strip = document.createElement('div')
+  strip.id = 'fasti'
+  strip.setAttribute('aria-label', 'Story date')
+  document.body.append(strip)
+  const card = document.createElement('div')
+  card.id = 'questCard'
+  card.hidden = true
+  card.setAttribute('role', 'dialog')
+  document.body.append(card)
+  let tab = 'quests',
+    last = { x: p.x, z: p.z },
+    mem = {},
+    halt = null
+  const reg = registry
+  // Fasti strip: the story date, Roman form + English. A recollection shows its own date dimmed.
+  function fasti() {
+    const q = followed(s, reg)
+    const d = q?.recollection ? q.date : s.calendar || 5
+    const { roman, english } = dateLabel(d)
+    const html = '<b>' + roman + '</b><span>' + english + ' · 49 BC</span>'
+    if (strip.innerHTML !== html) strip.innerHTML = html
+    strip.classList.toggle('recollection', !!q?.recollection)
+    strip.hidden = s.intro != null
+  }
+  function questStrip(el) {
+    fasti()
+    const q = followed(s, reg)
+    if (!q || !el) return
+    const step = Q.current(s, q.id, reg)
+    el.innerHTML = '<strong>' + esc(q.name) + '</strong><span>' + esc(stepHint(step)) + '</span><small id="range"></small>'
+  }
+  // A story card over the street, with a date header. Returns via onDone.
+  function showCard({ title, text, date, kind = '' }, button, onDone) {
+    const d = date ? dateLabel(date) : null
+    card.className = kind
+    card.innerHTML =
+      '<article>' +
+      (d ? '<header><b>' + d.roman + '</b><small>' + d.english + ' · 49 BC</small></header>' : '') +
+      (title ? '<h2>' + esc(title) + '</h2>' : '') +
+      '<p>' + esc(Q.plainLine(text)) + '</p><button class="action primary">' + esc(button) + '</button></article>'
+    card.hidden = false
+    card.querySelector('button').onclick = () => {
+      card.hidden = true
+      onDone?.()
+    }
+  }
+  function begin(id) {
+    if (!Q.started(s, id) && !Q.start(s, id, reg)) return false
+    s.focus = 'q:' + id
+    save()
+    hud()
+    return run(id)
+  }
+  // Show the current step if it can run where Lucius is (cards run anywhere).
+  function run(id, here = null) {
+    const q = reg[id],
+      step = Q.current(s, id, reg)
+    if (!step) return false
+    if (step.type === 'card') {
+      close()
+      showCard({ title: step.title, text: step.text, date: step.date || q.date }, 'Continue', () => next(id))
+      return true
+    }
+    const at = Q.stepPlace(step)
+    if (at && here !== at && step.type !== 'reach') return false
+    if (step.type === 'reach') return false
+    const name = sites[at]?.name || places[at]?.name || q.name
+    if (step.type === 'talk' || step.type === 'scene') {
+      display('quest', name, '')
+      speak(panel, step.lines.map(Q.plainLine), name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '')
+      return true
+    }
+    if (step.type === 'item') {
+      const ok = has(s, step.need || {})
+      display(
+        'quest',
+        name,
+        '<h2>' + esc(q.name) + '</h2><p>' + esc(stepHint(step)) + '</p><small>' + list(step.need || {}) + '</small>' +
+          actions(btn(ok ? step.give || 'Hand over' : 'Not yet', 'm1 next ' + id, true, ok) + btn('Later', 'close')),
+      )
+      return true
+    }
+    if (step.type === 'choose') {
+      display(
+        'quest',
+        name,
+        '<h2>' + esc(q.name) + '</h2><p>' + esc(Q.plainLine(step.prompt || '')) + '</p>' +
+          actions(step.options.map((o) => btn(esc(o.label), 'm1 choose ' + id + ':' + o.id, true)).join('')),
+      )
+      return true
+    }
+    if (step.type === 'minigame') return minigame(id, step, name)
+    if (step.type === 'boss') return boss(id, step, name)
+    return false
+  }
+  function minigame(id, step, name) {
+    const ext = minigames[step.game]
+    if (!ext && !builtIn[step.game]) {
+      notify('This part of the story is still being written')
+      return true
+    }
+    const lv = level(s.xp[step.skill || 'Scribing'] || 0)
+    const st = ext ? ext.create({ level: lv, s }) : createBuiltIn(step.game, { level: lv })
+    halt?.()
+    display(
+      'quest',
+      name + ' · ' + reg[id].name,
+      '<div class="mgStage"></div><div class="actions">' + btn('Leave', 'close') + '</div>',
+      'mgPanel',
+    )
+    const mount = document.querySelector('#veil .mgStage') || document.querySelector('.mgStage')
+    halt = play(st, {
+      mount,
+      sound,
+      onEnd(status) {
+        halt?.()
+        halt = null
+        if (status === 'won') next(id, { status })
+        else
+          display('quest', name, '<p>Not this time.</p>' + actions(btn('Try again', 'm1 run ' + id, true) + btn('Later', 'close')))
+      },
+    })
+    return true
+  }
+  function boss(id, step, name) {
+    const b = bosses[step.boss]
+    if (!b) {
+      notify('This fight is not ready yet')
+      return true
+    }
+    close()
+    halt = b.start({
+      s,
+      view,
+      step,
+      vowModifiers: (ctx) => vowModifiers(s, ctx),
+      onEnd(status) {
+        halt = null
+        if (status === 'won') next(id, { status })
+        else notify(b.name + ' · Try again when you are ready')
+      },
+    })
+    return true
+  }
+  function next(id, result = {}) {
+    const r = Q.advance(s, id, result, reg)
+    if (!r.ok) {
+      notify('Not yet')
+      return false
+    }
+    save()
+    hud()
+    if (r.done) return finished(id, r.rewards)
+    close()
+    run(id, Q.stepPlace(r.step)) // the next step may happen right here
+    return true
+  }
+  function finished(id, rewards) {
+    const q = reg[id]
+    const bits = [
+      ...Object.entries(rewards.xp).map(([k, n]) => '+' + n + ' ' + k + ' XP'),
+      rewards.gold ? '+' + rewards.gold + ' d' : '',
+      ...Object.entries(rewards.items).map(([k, n]) => n + ' × ' + items[k][0]),
+      ...rewards.kit.map((k) => equipment[k].name),
+      rewards.papers.length ? rewards.papers.length + (rewards.papers.length > 1 ? ' papers' : ' paper') : '',
+      rewards.dignitas ? '+' + rewards.dignitas + ' Dignitas' : '',
+    ].filter(Boolean)
+    close()
+    sound([392, 523, 659])
+    notify(q.name + ' complete · ' + bits.join(' · '), 5200)
+    const hook = () => q.hook && showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close')
+    if (q.close)
+      showCard(
+        { title: 'Commentarii', text: q.close, date: q.recollection ? q.date : s.calendar, kind: 'page' },
+        q.hook ? 'Turn the page' : 'Close',
+        hook,
+      )
+    else hook()
+    return true
+  }
+  // ---- main.js hooks --------------------------------------------------------
+  // talk(n): a quest step at this person or place runs first; an available quest
+  // that starts here is offered.
+  function talk(n) {
+    const q = followed(s, reg)
+    if (q && run(q.id, n.id)) return true
+    for (const r of Object.values(reg)) if (Q.started(s, r.id) && run(r.id, n.id)) return true
+    const offer = Q.available(s, reg).find((r) => Q.stepPlace(r.steps[0]) === n.id)
+    if (!offer) return false
+    display(
+      'quest',
+      n.name,
+      '<h2>' + esc(offer.name) + '</h2><small>' + offer.tier + ' · ' + dateLabel(offer.date || s.calendar).english + '</small>' +
+        actions(btn('Begin', 'm1 begin ' + offer.id, true) + btn('Later', 'close')),
+    )
+    return true
+  }
+  // Go arrow: walk to the step's place; reach steps finish on arrival.
+  function advance() {
+    const q = followed(s, reg)
+    if (!q) return false
+    const step = Q.current(s, q.id, reg)
+    if (step?.type === 'card') return run(q.id)
+    const dest = placeOf(step)
+    if (!dest) return run(q.id)
+    travel({ ...dest, arrival: () => arrive(q.id, dest) })
+    return true
+  }
+  function arrive(id, dest) {
+    const step = Q.current(s, id, reg)
+    if (step?.type === 'reach') return next(id)
+    const at = Q.stepPlace(step)
+    if (!run(id, at)) notify(dest.name)
+  }
+  function act(a, k, extra) {
+    if (a !== 'm1') return false
+    if (k === 'next') next(extra)
+    else if (k === 'choose') {
+      const [id, choice] = extra.split(':')
+      next(id, { choice })
+    }
+    else if (k === 'begin') begin(extra)
+    else if (k === 'run') run(extra, Q.stepPlace(Q.current(s, extra, reg)))
+    else if (k === 'follow') {
+      s.focus = 'q:' + extra
+      save()
+      hud()
+      close()
+    } else if (k === 'tab') {
+      tab = extra
+      menu('Journal', true)
+    } else if (k === 'paper') readPaper(extra)
+    else if (k === 'vow') {
+      const r = shrine() ? makeVow(s, extra, 'coin') : false
+      notify(r || (shrine() ? vowBlocked(s, extra) || 'Bring ' + vows[extra].cost + ' denarii' : 'Make vows at a temple'))
+      if (r) save()
+      menu('Journal', true)
+    } else if (k === 'amends') {
+      const r = shrine() ? amends(s, extra) : false
+      notify(r || 'Make amends at a temple')
+      if (r) save()
+      menu('Journal', true)
+    } else return false
+    return true
+  }
+  // Called each frame with the distance walked: Athletics XP and reach steps.
+  function frame(dt, running) {
+    const d = distance(last, p)
+    last = { x: p.x, z: p.z }
+    const xp = athletics(mem, d, dt, running)
+    if (xp) s.xp.Athletics += xp
+    const q = followed(s, reg)
+    const step = q && Q.current(s, q.id, reg)
+    if (step?.type === 'reach') {
+      const dest = placeOf(step)
+      if (dest && distance(dest, p) < (step.radius || 4)) next(q.id)
+    }
+  }
+  function readPaper(id) {
+    const pp = paperBook[id]
+    display(
+      'paper',
+      pp?.name || 'A paper',
+      '<article class="paper"><small>' + esc(pp?.kind || 'Paper') + (pp?.date ? ' · ' + dateLabel(pp.date).english : '') + '</small><p>' +
+        esc(pp?.text || 'The ink has run. Whatever it said, it says no longer.') + '</p></article>' +
+        actions(btn('Journal', 'm1 tab papers', true)),
+    )
+  }
+  // ---- Journal sections ---------------------------------------------------------
+  function tabs() {
+    return (
+      '<div class="jTabs">' +
+      [['quests', 'Quests'], ['commentarii', 'Commentarii'], ['papers', 'Papers · ' + (s.papers?.length || 0)], ['standing', 'Standing']]
+        .map(([k, label]) => '<button class="' + (tab === k ? 'on' : '') + '" data-act="m1 tab ' + k + '">' + label + '</button>')
+        .join('') +
+      '</div>'
+    )
+  }
+  function questsSection() {
+    const best = Q.nextBest(s, reg)
+    let out = best
+      ? '<div class="nextBest"><small>Next best quest</small><b>' + esc(best.name) + '</b>' +
+        actions(Q.started(s, best.id) ? btn('Follow', 'm1 follow ' + best.id, true) : btn('Begin', 'm1 begin ' + best.id, true)) + '</div>'
+      : ''
+    for (const g of Q.bySeries(s, reg)) {
+      out += '<h2>' + esc(g.name) + '</h2>'
+      for (const { q, status, missing } of g.quests)
+        out +=
+          '<div class="qRow ' + status + '"><div><b>' + (status === 'done' ? '✓ ' : '') + esc(q.name) + '</b><small>' + q.tier + ' · ' +
+          (q.recollection ? 'Recollection · ' : '') + dateLabel(q.date || 1).english +
+          (status === 'locked' ? ' · Needs ' + missing.map((m) => m.text).join(', ') : status === 'active' ? ' · ' + esc(stepHint(Q.current(s, q.id, reg))) : '') +
+          '</small></div>' +
+          (status === 'open' ? btn('Begin', 'm1 begin ' + q.id) : status === 'active' && s.focus !== 'q:' + q.id ? btn('Follow', 'm1 follow ' + q.id) : '') +
+          '</div>'
+    }
+    return out
+  }
+  function commentarii() {
+    const pages = Q.commentarii(s, reg)
+    if (!pages.length)
+      return '<p class="diary">I have not written anything down yet. My father kept a journal; I kept his ring.</p>'
+    return pages
+      .map(
+        (pg) =>
+          '<article class="diary' + (pg.recollection ? ' recollection' : '') + '"><header><b>' + dateLabel(pg.date || 1).roman + '</b><small>' +
+          dateLabel(pg.date || 1).english + (pg.recollection ? ' · written out of order' : '') + '</small></header><h3>' + esc(pg.name) +
+          '</h3><p>' + esc(pg.text) + '</p></article>',
+      )
+      .join('')
+  }
+  function papersSection() {
+    if (!s.papers?.length) return '<p>No papers yet. Letters, ledger leaves and notices you are handed are kept here, not in your bag.</p>'
+    return s.papers
+      .map((id) => '<div class="qRow"><div><b>' + esc(paperBook[id]?.name || id) + '</b><small>' + esc(paperBook[id]?.kind || 'Paper') + '</small></div>' + btn('Read', 'm1 paper ' + id) + '</div>')
+      .join('')
+  }
+  function standing() {
+    const rep = Object.entries(s.rep || {})
+    const mood = cityMood(s)
+    let out =
+      '<h2>Dignitas · ' + Q.dignitas(s) + '</h2><p>Earned by finishing quests: Tiro 1, Miles 2, Optio 3, Centurio 4, Legatus 5.</p>' +
+      '<h2>Reputation</h2>' +
+      (rep.length ? rep.map(([k, v]) => '<div class="qRow"><b>' + esc(k) + '</b><small>' + v + ' / 100</small></div>').join('') : '<p>Nobody has made up their mind about you yet.</p>') +
+      (mood.id !== 'normal' ? '<p class="mood">The city is emptying. Half the shutters are down.</p>' : '') +
+      '<h2>Vows</h2>'
+    if (!skillOpen(s, 'Pietas')) return out + '<p>' + lockedSkills.Pietas.note + '.</p>'
+    out += '<small>Made before a fight at a temple, with an offering. Keep the obligation or the vow lapses.</small>'
+    for (const [id, w] of Object.entries(vows)) {
+      const why = vowBlocked(s, id)
+      if (why === 'Not yet learned') continue
+      const owed = s.vows?.owed?.includes(id)
+      out +=
+        '<div class="qRow' + (why && !owed ? ' locked' : '') + '"><div><b>' + w.name + (s.vows?.active === id ? ' · made' : '') + '</b><small>' +
+        w.obligation + ' · Favour ' + favour(s, id) + (why ? ' · ' + why : '') + '</small></div>' +
+        (owed ? btn('Amends · ' + w.cost + ' d', 'm1 amends ' + id, false, money(s) >= w.cost * 16) : btn('Make · ' + w.cost + ' d', 'm1 vow ' + id, false, !why && money(s) >= w.cost * 16)) +
+        '</div>'
+    }
+    return out
+  }
+  // The Journal: tabs over the existing quest journal.
+  function journal(existing) {
+    const body =
+      tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection() + existing
+    return tabs() + body
+  }
+  return { hud: questStrip, fasti, talk, advance, act, frame, journal, begin, run, next, followed: () => followed(s, reg), card: showCard }
+}

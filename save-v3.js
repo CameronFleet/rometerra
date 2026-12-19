@@ -5,9 +5,9 @@ import { level, legacyLevel, xpFor, MAX_LEVEL } from './xp.js'
 export const SAVE_VERSION = 3
 export const newSkills = ['Missile', 'Pietas', 'Athletics', 'Metalwork']
 // Story day of 49 BC as day of year (1 = 1 Jan). New journeys start on 5 Jan;
-// the grain story is set from 18 Jan.
+// the grain story is set from 19 Jan (The Open Door is 18 Jan; PM, W3).
 export const OPENING_DAY = 5
-export const GRAIN_DAY = 18
+export const GRAIN_DAY = 19
 export const v3Defaults = () => ({
   quests: {},
   papers: [],
