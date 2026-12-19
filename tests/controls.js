@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { saveKey } from '../game.js'
+import { newJourney } from '../tutorial.js'
 import { once } from 'node:events'
 import { spot } from './pilot.js'
 process.env.PORT = '0'
 const { default: server } = await import('../server.js')
+// M1: a new game now opens with the First Day (grain story gated); this pre-M1 test plays the old
+// opening, so it starts an old-style journey with the tutorial skipped, as tests/opening.js does.
+const legacy = { ...newJourney({ legacy: true }) }
+delete legacy.intro
 if (!server.listening) await once(server, 'listening')
 const browser = await chromium.launch({
   channel: process.env.CHANNEL || 'chrome',
@@ -15,6 +20,7 @@ const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(([k, v]) => localStorage.getItem(k) || localStorage.setItem(k, v), [saveKey, JSON.stringify(legacy)])
   await page.goto(url)
   await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await page.waitForSelector('#labels button')

@@ -1,5 +1,5 @@
 import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson } from './tutorial.js'
-import { inkStage } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
+import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First Day's words
 import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
@@ -2767,7 +2767,7 @@ function interact() {
     list.filter((q) => distance(p, q) < r).sort((a, b) => distance(p, a) - distance(p, b))[0]
   // People first, then dropped goods, then stalls and workplaces.
   const person = near(
-    nodes.filter((q) => q.id && sites[q.id] && ['talk', 'voice', 'trade'].includes(q.type)),
+    nodes.filter((q) => q.id && sites[q.id] && ['talk', 'voice', 'trade'].includes(q.type) && onDuty(s, q.id)), // M1 hook (W7 fix): E/Space skip off-duty mood extras (the hidden 'knot' by Flavia)
     9,
   )
   if (person) return travel(sites[person.id])
