@@ -99,7 +99,7 @@ Shown on the briefing cards before each order of the drill battle on the Campus 
 | --- | --- | --- |
 | muster | In January the Senate ordered a levy throughout Italy. No battle was fought outside Rome’s walls that year. | Caesar, Civil War 1.6 and 1.14. This drill and its centuries are fictional. |
 | campus | Young Romans drilled on the Campus Martius beside the Tiber, then swam to wash off the sweat and dust. | Vegetius, Epitome of Military Science 1.10. |
-| rudis | Recruits fought with a wicker shield and a wooden sword, each about twice the weight of the real thing. | Vegetius, Epitome of Military Science 1.11. |
+| rudis | Recruits trained with a wicker shield and a wooden club, each twice the weight of the weapon it replaced. | Vegetius, Epitome of Military Science 1.11. |
 | acies | Caesar drew up cohorts in three lines: four from each legion in front, then three, then three more in support. | Caesar, Civil War 1.83. At Pharsalus he added a fourth line from the third (3.89). |
 | spacing | Polybius reckoned a legionary needed about three feet of clear space around him to work his shield and sword. | Polybius 18.30.6–8. |
 | cornu | The trumpet gave orders to the men. The curved cornu spoke to the standards: when it sounded, they moved. | Vegetius, Epitome of Military Science 2.22. |
@@ -113,6 +113,8 @@ Shown on the briefing cards before each order of the drill battle on the Campus 
 | relief | In the old manipular legion, worn-out hastati fell back through the gaps and the principes took up the fight. | Livy 8.8. No source says how a century swapped its ranks; this drill is a modern reconstruction. |
 | contubernium | Eight men shared a leather tent. Camp surveyors measured tents for eight; Vegetius later counts ten. | Pseudo-Hyginus, On the Fortification of Camps 1. Vegetius 2.13. |
 | phalerae | Polybius lists phalerae, horse trappings, as a prize for a cavalryman. Later centurions wore them on the chest. | Polybius 6.39.3. Cenotaph of Marcus Caelius, CIL XIII 8648 (AD 9). |
+| plenus | Recruits learned the military step: twenty Roman miles in five summer hours, and twenty-four at the full step. | Vegetius, Epitome of Military Science 1.9. |
+| palus | Each recruit fought a six-foot post planted in the ground, as if it were an enemy, and threw javelins at it. | Vegetius, Epitome of Military Science 1.11 and 1.14. |
 
 ## M1 slice
 

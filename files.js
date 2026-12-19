@@ -34,6 +34,8 @@ for (const k of ['tuning.js', 'stamina.js', 'courses.js', 'shortcuts.js', 'pieta
 for (const k of ['ink2-games.js', 'ink2-games-ui.js', 'ink2-jobs.js', 'quests/text-ink2.js']) publicFiles.add(k)
 // Easter egg: Bernese mountain dogs (roaming and milk carts).
 for (const k of ['berners.js', 'berner-model.js']) publicFiles.add(k)
+// M2-W12: the Muster Line's legionaries, officers and drill kit.
+publicFiles.add('legion-models.js')
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)

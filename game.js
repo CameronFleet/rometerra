@@ -202,6 +202,8 @@ export function restore(raw, fallback = fresh()) {
       const legion = cleanLegion(s.legion)
       if (legion) s.legion = legion
       else delete s.legion
+      // M2-W12: a drill won before M2 still opens the Vow to Mars at the Ara Martis.
+      if (legion?.wins && Array.isArray(s.unlocks) && !s.unlocks.includes('vow-mars')) s.unlocks.push('vow-mars')
     }
     if (!count(s.intro) || s.intro >= 13) delete s.intro
     for (const k of ['issued', 'graduate']) if (s[k] !== true) delete s[k]
