@@ -91,12 +91,16 @@ function soldierGeometry(c, far = false) {
       [unitBox, bronze, M(0, 1.66, 0, 0.26, 0.4, 0.26)],
       [unitBox, c.shield, M(0.26, 0.95, 0.24, 0.62, 1.05, 0.06)],
     ])
-  return merge([
-    [cyl8, 0x56602f, M(0, 0.012, 0, 0.42, 0.01, 0.42)],
+  // Keep both legs and sandals first so the march only updates those vertices.
+  const legs = [
     [unitBox, skin, M(0.11, 0.38, 0, 0.14, 0.72, 0.16)],
     [unitBox, skin, M(-0.11, 0.38, 0, 0.14, 0.72, 0.16)],
     [unitBox, leather, M(0.11, 0.05, 0.04, 0.16, 0.1, 0.27)],
     [unitBox, leather, M(-0.11, 0.05, 0.04, 0.16, 0.1, 0.27)],
+  ]
+  const geo = merge([
+    ...legs,
+    [cyl8, 0x56602f, M(0, 0.012, 0, 0.42, 0.01, 0.42)],
     [cone, c.tunic, M(0, 0.86, 0, 0.31, 0.36, 0.29)],
     [cyl6, mail, M(0, 1.24, 0, 0.29, 0.5, 0.25)],
     [cyl6, leather, M(0, 0.99, 0, 0.3, 0.07, 0.26)],
@@ -109,6 +113,28 @@ function soldierGeometry(c, far = false) {
     [unitBox, bronze, M(0, 1.71, -0.14, 0.3, 0.05, 0.06)],
     [unitBox, c.crest, M(0, 1.92, 0, 0.05, 0.1, 0.05)],
   ])
+  const position = geo.attributes.position
+  position.setUsage(T.DynamicDrawUsage)
+  geo.userData.legs = position.array.slice(0, legs.length * unitBox.index.count * 3)
+  return geo
+}
+
+// One shared pose per side, independent of the number of men in the ranks.
+function marchLegs(geo, phase) {
+  if (phase === geo.userData.phase) return
+  geo.userData.phase = phase
+  const rest = geo.userData.legs
+  const pos = geo.attributes.position
+  const swing = phase === undefined ? 0 : sin(phase)
+  const lift = phase === undefined ? 0 : cos(phase)
+  for (let i = 0; i < rest.length; i += 3) {
+    const side = Math.sign(rest[i])
+    const weight = clamp(1 - rest[i + 1] / 0.7)
+    pos.array[i + 1] = rest[i + 1] + weight * max(0, -side * lift) * 0.1
+    pos.array[i + 2] = rest[i + 2] - weight * side * swing * 0.35
+  }
+  pos.addUpdateRange(0, rest.length)
+  pos.needsUpdate = true
 }
 // The curved scutum (about 2½ by 4 feet, Polybius 6.23), centred on its grip.
 function shieldGeometry(c) {
@@ -265,7 +291,6 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
             rank: q.rank,
             x: cx + q.x,
             z: sign * q.z,
-            phase: rnd() * 10,
             lunge: 0,
             next: 1 + rnd() * 3,
             stagger: 0,
@@ -379,7 +404,7 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
     shieldM = new T.Matrix4()
   const tight = testudoSlots()
   // Where a near man stands now, from the drill state.
-  function place(m, d, t, dt) {
+  function place(m, d, dt) {
     const sign = m.side
     const ours = sign > 0
     const R = century.ranks
@@ -430,7 +455,6 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
     const k = 1 - exp(-dt * (m === built.player ? 4 : 6))
     m.x += (x - m.x) * k
     m.z += (zw - m.z) * k
-    const bob = d.march ? Math.abs(sin(t * 5.4 + m.phase)) * 0.06 : 0
     // Shield pose.
     let target = poses.rest
     if (d.gap < 8 && front) target = poses.front
@@ -444,23 +468,30 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
     const sk = 1 - exp(-dt * 10)
     m.sp.lerp(target.p, sk)
     m.sq.slerp(target.q, sk)
-    return { kneel: kneel * 0.42, bob, yaw: ours ? PI : 0 }
+    return { kneel, yaw: ours ? PI : 0 }
   }
-  function writeArmy(a, d, t, dt) {
+  function writeArmy(a, d, phase, dt) {
     const { men, body, shield } = a
+    marchLegs(body.geometry, phase)
+    const dip = phase === undefined ? 0 : 0.025 * Math.abs(sin(phase))
     for (let i = 0; i < men.length; i++) {
       const m = men[i]
-      const o = place(m, d, t, dt)
+      const o = place(m, d, dt)
       const cam = built.camera.position
-      const show = !(m.rig && m.rig.g.visible) && Math.abs(cam.x - m.x) + Math.abs(cam.z - m.z) > 2.4
+      if (m.rig) {
+        const near = Math.hypot(cam.x - m.x, cam.z - m.z) < 42
+        m.rig.g.visible = near && d.testudo < 0.05 && d.phase !== 'end'
+      }
+      const show = !m.rig?.g.visible && Math.abs(cam.x - m.x) + Math.abs(cam.z - m.z) > 2.4
       yawQ.setFromAxisAngle(up, o.yaw)
-      tmpP.set(m.x, o.bob - o.kneel, m.z)
-      tmpS.set(show ? 1 : 0, show ? 1 - o.kneel * 0.4 : 0, show ? 1 : 0)
+      tmpP.set(m.x, 0, m.z)
+      tmpS.set(show ? 1 : 0, show ? 1 - o.kneel * 0.36 - dip : 0, show ? 1 : 0)
       tmpM.compose(tmpP, yawQ, tmpS)
       body.setMatrixAt(i, tmpM)
-      shieldM.compose(m.sp, m.sq, tmpS.set(show ? 1 : 0, show ? 1 : 0, show ? 1 : 0))
+      // Kneel from the soles, without scaling or burying the shield.
+      tmpM.compose(tmpP, yawQ, tmpS.setScalar(show ? 1 : 0))
+      shieldM.compose(m.sp, m.sq, tmpS)
       tmpM.multiply(shieldM)
-      // Undo the kneel squash on the shield.
       shield.setMatrixAt(i, tmpM)
     }
     body.instanceMatrix.needsUpdate = shield.instanceMatrix.needsUpdate = true
@@ -523,19 +554,16 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
     const tz = p.z - (p.z + d.gap / 2) * short
     launch('pilum', p.x - 0.3, 1.9, p.z - 0.3, p.x + (quality === 3 ? 0 : 0.8), quality ? 1.2 : 0.1, tz, 0.5 + range * 0.03, 2 + range * 0.1, 0, 2)
   }
-  function updateRigs(d, t, dt) {
-    const cam = built.camera.position
+  function updateRigs(d, t, dt, phase) {
     const meleeGuard = d.gap < 8
     for (const a of built.rigs) {
       const m = a.man
-      const near = Math.hypot(cam.x - m.x, cam.z - m.z) < 42
-      a.g.visible = near && d.testudo < 0.05 && drill.state.phase !== 'end'
       if (!a.g.visible) continue
       a.g.position.set(m.x, 0, m.z)
       a.g.position.y = -elevation(m.x, m.z)
       a.g.rotation.y = m.side > 0 ? PI : 0
       if (m === built.player && !d.placed) a.g.rotation.y = PI - 0.6
-      animate(a, t, dt, !!d.march, false, meleeGuard)
+      animate(a, t, dt, !!d.march, false, meleeGuard, phase)
     }
   }
   // ---------- camera ----------
@@ -1028,8 +1056,10 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
     shoutTimer -= dt
     if (shoutTimer <= 0) $('.lg-shout').classList.remove('on')
     const step = paused ? 0 : dt
-    writeArmy(built.army.ours, d, clock, step)
-    writeArmy(built.army.theirs, d, clock, step)
+    // Each side closes half the gap, at one stride per 1.76 m.
+    const phase = d.march ? (70 - d.gap) * PI / 1.76 : undefined
+    writeArmy(built.army.ours, d, phase, step)
+    writeArmy(built.army.theirs, d, phase, step)
     // Officers' gear rides with the signifer and the cornicen.
     const sg = built.signifer,
       cn = built.cornicen
@@ -1040,7 +1070,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
     built.horn.visible = d.testudo < 0.5
     flyMissiles()
     direct(d, dt)
-    updateRigs(d, clock, step)
+    updateRigs(d, clock, step, phase)
     actions()
     hudUpdate()
     view.renderer.render(built.scene, built.camera)

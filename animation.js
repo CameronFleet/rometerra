@@ -6,6 +6,42 @@ function smooth(x) {
   x = clamp(x)
   return x * x * (3 - 2 * x)
 }
+// Traffic stores phase in radians per metre and roll in radians for a 0.55 m wheel.
+// The baked walkers cover 4 * 0.613 * sin(0.516) metres per full cycle.
+export function walkPose(phase, near, scale = 1, rate = 5.2) {
+  if (!near) return 1
+  const beat = Math.round((phase * 5.2) / (rate * scale * PI / 2)) & 3
+  return beat === 1 ? 0 : beat === 3 ? 2 : 1
+}
+
+// Metres per hoof beat. The smaller mule takes shorter, quicker steps.
+const beatLength = (ox) => ox ? PI / 6.8 : 0.28
+export function beastPose(phase, near, ox) {
+  return near ? Math.floor(phase / (3.4 * beatLength(ox))) & 3 : 0
+}
+
+// Beats since this hoof landed. Offset the swinging hoof from the planted one
+// in profile, folding the fore knee forward and the hock back.
+export function hoofPose(pose, leg, ox) {
+  const beat = (pose - leg) & 3
+  const lifted = beat === 3
+  const bend = leg % 2 ? 1 : -1
+  const forward = lifted ? (ox ? 0 : -bend * 0.2) : (1 - beat) * beatLength(ox)
+  return { forward, height: lifted ? (ox ? 0.16 : 0.215) : 0.055, lifted }
+}
+
+export function wheelAngle(roll, radius) {
+  return (roll * 0.55) / radius
+}
+
+// Cylinders are rolled about Z, so a rim vertex starts on +Z.
+// Project the vertex nearest the downward vertical onto the ground normal.
+export function wheelHeight(angle, radius, sides) {
+  const step = (2 * PI) / sides
+  const offset = angle - PI / 2
+  return radius * cos(offset - step * Math.round(offset / step))
+}
+
 export function turn(a, angle, dt) {
   if (a.dead || a.down > 0.2) return
   const diff = angle - a.g.rotation.y
@@ -42,8 +78,15 @@ function grip(item, arm, forearm, pitch, yaw) {
 }
 const shot = new T.DodecahedronGeometry(0.115),
   lead = new T.MeshStandardMaterial({ color: 0x5e5d6a, flatShading: true })
+// First solid contact at the usual combat spacing, in seconds.
+const contact = { punch: 0.23, thrust: 0.225, slash: 0.235, bash: 0.215 }
+const pilumTip = 2.295
+const releaseTime = 0.285
+const flightTime = 0.255
 export function strikePose(a, b, damage, lethal) {
-  const distance = a.g.position.distanceTo(b.g.position)
+  // Cacus lives under the arena root. Compare and aim in world coordinates.
+  const target = b.g.getWorldPosition(new T.Vector3())
+  const distance = a.g.getWorldPosition(new T.Vector3()).distanceTo(target)
   a.count = (a.count || 0) + 1
   const toss = a.held === 'pilum' || a.held === 'sling' || (!a.main && distance > 2.45)
   const action = toss
@@ -62,11 +105,11 @@ export function strikePose(a, b, damage, lethal) {
     a.missile = action === 'pilum' ? a.weapon.clone() : new T.Mesh(shot, lead)
     a.missile.visible = false
     a.g.add(a.missile)
-    a.destination = b.g.position.clone()
-    a.destination.y += 1.28
+    a.destination = target
+    a.destination.y += b.aimHeight ?? 1.28
     a.origin = null
   }
-  b.impact = toss ? -0.43 : -0.14
+  b.impact = toss ? -(releaseTime + flightTime) : -contact[action]
   b.blocked = !damage
   if (lethal && b.main) b.rise = 1.48
   return -b.impact * 1000
@@ -76,16 +119,21 @@ export function strikePose(a, b, damage, lethal) {
 // around in the air if Lucius turns or retreats before it lands.
 function projectile(a) {
   const p = a.missile
-  const u = clamp((a.elapsed - 0.285) / 0.255)
-  if (a.elapsed < 0.285) return
+  const u = clamp((a.elapsed - releaseTime) / flightTime)
+  if (a.elapsed < releaseTime) return
   if (u >= 1) {
     p.removeFromParent()
     a.missile = null
     return
   }
   if (!a.origin) {
-    a.origin = a.joints[0].localToWorld(new T.Vector3(0, -0.298, 0))
-    if (a.action === 'sling') a.origin = a.weapon.localToWorld(new T.Vector3(0, 0.08, 1.28))
+    if (a.action === 'pilum') {
+      // Track the point, while the shaft turns from its release orientation.
+      a.origin = a.weapon.localToWorld(new T.Vector3(0, 0, pilumTip))
+      a.launch = a.weapon.getWorldQuaternion(new T.Quaternion())
+      a.throwDirection = a.destination.clone().sub(a.weapon.getWorldPosition(new T.Vector3()))
+    } else if (a.action === 'sling') a.origin = a.weapon.localToWorld(new T.Vector3(0, 0.08, 1.28))
+    else a.origin = a.joints[0].localToWorld(new T.Vector3(0, -0.298, 0))
   }
   p.visible = true
   if (a.action === 'sling') p.scale.setScalar(1.34)
@@ -93,16 +141,40 @@ function projectile(a) {
   p.position.y += 3.1 * u * (1 - u)
   a.g.worldToLocal(p.position)
   if (a.action === 'pilum') {
-    const tangent = a.destination.clone().sub(a.origin)
+    const tangent = a.throwDirection.clone()
     tangent.y += 3.1 * (1 - 2 * u)
-    tangent.applyQuaternion(a.g.quaternion.clone().invert())
-    p.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), tangent.normalize())
+    wrist.setFromUnitVectors(new T.Vector3(0, 0, 1), tangent.normalize())
+    p.quaternion.slerpQuaternions(a.launch, wrist, smooth(u / 0.5))
+    p.quaternion.premultiply(a.g.getWorldQuaternion(wrist).invert())
+    p.translateZ(-pilumTip)
   }
+}
+
+// Roll the sandal over its heel on landing and its toe at push-off.
+// For the contacting edge, z = edge * cos(angle) - leg * sin(angle).
+// Invert that projection so z retreats by the distance travelled.
+const toe = 0.2685
+const heel = -0.1465
+const toeRadius = Math.hypot(0.645, toe)
+const heelRadius = Math.hypot(0.645, heel)
+const toeAngle = Math.atan2(toe, 0.645)
+const heelAngle = Math.atan2(heel, 0.645)
+export function supportAngle(distance) {
+  if (!distance) return 0
+  return distance > 0
+    ? Math.asin((distance - toe) / toeRadius) + toeAngle
+    : Math.asin((distance - heel) / heelRadius) + heelAngle
+}
+
+export function soleHeight(thigh, shin = 0) {
+  const angle = thigh + shin
+  const edge = angle > 0 ? toe : heel
+  return 0.298 * cos(thigh) + 0.347 * cos(angle) + edge * sin(angle)
 }
 
 // Step phase follows metres actually travelled, including acceleration and
 // stopping at corners. Running adds a flight phase and more knee flexion.
-export function animate(a, t, dt, walk, work = false, guard = false) {
+export function animate(a, t, dt, walk, work = false, guard = false, marchPhase) {
   const { g, body, limbs, joints, weapon, buckler } = a
   const { x, z } = g.position
   const step = a.lastX === undefined ? 0 : Math.hypot(x - a.lastX, z - a.lastZ)
@@ -114,9 +186,15 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
   const moving = clamp(a.speed / 2.9)
   const run = clamp((a.speed - 5.8) / 3.4)
   const stride = 1.76 + 1.73 * run
-  a.phase = ((a.phase || 0) + ((step < 1.6 ? step : 0) * 2 * PI) / stride) % (2 * PI)
+  a.phase = marchPhase ?? ((a.phase || 0) + ((step < 1.6 ? step : 0) * 2 * PI) / stride) % (2 * PI)
   const cycle = sin(a.phase) * moving
-  const still = document.body.classList.contains('still')
+  const walking = clamp(a.speed / 1.1)
+  const arc = (Math.asin(sin(a.phase)) * stride * walking) / (2 * PI)
+  // At a run the body passes beyond leg reach during flight.
+  const over = Math.max(0, Math.abs(arc) - (0.44 + 0.06 * run))
+  const reach = Math.abs(arc) - over + 0.04 * (1 - Math.exp(-over / 0.04))
+  const flight = 0.032 * smooth(over / 0.3725)
+  const still = globalThis.document?.body.classList.contains('still')
   const breath = still ? 0 : sin(t * 2.87) * (1 - moving)
   const weight = still ? 0 : 0.033 * sin(t * 1.53) * (1 - moving)
   if (a.action) {
@@ -128,8 +206,11 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     if (a.impact > 0.38) a.impact = undefined
   }
   const reaction = a.impact > 0 ? sin(PI * clamp(a.impact / 0.38)) : 0
-  const block = a.blocked ? reaction : 0,
-    hit = a.blocked ? 0 : reaction
+  // Bring the guard up before contact, then ease it back down.
+  const block = a.blocked && a.impact !== undefined
+    ? smooth((a.impact + 0.18) / 0.18) * (1 - smooth(a.impact / 0.38))
+    : 0
+  const hit = a.blocked ? 0 : reaction
   const act = a.action,
     u = act ? a.elapsed : 0
   const draw = sin(PI * clamp(u / 0.254))
@@ -158,10 +239,13 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     const lunge = act === 'punch' ? 0.65 : bash ? 0.48 : 0.15
     a.rig.position.set(0, 0.49 * down + 0.083 * hit, lunge * strike - back + down * (room ? 0 : 1.18))
   }
+  const walkBob = 0.055 * Math.abs(cos(a.phase)) - 0.076
   body.position.y = still
     ? 0
-    : 0.019 * breath + (0.055 + 0.046 * run) * Math.abs(cos(a.phase)) * moving - 0.076 * moving
+    : 0.019 * breath + moving * ((1 - run) * walkBob - 0.045 * run + flight)
   body.position.x = weight
+  // Keep the hem over the hips as the running torso leans forward.
+  body.position.z = -0.115 * run
   body.rotation.x =
     (work
       ? 0.21 + 0.17 * sin(t * 9)
@@ -194,17 +278,15 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
       thigh = limbs[i + 1],
       forearm = joints[i],
       shin = joints[i + 1]
-    const lift = Math.max(0, -s * cos(a.phase)) * moving
+    const lift = Math.max(0, -s * cos(a.phase)) * walking
     const bend = lift * (0.79 + 0.52 * run)
-    // Heel and toe travel in opposite directions to the hip during support.
-    // Invert the .645-unit straight leg arc, easing out at the end of its reach.
-    const arc = (Math.asin(s * cycle) * stride) / (2 * PI)
-    const extent = 0.39 + 0.082 * run
-    const reach = Math.min(1, Math.abs(arc) / (1.33 * extent))
-    const angle = Math.asin((Math.sign(arc) * extent * (1 - (1 - reach) ** 1.33)) / 0.645)
-    thigh.rotation.x = angle - 0.53 * bend - 0.229 * down
-    if (shin) thigh.position.y = 0.66 - (0.645 * (1 - cos(angle)) - 0.094 * Math.abs(sin(angle))) * (1 - lift)
-    if (shin) shin.rotation.x = bend + 0.31 * down
+    const angle = supportAngle(s * Math.sign(arc) * reach)
+    const pitchLeg = angle - (0.53 - 0.09 * run) * bend
+    thigh.rotation.x = pitchLeg - 0.229 * down
+    if (shin) {
+      thigh.position.y = soleHeight(pitchLeg, bend) + 0.075 * lift + flight
+      shin.rotation.x = bend + 0.31 * down
+    }
     let pitch = -s * cycle * (0.497 + 0.18 * run) - 0.05 - 0.29 * brace - 0.28 * run
     let elbow = -0.145 - 0.79 * run - 0.53 * brace - moving * (0.24 + 0.18 * s * cycle)
     let yaw = 0,
@@ -231,11 +313,17 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
         pitch += 0.41 * draw - 1.084 * strike
         elbow -= 0.38 * draw
         elbow *= 1 - 0.81 * strike
+        if (act === 'thrust' && !pole) {
+          yaw = 0.32 * strike
+          spread *= 1 - 0.6 * strike
+        }
         if (slash) {
           spread += 1.21 * draw
           yaw = -0.59 * draw + 0.54 * strike
         }
         if (toss) {
+          const carryPitch = pitch
+          const carryElbow = elbow
           pitch = -0.513 - (pole ? 2.91 : 2.61) * wind - 0.82 * release
           elbow = -0.49 + (pole ? 0.26 : -0.681) * wind + 0.343 * release
           if (pole) liftShoulder = 0.208 * wind
@@ -246,6 +334,9 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
             liftShoulder = 0.275 * whirl
             spread = 0.26 + 0.134 * whirl
           }
+          const recover = smooth((u - 0.44) / 0.18)
+          pitch += (carryPitch - pitch) * recover
+          elbow += (carryElbow - elbow) * recover
         }
       }
       if (weapon && a.held === 'pugio' && !guard && !act) {
@@ -263,7 +354,7 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
         if (act === 'pilum') aim = -1.08 + 0.645 * smooth(u / 0.172) * (1 - smooth((u - 0.39) / 0.19))
         if (pole) shaftPitch = aim
         else weapon.rotation.set(aim - pitch - elbow, -0.34 * (1 - strike) - 0.11 * strike, 0)
-        weapon.visible = !(act === 'pilum' && u > 0.285 && u < 0.58)
+        weapon.visible = !(act === 'pilum' && u >= releaseTime && u < 0.58)
       }
     }
     arm.rotation.set(pitch + 0.347 * hit - 0.27 * down, yaw, s * (spread + down * 0.55), 'YXZ')
@@ -272,8 +363,8 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
     if (weapon?.arc && !j) {
       // The pouch passes inward above the helmet and releases on the
       // outside tangent. Keep the streak in the same plane as the cords.
-      weapon.arc.visible = sling && u >= 0.103 && u < 0.285
-      weapon.bullet.visible = !(sling && u >= 0.285)
+      weapon.arc.visible = sling && u >= 0.103 && u < releaseTime
+      weapon.bullet.visible = !(sling && u >= releaseTime)
       if (sling && u <= 0.42) {
         const phase = -PI / 2 + 3 * PI * clamp((u - 0.101) / 0.184) - 3 * PI
         wrist.multiplyQuaternions(arm.quaternion, forearm.quaternion).invert()
@@ -282,7 +373,7 @@ export function animate(a, t, dt, walk, work = false, guard = false) {
       }
     }
     if (pole && weapon) {
-      grip(weapon, arm, forearm, shaftPitch, -0.37 + 0.32 * strike)
+      grip(weapon, arm, forearm, shaftPitch, -0.37 + (act === 'thrust' ? 0.63 : 0.32) * strike)
     }
     if (j && buckler) grip(buckler, arm, forearm, 0, -1.21 - 0.17 * block - (bash ? 0.2 : -0.31) * strike)
   }
