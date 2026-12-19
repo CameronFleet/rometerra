@@ -27,7 +27,7 @@ const spots = [
   ['baths-via-sacra', 100, 10, 2.2, 1.15, 90],
   ['argiletum-aemilia', 52, -38, 2.7, 1.15, 90],
   ['subura-peace', 120, -76, 2.4, 1.15, 90],
-  ['circus-vicus-tuscus', -40, 300, -2.2, 1.15, 120],
+  ['circus-vicus-tuscus', -78, 222, -2.4, 1.15, 110],
 ]
 const only = process.env.ONLY?.split(',')
 let slot = 0
@@ -84,7 +84,8 @@ async function tour(browser, tag, opts, phone) {
       else await page.keyboard.press('m')
       await page.waitForSelector('#city')
       await page.waitForTimeout(700)
-      for (let i = 0; i < 2; i++) {
+      // The phone's map opens closer in than the desktop's; zoom it in to the street.
+      for (let i = 0; i < (phone ? 2 : 0); i++) {
         await page.locator('[data-act="zoom 1.7"]').first().click()
         await page.waitForTimeout(450)
       }

@@ -5,7 +5,7 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
-import { objects, sites, walkable, venues, zones, shopAt } from './world.js'
+import { objects, sites, walkable, venues, zones, shopAt, nearStreet } from './world.js'
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
@@ -2379,13 +2379,14 @@ export function city(scene) {
   for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28
     for (let x of [-36, -24, 12, 34]) {
+      if (nearStreet(x, z, 3.2)) continue // M2-W11: no bed under a street
       box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
       for (let i = -3; i <= 3; i++) {
         rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
         rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
       }
     }
-    box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
+    if (!nearStreet(-31, z, 1.5)) box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
   }
   batch(scene)
   // Keep mooring ropes and noticeboards independent of the ground batch

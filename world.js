@@ -707,6 +707,30 @@ export const landmarkLots = objects
 const aquilaLot = { kind: 'aquila-domus', x: -62, z: -131, w: 15, d: 8 }
 export const streets = plan([...landmarkLots, aquilaLot])
 export const streetLines = streetIndex(streets)
+// Loose props set down before the streets moved (Forum stalls, standards, pots, cypresses) that now stand
+// on a paved strip step off it to the nearer side, their blocked cells with them.
+for (const o of objects) {
+  if (!LOOSE.has(o.kind) || o.kind === 'house') continue
+  const w = o.width ?? o.w,
+    d = o.depth ?? o.d
+  const lot = { x: o.x, z: o.z, w, d, yaw: o.yaw || 0 }
+  if (streetLines.clear(lot, 0.3)) continue
+  const p = streetLines.nearestPoint(o.x, o.z, 30)
+  if (!p) continue
+  let ux = o.x - p.x,
+    uz = o.z - p.z,
+    n = Math.hypot(ux, uz)
+  if (n < 0.01) [ux, uz, n] = [-p.q.dz, p.q.dx, 1]
+  for (let t = 0.5; t <= 12; t += 0.5) {
+    const x = Math.round((o.x + (ux / n) * t) * 10) / 10,
+      z = Math.round((o.z + (uz / n) * t) * 10) / 10
+    if (!streetLines.clear({ ...lot, x, z }, 0.3)) continue
+    for (const q of solids) if (q[0] === o.x && q[1] === o.z) [q[0], q[1]] = [q[0] + x - o.x, q[1] + z - o.z]
+    o.x = x
+    o.z = z
+    break
+  }
+}
 // Quest and skill places stay open ground (clearings.js).
 for (const [x, z, r] of clearings) footprints.push([x, z, 2 * r, 2 * r])
 // Open squares a house may front instead of a street: the Forum and the fighting plazas.
@@ -758,7 +782,7 @@ function blockIn(lot, u, v, a, b) {
   const [cx, cz] = toWorld(lot, u, v),
     frame = { x: cx, z: cz, yaw: lot.yaw },
     pad = 0.55,
-    R = Math.hypot(a, b) / 2 + pad
+    R = Math.hypot(a / 2 + pad, b / 2 + pad)
   for (let i = Math.ceil(cx - R); i <= cx + R; i++)
     for (let j = Math.ceil(cz - R); j <= cz + R; j++) {
       const [p, q] = toLocal(frame, i, j)

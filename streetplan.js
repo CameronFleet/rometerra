@@ -85,17 +85,18 @@ export const SPEC = [
 //  - Vicus Tuscus: out of the Forum between Castor and the Basilica Iulia site, as it did.
 //  - Vicus Iugarius: out of the Forum's west side between Saturn and the Basilica Iulia site.
 //  - Via Flaminia (town end): between the Arx's Moneta and Caesar's forum, ending by the Curia.
-//  - Nova Via: from the Sacra Via by the Regia, round the Atrium Vestae, under the Palatine, to the Vicus
+//  - Nova Via: from behind the Atrium Vestae (as on the plate; a link north to the Sacra Via would turn a
+//    right-angle corner a one-file roadway cannot pass carts on), under the Palatine, to the Vicus
 //    Tuscus (where it ended, in the Velabrum; it stops short of the crossing, which the traffic has no
 //    rule for).
 export const LINES = {
   'Via Sacra': [[332, 163], [255, 172], [200, 135], [200, 83], [196, 40], [165, 8], [118, -12], [60, 0], [22, -4], [-22, -8], [-29, -33], [-45, -38]],
-  Argiletum: [[30, -8], [67, -36], [67, -52], [85, -78], [120, -113], [296, -168]],
+  Argiletum: [[24.4, -3.75], [30, -8], [67, -36], [67, -52], [85, -78], [120, -113], [296, -168]],
   Subura: (plate) => [[85, -78], [110, -92], ...plate.slice(1)],
-  'Vicus Tuscus': [[1, 17], [1, 42], [-36, 84], [-70, 144], [-55, 276]],
+  'Vicus Tuscus': [[1, 17], [1, 36], [-4, 47], [-36, 84], [-70, 144], [-55, 276]],
   'Vicus Iugarius': [[-20, 6], [-42, 6], [-100, 62], [-202, 147]],
   'Via Flaminia / Lata': (plate) => [...plate.slice(0, -1), [-46, -104], [-30, -62], [-30, -36]],
-  'via-nova': [[62, 1], [66, 6], [66, 44], [40, 44], [10, 58], [-10.7, 63.5]],
+  'via-nova': [[68, 44], [40, 44], [10, 58], [-10.7, 63.5]],
 }
 export function slice(pts, from, to) {
   const out = []
