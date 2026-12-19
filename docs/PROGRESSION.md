@@ -93,8 +93,8 @@ five hours off the main path.
 **Hours.** Typical main path 48–57 h (37.5–41 h of quests, 9–18 h of training); the spec's estimate is 57–60 h.
 Efficient 39–46 h, low 63–79 h. Every quest (the "Dignitas cape"): 52 h efficient, 64 h typical, 89 h low (spec 80–90 h).
 
-**Money.** Typical routes earn 12.2–14.3k denarii and spend 4.0–4.6k; the purse never goes below its starting
-12 d. About 2.4k of the spend is gear (T1–T4). Quest purses are most of the income (about 10.7k), so a player who
+**Money.** Typical routes earn 12.2–14.3k denarii and spend 4.0–4.6k; the purse never goes below 10 d (it starts
+at 12). About 2.4k of the spend is gear (T1–T4). Quest purses are most of the income (about 10.7k), so a player who
 only does quests still pays for everything. The surplus is large late on: it is what the optional sinks in §8.5
 (cosmetics, housing, commissions on uniques, shares, bets) are for. If money should bite harder after Act III, raise
 rent (10 / 40 / 120 d) or commission repairs, not early prices.
