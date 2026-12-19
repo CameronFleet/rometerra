@@ -50,10 +50,12 @@ test('First Day requires every action in sequence, resumes at each stop and only
 })
 test('Each flyover has two timed captions without audio, sources and a static reduced-motion view', () => {
   assert.equal(flights.length, 7)
-  assert.deepEqual(
-    [0, ...lessons.map(([k]) => movieAfter(k)).filter(Number.isInteger)],
-    flights.map((_, i) => i),
-  )
+  // F3: at most two flyovers during the First Day, after deliveries on foot, never after the
+  // minimap lesson; all seven stay in Replay flyovers.
+  const during = lessons.map(([k]) => movieAfter(k)).filter(Number.isInteger)
+  assert.ok(during.length <= 2)
+  assert.equal(movieAfter('map'), undefined)
+  assert.deepEqual(during.map((i) => flights[i].id), ['subura', 'capitol'])
   for (const f of flights) {
     assert.ok(f.source)
     assert.equal(caption(f, 0), f.captions[0][1])

@@ -60,7 +60,7 @@ import { multiplayer } from './multiplayer.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
-import { questsStage, questGoal, followed as followedQuest } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
+import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 const $ = (selector) => document.querySelector(selector)
@@ -91,7 +91,7 @@ function teach(key) {
 }
 function guideLesson() {
   const [key, text, , id] = lessonFor(s)
-  if (id === 'baths') return travel({ x: 85, z: 43, arrival: () => teach('baths') })
+  if (id === 'baths') return travel({ x: 85, z: 43, arrival: () => ink.deliver('baths', () => teach('baths')) }) // M1 hook: a real delivery
   if (id) return travel(sites[id])
   if (key === 'fight') {
     const rival = [25, 24, 26, 0, 1].find((n) => !s.kit.fallen[n])
@@ -307,7 +307,7 @@ function meleeAction() {
   $('#fieldEat').hidden = !inMelee
   el.dataset.act = 'advance'
   el.textContent = !s.errand && s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
-  el.title = direction()
+  el.title = questTip(s) || direction() // M1 hook: the Go tooltip names the followed quest's step
 }
 function vitals() {
   if (inMelee !== !!patrol.target) meleeAction()
@@ -703,6 +703,7 @@ function dockLeft() {
   return r.width ? Math.min(innerWidth, r.left) : innerWidth
 }
 function guidance() {
+  if (!lessonFor(s) && questIdle(s)) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
   const goal = currentGoal(),
     clue = $('#clueRange')
   if (clue) {
@@ -983,8 +984,8 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' })
-const ink = inkStage(s, view, { m1, save, hud, notify, sound }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
+const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))) })
+const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 let undoDrop
 function display(name, title, html, cls = '') {
@@ -1910,7 +1911,7 @@ function arrive() {
   if (pending?.id && pending.id === lessonFor(s)?.[3] && s.intro >= 7) {
     const key = lessonFor(s)[0]
     pending = null
-    teach(key)
+    ink.deliver(key, () => teach(key)) // M1 hook: the courier round's stops are real deliveries
   }
   save()
   document.body.classList.remove('moving')
@@ -3286,10 +3287,11 @@ welcome.innerHTML =
       'm ' +
       (s.played % 60) +
       's</small><h2>' +
-      (lessonFor(s) ? 'First Day in Rome' : task(s)[1]) +
+      (lessonFor(s) ? 'First Day in Rome' : questResume(s)?.[0] || task(s)[1]) + // M1 hook: resume the followed story quest
       '</h2><p>' +
-      (lessonFor(s)?.[1] || (s.bath.inside ? 'Continue in the baths' : direction())) +
-      '</p>'
+      (lessonFor(s)?.[1] || questResume(s)?.[1] || (s.bath.inside ? 'Continue in the baths' : direction())) +
+      '</p>' +
+      ink.news() // M1 hook: a veteran's "New story · Ink and Wax"
     : '<h2>' + sliceText.prologue.title + '</h2><p>' + sliceText.wiring.prologue.welcome + '</p>') + // M1 hook
   '<button class="primary" id="begin">' +
   (returning ? 'Continue' : 'Begin') +

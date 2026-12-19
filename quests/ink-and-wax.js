@@ -4,7 +4,7 @@
 // aquila, aquila-saturn, murrius, mettius, septimus; the Forum's rostra).
 // The Hearth quests (birds, beans) live in quests/hearth.js (W6b).
 import { day } from '../calendar.js'
-import { registerPaper } from '../registry.js'
+import { registerPaper, registerPlace } from '../registry.js'
 import { text, cast } from './text-slice.js'
 
 const T = text
@@ -29,6 +29,17 @@ for (const [key, id] of Object.entries(paperIds)) {
     note: p.note,
   })
 }
+
+// ---- Flavia's warnings (15–17 Jan): five doors across the emptying city (F3 fix round).
+// Open ground checked by tests/ink.test.js (walkable, routed from Flavia's office).
+export const warningPlaces = {
+  'house-sacra': { name: 'House on the Sacred Way', x: 70, z: -30 },
+  'house-palatine': { name: 'House on the Palatine', x: 30, z: 120 },
+  'house-carinae': { name: 'Great house in the Carinae', x: 150, z: -20 },
+  'house-subura': { name: 'Insula in the Subura', x: 118, z: -78 },
+  'house-quirinal': { name: 'Shut house on the Quirinal', x: 20, z: -250 },
+}
+for (const [id, spec] of Object.entries(warningPlaces)) registerPlace(id, { radius: 1.5, ...spec })
 
 // ---- Mini-game data, fed from the text ----------------------------------------------
 // The salutatio (W4 shape): W3's callers sorted into five rooms by W3's rules.
@@ -130,7 +141,8 @@ export const quests = [
       { id: 'atrium', type: 'talk', npc: 'rex', walkIn: true, hint: W.morningCall.hints.atrium, lines: lines(T.morningCall.steps.atrium) }, // walkIn: through the domus door (Go), never opened from the street
       { id: 'commission', type: 'talk', npc: 'aquila', lines: lines(T.morningCall.steps.commission) },
       { id: 'copy', type: 'minigame', game: 'copy', at: 'aquila', skill: 'Scribing', hint: W.morningCall.hints.copy, data: letterCopy, xp: { Scribing: 50 }, lose: T.morningCall.steps.copyCold },
-      { id: 'hand', type: 'scene', npc: 'aquila', lines: lines(T.morningCall.steps.copyNotice) },
+      // Aquila pays the two sesterces he promised (2 HS = 8 asses), with a toast (quests-view.js).
+      { id: 'hand', type: 'scene', npc: 'aquila', lines: lines(T.morningCall.steps.copyNotice), grant: { asses: 8 }, paid: W.paid },
       { id: 'evening', type: 'talk', npc: 'murrius', hint: W.morningCall.hints.evening, lines: lines(T.morningCall.steps.evening) },
     ],
     rewards: { xp: { Scribing: 400, Oratory: 100 }, gold: 20, papers: [paperIds.letter, paperIds.rentReceipt] },
@@ -191,13 +203,48 @@ export const quests = [
     page: T.rubicon.commentarii,
   },
   {
+    id: 'warnings',
+    series: 'act1',
+    tier: 'none',
+    name: W.warnings.title,
+    date: day(1, 15),
+    requires: { quests: ['rubicon'] },
+    steps: [
+      { id: 'card', type: 'card', date: day(1, 15), ...card(W.warnings.card) },
+      { id: 'brief', type: 'talk', npc: 'flavia', hint: W.warnings.hints.brief, lines: lines(W.warnings.brief) },
+      { id: 'to-sacra', type: 'reach', at: 'house-sacra', hint: W.warnings.hints.sacra },
+      { id: 'sacra', type: 'scene', npc: 'house-sacra', hint: W.warnings.hints.sacra, lines: lines(W.warnings.sacra), xp: { Streetwise: 40 } },
+      { id: 'to-palatine', type: 'reach', at: 'house-palatine', hint: W.warnings.hints.palatine },
+      { id: 'palatine', type: 'scene', npc: 'house-palatine', hint: W.warnings.hints.palatine, lines: lines(W.warnings.palatine) },
+      {
+        id: 'vettia',
+        type: 'choose',
+        npc: 'house-palatine',
+        hint: W.warnings.hints.palatine,
+        prompt: W.warnings.palatineChoice.prompt,
+        options: W.warnings.palatineChoice.options.map((o) => ({ id: o.id, label: o.label, reply: lines(o.reply), xp: { [o.id === 'read' ? 'Oratory' : 'Streetwise']: 40 } })),
+      },
+      { id: 'to-carinae', type: 'reach', at: 'house-carinae', hint: W.warnings.hints.carinae },
+      { id: 'carinae', type: 'scene', npc: 'house-carinae', hint: W.warnings.hints.carinae, lines: lines(W.warnings.carinae), xp: { Streetwise: 40 } },
+      { id: 'to-subura', type: 'reach', at: 'house-subura', hint: W.warnings.hints.subura },
+      { id: 'subura', type: 'scene', npc: 'house-subura', hint: W.warnings.hints.subura, lines: lines(W.warnings.subura), xp: { Streetwise: 40 } },
+      { id: 'to-quirinal', type: 'reach', at: 'house-quirinal', hint: W.warnings.hints.quirinal },
+      { id: 'quirinal', type: 'scene', npc: 'house-quirinal', hint: W.warnings.hints.quirinal, lines: lines(W.warnings.quirinal), xp: { Streetwise: 40 } },
+      { id: 'aquila', type: 'talk', npc: 'hilarus', hint: W.warnings.hints.aquila, lines: lines(W.warnings.aquila) },
+    ],
+    rewards: { xp: { Streetwise: 200 }, gold: 2 },
+    milestone: day(1, 17),
+    close: W.warnings.close,
+    page: W.warnings.commentarii,
+  },
+  {
     id: 'open-door',
     series: 'ink',
     tier: 'Miles',
     name: T.openDoor.title,
     light: 'night', // F4: 18 January, night (every step)
     date: day(1, 18),
-    requires: { quests: ['rubicon'], skills: { Streetwise: 8 } },
+    requires: { quests: ['warnings'], skills: { Streetwise: 8 } },
     steps: [
       { id: 'card', type: 'card', date: day(1, 18), ...card(T.openDoor.card) },
       { id: 'summons', type: 'talk', npc: 'aquila-saturn', hint: W.openDoor.hints.summons, lines: lines(T.openDoor.steps.summons) },

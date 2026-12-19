@@ -71,7 +71,7 @@ test('failure lines: lost mini-games speak W3’s lines, not a generic one', () 
 test('the slice chains: each quest’s end makes the next one the next best, to Nine Black Beans', () => {
   const s = fresh()
   s.calendar = 5
-  const chain = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'open-door', 'beans']
+  const chain = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
   for (let i = 0; i < chain.length; i++) {
     const id = chain[i]
     assert.equal(Q.nextBest(s)?.id, id, 'next best after ' + (chain[i - 1] || 'the start'))

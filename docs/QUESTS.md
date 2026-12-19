@@ -317,3 +317,30 @@ following *The First Day*; then Flavia gives the letter for Aquila and *The Morn
 fight on `brawl.js strike()` against Ursus). The Aerarium is a lamplit card plus the count mini-game, played
 at the treasury door (`aquila-saturn`), not a 3D interior.
 
+
+### Story flow fixes (F3, after the blind review)
+
+- **Eight Addresses** (`warnings`, act1, none, 15 Jan, milestone 17 Jan; needs `rubicon`; `open-door` now needs
+  `warnings`): Flavia's eight addresses and seven warnings, walked through the emptied city (mood `flight` the whole
+  way): a house on the Sacred Way with its lamps lit, a senator's wife on the Palatine who will not leave (a choice:
+  leave it or read it to her), a steward packing a great house in the Carinae, a looted insula in the Subura (the
+  `looter` extra stands by it), a shut house on the Quirinal kept by its old porter, and the eighth address, Aquila's door, where Hilarus passes on the summons for the
+  night of 18 Jan. Places `house-sacra`, `house-palatine`, `house-carinae`, `house-subura`, `house-quirinal` (`warningPlaces`). Lines
+  in `text.wiring.warnings`.
+- **Chaining**: when a story quest finishes and nothing else is followed, the next best quest is started and
+  followed at once (before the completion cards), so the strip, Go, its tooltip and the resume card never fall back
+  to a public contract between beats; its first step runs after the cards. A page or card step has no place: no
+  range label and no arrow (`questIdle`). After the whole slice (`sliceIds`) the end-of-opening card shows once
+  (flag `opening-end`) with buttons for the grain story and The Feud.
+- **Litter**: Go to a story step more than 400 m away offers *Walk* (default) or *Hire a litter* (1 d, 2 d past
+  800 m): a short fade, then Lucius is set down at the door (no Athletics for the ride).
+- **First Day**: the four courier stops are deliveries (three letters each; `text.wiring.deliveries`): on arrival
+  a *Hand over letters* button, then the recipient's line in the speech panel. Two flyovers only (after the Subura
+  and the Capitol deliveries, `tutorialFlights`); none after the minimap lesson; all seven stay in Replay flyovers.
+- **The crew on the steps**: the fight takes input (`brawl`, `brawlTick`, `brawlInput` in `ink-view.js`): Strike
+  while Ursus is open, Duck his 1.3 s wind-up for a sure counter; striking into the wind-up lets the blow land.
+- **Veterans** (a save without `opening`): the First Day is marked done (no rent scene), the opening's quests dated
+  before the calendar are recollections (`recalled`): the Fasti shows their own date dimmed and the calendar never
+  moves back; the Morning Call card opens with the recollection frame; the resume card and the Journal say
+  *New story · Ink and Wax*.
+- Step `grant: { asses }` pays coin (Aquila's two sesterces = 8 asses, with a toast line `step.paid`).

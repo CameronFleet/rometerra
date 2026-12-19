@@ -5,7 +5,7 @@
 //   s.quests[id] = { at: stepIndex, done?: true, flags?: { [stepId]: choice } }
 //   s.flags (global story flags), s.unlocks, s.papers, s.rep, s.dignitas, s.calendar
 // See docs/QUESTS.md for the schema.
-import { items } from './game.js'
+import { items, pay } from './game.js'
 import { equipment } from './kit.js'
 import { level } from './xp.js'
 import { isOpen, unlock } from './gates.js'
@@ -101,6 +101,7 @@ export function grant(s, g) {
   if (!g) return
   for (const [k, n] of Object.entries(g.xp || {})) if (Object.hasOwn(s.xp, k)) s.xp[k] += n
   for (const [k, n] of Object.entries(g.items || {})) if (items[k]) s.bag[k] = (s.bag[k] || 0) + n
+  if (g.asses > 0) pay(s, g.asses) // coin in asses (16 to the denarius; a sestertius is 4)
 }
 // The Commentarii page of a finished quest: close may be a function of the save
 // (a page that depends on a choice, e.g. the reading of the Lemures).

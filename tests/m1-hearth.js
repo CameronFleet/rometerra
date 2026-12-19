@@ -325,7 +325,7 @@ async function play(size) {
     if (parts.includes('beans')) {
       await seed(`
         Object.assign(s, { calendar: 19, x: 597, z: -231, gold: 30 })
-        s.quests = Object.fromEntries(['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'open-door'].map((k) => [k, { at: 9, done: true }]))
+        s.quests = Object.fromEntries(['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door'].map((k) => [k, { at: 9, done: true }]))
         s.unlocks = ['pietas', 'feud', 'grain', 'aerarium']
         s.vows = { known: ['jupiter'] }
         Object.assign(s.xp, { Pietas: 1300, Brawling: 1620, Scribing: 1300, Streetwise: 1700, Oratory: 750 })
@@ -455,6 +455,11 @@ async function play(size) {
       assert.match(await page.locator('#questCard').textContent(), /The restless dead came up from the pits/)
       await shot('beans-commentarii-card')
       await press('#questCard button')
+      // The end of the opening (F3): what is open now; Later closes it.
+      await page.waitForSelector('#questCard.end:not([hidden])')
+      assert.match(await page.locator('#questCard').textContent(), /End of the opening.*Feud/s)
+      await shot('beans-end-card')
+      await press('#questCard [data-end="close"]')
       s = await state()
       assert.equal(s.quests.beans.done, true)
       assert.equal(s.quests.beans.flags.reading, 'pious')
@@ -483,7 +488,7 @@ async function play(size) {
     if (parts.includes('loss') && phone) {
       await seed(`
         Object.assign(s, { calendar: 19, x: 634, z: -211, gold: 30 })
-        s.quests = Object.fromEntries(['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'open-door'].map((k) => [k, { at: 9, done: true }]))
+        s.quests = Object.fromEntries(['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door'].map((k) => [k, { at: 9, done: true }]))
         s.quests.beans = { at: 6 }
         s.focus = 'q:beans'
         s.unlocks = ['pietas', 'feud', 'grain', 'aerarium']
