@@ -32,7 +32,7 @@ export const lemures = {
     ms: 2500, // the telegraph: ground ring + name bar colour, never sound only (spec §9.1: >= 1.8 s offline)
     r: 2.1, // ring radius, centred where Lucius stood when it began
     reach: 3.1, // a shade this close starts a grab
-    dmg: [2, 2], // HP drained by a grab that lands (x drainMul)
+    dmg: [1, 2], // HP drained by a grab that lands (x drainMul)
     cool: [9000, 11000], // that shade's rest after a grab (a grab attempt about every 10-12 s per shade)
     gap: 2000, // at least this long between any two grabs starting
     most: 2, // at most two grabs winding up at once
