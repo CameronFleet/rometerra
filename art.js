@@ -1068,11 +1068,26 @@ export function person(
       cyl(0, 2.576, 0, 0.114, 0.045, 0xf4b955, 8, 0.77)
       shape('nape', () => new T.CylinderGeometry(0.87, 1, 1, 10),
         0, 2.001, -0.318, 0.448, 0.08, 0.349, 0xc98c40, 0, 0, -0.27)
+      // One flat plate per temple. Lay out the bosses in the plane of the plate.
+      const cheek = () => {
+        const outline = new T.Shape()
+        outline.moveTo(-0.14, 0.2)
+        outline.lineTo(0.14, 0.2)
+        outline.lineTo(0.14, -0.04)
+        outline.lineTo(0.081, -0.17)
+        outline.lineTo(0, -0.203)
+        outline.lineTo(-0.081, -0.17)
+        outline.lineTo(-0.14, -0.04)
+        return new T.ExtrudeGeometry(outline, { depth: 0.038, bevelEnabled: false }).translate(0, 0, -0.019)
+      }
+      const boss = () => new T.SphereGeometry(1, 8, 2, 0, tau, 0, pi / 2)
+      const angle = 1.1, nx = Math.sin(angle), nz = Math.cos(angle)
       for (const s of [-1, 1]) {
-        box(s * 0.401, 1.883, 0.203, 0.271, 0.249, 0.081, 0x955221, 0, s * 0.99)
-        box(s * 0.445, 1.977, 0.232, 0.254, 0.068, 0.066, gold, 0, s * 0.99)
-        for (const [x, y, z] of [[0.481, 1.859, 0.144], [0.392, 1.862, 0.291], [0.36, 1.697, 0.279]])
-          cyl(s * x, y, z, 0.128, 0.079, 0xd19743, 7, 0.83, 0, s * 0.99, pi / 2)
+        shape('cheek', cheek, s * 0.384, 1.809, 0.196, 1, 1, 1, 0xba7732, 0, s * angle)
+        box(s * 0.389, 1.986, 0.199, 0.258, 0.053, 0.057, 0xe5a94b, 0, s * angle)
+        for (const [u, y] of [[-0.069, 1.867], [0.069, 1.867], [0, 1.729]])
+          shape('cheekBoss', boss, s * (0.384 + 0.019 * nx + u * nz), y, 0.196 + 0.019 * nz - u * nx,
+            0.062, 0.014, 0.062, 0xedac49, 0, s * angle, pi / 2)
       }
     }
   } else if (hood) {
@@ -1082,20 +1097,31 @@ export function person(
     const arches = [
       [[0.28, 1.42, 0.28], [0.27, 1.83, 0.29], [0.19, 2, 0.34], [0, 2.05, 0.36]],
       [[0.36, 1.36, 0.43], [0.31, 1.86, 0.44], [0.21, 2.04, 0.47], [0, 2.12, 0.5]],
-      [[0.57, 1.41, 0.29], [0.47, 1.93, 0.33], [0.32, 2.22, 0.36], [0, 2.36, 0.4]],
-      [[0.62, 1.4, -0.08], [0.54, 1.94, -0.05], [0.39, 2.33, -0.07], [0, 2.51, -0.11]],
-      [[0.43, 1.38, -0.38], [0.42, 1.9, -0.39], [0.29, 2.27, -0.4], [0, 2.37, -0.48]],
-      [[0, 1.35, -0.5], [0, 1.88, -0.55], [0, 2.22, -0.54], [0, 2.32, -0.52]],
+      ...(id === 'looter' ? [
+        [[0.57, 1.41, 0.29], [0.47, 1.93, 0.33], [0.32, 2.22, 0.36], [0, 2.36, 0.4]],
+        [[0.62, 1.4, -0.08], [0.54, 1.94, -0.05], [0.39, 2.33, -0.07], [0, 2.51, -0.11]],
+        [[0.43, 1.38, -0.38], [0.42, 1.9, -0.39], [0.29, 2.27, -0.4], [0, 2.37, -0.48]],
+        [[0, 1.35, -0.5], [0, 1.88, -0.55], [0, 2.22, -0.54], [0, 2.32, -0.52]],
+      ] : [
+        // Round the crown over the skull and flare the cloth out at the shoulders.
+        [[0.54, 1.39, 0.27], [0.439, 1.85, 0.31], [0.3, 2.14, 0.35], [0, 2.27, 0.37]],
+        [[0.628, 1.38, -0.061], [0.479, 1.78, -0.02], [0.357, 2.204, 0], [0, 2.352, 0.031]],
+        [[0.449, 1.352, -0.429], [0.349, 1.746, -0.327], [0.271, 2.112, -0.311], [0, 2.286, -0.242]],
+        [[0, 1.268, -0.552], [0, 1.72, -0.447], [0, 2.063, -0.402]],
+      ]),
     ]
     for (let i = 1; i < arches.length; i++) {
       const a = arches[i - 1], b = arches[i]
       const tint = new T.Color(i === 2 ? edge : wool)
-      for (let j = 0; j < 3; j++)
+      for (let j = 0; j < 3; j++) {
+        // The last panel closes in a single triangle at the back of the crown.
+        const panel = b[j + 1] ? [a[j], b[j], b[j + 1], a[j], b[j + 1], a[j + 1]] : [a[j], b[j], a[j + 1]]
         for (const s of [-1, 1])
-          for (const [x, y, z] of [a[j], b[j], b[j + 1], a[j], b[j + 1], a[j + 1]]) {
+          for (const [x, y, z] of panel) {
             pos.push(s * x, y, z)
             colors.push(tint.r, tint.g, tint.b)
           }
+      }
     }
   } else if (kit.head) {
     const helm = kit.head === 'galea'
@@ -1193,24 +1219,47 @@ export function person(
   }
   let mantle
   if (main && shroud) {
-    // Broad folds above, torn into separate tails below.
-    rock(0, -0.056, 0.067, 0.554, 0.123, 0.168, 0xb9c8e2)
-    const lengths = [1.16, 0.91, 1.31, 1.05, 0.94, 1.27, 1.03]
-    const tail = () => {
-      const strip = new T.BoxGeometry()
-      const p = strip.attributes.position
-      for (let i = 0; i < p.count; i++) {
-        if (p.getY(i) > 0) continue
-        p.setY(i, -0.5 + p.getX(i) * 0.175)
-        p.setX(i, p.getX(i) * 0.76)
-      }
-      return strip
+    // A continuous pleated sheet. Split only the lower edge, with torn notches
+    // of varying depths between the folds. Heights are measured from the ground.
+    const hem = [0.52, 0.462, 0.481, 0.368, 0.324, 0.388, 0.415, 0.289, 0.246, 0.284, 0.386, 0.465, 0.418, 0.543, 0.582]
+    const tears = { 2: 0.69, 5: 0.57, 7: 0.45, 10: 0.681, 13: 0.64 }
+    const fold = (i, y) => {
+      const u = (i - 7) / 7
+      const drop = 1.48 - y
+      // Tuck the top edge inside the collar even when the hood is unequipped.
+      if (drop === 0) return [0.33 * u, 0, 0.143 + 0.082 * u * u]
+      const ridge = i % 2 ? 0.016 : -0.018
+      return [u * (0.392 + 0.127 * drop) + 0.036 * drop * drop, -drop,
+        0.107 * u * u + ridge + 0.032 - 0.142 * drop]
     }
-    for (let j = -3; j <= 3; j++) {
-      const h = lengths[j + 3]
-      const odd = j % 2
-      shape('tornHem', tail, j * 0.143, -h / 2, j * j * 0.011, 0.19, h, 0.077,
-        odd ? 0xb9c8e2 : 0xd8e2f2, j * 0.017, odd ? pi : 0, odd ? 0.046 : 0.079)
+    const wool = new T.Color()
+    function panel(a, b, c) {
+      pos.push(...a, ...b, ...c)
+      for (let i = 0; i < 3; i++) colors.push(wool.r, wool.g, wool.b)
+    }
+    for (let i = 0; i < hem.length - 1; i++) {
+      wool.set(i % 2 ? 0xcddaf0 : 0xadbcd8)
+      let left = fold(i, 1.48), right = fold(i + 1, 1.48)
+      for (const y of [1.34, 0.79]) {
+        const a = fold(i, y), b = fold(i + 1, y)
+        panel(left, right, a)
+        panel(a, right, b)
+        left = a
+        right = b
+      }
+      const a = fold(i, hem[i]), b = fold(i + 1, hem[i + 1])
+      const l = tears[i] ? fold(i, tears[i]) : a
+      const r = tears[i + 1] ? fold(i + 1, tears[i + 1]) : b
+      panel(left, right, l)
+      panel(l, right, r)
+      if (tears[i]) {
+        a[0] += 0.015
+        panel(l, r, a)
+      }
+      if (tears[i + 1]) {
+        b[0] -= 0.016
+        panel(l, r, b)
+      }
     }
     mantle = batch(body, 0, 1.48, -0.41)
   } else if (main && (!plate || cloak || woven)) {
