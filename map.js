@@ -683,6 +683,8 @@ export const filters = [
   { key: 'player', label: 'Players', color: '#2f7fe0' },
   { key: 'event', label: 'Street events', color: '#8a4fd0' },
   { key: 'boss', label: 'Boss arena', color: '#5c1020' },
+  { key: 'shortcut', label: 'Shortcuts', color: '#6b4a1f' }, // M2: Athletics shortcuts (a lock until open)
+  { key: 'training', label: 'Training', color: '#3f6a4a' }, // M2: courses, crossroads shrines, arena shrines, vow teachers
   { key: 'road', label: 'Roads', color: '#7a4a32' }, // Round 14: named streets and roads
   { key: 'gate', label: 'Gates', color: '#8a6d45' },
   { key: 'region', label: 'Regions', color: '#4b6b5e' },
@@ -850,7 +852,7 @@ export function catalogue({ state, goal, others = [], extras = mapExtras } = {})
   extras.forEach((o, i) => {
     if (o.sites?.some((id) => hiddenNodes.has(id))) return
     const f = filters.some((q) => q.key === o.type) ? o.type : 'event'
-    add({ key: 'extra:' + (o.id ?? i), f, kind: f, name: o.name || (f === 'boss' ? 'Boss arena' : 'Street event'), sub: o.sub || (f === 'boss' ? 'Boss' : 'Happening now'), x: o.x, z: o.z, tier: 0, pri: 1, n: { x: o.x, z: o.z, name: o.name }, act: o.act || 'waypoint' })
+    add({ key: 'extra:' + (o.id ?? i), f, kind: f, name: o.name || (f === 'boss' ? 'Boss arena' : 'Street event'), sub: o.sub || (f === 'boss' ? 'Boss' : 'Happening now'), x: o.x, z: o.z, tier: o.tier ?? 0, pri: o.pri ?? 1, n: { x: o.x, z: o.z, name: o.name }, act: o.act || 'waypoint', locked: o.locked, link: o.link }) // M2: tier, pri, locked, link
   })
   for (const n of nodes) {
     if (seen.has(n.id) || hiddenNodes.has(n.id)) continue
@@ -940,6 +942,10 @@ function marker(c, e, x, y, d, selected) {
     badgeShape(c, x, y, r, e.kind === 'job')
     return { x, y, r }
   }
+  if (e.kind === 'shortcut' || e.kind === 'training') {
+    roundel(c, x, y, r * 0.8, e.kind === 'shortcut' ? (e.locked ? 'lock' : 'arrows') : 'leaf', filters.find((f) => f.key === e.kind).color)
+    return { x, y, r: r * 0.85 }
+  }
   if (e.kind === 'event' || e.kind === 'boss') {
     c.save()
     c.translate(x, y)
@@ -961,6 +967,50 @@ function marker(c, e, x, y, d, selected) {
   // Teardrop pins: the tip sits on the place, the head carries the icon.
   pin(c, x, y, r, e.kind === 'goal' || e.kind === 'drill' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
   return { x, y: y - (22 * r) / 16, tip: y, r }
+}
+// M2: a round badge with a small glyph: a padlock (a locked shortcut), arrows (an open one), a leaf (training).
+function roundel(c, x, y, r, glyph, color) {
+  c.save()
+  c.translate(x, y)
+  c.beginPath()
+  c.arc(0, 0, r, 0, Math.PI * 2)
+  c.fillStyle = glyph === 'lock' ? '#4d4038' : color
+  c.fill()
+  c.lineWidth = r / 6
+  c.strokeStyle = '#fff6d6'
+  c.stroke()
+  c.scale(r / 12, r / 12)
+  c.strokeStyle = c.fillStyle = '#fff6d6'
+  c.lineWidth = 2.2
+  c.lineCap = c.lineJoin = 'round'
+  c.beginPath()
+  if (glyph === 'lock') {
+    c.arc(0, -2, 3.6, Math.PI, 0)
+    c.moveTo(3.6, -2)
+    c.lineTo(3.6, 0)
+    c.moveTo(-3.6, -2)
+    c.lineTo(-3.6, 0)
+    c.stroke()
+    c.fillRect(-5.5, 0, 11, 7.5)
+  } else if (glyph === 'arrows') {
+    c.moveTo(-6, 0)
+    c.lineTo(6, 0)
+    c.moveTo(2.5, -3.5)
+    c.lineTo(6, 0)
+    c.lineTo(2.5, 3.5)
+    c.moveTo(-2.5, -3.5)
+    c.lineTo(-6, 0)
+    c.lineTo(-2.5, 3.5)
+    c.stroke()
+  } else {
+    c.moveTo(-5, 5)
+    c.quadraticCurveTo(-5, -5, 6, -6)
+    c.quadraticCurveTo(5, 5, -5, 5)
+    c.moveTo(-6, 7)
+    c.lineTo(1, -1)
+    c.stroke()
+  }
+  c.restore()
 }
 function goalRing(c, x, y, d) {
   c.save()
@@ -1017,6 +1067,13 @@ export function drawCity(el, m, { list, on, selected, ground, p, angle = 0, path
           c.setLineDash([])
         }
       }
+  // M2: each shortcut's line, dashed (grey while locked).
+  for (const e of visible)
+    if (e.kind === 'shortcut' && e.link) {
+      c.setLineDash([6 * d, 5 * d])
+      line(c, e.link.map(project), e.locked ? '#5a4a3a99' : '#6b4a1fdd', 3 * d)
+      c.setLineDash([])
+    }
   if (path.length && p) line(c, [project(p), ...path.map(project)], '#ffefae', 5 * d)
   if (ground) {
     const [a, bb] = project(ground)

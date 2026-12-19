@@ -21,7 +21,7 @@ import { text as sliceText } from './quests/text-slice.js'
 import { equipment } from './kit.js'
 import { level, combatLevel } from './xp.js'
 import { lockedSkills, skillOpen } from './gates.js'
-import { vows, blocked as vowBlocked, make as makeVow, amends, favour, vowModifiers } from './vows.js'
+import { vows, blocked as vowBlocked, make as makeVow, amends, favour, vowModifiers, gods, teachers, teachBlocked, cost as vowCost } from './vows.js'
 import { athletics } from './training.js'
 import { cityMood } from './city-mood.js'
 import { mapExtras } from './map.js'
@@ -504,7 +504,7 @@ export function questsStage(s, view, deps) {
       if (r) save()
       menu('Journal', true)
     } else if (k === 'amends') {
-      const r = shrine() ? amends(s, extra) : false
+      const r = (deps.temple || shrine)() ? amends(s, extra) : false // M2: amends at a temple only
       notify(r || 'Make amends at a temple')
       if (r) save()
       menu('Journal', true)
@@ -602,17 +602,31 @@ export function questsStage(s, view, deps) {
       (mood.id !== 'normal' ? '<p class="mood">The city is emptying. Half the shutters are down.</p>' : '') +
       '<h2>Vows</h2>'
     if (!skillOpen(s, 'Pietas')) return out + '<p>' + lockedSkills.Pietas.note + '.</p>'
-    out += '<small>Made before a fight at a temple, with an offering. Keep the obligation or the vow lapses.</small>'
+    out += '<small>Made before a fight at a temple or an arena shrine, with an offering; in a fight, stand at the arena’s shrine for 2 s to change it. Keep the obligation or the vow lapses and amends are owed at a temple.</small>'
     for (const [id, w] of Object.entries(vows)) {
       const why = vowBlocked(s, id)
       if (why === 'Not yet learned') continue
       const owed = s.vows?.owed?.includes(id)
+      const d = vowCost(s, id) // M2: high Favour takes a denarius off
       out +=
         '<div class="qRow' + (why && !owed ? ' locked' : '') + '"><div><b>' + w.name + (s.vows?.active === id ? ' · made' : '') + '</b><small>' +
         w.obligation + ' · Favour ' + favour(s, id) + (why ? ' · ' + why : '') + '</small></div>' +
-        (owed ? btn('Amends · ' + w.cost + ' d', 'm1 amends ' + id, false, money(s) >= w.cost * 16) : btn('Make · ' + w.cost + ' d', 'm1 vow ' + id, false, !why && money(s) >= w.cost * 16)) +
+        (owed ? btn('Amends · ' + w.cost + ' d', 'm1 amends ' + id, false, money(s) >= w.cost * 16) : btn('Make · ' + d + ' d', 'm1 vow ' + id, false, !why && money(s) >= d * 16)) +
         '</div>'
     }
+    // M2: where the vows not yet known are taught.
+    for (const t of teachers) {
+      const why = teachBlocked(s, t)
+      if (why === 'known') continue
+      out += '<div class="qRow locked"><div><b>' + vows[t.vow].name + '</b><small>Taught at the ' + esc(t.name) + (why ? ' · ' + esc(why) : ' · ready to learn') + '</small></div></div>'
+    }
+    // M2: Favour with each god (offerings, kept vows and the day's first offering raise it; a broken vow lowers it).
+    const fav = gods(s)
+    if (fav.length)
+      out +=
+        '<h2>Favour</h2><div class="favour">' +
+        fav.map((id) => '<div class="qRow"><b>' + vows[id].name.replace('Vow to ', '').replace(' (minor)', '') + '</b><small>' + (favour(s, id) > 0 ? '+' : '') + favour(s, id) + (s.vows?.owed?.includes(id) ? ' · amends owed' : '') + '</small></div>').join('') +
+        '</div><small>The day’s first offering at a crossroads shrine raises Favour with the god of your last vow. At 25 a vow costs a denarius less.</small>'
     return out
   }
   // The Journal: tabs over the existing quest journal.

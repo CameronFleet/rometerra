@@ -20,7 +20,10 @@ export const v3Defaults = () => ({
 })
 // Reserved for later milestones (area Fasti, tabellae, collection roll, receipts).
 export const reservedKeys = ['fasti', 'tabellae', 'collection', 'receipts']
-export const v3Keys = [...Object.keys(v3Defaults()), 'opening', ...reservedKeys]
+// M2 (W3): optional keys, absent until first used: Athletics course bests and Pietas training.
+//   athletics: { best?: { courseId: seconds }, runs?: n }   pietas: { day?: n, god?: vowId, rites?: { shrineId: unix s } }
+export const m2Keys = ['athletics', 'pietas']
+export const v3Keys = [...Object.keys(v3Defaults()), 'opening', ...reservedKeys, ...m2Keys]
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const id = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(k)
@@ -99,6 +102,35 @@ export function cleanV3(s) {
   if (s.opening !== undefined && s.opening !== true) {
     delete s.opening
     reset.push('opening')
+  }
+  // M2 (W3): a malformed optional key is dropped (it comes back when next used).
+  const secs = (n) => Number.isFinite(n) && n > 0 && n < 36000
+  const a = s.athletics
+  if (
+    a !== undefined &&
+    !(
+      plain(a) &&
+      Object.keys(a).every((x) => ['best', 'runs'].includes(x)) &&
+      (a.best === undefined || (plain(a.best) && Object.entries(a.best).every(([k, n]) => id(k) && secs(n)))) &&
+      (a.runs === undefined || count(a.runs))
+    )
+  ) {
+    delete s.athletics
+    reset.push('athletics')
+  }
+  const pt = s.pietas
+  if (
+    pt !== undefined &&
+    !(
+      plain(pt) &&
+      Object.keys(pt).every((x) => ['day', 'god', 'rites'].includes(x)) &&
+      (pt.day === undefined || count(pt.day)) &&
+      (pt.god === undefined || id(pt.god)) &&
+      (pt.rites === undefined || (plain(pt.rites) && Object.entries(pt.rites).every(([k, n]) => id(k) && count(n))))
+    )
+  ) {
+    delete s.pietas
+    reset.push('pietas')
   }
   for (const k of reservedKeys)
     if (s[k] !== undefined && (s[k] === null || typeof s[k] !== 'object')) {

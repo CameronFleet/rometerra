@@ -4,6 +4,8 @@ import { route, distance, nearest } from './world.js'
 import { items } from './game.js'
 import { mission } from './chronicle.js'
 import { won } from './streets.js'
+import { watch as watchVow, vows } from './vows.js' // M2: vows in the street brawls
+import { TUNE } from './tuning.js'
 
 export function streetView(s, p, view, { save, stop, close, hud, walk, act, sound, notify }) {
   const layer = document.createElement('div')
@@ -17,14 +19,28 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     marks = [],
     message
   const active = () => !!b
+  let vw = null // M2: this brawl's vow watcher
   function sync() {
     const next = s.watch.board
     if (next === b) return
+    if (vw && !vw.over) {
+      // Left before it was settled (withdrawn): out of the fighting ring.
+      vw.event({ type: 'retreat', t: (b?.turn || 0) * interval })
+      vw.end(false)
+    }
+    vw = null
     b = null
     layer.replaceChildren()
     document.body.classList.remove('duel')
     if (!next?.foes || won(next) || !next.hp) return
     b = next
+    vw = watchVow(s, {
+      now: (b.turn || 0) * interval,
+      ring: TUNE.vows.ring.brawl,
+      centre: { x: p.x, z: p.z },
+      weapon: s.kit.weapon,
+      onBreak: (id) => notify(vows[id].name + ' broken · the protection lapses', 3000),
+    })
     engaged = false
     target = -1
     finish = clock = 0
@@ -115,7 +131,13 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
     clock += dt
     if (clock < interval) return
     clock -= interval
-    const events = tick(s, p, moving ? -1 : target)
+    const events = tick(s, p, moving ? -1 : target, Math.random, vw)
+    if (vw && !vw.over) {
+      const t = b.turn * interval
+      vw.move(t, p)
+      vw.weapon(t, s.kit.weapon)
+      vw.tick(t)
+    }
     for (const { from, to, damage, kind } of events) {
       const delay = view.blow(from, to, damage, !(b.foes[to] || b).hp)
       splat(layer, to, damage, kind, delay)
@@ -128,6 +150,7 @@ export function streetView(s, p, view, { save, stop, close, hud, walk, act, soun
       message.textContent = 'One down. Tap the remaining rival.'
     }
     if (!b.hp || won(b)) {
+      if (vw && !vw.over) vw.end(!!b.hp)
       finish = 1.12
       message.textContent = b.hp ? 'Both gangs give ground.' : 'You fall back.'
     }
