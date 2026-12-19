@@ -1,0 +1,32 @@
+id,name,slot,tier,level,skill,accuracy,defence,hit,block,max,speed,reach,titus_d,source,recipe,status
+linen,Linen bindings,weapon,0,1,Brawling,0,0,0,0,0,,,,start,,existing
+tunic,Courier's tunic,armour,0,1,Brawling,0,0,0,0,0,,,,start,,existing
+vest,Felt vest,armour,0,1,Brawling,0,3,0,0,0,,,,Salt quay rivals,,existing
+cap,Felt cap,head,0,1,Brawling,0,1,0,0,0,,,32,Titus; Cattle market rivals,,existing
+sagum,Wool sagum,cape,0,1,Brawling,0,0,0,0,3,,,57,Titus,,existing
+gloves,Dock gloves,weapon,1,5,Brawling,2,0,1,0,0,,,,Salt quay rivals,,existing
+indigo,Indigo bindings,weapon,1,5,Brawling,4,0,1,0,0,,,,Subura rivals,,existing
+hide,Hide jerkin,armour,1,5,Brawling,0,5,0,0,0,,,,Subura rivals,,existing
+prize,Victor's gloves,weapon,1,5,Brawling,6,0,2,0,0,,,,North road rivals,,existing
+boots,Hobnailed boots,feet,1,5,Brawling,0,0,0,0,2,,,41,Titus; Cattle market rivals,,existing
+guards,Wrist guards,hands,1,5,Brawling,3,0,0,0,0,,,95,Titus; Argiletum rivals,,existing
+cingulum,Studded cingulum,cape,1,5,Brawling,2,2,0,0,0,,,86,Titus; Argiletum rivals; Feud prize,,existing
+leathercap,Leather cap,head,1,5,Brawling,0,2,0,0,0,,,48,Titus,,existing
+sling,Balearic sling,weapon,1,5,Missile,4,0,1,0,0,3,7,45,Titus; Subura rivals,,existing
+greaves,Bronze greaves,legs,2,10,Brawling,0,3,0,0,0,,,160,Titus; Argiletum rivals,greaves (Metalwork 10),existing
+parma,Painted parma,shield,2,10,Brawling,0,4,0,9,0,,,200,tutorial gift; Titus; Janiculum rivals,,existing
+galea,Crested galea,head,2,10,Brawling,0,5,0,0,0,,,220,Titus; Esquiline road rivals,,existing
+bronze,Veteran's coat,armour,2,10,Brawling,0,8,0,0,0,,,,North road rivals,,existing
+hasta,Ash hasta,weapon,2,10,Brawling,6,0,3,3,0,3,2.6,175,Titus; North road rivals,,existing
+signet,Carnelian ring,ring,2,10,Brawling,0,0,1,0,0,,,250,Titus,,existing
+phalerae,Drill phalerae,cape,2,10,Brawling,1,2,0,0,3,,,,The Muster Line (first win),,existing
+montefortino,Montefortino helmet,head,2,10,Brawling,0,4,0,0,1,,,185,Titus,montefortino (Metalwork 10),existing
+pectorale,Bronze pectorale,armour,2,10,Brawling,0,7,0,0,0,,,265,Titus,pectorale (Metalwork 10),existing
+pugio,Iron pugio,weapon,3,20,Brawling,7,0,1,2,0,2,1.45,195,Titus; Esquiline road and Janiculum rivals,pugio (Metalwork 20),existing
+pilum,Heavy pilum,weapon,3,20,Missile,8,0,6,0,0,4,5,285,Titus; Janiculum rivals; Feud prize,pilum (Metalwork 20),existing
+scutum,Oval scutum,shield,3,20,Brawling,0,7,0,15,0,,,365,Titus; Appian tombs rivals,scutum (Metalwork 20),existing
+gladius,Gladius hispaniensis,weapon,3,20,Brawling,10,0,4,6,0,3,1.85,420,Titus; Appian tombs and Caelian rivals,gladius (Metalwork 20),existing
+mail,Lorica hamata,armour,3,20,Brawling,0,11,0,0,0,,,510,Titus; Caelian and Flavian sand rivals,mail (Metalwork 20),existing
+coolus,Coolus helmet,head,3,20,Brawling,0,6,0,0,2,,,290,Titus; Caelian rivals (proposed: add to kit.js prizes[8]),coolus (Metalwork 20),new
+subarmalis,Linen subarmalis,under,2,10,Brawling,0,0,0,0,2,,,,Weaving 15,subarmalis (Weaving 15),new
+padded,Padded subarmalis,under,3,20,Brawling,0,1,0,0,4,,,,Weaving 20,padded (Weaving 20),new
