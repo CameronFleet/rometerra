@@ -876,7 +876,9 @@ export function ritePattern({ rounds = 9, bpm = 76, random = Math.random, lead =
 // feed(action, tMs) on every press ('release' when Words is let go);
 // update(tMs) every frame to close missed beats and finish held ones.
 // Both return { result: 'hit' | 'miss' | 'hold' | 'none', combo, beat }.
-export function riteCore({ pattern, windowMs = 260, holdRatio = 0.6 }) {
+// free: true (hotfix 19 Dec, Cameron couldn't keep the beat on a phone): no timing at all. Each press of the
+// next action in order counts; a wrong press only breaks the combo; nothing is ever missed by waiting.
+export function riteCore({ pattern, windowMs = 260, holdRatio = 0.6, free = false }) {
   const beats = pattern.map((b, i) => ({ ...b, i, state: 'due' }))
   const core = {
     beats,
@@ -904,7 +906,17 @@ export function riteCore({ pattern, windowMs = 260, holdRatio = 0.6 }) {
       this.combo = 0
       return { result: 'miss', combo: 0, beat: b ? b.i : -1 }
     },
+    free,
     feed(action, t) {
+      if (free) {
+        if (action === 'release') return { result: 'none', combo: this.combo, beat: -1 }
+        const b = beats.find((x) => x.state === 'due')
+        if (!b) return { result: 'none', combo: this.combo, beat: -1 }
+        if (b.action === action) return this.hit(b)
+        this.strays++
+        this.combo = 0
+        return { result: 'miss', combo: 0, beat: -1 }
+      }
       if (action === 'release') {
         const b = this.holding
         if (!b) return { result: 'none', combo: this.combo, beat: -1 }
@@ -923,6 +935,7 @@ export function riteCore({ pattern, windowMs = 260, holdRatio = 0.6 }) {
       return this.hit(best)
     },
     update(t) {
+      if (free) return []
       const out = []
       const h = this.holding
       if (h && t >= h.t + h.hold) {
@@ -934,6 +947,7 @@ export function riteCore({ pattern, windowMs = 260, holdRatio = 0.6 }) {
     },
     // The next beats still to play, for drawing.
     upcoming(t, aheadMs = 3000) {
+      if (free) return beats.filter((b) => b.state === 'due').slice(0, 6)
       return beats.filter((b) => (b.state === 'due' || b.state === 'holding') && b.t - t <= aheadMs)
     },
   }
@@ -944,11 +958,13 @@ const rite = {
   init(st, d) {
     const pattern = ritePattern({ rounds: d.rounds, bpm: d.bpm, random: st.rand })
     st.window = 230 + 90 * st.ease
-    st.core = riteCore({ pattern, windowMs: st.window })
+    // Hotfix 19 Dec: in order, no beat, no clock, cannot be lost (wrong presses only cost quality).
+    st.free = true
+    st.core = riteCore({ pattern, windowMs: st.window, free: true })
     st.total = pattern.length
-    st.maxMisses = Math.round(st.total * 0.3) + Math.round(2 * st.ease)
-    st.need = st.total - st.maxMisses + 1
-    st.time = st.limit = (pattern[pattern.length - 1].t + pattern[pattern.length - 1].hold) / 1000 + 2
+    st.maxMisses = Infinity
+    st.need = st.total
+    st.time = st.limit = 36000
     st.rounds = d.rounds
     st.down = {}
   },
@@ -1107,9 +1123,9 @@ export const info = {
   },
   rite: {
     skill: 'Pietas',
-    goal: 'Keep the rite: bean, bronze and words on the beat, nine times',
-    touch: 'Tap Bean and Bronze, hold Words',
-    keys: 'A bean, S bronze, hold D for words',
+    goal: 'Keep the rite: bean, bronze and words in the order shown, nine times',
+    touch: 'Tap the action that glows: Bean, Bronze or Words. No rush.',
+    keys: 'A bean, S bronze, D words, in the order shown',
     fact: 'At the Lemuria the head of the house throws black beans behind him nine times, then clashes bronze and asks the shades to leave.',
     source: 'Ovid, Fasti 5.429–444.',
   },
