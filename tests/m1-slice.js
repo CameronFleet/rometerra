@@ -110,6 +110,13 @@ async function run(size) {
     checkXp(id, s0, s1, picks, opts)
     return s1
   }
+  // The next quest's title card, shown by itself when a quest ends (W7-polish chaining): read and close it.
+  const readNextCard = async () => {
+    for (let i = 0; i < 3 && (await visible('#questCard:not([hidden]) button')); i++) {
+      await click('#questCard button')
+      await wait(400)
+    }
+  }
   const film = async () => {
     for (let i = 0; i < 4 && (await visible('#film:not([hidden]) button')); i++) {
       await click('#film button').catch(() => {})
@@ -382,6 +389,7 @@ async function run(size) {
       assert.ok(flight.shut > 0, 'shutters drawn: ' + flight.shut)
       await shot('28-flight-street')
       // The Feud's first chapter is in the Journal; no grain story yet.
+      await readNextCard() // the next quest begins by itself (auto-chaining): read its title card first
       await click('#quest')
       await page.waitForSelector('.jTabs')
       assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud chapter 1 is open')
@@ -423,6 +431,7 @@ async function run(size) {
       if (/9 May/.test(f)) assert.ok(await page.locator('#fasti.recollection').count(), 'a recollection is dimmed')
       else assert.match(f, /19 January/)
       await shot('34-city-restored')
+      await readNextCard() // the next quest begins by itself (auto-chaining): read its title card first
       await click('#quest')
       await page.waitForSelector('.jTabs')
       assert.ok(await page.locator('[data-act="follow main"]').count(), 'the grain story is open')
@@ -645,6 +654,7 @@ async function run(size) {
       assert.equal(s.dignitas, 8, 'slice Dignitas 8')
       // The Journal: Commentarii pages and every Paper.
       await act('close')
+      await readNextCard()
       await click('#quest')
       await page.waitForSelector('.jTabs')
       await shot('48-journal-quests')

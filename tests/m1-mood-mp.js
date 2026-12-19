@@ -131,7 +131,9 @@ try {
   await wait(8000)
   const c = await traffic(flee)
   console.log('restored', JSON.stringify(c))
-  assert.ok(c.foot > b.foot, 'the street refills: ' + c.foot + ' > ' + b.foot)
+  // W7: he may have walked to the treasury (a different street), so compare with this street's own
+  // full-density want rather than the Cattle market's flight count.
+  assert.ok(c.foot > b.foot || (c.want.foot > 0 && c.foot >= c.want.foot * 0.6), 'the street refills: ' + JSON.stringify({ c, b }))
   assert.equal(await calm.evaluate(() => __traffic.sim.density), 1)
   await flee.screenshot({ path: out + 'restored-desktop.png' })
   assert.equal(await flee.locator('#mpBadge').textContent(), '2 citizens online')
