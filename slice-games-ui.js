@@ -812,7 +812,8 @@ function hud(st) {
       if (st.last === 'tripudium' && st.score >= st.need) note = st.data.omen
       break
     case 'rite':
-      score = 'Beats ' + st.score + '/' + st.total + slips
+      score = st.free ? 'Rite ' + st.score + '/' + st.total : 'Beats ' + st.score + '/' + st.total + slips
+      if (st.free) note = st.last === 'hit' ? 'Good' : st.last === 'miss' ? 'Tap the glowing one' : note
       break
   }
   return { score, note }

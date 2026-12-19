@@ -964,7 +964,7 @@ const rite = {
     st.total = pattern.length
     st.maxMisses = Infinity
     st.need = st.total
-    st.time = st.limit = 36000
+    st.time = st.limit = Infinity // untimed: the shell hides the clock
     st.rounds = d.rounds
     st.down = {}
   },
