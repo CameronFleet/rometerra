@@ -70,6 +70,29 @@ These notes follow [the game’s source catalogue](facts.js). Later events belon
 | quay | Nine years ago, Clodius made the grain dole free. The queue has not ended since. Somebody still has to carry the sacks. Stop looking at me. | Cassius Dio 38.13; Asconius 8C. |
 | capitol | Jupiter Best and Greatest watches from the Capitol. Out at his villa, Cicero writes to Atticus, unable to pick a side. Even Jupiter might need a second opinion. | Cicero Ad Att. 7.10-8.3 (Jan-Feb 49, Formiae); temple rededicated by Catulus 69 BC. |
 
+## The Muster Line (Round 13 legion drill)
+
+Shown on the briefing cards before each order of the drill battle on the Campus Martius ([legion.js](legion.js)). The drill, its centuries, the centurion Vettius and the umpire are fictional. No battle was fought outside Rome in 49 BC. The 4-3-3 cohort lines follow Caesar; the century of ten files by eight ranks, the cohort of three maniples with prior and posterior centuries, and the rank-by-rank relief are modern reconstructions.
+
+| ID | Line | Source |
+| --- | --- | --- |
+| muster | In January the Senate ordered a levy throughout Italy. No battle was fought outside Rome’s walls that year. | Caesar, Civil War 1.6 and 1.14. This drill and its centuries are fictional. |
+| campus | Young Romans drilled on the Campus Martius beside the Tiber, then swam to wash off the sweat and dust. | Vegetius, Epitome of Military Science 1.10. |
+| rudis | Recruits fought with a wicker shield and a wooden sword, each about twice the weight of the real thing. | Vegetius, Epitome of Military Science 1.11. |
+| acies | Caesar drew up cohorts in three lines: four from each legion in front, then three, then three more in support. | Caesar, Civil War 1.83. At Pharsalus he added a fourth line from the third (3.89). |
+| spacing | Polybius reckoned a legionary needed about three feet of clear space around him to work his shield and sword. | Polybius 18.30.6–8. |
+| cornu | The trumpet gave orders to the men. The curved cornu spoke to the standards: when it sounded, they moved. | Vegetius, Epitome of Military Science 2.22. |
+| century | Each century had a centurion and an optio to watch the rear, and every maniple chose two standard-bearers. | Polybius 6.24. |
+| testudo | Under Parthian arrows the front rank knelt behind its shields and the ranks behind roofed them over. | Plutarch, Antony 45. Cassius Dio describes the same tortoise (49.30). |
+| pilum | Each legionary carried two pila. Marius later swapped one iron rivet for a wooden pin, so the shaft broke on impact. | Polybius 6.23.8–11. Plutarch, Marius 25.1–2. |
+| bend | A pilum through two overlapping shields pinned them together. The iron bent, and many Helvetii threw their shields away. | Caesar, Gallic War 1.25. |
+| pharsalus | At Pharsalus in 48 BC Caesar’s veterans halted halfway to catch their breath, then threw pila and drew swords. | Caesar, Civil War 3.93. |
+| gladius | Vegetius told recruits to stab, not slash: a cut seldom kills, a point two inches deep usually does. | Vegetius, Epitome of Military Science 1.12. |
+| rutilius | In 105 BC the consul Rutilius Rufus brought in gladiator trainers to teach the legions to strike and parry. | Valerius Maximus 2.3.2. |
+| relief | In the old manipular legion, worn-out hastati fell back through the gaps and the principes took up the fight. | Livy 8.8. No source says how a century swapped its ranks; this drill is a modern reconstruction. |
+| contubernium | Eight men shared a leather tent. Camp surveyors measured tents for eight; Vegetius later counts ten. | Pseudo-Hyginus, On the Fortification of Camps 1. Vegetius 2.13. |
+| phalerae | Polybius lists phalerae, horse trappings, as a prize for a cavalryman. Later centurions wore them on the chest. | Polybius 6.39.3. Cenotaph of Marcus Caelius, CIL XIII 8648 (AD 9). |
+
 ## Further reading
 
 The Golden House appears in [Suetonius, Nero 31](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Nero%2A.html#31). The cabbage reference comes from [Cato, On Agriculture 157.3](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cato/De_Agricultura/K%2A.html#157). The landlord’s joke draws on [Plutarch, Crassus 2](https://lexundria.com/plut_crass/2/prr).

@@ -1031,6 +1031,14 @@ export function person(
     rock(-0.291, 1.408, 0.495, 0.124, 0.124, 0.058, gold)
     rock(-0.291, 1.408, 0.548, 0.063, 0.063, 0.033, 0x912250)
   }
+  // Round 13: drill phalerae, bronze discs on a leather harness over the chest.
+  if (kit.cape === 'phalerae') {
+    for (const s of [-1, 1]) box(s * 0.16, 1.28, 0.33, 0.05, 0.5, 0.04, 0x5d2621, s * 0.35)
+    for (const [x, y] of [[-0.15, 1.36], [0.15, 1.36], [0, 1.22], [-0.13, 1.08], [0.13, 1.08]]) {
+      cyl(x, y, 0.37, 0.07, 0.03, gold, 10, 1, 0, 0, pi / 2)
+      cyl(x, y, 0.385, 0.035, 0.02, 0xc28339, 8, 1, 0, 0, pi / 2)
+    }
+  }
   if (kit.cape === 'cingulum') {
     cyl(0, 0.937, 0, 0.402, 0.178, 0x5d2621)
     for (let j = -3; j <= 3; j++) {

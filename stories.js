@@ -3,6 +3,7 @@ import { jobs } from './jobs.js'
 import { story, task } from './game.js'
 import { mission } from './chronicle.js'
 import { sites } from './world.js'
+import { questName, legionDone, nextStep, beats, contact } from './legion.js'
 export const tales = [
   [
     'Uncle on the roll',
@@ -106,6 +107,7 @@ export function trackedExtra(s) {
   const row = taleStep(s, i)
   if (row) return [tales[i][0], sites[row[0]]]
   if (s.focus === 'bath' && s.bath.step < 4) return ['The double toll', sites.baths]
+  if (s.focus === 'legion' && !legionDone(s)) return [questName, sites[contact]] // Round 13 legion
   if (s.focus?.startsWith('job') && jobs[s.focus.slice(3)])
     return [jobs[s.focus.slice(3)][0], sites[s.focus.slice(3)]]
 }
@@ -690,6 +692,15 @@ export function journal(s) {
       })
     else done.push(name)
   })
+  // Round 13: the legion drill on the Campus Martius.
+  if (legionDone(s)) done.push(questName)
+  else
+    active.push({
+      key: 'legion',
+      name: questName,
+      next: nextStep(s),
+      past: beats.slice(0, s.legion?.at?.beat || 0).map((b) => b.name),
+    })
   for (const id in s.rests) if (jobs[id]) done.push(jobs[id][0])
   const current = s.focus || (s.errand ? 'job' + s.errand : s.track)
   active.sort((a, b) => Number(b.key === current) - Number(a.key === current))
@@ -697,7 +708,11 @@ export function journal(s) {
 }
 export function listQuests(s, button, jobsHTML = '', tutorialHTML = '') {
   const { active, done, current } = journal(s)
-  const cards = active.map(
+  // Round 13: keep the legion drill card in view, after the first two storylines.
+  const order = active.filter((q) => q.key !== 'legion' || current === 'legion')
+  const drill = active.find((q) => q.key === 'legion' && current !== 'legion')
+  if (drill) order.splice(Math.min(2, order.length), 0, drill)
+  const cards = order.map(
     ({ key, name, next, past }) =>
       '<article class="' +
       (current === key ? 'following' : '') +
@@ -727,13 +742,13 @@ export function listQuests(s, button, jobsHTML = '', tutorialHTML = '') {
     : ''
   const stories =
     '<h2>Active storylines</h2>' +
-    cards.slice(0, 2).join('') +
+    cards.slice(0, drill ? 3 : 2).join('') +
     tutorialHTML +
     jobsHTML +
     '<details id="more"><summary>More stories · ' +
-    (cards.length - 2) +
+    (cards.length - (drill ? 3 : 2)) +
     '</summary>' +
-    cards.slice(2).join('') +
+    cards.slice(drill ? 3 : 2).join('') +
     '</details>'
   return { stories, completed }
 }

@@ -52,6 +52,7 @@ import {
 import { directory, entries, draw, mapTarget, chart, layers } from './map.js'
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
+import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -939,6 +940,8 @@ const patrol = field(s, p, view, {
 const bath = baths(s, p, { travel, close, display, save, btn, actions, hud, sound })
 const events = streetEvents(s, p, view, { btn, display, travel, change, close, notify, sound })
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
+// Round 13 legion hook: the drill battle set piece (legion.js, legion-view.js).
+const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel })
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
@@ -1564,6 +1567,7 @@ function talk(n) {
         btn('Accept · ' + pay + ' d · 6 ' + skill + ' XP', 'accept ' + id, true) + btn('Later', 'close'),
       )
     }
+    if (id === 'soldier') return legion.offer() // Round 13 legion hook: Decimus starts the drill
     notify(name + ' · ' + n.job + ' — “' + residents[id][4] + '”', 6500)
     return
   } else if (n.type === 'gather') {
@@ -1761,6 +1765,7 @@ function arrive() {
   if (n.arrival) return n.arrival()
   view.face(n, p)
   if (s.focus?.startsWith('story') && trackedExtra(s)?.[1].id === n.id) return talk(n)
+  if (s.focus === 'legion' && n.id === 'soldier') return talk(n) // Round 13 legion hook
   if (n.id === 'baths') return
   if (n.id === 'argent') return bank()
   const bathing = ['diocletian', 'caracalla', 'titus', 'trajan', 'constantine', 'bath'].includes(n.style)
@@ -1914,6 +1919,7 @@ function act(value) {
     return teach('talk')
   }
   if (a === 'advance' && lessonFor(s)) return guideLesson()
+  if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
     if (s.parked) {
@@ -1930,7 +1936,7 @@ function act(value) {
   if (a === 'follow' || a === 'walk') {
     if (a === 'follow') teach('track')
     delete s.focus
-    if (k.startsWith('story') || k === 'bath' || k.startsWith('job')) s.focus = k
+    if (k.startsWith('story') || k === 'bath' || k.startsWith('job') || k === 'legion') s.focus = k
     else {
       s.track = k
       if (s.errand) {
@@ -2618,6 +2624,7 @@ document.addEventListener('contextmenu', (e) => {
 })
 addEventListener('keydown', (e) => {
   if (!playing || typing(e.target)) return
+  if (legion.active()) return // Round 13 legion hook: the drill has its own keys
   if (e.metaKey || e.ctrlKey || e.altKey) return
   // Flyovers handle their own Escape (skip).
   if (document.body.classList.contains('flying')) return
@@ -2792,6 +2799,12 @@ function loop(t) {
   paint = t
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
+  // Round 13 legion hook: the drill battle draws its own scene instead of the city.
+  if (legion.active()) {
+    legion.frame(t / 1000, dt)
+    requestAnimationFrame(loop)
+    return
+  }
   steer(dt)
   look(dt)
   frame()

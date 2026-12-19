@@ -1,0 +1,42 @@
+{
+  "webkitIphone": {
+    "marks": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "total": 18,
+    "ordo": 100,
+    "fps": {
+      "fps": 60.2,
+      "median": 17,
+      "p95": 18,
+      "frames": 870,
+      "triangles": 331278,
+      "calls": 15
+    }
+  },
+  "chromeDesktop": {
+    "marks": [
+      3,
+      2,
+      3,
+      3,
+      2,
+      3
+    ],
+    "total": 16,
+    "ordo": 91,
+    "fps": {
+      "fps": 17,
+      "median": 50,
+      "p95": 150,
+      "frames": 870,
+      "triangles": 331278,
+      "calls": 15
+    }
+  }
+}

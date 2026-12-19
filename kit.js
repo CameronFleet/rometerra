@@ -66,6 +66,8 @@ export const equipment = {
   imperial: { name: 'Praetorian cuirass', slot: 'armour', defence: 14, max: 4 },
   eagle: { name: 'Eagle signet', slot: 'ring', accuracy: 4, hit: 2 },
   mail: { name: 'Lorica hamata', slot: 'armour', defence: 11, cost: 510 },
+  // Round 13: the prize for winning the legion drill (The Muster Line).
+  phalerae: { name: 'Drill phalerae', slot: 'cape', defence: 2, accuracy: 1, max: 3 },
 }
 export function totals(kit) {
   const stats = { block: 0, hit: 0, defence: 0, max: 0, accuracy: 0 }

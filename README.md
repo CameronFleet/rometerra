@@ -95,6 +95,27 @@ Drag Lucius in **Equipment** to turn him, and double-tap to reset. The panel sho
 
 On a first visit to **Ludus Magnus** you can claim a sling and 24 lead bullets. Lucius uses one per cast, then switches to weaker pebbles. A pilum purchase supplies a reusable set. The four-tick interval includes rearming. Keep a clear line to the target. Rivals can throw stones back. Titus sells ammunition, gear, bread, posca, wine and oil. The herbalist and loom supply salve and linen bands.
 
+## The Muster Line (legion drill)
+
+Cameron asked to fight in a legion against another legion in true formations. Rome saw no battle outside its walls in 49 BC, so this is a **drill battle on the Campus Martius**: in this Rome of legend, the January levy splits in two, and the half that stays drills century against century with the half that marches south to the consuls tomorrow. Wicker shields, wooden swords, real bruises.
+
+Start it from **Quests → The Muster Line** (Track or Walk there) or by talking to **Decimus**, the citizen soldier at the muster on the Campus Martius. Lucius stands in the front rank of a century of 80 (ten files of eight, his contubernium is his file), in the centre maniple of the second cohort of a legion drawn up 4-3-3 in triplex acies. The other legion faces it the same way. Six orders, each with a short briefing card and a sourced note:
+
+| Order | Centurion’s call | What you do |
+| --- | --- | --- |
+| 1 · Form the line | *Ad signa!* To the standards! | Take your place in your file quickly. |
+| 2 · Advance | *Silete!* then *Signa inferte!* | Wait for the cornu. Stepping off early breaks the line. |
+| 3 · Testudo | *Testudinem facite!* | Hold the scutum up through two arrow volleys until *Testudinem solvite!* |
+| 4 · Pila | *Pila mittite!* / *Iterum!* | Two throws, timed to the green range band on the gauge. |
+| 5 · Gladius | *Gladios stringite!* *Ferite!* | Shield when he swings or when the optio calls *Tege sinistram!*, stab only when he opens, never chase the man who feigns flight. Stabs use your Brawling level and kit. |
+| 6 · Line relief | *Tenete!* then *Primi, recedite!* *Urgete!* | Wait for the cornu, then fall back through the files while the next rank steps up. |
+
+Controls: big on-screen buttons on a phone. On a keyboard, Space or Enter is the main action (hold it in the testudo), A or ← shields, D or → stabs, C chases (don’t), Esc pauses. Breaking ranks gets you shouted at and costs **Ordo**, the line’s cohesion; each order scores up to three marks (18 in all). The line holds, and you win, if Ordo ends at 40 or more. A run takes about three to five minutes.
+
+Rewards: Brawling XP every run (more for a win and for marks), 25 denarii and the **Drill phalerae** (cape slot, +2 defence, +1 accuracy, +3 HP, drawn on Lucius’s chest) on the first win, a few denarii on later wins. Pause (II or Esc) to leave the field: progress is saved at the start of the current order and Decimus offers **Resume** or **Start over**. Drill again from the result card or from Decimus. Saves keep an optional `legion` key; older saves load unchanged.
+
+The scene is its own small three.js stage drawn with the city’s renderer: about 4,500 far soldiers in instanced blocks (one draw call per line), 480 nearby soldiers animated man by man (testudo, rank relief, lunges), detailed jointed figures for Lucius’s file and the men beside and opposite him, and instanced arrows and pila. Sources for the notes are in [FACTS.md](FACTS.md#the-muster-line-round-13-legion-drill). `npm run round13legion` plays it through in WebKit at iPhone size and Chrome at desktop size and saves [screenshots](screenshots/round13/legion/).
+
 ## Progress and saves
 
 The Feud follows 12 chapters with 96 stops, including 72 street encounters, 24 wax puzzles and 12 decisions. Choices bring allies and health or extra income, and influence the final account. The grain investigation has two endings. Two side errands and five rotating contracts stay available alongside the campaign.
@@ -129,6 +150,7 @@ Run `npm run webkit` once after a clean install to download Playwright WebKit in
 | --- | --- |
 | `npm test` | Rules, reachability, migration, battle and puzzle outcomes |
 | `npm run round10` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves 23 [phone captures](screenshots/round10/) or writes to `OUT`. Exercises the opening, Skills, equipment rotation, a weapon swap, drop and recovery, paid work and street combat. Checks the models of all droppable items. Test-only random draws force a miss, a critical hit, a maximum roll and simultaneous incoming and outgoing hits with a block. |
+| `npm run round13legion` | The Muster Line: Journal → Walk there → Decimus, all six orders in WebKit at 390 × 844 (touch) and Chrome at 1440 × 900 (keyboard), an early step and a chase that break ranks, leave and resume after a reload, rewards, frame timings. Screenshots and `report.json` in [screenshots/round13/legion](screenshots/round13/legion/) or `OUT` |
 | `npm run round9` | WebKit iPhone 13 at 390 × 844 and 2× scale. Saves to [screenshots/round9](screenshots/round9/) or `OUT`. Replays the 260 px upward drag and return at seven landmarks. Checks the arena image, every interior camera, the equipped save from `ceac67b`, gear clearance, attacks, projectile flight and recovery |
 | `npm run armoury` | WebKit Ludus reward, merchant stock, healing and ranged kit |
 | `npm run atlas` | WebKit map pin, grid, examination, drop and undo, equipment, deposits of kit and goods, reload, 25 locations and three index layers |
