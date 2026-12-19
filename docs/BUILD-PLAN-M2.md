@@ -93,3 +93,5 @@ W1–W5 run in parallel; W6 and W7 start when W2 and W5 land.
   - More building types and variants: domus, insula, taberna rows, workshops, horrea, baths, popinae.
   - Carved or incised Roman-capital signage.
   - Must keep 60 fps on phone, quest spots and collisions. Before and after shots.
+- **Horses** (Cameron, 22:09): the cavalry horses and every other horse go into the W9 Astra pass. They need proper equine proportions, a head and neck that read as a horse, jointed legs, mane and tail, saddle cloth and a real walk cycle.
+- **Usage guard** (22:09): weekly usage hard stop at 40%. Priority order: tonight's deploy, then the M2 story (W7 → W8 → W9 → W10 → deploy). Nothing runs in parallel unless it's on that path. W13 city look runs only if the budget allows after the M2 story is done; otherwise it's left as a ready brief. If a tool is denied with "USAGE GUARD", stop at once, with clean branches.
