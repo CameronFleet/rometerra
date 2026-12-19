@@ -54,7 +54,12 @@ async function size(name, opts, phone) {
   }
   const click = (sel) => (phone ? page.tap(sel) : page.click(sel))
   const tapAt = (x, y) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
-  const tap = (s, id) => tapAt(...centre(s, id))
+  // A region may vanish between the snapshot and the tap (the game moved on): skip, the loop re-reads.
+  const tap = async (s, id) => {
+    const s2 = (await snap(page)) || s
+    if (!s2.regions.some((r) => r.id === id)) return wait(100)
+    return tapAt(...centre(s2, id))
+  }
   const act = (k) =>
     page.evaluate((k) => {
       const b = document.createElement('button')
@@ -242,7 +247,8 @@ async function size(name, opts, phone) {
         await shot(tag + '-game')
         const g0 = Date.now()
         await games[mg.st.id](id)
-        timings[name + ' ' + id + ' ' + mg.st.id] = Math.round((Date.now() - g0) / 1000)
+        const key = name + ' ' + id + ' ' + mg.st.id
+        timings[key] = (timings[key] || 0) + Math.round((Date.now() - g0) / 1000)
         await wait(1500)
         continue
       }
@@ -308,7 +314,9 @@ async function size(name, opts, phone) {
   await shot('seven-copies-journal')
   await page.locator('.nextBest [data-act="m1 begin seven-copies"]').click()
   await drive('seven-copies', { tribunes: phone ? 'tell' : 'silent' })
-  assert.match(await fasti(), /7 January/)
+  assert.equal((await state()).calendar, 7)
+  // The Fasti shows the followed quest's day: News from the Rubicon, about 14 January.
+  assert.match(await fasti(), /14 January/)
   // 3. News from the Rubicon begins by itself (its card), and the city empties.
   assert.equal((await state()).focus, 'q:rubicon')
   const before = await page.evaluate(() => ({ density: __traffic.sim.density, want: __traffic.sim.want.foot }))
@@ -316,7 +324,8 @@ async function size(name, opts, phone) {
   let s = await state()
   assert.equal(s.flags['rubicon-news'], true)
   assert.ok(s.unlocks.includes('feud'))
-  assert.match(await fasti(), /14 January/)
+  assert.equal(s.calendar, 14)
+  assert.match(await fasti(), /18 January/) // The Open Door, followed next
   await wait(1500)
   const flight = await page.evaluate(() => ({ density: __traffic.sim.density, want: __traffic.sim.want.foot, foot: __traffic.sim.stats().foot }))
   assert.equal(before.density, 1)
@@ -325,7 +334,9 @@ async function size(name, opts, phone) {
   // The Feud's first chapter is in the Journal now.
   await click('#quest')
   await page.waitForSelector('.jTabs')
-  assert.match(await page.locator('#veil, .dock').first().textContent().catch(() => page.textContent('body')), /Feud|Watch/i)
+  assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud chapter 1 is in the Journal')
+  assert.equal(await page.locator('[data-act="follow main"]').count(), 0, 'no grain story yet')
+  await page.locator('[data-act="follow watch"]').first().scrollIntoViewIfNeeded()
   await shot('rubicon-journal-feud', true)
   await act('close')
   // 4. The Open Door begins by itself.
@@ -343,7 +354,10 @@ async function size(name, opts, phone) {
   // The Journal: the grain story open, the series, Commentarii pages and Papers.
   await click('#quest')
   await page.waitForSelector('.jTabs')
+  assert.ok(await page.locator('[data-act="follow main"]').count(), 'the grain story is in the Journal')
   await shot('journal-quests', true)
+  await page.locator('[data-act="follow main"]').first().scrollIntoViewIfNeeded()
+  await shot('journal-grain', true)
   const body = await page.textContent('body')
   assert.match(body, /Ink and Wax/)
   await act('m1 tab commentarii')

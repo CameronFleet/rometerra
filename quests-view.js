@@ -104,7 +104,8 @@ export function questsStage(s, view, deps) {
   // Fasti strip: the story date, Roman form + English. A recollection shows its own date dimmed.
   function fasti() {
     const q = followed(s, reg)
-    const d = q?.recollection ? q.date : s.calendar || 5
+    // A followed story quest set later than the calendar shows its own day (the calendar catches up on completion).
+    const d = q?.recollection ? q.date : Math.max(s.calendar || 5, q?.date || 0)
     const { roman, english } = dateLabel(d)
     const html = '<b>' + roman + '</b><span>' + english + ' · 49 BC</span>'
     if (strip.innerHTML !== html) strip.innerHTML = html

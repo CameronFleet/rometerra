@@ -833,7 +833,9 @@ text.wiring = {
     trackHint: 'Tap Follow on The First Day',
   },
   morningCall: {
-    rule: 'Broad stripe: first room, alone. Narrow stripe and gold ring: second. A letter lifts a man a room; a debt sends him away. No toga: round the back, or away.',
+    rule: 'Broad stripe: first room. Narrow stripe, gold ring: second. A letter lifts a man a room. A debt sends him away. No toga: back door or away.',
+    // Short cards for the crowd-sort (the full clues are in morningCall.callers).
+    clues: { pamphilus: ['Moneylender', 'Holds a bond with your father’s seal'], nepos: ['Plain toga', 'A letter sealed by a senator'] },
     // The letter on the wax, in Latin capitals; the last line is in the second hand.
     copyLines: ['AQVILAE SAL', 'PONDERA CONVENIVNT', 'SIGNA SALVA', 'VALE', 'CONVENIT'],
     hints: { door: 'Dawn at Aquila’s door', sort: 'Help Hilarus sort the callers', copy: 'Copy the letter onto clean wax', evening: 'Home to the Subura. Murrius is waiting' },
@@ -872,6 +874,8 @@ text.wiring = {
       block: 'You take it on the parma.',
       flee: 'Back off',
     },
+    // Short ledger labels for the count on a phone (the full entries are on the ledger leaf).
+    countLabels: { gold: 'Gold bars, stamped', oldgold: 'Gold bars, old', silver: 'Silver bars', sacks: 'Sacks of denarii', philips: 'Gold Philips, jar', plate: 'Silver plate', bronze: 'Bronze, chests' },
     countLines: {
       silver: 'Aquila weighs the silver himself: ninety bars by the scale. Agrees.',
       philips: 'The jar of Philips is sealed, the seal is whole. Two hundred and fifty, as written.',

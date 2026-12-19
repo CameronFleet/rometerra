@@ -63,7 +63,7 @@ export const salutatio = {
   callers: T.morningCall.callers.map((c) => ({
     name: c.name.split(' ').at(-1),
     look: looks[c.id] || { toga: 'plain' },
-    clues: c.clue.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')),
+    clues: W.morningCall.clues[c.id] || c.clue.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')),
     group: room(c.room),
     why: sortLine(c),
   })),
@@ -86,7 +86,7 @@ export const treasuryCount = {
   xp: 0,
   lines: T.openDoor.count.lines.map((l) => ({
     id: l.id,
-    label: l.item.split(',')[0],
+    label: W.openDoor.countLabels[l.id] || l.item.split(',')[0],
     kind: kinds[l.unit] || 'bar',
     ledger: l.ledger,
     actual: l.shelf,

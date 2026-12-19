@@ -90,7 +90,7 @@ try {
   console.log('normal', JSON.stringify(a), '\nflight', JSON.stringify(b))
   assert.equal(a.density, 1)
   assert.equal(b.density, 0.35)
-  assert.ok(Math.abs(b.want.foot - a.want.foot * 0.35 * (b.scale / a.scale)) <= 2, 'flight wants about 35% of normal')
+  assert.ok(Math.abs(b.want.foot - a.want.foot * 0.35) <= 2, 'flight wants about 35% of normal')
   assert.ok(b.foot < a.foot * 0.6, 'fewer walkers in flight: ' + b.foot + ' vs ' + a.foot)
   const shut = await flee.evaluate(() => document.querySelectorAll('#counter').length)
   assert.ok(shut >= 0)
