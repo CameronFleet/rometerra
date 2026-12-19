@@ -336,7 +336,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
     display(
       'quest',
       j.name,
-      '<h2>' + esc(j.name) + '</h2><p>' + esc(X.jobs[kind].offer) + '</p><small>' + esc(j.skill) + ' ' + j.min + '+ · +' + r.xp + ' ' + j.skill + ' XP · ' + r.denarii + ' d</small>' +
+      '<p>' + esc(X.jobs[kind].offer) + '</p><small>' + esc(j.skill) + ' ' + j.min + '+ · +' + r.xp + ' ' + j.skill + ' XP · ' + r.denarii + ' d</small>' +
         actions(btn(why ? esc(why) : 'Take the job', 'm1 job ' + kind, true, !why) + btn('Later', 'close')),
     )
     return true

@@ -86,6 +86,8 @@ async function run(size) {
   await wait(1500)
   for (let i = 0; i < 4 && (await h.visible('#film:not([hidden]) button')); i++) await h.click('#film button'), await wait(500)
   for (let i = 0; i < 3 && (await h.visible('#questCard:not([hidden]) button')); i++) await h.click('#questCard button'), await wait(400)
+  // Test only: the driver skips cutscenes as soon as Skip shows; hold Skip back 2 s so each one is seen.
+  await page.addStyleTag({ content: '@keyframes w7late { from { visibility: hidden } to { visibility: visible } } #cutscene .skip { animation: w7late 2.2s step-end }' })
   // W5's games, played by the careful players through the quest runner's canvas.
   for (const id of ['road', 'greek', 'bearers', 'auction', 'petitions'])
     h.games[id] = async () => {
@@ -134,7 +136,7 @@ async function run(size) {
             done.add(key)
             if (sel === '#cutscene') seen.cutscenes++
             else if (step.boss === 'quest-fight') seen.fights++
-            await wait(sel === '#cutscene' ? 1400 : 600)
+            await wait(sel === '#cutscene' ? 1000 : 600)
             if (sh[key] && (await h.visible(sel))) await h.shot(sh[key])
           }
         }
@@ -211,7 +213,23 @@ async function run(size) {
       // The clerks' table is open now: walk there, the job is offered.
       await page.evaluate(() => Object.assign(window.__t.p, { x: -44, z: -4 }))
       await wait(1500)
-      if (await h.visible('[data-act="m1 job clerks"]')) await h.shot('job-clerks-offer')
+      await page.waitForSelector('[data-act="m1 job clerks"]', { timeout: 10000 })
+      await h.shot('job-clerks-offer')
+      // Take the job: a cipher with a new shift, then a basket of petitions; it pays Scribing and coin.
+      const before = await live()
+      await h.press('[data-act="m1 job clerks"]')
+      for (let k = 0; k < 40; k++) {
+        await wait(700)
+        const g = await h.snap()
+        if (g?.st?.status === 'play') {
+          if (k < 3) await h.shot('job-clerks-' + g.st.id)
+          await h.games[g.st.id]()
+          continue
+        }
+        if ((await live()).xp.Scribing > before.xp.Scribing) break
+      }
+      const after = await live()
+      assert.ok(after.xp.Scribing > before.xp.Scribing && after.gold > before.gold, 'the clerks’ table pays')
     } else {
       // Desktop spot-check: Letters for Formiae end to end.
       const s = await quest('muster')
