@@ -121,3 +121,7 @@ anachronistic Circus Maximus obelisks (Flaminian obelisk brought by Augustus 10 
 Republican spina (seven eggs counter, metae cones, small shrines/statues), cited in docs; fix donkeys/mules (proportions,
 gait, harness); sweep character, animal and cart animations (gait cycles and foot sliding, turning, idle, wheel rotation
 matching speed, litter bearers in step, oxen, combat); a quick 49 BC sweep of the landmarks, fixing the clear errors.
+
+**Correction (Cameron, 14:38):** post-49 BC monuments stay. The Circus obelisk is kept and only fixed (it was modelled
+diagonal). The landmark sweep fixes modelling errors only (orientation, floating, clipping, scale, broken animation),
+not anachronisms. Fixes listed in `docs/MODEL-FIXES.md`.
