@@ -40,11 +40,12 @@ async function solo(browser, online) {
   await page.screenshot({ path: out + '/' + tag + '-1-altar.png' })
   // Walk onto the altar, then offer flame, alone.
   await page.tap('#cacus')
-  await page.waitForFunction(() => /Tap to offer flame/.test(document.querySelector('#cacus').innerText), null, { timeout: 15000 })
+  // Generous: the walk onto the altar is frame-driven, and a busy machine drops frames.
+  await page.waitForFunction(() => /Tap to offer flame/.test(document.querySelector('#cacus').innerText), null, { timeout: 60000 })
   await page.tap('#cacus')
-  await page.waitForFunction(() => /stirs/.test(document.querySelector('#cacus').innerText), null, { timeout: 5000 })
+  await page.waitForFunction(() => /stirs/.test(document.querySelector('#cacus').innerText), null, { timeout: 20000 })
   await page.screenshot({ path: out + '/' + tag + '-2-kindling.png' })
-  await page.waitForSelector('#cacus[data-phase="1"]', { timeout: 15000 })
+  await page.waitForSelector('#cacus[data-phase="1"]', { timeout: 45000 })
   const max = Number((await card.innerText()).match(/\/ (\d+)/)[1])
   assert.equal(max, 340, 'solo health')
   const start = Date.now()

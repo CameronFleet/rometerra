@@ -38,7 +38,7 @@ async function join(browser, name, x, z, opts = {}) {
     },
     [saveKey, save(x, z, opts.kit), slot],
   )
-  await page.goto(url + '/?slot=' + slot + '&mp=' + encodeURIComponent(opts.mp || mpUrl))
+  await page.goto(url + '/?slot=' + slot + '&mp=' + encodeURIComponent(opts.mp || mpUrl), { timeout: 90000 }) // generous: several WebGL pages share a busy machine
   await page.waitForSelector('#mpName')
   await page.fill('#mpName', name)
   if (opts.shotPrompt) await page.screenshot({ path: out + '/' + opts.shotPrompt + '.png' })

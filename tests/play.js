@@ -37,8 +37,13 @@ async function waitFor(field, value) {
 }
 async function map(id) {
   await key('m')
-  await act('layer ' + (['nia', 'titus'].includes(id) ? 'People' : 'Supplies'))
-  await act('go ' + id)
+  // Round 13 map: the search box keeps its text between opens, and Titus is a
+  // grain trader under Shops & bank (listed nearest-first, capped), so he is
+  // found by name; the others by their filter preset.
+  await page.fill('#mapSearch', id === 'titus' ? 'Titus' : '')
+  if (id !== 'titus') await act('layer ' + (id === 'nia' ? 'People' : 'Supplies'))
+  // The map's own list row: hidden copies of the act (quest card, dock) come first in the DOM.
+  await click('#mapList [data-act="go ' + id + '"]')
 }
 async function harvest(id, k) {
   const n = (await state()).bag[k] || 0
@@ -84,6 +89,11 @@ try {
   await key('j')
   await shot('03-journal')
   // Round 12: Esc with nothing open shows Settings (the journal is docked).
+  // Round 14: Esc first closes a first-walk street card, so close any open one.
+  await page.evaluate(() => {
+    const card = document.querySelector('#viaCard')
+    if (card && !card.hidden) card.click()
+  })
   await key('Escape')
   await page.selectOption('#motion', 'on')
   await key('Escape')
@@ -124,8 +134,13 @@ try {
   await shot('08-map')
   await key('Escape')
   await map('nia')
-  await click('#skipLine')
+  // Conversations end on a sourced History line since f6fbe85, so Skip lands
+  // there; step through with Next to see Nia's ask, then on to the history.
+  await click('#nextLine')
+  await click('#nextLine')
   await page.getByText(/Bring two lamps/).waitFor()
+  await click('#nextLine')
+  await page.locator('.speech .speaker strong', { hasText: 'History' }).waitFor()
   await act('finish nia')
   await page.mouse.move(815, 390)
   await page.mouse.down()

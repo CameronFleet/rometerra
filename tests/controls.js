@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { saveKey } from '../game.js'
 import { once } from 'node:events'
+import { spot } from './pilot.js'
 process.env.PORT = '0'
 const { default: server } = await import('../server.js')
 if (!server.listening) await once(server, 'listening')
@@ -17,10 +18,14 @@ try {
   await page.goto(url)
   await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await page.waitForSelector('#labels button')
-  await page.mouse.move(380, 417)
+  // Find the spring on screen (left of Flavia; fixed pixels went stale as
+  // the scenery changed) at a spot clear of roaming rivals, then hover it for real.
+  const spring = await spot(page, /Spring water/, 16)
+  assert.ok(spring, 'a clear spot on the spring')
+  await page.mouse.move(...spring)
   await page.waitForSelector('#tip')
   assert.match(await page.locator('#tip').textContent(), /Spring water/)
-  await page.mouse.click(380, 417)
+  await page.mouse.click(...spring)
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 2, saveKey)
   const marker = page.locator('#labels button')
   const original = await marker.boundingBox()

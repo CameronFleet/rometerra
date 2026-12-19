@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
-import { move } from './pilot.js'
+import { move, spot } from './pilot.js'
 import { won } from '../streets.js'
 import { saveKey } from '../game.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0'
@@ -70,17 +70,18 @@ try {
             await act('layer Supplies')
             await page.waitForSelector('[data-act="go loom"]')
             await tap('.close')
-            await page.touchscreen.tap(
-              Math.round(195 - (await page.evaluate(() => innerHeight)) * 0.202),
-              Math.round((await page.evaluate(() => innerHeight)) * 0.51),
-            )
+            // Tap the spring where it is on screen now, clear of roaming rivals
+            // (fixed pixels went stale as the scenery and rivals changed).
+            const spring = await spot(page, /Spring water/)
+            assert.ok(spring, 'spring on screen')
+            await page.touchscreen.tap(...spring)
             await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 2, saveKey)
             await tap('#repeat')
             await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 4, saveKey)
             await tap('#advance')
             await tap('#skipLine')
             await act('history')
-            assert.match(await page.locator('section').textContent(), /Ariminum/)
+            assert.match(await page.locator('section[data-page="history"]').textContent(), /Ariminum/) // round 12 added the docked #dock section
             await shot('history')
             await tap('.close')
           }

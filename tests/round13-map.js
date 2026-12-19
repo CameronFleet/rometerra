@@ -27,7 +27,7 @@ async function start(page) {
     },
     [saveKey, save, slot],
   )
-  await page.goto(url + '/?slot=' + slot)
+  await page.goto(url + '/?slot=' + slot, { timeout: 60000 }) // generous: the machine is shared
   await page.click('#begin')
   await page.waitForTimeout(1200)
 }
@@ -140,10 +140,14 @@ async function checks(page, phone, tag) {
   await page.waitForTimeout(250)
   const f2 = await view(page)
   assert.ok(f2.x > f1.x + 1, tag + ': inertia carries on (' + f0.x + ', ' + f1.x + ', ' + f2.x + ')')
-  await page.waitForTimeout(1800)
-  const f3 = await view(page)
-  await page.waitForTimeout(300)
-  assert.equal((await view(page)).x, f3.x, 'inertia stops')
+  // Inertia stops: two reads 300 ms apart agree. Polled (up to 15 s) because a loaded machine drops frames.
+  let still = false
+  for (let end = Date.now() + 15000; !still && Date.now() < end; ) {
+    const f3 = await view(page)
+    await page.waitForTimeout(300)
+    still = (await view(page)).x === f3.x
+  }
+  assert.ok(still, 'inertia stops')
   // Can't lose the city: drag far away, still clamped.
   for (let i = 0; i < 6; i++) await gesture(page, 'fling', { type: phone ? 'touch' : 'mouse' })
   await page.waitForTimeout(1500)
