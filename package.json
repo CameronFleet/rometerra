@@ -34,7 +34,8 @@
     "mp": "node tests/multiplayer.js",
     "round13move": "node tests/round13-move.js",
     "round13map": "node tests/round13-map.js",
-    "round13events": "node tests/round13-events.js"
+    "round13events": "node tests/round13-events.js",
+    "round13legion": "node tests/round13-legion.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

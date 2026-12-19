@@ -1,6 +1,7 @@
 import { jobs } from './jobs.js'
 import { equipment, newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
+import { cleanLegion } from './legion.js'
 import { sites, walkable, residents, nearest } from './world.js'
 export const items = {
   glandes: ['Lead glandes', 1, 'Cast sling bullets. Buy by the dozen from Titus.'],
@@ -129,6 +130,7 @@ export function replaceSave(s, incoming) {
     'issued',
     'graduate',
     'unclePending',
+    'legion', // Round 13: The Muster Line progress (optional)
   ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
 }
@@ -172,12 +174,18 @@ export function restore(raw, fallback = fresh()) {
     if (
       typeof s.focus !== 'string' ||
       !(
-        /^(story[0-2]|bath)$/.test(s.focus) ||
+        /^(story[0-2]|bath|legion)$/.test(s.focus) ||
         (s.focus.startsWith('job') && Object.hasOwn(jobs, s.focus.slice(3)))
       )
     )
       delete s.focus
     if (!Object.hasOwn(jobs, s.parked)) delete s.parked
+    // Round 13: optional legion drill progress. Missing in older saves; malformed values are dropped.
+    if (s.legion !== undefined) {
+      const legion = cleanLegion(s.legion)
+      if (legion) s.legion = legion
+      else delete s.legion
+    }
     if (!count(s.intro) || s.intro >= 13) delete s.intro
     for (const k of ['issued', 'graduate']) if (s[k] !== true) delete s[k]
     s.ground ??= []

@@ -797,6 +797,7 @@ export function createView(canvas, state) {
   return {
     sweep,
     scene,
+    renderer, // Round 13 legion hook: the drill battle renders its own scene with it
     get place() {
       return roomName(room)
     },
