@@ -55,6 +55,7 @@ try {
     isMobile: true,
   })
   phone.on('pageerror', (e) => errors.push(e.message))
+  await phone.addInitScript(([k, v]) => localStorage.getItem(k) || localStorage.setItem(k, v), [saveKey, JSON.stringify(legacy)])
   await phone.goto(url)
   await phone.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await phone.locator('#labels button').tap()
