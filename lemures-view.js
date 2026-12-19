@@ -1180,3 +1180,6 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     resetFrames: () => (stats.frames.length = 0),
   }
 }
+
+// Test hook (tests/m1-models.js): the night stage, built without starting a fight.
+export { build as buildLemuresScene }
