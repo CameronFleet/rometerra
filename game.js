@@ -6,6 +6,9 @@ import { cleanViae } from './viacard.js'
 import { sites, walkable, residents, nearest } from './world.js'
 export const items = {
   glandes: ['Lead glandes', 1, 'Cast sling bullets. Buy by the dozen from Titus.'],
+  // M1: from the Lemures of the Puticuli (lemures-data.js lootTable).
+  beans: ['Black beans', 1, 'Beans of plenty for the Lemuria. An offering for a vow. Sold by Titus by the handful.'],
+  rattle: ['Bronze rattle', 4, 'Clashed to send the dead away. Titus keeps a few; the pits give up others.'],
   oil: ['Olive oil', 1, 'A flask of pressed oil from Titus.'],
   wine: ['Diluted wine', 1, 'A ration from Titus.'],
   posca: ['Posca', 1, 'Vinegar and water from Titus.'],
@@ -419,7 +422,7 @@ const market = {
 export const price = (s, k) =>
   Math.ceil((market[k] || items[k][1] * 16) * (1 + (level(s.xp.Oratory) - 1) * 0.1)) +
   (s.gear.includes('cloak') && jobFor(k) && !market[k] ? 16 : 0)
-export const provisions = { glandes: 12, posca: 1, wine: 1, oil: 1, bread: 1 }
+export const provisions = { glandes: 12, posca: 1, wine: 1, oil: 1, bread: 1, beans: 6, rattle: 1 } // M1: beans and rattles for vows (also Lemures loot)
 export function provision(s, k) {
   const n = provisions[k]
   if (!Number.isInteger(n) || !pay(s, -n * retail(s, k))) return false
