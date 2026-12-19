@@ -255,11 +255,12 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
           continue
         }
         const l = st.lines[st.open]
-        if (st.light < 0.45) {
+        if (st.bright <= 0 && st.light < 0.6) {
           await tap(s, 'trim')
           continue
         }
-        const lit = (it) => Math.hypot(it.x - 0.8, it.y + 0.12) <= (st.dark > 0 ? 0 : 0.3 + 1.1 * st.light)
+        // slice-games.js count.visible: a fresh trim lights the whole pile for a few seconds.
+        const lit = (it) => st.dark <= 0 && (st.bright > 0 || Math.hypot(it.x - 0.8, it.y + 0.12) - 0.1 <= 0.45 + 1.2 * st.light)
         const j = l.items.findIndex((it) => !it.on && lit(it))
         if (j >= 0) await tap(s, 'item ' + j)
         else if (l.items.some((it) => !it.on)) await tap(s, 'trim')
@@ -323,6 +324,15 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
             await new Promise(requestAnimationFrame)
             const t = st.t * 1000
             for (const a of ['bean', 'bronze']) if (st.down[a]) release(a)
+            // The untimed in-order rite (Lemuria hotfix): press the next action, release, repeat. Waiting
+            // for each beat's old time window stalled for good when a slow frame skipped a window.
+            if (st.free) {
+              if (st.down.words) release('words')
+              const n = st.core.beats.find((b) => b.state === 'due')
+              if (n) press(n.action)
+              await new Promise(requestAnimationFrame)
+              continue
+            }
             for (const n of st.core.beats) {
               if (n.state === 'due' && t >= n.t - 40 && t <= n.t + 120) press(n.action)
               if (n.state === 'holding' && t >= n.t + n.hold * 0.8) release('words')

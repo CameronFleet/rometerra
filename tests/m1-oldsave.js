@@ -196,7 +196,7 @@ if (veteran) {
     await h.act('follow watch')
     await h.act('close')
     let feud = false
-    for (let i = 0; i < 60 && !feud; i++) {
+    for (let i = 0; i < 120 && !feud; i++) {
       // The stop's card: Fight (challenge) or Tactics / Restore seal, after the stop's conversation.
       feud = (await h.visible('[data-act="challenge"]')) || (await page.getByRole('button', { name: /^(Tactics|Restore seal)$/ }).first().isVisible().catch(() => false))
       if (feud) break
@@ -205,6 +205,12 @@ if (veteran) {
         if (await h.visible('#nextLine')) await h.click('#nextLine')
         else if (await h.visible('#skipLine:not([disabled])')) await h.click('#skipLine')
         await wait(400)
+        continue
+      }
+      // Go again only once Lucius stands still: Go while walking or working stops him, and M2's
+      // crafting times (ladders.js, a feast basket is 4.8 s) outlast the old 2.5 s wait.
+      if (await page.evaluate(() => document.body.classList.contains('moving'))) {
+        await wait(1000)
         continue
       }
       await h.click('#advance').catch(() => {})
@@ -226,7 +232,7 @@ if (veteran) {
       // Go walks to the errand's contact (Track puts the errand back in hand); Deliver shows on arrival.
       for (let i = 0; i < 40 && !(await h.visible('[data-act="deliver"]')); i++) {
         if (await h.visible('#skipLine:not([disabled])')) await h.click('#skipLine')
-        else {
+        else if (!(await page.evaluate(() => document.body.classList.contains('moving')))) {
           await h.act('close')
           await h.click('#advance').catch(() => {})
         }

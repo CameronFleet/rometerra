@@ -213,8 +213,11 @@ async function size(name, opts, phone) {
           continue
         }
         const l = st.lines[st.open]
+        if (process.env.DEBUG && k % 25 === 24) console.log('count', k, st.phase, st.open, st.light.toFixed(2), st.bright.toFixed(1), st.dark, st.last, l && l.items.filter((it) => !it.on).length)
         if (pile++ === 6) await shot('open-door-count-pile')
-        if (st.bright <= 0 && st.light < 0.45) {
+        // Trim early (trims are free): under load one loop can take a second or more, and a lamp that
+        // goes out three times loses the count and starts it again (W8: the slow desktop count).
+        if (st.bright <= 0 && st.light < 0.6) {
           await tap(s, 'trim')
           continue
         }

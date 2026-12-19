@@ -119,7 +119,9 @@ async function run(name, context, phone) {
     for (let k = 0; k < 1500; k++) {
       if (await page.evaluate(() => !!window.mgResult)) break
       const s = await snap(page)
-      if (!s || s.st.status !== 'play') {
+      // A job's next game (job-clerks: the slide, then the petitions) is mounted a frame before it
+      // draws: no regions yet, so read again rather than tap into nothing.
+      if (!s || s.st.status !== 'play' || !s.regions?.length) {
         await wait(150)
         continue
       }

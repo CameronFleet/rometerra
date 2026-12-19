@@ -27,6 +27,8 @@ const games = [
   ['chickens', ''],
   ['birds-feed', '&data=' + encodeURIComponent(JSON.stringify({ start: 'feed' }))],
   ['rite', ''],
+  // M2's ink2 games run only when named (ONLY=greek): the same guidance contract (W8 manual check).
+  ...['road', 'greek', 'bearers', 'auction', 'hide', 'inventory', 'petitions'].filter((id) => only?.includes(id)).map((id) => [id, '']),
 ].filter(([id]) => !only || only.includes(id))
 const IDLE = 1500
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))

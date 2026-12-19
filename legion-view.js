@@ -83,7 +83,10 @@ function merge(parts) {
 }
 // Near-men LOD: men within CLOSE metres of the camera (at most NEAR of them, nearest first) get
 // the full model and scutum, others within MID metres the mid model and a lighter curved scutum.
-const NEAR = 28,
+// W8: 22, not 28. The farthest of the near men stand 12-15 m off, where the mid model reads the
+// same; the six save ~3,500 triangles, which keeps the worst frame (351k at 28, a close beat)
+// under the 350k budget after M2's heavier person() rigs, with some margin.
+const NEAR = 22,
   CLOSE = 15,
   MID = 36
 const skinC = 0xc48156,
