@@ -204,7 +204,7 @@ export function draw(k, kind, w, d, front) {
       for (const s of sides) {
         b((s * (X + 5)) / 2, 3, Z - 2, X - 5, 6, 1.4, paint)
         b((s * (X + 5)) / 2, 6, Z - 2, X - 5, 0.48, 2, ivory)
-        b((s * (X + R)) / 2, 6.3, 0, X - R, 0.5, d - 3, tile)
+        b((s * (X + R)) / 2, 6.33, 0, X - R, 0.68, d - 3, tile)
       }
       vault(0, 0, R, d - 4, H)
       return

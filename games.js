@@ -162,7 +162,7 @@ export function draw(k, kind, w, d, front) {
         seamZ = 12.5 * Math.cos(seam)
       box(
         25 * Math.sin(seam),
-        26.18,
+        26.4,
         17.75 * Math.cos(seam),
         0.13,
         0.13,
@@ -604,7 +604,11 @@ export function draw(k, kind, w, d, front) {
         rock(0, 28.23, hall, 1, 1, 1, gold)
       } else {
         pediment(hall, 16.63, 32, 26)
-        for (const s of sides) k.statue(s * 12, 18.34, hall + 11, 4.34, ivory)
+        for (const s of sides) {
+          // A horizontal plinth spans the sloped tiles beneath each statue.
+          box(s * 12, 18.13, hall + 11, 1.9, 0.94, 1.44, trim)
+          k.statue(s * 12, 18.6, hall + 11, 4.34, ivory)
+        }
       }
       return
     }

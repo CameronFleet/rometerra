@@ -5,6 +5,7 @@
 // 40 m they hold one pose and lose their contact shadow; past the fog they
 // are not drawn at all.
 import * as T from 'three'
+import { beastPose, hoofPose, soleHeight, walkPose, wheelAngle, wheelHeight } from './animation.js'
 import { kit } from './art.js'
 import { elevation } from './geography.js'
 import { lift } from './viae.js'
@@ -17,17 +18,17 @@ const { stone, ivory, trim, shadow, brick, wood, dark, wine, gold } = colours
 const pi = Math.PI
 
 // Merge a posed person into one geometry in its own space.
-function bake(a) {
-  a.g.position.set(0, 0, 0)
-  a.g.rotation.set(0, 0, 0)
-  a.g.updateMatrixWorld(true)
-  const inv = a.g.matrixWorld.clone().invert()
+function bake(g) {
+  g.position.set(0, 0, 0)
+  g.rotation.set(0, 0, 0)
+  g.updateMatrixWorld(true)
+  const inv = g.matrixWorld.clone().invert()
   const pos = [],
     col = [],
     nor = []
   const m = new T.Matrix4(),
     nm = new T.Matrix3()
-  a.g.traverse((o) => {
+  g.traverse((o) => {
     if (!o.isMesh) return
     m.multiplyMatrices(inv, o.matrixWorld)
     nm.getNormalMatrix(m)
@@ -51,13 +52,44 @@ function bake(a) {
   geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3))
   return geo
 }
-// Three stride poses for one look: right leg forward, standing, left forward.
-function walker(id, extra) {
-  return [0.48, 0, -0.48].map((stride) => {
-    const a = person(id)
-    a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
+const strides = [0.516, 0, -0.516]
+function poseWalker(a, stride) {
+  a.limbs.forEach((limb, j) => {
+    const angle = j === 1 || j === 2 ? stride : -stride
+    limb.rotation.x = angle
+    if (j % 2) limb.position.y = soleHeight(angle)
+  })
+}
+function walker(id, extra, load) {
+  // Reuse the same random clothing and haircut across all three poses.
+  const a = person(id)
+  if (load) load(a)
+  return strides.map((stride) => {
+    poseWalker(a, stride)
     if (extra) extra(a, stride)
-    return bake(a)
+    return bake(a.g)
+  })
+}
+// Bake both sides together so opposite arms can carry the poles in one pool.
+export function bearerPair() {
+  const pair = new T.Group()
+  const men = [-1, 1].map((side) => {
+    const a = person('runner', false, { bearer: side })
+    const root = new T.Group()
+    root.add(...a.g.children)
+    root.position.x = -side * 0.92
+    pair.add(root)
+    const arm = side > 0 ? 2 : 0
+    a.limbs[arm].position.x = side * 0.43
+    a.joints[arm].rotation.x = -1.83
+    return { a, arm }
+  })
+  return strides.map((stride) => {
+    for (const { a, arm } of men) {
+      poseWalker(a, stride)
+      a.limbs[arm].rotation.x = -0.99
+    }
+    return bake(pair)
   })
 }
 // Loose geometry from the art kit's buffer.
@@ -66,37 +98,65 @@ function built(draw) {
   const holder = new T.Group()
   return batch(holder).geometry
 }
-// An amphora on the near shoulder, steadied by the right arm.
+// The porter steadies the amphora on the left shoulder.
 function shoulderJar(a) {
   vase(0, 0, 0, 0.3, brick)
-  const jar = batch(a.body, 0.32, 1.55, -0.05)
-  jar.rotation.z = -0.5
-  a.limbs[2].rotation.x = -2.6
+  const jar = batch(a.body, 0.55, 1.43, 0.03)
+  jar.rotation.z = -0.6
 }
-function beast(ox) {
-  // Plain blocky ox or mule, legs in two strides; built facing +z.
-  const coat = ox ? 0xd8c7a6 : 0x6e4e3a
-  const poses = [0.42, -0.42].map((swing) =>
+export function beast(ox) {
+  // Local +Z is forward. The yoke travels with the cart, the pad with the mule.
+  const coat = ox ? 0xd8c7a6 : 0x87654d
+  return [0, 1, 2, 3].map((pose) =>
     built(() => {
-      rock(0, 1.05, 0, ox ? 0.52 : 0.36, ox ? 0.5 : 0.38, ox ? 1.05 : 0.86, coat)
-      rock(0, ox ? 1.15 : 1.36, ox ? 1.05 : 0.86, ox ? 0.3 : 0.2, ox ? 0.32 : 0.36, 0.38, coat, ox ? 0 : -0.5)
-      if (ox) for (const s of [-1, 1]) cyl(s * 0.33, 1.42, 1.0, 0.05, 0.38, ivory, 6, 0.4, s * 1.1)
-      else for (const s of [-1, 1]) rock(s * 0.12, 1.8, 0.9, 0.06, 0.26, 0.07, coat)
-      rock(0, 1.0, ox ? 1.33 : 1.12, 0.17, 0.15, 0.13, dark)
-      for (const [x, z, ph] of [
-        [-0.25, 0.7, 1],
-        [0.25, 0.7, -1],
-        [-0.25, -0.75, -1],
-        [0.25, -0.75, 1],
-      ]) {
-        const tilt = swing * ph
-        box(x, 0.42, z + Math.sin(tilt) * 0.3, ox ? 0.18 : 0.12, 0.84, ox ? 0.2 : 0.14, coat, 0, 0, tilt)
-        box(x, 0.04, z + Math.sin(tilt) * 0.56, ox ? 0.2 : 0.14, 0.1, ox ? 0.22 : 0.16, dark)
+      const nod = (pose % 2 ? 1 : -1) * (ox ? 0.018 : 0.035)
+      if (ox) {
+        rock(0, 1.05, 0, 0.54, 0.55, 1.03, coat)
+        cyl(0, 1.12, 0.74, 0.37, 0.78, coat, 6, 0.79, 0, 0, 1.72)
+        cyl(0, 1 + nod, 1.14, 0.31, 0.6, coat, 6, 0.67, 0, 0, 2.22)
+        box(0, 0.79 + nod, 1.41, 0.38, 0.22, 0.23, shadow, 0, 0, 0.2)
+        box(0, 1.09 + nod, 1.21, 0.53, 0.06, 0.07, dark)
+        for (const side of [-1, 1])
+          cyl(side * 0.33, 1.35 + nod, 1.04, 0.095, 0.4, ivory, 3, 0.17, -side * 1.04)
+      } else {
+        rock(0, 1.04, 0, 0.38, 0.41, 0.78, coat)
+        cyl(0, 1.32, 0.59, 0.27, 0.7, coat, 6, 0.62, 0, 0, 0.58)
+        box(0, 1.46, 0.45, 0.115, 0.62, 0.16, dark, 0, 0, 0.58)
+        rock(0, 1.59 + nod, 0.91, 0.235, 0.285, 0.34, coat)
+        box(0, 1.46 + nod, 1.16, 0.31, 0.24, 0.26, 0xc6ac89, 0, 0, 0.38)
+        box(0, 1.65 + nod, 1, 0.435, 0.06, 0.07, dark)
+        for (const side of [-1, 1])
+          cyl(side * 0.145, 1.97 + nod, 0.82, 0.085, 0.49, coat, 5, 0.38, -side * 0.26, 0, -0.16)
+        // Pad across the withers, shaft loops and a breast strap below the neck.
+        box(0, 1.38, 0, 0.66, 0.12, 0.46, wine)
+        for (const side of [-1, 1]) {
+          box(side * 0.4, 1.23, 0, 0.09, 0.47, 0.15, wood, side * 0.54)
+          box(side * 0.4, 1.13, 0.62, 0.06, 0.12, 0.47, dark, 0, -side * 0.48)
+        }
+        box(0, 1.13, 0.81, 0.61, 0.12, 0.07, dark)
       }
-      box(0, 0.9, -1.0, 0.06, 0.55, 0.06, dark, 0, 0, -0.2)
+      // Left hind, left fore, right hind, right fore.
+      for (let leg = 0; leg < 4; leg++) {
+        const x = (leg < 2 ? 1 : -1) * (ox ? 0.28 : 0.19)
+        const z = (leg % 2 ? 1 : -1) * (ox ? 0.6 : 0.44)
+        const { forward, height, lifted } = hoofPose(pose, leg, ox)
+        const ankle = z + forward
+        if (!ox && lifted) {
+          const knee = z + (leg % 2 ? 0.025 : -0.025)
+          kit.legSection(x, 0.58, knee, 1.04, z, 0.11, 0.13, coat)
+          kit.legSection(x, height, ankle, 0.58, knee, 0.11, 0.13, coat)
+        } else kit.legSection(x, height, ankle, 1.04, z, ox ? 0.18 : 0.11, ox ? 0.19 : 0.13, coat)
+        box(x, height, ankle, ox ? 0.21 : 0.145, 0.11, ox ? 0.23 : 0.17, dark)
+      }
+      if (ox) {
+        box(0, 0.87, -0.9, 0.055, 0.68, 0.055, coat, 0, 0, 0.32)
+        box(0, 0.48, -1.03, 0.105, 0.21, 0.12, dark, 0, 0, 0.32)
+      } else {
+        box(0, 0.93, -0.76, 0.06, 0.66, 0.06, coat, 0, 0, 0.675)
+        cyl(0, 0.61, -1.01, 0.023, 0.26, 0x553628, 3, 3.5, 0, 0, 0.55)
+      }
     }),
   )
-  return poses
 }
 
 export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
@@ -120,13 +180,17 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
   // Walkers: kind -> list of looks, each three poses.
   const looks = {
     citizen: [walker('passer'), walker('walker')],
-    amphora: [walker('porter', (a) => shoulderJar(a))],
-    porter: [walker('porter')],
+    amphora: [walker('porter', (a) => a.limbs[2].rotation.set(-2.46, 0, 0.5), shoulderJar)],
+    // A short swing along the handles lets the same porter walk empty-handed.
+    porter: [walker('porter', (a, stride) => {
+      a.limbs[0].rotation.x = -0.32 - stride * 0.32
+      a.limbs[2].rotation.x = -0.32 + stride * 0.32
+    })],
     soldier: [walker('soldier')],
     vendor: [walker('vendor')],
     toga: [walker('eques'), walker('veteran')],
     woman: [walker('nia')],
-    bearer: [walker('runner')],
+    bearer: [bearerPair()],
   }
   const footCap = max.foot + max.wheeled * 6
   for (const [kind, list] of Object.entries(looks))
@@ -142,8 +206,11 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
     built(() => {
       box(0, 1.0, 0, 1.75, 0.16, 3.0, wood)
       for (const s of [-1, 1]) box(s * 0.85, 1.32, 0, 0.1, 0.5, 3.0, 0x6f3a22)
-      box(0, 0.95, 2.6, 0.14, 0.12, 2.4, wood) // pole to the yoke
-      box(0, 1.45, 3.75, 1.7, 0.12, 0.14, wood) // yoke
+      box(0, 0.75, 0, 2, 0.36, 0.22, wood)
+      // The cart origin is 1.2 m aft of the agent. Meet the necks at +2.36.
+      box(0, 1.215, 2.48, 0.14, 0.13, 2.24, wood, 0, 0, -0.2)
+      box(0, 1.43, 3.56, 1.98, 0.16, 0.22, wood)
+      for (const s of [-1, 1]) box(s * 0.88, 1.2, 3.56, 0.09, 0.54, 0.12, dark)
       // Load: squared tufa blocks for a temple (exempt from the day ban).
       for (const [x, z] of [[-0.4, -0.7], [0.4, -0.7], [0, 0.6]]) box(x, 1.38, z, 0.7, 0.6, 0.9, 0xc9b48a)
     }),
@@ -155,8 +222,13 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
       box(0, 0.95, 0, 1.45, 0.14, 2.4, wood)
       for (const s of [-1, 1]) box(s * 0.7, 1.2, 0, 0.08, 0.38, 2.4, brick)
       for (const s of [-1, 1]) box(s * 0.5, 1.15, 2.2, 0.07, 0.08, 2.2, wood) // shafts
-      for (let i = -1; i <= 1; i++) for (const z of [-0.6, 0.5]) rock(i * 0.42, 1.35, z, 0.26, 0.24, 0.3, 0xd9c08d) // sacks
-      vase(0.35, 1.0, 0.0, 0.26)
+      box(0, 0.67, 0, 1.7, 0.44, 0.19, wood)
+      for (const x of [-0.33, 0.33])
+        for (const z of [-0.77, 0.74]) rock(x, 1.25, z, 0.35, 0.28, 0.4, 0xd9c08d)
+      // A squat storage jar between the two rows of grain sacks.
+      cyl(0, 1.19, 0, 0.21, 0.34, brick, 8, 1.55)
+      cyl(0, 1.47, 0, 0.325, 0.22, brick, 8, 0.62)
+      cyl(0, 1.61, 0, 0.24, 0.06, shadow, 8)
     }),
     W,
   )
@@ -166,8 +238,9 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
       box(0, 0.62, 0.1, 0.95, 0.1, 1.3, wood)
       for (const s of [-1, 1]) {
         box(s * 0.46, 0.78, 0.1, 0.06, 0.26, 1.3, wood)
-        box(s * 0.32, 0.72, -1.0, 0.06, 0.06, 1.1, wood, 0, 0, -0.18)
+        box(s * 0.43, 0.76, -0.88, 0.06, 0.06, 0.84, wood, 0, 0, 0.14)
       }
+      box(0, 0.44, 0.05, 1.1, 0.29, 0.15, wood)
       for (const x of [-0.24, 0.24]) vase(x, 0.66, 0.2, 0.22)
       rock(0, 0.85, 0.55, 0.28, 0.22, 0.25, 0xc2a36d)
     }),
@@ -180,8 +253,8 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
       box(0, 1.55, 0, 0.92, 0.5, 1.8, wine)
       box(0, 2.0, 0, 1.02, 0.08, 1.95, gold)
       for (const sx of [-0.44, 0.44]) for (const sz of [-0.86, 0.86]) box(sx, 1.68, sz, 0.06, 0.62, 0.06, wood)
-      for (const s of [-1, 1]) box(s * 0.56, 1.32, 0, 0.07, 0.07, 3.4, wood)
-      for (const s of [-1, 1]) box(s * 0.47, 1.6, 0, 0.02, 0.46, 1.4, ivory)
+      for (const s of [-1, 1]) box(s * 0.49, 1.26, 0, 0.09, 0.09, 3.94, wood)
+      for (const s of [-1, 1]) box(s * 0.47, 1.6, 0, 0.03, 0.46, 1.4, ivory)
     }),
     W,
   )
@@ -240,6 +313,12 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
     if (scale !== 1) L.scale(s.setScalar(scale))
     put(key, L.premultiply(M))
   }
+  function wheels(key, x, z, roll, radius, sides) {
+    const angle = wheelAngle(roll, radius)
+    const height = wheelHeight(angle, radius, sides)
+    part(key, -x, height, z, angle)
+    part(key, x, height, z, angle)
+  }
   function shadowAt(x, z, w, d, yaw) {
     q.setFromAxisAngle(up, yaw)
     // The shadow material follows the terrain in its vertex shader already.
@@ -247,16 +326,11 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
     s.set(w, 1, d)
     put('shadow', M.compose(v, q, s))
   }
-  const stride = (ph, near) => (near ? (Math.sin(ph) > 0.35 ? 0 : Math.sin(ph) < -0.35 ? 2 : 1) : 1)
   // Pool names, made once: walker key[kind][look][pose].
   const keys = {}
   for (const [kind, list] of Object.entries(looks)) keys[kind] = list.map((_, li) => [0, 1, 2].map((pz) => kind + li + ':' + pz))
-  const bearers = [
-    [-0.56, 1.35, 0],
-    [0.56, 1.35, 1],
-    [-0.56, -1.35, 1],
-    [0.56, -1.35, 0],
-  ]
+  const oxKeys = ox.map((_, i) => 'ox:' + i)
+  const muleKeys = mule.map((_, i) => 'mule:' + i)
   let last = 0,
     hour = trafficHour(),
     hourClock = 0
@@ -288,33 +362,35 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
         if (intercept(a.x, a.z)) continue
         const k = keys[a.kind]
         base(a, 0.067, scale)
-        put(k[a.variant % k.length][stride(a.phase, near)], M)
+        put(k[a.variant % k.length][walkPose(a.phase, near, scale)], M)
         if (near) shadowAt(a.x, a.z, 1.6 * scale, 1.2 * scale, a.yaw)
         continue
       }
       if (intercept(a.x, a.z, a.w)) continue
       base(a, 0.067)
-      const step = near ? (Math.sin(a.phase) > 0 ? 0 : 1) : 0
+      const step = beastPose(a.phase, near, a.kind === 'oxcart')
+      const pace = walkPose(a.phase, near, 1, 3.4)
       if (a.kind === 'oxcart') {
         part('plaustrum', 0, 0, -1.2)
-        for (const sx of [-1, 1]) part('disc', sx * 1.02, 0.62, -1.2, a.roll)
-        for (const sx of [-0.55, 0.55]) part(step ? 'ox:1' : 'ox:0', sx, 0, 2.2)
-        part(keys.citizen[0][stride(a.phase + 1, near)], 1.35, 0, 2.6)
+        wheels('disc', 1.02, -1.2, a.roll, 0.62, 12)
+        for (const sx of [-0.55, 0.55]) part(oxKeys[step], sx, 0, 1.72)
+        part(keys.citizen[0][pace], 1.35, 0, 2.6)
         if (near) shadowAt(a.x, a.z, 3.2, 6.2, a.yaw)
       } else if (a.kind === 'mulecart') {
         part('carrus', 0, 0, -1)
-        for (const sx of [-1, 1]) part('spoke', sx * 0.85, 0.5, -1, a.roll * 1.2)
-        part(step ? 'mule:1' : 'mule:0', 0, 0, 1.75)
-        part(keys.citizen[1][stride(a.phase, near)], -1.1, 0, 1.3)
+        wheels('spoke', 0.85, -1, a.roll, 0.5, 14)
+        part(muleKeys[step], 0, 0, 1.75)
+        part(keys.citizen[1][pace], -1.1, 0, 1.3)
         if (near) shadowAt(a.x, a.z, 2.6, 5, a.yaw)
       } else if (a.kind === 'handcart') {
         part('handcart', 0, 0, 0.35)
-        for (const sx of [-1, 1]) part('small', sx * 0.56, 0.32, 0.4, a.roll * 1.7)
-        part(keys.porter[0][stride(a.phase, near)], 0, 0, -1.0)
+        wheels('small', 0.56, 0.4, a.roll, 0.32, 10)
+        part(keys.porter[0][pace], 0, 0, -1.0)
         if (near) shadowAt(a.x, a.z, 1.8, 2.8, a.yaw)
       } else if (a.kind === 'litter') {
-        part('litter', 0, 0, 0)
-        for (const [sx, sz, k] of bearers) part(keys.bearer[0][stride(a.phase + k * pi, near)], sx, 0, sz)
+        part('litter', 0, 0.23, 0)
+        part(keys.bearer[0][pace], 0, 0, 1.43)
+        part(keys.bearer[0][pace], 0, 0, -1.43)
         if (near) shadowAt(a.x, a.z, 2.2, 3.6, a.yaw)
       }
     }
