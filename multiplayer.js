@@ -221,8 +221,8 @@ export function multiplayer({ s, p, view, notify }) {
       tries = 0
       badge()
       if (m.n !== name()) notify('Another citizen is called ' + name() + ', so you are ' + m.n + ' today')
-      emit('online', m)
       else notify('You joined Rome as ' + m.n)
+      emit('online', m)
     } else if (m.t === 'no') {
       state = m.why === 'name' ? 'refused' : m.why === 'full' || m.why === 'ip' ? 'full' : 'offline'
       notify(m.why === 'name' ? (m.say || 'That name is not allowed') + ' · change it in Settings' : m.say || 'Could not join')
