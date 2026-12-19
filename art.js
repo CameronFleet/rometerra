@@ -849,6 +849,12 @@ export function person(
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
+    levy = id === 'levy' || id === 'levy-gate',
+    helmet = levy || kit.head === 'montefortino',
+    clerk = id === 'aquila' || id === 'aquila-saturn',
+    hood = kit.head === 'lemhood' || id === 'looter',
+    shroud = kit.cape === 'lemshroud',
+    plate = kit.armour === 'pectorale',
     woman = ['flavia', 'nia', 'livia', 'vestal', 'vendor', 'gellia'].includes(id)
   const [cloth, sash, hair, skin] = {
     praetor: [ivory, 0x72254a, 0xa6a09a, 0xc7855c],
@@ -865,9 +871,11 @@ export function person(
     clodian: [0xb22c1d, 0xf49044, 0x431f17, 0xbe7549],
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [
-      { vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial: 0xc88c38, mail: 0x788890 }[kit.armour] ||
+      {
+        vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial: 0xc88c38, mail: 0x788890, pectorale: 0x923b32,
+      }[kit.armour] ||
         (kit.armour ? ivory : 0xc5996c),
-      cloak ? 0x763197 : 0x37767b,
+      shroud ? 0xb9c8e2 : cloak ? 0x763197 : 0x37767b,
       0x432321,
       0xe2925f,
     ],
@@ -895,15 +903,51 @@ export function person(
   if (flex) g.add(rig)
   rig.add(body)
   cyl(0, 1.49, 0, 0.198, 0.324, skin, 8)
-  cyl(0, 0.9, 0, 0.39, 0.74, cloth, 10, 0.83)
-  cyl(0, 1.27, 0, 0.328, 0.29, cloth, 10, 1.3)
-  cyl(0, 0.96, 0, 0.359, 0.144, wood, 12)
-  cyl(0, 0.604, 0, 0.394, 0.056, sash, 10)
-  box(0, 0.98, 0.35, 0.16, 0.12, 0.04, gold)
+  const stout = id === 'murrius'
+  const plain = plate || levy || clerk || id === 'rex' || id === 'hilarus' || id === 'looter'
+  cyl(0, 0.9, 0, stout ? 0.51 : 0.39, 0.74, cloth, 10, stout ? 0.93 : 0.83)
+  if (levy) cyl(0, 1.22, 0, 0.35, 0.39, 0x667784, 10, 1.22)
+  else cyl(0, 1.27, 0, stout ? 0.49 : 0.328, 0.29, cloth, 10, stout ? 0.92 : 1.3)
+  cyl(0, 0.96, 0, stout ? 0.51 : 0.359, 0.144, wood, 12)
+  if (!plain) cyl(0, 0.604, 0, stout ? 0.518 : 0.394, 0.056, sash, 10)
+  if (id !== 'hilarus' && id !== 'looter') box(0, 0.98, stout ? 0.51 : 0.35, 0.16, 0.12, 0.04, gold)
   if (woman) cyl(0, 0.43, 0, 0.435, 0.74, cloth, 12, 0.81)
-  rock(0, 1.43, 0, 0.5, 0.19, 0.41, sash)
-  box(0.05, 1.26, 0.335, 0.178, 0.63, 0.056, sash, -0.89)
-  rock(-0.24, 1.42, 0.35, 0.086, 0.09, 0.056, gold)
+  if (!plain) {
+    rock(0, 1.43, 0, 0.5, 0.19, 0.41, sash)
+    if (stout) rock(0.057, 1.262, 0.433, 0.112, 0.421, 0.086, sash, -0.89)
+    else box(0.05, 1.26, 0.335, 0.178, 0.63, 0.056, sash, -0.89)
+    rock(-0.24, 1.42, stout ? 0.44 : 0.35, 0.086, 0.09, 0.056, shroud ? 0x48536c : gold)
+  }
+  if (clerk) {
+    // A framed wax tablet and a diagonal stylus.
+    for (const s of [-1, 1]) box(0.17 * s, 1.24, 0, 0.052, 0.42, 0.748, sash)
+    box(-0.3, 0.94, 0.37, 0.46, 0.57, 0.1, 0xb97138, 0.18)
+    box(-0.3, 0.94, 0.425, 0.37, 0.47, 0.02, 0x3d2722, 0.18)
+    box(-0.3, 0.94, 0.45, 0.04, 0.47, 0.037, ivory, -0.48)
+  }
+  if (stout) {
+    rock(0.29, 0.84, 0.47, 0.227, 0.23, 0.195, 0x722f24)
+    cyl(0.29, 1.04, 0.47, 0.084, 0.14, wood, 7, 1.55)
+    cyl(0.29, 1.01, 0.47, 0.116, 0.052, gold, 7)
+  }
+  if (id === 'mettius') {
+    cyl(0, 1.26, 0, 0.63, 0.54, 0x995136, 10, 0.54)
+    box(0, 1.24, 0.49, 0.078, 0.56, 0.044, dark, 0, 0, -0.5)
+  }
+  if (id === 'looter') {
+    rock(0.34, 1.05, -0.42, 0.43, 0.51, 0.38, 0xbe9055, -0.28)
+    cyl(0.48, 1.51, -0.35, 0.095, 0.24, trim, 7, 1.96, -0.31)
+    cyl(0.46, 1.46, -0.35, 0.152, 0.068, wood, 7, 1, -0.31)
+    box(0.29, 1.23, 0.29, 0.118, 0.69, 0.07, 0xad7740, -0.54)
+  }
+  if (id === 'gellia') {
+    cyl(0, 0.82, 0.53, 0.325, 0.36, 0xc78749, 9, 1.32)
+    cyl(0, 0.99, 0.53, 0.45, 0.072, wood, 9)
+    rock(0, 1.02, 0.53, 0.43, 0.142, 0.42, 0xe4a43c)
+    for (let i = -2; i <= 2; i++)
+      shape('pea', () => new T.IcosahedronGeometry(), i * 0.14, 1.13 - 0.014 * i * i, i % 2 ? 0.65 : 0.49,
+        0.097, 0.094, 0.1, i % 2 ? gold : 0xffdf86)
+  }
   if (id === 'rufus') {
     box(0, 1, -0.35, 0.86, 1.13, 0.15, sash, 0, 0, 0.22)
     box(0, 0.45, -0.48, 0.88, 0.074, 0.155, gold)
@@ -920,13 +964,16 @@ export function person(
   }
   rock(0, 1.826, 0, 0.422, 0.47, 0.408, skin)
   for (let s of [-1, 1]) {
-    rock(s * 0.394, 1.815, 0, 0.081, 0.123, 0.093, skin)
+    if (!hood && !helmet) rock(s * 0.394, 1.815, 0, 0.081, 0.123, 0.093, skin)
     box(s * 0.157, 1.845, 0.373, 0.063, 0.103, 0.034, dark)
     box(s * 0.163, 1.95, 0.36, 0.141, 0.039, 0.046, hair, 0.14 * s)
-    rock(s * 0.344, 1.996, 0.084, 0.107, 0.194, 0.228, hair)
+    if (!hood && !helmet) {
+      const y = id === 'mettius' || kit.head === 'leathercap' ? 1.96 : 1.996
+      rock(s * 0.344, y, 0.084, 0.107, 0.194, 0.228, hair)
+    }
   }
   rock(0, 1.78, 0.398, 0.074, 0.086, 0.077, skin)
-  if (!kit.head && id !== 'soldier') {
+  if (!kit.head && !levy && !hood && id !== 'mettius' && id !== 'soldier') {
     rock(0, 2.096, -0.032, 0.47, 0.317, 0.469, hair)
     for (let i = 0; i < 7; i++)
       rock(
@@ -947,6 +994,15 @@ export function person(
       rock(i * 0.12, 2.135, 0.437 - i * i * 0.019, 0.066, 0.11, 0.044, main ? gold : sash, i * 0.32)
   }
   collectHead()
+  if (id === 'rex') {
+    // Keep the broad tunic stripe visible above the fold of the toga.
+    cyl(0, 0.68, 0, 0.466, 0.98, ivory, 10, 0.9)
+    box(-0.155, 1.24, 0, 0.161, 0.46, 0.793, sash)
+    rock(0.016, 1.005, 0.29, 0.61, 0.19, 0.24, stone, 0.44)
+    rock(0.024, 1.084, 0.295, 0.61, 0.132, 0.238, ivory, 0.44)
+    rock(0.372, 1.13, 0, 0.267, 0.58, 0.493, ivory, -0.14)
+    rock(0, 1.04, -0.27, 0.564, 0.274, 0.23, stone, 0.44)
+  }
   if (['praetor', 'priest', 'veteran', 'eques'].includes(id)) {
     // Curved fall of wool across the chest, with a deep fold at the left shoulder.
     const edge = id === 'praetor' ? 0x742346 : 0xe1bb89
@@ -1000,7 +1056,48 @@ export function person(
     rock(0.42, 2, -0.15, 0.11, 0.21, 0.1, cloth, 0.3)
     if (id === 'milonian') rock(0, 1.6, 0.24, 0.36, 0.35, 0.26, hair)
   }
-  if (kit.head) {
+  if (helmet || kit.head === 'leathercap' || id === 'mettius') {
+    const rider = id === 'mettius'
+    const r = helmet ? 0.505 : 0.464
+    shape('skullcap', () => new T.SphereGeometry(1, 12, 4, 0, tau, 0, pi / 2),
+      0, 2.04, 0, r, helmet ? 0.421 : 0.31, r, helmet ? 0xc1843a : rider ? 0xc18b53 : 0x845032)
+    cyl(0, 2.04, 0, rider ? 0.708 : r + 0.013, 0.078, helmet ? 0xe5a94b : rider ? 0xc18b53 : 0x583122, 12)
+    if (helmet) {
+      // Crest button, sloping nape flange and hinged cheek pieces.
+      cyl(0, 2.5, 0, 0.084, 0.148, 0xb77834, 8, 1.39)
+      cyl(0, 2.576, 0, 0.114, 0.045, 0xf4b955, 8, 0.77)
+      shape('nape', () => new T.CylinderGeometry(0.87, 1, 1, 10),
+        0, 2.001, -0.318, 0.448, 0.08, 0.349, 0xc98c40, 0, 0, -0.27)
+      for (const s of [-1, 1]) {
+        box(s * 0.401, 1.883, 0.203, 0.271, 0.249, 0.081, 0x955221, 0, s * 0.99)
+        box(s * 0.445, 1.977, 0.232, 0.254, 0.068, 0.066, gold, 0, s * 0.99)
+        for (const [x, y, z] of [[0.481, 1.859, 0.144], [0.392, 1.862, 0.291], [0.36, 1.697, 0.279]])
+          cyl(s * x, y, z, 0.128, 0.079, 0xd19743, 7, 0.83, 0, s * 0.99, pi / 2)
+      }
+    }
+  } else if (hood) {
+    // Fold the cloth back from the brow, leaving the eyes in the opening.
+    const wool = id === 'looter' ? 0x39343a : 0xb9c8e2
+    const edge = id === 'looter' ? 0x594944 : 0xd8e2f2
+    const arches = [
+      [[0.28, 1.42, 0.28], [0.27, 1.83, 0.29], [0.19, 2, 0.34], [0, 2.05, 0.36]],
+      [[0.36, 1.36, 0.43], [0.31, 1.86, 0.44], [0.21, 2.04, 0.47], [0, 2.12, 0.5]],
+      [[0.57, 1.41, 0.29], [0.47, 1.93, 0.33], [0.32, 2.22, 0.36], [0, 2.36, 0.4]],
+      [[0.62, 1.4, -0.08], [0.54, 1.94, -0.05], [0.39, 2.33, -0.07], [0, 2.51, -0.11]],
+      [[0.43, 1.38, -0.38], [0.42, 1.9, -0.39], [0.29, 2.27, -0.4], [0, 2.37, -0.48]],
+      [[0, 1.35, -0.5], [0, 1.88, -0.55], [0, 2.22, -0.54], [0, 2.32, -0.52]],
+    ]
+    for (let i = 1; i < arches.length; i++) {
+      const a = arches[i - 1], b = arches[i]
+      const tint = new T.Color(i === 2 ? edge : wool)
+      for (let j = 0; j < 3; j++)
+        for (const s of [-1, 1])
+          for (const [x, y, z] of [a[j], b[j], b[j + 1], a[j], b[j + 1], a[j + 1]]) {
+            pos.push(s * x, y, z)
+            colors.push(tint.r, tint.g, tint.b)
+          }
+    }
+  } else if (kit.head) {
     const helm = kit.head === 'galea'
     cyl(0, 2.209, 0, 0.54, 0.443, helm ? 0xa6642e : red, 14, 0.78)
     cyl(0, 2.01, 0, 0.567, 0.08, helm ? gold : ivory)
@@ -1026,6 +1123,17 @@ export function person(
     }
   }
   collectHead()
+  if (plate) {
+    rock(0, 1.397, 0, 0.463, 0.118, 0.384, shroud ? sash : cloth)
+    for (const s of [-1, 1]) {
+      box(s * 0.218, 1.426, 0, 0.094, 0.091, 0.75, 0x613422)
+      box(s * 0.202, 1.364, 0.379, 0.094, 0.213, 0.09, 0x613422, -s * 0.23)
+      box(s * 0.176, 1.225, -0.329, 0.094, 0.484, 0.091, 0x613422, -s * 0.23)
+    }
+    box(0, 1.225, 0.395, 0.444, 0.444, 0.076, 0xf5b74d)
+    box(0, 1.225, 0.435, 0.366, 0.366, 0.032, 0xb46b2b)
+    if (kit.cape !== 'phalerae') cyl(0, 1.225, 0.463, 0.112, 0.07, 0xeaa446, 8, 0.62, 0, 0, pi / 2)
+  }
   if (kit.armour === 'mail') {
     for (let j = 0; j < 6; j++)
       cyl(0, 1.073 + j * 0.066, 0, 0.357 + j * 0.014, 0.033, j % 2 ? 0xa3bbc4 : 0x4c6677, 12)
@@ -1048,10 +1156,11 @@ export function person(
   }
   // Round 13: drill phalerae, bronze discs on a leather harness over the chest.
   if (kit.cape === 'phalerae') {
-    for (const s of [-1, 1]) box(s * 0.16, 1.28, 0.33, 0.05, 0.5, 0.04, 0x5d2621, s * 0.35)
+    const z = plate ? 0.462 : 0.37
+    if (!plate) for (const s of [-1, 1]) box(s * 0.16, 1.28, 0.33, 0.05, 0.5, 0.04, 0x5d2621, s * 0.35)
     for (const [x, y] of [[-0.15, 1.36], [0.15, 1.36], [0, 1.22], [-0.13, 1.08], [0.13, 1.08]]) {
-      cyl(x, y, 0.37, 0.07, 0.03, gold, 10, 1, 0, 0, pi / 2)
-      cyl(x, y, 0.385, 0.035, 0.02, 0xc28339, 8, 1, 0, 0, pi / 2)
+      cyl(x, y, z, 0.07, 0.03, gold, 10, 1, 0, 0, pi / 2)
+      cyl(x, y, z + 0.015, 0.035, 0.02, 0xc28339, 8, 1, 0, 0, pi / 2)
     }
   }
   if (kit.cape === 'cingulum') {
@@ -1083,7 +1192,28 @@ export function person(
     sheath.rotation.x = -0.72
   }
   let mantle
-  if (main) {
+  if (main && shroud) {
+    // Broad folds above, torn into separate tails below.
+    rock(0, -0.056, 0.067, 0.554, 0.123, 0.168, 0xb9c8e2)
+    const lengths = [1.16, 0.91, 1.31, 1.05, 0.94, 1.27, 1.03]
+    const tail = () => {
+      const strip = new T.BoxGeometry()
+      const p = strip.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        if (p.getY(i) > 0) continue
+        p.setY(i, -0.5 + p.getX(i) * 0.175)
+        p.setX(i, p.getX(i) * 0.76)
+      }
+      return strip
+    }
+    for (let j = -3; j <= 3; j++) {
+      const h = lengths[j + 3]
+      const odd = j % 2
+      shape('tornHem', tail, j * 0.143, -h / 2, j * j * 0.011, 0.19, h, 0.077,
+        odd ? 0xb9c8e2 : 0xd8e2f2, j * 0.017, odd ? pi : 0, odd ? 0.046 : 0.079)
+    }
+    mantle = batch(body, 0, 1.48, -0.41)
+  } else if (main && (!plate || cloak || woven)) {
     const colour = woven ? (kit.cape === 'clinker' ? 0x321831 : 0x772670) : sash,
       h = woven ? 1.284 : 1.051
     for (let j = -3; j <= 3; j++) {
@@ -1109,11 +1239,48 @@ export function person(
     const arm = flex ? batch(body, s * 0.467, 1.385, 0) : null
     const y = flex ? 0 : -0.345
     const wrap = { gloves: 0x55322a, indigo: 0x313785, prize: gold, linen: ivory }[kit.weapon]
-    cyl(0, y - 0.114, 0, 0.119, 0.267, skin, 8, 0.96)
-    cyl(0, y - 0.171, 0, 0.136, 0.157, kit.hands ? 0x8b492b : wrap || wood, 8)
-    if (kit.hands) for (const yy of [-0.245, -0.086]) cyl(0, yy, 0, 0.144, 0.035, gold, 8)
-    rock(0, y - 0.296, 0, 0.146, 0.144, 0.151, wrap || skin)
-    if (kit.ring && s < 0) {
+    if (!flex && (id === 'gellia' || (clerk && s < 0))) {
+      // Bend the forearms around the basket or tablet.
+      cyl(0, y - 0.102, 0.153, 0.115, 0.409, skin, 8, 0.9, 0, 0, -1.03)
+      rock(0, y - 0.196, clerk ? 0.293 : 0.382, 0.139, 0.129, 0.148, skin)
+    } else {
+      cyl(0, y - 0.114, 0, 0.119, 0.267, skin, 8, 0.96)
+      cyl(0, y - 0.171, 0, 0.136, 0.157, kit.hands ? 0x8b492b : wrap || wood, 8)
+      if (kit.hands) for (const yy of [-0.245, -0.086]) cyl(0, yy, 0, 0.144, 0.035, gold, 8)
+      rock(0, y - 0.296, 0, 0.146, 0.144, 0.151, wrap || skin)
+    }
+    if (s < 0 && (levy || id === 'hilarus' || id === 'septimus')) {
+      const h = levy ? 2.48 : id === 'hilarus' ? 1.92 : 1.33
+      const grip = y - 0.296
+      const middle = h / 2 - 0.65
+      cyl(-0.062 - middle * 0.126, grip + middle, 0.104, 0.052, h, wood, 7, 1, 0.126)
+      const x = -0.062 - (h - 0.65) * 0.126
+      if (levy) {
+        cyl(x, grip + h - 0.68, 0.104, 0.071, 0.19, 0x646375, 6, 1, 0.126)
+        cyl(x - 0.022, grip + h - 0.47, 0.104, 0.117, 0.34, 0xc3cdda, 5, 0, 0.126)
+      } else rock(x, grip + h - 0.66, 0.104, 0.09, 0.132, 0.09, 0x603323)
+    }
+    if (s > 0 && levy) {
+      // Oval shield held to one side.
+      box(0.076, y - 0.27, 0.132, 0.095, 0.125, 0.238, wood, 0, 0.45)
+      const face = () => new T.CylinderGeometry(1, 1, 1, 12)
+      shape('ovalShield', face, 0.144, y - 0.225, 0.244, 0.361, 0.105, 0.684, 0xd59a46, 0, 0.45, pi / 2)
+      shape('ovalShield', face, 0.17, y - 0.225, 0.298, 0.318, 0.035, 0.631, wine, 0, 0.45, pi / 2)
+      rock(0.192, y - 0.225, 0.344, 0.156, 0.17, 0.12, 0xa9b7bf)
+    }
+    if (s > 0 && id === 'septimus') {
+      const lamp = y - 0.636
+      box(0.105, lamp + 0.225, 0.065, 0.052, 0.244, 0.05, dark)
+      cyl(0.105, lamp, 0.065, 0.158, 0.31, 0xffc54b, 6)
+      for (const side of [-1, 1]) {
+        cyl(0.105, lamp + side * 0.16, 0.065, 0.19, 0.071, 0x66382b, 6)
+        box(0.105 + side * 0.136, lamp, 0.124, 0.046, 0.32, 0.061, dark)
+      }
+    }
+    if (s < 0 && kit.ring === 'lemring') {
+      cyl(0, y - 0.313, 0, 0.15, 0.07, 0x494956, 8)
+      rock(-0.114, y - 0.314, 0.107, 0.074, 0.098, 0.068, 0x1b1521, -0.56)
+    } else if (kit.ring && s < 0) {
       cyl(0, y - 0.313, 0, 0.149, 0.068, gold, 8)
       rock(-0.115, y - 0.313, 0.094, 0.078, 0.076, 0.077, kit.ring === 'eagle' ? 0x235c72 : red)
     }
@@ -1124,14 +1291,17 @@ export function person(
       if (s < 0) weapon = armament(kit.weapon, hand)
       if (s > 0 && kit.shield) buckler = shield(kit.shield, hand)
     }
-    limbs.push(arm || batch(body, s * 0.43, 1.38, 0))
+    limbs.push(arm || batch(body, s * (stout ? 0.534 : 0.43), 1.38, 0))
     cyl(0, -0.155, 0, 0.135, 0.324, skin, 8)
     const thigh = flex ? batch(rig, s * 0.178, 0.66, 0) : null
     const k = flex ? 0 : -0.298
-    cyl(0, k - 0.129, 0, 0.122, 0.268, kit.feet ? wood : skin, 8)
-    box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, kit.feet ? wood : skin)
+    const shoe = id === 'rex' ? 0xa93229 : id === 'mettius' ? 0x573223 : kit.feet ? wood : skin
+    cyl(0, k - 0.129, 0, 0.122, 0.268, shoe, 8)
+    box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, shoe)
     box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, dark)
-    for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.141, 0.055, kit.feet ? trim : wood)
+    if (id === 'mettius') cyl(0, k - 0.026, 0, 0.154, 0.106, wood, 8)
+    else if (id !== 'rex')
+      for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.141, 0.055, kit.feet ? trim : wood)
     if (kit.feet) box(0, k - 0.279, 0.211, 0.267, 0.084, 0.129, 0x613427)
     if (kit.legs) {
       cyl(0, k - 0.065, 0, 0.151, 0.269, 0xba7931, 8)
@@ -3001,6 +3171,74 @@ export function foundObject(k) {
             0.074,
             j % 2 ? 0xffda65 : gold,
           )
+    } else if (k === 'beans') {
+      cyl(0, 0.14, 0, 0.27, 0.16, 0xc28042, 9, 1.41)
+      for (let i = 0; i < 6; i++)
+        rock(0.22 * Math.cos(i), 0.24, 0.22 * Math.sin(i), 0.126, 0.105, 0.102, 0x282031, 0.3, -i)
+      rock(0, 0.33, 0, 0.157, 0.111, 0.11, 0x392839, 0.38)
+    } else if (k === 'rattle') {
+      cyl(0, 0.256, 0, 0.074, 0.39, wood, 7)
+      cyl(0, 0.425, 0, 0.154, 0.078, gold, 8)
+      rock(0, 0.626, 0, 0.302, 0.308, 0.297, 0xb87632)
+      cyl(0, 0.619, 0, 0.29, 0.059, gold, 10)
+      for (const s of [-1, 1]) box(s * 0.092, 0.747, 0.231, 0.043, 0.134, 0.034, dark, -0.24 * s)
+    } else if (k === 'libum') {
+      rock(0, 0.232, 0, 0.464, 0.214, 0.437, 0xc77637)
+      cyl(0, 0.377, 0, 0.34, 0.093, 0xffb937, 9, 0.87)
+      for (const s of [-1, 1]) rock(s * 0.105, 0.44, 0, 0.181, 0.044, 0.076, leaf[1], 0, s * 0.62)
+    } else if (k === 'scrap') {
+      box(0, 0.133, 0, 0.642, 0.134, 0.274, 0xb47437, 0, 0.64)
+      box(0, 0.253, 0, 0.556, 0.129, 0.229, 0xd18c48, 0, -0.67)
+      cyl(0.11, 0.339, 0.168, 0.081, 0.414, 0x618976, 7, 1, 1.47, -0.63)
+    } else if (k === 'rivets') {
+      for (const x of [-0.23, 0, 0.23]) {
+        const z = x ? -0.122 : 0.184
+        cyl(x, 0.235, z, 0.067, 0.35, 0xab632d, 7)
+        cyl(x, 0.448, z, 0.156, 0.107, 0xe6a742, 8, 0.77)
+      }
+    } else if (k === 'phalerae') {
+      for (const s of [-1, 1]) box(s * 0.196, 0.427, 0, 0.105, 0.728, 0.092, dark)
+      for (const y of [0.217, 0.578]) box(0, y, 0, 0.431, 0.093, 0.085, wood)
+      for (const [x, y] of [[-0.196, 0.578], [0.196, 0.578], [0, 0.397], [-0.196, 0.217], [0.196, 0.217]])
+        cyl(x, y, 0.082, 0.14, 0.109, gold, 8, 0.7, 0, 0, pi / 2)
+    } else if (k === 'montefortino' || k === 'leathercap') {
+      const helmet = k === 'montefortino'
+      const y = helmet ? 0.374 : 0.111
+      shape('skullcap', () => new T.SphereGeometry(1, 12, 4, 0, tau, 0, pi / 2),
+        0, y, 0, 0.39, helmet ? 0.333 : 0.264, 0.39, helmet ? 0xc1843a : 0x845032)
+      cyl(0, y, 0, 0.401, 0.074, helmet ? 0xe5a94b : 0x583122)
+      if (helmet) {
+        cyl(0, 0.74, 0, 0.07, 0.13, gold, 8, 1.42)
+        box(0, 0.34, -0.33, 0.54, 0.062, 0.31, 0xc98c40, 0, 0, -0.27)
+        for (const s of [-1, 1])
+          box(s * 0.288, 0.218, 0.196, 0.23, 0.31, 0.081, 0xd19743, 0, s * 0.93)
+      }
+    } else if (k === 'pectorale') {
+      for (const s of [-1, 1]) {
+        box(s * 0.214, 0.452, 0, 0.095, 0.59, 0.277, 0x613422, -s * 0.15)
+        box(s * 0.202, 0.669, 0, 0.144, 0.145, 0.31, 0x923b32, -s * 0.15)
+      }
+      box(0, 0.349, 0.158, 0.577, 0.577, 0.1, 0xf5b74d)
+      box(0, 0.349, 0.215, 0.467, 0.467, 0.042, 0xb46b2b)
+      cyl(0, 0.349, 0.261, 0.134, 0.095, 0xeaa446, 8, 0.62, 0, 0, pi / 2)
+    } else if (k === 'lemhood') {
+      rock(0, 0.464, -0.033, 0.47, 0.438, 0.45, 0xb9c8e2)
+      rock(0, 0.371, 0.194, 0.311, 0.332, 0.22, 0x40465c)
+      for (const s of [-1, 1]) {
+        box(s * 0.312, 0.324, 0.14, 0.163, 0.508, 0.498, 0xb9c8e2, 0.234 * s)
+        box(s * 0.145, 0.607, 0.283, 0.348, 0.114, 0.227, 0xd8e2f2, -s * 0.392)
+      }
+    } else if (k === 'lemshroud') {
+      const lengths = [0.63, 0.46, 0.735, 0.551, 0.675]
+      for (let j = -2; j <= 2; j++) {
+        const h = lengths[j + 2]
+        box(j * 0.14, 0.802 - h / 2, 0.022 * j * j, 0.16, h, 0.16, j % 2 ? 0xb9c8e2 : 0xd8e2f2, j * 0.083)
+      }
+      rock(0, 0.76, 0, 0.437, 0.132, 0.226, 0xb9c8e2)
+      rock(-0.193, 0.739, 0.188, 0.083, 0.09, 0.058, 0x48536c)
+    } else if (k === 'lemring') {
+      shape('beanRing', () => new T.TorusGeometry(0.285, 0.074, 5, 12), 0, 0.363, 0, 1, 1, 1, 0x545669, 0, 0, -0.39)
+      rock(0, 0.637, -0.06, 0.163, 0.135, 0.113, 0x1b1521, -0.52)
     } else if (k === 'galea' || k === 'cap') {
       const metal = k === 'cap' ? 0x875436 : gold
       cyl(0, 0.33, 0, 0.36, 0.36, metal, 10, 0.7)
