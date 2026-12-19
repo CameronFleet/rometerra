@@ -84,6 +84,9 @@ function bot() {
   }
   window.__bot = log
   const id = setInterval(() => {
+    // The Ready card (the intro) holds the fight's clock until it is tapped.
+    const ready = root.querySelector('[data-lm="ready"]')
+    if (ready) return ready.click()
     const st = api.state
     if (!st || st.over) {
       unstick()
@@ -168,6 +171,28 @@ try {
   await page.evaluate(() => window.__lemures.start())
   await page.waitForTimeout(1500)
   await page.screenshot({ path: out + '/1-start.png' })
+  // The Ready card teaches the fight and holds its clock; no grab can start before it closes.
+  assert.ok(await page.locator('[data-lm="ready"]').isVisible(), 'the intro card shows')
+  const held = await page.evaluate(() => window.__lemures.clock())
+  await page.waitForTimeout(500)
+  assert.equal(await page.evaluate(() => window.__lemures.clock()), held, 'the clock waits for Ready')
+  await page.tap('[data-lm="ready"]')
+  await page.waitForTimeout(300)
+  // One thumb: a tap on the ground (away from the buttons) walks Lucius there.
+  const walked = await page.evaluate(async () => {
+    const api = window.__lemures,
+      pad = document.querySelector('#lemures .lm-pad')
+    const from = { ...api.stage.me }
+    const [u, v] = api.stage.screen(from.x + 2.5, 0, from.z - 2)
+    const fire = (type) => pad.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 11, pointerType: 'touch', clientX: u, clientY: v, isPrimary: true }))
+    fire('pointerdown')
+    fire('pointerup')
+    await new Promise((r) => setTimeout(r, 1400))
+    const to = api.stage.me
+    return { from, to: { x: to.x, z: to.z } }
+  })
+  assert.ok(Math.hypot(walked.to.x - walked.from.x - 2.5, walked.to.z - walked.from.z + 2) < 0.6, 'tap-to-walk: ' + JSON.stringify(walked))
+  assert.equal(await page.evaluate(() => window.__lemures.state.teles.length), 0, 'no grab in the grace')
   await page.evaluate(bot)
   const shots = new Set()
   const started = Date.now()
@@ -231,6 +256,7 @@ try {
   await writeFile(out + '/report.json', JSON.stringify(report, null, 1))
   assert.ok(saved.gold > s.gold, 'loot paid')
   assert.ok(fight.calls < (cityCalls || Infinity), 'the fight draws fewer calls than the city')
+  assert.ok(fight.calls < 40, 'draw calls in the fight: ' + fight.calls)
   assert.deepEqual(errors, [])
 } finally {
   await browser?.close()
