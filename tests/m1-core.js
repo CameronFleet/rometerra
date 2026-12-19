@@ -133,7 +133,8 @@ try {
   await shot('journal')
   await act('m1 tab commentarii')
   await page.waitForSelector('.diary h3')
-  assert.equal(await page.locator('article.diary').count(), 2)
+  // The two example pages, plus The First Day's page: saves without the new-journey flag count it as done (F3).
+  assert.equal(await page.locator('article.diary').count(), 3)
   await shot('commentarii')
   await act('m1 tab papers')
   await act('m1 paper example-letter')
