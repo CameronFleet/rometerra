@@ -16,6 +16,8 @@ import {
   walls,
   gates,
   island,
+  bounds,
+  district,
 } from './geography.js'
 export const layers = {
   Places: ['land'],
@@ -87,7 +89,7 @@ function box(c, x, z, w, d, color, r = 3) {
   c.roundRect(x - w / 2, z - d / 2, w, d, r)
   c.fill()
 }
-function base(c, m, mini) {
+function base(c, m, mini, bare = false) {
   const { x, z, scale: s, hw, hh } = m,
     u = 1 / s
   c.save()
@@ -221,7 +223,7 @@ function base(c, m, mini) {
       box(c, x, z, 6, 6, '#713b29', 1)
       box(c, x, z, 3, 3, '#fff0aa', 1)
     }
-  if (!mini) {
+  if (!mini && !bare) {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.font = 'bold ' + (c.canvas.dataset.survey ? 25 : 28) * u + 'px system-ui'
@@ -337,6 +339,57 @@ function pin(c, x, y, r, type, lv) {
   }
   c.restore()
 }
+function badgeShape(c, u, v, r, job) {
+  c.save()
+  c.translate(u, v)
+  c.scale(r / 16, r / 16)
+  c.fillStyle = job ? '#ffe36e' : '#ffbd27'
+  c.strokeStyle = '#512207'
+  c.lineJoin = 'round'
+  c.lineWidth = 3
+  c.beginPath()
+  if (job) {
+    c.rotate(-0.55)
+    c.moveTo(-14, -10)
+    c.lineTo(6, -10)
+    c.lineTo(16, 0)
+    c.lineTo(6, 10)
+    c.lineTo(-14, 10)
+  } else {
+    c.moveTo(0, -18)
+    c.lineTo(17, 0)
+    c.lineTo(0, 18)
+    c.lineTo(-17, 0)
+  }
+  c.closePath()
+  c.fill()
+  c.stroke()
+  if (!job) {
+    c.strokeStyle = '#fff6a9'
+    c.lineWidth = 1.5
+    c.scale(0.83, 0.83)
+    c.stroke()
+    c.fillStyle = '#4a1e03'
+    c.fillRect(-2.6, -11, 5.2, 13)
+  }
+  c.fillStyle = '#4a1e03'
+  c.beginPath()
+  c.arc(job ? 6 : 0, job ? 0 : 7, 3, 0, Math.PI * 2)
+  c.fill()
+  c.restore()
+}
+// Story openings still waiting for Lucius (the gold diamonds).
+export const storyStarts = (state) =>
+  new Set(
+    [
+      ...['vendor', 'runner', 'praetor'].filter((_, i) => !state.tales?.[i]),
+      !state.step && 'flavia',
+      !state.side?.rufus && 'rufus',
+      !state.side?.nia && 'nia',
+      !state.watch?.index && mission(state)?.site,
+      !state.bath?.step && 'baths',
+    ].filter(Boolean),
+  )
 // Dots use live positions rather than replaying the crowd's wander paths.
 export const dotColor = (n) =>
   n.level ? 'red' : ['voice', 'talk', 'trade', 'shop'].includes(n.type) ? 'yellow' : 'white'
@@ -344,14 +397,7 @@ const contacts = nodes.filter((n) => dotColor(n) === 'yellow')
 const inks = { white: '#fff', yellow: '#ffdc24', red: '#fa2e35' }
 function traces(c, state, people, project, large, target, hw, hh, spots, p) {
   const pulse = document.body.classList.contains('still') ? 0 : Math.sin(performance.now() * 0.006)
-  const starts = new Set([
-    ...['vendor', 'runner', 'praetor'].filter((_, i) => !state.tales?.[i]),
-    !state.step && 'flavia',
-    !state.side.rufus && 'rufus',
-    !state.side.nia && 'nia',
-    !state.watch.index && mission(state)?.site,
-    !state.bath.step && 'baths',
-  ])
+  const starts = storyStarts(state)
   const [px, py] = project(target || p),
     [mx, my] = project(p)
   const occupied = [
@@ -392,43 +438,7 @@ function traces(c, state, people, project, large, target, hw, hh, spots, p) {
         job ? '#7b451999' : '#60330cb3',
         large ? 3 : 2,
       )
-    c.save()
-    c.translate(u, v)
-    c.scale(r / 16, r / 16)
-    c.fillStyle = job ? '#ffe36e' : '#ffbd27'
-    c.strokeStyle = '#512207'
-    c.lineJoin = 'round'
-    c.lineWidth = 3
-    c.beginPath()
-    if (job) {
-      c.rotate(-0.55)
-      c.moveTo(-14, -10)
-      c.lineTo(6, -10)
-      c.lineTo(16, 0)
-      c.lineTo(6, 10)
-      c.lineTo(-14, 10)
-    } else {
-      c.moveTo(0, -18)
-      c.lineTo(17, 0)
-      c.lineTo(0, 18)
-      c.lineTo(-17, 0)
-    }
-    c.closePath()
-    c.fill()
-    c.stroke()
-    if (!job) {
-      c.strokeStyle = '#fff6a9'
-      c.lineWidth = 1.5
-      c.scale(0.83, 0.83)
-      c.stroke()
-      c.fillStyle = '#4a1e03'
-      c.fillRect(-2.6, -11, 5.2, 13)
-    }
-    c.fillStyle = '#4a1e03'
-    c.beginPath()
-    c.arc(job ? 6 : 0, job ? 0 : 7, 3, 0, Math.PI * 2)
-    c.fill()
-    c.restore()
+    badgeShape(c, u, v, r, job)
     const tale = ['vendor', 'runner', 'praetor'].indexOf(id)
     spots.push({ n: !job && tale >= 0 ? { ...n, tale } : n, x: u, y: v, tip: y })
   }
@@ -645,48 +655,774 @@ export function mapTarget(canvas, e) {
     .sort((a, b) => a.d - b.d)[0]
   return dot?.n || unproject(m, x, y)
 }
-export function chart(el, redraw, choose) {
-  const m = el.mapView
-  const pointers = new Map()
-  let moved = false
-  function change(f) {
-    m.scale = Math.max(el.width / 2920, Math.min(9, m.scale * f))
-    m.x = Math.max(-1386, Math.min(1374, m.x))
-    m.z = Math.max(-1134, Math.min(1060, m.z))
+
+// ---------------------------------------------------------------------------
+// Round 13: the full-screen city chart. Pure helpers first (unit tested), then
+// the canvas renderer and the gesture controller main.js mounts.
+
+// Other modules can put things on the chart: mapExtras.push({ type: 'boss',
+// name, x, z }) (also 'event' or 'player'; optional id, sub and act). The
+// boss filter stays hidden until something of that type is listed.
+export const mapExtras = []
+export const filters = [
+  { key: 'quest', label: 'Quests', color: '#e8a21b' },
+  { key: 'landmark', label: 'Landmarks', color: '#31776b' },
+  { key: 'people', label: 'People', color: '#2d608c' },
+  { key: 'trade', label: 'Shops & bank', color: '#b0602f' },
+  { key: 'supplies', label: 'Supplies', color: '#45712e' },
+  { key: 'rival', label: 'Rivals', color: '#b8302f' },
+  { key: 'player', label: 'Players', color: '#2f7fe0' },
+  { key: 'event', label: 'Street events', color: '#8a4fd0' },
+  { key: 'boss', label: 'Boss arena', color: '#5c1020' },
+  { key: 'gate', label: 'Gates', color: '#8a6d45' },
+  { key: 'region', label: 'Regions', color: '#4b6b5e' },
+  { key: 'minor', label: 'Minor sites', color: '#76492e' },
+]
+// Filters that only show when something is there.
+export const optional = new Set(['player', 'event', 'boss'])
+// The old map tabs, kept as "only" presets (and for Find rivals / Voices).
+export const presets = {
+  Places: ['quest', 'landmark'],
+  People: ['quest', 'people'],
+  Voices: ['quest', 'people'],
+  Trade: ['quest', 'trade'],
+  Supplies: ['quest', 'supplies'],
+  Rivals: ['quest', 'rival'],
+  Regions: ['region'],
+  Gates: ['gate'],
+  Index: ['minor'],
+}
+export const presetFor = { quest: 'Places', landmark: 'Places', people: 'People', trade: 'Trade', supplies: 'Supplies', rival: 'Rivals', region: 'Regions', gate: 'Gates', minor: 'Index' }
+// Round 13 rivals that attack on sight (same lists as foes.js on r13-combat:
+// WILD always, NIGHT between 20:00 and 06:00 Rome time). A zone's own
+// aggressive / hostile flag wins when the combat code sets one.
+export const WILD = ['North road', 'Esquiline road', 'Janiculum pass', 'Appian tombs', 'Praetorian drill', 'Aurelian frontier']
+export const NIGHT = ['Subura', 'Subura lanes']
+export function romeHour(date = new Date()) {
+  try {
+    return +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/Rome' }).format(date) % 24
+  } catch {
+    return date.getUTCHours() + 1
+  }
+}
+export const isNight = (date) => {
+  const h = romeHour(date)
+  return h >= 20 || h < 6
+}
+export const aggressive = (z, date) =>
+  z.aggressive ?? z.hostile ?? (WILD.includes(z.name) || (NIGHT.includes(z.name) && isNight(date)))
+
+// Level of detail: 0 = landmarks, quests and rivals only; 1 adds people, shops'
+// owners, supplies and gates; 2 adds every stall and minor site.
+export const lodTier = (ratio) => (ratio >= 3.2 ? 2 : ratio >= 1.6 ? 1 : 0)
+// The zoom ratio a tier first appears at (for "zoom to it").
+export const tierZoom = [1, 1.9, 3.8]
+
+// The populated city (regions and the Aurelian circuit), used to frame it.
+export const cityBox = (() => {
+  const pts = [...regions.flatMap((r) => r.outline), ...walls.flat()]
+  const xs = pts.map((q) => q[0]),
+    zs = pts.map((q) => q[1])
+  return [Math.min(...xs) - 40, Math.max(...xs) + 40, Math.min(...zs) - 40, Math.max(...zs) + 40]
+})()
+export const fitScale = (w, h, box = cityBox) => Math.min(w / (box[1] - box[0]), h / (box[3] - box[2]))
+// Keep the centre where at least part of the city stays on screen; when the
+// view is bigger than the city on an axis, centre it on that axis.
+export function clampView(m, w, h, { min, max, box = cityBox } = {}) {
+  const fit = fitScale(w, h, box)
+  const scale = Math.max(min ?? fit * 0.8, Math.min(max ?? fit * 14, m.scale))
+  const axis = (c, lo, hi, half) => {
+    const a = lo + half * 0.45,
+      b = hi - half * 0.45
+    return a > b ? (lo + hi) / 2 : Math.max(a, Math.min(b, c))
+  }
+  // Allow the city's edge to reach the middle of the screen, no further.
+  const hx = w / 2 / scale,
+    hz = h / 2 / scale
+  return {
+    ...m,
+    scale,
+    x: axis(m.x, box[0] - hx * 0.55, box[1] + hx * 0.55, hx * 2),
+    z: axis(m.z, box[2] - hz * 0.55, box[3] + hz * 0.55, hz * 2),
+  }
+}
+// Inertia: velocity (px per ms) decays exponentially; stops under 0.04 px/ms.
+export function inertiaStep(vx, vy, dt, tau = 325) {
+  const k = Math.exp(-dt / tau)
+  const nx = vx * k,
+    ny = vy * k
+  // Distance covered is the integral of the decaying velocity over dt.
+  const dx = vx * tau * (1 - k),
+    dy = vy * tau * (1 - k)
+  return { vx: nx, vy: ny, dx, dy, done: Math.hypot(nx, ny) < 0.04 }
+}
+// Greedy label placement: highest priority (lowest pri) first; each label
+// takes the first of its candidate boxes that overlaps nothing placed so far
+// (nor any obstacle), else it is dropped. Returns the chosen box or null.
+export function placeLabels(labels, obstacles = [], bounds = null) {
+  const placed = [...obstacles]
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  const out = new Array(labels.length).fill(null)
+  const order = labels.map((l, i) => i).sort((a, b) => labels[a].pri - labels[b].pri || a - b)
+  for (const i of order) {
+    for (const box of labels[i].boxes) {
+      if (bounds && (box.x < bounds.x || box.y < bounds.y || box.x + box.w > bounds.x + bounds.w || box.y + box.h > bounds.y + bounds.h))
+        continue
+      if (placed.some((q) => hit(q, box))) continue
+      placed.push(box)
+      out[i] = box
+      break
+    }
+  }
+  return out
+}
+export function filterCounts(list) {
+  const counts = Object.fromEntries(filters.map((f) => [f.key, 0]))
+  for (const e of list) counts[e.f] = (counts[e.f] || 0) + 1
+  return counts
+}
+const fold = (t) =>
+  String(t || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+export const matches = (e, q) => !q || fold(e.name + ' ' + (e.sub || '')).includes(fold(q).trim())
+export const shown = (list, on, tier, selected) =>
+  list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier))
+
+const sideIds = ['vendor', 'runner', 'praetor']
+// Everything the chart can show, with its filter, tier, label priority and the
+// action that walks there (the same actions the old tabs used).
+export function catalogue({ state, goal, others = [], extras = mapExtras } = {}) {
+  const out = [],
+    seen = new Set()
+  const add = (e) => Number.isFinite(e.x) && Number.isFinite(e.z) && out.push(e)
+  const target = typeof goal === 'string' ? sites[goal] : goal
+  if (target && Number.isFinite(target.x)) {
+    add({ key: 'goal', f: 'quest', kind: 'goal', name: target.name || 'Objective', sub: 'Current objective', x: target.x, z: target.z, tier: 0, pri: 0, n: { ...target, objective: true }, act: target.id && sites[target.id] ? 'go ' + target.id : 'objective' })
+    if (target.id) seen.add(target.id)
+  }
+  if (state) {
+    for (const id of storyStarts(state)) {
+      const n = sites[id]
+      if (!n || seen.has(id)) continue
+      seen.add(id)
+      const tale = sideIds.indexOf(id)
+      add({ key: 'story:' + id, f: 'quest', kind: 'story', name: n.name, sub: 'Story', x: n.x, z: n.z, tier: 0, pri: 1, n: tale >= 0 ? { ...n, tale } : n, act: tale >= 0 ? 'walk story' + tale : 'go ' + id })
+    }
+    for (const id in jobs)
+      if (sites[id] && !seen.has(id) && available(state, id)) {
+        seen.add(id)
+        const n = sites[id]
+        add({ key: 'job:' + id, f: 'quest', kind: 'job', name: n.name, sub: 'Job · ' + (n.job || 'work'), x: n.x, z: n.z, tier: 0, pri: 2, n, act: 'go ' + id })
+      }
+  }
+  others.forEach((o, i) =>
+    add({ key: 'player:' + i, f: 'player', kind: 'player', name: o.name || 'Citizen ' + (i + 1), sub: 'Another player', x: o.x, z: o.z, tier: 0, pri: 2, n: { x: o.x, z: o.z, name: o.name || 'Citizen' }, act: 'waypoint' }),
+  )
+  extras.forEach((o, i) => {
+    const f = filters.some((q) => q.key === o.type) ? o.type : 'event'
+    add({ key: 'extra:' + (o.id ?? i), f, kind: f, name: o.name || (f === 'boss' ? 'Boss arena' : 'Street event'), sub: o.sub || (f === 'boss' ? 'Boss' : 'Happening now'), x: o.x, z: o.z, tier: 0, pri: 1, n: { x: o.x, z: o.z, name: o.name }, act: o.act || 'waypoint' })
+  })
+  for (const n of nodes) {
+    if (seen.has(n.id)) continue
+    const bank = n.id === 'argent' || n.id === 'titus' || n.type === 'trade'
+    const f = bank ? 'trade' : n.type === 'land' ? 'landmark' : ['talk', 'orders', 'voice'].includes(n.type) ? 'people' : ['gather', 'craft'].includes(n.type) ? 'supplies' : null
+    if (!f) continue
+    const big = major.includes(n.id)
+    const heard = n.type === 'voice' && state?.heard?.includes(n.id)
+    add({
+      key: 'go:' + n.id,
+      f,
+      kind: n.id === 'argent' ? 'bank' : n.type,
+      name: (heard ? '✓ ' : '') + n.name,
+      sub: n.type === 'voice' ? 'Voice · ' + n.job : f === 'landmark' ? (big ? 'Landmark' : district(n.x, n.z)) : n.id === 'argent' ? 'Bank' : f === 'supplies' ? (n.type === 'gather' ? 'Gather' : 'Workshop') : n.job && n.job.length < 40 ? n.job : f === 'trade' ? 'Trader' : 'Contact',
+      x: n.x,
+      z: n.z,
+      tier: big ? 0 : 1,
+      pri: big ? 3 : f === 'landmark' ? 6 : 5,
+      n,
+      act: 'go ' + n.id,
+    })
+  }
+  shops.forEach((o, i) => {
+    if (o.item) add({ key: 'stall:' + i, f: 'trade', kind: 'shop', name: o.name, sub: district(o.x, o.z), x: o.x, z: o.z, tier: 2, pri: 8, n: o, act: 'stall ' + i })
+  })
+  zones.forEach((z, i) => {
+    const angry = aggressive(z)
+    add({ key: 'zone:' + i, f: 'rival', kind: 'rival', name: z.name, sub: 'Lv ' + z.level + '–' + (z.level + 1) + ' · ' + z.role + (angry ? ' · attacks on sight' : NIGHT.includes(z.name) ? ' · attacks at night' : ''), x: z.x, z: z.z, tier: z.street ? 1 : 0, pri: angry ? 3 : 4, n: z, act: 'zone ' + i, aggressive: angry })
+  })
+  directory.forEach((n, i) => {
+    const f = i < 14 ? 'region' : i < 30 ? 'gate' : 'minor'
+    add({ key: 'locate:' + i, f, kind: f, name: n.name, sub: f === 'region' ? 'Region' : f === 'gate' ? 'Gate' : n.job ? 'Site' : 'Shrine', x: n.x, z: n.z, tier: f === 'region' ? 0 : f === 'gate' ? 1 : 2, pri: f === 'region' ? 9 : f === 'gate' ? 7 : 9, n, act: 'locate ' + i })
+  })
+  return out
+}
+
+// ---- Drawing ---------------------------------------------------------------
+let cache
+function baseCache() {
+  if (cache) return cache
+  const r = 0.9,
+    [x0, x1, z0, z1] = bounds
+  const cv = document.createElement('canvas')
+  cv.width = Math.round((x1 - x0) * r)
+  cv.height = Math.round((z1 - z0) * r)
+  base(cv.getContext('2d'), { x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: r, hw: cv.width / 2, hh: cv.height / 2 }, false, true)
+  return (cache = { cv, r })
+}
+const pinType = { landmark: 'land', people: 'talk', supplies: 'gather', gate: 'mark', minor: 'mark' }
+function marker(c, e, x, y, d, selected) {
+  const r = (e.tier === 2 ? 0 : e.kind === 'story' || e.kind === 'job' ? 15 : 13) * d
+  if (e.kind === 'player') {
+    c.beginPath()
+    c.arc(x, y, 7 * d, 0, Math.PI * 2)
+    c.fillStyle = '#2f7fe0'
+    c.fill()
+    c.lineWidth = 2.5 * d
+    c.strokeStyle = '#f4f8ff'
+    c.stroke()
+    return { x, y, r: 9 * d }
+  }
+  if (e.tier === 2 || e.kind === 'minor') {
+    c.beginPath()
+    c.arc(x, y, (selected ? 6 : 4.5) * d, 0, Math.PI * 2)
+    c.fillStyle = filters.find((f) => f.key === e.f).color
+    c.fill()
+    c.lineWidth = 1.6 * d
+    c.strokeStyle = '#fff6d6'
+    c.stroke()
+    return { x, y, r: 6 * d }
+  }
+  if (e.kind === 'story' || e.kind === 'job') {
+    badgeShape(c, x, y, r, e.kind === 'job')
+    return { x, y, r }
+  }
+  if (e.kind === 'event' || e.kind === 'boss') {
+    c.save()
+    c.translate(x, y)
+    c.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 - Math.PI / 2,
+        q = (i % 2 ? 0.5 : 1) * r * 1.1
+      c.lineTo(q * Math.cos(a), q * Math.sin(a))
+    }
+    c.closePath()
+    c.fillStyle = e.kind === 'boss' ? '#5c1020' : '#8a4fd0'
+    c.fill()
+    c.lineWidth = 2 * d
+    c.strokeStyle = '#fff6d6'
+    c.stroke()
+    c.restore()
+    return { x, y, r }
+  }
+  // Teardrop pins: the tip sits on the place, the head carries the icon.
+  pin(c, x, y, r, e.kind === 'goal' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
+  return { x, y: y - (22 * r) / 16, tip: y, r }
+}
+function goalRing(c, x, y, d) {
+  c.save()
+  c.translate(x, y)
+  c.shadowColor = '#ffa000'
+  c.shadowBlur = 10 * d
+  for (const [w, col] of [
+    [11, '#5a2006'],
+    [6, '#ffbf18'],
+    [3, '#fffde2'],
+  ]) {
+    c.lineWidth = w * d
+    c.strokeStyle = col
+    c.beginPath()
+    c.arc(0, 0, 24 * d, 0, Math.PI * 2)
+    c.stroke()
+    c.shadowBlur = 0
+  }
+  c.restore()
+}
+// Draws the chart into canvas el for view m ({ x, z, scale, hw, hh }) and
+// returns what was drawn (pins and labels) for hit testing.
+export function drawCity(el, m, { list, on, selected, ground, p, angle = 0, path = [], dpr = 1, ratio = 1 }) {
+  const c = el.getContext('2d'),
+    { x, z, scale: s, hw, hh } = m,
+    d = dpr,
+    W = hw * 2,
+    H = hh * 2
+  const project = (q) => [hw + (q.x - x) * s, hh + (q.z - z) * s]
+  c.setTransform(1, 0, 0, 1, 0, 0)
+  c.fillStyle = '#a6c48d'
+  c.fillRect(0, 0, W, H)
+  const b = baseCache()
+  if (s <= b.r * 1.3) {
+    c.imageSmoothingEnabled = true
+    c.drawImage(b.cv, hw + (bounds[0] - x) * s, hh + (bounds[2] - z) * s, (b.cv.width * s) / b.r, (b.cv.height * s) / b.r)
+  } else base(c, m, false, true)
+  const tier = lodTier(ratio)
+  const visible = shown(list, on, tier, selected)
+  // Rival turf: a soft red disc; aggressive ones get a hard rim.
+  if (on.has('rival'))
+    for (const e of visible)
+      if (e.f === 'rival') {
+        const [a, bb] = project(e)
+        c.beginPath()
+        c.arc(a, bb, Math.max(9 * d, 20 * s), 0, Math.PI * 2)
+        c.fillStyle = e.aggressive ? '#c0201a40' : '#c0201a22'
+        c.fill()
+        if (e.aggressive) {
+          c.setLineDash([5 * d, 4 * d])
+          c.lineWidth = 2 * d
+          c.strokeStyle = '#a11712cc'
+          c.stroke()
+          c.setLineDash([])
+        }
+      }
+  if (path.length && p) line(c, [project(p), ...path.map(project)], '#ffefae', 5 * d)
+  if (ground) {
+    const [a, bb] = project(ground)
+    c.save()
+    c.translate(a, bb)
+    c.rotate(Math.PI / 4)
+    for (const [col, w] of [
+      ['#432022', 9 * d],
+      ['#fff6a3', 5 * d],
+    ]) {
+      c.strokeStyle = col
+      c.lineWidth = w
+      c.beginPath()
+      c.moveTo(-10 * d, 0)
+      c.lineTo(10 * d, 0)
+      c.moveTo(0, -10 * d)
+      c.lineTo(0, 10 * d)
+      c.stroke()
+    }
+    c.restore()
+  }
+  // Pins: low priority first so quests sit on top; minor pins too close to a
+  // more important one are skipped (they come back as you zoom in).
+  const order = visible
+    .filter((e) => e.f !== 'region')
+    .map((e) => ({ e, at: project(e) }))
+    .filter(({ at: [a, bb] }) => a > -30 * d && bb > -10 * d && a < W + 30 * d && bb < H + 50 * d)
+    .sort((a, b) => a.e.pri - b.e.pri)
+  const kept = []
+  for (const o of order) {
+    if (o.e.tier > 0 && o.e !== selected && kept.some((k) => Math.hypot(k.at[0] - o.at[0], k.at[1] - o.at[1]) < (o.e.tier === 2 ? 7 : 15) * d))
+      continue
+    kept.push(o)
+  }
+  const pins = []
+  for (const o of kept.reverse()) {
+    const [a, bb] = o.at
+    if (o.e.kind === 'goal') goalRing(c, a, bb, d)
+    const hit = marker(c, o.e, a, bb, d, o.e === selected)
+    pins.push({ ...hit, tip: hit.tip ?? bb, n: o.e.n, e: o.e })
+  }
+  // Selected: a white halo and a pulse ring around the pin.
+  if (selected) {
+    const [a, bb] = project(selected)
+    c.lineWidth = 3 * d
+    c.strokeStyle = '#ffffff'
+    c.beginPath()
+    c.arc(a, bb, 7 * d, 0, Math.PI * 2)
+    c.stroke()
+    c.strokeStyle = '#ffd23f'
+    c.lineWidth = 2.5 * d
+    c.beginPath()
+    c.arc(a, bb, 30 * d, 0, Math.PI * 2)
+    c.stroke()
+  }
+  // You: the heading arrow.
+  if (p) {
+    const [a, bb] = project(p)
+    c.save()
+    c.translate(a, bb)
+    c.rotate(-angle)
+    const r = 13 * d
+    c.beginPath()
+    c.moveTo(0, -1.45 * r)
+    c.lineTo(r, r)
+    c.lineTo(0, 0.62 * r)
+    c.lineTo(-r, r)
+    c.closePath()
+    c.strokeStyle = '#fff8da'
+    c.lineWidth = 4 * d
+    c.stroke()
+    c.fillStyle = '#292943'
+    c.fill()
+    c.restore()
+  }
+  // Labels: greedy, so overlapping ones give way by priority.
+  const font = (e) => (e.tier === 0 ? '700 ' : '600 ') + (e.f === 'region' ? 13 : 12) * d + 'px system-ui, sans-serif'
+  const items = [
+    ...pins.map((q) => ({ e: q.e, x: q.x, y: q.y, r: q.r })),
+    ...(on.has('region') ? visible.filter((e) => e.f === 'region').map((e) => ({ e, x: project(e)[0], y: project(e)[1], r: 0 })) : []),
+  ]
+  const labels = items.map(({ e, x: a, y: bb, r }) => {
+    c.font = font(e)
+    const text = e.name.length > 30 ? e.name.slice(0, 29) + '…' : e.name
+    const w = c.measureText(text).width + 8 * d,
+      h = 16 * d,
+      g = r + 3 * d
+    return {
+      e,
+      text,
+      pri: e === selected ? -1 : e.pri + (e.tier === 2 ? 2 : 0),
+      boxes:
+        e.f === 'region'
+          ? [{ x: a - w / 2, y: bb - h / 2, w, h }]
+          : [
+              { x: a + g, y: bb - h / 2, w, h },
+              { x: a - g - w, y: bb - h / 2, w, h },
+              { x: a - w / 2, y: bb + g, w, h },
+              { x: a - w / 2, y: bb - g - h, w, h },
+            ],
+    }
+  })
+  // Only label low-priority dots once zoomed well in.
+  const wanted = labels.filter((l) => l.e === selected || l.e.tier < 2 || ratio > 7.5)
+  // Pins (and the arrow) are obstacles too, so names never cover a marker.
+  const blocks = pins.map((q) => ({ x: q.x - q.r * 0.8, y: q.y - q.r * 0.8, w: q.r * 1.6, h: q.r * 1.6 }))
+  if (p) blocks.push({ x: project(p)[0] - 14 * d, y: project(p)[1] - 19 * d, w: 28 * d, h: 34 * d })
+  const placed = placeLabels(wanted, blocks, { x: 0, y: 0, w: W, h: H })
+  c.textBaseline = 'middle'
+  c.textAlign = 'left'
+  c.lineJoin = 'round'
+  const drawn = []
+  wanted.forEach((l, i) => {
+    const box = placed[i]
+    if (!box) return
+    c.font = font(l.e)
+    c.lineWidth = 3.5 * d
+    c.strokeStyle = l.e === selected ? '#2b1600' : '#fff8e2e8'
+    c.strokeText(l.text, box.x + 4 * d, box.y + box.h / 2)
+    c.fillStyle = l.e === selected ? '#ffd23f' : l.e.f === 'region' ? '#365247' : l.e.aggressive ? '#8e1410' : '#2a2320'
+    c.fillText(l.text, box.x + 4 * d, box.y + box.h / 2)
+    drawn.push({ ...box, e: l.e })
+  })
+  return { pins, labels: drawn, count: visible.length }
+}
+// What sits under canvas point (x, y) in canvas pixels: a pin, a label, or open ground.
+export function cityPick(drawn, m, x, y, reach) {
+  const near = drawn.pins
+    .map((q) => ({ q, d: Math.min(Math.hypot(x - q.x, y - q.y), Math.hypot(x - q.x, y - (q.tip ?? q.y))) }))
+    .filter((o) => o.d <= Math.max(reach, o.q.r * 1.1))
+    .sort((a, b) => a.d - b.d || a.q.e.pri - b.q.e.pri)[0]
+  if (near) return near.q.e
+  const label = drawn.labels.find((l) => x >= l.x && x <= l.x + l.w && y >= l.y && y <= l.y + l.h)
+  if (label) return label.e
+  return unproject(m, x, y)
+}
+
+// ---- Controller --------------------------------------------------------------
+// The view is remembered for the session, so reopening the map keeps your place.
+let remembered = null
+const still = () => globalThis.document?.body.classList.contains('still')
+export function cityChart(el, { data, pick, filtersOn }) {
+  const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
+  let m = { x: 0, z: 0, scale: 1, hw: 1, hh: 1 },
+    list = [],
+    selected = null,
+    ground = null,
+    drawn = { pins: [], labels: [] },
+    frame = 0,
+    anim = 0,
+    liveHash = ''
+  const W = () => el.width,
+    H = () => el.height
+  const fit = () => fitScale(W(), H())
+  const limits = () => ({ min: fit() * 0.8, max: Math.max(fit() * 16, 7 * dpr) })
+  const settle = () => (m = clampView(m, W(), H(), limits()))
+  function size() {
+    const w = Math.max(1, Math.round(el.clientWidth * dpr)),
+      h = Math.max(1, Math.round(el.clientHeight * dpr))
+    if (w === el.width && h === el.height && m.hw === w / 2) return
+    el.width = w
+    el.height = h
+    m.hw = w / 2
+    m.hh = h / 2
+    settle()
     redraw()
   }
+  function frameCity() {
+    const [x0, x1, z0, z1] = cityBox
+    m = { ...m, x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: fit() }
+    settle()
+  }
+  function render() {
+    frame = 0
+    const d = data()
+    drawn = drawCity(el, m, {
+      list,
+      on: filtersOn(),
+      selected,
+      ground,
+      p: d.p,
+      angle: d.angle,
+      path: d.path,
+      dpr,
+      ratio: m.scale / fit(),
+    })
+    el.pins = drawn.pins
+    el.mapView = m
+    el.dataset.tier = lodTier(m.scale / fit())
+    el.dataset.ratio = (m.scale / fit()).toFixed(2)
+  }
+  function redraw() {
+    if (!frame) frame = requestAnimationFrame(render)
+  }
+  function refresh() {
+    const d = data()
+    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [] })
+    if (selected) selected = list.find((e) => e.key === selected.key) || null
+    redraw()
+  }
+  function stopAnim() {
+    cancelAnimationFrame(anim)
+    anim = 0
+  }
+  // Animate the view to target (x, z, scale) with an ease-out.
+  function fly(t, ms = 280) {
+    stopAnim()
+    const from = { ...m },
+      to = clampView({ ...m, ...t }, W(), H(), limits())
+    if (still()) {
+      m = to
+      return redraw()
+    }
+    const start = performance.now()
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / ms),
+        e = 1 - Math.pow(1 - k, 3)
+      m = {
+        ...m,
+        x: from.x + (to.x - from.x) * e,
+        z: from.z + (to.z - from.z) * e,
+        scale: from.scale * Math.pow(to.scale / from.scale, e),
+      }
+      render()
+      anim = k < 1 ? requestAnimationFrame(step) : 0
+    }
+    anim = requestAnimationFrame(step)
+  }
+  // Scale by f keeping the world point under canvas (cx, cy) fixed.
+  function zoomAt(f, cx = m.hw, cy = m.hh, animate = false) {
+    const w = unproject(m, cx, cy),
+      { min, max } = limits()
+    const scale = Math.max(min, Math.min(max, m.scale * f))
+    const t = { scale, x: w.x - (cx - m.hw) / scale, z: w.z - (cy - m.hh) / scale }
+    if (animate) return fly(t, 240)
+    m = { ...m, ...t }
+    settle()
+    redraw()
+  }
+  const local = (e) => {
+    const r = el.getBoundingClientRect()
+    return [((e.clientX - r.left) * el.width) / r.width, ((e.clientY - r.top) * el.height) / r.height]
+  }
+  // Gestures: drag pans (with inertia), two fingers pinch, wheel / trackpad
+  // zoom, double-tap or double-click zooms in at that point.
+  const pointers = new Map()
+  let moved = false,
+    pinch = null,
+    samples = [],
+    lastTap = null,
+    halted = false
   el.onpointerdown = (e) => {
-    el.setPointerCapture(e.pointerId)
-    pointers.set(e.pointerId, e)
-    moved = pointers.size > 1
+    try {
+      el.setPointerCapture(e.pointerId)
+    } catch {
+      // Synthetic or already-released pointers can't be captured; fine.
+    }
+    halted = !!anim
+    stopAnim()
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY })
+    if (pointers.size > 1) moved = true
+    if (pointers.size === 1) {
+      moved = false
+      samples = [{ t: performance.now(), x: e.clientX, y: e.clientY }]
+    }
+    pinch = null
   }
   el.onpointermove = (e) => {
-    const old = pointers.get(e.pointerId)
-    if (!old) return
-    if (!moved && Math.hypot(old.clientX - e.clientX, old.clientY - e.clientY) < 6) return
+    const q = pointers.get(e.pointerId)
+    if (!q) return
+    if (!moved && Math.hypot(q.x0 - e.clientX, q.y0 - e.clientY) < 6) return
     moved = true
+    const k = el.width / el.clientWidth
     if (pointers.size === 1) {
-      const units = el.width / el.clientWidth / m.scale
-      m.x -= (e.clientX - old.clientX) * units
-      m.z -= (e.clientY - old.clientY) * units
-      change(1)
+      m = { ...m, x: m.x - ((e.clientX - q.x) * k) / m.scale, z: m.z - ((e.clientY - q.y) * k) / m.scale }
+      settle()
+      redraw()
+      const now = performance.now()
+      samples.push({ t: now, x: e.clientX, y: e.clientY })
+      while (samples.length > 2 && now - samples[0].t > 90) samples.shift()
     } else {
-      const q = [...pointers.values()].find((v) => v !== old)
-      const d = (v) => Math.hypot(v.clientX - q.clientX, v.clientY - q.clientY)
-      if (d(old) > 10) change(d(e) / d(old))
+      q.x = e.clientX
+      q.y = e.clientY
+      const [a, b] = [...pointers.values()]
+      const mid = [(a.x + b.x) / 2, (a.y + b.y) / 2],
+        gap = Math.hypot(a.x - b.x, a.y - b.y)
+      if (pinch && pinch.gap > 10) {
+        const r = el.getBoundingClientRect()
+        const cx = ((mid[0] - r.left) * el.width) / r.width,
+          cy = ((mid[1] - r.top) * el.height) / r.height
+        // Pan with the midpoint, then zoom about it.
+        m = { ...m, x: m.x - ((mid[0] - pinch.mid[0]) * k) / m.scale, z: m.z - ((mid[1] - pinch.mid[1]) * k) / m.scale }
+        zoomAt(gap / pinch.gap, cx, cy)
+      }
+      pinch = { mid, gap }
+      return
     }
-    pointers.set(e.pointerId, e)
+    q.x = e.clientX
+    q.y = e.clientY
   }
-  el.onpointercancel = (e) => pointers.delete(e.pointerId)
+  el.onpointercancel = (e) => {
+    pointers.delete(e.pointerId)
+    pinch = null
+  }
   el.onpointerup = (e) => {
-    if (pointers.delete(e.pointerId) && !moved) choose(mapTarget(el, e))
-  }
-  return (f) => {
-    if (!f) {
-      m.x = -6
-      m.z = -37
-      m.scale = el.width / 2920
+    const had = pointers.delete(e.pointerId)
+    pinch = null
+    if (!had || pointers.size) return
+    const now = performance.now()
+    if (moved) {
+      // Fling: carry on with the release velocity and let it decay.
+      const a = samples[0],
+        b = samples.at(-1)
+      if (!a || !b || now - b.t > 80 || b.t - a.t < 8 || still()) return
+      const k = el.width / el.clientWidth
+      let vx = ((b.x - a.x) / (b.t - a.t)) * k,
+        vy = ((b.y - a.y) / (b.t - a.t)) * k,
+        prev = now
+      const glide = (t) => {
+        const g = inertiaStep(vx, vy, Math.min(48, t - prev))
+        prev = t
+        vx = g.vx
+        vy = g.vy
+        m = { ...m, x: m.x - g.dx / m.scale, z: m.z - g.dy / m.scale }
+        settle()
+        render()
+        anim = g.done ? 0 : requestAnimationFrame(glide)
+      }
+      if (Math.hypot(vx, vy) > 0.05 * k) anim = requestAnimationFrame(glide)
+      return
     }
-    change(f || 1)
+    if (halted) return
+    const [cx, cy] = local(e)
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(cx - lastTap.x, cy - lastTap.y) < 34 * dpr) {
+      lastTap = null
+      return zoomAt(2, cx, cy, true)
+    }
+    lastTap = { t: now, x: cx, y: cy }
+    const hit = cityPick(drawn, m, cx, cy, (e.pointerType === 'mouse' ? 16 : 24) * dpr)
+    if (hit.key) select(hit, false)
+    else {
+      selected = null
+      ground = hit
+      redraw()
+    }
+    pick(hit)
+  }
+  el.ondblclick = (e) => e.preventDefault()
+  const wheel = (e) => {
+    e.preventDefault()
+    stopAnim()
+    const [cx, cy] = local(e)
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+    // ctrlKey marks a trackpad pinch; a mouse wheel or two-finger scroll zooms gently.
+    zoomAt(Math.exp(-Math.max(-160, Math.min(160, dy)) * (e.ctrlKey ? 0.012 : 0.0025)), cx, cy)
+  }
+  el.addEventListener('wheel', wheel, { passive: false })
+  // Safari's own trackpad pinch events (desktop Safari only).
+  let gesture = 1
+  const gs = (e) => {
+    e.preventDefault()
+    gesture = e.scale
+  }
+  const gc = (e) => {
+    e.preventDefault()
+    zoomAt(e.scale / gesture)
+    gesture = e.scale
+  }
+  el.addEventListener('gesturestart', gs)
+  el.addEventListener('gesturechange', gc)
+  function select(e, move = true) {
+    selected = e
+    ground = null
+    if (move) {
+      const ratio = Math.max(m.scale / fit(), tierZoom[e.tier] * 1.15, e.tier ? 0 : 1.6)
+      fly({ x: e.x, z: e.z, scale: fit() * ratio })
+    } else redraw()
+  }
+  const ro = globalThis.ResizeObserver ? new ResizeObserver(size) : null
+  ro?.observe(el)
+  // Start where we left off (or framing the city).
+  size()
+  if (remembered) {
+    m = { ...m, x: remembered.x, z: remembered.z, scale: remembered.css * dpr }
+    settle()
+  } else {
+    frameCity()
+    // Portrait phones: open a little closer, around Lucius, rather than a
+    // thin strip of city between two green bands.
+    const me = data().p
+    if (H() > W() * 1.3 && me) {
+      m = { ...m, x: (m.x + me.x) / 2, z: (m.z + me.z) / 2, scale: fit() * 1.45 }
+      settle()
+    }
+  }
+  refresh()
+  render()
+  return {
+    get view() {
+      return m
+    },
+    get list() {
+      return list
+    },
+    get selected() {
+      return selected
+    },
+    ratio: () => m.scale / fit(),
+    redraw,
+    refresh,
+    // Old buttons: zoom f (0 frames the whole city).
+    zoom(f) {
+      if (!f) {
+        const [x0, x1, z0, z1] = cityBox
+        return fly({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: fit() })
+      }
+      zoomAt(f, m.hw, m.hh, true)
+    },
+    centre(p) {
+      fly({ x: p.x, z: p.z, scale: Math.max(m.scale, fit() * 2.2) })
+    },
+    focus(key) {
+      const e = list.find((q) => q.key === key)
+      if (e) select(e)
+      return e
+    },
+    clear() {
+      selected = ground = null
+      redraw()
+    },
+    pan(dx, dy) {
+      fly({ x: m.x + (dx * dpr) / m.scale, z: m.z + (dy * dpr) / m.scale }, 160)
+    },
+    // Refresh when other players, events or Lucius move (called a few times a second).
+    live() {
+      const d = data()
+      const h = [Math.round(d.p.x), Math.round(d.p.z), (d.others || []).map((o) => Math.round(o.x) + ',' + Math.round(o.z)).join(';'), mapExtras.map((o) => o.type + o.x + ',' + o.z).join(';')].join('|')
+      if (h !== liveHash) {
+        if (liveHash) refresh()
+        liveHash = h
+      }
+    },
+    destroy() {
+      stopAnim()
+      cancelAnimationFrame(frame)
+      ro?.disconnect()
+      el.removeEventListener('wheel', wheel)
+      remembered = { x: m.x, z: m.z, css: m.scale / dpr }
+    },
   }
 }

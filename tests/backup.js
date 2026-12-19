@@ -91,6 +91,7 @@ try {
   await act('retire')
   assert.equal((await get()).watch.board, null)
   await page.tap('#expand')
+  await page.tap('#mapHandle')
   await act('go baths')
   await page.waitForSelector('.inside:not(.moving) #chamber', { timeout: 120000 })
   await page.waitForTimeout(650)

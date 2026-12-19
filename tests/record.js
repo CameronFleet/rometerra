@@ -138,6 +138,7 @@ try {
       if (id === 'imperial') {
         for (const id of ['colosseum', 'diocletian', 'caracalla']) {
           await tap('#expand')
+          await tap('#mapHandle')
           await act('go ' + id)
           await page.waitForSelector('body:not(.moving) #radar')
           await wait(5700)
@@ -154,6 +155,7 @@ try {
         assert.equal((await state()).survey.length, 3)
       } else if (id === 'quay') {
         await tap('#expand')
+        await tap('#mapHandle')
         await act('layer Rivals')
         await wait(350)
         await shot('rivals')
@@ -227,6 +229,7 @@ try {
         assert.equal(s.watch.index, 1)
         assert.equal(s.xp.Brawling, 26)
         await tap('#expand')
+        await tap('#mapHandle')
         await act('layer Voices')
         await act('go praetor')
         await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).heard.length === 1, saveKey)
@@ -234,6 +237,7 @@ try {
         await shot('praetor')
       } else {
         await tap('#expand')
+        await tap('#mapHandle')
         await act('go baths')
         await page.waitForSelector('.inside:not(.moving) #chamber')
         await wait(900)
@@ -262,6 +266,7 @@ try {
         await act('leave')
         assert.equal((await state()).bag.tonic, 2)
         await tap('#expand')
+        await tap('#mapHandle')
         await act('layer Voices')
         await wait(380)
         await shot('voices')
@@ -270,6 +275,7 @@ try {
         await wait(750)
         await shot('vestal')
         await tap('#expand')
+        await tap('#mapHandle')
         await act('go island')
         await page.waitForSelector('body:not(.moving) #radar')
       }

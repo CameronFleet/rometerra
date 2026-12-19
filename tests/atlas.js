@@ -52,9 +52,13 @@ try {
   await act('zoom 1.7')
   await act('zoom 1.7')
   await shot('zoom')
-  await act('zoom 0')
+  // Round 13: filters and the list live in the drawer on phones.
+  await tap('#mapHandle')
   await act('layer Trade')
   await shot('trade')
+  // Pick the bank from the list (flies there and closes the drawer), then tap its pin.
+  await act('mapfocus go:argent')
+  await p.waitForTimeout(500)
   const bankPin = await p.locator('#city').evaluate((el) => {
     const pin = el.pins.find((v) => v.n.id === 'argent')
     const rect = el.getBoundingClientRect()
@@ -62,8 +66,12 @@ try {
   })
   await p.touchscreen.tap(...bankPin)
   await p.waitForSelector('#destination [data-act="go argent"]')
+  await act('mapclear')
+  await tap('#mapHandle')
   await act('layer Rivals')
+  await tap('.mapScrim')
   await act('zoom 0')
+  await p.waitForTimeout(400)
   await shot('rivals')
   const pos = await p.locator('#city').evaluate((el) => {
     const pin = el.pins.find((v) => v.n.level === 12)
@@ -143,6 +151,7 @@ try {
     'vesta',
   ]) {
     await tap('#expand')
+    await tap('#mapHandle')
     await act('go ' + id)
     await p.waitForSelector('body:not(.moving) #radar')
     if (venues[id]) {
@@ -164,6 +173,7 @@ try {
     ['Regions', 12],
   ]) {
     await tap('#expand')
+    await tap('#mapHandle')
     await act('layer ' + tab)
     await act('locate ' + i)
     await p.waitForSelector('body:not(.moving) #radar')

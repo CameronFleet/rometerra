@@ -424,6 +424,7 @@ async function tour() {
   await shot('gear-ceac67b')
   for (const id of ['colosseum', 'pantheon', 'diocletian', 'curia', 'aemilia', 'caracalla', 'saturn']) {
     await page.tap('#expand')
+    await page.tap('#mapHandle')
     await page.tap('[data-act="go ' + id + '"]')
     await page.waitForSelector('body:not(.moving) #radar', { timeout: 240000 })
     await page.waitForFunction(

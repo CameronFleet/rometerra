@@ -46,6 +46,7 @@ try {
   for (const z of [...zones].sort((a, b) => a.level - b.level)) {
     const i = zones.indexOf(z)
     await tap('#expand')
+    await tap('#mapHandle')
     await tap('[data-act="layer Rivals"]')
     await tap('[data-act="zone ' + i + '"]')
     const rival = '#turf>div:nth-child(' + (2 * i + 2) + ')'

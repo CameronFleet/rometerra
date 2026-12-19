@@ -1,5 +1,14 @@
 # Via Sacra · 18 December 2026
 
+## Round 13 · The city map
+
+- The map is now full screen. Opening it (the minimap's expand arrow, Settings → Map, or M) hides the whole HUD (top bar, quest card, tab bar, minimap, chips) until you close it with the X, Esc or M. Behind it the street scene drops to a few frames a second so the map stays smooth on a phone.
+- Natural pan and zoom: drag to pan with a glide when you let go, two-finger pinch on a phone, mouse wheel or trackpad pinch on a laptop (ctrl-wheel), double-tap or double-click to zoom in on that spot, + / − / ⌂ (frame Rome) / ◎ (find Lucius), and arrow keys, + and − on a keyboard. The view is clamped so the city never leaves the screen, and it is remembered until you reload.
+- Level of detail: zoomed out shows only the great landmarks, quest marks (objective ring, story diamonds, job tags) and the rival districts; people, workshops, the bank, Titus and the gates appear as you zoom in, then every stall and small numbered site. Names are placed greedily by priority so they never overlap each other or a pin; the low-value stall names wait for a close zoom.
+- A dense sidebar (a **Filters · List** drawer on iPhone): toggles with counts for Quests, Landmarks, People, Shops & bank, Supplies, Rivals, Players (other players' live positions), Street events (the one happening now), Gates, Regions and Minor sites, each with an **only** button; Regions, Gates and the old Index tab live here now. A Boss arena filter appears when something is listed: other code can add map entries with `mapExtras.push({ type: 'boss', name, x, z })` from map.js. Rivals that attack on sight in round 13 (the six wild roads always, the Subura and its lanes at night, Rome time) are ringed with a dashed red line and marked "attacks on sight".
+- Under the filters, a searchable list of everything shown, nearest first. Tap a name to fly to it, zoom in far enough to see it and highlight its pin, with a **Walk there** card; or tap **Walk** on the row to go straight away. Tapping a pin or open ground still asks before walking.
+- Old saves load unchanged (the minimap's saved zoom is untouched). New unit tests (tests/citymap.test.js) cover the zoom tiers, label collision, filter counts, hostile zones, bounds clamping and inertia; `npm run round13map` plays it in WebKit at iPhone size and Chrome at 1440 × 900. The older map tests open the drawer first.
+
 ## Round 13 · Citizens of Rome (multiplayer)
 
 - Other players now walk the same city at rometerra.tirothepa.com. Type a name on the opening card (2 to 16 letters, numbers and spaces; blank plays alone) and Continue. Everyone you can see within about 120 m appears as a Lucius in their own equipped kit, walking smoothly, with a blue name tag and a blue dot on the minimap.

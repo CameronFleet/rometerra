@@ -26,6 +26,7 @@ try {
     await p.goto('http://127.0.0.1:' + server.address().port)
     await p.click('#seasoned, body:not(:has(#seasoned)) #begin')
     await p.tap('#expand')
+    await p.tap('#mapHandle')
     await p
       .locator('[data-act="go ' + id + '"]')
       .first()

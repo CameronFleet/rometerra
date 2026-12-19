@@ -45,6 +45,7 @@ try {
   const s = await state()
   assert.ok(s.bag[q.item] === 1 && s.gold === 11 && s.asses > 0)
   await page.tap('#expand')
+  await page.tap('#mapHandle')
   await page.tap('[data-act="go baths"]')
   await page.waitForSelector('.inside:not(.moving) #chamber')
   await page.tap('[data-act=leave]')
@@ -104,6 +105,7 @@ try {
     [2, 'Clodian veteran'],
   ]) {
     await page.tap('#expand')
+    await page.tap('#mapHandle')
     await page.tap('[data-act="layer Rivals"]')
     await page.tap('[data-act="zone ' + index + '"]')
     const heads = page.locator('body:not(.moving) #turf .mark:visible')
