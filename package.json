@@ -43,7 +43,18 @@
     "round14-roads": "node tests/round14-roads.js",
     "m1-games": "node tests/m1-games.js",
     "round14-shimmer": "node tests/round14-shimmer.js",
-    "round14-card": "node tests/round14-card.js"
+    "round14-card": "node tests/round14-card.js",
+    "m1-core": "node tests/m1-core.js",
+    "m1-opening": "node tests/m1-opening.js",
+    "m1-ink": "node tests/m1-ink.js",
+    "m1-hearth": "node tests/m1-hearth.js",
+    "m1-mood-mp": "node tests/m1-mood-mp.js",
+    "lemures-solo": "node tests/lemures-solo.js",
+    "m1-slice": "node tests/m1-slice.js",
+    "m1-oldsave": "node tests/m1-oldsave.js",
+    "m1-perf": "node tests/m1-perf.js",
+    "m1-contact": "node tests/m1-contact.js ~/tiro/assets/rome-game/m1-slice iphone ~/tiro/assets/rome-game/m1-slice/m1-contact-iphone.jpg && node tests/m1-contact.js ~/tiro/assets/rome-game/m1-slice desktop ~/tiro/assets/rome-game/m1-slice/m1-contact-desktop.jpg",
+    "m1-sweep": "sh tests/m1-sweep.sh"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",
