@@ -59,7 +59,7 @@ export function landscape(
       box(x, y - 0.09, z, q.l / n + 0.2, 0.18, width, c, 0, Math.atan2(-q.dz, q.dx))
     }
   }
-  for (const q of paths) strip(q, 10, 0, 0xd5b48a)
+  // Round 14: the roads are paved by paving.js (named sections in viae.js), not plain strips.
   for (const q of segments([servian])) strip(q, 2.3, 0.025, 0xb96e4f)
   for (const q of water) {
     const yaw = Math.atan2(-q.dz, q.dx)

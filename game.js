@@ -2,6 +2,7 @@ import { jobs } from './jobs.js'
 import { equipment, newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
 import { cleanLegion } from './legion.js'
+import { cleanViae } from './viacard.js'
 import { sites, walkable, residents, nearest } from './world.js'
 export const items = {
   glandes: ['Lead glandes', 1, 'Cast sling bullets. Buy by the dozen from Titus.'],
@@ -126,6 +127,7 @@ export function replaceSave(s, incoming) {
     'dock',
     'dockTab',
     'stick',
+    'viae', // Round 14: named streets walked (optional)
     'intro',
     'issued',
     'graduate',
@@ -152,6 +154,12 @@ export function restore(raw, fallback = fresh()) {
     if (s.dockTab != null && !['Inventory', 'Equipment', 'Skills', 'Journal'].includes(s.dockTab)) delete s.dockTab
     // Round 13: touch joystick on/off (absent = on for touch screens).
     if (s.stick != null && typeof s.stick !== 'boolean') delete s.stick
+    // Round 14: streets walked, by key (absent in older saves).
+    if (s.viae !== undefined) {
+      const v = cleanViae(s.viae)
+      if (v) s.viae = v
+      else delete s.viae
+    }
     if (s.version === 1) {
       s.version = 2
       s.watch = fresh().watch

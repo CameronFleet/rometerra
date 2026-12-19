@@ -11,6 +11,8 @@ relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf, walkable } from './world.js'
+import { paving as pave } from './paving.js'
+import { trafficView } from './traffic-view.js'
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -34,6 +36,10 @@ export function createView(canvas, state) {
   sun.shadow.radius = 2.3
   scene.add(sun, new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58))
   const { cut, actors, picks, life, watch } = city(scene)
+  // Round 14: paved, named Roman streets and the traffic on them.
+  const roadway = pave(scene, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  const flow = trafficView(scene, { phone })
+  globalThis.__traffic = flow
   const street = tableaux(scene)
   const fleet = boats(scene)
   let hero
@@ -807,6 +813,8 @@ export function createView(canvas, state) {
     // Make the same small opening in the crowd used for a street bout.
     const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
+    roadway.update(p, dt)
+    flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,

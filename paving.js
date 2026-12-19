@@ -1,0 +1,330 @@
+// Round 14: Roman paving for the named streets (viae.js). Polygonal lava
+// blocks (silex) on a crowned roadway, kerbstones (margines), raised town
+// footways (crepidines) of slabs, gravel verges outside town, wheel ruts,
+// drain grates, stepping stones, milestones and painted street-name boards.
+// Built once into a few meshes per 256 m tile so the camera culls by tile;
+// the stone detail is in mipmapped textures, so it fades out cleanly with
+// distance instead of costing triangles.
+import * as T from 'three'
+import { viae, HEIGHT, crossings, milestones, boards } from './viae.js'
+import { water, near } from './geography.js'
+
+let seed = 1409
+const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+
+// Polygonal paving: jittered-grid Voronoi cells, each a basalt block with its
+// own tone, light earth in the joints and a normal map from the same field.
+function basalt(size = 512, cells = 7) {
+  const pts = []
+  for (let j = 0; j < cells; j++)
+    for (let i = 0; i < cells; i++)
+      pts.push([(i + 0.15 + rand() * 0.7) / cells, (j + 0.15 + rand() * 0.7) / cells, rand()])
+  const tones = pts.map((q) => q[2])
+  const colour = document.createElement('canvas'),
+    normal = document.createElement('canvas')
+  colour.width = colour.height = normal.width = normal.height = size
+  const cimg = colour.getContext('2d').createImageData(size, size),
+    nimg = normal.getContext('2d').createImageData(size, size)
+  const height = new Float32Array(size * size)
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const u = x / size,
+        v = y / size
+      let d1 = 9,
+        d2 = 9,
+        k = 0
+      for (let n = 0; n < pts.length; n++) {
+        // Wrap so the texture tiles.
+        let dx = Math.abs(u - pts[n][0]),
+          dy = Math.abs(v - pts[n][1])
+        dx = Math.min(dx, 1 - dx)
+        dy = Math.min(dy, 1 - dy)
+        const d = dx * dx + dy * dy
+        if (d < d1) {
+          d2 = d1
+          d1 = d
+          k = n
+        } else if (d < d2) d2 = d
+      }
+      const edge = (Math.sqrt(d2) - Math.sqrt(d1)) * cells // 0 on a joint
+      const joint = Math.min(1, edge / 0.09)
+      const dome = Math.max(0, 1 - Math.sqrt(d1) * cells * 0.9)
+      const grain = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1
+      height[y * size + x] = joint * (0.55 + 0.45 * dome)
+      const t = tones[k]
+      const i = (y * size + x) * 4
+      // Blue-grey lava, polished paler on the crown of each block.
+      const base = [78 + t * 26, 80 + t * 24, 86 + t * 22]
+      const shine = 1 + dome * 0.16 + Math.abs(grain) * 0.06
+      const jointCol = [168, 146, 112]
+      for (let c = 0; c < 3; c++) cimg.data[i + c] = jointCol[c] + (base[c] * shine - jointCol[c]) * joint
+      cimg.data[i + 3] = 255
+    }
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const h = (a, b) => height[((b + size) % size) * size + ((a + size) % size)]
+      const nx = (h(x - 1, y) - h(x + 1, y)) * 3.2,
+        ny = (h(x, y - 1) - h(x, y + 1)) * 3.2
+      const l = Math.hypot(nx, ny, 1)
+      const i = (y * size + x) * 4
+      nimg.data[i] = (nx / l) * 127 + 128
+      nimg.data[i + 1] = (ny / l) * 127 + 128
+      nimg.data[i + 2] = (1 / l) * 127 + 128
+      nimg.data[i + 3] = 255
+    }
+  colour.getContext('2d').putImageData(cimg, 0, 0)
+  normal.getContext('2d').putImageData(nimg, 0, 0)
+  return [colour, normal]
+}
+// Footway slabs: travertine and tufa rectangles in running bond.
+function slabs(size = 256) {
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const g = c.getContext('2d')
+  g.fillStyle = '#b59a76'
+  g.fillRect(0, 0, size, size)
+  const rows = 4
+  for (let r = 0; r < rows; r++) {
+    let x = r % 2 ? -size / 6 : 0
+    while (x < size) {
+      const w = size / 3 + (rand() - 0.5) * 30
+      const tone = 200 + rand() * 30
+      g.fillStyle = `rgb(${tone},${tone * 0.9},${tone * 0.74})`
+      g.fillRect(x + 2, (r * size) / rows + 2, w - 4, size / rows - 4)
+      x += w
+    }
+  }
+  return c
+}
+function texture(canvas, repeat = true, colour = true) {
+  const t = new T.CanvasTexture(canvas)
+  if (colour) t.colorSpace = T.SRGBColorSpace
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping
+  t.anisotropy = 4
+  return t
+}
+// Painted name on a whitewashed board, like the notices on Pompeii's walls.
+const boardMats = new Map()
+function boardMaterial(text) {
+  if (!boardMats.has(text)) {
+    const c = document.createElement('canvas')
+    c.width = 384
+    c.height = 88
+    const g = c.getContext('2d')
+    g.fillStyle = '#efe3c8'
+    g.fillRect(0, 0, 384, 88)
+    g.strokeStyle = '#8f3b25'
+    g.lineWidth = 4
+    g.strokeRect(6, 6, 372, 76)
+    g.fillStyle = '#9b2a1c'
+    g.font = 'bold 44px Georgia, serif'
+    g.textAlign = 'center'
+    g.fillText(text.toUpperCase(), 192, 60, 356)
+    boardMats.set(text, new T.MeshBasicMaterial({ map: texture(c, false), fog: true }))
+  }
+  return boardMats.get(text)
+}
+
+export function paving(scene, { anisotropy = 4 } = {}) {
+  const [bc, bn] = basalt()
+  const stoneMap = texture(bc),
+    stoneNormal = texture(bn, true, false)
+  stoneMap.anisotropy = stoneNormal.anisotropy = anisotropy
+  const lava = new T.MeshStandardMaterial({ map: stoneMap, normalMap: stoneNormal, normalScale: new T.Vector2(0.9, 0.9), roughness: 0.88, side: T.DoubleSide })
+  const slabMat = new T.MeshStandardMaterial({ map: texture(slabs()), roughness: 1, side: T.DoubleSide })
+  const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
+  const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide })
+  const tiles = new Map()
+  const tile = (x, z) => {
+    const k = Math.floor(x / 256) * 65536 + Math.floor(z / 256)
+    if (!tiles.has(k)) tiles.set(k, { lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], rut: [[], [], []] })
+    return tiles.get(k)
+  }
+  const col = new T.Color()
+  // A quad from four [x, y, z] corners (counter-clockwise from above).
+  function quad(buf, a, b, c, d, uvs, colour) {
+    buf[0].push(...a, ...b, ...c, ...a, ...c, ...d)
+    if (uvs) buf[1].push(...uvs[0], ...uvs[1], ...uvs[2], ...uvs[0], ...uvs[2], ...uvs[3])
+    if (colour) {
+      col.set(colour)
+      for (let i = 0; i < 6; i++) buf[2].push(col.r, col.g, col.b)
+    }
+  }
+  const SCALE = 3.4 // metres of road per texture repeat
+  viae.forEach((v, vi) => {
+    const c = v.carriage / 2,
+      k = v.kerb,
+      side = v.side
+    const bias = (vi % 5) * 0.0015 + (v.cls === 'artery' ? 0.006 : v.cls === 'via' ? 0 : 0.003)
+    const kerbH = v.urban ? HEIGHT.kerb : 0.08
+    const sideH = v.urban ? HEIGHT.side : 0.025
+    const crown = HEIGHT.crown
+    // Camber across the roadway: offsets and heights.
+    const across = [-c, -c / 2, 0, c / 2, c],
+      lift = [0.012, crown * 0.72, crown, crown * 0.72, 0.012]
+    for (const q of v.segs) {
+      const n = Math.max(1, Math.ceil(q.l / 5))
+      for (let i = 0; i < n; i++) {
+        const t0 = (q.l * i) / n,
+          t1 = (q.l * (i + 1)) / n
+        const mx = q.x + q.dx * (t0 + t1) / 2,
+          mz = q.z + q.dz * (t0 + t1) / 2
+        if (near(water, mx, mz, 18)) continue
+        const T0 = tile(mx, mz)
+        // Right-hand normal.
+        const nx = -q.dz,
+          nz = q.dx
+        const P = (t, o, y) => [q.x + q.dx * t + nx * o, y + bias, q.z + q.dz * t + nz * o]
+        const s0 = (q.s + t0) / SCALE,
+          s1 = (q.s + t1) / SCALE
+        for (let j = 0; j < 4; j++) {
+          const o0 = across[j],
+            o1 = across[j + 1]
+          quad(T0.lava, P(t0, o0, lift[j]), P(t0, o1, lift[j + 1]), P(t1, o1, lift[j + 1]), P(t1, o0, lift[j]), [
+            [o0 / SCALE, s0],
+            [o1 / SCALE, s0],
+            [o1 / SCALE, s1],
+            [o0 / SCALE, s1],
+          ])
+        }
+        // Wheel ruts: a worn pair either side of the crown.
+        for (const centre of v.carriage >= 4 ? [-c / 2, c / 2] : [0])
+          for (const off of [-0.7, 0.7]) {
+            const o = centre + off,
+              y = crown * (1 - Math.abs(o) / c) * 0.9 + 0.017
+            quad(T0.rut, P(t0, o - 0.11, y), P(t0, o + 0.11, y), P(t1, o + 0.11, y), P(t1, o - 0.11, y))
+          }
+        for (const s of [-1, 1]) {
+          const a = s * c,
+            b = s * (c + k),
+            e = s * (c + k + side)
+          const order = (p, q2, r, u) => (s > 0 ? [p, q2, r, u] : [q2, p, u, r])
+          // Kerb face, kerb top, footway or verge, footway outer face.
+          const kerbCol = v.urban ? 0xbdb3a2 : 0x8f8b84
+          quad(T0.plain, ...order(P(t0, a, 0), P(t0, a, kerbH), P(t1, a, kerbH), P(t1, a, 0)).slice(0), null, kerbCol)
+          quad(T0.plain, ...order(P(t0, a, kerbH), P(t0, b, kerbH), P(t1, b, kerbH), P(t1, a, kerbH)), null, (i + vi) % 3 ? kerbCol : 0xcac0ae)
+          if (v.urban) {
+            quad(T0.slab, ...order(P(t0, b, sideH), P(t0, e, sideH), P(t1, e, sideH), P(t1, b, sideH)), [
+              [0, s0 * 1.3],
+              [side / SCALE, s0 * 1.3],
+              [side / SCALE, s1 * 1.3],
+              [0, s1 * 1.3],
+            ])
+            quad(T0.plain, ...order(P(t0, e, sideH), P(t0, e, 0), P(t1, e, 0), P(t1, e, sideH)), null, 0xa58d6b)
+          } else quad(T0.plain, ...order(P(t0, b, sideH), P(t0, e, 0.01), P(t1, e, 0.01), P(t1, b, sideH)), null, (i + vi) % 2 ? 0xc4ab83 : 0xbaa078)
+        }
+        // A drain grate at the roadway edge every few pieces on town streets.
+        if (v.urban && v.cls !== 'lane' && (i + vi) % 6 === 0) {
+          const o = (i % 2 ? 1 : -1) * (c - 0.35)
+          const cx = mx + nx * o,
+            cz = mz + nz * o
+          const y = 0.03 + bias
+          for (let g = -2; g <= 2; g++) {
+            const gx = cx + q.dx * g * 0.12,
+              gz = cz + q.dz * g * 0.12
+            quad(T0.plain, [gx - nx * 0.25 - q.dx * 0.04, y, gz - nz * 0.25 - q.dz * 0.04], [gx + nx * 0.25 - q.dx * 0.04, y, gz + nz * 0.25 - q.dz * 0.04], [gx + nx * 0.25 + q.dx * 0.04, y, gz + nz * 0.25 + q.dz * 0.04], [gx - nx * 0.25 + q.dx * 0.04, y, gz - nz * 0.25 + q.dz * 0.04], null, 0x1f1a18)
+          }
+        }
+      }
+    }
+  })
+  // Simple solids into the plain buffers.
+  function block(buf, x, y, z, w, h, d, yaw, colour) {
+    const cs = Math.cos(yaw),
+      sn = Math.sin(yaw)
+    const p = (a, b, c2) => [x + a * cs + c2 * sn, y + b, z - a * sn + c2 * cs]
+    const X = w / 2,
+      Z = d / 2
+    const v = [p(-X, 0, -Z), p(X, 0, -Z), p(X, 0, Z), p(-X, 0, Z), p(-X, h, -Z), p(X, h, -Z), p(X, h, Z), p(-X, h, Z)]
+    quad(buf, v[4], v[7], v[6], v[5], null, colour)
+    quad(buf, v[0], v[1], v[5], v[4], null, colour)
+    quad(buf, v[1], v[2], v[6], v[5], null, colour)
+    quad(buf, v[2], v[3], v[7], v[6], null, colour)
+    quad(buf, v[3], v[0], v[4], v[7], null, colour)
+  }
+  // Stepping stones across the roadway, with gaps for the wheels.
+  for (const s of crossings) {
+    const yaw = Math.atan2(s.dx, s.dz)
+    const nx = -s.dz,
+      nz = s.dx
+    const n = s.width > 5 ? 3 : 2
+    for (let i = 0; i < n; i++) {
+      const o = (i - (n - 1) / 2) * (s.width / (n + 0.4))
+      block(tile(s.x, s.z).plain, s.x + nx * o, 0.02, s.z + nz * o, 0.95, 0.24, 0.62, yaw, 0x8e8a86)
+    }
+  }
+  // Milestones: a column on a square base, about five feet high.
+  for (const m of milestones) {
+    const b = tile(m.x, m.z).plain
+    block(b, m.x, 0, m.z, 0.8, 0.3, 0.8, m.yaw, 0xb7ab97)
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2,
+        a2 = ((i + 1) / 8) * Math.PI * 2,
+        r = 0.27
+      const P = (ang, y) => [m.x + Math.cos(ang) * r, y, m.z + Math.sin(ang) * r]
+      quad(b, P(a, 0.3), P(a2, 0.3), P(a2, 1.55), P(a, 1.55), null, i % 2 ? 0xd8ccb5 : 0xcfc2aa)
+    }
+    block(b, m.x, 1.55, m.z, 0.6, 0.08, 0.6, m.yaw, 0xc5b9a3)
+  }
+  // Board posts.
+  for (const s of boards) block(tile(s.x, s.z).plain, s.x, 0, s.z, 0.14, 2.2, 0.14, s.yaw, 0x6b3a22)
+  const group = new T.Group()
+  group.name = 'paving'
+  const meshes = []
+  let triangles = 0
+  for (const t of tiles.values())
+    for (const [key, mat] of [
+      ['lava', lava],
+      ['slab', slabMat],
+      ['plain', plain],
+      ['rut', rutMat],
+    ]) {
+      const [pos, uv, colour] = t[key]
+      if (!pos.length) continue
+      const g = new T.BufferGeometry()
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+      if (uv.length) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+      if (colour.length) g.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+      g.computeVertexNormals()
+      const m = new T.Mesh(g, mat)
+      m.receiveShadow = key !== 'rut'
+      m.renderOrder = key === 'rut' ? 1 : 0
+      group.add(m)
+      meshes.push(m)
+      triangles += pos.length / 9
+    }
+  scene.add(group)
+  // Name boards and milestone inscriptions: textured planes, shown near Lucius.
+  const labels = []
+  for (const s of boards) {
+    const m = new T.Mesh(new T.PlaneGeometry(1.5, 0.34), boardMaterial(s.name))
+    // Face along the street so the name reads as you walk up it.
+    m.position.set(s.x, 1.95, s.z)
+    m.rotation.y = s.yaw + Math.PI / 2
+    const back = m.clone()
+    back.rotation.y += Math.PI
+    labels.push({ x: s.x, z: s.z, meshes: [m, back] })
+    group.add(m, back)
+  }
+  for (const s of milestones) {
+    const m = new T.Mesh(new T.PlaneGeometry(0.7, 0.22), boardMaterial('M·P·I ' + s.name.replace('Via ', '')))
+    m.position.set(s.x, 1.1, s.z)
+    m.rotation.y = s.yaw + Math.PI / 2
+    const back = m.clone()
+    back.rotation.y += Math.PI
+    labels.push({ x: s.x, z: s.z, meshes: [m, back], tiny: true })
+    group.add(m, back)
+  }
+  // (Every material follows the terrain in its vertex shader, see landscape.js relief().)
+  let tick = 0
+  function update(p, dt) {
+    tick -= dt
+    if (tick > 0) return
+    tick = 0.25
+    for (const l of labels) {
+      const show = Math.abs(l.x - p.x) < (l.tiny ? 26 : 48) && Math.abs(l.z - p.z) < (l.tiny ? 26 : 48)
+      for (const m of l.meshes) m.visible = show
+    }
+  }
+  return { group, meshes, update, triangles: Math.round(triangles), labels: labels.length }
+}

@@ -1,5 +1,26 @@
 # Via Sacra · 19 December 2026
 
+## Round 14 · Roman roads and traffic
+
+- **Paved, named streets.** Every road on the plate is now paved the Roman way. Town streets have a crowned roadway of polygonal lava blocks (silex) with earth in the joints, worn wheel ruts, pale kerbstones and raised slab footways. People on the footways now stand on the slabs. Drain grates sit along the gutter and stepping stones cross seven town streets. Outside the walls the consular roads have edge-stones and gravel verges, and a milestone (M·P·I) stands just past each gate. The stone detail is a mipmapped texture and normal map built once at load, in a few meshes per 256 m tile, so it fades with distance and adds about 4 triangles per metre of road.
+- **Wider main streets.** The Sacra Via, Via Flaminia across the Campus, the Argiletum, the Vicus Tuscus, the Subura and the Appia inside the gate now have a 6.4 m roadway and 2.3 m footways (11.3 m in all). Ordinary vici are 7.6 m and lanes 5.3 m. Collision and routes are unchanged: the paving is ground, and round 13's string-pulled routes still work.
+- **Street names, 49 BC style.** Thirty named sections use Republican names: Sacra Via, Nova Via, Clivus Capitolinus, Argiletum, Vicus Tuscus, Vicus Iugarius, Subura, Clivus Suburanus, Alta Semita, Vicus Longus, Vicus Patricius, Clivus Publicius, Clivus Scauri, Vicus Pallacinae, and the roads Via Flaminia, Appia, Latina, Ardeatina, Ostiensis, Salaria, Nomentana, Tiburtina, Praenestina, Labicana, Aurelia and Campana. Later names from the plate (Via Lata, Portuensis, Vicus Capitis Africae and others) are paved but left unnamed.
+  - The first time Lucius walks a named street, a card gives its name, a short sourced fact and the source. After that, crossing onto a new street shows just its name for a moment.
+  - Painted name boards stand on the footways. Rome had no street signs, so these are a game convenience.
+  - The city map has a **Roads** filter with one label per street, searchable, and you can walk to any of them.
+  - Sources and every simplification are in docs/ROADS.md.
+- **Traffic.** Many more people on the roads: citizens, men in togas, women, vendors, porters, slaves with amphorae on the shoulder, a few soldiers, and litters on four bearers. There are handcarts, mule carts and ox wagons with solid wheels.
+  - Each keeps to its own lane (footways for walkers, a roadway lane each way for wheels). Each follows the one ahead with a gap, carries on at junctions, steps aside for Lucius, and clears room for a fight.
+  - Carts stop and wait when he stands in front of them, and nudge him gently aside if he walks into one. They never hurt him.
+  - The mix follows the hour in Rome, after the Lex Julia Municipalis day ban on wagons. That law is about 45 BC, so here it is flavour. By day the town has handcarts, litters and the odd ox wagon carrying temple stone (an exempt load). From the tenth hour and through the night the mule carts and ox wagons roll in. Outside town, carts run at any hour. Add `?hour=22` to the address to try the night.
+- **Phone budget.** All traffic is instanced: walkers are a three-pose flip-book, and carts, beasts and wheels are one instance each. That is under 30 draw calls in all. It is simulated only near Lucius and drawn only inside the fog (72 m), with contact shadows and stride poses only within 40 m.
+  - Caps are 64 people and 9 carts on a phone, 140 and 18 on a desktop.
+  - A governor scales the caps down to 30% when frames run long and lets them creep back.
+  - None of it runs indoors, in the Cacus fire pit or through the balneum's rooms.
+- Old saves load unchanged; the walked streets are a new optional `viae` list in the save. Tests:
+  - `tests/viae.test.js` covers names and sources, the walkability of lanes, props and the two off-plate streets, lane gaps, caps and the governor, the hour mix, carts yielding, routes, the street card and save cleaning, and the map filter.
+  - `npm run round14roads` takes iPhone-size WebKit and desktop Chrome screenshots with frame-time numbers.
+
 ## Round 13 · The city map
 
 - The map is now full screen. Opening it (the minimap's expand arrow, Settings → Map, or M) hides the whole HUD (top bar, quest card, tab bar, minimap, chips) until you close it with the X, Esc or M. Behind it the street scene drops to a few frames a second so the map stays smooth on a phone.
