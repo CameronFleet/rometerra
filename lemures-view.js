@@ -25,25 +25,28 @@ const wx = (x) => AX + x,
   wz = (z) => AZ + z
 
 // Merge primitives into one vertex-coloured geometry (one draw call).
-function merge(parts) {
+function merge(parts, alpha = false) {
   const pos = [],
     nor = [],
     col = []
-  for (const [g, color, m] of parts) {
+  for (const [g, color, m, opacity = 1] of parts) {
     const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m)
-    const c = new T.Color(color),
+    const c = color == null ? null : new T.Color(color),
+      k = q.attributes.color,
       p = q.attributes.position,
       n = q.attributes.normal
     for (let i = 0; i < p.count; i++) {
       pos.push(p.getX(i), p.getY(i), p.getZ(i))
       nor.push(n.getX(i), n.getY(i), n.getZ(i))
-      col.push(c.r, c.g, c.b)
+      if (c) col.push(c.r, c.g, c.b)
+      else col.push(k.getX(i), k.getY(i), k.getZ(i))
+      if (alpha) col.push(opacity)
     }
   }
   const out = new T.BufferGeometry()
   out.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3))
-  out.setAttribute('color', new T.Float32BufferAttribute(col, 3))
+  out.setAttribute('color', new T.Float32BufferAttribute(col, alpha ? 4 : 3))
   return out
 }
 const M = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
@@ -106,6 +109,130 @@ function groundTexture() {
   return t
 }
 
+// A shallow clay reservoir, filling hole, loop and projecting wick.
+function oilLamp(parts, base) {
+  const add = (g, tint, ...args) => parts.push([g, tint, base.clone().multiply(M(...args))])
+  add(new T.CylinderGeometry(0.24, 0.16, 0.16, 9), 0xcd6938, 0, 0.08, 0)
+  add(new T.CylinderGeometry(0.16, 0.24, 0.07, 9), 0xffa858, 0, 0.195, 0)
+  add(new T.CircleGeometry(0.087, 8), 0x351713, 0, 0.232, 0, 1, 1, 1, -PI / 2)
+  add(new T.TorusGeometry(0.105, 0.039, 4, 9), 0xc4663c, -0.23, 0.19, 0)
+  add(new T.BoxGeometry(), 0xee8843, 0.24, 0.14, 0, 0.34, 0.13, 0.17, 0, 0, 0.19)
+  add(new T.OctahedronGeometry(), 0xffe597, 0.37, 0.34, 0, 0.076, 0.17, 0.076, 0, 0, -0.15)
+}
+
+function shadeGeometry() {
+  // A pinched waist, swept train and uneven strips of cloth below the knees.
+  const cloth = new T.CylinderGeometry(1, 1, 1, 16, 3, true)
+  const p = cloth.attributes.position
+  const rows = [[0.49, 1.68, 0.04], [0.29, 1.17, 0], [0.41, 0.62, -0.16], [0.62, 0.05, -0.42]]
+  for (let i = 0; i < p.count; i++) {
+    const row = Math.floor(i / 17),
+      [r, y, trail] = rows[row],
+      a = (i % 17) * PI / 8,
+      fold = (i % 17) % 2 ? 0.78 : 1
+    const rag = row === 3 ? (fold < 1 ? 0.37 : 0.12 * sin(3 * a)) : 0
+    p.setXYZ(i, r * fold * sin(a), y + rag, trail + r * fold * cos(a) * 0.8)
+  }
+  const hood = new T.DodecahedronGeometry()
+  const frost = new T.Color(0xdfffff).multiplyScalar(2.1)
+  const body = [
+    [cloth, 0x96bad4, M(0, 0, 0), 0.78],
+    [hood, 0xc5e2f4, M(0, 1.63, 0, 0.61, 0.26, 0.36)],
+    [hood, 0xdcecff, M(0, 2.01, 0.03, 0.43, 0.48, 0.41)],
+    [new T.ConeGeometry(0.27, 0.56, 6), 0xabc8e7, M(0, 2.32, -0.14, 1, 1, 1, -0.82)],
+  ]
+  for (const side of [-1, 1]) {
+    body.push([new T.ConeGeometry(0.14, 0.86, 5), 0xb9daee, M(side * 0.24, 1.42, 0.24, 1, 1, 0.68, PI, 0, side * 0.3)])
+  }
+  // Tip the opening towards the high camera, clear of the brow.
+  body.push([hood, 0x050c1c, M(0, 2.03, 0.29, 0.325, 0.37, 0.17, -0.28), 1.25])
+  for (const side of [-1, 1])
+    body.push([hood, frost, M(side * 0.13, 2.09, 0.45, 0.081, 0.054, 0.03, 0, 0, side * 0.22)])
+
+  // Swing both flared sleeves from the shoulders. Long split fingers lead the reach.
+  const pose = (pitch) => {
+    const parts = [...body]
+    for (const side of [-1, 1]) {
+      const pivot = M(side * 0.44, 1.64, 0.04, 1, 1, 1, pitch, 0, side * 0.31)
+      const local = (...args) => pivot.clone().multiply(M(...args))
+      parts.push(
+        [new T.CylinderGeometry(0.145, 0.23, 0.65, 7), 0xb4d2ec, local(0, -0.29, 0)],
+        [new T.CylinderGeometry(0.076, 0.05, 0.29, 6), 0x94b6cf, local(0, -0.73, 0)],
+        [hood, frost, local(0, -0.91, 0, 0.14, 0.16, 0.082)],
+      )
+      for (let j = -1; j <= 1; j++) {
+        parts.push([new T.ConeGeometry(0.052, j ? 0.24 : 0.34, 4), frost, local(j * 0.091, -1.09, 0.027, 1, 1, 1, PI - 0.24, 0, -j * 0.21)])
+      }
+    }
+    return merge(parts, true)
+  }
+  const g = pose(-0.38)
+  g.morphAttributes.position = [pose(-1.71).attributes.position]
+  // Fade the train into the ground mist.
+  const { position, color } = g.attributes
+  for (let i = 0; i < cloth.index.count; i++) {
+    color.setW(i, 0.18 + 0.7 * clamp(position.getY(i)))
+  }
+  return g
+}
+
+// Start just outside Lucius's feet. The bright edge meets the fixed rim at impact.
+function warningGeometry() {
+  const disc = new T.CircleGeometry(1, 48).rotateX(-PI / 2)
+  const edge = new T.RingGeometry(0.94, 1, 48).rotateX(-PI / 2)
+  const rim = new T.RingGeometry(0.8, 1, 48).rotateX(-PI / 2)
+  const g = merge([
+    [disc, 0xf02118, M(0, 0.14, 0), 0.62],
+    [edge, 0xff9663, M(0, 0.15, 0), 0.95],
+    [rim, 0xff4233, M(0, 0.16, 0)],
+  ], true)
+  const start = g.attributes.position
+  const end = start.clone()
+  for (let i = 0; i < disc.index.count + edge.index.count; i++) {
+    const x = start.getX(i),
+      z = start.getZ(i)
+    start.setXYZ(i, x * 0.29, start.getY(i), z * 0.29)
+    end.setXYZ(i, x * 0.8, end.getY(i), z * 0.8)
+  }
+  g.morphAttributes.position = [end]
+  return g
+}
+
+// Wrap the cheeks back towards the ears, tapering below the headband to the chin.
+function maskedHead(head) {
+  // Each row runs from the bridge of the nose to one temple or jaw.
+  const rows = [
+    [[0, 0.49, 0.451], [0.07, 0.49, 0.444], [0.24, 0.49, 0.402], [0.32, 0.47, 0.245]],
+    [[0, 0.39, 0.463], [0.07, 0.39, 0.45], [0.24, 0.39, 0.397], [0.34, 0.379, 0.243]],
+    [[0, 0.245, 0.54], [0.07, 0.245, 0.448], [0.24, 0.245, 0.363], [0.35, 0.25, 0.177]],
+    [[0, 0.187, 0.45], [0.07, 0.187, 0.424], [0.226, 0.187, 0.348], [0.313, 0.17, 0.165]],
+    [[0, 0.093, 0.394], [0.07, 0.093, 0.382], [0.19, 0.093, 0.321], [0.26, 0.081, 0.202]],
+    [[0, -0.032, 0.234], [0.068, -0.032, 0.225], [0.133, -0.015, 0.208], [0.188, 0.016, 0.176]],
+  ]
+  const pos = []
+  for (let i = 1; i < rows.length; i++) {
+    for (let j = 1; j < rows[i].length; j++) {
+      const top = rows[i - 1],
+        bottom = rows[i]
+      pos.push(...top[j - 1], ...bottom[j - 1], ...top[j], ...top[j], ...bottom[j - 1], ...bottom[j])
+    }
+  }
+  const cheek = new T.BufferGeometry()
+  cheek.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  cheek.computeVertexNormals()
+  const facet = new T.DodecahedronGeometry()
+  const bone = new T.Color(0xfff1ce).multiplyScalar(3)
+  const parts = [
+    [head, null, M(0, 0, 0)],
+    [facet, 0x261619, M(0, 0.131, 0.423, 0.084, 0.033, 0.018, 0.42)],
+  ]
+  for (const side of [-1, 1]) {
+    parts.push([cheek, bone, M(0, 0, 0, side, 1, 1)])
+    parts.push([facet, 0x100d13, M(side * 0.151, 0.33, 0.429, 0.105, 0.069, 0.021, 0.13, side * 0.35, side * 0.14)])
+  }
+  return merge(parts)
+}
+
 // ---------- the scene ----------
 function build(s) {
   const scene = new T.Scene()
@@ -134,8 +261,16 @@ function build(s) {
     cyl = new T.CylinderGeometry(1, 1, 1, 8)
   for (const q of pits) {
     const big = q === chiefPit ? 1.25 : 1
-    parts.push([disc, 0x050404, M(q.x, 0.06, q.z, 1.7 * big, 0.04, 1.5 * big)])
-    parts.push([disc, 0x5a4a38, M(q.x, 0.03, q.z, 2.15 * big, 0.06, 1.95 * big)])
+    // A dark cut with an earthen lip, open towards the camera.
+    parts.push([disc, 0x050404, M(q.x, 0.06, q.z, 1.75 * big, 0.04, 1.55 * big)])
+    const rim = new T.RingGeometry(0.78, 1, 18, 2).rotateX(-PI / 2)
+    const edge = rim.attributes.position
+    for (let i = 0; i < edge.count; i++) {
+      const ridge = i >= 19 && i < 38
+      edge.setY(i, ridge ? 0.23 - edge.getZ(i) * 0.13 + 0.05 * sin((i % 19) * 4) : 0.055)
+    }
+    rim.computeVertexNormals()
+    parts.push([rim, 0x836044, M(q.x, 0, q.z, 2.15 * big, 1, 1.95 * big)])
     for (let i = 0; i < 5; i++) {
       const a = i * 1.3 + q.x
       parts.push([box, 0x6b5d4b, M(q.x + cos(a) * 2.3 * big, 0.12, q.z + sin(a) * 2.1 * big, 0.5, 0.25, 0.35, 0, a, 0)])
@@ -160,7 +295,8 @@ function build(s) {
   ]
   for (const [x, z] of lamps) {
     parts.push([cyl, 0x3b2a1c, M(x, 1.2, z, 0.07, 2.4, 0.07)])
-    parts.push([cyl, 0x7a5a2a, M(x, 2.45, z, 0.2, 0.12, 0.2)])
+    parts.push([cyl, 0x986134, M(x, 2.37, z, 0.28, 0.12, 0.28)])
+    oilLamp(parts, M(x, 2.43, z, 1.18, 1.18, 1.18))
   }
   // The Servian wall behind, with the Porta Esquilina arch (tufa blocks), across the road to the city.
   const gx = -27,
@@ -174,101 +310,67 @@ function build(s) {
   }
   parts.push([box, 0x8a8170, M(gx, 6.6, gz, 1.6, 1.6, 6.4, 0, wallA, 0)])
   for (const side of [-1, 1]) parts.push([box, 0x857c6c, M(gx + ux * side * 2.6, 3, gz + uz * side * 2.6, 1.7, 6, 1.2, 0, wallA, 0)])
+  // Fill the spandrels behind the projecting arch stones.
+  const gate = M(gx, 3.82, gz, 1, 1, 1, 0, wallA)
+  for (const side of [-1, 1]) {
+    parts.push([box, 0x857c6c, gate.clone().multiply(M(0, 1.69, side * 1.68, 1.56, 0.7, 0.92))])
+  }
+  for (let i = -4; i <= 4; i++) {
+    const a = i * PI / 9
+    parts.push([box, i % 2 ? 0x9d8f75 : 0xae9f84, gate.clone().multiply(M(0, 2.16 * cos(a), 2.16 * sin(a), 1.86, 0.54, 0.74, a))])
+  }
   const props = new T.Mesh(merge(parts), new T.MeshLambertMaterial({ vertexColors: true }))
   props.position.set(wx(0), 0, wz(0))
   scene.add(props)
   // Lamp flames and glows (one Points draw).
   const glowTex = glowTexture()
   const flamePos = []
-  for (const [x, z] of lamps) flamePos.push(wx(x), 2.65, wz(z))
+  for (const [x, z] of lamps) flamePos.push(wx(x + 0.44), 2.83, wz(z))
+  flamePos.push(0, 0, 0) // Reserved for the moving wick.
   const flames = new T.Points(
     new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(flamePos, 3)),
     new T.PointsMaterial({ map: glowTex, color: 0xffb060, size: 1.6, transparent: true, depthWrite: false, blending: T.AdditiveBlending }),
   )
+  flames.frustumCulled = false
+  flames.geometry.setDrawRange(0, lamps.length)
   scene.add(flames)
-  // Low fog: two drifting layers.
-  const fogTex = fogTexture()
-  const fogs = [0.35, 0.9].map((y, i) => {
-    const t = fogTex.clone()
-    t.needsUpdate = true
-    t.repeat.set(3 + i, 3 + i)
-    const m = new T.Mesh(
-      new T.PlaneGeometry(56, 56, 12, 12).rotateX(-PI / 2),
-      new T.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85 - i * 0.3, depthWrite: false, color: 0xaebbd6 }),
-    )
-    m.position.set(wx(0), y, wz(0))
-    m.renderOrder = 5
-    scene.add(m)
-    return m
-  })
-  // The shades: shrouded human figures, translucent and flickering. A hooded head with a dark
-  // hollow where the face should be, a shroud that falls in ragged folds to the ground, and two
-  // sleeved arms on a shoulder pivot that hang at rest and reach out during a grab's telegraph.
-  // Two meshes a shade (body, arms), sharing one material; about 1k triangles each.
-  const hem = new T.CylinderGeometry(0.3, 0.72, 1.5, 16, 3, true)
-  {
-    const p = hem.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = p.getY(i),
-        z = p.getZ(i),
-        a = Math.atan2(z, x),
-        low = clamp((0.75 - y) / 1.5) // 0 at the shoulders, 1 at the hem
-      const fold = 1 + 0.1 * low * sin(a * 7) + 0.05 * sin(a * 3 + 1)
-      p.setXYZ(i, x * fold, y - low * 0.14 * (0.5 + 0.5 * sin(a * 5 + 0.7)), z * fold)
-    }
+  // Mirrored UVs let the two heights drift across one another in the same draw.
+  const fogLayer = new T.PlaneGeometry(56, 56, 12, 12).rotateX(-PI / 2).toNonIndexed()
+  const fogGeo = merge([[fogLayer, 0xaebbd6, M(0, 0.35, 0), 0.85], [fogLayer, 0xaebbd6, M(0, 0.9, 0), 0.55]], true)
+  const uv = fogLayer.attributes.uv
+  const coords = new T.BufferAttribute(new Float32Array(4 * uv.count), 2)
+  for (let i = 0; i < uv.count; i++) {
+    coords.setXY(i, uv.getX(i) * 3, uv.getY(i) * 3)
+    coords.setXY(i + uv.count, -uv.getX(i) * 4, uv.getY(i) * 4)
   }
-  const body = [
-    [hem, 0xb9c8e2, M(0, 0.82, 0)],
-    [new T.SphereGeometry(0.4, 12, 8), 0xc8d6ec, M(0, 1.55, 0, 1, 0.55, 0.78)], // shoulders under the shroud
-    [new T.SphereGeometry(0.3, 12, 8), 0xd8e2f2, M(0, 1.93, -0.03, 1, 1.12, 1.08)], // the hood
-    [new T.ConeGeometry(0.16, 0.34, 8), 0xd8e2f2, M(0, 2.12, -0.2, 1, 1, 1, -0.9, 0, 0)], // its peak, falling back
-    [new T.CylinderGeometry(0.31, 0.38, 0.22, 12, 1, true), 0xc8d6ec, M(0, 1.72, 0)], // drape at the neck
-    [new T.SphereGeometry(0.2, 10, 6), 0x080b14, M(0, 1.9, 0.17, 1, 1.15, 0.55)], // the dark hollow of the face
-    [new T.SphereGeometry(0.035, 5, 4), 0x9fd0ff, M(-0.07, 1.94, 0.27)],
-    [new T.SphereGeometry(0.035, 5, 4), 0x9fd0ff, M(0.07, 1.94, 0.27)],
-  ]
-  // Arms from the shoulder pivot (origin) hanging down -y: a wide sleeve, a thin wrist, a pale hand.
-  const arm = (side) => [
-    [new T.CylinderGeometry(0.07, 0.15, 0.62, 7, 1, true), 0xc8d6ec, M(side * 0.36, -0.31, 0, 1, 1, 1, 0, 0, side * 0.12)],
-    [new T.CylinderGeometry(0.035, 0.05, 0.22, 6), 0xe4ecf8, M(side * 0.4, -0.7, 0)],
-    [new T.SphereGeometry(0.06, 6, 4), 0xeef4ff, M(side * 0.41, -0.84, 0.02, 0.9, 1.6, 0.6)],
-  ]
-  // One mesh a shade (the draw-call budget): the arms hang in the geometry and reach out in a
-  // morph target (influence = how far the grab has wound up).
-  const pose = (rx) => [...arm(-1), ...arm(1)].map(([g, c, m]) => [g, c, M(0, 1.62, 0.06, 1, 1, 1, rx, 0, 0).multiply(m)])
-  const shadeGeo = merge([...body, ...pose(-0.3)])
-  shadeGeo.morphAttributes.position = [merge([...body, ...pose(-1.55)]).attributes.position]
+  fogGeo.setAttribute('uv', coords)
+  const fog = new T.Mesh(fogGeo, new T.MeshBasicMaterial({ map: fogTexture(), transparent: true, depthWrite: false, vertexColors: true }))
+  fog.position.set(wx(0), 0, wz(0))
+  // Draw the mist before the warning so it cannot wash out the red.
+  fog.renderOrder = 3
+  scene.add(fog)
+  const shadeGeo = shadeGeometry()
   const shades = []
   for (let i = 0; i < L.onField; i++) {
-    const m = new T.Mesh(
-      shadeGeo,
-      new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }),
-    )
+    const m = new T.Mesh(shadeGeo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }))
+    // The terrain shader raises these small effects above their CPU bounds.
+    m.frustumCulled = false
     m.renderOrder = 6
+    m.rotation.order = 'YXZ'
     m.visible = false
     scene.add(m)
-    shades.push({ m, k: 0 })
+    shades.push({ m, k: 0, x: 0, z: 0, fade: -1 })
   }
-  // Grab telegraphs: a red ring plus a fill that grows (pooled).
+  const warning = warningGeometry()
   const teles = []
-  for (let i = 0; i < L.grab.most + 1; i++) {
-    const g = new T.Group()
-    const ring = new T.Mesh(
-      new T.RingGeometry(0.86, 1, 48).rotateX(-PI / 2),
-      new T.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.95, depthWrite: false }),
-    )
-    const fill = new T.Mesh(
-      new T.CircleGeometry(1, 40).rotateX(-PI / 2),
-      new T.MeshBasicMaterial({ color: 0xb3180f, transparent: true, opacity: 0.4, depthWrite: false }),
-    )
-    ring.position.y = 0.16
-    fill.position.y = 0.14
-    ring.renderOrder = fill.renderOrder = 4
-    g.add(ring, fill)
+  const warningMaterial = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })
+  for (let i = 0; i < L.grab.most; i++) {
+    const g = new T.Mesh(warning, warningMaterial)
+    g.frustumCulled = false
+    g.renderOrder = 4
     g.visible = false
     scene.add(g)
-    teles.push({ g, ring, fill, id: 0 })
+    teles.push(g)
   }
   // Rite effects: beans flying (instanced), a bronze clash ring, the words' glow, a banishing flash.
   const beans = new T.InstancedMesh(new T.SphereGeometry(0.06, 5, 4), new T.MeshBasicMaterial({ color: 0x0c0a08 }), 9)
@@ -279,13 +381,18 @@ function build(s) {
     new T.RingGeometry(0.9, 1, 40).rotateX(-PI / 2),
     new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }),
   )
+  clash.frustumCulled = false
   clash.renderOrder = 7
+  clash.visible = false
   scene.add(clash)
   const flash = new T.Mesh(
     new T.CylinderGeometry(0.8, 1.1, 5, 16, 1, true),
     new T.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }),
   )
+  flash.frustumCulled = false
   flash.renderOrder = 8
+  flash.visible = false
+  flash.material.forceSinglePass = true
   scene.add(flash)
   // Lucius and the chief.
   const hero = person('hero', s.gear.includes('cloak'), s.kit)
@@ -293,28 +400,24 @@ function build(s) {
   scene.add(hero.g)
   const chief = person('clodian', true, { weapon: 'pugio', armour: 'hide' }, true)
   chief.g.traverse((m) => (m.frustumCulled = false))
-  // The mask: a pale face with dark eye holes, and a clay lamp in his off hand.
-  const mask = new T.Mesh(
-    merge([
-      [new T.SphereGeometry(0.17, 10, 8), 0xe8e0cc, M(0, 0, 0.06, 1.25, 1.4, 0.7)],
-      [new T.SphereGeometry(0.035, 5, 4), 0x0a0806, M(-0.06, 0.04, 0.155)],
-      [new T.SphereGeometry(0.035, 5, 4), 0x0a0806, M(0.06, 0.04, 0.155)],
-    ]),
-    new T.MeshBasicMaterial({ vertexColors: true }),
-  )
-  ;(chief.head || chief.body).add(mask)
-  mask.position.set(0, chief.head ? 0.02 : 1.62, chief.head ? 0.08 : 0.12)
-  const clayLamp = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), new T.MeshBasicMaterial({ color: 0xffc060 }))
-  clayLamp.position.set(0.48, 1.05, 0.28)
-  const halo = new T.Points(
-    new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([0, 0, 0], 3)),
-    new T.PointsMaterial({ map: glowTexture(), color: 0xffa040, size: 2.2, transparent: true, depthWrite: false, blending: T.AdditiveBlending }),
-  )
-  clayLamp.add(halo)
-  chief.g.add(clayLamp)
+  chief.head.geometry = maskedHead(chief.head.geometry)
+  // The bent left forearm supports the lamp. Its wick supplies the fifth glow point.
+  const hand = chief.joints[2]
+  const held = [[hand.geometry, null, M(0, 0, 0)]]
+  const base = M(0.055, -0.31, 0.13, 0.85, 0.85, 0.85, PI / 2)
+  base.multiply(new T.Matrix4().makeRotationY(-0.52))
+  oilLamp(held, base)
+  hand.geometry = merge(held)
+  holdLamp(chief)
+  const wick = new T.Vector3(0.37, 0.34, 0).applyMatrix4(base)
   chief.g.visible = false
   scene.add(chief.g)
-  return { scene, camera, lamp, carried, flames, fogs, shades, teles, beans, clash, flash, hero, chief, mask, clayLamp }
+  return { scene, camera, lamp, carried, flames, fog, shades, teles, beans, clash, flash, hero, chief, wick }
+}
+
+function holdLamp(chief) {
+  chief.limbs[2].rotation.set(-0.45, 0, 0)
+  chief.joints[2].rotation.x = 0.45 - PI / 2
 }
 
 // ---------- the stage ----------
@@ -380,8 +483,7 @@ export function lemuresStage(c) {
   const stats = { frames: [] }
   const desk = () => matchMedia(deskQuery).matches
   const now = () => clock + (paused || !active ? 0 : min(100, performance.now() - realAt))
-  const fx = { beans: -9, clash: -9, flash: -9, flashAt: null, shake: -9, hurt: -9 }
-  const fading = [] // banished shades rising away: { m, x, z, at }
+  const fx = { beans: -1000, clash: -1000, flash: -1000, flashAt: null, shake: -1000, hurt: -9 }
   let engaged = false,
     stick = null,
     keys = new Set(),
@@ -539,7 +641,7 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     f.on('banish', (m) => {
       const sh = built.shades.find((x) => x.k === m.k)
       if (sh) {
-        fading.push({ m: sh.m, x: sh.x, z: sh.z, at: now() })
+        sh.fade = now()
         sh.k = 0
       }
       fx.flash = now()
@@ -643,9 +745,10 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     me.yaw = PI
     engaged = false
     result = null
-    fading.length = 0
+    fx.beans = fx.clash = fx.flash = fx.shake = -1000
     for (const sh of built.shades) {
       sh.k = 0
+      sh.fade = -1
       sh.m.visible = false
     }
     built.chief.g.visible = false
@@ -965,10 +1068,32 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     B.hero.g.rotation.y += turn * min(1, dt * 12)
     animate(B.hero, time, dt, true, false, engaged)
     // Shades (map model shades onto the three meshes).
-    const live = st.shades.filter((x) => !x.gone && t >= x.from)
-    for (const sh of B.shades) if (sh.k && !live.some((x) => x.k === sh.k)) sh.k = 0
-    for (const x of live) {
-      let sh = B.shades.find((q) => q.k === x.k) || B.shades.find((q) => !q.k && !fading.some((f) => f.m === q.m))
+    for (let i = 0; i < B.shades.length; i++) {
+      const sh = B.shades[i]
+      if (sh.fade < 0) continue
+      const u = (t - sh.fade) / 1200
+      if (u >= 1) {
+        sh.m.visible = false
+        sh.fade = -1
+        continue
+      }
+      sh.m.position.set(wx(sh.x), 0.15 + u * 3.5, wz(sh.z))
+      sh.m.material.opacity = 0.6 * (1 - u)
+      sh.m.material.color.setRGB(1, 1, 1)
+      sh.m.scale.setScalar(1 + u * 0.6)
+    }
+    for (let i = 0; i < st.shades.length; i++) {
+      const x = st.shades[i]
+      if (x.gone || t < x.from) continue
+      let sh = null
+      for (let j = 0; j < B.shades.length; j++) {
+        const q = B.shades[j]
+        if (q.k === x.k) {
+          sh = q
+          break
+        }
+        if (!sh && !q.k && q.fade < 0) sh = q
+      }
       if (!sh) continue
       sh.k = x.k
       sh.x = x.x
@@ -983,37 +1108,19 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       m.scale.set(1 + wind * 0.25, 1 + wind * 0.15, 1 + wind * 0.25)
       // Arms hang a little forward at rest, stirring; during the telegraph they rise and reach.
       m.morphTargetInfluences[0] = clamp(0.05 + 0.05 * sin(time * 1.7 + x.k) + wind * 0.95)
-      m.material.opacity = (0.32 + 0.18 * sin(time * 9 + x.k * 3) * sin(time * 2.3 + x.k)) * (0.4 + 0.6 * rise) + wind * 0.3
+      m.material.opacity = (0.61 + 0.1 * sin(time * 9 + x.k * 3) * sin(time * 2.3 + x.k)) * (0.4 + 0.6 * rise) + wind * 0.22
       m.material.color.setRGB(1, 1 - wind * 0.45, 1 - wind * 0.55)
     }
-    for (let i = fading.length - 1; i >= 0; i--) {
-      const f = fading[i],
-        u = (t - f.at) / 1200
-      if (u >= 1) {
-        f.m.visible = false
-        fading.splice(i, 1)
-        continue
-      }
-      f.m.visible = true
-      f.m.position.set(wx(f.x), 0.15 + u * 3.5, wz(f.z))
-      f.m.material.opacity = 0.6 * (1 - u)
-      f.m.material.color.setRGB(1, 1, 1)
-      f.m.scale.setScalar(1 + u * 0.6)
+    for (let i = 0; i < B.teles.length; i++) {
+      const g = B.teles[i],
+        x = st.teles[i]
+      g.visible = !!x
+      if (!x) continue
+      g.position.set(wx(x.x), 0, wz(x.z))
+      g.scale.set(x.r, 1, x.r)
+      g.morphTargetInfluences[0] = clamp(1 - (x.at - t) / x.ms)
+      g.material.opacity = 0.95 + 0.05 * sin(time * 12)
     }
-    // Telegraphs.
-    for (const tg of B.teles) tg.id = st.teles.some((x) => x.id === tg.id) ? tg.id : 0
-    for (const x of st.teles) {
-      const tg = B.teles.find((q) => q.id === x.id) || B.teles.find((q) => !q.id)
-      if (!tg) continue
-      tg.id = x.id
-      const u = clamp(1 - (x.at - t) / x.ms)
-      tg.g.visible = true
-      tg.g.position.set(wx(x.x), 0, wz(x.z))
-      tg.ring.scale.setScalar(x.r)
-      tg.fill.scale.setScalar(max(0.01, x.r * u))
-      tg.ring.material.opacity = 0.65 + 0.35 * sin(time * 12)
-    }
-    for (const tg of B.teles) if (!tg.id) tg.g.visible = false
     // The chief.
     const c = st.chief
     if (c && t >= c.from - 1200) {
@@ -1026,22 +1133,30 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
         B.chief.g.rotation.x = min(PI / 2.2, (B.chief.g.rotation.x || 0) + dt * 3)
       } else B.chief.g.rotation.x = 0
       B.carried.intensity = 14 + 3 * sin(time * 13)
-      B.carried.position.set(wx(c.x) + 0.4, elevation(wx(c.x), wz(c.z)) + 1.4, wz(c.z))
+      holdLamp(B.chief)
+      const hand = B.chief.joints[2]
+      hand.updateWorldMatrix(true, false)
+      const light = B.carried.position.copy(B.wick).applyMatrix4(hand.matrixWorld)
+      const points = B.flames.geometry.attributes.position
+      points.setXYZ(points.count - 1, light.x, light.y - elevation(light.x, light.z), light.z)
+      points.needsUpdate = true
+      B.flames.geometry.setDrawRange(0, points.count)
     } else {
       B.chief.g.visible = false
       B.carried.intensity = 0
+      B.flames.geometry.setDrawRange(0, B.flames.geometry.attributes.position.count - 1)
     }
     // Rite effects.
     const ub = (t - fx.beans) / 600
     B.beans.count = ub < 1 ? 9 : 0
     if (ub < 1) {
-      const fwdX = sin(me.yaw),
-        fwdZ = cos(me.yaw)
+      const fwdX = sin(B.hero.g.rotation.y),
+        fwdZ = cos(B.hero.g.rotation.y)
       for (let i = 0; i < 9; i++) {
         const spread = (i - 4) * 0.18,
           d = ub * (2.4 + (i % 3) * 0.5)
-        const x = me.x - fwdZ * spread * ub * 2 + fwdX * d,
-          z = me.z + fwdX * spread * ub * 2 + fwdZ * d
+        const x = me.x - fwdZ * spread * ub * 2 - fwdX * d,
+          z = me.z + fwdX * spread * ub * 2 - fwdZ * d
         node.position.set(wx(x), 1.3 + 2.2 * ub * (1 - ub) * 2 - ub * 1.2, wz(z))
         node.updateMatrix()
         B.beans.setMatrixAt(i, node.matrix)
@@ -1049,15 +1164,16 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
       B.beans.instanceMatrix.needsUpdate = true
     }
     const uc = (t - fx.clash) / 450
+    B.clash.visible = uc < 1
     B.clash.material.opacity = uc < 1 ? 0.9 * (1 - uc) : 0
     B.clash.position.set(wx(me.x), 0.25 + uc, wz(me.z))
     B.clash.scale.setScalar(0.4 + clamp(uc) * 3)
     const uf = (t - fx.flash) / 900
+    B.flash.visible = uf < 1
     B.flash.material.opacity = uf < 1 ? 0.55 * (1 - uf) : 0
     if (fx.flashAt) B.flash.position.set(wx(fx.flashAt.x), 2.4, wz(fx.flashAt.z))
     // Fog drift, lamp flicker.
-    B.fogs[0].material.map.offset.set(time * 0.012, time * 0.006)
-    B.fogs[1].material.map.offset.set(-time * 0.009, time * 0.011)
+    B.fog.material.map.offset.set(time * 0.012, time * 0.008)
     B.lamp.intensity = 28 + 4 * sin(time * 11) + 2 * sin(time * 17)
     // Camera: behind and above Lucius, looking north towards the chief's pit; a shake on a grab.
     const portrait = innerHeight > innerWidth
@@ -1180,3 +1296,6 @@ body.lemures.flash #lemures .lm-pad{background:radial-gradient(ellipse at center
     resetFrames: () => (stats.frames.length = 0),
   }
 }
+
+// Test hook (tests/m1-models.js): the night stage, built without starting a fight.
+export { build as buildLemuresScene }

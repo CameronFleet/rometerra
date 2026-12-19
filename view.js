@@ -14,6 +14,34 @@ import { sites, turf, walkable, shops } from './world.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { trafficView } from './traffic-view.js'
+// The taberna jambs leave a four-metre bay. Dark backing shows in the board joints.
+function shutterGeometry() {
+  const pos = [],
+    colors = [],
+    cube = new T.BoxGeometry().toNonIndexed().attributes.position
+  function board(x, y, z, w, h, d, tint) {
+    const c = new T.Color(tint)
+    for (let i = 0; i < cube.count; i++) {
+      pos.push(x + w * cube.getX(i), y + h * cube.getY(i), z + d * cube.getZ(i))
+      colors.push(c.r, c.g, c.b)
+    }
+  }
+  board(0, 2.26, 0, 4, 4.52, 0.1, 0x351f17)
+  const oak = [0x996039, 0xb07b4d, 0x865032, 0x9f6942, 0xb07b4d]
+  for (let i = 0; i < 5; i++) board(-1.72 + i * 0.56, 2.26, 0.1, 0.51, 4.32, 0.14, oak[i])
+  board(0, 0.12, 0.09, 4, 0.24, 0.32, 0xc09a72)
+  board(0, 4.38, 0.09, 4, 0.25, 0.32, 0x603521)
+  // A narrower hinged leaf beside the removable planks.
+  for (let i = 0; i < 3; i++) board(1 + i * 0.4, 2.24, 0.13, 0.36, 4.06, 0.16, i === 1 ? 0x824630 : 0x753c26)
+  for (const y of [0.78, 3.63]) board(1.4, y, 0.23, 1.18, 0.2, 0.09, 0x482c1d)
+  board(1.04, 1.83, 0.25, 0.17, 0.26, 0.12, 0xc18b44)
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  g.computeVertexNormals()
+  return g
+}
+
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -41,26 +69,26 @@ export function createView(canvas, state) {
   const roadway = pave(scene, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(scene, { phone })
   globalThis.__traffic = flow
-  // M1 city mood: shutters across the doors of the shops that have closed (one
-  // instanced board each, one draw call), thinner crowds and traffic.
-  const shutters = new T.InstancedMesh(new T.BoxGeometry(2.3, 2.5, 0.16), new T.MeshLambertMaterial({ color: 0x6b4a2c }), shops.length)
+  // One instance per closed shop. The terrain shader lifts it with the facade.
+  const shutters = new T.InstancedMesh(shutterGeometry(), new T.MeshLambertMaterial({ vertexColors: true }), shops.length)
   shutters.count = 0
   shutters.visible = false
   shutters.frustumCulled = false
   scene.add(shutters)
+  const shutterMatrix = new T.Matrix4()
   let moodId = 'normal'
   function mood(m) {
     if (m.id === moodId) return
     moodId = m.id
     life.density = m.crowd
     flow.sim.density = m.traffic
-    const M = new T.Matrix4()
     let n = 0
-    shops.forEach((q, i) => {
-      if (!q.item || stallOpen(m, i)) return
-      M.makeTranslation(q.x, elevation(q.x, q.z) + 1.25, q.z + q.d / 2)
-      shutters.setMatrixAt(n++, M)
-    })
+    for (let i = 0; i < shops.length; i++) {
+      const q = shops[i]
+      if (!q.item || stallOpen(m, i)) continue
+      shutterMatrix.makeTranslation(q.x, 0, q.z + q.d / 2)
+      shutters.setMatrixAt(n++, shutterMatrix)
+    }
     shutters.count = n
     shutters.visible = n > 0
     shutters.instanceMatrix.needsUpdate = true
