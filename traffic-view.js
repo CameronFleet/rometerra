@@ -5,17 +5,25 @@
 // 40 m they hold one pose and lose their contact shadow; past the fog they
 // are not drawn at all.
 import * as T from 'three'
-import { beastPose, hoofPose, soleHeight, walkPose, wheelAngle, wheelHeight } from './animation.js'
+import { beastPose, hoofPose, soleHeight, walkPose, wheelAngle, wheelHeight, dogPose, tailWag } from './animation.js'
 import { kit } from './art.js'
 import { elevation } from './geography.js'
 import { lift } from './viae.js'
 import { traffic, network, CAPS, trafficHour } from './traffic.js'
 import { walkable } from './world.js'
 import { arena } from './boss-data.js'
+// Easter egg: Bernese mountain dogs roaming and pulling milk carts.
+import { bernerPoses, bernerTail, tailMount, milkCart, cartLayout } from './berner-model.js'
+import { roamers, avoidList } from './berners.js'
+import { sites, shopAt } from './world.js'
+import { places } from './registry.js'
+import './quests/index.js' // registers the Hearth places the dogs keep clear of
 
 const { box, rock, cyl, vase, batch, person, rigid, colours } = kit
 const { stone, ivory, trim, shadow, brick, wood, dark, wine, gold } = colours
 const pi = Math.PI
+// The Berners are drawn a little larger than life so they read on a phone.
+const BIG = 1.12
 
 // Merge a posed person into one geometry in its own space.
 function bake(g) {
@@ -284,9 +292,20 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
     }),
     W * 2,
   )
+  // Berners: one pool per baked pose, shared by the roaming dogs and the cart dogs.
+  const pack = roamers({ open: (x, z) => walkable(Math.round(x), Math.round(z)) && !shopAt({ x, z }) && !quiet(x, z), avoid: avoidList(sites, places) })
+  const dogCap = pack.dogs.length + W
+  const dog = bernerPoses()
+  dog.walk.forEach((g, i) => pool('dog:walk' + i, g, dogCap))
+  dog.sniff.forEach((g, i) => pool('dog:sniff' + i, g, pack.dogs.length))
+  pool('dog:stand', dog.stand, dogCap)
+  pool('dog:sit', dog.sit, pack.dogs.length)
+  pool('dog:far', dog.far, dogCap)
+  pool('dog:tail', bernerTail(), dogCap)
+  pool('milkcart', milkCart(), W)
   const shade = new T.MeshBasicMaterial({ map: kit.shade, transparent: true, depthWrite: false })
   const flat = new T.PlaneGeometry(1, 1).rotateX(-pi / 2)
-  pool('shadow', flat, footCap + W * 3, shade)
+  pool('shadow', flat, footCap + W * 3 + pack.dogs.length, shade)
 
   const M = new T.Matrix4(),
     L = new T.Matrix4(),
@@ -312,6 +331,12 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
     if (roll) L.multiply(R.makeRotationX(roll))
     if (scale !== 1) L.scale(s.setScalar(scale))
     put(key, L.premultiply(M))
+  }
+  // The dog's tail at its mount, wagging about Y and lifted about X.
+  function tail(mount, wag) {
+    L.makeRotationY(wag).multiply(R.makeRotationX(mount.lift || 0))
+    L.setPosition(mount.x, mount.y, mount.z)
+    put('dog:tail', L.premultiply(M))
   }
   function wheels(key, x, z, roll, radius, sides) {
     const angle = wheelAngle(roll, radius)
@@ -367,7 +392,7 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
         continue
       }
       if (intercept(a.x, a.z, a.w)) continue
-      base(a, 0.067)
+      base(a, 0.067, a.kind === 'bernercart' ? BIG : 1)
       const step = beastPose(a.phase, near, a.kind === 'oxcart')
       const pace = walkPose(a.phase, near, 1, 3.4)
       if (a.kind === 'oxcart') {
@@ -387,12 +412,46 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
         wheels('small', 0.56, 0.4, a.roll, 0.32, 10)
         part(keys.porter[0][pace], 0, 0, -1.0)
         if (near) shadowAt(a.x, a.z, 1.8, 2.8, a.yaw)
+      } else if (a.kind === 'bernercart') {
+        // The dog leads; the cart, harness and milk are one rigid piece behind it.
+        const z0 = a.len / 2 / BIG - cartLayout.nose
+        const dist = (a.roll * 0.55) / BIG
+        part(near ? 'dog:walk' + dogPose(dist, true) : 'dog:far', 0, 0, z0)
+        if (near) {
+          const m = tailMount.walk
+          L.makeRotationY(tailWag(t + a.seq, 'walk')).multiply(R.makeRotationX(m.lift || 0))
+          L.setPosition(m.x, m.y, m.z + z0)
+          put('dog:tail', L.premultiply(M))
+        }
+        part('milkcart', 0, 0, z0)
+        wheels('small', cartLayout.wheelX, z0 + cartLayout.wheelZ, dist / 0.55, 0.32, 10)
+        if (near) shadowAt(a.x, a.z, 1.6, a.len + 0.4, a.yaw)
       } else if (a.kind === 'litter') {
         part('litter', 0, 0.23, 0)
         part(keys.bearer[0][pace], 0, 0, 1.43)
         part(keys.bearer[0][pace], 0, 0, -1.43)
         if (near) shadowAt(a.x, a.z, 2.2, 3.6, a.yaw)
       }
+    }
+    // The roaming Berners, thinned with the traffic when the city is in flight.
+    pack.density = sim.density
+    pack.step(dt, p)
+    for (const d of pack.dogs) {
+      if (!pack.out(d)) continue
+      const dd = Math.hypot(d.x - p.x, d.z - p.z)
+      if (dd > 72 || intercept(d.x, d.z, 0.8)) continue
+      q.setFromAxisAngle(up, d.yaw)
+      v.set(d.x, elevation(d.x, d.z) + lift(d.x, d.z) + 0.067, d.z)
+      s.setScalar(BIG * (0.96 + d.variant * 0.04))
+      M.compose(v, q, s)
+      if (dd >= 40) {
+        put('dog:far', M)
+        continue
+      }
+      const pose = d.state === 'walk' ? 'walk' : d.state
+      put(pose === 'walk' ? 'dog:walk' + dogPose(d.walked / BIG, true) : pose === 'sniff' ? 'dog:sniff' + (Math.floor(t * 3.2 + d.i) & 1) : 'dog:' + pose, M)
+      tail(tailMount[pose], tailWag(t + d.i, d.happy > 0 ? 'happy' : pose))
+      shadowAt(d.x, d.z, 1, 1.7, d.yaw)
     }
     for (const P of pools.values()) {
       P.m.count = P.n
@@ -412,5 +471,11 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
     }
   }
   const stats = () => ({ ...sim.stats(), hour: +hour.toFixed(2), draws: [...pools.values()].filter((P) => P.n).length })
-  return { update, sim, stats }
+  // Test probe: Berner instances drawn last frame.
+  const berners = () => {
+    let dogs = 0
+    for (const [k, P] of pools) if (k.startsWith('dog:') && k !== 'dog:tail') dogs += P.n
+    return { dogs, carts: pools.get('milkcart').n, tails: pools.get('dog:tail').n }
+  }
+  return { update, sim, stats, pack, berners }
 }

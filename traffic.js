@@ -4,6 +4,7 @@
 // Pure logic, no three.js: art.js draws it (traffic-view.js), the tests run it.
 import { viae } from './viae.js'
 import { walkable } from './world.js'
+import { bernerQuota } from './berners.js'
 
 export const KINDS = {
   citizen: { foot: 1, speed: [1.05, 1.5], len: 0.7, w: 0.7 },
@@ -17,9 +18,12 @@ export const KINDS = {
   handcart: { foot: 0, speed: [1, 1.3], len: 2.3, w: 1.1 },
   mulecart: { foot: 0, speed: [1.3, 1.7], len: 4.8, w: 1.7, heavy: 1 },
   oxcart: { foot: 0, speed: [0.75, 0.95], len: 5.8, w: 1.9, heavy: 1 }, // plaustrum, solid wheels
+  // Easter egg: a Bernese mountain dog pulling a milk cart. Never in the hourly
+  // mix; fill() keeps bernerQuota() of them about in town (berners.js).
+  bernercart: { foot: 0, speed: [0.95, 1.25], len: 3, w: 1.1 }, // drawn 1.12x (traffic-view.js)
 }
 export const FOOT = ['citizen', 'amphora', 'porter', 'soldier', 'vendor', 'toga', 'woman']
-export const WHEELED = ['litter', 'handcart', 'mulecart', 'oxcart']
+export const WHEELED = ['litter', 'handcart', 'mulecart', 'oxcart', 'bernercart']
 
 // Hours in Rome. The Lex Julia Municipalis (c. 45 BC, so a law still to come
 // in January 49 BC) kept wagons off the city streets from sunrise to the
@@ -324,8 +328,12 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     return near
   }
   function fill(p, hour, near, budget) {
-    const counts = { foot: 0, wheeled: 0 }
-    for (const a of agents) counts[a.foot ? 'foot' : 'wheeled']++
+    const counts = { foot: 0, wheeled: 0, berner: 0 }
+    for (const a of agents) {
+      counts[a.foot ? 'foot' : 'wheeled']++
+      if (a.kind === 'bernercart') counts.berner++
+    }
+    const berners = bernerQuota(mood, want.wheeled)
     const spots = near.spots
     if (!spots.length) return
     for (const use of ['foot', 'wheeled']) {
@@ -342,8 +350,10 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
         const m = mix(hour, r.urban)
         let kind = use === 'foot' ? pickWeighted(m.foot, rand) : pickWeighted(m.wheeled, rand)
         if (r.type === 'narrow' && KINDS[kind].w > 1.2) kind = 'handcart'
+        if (use === 'wheeled' && r.urban && counts.berner < berners) kind = 'bernercart'
         if (spawn(kind, r, idx)) {
           counts[use]++
+          if (kind === 'bernercart') counts.berner++
           budget--
         }
       }
@@ -360,6 +370,10 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
       // Thin out: anyone well beyond the fog, then the surplus furthest away.
       for (let i = agents.length - 1; i >= 0; i--)
         if (Math.hypot(agents[i].x - p.x, agents[i].z - p.z) > radius + 14) remove(i)
+      // Milk carts over the quota (the city went quiet) go home first.
+      const carts = agents.filter((a) => a.kind === 'bernercart')
+      for (let i = bernerQuota(mood, want.wheeled); i < carts.length; i++)
+        if (thin || Math.hypot(carts[i].x - p.x, carts[i].z - p.z) > radius * 0.55) remove(agents.indexOf(carts[i]))
       for (const use of ['foot', 'wheeled']) {
         const mine = agents.filter((a) => a.foot === (use === 'foot'))
         let extra = mine.length - want[use]
