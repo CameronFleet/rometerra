@@ -288,3 +288,86 @@ export const quests = [
     page: T.openDoor.commentarii,
   },
 ]
+
+// ==== M2-W6: The Doors of Saturn (1.7) ============================================================
+// Minimal wiring so the set piece plays from a dev/test entry (?doors=1, tests/m2-doors.js). Words from
+// quests/text-ink2.js `doors`; the vaults and staging in aerarium.js / aerarium-view.js; the two games
+// are registry ids 'hide' and 'inventory' (W5's ink2-games.js, or the fallbacks in doors-games.js).
+// W7 owns the series wiring: replace `open: [DOORS_DEV]` with quests ['auction', 'muster-line'] (1.6 and
+// The Muster Line; the skill gates are already docs/PROGRESSION.md "Numbers for M2" §4) and drop DOORS_DEV.
+import { text as T2, cast as cast2 } from './text-ink2.js'
+import { PLACE as AERARIUM } from '../aerarium.js'
+export const DOORS_DEV = 'doors-dev'
+const D = T2.doors
+registerPlace(AERARIUM.id, { name: AERARIUM.name, x: AERARIUM.x, z: AERARIUM.z, radius: 1.5 })
+registerPaper('centurion-tally', {
+  name: T2.papers.centurionTally.title,
+  kind: 'Tablet · ' + T2.papers.centurionTally.from,
+  date: day(4, 3),
+  text: [T2.papers.centurionTally.date, ...T2.papers.centurionTally.text].join('\n'),
+  note: T2.papers.centurionTally.note,
+})
+// [castKey, line] with M2's cast → [display name, line] (the names the speech panel and aerarium.js read).
+const short2 = { metellus: 'Metellus', centurion: 'Herennius', aquila: 'Aquila' }
+export const lines2 = (list) =>
+  list.map(([k, line]) => [k === 'lucius' ? 'Lucius' : k === 'narrator' ? W.narrator : short2[k] || cap(cast2[k]?.name || cast[k]?.name || k), line])
+// The two games' data: W5's games and the fallbacks read the same shapes (docs/QUESTS.md).
+export const doorsUnsafe = D.hiding.filter((h) => !h.safe).map((h) => h.id)
+export const doorsHide = { places: D.hiding, help: D.steps.hideHelp }
+const m1Ledger = (id) => T.openDoor.count.lines.find((l) => l.id === id)?.ledger
+export const doorsCount = {
+  lines: D.count.lines,
+  totals: D.count.totals,
+  tally: D.count.tally,
+  barks: D.count.barks,
+  help: D.steps.countHelp,
+  wrong: D.steps.countWrong[0][1],
+  ledger: { gold3: m1Ledger('gold'), sacks3: m1Ledger('sacks') }, // the third bay: what the ledger says
+}
+const H = D.hints
+const vault = { at: AERARIUM.id }
+quests.push({
+  id: 'doors',
+  series: 'ink',
+  tier: 'Centurio',
+  name: D.title,
+  date: day(4, 3),
+  requires: { quests: ['open-door'], skills: { Brawling: 20, Scribing: 28, Streetwise: 25 }, open: [DOORS_DEV] },
+  steps: [
+    { id: 'card', type: 'card', date: day(4, 3), ...card(D.card) },
+    // Cutscenes (Cameron's playtest): the summons at the treasury door, the standoff, the breach (aerarium-view.js).
+    { id: 'summons', type: 'talk', ...vault, hint: H.summons, lines: lines2(D.steps.summons) },
+    // Phase 1: the standoff heard through the doors; the ledger hidden.
+    { id: 'standoff', type: 'scene', ...vault, hint: H.standoff, lines: lines2(D.steps.standoff) },
+    { id: 'hide', type: 'minigame', game: 'hide', ...vault, skill: 'Streetwise', hint: H.hide, data: doorsHide, keep: 'place', xp: { Streetwise: 1000 }, lose: D.steps.hideHelp },
+    { id: 'keys', type: 'scene', ...vault, hint: H.doors, lines: lines2(D.steps.keys) },
+    { id: 'threat', type: 'scene', ...vault, hint: H.doors, lines: lines2(D.steps.threat) },
+    { id: 'breach', type: 'scene', ...vault, hint: H.doors, lines: lines2(D.steps.breach) },
+    // Phase 2: soldiers in; Lucius calls the count to the centurion's scribe.
+    { id: 'inventory', type: 'talk', ...vault, hint: H.count, lines: lines2(D.steps.inventory) },
+    { id: 'told', type: 'scene', ...vault, hint: H.count, when: { flag: 'tribunes', in: ['told'] }, lines: lines2(D.consequences.tribunes.told) },
+    { id: 'silent', type: 'scene', ...vault, hint: H.count, when: { flag: 'tribunes', in: ['silent'] }, lines: lines2(D.consequences.tribunes.silent) },
+    { id: 'count', type: 'minigame', game: 'inventory', ...vault, skill: 'Scribing', hint: H.count, data: doorsCount, xp: { Scribing: 1000 }, lose: lines2(D.steps.countWrong) },
+    { id: 'search', type: 'scene', ...vault, hint: H.count, when: { step: 'hide', not: doorsUnsafe }, lines: lines2(D.steps.search) },
+    { id: 'found', type: 'scene', ...vault, hint: H.count, when: { step: 'hide', in: doorsUnsafe }, lines: lines2(D.steps.found) },
+    // A fight (Cameron's playtest: more action): the man with the sack, turn by turn (aerarium-view.js boss).
+    { id: 'thief', type: 'scene', ...vault, hint: D.fight.title, lines: lines2(D.steps.thief) },
+    { id: 'fight', type: 'boss', boss: 'vault-thief', ...vault, hint: D.fight.title, xp: { Brawling: 200 } },
+    // Phase 3: the drain, the missing clerk and the choice.
+    { id: 'drain', type: 'scene', ...vault, hint: H.drain, lines: lines2(D.steps.drain) },
+    { id: 'missed', type: 'talk', ...vault, hint: H.choice, lines: lines2(D.steps.missed) },
+    {
+      id: 'aquila',
+      type: 'choose',
+      ...vault,
+      hint: H.choice,
+      prompt: D.choice.prompt,
+      options: D.choice.options.map((o) => ({ id: o.id, label: o.label, flags: o.flag, rep: o.rep, reply: lines2([...o.reply, ['narrator', o.after]]) })),
+    },
+    { id: 'history', type: 'card', kind: 'page', ...vault, title: 'History', text: D.history },
+  ],
+  rewards: { xp: { Scribing: 6000, Streetwise: 4000, Oratory: 2000 }, gold: 350, papers: ['centurion-tally'] },
+  milestone: day(4, 3),
+  close: D.close,
+  page: D.commentarii,
+})

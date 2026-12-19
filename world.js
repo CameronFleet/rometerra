@@ -296,6 +296,10 @@ for (const [id, name, x, z, job] of [
   ['levy-gate', 'A soldier at the gate', -78, -139, 'Posted at the Porta Fontinalis'],
   ['looter', 'A furtive man', 112, -88, 'Subura'],
   ['knot', 'A man in the crowd', -3, 5, 'Frightened citizen'],
+  // M2 (W6): Caesar's soldier posted in the Forum, drawn only in the 'arrival' mood (ink-view.js).
+  ['picket', 'A soldier from Brundisium', 24, 4, 'Posted in the Forum'],
+  // M2 (W6, Cameron 20:59): Caesar himself, holding court by the treasury with his lictors (arrival mood only).
+  ['caesar', 'Gaius Julius Caesar', -34, -2, 'Proconsul · by the treasury'],
 ])
   site(id, name, x / 5, z / 5, 'talk', job)
 // Fictional neighbours. Their testimony puts the historical figures at a distance.

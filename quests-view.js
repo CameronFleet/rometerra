@@ -248,7 +248,8 @@ export function questsStage(s, view, deps) {
       onEnd(status) {
         halt?.()
         halt = null
-        if (status === 'won') next(id, { status })
+        // M2 (W6): a registered game's result(st).flags reach the engine (a step's `keep`).
+        if (status === 'won') next(id, { status, flags: ext?.result?.(st)?.flags })
         else lost(id, step, name)
       },
     })))

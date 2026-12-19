@@ -1,0 +1,301 @@
+// M2 (W6) playtest, Playwright WebKit: The Doors of Saturn (1.7) played through from a save at the end of
+// M1 with the 1.7 gates met (tests/m2-doors-fixture.js), at iPhone size (393x659 @2, touch) and on the
+// desktop (1280x800). Checks the arrival mood in the street, the Aerarium interior (entered at the temple),
+// the staged beats (Metellus at the door, the voice outside, the doors forced, the count, the drain), both
+// hiding branches (iPhone: a safe place, the search; desktop: an unsafe one, the find), both choices, the
+// rewards, the mood restored. Then perf in the vaults at iPhone size (median/p95 frame JS ms, draw calls).
+//   node tests/m2-doors.js            OUT=folder for screenshots (default .playtest/m2-doors)
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { saveKey } from '../game.js'
+import { quests as registry } from '../quests/index.js'
+import { text } from '../quests/text-ink2.js'
+import { day } from '../calendar.js'
+import { boot, harness, wait, frameTimer, measure } from './m1-helpers.js'
+import { doorsSave } from './m2-doors-fixture.js'
+
+const out = process.env.OUT || '.playtest/m2-doors'
+await mkdir(out, { recursive: true })
+const steps = registry.doors.steps
+const idx = (id) => steps.findIndex((x) => x.id === id)
+const env = await boot()
+const report = { sizes: {}, perf: {} }
+// main.js's own objects for the test (the perf tour's pattern).
+const expose = (page) =>
+  page.route('**/main.js', async (r) => {
+    const response = await r.fetch()
+    await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={p,s,get view(){return view},travel}' })
+  })
+const seedOnce = (page, save) =>
+  page.addInitScript(
+    ([k, d]) => {
+      if (!sessionStorage.getItem('seeded')) {
+        localStorage.setItem(k, JSON.stringify(d))
+        sessionStorage.setItem('seeded', '1')
+      }
+    },
+    [saveKey, save],
+  )
+async function open(h, save, query = '') {
+  await expose(h.page)
+  await seedOnce(h.page, save)
+  await h.page.goto(env.url + '/?hour=11' + query)
+  await h.click('#begin')
+  await wait(1500)
+  for (let i = 0; i < 4 && (await h.visible('#film:not([hidden]) button')); i++) await h.click('#film button'), await wait(500)
+  for (let i = 0; i < 3 && (await h.visible('#questCard:not([hidden]) button')); i++) await h.click('#questCard button'), await wait(400)
+}
+const aer = (page) => page.evaluate(() => ({ active: window.__aerarium?.active, mode: window.__aerarium?.mode, beat: window.__aerarium?.beat, calls: window.__aerarium?.calls, pickets: window.__aerarium?.pickets }))
+const density = (page) => page.evaluate(() => window.__traffic?.sim?.density)
+
+async function play(size, picks) {
+  const h = await harness(env, size, { out, prefix: size })
+  const { page } = h
+  const seen = {},
+    shots = {}
+  const shoot = async (name) => {
+    if (shots[name]) return
+    shots[name] = await h.shot(name)
+  }
+  await open(h, doorsSave())
+  // Begin 1.7 at the treasury: the title card, then Aquila's summons in the street.
+  await h.act('m1 begin doors')
+  await page.waitForSelector('#questCard:not([hidden])')
+  assert.match(await page.locator('#questCard').textContent(), /The Doors of Saturn/)
+  assert.match(await page.locator('#fasti').textContent(), /Apr/)
+  let wrongTried = false,
+    fightTurns = 0,
+    fightLosses = 0,
+    skipped = false
+  for (let k = 0; k < 1200; k++) {
+    const s = await h.state()
+    if (s.quests.doors?.done) break
+    const step = steps[s.quests.doors.at]
+    if (process.env.TRACE && k % 25 === 0) console.log(size, k, step.id, await page.evaluate(() => [document.querySelector('#vaultFight')?.innerText?.slice(0, 80), document.querySelector('#veil')?.hidden, window.__aerarium?.active]))
+    if (!seen[step.id]) {
+      seen[step.id] = true
+      if (step.id === 'summons') {
+        // The street in the arrival mood: thin crowd and traffic, pickets, Caesar's soldier in the Forum.
+        assert.equal(await density(page), 0.5)
+        const a = await aer(page)
+        assert.ok(a.pickets, 'arrival pickets out in the Forum')
+      }
+    }
+    if (await h.visible('#questCard:not([hidden]) button')) {
+      if (step.id === 'history') {
+        assert.match(await page.locator('#questCard').textContent(), /Lucan/)
+        await shoot('history')
+      }
+      await h.click('#questCard button')
+      await wait(350)
+      continue
+    }
+    // The fallback games (or W5's when merged: then this test's game players need theirs).
+    const game = await page.evaluate(() => {
+      const g = document.querySelector('.dg')
+      return g?.mg ? JSON.parse(JSON.stringify({ id: g.mg.id, status: g.mg.status, look: g.mg.look, cur: g.mg.cur, line: g.mg.lines?.[g.mg.cur] })) : null
+    })
+    if (game?.status === 'play') {
+      const a = await aer(page)
+      assert.ok(a.active, 'the game is played inside the vaults')
+      if (game.id === 'hide') {
+        assert.equal(a.beat.shot, 'over')
+        await h.click('.dg [data-place="' + picks.hide + '"]')
+        await wait(250)
+        await shoot('hiding')
+        await h.click('.dg [data-dg="hide"]')
+        await wait(900)
+      } else {
+        assert.equal(a.beat.shot, 'count')
+        if (!wrongTried) {
+          // One wrong call: the centurion's carts say otherwise.
+          wrongTried = true
+          await h.click('.dg [data-dg="call"]:not([data-n="' + game.line.count + '"])')
+          await wait(200)
+          assert.match(await page.locator('.dg .dgNote').textContent(), /carts say otherwise/)
+          await shoot('inventory')
+        }
+        await h.click('.dg [data-n="' + game.line.count + '"]')
+        await wait(120)
+      }
+      continue
+    }
+    // The fight in the third bay: read his tell (Strike when open, Duck when he draws back). picks.lose
+    // loses twice on purpose (strike into every swing, duck the openings), then takes the skip.
+    if (await h.visible('#vaultFight [data-ink]')) {
+      const a = await aer(page)
+      assert.ok(a.active && a.beat.thief === 'fight' && a.beat.shot === 'bay3', 'the fight is staged in the third bay')
+      if (await h.visible('#vaultFight [data-ink="strike"]')) {
+        const windup = await page.locator('#vaultFight .tell.windup').count()
+        fightTurns++
+        if (fightTurns === 3) await shoot('fight')
+        const mine = !!picks.lose && fightLosses < 2
+        await h.click('#vaultFight [data-ink="' + ((windup > 0) !== mine ? 'duck' : 'strike') + '"]')
+        await wait(60)
+      } else if (await h.visible('#vaultFight [data-ink="skip"]')) {
+        await h.click('#vaultFight [data-ink="skip"]')
+        skipped = true
+        await wait(300)
+      } else if (await h.visible('#vaultFight [data-ink="again"]')) {
+        fightLosses++
+        assert.ok(fightLosses <= 2)
+        await h.click('#vaultFight [data-ink="again"]')
+      } else await h.click('#vaultFight [data-ink="won"]')
+      continue
+    }
+    const choose = page.locator('[data-act="m1 choose doors:' + picks.aquila + '"]:visible')
+    if (await choose.count()) {
+      await shoot('choice')
+      await choose.first().click()
+      await wait(400)
+      continue
+    }
+    // Speech: line by line, so the staged beats can be checked as each speaker talks.
+    if (await h.visible('#veil .speaker')) {
+      const who = await page.locator('#veil .speaker strong').textContent()
+      const a = await aer(page)
+      if (step.id === 'summons' && !shots.summons) {
+        assert.ok(a.active && a.beat.cut && a.beat.shot === 'summons', 'the summons is a cutscene at the door')
+        assert.ok(await page.locator('#aerarium.cut').count(), 'letterboxed')
+        await wait(1500)
+        await shoot('summons')
+      }
+      if (step.id === 'standoff' && who === 'Metellus' && !shots.standoff) {
+        assert.equal(a.beat.shot, 'doors-out')
+        assert.equal(a.beat.metellus, 'door')
+        await wait(900)
+        await shoot('standoff')
+      }
+      if (step.id === 'standoff' && who === 'A voice beyond the doors') assert.equal(a.beat.shot, 'doors-out')
+      if (step.id === 'breach' && a.beat?.doors === 'open' && !shots.breach) {
+        await wait(1400)
+        await shoot('breach')
+      }
+      if (step.id === 'drain' && a.beat?.aquila === 'sinking' && !shots.drain) {
+        await wait(1200)
+        await shoot('drain')
+      }
+      if (step.id === 'inventory' && !shots.vault) await shoot('vault')
+      if (step.id === 'search' || step.id === 'found') assert.equal(step.id, picks.branch, 'hiding branch')
+      if (step.id !== 'summons') assert.ok(a.active, step.id + ': inside')
+      if (await h.visible('#nextLine')) {
+        await h.click('#nextLine')
+        await wait(step.id === 'breach' || step.id === 'threat' ? 500 : 120)
+        continue
+      }
+    }
+    const next = page.locator('[data-act="m1 next doors"]:visible, [data-act="m1 run doors"]:visible')
+    if (await next.count()) {
+      await next.first().click()
+      await wait(350)
+      continue
+    }
+    // Nothing showing: inside, Continue on the vault's bar; in the street, Go.
+    if (await h.visible('#aerarium .aer-bar:not([hidden]) [data-aer="continue"]')) await h.click('#aerarium [data-aer="continue"]')
+    else await h.click('#advance').catch(() => {})
+    await wait(1200)
+  }
+  const s = await h.state()
+  assert.ok(s.quests.doors.done, size + ': 1.7 finished (at ' + steps[s.quests.doors.at]?.id + ')')
+  assert.equal(s.quests.doors.flags.hide, picks.hide)
+  assert.equal(s.flags.aquila, picks.aquila === 'name' ? 'named' : 'covered')
+  assert.equal(s.rep[picks.aquila === 'name' ? 'caesarian' : 'treasury'], 60)
+  assert.ok(s.papers.includes('centurion-tally'))
+  assert.equal(s.calendar, day(4, 3))
+  assert.ok(seen.told && !seen.silent, 'the tribunes consequence (told)')
+  assert.ok(seen[picks.branch] && !seen[picks.branch === 'search' ? 'found' : 'search'])
+  assert.ok(seen.fight && fightTurns > 0, 'the fight was played')
+  assert.equal(skipped, !!picks.lose, 'the skip after two lost fights')
+  if (!picks.lose) assert.ok(s.xp.Brawling > 0)
+  // The completion cards over the city; back outside; the Forum fills again.
+  for (let i = 0; i < 4 && (await h.visible('#questCard:not([hidden]) button')); i++) {
+    if (i === 0) await shoot('commentarii')
+    await h.click('#questCard button')
+    await wait(400)
+  }
+  await page.waitForFunction(() => !window.__aerarium.active)
+  await page.waitForFunction(() => window.__traffic.sim.density === 1)
+  assert.ok(!(await aer(page)).pickets)
+  // The restored-city toasts (text-ink2 mood.restore).
+  await page.waitForFunction((t) => document.querySelector('#notice').textContent === t, text.mood.restore[0], { timeout: 10000 })
+  // The emptied vaults, entered again from Aquila's spot by the temple.
+  await h.act('m1 aerarium')
+  await page.waitForFunction(() => window.__aerarium.active && window.__aerarium.mode === 'visit')
+  assert.equal((await aer(page)).beat.bars, 'empty')
+  await wait(800)
+  await shoot('vault-empty')
+  await h.click('#aerarium [data-aer="leave"]')
+  await page.waitForFunction(() => !window.__aerarium.active)
+  assert.deepEqual(h.errors, [], size + ' page errors')
+  assert.deepEqual(h.consoleErrors, [], size + ' console errors')
+  report.sizes[size] = { shots: Object.values(shots), picks }
+  await page.close()
+}
+
+// Perf at iPhone size inside the vaults: the count (carriers moving, the busiest beat) and the plan view.
+async function perf() {
+  for (const [name, at, flags] of [
+    ['count', idx('count'), { hide: 'decrees' }],
+    ['hide', idx('hide'), {}],
+    ['standoff', idx('standoff'), {}],
+    ['fight', idx('fight'), { hide: 'decrees' }],
+  ]) {
+    const h = await harness(env, 'iphone', { out, prefix: 'iphone' })
+    await h.page.addInitScript(frameTimer)
+    const save = doorsSave()
+    save.quests.doors = { at, ...(Object.keys(flags).length ? { flags } : {}) }
+    save.focus = 'q:doors'
+    await open(h, save)
+    await h.act('m1 run doors')
+    await h.page.waitForFunction(() => window.__aerarium?.active, null, { timeout: 20000 })
+    await wait(2500)
+    await h.page.evaluate(() => window.__aerarium.resetFrames())
+    const m = await measure(h.page, 5000)
+    m.vault = await h.page.evaluate(() => window.__aerarium.fps())
+    m.calls = await h.page.evaluate(() => window.__aerarium.calls)
+    m.triangles = await h.page.evaluate(() => window.__aerarium.triangles)
+    report.perf[name] = m
+    console.log('perf', name, JSON.stringify(m))
+    assert.ok(m.calls <= 60, name + ': draw calls ' + m.calls)
+    assert.deepEqual(h.errors, [])
+    await h.page.close()
+  }
+}
+
+// The arrival mood in the street, framed on the Forum's pickets (both sizes).
+async function streets(size) {
+  const h = await harness(env, size, { out, prefix: size })
+  const save = doorsSave({ x: 14, z: -3 })
+  save.quests.doors = { at: idx('summons') }
+  save.focus = 'q:doors'
+  await open(h, save)
+  await h.page.keyboard.press('Escape').catch(() => {}) // the street's name card
+  // Turn the camera to the soldiers posted by the Via Sacra.
+  await h.page.evaluate(() => window.__t.view.orbit(Math.PI / 3 / 0.006, 0))
+  await wait(3000)
+  assert.equal(await density(h.page), 0.5)
+  assert.ok((await aer(h.page)).pickets)
+  const shot = await h.shot('arrival-streets')
+  report.sizes[size + '-streets'] = shot
+  assert.deepEqual(h.errors, [])
+  await h.page.close()
+}
+
+// ONLY=streets|iphone|desktop|perf runs one part (for debugging).
+const only = process.env.ONLY
+const part = (k) => !only || only === k
+try {
+  if (part('streets')) await streets('iphone')
+  if (part('streets')) await streets('desktop')
+  if (part('iphone')) await play('iphone', { hide: 'decrees', branch: 'search', aquila: 'name' })
+  if (part('desktop')) await play('desktop', { hide: 'sacks', branch: 'found', aquila: 'cover', lose: true })
+  if (part('perf')) await perf()
+  await writeFile(out + '/report.json', JSON.stringify(report, null, 1))
+  console.log(JSON.stringify(report, null, 1))
+  console.log('M2 Doors of Saturn playtest passed')
+} catch (e) {
+  console.error(e)
+  process.exitCode = 1
+} finally {
+  await env.close()
+}

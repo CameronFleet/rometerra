@@ -52,7 +52,7 @@ function birds(s) {
 
 test('the slice quests are registered in order with the agreed ids and requirements', () => {
   for (const id of ids) assert.ok(registry[id], id)
-  assert.deepEqual(ink.map((q) => q.id), ids)
+  assert.deepEqual(ink.map((q) => q.id).slice(0, ids.length), ids) // M2 quests follow the slice in the file
   assert.deepEqual(registry['seven-copies'].requires, { quests: ['birds'], skills: { Scribing: 5 } })
   assert.deepEqual(registry.warnings.requires, { quests: ['rubicon'] })
   assert.deepEqual(registry['open-door'].requires, { quests: ['warnings'], skills: { Streetwise: 8 } })

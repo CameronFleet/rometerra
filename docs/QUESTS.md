@@ -344,3 +344,47 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
   moves back; the Morning Call card opens with the recollection frame; the resume card and the Journal say
   *New story · Ink and Wax*.
 - Step `grant: { asses }` pays coin (Aquila's two sesterces = 8 asses, with a toast line `step.paid`).
+
+## M2-W6: The Doors of Saturn (1.7), the Aerarium vaults, the 'arrival' mood
+
+**Files.** `aerarium.js` (pure: plan of the vaults, hiding spots, beats, shots, the turn-based fight),
+`aerarium-view.js` (the 3D interior on the city's renderer, the staging, the `vault-thief` boss, the arrival pickets,
+`window.__aerarium`), `doors-games.js` + `doors-games-ui.js` (fallback mini-games `hide` and `inventory`), the quest
+block at the end of `quests/ink-and-wax.js` (marked), `city-mood.js` ('arrival'), `ink-view.js` (arrival extras).
+One main.js line (`// M2 hook (W6)`). Tests: `tests/aerarium.test.js`, `tests/m2-doors.js`, `tests/m2-mood-mp.js`.
+
+**The vaults.** Under the Temple of Saturn's podium: a vestibule behind bronze-faced doors, a barrel-vaulted
+corridor, three bays (gold; silver; the third bay = M1's count, with the drain grating), the Senate's decrees, the
+priests' oil store. Place `aerarium` (registry.js, by Aquila's spot). Any quest step with `at: 'aerarium'` is played
+inside while Lucius is within 12 m (Go walks there); the city's render call draws the vaults instead. While inside, the
+HUD is hidden except the speech panel, cards and toasts; an idle bar offers Continue (`m1 run <quest>`) and Leave.
+Outside the quest: Aquila at the treasury offers "Down to the vaults" once `aerarium` is unlocked (`m1 aerarium`),
+emptied after 1.7. Dev: `?aerarium=1` (visit), `?doors=1` (sets up 1.7 on the save: dev only).
+
+**Staging.** `beat(stepId, { line, speaker, hid })` picks the shot and props from the step on screen, the speaker
+in the panel and the line being read (Metellus or the voice → the shot outside the doors; the breach's third line
+opens the doors; the drain's fifth line takes Aquila down). Cutscene beats (`summons`, `standoff`, `keys`,
+`threat`, `breach`) are letterboxed with a slow camera move. Caesar is never drawn.
+
+**Engine additions (generic).** A step may carry `when: { step, in | not }` or `when: { flag, in | not }` (passed
+over unless it holds), and a mini-game step `keep: key` records the game's `result(st).flags[key]` (a scalar) under
+the step id. `quests-view.js` passes `ext.result(st).flags` to `advance`.
+
+**Mini-game contract (W5's `hide` and `inventory` replace the fallbacks: `registerFallbacks` skips registered ids).**
+`create({ level, s, data, random })`, `tick`, `input`, `info`, `help: { goal, touch, keys }`, `nextHint(st)`,
+`result(st) → { won, flags }`; no clock (Cameron's direction).
+- `hide`: `data = { places: text-ink2 doors.hiding (id, name, text, safe, why), help }`. Won when the ledger is
+  hidden; `result(st).flags.place` = the place id (step `keep: 'place'`). The quest plays `search` if that place is
+  safe, `found` if not (`doorsUnsafe`). W5's ids must be doors.hiding's ids for the found branch.
+- `inventory`: `data = { lines: doors.count.lines, totals, tally, barks, help, wrong, ledger: { gold3: 48, sacks3: 25 } }`.
+  Won when every line is called right; lost after 3 wrong calls (step `lose` = countWrong).
+
+**The fight** (`vault-thief`, step `fight`): turn by turn on `brawl.js strike()` (`thiefFight`, `thiefInput`): each
+turn the thief is open or drawing back; Strike when open, Duck the swing for a sure counter. No clock. After two lost
+fights a skip ("Let the soldiers deal with him") finishes the step.
+
+**Arrival mood.** `cityMood(s)` is `arrival` while quest `doors` is started and not done (flight still wins first):
+crowd and traffic × 0.5, one stall in three shut (`text-ink2 mood.arrival.notice`), street events off; out: the
+picket (world site `picket`, Caesar's soldier in the Forum), `gellia` (rumour lines) and `knot` (crowd lines), and a
+merged mesh of nine soldiers round the Forum. When it ends, `mood.restore`. Per player; `busier()` ranks
+normal > arrival > flight.
