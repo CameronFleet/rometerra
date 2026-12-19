@@ -220,7 +220,8 @@ async function play(size) {
   assert.equal(s2.vows.favour.mars, -10)
   await h.act('m1 tab standing')
   await wait(500)
-  const standing = await page.locator('#veil, #dock').first().textContent()
+  // Phone: the Journal is the panel; desktop: it docks at the side.
+  const standing = await page.evaluate(() => ['#veil', '#dock'].map((q) => document.querySelector(q)?.textContent || '').join(' '))
   assert.match(standing, /Favour/)
   assert.match(standing, /Amends · 2 d/)
   await h.shot('11-standing-favour')
