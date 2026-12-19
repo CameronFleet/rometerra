@@ -2716,6 +2716,7 @@ canvas.onpointerup = (e) => {
         if (z > 0 && z < 1 && distance(p, q) < 18 && Math.hypot(e.clientX - x, e.clientY - y) < 22)
           return act('pickup ' + q.id)
       }
+    if (view.otto.tap(e.clientX, e.clientY)) return sound('bark') // M1 hook: pet Otto
     if (boss.pick(e.clientX, e.clientY)) return
     if (patrol.pick(e.clientX, e.clientY)) return
     let target = view.pick(e.clientX, e.clientY)

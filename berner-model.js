@@ -10,7 +10,7 @@ const sides = [-1, 1]
 // The same rim serves both adjoining bands, including changes of coat colour.
 // Each row gives height, centre Z, half width, half depth, colour above,
 // and optionally half the width of the front face (blaze or bib).
-function sculpt(draw) {
+export function sculpt(draw) {
   const positions = [], colors = []
   const tint = new T.Color()
   function triangle(a, b, c, colour) {
