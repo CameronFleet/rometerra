@@ -2,7 +2,7 @@ import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject } from './art.js'
 import { local } from './architecture.js'
@@ -953,6 +953,7 @@ export function createView(canvas, state) {
   const lens=new T.PerspectiveCamera(49,1,1,470)
   function sweep({eye,aim}){
     roadway.showAll() // Round 14: all road tiles for the flyover
+    lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
     lens.updateProjectionMatrix()
     lens.position.fromArray(eye)
@@ -966,7 +967,35 @@ export function createView(canvas, state) {
     }
     renderer.render(scene,lens)
   }
+  // M2-W10: cutscene cameras. Is the line eye→aim through a building (boom.js boxes)? And a tiny
+  // offscreen render of a pose, to catch a shot that is one flat colour (inside something the boxes
+  // don't know): returns the pixels (RGBA, PROBE x PROBE).
+  const PROBE = 32
+  let probeTarget = null
+  function lineBlocked(eye, aim) {
+    return crosses(blockers, { x: aim[0], y: aim[1], z: aim[2] }, { x: eye[0], y: eye[1], z: eye[2] })
+  }
+  function probe(pose) {
+    probeTarget ??= new T.WebGLRenderTarget(PROBE, PROBE)
+    const fog = [scene.fog.near, scene.fog.far]
+    lens.aspect = camera.aspect
+    lens.updateProjectionMatrix()
+    lens.position.fromArray(pose.eye)
+    lens.lookAt(...pose.aim)
+    scene.fog.near = 110
+    scene.fog.far = 320
+    for (const o of cut) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
+    const out = new Uint8Array(PROBE * PROBE * 4)
+    renderer.setRenderTarget(probeTarget)
+    renderer.render(scene, lens)
+    renderer.readRenderTargetPixels(probeTarget, 0, 0, PROBE, PROBE, out)
+    renderer.setRenderTarget(null)
+    ;[scene.fog.near, scene.fog.far] = fog
+    return out
+  }
   return {
+    lineBlocked,
+    probe,
     strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },
     sweep,
     scene,

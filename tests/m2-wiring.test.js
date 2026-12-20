@@ -17,7 +17,7 @@ import { isOpen } from '../gates.js'
 import { walkable, route } from '../world.js'
 import { fighter } from '../brawl.js'
 import { feudAward } from '../streets.js'
-import { cutLength, shotAt, captionAt, LINE_SECONDS } from '../cutscene.js'
+import { cutLength, shotAt, captionAt, LINE_SECONDS, resolveShot, resolveShots, blankFrame, poseOf } from '../cutscene.js'
 import { createFight, fightTick, fightInput, fightEat, FIGHTS } from '../quest-fights.js'
 import { blocked as courseBlocked } from '../courses.js'
 import { teachBlocked, teachers } from '../vows.js'
@@ -234,6 +234,39 @@ test('cutscene camera: length per line, captions, an eased orbit above the groun
   assert.equal(shotAt({ ...step, shots: [{}, { x: 50 }] }, cutLength(step) * 0.75).shot, 1)
   // Every M2 cutscene has captions short enough for a phone and at most 8 lines.
   for (const q of Object.values(registry)) for (const st of q.steps) if (st.type === 'cutscene') for (const l of st.lines) assert.ok((Array.isArray(l) ? l[1] : l).length <= 180)
+})
+
+test('cutscene cameras (W10): a shot into a wall turns or pulls in; none clear is a crane, then a still card', () => {
+  const centre = { x: 0, z: 0 }
+  // A wall filling the authored side (eye at +z): the shot turns to a clear side.
+  const wall = (eye) => eye[2] > 3
+  const sh = resolveShot({ r: 10, h: 4, from: 0, turn: 0.2 }, { centre, blocked: wall })
+  for (const u of [0, 0.5, 1]) assert.ok(poseOf(sh, { centre }, u).eye[2] <= 3, 'kept out of the wall')
+  // A hill between: the ground test pulls the shot in or turns it.
+  const hill = (x, z) => (z > 4 && z < 7 ? 9 : 0)
+  const h = resolveShot({ r: 10, h: 3, from: 0, turn: 0 }, { centre, ground: hill })
+  assert.ok(Math.abs(h.from) > 0.1 || h.r < 7, 'not through the hill')
+  // Everything blocked but straight down: a crane shot.
+  const low = resolveShot({ r: 10, h: 4 }, { centre, blocked: (eye) => eye[1] < 20 })
+  assert.ok(low.crane && !low.still)
+  // Even the crane is blank (the probe sees one flat colour): a still card.
+  const flat = new Uint8Array(32 * 32 * 4).fill(170)
+  const still = resolveShot({ r: 10, h: 4 }, { centre, probe: () => flat })
+  assert.ok(still.still)
+  // The probe passes a varied frame.
+  const busy = Uint8Array.from({ length: 32 * 32 * 4 }, (_, i) => (i * 97) % 256)
+  assert.ok(!blankFrame(busy) && blankFrame(flat))
+  assert.ok(!resolveShot({ r: 10, h: 4 }, { centre, probe: () => busy }).still)
+  // Every M2 cutscene resolves to shots in the open world without a still card.
+  for (const q of Object.values(registry))
+    for (const st of q.steps) if (st.type === 'cutscene') assert.ok(resolveShots(st, { centre: st.stage?.at || centre }).every((x) => !x.still), q.id + ' ' + st.id)
+  // The staged beats: Bassus and his two out on the Appian Way among the tombs, at dusk.
+  const tombs = registry.formiae.steps.find((x) => x.id === 'tombs')
+  assert.equal(tombs.stage.set, 'appia')
+  assert.equal(tombs.light, 'dusk')
+  assert.equal(tombs.stage.cast.length, 4)
+  assert.ok(Math.hypot(tombs.stage.at.x - 150, tombs.stage.at.z - 445) > 60, 'out on the road, not by the houses at the gate')
+  assert.equal(registry.auction.steps.find((x) => x.id === 'initials').stage.set, 'receipt')
 })
 
 // A careful player who only strikes (no ducking, no timing), and one who ducks.

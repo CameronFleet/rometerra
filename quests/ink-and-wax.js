@@ -481,8 +481,33 @@ export const auctionLots = ['lamp', 'bed', 'wine', 'share', 'flats']
 export const auctionData = { xp: 0, lots: gameDefaults.auction.lots.filter((l) => auctionLots.includes(l.id)) }
 
 // ---- Cutscene shots (cutscene.js): camera moves round the beat's place.
-const road = { r: 22, h: 9, from: 2.6, turn: 0.7, r2: 15, h2: 5 }
+// M2-W10 (the blind review): each beat is staged where its camera looks (cutscene-set.js): the Appian
+// Way and its tombs (the game's road runs south-east to the arch it calls the Porta Capena, at
+// 638, 971: geography.js), Bassus and his two in the road at dusk, the Red crew on the slope, the receipt on a
+// trestle. Shots are kept out of walls at play time (cutscene.js resolveShots).
+const APPIA = { x: 422, z: 670, yaw: 0.71 } // on the Via Appia, by the Appian tombs (world.js), ~400 m out
+const AWAY = APPIA.yaw + Math.PI // looking back up the road towards Rome
+const road = { r: 20, h: 8, from: AWAY, turn: 0.5, r2: 13, h2: 4.5, aimY: 1 }
+const gate = { x: 638, z: 971, r: 34, h: 10, from: AWAY + 0.5, turn: 0.4, r2: 25, h2: 7, aimY: 4 }
 const close = { r: 9, h: 4, from: 0.4, turn: 0.5, aimY: 1.4 }
+const stages = {
+  depart: { at: APPIA, yaw: APPIA.yaw, set: 'appia', cast: [['hero', 0.6, -4]] },
+  tombs: {
+    at: APPIA,
+    yaw: APPIA.yaw,
+    set: 'appia',
+    cast: [['hero', 0, -3], ['milonian', 0, 3], ['clodian', -1.5, 3.6], ['looter', 1.6, 3.4]],
+  },
+  // Thirty men on the kerb by nine litters (ink2-view.js draws three litters and Bithus).
+  street: { at: ink2PlacesXZ('litter-rank'), cast: [-5.5, -3.2, -0.6, 1.9, 4.4, 6.2].map((dx, i) => ['porter', dx, 4.6 + (i % 2) * 0.5]) },
+  // Four of Ursus's Red crew coming down the slope.
+  crew: { at: ink2PlacesXZ('litter-rank'), cast: [['clodian', -2, -6], ['milonian', -0.6, -6.8], ['clodian', 0.9, -6.4], ['looter', 2.3, -7]] },
+  receipt: { at: ink2PlacesXZ('auction-spear', -4, 3.2), yaw: 0.2, set: 'receipt' },
+  river: { at: ink2PlacesXZ('sublician-bank', 0.8, 0.8) },
+}
+function ink2PlacesXZ(id, dx = 0, dz = 0) {
+  return { x: ink2Places[id].x + dx, z: ink2Places[id].z + dz }
+}
 
 const F = T2.formiae,
   B = T2.bearers,
@@ -501,11 +526,11 @@ export const quests2 = [
       { id: 'card', ...card2(F.card, d2(F.date)) },
       { id: 'brief', type: 'talk', npc: 'eques', hint: X.formiae.hints.brief, lines: lines7(F.steps.brief) },
       { id: 'aquila', type: 'talk', npc: 'aquila-saturn', hint: X.formiae.hints.aquila, lines: lines7(F.steps.aquila) },
-      { id: 'depart', type: 'cutscene', at: 'porta-capena', hint: X.formiae.hints.road, title: F.title, lines: lines7(X.formiae.depart), shots: [road] },
+      { id: 'depart', type: 'cutscene', at: 'porta-capena', hint: X.formiae.hints.road, title: F.title, lines: lines7(X.formiae.depart), stage: stages.depart, shots: [gate, road, { ...road, from: APPIA.yaw + 0.5, r: 16, r2: 11, h: 6, h2: 3.5 }] },
       { id: 'road', type: 'minigame', game: 'formiae-road', at: 'porta-capena', skill: 'Oratory', hint: F.steps.roadHelp, data: { xp: 0 }, xp: { Oratory: 150, Streetwise: 150, Athletics: 100 }, lose: lines7([['narrator', F.road.events[0].outcome.lose]]) },
       { id: 'inn', type: 'scene', hint: X.formiae.hints.inn, lines: lines7(F.steps.inn) },
       { id: 'villa', type: 'scene', hint: X.formiae.hints.villa, lines: lines7(F.steps.villa) },
-      { id: 'tombs', type: 'cutscene', at: 'porta-capena', light: 'dusk', hint: X.formiae.hints.ambush, title: X.formiae.ambush.foes[0], lines: lines7(X.formiae.ambush.intro), shots: [{ r: 12, h: 5, from: -0.4, turn: -0.6, r2: 7, h2: 3 }] },
+      { id: 'tombs', type: 'cutscene', at: 'porta-capena', light: 'dusk', hint: X.formiae.hints.ambush, title: X.formiae.ambush.foes[0], lines: lines7(X.formiae.ambush.intro), stage: stages.tombs, shots: [{ r: 10, h: 3.6, from: AWAY + 0.3, turn: -0.3, r2: 7.5, h2: 2.6, aimY: 1.3 }, { r: 7, h: 2.6, from: APPIA.yaw - 0.25, turn: 0.2, r2: 5.5, h2: 2.2, aimY: 1.4 }] },
       { id: 'ambush', type: 'boss', boss: 'quest-fight', at: 'porta-capena', light: 'dusk', hint: X.formiae.hints.ambush, data: { fight: 'ambush' } },
       { id: 'eros', type: 'talk', at: 'eros-desk', hint: X.formiae.hints.eros, lines: lines7(F.steps.eros) },
       { id: 'cipher', type: 'minigame', game: 'greek', at: 'eros-desk', skill: 'Scribing', hint: X.formiae.hints.cipher, data: { xp: 0 }, xp: { Scribing: 300 }, lose: lines7(F.steps.cipherWrong) },
@@ -528,13 +553,13 @@ export const quests2 = [
     requires: { quests: ['open-door'], skills: { Oratory: 12 } },
     steps: [
       { id: 'card', ...card2(B.card, d2(B.date)) },
-      { id: 'street-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.street, title: B.title, lines: lines7([B.steps.street[0], ['narrator', B.card[1]]]), shots: [{ r: 18, h: 7, from: 1.2, turn: 0.8, r2: 11, h2: 4 }] },
+      { id: 'street-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.street, title: B.title, lines: lines7([B.steps.street[0], ['narrator', B.card[1]]]), stage: stages.street, shots: [{ r: 14, h: 6, from: 0.2, turn: 0.6, r2: 10, h2: 3.6, aimY: 1.2 }] },
       { id: 'street', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.street, lines: lines7(B.steps.street.slice(1)) },
       { id: 'stewards', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.stewards, lines: lines7(B.steps.stewards), byFlag: flagLines('gang', B.consequences.gang) },
       { id: 'economics', type: 'scene', at: 'litter-rank', lines: lines7(B.steps.economics) },
       { id: 'deal', type: 'minigame', game: 'bearers', at: 'litter-rank', skill: 'Oratory', hint: X.bearers.hints.deal, data: { xp: 0 }, xp: { Oratory: 300, Streetwise: 100 }, lose: lines7(B.steps.deadlock) },
       { id: 'dealt', type: 'scene', at: 'litter-rank', lines: lines7(B.steps.deal) },
-      { id: 'crew-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.crew, title: X.bearers.crew.foes[0], lines: lines7(X.bearers.crew.intro), shots: [close] },
+      { id: 'crew-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.crew, title: X.bearers.crew.foes[0], lines: lines7(X.bearers.crew.intro), stage: stages.crew, shots: [{ ...close, from: 0.3, aim: { x: ink2Places['litter-rank'].x, z: ink2Places['litter-rank'].z - 4 } }, { r: 7, h: 3, from: Math.PI - 0.3, turn: 0.3, aimY: 1.4 }] },
       { id: 'crew', type: 'boss', boss: 'quest-fight', at: 'litter-rank', hint: X.bearers.hints.crew, data: { fight: 'crew' } },
       { id: 'after', type: 'scene', at: 'litter-rank', hint: X.bearers.hints.after, lines: lines7(B.steps.after) },
       intro(X.bearers.hints.intro),
@@ -556,12 +581,12 @@ export const quests2 = [
     steps: [
       { id: 'card', ...card2(A.card, d2(A.date)) },
       { id: 'brief', type: 'talk', npc: 'aquila-saturn', hint: X.auction.hints.brief, lines: lines7(A.steps.brief) },
-      { id: 'spear', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.spear, title: A.title, lines: lines7(X.auction.spear), shots: [{ r: 20, h: 8, from: 3.6, turn: 0.6, r2: 12, h2: 4 }] },
+      { id: 'spear', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.spear, title: A.title, lines: lines7(X.auction.spear), shots: [{ r: 11, h: 4.5, from: 3.6, turn: 0.5, r2: 7, h2: 2.8, aimY: 1.6 }, { r: 5, h: 2.4, from: 3.2, turn: 0.25, aimY: 1.7, x: ink2Places['auction-spear'].x + 0.6, z: ink2Places['auction-spear'].z - 1.4 }] },
       { id: 'crowd', type: 'talk', at: 'auction-spear', hint: X.auction.hints.crowd, lines: lines7(A.steps.crowd) },
       { id: 'spot', type: 'minigame', game: 'auction', at: 'auction-spear', skill: 'Streetwise', hint: X.auction.hints.spot, data: auctionData, xp: { Streetwise: 600, Oratory: 300 }, lose: lines7(A.steps.spotWrong) },
       { id: 'caught', type: 'scene', at: 'auction-spear', lines: lines7(A.steps.caught) },
       { id: 'company', type: 'talk', at: 'auction-spear', hint: X.auction.hints.company, lines: lines7(A.steps.company), byFlag: flagLines('tribunes', A.consequences.tribunes) },
-      { id: 'initials', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.initials, title: T2.papers.companyReceipt.title, lines: lines7(A.steps.initials), shots: [{ r: 4, h: 2.4, from: 0.2, turn: 0.25, r2: 2.6, h2: 1.9, aimY: 1.2 }], xp: { Scribing: 400 } },
+      { id: 'initials', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.initials, title: T2.papers.companyReceipt.title, lines: lines7(A.steps.initials), stage: stages.receipt, shots: [{ r: 1.6, h: 2.3, from: 0.2, turn: 0.3, r2: 1.1, h2: 1.9, aimY: 0.9 }], xp: { Scribing: 400 } },
       intro(X.auction.hints.intro),
     ],
     rewards: { xp: { Scribing: 3000, Streetwise: 2000, Oratory: 1000 }, gold: 150, papers: [paperIds2.companyReceipt], unlocks: ['auctions'] },
@@ -583,7 +608,7 @@ export const quests2 = [
       // keep: where the clerk's plea went (ink2-games petitions flags.clerk); the close reads it.
       { id: 'sort', type: 'minigame', game: 'petitions', at: 'praetor-table', skill: 'Scribing', hint: X.lepidus.hints.sort, data: { xp: 0 }, keep: 'clerk', xp: { Scribing: 900 }, lose: lines7(L.steps.sortWrong) },
       { id: 'praetor', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.praetor, lines: lines7(L.steps.praetor) },
-      { id: 'river', type: 'cutscene', at: 'sublician-bank', hint: X.lepidus.hints.river, title: L.title, lines: lines7([L.steps.river[0], ...X.lepidus.bank]), shots: [{ r: 24, h: 10, from: -2.2, turn: 0.5, r2: 9, h2: 3 }] },
+      { id: 'river', type: 'cutscene', at: 'sublician-bank', hint: X.lepidus.hints.river, title: L.title, lines: lines7([L.steps.river[0], ...X.lepidus.bank]), stage: stages.river, shots: [{ r: 14, h: 6, from: -2.2, turn: 0.5, r2: 9, h2: 4, aimY: 0.4 }, { r: 5, h: 2.6, from: -1.6, turn: 0.4, r2: 3.6, h2: 2, aimY: 0.3 }] },
       { id: 'paccius', type: 'talk', at: 'sublician-bank', hint: X.lepidus.hints.river, lines: lines7(L.steps.river.slice(1)), byFlag: flagLines('aquila', L.consequences.aquila) },
       { id: 'ring', type: 'talk', at: 'praetor-table', hint: X.lepidus.hints.ring, lines: lines7(L.steps.ring), flags: { title: 'scriba' } },
       { id: 'notes', type: 'talk', npc: 'hilarus', hint: X.lepidus.hints.notes, lines: lines7(L.steps.notesCovered), byFlag: flagLines('aquila', { named: L.steps.notesNamed, covered: L.steps.notesCovered }, true) },
