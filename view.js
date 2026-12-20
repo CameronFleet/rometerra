@@ -1004,6 +1004,8 @@ export function createView(canvas, state) {
     ;[scene.fog.near, scene.fog.far] = fog
     return out
   }
+  // Playtests (tests/roads-shots.js): set the camera directly.
+  globalThis.__cam = (y, pi, z) => ((yaw = y), (pitch = pi), (zoom = z), (vista = null))
   return {
     lineBlocked,
     probe,

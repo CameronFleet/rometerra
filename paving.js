@@ -168,7 +168,8 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     const c = v.carriage / 2,
       k = v.kerb,
       side = v.side
-    const bias = (vi % 5) * 0.0015 + (v.cls === 'artery' ? 0.006 : v.cls === 'via' ? 0 : 0.003)
+    // 20 Dec: a clear 5 cm over any flat ground (the Forum's flags, plazas, clearings) so nothing shows through.
+    const bias = 0.05 + (vi % 5) * 0.0015 + (v.cls === 'artery' ? 0.006 : v.cls === 'via' ? 0 : 0.003)
     const kerbH = v.urban ? HEIGHT.kerb : 0.08
     const sideH = v.urban ? HEIGHT.side : 0.025
     const crown = HEIGHT.crown
@@ -176,7 +177,24 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     const across = [-c, -c / 2, 0, c / 2, c],
       lift = [0.012, crown * 0.72, crown, crown * 0.72, 0.012]
     const rural = v.cls === 'via'
-    for (const q of v.segs) {
+    // Mitred joins (20 Dec): where two pieces of one street meet, both use the bisecting normal, so the strips
+    // share their edge exactly (no kinks, gaps or overlapping slabs at a bend).
+    const join = (a, b, nx, nz) => {
+      if (!a || !b || Math.hypot(a.X - b.x, a.Z - b.z) > 0.05) return null
+      let mx = -a.dz - b.dz,
+        mz = a.dx + b.dx
+      const L = Math.hypot(mx, mz)
+      if (L < 1e-3) return null
+      mx /= L
+      mz /= L
+      const cs = mx * nx + mz * nz
+      return cs < 0.6 ? null : [mx / cs, mz / cs]
+    }
+    const segs = v.drawn || v.segs
+    for (let si = 0; si < segs.length; si++) {
+      const q = segs[si]
+      const J0 = join(segs[si - 1], q, -q.dz, q.dx),
+        J1 = join(q, segs[si + 1], -q.dz, q.dx)
       // Long straight country roads take longer pieces (fewer triangles).
       const n = Math.max(1, Math.ceil(q.l / (rural ? 9 : 5)))
       for (let i = 0; i < n; i++) {
@@ -189,7 +207,12 @@ export function paving(scene, { anisotropy = 4 } = {}) {
         // Right-hand normal.
         const nx = -q.dz,
           nz = q.dx
-        const P = (t, o, y) => [q.x + q.dx * t + nx * o, y + bias, q.z + q.dz * t + nz * o]
+        const P = (t, o, y) => {
+          const J = t <= 1e-6 ? J0 : t >= q.l - 1e-6 ? J1 : null
+          const ex = J ? J[0] : nx,
+            ez = J ? J[1] : nz
+          return [q.x + q.dx * t + ex * o, y + bias, q.z + q.dz * t + ez * o]
+        }
         const s0 = (q.s + t0) / SCALE,
           s1 = (q.s + t1) / SCALE
         for (let j = 0; j < 4; j++) {
@@ -248,6 +271,45 @@ export function paving(scene, { anisotropy = 4 } = {}) {
             quad(T0.plain, [gx - nx * 0.25 - q.dx * 0.04, y, gz - nz * 0.25 - q.dz * 0.04], [gx + nx * 0.25 - q.dx * 0.04, y, gz + nz * 0.25 - q.dz * 0.04], [gx + nx * 0.25 + q.dx * 0.04, y, gz + nz * 0.25 + q.dz * 0.04], [gx - nx * 0.25 + q.dx * 0.04, y, gz - nz * 0.25 + q.dz * 0.04], null, 0x1f1a18)
           }
         }
+      }
+    }
+    // Rounded ends (20 Dec: "roads abruptly end"): a street that stops short of another roadway finishes in a
+    // half-round of roadway, kerb and footway instead of a cut edge.
+    for (const [q, t, sgn] of [[segs[0], 0, -1], [segs.at(-1), segs.at(-1)?.l, 1]]) {
+      if (!q) continue
+      const ex = q.x + q.dx * t,
+        ez = q.z + q.dz * t
+      const fx = q.dx * sgn,
+        fz = q.dz * sgn
+      if (near(water, ex, ez, 18) || roadwayAt(ex + fx * (c + 1.5), ez + fz * (c + 1.5), v)) continue
+      const T0 = tile(ex, ez)
+      const N = 10
+      const at = (r, k2, y) => {
+        const a = -Math.PI / 2 + (Math.PI * k2) / N
+        // Local frame: forward (fx, fz), right (-fz, fx).
+        const f = Math.cos(a) * r,
+          rr = Math.sin(a) * r
+        return [ex + fx * f - fz * rr, y + bias, ez + fz * f + fx * rr]
+      }
+      for (let k2 = 0; k2 < N; k2++) {
+        const ctr = [ex, crown * 0.72 + bias, ez]
+        quad(T0.lava, ctr, at(c, k2, 0.012), at(c, k2 + 1, 0.012), ctr, [
+          [0, 0],
+          [c / SCALE, 0],
+          [c / SCALE, 0.3],
+          [0, 0],
+        ])
+        quad(T0.plain, at(c, k2, 0), at(c, k2 + 1, 0), at(c, k2 + 1, kerbH), at(c, k2, kerbH), null, 0xbdb3a2)
+        quad(T0.plain, at(c, k2, kerbH), at(c, k2 + 1, kerbH), at(c + k, k2 + 1, kerbH), at(c + k, k2, kerbH), null, 0xbdb3a2)
+        if (v.urban && open(...[at(c + k + side - 0.2, k2, 0)].map((P3) => [P3[0], P3[2]])[0])) {
+          quad(T0.slab, at(c + k, k2, sideH), at(c + k, k2 + 1, sideH), at(c + k + side, k2 + 1, sideH), at(c + k + side, k2, sideH), [
+            [0, 0],
+            [0, 0.3],
+            [side / SCALE, 0.3],
+            [side / SCALE, 0],
+          ])
+          quad(T0.plain, at(c + k + side, k2, sideH), at(c + k + side, k2 + 1, sideH), at(c + k + side, k2 + 1, 0), at(c + k + side, k2, 0), null, 0xa58d6b)
+        } else quad(T0.plain, at(c + k, k2, kerbH), at(c + k, k2 + 1, kerbH), at(c + k, k2 + 1, 0), at(c + k, k2, 0), null, 0xa58d6b)
       }
     }
   })

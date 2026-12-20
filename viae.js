@@ -67,8 +67,63 @@ export const SERVIAN_GATE = {
   'via-campana': 'Porta Flumentana',
 }
 
+// 20 Dec (Cameron: "turns in roads are janky"): each bend becomes a smooth curve. The centre line's fillet
+// radius is the street's half-width, so the inner edge of the curve meets exactly where the two straight inner
+// edges met (no new ground taken from the houses) and the outer edge rounds off inside the old corner.
+export function fillet(pts, R) {
+  if (pts.length < 3) return pts
+  const out = [pts[0]]
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [px, pz] = pts[i - 1],
+      [x, z] = pts[i],
+      [qx, qz] = pts[i + 1]
+    const l1 = Math.hypot(x - px, z - pz),
+      l2 = Math.hypot(qx - x, qz - z)
+    if (l1 < 0.01 || l2 < 0.01) {
+      out.push(pts[i])
+      continue
+    }
+    const ux = (x - px) / l1,
+      uz = (z - pz) / l1,
+      vx = (qx - x) / l2,
+      vz = (qz - z) / l2
+    const turn = Math.acos(Math.max(-1, Math.min(1, ux * vx + uz * vz)))
+    if (turn < 0.06 || turn > 2.6) {
+      out.push(pts[i])
+      continue
+    }
+    const d = Math.min(R * Math.tan(turn / 2), 0.45 * l1, 0.45 * l2)
+    const A = [x - ux * d, z - uz * d],
+      B = [x + vx * d, z + vz * d]
+    const steps = Math.max(2, Math.ceil(turn / 0.1))
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps,
+        a = (1 - t) * (1 - t),
+        b = 2 * (1 - t) * t,
+        c = t * t
+      out.push([a * A[0] + b * x + c * B[0], a * A[1] + b * z + c * B[1]])
+    }
+  }
+  out.push(pts.at(-1))
+  return out
+}
+const toSegs = (pts) => {
+  const segs = []
+  let len = 0
+  for (let i = 1; i < pts.length; i++) {
+    const [x, z] = pts[i - 1],
+      [X, Z] = pts[i],
+      l = Math.hypot(X - x, Z - z)
+    if (l < 0.01) continue
+    segs.push({ x, z, X, Z, l, s: len, dx: (X - x) / l, dz: (Z - z) / l })
+    len += l
+  }
+  return segs
+}
 export const viae = streets.map(({ key, route, name, english, cls, pts, extra }) => {
   const c = CLASSES[cls]
+  // The paving draws the smoothed line (drawn); traffic, the map and lookups keep the planned one (segs).
+  const drawn = toSegs(fillet(pts, c.carriage / 2 + c.kerb + c.side))
   const segs = []
   let len = 0
   for (let i = 1; i < pts.length; i++) {
@@ -89,6 +144,7 @@ export const viae = streets.map(({ key, route, name, english, cls, pts, extra })
     half: c.carriage / 2 + c.kerb + c.side,
     pts,
     segs,
+    drawn,
     len,
     ...extra,
   }
