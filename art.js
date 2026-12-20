@@ -1,17 +1,19 @@
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { elevation } from './geography.js'
+import { elevation, bridgehead, ramparts } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
-import { objects, sites, walkable, venues, zones, shopAt, nearStreet } from './world.js'
+import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts } from './world.js'
 import { roomAt } from './camera.js'
 import { viae } from './viae.js'
 export const ARCH_OPEN = 4.6 // the free-standing arch model's opening (m)
 // The road an arch at (x, z) stands on (within 14 m): where on its centre line, its heading, the arch's scale.
 export function archSite(x, z) {
+  const head = bridgehead(x, z, 22)
+  if (head) return { ...head, road: 10.8, scale: Math.max(1, (10.8 + 1.6) / ARCH_OPEN) }
   let best = null
   for (const v of viae)
     for (const q of v.segs) {
@@ -24,6 +26,14 @@ export function archSite(x, z) {
   if (best) best.scale = Math.max(1, Math.min(3.2, (best.road + 1.6) / ARCH_OPEN))
   return best
 }
+// Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
+for (const m of shrines)
+  if (/Arcus|Porta |Septizodium/.test(m.name)) {
+    const site = archSite(m.x, m.z)
+    if (!site) continue
+    const reach = 4.6 * site.scale + 6
+    for (const r of ramparts) if (Math.hypot(r.x - site.x, r.z - site.z) < reach) hiddenRamparts.add(r)
+  }
 // Where the street crowd may walk (20 Dec, Cameron: "in some buildings people float"): open walkable ground,
 // never inside a shop, a hall or temple you can enter (their floors and roofs are not the street's ground:
 // the crowd walked through the Palatium's footprint and showed above its roof), the baths or a rival's pitch.

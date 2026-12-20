@@ -319,3 +319,35 @@ export function roadwayAt(x, z, skip) {
   }
   return false
 }
+// Round 3 (20 Dec, junctions): at a meeting of streets the wider one (then the one listed first) is laid on
+// top; the other's roadway, kerbs and footways stop where they would run on to it (paving.js), so the two make
+// one surface with no overlapping slabs.
+export const rank = (v) => v.carriage * 1000 - viae.indexOf(v)
+// The highest-ranked street other than `me` whose band (roadway + pad) covers (x, z), if it outranks `me`.
+export function above(x, z, me, pad = 0) {
+  const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))
+  if (!list) return null
+  const r0 = rank(me)
+  for (let n = 0; n < list.length; n += 2) {
+    const v = viae[list[n]]
+    if (v === me || rank(v) < r0) continue
+    const q = v.segs[list[n + 1]]
+    const t = (x - q.x) * q.dx + (z - q.z) * q.dz
+    if (t < -pad || t > q.l + pad) continue
+    if (Math.abs((x - q.x) * -q.dz + (z - q.z) * q.dx) <= v.carriage / 2 + v.kerb + pad) return v
+  }
+  return null
+}
+// Is any other street within reach of (x, z)? (paving lays short pieces there, so cuts follow the corner.)
+export function nearOther(x, z, me, reach) {
+  const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))
+  if (!list) return false
+  for (let n = 0; n < list.length; n += 2) {
+    const v = viae[list[n]]
+    if (v === me) continue
+    const q = v.segs[list[n + 1]]
+    const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
+    if (Math.hypot(q.x + q.dx * t - x, q.z + q.dz * t - z) <= v.half + reach) return true
+  }
+  return false
+}

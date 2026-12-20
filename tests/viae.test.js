@@ -291,7 +291,7 @@ test('oncoming carts pass without touching; on a one-file roadway one waits and 
   let passes = 0,
     waits = 0
   for (const [seed, p] of [
-    [4, { x: 40, z: 52 }], // Nova Via (narrow)
+    [3, { x: 40, z: 52 }], // Nova Via (narrow; seed 3 since the 20 Dec road-end tidy reshuffled the traffic)
     [4, { x: 350, z: 197 }], // Vicus Capitis Africae (narrow), half way along (M2-W11: the Sacra Via now meets its north end)
     [6, { x: 560, z: 820 }], // Via Appia
     [7, { x: 190, z: -104 }],

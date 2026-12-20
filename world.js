@@ -1,6 +1,6 @@
-import { monuments } from './monuments.js'
+import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
-import { at, terraces } from './geography.js'
+import { at, terraces, bridgehead } from './geography.js'
 import {
   bounds,
   water,
@@ -18,6 +18,7 @@ import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
 import { clearings } from './clearings.js'
+import { tidyEnds } from './roadends.js'
 export { bounds, district }
 export const objects = []
 export const solids = []
@@ -710,6 +711,16 @@ export const landmarkLots = objects
 // go round it like a landmark, and it is the first house placed.
 const aquilaLot = { kind: 'aquila-domus', x: -62, z: -131, w: 15, d: 8 }
 export const streets = plan([...landmarkLots, aquilaLot])
+// Round 3 (20 Dec): every street end leads somewhere (roadends.js).
+export const roadEndContext = {
+  bounds: { x0: -1384, x1: 1370, z0: -1131, z1: 1054 },
+  gates,
+  bridgeEnds: decks.flatMap((q) => [1, -1].map((s) => [q.x + (s * q.dx * q.length) / 2, q.z + (s * q.dz * q.length) / 2])),
+  lots: [...landmarkLots, aquilaLot],
+  places: [...Object.values(sites).map((p) => [p.x, p.z]), ...clearings.map((c) => [c[0], c[1]]), ...shrines.map((m) => [m.x, m.z])],
+  wet: (x, z) => near(water, x, z, 6) && !onBridge(x, z),
+}
+export const roadEndLog = tidyEnds(streets, roadEndContext)
 export const streetLines = streetIndex(streets)
 // Loose props set down before the streets moved (Forum stalls, standards, pots, cypresses) that now stand
 // on a paved strip step off it to the nearer side, their blocked cells with them.
@@ -783,7 +794,13 @@ export const gateSites = gates.map(([x, z]) => {
   const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
   // No road: square to the wall, as before.
   // A gate at a bridgehead keeps its place square to the wall: the bridge is its road.
-  const g = best && !onBridge(x, z, 14) ? { x: best.x, z: best.z, yaw: best.yaw, road: best.road } : { x, z, yaw: q.yaw, road: 0 }
+  // At a bridgehead the gate stands on the deck's axis off its land end (the road runs straight on to the deck).
+  const head = bridgehead(x, z, 16)
+  const g = head
+    ? { x: head.x, z: head.z, yaw: head.yaw, road: best?.road || 10.8, bridge: true }
+    : best
+      ? { x: best.x, z: best.z, yaw: best.yaw, road: best.road }
+      : { x, z, yaw: q.yaw, road: 0 }
   g.scale = Math.max(1, (g.road + 2.4) / GATE.open)
   return g
 })

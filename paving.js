@@ -6,7 +6,7 @@
 // the stone detail is in mipmapped textures, so it fades out cleanly with
 // distance instead of costing triangles.
 import * as T from 'three'
-import { viae, HEIGHT, crossings, milestones, boards, roadwayAt } from './viae.js'
+import { viae, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank } from './viae.js'
 import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 import { water, near } from './geography.js'
@@ -169,7 +169,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
       k = v.kerb,
       side = v.side
     // 20 Dec: a clear 5 cm over any flat ground (the Forum's flags, plazas, clearings) so nothing shows through.
-    const bias = 0.05 + (vi % 5) * 0.0015 + (v.cls === 'artery' ? 0.006 : v.cls === 'via' ? 0 : 0.003)
+    const bias = 0.05 + v.carriage * 0.0015 + (vi % 5) * 0.0004 // wider streets lie on top (viae.js rank)
     const kerbH = v.urban ? HEIGHT.kerb : 0.08
     const sideH = v.urban ? HEIGHT.side : 0.025
     const crown = HEIGHT.crown
@@ -195,11 +195,21 @@ export function paving(scene, { anisotropy = 4 } = {}) {
       const q = segs[si]
       const J0 = join(segs[si - 1], q, -q.dz, q.dx),
         J1 = join(q, segs[si + 1], -q.dz, q.dx)
-      // Long straight country roads take longer pieces (fewer triangles).
-      const n = Math.max(1, Math.ceil(q.l / (rural ? 9 : 5)))
+      // Long straight country roads take longer pieces (fewer triangles); near another street the pieces are
+      // 1 m, so the cuts at a junction follow its corner closely.
+      const long = rural ? 9 : 5
+      const cuts = [0]
+      for (let t = 0; t < q.l - 1e-6; ) {
+        const close = nearOther(q.x + q.dx * t, q.z + q.dz * t, v, c + k + side + 2) ||
+          nearOther(q.x + q.dx * Math.min(q.l, t + long), q.z + q.dz * Math.min(q.l, t + long), v, c + k + side + 2)
+        t = Math.min(q.l, t + (close ? 1 : long))
+        cuts.push(t)
+      }
+      if (q.l - cuts.at(-2) < 0.3 && cuts.length > 2) cuts.splice(-2, 1)
+      const n = cuts.length - 1
       for (let i = 0; i < n; i++) {
-        const t0 = (q.l * i) / n,
-          t1 = (q.l * (i + 1)) / n
+        const t0 = cuts[i],
+          t1 = cuts[i + 1]
         const mx = q.x + q.dx * (t0 + t1) / 2,
           mz = q.z + q.dz * (t0 + t1) / 2
         if (near(water, mx, mz, 18)) continue
@@ -215,9 +225,12 @@ export function paving(scene, { anisotropy = 4 } = {}) {
         }
         const s0 = (q.s + t0) / SCALE,
           s1 = (q.s + t1) / SCALE
+        // Under a higher-ranked street's roadway this one is not laid at all (one surface at the junction).
+        const pieceMx = (o) => [mx + nx * o, mz + nz * o]
         for (let j = 0; j < 4; j++) {
           const o0 = across[j],
             o1 = across[j + 1]
+          if (above(...pieceMx((o0 + o1) / 2), v, -0.05)) continue
           quad(T0.lava, P(t0, o0, lift[j]), P(t0, o1, lift[j + 1]), P(t1, o1, lift[j + 1]), P(t1, o0, lift[j]), [
             [o0 / SCALE, s0],
             [o1 / SCALE, s0],
@@ -230,6 +243,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
           for (const off of [-0.7, 0.7]) {
             const o = centre + off,
               y = crown * (1 - Math.abs(o) / c) * 0.9 + 0.017
+            if (above(mx + nx * o, mz + nz * o, v, 0.3)) continue
             quad(T0.rut, P(t0, o - 0.11, y), P(t0, o + 0.11, y), P(t1, o + 0.11, y), P(t1, o - 0.11, y))
           }
         for (const s of [-1, 1]) {
@@ -241,7 +255,13 @@ export function paving(scene, { anisotropy = 4 } = {}) {
           // and the footway where it would run into a building or monument.
           const mo = s * (c + k + side * 0.5)
           if (roadwayAt(mx + nx * s * (c + k * 0.5), mz + nz * s * (c + k * 0.5), v)) continue
-          const footOK = open(mx + nx * s * (c + k + side - 0.2), mz + nz * s * (c + k + side - 0.2)) && !roadwayAt(mx + nx * mo, mz + nz * mo, v)
+          // A lower-ranked street's footway stops at the higher one's footway too (no doubled slabs).
+          const fx0 = mx + nx * mo,
+            fz0 = mz + nz * mo
+          const footOK =
+            open(mx + nx * s * (c + k + side - 0.2), mz + nz * s * (c + k + side - 0.2)) &&
+            !roadwayAt(fx0, fz0, v) &&
+            !above(fx0, fz0, v, side + 0.2)
           // Kerb face, kerb top, footway or verge, footway outer face.
           const kerbCol = v.urban ? 0xbdb3a2 : 0x8f8b84
           quad(T0.plain, ...order(P(t0, a, 0), P(t0, a, kerbH), P(t1, a, kerbH), P(t1, a, 0)).slice(0), null, kerbCol)
@@ -281,7 +301,10 @@ export function paving(scene, { anisotropy = 4 } = {}) {
         ez = q.z + q.dz * t
       const fx = q.dx * sgn,
         fz = q.dz * sgn
-      if (near(water, ex, ez, 18) || roadwayAt(ex + fx * (c + 1.5), ez + fz * (c + 1.5), v)) continue
+      // No cap where the end meets another street's roadway, ahead or to either side (it is a junction).
+      let meets = roadwayAt(ex, ez, v)
+      for (let a = 0; a < 8 && !meets; a++) meets = roadwayAt(ex + Math.cos(a * 0.785) * (c + 1.2), ez + Math.sin(a * 0.785) * (c + 1.2), v)
+      if (near(water, ex, ez, 18) || meets) continue
       const T0 = tile(ex, ez)
       const N = 10
       const at = (r, k2, y) => {

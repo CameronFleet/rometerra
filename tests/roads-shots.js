@@ -30,6 +30,12 @@ try {
     const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
     const s = fresh()
     Object.assign(s, { x, z, tips: 31 })
+    // LV12=1: a mid-game save like Cameron's (Lv 12, 406 d, the opening quests done).
+    if (process.env.LV12) {
+      for (const k of Object.keys(s.xp)) s.xp[k] = 1400
+      s.gold = 406
+      s.quests = { ...s.quests, prologue: { done: true, at: 9 } }
+    }
     delete s.intro
     s.graduate = true
     await page.addInitScript(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [saveKey, s])
@@ -38,7 +44,7 @@ try {
     await page.waitForTimeout(4500)
     if (await page.locator('#viaCard:visible').count()) await page.keyboard.press('Escape')
     await page.evaluate(() => document.querySelectorAll('#viaCard, #viaCard *').forEach((e) => e.click?.()))
-    if (!process.env.NOCAM) await page.evaluate(() => globalThis.__cam(0.5, 0.85, 60))
+    if (!process.env.NOCAM) await page.evaluate((c) => globalThis.__cam(...(c || [0.5, 0.85, 60])), process.env.CAM ? JSON.parse(process.env.CAM) : null)
     await page.waitForTimeout(2500)
     await page.screenshot({ path: out + '/' + name + '.png' })
     await page.close()

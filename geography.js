@@ -68,6 +68,21 @@ export function onBridge(x, z, margin = 0) {
       Math.abs((z - q.z) * q.dx - (x - q.x) * q.dz) <= 5 + margin,
   )
 }
+// 20 Dec (Cameron, round 3): a gate or arch at a bridgehead stands on the bridge's own axis, just off the land
+// end of the deck, so the bridge, the opening and the road through it make one straight line. Returns that spot
+// for a point within r of a deck end (yaw: the deck's heading in the models' frame).
+export function bridgehead(x, z, r = 22, off = 5) {
+  let best = null
+  for (const q of decks)
+    for (const s of [1, -1]) {
+      const ex = q.x + (s * q.dx * q.length) / 2,
+        ez = q.z + (s * q.dz * q.length) / 2
+      const d = Math.hypot(ex - x, ez - z)
+      if (d < r && (!best || d < best.d))
+        best = { d, x: ex + s * q.dx * off, z: ez + s * q.dz * off, yaw: Math.atan2(q.dx, q.dz), deck: q }
+    }
+  return best
+}
 export const hills = [
   ['Pincius', 820, 132, 110, 135, 16],
   ['Quirinal', 1050, 469, 124, 200, 14],
