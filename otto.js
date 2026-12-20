@@ -187,7 +187,9 @@ export function otto({ open = () => true, avoid = [], rand = Math.random } = {})
         o.state = 'return'
       }
     } else if (o.state === 'return') {
-      if (move(p.x, p.z, OTTO.trot, dt, 1) < 0.25 || dist < 1.25) {
+      // W8: a cart or a crowd in the way (stuck) and he drops it where he stands, rather than
+      // circling until arrive() resets him and the stick is lost.
+      if (move(p.x, p.z, OTTO.trot, dt, 1) < 0.25 || dist < 1.25 || o.stuck > 2) {
         // Drop it at his feet, between the two of them.
         o.holding = false
         o.stick = { x: o.x + (p.x - o.x) * 0.45, z: o.z + (p.z - o.z) * 0.45, yaw: o.yaw + Math.PI / 2, age: 0 }
