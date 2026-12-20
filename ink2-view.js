@@ -21,7 +21,8 @@ import { fighter } from './brawl.js'
 import { watch as watchVow, vows } from './vows.js'
 import { legionDone } from './legion.js'
 import { elevation } from './geography.js'
-import { createFight, fightTick, fightInput, fightEat, bestFood, fightXp, foe, FIGHTS } from './quest-fights.js'
+import { FIGHTS } from './quest-fights.js'
+import { startArena } from './arena-view.js' // quest arena: the Appian ambush and the Red crew in the street
 import { jobs, jobReward } from './ink2-jobs.js'
 import { figure, merge, M, face } from './hearth-view.js'
 import { ink2Places, lines7 as lines2 } from './quests/ink-and-wax.js'
@@ -203,7 +204,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
       const F = X.fight
       const box = panel()
       let timer = null
-      const stop = () => {
+      let stop = () => {
         clearInterval(timer)
         box.remove()
       }
@@ -211,87 +212,27 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
         stop()
         onEnd(status)
       }
+      // In the street (arena.js, 20 Dec): the real fight with telegraphs, Dodge and Guard.
+      let arena = null
       function fight() {
-        const w = s.vows?.active ? watchVow(s, { now: 0, onBreak: (v) => (notify(vows[v].name + ' broken · the protection lapses', 3000), save()) }) : null
-        const b = createFight(fighter(s), FIGHTS[id].foes, { w })
-        box.innerHTML =
-          '<article class="fight"><small>' + esc(words.start) + '</small>' +
-          '<div class="hp"><span>Lucius</span><i></i><em></em></div>' +
-          '<div class="hp foe"><span class="foeName"></span><i></i><em></em></div>' +
-          '<p class="log"></p><small class="help">' + esc(F.help) + '</small><div class="actions">' +
-          '<button class="action primary" data-ink="strike">' + esc(F.strikeButton) + '</button>' +
-          '<button class="action" data-ink="duck">' + esc(F.duckButton) + '</button>' +
-          '<button class="action" data-ink="eat">' + esc(F.eatButton) + '</button>' +
-          '<button class="action" data-ink="flee">' + esc(F.flee) + '</button></div></article>'
-        const art = box.querySelector('article'),
-          bars = box.querySelectorAll('.hp i'),
-          nums = box.querySelectorAll('.hp em'),
-          name = box.querySelector('.foeName'),
-          log = box.querySelector('.log')
-        let shown = ''
-        const words2 = () =>
-          ({
-            idle: F.idle,
-            windup: F.windup,
-            ducked: F.ducked,
-            counter: F.counter + ' ' + b.dealt,
-            strike: F.strike + ' ' + b.dealt,
-            miss: F.miss,
-            hurt: F.hurt + ' ' + b.taken,
-            early: F.early + ' ' + b.taken,
-            block: F.block,
-            down: F.down,
-            ate: F.ate + ' +' + b.healed,
-          })[b.log] || ''
-        const paint = () => {
-          art.dataset.phase = b.phase
-          bars[0].style.setProperty('--v', b.mine / b.hero.max)
-          bars[1].style.setProperty('--v', b.his / foe(b).max)
-          nums[0].textContent = b.mine
-          nums[1].textContent = b.his
-          name.textContent = words.foes[b.k] || 'A tough'
-          const t = words2()
-          if (t !== shown) log.textContent = shown = t
-          box.querySelector('[data-ink="eat"]').disabled = !bestFood(s.bag, healing) || b.mine >= b.hero.max
-        }
-        const end = () => {
-          if (b.status === 'play') return
-          clearInterval(timer)
-          globalThis.__questFight = { id, status: b.status, total: b.total }
-          if (b.status === 'won') {
-            const xp = fightXp(b, id)
-            s.xp.Brawling += xp
-            save()
-            hud()
-            sayThen(box, lines2(words.win), '+' + xp + ' Brawling XP', [['Continue', 'won']], (k) => finish(k))
-          } else sayThen(box, lines2(words.lose), step.hint || '', [['Try again later', 'lost']], (k) => finish(k))
-        }
-        box.onclick = (e) => {
-          const k = e.target.closest('[data-ink]')?.dataset.ink
-          if (!k) return
-          e.stopPropagation()
-          if (k === 'eat') {
-            const food = bestFood(s.bag, healing)
-            if (food) {
-              b.healed = fightEat(b, healing[food])
-              if (b.healed && !--s.bag[food]) delete s.bag[food]
-            }
-          } else fightInput(b, k)
-          if (k === 'strike') sound?.([b.log === 'strike' || b.log === 'counter' ? 330 : 220])
-          paint()
-          end()
-        }
-        let then = performance.now()
-        timer = setInterval(() => {
-          const now = performance.now()
-          const was = b.phase
-          fightTick(b, Math.min(0.25, (now - then) / 1000))
-          then = now
-          if (b.phase === 'windup' && was !== 'windup') sound?.([180])
-          paint()
-          end()
-        }, 50)
-        paint()
+        box.hidden = true
+        arena = startArena(id, {
+          kicker: step.hint || 'A fight',
+          start: words.start,
+          win: lines2(words.win),
+          lose: lines2(words.lose),
+          onEnd(status) {
+            arena = null
+            globalThis.__questFight = { id, status }
+            finish(status === 'won' ? 'won' : 'lost')
+          },
+        })
+      }
+      const stop0 = stop
+      stop = () => {
+        arena?.()
+        arena = null
+        stop0()
       }
       // The Red crew remember Ursus: a clerk who talked him down may talk them down too.
       const talk = id === 'crew' && s.flags?.gang === 'oratory' && level(s.xp.Oratory) >= FIGHTS.crew.oratory
@@ -303,7 +244,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
           sayThen(box, lines2(X.bearers.crew.talk), '+150 Oratory XP', [['Continue', 'won']], (k2) => finish(k2))
         })
       else fight()
-      return stop
+      return () => stop()
     },
   })
 

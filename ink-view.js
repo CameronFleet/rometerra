@@ -21,6 +21,7 @@ import { text as text2 } from './quests/text-ink2.js' // M2 (W6): the 'arrival' 
 const ink2Title = text2.lepidus.reward.title
 import { lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
 import { voices } from './quests-view.js'
+import { startArena } from './arena-view.js' // quest arena: the crew on the steps in the street
 import { lines as castLines } from './quests/ink-and-wax.js'
 
 const W = text.wiring
@@ -250,7 +251,7 @@ export function inkStage(s, view, deps) {
       box.setAttribute('role', 'dialog')
       document.body.append(box)
       let timer = null
-      const stop = () => {
+      let stop = () => {
         clearInterval(timer)
         box.remove()
       }
@@ -292,81 +293,42 @@ export function inkStage(s, view, deps) {
           onEnd('lost')
         } else if (k === 'fight') fight()
       }
-      // The fight on the steps: Strike while Ursus is open, Duck when he winds up (brawl*).
+      // The fight on the steps, in the street (arena.js, 20 Dec): Ursus winds up haymakers and, hurt, charges.
+      let arena = null
       function fight() {
-        const F = W.openDoor.fight
-        const b = brawl(fighter(s))
-        box.innerHTML =
-          '<article class="fight"><small>' + esc(g[1].label) + '</small>' +
-          '<div class="hp"><span>Lucius</span><i></i><em></em></div>' +
-          '<div class="hp foe"><span>Ursus</span><i></i><em></em></div>' +
-          '<p class="log"></p><small class="help">' + esc(F.help) + '</small><div class="actions">' +
-          '<button class="action primary" data-ink="strike">' + esc(F.strikeButton) + '</button>' +
-          '<button class="action" data-ink="duck">' + esc(F.duckButton) + '</button>' +
-          '<button class="action" data-ink="lost">' + esc(F.flee) + '</button></div></article>'
-        const art = box.querySelector('article'),
-          bars = box.querySelectorAll('.hp i'),
-          nums = box.querySelectorAll('.hp em'),
-          log = box.querySelector('.log')
-        let said = F.start,
-          shown = ''
-        const words = () =>
-          ({
-            idle: F.idle,
-            windup: F.windup,
-            ducked: F.ducked,
-            counter: F.counter + ' ' + b.dealt,
-            strike: F.strike + ' ' + b.dealt,
-            miss: F.miss,
-            hurt: F.hurt + ' ' + b.taken,
-            early: F.early + ' ' + b.taken,
-            block: F.block,
-          })[b.log]
-        const paint = () => {
-          art.dataset.phase = b.phase
-          bars[0].style.setProperty('--v', b.mine / b.hero.max)
-          bars[1].style.setProperty('--v', b.his / b.foe.max)
-          nums[0].textContent = b.mine
-          nums[1].textContent = b.his
-          const t = said || words()
-          if (t !== shown) log.textContent = shown = t
+        box.hidden = true
+        const pairs = (list) => {
+          const v = voices(castLines(list))
+          return v.lines.map((l, i) => [v.who[i], l])
         }
-        box.onclick = (e) => {
-          const k = e.target.closest('[data-ink]')?.dataset.ink
-          if (!k) return
-          e.stopPropagation()
-          if (k === 'lost') return handle('lost')
-          said = ''
-          const was = b.log
-          brawlInput(b, k)
-          if (b.log !== was || k === 'strike') sound?.([b.log === 'strike' || b.log === 'counter' ? 330 : 220])
-          paint()
-          end()
-        }
-        let then = performance.now()
-        const end = () => {
-          if (b.status === 'play') return
-          clearInterval(timer)
-          if (b.status === 'won') win('Brawling', g[1].win)
-          else say(g[1].lose, [['Try again later', 'lost']])
-        }
-        timer = setInterval(() => {
-          const now = performance.now()
-          const was = b.phase
-          brawlTick(b, Math.min(0.25, (now - then) / 1000))
-          then = now
-          if (b.phase !== was) said = ''
-          if (b.phase === 'windup' && was !== 'windup') sound?.([180])
-          paint()
-          end()
-        }, 50)
-        paint()
+        arena = startArena('red-crew', {
+          kicker: g[1].label,
+          title: 'Ursus on the Saturn steps',
+          start: W.openDoor.fight?.start || '',
+          win: pairs(g[1].win),
+          lose: pairs(g[1].lose),
+          onEnd(status) {
+            arena = null
+            if (status === 'won') {
+              s.xp.Brawling += 150
+              save()
+            }
+            stop()
+            onEnd(status === 'won' ? 'won' : 'lost')
+          },
+        })
+      }
+      const stop0 = stop
+      stop = () => {
+        arena?.()
+        arena = null
+        stop0()
       }
       if (choice === 'oratory') {
         if (level(s.xp.Oratory) >= ORATORY_CHECK) win('Oratory', g[0].win)
         else say([...g[0].lose, ['aquila', W.openDoor.oratory.fail]], [[g[1].label, 'fight'], ['Later', 'lost']])
       } else fight()
-      return stop
+      return () => stop()
     },
   })
   return {

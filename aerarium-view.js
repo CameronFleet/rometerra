@@ -20,6 +20,7 @@ import { distance } from './world.js'
 import { minigames, registerMinigame, registerBoss } from './registry.js'
 import { fighter, strike } from './brawl.js'
 import { registerFallbacks } from './doors-games.js'
+import { startArena } from './arena-view.js' // quest arena: the vault thief in the Forum
 import { PLACE, QUEST, plan, hidingSpots, beat, lineIndex, insideStep, shotFor, stands, outdoors, THIEF, thiefFight, thiefInput } from './aerarium.js'
 import { xpFor } from './xp.js'
 import { arrivalFilm } from './arrival-film-view.js'
@@ -1075,74 +1076,16 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   const speakLines = (list) => list.map(([k, line]) => [k === 'narrator' ? text1.wiring.narrator : k === 'smith' ? 'A smith' : k, line])
   registerBoss('vault-thief', {
     name: F.title,
+    // 20 Dec: in the street (arena.js). He breaks for the stair with the sack and Lucius catches him in the Forum.
     start({ onEnd }) {
-      const box = document.createElement('div')
-      box.id = 'inkFight' // the street fight's panel styles (quests.css)
-      box.className = 'vaultFight'
-      box.setAttribute('role', 'dialog')
-      const wrap = document.createElement('div')
-      wrap.id = 'vaultFight'
-      wrap.append(box)
-      document.body.append(wrap)
-      const stop = () => {
-        fight = null
-        wrap.remove()
-      }
-      const words = {
-        idle: F.help,
-        strike: 'You hit him',
-        counter: 'Under his swing, and hard',
-        miss: 'He sways out of reach',
-        early: 'You walked into it',
-        ducked: 'You duck the swing. Now',
-        wasted: 'Nothing came',
-      }
-      function end(status) {
-        const won = status === 'won'
-        if (!won) losses++
-        const lines = speakLines(won ? F.win : F.lose)
-        box.innerHTML =
-          '<article><small>' + esc(F.title) + '</small><b>' + esc(lines[0][0]) + '</b><p>' + esc(lines[0][1]) + '</p><div class="actions">' +
-          (won
-            ? '<button class="action primary" data-ink="won">Continue</button>'
-            : '<button class="action primary" data-ink="again">Try again</button>' + (losses >= 2 ? '<button class="action" data-ink="skip">' + esc(F.skip) + '</button>' : '') + '<button class="action" data-ink="lost">Later</button>') +
-          '</div></article>'
-      }
-      function paint() {
-        const f = fight
-        box.innerHTML =
-          '<article class="fight"><small>' + esc(F.title) + '</small>' +
-          '<div class="hp"><span>Lucius</span><i style="--v:' + f.mine / f.hero.max + '"></i><em>' + f.mine + '</em></div>' +
-          '<div class="hp foe"><span>The thief</span><i style="--v:' + f.his / f.foe.max + '"></i><em>' + f.his + '</em></div>' +
-          '<p class="tell ' + f.tell + '">' + (f.tell === 'windup' ? 'He draws back to swing' : 'He is open') + '</p>' +
-          '<p class="log">' + esc(words[f.log] + (f.dealt ? ' · ' + f.dealt : f.taken ? ' · ' + f.taken : '')) + '</p>' +
-          '<div class="actions"><button class="action primary" data-ink="strike">Strike</button><button class="action" data-ink="duck">Duck</button></div></article>'
-      }
-      function begin() {
-        fight = thiefFight(fighter(s), THIEF)
-        paint()
-      }
-      box.onclick = (e) => {
-        const k = e.target.closest('[data-ink]')?.dataset.ink
-        if (!k) return
-        e.stopPropagation()
-        if (k === 'won' || k === 'skip') {
-          stop()
-          return onEnd('won', k === 'skip' ? { skipped: true } : {})
-        }
-        if (k === 'lost') {
-          stop()
-          return onEnd('lost')
-        }
-        if (k === 'again') return begin()
-        thiefInput(fight, k, strike)
-        if (fight.dealt || fight.taken) fx.hitAt = clock
-        sound?.([fight.log === 'counter' || fight.log === 'strike' ? 330 : fight.log === 'early' ? 150 : 220])
-        if (fight.status === 'play') paint()
-        else end(fight.status)
-      }
-      begin()
-      return stop
+      return startArena('vault-thief', {
+        kicker: 'The Doors of Saturn',
+        title: F.title,
+        start: F.chase,
+        win: speakLines(F.win),
+        lose: speakLines(F.lose),
+        onEnd: (status) => onEnd(status === 'won' ? 'won' : 'lost'),
+      })
     },
   })
 

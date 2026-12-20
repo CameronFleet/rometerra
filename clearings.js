@@ -11,6 +11,7 @@ export const clearings = [
   [20, -250, 4], // place:house-quirinal
   [-30, -15, 4], // place:treasury-steps
   [-48, -10, 4], // place:aerarium (M2-W6)
+  [-46, 1, 4], // place:aerarium-stair (the vault thief's fight, 20 Dec)
   [-130, -67, 4], // place:auguraculum
   [-124, -59, 4], // place:coops
   [593, -232, 4], // place:fuller-house

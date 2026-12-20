@@ -301,6 +301,7 @@ import { text as T2, cast as cast2 } from './text-ink2.js'
 import { PLACE as AERARIUM } from '../aerarium.js'
 const D = T2.doors
 registerPlace(AERARIUM.id, { name: AERARIUM.name, x: AERARIUM.x, z: AERARIUM.z, radius: 1.5 })
+registerPlace('aerarium-stair', { name: 'Below the treasury stair', x: -46, z: 1, radius: 2 }) // the vault thief's fight (arena.js)
 registerPaper('centurion-tally', {
   name: T2.papers.centurionTally.title,
   kind: 'Tablet · ' + T2.papers.centurionTally.from,
@@ -354,7 +355,8 @@ quests.push({
     { id: 'found', type: 'scene', ...vault, hint: H.count, when: { step: 'hide', in: doorsUnsafe }, lines: lines2(D.steps.found) },
     // A fight (Cameron's playtest: more action): the man with the sack, turn by turn (aerarium-view.js boss).
     { id: 'thief', type: 'scene', ...vault, hint: D.fight.title, lines: lines2(D.steps.thief) },
-    { id: 'fight', type: 'boss', boss: 'vault-thief', ...vault, hint: D.fight.title, xp: { Brawling: 200 } },
+    // 20 Dec: he breaks for the stair; the fight is in the Forum below (arena.js), then back down to the vaults.
+    { id: 'fight', type: 'boss', boss: 'vault-thief', at: 'aerarium-stair', hint: D.fight.title, xp: { Brawling: 200 } },
     // Phase 3: the drain, the missing clerk and the choice.
     { id: 'drain', type: 'scene', ...vault, hint: H.drain, lines: lines2(D.steps.drain) },
     { id: 'missed', type: 'talk', ...vault, hint: H.choice, lines: lines2(D.steps.missed) },

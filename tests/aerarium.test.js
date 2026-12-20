@@ -117,7 +117,12 @@ test('The Doors of Saturn: registered with the §4 gates (W7: 1.6 and The Muster
   for (const k of textBeats) assert.ok(order.includes(k), k)
   assert.deepEqual(textBeats.map((k) => order.indexOf(k)), textBeats.map((k) => order.indexOf(k)).sort((a, b) => a - b))
   // Inside steps are at the Aerarium, and every inside step is a staged beat.
+  // (20 Dec) except the thief's fight: he breaks for the stair and is caught in the Forum (arena.js).
   for (const st of q.steps.slice(2)) {
+    if (st.id === 'fight') {
+      assert.equal(st.at, 'aerarium-stair')
+      continue
+    }
     assert.equal(st.at, PLACE.id, st.id)
     assert.ok(beats.includes(st.id), st.id)
   }

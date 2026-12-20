@@ -763,6 +763,7 @@ export const text = {
         ['narrator', 'In the third bay a man in a smith’s apron had a sack under his arm and his eye on the grating.'],
         ['smith', 'One sack. Caesar has seven thousand five hundred. He won’t miss it, and you won’t say.'],
         ['lucius', 'That shelf has been one sack short for years. It is not going to be two. Put it down.'],
+        ['narrator', 'He did not put it down. He went up the stair with it, two steps at a time, and out into the Forum. I went after him.'],
       ],
       // Phase 3: the drain.
       drain: [
@@ -785,6 +786,7 @@ export const text = {
       win: [['narrator', 'He dropped the sack, and went out with the next cart as if he had come to push it.']],
       lose: [['smith', 'Count that, clerk.']],
       skip: 'Let the soldiers deal with him',
+      chase: 'He is at the foot of the treasury stair with the sack, a smith’s knife in his other hand, and the crowd in the Forum is not going to help either of you.',
     },
     // Hiding places for the ledger (W5/W6). safe: the soldiers never find it there.
     hiding: [
