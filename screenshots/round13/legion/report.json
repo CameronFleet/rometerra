@@ -3,40 +3,40 @@
     "marks": [
       3,
       3,
+      2,
       3,
-      3,
-      3,
-      3
+      2
     ],
-    "total": 18,
-    "ordo": 100,
+    "total": 13,
     "fps": {
-      "fps": 60.2,
+      "fps": 60.1,
       "median": 17,
       "p95": 18,
       "frames": 870,
-      "triangles": 331278,
-      "calls": 15
+      "maxCalls": 45,
+      "maxTriangles": 328174,
+      "triangles": 224274,
+      "calls": 24
     }
   },
   "chromeDesktop": {
     "marks": [
       3,
-      2,
-      3,
       3,
       2,
-      3
+      3,
+      2
     ],
-    "total": 16,
-    "ordo": 91,
+    "total": 13,
     "fps": {
-      "fps": 13.4,
-      "median": 67,
-      "p95": 133,
-      "frames": 764,
-      "triangles": 331278,
-      "calls": 15
+      "fps": 17.5,
+      "median": 50,
+      "p95": 117,
+      "frames": 606,
+      "maxCalls": 47,
+      "maxTriangles": 340422,
+      "triangles": 224274,
+      "calls": 24
     }
   }
 }
