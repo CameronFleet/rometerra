@@ -164,28 +164,42 @@ try {
     assert.equal(await page.evaluate(() => window.__arena.result), 'won')
     await page.close()
   }
-  // An old save parked mid-quest at the Appian ambush (formiae's 'ambush' step) walks into the street fight.
+  // A save parked mid-quest just before the Appian ambush (via the ?dev=1 quest panel: skip to Letters for
+  // Formiae, jump to its ambush step), then Go: Lucius walks to the Porta Capena and the street fight starts;
+  // the win moves the quest on.
   if (!only || only.includes('oldsave')) {
     const { quests: registry } = await import('../quests/index.js')
-    const s = save(fights.ambush.at, 11)
-    const q = registry.formiae
-    const done = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
-    for (const id of done) s.quests[id] = { at: registry[id].steps.length, done: true }
-    s.quests.formiae = { at: q.steps.findIndex((x) => x.id === 'ambush') }
-    s.focus = 'q:formiae'
-    s.unlocks = ['pietas', 'feud', 'grain', 'aerarium']
-    s.calendar = 19
-    s.watch.index = 8
-    const page = await open(s, '')
-    await page.waitForTimeout(2500)
-    if (!(await page.evaluate(() => !!window.__arena?.state))) await page.click('#advance').catch(() => {})
-    await page.waitForFunction(() => window.__arena?.state?.id === 'ambush', null, { timeout: 30000 })
+    const idx = registry.formiae.steps.findIndex((x) => x.id === 'ambush')
+    const page = await open(save(fights.ambush.at, 11), '?dev=1')
+    await page.waitForTimeout(1500)
+    const act = (k) =>
+      page.evaluate((k) => {
+        const b = document.createElement('button')
+        b.dataset.act = k
+        b.hidden = true
+        document.body.append(b)
+        b.click()
+        b.remove()
+      }, k)
+    await act('close')
+    await act('m1 devskip formiae')
+    await page.waitForTimeout(500)
+    await act('m1 devjump formiae:' + idx)
+    await page.waitForTimeout(500)
+    const at0 = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).quests.formiae?.at, saveKey)
+    console.log('formiae parked at step', at0, '(ambush is', idx + ')')
+    await act('close')
+    for (let i = 0; i < 40 && !(await page.evaluate(() => !!window.__arena?.state)); i++) {
+      await page.evaluate(() => document.querySelector('#advance:not([hidden])')?.click())
+      await page.waitForTimeout(1500)
+    }
+    await page.waitForFunction(() => window.__arena?.state?.id === 'ambush', null, { timeout: 5000 })
     await page.screenshot({ path: out + '/oldsave-ambush.png' })
     const r = await arenaPlay(page)
     assert.equal(r.result, 'ended', 'the runner took the win')
     await page.waitForTimeout(1500)
     const at = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).quests.formiae.at, saveKey)
-    assert.ok(at > q.steps.findIndex((x) => x.id === 'ambush'), 'the quest moved past the ambush')
+    assert.ok(at > idx, 'the quest moved past the ambush')
     await page.close()
   }
   assert.deepEqual(errors, [])

@@ -58,7 +58,9 @@
     "m1-sweep": "sh tests/m1-sweep.sh",
     "m1-existing": "node tests/m1-existing.js",
     "m2-games": "node tests/m2-games.js",
-    "guide": "node tests/guide.js"
+    "guide": "node tests/guide.js",
+    "arena": "node tests/arena-play.js",
+    "arena-sim": "node tests/arena-sim.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",
