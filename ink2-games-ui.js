@@ -270,7 +270,12 @@ const draws = {
       // W10 (the blind review: "PORTA CAPENAARICIA"): labels on the same row sit two stops apart, so a
       // middle one may take 0.95 of that gap each side, and the end ones (aligned outward) only 1.05 stops.
       const end = i === 0 || i === stops.length - 1
-      text(ctx, s, i === 0 ? x - 12 : i === stops.length - 1 ? x + 12 : x, up ? ry - 20 : ry + 20, fit(ctx, s, end ? room * 1.05 + 12 : room * 1.9, [font(12, false), font(10, false)]), dim, al)
+      // W8: never under 12 px (the phone text floor); a name too long for its room is cut with an ellipsis.
+      const maxW = end ? room * 1.05 + 12 : room * 1.9
+      ctx.font = font(12, false)
+      let label = s
+      while (label.length > 3 && ctx.measureText(label).width > maxW) label = label.slice(0, -2) + '…'
+      text(ctx, label, i === 0 ? x - 12 : i === stops.length - 1 ? x + 12 : x, up ? ry - 20 : ry + 20, font(12, false), dim, al)
     })
     st.events.forEach((e, i) => {
       const x = X(e.at),
