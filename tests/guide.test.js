@@ -4,7 +4,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { create, tick, input, nextHint, help, wrongs, games, defaults } from '../slice-games.js'
-import { readGuide, markSeen, tracker, hintKey, STORE } from '../guide.js'
+import { readGuide, markSeen, tracker, hintKey, STORE, neutralDemo } from '../guide.js'
+import * as ink2 from '../ink2-games.js'
 
 function seeded(a = 1) {
   return () => {
@@ -211,4 +212,38 @@ test('hint trigger: idle, two wrong moves in a row, cleared by progress', () => 
   tr.result('right', ['wrong'], { misses: 3, score: 2 }, { misses: 3, score: 3 })
   tr.result('wrong', ['wrong'], { misses: 3, score: 3 }, { misses: 4, score: 3 })
   assert.equal(tr.update({ id: 'group away', kind: 'tap' }, 3, 20400), false)
+})
+
+// M2-W10 (the blind review): the first-play ghost shows how to play on a neutral element, never the
+// answer. The answer (nextHint) is yellow, after 15 s idle or two wrong moves (the trigger above).
+test('the ghost demo is never the answer', () => {
+  assert.deepEqual(neutralDemo({ id: 'place 2', kind: 'tap' }, ['place 0', 'place 1', 'place 2', 'go']), { id: 'place 0', kind: 'tap', neutral: true })
+  assert.equal(neutralDemo({ id: 'slide -1', kind: 'tap' }, ['word 0', 'slide -1', 'slide 1']).id, 'slide 1')
+  // A commit button (accuse, skip) is never demonstrated; nor is the first tap of a two-tap move.
+  assert.equal(neutralDemo({ id: 'open', kind: 'tap' }, ['open', 'accuse', 'bidder 0']).id, 'bidder 0')
+  assert.equal(neutralDemo({ id: 'b', kind: 'tap', from: 'a' }, ['a', 'b', 'c']).id, 'c')
+  // A drag is shown as a plain stroke (no at/to: not the answer's path).
+  const d = neutralDemo({ id: 'wax', kind: 'drag', at: [1, 2], to: [3, 4] }, ['wax'])
+  assert.ok(d.kind === 'drag' && !d.at && !d.to)
+  // Only one thing to tap: nothing to give away.
+  assert.equal(neutralDemo({ id: 'ride', kind: 'tap' }, ['ride']).id, 'ride')
+  assert.equal(neutralDemo(null, ['a']), null)
+  // The M2 games' first hints (the right hiding place, the cipher's slide, the right number, the right
+  // bearer) against their own tap regions: the demo is another element.
+  const ids = {
+    greek: ['word 0', 'word 1', 'slide -1', 'slide 1', 'key'],
+    bearers: ['party 0', 'party 1', 'party 2', 'term food', 'propose'],
+    auction: ['bidder 0', 'bidder 1', 'bidder 2', 'open', 'accuse'],
+    hide: ['place 0', 'place 1', 'place 2', 'place 3', 'go', 'map'],
+    inventory: ['ledger', 'call 0', 'call 1', 'call 2', 'hint', 'vault'],
+    petitions: ['pile routine', 'pile urgent', 'pile bribe', 'pile reject'],
+  }
+  for (const [id, regions] of Object.entries(ids)) {
+    const st = ink2.create(id, { seed: 1 })
+    const h = ink2.nextHint(st)
+    if (!h) continue
+    const all = regions.includes(h.id) ? regions : [...regions, h.id]
+    const demo = neutralDemo(h, all)
+    assert.ok(demo && demo.id !== h.id, id + ': the ghost shows ' + demo?.id + ', not the answer ' + h.id)
+  }
 })

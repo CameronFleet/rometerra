@@ -76,7 +76,7 @@ export function rotation(n, ranks = century.ranks) {
 // Sourced notes, shown on the briefing card before each order. FACTS.md lists them too.
 export const legionFacts = {
   muster: [
-    'In January the Senate ordered a levy throughout Italy. No battle was fought outside Rome’s walls that year.',
+    'In January the Senate ordered a levy throughout Italy. That year the war was fought far from Rome: Corfinium, Massilia, Spain.',
     'Caesar, Civil War 1.6 and 1.14. This drill and its centuries are fictional.',
   ],
   campus: [
@@ -492,7 +492,9 @@ export function createDrill({
       const b = d.bout
       if (!b) return
       if (b.over) {
-        if (b.won && d.t >= b.won + 1.6) mark(b.hp / b.max >= 0.6 ? 3 : b.hp / b.max >= 0.3 ? 2 : 1)
+        // W10 (the blind review: a 4-0 win gave one star): a win is worth two stars at least, three
+        // when he wins first time with half his health or more. A skipped bout is one (below).
+        if (b.won && d.t >= b.won + 1.6) mark(b.hp / b.max >= 0.5 && !d.tries ? 3 : 2)
         if (!b.won && d.t >= b.down + B.retry) {
           newBout()
           d.bout.next = d.t + B.first

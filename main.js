@@ -63,7 +63,7 @@ import { legionStage } from './legion-view.js' // Round 13: The Muster Line (leg
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
-import { cutSample } from './cutscene.js' // M2 hook: in-engine cutscene steps
+import { cutSample, cutsceneActive } from './cutscene.js' // M2 hook: in-engine cutscene steps
 import { skillsStage } from './skills-view.js' // M2 hook: Athletics (stamina, courses, climbs and swims), Pietas training, vows at arena shrines
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
@@ -596,7 +596,7 @@ bearingButton.onclick = () => followObjective()
 function followObjective() {
   if (lessonFor(s)) return guideLesson()
   const goal = currentGoal()
-  if (goal.inspect || s.focus || s.errand) return travel(goal)
+  if (courseGate() || goal.inspect || s.focus || s.errand) return travel(goal) // M2-W10 hook: a course's gate
   act('advance')
 }
 const flag = document.createElement('div')
@@ -699,9 +699,19 @@ function announce(start) {
   clearTimeout(dispatchTimer)
   dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
 }
+// M2-W10 hook: a running course's next gate (skills-view.js), or null (also before the stage exists).
+function courseGate() {
+  try {
+    return sk.courseGate()
+  } catch {
+    return null
+  }
+}
+// M2-W10 hook (the blind review: scrap bronze was sold as "Sling shot"): what a non-food provision is for.
+const provisionUse = { glandes: 'Sling shot', beans: 'For the Lemuria rite', rattle: 'For the Lemuria rite', scrap: 'For Metalwork at the forge' }
 function currentGoal() {
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
-  return (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step
+  return courseGate() || (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
 }
 // The right edge of the street that's not under the docked panel.
 function dockLeft() {
@@ -1327,7 +1337,7 @@ function inspectItem(k, extra) {
   const use = gear
     ? btn(own ? 'Remove' : 'Equip', (own ? 'remove ' : 'equip ') + k, true)
     : items[k]
-      ? btn('Use', 'use ' + k, true) +
+      ? btn(['bread', 'stew', 'feast'].includes(k) ? 'Eat' : 'Use', 'use ' + k, true) + // M2-W10 hook: the tutorial says Eat
         btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
         btn('Find', 'go ' + source(k))
       : btn('Visit Titus', 'go titus')
@@ -1781,7 +1791,7 @@ function talk(n) {
       html += row(
         id,
         title(id) + (n > 1 ? ' × ' + n : ''),
-        (s.bag[id] || 0) + ' carried · ' + (healing[id] ? '+' + healing[id] + ' HP' : 'Sling shot'),
+        (s.bag[id] || 0) + ' carried · ' + (healing[id] ? '+' + healing[id] + ' HP' : provisionUse[id] || 'Supplies'), // M2-W10 hook: each its own use
         btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
       )
     }
@@ -2089,7 +2099,7 @@ function act(value) {
   }
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
-  if (a === 'm1' && k === 'follow') teach('track') // M1 hook: the First Day's last lesson is following it
+  if (a === 'm1' && (k === 'follow' || k === 'log' || k === 'golog')) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
   if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
@@ -2327,6 +2337,7 @@ function act(value) {
     hud()
     return menu('Journal')
   }
+  if (a === 'advance' && courseGate()) return travel(courseGate()) // M2-W10 hook: Go runs to the next gate
   if (a === 'advance' && !lessonFor(s) && m1.advance()) return // M1 hook: Go walks to the quest step
   if (a === 'advance' && trackedExtra(s))
     return travel(s.focus === 'bath' ? currentGoal() : trackedExtra(s)[1])
@@ -3078,6 +3089,15 @@ function strideDistance(dt) {
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
 }
+// M2-W10 hook (the blind review: street cards mid-walk and mid-offering, "Oven fire · Join" over quest
+// fights): quiet while a quest's fight, mini-game, rite or cutscene is open, and on the walk Go started
+// for the followed quest's step.
+function questQuiet() {
+  if (cutsceneActive() || document.querySelector('#inkFight, .mgCanvas, #cutscene, .dg, #lemures')) return true
+  if (sk.traversing()) return true // over a wall or across the river: one toast (the crossing's) at a time
+  const goal = path.length && questGoal(s)
+  return !!goal && distance(path.at(-1), goal) < 10
+}
 function loop(t) {
   const shot = film.sample() || cutSample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
@@ -3170,14 +3190,15 @@ function loop(t) {
   guidance()
   groundLabels()
   markWalk()
+  const quiet = questQuiet() // M2-W10 hook: no street cards or encounters over a quest beat
   events.update(
     dt,
-    playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p),
+    playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p) && !quiet,
     !!path.length || steering,
   )
   vendors(t)
   if (duel.active()) duel.position()
-  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work)) save()
+  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work && !quiet)) save()
   const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z) // M1 hook: a quest place's own name
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)

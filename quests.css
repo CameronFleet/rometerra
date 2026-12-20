@@ -742,3 +742,31 @@ body.flying > #cutscene {
   display: inline;
   font-size: inherit;
 }
+/* M2-W10: a shot with no clear camera falls back to a still card: the caption on parchment. */
+#cutscene .card {
+  display: none;
+}
+#cutscene.still .card {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 9% 0 12%;
+  background: radial-gradient(#e9d6ad, #c9ab78);
+}
+#cutscene.still .card h2 {
+  font: 600 24px Cinzel;
+  color: #4a2e1c;
+  text-shadow: none;
+  padding: 0 24px;
+  text-align: center;
+}
+/* M2-W10 (the blind review): one toast at a time on the phone. While a craft or gather bar shows, the
+   date chip and the other toasts step aside (the bar sat over "A.D. VII ID. MAI"); an encounter
+   prompt waits while a toast or a street card is up. */
+body:has(#progress[style*='block']) :is(#fasti, #notice) {
+  visibility: hidden;
+}
+body:has(#notice[style*='opacity: 1']) #encounter,
+body:has(#viaCard:not([hidden])) #encounter {
+  visibility: hidden;
+}

@@ -93,11 +93,11 @@ These notes follow [the game’s source catalogue](facts.js). Later events belon
 
 ## The Muster Line (Round 13 legion drill)
 
-Shown on the briefing cards before each order of the drill battle on the Campus Martius ([legion.js](legion.js)). The drill, its centuries, the centurion Vettius and the umpire are fictional. No battle was fought outside Rome in 49 BC. The 4-3-3 cohort lines follow Caesar; the century of ten files by eight ranks, the cohort of three maniples with prior and posterior centuries, and the rank-by-rank relief are modern reconstructions.
+Shown on the briefing cards before each order of the drill battle on the Campus Martius ([legion.js](legion.js)). The drill, its centuries, the centurion Vettius and the umpire are fictional. No battle was fought near Rome in 49 BC (the fighting was at Corfinium, Massilia and Ilerda). The 4-3-3 cohort lines follow Caesar; the century of ten files by eight ranks, the cohort of three maniples with prior and posterior centuries, and the rank-by-rank relief are modern reconstructions.
 
 | ID | Line | Source |
 | --- | --- | --- |
-| muster | In January the Senate ordered a levy throughout Italy. No battle was fought outside Rome’s walls that year. | Caesar, Civil War 1.6 and 1.14. This drill and its centuries are fictional. |
+| muster | In January the Senate ordered a levy throughout Italy. That year the war was fought far from Rome: Corfinium, Massilia, Spain. | Caesar, Civil War 1.6 and 1.14. This drill and its centuries are fictional. |
 | campus | Young Romans drilled on the Campus Martius beside the Tiber, then swam to wash off the sweat and dust. | Vegetius, Epitome of Military Science 1.10. |
 | rudis | Recruits trained with a wicker shield and a wooden club, each twice the weight of the weapon it replaced. | Vegetius, Epitome of Military Science 1.11. |
 | acies | Caesar drew up cohorts in three lines: four from each legion in front, then three, then three more in support. | Caesar, Civil War 1.83. At Pharsalus he added a fourth line from the third (3.89). |
@@ -187,6 +187,8 @@ Lines behind [quests/text-ink2.js](quests/text-ink2.js): *Letters for Formiae*, 
 | rock | Traitors were thrown from the Tarpeian rock on the Capitol. | Livy 6.20.12. Dionysius of Halicarnassus 7.35. Platner and Ashby, A Topographical Dictionary of Ancient Rome (1929), Tarpeius Mons. |
 
 **Invented [I].** Numerius’s packet and the villa “of the partners” near Formiae, Anthus, Statius’s patrol, Placidus, Squilla and his toll, the Greek letter and its cipher (the method imitates the one Suetonius gives for Caesar, moved into Greek letters), Eros’s alphabet; Cornelia the Vestal, her brother and her letter, the feverish water-carrier and Lucius carrying the jar (Lucius deputising for a Vestal is invented); Livia’s sheaves and the mice; the strike, Bithus, Mazaeus, Dexter, Hermippus and the agreement; Plotius and his auction, Glaucus, the shills, Calca’s company and its partners’ initials; the hiding of the ledger, Herennius, the count by bays (only the totals are Pliny’s), Aquila’s escape by the drain and the choice; Philargyrus, the petitions, Paccius and his death, the Scriba’s ring, and Aquila’s margin notes. Caesar is only a voice: his words to Metellus are paraphrased from Plutarch, and the day of the treasury episode is not fixed in the sources. Dio says the consuls had the key and Plutarch that the keys could not be found; that they took them to Capua is invented. Calca’s company buys Plotius’s whole estate by a bonorum venditio; the auction under the spear is its resale by the piece. *Mola Salsa* has Lucius roast and grind spelt in February from last year’s sheaves because the Vestals’ own meal, made in May, has spoiled; in Servius the Vestals do this work themselves, so Cornelia treats it as an emergency and answers for it.
+
+**Invented [I].** The column at the Porta Capena, the bystander’s identification of the Thirteenth’s eagle, the picket from that legion and Caesar’s walk with his lictors are staged. Dio places soldiers in Rome and the Senate meeting outside the pomerium (41.15–17). Appian places detachments at Brundisium, Tarentum and Hydrus (*Civil Wars* 2.40). No source here puts the Thirteenth’s eagle at the gate. At Corfinium Caesar released Domitius and returned the money, but made the soldiers swear to him (*Civil War* 1.23).
 
 ## Further reading
 

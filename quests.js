@@ -217,11 +217,13 @@ const opens = (id, reg) => Object.values(reg).filter((q) => q.requires?.quests?.
 // story date, preferring story quests over recollections, lower tiers, and quests
 // that open the most others.
 export function nextBest(s, reg = registry) {
-  // M2 (W7): chapter (default 1): the M1 slice, Nine Black Beans included, is offered before
-  // any M2 quest (chapter 2), so the opening's chain and its end card are unchanged.
+  // M2 (W7): chapter (default 1): the M1 slice is offered before any M2 quest (chapter 2), so the
+  // opening's chain is unchanged. M2-W10 (the blind review: every M2 quest ended by routing into Nine
+  // Black Beans, a May recollection): a recollection comes after every quest in story order, so the
+  // suggestions run forward by date; it is begun from the Journal, never chained.
   const order = (a, b) =>
-    (a.chapter || 1) - (b.chapter || 1) ||
     Number(!!a.recollection) - Number(!!b.recollection) ||
+    (a.chapter || 1) - (b.chapter || 1) ||
     (a.date || 0) - (b.date || 0) ||
     tiers.indexOf(a.tier) - tiers.indexOf(b.tier) ||
     opens(b.id, reg) - opens(a.id, reg) ||

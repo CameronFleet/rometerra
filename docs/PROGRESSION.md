@@ -635,7 +635,7 @@ low 14). Minutes of laps and the Campus course from the end-of-M2 level to each 
 
 | Shortcut | Athletics | Efficient | Typical | Low |
 |---|---|---|---|---|
-| Velabrum wall gap | 10 | reached in M2 (by 1.5) | reached | reached |
+| Velabrum wall gap | 6 (W10: was 10; the blind review ended M2 at about Athletics 8) | reached in M2 | reached | reached |
 | Subura roofs (west) | 15 | 4 min | under 1 min (28 XP short) | 8 min |
 | Basilica Julia scaffold | 18 | 26 min | 27 min | 43 min |
 | Swim the Tiber | 20 | 42 min | 48 min | 71 min |

@@ -863,7 +863,7 @@ text.wiring = {
     ],
     train: 'Hold on to the satchel',
     letterHint: 'Back to Flavia for the thirteenth letter',
-    trackHint: 'Tap Follow on The First Day',
+    trackHint: 'Open Quests and tap Open quest log on The First Day',
   },
   morningCall: {
     rule: 'Broad stripe: first room. Narrow stripe, gold ring: second. A letter lifts a man a room. A debt sends him away. No toga: back door or away.',

@@ -74,3 +74,22 @@ export function tracker({ idleMs = IDLE_MS, wrongs = WRONGS, now = 0 } = {}) {
     },
   }
 }
+
+// M2-W10 (the blind review: the ghost pointed at the right hiding place, the cipher's "Back one" and
+// the right door). The first-play ghost shows HOW to play on a neutral element, never the answer:
+// a game may say what with demo(st); by default it is another region of the same kind as the hint
+// ('place 2' for 'place 0', 'slide fwd' for 'slide back'), else the first other region that isn't a
+// commit button. A drag is shown as a plain stroke across its region. Returns a hint-shaped
+// { id, kind, neutral: true } or null. The answer itself (yellow) still comes after IDLE_MS or WRONGS.
+const COMMIT = /^(skip|quit|close|accuse|done|submit|confirm|bid|help|key|view)\b/
+export function neutralDemo(hint, ids = []) {
+  if (!hint) return null
+  if (hint.kind === 'drag') return { id: hint.id, kind: 'drag', neutral: true }
+  const not = new Set([hint.id, hint.from].filter(Boolean))
+  const kin = (id) => String(id).split(' ')[0]
+  const open = ids.filter((id) => !not.has(id) && !COMMIT.test(id))
+  const pick = open.find((id) => kin(id) === kin(hint.id)) || open[0]
+  if (pick) return { id: pick, kind: 'tap', neutral: true }
+  // One thing to tap and nothing else (the road's Ride on): there is no answer to give away.
+  return ids.length <= 1 ? { id: hint.id, kind: 'tap', neutral: true } : null
+}

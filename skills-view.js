@@ -91,17 +91,60 @@ export function skillsStage(s, view, deps) {
     shrineSince = 0,
     lemuresCtx = null // the Lemures fight's shrine context while Lucius stands at its altar
 
-  // ---- 3D markers: posts at shortcut ends and course starts, small altars at shrines and teachers.
-  const posts = [...SC.shortcuts.flatMap((c) => SC.ends(c)), ...Object.values(C.courses).map((c) => c.start)]
-  const altars = [...arenaShrines.filter((q) => q.id !== 'pits'), ...crossroads, ...temples, ...teachers] // the pits have hearth-view's shrine
+  // Build all the shortcut furniture and course posts in the same box pool.
+  const posts = []
+  const oak = 0x794228, ochre = 0xc98a3a, stone = 0xc6a47a
+  for (const c of SC.shortcuts) SC.ends(c).forEach((end, from) => {
+    const next = SC.directed(c, from)[1]
+    const yaw = Math.atan2(next.x - end.x, next.z - end.z)
+    // Leave the centre of the approach and the start of the traversal clear.
+    const put = (x, y, z, w, h, d, tint, roll = 0) => {
+      const u = x * Math.cos(yaw) + z * Math.sin(yaw)
+      const v = z * Math.cos(yaw) - x * Math.sin(yaw)
+      posts.push([end.x + u, y, end.z + v, w, h, d, tint, yaw, roll])
+    }
+    if (c.kind === 'gap') {
+      for (const side of [-1, 1]) {
+        put(side * 1.22, 0.48, 0, 0.88, 0.96, 0.48, stone)
+        put(side * 1.39, 1.23, 0, 0.54, 0.54, 0.48, ochre)
+      }
+    } else if (c.kind === 'stair') {
+      for (let i = 1; i <= 3; i++) put(1.32, 0.16 * i, (i - 2) * 0.43, 1, 0.32 * i, 0.43, i === 3 ? ochre : stone)
+    } else if (c.kind === 'rope') {
+      put(1.65, 1.32, 0, 0.2, 2.64, 0.2, oak)
+      put(1.24, 2.5, 0, 1.21, 0.16, 0.21, ochre)
+      put(0.84, 1.32, 0, 0.085, 2.5, 0.085, 0xffdd8c)
+      put(0.84, 2.49, 0, 0.2, 0.24, 0.26, 0xffdd8c)
+    } else if (c.kind === 'swim') {
+      for (const z of [-0.39, 0.39]) put(1.29, 0.46, z, 0.18, 0.92, 0.18, oak)
+      put(1.29, 0.67, 0, 0.24, 0.22, 1.1, 0x4b9da5)
+    } else {
+      const scaffold = c.kind === 'scaffold'
+      for (const side of [-1, 1]) put(1.39 + side * 0.44, 1.12, 0, 0.13, 2.24, 0.15, oak)
+      if (scaffold) {
+        put(1.39, 1.12, 0.12, 0.1, 2.33, 0.1, ochre, 0.39)
+        put(1.39, 2.29, 0, 1.5, 0.12, 0.84, ochre)
+      } else {
+        for (const y of [0.51, 1.09, 1.67]) put(1.39, y, 0, 0.9, 0.11, 0.12, ochre)
+        put(1.39, 2.27, 0, 1.21, 0.15, 0.52, 0xba522a)
+      }
+    }
+  })
+  for (const { start } of Object.values(C.courses)) posts.push([start.x, 1.2, start.z, 0.22, 2.4, 0.22, ochre])
+  const postMesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), posts.length)
   const node = new T.Object3D()
-  const postMesh = new T.InstancedMesh(new T.BoxGeometry(0.22, 2.4, 0.22), new T.MeshLambertMaterial({ color: 0xc98a3a }), posts.length)
-  const altarMesh = new T.InstancedMesh(new T.BoxGeometry(0.9, 1, 0.7), new T.MeshLambertMaterial({ color: 0xd8c7a6 }), altars.length)
-  posts.forEach((q, i) => {
-    node.position.set(q.x, 1.2, q.z)
+  posts.forEach(([x, y, z, w, h, d, tint, yaw = 0, roll = 0], i) => {
+    node.position.set(x, y, z)
+    node.rotation.set(0, yaw, roll, 'YXZ')
+    node.scale.set(w, h, d)
     node.updateMatrix()
     postMesh.setMatrixAt(i, node.matrix)
+    postMesh.setColorAt(i, new T.Color(tint))
   })
+  node.scale.setScalar(1)
+  node.rotation.set(0, 0, 0)
+  const altars = [...arenaShrines.filter((q) => q.id !== 'pits'), ...crossroads, ...temples, ...teachers]
+  const altarMesh = new T.InstancedMesh(new T.BoxGeometry(0.9, 1, 0.7), new T.MeshLambertMaterial({ color: 0xd8c7a6 }), altars.length)
   altars.forEach((q, i) => {
     node.position.set(q.x, 0.5, q.z)
     node.rotation.y = (i * 0.7) % 3
@@ -611,6 +654,11 @@ export function skillsStage(s, view, deps) {
     },
     get run() {
       return run
+    },
+    // M2-W10: during a lap the bearing arrow and Go point at the next gate, not the quest.
+    courseGate() {
+      const g = run && C.courses[run.id].gates[run.at]
+      return g ? { x: g.x, z: g.z, name: C.courses[run.id].name + ' · gate ' + (run.at + 1) + ' of ' + run.n, radius: C.GATE } : null
     },
   }
 }

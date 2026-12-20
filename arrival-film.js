@@ -54,7 +54,7 @@ export const COURIER = { from: [70, 24], to: [-2, -13] }
 export const EXODUS = { from: [-47.5, -70], dir: [-66 / 131.7, -114 / 131.7] } // towards the Porta Fontinalis
 export const WALK = { from: [-12, 1.5], to: [-31, -1.5] }
 
-// Positions of the moving people in shot `id` at `local` seconds: lists of [x, z, yaw, bob] per kind.
+// Positions of the moving people in shot `id` at `local` seconds: lists of [x, z, yaw, bob] per kind. Horses also carry metres of stride.
 export function staging(id, local) {
   const out = { legionary: [], signifer: [], aquilifer: [], rider: [], citizen: [], senator: [], woman: [], cart: [], courier: [], caesar: [], lictor: [], guard: [] }
   const gait = (phase) => 0.06 * Math.abs(Math.sin(phase))
@@ -62,7 +62,8 @@ export function staging(id, local) {
     const k = clamp(local / 8)
     const [x, z] = mix(COURIER.from, COURIER.to, k)
     const yaw = Math.atan2(COURIER.to[0] - COURIER.from[0], COURIER.to[1] - COURIER.from[1])
-    out.courier.push([x, z, yaw, k < 1 ? 0.12 * Math.abs(Math.sin(local * 9)) : 0])
+    const travel = Math.hypot(x - COURIER.from[0], z - COURIER.from[1])
+    out.courier.push([x, z, yaw, 0, k < 1 ? travel : null])
     // People in the Forum turn to watch him come in, then gather round.
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2
@@ -87,7 +88,10 @@ export function staging(id, local) {
     }
     for (let i = 0; i < 4; i++) {
       const d = 9 + i * 19 + local * 1.5
-      out.cart.push([EXODUS.from[0] + dx * d + dz * 2.2 * (i % 2 ? 1 : -1), EXODUS.from[1] + dz * d - dx * 2.2 * (i % 2 ? 1 : -1), yaw, gait(local * 3 + i) * 0.4])
+      const side = i % 2 ? 2.2 : -2.2
+      // Share a pose within each pair, with the rear team three samples behind.
+      const travel = local * 1.5 * Math.hypot(dx, dz) + (i < 2 ? 0.48 : 0)
+      out.cart.push([EXODUS.from[0] + dx * d + dz * side, EXODUS.from[1] + dz * d - dx * side, yaw, 0, travel])
     }
   }
   if (id === 'march') {
@@ -103,7 +107,12 @@ export function staging(id, local) {
     const yaw = Math.atan2(inward[0], inward[1])
     const outYaw = Math.atan2(OUTSIDE[0], OUTSIDE[1])
     const facing = (back) => (head - back >= 0 ? yaw : outYaw)
-    for (let r = 0; r < 2; r++) for (const lane of [-1.3, 1.3]) out.rider.push([...at(r * 3.2, lane), facing(r * 3.2), 0.1 * Math.abs(Math.sin(local * 4 + r))])
+    for (let r = 0; r < 2; r++) {
+      const back = r * 3.2
+      const inside = Math.max(head - back, 0)
+      const travel = (2.8 * local - inside) * Math.hypot(...OUTSIDE) + inside * Math.hypot(...inward)
+      for (const lane of [-1.3, 1.3]) out.rider.push([...at(back, lane), facing(back), 0, travel + r * 0.8])
+    }
     for (const lane of [-1.8, 1.8]) out.signifer.push([...at(7.6, lane), facing(7.6), gait(local * 5.5 + 1)])
     out.aquilifer.push([...at(9.4, 0), facing(9.4), gait(local * 5.5)])
     for (let rank = 0; rank < 34; rank++) {
