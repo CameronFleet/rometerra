@@ -7,6 +7,16 @@ import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
 import { objects, sites, walkable, venues, zones, shopAt, nearStreet } from './world.js'
+import { roomAt } from './camera.js'
+// Where the street crowd may walk (20 Dec, Cameron: "in some buildings people float"): open walkable ground,
+// never inside a shop, a hall or temple you can enter (their floors and roofs are not the street's ground:
+// the crowd walked through the Palatium's footprint and showed above its roof), the baths or a rival's pitch.
+export const crowdGround = (x, z) =>
+  !(x > 72 && x < 98 && z > 9 && z < 41) &&
+  walkable(x, z) &&
+  !shopAt({ x, z }) &&
+  !roomAt({ x, z }) &&
+  !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
@@ -2674,11 +2684,7 @@ export function city(scene) {
 // Residents share articulated models. Each visible limb goes into a single
 // instanced draw for its costume rather than one draw per pedestrian.
 function streetLife(scene, lanes) {
-  const street = (x, z) =>
-    !(x > 72 && x < 98 && z > 9 && z < 41) &&
-    walkable(x, z) &&
-    !shopAt({ x, z }) &&
-    !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
+  const street = crowdGround
   const carts = [],
     dogs = [],
     smoke = [],
