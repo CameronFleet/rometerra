@@ -388,10 +388,10 @@ async function size(name, opts, phone) {
   assert.ok(s.unlocks.includes('grain') && s.unlocks.includes('aerarium'))
   assert.equal(s.flags.title, 'junior-scriba')
   assert.equal(s.calendar, 19)
-  // The slice chains on: Nine Black Beans, a page set down out of order (W7 polish), its
-  // card read by drive(); the Fasti shows its own day dimmed, the calendar stays on 19 January.
-  assert.equal(s.focus, 'q:beans')
-  assert.match(await fasti(), /9 May/)
+  // M2-W10: recollections are never chained, so Nine Black Beans (a page set down out of order) is
+  // not followed by itself any more; the story date stays on 19 January.
+  assert.notEqual(s.focus, 'q:beans', 'a recollection is not chained')
+  assert.match(await fasti(), /19 January/)
   await wait(1200)
   const after = await page.evaluate(() => ({ density: __traffic.sim.density }))
   assert.equal(after.density, 1, 'the city restored')
