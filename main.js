@@ -3094,6 +3094,7 @@ function strideDistance(dt) {
 // for the followed quest's step.
 function questQuiet() {
   if (cutsceneActive() || document.querySelector('#inkFight, .mgCanvas, #cutscene, .dg, #lemures')) return true
+  if (sk.traversing()) return true // over a wall or across the river: one toast (the crossing's) at a time
   const goal = path.length && questGoal(s)
   return !!goal && distance(path.at(-1), goal) < 10
 }
