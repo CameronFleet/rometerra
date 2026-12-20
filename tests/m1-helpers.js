@@ -373,10 +373,10 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
         await wait(300)
         continue
       }
-      // Quest fights in the street (arena.js, 20 Dec): a careful bot dodges and guards (tests/arena-bot.js).
+      // Quest fights in the street (arena.js, 20 Dec): a careful bot walks out of telegraphs (tests/arena-bot.js).
       if (await page.evaluate(() => !!window.__arena?.state)) {
         const r = await arenaPlay(page)
-        windups += r.dodges + r.guards
+        windups += (r.steps || 0) + (r.stats?.booms || 0)
         continue
       }
       if (await visible('#inkFight')) {

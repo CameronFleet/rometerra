@@ -176,12 +176,12 @@ async function play(size) {
     shotBlock = false,
     blocks = 0
   const tap = (k, key) => (phone ? h.press('#legion [data-lg="' + k + '"]').catch(() => {}) : page.keyboard.press(key))
-  // 20 Dec: the bout is fought in the street (arena.js 'optio'); the arena bot guards the gold and dodges the red.
+  // 20 Dec: the bout is fought in the street (arena.js 'optio'); the bot walks out of its telegraphs.
   await page.waitForFunction(() => window.__arena?.state?.id === 'optio', null, { timeout: 30000 })
   await wait(1000)
   await h.shot('10-bout')
   const fight = await arenaPlay(page, { before: () => wait(4000).then(() => h.shot('11-bout-street')) })
-  blocks = fight.guards
+  blocks = fight.steps || 0
   r.bout = fight
   r.blocks = blocks
   marks.push(await done(4))

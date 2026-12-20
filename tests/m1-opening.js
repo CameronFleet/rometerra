@@ -320,7 +320,7 @@ try {
     await p6.screenshot({ path: out + '24-fight-ready-desktop.png', scale: 'css' })
     const r = await arenaPlay(p6, { retry: true })
     assert.ok(['won', 'ended'].includes(r.result), 'Ursus beaten in the street (' + r.result + ')')
-    assert.ok(r.dodges + r.guards > 0, 'Ursus wound up at least once and Lucius dodged')
+    assert.ok((r.steps || 0) + (r.stats?.booms || 0) > 0, 'Ursus telegraphed at least once (Lucius walked out of it)')
     await p6.screenshot({ path: out + '25-fight-won-desktop.png', scale: 'css' })
     await p6.close()
   }
