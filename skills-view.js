@@ -45,7 +45,7 @@ const css = `
 #skillsHud .chip.warn{background:#7a4a12e6}
 #skillsHud .chip.tired{color:#ffb79d}
 #skillAct{position:fixed;left:50%;translate:-50%;bottom:calc(var(--safe,0px) + 138px);display:flex;gap:6px;z-index:5;max-width:92vw;flex-wrap:wrap;justify-content:center}
-#skillAct[hidden]{display:none}
+#skillAct[hidden],body:has(#veil:not([hidden])) #skillAct{display:none}
 #skillAct button{font:650 13px/1.2 system-ui,sans-serif;padding:9px 13px;border-radius:13px;border:1px solid #e2ae5f;background:#3b2a1df2;color:#fff3d6;min-height:40px}
 #skillAct button.locked{background:#3a3532f2;border-color:#8d8379;color:#d9d1c6}
 #skillAct button.go{background:#7b4a17f2}
