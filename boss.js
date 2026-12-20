@@ -9,6 +9,47 @@ import { elevation } from './geography.js'
 import { watch as watchVow, vows } from './vows.js' // M2: vows against Cacus
 import { TUNE } from './tuning.js'
 
+// A telegraph painted on the ground (Cacus's, shared with the quest fights, arena-view.js): a red shape that
+// fills as the blow comes (teleProgress), with bright edges. parent sits at origin (o.x, o.z).
+function teleFloor(parent, geo, color, opacity, y) {
+  const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ color, opacity, transparent: true, side: T.DoubleSide, depthWrite: false }))
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.y = y
+  mesh.renderOrder = Math.round(y * 100)
+  parent.add(mesh)
+  return mesh
+}
+export function paintTele(parent, t, o) {
+  const warning = new T.Group()
+  parent.add(warning)
+  warning.position.set(t.x - o.x, 0, t.z - o.z)
+  warning.rotation.y = t.a || 0
+  const line = t.sh === 'line'
+  const w = t.sh === 'cone' ? t.w : Math.PI * 2
+  const geometry = line ? new T.PlaneGeometry(t.w, t.r).translate(0, -t.r / 2, 0) : new T.RingGeometry(t.r2 || 0, t.r, 96, 1, -Math.PI / 2 - w / 2, w)
+  teleFloor(warning, geometry, 0xda170e, 0.44, 0.05)
+  const fill = teleFloor(warning, geometry.clone(), 0xff8d1f, 0.7, 0.08)
+  if (line) {
+    for (const i of [-1, 1]) teleFloor(warning, new T.PlaneGeometry(0.16, t.r), 0xffde75, 1, 0.11).position.set((i * t.w) / 2, 0.11, t.r / 2)
+  } else {
+    for (const r of [t.r, t.r2].filter(Boolean)) teleFloor(warning, new T.RingGeometry(r - 0.1, r + 0.1, 96, 1, -Math.PI / 2 - w / 2, w), 0xffec8c, 1, 0.11)
+  }
+  warning.fill = fill
+  return warning
+}
+export function teleProgress(warning, t, progress) {
+  if (t.sh === 'line') warning.fill.scale.y = progress
+  else if (t.sh === 'ring') warning.fill.geometry.setDrawRange(0, Math.floor(96 * progress) * 6)
+  else warning.fill.scale.setScalar(progress)
+}
+export function dropTele(warning) {
+  warning?.traverse((o) => {
+    o.geometry?.dispose()
+    o.material?.dispose()
+  })
+  warning?.removeFromParent()
+}
+
 // Build on first sight. The floor of the clearing is flat. Positive angles run
 // from south towards east, exactly as in the server's inShape().
 function stage(scene) {
@@ -50,29 +91,7 @@ function stage(scene) {
   }
   function warn(t) {
     clear()
-    warning = new T.Group()
-    root.add(warning)
-    warning.position.set(t.x - arena.x, 0, t.z - arena.z)
-    warning.rotation.y = t.a || 0
-    const line = t.sh === 'line'
-    const w = t.sh === 'cone' ? t.w : Math.PI * 2
-    const geometry = line
-      ? new T.PlaneGeometry(t.w, t.r).translate(0, -t.r / 2, 0)
-      : new T.RingGeometry(t.r2 || 0, t.r, 96, 1, -Math.PI / 2 - w / 2, w)
-    floor(warning, geometry, 0xda170e, 0.44, 0.05)
-    const fill = floor(warning, geometry.clone(), 0xff8d1f, 0.7, 0.08)
-    if (line) {
-      for (const i of [-1, 1])
-        floor(warning, new T.PlaneGeometry(0.16, t.r), 0xffde75, 1, 0.11).position.set(
-          (i * t.w) / 2,
-          0.11,
-          t.r / 2,
-        )
-    } else {
-      for (const r of [t.r, t.r2].filter(Boolean))
-        floor(warning, new T.RingGeometry(r - 0.1, r + 0.1, 96, 1, -Math.PI / 2 - w / 2, w), 0xffec8c, 1, 0.11)
-    }
-    warning.fill = fill
+    warning = paintTele(root, t, arena)
   }
   function boom(t) {
     clear()
@@ -93,9 +112,7 @@ function stage(scene) {
     if (t) {
       if (t.a !== undefined || t.x !== arena.x || t.z !== arena.z)
         g.rotation.y = t.a ?? Math.atan2(t.x - arena.x, t.z - arena.z)
-      if (t.sh === 'line') warning.fill.scale.y = progress
-      else if (t.sh === 'ring') warning.fill.geometry.setDrawRange(0, Math.floor(96 * progress) * 6)
-      else warning.fill.scale.setScalar(progress)
+      teleProgress(warning, t, progress)
     }
     wave.visible = age < 1
     if (wave.visible) {

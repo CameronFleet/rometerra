@@ -1,7 +1,9 @@
-// Shared by tests/arena.test.js and `node tests/arena-sim.js` (a balance table): a bot plays an arena fight.
-import { createArena, arenaTick, arenaDodge, arenaGuard, arenaEat, targetOf, FIGHTS } from '../arena.js'
+// Shared by tests/arena.test.js and `npm run arena-sim` (a balance table): a bot plays a quest fight on the
+// street's combat (arena.js): it walks into reach of its man, and, if careful, walks out of each telegraph.
+import { createQuestFight, questTick, questSend, standing, stepOut, FOE_ID } from '../arena.js'
 import { inShape } from '../foes.js'
-import { fighter } from '../brawl.js'
+import { fighter, strike } from '../brawl.js'
+import { KINDS } from '../foes.js'
 import { fresh } from '../game.js'
 import { xpFor } from '../xp.js'
 
@@ -11,57 +13,64 @@ export function heroAt(brawling, kit = {}) {
   Object.assign(s.kit, kit)
   return fighter(s)
 }
-// skill: 'perfect' dodges and guards every telegraph late, 'late' misses one in three, 'none' never does.
-export function play(id, hero, { skill = 'perfect', seed = 7, food = 3, heal = 8, steady = false } = {}) {
+export const dice = (a, d, random) => {
+  const r = {}
+  const dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def, block: d.block }, random, r)
+  return { dmg, kind: r.kind || 'miss' }
+}
+// skill: 'careful' leaves every telegraph, 'late' misses one in three, 'none' stands in them.
+export function play(id, hero, { skill = 'careful', seed = 7, food = 3, heal = 8, steady = false, speed = 4.5 } = {}) {
   let sd = seed
-  const rand = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+  const random = () => (sd = (sd * 16807) % 2147483647) / 2147483647
   const me = { x: 0, z: 0 }
-  const a = createArena(id, { hero, centre: me, rand, steady, spots: [{ x: 5, z: 3 }, { x: -5, z: 4 }, { x: 0, z: -6 }] })
-  let left = food,
-    n = 0
-  const missed = new WeakMap()
-  const dt = 0.05
-  for (let i = 0; i < 20 * 300 && a.status === 'play'; i++) {
-    let moving = false
-    const live = a.foes.filter((f) => f.tele).map((f) => f.tele)
-    for (const t of live) {
-      const due = t.end - a.t
-      if (t.parry && due < 0.3 && skill !== 'none' && Math.hypot(me.x - t.x, me.z - t.z) < 4) arenaGuard(a)
-      else if (inShape(t, me.x, me.z) && due < 0.3 && skill !== 'none' && !(skill === 'late' && (missed.has(t) ? missed.get(t) : (missed.set(t, n++ % 3 === 0), missed.get(t))))) {
-        const d = arenaDodge(a, me, null, true)
-        if (d) {
-          me.x += d.dx
-          me.z += d.dz
+  const q = createQuestFight(id, { hero, centre: me, random, strike: dice, steady, spots: [{ x: 5, z: 3 }, { x: -5, z: 4 }, { x: 0, z: -6 }] })
+  const skip = new WeakMap()
+  let n = 0,
+    left = food,
+    eatAt = -1e9
+  const dt = 50
+  const sid = [hero.accuracy, hero.defence, hero.hit, hero.speed, hero.reach, hero.block || 0, hero.max]
+  for (let i = 0; i < (300000 / dt) && q.status === 'play'; i++) {
+    let goal = null
+    if (skill !== 'none')
+      for (const f of q.foes)
+        if (f.tele && inShape(f.tele, me.x, me.z)) {
+          if (!skip.has(f.tele)) skip.set(f.tele, skill === 'late' && n++ % 3 === 0)
+          if (!skip.get(f.tele)) goal = stepOut(f.tele, me, f)
         }
+    const tg = standing(q).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]
+    if (tg && q.you.fight !== tg.i) questSend(q, { t: 'fight', k: tg.id, s: sid })
+    const busy = q.foes.some((f) => f.tele && inShape(f.tele, me.x, me.z) && skill !== 'none')
+    if (!goal && tg && !busy && Math.hypot(tg.x - me.x, tg.z - me.z) > hero.reach) goal = { x: tg.x, z: tg.z }
+    if (goal) {
+      const d = Math.hypot(goal.x - me.x, goal.z - me.z)
+      const sp = Math.min(d, (speed * dt) / 1000)
+      if (d > 0.01) {
+        me.x += ((goal.x - me.x) / d) * sp
+        me.z += ((goal.z - me.z) / d) * sp
       }
     }
-    const tg = targetOf(a, me)
-    if (tg && !live.length) {
-      const d = Math.hypot(tg.x - me.x, tg.z - me.z)
-      if (d > hero.reach) {
-        const sp = Math.min(d - hero.reach + 0.1, 4 * dt)
-        me.x += ((tg.x - me.x) / d) * sp
-        me.z += ((tg.z - me.z) / d) * sp
-        moving = true
-      }
+    if (left && q.you.hp < q.you.max * 0.35 && q.t - eatAt > 1800) {
+      questSend(q, { t: 'eat', h: heal })
+      eatAt = q.t
+      left--
     }
-    if (left && a.hero.hp < a.hero.max * 0.35 && arenaEat(a, heal)) left--
-    arenaTick(a, dt, me, { moving })
+    questTick(q, dt, me)
   }
-  return a
+  return q
 }
 if (import.meta.url === 'file://' + process.argv[1]) {
   const cases = { 'red-crew': 6, ambush: 11, crew: 13, 'vault-thief': 20, optio: 9 }
   for (const [id, lv] of Object.entries(cases))
-    for (const skill of ['perfect', 'late', 'none']) {
+    for (const skill of ['careful', 'late', 'none']) {
       let won = 0,
         hp = 0,
         secs = 0
       for (let seed = 1; seed <= 40; seed++) {
-        const a = play(id, heroAt(lv), { skill, seed })
-        if (a.status === 'won') won++
-        hp += a.hero.hp
-        secs += a.t
+        const q = play(id, heroAt(lv), { skill, seed })
+        won += q.status === 'won'
+        hp += q.you.hp
+        secs += q.t / 1000
       }
       console.log(id.padEnd(12), skill.padEnd(8), 'won', won + '/40', 'hp', (hp / 40).toFixed(1), 's', (secs / 40).toFixed(0))
     }

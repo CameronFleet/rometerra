@@ -1,478 +1,347 @@
-// Quest fights in the world (20 Dec, Cameron: "Update all quest fights to use the actual combat system,
-// make em challenging, introduce some mechanics i.e. dodging attacks"). Pure rules, no DOM and no three.js,
-// so Node can test them; arena-view.js draws them in the city around Lucius and feeds the input in.
-//
-// The real combat system: Lucius's own stats (brawl.js fighter(): Brawling, kit, meal), his weapon's reach
-// and speed on the 0.6 s tick, strike() rolls every blow, hits pay Brawling (or Missile) XP. On top of that,
-// each foe has telegraphed special moves (a ground marker fills, then it lands), with three answers:
-//   - DODGE (Space / the Dodge button): a quick step with a short invulnerability (i-frames), a cooldown and
-//     a stamina cost (stamina.js); with no stamina left it is a short stumble with almost no i-frames.
-//   - GUARD (F / the Guard button): a short window. A gold telegraph (a parry move) that lands inside it is
-//     turned aside and leaves the foe OPEN (stunned, half defence, +50% damage) for a moment. Guard also
-//     halves an ordinary blow.
-//   - POSITION: stand outside the red (and inside a ring's safe middle).
-// Fights have phases (a foe's health crossing a share): new moves, faster wind-ups, more men (adds).
-// Fair: every special is telegraphed for at least 0.9 s, the first fight is the gentlest, and after two
-// losses Retry offers a steadier fight (less damage, slower wind-ups). A lost fight never moves the quest.
-import { strike } from './brawl.js'
+// Quest fights in the street, on the game's own combat (Cameron, 20 Dec 08:26: "It should match exactly what
+// it's like when attacking enemies outside of quests. Dodging is simply a click to move the character away, like
+// the Cacus boss fights. The enemies should do a combination of that and normal unavoidable attacks (that can
+// miss)."). Pure rules, no DOM: a local fight link in the shape of the offline Cacus (boss-data.js localCacus),
+// for several foes. field.js runs it exactly as it runs Cacus: patrol.startBoss(foe, link) sends 'fight' with
+// Lucius's stats, his blows land on the 600 ms round with strike() when he is in reach, Eat sends 'eat', and the
+// health and knock-down come back through patrol.bossHealth / bossDown. Each foe also:
+//   - strikes Lucius with ordinary blows on his own round when in reach (rolled, they can miss, no dodging them);
+//   - winds up telegraphed moves painted on the ground with Cacus's own telegraph (boss.js paintTele), which land
+//     on whoever is still standing in the shape when they fill: tap or click away to step out.
+// Fights have phases (the first foe's health crossing a share: new moves, a faster cadence, men who join).
 import { inShape } from './foes.js'
 
-export const TICK = 0.6
-export const RULES = {
-  dodge: { iframes: 0.42, tiredIframes: 0.12, cool: 0.85, dist: 3.2, tiredDist: 1.6, dur: 0.2 },
-  guard: { window: 0.55, cool: 1.3, open: 2.6, openMul: 1.5 },
-  eat: { cool: 1.8, delay: 1.2 },
-  radius: 14, // the fighting ground around where the fight began; foes never leave it
-  flee: 19, // Lucius further than this from the centre has run away (a loss)
-  steady: { dmg: 0.6, wind: 1.3 },
-  minWind: 0.9,
-}
+export const ROUND = 600 // ms, the game's tick
+export const STEADY = { dmg: 0.6, ms: 1.3 } // the steadier retry after two losses
+export const RADIUS = 14 // foes keep to the ground round where the fight began
+export const FLEE = 30 // Lucius further than this from it has walked away (a loss)
 
-// Special moves. sh/r/r2/w as foes.js inShape(); at: where it lands ('self' around the foe, 'front' a stride
-// ahead of him towards Lucius, 'you' where Lucius stands when it begins); aim: turned towards Lucius;
-// lunge: the foe charges down the line as it lands; parry: gold, Guard turns it; chain: lands again at once.
+// Moves, Cacus-style: sh/r/r2/w as inShape(); ms: the wind-up (Cacus's are 2.2-2.5 s); at: 'self' round the foe,
+// 'front' a stride ahead of him, 'you' where Lucius stands when it starts; aim: turned at Lucius; lunge: he
+// charges down the line as it lands; chain: casts again at once.
 export const MOVES = {
-  haymaker: { name: 'Haymaker', sh: 'cone', r: 3, w: 1.5, at: 'self', aim: true, wind: 1.6, dmg: [4, 6] },
-  charge: { name: 'Shoulder charge', sh: 'line', r: 7, w: 1.7, at: 'self', aim: true, lunge: true, wind: 1.6, dmg: [4, 6], range: 8 },
-  club: { name: 'Club swing', sh: 'cone', r: 2.8, w: 1.8, at: 'self', aim: true, wind: 1.3, dmg: [4, 7] },
-  stone: { name: 'Thrown stone', sh: 'circle', r: 1.5, at: 'you', wind: 1.4, dmg: [2, 4], range: 13 },
-  smash: { name: 'Overhead smash', sh: 'circle', r: 2.1, at: 'front', wind: 1.5, dmg: [6, 9], parry: true },
-  sweep: { name: 'Pole sweep', sh: 'circle', r: 3.3, at: 'self', wind: 1.5, dmg: [4, 7] },
-  grab: { name: 'Lunge and grab', sh: 'line', r: 6, w: 1.5, at: 'self', aim: true, lunge: true, wind: 1.3, dmg: [5, 7], range: 7 },
-  slash: { name: 'Knife slash', sh: 'cone', r: 2.7, w: 1.6, at: 'self', aim: true, wind: 1.1, dmg: [4, 6] },
-  coins: { name: 'Fistful of coin', sh: 'ring', r2: 1.9, r: 5.5, at: 'self', wind: 1.4, dmg: [4, 6] },
-  dart: { name: 'Knife lunge', sh: 'line', r: 6.5, w: 1.4, at: 'self', aim: true, lunge: true, wind: 1.1, dmg: [5, 8], range: 7, chain: 1 },
-  sack: { name: 'Sack of denarii', sh: 'circle', r: 2.2, at: 'front', wind: 1.3, dmg: [7, 10], parry: true },
-  heavy: { name: 'Big swing', sh: 'circle', r: 2.1, at: 'front', wind: 1.6, dmg: [5, 7], parry: true },
-  bash: { name: 'Shield bash', sh: 'line', r: 4.5, w: 1.6, at: 'self', aim: true, lunge: true, wind: 1.3, dmg: [3, 5], range: 5 },
+  haymaker: { n: 'Haymaker', sh: 'cone', r: 3, w: 1.5, at: 'self', aim: true, ms: 2300, dmg: [4, 6] },
+  charge: { n: 'Shoulder charge', sh: 'line', r: 7, w: 1.8, at: 'self', aim: true, lunge: true, ms: 2300, dmg: [4, 6], range: 8 },
+  club: { n: 'Club swing', sh: 'cone', r: 3, w: 1.8, at: 'self', aim: true, ms: 2000, dmg: [4, 7] },
+  stone: { n: 'Thrown stone', sh: 'circle', r: 1.6, at: 'you', ms: 2000, dmg: [2, 4], range: 13 },
+  smash: { n: 'Overhead smash', sh: 'circle', r: 2.4, at: 'front', ms: 2200, dmg: [6, 9] },
+  sweep: { n: 'Pole sweep', sh: 'circle', r: 3.3, at: 'self', ms: 2200, dmg: [4, 7] },
+  grab: { n: 'Lunge and grab', sh: 'line', r: 6, w: 1.6, at: 'self', aim: true, lunge: true, ms: 2000, dmg: [5, 7], range: 7 },
+  slash: { n: 'Knife slash', sh: 'cone', r: 2.8, w: 1.6, at: 'self', aim: true, ms: 1800, dmg: [4, 6] },
+  coins: { n: 'Fistful of coin', sh: 'ring', r2: 1.9, r: 6, at: 'self', ms: 2100, dmg: [4, 6] },
+  dart: { n: 'Knife lunge', sh: 'line', r: 6.5, w: 1.5, at: 'self', aim: true, lunge: true, ms: 1800, dmg: [5, 8], range: 7, chain: 1 },
+  sack: { n: 'Sack of denarii', sh: 'circle', r: 2.5, at: 'front', ms: 2000, dmg: [7, 10] },
+  heavy: { n: 'Big swing', sh: 'circle', r: 2.3, at: 'front', ms: 2200, dmg: [5, 7] },
+  bash: { n: 'Shield bash', sh: 'line', r: 4.5, w: 1.7, at: 'self', aim: true, lunge: true, ms: 2000, dmg: [3, 5], range: 5 },
 }
 
-// Foes. look/kit: the art.js person; acc/def/hit/max: strike() stats; speed: ticks between blows;
-// walk: m/s; keep: a ranged man keeps this far off; moves: specials; every: seconds between specials.
+// Foes: look/kit the art.js person; acc/def/hit/max strike() stats; speed ticks between ordinary blows; walk m/s;
+// keep: a thrower hangs back this far while his friends stand; flank: circles behind Lucius; every: ms between moves.
 export const FOES = {
-  ursus: { name: 'Ursus', look: 'clodian', kit: { weapon: 'gloves' }, acc: 15, def: 13, hit: 3, speed: 4, reach: 1.7, max: 28, walk: 2.4, moves: ['haymaker'], every: [3.2, 4.4], first: 2.5 },
-  bassus: { name: 'Bassus', look: 'clodian', kit: { weapon: 'gloves' }, acc: 14, def: 12, hit: 4, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [2.8, 3.8], first: 2.2 },
-  big: { name: 'The big one', look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2.0, moves: ['smash'], every: [3.4, 4.4], first: 1.6 },
-  quiet: { name: 'The quiet one', look: 'milonian', kit: {}, acc: 15, def: 12, hit: 3, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [2.6, 3.6], first: 1.8 },
-  tough: { name: 'A Red tough', look: 'clodian', kit: { weapon: 'indigo' }, acc: 15, def: 13, hit: 4, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3, 4], first: 2.4 },
-  brother: { name: 'His brother', look: 'clodian', kit: { weapon: 'gloves' }, acc: 14, def: 12, hit: 4, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [3.2, 4.2], first: 3.4 },
-  thief: { name: 'The man with the sack', look: 'fuller', kit: { weapon: 'pugio' }, acc: 24, def: 22, hit: 5, speed: 3, reach: 1.6, max: 90, walk: 3, moves: ['slash'], every: [2.4, 3.2], first: 2 },
-  optio: { name: 'The optio', look: 'levy', kit: { weapon: 'gladius' }, acc: 15, def: 14, hit: 3, speed: 4, reach: 1.8, max: 40, walk: 2.4, moves: ['heavy', 'bash'], every: [3, 4], first: 2.4 },
+  ursus: { name: 'Ursus', level: 8, look: 'clodian', kit: { weapon: 'gloves' }, acc: 14, def: 13, hit: 3, speed: 4, reach: 1.7, max: 28, walk: 2.4, moves: ['haymaker'], every: [3600, 4800], first: 3000 },
+  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 14, def: 12, hit: 4, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [3200, 4200], first: 2600 },
+  big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2, moves: ['smash'], every: [3600, 4600], first: 2000 },
+  quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 15, def: 12, hit: 3, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [3000, 4000], first: 2200 },
+  tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 15, def: 13, hit: 4, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3400, 4400], first: 2800 },
+  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 14, def: 12, hit: 4, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [3600, 4600], first: 3800 },
+  thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 24, def: 22, hit: 6, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [2800, 3600], first: 2400 },
+  optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 15, def: 14, hit: 3, speed: 4, reach: 1.8, max: 40, walk: 2.4, moves: ['heavy', 'bash'], every: [3400, 4400], first: 2800 },
 }
 
-// The fights the quests name. foes: who stands at the start; phases: when foe 0 falls to `at` of his health,
-// new moves (`moves`), a faster cadence (`pace`, a multiplier on `every`), men who join (`adds`), a shout.
-// wind: a multiplier on every wind-up (above 1 is gentler). teach: the mechanics the Ready card shows.
+// The fights the quests name. phases: when foe 0 falls to `at` of his health: moves, pace (x every), adds, say.
+// slow: a multiplier on every wind-up (the first fight is the gentlest). at: the fight's own ground.
 export const FIGHTS = {
   'red-crew': {
     title: 'Ursus on the Saturn steps',
     at: { x: -46, z: 1 }, // the foot of the steps, in the Forum (Aquila stands inside the door)
     foes: ['ursus'],
-    wind: 1.3,
-    teach: ['dodge', 'eat'],
+    slow: 1.15,
     phases: [{ at: 0.5, moves: ['haymaker', 'charge'], pace: 0.9, say: 'Ursus spits and lowers his head. He means to run you down.' }],
   },
   ambush: {
     title: 'Among the tombs of the Appian Way',
     foes: ['bassus', 'quiet'],
-    wind: 1.15,
-    teach: ['dodge', 'guard', 'eat'],
-    phases: [{ at: 0.55, adds: ['big'], say: 'The big one stops watching and picks up a tomb-stone. Guard his smash (gold).' }],
+    slow: 1.05,
+    phases: [{ at: 0.55, adds: ['big'], say: 'The big one stops watching and picks up a tomb-stone.' }],
   },
   crew: {
     title: 'The Red crew at the litters',
     foes: ['tough', 'brother'],
-    wind: 1.05,
-    teach: ['dodge', 'flank', 'eat'],
+    slow: 1,
     phases: [{ at: 0.5, pace: 0.85, say: 'The tough grabs a litter pole. Keep them both in front of you.' }],
   },
   'vault-thief': {
     title: 'The man with the sack',
     foes: ['thief'],
-    wind: 1,
-    teach: ['dodge', 'guard', 'ring', 'eat'],
+    slow: 1,
     phases: [
-      { at: 0.65, moves: ['slash', 'coins'], pace: 0.95, say: 'He tears the sack and flings coin. Get in close: the ring is safe in the middle.' },
-      { at: 0.3, moves: ['dart', 'sack', 'coins'], pace: 0.8, say: 'Cornered, he goes for you twice in a row. Guard the sack (gold).' },
+      { at: 0.65, moves: ['slash', 'coins'], pace: 0.95, say: 'He tears the sack and flings coin. Close in: the ring is safe in the middle.' },
+      { at: 0.3, moves: ['dart', 'sack', 'coins'], pace: 0.8, say: 'Cornered, he goes for you twice in a row.' },
     ],
   },
   optio: {
     title: 'Bout with the optio',
     foes: ['optio'],
-    wind: 1.2,
-    teach: ['guard', 'dodge'],
+    slow: 1.1,
     phases: [{ at: 0.5, pace: 0.85, say: 'The optio stops smiling. Faster now.' }],
   },
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-const roll = (r, [a, b]) => a + Math.floor(r() * (b - a + 1))
-const between = (r, [a, b]) => a + r() * (b - a)
+export const FOE_ID = 2000 // ids for field.js (turf keys are below 1000, Cacus is 1000)
 
-// hero: brawl.js fighter(s). centre: where the fight began (Lucius). open(x, z): may a foe stand there?
-// spots: where the foes start (one per foe, the view picks walkable ones). w: a vows.js watcher (optional).
-export function createArena(id, { hero, centre, open = () => true, spots = [], rand = Math.random, w = null, steady = false } = {}) {
+// id: a FIGHTS key. hero: brawl.js fighter(s) (his health and his defence before he first attacks).
+// strike(att, def, random) -> { dmg, kind } (the street's dice). open(x, z): may a foe stand there?
+export function createQuestFight(id, { hero, centre, spots = [], open = () => true, strike, random = Math.random, steady = false, now = 0 }) {
   const def = FIGHTS[id]
   if (!def) throw new Error('No fight ' + id)
-  const a = {
+  const q = {
     id,
     def,
-    t: 0,
-    rand,
-    w,
+    t: now,
+    random,
+    strike,
     open,
     steady,
     centre: { x: centre.x, z: centre.z },
-    hero: { ...hero, hp: hero.max, cd: 0.6, iframe: -1, guard: -1, guardReady: 0, dodgeReady: 0, ateReady: 0 },
+    spots,
     foes: [],
-    target: -1,
+    you: { hp: hero.max, max: hero.max, stats: { acc: hero.accuracy, def: hero.defence, hit: hero.hit, speed: hero.speed, reach: hero.reach, block: hero.block || 0 }, fight: -1, cool: 0, eatAt: -1e9 },
     phase: 0,
     status: 'play',
+    clock: 0,
     ev: [],
-    spots,
-    stats: { dealt: 0, taken: 0, dodges: 0, clutch: 0, parries: 0, hitBy: 0, ate: 0 },
+    stats: { dealt: 0, taken: 0, boomHits: 0, booms: 0, blowsTaken: 0, misses: 0 },
   }
-  def.foes.forEach((f) => addFoe(a, f))
-  return a
+  def.foes.forEach((k) => addFoe(q, k))
+  return q
 }
-function spot(a, i) {
-  const s = a.spots[i % Math.max(1, a.spots.length)]
-  if (s) return { x: s.x, z: s.z }
-  const ang = (i * 2.4) % (Math.PI * 2)
-  return { x: a.centre.x + Math.sin(ang) * 6, z: a.centre.z + Math.cos(ang) * 6 }
-}
-function addFoe(a, kind) {
-  const base = FOES[kind]
-  const i = a.foes.length
-  const at = spot(a, i)
-  const f = { i, kind, ...base, moves: base.moves.slice(), x: at.x, z: at.z, yaw: 0, hp: base.max, cd: 1.2 + i * 0.5, next: a.t + base.first + i * 0.8, pace: 1, tele: null, open: -1, dash: null, chain: 0 }
-  a.foes.push(f)
-  a.ev.push({ type: 'add', i })
+function addFoe(q, kind) {
+  const b = FOES[kind]
+  const i = q.foes.length
+  const s = q.spots[i % Math.max(1, q.spots.length)] || { x: q.centre.x + Math.sin(i * 2.4) * 6, z: q.centre.z + Math.cos(i * 2.4) * 6 }
+  const f = { ...b, i, kind, id: FOE_ID + i, boss: true, human: true, x: s.x, z: s.z, yaw: 0, hp: b.max, moves: b.moves.slice(), pace: 1, next: q.t + b.first + i * 700, cd: 2 + i, tele: null, dash: null, chain: 0 }
+  q.foes.push(f)
+  q.ev.push({ type: 'add', i })
   return f
 }
-export const alive = (a) => a.foes.filter((f) => f.hp > 0)
-export function windOf(a, m) {
-  return Math.max(RULES.minWind, m.wind * (a.def.wind || 1) * (a.steady ? RULES.steady.wind : 1))
-}
-function hurtHero(a, d, kind = 'close') {
-  if (a.steady) d = Math.max(1, Math.round(d * RULES.steady.dmg))
-  if (d && a.w && !a.w.over) d = a.w.hurt(d, kind)
-  d = Math.min(a.hero.hp, d)
-  a.hero.hp -= d
-  a.stats.taken += d
+export const standing = (q) => q.foes.filter((f) => f.hp > 0)
+export const msOf = (q, m) => Math.round(m.ms * (q.def.slow || 1) * (q.steady ? STEADY.ms : 1))
+const roll = (q, [a, b]) => a + Math.floor(q.random() * (b - a + 1))
+function hurt(q, d) {
+  if (q.steady) d = Math.max(1, Math.round(d * STEADY.dmg))
+  d = Math.min(q.you.hp, d)
+  q.you.hp -= d
+  q.stats.taken += d
+  q.ev.push({ type: 'hp', hp: q.you.hp, max: q.you.max })
+  if (!q.you.hp) end(q, 'lost')
   return d
 }
-// Begin a special: fix its shape where it will land.
-function cast(a, f, me, m) {
-  const ang = Math.atan2(me.x - f.x, me.z - f.z)
-  f.yaw = ang
-  const t = { move: m, name: MOVES[m].name, sh: MOVES[m].sh, r: MOVES[m].r, r2: MOVES[m].r2, w: MOVES[m].w, parry: !!MOVES[m].parry, from: f.i }
-  const M = MOVES[m]
-  if (M.at === 'you') Object.assign(t, { x: me.x, z: me.z })
-  else if (M.at === 'front') Object.assign(t, { x: f.x + Math.sin(ang) * 1.3, z: f.z + Math.cos(ang) * 1.3 })
-  else Object.assign(t, { x: f.x, z: f.z })
-  if (M.aim) t.a = ang
-  t.start = a.t
-  t.end = a.t + windOf(a, M) * (f.chain ? 0.75 : 1)
-  f.tele = t
-  a.w?.foeStrike?.(a.t)
-  a.ev.push({ type: 'tele', i: f.i, tele: t })
+function end(q, status) {
+  if (q.status !== 'play') return
+  q.status = status
+  for (const f of q.foes) f.tele = null
+  q.ev.push({ type: status })
 }
-function land(a, f, me) {
+// The link field.js talks to (the same messages as the offline Cacus).
+export function questSend(q, m) {
+  if (q.status !== 'play') return
+  if (m.t === 'fight') {
+    const i = q.foes.findIndex((f) => f.id === m.k && f.hp > 0)
+    if (i < 0) return
+    if (Array.isArray(m.s)) {
+      const [acc, def, hit, speed, reach, block] = m.s
+      Object.assign(q.you.stats, { acc, def, hit, speed: Math.max(2, Math.min(6, speed || 3)), reach: reach || 1.6, block: block || 0 })
+    }
+    q.you.fight = i
+    q.ev.push({ type: 'hp', hp: q.you.hp, max: q.you.max })
+  } else if (m.t === 'flee') q.you.fight = -1
+  else if (m.t === 'eat' && q.t - q.you.eatAt >= 1800 && q.you.hp < q.you.max) {
+    q.you.eatAt = q.t
+    q.you.hp = Math.min(q.you.max, q.you.hp + Math.max(0, Math.min(30, Math.round(Number(m.h) || 0))))
+    q.you.cool = Math.max(q.you.cool, 2)
+    q.ev.push({ type: 'hp', hp: q.you.hp, max: q.you.max })
+  }
+}
+function cast(q, f, me, key) {
+  const M = MOVES[key]
+  const a = Math.atan2(me.x - f.x, me.z - f.z)
+  f.yaw = a
+  const t = { key, n: M.n, sh: M.sh, r: M.r, r2: M.r2, w: M.w, start: q.t }
+  if (M.at === 'you') Object.assign(t, { x: me.x, z: me.z })
+  else if (M.at === 'front') Object.assign(t, { x: f.x + Math.sin(a) * 1.3, z: f.z + Math.cos(a) * 1.3 })
+  else Object.assign(t, { x: f.x, z: f.z })
+  if (M.aim) t.a = a
+  t.ms = Math.round(msOf(q, M) * (f.chain ? 0.75 : 1))
+  t.at = q.t + t.ms
+  f.tele = t
+  q.ev.push({ type: 'tele', i: f.i, tele: t })
+}
+function boom(q, f, me) {
   const t = f.tele
-  const M = MOVES[t.move]
+  const M = MOVES[t.key]
   f.tele = null
-  const inside = inShape(t, me.x, me.z)
-  let hit = false,
-    parried = false,
-    dmg = 0
-  if (t.parry && a.t <= a.hero.guard && (inside || dist(me, f) < 3.2)) {
-    parried = true
-    f.open = a.t + RULES.guard.open
-    f.chain = 0
-    a.stats.parries++
-  } else if (inside && a.t > a.hero.iframe) {
-    hit = true
-    dmg = hurtHero(a, roll(a.rand, M.dmg), t.move === 'stone' ? 'missile' : 'close')
-    a.stats.hitBy++
-  } else if (inside || dist(me, t) < (t.r || 2) + 1.2) {
-    // A near miss that a dodge caught at the last moment counts as a clutch dodge.
-    if (a.t <= a.hero.iframe) a.stats.clutch++
+  const hit = inShape(t, me.x, me.z)
+  q.stats.booms++
+  let dmg = 0
+  if (hit) {
+    q.stats.boomHits++
+    dmg = hurt(q, roll(q, M.dmg))
   }
   if (M.lunge) {
-    // He carries on down the line (stopped by walls and by Lucius if he is still in it).
     const reach = hit ? Math.max(0, Math.hypot(me.x - t.x, me.z - t.z) - 1) : t.r
-    f.dash = { x0: f.x, z0: f.z, x1: t.x + Math.sin(t.a) * reach, z1: t.z + Math.cos(t.a) * reach, t0: a.t, dur: 0.28 }
+    f.dash = { x0: f.x, z0: f.z, x1: t.x + Math.sin(t.a) * reach, z1: t.z + Math.cos(t.a) * reach, t0: q.t, ms: 280 }
   }
-  a.ev.push({ type: 'land', i: f.i, tele: t, hit, dmg, parried })
-  if (!parried && M.chain && f.chain < M.chain) {
+  q.ev.push({ type: 'boom', i: f.i, tele: t, hit, dmg })
+  if (M.chain && f.chain < M.chain) {
     f.chain++
-    f.chainMove = t.move
-    f.chainAt = a.t + 0.35
+    f.chainKey = t.key
+    f.chainAt = q.t + 350
   } else {
     f.chain = 0
-    f.next = a.t + between(a.rand, f.every) * f.pace
+    f.next = q.t + (f.every[0] + q.random() * (f.every[1] - f.every[0])) * f.pace
   }
-  if (a.hero.hp <= 0) end(a, 'lost')
 }
-function end(a, status) {
-  if (a.status !== 'play') return
-  a.status = status
-  for (const f of a.foes) f.tele = null
-  if (a.w && !a.w.over) a.result = a.w.end(status === 'won')
-  a.ev.push({ type: status })
-}
-// Free a foe's step: walls (open) and the fighting ground.
-function stepTo(a, f, x, z) {
-  if (Math.hypot(x - a.centre.x, z - a.centre.z) > RULES.radius) return false
-  // Never into Lucius (closer than a stride), unless he is already moving away from him.
-  if (a.me && Math.hypot(x - a.me.x, z - a.me.z) < 1.05 && Math.hypot(x - a.me.x, z - a.me.z) < Math.hypot(f.x - a.me.x, f.z - a.me.z)) return false
-  if (!a.open(x, z)) return false
+function stepTo(q, f, x, z, me) {
+  if (Math.hypot(x - q.centre.x, z - q.centre.z) > RADIUS || !q.open(x, z)) return false
+  const d1 = Math.hypot(x - me.x, z - me.z)
+  if (d1 < 1.05 && d1 < dist(f, me)) return false
   f.x = x
   f.z = z
   return true
 }
-function walk(a, f, gx, gz, dt) {
+function walk(q, f, gx, gz, dt, me) {
   const d = Math.hypot(gx - f.x, gz - f.z)
-  if (d < 0.05) return false
-  const sp = Math.min(d, f.walk * dt)
+  if (d < 0.05) return
+  const sp = Math.min(d, (f.walk * dt) / 1000)
   const base = Math.atan2(gx - f.x, gz - f.z)
-  for (const off of [0, 0.6, -0.6, 1.2, -1.2]) {
-    const ang = base + off
-    if (stepTo(a, f, f.x + Math.sin(ang) * sp, f.z + Math.cos(ang) * sp)) {
-      f.yaw = ang
-      return true
-    }
-  }
-  return false
+  for (const off of [0, 0.6, -0.6, 1.2, -1.2]) if (stepTo(q, f, f.x + Math.sin(base + off) * sp, f.z + Math.cos(base + off) * sp, me)) return
 }
-function phases(a) {
-  const lead = a.foes[0]
-  const list = a.def.phases || []
-  while (a.phase < list.length && lead.hp <= lead.max * list[a.phase].at) {
-    const ph = list[a.phase++]
+function phases(q) {
+  const lead = q.foes[0],
+    list = q.def.phases || []
+  while (q.phase < list.length && lead.hp <= lead.max * list[q.phase].at) {
+    const ph = list[q.phase++]
     if (ph.moves && lead.hp > 0) lead.moves = ph.moves.slice()
-    if (ph.pace) for (const f of a.foes) f.pace = ph.pace
-    for (const k of ph.adds || []) addFoe(a, k).next = a.t + FOES[k].first
-    a.ev.push({ type: 'phase', n: a.phase, say: ph.say || '' })
+    if (ph.pace) for (const f of q.foes) f.pace = ph.pace
+    for (const k of ph.adds || []) addFoe(q, k)
+    q.ev.push({ type: 'phase', say: ph.say || '' })
   }
 }
-// The fight's target: the tapped foe while he stands, else the nearest standing.
-export function targetOf(a, me) {
-  const t = a.foes[a.target]
-  if (t?.hp > 0) return t
-  let best = null
-  for (const f of alive(a)) if (!best || dist(me, f) < dist(me, best)) best = f
-  return best
-}
-// One step of the fight. me: where Lucius stands now ({x, z}); moving: he is walking (no blows while walking,
-// as in the street fights). Returns the events since the last call (and clears them).
-export function arenaTick(a, dt, me, { moving = false } = {}) {
-  if (a.status !== 'play') return flush(a)
-  a.t += dt
-  a.me = me
-  const H = a.hero
-  if (dist(me, a.centre) > RULES.flee) {
-    a.w?.event?.({ type: 'retreat', t: a.t })
-    end(a, 'lost')
-    a.fled = true
-    return flush(a)
+// One step (dt in ms). me: where Lucius stands. Returns the events since the last call.
+export function questTick(q, dt, me) {
+  if (q.status !== 'play') return flush(q)
+  q.t += dt
+  if (dist(me, q.centre) > FLEE) {
+    q.fled = true
+    end(q, 'lost')
+    return flush(q)
   }
-  // Foes.
-  const list = alive(a)
-  for (const f of list) {
+  const live = standing(q)
+  for (const f of live) {
     if (f.dash) {
-      const u = Math.min(1, (a.t - f.dash.t0) / f.dash.dur)
-      const x = f.dash.x0 + (f.dash.x1 - f.dash.x0) * u,
-        z = f.dash.z0 + (f.dash.z1 - f.dash.z0) * u
-      if (!stepTo(a, f, x, z) || u >= 1) f.dash = null
+      const u = Math.min(1, (q.t - f.dash.t0) / f.dash.ms)
+      if (!stepTo(q, f, f.dash.x0 + (f.dash.x1 - f.dash.x0) * u, f.dash.z0 + (f.dash.z1 - f.dash.z0) * u, me) || u >= 1) f.dash = null
       continue
     }
     if (f.tele) {
-      if (a.t >= f.tele.end) land(a, f, me)
-      if (a.status !== 'play') return flush(a)
+      if (q.t >= f.tele.at) boom(q, f, me)
+      if (q.status !== 'play') return flush(q)
       continue
     }
-    if (a.t < f.open) continue // stunned after a parry
-    if (f.chain && a.t >= f.chainAt) {
-      cast(a, f, me, f.chainMove || f.moves[0])
+    if (f.chain && q.t >= f.chainAt) {
+      cast(q, f, me, f.chainKey)
       continue
     }
     const d = dist(me, f)
-    // A special when it is due and Lucius is within its range.
-    if (a.t >= f.next && f.moves.length) {
-      const pool = f.moves.filter((m) => d <= (MOVES[m].range || (MOVES[m].at === 'you' ? 13 : MOVES[m].r + 0.6)))
+    if (q.t >= f.next) {
+      const pool = f.moves.filter((k) => d <= (MOVES[k].range || (MOVES[k].at === 'you' ? 13 : MOVES[k].r + 0.6)))
       if (pool.length) {
-        cast(a, f, me, pool[Math.floor(a.rand() * pool.length)])
+        cast(q, f, me, pool[Math.floor(q.random() * pool.length)])
         continue
       }
     }
-    // Where he wants to stand: in reach, or at his distance (a thrower), or round Lucius's side (a flanker).
+    // Where he wants to stand: in reach; a thrower hangs back while his friends stand; a flanker goes round.
     let gx = me.x,
       gz = me.z,
       want = f.reach * 0.85
-    // A thrower hangs back while his friends stand; alone, he closes and fights.
-    const thrower = f.keep && list.length > 1
+    const thrower = f.keep && live.length > 1
     if (thrower) want = f.keep
-    if (f.flank) {
-      const other = list.find((o) => o !== f)
-      if (other) {
-        const ang = Math.atan2(other.x - me.x, other.z - me.z) + Math.PI
-        gx = me.x + Math.sin(ang) * want
-        gz = me.z + Math.cos(ang) * want
-        want = 0
-      }
+    if (f.flank && live.length > 1) {
+      const o = live.find((x) => x !== f)
+      const a = Math.atan2(o.x - me.x, o.z - me.z) + Math.PI
+      gx = me.x + Math.sin(a) * want
+      gz = me.z + Math.cos(a) * want
+      want = 0
     }
     const dg = Math.hypot(gx - f.x, gz - f.z)
-    if (dg > want + 0.15) {
-      const k = (dg - want) / dg
-      walk(a, f, f.x + (gx - f.x) * k, f.z + (gz - f.z) * k, dt)
-    } else if (thrower && dg < want - 1.2) walk(a, f, f.x - (gx - f.x), f.z - (gz - f.z), dt)
-    // Keep apart from each other.
-    for (const o of list)
+    if (dg > want + 0.15) walk(q, f, f.x + ((gx - f.x) * (dg - want)) / dg, f.z + ((gz - f.z) * (dg - want)) / dg, dt, me)
+    else if (thrower && dg < want - 1.2) walk(q, f, 2 * f.x - gx, 2 * f.z - gz, dt, me)
+    for (const o of live)
       if (o !== f && dist(o, f) < 1.2) {
-        const ang = Math.atan2(f.x - o.x, f.z - o.z)
-        stepTo(a, f, f.x + Math.sin(ang) * 0.05, f.z + Math.cos(ang) * 0.05)
+        const a = Math.atan2(f.x - o.x, f.z - o.z)
+        stepTo(q, f, f.x + Math.sin(a) * 0.05, f.z + Math.cos(a) * 0.05, me)
       }
     f.yaw = Math.atan2(me.x - f.x, me.z - f.z)
-    // An ordinary blow on his tick.
-    f.cd -= dt
-    if (f.cd <= 0 && dist(me, f) <= f.reach + 0.25) {
-      f.cd = f.speed * TICK
-      if (a.t <= H.iframe) continue
-      const roll1 = {}
-      let d0 = strike({ accuracy: f.acc, hit: f.hit }, { defence: H.defence, block: H.block }, a.rand, roll1)
-      if (d0 && a.t <= H.guard) {
-        d0 = Math.floor(d0 / 2)
-        roll1.kind = 'block'
-      }
-      a.w?.foeStrike?.(a.t)
-      const dmg = d0 ? hurtHero(a, d0) : 0
-      a.ev.push({ type: 'blow', from: f.i, to: -1, dmg, kind: roll1.kind })
-      if (H.hp <= 0) return end(a, 'lost'), flush(a)
-    } else if (f.cd < 0) f.cd = 0
   }
-  // Lucius's blow on his own tick.
-  H.cd -= dt
-  const tg = targetOf(a, me)
-  if (tg && H.cd <= 0 && !moving && dist(me, tg) <= H.reach + 0.3) {
-    H.cd = H.speed * TICK
-    const open = a.t < tg.open
-    const acc = a.w && !a.w.over ? a.w.mods().accuracy : 1
-    const r1 = {}
-    let d = strike({ accuracy: Math.round(H.accuracy * acc), hit: H.hit }, { defence: open ? Math.round(tg.def / 2) : tg.def }, a.rand, r1)
-    if (d && open) d = Math.ceil(d * RULES.guard.openMul)
-    d = Math.min(tg.hp, d)
-    tg.hp -= d
-    a.stats.dealt += d
-    a.w?.heroStrike?.(a.t, { missile: !!H.missile, landed: d > 0 })
-    a.ev.push({ type: 'blow', from: -1, to: tg.i, dmg: d, kind: r1.kind, open })
-    if (tg.hp <= 0) {
-      tg.tele = null
-      tg.dash = null
-      a.ev.push({ type: 'down', i: tg.i })
+  // Ordinary blows on the 600 ms round, both ways, rolled with the street's dice.
+  q.clock += dt
+  while (q.clock >= ROUND && q.status === 'play') {
+    q.clock -= ROUND
+    const Y = q.you
+    for (const f of standing(q)) {
+      if (f.tele || f.dash || --f.cd > 0) continue
+      if (dist(me, f) > f.reach + 0.3) {
+        f.cd = 1
+        continue
+      }
+      f.cd = f.speed
+      const r = q.strike({ acc: f.acc, hit: f.hit }, { def: Y.stats.def, block: Y.stats.block }, q.random)
+      q.stats.blowsTaken++
+      if (!r.dmg) q.stats.misses++
+      q.ev.push({ type: 'fx', from: f.i, to: -1, dmg: r.dmg, kind: r.kind })
+      if (r.dmg) hurt(q, r.dmg)
+      if (q.status !== 'play') return flush(q)
     }
-    phases(a)
-    if (!alive(a).length) end(a, 'won')
-  } else if (H.cd < 0) H.cd = 0
-  a.w?.tick?.(a.t)
-  return flush(a)
+    if (Y.cool > 0) Y.cool--
+    const tg = q.foes[Y.fight]
+    if (!tg || tg.hp <= 0 || Y.cool > 0 || dist(me, tg) > Y.stats.reach + 0.6) continue
+    const r = q.strike({ acc: Y.stats.acc, hit: Y.stats.hit }, { def: tg.def }, q.random)
+    Y.cool = Y.stats.speed
+    const dmg = Math.min(tg.hp, r.dmg)
+    tg.hp -= dmg
+    q.stats.dealt += dmg
+    q.ev.push({ type: 'fx', from: -1, to: tg.i, dmg, kind: r.kind })
+    if (!tg.hp) {
+      tg.tele = tg.dash = null
+      Y.fight = -1
+      q.ev.push({ type: 'down', i: tg.i })
+    }
+    phases(q)
+    if (!standing(q).length) end(q, 'won')
+  }
+  return flush(q)
 }
-function flush(a) {
-  const out = a.ev
-  a.ev = []
+function flush(q) {
+  const out = q.ev
+  q.ev = []
   return out
 }
-// Dodge. dir: the way he is moving ({x, z}, any length) or null. stamina: did stamina.js have enough?
-// Returns the step to make ({dx, dz, dur}) or null on cooldown. The view moves Lucius (walls are its job).
-export function arenaDodge(a, me, dir = null, stamina = true) {
-  const D = RULES.dodge
-  if (a.status !== 'play' || a.t < a.hero.dodgeReady) return null
-  let dx = dir?.x || 0,
-    dz = dir?.z || 0
-  if (Math.hypot(dx, dz) < 0.1) {
-    // Standing still: out of the nearest telegraph's way (sideways off a line), else back from the target.
-    const live = a.foes.filter((f) => f.tele).map((f) => f.tele)
-    const t = live.sort((p, q) => p.end - q.end)[0]
-    if (t?.sh === 'line') {
-      const side = (me.x - t.x) * Math.cos(t.a) - (me.z - t.z) * Math.sin(t.a)
-      const s = side >= 0 ? 1 : -1
-      dx = Math.cos(t.a) * s
-      dz = -Math.sin(t.a) * s
-    } else if (t?.sh === 'ring') {
-      dx = t.x - me.x
-      dz = t.z - me.z
-    } else if (t && Math.hypot(me.x - t.x, me.z - t.z) > 0.6) {
-      dx = me.x - t.x
-      dz = me.z - t.z
-    } else if (t) {
-      // Aimed at his feet (a thrown stone): sideways to the thrower, towards the middle of the ground.
-      const f = a.foes[t.from]
-      const ux = me.x - f.x,
-        uz = me.z - f.z
-      dx = uz
-      dz = -ux
-      if (dx * (a.centre.x - me.x) + dz * (a.centre.z - me.z) < 0) (dx = -dx), (dz = -dz)
-    } else {
-      const f = targetOf(a, me)
-      if (f) {
-        dx = me.x - f.x
-        dz = me.z - f.z
-      }
-    }
-    if (Math.hypot(dx, dz) < 0.05) dx = 1
+// Where a careful player steps to leave a telegraph (the balance sim and the playtest bot), or null when clear.
+export function stepOut(t, me, from) {
+  if (!inShape(t, me.x, me.z)) return null
+  let dx, dz, k
+  if (t.sh === 'line') {
+    const side = (me.x - t.x) * Math.cos(t.a) - (me.z - t.z) * Math.sin(t.a) >= 0 ? 1 : -1
+    ;[dx, dz, k] = [Math.cos(t.a) * side, -Math.sin(t.a) * side, t.w / 2 + 0.8]
+  } else if (t.sh === 'ring') {
+    ;[dx, dz, k] = [t.x - me.x, t.z - me.z, Math.max(0.3, Math.hypot(t.x - me.x, t.z - me.z) - (t.r2 || 0) + 0.6)]
+  } else if (Math.hypot(me.x - t.x, me.z - t.z) > 0.5) {
+    ;[dx, dz, k] = [me.x - t.x, me.z - t.z, t.r - Math.hypot(me.x - t.x, me.z - t.z) + 0.8]
+  } else {
+    ;[dx, dz, k] = [me.z - from.z, -(me.x - from.x), t.r + 0.8]
   }
-  let n = Math.hypot(dx, dz)
-  const far = stamina ? D.dist : D.tiredDist
-  // Never off the fighting ground: a dodge that would leave it turns back in.
-  if (Math.hypot(me.x + (dx / n) * far - a.centre.x, me.z + (dz / n) * far - a.centre.z) > RULES.radius) {
-    dx = a.centre.x - me.x
-    dz = a.centre.z - me.z
-    n = Math.hypot(dx, dz) || 1
-  }
-  // Into a ring's middle: only as far as the middle.
-  let k = far
-  const ring = a.foes.find((f) => f.tele?.sh === 'ring')?.tele
-  if (ring && !dir) k = Math.min(far, Math.max(0.5, Math.hypot(ring.x - me.x, ring.z - me.z) - 0.4))
-  a.hero.iframe = a.t + (stamina ? D.iframes : D.tiredIframes)
-  a.hero.dodgeReady = a.t + D.cool
-  a.stats.dodges++
-  a.w?.event?.({ type: 'dodge', t: a.t })
-  a.ev.push({ type: 'dodge', tired: !stamina })
-  return { dx: (dx / n) * k, dz: (dz / n) * k, dur: D.dur }
+  const n = Math.hypot(dx, dz) || 1
+  return { x: me.x + (dx / n) * k, z: me.z + (dz / n) * k }
 }
-export function arenaGuard(a) {
-  const G = RULES.guard
-  if (a.status !== 'play' || a.t < a.hero.guardReady) return false
-  a.hero.guard = a.t + G.window
-  a.hero.guardReady = a.t + G.cool
-  a.ev.push({ type: 'guard' })
-  return true
-}
-// Eat on your feet: heals, but costs the next blow a moment. Returns the HP gained.
-export function arenaEat(a, heal) {
-  const H = a.hero
-  if (a.status !== 'play' || !(heal > 0) || H.hp >= H.max || a.t < H.ateReady) return 0
-  const was = H.hp
-  H.hp = Math.min(H.max, H.hp + heal)
-  H.cd = Math.max(H.cd, RULES.eat.delay)
-  H.ateReady = a.t + RULES.eat.cool
-  a.stats.ate++
-  a.ev.push({ type: 'ate', hp: H.hp - was })
-  return H.hp - was
-}
-// The tapped foe becomes the target. Returns true when he is a standing foe.
-export function arenaTarget(a, i) {
-  if (!(a.foes[i]?.hp > 0)) return false
-  a.target = i
-  return true
-}
-// Dev and tests: settle the fight now.
-export function arenaSettle(a, status = 'won') {
-  if (status === 'won') for (const f of a.foes) f.hp = 0
-  else a.hero.hp = 0
-  end(a, status)
-  return flush(a)
-}
-// Brawling (or Missile) XP the fight pays: 2 per point of damage, as the Lemures and the old quest fights.
-export const arenaXp = (a) => a.stats.dealt * 2
+export const questXp = (q) => q.stats.dealt * 2

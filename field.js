@@ -355,7 +355,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   }
   function position() {
     for (const tag of layer.querySelectorAll('em')) {
-      const [x, y] = view.screen(tag.victim, tag.victim.boss ? 4.6 : 1.45)
+      const [x, y] = view.screen(tag.victim, tag.victim.boss && !tag.victim.human ? 4.6 : 1.45)
       const [other] = view.screen(tag.other, 1.45)
       tag.style.left = x - 20 + (x > other ? 36 : -36) + 'px'
       tag.style.top = y - 18 + 'px'
@@ -522,8 +522,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     endBoss(e) {
       if (battle?.e === e) battle = null
     },
-    giantHit(e, other, dmg, kind, delay) {
-      const tag = splat(layer, e.id, dmg, kind, delay)
+    // Cacus's blows and the quest fights' (arena-view.js); to: -1 marks a blow Lucius took.
+    giantHit(e, other, dmg, kind, delay, to = e.id) {
+      const tag = splat(layer, to, dmg, kind, delay)
       tag.victim = e
       tag.other = other
     },

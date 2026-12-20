@@ -1,8 +1,8 @@
 // Playtest (20 Dec): every quest fight in the street (arena.js / arena-view.js) on an iPhone-size WebKit page
-// (393x659 @2x, touch). For each fight, a gate-level Lucius stands at its place, ?arena=<id> starts it, the bot
-// (tests/arena-bot.js) taps Ready, dodges red and guards gold with the real buttons, and must win. Also: a dodge
-// really avoids a blow (i-frames), lose -> Try again restarts at full health, ?dev=1 Win, the frame rate in a
-// fight, Space/F on a desk, and an old save parked mid-quest at the Appian ambush walks into the fight.
+// (393x659 @2x, touch), on the street's combat. For each fight a gate-level Lucius stands at its place, ?arena=<id>
+// starts it, the bot (tests/arena-bot.js) attacks and walks out of the telegraphs, and must win. Also: stepping
+// out avoids a blow, lose -> Try again at full health, steadier after two, ?dev=1 Win, the frame rate, and a save
+// parked mid-quest before the Appian ambush walks into the fight.
 // Run: node tests/arena-play.js   (BASE=https://... to run against a deployed site; OUT for screenshots)
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -75,92 +75,62 @@ try {
     if (only && !only.includes(id)) continue
     const page = await open(save(f.at, f.lv), '?arena=' + id)
     await page.waitForFunction(() => window.__arena?.state, null, { timeout: 30000 })
-    await page.waitForTimeout(1200)
-    await page.screenshot({ path: out + '/' + id + '-1-ready.png' })
-    const st0 = await page.evaluate(() => window.__arena.state)
-    assert.equal(st0.card ? 'card' : '', 'card', id + ' Ready card first')
-    assert.equal(st0.t, 0, id + ' the clock waits for Ready')
     let perf = null
     const r = await arenaPlay(page, {
       before: async () => {
-        // Mid-fight: a screenshot of a telegraph and the frame rate.
-        await page.evaluate(() => document.querySelector('#arena [data-ar="ready"]')?.click())
-        await page.waitForFunction(() => window.__arena.state?.foes.some((f) => f.tele), null, { timeout: 20000 })
-        await page.waitForTimeout(350)
-        await page.screenshot({ path: out + '/' + id + '-2-telegraph.png' })
+        await page.waitForFunction(() => window.__arena.state?.foes.some((f) => f.tele), null, { timeout: 30000 })
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: out + '/' + id + '-telegraph.png' })
         perf = await sample(page, 2500)
       },
     })
-    console.log(id, r.result, 'tries', r.tries, 'dodges', r.dodges, 'guards', r.guards, Math.round(r.ms / 1000) + 's', 'frame', perf)
+    console.log(id, r.result, 'tries', r.tries, 'steps out', r.steps, Math.round(r.ms / 1000) + 's', 'frame', perf, 'stats', JSON.stringify(r.last?.stats))
     assert.equal(r.result, 'won', id + ' won by the careful bot')
-    assert.ok(r.dodges + r.guards > 0, id + ' needed a dodge or a guard')
+    assert.ok(r.last.stats.blowsTaken > 0, id + ' ordinary blows were thrown at Lucius')
     assert.ok(perf.median < 20, id + ' 60 fps-ish on the phone page (median ' + perf.median + ' ms)')
     await page.close()
   }
-  // A dodge avoids the blow: wait for a red telegraph under Lucius, tap Dodge, and see it land on nobody.
+  // Stepping out of a telegraph dodges it: wait for one filling under Lucius, walk out, see it land on nobody.
   if (!only || only.includes('dodge')) {
-    const page = await open(save(fights['red-crew'].at, 6), '?arena=red-crew')
-    await page.waitForFunction(() => window.__arena?.state, null, { timeout: 30000 })
-    await page.tap('#arena [data-ar="ready"]')
-    const res = await page.evaluate(
-      () =>
-        new Promise((done) => {
-          const A = window.__arena
-          const iv = setInterval(() => {
-            const st = A.state
-            const t = st?.foes.find((f) => f.tele && !f.tele.parry && f.tele.inside && f.tele.left < 0.35)?.tele
-            if (!t) return
-            clearInterval(iv)
-            const hp = st.hp
-            const btn = document.querySelector('#arena [data-ar="dodge"]')
-            btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 3, pointerType: 'touch', isPrimary: true }))
-            const after = A.state
-            setTimeout(() => done({ iframe: after.iframe, hp, hpAfter: A.state.hp, hitBy: A.state.stats.hitBy, moved: Math.hypot(A.state.me.x - st.me.x, A.state.me.z - st.me.z) }), 700)
-          }, 20)
-        }),
-    )
-    console.log('dodge', res)
-    assert.ok(res.iframe, 'i-frames on the dodge')
-    assert.equal(res.hitBy, 0, 'the big blow missed')
-    assert.ok(res.moved > 1, 'Lucius stepped')
-    await page.screenshot({ path: out + '/dodge.png' })
-    // Lose and retry: the fight restarts at full health, Ready card, not the quest.
+    const page = await open(save(fights['red-crew'].at, 6), '?arena=red-crew&dev=1')
+    await page.waitForFunction(() => window.__arena?.state?.foes.some((f) => f.tele?.inside), null, { timeout: 40000 })
+    const st = await page.evaluate(() => window.__arena.state)
+    const t = st.foes.find((f) => f.tele?.inside).tele
+    const n = Math.hypot(st.me.x - t.x, st.me.z - t.z) || 1
+    const far = (t.r || 3) + 1.5
+    const to = t.sh === 'line' ? { x: st.me.x + Math.cos(t.a) * far, z: st.me.z - Math.sin(t.a) * far } : { x: t.x + ((st.me.x - t.x) / n) * far, z: t.z + ((st.me.z - t.z) / n) * far }
+    // A real tap on the street where he should step (as a player would).
+    const [sx, sy] = await page.evaluate(([x, z]) => {
+      const v = window.__arenaScreen?.(x, z)
+      return v || [0, 0]
+    }, [to.x, to.z])
+    if (sx > 0) await page.touchscreen.tap(sx, sy)
+    else await page.evaluate(([x, z]) => window.__arena.walk(x, z), [Math.round(to.x), Math.round(to.z)])
+    await page.waitForFunction(() => !window.__arena.state.foes.some((f) => f.tele), null, { timeout: 5000 })
+    const after = await page.evaluate(() => window.__arena.state)
+    console.log('step out', { by: sx > 0 ? 'tap' : 'walk', moved: Math.hypot(after.me.x - st.me.x, after.me.z - st.me.z).toFixed(1), boomHits: after.stats.boomHits })
+    assert.equal(after.stats.boomHits, 0, 'the telegraphed blow missed')
+    await page.screenshot({ path: out + '/step-out.png' })
+    // Lose and retry: the fight restarts at full health; twice lost, a steadier try.
     await page.evaluate(() => window.__arena.lose())
-    await page.waitForSelector('#arena [data-ar="again"]', { timeout: 5000 })
+    await page.waitForSelector('#questFight [data-qf="again"]', { timeout: 5000 })
     await page.screenshot({ path: out + '/lost.png' })
-    await page.tap('#arena [data-ar="again"]')
+    await page.tap('#questFight [data-qf="again"]')
     await page.waitForTimeout(300)
     const again = await page.evaluate(() => window.__arena.state)
     assert.equal(again.status, 'play')
     assert.equal(again.hp, again.max, 'full health again')
     assert.ok(again.foes.every((f) => f.hp === f.max), 'foes fresh')
-    // Twice lost: a steadier try is offered.
     await page.evaluate(() => window.__arena.lose())
-    await page.waitForSelector('#arena [data-ar="steady"]', { timeout: 5000 })
-    await page.tap('#arena [data-ar="steady"]')
+    await page.waitForSelector('#questFight [data-qf="steady"]', { timeout: 5000 })
+    await page.tap('#questFight [data-qf="steady"]')
     await page.waitForTimeout(300)
     assert.ok((await page.evaluate(() => window.__arena.state)).steady, 'steady mode')
-    await page.close()
-  }
-  // ?dev=1: the Win button settles it; desktop keys: Space dodges, F guards.
-  if (!only || only.includes('desk')) {
-    const desk = { viewport: { width: 1280, height: 800 } }
-    const page = await open(save(fights.crew.at, 13), '?arena=crew&dev=1', desk)
-    await page.waitForFunction(() => window.__arena?.state, null, { timeout: 30000 })
-    await page.keyboard.press('Enter')
-    await page.waitForTimeout(300)
-    assert.equal((await page.evaluate(() => window.__arena.state)).card, '', 'Enter is Ready')
-    await page.keyboard.press('Space')
-    await page.waitForTimeout(50)
-    assert.ok((await page.evaluate(() => window.__arena.state)).stats.dodges >= 1, 'Space dodges')
-    await page.keyboard.press('f')
-    await page.waitForTimeout(50)
-    assert.ok((await page.evaluate(() => window.__arena.state)).guard, 'F guards')
-    await page.screenshot({ path: out + '/desk.png' })
-    assert.ok(await page.locator('#arena [data-ar="win"]').isVisible(), 'dev Win shows with ?dev=1')
-    await page.click('#arena [data-ar="win"]')
-    await page.waitForSelector('#arena [data-ar="won"]', { timeout: 5000 })
-    await page.click('#arena [data-ar="won"]')
+    // ?dev=1: the Win button settles it.
+    assert.ok(await page.locator('#questFightWin').isVisible(), 'dev Win shows with ?dev=1')
+    await page.tap('#questFightWin')
+    await page.waitForSelector('#questFight [data-qf="won"]', { timeout: 5000 })
+    await page.tap('#questFight [data-qf="won"]')
     assert.equal(await page.evaluate(() => window.__arena.result), 'won')
     await page.close()
   }

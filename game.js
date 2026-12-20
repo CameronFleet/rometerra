@@ -206,6 +206,12 @@ export function restore(raw, fallback = fresh()) {
       if (legion?.wins && Array.isArray(s.unlocks) && !s.unlocks.includes('vow-mars')) s.unlocks.push('vow-mars')
     }
     if (!count(s.intro) || s.intro >= 13) delete s.intro
+    // 20 Dec (Cameron's Lv 12 save still showed "First Day in Rome 13/13"): a save that has moved on past the First
+    // Day (any later quest begun or done) has finished its lessons; the strip clears and it graduates.
+    if (s.intro !== undefined && s.quests && typeof s.quests === 'object' && Object.entries(s.quests).some(([k, v]) => k !== 'prologue' && v && (v.done || v.at > 0))) {
+      delete s.intro
+      s.graduate = true
+    }
     for (const k of ['issued', 'graduate']) if (s[k] !== true) delete s[k]
     s.ground ??= []
     s.serial ??= 0
