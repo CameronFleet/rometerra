@@ -25,7 +25,7 @@ export const quests = [
     tier: 'Miles',
     name: M.title,
     date: day(1, 16),
-    requires: { quests: ['rubicon'] },
+    requires: { quests: ['warnings'] }, // M2-W10: 16 Jan, after Eight Addresses (15 Jan): suggestions never go back a day
     steps: [
       { id: 'card', type: 'card', title: M.card[0], text: M.card[1], date: day(1, 16) },
       { id: 'drill', type: 'boss', boss: 'muster-drill', npc: 'soldier', hint: M.hints.drill },

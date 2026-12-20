@@ -237,14 +237,14 @@ test('M2 vows and Pietas: Mars usable from the start of M2, Apollo after Mola Sa
   for (const v of ['mars', 'apollo']) assert.ok(data.vows[v].offering_d >= 1 && data.vows[v].offering_d <= 6)
 })
 
-test('M2 shortcuts: Velabrum gap (10) reached in M2 by everyone, the rest are goals of an hour or so, none a wall', async () => {
+test('M2 shortcuts: Velabrum gap (6, W10: the cheapest one is reached by the end of M2) reached in M2 by everyone, the rest are goals of an hour or so, none a wall', async () => {
   const b = await brawl()
   for (const p of Object.keys(M2_PROFILES)) {
     const r = await simulateM2(data, m2, p, { brawl: b })
     const s = shortcutHours(m2, r.xp.Athletics, M2_PROFILES[p].rate)
-    assert.equal(s[0].athletics, 10)
-    assert.equal(s[0].hours, 0, p + ' has Athletics 10 by the end of M2')
+    assert.equal(s[0].athletics, 6)
+    assert.equal(s[0].hours, 0, p + ' has Athletics 6 by the end of M2')
     assert.ok(s.find((x) => x.athletics === 20).hours <= 1.5, p + ' Swim the Tiber within ~1.5 h of laps and course')
-    assert.deepEqual(s.map((x) => x.athletics), [10, 15, 18, 20, 22, 25, 30])
+    assert.deepEqual(s.map((x) => x.athletics), [6, 15, 18, 20, 22, 25, 30])
   }
 })

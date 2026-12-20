@@ -265,7 +265,7 @@ site(
   6,
 )
 site('flavia', 'Flavia', 2, -1, 'talk', 'Household copyist')
-site('titus', 'Titus', 6, 3, 'trade', 'Grain merchant')
+site('titus', 'Titus', 6, 3, 'trade', 'Merchant') // M2-W10: was 'Grain merchant', but he sells gladii and mail too
 site('nia', 'Nysa', -20, 1, 'talk', 'Ferry keeper')
 site('gaius', 'Gaius', 15, -3, 'talk', 'Potter')
 site('livia', 'Livia', 1, 12, 'talk', 'Baker')

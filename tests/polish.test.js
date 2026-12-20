@@ -70,13 +70,16 @@ test('failure lines: lost mini-games speak W3’s lines, not a generic one', () 
   for (const q of Object.values(registry)) for (const st of q.steps) if (st.type === 'minigame') assert.ok(st.lose, q.id + ' ' + st.id + ' has a failure line')
 })
 
-test('the slice chains: each quest’s end makes the next one the next best, to Nine Black Beans', () => {
+test('the slice chains: each quest’s end makes the next one the next best; Nine Black Beans (a recollection) is never next', () => {
   const s = fresh()
   s.calendar = 5
   const chain = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
   for (let i = 0; i < chain.length; i++) {
     const id = chain[i]
-    assert.equal(Q.nextBest(s)?.id, id, 'next best after ' + (chain[i - 1] || 'the start'))
+    // M2-W10: after the slice the suggestions run on by story date into M2 (The Muster Line, 16 Jan);
+    // the May recollection waits in the Journal.
+    if (id === 'beans') assert.equal(Q.nextBest(s)?.id, 'muster', 'next best after open-door')
+    else assert.equal(Q.nextBest(s)?.id, id, 'next best after ' + (chain[i - 1] || 'the start'))
     assert.ok(Q.start(s, id) || Q.started(s, id), id + ' starts: ' + Q.missing(s, registry[id]).map((m) => m.text))
     for (let guard = 0; guard < 40 && !Q.done(s, id); guard++) {
       const st = Q.current(s, id)

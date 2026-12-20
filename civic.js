@@ -375,6 +375,17 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
     }
     chip.style.left = left + 'px'
     chip.style.top = bottom + 'px'
+    // M2-W10: never under the minimap's zoom buttons or the settings cog (the review's "Spilled grain"):
+    // drop below them, or hide when that would cover Lucius.
+    const c = chip.getBoundingClientRect()
+    for (const sel of ['#mapZoom', '#settings', '#cog']) {
+      const r = document.querySelector(sel)?.getBoundingClientRect()
+      if (!r || !r.width || c.right < r.left - 6 || c.left > r.right + 6 || c.bottom < r.top - 6 || c.top > r.bottom + 6) continue
+      const down = bottom + (r.bottom + 8 - c.top)
+      if (down > innerHeight - 158 || (Math.abs(left - hx) < 97 + radius && down > top - 9 && down - 46 < feet + 9)) chip.hidden = true
+      else chip.style.top = down + 'px'
+      break
+    }
   }
   function handle(a, k) {
     // Settings → Testing → Street events: play any event on the spot.

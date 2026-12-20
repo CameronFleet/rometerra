@@ -139,7 +139,7 @@ test('M2 text: seven shortcuts with requirements, arrival mood barks, consequenc
   assert.equal(sc.length, 7)
   for (const [k, s] of sc) assert.ok(s.name && s.req.Athletics && s.line && s.locked, k)
   const levels = sc.map(([, s]) => s.req.Athletics).sort((a, b) => a - b)
-  assert.deepEqual(levels, [10, 15, 18, 20, 22, 25, 30])
+  assert.deepEqual(levels, [6, 15, 18, 20, 22, 25, 30]) // W10: the Velabrum gap at 6
   const { arrival, restore } = text.mood
   const barks = [...arrival.soldier, ...arrival.crowd, ...arrival.rumour]
   assert.ok(barks.length >= 8 && barks.length <= 12 && restore.length)

@@ -17,7 +17,7 @@ import { isOpen } from '../gates.js'
 import { walkable, route } from '../world.js'
 import { fighter } from '../brawl.js'
 import { feudAward } from '../streets.js'
-import { cutLength, shotAt, captionAt, LINE_SECONDS } from '../cutscene.js'
+import { cutLength, shotAt, captionAt, LINE_SECONDS, resolveShot, resolveShots, blankFrame, poseOf } from '../cutscene.js'
 import { createFight, fightTick, fightInput, fightEat, FIGHTS } from '../quest-fights.js'
 import { blocked as courseBlocked } from '../courses.js'
 import { teachBlocked, teachers } from '../vows.js'
@@ -77,7 +77,7 @@ test('M2 gates are PROGRESSION.md §4 (spec gates kept)', () => {
   assert.deepEqual(registry.lepidus.requires, { quests: ['doors'] })
   assert.deepEqual(registry.vesta.requires, { quests: ['birds'] })
   assert.deepEqual(registry.mola.requires, { quests: ['vesta'], skills: { Harvest: 5, Cooking: 3 } })
-  assert.deepEqual(registry.muster.requires, { quests: ['rubicon'] })
+  assert.deepEqual(registry.muster.requires, { quests: ['warnings'] })
   // Feud chapter 1 shows as a requirement with a ✓/✗ text, and The Feud must be open.
   const s = endOfM1()
   s.watch.index = 7
@@ -234,6 +234,39 @@ test('cutscene camera: length per line, captions, an eased orbit above the groun
   assert.equal(shotAt({ ...step, shots: [{}, { x: 50 }] }, cutLength(step) * 0.75).shot, 1)
   // Every M2 cutscene has captions short enough for a phone and at most 8 lines.
   for (const q of Object.values(registry)) for (const st of q.steps) if (st.type === 'cutscene') for (const l of st.lines) assert.ok((Array.isArray(l) ? l[1] : l).length <= 180)
+})
+
+test('cutscene cameras (W10): a shot into a wall turns or pulls in; none clear is a crane, then a still card', () => {
+  const centre = { x: 0, z: 0 }
+  // A wall filling the authored side (eye at +z): the shot turns to a clear side.
+  const wall = (eye) => eye[2] > 3
+  const sh = resolveShot({ r: 10, h: 4, from: 0, turn: 0.2 }, { centre, blocked: wall })
+  for (const u of [0, 0.5, 1]) assert.ok(poseOf(sh, { centre }, u).eye[2] <= 3, 'kept out of the wall')
+  // A hill between: the ground test pulls the shot in or turns it.
+  const hill = (x, z) => (z > 4 && z < 7 ? 9 : 0)
+  const h = resolveShot({ r: 10, h: 3, from: 0, turn: 0 }, { centre, ground: hill })
+  assert.ok(Math.abs(h.from) > 0.1 || h.r < 7, 'not through the hill')
+  // Everything blocked but straight down: a crane shot.
+  const low = resolveShot({ r: 10, h: 4 }, { centre, blocked: (eye) => eye[1] < 20 })
+  assert.ok(low.crane && !low.still)
+  // Even the crane is blank (the probe sees one flat colour): a still card.
+  const flat = new Uint8Array(32 * 32 * 4).fill(170)
+  const still = resolveShot({ r: 10, h: 4 }, { centre, probe: () => flat })
+  assert.ok(still.still)
+  // The probe passes a varied frame.
+  const busy = Uint8Array.from({ length: 32 * 32 * 4 }, (_, i) => (i * 97) % 256)
+  assert.ok(!blankFrame(busy) && blankFrame(flat))
+  assert.ok(!resolveShot({ r: 10, h: 4 }, { centre, probe: () => busy }).still)
+  // Every M2 cutscene resolves to shots in the open world without a still card.
+  for (const q of Object.values(registry))
+    for (const st of q.steps) if (st.type === 'cutscene') assert.ok(resolveShots(st, { centre: st.stage?.at || centre }).every((x) => !x.still), q.id + ' ' + st.id)
+  // The staged beats: Bassus and his two out on the Appian Way among the tombs, at dusk.
+  const tombs = registry.formiae.steps.find((x) => x.id === 'tombs')
+  assert.equal(tombs.stage.set, 'appia')
+  assert.equal(tombs.light, 'dusk')
+  assert.equal(tombs.stage.cast.length, 4)
+  assert.ok(Math.hypot(tombs.stage.at.x - 150, tombs.stage.at.z - 445) > 60, 'out on the road, not by the houses at the gate')
+  assert.equal(registry.auction.steps.find((x) => x.id === 'initials').stage.set, 'receipt')
 })
 
 // A careful player who only strikes (no ducking, no timing), and one who ducks.
@@ -404,4 +437,33 @@ test('the quest log lists 1.4’s Feud gate and 1.7’s gates from requires', as
   assert.ok(f && !f.ok && /The Feud, chapter 1/.test(f.text))
   const d = requirements(s, registry.doors).map((r) => r.kind + ':' + (r.id || ''))
   assert.deepEqual(d, ['quest:auction', 'quest:muster', 'skill:Brawling', 'skill:Scribing', 'skill:Streetwise'])
+})
+
+// M2-W10 (the blind review): suggestions run forward in story-date order, and the May recollection
+// (Nine Black Beans) is never chained in after an M2 quest; it waits until nothing else is on offer.
+test('suggestion order: forward by story date, the recollection last, Muster after Eight Addresses', () => {
+  const s = endOfM1()
+  delete s.quests.beans
+  s.unlocks = [...new Set([...(s.unlocks || []), 'pietas'])]
+  const seen = []
+  for (let k = 0; k < 14; k++) {
+    const nb = Q.nextBest(s)
+    if (!nb) break
+    seen.push(nb.id)
+    if (nb.recollection) break
+    play(s, nb.id, { intro: 'scribing' })
+  }
+  const dated = seen.filter((id) => !registry[id].recollection).map((id) => registry[id].date)
+  for (let i = 1; i < dated.length; i++) assert.ok(dated[i] >= dated[i - 1], 'no step back in date: ' + seen.join(' > '))
+  assert.equal(seen[0], 'muster')
+  assert.ok(!seen.slice(0, -1).includes('beans'), 'Beans is not suggested between M2 quests: ' + seen.join(' > '))
+  // The Muster Line (16 Jan) opens after Eight Addresses (15 Jan), never before it.
+  const early = endOfM1()
+  for (const id of ['warnings', 'open-door', 'beans']) delete early.quests[id]
+  assert.ok(Q.missing(early, registry.muster).length > 0)
+  // The three minor introductions are each quest's own favour (not one letter three times).
+  const prompts = ['formiae', 'bearers', 'auction'].map((id) => registry[id].steps.find((x) => x.id === 'intro').prompt)
+  assert.equal(new Set(prompts).size, 3)
+  for (const id of ['formiae', 'bearers', 'auction'])
+    assert.deepEqual(registry[id].steps.find((x) => x.id === 'intro').options.map((o) => Object.entries(o.xp)[0]), [['Scribing', 500], ['Streetwise', 500], ['Oratory', 500]])
 })

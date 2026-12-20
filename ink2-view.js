@@ -103,7 +103,8 @@ function props() {
   // The spear by the Rostra, the crier and Calca.
   const sp = at('auction-spear', 1.6, 0)
   parts.push([cyl, 0x5a4330, M(sp.x, 1.4, sp.z, 0.04, 2.8, 0.04)], [new T.ConeGeometry(0.09, 0.32, 6), 0x9aa3a8, M(sp.x, 2.95, sp.z)])
-  stand('vendor', 'auction-spear', 0.6, -1.4, [[0xf1b946, 0x9c2f24]])
+  // The praeco (crier): a man in a plain white tunic (W10: he was drawn as the fruit seller).
+  stand('fuller', 'auction-spear', 0.6, -1.4, [[0x567868, 0xe9e1cc]])
   stand('eques', 'auction-spear', -1.8, -0.6)
   // The praetor's table and Philargyrus; the clerks' table at the Aerarium.
   for (const id of ['praetor-table', 'clerks-table']) {

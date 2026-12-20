@@ -28,6 +28,7 @@ import { mapExtras } from './map.js'
 import { questPins, placeLabel } from './quest-places.js'
 import { lightFor } from './lighting.js' // F4
 import { playCutscene, stopCutscene } from './cutscene.js' // M2 (W7): in-engine cutscene steps
+import { stageSet } from './cutscene-set.js' // M2-W10: each cutscene's set and cast
 import { elevation } from './geography.js'
 import { isOpen } from './gates.js'
 import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
@@ -254,7 +255,20 @@ export function questsStage(s, view, deps) {
     if (step.type === 'cutscene') {
       close()
       const lines = Q.stepLines(s, step).map((l) => (Array.isArray(l) ? [l[0], Q.plainLine(l[1])] : Q.plainLine(l)))
-      playCutscene(step, { lines, title: step.title || q.name, centre: placeOf(step) || { x: p.x, z: p.z }, ground: elevation, skipAct: 'm1 next ' + id, onEnd: () => next(id) })
+      // M2-W10: the beat's light (dusk among the tombs), its set and cast, and a camera kept out of walls.
+      const look = lightFor(q, step)
+      if (look !== mem.look) view?.light?.((mem.look = look))
+      playCutscene(step, {
+        lines,
+        title: step.title || q.name,
+        centre: placeOf(step) || { x: p.x, z: p.z },
+        ground: elevation,
+        skipAct: 'm1 next ' + id,
+        onEnd: () => next(id),
+        blocked: view?.lineBlocked,
+        probe: view?.probe,
+        stage: step.stage && view?.scene ? () => stageSet(view.scene, step.stage) : null,
+      })
       return true
     }
     if (step.type === 'talk' || step.type === 'scene') {
@@ -420,7 +434,7 @@ export function questsStage(s, view, deps) {
     }
     if (f) return
     const nb = Q.nextBest(s, reg)
-    if (nb && !Q.started(s, nb.id)) begin(nb.id)
+    if (nb && !Q.started(s, nb.id)) nb.recollection || begin(nb.id) // M2-W10: a recollection is never auto-started
     else if (nb) {
       s.focus = 'q:' + nb.id
       save()
@@ -448,7 +462,7 @@ export function questsStage(s, view, deps) {
     const endFirst = sliceIds.includes(id) && sliceOver(s, reg) && !s.flags?.['opening-end']
     if (s.intro == null && !s.focus && !endFirst) {
       const nb = Q.nextBest(s, reg)
-      if (nb && (Q.started(s, nb.id) || Q.start(s, nb.id, reg))) {
+      if (nb && (Q.started(s, nb.id) || (!nb.recollection && Q.start(s, nb.id, reg)))) {
         s.focus = 'q:' + nb.id
         chained = nb.id
         save()

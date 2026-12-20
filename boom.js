@@ -217,3 +217,14 @@ export const lensInside = (bounds, eye, pad = 0.15) =>
   eye.y < bounds.max.y + pad &&
   eye.z > bounds.min.z - pad &&
   eye.z < bounds.max.z + pad
+
+// M2-W10 (cutscene cameras): does the straight line a→b pass through any building box? Boxes that
+// hold a (the beat's own colonnade or precinct) don't count. Cutscene shots use it to keep the eye
+// out of walls and in sight of the beat.
+export function crosses(index, a, b, pad = 0.15) {
+  for (const box of candidates(index, a, b, pad, [])) {
+    if (contains(box, a.x, a.y, a.z, pad)) continue
+    if (slab(box, a, b, pad)) return true
+  }
+  return false
+}

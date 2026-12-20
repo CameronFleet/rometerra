@@ -509,8 +509,21 @@ step's lines as captions under letterbox bars.
   `data-act="m1 next <quest>"`, so it moves the story on through the normal path; the natural end calls
   `next` too. With no `at`, it plays wherever Lucius is (like a card); with one, Go walks there first.
 - API: `cutLength(step)`, `captionAt(step, t)`, `shotAt(step, t, { centre, ground })` (pure, tested);
-  `playCutscene(step, { lines, title, centre, ground, onEnd, skipAct })`, `stopCutscene()`, `cutSample()`
-  (main.js's loop: `film.sample() || cutSample()`), `cutsceneActive()`.
+  `playCutscene(step, { lines, title, centre, ground, onEnd, skipAct, blocked, probe, stage })`, `stopCutscene()`,
+  `cutSample()` (main.js's loop: `film.sample() || cutSample()`), `cutsceneActive()`.
+- **Staging (M2-W10).** `stage: { at: { x, z }, set?: 'appia' | 'receipt', yaw?, cast?: [[model, dx, dz, paint?]] }`
+  puts the beat's speakers and props where its camera looks, for the cutscene only (`cutscene-set.js`, one merged
+  mesh; the cast stands in the stage's frame and faces its centre). The shots orbit `stage.at` unless they give
+  `x`/`z`. `'appia'` is tombs on both sides of the game's Via Appia (Formiae's road and the ambush, at dusk with
+  Bassus and his two); `'receipt'` is a trestle with the company's receipt, the initials written on it. A step's
+  `light` ('dusk') is applied as the cutscene starts.
+- **Camera clearance (M2-W10).** Before it plays, each shot is resolved (`resolveShots`): as written, then turned
+  round its centre (`TURNS`) and pulled closer (`PULLS`), keeping the first whose eye→aim line clears the ground
+  (`groundClear`) and the buildings (`view.lineBlocked`, the boom's boxes) at the start, middle and end of the move,
+  and whose tiny offscreen render (`view.probe`, 32×32) is not one flat colour (`blankFrame`). None clear: a crane
+  shot looking down on the place; that blank too: a still card with the caption (`shot.still`). No blank screens.
+  `tests/m2-cutscenes.js` plays every cutscene at iPhone and desktop size and fails on a frame that is mostly one
+  colour (screenshots in `~/tiro/assets/rome-game/m2/fixes/cutscenes/`).
 
 **The quests.** Gates and awards are `docs/PROGRESSION.md` §4 (spec gates kept). Minor introductions are a
 `choose` step (`intro`: 500 XP to Scribing, Streetwise or Oratory). Rewards add unlocks: `clerks` (1.4, the
@@ -541,9 +554,11 @@ contract.
 - **First-time card**: before a game's first play, a card over the paused game: a title, 2–3 lines, a small
   tap or drag picture, the keys on desktop, and *Start* (Enter or Space also close it). A game with two halves
   has a card per half (`chickens` and `chickens:feed`, shown when the cage opens).
-- **First move, first play only**: a pulsing yellow outline on the first thing to tap and a ghost hand that
-  glides in and taps it (or presses and drags, for a drag), every 2.4 s until the player's first touch.
-  Two-step moves (`from`) show both taps. Reduced motion (`body.still`): the hand stands still on the target.
+- **First move, first play only**: a ghost hand that shows HOW to play, on a neutral element (M2-W10: it used to
+  point at the answer: the safe hiding place, the cipher's Back one, the right door). It glides in and taps
+  `demo(st)` under a soft white ring (or presses and drags across its region, for a drag game), every 2.4 s until
+  the player's first touch. Reduced motion (`body.still`): the hand stands still. The answer is never shown on
+  the first move; it is the yellow hint below.
 - **Hints, every play**: the yellow outline on `nextHint(st)` after 15 s with no input, or straight after two
   wrong moves in a row. It stays until the player makes progress (the score rises or the hint moves on).
 - **?** in the HUD reopens the card (the game pauses under it).
@@ -559,6 +574,12 @@ contract.
   are points in the game's own units inside that region (a spot in a field, a drag's start and end), `from` is
   a region to tap first (pick, then place). `null` when there is nothing useful to show (the game is over, the
   lamp is out). It must be a legal, non-losing move: following hints alone should win.
+- `demo(st) -> { id, kind } | null` (optional, M2-W10): the ghost's neutral first move. Default (`guide.js`
+  `neutralDemo(hint, regionIds)`): another region of the same kind as the hint (`place 2` for `place 0`,
+  `slide 1` for `slide -1`), else the first other region that isn't a commit button (accuse, skip, check...);
+  for a drag, a plain stroke across the hint's region; a spot in a field, the far side of the field. It is the
+  hint itself only when there is nothing else to tap (the road's Ride on). The canvas publishes it as
+  `canvas.guide.demo`.
 - `wrongs(st) -> [st.last values]`: the outcomes that count as a wrong move (a rise in `st.misses` always does).
   The layer clears `st.last` before each input and reads what the input set, so a game only has to keep
   setting `st.last` as it already does.

@@ -1,12 +1,14 @@
 // Mini-game guidance: the drawing half. Wraps a minigames-ui.js engine so that any
 // canvas mini-game gets, with no change to its rules:
 //  - a "how this works" card before its first play (and after "?"), the game paused under it;
-//  - on that first play, a yellow pulse on the first thing to tap and a ghost hand showing it;
-//  - on every play, the same yellow pulse on nextHint(st) after IDLE_MS idle or two wrong moves.
+//  - on that first play, a ghost hand showing HOW to play (a tap or a drag) on a neutral element, in
+//    white: demo(st), by default guide.js neutralDemo (M2-W10: never the answer);
+//  - on every play, the yellow pulse on nextHint(st) after IDLE_MS idle or two wrong moves.
 // The pure half (seen cards, the trigger) is guide.js. Contract: docs/QUESTS.md "Mini-game guidance".
-import { readGuide, markSeen, tracker, IDLE_MS } from './guide.js'
+import { readGuide, markSeen, tracker, neutralDemo, IDLE_MS } from './guide.js'
 
-const yellow = '#ffd400'
+const yellow = '#ffd400',
+  chalk = '#f4ead2' // the demo's ring: white, so it never reads as the answer
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 // The card's picture: a hand tapping (rings under the fingertip) or dragging (an arrow).
@@ -26,7 +28,7 @@ function ghost(ctx, x, y, alpha, press = 0) {
   ctx.save()
   ctx.globalAlpha = alpha
   if (press > 0) {
-    ctx.strokeStyle = yellow
+    ctx.strokeStyle = chalk
     ctx.lineWidth = 3
     ctx.beginPath()
     ctx.arc(x, y, 10 + 16 * press, 0, 7)
@@ -52,11 +54,11 @@ function rrect(ctx, x, y, w, h, r) {
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h)
 }
 // The yellow pulse round a region, or round a spot (a point in a field, the start of a drag).
-function pulse(ctx, target, t, still) {
+function pulse(ctx, target, t, still, colour = yellow) {
   const k = still ? 0.5 : (Math.sin(t * 5) + 1) / 2
   ctx.save()
-  ctx.strokeStyle = yellow
-  ctx.shadowColor = yellow
+  ctx.strokeStyle = colour
+  ctx.shadowColor = colour
   ctx.shadowBlur = 10 + 8 * k
   ctx.lineWidth = 3 + 1.5 * k
   if (target.pt) {
@@ -85,18 +87,19 @@ function pulse(ctx, target, t, still) {
       g = 2 + 3 * k
     rrect(ctx, r.x - g + 2, r.y - g + 2, r.w + 2 * g - 4, r.h + 2 * g - 4, 10)
     ctx.stroke()
-    ctx.fillStyle = '#ffd40018'
+    ctx.fillStyle = colour === yellow ? '#ffd40018' : '#f4ead214'
     ctx.fill()
   }
   ctx.restore()
 }
 
-// guide(st, { mount, engine, help, nextHint, wrongs, point, idleMs }) -> { engine, attach(), stop() }
+// guide(st, { mount, engine, help, nextHint, demo, wrongs, point, idleMs }) -> { engine, attach(), stop() }
 //  engine: the game's minigames-ui.js engine (regions, draw, tick, down, move, up, key).
 //  help(st) -> { key, title, lines, keys, picture } | null; nextHint(st) -> hint | null; wrongs(st) -> [st.last values].
+//  demo(st) -> hint | null: the first-play ghost's neutral move (default: guide.js neutralDemo).
 //  point(st, region, p, w, h) -> [x, y] canvas px for a hint's game-unit point in that region.
 // Pass the returned engine to play(), then call attach() once play() has built the panel.
-export function guide(st, { mount, engine: E, help, nextHint, wrongs = () => [], point = () => null, idleMs } = {}) {
+export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrongs = () => [], point = () => null, idleMs } = {}) {
   const store = globalThis.localStorage
   const prefs = readGuide(store)
   if (prefs.off) return { engine: E, attach() {}, stop() {}, off: true }
@@ -156,10 +159,12 @@ export function guide(st, { mount, engine: E, help, nextHint, wrongs = () => [],
     const h = help(st)
     if (h && !shown[h.key] && !readGuide(store).seen[h.key]) openCard(true)
   }
-  const state = { card: false, ghost: false, hint: false, why: '', target: null }
-  function publish(target) {
+  const state = { card: false, ghost: false, hint: false, why: '', target: null, demo: null }
+  const pub = (v) => v && { id: v.id, kind: v.kind, rect: v.rect, pt: v.pt, to: v.to }
+  function publish(target, shown) {
     state.card = !!card
-    if (target !== undefined) state.target = target && { id: target.id, kind: target.kind, rect: target.rect, pt: target.pt, to: target.to }
+    if (target !== undefined) state.target = pub(target)
+    if (shown !== undefined) state.demo = pub(shown)
     if (canvas) canvas.guide = state
   }
   // An input: note the activity, and whether the game called it wrong. A drag (move, only
@@ -196,15 +201,35 @@ export function guide(st, { mount, engine: E, help, nextHint, wrongs = () => [],
         t = now / 1000,
         hint = nextHint(s),
         on = tr.update(hint, s.score, now)
-      state.ghost = ghostOn && !!hint
       state.hint = on
       state.why = on ? tr.why : ''
       const v = view(s, w, h, hint)
-      publish(v)
-      if (!v || !(on || ghostOn)) return
+      // The first-play ghost: a neutral move, never the answer (the answer is yellow, and only on `on`).
+      let d = null
+      if (ghostOn && !on) {
+        const dh = demo ? demo(s) : neutralDemo(hint, (E.regions(s, w, h) || []).map((r) => r.id))
+        d = dh && view(s, w, h, dh)
+        if (d && dh.kind === 'drag' && !d.pt) {
+          const r = d.rect
+          d = { ...d, pt: [r.x + r.w * 0.3, r.y + r.h * 0.55], to: [r.x + r.w * 0.7, r.y + r.h * 0.55] }
+        }
+        // A tap in the same field as the answer's spot: tap the far side of the field, not the spot.
+        if (d && dh.kind === 'tap' && v?.pt && d.id === v.id) {
+          const r = d.rect
+          let pt = [r.x + r.w - (v.pt[0] - r.x), r.y + r.h - (v.pt[1] - r.y)]
+          if (Math.hypot(pt[0] - v.pt[0], pt[1] - v.pt[1]) < 60) pt = [r.x + ((v.pt[0] - r.x + r.w / 2) % r.w), pt[1]]
+          d = { ...d, pt }
+        }
+      }
+      state.ghost = ghostOn && !!d
+      publish(v, d)
+      if (!(v && on) && !d) return
       ctx.save()
-      pulse(ctx, v, t, opts.still)
-      if (ghostOn) drawGhost(ctx, v, (now - ghostT0) / 1000, opts.still)
+      if (v && on) pulse(ctx, v, t, opts.still)
+      else {
+        pulse(ctx, d, t, opts.still, chalk)
+        drawGhost(ctx, d, (now - ghostT0) / 1000, opts.still)
+      }
       ctx.restore()
     },
     down: act(E.down),

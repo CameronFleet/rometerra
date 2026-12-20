@@ -93,11 +93,11 @@ These notes follow [the game’s source catalogue](facts.js). Later events belon
 
 ## The Muster Line (Round 13 legion drill)
 
-Shown on the briefing cards before each order of the drill battle on the Campus Martius ([legion.js](legion.js)). The drill, its centuries, the centurion Vettius and the umpire are fictional. No battle was fought outside Rome in 49 BC. The 4-3-3 cohort lines follow Caesar; the century of ten files by eight ranks, the cohort of three maniples with prior and posterior centuries, and the rank-by-rank relief are modern reconstructions.
+Shown on the briefing cards before each order of the drill battle on the Campus Martius ([legion.js](legion.js)). The drill, its centuries, the centurion Vettius and the umpire are fictional. No battle was fought near Rome in 49 BC (the fighting was at Corfinium, Massilia and Ilerda). The 4-3-3 cohort lines follow Caesar; the century of ten files by eight ranks, the cohort of three maniples with prior and posterior centuries, and the rank-by-rank relief are modern reconstructions.
 
 | ID | Line | Source |
 | --- | --- | --- |
-| muster | In January the Senate ordered a levy throughout Italy. No battle was fought outside Rome’s walls that year. | Caesar, Civil War 1.6 and 1.14. This drill and its centuries are fictional. |
+| muster | In January the Senate ordered a levy throughout Italy. That year the war was fought far from Rome: Corfinium, Massilia, Spain. | Caesar, Civil War 1.6 and 1.14. This drill and its centuries are fictional. |
 | campus | Young Romans drilled on the Campus Martius beside the Tiber, then swam to wash off the sweat and dust. | Vegetius, Epitome of Military Science 1.10. |
 | rudis | Recruits trained with a wicker shield and a wooden club, each twice the weight of the weapon it replaced. | Vegetius, Epitome of Military Science 1.11. |
 | acies | Caesar drew up cohorts in three lines: four from each legion in front, then three, then three more in support. | Caesar, Civil War 1.83. At Pharsalus he added a fourth line from the third (3.89). |

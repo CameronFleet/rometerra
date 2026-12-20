@@ -63,7 +63,7 @@ test('stamina: running drains, walking and standing regenerate, level raises max
 })
 
 test('shortcuts: the seven in-city shortcuts of spec §11.5 with their requirements', () => {
-  const want = { 'velabrum-gap': 10, 'subura-roofs-west': 15, 'basilica-scaffold': 18, 'swim-tiber': 20, 'aventine-stair': 22, 'tarpeian-descent': 25, 'subura-roofs-east': 30 }
+  const want = { 'velabrum-gap': 6, 'subura-roofs-west': 15, 'basilica-scaffold': 18, 'swim-tiber': 20, 'aventine-stair': 22, 'tarpeian-descent': 25, 'subura-roofs-east': 30 }
   assert.deepEqual(Object.fromEntries(SC.shortcuts.map((c) => [c.id, c.athletics])), want)
   assert.deepEqual(SC.byId('tarpeian-descent').quests, ['open-door'])
   for (const c of SC.shortcuts) {
@@ -82,10 +82,10 @@ test('shortcuts: the seven in-city shortcuts of spec §11.5 with their requireme
 test('shortcuts: gating by Athletics level and quests', () => {
   const gap = SC.byId('velabrum-gap'),
     rope = SC.byId('tarpeian-descent')
-  let s = player({ athletics: 9 })
+  let s = player({ athletics: 5 })
   assert.equal(SC.open(s, gap), false)
-  assert.deepEqual(SC.missing(s, gap).map((m) => m.text), ['Athletics 10'])
-  s = player({ athletics: 10 })
+  assert.deepEqual(SC.missing(s, gap).map((m) => m.text), ['Athletics 6'])
+  s = player({ athletics: 6 })
   assert.equal(SC.open(s, gap), true)
   s = player({ athletics: 30 })
   assert.equal(SC.open(s, rope), false, 'the Tarpeian descent also needs The Open Door')
@@ -440,5 +440,7 @@ test('save: M2 keys survive a round trip, malformed ones are dropped, M1 v3 save
   const w = V.watch(r, { now: 0 })
   assert.equal(w.id, 'jupiter')
   w.end(false)
-  assert.equal(SC.open(r, SC.byId('velabrum-gap')), false)
+  // W10: the Velabrum gap needs Athletics 6; the veteran's 900 XP (level 7) already opens it.
+  assert.equal(SC.open(r, SC.byId('velabrum-gap')), true)
+  assert.deepEqual(SC.missing(r, SC.byId('subura-roofs-west')).map((m) => m.text), ['Athletics 15'])
 })

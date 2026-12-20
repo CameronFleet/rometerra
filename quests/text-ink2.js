@@ -230,7 +230,7 @@ export const text = {
         ['eros', 'He writes D for A. This one writes it in Greek letters as well, which is twice as clever and half as safe.'],
         ['eros', 'Here. A schoolboy’s alphabet. Latin above, Greek below. Go back three and read it out. I would rather not.'],
       ],
-      cipherHelp: 'Find each Greek letter in the bottom row, step back three, and read the Latin letter above it.',
+      cipherHelp: 'Tap Back one until the words turn into Latin. Key shows which Latin letter each Greek one stands for.', // W10: there is no bottom row on screen
       cipherWrong: [['eros', 'That is not Latin. That is a sneeze. Back three, not forward.']],
       decoded: [
         ['lucius', 'From the inner treasury. Gold bars, three, to D. One sack, to D. The same in earlier years. Keep this and say nothing.'],
@@ -1033,9 +1033,9 @@ export const text = {
     facts: ['forum', 'swim', 'rock'],
     velabrum: {
       name: 'Velabrum wall gap',
-      req: { Athletics: 10 },
+      req: { Athletics: 6 },
       line: 'Through the gap behind the oil shops, over a wall and down into the Velabrum. The oil sellers don’t look up.',
-      locked: 'A gap in the wall behind the oil shops, a long step up. Athletics 10.',
+      locked: 'A gap in the wall behind the oil shops, a long step up. Athletics 6.',
     },
     suburaWest: {
       name: 'Subura roofs (west)',
@@ -1226,6 +1226,33 @@ export const text = {
         { id: 'oratory', label: 'A pleader in the Basilica · Oratory +500', skill: 'Oratory' },
       ],
     },
+    // W10 (the blind review: the same letter ended three quests): each quest's own favour, same awards.
+    intros: {
+      formiae: {
+        prompt: 'Aquila pays for a road in his own coin: a word in somebody’s ear. Whose?',
+        options: [
+          { id: 'scribing', label: 'The Greek copyists at Eros’s table · Scribing +500', skill: 'Scribing' },
+          { id: 'streetwise', label: 'The muleteers at the Porta Capena · Streetwise +500', skill: 'Streetwise' },
+          { id: 'oratory', label: 'An advocate who owes Aquila a dinner · Oratory +500', skill: 'Oratory' },
+        ],
+      },
+      bearers: {
+        prompt: 'Bithus says the bearers carry for whoever they like, and this month they like me. Where do they carry my name?',
+        options: [
+          { id: 'scribing', label: 'To the clerks who write the litter contracts · Scribing +500', skill: 'Scribing' },
+          { id: 'streetwise', label: 'Round every rank on the Palatine slope · Streetwise +500', skill: 'Streetwise' },
+          { id: 'oratory', label: 'Into the Basilica, on a senator’s shoulders · Oratory +500', skill: 'Oratory' },
+        ],
+      },
+      auction: {
+        prompt: 'The praeco owes me a quiet afternoon. A crier’s favour is a loud one. What does he shout?',
+        options: [
+          { id: 'scribing', label: 'My hand, to the record keepers · Scribing +500', skill: 'Scribing' },
+          { id: 'streetwise', label: 'My face, to the dealers under the spear · Streetwise +500', skill: 'Streetwise' },
+          { id: 'oratory', label: 'My name, from the Rostra steps · Oratory +500', skill: 'Oratory' },
+        ],
+      },
+    },
     // Words for the quest fights (quest-fights.js): Bassus on the Appian Way, the Red crew at the litters.
     fight: {
       strike: 'You land one:',
@@ -1257,7 +1284,7 @@ export const text = {
         ambush: 'The road home, among the tombs',
         eros: 'Eros, at Aquila’s house',
         cipher: 'Read the Greek with Eros',
-        intro: 'A letter of introduction',
+        intro: 'A word in somebody’s ear',
       },
       depart: [
         ['narrator', 'The road starts at a gate that drips. Nobody has fixed it, so by now it is a tradition.'],
@@ -1314,7 +1341,7 @@ export const text = {
       ],
     },
     bearers: {
-      hints: { street: 'The litters on the Palatine slope', stewards: 'Hermippus, the steward', deal: 'Broker a deal', crew: 'The Red crew comes down the slope', after: 'Mazaeus', intro: 'A letter of introduction' },
+      hints: { street: 'The litters on the Palatine slope', stewards: 'Hermippus, the steward', deal: 'Broker a deal', crew: 'The Red crew comes down the slope', after: 'Mazaeus', intro: 'Where the bearers carry my name' },
       crew: {
         intro: [
           ['narrator', 'Before the deal was a minute old, four of Ursus’s Red crew came down the slope to see who was making money in their street.'],
@@ -1341,7 +1368,7 @@ export const text = {
       network: 'The bearers now carry anyone in Rome. Hire a litter on any long walk; Bithus’s men talk on the way.',
     },
     auction: {
-      hints: { brief: 'Aquila at the treasury', spear: 'The spear by the Rostra', crowd: 'Murrius, in the crowd', spot: 'Watch the bidders', company: 'Calca, who bought the estate', initials: 'The receipt', intro: 'A letter of introduction' },
+      hints: { brief: 'Aquila at the treasury', spear: 'The spear by the Rostra', crowd: 'Murrius, in the crowd', spot: 'Watch the bidders', company: 'Calca, who bought the estate', initials: 'The receipt', intro: 'The crier’s favour' },
       spear: [
         ['narrator', 'A spear stood in the ground by the Rostra. The man who bought Plotius’s estate was selling it again, a piece at a time.'],
         ['praeco', 'Citizens! Under the spear, for the buyer of his estate, the goods of Gnaeus Plotius, who is in Capua and will not be needing them.'],
