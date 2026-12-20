@@ -1385,7 +1385,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
     if (!built || !drill) return
     {
       const d0 = drill.state
-      if (!handoff && !paused && beats[d0.beat]?.id === 'bout' && d0.bout && !d0.bout.over && d0.phase === 'live') return boutInWorld(d0)
+      if (!handoff && !paused && beats[d0.beat]?.id === 'bout' && d0.bout && !d0.bout.over && d0.bout.foeHp > 0 && d0.bout.hp > 0 && d0.phase === 'live') return boutInWorld(d0)
     }
     if (!paused) {
       clock += dt
