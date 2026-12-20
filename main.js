@@ -2089,7 +2089,7 @@ function act(value) {
   }
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
-  if (a === 'm1' && k === 'follow') teach('track') // M1 hook: the First Day's last lesson is following it
+  if (a === 'm1' && (k === 'follow' || k === 'log' || k === 'golog')) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
   if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
