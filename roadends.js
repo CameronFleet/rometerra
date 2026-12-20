@@ -132,6 +132,34 @@ export function tidyEnds(streets, ctx) {
   //    point between them, so they meet in one place instead of overlapping side by side with two ends.
   const tips = streets.flatMap((st) => ['start', 'end'].map((which) => ({ st, which })))
   const tip = ({ st, which }) => (which === 'start' ? st.pts[0] : st.pts.at(-1))
+  // 0a. One street carrying straight on as another (A's end and B's start, same heading) but stopping
+  //     beside or past it: A ends exactly where B begins, so the two make one continuous street.
+  const flowOut = (t) => {
+    const pts = t.which === 'start' ? reversed(t.st.pts) : t.st.pts
+    const [x, z] = pts.at(-1),
+      [px, pz] = pts.at(-2)
+    const l = Math.hypot(x - px, z - pz) || 1
+    return [(x - px) / l, (z - pz) / l]
+  }
+  for (const A of tips)
+    for (const B of tips) {
+      if (A.st === B.st) continue
+      const [ax, az] = tip(A),
+        [bx, bz] = tip(B)
+      const d = Math.hypot(ax - bx, az - bz)
+      if (d < 0.3 || d > 16) continue
+      const fa = flowOut(A),
+        fb = flowOut(B) // B's outward is against the flow into B
+      if (fa[0] * -fb[0] + fa[1] * -fb[1] < 0.9) continue
+      // A has reached or passed B's tip (or sits beside it), never a gap ahead of it.
+      if ((bx - ax) * fa[0] + (bz - az) * fa[1] > 2) continue
+      const pts = A.which === 'start' ? reversed(A.st.pts) : A.st.pts.slice()
+      const [px, pz] = pts.at(-2)
+      if ((bx - px) * fa[0] + (bz - pz) * fa[1] < 10) continue
+      pts[pts.length - 1] = [bx, bz]
+      set(A.st, A.which, pts)
+      log.push({ key: A.st.key + ' > ' + B.st.key, which: A.which, at: [Math.round(ax), Math.round(az)], fix: 'carries on as ' + B.st.key + ' (was ' + Math.round(d) + ' m off its start)' })
+    }
   const root = tips.map((_, i) => i)
   const find = (i) => (root[i] === i ? i : (root[i] = find(root[i])))
   for (let i = 0; i < tips.length; i++)
@@ -363,3 +391,137 @@ export function tidyEnds(streets, ctx) {
   return log
 }
 export { ends }
+// A bridge must lead on to a street at both ends. Where a deck end has no street, add a short approach: on
+// along the deck's axis, then to the nearest street (if the way is clear). Returns the approaches added.
+// A street that crosses the river beside a bridge (not on it) is put on to the bridge: the stretch over the
+// water is replaced by the deck's own line, with the street coming on and off along the deck's axis.
+export function onToBridges(streets, ctx, decks) {
+  const log = []
+  for (const st of streets)
+    for (let i = 1; i < st.pts.length; i++) {
+      const [ax, az] = st.pts[i - 1],
+        [bx, bz] = st.pts[i]
+      const l = Math.hypot(bx - ax, bz - az)
+      if (l < 1) continue
+      const dx = (bx - ax) / l,
+        dz = (bz - az) / l
+      let wet = false
+      for (let t = 0; t <= l && !wet; t += 2) wet = ctx.wet(ax + dx * t, az + dz * t)
+      if (!wet) continue
+      let best = null
+      for (const d of decks) {
+        if (Math.abs(d.dx * dx + d.dz * dz) < 0.85) continue
+        const t = Math.max(0, Math.min(l, (d.x - ax) * dx + (d.z - az) * dz))
+        const off = Math.hypot(ax + dx * t - d.x, az + dz * t - d.z)
+        if (off < 40 && (!best || off < best.off)) best = { d, off }
+      }
+      if (!best) continue
+      const d = best.d
+      const e1 = [d.x - (d.dx * d.length) / 2, d.z - (d.dz * d.length) / 2],
+        e2 = [d.x + (d.dx * d.length) / 2, d.z + (d.dz * d.length) / 2]
+      const along = (p) => (p[0] - ax) * dx + (p[1] - az) * dz
+      const [n1, n2] = along(e1) < along(e2) ? [e1, e2] : [e2, e1]
+      const k = Math.sign(along(n2) - along(n1)) * 6
+      const out1 = [n1[0] - (d.dx * k * Math.sign(d.dx * dx + d.dz * dz)), n1[1] - (d.dz * k * Math.sign(d.dx * dx + d.dz * dz))]
+      const out2 = [n2[0] + (d.dx * k * Math.sign(d.dx * dx + d.dz * dz)), n2[1] + (d.dz * k * Math.sign(d.dx * dx + d.dz * dz))]
+      if (along(out1) < 1 || along(out2) > l - 1) continue
+      st.pts.splice(i, 0, out1, n1, n2, out2)
+      log.push({ key: st.key, deck: [Math.round(d.x), Math.round(d.z)], was: Math.round(best.off) + ' m beside it' })
+      i += 4
+    }
+  return log
+}
+export function bridgeApproaches(streets, ctx, decks) {
+  const added = []
+  let n = 0
+  for (const d of decks)
+    for (const s of [1, -1]) {
+      const ex = d.x + (s * d.dx * d.length) / 2,
+        ez = d.z + (s * d.dz * d.length) / 2
+      let best = null
+      for (const st of streets) {
+        const p = nearestOn(st, ex, ez)
+        if (p && (!best || p.d < best.d)) best = { ...p, st }
+      }
+      if (!best || best.d < half(best.st).all + 2) continue // a street already runs on from it
+      // Two decks meeting on an island: the decks carry on into each other.
+      if (decks.some((o) => o !== d && [1, -1].some((k) => Math.hypot(o.x + (k * o.dx * o.length) / 2 - ex, o.z + (k * o.dz * o.length) / 2 - ez) < 3))) continue
+      if (best.d > 100) continue
+      const fx = s * d.dx,
+        fz = s * d.dz
+      // A street that already stops beside the deck end just runs on to it.
+      let tipHit = null
+      for (const st2 of streets)
+        for (const which of ['start', 'end']) {
+          const p = which === 'start' ? st2.pts[0] : st2.pts.at(-1)
+          const dd = Math.hypot(p[0] - ex, p[1] - ez)
+          if (dd < 22 && (!tipHit || dd < tipHit.dd)) tipHit = { dd, st2, which }
+        }
+      if (tipHit) {
+        const { st2, which } = tipHit
+        const pts2 = which === 'start' ? reversed(st2.pts) : st2.pts.slice()
+        // Come in along the deck's axis for the last few metres.
+        const ix = ex + fx * 6,
+          iz = ez + fz * 6
+        const [lx, lz] = pts2.at(-1)
+        if (Math.hypot(lx - ix, lz - iz) > 1.5) pts2.push([ix, iz])
+        pts2.push([ex, ez])
+        if (clear(ctx, lx, lz, ix, iz, half(st2).road)) {
+          st2.pts = which === 'start' ? reversed(pts2) : pts2
+          added.push({ key: st2.key, at: [Math.round(ex), Math.round(ez)], to: 'bridge', len: Math.round(tipHit.dd) })
+          continue
+        }
+      }
+      // Straight on along the deck's axis to the first street it meets (within 90 m)...
+      let hit = null
+      for (const st of streets)
+        for (let i = 1; i < st.pts.length; i++) {
+          const [ax, az] = st.pts[i - 1],
+            [bx, bz] = st.pts[i]
+          const sx = bx - ax,
+            sz = bz - az
+          const den = fx * sz - fz * sx
+          if (Math.abs(den) < 1e-6) continue
+          const t = ((ax - ex) * sz - (az - ez) * sx) / den,
+            u = ((ax - ex) * fz - (az - ez) * fx) / den
+          if (t > 2 && t < 90 && u >= 0 && u <= 1 && (!hit || t < hit.t)) hit = { t, x: ex + fx * t, z: ez + fz * t, st }
+        }
+      let pts
+      if (hit) pts = [[ex, ez], [hit.x, hit.z]]
+      else {
+        // ...or on 10 m, then to the nearest street point ahead.
+        // ...or straight on a little way, then an easy turn (under 60 degrees) on to the nearest street.
+        let go = null
+        for (const leg of [10, 16, 24, 32, 44, 60]) {
+          const ox = ex + fx * leg,
+            oz = ez + fz * leg
+          for (const st2 of streets) {
+            const tgt = nearestOn(st2, ox, oz)
+            if (!tgt || tgt.d > 70) continue
+            const cos = ((tgt.x - ox) * fx + (tgt.z - oz) * fz) / Math.max(0.01, tgt.d)
+            if (cos < 0.5 && tgt.d > 1) continue
+            if (!go || leg + tgt.d < go.cost) go = { cost: leg + tgt.d, pts: [[ex, ez], [ox, oz], [tgt.x, tgt.z]], st: st2 }
+          }
+          if (go) break
+        }
+        // ...or on to the loose end of a street near by (a street that stops short of the bridge).
+        if (!go)
+          for (const st2 of streets)
+            for (const p of [st2.pts[0], st2.pts.at(-1)]) {
+              const ox = ex + fx * 10,
+                oz = ez + fz * 10
+              const d = Math.hypot(p[0] - ox, p[1] - oz)
+              if (d > 100 || ((p[0] - ox) * fx + (p[1] - oz) * fz) / d < 0) continue
+              if (!go || d < go.cost) go = { cost: d, pts: [[ex, ez], [ox, oz], [p[0], p[1]]], st: st2 }
+            }
+        if (!go) continue
+        pts = go.pts
+        best.st = go.st
+      }
+      const st = { key: 'pons-approach-' + n++, cls: 'street', pts }
+      if (!pts.every((p, i) => !i || clear(ctx, pts[i - 1][0], pts[i - 1][1], p[0], p[1], half(st).road))) continue
+      streets.push(st)
+      added.push({ key: st.key, at: [Math.round(ex), Math.round(ez)], to: (hit ? hit.st : best.st).key, len: Math.round(len(pts)) })
+    }
+  return added
+}

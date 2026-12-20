@@ -132,7 +132,8 @@ async function run(size) {
     const watcher = (async () => {
       const done = new Set()
       while (watching) {
-        const sel = (await h.visible('#cutscene')) ? '#cutscene' : (await h.visible('#inkFight')) ? '#inkFight' : ''
+        // A quest fight runs in the street now (arena-view.js), its panel hidden: count it by window.__arena.
+        const sel = (await h.visible('#cutscene')) ? '#cutscene' : (await h.visible('#inkFight')) || (await page.evaluate(() => !!window.__arena?.state)) ? '#inkFight' : ''
         if (sel) {
           const st = await live()
           const step = registry[id].steps[st.quests[id]?.at ?? 0]
@@ -142,7 +143,7 @@ async function run(size) {
             if (sel === '#cutscene') seen.cutscenes++
             else if (step.boss === 'quest-fight') seen.fights++
             await wait(sel === '#cutscene' ? 1000 : 600)
-            if (sh[key] && (await h.visible(sel))) await h.shot(sh[key])
+            if (sh[key] && ((await h.visible(sel)) || (await page.evaluate(() => !!window.__arena?.state)))) await h.shot(sh[key])
           }
         }
         await wait(300)

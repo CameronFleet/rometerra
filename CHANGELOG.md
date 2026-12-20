@@ -1,5 +1,12 @@
 # Via Sacra · 20 December 2026
 
+## Roads that go somewhere (round 3, after Cameron's 09:18 playtest)
+
+- Every street end now leads somewhere: into another street, a gate, a bridge, a building it serves, a named place or off the edge of the map. Stubs that ran past a junction are trimmed, streets that stopped beside each other are joined, and loose ends are linked or run up to their building (`roadends.js`; the old rounded caps in the grass are gone).
+- Junctions are laid as one surface: each meeting of streets gets a pad (`junctions.js`), the streets stop at it, and its kerbs and footways turn the corners. Forks get a kerbed gore. A street that runs along another is no longer drawn twice.
+- Bridges: a street that crossed the river beside a bridge now goes over it, every bridge end meets a street, and paving runs right up to the deck. The bridgehead gate and the Porta Flumentana arch stand on the bridge's axis. Arches no longer stand in junctions or on top of one another, and the wall ends in a tower where it stops.
+- Tests: `tests/road-ends.test.js` (no dead ends, no stubs, every meeting inside a junction pad, one surface where streets overlap, rivers crossed only on bridges, arches straddle their street).
+
 ## Quest fights in the street (reworked after Cameron's playtest)
 
 - **Quest fights use the game's own combat.** Ursus on the Saturn steps, the Appian ambush, the Red crew at the litters, the vault thief (caught in the Forum below the treasury stair) and the optio's bout are fought exactly like any rival in the street: tap a man to attack, Lucius walks into reach and strikes on his own tick, every blow is rolled and can miss, the usual health bar, hitsplats and Eat. The Dodge/Guard/Eat buttons, keys and Ready cards of the first version are gone.

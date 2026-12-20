@@ -239,6 +239,11 @@ body.desk :is(#questCard, .diary) header {
   padding: 12px;
   background: linear-gradient(#0000, #0f0c0bcc 40%);
 }
+/* 20 Dec (round 3): hidden while the street fight runs (its display: grid kept an empty dark overlay over the
+   bottom of the screen, and an orphaned one after the fight). */
+#inkFight[hidden] {
+  display: none;
+}
 #inkFight article {
   width: min(420px, 100%);
   padding: 14px 16px 12px;

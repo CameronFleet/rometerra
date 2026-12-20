@@ -443,6 +443,20 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
       await wait(2500)
     }
     const s = await state()
+    if (!s.quests?.[id]?.done)
+      console.log(
+        size + ' drive stuck: ',
+        JSON.stringify({ focus: s.focus, track: s.track, errand: s.errand, intro: s.intro, q: s.quests?.[id], parked: s.parked }),
+        JSON.stringify(
+          await page.evaluate(() => ({
+            me: window.__arena?.me?.(),
+            card: document.querySelector('#questCard:not([hidden])')?.textContent?.slice(0, 120),
+            note: document.querySelector('#toast, .toast, #notify')?.textContent?.slice(0, 120),
+            body: document.body.className,
+            buttons: [...document.querySelectorAll('button:not([hidden])')].filter((b) => b.offsetParent).map((b) => b.dataset.act || b.id || b.textContent.trim().slice(0, 20)).slice(0, 30),
+          })),
+        ),
+      )
     assert.ok(s.quests?.[id]?.done, size + ': ' + id + ' finished (at ' + s.quests?.[id]?.at + ', ' + steps[s.quests?.[id]?.at]?.id + ')')
     if (windups) timing.windups = windups
     return timing

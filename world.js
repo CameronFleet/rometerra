@@ -18,7 +18,7 @@ import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
 import { clearings } from './clearings.js'
-import { tidyEnds } from './roadends.js'
+import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
 export const solids = []
@@ -720,7 +720,10 @@ export const roadEndContext = {
   places: [...Object.values(sites).map((p) => [p.x, p.z]), ...clearings.map((c) => [c[0], c[1]]), ...shrines.map((m) => [m.x, m.z])],
   wet: (x, z) => near(water, x, z, 6) && !onBridge(x, z),
 }
+export const bridgeCrossLog = onToBridges(streets, roadEndContext, decks)
 export const roadEndLog = tidyEnds(streets, roadEndContext)
+export const bridgeLog = bridgeApproaches(streets, roadEndContext, decks)
+roadEndLog.push(...tidyEnds(streets, roadEndContext)) // the approaches can make new junctions
 export const streetLines = streetIndex(streets)
 // Loose props set down before the streets moved (Forum stalls, standards, pots, cypresses) that now stand
 // on a paved strip step off it to the nearer side, their blocked cells with them.

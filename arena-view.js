@@ -353,6 +353,7 @@ body.questHit #world{animation:qfShake .2s}
     },
     engage: (i) => F && engage(F.q.foes[i]),
     walk: (x, z) => C.travel({ x, z }),
+    me: () => ({ x: p.x, z: p.z, battle: !!patrol.battle }),
     win: () => settle('won'),
     lose: () => settle('lost'),
     result: null,

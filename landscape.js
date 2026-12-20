@@ -145,7 +145,10 @@ export function landscape(
     cut.push({ g, mesh, x, z, w: w * scale, d: (gate ? 7 : 8) * scale, h: 11 * scale, k: 'wall', shade: spot(scene, x, z, w * scale, 6 * scale) })
   }
   // 20 Dec: gates sit square on their road, scaled to clear it, and the wall runs into both piers (world.js).
-  for (const q of ramparts) if (wallBay(q) && !hiddenRamparts.has(q)) wall(q.x, q.z, q.yaw, q.width, q.tower)
+  // Where the wall stops (at a bridge, an arch or a gate's approach) it ends in a tower, not a cut-off stub.
+  const shown = ramparts.filter((q) => wallBay(q) && !hiddenRamparts.has(q))
+  const isEnd = (q) => shown.filter((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < q.width + 1.5).length < 2
+  for (const q of shown) wall(q.x, q.z, q.yaw, q.width, q.tower || isEnd(q))
   for (const q of gateWalls) wall(q.x, q.z, q.yaw, q.width, false)
   for (const g of gateSites) wall(g.x, g.z, g.yaw, 22, true, true, g.scale)
   // A whole grove shares one draw with its paving. Give each tree a centre

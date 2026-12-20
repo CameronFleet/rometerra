@@ -351,3 +351,39 @@ export function nearOther(x, z, me, reach) {
   }
   return false
 }
+// A stretch of street that runs along a higher-ranked one (the same line twice, or the first metres of a
+// shallow fork) is not laid at all: the higher street is the one surface there. `q` is the piece's segment.
+export function hidden(me, x, z, q) {
+  const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))
+  if (!list) return false
+  const r0 = rank(me)
+  for (let n = 0; n < list.length; n += 2) {
+    const v = viae[list[n]]
+    if (v === me || rank(v) < r0) continue
+    const s = v.segs[list[n + 1]]
+    const par = Math.abs(s.dx * q.dx + s.dz * q.dz)
+    if (par < 0.85) continue
+    const t = (x - s.x) * s.dx + (z - s.z) * s.dz
+    if (t < 0 || t > s.l) continue
+    const off = Math.abs((x - s.x) * -s.dz + (z - s.z) * s.dx)
+    // Same line (near-parallel): hidden anywhere in its band; a fork: until it clears the roadway.
+    if (off <= (par > 0.97 ? v.half + me.carriage / 2 : v.carriage / 2 + v.kerb)) return true
+  }
+  return false
+}
+// roadwayAt, but only counting streets that are laid at that spot (see hidden()).
+export function laidRoadwayAt(x, z, skip) {
+  const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))
+  if (!list) return false
+  for (let n = 0; n < list.length; n += 2) {
+    const v = viae[list[n]]
+    if (v === skip) continue
+    const q = v.segs[list[n + 1]]
+    const t = (x - q.x) * q.dx + (z - q.z) * q.dz
+    if (t < -0.5 || t > q.l + 0.5) continue
+    if (Math.abs((x - q.x) * -q.dz + (z - q.z) * q.dx) > v.carriage / 2 + v.kerb) continue
+    const tt = Math.max(0, Math.min(q.l, t))
+    if (!hidden(v, q.x + q.dx * tt, q.z + q.dz * tt, q)) return true
+  }
+  return false
+}

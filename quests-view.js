@@ -320,6 +320,7 @@ export function questsStage(s, view, deps) {
     const data = typeof step.data === 'function' ? step.data(s) : step.data // M2: data may depend on the save
     const st = ext ? ext.create({ level: lv, s, data }) : createBuiltIn(step.game, { level: lv })
     halt?.()
+    bossOn = null
     display(
       'quest',
       name + ' · ' + reg[id].name,
@@ -359,6 +360,7 @@ export function questsStage(s, view, deps) {
     } else display('quest', name, '<p>' + esc(Q.plainLine(lose || 'Not this time.')) + '</p>' + again)
   }
   const fails = {}
+  let bossOn = null
   function boss(id, step, name) {
     const b = bosses[step.boss]
     if (!b) {
@@ -366,6 +368,11 @@ export function questsStage(s, view, deps) {
       return true
     }
     close()
+    // 20 Dec (round 3): Go (or arriving again) while this fight is already on doesn't start a second copy (it
+    // left an orphaned fight panel over the screen); a different boss replaces it.
+    if (halt && bossOn === step) return true
+    halt?.()
+    bossOn = step
     halt = b.start({
       s,
       view,
@@ -377,6 +384,7 @@ export function questsStage(s, view, deps) {
       vowModifiers: (ctx) => vowModifiers(s, ctx),
       onEnd(status, extra) {
         halt = null
+        bossOn = null
         if (status === 'won') next(id, { status, ...(extra || {}) })
         // Hotfix rule for story bosses too (M2, W7): after two lost tries the fight can be skipped.
         else if ((fails[id] = (fails[id] || 0) + 1) >= 2 && Q.current(s, id, reg) === step)

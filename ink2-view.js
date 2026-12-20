@@ -169,6 +169,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
 
   // ---- a panel over the street (the crew fight's dialog, ink-view.js)
   function panel() {
+    for (const old of document.querySelectorAll('#inkFight')) old.remove() // one fight panel at a time (a restarted step left one)
     const box = document.createElement('div')
     box.id = 'inkFight'
     box.setAttribute('role', 'dialog')

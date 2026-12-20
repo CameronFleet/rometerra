@@ -246,6 +246,7 @@ export function inkStage(s, view, deps) {
     start({ onEnd }) {
       const g = text.openDoor.steps.gangChoice.options
       const choice = s.quests?.['open-door']?.flags?.crew || 'brawling'
+      for (const old of document.querySelectorAll('#inkFight')) old.remove() // one fight panel at a time
       const box = document.createElement('div')
       box.id = 'inkFight'
       box.setAttribute('role', 'dialog')

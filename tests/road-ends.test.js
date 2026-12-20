@@ -59,3 +59,77 @@ test('where two streets overlap, exactly one is laid on top (one surface, no dou
     }
   assert.ok(meets > 50, 'junctions sampled: ' + meets)
 })
+
+// Every meeting of two streets (not one running along the other) is laid as one junction pad (junctions.js):
+// one surface, the streets' own kerbs stopping at it and the pad's kerbs turning the corners.
+test('every place where two streets cross or meet is inside a junction pad', async () => {
+  const { padAt, junctions } = await import('../junctions.js')
+  const loose = []
+  for (const v of viae) {
+    const L = v.drawn || v.segs
+    for (const q of L)
+      for (let t = 0; t <= q.l; t += 1) {
+        const x = q.x + q.dx * t,
+          z = q.z + q.dz * t
+        for (const w of viae) {
+          if (w === v) continue
+          const s = (w.drawn || w.segs).find((r) => {
+            const u = (x - r.x) * r.dx + (z - r.z) * r.dz
+            return u >= 0 && u <= r.l && Math.abs((x - r.x) * -r.dz + (z - r.z) * r.dx) <= w.carriage / 2 + w.kerb
+          })
+          if (!s || Math.abs(s.dx * q.dx + s.dz * q.dz) > 0.97) continue
+          if (!padAt(x, z, 0.5)) loose.push(v.key + ' / ' + w.key + ' at ' + [x, z].map(Math.round))
+        }
+      }
+  }
+  assert.ok(junctions.length > 20)
+  assert.deepEqual([...new Set(loose)].slice(0, 10), [])
+})
+
+test('streets cross the river only on a bridge, and every bridge end meets a street', async () => {
+  const { decks } = await import('../geography.js')
+  const wetRuns = []
+  for (const st of streets)
+    for (let i = 1; i < st.pts.length; i++) {
+      const [ax, az] = st.pts[i - 1],
+        [bx, bz] = st.pts[i]
+      const l = Math.hypot(bx - ax, bz - az)
+      for (let t = 0; t <= l; t += 2)
+        if (roadEndContext.wet(ax + ((bx - ax) * t) / l, az + ((bz - az) * t) / l)) {
+          wetRuns.push(st.key)
+          break
+        }
+    }
+  assert.deepEqual(wetRuns, [])
+  const loose = []
+  for (const d of decks)
+    for (const s of [1, -1]) {
+      const ex = d.x + (s * d.dx * d.length) / 2,
+        ez = d.z + (s * d.dz * d.length) / 2
+      const island = decks.some((o) => o !== d && [1, -1].some((k) => Math.hypot(o.x + (k * o.dx * o.length) / 2 - ex, o.z + (k * o.dz * o.length) / 2 - ez) < 3))
+      if (island) continue
+      const met = viae.some((v) => v.segs.some((q) => {
+        const t = Math.max(0, Math.min(q.l, (ex - q.x) * q.dx + (ez - q.z) * q.dz))
+        return Math.hypot(q.x + q.dx * t - ex, q.z + q.dz * t - ez) <= v.half + 2
+      }))
+      if (!met) loose.push([ex, ez].map(Math.round).join(','))
+    }
+  assert.deepEqual(loose, [])
+})
+
+test('arches straddle their street: centred on it, piers off every roadway, never on top of another arch', async () => {
+  const { archSites } = await import('../art.js')
+  const { roadwayAt } = await import('../viae.js')
+  const list = [...archSites.values()].filter(Boolean)
+  assert.ok(list.length > 15)
+  for (const a of list) {
+    assert.ok(roadwayAt(a.x, a.z), 'arch at ' + [a.x, a.z].map(Math.round) + ' is on its street')
+    const lx = Math.cos(a.yaw),
+      lz = -Math.sin(a.yaw)
+    for (const s of [-1, 1]) {
+      const r = 3.3 * a.scale + 1.2 * a.scale
+      assert.ok(!roadwayAt(a.x + lx * s * r, a.z + lz * s * r), 'pier of the arch at ' + [a.x, a.z].map(Math.round) + ' is off the roadway')
+    }
+    for (const b of list) if (b !== a) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3.3 * (a.scale + b.scale), 'arches apart')
+  }
+})

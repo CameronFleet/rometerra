@@ -1,0 +1,201 @@
+// Round 3 (20 Dec, Cameron: junctions must be "one continuous surface, kerbs that turn the corner, no
+// overlapping slabs"). Every place where streets meet gets a junction pad: the convex hull of each street's
+// carriageway "mouth" (where it leaves the junction). paving.js lays the pad as one paved surface, stops each
+// street's roadway, kerbs and footways at it, and kerbs the pad's corner edges, so the kerb turns the corner.
+import { viae } from './viae.js'
+
+const lineOf = (v) => v.drawn || v.segs
+function at(v, s) {
+  const segs = lineOf(v)
+  let acc = 0
+  for (const q of segs) {
+    if (s <= acc + q.l) return { x: q.x + q.dx * (s - acc), z: q.z + q.dz * (s - acc), dx: q.dx, dz: q.dz }
+    acc += q.l
+  }
+  const q = segs.at(-1)
+  return { x: q.X, z: q.Z, dx: q.dx, dz: q.dz }
+}
+const lengthOf = (v) => lineOf(v).reduce((s, q) => s + q.l, 0)
+function nearestS(v, x, z) {
+  let best = null,
+    acc = 0
+  for (const q of lineOf(v)) {
+    const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
+    const d = Math.hypot(q.x + q.dx * t - x, q.z + q.dz * t - z)
+    if (!best || d < best.d) best = { d, s: acc + t }
+    acc += q.l
+  }
+  return best
+}
+const road = (w) => w.carriage / 2 + w.kerb
+function inRoadway(w, x, z, pad = 0) {
+  for (const q of lineOf(w)) {
+    const t = (x - q.x) * q.dx + (z - q.z) * q.dz
+    if (t < -pad || t > q.l + pad) continue
+    if (Math.abs((x - q.x) * -q.dz + (z - q.z) * q.dx) <= road(w) + pad) return q
+  }
+  return null
+}
+// Convex hull (counter-clockwise in x/z as seen from above with +z down the screen does not matter: we only
+// need a consistent winding), Andrew's monotone chain.
+function hull(points) {
+  const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  if (p.length < 3) return p
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const lo = [],
+    up = []
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo.at(-2), lo.at(-1), q) <= 1e-9) lo.pop()
+    lo.push(q)
+  }
+  for (const q of p.slice().reverse()) {
+    while (up.length >= 2 && cross(up.at(-2), up.at(-1), q) <= 1e-9) up.pop()
+    up.push(q)
+  }
+  return lo.slice(0, -1).concat(up.slice(0, -1))
+}
+
+function build() {
+  // 1. Where two streets' roadways overlap (not running along each other: those are hidden, viae.hidden).
+  const meets = []
+  for (const v of viae) {
+    const L = lengthOf(v)
+    for (let s = 0; s <= L; s += 1) {
+      const p = at(v, s)
+      for (const w of viae) {
+        if (w === v) continue
+        const q = inRoadway(w, p.x, p.z)
+        if (!q) continue
+        if (Math.abs(q.dx * p.dx + q.dz * p.dz) > 0.97) continue
+        meets.push({ x: p.x, z: p.z, v, w })
+      }
+    }
+  }
+  // 2. Group them into junctions (within 14 m of each other).
+  const groups = []
+  for (const m of meets) {
+    let g = groups.find((g) => Math.hypot(g.x - m.x, g.z - m.z) < 14)
+    if (!g) groups.push((g = { x: m.x, z: m.z, n: 0, sx: 0, sz: 0, roads: new Set() }))
+    g.sx += m.x
+    g.sz += m.z
+    g.n++
+    g.x = g.sx / g.n
+    g.z = g.sz / g.n
+    g.roads.add(m.v)
+    g.roads.add(m.w)
+  }
+  for (let i = 0; i < groups.length; i++)
+    for (let j = groups.length - 1; j > i; j--)
+      if (Math.hypot(groups[i].x - groups[j].x, groups[i].z - groups[j].z) < 14) {
+        const a = groups[i],
+          b = groups.splice(j, 1)[0]
+        a.sx += b.sx
+        a.sz += b.sz
+        a.n += b.n
+        a.x = a.sx / a.n
+        a.z = a.sz / a.n
+        for (const r of b.roads) a.roads.add(r)
+      }
+  // 3. Each street's mouths, and the pad.
+  const out = []
+  for (const g of groups) {
+    const roads = [...g.roads]
+    const mouths = [],
+      ends = []
+    for (const v of roads) {
+      const L = lengthOf(v)
+      const n0 = nearestS(v, g.x, g.z)
+      const p0 = at(v, n0.s)
+      let D = 0
+      for (const w of roads) {
+        if (w === v) continue
+        const nw = nearestS(w, g.x, g.z)
+        const pw = at(w, nw.s)
+        const sin = Math.abs(p0.dx * pw.dz - p0.dz * pw.dx)
+        D = Math.max(D, Math.min(26, (road(w) + 1) / Math.max(0.4, sin) + n0.d * 0.5))
+      }
+      D = Math.max(D, road(v) + 1)
+      for (const sg of [-1, 1]) {
+        const s = n0.s + sg * D
+        if (s < -0.5 || s > L + 0.5) {
+          // The street ends in the junction on this side: its end's corners belong to the pad too.
+          const e = at(v, sg > 0 ? L : 0)
+          ends.push([e.x - e.dz * (v.carriage / 2), e.z + e.dx * (v.carriage / 2)], [e.x + e.dz * (v.carriage / 2), e.z - e.dx * (v.carriage / 2)])
+          continue
+        }
+        const m = at(v, Math.max(0, Math.min(L, s)))
+        // Lateral normal and the outward direction (away from the junction).
+        mouths.push({ v, x: m.x, z: m.z, fx: m.dx * sg, fz: m.dz * sg, nx: -m.dz, nz: m.dx, c: v.carriage / 2, s })
+      }
+    }
+    if (mouths.length < 2) continue
+    const pts = []
+    mouths.forEach((m, i) => {
+      for (const sg of [-1, 1]) pts.push([m.x + m.nx * m.c * sg, m.z + m.nz * m.c * sg, i])
+    })
+    ends.forEach(([x, z], i) => pts.push([x, z, 'end' + i]))
+    const H = hull(pts)
+    if (H.length < 3) continue
+    // Winding: make it counter-clockwise (positive area).
+    let area = 0
+    for (let i = 0; i < H.length; i++) {
+      const a = H[i],
+        b = H[(i + 1) % H.length]
+      area += a[0] * b[1] - b[0] * a[1]
+    }
+    if (area < 0) H.reverse()
+    // An edge is a mouth when both its ends belong to the same mouth.
+    const edges = H.map((a, i) => {
+      const b = H[(i + 1) % H.length]
+      return { a, b, mouth: a[2] === b[2] }
+    })
+    let minX = Infinity,
+      maxX = -Infinity,
+      minZ = Infinity,
+      maxZ = -Infinity
+    for (const [x, z] of H) {
+      minX = Math.min(minX, x)
+      maxX = Math.max(maxX, x)
+      minZ = Math.min(minZ, z)
+      maxZ = Math.max(maxZ, z)
+    }
+    const top = roads.reduce((a, b) => (b.carriage > a.carriage ? b : a))
+    out.push({
+      x: g.x,
+      z: g.z,
+      roads,
+      mouths,
+      hull: H.map(([x, z]) => [x, z]),
+      edges,
+      box: [minX, maxX, minZ, maxZ],
+      urban: roads.some((v) => v.urban),
+      kerb: Math.max(...roads.map((v) => v.kerb)),
+      side: Math.max(...roads.map((v) => (v.urban ? v.side : 0))),
+      top,
+    })
+  }
+  return out
+}
+export const junctions = build()
+
+// The pad whose hull (grown by `grow` metres) contains (x, z), if any.
+export function padAt(x, z, grow = 0) {
+  for (const j of junctions) {
+    const [a, b, c, d] = j.box
+    if (x < a - grow || x > b + grow || z < c - grow || z > d + grow) continue
+    let inside = true
+    const H = j.hull
+    for (let i = 0; i < H.length && inside; i++) {
+      const [ax, az] = H[i],
+        [bx, bz] = H[(i + 1) % H.length]
+      const ex = bx - ax,
+        ez = bz - az,
+        l = Math.hypot(ex, ez) || 1
+      // Counter-clockwise: inside is to the left; signed distance to the left of the edge.
+      const dist = (ex * (z - az) - ez * (x - ax)) / l
+      if (dist < -grow) inside = false
+    }
+    if (inside) return j
+  }
+  return null
+}

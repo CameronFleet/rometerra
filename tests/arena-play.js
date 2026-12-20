@@ -170,6 +170,23 @@ try {
     await page.waitForTimeout(1500)
     const at = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).quests.formiae.at, saveKey)
     assert.ok(at > idx, 'the quest moved past the ambush')
+    // After the fight, Go must still take Lucius on (m2-series caught a run that stood still here).
+    const me0 = await page.evaluate(() => window.__arena.me())
+    let moved = 0,
+      seen = []
+    for (let i = 0; i < 12 && moved < 5; i++) {
+      await act('close')
+      await page.evaluate(() => document.querySelector('#advance:not([hidden])')?.click())
+      await page.waitForTimeout(600)
+      seen.push(await page.evaluate(() => [...document.querySelectorAll('#panel button, #questCard button')].filter((b) => b.offsetParent).map((b) => b.dataset.act || b.textContent.trim().slice(0, 16)).join('|')))
+      const walk = await page.$('[data-act="m1 walk formiae"]')
+      if (walk && (await walk.isVisible())) await walk.click()
+      await page.waitForTimeout(1500)
+      const me = await page.evaluate(() => window.__arena.me())
+      moved = Math.hypot(me.x - me0.x, me.z - me0.z)
+    }
+    console.log('after the ambush, Go moved Lucius', moved.toFixed(1), 'm', moved < 5 ? JSON.stringify(seen) : '')
+    assert.ok(moved >= 5, 'Go walks on after the ambush')
     await page.close()
   }
   assert.deepEqual(errors, [])

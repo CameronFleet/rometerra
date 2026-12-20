@@ -6,14 +6,19 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
-import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts } from './world.js'
+import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp } from './world.js'
 import { roomAt } from './camera.js'
-import { viae } from './viae.js'
+import { viae, roadwayAt } from './viae.js'
+import { padAt } from './junctions.js'
 export const ARCH_OPEN = 4.6 // the free-standing arch model's opening (m)
 // The road an arch at (x, z) stands on (within 14 m): where on its centre line, its heading, the arch's scale.
 export function archSite(x, z) {
   const head = bridgehead(x, z, 22)
-  if (head) return { ...head, road: 10.8, scale: Math.max(1, (10.8 + 1.6) / ARCH_OPEN) }
+  if (head) {
+    const out = { ...head, road: 10.8, scale: Math.max(1, (10.8 + 1.6) / ARCH_OPEN), moved: 0 }
+    placedArches.push(out)
+    return out
+  }
   let best = null
   for (const v of viae)
     for (const q of v.segs) {
@@ -24,15 +29,81 @@ export function archSite(x, z) {
       if (d < 14 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(q.dx, q.dz), road: 2 * v.half }
     }
   if (best) best.scale = Math.max(1, Math.min(3.2, (best.road + 1.6) / ARCH_OPEN))
-  return best
+  return best && settle(best)
 }
+// An arch never stands in a junction, with a pier on another street, or on top of another arch: it slides
+// along its own street (up to 40 m either way) to the nearest clear spot.
+const placedArches = []
+function settle(site) {
+  const fx = Math.sin(site.yaw),
+    fz = Math.cos(site.yaw)
+  const lx = Math.cos(site.yaw),
+    lz = -Math.sin(site.yaw)
+  const span = 3.3 * site.scale,
+    depth = 1.6 * site.scale
+  let strict = true
+  const ok = (x, z) =>
+    (!strict || !padAt(x, z, depth + 1)) &&
+    [-1, 1].every((s) => !roadwayAt(x + lx * s * (span + 1.2 * site.scale), z + lz * s * (span + 1.2 * site.scale))) &&
+    placedArches.every((o) => Math.hypot(o.x - x, o.z - z) > span + 3.3 * o.scale + 10)
+  for (const pass of [true, false])
+  for (let d = 0; d <= 40; d += 1)
+    for (const s of d ? [1, -1] : [1]) {
+      strict = pass
+      const x = site.x + fx * d * s,
+        z = site.z + fz * d * s
+      // Stay on the street: the spot must still be on its centre line's roadway.
+      if (d && !roadwayAt(x, z)) continue
+      if (ok(x, z)) {
+        const out = { ...site, x, z, moved: d }
+        placedArches.push(out)
+        return out
+      }
+    }
+  return null // nowhere clear on this street: the arch keeps its own place, off the road
+}
+// Every arch on the plan, placed once (in plan order) so none stands on another.
+export const archSites = new Map()
+for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name)) archSites.set(m.id, archSite(m.x, m.z))
 // Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
 for (const m of shrines)
   if (/Arcus|Porta |Septizodium/.test(m.name)) {
-    const site = archSite(m.x, m.z)
+    const site = archSites.get(m.id)
     if (!site) continue
     const reach = 4.6 * site.scale + 6
-    for (const r of ramparts) if (Math.hypot(r.x - site.x, r.z - site.z) < reach) hiddenRamparts.add(r)
+    let hid = 0
+    for (const r of ramparts) if (Math.hypot(r.x - site.x, r.z - site.z) < reach) hiddenRamparts.add(r), hid++
+    // An arch that stands in the wall's line is its gate: the wall runs on into both piers (as world.js does
+    // for the gates of the circuit), with no stub or gap beside it.
+    if (!hid && !ramparts.some((r) => !hiddenRamparts.has(r) && Math.hypot(r.x - site.x, r.z - site.z) < reach + 14)) continue
+    const lx = Math.cos(site.yaw),
+      lz = -Math.sin(site.yaw)
+    const pier = (3.3 + 1) * site.scale
+    for (const side of [-1, 1]) {
+      const px = site.x + lx * side * pier,
+        pz = site.z + lz * side * pier
+      let end = null
+      for (const r of ramparts) {
+        if (hiddenRamparts.has(r) || Math.hypot(r.x - site.x, r.z - site.z) > reach + 20) continue
+        if (((r.x - site.x) * lx + (r.z - site.z) * lz) * side <= 0) continue
+        const rx = Math.cos(r.yaw),
+          rz = -Math.sin(r.yaw)
+        for (const s of [-1, 1]) {
+          const ex = r.x + (rx * s * r.width) / 2,
+            ez = r.z + (rz * s * r.width) / 2
+          const d = Math.hypot(ex - px, ez - pz)
+          if (!end || d < end.d) end = { x: ex, z: ez, d }
+        }
+      }
+      if (!end || end.d < 0.3 || end.d > 24) continue
+      // Never across a street.
+      let road = false
+      for (let t = 0; t <= end.d && !road; t += 1) road = roadwayAt(px + ((end.x - px) * t) / end.d, pz + ((end.z - pz) * t) / end.d)
+      if (road) continue
+      const run = { x: (px + end.x) / 2, z: (pz + end.z) / 2, yaw: Math.atan2(-(end.z - pz), end.x - px), width: end.d + 0.6 }
+      gateWalls.push(run)
+      blockProp(run.x, run.z, run.width, 3, run.yaw)
+    }
   }
 // Where the street crowd may walk (20 Dec, Cameron: "in some buildings people float"): open walkable ground,
 // never inside a shop, a hall or temple you can enter (their floors and roofs are not the street's ground:
@@ -2118,7 +2189,7 @@ function votives(scene, picks, cut) {
     const arch = /Arcus|Porta |Septizodium/.test(name)
     // 20 Dec (Cameron): an arch on a road straddles it exactly: centred on the line, square to it, and scaled so
     // the opening (4.6 m) is wider than the road with its footways.
-    const road = arch && archSite(x, z)
+    const road = arch && archSites.get(id)
     if (road) {
       g.position.set(road.x, 0, road.z)
       g.rotation.y = road.yaw

@@ -6,10 +6,14 @@
 // the stone detail is in mipmapped textures, so it fades out cleanly with
 // distance instead of costing triangles.
 import * as T from 'three'
-import { viae, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank } from './viae.js'
+import { junctions, padAt } from './junctions.js'
+import { viae, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank, hidden, laidRoadwayAt } from './viae.js'
 import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
-import { water, near } from './geography.js'
+import { water, near, onBridge } from './geography.js'
+// Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
+// to the deck (round 3: approaches stopped short of their bridge).
+const wet = (x, z) => onBridge(x, z, 0.3) || (near(water, x, z, 18) && !open(x, z))
 
 let seed = 1409
 const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -164,6 +168,30 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     }
   }
   const SCALE = 3.4 // metres of road per texture repeat
+  // The segment of another street that continues this one at its start or end (same point, heading within
+  // about 45 degrees), oriented to run on from it; else null.
+  const tipsOf = viae.map((w) => {
+    const L = w.drawn || w.segs
+    return { w, first: L[0], last: L.at(-1) }
+  })
+  const flip = (s) => ({ x: s.X, z: s.Z, X: s.x, Z: s.z, l: s.l, dx: -s.dx, dz: -s.dz })
+  function carried(v, q, which) {
+    const px = which === 'start' ? q.x : q.X,
+      pz = which === 'start' ? q.z : q.Z
+    for (const { w, first, last } of tipsOf) {
+      if (w === v || w.carriage !== v.carriage) continue
+      for (const [s, end] of [[first, 'start'], [last, 'end']]) {
+        const sx = end === 'start' ? s.x : s.X,
+          sz = end === 'start' ? s.z : s.Z
+        if (Math.hypot(sx - px, sz - pz) > 0.05) continue
+        // Orient so that it runs into (start) or out of (end) this street's segment.
+        let o = which === 'start' ? (end === 'end' ? s : flip(s)) : end === 'start' ? s : flip(s)
+        if (o.dx * q.dx + o.dz * q.dz < 0.7) continue
+        return o
+      }
+    }
+    return null
+  }
   viae.forEach((v, vi) => {
     const c = v.carriage / 2,
       k = v.kerb,
@@ -193,8 +221,9 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     const segs = v.drawn || v.segs
     for (let si = 0; si < segs.length; si++) {
       const q = segs[si]
-      const J0 = join(segs[si - 1], q, -q.dz, q.dx),
-        J1 = join(q, segs[si + 1], -q.dz, q.dx)
+      // At the street's ends, a street it carries straight on into shares the mitre too (one continuous road).
+      const J0 = join(segs[si - 1] || (si === 0 && carried(v, q, 'start')), q, -q.dz, q.dx),
+        J1 = join(q, segs[si + 1] || (si === segs.length - 1 && carried(v, q, 'end')), -q.dz, q.dx)
       // Long straight country roads take longer pieces (fewer triangles); near another street the pieces are
       // 1 m, so the cuts at a junction follow its corner closely.
       const long = rural ? 9 : 5
@@ -212,7 +241,9 @@ export function paving(scene, { anisotropy = 4 } = {}) {
           t1 = cuts[i + 1]
         const mx = q.x + q.dx * (t0 + t1) / 2,
           mz = q.z + q.dz * (t0 + t1) / 2
-        if (near(water, mx, mz, 18)) continue
+        if (wet(mx, mz)) continue
+        // Running along a higher street (a doubled line or the mouth of a fork): that street is the surface.
+        if (hidden(v, mx, mz, q)) continue
         const T0 = tile(mx, mz)
         // Right-hand normal.
         const nx = -q.dz,
@@ -230,7 +261,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
         for (let j = 0; j < 4; j++) {
           const o0 = across[j],
             o1 = across[j + 1]
-          if (above(...pieceMx((o0 + o1) / 2), v, -0.05)) continue
+          if (above(...pieceMx((o0 + o1) / 2), v, -0.05) || padAt(...pieceMx((o0 + o1) / 2), -0.05)) continue
           quad(T0.lava, P(t0, o0, lift[j]), P(t0, o1, lift[j + 1]), P(t1, o1, lift[j + 1]), P(t1, o0, lift[j]), [
             [o0 / SCALE, s0],
             [o1 / SCALE, s0],
@@ -243,7 +274,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
           for (const off of [-0.7, 0.7]) {
             const o = centre + off,
               y = crown * (1 - Math.abs(o) / c) * 0.9 + 0.017
-            if (above(mx + nx * o, mz + nz * o, v, 0.3)) continue
+            if (above(mx + nx * o, mz + nz * o, v, 0.3) || padAt(mx + nx * o, mz + nz * o, 0.3)) continue
             quad(T0.rut, P(t0, o - 0.11, y), P(t0, o + 0.11, y), P(t1, o + 0.11, y), P(t1, o - 0.11, y))
           }
         for (const s of [-1, 1]) {
@@ -254,14 +285,17 @@ export function paving(scene, { anisotropy = 4 } = {}) {
           // Stop the kerb and footway where another street's roadway crosses,
           // and the footway where it would run into a building or monument.
           const mo = s * (c + k + side * 0.5)
-          if (roadwayAt(mx + nx * s * (c + k * 0.5), mz + nz * s * (c + k * 0.5), v)) continue
+          if (laidRoadwayAt(mx + nx * s * (c + k * 0.5), mz + nz * s * (c + k * 0.5), v)) continue
+          // Inside a junction the pad carries the kerb round the corner (below).
+          if (padAt(mx + nx * s * (c + k * 0.5), mz + nz * s * (c + k * 0.5), k + 0.05)) continue
           // A lower-ranked street's footway stops at the higher one's footway too (no doubled slabs).
           const fx0 = mx + nx * mo,
             fz0 = mz + nz * mo
           const footOK =
             open(mx + nx * s * (c + k + side - 0.2), mz + nz * s * (c + k + side - 0.2)) &&
-            !roadwayAt(fx0, fz0, v) &&
-            !above(fx0, fz0, v, side + 0.2)
+            !laidRoadwayAt(fx0, fz0, v) &&
+            !above(fx0, fz0, v, side + 0.2) &&
+            !padAt(fx0, fz0, k + side * 0.5)
           // Kerb face, kerb top, footway or verge, footway outer face.
           const kerbCol = v.urban ? 0xbdb3a2 : 0x8f8b84
           quad(T0.plain, ...order(P(t0, a, 0), P(t0, a, kerbH), P(t1, a, kerbH), P(t1, a, 0)).slice(0), null, kerbCol)
@@ -304,7 +338,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
       // No cap where the end meets another street's roadway, ahead or to either side (it is a junction).
       let meets = roadwayAt(ex, ez, v)
       for (let a = 0; a < 8 && !meets; a++) meets = roadwayAt(ex + Math.cos(a * 0.785) * (c + 1.2), ez + Math.sin(a * 0.785) * (c + 1.2), v)
-      if (near(water, ex, ez, 18) || meets) continue
+      if (wet(ex, ez) || onBridge(ex, ez, 3) || meets) continue
       const T0 = tile(ex, ez)
       const N = 10
       const at = (r, k2, y) => {
@@ -336,6 +370,91 @@ export function paving(scene, { anisotropy = 4 } = {}) {
       }
     }
   })
+  // Junction pads (junctions.js): one paved surface where streets meet, its corner edges kerbed with a
+  // footway, so the kerb turns the corner; the streets' own roadway, kerbs and footways stop at the pad.
+  for (const j of junctions) {
+    const T0 = tile(j.x, j.z)
+    const y = 0.05 + j.top.carriage * 0.0015 + 0.004 + HEIGHT.crown * 0.8
+    const kH = j.urban ? HEIGHT.kerb : 0.08,
+      sH = j.urban ? HEIGHT.side : 0.025
+    const k = j.kerb,
+      side = j.side || 0.6
+    const H = j.hull
+    const cx = H.reduce((s, p) => s + p[0], 0) / H.length,
+      cz = H.reduce((s, p) => s + p[1], 0) / H.length
+    const uv = (x, z) => [x / SCALE, z / SCALE]
+    for (let i = 0; i < H.length; i++) {
+      const [ax, az] = H[i],
+        [bx, bz] = H[(i + 1) % H.length]
+      quad(T0.lava, [cx, y, cz], [ax, y, az], [bx, y, bz], [cx, y, cz], [uv(cx, cz), uv(ax, az), uv(bx, bz), uv(cx, cz)])
+    }
+    const B = 0.05 + j.top.carriage * 0.0015
+    const normals = j.edges.map(({ a, b }) => {
+      const ex = b[0] - a[0],
+        ez = b[1] - a[1],
+        l = Math.hypot(ex, ez) || 1
+      return [ez / l, -ex / l] // outward (the hull is counter-clockwise)
+    })
+    const band = (ax, az, bx, bz, ox, oz, r0, r1, h0, h1, buf, colour, uvs) =>
+      quad(buf, [ax + ox * r0, h0 + B, az + oz * r0], [bx + ox * r0, h0 + B, bz + oz * r0], [bx + ox * r1, h1 + B, bz + oz * r1], [ax + ox * r1, h1 + B, az + oz * r1], uvs, colour)
+    j.edges.forEach(({ a, b, mouth }, i) => {
+      if (mouth) return
+      const [ox, oz] = normals[i]
+      const [ax, az] = a,
+        [bx, bz] = b
+      // Kerb face, kerb top, then the footway (or a verge out of town) and its outer face.
+      quad(T0.plain, [ax, B, az], [bx, B, bz], [bx, kH + B, bz], [ax, kH + B, az], null, 0xbdb3a2)
+      band(ax, az, bx, bz, ox, oz, 0, k, kH, kH, T0.plain, 0xbdb3a2)
+      if (j.urban) {
+        const l = Math.hypot(bx - ax, bz - az)
+        band(ax, az, bx, bz, ox, oz, k, k + side, sH, sH, T0.slab, null, [
+          [0, 0],
+          [l / SCALE, 0],
+          [l / SCALE, side / SCALE],
+          [0, side / SCALE],
+        ])
+        band(ax, az, bx, bz, ox, oz, k + side, k + side, sH, 0, T0.plain, 0xa58d6b)
+      } else band(ax, az, bx, bz, ox, oz, k, k + side, sH, 0.01, T0.plain, 0xc4ab83)
+    })
+    // Round each kerbed corner: a fan between the two edges' outward normals (or, beside a mouth, between
+    // the street's own side and the corner edge), so kerb and footway are continuous.
+    const fan = (px, pz, a0, a1) => {
+      let d = a1 - a0
+      while (d > Math.PI) d -= 2 * Math.PI
+      while (d < -Math.PI) d += 2 * Math.PI
+      const N = Math.max(1, Math.ceil(Math.abs(d) / 0.3))
+      for (let n = 0; n < N; n++) {
+        const u0 = a0 + (d * n) / N,
+          u1 = a0 + (d * (n + 1)) / N
+        const p = (r, u, h) => [px + Math.cos(u) * r, h + B, pz + Math.sin(u) * r]
+        quad(T0.plain, p(0, u0, kH), p(0, u1, kH), p(k, u1, kH), p(k, u0, kH), null, 0xbdb3a2)
+        if (j.urban) {
+          quad(T0.slab, p(k, u0, sH), p(k, u1, sH), p(k + side, u1, sH), p(k + side, u0, sH), [
+            [0, 0],
+            [0.1, 0],
+            [0.1, 0.1],
+            [0, 0.1],
+          ])
+          quad(T0.plain, p(k + side, u0, sH), p(k + side, u1, sH), p(k + side, u1, 0), p(k + side, u0, 0), null, 0xa58d6b)
+        }
+      }
+    }
+    for (let i = 0; i < H.length; i++) {
+      const prev = (i - 1 + H.length) % H.length
+      const ein = j.edges[prev],
+        eout = j.edges[i]
+      if (ein.mouth && eout.mouth) continue
+      const [px, pz] = H[i]
+      const dirOf = (e, ni) => {
+        if (!e.mouth) return Math.atan2(normals[ni][1], normals[ni][0])
+        // Beside a mouth: the street's side, pointing away from its centre line.
+        const m = j.mouths.find((m) => Math.hypot(m.x + m.nx * m.c - px, m.z + m.nz * m.c - pz) < 0.05 || Math.hypot(m.x - m.nx * m.c - px, m.z - m.nz * m.c - pz) < 0.05)
+        if (!m) return Math.atan2(normals[ni][1], normals[ni][0])
+        return Math.atan2(pz - m.z, px - m.x)
+      }
+      fan(px, pz, dirOf(ein, prev), dirOf(eout, i))
+    }
+  }
   // Simple solids into the plain buffers.
   function block(buf, x, y, z, w, h, d, yaw, colour) {
     const cs = Math.cos(yaw),
