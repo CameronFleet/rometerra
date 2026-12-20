@@ -639,6 +639,17 @@ export function createView(canvas, state) {
       const want = reach(blockers, origin, eye)
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
       if (pull < 0.999) eye.sub(origin).multiplyScalar(pull).add(origin)
+      // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
+      // ground between the eye and Lucius (a stair up a hill, a rope down the Capitol) never hides him.
+      let lift = elevation(eye.x, eye.z) + 1.1 - eye.y
+      for (let i = 1; i < 8; i++) {
+        const f = i / 8,
+          gx = origin.x + (eye.x - origin.x) * f,
+          gz = origin.z + (eye.z - origin.z) * f
+        const need = (elevation(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
+        if (need > lift) lift = need
+      }
+      if (lift > 0) eye.y += Math.min(lift, 40)
       camera.lookAt(focus)
     }
     // Round 14 fix (road shimmer): depth precision falls with the square of

@@ -596,7 +596,7 @@ bearingButton.onclick = () => followObjective()
 function followObjective() {
   if (lessonFor(s)) return guideLesson()
   const goal = currentGoal()
-  if (goal.inspect || s.focus || s.errand) return travel(goal)
+  if (courseGate() || goal.inspect || s.focus || s.errand) return travel(goal) // M2-W10 hook: a course's gate
   act('advance')
 }
 const flag = document.createElement('div')
@@ -699,9 +699,19 @@ function announce(start) {
   clearTimeout(dispatchTimer)
   dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
 }
+// M2-W10 hook: a running course's next gate (skills-view.js), or null (also before the stage exists).
+function courseGate() {
+  try {
+    return sk.courseGate()
+  } catch {
+    return null
+  }
+}
+// M2-W10 hook (the blind review: scrap bronze was sold as "Sling shot"): what a non-food provision is for.
+const provisionUse = { glandes: 'Sling shot', beans: 'For the Lemuria rite', rattle: 'For the Lemuria rite', scrap: 'For Metalwork at the forge' }
 function currentGoal() {
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
-  return (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step
+  return courseGate() || (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
 }
 // The right edge of the street that's not under the docked panel.
 function dockLeft() {
@@ -1327,7 +1337,7 @@ function inspectItem(k, extra) {
   const use = gear
     ? btn(own ? 'Remove' : 'Equip', (own ? 'remove ' : 'equip ') + k, true)
     : items[k]
-      ? btn('Use', 'use ' + k, true) +
+      ? btn(['bread', 'stew', 'feast'].includes(k) ? 'Eat' : 'Use', 'use ' + k, true) + // M2-W10 hook: the tutorial says Eat
         btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
         btn('Find', 'go ' + source(k))
       : btn('Visit Titus', 'go titus')
@@ -1781,7 +1791,7 @@ function talk(n) {
       html += row(
         id,
         title(id) + (n > 1 ? ' × ' + n : ''),
-        (s.bag[id] || 0) + ' carried · ' + (healing[id] ? '+' + healing[id] + ' HP' : 'Sling shot'),
+        (s.bag[id] || 0) + ' carried · ' + (healing[id] ? '+' + healing[id] + ' HP' : provisionUse[id] || 'Supplies'), // M2-W10 hook: each its own use
         btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
       )
     }
@@ -2327,6 +2337,7 @@ function act(value) {
     hud()
     return menu('Journal')
   }
+  if (a === 'advance' && courseGate()) return travel(courseGate()) // M2-W10 hook: Go runs to the next gate
   if (a === 'advance' && !lessonFor(s) && m1.advance()) return // M1 hook: Go walks to the quest step
   if (a === 'advance' && trackedExtra(s))
     return travel(s.focus === 'bath' ? currentGoal() : trackedExtra(s)[1])

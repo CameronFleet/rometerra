@@ -1266,7 +1266,12 @@ export function help(st) {
   const key = st.id === 'chickens' && st.phase === 'feed' ? 'chickens:feed' : st.id
   const h = helps[key]
   if (!h) return null
-  const lines = st.id === 'copy' && st.odd < 0 ? h.lines.slice(0, 2) : h.lines
+  let lines = st.id === 'copy' && st.odd < 0 ? h.lines.slice(0, 2) : h.lines
+  // M2-W10: the doors named as the buttons say them (The Morning Call has First, Second, Third, Back, Away).
+  if (st.id === 'salutatio' && st.groups?.length) {
+    const names = st.groups.map((g) => g.label)
+    lines = lines.map((l) => l.replace('First, Second, Wait or Away', names.slice(0, -1).join(', ') + ' or ' + names.at(-1)))
+  }
   const keys = key === 'chickens:feed' ? info.chickens.feedKeys : st.id === 'copy' && st.odd < 0 ? info.copy.plainKeys : info[st.id]?.keys
   return { key, ...h, lines, keys }
 }

@@ -230,7 +230,7 @@ export const text = {
         ['eros', 'He writes D for A. This one writes it in Greek letters as well, which is twice as clever and half as safe.'],
         ['eros', 'Here. A schoolboy’s alphabet. Latin above, Greek below. Go back three and read it out. I would rather not.'],
       ],
-      cipherHelp: 'Find each Greek letter in the bottom row, step back three, and read the Latin letter above it.',
+      cipherHelp: 'Tap Back one until the words turn into Latin. Key shows which Latin letter each Greek one stands for.', // W10: there is no bottom row on screen
       cipherWrong: [['eros', 'That is not Latin. That is a sneeze. Back three, not forward.']],
       decoded: [
         ['lucius', 'From the inner treasury. Gold bars, three, to D. One sack, to D. The same in earlier years. Keep this and say nothing.'],
@@ -1033,9 +1033,9 @@ export const text = {
     facts: ['forum', 'swim', 'rock'],
     velabrum: {
       name: 'Velabrum wall gap',
-      req: { Athletics: 10 },
+      req: { Athletics: 6 },
       line: 'Through the gap behind the oil shops, over a wall and down into the Velabrum. The oil sellers don’t look up.',
-      locked: 'A gap in the wall behind the oil shops, a long step up. Athletics 10.',
+      locked: 'A gap in the wall behind the oil shops, a long step up. Athletics 6.',
     },
     suburaWest: {
       name: 'Subura roofs (west)',

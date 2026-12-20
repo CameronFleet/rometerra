@@ -655,5 +655,10 @@ export function skillsStage(s, view, deps) {
     get run() {
       return run
     },
+    // M2-W10: during a lap the bearing arrow and Go point at the next gate, not the quest.
+    courseGate() {
+      const g = run && C.courses[run.id].gates[run.at]
+      return g ? { x: g.x, z: g.z, name: C.courses[run.id].name + ' · gate ' + (run.at + 1) + ' of ' + run.n, radius: C.GATE } : null
+    },
   }
 }
