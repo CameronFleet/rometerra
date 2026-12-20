@@ -175,14 +175,15 @@ export function otto({ open = () => true, avoid = [], rand = Math.random } = {})
         else if ((o.stickClock -= dt) <= 0) {
           o.to = spot(p.x, p.z, 7)
           o.stickClock = between(rand, OTTO.stick)
-          if (o.to && clearLine(clear, o.x, o.z, o.to.x, o.to.z)) o.state = 'fetch'
+          if (o.to && clearLine(clear, o.x, o.z, o.to.x, o.to.z)) (o.state = 'fetch'), (o.stuck = 0)
         }
       } else {
         const left = move(fx, fz, Math.min(OTTO.run, Math.max(OTTO.trot, dist * 1.6)), dt, 0.25)
         if (o.still > 0.8 && left < 0.6) o.state = 'sit'
       }
     } else if (o.state === 'fetch') {
-      if (move(o.to.x, o.to.z, OTTO.trot, dt, 0.05) < 0.2) {
+      // W8: blocked on the way (a cart, a crowd), he finds a stick where he is.
+      if (move(o.to.x, o.to.z, OTTO.trot, dt, 0.05) < 0.2 || o.stuck > 2) {
         o.holding = true
         o.state = 'return'
       }
@@ -225,7 +226,7 @@ export function otto({ open = () => true, avoid = [], rand = Math.random } = {})
     // Bring a stick now (tests).
     fetch(p) {
       o.to = spot(p.x, p.z, 6)
-      if (o.to && o.visible) o.state = 'fetch'
+      if (o.to && o.visible) (o.state = 'fetch'), (o.stuck = 0)
       return !!o.to
     },
   }
