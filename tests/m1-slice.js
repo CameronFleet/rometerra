@@ -288,6 +288,7 @@ async function run(size) {
             await shot('09-lesson-follow')
             await press('.nextBest [data-act="m1 follow prologue"]')
           } else if (await visible('[data-act="m1 follow prologue"]')) await press('[data-act="m1 follow prologue"]')
+          else if (await visible('[data-act="m1 log prologue"]')) await press('[data-act="m1 log prologue"]') // hotfix 20 Dec: the log counts as following
           await wait(800)
           continue
         }
