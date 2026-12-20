@@ -13,7 +13,7 @@ import {
   ramparts,
   gates,
 } from './geography.js'
-import { freeLot, objects, walkable, wallBay, nearStreet } from './world.js'
+import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
   const surface = new T.DataTexture(contour, 1841, 1464, T.RedFormat)
@@ -117,11 +117,12 @@ export function landscape(
     }
     batch(scene)
   }
-  function wall(x, z, yaw, w, tower, gate = false) {
+  function wall(x, z, yaw, w, tower, gate = false, scale = 1) {
     const h = tower ? 10 : 6
     const g = new T.Group()
     g.position.set(x, 0, z)
     g.rotation.y = yaw
+    g.scale.setScalar(scale)
     scene.add(g)
     if (gate) {
       for (const s of [-1, 1]) {
@@ -141,13 +142,12 @@ export function landscape(
       for (let i = -1; i <= 1; i++) box(i * 2.55, h + 0.52, 0, 1.45, 1.04, 3.77, trim)
     }
     const mesh = batch(g)
-    cut.push({ g, mesh, x, z, w, d: gate ? 7 : 8, h: 11, k: 'wall', shade: spot(scene, x, z, w, 6) })
+    cut.push({ g, mesh, x, z, w: w * scale, d: (gate ? 7 : 8) * scale, h: 11 * scale, k: 'wall', shade: spot(scene, x, z, w * scale, 6 * scale) })
   }
-  for (const q of ramparts) if (wallBay(q)) wall(q.x, q.z, q.yaw, q.width, q.tower)
-  for (const [x, z] of gates) {
-    const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
-    wall(x, z, q.yaw, 22, true, true)
-  }
+  // 20 Dec: gates sit square on their road, scaled to clear it, and the wall runs into both piers (world.js).
+  for (const q of ramparts) if (wallBay(q) && !hiddenRamparts.has(q)) wall(q.x, q.z, q.yaw, q.width, q.tower)
+  for (const q of gateWalls) wall(q.x, q.z, q.yaw, q.width, false)
+  for (const g of gateSites) wall(g.x, g.z, g.yaw, 22, true, true, g.scale)
   // A whole grove shares one draw with its paving. Give each tree a centre
   // and crown radius so it can clear the line of sight independently.
   const watch = new T.Vector3()

@@ -8,6 +8,22 @@ import { landscape } from './landscape.js'
 import * as T from 'three'
 import { objects, sites, walkable, venues, zones, shopAt, nearStreet } from './world.js'
 import { roomAt } from './camera.js'
+import { viae } from './viae.js'
+export const ARCH_OPEN = 4.6 // the free-standing arch model's opening (m)
+// The road an arch at (x, z) stands on (within 14 m): where on its centre line, its heading, the arch's scale.
+export function archSite(x, z) {
+  let best = null
+  for (const v of viae)
+    for (const q of v.segs) {
+      const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
+      const px = q.x + q.dx * t,
+        pz = q.z + q.dz * t
+      const d = Math.hypot(px - x, pz - z)
+      if (d < 14 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(q.dx, q.dz), road: 2 * v.half }
+    }
+  if (best) best.scale = Math.max(1, Math.min(3.2, (best.road + 1.6) / ARCH_OPEN))
+  return best
+}
 // Where the street crowd may walk (20 Dec, Cameron: "in some buildings people float"): open walkable ground,
 // never inside a shop, a hall or temple you can enter (their floors and roofs are not the street's ground:
 // the crowd walked through the Palatium's footprint and showed above its roof), the baths or a rival's pitch.
@@ -2090,6 +2106,14 @@ function votives(scene, picks, cut) {
     const g = new T.Group()
     g.position.set(x, 0, z)
     const arch = /Arcus|Porta |Septizodium/.test(name)
+    // 20 Dec (Cameron): an arch on a road straddles it exactly: centred on the line, square to it, and scaled so
+    // the opening (4.6 m) is wider than the road with its footways.
+    const road = arch && archSite(x, z)
+    if (road) {
+      g.position.set(road.x, 0, road.z)
+      g.rotation.y = road.yaw
+      g.scale.setScalar(road.scale)
+    }
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
     if (arch) {

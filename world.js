@@ -16,7 +16,7 @@ import { lots as north } from './north.js'
 import { lots as west } from './west.js'
 import { lots as south } from './south.js'
 import { lots as east } from './east.js'
-import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal } from './streetplan.js'
+import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
 import { clearings } from './clearings.js'
 export { bounds, district }
 export const objects = []
@@ -745,7 +745,7 @@ export function nearStreet(x, z, r = 0) {
   const p = streetLines.nearestPoint(x, z, r + 12)
   return !!p && p.d < r
 }
-for (const [x, z] of gates) footprints.push([x, z, 24, 24])
+for (const [x, z] of gates) footprints.push([x, z, 28, 28])
 for (const { x, z, dx, dz, length } of decks) {
   for (const s of [-1, 1]) footprints.push([x + (s * dx * length) / 2, z + (s * dz * length) / 2, 16, 16])
   // M2-W11: and the whole deck line (a turned house's corner can reach where a square one could not).
@@ -757,9 +757,74 @@ export function wallBay({ x, z }) {
   return Math.hypot((x - arena.x) / 23, (z - arena.z) / 29) > 1
 }
 for (const q of ramparts) if (wallBay(q)) block(q.x, q.z, 8, 8)
-for (const [x, z] of gates) {
+// 20 Dec (Cameron: arches must straddle their road; a gate in the wall is built into it): each gate sits on its
+// road's centre line, square to it, scaled so the opening is wider than the road (kerbs and footways included),
+// and the wall is joined to both piers: the rampart pieces it would overlap are dropped (`hiddenRamparts`) and a
+// straight run of wall (`gateWalls`) closes each side from the pier to the next rampart. landscape.js draws them.
+export const GATE = { open: 11, pier: 10.5 } // the gate model's opening and pier outer face (m from its centre)
+export const gateSites = gates.map(([x, z]) => {
+  let best = null
+  for (const st of streets) {
+    const c = CLASSES[st.cls] || CLASSES.street
+    for (let i = 1; i < st.pts.length; i++) {
+      const [ax, az] = st.pts[i - 1],
+        [bx, bz] = st.pts[i]
+      const l = Math.hypot(bx - ax, bz - az)
+      if (l < 0.01) continue
+      const dx = (bx - ax) / l,
+        dz = (bz - az) / l
+      const t = Math.max(0, Math.min(l, (x - ax) * dx + (z - az) * dz))
+      const px = ax + dx * t,
+        pz = az + dz * t
+      const d = Math.hypot(px - x, pz - z)
+      if (d < 12 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(dx, dz), road: c.carriage + 2 * (c.kerb + c.side) }
+    }
+  }
   const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
-  for (const sign of [-8, 8]) block(x + sign * Math.cos(q.yaw), z - sign * Math.sin(q.yaw), 5, 5)
+  // No road: square to the wall, as before.
+  // A gate at a bridgehead keeps its place square to the wall: the bridge is its road.
+  const g = best && !onBridge(x, z, 14) ? { x: best.x, z: best.z, yaw: best.yaw, road: best.road } : { x, z, yaw: q.yaw, road: 0 }
+  g.scale = Math.max(1, (g.road + 2.4) / GATE.open)
+  return g
+})
+export const hiddenRamparts = new Set()
+export const gateWalls = []
+for (const g of gateSites) {
+  // The gate model's local x (its wall line) is (cos yaw, -sin yaw): square to the road, which runs along local z.
+  const ux = Math.cos(g.yaw),
+    uz = -Math.sin(g.yaw)
+  const reach = GATE.pier * g.scale
+  for (const r of ramparts) if (Math.hypot(r.x - g.x, r.z - g.z) < reach + r.width / 2 + 0.5) hiddenRamparts.add(r)
+  for (const side of [-1, 1]) {
+    const px = g.x + ux * side * reach,
+      pz = g.z + uz * side * reach
+    let end = null
+    for (const r of ramparts) {
+      if (hiddenRamparts.has(r) || Math.hypot(r.x - g.x, r.z - g.z) > reach + 40) continue
+      if (((r.x - g.x) * ux + (r.z - g.z) * uz) * side <= 0) continue
+      const rx = Math.cos(r.yaw),
+        rz = -Math.sin(r.yaw)
+      for (const s of [-1, 1]) {
+        const ex = r.x + (rx * s * r.width) / 2,
+          ez = r.z + (rz * s * r.width) / 2
+        const d = Math.hypot(ex - px, ez - pz)
+        if (!end || d < end.d) end = { x: ex, z: ez, d }
+      }
+    }
+    if (!end || end.d < 0.3 || end.d > 40) continue
+    // Never across a bridge deck or the river (the wall stops at the water there, as the ramparts do).
+    let wet = false
+    for (let t = 0; t <= end.d && !wet; t += 1.5) wet = onBridge(px + ((end.x - px) * t) / end.d, pz + ((end.z - pz) * t) / end.d, 8)
+    if (wet) continue
+    const run = { x: (px + end.x) / 2, z: (pz + end.z) / 2, yaw: Math.atan2(-(end.z - pz), end.x - px), width: end.d + 0.6 }
+    gateWalls.push(run)
+    for (let t = 0; t <= end.d; t += 2.5) block(px + ((end.x - px) * t) / end.d, pz + ((end.z - pz) * t) / end.d, 3, 3)
+  }
+  // The piers.
+  for (const side of [-1, 1]) {
+    const o = 8 * g.scale * side
+    block(g.x + ux * o, g.z + uz * o, 5 * g.scale, 5 * g.scale)
+  }
 }
 export const shops = []
 const shopCells = new Map()

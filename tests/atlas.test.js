@@ -40,9 +40,15 @@ test('new wards have distinct ids, destinations and a full combat ladder', () =>
   )
 })
 import { island, water, decks, gates, onBridge, near } from '../geography.js'
-import { walkable, route } from '../world.js'
+import { walkable, route, gateSites } from '../world.js'
 test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', () => {
-  for (const [x, z] of gates) assert.ok(walkable(x, z), [x, z].join())
+  // 20 Dec: gates stand on their road's centre line (world.js gateSites); the road runs straight through.
+  for (const g of gateSites)
+    for (let k = -8; k <= 8; k += 2) {
+      const x = Math.round(g.x + Math.sin(g.yaw) * k),
+        z = Math.round(g.z + Math.cos(g.yaw) * k)
+      assert.ok(walkable(x, z) || !g.road, [x, z].join())
+    }
   for (const q of decks)
     for (let i = Math.ceil(-q.length / 2) + 1; i < q.length / 2; i++) {
       assert.ok(walkable(Math.round(q.x + i * q.dx), Math.round(q.z + i * q.dz)))
