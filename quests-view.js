@@ -27,6 +27,7 @@ import { cityMood } from './city-mood.js'
 import { mapExtras } from './map.js'
 import { questPins, placeLabel } from './quest-places.js'
 import { lightFor } from './lighting.js' // F4
+import { lessonFor } from './tutorial.js' // W8: the First Day's Follow lesson
 import { playCutscene, stopCutscene } from './cutscene.js' // M2 (W7): in-engine cutscene steps
 import { elevation } from './geography.js'
 import { isOpen } from './gates.js'
@@ -686,7 +687,9 @@ export function questsStage(s, view, deps) {
     let out = ''
     if (best) {
       const going = Q.started(s, best.id)
-      const followedNow = s.focus === 'q:' + best.id
+      // The First Day's last lesson is "Tap Follow": keep the button while it is the lesson, even if the
+      // quest is already followed (W8: an already-followed First Day left the lesson with no button).
+      const followedNow = s.focus === 'q:' + best.id && lessonFor(s)?.[0] !== 'track'
       const label = veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : going ? 'Current quest' : 'Next best quest'
       out +=
         '<div class="nextBest"><button class="qOpen" data-act="m1 log ' + best.id + '"><small>' + label + '</small><b>' + esc(best.name) + '</b>' +
