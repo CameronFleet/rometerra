@@ -1,3 +1,4 @@
+import { arenaPlay } from './arena-bot.js'
 // M1 W6a playtest (WebKit): a fresh new game through the opening and Ink and Wax
 // 1.1–1.3, at iPhone size (393x659 @2x, touch) and desktop (1280x800, mouse),
 // driven through the real UI: Go, the speech panel, choices, the quest cards,
@@ -243,6 +244,11 @@ async function size(name, opts, phone) {
         await shot(tag + '-card')
         await click('#questCard button')
         await wait(300)
+        continue
+      }
+      if (await page.evaluate(() => !!window.__arena?.state)) {
+        await shot(tag + '-crew')
+        await arenaPlay(page, { before: () => wait(1200).then(() => shot(tag + '-crew-fight')) })
         continue
       }
       if (await visible('#inkFight')) {

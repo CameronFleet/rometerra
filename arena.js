@@ -53,7 +53,7 @@ export const FOES = {
   ursus: { name: 'Ursus', look: 'clodian', kit: { weapon: 'gloves' }, acc: 15, def: 13, hit: 3, speed: 4, reach: 1.7, max: 28, walk: 2.4, moves: ['haymaker'], every: [3.2, 4.4], first: 2.5 },
   bassus: { name: 'Bassus', look: 'clodian', kit: { weapon: 'gloves' }, acc: 14, def: 12, hit: 4, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [2.8, 3.8], first: 2.2 },
   big: { name: 'The big one', look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2.0, moves: ['smash'], every: [3.4, 4.4], first: 1.6 },
-  quiet: { name: 'The quiet one', look: 'milonian', kit: { weapon: 'sling' }, acc: 15, def: 12, hit: 3, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [2.6, 3.6], first: 1.8 },
+  quiet: { name: 'The quiet one', look: 'milonian', kit: {}, acc: 15, def: 12, hit: 3, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [2.6, 3.6], first: 1.8 },
   tough: { name: 'A Red tough', look: 'clodian', kit: { weapon: 'indigo' }, acc: 15, def: 13, hit: 4, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3, 4], first: 2.4 },
   brother: { name: 'His brother', look: 'clodian', kit: { weapon: 'gloves' }, acc: 14, def: 12, hit: 4, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [3.2, 4.2], first: 3.4 },
   thief: { name: 'The man with the sack', look: 'fuller', kit: { weapon: 'pugio' }, acc: 24, def: 22, hit: 5, speed: 3, reach: 1.6, max: 90, walk: 3, moves: ['slash'], every: [2.4, 3.2], first: 2 },
@@ -66,6 +66,7 @@ export const FOES = {
 export const FIGHTS = {
   'red-crew': {
     title: 'Ursus on the Saturn steps',
+    at: { x: -46, z: 1 }, // the foot of the steps, in the Forum (Aquila stands inside the door)
     foes: ['ursus'],
     wind: 1.3,
     teach: ['dodge', 'eat'],
@@ -224,6 +225,8 @@ function end(a, status) {
 // Free a foe's step: walls (open) and the fighting ground.
 function stepTo(a, f, x, z) {
   if (Math.hypot(x - a.centre.x, z - a.centre.z) > RULES.radius) return false
+  // Never into Lucius (closer than a stride), unless he is already moving away from him.
+  if (a.me && Math.hypot(x - a.me.x, z - a.me.z) < 1.05 && Math.hypot(x - a.me.x, z - a.me.z) < Math.hypot(f.x - a.me.x, f.z - a.me.z)) return false
   if (!a.open(x, z)) return false
   f.x = x
   f.z = z
@@ -267,6 +270,7 @@ export function targetOf(a, me) {
 export function arenaTick(a, dt, me, { moving = false } = {}) {
   if (a.status !== 'play') return flush(a)
   a.t += dt
+  a.me = me
   const H = a.hero
   if (dist(me, a.centre) > RULES.flee) {
     a.w?.event?.({ type: 'retreat', t: a.t })
@@ -307,7 +311,9 @@ export function arenaTick(a, dt, me, { moving = false } = {}) {
     let gx = me.x,
       gz = me.z,
       want = f.reach * 0.85
-    if (f.keep) want = f.keep
+    // A thrower hangs back while his friends stand; alone, he closes and fights.
+    const thrower = f.keep && list.length > 1
+    if (thrower) want = f.keep
     if (f.flank) {
       const other = list.find((o) => o !== f)
       if (other) {
@@ -321,7 +327,7 @@ export function arenaTick(a, dt, me, { moving = false } = {}) {
     if (dg > want + 0.15) {
       const k = (dg - want) / dg
       walk(a, f, f.x + (gx - f.x) * k, f.z + (gz - f.z) * k, dt)
-    } else if (f.keep && dg < want - 1.2) walk(a, f, f.x - (gx - f.x), f.z - (gz - f.z), dt)
+    } else if (thrower && dg < want - 1.2) walk(a, f, f.x - (gx - f.x), f.z - (gz - f.z), dt)
     // Keep apart from each other.
     for (const o of list)
       if (o !== f && dist(o, f) < 1.2) {

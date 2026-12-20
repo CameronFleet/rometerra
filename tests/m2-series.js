@@ -1,3 +1,4 @@
+import { arenaPlay } from './arena-bot.js'
 // M2 (W7): the series playtest. From an end-of-M1 save (the M1-era veteran fixture with the whole
 // slice done and the M2 gates met), plays through the UI in WebKit at iPhone size (393x659 @2x,
 // touch): The Muster Line (the drill was won in Round 13, so its step passes; the altar of Mars
@@ -154,6 +155,10 @@ async function run(size) {
         if (await h.visible('#arrivalFilm:not([hidden]) button')) {
           await h.shot('doors-arrival-film')
           await h.click('#arrivalFilm button').catch(() => {})
+        } else if (await page.evaluate(() => window.__arena?.state?.id === 'vault-thief')) {
+          if (!seen.vault++) await h.shot('doors-vault-fight')
+          await arenaPlay(page)
+          continue
         } else if (await h.visible('#vaultFight [data-ink="strike"]')) {
           if (!seen.vault++) await h.shot('doors-vault-fight')
           const windup = await page.locator('#vaultFight .tell.windup').count()

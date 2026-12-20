@@ -1,3 +1,4 @@
+import { arenaPlay } from './arena-bot.js'
 // Round 13: The Muster Line (legion drill; five orders since M2-W12). Starts the quest from the
 // Journal ("Walk there" to Decimus on the Campus Martius), plays every order
 // through, leaves and resumes once, and records frame timings - in WebKit at
@@ -114,7 +115,12 @@ async function playOrder(page, mobile) {
     }
     await shot(page, tag(mobile) + '-3-pila')
   } else if (id === 'bout') {
-    for (let shotDone = false; ; ) {
+    // 20 Dec: the bout is in the street now (arena.js); the arena bot fights it.
+    await page.waitForFunction(() => window.__arena?.state?.id === 'optio', null, { timeout: 30000 })
+    await page.waitForTimeout(800)
+    await shot(page, tag(mobile) + '-5-bout')
+    await arenaPlay(page)
+    for (let shotDone = true; false; ) {
       const d = await state(page)
       if (d.phase !== 'live' || d.marks.length > beat) break
       const h = await page.evaluate(() => window.__legion.hint())

@@ -1,3 +1,4 @@
+import { arenaPlay } from './arena-bot.js'
 // M1 opening playtest (WebKit, iPhone size): a new game's Begin shows the First
 // Day's title card (5 January) and the rent scene, the lessons run with the
 // prologue's words (Flavia's round of twelve letters, no grain story), the last
@@ -313,22 +314,13 @@ try {
     await p6.click('#begin')
     await p6.waitForTimeout(500)
     await p6.click('#advance')
-    await p6.waitForSelector('#inkFight .fight', { timeout: 60000 })
-    let ducked = 0,
-      windup = false
-    for (let i = 0; i < 400 && (await p6.locator('#inkFight .fight').count()); i++) {
-      const phase = await p6.locator('#inkFight article').getAttribute('data-phase').catch(() => null)
-      if (phase === 'windup' && !windup) {
-        windup = true
-        await p6.screenshot({ path: out + '24-fight-windup-desktop.png', scale: 'css' })
-      }
-      if (phase === 'windup') ducked++
-      await p6.click('#inkFight [data-ink="' + (phase === 'windup' ? 'duck' : 'strike') + '"]').catch(() => {})
-      await p6.waitForTimeout(90)
-    }
-    assert.ok(ducked > 0, 'Ursus wound up at least once')
-    await p6.waitForSelector('#inkFight [data-ink="next"], #inkFight [data-ink="won"]', { timeout: 10000 })
-    assert.match(await p6.locator('#inkFight').textContent(), /temper|All right/)
+    // 20 Dec: the fight is in the street (arena.js): Ready, dodge the red, Continue on the win card.
+    await p6.waitForFunction(() => window.__arena?.state, null, { timeout: 60000 })
+    await p6.waitForTimeout(800)
+    await p6.screenshot({ path: out + '24-fight-ready-desktop.png', scale: 'css' })
+    const r = await arenaPlay(p6, { retry: true })
+    assert.equal(r.result, 'won', 'Ursus beaten in the street')
+    assert.ok(r.dodges + r.guards > 0, 'Ursus wound up at least once and Lucius dodged')
     await p6.screenshot({ path: out + '25-fight-won-desktop.png', scale: 'css' })
     await p6.close()
   }

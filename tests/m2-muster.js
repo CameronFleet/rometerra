@@ -1,3 +1,4 @@
+import { arenaPlay } from './arena-bot.js'
 // M2-W12: The Muster Line, rebuilt. A full play at iPhone size (393x659 @2x, touch) and a desktop
 // check (1280x800, keyboard), in WebKit:
 //   Decimus offers the drill; each order's first-time card, the yellow highlight and ghost hand;
@@ -175,22 +176,13 @@ async function play(size) {
     shotBlock = false,
     blocks = 0
   const tap = (k, key) => (phone ? h.press('#legion [data-lg="' + k + '"]').catch(() => {}) : page.keyboard.press(key))
-  for (let i = 0; i < 2000; i++) {
-    const d = await state(page)
-    if (d.marks.length > 4 || d.phase === 'end') break
-    const hint = await page.evaluate(() => window.__legion.hint())
-    if (hint.target === 'shield' && d.bout.guard < d.t) {
-      assert.ok((await hinted(page)).includes('shield'), 'Shield glows on the big swing')
-      await tap('shield', 'a')
-    } else if (hint.target === 'bash') {
-      if (!shotBlock) (await h.shot('11-bout-open'), (shotBlock = true))
-      blocks++
-      await tap('bash', 'w')
-    } else if (hint.target === 'skip') await tap('skip', 'x')
-    else if (hint.target === 'stab') await tap('stab', 'd')
-    if (!shotBout && d.t > 2.4) (await wait(120), await h.shot('10-bout'), (shotBout = true))
-    await wait(150)
-  }
+  // 20 Dec: the bout is fought in the street (arena.js 'optio'); the arena bot guards the gold and dodges the red.
+  await page.waitForFunction(() => window.__arena?.state?.id === 'optio', null, { timeout: 30000 })
+  await wait(1000)
+  await h.shot('10-bout')
+  const fight = await arenaPlay(page, { before: () => wait(4000).then(() => h.shot('11-bout-street')) })
+  blocks = fight.guards
+  r.bout = fight
   r.blocks = blocks
   marks.push(await done(4))
   const end = await until(page, (d) => d.phase === 'end')

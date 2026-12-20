@@ -1,3 +1,4 @@
+import { arenaPlay } from './arena-bot.js'
 // Shared helpers for the M1 WebKit playtests (tests/m1-slice.js, tests/m1-oldsave.js,
 // tests/m1-perf.js). Factored from tests/m1-ink.js (the generic quest driver and the
 // mini-game players) and tests/m1-hearth.js (the Lemures bot, the rite player).
@@ -370,6 +371,12 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
       if (await visible('#questCard:not([hidden]) button')) {
         await click('#questCard button')
         await wait(300)
+        continue
+      }
+      // Quest fights in the street (arena.js, 20 Dec): a careful bot dodges and guards (tests/arena-bot.js).
+      if (await page.evaluate(() => !!window.__arena?.state)) {
+        const r = await arenaPlay(page)
+        windups += r.dodges + r.guards
         continue
       }
       if (await visible('#inkFight')) {

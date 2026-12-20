@@ -6,7 +6,7 @@
 // Dev and tests: ?arena=<fight id> starts a fight where Lucius stands; window.__arena; ?dev=1 shows Win.
 import * as T from 'three'
 import { person } from './art.js'
-import { animate, strikePose } from './animation.js'
+import { animate, strikePose as pose } from './animation.js'
 import { elevation } from './geography.js'
 import { walkable } from './world.js'
 import { fighter, hitSkill } from './brawl.js'
@@ -15,9 +15,17 @@ import { healing, items } from './game.js'
 import { bestFood } from './quest-fights.js'
 import { watch as watchVow, vows } from './vows.js'
 import { inShape } from './foes.js'
-import { createArena, arenaTick, arenaDodge, arenaGuard, arenaEat, arenaTarget, arenaSettle, FIGHTS, RULES, alive } from './arena.js'
+import { createArena, arenaTick, arenaDodge, arenaGuard, arenaEat, arenaTarget, arenaSettle, targetOf, FIGHTS, RULES, alive } from './arena.js'
 
 const { PI, sin, cos, min, max, hypot } = Math
+// A pose must never stop the fight's frame (a rig without a joint, a missile without a hand).
+const strikePose = (...x) => {
+  try {
+    return pose(...x)
+  } catch {
+    return 0
+  }
+}
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const dev = () => new URLSearchParams(globalThis.location?.search || '').get('dev') === '1'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
@@ -113,6 +121,7 @@ body.desk #arena .ar-btns kbd{display:block}
 body.arenaHit #world{animation:arShake .2s}
 @keyframes arShake{25%{translate:-4px 3px}50%{translate:3px -2px}75%{translate:-2px 1px}}
 body.arena #stick{z-index:41}
+body.arena :is(#health,#bearing,#range,#advance,#skillAct,#vowChoose,#quest){display:none!important}
 `
   document.head.append(style)
   document.body.append(root)
@@ -216,6 +225,7 @@ body.arena #stick{z-index:41}
     document.body.classList.add('duel', 'arena')
     view.reset?.()
     C.halt?.()
+    if (def.at) Object.assign(p, def.at) // a fight that has its own ground (the Saturn steps)
     $('.ar-top strong').textContent = opts.title || def.title
     $('.ar-dev').hidden = !dev()
     begin()
@@ -293,7 +303,7 @@ body.arena #stick{z-index:41}
       F.paused = false
       return
     }
-    if (k === 'won') return finish('won')
+    if (k === 'won') return finish('won', { hp: F.a.hero.hp, max: F.a.hero.max })
     if (k === 'lost') return finish('lost')
     if (k === 'again' || k === 'steady') {
       card.hidden = true
@@ -394,6 +404,7 @@ body.arena #stick{z-index:41}
     }
     if (!best) return false
     arenaTarget(F.a, best.i)
+    F.nextGo = 0
     return true
   }
 
@@ -443,7 +454,10 @@ body.arena #stick{z-index:41}
       } else if (e.type === 'blow') {
         if (e.from === -1) {
           const r = F.rigs[e.to]
-          if (r) view.strikeGiant?.(r, e.dmg)
+          if (r)
+            try {
+              view.strikeGiant?.(r, e.dmg)
+            } catch {}
           splat(a.foes[e.to], e.dmg, e.dmg ? (e.open ? 'mine' : '') : 'zero')
           if (e.dmg) {
             const xp = e.dmg * 2
@@ -525,6 +539,16 @@ body.arena #stick{z-index:41}
       }
     }
     if (!F) return
+    // Auto-retaliate (one thumb): standing still with no blow on its way, he closes on his man.
+    if (!F.paused && a.status === 'play' && C.go && !F.dash && hypot(vx, vz) < 0.3 && !a.foes.some((f) => f.tele) && now > (F.nextGo || 0)) {
+      const tg = targetOf(a, p)
+      const d = tg ? hypot(tg.x - p.x, tg.z - p.z) : 0
+      if (tg && d > a.hero.reach + 0.2) {
+        F.nextGo = now + 700
+        const k = Math.max(0, d - a.hero.reach * 0.8) / d
+        C.go({ x: p.x + (tg.x - p.x) * k, z: p.z + (tg.z - p.z) * k })
+      }
+    }
     F.last.x = p.x
     F.last.z = p.z
     draw(dt, now / 1000)

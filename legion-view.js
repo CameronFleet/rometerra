@@ -6,6 +6,7 @@
 // skills - fall in (a cutscene), the run (Athletics stamina), pila at the posts (Missile, aimed by
 // tapping), the tortoise and the push, and a bout with the optio (brawl rules) - with first-time
 // cards, a yellow highlight and ghost hand on the first move, and an idle hint.
+import { startArena } from './arena-view.js' // quest arena: the bout with the optio in the street
 import * as T from 'three'
 import { animate, strikePose, throwPilumPose, shieldPose, gesturePose } from './animation.js'
 import { fighter, strike } from './brawl.js'
@@ -1351,8 +1352,41 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
   addEventListener('keydown', (e) => onKey(e, true))
   addEventListener('keyup', (e) => onKey(e, false))
 
+  // 20 Dec (Cameron: quest fights on the real combat system): the bout with the optio is fought in the street
+  // by the drill ground (arena.js 'optio': Guard his big swings, step out of the shield bash), not with buttons.
+  // The drill waits; a win (or a loss) goes back into it as the bout's result. Later leaves the drill, saved.
+  let handoff = false
+  function boutInWorld(d) {
+    handoff = true
+    active = false
+    root.hidden = true
+    document.body.classList.remove('legion')
+    startArena('optio', {
+      kicker: questName,
+      title: 'Bout with the optio',
+      start: 'Wooden swords on the open grass, the century in a ring round you. He swings big: Guard the gold. His shield bash comes in a straight line: step out of the red.',
+      win: [['Optio', 'Satis! Vicisti. Enough, you have won.']],
+      lose: [['Optio', 'Up again, Lucius. Watch his shoulder.']],
+      onEnd(status, extra) {
+        handoff = false
+        if (!drill) return
+        active = true
+        root.hidden = false
+        document.body.classList.add('legion')
+        const b = drill.state.bout
+        if (status === 'won' && b) {
+          b.foeHp = 0
+          b.hp = Math.max(1, Math.round(b.max * ((extra?.hp ?? 1) / (extra?.max ?? 1))))
+        } else leave()
+      },
+    })
+  }
   function frame(t, dt) {
     if (!built || !drill) return
+    {
+      const d0 = drill.state
+      if (!handoff && !paused && beats[d0.beat]?.id === 'bout' && d0.bout && !d0.bout.over && d0.phase === 'live') return boutInWorld(d0)
+    }
     if (!paused) {
       clock += dt
       play(drill.update(dt))
