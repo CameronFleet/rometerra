@@ -551,7 +551,7 @@ export const quests2 = [
     requires: { quests: ['open-door'], skills: { Oratory: 12 } },
     steps: [
       { id: 'card', ...card2(B.card, d2(B.date)) },
-      { id: 'street-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.street, title: B.title, lines: lines7([B.steps.street[0], ['narrator', B.card[1]]]), stage: stages.street, shots: [{ r: 14, h: 6, from: 0.2, turn: 0.6, r2: 10, h2: 3.6, aimY: 1.2 }] },
+      { id: 'street-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.street, title: B.title, lines: lines7([B.steps.street[0], ['narrator', B.card[1]]]), stage: stages.street, shots: [{ r: 14, h: 6, from: Math.PI - 0.3, turn: 0.6, r2: 10, h2: 3.6, aimY: 1.2, aim: { x: ink2Places['litter-rank'].x, z: ink2Places['litter-rank'].z + 3 } }] },
       { id: 'street', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.street, lines: lines7(B.steps.street.slice(1)) },
       { id: 'stewards', type: 'talk', at: 'litter-rank', hint: X.bearers.hints.stewards, lines: lines7(B.steps.stewards), byFlag: flagLines('gang', B.consequences.gang) },
       { id: 'economics', type: 'scene', at: 'litter-rank', lines: lines7(B.steps.economics) },
