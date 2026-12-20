@@ -730,6 +730,9 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
 #aerarium::before{top:0}#aerarium::after{bottom:0}
 #aerarium.cut::before,#aerarium.cut::after{height:7vh}
 #aerarium.cut .aer-top{opacity:0}
+#aerarium .aer-bar{z-index:1}
+#aerarium.cut .aer-bar{bottom:calc(env(safe-area-inset-bottom) + 7vh + 8px)}
+@media (max-width:600px){#aerarium.cut::before,#aerarium.cut::after{height:4.5vh}#aerarium.cut .aer-bar{bottom:calc(env(safe-area-inset-bottom) + 4.5vh + 8px)}}
 #vaultFight .hp{display:flex;align-items:center;gap:8px;margin:4px 0}
 #vaultFight .hp span{width:72px;font-size:13px}
 #vaultFight .hp i{flex:1;height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden;position:relative}

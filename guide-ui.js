@@ -213,6 +213,13 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
           const r = d.rect
           d = { ...d, pt: [r.x + r.w * 0.3, r.y + r.h * 0.55], to: [r.x + r.w * 0.7, r.y + r.h * 0.55] }
         }
+        // A tap in the same field as the answer's spot: tap the far side of the field, not the spot.
+        if (d && dh.kind === 'tap' && v?.pt && d.id === v.id) {
+          const r = d.rect
+          let pt = [r.x + r.w - (v.pt[0] - r.x), r.y + r.h - (v.pt[1] - r.y)]
+          if (Math.hypot(pt[0] - v.pt[0], pt[1] - v.pt[1]) < 60) pt = [r.x + ((v.pt[0] - r.x + r.w / 2) % r.w), pt[1]]
+          d = { ...d, pt }
+        }
       }
       state.ghost = ghostOn && !!d
       publish(v, d)

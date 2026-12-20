@@ -82,14 +82,18 @@ async function run(name, context, phone) {
         vh = await page.evaluate(() => innerHeight)
       assert.ok(box.y >= 0 && box.y + box.height <= vh, name + ' ' + id + ': the card fits the screen')
       await shot('1-card')
-      // 2. Start: ghost hand and highlight on the first move.
+      // 2. Start: the ghost hand shows how to play on a neutral element (M2-W10: never the answer),
+      // and the answer is not yellow yet.
       await page.locator('.mgGuideGo').click()
       await wait(900)
       s = await guide(page)
       assert.equal(s.cardShown, false)
       assert.equal(s.g.ghost, true, name + ' ' + id + ': ghost hand on the first play')
-      assert.ok(s.g.target?.id, name + ' ' + id + ': a target to highlight')
-      assert.ok((await yellowAt(page, rectOf(s.g))) > 20, name + ' ' + id + ': the highlight is drawn round ' + s.g.target.id)
+      assert.ok(s.g.target?.id && s.g.demo?.id, name + ' ' + id + ': a demo and an answer')
+      const far = (a, b) => !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 30
+      if (s.g.demo.kind === 'tap') assert.ok(s.g.demo.id !== s.g.target.id || far(s.g.demo.pt, s.g.target.pt), name + ' ' + id + ': the ghost is not on the answer')
+      else assert.notDeepEqual(s.g.demo.to, s.g.target.to, name + ' ' + id + ': the ghost drag is not the answer stroke')
+      assert.equal(s.g.hint, false, name + ' ' + id + ': no yellow answer on the first move')
       await shot('2-ghost')
       // 3. Make the first move (the highlighted one): the ghost goes; then idle, and the hint comes.
       const t = s.g.target,

@@ -63,7 +63,7 @@ import { legionStage } from './legion-view.js' // Round 13: The Muster Line (leg
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
-import { cutSample } from './cutscene.js' // M2 hook: in-engine cutscene steps
+import { cutSample, cutsceneActive } from './cutscene.js' // M2 hook: in-engine cutscene steps
 import { skillsStage } from './skills-view.js' // M2 hook: Athletics (stamina, courses, climbs and swims), Pietas training, vows at arena shrines
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
@@ -3078,6 +3078,14 @@ function strideDistance(dt) {
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
 }
+// M2-W10 hook (the blind review: street cards mid-walk and mid-offering, "Oven fire · Join" over quest
+// fights): quiet while a quest's fight, mini-game, rite or cutscene is open, and on the walk Go started
+// for the followed quest's step.
+function questQuiet() {
+  if (cutsceneActive() || document.querySelector('#inkFight, .mgCanvas, #cutscene, .dg, #lemures')) return true
+  const goal = path.length && questGoal(s)
+  return !!goal && distance(path.at(-1), goal) < 10
+}
 function loop(t) {
   const shot = film.sample() || cutSample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
@@ -3170,14 +3178,15 @@ function loop(t) {
   guidance()
   groundLabels()
   markWalk()
+  const quiet = questQuiet() // M2-W10 hook: no street cards or encounters over a quest beat
   events.update(
     dt,
-    playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p),
+    playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p) && !quiet,
     !!path.length || steering,
   )
   vendors(t)
   if (duel.active()) duel.position()
-  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work)) save()
+  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work && !quiet)) save()
   const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z) // M1 hook: a quest place's own name
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)

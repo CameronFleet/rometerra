@@ -760,3 +760,13 @@ body.flying > #cutscene {
   padding: 0 24px;
   text-align: center;
 }
+/* M2-W10 (the blind review): one toast at a time on the phone. While a craft or gather bar shows, the
+   date chip and the other toasts step aside (the bar sat over "A.D. VII ID. MAI"); an encounter
+   prompt waits while a toast or a street card is up. */
+body:has(#progress[style*='block']) :is(#fasti, #notice) {
+  visibility: hidden;
+}
+body:has(#notice[style*='opacity: 1']) #encounter,
+body:has(#viaCard:not([hidden])) #encounter {
+  visibility: hidden;
+}

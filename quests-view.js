@@ -434,7 +434,7 @@ export function questsStage(s, view, deps) {
     }
     if (f) return
     const nb = Q.nextBest(s, reg)
-    if (nb && !Q.started(s, nb.id)) begin(nb.id)
+    if (nb && !Q.started(s, nb.id)) nb.recollection || begin(nb.id) // M2-W10: a recollection is never auto-started
     else if (nb) {
       s.focus = 'q:' + nb.id
       save()
@@ -462,7 +462,7 @@ export function questsStage(s, view, deps) {
     const endFirst = sliceIds.includes(id) && sliceOver(s, reg) && !s.flags?.['opening-end']
     if (s.intro == null && !s.focus && !endFirst) {
       const nb = Q.nextBest(s, reg)
-      if (nb && (Q.started(s, nb.id) || Q.start(s, nb.id, reg))) {
+      if (nb && (Q.started(s, nb.id) || (!nb.recollection && Q.start(s, nb.id, reg)))) {
         s.focus = 'q:' + nb.id
         chained = nb.id
         save()

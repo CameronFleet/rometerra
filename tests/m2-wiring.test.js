@@ -77,7 +77,7 @@ test('M2 gates are PROGRESSION.md §4 (spec gates kept)', () => {
   assert.deepEqual(registry.lepidus.requires, { quests: ['doors'] })
   assert.deepEqual(registry.vesta.requires, { quests: ['birds'] })
   assert.deepEqual(registry.mola.requires, { quests: ['vesta'], skills: { Harvest: 5, Cooking: 3 } })
-  assert.deepEqual(registry.muster.requires, { quests: ['rubicon'] })
+  assert.deepEqual(registry.muster.requires, { quests: ['warnings'] })
   // Feud chapter 1 shows as a requirement with a ✓/✗ text, and The Feud must be open.
   const s = endOfM1()
   s.watch.index = 7
@@ -437,4 +437,33 @@ test('the quest log lists 1.4’s Feud gate and 1.7’s gates from requires', as
   assert.ok(f && !f.ok && /The Feud, chapter 1/.test(f.text))
   const d = requirements(s, registry.doors).map((r) => r.kind + ':' + (r.id || ''))
   assert.deepEqual(d, ['quest:auction', 'quest:muster', 'skill:Brawling', 'skill:Scribing', 'skill:Streetwise'])
+})
+
+// M2-W10 (the blind review): suggestions run forward in story-date order, and the May recollection
+// (Nine Black Beans) is never chained in after an M2 quest; it waits until nothing else is on offer.
+test('suggestion order: forward by story date, the recollection last, Muster after Eight Addresses', () => {
+  const s = endOfM1()
+  delete s.quests.beans
+  s.unlocks = [...new Set([...(s.unlocks || []), 'pietas'])]
+  const seen = []
+  for (let k = 0; k < 14; k++) {
+    const nb = Q.nextBest(s)
+    if (!nb) break
+    seen.push(nb.id)
+    if (nb.recollection) break
+    play(s, nb.id, { intro: 'scribing' })
+  }
+  const dated = seen.filter((id) => !registry[id].recollection).map((id) => registry[id].date)
+  for (let i = 1; i < dated.length; i++) assert.ok(dated[i] >= dated[i - 1], 'no step back in date: ' + seen.join(' > '))
+  assert.equal(seen[0], 'muster')
+  assert.ok(!seen.slice(0, -1).includes('beans'), 'Beans is not suggested between M2 quests: ' + seen.join(' > '))
+  // The Muster Line (16 Jan) opens after Eight Addresses (15 Jan), never before it.
+  const early = endOfM1()
+  for (const id of ['warnings', 'open-door', 'beans']) delete early.quests[id]
+  assert.ok(Q.missing(early, registry.muster).length > 0)
+  // The three minor introductions are each quest's own favour (not one letter three times).
+  const prompts = ['formiae', 'bearers', 'auction'].map((id) => registry[id].steps.find((x) => x.id === 'intro').prompt)
+  assert.equal(new Set(prompts).size, 3)
+  for (const id of ['formiae', 'bearers', 'auction'])
+    assert.deepEqual(registry[id].steps.find((x) => x.id === 'intro').options.map((o) => Object.entries(o.xp)[0]), [['Scribing', 500], ['Streetwise', 500], ['Oratory', 500]])
 })

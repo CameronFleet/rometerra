@@ -397,13 +397,11 @@ export const lines7 = (list = []) => list.map(([k, line]) => [who2(k), line])
 const card2 = ([title, ...rest], date) => ({ type: 'card', title, text: rest.join('\n'), date })
 const flagLines = (flag, byValue, replace = false) => ({ flag, replace, lines: Object.fromEntries(Object.entries(byValue).map(([k, v]) => [k, lines7(v)])) })
 // A letter of introduction (§7.4, a minor one: 500 XP to a skill, the player's choice).
-const intro = (hint) => ({
-  id: 'intro',
-  type: 'choose',
-  hint,
-  prompt: X.intro.prompt,
-  options: X.intro.options.map((o) => ({ id: o.id, label: o.label, xp: { [o.skill]: 500 } })),
-})
+// Each quest's own favour (W10: X.intros[quest]); the same 500 XP to a skill of the player's choice.
+const intro = (hint, quest) => {
+  const t = X.intros?.[quest] || X.intro
+  return { id: 'intro', type: 'choose', hint, prompt: t.prompt, options: t.options.map((o) => ({ id: o.id, label: o.label, xp: { [o.skill]: 500 } })) }
+}
 
 // ---- Places (registry.js; open ground, routed from Flavia's office: tests/m2-wiring.test.js).
 export const ink2Places = {
@@ -535,7 +533,7 @@ export const quests2 = [
       { id: 'eros', type: 'talk', at: 'eros-desk', hint: X.formiae.hints.eros, lines: lines7(F.steps.eros) },
       { id: 'cipher', type: 'minigame', game: 'greek', at: 'eros-desk', skill: 'Scribing', hint: X.formiae.hints.cipher, data: { xp: 0 }, xp: { Scribing: 300 }, lose: lines7(F.steps.cipherWrong) },
       { id: 'decoded', type: 'scene', at: 'eros-desk', lines: lines7(F.steps.decoded) },
-      intro(X.formiae.hints.intro),
+      intro(X.formiae.hints.intro, 'formiae'),
     ],
     // M2 model: top of the Miles band; minor introduction (the intro step, 500 to a skill).
     rewards: { xp: { Scribing: 1200, Streetwise: 600, Oratory: 500, Athletics: 200 }, gold: 60, papers: [paperIds2.formiaeReceipt, paperIds2.greekCopy, paperIds2.dolphinPage], unlocks: ['clerks'] },
@@ -562,7 +560,7 @@ export const quests2 = [
       { id: 'crew-cut', type: 'cutscene', at: 'litter-rank', hint: X.bearers.hints.crew, title: X.bearers.crew.foes[0], lines: lines7(X.bearers.crew.intro), stage: stages.crew, shots: [{ ...close, from: 0.3, aim: { x: ink2Places['litter-rank'].x, z: ink2Places['litter-rank'].z - 4 } }, { r: 7, h: 3, from: Math.PI - 0.3, turn: 0.3, aimY: 1.4 }] },
       { id: 'crew', type: 'boss', boss: 'quest-fight', at: 'litter-rank', hint: X.bearers.hints.crew, data: { fight: 'crew' } },
       { id: 'after', type: 'scene', at: 'litter-rank', hint: X.bearers.hints.after, lines: lines7(B.steps.after) },
-      intro(X.bearers.hints.intro),
+      intro(X.bearers.hints.intro, 'bearers'),
     ],
     rewards: { xp: { Oratory: 1500, Streetwise: 1000 }, gold: 60, papers: [paperIds2.bearersContract], unlocks: ['litters'] },
     milestone: d2(B.date),
@@ -587,7 +585,7 @@ export const quests2 = [
       { id: 'caught', type: 'scene', at: 'auction-spear', lines: lines7(A.steps.caught) },
       { id: 'company', type: 'talk', at: 'auction-spear', hint: X.auction.hints.company, lines: lines7(A.steps.company), byFlag: flagLines('tribunes', A.consequences.tribunes) },
       { id: 'initials', type: 'cutscene', at: 'auction-spear', hint: X.auction.hints.initials, title: T2.papers.companyReceipt.title, lines: lines7(A.steps.initials), stage: stages.receipt, shots: [{ r: 1.6, h: 2.3, from: 0.2, turn: 0.3, r2: 1.1, h2: 1.9, aimY: 0.9 }], xp: { Scribing: 400 } },
-      intro(X.auction.hints.intro),
+      intro(X.auction.hints.intro, 'auction'),
     ],
     rewards: { xp: { Scribing: 3000, Streetwise: 2000, Oratory: 1000 }, gold: 150, papers: [paperIds2.companyReceipt], unlocks: ['auctions'] },
     milestone: d2(A.date),
