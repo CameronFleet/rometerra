@@ -17,10 +17,12 @@ history, the maker never reviews their own work, old saves keep working.
   (the offline quest version of the flood only), with fights, cutscenes, rewards and the Ostia bill of lading.
 - In Ostia: a bank, a market with imported metal (existing `IMPORTS`), a few residents, one hostile stretch.
 - **City memory diet** (found while measuring; see Architecture).
+- **The city look** (Cameron, 21 Dec 21:44: "should be part of the M3 pass anyway"): the W13 brief in `BUILD-PLAN-M2.md`, for Rome
+  and, with the same kit, for Ostia.
 - **Blind-test fixes** as their own early package, which can ship before Ostia.
 
 **Out:** 4.5–4.7, raids, the shared Flood event, parties and co-op bosses (M4, `docs/BUILD-PLAN-M4.md`), tier 4 gear and Noric
-steel, Fasti, tabellae, commissions, saltpans and eels as training (spec bands 25+), the W13 city look, everything from M5.
+steel, Fasti, tabellae, commissions, saltpans and eels as training (spec bands 25+), everything from M5.
 
 ## Story order
 
@@ -94,11 +96,15 @@ not affordable on a phone, so the order of work is: shrink the city, park it, th
 | **W5 quests** | `quests/bread-and-water.js`, `bread-view.js`, the 4.1 roll game, carries, props | Builder A | W2–W4 | Linter; each quest played through the UI |
 | **W6 fights and films** | Six fights in `arena.js`, five cutscenes | Builder B · `arena.js` tables, `cutscene-set.js` | W2, W5 | `arena-sim` win rates in line with M2 |
 | **W7 numbers and saves** | `s.region`, unlocks `barge` and `ostia`, model re-run | Builder C · `save-v3.js`, `game.js`, `tools/progression-sim.js` | W5 | Fixture saves from v2, M1 and M2 load; a region save opens in the live build |
+| **W10a city look: layout** | Sparse instanced Latin graffiti and dipinti; denser, more varied streets (heights, setbacks, lean-tos, awnings, alleys, *maeniana*); carved Roman-capital signs | Builder B, own branch · `city-look.js`, `signs.js`, hooks in `art.js`, `streetplan.js` | W0 (memory) | 60 fps target at iPhone size; quest spots, routes and collisions unchanged (tests); city arrays still ≤ 450 MB; before and after shots |
+| **W10b city look: models** | Tiled pitched roofs (*tegulae*, *imbrices*, eaves, brackets) in place of the stepped supports; more building types (domus, insula, taberna rows, workshops, horrea, baths, popinae); the same kit in Ostia (so it feeds W2) | **Waits for Cameron's pick** in the Opus 5.6 / Astra bake-off, as do W2's landmark models | The pick, W10a | As W10a |
 | **W8 playtests** | `m3-series` at both sizes, old saves, `m3-switch`, perf, the sweep | PM | W5–W7 | Green |
 | **W9 reviews** | History (Astra) and a fresh blind reviewer | Not the makers | W8 | Top issues fixed and re-tested |
 
 **Drops** (each waits for the coordinator's go before deploy): 1 blind-test fixes · 2 Ostia walkable by barge · 3 quests 4.1–4.2 ·
-4 quests 4.3–4.4 (M3 complete). Then M4.
+4 quests 4.3–4.4 · 5 the city look in Rome and Ostia (M3 complete; may ship earlier if it is ready). Then M4.
+
+What waits for the bake-off: W2's landmark models and W10b only. Everything else goes on without it.
 
 Ostia is only reachable in a shipped build once drop 2's art is in; until then the spike sits behind `?dev=1`.
 
@@ -121,5 +127,6 @@ Ostia is only reachable in a shipped build once drop 2's art is in; until then t
 | iPhone kills the tab on a switch | City diet and parking first; Cameron's ten-trip check at drop 2; fallback: a reload straight into the region from the save (the save format already allows it) |
 | City code that assumes Lucius is in Rome (map, pins, street events, shrines) | One question, `regionOf(p)`; W3 owns every caller; the series test walks each quest from both sides |
 | Something parked is removed or updated while he is away | `scene.remove` also clears it from the parked list; tested |
+| The city look adds geometry to a city that is already heavy | Diet first; new detail is instanced or shares batches; the 450 MB and frame budgets are tests |
 | Quest text volume | 4.1–4.2 ship first |
 | Shared files `main.js`, `view.js` | One owner each per phase; others send hooks |
