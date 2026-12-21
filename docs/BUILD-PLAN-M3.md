@@ -121,12 +121,12 @@ Because Ostia is still almost empty, its load time and size must be measured aga
 | **W8 playtests** | `m3-series` at both sizes, old saves, `m3-switch`, perf, the sweep | PM | W5–W7 | Green |
 | **W9 reviews** | History (Astra) and a fresh blind reviewer | Not the makers | W8 | Top issues fixed and re-tested |
 
-**Drops** (each waits for the coordinator's go before deploy): 1 blind-test fixes · 2 Ostia walkable by barge · 3 quests 4.1–4.2 ·
-4 quests 4.3–4.4 · 5 the city look in Rome and Ostia (M3 complete; may ship earlier if it is ready). Then M4.
+**Drops** (each waits for the coordinator's go before deploy): 1 blind-test fixes · 2 graphics fixes (W1b) · 3 Ostia walkable by barge ·
+4 quests 4.1–4.2 · 5 quests 4.3–4.4 · 6 the rest of the city look in Rome and Ostia (M3 complete; may ship earlier if it is ready). Then M4.
 
 What waits for the bake-off: W2's landmark models and W10b only. Everything else goes on without it.
 
-Ostia is only reachable in a shipped build once drop 2's art is in; until then the spike sits behind `?dev=1`.
+Ostia is only reachable in a shipped build once drop 3's art is in; until then the spike sits behind `?dev=1`.
 
 ## Tests
 - Unit: `tests/regions.test.js` (grid, routes, no road into nothing, city results unchanged), `tests/pack.test.js`, quest linter, text tests.
@@ -145,12 +145,31 @@ Ostia is only reachable in a shipped build once drop 2's art is in; until then t
 
 | Risk | Mitigation |
 |---|---|
-| iPhone kills the tab on a switch | City diet and parking first; Cameron's ten-trip check at drop 2; fallback: a reload straight into the region from the save (the save format already allows it) |
+| iPhone kills the tab on a switch | City diet and parking first; Cameron's ten-trip check at drop 3; fallback: a reload straight into the region from the save (the save format already allows it) |
 | City code that assumes Lucius is in Rome (map, pins, street events, shrines) | One question, `regionOf(p)`; W3 owns every caller; the series test walks each quest from both sides |
 | Something parked is removed or updated while he is away | `scene.remove` also clears it from the parked list; tested |
 | The city look adds geometry to a city that is already heavy | Diet first; new detail is instanced or shares batches; the 450 MB and frame budgets are tests |
 | Quest text volume | 4.1–4.2 ship first |
 | Shared files `main.js`, `view.js` | One owner each per phase; others send hooks |
+
+## W1b: the graphics fixes (second drop, overnight 21-22 Dec)
+
+Cameron, 21 Dec 22:13: a second blind test nitpicks graphics and area design; fix what it finds overnight. Report (when ready):
+`~/tiro/research/rometerra-graphics-test-2026-12-21.md`. Comes straight after W1 and **ahead of new Ostia content**.
+
+- **Order:** every A item, then B, then C as time allows. Items that overlap W10a (graffiti, density, signs) are done once, here.
+  Large landmark redesigns still wait for the bake-off pick and are listed as such, not skipped silently.
+- **Base:** `m3-fixes` after W1 is merged and reviewed, plus the vertex diet (`pack.js`) from `m3`, so added detail has room.
+  The Ostia scene itself does not ship with this drop.
+- **Record:** `docs/GRAPHICS-FIXES.md`, one row per item: fixed / not fixed / disagreed, the reason, commit, before and after shot.
+- **Shots:** before and after from the same camera position, hour and viewport (`tests/roads-shots.js` pattern, `__cam`), in
+  `~/tiro/assets/rome-game/m3/graphics/{before,after}/`. The before set is taken from the live build before any change.
+- **Phones must not get worse:** at the `m1-perf` spots and the tour's 12 stops, draw calls, triangles, frame JS time, city arrays and
+  GPU buffers are each no higher than the live build's.
+- **Also in scope,** noticed by the first blind test: jagged gaps where roads meet, black hatching along kerbs, the untextured cube in
+  the Forum.
+- Builders split by area of code (roads and ground; buildings and signs; people, props and light), at most three; a reviewer who made
+  none of it compares every pair of shots.
 
 ## W1 in detail: the blind-test fixes (first drop)
 
