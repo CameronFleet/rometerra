@@ -756,7 +756,7 @@ function guidance() {
         ),
       ) + 37
     let bottom = innerHeight - 40
-    for (const sel of ['#trail', '#repeat', '#progress', '#notice', '#bathActions']) {
+    for (const sel of ['#trail', '#counter', '#repeat', '#progress', '#notice', '#bathActions']) {
       const el = $(sel)
       if (!el || (sel === '#notice' && Number(getComputedStyle(el).opacity) === 0)) continue
       const rect = el.getBoundingClientRect()

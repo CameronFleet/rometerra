@@ -206,6 +206,8 @@ const sections = {
       await g.page.waitForSelector('#counter:not([hidden])')
       hits = await g.hits('#fasti', controls)
       check(!hits.length, size + ': at a shop the date covers ' + hits.join(', '))
+      hits = await g.hits('#counter', ['#bearing'])
+      check(!hits.length, size + ': the arrow covers the job button')
       await g.shot('2-job-button')
       await g.close()
     }
