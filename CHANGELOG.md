@@ -1,3 +1,14 @@
+# Via Sacra · 21 December 2026
+
+## A fight you take part in (after the blind test)
+
+- **Street rivals wind up too.** Every rival fought on your own (and the First Day's cutpurse, online as well) now paints a blow on the ground before it lands, like the quest foes and Cacus. Tap clear of the red to walk out of it.
+- **Walking out pays.** He is off balance for about 2.4 seconds, gold over his head and a gold ring closing at his feet: every blow lands and hits half as hard again. Lucius goes back to him by himself. Standing in one costs a share of his health: about a seventh in the First Day, a fifth in Seven Copies, a third from The Open Door.
+- **Fewer empty rounds:** Lucius never misses three times running.
+- **A new fight in Seven Copies:** after the posting, the man who has been tearing the copies down. Try again, a steadier try after two losses, or Later. Saves already past the posting keep their place.
+- The quest foes are retuned to match. Health and Eat stay on screen while Lucius steps out, street cards wait until the fight is over, and on a phone the notice moves up out of the red.
+- Unchanged: rivals' XP and purses (the First Day's cutpurse now has a level 2 rival's full health, so pays 16 XP, not 8), Cacus, and rivals shared online.
+
 # Via Sacra · 20 December 2026
 
 ## Roads that go somewhere (round 3, after Cameron's 09:18 playtest)
