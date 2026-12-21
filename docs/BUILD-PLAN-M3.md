@@ -1,0 +1,125 @@
+# Build plan · Milestone M3 (Ostia, and Bread and Water 4.1–4.4)
+
+Spec: `~/tiro/research/rometerra-design-v1.md` §4.3–4.4 (Ostia, the barge), §6.7 (4.1–4.4), §7–8, §13.4–13.6, §14 row M3.
+Approved by Cameron 21 Dec 2026, 21:35 ("Lets go do M3"), widened at 21:36 to M3, then M4, plus the blind-test fixes.
+Built on `main` f629f9c (live 2961531). Work happens on branch `m3` (`~/rome-game-m3`). Same process as M2: the PM
+plans and merges, builders own files on their own branches (at most three at a time), Astra makes models and checks
+history, the maker never reviews their own work, old saves keep working.
+
+**The question M3 answers (spec §14):** what do memory and load time do when switching city ↔ region on an iPhone?
+
+## Scope
+
+**In**
+- **Ostia**, the first region outside the walls: its own scene contents, loaded on the first trip, disposed on leaving.
+- **The barge**: from the Salt quay (Rome) to Ostia's river quay and back. First ride is a short film, later rides a card.
+- *Bread and Water* **4.1 The Long Queue, 4.2 Down to Ostia, 4.3 Ships That Never Sailed, 4.4 When the Tiber Rises**
+  (the offline quest version of the flood only), with fights, cutscenes, rewards and the Ostia bill of lading.
+- In Ostia: a bank, a market with imported metal (existing `IMPORTS`), a few residents, one hostile stretch.
+- **City memory diet** (found while measuring; see Architecture).
+- **Blind-test fixes** as their own early package, which can ship before Ostia.
+
+**Out:** 4.5–4.7, raids, the shared Flood event, parties and co-op bosses (M4, `docs/BUILD-PLAN-M4.md`), tier 4 gear and Noric
+steel, Fasti, tabellae, commissions, saltpans and eels as training (spec bands 25+), the W13 city look, everything from M5.
+
+## Story order
+
+| # | Quest | Tier | Story date | Needs (model, `docs/progression/quests.csv`) | Awards |
+|---|---|---|---|---|---|
+| 4.1 | The Long Queue | Tiro | 25 Jan | The grain story, *Uncle on the Roll* | Scribing 300, Oratory 200 · 20 d |
+| 4.2 | Down to Ostia | Miles | 10 Feb | 4.1, Harvest 10 | Harvest 800, Streetwise 600, Athletics 400 · 60 d · barge, Ostia |
+| 4.3 | Ships That Never Sailed | Optio | late Mar | 4.2, Streetwise 20, Athletics 15 | Streetwise 2,500, Athletics 1,500, Scribing 1,000, introduction · 150 d · Knot paper |
+| 4.4 | When the Tiber Rises | Optio | 15 Apr | 4.3, Harvest 15 | Harvest 2,000, Athletics 1,500, Medicine 1,000 · 150 d |
+
+A save already past a date plays it as a *recollection* (the existing rule): dimmed page, the calendar never goes back.
+
+### What changes from the spec, and why (Cameron's rules of 19–20 Dec)
+
+| Spec | M3 | Why |
+|---|---|---|
+| 4.1 compares the roll with the funeral register | Kept, as the quest's **one** puzzle, with the guidance layer from its first tap. Then two "dead" men in the queue object: a **street fight** in the open-world combat. Ends on a cutscene ("Three of them came to complain in person") | One puzzle a quest; more combat |
+| 4.2 weights puzzle with the modius | **Cut.** Replaced by a **sack carry** from ship to warehouse (Athletics and Harvest) where one short sack is found by picking it up, a **cutscene** at the scales, and a **fight** with the warehouse's hired men | He asked for fewer puzzles and more use of skills |
+| 4.2 three-minute barge ride | A film of about 40 s, skippable at any time; later rides a card of a few seconds that hides the load | Three minutes of waiting on a phone is dead time |
+| 4.3 stealth-sailing with tides and lantern patrols | **Cut.** A night walk down the beach (`light: 'night'`), lantern men who are **telegraphed foes you may fight or go round** (walk outside the drawn lantern circle; being seen starts the fight, never a fail), then the master of the ship as the quest's main fight, a cutscene of the three ships unloading, and the chest | Stealth with instant failure and timing is the kind of thing he has asked us to remove |
+| 4.4 group flood | Offline only: sandbag the Velabrum (Harvest), carry two people out (Athletics), bind a wound (Medicine), a **fight** with looters at the drain's outfall, a cutscene of sacks going *into* the drain | The shared event is M6 |
+
+Nothing is to a beat. Every fight is an `arena.js` fight (tap to attack, rolled blows, telegraphs of at least 1.8 s that you walk
+out of; Try again, steadier after two losses, Later). Every quest has a cutscene, a clear next step in the quest log and a pin.
+
+## Scene architecture
+
+Measured first (WebKit, 393×659 @2x, Forum side of the Salt quay, main f629f9c): the city holds **749 MB of vertex arrays in
+JavaScript** (218 position, 218 normal, 212 colour, 86 tree crowns), on top of 134 MB uploaded to the GPU at the first spot, which
+**only ever grows** as Lucius sees more of the city. The page process sits at 1.2–1.5 GB. A second scene on top of that is
+not affordable on a phone, so the order of work is: shrink the city, park it, then add the region.
+
+1. **One renderer, one scene root, swapped contents.** `view.js` keeps its camera, Lucius, markers, dropped items, quest-fight group
+   and cutscene camera. Everything that belongs to a place is swapped. So quest fights, cutscenes, talk, joystick and
+   camera work in Ostia with no second copy of the code. Things that travel are marked (`userData.travels`).
+2. **Parking the city.** On leaving, the city's objects are detached and every geometry, texture, instance buffer and the shadow map
+   is **disposed on the GPU**. The JavaScript arrays stay, so coming back needs no rebuild: three.js uploads again only
+   what is in view. Compiled shaders are kept (small, slow to rebuild).
+3. **Regions are built on demand and thrown away.** `import()` on the first trip; `build()` returns contents; `dispose()` frees
+   geometry, materials and textures that the city does not share. Nothing of a region survives leaving it except its small walk grid.
+4. **Region coordinates.** A region has its own rectangle outside the city's in the same metres (Ostia: x 2050–2650, z −300–300), so
+   `p`, `walkable`, `route`, `nearest`, `elevation` and the fights need no "which world" argument. Everything stays under 3,276 m
+   because the server sends positions as int16 tenths of a metre. M4's boss lair uses the same mechanism (x 2800–3100).
+5. **Saves.** In a region `s.x, s.z` stay at the city quay he left from, and the optional key `s.region = { id, x, z }` says where he
+   really is. An older build, or a region that fails to load, opens the save at the quay: nothing can be lost or rejected.
+6. **Multiplayer.** In a region the link stays up but no position is sent (as in the drill), because the live server clamps
+   positions to the city. Shared presence outside the walls comes with M4's server.
+7. **Vertex diet** (`pack.js`): normals and colours of static meshes go from 12 bytes to 4 each, tree crowns from 16 to 8. No visible
+   change is allowed (screenshot comparison).
+
+### Budgets (tested by `npm run m3-switch`)
+
+| | Budget |
+|---|---|
+| City vertex arrays | ≤ 450 MB (was 749) |
+| GPU while in Ostia | ≤ 60 MB of buffers, city buffers 0 |
+| Ostia | < 150k triangles, < 120 draw calls (spec §13.4) |
+| 24 round trips | live GL buffers, textures, programs and three.js geometries level from the 2nd trip to the 24th; page memory no steady climb |
+| Switch time (Mac WebKit) | ≤ 1 s each way after the first trip; a card covers it |
+| Real iPhone | Cameron's check: ten trips with no reload |
+
+## Work packages
+
+| WP | What | Owner and files | Depends on | Acceptance |
+|---|---|---|---|---|
+| **W0 spike** | `regions.js`, `pack.js`, city parking, a bare Ostia, the meter and the 24-trip test | PM · `regions.js`, `pack.js`, `ostia.js`, `ostia-view.js`, `view.js`, `world.js`, `landscape.js`, `tests/m3-*` | — | Budgets above |
+| **W1 blind-test fixes** | Serious bugs from `~/tiro/research/rometerra-blind-test-2026-12-21.md` | Builder A, branch `m3-fixes` off `main`; no `view.js` | The report | Each bug has a failing test first; ships alone |
+| **W2 Ostia's art** | River quay, walls and gate, decumanus, warehouses, four small temples, the grain office, ships, beach, cove; crowd | Astra, then builder B · `ostia-view.js`, `ostia.js` | W0 | Budgets; nobody floats, nothing clips; every road leads somewhere; before and after shots |
+| **W3 getting about** | Barge film and card, Ostia's minimap and map page, guidance across regions ("Go" from Rome leads to the barge), bank, imports, district names, audio | Builder C · `barge.js`, `barge-view.js`, `map.js`, `main.js` hooks | W0 | Every quest pin reachable from either side |
+| **W4 writing** | `quests/text-bread.js`: all text, papers, facts, in the house voice | Builder A | — | Text tests (banned list, lengths, facts sourced); Astra history check |
+| **W5 quests** | `quests/bread-and-water.js`, `bread-view.js`, the 4.1 roll game, carries, props | Builder A | W2–W4 | Linter; each quest played through the UI |
+| **W6 fights and films** | Six fights in `arena.js`, five cutscenes | Builder B · `arena.js` tables, `cutscene-set.js` | W2, W5 | `arena-sim` win rates in line with M2 |
+| **W7 numbers and saves** | `s.region`, unlocks `barge` and `ostia`, model re-run | Builder C · `save-v3.js`, `game.js`, `tools/progression-sim.js` | W5 | Fixture saves from v2, M1 and M2 load; a region save opens in the live build |
+| **W8 playtests** | `m3-series` at both sizes, old saves, `m3-switch`, perf, the sweep | PM | W5–W7 | Green |
+| **W9 reviews** | History (Astra) and a fresh blind reviewer | Not the makers | W8 | Top issues fixed and re-tested |
+
+**Drops** (each waits for the coordinator's go before deploy): 1 blind-test fixes · 2 Ostia walkable by barge · 3 quests 4.1–4.2 ·
+4 quests 4.3–4.4 (M3 complete). Then M4.
+
+Ostia is only reachable in a shipped build once drop 2's art is in; until then the spike sits behind `?dev=1`.
+
+## Tests
+- Unit: `tests/regions.test.js` (grid, routes, no road into nothing, city results unchanged), `tests/pack.test.js`, quest linter, text tests.
+- WebKit: `npm run m3-switch` (24 trips, leaks, time), `m3-series`, old saves, the existing sweep.
+- Headless WebKit on a Mac is **not** an iPhone. It shows leaks and relative size, not iOS's kill limit, thermals or phone load times.
+
+## History notes (for the check)
+- Ostia in 49 BC is a walled river-mouth town with quays on the Tiber: **no** Claudian harbour, lighthouse, or brick apartment blocks (all
+  imperial). Its new walls were finished about 58 BC. Seagoing ships anchored off the bar and unloaded into barges.
+- Caesar sent Valerius to Sardinia and Curio to Sicily after Pompey sailed from Brundisium (17 Mar), so 4.3 cannot be before late March;
+  the model's 20 Mar moves to about the 28th.
+- The flood of April 49 BC is invented [I]; the great flood on record is 54 BC [H].
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| iPhone kills the tab on a switch | City diet and parking first; Cameron's ten-trip check at drop 2; fallback: a reload straight into the region from the save (the save format already allows it) |
+| City code that assumes Lucius is in Rome (map, pins, street events, shrines) | One question, `regionOf(p)`; W3 owns every caller; the series test walks each quest from both sides |
+| Something parked is removed or updated while he is away | `scene.remove` also clears it from the parked list; tested |
+| Quest text volume | 4.1–4.2 ship first |
+| Shared files `main.js`, `view.js` | One owner each per phase; others send hooks |
