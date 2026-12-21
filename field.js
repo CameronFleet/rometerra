@@ -2,10 +2,12 @@ import { splat } from './impact.js'
 import { deskQuery } from './desktop.js'
 import { consume, level } from './game.js'
 import { turf, zones, distance } from './world.js'
-import { strike, swing, inReach, fighter, interval, gangs, approach, hitSkill } from './brawl.js'
+import { strike, swing, inReach, fighter, gangs, approach, hitSkill } from './brawl.js'
 import { drop, collect, equipment, lootNames } from './kit.js'
 import { dent } from './ladders.js' // M2: dents
-import { foeId, keyOf, statsOf, seeded, KINDS } from './foes.js'
+import { foeId, keyOf, statsOf, seeded, hostile, inShape, KINDS } from './foes.js'
+import { streetFight, createQuestFight, questTick, questSend, safeBack, stepOut, isOpen } from './arena.js' // F3: one set of rules for local fights
+import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
 import { watch as watchVow, vows } from './vows.js' // M2: vows in local rival fights
 import { TUNE } from './tuning.js'
 
@@ -20,18 +22,26 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   })
   const hero = labels.at(-1)
   let battle = null
+  // F3 (21 Dec): a local rival is fought on the quest fights' rules (arena.js streetFight): the same tap to attack
+  // and 600 ms rounds, plus a wind-up to walk out of and the opening that follows. `street` lives from the first
+  // blow until one of them falls or Lucius walks off; `battle` is null while he steps out, as against Cacus.
+  let street = null // { e, q, b (its battle), idle, x, z }
+  let held = null // a quest fight's battle while Lucius steps out of a telegraph (arena-view.js)
+  const marks = view.scene ? fightMarks(view.scene) : null
+  // Online the server owns every rival (below), except the First Day's lesson: that one man is always Lucius's own.
+  const lesson = (e) => s.intro === 3 && e.level <= 2 && !hostile(e)
+  const local = (e) => !online() || lesson(e)
   // M2: the local fight's vow watcher (protection, obligations, lapse). Online rivals are the server's.
   let vw = null
   const secs = () => performance.now() / 1000
   function vowSync() {
-    const local = battle && !battle.shared ? battle : null
-    if (vw && vw.battle !== local) {
+    if (vw && vw.battle !== street) {
       // Gone without a win or a fall: he broke away, out of the fighting ring.
       vw.event({ type: 'retreat', t: secs() })
       vw.end(false)
       vw = null
     }
-    if (local && !vw) {
+    if (street && !vw) {
       vw = watchVow(s, {
         now: secs(),
         ring: TUNE.vows.ring.field,
@@ -39,7 +49,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
         weapon: s.kit.weapon,
         onBreak: (id) => (notify(vows[id].name + ' broken · the protection lapses', 3000), save()),
       })
-      vw.battle = local
+      vw.battle = street
     }
     if (vw) {
       const t = secs()
@@ -83,6 +93,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     if (battle?.shared) battle = null
   }
   function sharedBattle(e) {
+    endStreet()
     const you = fighter(s)
     const st = shared.get(e.key)
     battle = {
@@ -105,7 +116,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     })
     net.on('online', () => {
       // A local fight in progress belongs to the offline world: end it before the shared rivals arrive.
-      if (battle && !battle.shared) battle = null
+      if (street && !lesson(street.e)) endStreet()
+      if (battle && !battle.shared && !street) battle = null
       sentStats = ''
       statsAt = 0
       tellStats()
@@ -123,6 +135,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           e = turf[k]
         if (!e) continue // a boss or other spawned foe: boss.js draws those
         shared.set(k, { hp, max, target, flags })
+        if (street?.e === e) continue // the lesson's man is ours until it is over
         e.x = x
         e.z = z
         e.hostile = !!(flags & 1)
@@ -236,7 +249,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     })
   }
   function engage(e) {
-    if (battle?.e === e || e.calm) return // M1 hook: not during the First Day's first lessons
+    if ((battle?.e === e && (battle.shared || battle === street?.b)) || e.calm) return // M1 hook: not during the First Day's first lessons
     const destination = approach(p, e, view.yaw, loot(e), fighter(s).reach)?.point
     if (!destination) return
     travel({
@@ -253,7 +266,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           }
           return
         }
-        if (online()) {
+        if (!local(e)) {
           if (e.down) return notify('Already down · it will be back soon')
           s.meal = 0
           sharedBattle(e)
@@ -262,82 +275,120 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           notify(matchMedia(deskQuery).matches ? 'Click away or press W A S D to break away' : 'Tap the street to break away', 1500)
           return
         }
-        const you = fighter(s)
-        s.meal = 0
-        save()
-        hud()
-        const gap = Math.max(0, e.level - level(s.xp.Brawling) - 1)
-        const training = s.intro === 3 && e.level <= 2
-        const max = training ? 4 : 4 + 2 * e.level + gap * 3
-        battle = {
-          e,
-          you,
-          hp: you.max,
-          foe: {
-            max,
-            hp: max,
-            accuracy: 8 + e.level + gap * 4,
-            defence: 5 + e.level + gap * 2,
-            hit: training ? 1 : 2 + Math.floor(e.level / 2) + gap * 2,
-          },
-          clock: 0,
-          tick: 0,
-        }
-        notify(matchMedia(deskQuery).matches ? 'Click away or press W A S D to break away' : 'Tap the street to break away', 1500)
+        beginStreet(e)
       },
     })
+  }
+  function beginStreet(e) {
+    if (street?.e === e) return resume()
+    endStreet()
+    const you = fighter(s)
+    s.meal = 0
+    save()
+    hud()
+    const q = createQuestFight(streetFight(e, level(s.xp.Brawling), lesson(e)), {
+      hero: you,
+      centre: e,
+      spots: [e],
+      strike(a, d, random, mine) {
+        const r = {}
+        const w = vw?.battle === street ? vw : null // M2: the vow's accuracy, protection and obligations
+        if (!mine) w?.foeStrike(secs())
+        const hero = mine && fighter(s)
+        if (hero && w) hero.accuracy = Math.round(hero.accuracy * w.mods().accuracy)
+        const dmg = mine ? swing(s, hero, { defence: d.def }, random, r) : strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def, block: d.block }, random, r)
+        return { dmg, kind: r.kind || 'miss' }
+      },
+      scale: (dmg) => (vw?.battle === street ? vw.hurt(dmg, 'close') : dmg),
+    })
+    street = { e, q, b: { e, you, hp: you.max, foe: q.foes[0] }, idle: 0, x: p.x, z: p.z }
+    resume()
+    notify(matchMedia(deskQuery).matches ? 'Click or walk clear of the red · walk off to break away' : 'Tap clear of the red · walk off to break away', 3000)
+  }
+  function resume() {
+    battle = street.b
+    questSend(street.q, { t: 'fight', k: street.q.foes[0].id, s: statsOf(fighter(s)) })
+  }
+  function endStreet() {
+    if (!street) return
+    const { e, b } = street
+    marks?.drop(e.key)
+    if (battle === b) battle = null
+    street = null
+    const st = shared.get(e.key)
+    if (st) (e.hostile = !!(st.flags & 1)), (e.down = !!(st.flags & 2))
   }
   function update(dt) {
     if (net) tellStats()
     vowSync()
-    if (!battle || battle.shared) return
-    const b = battle
-    b.clock += dt
-    if (b.clock < interval) return
-    b.clock -= interval
-    b.tick++
-    if ((b.tick - 1) % b.you.speed === 0) blow(b, true)
-    if (battle && b.tick % 3 === 0) blow(b, false)
+    if (!street) return
+    const f = street
+    f.idle = Math.hypot(p.x - f.x, p.z - f.z) < 0.01 && idle?.() !== false ? f.idle + dt : 0
+    f.x = p.x
+    f.z = p.z
+    for (const ev of questTick(f.q, dt * 1000, p)) if (street === f) happen(f, ev)
+    if (street !== f) return
+    marks?.frame(f.q, () => f.e.key)
+    // Stepping away isn't giving up (as with Cacus): standing still again, he goes back to his man.
+    const reach = fighter(s).reach
+    if (!battle && f.idle > 0.3 && safeBack(f.q, p, f.e, reach)) inReach(p, f.e, reach) ? resume() : engage(f.e)
   }
-  function blow(b, attack) {
-    const target = attack ? b.foe : b
-    const roll = {}
-    const w = vw?.battle === b ? vw : null // M2: the vow's accuracy, protection and obligations
-    const hero = fighter(s)
-    if (w) hero.accuracy = Math.round(hero.accuracy * w.mods().accuracy)
-    if (w && !attack) w.foeStrike(secs())
-    let dmg = Math.min(target.hp, attack ? swing(s, hero, b.foe, Math.random, roll) : strike(b.foe, b.you, Math.random, roll))
-    if (w && !attack) dmg = Math.min(target.hp, w.hurt(dmg, 'close'))
-    if (w && attack) w.heroStrike(secs(), { missile: !!equipment[s.kit.weapon]?.missile, landed: dmg > 0 })
-    target.hp -= dmg
-    const delay = view.punch(b.e.key, attack, dmg, !target.hp)
-    const tag = splat(layer, attack ? b.e.key : -1, dmg, roll.kind, delay)
-    tag.victim = attack ? b.e : p
-    tag.other = attack ? p : b.e
-    setTimeout(() => sound(dmg ? 'hit' : 'miss'), delay)
-    if (attack) s.xp[hitSkill(s)] += dmg * 2
-    if (!b.foe.hp) {
+  function happen(f, ev) {
+    const { e, q, b } = f
+    const w = vw?.battle === f ? vw : null
+    const blow = (mine, dmg, kind) => {
+      const delay = view.punch(e.key, mine, dmg, mine && !b.foe.hp)
+      const tag = splat(layer, mine ? e.key : -1, dmg, kind, delay)
+      tag.victim = mine ? e : p
+      tag.other = mine ? p : e
+      setTimeout(() => sound(dmg ? 'hit' : 'miss'), delay)
+      return delay
+    }
+    if (ev.type === 'tele') {
+      marks?.cast(e.key, ev.tele)
+      sound([130, 98, 65])
+    } else if (ev.type === 'boom') {
+      marks?.boom(e.key)
+      if (ev.hit) {
+        w?.foeStrike(secs())
+        blow(false, ev.dmg, 'hit')
+        shake()
+      } else view.punch(e.key, false, 0)
+    } else if (ev.type === 'open') {
+      marks?.open(e.key)
+      tellOpening(notify)
+    } else if (ev.type === 'hp') b.hp = ev.hp
+    else if (ev.type === 'fx' && ev.from >= 0) blow(false, ev.dmg, ev.kind)
+    else if (ev.type === 'fx') {
+      w?.heroStrike(secs(), { missile: !!equipment[s.kit.weapon]?.missile, landed: ev.dmg > 0 })
+      f.delay = blow(true, ev.dmg, ev.kind)
+      s.xp[hitSkill(s)] += ev.dmg * 2
+      save()
+      hud()
+    } else if (ev.type === 'won') {
       if (w) (w.end(true), (vw = null))
-      drop(s.kit, b.e)
-      if (b.e.level <= 2) won()
+      drop(s.kit, e)
+      endStreet()
+      if (e.level <= 2) won()
       // Commit the drop immediately for save safety, but reveal it when
       // the strike lands. A cast bullet can still be in flight at this point.
-      const purse = loot(b.e)
-      impacts.set(b.e, purse)
+      const purse = loot(e)
+      impacts.set(e, purse)
       setTimeout(() => {
-        if (impacts.get(b.e) !== purse) return
-        impacts.delete(b.e)
-        if (loot(b.e) === purse) notify('+' + 2 * b.foe.max + ' Brawling XP · Tap the purse')
-      }, delay)
-      battle = null
-    } else if (!b.hp) {
+        if (impacts.get(e) !== purse) return
+        impacts.delete(e)
+        if (loot(e) === purse) notify('+' + 2 * b.foe.max + ' Brawling XP · Tap the purse')
+      }, f.delay || 0)
+      save()
+      hud()
+    } else if (ev.type === 'lost') {
+      endStreet()
+      if (q.fled) return notify('You broke away', 1500)
       if (w) (w.end(false), (vw = null))
       const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
-      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
-      battle = null
-      travel({ x: zones[Math.floor(b.e.key / 2)].x, z: zones[Math.floor(b.e.key / 2)].z + 8 })
-    }
-    if (attack) {
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Walk out of the red next time, or train and change equipment'), 3500)
+      const z = zones[Math.floor(e.key / 2)]
+      travel({ x: z.x, z: z.z + 8 })
       save()
       hud()
     }
@@ -365,11 +416,13 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     const compact = view.overhead && !battle
     const collecting = !battle && s.ground.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 5)
     // Online, a rival can hurt you while you walk: show your health until it has healed.
-    const sore = !battle && online() && health && health.hp < health.max && now - hurtAt < 9000
-    hero.hidden = !battle && !sore
-    if (battle || sore) {
+    const sore = !fighting() && online() && health && health.hp < health.max && now - hurtAt < 9000
+    const mine = fighting()
+    document.body.classList.toggle('fighting', !!(street || held))
+    hero.hidden = !mine && !sore
+    if (mine || sore) {
       const [x, y] = view.screen(p, s.kit.weapon === 'sling' ? 3.88 : s.kit.weapon === 'pilum' ? 3.52 : 2.7)
-      const h = battle || { hp: health.hp, you: { max: health.max } }
+      const h = mine || { hp: health.hp, you: { max: health.max } }
       place(hero, x, y, h.hp + ' HP', h.hp / h.you.max, 'mark self')
       occupied.push([x, y])
     }
@@ -409,7 +462,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       for (const [u, v] of occupied) if (Math.abs(u - x) < 119 && Math.abs(v - y) < 46) y = v - 48
       occupied.push([x, y])
       const st = online() ? shared.get(e.key) : null
-      const foe = battle?.e === e ? battle.foe : st && st.hp < st.max ? st : null
+      const own = street?.e === e ? street : null
+      const foe = own ? own.b.foe : battle?.e === e ? battle.foe : st && st.hp < st.max ? st : null
       if (d) {
         const gear = equipment[d.item]
         place(
@@ -427,17 +481,13 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           null,
           'mark purse ' + d.rarity,
         )
-      } else
-        place(
-          el,
-          x,
-          y,
-          e.role + ' · Lv ' + e.level,
-          foe ? foe.hp / foe.max : 1,
-          'mark ' + (e.side ? 'blue' : 'red') + (online() && e.hostile ? ' hostile' : ''),
-        )
+      } else {
+        const say = own ? foeLabel(own.q, own.b.foe, p) : { text: e.role + ' · Lv ' + e.level, cls: online() && e.hostile ? ' hostile' : '' }
+        place(el, x, y, say.text, foe ? foe.hp / foe.max : 1, 'mark ' + (e.side ? 'blue' : 'red') + say.cls)
+      }
     }
   }
+  const fighting = () => battle || street?.b || held
   function pick(x, y, hold = false) {
     const matches = []
     for (const e of turf) {
@@ -494,6 +544,17 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     else return false
     return true
   }
+  // Tests (tests/combat-play.js) read the local fight here, as they read quest fights from window.__arena.
+  globalThis.__street = {
+    get state() {
+      if (!street) return null
+      const { q, b } = street
+      const f = q.foes[0],
+        t = f.tele
+      return { key: street.e.key, hp: b.hp, max: b.you.max, foe: f.hp, engaged: battle === b, open: isOpen(q, f), stats: { ...q.stats }, tele: t && { id: t.start, n: t.n, ms: t.ms, left: t.at - q.t, inside: inShape(t, p.x, p.z) } }
+    },
+    out: () => street?.q.foes[0].tele && stepOut(street.q.foes[0].tele, p, street.q.foes[0]),
+  }
   return {
     get wounds() {
       return online() && health && health.hp < health.max ? health : null
@@ -502,25 +563,29 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     startBoss(e, via = net) {
       if (battle?.e === e) return
       stop()
+      endStreet()
       const you = fighter(s)
       battle = { e, you, hp: (via === net && health?.hp) || you.max, foe: e, shared: true, via }
+      held = via.hold ? battle : null
       via.send({ t: 'fight', k: e.id, s: statsOf(you) })
     },
     // The offline Cacus reports your health and knock-downs here (online, the server's hp/down do it).
     bossHealth(m) {
-      if (!battle?.e?.boss) return
-      battle.hp = Number(m.hp) || 0
-      battle.you.max = Number(m.max) || 1
+      const b = battle?.e?.boss ? battle : held
+      if (!b) return
+      b.hp = Number(m.hp) || 0
+      b.you.max = Number(m.max) || 1
       hud()
     },
     bossDown() {
-      if (!battle?.e?.boss) return
-      battle = null
+      if (!battle?.e?.boss && !held) return
+      battle = held = null
       const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
       notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
     },
     endBoss(e) {
       if (battle?.e === e) battle = null
+      if (held?.e === e) held = null
     },
     // Cacus's blows and the quest fights' (arena-view.js); to: -1 marks a blow Lucius took.
     giantHit(e, other, dmg, kind, delay, to = e.id) {
@@ -532,12 +597,16 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       return battle
     },
     snack(k) {
-      if (battle?.shared && Date.now() - ateAt < 1800) return false
-      const before = battle?.hp
-      const said = consume(s, k, battle)
-      if (said && battle?.shared) {
+      const b = fighting()
+      if (b?.shared && Date.now() - ateAt < 1800) return false
+      const f = b && b === street?.b ? street : null
+      if (f && f.q.t - f.q.you.eatAt < 1800) return false
+      const before = b?.hp
+      const said = consume(s, k, b)
+      if (said && f) questSend(f.q, { t: 'eat', h: b.hp - before })
+      else if (said && b?.shared) {
         ateAt = Date.now()
-        ;(battle.via || net).send({ t: 'eat', h: battle.hp - before })
+        ;(b.via || net).send({ t: 'eat', h: b.hp - before })
       }
       return said
     },
@@ -564,6 +633,10 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     },
     get target() {
       return battle?.e
+    },
+    // The fight he is in, also while he steps out of a telegraph (target is null then).
+    get fighting() {
+      return fighting()
     },
   }
 }

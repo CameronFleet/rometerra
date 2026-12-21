@@ -1,7 +1,8 @@
 // Quest fights in the street on the game's own combat (arena.js): the foes stand in the real street, Lucius taps
 // one to attack exactly as he attacks any rival (field.js runs the fight through patrol.startBoss, as it runs the
 // offline Cacus: the same auto-attack, rolls, health bar, hitsplats and Eat), and he dodges their telegraphed
-// moves by tapping or clicking away, out of the red painted with Cacus's own telegraph (boss.js paintTele).
+// moves by tapping or clicking away, out of the red painted with Cacus's own telegraph (fight-marks.js). Walking
+// out of one leaves the man off balance for a moment: Lucius goes back by himself, and can't miss him.
 // One main.js stage:
 //   const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound }) // quest arena hook
 // then questArena.frame(dt) in the loop and questArena.pick(x, y) on a tap. Quest bosses call startArena(id, opts).
@@ -13,10 +14,10 @@ import { elevation } from './geography.js'
 import { walkable } from './world.js'
 import { fighter, strike, hitSkill } from './brawl.js'
 import { inShape } from './foes.js'
-import { paintTele, teleProgress, dropTele } from './boss.js'
-import { createQuestFight, questTick, questSend, standing, FIGHTS } from './arena.js'
+import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
+import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, FIGHTS } from './arena.js'
 
-const { min, max, hypot, sin, cos, PI } = Math
+const { min, max, abs, hypot, sin, cos, PI } = Math
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const dev = () => new URLSearchParams(globalThis.location?.search || '').get('dev') === '1'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
@@ -60,19 +61,18 @@ function makeStage() {
 #questFight .row button{flex:1;min-height:44px;border-radius:10px;border:1px solid #c9a15a;background:#3b2718;color:#fff8e8;font:inherit;font-size:15px}
 #questFight .row button.primary{background:#9a6a24;border-color:#f3d79a}
 #questFightWin{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 120px);z-index:45;font-size:12px;border-radius:8px;border:1px dashed #f3d79a;background:rgba(0,0,0,.6);color:#f3d79a;padding:4px 8px}
-body.questHit #world{animation:qfShake .2s}
-@keyframes qfShake{25%{translate:-4px 3px}50%{translate:3px -2px}75%{translate:-2px 1px}}
 `
   document.head.append(style)
   document.body.append(card, win)
   const group = new T.Group()
   view.scene.add(group)
+  const marks = fightMarks(group)
   const dummy = { g: new T.Object3D() }
-  let F = null // { id, def, opts, q, rigs, teles, labels, home, steady, link, last }
+  let F = null // { id, def, opts, q, rigs, labels, home, steady, link, last }
   const losses = {}
 
   // field.js speaks to the fight through this link, as to the offline Cacus.
-  const link = { local: true, send: (m) => F && questSend(F.q, m) }
+  const link = { local: true, hold: true, send: (m) => F && questSend(F.q, m) }
 
   function aim() {
     dummy.g.position.set(p.x, elevation(p.x, p.z), p.z)
@@ -94,12 +94,11 @@ body.questHit #world{animation:qfShake .2s}
   function clearScene() {
     if (!F) return
     for (const r of F.rigs) r && group.remove(r.g)
-    for (const g of F.teles.values()) dropTele(g)
+    marks.clear()
     for (const el of F.labels) el?.remove()
-    for (const f of F.q?.foes || []) if (patrol.target === f) patrol.endBoss(f)
+    for (const f of F.q?.foes || []) patrol.endBoss(f)
     F.rigs = []
     F.labels = []
-    F.teles = new Map()
   }
   function begin(steady = false) {
     clearScene()
@@ -126,7 +125,7 @@ body.questHit #world{animation:qfShake .2s}
   function start(id, opts = {}) {
     if (F) stop()
     const def = FIGHTS[id]
-    F = { id, def, opts, rigs: [], teles: new Map(), labels: [], home: null }
+    F = { id, def, opts, rigs: [], labels: [], home: null }
     C.halt?.()
     if (def.at) Object.assign(p, def.at)
     card.hidden = true
@@ -235,25 +234,20 @@ body.questHit #world{animation:qfShake .2s}
         F.labels[e.i] = el
         if (e.i >= q.def.foes.length) C.notify?.(f.name + ' joins in', 2200)
       } else if (e.type === 'tele') {
-        const holder = new T.Group()
-        holder.position.y = elevation(e.tele.x, e.tele.z) + 0.09
-        group.add(holder)
-        paintTele(holder, e.tele, { x: 0, z: 0 })
-        F.teles.set(e.i, holder)
+        marks.cast(e.i, e.tele)
         if (hypot(p.x - e.tele.x, p.z - e.tele.z) < 20) C.sound?.([130, 98, 65])
       } else if (e.type === 'boom') {
-        dropTele(F.teles.get(e.i))
-        F.teles.delete(e.i)
+        marks.boom(e.i)
         const f = q.foes[e.i]
         safe(() => pose(F.rigs[e.i], aim(), e.dmg, false))
         if (e.hit) {
           C.sound?.('hit')
           patrol.giantHit(p, f, e.dmg, 'hit', 0, -1)
-          if (!document.body.classList.contains('still')) {
-            document.body.classList.add('questHit')
-            setTimeout(() => document.body.classList.remove('questHit'), 220)
-          }
+          shake()
         }
+      } else if (e.type === 'open') {
+        marks.open(e.i)
+        tellOpening(C.notify)
       } else if (e.type === 'fx') {
         if (e.from === -1) {
           const f = q.foes[e.to]
@@ -271,24 +265,23 @@ body.questHit #world{animation:qfShake .2s}
           patrol.giantHit(p, f, e.dmg, e.kind, delay, -1)
           setTimeout(() => C.sound?.(e.dmg ? 'hit' : 'miss'), delay)
           // Struck while standing about: Lucius turns and fights back, as with any rival.
-          if (!patrol.target && F.idle > 0.4) engage(f)
+          if (!patrol.target && F.idle > 0.4 && safeBack(q, p, f, fighter(s).reach)) engage(f)
         }
       } else if (e.type === 'hp') patrol.bossHealth?.({ hp: e.hp, max: e.max })
       else if (e.type === 'down') {
         const r = F.rigs[e.i]
         if (r) r.dead = true
-        dropTele(F.teles.get(e.i))
-        F.teles.delete(e.i)
-        if (patrol.target === q.foes[e.i]) patrol.endBoss(q.foes[e.i])
+        marks.drop(e.i)
+        patrol.endBoss(q.foes[e.i])
         // On to the next man, as the street fights do.
         const next = standing(q)[0]
         if (next) setTimeout(() => F && engage(next), 600)
       } else if (e.type === 'phase') {
         if (e.say) C.notify?.(e.say, 3600)
       } else if (e.type === 'won' || e.type === 'lost') {
-        for (const g of F.teles.values()) dropTele(g)
-        F.teles.clear()
-        for (const f of q.foes) if (patrol.target === f) e.type === 'lost' ? patrol.bossDown?.() : patrol.endBoss(f)
+        marks.clear()
+        if (e.type === 'lost' && q.foes.some((f) => patrol.fighting?.e === f)) patrol.bossDown?.()
+        for (const f of q.foes) patrol.endBoss(f)
         const at = q
         setTimeout(() => F && F.q === at && result(e.type), 900)
       }
@@ -305,27 +298,29 @@ body.questHit #world{animation:qfShake .2s}
       handle(questTick(q, min(dt, 0.1) * 1000, p))
       // Stepping away isn't giving up (as with Cacus): standing still again, he goes back to his man.
       const tg = q.foes[q.you.fight]
-      if (F && tg?.hp > 0 && !patrol.target && F.idle > 0.3 && !q.foes.some((f) => f.tele)) engage(tg)
+      if (F && tg?.hp > 0 && !patrol.target && F.idle > 0.3 && safeBack(q, p, tg, fighter(s).reach)) engage(tg)
     }
     if (!F) return
     const time = performance.now() / 1000
+    marks.frame(q)
     for (const f of q.foes) {
       const r = F.rigs[f.i]
       if (!r) continue
       r.g.position.set(f.x, elevation(f.x, f.z), f.z)
       r.g.rotation.y = f.yaw
       safe(() => animate(r, time, dt, false, false, !!f.tele))
-      const g = F.teles.get(f.i)
-      if (g && f.tele) teleProgress(g.children[0], f.tele, min(1, (q.t - f.tele.start) / f.tele.ms))
       const el = F.labels[f.i]
       const [x, y, z] = view.screen(f, 2.72)
       el.hidden = !(f.hp > 0) || z < 0 || z > 1
       if (el.hidden) continue
-      el.style.transform = 'translate(' + Math.round(x - 59) + 'px,' + Math.round(y - 46) + 'px)'
-      const text = f.tele ? f.tele.n + (inShape(f.tele, p.x, p.z) ? ' · step out!' : '') : f.name + ' · Lv ' + f.level
+      // Clear of Lucius's own health label (field.js places it at the same height).
+      const [hx, hy] = view.screen(p, s.kit.weapon === 'sling' ? 3.88 : s.kit.weapon === 'pilum' ? 3.52 : 2.7)
+      const up = abs(x - hx) < 119 && abs(y - hy) < 46 ? hy - 48 : y
+      el.style.transform = 'translate(' + Math.round(x - 59) + 'px,' + Math.round(up - 46) + 'px)'
+      const { text, cls } = foeLabel(q, f, p)
       const span = el.firstChild
       if (span.textContent !== text) span.textContent = text
-      el.className = 'mark red' + (f.tele ? ' hostile' : '') + (patrol.target === f ? ' locked' : '')
+      el.className = 'mark red' + cls + (patrol.target === f ? ' locked' : '')
       el.querySelector('b').style.width = (100 * f.hp) / f.max + '%'
     }
   }
@@ -345,7 +340,7 @@ body.questHit #world{animation:qfShake .2s}
         max: q.you.max,
         target: q.you.fight,
         engaged: !!patrol.target,
-        foes: q.foes.map((f) => ({ i: f.i, name: f.name, hp: f.hp, max: f.max, x: f.x, z: f.z, tele: f.tele ? { n: f.tele.n, sh: f.tele.sh, x: f.tele.x, z: f.tele.z, r: f.tele.r, r2: f.tele.r2, w: f.tele.w, a: f.tele.a, left: f.tele.at - q.t, inside: inShape(f.tele, p.x, p.z) } : null })),
+        foes: q.foes.map((f) => ({ i: f.i, name: f.name, hp: f.hp, max: f.max, x: f.x, z: f.z, open: isOpen(q, f), tele: f.tele ? { n: f.tele.n, sh: f.tele.sh, x: f.tele.x, z: f.tele.z, r: f.tele.r, r2: f.tele.r2, w: f.tele.w, a: f.tele.a, left: f.tele.at - q.t, inside: inShape(f.tele, p.x, p.z) } : null })),
         stats: { ...q.stats },
         me: { x: p.x, z: p.z },
         steady: !!F.steady,

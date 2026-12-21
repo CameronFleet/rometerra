@@ -79,12 +79,17 @@ function skip(s, id, reg) {
     steps = reg[id].steps
   while (st.at < steps.length && !applies(s, id, steps[st.at])) st.at++
 }
+// F3 (21 Dec): a step may have a second half, `then` (a step of its own, e.g. the fight after the posting run).
+// Saves hold a step's index, so a new beat goes here rather than between two steps: every save keeps its place.
+// The first half's win is kept as this quest's flag `<step id>-done` until the second half is won.
+const halfway = (step) => step.id + '-done'
 // The step the player is on, or null (not started or finished).
 export function current(s, id, reg = registry) {
   const st = state(s, id),
     q = reg[id]
   if (!q || !st || st.done) return null
-  return q.steps[st.at] || null
+  const step = q.steps[st.at]
+  return (step?.then && st.flags?.[halfway(step)] ? step.then : step) || null
 }
 export function flag(s, key, value = true) {
   s.flags ??= {}
@@ -156,6 +161,12 @@ export function advance(s, id, result = {}, reg = registry) {
   for (const [k, v] of Object.entries(step.flags || {})) flag(s, k, v)
   addXp(s, step.xp)
   grant(s, step.grant)
+  const whole = reg[id].steps[st.at]
+  if (step.then) {
+    ;(st.flags ??= {})[halfway(step)] = true
+    return { ok: true, done: false, step, next: step.then }
+  }
+  if (whole.then === step) delete st.flags[halfway(whole)]
   st.at++
   skip(s, id, reg)
   if (st.at >= reg[id].steps.length) return { ok: true, done: true, step, rewards: complete(s, id, reg) }

@@ -163,7 +163,9 @@ export const quests = [
       // M1 puzzle audit (W7): the second copying game (the same game as the Morning Call's, no odd
       // hand to find) is now a short cutscene of the seven copies (docs/BUILD-PLAN-M2.md).
       { id: 'copy', type: 'cutscene', at: 'aquila-saturn', hint: W.sevenCopies.hints.copy, title: T.sevenCopies.title, lines: lines(T2.wiring.audit.sevenCopies), shots: [{ r: 7, h: 3.2, from: 2.4, turn: 0.5, r2: 4.5, h2: 2.4 }] },
-      { id: 'post', type: 'minigame', game: 'posting', at: 'rostra', skill: 'Streetwise', hint: W.sevenCopies.hints.post, xp: { Streetwise: 150, Brawling: 60 }, lose: lines([['tough', T.sevenCopies.steps.runBarks.tough.at(-1)]]) },
+      { id: 'post', type: 'minigame', game: 'posting', at: 'rostra', skill: 'Streetwise', hint: W.sevenCopies.hints.post, xp: { Streetwise: 150, Brawling: 60 }, lose: lines([['tough', T.sevenCopies.steps.runBarks.tough.at(-1)]]),
+        // F3: then the man who has been tearing them down. A second half, so saves at later steps keep their place.
+        then: { id: 'tearer', type: 'boss', boss: 'quest-fight', at: 'rostra', hint: W.sevenCopies.hints.tearer, data: { fight: 'copies' } } },
       { id: 'gate', type: 'talk', npc: 'septimus', light: 'dusk', hint: W.sevenCopies.hints.gate, lines: lines(T.sevenCopies.steps.gate) },
       {
         id: 'tribunes',

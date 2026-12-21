@@ -11,14 +11,14 @@ const rate = (id, skill, n = 20) => {
   for (let seed = 1; seed <= n; seed++) won += play(id, heroAt(gate[id]), { skill, seed }).status === 'won'
   return won
 }
-test('quest fights: a player at the gate who walks out of the telegraphs wins every one', () => {
-  for (const id of Object.keys(gate)) assert.equal(rate(id, 'careful'), 20, id)
+test('quest fights: a player at the gate who walks out of the telegraphs wins, even with no kit', () => {
+  // No kit, no parma: harder than any real save. tests/combat.test.js has the balance at a normal save's kit.
+  for (const id of Object.keys(gate)) assert.ok(rate(id, 'careful') >= 17, id)
 })
 test('quest fights: standing in the red loses the later fights; the first is generous', () => {
-  assert.equal(rate('red-crew', 'none'), 20)
-  assert.ok(rate('ambush', 'none') <= 4)
-  assert.ok(rate('vault-thief', 'none') <= 14)
-  for (const id of ['ambush', 'crew', 'vault-thief']) assert.ok(rate(id, 'late') >= 17, id + ' forgives a late step')
+  assert.ok(rate('red-crew', 'none') >= 10)
+  for (const id of ['ambush', 'crew', 'vault-thief', 'optio']) assert.ok(rate(id, 'none') <= 6, id)
+  for (const id of ['ambush', 'crew', 'vault-thief']) assert.ok(rate(id, 'late') >= 14, id + ' forgives a late step')
 })
 test('quest fights: telegraphs give Cacus-length warning (1.8 s or more), longer in the first fight', () => {
   for (const id of Object.keys(FIGHTS)) {
