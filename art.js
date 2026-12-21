@@ -1960,6 +1960,17 @@ function taberna(g, shop, scene, cut, picks) {
     box(2 * i, 6.52, d / 2 + 0.11, 1.4, 0.16, 0.5, ivory)
     for (const side of [-1, 1]) box(i * 2 + side * 0.61, 7.55, d / 2 + 0.18, 0.34, 1.92, 0.22, wood)
   }
+  // B24: the sides and back were bare plaster. Shuttered windows, a string course and a painted foot all round.
+  for (const side of [-1, 1]) {
+    for (let i = -1; i <= 1; i++) {
+      box(side * (w / 2 + 0.02), 7.55, i * d * 0.29, 0.1, 1.7, 0.9, dark)
+      box(side * (w / 2 + 0.1), 6.6, i * d * 0.29, 0.34, 0.16, 1.3, ivory)
+      box(side * (w / 2 + 0.1), 7.55, i * d * 0.29 + (i || 1) * 0.62, 0.16, 1.74, 0.34, wood)
+    }
+    box(side * w * 0.27, 7.55, -d / 2 - 0.02, 0.96, 1.7, 0.1, dark)
+    box(side * w * 0.27, 6.6, -d / 2 - 0.1, 1.4, 0.16, 0.34, ivory)
+    for (const j of [-1, 1]) box(side * w * 0.27 + j * 0.62, 7.55, -d / 2 - 0.1, 0.34, 1.74, 0.16, wood)
+  }
   if (temple) {
     for (const side of [-1, 1]) {
       column(side * 2.65, d / 2 + 0.81, 0, 9.4, 0.42)
@@ -1981,7 +1992,7 @@ function taberna(g, shop, scene, cut, picks) {
       box(j * 0.69, 4.33, d / 2 + 0.95, 0.7, 0.14, 2, color, 0, 0, 0.24)
       box(j * 0.69, 3.88, d / 2 + 1.91, 0.7, 0.52, 0.12, color)
     }
-  sign(front, shop.sign, 0, 5.81, d / 2 + 0.26, 4.6, 1.03)
+  sign(front, { INSVLA: 'FELICVLA', DOMVS: 'SALVE LVCRVM', AEDES: 'LARIBVS SACR' }[shop.sign] || shop.sign, 0, 5.81, d / 2 + 0.26, 4.6, 1.03)
   if (flats || inn || shop.item === 'herbs') {
     const lineY = flats ? 11.28 : 8.14
     for (let j = -3; j <= 3; j++) {

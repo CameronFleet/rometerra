@@ -61,6 +61,8 @@ try {
   const phone = process.env.SIZE !== 'laptop'
   const page = await browser.newPage(phone ? { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 } : { viewport: { width: 1440, height: 900 } })
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+  page.on('response', (r) => r.status() > 399 && console.log(r.status(), r.url()))
+  page.on('console', (m) => m.type() === 'error' && console.log('console', m.text()))
   const s = fresh()
   Object.assign(s, { x: 0, z: 12, tips: 31, graduate: true })
   delete s.intro

@@ -73,8 +73,9 @@ const colour = (hex) => cache.get(hex) || (cache.set(hex, new T.Color(hex)), cac
 export function groundColour(x, z, out = new T.Color()) {
   const n = noise(x, z, 38) * 0.6 + noise(x + 900, z, 13) * 0.4
   out.copy(colour(GRASS)).offsetHSL(0, 0, (n - 0.5) * 0.05)
-  if (!within(x, z)) return out
   const region = regionAt(x, z)?.name
+  // Across the river the town is a strip along its streets.
+  if (!within(x, z) && !(region === 'Trans Tiberim' && (streetLines.nearestPoint(x, z, 30)?.d ?? 99) < 14 + n * 14)) return out
   c1.copy(colour(EARTH[region] ?? 0xc6a67c)).offsetHSL(0, 0, (noise(x, z + 700, 9) - 0.5) * 0.07)
   const p = streetLines.nearestPoint(x, z, 44),
     d = p ? p.d : 44

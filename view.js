@@ -1076,9 +1076,9 @@ export function createView(canvas, state) {
     shadow.visible = halo.visible = border.visible = !reveal
     // In the street he stands on the paving, and his ring lies on the highest stone it touches (a raised footway or
     // kerb used to swallow half of it).
-    const street = indoor || room ? 0 : streetLift(p.x, p.z)
-    const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022 + street
-    const under = indoor || room ? lift : 0.022 + Math.max(street, ringLift(p.x, p.z))
+    const footing = indoor || room ? 0 : streetLift(p.x, p.z)
+    const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022 + footing
+    const under = indoor || room ? lift : 0.022 + Math.max(footing, ringLift(p.x, p.z))
     hero.g.position.set(p.x, 0.07 + lift + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
     shadow.position.set(p.x, under + 0.065, p.z)
     halo.position.set(p.x, under + 0.079, p.z)

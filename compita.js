@@ -22,7 +22,7 @@ export function spotFor(q, half = 1.1) {
         if (!open(x + u, z + v)) bad += 4
         if (roadwayAt(x + u, z + v)) bad += 3
       }
-      const score = bad + r * 0.2 + (nearStreet(x, z, 6) ? 0 : 0.5) + (z - q.z) * 0.22 // behind the place, as the camera sees it
+      const score = bad + r * 0.2 + (nearStreet(x, z, 6) ? 0 : 0.5) + (z - q.z) * 0.6 // behind the place, as the camera sees it
       if (!best || score < best.score) best = { score, bad, x, z, yaw: Math.atan2(q.x - x, q.z - z) }
     }
   return best

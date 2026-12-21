@@ -175,9 +175,9 @@ export function landscape(
       const u = (q.l * (i + 0.5)) / n,
         x = q.x + u * q.dx,
         z = q.z + u * q.dz,
-        k = (i * 7 + (q.x | 0)) % 5
+        k = Math.abs(i * 7 + (q.x | 0)) % 5
       if (k === 3 || roadwayAt(x, z) || near(water, x, z, 18)) continue
-      box(x, -0.03, z, q.l / n - 0.1, 0.18 + (k % 3) * 0.05, 1.7 + (k % 2) * 0.5, [0xa89a78, 0x9c8e6e, 0xb3a583][k % 3], 0, Math.atan2(-q.dz, q.dx) + (k - 2) * 0.02)
+      box(x, -0.03, z, q.l / n - 0.1, 0.18 + (k % 3) * 0.05, 1.7 + (k % 2) * 0.5, [0xb8a580, 0xad9973, 0xc2b08b][k % 3], 0, Math.atan2(-q.dz, q.dx) + (k - 2) * 0.02)
     }
   for (const q of water) {
     const yaw = Math.atan2(-q.dz, q.dx)
