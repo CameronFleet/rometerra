@@ -238,7 +238,7 @@ const salutatio = {
   },
   why(st) {
     const c = st.callers[st.sel]
-    return c ? 'Tap ' + st.groups.find((g) => g.id === c.group).label + ' for ' + c.name + '. ' + (c.why || '') : ''
+    return c ? 'Tap ' + st.groups.find((g) => g.id === c.group).label + ' for ' + c.name + '. ' + (c.because || c.why || '') : ''
   },
 }
 

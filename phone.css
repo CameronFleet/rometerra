@@ -463,7 +463,7 @@ h2,
 }
 #district {
   font-size: 14px;
-  max-width: 42vw;
+  max-width: min(42vw, 146px); /* inside #profile (175px) */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -934,9 +934,6 @@ section a {
   top: calc(var(--top) + 120px);
   font-size: 13px;
   line-height: 1.3;
-}
-body:has(#notice.account[style*='opacity: 1']) #stamp {
-  top: 37%;
 }
 .outfit .stats {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1817,9 +1814,18 @@ nav button {
   background: linear-gradient(transparent 43%, #10111977);
   padding-bottom: var(--safe);
 }
+/* Next and the answers always show: they stick to the bottom of the box and the words scroll above them. */
+#veil .speech .answers {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+#veil section.speech,
+#veil.context section.speech {
+  max-height: max(48dvh, min(340px, calc(100dvh - 24px)));
+}
 #veil .speech {
   padding: 18px 19px;
-  max-height: 48dvh;
   border-top: 2px solid #d99a55;
   background: linear-gradient(115deg, #29232a, #131c24 75%);
   animation: none;
@@ -2185,6 +2191,7 @@ body:not(.desk):has(#stick:not([hidden])) #notice {
 }
 body.desk #stick {
   display: none;
+}
 
 /* Round 13: shared rivals. A rival that attacks on sight (outside the walls; the Subura at night) wears a
    jagged warning edge; blows in other citizens' fights are smaller and fainter than your own. */
@@ -2197,4 +2204,92 @@ body.desk #stick {
 :is(#turf, #street) em.splat.other {
   opacity: 0.72;
   transform: scale(0.72);
+}
+
+/* A phone on its side (blind test, 21 Dec 2026): 343 px of height. The conversation is wide and
+   low so the whole line and Next fit; the place name has room beside the map; Eat drops into the
+   free corner under the settings buttons. */
+@media (max-height: 480px) and (orientation: landscape) {
+  body:not(.desk) #veil section.speech {
+    width: min(94vw, 660px);
+    max-height: calc(100dvh - 20px);
+    padding: 10px 16px 12px;
+  }
+  body:not(.desk) .speech .speaker i {
+    font-size: 18px;
+    line-height: 32px;
+    min-width: 34px;
+  }
+  body:not(.desk) .speech.narrator .speaker i {
+    height: 34px;
+  }
+  body:not(.desk) .speech .speaker > div {
+    flex-flow: row wrap;
+    align-items: baseline;
+    column-gap: 10px;
+  }
+  body:not(.desk) .speech .speaker small {
+    order: 3;
+  }
+  body:not(.desk) .speech #line {
+    font-size: 16px;
+    margin: 6px 0 10px;
+    min-height: 46px;
+  }
+  body:not(.desk) .speech .factNote {
+    margin: -4px 0 8px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+  body:not(.desk) #profile {
+    width: 236px;
+  }
+  body:not(.desk):not(.bigMap) #district {
+    max-width: 206px;
+  }
+  body:not(.desk) #fieldEat {
+    bottom: calc(var(--safe) + 12px);
+  }
+  /* One line beside the health bar: below it there is only the badge, the chat and the joystick. */
+  body:not(.desk) #fasti:not([hidden]) {
+    left: 141px;
+    top: calc(var(--top) + 67px);
+    max-width: none;
+    white-space: nowrap;
+  }
+  body:not(.desk) #fasti > * {
+    display: inline;
+    margin-right: 6px;
+  }
+}
+/* The laptop has room for the longest names too. */
+body.desk #profile {
+  width: 236px;
+}
+body.desk #district {
+  max-width: 206px;
+}
+/* The shop's X stays put over the scrolling list, so the title row stays with it as a solid band:
+   no Buy button ever passes under the X (blind test, 21 Dec 2026). */
+#veil section:not(.speech, .fight, .cityMap, .mgPanel) > .close {
+  z-index: 3;
+  top: -8px;
+}
+#veil section:not(.speech, .fight, .cityMap, .mgPanel) > .close + h1 {
+  position: sticky;
+  z-index: 2;
+  top: -20px;
+  min-height: 60px;
+  margin: -20px -20px 0;
+  padding: 20px 66px 8px 20px;
+  background: #141e26;
+}
+#veil.context section:not(.speech, .fight, .cityMap, .mgPanel) > .close + h1 {
+  top: -16px;
+  margin: -16px -18px 0;
+  padding: 16px 64px 6px 18px;
+  background: #101b22;
+}
+#veil section:not(.speech, .fight, .cityMap, .mgPanel) {
+  scroll-padding-top: 64px;
 }

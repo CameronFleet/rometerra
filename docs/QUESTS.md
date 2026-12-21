@@ -241,23 +241,36 @@ Tabs over the existing quest journal: **Quests** (the default), **Commentarii** 
 quests as dated diary pages; recollections marked "written out of order"), **Papers** (s.papers; tap to read),
 **Standing** (Dignitas, reputation, city mood note, vows with Favour; make or amend a vow at a temple).
 
+**The First Day (clarity round, 21 Dec 2026).** While `beginner(s)` (tutorial.js: a new journey whose First Day
+isn't done and that has nothing else started) the Journal is one card, his current quest, with no tabs and no other
+quest named; its "Next" is the lesson's own hint (`hintOf`), so it never contradicts the strip. *Leave tutorial* stays.
+The map shows only the round's places (`dayOnly` in main.js) until *Show the whole map* or a search. Older saves are
+never beginners and see everything they had.
+
 **Quests tab (questlog round, OSRS quest-helper style; `quest-status.js`, rendered in `quests-view.js`).**
 - A "Current quest" / "Next best quest" card (`.nextBest`) with one button: Begin, Follow or Open quest log.
 - Every registered quest by series, one row each (`.qRow.ql`), colour-coded and never by colour alone:
   green ✓ Done, yellow ◐ In progress, red ○ Not started (can start; a Begin button), red ✕ locked (dashed).
   Tap a row (`m1 log <id>`) for its log.
-- "Hide quests I can't start yet" (`m1 hide`): localStorage `rometerra-quests-hide`, not the save.
+- "Hide quests I can't start yet" (`m1 hide`): on by default, so nothing later is named before its time;
+  localStorage `rometerra-quests-hide` ('0' when turned off), not the save.
 - The older storylines (grain story, The Feud, errands, contracts, witnesses) sit under a fold,
   `#otherWork` ("Other work"), open by default, a close remembered in localStorage `rometerra-quests-other`.
 - **The log**: not started → "You can/can't start this quest", requirements with ✓/✕ (quests, skills with your
   level, Dignitas, date, gates with the quest that opens them), "Good to have" (items its steps ask for, advised
   combat), where it begins, Show on map. Started → `Next: <hint>` with the place and distance, Go or Follow,
   Show on map (`m1 map <id>`: main.js `mapAct('questpin')` focuses the step's pin, else drops `m1:show`), then
-  the steps: done ✓ struck through, current ▶ highlighted, the rest dimmed (same consecutive text folds).
+  the steps: done ✓ struck through, current ▶ highlighted; later steps are only counted ("3 more steps to come").
 - **HUD**: `#questNow`, a 44 px log button at the left of the quest strip (`m1 now`), opens the followed (else
   in-progress) quest's log. Hidden when there is none and during the First Day.
 - Pure API (`quest-status.js`): `questStatus(s, q)`, `requirements(s, q)`, `questList(s, { hideLocked })`,
   `questLog(s, q, hint)`, `currentQuest(s)`, `tally(s)`, `look`, `unlockedBy(key)`, `startStep(q)`.
+
+## Notices (`notices.js`)
+
+The quest-complete line (`notify(msg, 5200)`), level-ups (`#stamp`), the storyline card (`#dispatch`) and the street
+name (`#viaCard`) take turns in one queue, `notices.push({ id, secs, show, hide, valid? })`: one on the screen at a
+time, shorter while others wait, held while a story card or a panel is open. Small everyday notices don't queue.
 
 ## Testing tools (`dev-tools.js`, Settings → Testing · quests)
 
@@ -271,9 +284,9 @@ and coin stay). Every one sets `s.flags.dev = true`. Nothing quest-related is se
 
 ## Fasti strip
 
-`#fasti`: the story date in Roman form and English, in a bottom corner (questlog round): phones bottom-right,
-just above the quest strip (portrait and landscape); desktop bottom-left (below the chat log, which sits at
-112 px). Clear of the online badge, chat, minimap, joystick and tab bar (tests/questlog.js checks the boxes).
+`#fasti`: the story date in Roman form and English (moved in the clarity round: bottom-right it covered Eat and job
+buttons): phones top-left under the health bar and online badge, in landscape one line beside the health bar;
+desktop bottom-left (below the chat log, which sits at 112 px). Clear of the online badge, chat, minimap, joystick and tab bar (tests/questlog.js checks the boxes).
 While a recollection is followed it shows that page's date, dimmed. Hidden on the title screen, in flyovers,
 interiors, duels and during the tutorial.
 
@@ -343,7 +356,7 @@ line on the completion card). After a quest's last card, the next best quest is 
 else is (`onward()`), so the strip and Go always point at the story.
 
 The new game: Begin on a new journey shows the prologue's title card and the rent scene instead of the first
-flyover (its caption has the Rubicon already crossed); the thirteen lessons and their flyovers run as before
+flyover (its caption has the Rubicon already crossed); the lessons and their flyovers run as before
 with `text.prologue.lessons` hints and lines; Flavia's lesson is the round of twelve letters; the last lesson is
 following *The First Day*; then Flavia gives the letter for Aquila and *The Morning Call* begins.
 `ink-view.js` registers the boss `red-crew` (the crew on the steps of Saturn: Oratory 5 passes, or a short
@@ -367,7 +380,9 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
   (flag `opening-end`) with buttons for the grain story and The Feud.
 - **Litter**: Go to a story step more than 400 m away offers *Walk* (default) or *Hire a litter* (1 d, 2 d past
   800 m): a short fade, then Lucius is set down at the door (no Athletics for the ride).
-- **First Day**: the four courier stops are deliveries (three letters each; `text.wiring.deliveries`): on arrival
+- **First Day**: the three courier stops are deliveries (four letters each; `text.wiring.deliveries`; the baths'
+  has a `choice`, `m1 letter baths:<id>`). `s.intro` is an index into `lessons`, so the old third stop (`quay`) stays
+  in the list marked retired and is stepped over; a save stopped there goes on to the Capitol. On arrival
   a *Hand over letters* button, then the recipient's line in the speech panel. Two flyovers only (after the Subura
   and the Capitol deliveries, `tutorialFlights`); none after the minimap lesson; all seven stay in Replay flyovers.
 - **The crew on the steps**: the fight takes input (`brawl`, `brawlTick`, `brawlInput` in `ink-view.js`): Strike

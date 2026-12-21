@@ -1,10 +1,11 @@
 /* M1: quests, Commentarii, Papers, the Fasti strip and locked skills. */
 #fasti {
-  /* Bottom corner, clear of the profile, the multiplayer badge and the chat (questlog round):
-     phones bottom-right above the quest strip, desktop bottom-left (body.desk below). */
+  /* Under the health bar and the multiplayer badge, where nothing is ever tapped. (It sat bottom-right,
+     over Eat in fights, a shop's job button and, in landscape, the zoom and settings buttons: blind
+     test, 21 Dec 2026.) Desktop bottom-left (body.desk below). */
   position: fixed;
-  right: 12px;
-  bottom: calc(var(--safe) + 146px);
+  left: 19px;
+  top: calc(var(--top) + 128px);
   z-index: 3;
   padding: 2px 9px 3px;
   border-radius: 9px;
@@ -14,7 +15,6 @@
   color: #ffe9c9;
   pointer-events: none;
   max-width: 176px;
-  text-align: right;
 }
 #fasti b {
   display: block;
@@ -42,10 +42,9 @@ body.flying #fasti,
 }
 body.desk #fasti {
   zoom: var(--ui);
-  right: auto;
+  top: auto;
   left: 16px;
   bottom: 16px;
-  text-align: left;
 }
 #questCard {
   position: fixed;
@@ -286,28 +285,30 @@ body.desk :is(#questCard, .diary) header {
 #inkFight .actions button {
   flex: 1;
 }
-/* W7 polish: the top-centre toasts stack below the Fasti strip and the map's zoom and cog
-   buttons instead of on top of them (iPhone 393x659, iPhone SE 375x667, desktop). The
-   quest-complete line (#notice.account) comes first, the "New storyline" card under it. */
-#notice.account {
+/* W7 polish: the top-centre notices sit below the map's zoom and cog buttons (iPhone 393x659, iPhone
+   SE 375x667, desktop). They take turns in this one place (notices.js), so nothing is stacked. */
+#notice.account,
+#dispatch,
+#stamp {
   top: calc(var(--top) + 164px);
+}
+#notice.account {
   max-width: min(88vw, 420px);
 }
 #dispatch {
-  top: calc(var(--top) + 164px);
   max-width: min(92vw, 420px);
 }
-body:has(#notice.account[style*='opacity: 1']) #dispatch {
-  top: calc(var(--top) + 244px);
-}
-body:has(#notice.account[style*='opacity: 1']) #stamp {
-  top: calc(var(--top) + 244px);
-}
-body:has(#dispatch:not([hidden])) #stamp {
-  top: calc(var(--top) + 300px);
-}
-body:has(#notice.account[style*='opacity: 1']):has(#dispatch:not([hidden])) #stamp {
-  top: calc(var(--top) + 380px);
+@media (max-height: 480px) and (orientation: landscape) {
+  body:not(.desk) :is(#notice.account, #dispatch, #stamp) {
+    top: var(--top);
+    bottom: auto;
+    left: calc(50% + 42px);
+    right: auto;
+    translate: -50%;
+    margin: 0;
+    width: max-content;
+    max-width: 290px;
+  }
 }
 /* A street card never sits over a conversation. */
 body:has(#veil:not([hidden]) .speech) #viaCard {

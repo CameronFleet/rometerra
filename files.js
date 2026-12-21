@@ -46,6 +46,8 @@ for (const k of ['ink2-view.js', 'quest-fights.js', 'cutscene.js', 'cutscene-set
 for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'otto-model.js']) publicFiles.add(k)
 // Questlog round: the quest list/log (quest-status.js) and the ?dev=1 testing tools (dev-tools.js).
 for (const k of ['quest-status.js', 'dev-tools.js']) publicFiles.add(k)
+// One big notice at a time (clarity round, 21 Dec 2026).
+publicFiles.add('notices.js')
 // Mini-game guidance: first-time cards, ghost hand and hints (guide.js, guide-ui.js).
 for (const k of ['guide.js', 'guide-ui.js']) publicFiles.add(k)
 // M2-W11: the streets' lines and the houses' turns, and the open ground they keep clear.

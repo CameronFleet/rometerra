@@ -124,7 +124,7 @@ export function inkStage(s, view, deps) {
     walkLine = false,
     delivering = null
   if (veteranOpening(s)) save()
-  // ---- the courier round: three letters at each of four doors -------------------------
+  // ---- the courier round: four letters at each of three doors -------------------------
   function deliver(key, done) {
     const d = deliveryLines(key)
     if (!d || !display) return done()
@@ -136,7 +136,19 @@ export function inkStage(s, view, deps) {
     if (!d || delivering?.key !== key) return
     sound?.([392, 494])
     display('quest', d.to, '')
-    speak(panel, d.lines, d.to, 'First Day in Rome · ' + d.give.replace(/^Hand over /, ''), btn('Continue', 'm1 delivered ' + key, true), '', -1, d.who)
+    const end = d.choice ? d.choice.map((o) => btn(esc(o.label), 'm1 letter ' + key + ':' + o.id, true)).join('') : btn('Continue', 'm1 delivered ' + key, true)
+    speak(panel, d.lines, d.to, letters(d), end, '', -1, d.who)
+  })
+  const letters = (d) => 'First Day in Rome · ' + d.give.replace(/^Hand over /, '')
+  // A delivery with a choice: the answer, then on.
+  m1.on?.('letter', (arg) => {
+    const [key, id] = arg.split(':')
+    const d = deliveryLines(key),
+      o = d?.choice?.find((x) => x.id === id)
+    if (!o || delivering?.key !== key) return
+    const v = voices(castLines(o.reply))
+    display('quest', d.to, '')
+    speak(panel, v.lines, d.to, letters(d), btn('Continue', 'm1 delivered ' + key, true), '', -1, v.who)
   })
   m1.on?.('delivered', (key) => {
     const go = delivering?.key === key && delivering.done

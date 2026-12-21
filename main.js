@@ -1,4 +1,4 @@
-import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson } from './tutorial.js'
+import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson, beginner, lessonNumber, lessonCount } from './tutorial.js'
 import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First Day's words
 import { cinema, flights } from './flyovers.js'
@@ -59,6 +59,7 @@ import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
+import { noticeQueue } from './notices.js' // one big notice at a time
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
@@ -190,7 +191,10 @@ try {
 }
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
-const streetCard = viaCard()
+// The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
+// open panel holds them back.
+const notices = noticeQueue({ blocked: () => !veil.hidden || $('#questCard')?.hidden === false })
+const streetCard = viaCard(notices)
 function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
@@ -207,7 +211,6 @@ const audio = score(s),
 const film = cinema(s, audio)
 let lastCoins = money(s),
   previousXP = { ...s.xp },
-  stampTimer,
   coinFrame
 const stamp = document.createElement('div')
 stamp.id = 'stamp'
@@ -281,6 +284,10 @@ function celebrate() {
       ).onfinish = () => petal.remove()
     }
   }
+  sound('level')
+  notices.push({ id: 'level ' + up.join(' '), secs: 2.8, show: () => showStamp(up), hide: () => (stamp.hidden = true) })
+}
+function showStamp(up) {
   const k = up[0],
     lv = level(s.xp[k])
   const unlocked = Object.entries(recipes[k] || {}).find(([, r]) => r[0] === lv)
@@ -291,7 +298,6 @@ function celebrate() {
     '</b><small>' +
     (unlocked ? named(unlocked[0]) + ' unlocked' : 'Civic level ' + rank(s)) +
     '</small></div>'
-  clearTimeout(stampTimer)
   stamp.hidden = false
   if (!document.body.classList.contains('still'))
     stamp.querySelector('svg').animate(
@@ -302,8 +308,6 @@ function celebrate() {
       ],
       560,
     )
-  stampTimer = setTimeout(() => (stamp.hidden = true), 2400)
-  sound('level')
 }
 const health = document.createElement('div')
 health.id = 'health'
@@ -650,7 +654,6 @@ function direction(t = task(s)) {
   )
 }
 let tracked,
-  dispatchTimer,
   stageKey,
   pulseBearing = true
 function guide(id) {
@@ -679,13 +682,10 @@ function announce(start) {
   if (quest) {
     const goal = questGoal(s)
     if (!goal) return
-    el.innerHTML = '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name
-    el.hidden = false
-    clearTimeout(dispatchTimer)
-    dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
-    return
+    return dispatch(el, '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name)
   }
-  el.innerHTML =
+  dispatch(
+    el,
     '<small>' +
     (s.focus?.startsWith('job') || (!s.focus && s.errand)
       ? 'Odd job'
@@ -695,10 +695,11 @@ function announce(start) {
     '</small><b>' +
     (trackedExtra(s)?.[0] || (s.errand ? jobs[s.errand][0] : task(s)[1])) +
     '</b>Go to ' +
-    tracked.name
-  el.hidden = false
-  clearTimeout(dispatchTimer)
-  dispatchTimer = setTimeout(() => (el.hidden = true), 3200)
+    tracked.name,
+  )
+}
+function dispatch(el, html) {
+  notices.push({ id: 'dispatch', secs: 3.2, show: () => ((el.innerHTML = html), (el.hidden = false)), hide: () => (el.hidden = true) })
 }
 // M2-W10 hook: a running course's next gate (skills-view.js), or null (also before the stage exists).
 function courseGate() {
@@ -761,15 +762,19 @@ function guidance() {
       const rect = el.getBoundingClientRect()
       if (rect.height) bottom = Math.min(bottom, rect.top - 38)
     }
+    // A phone on its side has no room between the settings buttons and the quest card: the arrow keeps to
+    // the strip above the card, between the date and the zoom buttons.
+    const tight = top > bottom && innerHeight < 480
+    const side = Math.max(35, $('#mapZoom').getBoundingClientRect().left - 70 - cx)
     const mx = cx,
-      my = Math.max(top, Math.min(cy, bottom))
+      my = tight ? bottom : Math.max(top, Math.min(cy, bottom))
     const scale = Math.min(
       (dx > 0 ? Math.min(cx, right - cx) - 35 : cx - 35) / Math.max(0.01, Math.abs(dx)),
       (dy < 0 ? my - top : bottom - my) / Math.max(0.01, Math.abs(dy)),
     )
-    const u = mx + dx * scale
+    const u = tight ? cx + Math.max(-side, Math.min(side, dx)) : mx + dx * scale
     marker.style.left = u + 'px'
-    marker.style.top = my + dy * scale + 'px'
+    marker.style.top = (tight ? my : my + dy * scale) + 'px'
     marker.style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
     marker.classList.toggle('west', u < cx)
     const text = Math.round(d) + ' m'
@@ -876,7 +881,7 @@ function hud() {
           ? 'Inventory · Eat a practice ration'
           : lesson[1]
     $('#quest').innerHTML =
-      '<strong>First Day in Rome · ' + (s.intro + 1) + '/13</strong><span>' + hint + '</span>'
+      '<strong>First Day in Rome · ' + lessonNumber(s) + '/' + lessonCount + '</strong><span>' + clicks(hint) + '</span>'
     $('#advance').textContent = lesson[0] === 'fight' ? 'Train' : lesson[3] ? 'Go' : 'Help'
   }
   const ids = !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
@@ -895,13 +900,19 @@ function log(msg) {
   while (el.children.length > 2) el.firstChild.remove()
 }
 function notify(msg, duration = 2900) {
-  clearTimeout(noticeTimer)
   const el = $('#notice')
-  el.classList.toggle('account', duration === 5200)
-  el.textContent = msg
-  el.style.opacity = 1
-  noticeTimer = setTimeout(() => (el.style.opacity = 0), duration)
+  // The long one (a quest's rewards) takes its turn at the top; a small one waits for it to finish.
+  if (duration === 5200 || notices.current === 'account')
+    notices.push({ id: duration === 5200 ? 'account' : 'after', secs: duration === 5200 ? 5.2 : 0.01, show: () => showNotice(el, msg, duration), hide: () => duration === 5200 && (el.style.opacity = 0) })
+  else showNotice(el, msg, duration)
   log(msg)
+}
+function showNotice(el, msg, duration) {
+  clearTimeout(noticeTimer)
+  el.classList.toggle('account', duration === 5200)
+  el.textContent = clicks(String(msg))
+  el.style.opacity = 1
+  if (duration !== 5200) noticeTimer = setTimeout(() => (el.style.opacity = 0), duration)
 }
 function change(fn) {
   const before = rank(s),
@@ -926,6 +937,8 @@ const btn = (text, action, primary = false, enabled = true) =>
   '>' +
   text +
   '</button>'
+// The laptop has a mouse: "Tap" reads "Click" there.
+const clicks = (text) => (desk ? text.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click') : text)
 const row = (image, title, desc, action = '') =>
   '<div class="row">' +
   (image ? icon(image) : '') +
@@ -1039,7 +1052,7 @@ function display(name, title, html, cls = '') {
       'crew',
     )
   if (name !== 'fight' && !matchMedia('(pointer: coarse)').matches)
-    panel.querySelector('.close, #nextLine')?.focus({ preventScroll: true })
+    ((name === 'quest' && panel.querySelector('.actions .primary:only-child')) || panel.querySelector('.close, #nextLine'))?.focus({ preventScroll: true })
   selected = null
   $('#tip').style.display = 'none'
 }
@@ -1060,6 +1073,7 @@ function close() {
 let cityMap = null,
   mapOn = null,
   mapQuery = '',
+  mapAll = false, // a beginner asked for the whole map
   mapSearchTimer
 const mapDefaults = () => new Set(filters.map((f) => f.key).filter((k) => k !== 'minor'))
 function unmountMap() {
@@ -1071,9 +1085,19 @@ function unmountMap() {
 const mapDot = (f) => '<i style="--c:' + (filters.find((q) => q.key === f)?.color || '#888') + '"></i>'
 const walkAct = (e) => (e.act === 'waypoint' ? 'mapwalk ' + e.key : e.act)
 const metres = (e) => Math.round(distance(p, e)) + ' m'
+// The First Day's map: where the round goes and nothing else, until he asks for the rest.
+const mapShort = () => beginner(s) && !mapAll
+const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
+const dayOnly = (e) => ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id)
 function mapFilters() {
   const el = $('#mapFilters')
   if (!el || !cityMap) return
+  const all = $('#mapAll')
+  if (all) {
+    all.hidden = !beginner(s)
+    all.textContent = mapAll ? 'Only today’s places' : 'Show the whole map'
+  }
+  if (mapShort()) return void (el.innerHTML = '<p class="more">The places on today’s round. Search, or use “Show the whole map”, for everything else.</p>')
   const counts = filterCounts(cityMap.list)
   el.innerHTML = filters
     .filter((f) => !optional.has(f.key) || counts[f.key])
@@ -1152,7 +1176,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: currentGoal(), p, angle: view.yaw, path, others: mp.others() }),
+    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null }),
     filtersOn: () => mapOn,
     pick: (n) => {
       mapCard(n)
@@ -1170,6 +1194,7 @@ function mountMap() {
     clearTimeout(mapSearchTimer)
     mapSearchTimer = setTimeout(() => {
       mapQuery = find.value
+      if (mapQuery.trim() && mapShort()) (mapAll = true), cityMap?.refresh(), mapSync()
       mapList()
     }, 90)
   }
@@ -1249,6 +1274,11 @@ function mapAct(a, k) {
   } else if (a === 'mapme') {
     cityMap.centre(p)
     return true
+  } else if (a === 'mapall') {
+    mapAll = !mapAll
+    cityMap.clear()
+    mapCard(null)
+    cityMap.refresh()
   } else if (a === 'drawer') {
     mapDrawer()
     return true
@@ -1514,7 +1544,7 @@ function menu(name, auto = false) {
         '<div class="mapStage"><canvas id="city" width="10" height="10" aria-label="City of Rome"></canvas>' +
         '<button class="mapScrim" data-act="drawer" aria-label="Hide the list" tabindex="-1"></button><button id="mapHandle" data-act="drawer" aria-controls="mapSide" aria-expanded="false"><span>☰</span> Filters · List</button>' +
         '<div class="zoomSet"><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button><button data-act="zoom 0" aria-label="Show all of Rome">⌂</button><button data-act="mapme" aria-label="Centre on Lucius">◎</button></div>' +
-        '<div id="destination" hidden></div><small class="mapHint">' + (desk ? 'Drag · scroll or pinch to zoom · double-click to zoom in · M or Esc to close' : 'Drag · pinch to zoom · double-tap to zoom in') + '</small></div></div>',
+        '<button id="mapAll" class="action primary" data-act="mapall" hidden></button><div id="destination" hidden></div><small class="mapHint">' + (desk ? 'Drag · scroll or pinch to zoom · double-click to zoom in · M or Esc to close' : 'Drag · pinch to zoom · double-tap to zoom in') + '</small></div></div>',
       'wide cityMap',
     )
     mountMap()
@@ -2833,7 +2863,25 @@ addEventListener('blur', () => held.clear())
 document.addEventListener('contextmenu', (e) => {
   if (desk && !typing(e.target) && !e.target.closest('a')) e.preventDefault()
 })
+// Enter's button: the opening page's Begin, a story card's, or the last line's Continue. Only when
+// there is one obvious answer, and never instead of a button the player has tabbed to.
+function enterButton() {
+  const focus = document.activeElement
+  if (focus?.closest?.('button, a, input, select, summary') && !focus.matches('.close')) return null
+  if (!playing) return veil.hidden ? $('#begin') : null
+  const card = $('#questCard')
+  const root = card?.hidden === false ? card : page && panel.classList.contains('speech') ? panel : null
+  const main = root ? [...root.querySelectorAll('button.primary:not(:disabled)')] : []
+  return main.length === 1 ? main[0] : null
+}
 addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.repeat && !typing(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && !document.body.classList.contains('flying') && !legion.active()) {
+    const b = enterButton()
+    if (b) {
+      e.preventDefault()
+      return b.click()
+    }
+  }
   if (!playing || typing(e.target)) return
   if (legion.active()) return // Round 13 legion hook: the drill has its own keys
   if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -2916,7 +2964,8 @@ addEventListener('keydown', (e) => {
 // Walk on with WASD (or the touch joystick): camera-relative, eased in,
 // sliding along walls, and stopping dead on release. The renderer gets a
 // short aim so Lucius faces the way he walks and plays his stride.
-let steerRun = false
+let steerRun = false,
+  walkedBySteer = 0
 function steer(dt) {
   const free = !blocking() && !duel.active()
   const yaw = view.bearing ?? view.yaw
@@ -2945,8 +2994,11 @@ function steer(dt) {
   const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) // M2 hook: stamina
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   const q = step(p, dir, steerSpeed * dt, open)
-  if (q) Object.assign(p, q)
-  else steerSpeed = 0
+  if (q) {
+    // Walking is walking: the first lesson counts the keyboard and the joystick too.
+    if (s.intro === 0 && (walkedBySteer += distance(p, q)) > 5) teach('walk')
+    Object.assign(p, q)
+  } else steerSpeed = 0
   steerAim[0] = { x: p.x + dir.x * 3, z: p.z + dir.z * 3 }
 }
 // Round 13: optional virtual joystick for touch screens. A subtle fixed ring
@@ -3019,7 +3071,8 @@ function stickSync() {
     if (pad.el.style.bottom !== bottom) pad.el.style.bottom = bottom
   }
 }
-let framing = ''
+let framing = '',
+  noticeAt = 0
 function frame() {
   const open = docked() && !dock.classList.contains('folded') && playing && !document.body.classList.contains('flying')
   const px = open ? Math.round((innerWidth - dockLeft()) / 2) : 0
@@ -3117,6 +3170,8 @@ function loop(t) {
   if (page === 'Map') cityMap?.live()
   const dt = Math.max(0, Math.min(0.16, (t - last) / 1000))
   last = t
+  notices.tick(Math.min(1, (t - noticeAt) / 1000))
+  noticeAt = t
   // Round 13 legion hook: the drill battle draws its own scene instead of the city.
   if (legion.active()) {
     legion.frame(t / 1000, dt)
@@ -3202,7 +3257,7 @@ function loop(t) {
   )
   vendors(t)
   if (duel.active()) duel.position()
-  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !work && !quiet)) save()
+  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !patrol.target && !work && !quiet && s.intro == null && !beginner(s))) save()
   const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z) // M1 hook: a quest place's own name
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
@@ -3344,7 +3399,7 @@ welcome.innerHTML =
       's</small><h2>' +
       (lessonFor(s) ? 'First Day in Rome' : questResume(s)?.[0] || task(s)[1]) + // M1 hook: resume the followed story quest
       '</h2><p>' +
-      (lessonFor(s)?.[1] || questResume(s)?.[1] || (s.bath.inside ? 'Continue in the baths' : direction())) +
+      ((lessonFor(s) && clicks(lessonFor(s)[1])) || questResume(s)?.[1] || (s.bath.inside ? 'Continue in the baths' : direction())) +
       '</p>' +
       ink.news() // M1 hook: a veteran's "New story · Ink and Wax"
     : '<h2>' + sliceText.prologue.title + '</h2><p>' + sliceText.wiring.prologue.welcome + '</p>') + // M1 hook

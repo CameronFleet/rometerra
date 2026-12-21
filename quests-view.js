@@ -27,7 +27,7 @@ import { cityMood } from './city-mood.js'
 import { mapExtras } from './map.js'
 import { questPins, placeLabel } from './quest-places.js'
 import { lightFor } from './lighting.js' // F4
-import { lessonFor } from './tutorial.js' // W8: the First Day's Follow lesson
+import { lessonFor, beginner } from './tutorial.js' // W8: the First Day's Follow lesson
 import { playCutscene, stopCutscene } from './cutscene.js' // M2 (W7): in-engine cutscene steps
 import { stageSet } from './cutscene-set.js' // M2-W10: each cutscene's set and cast
 import { elevation } from './geography.js'
@@ -111,20 +111,21 @@ export const recalled = (s, q) => !!q && (!!q.recollection || (veteran(s) && !!q
 export const sliceIds = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
 export const sliceOver = (s, reg = registry) => sliceIds.every((id) => !reg[id] || Q.done(s, id))
 // Long Go walks inside the walls during a story step: offer a hired litter (1 d, 2 d past 800 m).
-// The quest list's "Hide quests I can't start yet" and the "Other work" fold: device
+// The quest list's "Hide quests I can't start yet" (on unless turned off: nothing later is named before
+// its time) and the "Other work" fold: device
 // preferences in localStorage, never in the save.
 const HIDE_KEY = 'rometerra-quests-hide'
 const OTHER_KEY = 'rometerra-quests-other'
 const pref = (k) => {
   try {
-    return localStorage.getItem(k) === '1'
+    return localStorage.getItem(k) !== '0'
   } catch {
     return false
   }
 }
 const setPref = (k, on) => {
   try {
-    on ? localStorage.setItem(k, '1') : localStorage.removeItem(k)
+    localStorage.setItem(k, on ? '1' : '0')
   } catch {}
 }
 const otherOpen = () => {
@@ -701,25 +702,29 @@ export function questsStage(s, view, deps) {
     q.advised && status !== 'done' && combatLevel(s) < q.advised
       ? '<small class="advice">Your combat is ' + combatLevel(s) + '. ' + esc(q.advice || '') + '</small>'
       : ''
+  // A step's hint; during the First Day's lessons the quest's hint is the lesson's (the letter comes after them).
+  function hintOf(q, step) {
+    const lesson = q.id === 'prologue' && lessonFor(s)
+    if (!lesson) return stepHint(step)
+    return document.body.classList.contains('desk') ? lesson[1].replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click') : lesson[1]
+  }
+  // The First Day: his one quest and nothing else (blind test, 21 Dec 2026: seven screens of quests he couldn't start).
+  function firstDaySection() {
+    const q = reg.prologue
+    if (logId === q.id) return logSection(q)
+    return (
+      bestCard(q) +
+      '<small class="qHidden">The other quests, jobs and papers are listed here once The First Day is done.</small>' +
+      (s.intro != null ? actions(btn('Leave tutorial', 'tutorial')) : '')
+    )
+  }
   function questsSection(existing = '') {
     if (logId && reg[logId]) return logSection(reg[logId], existing)
     const best = Q.nextBest(s, reg)
     const hide = pref(HIDE_KEY)
     const t = tally(s, reg)
     let out = ''
-    if (best) {
-      const going = Q.started(s, best.id)
-      // The First Day's last lesson is "Tap Follow": keep the button while it is the lesson, even if the
-      // quest is already followed (W8: an already-followed First Day left the lesson with no button).
-      const followedNow = s.focus === 'q:' + best.id && lessonFor(s)?.[0] !== 'track'
-      const label = veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : going ? 'Current quest' : 'Next best quest'
-      out +=
-        '<div class="nextBest"><button class="qOpen" data-act="m1 log ' + best.id + '"><small>' + label + '</small><b>' + esc(best.name) + '</b>' +
-        (going ? '<span class="qNextLine"><b>Next:</b> ' + esc(stepHint(Q.current(s, best.id, reg))) + '</span>' : '') +
-        '</button>' +
-        actions(going ? (followedNow ? btn('Open quest log', 'm1 log ' + best.id, true) : btn('Follow', 'm1 follow ' + best.id, true)) : btn('Begin', 'm1 begin ' + best.id, true)) +
-        '</div>'
-    }
+    if (best) out += bestCard(best)
     out +=
       '<div class="qTools"><small>' + t.done + ' done · ' + t.active + ' in progress · ' + (t.ready + t.locked) + ' not started</small>' +
       '<button class="qHide' + (hide ? ' on' : '') + '" data-act="m1 hide" aria-pressed="' + hide + '">' + (hide ? '✓ ' : '') + 'Hide quests I can’t start yet</button></div>' +
@@ -738,6 +743,20 @@ export function questsStage(s, view, deps) {
     if (existing) out += '<details id="otherWork"' + (otherOpen() ? ' open' : '') + '><summary>Other work · storylines, errands and contracts</summary>' + existing + '</details>'
     return out
   }
+  function bestCard(best) {
+    const going = Q.started(s, best.id)
+    // The First Day's last lesson is "Tap Follow": keep the button while it is the lesson, even if the
+    // quest is already followed (W8: an already-followed First Day left the lesson with no button).
+    const followedNow = s.focus === 'q:' + best.id && lessonFor(s)?.[0] !== 'track'
+    const label = veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : going ? 'Current quest' : 'Next best quest'
+    return (
+      '<div class="nextBest"><button class="qOpen" data-act="m1 log ' + best.id + '"><small>' + label + '</small><b>' + esc(best.name) + '</b>' +
+      (going ? '<span class="qNextLine"><b>Next:</b> ' + esc(hintOf(best, Q.current(s, best.id, reg))) + '</span>' : '') +
+      '</button>' +
+      actions(going ? (followedNow ? btn('Open quest log', 'm1 log ' + best.id, true) : btn('Follow', 'm1 follow ' + best.id, true)) : btn('Begin', 'm1 begin ' + best.id, true)) +
+      '</div>'
+    )
+  }
   function placeLine(step) {
     const at = placeOf(step)
     return at ? esc(at.name) + ' · ' + Math.round(distance(at, p)) + ' m' : ''
@@ -746,7 +765,7 @@ export function questsStage(s, view, deps) {
     const status = questStatus(s, q, reg)
     const L = look[status]
     let out =
-      '<div class="qLog ' + L.colour + '"><button class="qBack" data-act="m1 list">‹ All quests</button>' +
+      '<div class="qLog ' + L.colour + '"><button class="qBack" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>' +
       '<div class="qHead"><i class="qIcon" aria-hidden="true">' + L.icon + '</i><div><h2>' + esc(q.name) + '</h2><small>' + esc(registrySeries(q)) + ' · ' + metaLine(q, status) + '</small></div></div>' +
       advice(q, status)
     if (status === 'ready' || status === 'locked') {
@@ -765,22 +784,30 @@ export function questsStage(s, view, deps) {
     } else {
       const step = Q.current(s, q.id, reg)
       if (step) {
-        const where = placeLine(step)
+        const lesson = q.id === 'prologue' && lessonFor(s)
+        const where = lesson ? '' : placeLine(step)
         out +=
-          '<div class="qNext"><b>Next:</b> ' + esc(stepHint(step)) + (where ? '<small>' + where + '</small>' : '') + '</div>' +
+          '<div class="qNext"><b>Next:</b> ' + esc(hintOf(q, step)) + (where ? '<small>' + where + '</small>' : '') + '</div>' +
           actions(
             (s.focus === 'q:' + q.id ? btn('Go', 'm1 golog ' + q.id, true) : btn('Follow', 'm1 follow ' + q.id, true)) +
-              (placeOf(step) && step.type !== 'card' ? btn('Show on map', 'm1 map ' + q.id) : ''),
+              (!lesson && placeOf(step) && step.type !== 'card' ? btn('Show on map', 'm1 map ' + q.id) : ''),
           )
       } else out += '<p class="qVerdict">Completed.' + (Q.closeText(s, q) ? ' <i>' + esc(Q.closeText(s, q)) + '</i>' : '') + '</p>'
       out +=
         '<h3>Steps</h3><ol class="qSteps">' +
-        questLog(s, q, stepHint, reg)
+        stepLines(q)
           .map((l) => '<li class="' + l.state + '"><i aria-hidden="true">' + (l.state === 'done' ? '✓' : l.state === 'current' ? '▶' : '·') + '</i>' + (l.state === 'done' ? '<s>' + esc(l.text) + '</s>' : esc(l.text)) + '</li>')
           .join('') +
         '</ol>'
     }
     return out + '</div>'
+  }
+  // Steps done and the one he is on; what comes later is only counted, so the log never tells the story ahead.
+  function stepLines(q) {
+    const all = questLog(s, q, stepHint, reg),
+      todo = all.filter((l) => l.state === 'todo').length,
+      lines = all.filter((l) => l.state !== 'todo').map((l) => (l.state === 'current' ? { ...l, text: hintOf(q, Q.current(s, q.id, reg)) || l.text } : l))
+    return todo ? [...lines, { state: 'todo', text: todo + (todo === 1 ? ' more step' : ' more steps') + ' to come' }] : lines
   }
   const registrySeries = (q) => seriesInfo[q.series]?.name || q.series
   // ---- Settings → Testing (quests), ?dev=1 only ---------------------------------------
@@ -890,6 +917,7 @@ export function questsStage(s, view, deps) {
   }
   // The Journal: tabs over the existing quest journal.
   function journal(existing) {
+    if (beginner(s) && reg.prologue) return firstDaySection()
     const body =
       tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection(existing)
     return tabs() + body

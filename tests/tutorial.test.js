@@ -37,7 +37,9 @@ test('First Day requires every action in sequence, resumes at each stop and only
   let s = newJourney()
   for (let i = 0; i < 2; i++) {
     s.intro = 0
-    for (const [key] of lessons) {
+    // (the retired Salt Quay round is stepped over: clarity round, 21 Dec 2026)
+    const live = lessons.filter((l) => !l[4])
+    for (const [key] of live) {
       for (const [other] of lessons) if (other !== key) assert.equal(advanceLesson(s, other), false)
       assert.equal(advanceLesson(s, key), true)
       s = load(s)

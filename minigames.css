@@ -2,6 +2,16 @@
 #veil.context section.mgPanel {
   max-height: min(62dvh, 540px);
 }
+/* The game needs the height: its title keeps to one line. */
+#veil section.mgPanel > h1 {
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#veil section.mgPanel > hr {
+  margin: 4px 0 8px;
+}
 .mgPanel .mgStage {
   margin: 4px 0 2px;
 }

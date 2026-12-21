@@ -1,5 +1,6 @@
 // Questlog round playtest (WebKit, iPhone 393x659@2 then desktop 1280x800):
-//  1. A new journey: the quest list is the Journal's default, every registered quest is listed
+//  1. The First Day done: the quest list is the Journal's default, the locked quests are hidden until
+//     asked for (clarity round, 21 Dec 2026), then every registered quest is listed
 //     and colour-coded (red / yellow / green, with an icon and a word); a red quest opens its
 //     requirements with ✓/✗; "Hide quests I can't start yet" hides the locked ones and is
 //     remembered in localStorage (not in the save).
@@ -94,10 +95,24 @@ async function run(size) {
   await page.evaluate(() => localStorage.removeItem('rometerra-quests-hide'))
   await h.click('#seasoned')
   await wait(1500)
+  // Skip tutorial leaves The First Day to do, and until it is done the Journal shows only that.
+  await press('#quest')
+  await page.waitForSelector('.nextBest')
+  assert.equal(await page.locator('.qRow.ql').count(), 0, 'a beginner sees his one quest')
+  await act('close')
+  await seed(`
+    delete s.intro
+    s.quests = { prologue: { at: ${reg.prologue.steps.length}, done: true } }
+    delete s.focus
+    return s`)
   await openJournal()
   assert.equal(await page.locator('.jTabs button.on').textContent(), 'Quests', 'the quest list is the default tab')
   let list = await rows()
-  assert.equal(list.length, total, 'every registered quest is listed')
+  assert.ok(list.length < total && !list.some((q) => q.status === 'locked'), 'locked quests are hidden by default')
+  await press('.qHide')
+  await page.waitForSelector('.qHide:not(.on)')
+  list = await rows()
+  assert.equal(list.length, total, 'every registered quest is listed when asked for')
   let s = await state()
   for (const q of list) {
     const want = s.quests?.[q.id]?.done ? 'green' : s.quests?.[q.id] ? 'yellow' : 'red'
@@ -128,6 +143,7 @@ async function run(size) {
   await press('.qHide')
   await page.waitForSelector('.qHide:not(.on)')
   assert.equal((await rows()).length, total)
+  assert.equal(await page.evaluate(() => localStorage.getItem('rometerra-quests-hide')), '0', 'showing them is remembered too')
 
   // 2. A mid-M1 save: the prologue and The Morning Call done, The Birds in progress (step 4).
   await seed(`
@@ -157,6 +173,7 @@ async function run(size) {
   assert.equal(await page.locator('.qSteps li.current').count(), 1, 'one current step')
   assert.ok(await page.locator('.qSteps li.done s').count(), 'done steps struck through')
   assert.match(await page.locator('.qNext').textContent(), /^Next:/)
+  assert.match(await page.locator('.qSteps li.todo').textContent(), /\d+ more steps? to come/, 'later steps are counted, not told')
   r.next = (await page.locator('.qNext').textContent()).trim()
   await shot('06-log')
   // Every tap target in the list and log is at least 44 px high.

@@ -94,7 +94,7 @@ When the camera was pulled out, the roads crawled and flickered. The cause was z
 - `paving.js`: the road meshes, built per 256 m tile.
 - `traffic.js`: the pure simulation and its caps.
 - `traffic-view.js`: instanced drawing.
-- `viacard.js` and `roads.css`: the street card. The first-walk card (with a fact) closes on a tap or click on it or its ×, or Escape; otherwise it stays 7 s. The name-only card lets taps through.
+- `viacard.js` and `roads.css`: the street name. One line at the top for 4.5 s; a name with a "?" opens its fact on a tap, and the fact closes on a tap, its × or Escape. A plain name lets taps through. None during the First Day (those streets stay new for later).
 - Tests are `tests/viae.test.js`. The WebKit/Chrome tour is `npm run round14-roads`, the flicker metric `npm run round14-shimmer`, and the street-card check `npm run round14-card`.
 
 ## Streets clear of the buildings, houses facing them (M2-W11)

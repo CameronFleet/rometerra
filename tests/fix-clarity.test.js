@@ -4,6 +4,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { residents, sites } from '../world.js'
+import { restore } from '../game.js'
+import { newJourney, lessons, lessonFor, lessonNumber, lessonCount, advanceLesson, deliveries, deliveryLines, beginner } from '../tutorial.js'
+import { noticeQueue, GAP, SHORT } from '../notices.js'
 
 test('every resident has a name, whole-number coordinates, a job and a line; no key twice', () => {
   for (const [id, r] of Object.entries(residents)) {
@@ -24,4 +27,72 @@ test('every resident has a name, whole-number coordinates, a job and a line; no 
 test('the board over a rival district names the place, not the enemy', () => {
   const src = readFileSync(new URL('../art.js', import.meta.url), 'utf8')
   assert.doesNotMatch(src, /sign\(g, [^\n]*zone\.role/)
+})
+
+test('the courier round: three deliveries of four letters, and the save index never moves', () => {
+  assert.equal(lessons.length, 13, 's.intro is an index into the old thirteen')
+  assert.deepEqual(lessons.map((l) => l[0]), ['walk', 'map', 'talk', 'fight', 'eat', 'equip', 'skills', 'subura', 'baths', 'quay', 'capitol', 'journal', 'track'])
+  assert.deepEqual(deliveries, ['subura', 'baths', 'capitol'])
+  assert.deepEqual(deliveries.map((k) => deliveryLines(k).give.match(/\d+–\d+/)[0]), ['1–4', '5–8', '9–12'])
+  for (const k of deliveries) assert.match(lessons.find((l) => l[0] === k)[1], new RegExp(deliveryLines(k).give.match(/\d+–\d+/)[0]))
+  assert.equal(deliveries.filter((k) => deliveryLines(k).choice).length, 1)
+  // A save stopped at any old lesson has a live one, is counted out of twelve, and gets to the end.
+  for (let i = 0; i < 13; i++) {
+    let s = { ...newJourney(), intro: i, quests: { prologue: { at: 2 } } }
+    s = restore(JSON.stringify(s), null)
+    assert.equal(s.intro, i, 'loads where it was')
+    const l = lessonFor(s)
+    assert.ok(l && !l[4] && l[1], 'lesson ' + i)
+    assert.ok(lessonNumber(s) >= 1 && lessonNumber(s) <= lessonCount)
+    for (let k = 0; k < 13 && lessonFor(s); k++) assert.ok(advanceLesson(s, lessonFor(s)[0]))
+    assert.equal(s.intro, undefined)
+    assert.ok(s.graduate)
+  }
+  assert.equal(lessonFor({ intro: 9 })[0], 'capitol', 'the old third delivery becomes the last')
+  assert.equal(lessonCount, 12)
+})
+test('only a new player in his first quest is a beginner', () => {
+  assert.ok(beginner(newJourney()))
+  assert.ok(beginner({ ...newJourney(), intro: undefined, quests: { prologue: { at: 2 } } }), 'the letter is still to come')
+  assert.ok(!beginner({ ...newJourney(), quests: { prologue: { at: 3, done: true } } }))
+  assert.ok(!beginner({ opening: true, quests: { prologue: { at: 2 }, birds: { at: 1 } } }), 'a save past it')
+  for (const f of ['v2-veteran', 'v2-feud-nearly', 'v2-tutorial', 'v3-m1-veteran']) assert.ok(!beginner(restore(readFileSync(new URL('./fixtures/' + f + '.json', import.meta.url), 'utf8'), null)), f)
+})
+test('big notices take turns, wait behind a card and come back after it', () => {
+  let card = false
+  const up = new Set(),
+    seen = []
+  const q = noticeQueue({ blocked: () => card })
+  const note = (id, secs = 5, o = {}) => ({ id, secs, show: () => (up.add(id), seen.push(id)), hide: () => up.delete(id), ...o })
+  const run = (secs) => {
+    for (let t = 0; t < secs; t += 0.05) q.tick(0.05), assert.ok(up.size <= 1, [...up].join())
+  }
+  q.push(note('account'))
+  q.push(note('level'))
+  q.push(note('dispatch'))
+  q.push(note('dispatch'))
+  assert.deepEqual([...up], ['account'], 'the first shows at once')
+  run(SHORT + 0.1)
+  assert.ok(!up.has('account'), 'shorter while others wait')
+  run(GAP + 0.1)
+  assert.deepEqual([...up], ['level'])
+  card = true
+  run(20)
+  assert.deepEqual([...up], ['level'], 'held under a card')
+  card = false
+  run(30)
+  assert.deepEqual(seen, ['account', 'level', 'level', 'dispatch'], 'shown again after the card; one storyline card, not two')
+  assert.equal(up.size, 0)
+  // A stale one is skipped; one being read is kept.
+  q.push(note('street', 1, { valid: () => false }))
+  run(1)
+  assert.ok(!seen.includes('street'))
+  q.push(note('fact', 1))
+  q.keep('fact', 10)
+  q.push(note('late'))
+  run(8)
+  assert.deepEqual([...up], ['fact'])
+  q.drop('fact')
+  run(1)
+  assert.deepEqual([...up], ['late'])
 })

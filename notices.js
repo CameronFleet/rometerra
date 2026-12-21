@@ -1,0 +1,66 @@
+// One big notice at a time (blind test, 21 Dec 2026: at the end of a quest the reward, a level-up, "New
+// storyline" and a street name sat on top of each other). The quest-complete line, the level stamp, the
+// storyline card and the street name all go through this queue; small everyday notices don't.
+// Pure: main.js calls tick(dt seconds) every frame. blocked() holds the queue while a story card or a
+// panel covers the street, and the notice that was up comes back after it.
+export const GAP = 0.18
+export const SHORT = 2.4 // seconds each gets while others wait
+export function noticeQueue({ blocked = () => false } = {}) {
+  const list = []
+  let cur = null,
+    rest = 0,
+    held = false
+  const end = () => {
+    cur?.hide()
+    cur = null
+    rest = GAP
+  }
+  const next = () => {
+    if (blocked()) return
+    while (!cur && list.length) {
+      const n = list.shift()
+      if (n.valid && !n.valid()) continue
+      cur = { ...n, left: n.secs }
+      cur.show()
+    }
+  }
+  return {
+    get current() {
+      return cur?.id || null
+    },
+    get waiting() {
+      return list.map((n) => n.id)
+    },
+    // { id, secs, show, hide, valid? }. A newer notice with the same id takes the older one's place.
+    push(n) {
+      if (cur?.id === n.id) {
+        cur.hide()
+        cur = { ...n, left: n.secs }
+        cur.show()
+        return
+      }
+      const i = list.findIndex((q) => q.id === n.id)
+      i < 0 ? list.push(n) : (list[i] = n)
+      if (!cur && rest <= 0) next()
+    },
+    // Keep the one that is up for at least this long (a street fact being read).
+    keep(id, secs) {
+      if (cur?.id === id) (cur.left = Math.max(cur.left, secs)), (cur.kept = true)
+    },
+    drop(id) {
+      const i = list.findIndex((q) => q.id === id)
+      if (i >= 0) list.splice(i, 1)
+      if (cur?.id === id) end()
+    },
+    tick(dt) {
+      if (blocked()) return void (held = true)
+      if (held && cur) cur.show()
+      held = false
+      if (cur) {
+        if (list.length && !cur.kept) cur.left = Math.min(cur.left, SHORT)
+        cur.left -= dt
+        if (cur.left <= 0) end()
+      } else if ((rest -= dt) <= 0) next()
+    },
+  }
+}

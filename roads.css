@@ -1,23 +1,66 @@
-/* Round 14: the street-name card (viacard.js). A painted-board look, top centre. The name-only card never takes taps; the first-walk fact card closes on a tap. */
+/* Round 14: the street-name card (viacard.js). A painted board: one line at the top; a tap on a name with a "?"
+   opens its fact below it. A plain name never takes taps. */
 #viaCard {
   position: fixed;
-  top: 27%;
+  top: calc(var(--top) + 164px);
   left: 50%;
   translate: -50%;
   z-index: 6;
   pointer-events: none;
   text-align: center;
   width: max-content;
-  max-width: min(72vw, 320px);
-  padding: 7px 16px 8px;
+  max-width: min(92vw, 360px);
   border-radius: 12px;
   background: #f1e4c8f2;
   color: #3b1d14;
   border: 2px solid #8f3b25;
   box-shadow: 0 3px 16px #2a0f0640;
-  transition: opacity 0.4s;
   font-size: 13px;
   line-height: 1.35;
+}
+#viaCard[hidden] {
+  display: none !important; /* over the one-line flex below */
+}
+#viaCard.name,
+#viaCard.more button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+#viaCard.more {
+  padding: 0;
+  pointer-events: auto;
+}
+#viaCard.more button {
+  position: relative;
+  max-width: 100%;
+  color: inherit;
+  cursor: pointer;
+}
+#viaCard.more button::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+#viaCard.name :is(b, i) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#viaCard.name b {
+  flex: none;
+  font-size: 16px;
+}
+#viaCard.name span {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #8f3b25;
+  color: #f1e4c8;
+  font: 700 13px/20px var(--title);
 }
 #viaCard small {
   display: block;
@@ -53,6 +96,8 @@
 #viaCard.fact {
   pointer-events: auto;
   cursor: pointer;
+  max-width: min(80vw, 320px);
+  padding-block: 7px 8px;
   padding-right: 30px;
   padding-left: 30px;
 }
@@ -80,7 +125,15 @@
   opacity: 0.75;
 }
 body.desk #viaCard {
-  top: 96px;
+  top: 20px;
+}
+/* On its side, a phone has room at the very top, between the name box and the map. */
+@media (max-height: 480px) and (orientation: landscape) {
+  body:not(.desk) #viaCard {
+    top: var(--top);
+    left: calc(50% + 42px); /* midway between the two */
+    max-width: 290px;
+  }
 }
 .duel #viaCard,
 body.flying #viaCard {

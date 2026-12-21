@@ -976,6 +976,20 @@ section.cityMap #destination .action {
   white-space: nowrap;
   pointer-events: none;
 }
+/* A beginner's map shows today's places; this brings back the rest. */
+#mapAll {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  translate: -50%;
+  bottom: calc(var(--safe) + 44px);
+  white-space: nowrap;
+  box-shadow: 0 2px 10px #0006;
+}
+#mapAll[hidden],
+#mapAll:has(~ #destination:not([hidden])) {
+  display: none;
+}
 /* Phones: the map takes the whole screen; the sidebar slides in from the left. */
 @media (max-width: 720px) {
   #mapSide {

@@ -1,5 +1,6 @@
-// Round 14: the street-name card. Stepping onto a named street shows its
-// name for a moment; the first time ever, a short sourced fact as well.
+// Round 14: the street-name card. Stepping onto a named street shows its name on one
+// line at the top for a moment; where there is a sourced fact, a tap opens it. (Until the
+// blind test of 21 Dec 2026 the first walk opened the whole card over Lucius.)
 // Walked streets are kept in the save as `viae` (a list of keys).
 import { viaAt, FACTS, byKey, factKey } from './viae.js'
 
@@ -30,70 +31,83 @@ export function cleanViae(list) {
   const out = [...new Set(list.filter((k) => typeof k === 'string' && byKey[k]))]
   return out
 }
-export function viaCard(doc = globalThis.document) {
+export const NAME_SECS = 4.5
+// queue: notices.js, so a street name never sits on another notice.
+export function viaCard(queue, doc = globalThis.document) {
   const el = doc.createElement('div')
   el.id = 'viaCard'
   el.hidden = true
   el.setAttribute('role', 'status')
   doc.body.append(el)
   const memo = { key: '', held: 0, shown: false }
-  let timer = 0
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
-  // The first-walk card (with a fact) can be closed: tap or click it or its
-  // ×, or Escape on a keyboard. Otherwise it stays 7 s. The short name-only
-  // card lets taps through to the street underneath.
+  let now = null, // { via, fact }
+    open = false
+  function paint() {
+    const { via, fact } = now
+    el.className = open ? 'fact' : fact ? 'name more' : 'name'
+    const english = via.english ? '<i>' + esc(via.english) + '</i>' : ''
+    el.innerHTML = !open
+      ? fact
+        ? '<button type="button" aria-label="' + esc(via.name) + ': read about this street"><b>' + esc(via.name) + '</b>' + english + '<span aria-hidden="true">?</span></button>'
+        : '<b>' + esc(via.name) + '</b>' + english
+      : '<button type="button" class="close" aria-label="Close">×</button><small>' + (via.cls === 'via' ? 'Road' : via.cls === 'lane' ? 'Lane' : 'Street') + '</small><b>' + esc(via.name) + '</b>' + english +
+        '<p>' + esc(fact[0]) + '</p><cite>' + esc(fact[1]) + '</cite><em>' + (doc.body.classList.contains('desk') ? 'Click or press Esc to close' : 'Tap to close') + '</em>'
+    el.setAttribute('role', open ? 'dialog' : 'status')
+    el.hidden = false
+  }
+  function hide() {
+    open = false
+    el.hidden = true
+  }
+  // The name opens its fact; the open fact closes on a tap, its × or Escape.
   function dismiss() {
     if (el.hidden) return false
-    timer = 0
-    el.hidden = true
-    el.style.opacity = 0
+    queue.drop('street')
     return true
   }
   el.addEventListener('click', (e) => {
     e.stopPropagation()
     e.preventDefault()
-    dismiss()
+    if (open) return dismiss()
+    if (!now?.fact) return
+    open = true
+    queue.keep('street', 30)
+    paint()
   })
   globalThis.addEventListener?.(
     'keydown',
     (e) => {
-      if (e.key === 'Escape' && !el.hidden && el.classList.contains('fact') && dismiss()) {
+      if (e.key === 'Escape' && open && dismiss()) {
         e.stopImmediatePropagation()
         e.preventDefault()
       }
     },
     true,
   )
-  function show(ev) {
-    const { via, fact } = ev
-    el.classList.toggle('fact', !!fact)
-    el.innerHTML =
-      (fact ? '<button type="button" class="close" aria-label="Close">×</button>' : '') +
-      '<small>' + (via.cls === 'via' ? 'Road' : via.cls === 'lane' ? 'Lane' : 'Street') + '</small><b>' + esc(via.name) + '</b><i>' + esc(via.english || '') + '</i>' +
-      (fact ? '<p>' + esc(fact[0]) + '</p><cite>' + esc(fact[1]) + '</cite><em>' + (doc.body.classList.contains('desk') ? 'Click or press Esc to close' : 'Tap to close') + '</em>' : '')
-    el.setAttribute('role', fact ? 'dialog' : 'status')
-    el.hidden = false
-    el.style.opacity = 1
-    timer = fact ? 7 : 2.6
-  }
   return {
     el,
     memo,
     dismiss,
     // Returns true when the save changed (a street walked for the first time).
     update(p, state, dt, active) {
-      if (timer > 0) {
-        timer -= dt
-        if (timer <= 0.4) el.style.opacity = Math.max(0, timer / 0.4)
-        if (timer <= 0) el.hidden = true
-      }
       if (!active) {
-        if (!el.hidden && timer > 0.4) timer = 0.4
+        if (!open) queue.drop('street')
         return false
       }
       const ev = streetStep(memo, state, p.x, p.z, dt)
       if (!ev) return false
-      show(ev)
+      const { via } = ev
+      queue.push({
+        id: 'street',
+        secs: NAME_SECS,
+        valid: () => memo.key === via.key,
+        show() {
+          now = { via, fact: FACTS[factKey(via)] || null }
+          paint()
+        },
+        hide,
+      })
       return ev.first
     },
   }

@@ -60,6 +60,15 @@ const sortLine = (c) => {
   const l = T.morningCall.sortLines[c.room]?.[c.id]
   return l ? l[1] : c.id === 'nepos' ? T.morningCall.rules[2] : why[c.room]
 }
+const because = {
+  1: 'A broad stripe goes to the first room.',
+  2: 'A narrow stripe and a gold ring: second room.',
+  3: 'A toga and nothing else: third room.',
+  back: 'She is making a delivery, so the back door.',
+  nepos: 'A plain toga, but a senator’s letter lifts him a room.',
+  spurius: 'No toga, no entry.',
+  pamphilus: 'He has come about a debt. Debts wait in the street.',
+}
 export const salutatio = {
   xp: 0, // paid by the quest step (Streetwise 100)
   patron: 'Aquila',
@@ -77,6 +86,7 @@ export const salutatio = {
     clues: W.morningCall.clues[c.id] || c.clue.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')),
     group: room(c.room),
     why: sortLine(c),
+    because: because[c.id] || because[c.room], // the rule, plainly, for the guided first move
   })),
   self: {
     prompt: T.morningCall.steps.talkIn.prompt,
