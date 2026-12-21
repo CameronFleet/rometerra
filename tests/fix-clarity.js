@@ -231,6 +231,8 @@ const sections = {
       })
       await h.shot('4-first-move-' + name)
       check(v.shown?.id === v.right, name + ': the hand shows the right move', v.shown?.id + ' / ' + v.right)
+      const x = await h.hits('.mgPanel > .close', ['.mgHelpBtn'])
+      check(!x.length, name + ': the X covers ' + x.join(', '))
       check(v.seen, name + ': the line of why is on the screen', v.line)
       if (name === 'copy') check(v.shown?.path?.length > 5, 'copy: the hand follows the real stroke')
       else {
