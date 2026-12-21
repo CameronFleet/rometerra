@@ -7,12 +7,11 @@ const clay = 0xe78a52
 const straw = 0xd69943
 const bronze = 0x93703b
 
-function roof({ box, brick, wine, wood, trim }, x, y, z, w, d, tile = brick) {
+function roof({ box, prism, brick, wine, wood, trim }, x, y, z, w, d, tile = brick) {
   const rise = w * 0.16
   const pitch = Math.atan(0.32)
   const slope = Math.hypot(w / 2, rise)
-  for (let i = 0; i < 7; i++)
-    box(x, y + (i + 0.5) * rise / 7, z, w * (1 - (i + 0.55) / 7), rise / 7, d - 1.2, trim)
+  prism(x, y, z, w * 0.98, rise * 0.98, d - 1.2, trim)
   for (const s of sides) {
     box(x + s * w / 4, y + rise / 2, z, slope, 0.32, d, tile, -s * pitch)
     for (let j = 1; j < d; j += 2)

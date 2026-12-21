@@ -1,0 +1,116 @@
+// Graphics round (21 Dec 2026): big flat pieces that lie on the ground follow it.
+// The terrain is added in the vertex shader (landscape.js relief), so a shape bends only where it has a corner: a
+// 20 m slab over a dip floats above it, or cuts through a road. This splits the near-ground, upward-facing
+// triangles whose edges leave the ground by more than TOL, halving those edges only. The choice is made edge by
+// edge from its two ends, so neighbours always agree and no crack opens. Flat ground gets no extra triangles.
+import * as T from 'three'
+export const TOL = 0.03
+const SHORT = 1.5 // metres: the height map's own step
+// Does this straight edge leave the ground? (Checked at its quarters.)
+export function strays(ax, az, bx, bz, ground, tol = TOL) {
+  const l = Math.hypot(bx - ax, bz - az)
+  if (l < SHORT * 2) return false
+  const a = ground(ax, az),
+    b = ground(bx, bz)
+  const n = Math.min(16, Math.max(4, Math.ceil(l / 3)))
+  for (let i = 1; i < n; i++) {
+    const t = i / n
+    if (Math.abs(ground(ax + (bx - ax) * t, az + (bz - az) * t) - a - (b - a) * t) > tol) return true
+  }
+  return false
+}
+const step = (a) => (a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize)
+// Splits the mesh's geometry in place. Returns the triangles added. Non-indexed triangles only.
+export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
+  const g = mesh.geometry,
+    pos = g?.attributes.position
+  if (!pos || g.index || pos.isInterleavedBufferAttribute) return 0
+  const p = pos.array,
+    e = mesh.matrixWorld.elements
+  const names = Object.keys(g.attributes),
+    src = names.map((n) => g.attributes[n].array),
+    w = names.map((n) => step(g.attributes[n])),
+    out = names.map(() => []) // new vertices, appended
+  const at = names.indexOf('position')
+  const gone = [] // split triangles, overwritten by the first new ones
+  let work
+  const world = (v) => [e[0] * v[at][0] + e[4] * v[at][1] + e[8] * v[at][2] + e[12], e[2] * v[at][0] + e[6] * v[at][1] + e[10] * v[at][2] + e[14]]
+  const mid = (a, b) => a.map((list, i) => list.map((n, j) => (n + b[i][j]) / 2))
+  function split(a, b, c, depth) {
+    const A = world(a),
+      B = world(b),
+      C = world(c)
+    const cut = (P, Q) => depth < 9 && strays(P[0], P[1], Q[0], Q[1], ground, tol)
+    const ab = cut(A, B),
+      bc = cut(B, C),
+      ca = cut(C, A)
+    if (!ab && !bc && !ca) return work.push(a, b, c)
+    const m = ab && mid(a, b),
+      n = bc && mid(b, c),
+      o = ca && mid(c, a),
+      d = depth + 1
+    if (m && n && o) split(a, m, o, d), split(m, b, n, d), split(o, n, c, d), split(m, n, o, d)
+    else if (m && n) split(m, b, n, d), split(a, m, n, d), split(a, n, c, d)
+    else if (n && o) split(o, n, c, d), split(a, b, n, d), split(a, n, o, d)
+    else if (m && o) split(a, m, o, d), split(m, b, c, d), split(m, c, o, d)
+    else if (m) split(a, m, c, d), split(m, b, c, d)
+    else if (n) split(a, b, n, d), split(a, n, c, d)
+    else split(a, b, o, d), split(o, b, c, d)
+  }
+  // Quick tests first, on the heights alone: this runs over six million triangles as the city loads.
+  const level = Math.abs(e[1]) + Math.abs(e[9]) < 1e-6
+  const height = (i) => e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13]
+  const limit = (top - e[13]) / e[5]
+  const long = ((SHORT * 2) / Math.max(Math.hypot(e[0], e[2]), Math.hypot(e[8], e[10]), 1e-6)) ** 2
+  for (let i = 0; i < p.length; i += 9) {
+    if (level ? p[i + 1] > limit || p[i + 4] > limit || p[i + 7] > limit : height(i) > top || height(i + 3) > top || height(i + 6) > top) continue
+    const ux = p[i + 3] - p[i], uz = p[i + 5] - p[i + 2]
+    const vx = p[i + 6] - p[i], vz = p[i + 8] - p[i + 2]
+    const wx = vx - ux, wz = vz - uz
+    if (ux * ux + uz * uz < long && vx * vx + vz * vz < long && wx * wx + wz * wz < long) continue // too small to bend
+    // Lying flat (up or down), not a wall's foot.
+    const uy = p[i + 4] - p[i + 1], vy = p[i + 7] - p[i + 1]
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
+    if (Math.abs(ny) < 0.8 * Math.hypot(nx, ny, nz)) continue
+    const tri = [0, 1, 2].map((k) => names.map((_, a) => Array.from(src[a].subarray((i / 3 + k) * w[a], (i / 3 + k + 1) * w[a]))))
+    const [A, B, C] = tri.map(world)
+    if (!strays(...A, ...B, ground, tol) && !strays(...B, ...C, ground, tol) && !strays(...C, ...A, ground, tol)) continue
+    work = []
+    split(...tri, 0)
+    gone.push(i / 3)
+    for (const v of work) v.forEach((list, a) => out[a].push(...list))
+  }
+  if (!gone.length) return 0
+  const count = pos.count,
+    fresh = out[at].length / 3,
+    total = count + fresh - gone.length * 3
+  names.forEach((name, a) => {
+    const old = g.attributes[name],
+      next = new src[a].constructor(total * w[a])
+    next.set(src[a])
+    // The first new triangles take the places of the split ones; the rest go on the end.
+    for (let t = 0; t < fresh / 3; t++) {
+      const to = t < gone.length ? gone[t] : count + (t - gone.length) * 3
+      for (let j = 0; j < 3 * w[a]; j++) next[to * w[a] + j] = out[a][t * 3 * w[a] + j]
+    }
+    g.setAttribute(
+      name,
+      old.isInterleavedBufferAttribute
+        ? new T.InterleavedBufferAttribute(new T.InterleavedBuffer(next, w[a]), old.itemSize, old.offset, old.normalized)
+        : new T.BufferAttribute(next, old.itemSize, old.normalized),
+    )
+  })
+  g.boundingSphere = g.boundingBox = null
+  return (total - count) / 3
+}
+// Every static mesh of the city that has its own geometry (houses share theirs, and stand on levelled lots).
+export function drapeScene(root, ground, opts) {
+  const uses = new Map()
+  root.updateMatrixWorld(true)
+  root.traverse((o) => {
+    if (o.isMesh && !o.isInstancedMesh && o.geometry) uses.set(o.geometry, uses.has(o.geometry) ? null : o)
+  })
+  let added = 0
+  for (const [g, o] of uses) if (o && g.attributes.position?.count >= 6 && !o.userData.person && !o.material?.defines?.RIGID_BODY) added += drape(o, ground, opts)
+  return added
+}

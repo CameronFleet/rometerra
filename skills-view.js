@@ -143,15 +143,8 @@ export function skillsStage(s, view, deps) {
   })
   node.scale.setScalar(1)
   node.rotation.set(0, 0, 0)
-  const altars = [...arenaShrines.filter((q) => q.id !== 'pits'), ...crossroads, ...temples, ...teachers]
-  const altarMesh = new T.InstancedMesh(new T.BoxGeometry(0.9, 1, 0.7), new T.MeshLambertMaterial({ color: 0xd8c7a6 }), altars.length)
-  altars.forEach((q, i) => {
-    node.position.set(q.x, 0.5, q.z)
-    node.rotation.y = (i * 0.7) % 3
-    node.updateMatrix()
-    altarMesh.setMatrixAt(i, node.matrix)
-  })
-  for (const m of [postMesh, altarMesh]) {
+  // The shrines and altars themselves are drawn with the city (compita.js, art.js).
+  for (const m of [postMesh]) {
     m.frustumCulled = false // the terrain shader lifts them; they are tiny
     view.scene.add(m)
   }

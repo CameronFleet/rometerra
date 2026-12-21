@@ -11,9 +11,11 @@ import { viae, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOthe
 import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 import { water, near, onBridge } from './geography.js'
+import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
-const wet = (x, z) => onBridge(x, z, 0.3) || (near(water, x, z, 18) && !open(x, z))
+// 21 Dec (A8): the deck now covers only the water, so the street runs on over the banks (and the island) to meet it.
+const wet = (x, z) => (onBridge(x, z, 0.3) && near(water, x, z, SPAN) && isleAt(x, z) > 0.96) || (near(water, x, z, 18) && !open(x, z))
 
 let seed = 1409
 const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -531,6 +533,8 @@ export function paving(scene, { anisotropy = 4 } = {}) {
     m.rotation.y = s.yaw
     const back = m.clone()
     back.rotation.y += Math.PI
+    // Clear of the 14 cm post, one on each side of it, so the post no longer cuts the name in half.
+    for (const [q, side] of [[m, 1], [back, -1]]) q.position.x += side * 0.09 * Math.sin(s.yaw), (q.position.z += side * 0.09 * Math.cos(s.yaw))
     labels.push({ x: s.x, z: s.z, meshes: [m, back] })
     group.add(m, back)
   }

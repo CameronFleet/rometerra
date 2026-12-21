@@ -61,27 +61,48 @@ const patterns = {
 }
 function court({ box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, w, d, front) {
   const ink = 0x166671
+  // 21 Dec graphics round (B18, B19): a real portico. Tiled walks on beams round an open court (it was one blank slab
+  // over the lot), columns on bases standing between the painted panels, and half-columns on the outside walls.
+  const walk = Math.min(5.4, d * 0.3)
   if (front) {
-    box(0, 7, 0, w + 1, 0.55, d + 1, brick)
-    box(0, 6.56, d / 2, w, 0.46, 0.62, gold)
-    for (let i = -1; i <= 1; i++) statue(i * w * 0.31, 7.3, d * 0.42, 2.45, i ? 0x55806c : gold)
+    for (const s of [-1, 1]) {
+      const z = s * (d / 2 - walk / 2)
+      box(0, 7.32, z, w + 1, 0.3, walk + 1.1, brick, 0, 0, s * 0.09)
+      box(0, 6.86, s * (d / 2 - 0.2), w + 0.6, 0.5, 0.7, trim)
+      box(0, 6.86, s * (d / 2 - walk), w + 0.6, 0.44, 0.5, trim)
+      for (let x = -w / 2 + 1.5; x < w / 2; x += 4) box(x, 6.95, z, 0.3, 0.32, walk, wood)
+      if (d > walk * 2 + 4) box(s * (w / 2 - walk / 2), 7.2, 0, walk + 0.6, 0.3, d - walk * 2 + 0.4, brick, -s * 0.09)
+    }
+    box(0, 6.56, d / 2, w, 0.2, 0.62, gold)
+    for (let i = -1; i <= 1; i += 2) statue(i * w * 0.31, 7.5, d * 0.44, 2.45, 0x55806c)
     return
   }
   box(0, 0, 0, w, 0.16, d, trim)
   box(0, 3.4, -d / 2, w, 6.8, 0.54, red)
+  box(0, 0.55, -d / 2 - 0.1, w + 0.2, 1.1, 0.6, trim)
+  box(0, 6.4, -d / 2 - 0.12, w + 0.2, 0.36, 0.6, ivory)
   for (let x = -w / 2 + 1.5; x < w / 2; x += 4) {
     box(x, 3.38, -d / 2 + 0.3, 2.58, 4.65, 0.18, gold)
     box(x, 3.38, -d / 2 + 0.46, 2.34, 4.3, 0.17, ink)
     box(x, 3.35, -d / 2 + 0.6, 1, 1, 0.17, ivory, 0.785)
+    // Outside: an arcade of half-columns with a dark opening between each pair.
+    box(x, 3.7, -d / 2 - 0.29, 0.62, 5.2, 0.24, ivory)
+    if (x + 2 < w / 2 - 0.6) box(x + 2, 3.2, -d / 2 - 0.29, 1.7, 3.6, 0.06, 0x5c2a22)
+    const u = x + 2
+    if (u > w / 2 - 0.8) continue
     for (const i of [-1, 1]) {
-      if (Math.abs(x) < 2.6) continue
-      cyl(x, 3.41, i * (d / 2 - 1), 0.32, 6.66, ivory)
-      cyl(x, 6.56, i * (d / 2 - 1), 0.56, 0.34, gold)
-      box(x, 0.14, i * d * 0.21, 1.1, 0.04, 1.1, ink, 0, 0.785)
+      if (Math.abs(u) < 2.6) continue
+      cyl(u, 3.41, i * (d / 2 - 1), 0.32, 6.5, ivory)
+      box(u, 0.2, i * (d / 2 - 1), 0.9, 0.24, 0.9, trim)
+      cyl(u, 0.42, i * (d / 2 - 1), 0.42, 0.2, ivory, 10)
+      cyl(u, 6.56, i * (d / 2 - 1), 0.56, 0.34, gold)
+      box(u, 0.14, i * d * 0.21, 1.1, 0.04, 1.1, ink, 0, 0.785)
     }
   }
   for (const i of [-1, 1]) {
     box(i * (w / 2 - 0.5), 1.35, 0, 0.95, 2.7, d, red)
+    box(i * (w / 2 - 0.5), 2.76, 0, 1.15, 0.16, d + 0.1, ivory)
+    for (let z = -d / 2 + 1.2; z < d / 2; z += 4) box(i * (w / 2 + 0.02), 1.35, z, 0.2, 2.7, 0.5, trim)
     box(i * (w / 2 - 2), 0.64, 0, 1.4, 1, d * 0.68, wood)
     statue(i * (w / 2 - 2), 1.16, 0, 3.75, gold)
   }

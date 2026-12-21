@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { CROWN, crowns } from './pack.js' // M3: 16-bit tree crowns
+import { paintGround, soil, TILE } from './ground.js'
+import { roadwayAt } from './viae.js'
 import {
   elevation,
   aqueducts,
@@ -14,7 +16,7 @@ import {
   ramparts,
   gates,
 } from './geography.js'
-import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts } from './world.js'
+import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp } from './world.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
   const surface = new T.DataTexture(contour, 1841, 1464, T.RedFormat)
@@ -36,14 +38,120 @@ export function relief() {
     'worldPosition = survey;',
   )
 }
+const TUFA = 0xb8aa86
+// A8: each bridge has one material and runs from bank to bank; the street's own paving carries on to it (paving.js).
+// Stone ones have abutments, cutwater piers and a solid parapet; the old wooden one downstream stands on piles.
+export const SPAN = 18.6 // metres from the river's middle line where a deck lands
+const WOODEN = 6
+function bridges({ box, rock, cyl, solid, wood, trim, ivory, stone }) {
+  decks.forEach(({ x, z, angle, dx, dz, length }, n) => {
+    const timber = n === WOODEN
+    const wet = (t, m = SPAN) => near(water, x + t * dx, z + t * dz, m)
+    const onIsle = (t) => isleAt(x + t * dx, z + t * dz) < 0.96
+    const at = (t, side = 0) => [x + t * dx - side * dz, z + t * dz + side * dx]
+    let start = null
+    for (let t = -length / 2; t <= length / 2 + 0.5; t += 0.5) {
+      const on = t <= length / 2 && wet(t) && !onIsle(t)
+      if (on && start === null) start = t
+      if (on || start === null) continue
+      const end = t - 0.5,
+        l = end - start,
+        mid = (start + end) / 2
+      if (l > 4) {
+        const count = Math.max(2, Math.round(l / (timber ? 0.8 : 2.2)))
+        for (let i = 0; i < count; i++) {
+          const [cx, cz] = at(start + ((i + 0.5) * l) / count)
+          const shade = timber ? [0x8a6040, 0x7d5638, 0x946a47][i % 3] : [0xd9c9a8, 0xd0bf9d, 0xe0d2b4][i % 3]
+          box(cx, 0.03, cz, l / count - (timber ? 0.06 : 0.02), 0.18, 11, shade, 0, -angle)
+        }
+        for (const side of [-1, 1]) {
+          const [bx, bz] = at(mid, side * 5.6)
+          if (timber) {
+            for (const y of [0.55, 0.95]) box(bx, y, bz, l, 0.1, 0.14, 0x6f4a30, 0, -angle)
+            for (let u = start; u <= end; u += 2.4) {
+              const [px, pz] = at(u, side * 5.6)
+              box(px, 0.45, pz, 0.2, 1.2, 0.2, 0x6f4a30, 0, -angle)
+              const [qx, qz] = at(u, side * 6.05)
+              cyl(qx, 0.1, qz, 0.2, 0.9, 0x5c3d29, 7)
+            }
+          } else {
+            box(bx, 0.42, bz, l, 0.72, 0.44, 0xc9b994, 0, -angle)
+            box(bx, 0.82, bz, l + 0.1, 0.12, 0.62, ivory, 0, -angle)
+            // Piers: a pointed cutwater and a round-headed niche of shadow over it, two to a channel.
+            const piers = Math.max(1, Math.round(l / 13))
+            for (let i = 1; i <= piers; i++) {
+              const [px, pz] = at(start + (l * i) / (piers + 1), side * 6.4)
+              cyl(px, 0.24, pz, 1.5, 0.62, trim, 4, 0.82, 0, -angle)
+              cyl(px, 0.62, pz, 1.22, 0.16, ivory, 4, 0.5, 0, -angle)
+            }
+          }
+        }
+        // Abutments at the banks: a stone block on each side of the way, with a cap.
+        for (const [u, s] of [[start, -1], [end, 1]])
+          for (const side of [-1, 1]) {
+            const [px, pz] = at(u + s * 0.5, side * 5.9)
+            box(px, 0.6, pz, 2, 1.25, 1.5, timber ? 0x9c8e6e : 0xbfae8b, 0, -angle)
+            box(px, 1.28, pz, 2.2, 0.16, 1.7, timber ? 0xb3a583 : ivory, 0, -angle)
+          }
+      }
+      start = null
+    }
+  })
+}
+// A7: Tiber Island as one smooth shape: the pointed oval of a ship (the ancients faced it in travertine as the ship
+// that brought Aesculapius), a grassy top, a stone edge and a bank down to the water.
+const LONG = 35,
+  WIDE = 13.6
+// 0 in the middle, 1 on the outline.
+export function isleAt(x, z) {
+  const i = (x - island[0]) / LONG,
+    j = (z - island[1] - (x - island[0]) * 0.45) / WIDE
+  return Math.hypot(i, j)
+}
+function isle({ box, solid, trim, stone, ivory }) {
+  const n = 72,
+    edge = (k, r) => {
+      const a = (k / n) * Math.PI * 2
+      // Slightly pointed ends.
+      const c = Math.cos(a),
+        u = Math.sign(c) * Math.abs(c) ** 0.92 * LONG * r * (1 + 0.05 * Math.abs(c) ** 12),
+        v = Math.sin(a) * WIDE * r
+      return [island[0] + u, island[1] + v + u * 0.45]
+    }
+  const inDeck = (x, z) => onBridge(x, z, 0.4)
+  const tones = [0xcdb489, 0xc8ad80, 0xd2ba90]
+  for (let k = 0; k < n; k++) {
+    // The top in rings, so it follows the ground.
+    for (const [a, b] of [[0, 0.35], [0.35, 0.7], [0.7, 0.97]]) {
+      const [p, q] = [edge(k, a), edge(k + 1, a)],
+        [u, v] = [edge(k, b), edge(k + 1, b)]
+      solid([[...p, 0.085], [...u, 0.085], [...v, 0.085]], tones[(k >> 3) % 3])
+      if (a) solid([[...p, 0.085], [...v, 0.085], [...q, 0.085]], tones[(k >> 3) % 3])
+    }
+    const [i1, i2, o1, o2, w1, w2] = [edge(k, 0.97), edge(k + 1, 0.97), edge(k, 1.02), edge(k + 1, 1.02), edge(k, 1.09), edge(k + 1, 1.09)]
+    const gap = inDeck((o1[0] + o2[0]) / 2, (o1[1] + o2[1]) / 2)
+    const h = gap ? 0.09 : 0.46
+    const c = k % 2 ? 0xd8ccb0 : 0xcfc2a3
+    solid([[...i1, 0.085], [...i2, h], [...i1, h]].reverse(), c)
+    solid([[...i1, 0.085], [...i2, 0.085], [...i2, h]].reverse(), c)
+    solid([[...i1, h], [...o1, h], [...o2, h]], ivory)
+    solid([[...i1, h], [...o2, h], [...i2, h]], ivory)
+    solid([[...o1, h], [...w1, 0.0], [...w2, 0.0]], c)
+    solid([[...o1, h], [...w2, 0.0], [...o2, h]], c)
+  }
+}
 export function landscape(
   scene,
   cut,
-  { box, rock, cyl, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount },
+  { box, rock, cyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount },
 ) {
   const plane = new T.PlaneGeometry(2890, 2300, 578, 460)
   plane.rotateX(-Math.PI / 2)
-  const mat = new T.MeshStandardMaterial({ color: 0x94aa62, roughness: 1 })
+  // R1: packed earth inside the walls, varied by quarter; green outside and in the parks (ground.js).
+  paintGround(plane)
+  const map = soil()
+  map.repeat.set(2890 / TILE, 2300 / TILE)
+  const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, map, roughness: 1 })
   const land = new T.Mesh(plane, mat)
   land.position.y = -0.078
   land.receiveShadow = true
@@ -60,7 +168,17 @@ export function landscape(
     }
   }
   // Round 14: the roads are paved by paving.js (named sections in viae.js), not plain strips.
-  for (const q of segments([servian])) strip(q, 2.3, 0.025, 0xb96e4f)
+  // The old Servian wall, long since robbed for its stone: one course of tufa left in the ground, and a broken stretch
+  // still standing on each side of every old gate (A10: the gates stood alone in fields, on a red stripe).
+  for (const q of segments([servian]))
+    for (let i = 0, n = Math.ceil(q.l / 1.6); i < n; i++) {
+      const u = (q.l * (i + 0.5)) / n,
+        x = q.x + u * q.dx,
+        z = q.z + u * q.dz,
+        k = (i * 7 + (q.x | 0)) % 5
+      if (k === 3 || roadwayAt(x, z) || near(water, x, z, 18)) continue
+      box(x, -0.03, z, q.l / n - 0.1, 0.18 + (k % 3) * 0.05, 1.7 + (k % 2) * 0.5, [0xa89a78, 0x9c8e6e, 0xb3a583][k % 3], 0, Math.atan2(-q.dz, q.dx) + (k - 2) * 0.02)
+    }
   for (const q of water) {
     const yaw = Math.atan2(-q.dz, q.dx)
     box((q.x + q.X) / 2, -0.14, (q.z + q.Z) / 2, q.l + 0.2, 0.38, 32, 0x278e91, 0, yaw)
@@ -79,24 +197,8 @@ export function landscape(
         }
     }
   }
-  for (const { x, z, angle, dx, dz, length } of decks) {
-    for (let i = 1 - length / 2; i < length / 2; i += 2) {
-      const cx = x + i * dx,
-        cz = z + i * dz
-      box(cx, 0.022, cz, 1.99, 0.16, 11, z > 100 ? wood : stone, 0, -angle)
-      for (const j of [-5.6, 5.6]) {
-        const a = cx - j * dz,
-          b = cz + j * dx
-        if (!near(water, a, b, 17) || Math.hypot(a - island[0], b - island[1]) < 13) continue
-        box(a, 0.37, b, 2, 0.65, 0.48, trim, 0, -angle)
-        if (i % 3 === 0) cyl(a, 0.65, b, 0.4, 1.33, wood)
-      }
-    }
-  }
-  for (let i = -33; i <= 33; i++) {
-    let d = 13 * Math.sqrt(Math.max(0, 1 - (i / 34) ** 2))
-    box(island[0] + i, 0.018, island[1] + i * 0.45, 1.03, 0.12, d * 2, 0xe2bf8a)
-  }
+  bridges({ box, rock, cyl, solid, wood, trim, ivory, stone })
+  isle({ box, solid, trim, stone, ivory })
   batch(scene).castShadow = false
   // The elevated Claudia and its southern branch stand on high brick arcades.
   for (const q of segments(aqueducts.slice(3, 5))) {
@@ -127,22 +229,22 @@ export function landscape(
     scene.add(g)
     if (gate) {
       for (const s of [-1, 1]) {
-        box(s * 8, 5, 0, 5, 10, 6, stone)
-        box(s * 8, 10, 0, 6, 0.65, 7, brick)
+        box(s * 8, 5, 0, 5, 10, 6, TUFA)
+        box(s * 8, 10, 0, 6, 0.65, 7, 0xcfc3a4)
         for (const t of [-1, 1]) box(s * 8, 7.8, t * 3, 0.8, 1.52, 0.13, wood)
       }
-      box(0, 7.6, 0, 12, 3.5, 5, trim)
-      box(0, 9.53, 0, 13, 0.42, 5.6, brick)
+      box(0, 7.6, 0, 12, 3.5, 5, 0xbfb18d)
+      box(0, 9.53, 0, 13, 0.42, 5.6, 0xcfc3a4)
       for (let i = -4; i <= 4; i++)
         box(5 * Math.sin(i * 0.31), 3.58 + 3 * Math.cos(i * 0.31), 0, 1.75, 1.5, 5.26, ivory, -i * 0.31)
     } else {
-      box(0, h / 2, 0, w, h, tower ? 6 : 3.7, 0xaa8462)
-      for (let i = 0; i < h; i++)
-        box(0, i + 0.43, 0, w - 0.04, 0.83, tower ? 6.2 : 3.9, i % 3 === 0 ? 0xc49e76 : 0xb89068)
-      box(0, h, 0, w + 0.2, 0.4, tower ? 6.6 : 4.4, stone)
-      for (let i = -1; i <= 1; i++) box(i * 2.55, h + 0.52, 0, 1.45, 1.04, 3.77, trim)
+      // B7: blocks of tufa (one box with a stone texture, instead of plank-like courses).
+      box(0, h / 2, 0, w, h, tower ? 6 : 3.7, TUFA)
+      box(0, 0.35, 0, w + 0.1, 0.7, tower ? 6.4 : 4.1, 0xb0a283)
+      box(0, h, 0, w + 0.2, 0.4, tower ? 6.6 : 4.4, 0xcfc3a4)
+      for (let i = -1; i <= 1; i++) box(i * 2.55, h + 0.52, 0, 1.45, 1.04, 3.77, 0xc3b692)
     }
-    const mesh = batch(g)
+    const mesh = ashlar(batch(g))
     cut.push({ g, mesh, x, z, w: w * scale, d: (gate ? 7 : 8) * scale, h: 11 * scale, k: 'wall', shade: spot(scene, x, z, w * scale, 6 * scale) })
   }
   // 20 Dec: gates sit square on their road, scaled to clear it, and the wall runs into both piers (world.js).
@@ -245,8 +347,11 @@ export function landscape(
             z = b + 55
           if (!freeLot(x, z, 6, 33) || near(water, x, z, 40) || nearStreet(x, z, 17)) continue
           for (let t = -14; t < 15; t += 4) {
-            box(x, -0.1, z + t, 2.2, 0.24, 4, 0xab733e)
-            box(x, 0.29, z + t, 1.18, 0.65, 3.86, j % 2 ? 0xc8933d : 0xd7af4d)
+            // B9: a soil ridge and separate tufts, their edge uneven (they read as stacks of planks).
+            const k = (n) => ((Math.sin(x * 12.9 + (z + t) * 78.2 + n * 37.7) * 43758.5) % 1 + 1) % 1
+            box(x, -0.08, z + t, 1.9 + k(1) * 0.5, 0.24, 4, 0x9d7046)
+            for (let n = 0; n < 5; n++)
+              if (k(n) > 0.12) prism(x + (k(n + 9) - 0.5) * 0.9, 0.02, z + t - 1.7 + n * 0.8, 0.5 + k(n + 3) * 0.4, 0.55 + k(n + 5) * 0.55, 0.42, [0xc8a045, 0xd7b257, 0xb5933f, 0xa9a24b][Math.floor(k(n + 7) * 4)], k(n + 11) * 3)
           }
         }
       const m = batch(scene)

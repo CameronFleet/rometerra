@@ -8,6 +8,7 @@ import { fighter, fadeFigure, foundObject } from './art.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
+import { lift as streetLift, roadwayAt } from './viae.js'
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
@@ -49,6 +50,15 @@ function shutterGeometry() {
   return g
 }
 
+// The highest paving under a ring of this radius (kerbs stand 3 cm above the footway).
+function ringLift(x, z, r = 0.8) {
+  let h = roadwayAt(x, z) ? 0.05 : 0
+  for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+    const v = streetLift(x + a, z + b)
+    if (v) h = Math.max(h, v + 0.03)
+  }
+  return h
+}
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -1064,11 +1074,15 @@ export function createView(canvas, state) {
     const reveal = arena && tilt < -0.36
     fadeFigure(hero.g, !reveal, dt)
     shadow.visible = halo.visible = border.visible = !reveal
-    const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022
+    // In the street he stands on the paving, and his ring lies on the highest stone it touches (a raised footway or
+    // kerb used to swallow half of it).
+    const street = indoor || room ? 0 : streetLift(p.x, p.z)
+    const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022 + street
+    const under = indoor || room ? lift : 0.022 + Math.max(street, ringLift(p.x, p.z))
     hero.g.position.set(p.x, 0.07 + lift + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
-    shadow.position.set(p.x, lift + 0.065, p.z)
-    halo.position.set(p.x, lift + 0.079, p.z)
-    border.position.set(p.x, lift + 0.078, p.z)
+    shadow.position.set(p.x, under + 0.065, p.z)
+    halo.position.set(p.x, under + 0.079, p.z)
+    border.position.set(p.x, under + 0.078, p.z)
     const marker = 1 + wide * 2.6
     halo.scale.setScalar(marker)
     border.scale.setScalar(marker)
@@ -1134,7 +1148,7 @@ export function createView(canvas, state) {
     goal.visible = !!path.length
     if (path.length) {
       const end = path.at(-1)
-      goal.position.set(end.x, 0.082, end.z)
+      goal.position.set(end.x, 0.1 + (room || indoor ? 0 : ringLift(end.x, end.z)), end.z)
       goal.scale.setScalar(0.97 + 0.14 * Math.sin(t * 7))
     }
     dots.forEach((d, i) => {
