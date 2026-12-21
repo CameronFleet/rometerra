@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { CROWN, crowns } from './pack.js' // M3: 16-bit tree crowns
 import {
   elevation,
   aqueducts,
@@ -23,7 +24,7 @@ export function relief() {
     shader.uniforms.terrainSampler = { value: surface }
     shader.vertexShader = 'uniform highp sampler2D terrainSampler;\n' + shader.vertexShader
   }
-  const h = 'survey.y=texture2D(terrainSampler,(survey.xz/1.5+vec2(924.5,756.5))/vec2(1841.,1464.)).r*25.5;'
+  const h = 'survey.y=texture2D(terrainSampler,(survey.xz/1.5+vec2(924.5,756.5))/vec2(1841.,1464.)).r*25.5*step(-1386.,survey.x)*step(survey.x,1374.);'
   T.ShaderChunk.project_vertex = T.ShaderChunk.project_vertex.replace(
     'mvPosition = modelViewMatrix * mvPosition;',
     'vec4 survey = modelMatrix * mvPosition;float streetY=survey.y;survey.y=0.;vec2 hillUV;' +
@@ -169,9 +170,9 @@ export function landscape(
         leafCover=1.;
         if(crown.w>0.){
           vec3 arm=cameraPosition-courier;
-          vec3 centre=crown.xyz-courier;
+          vec3 centre=crown.xyz*${CROWN}-courier;
           float t=clamp(dot(centre,arm)/max(.01,dot(arm,arm)),0.,1.);
-          float gap=length(centre-t*arm)-crown.w;
+          float gap=length(centre-t*arm)-crown.w*${CROWN};
           leafCover=smoothstep(1.2,2.7,gap);
           if(leafCover<=0.)gl_Position=vec4(2.,2.,2.,1.);
         }`,
@@ -251,10 +252,15 @@ export function landscape(
       const m = batch(scene)
       m.castShadow = false
       if (trees.length) {
-        const crowns = new T.BufferAttribute(new Float32Array(4 * m.geometry.attributes.position.count), 4)
+        const list = new Float32Array(4 * m.geometry.attributes.position.count)
         for (const [start, end, x, y, z, r] of trees)
-          for (let j = start; j < end; j++) crowns.setXYZW(j, x, y, z, r)
-        m.geometry.setAttribute('crown', crowns)
+          for (let j = 4 * start; j < 4 * end; j += 4) {
+            list[j] = x
+            list[j + 1] = y
+            list[j + 2] = z
+            list[j + 3] = r
+          }
+        m.geometry.setAttribute('crown', crowns(list))
         orchard ??= canopyMaterial(m.material)
         m.material = orchard
       }
