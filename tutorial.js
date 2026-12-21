@@ -1,7 +1,10 @@
 import { fresh } from './game.js'
 import { text, cast } from './quests/text-slice.js'
 // M1: the First Day is Lucius's courier round on the Nones of January (text-slice.js
-// prologue.lessons): the same thirteen lessons, flyovers and mechanics, new words.
+// prologue.lessons): the same lessons, flyovers and mechanics, new words.
+// s.intro is an index into this list, so a lesson is never taken out of it: the third of the old
+// four deliveries (the Salt Quay) is RETIRED (clarity round, 21 Dec 2026: four rounds of Go, Hand
+// over, Continue were one too many) and stepped over, by new games and by saves that stopped at it.
 const say = text.prologue.lessons
 export const lessons = [
   ['walk', say.walk.hint, 0],
@@ -13,17 +16,17 @@ export const lessons = [
   ['skills', say.skills.hint],
   ['subura', say.subura.hint, 3, 'gaius'],
   ['baths', say.baths.hint, 4, 'baths'],
-  ['quay', say.quay.hint, 5, 'porter'],
+  ['quay', '', 5, 'porter', 'retired'],
   ['capitol', say.capitol.hint, 6, 'capitol'],
   ['journal', say.journal.hint],
   ['track', text.wiring.prologue.trackHint],
 ]
 // The line that goes with a lesson: [speaker name ('' for Lucius's own page), line].
 // Deliveries are spoken on arrival; the rest when the lesson begins.
-export const spokenOnArrival = ['subura', 'baths', 'quay', 'capitol', 'track']
-// F3: the courier round's four stops are real deliveries (three letters each): on arrival
+export const spokenOnArrival = ['subura', 'baths', 'capitol', 'track']
+// F3: the courier round's three stops are real deliveries (four letters each): on arrival
 // Lucius hands them over and the recipient answers in the speech panel (ink-view.js deliver).
-export const deliveries = ['subura', 'baths', 'quay', 'capitol']
+export const deliveries = ['subura', 'baths', 'capitol']
 export function deliveryLines(key) {
   const d = text.wiring.deliveries[key]
   if (!d) return null
@@ -34,6 +37,7 @@ export function deliveryLines(key) {
     to: d.to,
     where: d.where,
     give: d.give,
+    choice: d.choice || null, // the dead man's letter at the baths
   }
 }
 export function lessonLine(key) {
@@ -51,7 +55,14 @@ export const flaviaLesson = {
 // after a minimap tap): the Subura and the Capitol. The other five stay in Replay flyovers.
 export const tutorialFlights = { subura: 3, capitol: 6 }
 export const movieAfter = (key) => tutorialFlights[key]
-export const lessonFor = (s) => lessons[s.intro]
+const live = (i) => (lessons[i]?.[4] ? live(i + 1) : i)
+export const lessonFor = (s) => lessons[live(s.intro)]
+export const lessonCount = lessons.filter((l) => !l[4]).length
+export const lessonNumber = (s) => lessons.slice(0, live(s.intro)).filter((l) => !l[4]).length + 1
+// Still in the First Day: his first quest, letter included. The Journal and the map show only what it needs
+// (quests-view.js, main.js) and the streets keep their names to themselves. Older saves are never beginners.
+export const beginner = (s) =>
+  !!s.opening && !s.quests?.prologue?.done && !Object.entries(s.quests || {}).some(([k, q]) => k !== 'prologue' && (q?.done || q?.at > 0))
 // M1: a new journey begins with the M1 opening (5 January): the grain story and
 // The Feud stay closed until the opening quests unlock 'grain' and 'feud'
 // (gates.js), so the strip follows the public contracts meanwhile.
@@ -72,7 +83,8 @@ export function advanceLesson(s, key) {
     s.bag.bread = (s.bag.bread || 0) + 2
     if (!s.kit.owned.includes('parma')) s.kit.owned.push('parma')
   }
-  if (++s.intro === lessons.length) {
+  s.intro = live(live(s.intro) + 1)
+  if (s.intro === lessons.length) {
     delete s.intro
     s.graduate = true
   }

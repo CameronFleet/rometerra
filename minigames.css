@@ -2,6 +2,16 @@
 #veil.context section.mgPanel {
   max-height: min(62dvh, 540px);
 }
+/* The game needs the height: its title keeps to one line. */
+#veil section.mgPanel > h1 {
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#veil section.mgPanel > hr {
+  margin: 4px 0 8px;
+}
 .mgPanel .mgStage {
   margin: 4px 0 2px;
 }
@@ -73,6 +83,11 @@ body[data-size='S'] :is(.mgHud, .mgNote) {
 }
 body.desk #veil.context section.mgPanel {
   max-height: min(calc(var(--vh) * 0.72 / var(--ui)), 620px);
+}
+/* The guided first move's line (guide-ui.js), in the hint's yellow. */
+.mgNote.first {
+  color: #ffd400;
+  font-weight: 600;
 }
 /* Mini-game guidance (guide-ui.js): the first-time card over the paused game, and the ? button. */
 .mgGuided {

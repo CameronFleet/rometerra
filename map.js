@@ -1192,6 +1192,7 @@ export function cityPick(drawn, m, x, y, reach) {
 
 // ---- Controller --------------------------------------------------------------
 const still = () => globalThis.document?.body.classList.contains('still')
+// data().only (optional): a test an entry must pass to be on the chart at all (the First Day's short list).
 export function cityChart(el, { data, pick, filtersOn }) {
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
   // Round 14: "you are here" is a DOM marker over the canvas, so it sits above every pin and label and can pulse
@@ -1279,7 +1280,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
   }
   function refresh() {
     const d = data()
-    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [] })
+    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [] }).filter(d.only || (() => true))
     if (selected) selected = list.find((e) => e.key === selected.key) || null
     redraw()
   }

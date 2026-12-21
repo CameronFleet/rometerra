@@ -2762,13 +2762,24 @@ export function city(scene) {
       cut.push({ g, mesh, shade, x, z, w: o.width, d: o.depth, yaw: o.yaw || 0, h, k })
     }
   }
+  const boards = {
+    'Cattle market': 'FORVM BOARIVM',
+    'Esquiline road': 'ESQVILIAE',
+    'Janiculum pass': 'IANICVLVM',
+    'Appian tombs': 'VIA APPIA',
+    'Caelian school': 'MONS CAELIVS',
+    'Flavian sand': 'HARENA',
+    'Praetorian drill': 'CASTRA',
+    'Aurelian frontier': 'FINES VRBIS',
+  }
   for (const zone of zones) {
     if (zone.street) continue
     const g = new T.Group()
     g.position.set(zone.x, 0, zone.z - 6)
     for (const x of [-3, 3]) box(x, 2.1, 0, 0.13, 4.2, 0.13, wood)
     box(0, 4, 0, 6.5, 0.14, 0.2, wood)
-    sign(g, zone.model ? zone.role.toUpperCase() : zone.side ? 'MILO' : 'CLODIVS', 0, 3.26, 0.05, 6, 1.32)
+    // The board names the place, never the enemy type (it read "STREET THUG").
+    sign(g, zone.model ? boards[zone.name] || zone.name.toUpperCase() : zone.side ? 'MILO' : 'CLODIVS', 0, 3.26, 0.05, 6, 1.32)
     prop(g, 'sign', zone.x, zone.z - 6, 6.5, 0.22, 4.2)
   }
   const lanes = [

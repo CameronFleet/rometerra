@@ -69,12 +69,13 @@ try {
   let s = await state()
   assert.equal(s.quests.prologue.at, 2)
   assert.equal(s.intro, 0)
-  assert.match(await page.locator('#quest').textContent(), /1\/13.*Tap the street to walk/)
+  assert.match(await page.locator('#quest').textContent(), /1\/12.*Tap the street to walk/)
   await shot('04-lesson-walk')
   // 2. Flavia's lesson: the round of twelve letters, then the cutpurse.
   await seed('s.intro = 2; return s')
   await page.tap('#advance')
   await page.waitForSelector('#line', { timeout: 60000 })
+  await page.waitForFunction(() => document.querySelector('#line')?.textContent.length > 24) // it is being typed
   const lines = []
   for (let i = 0; i < 6; i++) {
     lines.push((await page.locator('.speaker strong').textContent()) + ': ' + (await page.locator('#line').textContent()))
@@ -87,12 +88,12 @@ try {
   assert.doesNotMatch(lines.join(' '), /grain/i)
   await shot('05-flavia-lesson')
   assert.match(await page.locator('[data-act=train]').textContent(), /satchel/)
-  // 2b. The courier round's stops are real deliveries (F3): Go to Gaius, hand over three
-  // letters, he answers; the Subura flyover follows (one of two in the First Day). The baths
+  // 2b. The courier round's stops are real deliveries (F3; three of them, four letters each, since
+  // the clarity round of 21 Dec): Go to Gaius, hand over four letters, he answers; the Subura flyover follows (one of two in the First Day). The baths
   // are a delivery too, with no flyover. The minimap lesson sets off no flyover.
   await act('close')
   await seed('s.intro = 7; s.x = 70; s.z = -12; return s')
-  assert.match(await page.locator('#quest').textContent(), /8\/13.*Letters 1–3.*Gaius/)
+  assert.match(await page.locator('#quest').textContent(), /8\/12.*Letters 1–4.*Gaius/)
   await page.tap('#advance')
   await page.waitForSelector('[data-act="m1 deliver subura"]', { timeout: 60000 })
   await shot('12-deliver-gaius')
@@ -113,12 +114,18 @@ try {
   await page.tap('#advance')
   await page.waitForSelector('[data-act="m1 deliver baths"]', { timeout: 60000 })
   await page.tap('[data-act="m1 deliver baths"]')
-  await page.waitForSelector('[data-act="m1 delivered baths"]')
+  // The eighth letter is for a dead man: where it goes is a choice, and the bath-keeper answers.
+  await page.tap('#skipLine')
+  assert.match(await page.locator('#line').textContent(), /Balbus/)
+  await page.tap('[data-act="m1 letter baths:towel"]')
+  await page.waitForSelector('#line')
   assert.match(await page.locator('.speaker strong').textContent(), /bath-keeper/i)
+  await page.tap('#skipLine')
+  await page.waitForSelector('[data-act="m1 delivered baths"]')
   await shot('15-deliver-baths')
   await page.tap('[data-act="m1 delivered baths"]')
   await page.waitForTimeout(600)
-  assert.equal((await state()).intro, 9)
+  assert.equal((await state()).intro, 10, 'then the Capitol: the Salt Quay round is retired')
   assert.equal(await page.locator('#film:not([hidden])').count(), 0, 'no flyover after the baths')
   // 3. The last lesson: follow The First Day in the Journal; then back to Flavia.
   await act('close')

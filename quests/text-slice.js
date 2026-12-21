@@ -213,10 +213,9 @@ export const text = {
       eat: { hint: 'Inventory → Flatbread → Eat', say: ['flavia', 'Eat something. A courier who faints on the Sacred Way delivers nothing but himself.'] },
       equip: { hint: 'Equipment → Shield → Painted parma', say: ['flavia', 'Take the parma. It was my brother’s. He said it stopped everything except bad news.'] },
       skills: { hint: 'Open Skills · see Brawling XP', say: ['narrator', 'Skills keeps count of my bruises. It calls them Brawling. Flavia called them “letters, delivered”.'] },
-      subura: { hint: 'Letters 1–3 · Gaius in the Subura', say: ['gaius', 'A letter for me? If it’s my brother-in-law, I’ve died. If it’s a commission, I’ve recovered.'] },
-      baths: { hint: 'Letters 4–6 · the Balneum', say: ['bathkeeper', 'Sign for it? Here. A wet thumb is as good as a seal in this house.'] },
-      quay: { hint: 'Letters 7–9 · the Salt Quay', say: ['porter', 'For the grain office? Put it on a sack. Everything here ends up on a sack.'] },
-      capitol: { hint: 'Letters 10–12 · the Capitol', say: ['narrator', 'On the Capitol a man with a curved staff was watching the sky. He had been at it since noon. I left him to it.'] },
+      subura: { hint: 'Letters 1–4 · Gaius in the Subura', say: ['gaius', 'A letter for me? If it’s my brother-in-law, I’ve died. If it’s a commission, I’ve recovered.'] },
+      baths: { hint: 'Letters 5–8 · the Balneum', say: ['bathkeeper', 'Sign for it? Here. A wet thumb is as good as a seal in this house.'] },
+      capitol: { hint: 'Letters 9–12 · the Capitol', say: ['narrator', 'On the Capitol a man with a curved staff was watching the sky. He had been at it since noon. I left him to it.'] },
       journal: { hint: 'Open Quests', say: ['narrator', 'Every courier keeps a list. The good ones cross things off.'] },
       track: { hint: 'Tap Track on a storyline', say: ['flavia', 'Twelve of twelve. Come back to the office. I have one more, and it pays better.'] },
     },
@@ -923,15 +922,41 @@ text.wiring = {
       philips: 'The jar of Philips is sealed, the seal is whole. Two hundred and fifty, as written.',
     },
   },
-  // M1 fix round (F3): the courier round's four stops are real deliveries, three letters each.
+  // M1 fix round (F3): the courier round's stops are real deliveries. Three of them, four letters each
+  // (clarity round, 21 Dec 2026), and one letter at the baths is for a man who will not be reading it.
   deliveries: {
-    subura: { to: 'Gaius', where: 'Seal-cutter · Subura', give: 'Hand over letters 1–3' },
-    baths: { to: 'The bath-keeper', where: 'Balneum', give: 'Hand over letters 4–6' },
-    quay: { to: 'The porter', where: 'Salt Quay', give: 'Hand over letters 7–9' },
+    subura: { to: 'Gaius', where: 'Seal-cutter · Subura', give: 'Hand over letters 1–4' },
+    baths: {
+      to: 'The bath-keeper',
+      where: 'Balneum',
+      give: 'Hand over letters 5–8',
+      lines: [
+        ['bathkeeper', 'Sign for them? Here. A wet thumb is as good as a seal in this house.'],
+        ['bathkeeper', 'The eighth is for Balbus. He died on Tuesday, in the hot room. We thought he was enjoying it.'],
+      ],
+      choice: [
+        {
+          id: 'towel',
+          label: 'Leave it with his towel',
+          reply: [
+            ['bathkeeper', 'With the towel, then. He still owes me for the towel.'],
+            ['narrator', 'I counted it as delivered. In twenty years nobody has complained.'],
+          ],
+        },
+        {
+          id: 'heir',
+          label: 'Give it to his heir',
+          reply: [
+            ['bathkeeper', 'Which one? There are four in the cold room, and they are not speaking.'],
+            ['narrator', 'I gave it to the one who was smiling. It was a bill. He stopped.'],
+          ],
+        },
+      ],
+    },
     capitol: {
       to: 'Pudens',
       where: 'Keeper of the precinct · Capitol',
-      give: 'Hand over letters 10–12',
+      give: 'Hand over letters 9–12',
       lines: [
         ['keeper', 'For the priests? Leave them with me. Everything for the priests comes to me first. Most of it arrives.'],
         ['narrator', 'On the Capitol a man with a curved staff was watching the sky. He had been at it since noon. I left him to it.'],

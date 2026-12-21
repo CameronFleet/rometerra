@@ -241,23 +241,36 @@ Tabs over the existing quest journal: **Quests** (the default), **Commentarii** 
 quests as dated diary pages; recollections marked "written out of order"), **Papers** (s.papers; tap to read),
 **Standing** (Dignitas, reputation, city mood note, vows with Favour; make or amend a vow at a temple).
 
+**The First Day (clarity round, 21 Dec 2026).** While `beginner(s)` (tutorial.js: a new journey whose First Day
+isn't done and that has nothing else started) the Journal is one card, his current quest, with no tabs and no other
+quest named; its "Next" is the lesson's own hint (`hintOf`), so it never contradicts the strip. *Leave tutorial* stays.
+The map shows only the round's places (`dayOnly` in main.js) until *Show the whole map* or a search. Older saves are
+never beginners and see everything they had.
+
 **Quests tab (questlog round, OSRS quest-helper style; `quest-status.js`, rendered in `quests-view.js`).**
 - A "Current quest" / "Next best quest" card (`.nextBest`) with one button: Begin, Follow or Open quest log.
 - Every registered quest by series, one row each (`.qRow.ql`), colour-coded and never by colour alone:
   green ✓ Done, yellow ◐ In progress, red ○ Not started (can start; a Begin button), red ✕ locked (dashed).
   Tap a row (`m1 log <id>`) for its log.
-- "Hide quests I can't start yet" (`m1 hide`): localStorage `rometerra-quests-hide`, not the save.
+- "Hide quests I can't start yet" (`m1 hide`): on by default, so nothing later is named before its time;
+  localStorage `rometerra-quests-hide` ('0' when turned off), not the save.
 - The older storylines (grain story, The Feud, errands, contracts, witnesses) sit under a fold,
   `#otherWork` ("Other work"), open by default, a close remembered in localStorage `rometerra-quests-other`.
 - **The log**: not started → "You can/can't start this quest", requirements with ✓/✕ (quests, skills with your
   level, Dignitas, date, gates with the quest that opens them), "Good to have" (items its steps ask for, advised
   combat), where it begins, Show on map. Started → `Next: <hint>` with the place and distance, Go or Follow,
   Show on map (`m1 map <id>`: main.js `mapAct('questpin')` focuses the step's pin, else drops `m1:show`), then
-  the steps: done ✓ struck through, current ▶ highlighted, the rest dimmed (same consecutive text folds).
+  the steps: done ✓ struck through, current ▶ highlighted; later steps are only counted ("3 more steps to come").
 - **HUD**: `#questNow`, a 44 px log button at the left of the quest strip (`m1 now`), opens the followed (else
   in-progress) quest's log. Hidden when there is none and during the First Day.
 - Pure API (`quest-status.js`): `questStatus(s, q)`, `requirements(s, q)`, `questList(s, { hideLocked })`,
   `questLog(s, q, hint)`, `currentQuest(s)`, `tally(s)`, `look`, `unlockedBy(key)`, `startStep(q)`.
+
+## Notices (`notices.js`)
+
+The quest-complete line (`notify(msg, 5200)`), level-ups (`#stamp`), the storyline card (`#dispatch`) and the street
+name (`#viaCard`) take turns in one queue, `notices.push({ id, secs, show, hide, valid? })`: one on the screen at a
+time, shorter while others wait, held while a story card or a panel is open. Small everyday notices don't queue.
 
 ## Testing tools (`dev-tools.js`, Settings → Testing · quests)
 
@@ -271,9 +284,9 @@ and coin stay). Every one sets `s.flags.dev = true`. Nothing quest-related is se
 
 ## Fasti strip
 
-`#fasti`: the story date in Roman form and English, in a bottom corner (questlog round): phones bottom-right,
-just above the quest strip (portrait and landscape); desktop bottom-left (below the chat log, which sits at
-112 px). Clear of the online badge, chat, minimap, joystick and tab bar (tests/questlog.js checks the boxes).
+`#fasti`: the story date in Roman form and English (moved in the clarity round: bottom-right it covered Eat and job
+buttons): phones top-left under the health bar and online badge, in landscape one line beside the health bar;
+desktop bottom-left (below the chat log, which sits at 112 px). Clear of the online badge, chat, minimap, joystick and tab bar (tests/questlog.js checks the boxes).
 While a recollection is followed it shows that page's date, dimmed. Hidden on the title screen, in flyovers,
 interiors, duels and during the tutorial.
 
@@ -343,7 +356,7 @@ line on the completion card). After a quest's last card, the next best quest is 
 else is (`onward()`), so the strip and Go always point at the story.
 
 The new game: Begin on a new journey shows the prologue's title card and the rent scene instead of the first
-flyover (its caption has the Rubicon already crossed); the thirteen lessons and their flyovers run as before
+flyover (its caption has the Rubicon already crossed); the lessons and their flyovers run as before
 with `text.prologue.lessons` hints and lines; Flavia's lesson is the round of twelve letters; the last lesson is
 following *The First Day*; then Flavia gives the letter for Aquila and *The Morning Call* begins.
 `ink-view.js` registers the boss `red-crew` (the crew on the steps of Saturn: Oratory 5 passes, or a short
@@ -367,7 +380,9 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
   (flag `opening-end`) with buttons for the grain story and The Feud.
 - **Litter**: Go to a story step more than 400 m away offers *Walk* (default) or *Hire a litter* (1 d, 2 d past
   800 m): a short fade, then Lucius is set down at the door (no Athletics for the ride).
-- **First Day**: the four courier stops are deliveries (three letters each; `text.wiring.deliveries`): on arrival
+- **First Day**: the three courier stops are deliveries (four letters each; `text.wiring.deliveries`; the baths'
+  has a `choice`, `m1 letter baths:<id>`). `s.intro` is an index into `lessons`, so the old third stop (`quay`) stays
+  in the list marked retired and is stepped over; a save stopped there goes on to the Capitol. On arrival
   a *Hand over letters* button, then the recipient's line in the speech panel. Two flyovers only (after the Subura
   and the Capitol deliveries, `tutorialFlights`); none after the minimap lesson; all seven stay in Replay flyovers.
 - **The crew on the steps**: the fight takes input (`brawl`, `brawlTick`, `brawlInput` in `ink-view.js`): Strike
@@ -554,13 +569,15 @@ contract.
 - **First-time card**: before a game's first play, a card over the paused game: a title, 2–3 lines, a small
   tap or drag picture, the keys on desktop, and *Start* (Enter or Space also close it). A game with two halves
   has a card per half (`chickens` and `chickens:feed`, shown when the cage opens).
-- **First move, first play only**: a ghost hand that shows HOW to play, on a neutral element (M2-W10: it used to
-  point at the answer: the safe hiding place, the cipher's Back one, the right door). It glides in and taps
-  `demo(st)` under a soft white ring (or presses and drags across its region, for a drag game), every 2.4 s until
-  the player's first touch. Reduced motion (`body.still`): the hand stands still. The answer is never shown on
-  the first move; it is the yellow hint below.
+- **Guided first move, first play only** (blind test, 21 Dec 2026): the right move, in yellow, with the hand on
+  it and one plain line under the game saying what to do and why (`firstWhy(st)`). The hand taps, picks up and
+  places (`from`), or follows the real stroke from the gold ring (`path`), again and again until the move is made.
+  Until then the game stands still (no clock) and takes no other move, so it can't cost a life; on a keyboard
+  Enter makes it. After it the player is on his own. (M2-W10 had the hand on a *neutral* element so as not to
+  give the answer away. It taught a wrong move, and following it cost a life: don't bring that back.) Reduced
+  motion (`body.still`): the hand stands still.
 - **Hints, every play**: the yellow outline on `nextHint(st)` after 15 s with no input, or straight after two
-  wrong moves in a row. It stays until the player makes progress (the score rises or the hint moves on).
+  wrong moves in a row, as before; difficulty after the first move is unchanged. It stays until the player makes progress (the score rises or the hint moves on).
 - **?** in the HUD reopens the card (the game pauses under it).
 - What was seen is kept in localStorage `rometerra.guide` (`{ seen: { [helpKey]: true }, off }`), never in the
   save, so old saves are untouched. `off: true` turns the whole layer off (the scripted playtests set it through
@@ -574,12 +591,10 @@ contract.
   are points in the game's own units inside that region (a spot in a field, a drag's start and end), `from` is
   a region to tap first (pick, then place). `null` when there is nothing useful to show (the game is over, the
   lamp is out). It must be a legal, non-losing move: following hints alone should win.
-- `demo(st) -> { id, kind } | null` (optional, M2-W10): the ghost's neutral first move. Default (`guide.js`
-  `neutralDemo(hint, regionIds)`): another region of the same kind as the hint (`place 2` for `place 0`,
-  `slide 1` for `slide -1`), else the first other region that isn't a commit button (accuse, skip, check...);
-  for a drag, a plain stroke across the hint's region; a spot in a field, the far side of the field. It is the
-  hint itself only when there is nothing else to tap (the road's Ride on). The canvas publishes it as
-  `canvas.guide.demo`.
+  A drag may add `path` (the points of the real stroke, for the hand) and `part` (which stroke it is: the guided
+  move is done when the part changes).
+- `firstWhy(st) -> string`: one plain line for the guided first move: what to do and why it is right ("Tap Third
+  for Vinnius. ..."). Under 200 characters. "Tap" is shown as "Click" on a laptop.
 - `wrongs(st) -> [st.last values]`: the outcomes that count as a wrong move (a rise in `st.misses` always does).
   The layer clears `st.last` before each input and reads what the input set, so a game only has to keep
   setting `st.last` as it already does.
@@ -590,15 +605,16 @@ In `slice-games.js` each game object carries `nextHint(st)` and `wrongs`; the mo
 **How the UI draws it** (`guide-ui.js`, pure half `guide.js`)
 ```js
 import { guide } from './guide-ui.js'
-const g = guide(st, { mount, engine, help, nextHint, wrongs, point, idleMs })
+const g = guide(st, { mount, engine, help, nextHint, why: firstWhy, wrongs, point, idleMs })
 const stop = panel(st, { ...opts, engine: g.engine }) // minigames-ui.js play()
 g.attach() // adds the ? button and opens the card if this game is new to the player
 ```
-`guide()` wraps a `minigames-ui.js` engine: `tick` pauses under the card, `draw` paints the outline and the
-ghost over the game, `down`/`key` note activity and wrong moves. `point(st, region, p, w, h) -> [x, y]` maps
+`guide()` wraps a `minigames-ui.js` engine: `tick` pauses under the card and until the guided move is made,
+`draw` paints the outline and the hand over the game, `hud` shows the line of why, `down`/`key` refuse other moves
+during the guided one and note activity and wrong moves after it. `point(st, region, p, w, h) -> [x, y]` maps
 a hint's game-unit point to canvas px (the slice games: the wax for `copy`, the field for `posting` and the
 yard). `idleMs` (or `window.__guideIdleMs`) shortens the idle wait for tests; the bench takes `?idle=ms`.
-The canvas exposes `canvas.guide = { card, ghost, hint, why: 'idle' | 'wrong', target }` for tests.
+The canvas exposes `canvas.guide = { card, first, ghost, line, hint, why: 'idle' | 'wrong', target }` for tests.
 
 **Per game (M1)**
 | Game | Card | `nextHint` | Wrong moves |
@@ -612,6 +628,6 @@ The canvas exposes `canvas.guide = { card, ghost, hint, why: 'idle' | 'wrong', t
 | rite | tap what glows | the next due action | `miss` |
 
 Tests: `tests/guide.test.js` (each `nextHint` from fresh and mid-game states, following hints alone wins every
-game with no wrong move, the store and the trigger) and the WebKit playtest `npm run guide` (`tests/guide.js`:
-card on the first play only, ghost and outline drawn, idle hint, two-wrong hint, ? reopens; screenshots to
+game with no wrong move, the guided first move and its line, the store and the trigger) and the WebKit playtest `npm run guide` (`tests/guide.js`:
+card on the first play only, the guided first move (right, yellow, refuses others, costs nothing), idle hint, two-wrong hint, ? reopens; screenshots to
 `~/tiro/assets/rome-game/guide/`).
