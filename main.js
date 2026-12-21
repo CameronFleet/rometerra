@@ -3143,6 +3143,12 @@ function questQuiet() {
 }
 function loop(t) {
   if (crossing) return requestAnimationFrame(loop) // M3: between two places
+  // M3: something put him in the other world (a lost fight, a quest jump, the testing tools): bring its scene too.
+  const world = regionOf(p)
+  if (world !== view.region) {
+    cross(world?.id || 'rome', { x: p.x, z: p.z })
+    return requestAnimationFrame(loop)
+  }
   const shot = film.sample() || cutSample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
     last = t
@@ -3238,7 +3244,7 @@ function loop(t) {
   const quiet = questQuiet() // M2-W10 hook: no street cards or encounters over a quest beat
   events.update(
     dt,
-    playing && !page && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p) && !quiet,
+    playing && !page && !view.region && !s.bath.inside && !duel.active() && !patrol.target && !work && !nearby && !zoneAt(p) && !quiet, // M3: Rome's street events stay in Rome
     !!path.length || steering,
   )
   vendors(t)

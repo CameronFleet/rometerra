@@ -101,7 +101,7 @@ Headless WebKit on the Mac mini at 393×659 @2x. **Not a real iPhone**: good for
 
 Over 24 round trips textures (9 / 20), programs (21) and scene objects did not change and page memory stayed level (882–897 MB in
 Ostia). GPU buffers rose 0.5 MB in steps and stopped: Otto's fixed set of poses. Chromium's exact JS heap rose about 0.1 MB a
-trip over the 11 trips logged (611.6 → 612.8 MB): small, unexplained, watch it in W8.
+trip over 12 trips (611.6 → 612.8 MB): small, unexplained, watch it in W8.
 Because Ostia is still almost empty, its load time and size must be measured again with W2's art.
 
 ## Work packages
@@ -151,3 +151,44 @@ Ostia is only reachable in a shipped build once drop 2's art is in; until then t
 | The city look adds geometry to a city that is already heavy | Diet first; new detail is instanced or shares batches; the 450 MB and frame budgets are tests |
 | Quest text volume | 4.1–4.2 ship first |
 | Shared files `main.js`, `view.js` | One owner each per phase; others send hooks |
+
+## W1 in detail: the blind-test fixes (first drop)
+
+Report: `~/tiro/research/rometerra-blind-test-2026-12-21.md` (Fun 7, Clarity 6, Combat 4, Polish 6, Phone 6). Branch `m3-fixes` off `main`,
+without any of the Ostia work, so it can ship on its own. Every bug is reproduced (screenshot or failing test) before it is fixed.
+
+| Package | Branch | Items | Files |
+|---|---|---|---|
+| **F1 camera** | `fix-camera` | Camera in Lucius's head after the chickens; walls or his back filling the view near buildings; people you talk to out of view (Hilarus, Zoilus, Septimus, Vettia, Pudens) | `view.js`, `boom.js`, `camera.js`, `cutscene.js`, the shots in `quests/` |
+| **F2 clarity** | `fix-clarity` | Landscape dialogue; date badge over Eat; "113"; first puzzle move guided and correct; no street cards in the First Day; beginner's map and journal; the twelve letters shortened; the small ones (shop X, Enter on the last line, keyboard walk, journal contradicting the tutorial, STREET THUG sign, place names spilling) | CSS, `guide*.js`, `tutorial.js`, `map.js`, `quest-status.js`, `quests-view.js`, `viacard.js`, `conversation.js`, `main.js`, `world.js` line 351 |
+| **F3 combat** | `fix-combat` | Below | `field.js`, `brawl.js`, `arena.js`, `arena-view.js`, `foes.js`, `tests/arena-sim.js`, one new fight in Seven Copies |
+
+### F3: a fight you take part in
+
+*Finding:* one tap, then watch; many misses; 1 HP lost; no story fight after the tutorial in the first five quests.
+*Not doing:* the tester's block or heavy-strike button. Cameron had those removed on 20 Dec ("remove that combat system"). The answer has to
+be made of what he asked for: walking off telegraphs, in the same open-world combat.
+
+1. **Every rival has a wind-up,** not only quest foes and bosses. One simple shape for level 1–3 (a swing in front of him), a second from
+   level 6 or so. The warning is at least 2.4 s in the First Day, never under 1.8 s anywhere.
+2. **Walking out of one pays: an opening.** The man is off balance for about 2.4 s; Lucius's blows on him cannot miss and hit half as hard
+   again. It is shown over his head. Lucius goes back to his man by himself when the player stands still, so nothing has to be timed.
+3. **Standing in one hurts,** more as the story goes on, as a share of Lucius's health: about 10% in the First Day, 20% by the third
+   quest, 30–35% from The Open Door.
+4. **Fewer empty rounds:** two misses in a row by Lucius are never followed by a third.
+5. **A story fight in the first three quests:** in *Seven Copies*, after the posting, the man who has been tearing the copies down.
+6. **Shared rivals online** (roads outside the walls, Subura by night) are the server's and keep today's rules until M4's server. Cacus's numbers
+   do not change, and openings do not apply to him.
+
+Tested with two scripted players at the level and kit a normal save has at that point: **poor** (taps the man, never moves, eats only when
+nearly dead) and **good** (walks out of 9 in 10 wind-ups, eats at half health). Targets over 2,000 fights each:
+
+| Fight | Poor: wins | Poor: health left when he wins | Good: wins | Good: health left |
+|---|---|---|---|---|
+| First Day | ≥ 98% | 40–75% | 100% | ≥ 80% |
+| Seven Copies | 65–85% | under 50% | ≥ 98% | ≥ 60% |
+| The Open Door (Ursus) | 30–55% | under 40% | ≥ 95% | ≥ 50% |
+| Later quest fights (Appian, Red crew, thief, optio) | 10–40% | — | 85–97% | — |
+| A street rival of his own level | 60–85% | under 60% | ≥ 97% | ≥ 60% |
+
+A loss still offers Try again, the steadier try after two, and Later.

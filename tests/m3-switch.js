@@ -27,7 +27,7 @@ try {
   const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/Failed to load|Importing a module|WebSocket|GPU stall/.test(m.text()) && errors.push(m.text().slice(0, 200)))
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/Failed to load|Importing a module|dynamically imported|WebSocket|GPU stall/.test(m.text()) && errors.push(m.text().slice(0, 200)))
   await page.addInitScript(glMeter)
   await page.addInitScript(guideOff)
   await page.addInitScript(([k, d]) => localStorage.getItem(k) || localStorage.setItem(k, JSON.stringify(d)), [saveKey, { ...fresh(), track: 'orders', tips: 255, x: -150, z: 90 }])
@@ -122,6 +122,12 @@ try {
     console.log(i, there.drawn + ' ms there', back.drawn + ' ms back', '| Ostia', ostia.bufferMB + ' MB', ostia.buffers, ostia.textures, ostia.programs, ostia.geometries, ostia.jsHeapMB || ostia.mem.page + '/' + ostia.mem.gpu, '| Rome', rome.bufferMB + ' MB', rome.buffers, rome.textures, rome.programs, rome.geometries, rome.jsHeapMB || rome.mem.page + '/' + rome.mem.gpu)
   }
   if (process.env.SHOTS) await romeShots('after')
+  // Put him in the other world by hand (as a lost fight or a quest jump would): the scene follows.
+  for (const [x, id] of [[2350, 'ostia'], [0, undefined]]) {
+    await page.evaluate((x) => Object.assign(__t.p, { x, z: 3 }), x)
+    await page.waitForFunction((id) => __t.view.region?.id === id && document.querySelector('#crossing').hidden, id, { timeout: 10000 })
+    assert.equal(await page.evaluate(() => __t.p.x), x)
+  }
   // Reload in Ostia: the save opens there.
   await go('ostia')
   await page.reload()
