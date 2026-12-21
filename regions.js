@@ -1,0 +1,132 @@
+// M3: regions outside the walls. A region is a rectangle of the same metres as the city, set beyond the city's
+// edge, so a position alone says which world it is in and nothing has to pass "where am I" around. world.js asks
+// here first for walkable, nearest and route; view.js swaps what is drawn. Pure: no DOM, no three.js.
+//   def = { id, name, bounds: [x0, x1, z0, z1], arrival, city, open(x, z), district(x, z) }
+// Keep every region under 3,276 m from the origin: multiplayer sends positions as int16 tenths of a metre.
+import { ostia } from './ostia.js'
+export const regions = {}
+const grids = new Map() // id -> Uint8Array, made on first use
+export function registerRegion(def) {
+  regions[def.id] = def
+  return def
+}
+registerRegion(ostia)
+const EDGE = 1400 // the city stops at 1,374
+export function regionAt(x, z) {
+  if (!(x > EDGE)) return null
+  for (const r of Object.values(regions)) {
+    const [x0, x1, z0, z1] = r.bounds
+    if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return r
+  }
+  return null
+}
+export const regionOf = (p) => regionAt(p.x, p.z)
+function grid(r) {
+  let g = grids.get(r.id)
+  if (g) return g
+  const [x0, x1, z0, z1] = r.bounds,
+    w = x1 - x0 + 1,
+    h = z1 - z0 + 1
+  const cells = new Uint8Array(w * h)
+  // Only ground he can reach from where he lands: a courtyard with no way in is not walkable.
+  const start = (r.arrival.z - z0) * w + r.arrival.x - x0
+  const stack = [start],
+    seen = new Uint8Array(w * h)
+  seen[start] = 1
+  while (stack.length) {
+    const i = stack.pop(),
+      x = i % w,
+      z = (i / w) | 0
+    if (!r.open(x + x0, z + z0)) continue
+    cells[i] = 1
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const u = x + a,
+        v = z + b,
+        j = v * w + u
+      if (u < 0 || v < 0 || u >= w || v >= h || seen[j]) continue
+      seen[j] = 1
+      stack.push(j)
+    }
+  }
+  g = { cells, w, x0, z0 }
+  grids.set(r.id, g)
+  return g
+}
+export function regionWalkable(r, x, z) {
+  if (!Number.isInteger(x) || !Number.isInteger(z)) return false
+  const [x0, x1, z0, z1] = r.bounds
+  if (x < x0 || x > x1 || z < z0 || z > z1) return false
+  const g = grid(r)
+  return !!g.cells[(z - z0) * g.w + x - x0]
+}
+// A prop or a flood closes cells under a footprint; returns them, for reopen().
+export function closeCells(r, x, z, w, d) {
+  const g = grid(r),
+    out = []
+  for (let i = Math.ceil(x - w / 2); i <= x + w / 2; i++)
+    for (let j = Math.ceil(z - d / 2); j <= z + d / 2; j++) {
+      if (!regionWalkable(r, i, j)) continue
+      const k = (j - g.z0) * g.w + i - g.x0
+      g.cells[k] = 0
+      out.push(k)
+    }
+  return out
+}
+export function reopen(r, list) {
+  const g = grid(r)
+  for (const k of list) g.cells[k] = 1
+}
+export function regionNearest(r, p) {
+  const [x0, x1, z0, z1] = r.bounds
+  const x = Math.round(Math.max(x0, Math.min(x1, p.x))),
+    z = Math.round(Math.max(z0, Math.min(z1, p.z)))
+  if (regionWalkable(r, x, z)) return { x, z }
+  let best = Infinity,
+    pt = { x: r.arrival.x, z: r.arrival.z }
+  const far = Math.max(x1 - x0, z1 - z0)
+  for (let n = 1; n <= Math.min(far, best + 1); n++)
+    for (let i = -n; i <= n; i++)
+      for (const [u, v] of [[i, n], [i, -n], [n, i], [-n, i]]) {
+        const d = Math.hypot(u, v)
+        if (d < best && regionWalkable(r, x + u, z + v)) {
+          best = d
+          pt = { x: x + u, z: z + v }
+        }
+      }
+  return pt
+}
+
+// ---- Saves ----
+// In a region the save keeps the city quay in x, z and says where he really is in `region`. A build that has never
+// heard of regions, or one whose region fails to load, opens the same save at the quay with everything intact:
+// restore() refuses a whole save for one unwalkable position, so region coordinates must never sit in x, z or in
+// `ground`. Used on the way out (file or storage) and at the very end of restore().
+export function packSave(s) {
+  const { region: _, ...out } = s
+  const r = regionOf(s)
+  const ground = (s.ground || []).filter((q) => regionOf(q))
+  if (ground.length) out.ground = s.ground.filter((q) => !regionOf(q))
+  if (r) Object.assign(out, { x: r.city.x, z: r.city.z })
+  if (r || ground.length) out.region = { ...(r && { id: r.id, x: s.x, z: s.z }), ...(ground.length && { ground }) }
+  return out
+}
+const whole = (n) => Number.isSafeInteger(n) && n >= 0
+// `known(q)` says whether a dropped item is still a real one. Anything malformed is dropped, never the save.
+export function unpackSave(s, known = () => true) {
+  const k = s.region
+  delete s.region
+  if (!k || typeof k !== 'object') return s
+  if (Array.isArray(k.ground)) {
+    const ids = new Set(s.ground.map((q) => q.id))
+    for (const q of k.ground.slice(0, 40)) {
+      const r = q && regionAt(q.x, q.z)
+      if (s.ground.length >= 40 || !r || !regionWalkable(r, q.x, q.z)) continue
+      if (!whole(q.id) || q.id > s.serial || ids.has(q.id) || !whole(q.at) || q.at > s.played || !whole(q.n) || !q.n || !known(q)) continue
+      ids.add(q.id)
+      s.ground.push(q)
+    }
+  }
+  const r = Object.hasOwn(regions, k.id) ? regions[k.id] : null
+  if (r && Number.isFinite(k.x) && Number.isFinite(k.z)) Object.assign(s, regionNearest(r, k))
+  return s
+}

@@ -15,6 +15,7 @@ import { sites, turf, walkable, shops } from './world.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
+import { packScene } from './pack.js'
 import { trafficView } from './traffic-view.js'
 import { ottoView } from './otto-view.js' // M1 hook: Otto the Bernedoodle (easter egg)
 // The taberna jambs leave a four-metre bay. Dark backing shows in the board joints.
@@ -69,7 +70,7 @@ export function createView(canvas, state) {
   const hemi = new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58)
   scene.add(sun, hemi)
   const lights = lighting({ scene, sun, hemi }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
-  const { cut, actors, picks, life, watch } = city(scene)
+  let { cut, actors, picks, life, watch } = city(scene) // M3: cut, actors and picks are swapped in a region
   // Round 14: paved, named Roman streets and the traffic on them.
   const roadway = pave(scene, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(scene, { phone })
@@ -137,7 +138,7 @@ export function createView(canvas, state) {
   // inside one (the boom pulls in, then springs back), and a building
   // between the eye and Lucius fades instead of being sliced open.
   const isBuilding = (o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage'
-  const blockers = solids(
+  const blockersOf = (cut) => solids(
     cut.filter(
       (o) =>
         isBuilding(o) ||
@@ -147,7 +148,8 @@ export function createView(canvas, state) {
     elevation,
   )
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
-  const blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
+  let blockers = blockersOf(cut),
+    blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
   const ghosts = new Set(), // buildings the thin eye→Lucius capsule passes through
     nearSight = new Set() // ... or the wider one (keeps a faded building faded: no flicker at the edge)
   const chest = [{}, {}, {}]
@@ -333,6 +335,7 @@ export function createView(canvas, state) {
     tilt = pitch,
     range = zoom,
     facing = hero.g.rotation.y
+  packScene(scene) // M3: normals and colours as bytes, before the first upload
   // Three computes frustum bounds before the vertex shader applies the hills.
   scene.updateMatrixWorld(true)
   scene.traverse((m) => {
@@ -563,7 +566,7 @@ export function createView(canvas, state) {
     const dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
-    for (const [i, b] of fleet.entries()) {
+    if (!region) for (const [i, b] of fleet.entries()) {
       b.visible = i !== 2 || !!state.choice
       b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
       b.rotation.z = 0.045 * Math.sin(t + i)
@@ -840,7 +843,7 @@ export function createView(canvas, state) {
     if (aim && Math.abs(aim.x - p.x) + Math.abs(aim.z - p.z) > 0.02) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     turn(hero, facing, dt)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
-    locals.forEach((a, i) => {
+    if (!region) locals.forEach((a, i) => {
       const e = turf[i],
         d = state.kit.fallen[i] || (e.down ? downed : undefined) // round 13: felled by another player (shared rivals)
       if (!d) a.fall = 0
@@ -944,6 +947,8 @@ export function createView(canvas, state) {
     }
     // Make the same small opening in the crowd used for a street bout.
     const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
+    if (region) region.update(p, t, dt, clearView)
+    else {
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
     roadway.update(p, dt, range)
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
@@ -958,12 +963,102 @@ export function createView(canvas, state) {
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
     mist(t, dt)
+    }
     initial = false
     renderer.render(scene, camera)
   }
+  // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
+  // One renderer, one scene, one set of contents at a time. Leaving Rome moves the city's objects to the attic (out
+  // of the scene) and frees everything they hold on the GPU; their arrays stay, so coming back only uploads what is
+  // in view again. A region is built on arrival and thrown away. Lucius, the lights, the markers and anything with
+  // userData.travels go with him.
+  const attic = new T.Group()
+  const cityWorld = { cut, actors, picks, blockers, blockerRefs, sun: sun.position.clone() }
+  for (const o of [sun, hemi, shadow, halo, border, goal, hover, ...dots]) o.userData.travels = true
+  let region = null // { def, roots, update }
+  // Code that removes something of the city while he is away must find it in the attic too.
+  const detach = scene.remove
+  scene.remove = function (...list) {
+    for (const o of list) if (o?.parent === attic) attic.remove(o)
+    return detach.apply(scene, list)
+  }
+  const mapsOf = (m) => Object.values(m).filter((v) => v?.isTexture)
+  // Frees GPU memory held by these trees. `keep` holds materials and textures still wanted elsewhere; null keeps
+  // every material (the city's shaders are small, and slow to rebuild on a phone) but still frees its textures.
+  function freeTrees(roots, keep) {
+    const materials = new Set()
+    for (const root of roots)
+      root.traverse((o) => {
+        o.geometry?.dispose()
+        if (o.isInstancedMesh) o.dispose()
+        for (const m of [o.material].flat()) if (m) materials.add(m)
+      })
+    for (const m of materials) {
+      if (keep?.has(m)) continue
+      for (const tx of mapsOf(m)) if (!keep?.has(tx)) tx.dispose()
+      if (keep) m.dispose()
+    }
+  }
+  function sunOver(x, z) {
+    sun.position.copy(cityWorld.sun).add(new T.Vector3(x, 0, z))
+    sun.target.position.set(x, 0, z)
+    sun.target.updateMatrixWorld()
+    sun.shadow.map?.dispose()
+    sun.shadow.map = null
+    renderer.shadowMap.needsUpdate = true
+  }
+  function swap(w) {
+    ;({ cut, actors, picks, blockers, blockerRefs } = w)
+    ghosts.clear()
+    nearSight.clear()
+    talkShot = vista = finishFrame = null
+    room = null
+    initial = true
+  }
+  function leaveRegion() {
+    if (!region) return
+    const keep = new Set()
+    attic.traverse((o) => {
+      for (const m of [o.material].flat()) if (m) keep.add(m), mapsOf(m).forEach((tx) => keep.add(tx))
+    })
+    for (const o of region.roots) scene.remove(o)
+    freeTrees(region.roots, keep)
+    region = null
+    for (const o of attic.children.slice()) scene.add(o)
+    swap(cityWorld)
+    sunOver(0, 0)
+  }
+  // Go to a region (its def from regions.js), or home with null. The art is fetched before anything changes, so a
+  // failed download leaves him where he was. Resolves once the new place is in the scene; nothing is drawn here.
+  async function enter(def, heading) {
+    if ((region?.def || null) === def) return
+    const art = def && (await def.art())
+    leaveRegion()
+    if (!def) return
+    const away = scene.children.filter((o) => o !== hero.g && !o.userData.travels)
+    for (const o of away) attic.add(o)
+    freeTrees(away, null)
+    const had = new Set(scene.children)
+    const next = { def, roots: [], update() {} }
+    try {
+      const built = art.build({ scene, renderer })
+      next.roots = scene.children.filter((o) => !had.has(o))
+      const boxes = blockersOf(built.cut)
+      swap({ cut: built.cut, actors: built.actors, picks: built.picks, blockers: boxes, blockerRefs: new Set(boxes.boxes.map((b) => b.ref)) })
+      next.update = built.update
+      region = next
+      sunOver(built.sun.x, built.sun.z)
+    } catch (e) {
+      next.roots = scene.children.filter((o) => !had.has(o))
+      region = next
+      leaveRegion() // clears away the half-built place and brings Rome back
+      throw e
+    }
+    if (heading !== undefined) [yaw, pitch, zoom] = [heading, 0.275, 25]
+  }
   const lens=new T.PerspectiveCamera(49,1,1,470)
   function sweep({eye,aim}){
-    roadway.showAll() // Round 14: all road tiles for the flyover
+    if (!region) roadway.showAll() // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
     lens.updateProjectionMatrix()
@@ -1007,6 +1102,10 @@ export function createView(canvas, state) {
   // Playtests (tests/roads-shots.js): set the camera directly.
   globalThis.__cam = (y, pi, z) => ((yaw = y), (pitch = pi), (zoom = z), (vista = null))
   return {
+    enter, // M3
+    get region() {
+      return region?.def || null
+    },
     lineBlocked,
     probe,
     strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },

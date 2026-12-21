@@ -28,6 +28,7 @@ import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
+import { packSave, regionOf, regions } from './regions.js' // M3: Ostia
 import { createView } from './view.js'
 import { sites, route, distance, district, nearest, nodes, residents } from './world.js'
 import {
@@ -195,7 +196,7 @@ function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
     Object.assign(s, nearest(p))
-    localStorage.setItem(saveKey, JSON.stringify(s))
+    localStorage.setItem(saveKey, JSON.stringify(packSave(s)))
     storage = true
   } catch {
     storage = false
@@ -1917,6 +1918,44 @@ function travel(dest, key = null) {
   document.body.classList.add('moving')
   sound([295], 0.14)
 }
+// M3: the crossing between Rome and a region. A card covers the swap; the loop draws nothing until it is over.
+let crossing = false
+const crossCard = document.createElement('div')
+crossCard.id = 'crossing'
+crossCard.hidden = true
+crossCard.setAttribute('role', 'status')
+document.body.append(crossCard)
+const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+// to: a region id, or 'rome'. at: where he stands afterwards (default: the landing).
+async function cross(to, at) {
+  const def = to === 'rome' ? null : regions[to]
+  const from = regionOf(p)
+  if (crossing || def === undefined || (view.region === def && !at)) return false
+  crossing = true
+  close()
+  stop()
+  crossCard.innerHTML = '<b>' + (def?.name || 'Rome') + '</b><span>' + (def ? 'Down the Tiber' : 'Up the Tiber, on the tow rope') + '</span>'
+  crossCard.hidden = false
+  let ok = true
+  try {
+    await painted()
+    await view.enter(def, def?.arrival.yaw)
+    Object.assign(p, nearest(at || def?.arrival || from.city))
+    delete p.lift
+  } catch (e) {
+    console.warn(e)
+    ok = false
+    // Still where he was, unless the save was already in the region that will not load: then the city quay.
+    if (!view.region && regionOf(p)) Object.assign(p, nearest(regionOf(p).city))
+  }
+  if (playing) save()
+  last = performance.now()
+  crossing = false
+  await painted()
+  crossCard.hidden = true
+  if (!ok) notify('No barge is running · Try again when you have a connection')
+  return ok
+}
 function startWork(n, key) {
   close()
   stop()
@@ -2012,7 +2051,7 @@ async function loadFile(file) {
 function backup() {
   save()
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }))
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(packSave(s))], { type: 'application/json' }))
   link.download = 'via-sacra-' + s.watch.index + '.json'
   document.body.append(link)
   link.click()
@@ -2072,6 +2111,7 @@ const tools = laboratory(s, {
 })
 function act(value) {
   const [a, k, extra] = value.split(' ')
+  if (a === 'cross' && /[?&]dev=1/.test(location.search)) return void cross(k) // M3 spike: until the barge runs
   if (a === 'firepit') return travel({ ...arena, z: arena.z + 4 })
   if (a === 'tutorial') {
     if (lessonFor(s)) {
@@ -3102,6 +3142,7 @@ function questQuiet() {
   return !!goal && distance(path.at(-1), goal) < 10
 }
 function loop(t) {
+  if (crossing) return requestAnimationFrame(loop) // M3: between two places
   const shot = film.sample() || cutSample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
     last = t
@@ -3385,5 +3426,7 @@ setInterval(() => {
 }, 1000)
 log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')
 log('Click to move or interact. Drag to orbit.')
+// M3: a save made in Ostia opens in Ostia (or at the city quay if its art cannot be fetched).
+if (regionOf(p)) cross(regionOf(p).id, { x: p.x, z: p.z })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())

@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { regions, regionAt, regionOf, regionWalkable, regionNearest, packSave, unpackSave, closeCells, reopen } from '../regions.js'
+import { STREETS, LOTS, CX } from '../ostia.js'
+import { walkable, nearest, route, sites } from '../world.js'
+import { bounds, elevation, district } from '../geography.js'
+import { fresh, restore } from '../game.js'
+import { bytes, crowns, packScene, MIN, CROWN } from '../pack.js'
+const { ostia } = regions
+
+test('a region stands clear of the city, inside what multiplayer can send', () => {
+  for (const r of Object.values(regions)) {
+    assert.ok(r.bounds[0] > bounds[1] + 265, 'further than the fog from the city')
+    assert.ok(Math.max(...r.bounds.map(Math.abs)) < 3276)
+    assert.equal(regionAt(r.arrival.x, r.arrival.z), r)
+    assert.ok(regionWalkable(r, r.arrival.x, r.arrival.z))
+    assert.equal(regionOf(r.city), null)
+    assert.ok(walkable(r.city.x, r.city.z))
+  }
+  assert.equal(regionAt(0, 3), null)
+  assert.equal(elevation(CX, 0), 0)
+  assert.match(district(CX, 0), /Ostia/)
+})
+test('every street in Ostia is open end to end and leads to the next place', () => {
+  for (const q of STREETS) {
+    const ends = [[q.x0, q.z0], [q.x1, q.z1]].map(([x, z]) => ({ x: CX + x, z }))
+    for (const e of ends) {
+      assert.ok(regionWalkable(ostia, e.x, e.z), q.name + ' end is open')
+      assert.ok(route(ostia.arrival, e), q.name + ' can be reached')
+    }
+    const n = Math.max(Math.abs(q.x1 - q.x0), Math.abs(q.z1 - q.z0))
+    for (let i = 0; i <= n; i++)
+      assert.ok(regionWalkable(ostia, Math.round(CX + q.x0 + ((q.x1 - q.x0) * i) / n), Math.round(q.z0 + ((q.z1 - q.z0) * i) / n)), q.name + ' at ' + i)
+  }
+})
+test('no building stands in a street or on another', () => {
+  const boxes = LOTS.map((o) => [o.x - o.w / 2, o.x + o.w / 2, o.z - o.d / 2, o.z + o.d / 2])
+  const over = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(!over(a, b), 'lots overlap at ' + a)))
+  for (const q of STREETS) {
+    const h = q.w / 2,
+      along = q.x0 !== q.x1
+    const s = [CX + Math.min(q.x0, q.x1) - (along ? 0 : h), CX + Math.max(q.x0, q.x1) + (along ? 0 : h), Math.min(q.z0, q.z1) - (along ? h : 0), Math.max(q.z0, q.z1) + (along ? h : 0)]
+    for (const a of boxes) assert.ok(!over(a, s), q.name + ' runs through a building at ' + a.map(Math.round))
+  }
+})
+test('there is no walking between Rome and a region, and the city routes as before', () => {
+  assert.equal(route({ x: 0, z: 3 }, ostia.arrival), null)
+  assert.equal(route(ostia.arrival, sites.oven || { x: 0, z: 3 }), null)
+  assert.ok(route({ x: 0, z: 3 }, { x: -150, z: 90 }).length)
+  assert.deepEqual(nearest({ x: 99999, z: 99999 }).x <= bounds[1], true)
+})
+test('nearest finds open ground from the river and from inside a house', () => {
+  for (const q of [{ x: CX, z: -200 }, { x: LOTS[3].x, z: LOTS[3].z }]) {
+    const n = regionNearest(ostia, q)
+    assert.ok(regionWalkable(ostia, n.x, n.z))
+  }
+  const shut = closeCells(ostia, CX, 0, 3, 3)
+  assert.equal(shut.length, 9)
+  assert.ok(!walkable(CX, 0))
+  reopen(ostia, shut)
+  assert.ok(walkable(CX, 0))
+})
+test('a save made in Ostia comes back there, and an older build opens it at the quay', () => {
+  const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
+  s.ground = [{ id: 1, k: 'bread', n: 1, x: 0, z: 3, at: 1 }, { id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
+  const out = JSON.parse(JSON.stringify(packSave(s)))
+  // What an older restore() checks: city ground only.
+  assert.ok(Math.abs(out.x) < 1386 && walkable(out.x, out.z) && !regionOf(out))
+  assert.ok(out.ground.every((q) => !regionOf(q)))
+  assert.deepEqual(out.region, { id: 'ostia', x: CX, z: 0, ground: [s.ground[1]] })
+  assert.deepEqual(restore(JSON.stringify(out), null), s)
+  assert.equal(s.x, CX, 'the live save is not changed')
+  // A city save says nothing about regions, but remembers what he dropped in one.
+  assert.equal('region' in packSave(fresh()), false)
+  const home = packSave({ ...s, x: 0, z: 3 })
+  assert.deepEqual([home.x, home.region.id, home.region.ground.length], [0, undefined, 1])
+})
+test('a damaged region key costs the player nothing', () => {
+  const base = { ...fresh(), gold: 77 }
+  for (const region of [null, 5, 'x', [], { id: 'atlantis', x: 1, z: 1 }, { id: '__proto__', x: 1, z: 1 }, { id: 'ostia', x: 'a', z: null }, { id: 'ostia', x: 1e9, z: -1e9 }, { ground: [null, 1, { id: 1 }] }, { ground: [{ id: 1, k: 'nonsense', n: 1, x: CX, z: 0, at: 0 }] }]) {
+    const s = restore(JSON.stringify({ ...base, region }), null)
+    assert.equal(s?.gold, 77, JSON.stringify(region))
+    assert.ok(walkable(s.x, s.z))
+    assert.equal(s.ground.length, 0)
+  }
+  assert.equal(unpackSave({ ground: [] }).region, undefined)
+})
+test('packed vertices read back as they were', () => {
+  const src = [1, -1, 0, 0.6, -0.8, 0, 0, 0, 1]
+  const n = bytes(new Float32Array(src), true)
+  src.forEach((v, i) => assert.ok(Math.abs([n.getX, n.getY, n.getZ][i % 3].call(n, Math.floor(i / 3)) - v) < 0.005))
+  const col = bytes(new Float32Array([0, 0.5, 1, 0.21, 1.2, 0.9]), false)
+  assert.ok(Math.abs(col.getY(0) - 0.5) < 0.003 && col.getZ(0) === 1 && col.getY(1) === 1)
+  const c = crowns(new Float32Array([-1386.2, 40.33, 1059.9, 4.4]))
+  ;[-1386.2, 40.33, 1059.9, 4.4].forEach((v, i) => assert.ok(Math.abs(c.array[i] * CROWN - v) <= CROWN / 2 + 1e-3))
+})
+test('only big static meshes are packed, once each, and positions are untouched', () => {
+  const root = new T.Group()
+  const make = (n) => {
+    const g = new T.BufferGeometry()
+    for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new T.Float32BufferAttribute(new Float32Array(n * 3).fill(0.5), 3))
+    return g
+  }
+  const big = make(MIN),
+    small = make(9)
+  root.add(new T.Mesh(big), new T.Mesh(big), new T.Mesh(small))
+  const p = big.attributes.position
+  assert.ok(packScene(root) > 0)
+  assert.equal(big.attributes.position, p)
+  assert.ok(big.attributes.color.isInterleavedBufferAttribute)
+  assert.ok(!small.attributes.color.isInterleavedBufferAttribute)
+  assert.equal(packScene(root), 0)
+})

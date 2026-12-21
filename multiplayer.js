@@ -2,6 +2,7 @@
 // Presence only. Saves, money, quests and fights stay in this browser, exactly as before.
 // The server (wss://<this host>/mp, little-stalling-server/server/rome-mp) keeps everything in memory and logs nothing.
 // If it can't be reached, the game carries on alone with a small "offline" badge.
+import { regionOf } from './regions.js'
 import { person, spot } from './art.js'
 import { animate, turn } from './animation.js'
 import { NAME_KEY, EMOTES, CHAT_MAX, nameProblem, tidyName, serverUrl, lookOf, kitOf, packPos, readSnapshot, sample } from './presence.js'
@@ -11,6 +12,8 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) +
 export function multiplayer({ s, p, view, notify }) {
   const url = serverUrl()
   const scene = view.scene
+  // M3: this server only knows the city, so while he is in a region the others see him at the quay he left from.
+  const wire = () => regionOf(p)?.city || p
   const others = new Map() // id -> { name, fig, shade, track, tag, bubble, emote }
   let ws = null,
     state = url ? 'off' : 'disabled', // off | connecting | online | offline | refused | full | disabled
@@ -167,9 +170,9 @@ export function multiplayer({ s, p, view, notify }) {
     sock.binaryType = 'arraybuffer'
     ws = sock
     sock.onopen = () => {
-      sock.send(JSON.stringify({ t: 'hi', v: 1, n, k: lookOf(s), c: s.gear.includes('cloak') ? 1 : 0, x: p.x, z: p.z, y: facing }))
+      sock.send(JSON.stringify({ t: 'hi', v: 1, n, k: lookOf(s), c: s.gear.includes('cloak') ? 1 : 0, x: wire().x, z: wire().z, y: facing }))
       lookKey = JSON.stringify([lookOf(s), s.gear.includes('cloak')])
-      lastSent = { x: p.x, z: p.z }
+      lastSent = { x: wire().x, z: wire().z }
       lastAny = performance.now()
     }
     sock.onmessage = (e) => (typeof e.data === 'string' ? message(JSON.parse(e.data)) : moves(readSnapshot(e.data)))
@@ -353,11 +356,12 @@ export function multiplayer({ s, p, view, notify }) {
     const now = performance.now()
     // Send where Lucius is, up to 10 times a second, only when he moves; a ping every 20 s keeps the seat.
     if (ws?.readyState === 1 && me) {
-      const d = lastSent ? Math.hypot(p.x - lastSent.x, p.z - lastSent.z) : 99
-      if (d > 0.05 && lastSent) facing = Math.atan2(p.x - lastSent.x, p.z - lastSent.z)
+      const here = wire()
+      const d = lastSent ? Math.hypot(here.x - lastSent.x, here.z - lastSent.z) : 99
+      if (d > 0.05 && lastSent) facing = Math.atan2(here.x - lastSent.x, here.z - lastSent.z)
       if (d > 0.05 && now - lastSentAt >= 100) {
-        send(packPos(p.x, p.z, facing, d > 40))
-        lastSent = { x: p.x, z: p.z }
+        send(packPos(here.x, here.z, facing, d > 40))
+        lastSent = { x: here.x, z: here.z }
         lastSentAt = now
       } else if (now - lastAny > 20000) send('{"t":"ping"}')
       if (now - lookAt > 1000) {

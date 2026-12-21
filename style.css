@@ -1052,3 +1052,8 @@ section.cityMap #destination .action {
 body.still #mapSide {
   transition: none;
 }
+
+/* M3: the card over a crossing between Rome and a region. */
+#crossing{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#2b1a12;color:#fff1ce;text-align:center;padding:24px}
+#crossing[hidden]{display:none}
+#crossing b{font-family:Cinzel,serif;font-size:30px;color:#f3d79a;font-weight:600}

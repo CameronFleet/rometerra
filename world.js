@@ -1,5 +1,6 @@
 import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
+import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
 import { at, terraces, bridgehead } from './geography.js'
 import {
   bounds,
@@ -1076,7 +1077,8 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
-export const walkable = (x, z) =>
+// M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
+const cityWalkable = (x, z) =>
   Number.isInteger(x) &&
   Number.isInteger(z) &&
   x >= bounds[0] &&
@@ -1084,6 +1086,10 @@ export const walkable = (x, z) =>
   z >= bounds[2] &&
   z <= bounds[3] &&
   !!cells[key(x, z)]
+export const walkable = (x, z) => {
+  const r = regionAt(x, z)
+  return r ? regionWalkable(r, x, z) : cityWalkable(x, z)
+}
 // M1 (W7 polish): a small prop added after load (a coop, a stall, a shrine) blocks the
 // whole-metre cells under its footprint: centre x, z, size w × d, turned by yaw like
 // hearth-view.js's local frames. Only cells, never the street graph, so routes still find
@@ -1103,6 +1109,8 @@ export function blockProp(x, z, w, d, yaw = 0) {
   return out
 }
 export function nearest(p) {
+  const r = regionOf(p)
+  if (r) return regionNearest(r, p)
   const x = Math.round(Math.max(bounds[0], Math.min(bounds[1], p.x))),
     z = Math.round(Math.max(bounds[2], Math.min(bounds[3], p.z)))
   if (walkable(x, z)) return { x, z }
@@ -1239,10 +1247,13 @@ export function route(start, dest, yaw = 0.39) {
         if (walkable(x, z) && distance({ x, z }, goal) <= limit)
           preferred = Math.max(preferred, Math.min(1.35, separation({ x, z })))
       }
+  // M3: there is no walking between Rome and a region (that is the barge's job).
+  const region = regionOf(start)
+  if (region !== regionOf(goal)) return null
   const origin = nearest(start),
     open = [{ ...origin, g: 0, f: 0 }],
     cost = new Map([[key(origin.x, origin.z), 0]])
-  const costs = distance(start, goal) > 16 ? flow(goal) : null
+  const costs = !region && distance(start, goal) > 16 ? flow(goal) : null
   while (open.length) {
     let cur = open[0]
     const tail = open.pop()

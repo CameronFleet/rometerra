@@ -66,6 +66,7 @@ body.questHit #world{animation:qfShake .2s}
   document.head.append(style)
   document.body.append(card, win)
   const group = new T.Group()
+  group.userData.travels = true // M3: fights happen in regions too
   view.scene.add(group)
   const dummy = { g: new T.Object3D() }
   let F = null // { id, def, opts, q, rigs, teles, labels, home, steady, link, last }

@@ -3,6 +3,7 @@ import { equipment, newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
 import { cleanLegion } from './legion.js'
 import { cleanViae } from './viacard.js'
+import { unpackSave } from './regions.js'
 import { sites, walkable, residents, nearest } from './world.js'
 import { level, progress, oratoryBonus } from './xp.js' // M1: the new XP curve
 import { isOpen, skillOpen } from './gates.js' // M1: story gates and quest unlocks
@@ -137,6 +138,10 @@ export function replaceSave(s, incoming) {
   ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
 }
+// What may lie on the ground: money, goods, or a single piece of kit.
+const isDropped = ({ k, n }) =>
+  typeof k === 'string' &&
+  (k === 'coin' || Object.hasOwn(items, k) || ((Object.hasOwn(upgrades, k) || Object.hasOwn(equipment, k)) && n === 1))
 export const saveKey = 'via-sacra-1'
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 export function restore(raw, fallback = fresh()) {
@@ -393,7 +398,7 @@ export function restore(raw, fallback = fresh()) {
       !Array.isArray(s.bag) &&
       Object.entries(s.bag).every(([k, v]) => Object.hasOwn(items, k) && count(v))
     )
-      return s
+      return unpackSave(s, isDropped) // M3: back to the region he saved in
   } catch {}
   return fallback
 }

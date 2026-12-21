@@ -6,6 +6,7 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
+import { packGeometry } from './pack.js'
 import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
@@ -211,6 +212,7 @@ function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   geom.computeVertexNormals()
+  packGeometry(geom) // M3: bytes for normals and colours, before the next batch is built
   const m = new T.Mesh(geom, mat)
   m.position.set(x, y, z)
   m.castShadow = m.receiveShadow = true

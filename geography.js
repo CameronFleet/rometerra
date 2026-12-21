@@ -1,3 +1,4 @@
+import { regionAt as outsideAt } from './regions.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
 export const bounds = [-1386, 1374, -1134, 1060]
 export const at = (u, v) => [Math.round((u - 924) * 1.5), Math.round((v - 756) * 1.5)]
@@ -849,6 +850,8 @@ export function regionAt(x, z) {
     })
 }
 export function district(x, z) {
+  const outside = outsideAt(x, z) // M3: a region names its own ground
+  if (outside) return outside.district(x, z)
   // Named local quarters inside the larger regions on the printed plan.
   // Use the same boundaries for the arrival HUD and remote quest cards.
   if (x >= -33 && x <= 42 && z >= 40 && z <= 83) return 'Gardens'
