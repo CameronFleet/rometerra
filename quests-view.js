@@ -29,6 +29,7 @@ import { questPins, placeLabel } from './quest-places.js'
 import { lightFor } from './lighting.js' // F4
 import { lessonFor } from './tutorial.js' // W8: the First Day's Follow lesson
 import { playCutscene, stopCutscene } from './cutscene.js' // M2 (W7): in-engine cutscene steps
+import { stepCast } from './quest-cast.js'
 import { stageSet } from './cutscene-set.js' // M2-W10: each cutscene's set and cast
 import { elevation } from './geography.js'
 import { isOpen } from './gates.js'
@@ -39,6 +40,16 @@ import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 // How near (m) Lucius must be for a step at a place to open without walking there.
 export const NEAR = 7
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+// Does Lucius stand on the line eye→aim, near enough the lens to fill it (cutscene cameras)?
+export function inTheWay(p, eye, aim, r = 0.75) {
+  const dx = aim[0] - eye[0],
+    dz = aim[2] - eye[2],
+    l2 = dx * dx + dz * dz || 1,
+    f = ((p.x - eye[0]) * dx + (p.z - eye[2]) * dz) / l2
+  if (f < 0) return Math.hypot(p.x - eye[0], p.z - eye[2]) < r
+  if (f > 0.85) return false // he is what the shot looks at, or beyond it
+  return Math.hypot(p.x - eye[0] - dx * f, p.z - eye[2] - dz * f) < r && eye[1] + (aim[1] - eye[1]) * f < elevation(p.x, p.z) + 2.3
+}
 // The place a step happens: a world site, a registered place or coordinates.
 export function placeOf(step) {
   const id = Q.stepPlace(step)
@@ -232,6 +243,12 @@ export function questsStage(s, view, deps) {
     hud()
     return run(id)
   }
+  // The two-shot of a step: Lucius and whoever speaks (view.js; quest-cast.js knows where they stand).
+  function frame2(step, who) {
+    const at = Q.stepPlace(step) || step.id
+    view?.standIns?.(at, stepCast(step), step.type === 'choose')
+    view?.frameTalk?.(at, p, who)
+  }
   // Show the current step if it can run where Lucius is (cards run anywhere).
   function run(id, here = null) {
     const q = reg[id],
@@ -266,19 +283,21 @@ export function questsStage(s, view, deps) {
         ground: elevation,
         skipAct: 'm1 next ' + id,
         onEnd: () => next(id),
-        blocked: view?.lineBlocked,
+        // Not through a wall, nor through Lucius: he stands wherever he stopped, often right before the scene.
+        blocked: (eye, aim) => !!view?.lineBlocked?.(eye, aim) || (!step.shots?.some((sh) => sh.pov) && inTheWay(p, eye, aim)),
         probe: view?.probe,
         stage: step.stage && view?.scene ? () => stageSet(view.scene, step.stage) : null,
       })
       return true
     }
     if (step.type === 'talk' || step.type === 'scene') {
-      view?.frameTalk?.(sites[at] || places[at], p) // F4: indoors, frame Lucius and the speaker
       display('quest', name, '')
       const v = voices(Q.stepLines(s, step)) // M2: lines keyed by M1 choices (step.byFlag)
+      frame2(step, v.who[0]) // F4: frame Lucius and the speaker (each later line: the panel's 'speaker' event)
       speak(panel, v.lines, name, q.name, btn(step.reply || 'Continue', 'm1 next ' + id, true), '', 1, v.who)
       return true
     }
+    if (step.type === 'item' || step.type === 'choose') frame2(step)
     if (step.type === 'item') {
       const ok = has(s, step.need || {})
       display(
@@ -414,6 +433,7 @@ export function questsStage(s, view, deps) {
     if (o?.reply?.length) {
       const v = voices(o.reply)
       display('quest', placeOf(r.step)?.name || reg[id].name, '')
+      frame2(r.step, v.who[0])
       speak(panel, v.lines, placeOf(r.step)?.name || reg[id].name, reg[id].name, btn('Continue', 'm1 run ' + id, true), '', 1, v.who)
       return true
     }
@@ -557,6 +577,7 @@ export function questsStage(s, view, deps) {
     for (const r of Object.values(reg)) if (Q.started(s, r.id) && run(r.id, n.id)) return true
     const offer = Q.available(s, reg).find((r) => Q.stepPlace(r.steps[0]) === n.id)
     if (!offer) return false
+    view?.frameTalk?.(n, p)
     display(
       'quest',
       n.name,
@@ -667,6 +688,12 @@ export function questsStage(s, view, deps) {
     const at = step && placeOf(step)
     const look = !at || distance(at, p) < 70 ? lightFor(q, step) : 'day'
     if (look !== mem.look) view?.light?.((mem.look = look))
+    // The step's speakers who have no figure of their own stand at its place while it lasts.
+    const scene = step?.type === 'reach' ? q.steps[q.steps.indexOf(step) + 1] || step : step
+    if (view?.standIns && scene !== mem.scene) {
+      mem.scene = scene
+      view.standIns(scene ? Q.stepPlace(scene) : null, stepCast(scene), scene?.type === 'choose')
+    }
     if (step?.type === 'reach') {
       const dest = placeOf(step)
       if (dest && distance(dest, p) < (step.radius || 4)) next(q.id)

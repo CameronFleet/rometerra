@@ -19,7 +19,7 @@ import { fighter, strike } from './brawl.js'
 import { text, cast as sliceCast } from './quests/text-slice.js'
 import { text as text2 } from './quests/text-ink2.js' // M2 (W6): the 'arrival' mood
 const ink2Title = text2.lepidus.reward.title
-import { lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
+import { lessons, lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
 import { voices } from './quests-view.js'
 import { startArena } from './arena-view.js' // quest arena: the crew on the steps in the street
 import { lines as castLines } from './quests/ink-and-wax.js'
@@ -130,6 +130,7 @@ export function inkStage(s, view, deps) {
     if (!d || !display) return done()
     delivering = { key, done }
     display('quest', d.to, '<p>' + esc(d.where) + '</p>' + actions(btn(esc(d.give), 'm1 deliver ' + key, true)))
+    view.frameTalk?.(lessons.find((l) => l[0] === key)?.[3]) // whoever takes the letters is in the picture
   }
   m1.on?.('deliver', (key) => {
     const d = deliveryLines(key)

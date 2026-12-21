@@ -1006,7 +1006,7 @@ const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, b
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
-hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
+const hearth = hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
 import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
 let undoDrop
@@ -1713,12 +1713,14 @@ function oddJobs() {
 function talk(n) {
   if (s.intro === 2 && n.id === 'flavia') {
     display('flavia', 'Flavia', '')
+    view.frameTalk(n, p)
     // M1 hook: the round of twelve letters (text-slice.js prologue)
     return speak(panel, flaviaLesson.lines, 'Flavia', 'First Day in Rome', btn(flaviaLesson.button, 'train', true), '', 1, flaviaLesson.who)
   }
   person = n
   if (m1.talk(n) || ink.talk(n) || ink2.talk(n)) return // M1 hook: a quest step here runs first; then the opening's people (M2: Aquila's copy work)
   if (n.id === 'flavia') s.tips |= 2
+  if (!view.place) view.frameTalk(n, p) // the street two-shot: whoever he talks to is in the picture
   const name = n.name,
     id = n.id
   function chat(key, title, choices) {
@@ -3102,6 +3104,7 @@ function questQuiet() {
   return !!goal && distance(path.at(-1), goal) < 10
 }
 function loop(t) {
+  hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
   const shot = film.sample() || cutSample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
     last = t

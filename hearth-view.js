@@ -6,7 +6,7 @@
 // One main.js hook:
 //   const hearth = hearthStage(s, view, { p, m1 }) // M1 hook
 // Each cluster is one merged, vertex-coloured mesh (one draw call; people are art.js persons,
-// recoloured and baked in). Phone-cheap: 3 draw calls, about 20k triangles, culled as a whole.
+// recoloured and baked in). Phone-cheap: 7 small meshes (5 drawn at a time), about 20k triangles, culled as a whole.
 import * as T from 'three'
 import { person } from './art.js'
 import { registerBoss } from './registry.js'
@@ -14,9 +14,10 @@ import { beginFight, endFight } from './vows.js'
 import { wake } from './lemures-data.js'
 import { elevation } from './geography.js'
 import * as Q from './quests.js'
+import { spots } from './quest-cast.js'
 import { hearthPlaces, lemuresVowMods, breaks } from './quests/hearth.js'
 
-const { PI, sin, cos, hypot } = Math
+const { PI, sin, cos, hypot, sqrt } = Math
 
 // ---- The Lemures for the quest runner (replaces the bare registration: the fight's vowMods
 // must be a function, a broken vow must lapse in vows.js, and losing wakes Lucius at the gate).
@@ -189,16 +190,18 @@ function lituus() {
   return [[new T.TubeGeometry(curve, 48, 0.05, 5), 0x8a4a20, M(0, 0, 0)]]
 }
 
+const caged = [] // the white hens in their cage: a mesh of their own, so they can walk out
 function coops() {
+  caged.length = 0
   const { x: ox, z: oz } = hearthPlaces.coops
   const out = []
   // Lucius stands at the place; the cages are a step in front of him, towards the augur.
   const L0 = at(ox, oz, 0)
   const L = (x, y, z, ...r) => L0(x, y, z - 2.2, ...r)
   // Keep the puzzle counts and give each bird a profile, comb and raised tail.
-  function hen(x, y, z, plumage, side) {
+  function hen(x, y, z, plumage, side, into = out) {
     const wing = plumage === 0xb58a57 ? 0x563b2c : plumage === 0x28242a ? 0x484353 : 0xe0cfad
-    out.push(
+    into.push(
       [rock, plumage, L(x, y, z, 0.21, 0.205, 0.23)],
       [rock, wing, L(x - side * 0.035, y, z + 0.125, 0.15, 0.125, 0.103)],
       [box, wing, L(x - side * 0.15, y + 0.13, z - 0.09, 0.12, 0.21, 0.15, -0.36, 0, side * 0.58)],
@@ -230,7 +233,7 @@ function coops() {
       const back = i >= columns
       const offset = (i % columns) - (columns - 1) / 2
       const spacing = columns === 2 ? 0.75 : 0.49
-      hen(cx + offset * spacing, back ? 0.55 : 0.395, back ? -0.29 : 0.22, colour, columns === 2 ? Math.sign(offset) : back ? -1 : 1)
+      hen(cx + offset * spacing, back ? 0.55 : 0.395, back ? -0.29 : 0.22, colour, columns === 2 ? Math.sign(offset) : back ? -1 : 1, sealed ? caged : out)
     }
   }
   cage(-1.83, 3, 0xb58a57, false)
@@ -241,6 +244,39 @@ function coops() {
   out.push([new T.TorusGeometry(0.61, 0.052, 4, 12, PI), wicker, L(1.75, 0.53, 0, 1, 1.38, 1)])
   for (let i = -1; i <= 1; i++) hen(1.75 + i * 0.35, i ? 0.62 : 0.74, i ? 0.29 : -0.09, 0x28242a, i || 1)
   for (let i = 0; i < 8; i++) out.push([chip, 0xffc85e, L(-1.54 + 0.33 * sin(i * 4), 0.04, 0.95 + i * 0.051, 0.085, 0.06, 0.069)])
+  return out
+}
+// The four white hens once they are let out (the feeding cutscene and the sign after it): on the grass before the
+// cages, heads down in the scattered meal. They leave their cage empty (cagedHens).
+function looseHens() {
+  const { x: ox, z: oz } = hearthPlaces.coops
+  const out = [],
+    white = 0xfff9e7,
+    wing = 0xe0cfad,
+    leg = 0xd99a35
+  // [x, z, heading, pecking]
+  for (const [x, z, yaw, peck] of [[-0.55, -0.75, 1.2, true], [0.62, -0.5, -1.9, true], [0.15, -1.2, 0.2, false], [-0.1, -0.05, 2.9, true]]) {
+    const L = at(ox + x, oz + z, yaw)
+    const y = peck ? 0.27 : 0.62,
+      f = peck ? 0.35 : 0.2
+    out.push(
+      [rock, white, L(0, 0.37, 0, 0.2, 0.2, 0.27)],
+      [box, wing, L(0, 0.56, -0.25, 0.1, 0.27, 0.16, -0.4)],
+      [rock, white, L(0, (0.44 + y) / 2, (0.2 + f) / 2, 0.11, 0.15, 0.13)],
+      [rock, white, L(0, y, f, 0.112, 0.115, 0.125)],
+      [box, 0xd82d1e, L(0, y + 0.12, f, 0.05, 0.1, 0.15)],
+      [chip, 0xffb72f, L(0, y - 0.02, f + 0.15, 0.05, 0.05, 0.09)],
+    )
+    for (const side of [-1, 1])
+      out.push(
+        [rock, wing, L(side * 0.16, 0.38, -0.03, 0.07, 0.13, 0.18)],
+        [box, leg, L(side * 0.08, 0.1, 0, 0.035, 0.2, 0.035)],
+        [box, leg, L(side * 0.08, 0.02, 0.05, 0.09, 0.025, 0.14)],
+        [chip, 0x1e1420, L(side * 0.1, y + 0.03, f + 0.05, 0.022, 0.026, 0.026)],
+      )
+  }
+  const meal = at(ox + 0.05, oz - 0.5, 0)
+  for (let i = 0; i < 30; i++) out.push([chip, i % 3 ? 0xffc85e : 0xe9a93c, meal(0.12 * sqrt(i) * cos(i * 2.4), 0.04, 0.12 * sqrt(i) * sin(i * 2.4), 0.05, 0.035, 0.05)])
   return out
 }
 // Cominia's grain stall below the steps.
@@ -343,8 +379,6 @@ function shrine() {
 const castle = () => {
   const aug = hearthPlaces.auguraculum,
     co = hearthPlaces.coops
-  const yaw = face(aug.x, aug.z, aug.x + 2, aug.z + 4)
-  const veil = at(aug.x - 0.4, aug.z - 0.8, yaw)
   const feed = () => [
     [new T.CylinderGeometry(0.285, 0.18, 0.15, 8), 0xb35031, M(0, 0.14, 0)],
     [rock, 0xf2cd76, M(0, 0.21, 0, 0.25, 0.107, 0.25)],
@@ -365,26 +399,38 @@ const castle = () => {
     [rock, 0xa55225, M(0, -0.217, 0, 0.213, 0.224, 0.19)],
     [cyl(6), 0xf9bc44, M(0, -0.088, 0, 0.148, 0.059, 0.148)],
   ]
+  return [
+    // Spurius Ancharius, the pullarius, by his coops; Pudens the night keeper; Zoilus. (The augur and Corax: college.)
+    ...figure('porter', co.x - 1.4, co.z - 0.4, face(co.x - 1.4, co.z - 0.4, co.x, co.z + 2), [[0xb1976d, 0x8a6f4a], [0x7f573c, 0xe2c88f]], feed),
+    ...figure('veteran', co.x - 3.4, co.z + 1.2, face(co.x - 3.4, co.z + 1.2, co.x, co.z), [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650], [0xfff1ce, 0x677788]], lantern),
+    ...figure('eques', co.x + 2.6, co.z + 0.2, face(co.x + 2.6, co.z + 0.2, co.x, co.z + 1), [[0x6d2752, 0x2f7a4a], [0xf5dfbc, 0xe6e1d2], [0xfff1ce, 0x38764d]], purse),
+    // Cominia below the Capitol steps, with her barley.
+    ...stall(-88, -44),
+    ...figure('vendor', -88.6, -42.6, face(-88.6, -42.6, -80, -38), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a], [0x733743, 0xb9732b], [0x939b41, 0xf0c360]]),
+    ...auguraculum(),
+    ...coops(),
+  ]
+}
+// The augur and the consul's freedman walk: at the auguraculum, and over at the coops once Zoilus is named
+// (their lines there were spoken from ten metres off, out of the picture). Spots: quest-cast.js.
+const college = (where) => {
+  const o = hearthPlaces[where],
+    spot = (k) => ({ x: o.x + spots[where][k].dx, z: o.z + spots[where][k].dz })
+  const g = spot('augur'),
+    c = spot('consul-man')
+  const yaw = where === 'auguraculum' ? face(o.x, o.z, o.x + 2, o.z + 4) : face(g.x, g.z, o.x, o.z)
+  const veil = at(g.x, g.z, yaw)
   const dispatch = () => [
     [cyl(8), linen, M(0, 0.08, 0, 0.1, 0.79, 0.1, 0, 0, -0.31)],
     [cyl(8), 0x9e2420, M(0.063, 0.2, 0, 0.109, 0.081, 0.109, 0, 0, -0.31)],
   ]
   return [
     // Gnaeus Vibius Cursor, augur: the priest's toga, a scarlet-and-purple trabea, a curved staff.
-    ...figure('priest', aug.x - 0.4, aug.z - 0.8, yaw,
+    ...figure('priest', g.x, g.z, yaw,
       [[0xfff1ce, 0xc7332c], [0xf5dfbc, 0x60204e], [0xedd3ae, 0xde4936], [0xe1bb89, 0x642258]], lituus),
     [rock, 0xbe302f, veil(0, 2.22, 0.17, 0.505, 0.282, 0.375)],
     [rock, 0x60204e, veil(0, 2.139, 0.23, 0.5, 0.174, 0.308)],
-    // Spurius Ancharius, the pullarius, by his coops; Pudens the night keeper; Zoilus; Corax.
-    ...figure('porter', co.x - 1.4, co.z - 0.4, face(co.x - 1.4, co.z - 0.4, co.x, co.z + 2), [[0xb1976d, 0x8a6f4a], [0x7f573c, 0xe2c88f]], feed),
-    ...figure('veteran', co.x - 3.4, co.z + 1.2, face(co.x - 3.4, co.z + 1.2, co.x, co.z), [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650], [0xfff1ce, 0x677788]], lantern),
-    ...figure('eques', co.x + 2.6, co.z + 0.2, face(co.x + 2.6, co.z + 0.2, co.x, co.z + 1), [[0x6d2752, 0x2f7a4a], [0xf5dfbc, 0xe6e1d2], [0xfff1ce, 0x38764d]], purse),
-    ...figure('runner', aug.x + 2.2, aug.z + 4.4, face(aug.x + 2.2, aug.z + 4.4, aug.x, aug.z), [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]], dispatch),
-    // Cominia below the Capitol steps, with her barley.
-    ...stall(-88, -44),
-    ...figure('vendor', -88.6, -42.6, face(-88.6, -42.6, -80, -38), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a], [0x733743, 0xb9732b], [0x939b41, 0xf0c360]]),
-    ...auguraculum(),
-    ...coops(),
+    ...figure('runner', c.x, c.z, face(c.x, c.z, o.x, o.z), [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]], dispatch),
   ]
 }
 // Aquila on the treasury steps at dawn, waiting for the auspices like everyone else.
@@ -408,7 +454,7 @@ const esquiline = () => {
 
 export function hearthStage(s, view, { p, m1 }) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
-  const meshes = [castle(), treasury(), esquiline()].map((parts) => {
+  const meshes = [castle(), treasury(), esquiline(), college('auguraculum'), college('coops'), caged, looseHens()].map((parts) => {
     const m = new T.Mesh(merge(parts), material)
     // The terrain shader lifts every vertex to the ground: lift the culling sphere with it.
     const b = m.geometry.boundingSphere
@@ -424,6 +470,16 @@ export function hearthStage(s, view, { p, m1 }) {
   // fight (that waits for Go), and not for where he already stands when the game opens.
   let fired = '',
     first = true
+  // Where the augur and Corax stand (main.js's loop calls it, open panel or not: the scenes there run on).
+  function cast() {
+    const step = Q.current(s, 'birds')
+    const atCoops = ['accuse', 'ruling', 'feed', 'sign'].includes(step?.id)
+    meshes[3].visible = !atCoops
+    meshes[4].visible = atCoops
+    const loose = ['feed', 'sign'].includes(step?.id)
+    meshes[5].visible = !loose
+    meshes[6].visible = loose
+  }
   function frame() {
     const q = m1.followed()
     const step = q && q.series === 'hearth' ? Q.current(s, q.id) : null
@@ -448,7 +504,7 @@ export function hearthStage(s, view, { p, m1 }) {
     runnerFrame(...a)
     frame()
   }
-  const stage = { meshes, frame }
+  const stage = { meshes, frame, cast }
   globalThis.__hearth = { ...stage, view } // test hook (tests/m1-hearth.js)
   return stage
 }

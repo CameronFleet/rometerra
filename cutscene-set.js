@@ -8,6 +8,7 @@
 // The cast faces the stage's centre. Everything is one mesh, removed when the cutscene ends.
 import * as T from 'three'
 import { figure, merge, M, face } from './hearth-view.js'
+import { horse } from './horse-model.js'
 
 const box = new T.BoxGeometry(),
   cyl = new T.CylinderGeometry(1, 1, 1, 10),
@@ -100,6 +101,49 @@ function receiptPage(ox, oz, yaw) {
   const m = new T.Mesh(new T.PlaneGeometry(1, 0.59), new T.MeshBasicMaterial({ map: tex }))
   m.rotation.set(-Math.PI / 2, 0, yaw, 'YXZ')
   m.position.set(ox, 0.91, oz) // the terrain shader lifts it onto the ground, like every mesh
+  return m
+}
+
+// ---- Stand-ins: people a quest step speaks with who had no figure in the city (quest-cast.js: where they
+// stand, view.js: when). One merged mesh each, facing +z at the origin; the carter has his carriage and mules.
+const looks = {
+  vettia: () => figure('livia', 0, 0, 0, [[0xf9d192, 0xf3ead6], [0x99394d, 0x7d2f52]]),
+  philo: () => figure('titus', 0, 0, 0, [[0xdaa031, 0x7f8f5a]]),
+  looter: () => figure('looter', 0, 0, 0),
+  dama: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0xb8a888], [0x92826a, 0x6b4d36]]),
+  pudens: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650], [0xfff1ce, 0x677788]]),
+  bathkeeper: () => figure('porter', 0, 0, 0, [[0xb1976d, 0xe8dcc0], [0x7f573c, 0x2f7f8c]]),
+  murrius: () => figure('murrius', 0, 0, 0),
+  crowd: () => figure('rufus', 0, 0, 0),
+  corax: () => figure('runner', 0, 0, 0, [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]]),
+  ursus: () => figure('clodian', 0, 0, 0),
+  carter: () => [...figure('porter', 0, 0, 0, [[0xb1976d, 0x8a5a3a], [0x7f573c, 0x3d5a4a]]), ...carriage(-2.6, -1.2, Math.PI)],
+}
+// The hired carriage (a raeda): two mules, four wheels, a leather hood. Local +z is the way it goes.
+function carriage(ox, oz, yaw) {
+  const at = frame(ox, oz, yaw),
+    out = []
+  const place = M(ox, 0, oz, 1, 1, 1, 0, yaw, 0)
+  for (const side of [-0.5, 0.5]) for (const [g, tint, m] of horse(side < 0 ? 'dun' : 'bay')) out.push([g, tint, place.clone().multiply(M(side, 0, 2.7, 0.86, 0.86, 0.86)).multiply(m)])
+  out.push([box, 0x7a4a2a, at(0, 0.95, -0.6, 1.5, 0.16, 2.7)], [box, 0x54321f, at(0, 0.8, 1.9, 0.09, 0.09, 2.6)])
+  for (const side of [-1, 1]) {
+    out.push([box, 0x8e3b2c, at(side * 0.74, 1.3, -0.75, 0.08, 0.6, 2.3)])
+    for (const z of [-1.5, 0.3]) {
+      const w = at(side * 0.86, 0.55, z, 1, 1, 1).multiply(new T.Matrix4().makeRotationZ(Math.PI / 2))
+      out.push([cyl, 0x4a3020, w.clone().multiply(M(0, 0, 0, 0.55, 0.1, 0.55))], [cyl, 0xb8874d, w.clone().multiply(M(0, 0, 0, 0.43, 0.13, 0.43))], [cyl, 0x3a2418, w.clone().multiply(M(0, 0, 0, 0.13, 0.2, 0.13))])
+    }
+  }
+  // The hood, drawn over hoops, open at the front; the box seat.
+  const hood = new T.CylinderGeometry(1, 1, 1, 10, 1, true, -Math.PI / 2, Math.PI)
+  out.push([hood, 0xb79a6a, at(0, 1.55, -0.95, 0.8, 0.85, 1.9).multiply(new T.Matrix4().makeRotationX(-Math.PI / 2))])
+  out.push([box, 0x3a2a20, at(0, 1.7, -1.86, 1.45, 1.2, 0.05)], [box, 0x54321f, at(0, 1.25, 0.45, 1.3, 0.12, 0.45)])
+  return out
+}
+export function standIn(look) {
+  const parts = looks[look]?.() || figure('fuller', 0, 0, 0)
+  const m = new T.Mesh(merge(parts), new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide }))
+  m.name = 'stand-in ' + look
+  m.frustumCulled = false
   return m
 }
 

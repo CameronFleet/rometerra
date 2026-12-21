@@ -32,6 +32,7 @@ export function speak(panel, lines, name, title, choices, side, replyAt = 1, who
     // F4: every speaker shows a role; the narrator (Lucius's later account) has no
     // avatar letter but a wax mark, and an italic line.
     const sp = speakerOf(speaker)
+    panel.dispatchEvent(new CustomEvent('speaker', { detail: speaker })) // the street camera follows the voices (view.js frameTalk)
     $('.speaker i').textContent = sp.kind === 'narrator' ? '' : (sp.name[0] || '')
     $('.speaker strong').textContent = sp.name
     $('.speaker .role').textContent = sp.role

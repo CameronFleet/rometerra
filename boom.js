@@ -56,6 +56,9 @@ export function solidAt(index, x, y, z, pad = 0.25, skip = null) {
   return null
 }
 
+// Every box holding a point.
+export const holders = (index, x, y, z, pad = 0) => (index.grid.get(keyOf(cellOf(x), cellOf(z))) || []).filter((b) => contains(b, x, y, z, pad))
+
 // Boxes near a segment's footprint, each once.
 function candidates(index, a, b, pad, out) {
   const stamp = ++index.stamp
@@ -227,4 +230,101 @@ export function crosses(index, a, b, pad = 0.15) {
     if (slab(box, a, b, pad)) return true
   }
   return false
+}
+
+// ---- Fix (21 Dec blind playtest): the camera close to walls and people.
+// How near the eye may come to Lucius's head when a wall pulls it in. Below FLOOR the boom first tilts up (the
+// wall behind him fades, or the eye clears its roof); whatever is left slides the eye up the wall's face.
+export const FLOOR = 4.5
+// The smallest extra tilt (0..1.25 rad) at which the boom keeps `floor` metres clear, or 0 if none does.
+// sx, sz: the boom's heading; angle: its tilt; length: its length, from `focus`.
+export function raiseBoom(index, origin, focus, sx, sz, angle, length, floor = FLOOR) {
+  let best = 0,
+    most = -1
+  for (let up = 0; angle + up <= 1.25; up += 0.07) {
+    const a = angle + up,
+      c = Math.cos(a) * length
+    const eye = { x: focus.x + sx * c, y: focus.y + Math.sin(a) * length, z: focus.z + sz * c }
+    const clear = reach(index, origin, eye) * Math.hypot(eye.x - origin.x, eye.y - origin.y, eye.z - origin.z)
+    if (clear >= floor) return up
+    if (clear > most + 0.5) [best, most] = [up, clear]
+  }
+  return best
+}
+// Slide an eye that is nearer than `floor` straight up until it is that far away (its spot in plan is clear).
+export function slideUp(origin, eye, floor = FLOOR) {
+  const flat = Math.hypot(eye.x - origin.x, eye.z - origin.z)
+  const dy = eye.y - origin.y
+  if (flat * flat + dy * dy < floor * floor) eye.y = origin.y + Math.sqrt(floor * floor - flat * flat)
+  return eye
+}
+
+// A two-shot in the street: Lucius (a) and the person speaking (b), the speaker's face towards the lens, both
+// heads inside the part of the screen the panel leaves free. Every angle on Lucius's side of the pair is tried,
+// at several heights and lengths, against the buildings, the ground and the other people standing there.
+//   a, b: { x, y, z } heads. frame(eye): poses the lens and returns project(point) → { x, y } in 0..1 of the free
+//   area (0..1 is inside it), as the renderer will draw it. ground(x, z). others: [{ x, z }] people.
+//   props: boom index of set pieces that can't fade. yaw: the heading now (a small preference for not swinging).
+// Returns { eye, score, off } (lowest score wins) or null.
+export const TALK = { near: 3.4, offs: [0.75, 0.55, 0.95, 0.4, 1.15, 1.35, 1.6], tilts: [0.16, 0.3, 0.46, 0.66, 0.9, 1.15], lengths: [4.2, 5.2, 6.4, 7.8, 9.6, 12, 15, 19, 24, 30] }
+const segment = (p, a, b) => {
+  // Distance (in plan) from p to the line a→b, how far along it (0..1), and the line's height there.
+  const dx = b.x - a.x,
+    dz = b.z - a.z
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)))
+  return { d: Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t), t, y: a.y + (b.y - a.y) * t }
+}
+export function twoShot(index, a, b, { frame, ground = () => 0, others = [], props = null, yaw = null } = {}) {
+  const behind = Math.atan2(a.x - b.x, a.z - b.z)
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 0.2, z: (a.z + b.z) / 2 }
+  let best = null
+  for (const off of TALK.offs)
+    for (const side of [1, -1])
+      for (const tilt of TALK.tilts)
+        for (const length of TALK.lengths) {
+          const y = behind + off * side
+          const eye = { x: mid.x + Math.sin(y) * Math.cos(tilt) * length, y: mid.y + Math.sin(tilt) * length, z: mid.z + Math.cos(y) * Math.cos(tilt) * length }
+          let score = Math.abs(off - 0.75) * 1.6 + Math.abs(tilt - 0.24) * 3.2 + (length < 7.8 ? (7.8 - length) * 0.45 : (length - 7.8) * 0.12)
+          if (yaw !== null) score += Math.abs(Math.atan2(Math.sin(y - yaw), Math.cos(y - yaw))) * 0.35
+          if (best && score >= best.score) {
+            if (length >= 7.8) break // longer only costs more
+            continue
+          }
+          const toA = Math.hypot(eye.x - a.x, eye.y - a.y, eye.z - a.z),
+            toB = Math.hypot(eye.x - b.x, eye.y - b.y, eye.z - b.z)
+          if (toA < TALK.near || toB < TALK.near) continue
+          if (eye.y < ground(eye.x, eye.z) + 0.9 || solidAt(index, eye.x, eye.y, eye.z, 0.5)) continue
+          if (props && solidAt(props, eye.x, eye.y, eye.z, 0.4)) continue
+          // The heads (with their hair) and shoulders inside the free part of the screen.
+          const project = frame(eye)
+          const top = [a, b].map((q) => project({ x: q.x, y: q.y + 0.35, z: q.z })),
+            chest = [a, b].map((q) => project({ x: q.x, y: q.y - 0.55, z: q.z })),
+            waist = project({ x: b.x, y: b.y - 1, z: b.z })
+          if (top.some((q) => q.x < 0.1 || q.x > 0.9 || q.y < 0) || chest.some((q) => q.y > 1)) continue
+          // Side by side on screen, or the farther one well above the nearer.
+          const tall = Math.abs(chest[0].y - top[0].y) * (project.ratio || 1) // the head and chest (0.9 m) in widths
+          const apart = Math.abs(top[0].x - top[1].x)
+          const over = toB > toA ? top[0].y - project({ x: b.x, y: b.y - 0.2, z: b.z }).y : 0
+          if (apart < tall * 0.7 && over <= 0) continue
+          if (waist.y > 1) score += 0.8
+          if (apart < tall * 1.4) score += 2.4 * (1.4 - apart / tall)
+          // The ground, and set pieces that can't fade, must not cut the view; a building that can costs a lot.
+          let shut = false
+          for (const q of [a, b]) {
+            for (let i = 1; i < 8 && !shut; i++) {
+              const f = i / 8
+              if (ground(q.x + (eye.x - q.x) * f, q.z + (eye.z - q.z) * f) > q.y + (eye.y - q.y) * f - 0.3) shut = true
+            }
+            if (props && crosses(props, q, eye, 0.1)) score += 7
+            if (crosses(index, q, eye, 0.2)) score += 5
+            for (const o of others) {
+              const s = segment(o, q, eye)
+              if (s.t > 0.03 && s.d < 0.95 && s.y < ground(o.x, o.z) + 2.3) score += 3
+            }
+          }
+          if (shut) continue
+          for (const o of others) if (Math.hypot(o.x - eye.x, o.z - eye.z) < 1.6 && eye.y < ground(o.x, o.z) + 3) score += 4
+          if (!best || score < best.score) best = { eye, score, off: off * side, length, tilt }
+        }
+  return best
 }
