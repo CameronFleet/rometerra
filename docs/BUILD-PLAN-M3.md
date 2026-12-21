@@ -84,6 +84,26 @@ not affordable on a phone, so the order of work is: shrink the city, park it, th
 | Switch time (Mac WebKit) | ≤ 1 s each way after the first trip; a card covers it |
 | Real iPhone | Cameron's check: ten trips with no reload |
 
+### Measured (W0, 21 Dec, `npm run m3-switch`)
+
+Headless WebKit on the Mac mini at 393×659 @2x. **Not a real iPhone**: good for leaks and relative size only.
+
+| | Live build | `m3` |
+|---|---|---|
+| City vertex arrays | 749 MB | 449 MB |
+| Page process, settled after GC | 1,175–1,221 MB | 878–902 MB |
+| GPU buffers after a 12-stop tour of Rome | 368 MB | 221 MB |
+| Page + GPU process after the tour | 1,900 MB | 1,467 MB |
+| GPU buffers while in the bare Ostia | — | 2–2.5 MB (Rome's all freed) |
+| Bare Ostia | — | 27 draw calls, 5.6k triangles, 3 MB of arrays |
+| Rome → Ostia, to the first frame drawn | — | 51–74 ms |
+| Ostia → Rome, to the first frame drawn | — | 105–231 ms |
+
+Over 24 round trips textures (9 / 20), programs (21) and scene objects did not change and page memory stayed level (882–897 MB in
+Ostia). GPU buffers rose 0.5 MB in steps and stopped: Otto's fixed set of poses. Chromium's exact JS heap rose about 0.1 MB a
+trip over the 11 trips logged (611.6 → 612.8 MB): small, unexplained, watch it in W8.
+Because Ostia is still almost empty, its load time and size must be measured again with W2's art.
+
 ## Work packages
 
 | WP | What | Owner and files | Depends on | Acceptance |
@@ -111,6 +131,7 @@ Ostia is only reachable in a shipped build once drop 2's art is in; until then t
 ## Tests
 - Unit: `tests/regions.test.js` (grid, routes, no road into nothing, city results unchanged), `tests/pack.test.js`, quest linter, text tests.
 - WebKit: `npm run m3-switch` (24 trips, leaks, time), `m3-series`, old saves, the existing sweep.
+- `tests/m3-meter.js` counts WebGL objects itself, so a leak shows even when three.js reports none.
 - Headless WebKit on a Mac is **not** an iPhone. It shows leaks and relative size, not iOS's kill limit, thermals or phone load times.
 
 ## History notes (for the check)

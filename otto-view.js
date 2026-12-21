@@ -53,6 +53,7 @@ export function ottoView(scene, camera, { doc = globalThis.document } = {}) {
   shade.scale.set(1.1, 1, 1.8)
   shade.visible = false
   scene.add(shade)
+  for (const m of [root, ground, shade]) m.userData.travels = true // M3: he comes to Ostia too
   let tag = null
   if (doc?.body) {
     const style = doc.createElement('style')
