@@ -554,13 +554,15 @@ contract.
 - **First-time card**: before a game's first play, a card over the paused game: a title, 2–3 lines, a small
   tap or drag picture, the keys on desktop, and *Start* (Enter or Space also close it). A game with two halves
   has a card per half (`chickens` and `chickens:feed`, shown when the cage opens).
-- **First move, first play only**: a ghost hand that shows HOW to play, on a neutral element (M2-W10: it used to
-  point at the answer: the safe hiding place, the cipher's Back one, the right door). It glides in and taps
-  `demo(st)` under a soft white ring (or presses and drags across its region, for a drag game), every 2.4 s until
-  the player's first touch. Reduced motion (`body.still`): the hand stands still. The answer is never shown on
-  the first move; it is the yellow hint below.
+- **Guided first move, first play only** (blind test, 21 Dec 2026): the right move, in yellow, with the hand on
+  it and one plain line under the game saying what to do and why (`firstWhy(st)`). The hand taps, picks up and
+  places (`from`), or follows the real stroke from the gold ring (`path`), again and again until the move is made.
+  Until then the game stands still (no clock) and takes no other move, so it can't cost a life; on a keyboard
+  Enter makes it. After it the player is on his own. (M2-W10 had the hand on a *neutral* element so as not to
+  give the answer away. It taught a wrong move, and following it cost a life: don't bring that back.) Reduced
+  motion (`body.still`): the hand stands still.
 - **Hints, every play**: the yellow outline on `nextHint(st)` after 15 s with no input, or straight after two
-  wrong moves in a row. It stays until the player makes progress (the score rises or the hint moves on).
+  wrong moves in a row, as before; difficulty after the first move is unchanged. It stays until the player makes progress (the score rises or the hint moves on).
 - **?** in the HUD reopens the card (the game pauses under it).
 - What was seen is kept in localStorage `rometerra.guide` (`{ seen: { [helpKey]: true }, off }`), never in the
   save, so old saves are untouched. `off: true` turns the whole layer off (the scripted playtests set it through
@@ -574,12 +576,10 @@ contract.
   are points in the game's own units inside that region (a spot in a field, a drag's start and end), `from` is
   a region to tap first (pick, then place). `null` when there is nothing useful to show (the game is over, the
   lamp is out). It must be a legal, non-losing move: following hints alone should win.
-- `demo(st) -> { id, kind } | null` (optional, M2-W10): the ghost's neutral first move. Default (`guide.js`
-  `neutralDemo(hint, regionIds)`): another region of the same kind as the hint (`place 2` for `place 0`,
-  `slide 1` for `slide -1`), else the first other region that isn't a commit button (accuse, skip, check...);
-  for a drag, a plain stroke across the hint's region; a spot in a field, the far side of the field. It is the
-  hint itself only when there is nothing else to tap (the road's Ride on). The canvas publishes it as
-  `canvas.guide.demo`.
+  A drag may add `path` (the points of the real stroke, for the hand) and `part` (which stroke it is: the guided
+  move is done when the part changes).
+- `firstWhy(st) -> string`: one plain line for the guided first move: what to do and why it is right ("Tap Third
+  for Vinnius. ..."). Under 200 characters. "Tap" is shown as "Click" on a laptop.
 - `wrongs(st) -> [st.last values]`: the outcomes that count as a wrong move (a rise in `st.misses` always does).
   The layer clears `st.last` before each input and reads what the input set, so a game only has to keep
   setting `st.last` as it already does.
@@ -590,15 +590,16 @@ In `slice-games.js` each game object carries `nextHint(st)` and `wrongs`; the mo
 **How the UI draws it** (`guide-ui.js`, pure half `guide.js`)
 ```js
 import { guide } from './guide-ui.js'
-const g = guide(st, { mount, engine, help, nextHint, wrongs, point, idleMs })
+const g = guide(st, { mount, engine, help, nextHint, why: firstWhy, wrongs, point, idleMs })
 const stop = panel(st, { ...opts, engine: g.engine }) // minigames-ui.js play()
 g.attach() // adds the ? button and opens the card if this game is new to the player
 ```
-`guide()` wraps a `minigames-ui.js` engine: `tick` pauses under the card, `draw` paints the outline and the
-ghost over the game, `down`/`key` note activity and wrong moves. `point(st, region, p, w, h) -> [x, y]` maps
+`guide()` wraps a `minigames-ui.js` engine: `tick` pauses under the card and until the guided move is made,
+`draw` paints the outline and the hand over the game, `hud` shows the line of why, `down`/`key` refuse other moves
+during the guided one and note activity and wrong moves after it. `point(st, region, p, w, h) -> [x, y]` maps
 a hint's game-unit point to canvas px (the slice games: the wax for `copy`, the field for `posting` and the
 yard). `idleMs` (or `window.__guideIdleMs`) shortens the idle wait for tests; the bench takes `?idle=ms`.
-The canvas exposes `canvas.guide = { card, ghost, hint, why: 'idle' | 'wrong', target }` for tests.
+The canvas exposes `canvas.guide = { card, first, ghost, line, hint, why: 'idle' | 'wrong', target }` for tests.
 
 **Per game (M1)**
 | Game | Card | `nextHint` | Wrong moves |
@@ -612,6 +613,6 @@ The canvas exposes `canvas.guide = { card, ghost, hint, why: 'idle' | 'wrong', t
 | rite | tap what glows | the next due action | `miss` |
 
 Tests: `tests/guide.test.js` (each `nextHint` from fresh and mid-game states, following hints alone wins every
-game with no wrong move, the store and the trigger) and the WebKit playtest `npm run guide` (`tests/guide.js`:
-card on the first play only, ghost and outline drawn, idle hint, two-wrong hint, ? reopens; screenshots to
+game with no wrong move, the guided first move and its line, the store and the trigger) and the WebKit playtest `npm run guide` (`tests/guide.js`:
+card on the first play only, the guided first move (right, yellow, refuses others, costs nothing), idle hint, two-wrong hint, ? reopens; screenshots to
 `~/tiro/assets/rome-game/guide/`).

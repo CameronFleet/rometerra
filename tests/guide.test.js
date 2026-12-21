@@ -3,8 +3,8 @@
 // wrong move. Also the guide.js store and trigger.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { create, tick, input, nextHint, help, wrongs, games, defaults } from '../slice-games.js'
-import { readGuide, markSeen, tracker, hintKey, STORE, neutralDemo } from '../guide.js'
+import { create, tick, input, nextHint, firstWhy, help, wrongs, games, defaults } from '../slice-games.js'
+import { readGuide, markSeen, tracker, hintKey, STORE, sameMove, onFirstMove, FIELD_REACH } from '../guide.js'
 import * as ink2 from '../ink2-games.js'
 
 function seeded(a = 1) {
@@ -214,36 +214,57 @@ test('hint trigger: idle, two wrong moves in a row, cleared by progress', () => 
   assert.equal(tr.update({ id: 'group away', kind: 'tap' }, 3, 20400), false)
 })
 
-// M2-W10 (the blind review): the first-play ghost shows how to play on a neutral element, never the
-// answer. The answer (nextHint) is yellow, after 15 s idle or two wrong moves (the trigger above).
-test('the ghost demo is never the answer', () => {
-  assert.deepEqual(neutralDemo({ id: 'place 2', kind: 'tap' }, ['place 0', 'place 1', 'place 2', 'go']), { id: 'place 0', kind: 'tap', neutral: true })
-  assert.equal(neutralDemo({ id: 'slide -1', kind: 'tap' }, ['word 0', 'slide -1', 'slide 1']).id, 'slide 1')
-  // A commit button (accuse, skip) is never demonstrated; nor is the first tap of a two-tap move.
-  assert.equal(neutralDemo({ id: 'open', kind: 'tap' }, ['open', 'accuse', 'bidder 0']).id, 'bidder 0')
-  assert.equal(neutralDemo({ id: 'b', kind: 'tap', from: 'a' }, ['a', 'b', 'c']).id, 'c')
-  // A drag is shown as a plain stroke (no at/to: not the answer's path).
-  const d = neutralDemo({ id: 'wax', kind: 'drag', at: [1, 2], to: [3, 4] }, ['wax'])
-  assert.ok(d.kind === 'drag' && !d.at && !d.to)
-  // Only one thing to tap: nothing to give away.
-  assert.equal(neutralDemo({ id: 'ride', kind: 'tap' }, ['ride']).id, 'ride')
-  assert.equal(neutralDemo(null, ['a']), null)
-  // The M2 games' first hints (the right hiding place, the cipher's slide, the right number, the right
-  // bearer) against their own tap regions: the demo is another element.
-  const ids = {
-    greek: ['word 0', 'word 1', 'slide -1', 'slide 1', 'key'],
-    bearers: ['party 0', 'party 1', 'party 2', 'term food', 'propose'],
-    auction: ['bidder 0', 'bidder 1', 'bidder 2', 'open', 'accuse'],
-    hide: ['place 0', 'place 1', 'place 2', 'place 3', 'go', 'map'],
-    inventory: ['ledger', 'call 0', 'call 1', 'call 2', 'hint', 'vault'],
-    petitions: ['pile routine', 'pile urgent', 'pile bribe', 'pile reject'],
+// The guided first move (blind test, 21 Dec 2026). The old rule, a ghost on a neutral element, taught
+// a wrong move that cost a life; now the first move of a first play is the right one, with a line of why.
+test('the guided first move is the right move, costs nothing and says why', () => {
+  const plain = (l) => l.length > 10 && l.length <= 200 && !/undefined|NaN|null/.test(l)
+  for (const id of ids)
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const st = make(id, undefined, seed),
+        h = nextHint(st),
+        misses = st.misses
+      assert.ok(plain(firstWhy(st)), id + ' why: ' + firstWhy(st))
+      apply(st, h)
+      assert.equal(st.misses, misses, id + ': the first move costs no life')
+      assert.ok(!wrongs(st).includes(st.last), id + ': the first move is right')
+    }
+  assert.match(firstWhy(make('chickens', { start: 'feed' })), /hungry/)
+  // Salutatio names the caller, the right door and the rule.
+  const s = make('salutatio'),
+    c = s.callers[s.sel]
+  assert.ok(firstWhy(s).includes(c.name) && firstWhy(s).includes(s.groups.find((g) => g.id === c.group).label) && firstWhy(s).includes(c.why))
+  for (const id of Object.keys(ink2.ink2Games)) {
+    const st = ink2.create(id, { level: 1, random: seeded(1) })
+    assert.ok(ink2.nextHint(st), id + ' has a first move')
+    assert.ok(plain(ink2.firstWhy(st)), id + ' why: ' + ink2.firstWhy(st))
   }
-  for (const [id, regions] of Object.entries(ids)) {
-    const st = ink2.create(id, { seed: 1 })
-    const h = ink2.nextHint(st)
-    if (!h) continue
-    const all = regions.includes(h.id) ? regions : [...regions, h.id]
-    const demo = neutralDemo(h, all)
-    assert.ok(demo && demo.id !== h.id, id + ': the ghost shows ' + demo?.id + ', not the answer ' + h.id)
+})
+test('copy: the hand follows the real first stroke, from the gold ring to its end', () => {
+  const st = make('copy', { odd: -1, lines: ['AQVILAE SAL'] })
+  const h = nextHint(st)
+  // The first stroke of an A: up the left leg and down the right, not a line across the word.
+  assert.deepEqual(h.path[0], h.at)
+  assert.ok(h.path.some((p) => p.y < 0.05) && h.path[0].y === 1 && h.path.at(-1).y === 1)
+  assert.ok(Math.abs(h.path.at(-1).x - 0.7) < 1e-9, 'it ends at the foot of the A')
+  // Tracing that path finishes the stroke, and only then does the hint become another move.
+  for (const [i, p] of h.path.entries()) {
+    // (a finger near the end counts as there: st.tol)
+    if (i < h.path.length * 0.7) assert.ok(sameMove(nextHint(st), h), 'still the first stroke at point ' + i)
+    input(st, 'pen', p.x, p.y)
   }
+  assert.ok(!sameMove(nextHint(st), h), 'the next stroke is another move')
+  assert.equal(st.misses, 0)
+})
+test('the guided first move takes nothing but itself', () => {
+  const tap = { id: 'group third', kind: 'tap', from: 'caller 0' }
+  assert.ok(onFirstMove(tap, 'group third'))
+  assert.ok(onFirstMove(tap, 'caller 0'), 'picking the caller up is part of it')
+  for (const id of ['group first', 'caller 1', 'hint', null, undefined]) assert.equal(onFirstMove(tap, id), false, String(id))
+  // A spot in an open field: near the ring only.
+  const yard = { id: 'yard', kind: 'tap', at: { x: 1, y: 0.5 } }
+  assert.ok(onFirstMove(yard, 'yard', { x: 100, y: 100, at: [120, 110] }))
+  assert.equal(onFirstMove(yard, 'yard', { x: 100, y: 100, at: [100 + FIELD_REACH + 1, 100] }), false)
+  assert.ok(onFirstMove({ id: 'trace', kind: 'drag' }, 'trace', { x: 0, y: 0, at: [200, 200] }), 'a drag may start short of the ring')
+  assert.equal(onFirstMove(null, 'x'), false)
+  assert.equal(sameMove(null, null), false)
 })

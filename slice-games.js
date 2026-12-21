@@ -236,6 +236,10 @@ const salutatio = {
     const c = st.callers[st.sel]
     return c && !c.placed ? { id: 'group ' + c.group, kind: 'tap', from: 'caller ' + st.sel } : null
   },
+  why(st) {
+    const c = st.callers[st.sel]
+    return c ? 'Tap ' + st.groups.find((g) => g.id === c.group).label + ' for ' + c.name + '. ' + (c.why || '') : ''
+  },
 }
 
 // ---------------------------------------------------------------- copy
@@ -400,10 +404,23 @@ const copy = {
     let end = st.at
     // Drag along the path, up to a stroke's end (a lift of the pen), at most `reach` ahead.
     while (end + 1 < pts.length && end - st.at < ahead && !pts[end + 1].start) end++
+    // The stroke the ink is on: which one it is (part), and the rest of its path for the hand to follow.
+    let from = st.at,
+      stop = st.at
+    while (from > 0 && !pts[from].start) from--
+    while (stop + 1 < pts.length && !pts[stop + 1].start) stop++
     const p = pts[st.at],
       q = pts[end]
-    return { id: 'trace', kind: 'drag', at: { x: p.x, y: p.y }, to: { x: q.x, y: q.y } }
+    return {
+      id: 'trace',
+      kind: 'drag',
+      at: { x: p.x, y: p.y },
+      to: { x: q.x, y: q.y },
+      part: st.line + '/' + st.chunk + '/' + from,
+      path: pts.slice(st.at, stop + 1).map(({ x, y }) => ({ x, y })),
+    }
   },
+  why: () => 'Start on the gold ring and follow the yellow stroke to its end. Every letter is cut like that.',
 }
 
 // ---------------------------------------------------------------- posting
@@ -585,6 +602,7 @@ const posting = {
     })
     return best < 0 ? null : { id: 'board ' + best, kind: 'tap' }
   },
+  why: () => 'Tap the yellow board. It is the nearest, and the toughs are not here yet.',
 }
 
 // ---------------------------------------------------------------- count
@@ -760,6 +778,7 @@ const count = {
     if (j >= 0) return { id: 'item ' + j, kind: 'tap' }
     return l.items.some((it) => !it.on) ? { id: 'trim', kind: 'tap' } : { id: 'enter', kind: 'tap' }
   },
+  why: () => 'Tap the first line of the ledger. Its pile opens, and you count what is really there.',
 }
 
 // ---------------------------------------------------------------- chickens
@@ -928,6 +947,10 @@ const chickens = {
     if (st.coop !== st.answer.coop) return { id: 'coop ' + st.answer.coop, kind: 'tap' }
     return { id: 'accuse', kind: 'tap' }
   },
+  why: (st) =>
+    st.phase === 'feed'
+      ? 'Tap by the yellow ring: the white hen there is hungry, and no fed bird is near her.'
+      : 'Tap ▶ for the next page. Read them all before you name anybody.',
 }
 
 // ---------------------------------------------------------------- rite
@@ -1082,6 +1105,10 @@ const rite = {
     const b = st.core.beats.find((x) => x.state === 'due' || x.state === 'holding')
     return b ? { id: 'act ' + b.action, kind: 'tap' } : null
   },
+  why(st) {
+    const b = st.core.beats.find((x) => x.state === 'due')
+    return b ? 'Tap ' + b.action[0].toUpperCase() + b.action.slice(1) + '. It is the first in the row, and the row is the rite.' : ''
+  },
 }
 
 // ---------------------------------------------------------------- engine
@@ -1178,10 +1205,10 @@ export const info = {
   copy: {
     skill: 'Scribing',
     goal: 'Trace each line before the wax sets. One line of the letter is in another hand: tap it',
-    touch: 'Drag along the glowing line. Tap a line of the letter to flag it',
-    keys: 'Drag with the mouse. Click a line of the letter to flag it',
-    plainTouch: 'Touch the gold ring and drag along the line. The wax starts to set when you begin',
-    plainKeys: 'Drag along the line with the mouse. The wax starts to set when you begin',
+    touch: 'Drag from the gold ring along each letter. Tap a line of the letter to flag it',
+    keys: 'Drag from the gold ring along each letter. Click a line of the letter to flag it',
+    plainTouch: 'Touch the gold ring and drag along each letter. The wax starts to set when you begin',
+    plainKeys: 'Drag from the gold ring along each letter with the mouse. The wax starts to set when you begin',
     fact: 'A Roman turned his stylus round to rub out: the flat end smooths the wax.',
     source: 'Horace, Satires 1.10.72.',
   },
@@ -1233,7 +1260,7 @@ const helps = {
   },
   copy: {
     title: 'Copy the letter',
-    lines: ['Put your finger on the gold ring and drag along the faint line, as if writing.', 'The wax only starts to set once you begin. A word or two at a time.', 'One line of the letter is in another hand: tap that line to flag it.'],
+    lines: ['Start on the gold ring and drag along the pale letters, stroke by stroke, as if writing.', 'The wax only starts to set once you begin. A word or two at a time.', 'One line of the letter is in another hand: tap that line to flag it.'],
     picture: 'drag',
   },
   posting: {
@@ -1278,6 +1305,8 @@ export function help(st) {
 // nextHint(st) -> { id: a layout region id, kind: 'tap' | 'drag', at?, to?, from? } or null.
 // at and to are points in the game's own units inside that region (a drag, or a spot in a field).
 export const nextHint = (st) => (st.status === 'play' ? games[st.id].nextHint?.(st) || null : null)
+// firstWhy(st) -> one plain line for the guided first move: what to do and why it is right.
+export const firstWhy = (st) => (st.status === 'play' ? games[st.id].why?.(st) || '' : '')
 // st.last values that mean the player's move was wrong (a rise in misses always does too).
 export const wrongs = (st) => games[st.id].wrongs || []
 
