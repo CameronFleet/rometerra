@@ -10,7 +10,7 @@
   text-overflow: ellipsis;
 }
 #veil section.mgPanel > hr {
-  margin: 4px 0 8px;
+  margin: 16px 0 12px; /* keeps the ? clear of the X */
 }
 .mgPanel .mgStage {
   margin: 4px 0 2px;
