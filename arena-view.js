@@ -125,6 +125,7 @@ function makeStage() {
   function start(id, opts = {}) {
     if (F) stop()
     const def = FIGHTS[id]
+    document.body.classList.add('questFight') // the notice stays off the red even before his first blow
     F = { id, def, opts, rigs: [], labels: [], home: null }
     C.halt?.()
     if (def.at) Object.assign(p, def.at)
@@ -137,6 +138,7 @@ function makeStage() {
   function stop() {
     if (!F) return
     clearScene()
+    document.body.classList.remove('questFight')
     F = null
     card.hidden = true
     win.hidden = true
