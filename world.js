@@ -348,7 +348,6 @@ export const residents = {
     'Vestal · keeper of the sacred fire',
     'I have flour to prepare for the rites. Can either of your two gangs bring me a mill that grinds in silence?',
   ],
-  fuller: [113, -78],
   priest: [
     'Aulus',
     -8,
