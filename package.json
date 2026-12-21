@@ -60,7 +60,9 @@
     "m2-games": "node tests/m2-games.js",
     "guide": "node tests/guide.js",
     "arena": "node tests/arena-play.js",
-    "arena-sim": "node tests/arena-sim.js"
+    "arena-sim": "node tests/arena-sim.js",
+    "combat-sim": "node tests/combat-sim.js",
+    "combat": "node tests/combat-play.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

@@ -459,6 +459,20 @@ export const text = {
         torn: 'Torn down. You have one fresh copy fewer.',
         posted: 'Posted. It might last until dinner.',
       },
+      // The man with the scraper (F3): after the posting, a fight in the street.
+      tearer: {
+        intro: [
+          ['narrator', 'I turned round to count them. A man with a scraper was counting the other way.'],
+          ['tough', 'Two asses a sheet, clerk. You post, I scrape, we both eat. Don’t spoil it.'],
+          ['lucius', 'That one stays up.'],
+        ],
+        start: 'Tap clear of the red, then hit him off balance.',
+        win: [
+          ['tough', 'Keep your wall. They only pay me for paper.'],
+          ['narrator', 'He took the scraper with him. There would be another man by dinner, and he would have it sharpened.'],
+        ],
+        lose: [['tough', 'Two asses. For you I’d have done it free.']],
+      },
       gate: [
         ['narrator', 'At the gate on the Flaminian road, in the last light, two men in slaves’ tunics climbed into a hired carriage.'],
         ['narrator', 'One of them had a tribune’s face and a wrestler’s neck. I had heard him speak to the people a week before.'],
@@ -874,7 +888,7 @@ text.wiring = {
   },
   sevenCopies: {
     copyLines: ['DENT OPERAM CONSVLES', 'NE QVID RES PVBLICA', 'DETRIMENTI CAPIAT'],
-    hints: { brief: 'Aquila at the treasury', copy: 'Seven copies of the decree', post: 'Post the copies in the Forum', gate: 'At dusk, to the gate on the Flaminian road' },
+    hints: { brief: 'Aquila at the treasury', copy: 'Seven copies of the decree', post: 'Post the copies in the Forum', tearer: 'Stop the man tearing them down', gate: 'At dusk, to the gate on the Flaminian road' },
   },
   rubicon: { hint: 'A rider in the Forum' },
   openDoor: {

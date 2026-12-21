@@ -29,6 +29,8 @@ import { ink2Places, lines7 as lines2 } from './quests/ink-and-wax.js'
 import { hearthPlaces, CARRY } from './quests/hearth.js'
 import { roadPlaces } from './quests/road.js'
 import { text } from './quests/text-ink2.js'
+import { text as sliceText } from './quests/text-slice.js'
+import { lines as sliceLines } from './quests/ink-and-wax.js'
 
 const X = text.wiring
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -201,7 +203,9 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
     name: 'A fight',
     start({ step, onEnd }) {
       const id = step.data?.fight || 'ambush'
-      const words = id === 'crew' ? X.bearers.crew : X.formiae.ambush
+      const slice = id === 'copies' // Seven Copies (F3): the M1 text and its speakers
+      const words = slice ? sliceText.sevenCopies.steps.tearer : id === 'crew' ? X.bearers.crew : X.formiae.ambush
+      const said = slice ? sliceLines : lines2
       const F = X.fight
       const box = panel()
       let timer = null
@@ -220,8 +224,8 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
         arena = startArena(id, {
           kicker: step.hint || 'A fight',
           start: words.start,
-          win: lines2(words.win),
-          lose: lines2(words.lose),
+          win: said(words.win),
+          lose: said(words.lose),
           onEnd(status) {
             arena = null
             globalThis.__questFight = { id, status }
@@ -244,6 +248,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
           save()
           sayThen(box, lines2(X.bearers.crew.talk), '+150 Oratory XP', [['Continue', 'won']], (k2) => finish(k2))
         })
+      else if (slice) sayThen(box, said(words.intro), step.hint, [['Stop him', 'fight']], () => fight())
       else fight()
       return () => stop()
     },

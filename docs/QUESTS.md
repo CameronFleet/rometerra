@@ -385,8 +385,8 @@ at the treasury door (`aquila-saturn`), not a 3D interior.
   in the list marked retired and is stepped over; a save stopped there goes on to the Capitol. On arrival
   a *Hand over letters* button, then the recipient's line in the speech panel. Two flyovers only (after the Subura
   and the Capitol deliveries, `tutorialFlights`); none after the minimap lesson; all seven stay in Replay flyovers.
-- **The crew on the steps**: the fight takes input (`brawl`, `brawlTick`, `brawlInput` in `ink-view.js`): Strike
-  while Ursus is open, Duck his 1.3 s wind-up for a sure counter; striking into the wind-up lets the blow land.
+- **The crew on the steps**: fought in the street on `arena.js` (see *Local fights* below). The old Strike/Duck panel
+  rules (`brawl*` in `ink-view.js`) are no longer used by the quest.
 - **Veterans** (a save without `opening`): the First Day is marked done (no rent scene), the opening's quests dated
   before the calendar are recollections (`recalled`): the Fasti shows their own date dimmed and the calendar never
   moves back; the Morning Call card opens with the recollection frame; the resume card and the Journal say
@@ -484,7 +484,27 @@ Dev: `window.__arrivalFilm` (`seek(t)`, `cam = { eye, aim }`, `shot`, `calls`).
 All M2 quests carry `chapter: 2`: `nextBest` offers every chapter-1 quest (the M1 slice, Nine Black Beans
 included) first, so the opening's chain and end card are unchanged.
 
+**Local fights (`arena.js`, F3, 21 Dec 2026).** One set of rules for every fight the server doesn't own: the quest
+fights (`FIGHTS`, drawn by `arena-view.js`) and the street's rivals and the First Day's cutpurse (`streetFight(rival,
+brawling, lesson)`, run by `field.js`). `fight-marks.js` draws the telegraphs, the opening's ring and the labels for both.
+- Tap to attack; ordinary blows are rolled on the 600 ms round and can miss, except that Lucius never misses three
+  times running. No dodge, block or heavy-strike button, and nothing to time.
+- Every man winds up (at least 1.8 s, 2.4 s or more in the First Day), painted on the ground. A street rival has one
+  close shape at levels 1-5, an overhead smash from 6, a sweep from 12, and stones for a slinger. He keeps his post.
+- A wind-up Lucius stands in takes a share of his full health: the fight's `bite`, times the move's `k`.
+- One he was in and walked out of leaves the man off balance for 2.4 s (`OPEN`): blows can't miss and hit half as hard
+  again. Standing still, Lucius goes back to him by himself once the way is clear (`safeBack`).
+- Rivals keep their level, health, XP and purse. Walking 10 m off breaks a street fight.
+- Online the server still owns every rival, inside the walls too, on its own rules (no wind-ups). The one exception is
+  the First Day's lesson, always local. Cacus is untouched.
+- Balance: `npm run combat-sim` (a poor and a good scripted player at a normal save's level and kit);
+  `tests/combat.test.js` holds looser bounds. At levels 1-5 a street fight lasts about 7 s, too short to be lost by
+  standing still, and stays that way: its health sets its XP. Playtest: `npm run combat`.
+
 **Engine additions (`quests.js`).**
+- `step.then`: a second half for a step, a step of its own (Seven Copies `post`, then the man tearing the copies
+  down). Saves hold a step's index, so a beat added later goes here and every save keeps its place. The first half's
+  win is kept as `quests[id].flags['<step id>-done']` until the second is won.
 - `requires.feud: n`: The Feud must be open and `n` chapters finished (`feudChapters(s)`; missing kind `feud`,
   text "The Feud, chapter n"). 1.4 needs chapter 1.
 - `step.keep: key` (W6's, shared): a mini-game step keeps `result.flags[key]` as `quests[id].flags[stepId]` (1.8 keeps

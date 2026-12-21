@@ -315,15 +315,15 @@ document.body.append(health)
 let inMelee = false
 function meleeAction() {
   const el = $('#advance')
-  inMelee = !!patrol.target
+  inMelee = !!patrol.fighting
   $('#fieldEat').hidden = !inMelee
   el.dataset.act = 'advance'
   el.textContent = !s.errand && s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
   el.title = questTip(s) || direction() // M1 hook: the Go tooltip names the followed quest's step
 }
 function vitals() {
-  if (inMelee !== !!patrol.target) meleeAction()
-  const b = duel.active() ? s.watch.board : patrol.battle || patrol.wounds
+  if (inMelee !== !!patrol.fighting) meleeAction()
+  const b = duel.active() ? s.watch.board : patrol.fighting || patrol.wounds
   const max = b?.max || b?.you?.max || fighter(s).max,
     hp = b?.hp ?? max
   const text = hp + ' / ' + max + ' HP'
@@ -2930,7 +2930,7 @@ addEventListener('keydown', (e) => {
   if (/^[1-4]$/.test(k)) {
     const answers = page ? panel.querySelectorAll('.answers button') : []
     if (answers.length) return answers[k - 1]?.click()
-    if (!page && k === '1' && patrol.target) act('snack')
+    if (!page && k === '1' && patrol.fighting) act('snack')
     return
   }
   if (panelKeys[k]) {
@@ -3151,6 +3151,7 @@ function strideDistance(dt) {
 // fights): quiet while a quest's fight, mini-game, rite or cutscene is open, and on the walk Go started
 // for the followed quest's step.
 function questQuiet() {
+  if (patrol.fighting) return true // F3: no street cards or encounters over a fight, even while stepping out
   if (cutsceneActive() || document.querySelector('#inkFight, .mgCanvas, #cutscene, .dg, #lemures')) return true
   if (sk.traversing()) return true // over a wall or across the river: one toast (the crossing's) at a time
   const goal = path.length && questGoal(s)
@@ -3232,7 +3233,7 @@ function loop(t) {
   boss.frame()
   try { questArena.frame(dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
   mp.frame(t / 1000, dt, duel.active())
-  view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.target)
+  view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   vitals()
   if (playing)
     audio.update(
