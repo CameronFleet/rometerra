@@ -11,7 +11,7 @@ import { relief, groundLaying } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
-import { slopeAt } from './stairs.js'
+import { slopeAt, nearStair } from './stairs.js'
 import { within } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
@@ -1197,6 +1197,9 @@ export function createView(canvas, state) {
     for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.95 + 0.45 * i, z: p.z })
     sightTargets.length = 0
     sightTargets.push(...chest)
+    // On a stair the steps on both sides of him too: the lens looks over the roofs of the houses below, and one close under it
+    // would cover half the way up.
+    if (PLAN && !inside && nearStair(p.x, p.z)) for (const u of [-2.2, 2.2]) sightTargets.push({ x: p.x + Math.cos(bearing) * u, y: floorY + 0.7, z: p.z - Math.sin(bearing) * u })
     // A rival he is fighting must stay in view too.
     for (const q of combatants || []) {
       const e = stances.get(q)
