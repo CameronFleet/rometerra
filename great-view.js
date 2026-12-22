@@ -105,6 +105,12 @@ function warm(scene) {
   halo.frustumCulled = false
   halo.position.y = -90
   warmth.add(halo)
+  // And the lamps of the houses (town-batch.js) and of the smaller landmarks, first seen as dusk falls, everywhere at
+  // once: the same materials, letter for letter, or they would not share a shader.
+  const lamps = { map: haloMap(), transparent: true, depthWrite: false, blending: T.AdditiveBlending }
+  const flames = new T.Points(g, new T.PointsMaterial({ ...lamps, size: 2.5, fog: false }))
+  const pools = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ ...lamps, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -20 }), 1)
+  for (const q of [flames, pools]) (q.frustumCulled = false), (q.position.y = -90), warmth.add(q)
   scene.add(warmth)
 }
 const haloMaterial = (size = 1) => {

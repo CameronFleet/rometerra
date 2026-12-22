@@ -30,7 +30,7 @@ const define = {
     steps: [[0, D.z0 + D.doorOut + 2.5]], // where he waits when the doors are shut
     venue: [0, -5],
     arrive: [0, 37],
-    front: [16, 64], // open ground before it: half its width, and how far out
+    front: [16, 90], // open ground before it, from the street to the door: half its width, and how far out
     ceiling: (u, v) => { const t = v - D.z0; return t > D.room - 0.5 && Math.abs(u) < D.hall ? D.floor + (t > D.doorIn - 2 ? D.doorHigh : D.frameHigh) : 99 },
     tight: (u, v) => { const r = Math.hypot(u, v - D.z0); return r > D.room - 0.5 && r < D.deep - 0.4 && v < D.z0 + D.room * 0.9 }, // the mouths of the recesses, between their columns
     low: 5, // the lens keeps out of statues and shrines (nobody can stand there) below this height
