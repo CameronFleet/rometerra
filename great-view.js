@@ -90,32 +90,23 @@ function sunlight(shaft, share) {
   if (shaft) Object.assign(m, { transparent: true, depthWrite: false, blending: T.AdditiveBlending })
   return m
 }
-// Shaders are built on the frame that first needs them, which takes long enough to see. So one tiny one of each that
-// the great buildings will want is drawn, out of sight, in the game's first frames. Kept, so the shaders are too.
-let warmed = 0, warmth = null, home = null
-function warm(scene) {
-  warmth = new T.Group()
-  const m = sunlight(true, { value: 1 }), g = new T.BufferGeometry()
-  m.defines.RIGID_BODY = 1
+// What is not in the scene until a building is near, for ready.js: [mesh, does its building fade with it].
+export function greatKinds() {
+  if (!greats.length) return []
+  const g = new T.BufferGeometry(), at = { x: 0, y: 0, z: 0, yaw: 0 }
   for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(3 * n), n))
-  warmth.add(new T.Mesh(g, m))
-  const one = { x: 0, y: -90, z: 0, yaw: 0, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, round: 0, knee: 1, glow: 0, when: 0 }
+  const one = { ...at, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, round: 0, knee: 1, glow: 0, when: 0 }
+  const list = [true, false].map((shaft) => new T.Mesh(g, sunlight(shaft, { value: 1 })))
   if (greats.some((o) => o.plan.crowd)) {
     const c = crowd(T, [2, 1, 0].map((grade) => ({ ...one, grade })).concat({ ...one, grade: 2, stand: true }), { ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0], other: [0, 0, 0] }] })
-    warmth.add(c.group)
+    c.group.traverse((m) => m.material && list.push(m))
   }
-  warmth.traverse((q) => { if (q.material) (q.material.defines.RIGID_BODY = 1), (q.visible = true), (q.frustumCulled = false), (q.receiveShadow = true), q.geometry.instanceCount !== undefined && (q.geometry.instanceCount = 1) })
-  const halo = new T.Points(g, haloMaterial())
-  halo.frustumCulled = false
-  halo.position.y = -90
-  warmth.add(halo)
-  // And the lamps of the houses (town-batch.js) and of the smaller landmarks, first seen as dusk falls, everywhere at
-  // once: the same materials, letter for letter, or they would not share a shader.
-  const lamps = { map: haloMap(), transparent: true, depthWrite: false, blending: T.AdditiveBlending }
-  const flames = new T.Points(g, new T.PointsMaterial({ ...lamps, size: 2.5, fog: false }))
-  const pools = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ ...lamps, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -20 }), 1)
-  for (const q of [flames, pools]) (q.frustumCulled = false), (q.position.y = -90), warmth.add(q)
-  scene.add(warmth)
+  list.push(new T.Points(g, haloMaterial()))
+  const words = board({ w: 1, h: 0.1, text: '' })
+  words.material.userData.passing = true
+  list.push(words)
+  for (const m of list) m.material.defines.RIGID_BODY = 1
+  return list.map((m) => [m, false])
 }
 const haloMaterial = (size = 1) => {
   const m = new T.PointsMaterial({ map: haloMap(), size, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })
@@ -127,7 +118,6 @@ let clock = 0
 let day = 1 // 1 by day, 0 when the lamps are lit
 // Gives each building's group for people, for art.js to fill.
 export function buildGreats(scene, cut, picks, spot) {
-  home = scene
   all.length = jobs.length = 0
   shut.clear()
   for (const o of greats) {
@@ -229,7 +219,7 @@ function* arrive(q, name, parts, wanted) {
   q.mix[name] = 0
 }
 // Words carved or painted on a piece (plan.signs).
-function sign(q, name, s) {
+function board(s) {
   const el = document.createElement('canvas')
   el.width = 1024
   el.height = Math.max(32, Math.round((1024 * s.h) / s.w))
@@ -249,9 +239,13 @@ function sign(q, name, s) {
   document.fonts?.load('600 40px Cinzel').then(write, () => {})
   const m = new T.Mesh(new T.PlaneGeometry(s.w, s.h), new T.MeshStandardMaterial({ map, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
   m.material.defines.RIGID_BODY = 1
+  m.receiveShadow = true
+  return m
+}
+function sign(q, name, s) {
+  const m = board(s), el = m.material.map.image
   m.position.set(s.x, s.y, s.z)
   m.rotation.y = s.yaw || 0
-  m.receiveShadow = true
   m.userData = { sign: name, share: { value: 1 } }
   m.geometry.userData.held = el.width * el.height * 4
   q.g.add(m)
@@ -304,9 +298,6 @@ const apart = (o, x, y, z) => {
 }
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
-  // (On the scene itself: which buildings are there yet makes no difference.)
-  if (home && greats.length && !warmed++) warm(home)
-  else if (warmed === 4) warmth.removeFromParent()
   if (!all.length) return
   pump()
   day = Math.max(0, 1 - lamp)

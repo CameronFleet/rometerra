@@ -1271,14 +1271,27 @@ function shield(type, hand) {
   return batch(hand, 0, -0.25, 0)
 }
 
+function fading() {
+  const m = lifted(rigid.clone())
+  m.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
+  m.forceSinglePass = true
+  return m
+}
+// For ready.js: [a figure's mesh, its material while it fades].
+export function figureKinds(root) {
+  let some = null
+  root.traverse((m) => { if (m.material === rigid) some ??= m })
+  if (!some) return []
+  const m = fading()
+  m.transparent = true
+  return [[some, m]]
+}
 // Ordinary figures use one shared material. Only allocate a private
 // copy while a figure first crosses the camera's clearance envelope.
 export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
-    group.fadeMaterial = lifted(rigid.clone())
-    group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
-    group.fadeMaterial.forceSinglePass = true
+    group.fadeMaterial = fading()
     group.traverse((m) => {
       if (m.material === rigid) m.material = group.fadeMaterial
     })
