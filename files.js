@@ -89,6 +89,7 @@ for (const k of ['tools/street/plan/aemilia.js', ...['front', 'shops', 'terrace'
 for (const k of ['tools/street/plan/titus.js', ...['outside', 'panels'].map((q) => 'great-arch-titus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/severus.js', ...['outside', 'reliefs'].map((q) => 'great-arch-severus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/jupiter.js', ...['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((q) => 'great-capitol-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/circus.js', ...[...['stand', 'under', 'shut'].flatMap((k) => ['west', 'midwest', 'middle', 'mideast', 'bend'].map((s) => k + '-' + s)), 'gates', 'barrier-west', 'barrier-east', 'sand', 'shut-gates', 'crowd'].map((q) => 'great-circus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/pompey.js', ...['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((q) => 'great-theatre-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/ulpia.js', ...['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((q) => 'great-ulpia-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/constantine.js', ...['outside', 'panels'].map((q) => 'great-arch-constantine-' + q + '.js')]) publicFiles.add(k)
