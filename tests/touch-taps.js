@@ -39,7 +39,7 @@ try {
   delete s.intro
   await page.route('**/main.js*', async (r) => {
     const res = await r.fetch()
-    await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,patrol,get view(){return view},get path(){return path},get pending(){return pending},get card(){return page}}' })
+    await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,close,travel,patrol,get view(){return view},get path(){return path},get pending(){return pending},get card(){return page}}' })
   })
   await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
   await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=' + map)
@@ -53,15 +53,18 @@ try {
   // Touches a place in the city (up: metres above the ground), and tells what came of it.
   const touch = async (name, q, up, good) => {
     // A street's card may lie over what he aims at: a player closes it first.
-    for (let i = 0; i < 4 && (await page.evaluate(() => !!window.__t.card)); i++) (await page.keyboard.press('Escape'), await page.waitForTimeout(500))
+    for (let i = 0; i < 4 && (await page.evaluate(() => !!window.__t.card)); i++) (await page.evaluate(() => window.__t.close()), await page.waitForTimeout(500))
+    await page.evaluate(() => { const c = document.querySelector('#viaCard'); if (c && !c.hidden && c.className === 'fact') c.click() })
+    await page.waitForTimeout(200)
     const [x, y, over] = await page.evaluate(([q, up]) => { const [x, y] = window.__t.view.screen(q, up), e = document.elementFromPoint(x, y); return [x, y, e ? e.tagName + (e.id ? '#' + e.id : '') : 'outside'] }, [{ x: q.x, z: q.z }, up])
     const was = errors.length
+    const what = await page.evaluate(([x, y]) => { const { view, p } = window.__t, h = view.pick(x, y); return { picks: h && (h.id || h.name || [Math.round(h.x), Math.round(h.z)].join()), faded: view.faded().map((o) => o.k + ' ' + o.ghost).slice(0, 6) } }, [x, y])
     if (over !== 'outside') await page.touchscreen.tap(x, y)
     await page.waitForTimeout(350)
     const r = await page.evaluate(() => { const { path, pending, card, patrol, p, s } = window.__t, e = path.at(-1); return { end: e && [e.x, e.z], pending: pending?.id || pending?.name || !!pending, card: card || null, target: !!patrol.target, at: [p.x, p.z], ground: s.ground.length } })
     const ok = errors.length === was && good(r)
     if (!ok) bad++
-    console.log(ok ? 'good' : 'BAD ', name, 'touched at', Math.round(x) + ',' + Math.round(y), 'on', over, JSON.stringify(r))
+    console.log(ok ? 'good' : 'BAD ', name, 'touched at', Math.round(x) + ',' + Math.round(y), 'on', over, JSON.stringify(r), ok ? '' : JSON.stringify(what))
     await page.screenshot({ path: `${out}/${name.replace(/\W+/g, '-')}.jpg`, type: 'jpeg', quality: 80 })
     return r
   }
@@ -114,11 +117,18 @@ try {
     const lies = await page.evaluate(() => { const g = [...window.__t.view.finds.values()].at(-1); return g && { x: g.position.x, z: g.position.z } })
     if (!lies) (bad++, console.log('BAD  nothing lies behind the house'))
     else await touch('a loaf behind a house ' + through, lies, 0.26, (r) => r.ground === 0 || (r.end && near(r, beside, 2)))
-    const inn = spot(0, -2)
-    await page.evaluate(([x, z]) => Object.assign(window.__t.p, { x, z }), [h.shop.x + s * (h.d / 2 - 1.4), h.shop.z + c * (h.d / 2 - 1.4)])
-    await page.waitForTimeout(1200)
-    const button = await page.evaluate(() => { const b = document.querySelector('[data-act=buy]'); return b && !b.hidden && b.offsetParent ? b.textContent : null })
-    console.log(button ? 'good' : 'note', 'at the counter of', h.shop.name, 'the button says', button, 'walkable there', walkable(inn.x, inn.z))
+    // He goes in as a player does: the shop is touched from the front, he walks, and then the eye is behind it.
+    await stand({ ...spot(0, 6), yaw: h.yaw })
+    await touch('the front of ' + h.shop.name, { x: h.x + s * h.d * 0.45, z: h.z + c * h.d * 0.45 }, 1.4, (r) => !!r.card || (r.end && near(r, h, h.d)))
+    await page.waitForTimeout(7000)
+    await page.evaluate((yaw) => globalThis.__cam(yaw, 0.4, 20), h.yaw + Math.PI)
+    await page.waitForTimeout(2000)
+    const b = await page.evaluate(() => { const { p, s } = window.__t, b = [...document.querySelectorAll('[data-act=buy]')].find((b) => !b.hidden), q = b?.getBoundingClientRect(); return { at: [p.x, p.z].map(Math.round), says: b?.textContent || null, tap: q && [q.x + q.width / 2, q.y + q.height / 2], purse: JSON.stringify([s.bag, s.denarii]) } })
+    if (b.tap) await page.touchscreen.tap(...b.tap)
+    await page.waitForTimeout(500)
+    const bought = b.purse !== (await page.evaluate(() => JSON.stringify([window.__t.s.bag, window.__t.s.denarii])))
+    if (!b.says) bad++
+    console.log(b.says ? 'good' : 'BAD ', 'in', h.shop.name, 'at', b.at.join(), 'the button says', b.says, bought ? 'and he bought it' : 'and nothing was bought')
   }
   // Somebody to talk to behind a house he sees through.
   let folk = 0
@@ -145,12 +155,14 @@ try {
     await page.evaluate(() => window.__t.travel(null))
   }
   // Great buildings, on their walls well above the ground.
-  for (const [id, up] of [['pantheon', 12], ['colosseum', 14]]) {
+  for (const [id, high] of [['pantheon', 12], ['colosseum', 14]]) {
     const o = sites[id], at = o && outside(o, o.radius + 6)
     if (!at) { console.log('---- nowhere to stand before', id); continue }
     await stand(at, 0.12, 20)
+    let up = high
+    while (up > 1 && (await page.evaluate(([q, up]) => window.__t.view.screen(q, up)[1], [{ x: o.x + (at.x - o.x) * 0.55, z: o.z + (at.z - o.z) * 0.55 }, up])) < 190) up--
     const wall = { x: o.x + (at.x - o.x) * 0.55, z: o.z + (at.z - o.z) * 0.55 }
-    await touch('a great building ' + id, wall, up, (r) => r.pending === id || !!r.card || !!r.end)
+    await touch('a great building ' + id, wall, up, (r) => r.pending === id || !!r.end)
   }
   // The joystick: a finger that rests on it and pushes up.
   await stand(open)

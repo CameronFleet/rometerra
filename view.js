@@ -497,7 +497,7 @@ export function createView(canvas, state) {
   addEventListener('resize', resize)
   function paving(x, y, level = elevation) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
-    if (PLAN) return struck(level === elevation ? feetAt : level)
+    if (PLAN) return spotOf(struck(level === elevation ? feetAt : level))
     let pt
     floor.constant = -level(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
@@ -508,6 +508,7 @@ export function createView(canvas, state) {
     return pt && { x: pt.x, z: pt.z }
   }
   // On the bigger map's hills and stairs: where the line under his finger first meets the ground.
+  const spotOf = (q) => q && { x: q.x, z: q.z }
   function struck(level) {
     const { origin: o, direction: d } = ray.ray, under = (t) => o.y + d.y * t < level(o.x + d.x * t, o.z + d.z * t)
     let far = 0
@@ -516,7 +517,7 @@ export function createView(canvas, state) {
     if (far >= 400) return null
     let near = Math.max(0, far - 0.5)
     for (let i = 0; i < 8; i++) under((near + far) / 2) ? (far = (near + far) / 2) : (near = (near + far) / 2)
-    return { x: o.x + d.x * far, z: o.z + d.z * far }
+    return { x: o.x + d.x * far, z: o.z + d.z * far, away: far }
   }
   function pick(x, y) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
@@ -525,6 +526,7 @@ export function createView(canvas, state) {
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
         if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
+        if (PLAN && o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && e.g === o.parent)) || null
         if (PLAN && (o.fades?.ghost ?? 1) < 0.6) return [] // (a building he sees through: the tap is for what is behind it)
         // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
         const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
@@ -544,6 +546,11 @@ export function createView(canvas, state) {
       .sort((a, b) => a.distance - b.distance)
       .find((h) => h.object.parent?.visible !== false && !(state.bath.inside && h.object.name === 'baths'))
     if (hall && !hit) return paving(x, y, feetAt)
+    // On the bigger map a hill or a stair may stand before what the line meets further on: then he touched the ground.
+    if (PLAN && hit && !hall) {
+      const ground = struck(feetAt)
+      if (ground && ground.away < hit.distance - 1.5) return { x: ground.x, z: ground.z }
+    }
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
       const [u, v] = toLocal(q, hero.g.position.x, hero.g.position.z)
@@ -567,7 +574,7 @@ export function createView(canvas, state) {
       return sites[o.id] || shrines.find((m) => m.landmark === o)
     }
     if (hit) return hit.object.userData.mark || sites[hit.object.name]
-    if (PLAN) return struck(feetAt)
+    if (PLAN) return spotOf(struck(feetAt))
     let pt
     floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
