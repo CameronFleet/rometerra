@@ -1,6 +1,7 @@
 // 22 Dec 2026: the sheds, gardens, carts and wells on the open ground (yards.js) never get in the way.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { walkable, sites, zones, objects } from '../world.js'
 import { arena } from '../boss-data.js'
 import { clearings } from '../clearings.js'
@@ -41,7 +42,7 @@ test('the quarters that were lawn are lived in', () => {
   for (const kind of ['garden', 'shed', 'stall', 'cart', 'timber', 'line', 'well', 'jars', 'weeds']) assert.ok(yards.some((y) => y.kind === kind), kind)
   assert.ok(yards.filter((y) => Math.hypot(y.x + 90, y.z + 430) < 60).length > 12, 'Via Lata')
 })
-test('a save parked on any yard loads whole, moved a step or two', () => {
+test('a save parked on any yard loads whole, moved a step or two', smaller, () => {
   const list = [...yardCells]
   for (let i = 0; i < list.length; i += 40) {
     const [x, z] = list[i].split(',').map(Number)

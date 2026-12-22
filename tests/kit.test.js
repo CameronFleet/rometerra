@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { fresh, restore } from '../game.js'
 import { fighter } from '../brawl.js'
 import { collect, drop, equip } from '../kit.js'
 import { turf, route, walkable, zones } from '../world.js'
 
-test('twenty-four walkable opponents, twelve tiers and persistent purses', () => {
+test('twenty-four walkable opponents, twelve tiers and persistent purses', smaller, () => {
   for (const e of turf) {
     const s = fresh()
     const z = zones[Math.floor(e.key / 2)]
@@ -13,7 +14,7 @@ test('twenty-four walkable opponents, twelve tiers and persistent purses', () =>
     assert.ok(route({ x: z.x, z: z.z + 7 }, e).length > 1)
     const base = fighter(s)
     drop(s.kit, e, () => 0.9)
-    const game = restore(JSON.stringify(s), null)
+    const game = restore(saveText(s), null)
     assert.ok(game)
     assert.ok(collect(game, e))
     assert.equal(collect(game, e), false)
@@ -30,7 +31,7 @@ test('twenty-four walkable opponents, twelve tiers and persistent purses', () =>
     assert.equal(game.kit.fallen[e.key].rarity, 'Common')
     assert.equal(game.kit.fallen[e.key].bread, false)
     assert.equal(game.bag.bread, 2)
-    assert.deepEqual(restore(JSON.stringify(game)), game)
+    assert.deepEqual(restore(saveText(game)), game)
   }
 })
 test('earlier journeys receive starting kit and invalid items are rejected', () => {
@@ -38,16 +39,17 @@ test('earlier journeys receive starting kit and invalid items are rejected', () 
   delete s.kit
   delete s.cityScale
   s.gold = 123
-  const v = restore(JSON.stringify(s), null)
+  const v = restore(saveText(s), null)
   assert.equal(v.gold, 123)
   assert.equal(v.kit.weapon, 'linen')
   assert.equal(equip(v.kit, 'prize'), false)
   v.kit.owned.push('junk')
-  assert.equal(restore(JSON.stringify(v), null), null)
+  assert.equal(restore(saveText(v), null), null)
 })
 import { shops, shopAt, venues, sites } from '../world.js'
 import { toLocal } from '../streetplan.js'
-test('striped doorways and public porticos connect to actual interior tiles', () => {
+import { saveText } from './save-text.js'
+test('striped doorways and public porticos connect to actual interior tiles', smaller, () => {
   const start = fresh()
   for (const q of shops) {
     const path = route(start, q)

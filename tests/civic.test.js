@@ -7,6 +7,7 @@ import { sites, route, walkable } from '../world.js'
 import { roomAt } from '../camera.js'
 import { landmarks, landmarkAt } from '../landmarks.js'
 import { xpFor } from '../xp.js'
+import { saveText } from './save-text.js'
 test('the twelve courier posts require skills, silver and a completed chapter', () => {
   const s = fresh()
   s.gold = 3000
@@ -22,10 +23,10 @@ test('the twelve courier posts require skills, silver and a completed chapter', 
     assert.equal(before - s.gold, fee(i))
     assert.equal(charter(s, i), false)
     if (i === 11) s.track = 'main'
-    assert.deepEqual(restore(JSON.stringify(s), null), s)
+    assert.deepEqual(restore(saveText(s), null), s)
   }
   s.posts.push(0)
-  assert.equal(restore(JSON.stringify(s), null), null)
+  assert.equal(restore(saveText(s), null), null)
 })
 test('every event offers two outcomes and saves the award', () => {
   for (const i of episodes.keys()) {
@@ -36,7 +37,7 @@ test('every event offers two outcomes and saves the award', () => {
       assert.equal(s.helped, 3)
       assert.ok(s.xp[episodes[i][3]] >= 12)
       if (!pick) assert.equal(s.bag[episodes[i][4]], 1)
-      assert.deepEqual(restore(JSON.stringify(s)), s)
+      assert.deepEqual(restore(saveText(s)), s)
     }
   }
 })
@@ -75,14 +76,14 @@ test('round 13: eight street events, each a different mini-game with a sourced f
   assert.equal(consolation(s, 6), '+6 Harvest XP')
   assert.deepEqual([s.helped, s.gold, s.xp.Harvest, Object.keys(s.bag).length], [2, gold, 6, 0])
   assert.equal(consolation(s, 9), false)
-  assert.deepEqual(restore(JSON.stringify(s)), s)
+  assert.deepEqual(restore(saveText(s)), s)
 })
 test('an old save from before round 13 still loads', () => {
   const s = fresh()
   s.helped = 5
   s.xp.Scribing = 80
   const old = JSON.parse(JSON.stringify(s))
-  assert.deepEqual(restore(JSON.stringify(old)), s)
+  assert.deepEqual(restore(saveText(old)), s)
 })
 test('street events keep to the streets: never on the arena’s sand, in its passages or inside a building', () => {
   let indoors = 0, sand = 0, open = 0

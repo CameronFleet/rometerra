@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { fresh, restore } from '../game.js'
 import { shops, sites, venues, walkable, route } from '../world.js'
 import { sightline, arrival, roomAt, roomName } from '../camera.js'
 
-test('pre-masonry v2 courier beside a new basilica desk keeps the ledger and moves to usable floor', () => {
+test('pre-masonry v2 courier beside a new basilica desk keeps the ledger and moves to usable floor', smaller, () => {
   const old = { ...fresh(), x: 53, z: -50, gold: 82, bag: { bread: 2 }, survey: ['colosseum'] }
   delete old.masonry
   assert.ok(!walkable(old.x, old.z))
@@ -14,7 +15,7 @@ test('pre-masonry v2 courier beside a new basilica desk keeps the ledger and mov
   assert.deepEqual(s, { ...old, x: s.x, z: s.z, masonry: 2 })
   assert.deepEqual(restore(JSON.stringify(s), null), s)
 })
-test('venues identify themselves and the sand connects to both arena entrances', () => {
+test('venues identify themselves and the sand connects to both arena entrances', smaller, () => {
   for (const [id, q] of Object.entries(venues)) assert.equal(roomAt(q)?.kind, id)
   for (const id of ['castrense', 'colosseum']) {
     const { x, z } = sites[id]

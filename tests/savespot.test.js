@@ -1,6 +1,7 @@
 // 22 Dec 2026: a save made where something has since been built still loads whole (it used to be thrown away).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { shrines } from '../compita.js'
 import { fresh, restore } from '../game.js'
 import { savable, unwall, fresh as opened } from '../savespot.js'
@@ -8,7 +9,7 @@ import { walkable, nearest } from '../world.js'
 import { beginner } from '../tutorial.js'
 
 const save = (x, z, more = {}) => ({ ...fresh(), x, z, gold: 1800, ...more })
-test('a save parked where a shrine now stands loads, moved to open ground, with everything in it', () => {
+test('a save parked where a shrine now stands loads, moved to open ground, with everything in it', smaller, () => {
   let cells = 0
   for (const s of shrines)
     for (const [x, z] of s.cells) {

@@ -2,6 +2,7 @@
 // street camera kept out of walls.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { heading, step } from '../desktop.js'
 import { lineClear, smooth, turns, lookAhead, stick, stickHeading } from '../movement.js'
 import { solids, solidAt, reach, settle, occluders, ease } from '../boom.js'
@@ -55,7 +56,7 @@ test('The touch stick has a dead zone, an analog range and runs at the rim', () 
   assert.ok(Math.abs(Math.hypot(rim.x, rim.y) - 1) < 1e-9)
 })
 
-test('Routes across open ground have no stair-steps and never cut a blocked corner', () => {
+test('Routes across open ground have no stair-steps and never cut a blocked corner', smaller, () => {
   // [from, to, most turns allowed]: open plaza walks bend at most once;
   // longer ones round buildings keep a handful of real corners.
   const pairs = [
@@ -177,7 +178,7 @@ test('The camera eye never sits inside a building and pulls in for a wall behind
   assert.equal(reach(precinct, origin, eye), 1)
 })
 
-test('Beside real city walls the default camera eye stays out of every house', () => {
+test('Beside real city walls the default camera eye stays out of every house', smaller, () => {
   const houses = objects.filter((o) => o.kind === 'house' && Math.hypot(o.x, o.z) < 140)
   // M2-W11: houses are turned to their streets; the boxes and the spots beside each wall follow the turn.
   const index = solids(houses.map((o) => ({ x: o.x, z: o.z, w: o.w, d: o.d, h: 7, yaw: o.yaw || 0 })))
