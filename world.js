@@ -1208,6 +1208,12 @@ if (!PLAN) grade()
     Object.assign(sites[o.id], o.heart ? without(o, ...o.heart) : { x: o.x, z: o.z }, { yaw: o.yaw })
     venues[o.id] = without(o, ...o.venue)
   }
+  // A loose thing set down earlier on the plot of a building that is only looked at would stand in its walls.
+  for (const o of objects.filter((o) => LOOSE.has(o.kind) && !['house', 'pier'].includes(o.kind) && !sites[o.kind] && greatAt(o.x, o.z)?.sight)) {
+    const cell = solids.findIndex((q) => q[0] === o.x && q[1] === o.z)
+    if (cell >= 0) solids.splice(cell, 1)
+    objects.splice(objects.indexOf(o), 1)
+  }
   const { x, z, yaw, job, w, scale } = landmark.records
   Object.assign(sites.records, { x, z, yaw, job, style: undefined, landmark: landmark.records, radius: (w * scale) / 2 + 4, arrive: outside(landmark.records, ...landmark.records.arrive) })
 }
