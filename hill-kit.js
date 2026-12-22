@@ -15,8 +15,9 @@ const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 
 const pick = (list, v) => { let t = v * list.reduce((a, q) => a + q[1], 0); return (list.find((q) => (t -= q[1]) < 0) || list.at(-1))[0] }
 const taken = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, 2.7) || !!onStair(x, z, 1) }
 
+const byStair = (x, z) => stairs.some((o) => o.segs.some((q) => { const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz)); return Math.hypot(x - q.x - t * q.dx, z - q.z - t * q.dz) < o.half + 5 }))
 // (a wall's face alone may come closer: right up to a stair's side wall)
-const across = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, onStair(x, z, 4) ? 0.5 : 2.7) || !!onStair(x, z, 0.45) }
+const across = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, byStair(x, z) ? 0.5 : 2.7) || !!onStair(x, z, 0.45) }
 
 export function stairThings() {
   const out = []

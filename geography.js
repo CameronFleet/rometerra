@@ -1001,6 +1001,7 @@ function beds(sweep, locked, rings) {
     sum = new Float32Array(n), weight = new Float32Array(n)
   const cut = new Uint8Array(n) // beside a street whose hill is already cut to it
   const held = new Uint8Array(n) // a stair's own ground
+  const flank = new Uint8Array(n) // under a stair or beside it: cut away for it, but never heaped up to it (its side is masonry)
   const past = new Uint8Array(n) // beyond a street's very end: a stair may begin there
   const lay = (ax, az, bx, bz, half, kept, first, last, height) => {
     const l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2), REACH = kept ? 6 : 26
@@ -1033,6 +1034,7 @@ function beds(sweep, locked, rings) {
       if (out > 0 && out >= near[i]) return
       near[i] = out + 0.001 + EDGE // (its bank starts at its side wall)
       own[i] = rampAt(o, q.s + s) - UNDER
+      flank[i] = q.s + s > 2.4 && q.s + s < o.len - 2.4 ? 1 : 0 // (its ends are level with their streets)
       if (out <= 0) (near[i] = EDGE - 0.01), (held[i] = 1)
     })
   }
@@ -1044,12 +1046,14 @@ function beds(sweep, locked, rings) {
       if (near[i] < 0 || past < -0.2 || Math.hypot(a, b) > r || stairs.some((k) => k !== o && onStair(x + a, z + b)?.o === k)) return
       near[i] = Math.min(near[i], 0.5)
       held[i] = 1
+      flank[i] = 0
       own[i] = h
     })
   }
   for (let i = 0; i < n; i++) {
     if (locked[i] || near[i] > 1e8) continue
     const want = Math.max(0, own[i] * up), gap = contour[i] - want, out = near[i] - EDGE
+    if (flank[i] && gap <= 0) { if (out <= 0) locked[i] = 1; continue }
     if (out <= 0) (contour[i] = Math.round(want)), (locked[i] = 1)
     else {
       // The bank: no steeper than about 2 in 3, so the higher the cut the wider it is.

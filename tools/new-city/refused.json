@@ -153,6 +153,14 @@
   },
   {
    "what": "cliff on open ground",
+   "metres": 1,
+   "drop": 1.6,
+   "x": -128,
+   "z": 41,
+   "street": "clivus-capitolinus-2"
+  },
+  {
+   "what": "cliff on open ground",
    "metres": 2,
    "drop": 1.6,
    "x": 367,
@@ -166,14 +174,6 @@
    "x": -224,
    "z": -158,
    "street": "clivus-asyli"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 2,
-   "drop": 1.5,
-   "x": -41,
-   "z": 173,
-   "street": "lane-vicus-tuscus-4b1-3"
   },
   {
    "what": "cliff on open ground",
