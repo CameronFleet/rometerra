@@ -2,6 +2,7 @@ import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
 import { at, terraces, bridgehead } from './geography.js'
+import { PLAN } from './city-plan.js'
 import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
 import {
   bounds,
@@ -18,7 +19,7 @@ import { lots as north } from './north.js'
 import { lots as west } from './west.js'
 import { lots as south } from './south.js'
 import { lots as east } from './east.js'
-import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
+import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
 import { clearings } from './clearings.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
@@ -530,11 +531,16 @@ const outposts = [
   [1340, 1264],
   [1361, 1266],
 ]
+// Where the bigger city's plan puts a building (its own size stays: the plot leaves room round it).
+const planned = (id) => {
+  const o = PLAN?.landmarks.find((q) => q.id === id)
+  return o && { x: Math.round(o.x), z: Math.round(o.z), yaw: o.yaw }
+}
 const old = [...north, ...south, ...west, ...east]
   .filter((o) => !monuments.some((m) => m.id === o.id))
   .map((o, i) => {
     const [x, z] = at(...outposts[i])
-    return { ...o, x, z }
+    return { ...o, x, z, ...planned(o.id) }
   })
 export const districts = [...old, ...monuments.filter((o) => !sites[o.id])]
 for (let i = objects.length - 1; i >= 0; i--)
@@ -548,7 +554,7 @@ for (const lot of [
     ['juturna', 'Lacus Juturnae', 28, 33, 5, 5, 'Spring water collects below the Palatine.'],
     ['publica', 'Domus Publica', 73, 58, 6, 11, 'The official residence of the pontifex maximus.'],
     ['maxima', 'Ara Maxima', -88, 144, 8, 7, 'The cattle traders bring offerings to Hercules.'],
-  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x: city(x), z: city(z), w, d, job })),
+  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x: city(x), z: city(z), w, d, job, ...planned(id) })),
 
   {
     id: 'regia',
@@ -558,6 +564,7 @@ for (const lot of [
     w: 16,
     d: 12,
     job: 'The pontiffs keep the public calendar here.',
+    ...planned('regia'),
   },
   {
     id: 'argent',
@@ -743,7 +750,7 @@ export const landmarkLots = objects
 // Aquila's domus (M1, the morning-call quests) keeps its old lot at the foot of the Quirinal: the streets
 // go round it like a landmark, and it is the first house placed.
 const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8 }
-export const streets = plan([...landmarkLots, aquilaLot])
+export const streets = PLAN ? laid(PLAN.roads) : plan([...landmarkLots, aquilaLot])
 // Round 3 (20 Dec): every street end leads somewhere (roadends.js).
 export const roadEndContext = {
   bounds: { x0: bounds[0] + 2, x1: bounds[1] - 4, z0: bounds[2] + 3, z1: bounds[3] - 6 },
@@ -753,10 +760,10 @@ export const roadEndContext = {
   places: [...Object.values(sites).map((p) => [p.x, p.z]), ...clearings.map((c) => [c[0], c[1]]), ...shrines.map(({ plan: m = {}, ...n }) => [m.x ?? n.x, m.z ?? n.z])], // (where the plan has them)
   wet: (x, z) => near(water, x, z, 6) && !onBridge(x, z),
 }
-export const bridgeCrossLog = onToBridges(streets, roadEndContext, decks)
-export const roadEndLog = tidyEnds(streets, roadEndContext)
-export const bridgeLog = bridgeApproaches(streets, roadEndContext, decks)
-roadEndLog.push(...tidyEnds(streets, roadEndContext)) // the approaches can make new junctions
+export const bridgeCrossLog = PLAN ? [] : onToBridges(streets, roadEndContext, decks)
+export const roadEndLog = PLAN ? [] : tidyEnds(streets, roadEndContext)
+export const bridgeLog = PLAN ? [] : bridgeApproaches(streets, roadEndContext, decks)
+if (!PLAN) roadEndLog.push(...tidyEnds(streets, roadEndContext)) // the approaches can make new junctions
 export const streetLines = streetIndex(streets)
 // Loose props set down before the streets moved (Forum stalls, standards, pots, cypresses) that now stand
 // on a paved strip step off it to the nearer side, their blocked cells with them.
@@ -824,7 +831,7 @@ export const gateSites = gates.map(([x, z]) => {
       const px = ax + dx * t,
         pz = az + dz * t
       const d = Math.hypot(px - x, pz - z)
-      if (d < 12 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(dx, dz), road: c.carriage + 2 * (c.kerb + c.side) }
+      if (d < 12 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(dx, dz), road: st.half ? st.half * 2 : c.carriage + 2 * (c.kerb + c.side) }
     }
   }
   const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))

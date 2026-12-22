@@ -1,5 +1,6 @@
 import { regionAt as outsideAt } from './regions.js'
 import { MAP, SCALE, GRID, city, plain } from './extent.js'
+import { PLAN, planHeight } from './city-plan.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
 export const bounds = MAP.bounds
 export const at = (u, v) => [Math.round((u - 924) * 1.5 * SCALE), Math.round((v - 756) * 1.5 * SCALE)]
@@ -899,7 +900,8 @@ export function terraces(objects) {
     for (let j = t; j <= b; j++)
       for (let i = l; i <= r; i++) fn(j * pitch + i, xOf(i) - x, zOf(j) - z)
   }
-  for (const [, x, z, w, d, h] of hills)
+  if (PLAN) for (let j = 0, i = 0; j < GRID.height; j++) for (let k = 0; k < GRID.width; k++, i++) contour[i] = Math.round(planHeight(xOf(k), zOf(j)) * up)
+  else for (const [, x, z, w, d, h] of hills)
     sweep(x, z, w, d, (i, a, b) => {
       const t = Math.max(0, 1 - (a / w) ** 2 - (b / d) ** 2)
       contour[i] = Math.max(contour[i], Math.round(up * h * t * t * (3 - 2 * t)))
@@ -907,7 +909,7 @@ export function terraces(objects) {
   const weight = new Uint8Array(contour.length)
   const locked = new Uint8Array(contour.length)
   const plans = objects
-    .filter((o) => o.shop || o.style || o.width > 14)
+    .filter((o) => o.shop || o.plot || o.style || o.width > 14)
     .map((o) => [
       o,
       ['tituspool', 'aurea'].includes(o.kind)

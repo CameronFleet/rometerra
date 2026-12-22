@@ -53,7 +53,7 @@ async function write(keep) {
     places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
     shared: forums.shared.map((q) => q.line),
   }
-  const text = '// Written by tools/new-city/convert.mjs from plan ' + meta.version + '. Do not change by hand.\nexport default ' + JSON.stringify(data) + '\n'
+  const text = '// Written by tools/new-city/convert.mjs from plan ' + meta.version + '. Do not change by hand.\nglobalThis.ROME_PLAN = ' + JSON.stringify(data) + '\n'
   await writeFile(join(root, 'city-data.js'), text)
   return text.length
 }

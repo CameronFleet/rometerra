@@ -13,6 +13,7 @@
 //    from the Porta Fontinalis there are 53 m here (the plan is drawn small and those do not move), so it stands at
 //    0.7 of its size, all eleven arches of it, with the Temple of Concord before its right-hand end as it really was.
 import { GRID, settle } from './extent.js'
+import { PLAN } from './city-plan.js'
 import { contour, elevation, colAt, rowAt, xOf, zOf } from './geography.js'
 // How colour and lamplight are coded in the model files (square roots, so dark tones keep their steps).
 export const SHADE = 1.35,
@@ -84,7 +85,9 @@ export const landmarks = [
 ]
 export const landmark = Object.fromEntries(landmarks.map((o) => [o.id, o]))
 for (const o of landmarks) {
-  settle(o)
+  const to = PLAN?.landmarks.find((q) => q.id === o.id)
+  if (to) Object.assign(o, { x: to.x, z: to.z, yaw: to.yaw, scale: to.w / o.w }, o.base !== undefined && { base: to.floor })
+  else settle(o)
   o.c = Math.cos(o.yaw)
   o.s = Math.sin(o.yaw)
   o.reach = (Math.hypot(o.w, o.d) / 2) * o.scale + 2

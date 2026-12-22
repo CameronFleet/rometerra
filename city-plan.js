@@ -1,5 +1,6 @@
-// The approved plan of the bigger city (map 2, extent.js), as the game uses it; null on map 1, which costs nothing: the
-// data is only fetched when it is wanted. Written by tools/new-city/convert.mjs from the designer's files: never by hand.
+// The approved plan of the bigger city (map 2, extent.js), as the game uses it; null on map 1, which never fetches it.
+// The page puts the data there before the game starts (index.html, a plain script: a module that waits for another is run
+// out of turn by older phones); in node it is read here. Written by tools/new-city/convert.mjs from the designer's files: never by hand.
 // Everything is in the new city's own metres, so nothing here goes through city() or settle().
 import { SCALE } from './extent.js'
 import { unpack } from './plan-code.js'
@@ -20,7 +21,15 @@ function read({ meta, heights, roads, plots, landmarks, places, shared }) {
   })
   return { meta, roads: ways, plots: houses, landmarks, places, shared, heights: { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
 }
-export const PLAN = SCALE === 1 ? null : read((await import('./city-data.js')).default)
+function data() {
+  if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {
+    const { readFileSync } = process.getBuiltinModule('node:fs')
+    new Function(readFileSync(new URL('./city-data.js', import.meta.url), 'utf8'))()
+  }
+  if (!globalThis.ROME_PLAN) throw new Error('city-data.js is missing: map 2 needs its plan')
+  return globalThis.ROME_PLAN
+}
+export const PLAN = SCALE === 1 ? null : read(data())
 // The plan's height at a place, in metres (before the game levels the ground under its buildings).
 export function planHeight(x, z) {
   const { origin, step, columns, rows, up, data } = PLAN.heights

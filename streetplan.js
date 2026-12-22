@@ -414,6 +414,15 @@ export function reroute(pts, half, obstacles, margin = 0.6) {
 // The paved sections: each plate route (or laid line) rerouted round `obstacles` once, then cut into
 // its named sections. A split point (e.g. the Subura becoming the Clivus Suburanus) is carried to the
 // nearest point of the new line.
+// The bigger city's streets come as they are to be laid (city-plan.js): nothing is rerouted. Those with a name keep it.
+export function laid(roads) {
+  return roads.map(({ key, cls, half, carts, stairs, pts, y }) => {
+    const spec = SPEC.find((q) => q[0] === key),
+      c = CLASSES[cls],
+      k = half / halfOf(cls)
+    return { key, id: key, route: typeof spec?.[1] === 'string' ? spec[1] : null, name: spec?.[4] ?? null, english: spec?.[5] ?? null, cls, pts, y, stairs, half, extra: { ...spec?.[7], carts, half, ...(k === 1 ? {} : { carriage: c.carriage * k, side: c.side * k, kerb: c.kerb * k }) } }
+  })
+}
 export function plan(obstacles = [], margin = 0.6) {
   const out = []
   const byRoute = new Map()
