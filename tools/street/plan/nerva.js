@@ -62,7 +62,7 @@ export function height(x, z) {
     const dx = x - S.x, dz = z - S.z, q = hypot(dx, dz)
     if (z <= S.z ? abs(dx) < S.r - 0.4 : q < S.r - 0.44) return D.posts.some((p) => hypot(x - p, z + 44.55) < 0.55) ? null : 0
     if (z > S.z && q < S.r + S.thick + 0.32) { const a = atan2(dx, dz); return S.open.some((t) => abs(q * sin(a - (t * pi) / 180)) < S.arch - 0.3) ? 0 : null }
-    if (z < D.hall.z1 + (x > 14.1 ? 0.9 : 0.4) || x < D.hall.x0 + 0.36) return z < -34 || x < D.side - 0.2 ? temple(x, z) : null
+    if (z < D.hall.z1 + (x > 14.1 ? 0.9 : 0.4) || x < D.hall.x0 + 0.36) return z < -34 || x < D.side - 0.2 ? temple(x, z) ?? null : null
     if (z < wingZ(x, D.wing.thick) - 0.34) return ['books', 'counter', 'bench', 'rolls'].some((k) => inside(things[k], x, z)) ? null : 0
     return abs(x - D.wing.arch.u) < D.wing.arch.half - 0.32 ? 0 : null
   }
@@ -102,7 +102,10 @@ const W = walls, boxes = { colonnade: [], temple: [], ends: [], halls: [], cella
 {
   const { colonnade: C, temple: T, ends: E, halls: H, cella: I } = boxes, f = 2 * foot, top = D.step + D.order
   for (const [i, [x, z]] of COLS.entries()) (i < onStrip ? C : E).push(i < onStrip ? [x, z, f, f, 0, top] : [x, z, 1.3, 1.3, 0, top])
-  for (const e of [-1, 1]) C.push([e * (D.face + 0.03 + 0.05), 8.6, 0.2, 67, 0.2, 12.8])
+  for (const [e, d] of [[-1, W.augustus], [1, W.peace]]) { // the marble along each wall, open at the door
+    for (const [a, c] of [[-24.9, d.door - d.half], [d.door + d.half, 42.1]]) C.push([e * (D.face + 0.08), (a + c) / 2, 0.2, c - a, 0.2, 12.8])
+    C.push([e * (D.face + 0.08), d.door, 0.2, 2 * d.half, 5, 12.8])
+  }
   for (const k of ['wool', 'loom', 'scribe', 'cobbler', 'litter', 'shoes']) { const [x, z, w, d, h] = things[k]; C.push([x, z, w, d, 0, h]) }
   for (const [x, z] of lampStands) C.push([x, z, 0.7, 0.7, 0, 2.6])
   for (const [x, z] of templeCols) T.push([x, z, 1.48, 1.48, D.pod, D.pod + D.height])
