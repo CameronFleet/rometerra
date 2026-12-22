@@ -59,7 +59,7 @@ const patterns = {
   titus: [thermae, 140, 93],
   bath: [thermae, 40, 70],
 }
-function court({ box, deco = box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, w, d, front) {
+function court({ box, deco = box, kind: name, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, w, d, front) {
   const ink = 0x166671
   // 21 Dec graphics round (B18, B19): a real portico. Tiled walks on beams round an open court (it was one blank slab
   // over the lot), columns on bases standing between the painted panels, and half-columns on the outside walls.
@@ -88,7 +88,7 @@ function court({ box, deco = box, cyl, statue, trim, gold, ivory, wood, red, bri
     // Outside: an arcade of half-columns with a dark opening between each pair.
     deco(x, 3.7, -d / 2 - 0.29, 0.62, 5.2, 0.24, ivory)
     if (x + 2 < w / 2 - 0.6) deco(x + 2, 3.2, -d / 2 - 0.29, 1.7, 3.6, 0.06, 0x5c2a22)
-    const u = x + 2
+    const u = x + (name === 'villa' ? 3 : 2) // (the Muster Line's place by the altar of Mars stays open)
     if (u > w / 2 - 0.8) continue
     for (const i of [-1, 1]) {
       if (Math.abs(u) < 2.6) continue
@@ -167,6 +167,7 @@ export function shapeOf(o) {
   }
   const kit = {
     box,
+    kind: o.kind ?? o.id,
     deco: skip, // ornament that takes no walking room
     cyl,
     statue: (x, y, z, h) => {
