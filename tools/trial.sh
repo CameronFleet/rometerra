@@ -1,7 +1,7 @@
 #!/bin/bash
 # npm run trial -- "what is new" ["second line"] ["third line"]
-# Cameron's trial link: builds the committed branch into a folder of its own, puts it through the gate, and only if all of it
-# passes names it in $PHONE/LATEST, which a job of the coordinator's publishes at five past each even hour.
+# Cameron's trial link: builds the committed branch into a folder of its own, puts it through the gate and every unit test, and
+# only if all of it passes names it in $PHONE/LATEST, which a job of the coordinator's publishes at five past each even hour.
 # BAKE=1 bakes the big buildings first (after a new plan or new buildings). DRY=1 stops before LATEST.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -26,6 +26,10 @@ OLD=$PHONE/saves/$WAS.json
 DIR=$F OLD=$OLD KEEP=$PHONE/saves/$B.json SHOT=$PHONE/saves/$B.jpg "$S/heavy.sh" timeout 295 node tests/stream/gate.js > "$PHONE/saves/$B.log" 2>&1; r=$?
 grep -E '^(ok|FAIL|GATE)|Error' "$PHONE/saves/$B.log" | cut -c1-200
 [ $r = 0 ] && grep -q '^GATE PASSED' "$PHONE/saves/$B.log" || no "$F failed the gate: $PHONE/saves/$B.log"
+# Every unit test, on the bigger map. The list of failures is printed; one is enough.
+"$S/heavy.sh" timeout 1500 npm test > "$PHONE/saves/$B.units" 2>&1; r=$?
+grep -E '^ℹ (tests|pass|fail) ' "$PHONE/saves/$B.units" | tr '\n' ' '; echo
+[ $r = 0 ] || { grep '^✖' "$PHONE/saves/$B.units" | sort -u | grep -v 'failing tests' | cut -c1-160 | head -8; no "the units failed: $PHONE/saves/$B.units"; }
 [ -n "${DRY:-}" ] && { echo "DRY: LATEST is left alone; $F"; exit 0; }
 { echo "$F"; echo "$C"; printf '%s\n' "$@" | head -3; } > "$PHONE/.LATEST" && mv "$PHONE/.LATEST" "$PHONE/LATEST"
 echo "$B" > "$PHONE/saves/last"
