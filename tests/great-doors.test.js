@@ -1,0 +1,39 @@
+// A great building's doors open for whoever comes to them, however many others stand around: until its rooms are here they
+// stay shut, and somebody led through it would wait there for good (the Basilica Julia on the First Day, once the Forum was full).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
+if (process.env.GREAT_DOORS) {
+  const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
+  globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), fonts: { load: async () => {}, add() {} } }
+  globalThis.fetch = async (url) => ({ ok: true, text: () => readFile(url, 'utf8') })
+  const T = await import('three'), { greats, without, shut } = await import('../great.js'), view = await import('../great-view.js')
+  view.buildGreats(new T.Scene(), [], [], () => ({}))
+  const waits = []
+  let most = 0
+  // Round the Forum and back over the hill, so that everything near is held already when he comes to the next door.
+  const doors = greats.filter((o) => o.steps?.length && !o.arch).map((o) => ({ o, at: without(o, ...o.steps[0]) })).filter((q) => Math.hypot(q.at.x, q.at.z) < 400).sort((a, b) => Math.hypot(b.at.x, b.at.z) - Math.hypot(a.at.x, a.at.z))
+  for (const { o, at } of [...doors, ...doors.toReversed()]) {
+    const eye = { x: at.x, y: o.base + 6, z: at.z }
+    let still = 0
+    for (let i = 0; i < 4000 && still < 40; i++) {
+      const was = view.greatState().held
+      view.updateGreats(eye, at, 0.03)
+      await new Promise((r) => setTimeout(r, 0))
+      const s = view.greatState()
+      still = s.held === was && !s.jobs ? still + 1 : 0
+      most = Math.max(most, s.held)
+    }
+    if (shut.has(o.id)) waits.push(o.id)
+  }
+  console.log('DOORS ' + JSON.stringify({ doors: doors.length, waits: [...new Set(waits)], most: Math.round(most / 1048576) }))
+  process.exit(0)
+}
+test('the doors of every great building near the Forum open for whoever stands before them', () => {
+  const out = execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', GREAT_DOORS: '1', NODE_TEST_CONTEXT: '' }, maxBuffer: 1e8 }).toString()
+  const { doors, waits, most } = JSON.parse(out.match(/DOORS (.*)/)[1])
+  assert.ok(doors > 12, doors + ' looked at')
+  assert.deepEqual(waits, [], 'shut for good')
+  assert.ok(most < 56, most + ' MB held') // (their numbers, not the pictures)
+})
