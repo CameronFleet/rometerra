@@ -66,6 +66,10 @@ export const houses = {
     h: 8,
     shell: ['house', 'garden'],
     inner: ['hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests'],
+    // The hill behind the garden wall drops a metre at every step: nobody walks there.
+    lot: (u, v, r = 0) => Math.abs(u) < L.w / 2 + r && v < L.d / 2 + r && v > -L.d / 2 - 3 - r,
+    plot: [L.w / 2, L.d / 2 + 3],
+    height: (u, v) => (v < -L.d / 2 ? null : clodia.inside.floor(u, v)),
     indoors: (u, v) => walls(L, u, v) && !(Math.abs(u) < L.porch.x && v > L.porch.z - 0.3),
     roofs: [
       [[-L.way.x, L.way.x, L.way.z0 - 0.4, L.way.z1 + 0.4], L.way.top],
@@ -75,7 +79,7 @@ export const houses = {
     ],
     venue: [0, 14.2],
     arrive: [0, 22.4],
-    people: folk(clodia, 2, ['citizen', 'vestal', 'eques', 'vendor', 'vendor', 'citizen']),
+    people: folk(clodia, 2, ['citizen', 'vestal', 'eques', 'vendor', 'vendor', 'citizen']).map(([u, v, ...q]) => (v < -17 && u < -7.5 ? [-7.4, -17.4, ...q] : [u, v, ...q])), // (half a step nearer the way)
   }),
   'house-scaurus': house(scaurus, S, Sg, {
     name: 'The House of Scaurus',
@@ -109,6 +113,6 @@ export const houses = {
     ],
     venue: [0, 20.4],
     arrive: [0, 30],
-    people: folk(catulus, 2, ['citizen', 'scribe', 'vendor', 'citizen', 'citizen', 'vestal', 'vendor', 'citizen']),
+    people: folk(catulus, 2, ['citizen', 'scribe', 'vendor', 'citizen', 'citizen', 'vestal', 'vendor', 'citizen']).map(([u, v, ...q]) => (u === 15.2 && v === -7 ? [15.4, -8, ...q] : [u, v, ...q])), // (a step nearer the way)
   }),
 }
