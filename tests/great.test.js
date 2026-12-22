@@ -14,7 +14,7 @@ const { lineClear } = await import('../movement.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const { eventSpot } = await import('../civic.js')
-const greats = every.filter((o) => !o.arch), arches = every.filter((o) => o.arch) // (an arch is no place to go into)
+const greats = every.filter((o) => !o.arch && !o.sight), sights = every.filter((o) => o.sight), arches = every.filter((o) => o.arch) // (an arch is no place to go into)
 const plot = (o) => {
   const out = [], r = Math.ceil(o.reach) + 2
   for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z) && greatNear(x, z, 2)) out.push([x, z])
@@ -31,6 +31,13 @@ test('each stands at the plan’s place and is a room to walk into', () => {
     const path = route({ x: Math.round(start.x), z: Math.round(start.z) }, sites[o.id])
     assert.ok(path?.length > 5, o.id)
     assert.ok(roomIn(path.at(-1).x, path.at(-1).z), o.id + ': the way ends inside')
+  }
+})
+test('what is only to be seen can be walked up to, and nobody stands in it', () => {
+  for (const o of sights) {
+    const start = without(o, ...o.arrive), at = route({ x: 0, z: 3 }, sites[o.id])?.at(-1)
+    assert.ok(at && Math.hypot(at.x - sites[o.id].x, at.z - sites[o.id].z) < 2 && walkable(Math.round(start.x), Math.round(start.z)), o.id)
+    for (const [x, z] of plot(o)) for (const [a, b, w, d] of o.boxes) { const [u, v] = within(o, x, z); assert.ok(Math.abs(u - a) > w / 2 || Math.abs(v - b) > d / 2, `${o.id} ${x},${z}`) }
   }
 })
 test('no walkable cell is in a wall, and no two that join are a jump apart', () => {
