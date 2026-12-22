@@ -68,6 +68,7 @@ Rome has 931 fixed lots, nearly all **14 x 12 m** (582) or **10 x 12 m** (316), 
 - On the lot variants the shopfront or counter is centred on x = 0 at the front (+z), with 1.5 m clear in front of it inside the lot. Finished backs and sides.
 - Triangles: near <= 6,000 (tall blocks and warehouses <= 10,000), middle <= 1,200, far <= 200. Each is drawn hundreds of times, so spend triangles where they show. Agreed exceptions, for rare big pieces only: horreum `court` (near 12,000), bakery `works` (10,000 / 1,300), domus `grand` (18,000 / 2,900 / 400, a handful in the city).
 - **Republican walls:** tufa blocks, opus incertum or early reticulate, timber and mud-brick upper floors, stucco. No brick-faced concrete, no imperial brick apartment blocks. Most good evidence (Pompeii, Ostia, Ara Coeli) is later: say so in the notes.
+- **Republican columns are white or stone-coloured all the way down.** The painted red or yellow lower third came later: Mau (Pompeii, 443-4) calls it "abhorrent to the taste of the Tufa Period". This goes for temples of the time too.
 - `kinds` in the plan: each variant alone, then one row of 4-6 mixed and tinted.
 - They must look different from each other at a glance on a phone: outline, roof, what sticks out, what is on the pavement.
 
