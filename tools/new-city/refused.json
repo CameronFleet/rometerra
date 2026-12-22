@@ -169,7 +169,7 @@
    "end": "start",
    "x": 418,
    "z": -57,
-   "room": 752
+   "room": 761
   },
   {
    "id": "lane-clivus-suburanus-2b1-14",
@@ -239,14 +239,14 @@
    "end": "end",
    "x": 265,
    "z": -585,
-   "room": 518
+   "room": 531
   },
   {
    "id": "lane-alta-semita-2a4-39",
    "end": "start",
    "x": 133,
    "z": -441,
-   "room": 102
+   "room": 107
   },
   {
    "id": "lane-alta-semita-2a4-40",
@@ -260,7 +260,7 @@
    "end": "end",
    "x": 277,
    "z": -548,
-   "room": 995
+   "room": 1002
   },
   {
    "id": "lane-alta-semita-3b1-43",
@@ -281,7 +281,7 @@
    "end": "start",
    "x": 388,
    "z": -895,
-   "room": 6396
+   "room": 6402
   },
   {
    "id": "lane-alta-semita-3b3-47",
@@ -302,7 +302,7 @@
    "end": "start",
    "x": 313,
    "z": -662,
-   "room": 505
+   "room": 528
   },
   {
    "id": "lane-alta-semita-3a2-51",
@@ -330,7 +330,7 @@
    "end": "end",
    "x": 687,
    "z": -831,
-   "room": 729
+   "room": 841
   },
   {
    "id": "lane-via-nomentana-1b1-56",
@@ -561,7 +561,7 @@
    "end": "end",
    "x": 398,
    "z": -354,
-   "room": 168
+   "room": 177
   },
   {
    "id": "lane-vicus-patricius-1b3-105",
@@ -575,7 +575,7 @@
    "end": "start",
    "x": 534,
    "z": -285,
-   "room": 41
+   "room": 42
   },
   {
    "id": "lane-vicus-patricius-2b1-108",
@@ -848,7 +848,7 @@
    "end": "start",
    "x": 594,
    "z": 63,
-   "room": 362
+   "room": 382
   },
   {
    "id": "lane-via-labicana-in-1b2-164",
@@ -869,7 +869,7 @@
    "end": "start",
    "x": 655,
    "z": 30,
-   "room": 1387
+   "room": 1430
   },
   {
    "id": "lane-via-labicana-in-1b4-167-1-1",
@@ -974,7 +974,7 @@
    "end": "end",
    "x": 472,
    "z": 521,
-   "room": 31
+   "room": 34
   },
   {
    "id": "lane-via-appia-4a1-189",
@@ -1030,7 +1030,7 @@
    "end": "start",
    "x": 18,
    "z": 873,
-   "room": 5348
+   "room": 5354
   },
   {
    "id": "lane-via-ostiensis-1b3-196",
@@ -1870,14 +1870,14 @@
    "end": "start",
    "x": 635,
    "z": 360,
-   "room": 22
+   "room": 23
   },
   {
    "id": "lane-vicus-capitis-africae-1b2-329",
    "end": "start",
    "x": 509,
    "z": 228,
-   "room": 39
+   "room": 56
   },
   {
    "id": "lane-vicus-capitis-africae-1b3-330",
@@ -2010,7 +2010,7 @@
    "end": "start",
    "x": -309,
    "z": -108,
-   "room": 2152
+   "room": 2161
   },
   {
    "id": "lane-vicus-pallacinae-10b2-352",
@@ -2402,7 +2402,7 @@
    "end": "start",
    "x": 44,
    "z": 809,
-   "room": 1126
+   "room": 1131
   },
   {
    "id": "lane-pons-approach-1-1b1-427",
@@ -2731,7 +2731,7 @@
    "end": "end",
    "x": -280,
    "z": 616,
-   "room": 802
+   "room": 837
   },
   {
    "id": "lane-aventine-middle-1a1-520",
@@ -2752,7 +2752,7 @@
    "end": "start",
    "x": -415,
    "z": 569,
-   "room": 660
+   "room": 662
   },
   {
    "id": "lane-aventine-docks-2a1-526",
@@ -2871,7 +2871,7 @@
    "end": "start",
    "x": 775,
    "z": -224,
-   "room": 15
+   "room": 16
   },
   {
    "id": "lane-via-praenestina-1a1-581",
@@ -3123,7 +3123,7 @@
    "end": "end",
    "x": 699,
    "z": -39,
-   "room": 53
+   "room": 65
   },
   {
    "id": "steps-aventine-level-7",
