@@ -51,3 +51,6 @@ Clearances on map 1.1, measured along the whole outline (lanes and houses get re
 **Plan v3.5 (villas) and v3.5.1 (Circus: street all round, 36 houses) are tagged and clean; neither seen in the game yet.** Next plan round, in one batch: lane end 0.4 m into p2539, lane into p4600, pictures of Quirinal, Viminal, Capitoline and the steps from the Forum up to the Asylum, map of the forums' outer walls, source sheets for the forums, fresh-eyes test of the hills. Ostia waits for Cameron's answer on the harbour basin.
 **Disk:** delete your own old frames after each round; below 10 GB free, stop and tell the lead.
 **Cicero's house: passed, handed over.** Scaurus and Clodia are being built.
+**Trajan's Column (3ee1110):** taller, glowing statue; calm pale shaft in the far version. Handed over.
+**Small wish (street builder):** painted words or a notice for the bare long side of horreum `oil`, 127 of which face a street: below the tile course (under 3.3 m), on one side of the buttress; then into `flanks` (see `flankAt` in gallery/plan/vicus.js). Do it with the next plan round.
+**Plan v3.5.2:** gaps along the main streets, being made.
