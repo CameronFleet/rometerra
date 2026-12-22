@@ -1,5 +1,13 @@
 # Via Sacra · 22 December 2026
 
+## Ostia by barge (next drop)
+
+- A barge lies below the Salt Quay. Once the First Day is over, talk to Nonius the bargeman and go down the Tiber to Ostia; the same barge brings you back. The first ride is a short film you can skip, later ones a card of a few seconds.
+- Ostia has its own minimap and map page, with its streets, gates, people, stall and bank. Each map says how to reach the other place.
+- "Go" to something in the other place leads to the barge and carries on when you land. The arrow says so too.
+- In Ostia: four neighbours to talk to, a metal seller, a money-changer who honours your deposit in the Forum, the sounds of the quay and the beach, and the name of each part as you walk into it.
+- Rome's street events, street names and news of Cacus stay in Rome.
+
 ## A better-looking Rome (after the graphics test)
 
 - The Tabularium (22 Dec): Catulus's real front above the Forum, eleven arches over a plain stone wall, in place of a red court. Its stair climbs from the door into the dark. Cominia's barley stall moves 7 m, out of its doorway.

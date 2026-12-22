@@ -246,6 +246,23 @@ nearly dead) and **good** (walks out of 9 in 10 wind-ups, eats at half health). 
 
 A loss still offers Try again, the steadier try after two, and Later.
 
+## W3 in detail: getting about (branch `ostia-barge`)
+
+- **Who may ride** is one function, `canRide(s)` in `barge.js`, worked out from the save and never stored: anyone past the First Day. It also
+  says yes to the unlocks `barge` and `ostia`, and to anyone who has been before. When 4.2 ships, take out `!beginner(s)`: nobody who has
+  been loses it, and the way home never asks.
+- **In the save:** two story flags, `barge-down` and `barge-up` (the film has been seen). f629f9c and 069587c both carry them.
+- **The ride** (`abroad.js` `ride()`): film (its Rome shots hide the download), then `cross()` under its card, then the last shot in Ostia. A
+  failed download ends the film at once. Skip, Escape or Enter end it at any moment.
+- **Goals in the other world:** `leg(p, goal)` turns one into this world's quay for the arrow, the range line and both maps; `travel()` asks
+  `about.over(dest)`, which walks him to the quay and keeps the goal for the far side. Quest code needs no change: put a place's coordinates in
+  Ostia and Go works from either side.
+- **Maps:** `region-map.js` draws Ostia from `ostia.js`, so a changed plan changes the map. A new region adds a chart there.
+- **People** stand on `PLACES` (home-*), one mesh each; their words are in `quests/text-ostia.js`, their facts in `FACTS.md`.
+- **Kept in Rome:** street events, street cards, litters, the arrival film, Cacus's announcements. Otto comes along. The date is the story's
+  and the light follows the same rules in both. Online, others see him waiting at the Salt Quay.
+- Tests: `tests/barge.test.js`, `tests/m3-barge.js`.
+
 ## The bake-off pick (Cameron, 22 Dec)
 
 Cameron picked design A, blind ("For sure prefer design A"): Claude Opus 5.6. Final files: `~/rome-bakeoff/final/a`; sources and history: `~/rome-bakeoff/SPEC.md`.

@@ -48,8 +48,8 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
   const here = () => lists[worldOf(p)] || []
   const find = (id) => here().find((q) => q.id === id)
   // The camera can frame them as it frames Rome's people (view.js frameTalk).
-  for (const [id, at] of [...Object.values(QUAYS).map((q) => [q.id, q.man]), ...Object.entries(text.people).map(([id, o]) => [id, PLACES[o.where]])]) {
-    places[id] ??= { id, name: id, x: at.x, z: at.z }
+  for (const [id, at] of [...Object.values(QUAYS).map((q) => [q.id, { ...q.man, name: text.quay[q.world].name }]), ...Object.entries(text.people).map(([id, o]) => [id, PLACES[o.where]])]) {
+    places[id] ??= { id, name: at.name, x: at.x, z: at.z }
     spots[id] ??= { [id]: { dx: 0, dz: 0 } }
   }
 
