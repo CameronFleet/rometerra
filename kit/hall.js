@@ -22,8 +22,8 @@ const flat = (c) => (typeof c === 'function' ? S.tufa : c)
 
 // ---------------------------------------------------------------------------------------------- arcaded fronts
 // One storey of a wall cut by round arches, y its foot, high its height. arches: [{ u, half, spring (above y), wide (half the bay; the wall is filled that far), blind, sill, fill }].
-// ends: [u0, u1] fills the wall out to the corners. back: draw the inner face too. blind: shuts an arch `deep` behind the face, with `fill` (a colour, or masonry(b, map, half, sill, spring) that draws it). ring: colour of the arch stones; key: a keystone.
-export function arcade(b, m, arches, { y = 0, high, thick = 1, stone = S.travertine, inner = stone, ring = S.ivory, back = true, ends = null, key = true, deep = 0.35, fill = S.tufa, vary = 0.04, n = 8, ringThick = 0.26, foot = true, dark = 0x54301f } = {}) {
+// ends: [u0, u1] fills the wall out to the corners. back: draw the inner face too. blind: shuts an arch `deep` behind the face, with `fill` (a colour, or masonry(b, map, half, sill, spring) that draws it). ring: colour of the arch stones; key: a keystone that grows with the arch (true), or its size (1 suits an arch 2.4 m wide).
+export function arcade(b, m, arches, { y = 0, high, thick = 1, stone = S.travertine, inner = stone, ring = S.ivory, back = true, ends = null, key = true, deep = 0.35, fill = S.tufa, vary = 0.04, n = 8, ringThick = 0.26, foot = true, dark = 0x8a6240 } = {}) {
   const faces = [[m, 1, stone], ...(back && b.level ? [[turned(m, thick), -1, inner]] : [])]
   for (const [f, s, col] of faces) {
     if (ends) { const L = arches[0], R = arches.at(-1), l = L.u - (L.wide || L.half), r = R.u + (R.wide || R.half); for (const [a, c] of [[ends[0], l], [r, ends[1]]]) if (c - a > 0.01) skin(b, f, s > 0 ? a : -c, s > 0 ? c : -a, y, y + high, col, { du: 3, dv: 2.4, vary }) }
@@ -35,13 +35,13 @@ export function arcade(b, m, arches, { y = 0, high, thick = 1, stone = S.travert
   }
   for (const { u, half, spring, blind, sill = 0, fill: own } of arches) {
     const q = shift(m, u, y)
-    if (!b.level) { if (!blind) { pane(b, q, -half, half, sill, spring, -0.3, dark); archPane(b, q, half, spring, -0.3, dark, 3) } else { pane(b, q, -half, half, sill, spring, -0.1, flat(own || fill)); archPane(b, q, half, spring, -0.1, flat(own || fill), 3) } continue }
+    if (!b.level) { if (!blind) { pane(b, q, -half, half, sill, spring, -0.3, dark); archPane(b, q, half, spring, -0.3, dark, 3); if (sill) pane(b, q, -half, half, 0, sill, 0, stone) } else { pane(b, q, -half, half, sill, spring, -0.1, flat(own || fill)); archPane(b, q, half, spring, -0.1, flat(own || fill), 3); if (sill) pane(b, q, -half, half, 0, sill, 0, stone) } continue }
     const d = blind ? deep : thick
     K.archWay(b, q, half, spring, d, inner, inner, b.level === 2 ? n : 5)
-    if (sill) { const t = shift(q, 0, sill); b.quad(t(-half, 0, 0), t(half, 0, 0), t(half, 0, -d), t(-half, 0, -d), S.ivory); pane(b, q, -half, half, 0, sill, 0, stone); if (!blind && back) pane(b, turned(q, thick), -half, half, 0, sill, 0, inner) }
+    if (sill || blind) { const t = shift(q, 0, sill); b.quad(t(-half, 0, 0), t(half, 0, 0), t(half, 0, -d), t(-half, 0, -d), S.ivory); if (sill) pane(b, q, -half, half, 0, sill, 0, stone); if (sill && !blind && back) pane(b, turned(q, thick), -half, half, 0, sill, 0, inner) }
     if (blind) { const g = own || fill; if (typeof g === 'function') { g(b, (a, c, h) => q(a, c, h - deep), half, sill, spring) } else { skin(b, q, -half, half, sill, spring, g, { h: -deep, du: 1.3, dv: 0.95, vary: 0.08 }); archPane(b, q, half, spring, -deep, g, n) } }
     if (ring) archivolt(b, q, half, ringThick, spring, ring, { n, foot })
-    if (key) { const t = shift(q, 0, spring + half); b.quad(t(-0.13, -0.05, 0.12), t(0.13, -0.05, 0.12), t(0.2, 0.42, 0.16), t(-0.2, 0.42, 0.16), ring || stone); for (const e of [-1, 1]) { const k = [t(e * 0.13, -0.05, 0), t(e * 0.13, -0.05, 0.12), t(e * 0.2, 0.42, 0.16), t(e * 0.2, 0.42, 0)]; b.quad(...(e > 0 ? k : k.reverse()), dim(ring || stone, 0.8)) } b.quad(t(-0.13, -0.05, 0), t(0.13, -0.05, 0), t(0.13, -0.05, 0.12), t(-0.13, -0.05, 0.12), dim(ring || stone, 0.6)) }
+    if (key) { const g = typeof key === 'number' ? key : half / 1.2, t = (a, v, h) => q(a * g, spring + half + v * g, h * g); b.quad(t(-0.13, -0.05, 0.12), t(0.13, -0.05, 0.12), t(0.2, 0.42, 0.16), t(-0.2, 0.42, 0.16), ring || stone); for (const e of [-1, 1]) { const k = [t(e * 0.13, -0.05, 0), t(e * 0.13, -0.05, 0.12), t(e * 0.2, 0.42, 0.16), t(e * 0.2, 0.42, 0)]; b.quad(...(e > 0 ? k : k.reverse()), dim(ring || stone, 0.8)) } b.quad(t(-0.13, -0.05, 0), t(0.13, -0.05, 0), t(0.13, -0.05, 0.12), t(-0.13, -0.05, 0.12), dim(ring || stone, 0.6)) }
   }
 }
 // The half round over an arch, as a flat pane at depth h.
@@ -50,7 +50,7 @@ export function archPane(b, m, r, spring, h, color, n = 8) { for (let i = 0; i <
 export function blocks(b, m, u0, u1, v0, v1, { course = 0.6, block = 1.5, gap = 0.022, tones = [S.tufa, 0xa8875f, 0xc9a878], bed = 0x5f4630, holes = [], round: arch = null, vary = 0.05 } = {}) {
   if (b.level < 2) return skin(b, m, u0, u1, v0, v1, tones[0], { holes, du: 99, dv: 99, vary: 0 })
   const n = max(1, round((v1 - v0) / course)), d = (v1 - v0) / n, half = (v) => (arch && v > arch[0] ? sqrt(max(0, arch[1] ** 2 - (v - arch[0]) ** 2)) : 99)
-  if (!arch) skin(b, m, u0, u1, v0, v1, bed, { holes, du: 99, dv: 99, h: -0.03, vary: 0 }); else { pane(b, m, u0, u1, v0, arch[0], -0.03, bed); archPane(b, m, arch[1], arch[0], -0.03, bed, 6) }
+  if (!arch) skin(b, m, u0, u1, v0, v1 + 0.05, bed, { holes, du: 99, dv: 99, h: -0.03, vary: 0 }); else { pane(b, m, u0, u1, v0, arch[0], -0.03, bed); archPane(b, m, arch[1], arch[0], -0.03, bed, 6) }
   for (let j = 0; j < n; j++) {
     const a = v0 + j * d, c = a + d, h0 = half(a), h1 = half(c), mid = (a + c) / 2; let spans = [[max(u0, -h0), min(u1, h0)]]
     for (const q of holes) if (mid > q[2] && mid < q[3]) spans = spans.flatMap(([x, z]) => (q[1] <= x || q[0] >= z ? [[x, z]] : [[x, q[0]], [q[1], z]].filter(([e, f]) => f - e > 0.05)))
@@ -62,7 +62,7 @@ export function blocks(b, m, u0, u1, v0, v1, { course = 0.6, block = 1.5, gap = 
 export function archivolt(b, m, r, t, spring, color, { h = 0.07, n = 10, foot = true } = {}) {
   const N = b.level === 2 ? n : 5, Q = (i, q, o) => { const a = pi - (pi * i) / N; return m(cos(a) * q, spring + sin(a) * q, o) }
   for (let i = 0; i < N; i++) { b.quad(Q(i, r, h), Q(i + 1, r, h), Q(i + 1, r + t, h), Q(i, r + t, h), color); if (b.level === 2) b.quad(Q(i, r + t, h), Q(i + 1, r + t, h), Q(i + 1, r + t, 0), Q(i, r + t, 0), dim(color, 0.85)) }
-  if (foot) for (const s of [-1, 1]) bar(b, m, s > 0 ? r - 0.03 : -r - t, spring - 0.1, s > 0 ? r + t : -r + 0.03, spring - 0.1, 0.2, h + 0.05, color)
+  if (foot) for (const s of [-1, 1]) bar(b, m, s > 0 ? r - 0.03 : -r - t, spring - t * 0.38, s > 0 ? r + t : -r + 0.03, spring - t * 0.38, t * 0.77, h + t * 0.2, color)
 }
 // Half columns on the pillars of a front, feet at v = y. style: 'doric' (round cushion), 'ionic' (scrolls). fluted: grooves in the shade. About 45 triangles.
 export function piersFront(b, m, us, { y = 0, high, r = 0.3, style = 'doric', stone = S.luna, white = stone, fluted = true, plinth = 0, dado = S.ivory, h = 0 } = {}) {
@@ -115,11 +115,11 @@ export function groin(b, x0, x1, z0, z1, y, rise, color, { n = 6, rib = null } =
 
 // ---------------------------------------------------------------------------------------------- shops
 // A row of shops under one tunnel vault each, facing +z. cells: [{ x, w (clear width), open: [half, high] of the doorway or null for a wall, through: the same in the back wall, loft: true }]. z0 the back wall's face, z1 the front.
-// y the floor, high to the crown of the vault; `t` thickness of the front. fit(cell) draws what stands in it, in place (origin: the middle of the threshold, +z the street).
+// y the floor, high to the crown of the vault; `t` thickness of the front. floor of a cell: its own colour. The loft hangs at 0.59 of `high` (loft: a number sets its height). fit(cell) draws what stands in it, in place (origin: the middle of the threshold, +z the street).
 export function shopRow(b, { cells, z0, z1, y = 0, high = 5.2, stone = S.tufa, front = S.travertine, plaster = 0xe8c795, dado = 0x9c3a2c, floor = 0xb99468, vault = plaster, t = 0.35, top = high, wood = C.wood, fit = () => {} } = {}) {
   const f = K.faceTo(0, z1, 0)
   for (const [i, cell] of cells.entries()) {
-    const { x, w, open, through, loft } = cell, l = x - w / 2, r = x + w / 2, a = i ? (cells[i - 1].x + cells[i - 1].w / 2 + l) / 2 : cell.from ?? l, c = i < cells.length - 1 ? (cells[i + 1].x - cells[i + 1].w / 2 + r) / 2 : cell.to ?? r
+    const { x, w, open, through, loft, floor: ground = floor } = cell, l = x - w / 2, r = x + w / 2, a = i ? (cells[i - 1].x + cells[i - 1].w / 2 + l) / 2 : cell.from ?? l, c = i < cells.length - 1 ? (cells[i + 1].x - cells[i + 1].w / 2 + r) / 2 : cell.to ?? r
     const holes = open ? [[x - open[0], x + open[0], y, y + open[1]]] : [], light = loft && open && open[1] < high - 1.4 ? [[x - 0.55, x + 0.55, y + open[1] + 0.55, y + open[1] + 1.2]] : []
     skin(b, f, a, c, y, y + top, front, { holes: [...holes, ...(b.level ? light : [])], du: b.level ? 1.8 : 99, dv: b.level ? 1.8 : 99, vary: b.level ? 0.04 : 0 })
     if (!b.level) { if (open) pane(b, f, x - open[0], x + open[0], y, y + open[1], -0.25, 0x5a3222); continue }
@@ -135,29 +135,29 @@ export function shopRow(b, { cells, z0, z1, y = 0, high = 5.2, stone = S.tufa, f
     skin(b, bk, -R, R, 0, 1.15, dado, { holes: hs, du: 9, vary: 0 }); skin(b, bk, -R, R, 1.15, sp, plaster, { holes: hs, du: 9, dv: 9, vary: 0 })
     const N = 6; for (let k = 0; k < N; k++) { const A = pi - (pi * k) / N, B = pi - (pi * (k + 1)) / N, p = [cos(A) * R, sp + sin(A) * rise], q = [cos(B) * R, sp + sin(B) * rise]; b.tri(bk(0, sp, 0), bk(q[0], q[1], 0), bk(p[0], p[1], 0), plaster, 0.8, 0.8, 0.8); b.quad([x + p[0], y + p[1], z0], [x + q[0], y + q[1], z0], [x + q[0], y + q[1], z1 - t], [x + p[0], y + p[1], z1 - t], vault, 0.72, 0.72, 0.85, 0.85) }
     pane(b, turned(f, t), -r, -l, y + H, y + high, 0, plaster)
-    K.slab(b, l, r, z0, z1, y, floor)
-    if (loft) { const v = 3.0, e = z0 + d * 0.45; b.box(x, y + v, (z0 + e) / 2, w, 0.16, e - z0, wood, 'ftd'); b.box(x, y + v + 0.75, e - 0.05, w, 0.09, 0.09, wood, 'fbtd'); for (const u of [-0.55, 0.15]) b.box(x + u * R, y + v + 0.16, e - 0.05, 0.08, 0.6, 0.08, wood, 'flr'); for (const s of [-1, 1]) b.limb([x + R * 0.62 + s * 0.17, y, e + 0.75], [x + R * 0.62 + s * 0.17, y + v + 0.3, e + 0.05], 0.035, 0.035, wood, 3, false); for (let k = 1; k < 8; k++) b.box(x + R * 0.62, y + k * 0.39, e + 0.75 - k * 0.087, 0.34, 0.05, 0.05, wood, 'f') }
+    K.slab(b, l, r, z0, z1, y, ground)
+    if (loft) { const v = typeof loft === 'number' ? loft : high * 0.59, n = round(v / 0.4), e = z0 + d * 0.45, lx = x + R - 0.54; b.box(x, y + v, (z0 + e) / 2, w, 0.16, e - z0, wood, 'ftd'); b.box(x, y + v + 0.75, e - 0.05, w, 0.09, 0.09, wood, 'fbtd'); for (const u of [-0.55, 0.15]) b.box(x + u * R, y + v + 0.16, e - 0.05, 0.08, 0.6, 0.08, wood, 'flr'); for (const s of [-1, 1]) b.limb([lx + s * 0.17, y, e + 0.75], [lx + s * 0.17, y + v + 0.3, e + 0.05], 0.035, 0.035, wood, 3, false); for (let k = 1; k < n; k++) b.box(lx, y + (k * v) / n, e + 0.75 - (k * 0.7) / n, 0.34, 0.05, 0.05, wood, 'f') }
     b.at(x, y, z1, () => fit(cell))
   }
 }
 
 // ---------------------------------------------------------------------------------------------- the hall
-// Rows of whole columns. spots: [[x, z, turn?], ...], y the floor. stone: a name in STONE (mottled with its vein) or a colour. style: 'ionic', 'corinthian'. mottle: rows of patches up the shaft. 110 to 150 triangles each.
-export function colonnade(b, spots, { y = 0, h, r, style = 'ionic', stone = S.luna, white = S.luna, much = 0.8, mottle = 4, sides = 9, plinth = true } = {}) {
-  for (const [x, z, turn = 0] of spots) b.at(x, y, z, () => hallColumn(b, { h, r, style, stone, white, much, mottle, sides, plinth }), turn)
+// Rows of whole columns. spots: [[x, z, turn?], ...], y the floor. stone: a name in STONE (mottled with its vein) or a colour. style: 'ionic', 'corinthian'. mottle: rows of patches up the shaft; patch: how far they leave the shaft's own tone (0 to 1); sides: of the shaft, its base and cushion follow. 110 to 150 triangles each.
+export function colonnade(b, spots, { y = 0, h, r, style = 'ionic', stone = S.luna, white = S.luna, much = 0.8, mottle = 4, patch = 0.4, sides = 10, plinth = true } = {}) {
+  for (const [x, z, turn = 0] of spots) b.at(x, y, z, () => hallColumn(b, { h, r, style, stone, white, much, mottle, patch, sides, plinth }), turn)
 }
-export function hallColumn(b, { h, r, style = 'ionic', stone = S.luna, white = S.luna, much = 0.8, mottle = 4, sides = 9, plinth = true } = {}) {
-  const t = r * 0.87, base = r * 1.05, cap = style === 'ionic' ? r * 1.15 : r * 2.2, H = h - cap, tone = () => (typeof stone === 'string' ? marbled(b, stone, much, 0.07) : b.jit(stone, 0.04))
+export function hallColumn(b, { h, r, style = 'ionic', stone = S.luna, white = S.luna, much = 0.8, mottle = 4, patch = 0.4, sides = 10, plinth = true } = {}) {
+  const t = r * 0.87, base = r * 1.05, cap = style === 'ionic' ? r * 1.15 : r * 2.2, H = h - cap, tone = () => (typeof stone === 'string' ? marbled(b, stone, much, 0.05) : b.jit(stone, 0.04)), own = tone(), round2 = max(6, round(sides * 0.75))
   if (!b.level) return b.lathe([[r, 0], [t, H], [t * 1.6, h]], 4, [tone(), white], 0, tau, pi / 4)
   if (plinth) b.box(0, 0, 0, r * 2.7, base * 0.32, r * 2.7, white)
-  b.lathe([[r * 1.32, base * 0.32, 0.75], [r * 1.3, base * 0.62], [r * 1.06, base, 0.75]], 7, white)
-  const N = b.level === 2 ? sides : 6, M = b.level === 2 ? mottle : 1, R = (k) => r + (t - r) * k ** 1.4, P = (i, k) => { const a = ((i + (k * M) * 0.5) * tau) / N; return [sin(a) * R(k), base + (H - base) * k, cos(a) * R(k)] }
-  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) b.quad(P(i, j / M), P(i + 1, j / M), P(i + 1, (j + 1) / M), P(i, (j + 1) / M), tone())
-  b.at(0, H, 0, () => (style === 'ionic' ? scrolls(b, t, cap, white) : K.capital(b, t, cap, white, white, false, true)))
+  b.lathe([[r * 1.32, base * 0.32, 0.75], [r * 1.3, base * 0.62], [r * 1.06, base, 0.75]], round2, white)
+  const N = b.level === 2 ? sides : 6, M = b.level === 2 ? mottle : 1, R = (k) => r + (t - r) * k ** 1.4, P = (i, k) => { const a = (i * tau) / N; return [sin(a) * R(k), base + (H - base) * k, cos(a) * R(k)] }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) b.quad(P(i, j / M), P(i + 1, j / M), P(i + 1, (j + 1) / M), P(i, (j + 1) / M), mix(own, tone(), patch))
+  b.at(0, H, 0, () => (style === 'ionic' ? scrolls(b, t, cap, white, round2) : K.capital(b, t, cap, white, white, false, true)))
 }
 // A light Ionic capital looking +z and -z: cushion, four scrolls on two rolls, slab. 66 triangles.
-export function scrolls(b, r, h, white = S.luna) {
-  b.lathe([[r * 1.02, 0, 0.7], [r * 1.3, h * 0.55]], 7, dim(white, 0.85))
+export function scrolls(b, r, h, white = S.luna, sides = 7) {
+  b.lathe([[r * 1.02, 0, 0.7], [r * 1.3, h * 0.55]], sides, dim(white, 0.85))
   const q = r * 0.56, z = r * 1.12
   for (const s of [-1, 1]) {
     for (const e of [0, pi]) b.at(s * r * 1.22, h * 0.36, 0, () => b.at(0, 0, z, () => volute(b, q, white)), e)
@@ -170,33 +170,35 @@ export function beamBoth(b, x0, x1, z, y, high, thick, { front = {}, back = {}, 
   K.beam(b, K.faceTo(0, z + thick / 2, 0), x0, x1, y, high, { plain: true, step: 4, ...front }); K.beam(b, K.faceTo(0, z - thick / 2, pi), -x1, -x0, y, high, { plain: true, step: 4, ...back })
   pane(b, K.under(0, y, z), x0, x1, -thick / 2, thick / 2, 0, under)
 }
-// The low marble screen of a gallery: slab, lattice and handrail between posts at us. Seen from both sides. 26 triangles a bay.
-export function rail(b, m, us, y, high, { stone = S.luna, field = 0x9c5a4a, post = 0.42, lattice = S.ivory, thick = 0.2 } = {}) {
+// The low marble screen of a gallery: slab, lattice and handrail between posts at us. Finished on both sides; both: the lattice on the inner side too, painted flat.
+export function rail(b, m, us, y, high, { stone = S.luna, field = 0x9c5a4a, post = 0.42, lattice = S.ivory, thick = 0.2, both = false } = {}) {
   const back = turned(m, thick)
   for (let i = 0; i < us.length - 1; i++) { const a = us[i] + post / 2, c = us[i + 1] - post / 2, w = c - a, M = b.level === 2 ? max(1, round(w / 1.2)) : 1
     pane(b, m, a, c, y, y + high - 0.12, -0.06, field); pane(b, back, -c, -a, y, y + high - 0.12, -0.06, field)
-    if (b.level === 2) for (let k = 0; k < M; k++) { const p = a + (w * k) / M, q = p + w / M; bar(b, m, p, y + 0.08, q, y + high - 0.2, 0.07, 0, lattice, -0.06); bar(b, m, p, y + high - 0.2, q, y + 0.08, 0.07, 0.005, lattice, -0.06) }
+    if (b.level === 2) for (let k = 0; k < M; k++) { const p = a + (w * k) / M, q = p + w / M; bar(b, m, p, y + 0.08, q, y + high - 0.2, 0.07, 0, lattice, -0.06); bar(b, m, p, y + high - 0.2, q, y + 0.08, 0.07, 0.005, lattice, -0.06); if (both) for (const [f, g, h] of [[0.08, high - 0.2, -0.03], [high - 0.2, 0.08, -0.025]]) b.quad(back(-q, y + g - 0.045, h), back(-p, y + f - 0.045, h), back(-p, y + f + 0.045, h), back(-q, y + g + 0.045, h), lattice) }
   }
   bar(b, m, us[0], y + high - 0.06, us.at(-1), y + high - 0.06, 0.12, 0.05, stone, -thick - 0.05); pane(b, back, -us.at(-1), -us[0], y + high - 0.12, y + high, 0.05, stone)
   for (const u of us) on(b, m, u, y, -thick / 2, () => b.box(0, 0, 0, post, high, thick + 0.16, stone, 'fblr'))
 }
-// Windows high in a wall, one or a pair at each of us, with a carved pilaster between the bays (posts). side 'in' glows with daylight, 'out' is dark glass in a grille. Leaves the wall itself to `skin`: holes are the list it returns.
+// Windows high in a wall, one or a pair at each of us, with a carved pilaster between the bays (posts). side: 'in' or 'out', for the colour of the grille; the glass is dark. For daylight indoors draw the same holes with `daylight` in a piece that is shown by day only. Leaves the wall itself to `skin`: holes are the list it returns.
 export function windowHoles(us, v0, v1, { w = 0.95, pair = true, gap = 0.3 } = {}) { return us.flatMap((u) => (pair ? [-1, 1].map((s) => u + (s * (w + gap)) / 2) : [u]).map((c) => [c - w / 2, c + w / 2, v0, v1])) }
-export function highWindows(b, m, holes, { side = 'out', deep = 0.22, frame = S.ivory, glass = side === 'in' ? 0xdff0ea : 0x4d6a74, grid = side === 'in' ? 0xb9925a : 0xd9c39a, glow = side === 'in' ? 0.9 : 0, cols = 2, rows = 3 } = {}) {
+export function highWindows(b, m, holes, { side = 'out', deep = 0.22, frame = S.ivory, glass = 0x4d6a74, grid = side === 'in' ? 0xb9925a : 0xd9c39a, cols = 2, rows = 3 } = {}) {
   for (const [a, c, v0, v1] of holes) {
-    b.lit(glow, () => pane(b, m, a, c, v0, v1, -deep, glass)); if (!b.level) continue
-    for (let i = 1; i < cols; i++) pane(b, m, a + ((c - a) * i) / cols - 0.03, a + ((c - a) * i) / cols + 0.03, v0, v1, -deep + 0.04, grid); for (let i = 1; i < rows; i++) pane(b, m, a, c, v0 + ((v1 - v0) * i) / rows - 0.03, v0 + ((v1 - v0) * i) / rows + 0.03, -deep + 0.05, grid)
+    pane(b, m, a, c, v0, v1, -deep, glass); if (!b.level) continue
+    for (let i = 1; i < cols; i++) pane(b, m, a + ((c - a) * i) / cols - 0.03, a + ((c - a) * i) / cols + 0.03, v0, v1, -deep + 0.07, grid); for (let i = 1; i < rows; i++) pane(b, m, a, c, v0 + ((v1 - v0) * i) / rows - 0.03, v0 + ((v1 - v0) * i) / rows + 0.03, -deep + 0.075, grid)
     b.quad(m(a, v0, 0), m(c, v0, 0), m(c, v0, -deep), m(a, v0, -deep), frame); b.quad(m(a, v0, 0), m(a, v0, -deep), m(a, v1, -deep), m(a, v1, 0), dim(frame, 0.8)); b.quad(m(c, v0, -deep), m(c, v0, 0), m(c, v1, 0), m(c, v1, -deep), dim(frame, 0.8)); b.quad(m(a, v1, -deep), m(c, v1, -deep), m(c, v1, 0), m(a, v1, 0), dim(frame, 0.6))
     bar(b, m, a - 0.1, v0 - 0.07, c + 0.1, v0 - 0.07, 0.14, 0.08, frame)
   }
 }
 // The same windows laid on a whole wall, frame, glass and one cross: 8 triangles each, for long rows far from the eye.
-export function flatWindows(b, m, holes, { side = 'out', frame = S.ivory, glass = side === 'in' ? 0xdff0ea : 0x4d6a74, grid = side === 'in' ? 0xb9925a : 0xd9c39a, glow = side === 'in' ? 0.9 : 0, t = 0.11 } = {}) {
+export function flatWindows(b, m, holes, { side = 'out', frame = S.ivory, glass = 0x4d6a74, grid = side === 'in' ? 0xb9925a : 0xd9c39a, t = 0.11 } = {}) {
   for (const [a, c, v0, v1] of holes) {
-    if (b.level) pane(b, m, a - t, c + t, v0 - t * 1.3, v1 + t, 0.05, frame); b.lit(glow, () => pane(b, m, a, c, v0, v1, 0.08, glass)); if (!b.level) continue
-    const u = (a + c) / 2, v = v0 + (v1 - v0) * 0.55; pane(b, m, u - 0.035, u + 0.035, v0, v1, 0.105, grid); pane(b, m, a, c, v - 0.035, v + 0.035, 0.11, grid)
+    if (b.level) pane(b, m, a - t, c + t, v0 - t * 1.3, v1 + t, 0.04, frame); pane(b, m, a, c, v0, v1, 0.065, glass); if (!b.level) continue
+    const u = (a + c) / 2, v = v0 + (v1 - v0) * 0.55; pane(b, m, u - 0.035, u + 0.035, v0, v1, 0.13, grid); pane(b, m, a, c, v - 0.035, v + 0.035, 0.135, grid)
   }
 }
+// Bright panes just over the glass of such windows, as seen from inside: for the piece named in the plan's `sun` (unlit, day only). h: 0.095 over flatWindows, 0.03 - deep over highWindows.
+export function daylight(b, m, holes, { h = 0.095, color = 0xeef4ea } = {}) { for (const [a, c, v0, v1] of holes) pane(b, m, a, c, v0, v1, h, color) }
 // A pilaster with a climbing plant carved on it, for the wall between high windows.
 export function leafPilaster(b, m, u, v0, v1, w, { stone = S.luna, leaf = 0xb98a4e, h = 0.09 } = {}) { // leaf: null leaves it plain
   bar(b, m, u, v0, u, v1, w, h, stone); bar(b, m, u - w * 0.62, v1 - 0.09, u + w * 0.62, v1 - 0.09, 0.18, h + 0.05, stone); if (b.level < 2 || !leaf) return
