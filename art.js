@@ -3278,6 +3278,7 @@ export function thinned(outer, over) {
   const n = Math.max(0, Math.min(over, quiet.length))
   return Array.from({ length: n }, (_, i) => quiet[Math.floor((i * quiet.length) / n)])
 }
+const CULL_TODAY = false // on the first map, are walkers outside the picture left out as well?
 function streetLife(scene, lanes) {
   const street = crowdGround
   const carts = [],
@@ -3560,8 +3561,26 @@ function streetLife(scene, lanes) {
   // A fixed, even spread of who stays indoors (golden-ratio hash of the route).
   routes.forEach((q, j) => (q.out = (j * 0.6180339887) % 1))
   const loc = new T.Vector3()
-  function update(p, t, dt, fighting, warned, intercept, eye = null) {
-    pool?.update(p, dt, { eye, density, others: around })
+  // Walkers outside the picture are not drawn: most of those about him, at some 1,650 triangles each. They walk on all the
+  // same, and cast no shadow but the spot under their feet. camera: where it stands in this very frame. whole(): everybody
+  // again, for a picture through another lens (view.js). ?cull=0 draws them all, always.
+  const asked = new URLSearchParams(globalThis.location?.search || '').get('cull')
+  let culling = asked ? asked !== '0' : PLAN ? true : CULL_TODAY
+  const frustum = new T.Frustum(), lensMatrix = new T.Matrix4(), ball = new T.Sphere(new T.Vector3(), 3)
+  let last = null, left = 0 // left: how many were in reach but not drawn
+  function again(all) {
+    if (last) update(...last, all)
+  }
+  const whole = () => left && again(true)
+  function update(p, t, dt, fighting, warned, intercept, camera = null, all = null) {
+    if (all === null) pool?.update(p, dt, { eye: camera?.position, density, others: around })
+    last = [p, t, 0, fighting, warned, intercept, camera]
+    const cull = culling && camera && !all
+    if (cull) {
+      camera.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(lensMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    }
+    left = 0
     around = 0
     let index = 0
     function dot(x, z, type) {
@@ -3614,6 +3633,11 @@ function streetLife(scene, lanes) {
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = q.yaw
         q.phase += dt * 7.4 * q.speed
+        if (cull) {
+          const { x: X, z: Z } = a.g.position
+          ball.center.set(X, elevation(X, Z) + deck(X, Z) + 1, Z)
+          if (!frustum.intersectsSphere(ball)) { left++; continue }
+        }
         const stride = Math.sin(q.phase) * 0.51 * q.speed
         a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
@@ -3669,6 +3693,8 @@ function streetLife(scene, lanes) {
     calls,
     people,
     pool,
+    whole,
+    again,
     get density() {
       return density
     },

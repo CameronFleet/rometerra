@@ -1421,7 +1421,7 @@ export function createView(canvas, state) {
     otto.update(p, t, dt, { away: !!(fight || enemy), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
     if (region) region.update(p, t, dt, clearView)
     else {
-    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView, camera.position)
+    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView, camera)
     roadway.update(p, dt, range)
     groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
@@ -1584,6 +1584,7 @@ export function createView(canvas, state) {
   }
   function sweep({eye,aim,pov}){
     if(absent!==!!pov)present(!pov)
+    life.whole() // (this lens looks elsewhere)
     if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
@@ -1617,6 +1618,7 @@ export function createView(canvas, state) {
     return crosses(blockers, { x: aim[0], y: aim[1], z: aim[2] }, { x: eye[0], y: eye[1], z: eye[2] })
   }
   function probe(pose) {
+    life.whole()
     probeTarget ??= new T.WebGLRenderTarget(PROBE, PROBE)
     const fog = [scene.fog.near, scene.fog.far]
     lens.aspect = camera.aspect
@@ -1679,6 +1681,7 @@ export function createView(canvas, state) {
     calls: life.calls,
     people: life.people,
     pool: life.pool,
+    crowdAgain: life.again, // tests/crowd-cull.js: this frame's crowd once more, all of it or only those in the picture
     camera,
     finds,
     render,
