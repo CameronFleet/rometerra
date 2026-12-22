@@ -1,7 +1,7 @@
 // Lucius walks through every gate of the forums, out and in, and the lens may never come close to him: a wall or a roof
 // between them fades instead. The camera follows as a player leaves it (it is not turned). WebKit at iPhone size.
 //   node tests/forum-lens.js <outdir> [caesarforum,forumaugustus,nerva,peace]        ... [forums] swing: he stands under the
-// colonnades instead, and a finger drags the view all the way round, up and down.
+// colonnades (OPEN=1: out in the open) instead, and a finger drags the view all the way round, up and down.
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
@@ -13,8 +13,8 @@ const out = resolve(process.argv[2]), ids = (process.argv[3] || 'caesarforum,for
 const { fresh, saveKey } = await import('../game.js')
 const { PLAN } = await import('../city-plan.js')
 const { walkable } = await import('../world.js')
-const { great, without } = await import('../great.js')
-const swing = process.argv[4] === 'swing'
+const { great, within, without } = await import('../great.js')
+const swing = process.argv[4] === 'swing', JUMP = 5 // metres from one frame to the next
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
@@ -53,7 +53,8 @@ try {
     const o = great[id], under = []
     for (let u = -o.w / 2; u < o.w / 2; u++) for (let v = -o.d / 2; v < o.d / 2; v++) {
       const q = without(o, u, v), x = Math.round(q.x), z = Math.round(q.z)
-      if (walkable(x, z) && o.room(u, v) && o.ceiling(u, v) < 12 && under.every((k) => Math.hypot(k.x - x, k.z - z) > 24)) under.push({ x, z })
+      if (!o.room(...within(o, x, z))) continue
+      if (walkable(x, z) && o.room(u, v) && (process.env.OPEN ? o.ceiling(u, v) > 20 : o.ceiling(u, v) < 12) && under.every((k) => Math.hypot(k.x - x, k.z - z) > 24)) under.push({ x, z })
     }
     for (const q of under.slice(0, 4)) {
       walks++
@@ -73,12 +74,12 @@ try {
           await wait(350)
         }
         const l = window.__far.map(([d, y, x, z, g]) => [Math.hypot(d, y - base), g])
-        return { turned: Math.abs(view.yaw - from), moved: Math.hypot(p.x - was[0], p.z - was[1]), near: Math.min(...l.map((q) => q[0])), jump: Math.max(...l.slice(1).map((q, i) => Math.abs(q[0] - l[i][0]))), close: l.filter((q) => q[0] < 4.4).length, of: l.length, ghost: Math.min(...l.map((q) => q[1])) }
+        return { turned: Math.abs(view.yaw - from), moved: Math.hypot(p.x - was[0], p.z - was[1]), near: Math.min(...l.map((q) => q[0])), jump: Math.max(...l.slice(1).map((q, i) => Math.abs(q[0] - l[i][0]))), jumps: l.slice(1).filter((q, i) => Math.abs(q[0] - l[i][0]) > 2).length, close: l.filter((q) => q[0] < 4.4).length, of: l.length, ghost: Math.min(...l.map((q) => q[1])) }
       }, 1.6)
-      const ok = r.near >= NEAREST && r.turned > 5
+      const ok = r.near >= NEAREST && r.turned > 5 && r.jump < JUMP
       if (!ok) bad++
       await page.screenshot({ path: `${out}/swing-${id}-${q.x}_${q.z}.jpg`, type: 'jpeg', quality: 70 })
-      console.log(ok ? 'good' : 'BAD ', id, JSON.stringify(q), 'turned', r.turned.toFixed(1), 'rad, he moved', r.moved.toFixed(1), 'm | nearest', r.near.toFixed(1), '| biggest jump between two frames', r.jump.toFixed(1), 'm | close in', r.close, 'of', r.of, '| faded to', r.ghost.toFixed(2))
+      console.log(ok ? 'good' : 'BAD ', id, JSON.stringify(q), 'turned', r.turned.toFixed(1), 'rad, he moved', r.moved.toFixed(1), 'm | nearest', r.near.toFixed(1), '| biggest jump between two frames', r.jump.toFixed(1), 'm, over 2 m', r.jumps, 'times | close in', r.close, 'of', r.of, '| faded to', r.ghost.toFixed(2))
     }
   }
   else for (const id of ids) for (const [i, [x, z, yaw]] of PLAN.landmarks.find((l) => l.id === id).ways.entries()) {

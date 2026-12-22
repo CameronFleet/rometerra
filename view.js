@@ -891,13 +891,22 @@ export function createView(canvas, state) {
   }
   // A forum lies open to the sky. Where its lens would have to come close (under a colonnade, in a gate), it stays where it is in
   // the street instead, and what stands between fades: he never fills the picture.
-  const NEAR = 5, ROOMY = 7.5 // metres
+  const NEAR = 5, ROOMY = 7.5, // metres
+    SLIDE = 60 // metres a second
+  // Under a roof it always does; and it comes back in only once he has walked out into the open, never because the view was swung round.
   let through = false, waited = 0
+  const trod = { x: 0, z: 0 }
   function closeIn(o, p, dt, now) {
     const origin = { x: p.x, y: feetAt(p.x, p.z) + 1.55, z: p.z }, { room } = roomBehind(o, origin, yaw, Math.max(0.17, pitch), ROOMY + 1)
     const best = Math.max(...(through ? [0] : [0, 0.35, -0.35]).map((turn) => room({ turn, up: 0 })))
-    waited = (through ? best >= ROOMY - 0.5 : best < NEAR) ? waited + dt : 0
-    if (now ? best < NEAR !== through : waited > (through ? 0.7 : 0.05)) (through = !through), (waited = 0)
+    const [u, v] = within(o, p.x, p.z), roof = o.ceiling(u, v) < 14, walks = Math.hypot(p.x - trod.x, p.z - trod.z) > 0.005
+    Object.assign(trod, { x: p.x, z: p.z })
+    const out = !roof && best >= ROOMY - 0.5, close = roof || best < NEAR
+    waited = through ? (out ? waited + (walks ? dt : 0) : 0) : close ? waited + dt : 0
+    if (now ? close !== through : waited > (through ? 0.7 : 0.05)) {
+      through = !through
+      waited = 0
+    }
   }
   function indoorEye(o, origin, eye, ease) {
     const length = eye.distanceTo(origin), at = new T.Vector3()
@@ -919,9 +928,9 @@ export function createView(canvas, state) {
     lean.up += (to.up - lean.up) * ease
     // (In a forum a column may pass between them as the lens swings round: that is a moment, his head filling the picture is worse.)
     const reach = Math.max(o.set ? Math.min(length, NEAR) : 1.15, Math.min(length, room(lean)))
-    boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn ? Math.min(1, ease * 3) : ease)
-    // Easing in never leaves it behind a wall.
-    eye.copy(stand(lean)).sub(origin).multiplyScalar(Math.min(boomIn, reach + 0.3) / length).add(origin)
+    boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn && !o.set ? Math.min(1, ease * 3) : ease)
+    // Easing in never leaves it behind a wall. (In a forum a column that passes as the view swings round must not make it jump.)
+    eye.copy(stand(lean)).sub(origin).multiplyScalar((o.set ? Math.min(boomIn, length) : Math.min(boomIn, reach + 0.3)) / length).add(origin)
     const [u, v] = within(o, eye.x, eye.z)
     eye.y = Math.min(Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4), o.base + o.ceiling(u, v) - 0.4)
   }
@@ -1201,6 +1210,11 @@ export function createView(canvas, state) {
         ;[sx, sz, dist] = [dx / flat, dz / flat, eye.distanceTo(origin)]
         tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
       }
+    }
+    // In a forum the lens slides in and out, whatever the reason: it never cuts.
+    if (room?.landmark?.set && previousRoom === room && !still && !initial && !fight) {
+      const far = camera.position.distanceTo(origin), was = lastPose.pos.distanceTo(origin), most = SLIDE * dt
+      if (far > 1 && Math.abs(far - was) > most) camera.position.sub(origin).multiplyScalar((was + Math.sign(far - was) * most) / far).add(origin)
     }
     lastPose.pos.copy(camera.position)
     lastPose.quat.copy(camera.quaternion)
