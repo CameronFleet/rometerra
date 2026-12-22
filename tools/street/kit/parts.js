@@ -30,6 +30,7 @@ export function bench(T, seed, fine) {
 }
 // What grows on and round the houses (pots, vines, bushes, small trees) is drawn as round shapes in a leaf's green. Seen from
 // near and middle distance they come out as the greenery kit's own ragged masses of leaves (models/horti.js).
+// (A plant comes to a point at the top; a green tunic doesn't, and stays a tunic.)
 const isLeaf = (c) => { if (Array.isArray(c) && (Array.isArray(c[0]) || c[0] > 9)) return false; const [r, g, l] = rgb(c); return g > r * 1.08 && g > l * 2.4 && g < 0.6 }
 function foliage(b) {
   const { blob, lathe } = b, tau = 2 * pi, flake = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v) }
@@ -52,7 +53,7 @@ function foliage(b) {
   b.blob = (x, y, z, rx, ry, rz, c, n) => (b.level === 0 || Math.max(rx, rz) < 0.22 || !isLeaf(c) ? blob(x, y, z, rx, ry, rz, c, n) : mass(x, y, z, rx, ry, rz, c))
   b.lathe = (profile, n, c, ...more) => {
     const r = Math.max(...profile.map((q) => q[0])), y0 = profile[0][1], y1 = profile.at(-1)[1]
-    if (b.level === 0 || more.length || r < 0.25 || y1 - y0 < 0.4 || !isLeaf(c)) return lathe(profile, n, c, ...more)
+    if (b.level === 0 || more.length || r < 0.25 || y1 - y0 < 0.4 || profile.at(-1)[0] > 0 || !isLeaf(c)) return lathe(profile, n, c, ...more)
     mass(0, (y0 + y1) / 2, 0, r, (y1 - y0) / 2, r, c)
   }
 }
