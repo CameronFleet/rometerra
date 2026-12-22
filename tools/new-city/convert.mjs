@@ -68,6 +68,31 @@ const landmarks = buildings.filter((q) => !q.small && !OUT.includes(q.id)), smal
 const [shrines, dressing] = await Promise.all([load('shrines', []), load('dressing', {})])
 // Every single thing put somewhere by hand: trees in a court, a fountain at the foot of a stair, a cart. With its solid parts.
 const loose = Object.entries(dressing).flatMap(([k, list]) => (Array.isArray(list) && !['flanks', 'washing', 'findPlaces'].includes(k) ? list : []))
+// No street stops a few steps short of the next one: where level, free ground lies between, it goes on to the other's middle,
+// and the two get one surface where they meet (junctions.js). Two ends that face each other are joined once.
+{
+  const near = (r, x, z) => { let best = null; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), p = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(p[0] - x, p[1] - z); if (!best || d < best.d) best = { d, p, y: r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t } } return best }
+  const lies = (q, x, z, m) => { const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), a = x - q.x, b = z - q.z; return Math.abs(a * c - b * s) < q.w / 2 + m && Math.abs(a * s + b * c) < q.d / 2 + m }
+  const GAP = 8, whole = roads.filter((r) => r.pts?.length > 1 && r.y?.length === r.pts.length && r.half > 0), joined = []
+  for (const r of whole) if (!r.steps?.length) for (const last of [true, false]) {
+    if (r.openEnd?.includes(last ? 'last' : 'first')) continue
+    const n = r.pts.length, k = last ? n - 1 : 0, p = r.pts[k], b = r.pts[last ? n - 2 : 1], l = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1
+    const others = whole.filter((q) => q !== r).map((q) => ({ q, ...near(q, ...p) })).filter((o) => o.d - o.q.half < GAP).sort((a, b) => a.d - a.q.half - b.d + b.q.half)
+    if (!others.length || others[0].d <= others[0].q.half + 0.5) continue // (it is there already: junctions.js makes the surface)
+    const to = others.find((o) => !o.q.steps?.length && ((o.p[0] - p[0]) * (p[0] - b[0]) + (o.p[1] - p[1]) * (p[1] - b[1])) / (o.d * l) > 0.2)
+    if (!to || r.joined === to.q.id || Math.abs(to.y - r.y[k]) > 0.12 * to.d) continue
+    const way = Array.from({ length: 11 }, (_, i) => [p[0] + ((to.p[0] - p[0]) * i) / 10, p[1] + ((to.p[1] - p[1]) * i) / 10])
+    if (way.some(([x, z]) => plots.some((q) => lies(q, x, z, r.half * 0.8)) || [...landmarks, ...small].some((q) => q.w && lies(q, x, z, 0.5)) || [...loose, ...shrines].some((q) => Math.hypot(q.x - x, q.z - z) < r.half + 1))) continue
+    // (a wall or a cliff between them)
+    if ([...retaining, ...rock].some((w) => w.pts.some((_, i) => i && way.some(([x, z]) => near({ pts: [w.pts[i - 1], w.pts[i]], y: [0, 0] }, x, z).d < r.half)))) continue
+    r.pts[last ? 'push' : 'unshift'](to.p.map((v) => +v.toFixed(2)))
+    r.y[last ? 'push' : 'unshift'](+to.y.toFixed(2))
+    r.joined = to.q.id
+    joined.push(r.id + ' to ' + to.q.id + ' ' + (to.d - to.q.half).toFixed(1) + ' m')
+  }
+  for (const r of whole) delete r.joined
+  console.log('street ends that go on to the next street:', joined.length, joined.join(', '))
+}
 // A fountain where streets meet: beside the footway of the street it belongs to, its basin towards it, where nothing else is.
 for (const q of await load('crossroads', [])) if (q.thing === 'fountain') {
   const near = (r, x, z) => { let best = null; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), p = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(x - p[0], z - p[1]); if (!best || d < best.d) best = { d, p } } return best }
