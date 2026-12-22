@@ -482,6 +482,8 @@ for (const o of objects) {
   if (k === 'fish') o.yaw = Math.PI / 4 // the jetty runs straight out over the river
   o.z = to ? to.z : city(core[k]?.[1] ?? o.z * scale)
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
+  // The speakers' platform fills its place in the bigger city, 16 m along the Forum (art.js draws it as wide as this).
+  if (k === 'rostra' && PLAN) { const q = PLAN.landmarks.find((q) => q.id === k); Object.assign(o, { w: q.w / o.size, d: q.d / o.size }) }
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
 }
 // The Aventine's stepped mound stood in for the hill. The bigger city has the hill itself (extent.js), so there the name
@@ -581,6 +583,7 @@ for (const lot of [
     d: 12,
     job: 'The pontiffs keep the public calendar here.',
     ...planned('regia'),
+    ...(PLAN && (({ w, d }) => ({ w, d }))(PLAN.landmarks.find((q) => q.id === 'regia'))), // (drawn to fill it: art.js)
   },
   {
     id: 'argent',

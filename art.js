@@ -780,6 +780,32 @@ function feature(g, o) {
       for (let x of [-2, 2]) flag(g, x, 5, 2.63, 1, 2.6)
       break
     case 'rostra':
+      if (w > 4) {
+        // The same platform as long as the real one: a shallow curve of tufa blocks to the Forum, two rows of rams, a rail along
+        // the front with a gap in the middle where the speaker stands, and broad steps behind.
+        const R = w * 0.95, half = Math.asin(w / 2 / R) * 0.97, back = -d / 2, n = Math.round((half * 2 * R) / 0.62), rim = (a, r) => [Math.sin(a) * r, Math.cos(a) * r - R + d / 2 - 0.12]
+        for (let i = 0; i <= n; i++) {
+          const a = (i / n) * 2 * half - half, [x, z] = rim(a, R - 0.3), long = ((2 * half * R) / n) * 1.03
+          box(x, 0.62, z, long, 1.24, 0.6, i % 2 ? 0xcfc3a4 : 0xc3b692, 0, a)
+          box(x, 0.1, z + 0.02, long, 0.2, 0.68, trim, 0, a)
+          box(x, 1.2, z + 0.02, long, 0.1, 0.7, ivory, 0, a)
+          if (Math.abs(a) > 0.07) {
+            const [u, v] = rim(a, R - 0.12)
+            box(u, 1.66, v, long, 0.045, 0.045, gold, 0, a) // the rail
+            cyl(u, 1.44, v, 0.028, 0.46, gold, 6)
+          }
+        }
+        const deep = rim(half, R)[1] - back - 0.75
+        box(0, 0.6, back + 0.75 + deep / 2, w - 0.7, 1.2, deep, 0xc3b692)
+        box(0, 1.2, (back + 0.75 + d / 2 - 0.5) / 2, w - 2.2, 0.09, d - 1.35, ivory)
+        for (let i = 0; i < 5; i++) box(0, 0.12 + i * 0.24, back + 0.12 + i * 0.15, w * 0.62, 0.24, 0.34, i % 2 ? trim : stone)
+        for (let i = 0; i < 12; i++) {
+          const a = ((i + 0.5) / 12 - 0.5) * 2 * half * 0.94, [x, z] = rim(a, R + 0.05), [e, f] = rim(a, R + 0.36)
+          box(x, 0.66, z, 0.2, 0.28, 0.4, 0x8d6a35, 0, a) // the ram's stock...
+          for (const y of [-0.1, 0, 0.1]) box(e, 0.66 + y, f, 0.26 - Math.abs(y), 0.05, 0.34, 0xb98a3f, 0, a) // ...and its three blades
+        }
+        break
+      }
       // B20: the speakers' platform. A curved front of tufa hung with six bronze ship's rams, a rail and steps behind.
       for (let i = -4; i <= 4; i++) {
         const a = i * 0.2,
@@ -3175,6 +3201,7 @@ function build(scene) {
     }
     if (o.yaw) g.rotation.y = o.yaw
     if (k === 'northvote') g.scale.set(1.5, 1, 2)
+    if (k === 'regia') g.scale.set(o.w / 16, Math.sqrt((o.w * o.d) / 192), o.d / 12)
     if (k === 'southporticus') g.scale.set(108 / 78, 1, 25 / 28)
     if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
     if (k === 'circus') g.scale.z = 3.42

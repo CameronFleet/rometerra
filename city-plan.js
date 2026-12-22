@@ -31,7 +31,15 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
   // Shrines: { id, x, z, yaw, w, d, put: [[piece, x, height above the shrine's ground, z, yaw, tints]], boxes: [[u, v, w, d, from, to]] }
   const h = hangings && columns(hangings.columns, hangings.count)
   const hung = Array.from({ length: hangings?.count || 0 }, (_, i) => ({ of: h.of[i], piece: hangings.pieces[h.piece[i]], side: h.side[i], v: h.v[i] / 100 }))
-  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved, edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...aprons(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+}
+// Buildings that keep an older drawing smaller than their plot: the plot is paved right up to their walls.
+const SMALL = ['curia', 'aemilia', 'regia', 'publica', 'rostra']
+function aprons(landmarks) {
+  return landmarks.filter((q) => SMALL.includes(q.id)).map(({ id, x, z, yaw, w, d }) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c], a = w / 2 + 1.5, b = d / 2 + 1.5
+    return { id: 'plot-' + id, poly: [at(-a, -b), at(a, -b), at(a, b), at(-a, b)] }
+  })
 }
 function data() {
   if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {
