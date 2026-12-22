@@ -159,6 +159,7 @@ export function buildHouses(scene, cut, picks, rooms) {
       m.position.set(h.x, h.height / 2 + (many ? lift : 0), h.z)
       m.rotation.y = h.yaw
       m.userData.shop = h.shop
+      m.userData.house = h
       // (Something tapped need not be drawn: it only has to know where it is.)
       if (many) m.updateMatrixWorld(), (m.matrixAutoUpdate = false)
       else scene.add(m)

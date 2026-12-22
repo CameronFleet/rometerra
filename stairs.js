@@ -85,6 +85,13 @@ export const nearStair = (x, z, more = 3) => stairs.some((o) => o.segs.some((q) 
   const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
   return Math.hypot(x - q.x - t * q.dx, z - q.z - t * q.dz) < o.half + more
 }))
+// The slope through a stair's treads at a place: { y, dx, dz, rise } (rise: metres up for each metre along dx, dz), or null.
+export function slopeAt(x, z) {
+  const on = stairs.length ? onStair(x, z) : null
+  if (!on) return null
+  const { dx, dz } = pointOn(on.o, on.s), a = Math.max(0, on.s - 0.4), b = Math.min(on.o.len, on.s + 0.4)
+  return { y: rampAt(on.o, on.s), dx, dz, rise: (rampAt(on.o, b) - rampAt(on.o, a)) / (b - a) }
+}
 // The height of the step at a place, or null.
 export function stepAt(x, z) {
   if (!stairs.length) return null
