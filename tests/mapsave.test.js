@@ -11,7 +11,7 @@ const { fresh, restore, replaceSave, saveKey } = await import('../game.js')
 const { saveFile, forward, sideOf, indoors } = await import('../mapsave.js')
 const world = await import('../world.js')
 const { regions } = await import('../regions.js')
-const { toLocal } = await import('../streetplan.js')
+const { toLocal, toWorld } = await import('../streetplan.js')
 const { MAP, LIVE } = await import('../extent.js')
 const { walkable, bounds } = world
 const root = new URL('..', import.meta.url).pathname
@@ -225,16 +225,29 @@ test('in a great building: every spot he can stand on keeps its place in the bui
         if (was.shopAt({ x, z }) || plots.some((o) => o.w * o.d < a.w * a.d && Math.max(...toLocal(o, x, z).map((d, i) => Math.abs(d) - [o.w, o.d][i] / 2)) <= 0.2) || Math.hypot(x + 150, z - 90) <= 8) continue
         const q = forward({ x, z }),
           [i, j] = toLocal(b, q.x, q.z),
-          [k, l] = [b.w / a.w, b.d / a.d] // (the plan may have it larger or smaller)
+          [k, l] = [b.w / a.w, b.d / a.d], // (the plan may have it larger or smaller)
+          [g, h] = b.heart || [0, 0] // (or say where its old middle is now: then metres count from there; ground that is wall now, from the plot's middle)
         assert.ok(walkable(q.x, q.z), a.kind)
         n.spots++
-        if (Math.min(Math.hypot(i - u * k, j - v * l), Math.hypot(i - u, j - v)) <= 2.5) n.same++
+        if (Math.min(b.heart ? Infinity : Math.hypot(i - u * k, j - v * l), Math.hypot(i - u - g, j - v - h), Math.hypot(i - u, j - v)) <= 2.5) n.same++
         else if (apart(q, end) < 12) n.arrival++
         else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
       }
   }
   assert.ok(count.colosseum.spots > 3300 && count.pantheon.spots > 800, JSON.stringify(count.colosseum))
   console.log('great buildings:', JSON.stringify({ colosseum: count.colosseum, pantheon: count.pantheon, all: Object.values(count).reduce((s, n) => [s[0] + n.spots, s[1] + n.same, s[2] + n.arrival], [0, 0, 0]) }))
+  // From the Pantheon's round hall to its round hall, and back to the same spot.
+  const { back } = await import('../mapsave.js')
+  const [hall, rotunda] = [was, { landmarkLots: now }].map((m) => m.landmarkLots.find((o) => o.kind === 'pantheon'))
+  if (rotunda.heart)
+    for (let u = -8; u <= 8; u += 2)
+      for (let v = -10; v <= 6; v += 2) {
+        const [x, z] = toWorld(hall, u, v).map(Math.round)
+        if (Math.hypot(u, v + 2) > 8.5 || !was.walkable(x, z)) continue
+        const q = forward({ x, z }), [i, j] = toLocal(rotunda, q.x, q.z)
+        assert.ok(Math.hypot(i, j + 9) <= 15, JSON.stringify([x, z, q]))
+        assert.ok(apart(back(q), { x, z }) <= 3, JSON.stringify([x, z, q, back(q)]))
+      }
   // A whole save on the arena floor, with purses lying about: opened, written, opened again.
   const arena = was.landmarkLots.find((o) => o.kind === 'colosseum'),
     twin = now.find((o) => o.kind === 'colosseum')
