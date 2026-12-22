@@ -663,7 +663,7 @@ for (const o of objects) {
   o.depth = d
   footprints.push([x, z, w, d])
   if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
-  if (k === 'theatre' && great.theatre) {
+  if ((k === 'theatre' || k === 'circus') && great[k]) {
     // (great.js has its walls)
   } else if (k === 'theatre') {
     block(x + 12, z, 6, 42)
@@ -1274,7 +1274,7 @@ if (PLAN) {
     if (left) for (let u = Math.ceil(x - 1.6); u <= x + 0.1; u++) for (let v = Math.ceil(z - 0.8); v <= z + 0.8; v++) shut(u, v)
   }
   // What is left of such edges in the streets themselves: rocks stand along them (hill-kit.js).
-  for (const [x, z] of PLAN.edges) cells[key(x, z)] = 0
+  for (const [x, z] of PLAN.edges) if (!floored(x, z)) cells[key(x, z)] = 0
   // Row by row: where the row crosses the outline and its holes, and what lies between two crossings is planted.
   for (const { poly, holes = [] } of PLAN.planting) {
     const zs = poly.map((p) => p[1])
