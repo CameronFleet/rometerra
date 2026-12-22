@@ -565,13 +565,15 @@ export function createView(canvas, state) {
   })
   // The part of the screen the speech panel leaves free, in pixels: above it, or beside it.
   function freeScreen() {
-    const W = innerWidth,
+    // (On a computer the docked side panel takes the right: main.js shifts the picture by half its width.)
+    const W = innerWidth - (camera.view?.enabled ? 2 * camera.view.offsetX : 0),
       H = innerHeight,
       b = panelEl.getBoundingClientRect()
     if (!b.width || !b.height) return { x: 0, y: H * 0.1, w: W, h: H * 0.5 }
     // Heads stay clear of the bars along the top of the screen when there is room.
     const hud = (bottom) => Math.min(W < H ? H * 0.25 : H * 0.12, bottom * 0.42)
-    if (b.top > H * 0.4 || b.width > W * 0.7) return { x: 0, y: hud(b.top), w: W, h: b.top - hud(b.top) - 6 }
+    const above = b.top - hud(b.top) - 6
+    if (b.top > H * 0.4 || b.width > W * 0.7 || (above > 120 && above * W > Math.max(b.left, W - b.right) * (H - hud(H)))) return { x: 0, y: hud(b.top), w: W, h: b.top - hud(b.top) - 6 }
     return b.left >= W - b.right ? { x: 0, y: hud(H), w: b.left, h: H - hud(H) } : { x: b.right, y: hud(H), w: W - b.right, h: H - hud(H) }
   }
   const talkAim = new T.Vector3(),
@@ -857,7 +859,7 @@ export function createView(canvas, state) {
       rig.resolve(p, eye, ease)
       // A tall panel in the middle of a phone on its side leaves only a strip beside it: the speaker goes there.
       strip = talkShot && veilEl && !veilEl.hidden ? freeScreen() : null
-      if (strip?.w === innerWidth) strip = null
+      if (strip && !strip.x && strip.w > panelEl.getBoundingClientRect().right) strip = null // room above it
       const share = strip ? 0.7 : 0.5
       if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)

@@ -137,6 +137,8 @@ const look = (page, at, fallback) =>
       r.speaker = S.map((v) => +v.toFixed(3))
       if (S[2] <= -1 || S[2] >= 1 || S[0] < 8 || S[0] > innerWidth - 8 || S[1] < 8 || S[1] > innerHeight - 8) r.bad.push('speaker off screen (' + S.map((v) => v.toFixed(2)) + ')')
       else if (S[0] > panel.left && S[0] < panel.right && S[1] > panel.top && S[1] < panel.bottom) r.bad.push('speaker under the panel (y ' + Math.round(S[1]) + ', panel ' + Math.round(panel.top) + ')')
+      const dock = document.querySelector('#dock')?.getBoundingClientRect()
+      if (dock?.width && S[0] > dock.left && S[1] > dock.top) r.bad.push('speaker under the side panel')
       const dist = (q, y) => Math.hypot(l.x - q.x, l.y - elevation(q.x, q.z) - y, l.z - q.z)
       const tall = Math.abs(F[1] - L[1]) // Lucius's height on screen: his body is about a third as wide
       if (dist(spot, 1.8) > dist(p, 1.95) && Math.abs(S[0] - L[0]) < tall * 0.16 && S[1] > L[1] - tall * 0.14) r.bad.push('speaker hidden behind Lucius')
