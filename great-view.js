@@ -308,7 +308,7 @@ const apart = (o, x, y, z) => {
 // there are; only their rooms are kept to the two nearest. ?outside=110 for another distance (tests/crowd-cost.js).
 const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('outside') || 0, SLOWLY = 1.2
 const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
-const from = (o, k) => (o.inners.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
+const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
   if (!all.length) return

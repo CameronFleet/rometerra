@@ -302,6 +302,7 @@ const define = {
     low: 3,
     outer: 'shell',
     inner: ['hall', 'ends', 'library-greek', 'library-latin'],
+    fine: ['column'], // (its carving breaks up into dots from far off: changes at its own distance)
     draw: { shell: 110, porches: 110, court: 110, column: 90, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
     sooner: 50,
     // About the nave; a queue before the judge, clerks at the tables by the back wall, readers in both libraries.
