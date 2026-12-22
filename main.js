@@ -28,7 +28,7 @@ import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
-import { packSave, regionOf, regions } from './regions.js' // M3: Ostia
+import { packSave, regionOf, regionNearest, regions, artOf, EDGE } from './regions.js' // M3: Ostia
 import { createView } from './view.js'
 import { sites, route, distance, district, nearest, nodes, residents } from './world.js'
 import {
@@ -209,12 +209,14 @@ const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
 // open panel holds them back.
 const notices = noticeQueue({ blocked: () => !veil.hidden || $('#questCard')?.hidden === false })
 const streetCard = viaCard(notices)
+// M3: { id, x, z }, his place in a region that would not load. He waits at its quay; it is forgotten when he walks on.
+let stranded = null
 function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
     Object.assign(s, nearest(p))
     if (unread) throw Error('An unreadable save is still in place')
-    localStorage.setItem(saveKey, JSON.stringify(savable(packSave(s))))
+    localStorage.setItem(saveKey, JSON.stringify(savable(packSave(s, stranded))))
     storage = true
   } catch {
     storage = false
@@ -1571,7 +1573,7 @@ function menu(name, auto = false) {
       oddJobs(),
       '<article><strong>Tutorial · First Day in Rome</strong><div>' +
         btn(lessonFor(s) ? 'Leave tutorial' : 'Replay tutorial', 'tutorial') +
-        btn('Replay flyovers', 'movies') +
+        (view.region ? '' : btn('Replay flyovers', 'movies')) +
         '</div></article>',
     )
     let html =
@@ -1944,6 +1946,7 @@ function stop() {
   $('#progress').style.display = 'none'
 }
 function travel(dest, key = null) {
+  if (crossing) return // M3
   close()
   stop()
   // A click or E hands control to the route until the keys are pressed again.
@@ -1988,19 +1991,38 @@ async function cross(to, at) {
     await view.enter(def, def?.arrival.yaw)
     Object.assign(p, nearest(at || def?.arrival || from.city))
     delete p.lift
+    stranded = null
   } catch (e) {
     console.warn(e)
     ok = false
     // Still where he was, unless the save was already in the region that will not load: then the city quay.
-    if (!view.region && regionOf(p)) Object.assign(p, nearest(regionOf(p).city))
+    const there = regionOf(p)
+    if (!view.region && there) {
+      stranded = { id: there.id, ...nearest(p) }
+      Object.assign(p, there.city)
+    }
   }
+  // Whatever was pressed or planned meanwhile belongs to the place he left.
+  stop()
+  held.clear()
+  stickEnd()
   if (playing) save()
   last = performance.now()
   crossing = false
   await painted()
   crossCard.hidden = true
-  if (!ok) notify('No barge is running · Try again when you have a connection')
+  if (stranded) playing && outOfReach()
+  else if (!ok) notify('No barge is running · Try again when you have a connection')
   return ok
+}
+function outOfReach() {
+  const { name } = regions[stranded.id]
+  display(
+    'ferry',
+    name + ' is out of reach',
+    '<p>' + name + ' did not load, so you are at the Salt quay in Rome. Your place there is kept until you walk on. Check your connection, then try again.</p>' +
+      actions(btn('Try again', 'ferry', true) + btn('Stay in Rome', 'close')),
+  )
 }
 function startWork(n, key) {
   close()
@@ -2097,7 +2119,7 @@ async function loadFile(file) {
 function backup() {
   save()
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(savable(packSave(s)))], { type: 'application/json' }))
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(savable(packSave(s, stranded)))], { type: 'application/json' }))
   link.download = 'via-sacra-' + s.watch.index + '.json'
   document.body.append(link)
   link.click()
@@ -2156,7 +2178,9 @@ const tools = laboratory(s, {
   },
 })
 function act(value) {
+  if (crossing) return // M3
   const [a, k, extra] = value.split(' ')
+  if (a === 'ferry') return void (stranded && cross(stranded.id, { x: stranded.x, z: stranded.z }))
   if (a === 'cross' && /[?&]dev=1/.test(location.search)) return void cross(k) // M3 spike: until the barge runs
   if (a === 'firepit') return travel({ ...arena, z: arena.z + 4 })
   if (a === 'tutorial') {
@@ -2175,6 +2199,7 @@ function act(value) {
     }
     return
   }
+  if ((a === 'movies' || a === 'movie') && view.region) return // M3: they fly over Rome
   if (a === 'movies')
     return display('movies', 'Replay flyovers', flights.map((f, i) => btn(f.name, 'movie ' + i)).join(''))
   if (a === 'movie') {
@@ -2687,7 +2712,7 @@ document.addEventListener('click', (e) => {
     close()
   }
 
-  if (!b) return
+  if (!b || crossing) return
   if (b.id === 'advance' && (path.length || work)) {
     stop()
     save()
@@ -2938,7 +2963,7 @@ addEventListener('keydown', (e) => {
       return b.click()
     }
   }
-  if (!playing || typing(e.target)) return
+  if (!playing || crossing || typing(e.target)) return
   if (legion.active()) return // Round 13 legion hook: the drill has its own keys
   if (e.metaKey || e.ctrlKey || e.altKey) return
   // Flyovers handle their own Escape (skip).
@@ -3214,6 +3239,12 @@ function questQuiet() {
 function loop(t) {
   if (crossing) return requestAnimationFrame(loop) // M3: between two places
   // M3: something put him in the other world (a lost fight, a quest jump, the testing tools): bring its scene too.
+  // A step past the edge of a region's ground is a mistake, not a way home.
+  if (view.region && !regionOf(p) && p.x > EDGE) {
+    stop()
+    Object.assign(p, regionNearest(view.region, p))
+  }
+  if (stranded && distance(p, regions[stranded.id].city) > 0.5) stranded = null
   const world = regionOf(p)
   if (world !== view.region) {
     cross(world?.id || 'rome', { x: p.x, z: p.z })
@@ -3494,6 +3525,9 @@ $('#begin').onclick = () => {
   save()
   if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
   mp.start()
+  if (stranded) outOfReach()
+  // M3: fetch the regions' art now, so a tab left open while a new build goes out never mixes the two.
+  setTimeout(() => Object.values(regions).forEach((r) => artOf(r).catch(() => {})), 3000)
 }
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {
