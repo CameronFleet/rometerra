@@ -25,7 +25,10 @@ const files = {
   ...Object.fromEntries(['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((k) => ['nerva-' + k, (q) => import('./great-nerva-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((k) => ['caesarforum-' + k, (q) => import('./great-caesarforum-' + k + '.js' + q)])),
   ...Object.fromEntries(['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((k) => ['peace-' + k, (q) => import('./great-peace-' + k + '.js' + q)])),
+  ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
@@ -232,8 +235,9 @@ function sign(q, name, s) {
     c.fillStyle = s.ink || '#8f2018'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = `600 ${el.height * 0.72}px Cinzel, Georgia, serif`
-    c.fillText(s.text, 512, el.height * 0.54, 990)
+    const lines = s.text.split('\n'), step = el.height / lines.length
+    c.font = `600 ${step * 0.72}px Cinzel, Georgia, serif`
+    lines.forEach((t, i) => c.fillText(t, 512, step * (i + 0.54), 980))
     map.needsUpdate = true
   }
   write()

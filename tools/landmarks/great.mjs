@@ -19,6 +19,9 @@ const wanted = {
   nerva: { far: ['colonnade', 'temple', 'ends', 'wall-peace'], near: ['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'] },
   caesarforum: { model: 'caesar', far: ['temple', 'court', 'side', 'wall-trajan'], near: ['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'] },
   peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
+  forumtrajan: { model: 'trajan', far: ['square', 'walks', 'front', 'edge'], near: ['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'] },
+  'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
+  'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
 }
 const PART = 14000 // triangles

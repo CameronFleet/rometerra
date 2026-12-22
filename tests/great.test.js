@@ -97,6 +97,11 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['forumtrajan', 6.78, -174.72, 0.79],
+  ['forumtrajan', -33.87, -169.99, -0.79],
+  ['forumtrajan', 1.47, -299.06, 2.36],
+  ['forumtrajan', -80.74, -216.85, -0.79],
+  ['forumtrajan', -41.1, -259.42, -2.36],
   ['colosseum', 329.7, 177.1, -0.28],
   ['pantheon', -425, -455, 3.14],
   ['forumaugustus', 12.9, -123.39, -0.79],
@@ -158,6 +163,6 @@ test('an arch is solid beside the road and open on it', () => {
     assert.ok(q.length && q.length < 34, o.id + ': the way through')
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
     for (const [u, v, w, d, from] of o.boxes) if (from < 1 && w > 2 && d > 2) { const c = without(o, u, v); assert.ok(!walkable(Math.round(c.x), Math.round(c.z)), o.id + ': a pier he can walk into') }
-    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base) < 0.1, o.id + ': its road at the right height')
+    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base - o.height(0, 0)) < 0.1, o.id + ': its road, or its own floor up the steps, at the right height')
   }
 })
