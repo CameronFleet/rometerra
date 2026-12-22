@@ -30,6 +30,12 @@
 | `out`, `in`, `pier` | same heights | corners, ends and bends |
 | `drain`, `niche`, `vine` | 5 long | `niche` and `vine` from 2.6 up |
 | `parapet`, `ledge` | 5, 10, 20 | 0.95 high; paved walk 1.6 deep |
+| `ramp8`, `ramp12` (and half length, `s`) | 4.6 clear, 1.3 up in 16.25 or 10.83 | basalt, ruts, kerbs. `cartWay`: 5 m level |
+| `cartCorner`, `cartTurn` | 6.6 square; 10 x 7.5, clear | level: a bend of 90 degrees, a turn of 180 |
+| `shrine`, `fountain`, `stall` | 1.85, 2.4, 3.2 wide | back at -z, stands against a wall |
+| `cliffA`, `B`, `C`, `End` | 6 wide, 9.75 high | join in any order; `B` has a store cut into it, `End` falls to the ground |
 
 - **G** The low side walls with sloping copings, posts and caps, the planted wall tops, the hollows worn in the treads, the gods in the niche, the vines, all colours. Stair treads are drawn as pale tufa or travertine.
-- Not of 50 BC: nothing drawn here is known to be later, and no brick-faced concrete is used.
+- **L** `shrine`: gods of the crossroads had shrines in each neighbourhood (see `vicus.md`, where the page on the Compitalia is cited). Guardian gods and snakes painted together are known from later Pompeii, so that part is borrowed.
+- **G** `stall`: garlands, incense and small clay gods for people on their way up to a temple. The store cut into the cliff. The lion's-head spout: a common Greek and Roman form, but not looked up for a street basin.
+- Later than 50 BC: the painted gods and snakes, as far as the evidence goes. No brick-faced concrete is used.
