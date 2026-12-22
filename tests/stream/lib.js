@@ -24,6 +24,11 @@ const meter = () => {
       f(t)
       const b = performance.now()
       if (last) window.__f.iv.push(a - last), window.__f.js.push(b - a), window.__f.up.push(sent)
+      // Each long frame: when, where, whether the time went in the game's own frame or outside it, and what was new.
+      const made = window.__made, st = window.__stream?.stats
+      if (last && Math.max(a - last, b - a) > 50) (window.__long ??= []).push({ t: Math.round(a), gap: Math.round(a - last), js: Math.round(b - a), before: Math.round(window.__was || 0), upKB: Math.round(sent / 1024), x: Math.round(window.__t?.p.x), z: Math.round(window.__t?.p.z), programs: made.programs, buffers: made.buffers, stream: st && +st.frameMs.toFixed(1) })
+      window.__was = b - a
+      window.__made = { programs: 0, buffers: 0 }
       last = a
     })
   }
@@ -37,6 +42,8 @@ const meter = () => {
   g.bufferData = function (...a) { note(size(a[1]), 'bufferData'); return bd.apply(this, a) }
   g.bufferSubData = function (...a) { note(size(a[2], a[3], a[4]), 'bufferSubData'); return bs.apply(this, a) }
   g.texSubImage2D = function (...a) { note(size(a.at(-1)?.byteLength ? a.at(-1) : null), 'texSubImage2D'); return ts.apply(this, a) }
+  window.__made = { programs: 0, buffers: 0 }
+  for (const [n, k] of [['linkProgram', 'programs'], ['createBuffer', 'buffers']]) { const o = g[n]; g[n] = function (...a) { window.__made[k]++; return o.apply(this, a) } }
   window.__draws = { calls: 0, tris: 0 }
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
     const o = g[n]

@@ -1,4 +1,4 @@
-// Streaming spike: ?stream=1 (docs/STREAM-SPIKE.md). What the open ground holds, written down instead of drawn: a few
+// Streaming spike: ?stream=1. What the open ground holds, written down instead of drawn: a few
 // numbers a piece, sorted into squares, which stream-make.js turns into geometry when Lucius comes near.
 const asked = new URLSearchParams(globalThis.location?.search || '')
 export const streaming = asked.get('stream') === '1'

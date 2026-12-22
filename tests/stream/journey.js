@@ -65,6 +65,7 @@ if (JOB === 'sprint') {
       requestAnimationFrame(step)
     }), [leg % 2 === 1, +PACE])
     out.legs.push(await take())
+    await page.requestGC(); await wait(1200); await page.requestGC(); await wait(800)
     out.mem.push(g.mem())
     out.gpu = (out.gpu || []).concat((await g.read()).gl.bufferMB)
   }
@@ -87,6 +88,7 @@ if (JOB === 'sprint') {
   }
 }
 out.total = summary(all)
+out.long = await page.evaluate(() => window.__long || [])
 const miss = await page.evaluate(() => __miss)
 if (miss.length) out.missing = { min: Math.min(...miss), p1: pct(miss, 0.01), p5: pct(miss, 0.05), med: pct(miss, 0.5) }
 await page.requestGC(); await wait(2500); await page.requestGC(); await wait(2500)
@@ -95,5 +97,5 @@ out.end = await g.read()
 out.kinds.push(kinds())
 out.errors = g.errors
 appendFileSync(OUT, JSON.stringify(out) + '\n')
-console.log(JOB, stream ? 'ON' : 'OFF', EXTRA, 'load', out.loaded, 'length', out.length, '\n total', JSON.stringify(out.total), '\n mem', out.mem.map((m) => m.page + '+' + m.gpu).join(' '), '\n gpu buffers', out.start.gl.bufferMB, out.gpu?.join(' '), 'arrays', out.start.arrays, out.end.arrays, '\n missing', JSON.stringify(out.missing), 'full', out.legs.map((l) => l.full).filter(Boolean).join(' '), '\n stream', JSON.stringify(out.end.stream), '\n kinds', JSON.stringify(out.kinds), 'ERR', g.errors.slice(0, 3))
+console.log(JOB, stream ? 'ON' : 'OFF', EXTRA, 'load', out.loaded, 'length', out.length, '\n total', JSON.stringify(out.total), '\n mem', out.mem.map((m) => m.page + '+' + m.gpu).join(' '), '\n gpu buffers', out.start.gl.bufferMB, out.gpu?.join(' '), 'arrays', out.start.arrays, out.end.arrays, '\n missing', JSON.stringify(out.missing), 'full', out.legs.map((l) => l.full).filter(Boolean).join(' '), '\n stream', JSON.stringify(out.end.stream), '\n long', JSON.stringify(out.long.slice(0, 24)), '\n kinds', JSON.stringify(out.kinds), 'ERR', g.errors.slice(0, 3))
 await g.close(); done()

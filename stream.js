@@ -1,4 +1,4 @@
-// Streaming spike (?stream=1): Rome's ground detail and big buildings by distance. docs/STREAM-SPIKE.md.
+// Streaming spike (?stream=1): Rome's ground detail and big buildings by distance.
 //  - Everything has a distant version that is always there; the full one dissolves in over it once it is on the GPU.
 //  - Open ground: squares made by a worker from a small plan, in pages of one size, in one set of GPU buffers that
 //    never grows. No copy stays in JavaScript: a lost context, or coming back to Rome, asks the worker again.
@@ -20,9 +20,9 @@ export const knobs = {
   cap: option('cap', 512) * KB, // bytes a frame
   grain: 128 * KB, // the most in one call
   change: 0.5, // seconds a dissolve takes
-  hallCorners: option('corners', 1200) * 1024, // the big buildings' pool: 20 bytes a corner, 4 an index entry
-  hallEntries: option('entries', 2000) * 1024,
-  halls: option('halls', 1), // 0: each building its own buffers, made and deleted (to compare)
+  hallNear: option('hallnear', 120), // the same for the big buildings, whose distant version is closer to the full one
+  hallAway: option('hallaway', 165),
+  shelf: option('shelf', 48) * KB * KB, // bytes of buffers for big buildings, at most
   pool: option('pool', 1), // 0: each square its own buffers, made and deleted (to compare)
   make: option('make', 'worker'), // 'main': on the page's own thread (to compare)
   lag: option('lag', 0),
@@ -148,29 +148,70 @@ function dotted(from) {
   return m
 }
 
-// Runs of blocks out of a fixed number of them: the first gap that is long enough.
-class Runs {
-  constructor(total, block) {
-    this.block = block
-    this.used = new Uint8Array(Math.floor(total / block))
-    this.count = this.peak = 0
+// WebKit draws WebGL with Metal, and a slice written into a buffer the GPU is still reading replaces the WHOLE buffer
+// (ANGLE, BufferMtl.mm setSubDataImpl). So nothing here is one big buffer: the ground's pages are in sets of CHUNK, and
+// a building's buffers are taken from a shelf of ordinary sizes, whichever has not been drawn for a few frames.
+const CHUNK = 8
+class Chunks {
+  constructor(gl, n, material) {
+    this.list = Array.from({ length: Math.ceil(n / CHUNK) }, () => {
+      const shares = { value: null }, m = new Pages(gl, CHUNK, material(shares))
+      shares.value = m.shares
+      m.name = 'stream-near'
+      m.shown = 0
+      return m
+    })
+    this.room = this.list.length * CHUNK
+    this.free = Array.from({ length: this.room }, (_, i) => this.room - 1 - i)
   }
-  take(n) {
-    const need = Math.ceil(n / this.block)
-    for (let i = 0, run = 0; i < this.used.length; i++) {
-      run = this.used[i] ? 0 : run + 1
-      if (run < need) continue
-      this.used.fill(1, i - need + 1, i + 1)
-      this.count += need
-      this.peak = Math.max(this.peak, this.count)
-      return (i - need + 1) * this.block
+  of(p) { return this.list[Math.floor(p / CHUNK)] }
+  put(p, made) { this.of(p).put(p % CHUNK, made) }
+  share(p, v) { this.of(p).share(p % CHUNK, v) }
+  setMatrixAt(p, m) { this.of(p).setMatrixAt(p % CHUNK, m) }
+  setVisibleAt(p, on) {
+    const m = this.of(p), was = m.getVisibleAt(p % CHUNK)
+    if (was !== on) (m.shown += on ? 1 : -1), (m.visible = m.shown > 0), m.setVisibleAt(p % CHUNK, on)
+  }
+  empty(p) { this.of(p)._geometryInfo[p % CHUNK].count = 0 }
+}
+class Shelf {
+  constructor(gl, most) {
+    Object.assign(this, { gl, most, total: 0, held: 0, peak: 0, made: 0, idle: [], frame: 0 })
+  }
+  static size(n) { let s = 4096; while (s < n) s *= 2; return s * 0.75 >= n ? s * 0.75 : s }
+  // Buffers for [[name, bytes]], all or none.
+  take(parts) {
+    const got = {}
+    for (const [k, n] of parts) {
+      const size = Shelf.size(n), kind = k === 'index' ? 1 : 0
+      const i = this.idle.findIndex((q) => q.size === size && q.kind === kind && this.frame - q.since > 4)
+      let q = i >= 0 ? this.idle.splice(i, 1)[0] : null
+      if (!q) {
+        while (this.total + size > this.most && this.idle.length) this.scrap(this.idle.shift())
+        if (this.total + size > this.most) return this.give(got), null
+        const b = kind ? indexBuffer(this.gl) : this.gl.createBuffer()
+        this.gl.bindBuffer(COPY, b)
+        this.gl.bufferData(COPY, size, 0x88e4)
+        q = { b, size, kind }
+        this.total += size
+        this.made++
+      }
+      this.held += q.size
+      this.peak = Math.max(this.peak, this.held)
+      got[k] = q
     }
-    return -1
+    return got
   }
-  give(at, n) {
-    const need = Math.ceil(n / this.block), i = at / this.block
-    this.used.fill(0, i, i + need)
-    this.count -= need
+  give(got) {
+    for (const q of Object.values(got)) (this.held -= q.size), (q.since = this.frame), this.idle.push(q)
+  }
+  scrap(q) {
+    this.gl.deleteBuffer(q.b)
+    this.total -= q.size
+  }
+  clear() {
+    for (const q of this.idle) this.scrap(q)
+    this.idle = []
   }
 }
 export function createStream({ root, renderer, camera, scene, watch, material, cut }) {
@@ -182,8 +223,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   const queue = [] // { item, run() -> bytes, or 0 when it is finished }
   let near = null, far = null, asked = 0, ready, live = true, gone = false, stage = 'plan'
   const done = new Promise((r) => (ready = r))
-  const nearShares = { value: null }, farShares = { value: null }
-  const nearMat = pageMaterial(canopy, material, nearShares), farMat = pageMaterial(canopy, material, farShares)
+  const farShares = { value: null }
+  const farMat = pageMaterial(canopy, material, farShares)
 
   // ---- Who makes the ground
   let worker = null, local = null
@@ -273,7 +314,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   function drop(a) {
     a.turn++
     if (a.mesh) {
-      for (const p of a.pages) a.mesh.setVisibleAt(p, false), (a.mesh._geometryInfo[p].count = 0), knobs.pool && a.mesh.free.push(p)
+      for (const p of a.pages) a.mesh.setVisibleAt(p, false), knobs.pool && (a.mesh.empty(p), a.mesh.free.push(p))
       if (!knobs.pool) a.mesh.removeFromParent(), a.mesh.geometry.dispose(), a.mesh.material.dispose(), a.mesh.shares.dispose(), a.mesh.dispose()
     }
     Object.assign(a, { state: 'far', pages: [], mesh: null, made: null, mix: 0, nearOn: undefined })
@@ -306,21 +347,29 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     h.state = 'asked'
     fetching++
     const turn = h.turn
-    fetch(h.p.url).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() }).then((bytes) => {
+    fetch(h.p.url, { cache: option('cache', 'default') }).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() }).then((bytes) => {
       fetching--
       tick = 0
       if (h.turn !== turn || !live) return
       stats.fetched++
       const { c, e, wide, uv } = h.p, at = layout(c, e, wide, uv)
-      if (yard && !uv) return pooled(h, bytes, at, turn)
-      const b = (h.buffers = {})
       const parts = [['pos', 0, at.color], ['color', at.color, at.normal], ['normal', at.normal, at.uvs], ...(uv ? [['uv', at.uvs, at.index]] : []), ['index', at.index, at.end]]
+      h.held = shelf.take(parts.map(([k, from, to]) => [k, to - from]))
+      if (!h.held) {
+        // Full. The nearest must win: the farthest one held gives way, and this one asks again.
+        stats.denied++
+        h.state = 'far'
+        h.again = performance.now() + 700
+        const last = halls.reduce((m, q) => (q.state === 'in' && q.d > (m?.d ?? h.d + 15) ? q : m), null)
+        if (last) dropHall(last), (last.again = performance.now() + 3000)
+        return
+      }
+      const b = Object.fromEntries(Object.entries(h.held).map(([k, q]) => [k, q.b]))
       h.state = 'sending'
       for (const [k, from, to] of parts)
         for (let o = from; o < to; o += knobs.grain) queue.push({ run: () => {
           if (h.turn !== turn) return 0
-          if (o === from) (b[k] = k === 'index' ? indexBuffer(gl) : gl.createBuffer()), gl.bindBuffer(COPY, b[k]), gl.bufferData(COPY, to - from, 0x88e4)
-          else gl.bindBuffer(COPY, b[k])
+          gl.bindBuffer(COPY, b[k])
           const n = Math.min(knobs.grain, to - o)
           gl.bufferSubData(COPY, o - from, new Uint8Array(bytes, o, n))
           return n
@@ -340,57 +389,18 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       if (h.turn === turn) (h.state = 'far'), (h.again = performance.now() + 4000)
     })
   }
-  // The same into the buildings' pool: one stretch of corners, one of index entries, and a view of them that is kept.
-  function pooled(h, bytes, at, turn) {
-    const { c, e, wide } = h.p, from = yard.c.take(c), first = from < 0 ? -1 : yard.e.take(e)
-    if (first < 0) {
-      if (from >= 0) yard.c.give(from, c)
-      stats.denied++
-      h.state = 'far'
-      h.again = performance.now() + 1000
-      return
-    }
-    h.held = [from, first]
-    h.state = 'sending'
-    const few = wide ? new Uint32Array(bytes, at.index, e) : new Uint16Array(bytes, at.index, e)
-    const send = (buffer, to, data) => (gl.bindBuffer(COPY, buffer), gl.bufferSubData(COPY, to, data), data.byteLength)
-    for (const [k, start, end, step] of [['pos', 0, at.color, 12], ['color', at.color, at.normal, 4], ['normal', at.normal, at.uvs, 4]])
-      for (let o = start; o < end; o += knobs.grain) queue.push({ run: () => (h.turn !== turn ? 0 : send(yard.b[k], from * step + o - start, new Uint8Array(bytes, o, Math.min(knobs.grain, end - o)))) })
-    for (let o = 0; o < e; o += knobs.grain / 4) queue.push({ run: () => {
-      if (h.turn !== turn) return 0
-      const part = Uint32Array.from(few.subarray(o, o + knobs.grain / 4))
-      for (let i = 0; i < part.length; i++) part[i] += from
-      return send(yard.b.index, 4 * (first + o), part)
-    } })
-    queue.push({ run: () => {
-      if (h.turn !== turn) return 0
-      if (!h.near) (h.near = view(yard.b, knobs.hallCorners, knobs.hallEntries, { float: true })), settle(h.near, h.p)
-      h.near.setDrawRange(first, e)
-      h.state = 'in'
-      h.mix = 0
-      begin(h, h.near)
-      return 0
-    } })
-  }
   function letGo(h) {
-    if (h.held) yard.c.give(h.held[0], h.p.c), yard.e.give(h.held[1], h.p.e), (h.held = null)
-    else if (yard && !h.p.uv) {} // (nothing held; its view of the pool is kept)
-    else if (h.near) h.near.dispose(), (h.near = null)
-    else for (const b of Object.values(h.buffers || {})) gl.deleteBuffer(b)
-    h.buffers = null
-  }
-  let yard = null
-  function buildYard() {
-    if (!knobs.halls) return
-    const c = knobs.hallCorners, e = knobs.hallEntries, b = {}
-    for (const [k, size] of [['pos', 12 * c], ['color', 4 * c], ['normal', 4 * c], ['index', 4 * e]]) {
-      b[k] = k === 'index' ? indexBuffer(gl) : gl.createBuffer()
-      gl.bindBuffer(COPY, b[k])
-      gl.bufferData(COPY, size, 0x88e4)
+    if (h.near) {
+      // The buffers go back on the shelf, so three.js must not delete them with the mesh's geometry.
+      for (const k of Object.keys(h.near.attributes)) h.near.deleteAttribute(k)
+      h.near.index = null
+      h.near.dispose()
+      h.near = null
     }
-    yard = { b, c: new Runs(c, 1024), e: new Runs(e, 4096) }
+    if (h.held) shelf.give(h.held)
+    h.held = null
   }
-  buildYard()
+  let shelf = new Shelf(gl, knobs.shelf)
   // A building changes over: both versions are drawn for a moment, in opposite halves of the dots.
   function begin(h, g) {
     const old = h.mesh.geometry
@@ -430,10 +440,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   }
 
   function pool() {
-    near = new Pages(gl, knobs.pool ? knobs.pages : 1, nearMat)
-    near.name = 'stream-near'
-    nearShares.value = near.shares
-    root.add(near)
+    near = new Chunks(gl, knobs.pool ? knobs.pages : CHUNK, (shares) => pageMaterial(canopy, material, shares))
+    for (const m of near.list) root.add(m)
   }
   pool()
   // Everything the GPU held is gone (a lost context, or a trip out of Rome): start again from the plan and the files.
@@ -441,10 +449,10 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     stats.rebuilds++
     queue.length = 0
     for (const a of areas) (a.turn++), Object.assign(a, { state: 'far', pages: [], farPages: [], mesh: null, made: null, mix: 0, nearOn: undefined, farOn: undefined })
-    for (const h of halls) { h.buffers = null; dropHall(h, true); h.near = null }
-    if (yard) { for (const b of Object.values(yard.b)) gl.deleteBuffer(b); buildYard() }
-    near.removeFromParent()
-    near.geometry.dispose()
+    for (const h of halls) dropHall(h, true)
+    shelf.clear()
+    shelf = new Shelf(gl, knobs.shelf)
+    for (const m of near.list) m.removeFromParent(), m.geometry.dispose(), m.material.dispose()
     pool()
     live = true
     gone = false
@@ -491,8 +499,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     const next = []
     for (const h of halls) {
       h.d = away(h, gapBox)
-      if (h.d > knobs.away && ['in', 'asked', 'sending'].includes(h.state)) dropHall(h)
-      else if (h.d < knobs.near && h.state === 'far' && !(h.again > performance.now()) ) next.push(h)
+      if (h.d > knobs.hallAway && ['in', 'asked', 'sending'].includes(h.state)) dropHall(h)
+      else if (h.d < knobs.hallNear && h.state === 'far' && !(h.again > performance.now()) ) next.push(h)
     }
     next.sort((a, b) => a.d - b.d)
     for (const h of next) if (fetching < 4 && queue.length < 60) fetchHall(h)
@@ -501,6 +509,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     if (gone || !root.parent) return
     if (!live) rebuild()
     const start = performance.now()
+    shelf.frame++
     if (dt > 0 && last.x === last.x) {
       const vx = (p.x - last.x) / dt, vz = (p.z - last.z) / dt, jump = Math.hypot(vx, vz) > 60, ease = Math.min(1, dt * 4)
       last.vx = jump ? 0 : last.vx + (vx - last.vx) * ease
@@ -549,8 +558,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       ...stats, stage, queue: queue.length, areas: count(areas), halls: count(halls), low: !!knobs.low,
       pagesUsed: near.room - near.free.length, room: near.room,
       poolMB: +((near.room * PAGE) / 1048576).toFixed(1), farMB: +((far ? 16 * far.corners + 4 * far.entries : 0) / 1048576).toFixed(1),
-      yardMB: yard ? +((20 * knobs.hallCorners + 4 * knobs.hallEntries) / 1048576).toFixed(1) : 0, yardPeak: yard && [yard.c.peak + '/' + yard.c.used.length, yard.e.peak + '/' + yard.e.used.length],
-      hallMB: +(halls.reduce((n, h) => n + (h.held || h.near && !yard || h.near && h.p.uv ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
+      shelfMB: [shelf.held, shelf.peak, shelf.total].map((n) => +(n / 1048576).toFixed(1)), shelfMade: shelf.made,
+      hallMB: +(halls.reduce((n, h) => n + (h.held ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
       // Nearest thing still in its distant version, and how much is missing inside 60 m.
       missing: Math.round(Math.min(999, ...areas.filter((a) => a.state !== 'in').map((a) => a.d ?? 999), ...halls.filter((h) => h.state !== 'in').map((h) => h.d ?? 999))),
       bare60: areas.filter((a) => a.state !== 'in' && near0(a, 60)).length + halls.filter((h) => h.state !== 'in' && near0(h, 60)).length,
@@ -562,10 +571,11 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     plain.geometry.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(72), 3))
     plain.receiveShadow = true
     g.add(plain)
-    const parent = near.parent
-    g.add(near)
-    await renderer.compileAsync(g, camera, scene)
-    parent.add(near)
+    const one = near.list[0]
+    g.add(one)
+    const wait = renderer.compileAsync(g, camera, scene)
+    root.add(one)
+    await wait
     plain.geometry.dispose()
   }
   const api = (globalThis.__stream = { update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
