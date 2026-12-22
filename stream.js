@@ -497,7 +497,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       for (const q of l.squares) {
         const here = l.away(q, p)
         if (l.made.has(q.key)) {
-          if (here <= l.gone) continue
+          if (here <= Math.min(l.gone, l.load + 80)) continue // (sooner than laying.js: tests/stream/laid.js)
           l.drop(q.key)
           l.made.delete(q.key)
           laid.bytes -= laid.held.get(q) || 0
