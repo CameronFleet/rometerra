@@ -1,5 +1,7 @@
 // Memory (22 Dec 2026): what the city holds on a phone, and for how long.
 import * as T from 'three'
+import { benchMade } from './dense.js'
+import { free } from './memory.js'
 
 // ---- One geometry for shapes that came out exactly alike.
 // The same bay of wall, statue, porter's arm or market stall is built again wherever it stands: a fifth of the city's
@@ -73,7 +75,11 @@ export function shareShapes(root) {
         for (let i = 0; i < w.length; i++) if (w[i] !== v[i]) return false
         return true
       })
-      if (one) (holder.array = one), (saved += list.byteLength)
+      if (one) {
+        holder.array = one
+        saved += list.byteLength
+        if (benchMade(g)) free(list)
+      }
       else same.push(list)
     }
   }
@@ -89,7 +95,14 @@ export function shareShapes(root) {
         else {
           one = same.find((q) => alike(q, g)) || g
           if (one === g) same.push(g)
-          else for (const list of new Set(parts(g).map(([, a]) => arrayOf(a)))) saved += list.byteLength
+          else {
+            const used = new Set(parts(one).map(([, a]) => arrayOf(a)))
+            for (const list of new Set(parts(g).map(([, a]) => arrayOf(a)))) {
+              saved += list.byteLength
+              // At once, not when the browser next tidies up. Only the bench's own: 31 other twins are still held elsewhere.
+              if (benchMade(g) && !used.has(list)) free(list)
+            }
+          }
         }
         if (one === g) shareArrays(g)
       }

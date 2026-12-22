@@ -72,9 +72,13 @@ for (const k of keep) {
 const kept = (x, z, r) => (bins.get(bin(x, z)) || []).some(([a, b, q]) => Math.hypot(a - x, b - z) < q + r)
 const homeBins = new Map()
 for (const o of houses) put(homeBins, bin(o.x, o.z), o)
-function around(x, z) {
-  const out = []
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(homeBins.get(bin(x + i * CELL, z + j * CELL)) || []))
+function around(x, z, out = []) {
+  out.length = 0
+  for (let i = -1; i <= 1; i++)
+    for (let j = -1; j <= 1; j++) {
+      const list = homeBins.get(bin(x + i * CELL, z + j * CELL))
+      if (list) for (let n = 0; n < list.length; n++) out.push(list[n])
+    }
   return out
 }
 // Every cell under the piece and a full 1.5 m round it is open now, so whoever walks here can always pass.
@@ -146,7 +150,8 @@ for (const [a, b] of paths) {
 export const yards = []
 const STEP = 8
 const placed = new Map(),
-  none = []
+  none = [],
+  homes = [] // near the spot looked at
 for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
   for (let j = Math.ceil((-1060 * SCALE) / STEP); j <= (960 * SCALE) / STEP; j++) {
     const x = Math.round((i + (hash(i, j, 1) - 0.5) * 0.7) * STEP * 10) / 10,
@@ -156,7 +161,7 @@ for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
     if (!region || !town(x, z, region)) continue
     if (hash(i, j, 3) > 0.95) continue // (more than `thick` ever is, below)
     // Thick near the houses, thin where there are none.
-    const by = around(x, z)
+    const by = around(x, z, homes)
     let d = 99,
       home = null
     for (const o of by) {

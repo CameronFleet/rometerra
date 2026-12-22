@@ -6,6 +6,7 @@
 import * as T from './three-core.js'
 import { indexOf } from './dense.js'
 import { PLAN } from './city-plan.js'
+import { free, resized } from './memory.js'
 export const TOL = 0.03
 // Metres: the height map's own step; on the bigger city's steep hills, pieces down to that size are split too.
 const SHORT = PLAN ? 0.8 : 1.5
@@ -197,10 +198,10 @@ function drapeShared(mesh, ground, top, tol, level) {
     for (let j = 0; j < 3; j++) list[to + j] = out[t * 3 + j]
   }
   g.setIndex(indexOf(list, fresh))
+  free(list, index) // (the bench made these arrays for this mesh alone)
   names.forEach((name, a) => {
     const old = g.attributes[name],
-      next = new src[a].constructor(fresh * w[a])
-    next.set(src[a])
+      next = resized(src[a], fresh * w[a])
     next.set(extra[a], count * w[a])
     g.setAttribute(
       name,

@@ -12,6 +12,7 @@
 ## Lighter on the phone's memory
 
 - The city holds about a sixth less data from the start, and lets go of the graphics copies of districts he has left behind. Nothing looks different.
+- Loading asks for much less memory at its highest point: lists nobody needs again are not made, or let go at once.
 - If the phone takes the graphics away for a while, the city's shadows come back with the rest. (After that the browser's console may list a few hundred "object does not belong to this context" lines: harmless, they are old copies being let go.)
 - For testing on a phone: open the game with `?stats=1` for a small panel with frames per second, memory as far as we can count it, and whether the phone took the page away.
 
