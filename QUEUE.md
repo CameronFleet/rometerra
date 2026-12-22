@@ -5,7 +5,7 @@ Next, in order:
 2. Jupiter Optimus Maximus with its terrace (needs the Capitoline's shape)
 3. The imperial fora as one set with shared walls: Augustus first (sets the shared kit), then Nerva with Peace, Caesar, Trajan with Column, Ulpia and libraries (outer walls and temple sides settled in map-v1, inner layout in plan/v1/landmarks.json)
 4. Theatre and Portico of Pompey (streets through it to be bent first)
-5. Circus Maximus, Baths of Caracalla
+5. Circus Maximus, Baths of Caracalla (241 x 234; only 5.5 m from the precinct to the Via Ardeatina paving at the east corner near (538, 852), Via Appia 12 m, Via Latina 13.5 m)
 6. Domitian's palace, then the Palatine houses (4-6 walk-in, one is Cicero's with Tiro's study)
 7. Finished models that must grow: Tabularium to full size, others per plan/schedule.js
 8. Ostia, second pass, straight after the new Rome: plan first (now and proposed, density, sizes, what stood there about 49 BC, what is borrowed from later Ostia), then the missing variants (port tavern, chandler, ship shed, rope or sail loft, if there is evidence) and sizes (OSTIA.md). Its outline may move, x 2,124 to 3,276, growing mostly eastwards; own save conversion, so it never holds up Rome
