@@ -22,6 +22,8 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import lapis, { height as lapisFloor } from './tools/street/plan/lapisniger.js'
+import mensae, { height as mensaeFloor } from './tools/street/plan/mensae.js'
 import concord, { D as CC, height as concordFloor } from './tools/street/plan/concord.js'
 import vespasian, { D as VE, height as vespasianFloor } from './tools/street/plan/vespasian.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
@@ -516,6 +518,58 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The Black Stone on the Comitium, fenced: one walks round it.
+  lapisniger: {
+    name: 'Lapis Niger',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: -8, z: -63.2, yaw: -0.7854, w: 4.4, d: 3.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: lapis,
+    plot: [2.6, 2.1],
+    h: 1.4,
+    height: lapisFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.9],
+    arrive: [0, 5],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'stone',
+    inner: [],
+    doors: {},
+    draw: { stone: 60 },
+    sooner: 30,
+    people: [[-1.9, 3.1, 2.8, 'citizen'], [3.2, 0.6, -1.7, 'scribe']],
+  },
+  // Four money changers' tables before the Basilica Aemilia; people pass between them.
+  mensae: {
+    name: 'The bankers’ tables',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: 10.34, z: -29.77, yaw: -0.4887, w: 14, d: 2.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: mensae,
+    plot: [7.1, 1.5],
+    h: 2,
+    height: mensaeFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2],
+    arrive: [0, 4],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'tables',
+    inner: [],
+    doors: {},
+    draw: { tables: 60 },
+    sooner: 30,
+    people: [[-4.9, 1.9, -2.6, 'eques'], [2.9, 1.9, -2.5, 'citizen'], [0, -2, 1.5, 'vendor']],
   },
   // The Temple of Concord, below the Tabularium: its room lies crosswise behind a narrower porch, fourteen steps up between two blocks.
   concord: {
