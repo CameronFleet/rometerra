@@ -94,6 +94,7 @@ function ringLift(x, z, r = 0.8) {
   let h = 0
   if (landmarkAt(x, z)) return deck(x, z) + Math.min(0.2, Math.abs(deck(x, z + r) - deck(x, z - r)) / 2 + Math.abs(deck(x + r, z) - deck(x - r, z)) / 2) // on a flight of steps, clear of the next one
   for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+    if (PLAN && slopeAt(x + a, z + b)) continue // (beside the foot or the top of a stair: not up to its step)
     const v = streetLift(x + a, z + b)
     if (v) h = Math.max(h, v + 0.03)
     else if (roadwayAt(x + a * 1.6, z + b * 1.6)) h = Math.max(h, 0.07) // a country road's kerb and gravel edge
@@ -103,7 +104,7 @@ function ringLift(x, z, r = 0.8) {
 // Behind a great building (PLAN only).
 const GREAT_LENS = { pitch: 0.52, zoom: 27 }
 // Where high banks stand close on both sides the camera comes in between them: [x, z, metres round it].
-const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-138, -88, 7]] : [] // the Steps to the Asylum
+const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-137.2, -86.5, 4]] : [] // the Steps to the Asylum
 const NARROW_LENS = { pitch: 0.36, zoom: 11 }
 export function createView(canvas, state) {
   const phone = innerWidth < 720
@@ -522,10 +523,11 @@ export function createView(canvas, state) {
     const hit = picks
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
-        if ((!o.visible && !o.userData.landmark) || !o.parent.visible || o.material.opacity < 0.15) return []
-        const { x, z } = o.parent.userData.world ? o.position : o.parent.position
+        if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
+        // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
+        const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
-        const h = o.userData.landmark?.base === undefined ? elevation(x, z) : 0
+        const h = o.parent && o.userData.landmark?.base === undefined ? elevation(x, z) : 0
         ray.ray.origin.y -= h
         const hits = ray.intersectObject(o, false)
         const plane = o.material.clippingPlanes?.[0]
@@ -538,7 +540,7 @@ export function createView(canvas, state) {
         return hits
       })
       .sort((a, b) => a.distance - b.distance)
-      .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
+      .find((h) => h.object.parent?.visible !== false && !(state.bath.inside && h.object.name === 'baths'))
     if (hall && !hit) return paving(x, y, feetAt)
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
@@ -1097,7 +1099,8 @@ export function createView(canvas, state) {
       }
       // The bigger city's hills are steeper: there the ground may not hide his feet either.
       if (PLAN) {
-        const feet = origin.y - 1.3, way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
+        // (On a stair a little below them: its own walls stand close.)
+        const feet = origin.y - 1.3 - Math.min(1.5, Math.max(0, origin.y - 1.55 - elevation(p.x, p.z) - deck(p.x, p.z))), way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
         for (let d = 0.6; d < way; d += 0.6) {
           const f = d / way
           lift = Math.max(lift, (groundTop(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
