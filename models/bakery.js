@@ -508,7 +508,7 @@ function row(b) {
   const bh = [door(0.25, 1.1, 0.1, 2.3), win(2.5, 1.9, 0.7, 0.9, 'lattice', GREEN)]
   oldFace(b, F.b, 0, eave, P.plaster, [...bh, ...t.b], { foot: 0.78 })
   for (const k of 'lr') { oldFace(b, F[k], 0, eave, P.plaster, [], { foot: 0.8, step: 3.2 }); const s = k === 'l' ? 1 : -1, X = (-s * w) / 2; b.flag(1, () => { const p = [[X, H, FZ + 0.4], [X, H, FZ], [X, eave, FZ], [X, eave, FZ + 0.4]]; s < 0 ? b.quad(...p, P.plaster) : b.quad(p[1], p[0], p[3], p[2], P.plaster) }); patch(b, F[k][0], s * 0.7, 2.3, 2.2, 1.7, 'mend'); patch(b, F[k][0], -s * 1.3, 5.2, 1.8, 1.2, 'mend'); patch(b, F[k][0], -s * 0.6, 1.2, s * 0.6, 2.9, 'crack') }
-  pitched(b, 0, z + 0.2, w, d + 0.4, eave, { out: 0.4, end: 0, vent: false, pitch: 0.9, row: 1.25 })
+  pitched(b, 0, z + 0.2, w, d + 0.4, eave, { out: 0.4, end: 0, boards: [], vent: false, pitch: 0.9, row: 1.25 })
   patch(b, F.b[0], 0.5, 3.6, 1.4, 0.8)
   // the back yard: the dome, its chimney up past the eaves, the woodpile
   ground(b, -4.4, 4.4, -5.9, B)

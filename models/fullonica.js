@@ -456,7 +456,7 @@ function row(b) {
   if (b.level) for (const s of both) { const k = s < 0 ? F.l : F.r; patch(b, k[0], s * 0.8, 2.2, 2.0, 1.5, 'mend'); patch(b, k[0], s * 1.9, 5.3, 1.3, 1.0, 'mend') }
   rack(b, [-4.05, 6.15, 2.35], [4.05, 6.15, 2.35], [[0.14, 1.7, 1.5, WHITE, 'hem'], [0.33, 1.1, 1.3, CRIMSON], [0.63, 1.8, 1.65, WHITE, 'toga'], [0.88, 1.5, 1.45, SEA]], H)
   rack(b, [-4.05, 5.75, 3.55], [4.05, 5.75, 3.55], [[0.17, 2.0, 1.25, SAFFRON], [0.47, 1.2, 1.15, WHITE, 'clavi'], [0.79, 2.0, 1.25, null, 'hem']], H)
-  pitched(b, 0, (zu + B) / 2, w, zu - B, eave, { rise: 0.42, out: 0.4, end: 0, vent: false, pitch: 0.95, row: 1.0 })
+  pitched(b, 0, (zu + B) / 2, w, zu - B, eave, { rise: 0.42, out: 0.4, end: 0, boards: [], vent: false, pitch: 0.95, row: 1.0 })
   const bh = [door(-0.7, 1.1, 0.1, 2.3), win(-3.0, 1.9, 0.7, 0.9, 'lattice', RAW), win(2.4, 1.9, 0.7, 0.9, 'half', hue), win(-2.6, 4.6, 0.7, 1, 'open', RAW), win(0.3, 4.6, 0.7, 1, 'shut', RAW), win(3.0, 4.6, 0.7, 1, 'open', RAW)]
   oldFace(b, F.b, 0, eave, P.plaster, bh, { foot: 0.78 }); if (b.level) dado(b, F.b, 0, 1.0, wine, bh, C.gold); patch(b, F.b[0], 0.9, 3.5, 1.5, 0.8)
   // the back yard
