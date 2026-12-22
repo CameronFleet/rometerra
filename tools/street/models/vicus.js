@@ -1,5 +1,5 @@
 // The vicus: the joined houses that fill the streets between the shops, with corners, row ends, bases for the slopes, a gate and an arch. Sources and guesses: sources/vicus.md
-import { P, C, dim, pi, lamp, faces, door, slit, slope, wallLamp, ridge, amphora, bar, casement, oldFace, dado, patch, timbered, gallery, washing, washPole, archway, spandrel, fleck } from '../kit/parts.js'
+import { P, C, dim, pi, lamp, faces, door, slit, slope, wallLamp, ridge, amphora, bar, casement, oldFace, dado, patch, worn, timbered, gallery, washing, washPole, archway, spandrel, fleck } from '../kit/parts.js'
 const both = [-1, 1]
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const RAW = 0xb07c4c, TUFA = P.tufa, TUFA2 = 0xa3875f, TUFA3 = 0xc4a67c, EARTH = 0xc79c6c, TILE = 0xcf6a40, WINE = 0x8a3527, UMBER = 0x7d5338, SLATE = 0x5f6a5c
@@ -107,7 +107,7 @@ function shell(b, eave, o) {
     if (b.level) wall(b, F[k], 0, eave, [], { foot: 0.8 }); else b.flag(1, () => { const [m, l] = F[k]; b.quad(m(-l / 2, 0, 0), m(l / 2, 0, 0), m(l / 2, eave, 0), m(-l / 2, eave, 0), P.plaster, 0.86, 0.86, 1, 1) })
     gable(b, k === 'l' ? -X : X, k === 'l' ? -1 : 1, eave); closer(b, k === 'l' ? -1 : 1, eave)
     const s = k === 'l' ? 1 : -1
-    patch(b, F[k][0], s * 1.3, eave - 1.2, 1.9, 1.3, eave > 8 ? 'mud' : 'rubble'); patch(b, F[k][0], -s * 1.9, eave - 2.9, 1.7, 1.1, 'mend')
+    patch(b, F[k][0], -s * 1.9, eave - 2.9, 1.7, 1.1, 'mend')
   }
   const cx = (x1 - X) / 2, w = x1 + X, A = faces(cx, ZC, w, FZ - BZ)
   floors.forEach(([v0, v1, f, back], i) => { wall(b, A.f, v0, v1, f, { foot: i ? 1 : 0.72, dado: i ? 0 : o.dado, far: 1, line: o.line }); wall(b, A.b, v0, v1, back, { foot: i ? 1 : 0.78, raw: 1 }) })
@@ -122,7 +122,7 @@ function plain(b) {
     [Y1, Y2, [win(-4.9, 4.65), win(-2.2, 4.6, 'half', 0.8, 1.15, { pot: 1 }), win(0.6, 4.7, 'open'), win(2.9, 4.6, 'shut'), win(5, 4.85, 'bare', 0.5, 0.7)], [win(-3.2, 4.7, 'open', 0.7, 1), win(2.4, 4.75, 'shut', 0.7, 1)]]] })
   roof(b, -X, X, Y2); yard(b, -X, X, 2.3, X)
   hood(b, -3.3, 2.98, FZ, 2.3)
-  patch(b, F.f[0], 4, 1.85, 1.4, 0.9); patch(b, F.f[0], -1, 6.2, 1.2, 0.5, 'mend'); if (b.fine) patch(b, F.f[0], 1.7, 4.15, 0.3, 1.9, 'crack')
+  patch(b, F.f[0], -1, 6.2, 1.2, 0.5, 'mend'); if (b.fine) patch(b, F.f[0], 1.7, 4.15, 0.3, 1.9, 'crack')
   washPole(b, F.f[0], 0.6, 4.75, 1.05, null, 0.65, 0.9)
   bench(b, -5.15, 1.4); pot(b, -0.6, 0, FZ + 0.34, 0.95)
   wallLamp(b, -2.05, 2.35, FZ); lamp(b, 0.9, 2.5, FZ + 0.8, 1.6, 0, 0)
@@ -135,7 +135,7 @@ function plainb(b) {
     [Y1, Y2, [win(-4.4, 4.7, 'shut'), door(-1.6, 0.95, Y1 + 0.13, 2.05), win(0.5, 4.75, 'ajar', 0.75, 1), win(2.8, 4.6, 'open', 0.95, 1.3, { pot: 1 }), win(5.1, 4.7, 'half', 0.75, 1.1)], [win(-2.6, 4.7, 'open', 0.7, 1), win(0.6, 4.75, 'open', 0.7, 1)]]] })
   roof(b, -X, X, Y2); yard(b, -X, X, -X, -2.3, { gate: 2.4 })
   gallery(b, -1.6, Y1 + 0.1, FZ, 2.8, { reach: 0.85, rail: 'boards', bays: 2 })
-  patch(b, F.f[0], 2.7, 2.7, 1.5, 0.9); patch(b, F.f[0], 5.2, 3.3, 1.1, 0.7, 'mend'); patch(b, F.f[0], 1.65, 5.9, 0.9, 0.5); if (b.fine) patch(b, F.f[0], -3.1, 4.3, 0.35, 1.7, 'crack')
+  worn(b, F.f[0], 2.7, 2.6, 1.4, 0.65); if (b.fine) patch(b, F.f[0], -3.1, 4.3, 0.35, 1.7, 'crack')
   if (b.fine) { washing(b, [0.9, 6.15, FZ + 0.3], [4.6, 6.15, FZ + 0.3], [[0.16, 0.7, 0.7, null], [0.82, 0.75, 0.8, P.linen, 1]], 0.08); for (const x of [0.9, 4.6]) b.box(x, 6.12, FZ + 0.17, 0.05, 0.05, 0.34, P.wood, 'flrt') }
   pot(b, 0.5, 0, FZ + 0.34, 1, 0x8c9950); if (b.level) { amphora(b, -5.6, 0, FZ + 0.3, 0.9); amphora(b, 1.05, 0, FZ + 0.3, 0.8, P.clayPale) }
   wallLamp(b, 0.15, 2.3, FZ); lamp(b, -4.5, 2.5, FZ + 0.8, 1.6, 0, 0)
@@ -159,7 +159,7 @@ function stair(b) {
     for (const u of [-1.9]) b.box(u, 0, z, 0.18, y(u), SW - 0.2, P.wood, 'fblr') // a post under the flight
     amphora(b, -0.2, 0, FZ + 0.4, 1); amphora(b, 0.35, 0, FZ + 0.45, 0.85, P.clayPale); if (b.fine) amphora(b, -0.75, 0, FZ + 0.35, 0.8, 0xa85a34)
   }
-  patch(b, F.f[0], 2.4, 3.35, 1.3, 0.6, 'mend'); patch(b, F.f[0], -3.4, 2.75, 1.5, 0.9); patch(b, F.f[0], 4.3, 6.25, 1.1, 0.45)
+  patch(b, F.f[0], 2.4, 3.35, 1.3, 0.6, 'mend')
   pot(b, 5.3, 0, FZ + 0.4, 1, 0x8c9950); wallLamp(b, 2.35, 2.3, FZ); lamp(b, D, 6.1, FZ + 0.7, 1.8, 0, 0)
 }
 // ------------------------------------------------------------ 3. three storeys, the top one half-timbered and pushed out over the street
@@ -177,7 +177,7 @@ function plain3(b) {
   if (b.fine) for (const i of range(8)) b.box(-5.6 + 1.6 * i, Y2 - 0.36, FZ + 0.17, 0.18, 0.2, 0.32, P.oak, 'flrd')
   roof(b, -X, X, Y3, J); yard(b, -X, X, 2.3, X)
   gallery(b, 0.5, Y1 + 0.1, FZ, 2, { reach: 0.95, rail: 'cross', bays: 1 })
-  patch(b, T[0], -3.25, 8.7, 1, 0.55, 'mud'); patch(b, F.f[0], -3.4, 6.05, 1, 0.6, 'mend'); patch(b, F.f[0], 4, 3.3, 1.3, 0.7); patch(b, F.f[0], 3.9, 1.7, 1.2, 0.8, 'mend')
+  patch(b, F.f[0], -3.4, 6.05, 1, 0.6, 'mend'); patch(b, F.f[0], 3.9, 1.7, 1.2, 0.8, 'mend')
   if (b.fine) washing(b, [-4.6, 7.2, FZ + 0.62], [-1.9, 7.2, FZ + 0.62], [[0.28, 0.8, 0.85, P.linen], [0.68, 0.75, 0.9, null, 1]], 0.12); if (b.level) for (const x of [-4.6, -1.9]) b.box(x, 7.17, FZ + 0.48, 0.05, 0.05, 0.4, P.wood, 'flrt')
   bench(b, -5.1, 1.4); pot(b, -1.3, 0, FZ + 0.34, 0.95, P.leafDark); if (b.level) amphora(b, -0.75, 0, FZ + 0.3, 0.85)
   wallLamp(b, 1.75, 2.3, FZ); lamp(b, -3.2, 2.5, FZ + 0.8, 1.6, 0, 0)
@@ -196,7 +196,7 @@ function end(b) {
   if (b.level) { bar(b, m, -HALF, Y2, HALF, Y2, 0.18, 0.07, P.wood); for (const a of [-1.7, -0.5, 0.5, 1.7]) bar(b, m, a, Y2 + 0.08, a, under(a), 0.15, 0.06, P.wood); b.lit(1.6, () => b.quad(m(-0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.95, 0.03), m(-0.32, Y2 + 0.95, 0.03), 0x5a3020)); bar(b, m, -0.45, Y2 + 0.24, 0.45, Y2 + 0.24, 0.1, 0.1, P.wood) } else b.quad(m(-0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.95, 0.03), m(-0.32, Y2 + 0.95, 0.03), 0x4c2a1c)
   roof(b, -X, X, Y2); yard(b, -X, x1, -X, -2.3, { gate: 2.4 })
   if (b.fine) for (const [q, y] of [[-HALF, 0], [HALF, 0], [0, 0]]) b.box(x1 + 0.16, roofY(Y2, q) - 0.13, ZC + q, 0.32, 0.15, 0.15, P.oak, 'fbrd')
-  patch(b, m, -0.6, 3.3, 1.3, 0.6); patch(b, m, -0.2, 5.4, 1, 0.8, 'mend'); patch(b, F.f[0], 2.5, 1.8, 1.2, 0.9); patch(b, F.f[0], -0.5, 5.6, 0.9, 0.7, 'mend')
+  patch(b, m, -0.2, 5.4, 1, 0.8, 'mend'); patch(b, F.f[0], -0.5, 5.6, 0.9, 0.7, 'mend')
   hood(b, -3.4, 2.98, FZ, 2.3)
   // a vine climbs the free corner
   if (b.level) b.limb([5.3, 0, FZ + 0.07], [5.45, 5.4, FZ + 0.07], 0.075, 0.05, 0x7a5a38, b.fine ? 5 : 3, false)
@@ -214,7 +214,7 @@ function corner(b) {
     r: [[door(V(-4.6), 1.05, 0.12, 2.35), door(V(0.2), 1.2, 0.12, 2.45, TUFA3), slit(V(-2.4), 2.3, 0.45, 0.65), slit(V(2.6), 2.3, 0.45, 0.65)], [win(V(2.8), 4.65, 'open'), win(V(-1.8), 4.65, 'shut'), win(V(-4.5), 4.65, 'ajar')]] }
   open.r[1].push(door(V(0.4), 0.95, Y1 + 0.13, 2.05))
   for (const k of 'fr') { wall(b, O[k], 0, Y1, open[k][0], { foot: 0.72, dado: UMBER, far: 1 }); wall(b, O[k], Y1, Y2, open[k][1]); beam(b, O[k], Y1) }
-  for (const k of 'lb') { wall(b, S[k], 0, Y2, [], { foot: 0.8 }); patch(b, S[k][0], 1, 5.5, 1.9, 1.2); patch(b, S[k][0], -1.7, 3.6, 1.6, 1.1, 'mend') }
+  for (const k of 'lb') { wall(b, S[k], 0, Y2, [], { foot: 0.8 }); patch(b, S[k][0], -1.7, 3.6, 1.6, 1.1, 'mend') }
   const top = Y2 + HALF * RISE
   b.flag(1, () => { b.tri([-E, Y2, BZ], [-E, Y2, FZ], [-E, top, ZC], P.plaster); b.tri([FZ, Y2, -E], [BZ, Y2, -E], [ZC, top, -E], P.plaster) })
   closer(b, -1, Y2, E); closer(b, -1, Y2, E, (x, y, z) => [z, y, x])
@@ -237,7 +237,7 @@ function corner(b) {
   shrine(b, 2.2, FZ)
   // tufa up the street corner, where carts scrape
   for (const i of range([1, 3, 6][b.level])) { const h = Y1 / [1, 3, 6][b.level], a = b.fine ? (i % 2 ? 0.75 : 0.45) : 0.6, d = b.fine ? (i % 2 ? 0.45 : 0.75) : 0.6; b.box(FZ + 0.05 - a / 2, i * h, FZ + 0.05 - d / 2, a, h - (b.fine ? 0.04 : 0), d, b.fine ? b.jit([TUFA, TUFA3][i % 2], 0.06) : TUFA, 'fr') }
-  patch(b, O.f[0], U(-4), 3.2, 1.4, 0.8); patch(b, O.r[0], V(1.6), 3.4, 1.2, 0.6); patch(b, O.r[0], V(-3.1), 5.5, 1, 0.8, 'mend')
+  patch(b, O.r[0], V(-3.1), 5.5, 1, 0.8, 'mend')
   pot(b, FZ + 0.34, 0, 1.6, 0.95)
   wallLamp(b, -1.85, 2.35, FZ); lamp(b, FZ + 0.8, 2.5, 0.2, 2, 0, 0)
 }
@@ -364,7 +364,6 @@ function arch(b) {
   const run = d / 2 + 0.2, y = (s) => eave - 0.2 * 0.42 + run * 0.42 * s
   for (const s of both) { slope(b, (u, q, h) => [s * W * (2 * u - 1), y(q) + 0.06 + h, zm + s * run * (1 - q)], 2 * W, run * 1.08, { pitch: 0.95, row: 0.95 }) ; b.flag(1, () => b.both(() => b.tri([s * W, eave, z1], [s * W, eave, z0], [s * W, eave + (d / 2) * 0.42, zm], P.plaster))) }
   if (b.level) ridge(b, [-W, y(1) + 0.06, zm], [W, y(1) + 0.06, zm], 0.17)
-  patch(b, F.f[0], 1.75, 3.6, 0.7, 0.8)
   if (b.fine) washing(b, [-1.5, 4.1, z0 - 0.45], [1.5, 4.1, z0 - 0.45], [[0.35, 0.8, 0.7, P.linen]], 0.05), [-1.5, 1.5].forEach((x) => b.box(x, 4.07, z0 - 0.25, 0.05, 0.05, 0.5, P.wood, 'lrtd'))
   // a lamp hung from the crown
   if (b.fine) { b.box(0, 3.2, z1 - 0.55, 0.03, 0.68, 0.03, P.iron, 'fblr'); b.at(0, 3.1, z1 - 0.55, () => { b.lathe([[0.05, -0.06], [0.17, 0.02], [0.13, 0.1], [0, 0.13]], 6, P.clay); b.lit(1.6, () => b.at(0, 0.02, 0.17, () => b.lathe([[0.05, 0], [0.065, 0.08], [0, 0.24]], 5, C.flame))) }) }
@@ -393,24 +392,30 @@ function flankVine(b) {
     b.both(() => b.quad(at(0, -1), at(0.72, 0.05), at(0, 0.62), at(-0.72, 0.05), col, 1.06, 0.95, 0.78, 0.95))
   } })
 }
-// Painted notices: an election in red straight on the wall, games on fresh whitewash, an older coat showing beside it.
+// Painted notices on whitewash: games in a red frame, an election beside it. The writing is bars, word by word, in every version, so it needs no `plan.signs`
+// (letters in the mesh would read backwards on a flipped wall; XX doesn't). Where signs are drawn, they have a ground of their own and cover the bars.
 function flankNotice(b) {
-  const WASH = 0xf7efd9, RED = 0xa52a1c, L = b.level
-  const wash = (u, v, w, h, o, col) => { const n = L === 2 ? 12 : L ? 8 : 4, pts = range(n).map((i) => { const a = ((i + 0.5) * 2 * pi) / n, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), e = L === 2 ? 0.985 + 0.03 * fleck(i, u + 3) : 1; return [(Math.cos(a) * k * w * e) / 2, (Math.sin(a) * k * h * e) / 2] }); patchOn(u, v, o, col)(b, pts) }
-  if (L) wash(1.75, 3.55, 2.1, 0.95, 0.065, 0xe6d8b8) // last year's, fading
-  wash(-0.75, 2.6, 4.1, 1.75, 0.075, WASH)
-  if (L) for (const [a, c, y] of [[1.0, 2.5, 3.7], [1.15, 2.3, 3.42]]) plate(b, a, c, y, y + 0.13, 0.072, 0xd9a48c)
-  if (!L) { for (const [a, c, y, t] of [[-2.5, 0.35, 2.85, 3.2], [-2.4, 0.2, 2.25, 2.45], [-2.6, 1.9, 4.15, 4.5]]) plate(b, a, c, y, t, 0.09, RED); return }
-  // the painter's border, and two pairs of fighters scratched in for good measure
-  for (const y of [1.82, 3.36]) plate(b, -2.7, 1.2, y, y + 0.05, 0.085, RED)
-  const man = (u, k, body, big) => { const t = (pts, col, h = 0.09) => patchOn(u, 1.9, h, col)(b, k > 0 ? pts : pts.map(([a, c]) => [-a, c]).reverse())
-    t([[-0.13, 0], [-0.05, 0], [0.03, 0.24], [-0.07, 0.24]], 0xb9754a); t([[0.1, 0], [0.18, 0], [0.09, 0.24], [0, 0.24]], 0xb9754a); t([[-0.09, 0.2], [0.11, 0.2], [0.09, 0.46], [-0.06, 0.46]], body); t([[-0.05, 0.47], [0.07, 0.47], [0.06, 0.62], [-0.04, 0.62]], 0x8a5a2c)
-    t(big ? [[0.12, 0.12], [0.26, 0.12], [0.26, 0.45], [0.12, 0.45]] : [[0.12, 0.24], [0.24, 0.24], [0.24, 0.42], [0.12, 0.42]], big ? RED : 0x2f7f8c, 0.095); t([[0.05, 0.42], [0.34, 0.54], [0.35, 0.58], [0.05, 0.47]], 0x4a4744, 0.1) }
-  if (L === 2) for (const [u, c, e] of [[0.35, 0xc98a34, 1], [1.0, 0x5f6a5c, 0]]) man(u, u < 0.6 ? 1 : -1, c, e); else { plate(b, 0.25, 0.45, 1.95, 2.45, 0.085, 0xb9754a); plate(b, 0.9, 1.1, 1.95, 2.45, 0.085, 0xb9754a) }
+  const WASH = 0xf7efd9, RED = 0xa52a1c, INK = 0x3a2a24, SKIN = 0xb9754a, L = b.level
+  const row = (y, t, col, words) => { for (const [a, c] of L ? words : [[words[0][0], words.at(-1)[1]]]) plate(b, a, c, y, t, 0.105, col) }
+  plate(b, -2.8, 1.3, 1.72, 3.48, 0.075, RED); plate(b, -2.73, 1.23, 1.79, 3.41, 0.09, WASH)
+  plate(b, 0.5, 2.5, 3.62, 4.42, 0.075, WASH)
+  row(2.93, 3.23, RED, [[-2.5, -0.75], [-0.58, 0.2]])
+  if (L) for (const u of [0.42, 0.74]) for (const k of both) patchOn(u + 0.13, 3.08, 0.105 + 0.004 * (k > 0), RED)(b, k > 0 ? [[-0.14, -0.15], [-0.07, -0.15], [0.14, 0.15], [0.07, 0.15]] : [[0.07, -0.15], [0.14, -0.15], [-0.07, 0.15], [-0.14, 0.15]])
+  row(2.53, 2.71, INK, [[-2.1, -1.05], [-0.93, -0.72], [-0.6, 0]]); row(2.09, 2.27, RED, [[-2.4, -1.45], [-1.3, -0.75]])
+  row(4.09, 4.3, RED, [[0.75, 0.88], [1.0, 2.25]]); row(3.75, 3.93, RED, [[0.95, 1.4], [1.55, 2.05]])
+  // two fighters, face to face
+  const man = (u, k, body, big) => { const t = (pts, col, h = 0.105) => patchOn(u, 1.9, h, col)(b, k > 0 ? pts : pts.map(([a, c]) => [-a, c]).reverse())
+    if (!L) return t([[-0.12, 0], [0.16, 0], [0.12, 0.62], [-0.08, 0.62]], body)
+    if (L === 2) { t([[-0.13, 0], [-0.05, 0], [0.03, 0.24], [-0.07, 0.24]], SKIN); t([[0.1, 0], [0.18, 0], [0.09, 0.24], [0, 0.24]], SKIN); t([[-0.05, 0.47], [0.07, 0.47], [0.06, 0.62], [-0.04, 0.62]], 0x8a5a2c) } else t([[-0.1, 0], [0.14, 0], [0.07, 0.62], [-0.05, 0.62]], SKIN)
+    t([[-0.09, 0.2], [0.11, 0.2], [0.09, 0.46], [-0.06, 0.46]], body, 0.11); t(big ? [[0.12, 0.12], [0.26, 0.12], [0.26, 0.45], [0.12, 0.45]] : [[0.12, 0.24], [0.24, 0.24], [0.24, 0.42], [0.12, 0.42]], big ? RED : 0x2f7f8c, 0.115)
+    if (L === 2) t([[0.05, 0.42], [0.34, 0.54], [0.35, 0.58], [0.05, 0.47]], 0x4a4744, 0.12) }
+  man(0.3, 1, 0xc98a34, 1); man(0.95, -1, 0x5f6a5c, 0)
+  if (L < 2) return
+  for (const [a, c, y, t] of [[-2.8, -2.7, 1.72, 1.78], [1.24, 1.3, 3.36, 3.48], [-1.1, -0.96, 1.72, 1.77]]) plate(b, a, c, y, t, 0.08, 0xd9b496) // tiny wear on the frame
   // the painter's pot, forgotten on its hook
-  if (L === 2) { bar(b, FW, 2.35, 2.35, 2.35, 2.62, 0.04, 0.2, P.wood); b.at(0.2, 2.02, -2.35, () => { b.lathe([[0.1, 0], [0.15, 0.24], [0, 0.2]], 6, [P.clay, WASH]) }); b.box(0.2, 2.24, -2.35, 0.02, 0.2, 0.02, P.wood, 'fr') }
+  bar(b, FW, 2.35, 2.35, 2.35, 2.62, 0.04, 0.2, P.wood); b.at(0.2, 2.02, -2.35, () => { b.lathe([[0.1, 0], [0.15, 0.24], [0, 0.2]], 6, [P.clay, WASH]) }); b.box(0.2, 2.24, -2.35, 0.02, 0.2, 0.02, P.wood, 'fr')
 }
-// Three small windows with bars, not two alike, and plaster come away from an old mend in mud brick.
+// Three small windows with bars, not two alike, and plaster come away from an old mend in brick.
 function flankWindows(b) {
   const L = b.level, wins = [[-1.95, 3.35, 0.62, 0.8, 'open'], [0.75, 4.75, 0.7, 0.9, 'half'], [2.0, 3.1, 0.5, 0.62, 'shut']]
   for (const [i, [u, v, w, h, wing]] of wins.entries()) {
@@ -418,18 +423,10 @@ function flankWindows(b) {
     b.lit(i ? 0.5 : 2.4, () => plate(b, a, c, v, v + h, o, i ? 0x35201a : 0x6a3c26))
     if (!L) { b.flag(3, () => plate(b, a - w * 0.45, a, v, v + h, o, 0xf4ece0)); continue }
     if (L === 2) { bar(b, FW, a - 0.16, v + h + 0.09, c + 0.16, v + h + 0.09, 0.18, 0.17, P.wood); bar(b, FW, a - 0.1, v - 0.06, c + 0.1, v - 0.06, 0.12, 0.24, P.travertine); if (wing !== 'shut') for (const t of [1 / 3, 2 / 3]) plate(b, a + w * t - 0.025, a + w * t + 0.025, v, v + h, 0.13, P.iron); if (wing !== 'shut') plate(b, a, c, v + h * 0.5 - 0.025, v + h * 0.5 + 0.025, 0.125, P.iron) }
-    else { plate(b, a - 0.16, c + 0.16, v + h, v + h + 0.18, 0.12, P.wood); plate(b, a - 0.1, c + 0.1, v - 0.12, v, 0.16, P.travertine) }
+    else if (wing !== 'shut') plate(b, a - 0.16, c + 0.16, v + h, v + h + 0.18, 0.12, P.wood)
     for (const s of both) { const shut = wing === 'shut' || (wing === 'half' && s > 0), e = s < 0 ? a : c, f = shut ? u : e + (s * w) / 2, p = Math.min(e, f), q = Math.max(e, f), z = wing === 'shut' ? 0.1 : shut ? 0.16 : 0.13; b.flag(3, () => { plate(b, p + 0.01, q - 0.01, v, v + h, z, 0xf4ece0); if (L === 2) for (const t of [0.22, 0.76]) plate(b, p + 0.04, q - 0.04, v + h * t - 0.04, v + h * t + 0.04, z + 0.015, dim(0xf4ece0, 0.6)) }) }
   }
-  // bare patches: an outline, then courses of brick inside it
-  const bare = (u, v, w, h, seed) => {
-    const n = L === 2 ? 11 : 7, pts = range(n).map((i) => { const a = (i * 2 * pi) / n, k = 0.78 + 0.34 * fleck(i, seed); return [(Math.cos(a) * k * w) / 2, (Math.sin(a) * k * h) / 2] }), grow = (k) => pts.map(([p, q]) => [p * k, q * k])
-    if (L) b.flag(1, () => patchOn(u, v, 0.062, dim(P.plaster, 1.1))(b, grow(1.08))); patchOn(u, v, 0.068, 0x8a5c3a)(b, pts)
-    if (L < 2) return
-    const inside = (x, y) => { let hit = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [a, c] = pts[i], [d, e] = pts[j]; if (c > y !== e > y && x < ((d - a) * (y - c)) / (e - c) + a) hit = !hit } return hit }
-    const dv = 0.24, du = 0.47; for (let y = -h / 2, k = 0; y < h / 2; y += dv, k++) for (let x = -w / 2 - (k % 2) * 0.23; x < w / 2; x += du) if ([[0.03, 0.03], [du - 0.03, 0.03], [du - 0.03, dv - 0.03], [0.03, dv - 0.03]].every(([p, q]) => inside(x + p, y + q))) plate(b, u + x + 0.02, u + x + du - 0.02, v + y + 0.02, v + y + dv - 0.02, 0.076, b.jit([0xb87a4c, 0xa8693f, 0xc58a58][Math.floor(fleck(x, y + seed) * 3)], 0.06))
-  }
-  bare(-0.45, 1.75, 2.9, 1.9, 4)
+  worn(b, (u, v, h) => FW(u, v, h + 0.045), -0.5, 1.6, 1.7, 0.8)
 }
 // A tiled lean-to on a stone sill: firewood, two jars, a ladder on the wall beside it.
 function flankStore(b) {

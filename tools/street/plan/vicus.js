@@ -104,11 +104,12 @@ export default {
     { name: 'Washing across a street', r: 24, put: [{ piece: 'plain', x: -6.05, z: -4, yaw: N / 2, tints: sand }, { piece: 'plainb', x: 9.05, z: -4, yaw: -N / 2, tints: rose }, { piece: 'line65', x: 1.5, z: -7.5, tints: [0xcf6a4a, 0xffffff, 0xe0b04a] }].concat([['line65', 1.5, -1, [0x6f9aa0, 0xffffff, 0xb5402c]], ['line5', 14, 8, clay], ['line8', 14, 11, [0xd98a5a, 0xffffff, 0x2f7f8c]]].map(([piece, x, z, tints]) => ({ piece, x, z, tints }))), views: [{ from: [0.1, 0.1, 1], aim: [2, 3.4, -4], fit: 16, wide: 34 }, { from: [0.2, 0.05, 1], aim: [14, 4.4, 9], fit: 9, wide: 18 }], people: [[1.6, 2, 0.2]] },
   ],
   signs: {
+    // each on whitewash of its own, over the bars that stand for writing where signs aren't drawn
     flanknotice: [
-      { text: 'L·OPPIVM·AED·OVF', x: 0.1, y: 4.32, z: 0.4, w: 3.7, h: 0.42, yaw: N / 2, ink: '#a52a1c' },
-      { text: 'GLADIATORVM·PARIA·XX', x: 0.1, y: 3.06, z: 0.75, w: 3.7, h: 0.44, yaw: N / 2, ink: '#a52a1c' },
-      { text: 'PVGNABVNT·IN·FORO', x: 0.1, y: 2.67, z: 0.95, w: 2.9, h: 0.27, yaw: N / 2, ink: '#3a2a24' },
-      { text: 'VENATIO·ERIT', x: 0.1, y: 2.2, z: 1.45, w: 2, h: 0.27, yaw: N / 2, ink: '#a52a1c' }],
+      { text: 'GLADIATORVM·PARIA·XX', x: 0.12, y: 3.08, z: 0.76, w: 3.74, h: 0.44, yaw: N / 2, ink: '#a52a1c', ground: '#f7efd9' },
+      { text: 'PVGNABVNT·IN·FORO', x: 0.12, y: 2.62, z: 1.05, w: 2.9, h: 0.27, yaw: N / 2, ink: '#3a2a24', ground: '#f7efd9' },
+      { text: 'VENATIO·ERIT', x: 0.12, y: 2.18, z: 1.56, w: 2, h: 0.27, yaw: N / 2, ink: '#a52a1c', ground: '#f7efd9' },
+      { text: 'L·OPPIVM\nAED·OVF', x: 0.12, y: 4.02, z: -1.5, w: 1.8, h: 0.68, yaw: N / 2, ink: '#a52a1c', ground: '#f7efd9' }],
     plain3: [{ text: 'CENACVLVM LOCATVR', x: -1.35, y: 3.1, z: 4.34, w: 1.6, h: 0.36, ink: '#8f2018', ground: '#f0dcb4' }] },
   boxes: {
     flankstore: [block(0.55, 0.2, 1.1, 4, 3)],
