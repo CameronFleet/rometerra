@@ -2,6 +2,7 @@ import { regionAt as outsideAt } from './regions.js'
 import { MAP, SCALE, GRID, city, plain } from './extent.js'
 import { PLAN, planHeight, bedHeight } from './city-plan.js'
 import { unpack } from './plan-code.js'
+import { quarter } from './quarters.js'
 import { stairs, rampAt, onStair, UNDER } from './stairs.js'
 import { walls as terraceWalls, byWall, groundBy } from './retaining.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
@@ -873,6 +874,7 @@ export function regionAt(x, z) {
 export function district(x, z) {
   const outside = outsideAt(x, z) // M3: a region names its own ground
   if (outside) return outside.district(x, z)
+  if (PLAN) return quarter(x, z)
   // Named local quarters inside the larger regions on the printed plan.
   // Use the same boundaries for the arrival HUD and remote quest cards.
   const a = plain(x),
