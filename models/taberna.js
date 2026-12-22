@@ -21,7 +21,7 @@ function wall(b, map, a, c, v0, v1, holes = [], o = {}) {
   if (o.dado) dado(b, F, v0, o.sh ?? 1.05, o.dado, H, o.line)
 }
 // The shop's room seen from the street: painted walls, floor, ceiling, a little light of its own.
-function room(b, x0, x1, z0, z1, y1, { upper, foot, floor = 0xb98058, y0 = F0, sides = 'lr', glow = 0.95 }) {
+function room(b, x0, x1, z0, z1, y1, { upper, foot, floor = 0xb98058, y0 = F0, sides = 'lr', glow = 0.7 }) {
   const up = (c) => dim(c, 1).map((v) => v * 1.3)
   b.lit(glow, () => {
     const walls = [[front(z0), x0, x1]]
@@ -38,7 +38,7 @@ function threshold(b, x0, x1, z, door = true) {
   if (b.fine) { s(x0 + 0.05, door ? x1 - 1.2 : x1 - 0.05, 0.09, 0.17); if (door) s(x1 - 0.24, x1 - 0.1, 0.07, 0.2) }
 }
 // Boards set upright in the groove, each lapping over the next, a small door at the right-hand end. Local: x0 to x1, front of the boards at z.
-function boards(b, x0, x1, z, y1, door = true, tone = 0x8f5a34) {
+function boards(b, x0, x1, z, y1, door = true, tone = 0xa86c40) {
   const dw = door ? 1.1 : 0, d0 = x1 - dw
   if (!b.level) { plate(b, front(z + 0.16), x0, d0, 0.02, y1, tone); return door && plate(b, front(z + 0.16), d0, x1, 0.02, y1, P.oak) }
   const n = Math.round((d0 - x0) / (b.fine ? 0.38 : 0.76)), w = (d0 - x0) / n
@@ -69,7 +69,7 @@ function shell(b, eave, { foot, line, up = [], raw = RAW, gate = -1.6, stairs = 
     b.flag(1, () => { const p = [[s * X, eave, FZ], [s * X, eave, BZ], [s * X, eave + HALF * RISE, ZC]]; s > 0 ? b.tri(...p, P.plaster) : b.tri(p[1], p[0], p[2], P.plaster) })
     patch(b, m, u(2.2), eave - 1.3, 1.8, 1.2); patch(b, m, u(-0.9), eave - 3.2, 1.7, 1.1, 'mend')
   }
-  wall(b, front(FZ), -X, A, 0, Y1, [door(stairs, 0.92, 0.12, 2.35)], { dado: foot, line }); wall(b, front(FZ), E, X, 0, Y1, [], { dado: foot, line }); wall(b, front(FZ), A, E, T, Y1)
+  wall(b, front(FZ), -X, A, 0, Y1, stairs === null ? [] : [door(stairs, 0.92, 0.12, 2.35)], { dado: foot, line }); wall(b, front(FZ), E, X, 0, Y1, [], { dado: foot, line }); wall(b, front(FZ), A, E, T, Y1)
   if (topFrom < eave) wall(b, front(FZ), -X, X, topFrom, eave, up, { keep: 1 })
   if (b.level) bar(b, front(FZ), -X, Y1, X, Y1, 0.2, 0.07, P.wood)
   // the reveals of the opening
@@ -195,7 +195,7 @@ function dolphin(b, map, u, v, s, flip = 1, c = 0x2a2a30) {
 }
 // Seven ropes by five, with corks along the top: a net over the rail to dry.
 function net(b, x0, x1, y0, y1, z) {
-  if (!b.level) return b.both(() => b.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], 0xb99a66))
+  if (!b.level) return
   const n = b.fine ? 9 : 5, m = b.fine ? 6 : 3, f = (u, v) => { const x = x0 + (x1 - x0) * u; return [x + 0.06 * Math.sin(v * 5), y1 + (y0 - y1) * v - 0.16 * Math.sin(u * pi) * (1 - v) + 0.12 * Math.sin(u * 9) * v, z + 0.05 * Math.sin(u * 7 + v * 3)] }, c = 0xcbb183, t = b.fine ? 0.012 : 0.03
   b.sway(0.03, () => b.both(() => {
     for (const i of range(n + 1)) for (const k of range(b.fine ? 3 : 1)) { const q = b.fine ? 3 : 1, a = f(i / n, k / q), e = f(i / n, (k + 1) / q); b.quad([a[0] - t, a[1], a[2]], [e[0] - t, e[1], e[2]], [e[0] + t, e[1], e[2]], [a[0] + t, a[1], a[2]], c) }
@@ -313,17 +313,17 @@ function herbShop(b) {
   const z = FZ - 0.17
   b.lit(0.55, () => b.at((A + W) / 2 + 0.02, 0, z, () => greens(b, W - A - 0.1, ROWS)))
   pole(b, [A, 2.8, 3.8], [E, 2.8, 3.8]); ['herb', 'garlic', 'thyme', 'bay', 'onion', 'rue'].forEach((k, i) => bunch(b, -2.5 + i * 0.7, 2.78, 3.8, k, i === 3 ? 1.1 : 1))
-  scales(b, 1.75, 2.8, 3.3, 0.95)
+  scales(b, 1.15, 2.8, 3.3, 0.9)
   // behind: pots of growing herbs on shelves, sacks of seed
-  if (b.level) for (const [j, y] of [1.35, 2.0].entries()) { b.box(-0.6, y, RZ + 0.22, 3.9, 0.07, 0.42, P.pale, 'fbd'); for (const i of range(b.fine ? 4 : 3)) potted(b, -2.2 + i * (b.fine ? 1.05 : 1.5), y + 0.07, RZ + 0.24, 0.8, [P.leaf, 0x8c9950, P.leafDark][(i + j) % 3], [0, 0x8a78a8, 0xf2ecd8][(i + 2 * j) % 3]) }
-  if (b.fine) { sack(b, 3.0, F0, RZ + 0.55, pi / 2 + 0.2, 1.05); sack(b, 3.05, F0 + 0.42, RZ + 0.55, pi / 2 - 0.1, 0.9, 0xc9a56a) } else if (b.level) b.box(3.0, F0, RZ + 0.5, 0.6, 0.75, 0.8, P.sack, 'flt')
+  if (b.level) for (const [j, y] of [1.35, 2.0].entries()) { b.box(-0.6, y, RZ + 0.22, 3.9, 0.07, 0.42, P.pale, 'fbd'); for (const i of range(3)) potted(b, -2.0 + i * 1.35, y + 0.07, RZ + 0.24, 0.8, [P.leaf, 0x8c9950, P.leafDark][(i + j) % 3], [0, 0x8a78a8, 0xf2ecd8][(i + 2 * j) % 3]) }
+  if (b.fine) { sack(b, 3.0, F0, RZ + 0.55, pi / 2 + 0.2, 1.05) } else if (b.level) b.box(3.0, F0, RZ + 0.5, 0.6, 0.75, 0.8, P.sack, 'flt')
   // a frame of poles over the walk, with a trailing gourd grown across it
-  const G0 = -2.95, G1 = 4.2, py = 3.42, R = FZ + 1.12
-  if (b.level) { b.box((G0 + G1) / 2, py - 0.05, R - 0.08, G1 - G0, 0.12, 0.12, P.wood, b.fine ? 'fblrtd' : 'ft'); for (const i of range(b.fine ? 6 : 3)) { const x = G0 + 0.1 + ((G1 - G0 - 0.2) * i) / (b.fine ? 5 : 2); b.box(x, py + 0.06, (FZ + R) / 2 + 0.05, 0.1, 0.09, R - FZ + 0.12, P.pale, 'flrd'); if (b.fine && i % 2 === 0 || i === 5) b.limb([x, py - 0.75, FZ], [x, py - 0.03, R - 0.15], 0.055, 0.055, P.wood, 4, false) } }
+  const G0 = -2.15, G1 = 4.2, py = 3.42, R = FZ + 1.12
+  if (b.level) { b.box((G0 + G1) / 2, py - 0.05, R - 0.08, G1 - G0, 0.12, 0.12, P.wood, b.fine ? 'fblrtd' : 'ft'); for (const i of range(b.fine ? 5 : 3)) { const x = G0 + 0.1 + ((G1 - G0 - 0.2) * i) / (b.fine ? 4 : 2); b.box(x, py + 0.06, (FZ + R) / 2 + 0.05, 0.1, 0.09, R - FZ + 0.12, P.pale, 'flrd'); if (b.fine && i % 2 === 0) b.limb([x, py - 0.75, FZ], [x, py - 0.03, R - 0.15], 0.055, 0.055, P.wood, 4, false) } }
   b.sway(0.03, () => {
     if (!b.level) return b.box((G0 + G1) / 2, py, (FZ + R) / 2, G1 - G0, 0.3, R - FZ, P.leaf, 'flrt')
     for (const i of range(b.fine ? 14 : 8)) { const t = (i + 0.5) / (b.fine ? 14 : 8), x = G0 + 0.2 + (G1 - G0 - 0.4) * t, r = (b.fine ? 0.5 : 0.62) * (0.8 + 0.4 * fleck(i, 5)); clump(b, x, py + 0.2 + 0.08 * fleck(i, 3), FZ + 0.42 + 0.55 * fleck(i, 8), r, 0.3, b.fine ? b.jit([P.leaf, P.leafDark, 0x8aa04a][i % 3], 0.1) : [P.leaf, P.leafDark][i % 2]) }
-    if (b.fine) for (const [x, zz] of [[-2.55, 0.9], [-1.5, 0.98], [2.3, 0.96], [3.4, 0.92]]) { b.box(x, py - 0.2, FZ + zz, 0.025, 0.3, 0.025, P.leafDark, 'fr'); b.at(x, py - 0.8, FZ + zz, () => b.lathe([[0, 0], [0.16, 0.12], [0.15, 0.24], [0.07, 0.4], [0.05, 0.62]], 6, b.jit(0xc3c65a, 0.08)), x) } else for (const x of [-2.3, 3.0]) b.at(x, py - 0.75, FZ + 0.95, () => b.lathe([[0, 0], [0.16, 0.2], [0, 0.6]], 4, 0xc3c65a))
+    if (b.fine) for (const [x, zz] of [[-1.8, 0.9], [2.2, 0.96], [3.4, 0.92]]) { b.box(x, py - 0.2, FZ + zz, 0.025, 0.3, 0.025, P.leafDark, 'fr'); b.at(x, py - 0.8, FZ + zz, () => b.lathe([[0, 0], [0.16, 0.12], [0.15, 0.24], [0.07, 0.4], [0.05, 0.62]], 6, b.jit(0xc3c65a, 0.08)), x) } else for (const x of [-1.8, 3.0]) b.at(x, py - 0.75, FZ + 0.95, () => b.lathe([[0, 0], [0.16, 0.2], [0, 0.6]], 4, 0xc3c65a))
   })
   if (b.level) b.limb([4.12, 0, FZ + 0.12], [4.05, py + 0.1, FZ + 0.2], 0.06, 0.045, 0x7a5a38, b.fine ? 5 : 3, false)
   if (b.level) { b.at(4.12, 0, FZ + 0.18, () => b.lathe([[0.2, 0], [0.27, 0.4], [0.22, 0.42], [0, 0.36]], b.fine ? 7 : 4, [P.clay, P.clay, P.oak])); for (const [y, r] of [[1.0, 0.2], [1.9, 0.24], [2.7, 0.28]]) clump(b, 4.08, y, FZ + 0.22, r, 0.3, P.leafDark) }
@@ -334,7 +334,7 @@ function herbShop(b) {
   b.lit(1.1, () => plate(b, front(dz - 1.1), -L, L, base, top + 0.1, 0x8a5a38)); for (const s of both) { const m = [[s * L, base - 0.1, dz], [s * L, roofY(Y2, 0) + 0.05, rz], [s * L, ry - 0.05, rz], [s * L, top, dz]]; b.flag(1, () => b.both(() => b.quad(...m, P.plaster))) }
   b.quad([-L, base, dz], [L, base, dz], [L, base, dz - 1.1], [-L, base, dz - 1.1], P.plank)
   slope(b, (u, s, h) => [(L + 0.25) * (2 * u - 1), top + 0.02 + (ry - top) * s + h - 0.03 * (1 - s), dz + 0.32 - (dz + 0.32 - rz) * s], 2 * L + 0.5, 3.4, TILES)
-  if (b.level) { for (const x of [-L, 0, L]) b.box(x, base - 0.06, dz + 0.02, 0.14, top - base + 0.08, 0.14, P.wood, 'flr'); b.box(0, base - 0.14, dz + 0.05, 2 * L + 0.2, 0.13, 0.2, P.wood, 'flrt'); b.box(0, top - 0.08, dz + 0.04, 2 * L + 0.3, 0.14, 0.18, P.wood, 'flrd'); b.both(() => { for (const s of both) b.quad([s * (L + 0.24), top - 0.06, dz + 0.31], [s * (L + 0.24), top + 0.06, dz + 0.31], [s * (L + 0.24), ry + 0.03, rz], [s * (L + 0.24), ry - 0.12, rz], P.wood) }); for (const i of range(b.fine ? 5 : 4)) bunch(b, b.fine ? -1.4 + i * 0.7 : -1.3 + i * 0.87, top - 0.08, dz - 0.18, ['thyme', 'rue', 'herb', 'thyme', 'bay', 'rue'][i], b.fine ? 0.78 : 0.85) }
+  if (b.level) { for (const x of [-L, 0, L]) b.box(x, base - 0.06, dz + 0.02, 0.14, top - base + 0.08, 0.14, P.wood, 'flr'); b.box(0, base - 0.14, dz + 0.05, 2 * L + 0.2, 0.13, 0.2, P.wood, 'flrt'); b.box(0, top - 0.08, dz + 0.04, 2 * L + 0.3, 0.14, 0.18, P.wood, 'flrd'); b.both(() => { for (const s of both) b.quad([s * (L + 0.24), top - 0.06, dz + 0.31], [s * (L + 0.24), top + 0.06, dz + 0.31], [s * (L + 0.24), ry + 0.03, rz], [s * (L + 0.24), ry - 0.12, rz], P.wood) }); for (const i of range(4)) bunch(b, b.fine ? -1.3 + i * 0.87 : -1.3 + i * 0.87, top - 0.08, dz - 0.18, ['thyme', 'rue', 'herb', 'thyme', 'bay', 'rue'][i], b.fine ? 0.78 : 0.85) }
   if (b.fine) b.limb([L * -1, top - 0.1, dz - 0.18], [L, top - 0.1, dz - 0.18], 0.03, 0.03, P.pale, 4, false)
   if (b.level) plate(b, front(FZ), -4.36, -3.02, 2.98, 3.4, 0xf6ead0, 0.02)
   wallLamp(b, -3.05, 2.3, FZ); lamp(b, 0.2, 2.45, 2.3, 4.6, 1); lamp(b, -0.9, 2.2, FZ + 0.6, 2.8, 0); lamp(b, 2.6, 2.2, 3.2, 2, 0); lamp(b, 0, 7.4, dz - 0.4, 1.4, 0, 0)
@@ -378,7 +378,7 @@ function copyist(b, x, y, z, c, hair, ry = 0) {
 }
 function bookShop(b) {
   const O0 = -2.25, O1 = 3.95, V0 = 4.72, V1 = 6.72 // the open upper room
-  shell(b, Y3, { foot: PLUM, line: OCHRE, stairs: -3.9, topFrom: Y3, gate: -1.2 })
+  shell(b, Y3, { foot: PLUM, line: OCHRE, stairs: null, topFrom: Y3, gate: -1.2 })
   wall(b, front(FZ), -X, O0, Y1, Y3); wall(b, front(FZ), O1, X, Y1, Y3); wall(b, front(FZ), O0, O1, Y1, V0); wall(b, front(FZ), O0, O1, V1, Y3)
   room(b, A, E, RZ, FZ - 0.3, T, { upper: 0xd9a868, foot: 0x8a3a42 })
   const z = FZ - 0.17
@@ -395,13 +395,13 @@ function bookShop(b) {
     for (const [x, y, zz, t] of [[0.25, 0.075, 0.2, 0], [0.25, 0.075, 0.36, 1], [0.25, 0.075, 0.52, 0], [0.25, 0.205, 0.28, 1], [0.25, 0.205, 0.44, 0], [0.25, 0.335, 0.36, 1]]) scroll(b, x, H + y, z - zz, 0.72, 0.075, t ? PAPER : 0xecd49c, 0, t)
     if (b.fine) { b.at(-0.24 + 0.02, H, z - 0.62, () => b.lathe([[0.07, 0], [0.08, 0.1], [0.04, 0.12], [0, 0.1]], 6, [C.bronze, C.bronze, INK])); b.limb([-0.22, H + 0.06, z - 0.62], [-0.08, H + 0.4, z - 0.66], 0.014, 0.018, 0xe6cf98, 4, false) }
   }
-  // the stairs a man once saved his life on, with a chest dragged half across
+  // the stairs a man once saved his life on
   const s0 = [3.05, F0, 2.75], n = b.fine ? 10 : 5, sw = 0.85, top = T
   if (b.level) { for (const i of range(n)) { const t = (i + 1) / (n + 0.6); b.box(s0[0], F0 + (top - F0) * t - 0.07, s0[2] - 1.55 * t, sw, 0.07, 0.3, P.pale, 'frlt') } for (const s of both) bar(b, right(s0[0] + s * sw / 2), -s0[2] - 0.05, F0, -s0[2] + 1.55, top - 0.05, 0.2, 0.03, P.wood, -0.03); b.quad([s0[0] - sw / 2, T - 0.01, RZ + 0.02], [s0[0] + sw / 2, T - 0.01, RZ + 0.02], [s0[0] + sw / 2, T - 0.01, RZ + 1.1], [s0[0] - sw / 2, T - 0.01, RZ + 1.1], 0x2f1a14) }
   // written doorposts, both sides
-  for (const [a, c] of [[-3.33, -2.95], [3.68, 4.42]]) { plate(b, front(FZ), a, c, 1.12, 3.0, 0xf6ead0, 0.05); if (b.level) for (const v of [1.12, 3.0]) bar(b, front(FZ), a - 0.03, v, c + 0.03, v, 0.07, 0.07, RED) }
+  for (const [a, c] of [[-4.12, -3.04], [3.68, 4.42]]) { plate(b, front(FZ), a, c, 1.12, 3.0, 0xf6ead0, 0.05); if (b.level) for (const v of [1.12, 3.0]) bar(b, front(FZ), a - 0.03, v, c + 0.03, v, 0.07, 0.07, RED) }
   // upstairs: an open room where the copies are made
-  room(b, O0, O1, FZ - 2.1, FZ - 0.05, V1, { upper: 0xe0b878, foot: 0x9a4a42, y0: Y1 + 0.1, glow: 1.05 })
+  room(b, O0, O1, FZ - 2.1, FZ - 0.05, V1, { upper: 0xe0b878, foot: 0x9a4a42, y0: Y1 + 0.1, glow: 0.6 })
   if (b.level) { b.box((O0 + O1) / 2, V0 - 0.02, FZ - 0.02, O1 - O0 + 0.2, 0.12, 0.3, P.wood, 'fbt'); b.box((O0 + O1) / 2, V1 - 0.06, FZ - 0.04, O1 - O0 + 0.3, 0.22, 0.3, P.wood, 'fbd') } else b.box((O0 + O1) / 2, V0, FZ, O1 - O0, 0.1, 0.1, P.wood, 'f')
   for (const x of [O0 + 0.08, (O0 * 2 + O1) / 3, (O0 + O1 * 2) / 3, O1 - 0.08]) b.box(x, V0 + 0.1, FZ - 0.04, 0.2, V1 - V0 - 0.14, 0.2, 0xf0e2c4, b.fine ? 'fblr' : b.level ? 'flr' : 'f')
   if (b.level) for (const [x, c, hr] of [[-1.15, 0x4f7f86, 0x7a4a2a], [0.88, 0xc98a34, 0x2c1c18], [2.95, 0x8f9c4a, 0x9a948a]]) { copyist(b, x, 4.34, FZ - 1.0, c, hr); b.at(x, V0 + 0.04, FZ - 0.5, () => { b.box(0, 0, 0, 1.3, 0.06, 0.5, 0xb98248, 'fblrt'); if (b.fine) b.quad([-0.35, 0.065, 0.2], [0.3, 0.065, 0.2], [0.3, 0.065, -0.2], [-0.35, 0.065, -0.2], PAPER) }, 0, 1, 0.25) }
@@ -412,7 +412,7 @@ function bookShop(b) {
   written(b, front(zs), sx - sw2 / 2, sx + sw2 / 2, y0, y1, 1, 0); b.both(() => b.quad([sx - sw2 / 2, y0, zs], [sx - sw2 / 2, y0, zs - 0.03], [sx - sw2 / 2, y1, zs - 0.03], [sx - sw2 / 2, y1, zs], 0xd9bf86))
   for (const y of [y0, y1]) { b.at(sx - sw2 / 2 - 0.08, y, zs - 0.02, () => { b.lathe([[0, 0], [0.13, 0], [0.13, sw2 + 0.16], [0, sw2 + 0.16]], b.fine ? 8 : b.level ? 4 : 3, 0xe6cf98); if (b.level) for (const q of [-0.16, sw2 + 0.16]) b.at(0, q, 0, () => b.lathe([[0, 0], [0.08, 0], [0.08, 0.16], [0, 0.16]], b.fine ? 6 : 3, RED)) }, 0, 1, 0, -pi / 2) }
   if (b.fine) for (const s of both) b.limb([sx + s * 0.5, y1, zs], [sx + s * 0.5, y1 + 0.22, FZ + 0.02], 0.02, 0.02, P.iron, 3, false)
-  wallLamp(b, 3.78, 3.05, FZ); lamp(b, -0.4, 2.45, 2.5, 4.4, 1); lamp(b, 2.7, 2.2, 3.3, 2.2, 0); lamp(b, 1.0, 6.2, FZ - 1.2, 3.6, 0.8, 0); lamp(b, -0.8, 1.9, FZ + 0.5, 2.2, 0)
+  wallLamp(b, 3.78, 3.05, FZ); lamp(b, -0.4, 2.45, 2.5, 4.4, 1); lamp(b, 2.7, 2.2, 3.3, 2.2, 0); lamp(b, 1.0, 6.1, FZ - 1.5, 1.8, 0.7, 0); lamp(b, -0.8, 1.9, FZ + 0.5, 2.2, 0)
 }
 // A theatre mask, for the table's panels: comic and tragic in turn.
 function mask(b, map, u, v, r, i) {
@@ -423,11 +423,11 @@ function mask(b, map, u, v, r, i) {
 // ------------------------------------------------------------ 4. the corner shop: fish on one street, greens on the other
 const CORNER = { side: 6, open: -2.4, shut: 3.45, counter: -0.5 } // the opening on each street, and where its counter begins: the way in is before it
 function corner(b) {
-  const S = CORNER.side, O0 = CORNER.open, O1 = CORNER.shut, K = CORNER.counter, top = Y2 + HALF * RISE, FOOT = 0x2f5f6c, HUE = SEA, H2 = [win(-4.8, 4.75, 0.8, 1.1, 'open', HUE), win(-2.2, 4.75, 0.8, 1.1, 'half', HUE), win(0.4, 4.75, 0.8, 1.1, 'open', HUE), win(2.8, 4.75, 0.8, 1.1, 'open', HUE)]
+  const S = CORNER.side, O0 = CORNER.open, O1 = CORNER.shut, K = CORNER.counter, top = Y2 + HALF * RISE, FOOT = 0x2f5f6c, HUE = SEA, H2 = [win(-4.8, 4.75, 0.8, 1.1, 'open', HUE), win(-2.2, 4.75, 0.8, 1.1, 'half', HUE), win(0.4, 4.75, 0.8, 1.1, 'open', HUE), win(2.45, 4.75, 0.8, 1.1, 'open', HUE)]
   // both street fronts are drawn on the front and turned: the second is seen from its own street, so its left is towards the corner
   const f = front(FZ), r = right(FZ), D = [-S, S]
   wall(b, f, -S, O0, 0, Y1, [door(-4.6, 1.05, 0.12, 2.35)], { dado: FOOT, line: FOAM }); wall(b, f, O1, FZ, 0, T, [], {}); wall(b, f, O0, FZ, T, Y1); wall(b, f, -S, FZ, Y1, Y2, H2, { keep: 1 })
-  wall(b, r, -O0, S, 0, Y1, [door(4.6, 1.05, 0.12, 2.35)], { dado: 0x4f6b32, line: OCHRE }); wall(b, r, -FZ, -O1, 0, T, [], {}); wall(b, r, -FZ, -O0, T, Y1); wall(b, r, -FZ, S, Y1, Y2, [win(-2.9, 4.75, 0.8, 1.1, 'open', GREEN), win(-0.6, 4.75, 0.8, 1.1, 'shut', GREEN), win(1.9, 4.75, 0.8, 1.1, 'open', GREEN), win(4.6, 4.75, 0.8, 1.1, 'half', GREEN)], { keep: 1 })
+  wall(b, r, -O0, S, 0, Y1, [door(4.6, 1.05, 0.12, 2.35)], { dado: 0x4f6b32, line: OCHRE }); wall(b, r, -FZ, -O1, 0, T, [], {}); wall(b, r, -FZ, -O0, T, Y1); wall(b, r, -FZ, S, Y1, Y2, [win(-2.45, 4.75, 0.8, 1.1, 'open', GREEN), win(-0.2, 4.75, 0.8, 1.1, 'shut', GREEN), win(1.9, 4.75, 0.8, 1.1, 'open', GREEN), win(4.6, 4.75, 0.8, 1.1, 'half', GREEN)], { keep: 1 })
   if (b.level) { bar(b, f, -S, Y1, FZ, Y1, 0.2, 0.07, P.wood); bar(b, r, -FZ, Y1, S, Y1, 0.2, 0.07, P.wood) }
   for (const [m, a, c] of [[left(-S), BZ, FZ], [back(-S), -FZ, -BZ]]) { wall(b, m, a, c, 0, Y2); patch(b, m, (a + c) / 2 + 1, 5.4, 1.8, 1.2); patch(b, m, (a + c) / 2 - 1.7, 3.5, 1.6, 1.1, 'mend') }
   b.flag(1, () => { b.tri([-S, Y2, BZ], [-S, Y2, FZ], [-S, top, ZC], P.plaster); b.tri([FZ, Y2, -S], [BZ, Y2, -S], [ZC, top, -S], P.plaster) })
@@ -442,7 +442,7 @@ function corner(b) {
   b.lit(0.55, () => b.at(0, 0, 0, () => b.at(-(2.24 + K) / 2, 0, z, () => greens(b, 2.24 - K, [['cabbage', 'turnip', 'cabbage'], ['leek', 'onion', 'lettuce'], ['asparagus', 'artichoke', 'garlic']])), pi / 2))
   pole(b, [O0, 2.8, 3.72], [FZ - 0.3, 2.8, 3.72]); octopus(b, 0.0, 2.78, 3.72, 0.95); hungFish(b, 0.8, 2.76, 3.72, 1.0, SILVER, 0.2); hungFish(b, 2.7, 2.76, 3.72, 1.1, TUNNY, -0.3, 1.1); steelyard(b, 1.75, 2.8, 3.72)
   if (b.level) { b.limb([3.78, 2.82, O0], [3.78, 2.82, FZ - 0.3], 0.045, 0.045, P.wood, b.fine ? 5 : 3, false); ['garlic', 'herb', 'thyme', 'bay'].forEach((k, i) => bunch(b, 3.78, 2.8, 2.3 - i * 0.7, k)) }
-  if (b.level) for (const y of [1.45, 2.1]) { b.box(0.6, y, O0 + 0.2, 4.2, 0.07, 0.4, P.pale, 'fbd'); b.box(O0 + 0.2, y, 0.8, 0.4, 0.07, 3.6, P.pale, 'rbd'); for (const i of range(b.fine ? 5 : 3)) { jar(b, -1.0 + i * (b.fine ? 0.8 : 1.6), y + 0.07, O0 + 0.2, 0.68, [P.clayPale, P.clay][i % 2]); if (b.fine || i < 2) jar(b, O0 + 0.2, y + 0.07, -0.6 + i * (b.fine ? 0.65 : 1.6), 0.66, [P.clay, 0xe6c39a][i % 2]) } }
+  if (b.level) for (const y of [1.45, 2.1]) { b.box(0.6, y, O0 + 0.2, 4.2, 0.07, 0.4, P.pale, 'fbd'); b.box(O0 + 0.2, y, 0.8, 0.4, 0.07, 3.6, P.pale, 'rbd'); for (const i of range(b.fine ? 4 : 3)) { jar(b, -1.0 + i * (b.fine ? 1.05 : 1.6), y + 0.07, O0 + 0.2, 0.68, [P.clayPale, P.clay][i % 2]); if (i < 2) jar(b, O0 + 0.2, y + 0.07, -0.4 + i * (b.fine ? 1.4 : 1.6), 0.66, [P.clay, 0xe6c39a][i % 2]) } }
   // the court behind, walls and doors
   const il = S + BZ, mid = (BZ - S) / 2
   wall(b, (u, v, h) => [mid - u, v, BZ - h], -il / 2, il / 2, 0, Y2, [door(0.3, 1.05, 0.1, 2.2), win(0.2, 4.7, 0.7, 1, 'open', RAW)], { foot: 0.76 }); wall(b, (u, v, h) => [BZ - h, v, mid + u], -il / 2, il / 2, 0, Y2, [win(-0.2, 4.7, 0.7, 1, 'shut', RAW)], { foot: 0.76 })
@@ -531,8 +531,8 @@ export default {
   ],
   pieces: {
     fish: { w: 9, d: 12, draw: fishShop }, herbs: { w: 9, d: 12, draw: herbShop }, books: { w: 9, d: 12, draw: bookShop }, corner: { w: 12, d: 12, draw: corner },
-    closed: { w: 9, d: 12, draw: (b) => boards(b, A, E, FZ, T) },
-    closedcorner: { w: 12, d: 12, draw: (b) => { boards(b, CORNER.open, CORNER.shut, FZ, T, false); b.at(0, 0, 0, () => boards(b, -CORNER.shut, -CORNER.open, FZ, T), pi / 2) } },
+    closed: { w: 9, d: 12, draw: (b) => { boards(b, A, E, FZ, T); lamp(b, -3.0, 2.5, FZ + 0.9, 3.4, 0, 0); lamp(b, 3.7, 2.8, FZ + 0.9, 1.8, 0, 0) } },
+    closedcorner: { w: 12, d: 12, draw: (b) => { lamp(b, -2.75, 2.5, FZ + 0.9, 3.4, 0, 0); lamp(b, FZ + 0.9, 2.5, -2.8, 2, 0, 0); boards(b, CORNER.open, CORNER.shut, FZ, T, false); b.at(0, 0, 0, () => boards(b, -CORNER.shut, -CORNER.open, FZ, T), pi / 2) } },
     stallfish: { w: 3.2, d: 2.6, draw: stallFish }, stallgreens: { w: 3.2, d: 2.4, draw: stallGreens }, cart: { w: 3.2, d: 1.6, draw: cartOf },
   },
 }

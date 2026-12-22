@@ -23,6 +23,7 @@ export default {
     { name: 'The bookseller', put: [{ piece: 'books', tints: rose }], people: [people('books'), [0.5, 5.6, 3.3]] },
     { name: 'A corner shop, open on two streets', put: [{ piece: 'corner', tints: sand }], r: 12, views: [{ from: [0.9, 0.34, 1], aim: [0.6, 3.2, 0.6], fit: 15.5, wide: 32 }, { from: [0.2, 0.14, 1], aim: [0.8, 2.1, 3.4], fit: 8, wide: 17 }, { from: [1, 0.14, 0.1], aim: [3.4, 2.1, -0.2], fit: 8, wide: 17 }, { from: [-0.8, 0.75, -1], aim: 3, fit: 16.5, wide: 34 }], people: [[1.6, 1.7, 0, 0.08], [1.7, 0.6, 1.57, 0.08], [2.2, 6.1, 3.1], [6.3, 0.2, -1.5]] },
     { name: 'Closed for the night', r: 20, put: [{ piece: 'fish', x: -9.1, tints: sky }, { piece: 'closed', x: -9.1 }, { piece: 'books', tints: rose }, { piece: 'closed' }, { piece: 'corner', x: 10.55, tints: sand }, { piece: 'closedcorner', x: 10.55 }], views: [{ from: [0.42, 0.2, 1], aim: [1, 3.2, 1], fit: 24, wide: 46 }, { from: [0.1, 0.08, 1], aim: [0, 2.6, 3], fit: 9, wide: 24 }], people: [[4, 7, -1.4]] },
+    { name: 'One step up, on a sloping street', r: 16, put: [{ of: 'vicus', piece: 'base9_1', x: -5.6 }, { piece: 'herbs', x: -5.6, y: 0.65, tints: honey }, { of: 'vicus', piece: 'base12_1', x: 5.6, flip: true }, { piece: 'corner', x: 5.6, y: 0.65, tints: sand }], views: [{ from: [0.35, 0.3, 1], aim: [0, 3.4, 1], fit: 23, wide: 40 }, { from: [0.1, 0.16, 1], aim: [-4, 2.4, 3], fit: 9.5, wide: 24 }], people: [[-3.4, 5.1, 3, 0.65], [6.6, 5.2, 3.1, 0.65]] },
     { name: 'Stalls', r: 9, put: [{ piece: 'stallfish', x: -3.9, tints: sky }, { piece: 'stallgreens', x: 0, tints: honey }, { piece: 'cart', x: 3.9, z: 0.2, yaw: -0.4 }], views: [{ from: [0.35, 0.35, 1], aim: 1.3, fit: 12, wide: 20 }, { from: [-0.1, 0.2, 1], aim: [-1.9, 1.3, 0], fit: 7, wide: 14 }, { from: [-0.4, 0.4, -1], aim: 1.3, fit: 12, wide: 20 }], people: [[-3.8, -0.8, 0], [0.2, -1.1, 0.1], [-3.3, 1.9, 3.3], [2.2, 1.9, 2.4], [4.6, -1.3, 0.2]] },
     { name: 'A street of shops', r: 42, put: [
       { of: 'vicus', piece: 'end', x: -36.45, flip: true, tints: straw }, { of: 'thermopolium', piece: 'row', x: -25.85, tints: cream }, { piece: 'fish', x: -16.75, tints: sky }, { piece: 'books', x: -7.65, flip: true, tints: rose }, { of: 'vicus', piece: 'plain', x: 2.95, tints: cream }, { piece: 'herbs', x: 13.55, flip: true, tints: honey }, { of: 'bakery', piece: 'row', x: 22.65, tints: rose }, { piece: 'corner', x: 33.2, tints: sand },
@@ -36,18 +37,18 @@ export default {
     books: [
       { text: 'CVI DONO\nLEPIDVM\nNOVVM\nLIBELLVM\nARIDA MODO\nPVMICE\nEXPOLITVM', x: -3.38, y: 5.62, z: 4.45, w: 1.36, h: 2.2, ink: '#4a2a22' },
       { text: 'ENNIVS\nPLAVTVS\nCATVLLVS\nLVCILIVS\nLVCRETIVS\nACCIVS\nVARRO', x: 4.05, y: 2.06, z: 4.37, w: 0.66, h: 1.74, ink: '#8f2018' },
-      { text: 'HOMERVS\nSAPPHO\nPINDARVS\nALCAEVS\nNAEVIVS\nCATO\nCALVVS', x: -3.14, y: 2.06, z: 4.37, w: 0.34, h: 1.74, ink: '#4a2a22' }],
+      { text: 'HOMERVS\nSAPPHO\nPINDARVS\nALCAEVS\nNAEVIVS\nCATO\nCALVVS', x: -3.58, y: 2.06, z: 4.37, w: 0.96, h: 1.74, ink: '#4a2a22' }],
   },
   boxes: {
-    fish: [...unit(6.7, 1.95), block(0, 4.8, 8.6, 1, 5.1, 3.9), block(-1.12, 4.96, 0.4, 0.4, 0.75)],
-    herbs: [...unit(6.7, 1.6), block(0.6, 4.9, 7.2, 1.2, 3.8, 3.35), block(4.12, 4.5, 0.5, 0.5, 3.3)],
+    fish: [...unit(6.7, 1.95), block(-0.6, 1.15, 4, 0.55, 2.7), block(2.95, 1.3, 0.95, 0.5, 1.05), block(0, 4.8, 8.6, 1, 5.1, 3.9), block(-1.12, 4.96, 0.4, 0.4, 0.75)],
+    herbs: [...unit(6.7, 1.6), block(-0.6, 1.15, 4, 0.55, 2.7), block(3, 1.45, 0.75, 1.15, 0.6), block(0.6, 4.9, 7.2, 1.2, 3.8, 3.35), block(4.12, 4.5, 0.5, 0.5, 3.3)],
     books: [...unit(7.5, 0.85), block(-0.55, 1.7, 4.8, 0.9, 2.8), block(3.05, 1.9, 0.95, 1.7, 2.9), block(-3.38, 4.45, 1.9, 0.35, 7.1, 4.1)],
-    corner: [block(-4.2, 0.85, 3.6, 6.9, 8), block(0.85, -4.2, 6.9, 3.6, 8), block(0.85, 0.85, 6.9, 6.9, 8, 2.95), block(3.9, 3.9, 0.9, 0.9, 3), block(1.47, 3.2, 3.9, 1.85, 1.45), block(3.35, 0.87, 1.6, 2.75, 1.4), block(-5.88, -4.3, 0.24, 3.4, 2.2), block(-4.18, -5.88, 3.16, 0.24, 2.2), block(1.5, 5, 0.4, 0.4, 0.75), block(0.6, 4.85, 6.2, 1.1, 3.9, 3.05), block(4.85, -0.6, 1.1, 6.2, 3.9, 3.05)],
+    corner: [block(-4.2, 0.85, 3.6, 6.9, 8), block(0.85, -4.2, 6.9, 3.6, 8), block(0.85, 0.85, 6.9, 6.9, 8, 2.95), block(3.9, 3.9, 0.9, 0.9, 3), block(1.47, 3.2, 3.9, 1.85, 1.45), block(3.35, 0.87, 1.6, 2.75, 1.4), block(0.6, -2.2, 4.3, 0.45, 2.7), block(-2.2, 0.8, 0.45, 3.7, 2.7), block(-5.88, -4.3, 0.24, 3.4, 2.2), block(-4.18, -5.88, 3.16, 0.24, 2.2), block(1.5, 5, 0.4, 0.4, 0.75), block(0.6, 4.85, 6.2, 1.1, 3.9, 3.05), block(4.85, -0.6, 1.1, 6.2, 3.9, 3.05)],
     closed: [block(0.35, 4.2, 6.5, 0.2, 2.95)], closedcorner: [block(0.52, 4.2, 5.85, 0.2, 2.95), block(4.2, 0.52, 0.2, 5.85, 2.95)],
     stallfish: [block(0, 0, 2.8, 1.35, 1.3), block(0, 0.95, 2.4, 0.7, 0.5), block(0, 0, 3.1, 1.9, 3.1, 2.4)], stallgreens: [block(0, 0.05, 2.7, 1.2, 1.4), block(0, -0.1, 3.1, 2, 3.1, 2.4)], cart: [block(0, 0, 2.1, 1.55, 1.7), block(1.5, 0, 0.9, 1, 1.05)],
   },
   // the shop floor is a step above the street
   floor: { ...Object.fromEntries(['fish', 'herbs', 'books'].map((k) => [k, (u, v) => (u > -2.9 && u < 3.6 && v > 0.9 && v < 4.35 ? 0.08 : 0)])), corner: (u, v) => (u > -2.4 && v > -2.4 && u < 4.35 && v < 4.35 ? 0.08 : 0) },
-  // [0]: where a customer stops; then the way in, and the door to the rooms upstairs
-  doors: { fish: [[0.4, 5.5], [2.65, 5.4], [-3.72, 5.4]], herbs: [[-0.4, 5.5], [2.65, 5.4], [-3.72, 5.4]], books: [[-0.4, 5.5], [2.65, 5.4], [-3.9, 5.4]], corner: [[2.4, 5.5], [5.5, 1], [-1.5, 5.4], [5.4, -1.5], [-4.6, 5.4], [5.4, -4.6]], stallfish: [[0, 2.4]], stallgreens: [[0, 1.9]], cart: [[0, 1.9]] },
+  // [0]: where a customer stops; then the way in, and the door to the rooms upstairs (the bookseller's stair is inside the shop)
+  doors: { fish: [[0.4, 5.5], [2.65, 5.4], [-3.72, 5.4]], herbs: [[-0.4, 5.5], [2.65, 5.4], [-3.72, 5.4]], books: [[-0.4, 5.5], [2.65, 5.4]], corner: [[2.8, 5.5], [5.5, 1], [-1.5, 5.4], [5.4, -1.5], [-4.6, 5.4], [5.4, -4.6]], stallfish: [[0, 2.4]], stallgreens: [[0, 1.9]], cart: [[0, 1.9]] },
 }
