@@ -617,6 +617,7 @@ const define = {
     draw: { round: 80, front: 80, halls: 80, things: 80 },
     sooner: 40,
     people: [[1.4, 6.1, 3.5, 'citizen'], [-2.6, 6.4, 2.7, 'scribe']],
+  },
   // The Temple of Concord, below the Tabularium: its room lies crosswise behind a narrower porch, fourteen steps up between two blocks.
   concord: {
     name: 'Temple of Concord',
