@@ -1,5 +1,10 @@
 # Via Sacra · 22 December 2026
 
+## Words that match the city
+
+- Quest and job lines name the places where they really are: Nysa is at the Salt Quay, Aquila's house is by the Porta Fontinalis, the body is found below the Aemilian bridge, the last cart is on the Aventine, the altar of Mars is at the city end of the Campus, and the spring of the Camenae is by the Porta Capena, beside the Appian Way.
+- Two of those lines were cut off on a phone and now fit: the hint for the spring, and Aquila's house in the map's list.
+
 ## Lighter on the phone's memory
 
 - The city holds about a sixth less data from the start, and lets go of the graphics copies of districts he has left behind. Nothing looks different.
