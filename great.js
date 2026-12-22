@@ -484,7 +484,9 @@ const SCREENS = greats.filter((o) => o.set || o.id === 'ulpia').flatMap((o) => o
 // them. Null where the lens is not inside a forum. solid: is that building drawn solid (not faded)?
 export function screened(eye, solid = () => true) {
   if (!greats.some((o) => o.set && Math.abs((eye.x - o.x) * o.c - (eye.z - o.z) * o.s) < o.w / 2 && Math.abs((eye.x - o.x) * o.s + (eye.z - o.z) * o.c - o.mid) < o.d / 2)) return null
-  const near = SCREENS.filter((q) => Math.hypot((q.x + q.X) / 2 - eye.x, (q.z + q.Z) / 2 - eye.z) < 130 && solid(q.of))
+  // (Not a wall the lens is passing through, or all but touches: from there one sees past it, or through it.)
+  const off = (q) => { const X = q.X - q.x, Z = q.Z - q.z, t = Math.max(0, Math.min(1, ((eye.x - q.x) * X + (eye.z - q.z) * Z) / (X * X + Z * Z))); return Math.hypot(q.x + X * t - eye.x, q.z + Z * t - eye.z) }
+  const near = SCREENS.filter((q) => Math.hypot((q.x + q.X) / 2 - eye.x, (q.z + q.Z) / 2 - eye.z) < 130 && off(q) > 2.5 && solid(q.of))
   return (x, z, top, wide) => {
     const dx = x - eye.x, dz = z - eye.z, l = Math.hypot(dx, dz)
     if (l < wide * 1.5) return false
