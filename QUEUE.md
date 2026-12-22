@@ -54,3 +54,6 @@ Clearances on map 1.1, measured along the whole outline (lanes and houses get re
 **Trajan's Column (3ee1110):** taller, glowing statue; calm pale shaft in the far version. Handed over.
 **Small wish (street builder):** painted words or a notice for the bare long side of horreum `oil`, 127 of which face a street: below the tile course (under 3.3 m), on one side of the buttress; then into `flanks` (see `flankAt` in gallery/plan/vicus.js). Do it with the next plan round.
 **Plan v3.5.2:** gaps along the main streets, being made.
+**Kit trap:** `M.hallCeiling(b, room, open, y)` puts its boards 0.2 above y; close the wall behind the beam ends (see the hall in models/cicero.js). Mended in Cicero's house; Clodia and Scaurus do it in their fix rounds.
+**Forum moves (v3.4.2, waiting for Cameron's word on the picture):** Curia, Arch of Severus, Rostra and Basilica Aemilia come to their true sides. Cicero's view: Rostra and square stay, the Curia's steps are lost (accepted). v3.5.2 is withdrawn (houses in the Tiber); v3.5.3 mends it; v3.5.4 = everything in one line.
+**House of Clodia and Metellus:** Cicero says it once shared a wall with Quintus Catulus' house (*Pro Caelio* 59); in our plan Catulus stands about 70 m away. Left as it is.
