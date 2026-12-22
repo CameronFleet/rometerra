@@ -26,7 +26,7 @@ function plaster(b, m, a, c, v0, v1, { holes = [], foot = 0.78, color = P.plaste
   const cuts = [a, c, ...holes.flatMap((q) => [q.u0, q.u1])].sort((p, q) => p - q), us = [cuts[0]]
   for (const u of cuts) { const p = us.at(-1), n = b.fine ? Math.max(1, Math.round((u - p) / 2.6)) : 1; if (u - p > 1e-4) for (const i of range(n)) us.push(p + ((u - p) * (i + 1)) / n) }
   paint(() => { for (const i of range(us.length - 1)) {
-    const mid = (us[i] + us[i + 1]) / 2, own = holes.filter((q) => mid > q.u0 && mid < q.u1), vs = [v0, v1, ...own.flatMap((q) => [q.v0, q.v1]), ...(b.fine && v1 - v0 > 2 ? [v0 + 0.8, v1 - 0.6].filter((v) => !own.length) : [])].sort((p, q) => p - q)
+    const mid = (us[i] + us[i + 1]) / 2, own = holes.filter((q) => mid > q.u0 && mid < q.u1), vs = [v0, v1, ...own.flatMap((q) => [q.v0, q.v1]), ...(b.fine && v1 - v0 > 2 ? [v0 + 0.8, v1 - 0.6].filter((v) => !own.some((q) => v > q.v0 && v < q.v1)) : [])].sort((p, q) => p - q)
     const k = (v) => (v < v0 + 0.01 ? foot : v > v1 - 0.01 ? 0.94 : 1)
     for (const j of range(vs.length - 1)) { const y = (vs[j] + vs[j + 1]) / 2; if (vs[j + 1] - vs[j] > 1e-3 && !own.some((q) => y > q.v0 && y < q.v1)) b.quad(m(us[i], vs[j], 0), m(us[i + 1], vs[j], 0), m(us[i + 1], vs[j + 1], 0), m(us[i], vs[j + 1], 0), color, k(vs[j]), k(vs[j]), k(vs[j + 1]), k(vs[j + 1])) }
   } })
@@ -57,7 +57,7 @@ function podium(b, x0, x1, z0, z1, h, { sides = 'fblr', y = 0, big = 1 } = {}) {
 }
 // Steps down from z at height h, to the front: n risers, so n - 1 treads.
 function steps(b, x0, x1, z, h, n, tread) {
-  if (!b.level) { const e = z + tread * (n - 1); return b.quad([x0, 0, e], [x1, 0, e], [x1, h, z], [x0, h, z], 0xd2b98e) }
+  if (!b.level) { const e = z + tread * (n - 1); b.tri([x1, 0, e], [x1, 0, z], [x1, h, z], 0xb89d72); b.tri([x0, 0, z], [x0, 0, e], [x0, h, z], 0xb89d72); return b.quad([x0, 0, e], [x1, 0, e], [x1, h, z], [x0, h, z], 0xd2b98e) }
   for (const i of range(n - 1)) b.box((x0 + x1) / 2, (h * i) / n, z + tread * (n - 1.5 - i), x1 - x0, h / n, tread, b.fine ? b.jit(i % 2 ? 0xdcc497 : 0xd2b98e, 0.04) : i % 2 ? 0xdcc497 : 0xcfb68a, 'ft')
   plate(b, F(z), x0, x1, h - h / n, h, 0xd2b98e)
 }
@@ -140,7 +140,8 @@ function room(b, w, z0, z1, y0, y1, { foot = WINE, wall = 0xe0a84a, back = 0x2f6
   const up = (c, k) => rgb(c).map((v) => v * k), v = Math.min(y0 + 1.1, y1)
   b.lit(0.95, () => {
     for (const [m, a, c, col] of [[F(z0), -w, w, back], ...(b.level ? [[R(-w), -z1, -z0, wall], [L(w), z0, z1, wall]] : [])]) { plate(b, m, a, c, y0, v, up(foot, 1.6)); plate(b, m, a, c, v, y1, up(col, 1.5)); if (b.fine) { plate(b, m, a, c, v, v + 0.08, CREAM, 0.012); plate(b, m, a, c, y1 - 0.34, y1 - 0.24, up(RED, 1.2), 0.012) } }
-    if (b.level) { b.quad([-w, y0 + 0.005, z1], [w, y0 + 0.005, z1], [w, y0 + 0.005, z0], [-w, y0 + 0.005, z0], 0xb98a60); b.quad([-w, y1, z0], [w, y1, z0], [w, y1, z1], [-w, y1, z1], 0x6d3c24) }
+    if (b.level) { b.quad([-w, y0 + 0.005, z1], [w, y0 + 0.005, z1], [w, y0 + 0.005, z0], [-w, y0 + 0.005, z0], 0xb98a60); }
+    b.quad([-w, y1, z0], [w, y1, z0], [w, y1, z1], [-w, y1, z1], 0x6d3c24)
   })
 }
 // A tall doorway in a wall that looks to +z at height z: frame, jambs, a cornice, and two painted leaves folded back flat against the wall.
@@ -353,7 +354,7 @@ function sacellum(b) {
   const O = 0.5, K = 0.5, W = X + O, yE = by + E - 0.02 - K * O, top = gabled(b, { W, z0: Z0 - 0.4, z1: Z1 + 0.62, yE, rise: K, pitch: 0.82, row: 1.15, deep: 0.16, crown: 0.8 })
   b.flag(3, () => tympanum(b, F(Z1 + 0.12), X, by + E - 0.02, top, 0xe8dccb)); tympanum(b, B(Z0), X, by + E, top, P.plaster, 1)
   // the yard: low walls with a tile coping, piers at the gate, its leaves folded back flat
-  const wall = (x0, z0, x1, z1, h) => { const w = Math.abs(x1 - x0) || 0.3, d = Math.abs(z1 - z0) || 0.3, x = (x0 + x1) / 2, z = (z0 + z1) / 2; b.flag(1, () => { if (!b.level) return b.box(x, 0, z, w, h, d, P.plaster, w > d ? 'fb' : 'lr'); w > d ? (plate(b, F(z + d / 2), x - w / 2, x + w / 2, 0, h, P.plaster, 0, 0.78), plate(b, B(z - d / 2), -x - w / 2, -x + w / 2, 0, h, P.plaster, 0, 0.78)) : (plate(b, R(x + w / 2), -z - d / 2, -z + d / 2, 0, h, P.plaster, 0, 0.78), plate(b, L(x - w / 2), z - d / 2, z + d / 2, 0, h, P.plaster, 0, 0.78)) })
+  const wall = (x0, z0, x1, z1, h) => { const w = Math.abs(x1 - x0) || 0.3, d = Math.abs(z1 - z0) || 0.3, x = (x0 + x1) / 2, z = (z0 + z1) / 2; b.flag(1, () => { if (!b.level) return b.box(x, 0, z, w, h, d, P.plaster, w > d ? 'fb' : 'lrf'); if (d > w) plate(b, F(z + d / 2), x - w / 2, x + w / 2, 0, h, P.plaster, 0, 0.78), plate(b, B(z - d / 2), -x - w / 2, -x + w / 2, 0, h, P.plaster, 0, 0.78); w > d ? (plate(b, F(z + d / 2), x - w / 2, x + w / 2, 0, h, P.plaster, 0, 0.78), plate(b, B(z - d / 2), -x - w / 2, -x + w / 2, 0, h, P.plaster, 0, 0.78)) : (plate(b, R(x + w / 2), -z - d / 2, -z + d / 2, 0, h, P.plaster, 0, 0.78), plate(b, L(x - w / 2), z - d / 2, z + d / 2, 0, h, P.plaster, 0, 0.78)) })
     if (!b.level) return b.box(x, h - 0.02, z, w + 0.1, 0.1, d + 0.1, TILE, 't')
     const along = w > d, l = along ? w : d, n = b.fine ? Math.round(l / 0.62) : 1, q = (u, a, y) => (along ? [x - l / 2 + l * u, y, z + a] : [x + a, y, z + l / 2 - l * u]) // two little slopes of tile
     b.flag(2, () => { for (const i of range(n)) { const c = b.fine ? b.jit([0xe37c47, 0xc55230, 0xd9683c][i % 3], 0.06) : TILE, g = b.fine ? 0.012 / l : 0; for (const s of both) { const a = i / n + g, e = (i + 1) / n - g; s > 0 ? b.quad(q(a, 0.26, h), q(e, 0.26, h), q(e, 0, h + 0.2), q(a, 0, h + 0.2), c) : b.quad(q(e, -0.26, h), q(a, -0.26, h), q(a, 0, h + 0.2), q(e, 0, h + 0.2), c) } } })
@@ -361,7 +362,7 @@ function sacellum(b) {
     for (const u of [0, 1]) b.both(() => b.tri(q(u, -0.26, h), q(u, 0.26, h), q(u, 0, h + 0.2), dim(TILE, 0.8))) }
   const A = 4.7, zf = 5.5, zb = -5.67, g = G / 2, p = 0.46
   for (const s of both) { wall(s * A, zb - 0.15, s * A, zf + 0.15, WH); wall(s * (g + p - 0.04), zf, s * (A - 0.15), zf, WH); wall(s * (X + 0.3), zb, s * (A - 0.15), zb, WH)
-    b.box(s * (g + p / 2), 0, zf, p, 2.3, p, TUFA3, 'fblr'); if (b.level) { b.box(s * (g + p / 2), 0, zf, p + 0.1, 0.28, p + 0.1, TUFA2, 'fblrt'); b.box(s * (g + p / 2), 2.3, zf, p + 0.16, 0.14, p + 0.16, P.travertine, 'fblrtd'); b.at(s * (g + p / 2), 2.44, zf, () => b.lathe([[0.1, 0], [0.17, 0.12], [0.09, 0.3], [0, 0.42]], b.fine ? 7 : 4, TUFA3)) }
+    b.box(s * (g + p / 2), 0, zf, p, 2.3, p, TUFA3, b.level ? 'fblr' : 'fblrt'); if (b.level) { b.box(s * (g + p / 2), 0, zf, p + 0.1, 0.28, p + 0.1, TUFA2, 'fblrt'); b.box(s * (g + p / 2), 2.3, zf, p + 0.16, 0.14, p + 0.16, P.travertine, 'fblrtd'); b.at(s * (g + p / 2), 2.44, zf, () => b.lathe([[0.1, 0], [0.17, 0.12], [0.09, 0.3], [0, 0.42]], b.fine ? 7 : 4, TUFA3)) }
     if (b.level) b.flag(3, () => b.box(s * (g + p + 0.64), 0.08, zf - 0.22, 1.24, 1.3, 0.07, 0xf0e6da, b.level ? 'fblrt' : 'b')); if (b.fine) for (const y of [0.3, 1.05]) b.box(s * (g + p + 0.64), y, zf - 0.265, 1.2, 0.09, 0.03, P.iron, 'bt') }
   altar(b, 0, 2.3, 1.05, 0.72, 1.08, { step: false }); lamp(b, 0, 1.9, 2.3, 3, 0.8, 2.4)
   b.at(-3.1, 0, 0.45, () => holyTree(b, false))
@@ -380,7 +381,7 @@ function guild(b) {
   // walls: blind at the sides
   const win = (u, leaf, w = 0.8, more = {}) => casement(u, 4.65, w, 1.15, leaf, 0x8a3527, more), up = [win(-3.5, 'open'), win(3.5, 'half', 0.8, { pot: 1 })], low = [door(-3.5, 1.05, 0.12, 2.35)]
   plaster(b, m, -X, X, 0, EY, { holes: [{ u0: -G, u1: G, v0: 0, v1: top0 }, ...(b.fine ? [...low, ...up] : [])] }); oldFace(b, [m, 0], 0, EY, P.plaster, [...low, ...up])
-  const back = [{ ...door(1.8, 1.05, 0.1, 2.2) }, casement(-2.2, 4.7, 0.7, 1, 'open', RAW), casement(1.6, 4.75, 0.7, 1, 'shut', RAW)]
+  const back = [{ ...door(0.6, 1.05, 0.1, 2.2) }, casement(-2.2, 4.7, 0.7, 1, 'open', RAW), casement(1.6, 4.75, 0.7, 1, 'half', RAW)]
   plaster(b, B(BZ), -X, X, 0, EY, { holes: b.fine ? back : [] }); oldFace(b, [B(BZ), 0], 0, EY, P.plaster, back)
   for (const [s, q] of [[1, R(X)], [-1, L(-X)]]) { plaster(b, q, s > 0 ? -FZ : BZ, s > 0 ? -BZ : FZ, 0, EY); b.flag(1, () => { const p = [[s * X, EY, FZ], [s * X, EY, BZ], [s * X, EY + D * K, ZC]]; s > 0 ? b.tri(...p, P.plaster) : b.tri(p[1], p[0], p[2], P.plaster) }); patch(b, q, s > 0 ? -2 : 2, 5.4, 1.9, 1.3, 'mud'); patch(b, q, s > 0 ? 0.6 : -0.6, 3.6, 1.6, 1.1, 'mend') }
   for (const [a, c] of [[-X, -G], [G, X]]) dado(b, [(u, v, h) => m((a + c) / 2 + u, v, h), c - a], 0, 1.05, WINE, a < 0 ? [{ ...low[0], u0: low[0].u0 - (a + c) / 2, u1: low[0].u1 - (a + c) / 2 }] : [], GOLD)
@@ -411,11 +412,11 @@ function guild(b) {
   if (b.level) for (const s of both) { b.limb([s * 1.98, Y, 2.5], [s * 1.98, Y + 3.0, 2.5], 0.03, 0.03, P.wood, 4, false); b.flag(3, () => b.both(() => b.quad([s * 2.0 - 0.02, Y + 1.7, 2.2], [s * 2.0 - 0.02, Y + 1.7, 2.8], [s * 1.98, Y + 2.85, 2.8], [s * 1.98, Y + 2.85, 2.2], 0xffffff))) }
   // behind: a yard and the shed where the dinners are cooked
   const Z = -5.95, t = 0.24, h = 2.1, box = (x, z, w, d, f) => { b.flag(1, () => b.box(x, 0, z, w, h, d, P.plaster, f)); b.box(x, h, z, w + (w > d ? 0 : 0.08), 0.1, d + (w > d ? 0.08 : 0), TILE, b.level ? f + 't' : 't') }
-  for (const s of both) box(s * (X - t / 2), (Z + BZ) / 2, t, BZ - Z, 'lr'); box(0, Z + t / 2, width - 2 * t, t, 'fb')
+  for (const s of both) box(s * (X - t / 2), (Z + BZ) / 2, t, BZ - Z, 'lrb'); box(0, Z + t / 2, width - 2 * t, t, 'fb')
   const k0 = -X + t, k1 = -1.6, kz = -5.4, lo = 2.3, hi = 3.35; plaster(b, R(k1), -BZ, -kz, 0, lo); plaster(b, B(kz), -k1, -k0, 0, lo); b.flag(1, () => { b.tri([k1, lo, BZ], [k1, lo, kz], [k1, hi, BZ], P.plaster); b.tri([k0, lo, kz], [k0, lo, BZ], [k0, hi, BZ], P.plaster) }); if (b.level) { plate(b, R(k1), 3.4, 4.35, 0.05, 2, P.oak, 0.03); plate(b, L(k0), kz, BZ, 1.9, lo, dim(P.tufa, 0.9)) }
   slope(b, (u, s, q) => [k1 + 0.2 - (k1 + 0.2 - k0 + 0.02) * u, lo - 0.06 + (hi - lo + 0.13) * s + q, kz - 0.3 + (BZ - kz + 0.3) * s], k1 - k0 + 0.2, 3.3, { pitch: 1.0, row: 1.7 }); if (b.level) for (const x of [k0 - 0.01, k1 + 0.19]) b.both(() => b.quad([x, lo - 0.2, kz - 0.3], [x, hi - 0.1, BZ], [x, hi + 0.1, BZ], [x, lo + 0.02, kz - 0.3], P.wood))
   if (b.fine) amphora(b, 3.9, 0, -5.2, 0.9), amphora(b, 3.4, 0, -5.3, 0.8, P.clayPale)
-  patch(b, m, -3.0, 3.35, 0.9, 0.6); patch(b, m, 3.0, 6.1, 1.2, 0.5, 'mend'); patch(b, B(BZ), 3.2, 3.4, 1.4, 1)
+  patch(b, m, -3.0, 3.35, 0.9, 0.6); patch(b, m, 3.0, 6.1, 1.2, 0.5, 'mend'); patch(b, B(BZ), -3.2, 3.2, 1.4, 1)
   lamp(b, 0, 3.7, 3.2, 4.5, 0.9); lamp(b, 1.4, 2.7, 2.2, 3, 0); lamp(b, -3.5, 2.6, FZ + 0.8, 1.6, 0, 0)
 }
 
