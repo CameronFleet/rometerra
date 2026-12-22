@@ -214,11 +214,11 @@ function fig(b, x, z, h, s = 1) {
 }
 const hedge = (b, x, z, w, d, h = 0.45, y = 0) => { if (b.level || w > 4) b.box(x, y, z, w, h, d, b.fine ? b.jit(GREEN, 0.08) : GREEN, b.level ? 'fblrt' : 't'); if (b.fine) { const n = Math.round(Math.max(w, d) / 0.9); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5, k = fleck(i + x, z); tuft(b, x + (w > d ? w * t : 0), y + h - 0.12, z + (w > d ? 0 : d * t), 0.24, 0.32, k > 0.6 ? [0xd8493a, 0xf0c24a, 0xf6ead0][i % 3] : b.jit(P.leaf, 0.12), 4) } } }
 // A stuccoed column, red to a third of its height. y: its foot.
-function column(b, x, y, z, h, r = 0.26, { low = RED, round = 8 } = {}) {
+function column(b, x, y, z, h, r = 0.26, { low = 0xf0e0bd, round = 8 } = {}) {
   if (!b.level) return b.box(x, y, z, r * 1.7, h, r * 1.7, MARBLE, r < 0.16 ? 'f' : 'fr')
   b.at(x, y, z, () => {
     if (b.fine) { b.box(0, h - 0.13, 0, r * 2.7, 0.13, r * 2.7, MARBLE, 'fblrd'); b.lathe([[r * 1.3, 0, 0.8], [r * 1.3, 0.12], [r * 1.02, 0.18, 0.8], [r, h * 0.36]], round, [MARBLE, MARBLE, low]); b.lathe([[r * 1.04, h * 0.36], [r * 0.86, h - 0.3, 0.95], [r * 1.25, h - 0.13]], round, [0xfff2d6, MARBLE]) }
-    else { r < 0.16 ? b.lathe([[r * 1.1, 0], [r * 0.9, h]], 4, 0xfff2d6) : b.lathe([[r * 1.1, 0], [r, h * 0.36], [r * 0.9, h]], 5, [low, 0xfff2d6]); b.box(0, h - 0.14, 0, r * 2.6, 0.14, r * 2.6, MARBLE, 'flr') }
+    else { r < 0.16 ? b.lathe([[r * 1.1, 0], [r * 0.9, h]], 4, 0xfff2d6) : b.lathe([[r * 1.1, 0], [r, h * 0.36], [r * 0.9, h]], 5, [low, 0xfff2d6]); if (r > 0.16) b.box(0, h - 0.14, 0, r * 2.6, 0.14, r * 2.6, MARBLE, 'flr') }
   })
 }
 // A garden painted on a wall: sky, a trellis, trees, birds.
@@ -262,7 +262,7 @@ function atrium(b) {
 
 // ------------------------------------------------------------ 2. the old house: a front of great stone blocks, a tiny light-well, a loft over the rooms behind
 function old(b) {
-  const X = 4.35, Z1 = 4.15, ZM = -1.7, Z0 = -5.5, H = 4.2, T = 6.2, I = [-1.35, 1.35, -1.1, 1.3]
+  const X = 4.35, Z1 = 4.15, ZM = -1.7, Z0 = -5.5, H = 4.2, T = 6.2, I = [-1.7, 1.7, -1.35, 1.65]
   const g = [shop(0, 3, 0.12, 2.5, 4), door(-3.05, 1.2, 0.22, 2.75, TUFA), win(2.95, 2.5, 0.45, 0.65, 'lattice', RAW)], block = { color: (i) => [0xcdb084, 0xbf9f74, 0xc9a77a][i % 3], vary: 0.08, joint: 0.045, sunk: 0.05, rough: 0.03, jointShade: 0.6 }
   wall(b, front(Z1), -X, X, 0, H, g, { color: dim(0xc9ab7e, 0.95), keep: 1, flag: 0 })
   if (b.fine) stones(b, [(u, v, h) => [u, v, Z1 + 0.05 + h], 2 * X], rowsOf(0, H - 0.05, 0.6), 1.35, block, [[-1.75, 1.75, 0, 2.94], [-3.95, -2.15, 0, 3.3], [2.6, 3.3, 2.3, 3.35]])
@@ -277,13 +277,13 @@ function old(b) {
   if (b.level) for (const [m, us, top] of [[right(X), [-3.9, 0.9], 4], [right(X), [2.2, 5.2], 5.7], [left(-X), [3.9, -0.9], 4], [left(-X), [-2.2, -5.2], 5.7]]) for (const u of us) if (b.fine) for (let i = 0, n = Math.round(top / 0.95); i < n; i++) { const v = (top * i) / n, h = top / n; bar(b, m, u, v + 0.02, u, v + h * 0.62, 0.34, 0.06, b.jit(TUFA, 0.08)); plate(b, m, u - 0.36, u + 0.36, v + h * 0.66, v + h * 0.98, b.jit(TUFA, 0.08), 0.06) } else plate(b, m, u - 0.22, u + 0.22, 0, top, TUFA, 0.05)
   const S = 0.45, O = [-X - 0.38, X + 0.38, ZM, Z1 + 0.38], R = [-X + 0.95, X - 0.95, ZM, Z1 - 0.95]
   ring(b, O, R, I, H - 0.38 * S, H + S * 0.95, 3.7, { outer: 'flr', ridges: 'flr', pitch: 1.05, row: 1.3 }); if (b.level) b.box(0, H + S * 0.95 + 0.06, ZM + 0.06, 2 * R[1], 0.14, 0.12, 0xe7a070, 'ft')
-  rim(b, I, 3.7, { spouts: [1, 1], tiles: 0.6 }); eaves(b, -X, X, ZM, Z1, H - 0.1, 0.38, 'flr')
-  hall(b, [-3.4, 3.4, -1.65, 2.1], I, 1.15, 3.38, [-0.75, 0.75, -0.85, 0.55], { panel: [OCHRE, 0x9a4a35] }); ancestor(b, front(-1.65), 0, 1.75, 1, 1)
-  if (b.fine) { b.at(1.15, 1.15, 0.85, () => b.lathe([[0.2, 0], [0.27, 0.36], [0, 0.34]], 6, P.clay)); tuft(b, 1.15, 1.45, 0.85, 0.34, 0.6, P.leaf) }
+  rim(b, I, 3.7, { spouts: [1, 1], tiles: 0.35 }); eaves(b, -X, X, ZM, Z1, H - 0.1, 0.38, 'flr')
+  hall(b, [-3.4, 3.4, -1.65, 2.1], I, 1.15, 3.38, [-0.95, 0.95, -0.9, 0.85], { panel: [OCHRE, 0xb8553a] }); ancestor(b, front(-1.65), 0, 1.75, 1, 1)
+  if (b.fine) { b.at(1.6, 1.15, 1.2, () => b.lathe([[0.2, 0], [0.27, 0.36], [0, 0.34]], 6, P.clay)); tuft(b, 1.6, 1.45, 1.2, 0.34, 0.6, P.leaf) }
   // the door's stone lintel, a step, a bench; a vine older than the owner
   if (b.level) b.box(-3.05, 2.99, Z1 + 0.12, 2.15, 0.4, 0.26, 0xd3b58a, 'flrtd'); step(b, -3.05, Z1 + 0.3, 1.9, 0.6, 0.2); seat(b, 3.25, Z1 + 0.04, 2)
   if (b.level) { b.limb([-4.2, 0, Z1 + 0.3], [-4.12, 1.9, Z1 + 0.22], 0.1, 0.07, 0x7a5a38, b.fine ? 5 : 3, false); b.limb([-4.12, 1.9, Z1 + 0.22], [-3.9, 3.6, Z1 + 0.24], 0.07, 0.05, 0x7a5a38, b.fine ? 5 : 3, false) }
-  b.sway(0.02, () => { const n = [1, 5, 13][b.level]; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; b.at(lerp(-4.1, 1.9, t), 3.72 + 0.12 * Math.sin(i * 2.1), Z1 + 0.3, () => b.lathe(b.fine ? [[0, -0.28], [0.34, 0], [0, 0.26]] : [[0.4, -0.2], [0, 0.35]], b.fine ? 5 : 4, b.fine ? b.jit([P.leaf, P.leafDark, 0x8aa04a][i % 3], 0.1) : P.leaf), i, [n > 1 ? 1 : 5, 1, 0.8]); if (b.fine && i % 3 === 1) b.at(lerp(-4.1, 1.9, t), 3.3, Z1 + 0.36, () => b.lathe([[0, -0.2], [0.12, 0.12], [0, 0.26]], 4, 0x6a3560)) } })
+  b.sway(0.02, () => { const n = [3, 5, 13][b.level]; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; b.at(lerp(-4.1, 1.9, t), 3.72 + 0.12 * Math.sin(i * 2.1), Z1 + 0.3, () => b.lathe(b.fine ? [[0, -0.28], [0.34, 0], [0, 0.26]] : [[0.4, -0.2], [0, 0.35]], b.fine ? 5 : 4, b.fine ? b.jit([P.leaf, P.leafDark, 0x8aa04a][i % 3], 0.1) : P.leaf), i, [n > 3 ? 1 : 1.7, 1, 0.8]); if (b.fine && i % 3 === 1) b.at(lerp(-4.1, 1.9, t), 3.3, Z1 + 0.36, () => b.lathe([[0, -0.2], [0.12, 0.12], [0, 0.26]], 4, 0x6a3560)) } })
   if (b.level) amphora(b, 2.05, 0, Z1 + 0.35, 0.95, P.clay)
   // a stork's nest on the warm end of the roof
   if (b.level) { const y = T + 0.42 * 1.9 + 0.2; b.at(3.4, y, -3.6, () => { b.lathe([[0.3, 0], [0.62, 0.22], [0.45, 0.3], [0, 0.18]], b.fine ? 8 : 5, 0x9a7a4a); if (b.fine) { b.limb([0.05, 0.2, 0], [0.05, 0.62, 0], 0.03, 0.03, 0xc4452a, 3, false); b.at(0, 0.8, 0, () => b.lathe([[0, -0.42], [0.2, -0.1], [0.17, 0.16], [0, 0.34]], 6, [INK, 0xfff6e0, 0xfff6e0]), 0, 1, 0, -1.1); b.limb([0.28, 0.92, 0], [0.36, 1.35, 0], 0.07, 0.05, 0xfff6e0, 5, false); b.blob(0.38, 1.4, 0, 0.1, 0.1, 0.09, 0xfff6e0, 5); b.limb([0.44, 1.4, 0], [0.82, 1.3, 0], 0.035, 0.012, 0xc4452a, 3) } }) }
@@ -310,14 +310,14 @@ function garden(b) {
   b.lit(0.5, () => painted(b, front(zi), X0 + 0.1, X1 - 0.1, yG, T, { panel: [0xb8442c, 0xe6b45a], wide: 1.45 })); for (const u of [-4.9, -2.1, 0.7]) doorway(b, front(zi), u, yG, 0.85, 1.35)
   for (let i = 0; i < 6; i += b.level ? 1 : 2) { const x = lerp(X0 + 0.22, X1 - 0.22, i / 5); column(b, x, yG, ZM - 0.2, T - yG - 0.2, 0.15, { low: MARBLE, round: 6 }) }
   b.box(cx, T - 0.22, ZM - 0.18, X1 - X0, 0.24, 0.34, 0xe7c890, b.level ? 'fblrd' : 'f'); if (b.level) b.box(cx, yG, ZM - 0.02, X1 - X0, 0.1, 0.16, MARBLE, 'ft')
-  if (b.level) for (let i = 0; i < 5; i++) { const a = lerp(X0 + 0.22, X1 - 0.22, i / 5) + 0.16, c = lerp(X0 + 0.22, X1 - 0.22, (i + 1) / 5) - 0.16, m = front(ZM - 0.12); bar(b, m, a, yG + 0.68, c, yG + 0.68, 0.08, 0.05, P.wood); if (b.fine) for (const t of [1, -1]) b.both(() => bar(b, m, t > 0 ? a : c, yG + 0.12, t > 0 ? c : a, yG + 0.64, 0.05, 0.02 * t, P.pale, 0.02 * t - 0.02)) }
+  if (b.fine) for (let i = 0; i < 5; i++) { const a = lerp(X0 + 0.22, X1 - 0.22, i / 5) + 0.16, c = lerp(X0 + 0.22, X1 - 0.22, (i + 1) / 5) - 0.16, m = front(ZM - 0.12); bar(b, m, a, yG + 0.68, c, yG + 0.68, 0.08, 0.05, P.wood); if (b.fine) for (const t of [1, -1]) b.both(() => bar(b, m, t > 0 ? a : c, yG + 0.12, t > 0 ? c : a, yG + 0.64, 0.05, 0.02 * t, P.pale, 0.02 * t - 0.02)) }
   pitched(b, cx, (Z0 + ZM) / 2, X1 - X0, ZM - Z0, T, { rise: 0.46, out: 0.36, end: 0.36, pitch: 1.2, row: 1.45 })
   // the garden: walls with tiles on them, a painted one behind a porch of columns
   const W = 2.75, GF = Z1 - 0.15, t = 0.28, gx = (X1 + G) / 2, PZ = -3.2, bk = -5.4
   b.flag(1, () => { b.box((X1 + G) / 2, 0, GF - t / 2, G - X1, W, t, P.plaster, b.level ? 'fbr' : 'fb'); b.box(G - t / 2, 0, (GF + PZ) / 2, t, W, GF - PZ, P.plaster, b.level ? 'lr' : 'lr') ; b.box(G - t / 2, 0, (PZ + bk) / 2, t, 3.12, PZ - bk, P.plaster, b.level ? 'flr' : 'r'); b.box(gx, 0, bk + 0.02, G - X1, 3.9, t, P.plaster, b.level ? 'fbr' : 'b') })
   coping(b, gx + 0.05, GF - t / 2, G - X1 - 0.1, t, W); coping(b, G - t / 2, (GF + PZ) / 2 - 0.1, t, GF - PZ - 0.35, W)
   if (!b.level) plate(b, front(GF), X1, G, 0, 1.1, 0x2c5566, 0.03, 0.75)
-  for (const [m, a, c] of [[front(GF), X1, G], [right(G), -GF, -bk], [back(bk - t / 2 + 0.02), -G, -X1]]) if (b.level) { plate(b, m, a, c, 0, 1.1, 0x2c5566, 0.03, 0.75); if (b.fine) plate(b, m, a, c, 1.1, 1.19, C.gold, 0.035) }
+  for (const [m, a, c] of [[front(GF), X1, G], [right(G), -GF, -bk], [back(bk - t / 2 + 0.02), -G, -X1]]) if (b.level) { plate(b, m, a - 0.03, c + 0.03, 0, 1.1, 0x2c5566, 0.03, 0.75); if (b.fine) plate(b, m, a - 0.03, c + 0.03, 1.1, 1.19, C.gold, 0.035) }
   mural(b, front(bk + t / 2 + 0.03), X1 + 0.02, G - t, 0.3, 3.1); if (b.fine) mural(b, left(G - t), PZ + 0.3, GF - t, 0.3, 2.5); else plate(b, left(G - t), PZ + 0.3, GF - t, 0, 2.5, 0x86b0a4, 0.02)
   b.box(gx - t / 2, 0, (PZ + bk) / 2 + 0.1, G - X1 - t, 0.22, PZ - bk, 0xe6cfa4, 'ft')
   for (let i = 0; i < 4; i += b.level ? 1 : 3) column(b, lerp(X1 + 0.38, G - t - 0.32, i / 3), 0.22, PZ - 0.2, 2.62, 0.2, { round: 8 })
@@ -328,14 +328,14 @@ function garden(b) {
     if (b.fine) b.at(x, 0.3, z - l / 2 - 0.02, () => { b.box(0, 0, 0, 0.42, 0.5, 0.34, MARBLE); b.lathe([[0.16, 0.5], [0.2, 0.8], [0.1, 1.05], [0.13, 1.22], [0, 1.36]], 6, C.bronze) }) }
   for (const [x, z, w, d] of [[2.75, -0.8, 0.5, 3.6], [6, -0.5, 0.5, 4.2], [4.5, 1.2, 1.9, 0.45]]) hedge(b, x, z, w, d)
   cypress(b, 5.7, 3, 4.6); fig(b, 3.45, 2.6, 3.5, 0.95); if (b.fine) for (const [x, z] of [[3.3, -2.7], [5.9, -2.7]]) { b.at(x, 0, z, () => b.lathe([[0.17, 0], [0.24, 0.32], [0, 0.3]], 6, P.clay)); tuft(b, x, 0.28, z, 0.3, 0.55, 0xd8493a) }
-  seat(b, 4.3, GF, 2.6)
+  if (b.level) seat(b, 4.3, GF, 2.6)
   awn(b, 0, Z1, 3.5, 3.4, 1.3, 0.5); wallLamp(b, -2.35, 2.75, Z1); lamp(b, 0, 2.3, Z1 - 0.8, 3.8, 0, 0); lamp(b, -4.6, 2.7, 0, 3.8, 0, 0); lamp(b, 0.4, 2.7, 0, 3.8, 0, 0); lamp(b, D, 2.7, 3, 2.4, 0, 0); lamp(b, cx, 6, zi + 0.6, 3, 1, 0); lamp(b, 4.4, 2.4, -4.2, 4, 1, 2.6)
   if (b.level) amphora(b, 2.05, 0, Z1 + 0.3, 0.9)
-  patch(b, back(Z0), 2.4, 3.5, 1.4, 0.9); patch(b, back(Z0), -1.2, 2.9, 1.2, 0.9, 'mend'); patch(b, left(X0), -0.6, 2, 1.5, 1.1); patch(b, left(X0), -3, 3.7, 1.1, 0.8, 'mend'); patch(b, back(bk - t / 2 + 0.02), -4.5, 2.2, 1.6, 1.1); patch(b, right(G), 0.8, 1.9, 1.5, 0.9, 'mend')
+  patch(b, back(Z0), 2.4, 3.5, 1.4, 0.9); if (b.fine) patch(b, left(X0), -0.6, 2, 1.5, 1.1), patch(b, back(Z0), -1.2, 2.9, 1.2, 0.9, 'mend'), patch(b, left(X0), -3, 3.7, 1.1, 0.8, 'mend'), patch(b, back(bk - t / 2 + 0.02), -4.5, 2.2, 1.6, 1.1), patch(b, right(G), 0.8, 1.9, 1.5, 0.9, 'mend')
   pipe(b, X0 - 0.1, 3.7, 3.9)
 }
 
-// ------------------------------------------------------------ 4. the great house: two shops, a tall door, the hall, the master's room, a garden court of 22 columns
+// ------------------------------------------------------------ 4. the great house: two shops, a tall door, the hall, the master's room, a garden court of 24 columns
 function grand(b) {
   const X = 6.9, FZ = 10.6, W = 12.85, H = 5.9, DW = 2.3, DT = 4.3, Y = 1.15, o = { dado: P.wine, line: C.gold, sh: 1.25 }
   const I = [-3.1, 3.1, 1.95, 7.3], O = [-X - 0.45, X + 0.45, -0.45, FZ + 0.45], R = [-X + 1.2, X - 1.2, 1.2, FZ - 1.2], S = 0.46, WZ = 9.9
@@ -383,12 +383,13 @@ function grand(b) {
   ring(b, [0, 0, 0, 0], [-W + 0.1, W - 0.1, BZ + 0.1, -0.02], q, 0, top + 0.06, ye + 0.28, { outer: '', ridges: 'blr', pitch: 1.25, row: 1.6 })
   if (b.level) for (const x of both) b.quad(...(x > 0 ? [[W - 0.1, ye + 0.1, BZ], [W - 0.1, ye + 0.1, 0], [q[1], ye + 0.1, 0], [q[1], ye + 0.1, BZ]] : [[q[0], ye + 0.1, BZ], [q[0], ye + 0.1, 0], [-W + 0.1, ye + 0.1, 0], [-W + 0.1, ye + 0.1, BZ]]).reverse(), 0x9a6238)
   if (b.level) for (const [z0, z1] of [[BZ, q[2]], [q[3], 0]]) b.quad([q[0], ye + 0.1, z0], [q[1], ye + 0.1, z0], [q[1], ye + 0.1, z1], [q[0], ye + 0.1, z1], 0x9a6238)
-  // walks, the beam and the columns: nine along, four across, corners shared, so 22
+  if (b.level) for (let i = 0; i < 3; i++) b.box(0, ys, -0.2 - i * 0.4, 4 + i * 0.3, 0.6 - i * 0.2, 0.4, MARBLE, b.fine ? 'flrt' : 'ft') // down from the master's room
+  // walks, the beam and the columns: ten along, four across, corners shared, so 24, with a gap on the line from the front door
   { const [x0, x1, z0, z1] = q, walk = 0xe6cfa4, e = 0.3
     for (const [a, c, d, f] of [[-W + wt, W - wt, BZ + wt, z0 + e], [-W + wt, W - wt, z1 - e, 0], [-W + wt, x0 + e, z0 + e, z1 - e], [x1 - e, W - wt, z0 + e, z1 - e]]) b.box((a + c) / 2, 0, (d + f) / 2, c - a, ys, f - d, walk, b.level ? 'fblrt' : 't')
     for (const z of [z0, z1]) b.box(0, ye, z, x1 - x0 + 0.4, 0.34, 0.4, 0xe7c890, b.level ? 'fblrd' : z < -5 ? 'f' : 'b'); for (const x of [x0, x1]) b.box(x, ye, (z0 + z1) / 2, 0.4, 0.34, z1 - z0 - 0.4, 0xe7c890, b.level ? 'lrd' : 'lr')
     if (b.level) { for (const [m, a, c] of [[front(z0 + 0.2), x0 + 0.2, x1 - 0.2], [back(z1 - 0.2), -x1 + 0.2, -x0 - 0.2], [right(x0 + 0.2), -z1 + 0.2, -z0 - 0.2], [left(x1 - 0.2), z0 + 0.2, z1 - 0.2]]) plate(b, m, a, c, ye + 0.1, ye + 0.22, RED, 0.012) }
-    for (let i = 0; i < 9; i++) for (const z of [z0, z1]) if (b.level || i % 2 === 0) column(b, lerp(x0, x1, i / 8), ys, z, ye - ys, 0.29); for (const x of [x0, x1]) for (const i of [1, 2]) column(b, x, ys, lerp(z0, z1, i / 3), ye - ys, 0.29)
+    for (let i = 0; i < 10; i++) for (const z of [z0, z1]) if (b.level || i % 3 === 0) column(b, lerp(x0, x1, i / 9), ys, z, ye - ys, 0.29); for (const x of [x0, x1]) for (const i of [1, 2]) column(b, x, ys, lerp(z0, z1, i / 3), ye - ys, 0.29)
     // inside faces of the court's walls: painted gardens behind, plain panels at the sides
     mural(b, front(BZ + wt), -W + wt, W - wt, ys, 3.5); b.lit(0.4, () => { painted(b, right(-W + wt), 0, -BZ - wt, ys, 3.5, { panel: [OCHRE, RED], wide: 2 }); painted(b, left(W - wt), BZ + wt, 0, ys, 3.5, { panel: [OCHRE, RED], wide: 2 }); for (const s of both) painted(b, back(-0.03), s < 0 ? -W + wt : 2, s < 0 ? -2 : W - wt, ys, 3.5, { panel: [OCHRE, RED], wide: 2 }) })
     if (b.level) b.quad([x0, 0.04, z1], [x1, 0.04, z1], [x1, 0.04, z0], [x0, 0.04, z0], 0xb9a566); else b.quad([x0, 0.04, z1], [x1, 0.04, z1], [x1, 0.04, z0], [x0, 0.04, z0], 0x9fa55a)
