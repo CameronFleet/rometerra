@@ -4,15 +4,15 @@ const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const up = (c, k = 1.2) => rgb(c).map((v) => v * k)
 const MARBLE = 0xf6ead0, VEIN = 0xe9dcc2, TILE = 0xc9653a, TUFA = 0xb9925f, LIME = 0xdf9f80, HOLE = 0x2a1a15, DARK = 0x3a2a24, SKIN = 0xc9814f, HAIR = 0x3a1f1c, INK = 0x33211c, LEAD = 0x8d9498
-const WATER = 0x2f9aa6, SHINE = 0x8fd6d2, FOAM = 0xd6f0e6, SPONGE = 0xeec06a, WHITE = [1.06, 1.01, 0.86], CREAM = 0xf3e3c2, RED = 0xb04a36, OCHRE = 0xdca046, SEA = 0x2f8090
+const WATER = 0x2f9aa6, SHINE = 0x8fd6d2, FOAM = 0xd6f0e6, SPONGE = 0xc4a26c, WHITE = [1.06, 1.01, 0.86], CREAM = 0xf3e3c2, RED = 0xb04a36, OCHRE = 0xdca046, SEA = 0x2f8090
 const TESSERA = 0xf4e8cc, BLACK = 0x55483f, SCREED = 0xbd6c4d
 
 // ---------------------------------------------------------------- the sizes (gallery/plan/forica.js reads them)
 // Walls: W wide, from z = back to z = front, t thick; `high` at the back, `side`, `low` in front. floor: height inside. seat: top of the bench.
 // row: seats along the back, side: along each side; pitch between them. deep: the bench.
 export const size = {
-  grand: { W: 13.4, back: -5.8, front: 4.2, t: 0.4, high: 3.8, side: 2.3, low: 1.1, floor: 0.14, seat: 0.68, deep: 0.9, pitch: 1.15, row: 8, flank: 6, first: -3.4, doors: [-2.4, 2.4], gate: 1.5 },
-  plain: { W: 8.6, back: -4.1, front: 2.7, t: 0.36, high: 2.95, side: 2.0, low: 1.05, floor: 0.08, seat: 0.62, deep: 0.85, pitch: 1.15, row: 5, flank: 3, first: -2.15, doors: [2.65], gate: 1.4 },
+  grand: { W: 13.4, back: -5.8, front: 4.2, t: 0.4, high: 3.8, side: 2.3, low: 1.1, floor: 0.14, seat: 0.68, deep: 0.9, pitch: 1.15, row: 8, flank: 6, first: -3.4, doors: [-2.6, 2.6], gate: 2.4 },
+  plain: { W: 8.6, back: -4.1, front: 2.7, t: 0.36, high: 2.95, side: 2.0, low: 1.05, floor: 0.08, seat: 0.62, deep: 0.85, pitch: 1.15, row: 5, flank: 3, first: -2.15, doors: [2.54], gate: 2.4 },
 }
 // Every seat: [x, z, facing, height of the seat], back row from left to right, then the left side, then the right, from the back.
 export function seatsOf(name) {
@@ -43,7 +43,7 @@ function wall(b, [x0, x1, z0, z1], H, sides, holes = {}, { cope = 'x', foot = LI
   for (const k of sides) { oldFace(b, F[k], from, H, P.plaster, holes[k] || [], { foot: from ? 1 : 0.8, step: 3 }); if (b.level && !from && foot && F[k][1] > 0.5) dado(b, F[k], 0, 0.8, foot, holes[k] || [], line); else if (!from && foot && k === 'f' && F[k][1] > 0.5) plate(b, F[k][0], -F[k][1] / 2, F[k][1] / 2, 0, 0.8, foot, 0.04, 0.85) }
   if (!cope) return F
   const l = cope === 'x' ? x1 - x0 : z1 - z0, n = b.fine ? Math.max(1, Math.round(l / 1.05)) : 1, d = (cope === 'x' ? z1 - z0 : x1 - x0) + 2 * over
-  for (const i of range(n)) { const u = -l / 2 + (l * (i + 0.5)) / n, c = b.fine ? b.jit(TILE, 0.09) : TILE, L = l / n - (b.fine ? 0.025 : 0), s = b.fine ? 'fblrtd' : b.level ? 'fblrt' : 't'
+  for (const i of range(n)) { const u = -l / 2 + (l * (i + 0.5)) / n, c = b.fine ? b.jit(TILE, 0.09) : TILE, L = l / n - (b.fine ? 0.025 : 0), s = b.fine ? 'fblrtd' : b.level ? 'fblrt' : cope === 'x' ? 'fbt' : 'lrft'
     if (cope === 'x') b.box((x0 + x1) / 2 + u, H, (z0 + z1) / 2, L, 0.11, d, c, s); else b.box((x0 + x1) / 2, H, (z0 + z1) / 2 + u, d, 0.11, L, c, s) }
   return F
 }
@@ -124,8 +124,10 @@ function sponge(b, a, c, k = 1) {
   if (!b.level) return
   b.limb(a, c, 0.03 * k, 0.03 * k, b.fine ? b.jit(P.pale, 0.08) : P.pale, b.fine ? 5 : 3, false)
   if (!b.fine) return b.box(c[0], c[1] - 0.09 * k, c[2], 0.2 * k, 0.22 * k, 0.2 * k, SPONGE, 'fblrt')
-  b.blob(c[0], c[1] + 0.02, c[2], 0.12 * k, 0.15 * k, 0.12 * k, b.jit(SPONGE, 0.06), 6)
-  for (const i of range(4)) { const t = (i * tau) / 4 + 0.5; b.box(c[0] + Math.sin(t) * 0.112 * k, c[1] + (i % 2 ? 0.03 : -0.05) * k, c[2] + Math.cos(t) * 0.112 * k, 0.05, 0.05, 0.02, 0x9a6a2a, 'f', t) }
+  // a dull, ragged lump: one body and torn bits round it, with dark pores
+  b.blob(c[0], c[1], c[2], 0.115 * k, 0.12 * k, 0.1 * k, b.jit(SPONGE, 0.08), 5)
+  const w = fleck(c[0], c[2]) * tau
+  for (const i of range(4)) { const t = w + (i * tau) / 4, q = 0.8 + 0.5 * fleck(i, w); b.blob(c[0] + Math.sin(t) * 0.085 * k, c[1] + [0.07, -0.06, 0.03, -0.09][i] * k, c[2] + Math.cos(t) * 0.085 * k, 0.065 * k * q, 0.075 * k, 0.06 * k * q, dim(b.jit(SPONGE, 0.1), i % 2 ? 0.8 : 0.96), 4) }
 }
 // A bucket of water with sticks standing in it, some with the sponge up to dry.
 function pail(b, x, y, z, { s = 1.25, sticks = 4, turn = 0 } = {}) {
@@ -194,19 +196,16 @@ function luck(b, map, u, v, s = 1) {
 }
 
 // ---------------------------------------------------------------- 1. the grand one, 14 x 12: twenty marble seats round a mosaic floor
-// A doorway standing free of the low front: two piers and a beam, its leaves folded back.
-function gate(b, x, F, t, w, y0, color = MARBLE) {
-  const h = 2.44, p = 0.4, Z = F - t / 2
-  if (!b.level) { for (const k of both) b.box(x + k * (w / 2 + p / 2), 0, Z, p, h, t + 0.06, color, 'fr'); return b.box(x, h, Z, w + 2 * p + 0.2, 0.38, t + 0.16, color, 'ft') }
-  for (const k of both) { b.box(x + k * (w / 2 + p / 2), 0, Z, p, h, t + 0.06, dim(color, 0.95), 'fblr'); if (b.fine) { b.box(x + k * (w / 2 + p / 2), 0, Z, p + 0.12, 0.2, t + 0.18, color, 'fblrt'); b.box(x + k * (w / 2 + p / 2), h - 0.16, Z, p + 0.12, 0.16, t + 0.18, color, 'fblrd') } }
-  b.box(x, h, Z, w + 2 * p + 0.1, 0.27, t + 0.12, color, b.fine ? 'fblrd' : 'fblrd'); b.box(x, h + 0.27, Z, w + 2 * p + 0.36, 0.13, t + 0.38, color, b.fine ? 'fblrtd' : 'fblrt')
-  if (b.fine) b.box(x, h + 0.07, F + 0.065, w * 0.7, 0.12, 0.02, C.gold, 'f')
-  b.box(x, 0, F + 0.02, w, y0, 0.7, P.travertine, 'ft'); if (b.fine) for (const k of both) b.quad([x + k * w / 2, 0, F + 0.37], [x + k * w / 2, 0, F], [x + k * w / 2, y0, F], [x + k * w / 2, y0, F + 0.37], P.travertine)
-  floorAt(b, x - w / 2, x + w / 2, F - t - 0.01, F - 0.33, y0, P.travertine)
-  for (const k of both) { // the leaves turn on pivots and stand open into the room
-    const X = x + k * (w / 2 - 0.04)
-    b.box(X, y0 + 0.02, F - t - 0.36, 0.07, 2.2, 0.7, 0x8a4c2c, b.fine ? 'fblrt' : 'flr'); if (b.fine) for (const y of [0.3, 1.1, 1.9]) b.box(X, y0 + y, F - t - 0.36, 0.1, 0.1, 0.66, C.bronze, 'lrtd')
-  }
+// A way in through the low front, w clear: two piers a little higher than the parapet, a lamp on the outer one (side), a step.
+function gate(b, x, F, t, w, y0, side, { color = MARBLE, p = [0.4, 0.4], h = 1.3 } = {}) {
+  const Z = F - t / 2
+  for (const [i, k] of both.entries()) { const X = x + k * (w / 2 + p[i] / 2)
+    b.box(X, 0, Z, p[i], h, t + 0.06, dim(color, 0.95), b.fine ? 'fblr' : 'fblr'); b.box(X, h, Z, p[i] + 0.1, 0.13, t + 0.2, color, b.fine ? 'fblrtd' : b.level ? 'fblrt' : 'ft')
+    if (b.fine) b.box(X, 0, Z, p[i] + 0.06, 0.18, t + 0.14, color, 'fblrt') }
+  if (b.level) b.box(x, 0, F + 0.02, w, y0, 0.7, P.travertine, 'flrt'); floorAt(b, x - w / 2, x + w / 2, F - t - 0.01, F - 0.33, y0, P.travertine)
+  const L = x + side * (w / 2 + p[side < 0 ? 0 : 1] / 2), y = h + 0.13
+  if (b.fine) b.at(L, y, Z, () => { b.lathe([[0.07, 0], [0.13, 0.06], [0.1, 0.12], [0, 0.13]], 7, P.clay); b.lit(1.6, () => b.at(0, 0.09, 0.1, () => b.lathe([[0.035, 0], [0.05, 0.07], [0, 0.2]], 5, C.flame))) })
+  lamp(b, L, y + 0.25, Z + 0.15, 3.2, 1, 2.6)
 }
 function mosaic(b, x0, x1, z0, z1, y) {
   floorAt(b, x0, x1, z0, z1, y, TESSERA)
@@ -238,13 +237,14 @@ function grand(b) {
   }
   const c = s.doors[1] - s.gate / 2 - 0.4
   wall(b, [-c, c, jf, F], s.low, 'fb')
-  for (const d of s.doors) gate(b, d, F, s.t, s.gate, y)
+  for (const d of s.doors) gate(b, d, F, s.t, s.gate, y, Math.sign(d))
   // the wall rises to a little gable over Fortuna
-  { const w = 1.5, h0 = H + 0.11, h1 = H + 0.75, N = b.level ? 1 : 0
+  { const w = 1.5, h0 = H + 0.11, h1 = H + 0.77, n = b.fine ? 2 : 1, z0 = B - 0.08, z1 = ib + 0.08
     for (const [z, k] of [[ib, 1], [B, -1]]) b.flag(1, () => flat(b, [[-w, h0 - 0.02, z], [w, h0 - 0.02, z], [0, h1, z]], [0, 0, k], P.plaster))
-    for (const k of both) for (const i of range(b.fine ? 2 : 1)) { const n = b.fine ? 2 : 1, a = i / n, e = (i + 1) / n - (b.fine ? 0.015 : 0), q = (t, o, z) => [k * (w + 0.12) * (1 - t), h0 - 0.04 + (h1 - h0 + 0.06) * t + o, z], z0 = B - 0.08, z1 = ib + 0.08, col = b.fine ? b.jit(TILE, 0.08) : TILE
-      flat(b, [q(a, 0.12, z0), q(e, 0.12, z0), q(e, 0.12, z1), q(a, 0.12, z1)], UP, col); if (N) for (const [z, d] of [[z1, 1], [z0, -1]]) flat(b, [q(a, 0, z), q(e, 0, z), q(e, 0.12, z), q(a, 0.12, z)], [0, 0, d], dim(col, 0.9)) } }
-  if (b.fine) b.limb([0, H + 0.93, B - 0.1], [0, H + 0.93, ib + 0.1], 0.1, 0.1, 0xf08a52, 6)
+    for (const k of both) for (const i of range(n)) { const a = i / n, e = (i + 1) / n, col = b.fine ? b.jit(TILE, 0.08) : TILE, q = (t, o, z) => [k * (w + 0.12) * (1 - t), h0 - 0.06 + (h1 - h0 + 0.06) * t + o, z]
+      flat(b, [q(a, 0.14, z0), q(e, 0.14, z0), q(e, 0.14, z1), q(a, 0.14, z1)], UP, col); for (const [z, d] of [[z1, 1], [z0, -1]]) flat(b, [q(a, 0, z), q(e, 0, z), q(e, 0.14, z), q(a, 0.14, z)], [0, 0, d], dim(col, 0.9))
+      if (b.fine && i) for (const [z, d] of [[z1 + 0.006, 1], [z0 - 0.006, -1]]) flat(b, [q(a - 0.008, 0, z), q(a + 0.008, 0, z), q(a + 0.008, 0.14, z), q(a - 0.008, 0.14, z)], [0, 0, d], dim(TILE, 0.45)) } }
+  if (b.fine) b.limb([0, H + 0.91, B - 0.1], [0, H + 0.91, ib + 0.1], 0.11, 0.11, 0xf08a52, 6)
   if (b.level) { const q = G.b[0]; for (const k of both) pier(b, q, k < 0 ? -X : X - 0.75, k < 0 ? -X + 0.75 : X, 0, H, TUFA, 0.1); for (const k of both) pier(b, k < 0 ? (u, v, h) => [-X - h, v, B + u] : (u, v, h) => [X + h, v, B + 0.75 - u], 0, 0.75, 0, s.side, TUFA, 0.1) }
   // Fortuna in a small shrine on the wall, between two pairs of seats
   const m = (u, v, h) => [u, v, ib + h]
@@ -272,15 +272,14 @@ function grand(b) {
   if (b.level) { b.box(0, 0, F - s.t / 2, 0.8, 1.72, s.t + 0.2, MARBLE, b.fine ? 'fblr' : 'fbt'); b.box(0, 1.72, F - s.t / 2, 0.98, 0.12, s.t + 0.34, MARBLE, b.fine ? 'fblrtd' : 't'); } else b.box(0, 0, F - s.t / 2, 0.8, 1.84, s.t + 0.1, MARBLE, 'ft')
   basin(b, 0, y, jf - 0.72, 0.62, 0.92); jet(b, 0, 1.5, jf - 0.08, y + 0.86, 0.6)
   // sponge sticks at the ends of the benches; a jar of water; a scroll somebody forgot
-  pail(b, -x + 0.45, y, 3.33); pail(b, x - 0.45, y, 3.33, { turn: 1 }); if (b.level) pail(b, 1.08, y, 3.3, { s: 1.05, turn: 0.5 })
+  pail(b, -x + 0.45, y, 3.33); pail(b, x - 0.45, y, 3.33, { turn: 1 }); if (b.level) pail(b, 4.62, y, 3.4, { s: 1.05, turn: 0.5 })
   if (b.fine) b.at(-5.35, s.seat + 0.07, ib + 0.42, () => { b.limb([-0.22, 0, 0], [0.22, 0, 0.06], 0.07, 0.07, 0xf0dcae, 7); b.limb([-0.3, 0, -0.01], [0.3, 0, 0.07], 0.025, 0.025, P.wood, 5) })
   amphora(b, -x + 1.15, y, 3.5, 0.72, P.clayPale)
   // the back of the house: where the drain comes out
-  if (b.level) { b.at(0, 0, B + 0.14, () => { archway(b, 0, 0, 0.42, 0.18, 0.02, 0.14, { ring: 0.2, n: 7, color: TILE, inner: DARK }); flat(b, [[-0.42, 0, 0.19], [0.42, 0, 0.19], [0.42, 0.18, 0.19], [-0.42, 0.18, 0.19]], [0, 0, 1], HOLE); for (const i of range(5)) { const a = (i * pi) / 5, e = a + pi / 5; flat(b, [[0, 0.18, 0.19], [Math.cos(a) * 0.42, 0.18 + Math.sin(a) * 0.42, 0.19], [Math.cos(e) * 0.42, 0.18 + Math.sin(e) * 0.42, 0.19]], [0, 0, 1], HOLE) } for (const k of both) b.box(k * 0.52, 0, 0.13, 0.19, 0.18, 0.12, TILE, 'fblr'); if (b.fine) for (const i of [-1, 0, 1]) b.box(i * 0.2, 0, 0.21, 0.05, 0.52, 0.04, P.iron, 'fblr') }, pi) }
+  if (b.level) { b.at(0, 0, B + 0.17, () => { archway(b, 0, 0, 0.42, 0.18, 0.02, 0.14, { ring: 0.2, n: 7, color: TILE, inner: DARK }); flat(b, [[-0.42, 0, 0.22], [0.42, 0, 0.22], [0.42, 0.18, 0.22], [-0.42, 0.18, 0.22]], [0, 0, 1], HOLE); for (const i of range(5)) { const a = (i * pi) / 5, e = a + pi / 5; flat(b, [[0, 0.18, 0.22], [Math.cos(a) * 0.42, 0.18 + Math.sin(a) * 0.42, 0.22], [Math.cos(e) * 0.42, 0.18 + Math.sin(e) * 0.42, 0.22]], [0, 0, 1], HOLE) } for (const k of both) b.box(k * 0.52, 0, 0.17, 0.19, 0.18, 0.16, TILE, 'fblr'); b.box(0, 0.575, 0.23, 0.26, 0.27, 0.26, 0xb5552f, 'fblrtd'); if (b.fine) for (const i of [-1, 0, 1]) b.box(i * 0.2, 0, 0.24, 0.05, 0.52, 0.04, P.iron, 'fblr') }, pi) }
   patch(b, G.b[0], -3.2, 1.9, 1.7, 1.2); patch(b, G.b[0], 2.6, 2.4, 1.3, 0.9, 'mend'); patch(b, (u, v, h) => [-X - h, v, u], 1.4, 1.45, 1.3, 0.8); patch(b, (u, v, h) => [X + h, v, -u], -1.6, 1.5, 1.2, 0.8, 'mend')
   for (const k of both) wallLamp(b, k * 5.75, 2.35, ib)
   lamp(b, 0.42, 2.7, ib + 0.55, 3, 0, 0); lamp(b, 0, 2.6, 0.5, 3.4, 0, 0)
-  wallLamp(b, -3.35, 2.25, F + 0.03, 0.9); wallLamp(b, 3.35, 2.25, F + 0.03, 0.9)
 }
 
 // ---------------------------------------------------------------- 2. the plain one, 10 x 9: eight wooden seats over a trench, by a bath or a market
@@ -292,18 +291,9 @@ function plain(b) {
   const lined = (map, a, c, v1) => { plate(b, map, a, c, y, y + 1.45, skin.foot, 0, 0.75); if (v1 > y + 1.45) plate(b, map, a, c, y + 1.45, v1, skin.main); if (b.level && v1 > y + 1.6) plate(b, map, a, c, y + 1.45, y + 1.52, RED, 0.012) }
   lined((u, v, h) => [u, v, ib + h], -x, x, H)
   for (const k of both) { wall(b, k < 0 ? [-X, -x, ib, F] : [x, X, ib, F], s.side, k < 0 ? 'lf' : 'rf', {}, { cope: 'z', ...o }); lined(k < 0 ? (u, v, h) => [-x + h, v, -u] : (u, v, h) => [x - h, v, u], k < 0 ? -jf : ib, k < 0 ? -ib : jf, s.side) }
-  wall(b, [-x, d - g - 0.2, jf, F], s.low, 'fb', {}, o); wall(b, [d + g + 0.2, x, jf, F], s.low, 'fb', {}, { ...o, foot: null })
-  // the way in: two posts and a little roof of its own
-  for (const k of both) b.box(d + k * (g + 0.1), 0, F - s.t / 2, 0.2, 2.5, 0.24, P.wood, b.level ? 'fblr' : 'fr')
-  if (b.level) b.box(d, 2.5, F - s.t / 2, s.gate + 0.7, 0.2, 0.26, P.wood, 'fblrtd')
-  { const w = s.gate / 2 + 0.42, n = b.fine ? 5 : b.level ? 3 : 1
-    b.flag(2, () => { for (const k of both) for (const i of range(n)) { const p = d - w + (2 * w * i) / n, q = p + (2 * w) / n - (b.fine ? 0.03 : 0), z = F - s.t / 2, c = b.fine ? b.jit(0xd2643a, 0.09) : dim(0xd2643a, i % 2 ? 1 : 0.92), a = [[p, 2.72, z + k * 0.58], [q, 2.72, z + k * 0.58], [q, 3.08, z], [p, 3.08, z]]
-      b.both(() => flat(b, a, [0, 1, 0], c)); if (b.fine) { flat(b, [a[0], a[1], [q, 2.64, z + k * 0.58], [p, 2.64, z + k * 0.58]], [0, 0, k], dim(c, 0.8)); b.limb([p, 2.77, z + k * 0.6], [p, 3.12, z], 0.065, 0.055, dim(c, 1.06), 4, false) } }
-      if (b.level) b.limb([d - w - 0.04, 3.1, F - s.t / 2], [d + w + 0.04, 3.1, F - s.t / 2], 0.09, 0.09, 0xf08a52, b.fine ? 6 : 3) })
-    if (b.fine) for (const k of both) b.quad([d + k * (w - 0.12), 2.7, F - s.t / 2 - 0.5 * k], [d + k * (w - 0.12), 2.7, F - s.t / 2 + 0.5 * k], [d + k * (w - 0.12), 3.04, F - s.t / 2], [d + k * (w - 0.12), 3.04, F - s.t / 2], P.wood)
-    if (b.fine) for (const k of both) for (const e of both) b.limb([d + e * (g + 0.1), 2.15, F - s.t / 2 + k * 0.1], [d + e * (g + 0.1), 2.7, F - s.t / 2 + k * 0.48], 0.045, 0.045, P.wood, 4, false) }
-  if (b.level) b.box(d, 0, F + 0.05, s.gate, y, 0.5, P.travertine, 'flrt')
-  if (b.level) b.box(d - g + 0.05, y + 0.02, jf - 0.62, 0.07, 1.9, 1.2, P.plank, 'fblrt'); if (b.fine) for (const v of [0.35, 1.45]) b.box(d - g + 0.05, y + v, jf - 0.62, 0.11, 0.12, 1.12, P.oak, 'lrtd') // the door, pushed open
+  wall(b, [-x, d - g - 0.36, jf, F], s.low, 'fb', {}, o)
+  // the way in, between two tufa piers
+  gate(b, d, F, s.t, s.gate, y, -1, { color: 0xc9a878, p: [0.36, 0.2], h: 1.22 })
   // floor of crushed tile in mortar with rows of white chips; the gutter
   const f0 = ib + D + 0.3, f1 = f0 + 0.26, g0 = -x + D + 0.3, g1 = g0 + 0.26, end = s.first + (s.flank - 1) * s.pitch + 0.6, right = seats[s.row - 1][0] + 0.6
   floorAt(b, b.level ? g1 : -x + D, b.level ? x : x, b.level ? f1 : ib + D, jf, b.level ? y : y, SCREED)
@@ -317,6 +307,12 @@ function plain(b) {
   // the cistern in the corner that rinses the trench: a tufa tank with a plank lid, a lead pipe down to the bench
   const cx = x - 0.5, cz = ib + 0.62, T = 1.75
   b.box(cx, y, cz, 1.0, T, 1.24, TUFA, b.level ? 'fl' : 'flt'); if (b.level) { b.box(cx, y + T, cz, 1.08, 0.12, 1.32, P.travertine, 'flrbtd'); if (b.fine) { for (const i of range(4)) b.box(cx - 0.345 + i * 0.23, y + T + 0.12, cz, 0.215, 0.06, 1.1, b.jit(P.pale, 0.1), 'fblrt'); for (const v of [0.45, 0.9, 1.33]) { b.box(cx, y + v, cz + 0.622, 1.0, 0.03, 0.01, P.tufaDark, 'f'); b.box(cx - 0.502, y + v, cz, 0.01, 0.03, 1.24, P.tufaDark, 'l') } } b.limb([cx - 0.4, y + 1.15, ib + 0.2], [right - 0.14, y + 1.1, ib + 0.12], 0.06, 0.06, LEAD, b.fine ? 7 : 4, false); b.limb([right - 0.14, y + 1.16, ib + 0.12], [right - 0.14, s.seat - 0.02, ib + 0.12], 0.06, 0.06, LEAD, b.fine ? 7 : 4) }
+  // and a little tiled roof over it, on two posts
+  { const a = x - 1.1, e = x - 0.02, n = b.fine ? 4 : b.level ? 2 : 1, z1 = ib + 1.45, hi = 2.78, lo = 2.36
+    for (const u of b.level ? [a + 0.12, e - 0.08] : [a + 0.12]) b.box(u, y + T + (b.level ? 0.12 : 0), ib + 1.18, 0.09, 0.46, 0.09, P.wood, b.level ? 'fblr' : 'fl')
+    b.flag(2, () => { for (const i of range(n)) { const p = a + ((e - a) * i) / n, q = a + ((e - a) * (i + 1)) / n, c = b.fine ? b.jit(0xd2643a, 0.09) : dim(0xd2643a, i % 2 ? 1 : 0.92)
+      b.both(() => flat(b, [[p, lo, z1], [q, lo, z1], [q, hi, ib], [p, hi, ib]], UP, c)); if (b.level) flat(b, [[p, lo - 0.09, z1], [q, lo - 0.09, z1], [q, lo, z1], [p, lo, z1]], [0, 0, 1], dim(c, 0.8)); if (b.fine) b.limb([p + 0.03, lo + 0.03, z1 + 0.02], [p + 0.03, hi + 0.03, ib], 0.06, 0.05, dim(c, 1.06), 4, false) } })
+    if (b.level) flat(b, [[a, lo - 0.09, z1], [a, lo, z1], [a, hi, ib], [a, hi - 0.09, ib]], [-1, 0, 0], P.wood) }
   pail(b, x - 0.42, y, 0.2, { turn: 0.6 })
   // a stool-high block with a water bowl, for hands
   b.box(x - 0.4, y, -1.05, 0.66, 0.78, 0.7, P.travertine, b.level ? 'fblrt' : 'lt'); if (b.level) b.at(x - 0.4, y + 0.78, -1.05, () => b.lathe(b.fine ? [[0.12, 0], [0.27, 0.13], [0.29, 0.16], [0.24, 0.16], [0, 0.11]] : [[0.12, 0], [0.28, 0.15], [0, 0.12]], b.fine ? 10 : 5, b.fine ? [P.clay, P.clay, P.clayPale, WATER] : [P.clay, WATER]))
@@ -326,7 +322,7 @@ function plain(b) {
   // outside: rubble showing, the drain, a bench for those who wait
   if (b.level) b.at(0.6, 0, B - 0.03, () => { b.box(0, 0, 0.0, 0.9, 0.5, 0.1, P.travertine, 'flrt'); flat(b, [[-0.28, 0, 0.065], [0.28, 0, 0.065], [0.28, 0.34, 0.065], [-0.28, 0.34, 0.065]], [0, 0, 1], HOLE) }, pi)
   patch(b, G.b[0], -2.6, 1.65, 1.8, 1.2); patch(b, G.b[0], 2.9, 1.3, 1.5, 0.8); patch(b, (u, v, h) => [-X - h, v, u], 0.7, 1.35, 1.6, 0.8); patch(b, (u, v, h) => [X + h, v, -u], 0.2, 1.4, 1.5, 0.8); patch(b, (u, v, h) => [-x + h, v, -u], -1.4, 1.65, 0.9, 0.4)
-  wallLamp(b, 2.0, 2.2, ib); lamp(b, 0, 2.5, -1, 3, 0, 0); wallLamp(b, d - g - 0.12, 2.25, F - 0.05, 0.85)
+  wallLamp(b, 2.0, 2.2, ib); lamp(b, 0, 2.5, -1, 3, 0, 0)
 }
 
 // ---------------------------------------------------------------- 3. jars in an alley corner
@@ -345,7 +341,8 @@ function jar(b) {
   pot(-0.42, -0.3, 1.0, 0xc2703f); pot(0.72, -0.26, 0.82, P.clayPale, -0.12, 0.3)
   // set in a little rubble so that they stand
   for (const i of range(b.fine ? 11 : b.level ? 5 : 0)) { const n = b.fine ? 11 : 5, a = (i * tau) / n, r = 0.46; b.box(-0.42 + Math.sin(a) * r, 0, -0.3 + Math.cos(a) * r, 0.22, 0.13 + 0.07 * fleck(i, 2), 0.18, b.fine ? b.jit(TUFA, 0.1) : TUFA, 'fblrt', a) }
-  if (b.fine) { floorAt(b, -1.0, 1.25, -0.72, 0.25, 0.012, 0xb58f62); for (const [x, z, a] of [[1.32, 0.2, 0.5], [1.12, 0.42, 1.9], [-1.0, 0.36, 0.2]]) b.box(x, 0.012, z, 0.17, 0.05, 0.12, 0xc2703f, 'fblrt', a) } // the pieces of the neck
+  if (b.fine) { for (const [u, v, rx, ry, c, h] of [[0.12, 0.2, 1.2, 0.5, 0xcaa676, 0.01], [-0.2, 0.26, 0.72, 0.36, 0xc09b6b, 0.018]]) paint(b, (p, q, o) => [p, o, -q], u, v, ring(14, 1).map(([p, q], i) => { const k = 0.74 + 0.34 * fleck(i, rx * 7); return [p * rx * k, q * ry * k] }), c, h) // damp earth
+    for (const [x, z, a] of [[1.32, 0.2, 0.5], [1.12, 0.42, 1.9], [-1.0, 0.36, 0.2]]) b.box(x, 0.012, z, 0.17, 0.05, 0.12, 0xc2703f, 'fblrt', a) } // the pieces of the neck
   patch(b, F.f[0], 1.05, 1.2, 0.9, 0.6); patch(b, F.b[0], 0.2, 1.0, 1.6, 0.8); patch(b, F.f[0], -0.5, 1.42, 0.8, 0.35, 'mend')
   if (b.fine) for (const [x, z] of [[-1.2, 0.72], [1.5, -0.62], [-1.12, -0.5]]) b.sway(0.02, () => { for (const i of range(4)) b.both(() => b.tri([x - 0.05 + i * 0.03, 0, z], [x + 0.02 + i * 0.03, 0, z + 0.03], [x - 0.12 + i * 0.09, 0.26 + 0.1 * fleck(i, x), z + 0.05], b.jit(P.leaf, 0.12))) }) // weeds
 }
@@ -367,7 +364,7 @@ function sitter(b, [x, z, ry, y], { c = WHITE, trim = null, hair = HAIR, look = 
     if (trim) flat(b, [[-0.4, 0.44, 0.607], [0.4, 0.44, 0.607], [0.394, 0.5, 0.6], [-0.394, 0.5, 0.6]], [0, 0, 1], trim)
     b.at(0, 0.85, 0, () => b.at(0, -0.85, 0, () => {
       b.at(0, 0, 0, () => b.lathe([[0.37, 0.82, 0.8], [0.32, 1.02], [0.36, 1.32], [0.17, 1.5]], 8, [t, t, t]), 0, [1, 1, 0.74])
-      b.both(() => { b.quad([-0.34, 0.96, 0.22], [-0.06, 0.93, 0.3], [0.3, 1.38, 0.18], [0.12, 1.46, 0.2], fold); if (trim) b.quad([-0.08, 0.93, 0.308], [-0.02, 0.93, 0.305], [0.33, 1.36, 0.19], [0.28, 1.4, 0.2], trim) }) // the roll across the chest
+      b.both(() => { b.quad([-0.34, 0.96, 0.22], [-0.06, 0.93, 0.3], [0.3, 1.38, 0.18], [0.12, 1.46, 0.2], fold); if (trim) { const e = [[-0.35, 0.97, 0.17], [-0.04, 1.14, 0.31], [0.21, 1.37, 0.255], [0.23, 1.53, 0.02], [0.2, 1.4, -0.2], [0.06, 1.1, -0.27]]; for (const i of range(5)) { const [p, q] = [e[i], e[i + 1]], w = 0.045; b.quad([p[0] + w, p[1] - (i < 3 ? w : 0), p[2]], [q[0] + w, q[1] - (i < 2 ? w : 0), q[2]], [q[0] - w, q[1] + (i < 2 ? w : 0), q[2]], [p[0] - w, p[1] + (i < 3 ? w : 0), p[2]], trim) } } }) // the roll across the chest
       const R = { lap: [[0.45, 1.06, 0.06], [0.16, 0.99, 0.42]], scroll: [[0.45, 1.06, 0.14], [0.27, 1.14, 0.48]], knees: [[0.47, 1.08, 0.16], [0.24, 0.99, 0.5]], talk: [[0.46, 1.06, 0.1], [0.18, 0.99, 0.42]], stick: [[0.45, 1.06, 0.06], [0.16, 0.99, 0.42]], chin: [[0.45, 1.06, 0.06], [0.1, 0.98, 0.4]] }[hands], free = { talk: [[0.5, 1.12, 0.2], [0.41, 1.42, 0.45]], stick: [[0.48, 1.08, 0.18], [0.5, 1.14, 0.47]], chin: [[0.34, 1.02, 0.4], [0.12, 1.5, 0.33]] }[hands]
       for (const s of both) { const [e, h] = s === side && free ? free : R, E = [s * e[0], e[1], e[2]], K = [s * h[0], h[1], h[2]]; b.limb([s * 0.3, 1.38, 0], E, 0.12, 0.105, t, 6, false); b.limb(E, K, 0.085, 0.075, SKIN, 6); if (hands === 'talk' && s === side) b.box(K[0], K[1] - 0.02, K[2], 0.13, 0.17, 0.07, SKIN, 'fblrt', 0.4 * s) }
       if (hands === 'scroll') { for (const s of both) b.at(s * 0.27, 0.98, 0.5, () => { b.lathe([[0.055, 0], [0.055, 0.42], [0, 0.42]], 7, 0xf0dcae); b.lathe([[0.022, -0.07], [0.022, 0.5], [0, 0.5]], 5, P.wood) }); b.both(() => { b.quad([-0.26, 1.0, 0.52], [0, 1.0, 0.47], [0, 1.38, 0.47], [-0.26, 1.38, 0.52], 0xf6e6c0); b.quad([0, 1.0, 0.47], [0.26, 1.0, 0.52], [0.26, 1.38, 0.52], [0, 1.38, 0.47], 0xf0dcae) }) ; for (const i of range(5)) flat(b, [[-0.2, 1.31 - i * 0.065, 0.455], [0.2 - 0.12 * fleck(i, 3), 1.31 - i * 0.065, 0.455], [0.2 - 0.12 * fleck(i, 3), 1.288 - i * 0.065, 0.455], [-0.2, 1.288 - i * 0.065, 0.455]], [0, 0, -1], INK) }
@@ -382,7 +379,7 @@ function sitter(b, [x, z, ry, y], { c = WHITE, trim = null, hair = HAIR, look = 
     }), 0, 1, lean)
   }, ry)
 }
-const TERRA = 0xc0603a, OLIVE = 0x8a9048, PLUM = 0x7a3a5a, BLUE = 0x3f7f98, STRAW = 0xe0b45c, GREY = 0xb8b0a4, WINE = 0x8c2a2c, BROWN = 0x9a5a34
+const TERRA = 0xc0603a, OLIVE = 0x8a9048, PLUM = 0x96508a, BLUE = 0x3f7f98, STRAW = 0xe0b45c, GREY = 0xb8b0a4, WINE = 0xb0405a, BROWN = 0x9a5a34
 const company = {
   grand: [ // seat number, how he sits
     [0, { c: WHITE, hands: 'scroll', hair: GREY, bald: true }], [2, { c: TERRA, look: 0.75, hands: 'talk', side: 1 }], [3, { c: WHITE, trim: WINE, look: -0.7, hands: 'lap' }],
@@ -392,19 +389,20 @@ const company = {
   ],
   plain: [[0, { c: STRAW, hands: 'scroll', hair: 0x5a3622 }], [2, { c: TERRA, look: 0.7, lean: 0.1, hands: 'talk', side: -1, beard: true }], [4, { c: WHITE, trim: WINE, hands: 'stick', side: -1, hair: GREY, bald: true }], [6, { c: OLIVE, hands: 'knees', lean: 0.24 }]],
 }
-const sit = (name) => (b) => { const s = seatsOf(name); for (const [i, how] of company[name]) sitter(b, s[i], how) }
+// Lamplight on their faces comes from the middle of the room.
+const sit = (name) => (b) => { const s = seatsOf(name); for (const [i, how] of company[name]) { sitter(b, s[i], how); const [x, z, a, y] = s[i]; lamp(b, x + Math.sin(a) * 1.7, y + 1.7, z + Math.cos(a) * 1.7, 2.6, 0, 0) } }
 
 export default {
   id: 'forica', kind: 'street', name: 'Forica', sub: 'Public latrine, Rome, about 50 BC and later',
   notes: [
-    { kind: 'known', text: 'Public latrines were young in 49 BC. Two early ones at Pompeii, both in baths, date from about 80 BC or before and held 8 to 16 people. The boom came around AD 100.' },
+    { kind: 'known', text: 'Public latrines were young in 49 BC. Two early ones, in baths at Pompeii, date from about 80 BC or before. Room for perhaps 8 to 16 people. The boom came around AD 100.' },
     { kind: 'known', text: 'Grand marble rooms are later. Ours follows one at Ostia, built into two shops of about AD 120 and altered in the 300s: twenty seats on three sides, two doors, a basin between them.' },
     { kind: 'known', text: 'Outside Rome most seats were wood, some on stone supports over a drain. Of about 300 toilets at Pompeii, only three stone seats are recorded. Ours in the plain one are wood.' },
     { kind: 'known', text: 'Scholars disagree about the sponge on a stick. Seneca, about AD 65, says only that it was for cleaning what is foul. For wiping people, or for brushing the seat? Nobody knows.' },
-    { kind: 'known', text: 'The sages’ advice is real, but was painted at Ostia about AD 120 to 150: “To move his bowels well, Solon stroked his belly.” “Thales told the constipated to push.”' },
-    { kind: 'known', text: 'CACATOR CAVE MALVM, “beware, whoever relieves himself here”, was painted beside Fortuna near a toilet at Pompeii, before AD 79. Fortuna was also painted in a latrine in Rome.' },
+    { kind: 'known', text: 'Real words, painted at Ostia about AD 120 to 150, perhaps in a wine bar: “To move his bowels well, Solon stroked his belly.” Putting the sages in a latrine is our choice.' },
+    { kind: 'known', text: 'CACATOR CAVE MALVM, “You who relieve yourself, beware of harm”, was painted beside Fortuna near a toilet at Pompeii, before AD 79. Fortuna was also painted in a latrine in Rome.' },
     { kind: 'known', text: 'Jars in alleys are older than our date: a speech of the 2nd century BC mocks drunken judges who fill every one they pass. That fullers put them there is doubtful.' },
-    { kind: 'known', text: 'These rooms had roofs, and light came from small windows high in the walls. We left the roof off and the front low so that you can see in.' },
+    { kind: 'known', text: 'These rooms had roofs, and light came from small windows high in the walls. We left out the roof and the doors, and kept the front low, so that you can see in.' },
     { kind: 'likely', text: 'Water ran in a shallow channel past your feet, probably for rinsing. The seats, about 56 cm apart in one latrine under a palace in Rome, are wider here because our people are broad.' },
     { kind: 'guessed', text: 'The price. Juvenal, about AD 110, mentions men who rented latrines as a business, so somebody probably paid, but we found no figure.' },
     { kind: 'guessed', text: 'The mosaic pattern, the wall colours, the cistern, the buckets and the forgotten scroll. No public latrine of 49 BC in Rome was found to copy.' },

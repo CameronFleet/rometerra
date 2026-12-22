@@ -4,7 +4,7 @@
 
 ## How common about 49 BC
 - **K** "By the end of the first century B.C., and very likely much before, the Romans had built public toilets." Koloski-Ostrow, *The Archaeology of Sanitation in Roman Italy* (2015), opening pages at [Everand](https://www.everand.com/book/322768623/The-Archaeology-of-Sanitation-in-Roman-Italy-Toilets-Sewers-and-Water-Systems). The rest of this block is from the same pages, on Pompeii:
-  - Republican Baths, 2nd or early 1st c. BC: latrine part of the first building, **8 to 12 people**, no seats survive. Forum Baths, about 80 BC: **12 to 16**.
+  - Republican Baths, 2nd or early 1st c. BC: latrine part of the first building, **8 to 12 people** (her estimate), no seats survive. Forum Baths, about 80 BC: **12 to 16**.
   - Large Theatre: late Republican or Augustan, 6 to 8. Grand Palaestra: early Augustan, more than 20, the largest in the town. Forum: probably Augustan, repaired after the earthquake, not working in AD 79. Stabian Baths: added between Augustus and the end, 16 to 20 on wooden seats.
 - **K** The boom came about AD 100. [BMCR 2026.02.28](https://bmcr.brynmawr.edu/2026/2026.02.28), a review of Jansen, Koloski-Ostrow and Neudecker (eds), *Sixty-Six Toilets and Urinals in the Ancient City of Rome* (2024). The book itself was **not** read.
 - **Rome, Largo Argentina, beside Pompey's portico:** two latrines stood on the side of the Curia of Pompey, called only "of the imperial age" by [Italian Wikipedia](https://it.wikipedia.org/wiki/Area_sacra_di_Largo_Argentina). Dio 47.19 says the room where Caesar was killed was closed and "later transformed into a privy" ([Cary's translation](https://lexundria.com/dio/47.19/cy)). [Ancient Rome Live](https://ancientromelive.org/largo-argentina-temple-a/) links them with Augustus; a notice at the site doubts Dio *(extract)*. So: after 44 BC, **date disputed**. They are not there in 49 BC.
@@ -22,7 +22,7 @@
 
 ## Words and pictures on the walls
 - **K, later** Ostia, Baths of the Seven Sages, room 5, Hadrianic or early Antonine: VT BENE CACARET VENTREM PALPAVIT SOLON; DVRVM CACANTES MONVIT VT NITANT THALES (so spelt); men on a latrine bench talk below. [ostia-antica.org](https://www.ostia-antica.org/regio3/10/10-2.htm). On the back wall of `grand`. The painted room was perhaps a wine bar, not a latrine ([Purple Motes](https://www.purplemotes.net/2014/01/19/seven-sages-ostia), after Clarke), so placing them here is **G**.
-- **K, before AD 79** CACATOR CAVE MALVM with Fortuna, over a toilet at Pompeii ([Kilometer Zero](https://blog.kilometerzero.org/?p=1278)); CIL IV 3832, IX.7.21-22, in the corridor to the latrine *(extract)*. On `plain`. Fortuna with horn, rudder and globe was also painted in a toilet in Rome, under the San Giovanni hospital (BMCR 2026).
+- **K, before AD 79** CACATOR CAVE MALVM with Fortuna, over a toilet at Pompeii ([Kilometer Zero](https://blog.kilometerzero.org/?p=1278)); CIL IV 3832, IX.7.21-22, in the corridor to the latrine *(extract)*. One museum caption calls the goddess Isis-Fortuna-Demeter *(extract)*. We translate "You who relieve yourself, beware of harm". On `plain`. Fortuna with horn, rudder and globe was also painted in a toilet in Rome, under the San Giovanni hospital (BMCR 2026).
 
 ## Price
 - **Not found.** Juvenal 3.38 (about AD 110): men who "contract for cesspools", *conducunt foricas* ([Ramsay](https://pages.pomona.edu/~cmc24747/sources/juvenal/juv_3.htm)). A business, so probably a charge (**L**); no figure.
@@ -38,7 +38,7 @@
 | `plain` | 10 x 9 | 8 wooden on rubble supports: 5 and 3 | Pompeii, about 100 BC to AD 79 |
 | `jar` | 3.6 x 2.4 | none, two jars | text of the 2nd c. BC |
 
-- **G** Mosaic pattern, wall colours, sages as figures, the shrine's shape, free-standing door frames, the cistern and its lead pipe, wall lamps, buckets for the sticks, the scroll left behind, jars with broken necks, who sits how.
+- **G** Mosaic pattern, wall colours, sages as figures, the shrine's shape, low gate piers (2.4 m clear, wider than any real door, so that walkers get in), doors left out, the cistern and its lead pipe, wall lamps, buckets for the sticks, the scroll left behind, jars with broken necks, who sits how.
 - **L** Tufa, stucco and tile as in our other street buildings; drains to a sewer at the back.
 
 ## Where in the city
