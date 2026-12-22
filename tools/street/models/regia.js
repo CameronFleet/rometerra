@@ -120,11 +120,11 @@ const GOLDISH = 0xc98a3a
 export default {
   id: 'regia', kind: 'grand', name: 'The Regia', sub: 'Office of the high priest, Roman Forum, January 49 BC',
   notes: [
-    { kind: 'known', text: 'Every October the horses raced on the Field of Mars. The people of the Sacred Way and of the Subura fought over the winning horse’s head. If the Sacred Way won, it hung on this wall.' },
-    { kind: 'likely', text: 'Festus, as reported today, says the head was dressed with bread. That the Sacred Way won in October 50 BC, and that a clean skull is left by January, is our guess.' },
+    { kind: 'known', text: 'Every October the horses raced on the Field of Mars. The people of the Sacred Way and the Subura fought over the winning horse’s head. If the Sacred Way won, it hung on this wall.' },
+    { kind: 'guessed', text: 'An ancient dictionary says the horse’s head was dressed with bread. That the loaves stayed on, that the Sacred Way won in October 50 BC, and the clean skull in January are our guess.' },
     { kind: 'known', text: 'The spears of Mars were kept in here. When they shook by themselves, Rome took it as a warning and wrote it down.' },
     { kind: 'known', text: 'The shrine of Ops, goddess of plenty, was kept narrow on purpose: only the Vestals and a public priest could go in. That is Varro’s explanation.' },
-    { kind: 'known', text: 'The high priest once wrote each year’s events on a white board and hung it out for everyone to read. The custom stopped two or three generations ago. The empty board is ours.' },
+    { kind: 'known', text: 'The high priest once set out a white board with the year’s events at his house, says Cicero. That had stopped by now. The empty board on this wall is our choice.' },
     { kind: 'known', text: 'Fire took the building in 148 BC. The shrine and one of its two laurels stood unharmed in the middle of it. The house was rebuilt on the old crooked plan.' },
     { kind: 'known', text: 'On the ninth of January the “king of sacrifices” offered a ram to Janus here. Nobody has told the ram.' },
   ],
