@@ -1,0 +1,491 @@
+// Streaming spike (?stream=1): Rome's ground detail and big buildings by distance. docs/STREAM-SPIKE.md.
+//  - Everything has a distant version that is always there; the full one dissolves in over it once it is on the GPU.
+//  - Open ground: squares made by a worker from a small plan, in pages of one size, in one set of GPU buffers that
+//    never grows. No copy stays in JavaScript: a lost context, or coming back to Rome, asks the worker again.
+//  - Big buildings: a file each, uploaded in slices to buffers of their own, deleted when far.
+//  - One queue for all of it, with a cap on time and bytes a frame.
+import * as T from 'three'
+import { elevation, contour } from './geography.js'
+import { option, SIZE, areaAt } from './stream-plan.js'
+import { CORNERS, ENTRIES } from './stream-make.js'
+import { pieces, layout, settle, freeFar } from './stream-baked.js'
+const PAGE = 16 * CORNERS + 4 * ENTRIES
+const KB = 1024
+export const knobs = {
+  near: option('near', 150), // metres from a square's edge (or a building's) at which its detail is sent for
+  away: option('away', 200), // ... and dropped
+  lead: option('lead', 45), // metres of ring moved ahead of him at a run
+  pages: option('pages', 160), // room for this many pages of ground detail
+  slice: option('slice', 3), // ms a frame
+  cap: option('cap', 512) * KB, // bytes a frame
+  grain: 128 * KB, // the most in one call
+  change: 0.5, // seconds a dissolve takes
+  pool: option('pool', 1), // 0: each square its own buffers, made and deleted (to compare)
+  make: option('make', 'worker'), // 'main': on the page's own thread (to compare)
+  lag: option('lag', 0),
+}
+const glTypes = { pos: 0x1402, color: 0x1401, normal: 0x1400, index: 0x1405 }
+const COPY = 0x8f37 // COPY_WRITE_BUFFER: three.js never looks at this binding, and it does not touch a vertex array's
+
+// WebKit settles what a buffer is by its first binding, and index data must be bound as such. Done in a vertex array of
+// our own, or it would become the index of whatever three.js drew last. (Its current one is known on this side: no wait.)
+let desk = null
+function indexBuffer(gl) {
+  const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), b = gl.createBuffer()
+  if (!desk || !gl.isVertexArray(desk)) desk = gl.createVertexArray()
+  gl.bindVertexArray(desk)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b)
+  gl.bindVertexArray(was)
+  return b
+}
+// Buffers of one size with room for n pages, drawn by one BatchedMesh with a page an instance.
+class Pages extends T.BatchedMesh {
+  // tight: the pages' own [corners, entries], for what is never unloaded (packed without gaps)
+  constructor(gl, n, material, tight = null) {
+    super(n, 1, 1, material)
+    this.at = []
+    let c = 0, e = 0
+    for (let i = 0; i < n; i++) {
+      this.at.push([c, e])
+      c += tight ? tight[i][0] : CORNERS
+      e += tight ? tight[i][1] : ENTRIES
+    }
+    this.corners = c
+    this.entries = e
+    this.gl = gl
+    this.room = n
+    this.geometry.dispose()
+    this.sortObjects = this.perObjectFrustumCulled = this.frustumCulled = false
+    this.receiveShadow = true
+    this._geometryInitialized = true
+    this._maxVertexCount = c
+    this._maxIndexCount = e
+    const box = new T.Box3(), ball = new T.Sphere()
+    for (let i = 0; i < n; i++) this._geometryInfo.push({ vertexStart: 0, vertexCount: 1, reservedVertexCount: 1, indexStart: this.at[i][1], indexCount: 0, reservedIndexCount: ENTRIES, start: this.at[i][1], count: 0, boundingBox: box, boundingSphere: ball, active: true })
+    this._geometryCount = n
+    for (let i = 0; i < n; i++) this.addInstance(i), this.setVisibleAt(i, false)
+    this.shares = new T.DataTexture(new Float32Array(n).fill(1), n, 1, T.RedFormat, T.FloatType)
+    this.shares.needsUpdate = true
+    this.free = Array.from({ length: n }, (_, i) => n - 1 - i)
+    this.build()
+  }
+  build() {
+    const { gl, corners: c, entries: e } = this
+    this.buffers = {}
+    for (const [k, size] of [['pos', 8 * c], ['color', 4 * c], ['normal', 4 * c], ['index', 4 * e]]) {
+      const b = (this.buffers[k] = k === 'index' ? indexBuffer(gl) : gl.createBuffer())
+      gl.bindBuffer(COPY, b)
+      gl.bufferData(COPY, size, 0x88e4)
+    }
+    this.geometry = view(this.buffers, c, e)
+  }
+  put(page, { corners: n, entries: m, buffer }) {
+    const { gl, buffers } = this, index = new Uint32Array(buffer, 16 * n, m), [base, first] = this.at[page]
+    for (let i = 0; i < m; i++) index[i] += base
+    const send = (b, at, data) => (gl.bindBuffer(COPY, b), gl.bufferSubData(COPY, at, data))
+    send(buffers.pos, 8 * base, new Uint8Array(buffer, 0, 8 * n))
+    send(buffers.color, 4 * base, new Uint8Array(buffer, 8 * n, 4 * n))
+    send(buffers.normal, 4 * base, new Uint8Array(buffer, 12 * n, 4 * n))
+    send(buffers.index, 4 * first, index)
+    this._geometryInfo[page].count = this._geometryInfo[page].indexCount = m
+  }
+  share(page, v) {
+    this.shares.image.data[page] = v
+    this.shares.needsUpdate = true
+  }
+}
+// GL buffers three.js did not make, read the way it reads its own packed meshes (pack.js): four bytes a corner, three used.
+function view(b, corners, entries, { wide = true, float = false, uv = false } = {}) {
+  const g = new T.BufferGeometry()
+  const strided = (buffer, type, size, bytes, norm, stride = 4, offset = 0) => {
+    const data = (buffer.shared ??= Object.assign(new T.GLBufferAttribute(buffer, type, stride, bytes, corners), { stride, array: new { 0x1402: Int16Array, 0x1401: Uint8Array, 0x1400: Int8Array }[type](0) }))
+    return new T.InterleavedBufferAttribute(data, size, offset, norm)
+  }
+  g.setAttribute('position', float ? new T.GLBufferAttribute(b.pos, 0x1406, 3, 4, corners) : strided(b.pos, glTypes.pos, 3, 2, false))
+  g.setAttribute('color', strided(b.color, glTypes.color, 3, 1, true))
+  g.setAttribute('normal', strided(b.normal, glTypes.normal, 3, 1, true))
+  if (!float) {
+    g.setAttribute('treeLow', new T.InterleavedBufferAttribute(g.attributes.color.data, 1, 3, false))
+    g.setAttribute('treeHigh', new T.InterleavedBufferAttribute(g.attributes.normal.data, 1, 3, false))
+  }
+  if (uv) g.setAttribute('uv', new T.GLBufferAttribute(b.uv, 0x1406, 2, 4, corners))
+  g.index = Object.assign(new T.GLBufferAttribute(b.index, wide ? 0x1405 : 0x1403, 1, wide ? 4 : 2, entries), { array: new (wide ? Uint32Array : Uint16Array)(0) })
+  g.boundingBox = new T.Box3(new T.Vector3(-1e5, -1e5, -1e5), new T.Vector3(1e5, 1e5, 1e5))
+  g.boundingSphere = new T.Sphere(new T.Vector3(), 2e5)
+  g.computeBoundingBox = g.computeBoundingSphere = () => {}
+  return g
+}
+const DOTS = `#include <clipping_planes_fragment>
+if(abs(share)<1.){float dots=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));if(share>=0.?dots>=share:dots<-share)discard;}`
+// The ground's own material (landscape.js: trees clear the line of sight), a page's part of the dots, normals as they are.
+function pageMaterial(canopy, base, shares) {
+  const mat = canopy(base), inner = mat.onBeforeCompile
+  mat.onBeforeCompile = (shader, r) => {
+    inner(shader, r)
+    shader.uniforms.shares = shares
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform highp sampler2D shares;varying float vShare;')
+      .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*objectNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShare=texelFetch(shares,ivec2(int(getIndirectIndex(gl_DrawID)),0),0).r;')
+    shader.fragmentShader = 'varying float vShare;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', DOTS.replaceAll('share', 'vShare'))
+  }
+  mat.customProgramCacheKey = () => 'stream-page'
+  return mat
+}
+function dotted(from) {
+  const m = from.clone()
+  m.defines = { ...from.defines, DOTTED: 1 }
+  m.share = { value: 1 }
+  m.onBeforeCompile = function (shader, r) {
+    T.Material.prototype.onBeforeCompile.call(this, shader, r) // the hills (landscape.js)
+    shader.uniforms.share = m.share
+    shader.fragmentShader = 'uniform float share;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', DOTS)
+  }
+  m.customProgramCacheKey = () => 'stream-dots'
+  return m
+}
+
+export function createStream({ root, renderer, camera, scene, watch, material, cut }) {
+  const gl = renderer.getContext()
+  const { plan, canopy } = watch.stream
+  const areas = plan.map(({ id, x, z }) => ({ id, x: x + SIZE / 2, z: z + SIZE / 2, half: SIZE / 2, ball: new T.Sphere(new T.Vector3(x + SIZE / 2, elevation(x + SIZE / 2, z + SIZE / 2) + 6, z + SIZE / 2), SIZE * 0.95), state: 'far', turn: 0, pages: [], farPages: [], mix: 0 }))
+  const byId = new Map(areas.map((a) => [a.id, a]))
+  const stats = { made: 0, makeMs: 0, makeWorst: 0, stale: 0, denied: 0, bytes: 0, frameBytes: 0, frameMs: 0, worstMs: 0, peakPages: 0, dropped: 0, fetched: 0, fetchFailed: 0, hole: 0, farMs: 0, farPages: 0, rebuilds: 0 }
+  const queue = [] // { item, run() -> bytes, or 0 when it is finished }
+  let near = null, far = null, asked = 0, ready, live = true, gone = false, stage = 'plan'
+  const done = new Promise((r) => (ready = r))
+  const nearShares = { value: null }, farShares = { value: null }
+  const nearMat = pageMaterial(canopy, material, nearShares), farMat = pageMaterial(canopy, material, farShares)
+
+  // ---- Who makes the ground
+  let worker = null, local = null
+  const ask = (m) => (worker ? worker.postMessage(m) : local(m))
+  if (knobs.make === 'worker') {
+    worker = new Worker('stream-worker.js' + (knobs.lag ? '?lag=' + knobs.lag : ''), { type: 'module' })
+    worker.onmessage = ({ data }) => receive(data)
+    worker.onerror = (e) => console.warn('stream worker: ' + e.message)
+    worker.postMessage({ ground: contour, areas: plan.map((a) => ({ ...a, size: SIZE })) }, plan.flatMap((a) => [a.ops.buffer, a.yards.buffer, a.ways.buffer, a.lots.buffer, a.trees.buffer]))
+  } else
+    import('./stream-make.js').then(({ make }) => {
+      const byNumber = new Map(plan.map((a) => [a.id, { ...a, size: SIZE }]))
+      local = (m) => {
+        const t = performance.now()
+        if (m.far) return receive({ far: [...byNumber.values()].map((a) => ({ id: a.id, ...make(a, true) })), ms: performance.now() - t })
+        const made = make(byNumber.get(m.id))
+        receive({ id: m.id, turn: m.turn, ...made, ms: performance.now() - t })
+      }
+      receive({ ready: true })
+    })
+  watch.stream.plan = null // (the worker has it now)
+  const place = new T.Matrix4()
+  const setPage = (mesh, page, made) => (place.makeScale(...made.unit).setPosition(...made.mid), mesh.setMatrixAt(page, place), mesh.setVisibleAt(page, false))
+  function receive(m) {
+    if (m.ready) return (stage = 'far'), ask({ far: true })
+    if (m.far) {
+      stats.farMs = m.ms
+      const count = (stats.farPages = m.far.reduce((n, a) => n + a.pages.length, 0))
+      if (far) far.removeFromParent(), far.geometry.dispose()
+      far = new Pages(gl, count, farMat, m.far.flatMap((a) => a.pages.map((p) => [p.corners, p.entries])))
+      let next = 0
+      far.name = 'stream-far'
+      farShares.value = far.shares
+      root.add(far)
+      for (const a of m.far) {
+        const area = byId.get(a.id)
+        area.farPages = []
+        area.farOn = undefined
+        for (const p of a.pages) { const page = next++; queue.push({ run: () => {
+          far.put(page, p)
+          setPage(far, page, a)
+          area.farPages.push(page)
+          area.farOn = undefined
+          return p.buffer.byteLength
+        } }) }
+      }
+      queue.push({ run: () => ((stage = 'ready'), ready(), 0) })
+      return
+    }
+    asked--
+    tick = 0
+    const a = byId.get(m.id)
+    stats.made++
+    stats.makeMs += m.ms
+    stats.makeWorst = Math.max(stats.makeWorst, m.ms)
+    if (m.turn !== a.turn || a.state !== 'asked') return stats.stale++
+    a.made = m
+    a.bytes = m.pages.reduce((n, p) => n + p.buffer.byteLength, 0)
+    a.state = 'waiting'
+  }
+  function admit(a) {
+    const { pages } = a.made
+    if (!pages.length) return (a.state = 'in'), (a.mix = 1), (a.made = null)
+    if (knobs.pool) {
+      if (near.free.length < pages.length) return stats.denied++
+      a.mesh = near
+      a.pages = pages.map(() => near.free.pop())
+    } else {
+      a.mesh = new Pages(gl, pages.length, pageMaterial(canopy, material, (a.shares = { value: null })), pages.map((p) => [p.corners, p.entries]))
+      a.shares.value = a.mesh.shares
+      root.add(a.mesh)
+      a.pages = pages.map((_, i) => i)
+    }
+    stats.peakPages = Math.max(stats.peakPages, knobs.pages - near.free.length)
+    a.state = 'sending'
+    const made = a.made, turn = a.turn
+    a.made = null
+    pages.forEach((p, i) => queue.push({ run: () => {
+      if (a.turn !== turn) return 0
+      a.mesh.put(a.pages[i], p)
+      setPage(a.mesh, a.pages[i], made)
+      a.mesh.share(a.pages[i], 0.001)
+      if (i === pages.length - 1) (a.state = 'in'), (a.mix = 0), (a.nearOn = undefined)
+      return p.buffer.byteLength
+    } }))
+  }
+  function drop(a) {
+    a.turn++
+    if (a.mesh) {
+      for (const p of a.pages) a.mesh.setVisibleAt(p, false), (a.mesh._geometryInfo[p].count = 0), knobs.pool && a.mesh.free.push(p)
+      if (!knobs.pool) a.mesh.removeFromParent(), a.mesh.geometry.dispose(), a.mesh.material.dispose(), a.mesh.shares.dispose(), a.mesh.dispose()
+    }
+    Object.assign(a, { state: 'far', pages: [], mesh: null, made: null, mix: 0, nearOn: undefined })
+    stats.dropped++
+  }
+
+  // ---- Big buildings
+  const halls = []
+  const owner = new Map(cut.map((o) => [o.mesh, o]))
+  root.updateMatrixWorld(true)
+  root.traverse((m) => {
+    const p = m.geometry?.userData.baked
+    if (!p) return
+    const box = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)
+    halls.push({ p, mesh: m, far: m.geometry, box, of: owner.get(m), state: 'far', turn: 0, mix: 0 })
+    // Taps, and anything else that reads corners, use the distant version: the full one has none on this side.
+    m.raycast = function (...a) {
+      const g = this.geometry
+      this.geometry = m.userData.far
+      T.Mesh.prototype.raycast.apply(this, a)
+      this.geometry = g
+    }
+    m.userData.far = m.geometry
+  })
+  freeFar()
+  const twinOf = (m, g) => { for (const c of m.children) if (c.userData.depthTwin) c.geometry = g }
+  const wear = (h, g) => { h.mesh.geometry = g; twinOf(h.mesh, g) }
+  let fetching = 0
+  function fetchHall(h) {
+    h.state = 'asked'
+    fetching++
+    const turn = h.turn
+    fetch(h.p.url).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() }).then((bytes) => {
+      fetching--
+      tick = 0
+      if (h.turn !== turn || !live) return
+      stats.fetched++
+      const { c, e, wide, uv } = h.p, at = layout(c, e, wide, uv), b = (h.buffers = {})
+      const parts = [['pos', 0, at.color], ['color', at.color, at.normal], ['normal', at.normal, at.uvs], ...(uv ? [['uv', at.uvs, at.index]] : []), ['index', at.index, at.end]]
+      h.state = 'sending'
+      for (const [k, from, to] of parts)
+        for (let o = from; o < to; o += knobs.grain) queue.push({ run: () => {
+          if (h.turn !== turn) return 0
+          if (o === from) (b[k] = k === 'index' ? indexBuffer(gl) : gl.createBuffer()), gl.bindBuffer(COPY, b[k]), gl.bufferData(COPY, to - from, 0x88e4)
+          else gl.bindBuffer(COPY, b[k])
+          const n = Math.min(knobs.grain, to - o)
+          gl.bufferSubData(COPY, o - from, new Uint8Array(bytes, o, n))
+          return n
+        } })
+      queue.push({ run: () => {
+        if (h.turn !== turn) return 0
+        h.near = view(b, c, e, { wide, float: true, uv })
+        settle(h.near, h.p)
+        h.state = 'in'
+        h.mix = 0
+        begin(h, h.near)
+        return 0
+      } })
+    }).catch(() => {
+      fetching--
+      stats.fetchFailed++
+      if (h.turn === turn) (h.state = 'far'), (h.again = performance.now() + 4000)
+    })
+  }
+  // A building changes over: both versions are drawn for a moment, in opposite halves of the dots.
+  function begin(h, g) {
+    const old = h.mesh.geometry
+    if (h.of && ((h.of.ghost ?? 1) < 0.999 || !h.of.g.visible) || !h.mesh.visible) return wear(h, g), (h.mix = 1), settleHall(h)
+    h.keep = h.mesh.material
+    h.ghostWas = h.of?.ghost
+    const extra = (h.extra = new T.Mesh(old, dotted(h.keep)))
+    extra.matrixAutoUpdate = false
+    extra.matrix.copy(h.mesh.matrix)
+    extra.boundingSphere = h.mesh.boundingSphere
+    extra.receiveShadow = true
+    extra.userData.person = true // (left alone by the fading of buildings)
+    h.mesh.parent.add(extra)
+    wear(h, g)
+    h.mesh.material = dotted(h.keep)
+    h.mix = 0.001
+  }
+  function finish(h) {
+    if (!h.extra) return
+    h.extra.removeFromParent()
+    h.extra.material.dispose()
+    h.extra = null
+    const worn = h.mesh.material
+    if (worn.share) (h.mesh.material = h.keep), worn.dispose()
+  }
+  const settleHall = (h) => {
+    finish(h)
+    if (h.state === 'out') h.near.dispose(), (h.near = null), (h.state = 'far'), stats.dropped++
+  }
+  function dropHall(h, now = false) {
+    h.turn++
+    if (h.state === 'in' && !now) return finish(h), (h.state = 'out'), begin(h, h.far)
+    finish(h)
+    wear(h, h.far)
+    if (h.near) h.near.dispose()
+    else for (const b of Object.values(h.buffers || {})) gl.deleteBuffer(b)
+    Object.assign(h, { near: null, buffers: null, state: 'far', mix: 0 })
+  }
+
+  function pool() {
+    near = new Pages(gl, knobs.pool ? knobs.pages : 1, nearMat)
+    near.name = 'stream-near'
+    nearShares.value = near.shares
+    root.add(near)
+  }
+  pool()
+  // Everything the GPU held is gone (a lost context, or a trip out of Rome): start again from the plan and the files.
+  function rebuild() {
+    stats.rebuilds++
+    queue.length = 0
+    for (const a of areas) (a.turn++), Object.assign(a, { state: 'far', pages: [], farPages: [], mesh: null, made: null, mix: 0, nearOn: undefined, farOn: undefined })
+    for (const h of halls) { h.buffers = null; dropHall(h, true) }
+    near.removeFromParent()
+    near.geometry.dispose()
+    pool()
+    live = true
+    gone = false
+    if (stage === 'ready') (stage = 'far'), ask({ far: true })
+  }
+  const canvas = renderer.domElement
+  canvas.addEventListener('webglcontextlost', () => ((gone = true), (live = false), (queue.length = 0)))
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (knobs.low !== true) setLow(true) // a phone that lost its context is short of memory
+    renderer.shadowMap.needsUpdate = true
+    rebuild()
+  })
+  function setLow(on) {
+    if (on === !!knobs.low) return
+    knobs.low = on
+    const k = on ? 0.6 : 1 / 0.6
+    knobs.near *= k
+    knobs.away *= k
+    knobs.pages = Math.round(knobs.pages * (on ? 0.5 : 2))
+  }
+
+  // ---- Each frame
+  const frustum = new T.Frustum(), m4 = new T.Matrix4(), last = { x: NaN, z: NaN, vx: 0, vz: 0 }
+  const gap = (a, x, z) => Math.hypot(Math.max(0, Math.abs(a.x - x) - a.half), Math.max(0, Math.abs(a.z - z) - a.half))
+  const gapBox = ({ box }, x, z) => Math.hypot(Math.max(0, box.min.x - x, x - box.max.x), Math.max(0, box.min.z - z, z - box.max.z))
+  let tick = 0
+  function choose(p) {
+    // The ring leans the way he is going; he himself is always well inside it.
+    const speed = Math.hypot(last.vx, last.vz), k = speed > 1 ? (knobs.lead * Math.min(1, speed / 12)) / speed : 0
+    const x = p.x + last.vx * k, z = p.z + last.vz * k, away = (o, f) => Math.min(f(o, p.x, p.z), f(o, x, z))
+    const want = []
+    for (const a of areas) {
+      a.d = away(a, gap)
+      if (a.d > knobs.away && a.state !== 'far' && a.state !== 'out') {
+        if (a.state === 'in' && a.pages.length) (a.state = 'out')
+        else drop(a)
+      } else if (a.d < knobs.near && a.state === 'out') a.state = 'in'
+      else if (a.d < knobs.near && (a.state === 'far' || a.state === 'waiting')) want.push(a)
+    }
+    want.sort((a, b) => a.d - b.d)
+    for (const a of want)
+      if (a.state === 'waiting') admit(a)
+      else if (asked < 2 && stage === 'ready') (a.state = 'asked'), asked++, ask({ id: a.id, turn: a.turn })
+    const next = []
+    for (const h of halls) {
+      h.d = away(h, gapBox)
+      if (h.d > knobs.away && ['in', 'asked', 'sending'].includes(h.state)) dropHall(h)
+      else if (h.d < knobs.near && h.state === 'far' && !(h.again > performance.now()) ) next.push(h)
+    }
+    next.sort((a, b) => a.d - b.d)
+    for (const h of next) if (fetching < 4 && queue.length < 60) fetchHall(h)
+  }
+  function update(p, cam, dt, still = false) {
+    if (gone || !root.parent) return
+    if (!live) rebuild()
+    const start = performance.now()
+    if (dt > 0 && last.x === last.x) {
+      const vx = (p.x - last.x) / dt, vz = (p.z - last.z) / dt, jump = Math.hypot(vx, vz) > 60, ease = Math.min(1, dt * 4)
+      last.vx = jump ? 0 : last.vx + (vx - last.vx) * ease
+      last.vz = jump ? 0 : last.vz + (vz - last.vz) * ease
+    }
+    last.x = p.x
+    last.z = p.z
+    if ((tick -= dt) <= 0) (tick = 0.1), choose(p)
+    // Work, within the slice.
+    let sent = 0
+    while (queue.length && sent < knobs.cap && performance.now() - start < knobs.slice) sent += queue.shift().run()
+    stats.frameBytes = sent
+    stats.bytes += sent
+    // Dissolves, and what is in sight.
+    frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    const step = still ? 1 : dt / knobs.change
+    for (const a of areas) {
+      const seen = frustum.intersectsSphere(a.ball)
+      if ((a.state === 'in' && a.mix < 1) || a.state === 'out') {
+        a.mix = !seen ? (a.state === 'in' ? 1 : 0) : a.state === 'in' ? Math.min(1, a.mix + step) : a.mix - step
+        if (a.mix <= 0) { drop(a); if (far) for (const q of a.farPages) far.share(q, 1) }
+        else {
+          for (const q of a.pages) a.mesh.share(q, Math.max(0.001, a.mix))
+          for (const q of a.farPages) far.share(q, -Math.min(0.999, a.mix))
+        }
+      }
+      const nearOn = seen && (a.state === 'in' || a.state === 'out'), farOn = seen && a.mix < 1
+      if (nearOn !== a.nearOn) { a.nearOn = nearOn; for (const q of a.pages) a.mesh.setVisibleAt(q, nearOn) }
+      if (farOn !== a.farOn) { a.farOn = farOn; for (const q of a.farPages) far.setVisibleAt(q, farOn) }
+    }
+    for (const h of halls) {
+      if (!h.extra) continue
+      h.mix += step
+      if (h.mix >= 1 || (h.of && (h.of.ghost ?? 1) < 0.999)) { h.mix = 1; settleHall(h); continue }
+      h.extra.visible = h.mesh.visible
+      h.mesh.material.share.value = h.mix
+      h.extra.material.share.value = -h.mix
+    }
+    stats.frameMs = performance.now() - start
+    stats.worstMs = Math.max(stats.worstMs, stats.frameMs)
+  }
+  const near0 = (o, r) => o.d < r
+  function state() {
+    const count = (l) => l.reduce((o, a) => ((o[a.state] = (o[a.state] || 0) + 1), o), {})
+    return {
+      ...stats, stage, queue: queue.length, areas: count(areas), halls: count(halls), low: !!knobs.low,
+      pagesUsed: near.room - near.free.length, room: near.room,
+      poolMB: +((near.room * PAGE) / 1048576).toFixed(1), farMB: +((far ? 16 * far.corners + 4 * far.entries : 0) / 1048576).toFixed(1),
+      hallMB: +(halls.reduce((n, h) => n + (h.near ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
+      // Nearest thing still in its distant version, and how much is missing inside 60 m.
+      missing: Math.round(Math.min(999, ...areas.filter((a) => a.state !== 'in').map((a) => a.d ?? 999), ...halls.filter((h) => h.state !== 'in').map((h) => h.d ?? 999))),
+      bare60: areas.filter((a) => a.state !== 'in' && near0(a, 60)).length + halls.filter((h) => h.state !== 'in' && near0(h, 60)).length,
+    }
+  }
+  // Every shader before play.
+  async function compile() {
+    const g = new T.Group(), plain = new T.Mesh(new T.BoxGeometry(), dotted(material))
+    plain.geometry.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(72), 3))
+    plain.receiveShadow = true
+    g.add(plain)
+    const parent = near.parent
+    g.add(near)
+    await renderer.compileAsync(g, camera, scene)
+    parent.add(near)
+    plain.geometry.dispose()
+  }
+  const api = (globalThis.__stream = { update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
+  return api
+}

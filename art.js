@@ -13,6 +13,7 @@ import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeScene } from './drape.js'
 import * as bench from './dense.js'
+import { bakedPiece } from './stream-baked.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
 import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
@@ -360,8 +361,11 @@ function ashlar(m) {
   m.material = ashlarMat
   return m
 }
+let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
-  const geom = dense ? bench.finish() : new T.BufferGeometry()
+  const piece = dense ? pieces++ : -1,
+    built = dense ? bench.corners() : 0
+  const geom = dense ? bakedPiece(piece, bench) || bench.finish() : new T.BufferGeometry()
   if (!dense) {
     geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
@@ -372,7 +376,7 @@ function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   m.position.set(x, y, z)
   m.castShadow = m.receiveShadow = true
   parent.add(m)
-  if (dense) return m
+  if (dense) return Object.assign(m.userData, { piece, built }), m
   pos = []
   colors = []
   return m
@@ -2836,7 +2840,7 @@ export function city(scene) {
   }
 }
 function build(scene) {
-  workers.length = chalk.length = 0
+  workers.length = chalk.length = pieces = 0
   seed = 912
   const cut = [],
     actors = {},
@@ -2987,6 +2991,7 @@ function build(scene) {
   batch(scene)
   const watch = landscape(scene, cut, {
     vertexCount: () => placed() / 3,
+    skip: () => pieces++, // (a streamed square keeps its number)
     share: (x, z, r) => bench.share(sunless(x, z, r)),
     box: slab,
     rock,

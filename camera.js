@@ -74,9 +74,10 @@ const A = new T.Vector3(),
   hit = new T.Vector3()
 export function index(m) {
   const grid = new Map(),
-    positions = m.geometry.attributes.position
+    shape = m.userData.far || m.geometry, // (a streamed building keeps only its distant version on this side: stream.js)
+    positions = shape.attributes.position
   // Every triangle's three corners in full, though the mesh may share them (dense.js).
-  const list = m.geometry.index,
+  const list = shape.index,
     n = list ? list.count : positions.count
   const v = new Float32Array(n * 3)
   m.updateWorldMatrix(true, false)

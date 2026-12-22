@@ -516,6 +516,7 @@ export function paving(scene, { anisotropy = 4 } = {}) {
       if (colour.length) g.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
       g.computeVertexNormals()
       const m = new T.Mesh(g, mat)
+      m.name = 'paving-' + key
       m.receiveShadow = key !== 'rut'
       m.renderOrder = key === 'rut' ? 1 : 0
       group.add(m)

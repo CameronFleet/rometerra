@@ -30,6 +30,8 @@ import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
 import { packSave, regionOf, regionNearest, regions, artOf, EDGE } from './regions.js' // M3: Ostia
 import { createView } from './view.js'
+import { streaming } from './stream-plan.js'
+import { loadBaked } from './stream-baked.js'
 import { sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
 import {
   fresh,
@@ -193,6 +195,7 @@ let path = [],
   page = '',
   person = null,
   noticeTimer
+if (streaming) await loadBaked()
 let view
 try {
   view = createView(canvas, s)

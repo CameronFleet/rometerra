@@ -4,7 +4,7 @@
 // colours are exactly what they were.
 //   Where the sun's shadow box never reaches, a corner's normal is never used (the light takes each face's own slope
 // from the screen), so there the faces share corners too: 8 for a box, 20 for a rock. `share(true)` says so.
-import * as T from 'three'
+import * as T from './three-core.js'
 
 let pos = new Float32Array(3 << 16),
   colour = new Uint8Array(4 << 16),
@@ -16,6 +16,13 @@ let pos = new Float32Array(3 << 16),
   sunlit = false // some of this mesh's corners need a true normal
 export const share = (on) => (shared = on)
 export const corners = () => count
+export const entries = () => used
+// Forget what has been drawn since the last mesh (streaming: that piece's geometry was baked, stream-baked.js).
+export function drop() {
+  count = used = 0
+  sunlit = false
+  ground = []
+}
 export const positions = () => pos
 const grow = (a, n) => {
   if (n <= a.length) return a

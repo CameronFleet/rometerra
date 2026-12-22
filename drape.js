@@ -3,7 +3,7 @@
 // 20 m slab over a dip floats above it, or cuts through a road. This splits the near-ground, upward-facing
 // triangles whose edges leave the ground by more than TOL, halving those edges only. The choice is made edge by
 // edge from its two ends, so neighbours always agree and no crack opens. Flat ground gets no extra triangles.
-import * as T from 'three'
+import * as T from './three-core.js'
 import { indexOf } from './dense.js'
 export const TOL = 0.03
 const SHORT = 1.5 // metres: the height map's own step

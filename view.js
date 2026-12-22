@@ -22,6 +22,8 @@ import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { packScene } from './pack.js'
+import { kit } from './art.js'
+import { createStream } from './stream.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -1335,6 +1337,7 @@ export function createView(canvas, state) {
     initial = false
     tilt = ownTilt
     if (!region) {
+      stream?.update(p, camera, dt, still || first)
       updateLandmarks(camera.position, dt, lights.lamp, still)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first)
     }
@@ -1346,6 +1349,8 @@ export function createView(canvas, state) {
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
   // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
   // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
+  const stream = watch.stream ? createStream({ root: rome, renderer, camera, scene, watch, material: kit.material, cut }) : null
+  stream?.compile()
   const cityWorld = { cut, actors, picks, blockers, blockerRefs, sun: sun.position.clone() }
   for (const o of [heaven, sun, hemi, shadow, halo, border, goal, hover, ...dots]) o.userData.travels = true
   let region = null // { def, root, update }
@@ -1453,6 +1458,7 @@ export function createView(canvas, state) {
     gather()
     scene.remove(rome)
     freeTree(rome, null)
+    stream?.park()
     region = { def, root: worldRoot(def.id), update() {} }
     scene.add(region.root)
     try {
@@ -1491,6 +1497,7 @@ export function createView(canvas, state) {
     }
     lens.updateMatrixWorld()
     if (!region) {
+      stream?.update({ x: aim[0], z: aim[2] }, lens, 1 / 60)
       updateLandmarks(lens.position, 1 / 30, lights.lamp)
       updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
     }
