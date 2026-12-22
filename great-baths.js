@@ -38,12 +38,22 @@ const WAYS = diocletian.ways.map((w) => w.at)
 const hall = (list, along, out) => list.some(([k, at, w]) => k === 'round' && out > -1 && hypot(along - at, out) < w)
 const curve = (u, v) => { const [r, a] = curveAt(u, v); return v < Z.curve.z && abs(a) < Z.curve.a && r < Z.curve.wall }
 const precinct = (u, v) => (abs(u) < Z.wall.x - 0.5 && v < Z.wall.z - 0.5 && v > Z.back.z0) || curve(u, v) || hall(FRONT, abs(u), v - Z.wall.z) || hall(SIDE, v, abs(u) - Z.wall.x) || (abs(u) < Z.gate.half && v < Z.gate.z1) || (abs(v) < Z.side.half && abs(u) < 105)
-// ROOMS: when its rooms are here, name them (`inner`), let `shut` go from `draw` to `doors: { shut: 'bath' }`, and say below what shows from where.
+// Pool, cold hall and round room are one walk and look through one another: all three are there within 14 m of its two open doors
+// and inside, and the precinct is the distant one then (the model's own `load`). Never more than about 50,000 triangles.
 function seesZ(name, u, v) {
-  if (name === 'garden') return precinct(u, v) || WAYS.some(([a, c]) => hypot(u - a, v - c) < 25)
-  if (name === 'back') return v < 45
-  if (name === 'front') return v > -35
-  return true
+  if (diocletian.draw.load(u, v)[name] !== 'near') return false
+  return name !== 'garden' || precinct(u, v) || WAYS.some(([a, c]) => hypot(u - a, v - c) < 25)
+}
+// How high it is over the floor inside the bath house.
+function highZ(u, v) {
+  const a = abs(u)
+  if (v > 58.2) return 5
+  if (v > 28.9) return a > 30.4 ? 5.4 : 99 // (the pool lies under the sky)
+  if (v > 20.6) return 4.2
+  if (v > 5.2) return 13.4
+  if (hypot(u, v + 9) < 5.7) return 9
+  if (u > 21 && v < -7.4) return v < -23.9 ? 4.2 : 4.8
+  return a < 2 ? 3.8 : 3.3
 }
 export const baths = {
   caracalla: {
@@ -108,13 +118,14 @@ export const baths = {
     room: precinct,
     into: () => 0,
     gate: (u, v) => inHouse(u, v),
-    steps: [[0, 66], [36, 66], [-36, 66], [53.5, 66], [-53.5, 66], [25.4, -29.6], [-25.4, -29.6]],
+    steps: [[0, 66], [25.4, -29.6]], // its two open doors
     venue: [0, 80],
     heart: [0, 101], // its name on the map stands at the great gate
     arrive: [0, 104],
     front: [0, 0],
     ceiling: (u, v) => {
       const a = abs(u), [r] = curveAt(u, v)
+      if (inHouse(u, v)) return Z.F + highZ(u, v)
       if (a < Z.gate.half + 0.2 && v > Z.gate.z0 - 0.3) return 4.5
       if (abs(v) < Z.side.half + 0.2 && a > 98.5) return 4.4
       if (abs(a - Z.back.way) < Z.back.half + 0.2 && v < Z.back.z1) return 4.3
@@ -124,12 +135,12 @@ export const baths = {
     },
     low: 1.4,
     outer: 'block',
-    inner: [],
-    doors: {},
+    inner: ['cold', 'pool', 'round'],
+    doors: { shut: 'pool' },
     sees: seesZ,
-    draw: { block: 110, front: 110, sides: 110, back: 110, garden: 110, shut: 110 },
+    draw: { block: 110, front: 110, sides: 110, back: 110, garden: 110, pool: 1, cold: 1, round: 1 },
     sooner: 45,
     court: true, // people stand about in the open
-    people: diocletian.inside.people.filter(([u, v]) => ground(u, v) !== null).map(([u, v, facing], i) => [u, v, facing, ['citizen', 'eques', 'vendor', 'scribe', 'citizen', 'vestal'][i % 6]]),
+    people: diocletian.inside.people.map(([u, v, facing], i) => [u, v, facing, ['citizen', 'eques', 'vendor', 'scribe', 'citizen', 'vestal'][i % 6]]),
   },
 }
