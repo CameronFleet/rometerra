@@ -8,6 +8,7 @@
 // metres along it) or, for two short streets the plate does not print, along
 // open ground we checked is walkable. Where the plate's name is later than
 // 49 BC the label uses the Republican name and the note says so.
+import { PLAN } from './city-plan.js'
 import { deck } from './landmarks.js'
 import { stepAt } from './stairs.js'
 import { elevation, servian, regionAt, gates, gateNames, gateLabels, SERVIAN_GATES } from './geography.js'
@@ -143,6 +144,7 @@ export const viae = streets.map(({ key, route, name, english, cls, pts, extra })
     english,
     cls,
     ...c,
+    slabbed: c.urban || !!PLAN, // a raised footway of slabs on both sides (in the bigger city houses line the main roads outside the walls too)
     half: c.carriage / 2 + c.kerb + c.side,
     pts,
     segs,
@@ -207,7 +209,7 @@ function paved(x, z) {
   let h = 0
   for (let n = 0; n < list.length; n += 2) {
     const v = viae[list[n]]
-    if (!v.urban) continue
+    if (!v.slabbed) continue
     const q = v.segs[list[n + 1]]
     const t = (x - q.x) * q.dx + (z - q.z) * q.dz
     if (t < 0 || t > q.l) continue
@@ -298,7 +300,7 @@ for (const v of named) {
   for (let i = 0; i <= n; i++) {
     const s = Math.min(v.len - 6, Math.max(6, (v.len * i) / n))
     const p = along(v, s)
-    const side = (i % 2 ? -1 : 1) * (v.half - (v.urban ? 0.5 : 1.2))
+    const side = (i % 2 ? -1 : 1) * (v.half - (v.slabbed ? 0.5 : 1.2))
     if (!open(p.x - p.dz * side, p.z + p.dx * side)) continue
     boards.push({ via: v.key, name: v.name, x: p.x - p.dz * side, z: p.z + p.dx * side, yaw: Math.atan2(p.dx, p.dz), side: Math.sign(side) })
   }

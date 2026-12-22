@@ -694,8 +694,9 @@ if (PLAN)
   for (const o of monuments) {
     const to = PLAN.landmarks.find((q) => q.id === o.id)
     if (to) Object.assign(o, { x: Math.round(to.x), z: Math.round(to.z), yaw: to.yaw, w: to.w, d: to.d })
-    // Today's courts have one door, in front. Where the plan gives a building more, it stands as a plain precinct for now.
-    if (to?.ways.length > 1) o.style = 'precinct'
+    // Today's courts have one door, in front. A forum with more stands as a plain precinct until its model is in. (The circus, the
+    // baths, the palace and the theatre keep their own look, and their halls: their other doors come with their models.)
+    if (to?.ways.length > 1 && /^(forum|caesarforum|nerva$|peace$|ulpia$)/.test(o.id)) o.style = 'precinct'
   }
 // Buildings today's city never had: temples in today's plain temple, the rest as precincts, until they are modelled.
 export const added = PLAN ? PLAN.landmarks.filter((q) => /^(spes|regina|minerva|juno|janus|columncourt|house-.*)$/.test(q.id)) : []

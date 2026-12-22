@@ -38,8 +38,8 @@ test('every street, lane and stair can be walked from end to end', () => {
       if (!by(r.pts.at(-1)).some((k) => seen.has(k))) shut.push(r.key)
     }
     console.log(JSON.stringify(shut))`)
-  // Known on plan v3.1.1, each to be taken out of this list once it is open: something stands on each.
-  const known = ['lane-via-aurelia-nova-5b2-277']
+  // (Any that is known to be shut for now goes in this list.)
+  const known = []
   assert.deepEqual(JSON.parse(said.trim().split('\n').at(-1)), known)
 })
 test('every house door is within a step of the ground before it', () => {

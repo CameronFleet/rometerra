@@ -4,8 +4,9 @@
 import { plain } from './extent.js'
 import { shops, objects } from './world.js'
 import { toWorld, toLocal } from './streetplan.js'
-import { plan } from './houses-far.js'
-import { PLAN } from './city-plan.js'
+import { plan, turned } from './house-kit.js'
+import { PLAN, WITH } from './city-plan.js'
+import { elevation } from './geography.js'
 import { Squares } from './squares.js'
 
 // ---- Which lots have the new houses so far: the Forum, the Subura up to the top of its valley, and the
@@ -26,6 +27,11 @@ const MODELS = {
   upright: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 11], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [8.8, 8.8] },
   cottage: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 8.4], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [6, 6] },
 }
+// The bigger city's own models say these things of themselves (house-kit.js). They stand on their lots as they are, never stretched.
+for (const [k, m] of Object.entries(plan)) if (m.solid) {
+  const high = Math.max(...m.solid.map((b) => b[5]))
+  MODELS[k] = { own: true, lot: [m.w, m.d], door: m.door, like: k, solid: m.solid, sides: [-m.w / 2, m.w / 2], eaves: [high, high], tall: high > 11 ? 1 : 0 }
+}
 export const models = MODELS
 // Each sign on the lots (world.js) -> the piece that shows the trade, and what is painted on its board.
 const TRADES = {
@@ -38,6 +44,7 @@ const TRADES = {
   DOMVS: { piece: 'domus', words: ['SALVE · LVCRVM', 'HAVE', 'CAVE · CANEM'], door: true },
   AEDES: { piece: 'shrine', words: ['LARIBVS · SACR', 'MERCVRIO · SACR', 'FORTVNAE · SACR'], door: true },
 }
+const BOARD = [['#f7dfa8', '#7c2320'], ['#8f2018', '#f0dcb4'], ['#f7eed6', '#1d5468']] // ink and ground
 export const words = Object.values(TRADES).flatMap((t) => t.words)
 const roll = (x, z, n) => {
   const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453
@@ -48,9 +55,15 @@ const STAND_INS = {
   'insula/low': ['balconyLow', 'towerLow'], 'insula/modest': ['balconyLow'], 'insula/row': ['balconyLow', 'balcony'], 'thermopolium/vine': ['towerLow'], 'thermopolium/rooms': ['upright'], 'thermopolium/row': ['upright'],
   'bakery/row': ['upright'], 'fullonica/row': ['cottage'], 'horreum/oil': ['cottage'], 'domus/old': ['cottage'], 'domus/atrium': ['towerLow', 'balconyLow'], 'domus/garden': ['balconyLow'],
 }
-const modelsFor = (q) => { const k = q.model.split('/')[1]; return STAND_INS[q.model] || (models[k] ? [k] : q.w > 11.5 ? ['balconyLow'] : ['cottage']) }
+const modelsFor = (q) => { const k = q.model.split('/')[1]; return (models[q.model] && !q.kept && [q.model]) || STAND_INS[q.model] || (models[k] ? [k] : q.w > 11.5 ? ['balconyLow'] : ['cottage']) }
 const same = (a, b) => (a === b ? 1 : 0)
 
+// Three houses the story lives in (the plan marks them `keep`) look as they always have, whatever stands round them.
+const KEPT = {
+  DOMVS: { k: 'towerLow', flip: false, wall: 0, roof: 3, cloth: 1, word: 0 },
+  CAUPONA: { k: 'upright', flip: true, wall: 3, roof: 0, cloth: 2, word: 2 },
+  INSVLA: { k: 'balcony', flip: true, wall: 8, roof: 1, cloth: 3, word: 2 },
+}
 export const homes = []
 const byLot = new Map()
 export const homeOf = (o) => byLot.get(o)
@@ -81,7 +94,30 @@ export const homeOf = (o) => byLot.get(o)
       for (const { o, near: n } of near) cost += n * (2.2 * same(o.k, k) + 1.2 * same(o.k, k) * same(o.flip, t.flip) + 0.9 * same(MODELS[o.k].like, MODELS[k].like) + 1.6 * same(o.wall, t.wall) + 0.3 * same(o.roof, t.roof) + 0.6 * same(o.cloth, t.cloth) + (o.sign === q.sign ? 1.5 * same(o.word, t.word) : 0))
       if (!best || cost < best.cost) best = { ...t, cost }
     }
-    const m = MODELS[best.k],
+    if (plot?.kept && KEPT[plot.sign]) Object.assign(best, KEPT[plot.sign])
+    const m = MODELS[best.k]
+    if (m.own) {
+      best.flip = turned(plot)
+      const s = best.flip ? -1 : 1, shown = plan[best.k], turn = (u, v) => toWorld(q, u * s, v)
+      const home = {
+        ...q, ...best, door: [m.door[0] * s, m.door[1]], trade: (plot.sign && TRADES[plot.sign] || TRADES.DOMVS).piece, front: shown.front, sx: 1, sz: 1, over: 0, own: null,
+        parts: [{ k: best.k, x, z, yaw, sx: s, sy: 1, sz: 1 }],
+        tint: [WALLS[best.wall], ROOFS[best.roof], CLOTH[best.cloth]],
+        boxes: m.solid.map(([u, v, a, b, from, to]) => { const [bx, bz] = turn(u, v); return { x: bx, z: bz, w: a, d: b, h: to, yaw, ...(from > 0 && { up: from }) } }),
+        text: null, board: shown.seller ? 'high' : 'low', seller: shown.seller && [shown.seller[0] * s, shown.seller[1]], height: shown.box[4],
+        signs: (shown.signs || []).map((g) => ({ ...g, at: turn(g.x, g.z), yaw })),
+      }
+      // A shop whose model has no words of its own gets a painted board over the way in: what is sold there.
+      if (WITH.words && q.shop && (q.shop.item || q.shop.name === 'Tavern') && !home.signs.length) {
+        const [ink, ground] = BOARD[best.word]
+        home.signs.push({ text: TRADES[q.sign].words[best.word].replace(/ · /g, '·'), y: 3, w: 2.7, h: 0.38, ink, ground, at: toWorld(q, q.shop.bay || 0, shown.front + 0.06), yaw })
+      }
+      homes.push(home)
+      about.add(home)
+      byLot.set(q.of, home)
+      continue
+    }
+    const
       shut = plot && !q.shop, // nobody is let in: a front door stands where the counter would be
       trade = shut ? TRADES.DOMVS : TRADES[q.sign],
       joined = (plot?.left || plot?.right) && m.sides[1] > 0,
@@ -111,6 +147,37 @@ export const homeOf = (o) => byLot.get(o)
     byLot.set(q.of, home)
   }
 }
+// ---- What hangs on blank side walls of the bigger city: drawn as part of its house, so it fades and goes with it.
+const HIGH = { flankvine: 5.6, flanknotice: 4.7, flankwindows: 6, flankstore: 4.2 } // the wall each needs
+// Its painted words go with it. They read the right way round on either side.
+function hang(h, part) {
+  h.parts.push(part)
+  for (const g of plan[part.k].signs || []) (h.signs ??= []).push({ ...g, at: toWorld({ ...part }, g.x * part.sx, g.z), yaw: part.yaw + (g.yaw || 0) * part.sx })
+}
+for (const f of PLAN?.hung || []) {
+  const h = homes[f.of]?.of.plot?.n === f.of ? homes[f.of] : homes.find((q) => q.of.plot?.n === f.of), m = h && MODELS[h.k]
+  if (!m) continue
+  if (m.own) {
+    const [x, z] = toWorld(h, f.side * (m.lot[0] / 2 + 0.01), f.v)
+    hang(h, { k: f.piece, x, z, yaw: h.yaw, sx: f.side, sy: 1, sz: 1 })
+    continue
+  }
+  const i = (h.flip ? -f.side : f.side) < 0 ? 0 : 1, eaves = m.eaves[i]
+  if (!eaves) continue // (a house that leans has no straight wall there)
+  const piece = HIGH[f.piece] <= eaves + 0.05 ? f.piece : 'flanknotice',
+    [x, z] = toWorld(h, h.over + m.sides[i] * h.sx * (h.flip ? -1 : 1) + 0.01 * f.side, f.v)
+  hang(h, { k: piece, x, z, yaw: h.yaw, sx: f.side, sy: 1, sz: 1 })
+}
+// ---- The small shrines: { id, x, z, yaw, w, d, height, parts, tint, boxes }, as the houses are.
+export const shrineHouses = (PLAN?.shrines || []).map((q) => {
+  const tint = q.put[0][5] || [0xffffff, 0xffffff, 0xffffff]
+  return {
+    ...q, k: 'shrine', tint, height: Math.max(...q.boxes.map((b) => b[5])) + 0.6,
+    parts: q.put.map(([k, x, y, z, yaw]) => ({ k: 'aedes-' + k, x, y, z, yaw, sx: 1, sy: 1, sz: 1 })),
+    signs: q.put.flatMap(([k, x, , z, yaw]) => (plan['aedes-' + k].signs || []).map((g) => ({ ...g, at: toWorld({ x, z, yaw }, g.x, g.z), yaw }))),
+    boxes: q.boxes.map(([u, v, w, d, from, to]) => { const [x, z] = toWorld(q, u, v); return { x, z, w, d, h: to, yaw: q.yaw, ...(from > 0 && { up: from }) } }),
+  }
+})
 // ---- Bridges: an arch, or washing, over the way between two houses that stand side by side. Nobody has to go round.
 export const bridges = []
 {
@@ -123,7 +190,7 @@ export const bridges = []
   const about = PLAN && new Squares(homes.filter((h) => h.shop))
   for (const a of homes)
     for (const b of about ? about.near(a.x, a.z, 32) : homes) {
-      if (a === b || !a.shop || !b.shop || Math.abs(a.x - b.x) > 30 || Math.abs(a.z - b.z) > 30) continue
+      if (a === b || !a.shop || !b.shop || MODELS[a.k].own || MODELS[b.k].own || Math.abs(a.x - b.x) > 30 || Math.abs(a.z - b.z) > 30) continue
       const [u, v] = toLocal(a, b.x, b.z),
         turn = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw))
       if (u < 0 || Math.abs(turn) > 0.14 || Math.abs(v) > 4.4 || u - (a.w + b.w) / 2 > 9.2) continue
@@ -139,4 +206,17 @@ export const bridges = []
         k = long < 7.6 ? 'arch' : 'line'
       bridges.push({ x, z, yaw, long, k, tint: [WALLS[(a.wall + 2) % WALLS.length], ROOFS[a.roof], CLOTH[b.cloth]], parts: [{ k, x, z, yaw, sx: long / 4, sy: 1, sz: 1 }], boxes: k === 'arch' ? [{ x, z, w: long, d: 1.6, yaw, up: 4.4, h: 7.7, thin: true }] : [], height: 7.7 })
     }
+}
+// ---- Single things of the street put somewhere by the plan: a cart, an altar, sacks, a greengrocer's stall.
+export const props = (PLAN?.loose || []).filter(([kit, k]) => plan[kit + '-' + k]).map(([kit, k, x, z, yaw, sx, sy], i) => {
+  const { box } = plan[kit + '-' + k], w = (box[3] - box[0]) * Math.abs(sx), d = (box[5] - box[2]) * Math.abs(sx)
+  return { x, z, yaw, w, d, k: 'prop', height: box[4] * sy, tint: [WALLS[i % WALLS.length], ROOFS[0], CLOTH[i % CLOTH.length]], parts: [{ k: kit + '-' + k, x, z, yaw, sx, sy, sz: Math.abs(sx) }], boxes: box[4] * sy > 1.3 ? [{ x, z, w, d, h: box[4] * sy, yaw }] : [] }
+})
+// ---- Washing from wall to wall over the lanes of the bigger city. y: how far the highest ground under it is above the ground at its middle.
+export const washing = []
+for (const [k, x, z, yaw] of PLAN?.washing || []) {
+  if (bridges.some((b) => Math.hypot(b.x - x, b.z - z) < 7)) continue
+  const long = { line5: 5, line65: 6.5, line8: 8 }[k], at = elevation(x, z)
+  const y = Math.max(...[-0.45, -0.2, 0, 0.2, 0.45].map((t) => elevation(x + Math.cos(yaw) * long * t, z - Math.sin(yaw) * long * t))) - at
+  washing.push({ x, z, yaw, long, k, tint: [0xffffff, 0xffffff, CLOTH[washing.length % CLOTH.length]], parts: [{ k, x, y, z, yaw, sx: 1, sy: 1, sz: 1 }], boxes: [], height: 5.5 + y })
 }

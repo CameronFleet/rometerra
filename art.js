@@ -2186,9 +2186,9 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
   }
   // The shop's inhabited floor has its own ceiling and door jambs.
   for (const side of [-1, 1]) {
-    const u = side * (w / 4 + 1)
-    box(u, 2.35, d / 2, w / 2 - 2, 4.7, 0.62, stone)
-    box(u, 0.65, d / 2, w / 2 - 2, 1.3, 0.66, tint)
+    const from = (shop.bay || 0) + side * 2, to = (side * w) / 2, u = shop.bay ? (from + to) / 2 : side * (w / 4 + 1), wide = shop.bay ? Math.max(0.05, Math.abs(to - from)) : w / 2 - 2
+    box(u, 2.35, d / 2, wide, 4.7, 0.62, stone)
+    box(u, 0.65, d / 2, wide, 1.3, 0.66, tint)
   }
   box(0, 4.75, 0, w, 0.24, d, stone)
   for (let i = -1; i <= 1; i++) box(0, 4.55, i * d * 0.34, w, 0.25, 0.24, wood)
@@ -3177,7 +3177,7 @@ function build(scene) {
       const yaw = o.shop.yaw || 0
       g.rotation.y = yaw
       const home = homeOf(o.shop)
-      const id = [o.shop.name, w, d, home ? 'room' : plain(x) > 57 && plain(z) < 42].join()
+      const id = [o.shop.name, w, d, home ? 'room' : plain(x) > 57 && plain(z) < 42, ...(o.shop.bay ? [o.shop.bay] : [])].join()
       // Reuse identical architecture without sharing ownership, picks or door fade.
       if (shopsCache.has(id)) {
         scene.remove(g)

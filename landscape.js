@@ -21,7 +21,6 @@ import {
   ramparts,
   gates,
   bounds,
-  even,
 } from './geography.js'
 import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells, streetLines } from './world.js'
 import { grain } from './look.js'
@@ -433,7 +432,7 @@ export function landscape(
       const { lots, ways, plots, near: here } = tileAt(a + 60, b + 60)
       const { box, prism, rock, cyl } = K
       for (const o of lots)
-        if (o.shop || o.draw) {
+        if (!PLAN && (o.shop || o.draw)) { // (the bigger city's houses bring their own slabs: these lay round them as flat plates)
           // In the lot's own frame (M2-W11: houses are turned to their street), the yard deeper at the door.
           const c = Math.cos(o.yaw || 0),
             s = Math.sin(o.yaw || 0)
@@ -443,7 +442,7 @@ export function landscape(
             for (let j = -o.depth / 2 - 4; j < o.depth / 2 + 6; j += 4) {
               const x = o.x + (i + 2) * c + (j + 2) * s,
                 z = o.z - (i + 2) * s + (j + 2) * c
-              if (near(water, x, z, 18) || (PLAN && !even(x, z, 5, 5))) { all = false; continue }
+              if (near(water, x, z, 18)) { all = false; continue }
               kept.push([x, z])
               box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]), 0, o.yaw || 0)
             }

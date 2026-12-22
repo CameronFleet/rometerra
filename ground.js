@@ -3,6 +3,7 @@
 // Campus Martius, the great gardens, the steep hillsides and everything outside the walls stay green.
 // One colour per corner of the land grid (baked once, bytes) and one small tiling texture; no extra draws.
 import { city } from './extent.js'
+import { PLAN } from './city-plan.js'
 import { drain } from './laying.js'
 import * as T from 'three'
 import { walls, segments, elevation, regionAt, near, water } from './geography.js'
@@ -96,7 +97,8 @@ export function groundColour(x, z, out = new T.Color()) {
     d = p ? p.d : 44
   // Worn along the streets; scrub creeping in beyond about 26 m from any of them.
   c1.lerp(colour(WORN), 0.55 * clamp(1 - (d - 4) / 13))
-  const wild = clamp((d - 20) / 22) * clamp((n - 0.42) * 5)
+  // (In the bigger city the open ground lies close to the streets, between houses: green comes in patches from 4 m on.)
+  const wild = Math.max(clamp((d - 20) / 22) * clamp((n - 0.42) * 5), PLAN ? 0.75 * clamp((d - 4) / 5) * clamp((noise(x, z, 9) * 0.7 + noise(x + 300, z, 4) * 0.3 - 0.45) * 5) : 0)
   c1.lerp(c2.copy(colour(SCRUB)), Math.max(wild * 0.8, clamp((steep(x, z) - 0.16) * 6)))
   c1.lerp(out, Math.max(park(x, z) * (0.55 + 0.45 * clamp((n - 0.3) * 4)), near(water, x, z, 30) ? 0.45 * clamp((n - 0.3) * 4) : 0))
   return out.copy(c1)
