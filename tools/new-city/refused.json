@@ -1,0 +1,82 @@
+{
+ "plan": "v2",
+ "plots": [
+  {
+   "id": "p8778",
+   "why": "its door cannot be walked to"
+  },
+  {
+   "id": "p8779",
+   "why": "its door cannot be walked to"
+  },
+  {
+   "id": "p9350",
+   "why": "its counter cannot be walked to"
+  },
+  {
+   "id": "p10943",
+   "why": "its door cannot be walked to"
+  }
+ ],
+ "roads": [],
+ "notes": [],
+ "faults": [
+  {
+   "what": "road",
+   "id": "via-aurelia-2",
+   "blocked": 5,
+   "of": 441,
+   "x": -1146.9,
+   "z": 322.8
+  },
+  {
+   "what": "road",
+   "id": "vicus-pallacinae",
+   "blocked": 7,
+   "of": 680,
+   "x": -483.7,
+   "z": -88.6
+  },
+  {
+   "what": "road",
+   "id": "vicus-tiberinus",
+   "blocked": 326,
+   "of": 1037,
+   "x": -608.7,
+   "z": -1181.7
+  },
+  {
+   "what": "road",
+   "id": "vicus-portae",
+   "blocked": 4,
+   "of": 448,
+   "x": -708.7,
+   "z": 8.5
+  },
+  {
+   "what": "road",
+   "id": "pons-approach-3",
+   "blocked": 3,
+   "of": 61,
+   "x": -287,
+   "z": 410.8
+  },
+  {
+   "what": "road",
+   "id": "argiletum-foot",
+   "blocked": 22,
+   "of": 111,
+   "x": 122.5,
+   "z": -152.5
+  },
+  {
+   "what": "road",
+   "id": "aventine-docks",
+   "blocked": 36,
+   "of": 312,
+   "x": -275.6,
+   "z": 389.5
+  }
+ ],
+ "kept": 6275
+}

@@ -60,7 +60,7 @@ async function write(keep) {
 let keep = good, size = 0, report = null
 for (let round = 1; round <= 4; round++) {
   size = await write(keep)
-  report = JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), '--json'], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28 }).toString().split('\n').findLast((l) => l.startsWith('{')))
+  report = JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), '--json'], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').findLast((l) => l.startsWith('{')))
   console.log('round', round, 'plots', keep.length, 'refused', report.plots.length, 'other faults', report.faults.length)
   if (!report.plots.length) break
   const out = new Map(report.plots.map((q) => [q.n, q.why]))

@@ -810,7 +810,15 @@ export function wallBay({ x, z }) {
   const arena = sites.castrense
   return Math.hypot((x - arena.x) / 23, (z - arena.z) / 29) > 1
 }
-for (const q of ramparts) if (wallBay(q)) block(q.x, q.z, 8, 8)
+// Pieces of the wall that are not built: at its gates (below), and where a street of the bigger city goes through it.
+export const hiddenRamparts = new Set()
+if (PLAN)
+  for (const q of ramparts) {
+    const p = streetLines.nearestPoint(q.x, q.z, 20)
+    // (across the wall: one that runs along it leaves it standing)
+    if (p && p.d < 5 && Math.abs(p.q.dx * Math.cos(q.yaw) - p.q.dz * Math.sin(q.yaw)) < 0.8) hiddenRamparts.add(q)
+  }
+for (const q of ramparts) if (wallBay(q) && !hiddenRamparts.has(q)) block(q.x, q.z, 8, 8)
 // 20 Dec (Cameron: arches must straddle their road; a gate in the wall is built into it): each gate sits on its
 // road's centre line, square to it, scaled so the opening is wider than the road (kerbs and footways included),
 // and the wall is joined to both piers: the rampart pieces it would overlap are dropped (`hiddenRamparts`) and a
@@ -847,7 +855,6 @@ export const gateSites = gates.map(([x, z]) => {
   g.scale = Math.max(1, (g.road + 2.4) / GATE.open)
   return g
 })
-export const hiddenRamparts = new Set()
 export const gateWalls = []
 for (const g of gateSites) {
   // The gate model's local x (its wall line) is (cos yaw, -sin yaw): square to the road, which runs along local z.
@@ -931,11 +938,20 @@ function infill(kind, x, z, w, d, variant, gap, sign = null) {
     ramparts.some((q) => Math.abs(q.x - x) < w / 2 + 8 && Math.abs(q.z - z) < d / 2 + 8)
   )
     return
+  if (kind === 'house') return raise({ ...lot, sign, variant })
   objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1, yaw })
   footprints.push([x, z, w, d, yaw])
-  if (kind === 'house') {
-    const home = sign ? true : w < 11 || d < 9 || (Math.abs(z) >= 150 && shops.length % 5 > 1)
-    const [, name, value] = sign ? houses.find((q) => q[0] === sign) : home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
+  block(x, z, w, d)
+}
+// A house one walks into, on a lot that is known to be free.
+function raise({ x, z, w, d, yaw, sign = null, variant = 0, plot }) {
+  const lot = { x, z, w, d, yaw }
+  objects.push({ kind: 'house', x, z, w, d, variant, width: w, depth: d, size: 1, yaw, ...(plot && { plot }) })
+  footprints.push([x, z, w, d, yaw])
+  {
+    const goods = sign && stock.find((q) => q[0] === sign)
+    const home = sign ? !goods : w < 11 || d < 9 || (Math.abs(z) >= 150 && shops.length % 5 > 1)
+    const [, name, value] = sign ? goods || houses.find((q) => q[0] === sign) : home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
     sign = sign || (home ? houses : stock).find((q) => q[1] === name)[0]
     const item = home ? null : value
     const shop = {
@@ -971,9 +987,9 @@ function infill(kind, x, z, w, d, variant, gap, sign = null) {
       blockIn(lot, side * (w / 2 - 0.25), 0, 0.5, d)
       blockIn(lot, side * (w / 4 + 1), d / 2, w / 2 - 2, 0.5)
     }
-  } else block(x, z, w, d)
+  }
 }
-infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS')
+if (!PLAN) infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS')
 // The hand-placed Forum houses (plain houses, not walk-in shops), turned to their street.
 // The Velabrum gap (the M2 Athletics shortcut, shortcuts.js) is the jump between these two houses: they
 // stand across its line, a stride apart, so the walk round them is the long way.
@@ -982,18 +998,33 @@ infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS
   for (const s of [-1, 1])
     handPlaced.push({ kind: 'house', x: city(-87.1) + s * 9.5 * 0.943, z: city(99.3) + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
 }
+// The bigger city's houses stand where its plan puts them (city-plan.js). Those on a street that sell something are walked
+// into, as today's shops are; every other door is shut, and the whole house is solid.
+// Aquila's is the home nearest to where his stood.
+const aquilaPlot = PLAN?.plots.filter((q) => q.sign === 'DOMVS').reduce((a, b) => (Math.hypot(a.x - aquilaLot.x, a.z - aquilaLot.z) <= Math.hypot(b.x - aquilaLot.x, b.z - aquilaLot.z) ? a : b))
+export const opens = (q) => q === aquilaPlot || (q.street && q.sign !== 'DOMVS')
+if (PLAN)
+  for (const q of PLAN.plots) {
+    const { x, z, w, d, yaw, sign } = q
+    if (opens(q)) raise({ x, z, w, d, yaw, sign, plot: q })
+    else {
+      objects.push({ kind: 'house', plot: q, x, z, w, d, variant: q.n % 3, width: w, depth: d, size: 1, yaw })
+      footprints.push([x, z, w, d, yaw])
+      blockIn(q, 0, 0, w - 0.4, d - 0.4)
+    }
+  }
 for (const o of handPlaced) {
   const yaw = o.yaw ?? facing(o.x, o.z) ?? 0
   const lot = { x: o.x, z: o.z, w: o.w, d: o.d, yaw }
   // (The old Forum ones stood before any lot was reserved, so only the streets can turn them away.)
-  if ((o.yaw !== undefined && !freeLot(o.x, o.z, o.w, o.d, 1, yaw)) || !streetLines.clear(lot, 1)) continue
+  if (((PLAN || o.yaw !== undefined) && !freeLot(o.x, o.z, o.w, o.d, 1, yaw)) || !streetLines.clear(lot, 1)) continue
   objects.push({ ...o, yaw, width: o.w, depth: o.d, size: 1 })
   footprints.push([o.x, o.z, o.w, o.d, yaw])
   blockIn(lot, 0, 0, o.w, o.d)
 }
 let seed = 401
 const roll = (n) => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) % n
-for (let i = 0; i < 4200; i++) {
+if (!PLAN) for (let i = 0; i < 4200; i++) {
   const x = roll(222) - 110, // in map 1's metres
     z = roll(359) - 155
   if (
@@ -1013,9 +1044,9 @@ for (let i = 0; i < 430; i++) {
 }
 // Build clusters along roads and around civic centres. Standard modules reuse geometry.
 for (const [cx, cz] of [
-  ...districts.map((o) => [o.x, o.z]),
-  ...zones.map((o) => [o.x, o.z]),
-  ...Array.from({ length: 45 }, (_, i) => at(102 + (i % 9) * 199, 173 + Math.floor(i / 9) * 271)),
+  ...(PLAN ? [] : districts).map((o) => [o.x, o.z]),
+  ...(PLAN ? [] : zones).map((o) => [o.x, o.z]),
+  ...Array.from({ length: PLAN ? 0 : 45 }, (_, i) => at(102 + (i % 9) * 199, 173 + Math.floor(i / 9) * 271)),
 ]) {
   for (let i = 0; i < 13; i++) {
     let x = cx + roll(221) - 110,
@@ -1026,7 +1057,7 @@ for (const [cx, cz] of [
 }
 // Continuous merchant streets along the valley roads. Keep the Campus free for muster.
 // M2-W11: along the paved streets as they now run, the shopfronts a step back from the footway.
-for (const q of streetLines.segs) {
+for (const q of PLAN ? [] : streetLines.segs) {
   for (let t = 5; t < q.l; t += 19) {
     for (const side of [-1, 1]) {
       const off = q.half + 2 + 6
