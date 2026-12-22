@@ -13,6 +13,10 @@
    "id": "neptune"
   },
   {
+   "what": "landmark the game does not know",
+   "id": "vespasian"
+  },
+  {
    "what": "game place",
    "id": "shortcut:basilica-scaffold",
    "x": -31,
@@ -27,7 +31,7 @@
    "say": "not clear: blocked on the real ground at (29.5, -19.5)"
   }
  ],
- "kept": 6193,
+ "kept": 6187,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
