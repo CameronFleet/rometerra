@@ -149,8 +149,8 @@ export default {
     ],
     entrances: [{ name: 'The street door', at: [0, 30] }, { name: 'The tradesmen\'s door', at: [gaps.trade.c, 29.6] }, { name: 'The garden gate', at: [-25.6, gaps.gate.c] }],
     quests: [
-      { name: 'The name cut away', at: [-1.9, 26.9], why: 'The plate over the door is blank. Somebody chiselled the name off, neatly, and whitened the scar. The doorkeeper says it was always so.' },
-      { name: 'The bull they swore by', at: [0, 13.1], why: 'Northern warriors swore their oaths on it, and the house took it from them. Lay a hand on the bronze and ask the household one question.' },
+      { name: 'The name cut away', at: [-1.9, 26.9], why: 'The name over the door is chiselled off, but nobody may take a victor\'s shields down. They tell you whose house it was. The doorkeeper will not say whose it is.' },
+      { name: 'The bull they swore by', at: [0, 13.1], why: 'Roman prisoners went free on an oath sworn on this bull, before it was captured. Lay a hand on the bronze and ask the household one question.' },
       { name: 'A place laid for nobody', at: [8.7, -2.8], why: 'Nine places, laid fresh every evening. Eight cups are clean. Who drank from the ninth?' },
       { name: 'Whose room is it?', at: [10.7, 6.5], why: 'A senator\'s striped tunic, a woman\'s mirror, a child\'s horse, a soldier\'s belt, a portrait facing the wall. They cannot all be true. Which were put here for you to find?' },
       { name: 'The missing line', at: [-15.4, -25.6], why: 'Four lines of verse on the wall, and the last one painted over. Sing the rest at the water, and see who finishes it.' },
