@@ -2,7 +2,7 @@
 // Its numbers live in gallery/plan/colosseum.js, so the floor the game walks on and the stone drawn here can't drift apart.
 import { C, P, dim, mix, lamp, fleck, pi } from '../kit/parts.js'
 import { corinthian } from '../kit/kit.js'
-import { size, A, B, D, edge, mid, on, wide, ranks, walks, porch, climb, stairY, box as BOX, boxY, seatY, number, roman, PORCH } from '../gallery/plan/colosseum.js'
+import { size, A, B, D, edge, mid, on, wide, ranks, walks, porch, climb, stairY, box as BOX, boxY, seatY, number, roman, PORCH, posts } from '../gallery/plan/colosseum.js'
 const { sin, cos, abs, min, max } = Math
 const N = size.bays, S = size.floor, WAY = size.way, H = 0.6 // H: thickness of the passages' walls
 const STONE = [1.14, 0.88, 0.54], PALE = [1.2, 1.02, 0.72], DEEP = [0.82, 0.55, 0.29], SHADE = 0xb98f66, MARBLE = [1.0, 0.93, 0.8], ROSE = 0xe2b08a, HONEY = 0xefcf9c, PLASTER = 0xf3dcb0
@@ -48,7 +48,7 @@ function archivolt(b, i, half, crown, color, n = 8, t = 0.27, h = 0.09, edge = t
   for (let k = 0; k < n; k++) {
     const a = (pi * k) / n, c = (pi * (k + 1)) / n, f = (q, r, d) => off(i, cos(q) * r, spring + sin(q) * r, d), q = b.jit(k === n / 2 || k === n / 2 - 1 ? PALE : color, 0.05)
     b.quad(f(a, half, -h), f(a, half + t, -h), f(c, half + t, -h), f(c, half, -h), q)
-    if (edge) b.quad(f(a, half + t, -h), f(a, half + t, 0), f(c, half + t, 0), f(c, half + t, -h), q, 0.8, 0.6, 0.6, 0.8)
+    if (edge) b.quad(f(a, half + t, -h), f(a, half + t, 0), f(c, half + t, 0), f(c, half + t, -h), q, 0.95, 0.85, 0.85, 0.95)
   }
 }
 // Stand something on the building's outline at angle a and depth d, facing out.
@@ -59,7 +59,7 @@ function halfColumn(b, a, order, y0, y1, r) {
   const n = order ? 5 : 6, h = y1 - y0, cap = order ? (order === 1 ? 0.62 : 0.95) : 0.5, foot = 0.5
   stand(b, a, 0, y0, () => {
     b.box(0, 0, r * 0.3, r * 2.8, foot * 0.42, r * 2.2, STONE, 'flrt')
-    b.lathe([[r * 1.34, foot * 0.42, 0.8], [r * 1.3, foot * 0.75], [r * 1.02, foot, 0.7]], n, PALE, ...HALF)
+    b.lathe(order > 1 ? [[r * 1.34, foot * 0.42], [r * 1.02, foot, 0.7]] : [[r * 1.34, foot * 0.42, 0.8], [r * 1.3, foot * 0.75], [r * 1.02, foot, 0.7]], n, PALE, ...HALF)
     const c = b.jit(PALE, 0.03)
     b.lathe(order > 1 ? [[r, foot, 0.86], [r * 0.86, h - cap]] : [[r, foot, 0.86], [r * 0.99, h * 0.4], [r * 0.86, h - cap]], n, c, ...HALF)
     const y = h - cap, q = r * 0.86
@@ -91,7 +91,7 @@ function statue(b, a, d, y, kind, color = [1.2, 1.06, 0.82]) {
       b.limb([s * 0.34, 1.45, 0], [s * 0.62, robe === 1 ? 1.95 : 1.0, 0.22], 0.12, 0.08, color, 4, false)
       b.limb([-s * 0.34, 1.45, 0], [-s * 0.4, 0.85, 0.26], 0.12, 0.09, color, 4, false)
       if (robe === 1) b.box(s * 0.62, 0.05, 0.24, 0.07, 2.35, 0.07, GILT, 'flrt')
-      else if (robe === 0) b.at(-s * 0.42, 0.5, 0.3, () => b.lathe([[0.32, 0], [0, 0.09]], 6, GILT), 0, 1, pi / 2)
+      else if (robe === 0) b.at(-s * 0.4, 0.5, 0.36, () => b.lathe([[0.5, 0, 0.72], [0, 0.13, 1.1]], 9, 0xc08a3a), 0, 1, pi / 2 - 0.22) // a round shield leaning on the leg
     }, 0, 1.05)
   })
 }
@@ -126,21 +126,22 @@ const reach = (k) => (k % 2 ? A : B)
 function outside(b) {
   if (!b.level) return outsideFar(b)
   // the ground: a travertine pavement with a kerb, posts at its edge, two steps
-  run(b, [[-6, -0.3], [-6, 0.05, 0.8]], DEEP)
-  for (const [d, e] of [[-6, -5], [-5, -2.9], [-2.9, -0.7]]) run(b, [[d, 0.05], [e, 0.05]], d === -6 ? DEEP : 0xe6cb9d, { vary: 0.06 })
+  const E = -size.paving
+  run(b, [[E, -0.3], [E, 0.05, 0.8]], DEEP)
+  for (const [d, e] of [[E, E + 1], [E + 1, -3.6], [-3.6, -0.7]]) run(b, [[d, 0.05], [e, 0.05]], d === E ? DEEP : 0xe6cb9d, { vary: 0.06 })
   run(b, [[-0.7, 0.05, 0.7], [-0.7, 0.15], [-0.35, 0.15, 0.8], [-0.35, S], [0, S, 0.9]], [STONE, PALE, STONE, PALE], { vary: 0.03 })
-  for (let i = 0; i < N; i++) stand(b, edge[i], -size.posts, 0.05, () => { b.lathe([[0.3, 0, 0.8], [0.25, 1.15], [0, 1.4]], 4, b.jit(STONE, 0.06), 0, 2 * pi, pi / 4) }, 1, fleck(i) * 0.12)
+  for (const [k, a] of posts.entries()) stand(b, a, -size.posts, 0.05, () => b.lathe([[0.3, 0, 0.8], [0.25, 1.1], [0, 1.3]], 4, b.jit(STONE, 0.06), 0, 2 * pi, pi / 4), 1, fleck(k) * 0.12)
   // three storeys of arches
   for (let i = 0; i < N; i++) {
     const axis = cross(i), wall = b.jit(STONE, 0.035)
     for (let k = 0; k < 3; k++) {
       const [sill, crown] = size.arch[k], half = axis && !k ? size.gate : size.half, base = size.tiers[k], top = size.tiers[k + 1] - ENTAB[k][0][1], c = axis && !k ? 5.75 : crown, n = k === 2 ? 6 : axis && !k ? 10 : 8
       pierced(b, i, 0, k ? base + 1.4 : base, top, half, k ? base + 1.4 : sill, c, wall, { n })
-      reveal(b, i, 0, size.wall, half, sill, c, b.jit(k ? HONEY : STONE, 0.03), { n, lip: 0.09, floor: k ? undefined : 0xe3c698 })
-      archivolt(b, i, half, c, STONE, n, axis && !k ? 0.3 : 0.26, 0.09, k < 2)
+      reveal(b, i, 0, size.wall, half, sill, c, b.jit(k ? HONEY : STONE, 0.03), { n, lip: k < 2 ? 0.09 : 0.02, floor: k ? undefined : 0xe3c698 })
+      archivolt(b, i, half, c, STONE, n, axis && !k ? 0.3 : 0.26, k < 2 ? 0.09 : 0.02, k < 2)
       for (const s of [-1, 1]) { // the block the arch springs from
         const w = wide(i, 0) / 2, l = s < 0 ? -w + 0.4 : half - 0.05, r = s < 0 ? -half + 0.05 : w - 0.4, y = c - half
-        b.quad(off(i, l, y - 0.24, -0.11), off(i, r, y - 0.24, -0.11), off(i, r, y, -0.13), off(i, l, y, -0.13), PALE)
+        b.quad(off(i, l, y - 0.24, k < 2 ? -0.11 : 0), off(i, r, y - 0.24, k < 2 ? -0.11 : 0), off(i, r, y, -0.13), off(i, l, y, -0.13), PALE)
         if (k < 2) b.quad(off(i, l, y - 0.24, 0), off(i, r, y - 0.24, 0), off(i, r, y - 0.24, -0.11), off(i, l, y - 0.24, -0.11), DEEP)
         const e = s < 0 ? r : l, q = [off(i, e, y - 0.24, -0.11), off(i, e, y - 0.24, 0.1), off(i, e, y, 0.1), off(i, e, y, -0.13)]
         s < 0 ? b.quad(...q, STONE) : b.quad(q[1], q[0], q[3], q[2], STONE)
@@ -203,7 +204,6 @@ function attic(b) {
         b.quad([-0.2, y, 0], [0.2, y, 0], [0.2, y + 0.35, 0.72], [-0.2, y + 0.35, 0.72], DEEP, 0.7, 0.7, 0.8, 0.8)
         b.box(0, y + 0.35, 0.34, 0.44, 0.3, 0.76, PALE, 'flr')
         b.box(0, y + 0.65, 0.5, 0.15, size.mastTop - y - 0.65 - (m === 1 ? 0 : 0.9), 0.15, m === 1 ? 0x7a4426 : 0x8d5531, m === 1 ? 'flrb' : 'flr')
-        if (m === 1) b.lathe([[0.17, size.mastTop - 0.1], [0, size.mastTop + 0.3]], 4, GILT)
       }, a)
     }
   }
@@ -301,15 +301,15 @@ function trophy(b) {
   for (const s of [-1, 1]) b.limb([s * 1.5, 0, 0], [s * 1.0, 1.9, 0], 0.05, 0.03, C.bronze, 4, false)
 }
 function outsideFar(b) {
-  run(b, [[-6, 0.02], [0, 0.2]], 0xe3c79a, { step: 2 })
+  run(b, [[-size.paving, 0.02], [0, 0.2]], 0xe3c79a, { step: 2 })
   for (let i = 0; i < N; i++) {
     for (let k = 0; k < 3; k++) {
       const base = size.tiers[k], top = size.tiers[k + 1], half = cross(i) && !k ? 2.3 : 1.5, [sill, crown] = size.arch[k], spring = crown - half
       b.quad(at(i, 0, base, 0), at(i, 1, base, 0), at(i, 1, top, 0), at(i, 0, top, 0), STONE, 0.88, 0.88, 0.95, 0.95)
       const f = (o, y, e = 0.06) => off(i, o, y, -e), c = [0x8a5e40, 0x9a6844, 0x94603e][k]
       b.lit(k ? 0.55 : 0.8, () => { b.quad(f(-half, sill), f(half, sill), f(half, spring), f(-half, spring), c, 1, 1, 0.8, 0.8); b.quad(f(-half, spring), f(half, spring), f(half * 0.62, crown - half * 0.2), f(-half * 0.62, crown - half * 0.2), c, 0.8, 0.8, 0.6, 0.6) })
-      if (k) b.tri(f(-0.5, sill, 0.12), f(0.5, sill, 0.12), f(0, sill + 3.2, 0.12), PALE)
-      stand(b, edge[i], 0, base, () => { const h = top - base - 1.4, r = 0.46; if (k === 2) return b.quad([-r, 0, 0.3], [r, 0, 0.3], [r, h, 0.3], [-r, h, 0.3], PALE); b.quad([-r, 0, 0], [0, 0, r * 1.2], [0, h, r * 1.1], [-r, h, 0], PALE); b.quad([0, 0, r * 1.2], [r, 0, 0], [r, h, 0], [0, h, r * 1.1], PALE) })
+      if (k) b.quad(f(-0.4, sill, 0.12), f(0.4, sill, 0.12), f(0.26, sill + 2.9, 0.12), f(-0.26, sill + 2.9, 0.12), [0.82, 0.66, 0.46])
+      stand(b, edge[i], 0, base, () => { const h = top - base - 1.4, r = 0.46; if (k) return b.quad([-r, 0, 0.3], [r, 0, 0.3], [r, h, 0.3], [-r, h, 0.3], PALE); b.quad([-r, 0, 0], [0, 0, r * 1.2], [0, h, r * 1.1], [-r, h, 0], PALE); b.quad([0, 0, r * 1.2], [r, 0, 0], [r, h, 0], [0, h, r * 1.1], PALE) })
     }
     const y0 = T3
     b.quad(at(i, 0, y0, 0), at(i, 1, y0, 0), at(i, 1, TOP - 2, 0), at(i, 0, TOP - 2, 0), STONE)
@@ -318,8 +318,13 @@ function outsideFar(b) {
     else b.quad(off(i, -0.65, y0 + 3.6, -0.08), off(i, 0.65, y0 + 3.6, -0.08), off(i, 0.65, y0 + 5.1, -0.08), off(i, -0.65, y0 + 5.1, -0.08), DARK)
     stand(b, mid(i), -0.5, TOP, () => { b.quad([-0.14, -3, 0], [0.14, -3, 0], [0.1, 4.6, 0], [-0.1, 4.6, 0], 0x7a4426) })
   }
-  for (let k = 0; k < 3; k++) { const y = size.tiers[k + 1]; run(b, [[0, y - 1.5, 0.75], [-0.7, y - 0.35], [-0.7, y]], [DEEP, PALE]) }
+  for (let k = 0; k < 3; k++) { const y = size.tiers[k + 1]; run(b, [[0, y - 1.5, 0.75], [-0.7, y - 0.35], [-0.7, y]], [DEEP, PALE], { step: 2 }) }
   run(b, [[0, TOP - 2.1, 0.75], [-0.9, TOP - 0.6], [-0.9, TOP]], [DEEP, PALE]); run(b, [[-0.9, TOP], [porch.wall, TOP]], PALE)
+  for (const a of posts) stand(b, a, -size.posts, 0.1, () => b.quad([-0.26, 0, 0], [0.26, 0, 0], [0.2, 1.25, 0], [-0.2, 1.25, 0], STONE))
+  for (const [k, i] of [0, 20, 40, 60].entries()) stand(b, mid(i), 0, 0, () => { // the porches, and the gilded groups on them
+    for (const s of [-1, 1]) b.quad([s * 2.95 - 0.36, 0, 2], [s * 2.95 + 0.36, 0, 2], [s * 2.95 + 0.3, 5.95, 2], [s * 2.95 - 0.3, 5.95, 2], MARBLE)
+    b.box(0, 5.95, 1.1, 7.4, 1.4, 2.6, k % 2 ? 0xc09a80 : 0x9fae9f, 'flrt'); b.quad([-1.3, 7.3, 1.2], [1.3, 7.3, 1.2], [0.9, 9.6, 1.2], [-0.9, 9.6, 1.2], GILT)
+  })
   for (let i = 0; i < N; i += 2) lamp(b, ...at(i, 0, 3, -1), 1.5, 0)
 }
 
@@ -437,7 +442,7 @@ function stair(b) {
     const d = climb.from + run_ * k, y = climb.y0 + rise * k
     b.quad(f(-h, y, d), f(h, y, d), f(h, y + rise, d), f(-h, y + rise, d), STONE, 0.75, 0.75); b.quad(f(-h, y + rise, d), f(h, y + rise, d), f(h, y + rise, d + run_), f(-h, y + rise, d + run_), b.jit(PALE, 0.03))
   }
-  const n = 6, m = 8, base = (d) => climb.y0 + ((climb.y1 - climb.y0) * (d - climb.from)) / (climb.to - climb.from), sp = 1.65
+  const n = 8, m = 8, base = (d) => climb.y0 + ((climb.y1 - climb.y0) * (d - climb.from)) / (climb.to - climb.from), sp = 1.65
   for (let j = 0; j < m; j++) {
     const d = climb.from + ((mouth - climb.from) * j) / m, e = climb.from + ((mouth - climb.from) * (j + 1)) / m, c = j % 2 ? PLASTER : 0xeccfa0
     for (const s of [-1, 1]) for (const [lo, hi, col] of [[-0.1, 0.95, WINE], [0.95, 1.05, SAFFRON], [1.05, sp, c]]) {
@@ -449,21 +454,26 @@ function stair(b) {
   // the wall round the vault at the foot, where the opening in the corridor is taller
   for (let k = 0; k < 8; k++) { const a = (pi * k) / 8, q = (pi * (k + 1)) / 8, lo = (t) => [cos(t) * h, S + sp + sin(t) * h], hi = (t) => [cos(t) * h, 2.8 + sin(t) * h]; const [x, y] = lo(a), [X, Y] = lo(q), [u, v] = hi(a), [U, W] = hi(q); b.quad(f(x, y, 7.5), f(u, v, 7.5), f(U, W, 7.5), f(X, Y, 7.5), PLASTER) }
   for (const d of [11, 16.5]) { const [x, y, z] = f(1.15, base(d) + 1.9, d); b.lit(1.6, () => b.at(x, y, z, () => b.lathe([[0.1, 0], [0.13, 0.1], [0, 0.4]], 4, [C.ember, C.flame]))); lamp(b, ...f(0.6, base(d) + 2.1, d), 3, 0.7) }
-  // marble screens with a bronze rail
-  const front = ranks[1].d - climb.row * ranks[1].deep, y = climb.y1
-  for (let j = climb.first; j <= climb.last; j++) {
-    run(b, [[front, y - 0.5, 0.8], [front, y + 0.75], [front - 0.12, y + 0.75]], [MARBLE, GILT], { from: j, to: j + 1, inward: true }); run(b, [[front - 0.12, y, 0.8], [front - 0.12, y + 0.75]], MARBLE, { from: j, to: j + 1 })
-    for (const u of [0.25, 0.75]) { const g = (o, y) => at(j, u - o, y, front + 0.02); b.quad(g(-0.17, y + 0.02), g(0.17, y + 0.02), g(0.17, y + 0.58), g(-0.17, y + 0.58), 0xc7825c) }
+  // marble screens with a bronze rail: before the block and its landing, up its far side, and between it and the stair
+  const front = ranks[1].d - climb.row * ranks[1].deep, y = ranks[1].y + ranks[1].rise * climb.row, side = climb.half + 0.2, end = 0.5 + side / wide(i, front)
+  for (let j = climb.first; j <= i; j++) {
+    const to = j === i ? end : 1, g = (u, y, e) => at(j, u * to, y, front + e), q = (y0, y1, e, c, back) => (back ? b.quad(g(0, y0, e), g(1, y0, e), g(1, y1, e), g(0, y1, e), c, 0.8, 0.8) : b.quad(g(1, y0, e), g(0, y0, e), g(0, y1, e), g(1, y1, e), c, 0.8, 0.8))
+    q(y - 0.5, y + 0.8, 0.03, MARBLE); q(y - 0.1, y + 0.8, -0.12, MARBLE, true); b.quad(g(1, y + 0.8, 0.03), g(0, y + 0.8, 0.03), g(0, y + 0.8, -0.12), g(1, y + 0.8, -0.12), GILT)
+    for (const u of [0.25, 0.75]) { const w = 0.2, p = (s, y) => g(u + (s * w) / (wide(j, front) * to), y, 0.05); b.quad(p(1, y + 0.02), p(-1, y + 0.02), p(-1, y + 0.6), p(1, y + 0.6), 0xc7825c) }
   }
-  for (const a of [edge[climb.first], edge[climb.last + 1]]) {
-    const q = ranks[2], n = [cos(a) * 0.1, -sin(a) * 0.1]
-    for (const [d, e, y, Y] of [[front, walks[1].d0, climb.y1, walks[1].y], [walks[1].d0, q.d, walks[1].y, walks[1].y], [q.d, walks[2].d0, q.y, walks[2].y], [walks[2].d0, walks[2].d1, walks[2].y, walks[2].y]]) {
-      const p = on(a, d), r = on(a, e), g = (v, s, y) => [v[0] + n[0] * s, y, v[1] + n[1] * s]
+  const screen = (point, a, list) => {
+    const n = [cos(a) * 0.1, -sin(a) * 0.1]
+    for (const [d, e, y, Y] of list) {
+      const p = point(d), r = point(e), g = (v, s, y) => [v[0] + n[0] * s, y, v[1] + n[1] * s]
       for (const s of [-1, 1]) { const c = [g(p, s, y - 0.55), g(r, s, Y - 0.55), g(r, s, Y + 0.85), g(p, s, y + 0.85)]; s < 0 ? b.quad(...c, MARBLE, 0.8, 0.8) : b.quad(c[1], c[0], c[3], c[2], MARBLE, 0.8, 0.8) }
       b.quad(g(p, 1, y + 0.85), g(p, -1, y + 0.85), g(r, -1, Y + 0.85), g(r, 1, Y + 0.85), GILT)
       b.quad(g(p, 1, y - 0.55), g(p, -1, y - 0.55), g(p, -1, y + 0.85), g(p, 1, y + 0.85), MARBLE, 0.8, 0.8)
     }
   }
+  const q = ranks[2], [, w1, w2] = walks, up = [[w1.d0, q.d, w1.y, w1.y], [q.d, w2.d0, q.y, w2.y], [w2.d0, w2.d1, w2.y, w2.y]]
+  screen((d) => on(edge[climb.first], d), edge[climb.first], [[front, w1.d0, y, w1.y], ...up])
+  screen((d) => on(edge[i], d), edge[i], [[climb.to, w1.d0, climb.y1 + 0.3, w1.y], ...up])
+  screen((d) => { const p = f(side, 0, d); return [p[0], p[2]] }, mid(i), [[front, climb.to, y + 0.1, climb.y1]])
 }
 // The gallery at the top: columns of green and rose stone, wooden benches for the women, a flat roof with standing room.
 function colonnade(b) {
@@ -521,8 +531,13 @@ function sand(b) {
   for (let j = 0; j < steps.length - 1; j++) for (let i = 0; i < n; i++) { const q = b.jit(hue[j], 0.02), f = steps[j], g = steps[j + 1]; if (g) b.quad(p(i, f), p(i + 1, f), p(i + 1, g), p(i, g), q); else b.tri(p(i, f), p(i + 1, f), [0, S, 0], q) }
   const flat = (x, z, w, d, y, col, r = 0) => b.at(x, S + y, z, () => b.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], col), r)
   const lid = (x, z, w, d, r) => { flat(x, z, w, d, 0.02, 0x8a5434, r); flat(x, z, w - 0.16, d - 0.16, 0.035, DARK, r); for (let k = 0; k < 4; k++) { const o = (k - 1.5) * ((w - 0.2) / 4); flat(x + cos(r) * o, z - sin(r) * o, (w - 0.2) / 4 - 0.05, d - 0.2, 0.05, k % 2 ? 0xb97f4c : 0xc78d56, r) } }
-  for (let k = 0; k < 28; k++) { const t = ((k + 0.5) / 28) * 2 * pi; lid((a - 3.6) * sin(t), (c - 3.6) * cos(t), 1.5, 1.1, t) }
-  for (let k = 0; k < 10; k++) for (const s of [-1, 1]) lid((k - 4.5) * 4.4, s * 1.35, 2.2, 1.5, 0)
+  // 28 lifts in a ring and 20 platforms along the middle: most lie under the sand, a few are swept bare or half bare
+  const drift = (x, z, w, d, r, k) => { // sand blown back over a corner of the lid
+    const e = [-1, -0.45, 0.1, 0.55, 1].map((t, n) => [t * (w / 2 + 0.12), -d / 2 + d * (0.15 + 0.62 * fleck(k * 7 + n))])
+    b.at(x, S + 0.065, z, () => { for (let n = 0; n < 4; n++) { const [p, q] = [e[n], e[n + 1]]; b.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0, -d / 2 - 0.12], [p[0], 0, -d / 2 - 0.12], 0xefc887) } }, r)
+  }
+  for (const k of [3, 6, 10, 17, 22, 25]) { const t = ((k + 0.5) / 28) * 2 * pi, x = (a - 3.6) * sin(t), z = (c - 3.6) * cos(t); lid(x, z, 1.5, 1.1, t); if (k !== 6) drift(x, z, 1.5, 1.1, t, k) }
+  for (const [k, s] of [[1, 1], [4, -1], [8, 1], [9, -1]]) { lid((k - 4.5) * 4.4, s * 1.35, 2.2, 1.5, 0); if (k !== 9) drift((k - 4.5) * 4.4, s * 1.35, 2.2, 1.5, 0, k + 40) }
 }
 // ---- In the frame of a gate: z runs outwards from the middle, x across.
 const facing = (b, x0, x1, y0, y1, z, c, k = 1) => b.quad([x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], c, k, k) // looks to the sand (-z)
@@ -613,6 +628,7 @@ function emperor(b) {
   for (const s of [-1, 1]) { const f = (z, y) => [s * W, y, z], p = [f(zf, S), f(zb, S), f(zb, y), f(zf, y)]; s > 0 ? b.quad(p[1], p[0], p[3], p[2], MARBLE, 0.85, 0.85) : b.quad(...p, MARBLE, 0.85, 0.85); b.at(s * (W - 0.12), 0, (zb + zf) / 2, () => fenceX(b, -(zb - zf) / 2 + 0.3, (zb - zf) / 2, y, 0), pi / 2) }
   fenceX(b, -W + 0.1, W - 0.1, y, zf + 0.12)
   for (const s of [-1, 1]) facing(b, min(s * WAY, s * W), max(s * WAY, s * W), y, 5.42, zb, 0x8d3328), b.box(s * (WAY + W) / 2, 5.42, zb + 0.06, W - WAY, 0.12, 0.2, PALE, 'fblrt')
+  for (const s of [-1, 1]) b.at(s * (WAY + W) / 2, 5.54, zb + 0.06, () => { b.box(0, 0, 0, 0.34, 0.2, 0.3, WINE); b.lathe([[0.1, 0.2, 0.7], [0.3, 0.42], [0.1, 0.62]], 7, MARBLE); head(b, 0.8, MARBLE) }, pi) // portraits of the family
   canopy(b, W - 0.45, zf + 0.45, zb - 0.5, y, 0x6d2a4f, 0x8a3a62)
   // the throne, clear of the stair's head
   b.at(-2.55, y, zb - 2.2, () => { b.box(0, 0, 0, 1.9, 0.22, 1.9, MARBLE); b.box(0, 0.22, 0, 1.0, 0.5, 0.85, GILT); b.box(0, 0.72, 0.36, 1.0, 1.15, 0.14, GILT); b.box(0, 0.72, -0.05, 0.84, 0.14, 0.7, 0x6d2a4f); for (const s of [-1, 1]) b.box(s * 0.46, 0.72, -0.04, 0.12, 0.34, 0.74, 0xffd67a); b.box(0, 0.95, 0.27, 0.7, 0.78, 0.05, 0x6d2a4f, 'b') })
@@ -678,14 +694,14 @@ const sag = (t) => HEAD - 9 * t - 5.6 * t * (1 - t)
 export const drawn = (i) => { const k = min(abs(i - SUN), N - abs(i - SUN)); return k <= 15 ? 1 : k <= 23 ? 1 - (k - 15) * 0.1 : 0 }
 const HUES = [0xf6e3b8, 0xc23a24, 0xf6e3b8, 0xeaa23a, 0xf6e3b8, 0x47648c] // cream, with the saffron, red and dusky blue that Lucretius saw
 function awning(b) {
-  const near = b.level === 2, step = near ? 1 : 2, m = (i) => mid(wrap(i)), at3 = (i, t, drop = 0) => { const [x, z] = on(m(i), -0.55 + (RING + 0.55) * t); return [x, sag(t) - drop, z] }
+  const near = b.level === 2, step = 1, m = (i) => mid(wrap(i)), at3 = (i, t, drop = 0) => { const [x, z] = on(m(i), -0.55 + (RING + 0.55) * t); return [x, sag(t) - drop, z] }
   const lerp = (p, q, t) => p.map((v, k) => v + (q[k] - v) * t)
   for (let i = 0; i < N; i += step) {
-    const j = i + step, full = drawn(i), hue = HUES[(near ? i : i / 2) % 6]
+    const j = i + step, full = drawn(i), hue = HUES[i % 6]
     if (near) {
       for (let k = 0; k < 4; k++) b.limb(at3(i, k / 4), at3(i, (k + 1) / 4), 0.055, 0.055, 0xb98b56, 3, false)
       b.limb(at3(i, 1), at3(j, 1), 0.11, 0.11, 0x8a5a34, 4, false)
-    } else b.quad(at3(i, 1, 0.12), at3(j, 1, 0.12), at3(j, 1, -0.12), at3(i, 1, -0.12), 0x8a5a34)
+    } else if (i % 2 === 0) b.quad(at3(i, 1, 0.12), at3(i + 2, 1, 0.12), at3(i + 2, 1, -0.12), at3(i, 1, -0.12), 0x8a5a34)
     if (full) {
       const n = near ? 5 : 2, from = 0.05, to = 0.05 + (full - 0.05) * 0.94
       const p = (k, s) => { const t = from + ((to - from) * k) / n, v = near ? 0.55 * sin((pi * (k + 0.35)) / (n + 0.7)) : 0; return s === 1 ? (() => { const q = lerp(at3(i, t), at3(j, t), 0.5); q[1] -= 0.12 + v; return q })() : at3(s ? j : i, t, 0.1) }
@@ -694,7 +710,7 @@ function awning(b) {
     } else { // furled along its rope, up by the masts
       const P = at3(i, 0.09, 0.3), Q = at3(j, 0.09, 0.3)
       if (near) { b.flag(3, () => { b.limb(at3(i, 0.05, 0.3), at3(i, 0.3, 0.32), 0.26, 0.17, hue, 5) }); for (const t of [0.11, 0.2]) b.limb(at3(i, t, 0.31), at3(i, t + 0.012, 0.31), 0.29, 0.29, 0x8a5a34, 5, false) }
-      else b.quad(at3(i, 0.05, 0.5), at3(i, 0.3, 0.5), at3(i, 0.3), at3(i, 0.05), hue)
+      else if (i % 2 === 0) b.quad(at3(i, 0.05, 0.5), at3(i, 0.3, 0.5), at3(i, 0.3), at3(i, 0.05), hue)
     }
   }
 }
@@ -717,13 +733,15 @@ export default {
   notes: [
     { kind: 'known', text: 'Eighty arches on each of three storeys, with Doric, Ionic and Corinthian half-columns, and a closed fourth storey with 240 brackets for the masts of an awning.' },
     { kind: 'known', text: '76 of the 80 entrances were numbered, in letters painted red. The four on the axes had no number.' },
-    { kind: 'known', text: 'Shown at 0.71 of its real size, 135 m long, so that it fits the city. All 80 arches are kept; each is still 3 m wide. Seats, steps, doors and gates are full size.' },
-    { kind: 'known', text: 'Rank decided the seat: senators by the sand, knights above them, then citizens, with women and the poor at the top.' },
-    { kind: 'likely', text: 'Under Domitian, lifts brought animals up from rooms below. The hatches in the sand follow the 28 lifts of his time. The rooms are not shown.' },
-    { kind: 'likely', text: 'Two boxes faced each other across the short axis. We put the emperor on the north side; some scholars put him on the south.' },
-    { kind: 'known', text: 'Sailors worked the awning. A poet describes theatre awnings in saffron, red and dusky blue.' },
-    { kind: 'guessed', text: 'How the awning was rigged, how far it reached, the net round the sand, the painted walls and which gods stood in the arches.' },
+    { kind: 'known', text: 'Shown at 0.71 of its real size, 135 m long, to fit the city. All 80 arches are kept; each is still 3 m wide. Seats, steps, doors and gates are full size.' },
+    { kind: 'known', text: 'Rank decided the seat: senators by the sand, women high up under the colonnade. Only the Vestals sat below.' },
+    { kind: 'likely', text: 'Knights sat above the senators, then citizens, then the poor. About 160 stone posts stood round a wider pavement than the city leaves room for here.' },
+    { kind: 'likely', text: 'Under Domitian, lifts brought animals up from rooms below. Of the 28 round the edge and 20 platforms in the middle, a few lids show through the sand. The rooms are not shown.' },
+    { kind: 'likely', text: 'Two boxes faced each other across the short axis. We put the emperor on the north; others say south. Who sat opposite is not certain.' },
+    { kind: 'known', text: 'Marines spread the awning in the reign of Commodus, a century later. A poet describes theatre awnings in saffron, red and dusky blue.' },
+    { kind: 'guessed', text: 'How the awning was rigged, how far it reached, the net round the sand, the patterns on the walls and which gods stood in the arches.' },
     { kind: 'guessed', text: 'The south gate opens straight on to the sand for the game. The passages on the long axis really did; those on the short axis led to the boxes.' },
+    { kind: 'guessed', text: 'To fit people: the box over the south gate is raised, one outer corridor stands for two, and rows are fewer and larger. The stair behind arch LXXI and its screened seats are ours.' },
   ],
   pieces: {
     outside: { w: 135, d: 111, h: 39, draw: outside, versions: ['near', 'far'], reach: 7 },
