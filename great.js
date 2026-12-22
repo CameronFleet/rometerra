@@ -735,3 +735,23 @@ export function sunlit(o, x, z) {
   const [u, v] = within(o, x, z)
   return 1 - smooth(Math.hypot(u - sun.at[0], v - sun.at[1]), sun.radius - 0.4, sun.radius + 0.35)
 }
+// Forums whose roof lies between the lens and him: the line goes in from above, through what is over a covered walk, a room or a
+// passage. (Their boxes are walls and columns: a line that passes between two columns would leave him hidden under the roof.)
+const FORUMS = Object.values(greats).filter((o) => o.set)
+export function roofsBetween(eye, him, out = new Set()) {
+  out.clear()
+  const dx = him.x - eye.x, dy = him.y - eye.y, dz = him.z - eye.z, n = Math.ceil(Math.hypot(dx, dy, dz) * 2)
+  if (dy >= 0 || n > 400) return out // (from below, or from high over the city)
+  for (const o of FORUMS) {
+    if (Math.hypot(him.x - o.x, him.z - o.z) > Math.hypot(o.w, o.d) / 2 + n / 2) continue
+    let over = 0 // how high above a roof the line is, where it is over one
+    for (let i = 0; i <= n; i++) {
+      const [u, v] = within(o, eye.x + (dx * i) / n, eye.z + (dz * i) / n)
+      const roof = Math.abs(u) < o.w / 2 && Math.abs(v) < o.d / 2 && o.room(u, v) ? o.ceiling(u, v) : 99, up = eye.y + (dy * i) / n - o.base - roof
+      // Down through it, or out at its edge through the beams and the storey over the columns.
+      if (roof < 20 ? (over && up <= 0) || (up > 0 && up < 0.6) : over && over < 3.5) { out.add(o); break }
+      over = roof < 20 && up > 0 ? up : 0
+    }
+  }
+  return out
+}

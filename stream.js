@@ -141,7 +141,7 @@ function pageMaterial(canopy, base, shares) {
   mat.customProgramCacheKey = () => 'stream-page'
   return mat
 }
-function dotted(from) {
+export function dotted(from) {
   const m = from.clone()
   m.defines = { ...from.defines, DOTTED: 1 }
   m.share = { value: 1 }
@@ -153,6 +153,9 @@ function dotted(from) {
   m.customProgramCacheKey = () => 'stream-dots'
   return m
 }
+// A building's changing over ends when it is done, or when the building fades. (In the first frame after a jump no time has
+// passed: the fading has then taken a copy of the surface, without the dots, and the building still counts as whole.)
+export const over = (h) => h.mix >= 1 || (h.of && (h.of.ghost ?? 1) < 0.999) || !h.mesh.material.share
 
 // WebKit draws WebGL with Metal, and a slice written into a buffer the GPU is still reading replaces the WHOLE buffer
 // (ANGLE, BufferMtl.mm setSubDataImpl). So nothing here is one big buffer: the ground's pages are in sets of CHUNK, and
@@ -625,7 +628,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     for (const h of halls) {
       if (!h.extra) continue
       h.mix += step
-      if (h.mix >= 1 || (h.of && (h.of.ghost ?? 1) < 0.999)) { h.mix = 1; settleHall(h); continue }
+      if (over(h)) { h.mix = 1; settleHall(h); continue }
       h.extra.visible = h.mesh.visible
       h.mesh.material.share.value = h.mix
       h.extra.material.share.value = -h.mix
