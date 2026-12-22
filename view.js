@@ -729,7 +729,13 @@ export function createView(canvas, state) {
     const rotunda = room?.style === 'caracalla'
     const hall = room?.kind === 'aemilia' || room?.kind === 'curia'
     const saturn = room?.kind === 'saturn'
-    const fov = saturn
+    // Indoors, what the open panel leaves free. A tall panel in the middle of a phone on its side leaves only a
+    // strip beside it: the speaker goes there, on a longer lens (a wide one bends whoever is near the edge).
+    const free = talkShot && inside && veilEl && !veilEl.hidden ? freeScreen() : null
+    const strip = free && (free.x || free.w < panelEl.getBoundingClientRect().right) ? free : null
+    const fov = strip
+      ? 44
+      : saturn
       ? 77 + raise * 18
       : arena
         ? 112 + raise * 6
@@ -852,15 +858,11 @@ export function createView(canvas, state) {
       angle+=raised
       eye.set(sx*Math.cos(angle),Math.sin(angle),sz*Math.cos(angle)).multiplyScalar(length).add(focus)
     }
-    let strip = null
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
     watch.copy(origin)
     if (inside) {
       rig.resolve(p, eye, ease)
-      // A tall panel in the middle of a phone on its side leaves only a strip beside it: the speaker goes there.
-      strip = talkShot && veilEl && !veilEl.hidden ? freeScreen() : null
-      if (strip && !strip.x && strip.w > panelEl.getBoundingClientRect().right) strip = null // room above it
-      const share = strip ? 0.7 : 0.5
+      const share = strip ? 1 : 0.5
       if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
       pull = 1
@@ -926,8 +928,11 @@ export function createView(canvas, state) {
     }
     // A two-shot sits the pair above the speech panel (the lower part of the screen).
     if (talkShot) {
-      camera.rotateX(camera.aspect < 1 ? -0.17 : -0.08)
-      if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect))
+      const k = Math.tan((camera.fov * Math.PI) / 360)
+      // A panel that reaches above the middle: the pair in the middle of the band over it.
+      const high = free && !strip && free.y + free.h < innerHeight * 0.5
+      camera.rotateX(camera.aspect < 1 ? -0.17 : high ? -Math.atan((1 - ((free.y + free.h / 2) / innerHeight) * 2) * k) : -0.08)
+      if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * k * camera.aspect))
     }
     else if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
@@ -947,7 +952,7 @@ export function createView(canvas, state) {
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
     const toHim = sightline(p, eye, camera),
-      toThem = duo?.eye && sightline(duo.spot, eye, null)
+      toThem = (duo?.eye || talkShot) && sightline(duo?.eye ? duo.spot : talkShot, eye, null) // passers-by don't stand in front of the speaker
     // The person he talks to is never culled for standing near the lens (indoors that emptied Aquila's chair).
     const partner = duo?.eye ? duo.spot : talkShot
     const intercept = partner ? (x, z, r, h) => Math.hypot(x - partner.x, z - partner.z) > 0.8 && (toHim(x, z, r, h) || (!!toThem && toThem(x, z, r, h))) : toHim
