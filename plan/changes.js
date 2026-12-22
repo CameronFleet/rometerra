@@ -2,7 +2,8 @@
 // Nothing here is in the game. Metres, the game's axes: x east, z south, yaw as in monuments.js.
 // basis: 'measured' = real size read from a source that was opened, or from the outline on OpenStreetMap; references come with the schedule
 //        'rough'    = from general knowledge, still to be checked; do not model from it
-// The plan the city follows is a map at HALF size: distances between landmarks are 0.5 of the real ones (median of 98 pairs).
+// The plan the city follows today is a map at HALF size: distances between landmarks are 0.5 of the real ones (median of 98 pairs).
+// With SCALE (below) that becomes 0.625, and so do the buildings that change: real x 0.5 here, times SCALE.
 const F = Math.PI / 4 // the imperial forums stand square to one another at 45 degrees
 // A rectangle given in the forums' own axes: a runs north-east, b runs south-east.
 export const block = (a0, a1, b0, b1) => {
@@ -25,31 +26,33 @@ export const landmarks = {
   ulpia: { ...block(80, 166, -200, -170), real: [170, 60], basis: 'measured', shape: 'ulpia', why: 'closes the north-west side of the square' },
   divi: { ...block(108, 134, -262, -234), real: null, basis: 'rough', shape: 'temple', why: 'its place is disputed; it only steps back to make room for the column court' },
   // The rest of the heart
-  roma: { w: 58, d: 40, x: 160, z: 72, real: [145, 100], basis: 'rough', shape: 'twin', why: 'the largest temple in Rome, today smaller than Jupiter’s' },
-  basilicaconstantine: { w: 44, d: 28, x: 129, z: 15, real: [100, 65], basis: 'rough', shape: 'hall', why: 'the biggest vault in Rome' },
-  colosseum: { keep: true, real: [189, 156], basis: 'rough', why: 'already a little over half size; keep' },
-  records: { keep: true, real: [73.6, 18], basis: 'rough', why: 'stays at 0.7 until the Capitoline is reshaped; then full length may fit' },
-  circus: { keep: true, real: [621, 140], basis: 'rough', why: 'near half size already, and the running course round it stays' },
+  roma: { w: 58, d: 40, x: 160, z: 72, real: [145, 100], basis: 'measured', shape: 'twin', why: 'the largest temple in Rome, today smaller than Jupiter’s' },
+  basilicaconstantine: { w: 44, d: 28, x: 129, z: 15, real: [100, 65], basis: 'measured', shape: 'hall', why: 'the biggest vault in Rome' },
+  colosseum: { keep: true, real: [189, 156], basis: 'measured', why: 'already a little over half size; keep' },
+  records: { real: [73.6, 18.7], basis: 'measured', why: 'full length: see size, below' },
+  circus: { keep: true, real: [621, 140], basis: 'measured', why: 'near half size already, and the running course round it stays' },
   // The plain
   pantheon: { w: 36, d: 50, z: -334, real: [58, 84], basis: 'measured', shape: 'pantheon', why: 'drum and porch at 0.6, so the room under the dome feels right' },
-  theatre: { w: 78, d: 52, x: -470, z: -151, yaw: Math.PI / 2, real: [150, 100], basis: 'rough', shape: 'theatre', why: 'the largest theatre in Rome, today a third of its size' },
+  theatre: { w: 78, d: 52, x: -470, z: -151, yaw: Math.PI / 2, real: [157, 100], basis: 'measured', shape: 'theatre', why: 'the largest theatre in Rome, today a third of its size' },
   porticus: { w: 90, d: 67, x: -398, z: -140, real: [180, 135], basis: 'rough', shape: 'court', why: 'half size, joined to the theatre' },
   octavius: { x: -393, z: -98, real: null, basis: 'rough', shape: 'court', why: 'steps aside for the Portico of Pompey' },
-  marcellus: { w: 65, d: 50, real: [130, 100], basis: 'rough', shape: 'theatre', why: 'half size' },
-  stadium: { w: 53, d: 138, z: -358, real: [106, 275], basis: 'rough', shape: 'stadium', why: 'half size' },
-  augustus: { w: 44, d: 44, real: [89, 89], basis: 'rough', shape: 'round', why: 'half size' },
+  marcellus: { w: 65, d: 50, real: [130, 100], basis: 'measured', shape: 'theatre', why: 'half size' },
+  stadium: { w: 53, d: 138, z: -358, real: [106, 276], basis: 'measured', shape: 'stadium', why: 'half size' },
+  augustus: { w: 44, d: 44, real: [87, 87], basis: 'measured', shape: 'round', why: 'half size' },
   hadrian: { w: 45, d: 45, real: [89, 89], basis: 'rough', shape: 'round', why: 'half size' },
   // The great baths and the hills
-  trajan: { w: 150, d: 112, x: 508, z: -120, real: [330, 315], basis: 'rough', shape: 'baths', why: 'today a quarter of its size, and smaller than the Baths of Titus next door' },
-  tituspool: { w: 62, d: 54, x: 384, z: -14, real: [125, 105], basis: 'rough', shape: 'baths', why: 'too large today; it was the small one' },
-  caracalla: { keep: true, real: [337, 328], basis: 'rough', why: 'the walled gardens are near half size already; keep' },
-  diocletian: { w: 180, d: 172, real: [376, 361], basis: 'rough', shape: 'baths', why: 'half size' },
-  divusclaudius: { w: 90, d: 100, real: [180, 200], basis: 'rough', shape: 'precinct', why: 'the great terrace on the Caelian, half size' },
+  trajan: { w: 150, d: 112, x: 508, z: -120, real: [330, 315], basis: 'measured', shape: 'baths', why: 'today a quarter of its size, and smaller than the Baths of Titus next door' },
+  tituspool: { w: 62, d: 60, x: 384, z: -14, real: [125, 120], basis: 'measured', shape: 'baths', why: 'too large today; it was the small one' },
+  caracalla: { keep: true, real: [337, 328], basis: 'measured', why: 'the walled gardens are near half size already; keep' },
+  diocletian: { w: 180, d: 172, real: [380, 365], basis: 'measured', shape: 'baths', why: 'half size' },
+  divusclaudius: { w: 90, d: 100, real: [180, 200], basis: 'measured', shape: 'precinct', why: 'the great terrace on the Caelian, half size' },
 }
 // New landmarks the plan needs.
 export const added = [
   { kind: 'columncourt', name: 'Trajan’s Column and libraries', ...block(98, 148, -230, -200), real: null, basis: 'rough', shape: 'column', why: 'the column in its narrow court' },
   { kind: 'spes', name: 'Temple of Hope', x: -205, z: 62, w: 6.5, d: 13, yaw: -1.2, real: [11, 25], basis: 'measured', shape: 'temple' },
+  { kind: 'regina', name: 'Temple of Juno Regina', x: -222, z: 430, w: 16, d: 24, yaw: 0.95, real: null, basis: 'rough', shape: 'temple' },
+  { kind: 'minerva', name: 'Temple of Minerva', x: -118, z: 482, w: 14, d: 20, yaw: 0.42, real: null, basis: 'rough', shape: 'temple' },
   { kind: 'juno', name: 'Temple of Juno Sospita', x: -199, z: 73, w: 8.5, d: 16, yaw: -1.2, real: [15, 30], basis: 'measured', shape: 'temple' },
   { kind: 'janus', name: 'Temple of Janus', x: -193, z: 85, w: 8, d: 14, yaw: -1.2, real: [15, 26], basis: 'measured', shape: 'temple' },
 ]
@@ -57,35 +60,67 @@ export const added = [
 export const squares = [
   { id: 'romanum', name: 'Forum Romanum', next: [[-38, -36], [58, -36], [35, 6], [6, 10], [-38, 10]], real: [130, 50] },
   { id: 'boarium', name: 'Forum Boarium', next: [[-168, 150], [-98, 152], [-104, 178], [-160, 182]], real: null },
+  { id: 'armilustrium', name: 'Armilustrium', next: [[-166, 404], [-138, 414], [-150, 446], [-176, 436]], real: null },
   { id: 'holitorium', name: 'Forum Holitorium', next: [[-190, 44], [-168, 52], [-180, 96], [-196, 98]], real: null },
 ]
 // Roads that would run differently. Everything else stays where it is.
 export const roads = {
   argiletum: { note: 'carts go round the forums; people walk through the Forum of Nerva', pts: [[296, -168], [120, -113], [140, -86], [153, -60], [165, 8]] },
   'argiletum-foot': { note: 'on foot, through the Forum of Nerva', foot: true, pts: [[120, -113], [98, -122], [40, -64], [16, -36], [22, -6]] },
+  'via-flaminia-urbs': { cls: 'artery', note: 'passes east of the Arx, between the hill and Caesar\u2019s forum, where the Clivus Argentarius ran', pts: [[-376, -1001], [-336, -879], [-273, -673], [-153, -353], [-106, -199], [-98, -160], [-68, -126], [-24, -80], [-26, -36]] },
   'vicus-iugarius': { note: 'round the long Basilica Julia', pts: [[-20, 8], [-60, 8], [-68, 24], [-100, 62], [-202, 147]] },
 }
-// The hills. top = height above the valley in game metres; real = [summit, foot] above the sea: the summits
-// are today's, from the Italian Wikipedia articles on each hill; the feet (9 to 14) are estimates still to be checked.
-// ring = edge of the level top, in pixels of the printed plan (1.5 m each); skirt = how far the slope runs out, metres.
+// ---- The bigger city. Everything above is written in today's metres, then every place, road, wall and the river
+// is multiplied by SCALE about (0, 0). Buildings grow with it too, except those listed in `size`. People, doors,
+// shops and the width of the streets stay as they are.
+export const SCALE = 1.25
+// Local exceptions, on top of the one factor: sizes and places in the NEW city's metres.
+export const size = {
+  records: { w: 73.6, d: 18.7, x: -97, z: -76, why: 'full length at last: 73.6 m, as measured' },
+  concord: { x: -73, z: -62, yaw: 0.576, why: 'backs on to the Tabularium, as it did' },
+  moneta: { x: -110, z: -128, w: 23, d: 20, why: 'steps back from the edge so the road below keeps its width' },
+  palatine: { x: 132, z: 272, w: 104, d: 108, yaw: 1.0472, why: 'draft: the palace of a later century keeps the south-east half, so the grand houses get the rest' },
+  diana: { ground: 14, why: 'stands on a terrace beside its street, not on the crest' },
+  capitol: { w: 53, d: 59, why: 'already at full size' },
+  portunus: { w: 13.8, d: 27.8, why: 'already at full size' },
+  hercules: { w: 20.9, d: 20.9, why: 'already at full size' },
+}
+// Kept free of ordinary houses, in the NEW city's metres.
+export const reserved = [{ id: 'grand-houses', name: 'grand houses', pts: [[58, 122], [150, 128], [196, 160], [190, 196], [118, 196], [60, 250], [76, 318], [58, 324], [-14, 232], [-20, 168], [20, 138]] }]
+// Streets the bigger city needs, in today's metres like the rest. Names marked (new) are ours, the others are ancient.
+export const lanes = {
+  'vicus-armilustri': { name: 'Vicus Armilustri', cls: 'street', pts: [[-97, 360], [-150, 420], [-196, 505], [-214, 580], [-196, 655]] },
+  'aventine-ridge': { name: 'Aventine ridge lane (new)', cls: 'lane', pts: [[-150, 420], [-112, 412], [-86, 408]] },
+  'aventine-middle': { name: 'Middle lane (new)', cls: 'lane', pts: [[-196, 505], [-66, 530]] },
+  'aventine-docks': { name: 'Dock steps lane (new)', cls: 'lane', pts: [[-196, 276], [-262, 372], [-306, 470], [-330, 560], [-302, 640], [-322, 730]] },
+  'aventine-east': { name: 'Lane above the Circus (new)', cls: 'lane', pts: [[-97, 360], [-20, 420], [44, 470], [60, 560], [-55, 639]] },
+  'aventine-south': { name: 'South lane (new)', cls: 'lane', pts: [[-214, 580], [-60, 600]] },
+}
+// The hills, in the NEW city. ring = foot of the level top in pixels of the printed plan, [u, v, run]: run is how far
+// the slope reaches out from there, in metres, so a small run is a cliff and a long one a spur. rim = height at the
+// ring, top = height of the crest, crest = how far in from the ring it is reached. Heights in metres above the valley.
+// real = [summit, foot] above the sea. Summits: today's, from the Italian Wikipedia article on each hill. Foot 13: the
+// travertine paving of the Forum lies at 12.5 to 14 m (Journal of Roman Studies, 'The Sullan Forum'); the Aventine's
+// foot 9 is the river plain. Tops are about 0.8 of the real rise. Outlines follow the printed plan; which sides were
+// steep: basis 'sourced' where an opened source says so, 'rough' where it is our reading of the land.
 export const hills = [
-  { name: 'Capitoline', part: 'Capitolium', top: 21, skirt: 11, real: [44.7, 12], basis: 'measured', ring: [[796, 744], [836, 716], [866, 746], [874, 765], [842, 786], [816, 778]] },
-  { name: 'Capitoline', part: 'Arx', top: 23, skirt: 11, real: [48, 12], basis: 'measured', ring: [[840, 706], [866, 676], [884, 672], [892, 688], [878, 700], [850, 715], [836, 716]] },
-  { name: 'Capitoline', part: 'saddle', top: 15, skirt: 9, real: [35.9, 12], basis: 'measured', ring: [[838, 712], [858, 706], [874, 716], [866, 732], [846, 730]] },
-  { name: 'Palatine', top: 24, skirt: 16, real: [51, 12], basis: 'measured', ring: [[950, 818], [985, 828], [1040, 858], [1026, 960], [986, 950], [940, 904], [908, 856], [918, 832]] },
-  { name: 'Aventine', top: 24, skirt: 26, real: [46.6, 9], basis: 'measured', ring: [[742, 1022], [790, 1006], [830, 1014], [904, 1046], [900, 1100], [850, 1150], [778, 1146], [732, 1080]] },
-  { name: 'Aventine', part: 'the lesser', top: 20, skirt: 28, real: null, basis: 'rough', ring: [[918, 1200], [972, 1176], [1020, 1152], [1032, 1118], [1016, 1092], [980, 1118], [930, 1160]] },
-  { name: 'Caelian', top: 22, skirt: 28, real: [50, 12], basis: 'measured', ring: [[1104, 880], [1140, 866], [1168, 926], [1236, 914], [1350, 914], [1350, 992], [1280, 1036], [1160, 1022], [1084, 1012], [1078, 972]] },
-  { name: 'Quirinal', top: 24, skirt: 26, real: [50.9, 12], basis: 'measured', ring: [[934, 454], [974, 410], [1080, 372], [1156, 306], [1212, 226], [1248, 218], [1254, 290], [1170, 340], [1090, 470], [1044, 530], [1012, 622], [990, 626], [940, 560]] },
-  { name: 'Viminal', top: 20, skirt: 24, real: null, basis: 'rough', ring: [[1112, 504], [1226, 436], [1282, 424], [1246, 490], [1168, 572], [1124, 576], [1098, 536]] },
-  { name: 'Esquiline', part: 'Oppian', top: 23, skirt: 24, real: [58.3, 14], basis: 'measured', ring: [[1104, 690], [1130, 674], [1214, 652], [1300, 664], [1336, 712], [1330, 776], [1250, 780], [1130, 768], [1102, 734]] },
-  { name: 'Esquiline', part: 'Cispian', top: 20, skirt: 20, real: null, basis: 'rough', ring: [[1190, 606], [1258, 578], [1312, 558], [1300, 606], [1200, 618]] },
-  { name: 'Esquiline', part: 'the plateau', top: 18, skirt: 60, real: null, basis: 'rough', ring: [[1366, 520], [1490, 560], [1560, 640], [1490, 700], [1390, 690], [1350, 640]] },
+  { name: 'Capitoline', part: 'Capitolium', rim: 24, top: 26, crest: 30, real: [44.7, 13], basis: 'measured', sides: 'sourced', ring: [[796, 744, 14], [836, 716, 14], [866, 746, 10], [874, 765, 9], [842, 786, 7], [816, 778, 8]] },
+  { name: 'Capitoline', part: 'Arx', rim: 25, top: 28, crest: 18, real: [48, 13], basis: 'measured', sides: 'sourced', ring: [[834, 700, 16], [850, 676, 12], [869, 677, 9], [874, 694, 8], [868, 706, 8], [852, 715, 14], [836, 716, 16]] },
+  { name: 'Capitoline', part: 'saddle', rim: 18, top: 18, crest: 10, real: [35.9, 13], basis: 'measured', sides: 'rough', ring: [[832, 712, 34], [858, 706, 10], [874, 716, 8], [866, 732, 8], [846, 730, 14]] },
+  { name: 'Palatine', rim: 24, top: 30, crest: 62, real: [51, 13], basis: 'measured', sides: 'rough', ring: [[950, 818, 24], [985, 828, 30], [1040, 858, 70], [1034, 910, 40], [1026, 960, 26], [986, 950, 16], [940, 904, 15], [908, 856, 16], [918, 832, 20]] },
+  { name: 'Aventine', rim: 22, top: 30, crest: 90, real: [46.6, 9], basis: 'measured', sides: 'sourced', ring: [[742, 1022, 14], [790, 1000, 22], [830, 1010, 40], [890, 1050, 60], [886, 1100, 60], [844, 1156, 80], [778, 1156, 60], [730, 1090, 16]] },
+  { name: 'Aventine', part: 'the lesser', rim: 14, top: 22, crest: 50, real: null, basis: 'rough', sides: 'rough', ring: [[918, 1200, 60], [972, 1176, 50], [1020, 1152, 45], [1032, 1118, 45], [1016, 1092, 60], [980, 1118, 50], [930, 1160, 50]] },
+  { name: 'Caelian', rim: 18, top: 28, crest: 80, real: [50, 13], basis: 'measured', sides: 'rough', ring: [[1104, 880, 40], [1140, 866, 40], [1168, 926, 60], [1236, 914, 70], [1330, 930, 160], [1330, 980, 160], [1270, 1020, 70], [1160, 1012, 45], [1094, 1002, 35], [1084, 960, 35]] },
+  { name: 'Quirinal', rim: 20, top: 30, crest: 60, real: [50.9, 13], basis: 'measured', sides: 'rough', ring: [[934, 454, 30], [974, 410, 34], [1080, 372, 60], [1156, 306, 60], [1212, 226, 150], [1248, 218, 180], [1254, 290, 150], [1170, 340, 50], [1090, 470, 40], [1044, 530, 40], [1008, 612, 26], [990, 616, 22], [940, 560, 26]] },
+  { name: 'Viminal', rim: 16, top: 25, crest: 45, real: null, basis: 'rough', sides: 'rough', ring: [[1112, 504, 40], [1226, 436, 60], [1282, 424, 170], [1256, 480, 120], [1168, 562, 45], [1128, 568, 40], [1104, 536, 40]] },
+  { name: 'Esquiline', part: 'Oppian', rim: 20, top: 30, crest: 70, real: [58.3, 13], basis: 'measured', sides: 'rough', ring: [[1112, 696, 40], [1140, 680, 45], [1214, 660, 60], [1300, 664, 160], [1330, 712, 170], [1320, 766, 120], [1250, 772, 50], [1140, 762, 36], [1110, 734, 40]] },
+  { name: 'Esquiline', part: 'Cispian', rim: 18, top: 26, crest: 34, real: null, basis: 'rough', sides: 'rough', ring: [[1190, 602, 45], [1258, 578, 50], [1312, 558, 150], [1300, 606, 150], [1200, 616, 45]] },
+  { name: 'Esquiline', part: 'the plateau', rim: 20, top: 25, crest: 120, real: null, basis: 'rough', sides: 'rough', ring: [[1366, 540, 120], [1470, 570, 150], [1530, 640, 170], [1480, 700, 150], [1390, 700, 130], [1350, 640, 120]] },
 ]
-// The ways up the Capitoline and Palatine, along the ground: [points], how wide, what kind.
+// The ways up on foot or by cart that are not streets already, in today's metres.
 export const climbs = [
-  { name: 'Clivus Capitolinus', kind: 'ramp', from: 'the Forum', to: 'Jupiter’s steps', rise: 21, pts: [[-36, -32], [-62, -30], [-72, 8], [-92, 14], [-104, 4]] },
-  { name: 'Steps from the Holitorium side', kind: 'steps', from: 'the vegetable market', to: 'Jupiter’s terrace', rise: 21, pts: [[-150, 40], [-134, 22], [-124, 14]] },
-  { name: 'Clivus Palatinus', kind: 'ramp', from: 'the Sacred Way', to: 'the palace', rise: 24, pts: [[104, 40], [92, 74], [78, 104], [70, 140]] },
-  { name: 'Steps from the Circus', kind: 'steps', from: 'the cattle market', to: 'the huts', rise: 24, pts: [[-50, 128], [-28, 138], [-6, 142]] },
+  { name: 'Clivus Capitolinus', kind: 'ramp', from: 'the Forum', to: 'Jupiter\u2019s steps', pts: [[-34, -34], [-66, -28], [-70, 12], [-84, 34], [-104, 34], [-92, 8], [-98, -2]] },
+  { name: 'Steps from the Holitorium side', kind: 'steps', from: 'the vegetable market', to: 'Jupiter\u2019s terrace', pts: [[-150, 40], [-134, 24], [-116, 6]] },
+  { name: 'Clivus Palatinus', kind: 'ramp', from: 'the Sacred Way', to: 'the palace', pts: [[104, 30], [118, 62], [112, 100], [92, 124]] },
+  { name: 'Steps from the Circus', kind: 'steps', from: 'the cattle market', to: 'the huts', pts: [[-54, 126], [-32, 136], [-6, 142]] },
 ]

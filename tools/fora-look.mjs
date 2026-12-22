@@ -20,6 +20,7 @@ export const SPOTS = {
   'trajan-top': up(-20, -165, 100), 'trajan-eye': [6, -140, 0.73, 0.07, 9],
   'boarium-top': up(-150, 172, 120), 'boarium-eye': [-122, 150, 2.4, 0.07, 9],
   'holitorium-top': up(-200, 78, 90), 'holitorium-eye': [-184, 92, 0.9, 0.07, 9],
+  'aventine-street': [-86, 405, Math.PI * 0.06, 0.09, 9], 'aventine-street2': [-60, 600, 0.1, 0.09, 9], 'aventine-street3': [-70, 470, 3.2, 0.09, 9], 'aventine-top': up(-110, 480, 300), 'aventine-high': [-110, 480, 0.5, 0.7, 300],
   'all-top': up(10, -80, 330),
 }
 const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SPOTS)
