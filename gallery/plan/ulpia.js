@@ -20,7 +20,7 @@ export const D = {
   link: { 1: { cheek: 27.92, back: 37.22 }, '-1': { cheek: 26.68, back: 35.98 }, floor: 0.34, edge: 14.5, line: 18.75 },
   // the Column's court
   court: { x: 7.8, wall: 11.5, cz: -24.6, north: -30.5, zs: [-26.4, -22.8], xs: [1.75, 4.9, 7.8], order: 4.7, r: 0.27, beam: 0.75, door: 9.7, half: 1.4, high: 4.6, back: -34.3, rear: -35.1, gate: 1.7, gateHigh: 5.2 },
-  column: { z: -24.6, base: 2.05, die: 1.76, pedestal: 4.4, r: 1.16, top: 1.04, deck: 23.1, all: 25.95 },
+  column: { z: -24.6, base: 2.05, die: 1.76, pedestal: 4.4, r: 1.16, top: 1.04, deck: 23.1, all: 26.65 },
   library: { x0: 12.3, x1: 26.3, half: 5.3, open: 3.1, post: 1.6, high: 5.0, podium: 0.51, col: 4.25, edge: 3.9, order: 4.2, beam: 0.7, order2: 3.15, beam2: 0.55, out: 31.25, wall: 9.4, eave: 10.9, ridge: 13.5 },
   gate: { x: 9.6, z1: -45.2, front: -44.4, xs: [1.95, 5.3, 8.65], sides: [-40.2], order: 8.2, r: 0.42, beam: 1.4, ridge: 14.6 },
   exit: { x: 35.35, half: 1.4, high: 4.4, edge: -18.0 },
