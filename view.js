@@ -1,5 +1,5 @@
 import {streetFov} from './roads.js'
-import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
+import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
@@ -8,6 +8,7 @@ import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
 import { relief, groundLaying } from './landscape.js'
+import { bring } from './laying.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
@@ -15,19 +16,23 @@ import { slopeAt, nearStair } from './stairs.js'
 import { within } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
-import { updateHouses, housesState } from './houses-view.js'
+import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
-import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
-import { updateGreats, castGreats, roomLight, greatState, setCrowd } from './great-view.js'
+import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds } from './landmark-view.js'
+import { updateGreats, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
 relief()
 import * as T from 'three'
-import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
+import { readiness } from './ready.js'
+import { figureKinds, tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { bathOrigin, sites, turf, walkable, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave, frontsOf, basesOf } from './paving.js'
 import { packScene } from './pack.js'
+import { kit } from './art.js'
+import { createStream } from './stream.js'
+import { option } from './stream-plan.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -71,6 +76,10 @@ const feetAt = (x, z) => {
 }
 // A mark that lies on the ground (his ring, his shadow, the way he goes): as it would on level ground, or tilted with a stair
 // and clear of its treads. over: metres above the ground.
+function tilted(m) {
+  if (!m.userData.tilted) (m.userData.tilted = m.material.clone()).defines = { ...m.material.defines, RIGID_BODY: 1 }
+  return m.userData.tilted
+}
 const FLAT = new T.Vector3(0, 0, 1), UPRIGHT = new T.Vector3()
 function layMark(m, x, z, over, lift) {
   const stair = PLAN && slopeAt(x, z)
@@ -82,8 +91,7 @@ function layMark(m, x, z, over, lift) {
   if (!m.userData.level) {
     // (The hills lift every other mark corner by corner; this one is put where it is.)
     m.userData.level = m.material
-    if (!m.userData.tilted) (m.userData.tilted = m.material.clone()).defines = { ...m.material.defines, RIGID_BODY: 1 }
-    m.material = m.userData.tilted
+    m.material = tilted(m)
   }
   m.material.opacity = m.userData.level.opacity
   m.position.set(x, stair.y + 0.11 + over, z)
@@ -114,6 +122,9 @@ export function createView(canvas, state) {
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
+  // A phone may take the graphics away for a while, often in the background. three.js puts back everything but the
+  // city's shadows, which are only drawn when asked for. (Added after three's own listener, so it runs after it.)
+  canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost()))
   const scene = new T.Scene()
   scene.background = new T.Color(times.day.sky)
   scene.fog = new T.Fog(times.day.fog, 28, 65)
@@ -270,9 +281,14 @@ export function createView(canvas, state) {
     (side) => // Pushed back a hair so the surface itself (and coplanar faces of its neighbours) always passes.
       new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true, side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4, forceSinglePass: true }), // (one pass: only depth is wanted)
   )
+  const twinOf = (m) => {
+    const mat = depthOnly[m.material.side] || depthOnly[0]
+    if (!m.material.defines?.RIGID_BODY) return mat
+    if (!mat.userData.level) ((mat.userData.level = mat.clone()).defines = { RIGID_BODY: 1 }) // stands level (landmarks.js)
+    return mat.userData.level
+  }
   function twin(m) {
-    let mat = depthOnly[m.material.side] || depthOnly[0]
-    if (m.material.defines?.RIGID_BODY) (mat = mat.clone()).defines = { RIGID_BODY: 1 } // stands level (landmarks.js)
+    const mat = twinOf(m)
     const t = m.isInstancedMesh ? new T.InstancedMesh(m.geometry, mat, m.count) : new T.Mesh(m.geometry, mat)
     if (m.isInstancedMesh) t.instanceMatrix = m.instanceMatrix
     t.userData.depthTwin = true
@@ -322,6 +338,27 @@ export function createView(canvas, state) {
       }
     })
   }
+  // Every kind of surface made ready before it is wanted (ready.js), and as it is while its building fades: see ghost().
+  const fading = (m) => [[m, m.material, true], [m, twinOf(m)]]
+  const warm = readiness(renderer, {
+    *faded() {
+      for (const o of cut) {
+        const list = []
+        o.g.traverse((m) => m.material && !Array.isArray(m.material) && !m.userData.depthTwin && !m.userData.person && !(m.userData.base ? m.userData.base[1] : m.material.transparent) && list.push(m))
+        for (const m of list) yield* fading(m)
+      }
+    },
+    *extras() {
+      yield* figureKinds(scene)
+      for (const [m, mat] of slicedKinds(cut)) yield [m, mat], yield [m, mat, true] // (cut open by the lens, and fading too)
+      if (region) return
+      if (PLAN) for (const m of [shadow, halo]) yield [m, m.userData.level ? m.material : tilted(m)] // (on a stair)
+      for (const [m, solid] of [...landmarkKinds(), ...houseKinds(), ...greatKinds()]) {
+        yield [m, m.material]
+        if (solid) yield* fading(m)
+      }
+    },
+  })
   let room = roomAt(state),
     interior = 0
   const collector = person('porter')
@@ -846,7 +883,7 @@ export function createView(canvas, state) {
       // And short of statues and lamps, which are known only as ground where nobody can stand.
       for (let d = 0.8; d < far; d += 0.4) {
         const [u, v] = within(o, origin.x + ((at.x - origin.x) * d) / length, origin.z + ((at.z - origin.z) * d) / length), y = origin.y + ((at.y - origin.y) * d) / length - o.base
-        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < o.low + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
+        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < (typeof o.low === 'function' ? o.low(u, v) : o.low) + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
       }
       return far - 0.35
     }
@@ -1525,7 +1562,7 @@ export function createView(canvas, state) {
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView, camera)
     roadway.update(p, dt, range)
-    groundLaying?.step(p, Math.max(330, scene.fog.far))
+    if (!stream) groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
@@ -1542,12 +1579,14 @@ export function createView(canvas, state) {
     initial = false
     tilt = ownTilt
     if (!region) {
+      stream?.update(p, camera, dt, still || first)
       updateLandmarks(camera.position, dt, lights.lamp, still)
       updateGreats(camera.position, p, dt, lights.lamp, still)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
     bake()
+    warm.step(scene, camera)
     renderer.render(scene, camera)
   }
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
@@ -1555,6 +1594,20 @@ export function createView(canvas, state) {
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
   // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
   // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
+  const layings = [[groundLaying, 330], [roadway.laying, 150]].filter(([l]) => l)
+  if (roadway.laying) roadway.laying.load = option('pave', option('light', 0) ? 250 : roadway.laying.load) // [what, metres in sight]
+  const stream = watch.stream ? createStream({ root: rome, renderer, camera, scene, watch, material: kit.material, cut, layings }) : null
+  stream?.compile()
+  let bringing = null
+  function plainly(at, ms) {
+    const end = performance.now() + ms
+    if (bringing?.x !== at.x || bringing.z !== at.z) {
+      const work = (function* () { for (const [l, sight] of layings) yield* bring(l, at, sight) })()
+      bringing = { x: at.x, z: at.z, work }
+    }
+    while (performance.now() < end) if (bringing.work.next().done) return (bringing = null), true
+    return false
+  }
   const cityWorld = { cut, actors, picks, blockers, blockerRefs, sun: sun.position.clone() }
   for (const o of [heaven, sun, hemi, shadow, halo, border, goal, hover, ...dots]) o.userData.travels = true
   let region = null // { def, root, update }
@@ -1652,6 +1705,7 @@ export function createView(canvas, state) {
     freeTree(root, keep)
     lights.place(null)
     sunOver(0, 0)
+    warm.back()
   }
   // Go to a region (its def from regions.js), or home with null. The art is fetched before anything changes, so a
   // failed or endless download leaves him where he was. Resolves once the new place is in the scene; nothing is drawn here.
@@ -1663,6 +1717,7 @@ export function createView(canvas, state) {
     gather()
     scene.remove(rome)
     freeTree(rome, null)
+    stream?.park()
     region = { def, root: worldRoot(def.id), update() {} }
     lights.place(regional) // a region keeps the light its ground and paint were made for
     scene.add(region.root)
@@ -1672,6 +1727,7 @@ export function createView(canvas, state) {
       swap({ cut: built.cut, actors: built.actors, picks: built.picks, blockers: boxes, blockerRefs: new Set(boxes.boxes.map((b) => b.ref)) })
       region.update = built.update
       sunOver(built.sun.x, built.sun.z)
+      warm.abroad()
     } catch (e) {
       leaveRegion() // clears away the half-built place and brings Rome back
       throw e
@@ -1687,7 +1743,7 @@ export function createView(canvas, state) {
   function sweep({eye,aim,pov}){
     if(absent!==!!pov)present(!pov)
     life.whole() // (this lens looks elsewhere)
-    if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
+    if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), stream || groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
     lens.updateProjectionMatrix()
@@ -1703,12 +1759,14 @@ export function createView(canvas, state) {
     }
     lens.updateMatrixWorld()
     if (!region) {
+      stream?.update({ x: aim[0], z: aim[2] }, lens, 1 / 60)
       updateLandmarks(lens.position, 1 / 30, lights.lamp)
       updateGreats(lens.position, null, 1 / 30, lights.lamp)
       updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
       updateHills(lens, performance.now() / 1000, 1 / 30, lights.lamp, true)
     }
     bake()
+    warm.step(scene, lens)
     renderer.render(scene,lens)
   }
   // M2-W10: cutscene cameras. Is the line eye→aim through a building (boom.js boxes)? And a tiny
@@ -1748,6 +1806,8 @@ export function createView(canvas, state) {
   globalThis.__cam = (y, pi, z) => ((yaw = y), (pitch = pi), (zoom = z), (vista = null))
   return {
     enter, // M3
+    // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
+    approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
     add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
     rootAt, // M3: (position?) -> that world's root group, or null while it is not built
     marks, // M3: a group that goes with him, for the marks of a fight
@@ -1760,6 +1820,7 @@ export function createView(canvas, state) {
     sweep,
     fightCamera,
     scene,
+    get shadersLeft() { return warm.left }, // ready.js: how many kinds of surface are still to be made ready
     renderer, // Round 13 legion hook: the drill battle renders its own scene with it
     get place() {
       return roomName(room)

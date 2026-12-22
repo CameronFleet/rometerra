@@ -6,15 +6,18 @@ export const POOL = 96
 export const START = [70, 82], GONE = 92 // metres from the player
 const PER_METRE = { artery: 0.27, street: 0.12, via: 0.05, lane: 0.03, stair: 0.07 } // people to a metre of street
 const BUSIER = { argiletum: 0.17, 'alta-semita': 0.15, 'via-flaminia-urbs': 0.16 } // these by name
-const FORUM = { x: 0, z: 8, r: 46, people: 14 } // the open square is no street
+const FORUM = { x: 0, z: 8, r: 46, people: 14 } // the open square is no street; other squares and halls are given (`squares`, great.js)
 const STEP = 2, CELL = 48
 export function poolSize(search = globalThis.location?.search || '') {
-  const n = new URLSearchParams(search).get('pool')
+  const asked = new URLSearchParams(search), n = asked.get('pool') ?? (asked.get('light') === '1' ? '48' : null) // (?light=1: for a phone that finds it hard; view.js too)
   return /^\d+$/.test(n || '') ? Math.min(POOL, +n) : POOL
 }
 // viae: the paved streets (viae.js). open(x, z): may somebody walk there? Nobody here is the same for two players: nor is the
 // rest of the crowd.
-export function crowdPool({ viae, open, size = POOL, random = Math.random }) {
+// squares: [{ x, z, r, people, open(x, z), posts: [{ x, z, yaw }] }]: open(x, z) says where people stroll in it, whole metres (clear(x, z): to the
+// centimetre, among columns); a post is where
+// somebody stands and stays. They come out of the same number as those in the streets.
+export function crowdPool({ viae, open, squares: halls = [], size = POOL, random = Math.random }) {
   // Every street as places two metres apart, on either footway; on: where one can stand.
   const lines = [], squares = new Map()
   const file = (q) => { const k = Math.floor(q.x / CELL) + ',' + Math.floor(q.z / CELL); if (!squares.has(k)) squares.set(k, []); squares.get(k).push(q) }
@@ -33,14 +36,15 @@ export function crowdPool({ viae, open, size = POOL, random = Math.random }) {
       lines.push(line)
     }
   }
-  {
-    const all = []
-    for (let x = -FORUM.r; x <= FORUM.r; x += 3) for (let z = -FORUM.r; z <= FORUM.r; z += 3)
-      if (Math.hypot(x, z) < FORUM.r && open(FORUM.x + x, FORUM.z + z)) all.push({ x: FORUM.x + x, z: FORUM.z + z, on: true, line: null })
-    for (const q of all) (q.weight = FORUM.people / all.length), file(q)
+  for (const s of [{ ...FORUM, open }, ...halls]) {
+    const all = [], x0 = Math.round(s.x), z0 = Math.round(s.z), r = Math.ceil(s.r)
+    for (let x = -r; x <= r; x += 3) for (let z = -r; z <= r; z += 3)
+      if (Math.hypot(x, z) < s.r && s.open(x0 + x, z0 + z)) all.push({ x: x0 + x, z: z0 + z, on: true, line: null, square: s })
+    for (const q of all) (q.weight = s.people / all.length), file(q)
+    for (const q of s.posts || []) file({ ...q, on: true, line: null, square: s, post: true, taken: false, weight: 1 })
   }
   const list = Array.from({ length: size }, () => ({ pool: true, active: false, x: 0, z: 0, X: 0, Z: 0, px: 0, pz: 0, yaw: 0, angle: 0, speed: 0, progress: 0, walk: 1, height: 0.78 + random() * 0.18, phase: random() * 6, pass: 0 }))
-  let last = null, near = [], wanted = 0, counted = null
+  let last = null, settle = false, near = [], wanted = 0, counted = null
   const about = (p, r) => {
     const out = []
     for (let i = Math.floor((p.x - r) / CELL); i <= Math.floor((p.x + r) / CELL); i++) for (let j = Math.floor((p.z - r) / CELL); j <= Math.floor((p.z + r) / CELL); j++)
@@ -51,27 +55,30 @@ export function crowdPool({ viae, open, size = POOL, random = Math.random }) {
   function next(q) {
     q.x = q.X
     q.z = q.Z
+    q.progress = 0
+    if (q.at.post) return (q.walk = 60), (q.angle = q.at.yaw) // (stands there)
     if (q.at.line) {
       const on = (dir) => { let n = 0; while (n < 6 && q.at.line[q.at.i + dir * (n + 1)]?.on) n++; return q.at.line[q.at.i + dir * n] }
       let to = on(q.dir)
       if (to === q.at) (q.dir *= -1), (to = on(q.dir))
       q.at = to
     } else {
-      const a = random() * 6.283, l = 5 + random() * 12
+      const a = random() * 6.283, l = 5 + random() * 12, s = q.at.square
       let n = 0
-      while (n < l && open(Math.round(q.x + Math.sin(a) * (n + 1)), Math.round(q.z + Math.cos(a) * (n + 1))) && Math.hypot(q.x + Math.sin(a) * n - FORUM.x, q.z + Math.cos(a) * n - FORUM.z) < FORUM.r) n++
-      q.at = { x: q.x + Math.sin(a) * n, z: q.z + Math.cos(a) * n, line: null }
+      if (s.clear) while (n < l && s.clear(q.x + Math.sin(a) * (n + 0.3), q.z + Math.cos(a) * (n + 0.3))) n += 0.3 // (between columns)
+      else while (n < l && s.open(Math.round(q.x + Math.sin(a) * (n + 1)), Math.round(q.z + Math.cos(a) * (n + 1))) && Math.hypot(q.x + Math.sin(a) * n - s.x, q.z + Math.cos(a) * n - s.z) < s.r) n++
+      q.at = { x: q.x + Math.sin(a) * n, z: q.z + Math.cos(a) * n, line: null, square: s }
     }
     q.X = q.at.x
     q.Z = q.at.z
     const l = Math.hypot(q.X - q.x, q.Z - q.z)
     if (l > 0.1) q.angle = Math.atan2(q.X - q.x, q.Z - q.z)
     q.walk = l > 0.1 ? l / q.pace : 1.5 + random() * 3
-    q.progress = 0
   }
   function start(q, at, towards) {
     q.active = true
     q.at = at
+    if (at.post) at.taken = true
     q.X = q.px = at.x
     q.Z = q.pz = at.z
     q.pace = 1.05 + random() * 0.55
@@ -84,14 +91,18 @@ export function crowdPool({ viae, open, size = POOL, random = Math.random }) {
   }
   function pick(from) {
     let sum = 0
-    for (const q of from) sum += q.weight
+    for (const q of from) if (!q.taken) sum += q.weight
     let r = random() * sum
-    for (const q of from) if ((r -= q.weight) <= 0) return q
-    return from.at(-1)
+    for (const q of from) if (!q.taken && (r -= q.weight) <= 0) return q
+    return null
   }
   // others: how many of the crowd's own are within START[1] of him. eye: the lens, to start people out of the picture.
   function update(p, dt, { eye = null, density = 1, others = 0 } = {}) {
     const jumped = !last || Math.hypot(p.x - last.x, p.z - last.z) > 30
+    // `others` was counted in the last frame, so just after a jump it is still that of the place he left: people may start
+    // anywhere in the next frame too.
+    const anywhere = jumped || settle
+    settle = jumped
     last = { x: p.x, z: p.z }
     if (jumped || !counted || Math.hypot(p.x - counted.x, p.z - counted.z) > 6) {
       counted = { x: p.x, z: p.z }
@@ -101,7 +112,7 @@ export function crowdPool({ viae, open, size = POOL, random = Math.random }) {
     let active = 0
     for (const q of list) {
       if (!q.active) continue
-      if (jumped || Math.hypot(q.px - p.x, q.pz - p.z) > GONE) { q.active = false; continue }
+      if (jumped || Math.hypot(q.px - p.x, q.pz - p.z) > GONE) { q.active = false; if (q.at.post) q.at.taken = false; continue }
       active++
       q.progress += dt / q.walk
       const f = Math.min(1, q.progress)
@@ -115,10 +126,10 @@ export function crowdPool({ viae, open, size = POOL, random = Math.random }) {
     if (room <= 0 || !near.length) return
     // In the picture only at the far edge, where they are too small to see; behind the lens from a little nearer.
     const seen = (q) => eye && (q.x - eye.x) * (p.x - eye.x) + (q.z - eye.z) * (p.z - eye.z) > 0
-    const from = jumped ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] - 2.5 : START[0]) })
+    const from = anywhere ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] - 2.5 : START[0]) })
     if (!from.length) return
-    let n = jumped ? room : Math.min(room, 2)
-    for (const q of list) if (n > 0 && !q.active) start(q, pick(from), jumped ? null : p), n--
+    let n = anywhere ? room : Math.min(room, 2)
+    for (const q of list) if (n > 0 && !q.active) { const at = pick(from); if (at) start(q, at, anywhere ? null : p); n-- }
   }
   return { list, update, get wanted() { return wanted }, get active() { return list.filter((q) => q.active).length } }
 }

@@ -659,7 +659,9 @@ for (const o of objects) {
   o.depth = d
   footprints.push([x, z, w, d])
   if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
-  if (k === 'theatre') {
+  if (k === 'theatre' && great.theatre) {
+    // (great.js has its walls)
+  } else if (k === 'theatre') {
     block(x + 12, z, 6, 42)
     for (const s of [-1, 1]) block(x + 8, z + s * 14, 4, 17)
   } else if (venues[k]) {
@@ -1186,7 +1188,8 @@ if (!PLAN) grade()
   for (const o of greats) {
     if (o.arch) continue // (a thing on the road, not a place to go in)
     Object.assign(objects.find((q) => q.kind === o.id), { landmark: o, x: o.x, z: o.z, yaw: o.yaw, w: o.w, d: o.d, width: o.w, depth: o.d })
-    Object.assign(sites[o.id], { x: o.x, z: o.z, yaw: o.yaw })
+    for (const id of o.takes || []) objects.splice(objects.findIndex((q) => q.kind === id), 1)
+    Object.assign(sites[o.id], o.heart ? without(o, ...o.heart) : { x: o.x, z: o.z }, { yaw: o.yaw })
     venues[o.id] = without(o, ...o.venue)
   }
   const { x, z, yaw, job, w, scale } = landmark.records
@@ -1209,13 +1212,13 @@ for (let i = -34; i <= 34; i++)
   for (let j = -36; j <= 36; j++)
     if ((i / 34) ** 2 + ((j - i * 0.45) / 14) ** 2 <= 1) cells[key(island[0] + i, island[1] + j)] = 1
 // The theatre's curved seats.
-for (let x = venues.theatre.x - 29; x <= venues.theatre.x; x++)
+if (!great.theatre) for (let x = venues.theatre.x - 29; x <= venues.theatre.x; x++)
   for (let z = venues.theatre.z - 29; z <= venues.theatre.z + 29; z++) {
     const r = Math.hypot(x - venues.theatre.x, z - venues.theatre.z)
     if (r >= 7 && r <= 23.5) cells[key(x, z)] = 0
   }
 for (const o of monuments) {
-  if (landmark[o.id] || great[o.id]) continue
+  if (landmark[o.id] || great[o.id] || greats.some((q) => q.takes?.includes(o.id))) continue
   const blocked = shapeOf(o),
     r = Math.ceil(Math.hypot(o.w, o.d) / 2 + 1)
   for (let x = o.x - r; x <= o.x + r; x++)
@@ -1422,16 +1425,32 @@ const { degree, adj } = linkStreets()
 const cell = (x, z) => piece[key(x, z)]
 const flows = new Map(),
   queue = new Int32Array(pieces + 1)
+// How many street pieces away from the goal each piece is, counted outwards from it only as far as a route asks (the
+// whole of the bigger city took 8 ms on a Mac, on every tap). Going on later gives the same numbers as going all the way.
+let mine = null // whose count is in the queue
 function flow(goal) {
   const g = nearest(goal),
     i = cell(g.x, g.z)
   if (flows.has(i)) return flows.get(i)
-  const costs = new Uint16Array(pieces + 1)
-  queue[0] = i
-  costs[i] = 1
-  let end = 1
-  for (let a = 0; a < end; a++) {
-    const v = queue[a]
+  const f = { i, costs: new Uint16Array(pieces + 1), at: 0, end: 0 }
+  if (flows.size >= (typeof window === 'undefined' ? 180 : 12)) flows.delete(flows.keys().next().value)
+  flows.set(i, f)
+  return f
+}
+function piecesTo(f, to) {
+  const { costs } = f
+  if (costs[to] || f.all) return costs[to]
+  if (mine !== f) { // another count has used the queue since: from the start again
+    mine = f
+    costs.fill(0)
+    queue[0] = f.i
+    costs[f.i] = 1
+    f.at = 0
+    f.end = 1
+  }
+  let { at, end } = f
+  for (; at < end && !costs[to]; at++) {
+    const v = queue[at]
     for (let j = 0; j < degree[v]; j++) {
       const q = adj[v * 24 + j]
       if (!costs[q]) {
@@ -1440,11 +1459,14 @@ function flow(goal) {
       }
     }
   }
-  if (flows.size >= (typeof window === 'undefined' ? 180 : 12)) flows.delete(flows.keys().next().value)
-  flows.set(i, costs)
-  return costs
+  f.at = at
+  f.end = end
+  if (at >= end) f.all = true
+  return costs[to]
 }
-const connected = flow({ x: 0, z: 3 })
+const street = flow({ x: 0, z: 3 })
+piecesTo(street, 0) // (no piece is number 0: this counts them all)
+const connected = street.costs
 for (let i = 0; i < cells.length; i++) if (!connected[piece[i]]) cells[i] = 0
 // The open ground that line just closed, because nobody could walk there: each patch's size and one of its cells, largest
 // first. A big one is a fault in the plan: a yard or a terrace with no way in. (For tests; the game never asks.
@@ -1540,12 +1562,13 @@ export function route(start, dest, yaw = 0.39) {
           k = key(x, z)
         if (g >= (cost.get(k) ?? Infinity)) continue
         cost.set(k, g)
-        const h = distance({ x, z }, goal)
+        const h = distance({ x, z }, goal), at = costs && cell(x, z),
+          away = at && piecesTo(costs, at)
         const node = {
           x,
           z,
           g,
-          f: g + (costs ? (costs[cell(x, z)] ? 14 * costs[cell(x, z)] + 0.28 * h : 1.86 * h) : 1.15 * h),
+          f: g + (costs ? (away ? 14 * away + 0.28 * h : 1.86 * h) : 1.15 * h),
           parent: cur,
         }
         let i = open.length

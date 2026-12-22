@@ -10,9 +10,9 @@ const server = createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
     const file = path === '/' ? 'index.html' : path.slice(1)
-    const type = types[file.split('.').pop()]
+    const type = types[file.split('.').pop()] || 'application/octet-stream'
     if (file === 'voice-index.js') return res.writeHead(200, { 'Content-Type': types.js }).end(manifest)
-    if (!publicFiles.has(file) && !devFiles.has(file)) throw Error()
+    if (!publicFiles.has(file) && !devFiles.has(file) && !/^stream-baked\/[\w-]+\.(bin|json)$/.test(file)) throw Error()
     const data = await readFile(root + file)
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(data)
   } catch {

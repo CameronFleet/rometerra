@@ -79,9 +79,10 @@ const A = new T.Vector3(),
   hit = new T.Vector3()
 export function index(m) {
   const grid = new Map(),
-    positions = m.geometry.attributes.position
+    shape = m.userData.far || m.geometry, // (a streamed building keeps only its distant version on this side: stream.js)
+    positions = shape.attributes.position
   // Every triangle's three corners in full, though the mesh may share them (dense.js).
-  const list = m.geometry.index,
+  const list = shape.index,
     n = list ? list.count : positions.count
   const v = new Float32Array(n * 3)
   m.updateWorldMatrix(true, false)
@@ -175,8 +176,21 @@ function clearLens({ grid, v }, eye) {
   return winding <= 0
 }
 
+// A building's material as it is while the lens cuts a slice off it.
+function sliced(material) {
+  const m = material.clone()
+  m.clipIntersection = true
+  m.clippingPlanes = [new T.Plane(), new T.Plane(new T.Vector3(0, -1, 0), 0.38)]
+  return m
+}
+const slices = (o) => !o.house && (o.door || o.shell || o.k === 'theatre' || o.k === 'stage' || o.bay)
+// For ready.js: [mesh, its material once sliced], one for each material.
+export function slicedKinds(cut) {
+  const seen = new Set()
+  return cut.filter((o) => slices(o) && o.mesh && !o.mesh.material.clippingPlanes && !seen.has(o.mesh.material) && seen.add(o.mesh.material)).map((o) => [o.mesh, sliced(o.mesh.material)])
+}
 export function architectureCamera(cut) {
-  const buildings = cut.filter((o) => !o.house && (o.door || o.shell || o.k === 'theatre' || o.k === 'stage' || o.bay))
+  const buildings = cut.filter(slices)
   const cache = new Map()
   const clipped = new Set()
   function get(m) {
@@ -189,12 +203,7 @@ export function architectureCamera(cut) {
   function section(o, origin, axis, depth, indoor = false) {
     const mesh = o.mesh
     if (!mesh.material.clippingPlanes) {
-      mesh.material = mesh.material.clone()
-      mesh.material.clipIntersection = true
-      mesh.material.clippingPlanes = [
-        new T.Plane(),
-        new T.Plane(new T.Vector3(0, -1, 0), elevation(o.x, o.z) + 0.38),
-      ]
+      mesh.material = sliced(mesh.material)
     }
     // Retain the walkable floor while indoors. Outdoors, slice heavy
     // skirting with the foreground wall so a thin strip cannot survive.

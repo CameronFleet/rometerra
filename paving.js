@@ -15,11 +15,12 @@ import { water, near, onBridge, elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { strays, drape } from './drape.js'
 import { Laying, drain } from './laying.js'
+import { streaming } from './stream-plan.js'
 import { walls as terraceWalls, byWall } from './retaining.js'
 import { greats, within } from './great.js'
 // A great building has a floor of its own; a street runs on through an arch.
 const floored = greats.filter((o) => !o.arch)
-const ownFloor = (x, z) => floored.some((o) => { const [u, v] = within(o, x, z); return o.round ? Math.hypot(u / o.plot[0], v / o.plot[1]) < 1 : Math.abs(u) < o.plot[0] && Math.abs(v) < o.plot[1] })
+const ownFloor = (x, z) => floored.some((o) => { const [u, v] = within(o, x, z); return o.lot ? o.lot(u, v, 0) : o.round ? Math.hypot(u / o.plot[0], v / o.plot[1]) < 1 : Math.abs(u) < o.plot[0] && Math.abs(v - (o.mid || 0)) < o.plot[1] })
 import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
@@ -771,6 +772,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   function mesh(t, key, g) {
     const m = new T.Mesh(g, LOOKS[key])
     m.userData.kind = key
+    m.name = 'paving-' + key
     m.receiveShadow = key !== 'rut'
     m.renderOrder = key === 'rut' ? 1 : 0
     t.meshes.push(m)
@@ -875,7 +877,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   // Street view: tiles whose nearest edge is beyond the fog are hidden.
   // Flyovers (sweep) show everything again.
   function showAll(at) {
-    if (at) laying?.step(at, 220, 3)
+    if (at && !streaming) laying?.step(at, 220, 3)
     for (const t of tiles.values()) for (const m of t.meshes) if (!laying || m.userData.out) m.visible = true
     tick = 0
   }
@@ -894,7 +896,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   }
   function update(p, dt, boom = 0) {
     distance(boom)
-    laying?.step(p, SIGHT)
+    if (!streaming) laying?.step(p, SIGHT) // (else stream.js does it)
     tick -= dt
     if (tick > 0) return
     tick = 0.25

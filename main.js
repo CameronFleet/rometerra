@@ -36,6 +36,8 @@ import { PLAN } from './city-plan.js' // the bigger city (map 2)
 import { cardLine } from './atlas-view.js' // and its own map
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
+import { streaming } from './stream-plan.js'
+import { loadBaked } from './stream-baked.js'
 import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
 import {
   fresh,
@@ -208,6 +210,7 @@ let path = [],
   page = '',
   person = null,
   noticeTimer
+if (streaming) await loadBaked()
 let wakeIn = null
 let view
 try {
@@ -227,6 +230,7 @@ try {
     '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
   throw error
 }
+if (!regionOf(p)) view.approach(p, 1e9) // the ground in sight, as part of loading: the title has the city behind it
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
@@ -2108,6 +2112,7 @@ async function cross(to, at, { line, hold = 0, quiet = false } = {}) {
     Object.assign(p, nearest(at || def?.arrival || from?.city || p))
     delete p.lift
     stranded = null
+    while (!view.approach(p)) await new Promise((r) => setTimeout(r)) // (Rome again: under the card)
   } catch (e) {
     console.warn(e)
     ok = false
@@ -3367,8 +3372,15 @@ function questQuiet() {
   const goal = path.length && questGoal(s)
   return !!goal && distance(path.at(-1), goal) < 10
 }
+// Whatever moves him far at once (a lost fight, a quest's own place, a loaded save), a curtain covers it while the place he
+// comes to is got ready, so that nothing is seen to appear and no frame is long. Walking never goes 40 m in a frame.
+const curtain = document.createElement('div')
+curtain.id = 'curtain'
+document.body.append(curtain)
+let stood = null,
+  drawn = false
 function loop(t) {
-  if (crossing) return requestAnimationFrame(loop) // M3: between two places
+  if (crossing) return (stood = null), requestAnimationFrame(loop) // M3: between two places
   // M3: something put him in the other world (a lost fight, a quest jump, the testing tools): bring its scene too.
   // A step past the edge of a region's ground is a mistake, not a way home.
   if (view.region && !regionOf(p) && p.x > EDGE) {
@@ -3380,6 +3392,19 @@ function loop(t) {
   if (world !== view.region) {
     cross(world?.id || 'rome', { x: p.x, z: p.z })
     return requestAnimationFrame(loop)
+  }
+  if (stood && distance(p, stood) > 40 && !drawn) {
+    curtain.className = 'down'
+    drawn = true
+    last = t
+    return requestAnimationFrame(loop) // (painted before the work begins)
+  }
+  stood = { x: p.x, z: p.z }
+  if (drawn) {
+    last = t
+    if (!view.approach(p)) return requestAnimationFrame(loop)
+    drawn = false
+    curtain.className = ''
   }
   hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
   const shot = film.sample() || cutSample() || about.film.sample() // M2 hook: a quest cutscene borrows the flyover camera

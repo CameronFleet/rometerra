@@ -8,6 +8,7 @@ import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
+import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
 import { crowdPool, poolSize } from './crowd-pool.js'
@@ -19,6 +20,8 @@ import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeScene } from './drape.js'
 import * as bench from './dense.js'
+import { bakedPiece } from './stream-baked.js'
+import { things, STREET_FOUNTAIN } from './marks.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
 import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
@@ -79,7 +82,7 @@ function settle(site) {
 }
 // Every arch on the plan, placed once (in plan order) so none stands on another.
 export const archSites = new Map()
-for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name)) archSites.set(m.id, archSite(m.x, m.z))
+for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark) archSites.set(m.id, archSite(m.x, m.z))
 // Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
 for (const m of shrines)
   if (/Arcus|Porta |Septizodium/.test(m.name)) {
@@ -386,8 +389,11 @@ function ashlar(m) {
   m.material = ashlarMat
   return m
 }
+let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
-  const geom = dense ? bench.finish() : new T.BufferGeometry()
+  const piece = dense ? pieces++ : -1,
+    built = dense ? bench.corners() : 0
+  const geom = dense ? bakedPiece(piece, bench) || bench.finish() : new T.BufferGeometry()
   if (!dense) {
     geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
@@ -398,7 +404,7 @@ function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   m.position.set(x, y, z)
   m.castShadow = m.receiveShadow = true
   parent.add(m)
-  if (dense) return m
+  if (dense) return Object.assign(m.userData, { piece, built }), m
   pos = []
   colors = []
   return m
@@ -1267,14 +1273,27 @@ function shield(type, hand) {
   return batch(hand, 0, -0.25, 0)
 }
 
+function fading() {
+  const m = lifted(rigid.clone())
+  m.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
+  m.forceSinglePass = true
+  return m
+}
+// For ready.js: [a figure's mesh, its material while it fades].
+export function figureKinds(root) {
+  let some = null
+  root.traverse((m) => { if (m.material === rigid) some ??= m })
+  if (!some) return []
+  const m = fading()
+  m.transparent = true
+  return [[some, m]]
+}
 // Ordinary figures use one shared material. Only allocate a private
 // copy while a figure first crosses the camera's clearance envelope.
 export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
-    group.fadeMaterial = lifted(rigid.clone())
-    group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
-    group.fadeMaterial.forceSinglePass = true
+    group.fadeMaterial = fading()
     group.traverse((m) => {
       if (m.material === rigid) m.material = group.fadeMaterial
     })
@@ -2509,16 +2528,27 @@ function oldWall(scene, cut, gate) {
     cut.push({ g, mesh, x, z, w: 2.6, d: 2.2, yaw, h, k: 'wall', shade: spot(scene, x, z, 3.2, 3, yaw) })
   }
 }
+// A boundary stone: a rough foot, a dressed slab with a round head, two lines cut in its face.
+function boundary() {
+  const pale = 0xcfc3a4
+  rock(0, 0.1, 0, 0.55, 0.2, 0.42, 0xa89a78)
+  box(0, 0.75, 0, 0.62, 1.4, 0.3, pale)
+  cyl(0, 1.45, 0, 0.31, 0.3, pale, 12, 1, 0, 0, pi / 2)
+  for (const y of [0.95, 1.15]) box(0, y, 0.152, 0.4, 0.05, 0.02, 0x8f8468)
+}
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
     // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
-    if (PLAN && !mark.landmark && !/Arcus|Porta |Septizodium/.test(mark.name)) {
+    if (PLAN && !mark.landmark && !mark.stands && !/Arcus|Porta |Septizodium/.test(mark.name)) {
       const fits = (x, z) => !nearStreet(x, z, 1.8) && even(x, z, 6, 6, 0.3) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
       for (let k = 0; k < 700 && !fits(mark.x, mark.z); k++) {
         const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
         if (fits(x + r * Math.cos(k * 2.4), z + r * Math.sin(k * 2.4))) Object.assign(mark, { x: Math.round(x + r * Math.cos(k * 2.4)), z: Math.round(z + r * Math.sin(k * 2.4)) })
       }
     }
+    const thing = things.get(mark.id)
+    if (thing) Object.assign(mark, { x: thing.x, z: thing.z })
+    if (mark.stands && !thing && ++statues) continue // (nothing here: the place has enough, or no room)
     const { x, z, name, id } = mark
     if (mark.landmark && ++statues) continue // (its statue's turn still counts, so the others keep their poses) its building stands there (landmark-view.js)
     const g = new T.Group()
@@ -2526,7 +2556,7 @@ function votives(scene, picks, cut) {
     const arch = /Arcus|Porta |Septizodium/.test(name)
     // 20 Dec (Cameron): an arch on a road straddles it exactly: centred on the line, square to it, and scaled so
     // the opening (4.6 m) is wider than the road with its footways.
-    const porta = /^Porta /.test(name)
+    const porta = (PLAN ? /(^|· )Porta / : /^Porta /).test(name) // (two of them have their number on the plan first)
     const road = arch && (archSites.get(id) || (porta && oldGate(x, z)))
     if (road) {
       g.position.set(road.x, 0, road.z)
@@ -2535,7 +2565,13 @@ function votives(scene, picks, cut) {
     }
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
-    if (porta) {
+    if (thing) {
+      statues++ // (as above)
+      g.rotation.y = thing.yaw
+      if (thing.kind === 'shrine') drawShrine({ ...kit, ...kit.colours }, 'lares')
+      else if (thing.kind === 'fountain') fountain(), g.scale.setScalar(STREET_FOUNTAIN)
+      else boundary()
+    } else if (porta) {
       // A plain gate of the old city: two tufa piers, one round arch, a walk above (not a gilded triumphal arch).
       const tufa = 0xb8aa86, cap = 0xcfc3a4
       for (const side of [-1, 1]) {
@@ -2608,7 +2644,7 @@ function votives(scene, picks, cut) {
     m.geometry.computeBoundingBox()
     const { max } = m.geometry.boundingBox
     // An arch stands where archSite put it, not at the plan's dot, and throws a small shadow under each pier.
-    const s = road ? road.scale : 1,
+    const s = road ? road.scale : g.scale.x,
       at = g.position
     if (road) for (const side of [-1, 1]) spot(scene, at.x + Math.cos(road.yaw) * side * 3.3 * s, at.z - Math.sin(road.yaw) * side * 3.3 * s, 3.4 * s, 4 * s, road.yaw)
     cut.push({
@@ -2619,7 +2655,7 @@ function votives(scene, picks, cut) {
       z: at.z,
       w: max.x * 2 * s,
       d: max.z * 2 * s,
-      ...(road && { yaw: road.yaw }),
+      ...((road || thing) && { yaw: (road || thing).yaw }),
       h: max.y * s,
       shade: spot(scene, x, z, road ? WIDEST * 2 : 4, 3),
     })
@@ -2870,7 +2906,7 @@ export function city(scene) {
   }
 }
 function build(scene) {
-  workers.length = chalk.length = 0
+  workers.length = chalk.length = pieces = 0
   seed = 912
   const cut = [],
     actors = {},
@@ -2987,8 +3023,8 @@ function build(scene) {
   const by = (name, x, z) => { const o = zones.find((q) => q.name === name); return PLAN && o ? [o.x - x, o.z - z] : [0, 0] },
     lies = (x, z, w, d) => !PLAN || (even(x, z, w, d) && freeLot(x, z, w, d, 0.3) && !nearStreet(x, z, Math.max(w, d) / 2 + 0.6) && walkable(Math.round(x), Math.round(z))),
     [gx, gz] = by('Market gardens', -6, 50), [ax, az] = by('Amphora yard', -152, 72), stage = venues.theatre
-  cyl(stage.x, 0.008, stage.z, 12, 0.07, 0xdbb67d, 36)
-  for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
+  if (!great.theatre) cyl(stage.x, 0.008, stage.z, 12, 0.07, 0xdbb67d, 36)
+  if (!great.theatre) for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
   // (In the bigger city: the forty places for a bed nearest the middle of the gardens.)
@@ -3038,6 +3074,7 @@ function build(scene) {
   batch(scene)
   const watch = landscape(scene, cut, {
     vertexCount: () => placed() / 3,
+    skip: () => pieces++, // (a streamed square keeps its number)
     share: (x, z, r) => bench.share(sunless(x, z, r)),
     box: slab,
     rock,
@@ -3463,7 +3500,7 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
-  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, size: poolSize() }) : null
+  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, squares: strolls(walkable), size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
   if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)

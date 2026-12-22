@@ -220,7 +220,7 @@ function base(c, m, mini, bare = false) {
       box(c, 0, 0, w - 14, d - 14, '#ffd494', d / 2)
       box(c, 0, 0, w * 0.63, 5, '#bd7447')
       c.restore()
-    } else if (k === 'theatre') {
+    } else if (k === 'theatre' && !o.landmark) {
       c.beginPath()
       c.arc(a + 3, b, 23, Math.PI * 0.5, 1.5 * Math.PI)
       c.fillStyle = '#964932'

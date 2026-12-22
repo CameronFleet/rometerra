@@ -6,3 +6,5 @@ node_modules/
 .codex-run-*.log
 .playwright-install.log
 dist/
+stream-baked/
+dist-test/

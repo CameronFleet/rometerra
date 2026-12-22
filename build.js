@@ -27,7 +27,7 @@ for (const [file, bytes] of files) {
   if (file === 'index.html') continue
   if (file === 'seal.png' || file === 'app.webmanifest') await put(file, bytes)
   const own = file.endsWith('.js') && !file.startsWith('node_modules/')
-  await put(folder + vendor(file), own ? stamp + bytes : file.endsWith('.css') ? vendor(bytes.toString()) : bytes)
+  await put(folder + vendor(file), own ? stamp + (file === 'three-core.js' ? vendor(bytes.toString()) : bytes) : file.endsWith('.css') ? vendor(bytes.toString()) : bytes)
 }
 let page = files.get('index.html').toString()
 page = page

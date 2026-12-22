@@ -1,6 +1,7 @@
 import { at } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { landmarks, outside } from './landmarks.js'
+import { great, without } from './great.js'
 // Centres and local dimensions measured in plan pixels. Angles turn clockwise from east.
 const commissions = [
   [
@@ -883,6 +884,58 @@ marks.push(
   ['Domus Vectiliana', 1131, 908],
   ['Castellum aquae · Viminal', 1319, 359],
 )
+// The bigger city: marks whose real building stands there now (great.js), so no statue or old arch is drawn for them. Which
+// building, where in it, in its own metres, and what to say.
+const HOUSED = {
+  'VIII 1 · Jupiter Capitolinus': ['capitol', [9, 40], 'Sulla began it again after the fire of 83 BC, and Catulus dedicated it in 69 BC. Its front looks out over the Forum.'],
+  'VIII 15 · Basilica Argentaria': ['caesarforum', [-13.5, -30], 'A hall of pillars beside Caesar’s forum.'],
+  'VIII 16 · Venus Genetrix': ['caesarforum', [3, -10], 'Caesar vowed this temple to Venus, mother of his family.'],
+  'VIII 17 · Minerva': ['nerva', [2, -8], 'Her temple closes the end of this long, narrow forum.'],
+  'VIII 18 · Mars Ultor': ['forumaugustus', [4, -8], 'Mars the Avenger, before the great wall that keeps out the Subura.'],
+  'VIII 19 · Equus Traiani': ['forumtrajan', [4.6, -5], 'The emperor on horseback, in the middle of his square.'],
+  'X 9 · Arcus Titi': ['arch-titus', [0, 9], 'It stands on the Sacred Way. Inside, soldiers carry the spoils of Jerusalem.'],
+  'Templum Veneris': ['theatre', [-73, 0], 'Venus the Victorious, at the top of Pompey’s seats: the rows are the steps to her temple.'],
+  'Arcus Constantini': ['arch-constantine', [0, 13], 'Many of its reliefs were taken from older monuments.'],
+  'Columna Traiani': ['ulpia', [5.5, -20.6], 'The story of the war in Dacia winds up it in one long band.'],
+}
+// The same for buildings that are drawn as they are today: the statue that stood for them is gone, and the name on the map
+// leads to the building's door. Which building, and what to say.
+const SAME = Object.fromEntries(`
+IV 1 · Basilica Paulli|aemilia|Paullus has been rebuilding the family’s hall for years.
+VIII 1 · Jupiter Capitolinus|capitol|The greatest temple in Rome, above the Forum.
+VIII 2 · Juno Moneta|moneta|The mint works beside her temple.
+VIII 4 · Concordia|concord|The Senate sometimes meets here.
+VIII 6 · Saturnus|saturn|The treasury is kept under its steps.
+VIII 7 · Rostra nova|rostra|The speakers’ platform, with the beaks of captured ships.
+VIII 8 · Basilica Julia|works|Caesar is paying for it.
+VIII 9 · Rostra vetera|rostra|The speakers’ platform, with the beaks of captured ships.
+VIII 11 · Castor|castor|The twin horsemen watered their horses beside it.
+VIII 12 · Vesta|vesta|The fire in here is never let out.
+VIII 14 · Curia Julia|curia|The Senate’s own house.
+VIII 19 · Equus Traiani|forumtrajan|The emperor on horseback, in the middle of his square.
+X 3 · Domus Flavia|palatine|The state rooms of the palace.
+X 5 · Domus Augustana|palatine|The emperor’s own rooms.
+X 6 · Stadium Palatinum|palatine|The long sunken garden of the palace.
+X 7 · Domus Septimii Severi|palatine|The palace’s last wing, towards the Circus.
+XI 1 · Spes|spes|The Temple of Hope, one of three in a row.
+XI 3 · Iuno Sospita|juno|Juno the Saviour, the middle one of three.
+XI 7 · Ceres|southceres|The plebeians’ own temple. Their records are kept here.
+Crypta Balbi|balbus|The covered walk behind the theatre.
+Aesculapius|island|The god of healing has the island.
+Forum Boarium|southmarket|The cattle market by the river.
+Atrium Vestae|atrium|The Vestals live here.
+Horti Caesariani|westgardens|Caesar’s gardens across the Tiber.
+Domus Vectiliana|divusclaudius|It stood on this hill, beside the Temple of Claudius.`.trim().split('\n').map((l) => l.split('|')).map(([name, ...rest]) => [name, rest]))
+// What stands at the other marks that were all one and the same statue: a small shrine for a temple or altar that is not
+// drawn, a street fountain where people meet, a boundary stone on open land (marks.js finds the spot). `none`: the place
+// has enough standing in it already, or lies in the Forum, which is to be turned (22 Dec 2026): what stands there is set
+// out with it.
+const STANDS = Object.fromEntries(Object.entries({
+  shrine: 'IX 2 · Bellona|IX 4 · Iuppiter|IX 5 · Iuno|X 1 · Mater Deum|X 2 · Iuppiter Victor|X 4 · Apollo Palatinus|X 8 · Iuppiter Stator|XI 8 · Hercules|Isis et Serapis · Campus|Isidis Patricia|Spes Vetus|Isis et Serapis · Oppius|Honos et Virtus|Saxum Sacrum',
+  fountain: 'Forum Holitorium|Forum Suarium|Velabrum|Subura|Macellum Magnum|Castra Peregrina|Domus Lateranorum|Vallis Camenarum|Armilustrium|Porticus Argonautarum',
+  stone: 'Campus Vaticanus|Campus Martius|Campus Tiberinus|Campus Agrippae|Ustrina|Rupes Tarpeia|Roma Quadrata|Agger|Sepulcrum Scipionum|Remuria|Arx|Murus Servii Tullii|Campus Esquilinus|Collis Hortorum',
+  none: 'IX 3 · Apollo|XI 2 · Pietas|Forum Romanum|VIII 5 · Vespasianus|VIII 10 · Divus Iulius|Nova Via',
+}).flatMap(([kind, names]) => names.split('|').map((name) => [name, kind])))
 export const shrines = marks.map(([name, u, v], i) => {
   const [x, z] = at(u, v)
   const mark = {
@@ -898,5 +951,12 @@ export const shrines = marks.map(([name, u, v], i) => {
   // its length and order, so every other mark keeps its id.
   const o = landmarks.find((o) => name.startsWith(o.mark + ' · '))
   if (o) Object.assign(mark, { x: o.x, z: o.z, landmark: o, job: o.job, plan: { x, z }, arrive: outside(o, ...o.arrive) })
+  const [id, spot, job] = HOUSED[name] || []
+  if (great[id]) Object.assign(mark, { ...without(great[id], ...spot), landmark: great[id], job, plan: { x, z }, arrive: without(great[id], ...spot) })
+  const [to, words] = (PLAN && !mark.landmark && SAME[name]) || [], q = to && PLAN.landmarks.find((q) => q.id === to)
+  if (q) {
+    const [X, Z, a] = q.ways[0]
+    Object.assign(mark, { x: q.x, z: q.z, landmark: { id: q.id, name: q.name, yaw: q.yaw }, job: words, plan: { x, z }, arrive: { x: Math.round(X + 2 * Math.sin(a)), z: Math.round(Z + 2 * Math.cos(a)) } })
+  } else if (PLAN && STANDS[name]) mark.stands = STANDS[name]
   return mark
 })

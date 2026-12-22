@@ -25,6 +25,7 @@ import {
 import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells, streetLines } from './world.js'
 import { grain } from './look.js'
 import { landmarkNear } from './landmarks.js'
+import { streaming, recorder } from './stream-plan.js'
 import { greatWay } from './great.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 // The heights go up as half floats, still in counts: whole numbers to 2,048 are exact, and every WebGL 2 phone can blend
@@ -174,7 +175,7 @@ export let groundLaying = null // the bigger map's ground, square by square (lay
 export function landscape(
   scene,
   cut,
-  { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount, share },
+  { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount, share, skip },
 ) {
   const rock = kitRock,
     cyl = kitCyl
@@ -235,6 +236,7 @@ export function landscape(
       paintGround(g)
       tall(g)
       const land = new T.Mesh(g, mat)
+      land.name = 'land'
       land.position.y = -0.078
       land.receiveShadow = true
       scene.add(land)
@@ -253,6 +255,7 @@ export function landscape(
   // Round 14: the roads are paved by paving.js (named sections in viae.js), not plain strips.
   const piece = () => {
     const m = batch(scene)
+    m.name = 'strips'
     m.castShadow = false
     tall(m.geometry)
   }
@@ -320,7 +323,7 @@ export function landscape(
       box(x + (q.dx * step) / 2, 11.5, z + (q.dz * step) / 2, step + 0.1, 2.1, 2.4, brick, 0, yaw)
       box(x + (q.dx * step) / 2, 12.6, z + (q.dz * step) / 2, step + 0.1, 0.34, 2.8, stone, 0, yaw)
     }
-    batch(scene)
+    batch(scene).name = 'aqueduct'
   }
   function wall(x, z, yaw, w, tower, gate = false, scale = 1) {
     const h = tower ? 10 : 6
@@ -347,6 +350,7 @@ export function landscape(
       for (let i = -1; i <= 1; i++) box(i * 2.55, h + 0.52, 0, 1.45, 1.04, 3.77, 0xc3b692)
     }
     const mesh = ashlar(batch(g))
+    mesh.name = 'wall'
     cut.push({ g, mesh, x, z, w: w * scale, d: (gate ? 7 : 8) * scale, h: 11 * scale, k: 'wall', shade: spot(scene, x, z, w * scale, 6 * scale) })
   }
   // 20 Dec: gates sit square on their road, scaled to clear it, and the wall runs into both piers (world.js).
@@ -417,27 +421,38 @@ export function landscape(
     // and in any tile it stands within 8 m of
     new Set([-7.99, 7.99].flatMap((i) => [-7.99, 7.99].map((j) => tileAt(y.x + i, y.z + j)))).forEach((t) => t.near.push(y))
   }
+  // Streaming (stream.js): the same loop, with the same random numbers, writes down what it would have drawn.
+  const plan = streaming ? recorder() : null
+  const K = plan ? plan.kit : { box, prism, rock: kitRock, cyl: kitCyl }
   // Small batches keep distant vineyards, orchards and paving off the GPU.
   for (let a = WEST; a < bounds[1] + 1; a += 120)
     for (let b = NORTH; b < bounds[3]; b += 120) {
       const trees = []
       share(a + 60, b + 60, 100)
       const { lots, ways, plots, near: here } = tileAt(a + 60, b + 60)
+      const { box, prism, rock, cyl } = K
       for (const o of lots)
         if (!PLAN && (o.shop || o.draw)) { // (the bigger city's houses bring their own slabs: these lay round them as flat plates)
           // In the lot's own frame (M2-W11: houses are turned to their street), the yard deeper at the door.
           const c = Math.cos(o.yaw || 0),
             s = Math.sin(o.yaw || 0)
+          let all = true // (every slab kept: from afar one big one will do)
+          const kept = []
           for (let i = -o.width / 2 - 4; i < o.width / 2 + 4; i += 4)
             for (let j = -o.depth / 2 - 4; j < o.depth / 2 + 6; j += 4) {
               const x = o.x + (i + 2) * c + (j + 2) * s,
                 z = o.z - (i + 2) * s + (j + 2) * c
-              if (near(water, x, z, 18)) continue
+              if (near(water, x, z, 18)) { all = false; continue }
+              kept.push([x, z])
               box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]), 0, o.yaw || 0)
             }
+          if (plan) all ? plan.lot(o) : kept.forEach(([x, z]) => plan.slab(x, z, o.yaw || 0))
         }
-      for (const q of ways) drawPath(q, { box })
-      for (const y of plots) drawYard(y, { box, cyl, rock, prism })
+      if (plan) ways.forEach(plan.way), plots.forEach(plan.yard)
+      else {
+        for (const q of ways) drawPath(q, { box })
+        for (const y of plots) drawYard(y, { box, cyl, rock, prism })
+      }
       for (let i = 0; i < 34; i++) {
         const x = Math.floor(a + rand() * 120),
           z = Math.floor(b + rand() * 120)
@@ -453,8 +468,8 @@ export function landscape(
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
         const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
-        const cyl = off ? () => {} : kitCyl,
-          rock = off ? () => {} : kitRock
+        const cyl = off ? () => {} : K.cyl,
+          rock = off ? () => {} : K.rock
         if (i < 15) {
           const start = vertexCount(),
             h = 3 + rand() * 4
@@ -471,7 +486,11 @@ export function landscape(
                 pick(leaf),
               )
           else rock(x, h, z, 1.3, 4.2, 1.3, leaf[3])
-          if (!off) trees.push([start, vertexCount(), x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4])
+          if (plan && !off) {
+            const crown = [x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4]
+            plan.tree(groves.length / 4, x, h, z, i % 3)
+            groves.push(...crown)
+          } else if (!off) trees.push([start, vertexCount(), x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4])
         } else {
           for (let j = 0; j < 4; j++)
             (off ? () => {} : rock)(x + rand() * 2, 0.16, z + rand() * 1.6, 0.4, 0.22 + rand() * 0.42, 0.55, pick(leaf))
@@ -490,7 +509,12 @@ export function landscape(
               if (k(n) > 0.12) prism(x + (k(n + 9) - 0.5) * 0.9, 0.02, z + t - 1.7 + n * 0.8, 0.5 + k(n + 3) * 0.4, 0.55 + k(n + 5) * 0.55, 0.42, [0xc8a045, 0xd7b257, 0xb5933f, 0xa9a24b][Math.floor(k(n + 7) * 4)], k(n + 11) * 3)
           }
         }
+      if (plan) {
+        skip()
+        continue
+      }
       const m = batch(scene)
+      m.name = 'tile'
       m.castShadow = false
       if (trees.length) {
         packGeometry(m.geometry, 0)
@@ -510,5 +534,6 @@ export function landscape(
   table.needsUpdate = true
   // The tiles read their trees once their triangles are final (art.js, after drapeScene).
   watch.plant = () => planted.forEach((m) => treeBytes(m.geometry))
+  if (plan) watch.stream = { plan: plan.done(), canopy: canopyMaterial }
   return watch
 }
