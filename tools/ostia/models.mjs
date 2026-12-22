@@ -290,7 +290,7 @@ function horreaSmall(b) { store(b, 40, 22, 6, { bays: 7, gables: 1 }) }
 function magazzini(b) { // the block behind the pillared walk
   const w = 41.4, d = 19.2, H = 7.2
   walls(b, 0, 0, w, d, 0, H, P.plaster, { f: [...range(7).map((i) => shop(-w / 2 + (w * (i + 0.5)) / 7, 3.6, 0.12, 2.9, i))], b: range(5).map((i) => slit(-16 + i * 8, 4.8, 0.7, 1.1)), l: range(3).map((i) => slit(-6 + i * 6, 4.8, 0.7, 1.1)), r: range(3).map((i) => slit(-6 + i * 6, 4.8, 0.7, 1.1)) }, { socle: P.wine })
-  if (b.fine) for (const x of [-10, 0, 10]) leaf(b, x, 0, -d / 2 - 0.02, 2.4, 3, pi)
+  if (b.fine) for (const x of [-10, 0, 10]) leaf(b, x, 0, -d / 2 - 0.1, 2.4, 3, pi)
   band(b, 0, 0, w + 0.04, d + 0.04, H - 0.66, 0.5, P.teal, C.gold, 'fblr', 1)
   pitched(b, 0, 0, w, d, H, { along: 'x', rise: 0.3, pitch: 0.95, row: 1.5 })
   for (const i of [0, 2, 4, 6]) lamp(b, -w / 2 + (w * (i + 0.5)) / 7, 2.5, d / 2 - 0.7, 4, 0, 0)
