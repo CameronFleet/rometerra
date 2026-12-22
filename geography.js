@@ -1,4 +1,5 @@
 import { regionAt as outsideAt } from './regions.js'
+import { free } from './memory.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
 export const bounds = [-1386, 1374, -1134, 1060]
 export const at = (u, v) => [Math.round((u - 924) * 1.5), Math.round((v - 756) * 1.5)]
@@ -836,20 +837,22 @@ export const regions = [
 ].map(([num, name, u, v, outline]) => ({ num, name, point: at(u, v), outline: project(outline) }))
 let lastFirst // regions, last first, with their boxes
 export function regionAt(x, z) {
-  return (lastFirst ??= regions
+  // (Asked for every corner of the land: no function or list made for each.)
+  lastFirst ??= regions
     .map((r) => ({ r, x0: Math.min(...r.outline.map((p) => p[0])), x1: Math.max(...r.outline.map((p) => p[0])), z0: Math.min(...r.outline.map((p) => p[1])), z1: Math.max(...r.outline.map((p) => p[1])) }))
-    .reverse())
-    .find((q) => {
-      if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) return false
-      const p = q.r.outline
-      let inside = false
-      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-        const [a, b] = p[i],
-          [c, d] = p[j]
-        if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) inside = !inside
-      }
-      return inside
-    })?.r
+    .reverse()
+  for (let n = 0; n < lastFirst.length; n++) {
+    const q = lastFirst[n]
+    if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue
+    const p = q.r.outline
+    let inside = false
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const a = p[i],
+        c = p[j]
+      if (a[1] > z !== c[1] > z && x < ((c[0] - a[0]) * (z - a[1])) / (c[1] - a[1]) + a[0]) inside = !inside
+    }
+    if (inside) return q.r
+  }
 }
 export function district(x, z) {
   const outside = outsideAt(x, z) // M3: a region names its own ground
@@ -946,6 +949,7 @@ export function terraces(objects) {
     for (let k = 0; k < affected.length; k++) surface[affected[k]] = next[k]
   }
   for (const i of affected) contour[i] = Math.round(surface[i])
+  free(weight, locked, surface, next)
 }
 // Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
 let levels = null

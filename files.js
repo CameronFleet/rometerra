@@ -65,5 +65,6 @@ export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js']) publicFiles.add(k)
+publicFiles.add('memory.js') // the same: lets big arrays go at once
 publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then

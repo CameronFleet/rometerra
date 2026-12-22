@@ -5,6 +5,7 @@
 // edge from its two ends, so neighbours always agree and no crack opens. Flat ground gets no extra triangles.
 import * as T from 'three'
 import { indexOf } from './dense.js'
+import { free, resized } from './memory.js'
 export const TOL = 0.03
 const SHORT = 1.5 // metres: the height map's own step
 // Does this straight edge leave the ground? (Checked at its quarters.)
@@ -195,10 +196,10 @@ function drapeShared(mesh, ground, top, tol, level) {
     for (let j = 0; j < 3; j++) list[to + j] = out[t * 3 + j]
   }
   g.setIndex(indexOf(list, fresh))
+  free(list, index) // (the bench made these arrays for this mesh alone)
   names.forEach((name, a) => {
     const old = g.attributes[name],
-      next = new src[a].constructor(fresh * w[a])
-    next.set(src[a])
+      next = resized(src[a], fresh * w[a])
     next.set(extra[a], count * w[a])
     g.setAttribute(
       name,

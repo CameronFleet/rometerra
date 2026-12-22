@@ -480,11 +480,14 @@ export function streetIndex(sections, cell = 32) {
     return seen
   }
   // The nearest point on any street centre line within r: { d, x, z, q } or null.
-  function nearestPoint(x, z, r = 120) {
-    // (Asked a hundred thousand times as the city loads: no lists made, and a strip met twice changes nothing.)
-    let best = null,
-      least = Infinity,
-      at = 0
+  let best = null,
+    least = Infinity,
+    at = 0
+  function look(x, z, r) {
+    // (Asked half a million times as the city loads: nothing made, and a strip met twice changes nothing.)
+    best = null
+    least = Infinity
+    at = 0
     const i1 = Math.floor((x + r) / cell),
       j1 = Math.floor((z + r) / cell)
     for (let i = Math.floor((x - r) / cell); i <= i1; i++)
@@ -501,6 +504,14 @@ export function streetIndex(sections, cell = 32) {
           if (d < least) (least = d), (best = q), (at = t)
         }
       }
+  }
+  // How far off that is, or `none`: for those who ask no more.
+  function nearestDistance(x, z, r, none) {
+    look(x, z, r)
+    return best ? least : none
+  }
+  function nearestPoint(x, z, r = 120) {
+    look(x, z, r)
     return best && { d: least, x: best.x + best.dx * at, z: best.z + best.dz * at, q: best, t: at }
   }
   // Does a lot keep `gap` metres clear of every paved strip (footways included)?
@@ -514,7 +525,7 @@ export function streetIndex(sections, cell = 32) {
     }
     return true
   }
-  return { segs, around, nearestPoint, clear }
+  return { segs, around, nearestPoint, nearestDistance, clear }
 }
 // The yaw that turns a lot's door (+v) towards a street: square to the street's line (so the frontage
 // runs along it), on the side the lot stands, plus a small deterministic wobble so a row of houses is not

@@ -1,4 +1,5 @@
 import { monuments, shrines } from './monuments.js'
+import { free } from './memory.js'
 import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
 import { at, terraces, bridgehead } from './geography.js'
@@ -782,8 +783,7 @@ const plazas = [{ x: 0, z: 0, w: 40, d: 34 }, ...zones.map((z) => ({ x: z.x, z: 
 export const facing = (x, z) => frontYaw(streetLines, x, z, plazas)
 // Is (x, z) within r metres of a paved strip (footways included)?
 export function nearStreet(x, z, r = 0) {
-  const p = streetLines.nearestPoint(x, z, r + 12)
-  return !!p && p.d < r
+  return streetLines.nearestDistance(x, z, r + 12, Infinity) < r
 }
 for (const [x, z] of gates) footprints.push([x, z, 28, 28])
 for (const { x, z, dx, dz, length } of decks) {
@@ -1208,6 +1208,7 @@ export function seal() {
       }
     }
   touched.length = 0
+  free(met)
   return out
 }
 export function nearest(p) {
@@ -1306,6 +1307,7 @@ function linkStreets() {
     from[v + 1] = from[v] + degree[v]
     for (let i = last[v], at = from[v + 1]; i; i = before[i]) next[--at] = to[i]
   }
+  free(last, degree, to, before)
   return { from, next }
 }
 // The neighbours of piece v: next[from[v]] up to next[from[v + 1] - 1].

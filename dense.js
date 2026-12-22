@@ -5,6 +5,7 @@
 //   Where the sun's shadow box never reaches, a corner's normal is never used (the light takes each face's own slope
 // from the screen), so there the faces share corners too: 8 for a box, 20 for a rock. `share(true)` says so.
 import * as T from 'three'
+import { free, resized } from './memory.js'
 
 let pos = new Float32Array(3 << 16),
   colour = new Uint8Array(4 << 16),
@@ -17,6 +18,7 @@ let pos = new Float32Array(3 << 16),
 export const share = (on) => (shared = on)
 // The city is built: the bench had grown to its largest mesh (15 MB), and is not needed again.
 export function clear() {
+  free(pos, colour, index)
   pos = new Float32Array(0)
   colour = new Uint8Array(0)
   index = new Uint32Array(0)
@@ -25,9 +27,7 @@ export const corners = () => count
 export const positions = () => pos
 const grow = (a, n) => {
   if (n <= a.length) return a
-  const b = new a.constructor(Math.max(n, a.length * 2, 1 << 16))
-  b.set(a)
-  return b
+  return resized(a, Math.max(n, a.length * 2, 1 << 16))
 }
 function room(c, i) {
   if (!shared) sunlit = true
@@ -191,6 +191,8 @@ class Shared extends T.BufferGeometry {
     return this
   }
 }
+// Made here, so its arrays are nobody else's (thrift.js lets those of a twin go at once).
+export const benchMade = (g) => g instanceof Shared
 // The mesh's geometry, and an empty bench for the next one.
 export function finish() {
   const g = new Shared(),
