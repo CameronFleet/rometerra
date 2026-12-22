@@ -1,13 +1,13 @@
 // Every shop of the bigger city whose house is one of its own models: its open front is touched from the street, and it
 // must lead to that shop's own counter (or room), with the button to buy where something is sold. WebKit at iPhone size.
-//   node tests/shop-doors.js <outdir>      PART=1/3 a third of them; KIND=insula/row one model; EVERY=10 one in ten
+//   node tests/shop-doors.js <outdir>      PART=1/3 a third of them; KIND=insula/row,bakery/row only these models; GOODS=1 only where something is sold; EVERY=10 one in ten
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 process.env.ROME_MAP = '2'
-const out = resolve(process.argv[2]), { KIND, EVERY = 1 } = process.env, [part, parts] = (process.env.PART || '1/1').split('/').map(Number)
+const out = resolve(process.argv[2]), { KIND, GOODS, EVERY = 1 } = process.env, [part, parts] = (process.env.PART || '1/1').split('/').map(Number)
 const { fresh, saveKey } = await import('../game.js')
 const { walkable, shopAt } = await import('../world.js')
 const { homes, models } = await import('../houses.js')
@@ -17,7 +17,7 @@ if (!server.listening) await once(server, 'listening')
 await mkdir(out, { recursive: true })
 const browser = await webkit.launch(), errors = []
 // Neighbours one after another, so that little has to be fetched between two.
-const all = homes.filter((h) => h.shop && models[h.k].own && (!KIND || h.k === KIND)).sort((a, b) => Math.floor(a.x / 150) - Math.floor(b.x / 150) || a.z - b.z).filter((h, i) => i % EVERY === 0)
+const all = homes.filter((h) => h.shop && models[h.k].own && (!KIND || KIND.split(',').includes(h.k)) && (!GOODS || h.shop.item)).sort((a, b) => Math.floor(a.x / 150) - Math.floor(b.x / 150) || a.z - b.z).filter((h, i) => i % EVERY === 0)
 const mine = all.slice(Math.floor(((part - 1) * all.length) / parts), Math.floor((part * all.length) / parts))
 let good = 0, bad = 0, unseen = 0
 try {
@@ -39,12 +39,15 @@ try {
   for (const h of mine) {
     const sin = Math.sin(h.yaw), cos = Math.cos(h.yaw), bay = h.shop.bay || 0, spot = (u, v) => ({ x: h.x + cos * u + sin * v, z: h.z - sin * u + cos * v })
     const round = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) })
-    let at = null
-    for (const v of [6, 5, 7, 4, 8, 3]) for (const u of [bay, bay + 2, bay - 2]) { const q = round(spot(u, h.d / 2 + v)); if (!at && walkable(q.x, q.z)) at = q }
+    const spots = []
+    for (const v of [6, 5, 7, 4, 8, 3]) for (const u of [bay, bay + 2, bay - 2]) { const q = round(spot(u, h.d / 2 + v)); if (walkable(q.x, q.z)) spots.push(q) }
+    let at = spots[0]
     if (!at) { unseen++; console.log('none ', h.k, h.shop.name, round(h), 'no open ground before it'); continue }
     const aim = spot(bay, h.front - 0.3)
     let r
-    for (const wait of [900, 3000]) {
+    // (From elsewhere too, if the house over the way hides it there: then he taps what he sees, and that is no fault.)
+    for (const [n, wait] of [[0, 900], [0, 3000], [spots.length >> 1, 2500], [spots.length - 1, 2500]]) {
+      at = spots[n]
       await go(at, h.yaw)
       await page.waitForTimeout(wait)
       const [x, y, over] = await page.evaluate(([q]) => { const [x, y] = window.__t.view.screen(q, 1.4), e = document.elementFromPoint(x, y); return [x, y, e ? e.tagName + (e.id ? '#' + e.id : '') : 'outside'] }, [aim])

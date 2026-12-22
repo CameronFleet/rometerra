@@ -5,6 +5,7 @@ process.env.ROME_MAP = '2'
 const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots, strolls } = await import('../great.js')
 const { shrines, monuments } = await import('../monuments.js')
 const { walkable, route, nearest, sites, venues, objects } = await import('../world.js')
+const { things, clear } = await import('../marks.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
 const { slopeAt } = await import('../stairs.js')
@@ -176,6 +177,15 @@ test('no landmark stands there twice: a mark with a real building has no statue 
   const plain = monuments.filter((o) => !every.some((g) => g.id === o.id || g.takes?.includes(o.id)))
   for (const o of plain) assert.equal(greatAt(o.x, o.z), null, o.id)
   for (const o of every) assert.ok(objects.filter((q) => q.kind === o.id).length <= 1, o.id)
+  // Nor a statue beside a building of the same name, and the rest are a shrine, a fountain or a stone, out of everybody's way.
+  const lone = kept.filter((m) => !m.stands && !/Arcus|Porta |Septizodium|Colossus|Obeliscus|Columna|Sepulcrum Cestii|Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum|Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(m.name))
+  assert.deepEqual(lone.map((m) => m.name), [], 'no mark is the plain statue')
+  assert.ok(things.size > 35, things.size + ' things')
+  for (const [id, t] of things) {
+    assert.ok(clear(t.kind, t.x, t.z, [...things.values()].filter((q) => q !== t)), t.name)
+    assert.equal(greatAt(t.x, t.z), null, t.name)
+    assert.ok(shrines.some((m) => m.id === id && !m.landmark), t.name)
+  }
   // Each such mark can still be walked to, and keeps its number.
   shrines.forEach((m, i) => assert.equal(m.id, 'mark' + i))
   for (const m of shrines.filter((m) => m.landmark)) assert.ok(route({ x: 0, z: 3 }, nearest(m.arrive))?.length && Math.hypot(nearest(m.arrive).x - m.arrive.x, nearest(m.arrive).z - m.arrive.z) < 2, m.name)

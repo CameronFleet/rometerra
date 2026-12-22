@@ -22,7 +22,8 @@ bad=$(grep -rlE '/Users/|BEGIN [A-Z ]*PRIVATE KEY' "$T/f" | head -1); [ -z "$bad
 [ -e "$F" ] || mv "$T/f" "$F"
 # The save made by the build he has now (the publishing job notes which), or by the last one that was ready.
 WAS=$(basename "$(cat "$HOME/tiro/logs/rome-trial/last" 2>/dev/null)"); [ -s "$PHONE/saves/$WAS.json" ] || WAS=$(cat "$PHONE/saves/last" 2>/dev/null)
-OLD=$PHONE/saves/$WAS.json
+OLD=$PHONE/saves/$WAS.json; FIRST=$PHONE/saves/t716a2610f1d.json # the first he had, in case he hasn't opened it since
+[ "$OLD" = "$FIRST" ] || OLD=$OLD,$FIRST
 DIR=$F OLD=$OLD KEEP=$PHONE/saves/$B.json SHOT=$PHONE/saves/$B.jpg "$S/heavy.sh" timeout 295 node tests/stream/gate.js > "$PHONE/saves/$B.log" 2>&1; r=$?
 grep -E '^(ok|FAIL|GATE)|Error' "$PHONE/saves/$B.log" | cut -c1-200
 [ $r = 0 ] && grep -q '^GATE PASSED' "$PHONE/saves/$B.log" || no "$F failed the gate: $PHONE/saves/$B.log"

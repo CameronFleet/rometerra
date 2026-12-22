@@ -5,7 +5,9 @@
 // A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
 import { PLAN, onSquare } from './city-plan.js'
 import { elevation } from './geography.js'
-import { streetLines, freeLot } from './world.js'
+import { streetLines, freeLot, shops, walkable } from './world.js'
+import { toLocal } from './streetplan.js'
+import { noise } from './ground.js'
 import { plan } from './hills-far.js'
 import { padAt } from './junctions.js'
 import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
@@ -196,6 +198,10 @@ export const hides = (x, z, top, wide) => looks.some((q) => {
 })
 const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|orchard|beans|rock|boulders)/
 const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
+const WEEDS = 42 // metres from a stair's end
+// Where tufts stand together (0 to 1), the same patches the ground is greener in (ground.js).
+const clump = (x, z) => noise(x, z, 9) * 0.7 + noise(x + 300, z, 4) * 0.3
+const atDoor = (q, x, z) => { const [u, v] = toLocal(q, x, z); return Math.abs(u) < q.w / 2 + 0.5 && v > 0 && v < q.d / 2 + 3 }
 export function plantThings() {
   const lots = new Map()
   for (const { kind, poly, holes = [] } of PLAN?.planting || []) {
@@ -223,6 +229,21 @@ export function plantThings() {
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
   }
+  // Open ground round both ends of a stair: low tufts in patches, off the ways and clear of doors, so that it is not bare sand.
+  const been = new Set(), planned = (x, z) => (PLAN?.planting || []).some(({ poly }) => Math.abs(poly[0][0] - x) < 90 && within(poly, x, z))
+  for (const o of stairs) for (const end of [pointOn(o, 0), pointOn(o, o.len)])
+    for (let a = -WEEDS; a <= WEEDS; a += 2) for (let b = -WEEDS; b <= WEEDS; b += 2) {
+      if (Math.hypot(a, b) > WEEDS) continue
+      const i = Math.round((end.x + a) / 2) * 2, j = Math.round((end.z + b) / 2) * 2, id0 = i + ',' + j
+      if (been.has(id0)) continue
+      been.add(id0)
+      const x = i + (roll(i, j, 11) - 0.5) * 1.5, z = j + (roll(i, j, 12) - 0.5) * 1.5, d = streetLines.nearestPoint(x, z, 18)?.d ?? 18
+      if (d < 1.6 || roll(i, j, 13) > 1.5 * clump(x, z) - 0.32 || padAt(x, z, 4) || onSquare(x, z, 1.5) || !freeLot(x, z, 1.2, 1.2, 1.2) || onStair(x, z, 1.5) || !walkable(Math.round(x), Math.round(z)) || planned(x, z)) continue
+      if (PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || PLAN.loose.some(([, , a, b]) => Math.hypot(x - a, z - b) < 2.6) || shops.some((q) => Math.abs(q.x - x) < 14 && Math.abs(q.z - z) < 14 && atDoor(q, x, z))) continue
+      const size = 0.55 + roll(i, j, 14) * 0.4, id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
+      if (!lots.has(id)) lots.set(id, [])
+      lots.get(id).push({ k: roll(i, j, 15) < 0.78 ? 'grass' : 'flowers', x, y: elevation(x, z) - 0.08, z, yaw: roll(i, j, 16) * 6.283, sx: size, sy: size, sz: size })
+    }
   // Single things where the plan puts them: a tree in a court or by a wall, a fountain at the foot of a stair.
   for (const [kit, k, x, z, yaw, sx, sy] of PLAN?.loose || []) {
     if (!plan[k] || !/horti|scalae/.test(kit)) continue

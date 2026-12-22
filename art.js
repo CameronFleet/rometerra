@@ -21,6 +21,7 @@ import { packGeometry } from './pack.js'
 import { drapeScene } from './drape.js'
 import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
+import { things, STREET_FOUNTAIN } from './marks.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
 import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
@@ -2527,16 +2528,27 @@ function oldWall(scene, cut, gate) {
     cut.push({ g, mesh, x, z, w: 2.6, d: 2.2, yaw, h, k: 'wall', shade: spot(scene, x, z, 3.2, 3, yaw) })
   }
 }
+// A boundary stone: a rough foot, a dressed slab with a round head, two lines cut in its face.
+function boundary() {
+  const pale = 0xcfc3a4
+  rock(0, 0.1, 0, 0.55, 0.2, 0.42, 0xa89a78)
+  box(0, 0.75, 0, 0.62, 1.4, 0.3, pale)
+  cyl(0, 1.45, 0, 0.31, 0.3, pale, 12, 1, 0, 0, pi / 2)
+  for (const y of [0.95, 1.15]) box(0, y, 0.152, 0.4, 0.05, 0.02, 0x8f8468)
+}
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
     // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
-    if (PLAN && !mark.landmark && !/Arcus|Porta |Septizodium/.test(mark.name)) {
+    if (PLAN && !mark.landmark && !mark.stands && !/Arcus|Porta |Septizodium/.test(mark.name)) {
       const fits = (x, z) => !nearStreet(x, z, 1.8) && even(x, z, 6, 6, 0.3) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
       for (let k = 0; k < 700 && !fits(mark.x, mark.z); k++) {
         const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
         if (fits(x + r * Math.cos(k * 2.4), z + r * Math.sin(k * 2.4))) Object.assign(mark, { x: Math.round(x + r * Math.cos(k * 2.4)), z: Math.round(z + r * Math.sin(k * 2.4)) })
       }
     }
+    const thing = things.get(mark.id)
+    if (thing) Object.assign(mark, { x: thing.x, z: thing.z })
+    if (mark.stands && !thing && ++statues) continue // (nothing here: the place has enough, or no room)
     const { x, z, name, id } = mark
     if (mark.landmark && ++statues) continue // (its statue's turn still counts, so the others keep their poses) its building stands there (landmark-view.js)
     const g = new T.Group()
@@ -2553,7 +2565,13 @@ function votives(scene, picks, cut) {
     }
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
-    if (porta) {
+    if (thing) {
+      statues++ // (as above)
+      g.rotation.y = thing.yaw
+      if (thing.kind === 'shrine') drawShrine({ ...kit, ...kit.colours }, 'lares')
+      else if (thing.kind === 'fountain') fountain(), g.scale.setScalar(STREET_FOUNTAIN)
+      else boundary()
+    } else if (porta) {
       // A plain gate of the old city: two tufa piers, one round arch, a walk above (not a gilded triumphal arch).
       const tufa = 0xb8aa86, cap = 0xcfc3a4
       for (const side of [-1, 1]) {
@@ -2626,7 +2644,7 @@ function votives(scene, picks, cut) {
     m.geometry.computeBoundingBox()
     const { max } = m.geometry.boundingBox
     // An arch stands where archSite put it, not at the plan's dot, and throws a small shadow under each pier.
-    const s = road ? road.scale : 1,
+    const s = road ? road.scale : g.scale.x,
       at = g.position
     if (road) for (const side of [-1, 1]) spot(scene, at.x + Math.cos(road.yaw) * side * 3.3 * s, at.z - Math.sin(road.yaw) * side * 3.3 * s, 3.4 * s, 4 * s, road.yaw)
     cut.push({
@@ -2637,7 +2655,7 @@ function votives(scene, picks, cut) {
       z: at.z,
       w: max.x * 2 * s,
       d: max.z * 2 * s,
-      ...(road && { yaw: road.yaw }),
+      ...((road || thing) && { yaw: (road || thing).yaw }),
       h: max.y * s,
       shade: spot(scene, x, z, road ? WIDEST * 2 : 4, 3),
     })
