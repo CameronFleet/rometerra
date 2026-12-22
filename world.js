@@ -582,6 +582,9 @@ for (const lot of [
 const handPlaced = objects.filter((o) => o.kind === 'house')
 for (const o of handPlaced) objects.splice(objects.indexOf(o), 1)
 const footprints = []
+const LOT = 60,
+  lotIndex = new Map()
+let indexed = 0 // how many of them are in the index (indexLots)
 solids.length = 0
 function block(x, z, w, d) {
   solids.push([x, z, w, d])
@@ -690,12 +693,32 @@ export function freeLot(x, z, w, d, gap = 2, yaw = 0) {
   const ex = spanX(w, d, yaw),
     ez = spanZ(w, d, yaw)
   let mine = null
-  return footprints.every(([a, b, c, f, turn = 0]) => {
-    if (Math.abs(a - x) > ex + spanX(c, f, turn) + gap || Math.abs(b - z) > ez + spanZ(c, f, turn) + gap) return true
-    if (!yaw && !turn) return false
-    mine ??= corners({ x, z, w, d, yaw }, gap / 2)
-    return !overlap(mine, corners({ x: a, z: b, w: c, d: f, yaw: turn }, gap / 2))
-  })
+  const i1 = Math.floor((x + ex + gap) / LOT),
+    j1 = Math.floor((z + ez + gap) / LOT)
+  indexLots()
+  for (let i = Math.floor((x - ex - gap) / LOT); i <= i1; i++)
+    for (let j = Math.floor((z - ez - gap) / LOT); j <= j1; j++)
+      for (const q of lotIndex.get(i * 4096 + j) || none) {
+        if (Math.abs(q[0] - x) > ex + q[5] + gap || Math.abs(q[1] - z) > ez + q[6] + gap) continue
+        if (!yaw && !q[4]) return false
+        mine ??= corners({ x, z, w, d, yaw }, gap / 2)
+        if (overlap(mine, corners({ x: q[0], z: q[1], w: q[2], d: q[3], yaw: q[4] }, gap / 2))) return false
+      }
+  return true
+}
+// The footprints by 60 m square (they are only ever added to), so a check looks at the few nearby, not all of them.
+const none = []
+function indexLots() {
+  for (; indexed < footprints.length; indexed++) {
+    const [a, b, c, f, turn = 0] = footprints[indexed],
+      q = [a, b, c, f, turn, spanX(c, f, turn), spanZ(c, f, turn)]
+    for (let i = Math.floor((a - q[5]) / LOT); i <= Math.floor((a + q[5]) / LOT); i++)
+      for (let j = Math.floor((b - q[6]) / LOT); j <= Math.floor((b + q[6]) / LOT); j++) {
+        const k = i * 4096 + j
+        if (lotIndex.has(k)) lotIndex.get(k).push(q)
+        else lotIndex.set(k, [q])
+      }
+  }
 }
 // M2-W11 (streets): the paved streets, rerouted round every landmark, monument and district lot (never
 // through one), then each house is turned to face its street. See streetplan.js.
@@ -1106,6 +1129,38 @@ export function blockProp(x, z, w, d, yaw = 0) {
       cells[key(i, j)] = 0
       out.push([i, j])
     }
+  for (const c of out) touched.push(c)
+  return out
+}
+// Props set down after the city was joined up can close off a nook. seal() blocks such nooks too, as the city does
+// with its own (`connected` below), so nobody is ever put down in one (a parked save, a dropped thing).
+const touched = []
+const NOOK = 400 // cells; anything bigger is a real place
+export function seal() {
+  const out = [],
+    joined = new Set()
+  for (const [x, z] of touched)
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!walkable(x + a, z + b) || joined.has(key(x + a, z + b))) continue
+      const seen = new Set([key(x + a, z + b)]),
+        list = [[x + a, z + b]]
+      let free = false
+      for (let n = 0; n < list.length && !free; n++)
+        for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const i = list[n][0] + c,
+            j = list[n][1] + d
+          if (!walkable(i, j)) continue
+          const k = key(i, j)
+          if (joined.has(k) || list.length >= NOOK) {
+            free = true
+            break
+          }
+          if (!seen.has(k)) seen.add(k), list.push([i, j])
+        }
+      if (free) for (const k of seen) joined.add(k)
+      else for (const [i, j] of list) (cells[key(i, j)] = 0), out.push([i, j])
+    }
+  touched.length = 0
   return out
 }
 export function nearest(p) {

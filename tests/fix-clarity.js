@@ -196,7 +196,8 @@ const sections = {
       await h.page.waitForSelector('#fieldEat:not([hidden])')
       await wait(500)
       let hits = await h.hits('#fasti', controls)
-      check(!hits.length, size + ': in a fight the date covers ' + hits.join(', '))
+      // On a phone the date steps aside for the fight (fight-marks.js), so nothing is covered.
+      check(!hits.length || hits[0] === '(not shown)', size + ': in a fight the date covers ' + hits.join(', '))
       hits = await h.hits('#fieldEat', ['#cog', '#mapZoom', '#trail', 'nav', '#fasti'])
       check(!hits.length, size + ': Eat overlaps ' + hits.join(', '))
       await h.shot('2-fight')

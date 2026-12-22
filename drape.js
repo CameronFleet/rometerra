@@ -72,9 +72,12 @@ export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
     const uy = p[i + 4] - p[i + 1], vy = p[i + 7] - p[i + 1]
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
     if (Math.abs(ny) < 0.8 * Math.hypot(nx, ny, nz)) continue
+    // Its corners on the map; copied out in full only when it has to be split.
+    const ax = e[0] * p[i] + e[4] * p[i + 1] + e[8] * p[i + 2] + e[12], az = e[2] * p[i] + e[6] * p[i + 1] + e[10] * p[i + 2] + e[14]
+    const bx = e[0] * p[i + 3] + e[4] * p[i + 4] + e[8] * p[i + 5] + e[12], bz = e[2] * p[i + 3] + e[6] * p[i + 4] + e[10] * p[i + 5] + e[14]
+    const cx = e[0] * p[i + 6] + e[4] * p[i + 7] + e[8] * p[i + 8] + e[12], cz = e[2] * p[i + 6] + e[6] * p[i + 7] + e[10] * p[i + 8] + e[14]
+    if (!strays(ax, az, bx, bz, ground, tol) && !strays(bx, bz, cx, cz, ground, tol) && !strays(cx, cz, ax, az, ground, tol)) continue
     const tri = [0, 1, 2].map((k) => names.map((_, a) => Array.from(src[a].subarray((i / 3 + k) * w[a], (i / 3 + k + 1) * w[a]))))
-    const [A, B, C] = tri.map(world)
-    if (!strays(...A, ...B, ground, tol) && !strays(...B, ...C, ground, tol) && !strays(...C, ...A, ground, tol)) continue
     work = []
     split(...tri, 0)
     gone.push(i / 3)

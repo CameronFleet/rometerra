@@ -132,6 +132,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     line = '', // and its one line of why
     over = false, // it has been made: the usual note comes back
     pressing = false,
+    lead = 0,
     nudged = -1e9, // when a touch missed it (the ring jumps)
     ghostT0 = 0,
     canvas = null,
@@ -153,6 +154,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     first = firstHint(st)
     if (!first) return
     line = why(st) || ''
+    lead = Math.floor(Math.random() * 12) // which open choice the hand visits first
     if (!touch) line = line.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click')
     over = pressing = false
     ghostT0 = clock()
@@ -248,7 +250,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
       if (first) {
         const all = first.any?.map((id) => view(s, w, h, { ...first, id })).filter(Boolean)
         // The hand visits each open choice in turn, favouring none.
-        const v = all ? all[Math.floor((now - ghostT0) / 2400) % all.length] : view(s, w, h, hint)
+        const v = all ? all[Math.floor((now - ghostT0) / 2400 + lead) % all.length] : view(s, w, h, hint)
         state.hint = false
         state.ghost = !!v && !pressing
         publish(v)
@@ -269,7 +271,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
       publish(v)
       if (!(v && on)) return
       ctx.save()
-      pulse(ctx, v, t, opts.still)
+      for (const q of hint.any?.map((id) => view(s, w, h, { ...hint, id })).filter(Boolean) || [v]) pulse(ctx, q, t, opts.still)
       ctx.restore()
     },
     // The note under the game: the first move's why, then the controls, then what the game says.
