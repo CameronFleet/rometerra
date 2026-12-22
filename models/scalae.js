@@ -1,6 +1,6 @@
 // Stairs, landings, cart ramps, terrace walls and cliffs: what the hills are built from. Low side +z, high side -z (gallery/plan/scalae.js says how they join). Sources and guesses: sources/scalae.md
 import { P, C, dim, pi, lamp } from '../kit/parts.js'
-import { size as S, flights, landings, ramps, straight, tall, LONG, HIGH, cliffTop, hill } from '../gallery/plan/scalae.js'
+import { size as S, flights, landings, ramps, straight, tall, LONG, HIGH, cliffTop, hill, feet } from '../gallery/plan/scalae.js'
 const both = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i)
 const TUFA = P.tufa, TUFA2 = 0xa3875f, TUFA3 = 0xc4a67c, BED = 0x6e573c, COPE = 0xd8c096, SLAB = 0xdcc497, TREAD = 0xd8c096, EARTH = 0xc79c6c, MOSS = 0x7d8a45, MORTAR = 0xd6bb90, GREY = [0x6a6765, 0x5c5a5a, 0x757069, 0x625c58]
 const STONES = [TUFA, TUFA3, TUFA2, 0xad8e64]
@@ -57,7 +57,7 @@ function rubble(b, map, u0, u1, v0, v1, { seed = 0, cell = 0.5 } = {}) {
 function pave(b, x0, x1, z0, z1, nx, nz, y, tones, { vary = 0.06, skew = 0.22, gap = 0.03, rut, bed = 0xa98d66, seed = 0 } = {}) {
   const Y = (z) => y(z) + S.lift
   if (!b.level) return flat(b, [[x0, Y(z1), z1], [x1, Y(z1), z1], [x1, Y(z0), z0], [x0, Y(z0), z0]], UP, tones[0])
-  flat(b, [[x0, Y(z1) - 0.03, z1], [x1, Y(z1) - 0.03, z1], [x1, Y(z0) - 0.03, z0], [x0, Y(z0) - 0.03, z0]], UP, bed)
+  flat(b, [[x0, Y(z1) - 0.015, z1], [x1, Y(z1) - 0.015, z1], [x1, Y(z0) - 0.015, z0], [x0, Y(z0) - 0.015, z0]], UP, bed)
   if (!b.fine) { nx = Math.max(1, Math.round(nx / 2)); nz = Math.max(1, Math.round(nz / 2)) }
   if (tones !== GREY) { // flagstones in rows, each row with its own joints
     for (const j of range(nz)) { const za = z0 + ((z1 - z0) * j) / nz, zb = z0 + ((z1 - z0) * (j + 1)) / nz, cut = (i) => (i % nx ? x0 + ((x1 - x0) * (i + (j % 2 ? 0.28 : -0.28) + (fleck(i + seed, j) - 0.5) * 0.3)) / nx : i ? x1 : x0)
@@ -114,6 +114,33 @@ const flight = ({ w, n, h, d }) => (b) => {
     }
   }
 }
+// The way in: four steps that widen towards the ground, so that people come from three sides.
+const footing = ({ w }) => (b) => {
+  const T = S.tread, D = 0.8, H = w / 2 + S.side, L = S.lift, n = S.steps
+  if (!b.level) { // the same smooth outline as slope()
+    const o = H + 1.6; flat(b, [[-o, L, D], [o, L, D], [H, S.step + L, -D], [-H, S.step + L, -D]], UP, dim(TREAD, 0.92))
+    for (const s of both) { flat(b, [[s * o, L, D], [s * o, L, -D], [s * H, S.step + L, -D]], [s, 1, 0], dim(TREAD, 0.86)); flat(b, [[s * o, L - 0.5, -D], [s * H, L - 0.5, -D], [s * H, S.step + L, -D], [s * o, L, -D]], [0, 0, -1], TUFA2) }
+    return
+  }
+  const k = b.fine ? 1 : 2, edge = (i) => T * (i - 0.5) // step i begins this far in from the foot's outline
+  for (let i = k; i <= n; i += k) {
+    const e = edge(i), x = H + 1.6 - e, z = D - e, y = S.riser * i + L, y0 = i === k ? -0.5 : S.riser * (i - k) + L, last = i === n, xi = last ? 0 : H + 1.6 - edge(i + k), zi = last ? -D : D - edge(i + k)
+    const m = b.fine ? 3 + (i % 2) : 1, cut = (j) => -x + (2 * x * j) / m + (j % m ? (fleck(i, j) - 0.5) * 0.7 : 0), tone = (q) => (b.fine ? b.jit(i % 2 ? 0xe3cda4 : 0xc6ab7e, 0.045 + q * 0) : TREAD), dip = (j) => (b.fine && j % m ? 0.03 : 0)
+    for (const j of range(m)) { const a = cut(j), c = cut(j + 1), col = tone(j); flat(b, [[a, y - dip(j), z], [c, y - dip(j + 1), z], [c, y, zi], [a, y, zi]], UP, col, [1.05, 1.05, 0.8, 0.8]); flat(b, [[a, y0, z], [c, y0, z], [c, y - dip(j + 1), z], [a, y - dip(j), z]], [0, 0, 1], dim(col, 0.84), [0.8, 0.8, 1, 1]) }
+    for (const s of both) {
+      const col = tone(1)
+      if (!last) flat(b, [[s * x, y, zi], [s * x, y, -D], [s * xi, y, -D], [s * xi, y, zi]], UP, col, [1.05, 1.05, 0.8, 0.8])
+      flat(b, [[s * x, y0, z], [s * x, y0, -D], [s * x, y, -D], [s * x, y, z]], [s, 0, 0], dim(col, 0.84)); flat(b, [[s * x, -0.5, -D], [s * xi, -0.5, -D], [s * xi, y, -D], [s * x, y, -D]], [0, 0, -1], TUFA2)
+    }
+  }
+}
+// A stone seat for whoever waits at the bottom, with a cushion and a basket of figs.
+function seat(b) {
+  b.box(0, 0.42, 0, 2.2, 0.13, 0.56, COPE, 'fblrt'); if (!b.level) return b.box(0, 0, 0, 1.7, 0.42, 0.4, TUFA2, 'flr')
+  for (const s of both) { b.box(s * 0.78, 0, 0, 0.3, 0.42, 0.46, TUFA3, 'fblr'); if (b.fine) b.box(s * 0.78, 0, 0.02, 0.4, 0.1, 0.5, TUFA2, 'fblrt') }
+  b.flag(3, () => b.box(-0.5, 0.55, 0, 0.72, 0.08, 0.5, 0xfffaf0, 'fblrt'))
+  b.at(0.62, 0.55, 0, () => { b.lathe([[0.15, 0], [0.22, 0.17], [0.18, 0.15]], b.fine ? 7 : 4, P.reed); if (b.fine) for (const [x, z, c] of [[-0.07, 0.04, 0x5b2f52], [0.08, 0.06, 0x6b3a5c], [0.01, -0.08, 0x86a13a]]) b.blob(x, 0.18, z, 0.085, 0.07, 0.085, c, 4) })
+}
 const landing = ({ w, d, open, turn }) => (b) => {
   const W = w / 2, D = d / 2, o = W + S.side / 2
   pave(b, -W, W, -D, D, w > 4 ? 4 : 2, turn && w > 4 ? 5 : 3, () => 0, [SLAB, 0xd2b98e, 0xe0cba0], { bed: 0xa98d66, seed: w })
@@ -128,12 +155,12 @@ const landing = ({ w, d, open, turn }) => (b) => {
     else {
       const t = S.side, x = s * W
       flat(b, [[x, S.lift, D], [x + s * t, S.lift, D], [x + s * t, S.lift, -D], [x, S.lift, -D]], UP, SLAB)
-      ashlar(b, (u, v, h) => [x + s * (t + h), v, u], -D, D, -S.deep, () => S.lift, { long: 1.7, foot: -99 })
+      ashlar(b, (u, v, h) => [x + s * (t + h), v, u], -D, D, -S.open, () => S.lift, { long: 1.7, foot: -99 })
     }
-    if (open) for (const t of b.level ? both : [1]) post(b, s * o, t * (D - 0.25), 0.5)
+    if (open) for (const t of b.level ? both : [1]) post(b, s * o, t * (D - 0.28), 0.5)
     else post(b, s * o, 0, 0.1)
   }
-  skirt(b, w + (open ? 0.8 : 0), D, 0, 1, S.deep); skirt(b, w + (open ? 0.8 : 0), -D, 0, -1, S.deep)
+  const down = open ? S.open : S.deep; skirt(b, w + (open ? 0.8 : 0), D, 0, 1, down); skirt(b, w + (open ? 0.8 : 0), -D, 0, -1, down)
 }
 
 // ------------------------------------------------------------ 2. terrace walls. The face is on z = 0, the cap reaches 1.8 back and lies 0.16 over the ground it holds up.
@@ -170,7 +197,7 @@ function plinth(b, x0, x1, mitre = 0) {
 const front = (u, v, o) => [u, v, o]
 const side = (b, x, y, s) => flat(b, [[x, -S.foot, 0], [x, -S.foot, -S.cap], [x, y + S.lip, -S.cap], [x, y + S.lip, 0]], [s, 0, 0], TUFA2)
 function stretch(b, l, h, rough, holes = []) {
-  const X = l / 2, top = h - 0.04, seed = l + h * 7
+  const X = l / 2, top = b.level ? h - 0.04 : h + S.lip, seed = l + h * 7
   if (rough && b.level) { // a band of squared blocks under the coping holds the rubble together
     const v = Math.max(0.3, h - 0.65)
     rubble(b, front, -X, X, b.fine ? 0.28 : -S.foot, v, { seed }); ashlar(b, front, -X, X, v, () => top, { seed })
@@ -182,7 +209,7 @@ function stretch(b, l, h, rough, holes = []) {
 const wall = (l, n, rough) => (b) => stretch(b, l, tall(n), rough)
 const outer = (n) => (b) => { // two faces, on +z and +x, meeting at the origin
   const h = tall(n), c = S.cap
-  const half = () => { ashlar(b, front, -c, 0, b.fine ? 0 : -S.foot, () => h - 0.04, { long: 1.2, seed: n }); plinth(b, -c, 0, 1) }
+  const half = () => { ashlar(b, front, -c, 0, b.fine ? 0 : -S.foot, () => (b.level ? h - 0.04 : h + S.lip), { long: 1.2, seed: n }); plinth(b, -c, 0, 1) }
   half(); cap(b, -c, 0, h, { mitre: 1, seed: n })
   b.at(0, 0, 0, () => b.at(0, 0, 0, () => { half(); cap(b, -c, 0, h, { mitre: 1, seed: n + 3 }) }, 0, [-1, 1, 1]), pi / 2)
   side(b, -c, h, -1); flat(b, [[0, -S.foot, -c], [-c, -S.foot, -c], [-c, h + S.lip, -c], [0, h + S.lip, -c]], [0, 0, -1], TUFA2)
@@ -237,14 +264,14 @@ const vine = (n) => (b) => { // an old vine rooted at the foot, and moss in the 
   const LEAF = [0x6f8a3c, 0x5d7a35, 0x86a04a, 0x4d6b34], spread = (v) => 0.5 + 1.75 * Math.min(1, v / (h * 0.62)) ** 0.8
   if (!b.level) return flat(b, [[-0.4, 0.5, 0.1], [0.5, 0.5, 0.1], [2.1, h * 0.7, 0.1], [1.7, top, 0.12], [0.4, top - 0.35, 0.1], [-1.3, top, 0.12], [-2.2, h * 0.65, 0.1]], [0, 0, 1], 0x7f8650)
   const stems = [[[0.1, 0, 0.24], [0.02, 0.7, 0.14], [-0.5, 1.35, 0.1], [-1.1, h * 0.75, 0.1], [-1.5, top, 0.1]], [[0.02, 0.7, 0.14], [0.5, 1.3, 0.1], [0.75, h * 0.7, 0.1], [1.5, h * 0.88, 0.1]]]
-  for (const q of stems) for (const i of range(q.length - 1)) b.limb(q[i], q[i + 1], 0.09 - i * 0.017, 0.075 - i * 0.017, 0x7a5a3c, b.fine ? 5 : 3, false)
-  const m = b.fine ? 74 + 22 * n : 22
+  for (const q of stems) for (const i of range(q.length - 1)) b.limb(q[i], q[i + 1], 0.09 - i * 0.017, 0.075 - i * 0.017, 0x7a5a3c, 3, false)
+  const m = b.fine ? 40 + 3 * n : 20
   for (const i of range(m)) {
-    const v = 0.75 + (top - 0.55) * fleck(i, 1) ** 0.8, u = (fleck(i, 2) * 2 - 1) * spread(v), r = (b.fine ? 0.2 : 0.36) * (0.8 + 0.6 * fleck(i, 3)), z = 0.1 + 0.12 * fleck(i, 4), a = fleck(i, 5) * 6.3, c = b.jit(LEAF[i % 4], 0.08)
+    const v = 0.75 + (top - 0.55) * fleck(i, 1) ** 0.8, u = (fleck(i, 2) * 2 - 1) * spread(v), r = (b.fine ? 0.29 : 0.38) * (0.8 + 0.6 * fleck(i, 3)), z = 0.1 + 0.12 * fleck(i, 4), a = fleck(i, 5) * 6.3, c = b.jit(LEAF[i % 4], 0.08)
     const p = (q, l, o) => [u + Math.cos(a + q) * r * l, Math.min(top + 0.28, v + Math.sin(a + q) * r * l), z + o]
     b.both(() => { b.tri(p(0, 1.1, 0.09), p(1.9, 0.95, -0.03), p(pi, 0.35, 0.03), c, 1.05, 0.85, 0.8); b.tri(p(0, 1.1, 0.09), p(pi, 0.35, 0.03), p(-1.9, 0.95, -0.03), c, 1.05, 0.8, 0.85) })
   }
-  if (b.fine) for (const [u, v] of [[-0.7, h * 0.62], [0.9, h * 0.6], [0.35, h * 0.8]]) b.at(u, v, 0.2, () => b.lathe([[0, -0.3], [0.08, -0.16], [0.12, 0], [0.05, 0.08]], 5, 0x5b2f52))
+  if (b.fine) for (const [u, v] of [[-0.7, h * 0.6], [0.85, h * 0.58]]) b.at(u, v, 0.27, () => b.lathe([[0, -0.32], [0.13, 0], [0, 0.1]], 4, 0x5b2f52))
 }
 // ------------------------------------------------------------ parapet, on top of any wall; and the paved walk behind the cap
 const rail = (b, x0, x1, mitre = 0) => {
@@ -257,6 +284,7 @@ const rail = (b, x0, x1, mitre = 0) => {
 }
 const parapet = (l) => (b) => { rail(b, -l / 2, l / 2); for (const s of both) flat(b, [[s * l / 2, S.lip, -0.04], [s * l / 2, S.lip, -0.44], [s * l / 2, 0.95, -0.44], [s * l / 2, 0.95, -0.04]], [s, 0, 0], TUFA3) }
 const parapetOut = (b) => { rail(b, -S.cap, 0, 1); b.at(0, 0, 0, () => b.at(0, 0, 0, () => rail(b, -S.cap, 0, 1), 0, [-1, 1, 1]), pi / 2) }
+const parapetPost = (b) => post(b, 0, -0.24, -S.lip + 0.02, 1.08, 0, 0.6)
 const parapetIn = (b) => { post(b, 0.2, -0.2, -S.lip + 0.02, 1.05, 0, 0.55) }
 const ledge = (l) => (b) => { const X = l / 2, B = -S.cap - S.ledge
   pave(b, -X, X, B, -S.cap, Math.round(l / 1.25), 2, () => 0, [SLAB, 0xd2b98e, 0xe0cba0], { seed: l }); flat(b, [[-X, -1, B], [X, -1, B], [X, S.lift, B], [-X, S.lift, B]], [0, 0, -1], TUFA2)
@@ -287,7 +315,7 @@ function cartCorner(b) {
   sideWall(b, [-H, H], [-H, -H], [-1, 0], 0, 0, S.rampDeep, { seed: 2 }); sideWall(b, [-H, -H], [H, -H], [0, -1], 0, 0, S.rampDeep, { seed: 6 })
   const r = Math.SQRT1_2; sideWall(b, [E, H], [H, E], [r, r], 0, 0, S.rampDeep, { seed: 4 })
   for (const [x, z] of [[-H - 0.2, -H - 0.2], [E + 0.2, H + 0.05], [H + 0.05, E + 0.2]].slice(0, b.level ? 3 : 1)) post(b, x, z, S.rampDeep, 0.95, 0, 0.6)
-  if (b.level) { guard(b, E - 0.1, H - 0.45); guard(b, H - 0.45, E - 0.1) }
+  if (b.level) { guard(b, E - 0.05, H - 0.3); guard(b, H - 0.3, E - 0.05) }
   flat(b, [[-H, -S.rampDeep, H], [E, -S.rampDeep, H], [E, S.lift, H], [-H, S.lift, H]], [0, 0, 1], TUFA2); flat(b, [[H, -S.rampDeep, -H], [H, -S.rampDeep, E], [H, S.lift, E], [H, S.lift, -H]], [1, 0, 0], TUFA2)
 }
 function cartTurn(b) {
@@ -433,16 +461,17 @@ export default {
     { kind: 'known', text: 'Cicero, 63 BC: Rome lies on hills and in valleys, with poor streets and very narrow alleys. In 174 BC the slope up to the Capitol was paved in basalt.' },
     { kind: 'known', text: 'A stair of a hundred steps climbed the Capitoline by the Tarpeian rock, says Tacitus. The Gemonian stairs are not named before Tiberius, so they are not here.' },
     { kind: 'known', text: 'Walls of squared tufa, or of rough stones set in mortar: opus incertum, common until about the middle of the first century BC.' },
-    { kind: 'likely', text: 'Wet earth bursts a wall, Vitruvius warns, and asks for thick walls and buttresses. The piers follow him; the drains are a guess.' },
+    { kind: 'likely', text: 'Wet earth bursts a wall, Vitruvius warns, and asks for thick walls with buttresses close together. Ours stand further apart than that; the drains are a guess.' },
     { kind: 'guessed', text: 'The sizes of the steps, the low side walls, the posts, the planted wall tops and the little gods in their niche. No measured street stair of this date was found.' },
   ],
   pieces: {
     ...Object.fromEntries(Object.entries(flights).map(([k, f]) => [k, { w: f.w + 0.8, d: f.d, h: f.h, ground: 0, draw: flight(f) }])),
     ...Object.fromEntries(Object.entries(landings).map(([k, f]) => [k, { w: f.w + 0.8, d: f.d, ground: 0, draw: landing(f) }])),
+    ...Object.fromEntries(Object.entries(feet).map(([k, f]) => [k, { w: f.w + 4, d: 1.6, h: S.step, ground: 0.3, draw: footing(f) }])), seat: { w: 2.2, d: 0.56, draw: seat },
     post: { ground: 0, w: 0.62, d: 0.62, draw: (b) => post(b, 0, 0, S.foot) },
     postLamp: { ground: 0, w: 0.62, d: 0.62, draw: (b) => { post(b, 0, 0, S.foot); b.at(0, 0.95, 0, () => { if (b.level) b.lathe([[0.08, 0], [0.2, 0.07], [0.17, 0.13], [0.05, 0.12]], b.fine ? 7 : 4, C.bronze); b.lit(1.7, () => b.lathe([[0.07, 0.11], [0.1, 0.2], [0, 0.42]], b.fine ? 5 : 3, [C.ember, C.flame])) }); lamp(b, 0, 1.35, 0, 3.6, 1, 3) } },
     ...walls, ...corners,
-    ...Object.fromEntries(LONG.flatMap((l) => [[`parapet${l}`, { w: l, d: 0.5, draw: parapet(l) }], [`ledge${l}`, { w: l, d: 1.6, ground: 0, draw: ledge(l) }]])), parapetOut: { draw: parapetOut }, parapetIn: { draw: parapetIn },
+    ...Object.fromEntries(LONG.flatMap((l) => [[`parapet${l}`, { w: l, d: 0.5, draw: parapet(l) }], [`ledge${l}`, { w: l, d: 1.6, ground: 0, draw: ledge(l) }]])), parapetOut: { draw: parapetOut }, parapetIn: { draw: parapetIn }, parapetPost: { w: 0.72, d: 0.72, draw: parapetPost },
     ...Object.fromEntries(Object.entries(ramps).map(([k, f]) => [k, { w: S.cart + 0.8, d: +f.d.toFixed(3), h: f.h, ground: 0, draw: ramp(f) }])),
     cartCorner: { w: S.corner + 0.8, d: S.corner + 0.8, ground: 0, draw: cartCorner }, cartTurn: { w: 2 * S.cart + 1.6, d: S.turnDeep + 0.4, ground: 0, draw: cartTurn },
     shrine: { w: 1.85, d: 1.5, draw: shrine }, fountain: { w: 2.4, d: 1.9, draw: fountain }, stall: { w: 3.2, d: 1.8, draw: stall },

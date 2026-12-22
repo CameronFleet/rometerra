@@ -6,8 +6,8 @@
 - **K** 63 BC: Rome is "in montibus positam et convallibus ... non optimis viis, angustissimis semitis": set on hills and in valleys, with streets that are not very good and very narrow alleys. Cicero, *Leg. agr.* 2.96, [Latin Library](https://www.thelatinlibrary.com/cicero/legagr2.shtml).
 - **K** 174 BC: the censors had the streets in the city paved with silex (basalt), and the Clivus Capitolinus too ("clivum Capitolinum silice sternendum curauerunt"); and "gradibusque ascensum ab Tiberi in emporium fecerunt", steps up from the Tiber to the market. Livy 41.27, [Latin Library](https://www.thelatinlibrary.com/livy/liv.41.shtml). So: carriage slopes in basalt, public stairs beside them.
 - **K** The Capitoline had a stair of a hundred steps by the Tarpeian rock: "qua Tarpeia rupes centum gradibus aditur". Tacitus, *Hist.* 3.71, about AD 69, [Latin Library](https://www.thelatinlibrary.com/tacitus/tac.hist3.shtml). A stair that long is 8 of our flights of 12, plus 4 steps. How old it was: not found.
-- **K** Steps of temples: rise 9 to 10 Roman inches, tread 1.5 to 2 feet (about 22 to 25 cm by 44 to 59 cm), "for then the ascent will not be difficult". Vitruvius 3.4.4, tr. Morgan, [Gutenberg 20239](https://www.gutenberg.org/ebooks/20239). Ours are lower, 16 by 40 cm, for the game's walking: **G**.
-- **K** Earth behind a wall takes up rain, "bursts its enclosing walls and thrusts them out". Remedy: thick walls and buttresses, as far apart as the wall is high. Vitruvius 6.8.5-7, same link. Hence the piers and (**G**) the drains.
+- **K** Steps of temples: rise 9 to 10 Roman inches, tread 1.5 to 2 feet (about 22 to 25 cm by 44 to 59 cm), "for then the ascent will not be difficult"; and an odd number of steps in front, so that the right foot is first on the lowest and on the top one. Vitruvius 3.4.4, tr. Morgan, [Gutenberg 20239](https://www.gutenberg.org/ebooks/20239). Ours are lower, 16 by 40 cm, and come in flights of 8 and 12, for the game's walking: **G**. The rule is for temples; none was found for street stairs.
+- **K** Earth behind a wall takes up rain, "bursts its enclosing walls and thrusts them out". Remedy: thick walls and buttresses, as far apart as the wall is high. Vitruvius 6.8.5-7, same link. `pier` is only an end or a joint: walls of 5 to 20 m stand between piers, much further apart than he asks, so our walls count as thick ones without buttresses (**G**). The drains are **G**.
 - **K** Opus incertum, rough stones set anyhow in concrete, was in use from the 2nd century BC to the middle of the 1st: [Wikipedia](https://en.wikipedia.org/wiki/Opus_incertum). Vitruvius calls it "the ancient style" (2.8.1, same Gutenberg link). In 50 BC it is on every older wall.
 - **K** 184 BC: the censors had basins paved with stone ("lacus sternendos lapide"). Livy 39.44, [Latin Library](https://www.thelatinlibrary.com/livy/liv.39.shtml). Street basins are of the time; the look of `fountain` is **G**.
 - **K, a law of about 450 BC** The Twelve Tables: a road 8 feet wide on the straight and twice that on a bend. [Wikipedia, Roman roads](https://en.wikipedia.org/wiki/Roman_roads). 16 feet is 4.7 m. Our cart road is 4.6 m clear all along, and its bends are wider still.
@@ -30,11 +30,14 @@
 | `out`, `in`, `pier` | same heights | corners, ends and bends |
 | `drain`, `niche`, `vine` | 5 long | `niche` and `vine` from 2.6 up |
 | `parapet`, `ledge` | 5, 10, 20 | 0.95 high; paved walk 1.6 deep |
+| `foot3`, `foot5` | 1.6 deep, 0.65 up | four steps, widening to 7 and 9 m at the ground |
+| `seat` | 2.2 long | stone bench, stands against a wall |
 | `ramp8`, `ramp12` (and half length, `s`) | 4.6 clear, 1.3 up in 16.25 or 10.83 | basalt, ruts, kerbs. `cartWay`: 5 m level |
 | `cartCorner`, `cartTurn` | 6.6 square; 10 x 7.5, clear | level: a bend of 90 degrees, a turn of 180 |
 | `shrine`, `fountain`, `stall` | 1.85, 2.4, 3.2 wide | back at -z, stands against a wall |
 | `cliffA`, `B`, `C`, `End` | 6 wide, 9.75 high | join in any order; `B` has a store cut into it, `End` falls to the ground |
 
+- **G** The widening bottom steps and the seat.
 - **G** The low side walls with sloping copings, posts and caps, the planted wall tops, the hollows worn in the treads, the gods in the niche, the vines, all colours. Stair treads are drawn as pale tufa or travertine.
 - **L** `shrine`: gods of the crossroads had shrines in each neighbourhood (see `vicus.md`, where the page on the Compitalia is cited). Guardian gods and snakes painted together are known from later Pompeii, so that part is borrowed.
 - **G** `stall`: garlands, incense and small clay gods for people on their way up to a temple. The store cut into the cliff. The lion's-head spout: a common Greek and Roman form, but not looked up for a street basin.
