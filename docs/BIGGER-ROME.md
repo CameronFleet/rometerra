@@ -35,7 +35,10 @@ back costs nothing at all.
 After a rollback in which he doesn't move, he comes back exactly where he was, with one accepted exception. On ground that was
 opened on 22 Dec 2026 every live build so far writes the save a step to the side (`FRESH`, savespot.js), so his place is converted
 afresh. All 1,720 such spots on the plan of 22 Dec were tried: 1 to 3 m off for most, 23 m at the most, always on open ground, on
-the same side of the river and the walls, and never more than a 27 m walk away, so not across a wall. `tests/mapsave.test.js` tries them.
+the same side of the river and the city walls, and never more than a 27 m walk away. Two come out beyond a building (accepted, 22 Dec):
+first-map (-427, -112), from (-534, -116) to (-535, -139), and (-359, -111), from (-449, -115) to (-450, -137), round the west end of the
+Circus Flaminius. `tests/mapsave.test.js` tries them all with a limit of 30 steps. If a plan takes one of these two past it, name it in
+the test; don't raise the limit.
 
 On open ground he goes to the nearest free spot on his side of the river and the walls, at about the same height (`CLIMB`): somebody at
 the foot of a slope that is a cliff now is not put down on its top.
@@ -144,7 +147,11 @@ The Aventine has no mound on map 2: the hill is real there, and the name belongs
 Moved out of their own words, more than 20 m from the scaled spot: the Campus course, whose nearest gate is now 124 m from the
 Saepta, says "round the amphitheatre" on map 2 (courses.js, quests/text-ink2.js; map 1 keeps "round the Saepta"). To check before the
 release: the Aventine stair says "up the Aventine cliff", and until its rock face is built both ends stand on level ground. If the
-face is not in the release, those words must change.
+face is not in the release, those words must change. The Velabrum gap comes out in the Forum Boarium and says so on map 2.
+
+Moved so that the words stay true: Eros's desk goes with Aquila's house, Aquila waits by the front of the Temple of Saturn, the augur and
+his coops are on the Arx (the scaled spot is in the hollow below it), and the Riverward Benches are by the river, not at the Circus
+Flaminius.
 
 Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 878 m), so pars and best times stand. The
 Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
