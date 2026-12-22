@@ -91,6 +91,15 @@ async function run(size) {
   const h = await harness(env, size, { out, prefix: size, page })
   await page.goto(env.url)
   await page.waitForSelector('#begin')
+  // A later part's save can open on a panel over the title (seen on the way into part 4): close it, as a player would.
+  if (from) {
+    await wait(1500)
+    if (await h.visible('#veil:not([hidden]) section')) {
+      await h.shot('panel-over-title')
+      await h.act('close')
+      await wait(500)
+    }
+  }
   await h.click('#begin')
   await wait(1500)
   for (let i = 0; i < 4 && (await h.visible('#film:not([hidden]) button')); i++) await h.click('#film button'), await wait(500)
