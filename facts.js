@@ -433,7 +433,7 @@ export const facts = {
     'The rebuilt inscription of Porta Romana, CIL XIV 4707.',
   ],
   ostiaTemples: [
-    'Publius Lucilius Gamala paid for four small temples at Ostia: Venus, Fortune, Ceres and Hope.',
+    'Publius Lucilius Gamala paid for temples of Venus, Fortune, Ceres and Hope at Ostia. They are probably the four small ones that share a platform.',
     'CIL XIV 375. His dates are debated.',
   ],
   ostiaBank: [
@@ -441,8 +441,8 @@ export const facts = {
     'Cicero, Atticus 12.24 and 12.27 (45 BC).',
   ],
   ostiaMetal: [
-    'An old decree of the Senate kept miners out of Italy. Copper and tin came by sea.',
-    'Pliny, Natural History 3.138 and 33.78. Strabo 3.2.8–9.',
+    'An old decree of the Senate kept miners out of Italy.',
+    'Pliny, Natural History 3.138 and 33.78.',
   ],
 }
 export const sources = () =>

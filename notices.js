@@ -31,7 +31,7 @@ export function noticeQueue({ blocked = () => false } = {}) {
     get waiting() {
       return list.map((n) => n.id)
     },
-    // { id, secs, show, hide, valid? }. A newer notice with the same id takes the older one's place.
+    // { id, secs, show, hide, valid?, cover? }. cover: puts it away while the queue is held, until show again. A newer notice with the same id takes the older one's place.
     push(n) {
       if (cur?.id === n.id) {
         cur.hide()
@@ -53,7 +53,10 @@ export function noticeQueue({ blocked = () => false } = {}) {
       if (cur?.id === id) end()
     },
     tick(dt) {
-      if (blocked()) return void (held = true)
+      if (blocked()) {
+        if (!held) cur?.cover?.()
+        return void (held = true)
+      }
       if (held && cur) cur.show()
       held = false
       if (cur) {

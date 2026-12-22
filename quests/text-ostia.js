@@ -17,7 +17,7 @@ export const text = {
     },
     up: {
       title: 'Up to Rome',
-      line: 'Rome, then. The oxen are hitched, and they do not like to wait.',
+      line: 'Rome, then. The men are on the rope, and they do not like to wait.',
       facts: 'Up the Tiber on the tow rope. No fare: you carry the treasury’s letters.',
       go: 'Go aboard',
     },
@@ -31,20 +31,21 @@ export const text = {
   other: { rome: 'To Ostia: the barge below the Salt Quay ›', ostia: 'To Rome: the barge on the river quay ›' },
   busy: 'Finish the fight first',
   failed: { rome: 'No barge is running · Try again when you have a connection', ostia: 'No barge is running · Try again in a moment' },
+  stale: 'The game has been updated. Close it, open it again, and go aboard',
   skip: 'Skip',
   // The first ride down, one caption to a shot (barge.js SHOTS), and the first tow home.
   film: {
     title: 'Down to Ostia',
     cast: ['Nonius', 'Sit on the sacks. Not on the rope. The rope has opinions.'],
-    tow: ['Nonius', 'That one is going home the hard way. Oxen, a rope, and a man who only talks to oxen. We have the river.'],
+    tow: ['Nonius', 'That one is going home the hard way. A rope, and men who have run out of jokes about the rope. We have the river.'],
     line: ['Lucius', 'He let me put a line over the side. I asked what he catches here. “Complaints,” he said.'],
-    reach: ['Nonius', 'Salt came up this water before the grain did. You can still taste it in the bread, if the baker is honest.'],
+    reach: ['Nonius', 'King Ancus had them making salt down here, so the old books say. You can still taste it in the bread, if the baker is honest.'],
     quay: ['Nonius', 'Ostia. The big ships stop outside, off the sandbar, and we go out to empty them. You will smell it before you hear it.'],
   },
   home: {
     title: 'Up to Rome',
     hitch: ['Nonius', 'Now you see what the rope is for.'],
-    walls: ['Lucius', 'A slow way home. Nobody on that rope was in a hurry, least of all the oxen.'],
+    walls: ['Lucius', 'A slow way home. Nobody on that rope was in a hurry, least of all the man at the front.'],
   },
   arrived: { small: 'The river port of Rome', name: 'Ostia' },
   // Where he is, when he walks into it (ostia.js district): the second line under the name.
@@ -55,20 +56,20 @@ export const text = {
     'Ostia · The beach': 'Nets, boats and wind',
     'Ostia · The river mouth': 'The Tiber gives up here',
     'Ostia · The cove': 'Out of sight of the quay',
-    'Ostia · The salt marsh': 'Salt pans, and the birds that own them',
+    'Ostia · The salt marsh': 'Reeds, mud, and the birds that own them',
     'Ostia · The pine woods': 'Resin, sand and shade',
     'Via Ostiensis': 'The road to Rome, for those who like walking',
-    'Via Laurentina': 'South, to Laurentum',
+    'Ostia · The south road': 'Out through the pines',
   },
   bank: {
     title: 'The money-changer',
-    note: 'Ostia · Your deposit in the Forum is good here. The bankers write to each other.',
+    note: 'Ostia · Your deposit in the Forum is good here. One account, two counters, twice the queue.',
   },
   // Each person says these in turn, one visit after another. `where` names a place of ostia.js PLACES.
   people: {
     'ostia-metal': {
       name: 'Bato', role: 'metal seller', where: 'market', figure: 'gaius', kind: 'trade',
-      lines: ['Copper, tin, iron. Rome has seven hills and not one mine. Lucky for me.'],
+      lines: ['Copper, tin, iron. I sell it in lumps. What it turns into is between you and the hammer.'],
     },
     'ostia-bank': {
       name: 'Cossutius', role: 'money-changer', where: 'bank', figure: 'eques', kind: 'bank',
@@ -84,7 +85,7 @@ export const text = {
     'ostia-fisherman': {
       name: 'Glaucus', role: 'fisherman', where: 'home-fisherman', figure: 'fuller', kind: 'talk',
       lines: [
-        'The river brings the sand down and leaves it at the door. Every year the door is a little further out.',
+        'The river brings the sand down and leaves it at the door. The big ships take one look and stay outside.',
         'Pirates came right in here once. Burned the consul’s ships at their moorings. My father sold them fish that morning.',
       ],
     },
@@ -98,7 +99,7 @@ export const text = {
     'ostia-priest': {
       name: 'Publicia', role: 'sweeps the four temples', where: 'home-priest', figure: 'gellia', kind: 'talk',
       lines: [
-        'Four goddesses, one platform. Lucilius Gamala paid for the lot. They share the steps and argue about the pigeons.',
+        'Four goddesses, one platform. Gamala paid for the lot, or so his family says. They share the steps and argue about the pigeons.',
         'Sailors pay on the way out. On the way back they say they will come tomorrow.',
       ],
     },

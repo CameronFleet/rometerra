@@ -33,7 +33,7 @@ test('a ride leaves only a flag in the save, and the save goes round', () => {
   assert.ok(!firstRide(s, 'down') && firstRide(s, 'up'))
   Object.assign(s, { x: QUAYS.ostia.x, z: QUAYS.ostia.z })
   const out = JSON.parse(JSON.stringify(savable(packSave(s))))
-  assert.deepEqual([out.x, out.z, out.region.id], [-150, 90, 'ostia'])
+  assert.deepEqual([out.x, out.z, out.abroad.id], [-150, 90, 'ostia'])
   const back = restore(JSON.stringify(out), null)
   assert.equal(back.flags[SEEN.down], true)
   assert.equal(back.x, QUAYS.ostia.x)
@@ -73,7 +73,7 @@ test('the film: about 40 seconds, a caption and a finite camera in every shot', 
         assert.ok([...eye, ...aim].every(Number.isFinite), q.id)
         assert.ok(eye[1] > 1 && Math.hypot(...eye.map((v, i) => v - aim[i])) > 2, q.id)
         for (const o of staging(q.id, k * q.dur).barges) assert.ok(!walkable(Math.round(o.x), Math.round(o.z)), q.id + ': the barge is on the water')
-        for (const o of staging(q.id, k * q.dur).teams) assert.ok(walkable(Math.round(o.x), Math.round(o.z)), q.id + ': the oxen are on land')
+        for (const o of staging(q.id, k * q.dur).teams) assert.ok(walkable(Math.round(o.x), Math.round(o.z)), q.id + ': the men on the rope are on land')
       }
     }
   }
