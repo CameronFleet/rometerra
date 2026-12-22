@@ -24,7 +24,7 @@ export const D = {
 //         front from the river side, right from the front, back from the Tabularium's side, left from the back
 export const ways = {
   terraces: { // the hill as terraces with rock below: the wall is only a low course. Still a trial, so the openings may move
-    openings: [{ edge: 'front', from: -14, to: -8.2, name: 'The Clivus Capitolinus' }, { edge: 'left', from: 50, to: 54, name: 'The steps from the river side' }, { edge: 'back', from: -25.5, to: -14.5, name: 'The cart road' }],
+    openings: [{ edge: 'front', from: -15.1, to: -8.2, name: 'The Clivus Capitolinus' }, { edge: 'left', from: 50, to: 54, name: 'The steps from the river side' }, { edge: 'back', from: -25.5, to: -14.5, name: 'The cart road' }],
     foot: { front: Array(13).fill(-2.6), right: [...Array(10).fill(-2.6), ...Array(8).fill(-3.9)], back: Array(13).fill(-3.1), left: Array(18).fill(-2.6) },
   },
   slopes: { // map versions 1.1 and 2, open slopes: the lowest ground within 4 m
