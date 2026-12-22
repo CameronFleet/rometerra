@@ -14,6 +14,8 @@ export const D = {
   columns: 8, gap: s(4.5), lines: [s(48.2), s(43.4), s(38.8)], porchOrder: s(14.15), shaft: s(1.486) / 2,
   edge: 40.2, steps: 6, tread: 0.5, wide: 13.5, cheek: 1.5, // the porch's front edge; six steps of 17 cm (seven of 19 cm in reality)
   niche: s(11.3), nicheR: s(2.9), dish: s(0.3),
+  // The sun's round on the floor: where the midday sun of late June falls through the eye (71.5 degrees up). Middle [x, z], radius; and the eye it comes from.
+  sun: { at: [0, 1.55], radius: s(9.05) / 2, eye: [0, s(1.32) + s(43.44) - 0.37, -9.7] },
 }
 export const lineOf = (i) => (i - (D.columns - 1) / 2) * D.gap
 // Porch columns [x, distance from the room's middle, row]: eight in front, then two rows of four.
@@ -29,14 +31,14 @@ export function height(x, z) {
     if (apse && Math.hypot(side - D.room * 0.925 * Math.sin(0.245), out - D.room * 0.925 * Math.cos(0.245)) < 0.95) return null
     return F + D.dish * (1 - (r / D.room) ** 2)
   }
-  if (v > 0 && Math.abs(x) < D.open && v < D.blockFront + 0.01 && v > D.room - 1) { // the way in
+  if (v > D.room - 1 && Math.abs(x) < D.hall && v <= D.blockFront + 0.4) { // the way in
     if (v < D.doorIn - 2) return Math.abs(x) < 3.2 - 0.35 ? F : null
     if (v < D.doorOut + 0.1) return Math.abs(x) < D.door - 0.32 ? F : null
     return Math.abs(x) < D.hall - 0.35 ? F : null
   }
   if (r < D.wall + 0.5) {
     if (k === 0) return null
-    if (apse) { const e = Math.hypot(lat, out - D.room); return e < 3.2 - 0.4 && !(side < 1.8 && out > D.room + 0.5) && Math.hypot(side - 2.55, out - D.room - 0.25) > 0.7 ? F : null }
+    if (apse) { const e = Math.hypot(lat, out - D.room); return e < 3.2 - 0.4 && out < D.room + 0.9 && !(side < 1.95 && out > D.room + 0.5) && Math.hypot(side - 2.55, out - D.room - 0.25) > 0.7 ? F : null }
     if (side > D.open - 0.5 || out > D.deep - 0.45) return null
     if (Math.abs(k) === 2 && out > D.room + 0.5 && Math.hypot(lat / D.open, (out - D.room - 0.4) / (D.deep - D.room - 0.4)) > 0.86) return null
     for (const e of [-1, 1]) if (Math.hypot(lat - e * D.ring * Math.sin(D.split), out - D.ring * Math.cos(D.split)) < 0.95) return null
@@ -46,7 +48,7 @@ export function height(x, z) {
   if (v > D.blockFront && v < D.edge) {
     if (v > D.edge - 0.5 && Math.abs(x) > D.wide - 0.35 && Math.abs(x) < D.wide + D.cheek + 0.4) return null
     if (Math.hypot(Math.abs(x) - 3.6, v - D.blockFront - 1.6) < 0.65) return null // lamp stands
-    if (Math.abs(x) > D.wide + 0.1) return Math.abs(x) < D.wide + 0.4 ? null : 0
+    if (Math.abs(x) > D.wide + 0.1) return Math.abs(x) < D.wide + 0.4 || Math.abs(x) >= 27 ? null : 0
     if (Math.abs(x) > D.wide - 0.35) return null
     if (v < D.blockFront + 1.65 && [2, 7].some((i) => Math.abs(Math.abs(x) - Math.abs(lineOf(i))) < 1)) return null
     return v > D.blockFront + 0.4 && porch.every(([px, pz]) => away(px, pz, 1.02)) ? F : null
@@ -79,10 +81,6 @@ for (const e of [-1, 1]) {
 for (const [x, v] of porch) boxes.push([x, D.z0 + v, 1.45, 1.45, D.floor, D.floor + D.porchOrder])
 boxes.push([0, D.z0 - 22.2, 11.6, 2.4, 0, 11.4])
 const at = (deg, r) => [r * Math.sin((deg * Math.PI) / 180), D.z0 + r * Math.cos((deg * Math.PI) / 180)]
-// The sun through the eye: about half past twelve, sun time, on a midsummer day. It stands 21 degrees west of south and 70 up, so a disc of light 7 m
-// across lies on the floor just inside the door and touches the foot of a shrine. The game's own sun (53 west, 53 up) is too low: it would light only
-// the attic. In the building's own frame (porch at +z); in the city it stands turned by pi.
-export const roomSun = [35.8, 281, -93.4]
 export default {
   before: 'pantheon.jpg', r: 40, scale: SCALE,
   views: [{ from: [0.42, 0.3, 1], aim: [0, 12, 2], fit: 47, wide: 84, tall: 50 }, { from: [0.06, 0.05, 1], aim: [0, 11.5, 10], fit: 32, wide: 66 }, { from: [1, 0.3, 0.16], aim: [0, 12, -2], fit: 62, wide: 92 }, { from: [-0.3, 0.02, 1], aim: [-4, 7, 24], fit: 15, wide: 34 }],
@@ -92,12 +90,14 @@ export default {
   floor: (u, v) => height(u, v) ?? 0,
   inside: {
     r: 27, ground: true, put: [{ piece: 'within' }, { piece: 'outside' }, { piece: 'paving' }],
+    // Painted sunlight, by day only: "sunlight" is drawn bright, unlit; "shaft" is added over the picture (no depth written). Fade both at dusk, none at night.
+    sun: { patch: 'sunlight', shaft: 'shaft', at: D.sun.at, radius: D.sun.radius, eye: D.sun.eye, when: ['day'] },
     floor: height,
     views: [
-      { name: 'Just inside the door', at: [2.3, 7.9], look: [-5.6, 9.2, -26], fov: 90 },
-      { name: 'The sun on the floor', at: [3.4, -13.6], look: [-3.9, 5.2, 3], fov: 90 },
+      { name: 'Just inside the door', at: [0.6, 8.4], look: [-0.8, 9.6, -26], fov: 90 },
+      { name: 'The sun on the floor', at: [2.8, -8.6], look: [-0.5, 6.2, 4], fov: 88 },
       { name: 'Under the eye, looking up', at: [0.9, -5], look: [-0.4, 36, -10.6], fov: 92 },
-      { name: 'From a recess', at: at(136, 18.7), look: [-7, 8, 1], fov: 84 },
+      { name: 'From a recess', at: at(135, 18.2), look: [-5, 7.4, 1.5], fov: 84 },
       { name: 'In the porch', at: [4, 26.4], look: [-3, 7.2, 12], fov: 80 },
       { name: 'On the forecourt', at: [6, 52], look: [0, 13, 20], fov: 62 },
     ],
@@ -107,7 +107,12 @@ export default {
       { name: 'Before Mars and Venus', at: at(180, 14.6), why: 'Cassius Dio names these two among the statues here: a vow, a dropped offering, a guard who saw something.' },
       { name: 'Beside the bronze doors', at: [2.35, 9.2], why: 'Everyone passes through this one doorway: good for a doorkeeper with a key, or for listening unseen.' },
     ],
-    people: [[-5.6, 1.2, 1.3, D.floor + 0.09], [-3.4, 0.6, -1.4, D.floor + 0.12], [1.2, -12.6, 2.9, D.floor + 0.22], [6.5, -12.5, -0.9, D.floor + 0.15], [-9.5, -9, 1.2, D.floor + 0.15], [6.4, -19.8, 2.4, D.floor + 0.08]],
-    light: { day: { sunFrom: roomSun, sunAt: [0, 8, D.z0], sunI: 4, hemiI: 1.75, hemiSky: 0xfff1dd, hemiGround: 0xf2d0a4, lamp: 0.3, sunReach: 34, fogNear: 120 }, dusk: { sunAt: [0, 8, D.z0], hemiI: 0.8, lamp: 1.25, sunReach: 34, fogNear: 120 } },
+    people: [[-1.6, 1.2, 1.3, D.floor + 0.14], [0.3, 0.7, -1.4, D.floor + 0.14], [1.2, -12.6, 2.9, D.floor + 0.22], [6.5, -12.5, -0.9, D.floor + 0.15], [-9.5, -9, 1.2, D.floor + 0.15], [7.8, -5.5, 2.4, D.floor + 0.15]],
+    // The room's own light, in the shape of the looks in look.js; blend to it as the player passes the doors. The sun itself never moves.
+    light: {
+      day: { sun: 0xffe2b8, sunI: 0.9, hemiSky: 0xe9efff, hemiGround: 0xf3cfa2, hemiI: 1.72, lamp: 0.34, sunFrom: [86, 142, -65], sunAt: [0, 8, D.z0], sunReach: 34, fogNear: 120 },
+      dusk: { sun: 0xff8f56, sunI: 0.8, hemiSky: 0x9d9ad8, hemiGround: 0x8a5048, hemiI: 0.85, lamp: 1.25, sunFrom: [160, 40, -60], sunAt: [0, 8, D.z0], sunReach: 34, fogNear: 120 },
+      night: { sun: 0x9db6f2, sunI: 0.5, hemiSky: 0x6076b8, hemiGround: 0x3a2b30, hemiI: 0.72, lamp: 1.3, sunFrom: [-90, 130, -70], sunAt: [0, 8, D.z0], sunReach: 34, fogNear: 120 },
+    },
   },
 }
