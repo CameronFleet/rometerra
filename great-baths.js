@@ -130,6 +130,6 @@ export const baths = {
     draw: { block: 110, front: 110, sides: 110, back: 110, garden: 110, shut: 110 },
     sooner: 45,
     court: true, // people stand about in the open
-    people: diocletian.inside.people.map(([u, v, facing], i) => [u, v, facing, ['citizen', 'eques', 'vendor', 'scribe', 'citizen', 'vestal'][i % 6]]),
+    people: diocletian.inside.people.filter(([u, v]) => ground(u, v) !== null).map(([u, v, facing], i) => [u, v, facing, ['citizen', 'eques', 'vendor', 'scribe', 'citizen', 'vestal'][i % 6]]),
   },
 }
