@@ -296,3 +296,13 @@ Decided by Cameron on 22 December 2026.
   running on them and on who of the household was in Rome; no text before its result.
 - Tell COS TERT as somebody's memory from three years before. Tiro's own letter stays out unless its date is known; the
   fact card may say that the story comes from a letter of his.
+- **Sources so far** (opened by the maker of the villa; an independent check is still running, so no final text yet):
+  - Friends 16.11, 12 January 49 BC, "outside Rome", to Tiro ill with a fever at Patrae; Cicero reached the city walls on
+    4 January. Friends 16.12, 27 January. https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_fam_16.htm
+  - Friends 14.18, 22 January 49 BC, from Formiae to Terentia and Tullia in Rome: Philotimus is to secure the house with
+    barricades and a watch, and they are to arrange regular letter-carriers. Same site, cic_fam_14.htm
+  - Friends 5.6, 62 BC: the house bought from Crassus for 3.5 million sesterces (Shuckburgh). Same site, cic_fam_5.htm
+  - Not of this January: Friends 16.20 (the books and their catalogue; year not given, at Tusculum).
+  - Check the translator's name on the pages for books 14 and 16 before quoting. A COS TERT letter shown as arriving in
+    January 49 must be marked as our invention.
+- So Terentia and Tullia are in Rome on 22 January, and the house has a watch: the household to write for.
