@@ -21,7 +21,11 @@ await page.evaluate(() => {
   __t.s.graduate = true
 })
 const { execFileSync } = await import('node:child_process')
-const kinds = () => Object.fromEntries(['page', 'gpu'].map((k) => [k, Object.fromEntries((execFileSync('footprint', ['-p', String(g.own.find((p) => p.kind === k)?.pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).match(/^\s*[\d.]+ (MB|GB).*$/gm) || []).slice(0, 5).map((l) => l.trim().split(/\s{2,}/)).map((q) => [q.at(-1), q[0]]))]))
+const kinds = () => Object.fromEntries(g.own.map(({ kind, pid }) => {
+  const f = execFileSync('footprint', ['-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  const top = (f.match(/^\s*[\d.]+ (MB|GB).*$/gm) || []).slice(0, 5).map((l) => l.trim().split(/\s{2,}/)).map((q) => [q.at(-1), q[0]])
+  return [kind, { ...Object.fromEntries(top), PEAK: f.match(/phys_footprint_peak: *(.*)/)?.[1] }]
+}))
 out.kinds = [kinds()]
 const all = { iv: [], js: [], up: [], draws: { calls: 0, tris: 0 } }
 const take = async () => {
@@ -97,5 +101,5 @@ out.end = await g.read()
 out.kinds.push(kinds())
 out.errors = g.errors
 appendFileSync(OUT, JSON.stringify(out) + '\n')
-console.log(JOB, stream ? 'ON' : 'OFF', EXTRA, 'load', out.loaded, 'length', out.length, '\n total', JSON.stringify(out.total), '\n mem', out.mem.map((m) => m.page + '+' + m.gpu).join(' '), '\n gpu buffers', out.start.gl.bufferMB, out.gpu?.join(' '), 'arrays', out.start.arrays, out.end.arrays, '\n missing', JSON.stringify(out.missing), 'full', out.legs.map((l) => l.full).filter(Boolean).join(' '), '\n stream', JSON.stringify(out.end.stream), '\n long', JSON.stringify(out.long.slice(0, 24)), '\n kinds', JSON.stringify(out.kinds), 'ERR', g.errors.slice(0, 3))
+console.log(process.env.BARE ? 'BARE' : 'PLAYWRIGHT', JOB, stream ? 'ON' : 'OFF', EXTRA, 'load', out.loaded, 'length', out.length, '\n total', JSON.stringify(out.total), '\n mem', out.mem.map((m) => m.page + '+' + m.gpu).join(' '), '\n gpu buffers', out.start.gl.bufferMB, out.gpu?.join(' '), 'arrays', out.start.arrays, out.end.arrays, 'vertex-array objects', out.start.vaos, out.end.vaos, 'live buffers', out.start.gl.buffers, out.end.gl.buffers, '\n missing', JSON.stringify(out.missing), 'full', out.legs.map((l) => l.full).filter(Boolean).join(' '), '\n stream', JSON.stringify(out.end.stream), '\n long', JSON.stringify(out.long.slice(0, 24)), '\n kinds', JSON.stringify(out.kinds), 'ERR', g.errors.slice(0, 3))
 await g.close(); done()

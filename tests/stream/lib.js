@@ -4,9 +4,11 @@ import { glMeter, sceneBytes, before, started, processes } from '../m3-meter.js'
 import { guideOff } from '../guide-off.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
-const { fresh, saveKey } = await import('../../game.js')
+// GAME=/folder measures the game in another folder, only reading it.
+const from = process.env.GAME ? 'file://' + process.env.GAME.replace(/\/?$/, '/') : '../../'
+const { fresh, saveKey } = await import(from + 'game.js')
 const { webkit, devices } = await import('playwright')
-const server = (await import('../../server.js')).default
+const server = (await import(from + 'server.js')).default
 if (!server.listening) await once(server, 'listening')
 export const base = 'http://127.0.0.1:' + server.address().port
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -44,6 +46,8 @@ const meter = () => {
   g.texSubImage2D = function (...a) { note(size(a.at(-1)?.byteLength ? a.at(-1) : null), 'texSubImage2D'); return ts.apply(this, a) }
   window.__made = { programs: 0, buffers: 0 }
   for (const [n, k] of [['linkProgram', 'programs'], ['createBuffer', 'buffers']]) { const o = g[n]; g[n] = function (...a) { window.__made[k]++; return o.apply(this, a) } }
+  window.__vaos = 0
+  for (const [n, d] of [['createVertexArray', 1], ['deleteVertexArray', -1]]) { const o = g[n]; g[n] = function (...a) { window.__vaos += d; return o.apply(this, a) } }
   window.__draws = { calls: 0, tris: 0 }
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
     const o = g[n]
@@ -54,7 +58,28 @@ const meter = () => {
     }
   }
 }
+const TAIL = '\nwindow.__t={travel,cross,film,stop,get path(){return path},p,s,get view(){return view}}'
+// BARE=1: no inspector (bare.js).
+async function openBare({ stream, at, extra, begin = true }) {
+  const { bare } = await import('./bare.js')
+  const s = Object.assign(fresh(), { x: at.x, z: at.z, tips: 255, graduate: true })
+  delete s.intro
+  const old = before(), t0 = Date.now()
+  const b = await bare({ target: base, tail: TAIL, query: 'dev=1&hour=11' + (stream ? '&stream=1' : '') + extra, scripts: [glMeter, meter, guideOff, `localStorage.setItem(${JSON.stringify(saveKey)}, ${JSON.stringify(JSON.stringify(s))})`] })
+  const { page } = b
+  await page.waitForFunction(() => window.__t?.view)
+  const loaded = Date.now() - t0
+  if (begin) await page.tap('#begin'), await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  const playable = Date.now() - t0
+  // It may keep a spare empty page process: the game's is the biggest.
+  const size = (p) => processes([p])[p.kind], all = started(old)
+  const own = ['page', 'gpu'].map((k) => all.filter((p) => p.kind === k).sort((a, b) => size(b) - size(a))[0]).filter(Boolean)
+  const mem = () => processes(own), errors = []
+  const read = async () => { errors.splice(0, 99, ...(await page.evaluate('window.__errors'))); return { ...(await page.evaluate(`({ gl: window.__gl?.(), arrays: (${sceneBytes})(__t.view), vaos: window.__vaos, stream: window.__stream?.state?.() })`)), mem: mem() } }
+  return { page, errors, loaded, playable, mem, read, sure: true, own, close: b.close }
+}
 export async function open({ stream = false, at = { x: 0, z: 12 }, extra = '', video = null, begin = true, init, routes, gl = true, hold = false } = {}) {
+  if (process.env.BARE) return openBare({ stream, at, extra, begin })
   const browser = await webkit.launch()
   const errors = []
   const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2, ...(video && { recordVideo: { dir: video, size: { width: 393, height: 659 } } }) })
@@ -71,7 +96,7 @@ export async function open({ stream = false, at = { x: 0, z: 12 }, extra = '', v
   await page.addInitScript(([k, d]) => localStorage.setItem(k, JSON.stringify(d)), [saveKey, s])
   await page.route('**/main.js*', async (r) => {
     const a = await r.fetch()
-    await r.fulfill({ response: a, body: (await a.text()) + '\nwindow.__t={travel,cross,film,stop,get path(){return path},p,s,get view(){return view}}' })
+    await r.fulfill({ response: a, body: (await a.text()) + TAIL })
   })
   if (routes) await routes(page)
   const t0 = Date.now()
@@ -87,7 +112,7 @@ export async function open({ stream = false, at = { x: 0, z: 12 }, extra = '', v
   const playable = Date.now() - t0
   const sure = own.map((p) => p.kind).sort().join() === 'gpu,page'
   const mem = () => (sure ? processes(own) : { page: NaN, gpu: NaN })
-  const read = async () => ({ ...(await page.evaluate((f) => ({ gl: window.__gl?.(), arrays: (0, eval)('(' + f + ')')(__t.view), stream: window.__stream?.state?.() }), sceneBytes.toString())), mem: mem() })
+  const read = async () => ({ ...(await page.evaluate((f) => ({ gl: window.__gl?.(), arrays: (0, eval)('(' + f + ')')(__t.view), vaos: window.__vaos, stream: window.__stream?.state?.() }), sceneBytes.toString())), mem: mem() })
   return { browser, ctx, page, errors, loaded, playable, mem, read, sure, own, close: async () => { await ctx.close(); await browser.close() } }
 }
 export const reset = (page) => page.evaluate(() => { Object.assign(__f, { iv: [], js: [], up: [], big: 0, bigAt: '' }); Object.assign(__draws, { calls: 0, tris: 0 }) })

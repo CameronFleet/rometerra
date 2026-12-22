@@ -104,12 +104,14 @@ function view(b, corners, entries, { wide = true, float = false, uv = false } = 
     const data = (buffer.shared ??= Object.assign(new T.GLBufferAttribute(buffer, type, stride, bytes, corners), { stride, array: new { 0x1402: Int16Array, 0x1401: Uint8Array, 0x1400: Int8Array }[type](0) }))
     return new T.InterleavedBufferAttribute(data, size, offset, norm)
   }
-  g.setAttribute('position', float ? new T.GLBufferAttribute(b.pos, 0x1406, 3, 4, corners) : strided(b.pos, glTypes.pos, 3, 2, false))
+  g.setAttribute('position', float ? new T.GLBufferAttribute(b.pos, 0x1406, 3, 4, corners) : strided(b.pos, glTypes.pos, 3, 2, true))
   g.setAttribute('color', strided(b.color, glTypes.color, 3, 1, true))
   g.setAttribute('normal', strided(b.normal, glTypes.normal, 3, 1, true))
+  // Everything here is normalised and starts at a multiple of 4: anything else WebKit rewrites, whole buffer at a time,
+  // into a second one (ANGLE, VertexArrayMtl.mm syncDirtyAttrib), and again after each slice written.
   if (!float) {
-    g.setAttribute('treeLow', new T.InterleavedBufferAttribute(g.attributes.color.data, 1, 3, false))
-    g.setAttribute('treeHigh', new T.InterleavedBufferAttribute(g.attributes.normal.data, 1, 3, false))
+    g.setAttribute('treeLow', new T.InterleavedBufferAttribute(g.attributes.color.data, 4, 0, true))
+    g.setAttribute('treeHigh', new T.InterleavedBufferAttribute(g.attributes.normal.data, 4, 0, true))
   }
   if (uv) g.setAttribute('uv', new T.GLBufferAttribute(b.uv, 0x1406, 2, 4, corners))
   g.index = Object.assign(new T.GLBufferAttribute(b.index, wide ? 0x1405 : 0x1403, 1, wide ? 4 : 2, entries), { array: new (wide ? Uint32Array : Uint16Array)(0) })
@@ -126,6 +128,10 @@ function pageMaterial(canopy, base, shares) {
   mat.onBeforeCompile = (shader, r) => {
     inner(shader, r)
     shader.uniforms.shares = shares
+    for (const [a, b] of [['attribute float treeLow; attribute float treeHigh;', 'attribute vec4 treeLow; attribute vec4 treeHigh;'], ['treeLow+treeHigh*256.', 'treeLow.w*255.+treeHigh.w*127.*256.']]) {
+      if (!shader.vertexShader.includes(a)) throw Error('the tree part of the ground shader has changed')
+      shader.vertexShader = shader.vertexShader.replace(a, b)
+    }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform highp sampler2D shares;varying float vShare;')
       .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*objectNormal;')
@@ -247,7 +253,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     })
   watch.stream.plan = null // (the worker has it now)
   const place = new T.Matrix4()
-  const setPage = (mesh, page, made) => (place.makeScale(...made.unit).setPosition(...made.mid), mesh.setMatrixAt(page, place), mesh.setVisibleAt(page, false))
+  const setPage = (mesh, page, made) => (place.makeScale(...made.unit.map((u) => u * 32767)).setPosition(...made.mid), mesh.setMatrixAt(page, place), mesh.setVisibleAt(page, false))
   function receive(m) {
     if (m.ready) return (stage = 'far'), ask({ far: true })
     if (m.far) {
@@ -578,6 +584,6 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     await wait
     plain.geometry.dispose()
   }
-  const api = (globalThis.__stream = { update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
+  const api = (globalThis.__stream = { worker, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
   return api
 }
