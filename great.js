@@ -22,6 +22,7 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import concord, { D as CC, height as concordFloor } from './tools/street/plan/concord.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -514,6 +515,34 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The Temple of Concord, below the Tabularium: its room lies crosswise behind a narrower porch, fourteen steps up between two blocks.
+  concord: {
+    name: 'Temple of Concord',
+    airy: true,
+    plan: { ...concord, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [14.25, 10.5],
+    height: concordFloor,
+    slope: (u, v) => {
+      const run = v - CC.porch.front
+      return run > 0 && run < CC.steps * CC.tread && concordFloor(u, v) !== null && Math.abs(u) < CC.stair.half ? clamp(CC.high - CC.rise * (run / CC.tread + 0.5), 0, CC.high) : null
+    },
+    room: (u, v) => (concordFloor(u, v) ?? 0) > CC.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.4], // the porch, before her door
+    heart: [0, 2.4],
+    arrive: [0, 13],
+    front: [4, 18],
+    ceiling: (u, v) => (Math.abs(u) < CC.low.x && v < CC.low.front ? CC.top - 0.4 : 99),
+    low: 0,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, crowning: 110, guards: 80, people: 70, cella: 60 },
+    sooner: 50,
+    people: [[9.3, 13.3, 3.4, 'vendor'], [-3.6, 12.6, 2.8, 'citizen'], [1.2, 14.8, 3.3, 'eques'], [-4.2, 1.2, -1.5, 'citizen', CC.high]],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
