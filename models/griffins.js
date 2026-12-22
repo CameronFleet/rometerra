@@ -39,7 +39,7 @@ function bare(b, m, u, v, w, h, seed) {
 const eWing = 3.75, eRear = 5.5, eHall = 5.05, CX = 5.9, RZ = 1.2 // eaves of the low wings, of the storey over the old rooms, of the hall; half the hall's width outside; where the rear part begins
 // THE SIGN OF THE HOUSE, to be known from the street: a steep old gable with painted clay plaques along its slopes, and in it the two griffins, pale on red, each with one great wing. A guess, after the ones below.
 function gable(b, R) {
-  const y0 = eHall - 0.06, tip = 8.55, z0 = R[3] - 0.12, z1 = Z + 0.4, at = (x) => lerp(tip, y0, abs(x) / 6.3), m = K.faceTo(0, Z)
+  const y0 = eHall - 0.06, tip = 8.55, z0 = 11.6, z1 = Z + 0.4, at = (x) => lerp(tip, y0, abs(x) / 6.3), m = K.faceTo(0, Z)
   for (const e of both) slope(b, (u, s, h) => [e * lerp(6.3, 0, s), lerp(y0, tip, s) + 0.08 + h, e < 0 ? lerp(z0, z1, u) : lerp(z1, z0, u)], z1 - z0, hypot(6.3, tip - y0), { pitch: 1.2, row: 1.55 })
   if (b.level) ridge(b, [0, tip + 0.05, z0], [0, tip + 0.05, z1]); b.tri([6.2, y0, z0 + 0.1], [-6.2, y0, z0 + 0.1], [0, tip, z0 + 0.1], LIME)
   b.quad(m(-CX, eHall - 0.02, 0), m(CX, eHall - 0.02, 0), m(CX, at(CX) - 0.02, 0), m(-CX, at(CX) - 0.02, 0), FIELD); for (const [a, c] of [[-CX, -2.9], [-2.9, 0], [0, 2.9], [2.9, CX]]) b.quad(m(a, at(CX) - 0.03, 0), m(c, at(CX) - 0.03, 0), m(c, at(c) + 0.02, 0), m(a, at(a) + 0.02, 0), FIELD)
@@ -65,7 +65,7 @@ function house(b) {
   if (b.level) for (const [x, z, sx, sz, t] of [[-X, -Z, -1, -1, eRear], [X, -Z, 1, -1, eRear], [-X, Z, -1, 1, eWing], [X, Z, 1, 1, eWing]]) for (const [s, at, a, c] of [[sz > 0 ? 'f' : 'b', z, sx > 0 ? x - 0.6 : x, sx > 0 ? x : x + 0.6], [sx > 0 ? 'r' : 'l', x, sz > 0 ? z - 0.6 : z, sz > 0 ? z : z + 0.6]]) pier(b, side(s, at), ...span(s, a, c), 0, t, TUFA, 0.06)
   // roofs. Over the hall an old kind that sheds the rain outwards from a high opening (Vitruvius' displuviate); a ring over the rear storey, round its little court; two sheds
   const R = [H.open[0], H.open[1], H.open[2], H.open[3]]
-  M.ringRoof(b, [-6.3, 6.3, 0.9, R[3]], R, R, eHall - 0.06, H.ridge, 0, { inner: '', outer: 'blr', ridges: 'blr', pitch: 1.2, row: 1.55 }); gable(b, R)
+  M.ringRoof(b, [-6.3, 6.3, 0.9, 11.75], R, R, eHall - 0.06, H.ridge, 0, { inner: '', pitch: 1.2, row: 1.55 }); gable(b, R)
   M.ringRoof(b, [-11.85, 11.85, -14.8, 1.55], [-8.5, 8.5, -11.5, -1.9], COURT.open, eRear - 0.08, 6.75, 5.5, { pitch: 1.35, row: 1.8 })
   for (const e of both) { slope(b, (u, s, h) => [e * lerp(11.88, CX, s), lerp(eWing - 0.1, eHall - 0.22, s) + 0.06 + h, e < 0 ? lerp(RZ + 0.02, Z + 0.32, u) : lerp(Z + 0.32, RZ + 0.02, u)], 13.5, 6.1, { pitch: 1.35, row: 2 })
     if (b.level) b.both(() => b.quad([e * 11.86, eWing - 0.2, Z + 0.3], [e * CX, eHall - 0.32, Z + 0.3], [e * CX, eHall - 0.1, Z + 0.3], [e * 11.86, eWing + 0.02, Z + 0.3], V.wood)) }
@@ -354,7 +354,7 @@ function cubesRoom(b) {
   { const m = side('r', r.x0), [u0, u1] = span('r', -7.95, -6.55); for (const [p, q, s, t] of [[u0, u1, 1.14, 1.17], [u0, u1, 2.44, 2.47], [u0, u0 + 0.03, 1.14, 2.47], [u1 - 0.03, u1, 1.14, 2.47]]) pane(b, m, p, q, L + s, L + t, 0.09, 0x1e1716) }
   put(b, 'trestle', () => { b.box(0, 0.68, 0, 0.75, 0.08, 1.6, V.pale, 'fblrtd'); for (const e of both) for (const f of both) b.limb([f * 0.34, 0, e * 0.62], [f * 0.1, 0.68, e * 0.55], 0.04, 0.04, V.wood, 4, false); b.both(() => { b.quad([-0.12, 0.79, -0.55], [0.1, 0.79, -0.6], [0.06, 0.79, 0.35], [-0.03, 0.79, 0.35], 0xb8bcc0); for (let i = 0; i < 8; i++) b.tri([-0.12 + i * 0.011, 0.79, -0.55 + i * 0.11], [-0.16 + i * 0.011, 0.79, -0.5 + i * 0.11], [-0.11 + i * 0.011, 0.79, -0.45 + i * 0.11], 0x9a9ea4) }); b.box(0.0, 0.76, 0.5, 0.16, 0.09, 0.3, V.wood, 'fblrt'); b.blob(0.24, 0.84, 0.1, 0.1, 0.09, 0.1, 0x8a4a2c, 6); for (let i = 0; i < 4; i++) b.at(0.2 + 0.05 * (i % 2), 0.765, -0.12 - i * 0.07, () => b.lathe([[0.03, 0], [0.03, 0.012], [0, 0.012]], 6, 0xd8b048)) }, 0, L)
   for (let i = 0; i < 9; i++) slab(b, 2.2 + 0.9 * fleck(i, 1), 2.28 + 0.9 * fleck(i, 1), -8.3 + 1.6 * fleck(i, 2), -8.22 + 1.6 * fleck(i, 2), L + 0.014, i % 2 ? 0xd8c8a0 : 0xb8563a) // crumbs of plaster
-  stand(b, 'lampD', 4.6); sconce(b, r.x1, L + 1.8, -5.6, -pi / 2, 4.5); b.at(things.trestle[0] + 0.2, L + 0.76, things.trestle[1] - 0.62, () => wick(b), 1.2); lamp(b, things.trestle[0] + 0.3, L + 1.05, things.trestle[1] - 0.6, 2.4, 0.35); sack(b, things.sackD[0], L, things.sackD[1], 0.4, 0.9)
+  stand(b, 'lampD', 3.6); sconce(b, r.x1, L + 1.8, -5.6, -pi / 2, 2.4); b.at(things.trestle[0] + 0.2, L + 0.76, things.trestle[1] - 0.62, () => wick(b), 1.2); lamp(b, things.trestle[0] + 0.3, L + 1.05, things.trestle[1] - 0.6, 2.4, 0.35); sack(b, things.sackD[0], L, things.sackD[1], 0.4, 0.9)
 }
 function yellow(b) {
   const r = D.yellow; ground(b, r); const hw = wells.at.map((x) => [x - wells.w / 2, x + wells.w / 2, ...wells.in])

@@ -121,6 +121,6 @@ export default {
       { name: 'The man with the saw', at: [5.2, -7.0], why: 'A dealer has left his saw, a frame and a purse. Paintings have been cut out of walls before, for a show in the Forum. She will not sell. Who gave him the key?' },
       { name: 'Grandfather\'s colours', at: [-5.6, -10.7], why: 'She still mends the walls herself, from his own pots. The red has run out, and red like that comes from Spain. Find a pinch before the damp gets further.' },
     ],
-    light: { day: { hemiSky: 0xd4e2f4, hemiGround: 0xc4b8ae, hemiI: 1.32, lamp: 0.38, fogNear: 90, fogFar: 420 }, dusk: { hemiSky: 0x9aa4d4, hemiGround: 0x7a6468, hemiI: 1.0, lamp: 0.58, fogNear: 90, fogFar: 420 }, night: { hemiI: 0.85, lamp: 0.68, fogNear: 90, fogFar: 420 } },
+    light: { day: { hemiSky: 0xd4e2f4, hemiGround: 0xc4b8ae, hemiI: 1.6, lamp: 0.36, fogNear: 90, fogFar: 420 }, dusk: { hemiSky: 0x9aa4d4, hemiGround: 0x7a6468, hemiI: 1.0, lamp: 0.58, fogNear: 90, fogFar: 420 }, night: { hemiI: 0.85, lamp: 0.68, fogNear: 90, fogFar: 420 } },
   },
 }
