@@ -2,7 +2,7 @@
 // All measures come from D in gallery/plan/pantheon.js: columns, coffers and recesses are counted there and spaced from there.
 import { atticBase, corinthian, gable, brazier, hanging, lionHead, garland } from '../kit/kit.js'
 import { C, dim, mix, lamp, bar } from '../kit/parts.js'
-import { D, porch, lineOf } from '../gallery/plan/pantheon.js'
+import { D, porch, lineOf } from '../plan/pantheon.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, asin, hypot } = Math
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const F = D.floor, R = D.room, W = D.wall, Z0 = D.z0, E = tau / D.sides

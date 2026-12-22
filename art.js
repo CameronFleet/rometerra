@@ -7,6 +7,7 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
+import { buildGreats } from './great-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
 import { homeOf } from './houses.js'
@@ -3206,6 +3207,7 @@ function build(scene) {
   ]
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
+  buildGreats(scene, cut, picks, spot)
   buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills

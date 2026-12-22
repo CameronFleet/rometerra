@@ -1,0 +1,88 @@
+// The great buildings (great.js) from their models in tools/street/models, as the game loads them:
+//   great-far.js             the distant versions, loaded with the bigger city
+//   great-<id>-<piece>.js    the full version of one piece, fetched when Lucius comes near (great-view.js)
+// Run after any change to a model:   node tools/landmarks/great.mjs [id ...]
+// A full piece comes in several parts, cut where it stands: each is unpacked and sent to the graphics card in a frame of
+// its own, and those behind the lens are not drawn. The coding is the one landmark-view.js `unpack` reads.
+import * as T from 'three'
+import { writeFileSync, readFileSync, existsSync } from 'node:fs'
+import { bake } from '../street/kit/kit.js'
+import { bench } from '../street/kit/parts.js'
+import { SHADE, GLOW } from '../../landmarks.js'
+const root = new URL('../../', import.meta.url).pathname
+// What the game draws of each: far versions of these pieces, full versions of those.
+const wanted = {
+  pantheon: { far: ['outside'], near: ['outside', 'within', 'shut', 'sunlight', 'shaft'] },
+  colosseum: { far: ['outside', 'inside', 'awning'], near: ['outside', 'inside', 'awning', 'shut'] },
+}
+const PART = 14000 // triangles
+const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
+const r = (v, n = 6) => +v.toFixed(n)
+// Triangles in parts of no more than PART, halved along the longer side.
+function cut(m, list) {
+  if (list.length <= PART) return [list]
+  const mid = (t, k) => m.pos[t * 9 + k] + m.pos[t * 9 + 3 + k] + m.pos[t * 9 + 6 + k]
+  const span = (k) => { let a = 1e9, b = -1e9; for (const t of list) { const v = mid(t, k); if (v < a) a = v; if (v > b) b = v } return b - a }
+  const axis = span(0) > span(2) ? 0 : 2
+  const sorted = Int32Array.from(list).sort((a, b) => mid(a, axis) - mid(b, axis)), half = sorted.length >> 1
+  // Back to the order they were drawn in: neighbours share corners, and it squeezes better.
+  return [...cut(m, sorted.slice(0, half).sort()), ...cut(m, sorted.slice(half).sort())]
+}
+function pack(m, tris, mid, unit) {
+  const seen = new Map(), out = [], index = []
+  const byte = (v, top) => Math.max(0, Math.min(255, Math.round(Math.sqrt(Math.max(0, v) / top) * 255)))
+  for (const t of tris) {
+    const at = []
+    for (let i = t * 3; i < t * 3 + 3; i++) {
+      const o = i * 3
+      const v = [0, 1, 2].map((k) => Math.round((m.pos[o + k] - mid[k]) / unit)).concat(byte(m.col[o], SHADE), byte(m.col[o + 1], SHADE), byte(m.col[o + 2], SHADE), byte(m.glow[i], GLOW))
+      const key = v.join() + ',' + [0, 1, 2].map((k) => Math.round(m.normal[o + k] * 60)).join()
+      if (!seen.has(key)) seen.set(key, out.length), out.push(v)
+      at.push(seen.get(key))
+    }
+    // Faces squashed to nothing by the rounding are dropped.
+    if (at[0] !== at[1] && at[1] !== at[2] && at[0] !== at[2]) index.push(...at)
+  }
+  const order = new Map(), kept = []
+  for (let i = 0; i < index.length; i++) { if (!order.has(index[i])) order.set(index[i], kept.length), kept.push(out[index[i]]); index[i] = order.get(index[i]) }
+  const n = kept.length, bytes = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
+  if (n > 65535) throw Error('a part has too many corners')
+  for (const v of kept) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], v[k] * unit + mid[k])), (hi[k] = Math.max(hi[k], v[k] * unit + mid[k]))
+  for (let k = 0; k < 3; k++) { const d = kept.map((v, i) => (v[k] - (i ? kept[i - 1][k] : 0)) & 65535); for (const v of d) bytes.push(v & 255); for (const v of d) bytes.push(v >> 8) }
+  for (let k = 3; k < 7; k++) for (const v of kept) bytes.push(v[k])
+  let top = -1
+  for (const i of index) { let back = top + 1 - i; if (i > top) top = i; for (; back > 127; back >>= 7) bytes.push((back & 127) | 128); bytes.push(back) }
+  return { corners: n, count: index.length, unit: +unit.toPrecision(9), mid: mid.map((v) => r(v)), low: lo.map((v) => r(v)), high: hi.map((v) => r(v)), data: Buffer.from(bytes).toString('base64') }
+}
+const head = '// Made by tools/landmarks/great.mjs from tools/street/models. Do not edit.\n'
+const farFile = root + 'great-far.js'
+const far = existsSync(farFile) ? (await import(farFile)).far : {}
+for (const id of ids) {
+  const { default: model } = await import(`../street/models/${id}.js`)
+  const want = wanted[id], whole = (far[id] = { far: {}, lamps: {} })
+  for (const name of new Set([...want.far, ...want.near])) {
+    const piece = model.pieces[name]
+    let seed = 7
+    for (const ch of id + name) seed = (seed * 31 + ch.charCodeAt(0)) % 9973
+    for (const [v, level] of [['near', 2], ['far', 0]]) {
+      if (!want[v].includes(name)) continue
+      const b = bench(T, seed, level === 2)
+      b.level = level
+      piece.draw(b)
+      const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
+      for (let i = 0; i < b.pos.length; i++) (lo[i % 3] = Math.min(lo[i % 3], b.pos[i])), (hi[i % 3] = Math.max(hi[i % 3], b.pos[i]))
+      const size = lo.map((q, k) => hi[k] - q)
+      const cell = Math.max(piece.cell || Math.max(0.2, Math.min(0.42, Math.max(size[0], size[2]) / 60)), Math.cbrt(((size[0] + 6) * (size[1] + 6) * (size[2] + 6)) / 3e7))
+      const m = bake(T, b, { cell, lamps: b.lamps.map((l) => l.slice(0, 4)), reach: piece.reach || 8, ground: piece.ground ?? 0.7, strength: piece.strength || 1 })
+      const mid = lo.map((q, k) => (q + hi[k]) / 2), unit = Math.max(...size) / 2 / 32767
+      const parts = cut(m, Int32Array.from({ length: m.pos.length / 9 }, (_, i) => i)).map((list) => pack(m, list, mid, unit))
+      const sum = (f) => parts.reduce((a, p) => a + f(p), 0)
+      console.log(id, name, v, parts.length, 'parts', sum((p) => p.count) / 3, 'triangles', (sum((p) => p.corners * 16 + p.count * 2) / 1048576).toFixed(2), 'MB held', (sum((p) => p.data.length) / 1048576).toFixed(2), 'MB sent')
+      if (v === 'far') { whole.far[name] = parts; continue }
+      const lamps = b.lamps.filter((l) => l[4]).map((l) => l.slice(0, 5).map((q) => r(q, 2)))
+      if (lamps.length) whole.lamps[name] = lamps
+      writeFileSync(root + `great-${id}-${name}.js`, head + 'let parts = ' + JSON.stringify(parts) + '\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const p = parts\n  parts = null\n  return p\n}\n')
+    }
+  }
+}
+writeFileSync(farFile, head + 'export const far = ' + JSON.stringify(far) + '\n')

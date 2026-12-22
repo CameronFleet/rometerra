@@ -1,0 +1,72 @@
+// The great buildings of the bigger city (great.js): their doors, floors and walls, and saves made inside them.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+process.env.ROME_MAP = '2'
+const { greats, within, without, greatAt, roomIn, shut, barred, doorstep, sunlit } = await import('../great.js')
+const { walkable, route, sites, venues } = await import('../world.js')
+const { deck, landmarkAt } = await import('../landmarks.js')
+const { elevation } = await import('../geography.js')
+const { roomAt } = await import('../camera.js')
+const { lineClear } = await import('../movement.js')
+const { fresh, restore } = await import('../game.js')
+const { saveFile } = await import('../mapsave.js')
+const plot = (o) => {
+  const out = [], r = Math.ceil(o.reach) + 2
+  for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z)) out.push([x, z])
+  return out
+}
+const height = (x, z) => elevation(x, z) + deck(x, z)
+
+test('each stands at the plan’s place and is a room to walk into', () => {
+  assert.ok(greats.length)
+  for (const o of greats) {
+    assert.equal(greatAt(o.x, o.z), o)
+    assert.equal(roomAt(venues[o.id])?.kind, o.id)
+    const start = without(o, ...o.arrive)
+    const path = route({ x: Math.round(start.x), z: Math.round(start.z) }, sites[o.id])
+    assert.ok(path?.length > 5, o.id)
+    assert.ok(roomIn(path.at(-1).x, path.at(-1).z), o.id + ': the way ends inside')
+  }
+})
+test('no walkable cell is in a wall, and no two that join are a jump apart', () => {
+  for (const o of greats)
+    for (const [x, z] of plot(o)) {
+      const [u, v] = within(o, x, z), h = height(x, z)
+      for (const [a, b, w, d, from, to, turn = 0] of o.boxes) {
+        if (to < h - o.base + 0.6 || from > h - o.base + 1.6) continue
+        const du = u - a, dv = v - b, c = Math.cos(turn), s = Math.sin(turn)
+        assert.ok(Math.abs(du * c - dv * s) > w / 2 - 0.05 || Math.abs(du * s + dv * c) > d / 2 - 0.05, `${o.id} ${x},${z} (${u.toFixed(1)}, ${v.toFixed(1)}) is in a wall`)
+      }
+      for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]])
+        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.5) + 0.15, `${o.id}: a jump at ${x},${z}`)
+    }
+})
+test('shut doors keep him out, and let him go on in when they open', () => {
+  for (const o of greats) {
+    const start = without(o, ...o.arrive), path = route({ x: Math.round(start.x), z: Math.round(start.z) }, sites[o.id])
+    const met = () => path.findIndex((q, i) => i && barred(path[i - 1], q))
+    assert.equal(met(), -1)
+    shut.add(o.id)
+    const i = met()
+    assert.ok(i > 0 && !roomIn(path[i - 1].x, path[i - 1].z), o.id + ': he stops outside')
+    for (const [x, z] of plot(o)) {
+      const step = doorstep({ x, z })
+      if (roomIn(x, z)) assert.ok(step && walkable(step.x, step.z) && !doorstep(step), o.id)
+    }
+    shut.delete(o.id)
+    assert.equal(doorstep(venues[o.id]), null)
+  }
+})
+test('a save made anywhere inside opens at the same spot', () => {
+  for (const o of greats)
+    for (const [x, z] of plot(o).filter((q, i) => landmarkAt(...q) === o && i % 7 === 0)) {
+      const s = Object.assign(fresh(), { x, z })
+      const back = restore(JSON.stringify(saveFile(s)))
+      assert.deepEqual([back?.x, back?.z], [x, z], o.id)
+    }
+})
+test('the sun on the Pantheon’s floor', () => {
+  const o = greats.find((q) => q.id === 'pantheon'), at = (u, v) => { const q = without(o, u, v); return sunlit(o, q.x, q.z) }
+  assert.equal(at(...o.plan.inside.sun.at), 1)
+  assert.equal(at(0, -12), 0)
+})

@@ -66,3 +66,5 @@ export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'city-data.js']) publicFiles.add(k)
+// The great buildings of the bigger city: what they are, how they are drawn, their distant versions and their full pieces.
+for (const k of ['great.js', 'great-view.js', 'great-far.js', 'tools/street/plan/pantheon.js', ...['outside', 'within', 'shut', 'sunlight', 'shaft'].map((q) => 'great-pantheon-' + q + '.js')]) publicFiles.add(k)

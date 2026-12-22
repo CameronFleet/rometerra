@@ -2,7 +2,7 @@
 // Its numbers live in gallery/plan/colosseum.js, so the floor the game walks on and the stone drawn here can't drift apart.
 import { C, P, dim, mix, lamp, fleck, pi } from '../kit/parts.js'
 import { corinthian } from '../kit/kit.js'
-import { size, A, B, D, edge, mid, on, wide, ranks, walks, porch, climb, stairY, box as BOX, boxY, seatY, number, roman, PORCH, posts } from '../gallery/plan/colosseum.js'
+import { size, A, B, D, edge, mid, on, wide, ranks, walks, porch, climb, stairY, box as BOX, boxY, seatY, number, roman, PORCH, posts } from '../plan/colosseum.js'
 const { sin, cos, abs, min, max } = Math
 const N = size.bays, S = size.floor, WAY = size.way, H = 0.6 // H: thickness of the passages' walls
 const STONE = [1.14, 0.88, 0.54], PALE = [1.2, 1.02, 0.72], DEEP = [0.82, 0.55, 0.29], SHADE = 0xb98f66, MARBLE = [1.0, 0.93, 0.8], ROSE = 0xe2b08a, HONEY = 0xefcf9c, PLASTER = 0xf3dcb0

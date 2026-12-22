@@ -11,7 +11,7 @@ const fetchers = {
   records: () => import('./landmark-near-tabularium.js'),
 }
 const drawn = { portunus: 'portunus', hercules: 'round', records: 'tabularium' }
-const four = (array, size, offset, normalized) => new T.InterleavedBufferAttribute(new T.InterleavedBuffer(array, 4), size, offset, normalized)
+export const four = (array, size, offset, normalized) => new T.InterleavedBufferAttribute(new T.InterleavedBuffer(array, 4), size, offset, normalized)
 // The arrays tools/landmarks/bake.mjs packed, as a mesh's geometry. Every corner is on faces of one slope only.
 export function unpack(m) {
   const text = atob(m.data),
@@ -57,7 +57,7 @@ export function unpack(m) {
 }
 // The game's flat, matt stone, with the lamplight worked into the model showing as the light falls, and the dot pattern
 // of the change-over (`share`: 1 all of it, 0 none; below 0, the other half of the dots).
-class Stone extends T.MeshStandardMaterial {
+export class Stone extends T.MeshStandardMaterial {
   constructor(knobs) {
     super({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
     this.knobs = knobs
@@ -90,7 +90,7 @@ class Stone extends T.MeshStandardMaterial {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*lamplight*vGlow;')
   }
 }
-const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
+export const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
 const canvas = (w, h, draw) => {
   const el = document.createElement('canvas')
   el.width = w
@@ -102,7 +102,7 @@ const canvas = (w, h, draw) => {
   return { map, c }
 }
 let glowMap
-const haloMap = () =>
+export const haloMap = () =>
   (glowMap ??= canvas(64, 64, (c) => {
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
     g.addColorStop(0, 'rgba(255,190,95,.85)')
@@ -126,7 +126,7 @@ function lettering(c) {
 }
 // Boxes for the street camera (boom.js solids).
 export const cameraBoxes = (o, ref) =>
-  boxes[o.id].map(([u, v, w, d, from, to, turn = 0]) => ({
+  (o.boxes || boxes[o.id]).map(([u, v, w, d, from, to, turn = 0]) => ({
     x: o.x + (u * o.c + v * o.s) * o.scale,
     z: o.z + (v * o.c - u * o.s) * o.scale,
     w: w * o.scale,

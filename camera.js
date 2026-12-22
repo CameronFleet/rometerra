@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { local } from './architecture.js'
 import { elevation } from './geography.js'
+import { within } from './great.js'
 import { objects, venues, shopAt, sites, walkable } from './world.js'
 
 const halls = objects.filter((o) => venues[o.kind])
@@ -11,6 +12,10 @@ export function roomAt(p) {
   if (shop) return shop
   for (const o of halls) {
     if (Math.abs(o.x - p.x) + Math.abs(o.z - p.z) > o.width + o.depth) continue
+    if (o.landmark?.great) {
+      if (o.landmark.room(...within(o.landmark, p.x, p.z))) return o
+      continue
+    }
     const [a, b] = o.style ? local(o, p.x, p.z) : [p.x - o.x, p.z - o.z]
     const u = Math.abs((2 * a) / o.width),
       v = Math.abs((2 * b) / o.depth)

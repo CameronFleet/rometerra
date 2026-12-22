@@ -23,6 +23,7 @@ import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, 
 import { stairs, pointOn } from './stairs.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
+import { greats, great, without, greatCells } from './great.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
@@ -1137,6 +1138,12 @@ if (!PLAN) grade()
   for (const o of buildings) {
     objects.push({ kind: o.id, landmark: o, x: o.x, z: o.z, w: o.w * o.scale, d: o.d * o.scale, width: o.w * o.scale, depth: o.d * o.scale, size: 1, yaw: o.yaw })
   }
+  // The great buildings (great.js) take the place of the plain ones of that name.
+  for (const o of greats) {
+    Object.assign(objects.find((q) => q.kind === o.id), { landmark: o, x: o.x, z: o.z })
+    Object.assign(sites[o.id], { x: o.x, z: o.z })
+    venues[o.id] = without(o, ...o.venue)
+  }
   const { x, z, yaw, job, w, scale } = landmark.records
   Object.assign(sites.records, { x, z, yaw, job, style: undefined, landmark: landmark.records, radius: (w * scale) / 2 + 4, arrive: outside(landmark.records, ...landmark.records.arrive) })
 }
@@ -1163,7 +1170,7 @@ for (let x = venues.theatre.x - 29; x <= venues.theatre.x; x++)
     if (r >= 7 && r <= 23.5) cells[key(x, z)] = 0
   }
 for (const o of monuments) {
-  if (landmark[o.id]) continue
+  if (landmark[o.id] || great[o.id]) continue
   const blocked = shapeOf(o),
     r = Math.ceil(Math.hypot(o.w, o.d) / 2 + 1)
   for (let x = o.x - r; x <= o.x + r; x++)
@@ -1181,8 +1188,8 @@ for (const o of stairs)
     if (!crossed) cells[key(Math.round(x), Math.round(z))] = 0
   }
 export const landmarkCells = new Set() // ground only they block
-for (const o of buildings)
-  for (const [x, z] of solidCells(o))
+for (const o of [...buildings, ...greats])
+  for (const [x, z] of o.great ? greatCells(o) : solidCells(o))
     if (cells[key(x, z)]) {
       cells[key(x, z)] = 0
       landmarkCells.add(x + ',' + z)
