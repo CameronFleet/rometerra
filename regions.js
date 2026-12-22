@@ -114,8 +114,8 @@ export function artOf(def, ms = PATIENCE) {
     one.then((m) => ((a.art ??= m), over()), over)
   }
   return new Promise((done, fail) => {
-    const timer = setTimeout(() => ((a.late = true), fail(Error(def.name + ' took too long to load'))), ms)
-    Promise.any(a.open).then(done, fail).finally(() => clearTimeout(timer))
+    const timer = setTimeout(() => ((a.late = true), fail(Error('Failed to load ' + def.name + ': no answer in ' + ms / 1000 + ' s'))), ms)
+    Promise.any(a.open).then(done, (e) => fail(Error('Failed to load ' + def.name, { cause: e.errors?.[0] }))).finally(() => clearTimeout(timer))
   })
 }
 

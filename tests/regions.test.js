@@ -121,7 +121,7 @@ test('the art: one download, a time limit, another try under a new address, the 
     answer = []
   const def = { name: 'X', art: (q) => (asked.push(q), new Promise((r) => answer.push(r))) }
   const hung = artOf(def, 20)
-  await assert.rejects(hung, /too long/)
+  await assert.rejects(hung, /no answer/)
   const again = artOf(def, 1000)
   assert.deepEqual(asked, ['', '?try=2'])
   answer[0]('late but good')
@@ -131,7 +131,7 @@ test('the art: one download, a time limit, another try under a new address, the 
   assert.equal(asked.length, 2)
   let ok = false
   const flaky = { name: 'Y', art: async () => { if (!ok) throw Error('offline'); return 'art' } }
-  await assert.rejects(artOf(flaky))
+  await assert.rejects(artOf(flaky), /^Error: Failed to load Y$/)
   ok = true
   assert.equal(await artOf(flaky), 'art')
 })
