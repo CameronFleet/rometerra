@@ -25,7 +25,36 @@ export function bench(T, seed, fine) {
   b.flag = range(b.marks)
   b.sway = range(b.moves)
   b.lamps = []
+  foliage(b)
   return b
+}
+// What grows on and round the houses (pots, vines, bushes, small trees) is drawn as round shapes in a leaf's green. Seen from
+// near and middle distance they come out as the greenery kit's own ragged masses of leaves (models/horti.js).
+const isLeaf = (c) => { if (Array.isArray(c) && (Array.isArray(c[0]) || c[0] > 9)) return false; const [r, g, l] = rgb(c); return g > r * 1.08 && g > l * 2.4 && g < 0.6 }
+function foliage(b) {
+  const { blob, lathe } = b, tau = 2 * pi, flake = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v) }
+  let made = 0
+  function mass(x, y, z, rx, ry, rz, c) {
+    const F = b.fine, n = F ? 6 : 5, k = F ? 2 : 1, s = ++made * 1.7, tones = [dim(c, 0.66), rgb(c), mix(c, 0xb4cc62, 0.5)]
+    const rings = Array.from({ length: k }, (_, j) => Array.from({ length: n }, (_, i) => { const e = pi * ((j + 1) / (k + 1) - 0.5), a = ((i + (j % 2) / 2) / n) * tau + s, o = 1.04 + 0.36 * (flake(i + s, j) - 0.5); return [x + Math.sin(a) * Math.cos(e) * rx * o, y + Math.sin(e) * ry * (1 + 0.2 * (flake(i, j + s) - 0.5)), z + Math.cos(a) * Math.cos(e) * rz * o] }))
+    const paint = (p, q, r, i) => { const h = ((p[1] + q[1] + r[1]) / 3 - y) / (ry || 1), t = Math.max(0, Math.min(1, 0.5 + 0.5 * h + 0.34 * (flake(i, s) - 0.5))); b.tri(p, q, r, t < 0.5 ? mix(tones[0], tones[1], t * 2) : mix(tones[1], tones[2], t * 2 - 1)) }
+    const top = [x + rx * 0.1, y + ry, z], low = [x, y - ry, z]
+    for (let i = 0; i < n; i++) {
+      const m = (i + 1) % n
+      paint(low, rings[0][m], rings[0][i], i); paint(rings[k - 1][i], rings[k - 1][m], top, i + 40)
+      if (k > 1) { const A = rings[0][i], B = rings[0][m], D = rings[1][i], E = rings[1][m]; paint(A, B, D, i + 9); paint(B, E, D, i + 13) }
+    }
+    if (F) b.both(() => { for (let i = 0; i < 9; i++) { // single leaves standing off it, so that its edge isn't smooth
+      const a = i * 2.4 + s, e = -0.3 + 1.2 * flake(i, 9), q = (o, d, w) => [x + Math.sin(a + w) * Math.cos(e) * rx * o, y + Math.sin(e) * ry * o + d * ry, z + Math.cos(a + w) * Math.cos(e) * rz * o]
+      b.tri(q(0.84, 0, -0.32), q(0.84, 0, 0.32), q(1.26, 0.16, 0), mix(tones[1], tones[2], flake(i, 2)), 0.95, 0.95, 1.1)
+    } })
+  }
+  b.blob = (x, y, z, rx, ry, rz, c, n) => (b.level === 0 || Math.max(rx, rz) < 0.22 || !isLeaf(c) ? blob(x, y, z, rx, ry, rz, c, n) : mass(x, y, z, rx, ry, rz, c))
+  b.lathe = (profile, n, c, ...more) => {
+    const r = Math.max(...profile.map((q) => q[0])), y0 = profile[0][1], y1 = profile.at(-1)[1]
+    if (b.level === 0 || more.length || r < 0.25 || y1 - y0 < 0.4 || !isLeaf(c)) return lathe(profile, n, c, ...more)
+    mass(0, (y0 + y1) / 2, 0, r, (y1 - y0) / 2, r, c)
+  }
 }
 // A lamp: where it burns (in the model), how strong, and whether it shows a halo and lights the ground.
 // Works inside b.at: `b.here` keeps no matrix, so give model coordinates.
