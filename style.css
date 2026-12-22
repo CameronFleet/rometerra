@@ -1180,3 +1180,4 @@ body.still .grand #mapMe .pulse{animation:none;opacity:0}
 body.still .grand #mapSide{transition:none}
 /* On a wide screen the open list stands beside the card of the place he picked in it, never over it. */
 @media (min-width:721px){body.mapDrawer #veil section.grandMap #destination{left:372px}}
+@media (min-width:900px){#veil section.grandMap .zoomSet:has(~#destination:not([hidden])){display:flex}} /* (and there is room for the zoom beside it) */
