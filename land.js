@@ -34,6 +34,12 @@ export function splitter(beside) {
       const allow = beside(xOf(i + 2), zOf(j + 2)) ? 0.04 : 0.25
       if (all > allow) n = Math.max(bend(i, j, 2), bend(i + 2, j, 2), bend(i, j + 2, 2), bend(i + 2, j + 2, 2)) > allow ? 4 : 2
     }
+    // Level ground beside a terrace wall whose drawn ground is held down behind the face (`sunk`): cut fine, or the one corner by the wall draws the whole square down with it.
+    if (n < 4) {
+      let low = 1e9, high = 0
+      for (let y = 0; y <= CELL; y++) for (let x = 0; x <= CELL; x++) (low = Math.min(low, sunk(i + x, j + y))), (high = Math.max(high, sunk(i + x, j + y)))
+      if (high - low > 1.25) n = 4
+    }
     known.set(k, n)
     return n
   }
