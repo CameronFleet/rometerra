@@ -214,6 +214,22 @@ test('hint trigger: idle, two wrong moves in a row, cleared by progress', () => 
   assert.equal(tr.update({ id: 'group away', kind: 'tap' }, 3, 20400), false)
 })
 
+test('a hint that rings every choice goes at the next tap, and comes back only when he is idle again', () => {
+  const tr = tracker({ idleMs: 15000, now: 0 })
+  const h = { id: 'place 0', kind: 'tap', any: ['place 0', 'place 1'] }
+  assert.equal(tr.update(h, 0, 15000), true)
+  tr.tap(h, 16000)
+  assert.equal(tr.update(h, 0, 16000), false)
+  assert.equal(tr.update(h, 0, 30900), false)
+  assert.equal(tr.update(h, 0, 31000), true)
+  // One ring stays until its move is made.
+  const one = { id: 'group first', kind: 'tap' }
+  const other = tracker({ idleMs: 15000, now: 0 })
+  assert.equal(other.update(one, 0, 15000), true)
+  other.tap(one, 16000)
+  assert.equal(other.update(one, 0, 16000), true)
+})
+
 // The guided first move (blind test, 21 Dec 2026). The old rule, a ghost on a neutral element, taught
 // a wrong move that cost a life; now the first move of a first play is the right one, with a line of why.
 test('the guided first move is the right move, costs nothing and says why', () => {

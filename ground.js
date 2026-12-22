@@ -28,9 +28,17 @@ export const EARTH = {
 export const WORN = 0xdcc197 // where feet go
 const SCRUB = 0x9fa866
 const ring = segments([walls[0]])
+let row = NaN,
+  crossings = []
 export function within(x, z) {
   let inside = false
-  for (const q of ring) if (q.z > z !== q.Z > z && x < ((q.X - q.x) * (z - q.z)) / (q.Z - q.z) + q.x) inside = !inside
+  // Asked along rows of one z (the land grid), so where the wall crosses that line is kept.
+  if (z !== row) {
+    row = z
+    crossings = []
+    for (const q of ring) if (q.z > z !== q.Z > z) crossings.push(((q.X - q.x) * (z - q.z)) / (q.Z - q.z) + q.x)
+  }
+  for (const c of crossings) if (x < c) inside = !inside
   return inside
 }
 // Smooth value noise, the same every time.
@@ -58,6 +66,7 @@ export const parks = [
 export const park = (x, z) => {
   let g = 0
   for (const [a, b, r] of parks) {
+    if (Math.abs(x - a) >= r + 25 || Math.abs(z - b) >= r + 25) continue
     const d = Math.hypot(x - a, z - b)
     if (d < r + 25) g = Math.max(g, Math.min(1, (r + 25 - d) / 25))
   }
@@ -80,7 +89,8 @@ export function groundColour(x, z, out = new T.Color()) {
   // Across the river the town is a strip along its streets.
   if (!town(x, z, region, n)) return out
   c1.copy(colour(EARTH[region] ?? 0xc6a67c)).offsetHSL(0, 0, (noise(x, z + 700, 9) - 0.5) * 0.07)
-  const p = streetLines.nearestPoint(x, z, 44),
+  // (Further than 17 m only matters where scrub may grow.)
+  const p = streetLines.nearestPoint(x, z, n > 0.42 ? 44 : 17),
     d = p ? p.d : 44
   // Worn along the streets; scrub creeping in beyond about 26 m from any of them.
   c1.lerp(colour(WORN), 0.55 * clamp(1 - (d - 4) / 13))

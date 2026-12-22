@@ -946,6 +946,26 @@ export function terraces(objects) {
   }
   for (const i of affected) contour[i] = Math.round(surface[i])
 }
+// Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
+let levels = null
+export function level(x0, z0, x1, z1) {
+  levels ??= Int16Array.from({ length: 230 * 182 }, (_, k) => {
+    const i = (k % 230) * 8,
+      j = Math.floor(k / 230) * 8,
+      h = contour[j * 1841 + i]
+    for (let b = j; b <= j + 8; b++) for (let a = i; a <= i + 8; a++) if (contour[b * 1841 + a] !== h) return -1
+    return h
+  })
+  const a0 = Math.floor((x0 / 1.5 + 924) / 8),
+    a1 = Math.floor((x1 / 1.5 + 924) / 8),
+    b0 = Math.floor((z0 / 1.5 + 756) / 8),
+    b1 = Math.floor((z1 / 1.5 + 756) / 8)
+  if (a0 < 0 || b0 < 0 || a1 >= 230 || b1 >= 182) return false
+  const h = levels[b0 * 230 + a0]
+  if (h < 0) return false
+  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (levels[b * 230 + a] !== h) return false
+  return true
+}
 export function elevation(x, z) {
   const a = x / 1.5 + 924,
     b = z / 1.5 + 756

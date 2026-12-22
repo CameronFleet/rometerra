@@ -4,6 +4,7 @@
 // triangles whose edges leave the ground by more than TOL, halving those edges only. The choice is made edge by
 // edge from its two ends, so neighbours always agree and no crack opens. Flat ground gets no extra triangles.
 import * as T from 'three'
+import { indexOf } from './dense.js'
 export const TOL = 0.03
 const SHORT = 1.5 // metres: the height map's own step
 // Does this straight edge leave the ground? (Checked at its quarters.)
@@ -21,9 +22,11 @@ export function strays(ax, az, bx, bz, ground, tol = TOL) {
 }
 const step = (a) => (a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize)
 // Splits the mesh's geometry in place. Returns the triangles added. Non-indexed triangles only.
-export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
+// `level(x0, z0, x1, z1)`, where given, says at once that the ground under a box is flat.
+export function drape(mesh, ground, { top = 0.6, tol = TOL, level } = {}) {
   const g = mesh.geometry,
     pos = g?.attributes.position
+  if (g?.index && g.userData.ground) return drapeShared(mesh, ground, top, tol, level)
   if (!pos || g.index || pos.isInterleavedBufferAttribute) return 0
   const p = pos.array,
     e = mesh.matrixWorld.elements
@@ -58,12 +61,12 @@ export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
     else split(a, b, o, d), split(o, b, c, d)
   }
   // Quick tests first, on the heights alone: this runs over six million triangles as the city loads.
-  const level = Math.abs(e[1]) + Math.abs(e[9]) < 1e-6
+  const upright = Math.abs(e[1]) + Math.abs(e[9]) < 1e-6
   const height = (i) => e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13]
   const limit = (top - e[13]) / e[5]
   const long = ((SHORT * 2) / Math.max(Math.hypot(e[0], e[2]), Math.hypot(e[8], e[10]), 1e-6)) ** 2
   for (let i = 0; i < p.length; i += 9) {
-    if (level ? p[i + 1] > limit || p[i + 4] > limit || p[i + 7] > limit : height(i) > top || height(i + 3) > top || height(i + 6) > top) continue
+    if (upright ? p[i + 1] > limit || p[i + 4] > limit || p[i + 7] > limit : height(i) > top || height(i + 3) > top || height(i + 6) > top) continue
     const ux = p[i + 3] - p[i], uz = p[i + 5] - p[i + 2]
     const vx = p[i + 6] - p[i], vz = p[i + 8] - p[i + 2]
     const wx = vx - ux, wz = vz - uz
@@ -107,6 +110,107 @@ export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
   g.boundingBox = null
   return (total - count) / 3
 }
+// The same for a mesh with shared corners (dense.js), which has noted which of its parts lie near the ground: only
+// those are tested. A new corner is shared by the triangles on both sides of the edge it halves.
+function drapeShared(mesh, ground, top, tol, level) {
+  const g = mesh.geometry,
+    parts = g.userData.ground
+  delete g.userData.ground
+  if (!parts.length) return 0
+  const names = Object.keys(g.attributes),
+    src = names.map((n) => g.attributes[n].array),
+    w = names.map((n) => step(g.attributes[n])),
+    extra = names.map(() => []),
+    at = names.indexOf('position'),
+    p = src[at],
+    count = g.attributes.position.count,
+    index = g.index.array,
+    e = mesh.matrixWorld.elements
+  const value = (a, i, j) => (i < count ? src[a][i * w[a] + j] : extra[a][(i - count) * w[a] + j])
+  const X = (i) => e[0] * value(at, i, 0) + e[4] * value(at, i, 1) + e[8] * value(at, i, 2) + e[12]
+  const Z = (i) => e[2] * value(at, i, 0) + e[6] * value(at, i, 1) + e[10] * value(at, i, 2) + e[14]
+  const [e0, e1, e2, , e4, e5, e6, , e8, e9, e10, , e12, e13, e14] = e
+  const long = ((SHORT * 2) / Math.max(Math.hypot(e[0], e[2]), Math.hypot(e[8], e[10]), 1e-6)) ** 2
+  const mids = new Map()
+  let fresh = count
+  function mid(a, b) {
+    const k = a < b ? a * 16777216 + b : b * 16777216 + a
+    let m = mids.get(k)
+    if (m === undefined) {
+      for (let n = 0; n < names.length; n++) for (let j = 0; j < w[n]; j++) extra[n].push((value(n, a, j) + value(n, b, j)) / 2)
+      mids.set(k, (m = fresh++))
+    }
+    return m
+  }
+  const cut = (a, b) => strays(X(a), Z(a), X(b), Z(b), ground, tol)
+  const out = [],
+    gone = []
+  function split(a, b, c, depth) {
+    const ab = depth < 9 && cut(a, b),
+      bc = depth < 9 && cut(b, c),
+      ca = depth < 9 && cut(c, a)
+    if (!ab && !bc && !ca) return out.push(a, b, c)
+    const m = ab && mid(a, b),
+      n = bc && mid(b, c),
+      o = ca && mid(c, a),
+      d = depth + 1
+    if (ab && bc && ca) split(a, m, o, d), split(m, b, n, d), split(o, n, c, d), split(m, n, o, d)
+    else if (ab && bc) split(m, b, n, d), split(a, m, n, d), split(a, n, c, d)
+    else if (bc && ca) split(o, n, c, d), split(a, b, n, d), split(a, n, o, d)
+    else if (ab && ca) split(a, m, o, d), split(m, b, c, d), split(m, c, o, d)
+    else if (ab) split(a, m, c, d), split(m, b, c, d)
+    else if (bc) split(a, b, n, d), split(a, n, c, d)
+    else split(a, b, o, d), split(o, b, c, d)
+  }
+  for (let r = 0; r < parts.length; r += 2)
+    for (let i = parts[r]; i < parts[r + 1]; i += 3) {
+      const a = index[i],
+        b = index[i + 1],
+        c = index[i + 2]
+      const px = p[a * 3], py = p[a * 3 + 1], pz = p[a * 3 + 2]
+      const qx = p[b * 3], qy = p[b * 3 + 1], qz = p[b * 3 + 2]
+      const rx = p[c * 3], ry = p[c * 3 + 1], rz = p[c * 3 + 2]
+      const lift = top - e13
+      if (e1 * px + e5 * py + e9 * pz > lift || e1 * qx + e5 * qy + e9 * qz > lift || e1 * rx + e5 * ry + e9 * rz > lift) continue
+      const ux = qx - px, uz = qz - pz
+      const vx = rx - px, vz = rz - pz
+      const wx = vx - ux, wz = vz - uz
+      if (ux * ux + uz * uz < long && vx * vx + vz * vz < long && wx * wx + wz * wz < long) continue // too small to bend
+      const uy = qy - py, vy = ry - py
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
+      if (ny * ny < 0.64 * (nx * nx + ny * ny + nz * nz)) continue
+      const ax = e0 * px + e4 * py + e8 * pz + e12, az = e2 * px + e6 * py + e10 * pz + e14
+      const bx = e0 * qx + e4 * qy + e8 * qz + e12, bz = e2 * qx + e6 * qy + e10 * qz + e14
+      const cx = e0 * rx + e4 * ry + e8 * rz + e12, cz = e2 * rx + e6 * ry + e10 * rz + e14
+      if (level?.(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz))) continue
+      if (!strays(ax, az, bx, bz, ground, tol) && !strays(bx, bz, cx, cz, ground, tol) && !strays(cx, cz, ax, az, ground, tol)) continue
+      split(a, b, c, 0)
+      gone.push(i)
+    }
+  if (!gone.length) return 0
+  const list = new Uint32Array(index.length + out.length - gone.length * 3)
+  list.set(index)
+  for (let t = 0; t < out.length / 3; t++) {
+    const to = t < gone.length ? gone[t] : index.length + (t - gone.length) * 3
+    for (let j = 0; j < 3; j++) list[to + j] = out[t * 3 + j]
+  }
+  g.setIndex(indexOf(list, fresh))
+  names.forEach((name, a) => {
+    const old = g.attributes[name],
+      next = new src[a].constructor(fresh * w[a])
+    next.set(src[a])
+    next.set(extra[a], count * w[a])
+    g.setAttribute(
+      name,
+      old.isInterleavedBufferAttribute
+        ? new T.InterleavedBufferAttribute(new T.InterleavedBuffer(next, w[a]), old.itemSize, old.offset, old.normalized)
+        : new T.BufferAttribute(next, old.itemSize, old.normalized),
+    )
+  })
+  if (!g.boundingSphere || g.boundingSphere.center.y < 5) g.boundingSphere = null
+  g.boundingBox = null
+  return out.length / 3 - gone.length
+}
 // Every static mesh of the city that has its own geometry (houses share theirs, and stand on levelled lots).
 export function drapeScene(root, ground, opts) {
   const uses = new Map()
@@ -116,5 +220,6 @@ export function drapeScene(root, ground, opts) {
   })
   let added = 0
   for (const [g, o] of uses) if (o && g.attributes.position?.count >= 6 && !o.userData.person && !o.material?.defines?.RIGID_BODY) added += drape(o, ground, opts)
+  for (const g of uses.keys()) delete g.userData.ground
   return added
 }

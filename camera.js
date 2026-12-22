@@ -72,13 +72,16 @@ const A = new T.Vector3(),
   B = new T.Vector3(),
   C = new T.Vector3(),
   hit = new T.Vector3()
-function index(m) {
+export function index(m) {
   const grid = new Map(),
     positions = m.geometry.attributes.position
-  const v = new Float32Array(positions.count * 3)
+  // Every triangle's three corners in full, though the mesh may share them (dense.js).
+  const list = m.geometry.index,
+    n = list ? list.count : positions.count
+  const v = new Float32Array(n * 3)
   m.updateWorldMatrix(true, false)
-  for (let i = 0; i < positions.count; i++) {
-    A.fromBufferAttribute(positions, i).applyMatrix4(m.matrixWorld)
+  for (let i = 0; i < n; i++) {
+    A.fromBufferAttribute(positions, list ? list.getX(i) : i).applyMatrix4(m.matrixWorld)
     A.y += elevation(A.x, A.z)
     A.toArray(v, 3 * i)
   }
