@@ -85,7 +85,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     for (const e of list) if (pinned(e, on)) {
       const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 0, y: -44, w: 40, h: 96 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
-      if (!goal && base.some((q) => q.o && q.text === e.name && Math.hypot(q.x - e.x, q.z - e.z) < 40)) { extra.push(pin); continue } // (the building says it already)
+      if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
       extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
@@ -378,7 +378,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       }
       let flag = null
       if (goal) {
-        const [x, y] = at(goal), [a, b] = at(st.p), up = Math.abs(x - a) < 38 * dpr && y > b - 36 * dpr && y < b + 90 * dpr ? Math.max(0, (y - b) / dpr + 14) : 0
+        const [x, y] = at(goal), [a, b] = at(st.p), up = Math.abs(x - a) < 42 * dpr && y > b - 40 * dpr && y < b + 90 * dpr ? Math.max(0, (y - b) / dpr + 24) : 0
         flag = { x, y }
         banner(c, x, y, up)
         drawn.push({ x, y: y - (34 + up) * dpr, r: 22 * dpr, tip: y, n: goal.e.n, e: goal.e })

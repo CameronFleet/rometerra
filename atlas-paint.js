@@ -876,20 +876,19 @@ export function medal(c, x, y, r, turn) {
   }
   c.restore()
   const ring = (n, color) => (c.beginPath(), c.arc(0, 0, n * u, 0, 7), (c.fillStyle = color), c.fill())
-  ring(58, '#fffaf0'), ring(52.5, INK), ring(49, '#2f5130')
-  // Laurel: two branches that meet at the top.
-  c.fillStyle = '#d3e58c'
-  for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
-    const a = Math.PI / 2 - side * (0.3 + i * 0.41)
+  const metal = (...stops) => { const g = c.createLinearGradient(-34 * u, -40 * u, 34 * u, 42 * u); stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color)); return g }
+  ring(59, '#fffaf0'), ring(54, INK), ring(50, metal('#f0b45e', '#c27a34', '#8a4c1f'))
+  // A hint of laurel in the bronze: two branches that meet at the top.
+  c.fillStyle = '#5b5a1f'
+  for (const side of [-1, 1]) for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 2 - side * (0.28 + i * 0.36)
     c.save()
-    c.translate(Math.cos(a) * 43.5 * u, Math.sin(a) * 43.5 * u)
-    c.rotate(a + (side * Math.PI) / 2 + side * 0.35)
-    c.beginPath(), c.ellipse(0, 0, 4.2 * u, 9.6 * u, 0, 0, 7), c.fill()
+    c.translate(Math.cos(a) * 44.5 * u, Math.sin(a) * 44.5 * u)
+    c.rotate(a + (side * Math.PI) / 2 + side * 0.5)
+    c.beginPath(), c.ellipse(0, 0, 2 * u, 6 * u, 0, 0, 7), c.fill()
     c.restore()
   }
-  const bronze = c.createLinearGradient(-26 * u, -30 * u, 26 * u, 32 * u)
-  for (const [t, color] of [[0, '#fff0c0'], [0.55, '#f3c873'], [1, '#d08f42']]) bronze.addColorStop(t, color)
-  ring(37, bronze)
+  ring(39.5, '#6b3a18'), ring(37, metal('#fff8df', '#ffe9b4', '#efc67a'))
   c.beginPath(), c.arc(0, 0, 37 * u, 0, 7), c.clip()
   c.scale(u, u)
   c.translate(-1, 1)

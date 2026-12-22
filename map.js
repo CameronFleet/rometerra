@@ -1271,7 +1271,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     you.id = 'mapMe'
     you.setAttribute('aria-hidden', 'true')
     you.innerHTML = '<i class="pulse"></i><i class="pulse two"></i><b class="arrow"><svg viewBox="-20 -24 40 44"><path d="M0-20 15 15 0 7-15 15Z"/></svg></b><span>You</span>'
-    if (skin) you.innerHTML = '<i class="pulse"></i><canvas width="' + 76 * dpr + '" height="' + 76 * dpr + '"></canvas>'
+    if (skin) you.innerHTML = '<i class="pulse"></i><canvas width="' + 100 * dpr + '" height="' + 100 * dpr + '"></canvas>'
     el.parentElement.append(you)
   }
   function placeYou(p, angle) {
@@ -1288,7 +1288,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
       coin.dataset.turn = turn
       const c = coin.getContext('2d')
       c.clearRect(0, 0, coin.width, coin.height)
-      medal(c, coin.width / 2, coin.height / 2, 13.5 * dpr, -angle)
+      medal(c, coin.width / 2, coin.height / 2, 17 * dpr, -angle)
     }
   }
   let m = { x: 0, z: 0, scale: 1, hw: 1, hh: 1 },
