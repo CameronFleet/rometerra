@@ -10,21 +10,21 @@ import { STONE, figure } from './forum.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, min, max } = Math, range = (n) => Array.from({ length: n }, (_, i) => i)
 export const RACE = { red: 0xc42a1e, white: [1.12, 1.06, 0.92], blue: 0x2468b4, green: 0x2f8f45 }
 const GILT = STONE.gilt, BRONZE = STONE.bronze, LUNA = STONE.luna, IVORY = STONE.ivory, LEATHER = 0x5a3322
-const COATS = { red: [0x9a5a38, 0xb06a40, 0x7a4a34, 0xa5623c], white: [0xe2d6c4, 0xb98458, 0xf0e6d4, 0xa5744e], blue: [0x6a4a40, 0xa06a48, 0x5a4038, 0xb27a52], green: [0xc08050, 0x9a5e3c, 0xd09460, 0x845038] }
+const COATS = { red: [0xd9cdbd, 0x7a4630, 0xb8703e, 0x4a3430], white: [0x4a3834, 0xc08048, 0x8a5236, 0xe6dac8], blue: [0xc58a56, 0xe2d6c6, 0x54403a, 0x96583a], green: [0x7c4c36, 0x46342f, 0xdccfbc, 0xbf7a46] } // each team has a pale horse, a black, a bay and a chestnut
 const SPRAY = [1.7, 2.15, 2.25] // water in the air, bright enough to stand against the shade
 const along = (b, x, y, z, fn) => b.at(x, y, z, fn, 0, 1, pi / 2) // a turned solid lying down: its own y runs to +z
 // ---- A racehorse at the gallop, 1.5 at the shoulder, 2.6 long: a small, quick horse. pose 0 stretched out, 1 gathered. Its tail is tied up, as drivers did.
 export function racer(b, { coat = 0x6b3a26, colour = RACE.red, mane = dim(coat, 0.55), pose = 0, turn = 0 } = {}) {
   const dark = dim(coat, 0.72)
   if (!b.level) {
-    b.quad([-0.25, 0.7, 0.75], [0.25, 0.7, 0.75], [0.16, 1.95, 1.1], [-0.16, 1.95, 1.1], coat); b.quad([-0.26, 1.42, 0.7], [0.26, 1.42, 0.7], [0.26, 1.42, -0.8], [-0.26, 1.42, -0.8], coat)
+    b.quad([-0.25, 0.7, 0.75], [0.25, 0.7, 0.75], [0.16, 1.95, 1.1], [-0.16, 1.95, 1.1], coat); b.quad([-0.26, 1.42, 0.7], [0.26, 1.42, 0.7], [0.26, 1.42, -0.8], [-0.26, 1.42, -0.8], colour)
     for (const s of [-1, 1]) { const q = [[s * 0.27, 0.8, -0.85], [s * 0.27, 0.8, 0.75], [s * 0.27, 1.42, 0.75], [s * 0.27, 1.42, -0.85]]; b.quad(...(s > 0 ? q.reverse() : q), dark) }
     b.both(() => { b.tri([0, 0.9, -0.7], [0, 0, -1.2], [0, 0.9, -0.3], dark); b.tri([0, 0.9, 0.5], [0, 0.15, 1.3], [0, 0.9, 0.8], dark) }); return
   }
-  along(b, 0, 1.18, 0, () => b.lathe([[0, -0.92], [0.3, -0.74], [0.32, -0.42], [0.25, 0.08], [0.32, 0.5], [0.17, 0.8]], 6, coat))
+  along(b, 0, 1.18, 0, () => b.lathe([[0, -0.92], [0.3, -0.74], [0.32, -0.42], [0.25, 0.08], [0.32, 0.5], [0.17, 0.8]], 6, [coat, coat, colour, coat, coat]))
   b.at(0, 1.3, 0.62, () => {
     b.limb([0, -0.12, -0.02], [0, 0.52, 0.46], 0.25, 0.13, coat, 5, false); b.limb([0, 0.62, 0.38], [0, 0.3, 0.86], 0.155, 0.085, coat, 5)
-    b.both(() => { b.quad([0, 0.12, -0.14], [0, 0.62, 0.3], [0, 0.78, 0.24], [0, 0.26, -0.26], mane); for (const s of [-1, 1]) b.tri([s * 0.05, 0.7, 0.36], [s * 0.13, 0.7, 0.36], [s * 0.1, 0.88, 0.36], coat); b.quad([0, 0.7, 0.5], [0, 0.98, 0.42], [0, 1.2, 0.12], [0, 0.76, 0.26], colour) })
+    b.both(() => { b.quad([0, 0.12, -0.14], [0, 0.62, 0.3], [0, 0.78, 0.24], [0, 0.26, -0.26], mane); for (const s of [-1, 1]) b.tri([s * 0.05, 0.7, 0.36], [s * 0.13, 0.7, 0.36], [s * 0.1, 0.88, 0.36], coat); b.quad([0, 0.7, 0.5], [0, 1.06, 0.5], [0, 1.4, 0.06], [0, 0.76, 0.22], colour) })
     for (const s of [-1, 1]) b.quad(...[[s * 0.135, 0.53, 0.56], [s * 0.12, 0.5, 0.63], [s * 0.115, 0.57, 0.64], [s * 0.13, 0.6, 0.57]].slice(0)[s > 0 ? 'slice' : 'reverse'](0), 0x1a0f0c)
   }, turn)
   along(b, 0, 1.18, 0.34, () => b.lathe([[0.31, -0.12], [0.36, 0.24]], 5, colour)) // the breast band in the team's colour
@@ -35,11 +35,11 @@ export function racer(b, { coat = 0x6b3a26, colour = RACE.red, mane = dim(coat, 
 }
 // A light racing chariot: axle at z = 0, floor 0.5 up, pole to +z.
 export function chariot(b, colour, { pole = 1.7 } = {}) {
-  if (!b.level) return b.box(0, 0.25, 0, 1.2, 0.95, 0.7, colour, 'fblrt')
+  if (!b.level) return b.box(0, 0.25, 0, 1.25, 1.1, 0.75, colour, 'fblrt')
   const wood = 0x8a5a34
   b.box(0, 0.44, 0, 0.86, 0.08, 0.72, wood, 'fblrtd')
-  b.both(() => { b.at(0, 0, -0.12, () => { b.lathe([[0.47, 0.5, 0.8], [0.5, 1.02]], 7, colour, -1.95, 1.95); b.lathe([[0.51, 1.02], [0.51, 1.12]], 7, GILT, -1.95, 1.95) }) })
-  b.at(0, 0.78, 0.4, () => b.relief(range(5).map((i) => [cos((i * tau) / 5) * 0.16, sin((i * tau) / 5) * 0.16]), 0.06, GILT))
+  b.both(() => { b.at(0, 0, -0.12, () => { b.lathe([[0.5, 0.46, 0.85], [0.56, 1.16]], 7, colour, -1.95, 1.95); b.lathe([[0.57, 1.16], [0.57, 1.26]], 7, GILT, -1.95, 1.95) }) })
+  b.at(0, 0.82, 0.43, () => b.relief(range(5).map((i) => [cos((i * tau) / 5) * 0.16, sin((i * tau) / 5) * 0.16]), 0.06, GILT))
   for (const s of [-1, 1]) b.at(s * 0.6, 0.42, 0, () => wheel(b, 0.42), s * pi / 2)
   b.limb([-0.62, 0.42, 0], [0.62, 0.42, 0], 0.05, 0.05, wood, 4, false)
   if (pole) b.limb([0, 0.5, 0.3], [0, 1.05, pole + 0.4], 0.05, 0.04, wood, 4, false)
@@ -112,10 +112,10 @@ export function dolphins(b, { w = 6.4, h = 4.6, done = 2, colour = GILT } = {}) 
       b.limb([0, 0, 0.56], [0, 0.06, 0.2], 0.06, 0.2, colour, 5); b.limb([0, 0.06, 0.2], [0, 0.2, -0.3], 0.2, 0.13, colour, 5, false); b.limb([0, 0.2, -0.3], [0, 0.66, -0.5], 0.13, 0.05, colour, 4, false)
       b.both(() => { b.tri([-0.3, 0.86, -0.5], [0, 0.6, -0.48], [0.3, 0.86, -0.5], colour); b.tri([0, 0.22, 0.1], [0, 0.16, -0.18], [0, 0.46, -0.16], colour); for (const s of [-1, 1]) b.tri([s * 0.16, -0.02, 0.22], [s * 0.17, 0, 0], [s * 0.36, -0.2, 0.0], colour) })
     }, 0, 1, i < done ? 0.75 : 0)
-    if (i >= done) b.both(() => { b.quad([-0.05, 0.38, 0.55], [0.05, 0.38, 0.55], [0.045, 0.36, 0.95], [-0.045, 0.36, 0.95], SPRAY); b.quad([-0.045, 0.36, 0.95], [0.045, 0.36, 0.95], [0.02, -1.1, 1.3], [-0.02, -1.1, 1.3], SPRAY) })
+    if (i >= done) b.both(() => [[0.55, 0.38], [0.95, 0.3], [1.3, -0.75], [1.62, -y + 0.16]].forEach(([z, h], k, l) => { if (k) { const [Z, H] = l[k - 1], w = 0.028; b.quad([-w, H, Z], [w, H, Z], [w, h, z], [-w, h, z], SPRAY) } })) // down into the pool
   })
 }
-// An obelisk of red granite, h tall from its base's top, on a stepped marble base; gilded tip with a ball and a flame.
+// An obelisk of red granite, h tall from its base's top, on a stepped marble base; gilded tip. Guessed: the ball and flame of the texts stood on Rome's second circus obelisk, of AD 357.
 export function obelisk(b, h = 14.3, { wide = h * 0.1, base = 2.3, stone = 0xcf7f62 } = {}) {
   const w = wide / 2, t = w * 0.66, y1 = base + h - wide * 1.15, sq = (r, y) => [[-r, y, r], [r, y, r], [r, y, -r], [-r, y, -r]]
   b.box(0, 0, 0, wide * 2.1, 0.35, wide * 2.1, LUNA); b.box(0, 0.35, 0, wide * 1.7, 0.3, wide * 1.7, IVORY); b.box(0, 0.65, 0, wide * 1.32, base - 1.0, wide * 1.32, LUNA, 'fblr'); b.box(0, base - 0.35, 0, wide * 1.55, 0.35, wide * 1.55, IVORY, 'fblrtd')
@@ -128,7 +128,6 @@ export function obelisk(b, h = 14.3, { wide = h * 0.1, base = 2.3, stone = 0xcf7
       for (let i = 0; i < 9; i++) { const v = 0.06 + i * 0.1, a = (i * 7 + k * 3) % 4; if (a === 0) { s(0.4, 0.6, v, v + 0.05) } else if (a === 1) { s(0.3, 0.7, v, v + 0.012); s(0.45, 0.55, v + 0.018, v + 0.055) } else if (a === 2) { s(0.32, 0.42, v, v + 0.055); s(0.55, 0.68, v + 0.01, v + 0.04) } else { s(0.3, 0.7, v, v + 0.01); s(0.3, 0.7, v + 0.02, v + 0.03); s(0.3, 0.7, v + 0.04, v + 0.05) } }
       s(0.17, 0.2, 0.04, 0.95); s(0.8, 0.83, 0.04, 0.95) }
   }
-  b.at(0, base + h - 0.05, 0, () => { b.lathe([[0.06, 0], [0.3, 0.3], [0.06, 0.6]], b.level ? 7 : 4, GILT); b.lathe([[0.06, 0.55], [0.13, 0.75], [0, 1.25]], b.level ? 5 : 3, GILT) })
 }
 // A long basin with a marble rim and blue water; the rim's top at y + 0.45.
 export function pool(b, x0, x1, z0, z1, y, { rim = 0.4, jets = 3 } = {}) {
@@ -138,7 +137,7 @@ export function pool(b, x0, x1, z0, z1, y, { rim = 0.4, jets = 3 } = {}) {
   if (b.level) { const w = y + 0.2, a = x0 + r, c = x1 - r, d = z0 + r, e = z1 - r; for (const [p, q] of [[[c, e], [a, e]], [[a, d], [c, d]], [[a, e], [a, d]], [[c, d], [c, e]]]) b.quad([p[0], w, p[1]], [q[0], w, q[1]], [q[0], Y, q[1]], [p[0], Y, p[1]], 0x6fb0b0) }
   const n = b.level ? max(1, Math.round((x1 - x0) / 5)) : 1, W = y + 0.22
   for (let i = 0; i < n; i++) { const p = x0 + r + ((x1 - x0 - 2 * r) * i) / n, q = x0 + r + ((x1 - x0 - 2 * r) * (i + 1)) / n; b.quad([p, W, z1 - r], [q, W, z1 - r], [q, W, z0 + r], [p, W, z0 + r], b.jit(water, b.level ? 0.06 : 0)) }
-  if (b.level) for (let i = 0; i < jets; i++) b.at(x0 + ((x1 - x0) * (i + 0.5)) / jets, W, (z0 + z1) / 2, () => { b.lathe([[0.3, 0], [0.16, 0.3], [0.1, 0.5]], 6, BRONZE); b.lathe([[0.55, 0.012], [0.8, 0.012]].reverse(), 8, 0xbfe6ea); b.both(() => { for (let q = 0; q < 5; q++) { const a = (q * tau) / 5 + 0.3, c = cos(a), d = sin(a), w = 0.05, f = (r, y) => [[c * r - d * w, y, d * r + c * w], [c * r + d * w, y, d * r - c * w]]; const [A, B] = f(0.04, 0.5), [D, E] = f(0.17, 1.22), [H, I] = f(0.44, 1.12), [F, G] = f(0.72, 0.03); b.quad(A, B, E, D, SPRAY); b.quad(D, E, I, H, SPRAY); b.quad(H, I, G, F, SPRAY) } }) })
+  if (b.level) for (let i = 0; i < jets; i++) b.at(x0 + ((x1 - x0) * (i + 0.5)) / jets, W, (z0 + z1) / 2, () => { b.lathe([[0.3, 0], [0.16, 0.3], [0.1, 0.5]], 6, BRONZE); b.lathe([[0.55, 0.012], [0.8, 0.012]].reverse(), 8, 0xbfe6ea); b.both(() => { for (let q = 0; q < 5; q++) { const a = (q * tau) / 5 + 0.3, c = cos(a), d = sin(a), f = (r, y, w) => [[c * r - d * w, y, d * r + c * w], [c * r + d * w, y, d * r - c * w]], P5 = [[0.03, 0.5, 0.03], [0.1, 1.12, 0.026], [0.27, 1.34, 0.022], [0.5, 1.02, 0.02], [0.66, 0.03, 0.028]].map((q) => f(...q)); for (let k = 0; k < 4; k++) b.quad(P5[k][0], P5[k][1], P5[k + 1][1], P5[k + 1][0], SPRAY) } }) })
 }
 // The Great Mother riding side-saddle on a running lion, 3.2 long, 3 tall; the lion runs to +x.
 export function cybele(b, { gold = GILT, robe = 0x7c4a9c } = {}) {

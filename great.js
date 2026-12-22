@@ -17,9 +17,12 @@ import constantine, { height as constantineFloor } from './tools/street/plan/con
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jupiter.js'
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
+import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+// Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
+const WAITING = []
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -216,7 +219,6 @@ const define = {
     set: {}, // (the wall towards the Forum of Nerva is Nerva's)
     people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
   },
-  // Open to the north-west until the Basilica Ulpia closes it.
   forumtrajan: {
     name: 'Forum of Trajan',
     plan: trajan,
@@ -255,6 +257,48 @@ const define = {
     sooner: 50,
     set: {}, // (the walls towards Augustus and Caesar are theirs)
     people: [[7.5, 7, -1.9, 'citizen'], [-9, -4, 1.4, 'eques'], [-8, -5.2, -0.7, 'scribe'], [19.6, 6, -1.2, 'vestal'], [30.5, 7.4, 1.4, 'citizen'], [-39.4, -10.2, -1.6, 'eques'], [-49.6, 34.4, 1.2, 'vendor']],
+  },
+  // The basilica closes Trajan's square; the Column's court and its two libraries lie behind it, on a narrower lot.
+  ulpia: {
+    name: 'Basilica Ulpia',
+    plan: ulpia,
+    takes: ['columncourt'],
+    yaw: ulpia.place.yaw,
+    size: [ulpia.place.w, ulpia.place.d],
+    plot: [ulpia.place.w / 2, ulpia.place.d / 2],
+    mid: ulpia.place.about[1],
+    lot: (u, v, r) => (v > -19.6 - r ? Math.abs(u) < 53.75 + r && v < U.link.line + r : Math.abs(u) < U.library.out + r && v > U.lot.z - r),
+    height: ulpiaFloor,
+    slope: () => null,
+    room: (u, v) => {
+      const a = Math.abs(u)
+      return v > U.back ? v < U.front && (a < U.wall || Math.hypot(a - U.apse.x, v - U.mid) < U.apse.r) : v < U.rear && v > U.court.back && a < U.library.x1
+    },
+    into: () => 0,
+    // Shut until they are there to see: the hall with its round ends, and the Column's court with the libraries.
+    gate: (u, v) => v < 13.4 && v > -34.5 && (v > -18.1 ? Math.abs(u) < 50 : Math.abs(u) < U.library.x1),
+    steps: [[0, 18.3], [-31.5, 18], [32.8, 18], [-U.exit.x, -20.6], [U.exit.x, -20.6], [0, -37]],
+    venue: [0, U.mid],
+    arrive: [0, -57.5],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = Math.abs(u), C = U.court
+      if (v > U.rear) {
+        if (v > U.face) return a < U.porch.mid || a > U.porch.side[0] ? U.floor + U.order0 : 99
+        if (v > U.front || v < U.back) return U.floor + 4.4
+        if (a > U.wall) return U.apse.eave
+        return a < U.nave.x && v > U.nave.z0 && v < U.nave.z1 ? U.top2 : U.floor + U.order
+      }
+      if (v < C.back) return v < C.rear ? U.floor + U.gate.order : U.floor + C.gateHigh
+      if (a > C.wall) return U.floor + (a < U.library.x0 ? U.library.high : U.library.order + U.library.order2)
+      return a > C.x || v < C.north ? U.floor + C.order : 99
+    },
+    low: 3,
+    outer: 'shell',
+    inner: ['hall', 'ends', 'library-greek', 'library-latin'],
+    draw: { shell: 110, porches: 110, court: 110, column: 160, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
+    sooner: 50,
+    people: [[-20.4, 0.8, 1.2, 'eques'], [-19.3, -0.2, -1.6, 'scribe'], [6.4, -4.6, 2, 'citizen'], [7.6, -3.9, -1.2, 'vendor'], [-43.2, -3.9, -1.7, 'eques'], [43.3, -1.3, 1.4, 'vestal'], [5.4, -20.7, -2.4, 'citizen'], [-14.4, -26.4, 1.5, 'scribe']],
   },
   // On the Capitol: the temple and the whole terrace round it, 26 m up. The terrace goes further to the front than to the back.
   capitol: {
@@ -408,7 +452,7 @@ function passage(u, v) {
   return (Math.abs(u) < C.way && Math.abs(v) > B - DEEP - 0.6) || (Math.abs(v) < C.way && Math.abs(u) > A - DEEP - 0.6)
 }
 export const greats = PLAN
-  ? Object.entries(define).map(([id, it]) => {
+  ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
       const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }

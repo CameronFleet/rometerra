@@ -98,6 +98,12 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['ulpia', -41.1, -259.42, 0.79],
+  ['ulpia', -63.82, -236.71, 0.79],
+  ['ulpia', -18.35, -282.17, 0.79],
+  ['ulpia', -93.58, -261.03, -2.36],
+  ['ulpia', -43.59, -311.02, -2.36],
+  ['ulpia', -94.57, -312.01, -2.36],
   ['theatre', -569.25, -237.5, 3.14],
   ['theatre', -569.25, -140, 0],
   ['theatre', -503.22, -230.63, 3.14],
@@ -137,7 +143,7 @@ const GATES = [
   ['peace', 170.52, -89.2, 2.36],
 ]
 test('every gate in the plan can be walked straight through', () => {
-  for (const [id, x, z, facing] of GATES) {
+  for (const [id, x, z, facing] of GATES.filter(([id]) => greats.some((o) => o.id === id))) {
     const s = 5 * Math.sin(facing), c = 5 * Math.cos(facing), a = nearest({ x: x + s, z: z + c }), b = nearest({ x: x - s, z: z - c })
     assert.ok(Math.hypot(a.x - x - s, a.z - z - c) < 1.5 && Math.hypot(b.x - x + s, b.z - z + c) < 1.5, `${id} at ${x}, ${z}: something stands before the gate`)
     const n = route(a, b).length
