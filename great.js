@@ -204,7 +204,8 @@ const define = {
       if (a > Q.col || (v < Q.row && a > Q.porch.X)) return Q.rise + Q.order + Q.beam
       return 99
     },
-    low: 3,
+    // The lens keeps out of the statues and flower beds; over the tables under the marble map it may look across.
+    low: (u, v) => (v < -25.8 && u > Q.plan.x0 && u < Q.plan.x1 ? 1.3 : 3),
     outer: 'garden',
     inner: ['hall', 'plan'],
     draw: { garden: 110, walks: 110, front: 110, hall: 45, plan: 45 },

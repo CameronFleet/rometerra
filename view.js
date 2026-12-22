@@ -774,7 +774,7 @@ export function createView(canvas, state) {
       // And short of statues and lamps, which are known only as ground where nobody can stand.
       for (let d = 0.8; d < far; d += 0.4) {
         const [u, v] = within(o, origin.x + ((at.x - origin.x) * d) / length, origin.z + ((at.z - origin.z) * d) / length), y = origin.y + ((at.y - origin.y) * d) / length - o.base
-        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < o.low + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
+        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < (typeof o.low === 'function' ? o.low(u, v) : o.low) + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
       }
       return far - 0.35
     }
