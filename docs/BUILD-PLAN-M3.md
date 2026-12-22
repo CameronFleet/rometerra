@@ -291,3 +291,8 @@ Decided by Cameron on 22 December 2026.
   letter of Tiro's own. Only the TERT story is attested; the full line on the model and any scholars are ours.
 - **Before it goes in:** the coordinator reads the whole text.
 - Mind the name: "Tiro" is also the lowest quest rank in the game.
+- **From the models lead:** free pegs in the study, listed in the villa's plan file, and each letter a small piece of its
+  own to show when it arrives. The letters are Friends 16.11 (12 January) and 16.12 (27 January). A history check is
+  running on them and on who of the household was in Rome; no text before its result.
+- Tell COS TERT as somebody's memory from three years before. Tiro's own letter stays out unless its date is known; the
+  fact card may say that the story comes from a letter of his.
