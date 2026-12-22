@@ -60,7 +60,7 @@ export const houses = {
     height: (u, v) => (u < -C.X && (u < C.terrace.x0 + 1.1 || v < C.terrace.z0 + 1.1 || v > C.terrace.z1 - 1.1) ? null : cicero.inside.floor(u, v)),
     venue: [0, 12],
     arrive: [0, 22],
-    people: folk(cicero, 2, ['scribe', 'citizen', 'scribe', 'citizen', 'eques', 'vendor', 'citizen', 'vendor', 'citizen']),
+    people: folk(cicero, 2, ['scribe', 'citizen', 'scribe', 'citizen', 'eques', 'vendor', 'citizen', 'vendor', 'citizen']).map(([u, ...q]) => [Math.max(u, -21.4), ...q]), // (clear of the closed metre)
   }),
   'house-clodia': house(clodia, L, Lg, {
     name: 'Clodia’s House',

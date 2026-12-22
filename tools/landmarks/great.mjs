@@ -25,7 +25,7 @@ const wanted = {
   capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
-  'house-cicero': { model: 'cicero', far: ['house', 'court', 'terrace'], near: ['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'], lay: { study: (plan) => plan.desk.tidy }, footing: 2.2 },
+  'house-cicero': { model: 'cicero', far: ['house', 'court', 'terrace'], near: ['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'], lay: { study: (plan) => plan.inside.desk.tidy }, footing: 2.2 },
   'house-clodia': { model: 'clodia', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'], footing: 2.2 },
   'house-scaurus': { model: 'scaurus', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'left', 'right', 'shut'], footing: 2.2 },
   'house-catulus': { model: 'catulus', far: ['house', 'garden', 'courts'], near: ['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'], footing: 2.2 },
