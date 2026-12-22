@@ -348,8 +348,9 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
     q.people.visible = q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
     if (q.crowd) {
       // In full from inside or from above the walls; from outside a gate shows only a little of them.
+      // (`callers`: some stand before the house; within so many metres they are whole people, not flat cards.)
       const [u, v] = within(o, eye.x, eye.z), off = Math.hypot(u, v), { far, none } = o.plan.crowd
-      q.crowd.version(faded || off > none ? 'none' : off < far && (q.away === 0 || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
+      q.crowd.version(faded || off > none ? 'none' : off < far && (q.away <= (o.callers || 0) || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
       q.crowd.share(q.full)
       q.crowd.cheer(q.cheer)
       q.crowd.lamp?.(Math.min(1, lamp))

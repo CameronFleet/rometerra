@@ -234,6 +234,7 @@ const define = {
     inner: ['hall', 'hallfront', 'ceiling'],
     draw: { body: 110, front: 110, roof: 110, lictors: 60, hall: 40, hallfront: 40, ceiling: 40 },
     sooner: 50,
+    callers: 45,
     ordinary: 0.14, // six or seven senators on the benches; all of them on the day of a sitting (senate.js)
     people: [[1.7, 5.4, -1.2, 'eques'], [0.6, 5.9, 1.9, 'citizen'], [-1.9, -5.6, 0.7, 'eques'], [-1.0, -4.6, -2.4, 'scribe']],
   },
