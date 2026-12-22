@@ -1,7 +1,8 @@
 // The bigger city's plain great buildings (world.js objects with a style) stand level, on their floor's height, whatever the
 // hill does under their edges. Where it falls away there, a plain stone base goes from the floor down into the ground, and a
 // strip of slabs lies on it. Pure: art.js draws it. Walking knows nothing of it.
-export const OUT = 0.25, // metres the base stands out beyond the walls
+export const OUT = 0.25, // metres the slabs stand out beyond the walls
+  BACK = 0.9, // and the base's own face back under them: where the hill has a rock face or a terrace wall, that stands before it
   IN = 2.6, // and the strip reaches in under them
   STEP = 3 // a length of it (its foot goes by the lowest ground along it)
 const DEEP = 0.8, // below the ground
@@ -23,7 +24,7 @@ export function basesOf(o, elevation) {
   }
   return out
 }
-const SHADES = [0xb39a6d, 0xa98f63, 0xbaa277, 0xaf9668], CAP = 0xcdbb95, LIP = 0xddcfae, ROW = 2.6
+const SHADES = [0xb39a6d, 0xaf966a, 0xb79e72, 0xad9468], CAP = 0xcdbb95, LIP = 0xddcfae, ROW = 1.3
 // Corners and colours of them all: { position: [x, y, z, ...], colour: [hex for every corner] }, three to a triangle.
 export function drawBases(list) {
   const position = [], colour = []
@@ -32,9 +33,12 @@ export function drawBases(list) {
     const { x, z, X, Z, nx, nz, top, low, LOW } = q, cap = top + 0.06, n = Math.round(x + z)
     quad([x, cap, z], [X, cap, Z], [X - nx * IN, cap, Z - nz * IN], [x - nx * IN, cap, z - nz * IN], CAP)
     quad([x, cap - 0.4, z], [X, cap - 0.4, Z], [X, cap, Z], [x, cap, z], LIP)
+    // (at a corner the faces of both sides are cut off where they meet: past it, each is inside the other)
+    const f = [x - nx * (OUT + BACK), z - nz * (OUT + BACK)], F = [X - nx * (OUT + BACK), Z - nz * (OUT + BACK)]
+    quad([x, cap - 0.4, z], [X, cap - 0.4, Z], [F[0], cap - 0.4, F[1]], [f[0], cap - 0.4, f[1]], SHADES[3])
     // Courses, level all the way round, so that they meet at the corners.
     const under = cap - 0.4, from = Math.min(low, LOW)
-    for (let r = 0, y = under; y > from; r++, y -= ROW) quad([x, Math.max(y - ROW, from), z], [X, Math.max(y - ROW, from), Z], [X, y, Z], [x, y, z], SHADES[(((n + r * 3) % 4) + 4) % 4])
+    for (let r = 0, y = under; y > from; r++, y -= ROW) quad([f[0], Math.max(y - ROW, from), f[1]], [F[0], Math.max(y - ROW, from), F[1]], [F[0], y, F[1]], [f[0], y, f[1]], SHADES[(((n * 7 + r * 5 + (n >> 2) * r) % 4) + 4) % 4])
   }
   return { position, colour }
 }
