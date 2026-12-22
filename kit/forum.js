@@ -327,3 +327,49 @@ export function ribRoof(b, map, len, { pitch = 1.2, rows = 3, shades = [0xe37c47
     b.quad(map(u - e, s0, 0.05), map(u, s0, high + 0.05), map(u, s1, high), map(u - e, s1, 0), d, 0.7, 1, 1, 0.7); b.quad(map(u, s0, high + 0.05), map(u + e, s0, 0.05), map(u + e, s1, 0), map(u, s1, high), d, 1, 0.7, 0.7, 1)
   }
 }
+// ---- Trajan's forum and basilica: Dacian prisoners, portrait shields.
+// A Dacian nobleman or warrior taken prisoner, 1 tall, feet on y = 0, looking +z: long-sleeved belted tunic, trousers, fringed cloak pinned on the right shoulder, beard, wrists crossed in front. Shown upright and grave.
+// cap: the soft cap of the nobles, or bare head and long hair; left: which wrist lies on top; turn: of the head; open: he stands before a wall, so his back is left out. About 190 triangles, 130 with fine < 1.
+export function dacian(b, { stone = STONE.luna, tunic = STONE.ivory, cloak = STONE.pavonazzetto, trousers = tunic, hair = dim(stone, 0.6), cap = true, left = true, turn = 0, open = true, fine = 1 } = {}) {
+  const h2 = open ? pi / 2 + 0.25 : pi, dark = dim(cloak, 0.66)
+  if (!b.level) { b.quad([-0.19, 0.1, 0.1], [0.19, 0.1, 0.1], [0.14, 0.82, 0.1], [-0.14, 0.82, 0.1], cloak); b.quad([-0.06, 0.82, 0.12], [0.06, 0.82, 0.12], [0.05, 1, 0.1], [-0.05, 1, 0.1], stone); return }
+  const low = b.level < 2 || fine < 1, n = low ? 6 : 8, skirt = (i) => (i % 2 ? tunic : dim(tunic, 0.72)), fold = (p, q, k, col) => { for (let i = 0; i < k; i++) b.lathe([p, q], 1, col(i), -h2 + (2 * h2 * i) / k, -h2 + (2 * h2 * (i + 1)) / k) }
+  for (const s of [-1, 1]) { b.limb([s * 0.066, 0.34, 0], [s * 0.08, 0.05, 0.01], 0.062, 0.045, trousers, low ? 4 : 5, false); b.box(s * 0.09, 0, 0.045, 0.075, 0.05, 0.16, dim(stone, 0.7), 'flrt') }
+  b.at(0, 0, 0, () => {
+    fold([0.162, 0.25, 0.65], [0.112, 0.5], n, skirt)
+    b.lathe([[0.118, 0.49], [0.118, 0.525]], n, dim(tunic, 0.5), -h2, h2); b.lathe([[0.112, 0.52, 0.8], [0.15, 0.7], [0.13, 0.79], [0.045, 0.85]], n, tunic, -h2, h2)
+  }, 0, [1, 1, 0.74])
+  // the cloak: a sheet behind him, a fold across the chest, a hanging end over his left arm
+  b.both(() => { b.quad([-0.215, 0.16, -0.05], [0.215, 0.13, -0.05], [0.15, 0.8, -0.03], [-0.15, 0.8, -0.03], dark, 0.8, 0.8, 1, 1) })
+  const hang = [[0.12, 0.8, 0.075], [0.2, 0.79, 0.02], [0.245, 0.15, 0.03], [0.185, 0.12, 0.1], [0.125, 0.17, 0.085]]
+  b.quad(hang[4], hang[3], [0.18, 0.79, 0.09], hang[0], cloak, 0.75, 0.9, 1, 1); b.quad(hang[3], hang[2], hang[1], [0.18, 0.79, 0.09], dark, 0.9, 0.7, 1, 1)
+  b.quad([-0.2, 0.17, 0.03], [-0.14, 0.15, 0.075], [-0.12, 0.79, 0.07], [-0.17, 0.78, 0.02], cloak, 0.7, 0.85, 1, 1)
+  if (!low) for (let i = 0; i < 4; i++) { const x = 0.13 + i * 0.03; b.tri([x, 0.15, 0.095 - i * 0.014], [x + 0.012, 0.085, 0.095 - i * 0.014], [x + 0.026, 0.145, 0.095 - i * 0.014], dark) } // fringe
+  b.limb([-0.125, 0.79, 0.055], [0.13, 0.7, 0.11], 0.045, 0.055, cloak, 4, false); b.at(-0.1, 0.775, 0.1, () => b.lathe([[0.03, 0], [0, 0.022]], 5, STONE.gilt), 0, 1, pi / 2)
+  // arms, the wrists crossed below the belt
+  for (const s of [-1, 1]) { const top = (s > 0) === left ? 0.03 : 0; b.limb([s * 0.15, 0.75, 0.01], [s * 0.185, 0.555, 0.06], 0.046, 0.04, tunic, 4, false); b.limb([s * 0.185, 0.555, 0.06], [-s * 0.012, 0.455 + top, 0.165 + top * 0.5], 0.038, 0.028, tunic, 4, false); b.limb([-s * 0.005, 0.457 + top, 0.163 + top * 0.5], [-s * 0.062, 0.425 + top, 0.168 + top * 0.5], 0.03, 0.022, stone, 4) }
+  b.limb([0, 0.82, 0], [0, 0.89, 0.012], 0.04, 0.036, stone, 4, false)
+  b.at(0, 0.925, 0.016, () => {
+    b.blob(0, 0, 0, 0.052, 0.066, 0.058, stone, low ? 6 : 8)
+    b.at(0, -0.045, 0.026, () => b.lathe([[0.012, -0.068], [0.044, -0.025], [0.05, 0.028]], low ? 4 : 5, hair, -1.45, 1.45)); b.box(0, -0.006, 0.058, 0.016, 0.03, 0.02, stone, 'flrd') // beard, nose
+    if (!low) for (const s of [-1, 1]) b.box(s * 0.021, 0.013, 0.05, 0.019, 0.009, 0.012, dim(hair, 0.6), 'f')
+    if (cap) { b.lathe([[0.06, 0.018, 0.75], [0.061, 0.045], [0.043, 0.078]], 6, cloak); b.blob(0, 0.082, 0.02, 0.036, 0.024, 0.04, cloak, 5) } // its top falls forward
+    else b.lathe([[0.06, 0.02, 0.8], [0.054, 0.052], [0, 0.076]], 6, hair)
+    for (const s of [-1, 1]) b.limb([s * 0.05, 0.02, -0.012], [s * 0.066, -0.085, 0], 0.022, 0.03, hair, 3) // long hair to the shoulders
+  }, turn, 1, 0.1)
+}
+// A round shield with a portrait bust in it, radius 1, looking +z. who: 'emperor', 'lady', 'elder' (bald). About 90 triangles.
+export function portraitShield(b, who = 'emperor', { rim = STONE.gilt, field = 0x6b4356, stone = STONE.luna, robe = STONE.ivory, hair = dim(stone, 0.55) } = {}) {
+  const ring = (p, n, c) => b.at(0, 0, 0, () => b.lathe(p, n, c), 0, 1, pi / 2)
+  if (!b.level) return b.quad([-0.82, -0.82, 0.05], [0.82, -0.82, 0.05], [0.82, 0.82, 0.05], [-0.82, 0.82, 0.05], field)
+  if (b.level < 2) return ring([[1, 0], [0.74, 0.12], [0, 0.14]], 8, [rim, field])
+  ring([[1, 0], [0.96, 0.14], [0.8, 0.17], [0.74, 0.07], [0, 0.1]], 12, [rim, rim, dim(rim, 0.7), field])
+  b.at(0, -0.62, 0.08, () => {
+    b.at(0, 0, 0, () => b.lathe([[0.42, 0.02, 0.7], [0.44, 0.2], [0.3, 0.42], [0.13, 0.5]], 6, robe, -pi / 2, pi / 2), 0, [1, 1, 0.62]); b.lathe([[0.13, 0.46], [0.12, 0.62]], 5, stone, -pi / 2, pi / 2)
+    b.limb([-0.3, 0.36, 0.14], [0.2, 0.06, 0.26], 0.06, 0.07, dim(robe, 0.75), 4, false)
+    b.at(0, 0.86, 0.1, () => { b.blob(0, 0, 0, 0.21, 0.28, 0.22, stone, 7); b.box(0, -0.04, 0.21, 0.07, 0.12, 0.07, stone, 'flrd'); for (const s of [-1, 1]) b.box(s * 0.085, 0.05, 0.19, 0.08, 0.035, 0.05, dim(hair, 0.6), 'f'); b.box(0, -0.14, 0.18, 0.1, 0.022, 0.05, dim(hair, 0.7), 'f')
+      if (who === 'lady') { b.lathe([[0.25, 0.0, 0.8], [0.26, 0.16], [0.16, 0.36], [0, 0.4]], 6, hair, -pi / 2 - 0.4, pi / 2 + 0.4); b.box(0, 0.16, 0.14, 0.4, 0.13, 0.12, hair, 'flrt') } // the high front of curls ladies wore then
+      else if (who === 'elder') for (const s of [-1, 1]) b.blob(s * 0.18, 0.04, 0.02, 0.06, 0.12, 0.12, hair, 5)
+      else { b.lathe([[0.235, 0.04, 0.8], [0.22, 0.2], [0, 0.31]], 6, hair, -pi / 2 - 0.4, pi / 2 + 0.4); b.box(0, 0.1, 0.19, 0.3, 0.075, 0.06, hair, 'fd') } })
+  })
+}
