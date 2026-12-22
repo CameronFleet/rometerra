@@ -1,6 +1,6 @@
 # The plan of the Roman Forum: checked against the ruins
 
-Plan versions v3.4.2 and v3.5.4. Checked on 22 December 2026.
+Plan versions v3.4.2, v3.5.4 and v3.5.7. Checked on 22 December 2026.
 
 ## Where the outlines come from
 
@@ -55,6 +55,23 @@ Degrees off straight ahead (minus = left, plus = right) and metres; true distanc
 - The Curia covers about half the front of the Forum of Caesar, with one of its two pairs of front doors. The other pair is open, with a paved way from the Argiletum. In reality the Curia's back touched the south-west wall of that forum.
 - From Cicero's terrace the Curia's steps are hidden behind the Basilica Aemilia.
 - The arch has seven steps on both sides, so its middle bay is for people on foot; carts go round its north side.
+
+## Four monuments (plan v3.5.7)
+
+Two have ground, two are left out for now. Same measuring as above; the rule was to move nothing else.
+
+| Monument | Real size | True place | Ours | Off | Why |
+|---|---|---|---|---|---|
+| Lapis Niger (`lapisniger`) | black paving about 4 x 3 m [1]; 3.5 x 4 m [2] | (-23.5, -23) | (-8, -63), yaw -45, lot 4.4 x 3.4 with its edging | 43 m; about 12 m measured from the Curia | the north side stands too far north; the true spot before the Curia is street here, and beside it is the way out of the arch |
+| Bankers' tables (`mensae`) | no ruin | none on the map; north side, before the Basilica Aemilia [3] | (10, -30), yaw -28, open ground 14 x 2.4 | not measurable | before the shops, about 4 m clear of them |
+| Temple of the deified Caesar | 26.97 x 30 m [4] | (27, 26) | left out | | at 0.625 (16.9 x 18.8 m) it would stand at about (23, 18) and meet three game spots: titus, picket, den:forum-east. Without moving them only about 0.45 fits |
+| Temple of Vespasian and Titus | 22 x 33 m [5] | (-82, -23) | left out | | at 0.625 (13.8 x 20.6 m) it would stand at about (-95, -50) on level ground at 3.9 m; `alley-7` would have to bend about 3 m south. Without that only about 0.4 to 0.45 fits |
+
+- **Lapis Niger, fenced or walked on:** fenced. The paving lay square with the Curia, opposite its front [1]. The Italian article gives it a screen of white marble [6]; [1] speaks of a rough edging of white marble blocks that may be later. No height was found: 1 m is a guess.
+- **Which bankers' side:** the shops on the north side were the *argentariae novae*, those on the south the *veteres*; later the bankers had offices in the basilicas, and "sub novis" and "sub veteribus" stayed as names of the two sides [3]. The south row gave way to the Basilica Julia, and the finished Basilica Aemilia already has its money changers, so the tables stand there. That tables stood in the open before the shops is our own picture.
+- **Heights for later:** Temple of Caesar: podium 3.5 m at the front, at least 5.5 m elsewhere, columns probably 11.8 to 12.4 m [4]. Temple of Vespasian: columns 15.20 m, six on the front [5].
+
+Sources opened: [1] Platner and Ashby, Sepulcrum Romuli, http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Sepulcrum_Romuli.html. [2] https://de.wikipedia.org/wiki/Lapis_Niger. [3] Platner and Ashby, Tabernae circa Forum, same site, Tabernae_circa_Forum.html. [4] https://en.wikipedia.org/wiki/Temple_of_Caesar. [5] https://it.wikipedia.org/wiki/Tempio_di_Vespasiano_e_Tito. [6] https://it.wikipedia.org/wiki/Lapis_niger.
 
 ## For after the first release
 
