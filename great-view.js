@@ -227,8 +227,8 @@ function* arrive(q, name, parts, wanted) {
 // Words carved or painted on a piece (plan.signs).
 function board(s) {
   const el = document.createElement('canvas')
-  el.width = 1024
-  el.height = Math.max(32, Math.round((1024 * s.h) / s.w))
+  el.width = Math.min(1024, Math.max(128, Math.round(s.w * 180))) // (dots to a metre: four letters need no more than that)
+  el.height = Math.max(16, Math.round((el.width * s.h) / s.w))
   const c = el.getContext('2d'), map = new T.CanvasTexture(el)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
@@ -239,7 +239,7 @@ function board(s) {
     c.textBaseline = 'middle'
     const lines = s.text.split('\n'), step = el.height / lines.length
     c.font = `600 ${step * 0.72}px Cinzel, Georgia, serif`
-    lines.forEach((t, i) => c.fillText(t, 512, step * (i + 0.54), 980))
+    lines.forEach((t, i) => c.fillText(t, el.width / 2, step * (i + 0.54), el.width * 0.957))
     map.needsUpdate = true
   }
   write()
@@ -302,11 +302,12 @@ const apart = (o, x, y, z) => {
   const [u, v] = within(o, x, z)
   return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v - o.mid) - o.d / 2), Math.max(0, y - o.base - o.h))
 }
-// The outsides change to the full version this far from the lens at least, where a whole forum is a small part of the picture,
-// and slowly: a building must not change under his eyes. Every one of them in reach is drawn in full, however many there are;
-// only their rooms are kept to the two nearest. ?outside=110 for another distance (tests/crowd-cost.js).
-const OUTSIDE = +(new URLSearchParams(globalThis.location?.search || '').get('outside') || 220), SLOWLY = 1.2
-const from = (o, k) => (o.inners.includes(k) ? o.draw[k] : Math.max(o.draw[k], OUTSIDE))
+// The outsides change to the full version this far from the lens at least, the widest from farthest (beyond 300 m the haze has
+// nearly all of them), and slowly: a building must not change under his eyes. Every one in reach is drawn in full, however many
+// there are; only their rooms are kept to the two nearest. ?outside=110 for another distance (tests/crowd-cost.js).
+const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('outside') || 0, SLOWLY = 1.2
+const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
+const from = (o, k) => (o.inners.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
   if (!all.length) return
@@ -319,6 +320,8 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
   }
   // Nearest first. The two nearest buildings, and whichever arches are near, may have their rooms too.
   const order = [...all].sort((a, b) => a.rank - b.rank), rooms = new Set(order.filter((q) => !q.o.arch).slice(0, 2).concat(order.filter((q) => q.o.arch && q.rank < 200)))
+  // Behind the walls of one of them the others can hardly be seen: there it is the two nearest again.
+  const walled = order.some((q) => !q.o.arch && q.away === 0)
   let room = HELD
   for (const q of order) room -= heldBy(q)
   for (const q of order) {
@@ -348,7 +351,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
       if (doors[name]) { for (const m of high) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
-      const want = high && sees(name) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
+      const want = high && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
       const was = q.mix[name] || 0, slow = o.inners.includes(name) ? 0.35 : SLOWLY
       const mix = want === was ? was : still || faded || q.away > 300 ? want : want ? Math.min(1, was + dt / slow) : Math.max(0, was - dt / slow)
       if (high) q.mix[name] = mix
