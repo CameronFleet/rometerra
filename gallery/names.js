@@ -7,12 +7,14 @@ export const names = {
   fullonica: ['Fullonica', 'laundry', 'Street buildings'], baths: ['Balneum', 'neighbourhood baths', 'Street buildings'],
   workshop: ['Fabrica', 'workshop', 'Street buildings'], horreum: ['Horreum', 'warehouse', 'Street buildings'],
   aedes: ['Aedes', 'small street temple', 'Street buildings'], taberna: ['Taberna', 'fish and herb shop', 'Street buildings'],
+  forica: ['Forica', 'public latrine', 'Street buildings'],
   pantheon: ['Pantheon', 'temple with the great dome', 'Monuments'], pompey: ['Theatre of Pompey', 'stage, garden and Senate hall', 'Monuments'],
   jupiter: ['Jupiter Optimus Maximus', 'temple on the Capitoline', 'Monuments'], colosseum: ['Colosseum', 'the Flavian amphitheatre', 'Monuments'],
   circus: ['Circus Maximus', 'chariot racing', 'Monuments'], caracalla: ['Baths of Caracalla', 'the great baths', 'Monuments'],
   trajan: ['Forum of Trajan', 'column, basilica and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['domus', '22 Dec', 'Four courtyard houses with a pool under the open roof, from an old stone one to a great house with a garden of columns.'],
   ['insula', '22 Dec', 'Three low houses: a poulterer with a pigeon tower, a greengrocer, and a basket-maker with a ladder to his loft.'],
   ['bakery', '22 Dec', 'Four bakeries: hourglass mills turned by donkeys, glowing ovens, and a contractor who weighs his bread on the dock.'],
   ['thermopolium', '22 Dec', 'Four snack bars and taverns with jars set in the counter, one with rooms above and one with a vine yard.'],
