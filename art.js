@@ -223,8 +223,10 @@ const tint = (hex) => {
 }
 // While this is on, nothing is drawn: the old plants still take their random numbers, so that nothing after them moves (plants.js draws the new ones).
 let mute = false
+export const seen = { shape: null } // tests/plants.test.js looks on here at every shape as it is drawn
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
   if (mute) return
+  seen.shape?.(id, x, y, z, w, h, d, color)
   if (!shapes.has(id)) {
     const g = make()
     shapes.set(id, (g.index ? g.toNonIndexed() : g).getAttribute('position'))

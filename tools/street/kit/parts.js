@@ -32,7 +32,7 @@ export function bench(T, seed, fine) {
 // near and middle distance they come out as the greenery kit's own ragged masses of leaves (models/horti.js).
 // (A plant comes to a point at the top; a green tunic doesn't, and stays a tunic.)
 const isLeaf = (c) => { if (Array.isArray(c) && (Array.isArray(c[0]) || c[0] > 9)) return false; const [r, g, l] = rgb(c); return g > r * 1.08 && g > l * 2.4 && g < 0.6 }
-function foliage(b) {
+export function foliage(b) {
   const { blob, lathe } = b, tau = 2 * pi, flake = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v) }
   let made = 0
   function mass(x, y, z, rx, ry, rz, c) {
