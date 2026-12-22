@@ -26,6 +26,7 @@ import { stairs, onStair, nearStair } from './stairs.js'
 import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
+import { placed, turned, YAW } from './city-turn.js'
 import { greats, great, without, greatCells } from './great.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
@@ -407,8 +408,8 @@ export const bathOrigin = { x: city(85), z: city(25) + 10 }
 export const venues = {
   baths: { ...bathOrigin, door: bathOrigin.z + 5 },
   theatre: { x: city(-459) + 3, z: city(-151) },
-  curia: { x: 0, z: city(-55), door: city(-55) + 14 },
-  aemilia: { x: city(40), z: city(-50), door: city(-50) + 10 },
+  // (The bigger city has its own: monuments.js.)
+  ...(!PLAN && { curia: { x: 0, z: -55, door: -41 }, aemilia: { x: 40, z: -50, door: -40 } }),
 }
 export const zones = [
   { name: 'Salt quay', x: -160, z: 76, level: 1, side: 0, role: 'Pickpocket' },
@@ -478,9 +479,11 @@ const core = {
 for (const o of objects) {
   const k = o.kind
   const to = sites[k] && moved('site:' + k)
-  o.x = to ? to.x : city(core[k]?.[0] ?? o.x * scale)
+  const [X, Z] = placed(core[k]?.[0] ?? o.x * scale, core[k]?.[1] ?? o.z * scale)
+  o.x = to ? to.x : X
   if (k === 'fish') o.yaw = Math.PI / 4 // the jetty runs straight out over the river
-  o.z = to ? to.z : city(core[k]?.[1] ?? o.z * scale)
+  o.z = to ? to.z : Z
+  if (k === 'rostra') Object.assign(o, planned(k)) // (the speakers' platform turns with the Forum: city-turn.js)
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
 }
@@ -548,7 +551,7 @@ const outposts = [
   [1361, 1266],
 ]
 // Where the bigger city's plan puts a building (its own size stays: the plot leaves room round it).
-const planned = (id) => {
+function planned(id) {
   const o = PLAN?.landmarks.find((q) => q.id === id)
   return o && { x: Math.round(o.x), z: Math.round(o.z), yaw: o.yaw }
 }
@@ -570,7 +573,7 @@ for (const lot of [
     ['juturna', 'Lacus Juturnae', 28, 33, 5, 5, 'Spring water collects below the Palatine.'],
     ['publica', 'Domus Publica', 73, 58, 6, 11, 'The official residence of the pontifex maximus.'],
     ['maxima', 'Ara Maxima', -88, 144, 8, 7, 'The cattle traders bring offerings to Hercules.'],
-  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x: city(x), z: city(z), w, d, job, ...planned(id) })),
+  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x: placed(x, z)[0], z: placed(x, z)[1], w, d, job, ...planned(id) })),
 
   {
     id: 'regia',
@@ -590,6 +593,7 @@ for (const lot of [
     w: 10,
     d: 6,
     job: 'Leave goods in the care of an argentarius.',
+    ...(YAW && { yaw: YAW }), // (turned with the Forum)
   },
 ]) {
   if (!lot.style && monuments.some((m) => m.id === lot.id)) continue
@@ -607,7 +611,7 @@ for (const lot of [
     yaw: lot.yaw,
   }
   // Finish on the sand and under the Caracalla crossing, clear of the entry vaults.
-  if (lot.style) venues[id] = globalPoint(lot, 0, id === 'colosseum' || id === 'caracalla' ? 3 : lot.d * 0.15)
+  if (lot.style && lot.style !== 'open') venues[id] = globalPoint(lot, 0, id === 'colosseum' || id === 'caracalla' ? 3 : lot.d * 0.15)
   objects.push({ x, z, kind: id, w, d, size: 1, draw, style: lot.style, yaw: lot.yaw })
 }
 // M2-W11: the few hand-placed houses round the Forum are placed again below with the infill, turned to
@@ -634,7 +638,7 @@ for (const o of objects) {
     w = 36
     d = 48
   }
-  if (k === 'curia' || k === 'aemilia') {
+  if ((k === 'curia' || k === 'aemilia') && !o.style) {
     w = k === 'curia' ? 28 : 39
     d = k === 'curia' ? 28 : 20
   }
@@ -709,7 +713,7 @@ for (const [x, z, kind] of [
   [-11, 6, 'stall'],
   [6, -10, 'pot'],
   [7, 5, 'pot'],
-].map(([x, z, kind]) => [city(x), city(z), kind])) {
+].map(([x, z, kind]) => [...placed(x, z), kind])) {
   const w = kind === 'stall' ? 4 : kind === 'crates' ? 2 : 1
   const d = kind === 'stall' ? 3 : w
   const size = kind === 'standard' ? 2 : 1
@@ -717,7 +721,9 @@ for (const [x, z, kind] of [
   block(x, z, w, d)
 }
 for (const z of zones) footprints.push([z.x, z.z, 16, 15])
-footprints.push([0, 0, 40, 34], [bathOrigin.x, bathOrigin.z + 7, 9, 9], [0, venues.curia.door + 2, 10, 8], [venues.aemilia.x, venues.aemilia.door + 1, 8, 8])
+footprints.push([...turned(0, 0), 40, 34, YAW], [bathOrigin.x, bathOrigin.z + 7, 9, 9])
+if (PLAN) for (const id of ['curia', 'aemilia']) for (const [x, z, yaw] of PLAN.landmarks.find((q) => q.id === id).ways) footprints.push([x + 2 * Math.sin(yaw), z + 2 * Math.cos(yaw), 9, 8, yaw])
+else footprints.push([0, venues.curia.door + 2, 10, 8], [venues.aemilia.x, venues.aemilia.door + 1, 8, 8])
 // A lot (turned by yaw, M2-W11) clear of every footprint by gap. Footprints are [x, z, w, d, yaw?].
 // Half extents of a (turned) footprint along x and z.
 const spanX = (w, d, yaw) => (Math.abs(Math.cos(yaw)) * w + Math.abs(Math.sin(yaw)) * d) / 2
@@ -1070,11 +1076,11 @@ if (!PLAN) for (let i = 0; i < 4200; i++) {
     continue
   infill('house', city(x), city(z), 9 + roll(10), 8 + roll(9), roll(3), 3.1)
 }
-for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', city(x), city(z), 5, 3, roll(3), 1)
+for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', ...placed(x, z), 5, 3, roll(3), 1)
 for (let i = 0; i < 430; i++) {
   const x = roll(227) - 112,
     z = roll(360) - 156
-  infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], city(x), city(z), 4, 3, roll(3), 2)
+  infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], ...placed(x, z), 4, 3, roll(3), 2)
 }
 // Build clusters along roads and around civic centres. Standard modules reuse geometry.
 for (const [cx, cz] of [

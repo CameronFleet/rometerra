@@ -40,6 +40,9 @@ const patterns = {
   ludus: [games, 42, 30],
   castrense: [games, 34, 43],
   aurea: [games, 132, 73],
+  curia: [curia, 24, 30],
+  aemilia: [aemilia, 55, 28.75],
+  open: [open, 100, 100],
   palace: [games, 112, 95],
   pantheon: [campus, 43, 50],
   hadrian: [campus, 44, 44],
@@ -151,6 +154,71 @@ function precinct({ box, kind: id, trim, ivory, brick }, kind, w, d, front) {
   const top = Math.min(o.h, Math.min(a, b) * 1.1)
   if (Math.min(w, d) > 24) box(0, top / 2, 0, a, top, b, ivory), box(0, top + 0.3, 0, a + 1.4, 0.6, b + 1.4, brick)
 }
+// Stand-ins for the Senate house and the Basilica Aemilia of the bigger city: their models' walls, doors and heights, plain.
+// A row of wall from a to b with ways through it: the wall over them too, so a way is a way and not a gap.
+const pierced = (box, color, z, thick, tall, a, b, ways, high) => {
+  let from = a
+  for (const [u, wide] of [...ways, [b + 9, 18]]) {
+    const to = Math.min(b, u - wide / 2)
+    if (to - from > 0.1) box((from + to) / 2, high / 2, z, to - from, high, thick, color)
+    from = u + wide / 2
+  }
+  box((a + b) / 2, (high + tall) / 2, z, b - a, tall - high, thick, color)
+}
+const pair = (list) => list.flatMap((u) => [[-u, 2.4], [u, 2.4]])
+const inRow = (list) => list.sort((p, q) => p[0] - q[0])
+function aemilia({ box, cyl, trim, ivory, stone, brick, wood }, kind, w, d, front) {
+  const arches = inRow([[0, 4.06], ...pair([4.17, 7.51, 10.86, 14.2, 17.54, 20.89, 24.23])])
+  if (front) {
+    pierced(box, ivory, 12.55, 1.1, 6.6, -26.4, 26.4, arches, 4.95)
+    for (const [u, wide] of arches) if (u) box(u - Math.sign(u) * (wide / 2 + 0.47), 3.3, 13.2, 0.5, 6.4, 0.3, trim)
+    pierced(box, ivory, 4.25, 0.7, 11.6, -26.4, 26.4, inRow([[0, 4], ...pair([17.54])]), 4.4)
+    box(0, 6.75, 8.8, 52.8, 0.4, 8.6, trim) // the open terrace over the walk, with its railing
+    box(0, 7.86, 12.8, 52.8, 0.18, 0.4, ivory)
+    for (let u = -26; u <= 26; u += 2) box(u, 7.4, 12.8, 0.3, 0.8, 0.3, ivory)
+    // The hall behind: lower roofs along both sides, the high middle with its row of windows between them.
+    for (const s of [-1, 1]) {
+      box(0, 12.4, -3.4 + s * 6.6, 53.4, 0.4, 5, brick, 0, 0, s * 0.24)
+      box(0, 13.9, -3.4 + s * 4.6, 51.6, 2.8, 0.5, ivory)
+      for (let u = -22.8; u <= 22.8; u += 5.7) box(u, 13.9, -3.4 + s * 4.9, 2.4, 1.7, 0.1, wood)
+      box(0, 16.1, -3.4 + s * 2.4, 53, 0.4, 5.2, brick, 0, 0, s * 0.36)
+    }
+    return
+  }
+  box(0, 0.04, -0.2, 52.8, 0.08, 26.6, trim)
+  pierced(box, ivory, -13.15, 0.7, 11.6, -26.4, 26.4, pair([17.54]), 4.2)
+  for (const s of [-1, 1]) {
+    box(s * 26.05, 5.8, -4.4, 0.7, 11.6, 18, ivory)
+    box(s * 26.05, 3.3, 6.8, 0.7, 6.6, 4.7, ivory)
+    box(s * 26.05, 5.4, 10.9, 0.7, 2.4, 3.5, ivory)
+    for (const z of [-7.6, 0.8]) box(0, 7.3, z, 51, 0.7, 0.9, stone)
+    box(s * 26.05, 13.6, -3.4, 0.6, 4, 9, ivory)
+  }
+  for (const z of [-7.6, 0.8]) for (let u = -23.4; u <= 23.4; u += 5.2) cyl(u, 3.5, z, 0.45, 7, stone)
+  for (let u = -22; u <= 22; u += 4.88) if (Math.abs(u) > 2.6 && Math.abs(Math.abs(u) - 17.54) > 2) box(u, 0.7, 6.2, 2.2, 1.3, 0.8, wood)
+}
+function curia({ box, cyl, trim, ivory, stone, brick, wine, wood }, kind, w, d, front) {
+  if (front) {
+    pierced(box, ivory, 10.2, 1.2, 19.4, -10.2, 10.2, [[0, 3.6]], 5.9)
+    for (const u of [-7.5, -2.6, 2.6, 7.5]) cyl(u, 4, 12.85, 0.5, 8, stone)
+    box(0, 8.3, 12.2, 17.2, 0.6, 2.8, trim)
+    box(0, 9.1, 12.2, 17.8, 0.4, 3.2, brick, 0, 0, 0.16)
+    for (const s of [-1, 1]) box(s * 5.2, 21.9, -2.1, 11.7, 0.5, 27.4, brick, -s * 0.42)
+    for (let i = 0; i < 5; i++) box(0, 19.8 + i * 0.86, 10.2, 18.6 - i * 4, 0.9, 0.9, ivory)
+    for (const u of [-5.8, 0, 5.8]) box(u, 13.6, 10.85, 2.4, 4.2, 0.14, wood)
+    return
+  }
+  box(0, 0.04, -0.2, 20.4, 0.08, 29.6, trim)
+  box(0, 9.7, -14.5, 20.4, 19.4, 1, ivory)
+  for (let i = 0; i < 5; i++) box(0, 19.8 + i * 0.86, -14.5, 18.6 - i * 4, 0.9, 0.9, ivory)
+  for (const s of [-1, 1]) {
+    box(s * 9.5, 9.7, -2.1, 1.4, 19.4, 25.8, ivory)
+    for (const z of [-14, 9.8]) box(s * 11, 9.7, z, 2, 19.4, 2, ivory)
+    for (const u of [0, 1, 2]) box(s * (3.72 + u * 2.03), 0.5 + u * 0.15, -0.9, 2.03, 1 + u * 0.3, 16.2, u % 2 ? stone : wine)
+  }
+  box(0, 0.26, -11.9, 6, 0.52, 4.2, stone)
+}
+function open() {} // a place with nothing built on it: only its name, its plot and level ground
 export const pattern = (o) => (o.style === 'precinct' ? [precinct, o.w, o.d] : patterns[o.style] || [court, o.w, o.d])
 export function local(o, x, z) {
   const c = Math.cos(o.yaw),

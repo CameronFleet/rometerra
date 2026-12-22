@@ -3,7 +3,7 @@
 // to their streets now, so their corners reach where the old square ones did not; these keep the places
 // that quests and skills send Lucius to standing on open ground. tests/streets.test.js checks this list
 // still covers every such place.
-import { city } from './extent.js'
+import { placed } from './city-turn.js'
 import { moved, onCourse } from './places-2.js'
 export const clearings = [
   [70, -30, 4, 'place:house-sacra'],
@@ -81,5 +81,5 @@ export const clearings = [
   [-221, -173, 4, 'place:ara-martis'], // (M2-W7)
 ].map(([x, z, r, name]) => {
   const to = moved(name) || (name.startsWith('course:') && onCourse(name.split(':')[1], x, z))
-  return to ? [to.x, to.z, r, name] : [city(x), city(z), r, name]
+  return to ? [to.x, to.z, r, name] : [...placed(x, z), r, name]
 })

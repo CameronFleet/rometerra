@@ -8,6 +8,7 @@
 // Each is believed only while the old position beside it is still the one in the file. If an older build has moved him
 // since, the old position is right and is converted afresh. So nothing can be converted twice: a file never holds a
 // converted position where an old one belongs, and there is no "already converted" mark that could be wrong.
+// `lie: 1` there says that the Forum had been turned when it was written (city-turn.js).
 // Every place has its own map version, and its own entry: a region laid out again (regions.js `map`) gets ostia2 beside
 // rome2, its first metres staying in the file. Rome and Ostia may change in either order; an entry this build does not
 // use (a newer map's, after a roll-back) is carried along for the build that does.
@@ -19,6 +20,7 @@ import { landmark, landmarkPlots, outside } from './landmarks.js'
 import { regions, regionOf, packRegions, AWAY } from './regions.js'
 import { savable } from './savespot.js'
 import { toLocal, toWorld } from './streetplan.js'
+import { turned, unturned, turns, YAW } from './city-turn.js'
 
 const MAX = [1386, 1134] // the furthest an old build lets a position be
 const EDGE = [-1386, 1374, -1134, 1060] // the first map
@@ -109,8 +111,8 @@ export function sideOf(p, size = SCALE) {
 // must not put him down at its top if he stood at its foot. Each metre up or down beyond the first two counts as CLIMB.
 const CLIMB = 4
 function settle(p, side, map, ok = () => true, far = 90) {
-  const x = Math.round(p.x),
-    z = Math.round(p.z)
+  const x = Math.round(p.x) || 0, // (never -0)
+    z = Math.round(p.z) || 0
   const good = (q) => map.open(q.x, q.z) && ok(q) && (!side || sideOf(q, map.size) === side)
   const h = map.high?.(p.x, p.z)
   let best = null,
@@ -145,7 +147,7 @@ export function indoors(p, site, twin, open, arrival) {
   v = Math.max(-twin.d / 2, Math.min(twin.d / 2, v))
   const [x, z] = toWorld(twin, u, v)
   // (Its new place may be off by part of a cell, so the cells round the point count as the point.)
-  const cell = (x, z) => [Math.floor(x), Math.ceil(x)].flatMap((a) => [Math.floor(z), Math.ceil(z)].map((b) => ({ x: a, z: b })))
+  const cell = (x, z) => [Math.floor(x), Math.ceil(x)].flatMap((a) => [Math.floor(z), Math.ceil(z)].map((b) => ({ x: a || 0, z: b || 0 }))) // (never -0)
     .filter((q) => open(q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]
   const at = cell(x, z)
   if (at) return at
@@ -168,6 +170,12 @@ const arrival = (kind) => {
 }
 function carry(p, from, to) {
   const k = to.size / from.size
+  // Where that is on the other map: what lay in the Forum has turned with it (city-turn.js).
+  // (Unless the turn would set him down on the hillside beside it: then by where he was.)
+  const over = (x, z) => {
+    const plainly = [x * k, z * k], [X, Z] = to === charts.now ? turned(...plainly) : unturned(x, z).map((n) => n * k)
+    return to === charts.now && Math.abs(elevation(X, Z) - elevation(...plainly)) > 2 ? { x: plainly[0], z: plainly[1] } : { x: X, z: Z }
+  }
   // By the Salt Quay: the same few steps from it.
   if (Math.hypot(p.x - from.quay.x, p.z - from.quay.z) <= 8) {
     const q = { x: to.quay.x + p.x - from.quay.x, z: to.quay.z + p.z - from.quay.z }
@@ -192,7 +200,8 @@ function carry(p, from, to) {
   // In a house or shop: his place on its floor if it still stands, otherwise outside where its door was.
   const home = from.shopAt(p)
   if (home) {
-    const c = { x: home.x * k, z: home.z * k }
+    const c = over(home.x, home.z)
+    if (c.x !== home.x * k) c.yaw = home.yaw + (to === charts.now ? YAW : -YAW)
     const same = to.shops
       .filter((o) => Math.abs(o.w - home.w) <= 1 && Math.abs(o.d - home.d) <= 1 && Math.hypot(o.x - c.x, o.z - c.z) < 14)
       .sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]
@@ -214,7 +223,7 @@ function carry(p, from, to) {
     // An old build knows best what is free in there.
     return indoors(p, site, twin, to === charts.now ? to.open : () => true, arrival)
   }
-  const at = { x: p.x * k, z: p.z * k }
+  const at = over(p.x, p.z)
   // An old position that is now right on the line of a wall or the bank may find no ground on "its" side.
   return settle(at, side, to) || settle(at, null, to) || (to === charts.now ? nearest(at) : { x: Math.round(at.x), z: Math.round(at.z) })
 }
@@ -301,7 +310,7 @@ export function saveFile(s, kept = null) {
     p.x = was.x
     p.z = was.z
     const mark = [at.x, at.z, was.x, was.z],
-      entry = (maps[step.key] ??= {})
+      entry = (maps[step.key] ??= step === rome && YAW ? { lie: 1 } : {})
     if (what === 'at') entry.at = mark
     else (entry[what] ??= {})[i] = mark
   }, regionOf)
@@ -318,7 +327,7 @@ export function openFile(s) {
     left = others(maps)
   if (Object.keys(left).length) s.maps = left
   else delete s.maps
-  if (rome) older(s)
+  if (rome) older(s), without(s)
   if (origins.size > 2000) origins.clear()
   const from = { x: s.x, z: s.z }
   each(s, (p, r, what, i) => {
@@ -328,7 +337,9 @@ export function openFile(s) {
     const was = { x: p.x, z: p.z }
     const entry = plain(maps[step.key]) ? maps[step.key] : {},
       mark = what === 'at' ? entry.at : plain(entry[what]) && Object.hasOwn(entry[what], i) ? entry[what][i] : null
-    const at = known(mark, p) && { x: mark[0], z: mark[1] }
+    let at = known(mark, p) && { x: mark[0], z: mark[1] }
+    // (A trial save of this map from before the Forum turned, 22 Dec 2026, has no `lie`: what lay in it turns with it.)
+    if (at && step === rome && YAW && entry.lie !== 1 && turns(at.x, at.z)) at = Object.fromEntries(turned(at.x, at.z).map((n, i) => ['xz'[i], Math.round(n)]))
     // The place may have been built on since he saved: then the nearest free spot on the same side.
     if (at && step.here(at)) Object.assign(p, step.free(at.x, at.z) ? at : step.near(at))
     else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH && (r || sideOf(p, 1) === sideOf(from, 1))) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))
@@ -339,6 +350,16 @@ export function openFile(s) {
     remember(step, what, i, p, was)
   }, firstOf)
   return s
+}
+// Places that count as seen today but are not in the bigger city: put aside with the things of other builds (stow.js), where
+// today's build finds them again. restore() would refuse the whole save for one it doesn't know.
+const NOT_HERE = ['aurea']
+function without(s) {
+  const gone = list(s.survey).filter((id) => NOT_HERE.includes(id) && !sites[id])
+  if (!gone.length) return
+  s.survey = s.survey.filter((id) => !gone.includes(id))
+  const later = plain(s.later) ? s.later : {}
+  s.later = { ...later, survey: [...new Set([...list(later.survey), ...gone])] }
 }
 // The oldest saves (before the city had its present size) in map 1's metres, by restore()'s own steps, refusing what it
 // refuses. restore() then finds them up to date.

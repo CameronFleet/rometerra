@@ -24,6 +24,7 @@ export const publicFiles = new Set(
 
 for (const k of narration) publicFiles.add(k)
 publicFiles.add('quarters.js') // what each part of the bigger city is called
+publicFiles.add('city-turn.js') // the part of the bigger city that its plan has turned
 publicFiles.add('marks.js') // what stands at the plan's marks
 // M1 W6b: The Hearth quests (and the slice text they read).
 for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) publicFiles.add(k)
@@ -80,4 +81,5 @@ for (const k of ['tools/street/plan/nerva.js', ...['colonnade', 'temple', 'ends'
 for (const k of ['tools/street/plan/caesar.js', ...['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((q) => 'great-caesarforum-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/peace.js', ...['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((q) => 'great-peace-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/titus.js', ...['outside', 'panels'].map((q) => 'great-arch-titus-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/severus.js', ...['outside', 'reliefs'].map((q) => 'great-arch-severus-' + q + '.js')]) publicFiles.add(k)
 publicFiles.add('ready.js') // shaders made ready before they are wanted

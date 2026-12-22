@@ -8,7 +8,7 @@ import { unpack, heightIn, bedIn } from './plan-code.js'
 //   houses: the plan's own house models (house-kit.js), or the older ones standing in; words: painted words and shop boards;
 //   shrines, hangings (on blank walls), washing (over lanes); finds: single things at the stairs, in courts and off the path
 export const WITH = { houses: true, words: true, shrines: true, hangings: true, washing: true, finds: true }
-function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], arches = [], paved = [], edges = [], gaps = [], sunk = [], hangings, washing = [], loose = [], clearings = [], shrines = [] }) {
+function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], arches = [], paved = [], edges = [], gaps = [], sunk = [], hangings, washing = [], loose = [], clearings = [], shrines = [], small = [], turn = null }) {
   const columns = (o, n) => Object.fromEntries(Object.entries(o).map(([k, text]) => [k, unpack(text, new Float64Array(n))]))
   // Roads: { key, cls, half, carts, stairs, own, pts: [[x, z]], y: [height at each] } (own: its heights are to be kept to
   // exactly, the hill round it is already cut to them)
@@ -31,7 +31,7 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
   // Shrines: { id, x, z, yaw, w, d, put: [[piece, x, height above the shrine's ground, z, yaw, tints]], boxes: [[u, v, w, d, from, to]] }
   const h = hangings && columns(hangings.columns, hangings.count)
   const hung = Array.from({ length: hangings?.count || 0 }, (_, i) => ({ of: h.of[i], piece: hangings.pieces[h.piece[i]], side: h.side[i], v: h.v[i] / 100 }))
-  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, small, turn, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
 }
 // The great forums stand in the city, not on bare sand: a strip of slabs runs along their outer walls, from street to street and
 // into the ways between them. (Each: the sides that have it, in the forum's own frame: + or - across, + or - along. The sides

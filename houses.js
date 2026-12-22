@@ -53,7 +53,7 @@ const roll = (x, z, n) => {
 // The plan's models -> those that are baked so far: the nearest in size and look. (Take a line away as its model arrives.)
 const STAND_INS = {
   'insula/low': ['balconyLow', 'towerLow'], 'insula/modest': ['balconyLow'], 'insula/row': ['balconyLow', 'balcony'], 'thermopolium/vine': ['towerLow'], 'thermopolium/rooms': ['upright'], 'thermopolium/row': ['upright'],
-  'bakery/row': ['upright'], 'fullonica/row': ['cottage'], 'horreum/oil': ['cottage'], 'domus/old': ['cottage'], 'domus/atrium': ['towerLow', 'balconyLow'], 'domus/garden': ['balconyLow'],
+  'bakery/row': ['upright'], 'fullonica/row': ['cottage'], 'horreum/oil': ['cottage'], 'domus/old': ['cottage'], 'domus/atrium': ['towerLow', 'balconyLow'], 'domus/garden': ['balconyLow'], 'workshop/row': ['upright'],
 }
 const modelsFor = (q) => { const k = q.model.split('/')[1]; return (models[q.model] && !q.kept && [q.model]) || STAND_INS[q.model] || (models[k] ? [k] : q.w > 11.5 ? ['balconyLow'] : ['cottage']) }
 const same = (a, b) => (a === b ? 1 : 0)

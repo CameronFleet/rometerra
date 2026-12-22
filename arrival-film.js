@@ -4,6 +4,7 @@
 // the city emptying up the Via Flaminia, the Thirteenth marching in through the Porta Capena arch, Caesar
 // on foot with his lictors in the Forum, and his pickets on the treasury steps.
 import { city } from './extent.js'
+import { direction, placed, turned } from './city-turn.js'
 import { text as text2 } from './quests/text-ink2.js'
 import { cityMood } from './city-mood.js'
 
@@ -39,7 +40,7 @@ export function shotAt(t) {
   return null
 }
 
-const high = ([x, y, z]) => [city(x), y, city(z)] // a camera's place in the city
+const high = ([x, y, z]) => { const [a, b] = placed(x, z); return [a, y, b] } // a camera's place in the city
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k)
 const smooth = (k) => k * k * (3 - 2 * k)
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -53,9 +54,11 @@ const OUTSIDE = [-25 / 93.4, -90 / 93.4] // the Via Appia's last stretch, run ba
 export const ROAD = { inward, across }
 // The courier's road into the Forum (the Via Sacra), the road out (the Via Flaminia), Caesar's walk.
 // (The rider and Caesar cover the same ground in the same seconds at any scale: the far end moves, the way there does not.)
-export const COURIER = { from: [city(-2) + 72, city(-13) + 37], to: [city(-2), city(-13)] }
+const way = ([x, z], back) => { const [a, b] = direction(back); return { from: [x + a, z + b], to: [x, z] } }
+export const COURIER = way(placed(-2, -13), [72, 37])
 export const EXODUS = { from: [city(-47.5), city(-70)], dir: [-66 / 131.7, -114 / 131.7] } // towards the Porta Fontinalis
-export const WALK = { from: [city(-31) + 19, city(-1.5) + 3], to: [city(-31), city(-1.5)] }
+export const WALK = way(placed(-31, -1.5), [19, 3])
+const CROWD = turned(6, -6), PAST = turned(-10, -50 / 3)
 
 // Positions of the moving people in shot `id` at `local` seconds: lists of [x, z, yaw, bob] per kind. Horses also carry metres of stride.
 export function staging(id, local) {
@@ -71,8 +74,8 @@ export function staging(id, local) {
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2
       const r = 6 + (i % 3) * 1.7 - clamp((local - 8) / 3) * 2.5
-      const px = 6 + Math.cos(a) * r,
-        pz = -6 + Math.sin(a) * r
+      const px = CROWD[0] + Math.cos(a) * r,
+        pz = CROWD[1] + Math.sin(a) * r
       const list = i % 4 === 0 ? out.senator : i % 3 === 0 ? out.woman : out.citizen
       list.push([px, pz, Math.atan2(x - px, z - pz), 0])
     }
@@ -163,7 +166,7 @@ export function camera(id, k, local = 0) {
   if (id === 'news') {
     const [x, z] = staging('news', local).courier[0]
     // From the west end of the Via Sacra as the rider comes down it at us, the Forum watching.
-    return { eye: mix(high([-12, 5.6, -20]), high([-10, 4.6, -18]), e), aim: [x * 0.7 - 3, 1.6, z * 0.7 - 5], fov: 52 }
+    return { eye: mix(high([-12, 5.6, -20]), high([-10, 4.6, -18]), e), aim: [x * 0.7 + PAST[0] * 0.3, 1.6, z * 0.7 + PAST[1] * 0.3], fov: 52 }
   }
   if (id === 'exodus') {
     const [dx, dz] = EXODUS.dir

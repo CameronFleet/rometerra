@@ -13,6 +13,7 @@ const world = await import('../world.js')
 const { regions } = await import('../regions.js')
 const { toLocal, toWorld } = await import('../streetplan.js')
 const { MAP, LIVE } = await import('../extent.js')
+const { turned, turns, YAW } = await import('../city-turn.js')
 const { walkable, bounds } = world
 const root = new URL('..', import.meta.url).pathname
 const dirs = []
@@ -210,7 +211,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
     was = builds['de612cb'].world
   const now = [...world.landmarkLots.filter((o) => !landmarkPlots.some((l) => l.kind === o.kind)), ...landmarkPlots]
   const count = {}
-  const plots = was.landmarkLots.filter((o) => o.kind !== 'records')
+  const plots = was.landmarkLots.filter((o) => o.kind !== 'records' && now.some((n) => n.kind === o.kind)) // (the Golden House is not in the bigger city)
   for (const a of plots) {
     const b = now.find((o) => o.kind === a.kind),
       end = world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b
@@ -482,7 +483,8 @@ test('a new journey and an import start clean', () => {
   const live = full(world.nearest({ x: 700, z: 0 }))
   replaceSave(live, open(builds['8dad558'].write({ ...builds['8dad558'].game.fresh(), x: 10, z: 5, gold: 3 })))
   assert.equal(live.gold, 3)
-  assert.ok(apart(live, { x: 12, z: 6 }) < 12)
+  const [x, z] = turned(12, 6) // (with the Forum)
+  assert.ok(apart(live, { x, z }) < 3)
 })
 test('online, the bigger city has a room of its own', async () => {
   const { serverUrl } = await import('../presence.js')

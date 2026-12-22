@@ -5,6 +5,7 @@ import {groundMatrix} from './roads.js'
 import { bounds, elevation, even, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
+import { round, YAW } from './city-turn.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
@@ -81,7 +82,13 @@ function settle(site) {
 }
 // Every arch on the plan, placed once (in plan order) so none stands on another.
 export const archSites = new Map()
-for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark) archSites.set(m.id, archSite(m.x, m.z))
+// (One with ground of its own in the bigger city's plan stands there, its opening as wide as the plan has it.)
+for (const m of shrines) if (m.own?.opening) {
+  const site = { x: m.x, z: m.z, yaw: m.own.yaw, road: m.own.opening, scale: m.own.opening / ARCH_OPEN }
+  archSites.set(m.id, site)
+  placedArches.push(site)
+}
+for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark && !m.own && !m.gone) archSites.set(m.id, archSite(m.x, m.z))
 // Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
 for (const m of shrines)
   if (/Arcus|Porta |Septizodium/.test(m.name)) {
@@ -2537,8 +2544,9 @@ function boundary() {
 }
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
+    if (mark.gone && ++statues) continue // (its statue's turn still counts, as below)
     // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
-    if (PLAN && !mark.landmark && !mark.stands && !/Arcus|Porta |Septizodium/.test(mark.name)) {
+    if (PLAN && !mark.landmark && !mark.stands && !mark.own && !/Arcus|Porta |Septizodium/.test(mark.name)) {
       const fits = (x, z) => !nearStreet(x, z, 1.8) && even(x, z, 6, 6, 0.3) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
       for (let k = 0; k < 700 && !fits(mark.x, mark.z); k++) {
         const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
@@ -2562,6 +2570,7 @@ function votives(scene, picks, cut) {
       g.rotation.y = road.yaw
       g.scale.setScalar(road.scale)
     }
+    else if (mark.own) g.rotation.y = mark.own.yaw
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
     if (thing) {
@@ -2917,12 +2926,18 @@ function build(scene) {
     m.name = id
     picks.push(m)
   }
-  // The relief grid also forms the paving substrate.
+  // The relief grid also forms the paving substrate. (In the bigger city it lies as the Forum does: city-turn.js.)
+  const lie = (mesh) => {
+    const [x, z] = round(0, 0)
+    mesh.position.x = x
+    mesh.position.z = z
+    mesh.rotation.y = YAW
+  }
   for (let j = -33; j <= 41; j++) {
     const z = j * 1.05
     for (let i = -13; i <= 13; i++) {
       const x = i * 1.94 + (j % 2) * 0.97
-      if (x < -24.23 || (PLAN && !even(x * 5, z * 5, 9.6, 5.2))) continue // (drawn five times this size, below; on a hill the ground itself is seen)
+      if (x < -24.23 || (PLAN && !even(...round(x * 5, z * 5), 9.6, 5.2))) continue // (drawn five times this size, below; on a hill the ground itself is seen)
       const grass =
         z > 6.6 && x > -10 && x < 7 && z < 18.6 && Math.abs(x - 1) > 1.45 && Math.abs(z - 10.5) > 0.67
       const path = Math.abs(x - 7) < 2 || Math.abs(z + 1) < 1.6 || x < -16
@@ -2990,6 +3005,7 @@ function build(scene) {
   const ground = batch(scene)
   ground.scale.set(5, 1, 5)
   ground.castShadow = false
+  lie(ground)
   const joints = surface((c, n) => {
     c.fillStyle = '#e3cbac'
     c.fillRect(0, 0, n, n)
@@ -3012,12 +3028,12 @@ function build(scene) {
   ground.material.map = joints
   for (let side of [-1, 1]) {
     for (let j = 0; j < 36; j++) {
-      if (PLAN && !even(side * 10, j - 26, 1, 1)) continue
+      if (PLAN && !even(...round(side * 10, j - 26), 1, 1)) continue
       box(side * 10, 0.057, j - 26, 0.56, 0.012, 0.99, brick)
       box(side * 10, 0.066, j - 26, 0.27, 0.01, 0.27, ivory, 0, pi / 4)
     }
   }
-  batch(scene)
+  lie(batch(scene))
   // (Set down by hand for map 1. In the bigger city each goes with its place, wherever there is room for it.)
   const by = (name, x, z) => { const o = zones.find((q) => q.name === name); return PLAN && o ? [o.x - x, o.z - z] : [0, 0] },
     lies = (x, z, w, d) => !PLAN || (even(x, z, w, d) && freeLot(x, z, w, d, 0.3) && !nearStreet(x, z, Math.max(w, d) / 2 + 0.6) && walkable(Math.round(x), Math.round(z))),

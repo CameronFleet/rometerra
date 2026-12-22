@@ -13,6 +13,7 @@
 // The street's own rivals (field.js) and the First Day's lesson run on these rules too: see streetFight() below.
 // Fights have phases (the first foe's health crossing a share: new moves, a faster cadence, men who join).
 import { city } from './extent.js'
+import { at as inCity } from './city-turn.js'
 import { inShape } from './foes.js'
 
 export const ROUND = 600 // ms, the game's tick
@@ -104,7 +105,7 @@ export const FIGHTS = {
   'red-crew': {
     fair: true,
     title: 'Ursus on the Saturn steps',
-    at: { x: city(-46), z: city(1) }, // the foot of the steps, in the Forum (Aquila stands inside the door)
+    at: inCity(-46, 1), // the foot of the steps, in the Forum (Aquila stands inside the door)
     foes: ['ursus'],
     slow: 1.15,
     bite: 0.32,

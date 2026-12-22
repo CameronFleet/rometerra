@@ -151,7 +151,7 @@ test('no street event is set up in a great building', () => {
 })
 test('no landmark stands there twice: a mark with a real building has no statue or old arch of its own', () => {
   const kept = shrines.filter((m) => !m.landmark)
-  for (const m of kept) assert.equal(greatAt(m.x, m.z), null, m.name + ' stands in a great building')
+  for (const m of kept) { const { x, z } = things.get(m.id) || m; if (!m.gone && (!m.stands || things.has(m.id))) assert.equal(greatAt(x, z), null, m.name + ' stands in a great building') }
   for (const [id, name] of [['arch-titus', /Titi$/], ['arch-constantine', /Arcus Constantini$/], ['ulpia', /Columna Traiani/], ['forumtrajan', /Equus Traiani/], ['capitol', /Capitolinus/], ['theatre', /^Templum Veneris/], ['forumaugustus', /Mars Ultor/], ['caesarforum', /Genetrix/]])
     if (every.some((o) => o.id === id)) assert.ok(!kept.some((m) => name.test(m.name)), id)
   // Nor is a plain building left where a finished one stands.
@@ -159,7 +159,7 @@ test('no landmark stands there twice: a mark with a real building has no statue 
   for (const o of plain) assert.equal(greatAt(o.x, o.z), null, o.id)
   for (const o of every) assert.ok(objects.filter((q) => q.kind === o.id).length <= 1, o.id)
   // Nor a statue beside a building of the same name, and the rest are a shrine, a fountain or a stone, out of everybody's way.
-  const lone = kept.filter((m) => !m.stands && !/Arcus|Porta |Septizodium|Colossus|Obeliscus|Columna|Sepulcrum Cestii|Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum|Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(m.name))
+  const lone = kept.filter((m) => !m.stands && !m.gone && !m.own && !/Arcus|Porta |Septizodium|Colossus|Obeliscus|Columna|Sepulcrum Cestii|Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum|Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(m.name))
   assert.deepEqual(lone.map((m) => m.name), [], 'no mark is the plain statue')
   assert.ok(things.size > 35, things.size + ' things')
   for (const [id, t] of things) {
@@ -182,6 +182,6 @@ test('an arch is solid beside the road and open on it', () => {
     assert.ok(q.length && q.length < 34, o.id + ': the way through')
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
     for (const [u, v, w, d, from] of o.boxes) if (from < 1 && w > 2 && d > 2) { const c = without(o, u, v); assert.ok(!walkable(Math.round(c.x), Math.round(c.z)), o.id + ': a pier he can walk into') }
-    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base) < 0.1, o.id + ': its road at the right height')
+    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base - o.height(0, 0)) < 0.1, o.id + ': its road, or its own floor up the steps, at the right height')
   }
 })

@@ -1,5 +1,5 @@
 {
- "plan": "v3.3.2",
+ "plan": "v3.4-forum",
  "plots": [],
  "roads": [],
  "notes": [],
@@ -33,9 +33,23 @@
    "of": 6,
    "x": 548.4,
    "z": 380.8
+  },
+  {
+   "what": "game place",
+   "id": "place:vestals-house",
+   "x": 40,
+   "z": 75,
+   "say": "blocked on the real ground"
+  },
+  {
+   "what": "game place",
+   "id": "quest:grain-table",
+   "x": 27,
+   "z": -15,
+   "say": "not clear: blocked on the real ground at (23.0, -9.5)"
   }
  ],
- "kept": 6177,
+ "kept": 6201,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
@@ -120,6 +134,13 @@
    "x": 286,
    "z": -11,
    "next": 4
+  },
+  {
+   "id": "lane-vicus-tuscus-3a1-1",
+   "end": "start",
+   "x": -50,
+   "z": 52,
+   "next": 7
   },
   {
    "id": "lane-vicus-tuscus-5b1-4-1",
@@ -812,7 +833,7 @@
    "end": "start",
    "x": 594,
    "z": 63,
-   "room": 378
+   "room": 3234
   },
   {
    "id": "lane-via-labicana-in-1b2-164",
@@ -820,6 +841,13 @@
    "x": 808,
    "z": 73,
    "next": 51
+  },
+  {
+   "id": "lane-via-labicana-in-1b3-166-1",
+   "end": "start",
+   "x": 500,
+   "z": 23,
+   "room": 1
   },
   {
    "id": "lane-via-labicana-in-1b3-166-1",
@@ -2849,7 +2877,7 @@
    "end": "end",
    "x": 111,
    "z": 71,
-   "room": 41
+   "room": 46
   },
   {
    "id": "lane-new-0-609-1",
@@ -2927,13 +2955,6 @@
    "x": 371,
    "z": -477,
    "next": 4
-  },
-  {
-   "id": "way-palace-main",
-   "end": "start",
-   "x": 140,
-   "z": 205,
-   "room": 2948
   }
  ]
 }

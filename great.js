@@ -13,6 +13,7 @@ import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ }
 import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
+import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const define = {
@@ -211,6 +212,27 @@ const define = {
     people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
   },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
+  'arch-severus': {
+    name: 'Arch of Septimius Severus',
+    arch: true,
+    plan: severus,
+    plot: [12.2, 6.2],
+    height: severusFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 9],
+    arrive: [0, 13],
+    front: [4, 16],
+    ceiling: () => 99,
+    outer: 'outside',
+    inner: ['reliefs'],
+    draw: { outside: 90, reliefs: 45 },
+    sooner: 40,
+    people: [],
+  },
   'arch-titus': {
     name: 'Arch of Titus',
     arch: true,

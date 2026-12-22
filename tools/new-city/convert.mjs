@@ -14,7 +14,12 @@ const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', '
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
-const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
+const [meta, hills, buildings, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
+// Taken out of the city (a double, or gone before the others stood): its row would only be a hole in the ground here.
+const OUT = ['aurea']
+// Small monuments have ground of their own but are the game's marks, not its buildings (monuments.js). `turn`: a quarter that
+// lies at another angle than before (city-turn.js): people, spots and old saves in it turn along.
+const landmarks = buildings.filter((q) => !q.small && !OUT.includes(q.id)), small = buildings.filter((q) => q.small), turned = await load('forum-turn', null)
 // What hangs on side walls and between them, the small shrines, and single trees. A plan without them is whole all the same.
 const [shrines, dressing] = await Promise.all([load('shrines', []), load('dressing', {})])
 // Every single thing put somewhere by hand: trees in a court, a fountain at the foot of a stair, a cart. With its solid parts.
@@ -98,7 +103,9 @@ async function write(keep, ground, sunk) {
         flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0) | (/Aquila/.test(q.keep || '') ? 8 : 0) | (q.keep ? 16 : 0)),
       },
     },
-    landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances }) => ({ id, name, x, z, yaw, w, d, h, floor, ways: entrances.map((e) => [...e.at, e.facing]) })),
+    landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances, open }) => ({ id, name, x, z, yaw, w, d, h, floor, ...(open && { open: true }), ways: entrances.map((e) => [...e.at, e.facing]) })),
+    ...(small.length ? { small: small.map(({ id, x, z, yaw, w, d, opening }) => ({ id, x, z, yaw, w, d, ...(opening && { opening }) })) } : {}),
+    ...(turned ? { turn: { about: turned.turn.about, yaw: (turned.turn.degrees * Math.PI) / -180, area: turned.area } } : {}),
     places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
     shared: forums.shared.map((q) => q.line),
     walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),

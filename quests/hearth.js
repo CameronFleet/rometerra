@@ -3,7 +3,7 @@
 // Puticuli. Every player-facing word comes from quests/text-slice.js. Pure: no DOM. The 3D
 // people and props, the boss wiring (vows, wake at the gate, kill count) and the walk-up
 // trigger live in hearth-view.js.
-import { settle } from '../extent.js'
+import { lay } from '../city-turn.js'
 import { moved } from '../places-2.js'
 import { day } from '../calendar.js'
 import { registerPlace, registerPaper, registerMinigame } from '../registry.js'
@@ -35,7 +35,7 @@ export const hearthPlaces = {
   'apollo-medicus': { name: 'Temple of Apollo Medicus', x: -211, z: 4 },
 }
 // radius: how close the Go walk stops (world.js route() needs it for an id'd destination).
-for (const [id, spec] of Object.entries(hearthPlaces)) if (id !== 'puticuli' && id !== 'esquiline-gate') Object.assign(settle(spec), moved('place:' + id)) // (those two come from lemures-data.js)
+for (const [id, spec] of Object.entries(hearthPlaces)) if (id !== 'puticuli' && id !== 'esquiline-gate') Object.assign(lay(spec), moved('place:' + id)) // (those two come from lemures-data.js)
 for (const [id, spec] of Object.entries(hearthPlaces)) registerPlace(id, { radius: 1.5, ...spec })
 
 // A camera's mark beside the coops.

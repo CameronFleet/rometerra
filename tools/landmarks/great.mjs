@@ -20,6 +20,7 @@ const wanted = {
   caesarforum: { model: 'caesar', far: ['temple', 'court', 'side', 'wall-trajan'], near: ['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'] },
   peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
+  'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
