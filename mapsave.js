@@ -254,6 +254,14 @@ function each(s, fn, region) {
     for (const q of list(b.ground)) if (plain(q)) fn(q, region(q), 'ground', q.id)
   }
 }
+// Where each position came from: the first metres it had in the file, while this page is open. Two old places can end up on
+// one new cell, or a closed one move him aside, so back() can't always tell. Until he takes a step the file gets its own back.
+const origins = new Map()
+const originKey = (step, what, i, p) => [step.key, what, i, p.x, p.z].join()
+function remember(step, what, i, p, was) {
+  if (origins.size > 2000) origins.clear()
+  if (whole(p)) origins.set(originKey(step, what, i, p), was)
+}
 const known = (a, p) => Array.isArray(a) && a.length === 4 && a[2] === p.x && a[3] === p.z
 const others = (maps) =>
   Object.fromEntries(Object.entries(plain(maps) ? maps : {}).filter(([k, v]) => /^[a-z]{1,20}\d{1,3}$/.test(k) && plain(v) && !mine(k)).slice(0, 6))
@@ -273,13 +281,16 @@ export function saveFile(s, kept = null) {
   for (const key of AWAY) if (plain(file[key])) file[key] = { ...file[key], ...(Array.isArray(file[key].ground) && { ground: copy(file[key].ground) }) }
   const maps = others(s.maps),
     now = { x: out.x, z: out.z }
+  let still = false // he hasn't moved since the save was opened
   each(file, (p, r, what, i) => {
     const step = r ? stepOf(r) : rome
     if (!step || !whole(p)) return
     const at = { x: p.x, z: p.z }
     // A fight keeps its shape round him.
     const beside = what === 'foes' && Math.hypot(at.x - now.x, at.z - now.z) <= REACH
-    const was = beside ? { x: file.x + at.x - now.x, z: file.z + at.z - now.z } : step.back(at)
+    const first = origins.get(originKey(step, what, i, at))
+    if (what === 'at' && p === file) still = !!first
+    const was = first && (!beside || still) ? { ...first } : beside ? { x: file.x + at.x - now.x, z: file.z + at.z - now.z } : step.back(at)
     // Near the edge that shape may reach past the first map, where every build, this one too, would refuse the save.
     const [x0, x1, z0, z1] = r ? r.map.bounds : EDGE
     was.x = Math.max(x0, Math.min(x1, was.x))
@@ -310,6 +321,7 @@ export function openFile(s) {
     const step = r ? stepOf(r) : rome
     if (!step) return
     if (!step.first(p)) return r ? undefined : void (p.x = null)
+    const was = { x: p.x, z: p.z }
     const entry = plain(maps[step.key]) ? maps[step.key] : {},
       mark = what === 'at' ? entry.at : plain(entry[what]) && Object.hasOwn(entry[what], i) ? entry[what][i] : null
     const at = known(mark, p) && { x: mark[0], z: mark[1] }
@@ -320,6 +332,7 @@ export function openFile(s) {
       const { x, z } = step.forward(p)
       Object.assign(p, { x, z })
     }
+    remember(step, what, i, p, was)
   }, firstOf)
   return s
 }

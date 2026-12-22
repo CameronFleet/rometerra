@@ -341,6 +341,23 @@ test('ground that is a cliff now: he comes out at about the height he stood at, 
     }
   assert.ok(moved > 500, moved + ' moved')
 })
+test('opened, saved and rolled back without a step: every place in the file is the very one it had', () => {
+  const old = builds['2479a72']
+  for (const p of [{ x: 230, z: 155 }, ...anywhere(old.world, 300)]) {
+    const s = full(old.world.nearest(p), old.world),
+      file = JSON.parse(old.write(s)),
+      spots = (f) => [f, ...f.ground, ...f.watch.board.foes].map((q) => [q.x, q.z])
+    let now = open(json(file))
+    for (let i = 0; i < 3; i++) {
+      const text = write(now)
+      assert.deepEqual(spots(JSON.parse(text)), spots(file))
+      now = open(text)
+    }
+    // A step, and it is his new place that counts.
+    const to = world.nearest({ x: now.x + 9, z: now.z + 7 })
+    if (apart(to, now) > 4) assert.notDeepEqual(spots(JSON.parse(write({ ...now, ...to })))[0], spots(file)[0])
+  }
+})
 test('things put aside for a later build are converted with the rest', () => {
   const at = world.nearest({ x: 250, z: 300 })
   const s = { ...full(at), later: { ground: [{ id: 7, k: 'unheardof', n: 1, ...at, at: 95 }], bag: { unheardof: 2 } } }
