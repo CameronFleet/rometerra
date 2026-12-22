@@ -9,7 +9,7 @@ const step = 0.1625, F = 2 * step, L = -16 * step
 export const D = {
   w: 24, d: 30, X: 11.5, Z: 14.4, F, L, step, in: 0.34, // F: the upper floor; L: the lower one; X, Z: the outer faces of the walls. The eaves stay inside the lot
   porch: { x: 1.9, z: 12.8, top: 4.1 },
-  hall: { x: 5.4, z0: 1.6, z1: 12.4, top: 4.6, open: [-1.4, 1.4, 5.7, 8.5], pool: [-1.05, 1.05, 6.05, 8.15], ridge: 7.3 },
+  hall: { x: 5.4, z0: 1.6, z1: 12.4, top: 4.6, open: [-1.4, 1.4, 5.7, 8.5], pool: [-1.05, 1.05, 6.05, 8.15], ridge: 6.3 },
   kitchen: { x0: -11.1, x1: -5.8, z0: 1.6, z1: 7.4, top: 3.6 },
   head: { x0: 7.4, x1: 11.1, z0: 9.3, z1: 12.4, top: 3.5 }, // the head of the stair
   stair: { x0: 7.4, x1: 11.1, z: 9.3, way: -1, n: 18, tread: 0.4, land: 1.0 }, // from the hall floor down to the lower rooms
@@ -104,7 +104,7 @@ export default {
   floor: (x, z) => (abs(x) < D.X && abs(z) < D.Z && !(abs(x) < porch.x && z > porch.z) ? 0 : height(x, z) ?? 0),
   inside: {
     r: 24, ground: false, floor: height, put: [...shell, ...inner, { piece: 'yard', gallery: true }], // `yard` is a stand-in for the ground and the neighbours, for the gallery only
-    people: [street[0], street[1], [2.75, 4.75, -0.9, F], [3.4, 10.4, -2.4, F], [6.1, -2.7, -0.7, L], [-3.2, -2.75, -1.2, L], [-9.4, -5.0, 1.2, L], [6.1, -8.7, -1.6, L], [-1.3, -12.9, 2.2, L], [-9.6, 5.6, 0.6, F]],
+    people: [street[0], street[1], [2.75, 4.75, -0.9, F], [3.4, 10.4, -2.4, F], [6.1, -2.7, -0.7, L], [-3.2, -2.75, -1.2, L], [-9.4, -5.0, 1.2, L], [5.4, -12.3, -1.6, L], [-1.3, -12.9, 2.2, L], [-9.6, 5.6, 0.6, F]],
     views: [
       { name: 'The griffins', at: [-5.7, -1.45], look: [-11.1, 0.75, -1.35], fov: 74 },
       { name: 'The painted columns', at: [-7.5, -6.1], look: [1.4, -0.75, -6.1], fov: 84 },
@@ -121,6 +121,6 @@ export default {
       { name: 'The man with the saw', at: [5.2, -7.0], why: 'A dealer has left his saw, a frame and a purse. Paintings have been cut out of walls before, for a show in the Forum. She will not sell. Who gave him the key?' },
       { name: 'Grandfather\'s colours', at: [-5.6, -10.7], why: 'She still mends the walls herself, from his own pots. The red has run out, and red like that comes from Spain. Find a pinch before the damp gets further.' },
     ],
-    light: { day: { hemiI: 1.2, lamp: 0.62, fogNear: 90, fogFar: 420 }, dusk: { hemiI: 0.95, lamp: 1.0, fogNear: 90, fogFar: 420 }, night: { hemiI: 0.85, lamp: 1.05, fogNear: 90, fogFar: 420 } },
+    light: { day: { hemiSky: 0xd4e2f4, hemiGround: 0xc4b8ae, hemiI: 1.15, lamp: 0.38, fogNear: 90, fogFar: 420 }, dusk: { hemiSky: 0x9aa4d4, hemiGround: 0x7a6468, hemiI: 0.95, lamp: 0.63, fogNear: 90, fogFar: 420 }, night: { hemiI: 0.85, lamp: 0.68, fogNear: 90, fogFar: 420 } },
   },
 }
