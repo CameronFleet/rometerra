@@ -243,6 +243,18 @@ const VIEWS = {
     inside: {},
     away: [0, 320],
   },
+  lapisniger: {
+    start: [0, 190],
+    outside: { front: [0.8, 4.2, 0.1, 0.35, 14], curia: [0, 8, 0.2, 0.12, 24], high: [2, 5, 0.4, 0.8, 26] },
+    inside: {},
+    away: [0, 330],
+  },
+  mensae: {
+    start: [0, 190],
+    outside: { along: [-8.6, 3.4, -1.0, 0.2, 14], changer: [-5.85, 2, 0.1, 0.3, 12], between: [-3.9, 0, 0.1, 0.3, 14], aemilia: [8.9, -1.5, 0.5, 0.3, 30], square: [0, 14, 0.1, 0.12, 26], high: [2, 8, 0.4, 0.7, 34] },
+    inside: {},
+    away: [0, 330],
+  },
 }[id]
 // He starts out of its reach and ends out of it: the spots given, moved straight out until they are (great-view.js `offing`), onto open ground.
 const REACH = Math.max(...Object.values(o.draw), Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))) + o.sooner + 60 // let go beyond this
