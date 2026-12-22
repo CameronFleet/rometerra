@@ -1,8 +1,11 @@
 #!/bin/bash
 # Copies street types that have passed review into the game's `models` branch (tools/street/), and commits there.  tools/handover.sh insula ...
 cd "$(dirname "$0")/.."; g=~/rome-game-models/tools/street; mkdir -p $g/{kit,models,plan,sources}
-cp kit/kit.js kit/parts.js kit/mesh.js $g/kit/; cp HOUSE.md $g/HOUSE.md
-for id in "$@"; do cp models/$id.js $g/models/; cp gallery/plan/$id.js $g/plan/; cp sources/$id.md $g/sources/; done
-cd ~/rome-game-models && node -e 'import(process.cwd()+"/tools/street/models/'$1'.js").then(m=>console.log(Object.keys(m.default.pieces)))' && git add tools/street && git commit -qm "Street types: $*
+for k in kit parts mesh forum crowd; do git cat-file -e HEAD:kit/$k.js 2>/dev/null && cp kit/$k.js $g/kit/; done; cp HOUSE.md $g/HOUSE.md
+for id in "$@"; do sed "s#\.\./gallery/plan/#../plan/#" models/$id.js > $g/models/$id.js;  # the plans sit one folder up there
+  cp gallery/plan/$id.js $g/plan/; cp sources/$id.md $g/sources/; done
+cd ~/rome-game-models || exit 1
+node -e 'Promise.all(process.argv.slice(1).map(i=>import(process.cwd()+"/tools/street/models/"+i+".js"))).then(l=>l.forEach(m=>console.log(Object.keys(m.default.pieces).length)))' "$@" && git add tools/street && git commit -qm "Street types: $*
 
-Co-Authored-By: Claude Code <noreply@anthropic.com>" ; git log --oneline -1
+Co-Authored-By: Claude Code <noreply@anthropic.com>" || { echo "NOT handed over"; exit 1; }
+git log --oneline -1
