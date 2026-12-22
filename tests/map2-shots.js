@@ -51,7 +51,7 @@ try {
     localStorage.setItem(k, JSON.stringify(s))
     localStorage.setItem('rometerra.guide', JSON.stringify({ off: true }))
   }, [saveKey, s])
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=' + (process.env.ROME_MAP || 2) + (process.env.EXTRA || ''))
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=' + (process.env.HOUR || 11) + '&map=' + (process.env.ROME_MAP || 2) + (process.env.EXTRA || ''))
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
   console.log('ready after', await page.evaluate(() => Math.round(performance.now())), 'ms')
   await page.click('#begin')
