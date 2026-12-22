@@ -1364,7 +1364,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
     startArena('optio', {
       kicker: questName,
       title: 'Bout with the optio',
-      start: 'Wooden swords on the open grass, the century in a ring round you. He swings big: Guard the gold. His shield bash comes in a straight line: step out of the red.',
+      start: 'Wooden swords, and the century in a ring. Step out of the red, then hit him off balance.',
       win: [['Optio', 'Satis! Vicisti. Enough, you have won.']],
       lose: [['Optio', 'Up again, Lucius. Watch his shoulder.']],
       onEnd(status, extra) {
