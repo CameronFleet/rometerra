@@ -21,8 +21,8 @@ test('through a gate one sees out', () => {
   const o = great.caesarforum, eye = at(o, -13.5, 30, 2), out = at(o, -13.5, 90, 0)
   assert.ok(!screened(eye)(out.x, out.z, 3, 3))
 })
-test('a wall the lens is passing through hides nothing', () => {
-  // On his way out of Augustus's forum by the Argiletum.
+test('a house seen through a far arch is not hidden by the walls on both sides of it', () => {
+  // From Augustus's gate on the Argiletum, through the single arch to the Subura, 78 m off.
   const o = great.forumaugustus, hid = screened(at(o, 8.7, 42.4, 3.4))
   assert.ok(!hid(103, -177, 9.1, 11.6))
 })
