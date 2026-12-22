@@ -95,8 +95,8 @@ test('a long name takes two or three lines', () => {
 test('the seven hills and the old Forum are named from far off wherever he is and wherever the quest leads', () => {
   const whole = phone(), lost = []
   for (const p of [forum, { x: 400, z: 640 }, { x: 330, z: -190 }, { x: -300, z: -250 }, { x: -200, z: 500 }]) for (const g of [{ x: -5, z: -12 }, { x: 344, z: 127 }, { x: -250, z: 150 }, { x: -480, z: -420 }]) {
-    const aside = Math.hypot(g.x - p.x, g.z - p.z) < 330 ? (g.x < p.x ? -1 : 1) : 0, goal = { id: 'goal', kind: 'mark', x: g.x, z: g.z, block: { x: aside * 40, y: -20, w: 34, h: 46 }, min: 0, fixed: true, pri: 0.5 }
-    const label = { id: 'name:goal', aside, kind: 'goal', text: 'Flavia', short: '', x: g.x, z: g.z, w: 0, d: 0, pin: 40, own: goal, min: 0.2, pri: 2.5, size: 13 }
+    const away = Math.hypot(g.x - p.x, g.z - p.z), goal = { id: 'goal', kind: 'mark', x: g.x, z: g.z, block: away < 30 ? { x: 0, y: 4, w: 96, h: 64 } : away < 250 ? { x: 0, y: -34, w: 34, h: 74 } : { x: 0, y: -20, w: 34, h: 46 }, min: 0, fixed: true, pri: 0.5 }
+    const label = { id: 'name:goal', kind: 'goal', text: 'Flavia', short: '', x: g.x, z: g.z, w: 0, d: 0, pin: 40, own: goal, min: 0.2, pri: 2.5, size: 13 }
     const far = new Set(layout([...all(), ...pictures(), boat(), me(p), goal, label], real, { whole }).filter((q) => q.text && shows(q, whole.k) && boxesAt(q, whole, whole.k).every((b) => Math.abs(b.x) + b.w / 2 < whole.w / 2 - 7 && Math.abs(b.y) + b.h / 2 < whole.h / 2 - 7)).map((q) => q.text))
     for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Forum Romanum', 'Tiber', 'Barge to Ostia', 'Pantheon', 'Trajan’s Column', 'Colosseum']) if (!far.has(name)) lost.push(`${name} with him at ${p.x},${p.z} and the goal at ${g.x},${g.z}`)
   }

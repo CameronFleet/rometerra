@@ -1345,6 +1345,10 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     el.mapView = m
     el.dataset.tier = lodTier(m.scale / fit())
     el.dataset.ratio = (m.scale / fit()).toFixed(2)
+    if (skin && you && you.classList.contains('here') !== drawn.here) {
+      you.classList.toggle('here', drawn.here)
+      you.lastElementChild.textContent = drawn.here ? 'You’re here' : 'You'
+    }
     if (skin) el.dataset.far = m.scale < fit() * 1.25 ? '1' : ''
   }
   function redraw() {

@@ -223,7 +223,6 @@ function spotsFor(q, width, tall) {
   const w = q.w || 0, d = q.d || 0
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
   const aslant = [0.22, -0.22].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and a little to one side
-  if (q.aside) { const x = q.aside, w = width / 2; return [box(x * (40 + 20 + w), -q.pin / 2), box(x * 40, 16 + tall / 2), box(x * 40, -46 - tall / 2)].map((b) => ({ x: q.x, z: q.z, parts: [b] })) }
   if (q.kind === 'pin' || q.kind === 'goal') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
   if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 104)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
   if (q.kind === 'forums') return [middle, ...led(20, 104)]

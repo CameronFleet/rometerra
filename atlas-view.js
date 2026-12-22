@@ -64,6 +64,7 @@ const clear = (cv) => { if (cv) cv.width = cv.height = 0 }
 const clamp = (n) => Math.max(0, Math.min(1, n))
 const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
 
+const BESIDE = 30 // metres: a few steps
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {
   let front = null, back = null, job = null, under = null, spare = null // the painted sheets
@@ -79,10 +80,10 @@ export function atlas(el, { dpr, redraw, art, controls }) {
   function settle({ list, on, p, solo, whole }, far = false) {
     const extra = []
     for (const e of list) if (pinned(e, on)) {
-      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], aside = goal && p && Math.hypot(e.x - p.x, e.z - p.z) < 330 ? (e.x < p.x ? -1 : 1) : 0, pin = { aside, id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? { x: aside * 40, y: -20, w: 34, h: 46 } : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
+      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, beside = away < BESIDE, pin = { beside, id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (beside ? { x: 0, y: 4, w: 96, h: 64 } : away < 250 ? { x: 0, y: -34, w: 34, h: 74 } : { x: 0, y: -20, w: 34, h: 46 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, pri: 90 })); continue }
       if (!goal && base.some((q) => q.o && q.text === e.name && Math.hypot(q.x - e.x, q.z - e.z) < 40)) { extra.push(pin); continue } // (the building says it already)
-      extra.push(pin, { id: 'name:' + e.key, aside, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
+      extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
       const [, d] = reachOf(q.o)
@@ -187,15 +188,14 @@ export function atlas(el, { dpr, redraw, art, controls }) {
   }
   const blobAt = (c, x, y, r, color) => (c.beginPath(), c.arc(x, y, r, 0, 7), (c.fillStyle = color), c.fill())
   // The goal: a red banner on a pole, in a gold ring.
-  function banner(c, x0, y, aside) {
-    let x = x0
+  // Always on the very spot; the pole is longer (up) when he stands in front of it.
+  function banner(c, x, y, up = 0) {
     const r = dpr
     c.lineJoin = c.lineCap = 'round'
-    for (const [w, color] of [[7, INK], [4, '#ffc62e']]) (c.beginPath(), c.ellipse(x0, y, 14 * r, 8.6 * r, 0, 0, 7), (c.lineWidth = w * r * 0.8), (c.strokeStyle = color), c.stroke())
+    for (const [w, color] of [[7, INK], [4, '#ffc62e']]) (c.beginPath(), c.ellipse(x, y, 14 * r, 8.6 * r, 0, 0, 7), (c.lineWidth = w * r * 0.8), (c.strokeStyle = color), c.stroke())
     const stroke = (pts, w, color) => (c.beginPath(), pts.forEach(([a, b]) => c.lineTo(x + a * r, y + b * r)), (c.lineWidth = w * r), (c.strokeStyle = color), c.stroke())
-    x += aside * 40 * r // (he stands close by: the flag leans away from him)
-    stroke([[-aside * 40, 0], [0, -14], [0, -42]], 5, INK), stroke([[-aside * 40, 0], [0, -14], [0, -42]], 2.4, '#ffd45e')
-    if (!aside) stroke([[0, 0], [0, -42]], 5, INK), stroke([[0, 0], [0, -42]], 2.4, '#ffd45e')
+    stroke([[0, 0], [0, -42 - up]], 5, INK), stroke([[0, 0], [0, -42 - up]], 2.4, '#ffd45e')
+    y -= up * r
     c.beginPath()
     for (const [a, b] of [[-13, -40], [13, -40], [13, -15], [6.5, -19], [0, -15], [-6.5, -19], [-13, -15]]) c.lineTo(x + a * r, y + b * r)
     c.closePath()
@@ -361,12 +361,19 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         write(q, x, y, a, {})
         if (a > 0.3 && q.e) for (const p of q.spot.parts) hits.push({ x: (x + p.x - p.w / 2) * dpr, y: (y + p.y - p.h / 2) * dpr, w: p.w * dpr, h: p.h * dpr, e: q.e, id: q.id, a, part: q.spot.parts.length > 1 })
       }
-      if (goal) { const [x, y] = at(goal); banner(c, x, y, goal.aside || 0); drawn.push({ x: x + (goal.aside || 0) * 40 * dpr, y: y - 24 * dpr, r: 20 * dpr, tip: y, n: goal.e.n, e: goal.e }) }
+      // (A few steps from him there is no flag: the marker where he stands says "You're here" instead.)
+      let flag = null
+      if (goal && !goal.beside) {
+        const [x, y] = at(goal), [a, b] = at(st.p), up = Math.abs(x - a) < 36 * dpr && y > b - 44 * dpr && y < b + 46 * dpr ? Math.max(0, (y - b) / dpr + 24) : 0
+        flag = { x, y }
+        banner(c, x, y, up)
+        drawn.push({ x, y: y - (24 + up) * dpr, r: 20 * dpr, tip: y, n: goal.e.n, e: goal.e })
+      } else if (goal) drawn.push({ x: at(goal)[0], y: at(goal)[1], r: 16 * dpr, tip: at(goal)[1], n: goal.e.n, e: goal.e })
       if (chosen) write(chosen, m.hw / dpr + (chosen.spot.x - m.x) * k, m.hh / dpr + (chosen.spot.z - m.z) * k, 1, { chosen: true })
       if (sprites.size > 420) for (const id of [...sprites.keys()].slice(0, 150)) if (!labels.some((l) => id.startsWith(l.q.id))) clear(sprites.get(id)), sprites.delete(id)
       if (moving || busy || job || born < 1 || !under || under.steps || !resting || !shopsIn) redraw()
       el.dataset.settled = !job && !busy && born >= 1 && shopsIn && resting ? '1' : ''
-      return (shown = { pins: drawn, labels: hits, count: labels.length })
+      return (shown = { pins: drawn, labels: hits, count: labels.length, flag, here: !!goal?.beside })
     },
     // What was tapped: a pin, a name (each at least 44 pixels to the finger), a building, or the ground there.
     pick(drawn, m, x, y) {
