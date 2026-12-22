@@ -1,6 +1,7 @@
 // Round 13: the shared-rival table, loot dice and telegraph shapes the game shares with the multiplayer server.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js' // (the bigger map has a list of its own: mp2-places.test.js)
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { foeTable, seeded, hostile, aggression, inShape, foeId, keyOf, statsOf, isNight, WILD } from '../foes.js'
@@ -23,7 +24,7 @@ test('the Subura turns hostile only at night, Rome time', () => {
   assert.equal(isNight(Date.UTC(2026, 11, 19, 4)), true)
 })
 const server = homedir() + '/little-stalling-server/server/rome-mp/turf.json'
-test('the server copy of the rival table matches world.js (re-export with tools/export-foes.js)', { skip: !existsSync(server) }, () => {
+test('the server copy of the rival table matches world.js (re-export with tools/export-foes.js)', { skip: smaller.skip || !existsSync(server) }, () => {
   assert.deepEqual(JSON.parse(readFileSync(server, 'utf8')), JSON.parse(JSON.stringify(foeTable())))
 })
 test('loot dice: the same seed gives the same purse, different seeds differ', () => {
