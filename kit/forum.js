@@ -423,7 +423,7 @@ export function reliefMan(b, { deep = 0.2, dress = 'tunic', cloth = STONE.ivory,
   const body = long ? [[0.0, 0.015, 0.17, d * 0.86], [0, 0.3, 0.135, d * 0.9], [0.005, 0.56, 0.11, d * 0.95]] : [[0.0, 0.31, 0.142, d * 0.95], [0, 0.5, 0.108, d * 0.9], [0.005, 0.56, 0.094, d * 0.88]]
   swell(b, body, dress === 'bare' ? over : cloth, { n: 6, folds, cap: long ? false : 'start' })
   swell(b, [[0.005, 0.56, long ? 0.11 : 0.094, d * 0.9], [0.015, 0.7, 0.128, d], [0.015, 0.785, 0.12, d * 0.9], [0.025, 0.835, 0.045, d * 0.7]], dress === 'bare' ? skin : cloth, { n: 4, folds: dress === 'bare' ? 1 : 0.88, cap: false })
-  if (dress === 'tunic') b.quad([-0.07, 0.545, d * 0.84], [0.076, 0.545, d * 0.84], [0.076, 0.578, d * 0.84], [-0.07, 0.578, d * 0.84], dim(over, 0.6))
+  if (dress === 'tunic') for (const [x, z, X, Z] of [[-0.09, 0.5, 0.004, 0.94], [0.004, 0.94, 0.098, 0.5]]) b.quad([x, 0.545, d * z], [X, 0.545, d * Z], [X, 0.578, d * Z], [x, 0.578, d * z], dim(over, 0.6))
   if (dress === 'toga') { b.limb([-0.12, 0.42, d * 0.7], [0.1, 0.8, d * 0.78], 0.045, 0.045, over, 4, false); b.limb([0.1, 0.8, d * 0.7], [0.13, 0.24, d * 0.6], 0.045, 0.06, dim(over, 0.9), 4, false) }
   if (dress === 'bare') b.limb([-0.12, 0.5, d * 0.7], [0.12, 0.55, d * 0.72], 0.045, 0.04, over, 4, false)
   arms.forEach(([e, h], i) => { const near = i === 0; reliefArm(b, [near ? -0.02 : 0.08, 0.765, d * (near ? 0.86 : 0.6)], e, h, near ? 0.042 : 0.036, dress === 'bare' ? skin : cloth, skin) })
@@ -454,8 +454,8 @@ export function reliefWing(b, color = STONE.ivory, { n = 6, d = 0.05, from = 1.7
 export function spandrelVictory(b, { dress = STONE.luna, skin = STONE.ivory, wings = STONE.gilt, gold = STONE.gilt, cloth = C.red, leaf = 0x6f8a3c, holds = 'banner', deep = 0.085 } = {}) {
   const d = deep, low = b.level < 2
   b.at(0.72, 1.0, 0, () => reliefWing(b, wings, { d: 0.007, from: 1.2, to: -0.75, n: 7 }), 0, 0.38)
-  b.at(0.6, 1.02, 0, () => reliefWing(b, wings, { d: 0.005, from: 1.9, to: 2.9, n: 4 }), 0, 0.23)
-  swell(b, [[0.985, 0.47, 0.055, d * 0.4], [0.93, 0.62, 0.075, d * 0.5], [0.84, 0.76, 0.07, d * 0.5]], dim(dress, 0.86), { n: 5, folds: 0.74 }) // the hem blown back
+  b.at(0.6, 1.02, 0, () => reliefWing(b, wings, { d: 0.005, from: 1.9, to: 2.9, n: 3 }), 0, 0.23)
+  swell(b, [[0.985, 0.47, 0.055, d * 0.4], [0.93, 0.62, 0.075, d * 0.5], [0.84, 0.76, 0.07, d * 0.5]], dim(dress, 0.86), { n: 4, folds: 0.74 }) // the hem blown back
   swell(b, [[0.955, 0.355, 0.018, d * 0.6], [0.9, 0.55, 0.028, d * 0.8]], skin, { n: 3 }) // leg, foot on the globe
   swell(b, [[0.935, 0.45, 0.052, d * 0.7], [0.885, 0.6, 0.062, d * 0.95], [0.8, 0.78, 0.066, d], [0.735, 0.86, 0.052, d * 0.9]], dress, { n: 5, folds: 0.78, cap: 'start' })
   swell(b, [[0.775, 0.805, 0.05, d * 0.86], [0.675, 0.965, 0.062, d], [0.645, 1.02, 0.05, d * 0.8], [0.63, 1.045, 0.022, d * 0.6]], dress, { n: 4, folds: 0.88, cap: false })
