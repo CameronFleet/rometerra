@@ -672,15 +672,20 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         const [ox, oz] = normals[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, low = 0.05 + m.carriage * 0.0015 + 0.006
         const P = (along, out, y) => [a[0] + ux * along + ox * out, y, a[1] + uz * along + oz * out]
         quad(T0.lava, P(0, -0.1, low), P(l, -0.1, low), P(l, 1.3, low), P(0, 1.3, low), [[-0.1, 0], [-0.1, l], [1.3, l], [1.3, 0]].map(([o, t]) => uv(P(t, o, 0)[0], P(t, o, 0)[2])))
+        for (const [t0, t1] of [[-k, 0], [l, l + k]]) quad(T0.plain, P(t0, -0.1, LOW + 0.02), P(t1, -0.1, LOW + 0.02), P(t1, 1.3, LOW + 0.02), P(t0, 1.3, LOW + 0.02), null, 0xbdb3a2)
+        if (j.slabbed) for (const [t0, t1] of [[-k - side, -k], [l + k, l + k + side]]) quad(T0.slab, P(t0, -0.1, LOW + 0.01), P(t1, -0.1, LOW + 0.01), P(t1, 1.3, LOW + 0.01), P(t0, 1.3, LOW + 0.01), [[0, 0], [side / SCALE, 0], [side / SCALE, 0.1], [0, 0.1]])
         // (Its kerb and footway too, at their own height, so that neither ends in a step before the corner.)
         const mH = m.slabbed ? HEIGHT.kerb : 0.08, fH = m.slabbed ? HEIGHT.side : 0.025, y0 = low - 0.012
         for (const [t0, t1, face] of [[-mk, 0, 0], [l, l + mk, l]]) {
+          if ([0.2, 0.7, 1.2].some((o) => { const [x, , z] = P((t0 + t1) / 2, o, 0); return laidRoadwayAt(x, z, m) || padAt(x, z, -0.1) })) continue // (never across another street)
           quad(T0.plain, P(t0, 0, y0 + mH), P(t1, 0, y0 + mH), P(t1, 1.2, y0 + mH), P(t0, 1.2, y0 + mH), null, 0xbdb3a2)
           for (const q of [[P(face, 0, y0), P(face, 0, y0 + mH), P(face, 1.2, y0 + mH), P(face, 1.2, y0)]]) quad(T0.plain, ...(face ? q.reverse() : q), null, 0xbdb3a2)
         }
         if (m.slabbed && j.slabbed) for (const [t0, t1, edge] of [[-mk - ms, -mk, -mk - ms], [l + mk, l + mk + ms, l + mk + ms]]) {
+          // (nor where the ground bends under it)
+          { const [p, q, r, u] = [P(t0, 0, 0), P(t1, 0, 0), P(t1, 1.2, 0), P(t0, 1.2, 0)]; if ([[p, r], [q, u], [p, u], [q, r]].some(([a, b]) => strays(a[0], a[2], b[0], b[2], elevation, 0.03))) continue }
           // (not where the street has no room for one)
-          if (![0.3, 1.1].every((o) => { const [x, , z] = P((t0 + t1) / 2, o, 0); return open(x, z) && !laidRoadwayAt(x, z, m) })) continue
+          if (![0.3, 1.1].every((o) => { const [x, , z] = P((t0 + t1) / 2, o, 0); return open(x, z) && !laidRoadwayAt(x, z, m) && !padAt(x, z, -0.1) })) continue
           quad(T0.slab, P(t0, 0, y0 + fH), P(t1, 0, y0 + fH), P(t1, 1.2, y0 + fH), P(t0, 1.2, y0 + fH), [[0, 0], [ms / SCALE, 0], [ms / SCALE, 1.2 / SCALE], [0, 1.2 / SCALE]])
           const q = [P(edge, 0, y0 + fH), P(edge, 0, 0), P(edge, 1.2, 0), P(edge, 1.2, y0 + fH)]
           quad(T0.plain, ...(edge > 0 ? q.reverse() : q), null, 0xa58d6b)

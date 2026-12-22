@@ -4,7 +4,6 @@
 //   things: { x, y, z, r, parts: [{ k, x, y, z, yaw, sx, sy, sz, lean }], tint, box? (what fades: view.js) }
 // A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
 import { PLAN, onSquare } from './city-plan.js'
-import { unturned } from './city-turn.js'
 import { elevation } from './geography.js'
 import { streetLines, freeLot, shops, walkable } from './world.js'
 import { toLocal } from './streetplan.js'
@@ -250,8 +249,8 @@ export function plantThings() {
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
   }
-  // (Never on the Forum's own flags. Its middle is kept free of buildings by an empty lot, whose edge is no wall.)
-  const onForum = (x, z) => { const [u, v] = unturned(x, z); return Math.abs(u) < 50 && Math.abs(v) < 36 }
+  // (Never on the Forum's own flags, from the Sacred Way to the Curia. Its middle is an empty lot, whose edge is no wall.)
+  const onForum = (x, z) => Math.hypot(x + 8, z + 32) < 45
   // Open ground round both ends of a stair, and in the corners where streets bend or meet: low tufts in patches, thicker along the
   // foot of a wall and with a bush there now and then, off the ways and clear of doors, so that it is not bare sand.
   const been = new Set(), beds = (PLAN?.planting || []).map(({ poly }) => [poly, ...[0, 1].flatMap((k) => { const l = poly.map((p) => p[k]); return [Math.min(...l), Math.max(...l)] })])
