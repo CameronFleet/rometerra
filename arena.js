@@ -12,7 +12,7 @@
 // cannot miss and hit half as hard again. Standing in one costs a share of Lucius's health (the fight's `bite`).
 // The street's own rivals (field.js) and the First Day's lesson run on these rules too: see streetFight() below.
 // Fights have phases (the first foe's health crossing a share: new moves, a faster cadence, men who join).
-import { city } from './extent.js'
+import { city, SCALE } from './extent.js'
 import { at as inCity } from './city-turn.js'
 import { inShape } from './foes.js'
 
@@ -97,6 +97,7 @@ export const FOES = {
 export const FIGHTS = {
   copies: {
     title: 'The man tearing them down',
+    ...(SCALE > 1 && { at: { x: -18.5, z: -32.6 } }), // on the open ground before the Rostra: the notices went up on the platform
     foes: ['tearer'],
     slow: 1.1,
     bite: 0.22,
