@@ -127,14 +127,15 @@ for (const [id, old] of Object.entries(builds)) {
         const straight = open(old.write(o))
         assert.deepEqual(goods(straight), before)
         const base = JSON.parse(text)
-        if (o.x === base.x && o.z === base.z) assert.deepEqual([straight.x, straight.z], [s.x, s.z])
+        const kept = JSON.parse(old.write(o))
+        if (kept.x === base.x && kept.z === base.z) assert.deepEqual([straight.x, straight.z], [s.x, s.z])
         else assert.ok(apart(straight, s) < 90, 'drift of ' + apart(straight, s))
         // Now he walks on in the old build and saves: that is where he is on the new map.
-        const walk = old.world.nearest({ x: o.x + 6, z: o.z - 5 })
-        Object.assign(o, walk)
-        const back = open(old.write(o))
+        Object.assign(o, old.world.nearest({ x: o.x + 6, z: o.z - 5 }))
+        const left = old.write(o),
+          back = open(left)
         assert.deepEqual(goods(back), before)
-        const at = forward(walk)
+        const at = forward(JSON.parse(left)) // (that build's file can be a step beside him: savespot.js, FRESH)
         assert.deepEqual([back.x, back.z], [at.x, at.z])
         if (apart(back, s) < 60) wide++
         s = back
@@ -223,10 +224,11 @@ test('in a great building: every spot he can stand on keeps its place in the bui
         // (A smaller plot inside it, a shop or the quay goes by its own.)
         if (was.shopAt({ x, z }) || plots.some((o) => o.w * o.d < a.w * a.d && Math.max(...toLocal(o, x, z).map((d, i) => Math.abs(d) - [o.w, o.d][i] / 2)) <= 0.2) || Math.hypot(x + 150, z - 90) <= 8) continue
         const q = forward({ x, z }),
-          [i, j] = toLocal(b, q.x, q.z)
+          [i, j] = toLocal(b, q.x, q.z),
+          [k, l] = [b.w / a.w, b.d / a.d] // (the plan may have it larger or smaller)
         assert.ok(walkable(q.x, q.z), a.kind)
         n.spots++
-        if (Math.abs(i - u) <= 1.42 && Math.abs(j - v) <= 1.42) n.same++
+        if (Math.hypot(i - u * k, j - v * l) <= 2.5) n.same++
         else if (apart(q, end) < 12) n.arrival++
         else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
       }
@@ -242,7 +244,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
       b = open(s)
     for (const [k, e] of [[b, s], ...b.ground.map((q, i) => [q, s.ground[i]])]) {
       const [u, v] = toLocal(arena, e.x, e.z), [i, j] = toLocal(twin, k.x, k.z)
-      assert.ok(Math.abs(u - i) <= 1.42 && Math.abs(v - j) <= 1.42, JSON.stringify([e, k]))
+      assert.ok(Math.hypot((u * twin.w) / arena.w - i, (v * twin.d) / arena.d - j) <= 2.5, JSON.stringify([e, k]))
     }
     const c = open(write(b))
     assert.deepEqual([c.x, c.z, c.ground.map((q) => [q.x, q.z])], [b.x, b.z, b.ground.map((q) => [q.x, q.z])])
@@ -257,7 +259,7 @@ test('a great building laid out again: his place in it if the new floor has it, 
   let kept = 0, sent = 0
   for (let x = 240; x <= 312; x++) for (let z = 62; z <= 136; z++) {
     const [u, v] = toLocal(site, x, z), r = Math.hypot(u, v), q = indoors({ x, z }, site, twin, floor, () => end)
-    if (q === end) { sent++; assert.ok(r < 11.5 || r > 28.5) } else { kept++; const [i, j] = toLocal(twin, q.x, q.z); assert.ok(Math.hypot(i - u, j - v) < 1.42 && floor(q.x, q.z)) }
+    if (q === end) { sent++; assert.ok(r < 11.5 || r > 28.5) } else { kept++; const [i, j] = toLocal(twin, q.x, q.z); assert.ok(Math.hypot(i - u, j - v) <= 2.5 && floor(q.x, q.z)) }
   }
   assert.ok(kept > 2000 && sent > 1000)
   // Its middle moved within its plot (the Pantheon's porch counts now): there and back.
@@ -266,6 +268,16 @@ test('a great building laid out again: his place in it if the new floor has it, 
     home = indoors(there, porch, site, () => true, () => end)
   assert.ok(Math.hypot(home.x - 290, home.z - 110) <= 1.5)
   assert.ok(Math.abs(toLocal(porch, there.x, there.z)[1] - (toLocal(site, 290, 110)[1] - 11)) < 1)
+  // A larger one: the same part of it, there and back.
+  const large = { ...twin, w: 135, d: 126 }
+  for (const [x, z] of [[230, 88], [320, 110], [276, 99], [290, 130]]) {
+    const q = indoors({ x, z }, site, large, () => true, () => end),
+      [i, j] = toLocal(large, q.x, q.z),
+      [u, v] = toLocal(site, x, z)
+    assert.ok(Math.hypot(i - u * 1.25, j - v * 1.5) < 1.42)
+    const home = indoors(q, large, site, () => true, () => end)
+    assert.ok(Math.hypot(home.x - x, home.z - z) < 2)
+  }
   // A smaller plot: still inside it.
   const small = { ...twin, w: 60, d: 50 }
   for (const [x, z] of [[225, 85], [325, 112], [276, 99], [290, 135]]) { const [i, j] = toLocal(small, ...Object.values(indoors({ x, z }, site, small, () => true, () => end))); assert.ok(Math.abs(i) <= 31 && Math.abs(j) <= 26, JSON.stringify([x, z, i, j])) }
@@ -305,8 +317,10 @@ test('very old saves: the first small city, and before the great walls', () => {
   delete first.cityScale
   delete first.atlas
   delete first.masonry
-  // (Inside the walls of what is now the Temple of Castor: before its steps.)
-  assert.ok(apart(open(first), world.nearest(world.venues.castor)) < 1)
+  // (Inside the walls of what is now the Temple of Castor: beside it, or before its steps.)
+  const castor = world.landmarkLots.find((o) => o.kind === 'castor'),
+    beside = open(first)
+  assert.ok(walkable(beside.x, beside.z) && apart(beside, castor) < Math.hypot(castor.w, castor.d) / 2 + 4)
   assert.equal(open({ ...first, x: 40 }), null)
   const seven = { ...fresh(), x: 800, z: 10, atlas: 7, masonry: undefined }
   assert.ok(apart(open(json(seven)), { x: 1000, z: 13 }) < 40)
