@@ -131,6 +131,36 @@ export function gaps(d) {
   if (d > 9.8 && d < 25.2) out.push([edge[climb.first] - tau, edge[climb.last + (d > 23.3 ? 2 : 1)] - tau]) // the block Lucius can climb
   return out
 }
+// ---- The crowd (kit/crowd.js). Rows by rank, as Augustus ordered it; `free` keeps gates, stair openings, aisles, boxes and the block Lucius can climb empty.
+const row = (d, y, more) => {
+  const g = gaps(d), m = 0.5 / hypot(A - d, B - d) * 1.4, wall = walks.some((w) => d < w.d0 && d > w.d1) // on the level walks the stair doors stay clear too
+  const free = (x, z) => {
+    let a = Math.atan2(x / (A - d), z / (B - d)); if (a < edge[0]) a += tau
+    if (g.some(([p, q]) => [a - tau, a, a + tau].some((t) => t > p - m && t < q + m))) return false
+    if (!wall) return true
+    let i = 0; while (i < 79 && edge[i + 1] <= a) i++
+    const p = on(mid(i), d); return i % 4 !== 2 && !(i % 4 === 0 && hypot(x - p[0], z - p[1]) < 1.3)
+  }
+  return { y, free, line: Array.from({ length: 161 }, (_, k) => on(edge[0] + (k / 160) * tau, d)), ...more }
+}
+const WHO = { podium: ['senator', 0, 0], primum: ['knight', 0.12, 0.05], imum: ['citizen', 0.42, 0.1], summum: ['poor', 0.7, 0.2], ligneis: ['woman', 0.8, 0] } // rank, when the rows fill, how mixed
+const rows = () => [
+  ...ranks.flatMap((r) => { const [rank, first, mix] = WHO[r.id]; return seats.filter((s) => s.rank === r.id).map((s, k) => row(s.d, s.y, { rank, first: first + 0.022 * k, mix: mix + (r.id === 'imum' ? 0.07 * k : 0) })) }),
+  // on their feet: a few on the walks between the ranks, and the poor on the gallery's roof
+  ...walks.map((w, k) => row((w.d0 + w.d1) / 2, w.y, { rank: ['knight', 'citizen', 'poor'][k], stand: true, full: 0.14, first: 0.2 + 0.25 * k, mix: 0.4 })), row(5.6, porch.roof, { rank: 'poor', stand: true, full: 0.45, first: 0.95, mix: 0.3 }),
+]
+const extra = [ // the emperor's seat stays free for the game: two attendants behind it. Opposite, over the south gate: the giver of the games, two friends, and the six Vestals (a guess)
+  ...[-0.55, 0.55].map((u) => ({ x: -2.55 + u, y: box.y + 0.22, z: 32.7 - B + 0.72, yaw: 0, rank: 'attendant', stand: true, when: 0.05 })),
+  ...[-1.1, 0, 1.1].map((x) => ({ x, y: 7.16, z: B - D + 2.95, yaw: pi, rank: 'senator', when: 0.3 })),
+  ...[-3.75, -2.9, -2.05, 2.05, 2.9, 3.75].map((x) => ({ x, y: 6.8, z: B - D + 3, yaw: pi, rank: 'vestal', when: 0.3 })),
+]
+// Shares for the dial: `ordinary` looks as full as the arena in the game before this one. Far crowd from `far` metres off the middle, none past `none`.
+export const crowd = {
+  empty: 0, tenth: 0.1, ordinary: 0.6, full: 1, far: 170, none: 270, rows,
+  options: { seed: 80, turn: 1, triangles: 40000, extra,
+    favour: (x, y, z) => 0.5 - 0.5 * (z / B),
+grade: (x, y, z) => { const { d, i } = where(x, z), near = (i >= 67 && i <= 77 && d > 11) || ((i > 77 || i < 3) && d > 28) || (abs(x) < 8 && z < 0 && d > 28); return d > 34 || near ? 2 : d > 28.6 || (i > 63 && d > 11) ? 1 : 0 } },
+}
 // Solid parts as turned boxes: [u, v, width, depth, from, to, turn]. The wall's piers, the corridor's inner wall, the podium, the passages' walls.
 const solid = []
 for (let i = 0; i < 80; i++) {
@@ -167,7 +197,7 @@ export const rings = [...ranks.slice(0, 4).flatMap((r) => Array.from({ length: r
 export default {
   before: 'colosseum.jpg',
   r: 78,
-  size, gates, arena, seats, rings, covered, draw,
+  size, gates, arena, seats, rings, covered, draw, crowd,
   outside: [{ piece: 'outside' }, { piece: 'inside' }, { piece: 'awning' }],
   views: [
     { from: [0.55, 0.2, 1], aim: [0, 13, 0], fit: 152, wide: 190 },
@@ -187,6 +217,8 @@ export default {
     r: 72,
     views: [
       { name: 'On the sand', at: [1.6, 9], look: [-3, 9, -19], fov: 80 },
+      { name: 'On the sand, a full house', at: [1.6, 9], look: [-3, 9, -19], fov: 80, crowd: 1, wave: 1 },
+      { name: 'On the sand, the house empty', at: [1.6, 9], look: [-3, 9, -19], fov: 80, crowd: 0 },
       { name: 'Out of the south passage', at: [0, 33], look: [0, 4.6, 0], fov: 72 },
       { name: 'The seat with the view', at: on(edge[73], 10.9).map(r2), look: [2, 1, -12], fov: 80 },
       { name: 'From the emperor’s box', at: [0.4, -21.2], look: [0, 6, 20], fov: 78 },
