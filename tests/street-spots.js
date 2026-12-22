@@ -35,6 +35,11 @@ export const SPOTS = {
   'line-north': [225, -200, 0.1, 0.35, 50],
   'down-a': before(226, -110, 1.45, 0.1, 14),
   'down-b': before(150, -180, -1.45, 0.1, 14),
+  // The change-over: each pair from one lens, where the versions change.
+  'swap-near': [232, -150, -0.2, 0.3, 62, 'day', [200, 220]],
+  'swap-mid': [232, -150, -0.2, 0.3, 62, 'day', [0, 220]],
+  'swap-mid2': [232, -150, -0.2, 0.42, 120, 'day', [0, 400]],
+  'swap-far2': [232, -150, -0.2, 0.42, 120, 'day', [0, 0]],
   'forum-edge': [32, 8, -2.05, 0.3, 40],
   'dusk-a': before(150, -180, 0.3, 0.16, 15, 'dusk'),
   'dusk-b': before(196, 20, -1.1, 0.2, 26, 'dusk'),

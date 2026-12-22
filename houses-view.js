@@ -213,3 +213,5 @@ function leave(h) {
   keeper(h, false)
 }
 export const housesState = () => town && { ...town.drawn, all: homes.length, full: town.ready === 2, lamp: town.lamp, keepers: near.length }
+// tests/street-shots.js: how far off the near and the middle versions are used (62 and 120 m).
+export const tuneHouses = (near, mid) => town && ((town.near.reach = near), (town.mid.reach = mid))

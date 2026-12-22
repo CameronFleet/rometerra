@@ -1,7 +1,7 @@
 // What makes each lot's trade plain (houses.js): the goods on its counter and beside it, its board, or in place of the
 // shop a front door or a shrine. Drawn on the front wall's plane (z = 0 is the wall, the counter's opening is 3.4 m wide
 // about x = 0, and its top is at 1.22 m from x = -1.6 to 0.65). Also the bridges over the gaps between two houses.
-import { P, C, dim, pi, amphora, sack, lamp, washing, fleck } from './kit/parts.js'
+import { P, C, dim, pi, amphora, sack, lamp, washing, fleck, slope, ridge } from './kit/parts.js'
 const TOP = 1.22, both = [-1, 1]
 export const BOARD = { y: 2.99, h: 0.54, z: 0.86, w: 2.9 } // the painted board over the awning (the words: houses-view.js)
 export const LOW = { y: 2.66, h: 0.44, z: 0.42, w: 2.7 } // ... and on a lintel, over a door or a shrine
@@ -155,9 +155,10 @@ function arch(b) {
     const p = i / n, q = (i + 1) / n, X = (t) => -w / 2 + w * t
     b.flag(1, () => { b.quad([X(p), Y(p), d / 2], [X(q), Y(q), d / 2], [X(q), y1, d / 2], [X(p), y1, d / 2], P.plaster); b.quad([X(q), Y(q), -d / 2], [X(p), Y(p), -d / 2], [X(p), y1, -d / 2], [X(q), y1, -d / 2], P.plaster) })
     b.quad([X(p), Y(p), -d / 2], [X(q), Y(q), -d / 2], [X(q), Y(q), d / 2], [X(p), Y(p), d / 2], P.tufa, 0.8, 0.8, 0.8, 0.8)
-    if (b.level) for (const s of both) { const Q = [[X(p), Y(p), s * (d / 2 + 0.06)], [X(q), Y(q), s * (d / 2 + 0.06)], [X(q), Y(q) + 0.3, s * (d / 2 + 0.06)], [X(p), Y(p) + 0.3, s * (d / 2 + 0.06)]]; b.quad(...(s > 0 ? Q : [Q[1], Q[0], Q[3], Q[2]]), b.jit(P.travertine, 0.06)) }
+    if (b.level) for (const s of both) { const Q = [[X(p), Y(p), s * (d / 2 + 0.06)], [X(q), Y(q), s * (d / 2 + 0.06)], [X(q), Y(q) + 0.3, s * (d / 2 + 0.06)], [X(p), Y(p) + 0.3, s * (d / 2 + 0.06)]]; b.quad(...(s > 0 ? Q : [Q[1], Q[0], Q[3], Q[2]]), b.jit(i % 2 ? 0xcdb088 : P.tufa, 0.05)) }
   }
-  b.flag(2, () => b.both(() => { for (const s of both) for (let i = 0, m = N(b, 7, 1); i < m; i++) { const X = (k) => -w / 2 + (w * k) / m; b.quad([X(i), y1 - 0.06, s * (d / 2 + 0.3)], [X(i + 1), y1 - 0.06, s * (d / 2 + 0.3)], [X(i + 1), y1 + 0.5, 0], [X(i), y1 + 0.5, 0], b.fine ? b.jit([0xe37c47, 0xc55230, 0xd9683c][i % 3], 0.05) : 0xcf5935) } }))
+  if (b.level) { for (const s of both) slope(b, (u, t, h) => [s * w * (u - 0.5), y1 - 0.06 + 0.56 * t + h, s * (d / 2 + 0.32) * (1 - t)], w, 1.2, { pitch: 0.62 }); ridge(b, [-w / 2, y1 + 0.58, 0], [w / 2, y1 + 0.58, 0], 0.15) }
+  else b.flag(2, () => b.both(() => { for (const s of both) b.quad([-w / 2, y1 - 0.06, s * (d / 2 + 0.3)], [w / 2, y1 - 0.06, s * (d / 2 + 0.3)], [w / 2, y1 + 0.5, 0], [-w / 2, y1 + 0.5, 0], 0xcf5935) }))
   for (const s of both) {
     if (b.level) b.lit(1.7, () => b.box(0, 5.75, s * (d / 2 + 0.01), 0.62, 0.8, 0.04, 0x4c2a1c, s > 0 ? 'f' : 'b')), b.box(0, 6.55, s * (d / 2 + 0.05), 0.86, 0.12, 0.12, P.wood, 'fblrtd'), b.box(0, 5.63, s * (d / 2 + 0.05), 0.86, 0.12, 0.14, P.travertine, 'fblrtd')
     if (b.level) for (const t of both) b.box(t * 0.46, 5.75, s * (d / 2 + 0.05), 0.28, 0.8, 0.06, P.teal, 'fblr')

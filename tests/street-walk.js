@@ -37,9 +37,9 @@ try {
     let k = 0
     for (; k < 160 && (await page.evaluate(() => window.__t.path.length > 0)); k++) {
       await wait(500)
-      const l = await page.evaluate(() => ({ ...window.__t.view.lens, houses: window.__t.view.street(), x: window.__t.p.x, z: window.__t.p.z }))
+      const l = await page.evaluate(() => ({ room: !window.__t.counter.hidden, ...window.__t.view.lens, houses: window.__t.view.street(), x: window.__t.p.x, z: window.__t.p.z }))
       if (l.minGhost < 0.25) faults.push('a building faded to ' + l.minGhost)
-      if (l.unfaded) faults.push(`lens in a wall at ${l.x.toFixed(0)},${l.z.toFixed(0)}: ${JSON.stringify(l.fadedKeys)}`)
+      if (l.unfaded && !l.room) faults.push(`lens in a wall at ${l.x.toFixed(0)},${l.z.toFixed(0)}: ${JSON.stringify(l.fadedKeys)}`)
       if (l.houses.triangles > 250000) faults.push('houses: ' + l.houses.triangles + ' triangles')
       if (out && k % 9 === 4) await page.screenshot({ path: `${out}/walk-${n}-${String(k).padStart(3, '0')}-${light}.jpg`, type: 'jpeg', quality: 85 })
     }

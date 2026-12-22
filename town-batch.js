@@ -163,7 +163,7 @@ export class Town {
     looks.needsUpdate = true
     batch.castShadow = batch.receiveShadow = true
     // A shadow is cast from a little behind its faces, or they catch their own.
-    batch.customDepthMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2.5, polygonOffsetUnits: 4 })
+    batch.customDepthMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 3.5, polygonOffsetUnits: 8 })
     batch.name = name
     root.add(batch)
     // Meshes for what is changing over, one for each version of each part.
