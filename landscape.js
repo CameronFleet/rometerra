@@ -5,7 +5,7 @@ import { paintGround, paintWork, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN, onSquare } from './city-plan.js'
-import { splitter, pieceWork, pieces, SIDE } from './land.js'
+import { splitter, pieceWork, pieces, cutOut, SIDE } from './land.js'
 import { Laying } from './laying.js'
 import {
   elevation,
@@ -26,7 +26,7 @@ import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, 
 import { grain } from './look.js'
 import { landmarkNear } from './landmarks.js'
 import { streaming, recorder } from './stream-plan.js'
-import { greatWay } from './great.js'
+import { greatWay, pits } from './great.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 // The heights go up as half floats, still in counts: whole numbers to 2,048 are exact, and every WebGL 2 phone can blend
 // between them (16-bit whole-number textures it cannot). The shader is written from the one grid (extent.js GRID).
@@ -196,7 +196,7 @@ export function landscape(
       squares: pieces().map(([x, z]) => ({ key: x + ',' + z, x: x + SIDE / 2, z: z + SIDE / 2, half: SIDE / 2 })), load: 460, gone: 750,
       *make(key) {
         const [x, z] = key.split(',').map(Number)
-        const { pos, index } = yield* pieceWork(x, z, cut), g = new T.BufferGeometry(), n = pos.length / 3
+        const { pos, index } = cutOut(yield* pieceWork(x, z, cut), pits), g = new T.BufferGeometry(), n = pos.length / 3
         const uv = new Float32Array(n * 2), up = new Int8Array(n * 4)
         for (let i = 0; i < n; i++) (uv[i * 2] = pos[i * 3] / TILE), (uv[i * 2 + 1] = pos[i * 3 + 2] / TILE), (up[i * 4 + 1] = 127)
         g.setAttribute('position', new T.BufferAttribute(pos, 3))

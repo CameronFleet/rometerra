@@ -81,3 +81,55 @@ export function pieces() {
   for (let x = Math.floor(x0 / SIDE) * SIDE; x < x1; x += SIDE) for (let z = Math.floor(z0 / SIDE) * SIDE; z < z1; z += SIDE) list.push([x, z])
   return list
 }
+// The ground without what lies inside `holes`, each an outline [{ x, z }, ...]: triangles across an edge are cut along it.
+export function cutOut({ pos, index }, holes) {
+  const near = holes.filter((h) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < pos.length; i += 3) (a = Math.min(a, pos[i])), (b = Math.max(b, pos[i])), (c = Math.min(c, pos[i + 2])), (d = Math.max(d, pos[i + 2])); return h.some((p) => p.x > a && p.x < b && p.z > c && p.z < d) })
+  if (!near.length) return { pos, index }
+  const all = Array.from(pos), out = []
+  let list = index
+  for (const hole of near) {
+    const next = []
+    // An outline is taken apart into triangles by its ears; each takes its piece out of the ground.
+    for (const ear of ears(hole)) {
+      for (let t = 0; t < list.length; t += 3) {
+        let rest = [list[t], list[t + 1], list[t + 2]]
+        const outside = []
+        for (let k = 0; k < 3 && rest.length; k++) {
+          const p = ear[k], q = ear[(k + 1) % 3], far = (i) => (q.x - p.x) * (all[i * 3 + 2] - p.z) - (q.z - p.z) * (all[i * 3] - p.x)
+          const keep = [], off = []
+          for (let i = 0; i < rest.length; i++) {
+            const m = rest[i], n = rest[(i + 1) % rest.length], a = far(m), b = far(n)
+            if (a >= -1e-7) keep.push(m)
+            if (a <= 1e-7) off.push(m)
+            if ((a > 1e-7 && b < -1e-7) || (a < -1e-7 && b > 1e-7)) {
+              const f = a / (a - b), c = all.length / 3
+              for (let j = 0; j < 3; j++) all.push(all[m * 3 + j] + (all[n * 3 + j] - all[m * 3 + j]) * f)
+              keep.push(c), off.push(c)
+            }
+          }
+          if (off.length > 2) outside.push(off)
+          rest = keep.length > 2 ? keep : []
+        }
+        if (!rest.length) next.push(list[t], list[t + 1], list[t + 2]) // (it does not touch this ear)
+        else for (const p of outside) for (let i = 2; i < p.length; i++) next.push(p[0], p[i - 1], p[i])
+      }
+      list = next.splice(0)
+    }
+  }
+  for (const i of list) out.push(i)
+  return { pos: new Float32Array(all), index: out }
+}
+function ears(hole) {
+  const p = [...hole], out = [], turn = (a, b, c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
+  if (p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a.x * b.z - b.x * a.z }, 0) < 0) p.reverse()
+  while (p.length > 2) {
+    const i = p.findIndex((b, i) => {
+      const a = p.at(i - 1), c = p[(i + 1) % p.length]
+      return turn(a, b, c) > 1e-6 && !p.some((q) => q !== a && q !== b && q !== c && turn(a, b, q) >= 0 && turn(b, c, q) >= 0 && turn(c, a, q) >= 0)
+    })
+    if (i < 0) break
+    out.push([p.at(i - 1), p[i], p[(i + 1) % p.length]])
+    p.splice(i, 1)
+  }
+  return out
+}

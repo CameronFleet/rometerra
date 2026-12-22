@@ -169,7 +169,7 @@ export function deck(x, z) {
   if (!greats.length && (x > west[1] || x < west[0])) return 0 // all three are here
   const o = landmarkAt(x, z)
   if (!o) return 0
-  if (o.great) return Math.max(0, o.base + floorAt(o, ...within(o, x, z)) - elevation(x, z))
+  if (o.great) return Math.max(o.pit ? -9 : 0, o.base + floorAt(o, ...within(o, x, z)) - elevation(x, z)) // (its rooms may lie under the ground)
   const h = floors[o.id](...inside(o, x, z)) * o.scale
   return o.base === undefined ? h : Math.max(0, o.base + h - elevation(x, z))
 }
