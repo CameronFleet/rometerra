@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copies street types that have passed review into the game's `models` branch (tools/street/), and commits there.  tools/handover.sh insula ...
 cd "$(dirname "$0")/.."; g=~/rome-game-models/tools/street; mkdir -p $g/{kit,models,plan,sources}
-for k in kit parts mesh forum crowd theatre circus baths villa hall; do git cat-file -e HEAD:kit/$k.js 2>/dev/null && git show HEAD:kit/$k.js > $g/kit/$k.js; done; git show HEAD:HOUSE.md > $g/HOUSE.md  # only what is committed
+for k in kit parts mesh forum crowd theatre circus baths villa hall temple; do git cat-file -e HEAD:kit/$k.js 2>/dev/null && git show HEAD:kit/$k.js > $g/kit/$k.js; done; git show HEAD:HOUSE.md > $g/HOUSE.md  # only what is committed
 for id in "$@"; do sed "s#\.\./gallery/plan/#../plan/#" models/$id.js > $g/models/$id.js;  # the plans sit one folder up there
   cp gallery/plan/$id.js $g/plan/; cp sources/$id.md $g/sources/; done
 cd ~/rome-game-models || exit 1
