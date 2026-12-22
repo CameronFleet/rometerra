@@ -1033,6 +1033,14 @@ if (PLAN)
       blockIn(q, 0, 0, w - 0.4, d - 0.4)
     }
   }
+if (PLAN) {
+  // The small shrines are closed where they are built; a lean-to against a house is as solid as the house.
+  for (const q of PLAN.shrines) {
+    footprints.push([q.x, q.z, q.w, q.d, q.yaw])
+    for (const [u, v, w, d, from] of q.boxes) if (from < 1.2) blockIn(q, u, v, Math.max(0.2, w - 0.4), Math.max(0.2, d - 0.4))
+  }
+  for (const f of PLAN.hung) if (f.piece === 'flankstore') { const q = PLAN.plots[f.of]; blockIn(q, f.side * (q.w / 2 + 0.4), f.v, 0.6, 3.6) }
+}
 for (const o of handPlaced) {
   const yaw = o.yaw ?? facing(o.x, o.z) ?? 0
   const lot = { x: o.x, z: o.z, w: o.w, d: o.d, yaw }
@@ -1238,6 +1246,7 @@ if (PLAN) {
     if (up) for (let u = Math.ceil(x - 0.8); u <= x + 0.8; u++) for (let v = Math.ceil(z - 1.6); v <= z + 0.1; v++) shut(u, v)
     if (left) for (let u = Math.ceil(x - 1.6); u <= x + 0.1; u++) for (let v = Math.ceil(z - 0.8); v <= z + 0.8; v++) shut(u, v)
   }
+  for (const [, x, z] of PLAN.trees) shut(Math.round(x), Math.round(z))
   // What is left of such edges in the streets themselves: rocks stand along them (hill-kit.js).
   for (const [x, z] of PLAN.edges) cells[key(x, z)] = 0
   // Row by row: where the row crosses the outline and its holes, and what lies between two crossings is planted.

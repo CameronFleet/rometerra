@@ -217,6 +217,12 @@ export function plantThings() {
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
   }
+  // Single trees where the plan puts them: in a court, at the grove, by a wall.
+  for (const [k, x, z, yaw] of PLAN?.trees || []) {
+    const id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
+    if (!lots.has(id)) lots.set(id, [])
+    lots.get(id).push({ k, x, y: elevation(x, z) - 0.08, z, yaw, sx: 1, sy: 1, sz: 1 })
+  }
   return [...lots.values()].map((parts) => {
     const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
     // Anything there as tall as his chest can stand before him, and fades.

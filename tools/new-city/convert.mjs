@@ -8,12 +8,16 @@ import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pack, bedIn } from '../../plan-code.js'
+import aedes from '../street/plan/aedes.js'
 // Decided for the game: people only, whatever the plan allows.
 const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', 'steps-circus']
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
 const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
+// What hangs on side walls and between them, the small shrines, and single trees. A plan without them is whole all the same.
+const [shrines, dressing] = await Promise.all([load('shrines', []), load('dressing', {})])
+const trees = Object.entries(dressing).flatMap(([k, list]) => (Array.isArray(list) ? list.filter((q) => q.kit === 'horti') : []))
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 // Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
@@ -54,6 +58,12 @@ for (const o of ways) if (o.steps?.length) for (const i of [0, o.pts.length - 1]
 }
 const names = (list) => [...new Set(list)].sort()
 const cm = (n) => Math.round(n * 100)
+// Hangings go by their house: [house, piece, side -1 or 1, how far along its wall]. The game knows where its own walls stand.
+function hangings(keep) {
+  const at = new Map(keep.map((q, n) => [q.id, n])), list = (dressing.flanks || []).filter((f) => at.has(f.of)), pieces = names(list.map((f) => f.piece))
+  const v = (f) => { const q = keep[at.get(f.of)]; return (f.x - q.x) * Math.sin(q.yaw) + (f.z - q.z) * Math.cos(q.yaw) }
+  return { count: list.length, pieces, columns: { of: pack(list.map((f) => at.get(f.of))), piece: pack(list.map((f) => pieces.indexOf(f.piece))), side: pack(list.map((f) => f.scale[0])), v: pack(list.map((f) => cm(v(f)))) } }
+}
 async function write(keep, ground, sunk) {
   const sizes = names(keep.map((q) => q.w + 'x' + q.d)), trades = names(keep.map((q) => q.trade)), models = names(keep.map((q) => q.model))
   const row = new Map()
@@ -81,6 +91,13 @@ async function write(keep, ground, sunk) {
     walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
     ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
     ...(paved.length ? { paved } : {}),
+    ...(dressing.flanks?.length ? { hangings: hangings(keep) } : {}),
+    ...(dressing.washing?.length ? { washing: dressing.washing.map((q) => [q.piece, q.x, q.z, q.yaw]) } : {}),
+    ...(trees.length ? { trees: trees.map((q) => [q.piece, q.x, q.z, q.yaw]) } : {}),
+    ...(shrines.length ? { shrines: shrines.map(({ id, x, y, z, yaw, w, d, put }) => ({
+      id, x, z, yaw, w, d, put: put.map((p) => [p.piece, p.x, p.y - y, p.z, p.yaw, p.tints || 0]),
+      boxes: put.flatMap((p) => aedes.boxes[p.piece] || []),
+    })) } : {}),
     ...(edges.size ? { edges: [...edges.values()] } : {}),
     ...(gaps.length ? { gaps } : {}),
     ...(sunk ? { sunk } : {}),

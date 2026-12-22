@@ -97,6 +97,12 @@ for (const id of ['balcony', 'tower', 'leaning']) {
 }
 for (const [id, draw] of Object.entries(trades)) list[id] = { draw(b) { draw(b); if (!b.lamps.length && !['arch', 'line'].includes(id)) lamp(b, 0, 2.3, -0.8, 4, 0, 0), lamp(b, 1.6, 2.7, 1.2, 2.2, 0, 0) } }
 
+// What the bigger city hangs on blank side walls and across its lanes, and its small shrines.
+{
+  const [{ default: vicus }, { default: aedes }] = await Promise.all([import('./models/vicus.js'), import('./models/aedes.js')])
+  for (const [id, m] of Object.entries(vicus.pieces)) if (/^(flank|line)/.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+  for (const [id, m] of Object.entries(aedes.pieces)) if (!/^(altar|tree)/.test(id)) list['aedes-' + id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+}
 const hills = process.argv.includes('hills'), into = hills ? 'hills' : 'houses'
 if (hills) {
   for (const id in list) delete list[id]

@@ -6,6 +6,7 @@ import { shops, objects } from './world.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { plan } from './houses-far.js'
 import { PLAN } from './city-plan.js'
+import { elevation } from './geography.js'
 import { Squares } from './squares.js'
 
 // ---- Which lots have the new houses so far: the Forum, the Subura up to the top of its valley, and the
@@ -111,6 +112,26 @@ export const homeOf = (o) => byLot.get(o)
     byLot.set(q.of, home)
   }
 }
+// ---- What hangs on blank side walls of the bigger city: drawn as part of its house, so it fades and goes with it.
+const HIGH = { flankvine: 5.6, flanknotice: 4.7, flankwindows: 6, flankstore: 4.2 } // the wall each needs
+for (const f of PLAN?.hung || []) {
+  const h = homes[f.of]?.of.plot?.n === f.of ? homes[f.of] : homes.find((q) => q.of.plot?.n === f.of), m = h && MODELS[h.k]
+  if (!m) continue
+  const i = (h.flip ? -f.side : f.side) < 0 ? 0 : 1, eaves = m.eaves[i]
+  if (!eaves) continue // (a house that leans has no straight wall there)
+  const piece = HIGH[f.piece] <= eaves + 0.05 ? f.piece : 'flanknotice',
+    [x, z] = toWorld(h, h.over + m.sides[i] * h.sx * (h.flip ? -1 : 1) + 0.01 * f.side, f.v)
+  h.parts.push({ k: piece, x, z, yaw: h.yaw, sx: f.side, sy: 1, sz: 1 })
+}
+// ---- The small shrines: { id, x, z, yaw, w, d, height, parts, tint, boxes }, as the houses are.
+export const shrineHouses = (PLAN?.shrines || []).map((q) => {
+  const tint = q.put[0][5] || [0xffffff, 0xffffff, 0xffffff]
+  return {
+    ...q, k: 'shrine', tint, height: Math.max(...q.boxes.map((b) => b[5])) + 0.6,
+    parts: q.put.map(([k, x, y, z, yaw]) => ({ k: 'aedes-' + k, x, y, z, yaw, sx: 1, sy: 1, sz: 1 })),
+    boxes: q.boxes.map(([u, v, w, d, from, to]) => { const [x, z] = toWorld(q, u, v); return { x, z, w, d, h: to, yaw: q.yaw, ...(from > 0 && { up: from }) } }),
+  }
+})
 // ---- Bridges: an arch, or washing, over the way between two houses that stand side by side. Nobody has to go round.
 export const bridges = []
 {
@@ -139,4 +160,12 @@ export const bridges = []
         k = long < 7.6 ? 'arch' : 'line'
       bridges.push({ x, z, yaw, long, k, tint: [WALLS[(a.wall + 2) % WALLS.length], ROOFS[a.roof], CLOTH[b.cloth]], parts: [{ k, x, z, yaw, sx: long / 4, sy: 1, sz: 1 }], boxes: k === 'arch' ? [{ x, z, w: long, d: 1.6, yaw, up: 4.4, h: 7.7, thin: true }] : [], height: 7.7 })
     }
+}
+// ---- Washing from wall to wall over the lanes of the bigger city. y: how far the highest ground under it is above the ground at its middle.
+export const washing = []
+for (const [k, x, z, yaw] of PLAN?.washing || []) {
+  if (bridges.some((b) => Math.hypot(b.x - x, b.z - z) < 7)) continue
+  const long = { line5: 5, line65: 6.5, line8: 8 }[k], at = elevation(x, z)
+  const y = Math.max(...[-0.45, -0.2, 0, 0.2, 0.45].map((t) => elevation(x + Math.cos(yaw) * long * t, z - Math.sin(yaw) * long * t))) - at
+  washing.push({ x, z, yaw, long, k, tint: [0xffffff, 0xffffff, CLOTH[washing.length % CLOTH.length]], parts: [{ k, x, y, z, yaw, sx: 1, sy: 1, sz: 1 }], boxes: [], height: 5.5 + y })
 }

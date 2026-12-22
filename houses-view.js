@@ -2,7 +2,7 @@
 // boards, the shopkeepers behind the nearest counters. The near versions are fetched once the game is running.
 // Inside a shop the room is the one it always was (art.js taberna); from the street only the new house is seen.
 import * as T from 'three'
-import { homes, bridges, words, models } from './houses.js'
+import { homes, bridges, words, models, shrineHouses, washing } from './houses.js'
 import { plan, take } from './houses-far.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
@@ -121,7 +121,7 @@ export function buildHouses(scene, cut, picks, rooms) {
   kit.fill('mid', first.mid)
   const solid = new T.MeshBasicMaterial({ visible: false }),
     cube = new T.BoxGeometry(1, 1, 1)
-  const list = [...homes, ...bridges],
+  const list = [...homes, ...bridges, ...shrineHouses, ...washing],
     many = !!PLAN // the bigger city: nothing is put in the scene for a house until it is wanted
   for (const h of list) {
     // On the bigger map a house stands level on the ground at its middle: the hills would bend its walls and roof.
@@ -178,7 +178,7 @@ export function buildHouses(scene, cut, picks, rooms) {
   for (const h of homes) if (h.text) h.boardOn = true // (as they are made)
   chalkOn = null
   sheet = boards(scene, [...homes.filter((h) => h.text), ...marks])
-  town = new Town({ root: scene, kit, things: [...homes, ...bridges], name: 'houses', rigid: !!PLAN })
+  town = new Town({ root: scene, kit, things: list, name: 'houses', rigid: !!PLAN })
   waiting = null
 }
 // Someone behind the counter, seen from the street: the shop's own clerk, brought forward (his place inside is kept).

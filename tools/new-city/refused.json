@@ -812,7 +812,7 @@
    "end": "start",
    "x": 594,
    "z": 63,
-   "room": 382
+   "room": 378
   },
   {
    "id": "lane-via-labicana-in-1b2-164",
@@ -1309,7 +1309,7 @@
    "end": "start",
    "x": -634,
    "z": 557,
-   "room": 438
+   "room": 433
   },
   {
    "id": "lane-via-campana-4a2-251",
@@ -2625,7 +2625,7 @@
    "end": "start",
    "x": -415,
    "z": 569,
-   "room": 662
+   "room": 657
   },
   {
    "id": "lane-aventine-docks-2a1-526",
