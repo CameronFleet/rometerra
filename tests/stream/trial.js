@@ -2,7 +2,7 @@
 // Nothing may be refused or missing, nothing asked for outside the folder, nobody met online, and a live save kept at the
 // same address must be the same, byte for byte, afterwards. (npm run build:test first; a browser: heavy.sh)
 import http from 'node:http'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, openSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -17,9 +17,10 @@ const live = execFileSync('git', ['-C', process.env.HOME + '/little-stalling-ser
 mkdirSync(join(box, 'www'))
 symlinkSync(root, join(box, 'www', BASE.split('/')[2]))
 writeFileSync(join(box, 'Caddyfile'), `{\n\tadmin off\n\tauto_https off\n\tpersist_config off\n}\n${site} {\n\tlog {\n\t\toutput file ${log}\n\t\tformat json\n\t}\n\thandle /blank {\n\t\theader Content-Type text/html\n\t\trespond "blank"\n\t}\n` + live.slice(from, live.indexOf('\t# Practice audio', from)).replace('/srv/www/tirothepa/tmp', join(box, 'www')) + '\thandle {\n\t\trespond 404\n\t}\n\theader X-Content-Type-Options nosniff\n}\n')
-const caddy = spawn(process.env.CADDY, ['run', '--config', join(box, 'Caddyfile'), '--adapter', 'caddyfile'], { stdio: 'ignore', env: { ...process.env, XDG_DATA_HOME: box, XDG_CONFIG_HOME: box } })
+const caddy = spawn(process.env.CADDY, ['run', '--config', join(box, 'Caddyfile'), '--adapter', 'caddyfile'], { stdio: ['ignore', 'ignore', openSync(join(box, 'caddy.err'), 'w')], env: { ...process.env, XDG_DATA_HOME: box, XDG_CONFIG_HOME: box } })
 process.on('exit', () => caddy.kill())
-await wait(1500)
+caddy.on('exit', (c) => c && console.log('Caddy ended', c))
+for (let i = 0; i < 100; i++) { try { if ((await fetch(site + '/blank')).ok) break } catch { await wait(200) } }
 const get = (f) => new Promise((ok, no) => http.get(site + BASE + f, { headers: { 'accept-encoding': 'gzip' } }, (r) => { let n = 0; r.on('data', (b) => (n += b.length)); r.on('end', () => ok({ n, type: r.headers['content-type'] || '', policy: r.headers['content-security-policy'], sniff: r.headers['x-content-type-options'], status: r.statusCode })) }).on('error', no))
 const all = readdirSync(root, { recursive: true }).filter((f) => statSync(join(root, f)).isFile()), served = new Map()
 for (const f of all) served.set(f, await get(f))
@@ -161,6 +162,14 @@ if (process.env.TOUCH) {
 } else walk = (await walkTo([[0, 15], [-112, -537]], 15, 60000)).s
 await wait(5000)
 const walked = Date.now()
+// Copy, with a finger: the words are on the clipboard, or in a box to copy by hand.
+if (await page.locator('#testPanel .open-it').isVisible()) await page.locator('#testPanel .open-it').tap()
+await page.locator('#testPanel .copy').tap()
+await wait(300)
+const copied = await page.evaluate(() => ({ says: document.querySelector('#testPanel .copy').textContent, box: document.querySelector('#testText textarea')?.value, words: romePanel.report() }))
+check('Copy works with one tap', copied.says === 'Copied' || copied.box?.length > 200, copied.says === 'Copied' ? 'copied' : 'shown in a box')
+console.log(copied.words)
+await page.evaluate(() => document.querySelector('#testText')?.remove())
 const state = await page.evaluate(() => ({ slow: romePanel.slow, s: globalThis.__stream?.state(), csp: __csp, panel: romePanel.text(), keys: [...Array(localStorage.length)].map((_, i) => localStorage.key(i)) }))
 if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/trial-walked.png' })
 check('walked between areas', walk > (process.env.TOUCH ? 100 : 300), walk + ' m; ' + state.s?.areas.in + ' squares in, ' + state.s?.made + ' made, ' + state.s?.fetched + ' building files, failed ' + state.s?.fetchFailed)

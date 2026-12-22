@@ -113,20 +113,30 @@ function tick() {
   $('.bad').textContent = [restarts[0] && Date.now() - began < 180000 && before && !before.left ? restarts[0].text : '', errors.length ? errors.length + ' error(s): ' + errors.at(-1) : ''].filter(Boolean).join('\n')
 }
 setInterval(tick, 1000)
-$('.copy').onclick = async () => {
-  const all = ['Rometerra test ' + globalThis.rome?.build, new Date().toISOString(), text(), 'screen ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, navigator.userAgent, ...restarts.map((r) => new Date(r.when).toISOString() + ' ' + r.text), slow.length ? 'Frames over 50 ms, the last ' + slow.length + ':' : 'No frame over 50 ms', ...slow, ...errors.slice(-6).map((e) => 'error: ' + e)].join('\n')
-  let ok = false
-  try { await navigator.clipboard.writeText(all); ok = true } catch {
-    const t = document.createElement('textarea')
-    t.value = all
-    box.append(t)
-    t.select()
-    try { ok = document.execCommand('copy') } catch {}
-    t.remove()
-  }
-  $('.copy').textContent = ok ? 'Copied' : 'Could not copy'
-  setTimeout(() => ($('.copy').textContent = 'Copy'), 1800)
+// Built before the tap: Safari lets a page copy only straight from it.
+const os = navigator.userAgent.match(/OS (\d+[_\d]*) like Mac/)?.[1].replaceAll('_', '.')
+const report = () => ['Rometerra test ' + globalThis.rome?.build + ' ' + location.search, new Date().toISOString(), text(), 'screen ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, os ? 'iOS ' + os : navigator.userAgent, ...restarts.map((r) => new Date(r.when).toISOString() + ' ' + r.text), slow.length ? 'Frames over 50 ms, the last ' + slow.length + ':' : 'No frame over 50 ms', ...slow, ...errors.slice(-6).map((e) => 'error: ' + e)].join('\n')
+let ready = report()
+setInterval(() => (ready = report()), 1000)
+const say = (t) => { $('.copy').textContent = t; setTimeout(() => ($('.copy').textContent = 'Copy'), 2500) }
+// Refused: the words in a box, already selected, for the phone's own Copy.
+function byHand() {
+  document.querySelector('#testText')?.remove()
+  const w = document.createElement('div')
+  w.id = 'testText'
+  w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:#1b1412f2;padding:calc(env(safe-area-inset-top) + 16px) 16px 24px;display:flex;flex-direction:column;gap:10px'
+  w.innerHTML = '<textarea readonly style="flex:1;font:12px ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text"></textarea><button style="min-height:48px;font:600 16px system-ui">Close</button>'
+  const t = w.firstChild
+  t.value = ready
+  w.lastChild.onclick = () => w.remove()
+  for (const k of ['pointerdown', 'pointerup', 'click', 'touchstart']) w.addEventListener(k, (e) => e.stopPropagation())
+  document.body.append(w)
+  t.focus()
+  t.setSelectionRange(0, t.value.length)
+}
+$('.copy').onclick = () => {
+  try { navigator.clipboard.writeText(ready).then(() => say('Copied'), byHand) } catch { byHand() }
 }
 document.body.append(box)
 document.querySelector('#world')?.addEventListener('webglcontextlost', () => (lost++, mark()))
-globalThis.romePanel = { slow, text, restarts, errors, mark }
+globalThis.romePanel = { slow, text, report, restarts, errors, mark }
