@@ -5,7 +5,7 @@
 // tile already has, so it costs no extra draw calls. Solid pieces block their cells, always leaving the street,
 // every door, quest place, shrine and fighting ground clear, and never closing a way through (see `open` below).
 import { regionAt, near, water, elevation } from './geography.js'
-import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites } from './world.js'
+import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal } from './world.js'
 import { arena } from './boss-data.js'
 import { clearings } from './clearings.js'
 import { town, park } from './ground.js'
@@ -188,6 +188,7 @@ for (const y of yards) {
       block(y.x + u * c + v * s, y.z - u * s + v * c, w, d, y.yaw)
     }
 }
+for (const [i, j] of seal()) yardCells.add(i + ',' + j)
 // And a trodden way from each well, shed and garden gate to the street.
 for (const y of yards) {
   if (!['well', 'shed', 'garden'].includes(y.kind)) continue
