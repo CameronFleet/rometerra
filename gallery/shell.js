@@ -279,6 +279,7 @@ function light() {
   // Lamps burn at dusk; indoors a little by day too (light.day.lamp).
   const lamp = k.lamp
   lamplight.value.setRGB(...LAMP.map((v) => v * lamp))
+  house?.lamp?.(lamp)
   stage.traverse((m) => { if (m.isPoints) { m.visible = lamp > 0.02; m.material.opacity = Math.min(1, lamp) } })
   stage.traverse((m) => { if (m.userData.when) m.visible = m.userData.when.includes(time) })
   const dir = k.sunFrom || k.from, r = k.sunReach || reach, at = k.sunAt || [0, 0, 0]
