@@ -18,9 +18,12 @@ export function outer(bays, R) {
 }
 // A moulding round the wall: profile [[out, y, shade?], ...] from low to high.
 export function band(b, w, profile, colors, { step = 1 } = {}) {
+  if (profile[0][0] > 0) profile = [[0, profile[0][1], profile[0][2]], ...profile.slice(1)] // it starts on the wall itself, or a hairline of sky shows below it
   const c = (j) => (Array.isArray(colors) && (Array.isArray(colors[0]) || colors[0] > 9) ? colors[j % colors.length] : colors)
   for (let j = 0; j < profile.length - 1; j++) { const [o, y, k = 1] = profile[j], [O, Y, K = 1] = profile[j + 1]; for (let i = 0; i < w.n; i += step) { const e = min(w.n - 1, i + step - 1); b.quad(w.at(i, 0, y, -o), w.at(e, 1, y, -o), w.at(e, 1, Y, -O), w.at(i, 0, Y, -O), c(j), k, k, K, K) } }
 }
+// Closes the open end of a moulding: bay i, u = 0 for its left end, 1 for its right.
+export function cap(b, w, i, u, profile, color) { const y0 = profile[0][1], h = w.at(i, u, y0); for (let j = 1; j < profile.length - 1; j++) { const p = w.at(i, u, profile[j][1], -profile[j][0]), q = w.at(i, u, profile[j + 1][1], -profile[j + 1][0]); b.tri(...(u ? [h, p, q] : [h, q, p]), color) } }
 // One bay of an arcade from y0 to y1: the wall round the arch, its ring of stones, the way through it `thick` deep. back: a wall behind, that far in, in this colour.
 export function arch(b, w, i, { y0, y1, sill = y0, crown, half, thick = 1.6, wall, ring = wall, inner = wall, floor, back, backColor = P.inside, glow = 0, raised = 0.07, n = 8 }) {
   const { off } = w, g = w.wide(i) / 2, sp = crown - half, q = (l, r, y, Y, d, c, ...k) => b.quad(off(i, l, y, d), off(i, r, y, d), off(i, r, Y, d), off(i, l, Y, d), c, ...k)
@@ -67,7 +70,7 @@ export function seating(b, { r, y, rows, deep, rise, gaps = () => [], colors, fi
 export function steps(b, a, { r, y, rows, deep, rise, from = 0 }, half, color, sides = dim(color, 0.75)) {
   if (b.level < 2) return
   const m = (o, h, q) => { const p = pt(a, q, h); return [p[0] + cos(a) * o, h, p[2] - sin(a) * o] }
-  for (let k = from; k < rows; k++) for (const e of [0, 1]) { const q = r + deep * (k + e / 2), h = y + rise * (k + e / 2), z = q + deep / 2 + 0.03, lo = h - rise / 2 - (e ? 0 : 0.02), up = h + 0.012
+  for (let k = from; k < rows; k++) for (const e of [0, 1]) { const q = r + deep * (k + e / 2), h = y + rise * (k + e / 2), z = q + deep / 2 + 0.03, lo = h - rise / 2 - (e ? 0 : 0.02), up = h + 0.03
     b.quad(m(half, lo, q), m(-half, lo, q), m(-half, up, q), m(half, up, q), sides); b.quad(m(half, up, q), m(-half, up, q), m(-half, up, z), m(half, up, z), b.jit(color, 0.03))
     if (e) for (const s of [-1, 1]) { const p = [m(s * half, lo, q), m(s * half, lo, z), m(s * half, up, z), m(s * half, up, q)]; b.quad(...(s > 0 ? p.reverse() : p), sides) } }
 }
@@ -100,6 +103,13 @@ export function mask(b, kind = 'tragic', { skin = 0xe9b48c, hair = 0x5a2f1c, dar
   f(sad > 0 ? [[-0.2, 0.14], [0.2, 0.14], [0.13, 0.34], [-0.13, 0.34]] : [[-0.1, 0.13], [0.1, 0.13], [0.22, 0.33], [-0.22, 0.33]], dark)
   b.box(0, 0.84, 0, 0.72, kind === 'tragic' ? 0.24 : 0.1, 0.3, hair, 'flrt') // the high front of hair of the tragic mask
 }
+// A small flat mask for a wall or a keystone, 0.95 tall, 24 triangles.
+export function faceMask(b, kind = 'tragic') {
+  const skin = kind === 'satyr' ? 0xb8643e : 0xf0c79c, hair = kind === 'satyr' ? 0x3f6a3a : 0x7a3f22, dark = 0x2a1511, sad = kind === 'tragic', O = [[0.4, 0.28], [0.4, 0.95], [-0.4, 0.95], [-0.4, 0.28], [-0.18, 0], [0.18, 0]]
+  b.relief(O, 0.16, hair, 0.94, 0.7); const F = [[0.3, 0.3], [0.29, 0.7], [-0.29, 0.7], [-0.3, 0.3], [-0.14, 0.07], [0.14, 0.07]].map(([x, y]) => [x, y, 0.2]); for (let i = 1; i < 5; i++) b.tri(F[0], F[i], F[i + 1], skin)
+  for (const s of [-1, 1]) { const e = [[s * 0.06, 0.5], [s * 0.24, sad ? 0.46 : 0.5], [s * 0.15, 0.63]].map(([x, y]) => [x, y, 0.235]); b.tri(...(s > 0 ? e : e.reverse()), dark) }
+  const m = (sad ? [[-0.17, 0.16], [0.17, 0.16], [0.1, 0.34], [-0.1, 0.34]] : [[-0.08, 0.15], [0.08, 0.15], [0.19, 0.35], [-0.19, 0.35]]).map(([x, y]) => [x, y, 0.235]); b.quad(...m, dark)
+}
 // A masked player, about 2.3 tall. pose: 0 one arm out, 1 both raised, 2 arms low.
 export function player(b, { robe, cloak, trim = 0xe8b04a, kind = 'tragic', skin = 0xc98a5c, hair, pose = 0, high = 0.16 } = {}) {
   if (high) for (const s of [-1, 1]) b.box(s * 0.16, 0, 0.12, 0.24, high, 0.42, 0x5b2f1c, 'fblr')
@@ -128,4 +138,4 @@ export function mule(b, coat = 0x8a6a52, load = 0) { // looking +z, 1.6 at the s
   for (const s of [-1, 1]) { b.box(s * 0.5, 0.82, -0.02, 0.36, 0.62, 0.86, load ? 0xb8432f : 0xd8b67c, 'fblrtd'); b.box(s * 0.5, 1.05, -0.02, 0.39, 0.08, 0.9, 0x5b2f1c, 'fblr') } b.box(0, 1.44, -0.02, 1.0, 0.1, 0.9, 0x7c2320, 'fblrt')
 }
 // A magistrate's folding chair, 0.45 high.
-export function foldingChair(b, seat = 0xa8301f, frame = 0xe6d2a4) { for (const s of [-1, 1]) { b.limb([s * 0.27, 0, -0.2], [s * 0.27, 0.4, 0.2], 0.035, 0.035, frame, 3, false); b.limb([s * 0.27, 0, 0.2], [s * 0.27, 0.4, -0.2], 0.035, 0.035, frame, 3, false) } b.box(0, 0.39, 0, 0.66, 0.08, 0.52, seat, 'fblrtd') }
+export function foldingChair(b, seat = 0xa8301f, frame = 0xe6d2a4) { b.both(() => { for (const s of [-1, 1]) for (const e of [-1, 1]) { const x = s * (0.27 + e * 0.015); b.quad([x, 0, -e * 0.24], [x, 0, -e * 0.16], [x, 0.4, e * 0.24], [x, 0.4, e * 0.16], frame) } }); b.box(0, 0.39, 0, 0.66, 0.08, 0.52, seat, 'fblrt') }

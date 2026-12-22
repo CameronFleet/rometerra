@@ -659,7 +659,9 @@ for (const o of objects) {
   o.depth = d
   footprints.push([x, z, w, d])
   if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
-  if (k === 'theatre') {
+  if (k === 'theatre' && great.theatre) {
+    // (great.js has its walls)
+  } else if (k === 'theatre') {
     block(x + 12, z, 6, 42)
     for (const s of [-1, 1]) block(x + 8, z + s * 14, 4, 17)
   } else if (venues[k]) {
@@ -1186,7 +1188,8 @@ if (!PLAN) grade()
   for (const o of greats) {
     if (o.arch) continue // (a thing on the road, not a place to go in)
     Object.assign(objects.find((q) => q.kind === o.id), { landmark: o, x: o.x, z: o.z, yaw: o.yaw, w: o.w, d: o.d, width: o.w, depth: o.d })
-    Object.assign(sites[o.id], { x: o.x, z: o.z, yaw: o.yaw })
+    for (const id of o.takes || []) objects.splice(objects.findIndex((q) => q.kind === id), 1)
+    Object.assign(sites[o.id], o.heart ? without(o, ...o.heart) : { x: o.x, z: o.z }, { yaw: o.yaw })
     venues[o.id] = without(o, ...o.venue)
   }
   const { x, z, yaw, job, w, scale } = landmark.records
@@ -1209,13 +1212,13 @@ for (let i = -34; i <= 34; i++)
   for (let j = -36; j <= 36; j++)
     if ((i / 34) ** 2 + ((j - i * 0.45) / 14) ** 2 <= 1) cells[key(island[0] + i, island[1] + j)] = 1
 // The theatre's curved seats.
-for (let x = venues.theatre.x - 29; x <= venues.theatre.x; x++)
+if (!great.theatre) for (let x = venues.theatre.x - 29; x <= venues.theatre.x; x++)
   for (let z = venues.theatre.z - 29; z <= venues.theatre.z + 29; z++) {
     const r = Math.hypot(x - venues.theatre.x, z - venues.theatre.z)
     if (r >= 7 && r <= 23.5) cells[key(x, z)] = 0
   }
 for (const o of monuments) {
-  if (landmark[o.id] || great[o.id]) continue
+  if (landmark[o.id] || great[o.id] || greats.some((q) => q.takes?.includes(o.id))) continue
   const blocked = shapeOf(o),
     r = Math.ceil(Math.hypot(o.w, o.d) / 2 + 1)
   for (let x = o.x - r; x <= o.x + r; x++)

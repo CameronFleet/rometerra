@@ -1,14 +1,15 @@
 // A great building (great.js) in WebKit at iPhone size on the bigger map: Lucius walks to it from out of its reach, goes
 // in on his own feet, looks round, comes out and goes off, by day, dusk and night. Pictures; what each view costs; the
 // longest frames and the memory held before, inside and after; and a save made inside, loaded again.
-//   ROME_MAP=2 node tests/great-walk.js <outdir> [building] [day,dusk,night] [quick]
+//   ROME_MAP=2 node tests/great-walk.js <outdir> [building] [day,dusk,night] [quick | leave]   (leave: only in and off again)
+//   ONLY=nave,column ROME_MAP=2 node ...   only those views, no loading again and no walk off
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), quick = process.argv[5] === 'quick'
+const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), only = process.env.ONLY?.split(','), leave = process.argv[5] === 'leave', quick = leave || !!only || process.argv[5] === 'quick'
 const { fresh, saveKey } = await import('../game.js')
 const { great, without } = await import('../great.js')
 const { saveFile } = await import('../mapsave.js')
@@ -53,6 +54,46 @@ const VIEWS = {
     outside: { high: [10, 58, 0.3, 0.75, 100], side: [47, -22.5, 1.5, 0.14, 18], nerva: [3.6, 46, 0.1, 0.16, 22] },
     inside: { arriving: [3.6, 34.4, 0.05, 0.16, 24], roses: [15.85, 26.6, 0.1, 0.14, 22], walk: [33.8, 18.6, 0.05, 0.14, 22], garden: [3.4, -16.5, 3.1, 0.2, 24], goddess: [0.4, -28, 0.05, 0.08, 20], plan: [14, -28.5, -1.2, 0.1, 20], map: [21.3, -31, -1.57, 0.02, 20], close: [22.3, -29, -1.3, 0.1, 18], recess: [36.6, -4.6, 1.5, 0.12, 18] },
     away: [330, -22],
+  },
+  forumtrajan: {
+    start: [62, -120],
+    // open: the side the Basilica Ulpia will close; the rest are the joins with its neighbours, from both sides.
+    outside: { high: [0, -20, 3.4, 0.8, 100], open: [6, -30, 0.12, 0.1, 24], side: [44, -44.8, 1.5, 0.14, 18] },
+    inside: { square: [6, -28, 3.1, 0.12, 24], gate: [2, 14, 3.3, 0.1, 18], walk: [31.5, -30, 3.14, 0.14, 18], court: [-38.8, -11, -1.57, 0.1, 18], hall: [4, 29.8, 1.57, 0.12, 14], vestibule: [0, 43, 0.1, 0.1, 14], yard: [-42, 36, -0.9, 0.16, 18], augustus: [-26.1, 43.8, 3.14, 0.1, 14], caesar: [-54, 21.5, -1.57, 0.12, 16], corner: [-50, 27, -2.4, 0.25, 26] },
+    away: [62, -330],
+  },
+  capitol: {
+    start: [-60, -160],
+    outside: { high: [10, 75, 0.3, 0.7, 100], below: [44, 72, 0.5, 0.06, 40], clivus: [-11.4, 53, 0.1, 0.35, 16], edge: [-11, 57, 2.6, 0.3, 14], road: [-20, -44, 3.1, 0.14, 20], river: [-37.4, 50, -1.4, 0.14, 20] },
+    inside: { front: [2, 49, 0.05, 0.05, 24], square: [-8, 42, 0.3, 0.16, 24], forum: [30.2, 47, -2.2, 0.16, 20], porch: [3, 27, 0.05, 0.1, 22], jupiter: [0.9, -6, 0.05, 0.02, 22], juno: [-10.3, -8, 0.05, 0.05, 20], minerva: [10.3, -8, 0.05, 0.05, 20], nails: [2.6, -6.15, -1.5, 0.1, 16], side: [28.6, 6, 0.05, 0.12, 20] },
+    away: [-60, -330],
+  },
+  theatre: {
+    start: [28, -200],
+    outside: { high: [10, 80, 0.4, 0.75, 120], behind: [-92, 14, -1.5, 0.12, 40], columns: [28, -50, 3.1, 0.14, 22], south: [-38, 54, 0.1, 0.14, 20] },
+    inside: { arriving: [28, -30, 3.1, 0.12, 20], avenue: [56, 0.9, 1.5, 0.1, 24], fountain: [28.4, -12.6, 0.8, 0.16, 18], curia: [75.6, 1, -1.4, 0.1, 18], senate: [80.6, 1, -1.5, 0.12, 16], orchestra: [-45, 1, 1.45, 0.24, 24], stage: [-49.6, 0, -1.5, 0.2, 22], stair: [-60, 0.4, -1.57, 0.3, 22], top: [-69.2, 1, -1.57, 0.24, 22], gallery: [-80.8, 17, -1.7, 0.1, 18], temple: [-78, 1, 1.5, 0.05, 18] },
+    away: [28, -340],
+  },
+  ulpia: {
+    start: [0, -210],
+    // rider: from the emperor's horse in Trajan's square, both buildings loaded; hill: from the Capitol's height.
+    outside: { high: [10, 60, 0.4, 0.75, 110], rider: [0, 58, 0.05, 0.1, 24], back: [35.3, -24, 2.9, 0.14, 20],
+      // The Column over the city: from the Quirinal, the Capitol, the lane behind, the Via Flaminia.
+      quirinal: [115, -15, 1.49, 0.06, 20], capitol: [-145, 43, -1.13, 0.06, 20], lane: [41, -82, -3.76, 0.04, 16], flaminia: [-126, 156, -0.61, 0.04, 16] },
+    inside: { porch: [1, 18.3, 0.05, 0.1, 18], nave: [22, -3, 1.5, 0.1, 22], sun: [-19, 3, 0.3, 0.12, 20], judge: [-40, -6, -1.5, 0.1, 18], liberty: [41, 1, 1.5, 0.08, 18], aisle: [0, 7.4, 1.57, 0.1, 18], column: [5.5, -20.6, 0.9, 0.02, 20], up: [3.6, -21, 0.8, -0.5, 14], latin: [14.4, -25.4, -1.5, 0.12, 16], greek: [-14.4, -25.4, 1.5, 0.12, 16] },
+    away: [0, -400],
+  },
+  'arch-constantine': {
+    start: [0, 170],
+    outside: { front: [2.5, 21, 0.1, 0.06, 24], back: [-4, -20, 3.05, 0.06, 24], under: [1.7, 0.5, 1.45, 0.02, 14], side: [-7.9, 9, 0.2, 0.05, 16], high: [6, 30, 0.4, 0.6, 70] },
+    inside: {},
+    away: [0, 320],
+  },
+  'arch-severus': {
+    start: [-6, 120],
+    outside: { front: [3.4, 20, 0.12, 0.06, 24], back: [-5, -18, 3.0, 0.06, 24], under: [0.5, 1, 1.5, 0.02, 14], steps: [1, 7, 0.1, 0.1, 18], high: [4, 24, 0.4, 0.6, 60], middle: [20, 70, 0.25, 0.06, 40] },
+    inside: {},
+    away: [0, 320],
   },
   'arch-titus': {
     start: [0, 170],
@@ -113,8 +154,11 @@ try {
     await page.evaluate((c) => globalThis.__cam(...c), [o.yaw + yaw, pitch, zoom])
     await page.waitForTimeout(1800)
     const c = (report[name + '-' + light] = { ...(await cost()), near: (await state()).buildings.map((b) => [b.id, b.shut ? 'shut' : 'open', b.triangles]) })
+    c.long = (await long(name)).longest // (the jump to this view, before the picture is taken: taking one holds a frame up too)
     console.log(name, light, JSON.stringify(c))
     await page.screenshot({ path: `${out}/${name}-${light}.jpg`, type: 'jpeg', quality: 86 })
+    c.taking = (await page.evaluate(() => window.__long.splice(0))).map((q) => q[1])
+    if (c.long.length || c.taking.length) console.log('  over 40 ms: going there', JSON.stringify(c.long), 'taking the picture', JSON.stringify(c.taking))
   }
   await open()
   await page.evaluate((l) => window.__t.view.light(l), lights[0])
@@ -129,11 +173,11 @@ try {
   console.log('inside', JSON.stringify(report.within))
   assert.ok(o.arch || !report.within.buildings.find((b) => b.id === id).shut, 'the doors opened')
   await page.screenshot({ path: `${out}/walked-in.jpg`, type: 'jpeg', quality: 86 })
-  for (const light of lights) {
+  for (const light of leave ? [] : lights) {
     await page.evaluate((l) => window.__t.view.light(l), light)
     await page.waitForTimeout(1500)
     await long('turning to ' + light)
-    for (const [name, v] of Object.entries({ ...VIEWS.inside, ...VIEWS.outside })) if (!quick || light === lights[0]) await look(name, v, light)
+    for (const [name, v] of Object.entries({ ...VIEWS.inside, ...VIEWS.outside })) if (only ? only.includes(name) : !quick || light === lights[0]) await look(name, v, light)
   }
   await long('looking round')
   if (!quick) {
@@ -146,13 +190,16 @@ try {
     console.log('saved and loaded inside', JSON.stringify(report.again))
     await page.screenshot({ path: `${out}/loaded-inside.jpg`, type: 'jpeg', quality: 86 })
   }
+  if (only) { console.log('done, faults', bad); process.exit(bad ? 1 : 0) }
   await walk(at(...o.arrive))
   await walk(at(...VIEWS.away))
   await page.waitForTimeout(1500)
   report.leaving = await long('walking off')
   report.after = await state()
-  assert.ok(!report.after.buildings.find((b) => b.id === id).near.length, 'let go again when he is far away')
   console.log('after', JSON.stringify(report.after))
+  const gone = report.after.buildings.find((b) => b.id === id), far = Math.max(...Object.values(o.draw)) + o.sooner + 60
+  assert.ok(gone.away > far, `the walk ends too near to tell: ${gone.away} m from the lens, let go beyond ${far}`)
+  assert.ok(!gone.near.length, 'let go again when he is far away')
 } finally {
   await browser.close()
   server.close()
