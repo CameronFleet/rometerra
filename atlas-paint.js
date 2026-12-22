@@ -474,19 +474,19 @@ export function behind(x, z) {
 
 // ---- Open country ----
 // Where nothing stands, a few field strips and tufts of grass: plain ground, and no promise of anything to find there.
-const fields = new Map(), F = 34
+const fields = new Map(), F = 27
 const inPoly = (x, z, poly) => { let on = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [d, e] = poly[j]; if (b > z !== e > z && x < ((d - a) * (z - b)) / (e - b) + a) on = !on } return on }
 function field(i, j) {
   const key = i * 4096 + j
   if (fields.has(key)) return fields.get(key)
-  const seed = noise(i * 57.3 + j * 113.7), x = (i + 0.5) * F + (seed - 0.5) * 8, z = (j + 0.5) * F + (noise(seed * 91) - 0.5) * 8, yaw = noise(Math.floor(i / 3) * 7.1 + Math.floor(j / 3) * 3.3) * 2.2 - 1.1, a = 11 + seed * 3, b = 9
+  const seed = noise(i * 57.3 + j * 113.7), x = (i + 0.5) * F + (seed - 0.5) * 8, z = (j + 0.5) * F + (noise(seed * 91) - 0.5) * 8, yaw = noise(Math.floor(i / 3) * 7.1 + Math.floor(j / 3) * 3.3) * 2.2 - 1.1, a = 9 + seed * 3, b = 8
   let free = true
-  for (let u = -a - 4; free && u <= a + 4; u += 5) for (let v = -b - 4; free && v <= b + 4; v += 5) {
+  for (let u = -a - 1; free && u <= a + 1; u += 5) for (let v = -b - 1; free && v <= b + 1; v += 5) {
     const px = x + u * Math.cos(yaw) - v * Math.sin(yaw), pz = z + u * Math.sin(yaw) + v * Math.cos(yaw)
     free = walkable(Math.round(px), Math.round(pz)) && !(fronts.get(Math.floor(px / 16) * 4096 + Math.floor(pz / 16)) || []).some(({ o }) => Math.hypot(o.x - px, o.z - pz) < Math.hypot(o.width, o.depth) / 2 + 3)
   }
   if (free) free = !built.some((o) => Math.hypot(o.x - x, o.z - z) < Math.hypot(o.width, o.depth) / 2 + 16) && !(PLAN.paved || []).some((q) => inPoly(x, z, q.poly)) && !(PLAN.planting || []).some((q) => inPoly(x, z, q.poly))
-  if (free) free = !roads.some((v) => { const e = boxes.get(v); if (x < e[0] - 22 || x > e[1] + 22 || z < e[2] - 22 || z > e[3] + 22) return false; for (let n = 1; n < v.pts.length; n++) { const [p, q] = v.pts[n - 1], [r, t] = v.pts[n], l = (r - p) ** 2 + (t - q) ** 2 || 1, w = Math.max(0, Math.min(1, ((x - p) * (r - p) + (z - q) * (t - q)) / l)); if (Math.hypot(x - p - w * (r - p), z - q - w * (t - q)) < 15 + v.half) return true } return false })
+  if (free) free = !roads.some((v) => { const e = boxes.get(v); if (x < e[0] - 22 || x > e[1] + 22 || z < e[2] - 22 || z > e[3] + 22) return false; for (let n = 1; n < v.pts.length; n++) { const [p, q] = v.pts[n - 1], [r, t] = v.pts[n], l = (r - p) ** 2 + (t - q) ** 2 || 1, w = Math.max(0, Math.min(1, ((x - p) * (r - p) + (z - q) * (t - q)) / l)); if (Math.hypot(x - p - w * (r - p), z - q - w * (t - q)) < 10 + v.half) return true } return false })
   const f = free ? { x, z, yaw, a, b, seed } : null
   fields.set(key, f)
   return f

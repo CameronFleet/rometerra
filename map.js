@@ -1356,7 +1356,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     if (skin) list = skin.entries(list).filter((e) => !d.only || ['landmark', 'hill', 'water', 'road', 'gate'].includes(e.f) || d.only(e))
     else list = list.filter(d.only || (() => true))
     if (selected) selected = list.find((e) => e.key === selected.key) || null
-    skin?.refresh({ list, on: filtersOn(), p: d.p, state: d.state, solo: solo() })
+    skin?.refresh({ list, on: filtersOn(), p: d.p, state: d.state, solo: solo(), whole: { x: (frame0[0] + frame0[1]) / 2, z: (frame0[2] + frame0[3]) / 2, k: fit() / dpr, w: W() / dpr, h: H() / dpr } })
     redraw()
   }
   function stopAnim() {

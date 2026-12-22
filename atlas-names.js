@@ -215,9 +215,9 @@ function spotsFor(q, width, tall) {
     return [{ x: q.x, z: q.z, turn: a, parts }]
   }
   // Off to one side, with a fine line back to its place.
-  const led = (from, to = from + 26) => { const out = []; for (const far of to - from > 60 ? [from, from + 20, from + 40, from + 60, to] : [from, (from + to) / 2, to]) for (const a of [0, 180, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
+  const led = (from, to = from + 26) => { const out = []; for (const far of to - from > 60 ? Array.from({ length: Math.round((to - from) / 15) + 1 }, (_, i) => from + i * 15) : [from, (from + to) / 2, to]) for (const a of [0, 180, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
   if (q.kind === 'hill') // on the hill itself
-    return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, q.pri < 2.6 ? 144 : 104) : [])
+    return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, 144) : [])
   if (q.corner) return [{ x: q.x, z: q.z, parts: [box(0, 0)] }]
   const w = q.w || 0, d = q.d || 0
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
@@ -228,7 +228,7 @@ function spotsFor(q, width, tall) {
   if (q.kind === 'forums') return [middle, ...led(20, 104)]
   if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
   if (q.open) return [middle, below, ...led(16)]
-  if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.pri < 3 ? 104 : 60) : [])]
+  if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.pri < 3 ? 144 : 60) : [])]
   return [below, ...aslant, above, ...led(14)]
 }
 // Would the name stand on some other building, as if it were that one's?
@@ -260,7 +260,7 @@ function touching(dx, dz, a, b) {
 }
 // items: names and what they must keep clear of. measure(text, size) → width in pixels. Returns the same items with
 // `spot` ({ x, z, parts, turn }), `rows`, `wide`, `tall` and the zooms [lo, hi] at which each shows (lo > hi: never).
-export function layout(items, measure, { most = CLOSEST } = {}) {
+export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
   const done = []
   const order = levels(items).map((q, i) => [q, i]).sort((a, b) => a[0].pri - b[0].pri || a[1] - b[1]).map(([q]) => q)
   for (const q of order) {
@@ -295,6 +295,8 @@ export function layout(items, measure, { most = CLOSEST } = {}) {
         }
       }
       // The first of its places that is good enough is the best one: they come in that order. Failing that, the soonest.
+      // A name of the far view must be wholly on the screen, and clear of the buttons, when he looks at the whole city.
+      if (q.far && whole && spot.parts.some((p) => { const x = whole.w / 2 + (spot.x - whole.x) * whole.k + p.x, y = whole.h / 2 + (spot.z - whole.z) * whole.k + p.y; return Math.abs(x - whole.w / 2) + p.w / 2 > whole.w / 2 - 8 || Math.abs(y - whole.h / 2) + p.h / 2 > whole.h / 2 - 8 || (whole.boards || []).some((b) => x + p.w / 2 > b.x - 8 && x - p.w / 2 < b.x + b.w + 8 && y + p.h / 2 > b.y - 8 && y - p.h / 2 < b.y + b.h + 8) })) lo = Math.max(lo, FAR * 0.98)
       const stray = astray(q, spot, Math.max(lo, 0.9)) || astray(q, spot, Math.max(lo, 2)), cost = lo * (stray && !spot.lead ? 3 : 1)
       if (!best || cost < best.cost * 0.85) best = { lo, cost, spot, reach }
       if (cost <= Math.max(0.131, (q.min ?? 0) * 1.6)) { best = { lo, cost, spot, reach }; break }
