@@ -304,7 +304,7 @@ function temple(b) {
   const ch = Y - 0.16
   for (const s of both) podium(b, s > 0 ? sw : -sw - 0.55, s > 0 ? sw + 0.55 : -sw, Z1, foot, ch, { sides: 'flr' })
   for (const s of both) plate(b, F(Z1), s > 0 ? sw + 0.55 : -X, s > 0 ? X : -sw - 0.55, 0, Y, TUFA2)
-  if (b.level) for (const s of both) plate(b, F(Z1), s > 0 ? sw : -sw - 0.55, s > 0 ? sw + 0.55 : -sw, ch, Y, TUFA3)
+  for (const s of both) plate(b, F(Z1), s > 0 ? sw : -sw - 0.55, s > 0 ? sw + 0.55 : -sw, ch, Y, TUFA3)
   steps(b, -sw, sw, Z1, Y, N, T)
   for (const s of both) b.at(s * (sw + 0.275), ch, foot - 0.4, () => { if (!b.level) return; b.lathe([[0.19, 0, 0.8], [0.08, 0.1], [0.08, 0.42], [0.24, 0.6], [0.24, 0.66], [0, 0.6]], b.fine ? 8 : 5, [TUFA3, TUFA3, TUFA3, TUFA3, INK]); flame(b, 0, 0.6, 0, 0.95) })
   // columns: four in front, one behind each corner
