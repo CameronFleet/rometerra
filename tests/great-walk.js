@@ -105,7 +105,7 @@ const VIEWS = {
   },
 }[id]
 // He starts out of its reach and ends out of it: the spots given, moved straight out until they are (great-view.js `offing`), onto open ground.
-const REACH = Math.max(...Object.values(o.draw), Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))) + o.sooner + 20
+const REACH = Math.max(...Object.values(o.draw), Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))) + o.sooner + 60 // let go beyond this
 const { walkable } = await import('../world.js')
 for (const k of ['start', 'away'])
   for (let i = 0; i < 80; i++) {
