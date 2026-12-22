@@ -317,3 +317,9 @@ Decided by Cameron on 22 December 2026.
   - The house: Platner and Ashby favour the north-east Palatine over the Forum; the exact spot and the view are a guess.
 - **Idea:** Tullia or Terentia looks after the desk with the player, and each letter comes to them. After they leave for
   Formiae the house is the servants' alone: the quest must work on both sides of that date.
+
+## After the first release: the Roman Forum's true placement
+Agreed with the coordinator on 22 December 2026. The table of differences and the accepted exceptions belong in `~/rome-models/sources/forum-plan.md` (being written with plan v3.4.2).
+
+- **Temple of Saturn:** ours faces south-south-west. The plan designer believes the real front faces roughly north-east; to be confirmed from a source. It also stands about 42 m off its true place at our scale. Turning or moving it means placing the treasury door, two fights, Caesar's soldiers and the film's last shot again, with "The Doors of Saturn" played through and parked saves checked.
+- **House of the Vestals:** right place, but less than half its true length and width.
