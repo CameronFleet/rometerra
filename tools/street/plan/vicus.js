@@ -15,7 +15,21 @@
 // RETAINING WALL. For the back or side of a single house plot only; terraces, ramps and public stairs are the `scalae` pieces. `retain` is 3.025 m long, bank behind it (-z), buttress on the low side: 3 make 9.1 m, 4 make 12.1. For other lengths let them overlap and
 //   set every second one 6 cm back and 3 cm lower. Put its top at the upper ground and let the rest sink.
 // JOINERS. `gate` and `arch` fill a gap of 4.6 m between two plots. Put them on the same line as the houses (same v); they reach 0.37 m into the walls on both sides.
+// FLANKS. Things to hang on a blank party wall where a row ends or steps down. See `flanks` for the wall each one needs.
+//   The wall is the piece's plane x = 0 and it grows to +x. On a unit: x = its half width + 0.01, z = the middle of its wall (`flankAt`), y = the unit's own ground, `flip` for the left side.
+//   They stand up to 7 cm clear of the wall, over the patches the houses carry. Give a flank the tints of its unit: `flankwindows` shows wall plaster and shutters. One or two to a wall, never two that overlap. The wall must be free: no neighbour within 1.5 m.
+// WASHING LINES. `line5`, `line65`, `line8` span 5, 6.5 and 8 m from wall to wall along x, y = the highest ground under it. Rope ends 5.3 up, no cloth under 3.6. Nothing solid.
+//   Each end may sink up to 0.4 m into a wall or stop short by 5 cm. Keep the ends off windows and under the eaves (6.7 on two storeys).
 const N = Math.PI
+// high, deep: the wall it needs, above the unit's ground and along it; drop: how far the ground may fall below the unit's ground; out: how far it stands out; solid: closed to walkers.
+export const flanks = {
+  flankvine: { high: 5.6, deep: 6.8, drop: 1.3, out: 0.5, solid: false },
+  flanknotice: { high: 4.7, deep: 5.8, drop: 9, out: 0.35, solid: false },
+  flankwindows: { high: 6, deep: 5.4, drop: 9, out: 0.27, solid: false },
+  flankstore: { high: 4.2, deep: 5.8, drop: 1.3, out: 1.2, solid: true },
+}
+// Where the flank hangs on each unit: [half width + 0.01, middle of the wall in z].
+export const flankAt = { plain: [6.06, 0.85], plainb: [6.06, 0.85], stair: [6.06, 0.85], plain3: [6.06, 0.85], 'taberna/fish': [4.51, 0.85], 'thermopolium/row': [4.51, -0.65] }
 const sand = [0xe6c08c, 0xffffff, 0x7f3a2a], rose = [0xd99a7a, 0xf6e6dc, 0x2f7f8c], cream = [0xf0dcb4, 0xffffff, 0xb9812f], ochre = [0xdba858, 0xf2ddd0, 0x6f3038], pale = [0xf2e2c4, 0xf4e4d8, 0x5f7a4a], straw = [0xe9cfa6, 0xeedccc, 0x2f5f86], clay = [0xcf8f6a, 0xffffff, 0xd8b06a], blush = [0xe8b98c, 0xf2ddd0, 0x9a4a30]
 export const STEP = 0.65, TREAD = 0.3, LANE = 1.55
 export const WIDTHS = { 9: 9.1, 12: 12.1, 14: 14 }
@@ -59,6 +73,7 @@ const t = [sand, rose, cream, ochre, pale, straw, clay, blush]
 // The sloping street: [house, x, highest ground, lowest, tint, flip]; its lowest ground is the gallery's flat yard, so here every base shows down to its foot.
 const plots = [['corner', -24.2, 2.6, 0, 3, true], ['plain', -12.1, 2.6, 0, 0], ['plain3', 0, 1.95, 0, 2], ['plainb', 12.1, 1.3, 0, 5], ['stair', 24.2, 0.65, 0, 1]]
 const slope = plots.flatMap(([house, x, high, low, i, flip]) => { const q = onSlope({ house, high, low, flip }); return [{ piece: house, x, ...q.house, tints: t[i] }, ...[q.base, q.rail, q.side].filter(Boolean).map((p) => ({ x, ...p }))] })
+const walls = [['thermopolium', 'row', -21, STEP, clay, ['flankvine']], ['taberna', 'fish', -7, 0, sand, ['flanknotice']], [null, 'plain', 7, 0, cream, ['flankwindows']], [null, 'plain3', 21, 0, ochre, ['flankstore']]]
 export default {
   r: 13,
   views: one(16.5, 3.8, 34),
@@ -80,9 +95,19 @@ export default {
     { name: 'Down a slope', r: 42, put: [...slope, { piece: 'arch', x: 32.55, tints: sand }, { piece: 'base9_1', x: 39.4 }, { of: 'thermopolium', piece: 'row', x: 39.4, y: STEP, tints: clay }, { piece: 'gate', x: 46.25, tints: pale }, { piece: 'end', x: 54.6, tints: blush }],
       views: [{ from: [0.45, 0.22, 1], aim: [8, 3.6, 0], fit: 50, wide: 92 }, { from: [0.75, 0.25, 1], aim: [-9, 2.6, 4], fit: 17, wide: 34 }, { from: [1, 0.13, 0.55], aim: [6, 3.2, 3], fit: 22, wide: 44 }, { from: [-1, 0.25, 0.8], aim: [-25, 3.4, 1], fit: 19, wide: 40 }],
       people: [[-6.5, 6.7, 2.6], [5.6, 6.7, 3.4], [-1, 8.2, -1.4], [27.6, 5.1, 0.3, 0.65], [32.5, 2.2, 0.1], [39.4, 5.3, 3, 0.65]] },
+    { name: 'Things for a blank side wall', r: 40, put: walls.flatMap(([of, piece, z, y, tints, hang]) => { const at = flankAt[of ? `${of}/${piece}` : piece]; return [...(y ? [{ piece: 'base9_1', x: -4.51, z }] : []), { ...(of ? { of } : {}), piece, x: -at[0], z, y, tints }, ...hang.map((h) => ({ piece: h, x: 0, z: z + at[1], y, tints }))] }),
+      views: [{ from: [1, 0.1, 0.25], aim: [0, 3.4, 0], fit: 40, wide: 62 }, ...walls.map(([, , z]) => ({ from: [1, 0.1, 0.35], aim: [0, 3, z + 0.7], fit: 11, wide: 22 }))], people: [[2, -20, 1.6], [2.4, -5.5, 1.6], [2, 10, 1.6], [3, 25, 1.6]] },
+    { name: 'Washing across a street', r: 24, put: [{ piece: 'plain', x: -6.05, z: -4, yaw: N / 2, tints: sand }, { piece: 'plainb', x: 9.05, z: -4, yaw: -N / 2, tints: rose }, { piece: 'line65', x: 1.5, z: -7.5, tints: [0xcf6a4a, 0xffffff, 0xe0b04a] }].concat([['line65', 1.5, -1, [0x6f9aa0, 0xffffff, 0xb5402c]], ['line5', 14, 8, clay], ['line8', 14, 11, [0xd98a5a, 0xffffff, 0x2f7f8c]]].map(([piece, x, z, tints]) => ({ piece, x, z, tints }))), views: [{ from: [0.1, 0.1, 1], aim: [2, 3.4, -4], fit: 16, wide: 34 }, { from: [0.2, 0.05, 1], aim: [14, 4.4, 9], fit: 9, wide: 18 }], people: [[1.6, 2, 0.2]] },
   ],
-  signs: { plain3: [{ text: 'CENACVLVM LOCATVR', x: -1.35, y: 3.1, z: 4.34, w: 1.6, h: 0.36, ink: '#8f2018', ground: '#f0dcb4' }] },
+  signs: {
+    flanknotice: [
+      { text: 'L·OPPIVM·AED·OVF', x: 0.1, y: 4.32, z: 0.4, w: 3.7, h: 0.42, yaw: N / 2, ink: '#a52a1c' },
+      { text: 'GLADIATORVM·PARIA·XX', x: 0.1, y: 3.06, z: 0.75, w: 3.7, h: 0.44, yaw: N / 2, ink: '#a52a1c' },
+      { text: 'PVGNABVNT·IN·FORO', x: 0.1, y: 2.67, z: 0.95, w: 2.9, h: 0.27, yaw: N / 2, ink: '#3a2a24' },
+      { text: 'VENATIO·ERIT', x: 0.1, y: 2.2, z: 1.45, w: 2, h: 0.27, yaw: N / 2, ink: '#a52a1c' }],
+    plain3: [{ text: 'CENACVLVM LOCATVR', x: -1.35, y: 3.1, z: 4.34, w: 1.6, h: 0.36, ink: '#8f2018', ground: '#f0dcb4' }] },
   boxes: {
+    flankstore: [block(0.55, 0.2, 1.1, 4, 3)],
     plain: [block(0, 0.85, 12.1, 6.9, 8), ...yard(1, 0, -2, 2.3, 6.05), block(-5.15, 4.51, 1.4, 0.42, 0.52)],
     plainb: [block(0, 0.85, 12.1, 6.9, 8), ...yard(0, 6.05, 2.4, -6.05, -2.3), block(-1.6, 4.73, 2.8, 0.86, 5.1, 3.9)],
     stair: [block(0, 0.85, 12.1, 6.9, 8), ...yard(0, 6.05, 2.4, -6.05, -2.3), block(-1.9, 4.74, 4.9, 0.88, 3.2), block(1.55, 4.75, 1.6, 0.9, 5.1, 3.1)],
