@@ -2,7 +2,7 @@
 // south at an angle, like an old road map. Everything is drawn from the city's own data at the size the view asks for:
 // nothing here is a picture file. `paint` works in steps so that a big view can be painted over several frames.
 import { PLAN } from './city-plan.js'
-import { objects } from './world.js'
+import { objects, walkable } from './world.js'
 import { contour, river, walls, servian, gates, decks, island, aqueducts } from './geography.js'
 import { GRID } from './extent.js'
 import { viae } from './viae.js'
@@ -396,7 +396,7 @@ export function drawPlace(c, m, o, { grow = 1, pale = false } = {}) {
 
 // ---- Houses ----
 const homes = objects.filter((o) => o.kind === 'house').sort((a, b) => a.z - b.z)
-const TILES = ['#cf8a60', '#c67d55', '#d6976b', '#c98563'], floors = (o) => { const k = o.plot?.model || ''; return /tower/.test(k) ? 15 : /insula\/(row|balcony|leaning|modest)/.test(k) ? 11 : /insula/.test(k) ? 8 : 5.5 }
+const TILES = ['#cf8a60', '#c67d55', '#d6976b', '#c98563'], floors = (o) => 0.65 * height(o), height = (o) => { const k = o.plot?.model || ''; return /tower/.test(k) ? 15 : /insula\/(row|balcony|leaning|modest)/.test(k) ? 11 : /insula/.test(k) ? 8 : 5.5 }
 const quad = (o, X, Y, grow = 0) => {
   const c = Math.cos(o.yaw), s = Math.sin(o.yaw), a = o.width / 2 + grow, b = o.depth / 2 + grow
   return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([u, v]) => [X(o.x + u * c + v * s), Y(o.z - u * s + v * c)])
@@ -454,6 +454,69 @@ function house(c, o, X, Y, s, dpr) {
   for (const [p, r, w, n] of [[b, d, r1, normal[i + 1]], [e, a, r0, normal[(i + 3) % 4]]]) if (n > 0.02) face([p, r, w], '#e2c799')
   face(near[0], mix(tile, DARK, 0.16))
 }
+// ---- What stands in front of a spot ----
+// Buildings are drawn standing up, so a roof can cover the street behind it. The inked route asks here, and goes dotted
+// where it passes behind one: 1 a house, 2 a great building.
+const OPENWORK = new Set(['forum', 'court', 'baths', 'garden', 'basin', 'stores', 'pool', 'platform', 'arch', 'pillar', 'camp', 'farm', 'cypresses', 'arena', 'circus', 'ulpia', 'arcade', 'shore'])
+const fronts = new Map()
+if (PLAN) for (const [list, sort] of [[homes, 1], [sorted.filter((o) => !OPENWORK.has(o.picture)), 2]]) for (const o of list) {
+  const c = Math.cos(o.yaw || 0), n = Math.sin(o.yaw || 0), r = Math.hypot(o.width, o.depth) / 2, up = (sort === 1 ? floors(o) + 1.5 : o.tall * 1.2) * K, f = { o, c, n, up, sort }
+  for (let i = Math.floor((o.x - r) / 16); i <= Math.floor((o.x + r) / 16); i++) for (let j = Math.floor((o.z - r - up) / 16); j <= Math.floor((o.z + r) / 16); j++) { const key = i * 4096 + j; (fronts.get(key) || fronts.set(key, []).get(key)).push(f) }
+}
+export function behind(x, z) {
+  let most = 0
+  for (const { o, c, n, up, sort } of fronts.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)) || []) if (sort > most) for (let t = 0; t <= up; t += 1) {
+    const dx = x - o.x, dz = z + t - o.z
+    if (Math.abs(dx * c - dz * n) < o.width / 2 && Math.abs(dx * n + dz * c) < o.depth / 2) { most = sort; break }
+  }
+  return most
+}
+
+// ---- Open country ----
+// Where nothing stands, a few field strips and tufts of grass: plain ground, and no promise of anything to find there.
+const fields = new Map(), F = 34
+const inPoly = (x, z, poly) => { let on = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [d, e] = poly[j]; if (b > z !== e > z && x < ((d - a) * (z - b)) / (e - b) + a) on = !on } return on }
+function field(i, j) {
+  const key = i * 4096 + j
+  if (fields.has(key)) return fields.get(key)
+  const seed = noise(i * 57.3 + j * 113.7), x = (i + 0.5) * F + (seed - 0.5) * 8, z = (j + 0.5) * F + (noise(seed * 91) - 0.5) * 8, yaw = noise(Math.floor(i / 3) * 7.1 + Math.floor(j / 3) * 3.3) * 2.2 - 1.1, a = 11 + seed * 3, b = 9
+  let free = true
+  for (let u = -a - 4; free && u <= a + 4; u += 5) for (let v = -b - 4; free && v <= b + 4; v += 5) {
+    const px = x + u * Math.cos(yaw) - v * Math.sin(yaw), pz = z + u * Math.sin(yaw) + v * Math.cos(yaw)
+    free = walkable(Math.round(px), Math.round(pz)) && !(fronts.get(Math.floor(px / 16) * 4096 + Math.floor(pz / 16)) || []).some(({ o }) => Math.hypot(o.x - px, o.z - pz) < Math.hypot(o.width, o.depth) / 2 + 3)
+  }
+  if (free) free = !built.some((o) => Math.hypot(o.x - x, o.z - z) < Math.hypot(o.width, o.depth) / 2 + 16) && !(PLAN.paved || []).some((q) => inPoly(x, z, q.poly)) && !(PLAN.planting || []).some((q) => inPoly(x, z, q.poly))
+  if (free) free = !roads.some((v) => { const e = boxes.get(v); if (x < e[0] - 22 || x > e[1] + 22 || z < e[2] - 22 || z > e[3] + 22) return false; for (let n = 1; n < v.pts.length; n++) { const [p, q] = v.pts[n - 1], [r, t] = v.pts[n], l = (r - p) ** 2 + (t - q) ** 2 || 1, w = Math.max(0, Math.min(1, ((x - p) * (r - p) + (z - q) * (t - q)) / l)); if (Math.hypot(x - p - w * (r - p), z - q - w * (t - q)) < 15 + v.half) return true } return false })
+  const f = free ? { x, z, yaw, a, b, seed } : null
+  fields.set(key, f)
+  return f
+}
+function drawField(c, f, X, Y, s, dpr) {
+  const cs = Math.cos(f.yaw), sn = Math.sin(f.yaw), at = (u, v) => [X(f.x + u * cs - v * sn), Y(f.z + u * sn + v * cs)]
+  if (f.seed < 0.45) {
+    c.strokeStyle = '#8d8a4a99'
+    c.lineWidth = 0.9 * dpr
+    c.beginPath()
+    for (let n = 0; n < 7; n++) { const [x, y] = at((noise(f.seed * 31 + n) - 0.5) * 24, (noise(f.seed * 77 + n) - 0.5) * 20), r = Math.max(2.4 * dpr, 0.9 * s); for (const e of [-0.6, 0, 0.6]) (c.moveTo(x, y), c.lineTo(x + e * r, y - r)) }
+    c.stroke()
+    return
+  }
+  const strips = 4
+  for (let n = 0; n < strips; n++) {
+    const v0 = -f.b + (n * 2 * f.b) / strips, v1 = v0 + (2 * f.b) / strips
+    c.beginPath()
+    for (const [u, v] of [[-f.a, v0], [f.a, v0], [f.a, v1], [-f.a, v1]]) c.lineTo(...at(u, v))
+    c.closePath()
+    c.fillStyle = (n + Math.floor(f.seed * 9)) % 2 ? '#c9b86a66' : '#a9ad6455'
+    c.fill()
+  }
+  c.strokeStyle = '#8d7a4270'
+  c.lineWidth = 0.7 * dpr
+  c.beginPath()
+  for (let v = -f.b; v <= f.b + 0.1; v += f.b / 4) (c.moveTo(...at(-f.a, v)), c.lineTo(...at(f.a, v)))
+  c.stroke()
+}
+
 // ---- Trees of the gardens, groves and vineyards ----
 const woods = (PLAN?.planting || []).filter((q) => /grove|pine|oaks|willow|vines|kitchen|shrubs/.test(q.kind)).map((q) => {
   const xs = q.poly.map((p) => p[0]), zs = q.poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs)
@@ -675,6 +738,14 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
     c.lineWidth = px(1)
     c.beginPath(), c.rect(-w / 2, -h / 2, w, h), c.fill(), c.stroke()
     c.restore()
+  }
+  if (k > 0.5 && !corner) {
+    let done = 0
+    for (let i = Math.floor(x0 / F); i <= Math.floor(x1 / F); i++) for (let j = Math.floor(z0 / F); j <= Math.floor(z1 / F); j++) {
+      const f = field(i, j)
+      if (f) drawField(c, f, X, Y, s, dpr)
+      if (++done % 12 === 0) yield
+    }
   }
   // Houses: a quiet wash from far off, plain blocks, then roofs.
   const near = homes.filter((o) => inside(o.x, o.z, 24))

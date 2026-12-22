@@ -17,7 +17,7 @@ const zooms = Array.from({ length: 110 }, (_, i) => 0.13 * Math.pow(CLOSEST / 0.
 const forum = { x: 0, z: 0 }
 const pictures = () => buildings(list).filter((q) => q.great).map((q) => ({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + reachOf(q.o)[1], block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 }))
 const boat = () => { const q = rest(list).find((q) => q.kind === 'barge'); return { id: 'boat', kind: 'boat', x: q.x, z: q.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 } }
-const me = (p) => ({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 6, w: 42, h: 58 }, min: 0, fixed: true, pri: 0 })
+const me = (p) => ({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 4, w: 50, h: 64 }, min: 0, fixed: true, pri: 0 })
 
 test('no two names ever touch, at any zoom, anywhere in the city, wherever he stands', () => {
   for (const p of [forum, { x: -60, z: -110 }, { x: 345, z: 210 }, { x: -430, z: -500 }, { x: 900, z: -300 }]) {
@@ -89,11 +89,21 @@ test('a long name takes two or three lines', () => {
 
 test('the seven hills and the old Forum are named from far off wherever he is and wherever the quest leads', () => {
   const lost = []
-  for (const p of [forum, { x: 400, z: 640 }, { x: 330, z: -190 }, { x: -300, z: -250 }, { x: -200, z: 500 }]) for (const g of [{ x: -5, z: -12 }, { x: 344, z: 127 }, { x: -250, z: 150 }]) {
-    const goal = { id: 'goal', kind: 'mark', x: g.x, z: g.z, block: { x: 0, y: -20, w: 34, h: 46 }, min: 0, fixed: true, pri: 0.5 }
-    const label = { id: 'name:goal', kind: 'goal', text: 'Flavia', short: '', x: g.x, z: g.z, w: 0, d: 0, pin: 40, own: goal, min: 0, pri: 2.5, size: 13 }
+  for (const p of [forum, { x: 400, z: 640 }, { x: 330, z: -190 }, { x: -300, z: -250 }, { x: -200, z: 500 }]) for (const g of [{ x: -5, z: -12 }, { x: 344, z: 127 }, { x: -250, z: 150 }, { x: -480, z: -420 }]) {
+    const aside = Math.hypot(g.x - p.x, g.z - p.z) < 330 ? (g.x < p.x ? -1 : 1) : 0, goal = { id: 'goal', kind: 'mark', x: g.x, z: g.z, block: { x: aside * 40, y: -20, w: 34, h: 46 }, min: 0, fixed: true, pri: 0.5 }
+    const label = { id: 'name:goal', aside, kind: 'goal', text: 'Flavia', short: '', x: g.x, z: g.z, w: 0, d: 0, pin: 40, own: goal, min: 0, pri: 2.5, size: 13 }
     const far = new Set(layout([...all(), ...pictures(), boat(), me(p), goal, label], measure).filter((q) => q.text && shows(q, 0.138)).map((q) => q.text))
-    for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Forum Romanum', 'Tiber', 'Barge to Ostia']) if (!far.has(name)) lost.push(`${name} with him at ${p.x},${p.z} and the goal at ${g.x},${g.z}`)
+    for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Forum Romanum', 'Tiber', 'Barge to Ostia', 'Pantheon', 'Trajan’s Column', 'Colosseum']) if (!far.has(name)) lost.push(`${name} with him at ${p.x},${p.z} and the goal at ${g.x},${g.z}`)
   }
   assert.deepEqual(lost, [])
+})
+
+test('a building that leaves the city takes its name and its line with it', () => {
+  for (const id of ['aurea', 'palatine', 'northquirinal']) {
+    const i = built.findIndex((o) => o.kind === id)
+    if (i < 0) continue // (gone already)
+    const text = buildings(list).find((q) => q.id === id).text, [o] = built.splice(i, 1)
+    assert.ok(!buildings(list).some((q) => q.id === id || q.text === text), id)
+    built.splice(i, 0, o)
+  }
 })

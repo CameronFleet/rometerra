@@ -3,8 +3,9 @@
 // and stretches with them, and a new one is painted when they rest, a few milliseconds a frame. The names, the pins and the
 // way to the goal are laid over it each frame, at places settled beforehand (atlas-names.js).
 import { PLAN } from './city-plan.js'
-import { route, sites } from './world.js'
-import { paint, paintNow, forget, shopSign, INK, PAPER } from './atlas-paint.js'
+import { sites } from './world.js'
+import { journey } from './roads.js'
+import { paint, paintNow, forget, shopSign, behind, INK, PAPER } from './atlas-paint.js'
 import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
@@ -79,9 +80,9 @@ export function atlas(el, { dpr, redraw, art, controls }) {
   function settle({ list, on, p, solo }) {
     const extra = []
     for (const e of list) if (pinned(e, on)) {
-      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? { x: 0, y: -20, w: 34, h: 46 } : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
+      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], aside = goal && p && Math.hypot(e.x - p.x, e.z - p.z) < 330 ? (e.x < p.x ? -1 : 1) : 0, pin = { aside, id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? { x: aside * 40, y: -20, w: 34, h: 46 } : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, pri: 90 })); continue }
-      extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
+      extra.push(pin, { id: 'name:' + e.key, aside, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
       const [, d] = reachOf(q.o)
@@ -89,7 +90,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     }
     const barge = base.find((q) => q.kind === 'barge')
     if (barge) extra.push({ id: 'boat', kind: 'boat', x: barge.x, z: barge.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 })
-    if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 6, w: 42, h: 58 }, min: 0, fixed: true, pri: 0 })
+    if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 4, w: 50, h: 64 }, min: 0, fixed: true, pri: 0 })
     // (A shop has its sign, and its name when he taps it: not twenty times on one screen.)
     items = layout([...base.filter((q) => q.kind !== 'shop').map((q) => ({ ...q })), ...extra], measure)
     // (its own picture is no hindrance to a name: it stands above it)
@@ -136,25 +137,36 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     else c.drawImage(sheet.cv, x, y, sheet.cv.width * r, sheet.cv.height * r)
     c.globalAlpha = 1
   }
-  // The way goes from square to square; the pen doesn't.
+  // The very way "Take me there" would walk him (roads.js), in short pieces that know what stands in front of them.
   let walked = {}
-  const smooth = (way) => (way || []).map((q, i, all) => { const n = Math.min(4, i, all.length - 1 - i); let x = 0, z = 0; for (let j = i - n; j <= i + n; j++) (x += all[j].x), (z += all[j].z); return { x: x / (2 * n + 1), z: z / (2 * n + 1) } })
+  const pieces = (way) => {
+    const out = []
+    for (let i = 1; i < (way || []).length; i++) {
+      const p = way[i - 1], q = way[i], n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 2))
+      for (let j = i > 1 ? 1 : 0; j <= n; j++) { const x = p.x + ((q.x - p.x) * j) / n, z = p.z + ((q.z - p.z) * j) / n; out.push({ x, z, hid: behind(x, z) }) }
+    }
+    return out
+  }
   function trail(p, goal, path) {
-    if (path.length) return walked.of === path && walked.n === path.length ? walked.path : (walked = { of: path, n: path.length, path: smooth([p, ...path]) }).path
+    if (path.length) return walked.of === path && walked.n === path.length ? walked.path : (walked = { of: path, n: path.length, path: pieces([p, ...path]) }).path
     if (!goal || !p) return []
     const k = [Math.round(p.x), Math.round(p.z), goal.x, goal.z].join()
-    if (way.key !== k && front) way = { key: k, path: smooth(Math.hypot(goal.x - p.x, goal.z - p.z) > 6 && route(p, goal.id && sites[goal.id] ? sites[goal.id] : { x: goal.x, z: goal.z })) }
+    if (way.key !== k && front) way = { key: k, path: Math.hypot(goal.x - p.x, goal.z - p.z) > 6 ? pieces([p, ...(journey(p, goal.id && sites[goal.id] ? sites[goal.id] : { x: goal.x, z: goal.z }) || [])]) : [] }
     return way.key === k ? way.path : []
   }
   function ink(c, pts, m) {
-    if (!pts.length) return
-    const draw = () => {
+    if (pts.length < 2) return
+    const k = m.scale / dpr, hid = (q) => q.hid > (k >= NEAR ? 0 : k >= FAR ? 1 : 2) // (houses stand up only near by)
+    const draw = (off) => {
       c.beginPath()
-      let u = NaN, v = NaN
+      let u = NaN, v = NaN, on = false
       pts.forEach((q, i) => {
-        const x = m.hw + (q.x - m.x) * m.scale, y = m.hh + (q.z - m.z) * m.scale
-        if (i && i < pts.length - 1 && Math.hypot(x - u, y - v) < 4 * dpr) return
-        i ? c.lineTo(x, y) : c.moveTo(x, y)
+        const x = m.hw + (q.x - m.x) * m.scale, y = m.hh + (q.z - m.z) * m.scale, mine = hid(q) === off
+        const turns = i + 1 < pts.length && hid(pts[i + 1]) !== hid(q)
+        if (mine && on && !turns && i < pts.length - 1 && Math.hypot(x - u, y - v) < 4 * dpr) return
+        if (mine && !on) i ? (c.moveTo(u, v), c.lineTo(x, y)) : c.moveTo(x, y)
+        else if (mine) c.lineTo(x, y)
+        on = mine
         u = x
         v = y
       })
@@ -163,20 +175,26 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     c.lineCap = c.lineJoin = 'round'
     c.strokeStyle = '#fff4d2'
     c.lineWidth = 7.5 * dpr
-    draw()
+    draw(false)
     c.strokeStyle = '#a3200f'
     c.lineWidth = 3.6 * dpr
     c.setLineDash([9 * dpr, 7 * dpr])
-    draw()
+    draw(false)
+    c.lineWidth = 2.6 * dpr
+    c.setLineDash([0.1, 6 * dpr])
+    draw(true)
     c.setLineDash([])
   }
   // The goal: a red banner on a pole, in a gold ring.
-  function banner(c, x, y) {
+  function banner(c, x0, y, aside) {
+    let x = x0
     const r = dpr
     c.lineJoin = c.lineCap = 'round'
-    for (const [w, color] of [[7, INK], [4, '#ffc62e']]) (c.beginPath(), c.ellipse(x, y, 14 * r, 8.6 * r, 0, 0, 7), (c.lineWidth = w * r * 0.8), (c.strokeStyle = color), c.stroke())
+    for (const [w, color] of [[7, INK], [4, '#ffc62e']]) (c.beginPath(), c.ellipse(x0, y, 14 * r, 8.6 * r, 0, 0, 7), (c.lineWidth = w * r * 0.8), (c.strokeStyle = color), c.stroke())
     const stroke = (pts, w, color) => (c.beginPath(), pts.forEach(([a, b]) => c.lineTo(x + a * r, y + b * r)), (c.lineWidth = w * r), (c.strokeStyle = color), c.stroke())
-    stroke([[0, 0], [0, -42]], 5, INK), stroke([[0, 0], [0, -42]], 2.4, '#ffd45e')
+    x += aside * 40 * r // (he stands close by: the flag leans away from him)
+    stroke([[-aside * 40, 0], [0, -14], [0, -42]], 5, INK), stroke([[-aside * 40, 0], [0, -14], [0, -42]], 2.4, '#ffd45e')
+    if (!aside) stroke([[0, 0], [0, -42]], 5, INK), stroke([[0, 0], [0, -42]], 2.4, '#ffd45e')
     c.beginPath()
     for (const [a, b] of [[-13, -40], [13, -40], [13, -15], [6.5, -19], [0, -15], [-6.5, -19], [-13, -15]]) c.lineTo(x + a * r, y + b * r)
     c.closePath()
@@ -336,7 +354,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         write(q, x, y, a, {})
         if (a > 0.3 && q.e) for (const p of q.spot.parts) hits.push({ x: (x + p.x - p.w / 2) * dpr, y: (y + p.y - p.h / 2) * dpr, w: p.w * dpr, h: p.h * dpr, e: q.e, id: q.id, a, part: q.spot.parts.length > 1 })
       }
-      if (goal) { const [x, y] = at(goal); banner(c, x, y); drawn.push({ x, y: y - 24 * dpr, r: 20 * dpr, tip: y, n: goal.e.n, e: goal.e }) }
+      if (goal) { const [x, y] = at(goal); banner(c, x, y, goal.aside || 0); drawn.push({ x: x + (goal.aside || 0) * 40 * dpr, y: y - 24 * dpr, r: 20 * dpr, tip: y, n: goal.e.n, e: goal.e }) }
       if (chosen) write(chosen, m.hw / dpr + (chosen.spot.x - m.x) * k, m.hh / dpr + (chosen.spot.z - m.z) * k, 1, { chosen: true })
       if (sprites.size > 420) for (const id of [...sprites.keys()].slice(0, 150)) if (!labels.some((l) => id.startsWith(l.q.id))) clear(sprites.get(id)), sprites.delete(id)
       if (moving || busy || job || born < 1 || !under || under.steps || !resting || !shopsIn) redraw()
@@ -446,3 +464,7 @@ function groups() {
   return [...by.values()].sort((a, b) => a.pri - b.pri)
 }
 export { cardLine }
+
+// ---- The kinds of places the page can show and list (main.js) ----
+export const mapKinds = [['quest', 'Quests'], ['landmark', 'Landmarks'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
+export const mapShowing = (solo) => new Set(solo ? (solo === 'landmark' ? [] : [solo, ...(solo === 'trade' ? ['shops'] : solo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])

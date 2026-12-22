@@ -109,7 +109,7 @@ export function ground() {
     for (const [name, x, z, w, d] of hills) {
       if (!HILLS[name]) continue
       const seven = SEVEN.indexOf(name), [text, line] = HILLS[name]
-      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, w, d, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : 2.6 + seven / 100, size: 15, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
+      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, w, d, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : name === 'Capitoline' ? 2.585 : 2.6 + seven / 100, size: 15, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
     }
     // (The first is for the whole city: on the longest reaches, the one furthest from the crowded middle.)
     const reaches = stretches(river, { bend: 0.1, repeat: 3.4, most: 460 }), out0 = (q) => Math.hypot(q.x, q.z)
@@ -147,7 +147,7 @@ export function buildings(list) {
     out.push({
       id, kind: forum ? 'forum' : 'landmark', o, great: great >= 0, open: great < 0 && (forum || OPEN.test(o.style || '')), // (a court or a garden carries its name inside)
       text: nameOf(id, site.name), short: shortOf(id, site.name), x: o.x, z: o.z, w, d,
-      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: id === 'columncourt' ? 2.59 : great >= 0 ? (great < 3 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : id === 'curia' ? 16.6 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14.5 : 13.5, e,
+      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 && great < 3 ? 2.59 + great / 1000 : great >= 0 ? (great < 3 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : id === 'curia' ? 16.6 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14.5 : 13.5, e,
     })
   }
   // The old Forum is the open ground between the buildings round it, wherever those stand.
@@ -195,7 +195,7 @@ export function cardLine(e, id) {
 
 // The names of the far view stand clear of one another round the crowded middle, each with a fine line to its place. From
 // the middle view on, the same things are named right where they are. The one lettering fades as the other comes.
-export const levels = (items) => items.flatMap((q) => (q.min === 0 && (q.great || ['hill', 'romanum', 'barge'].includes(q.kind)) ? [{ ...q, id: q.id + '@far', far: true, max: FAR }, { ...q, min: FAR, pri: q.kind === 'hill' ? q.pri + 30 : q.pri }] : [q]))
+export const levels = (items) => items.flatMap((q) => (q.id === 'diocletian' && q.min === 0 ? [{ ...q, min: FAR }] : q.min === 0 && (q.great || ['hill', 'romanum', 'barge'].includes(q.kind)) ? [{ ...q, id: q.id + '@far', far: true, max: FAR }, { ...q, min: FAR, pri: q.kind === 'hill' ? q.pri + 30 : q.pri }] : [q]))
 
 // ---- Where each name goes, and from which zoom ----
 const PAD = 4 // clear pixels between two names
@@ -222,12 +222,13 @@ function spotsFor(q, width, tall) {
   const w = q.w || 0, d = q.d || 0
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
   const aslant = [0.22, -0.22].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and a little to one side
+  if (q.aside) { const x = q.aside, w = width / 2; return [box(x * (40 + 20 + w), -q.pin / 2), box(x * 40, 16 + tall / 2), box(x * 40, -46 - tall / 2)].map((b) => ({ x: q.x, z: q.z, parts: [b] })) }
   if (q.kind === 'pin' || q.kind === 'goal') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
   if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 104)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
   if (q.kind === 'forums') return [middle, ...led(20, 104)]
   if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
   if (q.open) return [middle, below, ...led(16)]
-  if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.id.startsWith('columncourt') ? 104 : 60) : [])]
+  if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.pri < 3 ? 104 : 60) : [])]
   return [below, ...aslant, above, ...led(14)]
 }
 // Would the name stand on some other building, as if it were that one's?

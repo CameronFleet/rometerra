@@ -33,7 +33,7 @@ import { packRegions, regionOf, regionNearest, regions, EDGE } from './regions.j
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
 import { PLAN } from './city-plan.js' // the bigger city (map 2)
-import { cardLine } from './atlas-view.js' // and its own map
+import { cardLine, mapKinds, mapShowing } from './atlas-view.js' // and its own map
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
 import { streaming } from './stream-plan.js'
@@ -1153,9 +1153,8 @@ const dayOnly = (e) => ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.in
 // shown, when he asks for one (rivals, say).
 const grand = () => !!PLAN && !view.region
 let mapSolo = null
-const mapKinds = [['quest', 'Quests'], ['landmark', 'Landmarks'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
 const mapGroup = (e) => (e.f === 'water' ? 'hill' : e.f)
-const grandOn = () => new Set(mapSolo ? (mapSolo === 'landmark' ? [] : [mapSolo, ...(mapSolo === 'trade' ? ['shops'] : mapSolo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
+const grandOn = () => mapShowing(mapSolo)
 // Four seals on the map itself, for what he looks for most: one tap shows only that, another shows everything again.
 const seals = [
   ['quest', 'Quests', '<path d="M12 4v10M12 18.5v.5"/>'],
