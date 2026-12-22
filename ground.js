@@ -3,6 +3,7 @@
 // Campus Martius, the great gardens, the steep hillsides and everything outside the walls stay green.
 // One colour per corner of the land grid (baked once, bytes) and one small tiling texture; no extra draws.
 import { city } from './extent.js'
+import { drain } from './laying.js'
 import * as T from 'three'
 import { walls, segments, elevation, regionAt, near, water } from './geography.js'
 import { monuments } from './monuments.js'
@@ -101,11 +102,14 @@ export function groundColour(x, z, out = new T.Color()) {
   return out.copy(c1)
 }
 // The land grid's colours as bytes, linear like every other vertex colour.
-export function paintGround(geometry, dx = 0, dz = 0) {
+export const paintGround = (geometry, dx = 0, dz = 0) => drain(paintWork(geometry, dx, dz))
+// The same in steps, so many corners at a time.
+export function* paintWork(geometry, dx = 0, dz = 0, step = 1200) {
   const p = geometry.attributes.position,
     out = new Uint8Array(p.count * 4),
     c = new T.Color()
   for (let i = 0; i < p.count; i++) {
+    if (i % step === step - 1) yield
     groundColour(p.getX(i) + dx, p.getZ(i) + dz, c)
     out[i * 4] = Math.max(0, Math.min(255, c.r * 255 + 0.5))
     out[i * 4 + 1] = Math.max(0, Math.min(255, c.g * 255 + 0.5))

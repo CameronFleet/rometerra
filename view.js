@@ -7,7 +7,7 @@ import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, gh
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
-import { relief, supplyGround } from './landscape.js'
+import { relief, groundLaying } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
@@ -1330,7 +1330,7 @@ export function createView(canvas, state) {
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
     roadway.update(p, dt, range)
-    supplyGround(p, Math.max(330, scene.fog.far))
+    groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
@@ -1490,7 +1490,7 @@ export function createView(canvas, state) {
   }
   function sweep({eye,aim,pov}){
     if(absent!==!!pov)present(!pov)
-    if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), supplyGround({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
+    if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
     lens.updateProjectionMatrix()
@@ -1532,7 +1532,7 @@ export function createView(canvas, state) {
     scene.fog.far = 320
     for (const o of cut) if (!o.indoor) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
     lens.updateMatrixWorld()
-    if (!region) supplyGround({ x: pose.aim[0], z: pose.aim[2] }, 320, false)
+    if (!region) groundLaying?.ready({ x: pose.aim[0], z: pose.aim[2] }, 320)
     if (!region) updateHouses(lens, performance.now() / 1000, 0, lights.lamp, null, true), updateHills(lens, performance.now() / 1000, 0, lights.lamp, true)
     const out = new Uint8Array(PROBE * PROBE * 4)
     bake()

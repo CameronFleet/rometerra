@@ -14,6 +14,7 @@ const open = (x, z) => walkable(Math.round(x), Math.round(z))
 import { water, near, onBridge, elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { strays, drape } from './drape.js'
+import { Laying, drain } from './laying.js'
 import { walls as terraceWalls, byWall } from './retaining.js'
 import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
@@ -151,8 +152,8 @@ const levelFront = ({ x, z, yaw, w, from, to }) => {
 }
 export const frontsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })).filter(levelFront)
 // On the bigger map the paving is laid a square of 256 m at a time (SQUARE): those in sight at once, the next ones a little
-// every frame, and far ones are taken up again. A piece belongs to the square its middle is in. whole: all at once.
-const SQUARE = 256, SIGHT = 150, AHEAD = 420, BEHIND = 700 // metres from a square's edge
+// every frame, and far ones are taken up again (laying.js). A piece belongs to the square its middle is in. whole: all at once.
+const SQUARE = 256, SIGHT = 150 // metres: a square's side, and how far off its edge is still seen
 const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)
 // fronts: houses that stand a little back from the footway: [{ x, z, yaw, w, from, to }], the strip before each from its
 // wall to the footway's edge, in metres from its middle.
@@ -173,6 +174,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
   const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, ...ahead })
   const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -10 })
   const tiles = new Map()
+  let tick = 0
   let pin = null // (a stair goes into one square whole)
   const tile = (x, z) => {
     if (pin) return pin
@@ -277,7 +279,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
   }
   for (const [i, { x, z, yaw, w, from, to }] of fronts.entries()) {
     if (skip(x, z)) continue
-    if (i % 40 === 0) yield
+    yield
     const c = Math.cos(yaw), s = Math.sin(yaw), y = 0.045 + (i % 4) * 0.002
     const P = (u, v) => [x + u * c + v * s, y, z - u * s + v * c]
     const T1 = tile(x, z).slab
@@ -611,87 +613,92 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
   group.name = 'paving'
   const meshes = []
   let triangles = 0
+  const LOOKS = { lava, slab: slabMat, plain, step: plain, rut: rutMat }
+  const shape = ([pos, uv, colour]) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.BufferAttribute(pos, 3))
+    if (uv.length) g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+    if (colour.length) g.setAttribute('color', new T.BufferAttribute(colour, 3))
+    g.computeVertexNormals()
+    return g
+  }
+  function mesh(t, key, g) {
+    const m = new T.Mesh(g, LOOKS[key])
+    m.userData.kind = key
+    m.receiveShadow = key !== 'rut'
+    m.renderOrder = key === 'rut' ? 1 : 0
+    t.meshes.push(m)
+    return m
+  }
+  const show = (m) => {
+    group.add(m)
+    meshes.push(m)
+    triangles += m.geometry.attributes.position.count / 3
+  }
+  // A square's meshes on the bigger map, SLICE triangles at a time, none over MOST bytes (a phone is handed each whole).
+  // On its slopes every piece is split until it lies along the ground (stairs keep their level treads).
+  const SLICE = 240, MOST = 480 * 1024
   function* finish(t) {
-    for (const [key, mat] of [
-      ['lava', lava],
-      ['slab', slabMat],
-      ['plain', plain],
-      ['step', plain],
-      ['rut', rutMat],
-    ]) {
-      const [pos, uv, colour] = t[key]
-      if (!pos.length) continue
-      yield
-      const g = new T.BufferGeometry()
-      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-      if (uv.length) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-      if (colour.length) g.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
-      g.computeVertexNormals()
-      const m = new T.Mesh(g, mat)
-      m.userData.kind = key
-      // On the bigger city's slopes every piece is split until it lies along the ground (stairs keep their level treads).
-      if (PLAN && key !== 'step') drape(m, elevation, { tol: 0.03 })
-      m.receiveShadow = key !== 'rut'
-      m.renderOrder = key === 'rut' ? 1 : 0
-      group.add(m)
-      meshes.push(m)
-      t.meshes.push(m)
-      triangles += pos.length / 9
+    for (const key in LOOKS) {
+      const raw = t[key], n = raw[0].length / 9
       t[key] = null
+      let held = [], bytes = 0
+      const close = () => {
+        const parts = [0, 1, 2, 3].map((k) => { const l = held.reduce((a, h) => a + h[k].length, 0), out = new Float32Array(l); let o = 0; for (const h of held) out.set(h[k], o), (o += h[k].length); return out })
+        const g = new T.BufferGeometry()
+        ;[['position', 3], ['uv', 2], ['color', 3], ['normal', 3]].forEach(([name, size], k) => parts[k].length && g.setAttribute(name, new T.BufferAttribute(parts[k], size)))
+        g.computeBoundingSphere()
+        mesh(t, key, g)
+        t.bytes += bytes
+        held = []
+        bytes = 0
+      }
+      for (let a = 0; a < n; a += SLICE) {
+        const g = shape([9, 6, 9].map((w, k) => Float32Array.from(raw[k].slice(a * w, (a + SLICE) * w))))
+        if (key !== 'step') drape(new T.Mesh(g, LOOKS[key]), elevation, { tol: 0.03 })
+        const part = ['position', 'uv', 'color', 'normal'].map((name) => g.attributes[name]?.array || new Float32Array(0)), size = part.reduce((s, q) => s + q.byteLength, 0)
+        if (bytes + size > MOST) close(), yield
+        held.push(part)
+        bytes += size
+        yield
+      }
+      if (held.length) close(), yield
     }
-    t.ready = true
   }
-  const all = (work) => { for (const _ of work) ; }
-  function* square(k) {
-    yield* lay(k)
-    const t = tiles.get(k)
-    if (t) yield* finish(t)
-  }
-  // Every square with something in it (or perhaps nothing: that costs little).
-  const squares = new Map()
-  let working = null
-  if (whole) {
-    all(lay(null))
-    for (const t of [...tiles.values()]) all(finish(t))
+  let laying = null
+  if (!PLAN) {
+    drain(lay(null))
+    for (const t of tiles.values()) for (const key in LOOKS) if (t[key][0].length) mesh(t, key, shape(t[key].map((q) => new Float32Array(q)))), show(t.meshes.at(-1)), (t[key] = null)
   } else {
-    const has = (x, z) => { const k = keyOf(x, z); if (!squares.has(k)) squares.set(k, { k, cx: (Math.floor(x / SQUARE) + 0.5) * SQUARE, cz: (Math.floor(z / SQUARE) + 0.5) * SQUARE, state: 0 }) }
+    const squares = new Map()
+    const has = (x, z) => { const k = keyOf(x, z); if (!squares.has(k)) squares.set(k, { key: k, x: (Math.floor(x / SQUARE) + 0.5) * SQUARE, z: (Math.floor(z / SQUARE) + 0.5) * SQUARE, half: SQUARE / 2 }) }
     for (const v of viae) for (const q of v.segs) for (let t = 0, n = Math.max(1, Math.ceil(q.l / 40)); t <= n; t++) for (const [a, b] of [[-9, -9], [9, -9], [9, 9], [-9, 9]]) has(q.x + (q.dx * q.l * t) / n + a, q.z + (q.dz * q.l * t) / n + b)
     for (const f of fronts) has(f.x, f.z)
-  }
-  // Squares round a place: those in sight are finished at once (at: metres), the others within AHEAD while `ms` lasts.
-  function supply(p, at = SIGHT, ms = 2) {
-    if (whole) return
-    const next = []
-    for (const q of squares.values()) {
-      const d = Math.hypot(Math.max(0, Math.abs(q.cx - p.x) - SQUARE / 2), Math.max(0, Math.abs(q.cz - p.z) - SQUARE / 2))
-      if (q.state === 2) {
-        if (d > BEHIND) take(q)
-      } else if (d < at) {
-        const work = working?.q === q ? working.work : square(q.k)
-        if (working?.q === q) working = null
-        all(work)
-        q.state = 2
-      } else if (d < AHEAD) next.push([d, q])
-    }
-    if (!working && next.length) {
-      const q = next.sort((a, b) => a[0] - b[0])[0][1]
-      working = { q, work: square(q.k) }
-    }
-    const end = performance.now() + ms
-    while (working && performance.now() < end) if (working.work.next().done) (working.q.state = 2), (working = null)
-  }
-  // Takes a square up again.
-  function take(q) {
-    q.state = 0
-    const t = tiles.get(q.k)
-    if (!t) return
-    tiles.delete(q.k)
-    for (const m of t.meshes) {
-      triangles -= m.geometry.attributes.position.count / 3
-      meshes.splice(meshes.indexOf(m), 1)
-      group.remove(m)
-      m.geometry.dispose()
-    }
+    laying = new Laying({
+      squares: [...squares.values()], load: 420, gone: 700,
+      *make(k) {
+        yield* lay(k)
+        const t = tiles.get(k)
+        if (!t) return { bytes: 0 }
+        t.bytes = 0
+        yield* finish(t)
+        t.meshes.forEach(show)
+        tick = 0
+        return { bytes: t.bytes }
+      },
+      drop(k) {
+        const t = tiles.get(k)
+        tiles.delete(k)
+        for (const m of t?.meshes || []) {
+          m.geometry.dispose()
+          if (!m.parent) continue
+          triangles -= m.geometry.attributes.position.count / 3
+          meshes.splice(meshes.indexOf(m), 1)
+          group.remove(m)
+        }
+      },
+    })
+    if (whole) laying.ready({ x: 0, z: 0 }, 1e6)
   }
   scene.add(group)
   // Name boards and milestone inscriptions: textured planes, shown near Lucius.
@@ -718,11 +725,10 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
     group.add(m, back)
   }
   // (Every material follows the terrain in its vertex shader, see landscape.js relief().)
-  let tick = 0
   // Street view: tiles whose nearest edge is beyond the fog are hidden.
   // Flyovers (sweep) show everything again.
   function showAll(at) {
-    if (at) supply(at, 220, 3)
+    if (at) laying?.step(at, 220, 3)
     for (const t of tiles.values()) for (const m of t.meshes) m.visible = true
     tick = 0
   }
@@ -741,7 +747,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
   }
   function update(p, dt, boom = 0) {
     distance(boom)
-    supply(p)
+    laying?.step(p, SIGHT)
     tick -= dt
     if (tick > 0) return
     tick = 0.25
@@ -756,5 +762,5 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
       for (const m of l.meshes) m.visible = show
     }
   }
-  return { group, meshes, update, showAll, squares: () => [...squares.values()].filter((q) => q.state === 2).length + ' of ' + squares.size, get triangles() { return Math.round(triangles) }, labels: labels.length }
+  return { group, meshes, update, showAll, laying, get triangles() { return Math.round(triangles) }, labels: labels.length }
 }

@@ -1,11 +1,12 @@
 import { GRID, SCALE, plain } from './extent.js'
 import * as T from 'three'
 import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex's tree in two spare bytes
-import { paintGround, soil, TILE } from './ground.js'
+import { paintGround, paintWork, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN } from './city-plan.js'
-import { splitter, piece as landPiece, pieces, SIDE } from './land.js'
+import { splitter, pieceWork, pieces, SIDE } from './land.js'
+import { Laying } from './laying.js'
 import {
   elevation,
   aqueducts,
@@ -168,8 +169,7 @@ function tall(g) {
   g.boundingSphere.radius += peak / 2 + 1
   return g
 }
-// The bigger map's ground: what lies within `sight` metres of a place is there after this, and one piece more.
-export let supplyGround = () => {}
+export let groundLaying = null // the bigger map's ground, square by square (laying.js)
 export function landscape(
   scene,
   cut,
@@ -187,40 +187,37 @@ export function landscape(
     STEP = 5
   if (PLAN) {
     const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
-    // Made round Lucius as he goes (supplyGround), and let go again far behind him.
-    const lie = ([x, z]) => {
-      const { pos, index } = landPiece(x, z, cut), g = new T.BufferGeometry(), n = pos.length / 3
-      const uv = new Float32Array(n * 2), up = new Int8Array(n * 4)
-      for (let i = 0; i < n; i++) (uv[i * 2] = pos[i * 3] / TILE), (uv[i * 2 + 1] = pos[i * 3 + 2] / TILE), (up[i * 4 + 1] = 127)
-      g.setAttribute('position', new T.BufferAttribute(pos, 3))
-      g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(up, 4), 3, 0, true))
-      g.setAttribute('uv', new T.BufferAttribute(uv, 2))
-      g.setIndex(n < 65536 ? new T.BufferAttribute(Uint16Array.from(index), 1) : index)
-      paintGround(g)
-      tall(g)
-      const land = new T.Mesh(g, mat)
-      land.name = 'ground'
-      land.position.y = -0.078
-      land.receiveShadow = true
-      scene.add(land)
-      return land
-    }
-    const all = pieces().map((at) => ({ at, x: at[0] + SIDE / 2, z: at[1] + SIDE / 2, land: null }))
-    supplyGround = (p, sight, one = true) => {
-      let next = null, least = sight + 130
-      for (const q of all) {
-        const d = Math.hypot(Math.max(0, Math.abs(q.x - p.x) - SIDE / 2), Math.max(0, Math.abs(q.z - p.z) - SIDE / 2))
-        if (!q.land) {
-          if (d < sight) q.land = lie(q.at)
-          else if (d < least) (least = d), (next = q)
-        } else if (d > sight + 420) {
-          scene.remove(q.land)
-          q.land.geometry.dispose()
-          q.land = null
-        }
-      }
-      if (one && next) next.land = lie(next.at)
-    }
+    const lands = new Map()
+    groundLaying = new Laying({
+      squares: pieces().map(([x, z]) => ({ key: x + ',' + z, x: x + SIDE / 2, z: z + SIDE / 2, half: SIDE / 2 })), load: 460, gone: 750,
+      *make(key) {
+        const [x, z] = key.split(',').map(Number)
+        const { pos, index } = yield* pieceWork(x, z, cut), g = new T.BufferGeometry(), n = pos.length / 3
+        const uv = new Float32Array(n * 2), up = new Int8Array(n * 4)
+        for (let i = 0; i < n; i++) (uv[i * 2] = pos[i * 3] / TILE), (uv[i * 2 + 1] = pos[i * 3 + 2] / TILE), (up[i * 4 + 1] = 127)
+        g.setAttribute('position', new T.BufferAttribute(pos, 3))
+        g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(up, 4), 3, 0, true))
+        g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+        g.setIndex(n < 65536 ? new T.BufferAttribute(Uint16Array.from(index), 1) : index)
+        yield
+        yield* paintWork(g)
+        tall(g)
+        const land = new T.Mesh(g, mat)
+        land.name = 'ground'
+        land.position.y = -0.078
+        land.receiveShadow = true
+        scene.add(land)
+        lands.set(key, land)
+        return { bytes: n * 28 + index.length * (n < 65536 ? 2 : 4) }
+      },
+      drop(key) {
+        const land = lands.get(key)
+        if (!land) return
+        lands.delete(key)
+        scene.remove(land)
+        land.geometry.dispose()
+      },
+    })
   } else for (let a = 0; a < 8; a++)
     for (let b = 0; b < 6; b++) {
       const i0 = Math.round((a * NX) / 8),

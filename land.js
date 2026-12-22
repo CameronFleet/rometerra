@@ -4,6 +4,7 @@
 // Pure: positions, texture places and triangles; the colours and the material are landscape.js's.
 import { GRID } from './extent.js'
 import { PLAN } from './city-plan.js'
+import { drain } from './laying.js'
 import { contour, colAt, rowAt, xOf, zOf } from './geography.js'
 export const SIDE = 192 // metres: a piece's side, on lines through 0,0 (two of the 96 m squares)
 const CELL = 4, // height points to a square
@@ -40,10 +41,13 @@ export function splitter(beside) {
 // How far the drawn ground is sunk at a height point: only under paving, and only where its triangles and the paving's
 // would cut a bend differently and let it through (worked out by tools/new-city/paving-check.mjs).
 const sunk = (i, j) => PLAN.sunk.get(j * GRID.width + i) || 0
-export function piece(x0, z0, cut) {
+export const piece = (x0, z0, cut) => drain(pieceWork(x0, z0, cut))
+// The same in steps, a row of squares at a time.
+export function* pieceWork(x0, z0, cut) {
   const I = Math.round(colAt(x0)), J = Math.round(rowAt(z0)), pos = [], index = [], W = N + 1
   for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) pos.push(xOf(I + a * CELL), -sunk(I + a * CELL, J + b * CELL), zOf(J + b * CELL))
   for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+    if (a % 8 === 0) yield
     const i = I + a * CELL, j = J + b * CELL, n = cut(i, j), k = b * W + a
     if (n === 1) { index.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); continue }
     const s = CELL / n, id = []
