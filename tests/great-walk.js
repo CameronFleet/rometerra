@@ -105,10 +105,10 @@ const VIEWS = {
     away: [3, 200],
   },
   theatre: {
-    start: [28, -200],
+    start: [28, -420],
     outside: { high: [10, 80, 0.4, 0.75, 120], behind: [-92, 14, -1.5, 0.12, 40], columns: [28, -50, 3.1, 0.14, 22], south: [-38, 54, 0.1, 0.14, 20] },
     inside: { arriving: [28, -30, 3.1, 0.12, 20], avenue: [56, 0.9, 1.5, 0.1, 24], fountain: [28.4, -12.6, 0.8, 0.16, 18], curia: [75.6, 1, -1.4, 0.1, 18], senate: [80.6, 1, -1.5, 0.12, 16], orchestra: [-45, 1, 1.45, 0.24, 24], stage: [-49.6, 0, -1.5, 0.2, 22], stair: [-60, 0.4, -1.57, 0.3, 22], top: [-69.2, 1, -1.57, 0.24, 22], gallery: [-80.8, 17, -1.7, 0.1, 18], temple: [-78, 1, 1.5, 0.05, 18] },
-    away: [28, -340],
+    away: [28, -440],
   },
   ulpia: {
     start: [0, -210],
@@ -140,6 +140,16 @@ const VIEWS = {
     away: [0, 320],
   },
 }[id]
+// He starts out of its reach and ends out of it: the spots given, moved straight out until they are (great-view.js `offing`), onto open ground.
+const REACH = Math.max(...Object.values(o.draw), Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))) + o.sooner + 60 // let go beyond this
+const { walkable } = await import('../world.js')
+for (const k of ['start', 'away'])
+  for (let i = 0; i < 80; i++) {
+    const [u, v] = VIEWS[k], q = at(u, v)
+    if (Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v - o.mid) - o.d / 2)) > REACH + 10 && walkable(q.x, q.z)) break
+    const l = Math.hypot(u, v)
+    VIEWS[k] = [(u / l) * (l + 5), (v / l) * (l + 5)]
+  }
 // VIEW='name:u,v,yaw,pitch,zoom;...' adds views of one's own.
 for (const q of process.env.VIEW?.split(';') || []) { const [name, v] = q.split(':'); VIEWS.inside[name] = v.split(',').map(Number) }
 await mkdir(out, { recursive: true })
@@ -187,7 +197,7 @@ try {
   const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q.slice(1)) } }).then((l) => (console.log(name, JSON.stringify(l)), l))
   const walk = async (to) => {
     await page.evaluate((to) => window.__t.travel(to), to)
-    await page.waitForFunction((to) => Math.hypot(window.__t.p.x - to.x, window.__t.p.z - to.z) < 6, to, { timeout: 60000 }).catch(async () => { bad++; console.log('NOT THERE', JSON.stringify(to), JSON.stringify(await state())) })
+    await page.waitForFunction((to) => Math.hypot(window.__t.p.x - to.x, window.__t.p.z - to.z) < 6, to, { timeout: 110000 }).catch(async () => { bad++; console.log('NOT THERE', JSON.stringify(to), JSON.stringify(await state())) })
   }
   const look = async (name, [u, v, yaw, pitch, zoom], light) => {
     await page.evaluate((q) => (window.__t.travel(null), Object.assign(window.__t.p, q)), at(u, v))
@@ -238,7 +248,7 @@ try {
   report.leaving = await long('walking off')
   report.after = await state()
   console.log('after', JSON.stringify(report.after))
-  const gone = report.after.buildings.find((b) => b.id === id), far = Math.max(...Object.values(o.draw)) + o.sooner + 60
+  const gone = report.after.buildings.find((b) => b.id === id), far = REACH
   assert.ok(gone.away > far, `the walk ends too near to tell: ${gone.away} m from the lens, let go beyond ${far}`)
   assert.ok(!gone.near.length, 'let go again when he is far away')
 } finally {

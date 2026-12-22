@@ -31,6 +31,7 @@ for (let k = 0; k < 4; k++) {
     m.decompose(at, turn, size)
     const who = life.pool.list.filter((w) => w.active).sort((a, b) => Math.hypot(a.px - at.x, a.pz - at.z) - Math.hypot(b.px - at.x, b.pz - at.z))[0]
     if (!who || Math.hypot(who.px - at.x, who.pz - at.z) > 1) continue
+    if (Math.hypot(who.px - p.x, who.pz - p.z) < 3.6) continue // (whoever passes him close by is drawn a step to one side: only some of his parts would be found)
     const [u, v] = within(o, who.px, who.pz)
     if (Math.abs(u) < 36 && v > -8 && v < 3) low.set(who, Math.min(low.get(who) ?? 9, box.min.y - o.base - floorAt(o, u, v)))
   }

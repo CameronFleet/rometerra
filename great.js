@@ -25,7 +25,7 @@ import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
-const WAITING = ['capitol', 'theatre', 'house-cicero', 'house-clodia', 'house-scaurus', 'house-catulus'] // (their pictures first; the houses also wait for the plan with their new lots)
+const WAITING = ['capitol', 'house-cicero', 'house-clodia', 'house-scaurus', 'house-catulus'] // (their pictures first)
 const define = {
   ...houses,
   pantheon: {
@@ -489,7 +489,7 @@ const define = {
     ceiling: () => 99,
     outer: 'outside',
     inner: ['panels'],
-    draw: { outside: 90, panels: 45 },
+    draw: { outside: 90, panels: 160 },
     sooner: 40,
     people: [],
   },
@@ -510,7 +510,7 @@ const define = {
     ceiling: () => 99,
     outer: 'outside',
     inner: ['panels'],
-    draw: { outside: 90, panels: 45 },
+    draw: { outside: 90, panels: 160 },
     sooner: 40,
     people: [],
   },
