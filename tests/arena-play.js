@@ -10,7 +10,6 @@ import { once } from 'node:events'
 import { fresh, saveKey } from '../game.js'
 import { xpFor } from '../xp.js'
 import { arenaPlay } from './arena-bot.js'
-import { cases } from './combat-sim.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
 let url = process.env.BASE,
@@ -31,15 +30,11 @@ const fights = {
   'vault-thief': { at: { x: -46, z: 1 }, lv: 20 },
   optio: { at: { x: -46, z: 1 }, lv: 9 },
 }
-// Dressed as a normal save is by then (combat-sim.js).
-function save(at, lv, id) {
+function save(at, lv) {
   const s = fresh()
   Object.assign(s, { x: at.x, z: at.z, tips: 31 })
   s.xp.Brawling = xpFor(lv)
   s.bag.bread = 4
-  const kit = Object.values(cases).find((r) => r[0] === id)[2]
-  s.kit.owned.push(...Object.values(kit).filter((k) => !s.kit.owned.includes(k)))
-  Object.assign(s.kit, kit)
   return s
 }
 const sample = (page, ms) =>
@@ -78,7 +73,7 @@ try {
   browser = await webkit.launch()
   for (const [id, f] of Object.entries(fights)) {
     if (only && !only.includes(id)) continue
-    const page = await open(save(f.at, f.lv, id), '?arena=' + id)
+    const page = await open(save(f.at, f.lv), '?arena=' + id)
     await page.waitForFunction(() => window.__arena?.state, null, { timeout: 30000 })
     let perf = null
     const r = await arenaPlay(page, {
@@ -97,7 +92,7 @@ try {
   }
   // Stepping out of a telegraph dodges it: wait for one filling under Lucius, walk out, see it land on nobody.
   if (!only || only.includes('dodge')) {
-    const page = await open(save(fights['red-crew'].at, 6, 'red-crew'), '?arena=red-crew&dev=1')
+    const page = await open(save(fights['red-crew'].at, 6), '?arena=red-crew&dev=1')
     await page.waitForFunction(() => window.__arena?.state?.foes.some((f) => f.tele?.inside), null, { timeout: 40000 })
     const st = await page.evaluate(() => window.__arena.state)
     const t = st.foes.find((f) => f.tele?.inside).tele
@@ -145,7 +140,7 @@ try {
   if (!only || only.includes('oldsave')) {
     const { quests: registry } = await import('../quests/index.js')
     const idx = registry.formiae.steps.findIndex((x) => x.id === 'ambush')
-    const page = await open(save(fights.ambush.at, 11, 'ambush'), '?dev=1')
+    const page = await open(save(fights.ambush.at, 11), '?dev=1')
     await page.waitForTimeout(1500)
     const act = (k) =>
       page.evaluate((k) => {

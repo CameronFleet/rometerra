@@ -20,17 +20,14 @@ const bread = [3, 4], // [how many, health each]
   stew = [3, 7]
 // name: [fight, Brawling, kit, food, [poor wins lo, hi, poor health lo, hi, good wins lo, hi, good health lo]] (the spec's targets)
 const street = (lv, kit, food) => [streetFight({ level: lv, role: 'Rival' }, lv), lv, kit, food, [60, 85, 0, 60, 97, 100, 60]]
-// The later quest fights (22 Dec): even the good player loses now and then; a still one should not win first time,
-// but has an even chance on the steadier try (tests/combat.test.js).
-const later = [0, 40, 0, 100, 85, 97, 0]
 export const cases = {
   'First Day': [streetFight({ level: 2, role: 'Cutpurse' }, 1, true), 1, {}, [0, 0], [98, 100, 40, 75, 100, 100, 80]],
   'Seven Copies': ['copies', 6, tier1, bread, [65, 85, 0, 50, 98, 100, 60]],
   'Ursus (The Open Door)': ['red-crew', 6, tier1b, bread, [30, 55, 0, 40, 95, 100, 50]],
-  'Appian ambush': ['ambush', 11, tier2, stew, later],
-  'Red crew': ['crew', 13, tier2, stew, later],
-  'Vault thief': ['vault-thief', 20, tier3, stew, later],
-  'Optio’s bout': ['optio', 10, tier2, stew, later],
+  'Appian ambush': ['ambush', 11, tier2, stew, [10, 40, 0, 100, 85, 97, 0]],
+  'Red crew': ['crew', 13, tier2, stew, [10, 40, 0, 100, 85, 97, 0]],
+  'Vault thief': ['vault-thief', 20, tier3, stew, [10, 40, 0, 100, 85, 97, 0]],
+  'Optio’s bout': ['optio', 10, tier2, stew, [10, 40, 0, 100, 85, 97, 0]],
   'Street rival, level 2': street(2, bare, bread),
   'Street rival, level 4': street(4, tier1, bread),
   'Street rival, level 6': street(6, tier1b, bread),
@@ -42,10 +39,6 @@ export const cases = {
 export const lean = {
   'Seven Copies, no side play': ['copies', 1, bare, bread],
   'Ursus, no side play': ['red-crew', 2, bare, bread],
-  'Appian ambush, cheap kit': ['ambush', 11, tier1b, stew],
-  'Red crew, cheap kit': ['crew', 13, tier1b, stew],
-  'Vault thief, cheap kit': ['vault-thief', 20, tier1b, stew],
-  'Optio’s bout, cheap kit': ['optio', 10, tier1b, stew],
 }
 export function hero(lv, kit) {
   const s = fresh()
@@ -125,6 +118,6 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     const t = row[4]
     const bad = t && [p.wins < t[0] || p.wins > t[1], p.health < t[2] || p.health > t[3], g.wins < t[4] || g.wins > t[5], g.health < t[6]]
     console.log(name.padEnd(28) + show(p) + ((bad?.[0] ? ' w!' : '') + (bad?.[1] ? ' h!' : '')).padEnd(5) + show(g) + ((bad?.[2] ? ' w!' : '') + (bad?.[3] ? ' h!' : '')).padEnd(5) + g.opens.toFixed(1))
-    if (!t || t[0] < 98) console.log('  steadier'.padEnd(28) + show(table(row, N, { steady: true })).padEnd(34) + show(table(row, N, { steady: true, good: true })))
+    if (!t || t[0] < 98) console.log('  steadier'.padEnd(28) + show(table(row, Math.ceil(N / 4), { steady: true })))
   }
 }

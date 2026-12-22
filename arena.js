@@ -49,21 +49,19 @@ export const MOVES = {
 // keep: a thrower hangs back this far while his friends stand; flank: circles behind Lucius; every: ms between moves.
 export const FOES = {
   ursus: { name: 'Ursus', level: 8, look: 'clodian', kit: { weapon: 'gloves' }, acc: 18, def: 13, hit: 4, speed: 4, reach: 1.7, max: 34, walk: 2.4, moves: ['haymaker'], every: [3000, 4000], first: 3000 },
-  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 35, def: 12, hit: 15, speed: 4, reach: 1.7, max: 32, walk: 2.6, moves: ['club', 'charge'], every: [3050, 4000], first: 2600 },
-  big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 30, def: 10, hit: 14, speed: 5, reach: 1.8, max: 35, walk: 2, moves: ['smash'], every: [3400, 4350], first: 2000 },
-  quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 33, def: 12, hit: 14, speed: 5, reach: 1.6, max: 20, walk: 2.6, keep: 6.5, moves: ['stone'], every: [2850, 3800], first: 2200 },
-  tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 32, def: 13, hit: 14, speed: 4, reach: 1.7, max: 31, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3400, 4400], first: 2800 },
-  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 31, def: 12, hit: 13, speed: 4, reach: 1.7, max: 26, walk: 2.8, flank: true, moves: ['grab'], every: [3600, 4600], first: 3800 },
-  thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 46, def: 22, hit: 17, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [2650, 3400], first: 2400 },
+  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [3200, 4200], first: 2600 },
+  big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2, moves: ['smash'], every: [3600, 4600], first: 2000 },
+  quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 15, def: 12, hit: 4, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [3000, 4000], first: 2200 },
+  tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 18, def: 13, hit: 6, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3400, 4400], first: 2800 },
+  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [3600, 4600], first: 3800 },
+  thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 28, def: 22, hit: 8, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [2800, 3600], first: 2400 },
   tearer: { name: 'The man with the scraper', level: 6, look: 'porter', kit: {}, acc: 16, def: 10, hit: 4, speed: 4, reach: 1.7, max: 30, walk: 2.4, moves: ['swing'], every: [2200, 3000], first: 1800 },
-  optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 38, def: 14, hit: 16, speed: 4, reach: 1.8, max: 67, walk: 2.4, moves: ['heavy', 'bash'], every: [3250, 4200], first: 2800 },
+  optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 20, def: 14, hit: 6, speed: 4, reach: 1.8, max: 56, walk: 2.4, moves: ['heavy', 'bash'], every: [3400, 4400], first: 2800 },
 }
 
 // The fights the quests name. phases: when foe 0 falls to `at` of his health: moves, pace (x every), adds, say.
 // slow: a multiplier on every wind-up (the first fight is the gentlest). bite: the share of Lucius's health a
-// telegraph takes when he stands in it (0.1 in the First Day, 0.2 by Seven Copies, 0.3 or so from The Open Door). at: the fight's own ground.
-// open: how long a man is off balance here, in ms (OPEN unless given): from the Appian Way on they recover sooner,
-// hit harder and take more putting down, so that even a careful player can lose (22 Dec).
+// telegraph takes when he stands in it (0.1 in the First Day, 0.2 by Seven Copies, 0.3 and up from The Open Door). at: the fight's own ground.
 export const FIGHTS = {
   copies: {
     title: 'The man tearing them down',
@@ -84,24 +82,21 @@ export const FIGHTS = {
     title: 'Among the tombs of the Appian Way',
     foes: ['bassus', 'quiet'],
     slow: 1.05,
-    bite: 0.27,
-    open: 1400,
+    bite: 0.24,
     phases: [{ at: 0.55, adds: ['big'], say: 'The big one stops watching and picks up a tomb-stone.' }],
   },
   crew: {
     title: 'The Red crew at the litters',
     foes: ['tough', 'brother'],
     slow: 1,
-    bite: 0.37,
-    open: 1500,
+    bite: 0.3,
     phases: [{ at: 0.5, pace: 0.85, say: 'The tough grabs a litter pole. Keep them both in front of you.' }],
   },
   'vault-thief': {
     title: 'The man with the sack',
     foes: ['thief'],
     slow: 1,
-    bite: 0.37,
-    open: 1500,
+    bite: 0.3,
     phases: [
       { at: 0.65, moves: ['slash', 'coins'], pace: 0.95, say: 'He tears the sack and flings coin. Close in: the ring is safe in the middle.' },
       { at: 0.3, moves: ['dart', 'sack', 'coins'], pace: 0.8, say: 'Cornered, he goes for you twice in a row.' },
@@ -111,8 +106,7 @@ export const FIGHTS = {
     title: 'Bout with the optio',
     foes: ['optio'],
     slow: 1.1,
-    bite: 0.36,
-    open: 1500,
+    bite: 0.33,
     phases: [{ at: 0.5, pace: 0.85, say: 'The optio stops smiling. Faster now.' }],
   },
 }
@@ -274,11 +268,10 @@ function boom(q, f, me) {
     f.next = q.t + (f.every[0] + q.random() * (f.every[1] - f.every[0])) * f.pace
     // He swung at a man who is no longer there: off balance, open to a sure, heavy blow.
     if (t.warned && !hit && q.status === 'play') {
-      const ms = q.def.open || OPEN
-      f.open = q.t + ms
+      f.open = q.t + OPEN
       f.next = Math.max(f.next, f.open + 600)
       q.stats.opens++
-      q.ev.push({ type: 'open', i: f.i, ms })
+      q.ev.push({ type: 'open', i: f.i, ms: OPEN })
     }
   }
 }
