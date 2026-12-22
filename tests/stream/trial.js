@@ -218,6 +218,18 @@ await again.waitForFunction(() => globalThis.romeTest?.view, null, { timeout: 60
 await wait(2500)
 check('?stream=0 turns loading by area off, and a page he left is not called a crash', await again.evaluate(() => !globalThis.__stream && romePanel.restarts.length === 1))
 check('no errors the second time', saidAgain.length === 0, saidAgain.slice(0, 4).join(' | '))
+if (process.env.AT) {
+  const third = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage(), n = saidAgain.length
+  watch(third, saidAgain)
+  await third.goto(site + BASE + '?at=pantheon')
+  await third.waitForFunction(() => globalThis.romeTest?.view, null, { timeout: 60000 })
+  await wait(1500)
+  await third.locator('#begin').tap()
+  await wait(4000)
+  const r = await third.evaluate(() => ({ at: [romeTest.p.x, romeTest.p.z], first: romeTest.s.intro ?? null, card: !!document.querySelector('#questCard:not([hidden])') }))
+  check('?at=pantheon starts there, past the First Day', Math.hypot(r.at[0] + 390, r.at[1] + 446) < 5 && r.first === null && saidAgain.length === n, JSON.stringify(r))
+  if (process.env.OUT) await third.screenshot({ path: process.env.OUT + '/at.png' })
+}
 await same('at the end')
 await wait(500)
 const asked = seen()

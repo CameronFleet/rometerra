@@ -1,6 +1,7 @@
 // Only in the test build (build-test.js): a small panel for a phone, and a mark that tells us after a crash where it was.
 // Tap ▾ to put it away. It reads the game and changes nothing in it.
 import * as world from './world.js'
+import { stairs } from './stairs.js'
 const KEY = 'panel', HOURS = (t) => new Date(t).toTimeString().slice(0, 8)
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(KEY + ':' + k)) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(KEY + ':' + k, JSON.stringify(v)) } catch {} } }
 const game = () => globalThis.romeTest
@@ -143,4 +144,33 @@ $('.copy').onclick = () => {
 }
 document.body.append(box)
 document.querySelector('#world')?.addEventListener('webglcontextlost', () => (lost++, mark()))
+// ---- ?at=colosseum: start there (a place's id, the foot of a stair, or x,z), past the First Day as Skip tutorial does.
+export function spotOf(name) {
+  if (!name) return null
+  const pair = name.match(/^(-?\d+),(-?\d+)$/), step = ['steps-' + name, 'steps-' + name + '-1', name].map((k) => stairs.find((o) => o.key === k)).find(Boolean)
+  const site = Object.hasOwn(world.sites, name) && world.sites[name]
+  if (pair || step) return world.nearest(pair ? { x: +pair[1], z: +pair[2] } : { x: step.segs[0].x, z: step.segs[0].z })
+  if (!site) return null
+  // Before it, on the way there from the Forum, not in its middle.
+  const far = Math.hypot(site.x, site.z - 12) > (site.radius || 0) + 12, way = far ? world.route({ x: 0, z: 12 }, world.nearest(site)) : []
+  return way.filter((q) => Math.hypot(q.x - site.x, q.z - site.z) > (site.radius || 3) + 5).at(-1) || world.nearest(site)
+}
+const asked = new URLSearchParams(location.search).get('at'), spot = spotOf(asked)
+if (asked && !spot) errors.push('no place called ' + asked)
+if (spot) {
+  const wait = setInterval(() => {
+    if (!game()?.view) return
+    clearInterval(wait)
+    Object.assign(game().p, { x: spot.x, z: spot.z })
+  }, 50)
+  let passed = false
+  addEventListener('click', (e) => {
+    const skip = document.querySelector('#seasoned')
+    if (passed || !skip || !e.target.closest?.('#begin')) return
+    passed = true
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    skip.click() // (it presses Begin itself)
+  }, true)
+}
 globalThis.romePanel = { slow, text, report, restarts, errors, mark }
