@@ -22,6 +22,7 @@ import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.j
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
+import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -509,6 +510,28 @@ const define = {
     draw: { arch: 80, statues: 80, beside: 80 },
     sooner: 40,
     people: [[0.8, 5.2, 2.9, 'citizen'], [-6.6, 2.7, 3, 'eques'], [1.1, -4.8, 0.2, 'vendor']],
+  },
+  // The Arch of Augustus between Castor and the round shrine: one goes through the middle way.
+  mark3: {
+    name: 'Arch of Augustus',
+    arch: true,
+    plan: augustusArch,
+    plot: [6.55, 2.55],
+    height: augustusArchFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 5],
+    arrive: [0, 8],
+    front: [3, 11],
+    ceiling: () => 99,
+    outer: 'arch',
+    inner: ['bronzes'],
+    draw: { arch: 80, bronzes: 80 },
+    sooner: 40,
+    people: [[0.8, -4.8, 0.3, 'eques'], [2.6, 4.9, -2.6, 'vestal'], [-4.6, -3.7, 0.2, 'citizen']],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
