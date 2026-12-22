@@ -178,6 +178,19 @@ for (const [sort, rows] of [['house', plots], ['landmark', all.filter((o) => !o.
   for (const [id, o] of on) if (o.m > 1) problem('stands on a street', name, id, o.m, o.at)
 }
 
+// ---- no named street ends in nothing ----
+// Lanes are left out. An end is good at another street, on paving, at a landmark, a city gate, a bridge, a flight of steps, the edge of the map, or where the plan says openEnd.
+const approaches = J('approaches'), edge = J('meta').bounds
+const inside = (p, x, z) => { let c = false; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) c = !c }); return c }
+for (const r of roads) if (r.cls !== 'lane' && !r.steps?.length) for (const [which, e] of [['first', r.pts[0]], ['last', r.pts.at(-1)]]) {
+  const [x, z] = e
+  if (r.openEnd?.includes(which) || lanes.some((l) => l.id !== r.id && toLine(x, z, l.a, l.b) < l.half + r.half + 0.3)) continue
+  if (approaches.some((a) => a.paved && inside(a.poly, x, z)) || all.some((o) => o.w && outside(o, x, z) < r.half + 1.5)) continue
+  if (W.gates.some((g) => Math.hypot(x - g[0], z - g[1]) < 8) || W.decks.some((b) => Math.abs(Math.hypot(x - b.x, z - b.z) - b.length / 2) < 8)) continue
+  if (Math.min(x - edge.x[0], edge.x[1] - x, z - edge.z[0], edge.z[1] - z) < 40) continue
+  problem('named street ends in nothing', r.id, which, 1, e)
+}
+
 // ---- street types: named, baked, and no bigger than their lots ----
 const types = new Map(), use = (model, q) => { const t = types.get(model) ?? { n: 0, w: 1e9, d: 1e9 }; t.n++; t.w = Math.min(t.w, q.w); t.d = Math.min(t.d, q.d); types.set(model, t) }
 const waiting = new Map()
