@@ -132,6 +132,11 @@ export function wallThings() {
           const own = what && ['vine', 'niche', 'drain', 'rough'].includes(what) && (high > 1 || what === 'drain' || what === 'rough') ? (what === 'rough' ? 'rough5_' : what + '_') + high : null
           const kind = own || (planned ? `wall${k}_${high}` : k === 5 && high > 1 && fits && v < 0.75 ? (v < 0.3 ? 'vine_' : v < 0.55 ? 'drain_' : 'niche_') + high : `${roll(w.segs[0].x, w.segs[0].z, 3) < 0.35 ? 'rough' : 'wall'}${k}_${high}`)
           put(kind, x, base, z, s, h / (high * COURSE), Math.max(0.1, Math.min(1, room / CAP)))
+          // Where the ground behind lies lower than its top the wall is seen from there too: it gets a second face, turned about.
+          if (room <= 1.7 && [0.2, 0.5, 0.8].some((u) => { const [e, f] = P(t + l * u, Math.min(room, CAP) + 0.6); return top(t + l * u) - elevation(e, f) > 0.5 })) {
+            const [e, f] = P(m, Math.max(0.1, Math.min(1, room / CAP)) * CAP * 0.9)
+            parts.push({ k: `wall${k}_${high}`, x: e, y: base, z: f, yaw: yaw + Math.PI, sx: s, sy: h / (high * COURSE), sz: 0.1, lean: -lean })
+          }
           for (const [on, at] of [[a0 && n === 0, t + 0.45], [a1 && n === pieces.length - 1, t + l - 0.45]]) if (on && room > CAP * 0.8) { const [a, b] = P(at, 0); put('pier_' + high, a, base + lean * (at - m), b, 1, h / (high * COURSE), 1, { lean: 0 }) }
         }
         const low = Math.min(foot(t), foot(t + l)), [bx, bz] = P(m, 0.9)

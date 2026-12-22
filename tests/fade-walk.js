@@ -1,6 +1,5 @@
-// Three walks on the new city, as frames, with what stands before him faded three ways:
-// as it is (30%), at 18%, and at 30% with the lens higher and closer.
-//   ROME_MAP=2 node tests/fade-walk.js <outdir> [theatre | circus | viminal]
+// Four walks on the new city, as frames, with the usual camera and with the one behind great buildings (view.js GREAT_LENS).
+//   ROME_MAP=2 node tests/fade-walk.js <outdir> [theatre | circus | viminal | street]
 import { mkdir, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { once } from 'node:events'
@@ -16,7 +15,8 @@ await mkdir(out, { recursive: true })
 const browser = await webkit.launch()
 let bad = 0
 try {
-  for (const [way, least, pitch, zoom] of [['a-30-as-now', 0.3, 0.3, 40], ['b-18', 0.18, 0.3, 40], ['c-30-higher-closer', 0.3, 0.52, 27]]) {
+  for (const [way, lens] of [['a-as-before', 'null'], ['b-behind-great', '{ pitch: 0.52, zoom: 27 }']]) {
+  const [pitch, zoom] = [0.275, 25]
   const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/WebSocket/.test(m.text()) && (bad++, console.log('console', m.text().slice(0, 500))))
@@ -27,10 +27,10 @@ try {
     const res = await r.fetch()
     await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,get view(){return view}}' })
   })
-  if (least !== 0.3) await page.route('**/boom.js*', async (r) => {
-    const res = await r.fetch(), text = await res.text(), line = 'export const GHOST_MIN = 0.3'
+  if (lens === 'null') await page.route('**/view.js*', async (r) => {
+    const res = await r.fetch(), text = await res.text(), line = 'const GREAT_LENS = { pitch: 0.52, zoom: 27 }'
     if (!text.includes(line)) throw Error('no ' + line)
-    await r.fulfill({ response: res, body: text.replace(line, 'export const GHOST_MIN = ' + least) })
+    await r.fulfill({ response: res, body: text.replace(line, 'const GREAT_LENS = { pitch: 0, zoom: 999 }') })
   })
   await page.addInitScript(([k, s]) => {
     localStorage.setItem(k, JSON.stringify(s))
@@ -42,16 +42,16 @@ try {
   await page.waitForTimeout(5000)
   await page.addStyleTag({ content: '#viaCard,#questCard,#callout,#labels,#film,body>*:not(canvas):not(main):not(script){display:none!important}' })
   // Behind the theatre; at the foot of the Palatine's stair from the Circus; at the head of the Viminal's.
-  for (const [walk, from, to, yaw] of [['theatre', [-262, 52], [-232, 8], -1], ['circus', [-37, 211], [-20, 229], -2.35], ['viminal', [364, -480], [350, -486], 1.16]]) {
+  for (const [walk, from, to, yaw] of [['theatre', [-262, 52], [-232, 8], -1], ['circus', [-37, 211], [-20, 229], -2.35], ['viminal', [364, -480], [350, -486], 1.16], ['street', [300, -162], [270, -150], -1.1]]) {
     if (process.argv[3] && process.argv[3] !== walk) continue
     await page.evaluate(([x, z]) => { const { p, travel, view } = window.__t; travel(null); Object.assign(p, { x, z }); view.light('day') }, from)
     await page.waitForTimeout(800)
-    await page.evaluate(([y, a, b]) => globalThis.__cam(y, a, b), [yaw, pitch, walk === 'theatre' || zoom < 30 ? zoom : 24])
+    await page.evaluate(([y, a, b]) => globalThis.__cam(y, a, b), [yaw, pitch, walk === 'theatre' ? 40 : zoom])
     await page.waitForTimeout(2000)
     await page.evaluate(([x, z]) => window.__t.travel({ x, z }), to)
     for (let i = 0; i < 5; i++) {
       await page.screenshot({ path: `${out}/${walk}-${way}-${i}.jpg`, type: 'jpeg', quality: 82 })
-      console.log(walk, way, i, await page.evaluate(() => [window.__t.p.x, window.__t.p.z].map((v) => +v.toFixed(1)).join()))
+      console.log(walk, way, i, await page.evaluate(() => [window.__t.p.x, window.__t.p.z, window.__t.view.lens.y - window.__t.p.z * 0].map((v) => +v.toFixed(2)).join()))
       await page.waitForTimeout(1300)
     }
   }
