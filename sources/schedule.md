@@ -301,7 +301,7 @@ Places of our own, with no known real building (32): Balneum, Viminal Fullery, N
 - **Ground:** Domitian's palace needs its sunken court cut to about 19.8; six of the seven gardens slope, as parks should.
 - **Awaiting Cameron's answer:** Tiro's study as a room kept ready while he is ill in Greece.
 - **Worked out, not measured:** the height of Jupiter's temple, the libraries beside Trajan's Column, the lanes on the Palatine.
-- **Not found:** column spacing in the Forum of Augustus (4.0 to 4.4 worked out), the Pantheon's forecourt, the Tabularium's depth, the temples in the Forums of Caesar and Nerva, the senate's hall behind Pompey's garden, and every "not found" above.
+- **Not found:** how long the Pantheon's forecourt was, the Tabularium's depth, a sure width for the temple in Nerva's forum, the senate's hall behind Pompey's garden, and every "not found" above.
 - **Turned away:** the German Archaeological Institute (a 2021 article on Jupiter's temple), Heidelberg, Rome's Sapienza and HAL refuse automatic reading, so those studies were not read.
 - **Only seen in search extracts:** the Tabularium's arches, the 4.8 m spacing at the Temple of Peace, the length of the Circus track, the size of the Temple of Janus.
 - **Not tested:** triangle budgets.
