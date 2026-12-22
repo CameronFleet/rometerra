@@ -287,6 +287,10 @@ export function createView(canvas, state) {
   )
   const twinOf = (m) => {
     const mat = depthOnly[m.material.side] || depthOnly[0]
+    if (m.material.defines?.LEVEL_BODY) { // set on the ground at its middle (art.js levelled)
+      if (!mat.userData.middle) (mat.userData.middle = mat.clone()).defines = { LEVEL_BODY: 1 }
+      return mat.userData.middle
+    }
     if (!m.material.defines?.RIGID_BODY) return mat
     if (!mat.userData.level) ((mat.userData.level = mat.clone()).defines = { RIGID_BODY: 1 }) // stands level (landmarks.js)
     return mat.userData.level
