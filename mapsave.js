@@ -227,7 +227,10 @@ function carry(p, from, to) {
   // An old position that is now right on the line of a wall or the bank may find no ground on "its" side.
   return settle(at, side, to) || settle(at, null, to) || (to === charts.now ? nearest(at) : { x: Math.round(at.x), z: Math.round(at.z) })
 }
-export const forward = (p) => (regionOf(p) ? { x: p.x, z: p.z } : carry(p, both().old, both().now))
+export const forward = (p) => {
+  const { x, z } = regionOf(p) ? p : carry(p, both().old, both().now)
+  return { x: x || 0, z: z || 0 } // (never -0)
+}
 let last = null
 export function back(p) {
   if (last && last[0] === p.x && last[1] === p.z) return { ...last[2] }

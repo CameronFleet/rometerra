@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { LOTS } = await import('../map-1.js')
 const { toLocal } = await import('../streetplan.js')
-const { fresh, restore } = await import('../game.js')
+const { fresh, restore, replaceSave } = await import('../game.js')
 const { saveFile, forward, back } = await import('../mapsave.js')
 const { PLAN } = await import('../city-plan.js')
 const { turned, turns, unturned, round, YAW } = await import('../city-turn.js')
@@ -65,6 +65,33 @@ test('a trial save of this map from before the turn turns once, and only once', 
   assert.ok(far(now, { x: turned(14, -10)[0], z: turned(14, -10)[1] }) < 3, [now.x, now.z].join())
   const kept = open(JSON.parse(JSON.stringify(saveFile(now))))
   assert.deepEqual([kept.x, kept.z], [now.x, now.z])
+})
+test('turned exactly once, through reloads, newer builds, an export and an import, and a live save brought across', () => {
+  const steps = (s) => { // ways a save is written and read again
+    const list = [[s.x, s.z]]
+    for (let i = 0; i < 4; i++) {
+      const text = JSON.stringify(saveFile(s))
+      assert.equal(JSON.parse(text).maps.rome2.lie, 1)
+      if (i % 2) s = open(JSON.parse(text))
+      else { const live = fresh(); replaceSave(live, open(JSON.parse(text))); s = live } // (what an import does)
+      list.push([s.x, s.z])
+    }
+    return list
+  }
+  let tried = 0
+  for (const [x, z] of [[14, -10], [-20, -6], [22, 20], [-40, 5], [60, 10], [6, 30]]) {
+    // A trial save from before the turn, just as that build wrote it: no `lie`.
+    const was = { x: Math.round(x / 1.25), z: Math.round(z / 1.25) }
+    const s = open({ ...fresh(), ...was, maps: { rome2: { at: [x, z, was.x, was.z] } } })
+    const [a, b] = turned(x, z)
+    if (walkable(Math.round(a), Math.round(b))) assert.ok(far(s, { x: a, z: b }) < 1.5, [x, z].join()), tried++
+    for (const p of steps(s)) assert.deepEqual(p, [s.x, s.z])
+    // The same for a live save, which has no `maps` at all.
+    const t = open({ ...fresh(), ...was })
+    assert.deepEqual([t.x, t.z], Object.values(forward(was)))
+    for (const p of steps(t)) assert.deepEqual(p, [t.x, t.z])
+  }
+  assert.ok(tried > 3, tried + ' tried')
 })
 test('what is out of the bigger city costs no save anything', () => {
   // The Golden House's visit is put aside and handed back; places seen never count more than there are.

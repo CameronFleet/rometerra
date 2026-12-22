@@ -19,7 +19,7 @@ const root = new URL('..', import.meta.url).pathname
 const dirs = []
 const builds = {}
 // The live builds before this one, and m3 with the barge. Add a build here when it goes live.
-for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72', '9844671']) {
+for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72', '9844671', '849594b']) {
   const dir = mkdtempSync(join(tmpdir(), 'rome-map-' + id + '-'))
   dirs.push(dir)
   execFileSync('sh', ['-c', 'git archive ' + id + ' -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: root })
@@ -155,6 +155,33 @@ for (const [id, old] of Object.entries(builds)) {
     assert.ok(apart(back, s) < 12, 'about where he was')
   })
 }
+test('whatever a live save names still opens whole: every id the live build lets a save hold', () => {
+  for (const [id, was] of Object.entries(builds)) {
+    const w = was.world, all = {
+      survey: Object.values(w.sites).filter((q) => q.ward).map((q) => q.id), // places seen
+      heard: Object.keys(w.residents), // people heard
+    }
+    assert.ok(all.survey.length > 90 && all.heard.length > 9, id)
+    const s = { ...full(w.nearest({ x: 6, z: -8 }), w), survey: all.survey, heard: all.heard }
+    const text = was.write(s), there = was.open(text)
+    assert.ok(there && there.survey.length === all.survey.length, id + ' opens its own')
+    // Whole, not a new game; what the bigger city has not got is put aside, none of it lost, and no more is counted than there is.
+    const got = open(text)
+    assert.equal(got?.gold, 321, id)
+    const aside = got.later?.survey || [], wards = world.districts.map((q) => q.id)
+    assert.deepEqual([...got.survey, ...aside].sort(), [...all.survey].sort(), id)
+    assert.ok(got.survey.every((k) => wards.includes(k)) && got.survey.length <= wards.length && aside.every((k) => !world.sites[k]), id)
+    assert.deepEqual(got.heard, all.heard)
+    // Each id by itself too, so that one bad one is named.
+    for (const k of all.survey) assert.equal(open(was.write({ ...s, survey: [k] }))?.gold, 321, id + ': a save that has seen ' + k)
+    // Saved here, opened here again and in the build he came from: all of it is there.
+    const again = open(write(got))
+    assert.deepEqual([again.survey, again.later?.survey || []], [got.survey, aside])
+    const home = was.open(write(got))
+    assert.equal(home?.gold, 321, id)
+    assert.deepEqual([...home.survey, ...(home.later?.survey || [])].filter((k) => all.survey.includes(k)).sort(), [...all.survey].sort(), id)
+  }
+})
 test('the Salt Quay moves with the city, and Ostia does not', () => {
   const quay = regions.ostia.city
   const s = { ...full(quay), watch: fresh().watch }
