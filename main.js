@@ -208,6 +208,9 @@ let path = [],
   page = '',
   person = null,
   noticeTimer
+// A readout for a test on a real phone (stats-panel.js). Without ?stats=1 nothing of it is even fetched.
+const stats = /[?&]stats=1(&|$)/.test(location.search) && (await import('./stats-panel.js').catch(() => null))
+if (stats) stats.meter()
 if (streaming) await loadBaked()
 let wakeIn = null
 let view
@@ -3638,5 +3641,6 @@ log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')
 log('Click to move or interact. Drag to orbit.')
 // M3: a save made in Ostia opens in Ostia (or at the city quay if its art cannot be fetched).
 if (regionOf(p)) cross(regionOf(p).id, { x: p.x, z: p.z })
+if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())

@@ -145,7 +145,7 @@ const ledger = [
   [
     'There. Same nick in the tail.',
     'Do all your customers leave evidence?',
-    'Only the ones who pay late. Take a lamp to Nysa at the crossing.',
+    'Only the ones who pay late. Take a lamp to Nysa at the Salt Quay.',
   ],
   [
     'Hold the lamp steady. Six barges paid for out of public money.',

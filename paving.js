@@ -6,6 +6,7 @@
 // the stone detail is in mipmapped textures, so it fades out cleanly with
 // distance instead of costing triangles.
 import * as T from 'three'
+import { Corners } from './corners.js'
 import { junctions, padAt } from './junctions.js'
 import { stairs, pointOn, onStair, WALL } from './stairs.js'
 import { viae, byKey, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank, hidden, laidRoadwayAt } from './viae.js'
@@ -778,37 +779,43 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   const show = (m) => {
     group.add(m)
     meshes.push(m)
-    triangles += m.geometry.attributes.position.count / 3
+    triangles += (m.geometry.index || m.geometry.attributes.position).count / 3
   }
-  // A square's meshes on the bigger map, SLICE triangles at a time, none over MOST bytes (a phone is handed each whole).
+  // A square's meshes on the bigger map, SLICE triangles at a time, with shared corners (corners.js). None is made from more
+  // than MOST bytes of loose triangles (a phone is handed each whole).
   // On its slopes every piece is split until it lies along the ground (stairs keep their level treads).
   const SLICE = 240, MOST = 480 * 1024
+  const ROOM = 20480 // corners as they come, before sharing: what MOST bytes of the plainest hold
+  const spare = [] // (a square may be laid at once while another is half done: each has its own, and one is kept)
   function* finish(t) {
+    const corners = spare.pop() || new Corners(ROOM)
     for (const key in LOOKS) {
       const raw = t[key], n = raw[0].length / 9
       t[key] = null
-      let held = [], bytes = 0
+      let bytes = 0
       const close = () => {
-        const parts = [0, 1, 2, 3].map((k) => { const l = held.reduce((a, h) => a + h[k].length, 0), out = new Float32Array(l); let o = 0; for (const h of held) out.set(h[k], o), (o += h[k].length); return out })
-        const g = new T.BufferGeometry()
-        ;[['position', 3], ['uv', 2], ['color', 3], ['normal', 3]].forEach(([name, size], k) => parts[k].length && g.setAttribute(name, new T.BufferAttribute(parts[k], size)))
+        const g = corners.take()
         g.computeBoundingSphere()
         mesh(t, key, g)
-        t.bytes += bytes
-        held = []
+        for (const a of [...Object.values(g.attributes), g.index]) t.bytes += (a.data || a).array.byteLength
         bytes = 0
       }
       for (let a = 0; a < n; a += SLICE) {
         const g = shape([9, 6, 9].map((w, k) => Float32Array.from(raw[k].slice(a * w, (a + SLICE) * w))))
         if (key !== 'step') drape(new T.Mesh(g, LOOKS[key]), elevation, { tol: 0.03 })
-        const part = ['position', 'uv', 'color', 'normal'].map((name) => g.attributes[name]?.array || new Float32Array(0)), size = part.reduce((s, q) => s + q.byteLength, 0)
-        if (bytes + size > MOST) close(), yield
-        held.push(part)
+        const [position, uv, color, normal] = ['position', 'uv', 'color', 'normal'].map((name) => g.attributes[name]?.array || new Float32Array(0)), size = [position, uv, color, normal].reduce((s, q) => s + q.byteLength, 0)
+        if (bytes && bytes + size > MOST) close(), yield
+        // (A slice too big for one shape, on a very steep place, makes several.)
+        for (let at = 0, whole = position.length / 3; at < whole; at += ROOM) {
+          if (at) close(), yield
+          corners.add({ position: position.subarray(at * 3, (at + ROOM) * 3), uv: uv.subarray(at * 2, (at + ROOM) * 2), color: color.subarray(at * 3, (at + ROOM) * 3), normal: normal.subarray(at * 3, (at + ROOM) * 3) })
+        }
         bytes += size
         yield
       }
-      if (held.length) close(), yield
+      if (bytes) close(), yield
     }
+    if (!spare.length) spare.push(corners)
   }
   let laying = null
   if (!PLAN) {
@@ -838,7 +845,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         for (const m of t?.meshes || []) {
           m.geometry.dispose()
           if (!m.parent) continue
-          triangles -= m.geometry.attributes.position.count / 3
+          triangles -= m.geometry.index.count / 3
           meshes.splice(meshes.indexOf(m), 1)
           group.remove(m)
         }
