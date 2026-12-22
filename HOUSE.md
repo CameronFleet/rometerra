@@ -77,6 +77,12 @@ Shown as they really were when built (or at the best-attested phase: say which a
 - Inside: 3+ entrances if the real one had them, 4-6 named viewpoints (at least two that make you say wow), 3-6 quest spots with a reason, no dead ends, lamps by dusk.
 - The exterior keeps the centre, facing and footprint of the plan (`~/rome-game/FIDELITY.md`: 1 plan pixel = 1.5 m), but may be more truthful in height and shape.
 
+### Light inside walk-in landmarks (agreed with the game's builder, 22 Dec)
+- **The sun never moves.** The game draws its shadows once and keeps them. A room may have its own light colours and strengths, blended in as the player passes the doors: give `inside.light` for day, dusk and night, in the same shape as the looks in `gallery/look.js`.
+- **No real shadows to rely on inside:** shade coffers, niches and corners in the vertex colours. The player keeps his own soft spot of shadow.
+- A patch or shaft of sunlight is painted: its own piece, bright rather than lit, so that it can fade at dusk and be gone at night. Give its centre and radius in the plan. If the sun could not fall there in January to April, say so in the notes.
+- A light `shut` piece (doors closed) stands in until the room is loaded; the threshold is solid until then. All grand buildings share 40 MB, at most two near at once.
+
 ## Steps
 1. **Source sheet first** (`sources/<id>.md`, about a page): dimensions, plan, materials, colours; each marked known / likely / guessed, each with a real reference and link that you opened. Look things up (WebSearch, WebFetch): site reports, Platner & Ashby (LacusCurtius), Digital Augustan Rome, ancient texts. Never invent a citation or a number; if you can't find it, write "not found" and mark your choice as guessed. State the period shown.
 2. Build. `node tools/bake.mjs <id> [piece ...]` then `node tools/refresh-list.mjs`.
