@@ -36,7 +36,8 @@ const FORUMS = {
   'high over the forums': [20, -110, 0.3, 0.5, 90],
   'Clivus Publicius, half-way': [-206, 378, 0.87, 0.17, 25],
 }
-const SPOTS = process.env.PLACES === 'forums' ? FORUMS : HALLS
+// ONLY=Capitol,Clivus: only the places whose names begin so
+const only = process.env.ONLY?.split(','), SPOTS = Object.fromEntries(Object.entries(process.env.PLACES === 'forums' ? FORUMS : HALLS).filter(([k]) => !only || only.some((q) => k.startsWith(q))))
 const browser = await webkit.launch()
 let bad = 0
 try {
@@ -58,15 +59,15 @@ try {
       await page.waitForTimeout(process.env.PLACES ? 7000 : 4000)
       await page.evaluate((c) => globalThis.__cam(...c), lens)
       await page.waitForTimeout(2500)
-      console.log(pool.padEnd(12), name.padEnd(32), JSON.stringify(await page.evaluate(async () => {
+      console.log(pool.padEnd(12), name.padEnd(32), JSON.stringify(await page.evaluate(async (rounds) => {
         const { view, p } = window.__t, { renderer, scene, camera } = view, gl = renderer.getContext(), px = new Uint8Array(4)
         await new Promise(requestAnimationFrame)
         const { triangles, calls } = renderer.info.render, drawn = view.crowdDrawn
-        const each = (n, f) => { let best = Infinity; for (let k = 0; k < 5; k++) { const t = performance.now(); for (let i = 0; i < n; i++) f(); best = Math.min(best, (performance.now() - t) / n) } return +best.toFixed(2) } // (the quietest of five: other work on this machine only adds)
+        const each = (n, f) => { let best = Infinity; for (let k = 0; k < rounds; k++) { const t = performance.now(); for (let i = 0; i < n; i++) f(); best = Math.min(best, (performance.now() - t) / n) } return +best.toFixed(2) } // (the quietest of five: other work on this machine only adds)
         const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
         const near = view.pool?.list.filter((q) => q.active && Math.hypot(q.px - p.x, q.pz - p.z) < 50).length ?? 0
         return { triangles, draws: calls, picture: each(20, () => (renderer.render(scene, camera), wait())), walkers: each(100, () => view.crowdAgain(false)), out: view.pool?.active ?? 0, near, drawn, held: +(view.greats().held / 1048576).toFixed(1), full: view.greats().buildings.filter((b) => Object.values(b.mix).some((m) => m > 0.5)).map((b) => b.id).join(' '), at: [p.x, p.z].map(Math.round) }
-      })))
+      }, only ? 15 : 5)))
       await page.screenshot({ path: `${out}/${name.replace(/[^a-z]+/gi, '-').toLowerCase()}-${light}-${pool.replace('=', '-')}.jpg`, type: 'jpeg', quality: 80 })
     }
     await page.close()
