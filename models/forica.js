@@ -34,13 +34,13 @@ function flat(b, p, n, c, ...k) {
 const UP = [0, 1, 0]
 const floorAt = (b, x0, x1, z0, z1, y, c) => b.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c)
 const plate = (b, map, a, c, v0, v1, color, h = 0, lo = 1) => b.quad(map(a, v0, h), map(c, v0, h), map(c, v1, h), map(a, v1, h), color, lo, lo, 1, 1)
-// A flat painted shape on a wall map, its corners anticlockwise.
-const paint = (b, map, u, v, pts, c, h = 0.02) => { for (let i = 1; i < pts.length - 1; i++) b.tri(...[pts[0], pts[i], pts[i + 1]].map((p) => map(u + p[0], v + p[1], h)), c) }
+// A flat painted shape on a wall map, turned to face out whatever the order of its corners.
+const paint = (b, map, u, v, list, c, h = 0.02) => { const area = list.reduce((t, p, i) => { const q = list[(i + 1) % list.length]; return t + p[0] * q[1] - q[0] * p[1] }, 0), pts = area < 0 ? [...list].reverse() : list; for (let i = 1; i < pts.length - 1; i++) b.tri(...[pts[0], pts[i], pts[i + 1]].map((p) => map(u + p[0], v + p[1], h)), c) }
 const ring = (n, r, s = 1, a = 0) => range(n).map((i) => [Math.cos(a + (i * tau) / n) * r, Math.sin(a + (i * tau) / n) * r * s])
 // A piece of wall [x0, x1, z0, z1] up to H: plaster in the house's tint on the sides named, a painted foot, a coping of tiles on top.
 function wall(b, [x0, x1, z0, z1], H, sides, holes = {}, { cope = 'x', foot = LIME, from = 0, line = MARBLE, over = 0.07 } = {}) {
   const F = faces((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0)
-  for (const k of sides) { oldFace(b, F[k], from, H, P.plaster, holes[k] || [], { foot: from ? 1 : 0.8, step: 3 }); if (b.level && !from && foot && F[k][1] > 0.5) dado(b, F[k], 0, 0.8, foot, holes[k] || [], line) }
+  for (const k of sides) { oldFace(b, F[k], from, H, P.plaster, holes[k] || [], { foot: from ? 1 : 0.8, step: 3 }); if (b.level && !from && foot && F[k][1] > 0.5) dado(b, F[k], 0, 0.8, foot, holes[k] || [], line); else if (!from && foot && k === 'f' && F[k][1] > 0.5) plate(b, F[k][0], -F[k][1] / 2, F[k][1] / 2, 0, 0.8, foot, 0.04, 0.85) }
   if (!cope) return F
   const l = cope === 'x' ? x1 - x0 : z1 - z0, n = b.fine ? Math.max(1, Math.round(l / 1.05)) : 1, d = (cope === 'x' ? z1 - z0 : x1 - x0) + 2 * over
   for (const i of range(n)) { const u = -l / 2 + (l * (i + 0.5)) / n, c = b.fine ? b.jit(TILE, 0.09) : TILE, L = l / n - (b.fine ? 0.025 : 0), s = b.fine ? 'fblrtd' : b.level ? 'fblrt' : 't'
@@ -211,7 +211,7 @@ function gate(b, x, F, t, w, y0, color = MARBLE) {
 function mosaic(b, x0, x1, z0, z1, y) {
   floorAt(b, x0, x1, z0, z1, y, TESSERA)
   const frame = (i, t, c, h) => { const a = x0 + i, e = x1 - i, d = z0 + i, f = z1 - i; floorAt(b, a, e, d, d + t, h, c); floorAt(b, a, e, f - t, f, h, c); floorAt(b, a, a + t, d + t, f - t, h, c); floorAt(b, e - t, e, d + t, f - t, h, c) }
-  if (!b.level) return
+  if (!b.level) return frame(0.3, 0.3, BLACK, y + 0.03)
   frame(0.3, 0.2, BLACK, y + 0.012); if (!b.fine) return
   frame(0.62, 0.06, BLACK, y + 0.012)
   // black and white: a net of eight-pointed flowers, small squares between
@@ -254,7 +254,7 @@ function grand(b) {
     for (const k of both) b.box(k * 0.64, q + 0.11, ib + 0.12, 0.12, 1.14, 0.16, MARBLE, b.fine ? 'flr' : 'f')
     b.box(0, q + 1.25, ib + 0.14, 1.6, 0.1, 0.28, MARBLE, 'flrtd'); if (b.fine) {  b.at(0.42, q + 0.11, ib + 0.2, () => { b.lathe([[0.05, 0], [0.07, 0.05], [0, 0.07]], 6, P.clay); b.lit(1.6, () => b.at(0, 0.05, 0.05, () => b.lathe([[0.02, 0], [0.03, 0.05], [0, 0.13]], 4, C.flame))) }) }
     // the two sages, with their advice on a pale strip below (words in the plan)
-    for (const [k, col, fin] of [[-1, 0x8a5a3a, false], [1, 0x4f7a5a, true]]) { const u = k * 3.15; if (b.fine) plate(b, m, u - 0.62, u + 0.62, 2.72, 3.5, 0xe9c98a, 0.013); sage(b, m, u, 2.68, -k, col, fin); plate(b, m, u - 1.45, u + 1.45, 2.1, 2.62, 0xf8eccd, 0.03) }
+    for (const [k, col, fin] of [[-1, 0x8a5a3a, false], [1, 0x4f7a5a, true]]) { const u = k * 3.15; if (b.fine) plate(b, m, u - 0.62, u + 0.62, 2.72, 3.5, 0xe9c98a, 0.013); sage(b, (p, v, h) => m(u + (p - u) * 0.8, 2.69 + v * 0.8, h), u, 0, -k, col, fin); plate(b, m, u - 1.45, u + 1.45, 2.1, 2.62, 0xf8eccd, 0.03) }
     for (const k of both) { b.lit(0.25, () => plate(b, m, k * 5.2 - 0.25, k * 5.2 + 0.25, 2.75, 3.45, 0xa8dcea, 0.02)); if (b.fine) { bar(b, m, k * 5.2 - 0.32, 2.71, k * 5.2 + 0.32, 2.71, 0.08, 0.1, MARBLE); bar(b, m, k * 5.2, 2.75, k * 5.2, 3.45, 0.05, 0.05, P.iron, 0.02) } }
   } else for (const k of both) plate(b, m, k * 3.15 - 1.45, k * 3.15 + 1.45, 2.1, 3.4, 0xf0d39a, 0.02)
   // floor, gutter, benches
@@ -272,11 +272,11 @@ function grand(b) {
   if (b.level) { b.box(0, 0, F - s.t / 2, 0.8, 1.72, s.t + 0.2, MARBLE, b.fine ? 'fblr' : 'fbt'); b.box(0, 1.72, F - s.t / 2, 0.98, 0.12, s.t + 0.34, MARBLE, b.fine ? 'fblrtd' : 't'); } else b.box(0, 0, F - s.t / 2, 0.8, 1.84, s.t + 0.1, MARBLE, 'ft')
   basin(b, 0, y, jf - 0.72, 0.62, 0.92); jet(b, 0, 1.5, jf - 0.08, y + 0.86, 0.6)
   // sponge sticks at the ends of the benches; a jar of water; a scroll somebody forgot
-  pail(b, -x + 0.45, y, 3.33); pail(b, x - 0.45, y, 3.33, { turn: 1 })
+  pail(b, -x + 0.45, y, 3.33); pail(b, x - 0.45, y, 3.33, { turn: 1 }); if (b.level) pail(b, 1.08, y, 3.3, { s: 1.05, turn: 0.5 })
   if (b.fine) b.at(-5.35, s.seat + 0.07, ib + 0.42, () => { b.limb([-0.22, 0, 0], [0.22, 0, 0.06], 0.07, 0.07, 0xf0dcae, 7); b.limb([-0.3, 0, -0.01], [0.3, 0, 0.07], 0.025, 0.025, P.wood, 5) })
   amphora(b, -x + 1.15, y, 3.5, 0.72, P.clayPale)
   // the back of the house: where the drain comes out
-  if (b.level) { b.at(0, 0, B + 0.12, () => { archway(b, 0, 0, 0.42, 0.18, 0.02, 0.15, { ring: 0.2, n: 7, color: TILE, inner: DARK }); flat(b, [[-0.42, 0, 0.13], [0.42, 0, 0.13], [0.42, 0.18, 0.13], [-0.42, 0.18, 0.13]], [0, 0, 1], HOLE); for (const i of range(5)) { const a = (i * pi) / 5, e = a + pi / 5; flat(b, [[0, 0.18, 0.13], [Math.cos(a) * 0.42, 0.18 + Math.sin(a) * 0.42, 0.13], [Math.cos(e) * 0.42, 0.18 + Math.sin(e) * 0.42, 0.13]], [0, 0, 1], HOLE) } if (b.fine) for (const i of [-1, 0, 1]) b.box(i * 0.2, 0, 0.15, 0.05, 0.52, 0.04, P.iron, 'fblr') }, pi) }
+  if (b.level) { b.at(0, 0, B + 0.14, () => { archway(b, 0, 0, 0.42, 0.18, 0.02, 0.14, { ring: 0.2, n: 7, color: TILE, inner: DARK }); flat(b, [[-0.42, 0, 0.19], [0.42, 0, 0.19], [0.42, 0.18, 0.19], [-0.42, 0.18, 0.19]], [0, 0, 1], HOLE); for (const i of range(5)) { const a = (i * pi) / 5, e = a + pi / 5; flat(b, [[0, 0.18, 0.19], [Math.cos(a) * 0.42, 0.18 + Math.sin(a) * 0.42, 0.19], [Math.cos(e) * 0.42, 0.18 + Math.sin(e) * 0.42, 0.19]], [0, 0, 1], HOLE) } for (const k of both) b.box(k * 0.52, 0, 0.13, 0.19, 0.18, 0.12, TILE, 'fblr'); if (b.fine) for (const i of [-1, 0, 1]) b.box(i * 0.2, 0, 0.21, 0.05, 0.52, 0.04, P.iron, 'fblr') }, pi) }
   patch(b, G.b[0], -3.2, 1.9, 1.7, 1.2); patch(b, G.b[0], 2.6, 2.4, 1.3, 0.9, 'mend'); patch(b, (u, v, h) => [-X - h, v, u], 1.4, 1.45, 1.3, 0.8); patch(b, (u, v, h) => [X + h, v, -u], -1.6, 1.5, 1.2, 0.8, 'mend')
   for (const k of both) wallLamp(b, k * 5.75, 2.35, ib)
   lamp(b, 0.42, 2.7, ib + 0.55, 3, 0, 0); lamp(b, 0, 2.6, 0.5, 3.4, 0, 0)
@@ -315,8 +315,8 @@ function plain(b) {
   bench(b, mid, y, ib, 0, right + x, s.seat - y, D, seats.slice(0, s.row).map((q) => q[0] - mid), { wood: true, ends: 'r' })
   bench(b, -x, y, zm, pi / 2, end - ib - D, s.seat - y, D, seats.slice(s.row).map((q) => zm - q[1]).reverse(), { wood: true, ends: 'l' })
   // the cistern in the corner that rinses the trench: a tufa tank with a plank lid, a lead pipe down to the bench
-  const cx = x - 0.62, cz = ib + 0.62, T = 1.75
-  b.box(cx, y, cz, 1.24, T, 1.24, TUFA, b.level ? 'fl' : 'flt'); if (b.level) { b.box(cx, y + T, cz, 1.32, 0.12, 1.32, P.travertine, 'flrbtd'); if (b.fine) { for (const i of range(4)) b.box(cx - 0.42 + i * 0.28, y + T + 0.12, cz, 0.26, 0.06, 1.1, b.jit(P.pale, 0.1), 'fblrt'); for (const v of [0.45, 0.9, 1.33]) { b.box(cx, y + v, cz + 0.622, 1.24, 0.03, 0.01, P.tufaDark, 'f'); b.box(cx - 0.622, y + v, cz, 0.01, 0.03, 1.24, P.tufaDark, 'l') } } b.limb([cx - 0.62, y + 1.15, ib + 0.3], [right + 0.12, y + 1.05, ib + 0.3], 0.065, 0.065, LEAD, b.fine ? 7 : 4, false); b.limb([right + 0.12, y + 1.08, ib + 0.3], [right + 0.12, y + 0.2, ib + 0.3], 0.065, 0.065, LEAD, b.fine ? 7 : 4, true) }
+  const cx = x - 0.5, cz = ib + 0.62, T = 1.75
+  b.box(cx, y, cz, 1.0, T, 1.24, TUFA, b.level ? 'fl' : 'flt'); if (b.level) { b.box(cx, y + T, cz, 1.08, 0.12, 1.32, P.travertine, 'flrbtd'); if (b.fine) { for (const i of range(4)) b.box(cx - 0.345 + i * 0.23, y + T + 0.12, cz, 0.215, 0.06, 1.1, b.jit(P.pale, 0.1), 'fblrt'); for (const v of [0.45, 0.9, 1.33]) { b.box(cx, y + v, cz + 0.622, 1.0, 0.03, 0.01, P.tufaDark, 'f'); b.box(cx - 0.502, y + v, cz, 0.01, 0.03, 1.24, P.tufaDark, 'l') } } b.limb([cx - 0.4, y + 1.15, ib + 0.2], [right - 0.14, y + 1.1, ib + 0.12], 0.06, 0.06, LEAD, b.fine ? 7 : 4, false); b.limb([right - 0.14, y + 1.16, ib + 0.12], [right - 0.14, s.seat - 0.02, ib + 0.12], 0.06, 0.06, LEAD, b.fine ? 7 : 4) }
   pail(b, x - 0.42, y, 0.2, { turn: 0.6 })
   // a stool-high block with a water bowl, for hands
   b.box(x - 0.4, y, -1.05, 0.66, 0.78, 0.7, P.travertine, b.level ? 'fblrt' : 'lt'); if (b.level) b.at(x - 0.4, y + 0.78, -1.05, () => b.lathe(b.fine ? [[0.12, 0], [0.27, 0.13], [0.29, 0.16], [0.24, 0.16], [0, 0.11]] : [[0.12, 0], [0.28, 0.15], [0, 0.12]], b.fine ? 10 : 5, b.fine ? [P.clay, P.clay, P.clayPale, WATER] : [P.clay, WATER]))
@@ -325,7 +325,7 @@ function plain(b) {
   if (b.level) { const m = (u, v, h) => [u, v, ib + h]; plate(b, m, -0.95, 0.85, 2.0, 2.84, 0xf0dcb4, 0.014); if (b.fine) { for (const [p, q, v, w] of [[-0.95, 0.85, 2.0, 2.05], [-0.95, 0.85, 2.79, 2.84], [-0.95, -0.9, 2.05, 2.79], [0.8, 0.85, 2.05, 2.79]]) plate(b, m, p, q, v, w, RED, 0.026) } luck(b, (u, v, h) => m(u, v, h + 0.01), -0.5, 2.08, 0.68) }
   // outside: rubble showing, the drain, a bench for those who wait
   if (b.level) b.at(0.6, 0, B - 0.03, () => { b.box(0, 0, 0.0, 0.9, 0.5, 0.1, P.travertine, 'flrt'); flat(b, [[-0.28, 0, 0.065], [0.28, 0, 0.065], [0.28, 0.34, 0.065], [-0.28, 0.34, 0.065]], [0, 0, 1], HOLE) }, pi)
-  patch(b, G.b[0], -2.6, 1.65, 1.8, 1.2); patch(b, G.b[0], 2.9, 1.3, 1.5, 0.8); patch(b, (u, v, h) => [-X - h, v, u], 0.7, 1.35, 1.6, 0.8); patch(b, (u, v, h) => [X + h, v, -u], 0.2, 1.4, 1.5, 0.8); patch(b, (u, v, h) => [u, v, F + h], -1.9, 0.62, 1.4, 0.55); patch(b, (u, v, h) => [-x + h, v, -u], -1.4, 1.65, 0.9, 0.4)
+  patch(b, G.b[0], -2.6, 1.65, 1.8, 1.2); patch(b, G.b[0], 2.9, 1.3, 1.5, 0.8); patch(b, (u, v, h) => [-X - h, v, u], 0.7, 1.35, 1.6, 0.8); patch(b, (u, v, h) => [X + h, v, -u], 0.2, 1.4, 1.5, 0.8); patch(b, (u, v, h) => [-x + h, v, -u], -1.4, 1.65, 0.9, 0.4)
   wallLamp(b, 2.0, 2.2, ib); lamp(b, 0, 2.5, -1, 3, 0, 0); wallLamp(b, d - g - 0.12, 2.25, F - 0.05, 0.85)
 }
 
@@ -368,7 +368,7 @@ function sitter(b, [x, z, ry, y], { c = WHITE, trim = null, hair = HAIR, look = 
     b.at(0, 0.85, 0, () => b.at(0, -0.85, 0, () => {
       b.at(0, 0, 0, () => b.lathe([[0.37, 0.82, 0.8], [0.32, 1.02], [0.36, 1.32], [0.17, 1.5]], 8, [t, t, t]), 0, [1, 1, 0.74])
       b.both(() => { b.quad([-0.34, 0.96, 0.22], [-0.06, 0.93, 0.3], [0.3, 1.38, 0.18], [0.12, 1.46, 0.2], fold); if (trim) b.quad([-0.08, 0.93, 0.308], [-0.02, 0.93, 0.305], [0.33, 1.36, 0.19], [0.28, 1.4, 0.2], trim) }) // the roll across the chest
-      const R = { lap: [[0.45, 1.06, 0.06], [0.16, 0.99, 0.42]], scroll: [[0.45, 1.06, 0.14], [0.27, 1.14, 0.48]], knees: [[0.47, 1.08, 0.16], [0.24, 0.99, 0.5]], talk: [[0.46, 1.06, 0.1], [0.18, 0.99, 0.42]], stick: [[0.45, 1.06, 0.06], [0.16, 0.99, 0.42]], chin: [[0.45, 1.06, 0.06], [0.1, 0.98, 0.4]] }[hands], free = { talk: [[0.5, 1.12, 0.2], [0.5, 1.42, 0.42]], stick: [[0.48, 1.08, 0.18], [0.5, 1.14, 0.47]], chin: [[0.34, 1.02, 0.4], [0.12, 1.5, 0.33]] }[hands]
+      const R = { lap: [[0.45, 1.06, 0.06], [0.16, 0.99, 0.42]], scroll: [[0.45, 1.06, 0.14], [0.27, 1.14, 0.48]], knees: [[0.47, 1.08, 0.16], [0.24, 0.99, 0.5]], talk: [[0.46, 1.06, 0.1], [0.18, 0.99, 0.42]], stick: [[0.45, 1.06, 0.06], [0.16, 0.99, 0.42]], chin: [[0.45, 1.06, 0.06], [0.1, 0.98, 0.4]] }[hands], free = { talk: [[0.5, 1.12, 0.2], [0.41, 1.42, 0.45]], stick: [[0.48, 1.08, 0.18], [0.5, 1.14, 0.47]], chin: [[0.34, 1.02, 0.4], [0.12, 1.5, 0.33]] }[hands]
       for (const s of both) { const [e, h] = s === side && free ? free : R, E = [s * e[0], e[1], e[2]], K = [s * h[0], h[1], h[2]]; b.limb([s * 0.3, 1.38, 0], E, 0.12, 0.105, t, 6, false); b.limb(E, K, 0.085, 0.075, SKIN, 6); if (hands === 'talk' && s === side) b.box(K[0], K[1] - 0.02, K[2], 0.13, 0.17, 0.07, SKIN, 'fblrt', 0.4 * s) }
       if (hands === 'scroll') { for (const s of both) b.at(s * 0.27, 0.98, 0.5, () => { b.lathe([[0.055, 0], [0.055, 0.42], [0, 0.42]], 7, 0xf0dcae); b.lathe([[0.022, -0.07], [0.022, 0.5], [0, 0.5]], 5, P.wood) }); b.both(() => { b.quad([-0.26, 1.0, 0.52], [0, 1.0, 0.47], [0, 1.38, 0.47], [-0.26, 1.38, 0.52], 0xf6e6c0); b.quad([0, 1.0, 0.47], [0.26, 1.0, 0.52], [0.26, 1.38, 0.52], [0, 1.38, 0.47], 0xf0dcae) }) ; for (const i of range(5)) flat(b, [[-0.2, 1.31 - i * 0.065, 0.455], [0.2 - 0.12 * fleck(i, 3), 1.31 - i * 0.065, 0.455], [0.2 - 0.12 * fleck(i, 3), 1.288 - i * 0.065, 0.455], [-0.2, 1.288 - i * 0.065, 0.455]], [0, 0, -1], INK) }
       if (hands === 'stick') sponge(b, [side * 0.5, 0.3, 0.5], [side * 0.5, 1.98, 0.48], 1.1)
@@ -390,7 +390,7 @@ const company = {
     [9, { c: BLUE, hands: 'chin', side: -1, lean: 0.1, hair: 0x2c1c18, beard: true }], [12, { c: STRAW, hands: 'knees', lean: 0.24 }],
     [16, { c: WHITE, look: 0.8, hands: 'talk', side: 1, hair: 0x5a3622 }], [17, { c: BROWN, look: -0.75, hands: 'lap', beard: true, hair: GREY }],
   ],
-  plain: [[0, { c: STRAW, hands: 'scroll', hair: 0x5a3622 }], [2, { c: TERRA, look: 0.7, lean: 0.1, hands: 'talk', side: -1, beard: true }], [4, { c: WHITE, trim: WINE, hands: 'stick', side: 1, hair: GREY, bald: true }], [6, { c: OLIVE, hands: 'knees', lean: 0.24 }]],
+  plain: [[0, { c: STRAW, hands: 'scroll', hair: 0x5a3622 }], [2, { c: TERRA, look: 0.7, lean: 0.1, hands: 'talk', side: -1, beard: true }], [4, { c: WHITE, trim: WINE, hands: 'stick', side: -1, hair: GREY, bald: true }], [6, { c: OLIVE, hands: 'knees', lean: 0.24 }]],
 }
 const sit = (name) => (b) => { const s = seatsOf(name); for (const [i, how] of company[name]) sitter(b, s[i], how) }
 
@@ -399,7 +399,7 @@ export default {
   notes: [
     { kind: 'known', text: 'Public latrines were young in 49 BC. Two early ones at Pompeii, both in baths, date from about 80 BC or before and held 8 to 16 people. The boom came around AD 100.' },
     { kind: 'known', text: 'Grand marble rooms are later. Ours follows one at Ostia, built into two shops of about AD 120 and altered in the 300s: twenty seats on three sides, two doors, a basin between them.' },
-    { kind: 'known', text: 'Most seats were probably wood, on stone supports over a drain. Of about 300 toilets at Pompeii, only three stone seats are recorded. Ours in the plain one are wood.' },
+    { kind: 'known', text: 'Outside Rome most seats were wood, some on stone supports over a drain. Of about 300 toilets at Pompeii, only three stone seats are recorded. Ours in the plain one are wood.' },
     { kind: 'known', text: 'Scholars disagree about the sponge on a stick. Seneca, about AD 65, says only that it was for cleaning what is foul. For wiping people, or for brushing the seat? Nobody knows.' },
     { kind: 'known', text: 'The sages’ advice is real, but was painted at Ostia about AD 120 to 150: “To move his bowels well, Solon stroked his belly.” “Thales told the constipated to push.”' },
     { kind: 'known', text: 'CACATOR CAVE MALVM, “beware, whoever relieves himself here”, was painted beside Fortuna near a toilet at Pompeii, before AD 79. Fortuna was also painted in a latrine in Rome.' },

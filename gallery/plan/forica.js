@@ -17,7 +17,7 @@ export default {
     { name: 'Eight wooden seats, 10 x 9 m', r: 9, views: plainV, put: [{ piece: 'plain', tints: straw }, { piece: 'sittersPlain', tints: straw }], people: [[2.65, 3.7, 3.1]] },
     { name: 'Jars in an alley corner', r: 5, views: jarV, put: [{ piece: 'jar', tints: sand }], people: [[-0.42, 0.75, 3.14]] },
     { name: 'A street with both', r: 36, views: [{ from: [0.2, 0.38, 1], aim: [0, 2, 0], fit: 34, wide: 60 }, { from: [1, 0.4, 0.8], aim: [6, 2, 0], fit: 24, wide: 46 }],
-      put: [{ of: 'insula', piece: 'balcony', x: -29, tints: [0xe6c08c, 0xffffff, 0xb5402c] }, { of: 'baths', piece: 'round', x: -14.5, tints: rose }, { piece: 'grand', tints: cream }, { piece: 'sitters', tints: cream }, { of: 'workshop', piece: 'carpenter', x: 13, tints: straw }, { piece: 'plain', x: 23.5, z: 1.3, tints: sand }, { piece: 'sittersPlain', x: 23.5, z: 1.3 }, { piece: 'jar', x: -21.7, z: -3.5, tints: [0xe6c08c, 0xffffff, 0xb5402c] }],
+      put: [{ of: 'insula', piece: 'balcony', x: -29, tints: [0xe6c08c, 0xffffff, 0xb5402c] }, { of: 'baths', piece: 'round', x: -14.5, tints: rose }, { piece: 'grand', tints: cream }, { piece: 'sitters', tints: cream }, { of: 'workshop', piece: 'carpenter', x: 13, tints: straw }, { piece: 'plain', x: 23.5, z: 1.3, tints: sand }, { piece: 'sittersPlain', x: 23.5, z: 1.3 }, { piece: 'jar', x: 30.8, z: 1.5, tints: [0xe6c08c, 0xffffff, 0xb5402c] }],
       people: [[2.4, 5.4, 3.1], [-14.5, 5.6, 3.1], [13, 5.3, 3], [26, 5.4, 3.1], [-6, 6.6, 1.3]] },
   ],
   signs: {
@@ -38,10 +38,10 @@ export default {
       ...[-3.35, -1.45, 1.45, 3.35].map((x) => slab(x - 0.26, x + 0.26, 3.7, 4.3, 2.9)), ...[-2.4, 2.4].map((x) => slab(x - 1.35, x + 1.35, 3.6, 4.4, 2.9, 2.4)), // piers and beams of the doors
       ...[-3.11, -1.69, 1.69, 3.11].map((x) => slab(x - 0.06, x + 0.06, 3.08, 3.8, 2.4)), // the leaves
       slab(-6.3, 6.3, -5.4, -4.5, 0.68), slab(-6.3, -5.4, -4.5, 3.07, 0.68), slab(5.4, 6.3, -4.5, 3.07, 0.68), slab(-0.85, 0.85, -5.4, -5.08, 3.8, 2.3), // benches, Fortuna's shrine
-      slab(-0.68, 0.68, 2.4, 3.76, 1.08), slab(-6.3, -5.45, 3.07, 3.8, 1.7), slab(5.45, 6.3, 3.07, 3.8, 1.7), slab(-5.35, -4.95, 3.3, 3.7, 1.05)], // basin, buckets, water jar
+      slab(-0.68, 0.68, 2.4, 3.76, 1.08), slab(-6.3, -5.45, 3.07, 3.8, 1.7), slab(5.45, 6.3, 3.07, 3.8, 1.7), slab(-5.35, -4.95, 3.3, 3.7, 1.05), slab(0.8, 1.36, 3.02, 3.58, 1.5)], // basin, buckets, water jar
     plain: [slab(-4.42, 4.42, -4.27, -3.66, 3.1), slab(-4.42, -3.86, -3.74, 2.78, 2.15), slab(3.86, 4.42, -3.74, 2.78, 2.15), slab(-3.94, 1.75, 2.26, 2.78, 1.2), slab(3.55, 3.94, 2.26, 2.78, 1.2), // walls
       slab(1.75, 1.95, 2.34, 2.7, 2.7), slab(3.35, 3.55, 2.34, 2.7, 2.7), slab(1.5, 3.8, 1.9, 3.15, 3.2, 2.5), slab(1.94, 2.08, 1.1, 2.34, 2.0), // posts, the little roof, the open door
-      slab(-3.94, 2.95, -3.74, -2.89, 0.64), slab(-3.94, -3.09, -2.89, 0.85, 0.64), slab(2.66, 3.98, -3.74, -2.42, 2.1), slab(3.2, 3.94, -1.42, -0.68, 1.05), slab(3.12, 3.94, -0.2, 0.6, 1.7)], // benches, cistern, hand basin, bucket
+      slab(-3.94, 2.95, -3.74, -2.89, 0.64), slab(-3.94, -3.09, -2.89, 0.85, 0.64), slab(2.9, 3.98, -3.74, -2.42, 2.1), slab(3.2, 3.94, -1.42, -0.68, 1.05), slab(3.12, 3.94, -0.2, 0.6, 1.7)], // benches, cistern, hand basin, bucket
     jar: [slab(-1.77, 1.77, -1.17, -0.69, 1.9), slab(-1.77, -1.29, -0.76, 0.97, 1.5), slab(-0.92, 0.08, -0.8, 0.2, 1.08), slab(0.35, 1.2, -0.62, 0.12, 0.92)],
   },
   floor: {
