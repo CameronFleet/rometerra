@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { plan } from '../hills-far.js'
 import { sprout, SPROUTS } from '../sprouts.js'
 import { publicFiles } from '../files.js'
+import { execFileSync } from 'node:child_process'
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 
 test('every plant the city asks for is in the greenery kit', () => {
@@ -26,4 +27,67 @@ test('the small plants are whole, stand on the ground and stay small', () => {
     assert.ok(n > 20 && n < 60, k + ' ' + n)
   }
   for (const f of ['plants.js', 'sprouts.js']) assert.ok(publicFiles.has(f), f)
+})
+
+// ---- No old plant is left. The old ones were many-sided stones in a leaf's green (a crown, a bush, a tuft, a bed's leaves).
+const leafy = ({ r, g, b }) => g > r * 1.08 && g > b * 1.5
+// What may stay: things that are not plants, or that have been picked. One line each, with the place that draws it.
+const PICKED = { 'games.js': 'fruit and leaves on a dining table', 'west.js': 'tubs of olives at the press', 'south.js': 'baskets and tubs of greens for sale', 'east.js': 'greens on a stall, sacks of olives', 'north.js': 'tubs at the mill' }
+if (process.env.PLANTS_CITY) {
+  // The bigger city is built whole, in a process of its own (which map it is, is settled on loading).
+  const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
+  globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
+  globalThis.location = { search: '?stream=1', href: 'http://x/?stream=1' }
+  const T = await import('three'), art = await import('../art.js'), c = new T.Color(), found = {}
+  let shapes = 0
+  art.seen.shape = (id, x, y, z, w, h, d, color) => {
+    shapes++
+    if (id !== 'rock' || Math.max(w, h, d) < 0.2 || !leafy(c.set(color))) return
+    const from = new Error().stack.split('\n').slice(3).map((q) => q.match(/([\w-]+\.js):(\d+)/)).filter((q) => q && q[1] !== 'art.js' && q[1] !== 'test.js')[0]
+    const key = from ? from[1] : 'art.js'
+    const q = (found[key] ??= { n: 0, big: 0 })
+    q.n++, (q.big = Math.max(q.big, w, h, d))
+  }
+  const { plan: open } = art.city(new T.Scene()).watch.stream
+  let trees = 0, clumps = 0
+  for (const a of open) { trees += a.trees.length; for (let i = 0; i < a.ops.length; i += 13) if ((a.ops[i] === 3 && !a.ops[i + 11] && a.ops[i + 4] === 0.4 && a.ops[i + 6] === 0.55) || a.ops[i] === 2) clumps++ }
+  console.log('FOUND ' + JSON.stringify({ shapes, trees, clumps, found }))
+  process.exit(0)
+}
+test('Rome: no old tree, bush, tuft, bed or quest plant is drawn', () => {
+  const out = execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', PLANTS_CITY: '1', NODE_TEST_CONTEXT: '' }, maxBuffer: 1e8 }).toString()
+  const { shapes, trees, clumps, found } = JSON.parse(out.match(/FOUND (.*)/)[1])
+  assert.ok(shapes > 10000, 'the city was built') // (or the look-out in art.js is gone)
+  assert.equal(trees, 0), assert.equal(clumps, 0)
+  for (const [file, { n, big }] of Object.entries(found)) {
+    if (file === 'art.js') { assert.ok(big <= 0.5 && n <= 60, `${file}: ${n}, up to ${big} m`); continue } // green sashes on people
+    assert.ok(PICKED[file] && big < 0.85, `${file} draws ${n} old leaves, up to ${big} m`)
+  }
+})
+test('Houses, landmarks and Ostia: no round green ball is left in a model', async () => {
+  const T = await import('three'), { bench } = await import('../tools/street/kit/parts.js')
+  assert.match(read('tools/landmarks/great.mjs'), /import \{ bench \} from '\.\.\/street\/kit\/parts\.js'/)
+  const b0 = bench(T, 7, true)
+  assert.match(b0.blob.toString(), /isLeaf/), assert.match(b0.lathe.toString(), /isLeaf/) // every model draws through these
+  for (const level of [1, 2]) {
+    const b = bench(T, 7, level === 2)
+    b.level = level
+    b.blob(0, 1, 0, 1, 1, 1, 0x5f8a3a, 8)
+    const bush = b.pos.length / 9
+    b.lathe([[0.35, 0], [0.37, 0.66], [0.17, 0.86]], 7, 0x7f8c3a) // a green tunic stays one
+    assert.equal(bush, level === 2 ? 33 : 10), assert.equal(b.pos.length / 9 - bush, 28)
+  }
+  const { bench: harbour } = await import('../tools/ostia/parts.mjs')
+  assert.match(harbour(T, 7, true).blob.toString(), /isLeaf/)
+  const ostia = read('tools/ostia/models.mjs')
+  for (const k of ['pine', 'cypress', 'fig', 'vine']) assert.match(ostia, new RegExp(`const ${k} = kitPart\\('`), k)
+})
+test('Scenes abroad and films: no ball for a tree', () => {
+  // (The one green ball left is the Capitol's hill, far behind the parade ground.)
+  for (const f of ['legion-view.js', 'cutscene-set.js', 'arrival-film-view.js', 'barge-view.js', 'ink2-view.js', 'hearth-view.js', 'lemures-view.js'])
+    for (const [n, line] of read(f).split('\n').entries())
+      for (const [, hex] of line.matchAll(/(?:Sphere|Dodecahedron|Octahedron)Geometry\([^)]*\), 0x([0-9a-f]{6})/g)) {
+        const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+        assert.ok(hex === '7e8d4c' || !(g > r * 1.08 && g > b * 1.15), `${f}:${n + 1}`)
+      }
 })
