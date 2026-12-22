@@ -78,8 +78,10 @@ const VIEWS = {
     start: [0, -210],
     // rider: from the emperor's horse in Trajan's square, both buildings loaded; hill: from the Capitol's height.
     outside: { high: [10, 60, 0.4, 0.75, 110], rider: [0, 58, 0.05, 0.1, 24], back: [35.3, -24, 2.9, 0.14, 20],
-      // The Column over the city: from the Quirinal, the Capitol, the lane behind, the Via Flaminia.
-      quirinal: [115, -15, 1.49, 0.06, 20], capitol: [-145, 43, -1.13, 0.06, 20], lane: [41, -82, -3.76, 0.04, 16], flaminia: [-126, 156, -0.61, 0.04, 16] },
+      // The Column over the city: from the Capitol and the lane behind.
+      capitol: [-145, 43, -1.13, 0.06, 20], lane: [41, -82, -3.76, 0.04, 16],
+      // As a player has it, from the streets that lead straight at it: the Clivus Asyli, the steps to the Arx, the Via Pinciana, a lane.
+      asyli: [-170, -52, -1.73, 0.17, 25], arx: [-176, 59, -1.13, 0.17, 25], pinciana: [171, -249, -3.79, 0.17, 25], lane4: [138, -134, 2.24, 0.17, 25] },
     inside: { porch: [1, 18.3, 0.05, 0.1, 18], nave: [22, -3, 1.5, 0.1, 22], sun: [-19, 3, 0.3, 0.12, 20], judge: [-40, -6, -1.5, 0.1, 18], liberty: [41, 1, 1.5, 0.08, 18], aisle: [0, 7.4, 1.57, 0.1, 18], column: [5.5, -20.6, 0.9, 0.02, 20], up: [3.6, -21, 0.8, -0.5, 14], latin: [14.4, -25.4, -1.5, 0.12, 16], greek: [-14.4, -25.4, 1.5, 0.12, 16] },
     away: [0, -400],
   },
@@ -102,6 +104,8 @@ const VIEWS = {
     away: [0, 320],
   },
 }[id]
+// VIEW='name:u,v,yaw,pitch,zoom;...' adds views of one's own.
+for (const q of process.env.VIEW?.split(';') || []) { const [name, v] = q.split(':'); VIEWS.inside[name] = v.split(',').map(Number) }
 await mkdir(out, { recursive: true })
 const browser = await webkit.launch()
 const report = {}
@@ -110,6 +114,7 @@ try {
   const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
   const page = await context.newPage()
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
+  page.on('console', (m) => /^slow frame/.test(m.text()) && console.log(m.text()))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/WebSocket/.test(m.text()) && (bad++, console.log('console', m.text().slice(0, 500))))
   await page.route('**/main.js*', async (r) => {
     const res = await r.fetch()
@@ -124,7 +129,7 @@ try {
     // Every frame's length, with what the great buildings were doing in it.
     window.__long = []
     let last = performance.now()
-    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
+    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; const n = window.__t?.view?.renderer.info, made = n ? [n.programs.length, n.memory.geometries, n.memory.textures] : [0, 0, 0]; if (d > 100 && window.__made) console.log(`slow frame ${Math.round(d)} ms: ${made.map((v, i) => v - window.__made[i])} shaders, shapes, pictures new; at ${Math.round(window.__t.p.x)}, ${Math.round(window.__t.p.z)}; crowd ${JSON.stringify(window.__t.view.greats().buildings.map((b) => b.crowd).filter(Boolean))}; ${window.__t.view.shadersLeft} still to make ready`); window.__made = made; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
     requestAnimationFrame(tick)
   }, [saveKey, saveFile(s)])
   const open = async () => {

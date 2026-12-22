@@ -293,3 +293,68 @@ export function tub(b, x, y, z, { r = 0.34, h = 1.3, seed = 0, pot = V.terra, to
 }
 export function cypress(b, x, y, z, h, { r = h * 0.12, seed = 0 } = {}) { if (b.level) b.limb([x, y, z], [x, y + h * 0.16, z], 0.11, 0.1, 0x7e4e32, 4, false); b.sway(0.03, () => b.at(x, y + h * 0.1, z, () => b.lathe(b.level ? [[r * 0.4, 0], [r, h * 0.16], [r * 0.9, h * 0.45], [r * 0.56, h * 0.72], [0, h * 0.92]] : [[r, 0], [0, h * 0.92]], b.level ? 7 : 4, b.level ? [0x3f5a30, 0x4a6836, 0x3f5a30, 0x537440].map((c) => b.jit(c, 0.07)) : 0x45602f), seed)) }
 export const flower = (b, x, y, z, r, c) => b.at(x, y, z, () => b.lathe([[r, 0, 0.85], [0, r * 0.8, 1.1]], 4, c), fleck(x, z) * 3)
+
+// ------------------------------------------------------------ painted vistas (Second Style, about 60-40 BC): a made-up portico on a podium, and through it sky, a round temple, colonnades running into the distance
+// A flat disc or fan on a wall map: n corners, from angle a0 to a1.
+const fan = (b, map, u, v, r, color, o, { n = 10, a0 = 0, a1 = tau, flat = 1 } = {}) => { for (let i = 0; i < n; i++) { const p = a0 + ((a1 - a0) * i) / n, q = a0 + ((a1 - a0) * (i + 1)) / n; b.tri(map(u, v, o), map(u + cos(p) * r, v + sin(p) * r * flat, o), map(u + cos(q) * r, v + sin(q) * r * flat, o), color) } }
+// A painted column, shaded round, from v0 to v1, r half its width. twine: a colour for a leafy spiral.
+export function paintedColumn(b, map, u, v0, v1, r, color, o = 0.04, { twine, trim = V.cream } = {}) {
+  ;[0.6, 0.95, 1.14, 0.86].forEach((k, j) => pane(b, map, u - r + (j * r) / 2, u - r + ((j + 1) * r) / 2, v0 + r, v1 - r, o, dim(color, k)))
+  pane(b, map, u - r * 1.45, u + r * 1.45, v0, v0 + r, o + 0.005, trim); b.quad(map(u - r, v1 - r * 2, o + 0.005), map(u + r, v1 - r * 2, o + 0.005), map(u + r * 1.6, v1, o + 0.005), map(u - r * 1.6, v1, o + 0.005), trim)
+  if (twine) { const n = max(3, round((v1 - v0) / 0.55)); for (let i = 0; i < n; i++) { const y = v0 + r + ((v1 - v0 - 3 * r) * i) / n, h = (v1 - v0) / n, t = 0.05; b.quad(map(u - r, y, o + 0.006), map(u + r, y + h * 0.62, o + 0.006), map(u + r, y + h * 0.62 + t * 1.6, o + 0.006), map(u - r, y + t * 1.6, o + 0.006), twine) } }
+}
+// One opening into the distance, u0..u1 by v0..v1. scene: 'tholos' a round temple in a court of columns, 'sea' a harbour with a boat and a headland, 'grove' cypresses and a small shrine.
+export function painting(b, map, u0, u1, v0, v1, scene = 'tholos', { sky = 0x8fcfd6, o = 0.012 } = {}) {
+  const w = u1 - u0, h = v1 - v0, m = (u0 + u1) / 2, U = (t) => u0 + w * t, Y = (t) => v0 + h * t, q = (A, B, D, E, c, k = 0) => b.quad(map(U(A[0]), Y(A[1]), o + k), map(U(B[0]), Y(B[1]), o + k), map(U(D[0]), Y(D[1]), o + k), map(U(E[0]), Y(E[1]), o + k), c)
+  b.quad(map(u0, v0, o), map(u1, v0, o), map(u1, v1, o), map(u0, v1, o), up(sky, 1.1), 1.22, 1.22, 0.86, 0.86)
+  if (scene === 'sea') {
+    q([0, 0], [1, 0], [1, 0.36], [0, 0.36], 0x3f9aa8, 0.004); q([0.0, 0.36], [0.46, 0.36], [0.3, 0.56], [0, 0.62], 0x9a86a0, 0.006); q([0.62, 0.36], [1, 0.36], [1, 0.47], [0.8, 0.46], 0xb59aa6, 0.005)
+    q([0, 0], [1, 0], [1, 0.07], [0, 0.12], 0xd9b070, 0.008); for (const [a, y, l] of [[0.1, 0.18, 0.2], [0.5, 0.15, 0.3], [0.62, 0.27, 0.22], [0.2, 0.3, 0.16]]) q([a, y], [a + l, y], [a + l, y + 0.012], [a, y + 0.012], 0xbfe4e0, 0.01)
+    q([0.04, 0.48], [0.22, 0.48], [0.22, 0.62], [0.04, 0.62], V.cream, 0.01); q([0.02, 0.62], [0.24, 0.62], [0.19, 0.69], [0.07, 0.69], V.terra, 0.011); for (let i = 0; i < 4; i++) q([0.055 + i * 0.045, 0.49], [0.078 + i * 0.045, 0.49], [0.078 + i * 0.045, 0.6], [0.055 + i * 0.045, 0.6], 0xa8705a, 0.012)
+    q([0.52, 0.22], [0.8, 0.22], [0.86, 0.29], [0.47, 0.29], V.wine, 0.014); b.tri(map(U(0.665), Y(0.3), o + 0.015), map(U(0.86), Y(0.33), o + 0.015), map(U(0.665), Y(0.62), o + 0.015), V.cream); b.tri(map(U(0.65), Y(0.3), o + 0.015), map(U(0.65), Y(0.58), o + 0.015), map(U(0.5), Y(0.33), o + 0.015), V.ochre)
+    return
+  }
+  const far = scene === 'grove' ? 0.3 : 0.26; q([0, 0], [1, 0], [1, far], [0, far], scene === 'grove' ? 0x93a75a : 0xe2c48c, 0.004)
+  if (scene === 'grove') {
+    q([0, far], [1, far], [0.8, far + 0.12], [0.2, far + 0.08], 0x8fa7a0, 0.003); q([0.36, 0], [0.64, 0], [0.54, far], [0.46, far], 0xe6cb90, 0.006)
+    for (const [t, H, r] of [[0.12, 0.66, 0.075], [0.28, 0.5, 0.05], [0.74, 0.52, 0.05], [0.9, 0.7, 0.08]]) { const y = far - r * 1.2; b.quad(map(U(t) - w * r, Y(y + 0.05), o + 0.012), map(U(t), Y(y), o + 0.012), map(U(t) + w * r, Y(y + 0.05), o + 0.012), map(U(t), Y(y + H), o + 0.012), 0x3f6a44); b.tri(map(U(t), Y(y), o + 0.013), map(U(t) + w * r, Y(y + 0.05), o + 0.013), map(U(t), Y(y + H), o + 0.013), 0x2f5238) }
+    q([0.42, far], [0.58, far], [0.58, far + 0.2], [0.42, far + 0.2], V.cream, 0.01); b.tri(map(U(0.39), Y(far + 0.2), o + 0.012), map(U(0.61), Y(far + 0.2), o + 0.012), map(U(0.5), Y(far + 0.3), o + 0.012), V.cinnabar); q([0.47, far], [0.53, far], [0.53, far + 0.14], [0.47, far + 0.14], 0x6a3a2c, 0.013)
+    return
+  }
+  for (const e of both) { // colonnades that run into the picture
+    const X = (t) => (e < 0 ? t : 1 - t), Q = (A, B, D, E, c, k) => (e < 0 ? q(A, B, D, E, c, k) : q(B, A, E, D, c, k))
+    Q([X(0), 0.02], [X(0.27), 0.22], [X(0.27), 0.3], [X(0), 0.1], 0xc98a5c, 0.006); Q([X(0), 0.8], [X(0.27), 0.66], [X(0.27), 0.71], [X(0), 0.92], V.cream, 0.008); Q([X(0), 0.92], [X(0.27), 0.71], [X(0.27), 0.735], [X(0), 0.98], V.terra, 0.009)
+    for (const [t, l] of [[0.045, 0.035], [0.125, 0.027], [0.19, 0.021], [0.24, 0.016]]) { const k = t / 0.27; q([X(t) - l / 2, lerp(0.1, 0.3, k)], [X(t) + l / 2, lerp(0.1, 0.3, k)], [X(t) + l / 2, lerp(0.8, 0.66, k)], [X(t) - l / 2, lerp(0.8, 0.66, k)], dim(V.cream, 1 - 0.15 * k), 0.012) }
+  }
+  q([0.33, far - 0.05], [0.67, far - 0.05], [0.67, far + 0.02], [0.33, far + 0.02], V.cream, 0.014); q([0.36, far + 0.02], [0.64, far + 0.02], [0.64, far + 0.36], [0.36, far + 0.36], 0xa45a48, 0.012)
+  for (let i = 0; i < 6; i++) { const t = [0.355, 0.4, 0.46, 0.54, 0.6, 0.645][i], l = [0.022, 0.028, 0.034, 0.034, 0.028, 0.022][i]; q([t - l / 2, far + 0.02], [t + l / 2, far + 0.02], [t + l / 2, far + 0.36], [t - l / 2, far + 0.36], i < 4 ? V.cream : dim(V.cream, 0.84), 0.016) }
+  q([0.325, far + 0.36], [0.675, far + 0.36], [0.675, far + 0.42], [0.325, far + 0.42], V.ochre, 0.018); b.tri(map(U(0.31), Y(far + 0.42), o + 0.018), map(m, Y(far + 0.42), o + 0.018), map(m, Y(far + 0.6), o + 0.018), V.terra); b.tri(map(m, Y(far + 0.42), o + 0.018), map(U(0.69), Y(far + 0.42), o + 0.018), map(m, Y(far + 0.6), o + 0.018), dim(V.terra, 0.8)); fan(b, map, m, Y(far + 0.62), w * 0.025, V.ochre, o + 0.02, { n: 6 })
+}
+// A whole wall of it: podium, gilded columns, coloured screens by turns with openings, a cornice, masks and garlands. scenes: what the open bays show, by turns; bay: metres to a bay; closed: colours of the screens;
+// stage: true gives it a stage front, with a door in the middle bay and broken pediments over the open ones. holes: from holesIn; a bay with a hole in it is left plain.
+export function vista(b, map, u0, u1, y0, h, { holes = [], bay = 2.3, scenes = ['tholos', 'sea', 'grove'], closed = [V.cinnabar, 0x2f6a72], columns = 0xe2a63e, twine = 0x5f8a44, foot = V.wine, field = 0xf0d49a, stage = false, seed = 0 } = {}) {
+  K.skin(b, map, u0, u1, y0, y0 + h, up(field), { holes, du: 2.6, dv: 2.4, vary: 0.015 })
+  const pod = min(1.0, h * 0.24), top = h * 0.8, parts = clear(u0, u1, holes, y0 + pod, y0 + top, 0.32)
+  for (const [p, q] of clear(u0, u1, holes, y0, y0 + pod, 0.28)) { pane(b, map, p, q, y0, y0 + pod, 0.015, up(foot)); pane(b, map, p, q, y0 + pod, y0 + pod + 0.1, 0.035, V.cream); const n = max(1, round((q - p) / 1.15)); for (let i = 0; i < n; i++) pane(b, map, lerp(p, q, (i + 0.12) / n), lerp(p, q, (i + 0.88) / n), y0 + 0.16, y0 + pod - 0.12, 0.022, up([foot, columns][i % 2], i % 2 ? 0.8 : 1.4)) }
+  let k = seed
+  for (const [p, q] of parts) {
+    let n = max(1, round((q - p) / bay)); if (stage && n % 2 === 0) n++; const w = (q - p) / n, y = y0 + pod + 0.1, t = y0 + top
+    for (let i = 0; i < n; i++, k++) {
+      const a = p + w * i + (i ? 0.17 : 0.03), c = p + w * (i + 1) - (i < n - 1 ? 0.17 : 0.03), m = (a + c) / 2, mid = stage && i === (n - 1) / 2; if (c - a < 0.4) continue
+      if (mid) { pane(b, map, a, c, y, t, 0.012, up(V.cinnabar)); pane(b, map, m - 0.62, m + 0.62, y, t - 0.5, 0.025, V.ochre); pane(b, map, m - 0.5, m + 0.5, y, t - 0.62, 0.03, 0x5a2a20); for (const e of both) for (const [r, s] of [[0.06, 0.46], [0.54, 0.93]]) pane(b, map, m + e * 0.25 - 0.18, m + e * 0.25 + 0.18, lerp(y, t - 0.62, r), lerp(y, t - 0.62, s), 0.035, 0x8a4a2c); continue }
+      if (k % 2 === 0) { painting(b, map, a, c, y, t, scenes[(k >> 1) % scenes.length]); for (const e of both) pane(b, map, (e < 0 ? a : c - 0.09), (e < 0 ? a + 0.09 : c), y, t, 0.036, V.wine) }
+      else { pane(b, map, a, c, y, t, 0.012, V.ochre); pane(b, map, a + 0.08, c - 0.08, y + 0.08, t - 0.62, 0.02, up(b.jit(closed[(k >> 1) % closed.length], 0.03), 1.05)); pane(b, map, a, c, t - 0.62, t - 0.54, 0.026, V.cream); pane(b, map, a + 0.08, c - 0.08, t - 0.5, t - 0.06, 0.02, up(0x3a5f6a)); const v = (y + t) / 2 - 0.2; maskFace(b, map, m, v, min(0.24, (c - a) * 0.2), k >> 1); K.swags(b, map, a + 0.1, c - 0.1, v + 0.28, 0.42, { wide: c - a, color: 0x7f9a44, disc: V.ochre, h: 0.05 }) }
+    }
+    for (let i = 0; i <= n; i++) paintedColumn(b, map, min(q - 0.12, max(p + 0.12, p + w * i)), y0 + pod + 0.1, t, 0.12, columns, 0.045, { twine: i % 2 ? twine : V.cinnabar })
+    if (stage) for (let i = 0; i < n; i += 2) { const a = p + w * i, c = a + w, m = (a + c) / 2, g = min(0.42, y0 + h - t - 0.36); for (const e of both) b.tri(...(e < 0 ? [map(a, t + 0.3, 0.055), map(m - 0.16, t + 0.3, 0.055), map(m - 0.16, t + 0.3 + g * 0.8, 0.055)] : [map(m + 0.16, t + 0.3, 0.055), map(c, t + 0.3, 0.055), map(m + 0.16, t + 0.3 + g * 0.8, 0.055)]), V.ochre) }
+  }
+  for (const [p, q] of clear(u0, u1, holes, y0 + top, y0 + top + 0.3, 0.02)) { pane(b, map, p, q, y0 + top, y0 + top + 0.1, 0.05, V.cream); pane(b, map, p, q, y0 + top + 0.1, y0 + top + 0.24, 0.045, up(0x2f6a72)); pane(b, map, p, q, y0 + top + 0.24, y0 + top + 0.32, 0.06, V.cream); const n = round((q - p) / 0.3); for (let i = 0; i < n; i++) pane(b, map, lerp(p, q, (i + 0.25) / n), lerp(p, q, (i + 0.7) / n), y0 + top + 0.13, y0 + top + 0.21, 0.052, V.ochre) }
+}
+// A painted theatre mask. kind: 0 laughing, 1 weeping, 2 a bearded slave of comedy
+export function maskFace(b, map, u, v, r, kind = 0) {
+  const k = kind % 3, skin = [0xf0c890, 0xf6e4c4, 0xd9804a][k], hair = [0x7a3a22, 0x3a2a2a, 0xa8321f][k], o = 0.045
+  fan(b, map, u, v + r * 0.16, r * 1.1, hair, o, { n: 9, flat: 1.12 }); fan(b, map, u, v, r * 0.84, skin, o + 0.008, { n: 9, flat: 1.12 })
+  for (const e of both) { fan(b, map, u + e * r * 0.34, v + r * 0.2, r * 0.17, 0x33211c, o + 0.014, { n: 5 }); b.quad(map(u + e * r * 0.34 - r * 0.24, v + r * (0.44 + (k === 1 ? e * -0.1 : 0)), o + 0.014), map(u + e * r * 0.34 + r * 0.24, v + r * (0.44 + (k === 1 ? e * 0.1 : 0)), o + 0.014), map(u + e * r * 0.34 + r * 0.22, v + r * 0.54, o + 0.014), map(u + e * r * 0.34 - r * 0.22, v + r * 0.54, o + 0.014), hair) }
+  if (k === 1) fan(b, map, u, v - r * 0.62, r * 0.36, 0x4a1c16, o + 0.014, { n: 6, a0: 0, a1: pi }); else fan(b, map, u, v - r * 0.24, r * 0.46, 0x4a1c16, o + 0.014, { n: 6, a0: pi, a1: tau })
+  if (k === 2) fan(b, map, u, v - r * 0.62, r * 0.42, hair, o + 0.012, { n: 6, a0: pi, a1: tau, flat: 1.4 })
+}

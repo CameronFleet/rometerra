@@ -298,7 +298,7 @@ const define = {
     low: 3,
     outer: 'shell',
     inner: ['hall', 'ends', 'library-greek', 'library-latin'],
-    draw: { shell: 110, porches: 110, court: 110, column: 160, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
+    draw: { shell: 110, porches: 110, court: 110, column: 90, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
     sooner: 50,
     // About the nave; a queue before the judge, clerks at the tables by the back wall, readers in both libraries.
     stroll: { people: 10, floor: ulpiaFloor(0, U.mid), box: [-37, 37, -8, 3.4], posts: [[-39.4, -2.3, -1.57], [-38.1, -2.8, -1.5], [-36.8, -1.9, -1.65], [-23.3, -15.7, 3.14], [16.7, -15.7, 3.14], [13.6, -1, 1.9], [14.9, -1.5, -1.25], [-9.4, -5.6, 0.5], [18.6, -24, -1.57], [18.8, -25.3, 1.57], [-18.6, -24, 1.57], [-18.8, -25.3, -1.57]] },

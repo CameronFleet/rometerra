@@ -161,7 +161,7 @@ export function buildGreats(scene, cut, picks, spot) {
 function put(q, name, m, geometry) {
   const { sun } = q.o.plan.inside, light = sun && (name === sun.patch || name === sun.shaft)
   const share = { value: 1 }
-  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share })
+  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share, foot: { value: q.o.base } })
   material.defines.RIGID_BODY = 1
   const mesh = new T.Mesh(geometry, material)
   mesh.scale.setScalar(m.unit)
