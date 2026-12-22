@@ -58,6 +58,12 @@ const STAND_INS = {
 const modelsFor = (q) => { const k = q.model.split('/')[1]; return (models[q.model] && !q.kept && [q.model]) || STAND_INS[q.model] || (models[k] ? [k] : q.w > 11.5 ? ['balconyLow'] : ['cottage']) }
 const same = (a, b) => (a === b ? 1 : 0)
 
+// Three houses the story lives in (the plan marks them `keep`) look as they always have, whatever stands round them.
+const KEPT = {
+  DOMVS: { k: 'towerLow', flip: false, wall: 0, roof: 3, cloth: 1, word: 0 },
+  CAUPONA: { k: 'upright', flip: true, wall: 3, roof: 0, cloth: 2, word: 2 },
+  INSVLA: { k: 'balcony', flip: true, wall: 8, roof: 1, cloth: 3, word: 2 },
+}
 export const homes = []
 const byLot = new Map()
 export const homeOf = (o) => byLot.get(o)
@@ -88,6 +94,7 @@ export const homeOf = (o) => byLot.get(o)
       for (const { o, near: n } of near) cost += n * (2.2 * same(o.k, k) + 1.2 * same(o.k, k) * same(o.flip, t.flip) + 0.9 * same(MODELS[o.k].like, MODELS[k].like) + 1.6 * same(o.wall, t.wall) + 0.3 * same(o.roof, t.roof) + 0.6 * same(o.cloth, t.cloth) + (o.sign === q.sign ? 1.5 * same(o.word, t.word) : 0))
       if (!best || cost < best.cost) best = { ...t, cost }
     }
+    if (plot?.kept && KEPT[plot.sign]) Object.assign(best, KEPT[plot.sign])
     const m = MODELS[best.k]
     if (m.own) {
       best.flip = turned(plot)
