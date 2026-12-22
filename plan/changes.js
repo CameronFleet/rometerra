@@ -125,7 +125,7 @@ export const size = {
   hercules: { w: 20.9, d: 20.9, why: 'already at full size' },
 }
 // Room kept for buildings of the game that are not landmarks. In the NEW city's metres.
-export const lots = [{ id: 'aventine', x: -155, z: 702, w: 52, d: 24, yaw: 0, why: 'the house on the Aventine' }]
+export const lots = [{ id: 'aventine', x: -155, z: 702, w: 52, d: 24, yaw: 0, why: 'the house on the Aventine' }, { id: 'view-titus', x: 266, z: 72, w: 10, d: 58, yaw: 0.894, open: true, why: 'kept open: the view from the Arch of Titus to the Colosseum' }]
 // Kept free of ordinary houses, in the NEW city's metres.
 export const reserved = [{ id: 'grand-houses', name: 'grand houses', pts: [[58, 122], [150, 128], [196, 160], [190, 196], [118, 196], [60, 250], [76, 318], [58, 324], [-14, 232], [-20, 168], [20, 138]] }]
 // Streets the bigger city needs, in today's metres like the rest. Names marked (new) are ours, the others are ancient.

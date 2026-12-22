@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import * as C from './changes.js'
 import * as K from './city.mjs'
 import * as T from './slopes.mjs'
+import { arches } from './arches.js'
 import { sources } from './sources.js'
 import { schedule } from './schedule.js'
 const { near, turn, clash, height, groundAt } = K, out = resolve(process.argv[2]), box = process.argv[3]?.split(',').map(Number)
@@ -103,6 +104,7 @@ const bad = (what, n, list = []) => { problems.push({ check: what, failed: n, ex
 const step = 3, x0 = box ? box[0] - 30 : -1731, z0 = box ? box[1] - 30 : -1419, x1 = box ? box[2] + 30 : 1719, z1 = box ? box[3] + 30 : 1326, cols = Math.floor((x1 - x0) / step) + 1, rows = Math.floor((z1 - z0) / step) + 1, h = []
 for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) h.push(r2(groundAt(x0 + i * step, z0 + j * step)))
 save('meta', { ...(/PROVISIONAL/.test(out) && { status: 'PROVISIONAL, a trial: do not release from this' }), version: out.split('/').at(-1), sample: !!box, box: box || null, scale: C.SCALE, about: [0, 0], bounds: { x: [-1733, 1718], z: [-1418, 1325] }, date: new Date().toISOString().slice(0, 10), game: execSync(`git -C ${root} rev-parse --short HEAD`).toString().trim(), plan: execSync('git rev-parse --short HEAD', { cwd: new URL('.', import.meta.url).pathname }).toString().trim(), front: '+d/2', heightsAre: 'before levelling under buildings, with the streets already cut in', highest: r2(K.field.reduce((a, b) => Math.max(a, b), 0)), counts: { roads: roads.length, landmarks: landmarks.length, plots: plots.length }, checks: problems })
+save('arches', arches.map((a) => ({ ...a, yaw: r2(a.yaw), status: 'open' })))
 save('forums', { axes: 'x = (a + b) / sqrt 2, z = (b - a) / sqrt 2', thick: 1, shared: C.sharedWalls.map((q) => ({ ...q, line: [q.from, q.to].map(({ a, b }) => pt([(a + b) * Math.SQRT1_2, (b - a) * Math.SQRT1_2])) })) })
 { // Made hills again, a metre at a time, with the ground already kept 0.4 below stairs, landings and made roads.
   const fine = K.hillBoxes.map((b, n) => { const o = b.slice(0, 2).map(Math.floor), nx = Math.ceil(b[2]) - o[0] + 1, nz = Math.ceil(b[3]) - o[1] + 1, g = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) g.push(r2(K.surface(o[0] + i, o[1] + j))); return { hill: T.hills[n].hill, origin: o, step: 1, columns: nx, rows: nz, heights: g } })

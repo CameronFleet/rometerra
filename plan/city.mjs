@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import * as C from './changes.js'
 import * as T from './slopes.mjs'
+import { arches } from './arches.js'
 const root = resolve(process.env.ROOT || '/Users/cameronfleet/rome-game')
 export const W = await import(root + '/world.js'), G = await import(root + '/geography.js'), V = await import(root + '/viae.js')
 const S = C.SCALE, PI = Math.PI
@@ -172,6 +173,7 @@ const onRoad = (o, gap) => (strips.get(Math.floor(o.x / CELL) * 4096 + Math.floo
 })
 for (const o of nextLands) put({ ...o, gap: o.clear ?? 2.5 })
 for (const o of C.lots) put({ ...o, gap: 2 })
+for (const o of arches) put({ ...o, gap: 3 })
 export const { walls: retaining, rock: faces } = T.edges(height)
 for (const w of retaining) { // the cap of a wall and the strip behind it, 3.2 m together on its high side, stay free
   const [a, b] = [w.pts[0], w.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; put({ x: (a[0] + b[0]) / 2 + u[1] * 1.6, z: (a[1] + b[1]) / 2 - u[0] * 1.6, w: L, d: 3.1, yaw: Math.atan2(-u[1], u[0]), gap: 0.05, wall: true })
