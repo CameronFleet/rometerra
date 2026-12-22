@@ -29,4 +29,4 @@ if (stream) for (const [x, z, reach] of [[0, 15, 30], [0, 15, 75], [188, -75, 75
   }, [x, z, reach])
   console.log('pacing 40 s,', 2 * reach, 'm there and back at', x, z, JSON.stringify(r))
 }
-console.log('ERR', g.errors.slice(0, 4)); await g.close(); done()
+console.log('walkers drawn now', await page.evaluate(() => __t.view.crowdDrawn)); console.log('ERR', g.errors.slice(0, 4)); await g.close(); done()
