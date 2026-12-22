@@ -32,6 +32,21 @@ const outlines = Object.fromEntries(await Promise.all([...new Set(loose.map((q) 
 const SOLID = { statue: [1.4, 1.4], handcart: [2.2, 1.4], altar: [1.2, 1], oxcart: [2.4, 4.4], dolia: [2.4, 1.4], sacks: [1.8, 1.2], timber: [3.4, 1.2], bench: [1.8, 0.6] } // the street's props have no outline of their own
 const partsOf = (q) => (outlines[q.kit][q.piece] || (SOLID[q.piece] ? [[0, 0, ...SOLID[q.piece], 0, 1]] : [[0, 0, 0.5, 0.5, 0, 2]])).filter((b) => b[4] < 1.2).map((b) => b.slice(0, 4))
 const UP = 50 // counts to a metre, as extent.js has them on map 2
+// --looks <a later plan>: a house that stands on the very same lot there takes that plan's model. Nothing else changes: not
+// where it is, nor whether its door is open (so what it sells only changes where nobody goes in).
+const looks = process.argv.indexOf('--looks')
+if (looks > 0) {
+  const later = JSON.parse(await readFile(join(resolve(process.argv[looks + 1]), 'plots.json'), 'utf8')), by = new Map((Array.isArray(later) ? later : later.plots).map((q) => [q.id, q]))
+  let n = 0
+  for (const q of plots) {
+    const o = by.get(q.id)
+    if (!o || o.model === q.model || q.keep || ['x', 'z', 'yaw', 'w', 'd'].some((k) => Math.abs(o[k] - q[k]) > 0.02)) continue
+    q.model = o.model
+    if (q.front !== 'street') q.trade = o.trade
+    n++
+  }
+  console.log('looks of a later plan:', n, 'houses')
+}
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 // Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
 // it was said of. They become closed planting.
