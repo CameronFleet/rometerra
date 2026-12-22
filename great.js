@@ -15,6 +15,7 @@ import trajan, { D as J, height as trajanFloor, before } from './tools/street/pl
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
 import constantine, { height as constantineFloor } from './tools/street/plan/constantine.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
+import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jupiter.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -254,6 +255,33 @@ const define = {
     set: {}, // (the walls towards Augustus and Caesar are theirs)
     people: [[7.5, 7, -1.9, 'citizen'], [-9, -4, 1.4, 'eques'], [-8, -5.2, -0.7, 'scribe'], [19.6, 6, -1.2, 'vestal'], [30.5, 7.4, 1.4, 'citizen'], [-39.4, -10.2, -1.6, 'eques'], [-49.6, 34.4, 1.2, 'vendor']],
   },
+  // On the Capitol: the temple and the whole terrace round it, 26 m up. The terrace goes further to the front than to the back.
+  capitol: {
+    name: 'Temple of Jupiter Best and Greatest',
+    plan: jupiter,
+    plot: [I.terrace.x, (I.terrace.front - I.terrace.back) / 2],
+    mid: (I.terrace.front + I.terrace.back) / 2, // the lot's middle, before or behind the building's own
+    height: jupiterFloor,
+    slope: (u, v) => {
+      const run = I.steps * I.tread
+      return Math.abs(u) < I.stair - 0.7 && v > I.Z - 0.1 && v < I.Z + run && jupiterFloor(u, v) !== null ? I.podium * clamp(1 - (v - I.Z) / run, 0, 1) : null
+    },
+    jump: 1.2, // (nineteen steep steps, across the grid)
+    room: (u, v) => Math.abs(u) < I.side[1] && v < I.front && v > I.back,
+    into: () => 0,
+    gate: (u, v) => Math.abs(u) < I.side[1] + 0.5 && v < I.front - 0.1 && v > I.back,
+    steps: I.doors.map((q) => [q.x, I.front + 2.4]),
+    venue: [1, -5],
+    arrive: [-20, -39], // the cart road, behind
+    front: [0, 0],
+    ceiling: (u, v) => (v < I.front && v > I.back && Math.abs(u) < I.side[1] ? I.podium + I.ceiling : Math.abs(v) < I.Z && Math.abs(u) < I.X ? I.podium + I.column - 0.5 : 99),
+    low: 3,
+    outer: 'temple',
+    inner: 'rooms',
+    draw: { temple: 110, terrace: 110, wallFront: 110, wallRight: 110, wallBack: 110, wallLeft: 110, rooms: 45 },
+    sooner: 50,
+    people: [[-11.6, 44.4, 2.6, 'eques'], [6.4, 45, -1.4, 'citizen'], [14, 42, -2.2, 'scribe'], [11.2, 27.4, 1.4, 'vestal'], [29.6, 42.6, -2.6, 'vendor'], [2.2, -15.8, 2.9, 'citizen'], [-12.2, -16.4, 2.6, 'vestal']],
+  },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-titus': {
     name: 'Arch of Titus',
@@ -328,7 +356,8 @@ export const greats = PLAN
       const to = PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
-      o.reach = Math.hypot(...o.plot) + 3
+      o.mid ??= 0
+      o.reach = Math.hypot(...o.plot) + Math.abs(o.mid) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
       o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut').flatMap(([k, list]) => {
         const at = it.set?.[k]
@@ -342,7 +371,7 @@ export const greats = PLAN
 export const great = Object.fromEntries(greats.map((o) => [o.id, o]))
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })
-const on = (o, u, v, r) => (o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v) < o.plot[1] + r)
+const on = (o, u, v, r) => (o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v - o.mid) < o.plot[1] + r)
 // Whose plot is this?
 export function greatAt(x, z) {
   for (const o of greats) {

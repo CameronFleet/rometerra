@@ -19,7 +19,7 @@ import { walls as terraceWalls, byWall } from './retaining.js'
 import { greats, within } from './great.js'
 // A great building has a floor of its own; a street runs on through an arch.
 const floored = greats.filter((o) => !o.arch)
-const ownFloor = (x, z) => floored.some((o) => { const [u, v] = within(o, x, z); return o.round ? Math.hypot(u / o.plot[0], v / o.plot[1]) < 1 : Math.abs(u) < o.plot[0] && Math.abs(v) < o.plot[1] })
+const ownFloor = (x, z) => floored.some((o) => { const [u, v] = within(o, x, z); return o.round ? Math.hypot(u / o.plot[0], v / o.plot[1]) < 1 : Math.abs(u) < o.plot[0] && Math.abs(v - (o.mid || 0)) < o.plot[1] })
 import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).

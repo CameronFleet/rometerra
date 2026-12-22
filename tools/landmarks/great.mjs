@@ -20,6 +20,7 @@ const wanted = {
   caesarforum: { model: 'caesar', far: ['temple', 'court', 'side', 'wall-trajan'], near: ['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'] },
   peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
   forumtrajan: { model: 'trajan', far: ['square', 'walks', 'front', 'edge'], near: ['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'] },
+  capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },

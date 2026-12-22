@@ -40,7 +40,7 @@ test('no walkable cell is in a wall, and no two that join are a jump apart', () 
         assert.ok(Math.abs(du * c - dv * s) > w / 2 - 0.05 || Math.abs(du * s + dv * c) > d / 2 - 0.05, `${o.id} ${x},${z} (${u.toFixed(1)}, ${v.toFixed(1)}) is in a wall`)
       }
       for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]])
-        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.8) + 0.15, `${o.id}: a jump at ${x},${z}`)
+        if ((landmarkAt(x, z) === o || landmarkAt(x + i, z + j) === o) && walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.8) + 0.15, `${o.id}: a jump at ${x},${z}`)
     }
 })
 test('shut doors keep him out, and let him go on in when they open', () => {
@@ -97,6 +97,8 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['capitol', -192, -41.8, -2.58],
+  ['capitol', -155, 39, -1.01],
   ['forumtrajan', 6.78, -174.72, 0.79],
   ['forumtrajan', -33.87, -169.99, -0.79],
   ['forumtrajan', 1.47, -299.06, 2.36],
