@@ -292,8 +292,8 @@ const cases = {
     await shoot(page, 'rome-map')
     assert.match(await text(page, '#mapOther'), /To Ostia/)
     await page.evaluate(() => document.querySelector('#mapOther').click())
-    await wait(300)
-    assert.ok(await page.evaluate(() => document.querySelector('#veil').hidden && (__t.path.length > 0 || true)))
+    await wait(1500)
+    assert.match(await text(page, '#veil'), /Down to Ostia/, 'he stands at the quay already: the bargeman speaks')
     return page
   },
   // Talk, buy and bank.

@@ -1052,7 +1052,7 @@ import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, 
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
   s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
-  busy: () => !!(patrol.target || patrol.fighting || duel.active() || legion.active() || document.querySelector('#inkFight, #lemures')),
+  busy: () => !!(patrol.target || patrol.fighting || s.watch.board || duel.active() || legion.active() || document.querySelector('#inkFight, #lemures')),
 })
 let undoDrop
 function display(name, title, html, cls = '') {
@@ -1999,7 +1999,7 @@ async function cross(to, at, { line, hold = 0, quiet = false } = {}) {
   const def = to === 'rome' ? null : regions[to]
   const from = regionOf(p)
   if (crossing || def === undefined || (view.region === def && !at)) return false
-  if (duel.active()) act('retire') // a street fight does not follow him aboard
+  if (s.watch.board || duel.active()) act('retire') // a street fight does not follow him aboard
   events.clear(true) // nor does whatever was going on in the street
   callout.hidden = !(speaker = null)
   crossing = true
