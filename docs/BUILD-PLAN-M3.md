@@ -124,9 +124,15 @@ Because Ostia is still almost empty, its load time and size must be measured aga
 Of that, 180 MB came with the last graphics commit: `yards.js` puts 10,850 sheds, stalls, gardens and jars, about 6.9 million
 vertices, into the ground tiles. Two savings that cannot be seen brought it to **540 MB**: a vertex names its tree in two spare bytes
 instead of carrying the crown's centre and size (100 MB), and boxes standing on the open ground have no underside (13 MB). The budget
-stays at 450 and `npm run m3-switch` fails on it, last, after its other checks. The remaining 90 MB is a choice about the
-yards for whoever owns them: fewer pieces outside the streets he walks, simpler shapes (a stone or a cabbage is 108 vertices, a
-jar 192), or drawing repeated pieces as instances. Settle it before Ostia's art goes in.
+stayed at 450, and `npm run m3-switch` failed on it until the trim below.
+
+**The trim (22 Dec, `m3-trim`): 274.3 MB, and nothing drawn has changed.** `dense.js` builds the city with shared corners and an
+index: a box keeps 24 corners instead of 36, a stone 60 instead of 108. Where the sun's shadow box never reaches, the faces share
+corners too (8 and 20), because only the shadows read a corner's normal. The yards keep every piece, shape and place. The arrays grow
+as typed arrays, not number lists, so the page's peak while loading fell from about 2,190 to 1,230 MB (Mac, WebKit; f629f9c: 1,990), and
+a playable city takes about as long as f629f9c or a little less. **Code that reads a city mesh must go through `geometry.index`**: nine
+position numbers in a row are no longer a triangle (`camera.js index()` was caught by this; `tests/dense.test.js`). Meshes whose
+corners have texture coordinates by face (ashlar) must not be built with `share(true)`.
 
 ## Work packages
 

@@ -3,6 +3,8 @@
 ## A better-looking Rome (after the graphics test)
 
 - Lived-in ground (22 Dec): the open earth between the houses has garden plots, sheds, stalls, handcarts, timber, washing lines, wells, jars, weeds and worn footpaths (yards.js), clear of streets, doors, quest places and fighting grounds. Trees stay where they were. The minimap and the city map show each quarter's own earth, with green only in the parks and outside the walls.
+- The city takes less than half the memory it did after the graphics round and loads faster, with the same picture (dense.js).
+- *Hide the ledger*: when he waits, the rings round all six places go at his next tap.
 - *Hide the ledger* shows how a move is made without giving the hiding place away.
 - Saves: a dropped thing on ground since built on no longer refuses an older save; a save the game can't read is never written over, even when the storage is full; earlier copies are kept. Nobody is ever set down in a closed-off nook.
 - The ground inside the walls is packed earth, a colour for each quarter, worn along the streets; parks and hills stay green.
