@@ -182,5 +182,8 @@ if (spot) {
     e.stopImmediatePropagation()
     skip.click() // (it presses Begin itself)
   }, true)
+  // &look=yaw,pitch,zoom: which way the camera looks there. After Begin, and again once the game has turned it for the place itself.
+  const look = (new URLSearchParams(location.search).get('look') || '').split(',').map(Number)
+  if (look.length === 3 && look.every(Number.isFinite)) addEventListener('click', (e) => e.target.closest?.('#begin') && [300, 1000].forEach((ms) => setTimeout(() => globalThis.__cam?.(...look), ms)))
 }
 globalThis.romePanel = { slow, text, report, restarts, errors, mark }

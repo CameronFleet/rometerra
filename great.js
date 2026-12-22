@@ -11,13 +11,20 @@ import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as aren
 import augustus, { D as F, height as forumFloor, walls as party } from './tools/street/plan/augustus.js'
 import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ } from './tools/street/plan/nerva.js'
 import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
+import trajan, { D as J, height as trajanFloor, before } from './tools/street/plan/trajan.js'
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
 import curia, { D as S, height as curiaFloor } from './tools/street/plan/curia.js'
 import aemilia, { D as P, height as aemiliaFloor, bayX, spectators } from './tools/street/plan/aemilia.js'
+import constantine, { height as constantineFloor } from './tools/street/plan/constantine.js'
+import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jupiter.js'
+import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
+import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+// Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
+const WAITING = ['capitol', 'theatre'] // (their pictures first)
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -205,7 +212,8 @@ const define = {
       if (a > Q.col || (v < Q.row && a > Q.porch.X)) return Q.rise + Q.order + Q.beam
       return 99
     },
-    low: 3,
+    // The lens keeps out of the statues and flower beds; over the tables under the marble map it may look across.
+    low: (u, v) => (v < -25.8 && u > Q.plan.x0 && u < Q.plan.x1 ? 1.3 : 3),
     outer: 'garden',
     inner: ['hall', 'plan'],
     draw: { garden: 110, walks: 110, front: 110, hall: 45, plan: 45 },
@@ -267,6 +275,173 @@ const define = {
       [-7.4, -2.6, 1.3, 'eques'], [-6.2, -2.4, -1.8, 'citizen'], [13.2, -4.4, -1, 'scribe'], [12.2, -4.8, 1.2, 'citizen'], [-20.6, -4.6, -0.9, 'vestal'],
     ],
   },
+  forumtrajan: {
+    name: 'Forum of Trajan',
+    plan: trajan,
+    yaw: trajan.place.yaw,
+    size: [J.w, J.d],
+    plot: [58, 46.8],
+    height: trajanFloor,
+    slope: () => null,
+    // The square, the walks, the round courts, all that lies behind the bent wall, and the masons' yard. The flanks are street.
+    room: (u, v) => Math.abs(v) < 46.2 && (Math.abs(u) < J.back + 0.5 || (u < 0 && u > -57.4 && v > J.yard + 0.6) || inCourt(u, v)),
+    into: () => 0,
+    // Shut until they are there to see: the walks, the courts, the hall behind the bent wall and the way to Augustus.
+    gate: (u, v) => {
+      const a = Math.abs(u)
+      return (a > J.edge - 0.2 && a < J.back + 1.6 && v < J.end + 1.2) || inCourt(u, v) || (u > J.way.x0 - 0.4 && u < J.col && v > 20 && before(u, v) < -0.4)
+    },
+    steps: [[25.6, -30], [-25.6, -30], [41.4, J.side.z], [-41.4, J.side.z], [0, 23], [J.augustus.x, 48.6], [-32, 26.6], [-30.6, J.way.at]],
+    venue: [4.6, -5],
+    arrive: [44, J.side.z],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = Math.abs(u), d = before(u, v), C = J.court
+      if (inCourt(u, v)) return J.eave - 2
+      if (v < J.end && a > J.col) return J.floor + J.order + 0.5
+      if (v > 20 && a < J.col && d < 0) {
+        if (d > -J.hall - 2 * J.thick) return J.high - 0.3
+        if (u < J.way.x1) return J.way.high - 0.4
+        return a > C.cx || v < C.cz ? J.floor + C.order : 99
+      }
+      return 99
+    },
+    low: 3,
+    outer: 'square',
+    inner: ['courts', 'vestibule'],
+    draw: { square: 110, walks: 110, front: 110, edge: 110, courts: 45, vestibule: 45 },
+    sooner: 50,
+    set: {}, // (the walls towards Augustus and Caesar are theirs)
+    // Some of the street's walkers (crowd-pool.js): about the square, round the rider and before the great gate.
+    stroll: { people: 14, floor: 0, box: [-24, 24, -44, 15], posts: [[6, 0.8, -1.35], [6.3, 3.6, -1.8], [-5.8, 4.4, 1.9], [-6.1, 0.6, 1.3], [1.3, -5.8, -0.15], [-1.5, -6.2, 0.18], [5.2, 13.4, 0.9], [6.4, 14.3, -2.2], [-5.2, 12.6, -0.8], [-6.2, 13.6, 2.3]] },
+    people: [[7.5, 7, -1.9, 'citizen'], [-9, -4, 1.4, 'eques'], [-8, -5.2, -0.7, 'scribe'], [19.6, 6, -1.2, 'vestal'], [30.5, 7.4, 1.4, 'citizen'], [-39.4, -10.2, -1.6, 'eques'], [-49.6, 34.4, 1.2, 'vendor']],
+  },
+  // The basilica closes Trajan's square; the Column's court and its two libraries lie behind it, on a narrower lot.
+  ulpia: {
+    name: 'Basilica Ulpia',
+    plan: ulpia,
+    takes: ['columncourt'],
+    yaw: ulpia.place.yaw,
+    size: [ulpia.place.w, ulpia.place.d],
+    plot: [ulpia.place.w / 2, ulpia.place.d / 2],
+    mid: ulpia.place.about[1],
+    lot: (u, v, r) => (v > -19.6 - r ? Math.abs(u) < 53.75 + r && v < U.link.line + r : Math.abs(u) < U.library.out + r && v > U.lot.z - r),
+    height: ulpiaFloor,
+    slope: () => null,
+    room: (u, v) => {
+      const a = Math.abs(u)
+      return v > U.back ? v < U.front && (a < U.wall || Math.hypot(a - U.apse.x, v - U.mid) < U.apse.r) : v < U.rear && v > U.court.back && a < U.library.x1
+    },
+    into: () => 0,
+    // Shut until they are there to see: the hall with its round ends, and the Column's court with the libraries.
+    gate: (u, v) => v < 13.4 && v > -34.5 && (v > -18.1 ? Math.abs(u) < 50 : Math.abs(u) < U.library.x1),
+    steps: [[0, 18.3], [-31.5, 18], [32.8, 18], [-U.exit.x, -20.6], [U.exit.x, -20.6], [0, -37]],
+    venue: [0, U.mid],
+    arrive: [0, -57.5],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = Math.abs(u), C = U.court
+      if (v > U.rear) {
+        if (v > U.face) return a < U.porch.mid || a > U.porch.side[0] ? U.floor + U.order0 : 99
+        if (v > U.front || v < U.back) return U.floor + 4.4
+        if (a > U.wall) return U.apse.eave
+        return a < U.nave.x && v > U.nave.z0 && v < U.nave.z1 ? U.top2 : U.floor + U.order
+      }
+      if (v < C.back) return v < C.rear ? U.floor + U.gate.order : U.floor + C.gateHigh
+      if (a > C.wall) return U.floor + (a < U.library.x0 ? U.library.high : U.library.order + U.library.order2)
+      return a > C.x || v < C.north ? U.floor + C.order : 99
+    },
+    low: 3,
+    outer: 'shell',
+    inner: ['hall', 'ends', 'library-greek', 'library-latin'],
+    draw: { shell: 110, porches: 110, court: 110, column: 90, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
+    sooner: 50,
+    // About the nave; a queue before the judge, clerks at the tables by the back wall, readers in both libraries.
+    stroll: { people: 10, floor: ulpiaFloor(0, U.mid), box: [-37, 37, -8, 3.4], posts: [[-39.4, -2.3, -1.57], [-38.1, -2.8, -1.5], [-36.8, -1.9, -1.65], [-23.3, -15.7, 3.14], [16.7, -15.7, 3.14], [13.6, -1, 1.9], [14.9, -1.5, -1.25], [-9.4, -5.6, 0.5], [18.6, -24, -1.57], [18.8, -25.3, 1.57], [-18.6, -24, 1.57], [-18.8, -25.3, -1.57]] },
+    people: [[-20.4, 0.8, 1.2, 'eques'], [-19.3, -0.2, -1.6, 'scribe'], [6.4, -4.6, 2, 'citizen'], [7.6, -3.9, -1.2, 'vendor'], [-43.2, -3.9, -1.7, 'eques'], [43.3, -1.3, 1.4, 'vestal'], [5.4, -20.7, -2.4, 'citizen'], [-14.4, -26.4, 1.5, 'scribe']],
+  },
+  // On the Capitol: the temple and the whole terrace round it, 26 m up. The terrace goes further to the front than to the back.
+  capitol: {
+    name: 'Temple of Jupiter Best and Greatest',
+    plan: jupiter,
+    plot: [I.terrace.x, (I.terrace.front - I.terrace.back) / 2],
+    mid: (I.terrace.front + I.terrace.back) / 2, // the lot's middle, before or behind the building's own
+    height: jupiterFloor,
+    slope: (u, v) => {
+      const run = I.steps * I.tread
+      return Math.abs(u) < I.stair - 0.7 && v > I.Z - 0.1 && v < I.Z + run && jupiterFloor(u, v) !== null ? I.podium * clamp(1 - (v - I.Z) / run, 0, 1) : null
+    },
+    jump: 1.2, // (nineteen steep steps, across the grid)
+    room: (u, v) => Math.abs(u) < I.side[1] && v < I.front && v > I.back,
+    into: () => 0,
+    gate: (u, v) => Math.abs(u) < I.side[1] + 0.5 && v < I.front - 0.1 && v > I.back,
+    steps: I.doors.map((q) => [q.x, I.front + 2.4]),
+    venue: [1, -5],
+    arrive: [-20, -39], // the cart road, behind
+    front: [0, 0],
+    ceiling: (u, v) => (v < I.front && v > I.back && Math.abs(u) < I.side[1] ? I.podium + I.ceiling : Math.abs(v) < I.Z && Math.abs(u) < I.X ? I.podium + I.column - 0.5 : 99),
+    low: 3,
+    outer: 'temple',
+    inner: 'rooms',
+    draw: { temple: 110, terrace: 110, wallFront: 110, wallRight: 110, wallBack: 110, wallLeft: 110, rooms: 45 },
+    sooner: 50,
+    people: [[-11.6, 44.4, 2.6, 'eques'], [6.4, 45, -1.4, 'citizen'], [14, 42, -2.2, 'scribe'], [11.2, 27.4, 1.4, 'vestal'], [29.6, 42.6, -2.6, 'vendor'], [2.2, -15.8, 2.9, 'citizen'], [-12.2, -16.4, 2.6, 'vestal']],
+  },
+  // Theatre, garden and Senate hall in one: the plan has a lot for the theatre and one for the portico, and this takes both.
+  theatre: {
+    name: 'Theatre of Pompey',
+    plan: pompey,
+    at: pompey.place,
+    takes: ['porticus'],
+    yaw: 0,
+    size: [pompey.place.w, pompey.place.d],
+    plot: [pompey.place.w / 2, pompey.place.d / 2],
+    // The theatre is broader than its garden, and round behind.
+    lot: (u, v, r) => (u < Y.x0 ? (u > X.cx ? Math.abs(v) < X.R + 0.6 + r : Math.hypot(u - X.cx, v) < X.R + 0.6 + r) : Math.abs(v) < Y.z + r && u < Y.x1 + r),
+    height: pompeyFloor,
+    slope: () => null,
+    room: (u, v) => (u < Y.x0 ? (u < X.cx ? Math.hypot(u - X.cx, v) : Math.abs(v)) < X.gallery.wall : Math.abs(v) < Y.inner && u < Y.x1),
+    into: () => 0,
+    // Shut until they are there to see: the theatre, and the Senate hall. The garden is always open.
+    gate: (u, v) => (u < Y.x0 - 0.1 ? (u < X.cx ? Math.hypot(u - X.cx, v) : Math.abs(v)) < 47.3 : u > Y.hall.x0 + 0.35 && u < Y.x1 && Math.abs(v) < Y.hall.half),
+    steps: [[-38, 50.4], [-38, -50.4], [-22, 0], [Y.hall.front + 2.6, 0]],
+    venue: fromStage(5.5, 0),
+    heart: fromStage(5.5, 0), // where its name is on the map, and where people are sent
+    arrive: [Y.gate.x, -46],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = Math.abs(v), t = X.cx - u, H = Y.hall
+      if (u >= Y.x0) {
+        if (u > H.x0) return a < H.half ? H.ceil : 4.4
+        return a > Y.col.z || u < Y.col.x0 || u > Y.col.x1 ? (a < 8.6 && u > Y.col.x1 ? H.y + H.order : W0 + Y.col.h) : 99
+      }
+      const r = Math.hypot(t, v)
+      if (t < X.stage.back) return X.stage.y + X.royal.high
+      if (t < 0.4 && t > X.stage.front && a > X.low.r) return 4.6
+      if (a < X.temple.half && t > X.temple.porch) return X.temple.y + X.temple.order
+      return r > X.gallery.r ? X.gallery.y + X.gallery.order : 99
+    },
+    // Over the rows of seats; in the garden, out of statues and trees.
+    bowl: (u, v, his) => {
+      if (u >= Y.x0) return pompeyFloor(u, v) === null ? his + 2.4 : 0
+      const t = X.cx - u, r = Math.hypot(t, v)
+      if (t < 0) return pompeyFloor(u, v) === null ? his + 2.4 : 0
+      if (r < X.low.r) return 0
+      if (r < X.walk[0]) return X.low.y + X.rise * Math.floor((r - X.low.r) / X.deep)
+      if (r < X.walk[1]) return X.walk[2]
+      return r < X.gallery.r ? X.high.y + X.rise * Math.floor((r - X.high.r) / X.deep) : X.gallery.y
+    },
+    outer: 'theatre',
+    inner: ['seats', 'garden', 'curia'],
+    doors: { shut: 'seats', shutCuria: 'curia' }, // which room each set of doors stands for
+    draw: { theatre: 110, portico: 110, seats: 45, garden: 45, curia: 45 },
+    // Only what he can see from where he stands, y up: from the upper walk he looks down into the garden.
+    sees: (name, u, v, y) => (name === 'seats' ? u < -8 : name === 'garden' ? u > -32 || y > pompey.draw.fromTop.above : name === 'curia' ? u > 40 : true),
+    crowdAt: [X.cx, 0],
+    court: true, // people stand about in the open
+    sooner: 50,
+    people: [[14.6, 0.7, -1.57, 'eques'], [16.2, -0.9, 1.57, 'citizen'], [33, 1.4, 1.2, 'vestal'], [47.6, -1.6, -1.5, 'scribe'], [-20.6, -11.4, 0.2, 'citizen'], [2.2, -39.6, 1.5, 'vendor'], [75.2, 2.8, -1.4, 'eques']],
+  },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-severus': {
     name: 'Arch of Septimius Severus',
@@ -311,18 +486,41 @@ const define = {
     sooner: 40,
     people: [],
   },
+  'arch-constantine': {
+    name: 'Arch of Constantine',
+    arch: true,
+    plan: constantine,
+    plot: [14.2, 6.8],
+    height: constantineFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 9],
+    arrive: [0, 13],
+    front: [4, 16],
+    ceiling: () => 99,
+    outer: 'outside',
+    inner: ['panels'],
+    draw: { outside: 90, panels: 45 },
+    sooner: 40,
+    people: [],
+  },
 }
+const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {
   return (Math.abs(u) < C.way && Math.abs(v) > B - DEEP - 0.6) || (Math.abs(v) < C.way && Math.abs(u) > A - DEEP - 0.6)
 }
 export const greats = PLAN
-  ? Object.entries(define).map(([id, it]) => {
-      const to = PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
+  ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
+      const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
-      o.reach = Math.hypot(...o.plot) + 3
+      o.mid ??= 0
+      o.reach = Math.hypot(...o.plot) + Math.abs(o.mid) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
-      o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut' && !it.skip?.includes(k)).flatMap(([k, list]) => {
+      o.boxes = Object.entries(it.plan.boxes).filter(([k]) => !k.startsWith('shut') && !it.skip?.includes(k)).flatMap(([k, list]) => {
         const at = it.set?.[k]
         if (!at) return list
         const c = Math.cos(at.yaw), s = Math.sin(at.yaw)
@@ -331,10 +529,43 @@ export const greats = PLAN
       return o
     })
   : []
+// ---- What the walls of a forum hide from a lens inside it: { of, x, z, X, Z, top }, every long piece that stands on the ground
+// and is taller than two men on each other's shoulders, as lines of six metres at most.
+const JOINT = 0.3 // metres each line is longer at either end than its wall: two walls that meet in a corner leave no slit
+const SCREENS = greats.filter((o) => o.set || o.id === 'ulpia').flatMap((o) => o.boxes.flatMap(([u, v, w, d, from, to, turn = 0]) => {
+  const l = Math.max(w, d)
+  if (from > 0.5 || to < 7 || l < 4 || (Math.min(w, d) > 1.3 && l < 8)) return [] // (nor a statue)
+  const a = turn + (w >= d ? 0 : -Math.PI / 2), n = Math.ceil(l / 6), long = l + JOINT * 2
+  const end = (k) => { const m = u + k * Math.cos(a), n = v - k * Math.sin(a); return { x: o.x + m * o.c + n * o.s, z: o.z + n * o.c - m * o.s } }
+  return Array.from({ length: n }, (_, i) => { const p = end((i / n - 0.5) * long), q = end(((i + 1) / n - 0.5) * long); return { of: o, x: p.x, z: p.z, X: q.x, Z: q.z, top: o.base + to - 0.3 } })
+}))
+// For a lens there: a test whether something at x, z, as high as `top` and as wide as `wide` to either side, is wholly behind
+// them. Null where the lens is not inside a forum. solid: is that building drawn solid (not faded)?
+export function screened(eye, solid = () => true) {
+  if (!greats.some((o) => o.set && Math.abs((eye.x - o.x) * o.c - (eye.z - o.z) * o.s) < o.w / 2 && Math.abs((eye.x - o.x) * o.s + (eye.z - o.z) * o.c - o.mid) < o.d / 2)) return null
+  const near = SCREENS.filter((q) => Math.hypot(q.x - eye.x, q.z - eye.z) < 130 && solid(q.of)), spans = []
+  return (x, z, top, wide) => {
+    const dx = x - eye.x, dz = z - eye.z, l = Math.hypot(dx, dz), c = dx / l, s = dz / l
+    if (l < wide * 1.5) return false
+    // Each wall covers a stretch of it from side to side, if the line from the lens to its top passes below the wall's.
+    // Together they must leave no gap: through an arch one sees a whole house, far enough off.
+    spans.length = 0
+    for (const q of near) {
+      const a = (q.x - eye.x) * c + (q.z - eye.z) * s, b = (q.X - eye.x) * c + (q.Z - eye.z) * s // how far along the line of sight its ends are
+      if (a < 0.5 || b < 0.5 || a > l || b > l || eye.y + ((top - eye.y) * a) / l >= q.top || eye.y + ((top - eye.y) * b) / l >= q.top) continue
+      const u = (((q.z - eye.z) * c - (q.x - eye.x) * s) * l) / a, v = (((q.Z - eye.z) * c - (q.X - eye.x) * s) * l) / b
+      if (Math.max(u, v) > -wide && Math.min(u, v) < wide) spans.push(u < v ? [u, v] : [v, u])
+    }
+    spans.sort((m, n) => m[0] - n[0])
+    let to = -wide
+    for (const [u, v] of spans) { if (u > to) return false; if (v > to) to = v; if (to >= wide) return true }
+    return false
+  }
+}
 export const great = Object.fromEntries(greats.map((o) => [o.id, o]))
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })
-const on = (o, u, v, r) => (o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v) < o.plot[1] + r)
+const on = (o, u, v, r) => (o.lot ? o.lot(u, v, r) : o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v - o.mid) < o.plot[1] + r)
 // Whose plot is this?
 export function greatAt(x, z) {
   for (const o of greats) {
@@ -367,6 +598,18 @@ export function floorAt(o, u, v) {
   }
   return 0
 }
+// Where the street's walkers go about inside, for crowd-pool.js. free(x, z): may he stand there?
+export const strolls = (free) => greats.filter((o) => o.stroll).map((o) => {
+  const { people, floor, box: [u0, u1, v0, v1], posts } = o.stroll
+  const level = (u, v) => { const h = o.height(u, v); return h !== null && Math.abs(h - floor) < 0.02 }
+  const clear = (x, z) => { const [u, v] = within(o, x, z); return u > u0 && u < u1 && v > v0 && v < v1 && [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([a, b]) => level(u + a, v + b)) }
+  return {
+    ...without(o, (u0 + u1) / 2, (v0 + v1) / 2), r: Math.hypot(u1 - u0, v1 - v0) / 2, people, building: o.id,
+    open: (x, z) => free(x, z) && clear(x, z),
+    clear,
+    posts: posts.map(([u, v, facing]) => ({ ...without(o, u, v), yaw: o.yaw + facing })),
+  }
+})
 // The room he is in, or null.
 export function roomIn(x, z) {
   const o = greatAt(x, z)

@@ -21,6 +21,11 @@ const wanted = {
   peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
   curia: { far: ['body', 'front', 'roof', 'lictors'], near: ['body', 'front', 'roof', 'lictors', 'shut', 'hall', 'hallfront', 'ceiling', 'sunlight', 'shafts'] },
   aemilia: { far: ['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut'], near: ['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'] },
+  forumtrajan: { model: 'trajan', far: ['square', 'walks', 'front', 'edge'], near: ['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'] },
+  capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
+  theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
+  ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
+  'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
 }
@@ -63,6 +68,7 @@ function pack(m, tris, mid, unit) {
   for (const i of index) { let back = top + 1 - i; if (i > top) top = i; for (; back > 127; back >>= 7) bytes.push((back & 127) | 128); bytes.push(back) }
   return { corners: n, count: index.length, unit: +unit.toPrecision(9), mid: mid.map((v) => r(v)), low: lo.map((v) => r(v)), high: hi.map((v) => r(v)), data: Buffer.from(bytes).toString('base64') }
 }
+// (A piece's data stays on one line that begins `let parts = `: great-view.js may read it as text.)
 const head = '// Made by tools/landmarks/great.mjs from tools/street/models. Do not edit.\n'
 const farFile = root + 'great-far.js'
 const far = existsSync(farFile) ? (await import(farFile)).far : {}

@@ -6,7 +6,7 @@
 // card one a frame, drawn once with every dot left out, before any of them shows. At most two buildings are near at once.
 import * as T from 'three'
 import { GLOW } from './landmarks.js'
-import { greats, shut, within, without, sunlit, floorAt } from './great.js'
+import { greats, shut, within, without, sunlit, floorAt, screened } from './great.js'
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
@@ -29,6 +29,11 @@ const files = {
   ...Object.fromEntries(['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'].map((k) => ['aemilia-' + k, (q) => import('./great-aemilia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
+  ...Object.fromEntries(['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((k) => ['capitol-' + k, (q) => import('./great-capitol-' + k + '.js' + q)])),
+  ...Object.fromEntries(['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((k) => ['theatre-' + k, (q) => import('./great-theatre-' + k + '.js' + q)])),
+  ...Object.fromEntries(['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((k) => ['ulpia-' + k, (q) => import('./great-ulpia-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
@@ -158,7 +163,7 @@ export function buildGreats(scene, cut, picks, spot) {
 function put(q, name, m, geometry) {
   const { sun } = q.o.plan.inside, light = sun && (name === sun.patch || name === sun.shaft)
   const share = { value: 1 }
-  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share })
+  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share, foot: { value: q.o.base } })
   material.defines.RIGID_BODY = 1
   const mesh = new T.Mesh(geometry, material)
   mesh.scale.setScalar(m.unit)
@@ -298,7 +303,7 @@ const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geomet
 // ---- Once a frame ----
 const apart = (o, x, y, z) => {
   const [u, v] = within(o, x, z)
-  return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v) - o.d / 2), Math.max(0, y - o.base - o.h))
+  return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v - o.mid) - o.d / 2), Math.max(0, y - o.base - o.h))
 }
 // The outsides change to the full version this far from the lens at least, the widest from farthest (beyond 300 m the haze has
 // nearly all of them), and slowly: a building must not change under his eyes. Every one in reach is drawn in full, however many
@@ -360,7 +365,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     const open = ready && (q.away < o.draw[main] || q.his < 12)
     for (const name of new Set([...Object.keys(q.low), ...Object.keys(q.near)])) {
       const high = q.near[name], low = q.low[name]
-      if (name === 'shut') { for (const m of high) (m.visible = !(q.low[main] ? q.mix[main] > 0 : open) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
+      if (doors[name]) { for (const m of high) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
       const want = high && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
@@ -370,12 +375,12 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
       for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
       for (const m of high || []) (m.visible = mix > (m.userData.sign ? 0.5 : 0)), (m.userData.share.value = mix)
     }
-    q.people.visible = q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
+    q.people.visible = o.court ? q.mix[o.outer] > 0 : q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
     if (q.crowd) {
       // In full from inside or from above the walls; from outside a gate shows only a little of them.
       // (`callers`: some stand before the house; within so many metres they are whole people, not flat cards.)
-      const [u, v] = within(o, eye.x, eye.z), off = Math.hypot(u, v), { far, none } = o.plan.crowd
-      q.crowd.version(faded || off > none ? 'none' : off < far && (q.away <= (o.callers || 0) || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
+      const [u, v] = within(o, eye.x, eye.z), [cu, cv] = o.crowdAt || [0, 0], off = Math.hypot(u - cu, v - cv), { far, none } = o.plan.crowd
+      q.crowd.version(faded || off > none ? 'none' : off < far && sees(main) && (q.away <= (o.callers || 0) || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
       q.crowd.share(q.full)
       q.crowd.cheer(q.cheer)
       q.crowd.lamp?.(Math.min(1, lamp))
@@ -424,6 +429,8 @@ export function setCrowd(id, { full, cheer }) {
   q.full = full ?? q.full
   q.cheer = cheer ?? q.cheer
 }
+// What the forum round the lens hides (great.js), but for a building that is faded.
+export const hiddenFrom = (eye) => screened(eye, (o) => (all.find((q) => q.o === o)?.entry.ghost ?? 1) > 0.999)
 export const greatState = () => ({
   held: all.reduce((n, q) => n + heldBy(q), 0),
   jobs: jobs.length,

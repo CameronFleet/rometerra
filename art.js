@@ -9,6 +9,7 @@ import { round, YAW } from './city-turn.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
+import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
 import { crowdPool, poolSize } from './crowd-pool.js'
@@ -3038,8 +3039,8 @@ function build(scene) {
   const by = (name, x, z) => { const o = zones.find((q) => q.name === name); return PLAN && o ? [o.x - x, o.z - z] : [0, 0] },
     lies = (x, z, w, d) => !PLAN || (even(x, z, w, d) && freeLot(x, z, w, d, 0.3) && !nearStreet(x, z, Math.max(w, d) / 2 + 0.6) && walkable(Math.round(x), Math.round(z))),
     [gx, gz] = by('Market gardens', -6, 50), [ax, az] = by('Amphora yard', -152, 72), stage = venues.theatre
-  cyl(stage.x, 0.008, stage.z, 12, 0.07, 0xdbb67d, 36)
-  for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
+  if (!great.theatre) cyl(stage.x, 0.008, stage.z, 12, 0.07, 0xdbb67d, 36)
+  if (!great.theatre) for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
   // (In the bigger city: the forty places for a bed nearest the middle of the gardens.)
@@ -3515,7 +3516,7 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
-  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, size: poolSize() }) : null
+  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, squares: strolls(walkable), size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
   if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)

@@ -64,6 +64,8 @@ try {
     let [x, y, over] = await aim()
     if (over !== 'CANVAS#world') { // (the street's card came just now)
       await page.evaluate(() => { const c = document.querySelector('#viaCard'); if (c && !c.hidden && c.className === 'fact') c.click() })
+      // (A street's name stands there for four and a half seconds, and a touch on it is meant to open its card.)
+      await page.waitForFunction(() => document.querySelector('#viaCard')?.hidden !== false, null, { timeout: 7000 }).catch(() => {})
       await page.waitForTimeout(400)
       ;[x, y, over] = await aim()
     }
@@ -72,7 +74,7 @@ try {
     if (over !== 'outside') await page.touchscreen.tap(x, y)
     await page.waitForTimeout(350)
     const r = await page.evaluate(() => { const { path, pending, card, patrol, p, s } = window.__t, e = path.at(-1); return { end: e && [e.x, e.z], pending: pending?.id || pending?.name || !!pending, card: card || null, target: !!patrol.target, at: [p.x, p.z], ground: s.ground.length } })
-    const ok = errors.length === was && good(r)
+    const ok = errors.length === was && over === 'CANVAS#world' && good(r) // (a touch that lands on a button he did not aim at is a fault)
     if (!ok) bad++
     console.log(ok ? 'good' : 'BAD ', name, 'touched at', Math.round(x) + ',' + Math.round(y), 'on', over, JSON.stringify(r), ok ? '' : JSON.stringify(what))
     await page.screenshot({ path: `${out}/${name.replace(/\W+/g, '-')}.jpg`, type: 'jpeg', quality: 80 })

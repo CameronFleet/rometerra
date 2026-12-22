@@ -13,7 +13,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { within, greats } from './great.js'
+import { great as greats, within, within as onLot } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -886,7 +886,7 @@ export function createView(canvas, state) {
       // And short of statues and lamps, which are known only as ground where nobody can stand.
       for (let d = 0.8; d < far; d += 0.4) {
         const [u, v] = within(o, origin.x + ((at.x - origin.x) * d) / length, origin.z + ((at.z - origin.z) * d) / length), y = origin.y + ((at.y - origin.y) * d) / length - o.base
-        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < o.low + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
+        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < (typeof o.low === 'function' ? o.low(u, v) : o.low) + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
       }
       return far - 0.35
     }
@@ -898,7 +898,8 @@ export function createView(canvas, state) {
     SLIDE = 60 // metres a second
   // Under a roof it always does; and it comes back in only once he has walked out into the open, never because the view was swung round.
   let through = false, waited = 0
-  const trod = { x: 0, z: 0 }
+  const trod = { x: 0, z: 0 }, forums = Object.values(greats).filter((o) => o.set)
+  let lastCourt
   function closeIn(o, p, dt, now) {
     const origin = { x: p.x, y: feetAt(p.x, p.z) + 1.55, z: p.z }, { room } = roomBehind(o, origin, yaw, Math.max(0.17, pitch), ROOMY + 1)
     const best = Math.max(...(through ? [0] : [0, 0.35, -0.35]).map((turn) => room({ turn, up: 0 })))
@@ -913,7 +914,7 @@ export function createView(canvas, state) {
   }
   // On the paving before the Curia (the Comitium) Concord and the Arch of Severus stand close behind him: there the lens comes to
   // his side of them, sliding in over the first few metres, so that he walks up to the Senate house and not to a faded column.
-  const senate = PLAN && greats.find((o) => o.id === 'curia')
+  const senate = PLAN && greats.curia
   function beforeSenate(p, origin, eye) {
     if (!senate) return 1
     const [u, v] = within(senate, p.x, p.z), step = T.MathUtils.smoothstep
@@ -1225,8 +1226,10 @@ export function createView(canvas, state) {
         tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
       }
     }
-    // In a forum the lens slides in and out, whatever the reason: it never cuts.
-    if (room?.landmark?.set && previousRoom === room && !still && !initial && !fight) {
+    // In a forum, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
+    const court = forums.find((o) => { const [u, v] = onLot(o, p.x, p.z); return Math.abs(u) < o.w / 2 + 4 && Math.abs(v) < o.d / 2 + 4 }), stays = court && court === lastCourt
+    lastCourt = court
+    if (stays && !still && !initial && !fight) {
       const far = camera.position.distanceTo(origin), was = lastPose.pos.distanceTo(origin), most = SLIDE * dt
       if (far > 1 && Math.abs(far - was) > most) camera.position.sub(origin).multiplyScalar((was + Math.sign(far - was) * most) / far).add(origin)
     }
@@ -1411,7 +1414,7 @@ export function createView(canvas, state) {
       // Something low (the Rostra, the Mundus) stays as it is while the lens looks at him over it, or at him from the waist
       // up: hidden, it would leave its shadow behind (the city's shadows are drawn once, bake()).
       const top = o.h + elevation(o.x, o.z)
-      if (PLAN && !coversOpponent && o.h < 4.5 && camera.position.y > top + 1 && top < feetAt(p.x, p.z) + 1.1 + (enter + 1) * Math.tan(tilt)) {
+      if (PLAN && !coversOpponent && o.h < 4.5 && camera.position.y > top + 1 && top < feetAt(p.x, p.z) + Math.max(1.6, 1.1 + (enter + 1) * Math.tan(tilt))) {
         if ((o.mesh.material.opacity ?? 1) === 1) continue
         obscure = nearLens = false
       }

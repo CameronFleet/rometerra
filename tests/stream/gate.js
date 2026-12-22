@@ -89,6 +89,7 @@ await part('it plays', async () => {
     while (Date.now() - t0 < 70000 && (await fighting())) { const eat = page.locator('#fieldEat:visible'); if (parseInt(await page.locator('#health').innerText()) < 12 && (await eat.count())) await eat.tap({ timeout: 500 }).catch(() => {}); await wait(400) }
     check('a fight, begun by touch, runs to its end', fought && !(await fighting()), fought ? Math.round((Date.now() - t0) / 1000) + ' s' : 'it never began')
   })
+  console.log('frames over 50 ms:', JSON.stringify(await page.evaluate(() => globalThis.romePanel?.slow || [])))
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, type: 'jpeg', quality: 80 })
   await shut()
   // His save, as this build writes it, for the gate of the next one.
