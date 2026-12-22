@@ -1,0 +1,32 @@
+// Builds the city without a screen, puts him in a hall and prints how far above the floor its strollers are drawn (tests/great.test.js).
+const ctx = new Proxy({}, {
+  get: (t, k) =>
+    k === 'measureText' ? () => ({ width: 10 })
+    : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
+    : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h })
+    : k in t ? t[k] : () => ({ addColorStop() {} }),
+  set: (t, k, v) => ((t[k] = v), true),
+})
+const element = () => ({ getContext: () => ctx, style: {}, width: 0, height: 0, addEventListener() {} })
+Object.assign(globalThis, { document: { createElement: element, createElementNS: element }, window: globalThis, innerWidth: 390, innerHeight: 660, matchMedia: () => ({ matches: false, addEventListener() {} }) })
+const T = await import('three')
+const { city } = await import('../art.js')
+const { great, without, within, floorAt } = await import('../great.js')
+const root = new T.Group(), { life } = city(root), o = great.ulpia, p = without(o, 0, -3)
+for (let i = 0; i < 200; i++) life.update(p, i * 0.05, 0.05, false, false, () => false)
+const m = new T.Matrix4(), at = new T.Vector3(), size = new T.Vector3(), turn = new T.Quaternion(), box = new T.Box3(), low = new Map()
+root.traverse((q) => {
+  if (!q.isInstancedMesh || !q.count || q.instanceMatrix.usage !== T.DynamicDrawUsage || q.count > 380) return
+  q.geometry.computeBoundingBox()
+  for (let i = 0; i < q.count; i++) {
+    q.getMatrixAt(i, m)
+    box.copy(q.geometry.boundingBox).applyMatrix4(m)
+    m.decompose(at, turn, size)
+    const [u, v] = within(o, at.x, at.z)
+    if (Math.abs(u) > 36 || v < -8 || v > 3) continue
+    const who = life.pool.list.find((w) => w.active && Math.hypot(w.px - at.x, w.pz - at.z) < 0.6)
+    if (who) low.set(who, Math.min(low.get(who) ?? 9, box.min.y - o.base - floorAt(o, u, v)))
+  }
+})
+console.log(JSON.stringify([...low.values()].map((n) => +n.toFixed(2))))
+process.exit(0)

@@ -3649,7 +3649,6 @@ function streetLife(scene, lanes) {
         const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69, 82))
         a.g.scale.setScalar(size)
         a.g.position.set(x + step * (x - p.x), 0.067, z + step * (z - p.z))
-        if (q.at?.square) a.g.position.y += deck(a.g.position.x, a.g.position.z) // (in a hall, on its floor)
         dot(a.g.position.x, a.g.position.z)
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = q.yaw

@@ -211,3 +211,9 @@ test('those who stroll and stand in the forums do it on the floor, clear of wall
     stand.forEach(([a, b], i) => stand.forEach(([c, d], j) => { if (j > i && i < s.posts.length) assert.ok(Math.hypot(a - c, b - d) > 0.9, `${o.id}: two people at ${a.toFixed(1)}, ${b.toFixed(1)}`) }))
   }
 })
+test('those in a hall stand on its floor, not above it', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const feet = JSON.parse(execFileSync(process.execPath, ['tests/hall-feet.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8' }).trim().split('\n').at(-1))
+  assert.ok(feet.length > 8, feet.length + ' about')
+  assert.ok(feet.every((n) => n > -0.02 && n < 0.15), 'feet above the floor: ' + feet)
+})
