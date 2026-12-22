@@ -202,6 +202,17 @@ test('the street rivals by the spawn keep away until the First Day’s fight les
   assert.ok(!calmSpawn(old))
 })
 
+test('whoever skips the tutorial can fight the rivals by the spawn at once, and so can an old save that skipped', () => {
+  const s = newJourney()
+  delete s.intro // as the Skip tutorial button does (main.js), then ink-view.js skipped()
+  Q.start(s, 'prologue')
+  s.focus = 'q:prologue'
+  assert.notEqual(Q.current(s, 'prologue').id, 'letter')
+  assert.ok(!calmSpawn(s))
+  assert.ok(!calmSpawn(JSON.parse(JSON.stringify(s))), 'the same save, loaded later')
+  for (const intro of [0, 1, 2]) assert.ok(calmSpawn({ ...s, intro }), 'lesson ' + intro + ' keeps its calm')
+})
+
 test('Aquila pays the two sesterces for the clean copy (8 asses)', () => {
   const s = newJourney()
   delete s.intro
