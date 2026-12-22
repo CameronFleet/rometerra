@@ -238,6 +238,53 @@ The plan of the town has its own notes at the top of [ostia.js](ostia.js).
 | ostiaBank | Money could cross the sea as a letter. Cicero paid his son’s allowance in Athens by exchange. | Cicero, Atticus 12.24 and 12.27 (45 BC). |
 | ostiaMetal | An old decree of the Senate kept miners out of Italy. | Pliny, Natural History 3.138 and 33.78. |
 
+## Bread and Water
+
+Lines behind [quests/text-bread.js](quests/text-bread.js): *The Long Queue*, *Down to Ostia*, *Ships That Never Sailed* and *When the Tiber Rises*. The quests also use the existing notes `grain`, `ostiaLot` and `salve`.
+
+| ID | Line | Source |
+| --- | --- | --- |
+| doleRation | Each man on the grain list drew five modii of wheat a month. A tribune in 73 BC said it was not much more than a prisoner got. | Sallust, Histories 3.48.19 (the speech of Macer). C. Virlouvet, Les lois frumentaires d’époque républicaine (1994). The figure is for the 70s BC; that it still held in 49 is likely. |
+| doleGrew | The list swelled with men freed for the sake of the grain, and later by other unlawful means. In 46 BC Caesar had it looked into and struck off about half. | Cassius Dio 39.24.1 and 43.21.4. Suetonius, Julius 41.3. |
+| doleDead | From 46 BC the praetors filled the places of the dead every year. Nobody records how a dead man came off the list before that. | Suetonius, Julius 41.3. That there was no working rule in 49 is our reading of it. |
+| doleConsul | Lucius Piso, a former consul, spoke against Gaius Gracchus’s grain law and then came for his share. If you divide up my property, he said, I shall ask for my part. | Cicero, Tusculan Disputations 3.48. |
+| libitina | A coin was paid to the treasury of Venus Libitina for everyone who died in Rome, so that the dead could be counted. The custom was put down to King Servius. | Dionysius of Halicarnassus 4.15.5, from Piso’s Annals. Suetonius, Nero 39.1, has deaths entered in Libitina’s accounts in AD 65. Names, fathers and dates in the register are our guess. |
+| libitinaGrove | In 52 BC a crowd took the rods of office kept in the grove of Libitina and carried them to the men it wanted as consuls. | Asconius, On Milo 33C. That the grove was on the Esquiline is likely. |
+| starve | In March 49 BC Cicero wrote that Pompey’s side meant to starve Rome and Italy, and that he had heard them say so. | Cicero, Letters to Atticus 9.7.4 and 9.9.2. |
+| calendarDrift | The old calendar had slipped out of step with the sun, so harvest festivals missed the harvest. Caesar put sixty-seven days into 46 BC to mend it. | Suetonius, Julius 40. Cassius Dio 43.26.1. That late March of 49 still had winter weather follows from this. |
+| winterSea | A much later writer says the seas were closed from November to March. Some merchants sailed all the same. | Vegetius, Epitome of Military Science 4.39 (late fourth century AD). |
+| shamWrecks | In the war with Hannibal the state bore the risk for army supplies lost at sea. Postumius of Pyrgi reported invented wrecks, or sank old ships with worthless cargoes and claimed for good ones. | Livy 23.49.1–3 and 25.3.8–11 (212 BC). |
+| ostiaName | The name Ostia comes from the Latin for a mouth: the mouth of the Tiber. | Wikipedia, Ostia Antica. That boatmen called the great drain “the Mouth” is invented. |
+| flood54 | In 54 BC the Tiber filled the low parts of the city for days. Brick houses soaked and fell, shops were swept away and much of the grain was ruined. | Cassius Dio 39.61 and 39.63.3. Cicero, Letters to Quintus 3.7.1. |
+| velabrum | Varro says the Velabrum was once a marsh that people crossed by raft, for a quarter of an as. | Varro, On the Latin Language 5.43–44. |
+| drainBack | When the Tiber floods, Pliny says, it runs back up the drains and fights the water coming down. The great drain comes out on the river bank near the Pons Aemilius. | Pliny, Natural History 36.105 (AD 70s, of drains he dates to the kings). Wikipedia, Cloaca Maxima. |
+| threeHundred | In April 49 BC Caesar told the people he had sent for grain from the islands, and promised each citizen three hundred sesterces. They were paid three years later. | Cassius Dio 41.16.1 and 43.21.3. |
+
+How sure each one is, and the page it was read on (22 Dec 2026):
+
+| ID | How sure | Read at |
+| --- | --- | --- |
+| doleRation | Probable for 49 BC | https://en.wikisource.org/wiki/Page:Sallust_-_tr._Rolfe_(Loeb_116).djvu/454 and https://books.openedition.org/pcjb/727 and, for the monthly share as “the old custom”, https://lexundria.com/suet_aug/40/r |
+| doleGrew | Certain (the cut is three years after our story) | https://lexundria.com/dio/39.24/cy and https://lexundria.com/dio/43.21/cy and https://lexundria.com/suet_jul/41/r |
+| doleDead | Probable for 49 BC | https://lexundria.com/suet_jul/41/r |
+| doleConsul | Certain (as Cicero tells it) | https://www.thelatinlibrary.com/cicero/tusc3.shtml |
+| libitina | Probable for 49 BC | https://archive.org/stream/romanantiquities02dionuoft/romanantiquities02dionuoft_djvu.txt and https://lexundria.com/suet_nero/39/r |
+| libitinaGrove | Certain for the grove, probable for the hill | https://www.thelatinlibrary.com/asconius.html and https://en.wikipedia.org/wiki/Libitina |
+| starve | Certain | https://www.attalus.org/cicero/atticus9.html |
+| calendarDrift | Certain for the drift, probable for the weather | https://lexundria.com/suet_jul/40/r and https://lexundria.com/dio/43.26/cy |
+| winterSea | Later evidence | https://www.romanports.org/en/articles/human-interest/156-winter-shipping.html (quotes the Latin) |
+| shamWrecks | Certain (as Livy tells it) | https://en.wikisource.org/wiki/From_the_Founding_of_the_City/Book_25 and https://en.wikisource.org/wiki/From_the_Founding_of_the_City/Book_23 |
+| ostiaName | Certain | https://en.wikipedia.org/wiki/Ostia_Antica |
+| flood54 | Certain | https://lexundria.com/dio/39.61/cy and https://lexundria.com/dio/39.63/cy and https://en.wikisource.org/wiki/Letters_to_his_brother_Quintus/3.7 |
+| velabrum | Certain that Varro says so | https://www.thelatinlibrary.com/varro.ll5.html |
+| drainBack | Later evidence, probable for 49 BC | https://www.gutenberg.org/cache/epub/62704/pg62704.txt and https://en.wikipedia.org/wiki/Cloaca_Maxima |
+| threeHundred | Certain | https://lexundria.com/dio/41.16/cy and https://lexundria.com/dio/43.21/cy |
+| grain | Certain | https://lexundria.com/dio/38.13/cy and https://www.thelatinlibrary.com/asconius.html |
+| ostiaLot | Certain | https://www.thelatinlibrary.com/cicero/murena.shtml |
+| salve | Certain that Cato says so | https://www.thelatinlibrary.com/cato/cato.agri.html |
+
+**Invented [I].** The fraud and everyone in it: Prima and her uncle, Successus, the two men who answer for the dead, Cossinius, Faustus, Burrus, Nepos and his trade, Hermon and the Halcyon. So are the forty names, Lucius’s father being among them, the keeper of the roll and the quaestor leaving with the consuls, Numerius keeping the roll, the leaf by streets, the receipt and the bill of lading, and the public seal on sacks. Where the grain was handed out in 49 BC is not known; the table by the Rostra is ours. The bonded warehouse, the grain office with its scales and the cove at Ostia are the game’s, not the real town’s. The three lost ships are invented on Livy’s model. No source has a flood in April 49 BC: this one is made up from the flood of 54 BC. The wall of sandbags, the boats floated into the drain at high water, and the name “the Mouth” for it are invented too.
+
 ## Cacus and the stolen herd
 
 | ID | Line | Source |
