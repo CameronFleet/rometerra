@@ -6,7 +6,7 @@
 // card one a frame, drawn once with every dot left out, before any of them shows. At most two buildings are near at once.
 import * as T from 'three'
 import { GLOW } from './landmarks.js'
-import { greats, shut, within, sunlit, floorAt } from './great.js'
+import { greats, shut, within, sunlit, floorAt, screened } from './great.js'
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
@@ -161,7 +161,7 @@ export function buildGreats(scene, cut, picks, spot) {
 function put(q, name, m, geometry) {
   const { sun } = q.o.plan.inside, light = sun && (name === sun.patch || name === sun.shaft)
   const share = { value: 1 }
-  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share })
+  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share, foot: { value: q.o.base } })
   material.defines.RIGID_BODY = 1
   const mesh = new T.Mesh(geometry, material)
   mesh.scale.setScalar(m.unit)
@@ -401,6 +401,8 @@ export function setCrowd(id, { full, cheer }) {
   q.full = full ?? q.full
   q.cheer = cheer ?? q.cheer
 }
+// What the forum round the lens hides (great.js), but for a building that is faded.
+export const hiddenFrom = (eye) => screened(eye, (o) => (all.find((q) => q.o === o)?.entry.ghost ?? 1) > 0.999)
 export const greatState = () => ({
   held: all.reduce((n, q) => n + heldBy(q), 0),
   jobs: jobs.length,

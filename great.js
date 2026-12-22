@@ -298,7 +298,7 @@ const define = {
     low: 3,
     outer: 'shell',
     inner: ['hall', 'ends', 'library-greek', 'library-latin'],
-    draw: { shell: 110, porches: 110, court: 110, column: 160, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
+    draw: { shell: 110, porches: 110, court: 110, column: 90, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
     sooner: 50,
     // About the nave; a queue before the judge, clerks at the tables by the back wall, readers in both libraries.
     stroll: { people: 10, floor: ulpiaFloor(0, U.mid), box: [-37, 37, -8, 3.4], posts: [[-39.4, -2.3, -1.57], [-38.1, -2.8, -1.5], [-36.8, -1.9, -1.65], [-23.3, -15.7, 3.14], [16.7, -15.7, 3.14], [13.6, -1, 1.9], [14.9, -1.5, -1.25], [-9.4, -5.6, 0.5], [18.6, -24, -1.57], [18.8, -25.3, 1.57], [-18.6, -24, 1.57], [-18.8, -25.3, -1.57]] },
@@ -472,6 +472,39 @@ export const greats = PLAN
       return o
     })
   : []
+// ---- What the walls of a forum hide from a lens inside it: { of, x, z, X, Z, top }, every long piece that stands on the ground
+// and is taller than two men on each other's shoulders, as lines of six metres at most.
+const JOINT = 0.3 // metres each line is longer at either end than its wall: two walls that meet in a corner leave no slit
+const SCREENS = greats.filter((o) => o.set || o.id === 'ulpia').flatMap((o) => o.boxes.flatMap(([u, v, w, d, from, to, turn = 0]) => {
+  const l = Math.max(w, d)
+  if (from > 0.5 || to < 7 || l < 4 || (Math.min(w, d) > 1.3 && l < 8)) return [] // (nor a statue)
+  const a = turn + (w >= d ? 0 : -Math.PI / 2), n = Math.ceil(l / 6), long = l + JOINT * 2
+  const end = (k) => { const m = u + k * Math.cos(a), n = v - k * Math.sin(a); return { x: o.x + m * o.c + n * o.s, z: o.z + n * o.c - m * o.s } }
+  return Array.from({ length: n }, (_, i) => { const p = end((i / n - 0.5) * long), q = end(((i + 1) / n - 0.5) * long); return { of: o, x: p.x, z: p.z, X: q.x, Z: q.z, top: o.base + to - 0.3 } })
+}))
+// For a lens there: a test whether something at x, z, as high as `top` and as wide as `wide` to either side, is wholly behind
+// them. Null where the lens is not inside a forum. solid: is that building drawn solid (not faded)?
+export function screened(eye, solid = () => true) {
+  if (!greats.some((o) => o.set && Math.abs((eye.x - o.x) * o.c - (eye.z - o.z) * o.s) < o.w / 2 && Math.abs((eye.x - o.x) * o.s + (eye.z - o.z) * o.c - o.mid) < o.d / 2)) return null
+  const near = SCREENS.filter((q) => Math.hypot(q.x - eye.x, q.z - eye.z) < 130 && solid(q.of)), spans = []
+  return (x, z, top, wide) => {
+    const dx = x - eye.x, dz = z - eye.z, l = Math.hypot(dx, dz), c = dx / l, s = dz / l
+    if (l < wide * 1.5) return false
+    // Each wall covers a stretch of it from side to side, if the line from the lens to its top passes below the wall's.
+    // Together they must leave no gap: through an arch one sees a whole house, far enough off.
+    spans.length = 0
+    for (const q of near) {
+      const a = (q.x - eye.x) * c + (q.z - eye.z) * s, b = (q.X - eye.x) * c + (q.Z - eye.z) * s // how far along the line of sight its ends are
+      if (a < 0.5 || b < 0.5 || a > l || b > l || eye.y + ((top - eye.y) * a) / l >= q.top || eye.y + ((top - eye.y) * b) / l >= q.top) continue
+      const u = (((q.z - eye.z) * c - (q.x - eye.x) * s) * l) / a, v = (((q.Z - eye.z) * c - (q.X - eye.x) * s) * l) / b
+      if (Math.max(u, v) > -wide && Math.min(u, v) < wide) spans.push(u < v ? [u, v] : [v, u])
+    }
+    spans.sort((m, n) => m[0] - n[0])
+    let to = -wide
+    for (const [u, v] of spans) { if (u > to) return false; if (v > to) to = v; if (to >= wide) return true }
+    return false
+  }
+}
 export const great = Object.fromEntries(greats.map((o) => [o.id, o]))
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })

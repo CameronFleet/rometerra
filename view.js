@@ -13,7 +13,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { within } from './great.js'
+import { great as greats, within, within as onLot } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -895,7 +895,8 @@ export function createView(canvas, state) {
     SLIDE = 60 // metres a second
   // Under a roof it always does; and it comes back in only once he has walked out into the open, never because the view was swung round.
   let through = false, waited = 0
-  const trod = { x: 0, z: 0 }
+  const trod = { x: 0, z: 0 }, forums = Object.values(greats).filter((o) => o.set)
+  let lastCourt
   function closeIn(o, p, dt, now) {
     const origin = { x: p.x, y: feetAt(p.x, p.z) + 1.55, z: p.z }, { room } = roomBehind(o, origin, yaw, Math.max(0.17, pitch), ROOMY + 1)
     const best = Math.max(...(through ? [0] : [0, 0.35, -0.35]).map((turn) => room({ turn, up: 0 })))
@@ -1211,8 +1212,10 @@ export function createView(canvas, state) {
         tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
       }
     }
-    // In a forum the lens slides in and out, whatever the reason: it never cuts.
-    if (room?.landmark?.set && previousRoom === room && !still && !initial && !fight) {
+    // In a forum, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
+    const court = forums.find((o) => { const [u, v] = onLot(o, p.x, p.z); return Math.abs(u) < o.w / 2 + 4 && Math.abs(v) < o.d / 2 + 4 }), stays = court && court === lastCourt
+    lastCourt = court
+    if (stays && !still && !initial && !fight) {
       const far = camera.position.distanceTo(origin), was = lastPose.pos.distanceTo(origin), most = SLIDE * dt
       if (far > 1 && Math.abs(far - was) > most) camera.position.sub(origin).multiplyScalar((was + Math.sign(far - was) * most) / far).add(origin)
     }
