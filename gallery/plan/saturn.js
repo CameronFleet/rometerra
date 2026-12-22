@@ -104,7 +104,7 @@ export default {
   floor: (u, v) => steps(u, v) ?? 0, steps,
   signs: { tablets: [
     { text: 'AB AERARIO', x: P.x + 0.2, y: 2.83, z: -D.board.u, w: 2.7, h: 0.3, yaw: pi / 2, ink: '#a5281c' },
-    { text: 'QVI AERARIO DEBENT', x: -5.5, y: 2.7, z: F.front + 0.2, w: 2.2, h: 0.22, ink: '#a5281c' },
+    { text: 'QVI AERARIO DEBENT', x: -5.5, y: 2.72, z: F.front + 0.2, w: 2.2, h: 0.22, ink: '#a5281c' },
   ] },
   inside: {
     r: 28, put: within2, floor: vaults, people: [[1.35, -10.9, -2.4], [6.9, -15.4, 1.5]],

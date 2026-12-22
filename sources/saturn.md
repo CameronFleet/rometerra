@@ -50,7 +50,7 @@ K known, L likely, G guessed. Lot 18 x 32 m; the real one 22.5 x about 40, so ev
 | Standards in the treasury | "brought out of the treasury by the quaestors" and carried to the Campus [Li]; the legions' standards [Sm]; the denarius of 49 BC by the quaestor Nerius: Saturn, and the eagle between standards [KU] | K. Their brackets: G |
 | Guards | not recorded | G. Attendants with staffs, not soldiers: no troops under arms in the city in January 49 |
 
-Heights: podium 5.2, columns to 13.4, eaves 15.0, ridge 18.2, Tritons about 19.
+Heights: podium 5.2, columns to 13.4, eaves 15.0, ridge 18.2, the Tritons' horns 19.7.
 
 ## The quest's places in the temple's own coordinates
 Read in the game on branch `forum-turn` (commit b8bde3b): aerarium.js, aerarium-view.js, places-2.js, quest-places.js, world.js. City to temple as in the task: middle (-45.6, -33.3), yaw -0.3665.

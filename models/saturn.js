@@ -77,7 +77,7 @@ function roof(b) {
   }
 }
 // One tablet hanging on a wall map, (u, v) the middle of its foot. kind: 'law' bronze, 'old' green with age, 'white' whitened wood with ink.
-function tablet(b, m, u, v, w, h, kind = 'law', { lines = 6, k = 1, h0 = 0.05, peak = true } = {}) {
+function tablet(b, m, u, v, w, h, kind = 'law', { lines = 6, k = 1, h0 = 0.05, peak = true, skip = 0 } = {}) {
   const face = kind === 'white' ? WHITE : kind === 'old' ? 0x86a68c : [0xc98a48, 0xd39a4c, 0xb87a3c][k % 3], rim = kind === 'white' ? WOOD : kind === 'old' ? 0x456658 : 0x6b4220, t = 0.07, o = h0 + 0.07
   if (!b.level) return pane(b, m, u - w / 2, u + w / 2, v, v + h, h0 + 0.03, face)
   pane(b, m, u - w / 2, u + w / 2, v, v + h, o, rim); for (const e of SIDES) { const q = [m(u + (e * w) / 2, v, 0), m(u + (e * w) / 2, v, o), m(u + (e * w) / 2, v + h, o), m(u + (e * w) / 2, v + h, 0)]; b.quad(...(e < 0 ? q : q.reverse()), dim(rim, 0.8)) }
@@ -86,7 +86,7 @@ function tablet(b, m, u, v, w, h, kind = 'law', { lines = 6, k = 1, h0 = 0.05, p
   pane(b, m, u - w / 2 + t, u + w / 2 - t, v + t, v + h - t, o + 0.02, face)
   if (!near(b)) return
   const ink = kind === 'white' ? INK : kind === 'old' ? 0x34483f : 0x4a2c18, x0 = u - w / 2 + t * 2, W = w - t * 4, H = h - t * 4
-  for (let i = 0; i < lines; i++) { const y = v + h - t * 2 - ((i + 0.7) * H) / lines; pane(b, m, x0, x0 + W * (i === lines - 1 ? 0.55 : 0.88 + 0.12 * ((i * 7 + k * 3) % 3) / 2), y, y + (H / lines) * 0.36, o + 0.035, i ? ink : kind === 'white' ? C.red : ink) }
+  for (let i = skip; i < lines; i++) { const y = v + h - t * 2 - ((i + 0.7) * H) / lines; pane(b, m, x0, x0 + W * (i === lines - 1 ? 0.55 : 0.88 + 0.12 * ((i * 7 + k * 3) % 3) / 2), y, y + (H / lines) * 0.36, o + 0.035, i ? ink : kind === 'white' ? C.red : ink) }
 }
 function tablets(b) {
   // the notice board: a long whitened panel under a little tiled roof
@@ -112,7 +112,7 @@ function tablets(b) {
   ;[[-3.2, 1.1, 1.1, 1.6, 0], [-1.6, 1.3, 1.0, 1.3, 1], [1.2, 1.0, 1.2, 1.7, 0], [6.4, 1.2, 1.0, 1.4, 1]].forEach(([u, v, w, h, k], i) => tablet(b, LEFT, u, v, w, h, kinds[k], { lines: 5, k: i + 1 }))
   { const m = faceTo(0, P.back, pi); [[-6.1, 1.0, 1.2, 1.8, 0], [-4.5, 1.25, 1.0, 1.4, 1], [-2.9, 1.0, 1.2, 1.7, 2], [2.6, 1.1, 1.1, 1.6, 0], [4.1, 1.0, 1.25, 1.9, 0], [5.8, 1.3, 1.0, 1.35, 1], [-5.3, 3.3, 1.3, 0.95, 0], [3.4, 3.25, 1.35, 1.0, 2]].forEach(([u, v, w, h, k], i) => tablet(b, m, u, v, w, h, kinds[k], { lines: 5, k: i })) } // the back, towards the Rostra and the arch
   // on the left-hand block, towards the steps: the list of debtors
-  const f = faceTo(-5.5, F.front); tablet(b, f, 0, 1.15, 2.7, 1.95, 'white', { lines: 10, k: 1, peak: false, h0: 0.03 })
+  const f = faceTo(-5.5, F.front); tablet(b, f, 0, 1.15, 2.7, 1.95, 'white', { lines: 11, k: 1, peak: false, skip: 3, h0: 0.03 })
 }
 function things(b) {
   // the scales: money was once weighed out here, and a pair still stood in the temple in Varro's day
@@ -258,7 +258,7 @@ function treasure(b) {
 const open = (b) => leaves(b, -0.05, true)
 function daylight(b) { // what shows through the open doors: sunlit paving, a bright haze, the fronts across the square
   K.paving(b, { x0: -7, x1: 7, z0: 0.8, z1: 9, y: -0.01, nx: 7, nz: 4, color: () => b.jit([1.05, 0.9, 0.66], 0.05), bed: 0xa88a62 }); K.slab(b, -VT.door.half, VT.door.half, 0, 0.82, 0.005, IVORY)
-  b.lit(0.55, () => { const m = faceTo(0, 9, pi); pane(b, m, -9, 9, 0, 9, 0, 0xf6e4c4, 1, 1, 1.1, 1.1); for (let i = 0; i < 7; i++) pane(b, m, -7.4 + i * 2.1, -6.6 + i * 2.1, 0, 4.6, 0.05, 0xf0dcb8); pane(b, m, -8, 8, 4.6, 5.5, 0.06, 0xf2e0be) })
+  const m = faceTo(0, 9, pi); pane(b, m, -9, 9, 0, 4.2, 0, [1.1, 0.95, 0.7]); pane(b, m, -9, 9, 4.2, 9, 0, [0.75, 1.05, 1.2]); pane(b, m, -9, 9, 4.0, 4.4, 0.05, [1.2, 1.08, 0.86]); pane(b, m, -9, 9, 0, 0.7, 0.05, [0.95, 0.8, 0.58]) // a sunlit wall across the way, and sky
 }
 export default {
   id: 'saturn', kind: 'grand', name: 'Temple of Saturn, the treasury', sub: 'Roman Forum, as Plancus rebuilt it from about 42 BC',
