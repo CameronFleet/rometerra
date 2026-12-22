@@ -1,0 +1,263 @@
+// Saves and the size of the city (extent.js): how a save made on map 1 opens on a bigger map, and how a save made on
+// the bigger map still opens in every older build.
+//
+// THE RULE: in the file, x, z, the foes of a parked fight and dropped things are ALWAYS map 1's metres. The old builds
+// (069587c, 8dad558, eb2b76f, m3) refuse a whole save for one position off their map, so they must never see another.
+// The real places on the bigger map stand beside them in one key those builds carry along unread:
+//   citymap: { v: 2, x, z, was: [x, z], foes: [[x, z, wasX, wasZ], ...], ground: { id: [x, z, wasX, wasZ] } }
+// Each is believed only while the old position beside it is still the one in the file. If an older build has moved him
+// since, the old position is right and is converted afresh. So nothing can be converted twice: a file never holds a
+// converted position where an old one belongs, and there is no "already converted" mark that could be wrong.
+// Places outside the city (regions.js) are the same on every map and pass through untouched.
+import { MAP, SCALE } from './extent.js'
+import { LOTS, SHOPS } from './map-1.js'
+import { river, walls, decks, island, water, near, bounds, onBridge } from './geography.js'
+import { landmarkLots, shops, shopAt, walkable, nearest } from './world.js'
+import { regions, regionOf, packSave } from './regions.js'
+import { savable } from './savespot.js'
+import { toLocal, toWorld } from './streetplan.js'
+
+const MAX = [1386, 1134] // the furthest an old build lets a position be
+const whole = (p) => !!p && Number.isInteger(p.x) && Number.isInteger(p.z)
+const inOld = (p) => whole(p) && Math.abs(p.x) <= MAX[0] && Math.abs(p.z) <= MAX[1]
+const inNew = (p) => whole(p) && p.x >= bounds[0] && p.x <= bounds[1] && p.z >= bounds[2] && p.z <= bounds[3]
+const list = (a) => (Array.isArray(a) ? a : [])
+const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
+
+// ---- The two maps, described alike ----
+const row = (text) => text.trim().split(/\s+/).map((s) => s.split(','))
+const lot = ([x, z, w, d, yaw]) => ({ x: +x, z: +z, w: +w, d: +d, yaw: yaw / 100 })
+const holds = (o, p, pad = 0) => {
+  const [u, v] = toLocal(o, p.x, p.z)
+  return Math.abs(u) <= o.w / 2 + pad && Math.abs(v) <= o.d / 2 + pad
+}
+const QUAY = { x: -150, z: 90 } // the Salt Quay on map 1 (ostia.js)
+let charts = null
+// `size`: this map's metres to one of map 1's. The river, walls and bridges are the same plan on both.
+function both() {
+  if (charts) return charts
+  const old = {
+    size: 1,
+    lots: row(LOTS).map(([kind, ...r]) => ({ kind, ...lot(r) })),
+    shops: row(SHOPS).map(lot),
+    quay: QUAY,
+  }
+  old.shopAt = (p) => old.shops.find((o) => holds(o, p, -0.45))
+  // Open ground, as nearly as this build can tell. The old build itself moves him to a free spot if this is a little out.
+  old.open = (x, z) => {
+    const p = { x, z }
+    if (x < -1386 || x > 1374 || z < -1134 || z > 1060) return false
+    if (near(water, x * SCALE, z * SCALE, 17 * SCALE) && !dry(p, 1)) return false
+    return !old.shops.some((o) => Math.abs(o.x - x) < 16 && Math.abs(o.z - z) < 16 && holds(o, p, 1)) && !old.lots.some((o) => holds(o, p, 2))
+  }
+  const now = {
+    size: SCALE,
+    lots: landmarkLots,
+    shops,
+    quay: Object.values(regions).find((r) => r.city)?.city || QUAY,
+    shopAt,
+    open: (x, z) => walkable(x, z) && !shopAt({ x, z }),
+  }
+  return (charts = { old, now })
+}
+
+// ---- Which side of the river and the walls ----
+const crossed = (line, x, z) => {
+  let odd = false
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [a, b] = line[i],
+      [c, d] = line[i + 1]
+    if (b > z !== d > z && x < a + ((z - b) * (c - a)) / (d - b)) odd = !odd
+  }
+  return odd
+}
+const over = walls[1] // the wall across the river, closed by the bank between its ends
+const closed = (() => {
+  const from = over[0][1],
+    to = over.at(-1)[1],
+    bank = river.filter(([, z]) => z > from && z < to)
+  return [...over, ...bank.reverse(), over[0]]
+})()
+// (A deck's length and the island are full size on both maps; only where they stand is scaled.)
+const deckAt = (p, size) => {
+  const k = SCALE / size
+  return decks.findIndex((q) => {
+    const x = p.x - q.x / k,
+      z = p.z - q.z / k
+    return Math.abs(x * q.dx + z * q.dz) <= q.length / 2 + 1 && Math.abs(z * q.dx - x * q.dz) <= 6
+  })
+}
+const onIsland = (p, size) => {
+  const i = p.x - (island[0] * size) / SCALE,
+    j = p.z - (island[1] * size) / SCALE
+  return (i / 34) ** 2 + ((j - i * 0.45) / 14) ** 2 <= 1
+}
+const dry = (p, size) => onIsland(p, size) || deckAt(p, size) >= 0
+// 'island', or three letters: the river's west or east bank, inside the city wall, inside the wall across the river.
+export function sideOf(p, size = SCALE) {
+  if (onIsland(p, size)) return 'island'
+  const x = (p.x * SCALE) / size,
+    z = (p.z * SCALE) / size
+  return (crossed(river, x, z) ? 'w' : 'e') + (crossed(walls[0], x, z) ? 'i' : 'o') + (crossed(closed, x, z) ? 'i' : 'o')
+}
+// The nearest free cell to p on the side he belongs, within `far` metres.
+function settle(p, side, map, ok = () => true, far = 90) {
+  const x = Math.round(p.x),
+    z = Math.round(p.z)
+  const good = (q) => map.open(q.x, q.z) && ok(q) && (!side || sideOf(q, map.size) === side)
+  let best = null,
+    least = Infinity
+  for (let r = 0; r <= Math.min(far, least); r++)
+    for (let i = -r; i <= r; i++)
+      for (const [u, v] of [[i, r], [i, -r], [r, i], [-r, i]]) {
+        const d = Math.hypot(u, v)
+        if (d < least && good({ x: x + u, z: z + v })) (least = d), (best = { x: x + u, z: z + v })
+      }
+  return best
+}
+
+// ---- One position, from one map to the other ----
+function carry(p, from, to) {
+  const k = to.size / from.size
+  // By the Salt Quay: the same few steps from it.
+  if (Math.hypot(p.x - from.quay.x, p.z - from.quay.z) <= 8) {
+    const q = { x: to.quay.x + p.x - from.quay.x, z: to.quay.z + p.z - from.quay.z }
+    if ((q.x === to.quay.x && q.z === to.quay.z) || (to.open(q.x, q.z) && sideOf(q, to.size) === sideOf(p, from.size))) return q
+  }
+  // On a bridge: as far along it, and as near its edge.
+  const n = deckAt(p, from.size)
+  if (n >= 0 && !onIsland(p, from.size)) {
+    const q = decks[n],
+      a = from.size / SCALE,
+      b = to.size / SCALE
+    const at = { x: q.x * b + p.x - q.x * a, z: q.z * b + p.z - q.z * a }
+    const spot = settle(at, null, to, (c) => deckAt(c, to.size) === n || !near(water, (c.x * SCALE) / to.size, (c.z * SCALE) / to.size, (17 * SCALE) / to.size), 12)
+    if (spot) return spot
+  }
+  if (onIsland(p, from.size)) {
+    const at = { x: p.x + (island[0] * (to.size - from.size)) / SCALE, z: p.z + (island[1] * (to.size - from.size)) / SCALE }
+    const spot = settle(at, 'island', to)
+    if (spot) return spot
+  }
+  const side = sideOf(p, from.size)
+  // In a house or shop: his place on its floor if it still stands, otherwise outside where its door was.
+  const home = from.shopAt(p)
+  if (home) {
+    const c = { x: home.x * k, z: home.z * k }
+    const same = to.shops
+      .filter((o) => Math.abs(o.w - home.w) <= 1 && Math.abs(o.d - home.d) <= 1 && Math.hypot(o.x - c.x, o.z - c.z) < 14)
+      .sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]
+    if (same) {
+      const [x, z] = toWorld(same, ...toLocal(home, p.x, p.z))
+      // (Indoors is not open ground to settle(), so ask the map itself.)
+      const spot = settle({ x, z }, null, { ...to, open: to === charts.now ? walkable : () => true }, (q) => to.shopAt(q) === same, 8)
+      if (spot) return spot
+    }
+    const [x, z] = toWorld({ ...home, ...c }, 0, home.d / 2 + 2)
+    const door = settle({ x, z }, side, to)
+    if (door) return door
+  }
+  // In a great building's grounds: the same part of them, if the building is on both maps.
+  const area = (o) => o.w * o.d
+  const site = from.lots.filter((o) => holds(o, p)).sort((a, b) => area(a) - area(b))[0],
+    twin = site && to.lots.find((o) => o.kind === site.kind)
+  if (twin) {
+    const [u, v] = toLocal(site, p.x, p.z)
+    const [x, z] = toWorld(twin, (u * twin.w) / site.w, (v * twin.d) / site.d)
+    // An old build knows best what is free in there.
+    if (to !== charts.now) return { x: Math.round(x), z: Math.round(z) }
+    const spot = settle({ x, z }, null, to, (q) => holds(twin, q, 1))
+    if (spot) return spot
+  }
+  const at = { x: p.x * k, z: p.z * k }
+  // An old position that is now right on the line of a wall or the bank may find no ground on "its" side.
+  return settle(at, side, to) || settle(at, null, to) || (to === charts.now ? nearest(at) : { x: Math.round(at.x), z: Math.round(at.z) })
+}
+export const forward = (p) => (regionOf(p) ? { x: p.x, z: p.z } : carry(p, both().old, both().now))
+let last = null
+export function back(p) {
+  if (last && last[0] === p.x && last[1] === p.z) return { ...last[2] }
+  const q = carry(p, both().now, both().old)
+  q.x = Math.max(-1386, Math.min(1374, q.x))
+  q.z = Math.max(-1134, Math.min(1060, q.z))
+  last = [p.x, p.z, q]
+  return { ...q }
+}
+
+// ---- The whole save ----
+// What to write, to storage or a file. kept: his place in a region that would not load (regions.js packSave).
+export function saveFile(s, kept = null) {
+  const out = packSave(s, kept)
+  if (MAP.version === 1) return savable(out)
+  const here = { x: out.x, z: out.z },
+    was = back(here)
+  const map = { v: MAP.version, ...here, was: [was.x, was.z] }
+  // A fight keeps its shape round him.
+  const beside = (e) => (Math.hypot(e.x - here.x, e.z - here.z) <= 60 ? { x: was.x + e.x - here.x, z: was.z + e.z - here.z } : back(e))
+  const foes = out.watch?.board?.foes
+  if (Array.isArray(foes)) {
+    const old = foes.map(beside)
+    map.foes = foes.map((e, i) => [e.x, e.z, old[i].x, old[i].z])
+    out.watch = { ...out.watch, board: { ...out.watch.board, foes: foes.map((e, i) => ({ ...e, ...old[i] })) } }
+  }
+  const lay = (ground) =>
+    ground.map((q) => {
+      if (regionOf(q)) return q
+      const old = back(q)
+      ;(map.ground ??= {})[q.id] = [q.x, q.z, old.x, old.z]
+      return { ...q, ...old }
+    })
+  if (out.ground) out.ground = lay(out.ground)
+  if (out.later?.ground) out.later = { ...out.later, ground: lay(out.later.ground) }
+  return { ...out, x: was.x, z: was.z, citymap: map }
+}
+
+// At the start of restore() (game.js), on whatever JSON.parse gave: every city position becomes this map's. A position
+// that no build would have accepted is made one that this build refuses too, so the save is kept aside, never guessed at.
+export function openFile(s) {
+  if (MAP.version === 1) return s // (a citymap key from a newer build is carried along, as older builds do)
+  const m = plain(s.citymap) && s.citymap.v === MAP.version ? s.citymap : {}
+  delete s.citymap
+  older(s)
+  const side = (p) => settle(p, sideOf(p), both().now) || nearest(p)
+  const known = (a, p) => Array.isArray(a) && a.length === 4 && a[2] === p.x && a[3] === p.z && inNew({ x: a[0], z: a[1] })
+  // The city may have been built on since he saved: then the nearest free spot on the same side.
+  const kept = (x, z) => (walkable(x, z) ? { x, z } : side({ x, z }))
+  const move = (p, a) => {
+    if (!plain(p) || (whole(p) && regionOf(p))) return
+    if (!inOld(p)) p.x = null
+    else Object.assign(p, known(a, p) ? kept(a[0], a[1]) : forward(p))
+  }
+  const from = { x: s.x, z: s.z }
+  move(s, [m.x, m.z, ...list(m.was)])
+  const foes = s.watch?.board?.foes
+  for (const [i, e] of list(foes).entries()) {
+    if (!plain(e)) continue
+    if (!known(list(m.foes)[i], e) && inOld(e) && whole(s) && Math.hypot(e.x - from.x, e.z - from.z) <= 60) Object.assign(e, side({ x: s.x + e.x - from.x, z: s.z + e.z - from.z }))
+    else move(e, list(m.foes)[i])
+  }
+  for (const q of [...list(s.ground), ...list(plain(s.later) && s.later.ground)]) move(q, plain(m.ground) && Object.hasOwn(m.ground, q?.id) ? m.ground[q.id] : null)
+  return s
+}
+// The oldest saves (before the city had its present size) in map 1's metres, by restore()'s own steps, refusing what it
+// refuses. restore() then finds them up to date.
+function older(s) {
+  const foes = list(s.watch?.board?.foes).filter(plain)
+  const refuse = () => (s.x = null)
+  if (!s.cityScale) {
+    if (!whole(s) || Math.abs(s.x) > 31 || Math.abs(s.z) > 42) return refuse()
+    const old = { x: s.x, z: s.z }
+    Object.assign(s, s.bath?.inside ? { x: 85, z: Math.round(35 + (s.bath.z || 0)) } : { x: s.x * 5, z: s.z * 5 })
+    for (const e of foes) Object.assign(e, { x: s.x + e.x - old.x, z: s.z + e.z - old.z })
+    s.cityScale = 5
+  }
+  if (s.atlas == null) {
+    if (!whole(s) || s.x < -155 || s.x > 120 || s.z < -165 || s.z > 210) return refuse()
+    s.atlas = 7
+  }
+  if (s.atlas === 7) {
+    if (!whole(s) || Math.abs(s.x) > 820 || Math.abs(s.z) > 750) return refuse()
+    s.atlas = 8
+  }
+  if (s.atlas === 8 && (s.masonry == null || s.masonry === 1)) s.masonry = 2
+}

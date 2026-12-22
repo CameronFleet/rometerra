@@ -76,7 +76,7 @@ import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned 
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
 import { named } from './game.js' // M2 hook
 import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
-import { savable } from './savespot.js'
+import { saveFile } from './mapsave.js'
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -222,7 +222,7 @@ function save() {
   try {
     Object.assign(s, nearest(p))
     if (unread) throw Error('An unreadable save is still in place')
-    localStorage.setItem(saveKey, JSON.stringify(savable(packSave(s, stranded))))
+    localStorage.setItem(saveKey, JSON.stringify(saveFile(s, stranded)))
     storage = true
   } catch {
     storage = false
@@ -2148,7 +2148,7 @@ async function loadFile(file) {
 function backup() {
   save()
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(savable(packSave(s, stranded)))], { type: 'application/json' }))
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(saveFile(s, stranded))], { type: 'application/json' }))
   link.download = 'via-sacra-' + s.watch.index + '.json'
   document.body.append(link)
   link.click()

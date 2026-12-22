@@ -5,7 +5,7 @@
 //    (f629f9c, 20 Dec) would still refuse a save parked there if we ever had to go back to it. The later live build
 //    069587c moves such a save instead, but its blocked ground is in the list too, so a save goes back to it unmoved.
 // tests/landmarks.test.js checks every cell of the map against both, taken out of git, and prints any row that is missing.
-import { walkable, nearest } from './world.js'
+import { bounds, walkable, nearest } from './world.js'
 
 // Rows of cells open here and blocked in either older build: z:x,x~x ...
 const FRESH = new Set()
@@ -55,7 +55,8 @@ for (const row of rows.trim().split(/\s+/)) {
   }
 }
 export const fresh = (x, z) => FRESH.has(x + ',' + z)
-const onMap = (p) => p && Number.isInteger(p.x) && Number.isInteger(p.z) && Math.abs(p.x) <= 1386 && Math.abs(p.z) <= 1134
+const REACH = [Math.max(-bounds[0], bounds[1]), Math.max(-bounds[2], bounds[3])] // 1,386 and 1,134 on map 1
+const onMap = (p) => p && Number.isInteger(p.x) && Number.isInteger(p.z) && p.x >= -REACH[0] && p.x <= REACH[0] && Math.abs(p.z) <= REACH[1]
 export function unwall(s) {
   const list = [s, ...(Array.isArray(s.watch?.board?.foes) ? s.watch.board.foes : []), ...(Array.isArray(s.ground) ? s.ground : [])]
   for (const p of list) if (onMap(p) && !walkable(p.x, p.z)) Object.assign(p, nearest(p))
