@@ -82,7 +82,7 @@ at=B['atrium'];bed=cor(at,1);back=[loc(at,-15.2,-8.3),loc(at,15.2,-8.3)]
 cc=RR['clivus-capitolinus']
 ag=RR['clivus-argentarius']['pts']
 def ground(x,z,h):
-    if h<4.1 and min(near(x,z,a,b) for a,b in zip(ag,ag[1:]))<(7 if z<-80 else 4.6): return 0
+    if h<4.1 and not inp(cor(B['records'],2.6),x,z) and min(near(x,z,a,b) for a,b in zip(ag,ag[1:]))<(7 if z<-80 else 4.6): return 0
     if inp(bed,x,z): return 0
     if inp(cor(B['works'],1),x,z) or inp(cor(B['saturn'],1),x,z): return 0
     best=(9,0)
