@@ -89,16 +89,16 @@ for (const id of ids) {
   const { crowd } = (await import(`../street/plan/${id}.js`)).default
   if (crowd) {
     const people = fill(crowd.rows(), crowd.options), far = clumps(people, 4000)
-    const row = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), p.stand ? 1 : 0, p.grade, p.cloth, p.mark, p.skin, p.hair, r(p.phase, 3), r(p.lean, 2), r(p.arms, 2), r(p.size, 2)]
-    const clump = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), r(p.width, 2), p.heads, p.rgb.map((v) => r(v, 3)), p.top.map((v) => r(v, 3)), r(p.when, 4), r(p.phase, 3)]
+    const row = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), p.stand ? 1 : 0, p.grade, p.cloth, p.mark, p.skin, p.hair, r(p.phase, 3), r(p.lean, 2), r(p.arms, 2), r(p.size, 2), r(p.round, 3), r(p.knee ?? 1, 2), r(p.glow, 2)]
+    const clump = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), r(p.width, 2), p.heads, p.rgb.map((v) => r(v, 3)), p.top.map((v) => r(v, 3)), p.other.map((v) => r(v, 3)), r(p.when, 4), r(p.phase, 3), r(p.round, 3), r(p.glow, 2)]
     writeFileSync(root + `great-${id}-crowd.js`, head + 'let all = ' + JSON.stringify({ people: people.map(row), clumps: far.map(clump) }) + `
 // In the order they come: each is there once the house is as full as their place in the list.
 export const take = () => {
   const { people, clumps } = all
   all = null
   return {
-    people: people.map(([x, y, z, yaw, stand, grade, cloth, mark, skin, hair, phase, lean, arms, size], i) => ({ x, y, z, yaw, stand: !!stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, when: (i + 1) / people.length })),
-    clumps: clumps.map(([x, y, z, yaw, width, heads, rgb, top, when, phase]) => ({ x, y, z, yaw, width, heads, rgb, top, when, phase })),
+    people: people.map(([x, y, z, yaw, stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, round, knee, glow], i) => ({ x, y, z, yaw, stand: !!stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, round, knee, glow, when: (i + 1) / people.length })),
+    clumps: clumps.map(([x, y, z, yaw, width, heads, rgb, top, other, when, phase, round, glow]) => ({ x, y, z, yaw, width, heads, rgb, top, other, when, phase, round, glow })),
   }
 }
 `)

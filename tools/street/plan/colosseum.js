@@ -145,21 +145,30 @@ const row = (d, y, more) => {
 }
 const WHO = { podium: ['senator', 0, 0], primum: ['knight', 0.12, 0.05], imum: ['citizen', 0.42, 0.1], summum: ['poor', 0.7, 0.2], ligneis: ['woman', 0.8, 0] } // rank, when the rows fill, how mixed
 const rows = () => [
-  ...ranks.flatMap((r) => { const [rank, first, mix] = WHO[r.id]; return seats.filter((s) => s.rank === r.id).map((s, k) => row(s.d, s.y, { rank, first: first + 0.022 * k, mix: mix + (r.id === 'imum' ? 0.07 * k : 0) })) }),
+  ...ranks.flatMap((r) => { const [rank, first, mix] = WHO[r.id]; return seats.filter((s) => s.rank === r.id).map((s, k) => { const tight = !k && (r.id === 'primum' || r.id === 'imum'); return row(tight ? s.d - 0.13 : s.d, s.y, { knee: tight ? 0.28 : 1, glow: { summum: 0.12, ligneis: 0.5 }[r.id] || 0,  rank, first: first + 0.022 * k, mix: mix + (r.id === 'imum' ? 0.07 * k : 0) }) }) }),
   // on their feet: a few on the walks between the ranks, and the poor on the gallery's roof
-  ...walks.map((w, k) => row((w.d0 + w.d1) / 2, w.y, { rank: ['knight', 'citizen', 'poor'][k], stand: true, full: 0.14, first: 0.2 + 0.25 * k, mix: 0.4 })), row(5.6, porch.roof, { rank: 'poor', stand: true, full: 0.45, first: 0.95, mix: 0.3 }),
+  ...walks.map((w, k) => row((w.d0 + w.d1) / 2, w.y, { rank: ['knight', 'citizen', 'poor'][k], stand: true, full: 0.14, first: 0.2 + 0.25 * k, mix: 0.4 })), row(5.6, porch.roof, { rank: 'poor', stand: true, full: 0.25, first: 0.95, mix: 0.3 }),
 ]
 const extra = [ // the emperor's seat stays free for the game: two attendants behind it. Opposite, over the south gate: the giver of the games, two friends, and the six Vestals (a guess)
   ...[-0.55, 0.55].map((u) => ({ x: -2.55 + u, y: box.y + 0.22, z: 32.7 - B + 0.72, yaw: 0, rank: 'attendant', stand: true, when: 0.05 })),
   ...[-1.1, 0, 1.1].map((x) => ({ x, y: 7.16, z: B - D + 2.95, yaw: pi, rank: 'senator', when: 0.3 })),
   ...[-3.75, -2.9, -2.05, 2.05, 2.9, 3.75].map((x) => ({ x, y: 6.8, z: B - D + 3, yaw: pi, rank: 'vestal', when: 0.3 })),
 ]
+const high = () => {
+  const out = []
+  for (let x = -4; x <= 4; x += 1) for (let z = 24.2; z >= 19.2; z -= 1) out.push([x, -z])
+  for (let i = climb.first; i <= climb.bay; i++) for (let d = 10.9; d < 25; d += 0.9) for (const u of [0.06, 0.28, 0.5, 0.72, 0.94]) out.push(on(edge[i] + (edge[i + 1] - edge[i]) * u, d))
+  return out.filter(([x, z]) => floor(x, z) > 3.9)
+}
 // Shares for the dial: `ordinary` looks as full as the arena in the game before this one. Far crowd from `far` metres off the middle, none past `none`.
 export const crowd = {
   empty: 0, tenth: 0.1, ordinary: 0.6, full: 1, far: 170, none: 270, rows,
   options: { seed: 80, turn: 1, triangles: 40000, extra,
-    favour: (x, y, z) => 0.5 - 0.5 * (z / B),
-grade: (x, y, z) => { const { d, i } = where(x, z), near = (i >= 67 && i <= 77 && d > 11) || ((i > 77 || i < 3) && d > 28) || (abs(x) < 8 && z < 0 && d > 28); return d > 34 || near ? 2 : d > 28.6 || (i > 63 && d > 11) ? 1 : 0 } },
+    favour: (x, y, z) => 0.15 - 0.15 * (z / B),
+    views: [
+      { at: Array.from({ length: 90 }, (_, k) => on((k / 90) * tau, 36.6)), close: 2.2, middle: 5.5, side: 13 }, // along the edge of the sand
+      { at: high(), close: 4.5, middle: 12, side: 31 }, // up in the emperor's box, the block and its landing
+    ] },
 }
 // Solid parts as turned boxes: [u, v, width, depth, from, to, turn]. The wall's piers, the corridor's inner wall, the podium, the passages' walls.
 const solid = []

@@ -94,9 +94,9 @@ function warm(scene) {
   m.defines.RIGID_BODY = 1
   for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(3 * n), n))
   warmth.add(new T.Mesh(g, m))
-  const one = { x: 0, y: -90, z: 0, yaw: 0, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, when: 0 }
+  const one = { x: 0, y: -90, z: 0, yaw: 0, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, round: 0, knee: 1, glow: 0, when: 0 }
   if (greats.some((o) => o.plan.crowd)) {
-    const c = crowd(T, [{ ...one, grade: 2 }, { ...one, grade: 2, stand: true }], { ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0] }] })
+    const c = crowd(T, [2, 1, 0].map((grade) => ({ ...one, grade })).concat({ ...one, grade: 2, stand: true }), { ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0], other: [0, 0, 0] }] })
     warmth.add(c.group)
   }
   warmth.traverse((q) => { if (q.material) (q.material.defines.RIGID_BODY = 1), (q.visible = true), (q.frustumCulled = false), (q.receiveShadow = true), q.geometry.instanceCount !== undefined && (q.geometry.instanceCount = 1) })
