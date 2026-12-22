@@ -1,6 +1,7 @@
 import { at } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { landmarks, outside } from './landmarks.js'
+import { great, without } from './great.js'
 // Centres and local dimensions measured in plan pixels. Angles turn clockwise from east.
 const commissions = [
   [
@@ -882,6 +883,20 @@ marks.push(
   ['Domus Vectiliana', 1131, 908],
   ['Castellum aquae · Viminal', 1319, 359],
 )
+// The bigger city: marks whose real building stands there now (great.js), so no statue or old arch is drawn for them. Which
+// building, where in it, in its own metres, and what to say.
+const HOUSED = {
+  'VIII 1 · Jupiter Capitolinus': ['capitol', [9, 40], 'Sulla began it again after the fire of 83 BC, and Catulus dedicated it in 69 BC. Its front looks out over the Forum.'],
+  'VIII 15 · Basilica Argentaria': ['caesarforum', [-13.5, -30], 'A hall of pillars beside Caesar’s forum.'],
+  'VIII 16 · Venus Genetrix': ['caesarforum', [3, -10], 'Caesar vowed this temple to Venus, mother of his family.'],
+  'VIII 17 · Minerva': ['nerva', [2, -8], 'Her temple closes the end of this long, narrow forum.'],
+  'VIII 18 · Mars Ultor': ['forumaugustus', [4, -8], 'Mars the Avenger, before the great wall that keeps out the Subura.'],
+  'VIII 19 · Equus Traiani': ['forumtrajan', [4.6, -5], 'The emperor on horseback, in the middle of his square.'],
+  'X 9 · Arcus Titi': ['arch-titus', [0, 9], 'It stands on the Sacred Way. Inside, soldiers carry the spoils of Jerusalem.'],
+  'Templum Veneris': ['theatre', [-73, 0], 'Venus the Victorious, at the top of Pompey’s seats: the rows are the steps to her temple.'],
+  'Arcus Constantini': ['arch-constantine', [0, 13], 'Many of its reliefs were taken from older monuments.'],
+  'Columna Traiani': ['ulpia', [5.5, -20.6], 'The story of the war in Dacia winds up it in one long band.'],
+}
 export const shrines = marks.map(([name, u, v], i) => {
   const [x, z] = at(u, v)
   const mark = {
@@ -897,5 +912,7 @@ export const shrines = marks.map(([name, u, v], i) => {
   // its length and order, so every other mark keeps its id.
   const o = landmarks.find((o) => name.startsWith(o.mark + ' · '))
   if (o) Object.assign(mark, { x: o.x, z: o.z, landmark: o, job: o.job, plan: { x, z }, arrive: outside(o, ...o.arrive) })
+  const [id, spot, job] = HOUSED[name] || []
+  if (great[id]) Object.assign(mark, { ...without(great[id], ...spot), landmark: great[id], job, plan: { x, z }, arrive: without(great[id], ...spot) })
   return mark
 })

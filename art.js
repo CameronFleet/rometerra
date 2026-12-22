@@ -80,7 +80,7 @@ function settle(site) {
 }
 // Every arch on the plan, placed once (in plan order) so none stands on another.
 export const archSites = new Map()
-for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name)) archSites.set(m.id, archSite(m.x, m.z))
+for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark) archSites.set(m.id, archSite(m.x, m.z))
 // Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
 for (const m of shrines)
   if (/Arcus|Porta |Septizodium/.test(m.name)) {
@@ -1271,14 +1271,27 @@ function shield(type, hand) {
   return batch(hand, 0, -0.25, 0)
 }
 
+function fading() {
+  const m = lifted(rigid.clone())
+  m.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
+  m.forceSinglePass = true
+  return m
+}
+// For ready.js: [a figure's mesh, its material while it fades].
+export function figureKinds(root) {
+  let some = null
+  root.traverse((m) => { if (m.material === rigid) some ??= m })
+  if (!some) return []
+  const m = fading()
+  m.transparent = true
+  return [[some, m]]
+}
 // Ordinary figures use one shared material. Only allocate a private
 // copy while a figure first crosses the camera's clearance envelope.
 export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
-    group.fadeMaterial = lifted(rigid.clone())
-    group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
-    group.fadeMaterial.forceSinglePass = true
+    group.fadeMaterial = fading()
     group.traverse((m) => {
       if (m.material === rigid) m.material = group.fadeMaterial
     })
@@ -2530,7 +2543,7 @@ function votives(scene, picks, cut) {
     const arch = /Arcus|Porta |Septizodium/.test(name)
     // 20 Dec (Cameron): an arch on a road straddles it exactly: centred on the line, square to it, and scaled so
     // the opening (4.6 m) is wider than the road with its footways.
-    const porta = /^Porta /.test(name)
+    const porta = (PLAN ? /(^|· )Porta / : /^Porta /).test(name) // (two of them have their number on the plan first)
     const road = arch && (archSites.get(id) || (porta && oldGate(x, z)))
     if (road) {
       g.position.set(road.x, 0, road.z)
