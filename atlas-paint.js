@@ -854,47 +854,25 @@ export function forget() {
   grain = null
 }
 
-// ---- Himself: a coin with his head on it, laurel round its edge, and a spearhead that points the way he faces ----
-// One drawing for both maps. r: half the coin's width; turn: 0 is up the map.
-const HEAD = 'M-13 42C-9 32-12 27-17 19C-27 5-26-15-15-25C-3-35 17-33 23-19L25-10L33 5L25 8L27 14L23 17L24 24C22 30 13 30 7 29L13 42Z', HAIR = 'M-17 20C-28 10-31-8-24-19C-25-28-14-37-6-35C1-41 15-39 18-32C27-31 29-21 25-16C19-18 16-14 10-15C8-9 2-10 1-3C-3-3-4 3-3 8C-8 8-10 14-11 20Z'
-let faces = null
+// ---- Himself: a gold boss with a point that turns the way he faces ----
+// One drawing for both maps. r: half its width, more or less; turn: 0 is up the map.
 export function medal(c, x, y, r, turn) {
-  faces ??= [new Path2D(HEAD), new Path2D(HAIR)]
-  const u = r / 40
+  const u = r / 40, K = '#17130f', blend = (g, stops) => (stops.forEach(([t, color]) => g.addColorStop(t, color)), g)
+  const rim = (a, b, d, e) => blend(c.createLinearGradient(a, b, d, e), [[0, '#fff3b8'], [0.3, '#d98f12'], [0.52, '#6b3703'], [0.72, '#f2bd3c'], [1, '#7a4306']])
+  const disc = (q, fill) => (c.beginPath(), c.arc(0, 0, q, 0, 7), (c.fillStyle = fill), c.fill())
+  const point = () => (c.beginPath(), c.moveTo(0, -64), c.lineTo(17, -34), c.lineTo(-17, -34), c.closePath())
   c.save()
   c.translate(x, y)
-  c.lineJoin = c.lineCap = 'round'
-  // The spearhead, clear of the coin.
+  c.scale(u, u)
+  c.lineJoin = 'round'
+  disc(47.5, '#fffaf0')
   c.save()
   c.rotate(turn)
-  for (const [w, stroke, fill] of [[17, '#fffaf0', null], [9, INK, '#c2261a']]) {
-    c.beginPath()
-    c.moveTo(0, -100 * u), c.quadraticCurveTo(21 * u, -76 * u, 9 * u, -58 * u), c.lineTo(9 * u, -44 * u), c.lineTo(-9 * u, -44 * u), c.lineTo(-9 * u, -58 * u), c.quadraticCurveTo(-21 * u, -76 * u, 0, -100 * u)
-    c.closePath()
-    c.lineWidth = w * u, (c.strokeStyle = stroke), c.stroke()
-    if (fill) (c.fillStyle = fill), c.fill(), c.beginPath(), c.moveTo(0, -90 * u), c.lineTo(0, -60 * u), (c.lineWidth = 4 * u), (c.strokeStyle = '#ffd9a0'), c.stroke()
-  }
+  point(), (c.lineWidth = 13), (c.strokeStyle = '#fffaf0'), c.stroke()
+  point(), (c.fillStyle = rim(-17, -64, 17, -34)), c.fill(), (c.lineWidth = 4), (c.strokeStyle = K), c.stroke()
   c.restore()
-  const ring = (n, color) => (c.beginPath(), c.arc(0, 0, n * u, 0, 7), (c.fillStyle = color), c.fill())
-  const metal = (...stops) => { const g = c.createLinearGradient(-34 * u, -40 * u, 34 * u, 42 * u); stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color)); return g }
-  ring(59, '#fffaf0'), ring(54, INK), ring(50, metal('#f0b45e', '#c27a34', '#8a4c1f'))
-  // A hint of laurel in the bronze: two branches that meet at the top.
-  c.fillStyle = '#5b5a1f'
-  for (const side of [-1, 1]) for (let i = 0; i < 8; i++) {
-    const a = Math.PI / 2 - side * (0.28 + i * 0.36)
-    c.save()
-    c.translate(Math.cos(a) * 44.5 * u, Math.sin(a) * 44.5 * u)
-    c.rotate(a + (side * Math.PI) / 2 + side * 0.5)
-    c.beginPath(), c.ellipse(0, 0, 2 * u, 6 * u, 0, 0, 7), c.fill()
-    c.restore()
-  }
-  ring(39.5, '#6b3a18'), ring(37, metal('#fff8df', '#ffe9b4', '#efc67a'))
-  c.beginPath(), c.arc(0, 0, 37 * u, 0, 7), c.clip()
-  c.scale(u, u)
-  c.translate(-1, 1)
-  c.fillStyle = '#a4572f', c.fill(faces[0])
-  c.strokeStyle = '#4a2415', c.lineWidth = 2.4, c.stroke(faces[0])
-  c.fillStyle = '#2b1710', c.fill(faces[1])
-  c.strokeStyle = '#ffdf7e', c.lineWidth = 4.2, c.beginPath(), c.moveTo(-17, 6), c.quadraticCurveTo(-13, -16, 14, -19), c.stroke() // his wreath
+  disc(41, K), disc(37, rim(-37, -37, 37, 37)), disc(28, K)
+  disc(25, blend(c.createRadialGradient(-7, -11, 0, -7, -11, 42.5), [[0, '#fffbe0'], [0.22, '#ffdf6b'], [0.55, '#e59a12'], [1, '#7a3f04']]))
+  c.beginPath(), c.ellipse(-9, -11, 8, 4, (-38 * Math.PI) / 180, 0, 7), (c.fillStyle = '#ffffffd9'), c.fill()
   c.restore()
 }
