@@ -61,7 +61,7 @@ import {
   story,
   sides,
 } from './game.js'
-import { directory, draw, mapTarget, cityChart, filters, optional, presets, presetFor, filterCounts, matches, mapExtras } from './map.js'
+import { directory, draw, mapTarget, cityChart, greatNearby, filters, optional, presets, presetFor, filterCounts, matches, mapExtras } from './map.js'
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
 import { barred, doorstep } from './great.js'
@@ -1148,7 +1148,8 @@ const metres = (e) => Math.round(distance(p, e)) + ' m'
 // The First Day's map: where the round goes and nothing else, until he asks for the rest.
 const mapShort = () => beginner(s) && !mapAll
 const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
-const dayOnly = (e) => ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id)
+// (With them, on the bigger map, the few great places nearest to him: he lives among them.)
+const dayOnly = (e) => ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
 function mapFilters() {
   const el = $('#mapFilters')
   if (!el || !cityMap) return

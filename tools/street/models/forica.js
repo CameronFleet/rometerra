@@ -1,5 +1,5 @@
 // The public latrine (forica): a grand one with marble benches, a plain one with wooden seats, the jars in an alley corner, and people to sit. Sources and guesses: sources/forica.md
-import { P, C, dim, rgb, pi, lamp, faces, wallLamp, fleck, bar, oldFace, dado, patch, slit, amphora, archway, pier } from '../kit/parts.js'
+import { P, C, dim, rgb, pi, lamp, faces, wallLamp, fleck, bar, oldFace, dado, patch, worn, slit, amphora, archway, pier } from '../kit/parts.js'
 const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const up = (c, k = 1.2) => rgb(c).map((v) => v * k)
@@ -277,7 +277,7 @@ function grand(b) {
   amphora(b, -x + 1.15, y, 3.5, 0.72, P.clayPale)
   // the back of the house: where the drain comes out
   if (b.level) { b.at(0, 0, B + 0.17, () => { archway(b, 0, 0, 0.42, 0.18, 0.02, 0.14, { ring: 0.2, n: 7, color: TILE, inner: DARK }); flat(b, [[-0.42, 0, 0.22], [0.42, 0, 0.22], [0.42, 0.18, 0.22], [-0.42, 0.18, 0.22]], [0, 0, 1], HOLE); for (const i of range(5)) { const a = (i * pi) / 5, e = a + pi / 5; flat(b, [[0, 0.18, 0.22], [Math.cos(a) * 0.42, 0.18 + Math.sin(a) * 0.42, 0.22], [Math.cos(e) * 0.42, 0.18 + Math.sin(e) * 0.42, 0.22]], [0, 0, 1], HOLE) } for (const k of both) b.box(k * 0.52, 0, 0.17, 0.19, 0.18, 0.16, TILE, 'fblr'); b.box(0, 0.575, 0.23, 0.26, 0.27, 0.26, 0xb5552f, 'fblrtd'); if (b.fine) for (const i of [-1, 0, 1]) b.box(i * 0.2, 0, 0.24, 0.05, 0.52, 0.04, P.iron, 'fblr') }, pi) }
-  patch(b, G.b[0], -3.2, 1.9, 1.7, 1.2); patch(b, G.b[0], 2.6, 2.4, 1.3, 0.9, 'mend'); patch(b, (u, v, h) => [-X - h, v, u], 1.4, 1.45, 1.3, 0.8); patch(b, (u, v, h) => [X + h, v, -u], -1.6, 1.5, 1.2, 0.8, 'mend')
+  patch(b, G.b[0], 2.6, 2.4, 1.3, 0.9, 'mend'); worn(b, (u, v, h) => [-X - h, v, u], 1.4, 1.5, 1.3, 0.65); patch(b, (u, v, h) => [X + h, v, -u], -1.6, 1.5, 1.2, 0.8, 'mend')
   for (const k of both) wallLamp(b, k * 5.75, 2.35, ib)
   lamp(b, 0.42, 2.7, ib + 0.55, 3, 0, 0); lamp(b, 0, 2.6, 0.5, 3.4, 0, 0)
 }
@@ -319,9 +319,9 @@ function plain(b) {
   if (b.level) for (const k of both) { pier(b, G.b[0], k < 0 ? -X : X - 0.7, k < 0 ? -X + 0.7 : X, 0, H, TUFA, 0.1); pier(b, k < 0 ? (u, v, h) => [-X - h, v, B + u] : (u, v, h) => [X + h, v, B + 0.7 - u], 0, 0.7, 0, s.side, TUFA, 0.1) }
   // Fortuna on the wall, with the warning known from Pompeii (its words in the plan)
   if (b.level) { const m = (u, v, h) => [u, v, ib + h]; plate(b, m, -0.95, 0.85, 2.0, 2.84, 0xf0dcb4, 0.014); if (b.fine) { for (const [p, q, v, w] of [[-0.95, 0.85, 2.0, 2.05], [-0.95, 0.85, 2.79, 2.84], [-0.95, -0.9, 2.05, 2.79], [0.8, 0.85, 2.05, 2.79]]) plate(b, m, p, q, v, w, RED, 0.026) } luck(b, (u, v, h) => m(u, v, h + 0.01), -0.5, 2.08, 0.68) }
-  // outside: rubble showing, the drain, a bench for those who wait
+  // outside: a mend showing, the drain, a bench for those who wait
+  worn(b, G.b[0], -2.6, 1.65, 1.4, 0.7)
   if (b.level) b.at(0.6, 0, B - 0.03, () => { b.box(0, 0, 0.0, 0.9, 0.5, 0.1, P.travertine, 'flrt'); flat(b, [[-0.28, 0, 0.065], [0.28, 0, 0.065], [0.28, 0.34, 0.065], [-0.28, 0.34, 0.065]], [0, 0, 1], HOLE) }, pi)
-  patch(b, G.b[0], -2.6, 1.65, 1.8, 1.2); patch(b, G.b[0], 2.9, 1.3, 1.5, 0.8); patch(b, (u, v, h) => [-X - h, v, u], 0.7, 1.35, 1.6, 0.8); patch(b, (u, v, h) => [X + h, v, -u], 0.2, 1.4, 1.5, 0.8); patch(b, (u, v, h) => [-x + h, v, -u], -1.4, 1.65, 0.9, 0.4)
   wallLamp(b, 2.0, 2.2, ib); lamp(b, 0, 2.5, -1, 3, 0, 0)
 }
 
@@ -343,7 +343,7 @@ function jar(b) {
   for (const i of range(b.fine ? 11 : b.level ? 5 : 0)) { const n = b.fine ? 11 : 5, a = (i * tau) / n, r = 0.46; b.box(-0.42 + Math.sin(a) * r, 0, -0.3 + Math.cos(a) * r, 0.22, 0.13 + 0.07 * fleck(i, 2), 0.18, b.fine ? b.jit(TUFA, 0.1) : TUFA, 'fblrt', a) }
   if (b.fine) { for (const [u, v, rx, ry, c, h] of [[0.12, 0.2, 1.2, 0.5, 0xcaa676, 0.01], [-0.2, 0.26, 0.72, 0.36, 0xc09b6b, 0.018]]) paint(b, (p, q, o) => [p, o, -q], u, v, ring(14, 1).map(([p, q], i) => { const k = 0.74 + 0.34 * fleck(i, rx * 7); return [p * rx * k, q * ry * k] }), c, h) // damp earth
     for (const [x, z, a] of [[1.32, 0.2, 0.5], [1.12, 0.42, 1.9], [-1.0, 0.36, 0.2]]) b.box(x, 0.012, z, 0.17, 0.05, 0.12, 0xc2703f, 'fblrt', a) } // the pieces of the neck
-  patch(b, F.f[0], 1.05, 1.2, 0.9, 0.6); patch(b, F.b[0], 0.2, 1.0, 1.6, 0.8); patch(b, F.f[0], -0.5, 1.42, 0.8, 0.35, 'mend')
+  worn(b, F.b[0], 0.2, 1.05, 1.3, 0.6); patch(b, F.f[0], -0.5, 1.42, 0.8, 0.35, 'mend')
   if (b.fine) for (const [x, z] of [[-1.2, 0.72], [1.5, -0.62], [-1.12, -0.5]]) b.sway(0.02, () => { for (const i of range(4)) b.both(() => b.tri([x - 0.05 + i * 0.03, 0, z], [x + 0.02 + i * 0.03, 0, z + 0.03], [x - 0.12 + i * 0.09, 0.26 + 0.1 * fleck(i, x), z + 0.05], b.jit(P.leaf, 0.12))) }) // weeds
 }
 

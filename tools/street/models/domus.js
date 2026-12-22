@@ -1,5 +1,5 @@
 // The domus: four atrium houses, their roofs falling inwards to an open skylight over a pool. Sources and guesses: sources/domus.md.
-import { P, C, dim, rgb, pi, lamp, shop, door, pitched, slope, ridge, awning, wallLamp, amphora, fleck, bar, casement as win, oldFace, dado, patch, lean, pier, stones, rowsOf, gallery } from '../kit/parts.js'
+import { P, C, dim, rgb, pi, lamp, shop, door, pitched, slope, ridge, awning, wallLamp, amphora, fleck, bar, casement as win, oldFace, dado, patch, worn, lean, pier, stones, rowsOf, gallery } from '../kit/parts.js'
 const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const RAW = 0xb07c4c, RED = 0xa8321f, OCHRE = 0xe0a63c, CREAM = [0.98, 0.88, 0.66], INK = 0x33211c, MARBLE = 0xf6ead0, WATER = 0x2f9aa6, TERRA = 0xd9703e, GREEN = 0x5f7f43, BLACK = 0x3a2a2a, TUFA = 0xc2a57c
@@ -252,7 +252,7 @@ function atrium(b) {
   awn(b, 0, Z1, 3.7, 3.4, 1.3, 0.5)
   wallLamp(b, -2.35, 2.75, Z1); lamp(b, 0, 2.3, Z1 - 0.8, 3.8, 0, 0); lamp(b, -3.4, 2.7, -1, 4.2, 0, 0); lamp(b, 3.2, 2.7, -1, 4.2, 0, 0); lamp(b, 0, 2.9, -2.9, 2.6, 1, 0); lamp(b, D, 2.7, 3, 2.4, 0, 0)
   if (b.level) amphora(b, 2.2, 0, Z1 + 0.3, 0.9, P.clayPale)
-  patch(b, back(Z0), 0.9, 1.9, 1.3, 1); patch(b, back(Z0), -5.45, 1.9, 1, 0.8, 'mend'); patch(b, back(Z0), -2.9, 1.3, 0.5, 2.3, 'crack'); patch(b, right(X), 0.7, 2, 1.7, 1.2); patch(b, left(-X), -0.4, 2.1, 1.6, 1.2, 'mend'); patch(b, left(-X), -4.6, 1.8, 1.1, 0.9); patch(b, front(Z1), 5.6, 3.55, 0.8, 0.5, 'mend')
+  patch(b, back(Z0), -5.45, 1.9, 1, 0.8, 'mend'); patch(b, back(Z0), -2.9, 1.3, 0.5, 2.3, 'crack'); patch(b, left(-X), -0.4, 2.1, 1.6, 1.2, 'mend'); patch(b, front(Z1), 5.6, 3.55, 0.8, 0.5, 'mend')
   pipe(b, X + 0.1, 3.7, 3.9); pipe(b, -X - 0.1, -4.9, 3.9)
   stucco(b, front(Z1), -2.7, X - 0.05, 3.5, 4.02)
   // the kitchen's smoke hole, with its own little roof; a cat on the warm ridge, a pair of doves by the water
@@ -288,7 +288,7 @@ function old(b) {
   // a stork's nest on the warm end of the roof
   if (b.level) { const y = T + 0.42 * 1.9 + 0.2; b.at(3.4, y, -3.6, () => { b.lathe([[0.3, 0], [0.62, 0.22], [0.45, 0.3], [0, 0.18]], b.fine ? 8 : 5, 0x9a7a4a); if (b.fine) { b.limb([0.05, 0.2, 0], [0.05, 0.62, 0], 0.03, 0.03, 0xc4452a, 3, false); b.at(0, 0.8, 0, () => b.lathe([[0, -0.42], [0.2, -0.1], [0.17, 0.16], [0, 0.34]], 6, [INK, 0xfff6e0, 0xfff6e0]), 0, 1, 0, -1.1); b.limb([0.28, 0.92, 0], [0.36, 1.35, 0], 0.07, 0.05, 0xfff6e0, 5, false); b.blob(0.38, 1.4, 0, 0.1, 0.1, 0.09, 0xfff6e0, 5); b.limb([0.44, 1.4, 0], [0.82, 1.3, 0], 0.035, 0.012, 0xc4452a, 3) } }) }
   wallLamp(b, -2.02, 2.7, Z1 + 0.06); lamp(b, 0, 2.2, Z1 - 0.8, 3.8, 0, 0); lamp(b, 1.8, 2.9, 0, 3.8, 0, 0); lamp(b, -1.8, 2.9, 0, 3.8, 1, 0)
-  patch(b, right(X), -2.9, 1.9, 1.1, 1.1); patch(b, right(X), 4.4, 3.6, 1, 0.8, 'mend'); patch(b, left(-X), 2.6, 1.9, 1.2, 1.1); patch(b, left(-X), -3, 3.6, 1.1, 0.8); patch(b, back(Z0), 0, 3.7, 1.5, 0.9); patch(b, back(Z0), 3.5, 2.2, 0.5, 2, 'crack')
+  worn(b, left(-X), 2.6, 1.75, 1.25, 0.65); patch(b, right(X), 4.4, 3.6, 1, 0.8, 'mend'); patch(b, back(Z0), 3.5, 2.2, 0.5, 2, 'crack')
 }
 
 // ------------------------------------------------------------ 3. the richer one: hall in front, an open gallery upstairs, a walled garden beside it
@@ -331,7 +331,7 @@ function garden(b) {
   if (b.level) seat(b, 4.3, GF, 2.6)
   awn(b, 0, Z1, 3.5, 3.4, 1.3, 0.5); wallLamp(b, -2.35, 2.75, Z1); lamp(b, 0, 2.3, Z1 - 0.8, 3.8, 0, 0); lamp(b, -4.6, 2.7, 0, 3.8, 0, 0); lamp(b, 0.4, 2.7, 0, 3.8, 0, 0); lamp(b, D, 2.7, 3, 2.4, 0, 0); lamp(b, cx, 6, zi + 0.6, 3, 1, 0); lamp(b, 4.4, 2.4, -4.2, 4, 1, 2.6)
   if (b.level) amphora(b, 2.05, 0, Z1 + 0.3, 0.9)
-  patch(b, back(Z0), 2.4, 3.5, 1.4, 0.9); if (b.fine) patch(b, left(X0), -0.6, 2, 1.5, 1.1), patch(b, back(Z0), -1.2, 2.9, 1.2, 0.9, 'mend'), patch(b, left(X0), -3, 3.7, 1.1, 0.8, 'mend'), patch(b, back(bk - t / 2 + 0.02), -4.5, 2.2, 1.6, 1.1), patch(b, right(G), 0.8, 1.9, 1.5, 0.9, 'mend')
+  if (b.fine) patch(b, back(Z0), -1.2, 2.9, 1.2, 0.9, 'mend'), patch(b, left(X0), -3, 3.7, 1.1, 0.8, 'mend'), patch(b, right(G), 0.8, 1.9, 1.5, 0.9, 'mend')
   pipe(b, X0 - 0.1, 3.7, 3.9)
 }
 
@@ -402,7 +402,7 @@ function grand(b) {
   for (const s of both) { laurel(b, s * 2.25, FZ + 0.95, 1); seat(b, s * 9.9, WZ, 4.4) }
   if (b.level) { amphora(b, -6.5, 0, FZ + 0.4, 1); amphora(b, 6.5, 0, FZ + 0.4, 0.95, P.clayPale) }
   for (const s of both) wallLamp(b, s * 2.42, 3.4, FZ + 0.08); lamp(b, 0, 3.6, 9.4, 3.4, 0, 0); lamp(b, -4, 3.4, 4.6, 5, 0, 0); lamp(b, 4, 3.4, 4.6, 5, 0, 0); lamp(b, 0, 3.2, 1.7, 3, 1, 0); for (const x of [-8.6, 0, 8.6]) for (const z of [-1.3, -10]) lamp(b, x, 2.9, z, 3.6, x ? 0 : 1, x ? 0 : 2.6)
-  patch(b, back(BZ), 0.4, 2, 2.2, 1.5); patch(b, back(BZ), -4.8, 2.7, 1.6, 1.1, 'mend'); patch(b, back(BZ), -10.3, 1.6, 1.4, 1.1); patch(b, back(BZ), 5.6, 1.3, 0.6, 2.6, 'crack'); patch(b, right(W), 7.6, 2.3, 2, 1.4); patch(b, right(W), 1.2, 1.9, 1.6, 1.1, 'mend'); patch(b, left(-W), -4.2, 2.2, 2, 1.5); patch(b, left(-W), 3, 3.7, 1.4, 0.9, 'mend'); patch(b, front(WZ), 11.7, 2.9, 1.1, 0.9, 'mend'); patch(b, front(WZ), -7.8, 3, 1.1, 0.9)
+  patch(b, back(BZ), -4.8, 2.7, 1.6, 1.1, 'mend'); patch(b, back(BZ), 5.6, 1.3, 0.6, 2.6, 'crack'); patch(b, right(W), 1.2, 1.9, 1.6, 1.1, 'mend'); worn(b, left(-W), -4.2, 2, 1.8, 0.8); patch(b, front(WZ), 11.7, 2.9, 1.1, 0.9, 'mend')
   pipe(b, W + 0.1, 0.25, 3.7); pipe(b, -W - 0.1, 9.5, 3.7)
 }
 

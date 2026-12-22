@@ -73,6 +73,7 @@ const who = new Uint8Array(W * D)
 ;[set.walls.things, set.stairs, set.plants].forEach((list, n) => {
   const before = Float32Array.from(wall)
   for (const o of list) for (const p of o.parts) {
+    if (p.placed) continue // (the plan stands it there itself: a fountain on the slabs at the foot of a stair, say)
     const m = kit.models[p.k], [first, count] = m.mid, c = Math.cos(p.yaw), s = Math.sin(p.yaw)
     const at = (i) => { const k = kit.index[i] * 4, u = kit.pos[k] * m.u * p.sx, y = kit.pos[k + 1] * m.u * p.sy, v = kit.pos[k + 2] * m.u * p.sz; return [p.x + u * c + v * s, p.y + y + (p.lean || 0) * u, p.z - u * s + v * c] }
     for (let i = first; i < first + count; i += 3) lay(at(i), at(i + 1), at(i + 2), wall)

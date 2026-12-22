@@ -4,6 +4,7 @@ import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
 import { at, bank, terraces, bridgehead, contour, even, xOf, zOf } from './geography.js'
 import { GRID } from './extent.js'
 import { PLAN } from './city-plan.js'
+import { bayOf } from './house-kit.js'
 import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
 import {
   bounds,
@@ -995,6 +996,8 @@ function raise({ x, z, w, d, yaw, sign = null, variant = 0, plot }) {
       job: home ? value : 'Walk through the striped doorway to buy supplies.',
       ...(plot && { plot }),
     }
+    const bay = plot ? bayOf(plot) : 0 // (where the way in is, from the middle of the front)
+    if (bay) shop.bay = bay
     shops.push(shop)
     // Where shopAt() looks for it.
     const R = Math.hypot(w, d) / 2
@@ -1014,7 +1017,9 @@ function raise({ x, z, w, d, yaw, sign = null, variant = 0, plot }) {
     } else for (const side of [-1, 1]) blockIn(lot, side * 2.54, -2.95, 2.79, 1.58)
     for (const side of [-1, 1]) {
       blockIn(lot, side * (w / 2 - 0.25), 0, 0.5, d)
-      blockIn(lot, side * (w / 4 + 1), d / 2, w / 2 - 2, 0.5)
+      const from = bay + side * 2, to = side * (w / 2)
+      if (bay) Math.abs(to - from) > 0.3 && blockIn(lot, (from + to) / 2, d / 2, Math.abs(to - from), 0.5)
+      else blockIn(lot, side * (w / 4 + 1), d / 2, w / 2 - 2, 0.5)
     }
   }
 }
@@ -1042,6 +1047,15 @@ if (PLAN)
       blockIn(q, 0, 0, w - 0.4, d - 0.4)
     }
   }
+if (PLAN) {
+  // The small shrines are closed where they are built; a lean-to against a house is as solid as the house.
+  for (const q of PLAN.shrines) {
+    footprints.push([q.x, q.z, q.w, q.d, q.yaw])
+    for (const [u, v, w, d, from] of q.boxes) if (from < 1.2) blockIn(q, u, v, Math.max(0.2, w - 0.4), Math.max(0.2, d - 0.4))
+  }
+  for (const [, , x, z, yaw, s, , parts] of PLAN.loose) for (const [u, v, w, d] of parts) blockIn({ x, z, yaw: yaw || 1e-6 }, u * s, v * Math.abs(s), Math.max(0.1, w * Math.abs(s) - 0.7), Math.max(0.1, d * Math.abs(s) - 0.7))
+  for (const f of PLAN.hung) if (f.piece === 'flankstore') { const q = PLAN.plots[f.of]; blockIn(q, f.side * (q.w / 2 + 0.4), f.v, 0.6, 3.6) }
+}
 for (const o of handPlaced) {
   const yaw = o.yaw ?? facing(o.x, o.z) ?? 0
   const lot = { x: o.x, z: o.z, w: o.w, d: o.d, yaw }
