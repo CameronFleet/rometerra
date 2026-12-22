@@ -11,6 +11,7 @@
 // save edit: prerequisites, gates, the dev unlock) and follows it. window.__aerarium for tests.
 // Cheap on a phone: static stone, props and each metal are one mesh each; people are art.js persons baked
 // into one mesh each; about 25 draw calls, three point lamps and one door light, no shadows.
+import { city } from './extent.js'
 import * as T from 'three'
 import { person } from './art.js'
 import * as Q from './quests.js'
@@ -621,6 +622,7 @@ export function buildVaults(s) {
 // Caesar's pickets (Cameron, 20:59): the Forum, the treasury and the Porta Fontinalis, each post with the
 // Thirteenth's standard; and Caesar's escort by the treasury (the world site 'caesar' is Caesar himself):
 // lictors with the fasces in two files before him, a guard behind.
+const stand = ([x, z, yaw]) => [city(x), city(z), yaw]
 export const picketSpots = [
   [22, -6, -1.9],
   [23.2, -7.1, -1.6],
@@ -635,14 +637,14 @@ export const picketSpots = [
   [-52.5, -5.5, 2.4],
   [-76, -133, 0.5], // the Porta Fontinalis
   [-71, -141, -0.4],
-]
+].map(stand)
 export const standardSpots = [
   [21.4, -7.6, -1.8],
   [-26.6, 5.2, 1.2],
   [-44.2, -12.2, 0.9],
   [-74.6, -134.4, 0.5],
-]
-export const CAESAR = { x: -34, z: -2, yaw: 1.4 } // facing the Forum
+].map(stand)
+export const CAESAR = { x: city(-34), z: city(-2), yaw: 1.4 } // facing the Forum
 // The fasces: a bundle of birch rods tied with red thongs. No axe: inside the city a magistrate's lictors
 // carried the rods alone (M2-W9 history check).
 export const fasces = () => [
@@ -1099,8 +1101,8 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     unlock(s, 'aerarium')
     if (!Q.started(s, QUEST) && !Q.done(s, QUEST)) Q.start(s, QUEST)
     s.focus = 'q:' + QUEST
-    Object.assign(p, { x: -47, z: -8 })
-    Object.assign(s, { x: -47, z: -8 })
+    Object.assign(p, { x: city(-47), z: city(-8) })
+    Object.assign(s, { x: p.x, z: p.z })
     save()
     hud()
     m1.run(QUEST)

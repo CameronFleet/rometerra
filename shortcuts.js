@@ -4,6 +4,7 @@
 // a requirement (Athletics level and quests done) and a kind for the animation. Locked ones
 // show on the map with a lock and their requirement. Unlocked ones are taken from the map or
 // on foot at either end, and the Go/walk planner uses them when they save enough. Pure: no DOM.
+import { spots } from './extent.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
 import { done as questDone } from './quests.js'
@@ -22,6 +23,7 @@ export const shortcuts = [
   row('tarpeian-descent', 'tarpeian', 'rope', 25, 'Capitol ↔ Forum Holitorium', [[-145, -28], [-168, -19], [-192, -10]], ['open-door']),
   row('subura-roofs-east', 'suburaEast', 'roofs', 30, 'Subura ↔ Esquiline gate', [[238, -18], [400, -127], [560, -236]]),
 ]
+for (const c of shortcuts) c.line = spots(c.line)
 export const byId = (id) => shortcuts.find((c) => c.id === id)
 // Quest names for the requirement text (only the ones shortcuts need).
 export const questNames = { 'open-door': 'Ink and Wax 3: The Open Door' }

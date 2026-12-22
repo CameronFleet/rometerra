@@ -1,7 +1,8 @@
 import { regionAt as outsideAt } from './regions.js'
+import { MAP, SCALE, GRID, city, plain } from './extent.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
-export const bounds = [-1386, 1374, -1134, 1060]
-export const at = (u, v) => [Math.round((u - 924) * 1.5), Math.round((v - 756) * 1.5)]
+export const bounds = MAP.bounds
+export const at = (u, v) => [Math.round((u - 924) * 1.5 * SCALE), Math.round((v - 756) * 1.5 * SCALE)]
 const project = (a) => a.map((p) => at(...p))
 const banks = project([
   [523, -18],
@@ -856,41 +857,52 @@ export function district(x, z) {
   if (outside) return outside.district(x, z)
   // Named local quarters inside the larger regions on the printed plan.
   // Use the same boundaries for the arrival HUD and remote quest cards.
-  if (x >= -33 && x <= 42 && z >= 40 && z <= 83) return 'Gardens'
-  if (x >= -215 && x <= -137 && z >= 49 && z <= 117) return 'Salt Quay'
-  if (x >= -232 && x < -172 && z >= 12 && z < 49) return 'Tiber bank'
-  if (x >= -113 && x < -54 && z >= 11 && z <= 96) return 'Velabrum'
-  if (x >= -143 && x < -93 && z >= 115 && z <= 161) return 'Forum Boarium'
-  if (x >= -202 && x < -143 && z >= 146 && z <= 216) return 'Forum Boarium' // the two temples by the river (landmarks.js)
-  if (x >= -153 && x < -90 && z >= -56 && z <= 10) return 'Capitoline'
-  if (x >= -242 && x <= -178 && z >= -590 && z <= -535) return 'Campus Martius'
-  if (x >= -58 && x <= 51 && z >= -76 && z < 40) return 'Forum Romanum'
-  if (x < -625 && z < -440) return 'Vaticanus'
-  if (x < -815 && z < 235) return 'Janiculum'
+  const a = plain(x),
+    b = plain(z)
+  if (a >= -33 && a <= 42 && b >= 40 && b <= 83) return 'Gardens'
+  if (a >= -215 && a <= -137 && b >= 49 && b <= 117) return 'Salt Quay'
+  if (a >= -232 && a < -172 && b >= 12 && b < 49) return 'Tiber bank'
+  if (a >= -113 && a < -54 && b >= 11 && b <= 96) return 'Velabrum'
+  if (a >= -143 && a < -93 && b >= 115 && b <= 161) return 'Forum Boarium'
+  if (a >= -202 && a < -143 && b >= 146 && b <= 216) return 'Forum Boarium' // the two temples by the river (landmarks.js)
+  if (a >= -153 && a < -90 && b >= -56 && b <= 10) return 'Capitoline'
+  if (a >= -242 && a <= -178 && b >= -590 && b <= -535) return 'Campus Martius'
+  if (a >= -58 && a <= 51 && b >= -76 && b < 40) return 'Forum Romanum'
+  if (a < -625 && b < -440) return 'Vaticanus'
+  if (a < -815 && b < 235) return 'Janiculum'
   if (Math.hypot(x - island[0], z - island[1]) < 37) return 'Insula Tiberina'
-  if (x > 52 && x < 242 && z > -186 && z < 72) return 'Subura'
+  if (a > 52 && a < 242 && b > -186 && b < 72) return 'Subura'
   if (near(water, x, z, 25)) return 'Ripa Tiberis'
   const r = regionAt(x, z)
-  return r ? r.name : z > 430 ? 'Via Appia' : x < 0 ? 'Via Aurelia' : 'Via Tiburtina'
+  return r ? r.name : b > 430 ? 'Via Appia' : x < 0 ? 'Via Aurelia' : 'Via Tiburtina'
 }
-// One height sample per printed pixel, interpolated identically on CPU and GPU.
+// One height sample per printed pixel, interpolated identically on CPU and GPU. Two bytes a point, counted in GRID.step
+// metres (extent.js); the only definition of the grid's width, height, pitch and top is GRID.
 // Terrace foundations before grading the approaches, so a long slab stays level.
-export const contour = new Uint8Array(1841 * 1464)
+export const contour = new Uint16Array(GRID.width * GRID.height)
+// A place on the grid, in columns and rows (and parts of them), and a grid point's place in metres.
+export const colAt = (x) => x / GRID.pitch + GRID.col
+export const rowAt = (z) => z / GRID.pitch + GRID.row
+export const xOf = (col) => (col - GRID.col) * GRID.pitch
+export const zOf = (row) => (row - GRID.row) * GRID.pitch
 export function terraces(objects) {
-  const pitch = 1841
+  const pitch = GRID.width,
+    right = GRID.width - 1,
+    foot = GRID.height - 1,
+    up = GRID.up
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
   function sweep(x, z, w, d, fn) {
-    const l = clamp(Math.floor((x - w) / 1.5) + 924, 0, 1840),
-      r = clamp(Math.ceil((x + w) / 1.5) + 924, 0, 1840)
-    const t = clamp(Math.floor((z - d) / 1.5) + 756, 0, 1463),
-      b = clamp(Math.ceil((z + d) / 1.5) + 756, 0, 1463)
+    const l = clamp(Math.floor((x - w) / GRID.pitch) + GRID.col, 0, right),
+      r = clamp(Math.ceil((x + w) / GRID.pitch) + GRID.col, 0, right)
+    const t = clamp(Math.floor((z - d) / GRID.pitch) + GRID.row, 0, foot),
+      b = clamp(Math.ceil((z + d) / GRID.pitch) + GRID.row, 0, foot)
     for (let j = t; j <= b; j++)
-      for (let i = l; i <= r; i++) fn(j * pitch + i, (i - 924) * 1.5 - x, (j - 756) * 1.5 - z)
+      for (let i = l; i <= r; i++) fn(j * pitch + i, xOf(i) - x, zOf(j) - z)
   }
   for (const [, x, z, w, d, h] of hills)
     sweep(x, z, w, d, (i, a, b) => {
       const t = Math.max(0, 1 - (a / w) ** 2 - (b / d) ** 2)
-      contour[i] = Math.max(contour[i], Math.round(10 * h * t * t * (3 - 2 * t)))
+      contour[i] = Math.max(contour[i], Math.round(up * h * t * t * (3 - 2 * t)))
     })
   const weight = new Uint8Array(contour.length)
   const locked = new Uint8Array(contour.length)
@@ -916,14 +928,15 @@ export function terraces(objects) {
       const k = Math.floor(t * 240) + (style ? 10 : 0)
       if (!t || weight[i] >= k) return
       weight[i] = k
-      contour[i] = Math.round(contour[i] * (1 - t) + h * 10 * t)
+      contour[i] = Math.round(contour[i] * (1 - t) + h * up * t)
     })
   }
   // Two adjacent level terraces can disagree by several metres at
   // their boundary. Diffuse only steep seams into a short graded ramp.
-  const seams = []
+  const seams = [],
+    sheer = 0.6 * up
   for (let i = pitch; i < contour.length - pitch; i++)
-    if (Math.abs(contour[i] - contour[i + 1]) > 6 || Math.abs(contour[i] - contour[i + pitch]) > 6)
+    if (Math.abs(contour[i] - contour[i + 1]) > sheer || Math.abs(contour[i] - contour[i + pitch]) > sheer)
       seams.push(i)
   const affected = []
   for (const i of seams)
@@ -949,35 +962,37 @@ export function terraces(objects) {
 }
 // Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
 let levels = null
+const ACROSS = Math.floor((GRID.width - 1) / 8),
+  DOWN = Math.floor((GRID.height - 1) / 8)
 export function level(x0, z0, x1, z1) {
-  levels ??= Int16Array.from({ length: 230 * 182 }, (_, k) => {
-    const i = (k % 230) * 8,
-      j = Math.floor(k / 230) * 8,
-      h = contour[j * 1841 + i]
-    for (let b = j; b <= j + 8; b++) for (let a = i; a <= i + 8; a++) if (contour[b * 1841 + a] !== h) return -1
+  levels ??= Int16Array.from({ length: ACROSS * DOWN }, (_, k) => {
+    const i = (k % ACROSS) * 8,
+      j = Math.floor(k / ACROSS) * 8,
+      h = contour[j * GRID.width + i]
+    for (let b = j; b <= j + 8; b++) for (let a = i; a <= i + 8; a++) if (contour[b * GRID.width + a] !== h) return -1
     return h
   })
-  const a0 = Math.floor((x0 / 1.5 + 924) / 8),
-    a1 = Math.floor((x1 / 1.5 + 924) / 8),
-    b0 = Math.floor((z0 / 1.5 + 756) / 8),
-    b1 = Math.floor((z1 / 1.5 + 756) / 8)
-  if (a0 < 0 || b0 < 0 || a1 >= 230 || b1 >= 182) return false
-  const h = levels[b0 * 230 + a0]
+  const a0 = Math.floor(colAt(x0) / 8),
+    a1 = Math.floor(colAt(x1) / 8),
+    b0 = Math.floor(rowAt(z0) / 8),
+    b1 = Math.floor(rowAt(z1) / 8)
+  if (a0 < 0 || b0 < 0 || a1 >= ACROSS || b1 >= DOWN) return false
+  const h = levels[b0 * ACROSS + a0]
   if (h < 0) return false
-  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (levels[b * 230 + a] !== h) return false
+  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (levels[b * ACROSS + a] !== h) return false
   return true
 }
 export function elevation(x, z) {
-  const a = x / 1.5 + 924,
-    b = z / 1.5 + 756
-  if (a < 0 || a >= 1840 || b < 0 || b >= 1463) return 0
-  const i = Math.floor(b) * 1841 + Math.floor(a),
+  const a = colAt(x),
+    b = rowAt(z)
+  if (a < 0 || a >= GRID.width - 1 || b < 0 || b >= GRID.height - 1) return 0
+  const i = Math.floor(b) * GRID.width + Math.floor(a),
     u = a % 1,
     v = b % 1
   return (
     ((contour[i] * (1 - u) + contour[i + 1] * u) * (1 - v) +
-      (contour[i + 1841] * (1 - u) + contour[i + 1842] * u) * v) *
-    0.1
+      (contour[i + GRID.width] * (1 - u) + contour[i + GRID.width + 1] * u) * v) *
+    GRID.step
   )
 }
 // Surviving inner line printed on the plate. A pavement trace, with the

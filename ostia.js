@@ -17,6 +17,7 @@
 //  guessed  Every street name, the grain office and its scales, the tavern, the boatyard, the cove, which houses stood where.
 //  not here (later than 49 BC): Claudius's harbour and lighthouse, the theatre, the great baths, brick apartment blocks,
 //           the Capitolium, the marble forum.
+import { city } from './extent.js'
 export const CX = 2350
 export const RIVER = { top: -230, bank: -112 } // z of the far bank and of the quay's edge
 export const LEVEL = -0.85 // the water's surface
@@ -540,7 +541,7 @@ export const ostia = {
   bounds: [CX - 226, CX + 286, -235, 282], // x0, x1, z0, z1, whole metres
   // Where he steps ashore, and the city quay he left from (also where an older build opens the save).
   arrival: { x: CX - 26, z: -106, yaw: 0.5 },
-  city: { x: -150, z: 90 },
+  city: { x: city(-150), z: city(90) },
   open: (x, z) => dry(x, z) && !blocked(x, z),
   district(x, z) {
     const u = x - CX

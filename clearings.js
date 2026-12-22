@@ -3,6 +3,7 @@
 // to their streets now, so their corners reach where the old square ones did not; these keep the places
 // that quests and skills send Lucius to standing on open ground. tests/streets.test.js checks this list
 // still covers every such place.
+import { city } from './extent.js'
 export const clearings = [
   [70, -30, 4], // place:house-sacra
   [30, 120, 4], // place:house-palatine
@@ -77,4 +78,4 @@ export const clearings = [
   [170, 470, 4], // place:camenae-spring (M2-W7)
   [-211, 4, 4], // place:apollo-medicus (M2-W7)
   [-221, -173, 4], // place:ara-martis (M2-W7)
-]
+].map(([x, z, r]) => [city(x), city(z), r])

@@ -12,7 +12,8 @@
 //  - VIII 3, the Tabularium. The real front is 73.6 m long. Between the lot of Jupiter's temple and the street down
 //    from the Porta Fontinalis there are 53 m here (the plan is drawn small and those do not move), so it stands at
 //    0.7 of its size, all eleven arches of it, with the Temple of Concord before its right-hand end as it really was.
-import { contour, elevation } from './geography.js'
+import { GRID, settle } from './extent.js'
+import { contour, elevation, colAt, rowAt, xOf, zOf } from './geography.js'
 // How colour and lamplight are coded in the model files (square roots, so dark tones keep their steps).
 export const SHADE = 1.35,
   GLOW = 2.6
@@ -83,10 +84,12 @@ export const landmarks = [
 ]
 export const landmark = Object.fromEntries(landmarks.map((o) => [o.id, o]))
 for (const o of landmarks) {
+  settle(o)
   o.c = Math.cos(o.yaw)
   o.s = Math.sin(o.yaw)
   o.reach = (Math.hypot(o.w, o.d) / 2) * o.scale + 2
 }
+const west = [Math.min(...landmarks.map((o) => o.x - o.reach)), Math.max(...landmarks.map((o) => o.x + o.reach))]
 // Into a building's own metres and back.
 export const inside = (o, x, z) => [((x - o.x) * o.c - (z - o.z) * o.s) / o.scale, ((x - o.x) * o.s + (z - o.z) * o.c) / o.scale]
 export const outside = (o, u, v) => ({ x: o.x + (u * o.c + v * o.s) * o.scale, z: o.z + (v * o.c - u * o.s) * o.scale })
@@ -155,7 +158,7 @@ export const approach = (x, z, r) =>
     return Math.abs(u - o.arrive[0] * o.scale) < 5 + r && v > 0 && v < o.arrive[1] * o.scale + 14 + r
   })
 export function deck(x, z) {
-  if (x > -35 || x < -200) return 0 // all three are here
+  if (x > west[1] || x < west[0]) return 0 // all three are here
   const o = landmarkAt(x, z)
   if (!o) return 0
   const h = floors[o.id](...inside(o, x, z)) * o.scale
@@ -172,15 +175,15 @@ export function solidCells(o) {
 export function grade() {
   const o = landmark.records,
     r = 45
-  for (let j = Math.floor((o.z - r) / 1.5) + 756; j <= (o.z + r) / 1.5 + 756; j++)
-    for (let i = Math.floor((o.x - r) / 1.5) + 924; i <= (o.x + r) / 1.5 + 924; i++) {
-      const [u, v] = inside(o, (i - 924) * 1.5, (j - 756) * 1.5).map((n) => n * o.scale)
+  for (let j = Math.floor(rowAt(o.z - r)); j <= rowAt(o.z + r); j++)
+    for (let i = Math.floor(colAt(o.x - r)); i <= colAt(o.x + r); i++) {
+      const [u, v] = inside(o, xOf(i), zOf(j)).map((n) => n * o.scale)
       if (v < -2 || v > 15 || u > 22) continue
       const along = clamp((u + 24) / 8, 0, 1), // 0 at the slope, 1 from 16 m left of the middle
         out = clamp((15 - v) / 7, 0, 1) // 1 up to 8 m from the wall's line, 0 before the street
       const t = along * along * (3 - 2 * along) * out * out * (3 - 2 * out),
-        k = j * 1841 + i
-      contour[k] = Math.round(contour[k] * (1 - t) + o.base * 10 * t)
+        k = j * GRID.width + i
+      contour[k] = Math.round(contour[k] * (1 - t) + o.base * GRID.up * t)
     }
 }
 // What the street camera takes each building for: boxes in its own metres [u, v, width, depth, from, to, turn?].

@@ -2,6 +2,7 @@
 // each quarter's own colour, worn paler along the streets and round the doors, with scrub where nobody walks. The
 // Campus Martius, the great gardens, the steep hillsides and everything outside the walls stay green.
 // One colour per corner of the land grid (baked once, bytes) and one small tiling texture; no extra draws.
+import { city } from './extent.js'
 import * as T from 'three'
 import { walls, segments, elevation, regionAt, near, water } from './geography.js'
 import { monuments } from './monuments.js'
@@ -60,8 +61,8 @@ export function noise(x, z, size) {
 }
 export const parks = [
   ...monuments.filter((m) => m.style === 'horti').map((m) => [m.x, m.z, Math.hypot(m.w, m.d) / 2 + 22]),
-  [-224, -176, 70], // the Ara Martis and the drill ground
-  [-240, -560, 130], // the Campus's north fields
+  [city(-224), city(-176), 70], // the Ara Martis and the drill ground
+  [city(-240), city(-560), 130], // the Campus's north fields
 ]
 export const park = (x, z) => {
   let g = 0

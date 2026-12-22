@@ -1,5 +1,5 @@
 import { arena } from './boss-data.js'
-import { sites, walkable, route, distance, shopAt } from './world.js'
+import { bathOrigin, sites, walkable, route, distance, shopAt } from './world.js'
 import { equipment } from './kit.js'
 import { level, items } from './game.js'
 import { chapters } from './chronicle.js'
@@ -335,7 +335,7 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
           shopAt(q) ||
           !walkable(q.x + 1, q.z) ||
           !walkable(q.x - 1, q.z) ||
-          (Math.abs(q.x - 85) < 15 && q.z >= 9 && q.z <= 43) ||
+          (Math.abs(q.x - bathOrigin.x) < 15 && q.z >= bathOrigin.z - 26 && q.z <= bathOrigin.z + 8) ||
           Math.hypot(q.x - arena.x, q.z - arena.z) < 30 // not in Cacus's fire pit
         )
           continue

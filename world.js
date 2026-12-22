@@ -2,6 +2,7 @@ import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
 import { at, terraces, bridgehead } from './geography.js'
+import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
 import {
   bounds,
   water,
@@ -23,6 +24,10 @@ import { landmarks as buildings, landmark, outside, solidCells, grade } from './
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
+// The city's ground, a cell a metre.
+const WIDE = bounds[1] - bounds[0] + 1,
+  DEEP = bounds[3] - bounds[2] + 1
+const key = (x, z) => x - bounds[0] + WIDE * (z - bounds[2])
 export const solids = []
 export function place(kind, x, z, w, d, variant = 0) {
   objects.push({ kind, x, z, w, d, variant })
@@ -388,12 +393,13 @@ export const residents = {
 }
 for (const [id, [name, x, z, job]] of Object.entries(residents)) site(id, name, x, z, 'voice', job)
 export const scale = 5
-export const bathOrigin = { x: 85, z: 35 }
+// The way about in the Balneum, whose doorway faces south: x is its middle, z the changing room; `door` the threshold.
+export const bathOrigin = { x: city(85), z: city(25) + 10 }
 export const venues = {
-  baths: { x: 85, z: 35, door: 40 },
-  theatre: { x: -456, z: -151 },
-  curia: { x: 0, z: -55, door: -41 },
-  aemilia: { x: 40, z: -50, door: -40 },
+  baths: { ...bathOrigin, door: bathOrigin.z + 5 },
+  theatre: { x: city(-459) + 3, z: city(-151) },
+  curia: { x: 0, z: city(-55), door: city(-55) + 14 },
+  aemilia: { x: city(40), z: city(-50), door: city(-50) + 10 },
 }
 export const zones = [
   { name: 'Salt quay', x: -160, z: 76, level: 1, side: 0, role: 'Pickpocket' },
@@ -408,7 +414,7 @@ export const zones = [
   { name: 'Flavian sand', x: 276, z: 190, level: 18, side: 0, role: 'Retiarius', model: 'arena' },
   { name: 'Praetorian drill', x: 800, z: -649, level: 20, side: 1, role: 'Praetorian', model: 'soldier' },
   { name: 'Aurelian frontier', x: 940, z: 70, level: 22, side: 0, role: 'Centurion', model: 'veteran' },
-]
+].map(settle)
 export const turf = zones.flatMap((area, i) =>
   [-1, 1].map((sign, j) => ({
     ...area,
@@ -435,7 +441,7 @@ const core = {
   fuller: [113, -78],
   priest: [-24, -12],
   theatre: [-459, -151],
-  island: [island[0] + 17, island[1] + 8],
+  island: [plain(island[0] + 17), plain(island[1] + 8)], // (beside the island's middle, at any scale)
   circus: [-8, 212],
   aventine: [-124, 560],
   palatine: [60, 127],
@@ -462,24 +468,26 @@ const core = {
 }
 for (const o of objects) {
   const k = o.kind
-  o.x = core[k]?.[0] ?? o.x * scale
+  o.x = city(core[k]?.[0] ?? o.x * scale)
   if (k === 'fish') o.yaw = Math.PI / 4 // the jetty runs straight out over the river
-  o.z = core[k]?.[1] ?? o.z * scale
+  o.z = city(core[k]?.[1] ?? o.z * scale)
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
 }
 // Remove legacy scenery in relocated precincts.
 for (let i = objects.length - 1; i >= 0; i--) {
-  const o = objects[i]
+  const o = objects[i],
+    x = plain(o.x),
+    z = plain(o.z)
   if (
     !sites[o.kind] &&
-    ((o.kind === 'house' && o.x > 53) ||
-      (o.x > 47 && o.z < -27) ||
-      (o.x === 95 && o.z === 10) ||
-      (o.x === 70 && o.z === 55) ||
-      Math.abs(o.z) > 104 ||
-      o.x < -32 ||
-      Math.abs(o.x) < 53)
+    ((o.kind === 'house' && x > 53) ||
+      (x > 47 && z < -27) ||
+      (o.x === city(95) && o.z === city(10)) ||
+      (o.x === city(70) && o.z === city(55)) ||
+      Math.abs(z) > 104 ||
+      x < -32 ||
+      Math.abs(x) < 53)
   )
     objects.splice(i, 1)
 }
@@ -540,13 +548,13 @@ for (const lot of [
     ['juturna', 'Lacus Juturnae', 28, 33, 5, 5, 'Spring water collects below the Palatine.'],
     ['publica', 'Domus Publica', 73, 58, 6, 11, 'The official residence of the pontifex maximus.'],
     ['maxima', 'Ara Maxima', -88, 144, 8, 7, 'The cattle traders bring offerings to Hercules.'],
-  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x, z, w, d, job })),
+  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x: city(x), z: city(z), w, d, job })),
 
   {
     id: 'regia',
     name: 'Regia',
-    x: 43,
-    z: 15,
+    x: city(43),
+    z: city(15),
     w: 16,
     d: 12,
     job: 'The pontiffs keep the public calendar here.',
@@ -554,8 +562,8 @@ for (const lot of [
   {
     id: 'argent',
     name: 'Bankers’ tables',
-    x: 20,
-    z: -22,
+    x: city(20),
+    z: city(-22),
     w: 10,
     d: 6,
     job: 'Leave goods in the care of an argentarius.',
@@ -638,7 +646,7 @@ for (const o of objects) {
       block(x + s * (w / 4 + 1.25), z + d / 2, w / 2 - 2.5, 1)
       if (k === 'baths') {
         for (let j = 0; j < 4; j++) {
-          const bay = 35 - j * 7
+          const bay = bathOrigin.z - j * 7
           block(x + s * 8.12, bay, 7.7, 5.12)
           block(x + s * 8.12, bay - 3.5, 8.55, 0.28)
           block(x + s * 4.55, bay + 3.32, 1.04, 1.04)
@@ -677,7 +685,7 @@ for (const [x, z, kind] of [
   [-11, 6, 'stall'],
   [6, -10, 'pot'],
   [7, 5, 'pot'],
-]) {
+].map(([x, z, kind]) => [city(x), city(z), kind])) {
   const w = kind === 'stall' ? 4 : kind === 'crates' ? 2 : 1
   const d = kind === 'stall' ? 3 : w
   const size = kind === 'standard' ? 2 : 1
@@ -685,7 +693,7 @@ for (const [x, z, kind] of [
   block(x, z, w, d)
 }
 for (const z of zones) footprints.push([z.x, z.z, 16, 15])
-footprints.push([0, 0, 40, 34], [85, 42, 9, 9], [0, -39, 10, 8], [40, -39, 8, 8])
+footprints.push([0, 0, 40, 34], [bathOrigin.x, bathOrigin.z + 7, 9, 9], [0, venues.curia.door + 2, 10, 8], [venues.aemilia.x, venues.aemilia.door + 1, 8, 8])
 // A lot (turned by yaw, M2-W11) clear of every footprint by gap. Footprints are [x, z, w, d, yaw?].
 // Half extents of a (turned) footprint along x and z.
 const spanX = (w, d, yaw) => (Math.abs(Math.cos(yaw)) * w + Math.abs(Math.sin(yaw)) * d) / 2
@@ -734,11 +742,11 @@ export const landmarkLots = objects
   .map((o) => ({ kind: o.kind, x: o.x, z: o.z, w: o.width, d: o.depth, yaw: o.yaw || 0 }))
 // Aquila's domus (M1, the morning-call quests) keeps its old lot at the foot of the Quirinal: the streets
 // go round it like a landmark, and it is the first house placed.
-const aquilaLot = { kind: 'aquila-domus', x: -62, z: -131, w: 15, d: 8 }
+const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8 }
 export const streets = plan([...landmarkLots, aquilaLot])
 // Round 3 (20 Dec): every street end leads somewhere (roadends.js).
 export const roadEndContext = {
-  bounds: { x0: -1384, x1: 1370, z0: -1131, z1: 1054 },
+  bounds: { x0: bounds[0] + 2, x1: bounds[1] - 4, z0: bounds[2] + 3, z1: bounds[3] - 6 },
   gates,
   bridgeEnds: decks.flatMap((q) => [1, -1].map((s) => [q.x + (s * q.dx * q.length) / 2, q.z + (s * q.dz * q.length) / 2])),
   lots: [...landmarkLots, aquilaLot],
@@ -900,13 +908,13 @@ function blockIn(lot, u, v, a, b) {
   for (let i = Math.ceil(cx - R); i <= cx + R; i++)
     for (let j = Math.ceil(cz - R); j <= cz + R; j++) {
       const [p, q] = toLocal(frame, i, j)
-      if (Math.abs(p) <= a / 2 + pad && Math.abs(q) <= b / 2 + pad) turnedCells.push(i + 1386 + 2761 * (j + 1134))
+      if (Math.abs(p) <= a / 2 + pad && Math.abs(q) <= b / 2 + pad) turnedCells.push(key(i, j))
     }
 }
 // Every infill house faces its street (or the square it stands on): facing() turns it square to the
 // nearest street, door towards it. It must keep a metre clear of every paved strip.
 function infill(kind, x, z, w, d, variant, gap, sign = null) {
-  if (x < -1364 || x > 1350 || z < -1112 || z > 1038) return
+  if (x < bounds[0] + 22 || x > bounds[1] - 24 || z < bounds[2] + 22 || z > bounds[3] - 22) return
   const yaw = kind === 'house' ? (facing(x, z) ?? 0) : 0
   const lot = { x, z, w, d, yaw }
   if (
@@ -965,7 +973,7 @@ infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS
 {
   const yaw = Math.atan2(-0.333, 0.943)
   for (const s of [-1, 1])
-    handPlaced.push({ kind: 'house', x: -87.1 + s * 9.5 * 0.943, z: 99.3 + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
+    handPlaced.push({ kind: 'house', x: city(-87.1) + s * 9.5 * 0.943, z: city(99.3) + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
 }
 for (const o of handPlaced) {
   const yaw = o.yaw ?? facing(o.x, o.z) ?? 0
@@ -979,7 +987,7 @@ for (const o of handPlaced) {
 let seed = 401
 const roll = (n) => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) % n
 for (let i = 0; i < 4200; i++) {
-  const x = roll(222) - 110,
+  const x = roll(222) - 110, // in map 1's metres
     z = roll(359) - 155
   if (
     (z > 115 && x > -72 && x < 96) ||
@@ -988,13 +996,13 @@ for (let i = 0; i < 4200; i++) {
     Math.abs(z) < 3
   )
     continue
-  infill('house', x, z, 9 + roll(10), 8 + roll(9), roll(3), 3.1)
+  infill('house', city(x), city(z), 9 + roll(10), 8 + roll(9), roll(3), 3.1)
 }
-for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', x, z, 5, 3, roll(3), 1)
+for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', city(x), city(z), 5, 3, roll(3), 1)
 for (let i = 0; i < 430; i++) {
   const x = roll(227) - 112,
     z = roll(360) - 156
-  infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], x, z, 4, 3, roll(3), 2)
+  infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], city(x), city(z), 4, 3, roll(3), 2)
 }
 // Build clusters along roads and around civic centres. Standard modules reuse geometry.
 for (const [cx, cz] of [
@@ -1005,7 +1013,7 @@ for (const [cx, cz] of [
   for (let i = 0; i < 13; i++) {
     let x = cx + roll(221) - 110,
       z = cz + roll(201) - 100
-    if (Math.abs(x) < 118 && z > -160 && z < 209) continue
+    if (Math.abs(plain(x)) < 118 && plain(z) > -160 && plain(z) < 209) continue
     infill('house', x, z, i % 3 === 1 ? 10 : 14, 12, i % 3, 4)
   }
 }
@@ -1017,12 +1025,14 @@ for (const q of streetLines.segs) {
       const off = q.half + 2 + 6
       const x = Math.round(q.x + t * q.dx - side * off * q.dz)
       const z = Math.round(q.z + t * q.dz + side * off * q.dx)
+      const a = plain(x),
+        b = plain(z)
       if (
-        (x > 115 && x < 402 && z > -360 && z < 160) ||
-        (x > -214 && x < -116 && z > -108 && z < 175) ||
-        (x > -440 && x < -248 && z > 28 && z < 204) ||
-        (x > -43 && x < 200 && z < -173 && z > -410) ||
-        (x > -143 && x < 216 && z > 280 && z < 411)
+        (a > 115 && a < 402 && b > -360 && b < 160) ||
+        (a > -214 && a < -116 && b > -108 && b < 175) ||
+        (a > -440 && a < -248 && b > 28 && b < 204) ||
+        (a > -43 && a < 200 && b < -173 && b > -410) ||
+        (a > -143 && a < 216 && b > 280 && b < 411)
       ) {
         infill('house', x, z, side > 0 ? 14 : 10, 12, roll(3), 3)
       }
@@ -1035,7 +1045,7 @@ for (const q of streetLines.segs) {
 // The people's old spots in the open street (their lots above) are left as they were.
 export const aquilaHouse = shops
   .filter((q) => q.sign === 'DOMVS')
-  .reduce((a, b) => (Math.hypot(a.x + 62, a.z + 131) <= Math.hypot(b.x + 62, b.z + 131) ? a : b))
+  .reduce((a, b) => (Math.hypot(a.x - aquilaLot.x, a.z - aquilaLot.z) <= Math.hypot(b.x - aquilaLot.x, b.z - aquilaLot.z) ? a : b))
 {
   // In the house's own frame (M2-W11: houses are turned to their street), rounded to the cell.
   const { d } = aquilaHouse
@@ -1050,7 +1060,7 @@ export const aquilaHouse = shops
 // M2-W4: the Velabrum forge (Metalwork), between the Forum and the Tiber. Added after the
 // lots, the infill and the street crews, with its own footprint, so nothing else moves.
 {
-  const [x, z, w, d] = [-80, 35, 3.6, 2.6]
+  const [x, z, w, d] = [city(-80), city(35), 3.6, 2.6]
   sites.forge = { id: 'forge', name: 'Velabrum forge', x, z, type: 'craft', job: 'Metalwork', radius: w / 2 + 1.8 }
   objects.push({ kind: 'forge', x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
@@ -1062,7 +1072,7 @@ for (const [id, name, x, z, w, d] of [
   ['madder', 'Madder beds', -13, 51, 3, 2],
   ['myrtle', 'Myrtle grove', -86, 473, 2.6, 2.6],
   ['ash', 'Ash woodpile', -867, 108, 3, 2],
-]) {
+].map(([id, name, x, z, w, d]) => [id, name, city(x), city(z), w, d])) {
   sites[id] = { id, name, x, z, type: 'gather', job: id, radius: Math.max(w, d) / 2 + 1.8 }
   objects.push({ kind: id, x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
@@ -1089,8 +1099,7 @@ grade()
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius
-const key = (x, z) => x + 1386 + 2761 * (z + 1134)
-const cells = new Uint8Array(2761 * 2195).fill(1)
+const cells = new Uint8Array(WIDE * DEEP).fill(1)
 for (const q of water) {
   for (let x = Math.floor(Math.min(q.x, q.X)) - 17; x <= Math.max(q.x, q.X) + 17; x++)
     for (let z = Math.floor(Math.min(q.z, q.Z)) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
@@ -1103,9 +1112,10 @@ for (const { x: cx, z: cz } of decks)
 for (let i = -34; i <= 34; i++)
   for (let j = -36; j <= 36; j++)
     if ((i / 34) ** 2 + ((j - i * 0.45) / 14) ** 2 <= 1) cells[key(island[0] + i, island[1] + j)] = 1
-for (let x = -485; x <= -456; x++)
-  for (let z = -180; z <= -122; z++) {
-    const r = Math.hypot(x + 456, z + 151)
+// The theatre's curved seats.
+for (let x = venues.theatre.x - 29; x <= venues.theatre.x; x++)
+  for (let z = venues.theatre.z - 29; z <= venues.theatre.z + 29; z++) {
+    const r = Math.hypot(x - venues.theatre.x, z - venues.theatre.z)
     if (r >= 7 && r <= 23.5) cells[key(x, z)] = 0
   }
 for (const o of monuments) {
@@ -1219,12 +1229,12 @@ export function nearest(p) {
 const piece = new Int32Array(cells.length)
 let pieces = 0
 function linkStreets() {
-  const w = 2761,
+  const w = WIDE,
     stack = new Int32Array(36)
-  for (let y = 0; y < 2195; y += 6)
+  for (let y = 0; y < DEEP; y += 6)
     for (let x = 0; x < w; x += 6) {
       const lo = y * w + x,
-        hi = Math.min(2195, y + 6) * w + x,
+        hi = Math.min(DEEP, y + 6) * w + x,
         width = Math.min(6, w - x)
       for (let row = lo; row < hi; row += w)
         for (let j = row; j < row + width; j++) {
@@ -1261,7 +1271,7 @@ function linkStreets() {
       edge(piece[i], piece[i - 1])
       edge(piece[i - 1], piece[i])
     }
-  for (let y = 6; y < 2195; y += 6)
+  for (let y = 6; y < DEEP; y += 6)
     for (let i = y * w; i < (y + 1) * w; i++) {
       edge(piece[i], piece[i - w])
       edge(piece[i - w], piece[i])
@@ -1394,7 +1404,7 @@ for (const [name, x, z, level, role, model] of [
   ['Subura lanes', 70, -10, 3, 'Street thug', 'fuller'],
   ['Velabrum', -90, 28, 4, 'Fence', 'porter'],
   ['Market gardens', -6, 50, 1, 'Fig thief', 'fuller'],
-]) {
+].map(([name, x, z, ...rest]) => [name, city(x), city(z), ...rest])) {
   const area = { name, x, z, level, role, model, side: level % 2, street: true }
   zones.push(area)
   for (const sign of [-1, 1])

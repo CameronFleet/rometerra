@@ -2,13 +2,14 @@
 // spina, and the Campus Martius course (a run, a hurdle to jump, a swim at the Tiber bathing
 // place, round the Saepta, and back). Repeatable; XP per finish from W1 (TUNE.courses), best times
 // kept in s.athletics.best (seconds, one decimal). Pure: no DOM.
+import { city, settle, spots } from './extent.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
 import { isOpen } from './gates.js'
 
 // The Circus Maximus lies on a skew (world.js object 'circus', yaw -0.61): its long axis runs
 // north-west to south-east. Track points are (along, across) in its own frame.
-const C = { x: 18, z: 338, yaw: -0.6108652381980153 }
+const C = { x: city(18), z: city(338), yaw: -0.6108652381980153 }
 const track = (u, v) => ({
   x: Math.round(C.x + u * Math.cos(C.yaw) + v * Math.sin(C.yaw)),
   z: Math.round(C.z - u * Math.sin(C.yaw) + v * Math.cos(C.yaw)),
@@ -39,6 +40,11 @@ export const courses = {
       { x: -230, z: -560 },
     ],
   },
+}
+// The Campus course is laid out on the ground, so its gates move with the city; the Circus's go with the Circus (track).
+for (const g of [courses.campus.start, ...courses.campus.gates]) {
+  settle(g)
+  if (g.swim) g.swim = spots(g.swim)
 }
 for (const c of Object.values(courses)) Object.assign(c, TUNE.courses[c.id])
 export const GATE = 4.5 // metres: close enough to a gate to pass it

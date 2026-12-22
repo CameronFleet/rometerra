@@ -3,6 +3,7 @@
 // here first for walkable, nearest and route; view.js swaps what is drawn. Pure: no DOM, no three.js.
 //   def = { id, name, bounds: [x0, x1, z0, z1], arrival, city, open(x, z), district(x, z) }
 // Keep every region under 3,276 m from the origin: multiplayer sends positions as int16 tenths of a metre.
+import { MAP } from './extent.js'
 import { ostia } from './ostia.js'
 import { stow } from './stow.js'
 export const regions = {}
@@ -12,7 +13,7 @@ export function registerRegion(def) {
   return def
 }
 registerRegion(ostia)
-export const EDGE = 1400 // the city stops at 1,374
+export const EDGE = MAP.edge // the city stops short of this
 export function regionAt(x, z) {
   if (!(x > EDGE)) return null
   for (const r of Object.values(regions)) {

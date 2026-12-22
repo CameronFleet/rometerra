@@ -1,4 +1,5 @@
 // Transtiberim and the roads beyond the river. Local fronts face south.
+import { settle } from './extent.js'
 const sides = [-1, 1]
 const blue = 0x347378
 const clay = 0xe28a50
@@ -364,4 +365,4 @@ export const lots = [
   lot('portraits', 'Tomb of the Freed Couple', 'I carved my parents in their best clothes with the coins they saved for my freedom.', -515, 62, 12, 12, shrine),
   lot('olives', 'Aurelian Olive Farm', 'I hang a stone from the beam to squeeze the last lamp oil from the mats.', -702, 209, 30, 18, press),
   lot('grain', 'Western Grain Farm', 'I dust the steps with flour to see who visits my sacks after dark.', -749, 85, 24, 22, granary),
-]
+].map(settle) // (a trial of a bigger city: extent.js)

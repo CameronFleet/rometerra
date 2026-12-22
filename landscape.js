@@ -1,3 +1,4 @@
+import { GRID, SCALE, plain } from './extent.js'
 import * as T from 'three'
 import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex's tree in two spare bytes
 import { paintGround, soil, TILE } from './ground.js'
@@ -16,23 +17,37 @@ import {
   onBridge,
   ramparts,
   gates,
+  bounds,
 } from './geography.js'
 import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells } from './world.js'
 import { landmarkNear } from './landmarks.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
+// The heights go up as half floats, still in counts: whole numbers to 2,048 are exact, and every WebGL 2 phone can blend
+// between them (16-bit whole-number textures it cannot). The shader is written from the one grid (extent.js GRID).
+export function heightTexture(counts = contour) {
+  const half = new Uint16Array(counts.length)
+  let was = 0,
+    bits = 0
+  for (let i = 0; i < counts.length; i++) {
+    if (counts[i] !== was) bits = T.DataUtils.toHalfFloat((was = counts[i]))
+    half[i] = bits
+  }
+  return new T.DataTexture(half, GRID.width, GRID.height, T.RedFormat, T.HalfFloatType)
+}
+const real = (n) => (Number.isInteger(n) ? n + '.' : String(n))
+export const heightShader = `survey.y=texture2D(terrainSampler,(survey.xz/${real(GRID.pitch)}+vec2(${real(GRID.col + 0.5)},${real(GRID.row + 0.5)}))/vec2(${real(GRID.width)},${real(GRID.height)})).r*${real(GRID.step)}*step(${real(bounds[0])},survey.x)*step(survey.x,${real(bounds[1])});`
 export function relief() {
-  const surface = new T.DataTexture(contour, 1841, 1464, T.RedFormat)
+  const surface = heightTexture()
   surface.minFilter = surface.magFilter = T.LinearFilter
   surface.needsUpdate = true
   T.Material.prototype.onBeforeCompile = function (shader) {
     shader.uniforms.terrainSampler = { value: surface }
     shader.vertexShader = 'uniform highp sampler2D terrainSampler;\n' + shader.vertexShader
   }
-  const h = 'survey.y=texture2D(terrainSampler,(survey.xz/1.5+vec2(924.5,756.5))/vec2(1841.,1464.)).r*25.5*step(-1386.,survey.x)*step(survey.x,1374.);'
   T.ShaderChunk.project_vertex = T.ShaderChunk.project_vertex.replace(
     'mvPosition = modelViewMatrix * mvPosition;',
     'vec4 survey = modelMatrix * mvPosition;float streetY=survey.y;survey.y=0.;vec2 hillUV;' +
-      '\n#ifndef RIGID_BODY\n'+h+'\n#endif\n' +
+      '\n#ifndef RIGID_BODY\n' + heightShader + '\n#endif\n' +
       'survey.y+=streetY;mvPosition=viewMatrix * survey;',
   )
   T.ShaderChunk.worldpos_vertex = T.ShaderChunk.worldpos_vertex.replace(
@@ -141,11 +156,13 @@ function isle({ box, solid, trim, stone, ivory }) {
     solid([[...o1, h], [...w2, 0.0], [...o2, h]], c)
   }
 }
-// The hills are added in the shader (up to 26 m), so a culling sphere must allow for them.
+// The hills are added in the shader, so a culling sphere must allow for them: 26 m, or the highest there is.
+let peak = 0
 function tall(g) {
+  peak ||= Math.max(26, contour.reduce((a, b) => Math.max(a, b), 0) * GRID.step)
   g.computeBoundingSphere()
-  g.boundingSphere.center.y += 12
-  g.boundingSphere.radius += 14
+  g.boundingSphere.center.y += peak / 2 - 1
+  g.boundingSphere.radius += peak / 2 + 1
   return g
 }
 export function landscape(
@@ -159,8 +176,8 @@ export function landscape(
   const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, map: soil(), roughness: 1 })
   // The same 5 m grid as one sheet had, in 8 x 6 pieces, so the camera only draws the few it sees (the whole sheet,
   // half a million triangles, used to be drawn every frame).
-  const NX = 578,
-    NZ = 460,
+  const NX = Math.ceil(578 * SCALE),
+    NZ = Math.ceil(460 * SCALE),
     STEP = 5
   for (let a = 0; a < 8; a++)
     for (let b = 0; b < 6; b++) {
@@ -344,9 +361,11 @@ export function landscape(
     return mat
   }
   // What lies in each 120 m tile, sorted once.
+  const WEST = -1410 * SCALE,
+    NORTH = -1140 * SCALE
   const tiles = new Map()
   const tileAt = (x, z) => {
-    const k = Math.floor((x + 1410) / 120) * 100 + Math.floor((z + 1140) / 120)
+    const k = Math.floor((x - WEST) / 120) * 100 + Math.floor((z - NORTH) / 120)
     if (!tiles.has(k)) tiles.set(k, { lots: [], ways: [], plots: [], near: [] })
     return tiles.get(k)
   }
@@ -358,8 +377,8 @@ export function landscape(
     new Set([-7.99, 7.99].flatMap((i) => [-7.99, 7.99].map((j) => tileAt(y.x + i, y.z + j)))).forEach((t) => t.near.push(y))
   }
   // Small batches keep distant vineyards, orchards and paving off the GPU.
-  for (let a = -1410; a < 1375; a += 120)
-    for (let b = -1140; b < 1060; b += 120) {
+  for (let a = WEST; a < bounds[1] + 1; a += 120)
+    for (let b = NORTH; b < bounds[3]; b += 120) {
       const trees = []
       share(a + 60, b + 60, 100)
       const { lots, ways, plots, near: here } = tileAt(a + 60, b + 60)
@@ -382,7 +401,7 @@ export function landscape(
         const x = Math.floor(a + rand() * 120),
           z = Math.floor(b + rand() * 120)
         if (
-          (Math.abs(x) < 121 && z > -164 && z < 209) ||
+          (Math.abs(plain(x)) < 121 && plain(z) > -164 && plain(z) < 209) ||
           !(walkable(x, z) || yardCells.has(x + ',' + z) || landmarkCells.has(x + ',' + z)) ||
           !freeLot(x, z, 3, 3) ||
           nearStreet(x, z, 3) ||

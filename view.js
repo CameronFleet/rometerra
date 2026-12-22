@@ -14,7 +14,7 @@ import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './la
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
-import { sites, turf, walkable, shops } from './world.js'
+import { bathOrigin, sites, turf, walkable, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
@@ -175,12 +175,12 @@ export function createView(canvas, state) {
   }
   dress()
   const rooms = new T.Group()
-  rooms.position.set(85, 0.07, 35)
+  rooms.position.set(bathOrigin.x, 0.07, bathOrigin.z)
   rooms.scale.set(2.9, 1.55, 1)
   rome.add(rooms)
   const steam = balneum(rooms),
     vault = vaults(rome)
-  const bathRooms = { mesh: rooms.children[0], x: 85, z: 25, w: 26, d: 30, bay: true }
+  const bathRooms = { mesh: rooms.children[0], x: bathOrigin.x, z: bathOrigin.z - 10, w: 26, d: 30, bay: true }
   const rig = architectureCamera([...cut, ...vault.bays, bathRooms])
   // Round 13: buildings as boxes for the street camera. The eye never sits
   // inside one (the boom pulls in, then springs back), and a building
@@ -289,9 +289,9 @@ export function createView(canvas, state) {
   let room = roomAt(state),
     interior = 0
   const collector = person('porter')
-  collector.g.position.set(86.8, 0.14, 12)
+  collector.g.position.set(bathOrigin.x + 1.8, 0.14, bathOrigin.z - 23)
   rome.add(collector.g)
-  collector.shade = spot(rome, 86.8, 12, 2, 0.9)
+  collector.shade = spot(rome, bathOrigin.x + 1.8, bathOrigin.z - 23, 2, 0.9)
   collector.shade.position.y = 0.18
   function mist(t, dt) {
     animate(collector, t, dt, false)

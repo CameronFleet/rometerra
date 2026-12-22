@@ -2,15 +2,16 @@
 // the house sends them away with black beans and the clash of bronze (Ovid, Fasti 5.429-444). The plain reading:
 // masked grave robbers working the paupers' pits by lamplight.
 // Story bosses run in the browser only (spec §13.1). Pure logic, no DOM: Node tests it, lemures-view.js draws it.
+import { city } from './extent.js'
 import { seeded, inShape, KINDS } from './foes.js'
 
 // The puticuli, the old paupers' pits just outside the Porta Esquilina (the Servian gate where the Via Tiburtina
 // and Praenestina leave the city; world.js / geography.js put the crossing at about 609, -219). The fight runs in
 // arena-local metres (x, z from this centre); the view adds arena.x / arena.z.
-export const arena = { type: 'boss', name: 'The Puticuli · outside the Esquiline gate', x: 636, z: -210 }
-export const gate = { name: 'Porta Esquilina', x: 609, z: -219 }
+export const arena = { type: 'boss', name: 'The Puticuli · outside the Esquiline gate', x: city(636), z: city(-210) }
+export const gate = { name: 'Porta Esquilina', x: city(609), z: city(-219) }
 // Losing wakes Lucius just inside the gate (the quest runner moves him there).
-export const wake = { x: 601, z: -222 }
+export const wake = { x: city(601), z: city(-222) }
 
 // Every tunable number in one place. W1's progression model can overwrite these (tune(...)).
 // Defaults from W1's M0 model (docs/PROGRESSION.md, "Numbers for the M1 slice"): advised combat 8; a typical slice

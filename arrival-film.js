@@ -3,6 +3,7 @@
 // Five shots, each with its own voiceover clip and caption (text-ink2 arrival.film): the news riding in,
 // the city emptying up the Via Flaminia, the Thirteenth marching in through the Porta Capena arch, Caesar
 // on foot with his lictors in the Forum, and his pickets on the treasury steps.
+import { city } from './extent.js'
 import { text as text2 } from './quests/text-ink2.js'
 import { cityMood } from './city-mood.js'
 
@@ -38,21 +39,22 @@ export function shotAt(t) {
   return null
 }
 
+const high = ([x, y, z]) => [city(x), y, city(z)] // a camera's place in the city
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k)
 const smooth = (k) => k * k * (3 - 2 * k)
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
 // ---- where things are -----------------------------------------------------------------------------------
 // The Porta Capena arch, where the Via Appia comes in (geography.js gates 'Appia'), and the way into the city.
-export const GATE = { x: 638, z: 971 }
+export const GATE = { x: city(638), z: city(971) }
 const inward = [-71 / 157.1, -140 / 157.1] // towards the city, down the Via Appia
 const across = [-inward[1], inward[0]]
 const OUTSIDE = [-25 / 93.4, -90 / 93.4] // the Via Appia's last stretch, run backwards (d < 0 is outside the gate)
 export const ROAD = { inward, across }
 // The courier's road into the Forum (the Via Sacra), the road out (the Via Flaminia), Caesar's walk.
-export const COURIER = { from: [70, 24], to: [-2, -13] }
-export const EXODUS = { from: [-47.5, -70], dir: [-66 / 131.7, -114 / 131.7] } // towards the Porta Fontinalis
-export const WALK = { from: [-12, 1.5], to: [-31, -1.5] }
+export const COURIER = { from: [city(70), city(24)], to: [city(-2), city(-13)] }
+export const EXODUS = { from: [city(-47.5), city(-70)], dir: [-66 / 131.7, -114 / 131.7] } // towards the Porta Fontinalis
+export const WALK = { from: [city(-12), city(1.5)], to: [city(-31), city(-1.5)] }
 
 // Positions of the moving people in shot `id` at `local` seconds: lists of [x, z, yaw, bob] per kind. Horses also carry metres of stride.
 export function staging(id, local) {
@@ -160,7 +162,7 @@ export function camera(id, k, local = 0) {
   if (id === 'news') {
     const [x, z] = staging('news', local).courier[0]
     // From the west end of the Via Sacra as the rider comes down it at us, the Forum watching.
-    return { eye: mix([-12, 5.6, -20], [-10, 4.6, -18], e), aim: [x * 0.7 - 3, 1.6, z * 0.7 - 5], fov: 52 }
+    return { eye: mix(high([-12, 5.6, -20]), high([-10, 4.6, -18]), e), aim: [x * 0.7 - 3, 1.6, z * 0.7 - 5], fov: 52 }
   }
   if (id === 'exodus') {
     const [dx, dz] = EXODUS.dir
@@ -189,7 +191,7 @@ export function camera(id, k, local = 0) {
     return { eye, aim, fov: 44 + close * 10 }
   }
   // treasury: from the Forum up to the Temple of Saturn and its pickets, Caesar holding court below.
-  return { eye: mix([-24, 2.6, 9], [-19, 10, 15], e), aim: mix([-40, 3.2, -6], [-42, 3, -8], e), fov: 52 }
+  return { eye: mix(high([-24, 2.6, 9]), high([-19, 10, 15]), e), aim: mix(high([-40, 3.2, -6]), high([-42, 3, -8]), e), fov: 52 }
 }
 
 // ---- music ----------------------------------------------------------------------------------------------

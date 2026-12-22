@@ -4,6 +4,7 @@
 // This file only decides what stands where, with no three.js; landscape.js draws each piece into the mesh its 120 m
 // tile already has, so it costs no extra draw calls. Solid pieces block their cells, always leaving the street,
 // every door, quest place, shrine and fighting ground clear, and never closing a way through (see `open` below).
+import { SCALE, spots, plain } from './extent.js'
 import { regionAt, near, water, elevation } from './geography.js'
 import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal } from './world.js'
 import { arena } from './boss-data.js'
@@ -56,7 +57,7 @@ const keep = [
   ...DENS.map((h) => [h.x, h.z, h.r + 2]),
   ...Object.values(courses).flatMap((c) => [c.start, ...(c.gates || [])].filter(Boolean).map((g) => [g.x, g.z, 9])),
 ]
-keep.push([569, 673, 7], [666, 192, 7]) // nooks a wall here would shut off (tests/yards.test.js)
+keep.push(...spots([[569, 673, 7], [666, 192, 7]])) // nooks a wall here would shut off (tests/yards.test.js)
 const CELL = 40,
   bins = new Map()
 const at = (i, j) => (i + 2000) * 5000 + j + 2000 // two whole numbers as one key
@@ -111,7 +112,8 @@ function clearWay(a, b) {
   }
   return true
 }
-const inTown = (x, z) => !(Math.abs(x) < 121 && z > -164 && z < 209) && town(x, z)
+const centre = (x, z) => Math.abs(plain(x)) < 121 && plain(z) > -164 && plain(z) < 209
+const inTown = (x, z) => !centre(x, z) && town(x, z)
 for (const o of houses) {
   const a = door(o)
   if (!inTown(...a)) continue
@@ -140,11 +142,11 @@ export const yards = []
 const STEP = 8
 const placed = new Map(),
   none = []
-for (let i = Math.ceil(-960 / STEP); i <= 1290 / STEP; i++)
-  for (let j = Math.ceil(-1060 / STEP); j <= 960 / STEP; j++) {
+for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
+  for (let j = Math.ceil((-1060 * SCALE) / STEP); j <= (960 * SCALE) / STEP; j++) {
     const x = Math.round((i + (hash(i, j, 1) - 0.5) * 0.7) * STEP * 10) / 10,
       z = Math.round((j + (hash(i, j, 2) - 0.5) * 0.7) * STEP * 10) / 10
-    if (Math.abs(x) < 121 && z > -164 && z < 209) continue // the paved centre
+    if (centre(x, z)) continue // the paved centre
     const region = regionAt(x, z)?.name
     if (!region || !town(x, z, region)) continue
     if (hash(i, j, 3) > 0.95) continue // (more than `thick` ever is, below)

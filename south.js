@@ -1,4 +1,5 @@
 // South of the Forum. All elevations are measured from the local street.
+import { settle } from './extent.js'
 const sides = [-1, 1]
 const halfPi = Math.PI / 2
 const bronze = 0x54877a
@@ -324,4 +325,4 @@ export const lots = [
   { id: 'southwarehouses', name: 'Southern Warehouses', job: 'I mark each Spanish jar with chalk before the crane swings another load over my head.', x: -348, z: 515, w: 48, d: 32, draw: warehouses },
   { id: 'southappia', name: 'Stables on the Appian Way', job: 'I can tell a rider bound for Capua by the spare shoes rattling in his bag.', x: 148, z: 410, w: 36, d: 24, draw: stables },
   { id: 'southfarms', name: 'Southern Olive Farm', job: 'I turn the press at dawn when the pigeons start cooing in the tower.', x: -70, z: 630, w: 36, d: 24, draw: farm },
-]
+].map(settle) // (a trial of a bigger city: extent.js)

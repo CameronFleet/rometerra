@@ -1,3 +1,4 @@
+import { plain } from './extent.js'
 import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson, beginner, lessonNumber, lessonCount } from './tutorial.js'
 import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First Day's words
@@ -33,7 +34,7 @@ import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's n
 import { leg, QUAYS } from './barge.js'
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
-import { sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
+import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
 import {
   fresh,
   restore,
@@ -116,7 +117,7 @@ function teach(key) {
 }
 function guideLesson() {
   const [key, text, , id] = lessonFor(s)
-  if (id === 'baths') return travel({ x: 85, z: 43, arrival: () => ink.deliver('baths', () => teach('baths')) }) // M1 hook: a real delivery
+  if (id === 'baths') return travel({ x: bathOrigin.x, z: bathOrigin.z + 8, arrival: () => ink.deliver('baths', () => teach('baths')) }) // M1 hook: a real delivery
   if (id) return travel(sites[id])
   if (key === 'fight') {
     const rival = [25, 24, 26, 0, 1].find((n) => !s.kit.fallen[n] && !turf.find((e) => e.key === n)?.down)
@@ -2893,14 +2894,14 @@ canvas.onpointerup = (e) => {
     }
     if (s.bath.inside) {
       target = view.paving(e.clientX, e.clientY)
-      if (target && Math.abs(target.x - 85) > 3 && Math.abs(target.z - (35 - s.bath.step * 7)) < 3)
+      if (target && Math.abs(target.x - bathOrigin.x) > 3 && Math.abs(target.z - (bathOrigin.z - s.bath.step * 7)) < 3)
         return bath.search()
       // Above the horizon or beyond a wall, choose the nearest part of the
       // projected aisle. A tap on a vault mustn't route outside the building.
-      if (!target || target.z < 12 || target.z > 44 || Math.abs(target.x - 85) > 2) {
+      if (!target || target.z < bathOrigin.z - 23 || target.z > bathOrigin.z + 9 || Math.abs(target.x - bathOrigin.x) > 2) {
         let best = Infinity
-        for (let z = 12; z <= 43; z++) {
-          const q = { x: 85, z },
+        for (let z = bathOrigin.z - 23; z <= bathOrigin.z + 8; z++) {
+          const q = { x: bathOrigin.x, z },
             [u, v] = view.screen(q, 0.14)
           const delta = Math.hypot(u - e.clientX, v - e.clientY)
           if (delta < best) {
@@ -3104,7 +3105,7 @@ function steer(dt) {
     if (page) close()
     steering = true
   }
-  const open = s.bath.inside ? (x, z) => walkable(x, z) && Math.abs(x - 85) <= 3 && z >= 12 && z <= 44 : walkable
+  const open = s.bath.inside ? (x, z) => walkable(x, z) && Math.abs(x - bathOrigin.x) <= 3 && z >= bathOrigin.z - 23 && z <= bathOrigin.z + 9 : walkable
   // The stick walks slower for a light push and runs when pushed to the rim.
   steerRun = keys ? held.has('shift') : reading.running
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
@@ -3372,9 +3373,9 @@ function loop(t) {
           ? { 'Ostia · The river quay': 'port', 'Ostia · The beach': 'beach', 'Ostia · The cove': 'beach', 'Ostia · The river mouth': 'beach', 'Ostia · The pine woods': 'garden', 'Ostia · The salt marsh': 'garden', 'Via Laurentina': 'garden', 'Via Ostiensis': 'garden' }[district(p.x, p.z)] || 'forum' // M3
         : district(p.x, p.z) === 'Ripa Tiberis'
           ? 'river'
-          : p.x > 52
+          : plain(p.x) > 52
             ? 'lanes'
-            : p.z > 33
+            : plain(p.z) > 33
               ? 'garden'
               : 'forum',
       !!path.length || steering,

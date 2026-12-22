@@ -2,6 +2,7 @@
 // an offering, and it protects only while its obligation is kept. Break it and the
 // protection lapses, Favour with that god drops, and amends are owed at a temple.
 // Pure: no DOM. Bosses use beginFight / fight.event / endFight and vowModifiers.
+import { settle } from './extent.js'
 import { level } from './xp.js'
 import { pay, money } from './game.js'
 import { skillOpen, isOpen } from './gates.js'
@@ -143,7 +144,7 @@ export const arenaShrines = [
   { id: 'cacus', name: 'Altar at the fire pit', sub: 'Arena shrine · Cacus', x: -183, z: 301, fight: 'cacus' },
   { id: 'pits', name: 'Shrine at the pits', sub: 'Arena shrine · the Lemures', x: 628, z: -218, local: { x: -7.5, z: -7.5 }, fight: 'lemures' },
   { id: 'curtius', name: 'Altar by the Lacus Curtius', sub: 'Field shrine · Forum rivals', x: 1, z: 14, fight: 'field' },
-]
+].map(settle)
 // Where each vow is learned (W1/PM): Mars in The Muster Line at the Ara Martis, Apollo in Mola
 // Salsa at the temple of Apollo Medicus, Vesta in the Hearth quests. A quest grants the unlock
 // key (gates.js unlock) and the teacher then teaches it, or W7 calls learn(s, id) directly.
@@ -151,7 +152,7 @@ export const teachers = [
   { id: 'ara-martis', vow: 'mars', name: 'Ara Martis', sub: 'Campus Martius · the Vow to Mars', x: -224, z: -176, unlock: 'vow-mars', note: 'Learned in The Muster Line' },
   { id: 'apollo-medicus', vow: 'apollo', name: 'Temple of Apollo Medicus', sub: 'Campus Martius · the Vow to Apollo', x: -214, z: 2, unlock: 'vow-apollo', note: 'Learned in Mola Salsa' },
   { id: 'aedes-vestae', vow: 'vesta', name: 'Aedes Vestae', sub: 'Forum · the Vow to Vesta', x: 46, z: 40, unlock: 'vow-vesta', note: 'Learned in the Hearth quests' },
-]
+].map(settle)
 // Why this teacher can't teach yet ('' when it can; 'known' when already learned).
 export function teachBlocked(s, t) {
   const w = vows[t.vow]

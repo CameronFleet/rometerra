@@ -1,7 +1,8 @@
+import { city as metre, plain } from './extent.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { elevation, level, bridgehead, ramparts, segments, servian } from './geography.js'
+import { bounds, elevation, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
@@ -12,7 +13,7 @@ import { packGeometry } from './pack.js'
 import { drapeScene } from './drape.js'
 import * as bench from './dense.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
-import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
+import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -115,7 +116,7 @@ for (const m of shrines)
 // never inside a shop, a hall or temple you can enter (their floors and roofs are not the street's ground:
 // the crowd walked through the Palatium's footprint and showed above its roof), the baths or a rival's pitch.
 export const crowdGround = (x, z) =>
-  !(x > 72 && x < 98 && z > 9 && z < 41) &&
+  !(Math.abs(x - bathOrigin.x) < 13 && z > bathOrigin.z - 26 && z < bathOrigin.z + 6) &&
   walkable(x, z) &&
   !shopAt({ x, z }) &&
   !landmarkAt(x, z) &&
@@ -2119,7 +2120,7 @@ function taberna(g, shop, scene, cut, picks) {
     }
   }
   const base = flats ? 16.16 : 10.16
-  const floors = x > 57 && z < 42 && !temple ? (flats ? 1 : 2) : 0
+  const floors = plain(x) > 57 && plain(z) < 42 && !temple ? (flats ? 1 : 2) : 0
   for (let level = 0; level < floors; level++) {
     const h = base + level * 3.86
     box(0, h + 1.9, 0.36, w + 0.48, 3.87, d + 0.74, level ? 0xc08662 : 0xad6544)
@@ -3039,7 +3040,7 @@ function build(scene) {
       // M2-W11: each house is turned to face its street.
       const yaw = o.shop.yaw || 0
       g.rotation.y = yaw
-      const id = [o.shop.name, w, d, x > 57 && z < 42].join()
+      const id = [o.shop.name, w, d, plain(x) > 57 && plain(z) < 42].join()
       // Reuse identical architecture without sharing ownership, picks or door fade.
       if (shopsCache.has(id)) {
         scene.remove(g)
@@ -3171,6 +3172,7 @@ function build(scene) {
     [5, -12, 12, -12],
     [-7, -21, 3, -21],
   ]
+  for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
@@ -3186,14 +3188,14 @@ function streetLife(scene, lanes) {
     smoke = [],
     birds = [],
     calls = []
-  for (let a = -1384; a < 1370; a += 31)
-    for (let b = -1131; b < 1054; b += 31) {
-      if (Math.abs(a) < 130 && Math.abs(b) < 194) continue
+  for (let a = bounds[0] + 2; a < bounds[1] - 4; a += 31)
+    for (let b = bounds[2] + 3; b < bounds[3] - 6; b += 31) {
+      if (Math.abs(plain(a)) < 130 && Math.abs(plain(b)) < 194) continue
       if (walkable(a, b) && Array.from({ length: 10 }, (_, i) => street(a + i, b)).every(Boolean))
         lanes.push([a, b, a + 9, b])
     }
-  for (let a = -116; a < 118; a += 12)
-    for (let b = -155; b < 204; b += 12) {
+  for (let a = metre(-116); a < metre(118); a += 12)
+    for (let b = metre(-155); b < metre(204); b += 12) {
       for (let n = 0; n < 14; n++) {
         const x = a + Math.floor(rand() * 12),
           z = b + Math.floor(rand() * 12),
@@ -3240,7 +3242,7 @@ function streetLife(scene, lanes) {
       calls.push({ x, z: z + shop.d / 2 + 1, text: voices[shop.item] || 'Stew by the bowl!' })
       const end = z + Math.floor(shop.d / 2) + 3
       if (walkable(x, end)) lanes.push([x, z, x, end])
-      if (Math.abs(x) > 125 || Math.abs(z) > 200) {
+      if (Math.abs(plain(x)) > 125 || Math.abs(plain(z)) > 200) {
         for (let j = 0; j < 4; j++) {
           const a = x + j - 2,
             b = end + j
@@ -3602,7 +3604,7 @@ export function boats(scene) {
       box(j * 0.337, 2.77, -1.93, 0.34, 1.57, 0.074, j % 2 ? ivory : i ? red : 0x188b91)
     batch(hull)
     hull.scale.setScalar(i ? 2.2 : 1.8)
-    hull.position.set([-229, -236, -250][i], 0, [126, 198, 290][i])
+    hull.position.set(metre([-229, -236, -250][i]), 0, metre([126, 198, 290][i]))
     fleet.push(hull)
   }
   return fleet
@@ -3730,7 +3732,7 @@ export function vaults(scene) {
     guests = [],
     lights = []
   for (let i = 0; i < 4; i++) {
-    const z = 35 - i * 7,
+    const z = bathOrigin.z - i * 7,
       accent = [0x883b28, 0x096478, 0xd88327, 0xa2321b][i]
     const group = new T.Group()
     scene.add(group)
@@ -3854,8 +3856,8 @@ export function vaults(scene) {
     }
   }
   animateBays.bays = [
-    ...bays.map(({ group, z }) => ({ mesh: group.children[0], x: 85, z, w: 26, d: 7, bay: true })),
-    { mesh: endWall, x: 85, z: 11, w: 29, d: 1, bay: true },
+    ...bays.map(({ group, z }) => ({ mesh: group.children[0], x: bathOrigin.x, z, w: 26, d: 7, bay: true })),
+    { mesh: endWall, x: bathOrigin.x, z: bathOrigin.z - 24, w: 29, d: 1, bay: true },
   ]
   return animateBays
 }

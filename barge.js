@@ -1,6 +1,7 @@
 // M3 (W3): the barge between Rome and Ostia. The rule for who may ride, where it lies, how a goal in the other place
 // becomes a walk to the quay, and the film of the first ride (its shots, cameras and lengths). Pure: no DOM, no
 // three.js; barge-view.js draws it and abroad.js runs it.
+import { city, plain } from './extent.js'
 import { regions, regionOf } from './regions.js'
 import { river } from './geography.js'
 import { PLACES, SHIPS, CX } from './ostia.js'
@@ -23,9 +24,10 @@ export const markRide = (s, way) => ((s.flags ??= {})[SEEN[way]] = true)
 // ---- Where it lies ----
 // Rome: the open bank between the river and the wall, just below the Salt Quay. `at` is where he stands to go aboard
 // (and steps ashore), `man` the bargeman, `barge` the hull's middle. Ostia's hull is one of ostia.js SHIPS.
+const quay = { x: city(-213), z: city(142) }
 const hull = SHIPS.find((q) => q.id === 'barge')
 export const QUAYS = {
-  rome: { id: 'barge-rome', world: 'rome', x: -213, z: 142, man: { x: -216, z: 140 }, barge: { x: -221.7, z: 139.4, yaw: 0.46 } },
+  rome: { id: 'barge-rome', world: 'rome', ...quay, man: { x: quay.x - 3, z: quay.z - 2 }, barge: { x: quay.x - 8.7, z: quay.z - 2.6, yaw: 0.46 } },
   ostia: { id: 'barge-ostia', world: 'ostia', x: PLACES.landing.x, z: PLACES.landing.z, man: { x: PLACES.landing.x - 2, z: PLACES.landing.z - 2.6 }, barge: { x: CX + hull.x, z: hull.z, yaw: hull.yaw } },
 }
 export const worldOf = (p) => regionOf(p)?.id || 'rome'
@@ -68,7 +70,7 @@ const words = { ...text.film, ...text.home }
 export const caption = (id) => words[id]
 
 // Down the middle of the river: metres from the first point below the Salt Quay's bridge.
-const reach = river.filter(([, z]) => z > 160)
+const reach = river.filter(([, z]) => plain(z) > 160)
 const steps = reach.slice(1).map(([x, z], i) => Math.hypot(x - reach[i][0], z - reach[i][1]))
 export const REACH = steps.reduce((a, b) => a + b, 0)
 export function onRiver(d, side = 0) {
@@ -122,7 +124,10 @@ export function camera(id, k, local = 0) {
   const st = staging(id, local),
     b = st.barges[0]
   // From the end of the bridge: the quay, the barge coming away from it, and Tiber Island up the river.
-  if (id === 'cast') return { eye: mix([-206, 5.2, 152], [-207, 7, 156], e), aim: mix([-220, 1.6, 139], [-222, 1.2, 141], e) }
+  if (id === 'cast') {
+    const from = (dx, y, dz) => [quay.x + dx, y, quay.z + dz]
+    return { eye: mix(from(7, 5.2, 10), from(6, 7, 14), e), aim: mix(from(-7, 1.6, -3), from(-9, 1.2, -1), e) }
+  }
   // On the tow-path in front of the oxen, his own barge coming down beyond them.
   if (id === 'tow' || id === 'hitch') {
     // (The oxen and the barge behind them lie on one line from here, so a narrow phone shows both.)

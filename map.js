@@ -1,3 +1,4 @@
+import { city, SCALE } from './extent.js'
 import { unproject } from './roads.js'
 import { turf } from './world.js'
 import { EARTH, WORN, parks } from './ground.js'
@@ -398,7 +399,7 @@ function badgeShape(c, u, v, r, job) {
   c.restore()
 }
 // Round 14: the open field of the Campus Martius where the legion drill is held (Decimus stands at its edge).
-export const drillGround = { x: -222, z: -580 }
+export const drillGround = { x: city(-222), z: city(-580) }
 // Story openings still waiting for Lucius (the gold diamonds).
 export const storyStarts = (state) =>
   new Set(
@@ -540,7 +541,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
     hw = canvas.width / 2,
     hh = canvas.height / 2
   const m = large
-    ? (canvas.mapView ??= { x: -6, z: -37, scale: canvas.width / 2920, hw, hh })
+    ? (canvas.mapView ??= { x: city(-6), z: city(-37), scale: canvas.width / (2920 * SCALE), hw, hh })
     : { x: p.x, z: p.z, scale: (canvas.width / 86) * (canvas.zoom || 1), hw, hh }
   canvas.mapView = m
   const { x, z, scale: s } = m

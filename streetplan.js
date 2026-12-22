@@ -6,6 +6,7 @@
 // Lots are oriented rectangles { x, z, w, d, yaw } in the game's convention (architecture.js globalPoint):
 // local (u, v) is at world (x + u cos yaw + v sin yaw, z - u sin yaw + v cos yaw). A house's door is on
 // its local +v face, so it looks along (sin yaw, cos yaw); yaw 0 faces +z, which is south.
+import { SCALE, spots } from './extent.js'
 import { roadNames, roads } from './geography.js'
 
 // Widths in metres. carriage = the paved roadway (silex), side = raised
@@ -97,6 +98,16 @@ export const LINES = {
   'Vicus Iugarius': [[-20, 6], [-42, 6], [-100, 62], [-202, 147]],
   'Via Flaminia / Lata': (plate) => [...plate.slice(0, -1), [-46, -104], [-30, -62], [-30, -36]],
   'via-nova': [[68, 44], [40, 44], [10, 58], [-10.7, 63.5]],
+}
+// The hand-laid points and the distances along a route go with the city's size; the plate's own points already have.
+if (SCALE !== 1) {
+  for (const s of SPEC) {
+    if (typeof s[1] !== 'string') s[1] = spots(s[1])
+    s[2] *= SCALE
+    s[3] *= SCALE
+  }
+  for (const [k, line] of Object.entries(LINES))
+    LINES[k] = typeof line === 'function' ? (plate) => line(plate).map((p) => (plate.includes(p) ? p : spots([p])[0])) : spots(line)
 }
 export function slice(pts, from, to) {
   const out = []
