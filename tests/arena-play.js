@@ -82,6 +82,21 @@ try {
         await page.waitForTimeout(500)
         await page.screenshot({ path: out + '/' + id + '-telegraph.png' })
         perf = await sample(page, 2500)
+        // Held upright and on its side: the ground he can step to is in the picture, under no card or button.
+        for (const [width, height] of [[734, 343], [393, 659]]) {
+          await page.setViewportSize({ width, height })
+          await page.waitForTimeout(1200)
+          const under = await page.evaluate(() => {
+            const st = window.__arena.state,
+              spot = window.__arena.spot()
+            if (st?.status !== 'play' || !spot) return ['world', 'world']
+            return [spot, st.me].map((q) => {
+              const at = window.__arenaScreen(q.x, q.z)
+              return at ? document.elementFromPoint(...at)?.id || document.elementFromPoint(...at)?.tagName : 'off screen'
+            })
+          })
+          assert.deepEqual(under, ['world', 'world'], id + ' ' + width + 'x' + height + ': the safe spot and Lucius’s feet can be seen')
+        }
       },
     })
     console.log(id, r.result, 'tries', r.tries, 'steps out', r.steps, Math.round(r.ms / 1000) + 's', 'frame', perf, 'stats', JSON.stringify(r.last?.stats))
@@ -187,6 +202,28 @@ try {
     }
     console.log('after the ambush, Go moved Lucius', moved.toFixed(1), 'm', moved < 5 ? JSON.stringify(seen) : '')
     assert.ok(moved >= 5, 'Go walks on after the ambush')
+    await page.close()
+  }
+  // A save parked at a job spot opened the job's panel over the title's Continue (22 Dec): the offer waits for the game.
+  if (!only || only.includes('jobspot')) {
+    await import('../quests/index.js')
+    const { places } = await import('../registry.js')
+    const at = places['auction-spear']
+    const s = save(at, 18)
+    s.xp.Streetwise = xpFor(30)
+    s.unlocks = [...(s.unlocks || []), 'auctions', 'feud']
+    delete s.intro
+    const page = await browser.newPage(phone)
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.addInitScript(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [saveKey, s])
+    await page.goto(url + '/')
+    await page.waitForSelector('#begin')
+    await page.waitForTimeout(4000)
+    assert.ok(await page.locator('#veil').isHidden(), 'no panel over the title')
+    await page.screenshot({ path: out + '/jobspot-title.png' })
+    await page.tap('#begin', { timeout: 5000 })
+    await page.waitForSelector('#veil [data-act="m1 job auctions"]', { timeout: 10000 })
+    console.log('job spot: Continue works, then the offer')
     await page.close()
   }
   assert.deepEqual(errors, [])

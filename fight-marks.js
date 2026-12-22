@@ -7,7 +7,7 @@ import * as T from 'three'
 import { paintTele, teleProgress, dropTele } from './boss.js'
 import { elevation } from './geography.js'
 import { inShape } from './foes.js'
-import { isOpen, OPEN } from './arena.js'
+import { isOpen, shapesOf, OPEN } from './arena.js'
 
 const css = `
 #turf .mark:not(.stamp).danger span{background:#b3140c;box-shadow:0 0 0 2px #ffcf4a}
@@ -18,6 +18,10 @@ const css = `
 @media (max-width:720px){body:is(.fighting,.questFight) #notice{bottom:auto!important;top:calc(var(--top) + 92px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
 /* The date moved up there too: it steps aside while he fights. */
 @media (max-width:720px){body:is(.fighting,.questFight) #fasti{display:none}}
+/* A quest fight needs the ground: the story card (on a phone on its side it lay right over Lucius), its arrow and the date wait. */
+body.questFight :is(#trail,#bearing,#fasti){display:none}
+/* A phone on its side: the four menu buttons too (Eat stays); they cover the ground in front of him. */
+@media (max-height:480px){body.questFight nav{display:none}body.questFight #notice{bottom:auto!important;top:calc(var(--top) + 92px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
 body.questHit #world{animation:qfShake .2s}
 @keyframes qfShake{25%{translate:-4px 3px}50%{translate:3px -2px}75%{translate:-2px 1px}}
 `
@@ -52,6 +56,7 @@ export function fightMarks(scene) {
       holder.position.y = elevation(tele.x, tele.z) + 0.09
       scene.add(holder)
       paintTele(holder, tele, { x: 0, z: 0 })
+      holder.tele = tele
       teles.set(key, holder)
     },
     boom,
@@ -65,11 +70,12 @@ export function fightMarks(scene) {
     },
     // keyOf: the key a foe's marks were made with (his place in the fight, or a rival's turf key).
     frame(q, keyOf = (f) => f.i) {
+      const live = shapesOf(q)
+      for (const [key, g] of [...teles])
+        if (live.includes(g.tele)) teleProgress(g.children[0], g.tele, Math.min(1, (q.t - g.tele.start) / g.tele.ms))
+        else boom(key)
       for (const f of q.foes) {
         const key = keyOf(f)
-        const g = teles.get(key)
-        if (g && f.tele) teleProgress(g.children[0], f.tele, Math.min(1, (q.t - f.tele.start) / f.tele.ms))
-        else if (g) boom(key)
         const ring = rings.get(key)
         if (!ring) continue
         if (!isOpen(q, f)) dropRing(key)
@@ -91,9 +97,10 @@ export function fightMarks(scene) {
 }
 // The words over his head, and the label's class: the blow coming, the opening, else his name.
 export function foeLabel(q, f, me) {
-  if (f.tele) {
-    const inside = inShape(f.tele, me.x, me.z)
-    return { text: inside ? 'Step out!' : f.tele.n, cls: inside ? ' danger inside' : ' danger' }
+  const red = f.tele ? [f.tele, ...f.more] : f.more
+  if (red.length) {
+    const inside = red.some((t) => inShape(t, me.x, me.z))
+    return { text: inside ? 'Step out!' : red[red.length - 1].n, cls: inside ? ' danger inside' : ' danger' }
   }
   if (isOpen(q, f)) return { text: 'Off balance!', cls: ' open' }
   return { text: f.name + ' · Lv ' + f.level, cls: '' }

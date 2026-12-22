@@ -12,7 +12,7 @@ export async function arenaPlay(page, { maxMs = 240000, retry = true, before = n
         const out = { result: null, steps: 0, tries: 1, ms: 0, last: null }
         const seen = new Set()
         const t0 = performance.now()
-        // arena.js stepOut, copied: where to stand to leave a telegraph.
+        // Where to stand to leave a telegraph: the game's own nearest clear stone (arena.js safeSpot), else straight out.
         const leave = (t, me, from) => {
           let dx, dz, k
           if (t.sh === 'line') {
@@ -44,18 +44,17 @@ export async function arenaPlay(page, { maxMs = 240000, retry = true, before = n
             return
           }
           if (st.status !== 'play') return
-          for (const f of st.foes) {
-            const t = f.tele
+          for (const [f, t] of st.foes.flatMap((f) => [f.tele, ...(f.more || [])].map((t) => [f, t]))) {
             const key = f.i + ':' + (t && Math.round(t.x * 10) + ',' + Math.round(t.z * 10) + ',' + Math.round(st.t / 400))
-            if (t && t.inside && t.left < 1300 && !seen.has(key)) {
+            if (t && t.inside && t.left < 1500 && !seen.has(key)) {
               seen.add(key)
-              const q = leave(t, st.me, f)
+              const q = A.spot?.() || leave(t, st.me, f)
               A.walk(q.x, q.z)
               out.steps++
               return
             }
           }
-          if (!st.engaged && !st.foes.some((f) => f.tele && f.tele.inside)) {
+          if (!st.engaged && !st.foes.some((f) => f.tele?.inside || f.more?.some((t) => t.inside))) {
             const near = st.foes.filter((f) => f.hp > 0).sort((a, b) => Math.hypot(a.x - st.me.x, a.z - st.me.z) - Math.hypot(b.x - st.me.x, b.z - st.me.z))[0]
             if (near && performance.now() - (out.at || 0) > 900) {
               out.at = performance.now()

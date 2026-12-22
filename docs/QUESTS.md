@@ -500,6 +500,28 @@ brawling, lesson)`, run by `field.js`). `fight-marks.js` draws the telegraphs, t
 - Balance: `npm run combat-sim` (a poor and a good scripted player at a normal save's level and kit);
   `tests/combat.test.js` holds looser bounds. At levels 1-5 a street fight lasts about 7 s, too short to be lost by
   standing still, and stays that way: its health sets its XP. Playtest: `npm run combat`.
+- **Waves (22 Dec 2026).** In the later phases of the five fights from The Open Door on, a move brings more red
+  (`WAVES`): behind Lucius or to one side of him, across from the man himself, then at his feet if he has moved. Only
+  shapes the game already had, each with its own full warning (1.8 s or more). A man who stands still meets only the
+  first. The opening comes when the whole wave has missed him.
+- **Always a way out.** In those fights no red is painted unless `safeSpot()` finds a paving stone 0.3 m clear of all of
+  it that Lucius can walk to in time (a second to start, 4.5 m/s, round walls); otherwise the man waits, or tries the
+  other side. `tests/safespot.test.js` checks every paint, and plays a man who sees everything: never hit.
+- **Heat.** Each later phase has a `heat`: standing in the red costs that many times the fight's `bite` (1.7 to 2.55), never
+  enough to fell a man from full health in one. The steadier try takes the heat off as well as the usual 40%.
+- **Camera.** A quest fight looks down at 0.82 rad or steeper (`view.fightCamera`), and hides the story card, its arrow and
+  the date (`fight-marks.js`), and on a phone on its side the menu row.
+- Balance, 2,000 fights each, wins in the usual kit and (tier 1 kit in brackets; Ursus: no side play):
+
+  | Fight | Careful, first try | Sees 7 in 10, first try | Slow, first try | Slow, steadier try |
+  |---|---|---|---|---|
+  | Ursus | 94% (82%) | 72% (35%) | 4% (0%) | 100% (58%) |
+  | Appian ambush | 95% (89%) | 69% (52%) | 0% (0%) | 100% (100%) |
+  | Red crew | 95% (90%) | 72% (58%) | 4% (0%) | 99% (96%) |
+  | Vault thief | 96% (89%) | 72% (50%) | 1% (0%) | 100% (94%) |
+  | Optio | 95% (92%) | 75% (61%) | 7% (1%) | 92% (86%) |
+
+  The careful player sees nine shapes in ten.
 
 **Engine additions (`quests.js`).**
 - `step.then`: a second half for a step, a step of its own (Seven Copies `post`, then the man tearing the copies

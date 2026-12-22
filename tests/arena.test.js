@@ -4,11 +4,11 @@ import { createQuestFight, questTick, questSend, stepOut, msOf, FIGHTS, MOVES, F
 import { inShape } from '../foes.js'
 import { play, heroAt, dice } from './arena-sim.js'
 
-const gate = { 'red-crew': 6, ambush: 11, crew: 13, 'vault-thief': 20, optio: 9 }
+const gate = { copies: 6, 'red-crew': 6, ambush: 11, crew: 13, 'vault-thief': 20, optio: 9 }
 const hero = { accuracy: 26, defence: 22, hit: 7, speed: 3, reach: 1.6, block: 0, max: 29 }
-const rate = (id, skill, n = 20) => {
+const rate = (id, skill, n = 20, steady = false) => {
   let won = 0
-  for (let seed = 1; seed <= n; seed++) won += play(id, heroAt(gate[id]), { skill, seed }).status === 'won'
+  for (let seed = 1; seed <= n; seed++) won += play(id, heroAt(gate[id]), { skill, seed, steady }).status === 'won'
   return won
 }
 test('quest fights: a player at the gate who walks out of the telegraphs wins, even with no kit', () => {
@@ -16,9 +16,10 @@ test('quest fights: a player at the gate who walks out of the telegraphs wins, e
   for (const id of Object.keys(gate)) assert.ok(rate(id, 'careful') >= 17, id)
 })
 test('quest fights: standing in the red loses the later fights; the first is generous', () => {
-  assert.ok(rate('red-crew', 'none') >= 10)
+  assert.ok(rate('copies', 'none') >= 10)
+  assert.ok(rate('red-crew', 'none', 20, true) >= 10)
   for (const id of ['ambush', 'crew', 'vault-thief', 'optio']) assert.ok(rate(id, 'none') <= 6, id)
-  for (const id of ['ambush', 'crew', 'vault-thief']) assert.ok(rate(id, 'late') >= 14, id + ' forgives a late step')
+  for (const id of ['ambush', 'crew', 'vault-thief']) assert.ok(rate(id, 'late', 20, true) >= 14, id + ' forgives a late step on the steadier try')
 })
 test('quest fights: telegraphs give Cacus-length warning (1.8 s or more), longer in the first fight', () => {
   for (const id of Object.keys(FIGHTS)) {
