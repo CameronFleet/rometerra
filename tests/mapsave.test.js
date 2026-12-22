@@ -13,7 +13,7 @@ const world = await import('../world.js')
 const { regions } = await import('../regions.js')
 const { toLocal, toWorld } = await import('../streetplan.js')
 const { MAP, LIVE } = await import('../extent.js')
-const { turned, turns, YAW } = await import('../city-turn.js')
+const { turned, unturned, turns, YAW } = await import('../city-turn.js')
 const { walkable, bounds, route } = world
 const root = new URL('..', import.meta.url).pathname
 const dirs = []
@@ -384,10 +384,11 @@ test('a great building put where open ground was (plan v3.4.2): an older trial s
         if (greatAt(x, z)?.id !== id || !walkable(x, z)) continue
         if (inside++ % 7) continue
         const file = saveFile({ ...fresh(), x, z })
-        assert.equal(file.maps.rome2.laid, 2)
         const same = open(json(file))
         assert.deepEqual([same.x, same.z], [x, z], 'saved in ' + id)
-        delete file.maps.rome2.laid // as the build before wrote it, when that spot was open ground
+        const [u, v] = unturned(x, z).map(Math.round)
+        if (Math.hypot(...turned(u, v).map((n, i) => n - [x, z][i])) > 2) continue
+        file.maps = { rome2: { at: [u, v, file.x, file.z] } } // as the build before wrote it, when that spot was open ground
         const out = open(json(file))
         assert.ok(walkable(out.x, out.z) && !greatAt(out.x, out.z), `${id}: ${x}, ${z} opens at ${out.x}, ${out.z}`)
         assert.ok(apart(out, { x, z }) < 30 && route(out, { x: 0, z: 3 })?.length, `${id}: ${x}, ${z}, no way on from ${out.x}, ${out.z}`)
@@ -513,8 +514,8 @@ test('hand-edited and damaged saves: a bad place costs what it always did, a bad
   const s = full(world.nearest({ x: -100, z: 150 })),
     file = JSON.parse(write(s))
   const at = [file.x, file.z],
-    { rome2 } = file.maps
-  for (const maps of [null, 5, 'x', [], {}, { rome2: null }, { rome2: {} }, { rome2: { at: ['a', 4, ...at] } }, { rome2: { at: [9e9, 0, ...at] } }, { rome2: { at: [1750, 0, ...at] } }, { rome2: { at: [5, 5, 1, 1] } }, { rome3: { at: [5, 5, ...at] } }, { rome2: { ...rome2, foes: 7, ground: [3] } }, { rome2: { ...rome2, foes: [null, [1, 2]], ground: { 1: 'x', 2: null } } }, { __proto__: { at: 1 }, constructor: { at } }]) {
+    rome2 = file.maps.rome3
+  for (const maps of [null, 5, 'x', [], {}, { rome2: null }, { rome2: {} }, { rome2: { at: ['a', 4, ...at] } }, { rome2: { at: [9e9, 0, ...at] } }, { rome2: { at: [1750, 0, ...at] } }, { rome2: { at: [5, 5, 1, 1] } }, { rome3: { at: [5, 5, 1, 1] } }, { rome3: { at: [9e9, 0, ...at] } }, { rome4: { at: [5, 5, ...at] } }, { rome2: { ...rome2, foes: 7, ground: [3] } }, { rome2: { ...rome2, foes: [null, [1, 2]], ground: { 1: 'x', 2: null } } }, { __proto__: { at: 1 }, constructor: { at } }]) {
     const got = open({ ...file, maps })
     assert.ok(got && walkable(got.x, got.z), JSON.stringify(maps))
     assert.deepEqual(goods(got), goods(s))
@@ -522,7 +523,7 @@ test('hand-edited and damaged saves: a bad place costs what it always did, a bad
   }
   // A mark naming ground that has been built on: the nearest free spot.
   const wall = [...Array(400).keys()].map((i) => ({ x: i - 200, z: 0 })).find((p) => !walkable(p.x, p.z))
-  const moved = open({ ...file, maps: { rome2: { at: [wall.x, wall.z, ...at] } } })
+  const moved = open({ ...file, maps: { rome3: { at: [wall.x, wall.z, ...at] } } })
   assert.ok(walkable(moved.x, moved.z) && apart(moved, wall) < 30)
   for (const bad of [{ x: 1500 }, { x: -1700 }, { z: 1300 }, { x: 1.5 }, { x: '5' }, { x: null }, { atlas: 9 }, { cityScale: 0, x: 50 }]) assert.equal(open({ ...file, ...bad }), null, JSON.stringify(bad))
   assert.equal(open({ ...file, ground: [{ id: 1, k: 'coin', n: 1, x: 1600, z: 0, at: 1 }] }), null)

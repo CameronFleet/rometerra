@@ -58,7 +58,7 @@ test('parked in the Senate house, the Aemilia, the baths and by the start: never
 test('a trial save of this map from before the turn turns once, and only once', () => {
   const at = nearest({ x: 6, z: -8 }), was = back(at) // (any spot that both have)
   const old = { ...saveFile({ ...fresh(), x: at.x, z: at.z }) }
-  assert.equal(old.maps.rome2.lie, 1)
+  assert.deepEqual(Object.keys(old.maps), ['rome3'])
   const again = open(old)
   assert.deepEqual([again.x, again.z], [at.x, at.z])
   const before = { ...old, maps: { rome2: { at: [14, -10, was.x, was.z] } }, x: was.x, z: was.z }, now = open(before)
@@ -71,7 +71,7 @@ test('turned exactly once, through reloads, newer builds, an export and an impor
     const list = [[s.x, s.z]]
     for (let i = 0; i < 4; i++) {
       const text = JSON.stringify(saveFile(s))
-      assert.equal(JSON.parse(text).maps.rome2.lie, 1)
+      assert.ok(JSON.parse(text).maps.rome3)
       if (i % 2) s = open(JSON.parse(text))
       else { const live = fresh(); replaceSave(live, open(JSON.parse(text))); s = live } // (what an import does)
       list.push([s.x, s.z])

@@ -8,8 +8,11 @@
 // Each is believed only while the old position beside it is still the one in the file. If an older build has moved him
 // since, the old position is right and is converted afresh. So nothing can be converted twice: a file never holds a
 // converted position where an old one belongs, and there is no "already converted" mark that could be wrong.
-// `lie: 1` there says that the Forum had been turned when it was written (city-turn.js); `laid: 2`, that the buildings at its
-// end stood where plan v3.4.2 puts them.
+// When this map's own plan is changed so that a place moves (the Forum turned, plan v3.4.2, 22 Dec 2026), the key gets the
+// next number: rome2 is plan v3.3.2, live from that evening; rome3 has the Forum turned. rome2 stays in the file as it was, so
+// the build before, going back, puts him where he last stood there; or, once he has walked on, finds that it no longer fits
+// and goes by map 1's metres as ever. It never sees a place it hasn't got. rome3 says which rome2 it was written over
+// (`over`): if that has changed, the build before has written since, and its place counts, carried over (`since`).
 // Every place has its own map version, and its own entry: a region laid out again (regions.js `map`) gets ostia2 beside
 // rome2, its first metres staying in the file. Rome and Ostia may change in either order; an entry this build does not
 // use (a newer map's, after a roll-back) is carried along for the build that does.
@@ -246,7 +249,7 @@ export function back(p) {
 // ---- The whole save ----
 // The places that have changed since their first map, each with its own step. first(p): is this one of its first metres?
 const REACH = 60 // foes this near him keep their places round him
-const rome = MAP.version > 1 && { key: 'rome' + MAP.version, forward, back, here: inNew, first: inOld, free: walkable, near: (p) => settle(p, sideOf(p), both().now) || nearest(p) }
+const rome = MAP.version > 1 && { key: 'rome' + (MAP.version + (YAW ? 1 : 0)), forward, back, here: inNew, first: inOld, free: walkable, near: (p) => settle(p, sideOf(p), both().now) || nearest(p) }
 const inside = (b, p) => whole(p) && p.x >= b[0] && p.x <= b[1] && p.z >= b[2] && p.z <= b[3]
 const stepOf = (r) =>
   r?.map?.version > 1 && {
@@ -284,7 +287,7 @@ const others = (maps) =>
   Object.fromEntries(Object.entries(plain(maps) ? maps : {}).filter(([k, v]) => /^[a-z]{1,20}\d{1,3}$/.test(k) && plain(v) && !mine(k)).slice(0, 6))
 const mine = (key) => (rome && key === rome.key) || Object.values(regions).some((r) => stepOf(r)?.key === key)
 
-// Before a save of the first map is opened on a later one for the first time: the very text that was stored, kept on the
+// Before a save of the first map is opened on a later one for the first time, or one of this map after a change of plan: the very text that was stored, kept on the
 // device under a name of its own, for good. True once it is there and read back the same (or there is nothing to keep);
 // false if the browser would not take it, and then nothing may be written over the save itself (main.js).
 // A copy is never written over. A different first-map save after it (a new journey begun on the old map) gets the next name.
@@ -293,7 +296,7 @@ export function keepBefore(store, key, raw) {
   if (!rome || raw == null) return true
   let maps
   try { maps = JSON.parse(raw)?.maps } catch { return true } // (unreadable: main.js puts it aside)
-  if (plain(maps) && plain(maps[rome.key])) return true // it has been in the new city already
+  if (plain(maps) && plain(maps[rome.key])) return true // it has been in this city already
   try {
     let k = beforeKey(key)
     for (let n = 2; store.getItem(k) != null && store.getItem(k) !== raw; n++) k = beforeKey(key) + n
@@ -335,7 +338,7 @@ export function saveFile(s, kept = null) {
     p.x = was.x
     p.z = was.z
     const mark = [at.x, at.z, was.x, was.z],
-      entry = (maps[step.key] ??= step === rome && YAW ? { lie: 1, laid: 2 } : {})
+      entry = (maps[step.key] ??= step === rome && YAW && Array.isArray(maps.rome2?.at) ? { over: maps.rome2.at.slice(0, 4) } : {})
     if (what === 'at') entry.at = mark
     else (entry[what] ??= {})[i] = mark
   }, regionOf)
@@ -344,6 +347,13 @@ export function saveFile(s, kept = null) {
   return file
 }
 
+// A place on this map as it lay before the Forum turned: what lay in it turns with it, and nobody comes out inside a great
+// building that was put on open ground.
+function since(at) {
+  if (!at || !rome.here(at)) return null
+  if (turns(at.x, at.z)) at = Object.fromEntries(turned(at.x, at.z).map((n, i) => ['xz'[i], Math.round(n) || 0]))
+  return inMoved(at) ? settle(at, sideOf(at), both().now, (q) => !inMoved(q)) || at : at
+}
 const inMoved = (p) => ['curia', 'aemilia', 'arch-severus'].includes(greatAt(p.x, p.z)?.id)
 // At the start of restore() (game.js), on whatever JSON.parse gave: every position becomes this build's. A position no
 // build would have accepted is made one that this build refuses too, so the save is kept aside, never guessed at.
@@ -355,19 +365,20 @@ export function openFile(s) {
   else delete s.maps
   if (rome) older(s), without(s)
   if (origins.size > 2000) origins.clear()
-  const from = { x: s.x, z: s.z }
+  const from = { x: s.x, z: s.z }, newer = String(maps.rome2?.at) !== String(maps.rome3?.over)
   each(s, (p, r, what, i) => {
     const step = r ? stepOf(r) : rome
     if (!step) return
     if (!step.first(p)) return r ? undefined : void (p.x = null)
     const was = { x: p.x, z: p.z }
-    const entry = plain(maps[step.key]) ? maps[step.key] : {},
-      mark = what === 'at' ? entry.at : plain(entry[what]) && Object.hasOwn(entry[what], i) ? entry[what][i] : null
-    let at = known(mark, p) && { x: mark[0], z: mark[1] }
-    // (A trial save of this map from before the Forum turned, 22 Dec 2026, has no `lie`: what lay in it turns with it.)
-    if (at && step === rome && YAW && entry.lie !== 1 && turns(at.x, at.z)) at = Object.fromEntries(turned(at.x, at.z).map((n, i) => ['xz'[i], Math.round(n) || 0]))
-    // A trial save from before plan v3.4.2 may stand where a great building was put since: he comes out beside it, not in its hall.
-    if (at && step === rome && entry.laid !== 2 && inMoved(at)) at = settle(at, sideOf(at), both().now, (q) => !inMoved(q)) || at
+    const put = (key) => {
+      const entry = plain(maps[key]) ? maps[key] : {},
+        mark = what === 'at' ? entry.at : plain(entry[what]) && Object.hasOwn(entry[what], i) ? entry[what][i] : null
+      return known(mark, p) && { x: mark[0], z: mark[1] }
+    }
+    // (The other one still serves for a thing that its first choice doesn't know.)
+    const own = put(step.key), before = step === rome && YAW && put('rome2')
+    const at = own && !(before && newer) ? own : before ? since(before) : own
     // The place may have been built on since he saved: then the nearest free spot on the same side.
     if (at && step.here(at)) Object.assign(p, step.free(at.x, at.z) ? at : step.near(at))
     else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH && (r || sideOf(p, 1) === sideOf(from, 1))) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))
