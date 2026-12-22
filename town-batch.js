@@ -127,7 +127,7 @@ const glowMap = () => {
   return glowing
 }
 export class Town {
-  constructor({ root, kit, things, near = { most: 14, reach: 62 }, mid = { reach: 120 }, triangles = 200000, name = 'town' }) {
+  constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town' }) {
     Object.assign(this, { root, kit, things, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
     const { models } = kit
     this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }

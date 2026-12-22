@@ -77,7 +77,7 @@ try {
   } else
     for (const name of names) {
       const [x, z, yaw, pitch, zoom, light = 'day', reach] = SPOTS[name]
-      await page.evaluate(async (r) => (await import('/houses-view.js').catch(() => null))?.tuneHouses(...(r || [62, 120])), reach)
+      await page.evaluate(async (r) => (await import('/houses-view.js').catch(() => null))?.tuneHouses(...(r || [78, 130])), reach)
       await stand(x, z, light)
       await page.waitForTimeout(500)
       await page.evaluate((c) => globalThis.__cam(...c), [yaw, pitch, zoom])
