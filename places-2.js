@@ -39,7 +39,7 @@ export const moves = {
   'swim:campus:2:3': [-536, -760, 'The end of the swim lies on the city wall by the river; three steps along the bank.'],
   'site:oven': [-10, 74, 'Off the paving of the Vicus Tuscus.'],
   'site:board': [-11, -15, 'Off the paving of the Via Sacra.'],
-  'site:northbenches': [-426, -199, 'Houses fill the scaled spot, and the only gap near it is a passage they would close; open level ground by the river end of the Circus Flaminius.'],
+  'site:northbenches': [-472, 45, 'Houses fill the scaled spot; the nearest level ground to the river, 28 m from the water, that takes the whole stand.'],
   'site:northturn': [-273, -165, 'The old spot is on the Capitoline side now, away from the races; by the turn of the Circus Flaminius, which moved west.'],
   'site:argent': [31, -29, 'Off the paving at the foot of the Argiletum.'],
   'site:forge': [-89, 64, 'The foot of the Capitoline and its terrace walls take the scaled spot; the level yard across the Vicus Iugarius.'],
@@ -58,6 +58,10 @@ export const moves = {
   'den:lions': [332, -56, 'A house stands on the scaled spot; the open crossing beside it.'],
   'shortcut:subura-roofs-east:from': [293, -21, 'The scaled spot is on closed, planted ground; five steps aside.'],
   'course:campus:1': [-486, -823, 'A house stands on the spot; seven steps aside.'],
+  'place:eros-desk': [-76, -176, 'Aquila’s house moved to its plot by the gate; his copyist’s desk goes with it, as far from the door as before.'],
+  'place:treasury-steps': [-48, -2, 'The bigger Temple of Saturn faces south: beside its front, not off its long side.'],
+  'place:auguraculum': [-128, -125, 'The hill is real there: the scaled spot lies in the hollow between the summits, and the augur watches from the Arx.'],
+  'place:coops': [-121, -115, 'On the Arx, as far from the augur as before.'],
   'quest:grain-table': [14, -24, 'A stall cuts into the circle the plan first gave it, two metres south; plan v3.1 says the same.'],
 }
 export const moved = (key) => {
