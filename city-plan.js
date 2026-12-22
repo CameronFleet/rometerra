@@ -4,11 +4,12 @@
 // Everything is in the new city's own metres, so nothing here goes through city() or settle().
 import { SCALE } from './extent.js'
 import { unpack, heightIn, bedIn } from './plan-code.js'
-function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], sunk = [] }) {
+function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], arches = [], sunk = [] }) {
   const columns = (o, n) => Object.fromEntries(Object.entries(o).map(([k, text]) => [k, unpack(text, new Float64Array(n))]))
   // Roads: { key, cls, half, carts, stairs, own, pts: [[x, z]], y: [height at each] } (own: its heights are to be kept to
   // exactly, the hill round it is already cut to them)
   // Walls: { id, rock, pts, foot, top } (retaining.js). Planting: { id, kind, poly, holes }, closed to walking.
+  // Arches: { id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }: streets run through them.
   const r = columns(roads.points, roads.count)
   let at = 0
   const ways = roads.list.map(([key, cls, half, carts, n, steps, own]) => {
@@ -21,7 +22,7 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
     const [w, d] = plots.sizes[p.size[i]]
     return { n: i, x: p.x[i] / 100, z: p.z[i] / 100, yaw: p.yaw[i] / 1e4, w, d, sign: plots.trades[p.trade[i]], model: plots.models[p.model[i]], row: p.row[i], left: !!(p.flags[i] & 1), right: !!(p.flags[i] & 2), street: !!(p.flags[i] & 4), aquila: !!(p.flags[i] & 8), seed: i * 2654435761 % 4294967296 / 4294967296 }
   })
-  return { meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
 }
 function data() {
   if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {

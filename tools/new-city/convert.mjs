@@ -13,13 +13,13 @@ const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', '
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
-const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', [])])
+const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', [])])
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
 if (hills.heights.length !== hills.columns * hills.rows) throw new Error('hills.json: the heights do not fill the grid')
 if (meta.scale !== 1.25) throw new Error('scale ' + meta.scale + ': extent.js has 1.25')
-for (const o of landmarks) if (!number(o, 'x', 'z', 'yaw', 'w', 'd', 'h')) throw new Error('landmark ' + o.id + ' is not whole')
+for (const o of [...landmarks, ...arches]) if (!number(o, 'x', 'z', 'yaw', 'w', 'd', 'h')) throw new Error('landmark ' + o.id + ' is not whole')
 const ids = new Set()
 const good = plots.filter((q) => {
   const why = !number(q, 'x', 'z', 'yaw', 'w', 'd') ? 'numbers missing' : ids.has(q.id) ? 'the id is used twice' : null
@@ -57,7 +57,8 @@ async function write(keep, ground, sunk) {
     landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances }) => ({ id, name, x, z, yaw, w, d, h, floor, ways: entrances.map((e) => [...e.at, e.facing]) })),
     places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
     shared: forums.shared.map((q) => q.line),
-    walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top }) => ({ id, rock, pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
+    walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
+    ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
     ...(sunk ? { sunk } : {}),
     planting: planting.filter((q) => q.closed).map(({ id, kind, poly, holes }) => ({ id, kind, poly, ...(holes?.length ? { holes } : {}) })),
   }

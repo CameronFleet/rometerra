@@ -939,7 +939,8 @@ export function terraces(objects, before) {
     .filter((o) => o.shop || o.plot || o.style || o.width > 14)
     .map((o) => [
       o,
-      ['tituspool', 'aurea'].includes(o.kind)
+      // (the bigger city's plan says how high each great building's floor is)
+      PLAN ? (o.style && PLAN.landmarks.find((q) => q.id === o.kind)?.floor) ?? elevation(o.x, o.z) : ['tituspool', 'aurea'].includes(o.kind)
         ? 2
         : ['records', 'concord'].includes(o.kind)
           ? 4
