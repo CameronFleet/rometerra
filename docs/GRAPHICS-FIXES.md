@@ -1,0 +1,57 @@
+# Graphics round, 21-22 December 2026
+
+Every item of the graphics test (`research/rometerra-graphics-test-2026-12-21.md` in the tiro folder), with what was done.
+Same-camera shots: `node tests/gfx-shots.js <folder>` (`ROOT=` for another checkout); the pairs are in
+`~/tiro/assets/rome-game/m3/graphics/{before,after}/`.
+
+New files: `drape.js` (floors follow the hills), `ground.js` (the ground's colours), `compita.js` (shrines and altars),
+`pack.js` (the vertex diet from the M3 spike, which pays for all of this in memory).
+
+## A: looked broken
+| Item | State | What changed |
+|---|---|---|
+| A1 shrines | fixed | Eight compita with steps, painted niche, two Lares, gable, garland and lamp; eight carved altars with a fire. Off the roadway, solid, beside the old spot, so every rite works where it did. |
+| A2 banners | fixed | Two cloths back to back. |
+| A3 dark sheets | fixed | No soft shadow for anything wider than 32 m; one small blob under each pier of an arch. |
+| A4 feet in the Curia floor | fixed | Not a missing lift: the 28 m floor slab was stretched over a rise at one corner and hung above the floor's true height. `drape.js` splits it. |
+| A5 paving through roads | fixed | Same cause. Every flat piece near the ground is split where it leaves the hill by more than 3 cm. |
+| A6 fishing pier | fixed | On the Tiber bank at (-237, 115), a jetty on posts over the water; the map pin moves with it. Nysa stays at the quay. |
+| A7 Tiber Island | fixed | One pointed oval, stone edge, bank to the water. |
+| A8 bridges | fixed | Decks run bank to bank, one material each, abutments, parapets and cutwaters; the wooden one stands on piles. The street carries on over the land. No hump: the walking height stays flat. |
+| A9 camera | see the camera branch | Raises the view over a wall instead of diving at his head. |
+| A10 gates in fields | fixed | They were gates of the old Servian wall, on a red stripe. Now plain tufa gates on the wall's line with broken wall each side and its lowest course in the ground. |
+
+## B: noticeable
+| Item | State | What changed |
+|---|---|---|
+| B1 posts over names | fixed | Name planes sit clear of the post. |
+| B2 boards | fixed | Daubed slogan wall, gang colour and brazier; name boards elsewhere. |
+| B3 ring | fixed | Ring, shadow and Lucius stand on the paving's real height. |
+| B4 gables | fixed | One prism each (four roof helpers), fewer triangles. |
+| B5 flicker | fixed | While a building is drawn, a face in another's plane moves out 1.5 cm. |
+| B6 plaques | fixed | Framed plain stone. |
+| B7 walls | fixed | Tufa blocks with staggered joints from one texture; fewer triangles. |
+| B8 temple statue | fixed | The proper statue at small scale. |
+| B9 fields | fixed | Soil ridges and separate tufts. |
+| B10 beggar | not fixed | Needs its own small model. |
+| B11 street card | fixed in the first test's round | |
+| B12 labels under the joystick | partly | Direction arrow and date moved in the first test's round; map label priority not done. |
+| B13 carts in gate piers | not fixed | Not reproduced; needs a traffic pass. |
+| B14 two paving styles | not fixed | By design it changes at the edge of town (paved footways, then gravel verges); the hard line remains. |
+| B15 junction gaps | partly | The green gaps are gone with the earth ground; the shapes are unchanged. |
+| B16 stubs in the Forum | disagreed | The two streets end on the open Forum paving, as Cameron asked on 20 December. |
+| B17 twin roads | not fixed | Needs a route change on the plan. |
+| B18 blank walls | partly | Half-columns, dark openings, base and cornice on every portico-type hall (Basilica Julia, Saepta, Villa Publica and others). Castor's flank and the Regia not done. |
+| B19 portico roofs | fixed | Tiled walks on beams round an open court; columns on bases, between the panels. |
+| B20 Rostra | fixed | Curved platform, six bronze rams, rail and steps. No speaker yet. |
+| B21 arena crowd | partly | Heads and shoulders instead of blocks; the empty stand is unchanged. |
+| B22 one statue | partly | Four poses. Not halved in number. |
+| B23 forums alike | fixed | Own colours and centrepiece: Caesar's horse, Augustus's chariot, Trajan's trophies, the garden of Pacis. |
+| B24 house backs | partly | Windows and shutters on every side, and mottoes instead of building types. Heights unchanged. |
+
+## C: nitpicks
+C3 mosaics, C4 fountain jets and C9 sky fixed. C1 half fixed (the green was lawn showing through the joints). C2, C5, C6, C7, C8 not done.
+
+## Bigger redesigns
+R1 first step done: packed earth inside the walls, a colour per region, worn along streets, scrub away from them; green
+stays for parks, steep hills, the Campus and outside the walls. R2 to R5 not started. R6: no change (Cameron, 17 December).

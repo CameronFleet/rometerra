@@ -38,16 +38,9 @@ export function draw(k, kind, w, d, front) {
     b(x, 0.052 + 0.012 * layer, z, width, 0.012, depth, color, 0, angle)
   }
   function star(x, z, r, color) {
-    for (let i = 0; i < 4; i++)
-      paving(
-        x,
-        z,
-        r * (1.4 - 0.27 * i),
-        r * (1.4 - 0.27 * i),
-        [color, color, ivory, gold][i],
-        i + 2,
-        (i * pi) / 4,
-      )
+    // C3: a square set with round bands (two crossed squares left spikes at the corners).
+    paving(x, z, r * 1.4, r * 1.4, color, 2)
+    for (let i = 1; i < 4; i++) c(x, 0.052 + 0.012 * (i + 2), z, r * (0.76 - 0.17 * i), 0.012, [0, ivory, color, gold][i], 28)
   }
   function column(x, y, z, h, r, paint) {
     b(x, y + 0.24, z, 3 * r, 0.48, 3 * r, trim)
@@ -195,6 +188,14 @@ export function draw(k, kind, w, d, front) {
     return
   }
   if (kind === 'imperialforum') {
+    // B23: each forum has its own colours and one thing of its own in the middle of the court.
+    const forum = { caesarforum: 'caesar', forumaugustus: 'augustus', peace: 'pacis' }[k.kind] || 'trajan'
+    const [wall, panel, shaft, floor] = {
+      caesar: [wine, blue, teal, red],
+      augustus: [0x3c4456, 0xe3c27a, 0xd9b25c, 0x46506a],
+      trajan: [0x6b3b2a, 0x8a4a5c, 0x86404e, 0x9a5a48],
+      pacis: [0x3f6a4a, 0xe9dcc0, ivory, 0x6d8f5a],
+    }[forum]
     sanctuary(w * 0.45, -Z + 3, -Z + 24, 13)
     for (const s of sides) {
       const x = s * (X - 5)
@@ -209,20 +210,34 @@ export function draw(k, kind, w, d, front) {
       b(x + s * 4.4, 4.5, 0, 1, 9, d, ochre)
       b(s * (X / 2 + 7), 4.5, -Z + 1, X - 14, 9, 2, stone)
       row(12, d - 6, (z, i) => {
-        column(x - s * 4, 0, z, 9, 0.64, i % 3 ? ivory : teal)
-        b(x + s * 3.84, 4.4, z, 0.27, 7, 5, wine)
-        b(x + s * 3.65, 4.4, z, 0.2, 5.8, 4, blue)
+        column(x - s * 4, 0, z, 9, 0.64, i % 3 ? ivory : shaft)
+        b(x + s * 3.84, 4.4, z, 0.27, 7, 5, wall)
+        b(x + s * 3.65, 4.4, z, 0.2, 5.8, 4, panel)
         if (i % 2) idol(x + s, z, 4.3)
         else b(x, 0.6, z, 3, 1.2, 4, trim)
       })
       for (const z of [-8, 22]) {
         const u = s * 15
+        if (forum === 'pacis') {
+          // Rose beds and a water channel, with only a kerb round them.
+          b(u, 0.16, z, 7, 0.32, 13, ivory)
+          b(u, 0.34, z, 6.2, 0.1, 12.2, 0x6b4a33)
+          b(u, 0.4, z, 1, 0.06, 12.2, 0x4aa3b0)
+          for (let i = 0; i < 22; i++) {
+            const x1 = u + (i % 2 ? 1 : -1) * (1.3 + (i % 3) * 0.75),
+              z1 = z - 5.4 + i * 0.51
+            rock(x1, 0.68, z1, 0.5, 0.42, 0.5, leaf[i % 4])
+            if (i % 3) rock(x1, 1.05, z1, 0.16, 0.15, 0.16, i % 2 ? red : ivory)
+          }
+          block(u, z, 6, 11)
+          continue
+        }
         b(u, 0.68, z, 6, 1.36, 11, ivory)
         b(u, 1.4, z, 5.2, 0.12, 10.2, teal)
         idol(u, z, 5, bronze, 1.46)
         block(u, z, 6, 11)
       }
-      paving(s * 9, 10, 0.42, 58, red, 1)
+      paving(s * 9, 10, 0.42, 58, floor, 1)
     }
     if (front) {
       arch(0, 5.4, Z - 1, 4.4, 2)
@@ -231,7 +246,44 @@ export function draw(k, kind, w, d, front) {
       for (const s of sides) statue(s * 6, 11.85, Z - 1, 4, gold)
     } else {
       paving(0, 0, w, d, trim, -1)
-      row(7, 48, (z) => star(0, z + 11, 3.6, teal))
+      row(7, 48, (z) => star(0, z + 11, 3.6, floor))
+      if (forum === 'caesar') {
+        // Caesar's own horse, in bronze, before Venus.
+        b(0, 0.9, 6, 3, 1.8, 6, ivory)
+        b(0, 1.9, 6, 3.4, 0.24, 6.4, trim)
+        rock(0, 4.5, 6, 0.95, 0.95, 1.9, bronze)
+        b(0, 5.6, 7.7, 0.7, 2.1, 0.8, bronze, 0, 0, 0.5)
+        b(0, 6.5, 8.5, 0.6, 0.65, 1.5, bronze, 0, 0, 0.35)
+        for (const [a, f] of [[-0.5, 7.2], [0.5, 7.4], [-0.5, 4.7], [0.5, 4.9]]) b(a, 3, f, 0.36, 2.2, 0.4, bronze)
+        b(0, 4.6, 4, 0.28, 1.8, 0.28, bronze, 0, 0, 0.4)
+        c(0, 6.2, 5.9, 0.62, 1.7, bronze, 9, 0.7)
+        rock(0, 7.45, 5.9, 0.42, 0.52, 0.42, bronze)
+        b(0.75, 6.6, 6.5, 0.24, 0.3, 1.4, bronze, 0, 0, -0.5)
+        b(0, 6.2, 5.2, 1.4, 1.8, 0.16, gold, 0, 0, 0.3)
+      }
+      if (forum === 'augustus') {
+        // The four-horse chariot voted to the father of his country, reduced to its gilded car on a dark base.
+        b(0, 0.9, 6, 6, 1.8, 5, 0x46506a)
+        b(0, 1.9, 6, 6.4, 0.24, 5.4, 0xd9b25c)
+        b(0, 3.1, 5, 2.4, 1.7, 1.6, gold)
+        for (const t of [-1.4, 1.4]) c(t, 2.8, 5, 0.85, 0.24, 0xb98a3f, 14, 1, 0, 0, pi / 2)
+        for (const t of [-1.8, -0.6, 0.6, 1.8]) {
+          rock(t, 3.5, 7.4, 0.42, 0.55, 1, gold)
+          b(t, 4.3, 8.2, 0.34, 1.2, 0.4, gold, 0, 0, 0.5)
+          b(t, 4.8, 8.6, 0.3, 0.34, 0.75, gold, 0, 0, 0.3)
+        }
+      }
+      if (forum === 'trajan')
+        for (const s of sides)
+          for (const z of [2, 14]) {
+            // Trophies of captured arms on posts.
+            b(s * 6, 0.6, z, 1.6, 1.2, 1.6, trim)
+            c(s * 6, 3, z, 0.18, 4, wood, 7)
+            b(s * 6, 3.6, z, 2.2, 0.2, 0.2, wood)
+            c(s * 6, 3.2, z, 0.6, 1.3, bronze, 9, 1.2)
+            rock(s * 6, 5, z, 0.42, 0.42, 0.42, gold)
+            for (const t of sides) c(s * 6 + t * 1.05, 3.1, z + 0.1, 0.62, 0.12, t > 0 ? red : 0x25467c, 6, 1, 0, 0, pi / 2)
+          }
       for (const s of sides) {
         column(s * 12, 0, 33, 14, 1.1, brick)
         statue(s * 12, 14, 33, 4.8, gold)
