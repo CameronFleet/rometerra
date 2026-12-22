@@ -32,7 +32,7 @@ writeFileSync(ROOT + '/etc/caddy/Caddyfile', `{\n\tadmin 127.0.0.1:${admin}\n\ta
 cpSync(SERVER + '/rome.sh', T + '/send/rome.sh')
 // The only changes to the settings: this machine's address and folder.
 writeFileSync(T + '/send/rome.caddy', readFileSync(SERVER + '/rome.caddy', 'utf8').replace('\nrometerra.tirothepa.com {', `\nhttp://127.0.0.1:${inner} {`).replaceAll('/srv/www/rome', W))
-for (const f of ['mp.ts', 'rules.ts', 'foes.ts', 'turf.json', 'little-stalling-rome-mp.service']) writeFileSync(T + '/send/rome-mp/' + f, 'x')
+for (const f of ['mp.ts', 'rules.ts', 'foes.ts', 'turf.json', 'little-stalling-rome-mp.service', 'little-stalling-rome-mp2.service']) writeFileSync(T + '/send/rome-mp/' + f, 'x')
 
 // The builds as sent, with a window onto the game for the checks.
 const builds = {}
@@ -61,6 +61,7 @@ const back = (k) => {
 }
 writeFileSync(ROOT + '/etc/caddy/sites/none.caddy', '')
 const caddy = spawn(CADDY, ['run', '--config', ROOT + '/etc/caddy/Caddyfile'], { stdio: ['ignore', 'ignore', 'ignore'] })
+process.on('exit', () => caddy.kill())
 for (let n = 0; n < 50 && !(await fetch(`http://127.0.0.1:${admin}/config/`).then((r) => r.ok, () => 0)); n++) await new Promise((r) => setTimeout(r, 100))
 
 // The browser talks to Caddy through this, which only counts, swaps files when told to, and can hold a request while a deploy happens.
@@ -82,7 +83,7 @@ console.log('Caddy ' + execFileSync(CADDY, ['version'], { encoding: 'utf8' }).tr
 const KEY = 'via-sacra-1'
 process.env.ROME_MAP = '1'
 const { fresh } = await import('../game.js')
-const { packSave } = await import('../regions.js')
+const regions = await import('../regions.js'), packSave = regions.packRegions || regions.packSave
 const { savable } = await import('../savespot.js')
 const SAVE = JSON.stringify(savable(packSave({ ...fresh(), gold: 55, serial: 1, played: 10, track: 'orders', tips: 255, x: 150, z: -60, ground: [{ id: 1, k: 'coin', n: 2, x: 152, z: -61, at: 5 }] }, null)))
 // One phone: its own store and cache, kept from page to page.
