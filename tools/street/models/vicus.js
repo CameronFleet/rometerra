@@ -393,22 +393,28 @@ function flankVine(b) {
     b.both(() => b.quad(at(0, -1), at(0.72, 0.05), at(0, 0.62), at(-0.72, 0.05), col, 1.06, 0.95, 0.78, 0.95))
   } })
 }
-// Painted notices: an election in red straight on the wall, games on fresh whitewash, an older coat showing beside it.
+// Painted notices on whitewash: games in a red frame, an election beside it. The writing is bars, word by word, in every version, so it needs no `plan.signs`
+// (letters in the mesh would read backwards on a flipped wall; XX doesn't). Where signs are drawn, they have a ground of their own and cover the bars.
 function flankNotice(b) {
-  const WASH = 0xf7efd9, RED = 0xa52a1c, L = b.level
-  const wash = (u, v, w, h, o, col) => { const n = L === 2 ? 12 : L ? 8 : 4, pts = range(n).map((i) => { const a = ((i + 0.5) * 2 * pi) / n, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), e = L === 2 ? 0.985 + 0.03 * fleck(i, u + 3) : 1; return [(Math.cos(a) * k * w * e) / 2, (Math.sin(a) * k * h * e) / 2] }); patchOn(u, v, o, col)(b, pts) }
-  if (L) wash(1.75, 3.55, 2.1, 0.95, 0.065, 0xe6d8b8) // last year's, fading
-  wash(-0.75, 2.6, 4.1, 1.75, 0.075, WASH)
-  if (L) for (const [a, c, y] of [[1.0, 2.5, 3.7], [1.15, 2.3, 3.42]]) plate(b, a, c, y, y + 0.13, 0.072, 0xd9a48c)
-  if (!L) { for (const [a, c, y, t] of [[-2.5, 0.35, 2.85, 3.2], [-2.4, 0.2, 2.25, 2.45], [-2.6, 1.9, 4.15, 4.5]]) plate(b, a, c, y, t, 0.09, RED); return }
-  // the painter's border, and two pairs of fighters scratched in for good measure
-  for (const y of [1.82, 3.36]) plate(b, -2.7, 1.2, y, y + 0.05, 0.085, RED)
-  const man = (u, k, body, big) => { const t = (pts, col, h = 0.09) => patchOn(u, 1.9, h, col)(b, k > 0 ? pts : pts.map(([a, c]) => [-a, c]).reverse())
-    t([[-0.13, 0], [-0.05, 0], [0.03, 0.24], [-0.07, 0.24]], 0xb9754a); t([[0.1, 0], [0.18, 0], [0.09, 0.24], [0, 0.24]], 0xb9754a); t([[-0.09, 0.2], [0.11, 0.2], [0.09, 0.46], [-0.06, 0.46]], body); t([[-0.05, 0.47], [0.07, 0.47], [0.06, 0.62], [-0.04, 0.62]], 0x8a5a2c)
-    t(big ? [[0.12, 0.12], [0.26, 0.12], [0.26, 0.45], [0.12, 0.45]] : [[0.12, 0.24], [0.24, 0.24], [0.24, 0.42], [0.12, 0.42]], big ? RED : 0x2f7f8c, 0.095); t([[0.05, 0.42], [0.34, 0.54], [0.35, 0.58], [0.05, 0.47]], 0x4a4744, 0.1) }
-  if (L === 2) for (const [u, c, e] of [[0.35, 0xc98a34, 1], [1.0, 0x5f6a5c, 0]]) man(u, u < 0.6 ? 1 : -1, c, e); else { plate(b, 0.25, 0.45, 1.95, 2.45, 0.085, 0xb9754a); plate(b, 0.9, 1.1, 1.95, 2.45, 0.085, 0xb9754a) }
+  const WASH = 0xf7efd9, RED = 0xa52a1c, INK = 0x3a2a24, SKIN = 0xb9754a, L = b.level
+  const row = (y, t, col, words) => { for (const [a, c] of L ? words : [[words[0][0], words.at(-1)[1]]]) plate(b, a, c, y, t, 0.105, col) }
+  plate(b, -2.8, 1.3, 1.72, 3.48, 0.075, RED); plate(b, -2.73, 1.23, 1.79, 3.41, 0.09, WASH)
+  plate(b, 0.5, 2.5, 3.62, 4.42, 0.075, WASH)
+  row(2.93, 3.23, RED, [[-2.5, -0.75], [-0.58, 0.2]])
+  if (L) for (const u of [0.42, 0.74]) for (const k of both) patchOn(u + 0.13, 3.08, 0.105 + 0.004 * (k > 0), RED)(b, k > 0 ? [[-0.14, -0.15], [-0.07, -0.15], [0.14, 0.15], [0.07, 0.15]] : [[0.07, -0.15], [0.14, -0.15], [-0.07, 0.15], [-0.14, 0.15]])
+  row(2.53, 2.71, INK, [[-2.1, -1.05], [-0.93, -0.72], [-0.6, 0]]); row(2.09, 2.27, RED, [[-2.4, -1.45], [-1.3, -0.75]])
+  row(4.09, 4.3, RED, [[0.75, 0.88], [1.0, 2.25]]); row(3.75, 3.93, RED, [[0.95, 1.4], [1.55, 2.05]])
+  // two fighters, face to face
+  const man = (u, k, body, big) => { const t = (pts, col, h = 0.105) => patchOn(u, 1.9, h, col)(b, k > 0 ? pts : pts.map(([a, c]) => [-a, c]).reverse())
+    if (!L) return t([[-0.12, 0], [0.16, 0], [0.12, 0.62], [-0.08, 0.62]], body)
+    if (L === 2) { t([[-0.13, 0], [-0.05, 0], [0.03, 0.24], [-0.07, 0.24]], SKIN); t([[0.1, 0], [0.18, 0], [0.09, 0.24], [0, 0.24]], SKIN); t([[-0.05, 0.47], [0.07, 0.47], [0.06, 0.62], [-0.04, 0.62]], 0x8a5a2c) } else t([[-0.1, 0], [0.14, 0], [0.07, 0.62], [-0.05, 0.62]], SKIN)
+    t([[-0.09, 0.2], [0.11, 0.2], [0.09, 0.46], [-0.06, 0.46]], body, 0.11); t(big ? [[0.12, 0.12], [0.26, 0.12], [0.26, 0.45], [0.12, 0.45]] : [[0.12, 0.24], [0.24, 0.24], [0.24, 0.42], [0.12, 0.42]], big ? RED : 0x2f7f8c, 0.115)
+    if (L === 2) t([[0.05, 0.42], [0.34, 0.54], [0.35, 0.58], [0.05, 0.47]], 0x4a4744, 0.12) }
+  man(0.3, 1, 0xc98a34, 1); man(0.95, -1, 0x5f6a5c, 0)
+  if (L < 2) return
+  for (const [a, c, y, t] of [[-2.8, -2.7, 1.72, 1.78], [1.24, 1.3, 3.36, 3.48], [-1.1, -0.96, 1.72, 1.77]]) plate(b, a, c, y, t, 0.08, 0xd9b496) // tiny wear on the frame
   // the painter's pot, forgotten on its hook
-  if (L === 2) { bar(b, FW, 2.35, 2.35, 2.35, 2.62, 0.04, 0.2, P.wood); b.at(0.2, 2.02, -2.35, () => { b.lathe([[0.1, 0], [0.15, 0.24], [0, 0.2]], 6, [P.clay, WASH]) }); b.box(0.2, 2.24, -2.35, 0.02, 0.2, 0.02, P.wood, 'fr') }
+  bar(b, FW, 2.35, 2.35, 2.35, 2.62, 0.04, 0.2, P.wood); b.at(0.2, 2.02, -2.35, () => { b.lathe([[0.1, 0], [0.15, 0.24], [0, 0.2]], 6, [P.clay, WASH]) }); b.box(0.2, 2.24, -2.35, 0.02, 0.2, 0.02, P.wood, 'fr')
 }
 // Three small windows with bars, not two alike, and plaster come away from an old mend in mud brick.
 function flankWindows(b) {
