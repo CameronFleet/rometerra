@@ -40,7 +40,28 @@ const inRect = (x, z, x0, x1, z0, z1, m = D.in) => x > x0 + m && x < x1 - m && z
 const hitCol = (l, x, z, r) => l.some(([a, c]) => abs(x - a) < r && abs(z - c) < r)
 const oct = (x, z, a) => { const u = abs(x), v = abs(z); return u < a && v < a && u + v < a * 1.414 }
 // What stands about: [x, z, width, depth, height above its floor]
-export const things = {}
+export const things = {
+  // state rooms
+  flies: [-23.9, -19.0, 0.6, 0.6, 0.75], standA: [-32.3, -22.5, 0.6, 0.6, 2.6], standB: [-21.7, -22.5, 0.6, 0.6, 2.6],
+  benchA: [-47.7, -34.4, 1.7, 0.5, 0.5], benchB: [-47.7, -32.2, 1.7, 0.5, 0.5], benchC: [-47.7, -30, 1.7, 0.5, 0.5], judge: [-46, -19.9, 0.9, 0.8, 1.3], clock: [-44.2, -23.3, 0.8, 0.8, 1.5],
+  shrineA: [-12.8, -30.4, 0.6, 0.6, 2.6], shrineB: [-4.4, -30.4, 0.6, 0.6, 2.6],
+  jarsA: [-8.1, -17.8, 9.4, 1.2, 1.4], jarsB: [-8.1, -24.9, 9.4, 1.1, 1.4], jarsC: [-12.4, -21.3, 1.0, 5.0, 1.4],
+  // the great court
+  seatA: [-43.65, 12, 0.55, 2.4, 0.5], seatB: [-43.65, -6.5, 0.55, 2.4, 0.5], seatC: [-10.35, 12, 0.55, 2.4, 0.5], seatD: [-10.35, -6.5, 0.55, 2.4, 0.5],
+  fireA: [-37.4, -7.4, 0.7, 0.7, 2.6], fireB: [-16.6, -7.4, 0.7, 0.7, 2.6], fireC: [-37.4, 15.4, 0.7, 0.7, 2.6], fireD: [-16.6, 15.4, 0.7, 0.7, 2.6],
+  // the dining hall: couches round four tables, and the fountain rooms' statues
+  setA: [-31.9, 29.0, 4.2, 3.2, 1.0], setB: [-22.1, 29.0, 4.2, 3.2, 1.0], setC: [-31.9, 37.6, 4.2, 3.2, 1.0], setD: [-22.1, 37.6, 4.2, 3.2, 1.0],
+  eros: [-46.6, 25.6, 0.9, 0.9, 2.9], satyr: [-7.2, 25.6, 0.9, 0.9, 2.9],
+  viewA: [-48.6, 45.2, 2.4, 0.5, 0.5], viewB: [-39.2, 45.2, 2.4, 0.5, 0.5],
+  // the private wing
+  owl: [-0.95, -30, 0.5, 2.4, 0.5], bedA: [4.6, -9.6, 1.6, 4.2, 0.8], bedB: [17.2, -9.6, 1.6, 4.2, 0.8], fireE: [0.2, -15.4, 0.7, 0.7, 2.6], fireF: [21.6, -15.4, 0.7, 0.7, 2.6],
+  desk: [3.0, 36.2, 1.9, 0.9, 1.0], shelf: [0.35, 38.2, 0.6, 2.6, 2.4],
+  bed: [5.65, -3.2, 2.3, 1.0, 0.8], tub: [16.15, -3.15, 2.2, 1.0, 0.8],
+  lowA: [3.45, 9, 0.5, 2.4, 0.5], lowB: [18.35, 9, 0.5, 2.4, 0.5], lowC: [3.45, 21, 0.5, 2.4, 0.5], lowD: [18.35, 21, 0.5, 2.4, 0.5], fireG: [4.2, 28.4, 0.7, 0.7, 2.6], fireH: [17.6, 28.4, 0.7, 0.7, 2.6],
+  // the garden stadium
+  ...Object.fromEntries(range(5).flatMap((i) => [32.4, 45.2].map((x, k) => ['bed' + k + i, [x, -31 + 16 * i, 2.3, 11, 0.9]]))),
+  barrow: [35.6, -10.4, 1.2, 0.8, 0.8], fireI: [33.4, -44.4, 0.7, 0.7, 2.6], fireJ: [44.2, -44.4, 0.7, 0.7, 2.6], fireK: [33.4, 45, 0.7, 0.7, 2.6], fireL: [44.2, 45, 0.7, 0.7, 2.6],
+}
 const inside = ([x, z, w, d], a, c, more = 0.28) => abs(a - x) < w / 2 + more && abs(c - z) < d / 2 + more
 const free = (x, z) => !Object.values(things).some((t) => inside(t, x, z))
 // The floor's height at (x, z), or null where nobody can stand. One height for each spot.
@@ -103,6 +124,7 @@ function ground(x, z) {
     if (au < N.x) {
       if (z > N.z1 - m) return abs(au - N.ways) < N.half - 0.15 ? F : null
       if (hitCol(diningCols, x, z, 0.76)) return null
+      if (au > 6.4 && ['setA', 'setC'].some((k) => abs(z - things[k][1]) < 2)) return null
       return z > N.z1 - 2.9 && au < 5 ? null : F // the high table
     }
     for (const c of Y.xs) if (abs(x - c) < Y.w - m + 0.05) {
@@ -162,7 +184,7 @@ function stadium(x, z) {
   return 0
 }
 export default {
-  r: 74, scale: SCALE, boxes: {}, place: { yaw: -0.5236, w: D.w, d: D.d },
+  r: 74, scale: SCALE, pit: [[2.4, -4.8], [8, -4.8], [8, -14], [13.8, -14], [13.8, -4.8], [19.4, -4.8], [19.4, 30.4], [2.4, 30.4]], boxes: {}, place: { yaw: -0.5236, w: D.w, d: D.d },
   inside: { floor: height, r: 74, views: [], quests: [
     { name: 'throne', at: [-27, -23] }, { name: 'basilica', at: [-46, -25] }, { name: 'shrine', at: [-8.6, -33] }, { name: 'cellar', at: [-8, -21] }, { name: 'pool walk', at: [-27, -7.5] },
     { name: 'dining', at: [-27, 36] }, { name: 'fountain W', at: [-39.2, 30] }, { name: 'fountain E', at: [-14.8, 30] }, { name: 'terrace', at: [-40, 49] }, { name: 'curve E end', at: [21.5, 47.5] }, { name: 'study', at: [3, 38] }, { name: 'curve mid', at: [10.9, 43.5] },
