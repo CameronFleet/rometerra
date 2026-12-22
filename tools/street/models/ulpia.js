@@ -435,10 +435,9 @@ function theColumn(b) {
   b.at(0, 0, CZ, () => { if (near(b)) for (let i = 0; i < 24; i++) { const s = tau / 24; for (let j = 0; j < 4; j++) { const g = i % 6 === 0 ? GILT : (i + j) % 2 ? 0x8fa452 : 0x5a7434, [r, y, k = 1] = wreath[j], [R2, Y, k2 = 1] = wreath[j + 1], p = (rr, yy, u) => [sin((i + u + (yy - y4) * 3.2) * s) * rr, yy, cos((i + u + (yy - y4) * 3.2) * s) * rr]; b.quad(p(r, y, 0), p(r, y, 1), p(R2, Y, 1), p(R2, Y, 0), g, k, k * 0.8, k2 * 0.8, k2) } } else b.lathe(wreath, n, 0x718a42); b.lathe([[1.26, y5 - 0.03], [1.24, y5 + 0.06], [1.2, y5 + 0.08], [D.column.r + 0.0, Y0]], n, [GILT, WHITE, WHITE]) })
   // ---- the shaft, its winding band
   const rows = L2 === 2 ? 14 : L2 ? 8 : 6
-  b.at(0, 0, CZ, () => b.lathe(range(rows + 1).map((i) => { const y = Y0 + ((Y1 + 0.3 - Y0) * i) / rows; return [radius(y), y] }), n, C1.ground))
-  const seg = near(b) ? 20 : L2 ? 12 : 8
-  for (let i = 0; i < round(TURNS * seg); i++) { const t = i / seg, u = (i + 1) / seg, e = near(b) ? 0.018 : L2 ? 0.03 : 0.05, o = near(b) ? 0.06 : 0.075, p = (x, d, h) => shaftAt(x, edge(x) + d, h); b.quad(p(t, -e, o), p(u, -e, o), p(u, e, o), p(t, e, o), WHITE); if (L2) b.quad(p(t, -e - 0.03, -0.01), p(u, -e - 0.03, -0.01), p(u, -e, o), p(t, -e, o), 0x8f8078) }
-  if (!L2) for (let i = 0, t = 0.7; t < 22.4; i++, t += 0.187 + 0.05 * sin(i * 2.4)) { const m = spot(t), c = [IVORY, 0xb04a36, WHITE, 0xc9a35c, C1.leaf, 0x3e6f7c, C1.wall, C1.brown][(i * 5 + floor(t) * 3) % 8], w = 0.13 + 0.09 * abs(sin(i * 1.7)), v = 0.08 + 0.1 * abs(sin(i * 3.1)); pane(b, m, -w, w, v, v + 0.5, 0.06, mix(C1.ground, c, 0.62)) } // specks of colour, shifted from turn to turn
+  b.at(0, 0, CZ, () => b.lathe(range(rows + 1).map((i) => { const y = Y0 + ((Y1 + 0.3 - Y0) * i) / rows; return [radius(y), y] }), n, L2 ? C1.ground : IVORY)) // from far off: pale marble with a calm winding band, no carving
+  const seg = near(b) ? 20 : L2 ? 12 : 8, BAND = mix(IVORY, 0xb08a5c, 0.42)
+  for (let i = 0; i < round(TURNS * seg); i++) { const t = i / seg, u = (i + 1) / seg, e = near(b) ? 0.018 : L2 ? 0.03 : 0.13, o = near(b) ? 0.06 : 0.075, p = (x, d, h) => shaftAt(x, edge(x) + d, h); b.quad(p(t, -e, o), p(u, -e, o), p(u, e, o), p(t, e, o), L2 ? WHITE : BAND); if (L2) b.quad(p(t, -e - 0.03, -0.01), p(u, -e - 0.03, -0.01), p(u, -e, o), p(t, -e, o), 0x8f8078) }
   if (near(b)) { for (let i = 0; i < 20; i++) b.at(0, 0, CZ, () => b.lathe([[radius(Y0) + 0.03, Y0 - 0.02, 0.8], [radius(Y0) + 0.05, Y0 + 0.03]], 1, WHITE, (i * tau) / 20, ((i + 1) * tau) / 20)); for (const t of WINDOWS) { const H = tall(t), y = low(t) + H * 0.52, w = 0.05 / 6.8, p = (d, v, h) => shaftAt(t + d * w, y + v * H, h); b.quad(p(-1.5, -0.32, 0.026), p(1.5, -0.32, 0.026), p(1.5, 0.32, 0.026), p(-1.5, 0.32, 0.026), IVORY); b.quad(p(-0.85, -0.27, 0.05), p(0.85, -0.27, 0.05), p(0.85, 0.27, 0.05), p(-0.85, 0.27, 0.05), 0x2c2320) } }
   relief(b)
   // ---- flutes, egg moulding, the square deck with its railing
@@ -447,10 +446,11 @@ function theColumn(b) {
     for (let i = 0; i < n; i++) b.lathe(L2 ? [[r + 0.02, Y1 - 0.02], [r + 0.02, yf + 0.18], [r + 0.1, yf + 0.24], [r + 0.08, yf + 0.32], [r + 0.34, yf + 0.86]] : [[r + 0.02, Y1], [r + 0.34, yf + 0.86]], 1, i % 2 ? WHITE : [dim(WHITE, 0.8), dim(WHITE, 0.8), GILT, WHITE, YELLOW], (i * tau) / n, ((i + 1) * tau) / n)
     b.box(0, yf + 0.84, 0, 2.74, dk - yf - 0.84, 2.74, WHITE, 'fblrtd')
     if (L2) { b.frame([[-0.06, dk + 0.78], [0.0, dk + 0.78], [0.0, dk + 0.86], [-0.06, dk + 0.86]], -1.3, 1.3, -1.3, 1.3, GILT, 9); b.both(() => { for (let k = 0; k < 4; k++) { const m = faceTo(sin((k * pi) / 2) * 1.29, cos((k * pi) / 2) * 1.29, (k * pi) / 2); for (let i = 0; i < 6; i++) { const u = -1.28 + (i * 2.56) / 6, v = u + 2.56 / 6; b.quad(m(u, dk, 0), m(u + 0.05, dk, 0), m(v, dk + 0.8, 0), m(v - 0.05, dk + 0.8, 0), GOLD2); b.quad(m(v - 0.05, dk, 0), m(v, dk, 0), m(u + 0.05, dk + 0.8, 0), m(u, dk + 0.8, 0), GOLD2) } } }) }
-    else b.box(0, dk, 0, 2.6, 0.7, 2.6, GOLD2, 'fblr')
+    else b.box(0, dk, 0, 2.6, 0.7, 2.6, mix(GOLD2, WHITE, 0.45), 'fblr') // the open railing, from far off
     // the emperor in gilded bronze, lance in one hand, a globe in the other, as on the coins; he looks to the square
     b.lathe([[0.82, dk], [0.78, dk + 0.62], [0.55, dk + 0.7], [0.5, dk + 0.82], [0, dk + 0.84]], L2 ? 12 : 6, [WHITE, WHITE, GILT, GILT])
-    b.at(0, dk + 0.82, 0, () => { figure(b, 'general', { stone: GILT, robe: GILT, cloak: GOLD2, metal: GILT, leather: GOLD2, fine: L2 ? 2 : 0 }); if (L2) b.blob(0.23, 0.65, 0.17, 0.06, 0.06, 0.06, GILT, 6); else b.box(-0.27, 0, 0.1, 0.04, 1.2, 0.04, GILT, 'fblr') }, 0, q.all - dk - 0.82)
+    const gold = [1.24, 0.88, 0.34], deep = dim(gold, 0.84), tall = q.all - dk - 0.82, wide = L2 ? tall : tall * 1.6 // paler gold than the rest, with a glow of its own at dusk: people steer by him
+    b.at(0, dk + 0.82, 0, () => b.lit(0.55, () => { figure(b, 'general', { stone: gold, robe: gold, cloak: deep, metal: gold, leather: deep, fine: L2 ? 2 : 0 }); if (L2) b.blob(0.23, 0.65, 0.17, 0.06, 0.06, 0.06, gold, 6); else b.box(-0.17, 0, 0.06, 0.025, 1.2, 0.025, gold, 'fblr') }), 0, [wide, tall, L2 ? tall : tall * 1.2])
   })
 }
 
@@ -747,7 +747,7 @@ export default {
   pieces: {
     shell: { w: 107.5, d: 38, h: 20.5, versions: ['near', 'far'], cell: 0.42, reach: 8, draw: shell },
     porches: { w: 78, d: 6, h: 17, versions: ['near', 'far'], cell: 0.3, reach: 9, draw: porches },
-    column: { w: 4.1, d: 4.1, h: 26, versions: ['near', 'far'], cell: 0.16, reach: 7, strength: 0.7, draw: theColumn },
+    column: { w: 4.1, d: 4.1, h: 26.7, versions: ['near', 'far'], cell: 0.16, reach: 7, strength: 0.7, draw: theColumn },
     court: { w: 62.8, d: 38, h: 15, versions: ['near', 'far'], cell: 0.34, reach: 9, draw: court },
     hall: { versions: ['near'], cell: 0.4, reach: 12, strength: 0.75, draw: hall },
     ends: { versions: ['near'], cell: 0.4, reach: 12, strength: 0.8, draw: ends },
