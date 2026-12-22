@@ -20,6 +20,9 @@ await page.evaluate(() => {
   // (No street fight or card may stop the run.)
   __t.s.graduate = true
 })
+const { execFileSync } = await import('node:child_process')
+const kinds = () => Object.fromEntries(['page', 'gpu'].map((k) => [k, Object.fromEntries((execFileSync('footprint', ['-p', String(g.own.find((p) => p.kind === k)?.pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).match(/^\s*[\d.]+ (MB|GB).*$/gm) || []).slice(0, 5).map((l) => l.trim().split(/\s{2,}/)).map((q) => [q.at(-1), q[0]]))]))
+out.kinds = [kinds()]
 const all = { iv: [], js: [], up: [], draws: { calls: 0, tris: 0 } }
 const take = async () => {
   const f = await page.evaluate(() => ({ ...__f, draws: { ...__draws } }))
@@ -89,7 +92,8 @@ if (miss.length) out.missing = { min: Math.min(...miss), p1: pct(miss, 0.01), p5
 await page.requestGC(); await wait(2500); await page.requestGC(); await wait(2500)
 out.mem.push(g.mem())
 out.end = await g.read()
+out.kinds.push(kinds())
 out.errors = g.errors
 appendFileSync(OUT, JSON.stringify(out) + '\n')
-console.log(JOB, stream ? 'ON' : 'OFF', EXTRA, 'load', out.loaded, 'length', out.length, '\n total', JSON.stringify(out.total), '\n mem', out.mem.map((m) => m.page + '+' + m.gpu).join(' '), '\n gpu buffers', out.start.gl.bufferMB, out.gpu?.join(' '), 'arrays', out.start.arrays, out.end.arrays, '\n missing', JSON.stringify(out.missing), 'full', out.legs.map((l) => l.full).filter(Boolean).join(' '), '\n stream', JSON.stringify(out.end.stream), 'ERR', g.errors.slice(0, 3))
+console.log(JOB, stream ? 'ON' : 'OFF', EXTRA, 'load', out.loaded, 'length', out.length, '\n total', JSON.stringify(out.total), '\n mem', out.mem.map((m) => m.page + '+' + m.gpu).join(' '), '\n gpu buffers', out.start.gl.bufferMB, out.gpu?.join(' '), 'arrays', out.start.arrays, out.end.arrays, '\n missing', JSON.stringify(out.missing), 'full', out.legs.map((l) => l.full).filter(Boolean).join(' '), '\n stream', JSON.stringify(out.end.stream), '\n kinds', JSON.stringify(out.kinds), 'ERR', g.errors.slice(0, 3))
 await g.close(); done()

@@ -15,11 +15,14 @@ export const knobs = {
   near: option('near', 150), // metres from a square's edge (or a building's) at which its detail is sent for
   away: option('away', 200), // ... and dropped
   lead: option('lead', 45), // metres of ring moved ahead of him at a run
-  pages: option('pages', 160), // room for this many pages of ground detail
+  pages: option('pages', 128), // room for this many pages of ground detail
   slice: option('slice', 3), // ms a frame
   cap: option('cap', 512) * KB, // bytes a frame
   grain: 128 * KB, // the most in one call
   change: 0.5, // seconds a dissolve takes
+  hallCorners: option('corners', 1200) * 1024, // the big buildings' pool: 20 bytes a corner, 4 an index entry
+  hallEntries: option('entries', 2000) * 1024,
+  halls: option('halls', 1), // 0: each building its own buffers, made and deleted (to compare)
   pool: option('pool', 1), // 0: each square its own buffers, made and deleted (to compare)
   make: option('make', 'worker'), // 'main': on the page's own thread (to compare)
   lag: option('lag', 0),
@@ -145,6 +148,31 @@ function dotted(from) {
   return m
 }
 
+// Runs of blocks out of a fixed number of them: the first gap that is long enough.
+class Runs {
+  constructor(total, block) {
+    this.block = block
+    this.used = new Uint8Array(Math.floor(total / block))
+    this.count = this.peak = 0
+  }
+  take(n) {
+    const need = Math.ceil(n / this.block)
+    for (let i = 0, run = 0; i < this.used.length; i++) {
+      run = this.used[i] ? 0 : run + 1
+      if (run < need) continue
+      this.used.fill(1, i - need + 1, i + 1)
+      this.count += need
+      this.peak = Math.max(this.peak, this.count)
+      return (i - need + 1) * this.block
+    }
+    return -1
+  }
+  give(at, n) {
+    const need = Math.ceil(n / this.block), i = at / this.block
+    this.used.fill(0, i, i + need)
+    this.count -= need
+  }
+}
 export function createStream({ root, renderer, camera, scene, watch, material, cut }) {
   const gl = renderer.getContext()
   const { plan, canopy } = watch.stream
@@ -283,7 +311,9 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       tick = 0
       if (h.turn !== turn || !live) return
       stats.fetched++
-      const { c, e, wide, uv } = h.p, at = layout(c, e, wide, uv), b = (h.buffers = {})
+      const { c, e, wide, uv } = h.p, at = layout(c, e, wide, uv)
+      if (yard && !uv) return pooled(h, bytes, at, turn)
+      const b = (h.buffers = {})
       const parts = [['pos', 0, at.color], ['color', at.color, at.normal], ['normal', at.normal, at.uvs], ...(uv ? [['uv', at.uvs, at.index]] : []), ['index', at.index, at.end]]
       h.state = 'sending'
       for (const [k, from, to] of parts)
@@ -310,6 +340,57 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       if (h.turn === turn) (h.state = 'far'), (h.again = performance.now() + 4000)
     })
   }
+  // The same into the buildings' pool: one stretch of corners, one of index entries, and a view of them that is kept.
+  function pooled(h, bytes, at, turn) {
+    const { c, e, wide } = h.p, from = yard.c.take(c), first = from < 0 ? -1 : yard.e.take(e)
+    if (first < 0) {
+      if (from >= 0) yard.c.give(from, c)
+      stats.denied++
+      h.state = 'far'
+      h.again = performance.now() + 1000
+      return
+    }
+    h.held = [from, first]
+    h.state = 'sending'
+    const few = wide ? new Uint32Array(bytes, at.index, e) : new Uint16Array(bytes, at.index, e)
+    const send = (buffer, to, data) => (gl.bindBuffer(COPY, buffer), gl.bufferSubData(COPY, to, data), data.byteLength)
+    for (const [k, start, end, step] of [['pos', 0, at.color, 12], ['color', at.color, at.normal, 4], ['normal', at.normal, at.uvs, 4]])
+      for (let o = start; o < end; o += knobs.grain) queue.push({ run: () => (h.turn !== turn ? 0 : send(yard.b[k], from * step + o - start, new Uint8Array(bytes, o, Math.min(knobs.grain, end - o)))) })
+    for (let o = 0; o < e; o += knobs.grain / 4) queue.push({ run: () => {
+      if (h.turn !== turn) return 0
+      const part = Uint32Array.from(few.subarray(o, o + knobs.grain / 4))
+      for (let i = 0; i < part.length; i++) part[i] += from
+      return send(yard.b.index, 4 * (first + o), part)
+    } })
+    queue.push({ run: () => {
+      if (h.turn !== turn) return 0
+      if (!h.near) (h.near = view(yard.b, knobs.hallCorners, knobs.hallEntries, { float: true })), settle(h.near, h.p)
+      h.near.setDrawRange(first, e)
+      h.state = 'in'
+      h.mix = 0
+      begin(h, h.near)
+      return 0
+    } })
+  }
+  function letGo(h) {
+    if (h.held) yard.c.give(h.held[0], h.p.c), yard.e.give(h.held[1], h.p.e), (h.held = null)
+    else if (yard && !h.p.uv) {} // (nothing held; its view of the pool is kept)
+    else if (h.near) h.near.dispose(), (h.near = null)
+    else for (const b of Object.values(h.buffers || {})) gl.deleteBuffer(b)
+    h.buffers = null
+  }
+  let yard = null
+  function buildYard() {
+    if (!knobs.halls) return
+    const c = knobs.hallCorners, e = knobs.hallEntries, b = {}
+    for (const [k, size] of [['pos', 12 * c], ['color', 4 * c], ['normal', 4 * c], ['index', 4 * e]]) {
+      b[k] = k === 'index' ? indexBuffer(gl) : gl.createBuffer()
+      gl.bindBuffer(COPY, b[k])
+      gl.bufferData(COPY, size, 0x88e4)
+    }
+    yard = { b, c: new Runs(c, 1024), e: new Runs(e, 4096) }
+  }
+  buildYard()
   // A building changes over: both versions are drawn for a moment, in opposite halves of the dots.
   function begin(h, g) {
     const old = h.mesh.geometry
@@ -337,16 +418,15 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   }
   const settleHall = (h) => {
     finish(h)
-    if (h.state === 'out') h.near.dispose(), (h.near = null), (h.state = 'far'), stats.dropped++
+    if (h.state === 'out') letGo(h), (h.state = 'far'), stats.dropped++
   }
   function dropHall(h, now = false) {
     h.turn++
     if (h.state === 'in' && !now) return finish(h), (h.state = 'out'), begin(h, h.far)
     finish(h)
     wear(h, h.far)
-    if (h.near) h.near.dispose()
-    else for (const b of Object.values(h.buffers || {})) gl.deleteBuffer(b)
-    Object.assign(h, { near: null, buffers: null, state: 'far', mix: 0 })
+    letGo(h)
+    Object.assign(h, { state: 'far', mix: 0 })
   }
 
   function pool() {
@@ -361,7 +441,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     stats.rebuilds++
     queue.length = 0
     for (const a of areas) (a.turn++), Object.assign(a, { state: 'far', pages: [], farPages: [], mesh: null, made: null, mix: 0, nearOn: undefined, farOn: undefined })
-    for (const h of halls) { h.buffers = null; dropHall(h, true) }
+    for (const h of halls) { h.buffers = null; dropHall(h, true); h.near = null }
+    if (yard) { for (const b of Object.values(yard.b)) gl.deleteBuffer(b); buildYard() }
     near.removeFromParent()
     near.geometry.dispose()
     pool()
@@ -468,7 +549,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       ...stats, stage, queue: queue.length, areas: count(areas), halls: count(halls), low: !!knobs.low,
       pagesUsed: near.room - near.free.length, room: near.room,
       poolMB: +((near.room * PAGE) / 1048576).toFixed(1), farMB: +((far ? 16 * far.corners + 4 * far.entries : 0) / 1048576).toFixed(1),
-      hallMB: +(halls.reduce((n, h) => n + (h.near ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
+      yardMB: yard ? +((20 * knobs.hallCorners + 4 * knobs.hallEntries) / 1048576).toFixed(1) : 0, yardPeak: yard && [yard.c.peak + '/' + yard.c.used.length, yard.e.peak + '/' + yard.e.used.length],
+      hallMB: +(halls.reduce((n, h) => n + (h.held || h.near && !yard || h.near && h.p.uv ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
       // Nearest thing still in its distant version, and how much is missing inside 60 m.
       missing: Math.round(Math.min(999, ...areas.filter((a) => a.state !== 'in').map((a) => a.d ?? 999), ...halls.filter((h) => h.state !== 'in').map((h) => h.d ?? 999))),
       bare60: areas.filter((a) => a.state !== 'in' && near0(a, 60)).length + halls.filter((h) => h.state !== 'in' && near0(h, 60)).length,

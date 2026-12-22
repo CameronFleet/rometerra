@@ -3,7 +3,7 @@
 const asked = new URLSearchParams(globalThis.location?.search || '')
 export const streaming = asked.get('stream') === '1'
 export const option = (k, d) => (asked.has(k) ? (isNaN(asked.get(k)) ? asked.get(k) : Number(asked.get(k))) : d)
-export const SIZE = option('area', 128) // metres a square
+export const SIZE = option('area', 96) // metres a square
 export const OP = 13 // numbers a drawn part: shape, x, y, z, w, h, d, colour, rz, ry, rx, tree, sides (cyl: n + ratio)
 export const YARD = 7, WAY = 5, LOT = 5, TREE = 5
 export const KIND = ['garden', 'shed', 'stall', 'cart', 'timber', 'line', 'well', 'jars', 'weeds']
