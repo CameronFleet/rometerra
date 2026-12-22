@@ -39,12 +39,15 @@ try {
   for (const h of mine) {
     const sin = Math.sin(h.yaw), cos = Math.cos(h.yaw), bay = h.shop.bay || 0, spot = (u, v) => ({ x: h.x + cos * u + sin * v, z: h.z - sin * u + cos * v })
     const round = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) })
-    let at = null
-    for (const v of [6, 5, 7, 4, 8, 3]) for (const u of [bay, bay + 2, bay - 2]) { const q = round(spot(u, h.d / 2 + v)); if (!at && walkable(q.x, q.z)) at = q }
+    const spots = []
+    for (const v of [6, 5, 7, 4, 8, 3]) for (const u of [bay, bay + 2, bay - 2]) { const q = round(spot(u, h.d / 2 + v)); if (walkable(q.x, q.z)) spots.push(q) }
+    let at = spots[0]
     if (!at) { unseen++; console.log('none ', h.k, h.shop.name, round(h), 'no open ground before it'); continue }
     const aim = spot(bay, h.front - 0.3)
     let r
-    for (const wait of [900, 3000]) {
+    // (From elsewhere too, if the house over the way hides it there: then he taps what he sees, and that is no fault.)
+    for (const [n, wait] of [[0, 900], [0, 3000], [spots.length >> 1, 2500], [spots.length - 1, 2500]]) {
+      at = spots[n]
       await go(at, h.yaw)
       await page.waitForTimeout(wait)
       const [x, y, over] = await page.evaluate(([q]) => { const [x, y] = window.__t.view.screen(q, 1.4), e = document.elementFromPoint(x, y); return [x, y, e ? e.tagName + (e.id ? '#' + e.id : '') : 'outside'] }, [aim])
