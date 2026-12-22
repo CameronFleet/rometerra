@@ -209,3 +209,66 @@ export function triton(b, { metal = C.verdigris, horn = S.gilt, hair = dim(metal
 }
 // A palm leaf on a stone block, w wide, h high, for the top or the corners of a gable.
 export function acroterion(b, w, h, { stone = STUCCO, leafy = S.gilt } = {}) { b.box(0, -0.2, 0, w * 0.6, 0.5, 0.6, stone, 'fblrt'); b.at(0, 0.3, 0, () => (b.level === 2 ? b.palmette(w, h, 0.12, leafy, 7, true) : b.both(() => poly(b, faceTo(0, 0), [[-w * 0.2, 0], [w * 0.2, 0], [w * 0.5, h * 0.45], [0, h], [-w * 0.5, h * 0.45]], 0, leafy)))) }
+// ---- added for Castor and for Concord
+// The Corinthian column for long rows seen from afar: middle about 55 triangles, far 16. Same outline as K.column with the same h and r.
+export function rowColumn(b, h, r, stone = STUCCO, white = stone, far = 4) { // far: 3 for the ones beside and behind, 12 triangles
+  const { base, cap } = K.orderOf(h, r), t = r * K.SIZE.proportion.top, H = h - cap
+  if (!b.level) { b.lathe([[r * 1.05, 0], [t, H]], far, stone, 0, tau, pi / 4); b.lathe([[t * 1.1, H, 0.75], [t * 2.0, h]], far, white, 0, tau, pi / 4); return }
+  b.box(0, 0, 0, r * 2.6, base * 0.7, r * 2.6, white, 'fblrt'); b.lathe([[r, base * 0.7], [t, H]], 7, b.jit(stone, 0.03))
+  b.lathe([[t * 1.1, H, 0.7], [t * 1.6, h - cap * 0.13]], 6, white); b.box(0, h - cap * 0.13, 0, t * 2.92, cap * 0.13, t * 2.92, white, 'fblrd')
+}
+// An eight-pointed star to be seen from both sides, r from its middle to a long point, standing in the x-y plane.
+export function star(b, x, y, z, r, color = S.gilt, { points = 8, deep = r * 0.22, faces = SIDES } = {}) { // faces: [1] for one on a wall
+  const n = b.level ? points * 2 : 8, P = (i) => { const a = (i * tau) / n, q = i % 2 ? r * 0.4 : r * (b.level && i % 4 ? 0.72 : 1); return [x + sin(a) * q, y + cos(a) * q, z] }
+  for (const f of faces) for (let i = 0; i < n; i++) { const q = [[x, y, z + f * deep], P(i + 1), P(i)]; b.tri(...(f > 0 ? q : [q[0], q[2], q[1]]), i % 2 ? color : dim(color, 0.82)) }
+}
+// A bronze railing from p to q ([x, y, z], the feet), `high` tall: posts, two bars and crosses between; from afar posts and bars only.
+export function fence(b, p, q, high = 0.95, { color = S.bronze, gold = S.gilt, gap = 1.25 } = {}) {
+  const len = Math.hypot(q[0] - p[0], q[2] - p[2]), n = max(1, round(len / (b.level ? gap : gap * 2.4))), P = (t, v) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + v, p[2] + (q[2] - p[2]) * t], w = 0.045
+  const strip = (t, s, v0, v1, c) => b.both(() => b.quad(P(t, v0), P(s, v1), P(s, v1 + 2 * w), P(t, v0 + 2 * w), c))
+  strip(0, 1, high - 0.09, high - 0.09, gold); if (b.level) strip(0, 1, 0.12, 0.12, color)
+  const dx = ((q[0] - p[0]) / len) * w, dz = ((q[2] - p[2]) / len) * w
+  for (let i = 0; i <= n; i++) { const a = P(i / n, 0); if (b.level === 2) { b.box(a[0], a[1], a[2], 0.1, high + 0.04, 0.1, color, 'fblr'); b.at(a[0], a[1] + high + 0.02, a[2], () => b.lathe([[0.05, 0], [0.085, 0.07], [0, 0.17]], 5, gold)) } else b.both(() => b.quad([a[0] - dx * 1.4 - dz * 0, a[1], a[2] - dz * 1.4], [a[0] + dx * 1.4, a[1], a[2] + dz * 1.4], [a[0] + dx * 1.4, a[1] + high, a[2] + dz * 1.4], [a[0] - dx * 1.4, a[1] + high, a[2] - dz * 1.4], color)) }
+  if (b.level === 2) for (let i = 0; i < n; i++) { strip((i + 0.04) / n, (i + 0.96) / n, 0.16, high - 0.18, color); strip((i + 0.04) / n, (i + 0.96) / n, high - 0.18, 0.16, color) }
+}
+// A pair of spread wings for a K.figure (1 tall): draw it in the figure's own frame. About 50 triangles, far 4.
+export function wings(b, color = S.gilt) {
+  for (const s of SIDES) b.at(s * 0.05, 0.74, -0.09, () => b.both(() => {
+    if (b.level < 2) return b.quad([0, -0.1, 0], [0.34, -0.42, -0.1], [0.5, 0.2, -0.16], [0.06, 0.12, 0], color)
+    const root = [0, 0.02, 0], wrist = [0.2, 0.26, -0.07]; b.limb(root, wrist, 0.05, 0.045, color, 4) // the arm of the wing, and from it seven broad feathers, each lapping over the next
+    for (let i = 0; i < 7; i++) { const t = i / 6, a = 1.15 - t * 2.15, l = 0.5 - 0.2 * t, k = max(0, 1 - t * 1.15), c = [wrist[0] * k + 0.02, wrist[1] * k + 0.02 - 0.04 * t, -0.07 * k - 0.012 * i], T = [c[0] + cos(a) * l, c[1] + sin(a) * l, c[2] - 0.05], nx = -sin(a), ny = cos(a), W = 0.075, M = [c[0] + cos(a) * l * 0.72, c[1] + sin(a) * l * 0.72, c[2] - 0.035], tone = i % 2 ? color : dim(color, 0.8)
+      b.quad([c[0] - nx * 0.045, c[1] - ny * 0.045, c[2]], [M[0] - nx * W, M[1] - ny * W, M[2]], [M[0] + nx * W, M[1] + ny * W, M[2]], [c[0] + nx * 0.045, c[1] + ny * 0.045, c[2]], tone); b.tri([M[0] - nx * W, M[1] - ny * W, M[2]], T, [M[0] + nx * W, M[1] + ny * W, M[2]], tone) }
+  }), 0, [s, 1, 1])
+}
+// A townsman in the game's build, 1.97 tall, looking +z. pose: 'stand', 'speak' (one arm raised to the crowd), 'hold' (both hands before him), 'up' (one hand up, head back), 'staff'; sit: on something 0.46 high.
+// toga: a colour for the big wrap over the tunic, or null; cloak the same for a short cloak. About 170 triangles, far 20.
+export function person(b, { tunic = 0xc9a070, toga = null, cloak = null, flesh = 0xbc754f, hair = 0x2a1610, pose = 'stand', sit = false } = {}) {
+  const over = toga || tunic
+  if (!b.level) { b.box(0, sit ? 0.4 : 0, 0, 0.72, sit ? 1.05 : 1.5, 0.42, over, 'fblrt'); b.box(0, sit ? 1.45 : 1.5, 0, 0.5, 0.46, 0.42, flesh, 'fblrt'); return }
+  const y = sit ? -0.08 : 0, L = b.level === 2, limb = (p, q, r, t, c) => b.limb(p, q, r, t, c, L ? 5 : 3, L), low = toga ? 0.12 : 0.5, n = L ? 8 : 6
+  if (sit) for (const s of SIDES) { limb([s * 0.15, 0.56, 0], [s * 0.17, 0.55, 0.46], 0.14, 0.12, over); limb([s * 0.17, 0.5, 0.46], [s * 0.17, 0.05, 0.48], toga ? 0.12 : 0.08, toga ? 0.1 : 0.06, toga || flesh) } else if (!toga) for (const s of SIDES) limb([s * 0.16, 0.62, 0], [s * 0.17, 0.08, 0.02], 0.1, 0.075, flesh)
+  for (const s of SIDES) b.box(s * 0.17, 0, sit ? 0.55 : 0.09, 0.17, 0.1, 0.38, 0x5a3322, 'fblrt')
+  b.at(0, y, 0, () => {
+    b.lathe(sit ? [[0.3, 0.52, 0.7], [0.33, 0.8], [0.38, 1.25], [0.27, 1.5], [0, 1.55]] : [[toga ? 0.36 : 0.4, low, 0.65], [0.34, 0.9], [0.39, 1.25], [0.27, 1.5], [0, 1.55]], n, toga ? [toga, toga, tunic, tunic] : tunic, 0, tau, pi / 8)
+    if (toga) { b.limb([-0.3, 0.86, 0.2], [0.3, 1.42, 0.12], 0.11, 0.12, toga, L ? 5 : 3, false); b.limb([0.36, 1.42, -0.02], [0.4, 0.5, -0.04], 0.12, 0.15, dim(toga, 0.9), L ? 5 : 3) } else b.lathe([[0.36, 0.88], [0.36, 0.96]], 8, 0x5a3322, 0, tau, pi / 8)
+    if (cloak) { b.both(() => b.quad([-0.46, 0.55, -0.34], [0.46, 0.55, -0.34], [0.38, 1.46, -0.22], [-0.38, 1.46, -0.22], cloak)); b.limb([-0.34, 1.42, 0.05], [0.3, 1.46, 0.12], 0.1, 0.09, cloak, 5, false) }
+    b.at(0, 1.52, 0, () => { b.box(0, 0, 0.01, 0.48, 0.44, 0.42, flesh, 'fblr'); b.box(0, 0.26, 0, 0.52, 0.19, 0.47, hair, 'fblrt'); b.box(0, 0.04, -0.12, 0.52, 0.3, 0.24, hair, 'blr'); for (const s of SIDES) b.box(s * 0.11, 0.16, 0.22, 0.06, 0.08, 0.01, 0x2a1610, 'f') }, 0, 1, pose === 'up' ? -0.35 : 0)
+    const down = (s) => limb([s * 0.38, 1.36, 0], [s * 0.43, 0.9, 0.12], 0.1, 0.075, flesh), fore = (s) => limb([s * 0.38, 1.34, 0.02], [s * 0.2, 1.02, 0.36], 0.09, 0.07, flesh)
+    if (pose === 'speak') { limb([-0.36, 1.36, 0.02], [-0.6, 1.5, 0.3], 0.1, 0.08, flesh); limb([-0.6, 1.5, 0.3], [-0.68, 1.94, 0.42], 0.078, 0.065, flesh); fore(1) }
+    else if (pose === 'up') { limb([-0.36, 1.38, 0.04], [-0.42, 1.95, 0.36], 0.095, 0.065, flesh); down(1) }
+    else if (pose === 'hold') for (const s of SIDES) fore(s)
+    else if (pose === 'staff') { limb([-0.38, 1.36, 0.02], [-0.5, 1.12, 0.3], 0.1, 0.075, flesh); b.limb([-0.5, -y, 0.32], [-0.5, 2.3, 0.32], 0.035, 0.035, C.wood, 5); b.blob(-0.5, 2.34, 0.32, 0.08, 0.1, 0.08, S.gilt, 6); down(1) }
+    else for (const s of SIDES) down(s)
+  })
+}
+// A small bronze door leaf of two sunk panels, hinged at the origin and reaching along +x: 16 triangles, 24 with a ring. For rows of strongrooms.
+export function smallLeaf(b, w, h, { bronze = S.bronze, dark = dim(bronze, 0.62), gold = 0xc08a3e, thick = 0.07, ring = false } = {}) {
+  const m = faceTo(w / 2, thick / 2); b.box(w / 2, 0, 0, w, h, thick, bronze, 'fblr'); if (!b.level) return
+  for (const [v0, v1] of [[0.12, h * 0.47], [h * 0.53, h - 0.12]]) pane(b, m, 0.1 - w / 2, w / 2 - 0.1, v0, v1, 0.014, dark)
+  if (b.level === 2) { pane(b, m, 0.04 - w / 2, w / 2 - 0.04, h * 0.485, h * 0.515, 0.02, gold); if (ring) { const c = m(0, h * 0.74, 0.02); b.at(...c, () => b.lathe([[0.1, 0], [0, 0.08]], 6, gold, 0, tau), 0, 1, pi / 2) } }
+}
+// A low row of upright leaves along both eaves of a roof: 3 triangles each, for near only. o: what `roof` takes.
+export function eaveLeaves(b, { X, z0, z1, y, out }, { gap = 1.05, w = 0.34, h = 0.42, color = TILE[1] } = {}) {
+  if (b.level < 2) return
+  for (const s of SIDES) { const m = faceTo(s * (X + out * 0.97), (z0 + z1) / 2, (s * pi) / 2), len = z1 - z0 + 2 * out, n = round(len / gap); b.both(() => { for (let i = 0; i < n; i++) { const u = -len / 2 + ((i + 0.5) * len) / n; poly(b, m, [[u - w / 2, y + 0.06], [u + w / 2, y + 0.06], [u + w * 0.42, y + h * 0.7], [u, y + h], [u - w * 0.42, y + h * 0.7]], 0.02, b.jit(color, 0.06)) } }) }
+}

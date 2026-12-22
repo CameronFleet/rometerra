@@ -106,12 +106,16 @@ class Batch extends T.BatchedMesh {
   }
   // Shadows are cast by the distant versions, of everything.
   onBeforeShadow(...a) {
-    const was = this._instanceInfo.map((q) => [q.geometryIndex, q.visible])
-    const { sun, at } = this // (only round where the shadows fall)
-    this._instanceInfo.forEach((q, i) => ((q.geometryIndex -= q.geometryIndex % 3), (q.visible = !sun || (Math.abs(at[i * 2] - sun.x) < 330 && Math.abs(at[i * 2 + 1] - sun.z) < 380))))
+    const { sun, at, _instanceInfo: all } = this, was = (this.was ??= new Int32Array(all.length)) // (the shadows fall only round the sun's own spot)
+    for (let i = 0; i < all.length; i++) {
+      const q = all[i]
+      was[i] = q.geometryIndex * 2 + (q.visible ? 1 : 0)
+      q.geometryIndex -= q.geometryIndex % 3
+      q.visible = !sun || (Math.abs(at[i * 2] - sun.x) < 330 && Math.abs(at[i * 2 + 1] - sun.z) < 380)
+    }
     this._visibilityChanged = true
     super.onBeforeShadow(...a)
-    this._instanceInfo.forEach((q, i) => ([q.geometryIndex, q.visible] = was[i]))
+    for (let i = 0; i < all.length; i++) (all[i].geometryIndex = was[i] >> 1), (all[i].visible = (was[i] & 1) === 1)
     this._visibilityChanged = true
   }
 }

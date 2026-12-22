@@ -17,15 +17,20 @@ import curia, { D as S, height as curiaFloor } from './tools/street/plan/curia.j
 import aemilia, { D as P, height as aemiliaFloor, bayX, spectators } from './tools/street/plan/aemilia.js'
 import constantine, { height as constantineFloor } from './tools/street/plan/constantine.js'
 import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jupiter.js'
+import circus, { size as K, where as bay, floor as trackFloor, seatY, gate as start, ways as paths, off as spotIn, ARCH, room as cellar, zones as blocks } from './tools/street/plan/circus.js'
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
+import rostra, { D as G, height as rostraFloor } from './tools/street/plan/rostra.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
 const WAITING = []
+const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
+const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -393,6 +398,31 @@ const define = {
     sooner: 50,
     people: [[-11.6, 44.4, 2.6, 'eques'], [6.4, 45, -1.4, 'citizen'], [14, 42, -2.2, 'scribe'], [11.2, 27.4, 1.4, 'vestal'], [29.6, 42.6, -2.6, 'vendor'], [2.2, -15.8, 2.9, 'citizen'], [-12.2, -16.4, 2.6, 'vestal']],
   },
+  // The street, the arches on it, the vaulted walk under the seats, two blocks of seats and the track.
+  circus: {
+    name: 'Circus Maximus',
+    plan: circus,
+    plot: [181.5, 42.5],
+    height: trackFloor,
+    slope: () => null,
+    room: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < K.face - 0.2 },
+    into: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? +inGates(u, v) : +(t < K.face - 0.2) },
+    // The doors stand between the arches on the street and the walk under the seats.
+    gate: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < (i === ARCH ? 10 : K.room - 0.1) },
+    steps: [spot(paths[0], 21), spot(paths[1], 21), [186, 0]],
+    venue: [-20, 14],
+    arrive: spot(paths[1], 23),
+    front: [0, 0],
+    ceiling: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face ? 99 : i === ARCH ? 6 : paths.includes(i) && Math.abs(o) < K.way ? (t < K.open ? 99 : 4.3) : t > K.gallery[0] && trackFloor(u, v) !== null && trackFloor(u, v) < 1 ? 4.2 : 99 },
+    // The top of the seats under a lens that has gone out over them.
+    bowl: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face || (paths.includes(i) && Math.abs(o) < K.way) ? 0 : t > K.B.t + K.B.rows * K.B.deep ? 13 : seatY(t) + 1.2 },
+    doors: { 'shut-west': 'under-west', 'shut-midwest': 'under-midwest', 'shut-middle': 'under-middle', 'shut-mideast': 'under-mideast', 'shut-bend': 'under-bend', 'shut-gates': 'under-west' },
+    outer: 'stand-middle',
+    inner: ['under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend'],
+    draw: { ...Object.fromEntries(['west', 'midwest', 'middle', 'mideast', 'bend'].flatMap((s) => [['stand-' + s, 110], ['under-' + s, 45]])), gates: 110, 'barrier-west': 110, 'barrier-east': 110, sand: 110 },
+    sooner: 50,
+    people: [],
+  },
   // Theatre, garden and Senate hall in one: the plan has a lot for the theatre and one for the portico, and this takes both.
   theatre: {
     name: 'Theatre of Pompey',
@@ -480,6 +510,66 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The Basilica Julia (`works` in the city's plan): steps on three sides, two aisles all round, four courts sitting in the hall,
+  // and shops along the street behind with three ways through. Its front looks on the square, so it stands half a circle round in its lot.
+  works: {
+    name: 'Basilica Julia',
+    plan: julia,
+    yaw: julia.place.yaw,
+    size: [julia.place.w, julia.place.d],
+    plot: [julia.place.w / 2, julia.place.d / 2],
+    height: (u, v) => (Math.abs(u) > julia.place.w / 2 || Math.abs(v) > julia.place.d / 2 ? 0 : juliaFloor(u, v)),
+    slope: (u, v) => {
+      const o = Math.max(Math.abs(u) - JU.X, v - JU.Zf) - JU.landing, d = JU.Zb - 0.35 - v // out from the ledge in front and at the ends; back from the shops' inner side
+      const down = o > 0 && v > JU.Zb - 0.7 ? o : o < 0 && d > 0 && v > JU.back - 0.7 ? d : -1
+      return down < 0 || juliaFloor(u, v) === null ? null : clamp(JU.walk - JU.rise * (down / JU.tread + 0.5), 0, JU.walk)
+    },
+    room: (u, v) => Math.abs(u) < JU.X && v < JU.Zf && v > JU.Zb,
+    into: () => 0,
+    gate: (u, v) => Math.abs(u) < faceX(1) - 0.3 && Math.abs(v - JU.zc) < faceZ(1) - 0.3,
+    steps: [[0, 10.5], [10.26, 10.5], [-10.26, 10.5], [27.4, JU.zc], [-27.4, JU.zc], [0, -9.9], [20.52, -9.9], [-20.52, -9.9]],
+    venue: [0, 4.1],
+    heart: [0, 4.1],
+    arrive: [0, 18],
+    front: [5, 22],
+    ceiling: (u, v) => (Math.abs(u) < KH.x && v > KH.z0 && v < KH.z1 ? JU.eave - 0.6 : Math.abs(u) < JU.X && v < JU.Zf && v > JU.Zb ? JU.crown - 0.2 : 99),
+    low: 3,
+    outer: 'front',
+    inner: ['hall', 'galleries', 'courts'],
+    draw: { steps: 110, front: 110, upper: 110, roof: 110, shops: 110, scaffold: 110, hall: 45, galleries: 45, courts: 45 },
+    sooner: 50,
+    callers: 45, // those who sit on its steps
+    people: [[1.8, 18.8, 2.6, 'citizen'], [13.2, 18.4, -2.8, 'eques'], [14.4, 19.2, -0.4, 'scribe'], [-9.9, 18.5, 0.6, 'vendor'], [-10.3, -16.6, -0.3, 'citizen'], [17.1, -16.8, 0.1, 'vestal']],
+  },
+  // The speakers' platform: up the stair along its back, and over the crowd from the gap in the balustrade.
+  rostra: {
+    name: 'Rostra',
+    plan: rostra,
+    plot: [8, 3.35],
+    height: rostraFloor,
+    slope: (u, v) => {
+      const S = G.stair, h = G.rise * ((u - S.from) / G.tread + 0.5)
+      return v < -1.1 && v > -2.65 && h > 0 && u < S.to + 0.2 ? Math.min(h, G.high) : null
+    },
+    room: (u, v) => { const h = rostraFloor(u, v); return h !== null && h > G.high - 0.5 },
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 1.2],
+    heart: [0, 1.2], // the speaker's place
+    arrive: [0, 9],
+    front: [3, 10],
+    ceiling: () => 99,
+    low: 0,
+    outer: 'platform',
+    inner: ['things'],
+    doors: {},
+    draw: { platform: 110, bronzes: 110, things: 60 },
+    court: true,
+    airy: true,
+    sooner: 50,
+    people: [[3.9, 0.8, 0.5, 'eques', G.high], [-2.2, 7.6, 2.95, 'citizen'], [0.9, 7.9, 3.25, 'vendor'], [2.4, 6.6, 3.5, 'citizen']],
   },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-severus': {
