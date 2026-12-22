@@ -23,6 +23,7 @@ import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.j
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
+import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -532,6 +533,28 @@ const define = {
     draw: { arch: 80, bronzes: 80 },
     sooner: 40,
     people: [[0.8, -4.8, 0.3, 'eques'], [2.6, 4.9, -2.6, 'vestal'], [-4.6, -3.7, 0.2, 'citizen']],
+  },
+  // The Temple of Antoninus and Faustina, seen from the street: nobody goes up.
+  mark1: {
+    name: 'Temple of Antoninus and Faustina',
+    airy: true,
+    plan: faustina,
+    plot: [5.15, 4.9],
+    height: faustinaFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 5.6],
+    arrive: [0, 8],
+    front: [3, 13],
+    ceiling: () => 99,
+    outer: 'podium',
+    inner: ['things'],
+    draw: { podium: 80, temple: 80, roof: 80, things: 80 },
+    sooner: 40,
+    people: [[-2.2, 5.9, 2.9, 'citizen'], [2.5, 5.5, 2.8, 'vestal'], [-5.8, 3.6, 2.2, 'vendor']],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.

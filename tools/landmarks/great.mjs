@@ -31,6 +31,7 @@ const wanted = {
   castor: { far: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'] },
   mark4: { far: ['arch', 'statues', 'beside'], near: ['arch', 'statues', 'beside'] },
   mark3: { far: ['arch', 'bronzes'], near: ['arch', 'bronzes'] },
+  mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   rostra: { far: ['platform', 'bronzes', 'things'], near: ['platform', 'bronzes', 'things'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
