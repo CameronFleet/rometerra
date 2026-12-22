@@ -277,3 +277,17 @@ Cameron picked design A, blind ("For sure prefer design A"): Claude Opus 5.6. Fi
   where its note says 66 or 67. Simpler distant versions; inside the city's 450 MB. Quest places, collisions, doors and parked saves keep working.
 - Its house style (stonework, tiles, painted friezes, gilding, dusk lamps) is the reference for Ostia and later landmarks.
 - Order: combat, memory, then W10c alongside Ostia's region.
+
+## After the first release of the bigger Rome: Tiro's desk (small quest)
+
+Decided by Cameron on 22 December 2026.
+
+- **Where:** Tiro's study in Cicero's house on the Palatine. Both are away. Tiro lies ill at Patrae in Greece; Cicero waits
+  outside Rome, because crossing the sacred boundary would cost him his command. The household keeps the house.
+- **What the player does:** keeps Tiro's desk in order until he is back, and reads Cicero's letters to him.
+- **Letters:** Cicero's real ones of 12 and 27 January 49 BC (Letters to Friends, book 16), in our own words, warm and
+  short. Sources go in FACTS.md. Check letter numbers and dates against an edition before writing.
+- **Pompey's inscription (COS TERT; Gellius 10.1, quoting a letter of Tiro's):** told by someone in the study, or by a
+  letter of Tiro's own. Only the TERT story is attested; the full line on the model and any scholars are ours.
+- **Before it goes in:** the coordinator reads the whole text.
+- Mind the name: "Tiro" is also the lowest quest rank in the game.
