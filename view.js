@@ -835,10 +835,10 @@ export function createView(canvas, state) {
   let boomIn = 0
   const lean = { turn: 0, up: 0 }
   const LEANS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5].flatMap((turn) => [0, 0.3, 0.6].map((up) => ({ turn, up })))
-  function indoorEye(o, origin, eye, ease) {
+  // How far the lens can stand back from him in there, turned and raised so much from where it would like to be.
+  function roomBehind(o, origin, turn, up, length, at = new T.Vector3()) {
     if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
-    const walls = roomWalls.get(o), length = eye.distanceTo(origin), at = new T.Vector3()
-    const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
+    const walls = roomWalls.get(o)
     const stand = (q) => at.set(Math.sin(turn + q.turn) * Math.cos(up + q.up), Math.sin(up + q.up), Math.cos(turn + q.turn) * Math.cos(up + q.up)).multiplyScalar(length).add(origin)
     const room = (q) => {
       let far = firstWall(walls, origin, stand(q)) * length
@@ -850,8 +850,24 @@ export function createView(canvas, state) {
       }
       return far - 0.35
     }
+    return { stand, room }
+  }
+  // A forum lies open to the sky. Where its lens would have to come close (under a colonnade, in a gate), it stays where it is in
+  // the street instead, and what stands between fades: he never fills the picture.
+  const NEAR = 5, ROOMY = 7.5 // metres
+  let through = false, waited = 0
+  function closeIn(o, p, dt, now) {
+    const origin = { x: p.x, y: feetAt(p.x, p.z) + 1.55, z: p.z }, { room } = roomBehind(o, origin, yaw, Math.max(0.17, pitch), ROOMY + 1)
+    const best = Math.max(...(through ? [0] : [0, 0.35, -0.35]).map((turn) => room({ turn, up: 0 })))
+    waited = (through ? best >= ROOMY - 0.5 : best < NEAR) ? waited + dt : 0
+    if (now ? best < NEAR !== through : waited > (through ? 0.7 : 0.05)) (through = !through), (waited = 0)
+  }
+  function indoorEye(o, origin, eye, ease) {
+    const length = eye.distanceTo(origin), at = new T.Vector3()
+    const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
+    const { stand, room } = roomBehind(o, origin, turn, up, length, at)
     // His back to a wall: look past his shoulder, or from higher up, where there is room to stand back.
-    const enough = Math.min(length, 3)
+    const enough = Math.min(length, o.set ? NEAR : 3)
     let to = LEANS[0], best = room(to)
     if (best < enough) {
       best = Math.min(best, enough) + (lean.at === to ? 0.2 : 0)
@@ -922,7 +938,9 @@ export function createView(canvas, state) {
     if (room && previousRoom !== room && !fight && !opponent && !initial) {
       ;[yaw, pitch, zoom] = arrival(room)
     }
-    const inside = !!room || indoor
+    if (room?.landmark?.set && !fight) closeIn(room.landmark, p, dt, still || initial || previousRoom !== room)
+    else through = false
+    const inside = (!!room && !through) || indoor
     const arena = room?.style === 'colosseum'
     const bath = indoor && pitch >= 0.2
     interior += (Number(inside) - interior) * ease
