@@ -154,13 +154,14 @@ function soloBoard(h) {
 }
 
 // scene: Rome's root. cut, picks: as in art.js. rooms: Map of shop -> [its two entries in cut: the front's inside, the room]
-export function buildHouses(scene, cut, picks, rooms) {
+export function* buildHouses(scene, cut, picks, rooms) {
   const kit = room(plan),
     first = take()
   kit.fill('far', first.far)
   kit.fill('mid', first.mid)
   const solid = new T.MeshBasicMaterial({ visible: false }),
     cube = new T.BoxGeometry(1, 1, 1)
+  yield
   const list = [...homes, ...bridges, ...shrineHouses, ...props, ...washing],
     many = !!PLAN // the bigger city: nothing is put in the scene for a house until it is wanted
   for (const h of list) {
@@ -211,6 +212,7 @@ export function buildHouses(scene, cut, picks, rooms) {
   }
   roomsOf = (h) => (h.shopped ? (h.rooms ??= rooms.get(h.shop)) : null)
   if (!many) for (const h of homes) roomsOf(h)
+  yield
   // The houses as things that fade, by square (view.js).
   if (many) cut.houses = new Squares([...list.filter((h) => h.boxes.length).map((h) => h.entry), ...(cut.terraces || [])])
   for (const h of [...homes, ...signed]) h.letters ??= lettersOf(h)
@@ -218,7 +220,9 @@ export function buildHouses(scene, cut, picks, rooms) {
   const worded = [...new Set([...homes, ...signed])].filter((h) => h.letters)
   for (const h of worded) h.boardOn = true // (as they are made)
   chalkOn = null
+  yield
   sheet = boards(scene, [...worded, ...marks])
+  yield
   town = new Town({ root: scene, kit, things: list, name: 'houses', rigid: !!PLAN, ...(PLAN && FINE) })
   waiting = null
 }

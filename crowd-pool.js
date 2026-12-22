@@ -2,6 +2,7 @@
 // The crowd's own paths are as many as on the first map, over far more ground, so most streets would stand empty. These
 // belong to nowhere: one who falls behind starts again on a street about eighty metres off, where people are drawn at next
 // to no size, and as many are out as that kind of street has on the first map. ?pool=48 has at most so many; ?pool=0 none.
+import { atOnce } from './turns.js'
 export const POOL = 96
 export const START = [70, 82], GONE = 92 // metres from the player
 const PER_METRE = { artery: 0.27, street: 0.12, via: 0.05, lane: 0.03, stair: 0.07 } // people to a metre of street
@@ -17,11 +18,13 @@ export function poolSize(search = globalThis.location?.search || '') {
 // squares: [{ x, z, r, people, open(x, z), posts: [{ x, z, yaw }] }]: open(x, z) says where people stroll in it, whole metres (clear(x, z): to the
 // centimetre, among columns); a post is where
 // somebody stands and stays. They come out of the same number as those in the streets.
-export function crowdPool({ viae, open, squares: halls = [], size = POOL, random = Math.random }) {
+export const crowdPool = (o) => atOnce(poolSteps(o))
+export function* poolSteps({ viae, open, squares: halls = [], size = POOL, random = Math.random }) {
   // Every street as places two metres apart, on either footway; on: where one can stand.
   const lines = [], squares = new Map()
   const file = (q) => { const k = Math.floor(q.x / CELL) + ',' + Math.floor(q.z / CELL); if (!squares.has(k)) squares.set(k, []); squares.get(k).push(q) }
   for (const v of viae) {
+    yield
     const off = v.stairs ? v.half * 0.5 : Math.max(0.5, v.half - Math.min(0.9, v.half * 0.35))
     for (const side of [-1, 1]) {
       const line = []

@@ -9,7 +9,7 @@ import { elevation, contour } from './geography.js'
 import { planSign, option, SIZE, areaAt } from './stream-plan.js'
 import { CORNERS, ENTRIES } from './stream-make.js'
 import { reveal, drain, bring } from './laying.js'
-import { pieces, layout, settle, freeFar, bytesOf } from './stream-baked.js'
+import { pieces, layout, settle, freeFar, nearOf } from './stream-baked.js'
 const PAGE = 16 * CORNERS + 4 * ENTRIES
 const KB = 1024
 export const knobs = {
@@ -358,7 +358,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     h.state = 'asked'
     fetching++
     const turn = h.turn
-    bytesOf(h.p.url, { cache: option('cache', 'default') }).then((bytes) => {
+    nearOf(h.p, { cache: option('cache', 'default') }).then((bytes) => {
       fetching--
       tick = 0
       if (h.turn !== turn || !live) return
@@ -543,7 +543,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   }
   // Behind a curtain (main.js), once a frame: true when the place is fit to be seen. The ground first, then what is near.
   let coming = null
-  function approach(p, ms = 10) {
+  // early: as soon as the ground is laid, whatever else is still to come (the first time: view.js settle).
+  function approach(p, ms = 10, early = false) {
     if (gone || !live) return true
     const t = performance.now()
     if (coming?.x !== p.x || coming.z !== p.z) coming = { x: p.x, z: p.z, work: arriving({ x: p.x, z: p.z }), since: t }
@@ -552,7 +553,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     Object.assign(last, { x: p.x, z: p.z, vx: 0, vz: 0 })
     tick = 0
     update(p, camera, 1 / 60, true)
-    if (stage === 'ready' && t - coming.since < 1200 && (queue.length || areas.some((a) => a.state !== 'in' && a.d < 60) || halls.some((h) => h.state !== 'in' && h.d < 60))) return false
+    if (!early && stage === 'ready' && t - coming.since < 1200 && (queue.length || areas.some((a) => a.state !== 'in' && a.d < 60) || halls.some((h) => h.state !== 'in' && h.d < 60))) return false
     laid.behind = Math.max(laid.behind, t - coming.since)
     coming = null
     return true

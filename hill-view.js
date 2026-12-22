@@ -10,16 +10,17 @@ import { hiddenFrom } from './great-view.js'
 import { paintTop, TILE } from './ground.js'
 import { grain } from './look.js'
 import { elevation } from './geography.js'
-import { stairThings, wallThings, plantThings, cityPlants } from './hill-kit.js'
+import { stairThings, wallSteps, plantSteps, cityPlants } from './hill-kit.js'
 import { clearPlants } from './plants.js'
 const flat = { visible: true }
 let town = null,
   waiting = null
-export function buildTerraces(scene, cut) {
+export function* buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
-  const { things: walls, banks, rims } = wallThings(), flights = stairThings(), plants = [...plantThings(), ...cityPlants()], things = [...flights, ...walls, ...plants, ...rims]
+  const { things: walls, banks, rims } = yield* wallSteps(), flights = stairThings(), plants = [...(yield* plantSteps()), ...cityPlants()], things = [...flights, ...walls, ...plants, ...rims]
   clearPlants()
+  yield
   if (!things.length) return
   const kit = room(plan), first = take()
   kit.fill('far', first.far)
@@ -40,8 +41,11 @@ export function buildTerraces(scene, cut) {
     }
     cut.terraces.push(o.entry)
   }
+  yield
   town = new Town({ root: scene, kit, things, near: { most: 240, reach: 110 }, mid: { reach: 300 }, triangles: 220000, name: 'hills', rigid: true, sights: true, dots: 60 })
+  yield
   strips(scene, banks)
+  yield
   raise(banks)
 }
 // The height of what is drawn as ground: the strips lie over the jump in the ground behind a wall (view.js: the lens).
