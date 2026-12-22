@@ -17,7 +17,7 @@ export const names = {
   titus: ['Arch of Titus', 'on the Sacred Way', 'Monuments'], severus: ['Arch of Severus', 'at the head of the Forum', 'Monuments'], constantine: ['Arch of Constantine', 'beside the Colosseum', 'Monuments'],
   augustus: ['Forum of Augustus', 'temple of Mars the Avenger', 'Monuments'], caesar: ['Forum of Caesar', 'temple of Venus', 'Monuments'],
   nerva: ['Forum of Nerva', 'the passage forum', 'Monuments'], peace: ['Temple of Peace', 'garden court', 'Monuments'],
-  trajan: ['Forum of Trajan', 'column, basilica and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
+  trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
   ['colosseum', '22 Dec', 'The seats have filled up: senators by the sand, the poor and the women at the top.'],
