@@ -489,6 +489,9 @@ export function createView(canvas, state) {
     const hit = picks
       .flatMap((o) => {
         if ((!o.visible && !o.userData.landmark) || !o.parent.visible || o.material.opacity < 0.15) return []
+        // A building he sees through: the tap is for what is behind it.
+        if (o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
+        if ((o.fades?.ghost ?? 1) < 0.6) return []
         const { x, z } = o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
         const h = o.userData.landmark?.base === undefined ? elevation(x, z) : 0

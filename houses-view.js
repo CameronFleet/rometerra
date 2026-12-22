@@ -149,6 +149,7 @@ export function buildHouses(scene, cut, picks, rooms) {
       m.position.set(h.x, h.height / 2, h.z)
       m.rotation.y = h.yaw
       m.userData.shop = h.shop
+      m.fades = h.entry
       scene.add(m)
       picks.push(m)
       h.rooms = rooms.get(h.shop)
