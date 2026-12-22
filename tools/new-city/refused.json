@@ -1,5 +1,5 @@
 {
- "plan": "v3.2",
+ "plan": "v3.3",
  "plots": [],
  "roads": [],
  "notes": [],
@@ -35,7 +35,7 @@
    "z": 380.8
   }
  ],
- "kept": 6178,
+ "kept": 6177,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
@@ -126,7 +126,7 @@
    "end": "end",
    "x": -35,
    "z": 297,
-   "room": 4356
+   "room": 4301
   },
   {
    "id": "lane-clivus-suburanus-1a2-9-2",
@@ -942,17 +942,10 @@
   },
   {
    "id": "lane-via-appia-4a1-189",
-   "end": "start",
-   "x": 376,
-   "z": 701,
-   "next": 54
-  },
-  {
-   "id": "lane-via-appia-4a1-189",
    "end": "end",
    "x": 388,
    "z": 715,
-   "next": 42
+   "next": 26
   },
   {
    "id": "lane-via-ardeatina-1a1-191",
@@ -1711,13 +1704,6 @@
    "room": 41
   },
   {
-   "id": "lane-clivus-scauri-1a2-309",
-   "end": "start",
-   "x": 109,
-   "z": 415,
-   "room": 2555
-  },
-  {
    "id": "lane-clivus-scauri-2b1-310-2",
    "end": "end",
    "x": 301,
@@ -1911,28 +1897,14 @@
    "end": "end",
    "x": -607,
    "z": -247,
-   "next": 59
-  },
-  {
-   "id": "lane-vicus-pallacinae-7b3-344",
-   "end": "end",
-   "x": -566,
-   "z": -250,
-   "next": 59
-  },
-  {
-   "id": "lane-vicus-pallacinae-9b3-347",
-   "end": "start",
-   "x": -430,
-   "z": -187,
-   "room": 5808
+   "next": 43
   },
   {
    "id": "lane-vicus-pallacinae-9b3-347",
    "end": "end",
    "x": -406,
    "z": -179,
-   "room": 6122
+   "next": 33
   },
   {
    "id": "lane-vicus-pallacinae-9a1-348",
@@ -2509,13 +2481,6 @@
    "next": 37
   },
   {
-   "id": "lane-via-flaminia-urbs-4b2-466",
-   "end": "end",
-   "x": -82,
-   "z": -345,
-   "next": 45
-  },
-  {
    "id": "lane-via-flaminia-urbs-4a2-470",
    "end": "end",
    "x": -227,
@@ -2789,6 +2754,13 @@
    "next": 31
   },
   {
+   "id": "lane-clivus-publicius-2b3-590",
+   "end": "end",
+   "x": -13,
+   "z": 463,
+   "next": 3
+  },
+  {
    "id": "lane-via-praenestina-2-1a1-602",
    "end": "start",
    "x": 1238,
@@ -2955,6 +2927,13 @@
    "x": 371,
    "z": -477,
    "next": 4
+  },
+  {
+   "id": "way-palace-main",
+   "end": "start",
+   "x": 140,
+   "z": 205,
+   "room": 2944
   }
  ]
 }
