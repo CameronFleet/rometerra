@@ -63,7 +63,8 @@ export function questMoney(id) {
 export const tierDignitas = { none: 0, Tiro: 1, Miles: 2, Optio: 3, Centurio: 4, Legatus: 5 }
 export const questDignitas = (id) => registry[id].rewards?.dignitas ?? tierDignitas[registry[id].tier] ?? 0
 
-export async function harness(env, size, { out, prefix = size, page: given, context } = {}) {
+// key: where this build keeps its save (a finished build may use another than this folder's); onFoot: never hire a litter.
+export async function harness(env, size, { out, prefix = size, page: given, context, key = saveKey, onFoot = false } = {}) {
   const phone = size === 'iphone'
   const opts = { ...(phone ? { ...env.devices['iPhone 13'], ...sizes.iphone } : sizes.desktop), ...(context || {}) }
   const page = given || (await env.browser.newPage(opts))
@@ -83,7 +84,8 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
     shots.push(file)
     return file
   }
-  const state = () => (page.url().startsWith('http') ? page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey) : Promise.resolve(null))
+  const state = () => (page.url().startsWith('http') ? page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key) : Promise.resolve(null))
+  const poke = (el) => (phone ? el.tap() : el.click()) // a finger, not a mouse, on a phone
   const click = (sel) => (phone ? page.tap(sel) : page.click(sel))
   const press = async (sel) => {
     const el = page.locator(sel).first()
@@ -390,7 +392,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
           continue
         }
         const b = page.locator('#inkFight [data-ink="next"], #inkFight [data-ink="won"], #inkFight [data-ink="fight"]')
-        if (await b.count()) await b.first().click()
+        if (await b.count()) await poke(b.first())
         else if ((await page.locator('#inkFight [data-ink="lost"]').count()) && (await page.locator('#inkFight .fight').count()) === 0)
           await page.locator('#inkFight [data-ink="lost"]').click()
         await wait(phone ? 400 : 300)
@@ -412,7 +414,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
       const choose = page.locator('[data-act^="m1 choose ' + id + ':' + (picks[step.id] || '') + '"]:visible')
       if (await choose.count()) {
         await hooks.choice?.(step.id, step)
-        await choose.first().click()
+        await poke(choose.first())
         await wait(400)
         continue
       }
@@ -422,24 +424,26 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
         continue
       }
       // A long Go (> 400 m) offers a hired litter (F3): the phone hires, the desktop walks.
-      const litter = page.locator('[data-act="m1 ' + (phone ? 'litter' : 'walk') + ' ' + id + '"]:visible')
+      const litter = page.locator('[data-act="m1 ' + (phone && !onFoot ? 'litter' : 'walk') + ' ' + id + '"]:visible')
       if (await litter.count()) {
         const m0 = await state()
-        await litter.first().click()
-        await wait(phone ? 1500 : 400)
+        await poke(litter.first())
+        await wait(phone && !onFoot ? 1500 : 400)
         const m1 = await state()
-        litters.push({ quest: id, step: step.id, choice: phone ? 'litter' : 'walk', cost: m0.gold * 16 + (m0.asses || 0) - (m1.gold * 16 + (m1.asses || 0)) })
+        litters.push({ quest: id, step: step.id, choice: phone && !onFoot ? 'litter' : 'walk', cost: m0.gold * 16 + (m0.asses || 0) - (m1.gold * 16 + (m1.asses || 0)) })
         continue
       }
       const next = page.locator('[data-act="m1 next ' + id + '"]:visible, [data-act="m1 run ' + id + '"]:visible')
       if (await next.count()) {
-        await next.first().click()
+        await poke(next.first())
         await wait(400)
         continue
       }
       // Nothing on screen for this step: close any panel and follow Go (walking is the game's own travel).
       if (await visible('#film:not([hidden]) button')) await click('#film button').catch(() => {})
-      await act('close')
+      const x = page.locator('section .close:visible, #veil [data-act="close"]:visible').first()
+      if (phone && (await x.count())) await x.tap({ timeout: 2000 }).catch(() => {})
+      else await act('close')
       await click('#advance').catch(() => {})
       await wait(2500)
     }
