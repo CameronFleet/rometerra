@@ -1,0 +1,96 @@
+{
+ "eye": 1.55,
+ "curia_front": [
+  {
+   "at": [
+    -12,
+    -20
+   ],
+   "compass": 0,
+   "metres": 51.2,
+   "hidden": {}
+  },
+  {
+   "at": [
+    -14,
+    -48
+   ],
+   "compass": 5,
+   "metres": 23.3,
+   "hidden": {}
+  },
+  {
+   "at": [
+    -6,
+    -22
+   ],
+   "compass": 353,
+   "metres": 49.5,
+   "hidden": {}
+  },
+  {
+   "at": [
+    -9,
+    -32
+   ],
+   "compass": 356,
+   "metres": 39.3,
+   "hidden": {}
+  },
+  {
+   "at": [
+    -16,
+    -18
+   ],
+   "compass": 4,
+   "metres": 53.3,
+   "hidden": {
+    "porch_left": [
+     -0.9,
+     "rostra"
+    ]
+   }
+  },
+  {
+   "at": [
+    0,
+    -24
+   ],
+   "compass": 346,
+   "metres": 48.6,
+   "hidden": {
+    "corner_right": [
+     -7.9,
+     "aemilia"
+    ]
+   }
+  }
+ ],
+ "start": {
+  "at": [
+   0,
+   3
+  ],
+  "towards": [
+   -22.0,
+   -36.0
+  ],
+  "compass": 331,
+  "yaw": -2.628,
+  "metres": 44.8,
+  "rostra": {
+   "middle": [
+    1.6,
+    "ground"
+   ],
+   "north": [
+    1.6,
+    "ground"
+   ],
+   "south": [
+    1.6,
+    "ground"
+   ]
+  }
+ }
+}
