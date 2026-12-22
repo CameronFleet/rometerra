@@ -1,7 +1,7 @@
 // Parts of a grand Republican house, for the villas on the Palatine: true walls with ways through, the hall's inward roof with its gutter and pool, a garden colonnade, painted walls, couches, book cupboards and
 // what stands about in rooms. Every measure is an argument. Furniture is drawn at the origin, on y = 0, its back to -z, looking to +z: place it with b.at. Rooms are [x0, x1, z0, z1].
 // Far versions: only the roofs, gutter, colonnade, column, wayFrame, leaves, clump, hedge, tub and cypress have a simple form. Painted walls, furniture, books and shrines are for rooms: leave them out of far pieces.
-import { P, C, dim, rgb, pi, lamp, ridge, bar, fleck } from './parts.js'
+import { P, C, dim, rgb, pi, lamp, ridge, bar, fleck, TILES } from './parts.js'
 import * as K from './forum.js'
 const tau = 2 * pi, { sin, cos, max, min, abs, round, floor, hypot } = Math, both = [-1, 1]
 const range = (n) => Array.from({ length: n }, (_, i) => i), lerp = (a, c, t) => a + (c - a) * t
@@ -411,7 +411,7 @@ export function scaffold(b, map, u0, u1, lifts, { near = 0.16, reach = 1.0, bay 
   if (climb && b.level) { const [u, k] = climb, v = lifts[k] + 0.8, foot = k ? lifts[k - 1] + 0.07 : y; for (const e of both) b.limb(map(u + e * 0.22, foot, reach * 0.95 + (k ? 0 : 0.25)), map(u + e * 0.22, v, reach * 0.55), 0.035, 0.03, V.pale, 4, false); const r = round((v - foot) / 0.38); for (let i = 1; i < r; i++) { const t = i / r, h = lerp(reach * 0.95 + (k ? 0 : 0.25), reach * 0.55, t); bar(b, map, u - 0.22, lerp(foot, v, t), u + 0.22, lerp(foot, v, t), 0.045, h + 0.03, V.wood, h - 0.02) } }
 }
 // A great plane tree in winter: pale trunk with bark falling off in flakes, heavy limbs, the last dry leaves in russet clouds. h: its height; r: half its width.
-export function planeTree(b, x, y, z, h, r, { tones = [0x9a5228, 0xc4742e, 0xe0a050], seed = 1, girth = 0.72 } = {}) {
+export function planeTree(b, x, y, z, h, r, { tones = [0x9a5228, 0xc4742e, 0xe0a050], seed = 1, girth = 0.72, leaf = 1 } = {}) { // leaf: under 1, a thinner crown
   const bark = 0xd9c9a0, fork = h * 0.34, far = !b.level
   b.at(x, y, z, () => {
     if (far) b.lathe([[girth * 1.4, 0], [girth, fork]], 4, bark)
@@ -420,7 +420,63 @@ export function planeTree(b, x, y, z, h, r, { tones = [0x9a5228, 0xc4742e, 0xe0a
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n, A = pt(i, j), B = pt(k, j), D = pt(i, j + 1), E = pt(k, j + 1); if (j % 2) { b.tri(A, B, E, paint(i, j)); b.tri(A, E, D, paint(i + 20, j)) } else { b.tri(A, B, D, paint(i, j)); b.tri(B, E, D, paint(i + 20, j)) } }
     }
     const tip = [], arms = 7; for (let i = 0; i < arms; i++) { const a = (i * tau) / arms + seed, k = 0.62 + 0.2 * fleck(i, seed), p = [sin(a) * girth * 0.4, fork - 0.3, cos(a) * girth * 0.4], q = [sin(a) * r * 0.4, h * (0.5 + 0.07 * fleck(i, 2)), cos(a) * r * 0.4], e = [sin(a + 0.2) * r * k, h * (0.62 + 0.16 * fleck(i, 4)), cos(a + 0.2) * r * k]; if (!far) { b.limb(p, q, girth * 0.42, girth * 0.27, bark, 6, false); b.limb(q, e, girth * 0.27, girth * 0.1, 0xc9b88c, 5, false); b.limb(q, [e[0] * 0.55, h * 0.84, e[2] * 0.55], girth * 0.2, girth * 0.07, 0xc9b88c, 4, false); b.limb(e, [e[0] * 1.3, e[1] + 0.9, e[2] * 1.3], girth * 0.09, 0.02, 0xb7a676, 3, false) } else if (i % 2 === 0) b.limb([0, fork - 0.4, 0], e, girth * 0.5, girth * 0.24, bark, 3, false); tip.push([e[0] * 1.08, e[1] + 0.15, e[2] * 1.08, r * (0.27 + 0.07 * fleck(i, 6))]); if (i % 2 === 0) tip.push([e[0] * 0.5, h * 0.84, e[2] * 0.5, r * 0.32]) }
-    tip.push([0, h * 0.9, 0, r * 0.34]); b.sway(0.03, () => { for (const [i, [a, v, c, w]] of tip.entries()) far ? b.at(a, v, c, () => b.lathe([[0, -w * 0.7], [w * 1.3, 0], [0, w * 0.85]], 5, tones[1 + (i % 2)], 0, tau, i)) : clump(b, a, v, c, w * 1.05, w * 0.72, { tones, seed: i + seed, n: 7 }) })
+    tip.push([0, h * 0.9, 0, r * 0.34]); b.sway(0.03, () => { for (const [i, [a, v, c, w]] of tip.entries()) far ? b.at(a, v, c, () => b.lathe([[0, -w * 0.7], [w * 1.3, 0], [0, w * 0.85]], 5, tones[1 + (i % 2)], 0, tau, i)) : clump(b, a, v, c, w * 1.05 * leaf, w * 0.72 * leaf, { tones, seed: i + seed, n: 7 }) })
     if (!far) b.sway(0.05, () => { for (const [i, [a, v, c, w]] of tip.entries()) for (let j = 0; j < 1; j++) { const t = i * 2.1 + j * 3, p = [a + sin(t) * w * 0.7, v - w * 0.45, c + cos(t) * w * 0.7], l = 0.35 + 0.4 * fleck(i, j); b.box(p[0], p[1] - l, p[2], 0.025, l, 0.025, 0x7a5a42, 'fblr'); b.blob(p[0], p[1] - l, p[2], 0.1, 0.1, 0.1, 0x8a5a34, 4) } }) // seed balls
   })
+}
+const blend = (a, c, t) => { const p = rgb(a), q = rgb(c); return p.map((v, i) => v + (q[i] - v) * t) }
+// A smooth line through points, cut into steps of about `step` metres.
+export function curve(pts, step = 0.17) {
+  const out = [], P0 = (i) => pts[min(pts.length - 1, max(0, i))]
+  for (let i = 0; i < pts.length - 1; i++) { const [p, q, r, s] = [P0(i - 1), P0(i), P0(i + 1), P0(i + 2)], n = max(1, round(hypot(...q.map((v, k) => r[k] - v)) / step)); for (let j = 0; j < n; j++) { const t = j / n; out.push(q.map((v, k) => 0.5 * (2 * v + (r[k] - p[k]) * t + (2 * p[k] - 5 * v + 4 * r[k] - s[k]) * t * t + (3 * v - p[k] - 3 * r[k] + s[k]) * t ** 3))) } }
+  return [...out, pts.at(-1)]
+}
+// A garland along points: a thin green stem of uneven thickness, a pair of leaves at each step, a flower every `gap` steps (0: none), and a loose string at its end.
+export function garland(b, pts, { step = 0.17, tones = [0x5f7a34, 0x7d9a40, 0x4f6a30], flowers = [V.cream], gap = 3, string = 0.35, size = 0.15, thick = 1 } = {}) {
+  const l = curve(pts, step), r = (i) => thick * (0.05 + 0.04 * fleck(i, pts.length))
+  for (let i = 0; i < l.length - 1; i++) {
+    const p = l[i], q = l[i + 1], d = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1, t = q.map((v, k) => (v - p[k]) / d), n = abs(t[1]) > 0.8 ? [0, 0, 1] : [t[2], 0, -t[0]], m = hypot(...n) || 1
+    b.limb(p, q, r(i), r(i + 1), tones[i % 2], 3, false)
+    b.both(() => { for (const e of both) { const w = size * (0.8 + 0.5 * fleck(i, e + 3)), o = (f, s, y) => p.map((v, k) => v + t[k] * f * w + (e * n[k] * s * w) / m + (k === 1 ? y * w : 0)); b.tri(o(-0.1, 0.2, 0.25), o(0.75, 0.5, 0.3), o(0.6, 1.25, 0.45), tones[(i + (e > 0 ? 1 : 0)) % tones.length]) } })
+    if (gap && i % gap === 1) flower(b, p[0], p[1] + r(i) * 0.6, p[2], 0.075, flowers[floor(i / gap) % flowers.length])
+  }
+  if (string) { const p = l.at(-1), q = l.at(-3) || l[0], w = 0.02; b.both(() => b.quad([p[0], p[1], p[2] - w], [p[0], p[1], p[2] + w], [p[0] + (p[0] - q[0]) * string * 2, p[1] - 0.02, p[2] + (p[2] - q[2]) * string + w], [p[0] + (p[0] - q[0]) * string * 2, p[1] - 0.02, p[2] + (p[2] - q[2]) * string - w], 0xb99a63)) }
+}
+// A flat shape on a floor, always facing up, whichever way its corners run.
+export const lying = (b, p, q, r, s, c) => ((q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]) > 0 ? b.quad(p, q, r, s, c) : b.quad(s, r, q, p, c))
+// Something spilt on a floor along points [x, z, half width]: darkest in the middle, melting into the floor's colour at its edge.
+export function spill(b, pts, y, color, ground, { n = 4 } = {}) {
+  const l = curve(pts, 0.16), k = l.length - 1
+  for (let j = 0; j < n; j++) { const c = blend(ground, color, (j + 1) / n), o = l.map(([x, z, w], i) => { const [p, q] = [l[max(0, i - 1)], l[min(k, i + 1)]], d = hypot(q[0] - p[0], q[1] - p[1]) || 1, end = min(1, ((min(i, k - i) + 0.02) / (2 + j * 0.7)) ** 0.6), v = (e) => max(0.004, w * end * (1 - (j / n) * 0.72) * (0.85 + 0.3 * fleck(i, e + 2))), s = [(q[1] - p[1]) / d, -(q[0] - p[0]) / d]; return [-1, 1].map((e) => [x + s[0] * e * v(e), y + j * 0.003, z + s[1] * e * v(e)]) }); for (let i = 0; i < k; i++) lying(b, o[i][0], o[i][1], o[i + 1][1], o[i + 1][0], c) }
+}
+// The roof of a wing [x0, x1] that runs back from z1 into a taller building: hipped at the front, no eave at the back. end(y): how far back it reaches at height y. left, right: whether it hangs over on that side. bright: newer, clearer tiles.
+export function wingRoof(b, x0, x1, z1, y, { rise = 0.34, out = 0.42, pitch = 1.3, row = 1.8, end = () => 0, left = true, right = true, bright = 1 } = {}) {
+  const c = (x0 + x1) / 2, S = (x1 - x0) / 2 + out, Y = (t) => y - out * rise + S * rise * t, zf = (t) => z1 + out - S * t, from = { [-1]: left ? 0 : out / S, 1: right ? 0 : out / S }, X = (k, t) => c + k * S * (1 - max(t, from[k])), tone = TILES.map((q) => dim(q, bright))
+  const face = (map, long) => b.tiles(map, max(2, round(long / pitch)), max(1, round(hypot(S, S * rise) / row)), tone, { cover: 0.44, high: 0.12, vary: 0.09 })
+  if (!b.level) { const f = dim(0xc65c36, bright), h = 0.14; for (const k of both) { const t = from[k], p = [X(k, t), Y(t) + h, zf(t)], q = [X(k, t), Y(t) + h, end(Y(t))], r = [c, Y(1) + h, end(Y(1))], s = [c, Y(1) + h, zf(1)]; b.both(() => b.quad(p, q, r, s, f)) } b.both(() => b.tri([X(-1, from[-1]), Y(0) + h, zf(0)], [X(1, from[1]), Y(0) + h, zf(0)], [c, Y(1) + h, zf(1)], dim(f, 0.94))); return }
+  for (const k of both) { const far = end(Y(1)), L = zf(0) - far; face((u, s, h) => { const t = lerp(from[k], 1, s), g = k > 0 ? 1 - u : u; return [c + k * S * (1 - t), Y(t) + 0.08 + h, min(zf(t), max(end(Y(t)), far + L * g))] }, L) }
+  face((u, s, h) => [max(X(-1, 0), min(X(1, 0), c + max(-S * (1 - s), min(S * (1 - s), S * (2 * u - 1))))), Y(s) + 0.08 + h, zf(s)], 2 * S)
+  ridge(b, [c, Y(1) + 0.05, end(Y(1))], [c, Y(1) + 0.05, zf(1)])
+  for (const k of both) for (let i = 0; i < 4; i++) { const p = (j) => { const t = lerp(from[k], 1, j / 4); return [c + k * S * (1 - t), Y(t) + 0.13, zf(t)] }; b.limb(p(i), p(i + 1), 0.21, 0.17, b.jit(dim(0xf08a52, bright), 0.07), 5, !i) }
+  const raft = (n, at, yaw) => { for (let i = 0; i <= n; i++) { const [x, z] = at(i / n); b.at(x, y - out * rise * 0.5 - 0.12, z, () => b.box(0, 0, 0, 0.13, 0.14, out, V.wood, 'flrd'), yaw, 1, Math.atan(rise)) } }
+  raft(round((x1 - x0) / 1.4), (t) => [lerp(x0 + 0.1, x1 - 0.1, t), z1 + out * 0.45], 0); for (const [k, on] of [[-1, left], [1, right]]) if (on) raft(round((z1 - end(Y(0))) / 1.5), (t) => [k > 0 ? x1 + out * 0.45 : x0 - out * 0.45, lerp(z1 - 0.1, end(Y(0)) + 0.2, t)], (k * pi) / 2)
+}
+// Ivy over a wall map from u0 to u1, thick and uneven, clipped clean round the holes [u0, u1, v0, v1]. top(u): how high it has climbed; low(u): where it starts. Leaves stand out from it near by; the far version keeps the shape.
+export function ivy(b, map, u0, u1, top, { holes = [], low = () => 0, tones = [0x2f5a30, 0x3d6e36, 0x4c8040, 0x376432], leaf = [0x5d9448, 0x78ac54, 0x47793c], cell = 0.62, deep = 0.3, seed = 1 } = {}) {
+  const near = b.level > 0, g = near ? cell : 1.7, H = range(9).reduce((m, i) => max(m, top(lerp(u0, u1, i / 8))), 0) + 0.5
+  const cuts = (a, c, l) => { const e = [a, ...l.filter((v) => v > a + 0.05 && v < c - 0.05), c].sort((p, q) => p - q), o = [a]; for (let i = 0; i < e.length - 1; i++) { const n = max(1, round((e[i + 1] - e[i]) / g)); for (let j = 1; j <= n; j++) o.push(lerp(e[i], e[i + 1], j / n)) } return o.filter((v, i) => !i || v - o[i - 1] > 0.02) }
+  const us = cuts(u0, u1, holes.flatMap((h) => [h[0], h[1]])), vs = cuts(0, H, holes.flatMap((h) => [h[2], h[3]])), inside = (u, v) => holes.some((h) => u > h[0] && u < h[1] && v > h[2] && v < h[3]), edge = (u, v) => holes.some((h) => u > h[0] - 0.01 && u < h[1] + 0.01 && v > h[2] - 0.01 && v < h[3] + 0.01)
+  const on = (i, j) => { if (i < 0 || j < 0 || i >= us.length - 1 || j >= vs.length - 1) return false; const u = (us[i] + us[i + 1]) / 2, v = (vs[j] + vs[j + 1]) / 2; return !inside(u, v) && vs[j] < top(u) - (near ? 0.1 : 0.25) && v > low(u) }
+  const pt = (i, j, h) => { const u = us[i], v = vs[j], fix = edge(u, v), k = near && !fix ? 0.32 * g : 0, rim = [[i, j], [i - 1, j], [i, j - 1], [i - 1, j - 1]].some(([p, q]) => !on(p, q) && !(q < 0)); return map(i && i < us.length - 1 ? u + k * (fleck(i + seed, j) - 0.5) : u, min(max(top(u) + (near ? 0.45 * (fleck(i, seed + 4) - 0.5) : 0), 0.3), v + (j ? k * (fleck(i, j + seed) - 0.5) : 0)), h ?? (rim ? (fix ? 0.17 : 0.09) : 0.12 + deep * fleck(i * 3 + seed, j * 5))) }
+  for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < vs.length - 1; j++) { if (!on(i, j)) continue; const f = fleck(i + seed * 3, j), A = pt(i, j), B = pt(i + 1, j), C2 = pt(i + 1, j + 1), D = pt(i, j + 1), c = tones[floor(f * tones.length) % tones.length], e = tones[floor(fleck(j, i + seed) * tones.length) % tones.length]
+    if (f > 0.5) { b.tri(A, B, C2, c, 0.88, 0.88, 1.05); b.tri(A, C2, D, e, 0.88, 1.05, 1.05) } else { b.tri(A, B, D, c, 0.88, 0.88, 1.05); b.tri(B, C2, D, e, 0.88, 1.05, 1.05) }
+    if (!near) continue
+    for (const [di, dj, p, q] of [[-1, 0, [i, j + 1], [i, j]], [1, 0, [i + 1, j], [i + 1, j + 1]], [0, 1, [i + 1, j + 1], [i, j + 1]]]) if (!on(i + di, j + dj)) b.quad(pt(...p, 0), pt(...q, 0), pt(...q), pt(...p), dim(c, 0.7)) // its thickness, where it was cut
+    const n = f > 0.35 ? 2 : 1; for (let k = 0; k < n; k++) { const u = lerp(us[i], us[i + 1], 0.2 + 0.6 * fleck(i + k * 7, j + seed)), v = lerp(vs[j], vs[j + 1], 0.25 + 0.6 * fleck(j + k * 5, i + seed)), w = 0.13 + 0.09 * fleck(i, j + k), a = 0.9 * (fleck(i + k, j * 3) - 0.5), h = 0.16 + deep * 0.85, q = (x, y, o) => map(u + (x * cos(a) - y * sin(a)) * w, v + (x * sin(a) + y * cos(a)) * w, h + o); b.quad(q(0, -1.3, 0.1), q(0.95, 0.15, -0.02), q(0, 0.85, -0.06), q(-0.95, 0.15, -0.02), leaf[floor(fleck(i * 5 + k, j) * leaf.length) % leaf.length]) }
+  }
+}
+// Far versions only: the light of the door lamps on the wall round a door w wide and h high, seen at dusk.
+export function doorGlow(b, map, u, w, h, color, { y = 0, o = 0.075 } = {}) {
+  if (b.level) return
+  for (const [k, p, q] of [[0.1, 1.5, 1.0], [0.28, 0.7, 0.55]]) b.lit(k, () => { for (const e of both) pane(b, map, min(u + (e * w) / 2, u + e * (w / 2 + p)), max(u + (e * w) / 2, u + e * (w / 2 + p)), y, y + h + q, o, color); pane(b, map, u - w / 2, u + w / 2, y + h, y + h + q, o, color); o += 0.015 })
 }

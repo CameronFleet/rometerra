@@ -98,12 +98,12 @@ function people(b) {
   b.at(-2.66, 0, 1.2, () => K.person(b, { long: true, bun: true, tunic: 0xc85f6a, belt: 0xe9dcc2, skin: 0xe0a070, hair: 0x5c3520, load: () => { b.lathe([[0.17, 0], [0.19, 0.05], [0.15, 0.08]], 7, 0xe9dcc2); amphora(b, 0, 0.04, 0, 0.62) } }), 0.9)
 }
 export default {
-  id: 'juturna', kind: 'grand', name: 'Spring of Juturna', sub: 'Roman Forum, as it was dressed in marble under the first emperors',
+  id: 'juturna', kind: 'grand', name: 'Spring of Juturna', sub: 'Roman Forum, with the basin of the first emperors',
   notes: [
     { kind: 'known', text: 'After the battle of Lake Regillus two tall young men cooled their sweating horses here and told Rome it had won. Then they were gone: Castor and Pollux, people said.' },
     { kind: 'known', text: 'They touched the beard of the first man they met, says Plutarch, and it turned from black to red. His family were the Ahenobarbi, the Bronzebeards.' },
     { kind: 'known', text: 'A square basin fed by two springs in its corners, with a block of stone in the middle. Its floor lay two metres down; ours stands above the ground.' },
-    { kind: 'likely', text: 'Marble statues of the twins and their horses stood on the block. They were found smashed in the basin. How they were arranged is our guess.' },
+    { kind: 'likely', text: 'Marble twins and horses, found smashed in the basin, probably stood on the block. They’re older than Caesar, so perhaps they were here in 49 BC. The found twins are naked; ours are dressed.' },
     { kind: 'known', text: 'The water was thought especially wholesome, and Juturna’s name was explained as “she who helps”. The sick came for it.' },
     { kind: 'known', text: 'Marcus Barbatius Pollio, an aedile, put his name on this marble well-head. That was probably some years after 49 BC.' },
     { kind: 'known', text: 'The nymph had a small chapel with two marble columns. Part of its beam survives with her name: Iuturnai s…, “sacred to Juturna”. The chapel is of the emperors’ time.' },
