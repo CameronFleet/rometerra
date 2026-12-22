@@ -25,9 +25,8 @@ it. The real places on a later map stand beside them under `maps`, one entry for
 `map-1.js` holds where map 1's houses and great buildings stood. **Run `node tools/freeze-map1.mjs > map-1.js` on the last build
 of map 1** (after main and m3 are merged): `tests/mapsave.test.js` fails until it matches.
 
-Things lying in Ostia south of z 215 (its new docks, from m3 on) are lost if the game goes back to a build from before m3: that build
-puts nothing down on ground it doesn't have. Accepted: a dropped thing is gone after half an hour anyway. Everything else he owns
-stays.
+Things lying in the south of Ostia (its new docks, z over 215) outlast a step back to any older build and the way forward again
+(tests/mapsave.test.js).
 
 A save opened on the bigger map and written again before he moves holds the very places it came with (`origins`, mapsave.js), so going
 back costs nothing at all.
