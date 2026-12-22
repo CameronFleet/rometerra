@@ -139,7 +139,7 @@ function put(b, piece, v, { x = 0, y = 0, z = 0, yaw = 0, flip = false, tints } 
   m.castShadow = m.receiveShadow = true
   m.userData.triangles = q.triangles
   g.add(m)
-  for (const s of (v === 'far' ? [] : b.plan.signs?.[piece]) || []) g.add(sign(s))
+  for (const s of (v === 'far' ? [] : b.plan.signs?.[piece]) || []) { const w = sign(s); if (flip) w.scale.x = -1; g.add(w) }
   g.position.set(x, y, z); g.rotation.y = yaw; if (flip) g.scale.x = -1
   stage.add(g); g.updateMatrixWorld()
   for (const [a, c, d, , size] of v === 'far' ? [] : b.pieces[piece].lamps || []) halos.push({ p: new T.Vector3(a, c, d).applyMatrix4(g.matrixWorld), size: typeof size === 'number' ? size : 1 })
@@ -210,7 +210,7 @@ function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.setSize(w, h, false)
   camera.aspect = w / h
-  camera.updateProjectionMatrix()
+  camera.setViewOffset(w, h, 0, w < h ? h * 0.05 : 0, w, h) // clear of the buttons
   wake()
 }
 const views = () => (indoors ? b.plan.inside.views : b.plan.kinds?.[kind]?.views || b.plan.views)
