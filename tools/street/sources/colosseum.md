@@ -30,15 +30,28 @@ Links: **PA** [Platner and Ashby 1929, copy with Thayer's notes](https://the-col
 | Seats 0.73 m deep, slope 30 to 32 degrees; about 20 and 16 rows, 11 of wood on top | K, L | BR, PA, IT | same slope, but rows for 2.2 m people: 11, 9, 4, 4 |
 | Tall wall with doors and windows behind the citizens; on it a colonnade of cipollino and granite, wooden seats for women, a flat roof with standing room | K, L | PA | green and rose columns |
 | Women only in the upper seats, except the Vestals, who had a place of their own; dark cloaks kept out of the middle | K as a rule of Augustus | [Suetonius, Augustus 44](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Augustus*.html) | ranks, in the plan's `seats` |
-| 87,000 places in the late lists; 45,000 seated and 5,000 standing (PA); 50,000 to 75,000 (CN) | debated | | about 30 rows; empty |
+| 87,000 places in the late lists; 45,000 seated and 5,000 standing (PA); 50,000 to 75,000 (CN) | debated | | 32 rows; about 2,300 people on an ordinary day and 3,900 in a full house, for a phone's sake |
 | Emperor's box on a vaulted platform 10.5 x 4.1 m, up 14 steps; no way from there to the sand | L; how one reached it from outside is uncertain | BR | 8.6 x 5.8 m, 13 steps |
 | Emperor on the north (PA, EN) or the south side (IT, and an extract from the [Parco](https://colosseo.it/mirabilia/la-cavea-del-colosseo-e-la-terrazza-del-belvedere/)); BR call it open | debated | | north, so he faces whoever walks in |
-| Who sat opposite: magistrates, or priests with the Vestals | uncertain | BR | an empty box |
+| Who sat opposite: magistrates, or priests with the Vestals | uncertain | BR | with the crowd in, the giver of the games, two friends and six Vestals (G) |
 | The long axis gates led straight to the sand | K | PA | both do |
 | Animals: ivory rollers, and a net of gold wire on tusks, in Nero's wooden amphitheatre | K for Nero's, G here | [Calpurnius, Eclogue 7](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Calpurnius_Siculus/Eclogues/7*.html); BR | roller and net on the podium |
 | Rooms under the sand: wood in AD 80, stone under Domitian; 28 lifts on a curved corridor and 20 platforms in the middle | K | PC, IT | sand over nearly all: ten lids show, eight of them half covered. Rooms not shown |
 | Sailors spread the awning | K under Commodus, a century later; L for the 80s | [Historia Augusta, Commodus 15](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Historia_Augusta/Commodus*.html) | one is a quest idea |
 | Theatre awnings "saffron, red and dusky blue" | K for theatres | [Lucretius 4, Leonard's translation](https://www.gutenberg.org/ebooks/785) | those three, and cream |
+
+**The crowd** (kit/crowd.js; empty, ordinary, full). It belongs to the finished building of the 80s, not to 49 BC, and follows the rules Augustus made a generation after that date.
+
+| Who sits where | | Source | In the model |
+|---|---|---|---|
+| Senators in the front | K | Suetonius, Augustus 44; BR | podium, white, a broad purple stripe (stripe G, from general knowledge) |
+| Knights and tribunes in white on the open seats | K for Nero's amphitheatre | Calpurnius 7 | first rank, two narrow stripes (G); a third in coloured cloaks (G) |
+| Citizens next, nobody in a dark cloak in the middle | K as a rule | Suetonius 44; CN | second rank, togas in white to undyed wool, more colour higher up (G) |
+| The poor in dingy clothes, near the women's seats at the top | K for Nero's amphitheatre | Calpurnius 7 | third rank and, standing, the roof of the colonnade (standing room there: PA) |
+| Women in the upper seats | K as a rule | Suetonius 44 | under the colonnade; colours and veils G |
+| Vestals in a place of their own, opposite the praetor | K as a rule; where in this building uncertain | Suetonius 44; BR | south box (G) |
+
+How full, how they cheer, and the wave round the bowl are guesses.
 
 **Choices that bend the truth.** The south gate runs under the magistrate's box to the sand, because the game needs one straight way in there; the real one led to the box. That box stands 6.4 m up instead of about 3, to clear the gate. One stair behind arch LXXI goes from the street to the third rank, and out at the corner of a block closed off with marble screens (G); the real routes were split by rank.
 

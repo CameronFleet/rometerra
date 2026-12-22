@@ -2,7 +2,7 @@
 // Its numbers live in gallery/plan/colosseum.js, so the floor the game walks on and the stone drawn here can't drift apart.
 import { C, P, dim, mix, lamp, fleck, pi } from '../kit/parts.js'
 import { corinthian } from '../kit/kit.js'
-import { size, A, B, D, edge, mid, on, wide, ranks, walks, porch, climb, stairY, box as BOX, boxY, seatY, number, roman, PORCH, posts } from '../gallery/plan/colosseum.js'
+import { size, A, B, D, edge, mid, on, wide, ranks, walks, porch, climb, stairY, box as BOX, boxY, seatY, number, roman, PORCH, posts } from '../plan/colosseum.js'
 const { sin, cos, abs, min, max } = Math
 const N = size.bays, S = size.floor, WAY = size.way, H = 0.6 // H: thickness of the passages' walls
 const STONE = [1.14, 0.88, 0.54], PALE = [1.2, 1.02, 0.72], DEEP = [0.82, 0.55, 0.29], SHADE = 0xb98f66, MARBLE = [1.0, 0.93, 0.8], ROSE = 0xe2b08a, HONEY = 0xefcf9c, PLASTER = 0xf3dcb0
@@ -679,7 +679,7 @@ function light(b) { // braziers on the podium's corners and lamps in the gallery
 function insideFar(b) {
   const o = { inward: true, step: 2 }
   run(b, [[D, S], [D, 2.8]], 0xb06a50, o); run(b, [[D, 2.8], [31.4, 4.2]], MARBLE, o); run(b, [[31.4, 4, 0.7], [30.5, 5]], 0x8d3328, o)
-  run(b, [[30.5, 5], [20.6, 10.5]], 0xf6dcb8, o); run(b, [[20.6, 10.5], [19.4, 11.8, 0.9]], 0x3f7a72, o); run(b, [[19.4, 11.6], [11.3, 16.5]], 0xe3b06a, o)
+  run(b, [[30.5, 5], [20.6, 10.5]], 0xe2c6a0, o); run(b, [[20.6, 10.5], [19.4, 11.8, 0.9]], 0x3f7a72, o); run(b, [[19.4, 11.6], [11.3, 16.5]], 0xc49e6c, o)
   run(b, [[10.8, 16.55, 0.8], [10.2, 20.2]], 0xb9694a, o); run(b, [[10.2, 20.2], [6.6, 22.6]], 0xcf8a60, o); run(b, [[6.4, 22.6, 0.8], [6.4, 31]], 0x8a5a44, o)
   run(b, [[7, 31], [7, 32.2], [porch.wall, 32.2]], [PALE, 0xd79a6a], o); run(b, [[porch.wall, 32.2], [porch.wall, TOP]], STONE, o)
   for (let i = 0; i < N; i += 2) stand(b, edge[i], 6.6, porch.y, () => b.quad([0.36, 0, 0], [-0.36, 0, 0], [-0.36, 7.8, 0], [0.36, 7.8, 0], i % 4 ? 0x9fb796 : 0xe0b3a2))
@@ -739,6 +739,7 @@ export default {
     { kind: 'likely', text: 'Under Domitian, lifts brought animals up from rooms below. Of the 28 round the edge and 20 platforms in the middle, a few lids show through the sand. The rooms are not shown.' },
     { kind: 'likely', text: 'Two boxes faced each other across the short axis. We put the emperor on the north; others say south. Who sat opposite is not certain.' },
     { kind: 'known', text: 'Marines spread the awning in the reign of Commodus, a century later. A poet describes theatre awnings in saffron, red and dusky blue.' },
+    { kind: 'guessed', text: 'The crowd is imagined: this building did not exist in 49 BC. It sits by rank, as Augustus ordered a generation later. Cloak colours, and the Vestals in the south box, are ours.' },
     { kind: 'guessed', text: 'How the awning was rigged, how far it reached, the net round the sand, the patterns on the walls and which gods stood in the arches.' },
     { kind: 'guessed', text: 'The south gate opens straight on to the sand for the game. The passages on the long axis really did; those on the short axis led to the boxes.' },
     { kind: 'guessed', text: 'To fit people: the box over the south gate is raised, one outer corridor stands for two, and rows are fewer and larger. The stair behind arch LXXI and its screened seats are ours.' },
