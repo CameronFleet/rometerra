@@ -1,6 +1,6 @@
-# Baths of Diocletian (Thermae Diocletiani): sources and proposal
+# Baths of Diocletian (Thermae Diocletiani): sources
 
-**Proposal only: nothing is built.** Phase to show: as dedicated between 1 May 305 and 25 July 306 [PA]. Nothing here stood in 49 BC.
+**Built so far: the outside.** The pool, the cold hall and the round room are to follow; the hot room stays shut. Phase shown: as dedicated between 1 May 305 and 25 July 306 [PA]. Nothing here stood in 49 BC.
 
 K known, L likely, G guessed.
 
@@ -47,22 +47,24 @@ The cold hall and round room (Santa Maria degli Angeli, 1563-6), part of the poo
 | Precinct | a great open curve between two round domed halls | shops in two storeys in front, a straight bank of seats with cisterns behind |
 | Outer front | long plain white wall, gate with an inscription | arcade of shops |
 
-## The lot, and a fault in it
-Plan v3.5.8: 225 x 215, middle (573.75, -765), yaw 0.6458, floor 8.34, scale 0.59, height 18 "rough". The scale of 0.59 stays: a road runs 1.5 m from the lot (plan/schedule.js).
-- **The lot looks the wrong way.** Its entrance (marked "guess") is at (638.45, -679.15), the **south-east** side; the real front is north-east [WE]. A quarter turn is needed: yaw about 2.217, with 225 along the front. That moves two edges outwards by 5 m each and must be checked against its neighbours; or the building shrinks to scale 0.566 and stays inside.
-- The paved approach on the south-east can stay as a side gate on the long axis of the block (L).
-- At 0.59 the block is about 148 x 106 (Caracalla's: 153 x 100), so the larger baths would look the smaller. Heights at Caracalla's 0.714 would give vaults of 20.7 and a ridge of about 23 (G). For the lead to decide.
+## Our lot and scale
+Plan 0.592 of the real size, from Lanciani's survey, in a lot of 225 x 215 turned so that the real front faces north-east (yaw 2.217 in the city; +z is the front, +x the north-west). Heights at 0.714, the scale of the Baths of Caracalla: vaults 20.7 over the floor, ridge 26.5. **G**: no page gives the height of the roofs.
 
-## Rooms, if any
+| Part | Ours | Grade |
+|---|---|---|
+| Places and sizes of block, courts, halls in the outer wall, great curve, round halls | measured on [Plan] | L, within a metre or so |
+| Three gables with half-round windows on each long side of the cold hall, one at each end, lower gabled halls beside it | after [Pho] | K the type; heights, slopes and the number of lower gables G |
+| Outer wall 6 high, plain | | G |
+| Main gate: 7 high, four columns, purple board | low on purpose, so that the gables show from the street | place K, form G |
+| THERMAE DIOCLETIANAE; SALVOM LAVISSE on the inside | the real text began with the emperors' names and ended "thermas felices Diocletianas ... dedicaverunt" [PA] | short name ours; the greeting is a common one in Roman baths, from general knowledge, no page opened |
+| Four rulers on the gate | Diocletian, Maximian, Constantius, Galerius | G. The inscription also names Severus and Maximinus, who followed [PA] |
+| Side gates in the middle of the two sides | four gates existed | L; the two back ways G |
+| Seats and covered walk in the great curve | [Plan] draws a row of columns along it | walk L, seats L, five rows G |
+| Columned halls with book niches | | rooms K, books L, everything in them G |
+| Lead on the domes | | L for San Bernardo's, G for the other two |
+| Garden, fountains, statues, people | | G |
+
+## Rooms, still to come (proposal)
 Triangles are estimates from Caracalla's: his pool 18.6k, cold hall 13.7k, hot suite 16.9k.
 1. Cold hall, 14k. 2. Pool with its stage wall, 17k. 3. Round warm room, 5k. 4. Round corner hall, 6k, entered from the precinct. 5. Hot room, 11k: destroyed, so mostly guesswork; leave out first.
-Outside alone: about 45k near, 2.5k far (Caracalla's 65k and 2.8k).
-
-## Parts of models/caracalla.js that belong in kit/baths.js (a list only)
-- **Rooms:** `facesOf`, `holesIn`, `walls` (they need DOORS and F passed in), `barrel`, `endWall`, `cornice`, `doorTrim`, `lintel`, `slabs`.
-- **Windows and niches:** `win`, `stones`, `nook`.
-- **Columns, lamps, statues:** `slimCol`, `post`, `pedestal`, `doll`, `hangLamp`, `hang`, `lampOn`, `torchAt`.
-- **Outside:** `mass`, `outerWall`, `doorPorch`; the stepped dome in `drumOut` and the round-room map `bayMap`, both with free radius and number of bays.
-- **Furnace:** the furnace mouth and wood pile, now loose lines in `garden`.
-- **Pool:** the surround of the open pool in `poolCourt`. The kit already has `water`, `rim`, `crossVault`, `halfWindow`, `archWindow`.
-- **Stay his own:** Hercules, Bull, Flora, Troilus, the athletes' floor, frieze of arms, libraries, seats and cisterns.
+Outside as built: 49.7k near, 3.0k far.
