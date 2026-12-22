@@ -153,6 +153,7 @@ function stageHouse(b) {
     if (N) b.at(47.05, 0, -4.1, () => H.arch(b, g, 0, { y0: 0, y1: 7.2, crown: 4.6, half: 1.8, thick: 0, wall: STUCCO, ring: OCHRE, raised: 0.03 }), -pi / 2); b.box(47.55, 7.2, -2.05, 1.0, 0.06, 4.1, PALE, 't')
   })
   if (N) for (const s of SIDES) { light(b, -2.05, s * 46.4, 4.2, 6, 0.9); light(b, -2.05, s * 34, 3.6, 5, 0.8) }
+  if (N) for (const z of [-28, -13, 13, 28]) light(b, T.stage.house - 0.5, z, 3.7, 9, 0) // the torches of the west walk, on this wall
 }
 function leaves(b, m, u, half, high, y = 0, hue = 0x8f4f2c) { // a pair of doors, shut
   const q = (a, v, h) => m(a + u, v + y, h); pane(b, q, -half - 0.24, half + 0.24, 0, high + 0.28, 0.08, PALE); pane(b, q, -half, half, 0, high, 0.115, near(b) ? hue : DARK)
