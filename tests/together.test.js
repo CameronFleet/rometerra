@@ -1,0 +1,40 @@
+// People far off are drawn in one piece: the same corners and colours, in the same place, as their body, arms and legs.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { person, inOne, still } from '../art.js'
+import { readFileSync } from 'node:fs'
+
+const corners = (g) => {
+  const out = []
+  g.updateWorldMatrix(true, true)
+  g.traverseVisible((m) => {
+    if (!m.isMesh) return
+    const { position: p, color: c } = m.geometry.attributes, I = m.geometry.index
+    for (let i = 0, n = (I || p).count; i < n; i++) {
+      const k = I ? I.getX(i) : i, v = new T.Vector3().fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld)
+      out.push([v.x, v.y, v.z, c.getX(k), c.getY(k), c.getZ(k)])
+    }
+  })
+  return out
+}
+const pieces = (g) => { let n = 0; g.traverseVisible((m) => (n += !!m.isMesh)); return n }
+test('someone far off is one piece, looks the same, and comes apart again when he is near', () => {
+  for (const id of ['citizen', 'vendor', 'porter', 'eques', 'vestal']) {
+    const a = person(id)
+    a.g.position.set(12, 0.05, 7), (a.g.rotation.y = 0.8), (a.limbs[0].rotation.x = -1.1), (a.body.rotation.y = 0.2)
+    const was = corners(a.g), n = pieces(a.g)
+    still.budget = 1
+    inOne(a, true)
+    assert.equal(pieces(a.g), 1, id)
+    const now = corners(a.g)
+    assert.equal(now.length, was.length)
+    was.forEach((q, i) => q.forEach((v, k) => assert.ok(Math.abs(v - now[i][k]) < (k < 3 ? 1e-4 : 0.005), `${id} ${i} ${k}: ${v} ${now[i][k]}`)))
+    inOne(a, false)
+    assert.equal(pieces(a.g), n)
+  }
+})
+test('dogs, birds and the drops of the fountain are not each put in the scene', () => {
+  const art = readFileSync(new URL('../art.js', import.meta.url), 'utf8'), beasts = art.slice(art.indexOf('beasts = new Map()'), art.indexOf('const vapour'))
+  assert.ok(beasts.length > 1000 && !/scene\.add\(g\)/.test(beasts))
+})
