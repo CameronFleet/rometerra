@@ -89,7 +89,7 @@ old=[w for w in W if w.get('level')!='villas'];mid=lambda w:((w['pts'][0][0]+w['
 W=old+[w for w in W if w.get('level')=='villas' and not any(foot(*mid(w),o['pts'][0],o['pts'][-1])[0]<1.7 for o in old+[dict(pts=k['pts']) for k in K])];nw=len(W)-len(old)
 G+=[dict(id='garden-palatium',kind='garden',poly=[[70.5,272],[100,287.5],[116,292],[86,301.5],[68,302.5],[65,290]],closed=False,holes=[],note='open garden with pines above the Circus, open to all'),dict(id='garden-catulus',kind='grove',poly=[[168,238],[180,246],[190,262],[176,290],[150,306],[126,318],[112,306],[121,297],[145,279]],closed=False,holes=[],note='trees on the ground of the later palace; the path runs beside them')]
 save('retaining',W);save('rock',K);save('planting',G)
-AP=[a for a in AP if a['id']!='palatine' and a['id'] not in {o['id'] for o in VI}]
+AP=[a for a in AP if a['id'] not in ('palatine','palace-state-rooms','palace-eight-sided-hall','palace-circus-side') and a['id'] not in {o['id'] for o in VI}]
 for o in VI:
     dp={'house-cicero':10.5,'house-griffins':8}.get(o['id'],4);a=o['entrances'][0]['at'];AP.append(dict(id=o['id'],poly=[loc(o,-3.2,o['d']/2),loc(o,3.2,o['d']/2),loc(o,3.2,o['d']/2+dp),loc(o,-3.2,o['d']/2+dp)],paved=True,clear=dict(half=2,**{'from':a,'to':loc(o,0,o['d']/2+dp)}),note='paved before the street door'))
 save('approaches',AP)
