@@ -30,6 +30,7 @@ export function mould(b, map, u0, u1, profile, colors, { l = 1, r = 1, step = 6 
     const [o, v, k = 1] = profile[j], [O, V, q = 1] = profile[j + 1], P = (t, e) => u0 - l * e + (u1 + r * e - u0 + l * e) * t
     b.quad(map(P(i / n, o), v, o), map(P((i + 1) / n, o), v, o), map(P((i + 1) / n, O), V, O), map(P(i / n, O), V, O), c(j), k, k, q, q)
   }
+  if (b.level) for (const [e, u, f] of [[l, u0, 0], [r, u1, 1]]) if (!e) for (let j = 0; j < profile.length - 1; j++) { const [o, v] = profile[j], [O, V] = profile[j + 1]; if (V - v < 0.005) continue; const q = [map(u, v, 0), map(u, v, o), map(u, V, O), map(u, V, 0)]; b.quad(...(f ? q.reverse() : q), c(j)) } // a straight end is closed
 }
 // ---- the podium
 // h high, its walls dressed stone, a moulded foot and crown. base, cap: { high, out }. foot: how many of the lowest courses are of `footStone`. holes: { side: [[u0, u1, v0, v1], ...] } in the side's own u (see sideOf);

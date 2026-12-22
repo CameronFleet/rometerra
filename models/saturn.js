@@ -29,7 +29,7 @@ function podium(b) {
   T.steps(b, { x0: -ST.half, x1: ST.half, z: D.top, n: ST.lower, stone: TRAV })
   K.slab(b, -ST.half, ST.half, D.top - ST.landing, D.top, F.high, TRAV)
   T.steps(b, { x0: -P.x, x1: P.x, z: P.front, y0: F.high, n: ST.upper, stone: IVORY, ends: 'lr' })
-  for (const s of SIDES) { const x = s * P.x, q = [[x, F.high - 0.02, P.front], [x, F.high - 0.02, D.top - ST.landing], [x, F.high, D.top - ST.landing], [x, F.high, P.front]]; b.quad(...(s > 0 ? q.reverse() : q), TRAV) }
+  for (const s of SIDES) K.slab(b, s > 0 ? P.x : -P.x - 0.25, s > 0 ? P.x + 0.25 : -P.x, P.front, D.top - ST.landing, F.high, TRAV) // the ledge beside the upper steps
   // the porch floor and the narrow walk round the room
   const e = 0.25; K.paving(b, { x0: -P.x - e, x1: P.x + e, z0: P.back - e, z1: P.front, y: P.high, nx: b.level === 2 ? 11 : 1, nz: b.level === 2 ? 13 : 1, joint: near(b) ? 0.012 : 0, color: () => b.jit(IVORY, b.level ? 0.05 : 0), bed: dim(TRAV, 0.6), keep: near(b) ? (x, z) => z > R.front - 0.4 || z < R.back + 0.6 || abs(x) > R.x - 0.9 : undefined })
   // the treasury's doorway: thick stone jambs, a heavy lintel with a relieving slab, the reveal and the dark behind the leaves
@@ -73,7 +73,7 @@ function roof(b) {
   const top = T.ridgeOf(o), high = 3.3
   for (const [z, f] of [[B.front + 0.1, 1], [B.back - 0.1, -1]]) {
     b.at(0, top - 0.15, z, () => T.acroterion(b, 1.6, 1.35, { stone: STUCCO }), f > 0 ? 0 : pi)
-    for (const s of SIDES) b.at(s * (B.x - 0.1), D.eave + 0.2, z - f * 0.1, () => { b.box(0, -0.1, 0, 1.25, 0.6, 1.25, STUCCO, 'fblrt'); b.at(0, 0.5, 0, () => T.triton(b, { metal: 0x3f7d70, horn: GILT, hair: 0x27574f }), s * (f > 0 ? 0.9 : pi - 0.9), high) })
+    for (const s of SIDES) b.at(s * (B.x - 0.1), D.eave + 0.2, z - f * 0.1, () => { b.box(0, -0.1, 0, 1.25, 0.6, 1.25, STUCCO, 'fblrt'); b.at(0, 0.5, 0, () => T.triton(b, { metal: 0x3f7d70, horn: GILT, hair: 0x27574f }), s * (f > 0 ? 0.45 : pi - 0.45), high) })
   }
 }
 // One tablet hanging on a wall map, (u, v) the middle of its foot. kind: 'law' bronze, 'old' green with age, 'white' whitened wood with ink.

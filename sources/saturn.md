@@ -14,6 +14,7 @@ K known, L likely, G guessed. Lot 18 x 32 m; the real one 22.5 x about 40, so ev
 - **[Mac]** Macrobius, *Saturnalia* 1.8.4-5 (Latin), http://penelope.uchicago.edu/Thayer/L/Roman/Texts/Macrobius/Saturnalia/1*.html
 - **[Pl]** Pliny 15.32 (Latin), http://penelope.uchicago.edu/Thayer/L/Roman/Texts/Pliny_the_Elder/15*.html
 - **[Va]** Varro, *De lingua Latina* 5.42 and 5.183 (Latin), https://www.thelatinlibrary.com/varro.ll5.html
+- **[Li]** Livy 3.69 (Latin), https://www.thelatinlibrary.com/livy/liv.3.shtml · **[Sm]** Smith's Dictionary, *Aerarium*, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Aerarium.html
 - **[Dio]** Cassius Dio 45.17.3, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/45*.html
 - **[Plu]** Plutarch, *Caesar* 35, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Caesar*.html · **[App]** Appian, *Civil Wars* 2.41, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/2*.html
 - **[OSM]** the ruin's outline and column stumps, OpenStreetMap, read through its map interface. Map data (c) OpenStreetMap contributors, ODbL.
@@ -46,7 +47,7 @@ K known, L likely, G guessed. Lot 18 x 32 m; the real one 22.5 x about 40, so ev
 | Sickle, sheaves, dark red field | not found | G; Saturn as god of sowing |
 | Behind the temple | the back walls there were called "walls of Saturn" in building contracts [Va]; an old arched drain below and in front [PA] | drain's mouth drawn at the back: G |
 | 49 BC | keys not found, smiths sent for, Metellus threatened [Plu]; "hewed down the bars" [App]; 15,000 gold and 30,000 silver bars, 30 million sesterces [Hu] | K that it is told so; the sum L |
-| Standards in the treasury | the denarius of 49 BC by the quaestor Nerius: Saturn, and the eagle between standards [KU] | L. Their brackets: G |
+| Standards in the treasury | "brought out of the treasury by the quaestors" and carried to the Campus [Li]; the legions' standards [Sm]; the denarius of 49 BC by the quaestor Nerius: Saturn, and the eagle between standards [KU] | K. Their brackets: G |
 | Guards | not recorded | G. Attendants with staffs, not soldiers: no troops under arms in the city in January 49 |
 
 Heights: podium 5.2, columns to 13.4, eaves 15.0, ridge 18.2, Tritons about 19.
