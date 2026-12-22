@@ -310,14 +310,14 @@ export const schedule = {
   saturn: {
     name: 'Temple of Saturn', settled: false, phase: 'Plancus’s rebuilding, about 42 BC; an older temple with the treasury stood here in 49 BC',
     real: { size: [22.5, 40], height: null, grade: 'K', parts: { column: 11, columnThick: 1.43 }, links: [pa('Aedes_Saturni'), it('Tempio_di_Saturno_(Roma)')], note: 'Six Ionic columns across the front, two down each side. The podium stands very high above the Forum' },
-    today: { size: [24, 21] }, next: { size: [18, 32], map: [18, 32], scale: 0.8, parts: { column: 8.8 }, why: 'today it is wider than deep; the real one is the other way round' },
+    today: { size: [24, 21] }, next: { size: [18, 32], waits: 'map version 2', scale: 0.8, parts: { column: 8.8 }, why: 'today it is wider than deep; the real one is the other way round' },
     fit: 'nearest landmark Temple of Concord 13.5, nearest paving via-sacra 2.0',
     module: { what: 'columns', count: '6 across the front, 2 down each side', real: null, next: null, grade: 'G', note: null },
     inside: { enter: true, today: 'the treasury rooms, in a scene of their own in the game', how: 'scene', next: null, why: 'the vault in the podium: floor at street level with the temple floor above it, a floor under a floor, so the treasury stays a scene (one floor height per place) and only the temple room is walk-in' },
     work: 'new', debated: null,
   },
   curia: {
-    name: 'Curia', settled: true, phase: 'Caesar’s, begun 44 BC, dedicated 29 BC; not standing in 49 BC (the old senate house was being rebuilt nearby)',
+    name: 'Curia', settled: true, phase: 'Caesar’s, begun 44 BC, dedicated 29 BC; not standing in 49 BC; the older Curia Hostilia came before it (the old senate house was being rebuilt nearby)',
     real: { size: [18, 27], height: 21, grade: 'K', parts: { room: [17.61, 25.2], door: 5.9 }, links: [pa('Curia_Julia'), it('Curia_Iulia')], note: 'The room is 25.20 x 17.61 inside (Platner and Ashby). 24 x 30 on the map is that room plus thick walls and corner buttresses, so it is full size, not larger than life; the outer size is worked out' },
     today: { size: [28, 28] }, next: { size: [24, 30], scale: 1, height: 21, why: 'full size: room 17.6 x 25.2 with walls' },
     fit: 'nearest landmark Forum of Caesar 3.5, nearest paving argiletum-foot 2.3',
@@ -328,14 +328,14 @@ export const schedule = {
   rostra: {
     name: 'Rostra', settled: false, phase: 'Caesar’s and Augustus’s platform; in 49 BC the older one stood by the Comitium',
     real: { size: [24, 10], height: 3, grade: 'K', links: [pa('Rostra_Augusti'), it('Rostra')], note: 'Front about 24 long and 3 high, 10 deep, two rows of bronze beaks' },
-    today: { size: [5, 4] }, next: { size: [16, 6.7], map: [16, 6.7], scale: 0.67, height: 3, why: 'today 6.6 across, room for one speaker; height stays 3 because people stand on it' },
+    today: { size: [5, 4] }, next: { size: [16, 6.7], waits: 'map version 2', scale: 0.67, height: 3, why: 'today 6.6 across, room for one speaker; height stays 3 because people stand on it' },
     fit: 'nearest landmark Basilica Aemilia 17.9, nearest paving via-sacra 7.3',
     module: { what: 'bronze ship’s beaks', count: 'two rows, number not found', real: null, next: null, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: [16, 6.7], why: 'open platform with steps behind' },
     work: 'new', debated: null,
   },
   works: {
-    name: 'Basilica Julia', settled: true, phase: 'begun by 46 BC, finished by Augustus; not standing in 49 BC',
+    name: 'Basilica Julia', settled: true, phase: 'probably begun in 54 BC, finished by Augustus: still being built in 49 BC',
     real: { size: [101, 49], height: null, grade: 'K', parts: { hall: [82, 16], aisle: 7.5 }, links: [pa('Basilica_Julia'), it('Basilica_Giulia')], note: 'Hall 82 x 16 (Platner and Ashby) or 82 x 18 (Italian article)' },
     today: { size: [29, 14] }, next: { size: [65, 31.25], scale: 0.64, parts: { hall: [52.5, 10.2], aisle: 4.8 }, why: 'as on the map' },
     fit: 'nearest landmark Temple of Castor and Pollux 12.8, nearest paving vicus-iugarius 1.2',
@@ -344,7 +344,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   aemilia: {
-    name: 'Basilica Aemilia', settled: false, phase: 'being rebuilt by Paullus about 50 BC',
+    name: 'Basilica Aemilia', settled: false, phase: 'rebuilding begun by Paullus in 55 BC, still not finished in 34 BC: a grand building site in 49 BC',
     real: { size: [90, 27], height: null, grade: 'L', parts: { pillarThick: 0.85 }, links: [pa('Basilica_Aemilia'), it('Basilica_Emilia')], note: '90 x 27 is the hall alone (Platner and Ashby); Italian article 70 x 29. The front walk and its row of shops come on top; the whole was not found' },
     today: { size: [39, 20] }, next: { size: [55, 28.75], why: 'the hall about 50 x 15 plus walk and shops on the plot' },
     fit: 'nearest landmark Templum Pacis 1.4, nearest paving argiletum-foot 1.8',
@@ -355,7 +355,7 @@ export const schedule = {
   castor: {
     name: 'Temple of Castor and Pollux', settled: false, phase: 'the ruin is Tiberius’s, AD 6; Metellus’s temple of 117 BC stood in 49 BC',
     real: { size: [32, 49.5], height: null, grade: 'K', parts: { podium: 7, column: 12.5, columnThick: 1.45, entablature: 3.75, porch: [15.8, 9.9], room: [16, 19.7] }, links: [pa('Aedes_Castoris'), en('Temple_of_Castor_and_Pollux')], note: 'About 30 x 50 in Platner and Ashby. A speaker’s platform 3.66 above the square stands in front' },
-    today: { size: [17, 20] }, next: { size: [22, 33.75], map: [22, 33.75], scale: 0.68, parts: { podium: 4.8, column: 8.5, entablature: 2.6 }, why: '3 narrower than on the map, so both ways are one scale and the spring beside it gets air' },
+    today: { size: [17, 20] }, next: { size: [22, 33.75], waits: 'map version 2', scale: 0.68, parts: { podium: 4.8, column: 8.5, entablature: 2.6 }, why: '3 narrower than on the map, so both ways are one scale and the spring beside it gets air' },
     fit: 'nearest landmark Lacus Juturnae 2.1, nearest paving vicus-tuscus 2.4',
     module: { what: 'columns', count: '8 across, 11 down each side', real: null, next: 2.8, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: [10.9, 13.4], why: 'one room, 4.8 up' },
@@ -364,14 +364,14 @@ export const schedule = {
   concord: {
     name: 'Temple of Concord', settled: false, phase: 'Opimius’s, 121 BC: standing in 49 BC. Tiberius’s broad one came in AD 10',
     real: { size: [40.8, 30], height: null, grade: 'L', links: [pa('Concordia'), en('Temple_of_Concord'), it('Tempio_della_Concordia_(Roma)')], note: 'Sources differ: 40.8 x 30 (English article), 15 x 25 (Italian article). The later one had a room 45 x 24 behind a porch 34 x 14 (Platner and Ashby)' },
-    today: { size: [12, 14] }, next: { size: [28.5, 21], map: [28.5, 21], scale: 0.7, why: 'today a chapel; it fits at 0.7 before the Tabularium' },
+    today: { size: [12, 14] }, next: { size: [28.5, 21], waits: 'map version 2', scale: 0.7, why: 'today a chapel; it fits at 0.7 before the Tabularium' },
     fit: 'nearest landmark Tabularium 5.0, nearest paving via-sacra 6.4',
     module: { what: 'columns', count: '8 across the front (English article); 6 in the later one', real: null, next: null, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: null, why: 'one room; the senate met here' },
     work: 'new', debated: 'size of the Republican temple',
   },
   vesta: {
-    name: 'Shrine of Vesta', settled: true, phase: 'the ruin is of about AD 191; an older round shrine stood in 49 BC',
+    name: 'Shrine of Vesta', settled: true, phase: 'the ruin is the last rebuilding; an older round shrine stood in 49 BC',
     real: { size: [15.05, 15.05], height: null, grade: 'K', parts: { column: 4.45, columnThick: 0.51 }, links: [pa('Vesta'), it('Tempio_di_Vesta_(Roma)')], note: '15.05 is the foundation. 4.45 is the shaft alone' },
     today: { size: [12, 12] }, next: { size: [15, 15], scale: 1, why: 'already full size' },
     fit: 'nearest landmark Lacus Juturnae 1.9, nearest paving via-nova 4.9',
@@ -408,9 +408,9 @@ export const schedule = {
   },
   baths: { name: 'Balneum', settled: false, ours: true, phase: 'a neighbourhood bath', real: { size: null, height: null, grade: 'G', links: [], note: 'no known real building, so there is nothing to look up' }, today: { size: [26, 30] }, next: { size: [32.5, 37.5], why: 'takes the neighbourhood bath model being made; its size follows the model' }, fit: 'nearest landmark Basilica of Constantine 6.5, nearest paving via-nova 2.0', module: null, inside: { enter: true, today: null, how: 'walk-in', next: null, why: 'rooms on one floor' }, work: 'new', debated: null },
   ludus: {
-    name: 'Ludus Magnus', settled: false, phase: 'Domitian’s gladiator school; not standing in 49 BC',
+    name: 'Ludus Magnus', settled: false, phase: 'Domitian’s gladiator school, by its usual date; not standing in 49 BC',
     real: { size: [90, 60], height: null, grade: 'K', links: [pa('ludi'), it('Ludus_Magnus')], note: 'About 60 x 90, from the marble plan. Three storeys (Italian article)' },
-    today: { size: [41, 30] }, next: { size: [56.25, 37.5], map: [56.25, 37.5], scale: 0.625, why: '5 wider makes the plan true' },
+    today: { size: [41, 30] }, next: { size: [56.25, 37.5], waits: 'map version 2', scale: 0.625, why: '5 wider makes the plan true' },
     fit: 'nearest landmark Amphitheatrum Flavium 19.0, nearest paving via-labicana-in 5.8',
     module: { what: 'cells', count: '14 found; about 20 sq m each', real: null, next: null, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: [56.25, 37.5], why: 'court and practice ring open to the sky, ground floor cells' },
@@ -428,7 +428,7 @@ export const schedule = {
   balbus: {
     name: 'Theatre of Balbus', settled: false, phase: 'dedicated 13 BC; not standing in 49 BC',
     real: { size: [95, null], height: null, grade: 'L', links: [it('Teatro_di_Balbo'), pa('Theatrum_Balbi')], note: '7,700 seats. The depth is worked out like Pompey’s, 0.64 of the width' },
-    today: { size: [42, 36] }, next: { size: [59.5, 38], map: [59.5, 38], scale: 0.626, why: 'same scale as the other two theatres' },
+    today: { size: [42, 36] }, next: { size: [59.5, 38], waits: 'map version 2', scale: 0.626, why: 'same scale as the other two theatres' },
     fit: 'nearest landmark Porticus Philippi 31.3, nearest paving vicus-pallacinae 5.7',
     module: { what: 'arches', count: 'not found', real: null, next: null, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: [59.5, 38], why: 'open to the sky' },
@@ -453,7 +453,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   consentes: {
-    name: 'Portico of the Agreeing Gods', settled: false, phase: 'ruin of the 1st and 4th centuries AD',
+    name: 'Portico of the Agreeing Gods', settled: false, phase: 'as it stands, Flavian and later; whether it stood in 49 BC was not checked',
     real: { size: null, height: 4, grade: 'L', parts: { roomDeep: 3.7 }, links: [pa('Porticus_Deorum_Consentium')], note: 'Small rooms 4 high and 3.70 deep: seven dug out, probably five more. Whole size not found' },
     today: { size: [8, 12] }, next: { size: [10, 15], why: 'as on the map' },
     fit: 'nearest landmark Jupiter Capitolinus 16.1, nearest paving vicus-iugarius 12.7',
@@ -490,7 +490,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   constantine: {
-    name: 'Baths of Constantine', settled: false, phase: 'about AD 315; not standing in 49 BC',
+    name: 'Baths of Constantine', settled: false, phase: 'probably before AD 315; not standing in 49 BC',
     real: { size: null, height: null, grade: 'G', links: [pa('Thermae_Constantinianae'), it('Terme_di_Costantino')], note: 'No size in either. Both call the site awkward and the baths small, yet ours take more ground than the Baths of Titus' },
     today: { size: [111, 131] }, next: { size: [138.75, 163.75], why: 'as on the map until a size turns up; could shrink without loss' },
     fit: 'nearest landmark Basilica Ulpia 33.4, nearest paving alta-semita 23.7',
@@ -501,8 +501,8 @@ export const schedule = {
   neronis: {
     name: 'Baths of Nero', settled: false, phase: 'about AD 64; not standing in 49 BC',
     real: { size: [190, 120], height: null, grade: 'L', links: [pa('Thermae_Neronianae')], note: 'From the Pantheon’s corner to the stadium, facing north' },
-    today: { size: [44, 93] }, next: { size: [110, 69.5], map: [110, 69.5], at: [-509, -446], scale: 0.579, why: 'turned the right way round, filling the gap between Pantheon and stadium as it did' },
-    fit: 'nearest landmark Pantheon 4.8, nearest paving via-aurelia-nova 41.0',
+    today: { size: [44, 93] }, next: { size: [110, 69.5], waits: 'map version 2', at: [-509, -446], scale: 0.579, why: 'turned the right way round, filling the gap between Pantheon and stadium as it did' },
+    fit: 'nearest landmark pantheoncourt 1.9, nearest paving via-aurelia-nova 42.2',
     module: { what: 'halls', count: 'not found', real: null, next: null, grade: 'G', note: null },
     inside: { enter: false, today: null, how: null, next: null, why: 'outside only' },
     work: 'new', debated: null,
@@ -510,8 +510,8 @@ export const schedule = {
   agrippa: {
     name: 'Baths of Agrippa', settled: false, phase: '25 to 19 BC; not standing in 49 BC',
     real: { size: [90, 110], height: null, grade: 'L', parts: { roundHall: 25 }, links: [pa('Thermae_Agrippae'), it('Terme_di_Agrippa')], note: '80 to 100 across, 100 to 120 deep. A hall of 45 x 19 stood between these baths and the Pantheon' },
-    today: { size: [45, 74] }, next: { size: [56.25, 75], map: [56.25, 75], at: [-421.3, -330], scale: [0.625, 0.68], parts: { roundHall: 15.6 }, why: 'shorter, so the hall behind the Pantheon gets its ground (28 x 12)' },
-    fit: 'nearest landmark Pantheon 20.0, nearest paving via-aurelia-nova 148.8',
+    today: { size: [45, 74] }, next: { size: [56.25, 75], waits: 'map version 2', at: [-421.3, -330], scale: [0.625, 0.68], parts: { roundHall: 15.6 }, why: 'shorter, so the hall behind the Pantheon gets its ground (28 x 12)' },
+    fit: 'nearest landmark neptune -0.9, nearest paving via-aurelia-nova 150.3',
     module: { what: 'round hall', count: '1', real: null, next: null, grade: 'G', note: null },
     inside: { enter: false, today: null, how: null, next: null, why: 'outside only' },
     work: 'new', debated: null,
@@ -535,7 +535,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   roma: {
-    name: 'Temple of Venus and Rome', settled: true, phase: 'AD 121 to 141; not standing in 49 BC',
+    name: 'Temple of Venus and Rome', settled: true, phase: 'dedicated AD 135; not standing in 49 BC',
     real: { size: [145, 100], height: 31, grade: 'K', parts: { temple: [110, 53], columnThick: 1.8 }, links: [pa('Templum_Veneris_et_Romae'), it('Tempio_di_Venere_e_Roma'), en('Temple_of_Venus_and_Roma')], note: '145 x 100 is the platform. 31 counts the statues' },
     today: { size: [41, 24] }, next: { size: [72.5, 50], scale: 0.5, height: 15.5, parts: { temple: [55, 26.5], columnThick: 0.9 }, why: 'as on the map; 1.7 from the Via Sacra, so it can’t grow' },
     fit: 'nearest landmark Basilica of Constantine 8.7, nearest paving via-sacra 1.7',
@@ -544,7 +544,7 @@ export const schedule = {
     work: 'new', debated: 'columns on the long side',
   },
   basilicaconstantine: {
-    name: 'Basilica of Maxentius and Constantine', settled: true, phase: 'AD 306 to 312; not standing in 49 BC',
+    name: 'Basilica of Maxentius and Constantine', settled: true, phase: 'early 4th century AD; not standing in 49 BC',
     real: { size: [100, 65], height: 35, grade: 'K', parts: { hall: [80, 25], column: 14.5, aisleHigh: 24.5 }, links: [pa('Basilica_Constantini'), it('Basilica_di_Massenzio')], note: 'Three cross vaults on eight columns' },
     today: { size: [35, 17] }, next: { size: [55, 35], scale: 0.545, height: 19, parts: { hall: [44, 13.7], aisleHigh: 13.3 }, why: 'as on the map' },
     fit: 'nearest landmark Balneum 6.5, nearest paving via-sacra 1.6',
@@ -553,7 +553,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   divusclaudius: {
-    name: 'Temple of Claudius', settled: true, phase: 'finished about AD 70; not standing in 49 BC',
+    name: 'Temple of Claudius', settled: true, phase: 'begun by Agrippina, rebuilt by Vespasian; not standing in 49 BC',
     real: { size: [180, 200], height: null, grade: 'K', parts: { terraceWall: 15 }, links: [it('Tempio_del_Divo_Claudio'), en('Temple_of_Claudius'), pa('Templum_Claudii')], note: '180 x 200 is the terrace; the temple’s own size was not found' },
     today: { size: [66, 74] }, next: { size: [112.5, 125], scale: 0.625, parts: { terraceWall: 9.4 }, why: 'as on the map; four streets run within 6 of it' },
     fit: 'nearest landmark Amphitheatrum Flavium 35.0, nearest paving clivus-publicius 1.3',
@@ -589,16 +589,16 @@ export const schedule = {
     work: 'new', debated: null,
   },
   castrense: {
-    name: 'Amphitheatrum Castrense', settled: false, phase: 'early 3rd century AD; not standing in 49 BC',
+    name: 'Amphitheatrum Castrense', settled: false, phase: 'early 3rd century AD (Italian article) or Trajan’s time (Platner and Ashby); not standing in 49 BC',
     real: { size: [75.8, 88], height: null, grade: 'K', links: [pa('Amphitheatrum_Castrense'), it('Anfiteatro_castrense')], note: '88.5 x 78 in Platner and Ashby' },
-    today: { size: [41, 54] }, next: { size: [58, 67.5], map: [58, 67.5], scale: 0.767, why: '7 wider makes the oval the real one' },
+    today: { size: [41, 54] }, next: { size: [58, 67.5], waits: 'map version 2', scale: 0.767, why: '7 wider makes the oval the real one' },
     fit: 'nearest landmark Sessorium 37.9, nearest paving via-labicana 146.2',
     module: { what: 'arches', count: '3 storeys; number not found', real: null, next: null, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: null, why: 'open to the sky' },
     work: 'new', debated: null,
   },
   nerocircus: {
-    name: 'Circus of Gaius and Nero', settled: true, phase: 'about AD 40; not standing in 49 BC',
+    name: 'Circus of Gaius and Nero', settled: true, phase: 'begun by Caligula, finished by Nero; not standing in 49 BC',
     real: { size: [100, 540], height: null, grade: 'L', links: [it('Circo_di_Nerone'), pa('Circus_Gai_et_Neronis')], note: 'Width 90 to 111.5; an old drawing had 161 for the length, which Platner and Ashby call too short' },
     today: { size: [36, 162] }, next: { size: [45, 202.5], scale: [0.45, 0.375], why: 'A CUT in length: at 0.54 (54 x 292) it would cross the Via Aurelia Nova' },
     fit: 'nearest landmark Horti Agrippinae 33.1, nearest paving via-aurelia-nova 11.4',
@@ -634,7 +634,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   sessorium: {
-    name: 'Sessorium', settled: true, phase: '3rd century AD; not standing in 49 BC',
+    name: 'Sessorium', settled: true, phase: 'an emperor’s palace by the early 4th century AD; not standing in 49 BC',
     real: { size: [34.35, 21.75], height: 20, grade: 'K', links: [pa('Sessorium')], note: 'The great hall alone, which became the church of Santa Croce' },
     today: { size: [26, 21] }, next: { size: [32.5, 26.25], scale: 1, height: 20, why: 'as on the map: 1.8 shorter and 4.5 deeper than the hall, so the hall stands with its porch' },
     fit: 'nearest landmark Amphitheatrum Castrense 37.9, nearest paving via-labicana 80.4',
@@ -645,7 +645,7 @@ export const schedule = {
   emporium: {
     name: 'Emporium, Porticus Aemilia', settled: false, phase: '2nd century BC: standing in 49 BC',
     real: { size: [60, 487], height: null, grade: 'K', parts: { aisle: 8.3 }, links: [it('Porticus_Aemilia'), en('Porticus_Aemilia'), pa('Porticus_Aemilia')], note: '50 aisles 8.30 wide on 294 pillars, 90 from the river' },
-    today: { size: [36, 230] }, next: { size: [36, 287.5], map: [36, 287.5], scale: 0.6, parts: { aisle: 4.9 }, why: '9 narrower, so both ways are one scale' },
+    today: { size: [36, 230] }, next: { size: [36, 287.5], waits: 'map version 2', scale: 0.6, parts: { aisle: 4.9 }, why: '9 narrower, so both ways are one scale' },
     fit: 'nearest landmark Southern Warehouses 20.9, nearest paving aventine-docks 39.5',
     module: { what: 'aisles', count: '50, stepping down to the river; 7 pillars each', real: null, next: 4.9, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: [36, 287.5], why: 'one floor stepping down' },
@@ -654,7 +654,7 @@ export const schedule = {
   naumachia: {
     name: 'Naumachia of Augustus', settled: false, phase: '2 BC; not standing in 49 BC',
     real: { size: [536, 357], height: null, grade: 'K', links: [pa('Naumachiae'), en('Naumachia')], note: '1,800 x 1,200 Roman feet, Augustus’s own figures. An island with a bridge lay in the middle' },
-    today: { size: [23, 18] }, next: { size: [160, 107], map: [160, 107], scale: 0.3, why: 'today a pond of 23 x 18, a twentieth of the real one; at 0.3 it clears every landmark and main street but costs house plots' },
+    today: { size: [23, 18] }, next: { size: [160, 107], waits: 'map version 2', scale: 0.3, why: 'today a pond of 23 x 18, a twentieth of the real one; at 0.3 it clears every landmark and main street but costs house plots' },
     fit: 'nearest landmark Caesar’s Garden Villa 34.4, nearest paving via-campana 36.2',
     module: null,
     inside: { enter: true, today: null, how: 'walk-in', next: null, why: 'water edge' },
@@ -698,7 +698,7 @@ export const schedule = {
     work: 'new', debated: 'exact place',
   },
   minucia: {
-    name: 'Porticus Minucia', settled: false, phase: '106 BC: standing in 49 BC',
+    name: 'Porticus Minucia', settled: false, phase: 'built by the consul of 110 BC: standing in 49 BC',
     real: { size: null, height: null, grade: 'G', links: [it('Porticus_Minucia'), pa('Porticus_Minucia')], note: 'Ran round the four temples of Largo Argentina; size not found' },
     today: { size: [15, 23] }, next: { size: [18.75, 28.75], why: 'as on the map, far too small for four temples: show one' },
     fit: 'nearest landmark Porticus Octaviae 22.0, nearest paving vicus-pallacinae 5.1',
@@ -763,7 +763,7 @@ export const schedule = {
   minerva: {
     name: 'Temple of Minerva', settled: false, phase: 'on the Aventine: standing in 49 BC',
     real: { size: [22, 45], height: null, grade: 'K', links: [pa('Aedes_Minervae')], note: 'From the marble plan' },
-    today: { size: null }, next: { size: [14.6, 30], map: [14.6, 30], scale: 0.67, why: 'narrower and deeper, the true proportion' },
+    today: { size: null }, next: { size: [14.6, 30], waits: 'map version 2', scale: 0.67, why: 'narrower and deeper, the true proportion' },
     fit: 'nearest landmark Temple of Diana 22.6, nearest paving aventine-middle 27.6',
     module: { what: 'columns', count: '6 across, 13 down each side', real: null, next: 2.4, grade: 'G', note: null },
     inside: { enter: true, today: null, how: 'walk-in', next: null, why: 'one room' },
@@ -779,7 +779,7 @@ export const schedule = {
     work: 'new', debated: 'plan',
   },
   regina: {
-    name: 'Temple of Juno Regina', settled: false, phase: '392 BC on the Aventine: standing in 49 BC',
+    name: 'Temple of Juno Regina', settled: false, phase: 'vowed 396 BC, on the Aventine: standing in 49 BC',
     real: { size: null, height: null, grade: 'G', links: [pa('Juno_Regina')], note: 'Size not found' },
     today: { size: null }, next: { size: [20, 30], why: 'as on the map' },
     fit: 'nearest landmark minerva 111.9, nearest paving vicus-armilustri 53.0',
@@ -815,7 +815,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   sol: {
-    name: 'Temple of the Sun', settled: true, phase: 'Aurelian’s, AD 273; not standing in 49 BC',
+    name: 'Temple of the Sun', settled: true, phase: 'Aurelian’s, after AD 273; not standing in 49 BC',
     real: { size: [86.4, 126], height: null, grade: 'L', parts: { forecourt: [42.7, 90.5] }, links: [pa('Templum_Solis'), pa('Aedes_Solis')], note: 'Two walled courts drawn by Palladio; their link with this temple is likely, not certain' },
     today: { size: [30, 23] }, next: { size: [37.5, 28.75], scale: [0.43, 0.23], why: 'A CUT: the temple and a corner of its court' },
     fit: 'nearest landmark Saepta Julia 63.4, nearest paving via-aurelia-nova 15.9',
@@ -824,7 +824,7 @@ export const schedule = {
     work: 'new', debated: 'whether Palladio drew this temple',
   },
   odeum: {
-    name: 'Odeum of Domitian', settled: false, phase: 'about AD 90; not standing in 49 BC',
+    name: 'Odeum of Domitian', settled: false, phase: 'Domitian’s; not standing in 49 BC',
     real: { size: null, height: null, grade: 'G', links: [it('Odeon_di_Domiziano')], note: '10,000 seats; size not found' },
     today: { size: [42, 32] }, next: { size: [52.5, 40], why: 'as on the map; a little smaller than Balbus’s theatre' },
     fit: 'nearest landmark Stadium of Domitian 9.1, nearest paving vicus-portae 84.2',
@@ -836,13 +836,13 @@ export const schedule = {
     name: 'Amphitheatre of Statilius Taurus', settled: false, phase: '29 BC; not standing in 49 BC',
     real: { size: null, height: null, grade: 'G', links: [en('Amphitheater_of_Statilius_Taurus')], note: 'Size not found, place argued' },
     today: { size: [39, 45] }, next: { size: [48.75, 56.25], why: 'as on the map' },
-    fit: 'nearest landmark Baths of Nero 90.6, nearest paving via-aurelia-nova 34.9',
+    fit: 'nearest landmark pantheoncourt 43.0, nearest paving via-aurelia-nova 33.4',
     module: null,
     inside: { enter: true, today: null, how: 'walk-in', next: null, why: 'open to the sky' },
     work: 'new', debated: 'place',
   },
   island: {
-    name: 'Temple of Aesculapius on the island', settled: false, phase: '291 BC: standing in 49 BC',
+    name: 'Temple of Aesculapius on the island', settled: false, phase: 'after 292 BC: standing in 49 BC',
     real: { size: null, height: null, grade: 'G', parts: { island: [67, 269] }, links: [pa('Insula_Tiberina')], note: 'The temple’s size was not found. The island is 269 long and 67 across at most, with a stone ship’s hull built round it' },
     today: { size: [9, 9] }, next: { size: [11.25, 11.25], why: 'as on the map' },
     fit: 'nearest landmark Theatre of Marcellus 79.9, nearest paving vicus-trans-tiberim 20.4',
@@ -879,7 +879,7 @@ export const schedule = {
   },
   // D: Gardens and places of our own
   sallust: {
-    name: 'Gardens of Sallust', settled: false, phase: 'after 44 BC; not standing in 49 BC',
+    name: 'Gardens of Sallust', settled: false, phase: 'Sallust’s; date not checked, probably later than 49 BC',
     real: { size: null, height: null, grade: 'G', links: [it('Horti_Sallustiani')], note: 'Size not found; gardens have no fixed edge. A round hall 11.2 across and 13.3 high survives: build it full size' },
     today: { size: [222, 68] }, next: { size: [277.5, 85], why: 'as on the map' },
     fit: 'nearest landmark Quirinal Temple of Quirinus 99.6, nearest paving via-salaria 93.7; ground falls 15 across the plot',
@@ -924,7 +924,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   maecenas: {
-    name: 'Gardens of Maecenas', settled: false, phase: 'about 30 BC; not standing in 49 BC',
+    name: 'Gardens of Maecenas', settled: false, phase: 'laid out by Maecenas; not standing in 49 BC',
     real: { size: null, height: null, grade: 'G', links: [], note: 'Size not found; gardens have no fixed edge.' },
     today: { size: [134, 84] }, next: { size: [167.5, 105], why: 'as on the map' },
     fit: 'nearest landmark Esquiline Pottery 73.2, nearest paving via-tiburtina 67.1; ground falls 19 across the plot',
@@ -933,7 +933,7 @@ export const schedule = {
     work: 'new', debated: null,
   },
   pallas: {
-    name: 'Gardens of Pallas', settled: false, phase: '1st century AD; not standing in 49 BC',
+    name: 'Gardens of Pallas', settled: false, phase: 'imperial; not standing in 49 BC',
     real: { size: null, height: null, grade: 'G', links: [], note: 'Size not found; gardens have no fixed edge.' },
     today: { size: [93, 47] }, next: { size: [116.25, 58.75], why: 'as on the map' },
     fit: 'nearest landmark Minerva Medica 98.7, nearest paving via-praenestina 12.0; ground falls 10 across the plot',

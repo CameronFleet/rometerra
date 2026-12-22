@@ -89,7 +89,9 @@ The palace has the south-east half. Six single-storey houses stand on terraces i
 | Clodia’s house | 32 x 42 | Clodia, widow of Metellus Celer; that she still lived there in 49 BC is guessed | cook, musicians (guessed) | a dinner to serve or to overhear (guessed) |
 | The rented house | 18 x 26 | who rents it in 49 BC was not found | an agent with the keys (guessed) | view it, haggle over the rent (guessed) |
 
-**Tiro's study.** Tiro’s study opens off the garden court and is kept ready for him: desk swept, lamp filled, letter rolls in their boxes, shorthand tablets, the chair empty. But Tiro is not in Rome: he lies ill at Patrae in Greece, and Cicero writes to him there on 12 and 27 January. You meet him through the letters in the room and by carrying new ones.
+**Tiro's study (awaiting Cameron's answer).** Tiro’s study opens off the garden court and is kept ready for him: desk swept, lamp filled, letter rolls in their boxes, shorthand tablets, the chair empty. Tiro is not in Rome: he lies ill at Patrae in Greece, and Cicero writes to him there on 12 and 27 January. You meet him through the letters in the room and by carrying new ones.
+
+Front doors and lanes from the top of the Clivus Palatinus are in the data. They are worked out, not sourced.
 
 - **Cicero’s house.** Bought from Crassus in 62 BC, pulled down in 58, rebuilt from 57: standing in 49 BC. No size survives. Plot after the House of the Menander, about 1,800 sq m; hall and back room as measured in a 2nd-century BC house at Pompeii by the Porta Marina (Mau: 41 x 29 feet). Place: fits the reserved ground: ground 29 to 30, the flattest place. Door faces east-south-east, 57 m by lane. Sources: [attalus.org](https://www.attalus.org/cicero/domo3.html), [en:House of Menander](https://en.wikipedia.org/wiki/House_of_Menander), [gutenberg.org](https://www.gutenberg.org/ebooks/42715), [pages.pomona.edu](https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_fam_14.htm), [pages.pomona.edu](https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_fam_16.htm).
 - **Quintus Cicero’s house.** Burnt by Clodius’s men in 57 BC; that it was rebuilt by 49 BC is likely, not checked. Next to his brother’s: stones were thrown at it from Marcus’s plot (Att. 4.3). No size survives. Place: fits, on two terraces: ground 25.2 to 29.5. Door faces north-north-east, 72 m by lane. Sources: [gutenberg.org](https://www.gutenberg.org/ebooks/58418).
@@ -131,29 +133,29 @@ Still to model: a plain row house without a shop, which the map asks for.
 - **Tabularium:** whether it was the record office at all, or the base of a large temple.
 
 ## Every other landmark, more briefly
-Sizes in brackets are what the map has now, where a change is agreed for its version 2. "Cut" means part of the building is left out or it is not true in both directions.
+"Waits for map 2" means the size is agreed with the designer and comes with the next version of the map. "Cut" means part of the building is left out or it is not true in both directions.
 
 ### Tombs, and landmarks with a quest or an inside
 | Landmark | Real | Mark | Today | New | Scale | Settled | Phase |
 |---|---|---|---|---|---|---|---|
 | Hadrian’s tomb | 84 x 84 | K | 39 x 39 | **56.25 x 56.25** | 0.67 | yes | finished AD 139; not standing in 49 BC |
-| Temple of Saturn | 22.5 x 40 | K | 24 x 21 | **18 x 32** (18 x 32) | 0.8 | no | Plancus’s rebuilding, about 42 BC; an older temple with the treasury stood here in 49 BC |
-| Curia | 18 x 27 | K | 28 x 28 | **24 x 30** | 1 | yes | Caesar’s, begun 44 BC, dedicated 29 BC; not standing in 49 BC (the old senate house was being rebuilt nearby) |
-| Rostra | 24 x 10 | K | 5 x 4 | **16 x 6.7** (16 x 6.7) | 0.67 | no | Caesar’s and Augustus’s platform; in 49 BC the older one stood by the Comitium |
-| Basilica Julia | 101 x 49 | K | 29 x 14 | **65 x 31.25** | 0.64 | yes | begun by 46 BC, finished by Augustus; not standing in 49 BC |
-| Basilica Aemilia | 90 x 27 | L | 39 x 20 | **55 x 28.75** |  | no | being rebuilt by Paullus about 50 BC |
-| Temple of Castor and Pollux | 32 x 49.5 | K | 17 x 20 | **22 x 33.75** (22 x 33.75) | 0.68 | no | the ruin is Tiberius’s, AD 6; Metellus’s temple of 117 BC stood in 49 BC |
-| Temple of Concord | 40.8 x 30 | L | 12 x 14 | **28.5 x 21** (28.5 x 21) | 0.7 | no | Opimius’s, 121 BC: standing in 49 BC. Tiberius’s broad one came in AD 10 |
-| Shrine of Vesta | 15.05 x 15.05 | K | 12 x 12 | **15 x 15** | 1 | yes | the ruin is of about AD 191; an older round shrine stood in 49 BC |
+| Temple of Saturn | 22.5 x 40 | K | 24 x 21 | **18 x 32** | 0.8 | waits for map 2 | Plancus’s rebuilding, about 42 BC; an older temple with the treasury stood here in 49 BC |
+| Curia | 18 x 27 | K | 28 x 28 | **24 x 30** | 1 | yes | Caesar’s, begun 44 BC, dedicated 29 BC; not standing in 49 BC; the older Curia Hostilia came before it (the old senate house was being rebuilt nearby) |
+| Rostra | 24 x 10 | K | 5 x 4 | **16 x 6.7** | 0.67 | waits for map 2 | Caesar’s and Augustus’s platform; in 49 BC the older one stood by the Comitium |
+| Basilica Julia | 101 x 49 | K | 29 x 14 | **65 x 31.25** | 0.64 | yes | probably begun in 54 BC, finished by Augustus: still being built in 49 BC |
+| Basilica Aemilia | 90 x 27 | L | 39 x 20 | **55 x 28.75** |  | no | rebuilding begun by Paullus in 55 BC, still not finished in 34 BC: a grand building site in 49 BC |
+| Temple of Castor and Pollux | 32 x 49.5 | K | 17 x 20 | **22 x 33.75** | 0.68 | waits for map 2 | the ruin is Tiberius’s, AD 6; Metellus’s temple of 117 BC stood in 49 BC |
+| Temple of Concord | 40.8 x 30 | L | 12 x 14 | **28.5 x 21** | 0.7 | waits for map 2 | Opimius’s, 121 BC: standing in 49 BC. Tiberius’s broad one came in AD 10 |
+| Shrine of Vesta | 15.05 x 15.05 | K | 12 x 12 | **15 x 15** | 1 | yes | the ruin is the last rebuilding; an older round shrine stood in 49 BC |
 | Regia | 22 x 27 | L | 16 x 12 | **20 x 15** |  | no | rebuilt 36 BC on an old plan; standing in 49 BC |
 | House of the Vestals | not found | K | 23 x 12 | **28.75 x 15** |  | no | the great court is of the 2nd century AD; in 49 BC a small court with rooms on two sides |
 | Spring of Juturna | 10 x 10 | K | 5 x 5 | **6.25 x 6.25** | 0.625 | yes | standing in 49 BC |
-| Ludus Magnus | 90 x 60 | K | 41 x 30 | **56.25 x 37.5** (56.25 x 37.5) | 0.625 | no | Domitian’s gladiator school; not standing in 49 BC |
+| Ludus Magnus | 90 x 60 | K | 41 x 30 | **56.25 x 37.5** | 0.625 | waits for map 2 | Domitian’s gladiator school, by its usual date; not standing in 49 BC |
 | Theatre of Marcellus | 129.8 x ? | K | 56 x 39 | **81.25 x 62.5** | 0.626 | yes | dedicated 13 or 11 BC; not standing in 49 BC |
-| Theatre of Balbus | 95 x ? | L | 42 x 36 | **59.5 x 38** (59.5 x 38) | 0.626 | no | dedicated 13 BC; not standing in 49 BC |
+| Theatre of Balbus | 95 x ? | L | 42 x 36 | **59.5 x 38** | 0.626 | waits for map 2 | dedicated 13 BC; not standing in 49 BC |
 | Stadium of Domitian | 106 x 276 | K | 42 x 119 | **66.25 x 172.5** | 0.625 | yes | AD 85 to 86; not standing in 49 BC |
 | Portico of Octavia | 118 x 125 | L | 33 x 36 | **41.25 x 45** | 0.35 | yes | after 27 BC, in place of Metellus’s portico of 146 BC, which stood in 49 BC |
-| Portico of the Agreeing Gods | not found | L | 8 x 12 | **10 x 15** |  | no | ruin of the 1st and 4th centuries AD |
+| Portico of the Agreeing Gods | not found | L | 8 x 12 | **10 x 15** |  | no | as it stands, Flavian and later; whether it stood in 49 BC was not checked |
 
 ### Skyline: baths, great temples, camp, circuses
 | Landmark | Real | Mark | Today | New | Scale | Settled | Phase |
@@ -161,25 +163,25 @@ Sizes in brackets are what the map has now, where a change is agreed for its ver
 | Baths of Trajan | 330 x 315 | K | 87 x 50 | **187.5 x 140** | 0.568 / 0.444 | yes | AD 109; not standing in 49 BC |
 | Baths of Titus | 125 x 120 | L | 135 x 93 | **77.5 x 75** | 0.62 | yes | AD 80; not standing in 49 BC |
 | Baths of Diocletian | 380 x 365 | K | 146 x 158 | **225 x 215** | 0.59 | yes | AD 306; not standing in 49 BC |
-| Baths of Constantine | not found | G | 111 x 131 | **138.75 x 163.75** |  | no | about AD 315; not standing in 49 BC |
-| Baths of Nero | 190 x 120 | L | 44 x 93 | **110 x 69.5** (110 x 69.5) | 0.579 | no | about AD 64; not standing in 49 BC |
-| Baths of Agrippa | 90 x 110 | L | 45 x 74 | **56.25 x 75** (56.25 x 75) | 0.625 / 0.68 | no | 25 to 19 BC; not standing in 49 BC |
+| Baths of Constantine | not found | G | 111 x 131 | **138.75 x 163.75** |  | no | probably before AD 315; not standing in 49 BC |
+| Baths of Nero | 190 x 120 | L | 44 x 93 | **110 x 69.5** | 0.579 | waits for map 2 | about AD 64; not standing in 49 BC |
+| Baths of Agrippa | 90 x 110 | L | 45 x 74 | **56.25 x 75** | 0.625 / 0.68 | waits for map 2 | 25 to 19 BC; not standing in 49 BC |
 | Baths of Philip | not found | G | 33 x 39 | **41.25 x 48.75** |  | no | 3rd century AD, if they existed |
 | Golden House | 300 x 190 | L | 105 x 33 | **131.25 x 41.25** |  | no | AD 64 to 68; not standing in 49 BC |
-| Temple of Venus and Rome | 145 x 100 | K | 41 x 24 | **72.5 x 50** | 0.5 | yes | AD 121 to 141; not standing in 49 BC |
-| Basilica of Maxentius and Constantine | 100 x 65 | K | 35 x 17 | **55 x 35** | 0.545 | yes | AD 306 to 312; not standing in 49 BC |
-| Temple of Claudius | 180 x 200 | K | 66 x 74 | **112.5 x 125** | 0.625 | yes | finished about AD 70; not standing in 49 BC |
+| Temple of Venus and Rome | 145 x 100 | K | 41 x 24 | **72.5 x 50** | 0.5 | yes | dedicated AD 135; not standing in 49 BC |
+| Basilica of Maxentius and Constantine | 100 x 65 | K | 35 x 17 | **55 x 35** | 0.545 | yes | early 4th century AD; not standing in 49 BC |
+| Temple of Claudius | 180 x 200 | K | 66 x 74 | **112.5 x 125** | 0.625 | yes | begun by Agrippina, rebuilt by Vespasian; not standing in 49 BC |
 | Temple of Trajan | not found | G | 29 x 26 | **32.5 x 35** |  | no | Hadrian’s; not standing in 49 BC |
 | Mausoleum of Augustus | 87 x 87 | K | 29 x 29 | **55 x 55** | 0.632 | yes | begun 28 BC; not standing in 49 BC |
 | Camp of the Praetorians | 440 x 380 | K | 195 x 180 | **243.75 x 225** | 0.554 / 0.592 | yes | AD 23; not standing in 49 BC |
-| Amphitheatrum Castrense | 75.8 x 88 | K | 41 x 54 | **58 x 67.5** (58 x 67.5) | 0.767 | no | early 3rd century AD; not standing in 49 BC |
-| Circus of Gaius and Nero | 100 x 540 | L | 36 x 162 | **45 x 202.5** | 0.45 / 0.375 | yes | about AD 40; not standing in 49 BC |
+| Amphitheatrum Castrense | 75.8 x 88 | K | 41 x 54 | **58 x 67.5** | 0.767 | waits for map 2 | early 3rd century AD (Italian article) or Trajan’s time (Platner and Ashby); not standing in 49 BC |
+| Circus of Gaius and Nero | 100 x 540 | L | 36 x 162 | **45 x 202.5** | 0.45 / 0.375 | yes | begun by Caligula, finished by Nero; not standing in 49 BC |
 | Circus of Hadrian | not found | G | 39 x 164 | **48.75 x 205** |  | no | 2nd century AD; not standing in 49 BC |
 | Circus Flaminius | ? x 500 | L | 32 x 149 | **40 x 186.25** | 0.62 | yes | 221 BC: standing in 49 BC |
 | "Minerva Medica" | 25 x 25 | K | 24 x 29 | **30 x 36.25** | 1 | yes | early 4th century AD; not standing in 49 BC |
-| Sessorium | 34.35 x 21.75 | K | 26 x 21 | **32.5 x 26.25** | 1 | yes | 3rd century AD; not standing in 49 BC |
-| Emporium, Porticus Aemilia | 60 x 487 | K | 36 x 230 | **36 x 287.5** (36 x 287.5) | 0.6 | no | 2nd century BC: standing in 49 BC |
-| Naumachia of Augustus | 536 x 357 | K | 23 x 18 | **160 x 107** (160 x 107) | 0.3 | no | 2 BC; not standing in 49 BC |
+| Sessorium | 34.35 x 21.75 | K | 26 x 21 | **32.5 x 26.25** | 1 | yes | an emperor’s palace by the early 4th century AD; not standing in 49 BC |
+| Emporium, Porticus Aemilia | 60 x 487 | K | 36 x 230 | **36 x 287.5** | 0.6 | waits for map 2 | 2nd century BC: standing in 49 BC |
+| Naumachia of Augustus | 536 x 357 | K | 23 x 18 | **160 x 107** | 0.3 | waits for map 2 | 2 BC; not standing in 49 BC |
 
 ### Voting ground, porticoes, smaller temples
 | Landmark | Real | Mark | Today | New | Scale | Settled | Phase |
@@ -188,23 +190,23 @@ Sizes in brackets are what the map has now, where a change is agreed for its ver
 | Diribitorium | not found | G | 128 x 39 | **160 x 48.75** |  | no | 7 BC; not standing in 49 BC |
 | Villa Publica | not found | G | 107 x 24 | **133.75 x 30** |  | no | standing in 49 BC |
 | Navalia | not found | G | 89 x 51 | **111.25 x 63.75** |  | no | standing in 49 BC |
-| Porticus Minucia | not found | G | 15 x 23 | **18.75 x 28.75** |  | no | 106 BC: standing in 49 BC |
+| Porticus Minucia | not found | G | 15 x 23 | **18.75 x 28.75** |  | no | built by the consul of 110 BC: standing in 49 BC |
 | Porticus of Philippus | not found | G | 21 x 30 | **26.25 x 37.5** |  | no | 29 BC; not standing in 49 BC |
 | Porticus Octavia | not found | G | 71 x 12 | **88.75 x 15** |  | no | 168 BC: standing in 49 BC |
 | Portico of Livia | 75 x 115 | K | 78 x 27 | **97.5 x 33.75** | 1.3 / 0.29 | no | 7 BC; not standing in 49 BC |
 | Temple of Hope | 11 x 25 | K | none | **8.13 x 16.25** | 0.7 | yes | standing in 49 BC |
 | Temple of Juno Sospita | 15 x 30 | K | none | **10.63 x 20** | 0.68 | yes | standing in 49 BC |
 | Temple of Janus | 15 x 26 | L | none | **10 x 17.5** | 0.67 | no | standing in 49 BC |
-| Temple of Minerva | 22 x 45 | K | none | **14.6 x 30** (14.6 x 30) | 0.67 | no | on the Aventine: standing in 49 BC |
+| Temple of Minerva | 22 x 45 | K | none | **14.6 x 30** | 0.67 | waits for map 2 | on the Aventine: standing in 49 BC |
 | Temple of Diana | not found | G | 21 x 17 | **26.25 x 21.25** |  | no | on the Aventine: standing in 49 BC |
-| Temple of Juno Regina | not found | G | none | **20 x 30** |  | no | 392 BC on the Aventine: standing in 49 BC |
+| Temple of Juno Regina | not found | G | none | **20 x 30** |  | no | vowed 396 BC, on the Aventine: standing in 49 BC |
 | Temple of Juno Moneta | not found | G | 23 x 20 | **23 x 20** |  | no | 344 BC, with the mint: standing in 49 BC |
 | Temple of Flora (proposed name) | not found | G | 28 x 40 | **35 x 50** |  | no | on the slope of the Quirinal, older than Varro: standing in 49 BC |
 | Temple of Quirinus | not found | L | 27 x 21 | **33.75 x 26.25** |  | no | 293 BC; in 49 BC a fire consumed it, says Dio (41.14) |
-| Temple of the Sun | 86.4 x 126 | L | 30 x 23 | **37.5 x 28.75** | 0.43 / 0.23 | yes | Aurelian’s, AD 273; not standing in 49 BC |
-| Odeum of Domitian | not found | G | 42 x 32 | **52.5 x 40** |  | no | about AD 90; not standing in 49 BC |
+| Temple of the Sun | 86.4 x 126 | L | 30 x 23 | **37.5 x 28.75** | 0.43 / 0.23 | yes | Aurelian’s, after AD 273; not standing in 49 BC |
+| Odeum of Domitian | not found | G | 42 x 32 | **52.5 x 40** |  | no | Domitian’s; not standing in 49 BC |
 | Amphitheatre of Statilius Taurus | not found | G | 39 x 45 | **48.75 x 56.25** |  | no | 29 BC; not standing in 49 BC |
-| Temple of Aesculapius on the island | not found | G | 9 x 9 | **11.25 x 11.25** |  | no | 291 BC: standing in 49 BC |
+| Temple of Aesculapius on the island | not found | G | 9 x 9 | **11.25 x 11.25** |  | no | after 292 BC: standing in 49 BC |
 | Temple of Ceres | not found | G | 34 x 40 | **42.5 x 50** |  | no | burnt 31 BC; standing in 49 BC |
 | Domus Publica | not found | G | 6 x 11 | **7.5 x 13.75** |  | no | Caesar’s official house as chief priest: standing in 49 BC |
 | Ara Maxima | not found | G | 8 x 7 | **10 x 8.75** |  | no | standing in 49 BC |
@@ -237,8 +239,8 @@ Places of our own, with no known real building (32): Balneum, Viminal Fullery, N
 - **Baths of Titus.** 105 x 120 in Platner and Ashby. The terrace stood 18 above the Colosseum’s paving, with a wide stair down. As on the map. Fit: nearest landmark Domus Aurea 17.4, nearest paving via-labicana-in 120.2. Repeats: cross vaults, not counted. Not entered: outside only. Debated: width. Sources: [it:Terme di Tito](https://it.wikipedia.org/wiki/Terme_di_Tito), [Platner-Ashby: Thermae Titi](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Titi.html).
 - **Baths of Diocletian.** 356 x 316 with a block of 280 x 160 in Platner and Ashby. As on the map. Fit: nearest landmark Quirinal Temple of Quirinus 58.3, nearest paving vicus-longus 1.6. Repeats: vaults of the cold hall, 3. Not entered: outside only. Sources: [it:Terme di Diocleziano](https://it.wikipedia.org/wiki/Terme_di_Diocleziano), [Platner-Ashby: Thermae Diocletiani](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Diocletiani.html).
 - **Baths of Constantine.** No size in either. Both call the site awkward and the baths small, yet ours take more ground than the Baths of Titus. As on the map until a size turns up; could shrink without loss. Fit: nearest landmark Basilica Ulpia 33.4, nearest paving alta-semita 23.7. Repeats: halls, not found. Not entered: outside only. Debated: size. Sources: [Platner-Ashby: Thermae Constantinianae](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Constantinianae.html), [it:Terme di Costantino](https://it.wikipedia.org/wiki/Terme_di_Costantino).
-- **Baths of Nero.** From the Pantheon’s corner to the stadium, facing north. Turned the right way round, filling the gap between Pantheon and stadium as it did. Fit: nearest landmark Pantheon 4.8, nearest paving via-aurelia-nova 41.0. Repeats: halls, not found. Not entered: outside only. Sources: [Platner-Ashby: Thermae Neronianae](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Neronianae.html).
-- **Baths of Agrippa.** 80 to 100 across, 100 to 120 deep. A hall of 45 x 19 stood between these baths and the Pantheon. Shorter, so the hall behind the Pantheon gets its ground (28 x 12). Fit: nearest landmark Pantheon 20.0, nearest paving via-aurelia-nova 148.8. Repeats: round hall, 1. Not entered: outside only. Sources: [Platner-Ashby: Thermae Agrippae](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Agrippae.html), [it:Terme di Agrippa](https://it.wikipedia.org/wiki/Terme_di_Agrippa).
+- **Baths of Nero.** From the Pantheon’s corner to the stadium, facing north. Turned the right way round, filling the gap between Pantheon and stadium as it did. Fit: nearest landmark pantheoncourt 1.9, nearest paving via-aurelia-nova 42.2. Repeats: halls, not found. Not entered: outside only. Sources: [Platner-Ashby: Thermae Neronianae](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Neronianae.html).
+- **Baths of Agrippa.** 80 to 100 across, 100 to 120 deep. A hall of 45 x 19 stood between these baths and the Pantheon. Shorter, so the hall behind the Pantheon gets its ground (28 x 12). Fit: nearest landmark neptune -0.9, nearest paving via-aurelia-nova 150.3. Repeats: round hall, 1. Not entered: outside only. Sources: [Platner-Ashby: Thermae Agrippae](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Agrippae.html), [it:Terme di Agrippa](https://it.wikipedia.org/wiki/Terme_di_Agrippa).
 - **Baths of Philip.** Named in no page we opened; not in Platner and Ashby under this name. As on the map. Fit: nearest landmark Horti Pallantiani 130.2, nearest paving via-praenestina 56.8. Not entered: outside only. Debated: whether they existed. No source.
 - **Golden House.** 300 x 190 is the wing on the Oppian that survives under Trajan’s baths. The bronze giant was 35 high. A CUT: a piece of the long front with the eight-sided room. Fit: nearest landmark Baths of Titus 17.4, nearest paving via-labicana-in 36.8. Repeats: rooms along the front, not counted. Inside: one row of rooms on one floor. Sources: [it:Domus Aurea](https://it.wikipedia.org/wiki/Domus_Aurea).
 - **Temple of Venus and Rome.** 145 x 100 is the platform. 31 counts the statues. As on the map; 1.7 from the Via Sacra, so it can’t grow. Fit: nearest landmark Basilica of Constantine 8.7, nearest paving via-sacra 1.7. Repeats: columns, 10 across, 20 to 22 down each side (sources differ). Inside: two rooms back to back on one floor. Debated: columns on the long side. Sources: [Platner-Ashby: Templum Veneris et Romae](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Templum_Veneris_et_Romae.html), [it:Tempio di Venere e Roma](https://it.wikipedia.org/wiki/Tempio_di_Venere_e_Roma), [en:Temple of Venus and Roma](https://en.wikipedia.org/wiki/Temple_of_Venus_and_Roma).
@@ -274,7 +276,7 @@ Places of our own, with no known real building (32): Balneum, Viminal Fullery, N
 - **Temple of Quirinus.** Size not found. The map had this temple twice; this is the one that stays. Augustus’s rebuilding: Doric, 8 across, double rows of 15 down the sides, 76 columns. The burning is a scene ready made for the game’s year. As on the map. Fit: nearest landmark Baths of Constantine 73.1, nearest paving alta-semita 63.5. Repeats: columns, 76 in Augustus’s temple. Inside: one room, or the burnt shell. Sources: [Platner-Ashby: Quirinus](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Quirinus.html), [it:Tempio di Quirino](https://it.wikipedia.org/wiki/Tempio_di_Quirino).
 - **Temple of the Sun.** Two walled courts drawn by Palladio; their link with this temple is likely, not certain. A CUT: the temple and a corner of its court. Fit: nearest landmark Saepta Julia 63.4, nearest paving via-aurelia-nova 15.9. Not entered: outside only. Debated: whether Palladio drew this temple. Sources: [Platner-Ashby: Templum Solis](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Templum_Solis.html), [Platner-Ashby: Aedes Solis](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Aedes_Solis.html).
 - **Odeum of Domitian.** 10,000 seats; size not found. As on the map; a little smaller than Balbus’s theatre. Fit: nearest landmark Stadium of Domitian 9.1, nearest paving vicus-portae 84.2. Repeats: arches, not found. Not entered: outside only: it was roofed. Sources: [it:Odeon di Domiziano](https://it.wikipedia.org/wiki/Odeon_di_Domiziano).
-- **Amphitheatre of Statilius Taurus.** Size not found, place argued. As on the map. Fit: nearest landmark Baths of Nero 90.6, nearest paving via-aurelia-nova 34.9. Inside: open to the sky. Debated: place. Sources: [en:Amphitheater of Statilius Taurus](https://en.wikipedia.org/wiki/Amphitheater_of_Statilius_Taurus).
+- **Amphitheatre of Statilius Taurus.** Size not found, place argued. As on the map. Fit: nearest landmark pantheoncourt 43.0, nearest paving via-aurelia-nova 33.4. Inside: open to the sky. Debated: place. Sources: [en:Amphitheater of Statilius Taurus](https://en.wikipedia.org/wiki/Amphitheater_of_Statilius_Taurus).
 - **Temple of Aesculapius on the island.** The temple’s size was not found. The island is 269 long and 67 across at most, with a stone ship’s hull built round it. As on the map. Fit: nearest landmark Theatre of Marcellus 79.9, nearest paving vicus-trans-tiberim 20.4. Inside: one room. Sources: [Platner-Ashby: Insula Tiberina](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Insula_Tiberina.html).
 - **Temple of Ceres.** Size not found. Vitruvius names it with Jupiter’s as a wide, low temple with timber beams. As on the map. Fit: nearest landmark River Cattle Market 17.5, nearest paving clivus-publicius 43.9. Inside: three rooms. Debated: exact place. Sources: [it:Tempio di Cerere, Libero e Libera](https://it.wikipedia.org/wiki/Tempio_di_Cerere,_Libero_e_Libera), [penelope.uchicago.edu](http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Vitruvius/3*.html).
 - **Domus Publica.** It filled the ground between the Via Sacra and the old Via Nova, larger than the Vestals’ house; size not found. Far too small for Caesar’s house (7.5 x 13.8): it needs ground, or only its door is shown. Fit: nearest landmark Atrium Vestae 3.1, nearest paving via-nova 8.3. Not entered: door only at this size. Sources: [Platner-Ashby: Atrium Vestae](http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Atrium_Vestae.html).
