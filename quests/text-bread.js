@@ -121,7 +121,7 @@ export const text = {
         ['lucius', 'Somebody signed for them. For Caesius it was Prima, his niece.'],
         ['lucius', 'The other three have one short stroke each, in the same ink.'],
         ['registrar', 'A family keeps a dead man on for his dinner. Nobody keeps three strangers.'],
-        ['registrar', 'Ask the niece. She’ll be in the Forum, at the front of the queue.'],
+        ['registrar', 'Ask the niece. She’ll be in the grain queue, in the Forum.'],
       ],
       prima: [
         ['prima', 'Lucius! Stand here, you’re my cousin. A man who’d been consul queued for this once. He’d spoken against it, too.'],
@@ -232,7 +232,7 @@ export const text = {
       start: 'Two dead men, one queue. Walk out of the red, then hit back.',
       phase: 'The late Rubrius picks up the grain tub.',
       win: [
-        ['narrator', 'Tadius sat down first. For a man two winters buried he had a good colour.'],
+        ['narrator', 'For a man two winters buried, Tadius had a good colour.'],
         ['prima', 'Is that place free now? The one behind him?'],
       ],
       lose: [
@@ -319,7 +319,7 @@ export const text = {
         ['lucius', 'I want it weighed.'],
         ['faustus', 'Nobody weighs them. You’re not a porter, are you? You say “thank you” to the plank.'],
         ['lucius', 'I’m from the treasury.'],
-        ['faustus', 'Oh, good. I thought you were just bad at it. Go on, take it to the scales. I’ll drop something on Burrus.'],
+        ['faustus', 'Oh, good. I thought you were just bad at it. Take it to the scales. I’ll drop something on Burrus.'],
       ],
       office: [
         ['philippus', 'Do you see? It goes up to Rome in my book. The sack never leaves the quay.'],
@@ -345,7 +345,7 @@ export const text = {
       salvia: [
         ['salvia', 'You’re the treasury man. He said you were a dreadful porter and asked good questions.'],
         ['lucius', 'Where is he?'],
-        ['salvia', 'Turned off. No warehouse on the quay will have him now. He let you take that sack.'],
+        ['salvia', 'Turned off. No warehouse on the quay will have him now. He let you take a sack.'],
         ['lucius', 'I’ll speak to Philippus.'],
         ['salvia', 'Philippus has a book. Nepos has the quay. He was very kind about it. He found the boy a place on a ship, the Halcyon.'],
         ['lucius', 'I’m sorry, Salvia.'],
@@ -369,7 +369,7 @@ export const text = {
       phase: 'Burrus pulls the bar off the door and swings it.',
       win: [
         ['burrus', 'I keep the door. I never asked what it was keeping.'],
-        ['narrator', 'Behind it the sacks went back into the dark, row on row, all with new patches.'],
+        ['narrator', 'Behind it the sacks stood row on row, all with new patches.'],
       ],
       lose: [
         ['burrus', 'Demoted.'],
@@ -465,7 +465,7 @@ export const text = {
       faustus: [
         ['faustus', 'You still lift like a clerk.'],
         ['lucius', 'Your mother has a lamp in the window for you.'],
-        ['faustus', 'I know. I got as far as the Sea Gate one night.'],
+        ['faustus', 'I know. I got as far as the Sea Gate.'],
         ['faustus', 'A month’s pay to sit in a cove, they said. Then they told us we’d drowned.'],
         ['faustus', 'If I walk in, Nepos is a liar, and I’m the proof. It’s easy to drown a man who’s already drowned.'],
         ['faustus', 'And she can’t keep a secret. She can’t keep soup. Don’t tell her. Not until he’s finished.'],
@@ -476,7 +476,7 @@ export const text = {
         ['narrator', 'She put the jug down slowly, as if it were asleep.'],
         ['salvia', 'Is he eating?'],
         ['lucius', 'He’s singing. But nobody can know, Salvia. Nepos has to think you’re mourning.'],
-        ['salvia', 'I’ve kept a tavern twenty years. I can look sorry for anyone.'],
+        ['salvia', 'I keep a tavern. I can look sorry for anyone.'],
         ['narrator', 'She wept beautifully. But she stopped lighting the lamp. Men came to ask her why.'],
       ],
       salviaHidden: [
@@ -608,7 +608,7 @@ export const text = {
         ['lucius', 'Livia says you lost the room upstairs.'],
         ['prima', 'We were an uncle short. You wrote it very neatly.'],
         ['lucius', 'Prima, I’m…'],
-        ['prima', 'Not now. Take the boy first. I’ve waited in longer queues than this.'],
+        ['prima', 'Take the boy first. I’ve waited in longer queues than this.'],
       ],
       roomKept: [
         ['prima', 'Lucius! Mind the step. It’s under there somewhere.'],
@@ -697,7 +697,7 @@ export const text = {
       phase: 'His friend stops pretending to loot, and joins in.',
       win: [
         ['boathook', 'All right! It’s only grain. It isn’t even ours.'],
-        ['narrator', 'Neither of them had taken so much as a spoon.'],
+        ['narrator', 'Neither had taken so much as a spoon.'],
       ],
       lose: [
         ['boathook', 'Looters. We did warn him.'],
