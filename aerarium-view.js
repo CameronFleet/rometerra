@@ -841,7 +841,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   }
   const city = view.render
   view.render = (...a) => {
-    if (!film.on && !active && ready() && film.wanted()) film.start()
+    if (!film.on && !active && ready() && !view.region && film.wanted()) film.start()
     if (film.on) {
       picketMesh.visible = true
       picketMesh.userData.escort.visible = film.shot === 'treasury'
