@@ -8,7 +8,7 @@
 // FITS TOGETHER: beams = the outer faces of the architrave: column axis + about 0.86 r. roof's y = entablature's y + 1.02 * high, its `out` = 0.47 * high (that is how far the cornice stands out).
 // THE GAME'S RULES: steps 16.25 x 40 cm (STEP); a middle gap of 2.5 m clear between two columns leaves the 2 m of floor that always gets through at any angle.
 import { gable } from './kit.js'
-import { C, dim, bar } from './parts.js'
+import { C, dim, mix, bar } from './parts.js'
 import * as K from './forum.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, abs, max, min, round, ceil } = Math
 const { STONE: S, range, faceTo, under, pane, skin } = K
@@ -40,7 +40,7 @@ export function podium(b, { x0, x1, z0, z1, y = 0, h, stone = S.travertine, trim
   for (const s of sides) {
     const [m, l] = sideOf(R, s, y), hs = holes[s] || [], j = joins[s] || '', L = j.includes('l') ? 0 : 1, r = j.includes('r') ? 0 : 1
     K.ashlar(b, m, -l, l, b.level ? B : 0, h - (b.level ? G : G * 0.7), stone, { holes: hs, course, block, vary })
-    if (foot && b.level) { const n = max(1, round((h - B - G) / course)), v = B + ((h - B - G) * min(foot, n)) / n; if (b.level === 2) K.ashlar(b, (u, q, e) => m(u, q, e + 0.035), -l - 0.035 * L, l + 0.035 * r, B, v, footStone, { holes: hs, course: (h - B - G) / n, block, vary }); else skin(b, m, -l, l, B, v, footStone, { holes: hs, du: 99, dv: 99, h: 0.03, vary: 0 }) }
+    if (foot) { const n = max(1, round((h - B - G) / course)), v = B + ((h - B - G) * min(foot, n)) / n; if (b.level === 2) K.ashlar(b, (u, q, e) => m(u, q, e + 0.035), -l - 0.035 * L, l + 0.035 * r, B, v, footStone, { holes: hs, course: (h - B - G) / n, block, vary }); else skin(b, m, -l, l, B, v, footStone, { holes: hs, du: 99, dv: 99, h: 0.03, vary: 0 }) }
     const cuts = hs.filter((q) => q[2] < 0.05).sort((p, q) => p[0] - q[0]); let u = -l, left = L
     const footing = b.level ? [[o, 0, 0.8], [o, B * 0.36], [o * 0.86, B * 0.42, 0.75], [o * 0.78, B * 0.62], [o * 0.4, B * 0.74, 0.85], [o * 0.2, B * 0.96], [0, B]] : [[o, 0, 0.85], [o * 0.8, B * 0.7], [0, B]]
     for (const q of [...cuts, null]) { mould(b, m, u, q ? q[0] : l, footing, b.level ? [stone, trim, stone, trim, stone, trim] : stone, { l: left, r: q ? 0 : r }); if (q) { u = q[1]; left = 0 } }
@@ -60,8 +60,9 @@ export function steps(b, { x0, x1, z, y0 = 0, n, rise = STEP.rise, tread = STEP.
 // ---- columns
 // Where they stand: a row across the front at z, `deep` more behind each end, `gap` apart. corner: 1 right, -1 left (Ionic scrolls turn the corner there); the ones behind look sideways.
 export const prostyle = ({ xs, z, gap, deep = 0 }) => [...xs.map((x, i) => ({ x, z, yaw: 0, corner: i === 0 ? -1 : i === xs.length - 1 ? 1 : 0 })), ...range(deep).flatMap((i) => [xs[0], xs.at(-1)].map((x) => ({ x, z: z - gap * (i + 1), yaw: x > 0 ? pi / 2 : -pi / 2, corner: 0 })))]
-// h: all of it, r: radius at the foot. style: 'ionic' (about 420 triangles, 24 far), 'corinthian' (`column` of forum.js), 'tuscan' (plain shaft, round cushion). Republican stucco is white all the way down.
+// h: all of it, r: radius at the foot. style: 'ionic' (about 420 triangles, 24 far), 'corinthian' (near: `column` of forum.js, 250, or 700 with rich; its own lighter shapes from afar), 'tuscan' (plain shaft, round cushion). Republican stucco is white all the way down.
 export function column(b, { style = 'ionic', h, r, corner = 0, stone = STUCCO, white = stone, accent = S.ivory, flutes = 20, top = 0.85, base = r * 0.98, cap = r * (style === 'tuscan' ? 0.9 : 1.08), rich = false } = {}) {
+  if (style === 'corinthian' && b.level < 2) return corinthianAfar(b, h, r, stone, white)
   if (style === 'corinthian') return K.column(b, { ...K.orderOf(h, r), shaft: stone, white, fluted: flutes > 0, rich })
   const t = r * top, H = h - cap, tuscan = style === 'tuscan', L = b.level, tone = b.jit(stone, L ? 0.03 : 0)
   if (!L) {
@@ -77,6 +78,14 @@ export function column(b, { style = 'ionic', h, r, corner = 0, stone = STUCCO, w
     b.quad(P(i, levels[j]), P(i + 1, levels[j]), P(i + 1, levels[j + 1]), P(i, levels[j + 1]), tone, d(i), d(i + 1), d(i + 1), d(i))
   }
   b.at(0, H, 0, () => (tuscan ? tuscanCapital(b, t, cap, { white, accent }) : ionicCapital(b, t, cap, { white, accent, corner })))
+}
+// The Corinthian column at the middle and far levels, with the near one's outline: two rings of leaves and a square slab on top (about 100 and 40 triangles).
+function corinthianAfar(b, h, r, stone, white) {
+  const { base, cap } = K.orderOf(h, r), t = r * K.SIZE.proportion.top, H = h - cap, mid = b.level === 1, tone = b.jit(stone, mid ? 0.03 : 0), n = mid ? 8 : 5
+  b.box(0, 0, 0, r * 2.72, base * 0.32, r * 2.72, white, 'fblrt'); if (mid) b.lathe([[r * 1.33, base * 0.32], [r * 1.25, base * 0.6], [r * 1.02, base, 0.8]], n, white)
+  b.lathe([[r, mid ? base : base * 0.32], [t, H]], n, tone)
+  b.lathe(mid ? [[t * 1.08, H, 0.72], [t * 1.46, H + cap * 0.42], [t * 1.14, H + cap * 0.44, 0.7], [t * 1.6, H + cap * 0.87]] : [[t * 1.1, H, 0.75], [t * 1.55, H + cap * 0.87]], n, white)
+  b.box(0, H + cap * 0.87, 0, t * 2.92, cap * 0.13, t * 2.92, white, 'fblrd')
 }
 export function tuscanCapital(b, r, h, { white = STUCCO, accent = S.ivory } = {}) {
   b.lathe([[r, 0, 0.7], [r * 1.1, h * 0.08], [r * 1.02, h * 0.16, 0.8], [r * 1.02, h * 0.36], [r * 1.34, h * 0.64]], b.level === 2 ? 12 : 7, [accent, accent, white, white]); b.box(0, h * 0.64, 0, r * 2.8, h * 0.36, r * 2.8, white, 'fblrtd')
@@ -112,16 +121,20 @@ export function ionicCapital(b, r, h, { white = STUCCO, accent = S.ivory, corner
 }
 // ---- beams
 // Architrave, frieze and cornice round the rectangle, y the foot, `high` in all; teeth: spacing of the dentils. porch: { z, thick, nu, nv, back }: the open part in front of z gets the beams' undersides, inner faces and a
-// coffered ceiling. faces: sides drawn. Hang letters or a frieze on sideOf(R, side) at y + 0.36 to 0.66 of `high`.
+// coffered ceiling, and the wall over the room's front is closed up to it. porch.room: { x, back }: the room's half width and back, to close the gap between its walls and the beams' outer faces. faces: sides drawn. Hang letters or a frieze on sideOf(R, side) at y + 0.36 to 0.66 of `high`.
 export function entablature(b, { x0, x1, z0, z1, y, high, stone = STUCCO, pale = S.ivory, trim = S.shade, frieze = pale, teeth = 0.5, porch, faces = 'fblr', out = 0.42, plain = false }) {
   const [p, c] = K.beamProfile(b, y, high, { stone, pale, trim, frieze, out, plain }), R = { x0, x1, z0, z1 }
   b.frame(p, x0, x1, z0, z1, c, b.level ? 6 : 99, faces)
   if (teeth) for (const s of faces) { const [m, l] = sideOf(R, s); K.teeth(b, m, -l, l, y, high, { teeth, out, pale }) }
   if (!porch) return
-  const { z, thick = 0.9, nu = 7, nv = 3, back = 0x4f7f90, deep = 0.24, lift = 0.42 } = porch, u = under(0, y, 0), soffit = b.level ? pale : stone
+  const { z, thick = 0.9, nu = 7, nv = 3, back = 0x4f7f90, deep = 0.24, lift = 0.42, room } = porch, blend = dim(mix(back, pale, 0.35), 0.85), // from afar the coffers run together into one colour
+    u = under(0, y, 0), soffit = b.level ? pale : stone
   pane(b, u, x0, x1, z1 - thick, z1, 0, soffit); for (const [a, e] of [[x0, x0 + thick], [x1 - thick, x1]]) pane(b, u, a, e, z, z1 - thick, 0, soffit)
-  if (!b.level) return pane(b, under(0, y + 0.02, 0), x0 + thick, x1 - thick, z, z1 - thick, 0, dim(pale, 0.8))
+  pane(b, faceTo(0, z), x0 + thick, x1 - thick, y - 0.02, y + high * lift, 0, stone)
+  if (room) { for (const [a, e] of [[x0, 0.2 - room.x], [room.x - 0.2, x1]]) pane(b, u, a, e, z0, z, 0, pale); pane(b, u, 0.2 - room.x, room.x - 0.2, z0, room.back + 0.2, 0, pale) }
+  if (!b.level) return pane(b, under(0, y + 0.02, 0), x0 + thick, x1 - thick, z, z1 - thick, 0, blend)
   const Y = y + high * lift; pane(b, faceTo(0, z1 - thick, pi), -x1 + thick, -x0 - thick, y, Y, 0, stone); pane(b, faceTo(x0 + thick, 0, pi / 2), -z1 + thick, -z, y, Y, 0, stone); pane(b, faceTo(x1 - thick, 0, -pi / 2), z, z1 - thick, y, Y, 0, stone)
+  if (b.level < 2) return pane(b, under(0, Y, 0), x0 + thick, x1 - thick, z, z1 - thick, 0, blend)
   K.coffers(b, under(0, Y, 0), x0 + thick, x1 - thick, z, z1 - thick, { nu, nv, deep, rim: 0.14, back, stone: pale })
 }
 // ---- the roof with its two gables. X: half the width between the beams' outer faces, z0 and z1 their ends; y: the top of the cornice; out: how far the cornice stands out; slope: rise over run.
@@ -145,13 +158,17 @@ export function roof(b, { X, z0, z1, y, slope = 0.36, out = 0.75, stone = STUCCO
   if (picture) for (const [f, z, yaw] of [['f', z1, 0], ['b', z0, pi]]) b.at(0, y, 0, () => b.at(0, 0, z + (yaw ? -1 : 1) * 0.06, () => picture(f), yaw), 0)
 }
 // ---- the closed room. x: half its outer width; z0 back, z1 front; h its walls. door: { half, high } in the middle of the front, or null. Drafted stucco blocks, a plinth, flat pillars at the corners.
-// pillars: { side: how many more flat pillars between the corner ones }, evenly spaced. Its inside is yours; the door's reveal is drawn `thick` deep.
-export function room(b, { x, z0, z1, y, h, door, thick = 0.8, stone = STUCCO, trim = S.ivory, plinth = 0.7, course = 0.95, block = 2.3, pillar = 0.9, pillars = {}, out = 0.12, vary = 0.03, frame = {} }) {
+// pillars: { side: how many more flat pillars between the corner ones }, evenly spaced. panels: { sides, foot, mid, top, low, high }: painted fields between the flat pillars, `low` from foot to mid, `high` up to `top` below the beams. Its inside is yours; the door's reveal is drawn `thick` deep.
+export function room(b, { x, z0, z1, y, h, door, thick = 0.8, stone = STUCCO, trim = S.ivory, plinth = 0.7, course = 0.95, block = 2.3, pillar = 0.9, pillars = {}, out = 0.12, vary = 0.03, frame = {}, panels }) {
   const R = { x0: -x, x1: x, z0, z1 }, hole = door ? [[-door.half, door.half, 0, door.high]] : []
   for (const s of 'fblr') {
     const [m, l] = sideOf(R, s, y), holes = s === 'f' ? hole : []
     K.ashlar(b, m, -l, l, 0, h, stone, { holes, course, block, vary })
     const flat = range(pillars[s] || 0).map((i) => (-l + pillar / 2) + ((2 * l - pillar) * (i + 1)) / (pillars[s] + 1))
+    if (panels && panels.sides.includes(s)) {
+      const { foot = 0.95, mid = 2.6, top = 1, low, high, gap = 0.14 } = panels, at = [-l + pillar / 2, ...flat, l - pillar / 2]
+      for (let i = 0; i < at.length - 1; i++) { const a = at[i] + pillar / 2 + gap, c = at[i + 1] - pillar / 2 - gap; pane(b, m, a, c, foot, mid, 0.03, low); pane(b, m, a, c, mid, h - top, 0.03, high); if (b.level === 2) pane(b, m, a, c, mid - 0.05, mid + 0.05, 0.045, trim) }
+    }
     if (!b.level) { for (const u of flat) pane(b, m, u - pillar / 2, u + pillar / 2, plinth, h - 0.4, 0.04, trim); continue }
     for (const u of flat) { const w = pillar / 2, t = h - 0.75; bar(b, m, u, plinth, u, t, pillar, out, stone); b.quad(m(u - w, t, out), m(u + w, t, out), m(u + w + 0.08, h, out + 0.22), m(u - w - 0.08, h, out + 0.22), trim, 0.8, 0.8, 1, 1) }
     const spans = holes.length ? [[-l, -door.half], [door.half, l]] : [[-l, l]]
