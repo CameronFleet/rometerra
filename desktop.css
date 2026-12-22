@@ -236,6 +236,10 @@ body.docked nav {
 body.docked :is(#trail, #notice, #progress, #repeat, #counter) {
   left: calc(var(--vw) / 2 / var(--ui) - 164px);
 }
+/* A long notice wraps beside the panel instead of running under it. */
+body.docked #notice:not(.account) {
+  max-width: min(560px, calc(var(--vw) / var(--ui) - 376px));
+}
 body.docked #trail {
   bottom: calc(var(--safe) + 14px);
 }

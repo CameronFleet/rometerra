@@ -7,7 +7,7 @@ const MB = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0)
 // Counts the bytes sent to the GPU and still there. Before the game makes its WebGL context.
 const live = { bytes: new Map(), sum: 0, most: 0, textures: new Set(), arrays: new Set() }
 export function meter(G = globalThis.WebGL2RenderingContext?.prototype) {
-  if (!G) return
+  if (!G) return live
   const bound = new Map()
   const wrap = (name, fn) => {
     const old = G[name]
@@ -30,6 +30,7 @@ export function meter(G = globalThis.WebGL2RenderingContext?.prototype) {
   wrap('deleteTexture', ([b]) => live.textures.delete(b))
   wrap('createVertexArray', (_, b) => live.arrays.add(b))
   wrap('deleteVertexArray', ([b]) => live.arrays.delete(b))
+  return live
 }
 // Vertex data held in JavaScript, each array once.
 export function arrayBytes(scene) {

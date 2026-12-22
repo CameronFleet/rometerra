@@ -120,9 +120,9 @@ export function shareShapes(root) {
 // context) copies it again, as the first visit did. GAP is what keeps things from going back and forth.
 export const GAP = 90
 const A_FRAME = { looked: 60, freed: 8 } // geometries looked at, and let go, in one frame at most
-// A shape this big (the Forum's ground, 9.7 MB) stays once it is there: sending it again in one frame, each time he
-// comes back to the middle of the city, could be felt on a phone.
-const TOO_BIG = 8 * 1048576
+// A shape this big stays once it is there: sending it again in one frame, each time he comes back, could be felt on a
+// phone. Three are: the Forum's ground (9.7 MB) and two pieces of the Colosseum (5.8 and 4.4).
+const TOO_BIG = 4 * 1048576
 const weight = (g) => [...new Set(parts(g).map(([, a]) => arrayOf(a)))].reduce((n, list) => n + list.byteLength, 0)
 // cut: what view.js hides beyond `reach` metres, along x or z, of Lucius. All else is drawn as far as the lens sees.
 export function keeper(root, cut) {

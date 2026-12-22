@@ -1272,7 +1272,7 @@ function linkStreets() {
           }
         }
     }
-  // Each piece's neighbours in the order they are met (routes depend on it), as chains first and then packed together.
+  // Each piece's neighbours, as chains first and then packed together. (Their order changes no route.)
   const last = new Uint32Array(pieces + 1), // its newest link
     degree = new Uint8Array(pieces + 1)
   let to = new Uint32Array(1 << 19),
