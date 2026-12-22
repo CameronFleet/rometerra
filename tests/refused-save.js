@@ -1,6 +1,7 @@
 // 22 Dec 2026: a save this build can't read is never lost, even with the storage full. WebKit, iPhone size.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { asked, onMap } from './on-map.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { saveKey } = await import('../game.js')
@@ -20,7 +21,8 @@ try {
       if (!full) return localStorage.setItem(k + ':refused', 'an earlier one')
       for (let size = 1 << 20; size >= 1; size >>= 1) for (let i = 0; ; i++) try { localStorage.setItem('fill' + size + '-' + i, 'x'.repeat(size)) } catch { break }
     }, [saveKey, bad, full])
-    await page.goto(url + '/?dev=1')
+    await page.goto(url + '/?dev=1&' + asked)
+    await onMap(page)
     await page.click('#begin')
     await page.waitForTimeout(6000)
     await page.evaluate(() => dispatchEvent(new Event('pagehide')))

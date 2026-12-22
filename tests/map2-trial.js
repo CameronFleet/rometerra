@@ -58,6 +58,7 @@ try {
     const t = Date.now()
     await page.goto(urls[kind] + '/?hour=11' + (kind === 'new' ? '&map=2&mp=' + encodeURIComponent('ws://127.0.0.1:5686/mp2') : '&mp=' + encodeURIComponent('ws://127.0.0.1:5685/mp')), { waitUntil: 'commit' })
     await page.waitForFunction(() => window.__t?.view, null, { timeout: 60000 })
+    if (kind === 'new') await onMap(page, 2)
     report[name] = { loadMs: Date.now() - t }
     await page.tap('#begin')
     await page.waitForTimeout(1500)

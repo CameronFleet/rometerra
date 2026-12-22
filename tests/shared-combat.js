@@ -1,12 +1,14 @@
 // Round 13 shared rivals, end to end: the game (server.js) and the real multiplayer service with foes.ts, then
 // three players (two desktop, one iPhone-size, all WebKit) fighting the same rival, and a hostile rival outside the walls.
-//   npm run shared        (MP_PORT=5595 by default; OUT=screenshots/round13-combat)
+//   npm run shared        (MP_PORT=5595 by default; with ROME_MAP=2, MP_SERVER=<a patched copy, tools/rome-mp2>; OUT=screenshots/round13-combat)
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { fresh, saveKey } from '../game.js'
+import { MAP } from '../extent.js'
+import { asked, onMap } from './on-map.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { chromium, webkit, devices } = await import('playwright')
@@ -18,11 +20,11 @@ const url = 'http://127.0.0.1:' + server.address().port
 const MP_PORT = Number(process.env.MP_PORT || 5595)
 const mpSource = process.env.MP_SERVER || homedir() + '/little-stalling-server/server/rome-mp/mp.ts'
 const mp = spawn('bun', [mpSource], {
-  env: { ...process.env, PORT: String(MP_PORT), MP_ORIGINS: url, MP_PER_IP: '20', MP_TRUST_PROXY: '0' },
+  env: { ...process.env, PORT: String(MP_PORT), MP_ORIGINS: url, MP_PER_IP: '20', MP_TRUST_PROXY: '0', MP_MAP: String(MAP.version) },
   stdio: ['ignore', 'pipe', 'inherit'],
 })
 await new Promise((r) => mp.stdout.once('data', r))
-const mpUrl = 'ws://127.0.0.1:' + MP_PORT + '/mp'
+const mpUrl = 'ws://127.0.0.1:' + MP_PORT + (MAP.version > 1 ? '/mp' + MAP.version : '/mp')
 const errors = []
 const save = (x, z) => ({ ...fresh(), track: 'main', tips: 31, x, z, xp: { ...fresh().xp, Brawling: 400 } })
 let slot = 0
@@ -36,7 +38,8 @@ async function join(browser, name, x, z, ctx, extra = {}) {
     },
     [saveKey, { ...save(x, z), ...extra }, slot],
   )
-  await page.goto(url + '/?slot=' + slot + '&mp=' + encodeURIComponent(mpUrl))
+  await page.goto(url + '/?slot=' + slot + '&' + asked + '&mp=' + encodeURIComponent(mpUrl))
+  await onMap(page)
   await page.waitForSelector('#mpName')
   await page.fill('#mpName', name)
   await page.click('#begin')

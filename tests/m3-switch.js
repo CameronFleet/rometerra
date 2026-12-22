@@ -8,6 +8,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { wait } from './m1-helpers.js'
 import { glMeter, sceneBytes, before, started, processes } from './m3-meter.js'
 import { guideOff } from './guide-off.js'
+import { asked, onMap } from './on-map.js'
 import { fresh, saveKey } from '../game.js'
 import { once } from 'node:events'
 process.env.PORT = '0'
@@ -35,9 +36,10 @@ try {
     const a = await r.fetch()
     await r.fulfill({ response: a, body: (await a.text()) + '\nwindow.__t={travel,cross,get path(){return path},p,s,get view(){return view}}' })
   })
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11', { waitUntil: 'commit' })
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11&' + asked, { waitUntil: 'commit' })
   own = started(old).filter((p) => p.kind === 'page')
   await page.waitForFunction(() => window.__t?.view)
+  await onMap(page)
   own.push(...started(old).filter((p) => p.kind === 'gpu'))
   // Another test that opened its browser in the same second would be counted as ours.
   if (kind === 'webkit') assert.deepEqual(own.map((p) => p.kind).sort(), ['gpu', 'page'], 'cannot tell which processes are this page: run it again')
@@ -144,6 +146,7 @@ try {
   await page.route('**/ostia-town.json*', (r) => r.abort())
   await page.reload()
   await page.waitForFunction(() => window.__t?.view)
+  await onMap(page)
   await page.tap('#begin')
   await wait(800)
   assert.equal((await go('ostia')).ok, false)

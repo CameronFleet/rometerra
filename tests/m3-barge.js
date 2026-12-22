@@ -1,10 +1,14 @@
 // M3 (W3): the barge and Ostia's own basics, in WebKit at iPhone size. Every case has its own page, and the run goes
-// on after a failure.   ONLY=ride,skip   OUT=<folder for pictures>
+// on after a failure.   ONLY=ride,skip   OUT=<folder for pictures>   ROME_MAP=2 for the bigger city
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { PLACE as TREASURY } from '../aerarium.js'
+import { QUAYS } from '../barge.js'
+import { plain } from '../extent.js'
 import { fresh, saveKey } from '../game.js'
 import { guideOff } from './guide-off.js'
 import { wait } from './m1-helpers.js'
+import { asked, onMap } from './on-map.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -28,8 +32,9 @@ async function open(save = {}, { desk = false, routes, begin = true } = {}) {
     await r.fulfill({ response: a, body: (await a.text()) + '\nwindow.__t={about,duel,patrol,events,currentGoal,mini,travel,cross,act,save,held,p,s,get crossing(){return crossing},get path(){return path},get pending(){return pending},get view(){return view}}' })
   })
   await routes?.(page)
-  await page.goto(url + '/?dev=1&hour=11', { waitUntil: 'commit' })
+  await page.goto(url + '/?dev=1&hour=11&' + asked, { waitUntil: 'commit' })
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
+  await onMap(page)
   if (begin) await start(page)
   return page
 }
@@ -44,7 +49,8 @@ async function start(page) {
 }
 const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
 const where = (page) => page.evaluate(() => ({ x: Math.round(__t.p.x), z: Math.round(__t.p.z), region: __t.view.region?.id || 'rome' }))
-const QUAY = { x: -213, z: 142 }
+const QUAY = { x: QUAYS.rome.x, z: QUAYS.rome.z }
+const AT_QUAY = { x: Math.round(plain(QUAY.x)), z: Math.round(plain(QUAY.z)) } // as a save writes it: the first map's metres
 const LANDING = { x: 2324, z: -106 }
 const SEEN = { 'barge-down': true, 'barge-up': true }
 const act = (page, a) => page.evaluate((a) => __t.act(a), a)
@@ -59,7 +65,7 @@ const shoot = async (page, name) => process.env.OUT && page.screenshot({ path: p
 const cases = {
   // The first ride from end to end, the first way home, and a later ride.
   async ride() {
-    const page = await open(QUAY)
+    const page = await open(AT_QUAY)
     assert.match(await text(page, '#counter'), /Barge to Ostia/, 'a prompt at the quay')
     await page.evaluate(() => document.querySelector('#counter').click())
     await wait(1500)
@@ -100,7 +106,7 @@ const cases = {
   },
   // Skip at any moment: he always lands, whole, and the street is his again.
   async skip() {
-    const page = await open(QUAY)
+    const page = await open(AT_QUAY)
     for (const [i, at] of [0, 0.4, 7.4, 16, 31.8].entries()) {
       await page.evaluate(() => delete __t.s.flags['barge-down'])
       await act(page, 'aboard')
@@ -129,7 +135,7 @@ const cases = {
   },
   // Everything pressed twice, and keys and taps while the film runs.
   async taps() {
-    const page = await open(QUAY, { desk: true })
+    const page = await open(AT_QUAY, { desk: true })
     await page.evaluate(() => (__t.act('aboard'), __t.act('aboard'), __t.about.ride(), __t.travel({ x: 0, z: 3 }), __t.act('go nia')))
     await wait(500)
     await page.keyboard.press('e')
@@ -152,7 +158,7 @@ const cases = {
   },
   // A reload during the film: at the quay in Rome, nothing lost, and the film is still to come. During Ostia's part: in Ostia.
   async reload() {
-    const page = await open(QUAY)
+    const page = await open(AT_QUAY)
     await page.evaluate(() => ((__t.s.gold = 77), __t.act('aboard')))
     await wait(1200)
     await page.reload()
@@ -174,7 +180,7 @@ const cases = {
   // No connection: told at once, still on the quay, nothing marked as seen; and it goes when there is one.
   async offline() {
     let off = true
-    const page = await open(QUAY, { routes: (p) => p.route(ART, (r) => (off ? r.abort() : r.continue())) })
+    const page = await open(AT_QUAY, { routes: (p) => p.route(ART, (r) => (off ? r.abort() : r.continue())) })
     await act(page, 'aboard')
     await page.waitForFunction(() => !__t.about.riding, null, { timeout: 15000 })
     assert.match(await text(page, '#notice'), /connection/)
@@ -193,7 +199,7 @@ const cases = {
   },
   // A slow one: the film ends before the download does, and the card waits for it.
   async slow() {
-    const page = await open({ ...QUAY }, { routes: (p) => p.route(ART, async (r) => (await wait(9000), r.continue().catch(() => {}))) })
+    const page = await open({ ...AT_QUAY }, { routes: (p) => p.route(ART, async (r) => (await wait(9000), r.continue().catch(() => {}))) })
     await act(page, 'aboard')
     await wait(200)
     await seek(page, 31.95)
@@ -206,7 +212,7 @@ const cases = {
   async models() {
     let how = 'abort'
     const asked = []
-    const page = await open({ ...QUAY, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (asked.push(how), how === 'abort' ? r.abort() : how === 'hang' ? undefined : r.continue())) })
+    const page = await open({ ...AT_QUAY, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (asked.push(how), how === 'abort' ? r.abort() : how === 'hang' ? undefined : r.continue())) })
     const ride = async () => {
       const t = Date.now()
       await act(page, 'aboard')
@@ -245,7 +251,7 @@ const cases = {
   // Models of another build are not drawn, and he is told what to do.
   async updated() {
     let other = true
-    const page = await open({ ...QUAY, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (other ? r.fulfill({ contentType: 'application/json', body: '{"v":"another","depth":""}' }) : r.continue())) })
+    const page = await open({ ...AT_QUAY, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (other ? r.fulfill({ contentType: 'application/json', body: '{"v":"another","depth":""}' }) : r.continue())) })
     await act(page, 'aboard')
     await page.waitForFunction(() => !__t.about.riding, null, { timeout: 20000 })
     assert.equal((await where(page)).region, 'rome')
@@ -300,13 +306,13 @@ const cases = {
     await stays(page, 'spot barge-rome', 'rome')
     await stays(page, 'Inventory', 'rome')
     // At the treasury itself the quest takes over, as ever.
-    await page.evaluate(() => Object.assign(__t.p, { x: -47, z: -8 }))
+    await page.evaluate((q) => Object.assign(__t.p, q), { x: TREASURY.x + 1, z: TREASURY.z + 2 })
     await page.waitForFunction(() => document.body.classList.contains('aerarium'), null, { timeout: 8000 })
     return page
   },
   // The time limit of one ride does not end the film of the next.
   async twice() {
-    const page = await open(QUAY)
+    const page = await open(AT_QUAY)
     await page.evaluate(async () => {
       const real = window.setTimeout
       window.setTimeout = (f, ms, ...a) => real(f, ms === 60000 ? 22000 : ms, ...a) // the film's limit, sooner
@@ -344,7 +350,7 @@ const cases = {
   },
   // A fight or a street event as he boards.
   async fight() {
-    const page = await open(QUAY)
+    const page = await open(AT_QUAY)
     // A rival has him: the bargeman waits.
     await page.evaluate(() => (__t.patrol.__was = Object.getOwnPropertyDescriptor(__t.patrol, 'target'), Object.defineProperty(__t.patrol, 'target', { configurable: true, get: () => ({}) })))
     await act(page, 'aboard')
@@ -475,7 +481,7 @@ const cases = {
   // The First Day: not yet. And he can always come home.
   async firstday() {
     const { newJourney } = await import('../tutorial.js')
-    const page = await open({ ...newJourney(), ...QUAY, intro: undefined }, {})
+    const page = await open({ ...newJourney(), ...AT_QUAY, intro: undefined }, {})
     await page.evaluate(() => (__t.act('close'), __t.act('spot barge-rome')))
     await wait(1500)
     assert.equal(await page.evaluate(() => !!document.querySelector('[data-act="aboard"]')), false)
@@ -487,7 +493,7 @@ const cases = {
   },
   // Reduced motion: each shot is one still.
   async still() {
-    const page = await open({ ...QUAY, motion: 'on' })
+    const page = await open({ ...AT_QUAY, motion: 'on' })
     await act(page, 'aboard')
     await wait(400)
     const pose = () => page.evaluate(() => JSON.stringify(__t.about.film.sample().eye))
