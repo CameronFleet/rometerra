@@ -72,6 +72,10 @@ const feetAt = (x, z) => {
 }
 // A mark that lies on the ground (his ring, his shadow, the way he goes): as it would on level ground, or tilted with a stair
 // and clear of its treads. over: metres above the ground.
+function tilted(m) {
+  if (!m.userData.tilted) (m.userData.tilted = m.material.clone()).defines = { ...m.material.defines, RIGID_BODY: 1 }
+  return m.userData.tilted
+}
 const FLAT = new T.Vector3(0, 0, 1), UPRIGHT = new T.Vector3()
 function layMark(m, x, z, over, lift) {
   const stair = PLAN && slopeAt(x, z)
@@ -83,8 +87,7 @@ function layMark(m, x, z, over, lift) {
   if (!m.userData.level) {
     // (The hills lift every other mark corner by corner; this one is put where it is.)
     m.userData.level = m.material
-    if (!m.userData.tilted) (m.userData.tilted = m.material.clone()).defines = { ...m.material.defines, RIGID_BODY: 1 }
-    m.material = m.userData.tilted
+    m.material = tilted(m)
   }
   m.material.opacity = m.userData.level.opacity
   m.position.set(x, stair.y + 0.11 + over, z)
@@ -344,6 +347,7 @@ export function createView(canvas, state) {
       yield* figureKinds(scene)
       for (const [m, mat] of slicedKinds(cut)) yield [m, mat], yield [m, mat, true] // (cut open by the lens, and fading too)
       if (region) return
+      if (PLAN) for (const m of [shadow, halo]) yield [m, m.userData.level ? m.material : tilted(m)] // (on a stair)
       for (const [m, solid] of [...landmarkKinds(), ...houseKinds(), ...greatKinds()]) {
         yield [m, m.material]
         if (solid) yield* fading(m)
