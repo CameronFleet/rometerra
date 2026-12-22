@@ -21,6 +21,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['scaurus', '22 Dec', 'A mansion for sale. Four columns of black marble, eleven metres high, stand in a hall far too big for a house. Look for the dust sheets, the gaps in the picture gallery and the sea monster in the garden.'],
   ['clodia', '22 Dec', 'Dinner at Clodia’s, next door to Cicero. Boats carry the dishes down a canal, musicians play on a painted stage, and a sign on the wall warns you about the peacock. Come at dusk.'],
   ['cicero', '22 Dec', 'Cicero’s house in January 49 BC. Tiro is ill in Greece and his study waits for him, with letters on the line and free pegs for his answers. From the terrace you look over the Forum.'],
   ['aemilia', '22 Dec', 'Ten shops under the arches, a marble hall behind them, and on top a terrace where people watch the Forum. Find the frieze with Tarpeia, and the end where the builders are still at work.'],
