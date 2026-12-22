@@ -403,7 +403,7 @@ export function createView(canvas, state) {
         if (gap >= 1.7) break
       }
       if (best === -Infinity) g.position.set(q.x, 0.14, q.z)
-      g.position.y += deck(g.position.x, g.position.z) // on a landmark's steps or porch
+      g.position.y += feetAt(g.position.x, g.position.z) - elevation(g.position.x, g.position.z) // on a landmark's steps or porch, or a stair
       g.rotation.y = bearing
       g.traverse((m) => (m.frustumCulled = false))
       add(g)
@@ -496,6 +496,7 @@ export function createView(canvas, state) {
   addEventListener('resize', resize)
   function paving(x, y, level = elevation) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
+    if (PLAN) return struck(level === elevation ? feetAt : level)
     let pt
     floor.constant = -level(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
@@ -504,6 +505,16 @@ export function createView(canvas, state) {
       floor.constant = -level(pt.x, pt.z)
     }
     return pt && { x: pt.x, z: pt.z }
+  }
+  // On the bigger map's hills and stairs: where the line under his finger first meets the ground.
+  function struck(level) {
+    const { origin: o, direction: d } = ray.ray, under = (t) => o.y + d.y * t < level(o.x + d.x * t, o.z + d.z * t)
+    let far = 0
+    while (far < 400 && !under(far)) far += 0.5
+    if (far >= 400) return null
+    let near = Math.max(0, far - 0.5)
+    for (let i = 0; i < 8; i++) under((near + far) / 2) ? (far = (near + far) / 2) : (near = (near + far) / 2)
+    return { x: o.x + d.x * far, z: o.z + d.z * far }
   }
   function pick(x, y) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
@@ -552,6 +563,7 @@ export function createView(canvas, state) {
       return sites[o.id] || shrines.find((m) => m.landmark === o)
     }
     if (hit) return hit.object.userData.mark || sites[hit.object.name]
+    if (PLAN) return struck(feetAt)
     let pt
     floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
@@ -1724,6 +1736,12 @@ export function createView(canvas, state) {
     pool: life.pool,
     crowdAgain: life.again, // tests/crowd-cull.js: this frame's crowd once more, all of it or only those in the picture
     camera,
+    // tests/hills-camera.js: how high his soles and the middle of his ring are drawn, and where in the picture he is (-1 to 1).
+    get stood() {
+      hero.g.updateMatrixWorld(true)
+      const { elements: m } = hero.g.matrixWorld, at = new T.Vector3(m[12], m[13] + 0.9, m[14]).project(camera)
+      return { feet: m[13], ring: halo.position.y + (halo.userData.level ? 0 : elevation(m[12], m[14])), x: at.x, y: at.y }
+    },
     finds,
     render,
     paving,
