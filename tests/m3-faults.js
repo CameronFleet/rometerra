@@ -102,8 +102,8 @@ const cases = {
     await go(page, 'ostia')
     assert.equal(await page.evaluate(() => __t.s.watch.board), null)
     // Asked for Rome when he already stands on its ground: no error, no false message.
-    await page.evaluate(() => Object.assign(__t.p, { x: 0, z: 12 }))
-    assert.equal(await page.evaluate(() => __t.cross('rome')), true)
+    // (In one go: left standing there for a frame, the game starts the crossing by itself and this one is refused.)
+    assert.equal(await page.evaluate(() => (Object.assign(__t.p, { x: 0, z: 12 }), __t.cross('rome'))), true)
     assert.equal((await where(page)).region, 'rome')
     return page
   },
