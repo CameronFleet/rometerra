@@ -5,6 +5,7 @@
 // The Hearth quests (birds, beans) live in quests/hearth.js (W6b).
 import { city } from '../extent.js'
 import { at as inCity, lay } from '../city-turn.js'
+import { moved } from '../places-2.js'
 import { day } from '../calendar.js'
 import { registerPaper, registerPlace } from '../registry.js'
 import { text, cast } from './text-slice.js'
@@ -429,7 +430,8 @@ export const ink2Places = {
   'sublician-bank': { name: 'The Tiber, below the Aemilian bridge', x: -205, z: 230 },
   'clerks-table': { name: 'The clerks’ table · Aerarium', x: -44, z: -4 },
 }
-for (const [id, spec] of Object.entries(ink2Places)) registerPlace(id, { radius: 1.5, ...lay(spec) })
+// (Moved first, in the list itself: the desks, the people and the pins of ink2-view.js are set from it.)
+for (const [id, spec] of Object.entries(ink2Places)) registerPlace(id, { radius: 1.5, ...Object.assign(lay(spec), moved('place:' + id)) })
 
 // ---- Papers (Journal → Papers). marginNotes is the first Knot paper (knot: true).
 export const paperIds2 = {

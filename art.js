@@ -12,13 +12,14 @@ import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
 import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
-import { PLAN } from './city-plan.js'
+import { PLAN, onSquare } from './city-plan.js'
 import { basesOf, drawBases } from './level-base.js'
 import { rockBefore } from './hill-kit.js'
 import { crowdPool, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { grow, plant, rootIn, bed } from './plants.js'
+import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
@@ -229,8 +230,10 @@ const tint = (hex) => {
 }
 // While this is on, nothing is drawn: the old plants still take their random numbers, so that nothing after them moves (plants.js draws the new ones).
 let mute = false
+export const seen = { shape: null } // tests/plants.test.js looks on here at every shape as it is drawn
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
   if (mute) return
+  seen.shape?.(id, x, y, z, w, h, d, color)
   if (!shapes.has(id)) {
     const g = make()
     shapes.set(id, (g.index ? g.toNonIndexed() : g).getAttribute('position'))
@@ -625,6 +628,7 @@ function vase(x, y, z, r, col = brick) {
 }
 function flowers() {
   vase(0, 0, 0, 0.5)
+  if (grow) (mute = true), grow('bouquet', 0, 0.86, 0)
   for (let i = 0; i < 21; i++) {
     const a = rand() * tau,
       r = rand() * 0.54
@@ -639,6 +643,7 @@ function flowers() {
       pick([0xf93525, 0xffb722, 0xff734b, 0xfff3cd]),
     )
   }
+  mute = false
 }
 function tree(kind) {
   if (kind === 'cypress') {
@@ -2938,8 +2943,8 @@ function publicHall(g, o, scene, cut, picks) {
 
 const workers = [],
   chalk = []
-// For each old tree: the new one, how tall it was, how tall the new one is.
-const NEW = { pine: ['pineSmallA', 8.4, 8.6], cypress: ['cypressB', 7.2, 7.6], olives: ['oliveA', 4.2, 4.7] }
+// For each old plant that stands alone: the new one, how tall it was, how tall the new one is.
+const NEW = { pine: ['pineSmallA', 8.4, 8.6], cypress: ['cypressB', 7.2, 7.6], olives: ['oliveA', 4.2, 4.7], herbs: ['herbs', 1, 1], flax: ['flax', 1, 1], madder: ['madder', 0.6, 0.6], myrtle: ['myrtleBed', 1.9, 1.9], grain: ['wheat', 1.3, 1.3] }
 export function city(scene) {
   dense = true
   try {
@@ -3005,6 +3010,11 @@ function build(scene) {
         for (let u = 0; u < 5; u++)
           rock(x + rand() - 0.5, 0.048, z + rand() - 0.5, 0.02 + 0.007 * (u % 3), 0.03, 0.016 + 0.006 * (u % 2), pick([wood, trim, brick]), 0, u) // C8: litter, not paving-size hexagons
 
+      if (grass && PLAN) {
+        mute = true
+        const [X, Z] = [x * 5, z * 5]
+        if (freeLot(X, Z, 2, 2, 0.5) && !nearStreet(X, Z, 2) && !onSquare(X, Z, 1.5) && walkable(Math.round(X), Math.round(Z))) plant(j % 3 ? 'grass' : 'flowers', X, elevation(X, Z) - 0.05, Z, { s: 0.55, yaw: X + Z })
+      }
       if (grass)
         for (let u = 0; u < 12; u++)
           rock(
@@ -3017,6 +3027,7 @@ function build(scene) {
             pick(leaf),
             rand(),
           )
+      mute = false
       if (rand() < 0.52)
         for (let u = 0; u < 3; u++)
           box(
@@ -3148,6 +3159,7 @@ function build(scene) {
     leaf,
     rand,
     pick,
+    sprout: (...a) => sprout(...a, (p, q, r, c, ...shades) => bench.leaf(p, q, r, tint(c), ...shades)),
   })
   votives(scene, picks, cut)
   // A1: the compita and altars, solid and beside the road (compita.js).
@@ -3259,13 +3271,13 @@ function build(scene) {
       together()
       continue
     }
-    // A tree by itself: only its place is kept, and what one taps (olives).
+    // A tree, or a bed he gathers from: only its place is kept, and what one taps.
     if (grow && NEW[k]) {
       mute = true
-      tree(k)
+      feature(g, o)
       mute = false
       const [piece, tall, high] = NEW[k]
-      plant(piece, x, elevation(x, z) - 0.08, z, { s: (o.size * tall) / high, yaw: x + z })
+      plant(piece, x, elevation(x, z) - 0.08, z, { s: (o.size * tall) / high, yaw: w > 2.7 && k !== 'olives' ? 0 : x + z }) // (a bed lies square, as it did)
       if (s) pickable(k, g, w + 0.3, tall, d + 0.3)
       scene.remove(g)
       continue

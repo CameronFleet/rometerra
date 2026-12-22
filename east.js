@@ -329,7 +329,8 @@ function fountain(k) {
     for (const s of sides) rock(x + s * 0.27, 4.62, -0.47, 0.12, 0.13, 0.1, ivory)
     cyl(x, 4.11, -0.38, 0.25, 0.72, gold, 10, 1, 0, 0, halfTurn / 2)
     cyl(x, 3.12, 0, 0.1, 1.94, 0x9ddbdd, 6)
-    for (let i = 0; i < 4; i++) rock(x + i * 0.35 - 0.5, 6.78, -2, 0.56, 0.35, 0.66, leaf[i])
+    if (k.grow) k.grow('bouquet', x, 6.5, -2, { s: 1.2, yaw: x })
+    else for (let i = 0; i < 4; i++) rock(x + i * 0.35 - 0.5, 6.78, -2, 0.56, 0.35, 0.66, leaf[i])
   }
 }
 
@@ -445,7 +446,8 @@ function stelae(k) {
     rock(x, h - 1.34, 0.1, 0.86, 0.43, 0.46, ivory)
     for (const s of sides) box(x + s * 0.63, h + 1.13, -1, 1.58, 0.26, 2, ivory, -s * 0.46)
     jar(k, x, 0.64, 2, 0.83, wine, clay)
-    for (let j = -1; j <= 1; j++)
+    if (k.grow) k.grow('bouquet', x, 1.95, 2, { s: 0.75, yaw: x })
+    else for (let j = -1; j <= 1; j++)
       rock(x + 0.24 * j, 2.15, 2, 0.18, 0.59, 0.2, leaf[j + 1], -j * 0.55)
   }
 }

@@ -34,7 +34,7 @@ test('every save of the live build opens, on free ground with a way on, where th
     if (!turns(q.x, q.z)) { if (walkable(q.x, q.z) && !moved(q)) assert.deepEqual(q.now, { x: q.x, z: q.z }); continue }
     inIt++
     if (walkable(Math.round(x), Math.round(z)) && !moved({ x: Math.round(x), z: Math.round(z) })) { assert.ok(apart(q.now, { x, z }) < 1, [q.x, q.z].join()); exact++ }
-    else if (apart(q.now, { x, z }) > 25) off.push([q.x, q.z, q.now.x, q.now.z])
+    else if (apart(q.now, { x, z }) > 26) off.push([q.x, q.z, q.now.x, q.now.z]) // (26, not 25: the Vestals' house closes the hillside strip behind it, so three come out by the next street, 25.1 to 25.9 m off)
   }
   assert.ok(parked.length > 600 && inIt > 200 && exact > inIt * 0.7, [parked.length, inIt, exact].join())
   assert.deepEqual(off, [])

@@ -224,7 +224,8 @@ function carry(p, from, to) {
   const area = (o) => o.w * o.d
   const site = from.lots.filter((o) => holds(o, p, 0.1)).sort((a, b) => area(a) - area(b))[0],
     twin = site && to.lots.find((o) => o.kind === site.kind)
-  if (twin) {
+  // (The Palatium was a palace on map 1 and is a street's end on this one: nobody is sent there from all over the hill.)
+  if (twin && twin.w * twin.d * 4 > site.w * site.d) {
     // An old build knows best what is free in there.
     return indoors(p, site, twin, to === charts.now ? to.open : () => true, arrival)
   }

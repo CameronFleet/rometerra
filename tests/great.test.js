@@ -14,7 +14,7 @@ const { lineClear } = await import('../movement.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const { eventSpot } = await import('../civic.js')
-const greats = every.filter((o) => !o.arch), arches = every.filter((o) => o.arch) // (an arch is no place to go into)
+const greats = every.filter((o) => !o.arch && !o.sight), sights = every.filter((o) => o.sight), arches = every.filter((o) => o.arch) // (an arch is no place to go into)
 const plot = (o) => {
   const out = [], r = Math.ceil(o.reach) + 2
   for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z) && greatNear(x, z, 2)) out.push([x, z])
@@ -31,6 +31,13 @@ test('each stands at the plan’s place and is a room to walk into', () => {
     const path = route({ x: Math.round(start.x), z: Math.round(start.z) }, sites[o.id])
     assert.ok(path?.length > 5, o.id)
     assert.ok(roomIn(path.at(-1).x, path.at(-1).z), o.id + ': the way ends inside')
+  }
+})
+test('what is only to be seen can be walked up to, and nobody stands in it', () => {
+  for (const o of sights) {
+    const start = without(o, ...o.arrive), at = route({ x: 0, z: 3 }, sites[o.id])?.at(-1)
+    assert.ok(at && Math.hypot(at.x - sites[o.id].x, at.z - sites[o.id].z) < 2 && walkable(Math.round(start.x), Math.round(start.z)), o.id)
+    for (const [x, z] of plot(o)) for (const [a, b, w, d, , , turn = 0] of o.boxes) { const [u, v] = within(o, x, z), c = Math.cos(turn), s = Math.sin(turn); assert.ok(Math.abs((u - a) * c - (v - b) * s) > w / 2 || Math.abs((u - a) * s + (v - b) * c) > d / 2, `${o.id} ${x},${z}`) }
   }
 })
 test('no walkable cell is in a wall, and no two that join are a jump apart', () => {
@@ -196,7 +203,7 @@ test('the sun on the Pantheon’s floor', () => {
   assert.equal(at(0, -12), 0)
 })
 test('an arch is solid beside the road and open on it', () => {
-  for (const o of arches) {
+  for (const o of arches.filter((o) => !o.looks)) {
     const a = without(o, 0, 12), b = without(o, 0, -12), q = route({ x: Math.round(a.x), z: Math.round(a.z) }, { x: Math.round(b.x), z: Math.round(b.z) })
     assert.ok(q.length && q.length < 34, o.id + ': the way through')
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
@@ -230,9 +237,29 @@ test('those who stroll and stand in the forums do it on the floor, clear of wall
     stand.forEach(([a, b], i) => stand.forEach(([c, d], j) => { if (j > i && i < s.posts.length) assert.ok(Math.hypot(a - c, b - d) > 0.9, `${o.id}: two people at ${a.toFixed(1)}, ${b.toFixed(1)}`) }))
   }
 })
+test('nobody is lifted twice: the last number of a person is metres above the floor he stands on', () => {
+  for (const o of every) for (const q of o.people) if (!shown(o, q)) { const [u, v, , who, up] = q; assert.ok(!up || !(o.height(u, v) > 0.5), `${o.id}: the ${who} at ${u}, ${v} would float`) }
+})
 test('those in a hall stand on its floor, not above it', async () => {
   const { execFileSync } = await import('node:child_process')
   const feet = JSON.parse(execFileSync(process.execPath, ['tests/hall-feet.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8' }).trim().split('\n').at(-1))
   assert.ok(feet.length > 8, feet.length + ' about')
   assert.ok(feet.every((n) => n > -0.02 && n < 0.15), 'feet above the floor: ' + feet)
+})
+
+test('rooms under the ground have their hole in it, exactly as large as its outline', async () => {
+  const { pits } = await import('../great.js'), { pieces, piece, cutOut, SIDE } = await import('../land.js')
+  const area = ({ pos, index }) => { let s = 0; for (let i = 0; i < index.length; i += 3) { const [A, B, C] = [0, 1, 2].map((k) => index[i + k] * 3); s += Math.abs((pos[B] - pos[A]) * (pos[C + 2] - pos[A + 2]) - (pos[B + 2] - pos[A + 2]) * (pos[C] - pos[A])) / 2 } return s }
+  let want = 0, gone = 0
+  for (const h of pits) want += Math.abs(h.reduce((s, p, i) => { const q = h[(i + 1) % h.length]; return s + p.x * q.z - q.x * p.z }, 0) / 2)
+  for (const [x, z] of pieces()) if (pits.some((h) => h.some((p) => p.x >= x && p.x < x + SIDE && p.z >= z && p.z < z + SIDE))) { const g = piece(x, z, () => 1); gone += area(g) - area(cutOut(g, pits)) }
+  assert.ok(Math.abs(want - gone) < 0.1, want + ' wanted, ' + gone + ' gone')
+})
+test('each has its height, and a file for every piece the game may ask for', async () => {
+  const { existsSync } = await import('node:fs')
+  for (const o of every) {
+    assert.ok(o.h > 0, o.id + ' has no height: it would never be drawn in full')
+    const { sun } = o.plan.inside
+    for (const k of [...Object.keys(o.draw), ...(o.arch ? [] : Object.keys(o.doors || { shut: 1 })), ...[o.inner].flat(), ...(o.plan.crowd ? ['crowd'] : []), ...(sun ? [sun.patch, sun.shaft] : [])]) assert.ok(existsSync(new URL(`../great-${o.id}-${k}.js`, import.meta.url)), `${o.id}: no file for ${k}`)
+  }
 })

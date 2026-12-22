@@ -200,7 +200,9 @@ export function legionStage(s, view, { save, hud, notify, sound, close, display,
       if (x > 470) continue
       const h = 9 + rnd() * 6
       scenery.push([cyl6, 0x6f4a2c, M(x, h / 2, z, 0.6, h, 0.6)])
-      scenery.push([new T.SphereGeometry(1, 7, 4), 0x46683a, M(x, h + 1, z, 6, 2.6, 6)])
+      // Stone pines like the city's: a flat crown of three ragged masses, lighter on top.
+      for (const [u, y, v, w, c] of [[-2.4, 0.4, 0.9, 4.1, 0x3f6a34], [2.3, 0.7, -0.8, 4.3, 0x4f7f3a], [0.1, 1.9, 0.2, 3.9, 0x6b9a44]])
+        scenery.push([new T.IcosahedronGeometry(1, 0), c, M(x + u, h + y, z + v, w, 1.5, w * 0.9, 0, i + u, 0)])
     }
     for (let i = 0; i < 9; i++) {
       const x = -330 - (i % 3) * 14,

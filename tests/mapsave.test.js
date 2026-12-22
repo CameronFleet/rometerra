@@ -233,12 +233,26 @@ test('indoors: the same spot on the floor while the house stands, or else outsid
   assert.deepEqual(b, { x: world.bathOrigin.x, z: world.bathOrigin.z + 5 })
   assert.deepEqual(open({ ...fresh(), x: 85, z: 35, bath: { step: 2, inside: true, x: 0.5, z: -7 } }).bath, { step: 2, inside: true, x: 0.5, z: -7 })
 })
+test('from the old palace on the Palatine, where the houses stand now: free ground close by, and a way on', () => {
+  const was = builds['de612cb'].world, a = was.landmarkLots.find((o) => o.kind === 'palatine')
+  let n = 0, most = 0
+  for (let x = a.x - 80; x <= a.x + 80; x++)
+    for (let z = a.z - 80; z <= a.z + 80; z++) {
+      const [u, v] = toLocal(a, x, z)
+      if ((x + z) % 7 || Math.abs(u) > a.w / 2 || Math.abs(v) > a.d / 2 || !was.walkable(x, z)) continue
+      const q = forward({ x, z })
+      assert.ok(walkable(q.x, q.z) && route(q, { x: 0, z: 3 })?.length, [x, z, q.x, q.z].join())
+      most = Math.max(most, apart(q, { x: x * 1.25, z: z * 1.25 }))
+      n++
+    }
+  assert.ok(n > 300 && most < 30, n + ' spots, ' + most + ' m at most')
+})
 test('in a great building: every spot he can stand on keeps its place in the building, and so do things dropped there', async () => {
   const { landmarkPlots } = await import('../landmarks.js'),
     was = builds['de612cb'].world
   const now = [...world.landmarkLots.filter((o) => !landmarkPlots.some((l) => l.kind === o.kind)), ...landmarkPlots]
   const count = {}
-  const plots = was.landmarkLots.filter((o) => o.kind !== 'records' && now.some((n) => n.kind === o.kind)) // (the Golden House is not in the bigger city)
+  const plots = was.landmarkLots.filter((o) => !['records', 'palatine'].includes(o.kind) && now.some((n) => n.kind === o.kind)) // (the Golden House is not in the bigger city)
   for (const a of plots) {
     const b = now.find((o) => o.kind === a.kind),
       end = world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b
@@ -371,9 +385,8 @@ test('a step beside him: where an older build writes the save next to him, he co
       if (!(apart(p, q) < 25 && steps(p, q, 30) <= 30)) far.push([[p.x, p.z], [q.x, q.z], apart(p, q).toFixed(1), steps(p, q, 90)])
     }
   assert.ok(n > 300, n + ' tried')
-  // Plan v3.4.1: two metres of the stair up to the Asylum. After a round trip through the older build he stands at its foot, 8 m off.
-  assert.deepEqual(far.map(([p, q]) => [p, q]), [[[-81, -75], [-79, -67]], [[-80, -74], [-79, -67]]])
-  assert.ok(far.every(([, , off, round]) => off < 9 && round < 90), JSON.stringify(far))
+  // (Plan v3.4.1 had two, on the stair up to the Asylum: he came back at its foot. Since the Temple of Concord stands beside it there are none.)
+  assert.deepEqual(far, [])
 })
 test('a great building put where open ground was (plan v3.4.2): an older trial save comes out beside it, one made inside stays inside', async () => {
   const { greatAt } = await import('../great.js')

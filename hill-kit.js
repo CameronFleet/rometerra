@@ -189,7 +189,7 @@ export function wallThings() {
 }
 
 // ---- What grows there. The plan gives patches and a kind for each; the pieces are thrown here.
-const CROWN = { pineA: [13.4, 5], pineB: [11.8, 4.9], pineSmallA: [8.6, 3.9], pineSmallB: [7.7, 3.2], cypressA: [10, 1.1], cypressB: [7.6, 1], cypressSlim: [6.2, 0.6], oliveA: [4.7, 2.2], oliveB: [4.4, 2.6], fig: [4.6, 2.4], laurel: [5.1, 1.1], holmA: [8.3, 3.5], holmB: [9.3, 3.3], plane: [11.2, 4.7], pomegranate: [4.6, 2.4], beans: [2.6, 1] }
+const CROWN = { pineA: [13.4, 5], pineB: [11.8, 4.9], pineSmallA: [8.6, 3.9], pineSmallB: [7.7, 3.2], cypressA: [10, 1.1], cypressB: [7.6, 1], cypressSlim: [6.2, 0.6], oliveA: [4.7, 2.2], oliveB: [4.4, 2.6], fig: [4.6, 2.4], laurel: [5.1, 1.1], holmA: [8.3, 3.5], holmB: [9.3, 3.3], plane: [11.2, 4.7], pomegranate: [4.6, 2.4], beans: [2.6, 1], reeds: [2.3, 1.4], hedge: [2.2, 2], roses: [1.3, 2.6], wheat: [1.2, 2.2], herbs: [1, 1.7], flax: [1, 1.7], madder: [0.6, 1.7], lettuces: [0.6, 2.6], bouquet: [0.8, 0.6] }
 // [metres between them, how many of those places are filled, [piece, share] ...]; a piece ending in * comes in three slopes.
 const KINDS = {
   cypress: [4.2, 0.9, ['cypressA', 3], ['cypressB', 3], ['cypressSlim', 2]],
@@ -207,7 +207,7 @@ export const hides = (x, z, top, wide) => looks.some((q) => {
   const a = x - q.x, b = z - q.z, along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
   return Math.hypot(a, b) < 6 + wide || (along < 27 && side < wide + 1 + along * 0.06 && top > q.y + along * 0.25)
 })
-const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|holm|plane|pomegranate|orchard|beans|rock|boulders)/
+const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|holm|plane|pomegranate|orchard|beans|reeds|hedge|bouquet|rock|boulders)/
 const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
 const WEEDS = 42 // metres from a stair's end
 const CORNER = 20 // metres from where streets bend or meet
@@ -249,6 +249,8 @@ export function plantThings() {
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
   }
+  // (Never on the Forum's own flags, from the Sacred Way to the Curia. Its middle is an empty lot, whose edge is no wall.)
+  const onForum = (x, z) => Math.hypot(x + 8, z + 32) < 45
   // Open ground round both ends of a stair, and in the corners where streets bend or meet: low tufts in patches, thicker along the
   // foot of a wall and with a bush there now and then, off the ways and clear of doors, so that it is not bare sand.
   const been = new Set(), beds = (PLAN?.planting || []).map(({ poly }) => [poly, ...[0, 1].flatMap((k) => { const l = poly.map((p) => p[k]); return [Math.min(...l), Math.max(...l)] })])
@@ -269,6 +271,7 @@ export function plantThings() {
       if (d < 1.6 || !freeLot(x, z, 1.2, 1.2, foot ? 0.3 : 1.2)) continue
       const wall = foot && !freeLot(x, z, 1.2, 1.2, 1.9)
       if (!wall && chance > thick) continue
+      if (onForum(x, z)) continue
       if (padAt(x, z, 4) || onSquare(x, z, 1.5) || onStair(x, z, 1.5) || !walkable(Math.round(x), Math.round(z)) || planned(x, z)) continue
       if (PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || PLAN.loose.some(([, , a, b]) => Math.hypot(x - a, z - b) < 2.6) || shops.some((q) => Math.abs(q.x - x) < 14 && Math.abs(q.z - z) < 14 && atDoor(q, x, z, foot ? 1.2 : 0)) || (foot && fronts(x, z).some((q) => atDoor(q, x, z, 1.2)))) continue
       const bush = wall && d > 2.5 && roll(i, j, 17) < 0.22, size = (bush ? 0.45 : 0.55) + roll(i, j, 14) * 0.4, id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)

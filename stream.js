@@ -423,7 +423,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     extra.userData.person = true // (left alone by the fading of buildings)
     h.mesh.parent.add(extra)
     wear(h, g)
-    h.mesh.material = dotted(h.keep)
+    h.mesh.material = h.dots = dotted(h.keep)
     h.mix = 0.001
   }
   function finish(h) {
@@ -433,6 +433,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     h.extra = null
     const worn = h.mesh.material
     if (worn.share) (h.mesh.material = h.keep), worn.dispose()
+    else h.dots.share.value = 1 // (somebody has put another on it meanwhile, and will put this one back: then it is whole)
   }
   const settleHall = (h) => {
     finish(h)
@@ -625,7 +626,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     for (const h of halls) {
       if (!h.extra) continue
       h.mix += step
-      if (h.mix >= 1 || (h.of && (h.of.ghost ?? 1) < 0.999)) { h.mix = 1; settleHall(h); continue }
+      if (h.mix >= 1 || (h.of && (h.of.ghost ?? 1) < 0.999) || !h.mesh.material.share) { h.mix = 1; settleHall(h); continue }
       h.extra.visible = h.mesh.visible
       h.mesh.material.share.value = h.mix
       h.extra.material.share.value = -h.mix

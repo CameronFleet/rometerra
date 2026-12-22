@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { nameProblem, tidyName, serverUrl, packPos, readSnapshot, sample, DELAY, lookOf, kitOf } from '../presence.js'
 import { newKit } from '../kit.js'
 
@@ -15,7 +16,7 @@ test('Name prompt: blank plays alone, 2-16 letters, numbers and spaces', () => {
   assert.match(nameProblem('<b>hi</b>'), /letters, numbers/)
   assert.match(nameProblem('123'), /one letter/)
 })
-test('Server address: same host over https, nothing over plain http unless a loopback test asks', () => {
+test('Server address: same host over https, nothing over plain http unless a loopback test asks', smaller, () => {
   assert.equal(serverUrl(new URL('https://rometerra.tirothepa.com/')), 'wss://rometerra.tirothepa.com/mp')
   assert.equal(serverUrl(new URL('http://127.0.0.1:4173/')), null)
   assert.equal(serverUrl(new URL('http://127.0.0.1:4173/?mp=ws://127.0.0.1:5591/mp')), 'ws://127.0.0.1:5591/mp')

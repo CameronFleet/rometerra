@@ -2,6 +2,7 @@
 // vows complete: arena shrines, obligations, lapse, amends, Favour, protection in each fight).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync } from 'node:fs'
 import { fresh, restore, replaceSave } from '../game.js'
 import { xpFor } from '../xp.js'
@@ -19,8 +20,9 @@ import * as V from '../vows.js'
 import { tick as brawlTick } from '../brawl.js'
 import { localCacus, moveKinds, arena as cacusArena, cacus } from '../boss-data.js'
 import { localLemures } from '../lemures-data.js'
+import { saveText } from './save-text.js'
 
-const load = (s) => restore(JSON.stringify(s), null)
+const load = (s) => restore(saveText(s), null)
 const len = (a, pts) => pts.reduce((d, q, i) => d + Math.hypot(q.x - (i ? pts[i - 1] : a).x, q.z - (i ? pts[i - 1] : a).z), 0)
 const at = (lv) => xpFor(lv)
 function player({ athletics = 1, pietas = 1, quests = {} } = {}) {
@@ -105,7 +107,7 @@ test('shortcuts: gating by Athletics level and quests', () => {
   assert.equal(SC.at({ x: 0, z: 0 }), null)
 })
 
-test('shortcuts: the walk planner takes an open shortcut when it saves the walk, never a locked one', () => {
+test('shortcuts: the walk planner takes an open shortcut when it saves the walk, never a locked one', smaller, () => {
   const walk = (a, d) => journey(a, d, 0.39)
   // Circus to the Aventine fire pit: a long way round the cliff, or 86 m up the stair.
   const from = { x: -98, z: 274 },
@@ -138,7 +140,7 @@ test('shortcuts: the walk planner takes an open shortcut when it saves the walk,
   assert.deepEqual(SC.along(line, 1), { x: 10, z: 10 })
 })
 
-test('courses: the Circus lap and the Campus course, timed, XP by time, best kept', () => {
+test('courses: the Circus lap and the Campus course, timed, XP by time, best kept', smaller, () => {
   for (const c of Object.values(C.courses)) {
     assert.ok(walkable(c.start.x, c.start.z), c.id + ' start')
     let prev = c.start
@@ -183,7 +185,7 @@ test('courses: the Circus lap and the Campus course, timed, XP by time, best kep
   assert.deepEqual(load(s).athletics.best, { circus: 40 })
 })
 
-test('Pietas: offering rounds at the compita (W1 numbers), the daily Favour, temple rites', () => {
+test('Pietas: offering rounds at the compita (W1 numbers), the daily Favour, temple rites', smaller, () => {
   assert.ok(P.crossroads.length >= 6 && P.crossroads.length <= 8)
   for (const q of [...P.crossroads, ...P.temples]) assert.ok(walkable(q.x, q.z), q.id)
   // A round of six in the Subura, each 40-65 m of walking from the next.
@@ -429,7 +431,7 @@ test('save: M2 keys survive a round trip, malformed ones are dropped, M1 v3 save
   }
   // An M1-era v3 save (made from tests/fixtures/v2-veteran.json with M1 quests, vows and papers).
   const m1 = JSON.parse(readFileSync(new URL('./fixtures/v3-m1-veteran.json', import.meta.url), 'utf8'))
-  const r = restore(JSON.stringify(m1), null)
+  const r = restore(saveText(m1), null)
   assert.equal(r.version, 3)
   for (const k of ['quests', 'vows', 'papers', 'xp', 'gold', 'kit', 'calendar']) assert.deepEqual(r[k], m1[k], k)
   // M2-W12: the veteran won the Round 13 drill, so the Vow to Mars opens (legion.js, game.js restore).

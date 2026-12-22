@@ -1,6 +1,6 @@
 # Spring of Juturna (Lacus Iuturnae): sources
 
-**Phase shown: the marble basin of the first emperors, with the chapel that was put beside it later.** In 49 BC the basin was the older one, larger, without this marble; the spring, the story and the water-carriers were there. K known, L likely, G guessed. The basin is at about 0.6 of its size.
+**Phase shown: the marble basin of the first emperors, with the chapel that was put beside it later.** In 49 BC the basin was the older one, larger, without this marble lining; the spring, the story and the water-carriers were there, and the marble twins may well have been: they are older than Caesar. K known, L likely, G guessed. The basin is at about 0.6 of its size.
 
 ## Pages opened
 - **[PA]** Platner and Ashby, *Lacus Iuturnae*, http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Lacus_Juturnae.html
@@ -13,10 +13,10 @@
 | What | Source | Grade, and what is built |
 |---|---|---|
 | Story | two tall young men cooled their sweating horses at the spring and told of the victory at Lake Regillus; they touched the first man's beard and it turned from black to red, hence Ahenobarbus [Plut]; again after Pydna [PA] | K that it was told |
-| Basin | 5.13 x 5.04 m at the bottom, 2.12 m deep, about 10 m square at the top [PA]; smaller in each rebuilding: about 7.5 m in 117 BC, about 5 m with marble, usually under Tiberius [DAR] | K. **6 x 3.6 m, a kerb 0.56 m high.** It lay below the ground; ours stands on it because the game's ground is flat there |
+| Basin | 5.13 x 5.04 m at the bottom, 2.12 m deep, about 10 m square at the top [PA]; smaller in each rebuilding: about 7.5 m in 117 BC, about 5 m with marble, usually under Tiberius [DAR] | K for the sizes, L for the dates. **6 x 3.6 m, a kerb 0.56 m high.** It lay below the ground; ours stands on it because the game's ground is flat there |
 | Springs | in the north-east and north-west corners [PA] | K. Two rings in the water, on the side of the square |
 | Block in the middle | 3 x 2 m, 1.78 m high, "probably supported" the statues [PA] | K. **3 x 1.85 m** |
-| Twins and horses | marble, found in many pieces in the basin [PA], [it]; archaic style [it] | K that they stood here, L on the block. Standing beside horses, one of them drinking, after the coin: L. Caps with stars: usual for them, not looked up: L. Painted cloaks, gilding: G |
+| Twins and horses | marble, found in many pieces in the basin [PA], [it]; archaic style, late 2nd century BC [it]; the date is disputed, others say mid 5th century BC (from the history check, no page opened here) | K that they were found here together, L on the block; how the group stood is not certain. The found twins are naked (history check), ours are dressed. Standing beside horses, one of them drinking, after the coin: L. Caps with stars: usual for them, not looked up: L. Painted cloaks, gilding: G |
 | Rail | "indications of a metal balustrade" [PA] | K for a rail, form G; only on the two sides here |
 | Altar | about 4 m south of the basin, a man and a woman on it, of the time of Severus [PA]; another one with the twins was found in the basin [PA] | K. We put the twins on the standing one: G |
 | Well-head | marble, with a text of M. Barbatius Pollio [PA], aedile, of Caesar's and Augustus's time [it] | K. The words on ours are shortened: G |

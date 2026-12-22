@@ -4,10 +4,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, rmSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 process.env.ROME_MAP = '2'
-const plan = process.env.PLAN || homedir() + '/rome-models/plan/v3.4.2'
+// (The city stands on v3.4.2 with the Palatine of v3.5 laid on it: tools/new-city/palatine.mjs makes that folder.)
+const plans = homedir() + '/rome-models/plan', own = tmpdir() + '/rome-plan-' + process.pid, plan = process.env.PLAN || own
+if (!process.env.PLAN && existsSync(plans + '/v3.5.6/roads.json')) execFileSync(process.execPath, ['tools/new-city/palatine.mjs', plans, 'v3.4.2', own], { cwd: new URL('..', import.meta.url).pathname })
+test.after(() => rmSync(own, { recursive: true, force: true }))
 const { check, groundOf, listPlaces, questRoom, RULES } = await import('../tools/check-places.mjs')
 const { moves } = await import('../places-2.js')
 const { courses, lap } = await import('../courses.js')

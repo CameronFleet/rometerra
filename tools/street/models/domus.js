@@ -1,4 +1,5 @@
 // The domus: four atrium houses, their roofs falling inwards to an open skylight over a pool. Sources and guesses: sources/domus.md.
+import horti from './horti.js'
 import { P, C, dim, rgb, pi, lamp, shop, door, pitched, slope, ridge, awning, wallLamp, amphora, fleck, bar, casement as win, oldFace, dado, patch, worn, lean, pier, stones, rowsOf, gallery } from '../kit/parts.js'
 const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
@@ -206,7 +207,7 @@ function cat(b, x, y, z, ry = 0, coat = 0x5a4a44) {
 // ---- green things
 const tuft = (b, x, y, z, r, tall, color, n = 5) => b.at(x, y, z, () => b.lathe(b.fine ? [[r * 0.6, 0], [r, tall * 0.4], [r * 0.7, tall * 0.8], [0, tall]] : [[r * 0.8, 0], [r, tall * 0.45], [0, tall]].slice(b.level ? 0 : 1), b.fine ? n : 4, color), x * 7 + z)
 const laurel = (b, x, z, s = 1) => { if (!b.level) return tuft(b, x, 0.4, z, 0.45 * s, 1.5 * s, P.leafDark); b.at(x, 0, z, () => b.lathe([[0.2, 0], [0.3, 0.42], [0.34, 0.48], [0, 0.44]], b.fine ? 7 : 4, P.clay), 0, s); b.limb([x, 0.4 * s, z], [x, 1.1 * s, z], 0.05, 0.05, P.wood, 3, false); b.sway(0.02, () => { tuft(b, x, 0.85 * s, z, 0.42 * s, 1.1 * s, b.fine ? b.jit(P.leafDark, 0.1) : P.leafDark, 6); if (b.fine) tuft(b, x + 0.05, 1.35 * s, z + 0.03, 0.31 * s, 0.85 * s, b.jit(P.leaf, 0.1), 6) }) }
-const cypress = (b, x, z, h, y = 0) => { if (b.fine) b.limb([x, y, z], [x, y + 0.8, z], 0.13, 0.12, P.wood, 4, false); b.sway(0.03, () => b.at(x, y + 0.5, z, () => b.lathe(b.fine ? [[0.2, 0], [0.58, h * 0.16], [0.52, h * 0.45], [0.34, h * 0.75], [0, h]] : [[0.56, b.level ? h * 0.12 : 0], [0, h]], b.fine ? 7 : 4, b.fine ? [b.jit(0x3f5a30, 0.08), b.jit(0x4a6836, 0.08), b.jit(0x3f5a30, 0.08), 0x537440] : 0x45602f), x)) }
+const cypress = (b, x, z, h, y = 0) => b.at(x, y, z, () => horti.pieces.cypressB.draw(b), x, [(h + 0.5) / 8.6, (h + 0.5) / 7.6, (h + 0.5) / 8.6])
 function fig(b, x, z, h, s = 1) {
   if (!b.level) return tuft(b, x, h * 0.4, z, 1.3 * s, h * 0.72, P.leafDark)
   if (b.level) { b.limb([x, 0, z], [x + 0.1, h * 0.6, z], 0.17 * s, 0.12 * s, 0x8a6a48, b.fine ? 6 : 3, false); if (b.fine) for (const [u, w] of [[-0.6, 0.3], [0.65, -0.2]]) b.limb([x + 0.05, h * 0.5, z], [x + u * s, h * 0.8, z + w * s], 0.09 * s, 0.06, 0x8a6a48, 4, false) }

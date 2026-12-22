@@ -30,11 +30,30 @@ const files = {
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'].map((k) => ['saturn-' + k, (q) => import('./great-saturn-' + k + '.js' + q)])),
   ...Object.fromEntries(['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts', 'crowd'].map((k) => ['works-' + k, (q) => import('./great-works-' + k + '.js' + q)])),
+  ...Object.fromEntries(['basin', 'twins', 'shrine', 'people'].map((k) => ['juturna-' + k, (q) => import('./great-juturna-' + k + '.js' + q)])),
+  ...Object.fromEntries(['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'].map((k) => ['castor-' + k, (q) => import('./great-castor-' + k + '.js' + q)])),
+  ...Object.fromEntries(['arch', 'statues', 'beside'].map((k) => ['mark4-' + k, (q) => import('./great-mark4-' + k + '.js' + q)])),
+  ...Object.fromEntries(['arch', 'bronzes'].map((k) => ['mark3-' + k, (q) => import('./great-mark3-' + k + '.js' + q)])),
+  ...Object.fromEntries(['podium', 'temple', 'roof', 'things'].map((k) => ['mark1-' + k, (q) => import('./great-mark1-' + k + '.js' + q)])),
+  ...Object.fromEntries(['round', 'front', 'halls', 'things'].map((k) => ['mark2-' + k, (q) => import('./great-mark2-' + k + '.js' + q)])),
+  ...Object.fromEntries(['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'].map((k) => ['concord-' + k, (q) => import('./great-concord-' + k + '.js' + q)])),
+  'lapisniger-stone': (q) => import('./great-lapisniger-stone.js' + q),
+  'mensae-tables': (q) => import('./great-mensae-tables.js' + q),
+  'vesta-shrine': (q) => import('./great-vesta-shrine.js' + q),
+  ...Object.fromEntries(['atrium', 'regia', 'publica'].map((k) => [k + '-house', (q) => import('./great-' + k + '-house.js' + q)])),
   ...Object.fromEntries(['platform', 'bronzes', 'things'].map((k) => ['rostra-' + k, (q) => import('./great-rostra-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
   ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((k) => ['capitol-' + k, (q) => import('./great-capitol-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'].map((k) => ['house-cicero-' + k, (q) => import('./great-house-cicero-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'].map((k) => ['house-clodia-' + k, (q) => import('./great-house-clodia-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'garden', 'hall', 'left', 'right', 'shut'].map((k) => ['house-scaurus-' + k, (q) => import('./great-house-scaurus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'].map((k) => ['house-catulus-' + k, (q) => import('./great-house-catulus-' + k + '.js' + q)])),
   ...Object.fromEntries([...['stand', 'under', 'shut'].flatMap((k) => ['west', 'midwest', 'middle', 'mideast', 'bend'].map((s) => k + '-' + s)), 'gates', 'barrier-west', 'barrier-east', 'sand', 'shut-gates', 'crowd'].map((k) => ['circus-' + k, (q) => import('./great-circus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'garden', 'shut', 'hall', 'court'].map((k) => ['house-hortensius-' + k, (q) => import('./great-house-hortensius-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'shut', 'hall', 'mended', 'sunlight', 'shafts'].map((k) => ['house-quintus-' + k, (q) => import('./great-house-quintus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'shut', 'hall', 'party'].map((k) => ['house-caelius-' + k, (q) => import('./great-house-caelius-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'court', 'hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes', 'shut'].map((k) => ['house-griffins-' + k, (q) => import('./great-house-griffins-' + k + '.js' + q)])),
   ...Object.fromEntries(['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((k) => ['theatre-' + k, (q) => import('./great-theatre-' + k + '.js' + q)])),
   ...Object.fromEntries(['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((k) => ['ulpia-' + k, (q) => import('./great-ulpia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
@@ -349,11 +368,13 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     if (opening && q.ahead) for (const k of Object.keys(q.o.draw)) if (!q.asked[k] && !q.o.inners.includes(k) && q.away < from(q.o, k)) fetchPiece(q, k)
     const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.keys(o.draw).map((k) => from(o, k)))
     if (q.rank > reach + o.sooner + 60 && Object.keys(q.asked).length) release(q)
-    else if (!rooms.has(q) && Object.keys(q.asked).some((k) => roomy(o, k))) release(q, (k) => roomy(o, k))
+    // (brief: a house's rooms go again as soon as he has left it well behind, not only when two others are nearer.)
+    else if ((!rooms.has(q) || (o.brief && q.rank > o.draw[o.inners[0]] + o.sooner + 20)) && Object.keys(q.asked).some((k) => roomy(o, k))) release(q, (k) => roomy(o, k))
     const inner = o.draw[o.inners[0]] + o.sooner, doors = o.doors || { shut: o.inners[0] }
     const [hu, hv] = p ? within(o, p.x, p.z) : [0, 0], sees = (name) => !o.sees || !p || o.sees(name, hu, hv, q.his < 1 ? floorAt(o, hu, hv) : 0)
     // Outside and doors first, then the room and its sunlight; one piece at a time.
-    if ((!opening || (rooms.has(q) && greatsReady())) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
+    // (Whichever he may be about to enter gets its rooms however much the others' outsides hold: its doors stay shut until they are here, and he would wait there for good.)
+    if ((!opening || (rooms.has(q) && greatsReady())) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && (room > 0 || (rooms.has(q) && q.rank < inner))) {
       const next = [
         ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < from(o, k) + o.sooner || q.his < 20]),
         ...(o.arch ? [] : Object.keys(doors)).map((k) => [k, rooms.has(q) && q.rank < inner]),

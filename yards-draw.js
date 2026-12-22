@@ -106,6 +106,11 @@ export function drawYard(y, kit) {
       if (n(7) < 0.5) B(1, 0.3, -0.1, 0.6, 0.6, 0.6, 0xad8455, 0, 0.3)
       break
     case 'weeds':
+      if (kit.sprout) {
+        kit.sprout('weeds', y.x, -0.02, y.z, 1.05, y.yaw)
+        if (n(20) < 0.5) R(0.5, 0.06, 0.3, 0.3, 0.2, 0.26, 0xa5977c)
+        break
+      }
       for (let i = 0; i < 7; i++) {
         const a = n(i) * 6.3,
           r = n(i + 9) * 1.4
