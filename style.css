@@ -861,7 +861,6 @@ body.still #mapMe .pulse.two {
   top: -24px;
   width: 48px;
   height: 48px;
-  transform: rotate(var(--turn, 0rad));
 }
 #mapMe .arrow svg {
   position: absolute;

@@ -383,7 +383,7 @@ document.body.insertAdjacentHTML(
   'beforeend',
   '<button id="cog" aria-label="Settings" data-open="Settings">' +
     die('cog') +
-    '</button><div id="piles"></div><div id="bearing"><span></span></div><div id="dispatch" hidden></div>',
+    '</button><div id="piles"></div><div id="bearing"><span></span><i></i></div><div id="dispatch" hidden></div>',
 )
 document.body.insertAdjacentHTML(
   'beforeend',
@@ -808,7 +808,9 @@ function guidance() {
     const u = tight ? cx + Math.max(-side, Math.min(side, dx)) : mx + dx * scale
     marker.style.left = u + 'px'
     marker.style.top = (tight ? my : my + dy * scale) + 'px'
-    marker.style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
+    // On the arrow itself, never as a variable its neighbours inherit: WebKit keeps every style it works out from an
+    // inherited variable, up to 16,384 of them, and this turns in every frame.
+    marker.lastChild.style.rotate = Math.atan2(dy, dx) + 'rad'
     marker.classList.toggle('west', u < cx)
     const text = Math.round(d) + ' m'
     if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text

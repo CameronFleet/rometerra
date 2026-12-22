@@ -1261,7 +1261,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
       b = (m.hh + (p.z - m.z) * m.scale) * k
     you.hidden = a < -40 || b < -40 || a > el.clientWidth + 40 || b > el.clientHeight + 40
     you.style.transform = 'translate(' + a.toFixed(1) + 'px,' + b.toFixed(1) + 'px)'
-    you.style.setProperty('--turn', (-angle).toFixed(3) + 'rad')
+    you.querySelector('.arrow').style.transform = 'rotate(' + (-angle).toFixed(3) + 'rad)' // (not a variable: see main.js, guidance)
   }
   let m = { x: 0, z: 0, scale: 1, hw: 1, hh: 1 },
     list = [],
