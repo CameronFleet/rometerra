@@ -67,3 +67,4 @@ export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js']) publicFiles.add(k)
 publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
+publicFiles.add('ready.js') // shaders made ready before they are wanted

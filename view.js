@@ -1,5 +1,5 @@
 import {streetFov} from './roads.js'
-import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
+import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
@@ -12,11 +12,12 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { homeOf } from './houses.js'
-import { updateHouses, housesState } from './houses-view.js'
-import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
+import { updateHouses, housesState, houseKinds } from './houses-view.js'
+import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds } from './landmark-view.js'
 relief()
 import * as T from 'three'
-import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
+import { readiness } from './ready.js'
+import { figureKinds, tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf, walkable, shops, landmarkCells } from './world.js'
 import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
@@ -84,7 +85,7 @@ export function createView(canvas, state) {
   renderer.shadowMap.needsUpdate = true
   // A phone may take the graphics away for a while, often in the background. three.js puts back everything but the
   // city's shadows, which are only drawn when asked for. (Added after three's own listener, so it runs after it.)
-  canvas.addEventListener('webglcontextrestored', () => (renderer.shadowMap.needsUpdate = true))
+  canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost()))
   const scene = new T.Scene()
   scene.background = new T.Color(times.day.sky)
   scene.fog = new T.Fog(times.day.fog, 28, 65)
@@ -239,9 +240,14 @@ export function createView(canvas, state) {
     (side) => // Pushed back a hair so the surface itself (and coplanar faces of its neighbours) always passes.
       new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true, side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4, forceSinglePass: true }), // (one pass: only depth is wanted)
   )
+  const twinOf = (m) => {
+    const mat = depthOnly[m.material.side] || depthOnly[0]
+    if (!m.material.defines?.RIGID_BODY) return mat
+    if (!mat.userData.level) ((mat.userData.level = mat.clone()).defines = { RIGID_BODY: 1 }) // stands level (landmarks.js)
+    return mat.userData.level
+  }
   function twin(m) {
-    let mat = depthOnly[m.material.side] || depthOnly[0]
-    if (m.material.defines?.RIGID_BODY) (mat = mat.clone()).defines = { RIGID_BODY: 1 } // stands level (landmarks.js)
+    const mat = twinOf(m)
     const t = m.isInstancedMesh ? new T.InstancedMesh(m.geometry, mat, m.count) : new T.Mesh(m.geometry, mat)
     if (m.isInstancedMesh) t.instanceMatrix = m.instanceMatrix
     t.userData.depthTwin = true
@@ -291,6 +297,26 @@ export function createView(canvas, state) {
       }
     })
   }
+  // Every kind of surface made ready before it is wanted (ready.js), and as it is while its building fades: see ghost().
+  const fading = (m) => [[m, m.material, true], [m, twinOf(m)]]
+  const warm = readiness(renderer, {
+    *faded() {
+      for (const o of cut) {
+        const list = []
+        o.g.traverse((m) => m.material && !Array.isArray(m.material) && !m.userData.depthTwin && !m.userData.person && !(m.userData.base ? m.userData.base[1] : m.material.transparent) && list.push(m))
+        for (const m of list) yield* fading(m)
+      }
+    },
+    *extras() {
+      yield* figureKinds(scene)
+      for (const [m, mat] of slicedKinds(cut)) yield [m, mat], yield [m, mat, true] // (cut open by the lens, and fading too)
+      if (region) return
+      for (const [m, solid] of [...landmarkKinds(), ...houseKinds()]) {
+        yield [m, m.material]
+        if (solid) yield* fading(m)
+      }
+    },
+  })
   let room = roomAt(state),
     interior = 0
   const collector = person('porter')
@@ -1336,6 +1362,7 @@ export function createView(canvas, state) {
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first)
     }
     bake()
+    warm.step(scene, camera)
     renderer.render(scene, camera)
     if (!region) keep.update(p, camera, dist + REACH) // what is far behind him leaves the GPU (thrift.js)
   }
@@ -1443,6 +1470,7 @@ export function createView(canvas, state) {
     freeTree(root, keep)
     lights.place(null)
     sunOver(0, 0)
+    warm.back()
   }
   // Go to a region (its def from regions.js), or home with null. The art is fetched before anything changes, so a
   // failed or endless download leaves him where he was. Resolves once the new place is in the scene; nothing is drawn here.
@@ -1463,6 +1491,7 @@ export function createView(canvas, state) {
       swap({ cut: built.cut, actors: built.actors, picks: built.picks, blockers: boxes, blockerRefs: new Set(boxes.boxes.map((b) => b.ref)) })
       region.update = built.update
       sunOver(built.sun.x, built.sun.z)
+      warm.abroad()
     } catch (e) {
       leaveRegion() // clears away the half-built place and brings Rome back
       throw e
@@ -1497,6 +1526,7 @@ export function createView(canvas, state) {
       updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
     }
     bake()
+    warm.step(scene, lens)
     renderer.render(scene,lens)
     if (!region) keep.again() // drawn far from him: to be let go of afterwards
   }
@@ -1548,6 +1578,7 @@ export function createView(canvas, state) {
     sweep,
     fightCamera,
     scene,
+    get shadersLeft() { return warm.left }, // ready.js: how many kinds of surface are still to be made ready
     renderer, // Round 13 legion hook: the drill battle renders its own scene with it
     get place() {
       return roomName(room)

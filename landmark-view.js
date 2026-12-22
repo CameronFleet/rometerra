@@ -180,17 +180,21 @@ export function buildLandmarks(scene, cut, picks, spot) {
     all.push({ o, entry, g, low, high: null, part, lamplight, mix: 0, asked: false, halo: null, sign: null })
   }
 }
+const panel = (o) => {
+  const { map, c } = canvas(1024, 226, lettering)
+  map.anisotropy = 8
+  const m = new T.Mesh(new T.PlaneGeometry(...o.panel.slice(3)), new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0, roughness: 1 }))
+  m.material.defines.RIGID_BODY = 1
+  m.receiveShadow = true
+  return { m, map, c }
+}
 // The full model has arrived.
 function dress(q, packed) {
   q.high = q.part(packed)
   q.high.visible = false
   const { o } = q
   if (!o.panel) return
-  const [x, y, z, w, h] = o.panel
-  const { map, c } = canvas(1024, 226, lettering)
-  map.anisotropy = 8
-  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0, roughness: 1 }))
-  m.material.defines.RIGID_BODY = 1
+  const [x, y, z] = o.panel, { m, map, c } = panel(o)
   m.scale.setScalar(o.scale)
   m.position.set(x, y, z + 0.03).multiplyScalar(o.scale)
   m.receiveShadow = true
@@ -225,24 +229,17 @@ function light(q, lamp) {
   }
 }
 let busy = false
-// A shader is built on the frame that first needs it, which for the lamps' glow was the frame dusk began: a quarter of a
-// second's stop. So one glow, the same material, is drawn below the ground in the game's first frames. Kept, so the
-// shader is too.
-let frames = 0, early = null
-function ready(q) {
-  if (++frames > 4) return
-  if (!early) {
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute([0, -90, 0], 3))
-    early = glows(geo, q.o)
-    early.frustumCulled = false
-    q.g.parent.add(early)
-  } else if (frames === 4) early.removeFromParent()
+// What is not in the scene until it is wanted, for ready.js: [mesh, does its building fade with it].
+export function landmarkKinds() {
+  const q = all.find((q) => !q.halo), s = all.find((q) => q.o.panel && !q.sign), geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0], 3))
+  const sign = s && panel(s.o).m
+  if (sign) sign.material.userData.passing = true
+  return [...(q ? [[glows(geo, q.o), false]] : []), ...(s ? [[sign, true]] : [])]
 }
 // Once a frame: which version of each is drawn, and its lamps. eye: the lens; lamp: 0 by day to 1 at dusk
 // (lighting.js); still: change over at once.
 export function updateLandmarks(eye, dt, lamp = 0, still = false) {
-  if (all.length) ready(all[0])
   for (const q of all) {
     const { o } = q
     const [u, v] = inside(o, eye.x, eye.z)

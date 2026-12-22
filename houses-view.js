@@ -227,3 +227,5 @@ function leave(h) {
 export const housesState = () => town && { ...town.drawn, all: homes.length, full: town.ready === 2, lamp: town.lamp, keepers: near.length }
 // tests/street-shots.js: how far off the near and the middle versions are used (78 and 130 m).
 export const tuneHouses = (near, mid) => town && ((town.near.reach = near), (town.mid.reach = mid))
+// A house on its own, as it is once it fades, and its board, for ready.js: [mesh, does it fade].
+export const houseKinds = () => (town ? [[town.alone(), true], [soloBoard(homes.find((h) => h.letters)), true]] : [])

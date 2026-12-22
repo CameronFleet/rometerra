@@ -211,6 +211,12 @@ export class Town {
     this.index.needsUpdate = true
     this.ready = NEAR
   }
+  // One like those below, never drawn as it is.
+  alone() {
+    const o = this.things[0], m = new T.Mesh(this.slice(o.parts[0].k, FAR), new Stone(this.shared, o.colours))
+    m.receiveShadow = true
+    return m
+  }
   // The meshes a thing fades with (view.js ghost): made the first time it does.
   wake(o) {
     if (o.solo) return
