@@ -88,7 +88,7 @@ Shown as they really were when built (or at the best-attested phase: say which a
 - Cart roads 8%, at most 12%; foot streets 12%, up to 20% for short stretches; open ground at most 25%. Anything steeper is stairs, a wall or ground nobody can enter. Roads are level from side to side. Every quarter on a hill has a cart road.
 - All rises are multiples of 0.65 m. Steps 16.25 x 40 cm, a landing about every 12, stairs at least 3 m wide. People walk on a smooth slope; the steps are drawn.
 - Terrace walls 2 to 4 m, in pieces of 5, 10 and 20 m (never longer: they fade one by one), face 0.5 m into the ground, a level cap 1.8 m deep behind it that nobody walks on. Higher slopes are two terraces at least 4 m apart; at least 6 m between two high walls.
-- Near at most 60 triangles per metre of wall or stair, far a few boxes.
+- Near at most 60 triangles per metre of wall or stair, far a few boxes. Agreed exceptions, as they are rare or short: `niche` walls (88) and the short landings (66).
 
 ## Steps
 1. **Source sheet first** (`sources/<id>.md`, about a page): dimensions, plan, materials, colours; each marked known / likely / guessed, each with a real reference and link that you opened. Look things up (WebSearch, WebFetch): site reports, Platner & Ashby (LacusCurtius), Digital Augustan Rome, ancient texts. Never invent a citation or a number; if you can't find it, write "not found" and mark your choice as guessed. State the period shown.
