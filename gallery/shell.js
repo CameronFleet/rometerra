@@ -7,6 +7,7 @@ import { fill, crowd as spectators } from './crowd.js'
 import list from './list.js'
 import { names, news } from './names.js'
 import sources from './sources.js'
+import { atlas } from './atlas.js'
 const $ = (id) => document.getElementById(id)
 const canvas = $('view'), status = $('status')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -184,7 +185,7 @@ function put(b, piece, v, { x = 0, y = 0, z = 0, yaw = 0, flip = false, tints } 
 const controls = new T.OrbitControls(camera, canvas)
 controls.enableDamping = false
 controls.maxPolarAngle = Math.PI / 2 + 0.06
-let now = null, b = null, time = 'day', angle = 0, indoors = false, kind = 0, version = 'near', spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, last = 0
+let now = null, b = null, time = 'day', angle = 0, indoors = false, kind = 0, version = 'near', spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, last = 0, covered = false // covered: the list or the map lies on top
 controls.addEventListener('change', wake)
 controls.addEventListener('start', () => { spin = false })
 const head = { yaw: 0, pitch: 0, eye: 1.95 }, walking = { on: false }
@@ -202,7 +203,7 @@ function frame(t) {
     camera.rotation.set(head.pitch, head.yaw, 0, 'YXZ')
     if (walking.on) wake()
   } else {
-    if (spin && document.visibilityState === 'visible') {
+    if (spin && !covered && document.visibilityState === 'visible') {
       const p = camera.position.clone().sub(controls.target).applyAxisAngle(camera.up, dt * 0.16)
       camera.position.copy(controls.target).add(p)
       camera.lookAt(controls.target)
@@ -334,13 +335,14 @@ async function set() {
   $('inside').textContent = indoors ? 'Go outside' : 'Go inside'
   $('inside').setAttribute('aria-pressed', indoors)
   $('piece').textContent = k ? `${k.name} (${kind + 1} of ${plan.kinds.length})` : ''
+  book.page(now, kind)
   people((indoors ? plan.inside.people : k?.people || plan.people) || [])
   light()
 }
-async function show(id) {
-  now = id; indoors = false; kind = 0; before(false)
+async function show(id, k = 0) {
+  now = id; indoors = false; kind = k; before(false)
   history.replaceState(null, '', '#' + id) // a link to this building
-  $('tabs').value = id
+  book.page(id, k)
   status.textContent = 'Building…'; status.hidden = false
   await new Promise((ok) => setTimeout(ok, 30))
   try { b = await load(id) } catch (e) { console.error(e); status.textContent = 'This building failed to load.'; return }
@@ -367,15 +369,6 @@ async function show(id) {
   look(0)
   status.hidden = true
 }
-const groups = {}
-for (const { id, name } of list) {
-  const [title, what, group] = names[id] || [name, '', 'Others']
-  if (!groups[group]) { groups[group] = document.createElement('optgroup'); groups[group].label = group; $('tabs').append(groups[group]) }
-  const o = document.createElement('option')
-  o.value = id
-  o.textContent = what ? `${title}: ${what}` : title
-  groups[group].append(o)
-}
 // What's new: newest first, each a button that goes there. A dot shows until it has been opened.
 const fresh = news.filter(([id]) => list.some((q) => q.id === id)), latest = fresh.map((q) => q[0]).join()
 const seen = () => { try { return localStorage.getItem('rometerra-seen') === latest } catch { return false } }
@@ -397,7 +390,6 @@ function whatsnew(on) {
 }
 $('new').onclick = () => { notes(false); whatsnew($('news').hidden) }
 $('newshut').onclick = () => whatsnew(false)
-$('tabs').onchange = () => { spin = true; show($('tabs').value) }
 $('angle').onclick = () => { before(false); spin = false; look(angle + 1) }
 $('kind').onclick = async () => { before(false); kind = (kind + 1) % b.plan.kinds.length; await set(); look(0) }
 $('dusk').onclick = () => { before(false); time = CLOCK[(CLOCK.indexOf(time) + 1) % CLOCK.length]; light() }
@@ -415,6 +407,8 @@ globalThis.study = {
   cam(from, to, fov) { spin = false; controls.maxPolarAngle = Math.PI - 0.02; camera.position.set(...from); if (fov) { camera.fov = fov; camera.updateProjectionMatrix() } if (indoors) { const d = to.map((v, i) => v - from[i]); head.yaw = Math.atan2(-d[0], -d[2]); head.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])) } else { controls.target.set(...to); controls.update() } wake() },
   stats() { let triangles = 0; stage.traverse((m) => { if (m.userData.triangles) triangles += m.userData.triangles }); renderer.render(scene, camera); return { triangles, drawn: renderer.info.render.triangles, calls: renderer.info.render.calls } },
 }
+const book = atlas({ list, names, go: (id, k) => { spin = true; notes(false); whatsnew(false); show(id, k) }, pause: (on) => { covered = on; if (!on) wake() } })
+study.book = book
 resize()
 const first = location.hash.slice(1)
 if (list.length) await show(list.some((q) => q.id === first) ? first : list[0].id)

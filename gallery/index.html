@@ -15,6 +15,7 @@
       <h1 id="name"></h1>
       <p id="sub"></p>
       <p id="piece"></p>
+      <p id="mark"></p>
     </header>
     <p id="status" role="status">Building…</p>
     <button id="walk" type="button" hidden>Hold to walk</button>
@@ -28,7 +29,7 @@
         <button id="info" type="button" aria-expanded="false" aria-controls="notes">Notes</button>
       </div>
       <div id="go">
-        <label id="pick"><span>Building</span><select id="tabs"></select></label>
+        <button id="tabs" type="button" aria-haspopup="dialog"><span>Building:</span> <b></b></button>
         <button id="new" type="button" aria-expanded="false" aria-controls="news">What’s new</button>
       </div>
     </footer>
@@ -44,6 +45,46 @@
       <h2>What’s new</h2>
       <ul id="newlist"></ul>
     </section>
+    <dialog id="list" aria-labelledby="listname">
+      <div class="top">
+        <h2 id="listname">All buildings</h2>
+        <button class="shut" type="button">Close</button>
+        <div id="sift" hidden>
+          <button id="all" type="button">All</button>
+          <button id="soon" type="button"></button>
+        </div>
+      </div>
+      <div id="rows"></div>
+    </dialog>
+    <dialog id="map" aria-labelledby="mapname">
+      <div class="top">
+        <h2 id="mapname"></h2>
+        <button class="shut" type="button">Close</button>
+        <p id="mapwhen"></p>
+      </div>
+      <div id="table">
+        <canvas id="chart" tabindex="0" role="application" aria-label="Map of Rome"></canvas>
+        <p id="mapsay" role="status"></p>
+      </div>
+      <div id="hands">
+        <button id="out" type="button" aria-label="Zoom out">−</button>
+        <button id="in" type="button" aria-label="Zoom in">+</button>
+        <button id="spot" type="button">To the spot</button>
+        <a id="game" target="_blank" rel="noopener noreferrer">Open the game</a>
+        <p>There, open the map, search for the building and tap “Take me there”.</p>
+      </div>
+    </dialog>
+    <svg hidden aria-hidden="true">
+      <symbol id="seal" viewBox="0 0 24 24">
+        <path fill="#9c2016" d="M12 1.2c2 0 2.700 1.300 4.300 1.900s3.400.300 4.500 1.900.300 3.100.800 4.700 1.500 2.600 1 4.500-2.200 2.200-3.200 3.600-1.200 3.500-3 4.300-3.100-.400-4.900-.200-3 1.300-4.700.500-1.700-2.700-2.900-4S1 16.500 1 14.500s1.300-2.700 1.500-4.400-.4-3.400 1-4.800 3-.900 4.500-1.800S10 1.200 12 1.200z" />
+        <circle cx="12" cy="12" r="7" fill="none" stroke="#f0a596" stroke-width="1.200" />
+        <path d="M8.500 12.300l2.500 2.500 4.600-5.300" fill="none" stroke="#fff1ce" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="unsealed" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.500" fill="none" stroke="#fff1ce" stroke-width="1.800" stroke-dasharray="3.500 2.500" />
+        <path d="M12 7v5.300l3.300 2" fill="none" stroke="#fff1ce" stroke-width="1.800" stroke-linecap="round" />
+      </symbol>
+    </svg>
     <script type="module" src="shell.js"></script>
   </body>
 </html>
