@@ -53,6 +53,7 @@ export function where(x, z) {
   return { i: k >= N2 ? -1 : EAST + k, t: -z - R, o: X1 - (k + 0.5) * W2 - x }
 }
 
+const r2 = (v) => +v.toFixed(2)
 // ---- What each bay is for.
 export const ways = [37, 112] // passages from the street straight to the track: Aventine, Palatine
 export const zones = [{ from: 40, to: 45, climb: 41, aisle: 44, high: [43, 46], side: 'Aventine' }, { from: 104, to: 109, climb: 108, aisle: 105, high: [103, 106], side: 'Palatine' }] // seats Lucius can reach: a stair up from the gallery, the lowest rows (from, to), a stair to the upper walk (high)
@@ -74,9 +75,9 @@ export function gaps(i, t) {
   if (i === ARCH) return [[-99, 99]]
   const T0 = temple(i)
   if (T0 && t > 3.35 && !(t < B.t && T0.id === 'pulvinar')) return [[-99, 99]]
-  if (ways.includes(i) && t < size.open) return [[-2.1, 2.1]]
+  if (ways.includes(i) && t < size.open + 0.01) return [[-2.1, 2.1]]
   const z = inZone(i)
-  if (z?.climb === i && t > B.t - 0.02 && t < size.open) return [[-1.7, 1.7]]
+  if (z?.climb === i && t > B.t - 0.02 && t < size.open + 0.01) return [[-1.7, 1.7]]
   if (z?.aisle === i && t > B.t - 0.02 && t < B.t + B.rows * B.deep) return [[-1.25, 1.25]]
   if (vomit(i) && t > B.t - 0.02 && t < B.t + 2 * B.deep) return [[-0.95, 0.95]]
   return []
@@ -84,10 +85,10 @@ export function gaps(i, t) {
 
 // ---- The starting gates: twelve and a middle one, on an arc about a point ahead of them.
 export const gate = (() => {
-  const cx = -120.5, cz = 5, r = 54, back = 60.5, a0 = -Math.asin(29 / r), a1 = Math.asin(9.7 / r), mid = 4.8 / r, w = (a1 - a0 - mid) / 12
+  const cx = -120.5, cz = 5, r = 54, back = 60.5, a0 = -Math.asin(29 / r), a1 = Math.asin(9.7 / r), mid = 4.2 / r, w = (a1 - a0 - mid) / 12
   const cuts = Array.from({ length: 14 }, (_, k) => a0 + w * min(k, 6) + (k > 6 ? mid + w * (k - 7) : 0))
   const p = (a, q) => [cx - q * cos(a), cz + q * sin(a)]
-  return { cx, cz, r, back, a0, a1, cuts, p, middle: (cuts[6] + cuts[7]) / 2, half: 1.65, door: 1.1, open: 1.05 }
+  return { cx, cz, r, back, a0, a1, cuts, p, middle: (cuts[6] + cuts[7]) / 2, half: 1.65, open: 1.25 } // open: half width of the twelve openings, all the curve leaves between piers half a metre wide. A real stall held a team; these are 2.5 wide and a team is 3.6
 })()
 export const towers = [{ x: -177.1, z: 18.75, w: 7.4, d: 7.6 }, { x: -169.9, z: -27.9, w: 7.6, d: 7.4 }] // Aventine, Palatine
 export const links = [{ x: -171.2, z: 18.6, w: 4.6, d: 7 }, { x: -165, z: -27.9, w: 2.4, d: 7 }] // low blocks between a tower and the end of the seats
@@ -98,18 +99,18 @@ export const consus = { x: 125.75, z: 0 } // under the ground at the first turni
 export const murcia = { x: 104, z: 22.6 } // her altar, against the Aventine wall
 const { x0: Q0, x1: Q1, half: H, gap: G, tip: E } = size.barrier
 
-// ---- The race. The running line of the nearest lane, counter-clockwise as seen from above, one point about every 6 m: [x, z, yaw]. Lap: the whole list.
+// ---- The race. The running line of the nearest lane, counter-clockwise as seen from above, one point about every 6 m: [x, z, yaw]. Lap: the whole list. For smooth driving ask lane(metres, lane) with metres that keep growing.
 const turnE = Q1 + G, turnW = Q0 - G, near = 8.6
 export function lane(s, k = 0) { // the point s metres along lane k (0 by the barrier, 1, 2 further out), starting beside the gates' turning post on the Aventine side
   const L = turnE - turnW, r = near + 4.7 * k, arc = pi * r, all = 2 * (L + arc)
+  const turns = 2 * pi * down(s / all) // the yaw grows by a full turn each lap and never jumps
   s = ((s % all) + all) % all
-  if (s < L) return [turnW + s, r, pi / 2]
-  if ((s -= L) < arc) { const a = s / r; return [turnE + r * sin(a), r * cos(a), pi / 2 + a] }
-  if ((s -= arc) < L) return [turnE - s, -r, -pi / 2]
+  if (s < L) return [turnW + s, r, pi / 2 + turns]
+  if ((s -= L) < arc) { const a = s / r; return [turnE + r * sin(a), r * cos(a), pi / 2 + a + turns] }
+  if ((s -= arc) < L) return [turnE - s, -r, 1.5 * pi + turns]
   const a = (s - L) / r
-  return [turnW - r * sin(a), -r * cos(a), -pi / 2 + a]
+  return [turnW - r * sin(a), -r * cos(a), 1.5 * pi + a + turns]
 }
-const r2 = (v) => +v.toFixed(2)
 export const lap = (k = 0) => 2 * (turnE - turnW + pi * (near + 4.7 * k))
 const COLOURS = ['red', 'white', 'blue', 'green']
 const field = [['red', 71, 0], ['blue', 62, 1], ['green', 38, 2], ['white', 45, 0], ['green', 222, 0], ['red', 236, 1], ['blue', 322, 0], ['white', 340, 1]] // colour, metres along the lap, lane
@@ -117,13 +118,21 @@ export const teams = field.map(([colour, s, k]) => { const [x, z, yaw] = lane(s,
 export const wreck = { piece: 'wreck', x: 146, z: -16.2, yaw: -0.4 }
 export const race = {
   laps: 7, colours: COLOURS, line: Array.from({ length: 74 }, (_, i) => lane((lap() * i) / 74).map((v) => +v.toFixed(3))), lanes: 3, laneWidth: 4.7, lap, lane,
-  start: gate.cuts.slice(0, 13).map((a, k) => { const m = (a + gate.cuts[k + 1]) / 2, [x, z] = gate.p(m, gate.r - 4.2); return { gate: k, x: r2(x), z: r2(z), yaw: +atan2(gate.cx - x, gate.cz + 6 - z).toFixed(3) } }).filter((q) => q.gate !== 6), // teams drawn up before their doors, which are too narrow for four horses
+  start: [[1, 'red'], [4, 'white'], [8, 'blue'], [11, 'green']].map(([k, colour]) => { const m = (gate.cuts[k] + gate.cuts[k + 1]) / 2, [x, z] = gate.p(m, gate.r - 4.8); return { gate: k, colour, x: r2(x), z: r2(z), yaw: +atan2(gate.cx - x, gate.cz + 6 - z).toFixed(3) } }), // four teams, one of each colour, before their open doors: two gates are left empty between them, for a team is wider than a gate
   finish: { x: 64.4, z: [5, 23.5] }, teams, keepClear: { x: wreck.x, z: wreck.z, r: 4.5 }, // a broken chariot lies here
 }
 
 // ---- The floor. Height at (x, z), or null where nobody can stand.
 const inBox = (q, x, z, m = 0) => abs(x - q.x) < q.w / 2 + m && abs(z - q.z) < q.d / 2 + m
+// People who are part of the scene: a few neighbours in the seats that can be reached (row, metres from the bay's middle), grooms and drivers behind the middle gate, men who rake the track by its walls.
+const NEXT = [[42, 2, -0.95, 'woman'], [42, 2, -1.65, 'citizen'], [42, 1, -1.35, 'woman'], [42, 2, 1.45, 'citizen'], [42, 1, 1.85, 'woman'], [107, 2, -1.2, 'woman'], [107, 2, -1.9, 'citizen'], [107, 1, 1.5, 'citizen']]
+  .map(([i, k, o, rank]) => { const t = A.t + A.deep * (k + 0.55), q = off(i, o, 0, t); return { x: r2(q[0]), z: r2(q[2]), y: A.y + A.rise * k, yaw: i < ARCH ? pi : 0, rank, when: 0.03, mix: 0.6 } })
+const GROOMS = [[2.35, 0xb3261f], [3.1, 0x8a6a48], [-2.5, 0x2f5f9c]].map(([o, coat]) => { const q = gate.p(gate.middle + o / 61, 61.05); return { x: r2(q[0]), z: r2(q[1]), y: 0, yaw: r2(-pi / 2 + gate.middle - Math.sign(o) * 0.9), rank: 'poor', stand: true, when: 0.02, cloaks: [coat], some: 1 } })
+export const hands = [[-112, -22, 0.6], [-22, -21.9, -0.5], [34, 21.9, 2.6], [88, -22, 0.4]] // raking, off every lane: [x, z, yaw]
+const HANDS = hands.map(([x, z, yaw]) => ({ x, z, y: S, yaw, rank: 'poor', stand: true, when: 0.02 }))
+const stay = [...NEXT, ...GROOMS, ...HANDS]
 export function floor(x, z) {
+  for (const q of stay) if (abs(x - q.x) < 0.5 && abs(z - q.z) < 0.5 && hypot(x - q.x, z - q.z) < 0.45) return null
   if (x < -155) { // the gates' end
     if (towers.some((q) => inBox(q, x, z, 0.3)) || links.some((q) => inBox(q, x, z, 0.3))) return null
     const dx = gate.cx - x, dz = z - gate.cz, r = hypot(dx, dz), a = atan2(dz, dx)
@@ -174,6 +183,7 @@ const COATS = { red: [0xb3261f, 0xc23a24, 0xd0573a], white: [0xfff6e4, 0xf2ead8,
 const camps = ['green', 'red', 'blue', 'white', 'blue', 'green', 'white', 'red'] // friends of one colour sit together
 const free = (x, z) => { const { i, t, o } = where(x, z); if (i < 0 || i === ARCH) return false; const w = wide(i, t) / 2, m = 0.55
   if ((inZone(i) && t < B.t) || (inHigh(i) && t > 12 && t < C.t)) return false
+  if ((i === 105 || i === 106) && t > 9.6 && t < 12.3) return false // nobody's back in front of the view from the upper walk
   if (i === zones[0].aisle || i === zones[1].aisle || aisle(i)) { if (t > B.t && t < 12.3 && abs(o) < (inZone(i) ? 1.75 : 1.05)) return false }
   if (t < B.t && t > 3.4 && vomit(i) && abs(o) < 1.6) return false
   for (const k of [i - 1, i, i + 1]) if (k >= 0 && k < N && (k === i || k === ARCH)) for (const [a, b] of gaps(k, t)) if (o > a - m && o < b + m) return false
@@ -193,8 +203,10 @@ export const rows = () => {
 }
 const reach = () => zones.flatMap((q) => { const l = []; for (let i = q.from; i <= q.to; i++) for (const u of [0.1, 0.5, 0.9]) for (const t of [2.2, 4.3, 13.2]) l.push(on(i, t).map((v, k) => v + (on(i + 1, t)[k] - v) * u)); for (let t = 6; t < 12.5; t += 1.5) l.push(off(q.aisle, 0, 0, t).filter((_, k) => k !== 1)); return l })
 const PULV = -R - 7.6, SUN = R + 4.3
-const extra = [
-  ...[-0.9, 0.9].map((u) => ({ x: 25.6 + u, y: 4.75, z: PULV + 2, yaw: 0, rank: 'attendant', stand: true, when: 0.05 })), ...[-3.6, 3.6].map((u) => ({ x: 25.6 + u, y: 5.2, z: PULV + 0.6, yaw: 0, rank: 'vestal', when: 0.2 })),
+export const LITTER = { x: 25.98 + 5.75, z: -R - 8.4 }
+const extra = [...stay,
+  ...[[-6.3, 0.3], [-5.3, 0.6]].map(([u, v]) => ({ x: 25.98 + u, y: 5.25, z: PULV + v, yaw: 0, rank: 'vestal', when: 0.2 })), // to one side, so the gods can be seen
+  ...[[-0.72, -0.95], [0.72, -0.95], [-0.72, 0.95], [0.72, 0.95]].map(([u, v]) => ({ x: LITTER.x + u, y: 4.75, z: LITTER.z + v, yaw: 0, rank: 'attendant', stand: true, when: 0.05 })), // four men with a god's image on a litter, just come in with the procession
   ...[-1.6, 0, 1.6].map((u) => ({ x: 64.4 + u, y: 3.25, z: SUN, yaw: pi, rank: 'senator', when: 0.1 })), // the judges
 ]
 // Shares for the dial: a race day looks full. Far crowd from `far` metres off the middle, none past `none`.
@@ -227,13 +239,14 @@ for (let i = 0; i < N; i++) {
   for (const z of [-4.7, -2.12, 2.12, 4.7]) for (const [x, w] of [[173.25, 0.9], [178.5, 4.6]]) b.push([x, z, w, 0.9, 0, 9])
 }
 solids.gates = [...towers, ...links].map((q) => [q.x, q.z, q.w, q.d, 0, 10])
-for (let k = 0; k < 13; k++) { const a = (gate.cuts[k] + gate.cuts[k + 1]) / 2, w = (gate.cuts[k + 1] - gate.cuts[k]) * 57, turn = -pi / 2 - a, q = (o, w, r0, r1, y1) => { const p = gate.p(a + o / ((r0 + r1) / 2), (r0 + r1) / 2); solids.gates.push([r2(p[0]), r2(p[1]), r2(w), r1 - r0, 0, y1, +(-pi / 2 + a).toFixed(4)]) }; if (k === 6) for (const e of [-1, 1]) q(e * (gate.half + 0.42), 0.85, gate.r, gate.back, 5); else q(0, w, gate.r, gate.back, 5) }
+for (let k = 0; k < 13; k++) { const a = (gate.cuts[k] + gate.cuts[k + 1]) / 2, w = (gate.cuts[k + 1] - gate.cuts[k]) * 57, turn = -pi / 2 - a, q = (o, w, r0, r1, y1) => { const p = gate.p(a + o / ((r0 + r1) / 2), (r0 + r1) / 2); solids.gates.push([r2(p[0]), r2(p[1]), r2(w), r1 - r0, 0, y1, +(-pi / 2 + a).toFixed(4)]) }; if (k === 6) for (const e of [-1, 1]) q(e * (gate.half + 0.24), 0.46, gate.r, gate.back, 5); else q(0, w, gate.r, gate.back, 5) }
 solids.barrier = [[(Q0 + Q1) / 2, 0, Q1 - Q0, 2 * H, 0, 1.1], ...[[turnE, 1], [turnW, -1]].flatMap(([x, s]) => [[x + s * 1.1, 0, 2.2, 7.8, 0, 1.6], [x + s * 3.05, 0, 1.7, 4.4, 0, 1.6]]), [onBarrier.obelisk, 0, 3.6, 3.6, 1, 9], [murcia.x, murcia.z, 2.2, 1.6, 0, 3]]
 for (const c of COLOURS) solids['team-' + c] = [[0, 0.5, 3.6, 5.4, 0, 2.2]]
 solids.wreck = [[0, 0, 4, 3.4, 0, 1.3]]
 const doors = [...ways.map((i) => [i, size.way]), ...Array.from({ length: N }, (_, i) => i).filter((i) => room(i) === 'pass').map((i) => [i, size.arch])]
-solids.shut = [...doors.map(([i, h]) => { const p = off(i, 0, 0, size.room + 0.2); return [r2(p[0]), r2(p[2]), 2 * h, 0.4, 0, 4.4, +facing(i).toFixed(4)] }), [173.4, 0, 0.4, 10, 0, 6]]
-{ const p = gate.p(gate.middle, gate.back - 1); solids.shut.push([r2(p[0]), r2(p[1]), 3.4, 0.4, 0, 4, +(-pi / 2 + gate.middle).toFixed(4)]) }
+for (const [i, h] of doors) { const p = off(i, 0, 0, size.room + 0.2); (solids['shut-' + sections[section(i)]] ??= []).push([r2(p[0]), r2(p[2]), 2 * h, 0.4, 0, 4.4, +facing(i).toFixed(4)]) }
+solids['shut-bend'].push([173.4, 0, 0.4, 10, 0, 6], [180, 0, 0.4, 10, 0, 6])
+{ const p = gate.p(gate.middle, gate.back - 1); solids['shut-gates'] = [[r2(p[0]), r2(p[1]), 3.4, 0.4, 0, 4, +(-pi / 2 + gate.middle).toFixed(4)]] }
 
 // ---- Data for the game
 const spot = (i, t, o = 0) => { const p = off(i, o, 0, t); return [r2(p[0]), r2(p[2])] }
@@ -246,14 +259,16 @@ export const gates = [ // straight and level
 ]
 const pieces = ['stand', 'under'].map((k) => sections.map((s) => `${k}-${s}`)), always = ['sand', 'barrier-west', 'barrier-east', 'gates']
 solids['barrier-west'] = solids.barrier.filter((q) => q[0] < 27); solids['barrier-east'] = solids.barrier.filter((q) => q[0] >= 27); delete solids.barrier // the long box lies under both
-// What to load and draw. Each section, half of the barrier and the gates change version on their own, by the distance from the player to `centre`. `change`: near inside it. `under` pieces load nearer still;
-// until one is in, its doors are the ones in `shut` (all of them in one piece: solid only where that section's `under` is missing).
+// What to load and draw. Measure the player's distance to the part's RECTANGLE (centre, half: away() below), never to its centre: a section is 80 m long, and its far end must open as soon as its near end.
+// Near version inside `change` metres, far version outside it. The `under` piece is wanted inside `under` metres; while it is missing and the near version is drawn, draw and close `shut` for that part alone.
+// Each part does this by itself. Going away, change back about 5 m later than coming closer, so nothing flickers. The gates' own `shut` is only for a day without games, or until their near version is in.
+export const away = (part, x, z) => hypot(max(0, abs(x - part.centre[0]) - part.half[0]), max(0, abs(z - part.centre[1]) - part.half[1]))
 export const parts = [
-  ...sections.map((s, k) => ({ name: s, near: ['stand-' + s, 'under-' + s], far: ['stand-' + s], centre: [[-130, 0], [-54.5, 0], [20.3, 0], [98.3, 0], [160, 0]][k], half: [[39, 42], [38, 42], [38, 42], [41, 42], [22, 42]][k], change: 95, under: 45 })),
-  { name: 'gates', near: ['gates'], far: ['gates'], centre: [-172, -5], half: [9, 27], change: 95 }, { name: 'barrier-west', near: ['barrier-west'], far: ['barrier-west'], centre: [-26, 0], half: [53, 5], change: 90 }, { name: 'barrier-east', near: ['barrier-east'], far: ['barrier-east'], centre: [79, 0], half: [53, 5], change: 90 },
-  { name: 'sand', near: ['sand'], far: ['sand'], centre: [0, 0], half: [175, 24], change: 200 },
+  ...sections.map((s, k) => ({ name: s, near: ['stand-' + s, 'under-' + s], far: ['stand-' + s], shut: 'shut-' + s, centre: [[-130.4, 0], [-53.9, 0], [19.3, 0], [98.3, 0], [160, 0]][k], half: [[39.2, 42.3], [39.4, 42.3], [38.8, 42.3], [41.2, 42.3], [21.4, 42.3]][k], change: 70, under: 35 })),
+  { name: 'gates', near: ['gates'], far: ['gates'], shut: 'shut-gates', centre: [-172.5, -4.5], half: [8.7, 27.4], change: 70 }, { name: 'barrier-west', near: ['barrier-west'], far: ['barrier-west'], centre: [-25.5, 0], half: [52.5, 4.5], change: 70 }, { name: 'barrier-east', near: ['barrier-east'], far: ['barrier-east'], centre: [78.7, 0], half: [53.2, 4.5], change: 70 },
+  { name: 'sand', near: ['sand'], far: ['sand'], centre: [-5.7, 0], half: [168.8, 24], change: 100 },
 ]
-const drawn = [...pieces.flat(), ...always].map((piece) => ({ piece })), outer = [...pieces[0], ...always, 'shut'].map((piece) => ({ piece }))
+const drawn = [...pieces.flat(), ...always].map((piece) => ({ piece })), outer = [...pieces[0], ...always, ...sections.map((s) => 'shut-' + s), 'shut-gates'].map((piece) => ({ piece }))
 const turned = ([x, y, z], a = -0.6109) => [r2(x * cos(a) - z * sin(a)), y, r2(x * sin(a) + z * cos(a))]
 const LIGHT = { day: turned([-86, 142, 65]), dusk: turned([-160, 40, 60]), night: turned([90, 130, 70]) } // the city's own sun, seen from a building turned by -0.6109
 
@@ -270,7 +285,9 @@ export default {
     { from: [-0.75, 0.5, -1], aim: [45, 2, 4], fit: 74, wide: 210 },
   ],
   people: [[1.5, 45, 3.1], [-3, 44.5, 0.4], [9, 45.2, 2.4], [-14, 44.6, -2.5], [184, 2, -1.5], [185, -5, -1.7], [58, -45, 0.2], [-184, -8, 1.5], [30, 45, 0.7]],
-  signs: { 'stand-bend': [[pi / 2, 181.02], [-pi / 2, 172.18]].map(([yaw, x]) => ({ text: 'SENATVS POPVLVSQVE ROMANVS\nIMP TITO CAESARI DIVI VESPASIANI F', x, y: 10.72, z: 0, w: 8.2, h: 1.5, yaw, ink: '#7a5414' })) },
+  signs: { 'stand-bend': [[pi / 2, 180.47], [-pi / 2, 172.73]].flatMap(([yaw, x]) => [ // the first four of seven lines, divided as the dug-up pieces show; the rest would be too small to read
+    { text: 'SENATVS\nPOPVLVSQ ROMANVS', x, y: 11.05, z: 0, w: 7.2, h: 1.3, yaw, ink: '#7a5414' },
+    { text: 'IMP TITO CAESARI DIVI VESPASIANI F VESPASIANO AVGVSTO\nPONTIF MAX TRIB POT X IMP XVII COS VIII P P PRINCIPI SVO', x, y: 9.98, z: 0, w: 9.7, h: 0.8, yaw, ink: '#7a5414' }]) },
   boxes: solids,
   doors: { 'stand-middle': [spot(37, 19)], 'stand-mideast': [spot(112, 19)], 'stand-bend': [[182.4, 0]], gates: [middleGate(62)] },
   floor: (x, z) => floor(x, z) ?? 0,
@@ -299,7 +316,7 @@ export default {
       { name: 'The upper walk', at: spot(105, 13.3), why: 'From here you can follow one man through the whole crowd opposite, or be seen doing it.' },
       { name: 'Behind the middle gate', at: middleGate(61.5), why: 'Grooms and drivers wait behind the doors. Whoever holds the starter’s white cloth decides when they open.' },
     ],
-    people: [[-3, 19.5, 2.2, S], [70, 6.6, 0.4, S], [-30, -6.6, 2.9, S], [120, 6.8, 1.2, S], [spot(39, 10.6)[0], spot(39, 10.6)[1], 0.2, S], [spot(36, 12.4)[0], spot(36, 12.4)[1], 2.8, S], [spot(114, 11.4)[0], spot(114, 11.4)[1], 1.4, S], [172, 3.4, -1.6, S], [-166, 2, 1.2, S]],
+    people: [[-9, 21.8, 2.6, S], [72, 21.8, 3.4, S], [-34, -21.9, 0.3, S], [120, -21.9, -0.4, S], [spot(39, 10.6)[0], spot(39, 10.6)[1], 0.2, S], [spot(36, 12.4)[0], spot(36, 12.4)[1], 2.8, S], [spot(114, 11.4)[0], spot(114, 11.4)[1], 1.4, S], [172, 3.4, -1.6, S], [-168, -4.5, 1.2, S]],
     floor,
     light: { day: { lamp: 0.3, from: LIGHT.day, sunFrom: LIGHT.day, fogNear: 110, fogFar: 520 }, dusk: { from: LIGHT.dusk, sunFrom: LIGHT.dusk, fogNear: 90, fogFar: 480 }, night: { from: LIGHT.night, sunFrom: LIGHT.night, fogNear: 90, fogFar: 480 } },
   },

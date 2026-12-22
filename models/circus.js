@@ -4,7 +4,7 @@
 import { C, P, dim, mix, lamp, fleck, pi, merlons, amphora } from '../kit/parts.js'
 import { STONE as M, column, figure, faceTo, overArch, wedges, torch } from '../kit/forum.js'
 import { RACE, racer, chariot, driver, team, wreck, metae, eggs, dolphins, obelisk, pool, cybele, victoryColumn, aedicula, herm, fire } from '../kit/circus.js'
-import { size, R, T, S, X1, Y1, Y2, A, B, C as TOP, N, ARCH, EAST, edge, on, at, off, wide, facing, straight, room, vomit, aisle, inZone, inHigh, temple, temples, zones, gaps, seatY, climbY, aisleY, latrine, gate, towers, links, onBarrier as Q, consus, murcia, section, sections, where, race } from '../gallery/plan/circus.js'
+import { size, R, T, S, X1, Y1, Y2, A, B, C as TOP, N, ARCH, EAST, edge, on, at, off, wide, facing, straight, room, vomit, aisle, inZone, inHigh, temple, temples, zones, gaps, seatY, climbY, aisleY, latrine, gate, towers, links, onBarrier as Q, consus, murcia, section, sections, where, race, hands, LITTER } from '../gallery/plan/circus.js'
 const { sin, cos, abs, min, max, round, sqrt, atan2, hypot } = Math, tau = 2 * pi, range = (n) => Array.from({ length: n }, (_, i) => i)
 const PALE = [1.16, 1.02, 0.76], STONE = [1.08, 0.88, 0.58], DEEP = [0.8, 0.56, 0.32], MARBLE = [1.08, 1.0, 0.84], PLASTER = 0xf6e0b6, ROSE = 0xeebd8e, WARM = 0xe9a877, HONEY = 0xefcf9c, SHADE = 0xb98f66
 const RED = 0xb03020, WINE = 0x8a2620, TEAL = 0x2b7f86, NAVY = 0x22506f, SAFFRON = 0xf0b045, GILT = M.gilt, DARK = 0x3a211a, WOOD = P.wood, PURPLE = 0x6d2a5a, SAND = 0xefc887
@@ -69,7 +69,7 @@ function pilasters(b, i) { // on the left side of bay i, three storeys
 }
 const CORNICE = [[E1, 0.65], [E2, 0.55], [E3, 0.6]]
 function front(b, a, z) {
-  for (const [y, h] of CORNICE) run(b, a, z, [[T, y - h, 0.75], [T + 0.09, y - h + 0.04], [T + 0.2, y - h * 0.4, 0.85], [T + 0.2, y], [T, y + 0.02]], [DEEP, PALE, MARBLE, PALE], { group: 3, mind: false, away: true })
+  for (const [y, h] of CORNICE) run(b, a, z, [[T, y - h, 0.75], [T + 0.09, y - h + 0.04], [T + 0.2, y - h * 0.4, 0.85], [T + 0.2, y], [T, y + 0.02]], [DEEP, PALE, MARBLE, PALE], { group: 6, mind: false, away: true })
   for (let i = a; i < z; i++) {
     if (i === ARCH) continue
     pilasters(b, i); if (i === z - 1 && (z === N || z === ARCH)) pilasters(b, z)
@@ -86,8 +86,16 @@ function front(b, a, z) {
       if (y0 === E1 && fleck(i, 9) < 0.5) for (const s of [-1, 1]) F(s < 0 ? -o - 0.72 : o + 0.2, s < 0 ? -o - 0.2 : o + 0.72, y, Y, 0.06, i % 2 ? TEAL : 0x7d8c3a) // shutters
       else F(-0.05, 0.05, y, Y, 0.05, WOOD)
     }
-    streetRoom(b, i, kind)
+    streetRoom(b, i, kind); if (kind === 'way') sign(b, i)
   }
+}
+// Over each passage to the track: long banners and a small gable on top of the wall, so it can be found from down the street. A guess.
+function sign(b, i) {
+  const near = b.level === 2, y = E3 - 0.02, hue = i < ARCH ? RED : NAVY, P3 = (o, y, t) => off(i, o, y, t), t1 = T + 0.1, t0 = T - 0.55
+  for (const s of [-1, 1]) { const m = s * 1.68, put = (w, y0, y1, h, c) => face(b, i, m - w, m + w, y0, y1, T + h, c); put(0.4, E1 + 0.55, E2 - 0.62, 0.12, near ? GILT : hue); if (near) { put(0.33, E1 + 0.62, E2 - 0.69, 0.15, hue); put(0.33, E1 + 1.5, E1 + 1.75, 0.18, GILT); put(0.5, E2 - 0.64, E2 - 0.57, 0.17, C.bronze) } }
+  const l = P3(-2.1, y, t1), r = P3(2.1, y, t1), a = P3(0, y + 1.6, t1), L = P3(-2.1, y, t0), R0 = P3(2.1, y, t0), A = P3(0, y + 1.6, t0)
+  b.tri(l, r, a, hue); b.tri(R0, L, A, hue); b.quad(r, R0, A, a, GILT); b.quad(L, l, a, A, GILT)
+  if (near) { for (const [q, w, t] of [[t1, 1, 0.05], [t0, -1, -0.05]]) { const c = P3(0, y + 0.58, q + t); b.at(c[0], c[1], c[2], () => b.relief(range(8).map((k) => [cos((k * tau) / 8) * 0.4, sin((k * tau) / 8) * 0.4]), 0.08, GILT, 0.6), facing(i) + (w > 0 ? 0 : pi)) } }
 }
 // What lies behind the arches on the street: shops, stairs, open passages.
 const TRADES = ['bread', 'food', 'colours', 'wine', 'stars', 'fruit', 'money', 'cushions']
@@ -120,7 +128,7 @@ function streetRoom(b, i, kind, shelves = false) { // shelves: only what stands 
   else if (trade === 'money') { on3([[-1.0, 1.19, 0, () => b.lathe([[0.1, 0], [0.1, 0.2], [0, 0.2]], 6, GILT)], [-0.7, 1.19, 0, () => b.lathe([[0.1, 0], [0.1, 0.12], [0, 0.12]], 6, 0xc9ccd0)], [-0.1, 1.19, 0, bale(0.5, 0.05, WOOD)], [0.8, 1.83, 1, bale(0.7, 0.4, C.bronze)]]); if (!shelves) thing(-0.3, 1.8, tc - 0.4, () => b.both(() => { b.quad([-0.35, 0.3, 0], [0.35, 0.3, 0], [0.35, 0.34, 0], [-0.35, 0.34, 0], GILT); for (const x of [-0.33, 0.33]) b.tri([x - 0.14, -0.05, 0], [x + 0.14, -0.05, 0], [x, 0.3, 0], C.bronze) })) }
   else on3([[-1.0, 1.19, 0, bale(0.55, 0.2, RED)], [-0.3, 1.19, 0, bale(0.55, 0.2, SAFFRON)], [-0.9, 1.83, 1, bale(0.7, 0.55, TEAL)], [0, 1.83, 1, bale(0.7, 0.4, 0xc7722c)], [0.9, 1.83, 1, bale(0.7, 0.55, WINE)]])
   if (shelves) return
-  if (i % 2) { thing(0.75, 3.1, T - 0.95, () => { b.box(0, 0, 0, 0.03, 0.9, 0.03, C.bronze, 'fl'); b.lathe([[0.16, -0.1], [0.18, 0]], 5, C.bronze); lit(b, 1.6, () => b.lathe([[0.06, 0.02], [0, 0.24]], 4, C.flame)) }); lamp(b, ...O(0.75, 3.1, T - 1.0), 3.4, 0.7) } else lamp(b, ...O(0, 2.8, 15.6), 2.2, 0)
+  thing(0.75, 3.1, T - 0.95, () => { b.box(0, 0, 0, 0.03, 0.9, 0.03, C.bronze, 'fl'); b.lathe([[0.15, -0.1], [0.18, 0.02]], 4, C.bronze); lit(b, 1.6, () => b.lathe([[0.07, 0], [0, 0.26]], 3, C.flame)) }); lamp(b, ...O(0.75, 3.1, T - 1.0), 3.2, 0.7)
 }
 // ---------------------------------------------------------------------------------------------- the seats
 const ROW = { A: [MARBLE, [1.12, 1.05, 0.92]], B: [0xf3cd9e, 0xffe6c2], C: [0xb5623c, 0xc97a4c] }
@@ -129,9 +137,9 @@ function seats(b, a, z) {
   run(b, a, z, [[0.35, A.y], [A.t + A.deep, A.y, 0.9]], ROW.A[1], { vary: 0.02 })
   for (let k = 1; k < A.rows; k++) { const t = A.t + A.deep * k, y = A.y + A.rise * k; run(b, a, z, [[t, y - A.rise, 0.7], [t, y], [t + A.deep, y, 0.86]], ROW.A, { vary: 0.02 }) }
   const t1 = A.t + A.rows * A.deep; run(b, a, z, [[t1, seatY(t1 - 0.1), 0.7], [t1, Y1], [B.t, Y1, 0.9], [B.t, B.y, 0.95]], [MARBLE, 0xe9cfa2, RED], { group: 3 })
-  for (let k = 0; k < B.rows; k++) { const t = B.t + B.deep * k, y = B.y + B.rise * k; run(b, a, z, k ? [[t, y - B.rise, 0.66], [t, y], [t + B.deep, y, 0.84]] : [[t, y], [t + B.deep, y, 0.84]], k ? ROW.B : ROW.B[1], { vary: 0.03, group: 3 }) }
+  for (let k = 0; k < B.rows; k++) { const t = B.t + B.deep * k, y = B.y + B.rise * k; run(b, a, z, k ? [[t, y - B.rise, 0.66], [t, y], [t + B.deep, y, 0.84]] : [[t, y], [t + B.deep, y, 0.84]], k ? ROW.B : ROW.B[1], { vary: 0.03, group: 5 }) }
   const t2 = B.t + B.rows * B.deep; run(b, a, z, [[t2, Y2 - 0.41, 0.7], [t2, Y2], [TOP.t, Y2, 0.85], [TOP.t, TOP.y, 0.9]], [ROW.B[0], 0xe9cfa2, WINE], { group: 3 })
-  for (let k = 0; k < TOP.rows; k++) { const t = TOP.t + TOP.deep * k, y = TOP.y + TOP.rise * k; run(b, a, z, k ? [[t, y - TOP.rise, 0.6], [t, y], [t + TOP.deep, y, 0.8]] : [[t, y], [t + TOP.deep, y, 0.8]], k ? ROW.C : ROW.C[1], { vary: 0.05, group: 3 }) }
+  for (let k = 0; k < TOP.rows; k++) { const t = TOP.t + TOP.deep * k, y = TOP.y + TOP.rise * k; run(b, a, z, k ? [[t, y - TOP.rise, 0.6], [t, y], [t + TOP.deep, y, 0.8]] : [[t, y], [t + TOP.deep, y, 0.8]], k ? ROW.C : ROW.C[1], { vary: 0.05, group: 5 }) }
   for (let i = a; i < z; i++) {
     if (i === ARCH) continue
     const w = wide(i, 0) / 2, m = min(1.6, w - 0.35)
@@ -180,7 +188,7 @@ function stairs(b, i, h, t0, t1, y0, y1, n, only, below = true) { // rising towa
 // The timber gallery at the top: painted posts, pennants in the four colours, a tiled roof that drains inwards, and the wall behind.
 const EAVE = [13.85, 11.0], RIDGE = [17.62, 12.55], roofY = (t) => EAVE[1] + ((t - EAVE[0]) / (RIDGE[0] - EAVE[0])) * (RIDGE[1] - EAVE[1]), HUES = Object.values(RACE)
 function gallery(b, a, z) {
-  const skip = (i) => i === ARCH || temple(i), o = { group: 3 }
+  const skip = (i) => i === ARCH || temple(i), o = { group: 5 }
   run(b, a, z, [[T - 0.5, TOP.y + 3 * TOP.rise, 0.7], [T - 0.5, 9.95, 0.8], [T - 0.5, 10.06], [T - 0.5, 12.5, 0.75]], [WINE, SAFFRON, 0xe0a070], o)
   run(b, a, z, [[T - 0.5, 12.5], [T - 0.5, E3], [T, E3]], [STONE, PALE], o)
   run(b, a, z, [[14.48, 10.5, 0.7], [14.12, 10.5, 0.7]], WOOD, { ...o, away: false }); run(b, a, z, [[14.12, 10.5], [14.12, 10.94]], 0xa8432e, o)
@@ -222,14 +230,17 @@ function stand(k) {
 }
 function standFar(b, a, z) {
   const o = { group: 2 }, out = { ...o, mind: false, away: true }
-  run(b, a, z, [[T, 0, 0.85], [T, E1]], [0.98, 0.88, 0.7], out); run(b, a, z, [[T, E1], [T, E2]], 0xe4b487, out); run(b, a, z, [[T, E2], [T, E3]], 0xdd9d6e, out); for (const y of [E1, E2, E3]) run(b, a, z, [[T + 0.06, y - 0.45, 0.8], [T + 0.2, y]], PALE, out)
+  run(b, a, z, [[T, 0, 0.9], [T, E1]], MARBLE, out); run(b, a, z, [[T, E1], [T, E2]], 0xe4b487, out); run(b, a, z, [[T, E2], [T, E3]], 0xdd9d6e, out); for (const y of [E1, E2, E3]) run(b, a, z, [[T + 0.06, y - 0.45, 0.8], [T + 0.2, y]], PALE, out)
   for (let i = a; i < z; i++) {
     if (i === ARCH) continue
-    if (room(i) !== 'latrine') lit(b, 0.9, () => { const c = 0x7a4a34, h = 1.6, f = (o, y) => off(i, o, y, T + 0.08); b.quad(f(-h, 0), f(h, 0), f(h, 2.9), f(-h, 2.9), c); b.quad(f(-h, 2.9), f(h, 2.9), f(h * 0.5, 4.2), f(-h * 0.5, 4.2), c) })
-    lit(b, 0.5, () => { face(b, i, -0.75, 0.75, E1 + 0.9, E1 + 2.7, T + 0.06, 0x6b3a2a); face(b, i, -0.55, 0.55, E2 + 1.1, E2 + 2.4, T + 0.06, 0x6b3a2a) })
+    for (const u of i === z - 1 ? [0, 1] : [0]) { const e = (v) => { const p = at(i, u, 0, T + 0.07), w = facing(i), o = v + (i === 0 && !u ? 0.3 : i === N - 1 && u ? -0.3 : 0); return [p[0] + cos(w) * o, p[2] - sin(w) * o] }, [x, q] = e(-0.29), [X, Q] = e(0.29); b.quad([x, 0, q], [X, 0, Q], [X, E3 - 0.6, Q], [x, E3 - 0.6, q], PALE) }
+    if (room(i) !== 'latrine') lit(b, 0.15, () => { const c = 0x4a2f22, h = 1.6, f = (o, y) => off(i, o, y, T + 0.08); b.quad(f(-h, 0), f(h, 0), f(h, 2.9), f(-h, 2.9), c); b.quad(f(-h, 2.9), f(h, 2.9), f(h * 0.5, 4.2), f(-h * 0.5, 4.2), c) })
+    lit(b, 0.5, () => { face(b, i, -0.75, 0.75, E1 + 0.9, E1 + 2.7, T + 0.06, 0x43261c); face(b, i, -0.55, 0.55, E2 + 1.1, E2 + 2.4, T + 0.06, 0x43261c) })
+    { const m = min(1.6, wide(i, 0) / 2 - 0.35); if (!room(i).startsWith('way')) back(b, i, -m, m, 0.85, 1.75, -0.05, [M.porphyry, M.serpentine, 0xd9963c][i % 3]) }
+    if (room(i) === 'way') sign(b, i)
     if (!temple(i)) { const f = (u, t) => at(i, u, roofY(t), t); b.quad(f(1, EAVE[0]), f(0, EAVE[0]), f(0, RIDGE[0]), f(1, RIDGE[0]), [0xd97046, 0xc95a36][i % 2], 1, 1, 0.9, 0.9); if (i % 2) { const p = off(i, 0, Y2, 14.2); b.at(p[0], p[1], p[2], () => b.quad([-0.22, 0, 0], [0.22, 0, 0], [0.22, 4, 0], [-0.22, 4, 0], i % 4 === 1 ? RED : 0x2f6f78), facing(i) + pi) } }
   }
-  run(b, a, z, [[0, S], [0, 2.3]], 0xc89a80, o); run(b, a, z, [[0, 2.3], [3.35, 2.65]], MARBLE, o); run(b, a, z, [[B.t, Y1, 0.8], [B.t, B.y]], RED, o); run(b, a, z, [[3.35, Y1], [B.t, Y1]], 0xe9cfa2, o); run(b, a, z, [[B.t, B.y], [12.2, 6.3]], 0xe9c79a, o); run(b, a, z, [[12.2, Y2], [TOP.t, Y2]], 0xe0c090, o); run(b, a, z, [[TOP.t, Y2, 0.8], [17.55, 9]], 0xa8603e, o)
+  run(b, a, z, [[0, S, 0.8], [0, 2.3]], MARBLE, o); run(b, a, z, [[0, 2.3], [3.35, 2.65]], MARBLE, o); run(b, a, z, [[B.t, Y1, 0.8], [B.t, B.y]], RED, o); run(b, a, z, [[3.35, Y1], [B.t, Y1]], 0xe9cfa2, o); run(b, a, z, [[B.t, B.y], [12.2, 6.3]], 0xe9c79a, o); run(b, a, z, [[12.2, Y2], [TOP.t, Y2]], 0xe0c090, o); run(b, a, z, [[TOP.t, Y2, 0.8], [17.55, 9]], 0xa8603e, o)
   run(b, a, z, [[T - 0.5, 9, 0.6], [T - 0.5, 12.4, 0.8]], 0xb87850, o); run(b, a, z, [[13.9, 10.4], [13.85, 11.02]], 0xa8432e, o); run(b, a, z, [[T - 0.5, 12.5], [T - 0.5, E3], [T, E3]], PALE, o); run(b, a, z, [[T - 0.5, 12.3], [EAVE[0], 10.9]], 0x8a5638, o)
   if (a === 0) butt(b, 0, 0); if (z === N) butt(b, N - 1, 1)
 }
@@ -258,7 +269,7 @@ function shrine(b, q) {
     for (const x of xs) b.at(x, y0, -colT, () => column(b, { h: top - y0, r: 0.3, shaft: pulv ? M.pavonazzetto : M.giallo, white: MARBLE, acanthus: GILT, slim: true, fluted: false }))
     const zf = -colT + 0.5, g = apex - top - ent, e = half + 0.3, yE = top + ent
     b.box(0, top - 0.04, zf - 0.45, 2 * half, ent * 0.55 + 0.04, 0.9, MARBLE, 'fblrd'); b.box(0, top + ent * 0.55, zf - 0.45, 2 * half - 0.06, ent * 0.45, 0.84, pulv ? 0x8f3440 : NAVY, 'flr')
-    b.tri([-e, yE, zf], [e, yE, zf], [0, apex - 0.12, zf], pulv ? PURPLE : NAVY)
+    b.tri([-e, yE - 0.06, zf], [e, yE - 0.06, zf], [0, apex - 0.12, zf], pulv ? PURPLE : NAVY)
     for (const s of [-1, 1]) { // raking cornice and roof
       const p = [[s * (e + 0.15), yE - 0.02], [0, apex]], q = (y, zz) => p.map(([x, Y]) => [x, Y + y, zz]), [l0, l1] = q(-0.0, zf + 0.35), [h0, h1] = q(0.3, zf + 0.35), k0 = q(0.0, zf)
       const F = (...a) => b.quad(...(s < 0 ? a.slice(0, 4) : [a[1], a[0], a[3], a[2]]), a[4], ...(a.slice(5)))
@@ -269,15 +280,18 @@ function shrine(b, q) {
     f(-W, W, 9, E3, 17.52, STONE) // the wall behind, seen over the roof
     const sun = (r, d) => { b.relief(range(12).map((k) => { const m = k % 2 ? 0.62 : 1; return [cos((k * tau) / 12 + 0.26) * r * m, sin((k * tau) / 12 + 0.26) * r * m] }), d, GILT, 0.5, 0.8) }
     if (pulv) {
-      b.at(0, yE + g * 0.38, zf + 0.05, () => near ? (sun(0.8, 0.12), b.at(0, 0, 0.1, () => b.relief(range(8).map((k) => [cos((k * tau) / 8) * 0.42, sin((k * tau) / 8) * 0.42]), 0.12, 0xffd67a))) : b.quad([-0.7, -0.6, 0], [0.7, -0.6, 0], [0.7, 0.6, 0], [-0.7, 0.6, 0], GILT))
-      for (const s of [-1, 1]) { b.at(s * (e - 0.1), yE + 0.3, zf, () => near ? b.at(0, 0, 0, () => figure(b, 'lady', { stone: GILT, robe: GILT, cloak: GILT, fine: 0.5, spear: false }), 0, 1.5) : b.box(0, 0, 0, 0.5, 1.5, 0.4, GILT, 'fblrt')); if (near) b.both(() => { for (const x of [4.4]) { const h = top - y0; b.quad([s * x - 1.1, y0 + 0.4, -colT - 0.5], [s * x - 0.5, y0 + 0.4, -colT - 0.42], [s * x + 0.2, top, -colT - 0.45], [s * x - 1.25, top, -colT - 0.5], 0x8a3a72, 0.8, 0.8); b.quad([s * x + 1.1, y0 + 0.4, -colT - 0.5], [s * x + 0.5, y0 + 0.4, -colT - 0.42], [s * x - 0.2, top, -colT - 0.45], [s * x + 1.25, top, -colT - 0.5], PURPLE, 0.8, 0.8) } }) }
+      b.at(0, yE + g * 0.38, zf + 0.05, () => near ? (sun(0.8, 0.12), b.at(0, 0, 0.1, () => b.relief(range(8).map((k) => [cos((k * tau) / 8) * 0.42, sin((k * tau) / 8) * 0.42]), 0.12, 0xffd67a))) : b.relief(range(6).map((k) => [cos((k * tau) / 6) * 0.75, sin((k * tau) / 6) * 0.75]), 0.06, GILT))
+      for (const s of [-1, 1]) { b.at(s * (e - 0.1), yE + 0.3, zf, () => near ? b.at(0, 0, 0, () => figure(b, 'lady', { stone: GILT, robe: GILT, cloak: GILT, fine: 0.5, spear: false }), 0, 1.5) : b.box(0, 0, 0, 0.5, 1.5, 0.4, GILT, 'fblrt')); if (near && s < 0) b.both(() => { for (const x of [4.4]) { const h = top - y0; b.quad([s * x - 1.1, y0 + 0.4, -colT - 0.5], [s * x - 0.5, y0 + 0.4, -colT - 0.42], [s * x + 0.2, top, -colT - 0.45], [s * x - 1.25, top, -colT - 0.5], 0x8a3a72, 0.8, 0.8); b.quad([s * x + 1.1, y0 + 0.4, -colT - 0.5], [s * x + 0.5, y0 + 0.4, -colT - 0.42], [s * x - 0.2, top, -colT - 0.45], [s * x + 1.25, top, -colT - 0.5], PURPLE, 0.8, 0.8) } }) }
+      if (near) b.at(LITTER.x - X, y0, LITTER.z - z, () => { // a god's image on a litter, just carried in with the procession
+        b.box(0, 1.42, 0, 1.0, 0.14, 1.3, GILT, 'fblrtd'); for (const s of [-1, 1]) b.limb([s * 0.72, 1.45, -1.5], [s * 0.72, 1.45, 1.5], 0.05, 0.05, WOOD, 4); b.box(0, 1.56, 0, 0.6, 0.25, 0.6, PURPLE, 'fblr'); b.at(0, 1.8, 0, () => figure(b, 'lady', { stone: M.ivory, robe: GILT, cloak: 0xb03528, fine: 0.5, spear: false }), 0, 1.35)
+      })
       if (near) { // the gods on their couch, brought in by the procession, and the emperor's empty chair
         b.box(0, y0, -10.6, 9.6, 0.35, 2.4, MARBLE, 'flrt'); b.box(0, y0 + 0.35, -10.8, 8.6, 0.75, 1.3, GILT, 'flrt'); b.box(0, y0 + 1.1, -10.8, 8.4, 0.16, 1.2, PURPLE, 'flrt')
         for (const [x, w] of [[-3.1, 'king'], [-1.05, 'lady'], [1.05, 'general'], [3.1, 'lady']]) b.at(x, y0 + 1.26, -10.8, () => figure(b, w, { stone: M.ivory, robe: x < 0 ? GILT : M.ivory, cloak: PURPLE, metal: GILT }), 0, 2.05)
         b.at(0, y0, -8.2, () => { b.box(0, 0, 0, 1.8, 0.2, 1.5, MARBLE); b.box(0, 0.2, 0, 1.0, 0.5, 0.8, GILT); b.box(0, 0.7, -0.36, 1.0, 1.1, 0.14, GILT); b.box(0, 0.7, 0.04, 0.84, 0.12, 0.66, PURPLE) })
       }
     } else {
-      b.at(0, apex + 0.1, zf - 0.1, () => { b.box(0, 0, 0, 0.7, 0.4, 0.6, MARBLE, 'fblrt'); if (near) { b.at(0, 1.45, 0, () => { b.both(() => { for (let k = 0; k < 11; k++) { const a = -0.45 + (k * (pi + 0.9)) / 10, c = cos(a), d = sin(a); b.tri([c * 0.4 - d * 0.1, d * 0.4 + c * 0.1, 0], [c * 0.4 + d * 0.1, d * 0.4 - c * 0.1, 0], [c * 1.15, d * 1.15, 0], GILT) } }); b.lathe([[0.2, -0.7], [0.55, -0.6, 0.8], [0.4, -0.35], [0.16, -0.25], [0.2, -0.2], [0.36, 0], [0.33, 0.25], [0, 0.42]], 8, [GILT, GILT, GILT, 0xffd67a]); for (const s of [-1, 1]) b.box(s * 0.13, 0.02, 0.33, 0.08, 0.07, 0.05, DARK, 'f') }) } else b.both(() => b.quad([-0.9, 0.4, 0], [0.9, 0.4, 0], [0.6, 2.4, 0], [-0.6, 2.4, 0], GILT)) }) // the god's shining head on top of his temple
+      b.at(0, apex + 0.1, zf - 0.1, () => { b.box(0, 0, 0, 0.7, 0.4, 0.6, MARBLE, 'fblrt'); if (near) { b.at(0, 1.08, 0, () => { b.both(() => { for (let k = 0; k < 11; k++) { const a = -0.45 + (k * (pi + 0.9)) / 10, c = cos(a), d = sin(a); b.tri([c * 0.4 - d * 0.1, d * 0.4 + c * 0.1, 0], [c * 0.4 + d * 0.1, d * 0.4 - c * 0.1, 0], [c * 1.15, d * 1.15, 0], GILT) } }); b.lathe([[0.2, -0.7], [0.55, -0.6, 0.8], [0.4, -0.35], [0.16, -0.25], [0.2, -0.2], [0.36, 0], [0.33, 0.25], [0, 0.42]], 8, [GILT, GILT, GILT, 0xffd67a]); for (const s of [-1, 1]) b.box(s * 0.13, 0.02, 0.33, 0.08, 0.07, 0.05, DARK, 'f') }) } else b.both(() => { b.quad([-0.45, 0.38, 0], [0.45, 0.38, 0], [0.3, 1.5, 0], [-0.3, 1.5, 0], GILT); for (let k = 0; k < 7; k++) { const a = (k * pi) / 6, c = cos(a), d = sin(a); b.tri([-d * 0.24, 1.1 + c * 0.24, 0], [d * 0.24, 1.1 - c * 0.24, 0], [c * 1.15, 1.1 + d * 1.15, 0], GILT) } }) }) // the god's shining head on top of his temple
       b.at(0, yE + g * 0.36, zf + 0.05, () => near ? sun(0.62, 0.12) : b.quad([-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0], GILT))
       if (near) { f(-1.3, 1.3, y0, 8.1, 10.55, MARBLE); lit(b, 1.4, () => f(-1.02, 1.02, y0, 7.8, 10.51, 0x7a3a1c)); for (const s of [-1, 1]) b.at(s * 3.3, y0, -9.7, () => { b.box(0, 0, 0, 1, 0.8, 0.8, MARBLE); b.at(0, 0.8, 0, () => figure(b, s < 0 ? 'king' : 'lady', { stone: M.ivory, robe: 0xe9b04a, cloak: RED, metal: GILT }), 0, 2.1) }) }
     }
@@ -306,7 +320,7 @@ function arch(b) {
   b.at(cx, 0, 0, () => {
     if (!near) {
       b.box(0, 0, 0, 2 * X, high, 2 * Z, luna, 'fblrt')
-      for (const s of [1, -1]) b.at(0, 0, 0, () => { lit(b, 0.6, () => { b.quad([-H0, 0, Z + 0.06], [H0, 0, Z + 0.06], [H0, 4, Z + 0.06], [-H0, 4, Z + 0.06], 0x6b4a3a); b.quad([-H0, 4, Z + 0.06], [H0, 4, Z + 0.06], [H0 * 0.55, C0, Z + 0.06], [-H0 * 0.55, C0, Z + 0.06], 0x6b4a3a); for (const e of [-1, 1]) b.quad([e * XS - H2, 0, Z + 0.06], [e * XS + H2, 0, Z + 0.06], [e * XS + H2, 3.3, Z + 0.06], [e * XS - H2, 3.3, Z + 0.06], 0x6b4a3a) }); for (const x of [-4.68, -2.13, 2.13, 4.68]) b.quad([x - 0.34, 0, Z + 0.35], [x + 0.34, 0, Z + 0.35], [x + 0.34, top, Z + 0.35], [x - 0.34, top, Z + 0.35], M.shade); b.box(0, top, Z, 2 * X, 1.05, 0.7, MARBLE, 'flrtd'); b.quad([-4.1, 9.9, Z + 0.06], [4.1, 9.9, Z + 0.06], [4.1, 11.5, Z + 0.06], [-4.1, 11.5, Z + 0.06], mix(M.luna, GILT, 0.3)) }, s > 0 ? 0 : pi)
+      for (const s of [1, -1]) b.at(0, 0, 0, () => { lit(b, 0.6, () => { b.quad([-H0, 0, Z + 0.06], [H0, 0, Z + 0.06], [H0, 4, Z + 0.06], [-H0, 4, Z + 0.06], 0x6b4a3a); b.quad([-H0, 4, Z + 0.06], [H0, 4, Z + 0.06], [H0 * 0.55, C0, Z + 0.06], [-H0 * 0.55, C0, Z + 0.06], 0x6b4a3a); for (const e of [-1, 1]) b.quad([e * XS - H2, 0, Z + 0.06], [e * XS + H2, 0, Z + 0.06], [e * XS + H2, 3.3, Z + 0.06], [e * XS - H2, 3.3, Z + 0.06], 0x6b4a3a) }); for (const x of [-4.68, -2.13, 2.13, 4.68]) b.quad([x - 0.34, 0, Z + 0.35], [x + 0.34, 0, Z + 0.35], [x + 0.34, top, Z + 0.35], [x - 0.34, top, Z + 0.35], M.shade); b.box(0, top, Z, 2 * X, 1.05, 0.7, MARBLE, 'flrtd'); b.quad([-4.8, 9.5, Z + 0.06], [4.8, 9.5, Z + 0.06], [4.8, 11.75, Z + 0.06], [-4.8, 11.75, Z + 0.06], mix(M.luna, GILT, 0.3)) }, s > 0 ? 0 : pi)
       return b.at(0, high, 0, () => { b.box(0, 0, 0.6, 3.2, 1.9, 1.6, GILT, 'fblrt'); b.lathe([[0.4, 0.4], [0.4, 2.2], [0, 2.8]], 4, GILT) }, pi)
     }
     const c0 = -0.75, c1 = -3.15, low = 2.7 // the cross passage lies between these, `low` high
@@ -317,7 +331,7 @@ function arch(b) {
       for (const x of [-4.68, -2.13, 2.13, 4.68]) { b.box(x, 0, Z + 0.33, 0.86, 1.35, 0.72, luna, 'flr'); b.box(x, 1.35, Z + 0.33, 1.0, 0.16, 0.8, M.ivory, 'flrtd'); b.at(x, 1.51, Z + 0.34, () => column(b, { h: top - 1.51, r: 0.33, shaft: luna, slim: true, acanthus: GILT })); b.box(x, top, Z + 0.3, 0.86, 1.05, 0.7, luna, 'flrd'); b.box(x, 8.85, Z + 0.3, 1.06, 0.2, 0.78, M.ivory, 'flrtd'); b.box(x, att, Z + 0.24, 0.62, 0.3, 0.56, M.ivory, 'flrt') }
       W(-X, X, top, 8.35, M.shade, 0.05); W(-X, X, 8.38, 8.8, 0x35587a, 0.03); b.box(0, 8.82, Z, 2 * X + 0.2, 0.23, 0.4, M.ivory, 'flrtd')
       for (let k = 0; k < 15; k++) if (![2, 5, 9, 12].includes(k)) { const x = -4.55 + k * 0.65; b.at(x, 8.4, Z + 0.04, () => { b.quad([-0.09, 0, 0], [0.09, 0, 0], [0.07, 0.28, 0], [-0.07, 0.28, 0], luna); b.quad([-0.045, 0.28, 0], [0.045, 0.28, 0], [0.045, 0.38, 0], [-0.045, 0.38, 0], luna) }) } // a small frieze of people walking
-      W(-X, X, att, high, luna); W(-4.35, 4.35, 9.85, 11.6, M.ivory, 0.04); b.box(0, high - 0.33, Z, 2 * X + 0.24, 0.3, 0.46, M.ivory, 'flrtd')
+      W(-X, X, att, high, luna); W(-5.0, 5.0, 9.45, 11.8, M.ivory, 0.04); b.box(0, high - 0.33, Z, 2 * X + 0.24, 0.3, 0.46, M.ivory, 'flrtd')
     }, s > 0 ? 0 : pi)
     for (const s of [-1, 1]) b.quad(...(s > 0 ? [[X, 0, Z], [X, 0, -Z], [X, high, -Z], [X, high, Z]] : [[-X, 0, -Z], [-X, 0, Z], [-X, high, Z], [-X, high, -Z]]).map((p) => [p[0], p[1] ? p[1] : low, p[2]]), luna); b.quad([-X, high, Z], [X, high, Z], [X, high, -Z], [-X, high, -Z], STONE)
     for (const [x0, x1] of [[-X, -XS - H2], [-XS + H2, -H0], [H0, XS - H2], [XS + H2, X]]) { const w = x1 - x0, x = (x0 + x1) / 2; b.box(x, 0, (Z + c0) / 2, w, low, Z - c0, M.ivory, 'lrb'); b.box(x, 0, (c1 - Z) / 2, w, low, c1 + Z, M.ivory, 'lrf'); b.quad([x0, low, c1], [x1, low, c1], [x1, low, c0], [x0, low, c0], dim(M.ivory, 0.7)) }
@@ -382,22 +396,23 @@ function stall(b, i, wi, hue) { // a table in a recess under the seats: bets, cu
   thing(w - 0.25, 2.45, G0 - 0.3, () => { b.box(0, 0.05, 0, 0.03, 0.4, 0.03, C.bronze, 'fblr'); b.lathe([[0.12, -0.08], [0.14, 0], [0, 0.06]], 5, C.bronze); lit(b, 1.6, () => b.lathe([[0.05, 0.02], [0, 0.2]], 4, C.flame)) }); lamp(b, ...off(i, w - 0.25, 2.45, G0 - 0.2), 3.4, 0.7)
 }
 // The dark way from the gallery to the open cut before the track.
-function vaultWay(b, i, h, t0, t1, floorY, spring, n = 8, bands = 3) {
+function vaultWay(b, i, h, t0, t1, floorY, spring, n = 8, bands = 3) { // it narrows by two centimetres and runs on past the wall of the open cut, so no light shows between them
+  const H = (t) => h - (0.02 * (t0 - t)) / (t0 - t1)
   for (let j = 0; j < bands; j++) {
     const t = t0 + ((t1 - t0) * j) / bands, e = t0 + ((t1 - t0) * (j + 1)) / bands, c = j % 2 ? PLASTER : 0xeccfa0, ya = floorY(t), yb = floorY(e)
-    for (const s of [-1, 1]) for (const [lo, hi, col] of [[-0.1, 1.1, WINE], [1.1, 1.21, SAFFRON], [1.21, spring, c]]) cheek(b, i, s * h, e, t, yb + lo, yb + hi, col, { y2: ya + lo, Y2: ya + hi })
-    for (let k = 0; k < n; k++) { const a = (pi * k) / n, q = (pi * (k + 1)) / n, F = (g, t, y) => off(i, cos(g) * h, y + spring + sin(g) * h, t); b.quad(F(a, e, yb), F(a, t, ya), F(q, t, ya), F(q, e, yb), (k + j) % 2 ? c : HONEY, 0.8, 0.8, 0.8, 0.8) }
+    for (const s of [-1, 1]) for (const [lo, hi, col] of [[-0.1, 1.1, WINE], [1.1, 1.21, SAFFRON], [1.21, spring, c]]) { const q = [off(i, s * H(e), yb + lo, e), off(i, s * H(t), ya + lo, t), off(i, s * H(t), ya + hi, t), off(i, s * H(e), yb + hi, e)]; b.quad(...(s < 0 ? [q[1], q[0], q[3], q[2]] : q), col) }
+    for (let k = 0; k < n; k++) { const a = (pi * k) / n, q = (pi * (k + 1)) / n, F = (g, t, y) => off(i, cos(g) * H(t), y + spring + sin(g) * H(t), t); b.quad(F(a, e, yb), F(a, t, ya), F(q, t, ya), F(q, e, yb), (k + j) % 2 ? c : HONEY, 0.8, 0.8, 0.8, 0.8) }
   }
 }
 function passage(b, i) {
-  vaultWay(b, i, WAY, G0, OPEN, () => S, 4.2 - WAY - S); flat(b, i, -WAY, WAY, S, OPEN, G0, 0xd9b98a)
+  vaultWay(b, i, WAY, G0, OPEN - 0.11, () => S, 4.2 - WAY - S); flat(b, i, -WAY, WAY, S, OPEN, G0, 0xd9b98a)
   for (const s of [-1, 1]) { const p = off(i, s * WAY, 2.5, 8.8); torch(b, p[0], p[1], p[2], facing(i) - s * pi / 2, { power: 4, halo: 0.7 }) }
 }
 function climb(b, i) {
-  const sp = (t) => 1.7, h = 1.4, y = climbY; vaultWay(b, i, h, G0, OPEN, y, 1.6, 6, 4); stairs(b, i, h, 9.6, B.t, S, Y1, 17, OPEN, false); flat(b, i, -h, h, S, 9.6, G0, 0xd9b98a)
+  const sp = (t) => 1.7, h = 1.4, y = climbY; vaultWay(b, i, h, G0, OPEN - 0.11, y, 1.6, 6, 4); stairs(b, i, h, 9.6, B.t, S, Y1, 17, OPEN, false); flat(b, i, -h, h, S, 9.6, G0, 0xd9b98a)
   // the wall between the gallery's low arch and the vault behind it
   for (let k = 0; k < 6; k++) { const a = (pi * k) / 6, q = (pi * (k + 1)) / 6, L = (g) => off(i, cos(g) * h, S + 1.6 + sin(g) * h, G0 - 0.01), U = (g) => off(i, cos(g) * h, 3.25 - h + sin(g) * h, G0 - 0.01); b.both(() => b.quad(L(a), L(q), U(q), U(a), HONEY)) }
-  const p = off(i, -h, y(8.6) + 2.0, 8.6); torch(b, p[0], p[1], p[2], facing(i) + pi / 2, { power: 3.6, halo: 0.6 })
+  for (const e of [-1, 1]) { const p = off(i, e * (h - 0.03), y(8.9) + 1.75, 8.9); b.at(p[0], p[1], p[2], () => { b.quad([-0.17, -0.12, 0], [0.17, -0.12, 0], [0.17, 0.42, 0], [-0.17, 0.42, 0], DARK); b.box(0, -0.14, 0.05, 0.3, 0.09, 0.12, C.bronze, 'flrtd'); lit(b, 1.7, () => b.lathe([[0.05, -0.05], [0.055, 0.06], [0, 0.26]], 4, [C.ember, C.flame])) }, facing(i) - (e * pi) / 2, [1, 1, 0.8]); const q = off(i, e * (h - 0.25), y(8.9) + 1.9, 8.9); lamp(b, ...q, 2.4, 0.5) } // flat against the wall, clear of heads
 }
 function toilets(b, i) { // a small latrine: marble benches along both sides over running water, a basin at the back
   const g = 1.72, t0 = RM + 0.02, t1 = T - 0.76, yaw = facing(i)
@@ -417,20 +432,23 @@ function gates(b) {
   for (let k = 0; k < 13; k++) {
     const a = cuts[k], c = cuts[k + 1], m = (a + c) / 2, mid = k === 6, w = (c - a) * r / 2, [x, z] = p(m, r), hue = mid ? null : HUES[(k > 6 ? k - 1 : k) % 4]
     if (!near) {
-      if (!mid) { seg(a, c, r, 0, r, 4.6, MARBLE); lit(b, 0.5, () => b.at(x, 0, z, () => b.quad([-1.05, 0, 0.08], [1.05, 0, 0.08], [1.05, 3.4, 0.08], [-1.05, 3.4, 0.08], 0x5a3524), gyaw(m))); seg(a, c, r + 2.6, 4.6, r + 2.6, yR, WARM); seg(a, c, r + 0.3, 6.4, r + 3.4, yR + 0.8, C.tiles[k % 4]) } else { b.at(x, 0, z, () => { b.box(0, 0, -D / 2, 5, 5, D, MARBLE, 'fbt'); b.quad([-1.6, 0, 0.08], [1.6, 0, 0.08], [1.6, 4.2, 0.08], [-1.6, 4.2, 0.08], 0x5a3524); b.box(0, 5, -1.8, 4.7, 3.4, 3.4, 0xc89a80, 'fblr'); b.tri([-2.7, 8.4, 0.1], [2.7, 8.4, 0.1], [0, 9.9, 0.1], GILT); for (const s of [-1, 1]) b.quad(...(s > 0 ? [[2.7, 8.4, 0.2], [2.7, 8.4, -3.7], [0, 9.9, -3.7], [0, 9.9, 0.2]] : [[-2.7, 8.4, -3.7], [-2.7, 8.4, 0.2], [0, 9.9, 0.2], [0, 9.9, -3.7]]), C.tiles[1]) }, gyaw(m)) }
-      seg(a, c, rb, 0, rb, yR + 0.6, ROSE, true); seg(a, c, r, 4.6, r + 2.6, 4.6, STONE); seg(a, c, r + 3.4, yR + 0.8, rb, yR + 0.6, C.tiles[(k + 1) % 4]); continue
+      const hole = (h, y, Y, z) => lit(b, 0.12, () => { b.quad([-h, 0, z], [h, 0, z], [h, y, z], [-h, y, z], 0x3a2218); b.quad([-h, y, z], [h, y, z], [h * 0.5, Y, z], [-h * 0.5, Y, z], 0x3a2218) })
+      if (!mid) { seg(a, c, r, 0, r, 4.6, MARBLE); b.at(x, 0, z, () => hole(gate.open, 2.4, 3.6, 0.08), gyaw(m)); seg(a, c, r + 2.6, 4.6, r + 2.6, yR, WARM); seg(a, c, r + 0.3, 6.4, r + 3.4, yR + 0.8, C.tiles[k % 4]); seg(a, c, r - 0.05, 4.4, r - 0.05, 4.75, NAVY) } else b.at(x, 0, z, () => {
+        const h = gate.half, W2 = (w * rb) / r + 0.05, Q = (x0, x1, y0, y1, z, c) => b.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c), wall = (c, W2) => { Q(-W2, -h, 0, 5, 0, c); Q(h, W2, 0, 5, 0, c); Q(-h, h, 4.15, 5, 0, c); for (const s of [-1, 1]) b.both(() => b.tri([s * h, 2.6, 0], [s * h, 4.15, 0], [s * h * 0.4, 4.15, 0], c)) } // open: one looks right through
+        wall(MARBLE, w); b.at(0, 0, -D, () => wall(ROSE, W2), pi); for (const s of [-1, 1]) b.quad(...(s > 0 ? [[h, 0, -D], [h, 0, 0], [h, 4.15, 0], [h, 4.15, -D]] : [[-h, 0, 0], [-h, 0, -D], [-h, 4.15, -D], [-h, 4.15, 0]]), HONEY, 0.8, 0.8, 0.8, 0.8); b.quad([-h, 4.15, 0], [h, 4.15, 0], [h, 4.15, -D], [-h, 4.15, -D], HONEY, 0.7, 0.7, 0.7, 0.7); b.quad([-w, 5, 0], [w, 5, 0], [W2, 5, -D], [-W2, 5, -D], STONE)
+        b.box(0, 5, -1.8, 4.1, 3.4, 3.4, WINE, 'fblr'); b.tri([-2.4, 8.4, 0.1], [2.4, 8.4, 0.1], [0, 9.9, 0.1], NAVY); for (const s of [-1, 1]) b.quad(...(s > 0 ? [[2.4, 8.4, 0.2], [2.4, 8.4, -3.7], [0, 9.95, -3.7], [0, 9.95, 0.2]] : [[-2.4, 8.4, -3.7], [-2.4, 8.4, 0.2], [0, 9.95, 0.2], [0, 9.95, -3.7]]), GILT) }, gyaw(m))
+      if (!mid) seg(a, c, rb, 0, rb, yR + 0.6, ROSE, true); if (mid) continue; seg(a, c, r, 4.6, r + 2.6, 4.6, STONE); seg(a, c, r + 3.4, yR + 0.8, rb, yR + 0.6, C.tiles[(k + 1) % 4]); continue
     }
     b.at(x, 0, z, () => {
       const f = (l, r, y, Y, z, c, ...q) => b.quad([l, y, z], [r, y, z], [r, Y, z], [l, Y, z], c, ...q), W = (l, r, y, Y, z, c, ...q) => b.quad([r, y, z], [l, y, z], [l, Y, z], [r, Y, z], c, ...q)
-      const h = mid ? gate.half : 1.05, crown = mid ? 4.15 : 3.45, front = faceTo(0, 0, 0), wR = (c - a) * rb / 2, deep = mid ? D : 4.1
+      const h = mid ? gate.half : gate.open, crown = mid ? 4.15 : 3.6, front = faceTo(0, 0, 0), wR = (c - a) * rb / 2, deep = mid ? D : 4.1
       overArch(b, front, h, crown - h, h, 4.35, MARBLE, { n: 6 }); wedges(b, front, h, mid ? 0.35 : 0.24, crown - h, mid ? RED : M.ivory, { n: 9, h: 0.06, other: mid ? M.ivory : M.shade }); for (const s of [-1, 1]) f(min(s * h, s * w), max(s * h, s * w), 0, 4.35, 0, MARBLE, 0.9, 0.9)
       for (const s of [-1, 1]) { const q = [[s * h, 0, -deep], [s * h, 0, 0], [s * h, crown - h, 0], [s * h, crown - h, -deep]]; b.quad(...(s > 0 ? q : [q[1], q[0], q[3], q[2]]), HONEY, 0.7, 1, 1, 0.7) }
       for (let q = 0; q < 6; q++) { const u = (pi * q) / 6, v = (pi * (q + 1)) / 6, F = (g, z) => [cos(g) * h, crown - h + sin(g) * h, z]; b.quad(F(u, 0), F(v, 0), F(v, -deep), F(u, -deep), HONEY, 0.85, 0.85, 0.6, 0.6) }
       b.quad([-h, S + 0.012, 0.3], [h, S + 0.012, 0.3], [h, S + 0.012, -deep], [-h, S + 0.012, -deep], 0xd0a874)
       if (!mid) { f(-h, h, 0, crown, -deep, 0x8f5438, 0.8, 0.8, 0.6, 0.6); f(-0.75, 0.75, S, 2.6, -deep + 0.04, 0x5a3524); f(-0.03, 0.03, S, 2.6, -deep + 0.07, P.iron)
-        for (const s of [-1, 1]) b.at(s * h, S, 0.02, () => b.both(() => { const L = (u, y, U, Y, c, o = 0) => b.quad([0, y, u], [0, y, U], [0, Y, U], [0, Y, u], c); L(0, 0.05, 1.0, 1.05, hue); L(0, 1.05, 1.0, 1.17, GILT); L(0, 2.2, 1.0, 2.34, hue); for (const u of [0, 0.29, 0.58, 0.88]) L(u, 1.17, u + 0.1, 2.2, 0x8a5a34) }), s * 0.22) } // doors flung open towards the track
-      else W(-w * 1.1, -h, 0, 5, -D, ROSE), W(h, w * 1.1, 0, 5, -D, ROSE)
-      if (k < 12) { /* herms stand between the gates */ }
+        for (const s of [-1, 1]) b.at(s * h, S, 0.02, () => b.both(() => { const L = (u, y, U, Y, c, o = 0) => b.quad([0, y, u], [0, y, U], [0, Y, U], [0, Y, u], c); L(0, 0.05, 1.0, 1.05, hue); L(0, 1.05, 1.0, 1.17, GILT); L(0, 2.2, 1.0, 2.34, hue); for (const u of [0, 0.29, 0.58, 0.88]) L(u, 1.17, u + 0.1, 2.2, 0x8a5a34) }), 0) } // doors flung open towards the track
+      else b.at(0, 0, -D, () => { overArch(b, front, h, crown - h, h, 5, ROSE, { n: 6 }); wedges(b, front, h, 0.35, crown - h, RED, { n: 9, h: 0.06, other: M.ivory }); for (const s of [-1, 1]) b.quad([min(s * h, s * (wR + 0.06)), 0, 0], [max(s * h, s * (wR + 0.06)), 0, 0], [max(s * h, s * (wR + 0.06)), 5, 0], [min(s * h, s * (wR + 0.06)), 5, 0], ROSE, 0.9, 0.9) }, pi) // the same arch in the wall behind
       // rear wall
       if (!mid) { const z = -(rb * cos((c - a) / 2) - r); W(-wR, wR, 0, yR + 0.55, -D + 0.02, ROSE, 0.9, 0.9); W(-0.85, 0.85, 0.1, 2.75, -D - 0.03, 0x8c4b2a); W(-1.02, 1.02, 2.75, 2.98, -D - 0.06, PALE); W(-0.03, 0.03, 0.1, 2.75, -D - 0.06, P.iron); lit(b, 1.4, () => W(-0.4, 0.4, 5.1, 6.1, -D - 0.03, DARK)); W(-0.55, 0.55, 6.1, 6.28, -D - 0.06, PALE); W(-0.55, 0.55, 4.94, 5.1, -D - 0.06, PALE) }
     }, gyaw(m))
@@ -445,24 +463,24 @@ function gates(b) {
     }
   }
   if (!near) return towerPair(b)
-  for (let k = 0; k <= 13; k++) { const a = cuts[k], [x, z] = p(a, r - 0.3), [X, Z] = p(a, r + 0.35); b.at(x, S, z, () => herm(b, 3.3), gyaw(a)); if (k && k < 13) b.at(X, 5.0, Z, () => { b.box(0, 0, 0, 0.24, 1.85, 0.24, RED, 'fblr'); b.box(0, 1.6, 0, 0.5, 0.28, 0.3, SAFFRON, 'fblrd') }, gyaw(a)); if (k % 2) lamp(b, p(a, r - 0.9)[0], 3.1, p(a, r - 0.9)[1], 3.4, 0) }
+  for (let k = 0; k <= 13; k++) { const a = cuts[k], [x, z] = p(a, r - 0.3), [X, Z] = p(a, r + 0.35); b.at(x, S, z, () => herm(b, 3.3, { w: 0.3 }), gyaw(a)); if (k && k < 13) b.at(X, 5.0, Z, () => { b.box(0, 0, 0, 0.24, 1.85, 0.24, RED, 'fblr'); b.box(0, 1.6, 0, 0.5, 0.28, 0.3, SAFFRON, 'fblrd') }, gyaw(a)); if (k % 2) { const [u, v] = p(a, r); torch(b, u, 3.72, v, gyaw(a), { power: 4, halo: 0.7 }) } }
   // the giver of the games sits over the middle gate
   { const [x, z] = p(gate.middle, r); b.at(x, 0, z, () => {
-    const W = 2.32, y0 = 5.0, y1 = 8.0, d = 3.4, m = faceTo(0, 0.0, 0)
+    const W = 2.06, y0 = 5.0, y1 = 8.0, d = 3.4, m = faceTo(0, 0.0, 0)
     for (const s of [-1, 1]) for (const z of [0.0, -d]) b.at(s * (W - 0.25), y0, z - 0.1, () => column(b, { h: y1 - y0, r: 0.2, shaft: M.pavonazzetto, white: MARBLE, acanthus: GILT, slim: true, fluted: false }))
     b.box(0, y1, -d / 2 - 0.1, 2 * W + 0.2, 0.55, d + 0.7, 0x8f3440, 'fblrd'); b.box(0, y1 + 0.55, -d / 2 - 0.1, 2 * W + 0.5, 0.18, d + 0.95, GILT, 'fblrd')
     const Y = y1 + 0.73, e = W + 0.25, zf = 0.38, zb = -d - 0.58, ap = Y + 1.5; b.tri([-e, Y, zf], [e, Y, zf], [0, ap, zf], NAVY); b.tri([e, Y, zb], [-e, Y, zb], [0, ap, zb], NAVY); for (const s of [-1, 1]) b.quad(...(s > 0 ? [[e + 0.1, Y - 0.05, zf + 0.12], [e + 0.1, Y - 0.05, zb - 0.12], [0, ap + 0.12, zb - 0.12], [0, ap + 0.12, zf + 0.12]] : [[-e - 0.1, Y - 0.05, zb - 0.12], [-e - 0.1, Y - 0.05, zf + 0.12], [0, ap + 0.12, zf + 0.12], [0, ap + 0.12, zb - 0.12]]), GILT)
-    b.at(0, Y + 0.55, zf + 0.02, () => b.relief(range(9).map((k) => [cos((k * tau) / 9) * 0.4, sin((k * tau) / 9) * 0.4]), 0.1, GILT, 0.6)); b.box(0, y0 + 0.02, 0.05, 2 * W - 0.7, 0.75, 0.12, MARBLE, 'fbt'); b.quad([-1.5, y0 - 0.1, 0.24], [1.5, y0 - 0.1, 0.24], [1.5, y0 + 0.74, 0.14], [-1.5, y0 + 0.74, 0.14], PURPLE, 0.8, 0.8) // a cloth over the rail
+    b.at(0, Y + 0.55, zf + 0.02, () => b.relief(range(9).map((k) => [cos((k * tau) / 9) * 0.4, sin((k * tau) / 9) * 0.4]), 0.1, GILT, 0.6)); b.box(0, y0 + 0.02, 0.05, 2 * W - 0.7, 0.75, 0.12, MARBLE, 'fbt'); b.quad([-1.5, y0 - 0.1, 0.24], [1.5, y0 - 0.1, 0.24], [1.5, y0 + 0.74, 0.14], [-1.5, y0 + 0.74, 0.14], [1.14, 1.12, 1.04], 0.85, 0.85) // the white cloth, ready on the rail
     b.at(0, y0, -1.3, () => { b.box(0, 0, 0, 1.7, 0.3, 1.3, WOOD); b.box(0, 0.3, -0.3, 0.8, 0.45, 0.5, GILT); b.box(0, 0.75, -0.3, 0.76, 0.1, 0.5, RED) }); b.quad([W, y0, -d - 0.1], [-W, y0, -d - 0.1], [-W, y1, -d - 0.1], [W, y1, -d - 0.1], WARM); b.quad([-W, y0, -d - 0.05], [W, y0, -d - 0.05], [W, y1, -d - 0.05], [-W, y1, -d - 0.05], WINE)
     b.quad([-W - 0.3, 5.0, -d - 0.1], [W + 0.3, 5.0, -d - 0.1], [W + 0.4, 5.0, -D], [-W - 0.4, 5.0, -D], STONE)
-  }, gyaw(gate.middle)); lamp(b, ...(() => { const [x, z] = p(gate.middle, r + 1); return [x, 7.3, z] })(), 6, 1.2) }
+  }, gyaw(gate.middle)); { const [x, z] = p(gate.middle, r + 1); b.at(x, 0, z, () => { b.box(0, 7.3, 0, 0.03, 0.7, 0.03, C.bronze, 'fl'); b.lathe([[0.2, 7.1], [0.24, 7.26]], 6, C.bronze); lit(b, 1.6, () => b.lathe([[0.1, 7.2], [0, 7.55]], 4, C.flame)) }); lamp(b, x, 7.3, z, 6, 0.9) } }
   const [mx, mz] = p(gate.middle, r + 3.2); lamp(b, mx, 3.0, mz, 4, 0)
   towerPair(b)
 }
 function towerPair(b) {
   const near = b.level === 2, top = 9.7
   for (const [k, q] of towers.entries()) b.at(q.x, 0, q.z, () => {
-    b.box(0, 0, 0, q.w, top, q.d, 0xe8c79c, near ? 'fblrt' : 'fblrt'); if (!near) { b.box(0, top - 0.5, 0, q.w + 0.16, 0.54, q.d + 0.16, PALE, 'fblrt'); b.box(0, top, 0, q.w - 0.4, 0.8, q.d - 0.4, 0xe0bd90, 'fblrt'); return }
+    b.box(0, 0, 0, q.w, top, q.d, 0xe8c79c, near ? 'fblrt' : 'fblrt'); if (!near) { b.box(0, top - 0.5, 0, q.w + 0.16, 0.54, q.d + 0.16, PALE, 'fblrt'); for (const e of [-1, 1]) b.both(() => { for (const [o, h] of [[-0.36, 0.14], [0, 0.14], [0.36, 0.14]]) { b.quad([(o - h) * q.w, top, (e * q.d) / 2 - e * 0.3], [(o + h) * q.w, top, (e * q.d) / 2 - e * 0.3], [(o + h) * q.w, top + 0.9, (e * q.d) / 2 - e * 0.3], [(o - h) * q.w, top + 0.9, (e * q.d) / 2 - e * 0.3], 0xe0bd90); b.quad([(e * q.w) / 2 - e * 0.3, top, (o - h) * q.d], [(e * q.w) / 2 - e * 0.3, top, (o + h) * q.d], [(e * q.w) / 2 - e * 0.3, top + 0.9, (o + h) * q.d], [(e * q.w) / 2 - e * 0.3, top + 0.9, (o - h) * q.d], 0xe0bd90) } }); return }
     b.frame([[0, 0, 0.8], [0.1, 0], [0.1, 1.0], [0, 1.1]], -q.w / 2, q.w / 2, -q.d / 2, q.d / 2, [DEEP, DEEP, PALE], 9); for (const y of [4.6, top - 0.4]) b.frame([[0, y - 0.1, 0.7], [0.12, y, 0.8], [0.14, y + 0.3], [0, y + 0.34]], -q.w / 2, q.w / 2, -q.d / 2, q.d / 2, PALE, 9)
     for (const yaw of [0, pi / 2, pi, -pi / 2]) b.at(0, 0, 0, () => { const z = (yaw % pi ? q.w : q.d) / 2, f = (x, y, w, h, o, c) => b.quad([x - w / 2, y, z + o], [x + w / 2, y, z + o], [x + w / 2, y + h, z + o], [x - w / 2, y + h, z + o], c); for (const x of [-1.9, 0, 1.9]) { f(x, 5.7, 1.25, 2.25, 0.03, PALE); lit(b, x ? 1.3 : 0, () => f(x, 5.85, 0.95, 1.95, 0.06, x ? DARK : RED)) } f(0, 1.6, 2.0, 2.4, 0.03, PALE); f(0, 1.75, 1.7, 2.1, 0.06, k ? TEAL : RED); b.at(0, 2.8, z + 0.07, () => b.relief(range(10).map((j) => [cos((j * tau) / 10) * 0.62, sin((j * tau) / 10) * 0.62]), 0.12, GILT, 0.6)) }, yaw)
     const w = q.w / 2 - 0.3, d = q.d / 2 - 0.3; for (const [x, z, X, Z] of [[-w, d, w, d], [w, -d, -w, -d]]) merlons(b, x, z, X, z, top, 0xe8c79c, { w: 0.9, gap: 0.65, h: 0.9, t: 0.5 }); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) b.box(s * w, top, (j - 1) * 1.55, 0.5, 0.9, 0.9, 0xe8c79c)
@@ -492,7 +510,7 @@ function barrier(west) {
     // the turning post, across a gap that runners and grooms use
     const tx = west ? BX0 - GAP : BX1 + GAP; b.at(tx, S, 0, () => metae(b, BH, {}), sx * pi / 2); if (near) { for (const s of [-1, 1]) { b.at(tx + sx * 0.5, S + 1.45, s * 3.7, () => fire(b, 1.0), 0, 0.8); lamp(b, tx + sx * 0.5, S + 3.0, s * 3.7, 6, 1.2) } }
     if (!west) { // Consus under his stone lid, and Murcia's altar by the seats
-      if (near) b.at(consus.x, S + 0.03, consus.z, () => { b.lathe([[1.15, 0], [1.05, 0.05], [0, 0.05]], 12, [DEEP, 0xb7a48c]); b.lathe([[0.62, 0.06], [0.56, 0.1], [0, 0.1]], 8, [C.bronze, GILT]) })
+      if (near) b.at(consus.x, S + 0.03, consus.z, () => { b.lathe([[1.2, 0], [1.1, 0.05], [0.86, 0.05]], 12, DEEP); b.lathe([[0.86, 0.02], [0, 0.02]], 12, 0x160c0a); b.at(0.68, 0.05, 0.72, () => { b.lathe([[0.95, 0], [0.95, 0.12], [0, 0.12]], 10, [0x9a8874, 0xb7a48c]); b.lathe([[0.42, 0.12], [0.36, 0.17], [0, 0.17]], 8, [C.bronze, GILT]) }) }) // somebody has pushed the lid aside
       b.at(murcia.x, S, murcia.z, () => (near ? (aedicula(b, 1.9, 3.0, { wall: 0x3f7f63, robe: 0xe58a9a, deep: 1.3 }), b.box(0, 0, 1.05, 0.8, 0.75, 0.5, MARBLE)) : b.box(0, 0, 0, 1.9, 2.7, 1.3, 0x3f7f63, 'fblrt')), pi)
     }
   }
@@ -500,35 +518,40 @@ function barrier(west) {
 // ---------------------------------------------------------------------------------------------- the sand
 const side = (x) => (x > size.kink ? R : R - (size.kink - x) * 0.0819)
 function sand(b) {
-  const near = b.level === 2, xf = (z) => gate.cx - sqrt(gate.r ** 2 - (z - gate.cz) ** 2) + 0.0, nz = near ? 10 : 3, xs = near ? [-150, ...range(25).map((i) => -138.5 + i * 11.56)] : [-150, -60, 40, X1], hue = (v) => { const d = abs(v); return d < 0.3 ? 0xeec487 : d < 0.55 ? 0xe9be80 : d < 0.8 ? 0xecc284 : 0xefc78a }
+  const near = b.level === 2, xf = (z) => gate.cx - sqrt(gate.r ** 2 - (z - gate.cz) ** 2) + 0.0, nz = near ? 10 : 3, xs = near ? [-150, ...range(25).map((i) => -138.5 + i * 11.56)] : [-150, -60, 40, X1], hue = (v) => { const d = abs(v); return d < 0.26 ? 0xf0c88c : d < 0.45 ? 0xe5b777 : d < 0.65 ? 0xe9bd7e : d < 0.82 ? 0xecc285 : 0xf1cb90 }
   xs[xs.length - 1] = X1
   const zAt = (x, v) => (v < 0 ? v * R : v * side(x)), P1 = (i, v) => { const x = i < 0 ? null : xs[i]; if (x === null) { const z = v < 0 ? v * R : v * 14.7; return [xf(z), S, z] } return [x, S, zAt(x, v)] }
   for (let i = -1; i < xs.length - 1; i++) for (let j = 0; j < nz * 2; j++) { const v = -1 + j / nz, w = v + 1 / nz; b.quad(P1(i, w), P1(i + 1, w), P1(i + 1, v), P1(i, v), b.jit(hue((v + w) / 2), near ? 0.012 : 0)) }
-  const na = near ? 16 : 6, rings = near ? [0, 5, 9, 13, 18, 24] : [0, 24]; for (let k = 0; k < na; k++) for (let j = 0; j < rings.length - 1; j++) { const a = (pi * k) / na, c = (pi * (k + 1)) / na, f = (a, r) => [X1 + r * sin(a), S, r * cos(a)], q = b.jit(hue(rings[j + 1] / 26), near ? 0.012 : 0); j ? b.quad(f(a, rings[j]), f(a, rings[j + 1]), f(c, rings[j + 1]), f(c, rings[j]), q) : b.tri(f(a, 0), f(a, rings[1]), f(c, rings[1]), q) }
+  const na = near ? 16 : 6, rings = near ? [0, 7.2, 12, 16.8, 19.2, 24] : [0, 24]; for (let k = 0; k < na; k++) for (let j = 0; j < rings.length - 1; j++) { const a = (pi * k) / na, c = (pi * (k + 1)) / na, f = (a, r) => [X1 + r * sin(a), S, r * cos(a)], q = b.jit(hue((rings[j] + rings[j + 1]) / 48), near ? 0.012 : 0); j ? b.quad(f(a, rings[j]), f(a, rings[j + 1]), f(c, rings[j + 1]), f(c, rings[j]), q) : b.tri(f(a, 0), f(a, rings[1]), f(c, rings[1]), q) }
   // the finish: a white line before the judges, and the line the teams start along
   const line = (p, q, w, c, y = S + 0.04) => { const dx = q[0] - p[0], dz = q[1] - p[1], l = hypot(dx, dz), nx = (-dz / l) * w / 2, nzz = (dx / l) * w / 2; b.quad([p[0] + nx, y, p[1] + nzz], [q[0] + nx, y, q[1] + nzz], [q[0] - nx, y, q[1] - nzz], [p[0] - nx, y, p[1] - nzz], c) }
   line([race.finish.x, 4.9], [race.finish.x, 23.4], 0.7, 0xfff6e2)
   if (!near) return
-  for (let k = 0; k < 13; k++) line(gate.p(gate.cuts[k], gate.r - 7.2), gate.p(gate.cuts[k + 1], gate.r - 7.2), 0.3, 0xfff6e2)
+  for (let k = 0; k < 13; k++) line(gate.p(gate.cuts[k], gate.r - 8.6), gate.p(gate.cuts[k + 1], gate.r - 8.6), 0.3, 0xfff6e2)
   line([-150, 3.2], [-100, 1.8], 0.22, 0xfff6e2) // a line down the first stretch, to keep teams in their lanes
   // a gutter of stone slabs round the foot of the wall
   for (const [a, z] of [[0, ARCH], [ARCH + 1, N]]) run(b, a, z, [[-0.85, S + 0.035], [-0.14, S + 0.035]], [0xb9a283], { group: 2, vary: 0.05 })
   // wheel ruts: long strips along the lap, denser near the barrier and round the turning posts
-  for (let k = 0; k < 11; k++) { const ln = k * 0.27 - 0.25, s0 = 456 * fleck(k, 1), n = 9; for (let q = 0; q < n; q++) { const [x, z] = race.lane(s0 + q * 7, ln), [X, Z] = race.lane(s0 + q * 7 + 7.2, ln), c = q === 0 || q === n - 1 ? 0xe0b070 : 0xcf9a5c; for (const e of [-0.6, 0.6]) { const a = atan2(X - x, Z - z), dx = cos(a) * e, dz = -sin(a) * e; line([x + dx, z + dz], [X + dx, Z + dz], 0.13, c, S + 0.022 + k * 0.006) } } }
+  for (let k = 0; k < 17; k++) { const ln = k * 0.165 - 0.25, s0 = 456 * ((k * 0.618) % 1), n = 9; for (let q = 0; q < n; q++) { const [x, z] = race.lane(s0 + q * 7, ln), [X, Z] = race.lane(s0 + q * 7 + 7.2, ln), c = q === 0 || q === n - 1 ? 0xe0b070 : 0xcf9a5c; for (const e of [-0.6, 0.6]) { const a = atan2(X - x, Z - z), dx = cos(a) * e, dz = -sin(a) * e; line([x + dx, z + dz], [X + dx, Z + dz], 0.13, c, S + 0.02 + k * 0.0045) } } }
+  // hoof marks in fours along the lanes, and the track hands' rakes and buckets, laid down while a race runs
+  for (let k = 0; k < 120; k++) { const [x, z, a] = race.lane(456 * fleck(k, 11), fleck(k, 12) * 2.2), r = 0.11, d = [sin(a), cos(a)], n = [cos(a), -sin(a)], o = (fleck(k, 13) - 0.5) * 3; const q = (u, v) => [x + n[0] * (u + o) + d[0] * v, S + 0.105, z + n[1] * (u + o) + d[1] * v]; b.tri(q(-r, -r), q(0, r * 1.3), q(r, -r), 0xd0a060) }
+  for (const [x, z, a] of hands) b.at(x, S, z, () => { b.limb([0.75, 0.07, -0.7], [0.95, 0.07, 0.75], 0.035, 0.035, WOOD, 3, false); b.box(0.95, 0, 0.78, 0.95, 0.12, 0.1, WOOD, 'fblrt'); b.at(-0.8, 0, 0.2, () => { b.lathe([[0.17, 0], [0.24, 0.42]], 6, 0x8a5a34); b.lathe([[0.22, 0.34], [0, 0.34]], 6, 0x3fa3b5) }) }, a)
   // flakes of bright stone strewn on the track for the games
-  for (let k = 0; k < 240; k++) { const x = -160 + 318 * fleck(k, 2), v = fleck(k, 3) * 2 - 1, z = v * (side(x) - 1.5), r = 0.1 + 0.12 * fleck(k, 5), a = fleck(k, 6) * 3; if (abs(z) < 5.4 && x > -76 && x < 130) continue; if (hypot(max(0, x - X1), z) > 22 || (x < -150 && x < xf(z) + 1)) continue; b.quad([x + sin(a) * r * 0.6, S + 0.055, z - cos(a) * r * 0.6], [x - cos(a) * r, S + 0.055, z - sin(a) * r], [x - sin(a) * r * 0.6, S + 0.055, z + cos(a) * r * 0.6], [x + cos(a) * r, S + 0.055, z + sin(a) * r], k % 3 ? 0xfffdf2 : 0xdff0f2) }
+  for (let k = 0; k < 190; k++) { const x = -160 + 318 * fleck(k, 2), v = fleck(k, 3) * 2 - 1, z = v * (side(x) - 1.5), r = 0.1 + 0.12 * fleck(k, 5), a = fleck(k, 6) * 3; if (abs(z) < 5.4 && x > -76 && x < 130) continue; if (hypot(max(0, x - X1), z) > 22 || (x < -150 && x < xf(z) + 1)) continue; b.quad([x + sin(a) * r * 0.6, S + 0.055, z - cos(a) * r * 0.6], [x - cos(a) * r, S + 0.055, z - sin(a) * r], [x - sin(a) * r * 0.6, S + 0.055, z + cos(a) * r * 0.6], [x + cos(a) * r, S + 0.055, z + sin(a) * r], k % 3 ? 0xfffdf2 : 0xdff0f2) }
 }
 // ---------------------------------------------------------------------------------------------- doors, until the gallery behind them is loaded
-function shut(b) {
-  for (let i = 0; i < N; i++) {
-    const k = room(i); if (k !== 'pass' && k !== 'way') { continue }
-    const g = k === 'way' ? WAY : wide(i, 14.5) / 2 - 0.18, t = RM + 0.14; face(b, i, -g, g, S, 4.5, t, HONEY, 0.7, 0.7); face(b, i, -1.35, 1.35, S, 3.3, t + 0.05, PALE)
-    for (const s of [-1, 1]) { face(b, i, s < 0 ? -1.2 : 0.03, s < 0 ? -0.03 : 1.2, S, 3.15, t + 0.09, s < 0 ? 0x8c4b2a : 0x9b5530); face(b, i, s * 0.25 - 0.06, s * 0.25 + 0.06, 1.4, 1.65, t + 0.13, GILT) } for (const y of [0.8, 2.3]) face(b, i, -1.2, 1.2, y, y + 0.13, t + 0.12, P.iron)
+function shut(k) { // k: a section, or 5 for the middle gate alone
+  return (b) => {
+    const leaf = (w, h) => () => { for (const s of [-1, 1]) b.quad([s < 0 ? -w : 0, S, 0], [s < 0 ? 0 : w, S, 0], [s < 0 ? 0 : w, h, 0], [s < 0 ? -w : 0, h, 0], s < 0 ? 0x8a5a2c : 0x9b5f30); for (const y of [0.7, 2.2]) b.quad([-w, y, 0.04], [w, y, 0.04], [w, y + 0.16, 0.04], [-w, y + 0.16, 0.04], GILT) }
+    if (k === 5) { const [x, z] = gate.p(gate.middle, gate.back - 0.6), [u, v] = gate.p(gate.middle, gate.r + 0.6); b.at(x, 0, z, leaf(1.8, 4.2), gate.middle - pi / 2); b.at(u, 0, v, leaf(1.8, 4.2), gate.middle + pi / 2); return }
+    each(k, (i) => {
+      const r = room(i), way = r === 'way'; if (way || zones.some((q) => q.climb === i)) { const y = way ? S : climbY(OPEN); back(b, i, way ? -WAY : -1.4, way ? WAY : 1.4, y, y + (way ? 4.05 : 3.0), OPEN + 0.08, 0x6b3c22) }
+      if (r !== 'pass' && !way) return
+      const g = way ? WAY : wide(i, 14.5) / 2 - 0.18, t = RM + 0.14; face(b, i, -g, g, S, 4.5, t, HONEY, 0.7, 0.7); face(b, i, -1.35, 1.35, S, 3.3, t + 0.05, PALE)
+      for (const s of [-1, 1]) { face(b, i, s < 0 ? -1.2 : 0.03, s < 0 ? -0.03 : 1.2, S, 3.15, t + 0.09, s < 0 ? 0x8c4b2a : 0x9b5530); face(b, i, s * 0.25 - 0.06, s * 0.25 + 0.06, 1.4, 1.65, t + 0.13, GILT) } for (const y of [0.8, 2.3]) face(b, i, -1.2, 1.2, y, y + 0.13, t + 0.12, P.iron)
+    })
+    if (k === 4) { b.at(180, 0, 0, leaf(1.65, 5.5), pi / 2); for (const s of [-1, 1]) b.at(180, 0, s * 3.42, leaf(0.8, 3.45), pi / 2); b.at(173, 0, 0, leaf(1.65, 5.5), -pi / 2); for (const s of [-1, 1]) b.at(173, 0, s * 3.42, leaf(0.8, 3.45), -pi / 2) }
   }
-  for (const i of [...zones.map((q) => q.climb), ...range(N).filter((i) => room(i) === 'way')]) { const w = room(i) === 'way' ? WAY : 1.4, y = room(i) === 'way' ? S : climbY(OPEN); back(b, i, -w, w, y, y + (room(i) === 'way' ? 4.05 : 3.0), OPEN + 0.08, 0x6b3c22) }
-  const gateAt = (fn, x, z, yaw) => b.at(x, 0, z, fn, yaw), leaf = (w, h) => () => { for (const s of [-1, 1]) b.quad([s < 0 ? -w : 0, S, 0], [s < 0 ? 0 : w, S, 0], [s < 0 ? 0 : w, h, 0], [s < 0 ? -w : 0, h, 0], s < 0 ? 0x8a5a2c : 0x9b5f30); for (const y of [0.7, 2.2]) b.quad([-w, y, 0.04], [w, y, 0.04], [w, y + 0.16, 0.04], [-w, y + 0.16, 0.04], GILT) }
-  gateAt(leaf(1.65, 5.5), 180.0, 0, pi / 2); for (const s of [-1, 1]) gateAt(leaf(0.8, 3.45), 180.0, s * 3.42, pi / 2); gateAt(leaf(1.65, 5.5), 173.0, 0, -pi / 2)
-  const [x, z] = gate.p(gate.middle, gate.back - 0.6); gateAt(leaf(1.8, 4.2), x, z, gate.middle - pi / 2)
 }
 
 const seatsBox = { h: 15.5, versions: ['near', 'far'], reach: 8 }, L2 = [89, 79, 79, 86, 48]
@@ -536,18 +559,20 @@ export default {
   id: 'circus', kind: 'grand', name: 'The Circus Maximus', sub: 'as rebuilt under Trajan, about AD 103. In 49 BC most of it was timber',
   notes: [
     { kind: 'known', text: 'About 600 by 140 m, the largest building for shows in the ancient world. Shown at 0.6 of that, 362 m long. People, steps, doors and seats are full size.' },
-    { kind: 'known', text: 'In 49 BC the first masonry building was still to come: Caesar’s. Most seats were timber. Dionysius, a generation later, saw one storey of stone seats under two of wood.' },
+    { kind: 'known', text: 'In 49 BC the first masonry building was still to come: Caesar’s. Most seats were timber. Some stone seats for the great probably existed already; a continuous barrier is doubtful then.' },
     { kind: 'known', text: 'Outside, the ground floor stood on arches and the two storeys above were closed walls with windows. Behind the arches lay stairs, passages and shops by turns.' },
-    { kind: 'known', text: 'Seven eggs and seven dolphins counted the laps. The obelisk came from Egypt under Augustus, after 49 BC. It stands in Piazza del Popolo today.' },
-    { kind: 'known', text: 'At the round end stood a second arch of Titus, for the taking of Jerusalem in AD 70. Pieces were dug up in 2014 and 2015; its lost text survives in a medieval copy.' },
-    { kind: 'known', text: 'Men and women sat together here, squeezed by the lines that marked the places. Ovid recommends it for meeting people.' },
+    { kind: 'known', text: 'Laps were counted by eggs in 174 BC. Agrippa added dolphins and eggs in 33 BC. The obelisk came from Egypt under Augustus and stands in Piazza del Popolo today.' },
+    { kind: 'known', text: 'The arch at the round end, of AD 81, celebrates Titus’s war in Judaea and the destruction of Jerusalem in AD 70. Pieces of it were dug up in 2014 and 2015.' },
+    { kind: 'known', text: 'Its text had seven lines; here are the first four. The rest says nobody had taken Jerusalem before Titus. That is false: Pompey took it in 63 BC.' },
+    { kind: 'known', text: 'Men and women sat together in the ordinary seats, squeezed by the lines that marked the places. Ovid recommends it for meeting people. Senators had their own seats since Claudius.' },
     { kind: 'known', text: 'Pliny says shavings of a clear stone were strewn on the track, to make it shine during the games.' },
     { kind: 'likely', text: 'Reds and Whites are the oldest teams. A Red driver’s fan is told of in the 70s BC. In 49 BC Blues and Greens may not yet have raced; under Trajan all four did.' },
-    { kind: 'likely', text: 'The gods’ box, with room for the emperor, stood on the Palatine side, and a temple of the Sun with the judges’ bench on the Aventine side. Exact places and looks are ours.' },
+    { kind: 'likely', text: 'The gods’ box stood on the Palatine side. The site’s panels put the Sun’s temple among the Aventine seats, as here; Tertullian puts it in the middle. Their looks are ours.' },
     { kind: 'likely', text: 'How many people? 150,000 says Dionysius, 250,000 says Pliny. Both are doubted. Here about 5,000 stand for them.' },
-    { kind: 'guessed', text: 'The twelve gates are too narrow here for four horses abreast, so the doors stand open and the teams line up in front of them.' },
-    { kind: 'guessed', text: 'The barrier’s size, 194 by 9 m here without the turning posts, and the order of things on it. Most of those things are named by ancient writers.' },
-    { kind: 'guessed', text: 'The timber gallery with its roof and pennants, all paint and patterns, who sells what, tables in the gallery, drivers’ caps in team colours, and fans sitting by colour.' },
+    { kind: 'guessed', text: 'Real stalls were wide enough for a whole team. Ours are not: the curve leaves no room. So the doors stand open and four teams line up in front.' },
+    { kind: 'guessed', text: 'The barrier may have been 6 to 7 m wide at this scale. Ours is 9, so the things on it can be read. The order of the statues is a guess.' },
+    { kind: 'guessed', text: 'The track’s exact widths and bend, the towers’ height, the obelisk’s gilded tip, and the latrine down here: the one that was found lay in the upper gallery.' },
+    { kind: 'guessed', text: 'The timber gallery’s roof, all paint, banners and gables, who sells what, saddlecloths and caps in team colours, the god on a litter, and fans sitting by colour.' },
     { kind: 'guessed', text: 'To fit the city: the track lies level with the street, though it was lower. Two short passages lead straight to the sand, and two screened blocks of seats can be reached.' },
   ],
   pieces: {
@@ -558,6 +583,6 @@ export default {
     sand: { w: 337, d: 48, h: 0.3, draw: sand, versions: ['near', 'far'], strength: 0.4, cell: 0.6 },
     ...Object.fromEntries(Object.keys(RACE).map((c) => ['team-' + c, { w: 3.7, d: 5.4, h: 2.9, draw: (b) => team(b, c), versions: ['near', 'far'] }])),
     wreck: { w: 4, d: 3.6, h: 1.4, draw: (b) => wreck(b, 'red'), versions: ['near', 'far'] },
-    shut: { w: 355, d: 66, h: 5.6, draw: shut, versions: ['near'], cell: 0.6 },
+    ...Object.fromEntries([...sections, 'gates'].map((s, k) => ['shut-' + s, { w: [L2[k] ?? 9][0], d: k > 4 ? 6 : 66, h: 5.6, draw: shut(k), versions: ['near'], cell: 0.6 }])),
   },
 }
