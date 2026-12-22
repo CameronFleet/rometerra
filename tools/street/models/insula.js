@@ -190,7 +190,7 @@ function row(b) {
   // first-floor balcony on stone brackets: it runs on into the next house
   gallery(b, 0, 4.32, FZ, w, { reach: 1.05, rail: 'cross', ends: 'lr', struts: false })
   if (b.level) for (const x of [-5.2, -2.9, -1.7, 0.35, 2.9, 5.2]) { if (b.fine) b.box(x, 3.98, FZ + 0.42, 0.3, 0.22, 0.84, P.tufa, 'flrd'); b.box(x, 3.72, FZ + 0.22, 0.3, 0.3, 0.44, P.tufa, b.fine ? 'flrd' : 'f') }
-  pitched(b, 0, z, w, d, Y[4], { out: 0.5, end: 0, vent: false })
+  pitched(b, 0, z, w, d, Y[4], { out: 0.5, end: 0, boards: [], vent: false })
   if (!b.fine) for (const s of both) for (const t of both) { // the roof's edge at each party wall, closed as the near version's boards close it
     const Q = d / 2 + 0.5, y = (q) => Y[4] + 0.36 * (d / 2 - q), x = s * (w / 2 + 0.012)
     b.both(() => b.quad([x, y(Q) - 0.12, z + t * Q], [x, y(0) - 0.12, z], [x, y(0) + 0.16, z], [x, y(Q) + 0.16, z + t * Q], P.wood))
