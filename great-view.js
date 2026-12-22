@@ -203,7 +203,7 @@ function put(q, name, m, geometry) {
 }
 // ---- Fetching ----
 let visits = 0, doing = '' // (what was last done, for the tests)
-async function partsOf(file) {
+export async function partsOf(file) {
   const r = await fetch(new URL(file, import.meta.url))
   if (!r.ok) throw Error(r.status)
   const text = await r.text(), from = text.indexOf('\nlet parts = ') + 13
