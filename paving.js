@@ -26,7 +26,7 @@ const clear = (x, z, nx, nz, w) => {
   const X = x + nx * (w - 0.2), Z = z + nz * (w - 0.2)
   let by = false
   for (const q of wallsNear(X, Z)) {
-    const o = byWall(q, X + nx * 0.25, Z + nz * 0.25)
+    const o = byWall(q, X + nx * 0.42, Z + nz * 0.42)
     if (o && o.back > -0.02 && o.back < 1.9) return false
     if (o) by = true
   }
@@ -273,7 +273,20 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
     // The side walls follow the slope of the flights, their feet well in the ground.
     for (const side of [-1, 1])
       for (const r of o.runs) {
-        if (r.kit) continue
+        if (r.kit) {
+          // (hill-kit.js draws the flight; here only the masonry under its flank, down to the ground beside it)
+          const m = Math.max(1, Math.round((r.s1 - r.s0) / 1.6)), H = 1.3, v = side * (out - 0.05), h = (s) => r.y0 + ((r.y1 - r.y0) * (s - r.s0)) / (r.s1 - r.s0) + 0.05
+          for (let k = 0; k < m; k++) {
+            const a = r.s0 + ((r.s1 - r.s0) * k) / m, b = r.s0 + ((r.s1 - r.s0) * (k + 1)) / m - 1e-4, [x, , z] = at((a + b) / 2, side * (out + 0.4), 0), [X, , Z] = at((a + b) / 2, side * (out + 2.4), 0)
+            if (roadwayAt(x, z, o.via)) continue
+            const low = Math.min(elevation(x, z), elevation(X, Z)) - 0.5, buf = tile(x, z).step
+            for (let row = Math.floor(low / H); row * H < Math.max(h(a), h(b)); row++) {
+              const y = (s, at) => Math.min(h(s), at * H)
+              if (y(a, row) < h(a) || y(b, row) < h(b)) quad(buf, at(a, v, y(a, row)), at(b, v, y(b, row)), at(b, v, y(b, row + 1)), at(a, v, y(a, row + 1)), null, [0xb39a6d, 0xa98f63, 0xbaa277][(k + row * 2 + 300) % 3])
+            }
+          }
+          continue
+        }
         const m = Math.max(1, Math.ceil((r.s1 - r.s0) / 1.4))
         for (let k = 0; k < m; k++) {
           const a = r.s0 + ((r.s1 - r.s0) * k) / m, b = r.s0 + ((r.s1 - r.s0) * (k + 1)) / m - 1e-4,

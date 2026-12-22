@@ -12,6 +12,7 @@ const { paving, frontsOf } = await import('../../paving.js')
 const { colAt, rowAt } = await import('../../geography.js'), { GRID } = await import('../../extent.js')
 const ORIGIN = [Math.round(colAt(0)), Math.round(rowAt(0))], wanted = new Map()
 const { splitter, piece, pieces } = await import('../../land.js')
+const { stairs } = await import('../../stairs.js'), { viae } = await import('../../viae.js')
 const { walls, byWall } = await import('../../retaining.js')
 const STEP = 0.5, W = Math.round((bounds[1] - bounds[0]) / STEP) + 1, D = Math.round((bounds[3] - bounds[2]) / STEP) + 1
 const street = new Float32Array(W * D).fill(-1e3), over = new Float32Array(W * D).fill(-1e3), wall = new Float32Array(W * D).fill(-1e3), from = new Uint8Array(W * D)
@@ -70,6 +71,19 @@ if (sinking) for (const w of walls) for (const q of w.segs) {
     const x = (i - GRID.col) * GRID.pitch, z = (j - GRID.row) * GRID.pitch, at = byWall(q, x, z, 6)
     if (!at || at.back <= 0 || at.back > under(w, q, (x - q.x) * q.dx + (z - q.z) * q.dz)) continue
     const down = Math.ceil((elevation(x, z) - at.foot) * 100) / 100, k = j * GRID.width + i
+    if (down > 0.15 && down > (PLAN.sunk.get(k) || 0)) PLAN.sunk.set(k, down)
+  }
+}
+// And beside a stair: its flank stands in the ground of its own side, not in a spike of grass that reaches up to it.
+if (sinking) for (const o of stairs) for (const q of o.segs) {
+  const xs = [q.x, q.x + q.dx * q.l], zs = [q.z, q.z + q.dz * q.l], far = o.half + 1.3
+  for (let j = Math.floor(rowAt(Math.min(...zs) - far)); j <= rowAt(Math.max(...zs) + far); j++) for (let i = Math.floor(colAt(Math.min(...xs) - far)); i <= colAt(Math.max(...xs) + far); i++) {
+    const x = (i - GRID.col) * GRID.pitch, z = (j - GRID.row) * GRID.pitch, t = (x - q.x) * q.dx + (z - q.z) * q.dz, off = (z - q.z) * q.dx - (x - q.x) * q.dz
+    if (t < 0 || t > q.l || Math.abs(off) > far) continue
+    const other = viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const a = (x - r.x) * r.dx + (z - r.z) * r.dz; return a > -1 && a < r.l + 1 && Math.abs((z - r.z) * r.dx - (x - r.x) * r.dz) < v.half + 1.6 }))
+    if (other) continue
+    const side = (s) => Math.min(...[2.2, 3.4].map((w) => elevation(q.x + q.dx * t - q.dz * s * (o.half + w), q.z + q.dz * t + q.dx * s * (o.half + w))))
+    const low = Math.abs(off) < o.half - 0.8 ? Math.min(side(-1), side(1)) : side(Math.sign(off)), down = Math.ceil((elevation(x, z) - low) * 100) / 100, k = j * GRID.width + i
     if (down > 0.15 && down > (PLAN.sunk.get(k) || 0)) PLAN.sunk.set(k, down)
   }
 }

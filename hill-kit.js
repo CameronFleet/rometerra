@@ -16,7 +16,7 @@ const pick = (list, v) => { let t = v * list.reduce((a, q) => a + q[1], 0); retu
 const taken = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, 2.7) || !!onStair(x, z, 1) }
 
 // (a wall's face alone may come closer: right up to a stair's side wall)
-const across = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, 0.5) || !!onStair(x, z, 0.45) }
+const across = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, onStair(x, z, 4) ? 0.5 : 2.7) || !!onStair(x, z, 0.45) }
 
 export function stairThings() {
   const out = []
@@ -60,7 +60,14 @@ function stretches(q, first, last, rock) {
     if (!shut && from === null) from = t ? t + (rock ? 0.3 : 0) : 0
     if ((shut || i === n) && from !== null) {
       const to = shut ? (q.l * (i - 1)) / n - (rock ? 0.3 : 0) : t
-      if (to - from > 0.7) out.push([from, to, from > 0 || first, shut || last])
+      // (where a street or a stair leaves its top less room, it is a piece of its own: only that much is squeezed)
+      let a = from, was = null
+      for (let u = from; !rock && u < to; u += 0.4) {
+        const tight = depthAt(q, u, CAP) < CAP * 0.8
+        if (was !== null && tight !== was && u - a > 1.2 && to - u > 1.2) out.push([a, u, a === from && (from > 0 || first), false]), (a = u)
+        was = tight
+      }
+      if (to - from > 0.7) out.push([a, to, a === from && (from > 0 || first), shut || last])
       from = null
     }
   }
@@ -97,7 +104,7 @@ export function wallThings() {
         } else {
           const high = Math.max(1, Math.min(3, Math.round(h / COURSE))), fits = Math.abs(s - 1) < 0.2 && Math.abs(h / (high * COURSE) - 1) < 0.2 && Math.abs(lean) < 0.03
           const kind = k === 5 && high > 1 && fits && v < 0.75 ? (v < 0.3 ? 'vine_' : v < 0.55 ? 'drain_' : 'niche_') + high : `${roll(w.segs[0].x, w.segs[0].z, 3) < 0.35 ? 'rough' : 'wall'}${k}_${high}`
-          put(kind, x, base, z, s, h / (high * COURSE), Math.min(1, room / CAP))
+          put(kind, x, base, z, s, h / (high * COURSE), Math.max(0.1, Math.min(1, room / CAP)))
           for (const [on, at] of [[a0 && n === 0, t + 0.45], [a1 && n === pieces.length - 1, t + l - 0.45]]) if (on && room > CAP * 0.8) { const [a, b] = P(at, 0); put('pier_' + high, a, base + lean * (at - m), b, 1, h / (high * COURSE), 1, { lean: 0 }) }
         }
         const low = Math.min(foot(t), foot(t + l)), [bx, bz] = P(m, 0.9)
