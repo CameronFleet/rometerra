@@ -1,4 +1,4 @@
-{"version":"v3.4-forum","sample":false,"box":null,"scale":1.25,"about":[0,0],"bounds":{"x":[-1733,1718],"z":[-1418,1325]},"date":"2026-12-22","game":"9844671","plan":"9281c08","front":"+d/2","heightsAre":"before levelling under buildings, with the streets already cut in","highest":30,"counts":{"roads":795,"landmarks":129,"plots":6201},"checks":[{"check":"no plot overlaps another","failed":0,"examples":[]},
+{"version":"v3.4","sample":false,"box":null,"scale":1.25,"about":[0,0],"bounds":{"x":[-1733,1718],"z":[-1418,1325]},"date":"2026-12-22","game":"9844671","plan":"9281c08","front":"+d/2","heightsAre":"before levelling under buildings, with the streets already cut in","highest":30,"counts":{"roads":798,"landmarks":168,"plots":6201},"checks":[{"check":"no plot overlaps another","failed":0,"examples":[]},
 {"check":"no plot overlaps a landmark","failed":0,"examples":[]},
 {"check":"no landmark overlaps another","failed":0,"examples":[]},
 {"check":"no plot stands on a road","failed":1,"examples":["p6995 and lane-via-sacra-8a3-492-1"]},

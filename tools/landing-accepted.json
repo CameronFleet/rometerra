@@ -21,5 +21,6 @@
   {"kind": "street under it", "id": "arch-constantine", "what": "via-sacra", "upTo": 3.25, "why": "The same."},
   {"kind": "way in is shut", "id": "records", "what": "door 1", "upTo": 9, "why": "The Record Office has no inside yet, and its marked door is a guess."},
   {"kind": "ground not level", "id": "records", "what": "too high", "upTo": 1.4, "why": "Its back is built into the hill."},
-  {"kind": "type bigger than its lot", "id": "aedes/tuscan", "what": "front or back", "upTo": 0.35, "why": "One shrine only; its back step is a hand’s width over and the nearest house is 16 m away."}
+  {"kind": "type bigger than its lot", "id": "aedes/tuscan", "what": "front or back", "upTo": 0.35, "why": "One shrine only; its back step is a hand’s width over and the nearest house is 16 m away."},
+  {"kind": "two lots overlap", "id": "capitol", "what": "capitol-terrace", "upTo": 3300, "why": "The temple stands on its own terrace: two lots of one model, because the game places the model by the middle of the temple."}
 ]

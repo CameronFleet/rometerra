@@ -1,6 +1,6 @@
 # forummap.py <new folder> <out.svg> [one]: the Roman Forum now and new, for a phone; with "one", the new plan alone, large, for checking
 import json,math,sys
-D,out=sys.argv[1:3];one=len(sys.argv)>3;W=1179;X0,X1,Z0,Z1=(-105,125,-145,118) if one else (-92,118,-128,98);k=W/(X1-X0);HP=int((Z1-Z0)*k) if one else 1030;o=[]
+D,out=sys.argv[1:3];one=len(sys.argv)>3;BX=tuple(map(float,sys.argv[4].split(','))) if len(sys.argv)>4 else (-105,125,-145,118);W=1179;X0,X1,Z0,Z1=BX if one else (-92,118,-128,98);k=W/(X1-X0);HP=int((Z1-Z0)*k) if one else 1030;o=[]
 k=min(k,HP/(Z1-Z0));OX=(W-(X1-X0)*k)/2
 def text(x,y,t,s,w=600,a='start',c='#32261e'): o.append(f'<text x="{x:.0f}" y="{y:.0f}" font-family="Avenir Next,Helvetica" font-size="{s}" font-weight="{w}" text-anchor="{a}" fill="{c}">{t}</text>')
 G=lambda x,z:f'{OX+(x-X0)*k:.1f},{(z-Z0)*k:.1f}'
