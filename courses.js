@@ -44,7 +44,7 @@ export const courses = {
 }
 // On the bigger map the Campus course moves as one piece, beside the river (places-2.js): the same laps, the same times.
 for (const [n, g] of [courses.campus.start, ...courses.campus.gates].entries()) {
-  if (g.swim) g.swim = g.swim.map(([x, z]) => Object.values(onCourse('campus', x, z)))
+  if (g.swim) g.swim = g.swim.map(([x, z], i) => Object.values(moved('swim:campus:' + (n - 1) + ':' + i) || onCourse('campus', x, z)))
   Object.assign(g, moved('course:campus:' + (n ? n - 1 : 'start')) || onCourse('campus', g.x, g.z))
 }
 for (const c of Object.values(courses)) Object.assign(c, TUNE.courses[c.id])
