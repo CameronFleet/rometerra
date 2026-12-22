@@ -266,7 +266,8 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
     // A level place at its foot and head, as wide as the stair.
     for (const [s, dir] of [[0, -1], [o.len - 1e-4, 1]]) {
       const q = pointOn(o, s), y = o.runs.at(s ? -1 : 0)[s ? 'y1' : 'y0'] + 0.028, buf = tile(q.x, q.z).step, turn = Math.atan2(q.dz * dir, q.dx * dir)
-      if (viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const t = (q.x - r.x) * r.dx + (q.z - r.z) * r.dz; return t > -1 && t < r.l + 1 && Math.abs((q.x - r.x) * -r.dz + (q.z - r.z) * r.dx) < v.half }))) continue
+      // (On the bigger map there is always one: it lies just under a street that ends there.)
+      if (!PLAN && viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const t = (q.x - r.x) * r.dx + (q.z - r.z) * r.dz; return t > -1 && t < r.l + 1 && Math.abs((q.x - r.x) * -r.dz + (q.z - r.z) * r.dx) < v.half }))) continue
       const P = (along, off) => { const x = q.x + Math.cos(turn) * along - Math.sin(turn) * off, z = q.z + Math.sin(turn) * along + Math.cos(turn) * off; return [x, y - elevation(x, z), z] }
       for (let k = 0; k < 4; k++) { const a = o.half * (k / 2 - 1), b = a + o.half / 2; for (const d of [0, 1]) quad(buf, P(d, b), P(d + 1, b), P(d + 1, a), P(d, a), null, (k + d) % 2 ? 0xbda67c : 0xc4ad84) }
     }
@@ -518,8 +519,20 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
       // No cap where the end meets another street's roadway, ahead or to either side (it is a junction).
       let meets = roadwayAt(ex, ez, v)
       for (let a = 0; a < 8 && !meets; a++) meets = roadwayAt(ex + Math.cos(a * 0.785) * (c + 1.2), ez + Math.sin(a * 0.785) * (c + 1.2), v)
-      if (wet(ex, ez) || onBridge(ex, ez, 3) || meets) continue
+      if (wet(ex, ez) || onBridge(ex, ez, 3)) continue
       const T0 = tile(ex, ez)
+      if (meets) {
+        // (It may stop a little short of that roadway, or meet it at a slant: its own goes on, flat and just underneath, till
+        // all its width is in it.)
+        const into = (o, l) => roadwayAt(ex + fx * l - fz * o, ez + fz * l + fx * o, v)
+        if (PLAN) for (let j = 0; j < 4; j++) {
+          const o0 = -c + (c * j) / 2, o1 = o0 + c / 2
+          let l = 0
+          while (l < 4 && !(into(o0 * 0.98, l) && into(o1 * 0.98, l))) l += 0.4
+          if (l > 0 && l < 4) { const P = (o, m) => [ex + fx * m - fz * o, 0.003 + bias, ez + fz * m + fx * o]; quad(T0.lava, P(o0, -0.6), P(o0, l + 0.3), P(o1, l + 0.3), P(o1, -0.6), [[o0 / SCALE, 0], [o0 / SCALE, l / SCALE], [o1 / SCALE, l / SCALE], [o1 / SCALE, 0]]) }
+        }
+        continue
+      }
       const N = 10
       const at = (r, k2, y) => {
         const a = -Math.PI / 2 + (Math.PI * k2) / N
@@ -644,6 +657,12 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
       }
       fan(px, pz, dirOf(ein, prev), dirOf(eout, i))
     }
+  }
+  // What the converter found still open between two pieces of roadway: a small flat piece in each spot, under them.
+  if (PLAN) for (const [x, z] of PLAN.gaps) {
+    if (skip(x, z)) continue
+    const Q = [[x - 0.45, z - 0.45], [x - 0.45, z + 0.45], [x + 0.45, z + 0.45], [x + 0.45, z - 0.45]]
+    quad(tile(x, z).lava, ...Q.map(([a, b]) => [a, 0.052, b]), Q.map(([a, b]) => [a / SCALE, b / SCALE]))
   }
   // Simple solids into the plain buffers.
   function block(buf, x, y, z, w, h, d, yaw, colour) {

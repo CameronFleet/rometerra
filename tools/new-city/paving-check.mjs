@@ -38,6 +38,14 @@ const kinds = ['lava', 'slab', 'plain', 'step']
 const laid = paving(scene, { fronts: frontsOf(homes), whole: true })
 const t1 = performance.now()
 for (const m of laid.meshes) if (m.userData.kind !== 'rut') mesh(m, street, true, 1 + kinds.indexOf(m.userData.kind))
+// A crack between two pieces of roadway: a spot with no paving at all, and roadway within a metre on both sides of it.
+const cracks = []
+for (let j = 2; j < D - 2; j++) for (let i = 2; i < W - 2; i++) {
+  const k = j * W + i
+  if (street[k] > -900) continue
+  if ([[1, 0], [0, 1], [1, 1], [1, -1]].some(([a, b]) => [1, 2].some((n) => from[k + n * (b * W + a)] === 1) && [1, 2].some((n) => from[k - n * (b * W + a)] === 1))) cracks.push([bounds[0] + i * STEP, bounds[2] + j * STEP])
+}
+if (process.argv.includes('--cracks')) { await new Promise((done) => process.stdout.write(JSON.stringify(cracks) + '\n', done)); process.exit(0) }
 const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
 // Walls, cliffs, stairs and plants: the kit's middle versions, where they stand. (A stair over a street is where the one
 // begins on the end of the other.)
@@ -145,18 +153,24 @@ for (const w of walls) if (w.rock) for (const q of w.segs) for (let t = 0.5; t <
 console.log(`cliffs: the ground lies over the rock at ${((lost / rocks) * 100).toFixed(1)}% of it`)
 console.log(`walls: ${long} m, a quarter of the face or more under the ground along ${hidden} m`)
 if (process.argv.includes('--list')) for (const [by, x, z, id] of spots.sort((a, b) => b[0] - a[0]).filter((_, i) => i % 8 === 0).slice(0, 14)) console.log('  ', id, by.toFixed(1), 'm at', x.toFixed(0), z.toFixed(0), 'street', JSON.stringify((({ q, d }) => [q.via.key, +d.toFixed(1)])(streetLines.nearestPoint(x, z, 60) || { q: { via: {} }, d: 0 })))
-// A crack between two pieces of roadway: a spot with no paving at all, and roadway within a metre on both sides of it.
-const cracks = []
-for (let j = 2; j < D - 2; j++) for (let i = 2; i < W - 2; i++) {
-  const k = j * W + i
-  if (street[k] > -900) continue
-  if ([[1, 0], [0, 1], [1, 1], [1, -1]].some(([a, b]) => [1, 2].some((n) => from[k + n * (b * W + a)] === 1) && [1, 2].some((n) => from[k - n * (b * W + a)] === 1))) cracks.push([bounds[0] + i * STEP, bounds[2] + j * STEP])
-}
 {
   const spots = new Map()
   for (const [x, z] of cracks) { const k = Math.round(x / 12) + ',' + Math.round(z / 12); (spots.get(k) || spots.set(k, []).get(k)).push([x, z]) }
   console.log(`cracks between pieces of roadway: ${cracks.length} spots in ${spots.size} places`)
   if (process.argv.includes('--list')) for (const l of [...spots.values()].sort((a, b) => b.length - a.length).slice(0, 12)) console.log('   ', l.length, 'at', l[0].join(), streetLines.nearestPoint(...l[0], 9)?.q.via.key)
+}
+// Every stair has paving at both its ends, all its width.
+{
+  const bare = []
+  for (const o of stairs) for (const [q, s, dir] of [[o.segs[0], 0, -1], [o.segs.at(-1), o.segs.at(-1).l, 1]]) {
+    let n = 0
+    for (const out of [0.5, 1, 1.5]) for (const w of [-0.7, 0, 0.7]) {
+      const x = q.x + q.dx * (s + dir * out) - q.dz * o.half * w, z = q.z + q.dz * (s + dir * out) + q.dx * o.half * w
+      if (street[Math.round((z - bounds[2]) / STEP) * W + Math.round((x - bounds[0]) / STEP)] < -900) n++
+    }
+    if (n) bare.push(o.key + (dir < 0 ? ' foot' : ' top') + ' ' + n + ' of 9')
+  }
+  console.log('stair ends with bare ground before them:', bare.length ? bare.join('; ') : 'none')
 }
 const tally = {}
 for (const b of bad) { const k = b[3] + ' over ' + b[4]; tally[k] = (tally[k] || 0) + 1 }

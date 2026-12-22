@@ -21,6 +21,7 @@ const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 const yards = (JSON.parse(await readFile(join(root, 'tools/new-city/closed.json'), 'utf8')).find((q) => meta.version.startsWith(q.plan)) || { at: [] }).at
 // Paved squares: what the plan paves before its great buildings, and the plots of those the game has no building for yet.
 const paved = approaches.filter((q) => q.paved && q.poly?.length === 4).map(({ id, poly }) => ({ id, poly }))
+let gaps = [] // spots of bare ground left between two pieces of roadway: the paving fills them (paving.js)
 const edges = new Map() // the upper edge of a drop in the open that is left over: closed, with rocks along it
 const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
 if (hills.heights.length !== hills.columns * hills.rows) throw new Error('hills.json: the heights do not fill the grid')
@@ -81,6 +82,7 @@ async function write(keep, ground, sunk) {
     ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
     ...(paved.length ? { paved } : {}),
     ...(edges.size ? { edges: [...edges.values()] } : {}),
+    ...(gaps.length ? { gaps } : {}),
     ...(sunk ? { sunk } : {}),
     planting: planting.filter((q) => q.closed).map(({ id, kind, poly, holes }) => ({ id, kind, poly, ...(holes?.length ? { holes } : {}) })),
   }
@@ -138,6 +140,13 @@ const again = check()
 if (again.faults.length !== report.faults.length || again.plots.length !== report.plots.length || again.sum !== report.sum) throw new Error('the finished ground is not the ground that was checked')
 // Where the drawn ground would still come through the paving, it is sunk a little; then it is looked at once more.
 const look = (...more) => { try { return execFileSync(process.execPath, [join(root, 'tools/new-city/paving-check.mjs'), ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString() } catch (e) { if (e.stdout?.length) return e.stdout.toString(); throw e } }
+for (let i = 0; i < 5; i++) {
+  const more = JSON.parse(look('--cracks'))
+  if (!more.length) break
+  gaps = [...gaps, ...more]
+  size = await write(keep, report.ground)
+}
+console.log('gaps between roadways filled at', gaps.length, 'spots')
 const sunk = JSON.parse(look('--sink'))
 size = await write(keep, report.ground, sunk)
 console.log('ground sunk under paving at', sunk.length, 'points')

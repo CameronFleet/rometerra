@@ -75,103 +75,11 @@
    "z": 331.8
   },
   {
-   "what": "road",
-   "id": "lane-clivus-asyli-5b1-626",
-   "blocked": 2,
-   "of": 8,
-   "x": -207.6,
-   "z": -101.6
-  },
-  {
    "what": "game place",
-   "id": "shortcut:velabrum-gap",
-   "x": -111,
-   "z": 64,
-   "say": "saves only 17 m of walking"
-  },
-  {
-   "what": "game place",
-   "id": "site:sacra",
-   "x": 78,
-   "z": 20,
-   "say": "inside publica"
-  },
-  {
-   "what": "game place",
-   "id": "site:aventine",
-   "x": -163,
-   "z": 793,
-   "say": "on the paving of lane-aventine-south-1a1-550-2"
-  },
-  {
-   "what": "game place",
-   "id": "site:herbs",
-   "x": -122,
-   "z": 591,
-   "say": "partly inside a rock face or terrace wall"
-  },
-  {
-   "what": "game place",
-   "id": "site:kiln",
-   "x": 113,
-   "z": -19,
-   "say": "on the paving of via-sacra"
-  },
-  {
-   "what": "game place",
-   "id": "site:arena",
-   "x": 108,
-   "z": 136,
-   "say": "inside a rock face or terrace wall"
-  },
-  {
-   "what": "game place",
-   "id": "site:northbenches",
-   "x": -488,
-   "z": -61,
-   "say": "partly inside a house"
-  },
-  {
-   "what": "game place",
-   "id": "site:northturn",
-   "x": -207,
-   "z": -102,
-   "say": "on the paving of lane-vicus-pallacinae-11b3-356-1"
-  },
-  {
-   "what": "game place",
-   "id": "site:forge",
-   "x": -107,
-   "z": 46,
-   "say": "on the paving of clivus-capitolinus"
-  },
-  {
-   "what": "game place",
-   "id": "shortcut:subura-roofs-east:from",
-   "x": 298,
+   "id": "quest:grain-table",
+   "x": 14,
    "z": -22,
-   "say": "blocked on the real ground"
-  },
-  {
-   "what": "game place",
-   "id": "course:campus:1",
-   "x": -479,
-   "z": -824,
-   "say": "blocked on the real ground"
-  },
-  {
-   "what": "game place",
-   "id": "den:velabrum-south",
-   "x": -100,
-   "z": 45,
-   "say": "inside a rock face or terrace wall"
-  },
-  {
-   "what": "game place",
-   "id": "den:lions",
-   "x": 324,
-   "z": -47,
-   "say": "inside a house"
+   "say": "not clear: blocked on the real ground at (8.5, -21.5)"
   }
  ],
  "kept": 6167
