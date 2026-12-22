@@ -33,14 +33,14 @@
    "end": "end",
    "x": -128,
    "z": 53,
-   "room": 20
+   "next": 12
   },
   {
    "id": "clivus-capitolinus-3",
    "end": "start",
    "x": -138,
    "z": 53,
-   "room": 42
+   "next": 11
   },
   {
    "id": "clivus-capitolinus-3",

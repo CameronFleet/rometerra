@@ -12,6 +12,7 @@ import { plan } from './hills-far.js'
 import { junctions, padAt } from './junctions.js'
 import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
+import { planted } from './plants.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
 const PLAIN = [0xffffff, 0xffffff, 0xffffff]
 const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 2.8, LAP = 0.45 // the kit's own sizes, metres
@@ -188,7 +189,7 @@ export function wallThings() {
 }
 
 // ---- What grows there. The plan gives patches and a kind for each; the pieces are thrown here.
-const CROWN = { pineA: [13.4, 5], pineB: [11.8, 4.9], pineSmallA: [8.6, 3.9], pineSmallB: [7.7, 3.2], cypressA: [10, 1.1], cypressB: [7.6, 1], cypressSlim: [6.2, 0.6], oliveA: [4.7, 2.2], oliveB: [4.4, 2.6], fig: [4.6, 2.4], laurel: [5.1, 1.1] }
+const CROWN = { pineA: [13.4, 5], pineB: [11.8, 4.9], pineSmallA: [8.6, 3.9], pineSmallB: [7.7, 3.2], cypressA: [10, 1.1], cypressB: [7.6, 1], cypressSlim: [6.2, 0.6], oliveA: [4.7, 2.2], oliveB: [4.4, 2.6], fig: [4.6, 2.4], laurel: [5.1, 1.1], holmA: [8.3, 3.5], holmB: [9.3, 3.3], plane: [11.2, 4.7], pomegranate: [4.6, 2.4], beans: [2.6, 1] }
 // [metres between them, how many of those places are filled, [piece, share] ...]; a piece ending in * comes in three slopes.
 const KINDS = {
   cypress: [4.2, 0.9, ['cypressA', 3], ['cypressB', 3], ['cypressSlim', 2]],
@@ -206,7 +207,7 @@ export const hides = (x, z, top, wide) => looks.some((q) => {
   const a = x - q.x, b = z - q.z, along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
   return Math.hypot(a, b) < 6 + wide || (along < 27 && side < wide + 1 + along * 0.06 && top > q.y + along * 0.25)
 })
-const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|orchard|beans|rock|boulders)/
+const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|holm|plane|pomegranate|orchard|beans|rock|boulders)/
 const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
 const WEEDS = 42 // metres from a stair's end
 const CORNER = 20 // metres from where streets bend or meet
@@ -281,12 +282,23 @@ export function plantThings() {
     if (!lots.has(id)) lots.set(id, [])
     lots.get(id).push({ k, x, y: elevation(x, z) - (kit === 'horti' ? 0.08 : 0), z, yaw, sx, sy, sz: Math.abs(sx), placed: true })
   }
-  return [...lots.values()].map((parts) => {
-    const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
-    // Anything there as tall as his chest can stand before him, and fades.
-    const tall = parts.filter((p) => TALL.test(p.k) && !p.low), wide = (p) => (CROWN[p.k]?.[1] || 1.1) * p.sx, all = Math.max(0, ...parts.map((p) => Math.hypot(p.x - x, p.z - z) + wide(p)))
-    const box = tall.length && { id: 'plants', x, z, w: all * 2, d: all * 2, h: hi - lo, boxes: tall.map((p) => { const [a, , b, c, h, d] = plan[p.k].box; return { x: p.x, z: p.z, w: (c - a) * p.sx * 0.8, d: (d - b) * p.sz * 0.8, h: h * p.sy, base: p.y, yaw: p.yaw } }) }
-    return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN, ...(parts.every((p) => /^(grass|flowers)$/.test(p.k) || p.low) && { small: 2.4 }) }
-  })
+  return [...lots.values()].map(lot)
+}
+// What the rest of the city grows (plants.js), in squares of the same size.
+export function cityPlants() {
+  const lots = new Map()
+  for (const p of planted) {
+    const id = Math.floor(p.x / LOT) + ',' + Math.floor(p.z / LOT)
+    lots.has(id) ? lots.get(id).push(p) : lots.set(id, [p])
+  }
+  return [...lots.values()].map(lot)
+}
+// One thing for all that grows in a square.
+function lot(parts) {
+  const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
+  // Anything there as tall as his chest can stand before him, and fades.
+  const tall = parts.filter((p) => TALL.test(p.k) && !p.low), wide = (p) => (CROWN[p.k]?.[1] || 1.1) * p.sx, all = Math.max(0, ...parts.map((p) => Math.hypot(p.x - x, p.z - z) + wide(p)))
+  const box = tall.length && { id: 'plants', x, z, w: all * 2, d: all * 2, h: hi - lo, boxes: tall.map((p) => { const [a, , b, c, h, d] = plan[p.k].box; return { x: p.x, z: p.z, w: (c - a) * p.sx * 0.8, d: (d - b) * p.sz * 0.8, h: h * p.sy, base: p.y, yaw: p.yaw } }) }
+  return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN, ...(parts.every((p) => /^(grass|flowers)$/.test(p.k) || p.low) && { small: 2.4 }) }
 }
 export { LONG, CLIFF_DEEP }

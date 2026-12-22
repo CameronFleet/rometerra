@@ -72,6 +72,7 @@ export function draw(k, kind, w, d, front) {
     c(x, y + h - 0.23, z, r, 0.46, ivory, 8, 1.48)
   }
   function tree(x, y, z, h, pine = false) {
+    if (k.grow) return k.grow(pine ? 'pineSmallA' : h > 6 ? 'cypressB' : 'cypressSlim', x, y, z, { s: h / (pine ? 8.6 : h > 6 ? 7.6 : 6.2), yaw: x + z })
     c(x, y + h * 0.31, z, h * 0.044, h * 0.62, wood, 7, 0.68)
     if (pine) {
       rock(x, y + h * 0.77, z, h * 0.39, h * 0.22, h * 0.36, leaf[3])
@@ -235,7 +236,7 @@ export function draw(k, kind, w, d, front) {
             y = h + 0.5 + i * 5
           c(0, y + 2, 0, r, 4, i ? stone : trim, 40, square ? 1 : 0.83)
           c(0, y + 4, 0, r * (square ? 1.02 : 0.86), 0.52, ivory, 40)
-          c(0, y + 4.6, 0, r * (square ? 1 : 0.85), 0.8, leaf[1], 40, 0.92)
+          c(0, y + 4.6, 0, r * (square ? 1 : 0.85), 0.8, k.grow ? 0x94aa62 : leaf[1], 40, 0.92)
           for (let j = 0; j < 20; j++) {
             const a = (j * pi) / 10
             if (square) column(r * sin(a), y, r * cos(a), 4, 0.36, j % 2 ? rose : ivory)
@@ -475,7 +476,7 @@ export function draw(k, kind, w, d, front) {
       }
       return
     }
-    b(0, 0.024, 0, w, 0.048, d, leaf[2])
+    b(0, 0.024, 0, w, 0.048, d, k.grow ? 0x94aa62 : leaf[2])
     b(0, 0.052, 0, 9, 0.025, d, stone)
     b(0, 0.069, 0, w, 0.024, 8, trim)
     for (const z of [-17, 0, 17]) roundel(0, z, 4)
@@ -487,7 +488,7 @@ export function draw(k, kind, w, d, front) {
         const x = s * 18,
           z = t * 13
         b(x, 0.056, z, 23, 0.03, 17, trim)
-        b(x, 0.078, z, 22, 0.024, 16, leaf[1])
+        b(x, 0.078, z, 22, 0.024, 16, k.grow ? 0x8fa45c : leaf[1])
         for (const side of signs) {
           b(x + side * 8, 0.44, z, 3, 0.82, 15, leaf[3])
           for (let i = -6; i <= 6; i++) {
