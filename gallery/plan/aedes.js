@@ -8,7 +8,7 @@
 //   The compitum has its own gods, the two Lares, and takes no other. The far version of a god is only four triangles; it may be left out.
 // TINTS. [walls, roof, paint]: paint is the door leaves, the gable's ground (not on `tuscan`), the panels and gate of `sacellum`, the banners of `row`. Columns stay white.
 // JOINS. `row` has blind party walls at u = +/-4.5 and the joined houses' own section (front 4.3, back -2.6, eaves 6.7): put it 0.05 m from any neighbour, as the other 9 m units; `flip` swaps door and altar.
-// WALKING. Podiums, steps and rooms are closed: visitors stop at the foot of the steps or at the altar (`doors`, `spots`). Every way there is 2.4 m clear, at the gate of `sacellum` too.
+// WALKING. Podiums, steps and rooms are closed: visitors stop at the foot of the steps or at the altar (`doors`). Every way there is 2.4 m clear, at the gate of `sacellum` too.
 //   `tuscan`: 2.5 m between the lowest step and the altar; its altar stands at the very front of the plot, so keep the street before it open.
 const N = Math.PI
 export const place = { tuscan: { god: [0, 1.2, -3.15], sign: [0, 5.86, 1.44] }, sacellum: { god: [0, 0.44, -3.2], sign: [0, 4.66, -1.22] }, row: { god: [0, 0.6, 2.0], sign: [0, 5.16, 4.48] } }
@@ -28,7 +28,7 @@ export default {
   views: temple,
   kinds: [
     { name: 'An old temple, here for Fortuna', put: housed('tuscan', 'fortuna', { tints: white }), people: [[1.5, 4.6, 3.5], [-1.2, 7.7, 2.7]] },
-    { name: 'A walled shrine, here for Hercules', views: yard, put: housed('sacellum', 'hercules', { tints: cream }), people: [[0.9, 3.6, 3.4], [2.2, -0.2, 3.6]] },
+    { name: 'A walled shrine, here for Hercules', views: yard, put: housed('sacellum', 'hercules', { tints: cream }), people: [[0.9, 3.9, 3.4], [2.2, 0.3, 3.6]] },
     { name: 'A guild’s shrine-house, for joined rows', views: house, put: housed('row', 'mercury', { tints: straw }), people: [[-0.6, 6.4, 3], [2.5, 6.6, 3.1]] },
     { name: 'A crossroads shrine, for the Lares', r: 6, views: cross, put: [{ piece: 'compitum', tints: white }], people: [[0.3, 3.2, 3], [-3.1, -0.8, 1.6]] },
     { name: 'Two altars and a holy tree', r: 7, views: [{ from: [0.2, 0.3, 1], aim: [0, 1.6, 0], fit: 9.5, wide: 16 }, { from: [0.25, 0.25, 1], aim: [3.2, 2.2, 0], fit: 5, wide: 11 }, { from: [-0.2, 0.3, 1], aim: [-2.6, 0.9, 0], fit: 4.6, wide: 10 }], put: [{ piece: 'altar', x: -3.6 }, { piece: 'altarRound', x: -1.2 }, { piece: 'tree', x: 2.6 }], people: [[-2.4, 1.7, 3.6], [0.7, 1.9, 2.4]] },
@@ -41,10 +41,10 @@ export default {
   signs: { row: [{ text: 'COLLEGIVM\nRESTITVTVM', x: 3.52, y: 2.68, z: 4.36, w: 1.4, h: 0.95, ink: '#8f2018', ground: '#fff4dc' }] },
   boxes: { // [u, v, width, depth, from, to, turn]
     tuscan: [block(0, -2.35, 7.4, 8.3, 1.2), block(0, 2.55, 5.85, 1.7, 1.2), block(0, -3.9, 6.5, 4.4, 7.2, 1.2), ...[-3.05, -1.22, 1.22, 3.05].map((x) => block(x, 1.25, 0.65, 0.65, 4.9, 1.2)), ...[-1, 1].map((s) => block(s * 3.05, -0.25, 0.65, 0.65, 4.9, 1.2)), block(0, -2.2, 8.6, 9.4, 7.3, 4.8), block(0, 6.2, 1.55, 1.12, 1.6)],
-    sacellum: [block(0, -3.45, 5.1, 5.1, 0.44), block(0, -0.55, 2.5, 0.75, 0.44), block(0, -3.45, 4.8, 4.3, 5.7), ...[-1, 1].flatMap((s) => [block(s * 4.7, -0.1, 0.4, 11.5, 1.75), block(s * 3.15, 5.5, 2.95, 0.4, 1.75), block(s * 1.53, 5.5, 0.56, 0.56, 2.9), block(s * 3.7, -5.67, 1.9, 0.4, 1.75), block(s * 2.4, 5.25, 1.3, 0.14, 1.4)]), block(0, 2.05, 1.5, 1.15, 1.6), block(-3.1, 0.45, 1.7, 1.7, 3), block(4.25, 0.6, 0.55, 2.2, 0.6), block(4.22, 3.67, 0.5, 1.1, 1.2)],
+    sacellum: [block(0, -3.45, 5.1, 5.1, 0.44), block(0, -0.72, 2.5, 0.4, 0.44), block(0, -3.45, 4.8, 4.3, 5.7), ...[-1, 1].flatMap((s) => [block(s * 4.7, -0.1, 0.4, 11.5, 1.75), block(s * 3.15, 5.5, 2.95, 0.4, 1.75), block(s * 1.53, 5.5, 0.56, 0.56, 2.9), block(s * 3.7, -5.67, 1.9, 0.4, 1.75), block(s * 2.4, 5.25, 1.3, 0.14, 1.4)]), block(0, 2.3, 1.1, 0.78, 1.5), block(-3.1, 0.45, 1.7, 1.7, 3), block(4.25, 0.6, 0.55, 2.2, 0.6), block(4.22, 3.67, 0.5, 1.1, 1.2)],
     row: [block(0, -0.75, 9, 3.7, 8), block(-3.35, 2.7, 2.3, 3.2, 8), block(3.35, 2.7, 2.3, 3.2, 8), block(0, 2.7, 4.6, 3.2, 8, 4.35), block(0, 2.8, 4.4, 3.4, 0.6), block(0, 4.8, 3.95, 0.75, 0.6), block(0, 4.78, 5.7, 1, 6, 4.4), block(2.62, 5.08, 0.78, 0.62, 1.5), block(3.85, 4.54, 1.15, 0.46, 0.52), ...[-1, 1].map((s) => block(s * 4.38, -4.28, 0.24, 3.35, 2.2)), block(0, -5.83, 9, 0.24, 2.2), block(-2.93, -4.0, 2.7, 2.85, 3.4), block(3.65, -5.25, 0.95, 0.55, 1.1)],
     compitum: [block(0, -0.4, 3, 2.75, 1.04), block(0, 1.4, 2, 0.9, 1.04), block(0, -0.95, 2.4, 1.35, 3.4, 1.04), block(-1.04, 0.69, 0.4, 0.4, 3.1, 1.04), block(1.04, 0.69, 0.4, 0.4, 3.1, 1.04), block(0, -0.35, 3.3, 3, 4.4, 3), block(-1.72, -0.945, 0.48, 0.78, 1.4), block(1.72, -0.945, 0.48, 0.78, 1.4)],
     altar: [block(0, 0, 1.42, 1.14, 1.55)], altarRound: [block(0, 0, 1.35, 1.35, 1.2)], tree: [block(0, 0, 1.65, 1.65, 3), block(0, 1.12, 0.8, 0.52, 0.9)],
   },
-  doors: { tuscan: [[1.6, 4.55], [0, 7.4]], sacellum: [[0, 0.7], [0, 3.3]], row: [[0, 5.9], [2.62, 6.1], [-3.5, 5]], compitum: [[0, 2.7], [-2.7, -0.95], [2.7, -0.95], [0, -2.7]], altar: [[0, 1.3]], altarRound: [[0, 1.4]], tree: [[0, 2.1]] },
+  doors: { tuscan: [[0, 4.5], [0, 7.85]], sacellum: [[0, 0.7], [0, 3.85]], row: [[0, 6.3], [2.62, 6.45], [-3.5, 5.4]], compitum: [[0, 2.95], [-3, -0.95], [3, -0.95], [0, -2.95]], altar: [[0, 1.65]], altarRound: [[0, 1.75]], tree: [[0, 2.45]] }, // where a visitor stands: 1 m or more from anything solid
 }

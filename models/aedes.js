@@ -101,12 +101,12 @@ function plaques(b, m, a, c, v0, v1, h = 0, { pitch = 0.46, back = CREAM } = {})
   for (const i of range(n)) { const u = a + w * (i + 0.5), y = v0 + H * 0.16, t = H * 0.6, col = i % 2 ? BLUE : RED; b.quad(m(u - w * 0.09, y + t * 0.45, h + 0.01), m(u, y, h + 0.01), m(u + w * 0.09, y + t * 0.45, h + 0.01), m(u, y + t, h + 0.01), col); for (const s of both) { const q = [m(u, y, h + 0.01), m(u + s * w * 0.36, y + t * 0.36, h + 0.01), m(u + s * w * 0.26, y + t * 0.8, h + 0.01)]; s > 0 ? b.tri(...q, col) : b.tri(q[0], q[2], q[1], col) } }
 }
 // A tile end: a woman's head in a painted halo, facing +z.
-function antefix(b, s = 1) {
+function antefix(b, s = 1, face = false) {
   if (b.level === 0) return
   const shell = [[0.24, 0], [0.27, 0.26], [0.16, 0.46], [0, 0.54], [-0.16, 0.46], [-0.27, 0.26], [-0.24, 0]].map((p) => p.map((v) => v * s))
   if (!b.fine) return b.both(() => fan(b, F(0), shell, RED, 0))
   b.both(() => b.relief(shell, 0.06 * s, RED, 0.8, 0.7))
-  b.at(0, 0.24 * s, 0.05 * s, () => { b.relief([[0.09, -0.1], [0.11, 0.05], [0, 0.13], [-0.11, 0.05], [-0.09, -0.1]].map((p) => p.map((v) => v * s)), 0.09 * s, 0xf0cda0, 0.7, 0.55) })
+  b.at(0, 0.24 * s, 0.05 * s, () => { b.relief([[0.09, -0.1], [0.11, 0.05], [0, 0.13], [-0.11, 0.05], [-0.09, -0.1]].map((p) => p.map((v) => v * s)), 0.09 * s, 0xf0cda0, 0.7, 0.55); if (face) { const q = (x0, x1, y0, y1, c) => plate(b, F(0.1 * s), x0 * s, x1 * s, y0 * s, y1 * s, c); q(-0.05, -0.02, 0, 0.03, INK); q(0.02, 0.05, 0, 0.03, INK); q(-0.025, 0.025, -0.06, -0.045, RED) } })
 }
 // A gabled roof, ridge along z, over x = -W to W. yE: its bed at the eaves. The boards under it are drawn, so nobody looks up into the tiles. Returns the height of its underside.
 function gabled(b, o) {
@@ -126,7 +126,7 @@ function gabled(b, o) {
   for (const s of both) { // the eaves: a board, and tile ends with faces
     const m = s > 0 ? R(W - 0.03) : L(-W + 0.03), [a, c] = s > 0 ? [-z1, -z0] : [z0, z1]
     plate(b, m, a, c, yE - 0.17, yE + 0.03, P.wood, 0, 0.8)
-    if (b.level && ante) { const n = Math.max(2, Math.round(len / (b.fine ? ante : ante * 2.4))); for (const i of range(n)) b.at(s * W, yE + 0.02, z0 + (len * (i + 0.5)) / n, () => antefix(b, 0.86), (s * pi) / 2) }
+    if (b.level && ante) { const n = Math.max(2, Math.round(len / (b.fine ? ante : ante * 2.4))); for (const i of range(n)) b.at(s * W, yE + 0.02, z0 + (len * (i + 0.5)) / n, () => antefix(b, 0.86, o.face), (s * pi) / 2) }
   }
   if (crown && b.level) b.at(0, top + 0.16, z1 - 0.03, () => { b.box(0, 0, 0, 0.42 * crown, 0.12, 0.2, CREAM, 'fblrt'); b.at(0, 0.1, 0, () => { if (b.fine) b.palmette(1.05 * crown, 0.95 * crown, 0.1, RED, 5, true, GOLD); else b.both(() => fan(b, F(0), [[-0.2, 0], [0.2, 0], [0.5, 0.5], [0, 0.95], [-0.5, 0.5]].map((p) => p.map((v) => v * crown)), RED, 0)) }) })
   return S
@@ -233,6 +233,7 @@ const gods = {
     const LION = 0xd9973c, LION2 = 0xa8682a
     if (!b.level) return farGod(b, SKIN, LION, 0.55)
     person(b, { skin: SKIN, dress: 'nude', hair: 0x3a2018, beard: 0x3a2018, arms: [[[-0.36, 1.18, 0.02], [-0.42, 0.86, 0.16]], [[0.36, 1.16, 0.02], [0.4, 1.1, 0.28]]] })
+    b.at(0, 0, 0, () => b.lathe([[0.25, 0.62, 0.7], [0.215, 0.8], [0.19, 0.96]], b.fine ? 8 : 4, LION2), 0, [1, 1, 0.8])
     // the club, its thick end on the ground
     b.limb([-0.42, 0.9, 0.17], [-0.5, 0.0, 0.24], 0.045, 0.12, 0x8a5a30, b.fine ? 7 : 4); if (b.fine) for (const [t, a] of [[0.55, 0], [0.7, 2], [0.82, 4], [0.9, 1]]) b.blob(-0.42 - 0.08 * t + Math.sin(a) * 0.08 * t, 0.9 - 0.9 * t, 0.17 + 0.07 * t + Math.cos(a) * 0.08 * t, 0.035, 0.035, 0.035, 0x6d4322, 4)
     // the lion's skin: its head for a hood, paws tied on his chest, the rest over his left arm
@@ -257,6 +258,7 @@ const gods = {
     person(b, { skin: 0xcf8a5a, dress: 'nude', hair: 0x5a3018, hat: 0xe6b040, arms: [[[-0.34, 1.17, 0.04], [-0.38, 1.0, 0.27]], [[0.34, 1.16, 0.02], [0.36, 1.06, 0.26]]], boots: GOLD })
     b.at(0, 1.9, -0.01, () => { b.lathe([[0.25, -0.02, 0.8], [0.18, 0.015], [0.15, 0.11], [0, 0.17]], b.fine ? 9 : 5, GOLD); b.both(() => { for (const s of both) for (const k of b.fine ? [0, 1] : [0]) b.tri([s * 0.14, 0.05, 0.04 - k * 0.07], [s * 0.15, 0.13, -0.02 - k * 0.07], [s * 0.34, 0.24 - k * 0.07, -0.1], WHITE) }) })
     b.both(() => { b.quad([-0.24, 1.02, -0.16], [0.22, 0.86, -0.17], [0.24, 1.5, -0.1], [-0.19, 1.5, -0.1], 0xb03326); b.quad([-0.2, 1.38, 0.13], [0.2, 1.2, 0.16], [0.22, 1.51, 0.04], [-0.17, 1.53, 0.06], 0xb03326); b.quad([0.24, 0.62, 0.0], [0.46, 0.58, 0.08], [0.4, 1.22, 0.12], [0.24, 1.48, -0.04], 0xb03326) })
+    b.at(0, 0, 0, () => b.lathe([[0.26, 0.6, 0.7], [0.215, 0.8], [0.19, 0.98]], b.fine ? 8 : 4, WHITE), 0, [1, 1, 0.8])
     b.at(-0.38, 0.72, 0.3, () => { b.lathe([[0, 0], [0.1, 0.05], [0.11, 0.13], [0.04, 0.23], [0.07, 0.28]], b.fine ? 7 : 4, 0xb9742e); if (b.fine) b.box(0, 0.2, 0, 0.1, 0.03, 0.1, GOLD, 'fblr') }) // the purse
     b.limb([0.38, 0.62, 0.26], [0.36, 1.62, 0.28], 0.02, 0.02, GOLD, b.fine ? 5 : 3) // the herald's staff with its two snakes
     if (b.fine) for (const s of both) { const p = [[0, 1.2], [0.09, 1.3], [0, 1.4], [0.1, 1.52], [0.03, 1.62]]; for (const i of range(4)) b.limb([0.365 + s * p[i][0], p[i][1], 0.28 + s * 0.012], [0.365 + s * p[i + 1][0], p[i + 1][1], 0.28 + s * 0.012], 0.02, 0.02, 0x5f8a4a, 4, false) }
@@ -309,8 +311,8 @@ function temple(b) {
   // the god's house
   const hole = { u0: -o.door / 2, u1: o.door / 2, v0: Y, v1: Y + o.high }, S = (x) => by + E - 0.02 + K * (wx - Math.abs(x)) - 0.07
   plaster(b, F(zc), -wx, wx, Y, by + E, { holes: [hole] }); plaster(b, B(wz), -wx, wx, Y, by); for (const [m, a, c] of [[R(wx), -zc, -wz], [L(-wx), wz, zc]]) plaster(b, m, a, c, Y, by)
-  const foots = [[R(wx), -zc, -wz], [B(wz), -wx, wx], [L(-wx), wz, zc], [F(zc), -wx, -2.1], [F(zc), 2.1, wx]]
-  for (const [m, a, c] of foots) { plate(b, m, a, c, Y, Y + 0.55, WINE, 0.035, 0.75); if (b.fine) plate(b, m, a, c, Y + 0.55, Y + 0.62, GOLD, 0.045) }
+  const e = 0.035, foots = [[R(wx), -zc - e, -wz + e], [B(wz), -wx - e, wx + e], [L(-wx), wz - e, zc + e], [F(zc), -wx - e, -2.1], [F(zc), 2.1, wx + e]]
+  for (const [m, a, c] of foots) { plate(b, m, a, c, Y, Y + 0.55, WINE, 0.035, 0.75); if (b.fine) plate(b, m, a, c, Y + 0.55, Y + 0.62, GOLD, 0.035) }
   room(b, 1.6, -4.4, zc - 0.4, Y, by - 0.05); portal(b, 0, Y, zc, o.door, o.high)
   // timber beams under painted plaques
   const bw = 0.23
@@ -320,7 +322,7 @@ function temple(b) {
   b.quad([-ax, by + 0.3, zc], [ax, by + 0.3, zc], [ax, by + 0.3, az], [-ax, by + 0.3, az], P.plank) // the porch ceiling
   if (b.fine) for (const i of range(5)) b.box(-ax + (2 * ax * (i + 0.5)) / 5, by + 0.14, (az + zc) / 2, 0.16, 0.16, az - zc - 0.4, P.wood, 'lrd')
   // the roof, far out over everything, on beam ends with painted faces
-  const W = ax + bw + O, yE = by + E - 0.01 - K * O, rz = az + bw + O, top = gabled(b, { W, z0: wz - 0.62, z1: rz, yE, rise: K, pitch: 0.95, row: 1.3 })
+  const W = ax + bw + O, yE = by + E - 0.01 - K * O, rz = az + bw + O, top = gabled(b, { W, z0: wz - 0.62, z1: rz, yE, rise: K, pitch: 0.95, row: 1.3, crown: 0.85 })
   tympanum(b, F(az + bw - 0.06), ax + bw, by + E - 0.02, top, dim(0xffffff, 0.95), 1); tympanum(b, B(wz), wx, by, top, P.plaster, 1)
   if (b.level) for (const x of [-ax - 0.02, 0, ax + 0.02]) { const h = 0.26, y = top(x) - h - (x ? 0.1 : 0.05); b.box(x, y, (az + bw + rz) / 2 - 0.12, 0.26, h, O - 0.02, P.wood, 'flrd'); if (b.fine) b.box(x, y - 0.03, rz - 0.13, 0.34, h + 0.02, 0.05, RED, 'fblrd'), b.box(x, y + 0.05, rz - 0.1, 0.18, 0.14, 0.03, GOLD, 'f') }
   if (b.fine) for (const s of both) for (const i of range(6)) { const z = wz + 0.3 + (i * (az - wz - 0.4)) / 5; b.at(s * (ax + bw + O * 0.46), yE + K * O * 0.54 - 0.2, z, () => b.box(0, 0, 0, O * 0.86, 0.13, 0.15, P.wood, 'fbd'), 0, 1, 0, -s * Math.atan(K)) }
@@ -339,7 +341,7 @@ function temple(b) {
 function sacellum(b) {
   const { half: X, back: Z0, front: Z1, podium: Y, col: H, wall: WH, gate: G } = size.sacellum, by = Y + H, E = 0.42, door0 = 1.5, high = 2.75
   podium(b, -X - 0.12, X + 0.12, Z0 - 0.12, Z1 + 0.42, Y, { big: 0.7 })
-  steps(b, -1.25, 1.25, Z1 + 0.5, Y, 3, 0.32); if (b.level) for (const s of both) plate(b, s > 0 ? R(1.25) : L(-1.25), s > 0 ? -Z1 - 0.82 : Z1 + 0.5, s > 0 ? -Z1 - 0.5 : Z1 + 0.82, 0, (Y * 2) / 3, TUFA2)
+  const zs = Z1 + 0.5; steps(b, -1.25, 1.25, zs, Y, 2, 0.34); if (b.level) for (const s of both) plate(b, s > 0 ? R(1.25) : L(-1.25), s > 0 ? -zs - 0.34 : zs, s > 0 ? -zs : zs + 0.34, 0, Y / 2, TUFA2)
   plaster(b, F(Z1), -X, X, Y, by + E, { holes: [{ u0: -door0 / 2, u1: door0 / 2, v0: Y, v1: Y + high }] }); plaster(b, R(X), -Z1, -Z0, Y, by + E); plaster(b, L(-X), Z0, Z1, Y, by + E); plaster(b, B(Z0), -X, X, Y, by + E)
   room(b, 1.45, -4.3, Z1 - 0.4, Y, by - 0.15, { wall: 0xd98a4a, back: 0x7c2b22, foot: 0x2f5a62 }); portal(b, 0, Y, Z1, door0, high, { t: 0.18, leaves: false })
   for (const x of [-X + 0.17, -1.2, 1.2, X - 0.17]) ionic(b, x, Y, Z1, H, 0.2, true)
@@ -360,7 +362,7 @@ function sacellum(b) {
   for (const s of both) { wall(s * A, zb - 0.15, s * A, zf + 0.15, WH); wall(s * (g + p), zf, s * (A - 0.15), zf, WH); wall(s * (X + 0.3), zb, s * (A - 0.15), zb, WH)
     b.box(s * (g + p / 2), 0, zf, p, 2.3, p, TUFA3, 'fblr'); if (b.level) { b.box(s * (g + p / 2), 0, zf, p + 0.1, 0.28, p + 0.1, TUFA2, 'fblrt'); b.box(s * (g + p / 2), 2.3, zf, p + 0.16, 0.14, p + 0.16, P.travertine, 'fblrtd'); b.at(s * (g + p / 2), 2.44, zf, () => b.lathe([[0.1, 0], [0.17, 0.12], [0.09, 0.3], [0, 0.42]], b.fine ? 7 : 4, TUFA3)) }
     if (b.level) b.flag(3, () => b.box(s * (g + p + 0.64), 0.08, zf - 0.22, 1.24, 1.3, 0.07, 0xf0e6da, b.level ? 'fblrt' : 'b')); if (b.fine) for (const y of [0.3, 1.05]) b.box(s * (g + p + 0.64), y, zf - 0.265, 1.2, 0.09, 0.03, P.iron, 'bt') }
-  altar(b, 0, 2.05, 1.05, 0.72, 1.08); lamp(b, 0, 1.9, 2.05, 3, 0.8, 2.4)
+  altar(b, 0, 2.3, 1.05, 0.72, 1.08, { step: false }); lamp(b, 0, 1.9, 2.3, 3, 0.8, 2.4)
   b.at(-3.1, 0, 0.45, () => holyTree(b, false))
   // on the other side: a bench, a table for offerings, a jar for the altar's water
   if (b.level) { b.box(4.25, 0.42, 0.6, 0.5, 0.12, 2.2, P.travertine, 'fblrtd'); for (const z of [-0.2, 1.4]) b.box(4.25, 0, z, 0.38, 0.42, 0.22, TUFA, 'fblr'); amphora(b, 4.25, 0, 3.4, 0.95); amphora(b, 4.2, 0, 3.95, 0.8, P.clayPale) }
@@ -426,9 +428,9 @@ function painted(b, m, u, v, s, f, kind) {
   q(range(6).map((i) => [Math.cos(i * 1.047) * 0.085, 0.9 + Math.sin(i * 1.047) * 0.1]), skin, 0.03); q([[-0.09, 0.9], [0.0, 0.94], [0.09, 0.95], [0.05, 1.02], [-0.06, 1.01]], kind === 'toga' ? 0xf0e2c0 : 0x4a2c20, 0.034)
 }
 function snake(b, m, u0, v0, l, f, crest) { // from the tail at (u0, v0), raising its head at the end
-  const n = b.fine ? 11 : 5, p = range(n + 1).map((i) => { const t = i / n; return [u0 + f * l * t, v0 + (t > 0.72 ? (t - 0.72) * 1.5 * l : 0.11 * l * Math.sin(t * 13))] }), flat = { ...b, fine: false }
-  for (const i of range(n)) bar(flat, m, ...p[i], ...p[i + 1], (0.03 + 0.07 * Math.min(1, (i + 1) / 5)) * l, 0.02 + 0.001 * (i % 2), i % 2 ? 0x6f7f30 : 0xb0862c)
-  const [x, y] = p[n]; fan(b, m, [[x - f * 0.03 * l, y - 0.06 * l], [x + f * 0.13 * l, y - 0.01 * l], [x + f * 0.12 * l, y + 0.04 * l], [x - f * 0.03 * l, y + 0.08 * l]], 0x6f7f30, 0.03); if (crest && b.fine) { fan(b, m, [[x - f * 0.05 * l, y + 0.06 * l], [x + f * 0.06 * l, y + 0.06 * l], [x, y + 0.17 * l]], RED, 0.034); fan(b, m, [[x + f * 0.0 * l, y - 0.05 * l], [x + f * 0.06 * l, y - 0.03 * l], [x + f * 0.02 * l, y - 0.14 * l]], RED, 0.034) }
+  const n = b.fine ? 11 : 5, p = range(n + 1).map((i) => { const t = i / n; return [u0 + f * l * t, v0 + (t > 0.66 ? (t - 0.66) * 1.75 * l : 0.13 * l * Math.sin(t * 14.3))] }), flat = { ...b, fine: false }
+  for (const i of range(n)) bar(flat, m, ...p[i], ...p[i + 1], (0.05 + 0.11 * Math.min(1, (i + 1) / 5)) * l, 0.02 + 0.001 * (i % 2), i % 2 ? 0x6f7f30 : 0xb0862c)
+  const [x, y] = p[n]; fan(b, m, [[x - f * 0.05 * l, y - 0.09 * l], [x + f * 0.17 * l, y - 0.02 * l], [x + f * 0.16 * l, y + 0.05 * l], [x - f * 0.05 * l, y + 0.11 * l]], 0x6f7f30, 0.03); if (crest && b.fine) { fan(b, m, [[x - f * 0.05 * l, y + 0.06 * l], [x + f * 0.06 * l, y + 0.06 * l], [x, y + 0.17 * l]], RED, 0.034); fan(b, m, [[x + f * 0.0 * l, y - 0.05 * l], [x + f * 0.06 * l, y - 0.03 * l], [x + f * 0.02 * l, y - 0.14 * l]], RED, 0.034) }
 }
 // A woollen doll, one for each free man and woman, and a ball for each slave, hung up on the night before the feast.
 const doll = (b, x, y, z, c, skirt) => b.level && b.at(x, y, z, () => { if (!b.fine) return b.at(0, -0.4, 0, () => b.lathe([[0.08, 0], [0, 0.36]], 3, c)); b.box(0, -0.1, 0, 0.012, 0.1, 0.012, P.rope, 'fr'); b.at(0, -0.16, 0, () => b.lathe([[0, -0.055], [0.055, 0.0], [0, 0.06]], 5, WOOL)); b.at(0, -0.42, 0, () => b.lathe(skirt ? [[0.085, 0], [0.035, 0.12], [0.05, 0.2], [0, 0.22]] : [[0.035, 0], [0.05, 0.1], [0.05, 0.2], [0, 0.22]], 5, c)); b.box(0, -0.265, 0, 0.23, 0.045, 0.04, c, 'fbtd'); if (!skirt) for (const s of both) b.box(s * 0.028, -0.5, 0, 0.04, 0.1, 0.04, c, 'fblr') }, x * 3)
@@ -450,7 +452,7 @@ function compitum(b) {
   b.box(0, by, az, 2 * ax + 0.32, E, 0.28, P.wood, b.level ? 'fbd' : 'f'); plaques(b, F(az + 0.14), -ax - 0.16, ax + 0.16, by, by + E, 0.015, { pitch: 0.3 })
   for (const s of both) { const m = s > 0 ? R(wx) : L(-wx), a = s > 0 ? -az - 0.14 : wz - 0.02, c = s > 0 ? -wz + 0.02 : az + 0.14; plaques(b, m, a, c, by, by + E, 0.05, { pitch: 0.32 }); if (b.level) b.box(s * (wx - 0.13), by, (az + zc) / 2, 0.34, E, az - zc - 0.28, P.wood, s > 0 ? 'ld' : 'rd') } plate(b, B(wz - 0.02), -wx - 0.05, wx + 0.05, by, by + E, CREAM)
   if (b.level) b.quad([-ax, by + 0.16, zc], [ax, by + 0.16, zc], [ax, by + 0.16, az], [-ax, by + 0.16, az], P.plank)
-  const O = 0.5, K = 0.5, W = wx + O, yE = by + E - 0.01 - K * O, top = gabled(b, { W, z0: wz - 0.2, z1: az + 0.52, yE, rise: K, pitch: 0.48, row: 0.62, deep: 0.13, ante: 0.62, crown: 0.62 })
+  const O = 0.5, K = 0.5, W = wx + O, yE = by + E - 0.01 - K * O, top = gabled(b, { W, z0: wz - 0.2, z1: az + 0.52, yE, rise: K, pitch: 0.48, row: 0.62, deep: 0.13, ante: 0.62, crown: 0.62, face: true })
   b.flag(3, () => tympanum(b, F(az + 0.1), wx, by + E - 0.01, top, 0xe8dccb)); tympanum(b, B(wz), wx, by, top, P.plaster, 1)
   if (b.level) b.at(0, by + E + 0.24, az + 0.1, () => { b.relief(range(b.fine ? 10 : 6).map((i) => [Math.cos((i * tau) / (b.fine ? 10 : 6)) * 0.2, Math.sin((i * tau) / (b.fine ? 10 : 6)) * 0.2]), 0.05, GOLD, 0.7, 0.7) })
   // each side its own picture and its own altar: Lares to the left, the neighbours at their sacrifice to the right, the snakes behind
@@ -459,7 +461,7 @@ function compitum(b) {
     const l = L(-wx), r = R(wx), k = B(wz), v = Y + 0.42
     panel(l, zm, w2, v - 0.14, by - 0.22); panel(r, -zm, w2, v - 0.14, by - 0.22); panel(k, 0, 0.95, Y + 0.2, by - 0.22)
     if (b.level) { for (const s of both) painted(b, l, zm + s * 0.27, v - 0.02, 0.98, s, 'lar'); painted(b, r, -zm - 0.3, v - 0.02, 1.0, 1, 'toga'); painted(b, r, -zm + 0.33, v - 0.02, 0.92, -1, 'piper'); if (b.fine) { plate(b, r, -zm - 0.06, -zm + 0.1, v, v + 0.34, 0xb5402c, 0.02); fan(b, r, [[-zm - 0.04, v + 0.34], [-zm + 0.08, v + 0.34], [-zm + 0.02, v + 0.54]], C.ember, 0.024) }
-      for (const s of both) snake(b, k, -s * 0.86, Y + 0.5, 0.74, s, s > 0); plate(b, k, -0.11, 0.11, Y + 0.34, Y + 0.95, 0xb5402c, 0.02); plate(b, k, -0.15, 0.15, Y + 0.95, Y + 1.02, GOLD, 0.024); if (b.fine) for (const x of [-0.07, 0.06]) fan(b, k, range(6).map((i) => [x + Math.cos(i * 1.047) * 0.05, Y + 1.08 + Math.sin(i * 1.047) * 0.07]), 0xfff6e0, 0.03) }
+      for (const s of both) snake(b, k, -s * 0.87, Y + 0.55, 0.68, s, s > 0); plate(b, k, -0.11, 0.11, Y + 0.34, Y + 0.95, 0xb5402c, 0.02); plate(b, k, -0.15, 0.15, Y + 0.95, Y + 1.02, GOLD, 0.024); if (b.fine) for (const x of [-0.07, 0.06]) fan(b, k, range(6).map((i) => [x + Math.cos(i * 1.047) * 0.05, Y + 1.08 + Math.sin(i * 1.047) * 0.07]), 0xfff6e0, 0.03) }
   })
   for (const s of both) { b.at(s * (X + 0.27), 0, zm, () => altar(b, 0, 0, 0.72, 0.42, 0.92, { step: false }), (s * pi) / 2); lamp(b, s * 1.85, 1.6, zm, 2.2, 0.5, 1.8) }
   // the feast of the Compitalia: dolls and balls on cords, green garlands, a yoke nailed up
