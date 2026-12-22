@@ -20,7 +20,7 @@
    "say": "not clear: blocked on the real ground at (29.5, -19.5)"
   }
  ],
- "kept": 6201,
+ "kept": 6193,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
@@ -401,6 +401,13 @@
    "room": 17
   },
   {
+   "id": "lane-vicus-longus-1b3-68",
+   "end": "end",
+   "x": 129,
+   "z": -194,
+   "next": 20
+  },
+  {
    "id": "lane-vicus-longus-1b3-69-1",
    "end": "start",
    "x": 125,
@@ -517,7 +524,7 @@
    "end": "end",
    "x": 362,
    "z": -310,
-   "room": 27
+   "next": 50
   },
   {
    "id": "lane-vicus-patricius-1b2-103-2-1",
@@ -1903,7 +1910,7 @@
    "end": "end",
    "x": -406,
    "z": -179,
-   "next": 66
+   "next": 68
   },
   {
    "id": "lane-vicus-pallacinae-9a1-348",
@@ -2365,14 +2372,14 @@
    "end": "start",
    "x": 146,
    "z": -218,
-   "room": 1020
+   "next": 77
   },
   {
    "id": "lane-argiletum-1a2-440",
    "end": "end",
    "x": 129,
    "z": -213,
-   "next": 51
+   "next": 23
   },
   {
    "id": "lane-argiletum-3b1-442",
