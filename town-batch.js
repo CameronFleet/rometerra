@@ -267,10 +267,18 @@ export class Town {
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const { x, y, z } = camera.position, { sight } = this
     sight.length = 0
+    let turn = (this.turn = ((this.turn || 0) + 1) % 6)
     for (const o of this.list) {
       const d = Math.hypot(o.x - x, o.y + o.lift - y, o.z - z)
       o.away = Math.max(0, d - o.r * 0.7)
       o.seen = this.frustum.intersectsSphere(o.ball)
+      // Wholly behind the walls of the forum the lens is in: its plainest version will do. What is held to be hidden, and in the
+      // picture, is asked again every frame, so that it has its own version back while the wall still covers it; a sixth of the rest.
+      const was = o.behind
+      if (!this.behind || o.away >= this.mid.reach * 1.2) o.behind = false
+      else if ((was && o.seen) || ++turn % 6 === 0) o.behind = o.away > 25 && this.behind(o.x, o.z, o.ball.center.y + (o.height ? o.height / 2 : o.r) + 1, o.r)
+      if (was && !o.behind) o.fresh = true
+      if (o.behind) { o.want = FAR; continue }
       if (o.away < this.mid.reach * 1.2) {
         o.key = o.away * (o.want === NEAR ? 0.88 : 1)
         // On the bigger map what is out of the picture takes no place from what is in it: it has its version the moment it comes in.
@@ -317,7 +325,7 @@ export class Town {
     Object.assign(drawn, { triangles: 0, near: 0, mid: 0, far: 0, changing: this.changing.length })
     for (const o of this.list) {
       if (o.want !== o.level && !o.change) {
-        const free = o.seen && o.shown && !o.faded && !o.hidden && !still && o.away < 260 ? dots.filter((m) => !m.busy) : []
+        const free = o.seen && o.shown && !o.behind && !o.fresh && !o.faded && !o.hidden && !still && o.away < 260 ? dots.filter((m) => !m.busy) : []
         if (free.length >= o.parts.length * 2) {
           const c = (o.change = { o, to: o.want, mix: 0.001, meshes: [] })
           o.parts.forEach((p, i) => {
@@ -334,6 +342,7 @@ export class Town {
           this.changing.push(c)
         } else this.set(o, o.want)
       }
+      o.fresh = false
       const on = o.seen && !o.faded && !o.hidden && !o.change
       if (o.on !== on) for (const p of o.parts) batch.setVisibleAt(p.id, on)
       o.on = on

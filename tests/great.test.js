@@ -2,12 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots } = await import('../great.js')
+const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots, strolls } = await import('../great.js')
 const { shrines, monuments } = await import('../monuments.js')
 const { walkable, route, nearest, sites, venues, objects } = await import('../world.js')
 const { things, clear } = await import('../marks.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
+const { slopeAt } = await import('../stairs.js')
 const { roomAt } = await import('../camera.js')
 const { lineClear } = await import('../movement.js')
 const { fresh, restore } = await import('../game.js')
@@ -19,7 +20,7 @@ const plot = (o) => {
   for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z) && greatNear(x, z, 2)) out.push([x, z])
   return out
 }
-const height = (x, z) => elevation(x, z) + deck(x, z)
+const height = (x, z) => slopeAt(x, z)?.y ?? elevation(x, z) + deck(x, z) // (on a stair, the stair's own)
 
 test('each stands at the plan’s place and is a room to walk into', () => {
   assert.ok(greats.length)
@@ -99,6 +100,24 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['ulpia', -41.1, -259.42, 0.79],
+  ['ulpia', -63.82, -236.71, 0.79],
+  ['ulpia', -18.35, -282.17, 0.79],
+  ['ulpia', -93.58, -261.03, -2.36],
+  ['ulpia', -43.59, -311.02, -2.36],
+  ['ulpia', -94.57, -312.01, -2.36],
+  ['theatre', -569.25, -237.5, 3.14],
+  ['theatre', -569.25, -140, 0],
+  ['theatre', -503.22, -230.63, 3.14],
+  ['theatre', -442.5, -220.2, 1.57],
+  ['capitol', -135.9, 29.8, -0.14],
+  ['capitol', -192, -41.8, -2.58],
+  ['capitol', -155, 39, -1.01],
+  ['forumtrajan', 6.78, -174.72, 0.79],
+  ['forumtrajan', -33.87, -169.99, -0.79],
+  ['forumtrajan', 1.47, -299.06, 2.36],
+  ['forumtrajan', -80.74, -216.85, -0.79],
+  ['forumtrajan', -41.1, -259.42, -2.36],
   ['colosseum', 329.7, 177.1, -0.28],
   ['pantheon', -425, -455, 3.14],
   ['forumaugustus', 12.9, -123.39, -0.79],
@@ -126,7 +145,7 @@ const GATES = [
   ['peace', 170.52, -89.2, 2.36],
 ]
 test('every gate in the plan can be walked straight through', () => {
-  for (const [id, x, z, facing] of GATES) {
+  for (const [id, x, z, facing] of GATES.filter(([id]) => greats.some((o) => o.id === id))) {
     const s = 5 * Math.sin(facing), c = 5 * Math.cos(facing), a = nearest({ x: x + s, z: z + c }), b = nearest({ x: x - s, z: z - c })
     assert.ok(Math.hypot(a.x - x - s, a.z - z - c) < 1.5 && Math.hypot(b.x - x + s, b.z - z + c) < 1.5, `${id} at ${x}, ${z}: something stands before the gate`)
     const n = route(a, b).length
@@ -182,6 +201,29 @@ test('an arch is solid beside the road and open on it', () => {
     assert.ok(q.length && q.length < 34, o.id + ': the way through')
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
     for (const [u, v, w, d, from] of o.boxes) if (from < 1 && w > 2 && d > 2) { const c = without(o, u, v); assert.ok(!walkable(Math.round(c.x), Math.round(c.z)), o.id + ': a pier he can walk into') }
-    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base) < 0.1, o.id + ': its road at the right height')
+    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base - o.height(0, 0)) < 0.1, o.id + ': its road, or its own floor up the steps, at the right height')
   }
+})
+test('those who stroll and stand in the forums do it on the floor, clear of walls and of each other', () => {
+  const all = strolls(walkable)
+  assert.ok(all.some((s) => s.building === 'ulpia') && all.some((s) => s.building === 'forumtrajan'))
+  for (const s of all) {
+    const o = greats.find((g) => g.id === s.building), stand = []
+    let cells = 0
+    for (let x = Math.floor(s.x - s.r); x <= s.x + s.r; x++) for (let z = Math.floor(s.z - s.r); z <= s.z + s.r; z++) if (s.open(x, z)) cells++, assert.equal(landmarkAt(x, z), o)
+    assert.ok(cells > 200, `${o.id}: only ${cells} places to walk`)
+    for (const q of s.posts) {
+      const [u, v] = within(o, q.x, q.z)
+      for (const [a, b] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) assert.ok(o.height(u + a, v + b) !== null, `${o.id}: nobody can stand at ${u.toFixed(1)}, ${v.toFixed(1)}`)
+      stand.push([u, v])
+    }
+    for (const [u, v] of o.people) stand.push([u, v])
+    stand.forEach(([a, b], i) => stand.forEach(([c, d], j) => { if (j > i && i < s.posts.length) assert.ok(Math.hypot(a - c, b - d) > 0.9, `${o.id}: two people at ${a.toFixed(1)}, ${b.toFixed(1)}`) }))
+  }
+})
+test('those in a hall stand on its floor, not above it', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const feet = JSON.parse(execFileSync(process.execPath, ['tests/hall-feet.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8' }).trim().split('\n').at(-1))
+  assert.ok(feet.length > 8, feet.length + ' about')
+  assert.ok(feet.every((n) => n > -0.02 && n < 0.15), 'feet above the floor: ' + feet)
 })

@@ -100,7 +100,7 @@ class Pages extends T.BatchedMesh {
   }
 }
 // GL buffers three.js did not make, read the way it reads its own packed meshes (pack.js): four bytes a corner, three used.
-function view(b, corners, entries, { wide = true, float = false, uv = false } = {}) {
+export function view(b, corners, entries, { wide = true, float = false, uv = false } = {}) {
   const g = new T.BufferGeometry()
   const strided = (buffer, type, size, bytes, norm, stride = 4, offset = 0) => {
     const data = (buffer.shared ??= Object.assign(new T.GLBufferAttribute(buffer, type, stride, bytes, corners), { stride, array: new { 0x1402: Int16Array, 0x1401: Uint8Array, 0x1400: Int8Array }[type](0) }))
@@ -180,7 +180,7 @@ class Chunks {
   }
   empty(p) { this.of(p)._geometryInfo[p % CHUNK].count = 0 }
 }
-class Shelf {
+export class Shelf {
   constructor(gl, most) {
     Object.assign(this, { gl, most, total: 0, held: 0, peak: 0, made: 0, idle: [], frame: 0 })
   }
@@ -209,7 +209,8 @@ class Shelf {
     return got
   }
   give(got) {
-    for (const q of Object.values(got)) (this.held -= q.size), (q.since = this.frame), this.idle.push(q)
+    // (How its bytes are read goes too: the next building may keep something else in it. Colours read as directions are black.)
+    for (const q of Object.values(got)) (this.held -= q.size), (q.since = this.frame), delete q.b.shared, this.idle.push(q)
   }
   scrap(q) {
     this.gl.deleteBuffer(q.b)

@@ -3,6 +3,9 @@
 // carriageway "mouth" (where it leaves the junction). paving.js lays the pad as one paved surface, stops each
 // street's roadway, kerbs and footways at it, and kerbs the pad's corner edges, so the kerb turns the corner.
 import { viae } from './viae.js'
+import { PLAN } from './city-plan.js'
+
+const REACH = 2.6 // metres
 
 const lineOf = (v) => v.drawn || v.segs
 function at(v, s) {
@@ -36,6 +39,15 @@ function inRoadway(w, x, z, pad = 0) {
   }
   return null
 }
+// The piece of a street that passes within REACH of a point beside it.
+function beside(w, x, z) {
+  let best = null, least = road(w) + REACH
+  for (const q of lineOf(w)) {
+    const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz)), d = Math.hypot(q.x + q.dx * t - x, q.z + q.dz * t - z)
+    if (d < least) (least = d), (best = q)
+  }
+  return best
+}
 // Convex hull (counter-clockwise in x/z as seen from above with +z down the screen does not matter: we only
 // need a consistent winding), Andrew's monotone chain.
 function hull(points) {
@@ -59,19 +71,21 @@ function build() {
   // 1. Where two streets' roadways overlap (not running along each other: those are hidden, viae.hidden).
   // (Only streets whose bounds touch are compared: the bigger city has 600.)
   const box = new Map(viae.map((v) => {
-    const L = lineOf(v), xs = L.flatMap((q) => [q.x, q.X]), zs = L.flatMap((q) => [q.z, q.Z]), r = road(v)
+    const L = lineOf(v), xs = L.flatMap((q) => [q.x, q.X]), zs = L.flatMap((q) => [q.z, q.Z]), r = road(v) + (PLAN ? REACH : 0)
     return [v, [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...zs) - r, Math.max(...zs) + r]]
   }))
   const meets = []
   for (const v of viae) {
     const L = lengthOf(v), a = box.get(v)
     const others = viae.filter((w) => { const b = box.get(w); return w !== v && a[0] <= b[1] && a[1] >= b[0] && a[2] <= b[3] && a[3] >= b[2] })
-    for (let s = 0; s <= L; s += 1) {
+    for (let s = 0; s <= L; s = PLAN && s < L && s + 1 > L ? L : s + 1) {
       const p = at(v, s)
       for (const w of others) {
         const b = box.get(w)
         if (p.x < b[0] || p.x > b[1] || p.z < b[2] || p.z > b[3]) continue
-        const q = inRoadway(w, p.x, p.z)
+        // (A street that stops a step short of the other's kerb was meant to reach it: the other's line was rounded off
+        // at a corner, or the plan drew it to the footway. Without a pad there, footways and kerbs would run across each other.)
+        const q = inRoadway(w, p.x, p.z) || (PLAN && !v.stairs && !w.stairs && (s < 1 || s > L - 1) && beside(w, p.x, p.z))
         if (!q) continue
         if (Math.abs(q.dx * p.dx + q.dz * p.dz) > 0.97) continue
         meets.push({ x: p.x, z: p.z, v, w })

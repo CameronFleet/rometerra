@@ -49,3 +49,29 @@ test('?pool= sets how many at most; 0 is none', () => {
   pool.update({ x: 1000, z: 1000 }, 0.05)
   assert.equal(pool.active, 12)
 })
+test('people stroll in a hall and stand at its posts, out of the same number, and never leave it', () => {
+  const inside = (x, z) => Math.abs(x - 1000) < 20 && Math.abs(z - 1000) < 10
+  const posts = [{ x: 1004, z: 1003, yaw: 1 }, { x: 990, z: 996, yaw: -2 }]
+  const pool = crowdPool({ viae: [], open: () => false, squares: [{ x: 1000, z: 1000, r: 23, people: 10, open: inside, posts }], random })
+  const p = { x: 1000, z: 1000 }
+  for (let i = 0; i < 4000; i++) {
+    pool.update(p, 0.05)
+    for (const q of pool.list) if (q.active) assert.ok(Math.abs(q.px - 1000) < 20.6 && Math.abs(q.pz - 1000) < 10.6, q.px + ', ' + q.pz)
+  }
+  assert.equal(pool.active, 12)
+  assert.equal(pool.list.filter((q) => q.active && q.at.post).length, new Set(pool.list.filter((q) => q.active && q.at.post).map((q) => q.at)).size)
+  for (const q of pool.list) if (q.active && q.at.post) assert.ok(q.speed === 0 && Math.abs(q.yaw - q.at.yaw) < 0.1)
+  pool.update({ x: 1400, z: 1000 }, 0.05)
+  assert.equal(pool.active, 0)
+  pool.update(p, 0.05)
+  assert.equal(pool.active, 12, 'a post is free again when its man has gone')
+})
+test('from a crowded place to a square in one jump: the square is full, though the old place is still being counted', () => {
+  const pool = crowdPool({ viae: [street(1, 0)], open: () => true, random })
+  pool.update({ x: 1000, z: 760 }, 0.05, { others: 120 })
+  const p = { x: 1000, z: 1000 }
+  pool.update(p, 0.05, { others: 120 })
+  assert.equal(pool.active, 0)
+  pool.update(p, 0.05, { others: 0 })
+  assert.ok(about(pool, p, 40) > 12, about(pool, p, 40) + ' near him')
+})

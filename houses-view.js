@@ -6,6 +6,7 @@ import { homes, bridges, words, models, shrineHouses, props, washing } from './h
 import { plan, take, near as fetchNear } from './house-kit.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
+import { hiddenFrom } from './great-view.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
@@ -240,8 +241,8 @@ function enter(h, inside) {
   h.hidden = inside
 }
 const near = []
-// The bigger map: the sixteen in full are all in the picture, so they reach further down the street.
-const FINE = { near: { most: 16, reach: 120 }, mid: { reach: 130 }, triangles: 200000, sights: true }
+// The bigger map: in full as far down a street as one can tell the difference, and never the far version short of the haze.
+const FINE = { near: { most: 80, reach: 170 }, mid: { reach: 300 }, triangles: 520000, sights: true, dots: 60 }
 // Once a frame, just before the city is drawn. inside: the shop he is in, if any.
 // haze: how far off nothing more can be seen.
 export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
@@ -268,6 +269,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   }
   if (chalked || chalkOn !== false) for (const m of marks) showBoard(m, chalked && !m.of.faded && !m.of.hidden)
   chalkOn = chalked
+  town.behind = PLAN && hiddenFrom(camera.position)
   town.update(camera, now, dt, lamp, still)
   sheet.material.emissive.setRGB(0.32 * lamp, 0.16 * lamp, 0.06 * lamp)
   // Shopkeepers at the nearest counters he can see from the front.
