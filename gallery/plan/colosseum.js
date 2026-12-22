@@ -143,6 +143,13 @@ for (const [x, z] of PORCH) solid.push([r2(x), r2(z), 0.95, 0.95, 0, 7.4])
 for (const s of [-1, 1]) solid.push([s * 2.7, B - 21.75, 0.6, 28.5, 0, 6.4], [s * 2.7, -B + 21.75, 0.6, 28.5, 0, 6.4], [A - 21.75, s * 2.7, 28.5, 0.6, 0, 6.4], [-A + 21.75, s * 2.7, 28.5, 0.6, 0, 6.4], [s * 3.5, B - D + 1.9, 2.1, 4.7, 0, 7.2])
 solid.push([-2.55, -B + 32.7, 1.9, 1.9, 4.2, 6.1], [2.6, -B + 32.7, 1.9, 0.9, 4.2, 5]) // the throne and two chairs
 
+// Under cover: the corridor (depths), the vaults over the passages and the stair (from, to: depths along each gate's line). They are shaded in
+// the stone's own colours. If the game's shadows miss them, turn the sun down to this share there and keep the sky light and lamps.
+export const covered = { sun: { day: 0, dusk: 0, night: 0 }, lamp: { day: 0.35, dusk: 1, night: 1.1 }, ring: [1.9, 6], passages: { south: [0, 36.3], east: [0, 27.8], north: [0, 27.8], west: [0, 27.8] }, stair: { bay: climb.bay, from: 6, to: 20.6 } }
+// What to draw: far across the city; near, until the inside has loaded (the doors are solid then); and near with everything.
+export const draw = { far: { outside: 'far', inside: 'far', awning: 'far' }, waiting: { outside: 'near', inside: 'far', awning: 'near', shut: 'near' }, near: { outside: 'near', inside: 'near', awning: 'near' } }
+const turned = ([x, y, z], a = -0.2793) => [r2(x * cos(a) - z * sin(a)), y, r2(x * sin(a) + z * cos(a))]
+const SUN = { day: turned([-86, 142, 65]), dusk: turned([-160, 40, 60]) }
 // The bowl of seats for the camera, as whole rings: solid from the ground to `y` between depths d0 (nearer the sand) and d1.
 // The gates' passages cut through them below 5.8 m, and the block round the stair is walked on by `floor`.
 export const rings = [...ranks.slice(0, 4).flatMap((r) => Array.from({ length: r.rows }, (_, k) => ({ d0: r2(r.d - r.deep * k), d1: r2(r.d - r.deep * (k + 1)), y: r2(r.y + r.rise * k) }))), ...walks, { d0: 6.6, d1: 1.3, y: porch.y }]
@@ -150,7 +157,7 @@ export const rings = [...ranks.slice(0, 4).flatMap((r) => Array.from({ length: r
 export default {
   before: 'colosseum.jpg',
   r: 76,
-  size, gates, arena, seats, rings,
+  size, gates, arena, seats, rings, covered, draw,
   outside: [{ piece: 'outside' }, { piece: 'inside' }, { piece: 'awning' }],
   views: [
     { from: [0.55, 0.2, 1], aim: [0, 13, 0], fit: 152, wide: 190 },
@@ -171,7 +178,7 @@ export default {
     views: [
       { name: 'On the sand', at: [1.6, 9], look: [-3, 9, -19], fov: 80 },
       { name: 'Out of the south passage', at: [0, 33], look: [0, 4.6, 0], fov: 72 },
-      { name: 'The seat with the view', at: [-24.6, 34.4], look: [6, 3, -14], fov: 82 },
+      { name: 'The seat with the view', at: on(edge[75], 10.9).map(r2), look: [2, 1, -12], fov: 80 },
       { name: 'From the emperor’s box', at: [0.4, -21.2], look: [0, 6, 20], fov: 78 },
       { name: 'The corridor, under the numbers', at: [14.6, 49.4], look: [30, 3.4, 43], fov: 72 },
       { name: 'Awning and sky', at: [-6, 2], look: [14, 28, -22], fov: 84 },
@@ -185,6 +192,7 @@ export default {
     ],
     people: [[-9, 3, 2, 0.3], [-6.4, 4.4, -1.4, 0.3], [12, -8, -0.8, 0.3], [21.4, 1.4, 1.2, 0.3], [1.2, 41, 3, 0.3], [-27.4, 41.8, 0.3, 0.3]],
     floor,
-    light: { day: { lamp: 0.35 }, dusk: {} },
+    // The city's own sun, seen from a building that is turned by -0.2793 there: nothing here has a sun of its own.
+    light: { day: { lamp: 0.35, from: SUN.day, sunFrom: SUN.day }, dusk: { from: SUN.dusk, sunFrom: SUN.dusk } },
   },
 }
