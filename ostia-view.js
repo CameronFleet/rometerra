@@ -20,7 +20,8 @@ import { crowd } from './ostia-crowd.js'
 import { lettering, SIGNS, SCRATCHED } from './ostia-signs.js'
 import { CX, RIVER, LEVEL, STREETS, BUILDINGS, SHIPS, PROPS, FENCES, VINES, DUNES, POOLS, PANS, SHORE, WALL, SOLIDS, shore, blocked, within, onQuay } from './ostia.js'
 
-const TRIANGLES = 130000 // for the town, what is strewn about it and its people, in any view
+const CHANGING = 9000 // ... besides, for those just leaving their near version
+const TRIANGLES = 122000 // for the town, what is strewn about it and its people, in any view
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
 const TINTS = [0xffffff, 0xffffff, 0xffffff]
 const town = assemble(take())
@@ -34,7 +35,7 @@ const hash = (n) => {
 const shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
 class Town extends T.MeshStandardMaterial {
   constructor(tint) {
-    super({ flatShading: true, roughness: 1, side: T.DoubleSide })
+    super({ flatShading: true, roughness: 1, side: T.DoubleSide, forceSinglePass: true }) // (faded, its depth goes first: view.js twin)
     this.tint = tint || [new T.Color(1, 1, 1), new T.Color(1, 1, 1), new T.Color(1, 1, 1)]
     this.share = { value: 1 }
   }
@@ -370,6 +371,7 @@ export function build({ scene }) {
   })
   const lens = { x: 0, y: 1e9, z: 0, seen: false },
     frustum = new T.Frustum(),
+    ball = new T.Sphere(),
     looked = new T.Vector3()
   let ticked = false,
     triangles = 0,
@@ -385,7 +387,11 @@ export function build({ scene }) {
   function pick(snap) {
     sight.length = 0
     for (const q of items) {
-      if (!q.shown || !frustum.intersectsSphere(q.sphere)) continue
+      if (!q.shown) continue
+      // (A little wider than the lens sees, for what comes in as it turns.)
+      ball.center.copy(q.sphere.center)
+      ball.radius = q.sphere.radius + 5
+      if (!frustum.intersectsSphere(ball)) continue
       const d = Math.max(0, Math.hypot(q.x - lens.x, q.y + q.h / 2 - lens.y, q.z - lens.z) - q.r)
       if (q.gone) continue
       q.key = (d + 4) * (q.want ? 0.86 : 1) * (1 + q.triangles / 60000)
@@ -394,8 +400,10 @@ export function build({ scene }) {
     sight.sort((a, b) => a.key - b.key)
     let left = TRIANGLES - strewnTriangles - people.triangles
     for (const q of sight) left -= (q.entry?.ghost ?? 1) < 0.999 ? (q.near ? q.triangles : q.spare) * 2 : q.spare // (a faded thing is drawn twice)
+    let going = CHANGING
+    for (const m of dots) if (m.item && !m.up) going -= m.item.triangles
     for (const q of sight) {
-      const more = q.triangles - q.spare,
+      const more = (q.triangles - q.spare) * ((q.entry?.ghost ?? 1) < 0.999 ? 2 : 1),
         fits = more <= left && q.key < 230
       if (fits) left -= more
       q.want = fits
@@ -403,10 +411,11 @@ export function build({ scene }) {
       const busy = dots.find((m) => m.item === q)
       if (busy) continue
       const free = !snap && (q.entry?.ghost ?? 1) >= 0.999 && dots.find((m) => !m.item)
-      if (!free) {
+      if (!free || (!q.want && q.triangles > going)) {
         set(q, q.want)
         continue
       }
+      if (!q.want) going -= q.triangles
       // The near version comes or goes in dots, over the distant one.
       free.item = q
       free.up = q.want
@@ -489,8 +498,8 @@ export function build({ scene }) {
   // ---- Leaving: what view.js cannot see (the arrays' other views, the batch's own tables) goes with the batch.
   whole.addEventListener('dispose', function gone() {
     whole.removeEventListener('dispose', gone)
-    for (const g of geometries) g.dispose()
-    batch.dispose()
+    for (const g of geometries) if (g !== whole) g.dispose()
+    for (const t of [batch._matricesTexture, batch._indirectTexture]) t.dispose()
     looks.dispose()
     glow.dispose()
     land.dispose()

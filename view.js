@@ -226,7 +226,7 @@ export function createView(canvas, state) {
   // walls, piers and roof don't stack into a murky haze over Lucius: one clear layer at GHOST_MIN.
   const depthOnly = [T.FrontSide, T.BackSide, T.DoubleSide].map(
     (side) => // Pushed back a hair so the surface itself (and coplanar faces of its neighbours) always passes.
-      new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true, side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }),
+      new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true, side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4, forceSinglePass: true }), // (one pass: only depth is wanted)
   )
   function twin(m) {
     const mat = depthOnly[m.material.side] || depthOnly[0]

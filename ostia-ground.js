@@ -300,7 +300,18 @@ export function ground(root, depth) {
   mesh(root, pos, index, earth, uv)
   // ---- Paved streets, one pattern over them all, so that crossings match.
   const p2 = [], i2 = [], u2 = [], a2 = []
-  STREETS.filter((q) => q.paved).forEach((q, k) => {
+  const paved = STREETS.filter((q) => q.paved)
+  const crossing = (q, x, z) => paved.some((o) => o !== q && o.at.slice(1).some(([bx, bz], i) => {
+    const [ax, az] = o.at[i], ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)))
+    return Math.hypot(x - ax - ux * t, z - az - uz * t) < o.w / 2 + 0.4
+  }))
+  // Cut short enough that the dust at the sides can stop where another street comes in.
+  const fine = (at) => at.flatMap((b, i) => {
+    if (!i) return [b]
+    const a = at[i - 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.6))
+    return Array.from({ length: n }, (_, j) => [a[0] + ((b[0] - a[0]) * (j + 1)) / n, a[1] + ((b[1] - a[1]) * (j + 1)) / n])
+  })
+  paved.map((q) => ({ ...q, at: fine(q.at), own: q })).forEach((q, k) => {
     const y = 0.022 + (k % 4) * 0.004, first = p2.length / 3
     q.at.forEach(([x, z], i) => {
       const dir = (a, b) => {
@@ -314,7 +325,7 @@ export function ground(root, depth) {
         const X = CX + x + nx * w * s, Z = z + nz * w * s
         p2.push(X, y, Z)
         u2.push(X / 3.4, -Z / 3.4)
-        a2.push((s * q.w) / 2, q.w / 2)
+        a2.push((s * q.w) / 2, q.w / 2 + (crossing(q.own, X - CX, Z) ? 2.6 : 0))
       }
       if (i) index2(first + i * 2)
     })
