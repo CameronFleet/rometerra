@@ -212,7 +212,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
   const plots = was.landmarkLots.filter((o) => o.kind !== 'records')
   for (const a of plots) {
     const b = now.find((o) => o.kind === a.kind),
-      end = world.nearest(world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b)
+      end = world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b
     const r = Math.hypot(a.w, a.d) / 2 + 1,
       n = (count[a.kind] = { spots: 0, same: 0, arrival: 0 })
     for (let x = Math.ceil(a.x - r); x <= a.x + r; x++)
@@ -227,7 +227,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
         assert.ok(walkable(q.x, q.z), a.kind)
         n.spots++
         if (Math.abs(i - u) <= 1.42 && Math.abs(j - v) <= 1.42) n.same++
-        else if (q.x === end.x && q.z === end.z) n.arrival++
+        else if (apart(q, end) < 12) n.arrival++
         else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
       }
   }

@@ -15,7 +15,7 @@ import { MAP, SCALE } from './extent.js'
 import { LOTS, SHOPS } from './map-1.js'
 import { river, walls, decks, island, water, near, bounds, onBridge } from './geography.js'
 import { landmarkLots, shops, shopAt, walkable, nearest, sites, venues } from './world.js'
-import { landmark, landmarkPlots } from './landmarks.js'
+import { landmark, landmarkPlots, outside } from './landmarks.js'
 import { regions, regionOf, packRegions, AWAY } from './regions.js'
 import { savable } from './savespot.js'
 import { toLocal, toWorld } from './streetplan.js'
@@ -137,7 +137,11 @@ export function indoors(p, site, twin, open, arrival) {
   const at = cells.filter((q) => open(q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]
   return at || arrival(twin.kind)
 }
-const arrival = (kind) => nearest(sites[kind]?.arrive || venues[kind] || sites[kind] || charts.now.lots.find((o) => o.kind === kind))
+const arrival = (kind) => {
+  const o = landmark[kind],
+    end = (o && outside(o, ...o.arrive)) || sites[kind]?.arrive || venues[kind] || sites[kind] || charts.now.lots.find((q) => q.kind === kind)
+  return settle(end, null, charts.now, () => true, 30) || nearest(end)
+}
 function carry(p, from, to) {
   const k = to.size / from.size
   // By the Salt Quay: the same few steps from it.
@@ -184,7 +188,7 @@ function carry(p, from, to) {
     twin = site && to.lots.find((o) => o.kind === site.kind)
   if (twin) {
     // An old build knows best what is free in there.
-    return indoors(p, site, twin, to === charts.now ? walkable : () => true, arrival)
+    return indoors(p, site, twin, to === charts.now ? to.open : () => true, arrival)
   }
   const at = { x: p.x * k, z: p.z * k }
   // An old position that is now right on the line of a wall or the bank may find no ground on "its" side.
