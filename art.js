@@ -1981,6 +1981,63 @@ function figure(
   return { g, body, head, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
 }
 
+// Someone more than 42 m away stands still (streetLife, below): there his body, arms and legs are drawn as one piece, in the
+// pose he has, instead of five. `aside`: his limbs, put away for so long.
+export const still = { budget: 0 } // how many may still be made in this frame
+function whole(a) {
+  const g = a.body.parent, list = []
+  g.updateWorldMatrix(true, true)
+  const back = new T.Matrix4().copy(g.matrixWorld).invert(), to = new T.Matrix4(), turn = new T.Matrix3(), v = new T.Vector3()
+  g.traverseVisible((m) => m.isMesh && !m.userData.depthTwin && list.push(m))
+  // (a loaded building's keepers are on the graphics card only: they stay in pieces)
+  if (!list.length || list.some((m) => Object.values(m.geometry.attributes).some((q) => !q.getX) || (m.geometry.index && !m.geometry.index.getX) || Array.isArray(m.material) || !m.geometry.attributes.color || !m.geometry.attributes.normal || m.material.map)) return null
+  let n = 0, corners = 0
+  for (const { geometry: q } of list) (n += q.attributes.position.count), (corners += (q.index || q.attributes.position).count)
+  const at = new Float32Array(n * 3), normal = new Int8Array(n * 4), colour = new Uint8Array(n * 4), index = new Uint16Array(corners)
+  let o = 0, k = 0
+  for (const m of list) {
+    const { position: P, normal: N, color: C } = m.geometry.attributes, I = m.geometry.index
+    turn.getNormalMatrix(to.multiplyMatrices(back, m.matrixWorld))
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(to).toArray(at, (o + i) * 3)
+      v.fromBufferAttribute(N, i).applyMatrix3(turn).normalize()
+      const j = (o + i) * 4
+      normal[j] = Math.round(v.x * 127), normal[j + 1] = Math.round(v.y * 127), normal[j + 2] = Math.round(v.z * 127)
+      colour[j] = Math.round(C.getX(i) * 255), colour[j + 1] = Math.round(C.getY(i) * 255), colour[j + 2] = Math.round(C.getZ(i) * 255)
+    }
+    for (let i = 0, c = (I || P).count; i < c; i++) index[k++] = o + (I ? I.getX(i) : i)
+    o += P.count
+  }
+  const shape = new T.BufferGeometry(), numbers = (list, size) => new T.InterleavedBufferAttribute(new T.InterleavedBuffer(list, 4), size, 0, true)
+  shape.setAttribute('position', new T.BufferAttribute(at, 3))
+  shape.setAttribute('normal', numbers(normal, 3))
+  shape.setAttribute('color', numbers(colour, 3))
+  shape.setIndex(new T.BufferAttribute(index, 1))
+  const one = new T.Mesh(shape, rigid)
+  one.receiveShadow = list[0].receiveShadow
+  one.matrixAutoUpdate = false
+  return one
+}
+// far: draw him in one piece. One or two a frame are made, the first time they are wanted.
+export function inOne(a, far) {
+  if (!!a.aside === far) return
+  const g = a.body.parent
+  if (far) {
+    if (a.one === undefined) {
+      if (still.budget-- <= 0) return
+      a.one = whole(a)
+      if (a.one) g.add(a.one)
+    }
+    if (!a.one) return
+    a.aside = g.children.filter((m) => m !== a.one && m.visible)
+    for (const m of a.aside) m.visible = false
+  } else {
+    for (const m of a.aside) m.visible = true
+    a.aside = null
+  }
+  a.one.visible = far
+}
+
 // The people of the shops and halls, some six hundred, each dressed by chance: built like the city itself (dense.js).
 // Only for plain figures, with no kit and no moving elbows, knees or neck.
 const local = (id) => figure(id)
@@ -3588,7 +3645,8 @@ function streetLife(scene, lanes) {
   if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shadows = instances(contact, 3040)
-  const animals = []
+  const animals = [],
+    beasts = new Map() // a kind and coat -> what is drawn: [the piece of an animal, all of them at once, which of its pieces]
   // Street dogs travel alone. Pack asses pull the grain carts.
   for (const [kind, rows] of [
     [0, [[1, 6, 8, 6], ...dogs]],
@@ -3631,9 +3689,13 @@ function streetLife(scene, lanes) {
         }
       }
       g.scale.setScalar(kind ? 1 : 0.47)
-      g.traverse((m) => (m.castShadow = false))
-      scene.add(g)
+      const look = kind + ' ' + coat
+      if (!beasts.has(look)) beasts.set(look, { list: [], parts: [g.children[0], feet[0], wheels[0]].filter(Boolean) })
+      else for (const m of g.children) m.geometry.dispose()
+      const kin = beasts.get(look)
+      kin.list.push(animals.length)
       animals.push({
+        limbs: [[g.children[0]], feet, wheels],
         x,
         z,
         X,
@@ -3641,7 +3703,7 @@ function streetLife(scene, lanes) {
         g,
         feet,
         wheels,
-        shadow: spot(scene, x, z, kind ? 3 : 1.3, kind ? 3 : 0.83),
+        shade: kind ? [3, 3] : [1.3, 0.83],
         angle: Math.atan2(X - x, Z - z),
         homeX: x,
         homeZ: z,
@@ -3653,6 +3715,10 @@ function streetLife(scene, lanes) {
       })
     }
   }
+  // All of one coat are drawn together, like the crowd: five hundred little pieces were a third of what a frame had to ask for.
+  for (const b of beasts.values()) b.all = b.parts.map((m, k) => instances(m, b.list.length * [1, 4, 2][k]))
+  const beastShades = instances(contact, animals.length)
+  const flock = [0, 1, 2].map(() => null)
   for (let j = 0; j < 45; j++) {
     const g = new T.Group()
     rock(0, 0, 0, 0.11, 0.1, 0.34, shadow)
@@ -3663,8 +3729,7 @@ function streetLife(scene, lanes) {
       box(0.64 * side, 0, -0.08, 0.27, 0.042, 0.15, shadow, 0, 0.36 * side)
       wings.push(batch(g))
     }
-    g.traverse((m) => (m.castShadow = false))
-    scene.add(g)
+    g.children.forEach((m, k) => (j ? m.geometry.dispose() : (flock[k] = instances(m, 45))))
     birds.push({ g, wings })
   }
   const vapour = new T.SpriteMaterial({
@@ -3708,6 +3773,12 @@ function streetLife(scene, lanes) {
     }
     left = 0
     around = 0
+    const shown = (a) => {
+      for (let o = a.body.parent; o; o = o.parent) if (!o.visible) return false
+      if (!cull) return true
+      a.body.getWorldPosition(ball.center)
+      return frustum.intersectsSphere(ball)
+    }
     let index = 0
     function dot(x, z, type) {
       const q = (people[index++] ??= {})
@@ -3717,8 +3788,15 @@ function streetLife(scene, lanes) {
     }
     for (const mark of chalk) mark.visible = warned
     chalkHouses(warned)
+    still.budget = 2
     for (const { a, x, z, job } of workers) {
-      if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
+      const dx = Math.abs(p.x - x), dz = Math.abs(p.z - z)
+      if (dx > 42 || dz > 40) {
+        // (made only for someone the picture may show: his building is drawn, and he stands in front of the lens.)
+        if (!a.aside && dx < 330 && dz < 330 && a.body.parent.visible && !a.body.parent.fadeMaterial?.transparent && (a.one || (still.budget > 0 && shown(a)))) inOne(a, true)
+        continue
+      }
+      inOne(a, false)
       a.body.getWorldPosition(loc)
       dot(loc.x, loc.z, a.body.parent.userData.person ? 'shop' : undefined)
       fadeFigure(a.body.parent, !intercept(loc.x, loc.z), dt)
@@ -3788,14 +3866,35 @@ function streetLife(scene, lanes) {
       const up = deck(q.px, q.pz) // on a landmark's steps
       q.g.position.set(q.px, 0.07 + up, q.pz)
       q.g.rotation.y = q.yaw
-      q.g.visible = q.shadow.visible = !intercept(q.px, q.pz, q.wheels.length ? 2.5 : 0.9)
-      q.shadow.position.set(q.px, 0.069 + up, q.pz)
+      q.up = up
+      q.seen = !intercept(q.px, q.pz, q.wheels.length ? 2.5 : 0.9)
       q.phase += dt * q.speed * 7
       q.feet.forEach(
         (m, j) => (m.rotation.x = (j === 1 || j === 2 ? 1 : -1) * Math.sin(q.phase) * 0.49 * q.speed),
       )
       for (const wheel of q.wheels) wheel.rotation.x = q.phase * 0.32
+      if (q.seen && cull) {
+        ball.center.set(q.px, elevation(q.px, q.pz) + up + 1, q.pz)
+        if (!frustum.intersectsSphere(ball)) { left++; q.seen = false }
+      }
     }
+    let shaded = 0
+    for (const { list, all } of beasts.values()) {
+      const n = [0, 0, 0]
+      for (const i of list) {
+        const q = animals[i]
+        if (!q.seen) continue
+        q.g.updateMatrixWorld(true)
+        all.forEach((inst, k) => { for (const m of q.limbs[k]) inst.setMatrixAt(n[k]++, m.matrixWorld) })
+        contact.position.set(q.px, 0.069 + q.up, q.pz)
+        contact.scale.set(...q.shade, 1)
+        contact.updateMatrix()
+        beastShades.setMatrixAt(shaded++, contact.matrix)
+      }
+      all.forEach((inst, k) => { inst.count = n[k]; inst.instanceMatrix.needsUpdate = true })
+    }
+    beastShades.count = shaded
+    beastShades.instanceMatrix.needsUpdate = true
     birds.forEach(({ g, wings }, i) => {
       const u = 0.236 * t + i * 0.072 + Math.floor(i / 5) * 1.7
       g.position.set(
@@ -3807,7 +3906,10 @@ function streetLife(scene, lanes) {
       g.rotation.y = u + pi / 2
       wings[0].rotation.z = Math.sin(t * 8 + i) * 0.53
       wings[1].rotation.z = -wings[0].rotation.z
+      g.updateMatrixWorld(true)
+      flock.forEach((inst, k) => inst.setMatrixAt(i, g.children[k].matrixWorld))
     })
+    for (const inst of flock) inst.instanceMatrix.needsUpdate = true
     for (const { x, y, z, i, m } of puffs) {
       const u = (t * 0.21 + i * 0.2) % 1
       m.position.set(x + u * u * 4, y + 7 * u, z + Math.sin(u * 6) * 0.45)

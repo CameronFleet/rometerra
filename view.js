@@ -490,12 +490,11 @@ export function createView(canvas, state) {
     new T.PointsMaterial({ size: 0.052, color: 0xffec93, transparent: true, opacity: 0.78 }),
   )
   rome.add(motes)
-  const drops = []
-  for (let i = 0; i < 48; i++) {
-    const m = new T.Mesh(new T.OctahedronGeometry(0.048), new T.MeshBasicMaterial({ color: 0xe7fffb }))
-    rome.add(m)
-    drops.push(m)
-  }
+  // The splash of the fountain: 48 drops, drawn at once.
+  const drops = new T.InstancedMesh(new T.OctahedronGeometry(0.048), new T.MeshBasicMaterial({ color: 0xe7fffb }), 48), drop = new T.Matrix4()
+  drops.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  drops.boundingSphere = new T.Sphere(new T.Vector3(-5, 1, 1.15), 1.5) // (all of them, wherever each is)
+  rome.add(drops)
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const focus = new T.Vector3(state.x, 1.92, state.z)
@@ -1639,11 +1638,12 @@ export function createView(canvas, state) {
     if (!stream) groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
-    drops.forEach((m, i) => {
+    for (let i = 0; i < 48; i++) {
       const f = (i * 0.117 + t * 1.25) % 1,
         r = 0.05 + f * 0.52
-      m.position.set(-5 + r * Math.sin(i * 2.4), 0.69 + f * (1 - f) * 0.44, 1.15 + r * Math.cos(i * 2.4))
-    })
+      drops.setMatrixAt(i, drop.makeTranslation(-5 + r * Math.sin(i * 2.4), 0.69 + f * (1 - f) * 0.44, 1.15 + r * Math.cos(i * 2.4)))
+    }
+    drops.instanceMatrix.needsUpdate = true
     vault(t, indoor, intercept)
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
