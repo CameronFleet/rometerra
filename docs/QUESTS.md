@@ -507,17 +507,21 @@ brawling, lesson)`, run by `field.js`). `fight-marks.js` draws the telegraphs, t
 - **Always a way out.** In those fights no red is painted unless `safeSpot()` finds a paving stone 0.3 m clear of all of
   it that Lucius can walk to in time (a second to start, 4.5 m/s, round walls); otherwise the man waits, or tries the
   other side. `tests/safespot.test.js` checks every paint, and plays a man who sees everything: never hit.
-- Balance, 2,000 fights each, wins in the usual kit (tier 1 kit in brackets; Ursus: no side play):
+- **Heat.** Each later phase has a `heat`: standing in the red costs that many times the fight's `bite` (1.7 to 2.55), never
+  enough to fell a man from full health in one. The steadier try takes the heat off as well as the usual 40%.
+- **Camera.** A quest fight looks down at 0.82 rad or steeper (`view.fightCamera`), and hides the story card, its arrow and
+  the date (`fight-marks.js`), and on a phone on its side the menu row.
+- Balance, 2,000 fights each, wins in the usual kit and (tier 1 kit in brackets; Ursus: no side play):
 
-  | Fight | Careful, first try | Slow, first try | Slow, steadier try |
-  |---|---|---|---|
-  | Ursus | 99.8% (98.8%) | 50% (0.3%) | 100% (56%) |
-  | Appian ambush | 100% (100%) | 22% (4%) | 100% (96%) |
-  | Red crew | 99.8% (99.3%) | 37% (11%) | 99% (95%) |
-  | Vault thief | 100% (99.8%) | 37% (6%) | 100% (92%) |
-  | Optio | 99.3% (99%) | 20% (10%) | 80% (73%) |
+  | Fight | Careful, first try | Sees 7 in 10, first try | Slow, first try | Slow, steadier try |
+  |---|---|---|---|---|
+  | Ursus | 94% (82%) | 72% (35%) | 4% (0%) | 100% (58%) |
+  | Appian ambush | 95% (89%) | 69% (52%) | 0% (0%) | 100% (100%) |
+  | Red crew | 95% (90%) | 72% (58%) | 4% (0%) | 99% (96%) |
+  | Vault thief | 96% (89%) | 72% (50%) | 1% (0%) | 100% (94%) |
+  | Optio | 95% (92%) | 75% (61%) | 7% (1%) | 92% (86%) |
 
-  The careful player sees nine shapes in ten. One who sees seven in ten wins 95-99.5%.
+  The careful player sees nine shapes in ten.
 
 **Engine additions (`quests.js`).**
 - `step.then`: a second half for a step, a step of its own (Seven Copies `post`, then the man tearing the copies

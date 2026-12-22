@@ -1,6 +1,6 @@
 // Shared by tests/arena.test.js and `npm run arena-sim` (a balance table): a bot plays a quest fight on the
 // street's combat (arena.js): it walks into reach of its man, and, if careful, walks out of each telegraph.
-import { createQuestFight, questTick, questSend, standing, stepOut, shapesOf, safeSpot, stroll, FOE_ID } from '../arena.js'
+import { createQuestFight, questTick, questSend, standing, stepOut, shapesOf, safeSpot, safeBack, stroll, FOE_ID } from '../arena.js'
 import { inShape } from '../foes.js'
 import { fighter, strike } from '../brawl.js'
 import { KINDS } from '../foes.js'
@@ -47,7 +47,7 @@ export function play(id, hero, { skill = 'careful', seed = 7, food = 3, heal = 8
     const tg = standing(q).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]
     if (tg && q.you.fight !== tg.i) questSend(q, { t: 'fight', k: tg.id, s: sid })
     const busy = skill !== 'none' && shapesOf(q).some((s) => inShape(s, me.x, me.z))
-    if (!goal && tg && !busy && Math.hypot(tg.x - me.x, tg.z - me.z) > hero.reach) goal = { x: tg.x, z: tg.z }
+    if (!goal && tg && !busy && Math.hypot(tg.x - me.x, tg.z - me.z) > hero.reach && (skill === 'none' || safeBack(q, me, tg, hero.reach))) goal = { x: tg.x, z: tg.z }
     if (goal?.path) stroll(me, goal.path, (speed * dt) / 1000)
     else if (goal) {
       const d = Math.hypot(goal.x - me.x, goal.z - me.z)

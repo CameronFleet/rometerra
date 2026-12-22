@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createQuestFight, questTick, questSend, stepOut, streetFight, safeBack, isOpen, msOf, FIGHTS, FOES, MOVES, FOE_ID, OPEN, STREET_LEASH } from '../arena.js'
+import { createQuestFight, questTick, questSend, stepOut, streetFight, safeBack, isOpen, msOf, biteOf, FIGHTS, WAVES, FOES, MOVES, FOE_ID, OPEN, STREET_LEASH } from '../arena.js'
 import { cases, lean, cheap, table, hero } from './combat-sim.js'
 import { dice } from './arena-sim.js'
 import { turf } from '../world.js'
@@ -117,25 +117,35 @@ test('balance (300 fights each, loose): the poor player is in danger, the good o
     if (row[1] > 5) assert.ok(p.wins <= t[1] + 8, name + ' poor wins ' + p.wins)
     assert.ok(p.wins >= t[0] - 8, name + ' poor wins ' + p.wins)
     if (row[1] > 5) assert.ok(p.health <= 55, name + ' poor health ' + p.health)
-    assert.ok(g.wins >= 95 && g.health >= 60, name + ' good ' + g.wins + ' ' + g.health)
+    // The later quest fights are meant to be lost now and then (22 Dec): their target is a band.
+    assert.ok(FIGHTS[row[0]]?.fair ? g.wins >= 88 && g.wins <= 98 : g.wins >= 95 && g.health >= 60, name + ' good ' + g.wins + ' ' + g.health)
     assert.ok(g.health > p.health + 15, name + ': stepping out is worth it')
   }
   // No wall: with no side play at all, stepping out wins, and the steadier try gives a still player a chance.
   for (const [name, row] of Object.entries(lean)) {
-    assert.ok(table(row, N, { good: true }).wins >= 95, name)
+    assert.ok(table(row, N, { good: true, steady: FIGHTS[row[0]]?.fair }).wins >= 95, name)
     assert.ok(table(row, N, { steady: true }).wins >= 40, name + ' steadier')
   }
 })
-test('balance: the later fights stay fair to a slow player and to cheap kit', () => {
+test('balance: the later fights stay fair: to one who misses three shapes in ten, a slow player on the steadier try, and cheap kit', () => {
   const N = 300
   for (const [name, row] of Object.entries(cases)) {
     if (!FIGHTS[row[0]]?.fair) continue
-    assert.ok(table(row, N).wins >= 15, name + ' poor')
+    assert.ok(table(row, N, { good: true, sees: 0.7 }).wins >= 62, name + ' sees seven in ten')
     assert.ok(table(row, N, { steady: true }).wins >= 60, name + ' poor, steadier')
   }
   for (const [name, row] of Object.entries(cheap)) {
-    assert.ok(table(row, N, { good: true }).wins >= 85, name + ' good')
+    assert.ok(table(row, N, { good: true }).wins >= 80, name + ' good')
     assert.ok(table(row, N, { steady: true }).wins >= 45, name + ' poor, steadier')
+  }
+})
+test('no single shape can fell him from full health, at any phase', () => {
+  for (const [id, def] of Object.entries(FIGHTS)) {
+    const q = createQuestFight(id, { hero: { ...you, max: 1000 }, centre: { x: 0, z: 0 }, strike: miss, random: () => 1 })
+    q.heat = Math.max(1, ...(def.phases || []).map((p) => p.heat || 1))
+    for (const m of [...Object.values(MOVES), ...Object.values(WAVES).flatMap((w) => w.then)]) assert.ok(biteOf(q, m) < 1000, id + ' ' + (m.n || '') + ' ' + biteOf(q, m))
+    q.steady = true
+    assert.equal(biteOf(q, { k: 1 }), Math.round(1000 * def.bite * 1.1), id + ': the steadier try takes the heat off')
   }
 })
 test('Seven Copies: the fight is the second half of the posting step, so saves keep their place', () => {

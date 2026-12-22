@@ -19,7 +19,9 @@
 ## Where you step matters (the later quest fights)
 
 - In the later phases of the fights with Ursus, on the Appian Way, with the Red crew, the vault thief and the optio, more red follows the first: across the way back, to one side, or where you have just stepped to. Look for the clear ground, not just the way out. There is always some in reach, and every shape still gives at least 1.8 seconds.
-- Only a man who moves can be caught by the red that follows; standing in the first blow costs about what it did (less from the vault thief), though wind-ups come a little more often. Ordinary blows, health, XP and purses are as they were.
+- In those phases every blow painted on the ground costs far more, though none can fell him from full health; the steadier try (after two losses) takes that off again. A careful player now wins about 94-96% of first tries, one who misses three shapes in ten about 70%, and one who never moves almost none. Ordinary blows, foes' health, XP and purses are as they were.
+- Quest fights look down from higher up, so the red and the clear ground can be seen past litters and columns; the story card, its arrow and the date wait until the fight is over (on a phone on its side the card lay right over Lucius).
+- A save left beside a job no longer opens the job's panel over the title's Continue button.
 
 # Via Sacra · 21 December 2026
 

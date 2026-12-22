@@ -703,6 +703,9 @@ export function createView(canvas, state) {
   let initial = true,
     vista = null
   let terrainTilt=0
+  const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
+  let fightLens = false, // a quest fight (arena-view.js): look down on the ground he can step to
+    down = 0
   const lastPose = { pos: new T.Vector3(), quat: new T.Quaternion() }
   function render(p, path, selected, work, t, dt, target, enemy) {
     here = p
@@ -788,6 +791,12 @@ export function createView(canvas, state) {
       if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
       camera.updateProjectionMatrix()
     }
+    // Quest fights: from well above, whatever the street camera was at (he may tip it further down, never flatter), and
+    // a little further off on a phone on its side, so the red and the clear ground round him are both in the picture.
+    const fighting = fightLens && !inside
+    down += (Number(fighting) - down) * (still || initial ? 1 : 1 - Math.exp(-dt * 5))
+    if (down < 0.002) down = 0
+    const pitched = inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down)
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     tilt +=
@@ -795,7 +804,7 @@ export function createView(canvas, state) {
         inside ? -1.23 : wide * 0.975,
         arena
           ? Math.max(-0.71, 0.018 + (pitch - 0.24) * (pitch < 0.24 ? 0.66 : 1))
-          : pitch - (inside ? (bath ? 0.09 : 0.056) : 0),
+          : pitched - (inside ? (bath ? 0.09 : 0.056) : 0),
       ) -
         tilt) *
       ease
@@ -810,7 +819,7 @@ export function createView(canvas, state) {
       : fight || enemy
         ? 21
         : 144
-    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : Math.min(zoom, cap)
+    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : fighting ? innerHeight < 500 ? 27 : T.MathUtils.clamp(zoom, 18, 24) : Math.min(zoom, cap)
     range += (wanted - range) * ease
     // During the fall the head travels another body length past the tile.
     const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
@@ -1323,6 +1332,8 @@ export function createView(canvas, state) {
     ;[scene.fog.near, scene.fog.far] = fog
     return out
   }
+  // Quest fights turn this on for as long as they last.
+  const fightCamera = (on) => (fightLens = !!on)
   // Playtests (tests/roads-shots.js): set the camera directly.
   globalThis.__cam = (y, pi, z) => ((yaw = y), (pitch = pi), (zoom = z), (vista = null))
   return {
@@ -1330,6 +1341,7 @@ export function createView(canvas, state) {
     probe,
     strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },
     sweep,
+    fightCamera,
     scene,
     renderer, // Round 13 legion hook: the drill battle renders its own scene with it
     get place() {

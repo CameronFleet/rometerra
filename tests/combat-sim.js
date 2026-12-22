@@ -22,14 +22,16 @@ const bread = [3, 4], // [how many, health each]
   stew = [3, 7]
 // name: [fight, Brawling, kit, food, [poor wins lo, hi, poor health lo, hi, good wins lo, hi, good health lo]] (the spec's targets)
 const street = (lv, kit, food) => [streetFight({ level: lv, role: 'Rival' }, lv), lv, kit, food, [60, 85, 0, 60, 97, 100, 60]]
+// The later quest fights (22 Dec): a careful player wins 85-97% first time, whatever a still one does.
+const later = [0, 100, 0, 100, 85, 97, 0]
 export const cases = {
   'First Day': [streetFight({ level: 2, role: 'Cutpurse' }, 1, true), 1, {}, [0, 0], [98, 100, 40, 75, 100, 100, 80]],
   'Seven Copies': ['copies', 6, tier1, bread, [65, 85, 0, 50, 98, 100, 60]],
-  'Ursus (The Open Door)': ['red-crew', 6, tier1b, bread, [30, 55, 0, 40, 95, 100, 50]],
-  'Appian ambush': ['ambush', 11, tier2, stew, [10, 40, 0, 100, 85, 97, 0]],
-  'Red crew': ['crew', 13, tier2, stew, [10, 40, 0, 100, 85, 97, 0]],
-  'Vault thief': ['vault-thief', 20, tier3, stew, [10, 40, 0, 100, 85, 97, 0]],
-  'Optio’s bout': ['optio', 10, tier2, stew, [10, 40, 0, 100, 85, 97, 0]],
+  'Ursus (The Open Door)': ['red-crew', 6, tier1b, bread, later],
+  'Appian ambush': ['ambush', 11, tier2, stew, later],
+  'Red crew': ['crew', 13, tier2, stew, later],
+  'Vault thief': ['vault-thief', 20, tier3, stew, later],
+  'Optio’s bout': ['optio', 10, tier2, stew, later],
   'Street rival, level 2': street(2, bare, bread),
   'Street rival, level 4': street(4, tier1, bread),
   'Street rival, level 6': street(6, tier1b, bread),
@@ -56,7 +58,7 @@ export function hero(lv, kit) {
   Object.assign(s.kit, kit)
   return fighter(s)
 }
-export function fight(def, h, { good = false, seed = 1, food = [0, 0], steady = false } = {}) {
+export function fight(def, h, { good = false, sees = 0.9, seed = 1, food = [0, 0], steady = false } = {}) {
   let sd = (seed * 7919) % 2147483647
   const random = () => (sd = (sd * 16807) % 2147483647) / 2147483647
   const me = { x: 0, z: 1.4 }
@@ -80,7 +82,7 @@ export function fight(def, h, { good = false, seed = 1, food = [0, 0], steady = 
     let goal = null
     if (good) {
       const red = shapesOf(q)
-      for (const t of red) if (!plan.has(t)) plan.set(t, random() < 0.9)
+      for (const t of red) if (!plan.has(t)) plan.set(t, random() < sees)
       const seen = red.filter((t) => plan.get(t) && q.t - t.start > 600)
       const covers = (at) => seen.find((t) => inShape(t, at.x, at.z))
       if (spot && (!seen.length || covers(spot) || Math.hypot(spot.x - me.x, spot.z - me.z) < 0.05)) spot = null
@@ -134,6 +136,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     const t = row[4]
     const bad = t && [p.wins < t[0] || p.wins > t[1], p.health < t[2] || p.health > t[3], g.wins < t[4] || g.wins > t[5], g.health < t[6]]
     console.log(name.padEnd(28) + show(p) + ((bad?.[0] ? ' w!' : '') + (bad?.[1] ? ' h!' : '')).padEnd(5) + show(g) + ((bad?.[2] ? ' w!' : '') + (bad?.[3] ? ' h!' : '')).padEnd(5) + g.opens.toFixed(1))
+    if (typeof row[0] === 'string') console.log('  sees seven in ten'.padEnd(62) + show(table(row, N, { good: true, sees: 0.7 })))
     if (!t || t[0] < 98) console.log('  steadier'.padEnd(28) + show(table(row, N, { steady: true })))
   }
 }

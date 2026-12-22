@@ -9,7 +9,8 @@ import { arenaPlay } from './arena-bot.js'
 // Knot paper). Then a desktop spot-check (1280x800): 1.4 start to finish.
 // Screenshots: OUT (default ~/tiro/assets/rome-game/m2/series). SIZE=iphone|desktop runs one.
 // The iPhone run in four parts, for a busy Mac: PART=1 (to Formiae), 2 (to the Bearers), 3 (to the Auction), 4 (the
-// rest). Each keeps its save in OUT and the next goes on from it.
+// rest). The desktop run in three: PART=1 (to the muster), 2 (to the tombs), 3 (the ambush and the rest). Each keeps its
+// save in OUT and the next goes on from it.
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -69,8 +70,9 @@ function regionsFor(st, [cmd, a, b]) {
 
 async function run(size) {
   const phone = size === 'iphone'
-  const part = phone ? Number(process.env.PART || 0) : 0
-  const from = part > 1 ? JSON.parse(await readFile(out + '/part-' + (part - 1) + '.json', 'utf8')) : null
+  const part = Number(process.env.PART || 0),
+    last = phone ? 4 : 3
+  const from = part > 1 ? JSON.parse(await readFile(out + '/' + size + '-part-' + (part - 1) + '.json', 'utf8')) : null
   const ctx = await env.browser.newContext(phone ? { ...env.devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
   // Test hook: the live save, for reading state between steps.
@@ -133,7 +135,7 @@ async function run(size) {
     lepidus: { sort: 'lepidus-petitions', river: 'lepidus-cutscene-river', ring: 'lepidus-ring', notes: 'lepidus-margin-notes' },
     muster: { ara: 'muster-ara-martis' },
   }
-  async function quest(id, picks = {}) {
+  async function quest(id, picks = {}, until = '') {
     const t0 = Date.now()
     const s0 = await live()
     assert.ok(!s0.quests[id]?.done, id + ' not done yet')
@@ -188,6 +190,7 @@ async function run(size) {
     await h.drive(id, {
       picks,
       stepMs: 240000,
+      until,
       hooks: {
         async step(stepId, step) {
           if (step.type === 'cutscene') return // the watcher above
@@ -210,6 +213,7 @@ async function run(size) {
     await assist
     await h.closeCards(async (i) => i === 0 && (await h.shot(id + '-commentarii')))
     const s1 = await live()
+    if (until) return s1
     assert.ok(s1.quests[id]?.done, id + ' done')
     console.log(size, id, 'done in', Math.round((Date.now() - t0) / 1000) + 's')
     return s1
@@ -220,8 +224,8 @@ async function run(size) {
     const leg = async (n, f) => {
       if (part && part !== n) return
       await f()
-      if (!part || n === 4) return
-      await writeFile(out + '/part-' + n + '.json', JSON.stringify({ seen, save: await page.evaluate((k) => localStorage.getItem(k), saveKey) }))
+      if (!part || n === last) return
+      await writeFile(out + '/' + size + '-part-' + n + '.json', JSON.stringify({ seen, save: await page.evaluate((k) => localStorage.getItem(k), saveKey) }))
       console.log('part', n, 'done', JSON.stringify(seen))
     }
     if (phone) {
@@ -296,11 +300,14 @@ async function run(size) {
       })
     } else {
       // Desktop spot-check: Letters for Formiae end to end.
-      const s = await quest('muster')
-      assert.ok(s.vows.known.includes('mars'))
-      await quest('formiae', { intro: 'oratory' })
+      await leg(1, async () => {
+        const s = await quest('muster')
+        assert.ok(s.vows.known.includes('mars'))
+      })
+      await leg(2, () => quest('formiae', { intro: 'oratory' }, 'tombs'))
+      await leg(3, () => quest('formiae', { intro: 'oratory' }))
     }
-    if (!part || part === 4) {
+    if (!part || part === last) {
       assert.ok(seen.cutscenes >= (phone ? 8 : 2), 'cutscenes seen: ' + seen.cutscenes)
       assert.ok(seen.fights >= (phone ? 2 : 1), 'fights seen: ' + seen.fights)
     }

@@ -348,9 +348,9 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
   }
 
   // ---- the generic driver: read the screen, do the obvious next thing, until the quest is done ----
-  // hooks.step(stepId, tag) is called once per step the first time it is seen (screenshots, checks);
+  // until: a step to stop at. hooks.step(stepId, tag) is called once per step the first time it is seen (screenshots, checks);
   // hooks.boss(id) plays a boss step (the Lemures); picks names the choice per choose step.
-  async function drive(id, { picks = {}, hooks = {}, limit = 500, stepMs = 0 } = {}) {
+  async function drive(id, { picks = {}, hooks = {}, limit = 500, stepMs = 0, until = '' } = {}) {
     const steps = registry[id].steps
     const seen = new Set()
     const timing = {}
@@ -361,6 +361,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
       const s = await state()
       if (s.quests?.[id]?.done) break
       const step = steps[s.quests?.[id]?.at ?? 0]
+      if (until && step.id === until) return { timing, windups } // a run in parts stops here
       // Fail fast (stepMs): one step that does not move on in time is a stuck run, not a slow one.
       if (step.id !== stepAt) (stepAt = step.id), (stepT0 = Date.now())
       else if (stepMs && Date.now() - stepT0 > stepMs) throw new Error(size + ': ' + id + ' stuck at step ' + step.id + ' for ' + Math.round((Date.now() - stepT0) / 1000) + ' s')

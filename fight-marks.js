@@ -18,6 +18,10 @@ const css = `
 @media (max-width:720px){body:is(.fighting,.questFight) #notice{bottom:auto!important;top:calc(var(--top) + 92px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
 /* The date moved up there too: it steps aside while he fights. */
 @media (max-width:720px){body:is(.fighting,.questFight) #fasti{display:none}}
+/* A quest fight needs the ground: the story card (on a phone on its side it lay right over Lucius), its arrow and the date wait. */
+body.questFight :is(#trail,#bearing,#fasti){display:none}
+/* A phone on its side: the four menu buttons too (Eat stays); they cover the ground in front of him. */
+@media (max-height:480px){body.questFight nav{display:none}body.questFight #notice{bottom:auto!important;top:calc(var(--top) + 92px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
 body.questHit #world{animation:qfShake .2s}
 @keyframes qfShake{25%{translate:-4px 3px}50%{translate:3px -2px}75%{translate:-2px 1px}}
 `

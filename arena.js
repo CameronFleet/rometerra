@@ -15,7 +15,7 @@
 import { inShape } from './foes.js'
 
 export const ROUND = 600 // ms, the game's tick
-export const STEADY = { dmg: 0.6, ms: 1.3 } // the steadier retry after two losses
+export const STEADY = { dmg: 0.6, ms: 1.3, heat: 0 } // the steadier retry after two losses (heat: how much of a later phase's extra cost stays)
 export const RADIUS = 14 // foes keep to the ground round where the fight began
 export const FLEE = 30 // Lucius further than this from it has walked away (a loss)
 export const OPEN = 2400 // ms a man is off balance after a telegraph Lucius stood in and walked out of
@@ -58,8 +58,8 @@ const behind = (n, k = 1.4) => ({ m: 'smash', n, at: 'behind', d: 2.8, after: 50
 const side = (n, k = 1.4) => ({ m: 'smash', n, at: 'side', d: 2.8, after: 500, k })
 const turn = (n, k = 1.4) => ({ m: 'charge', n, at: 'turn', d: 1, after: 500, k })
 export const WAVES = {
-  'charge+': { first: 'charge', then: [side('Kicked bench'), chase('Thrown stool')] },
-  'haymaker+': { first: 'haymaker', then: [behind('Kicked bench'), chase('Thrown stool')] },
+  'charge+': { first: 'charge', then: [side('Kicked bench', 1.2), chase('Thrown stool')] },
+  'haymaker+': { first: 'haymaker', then: [behind('Kicked bench', 1.2), chase('Thrown stool')] },
   'club+': { first: 'club', then: [behind('Falling tomb-stone', 1.1), chase('Thrown club', 1)] },
   'rush+': { first: 'charge', then: [side('Falling tomb-stone', 1.1), chase('Thrown club', 1)] },
   'smash+': { first: 'smash', then: [turn('Rolling stone', 1.1)] },
@@ -68,8 +68,8 @@ export const WAVES = {
   'grab+': { first: 'grab', then: [side('Tipped litter')] },
   'slash+': { first: 'slash', then: [behind('Sack of denarii', 1), chase('Thrown knife', 0.7)] },
   'sack+': { first: 'sack', then: [turn('Knife lunge', 1), chase('Thrown knife', 0.7)] },
-  'heavy+': { first: 'heavy', then: [turn('Shield rush', 1.6), chase('Thrown javelin', 1.4)] },
-  'bash+': { first: 'bash', then: [side('Big swing', 1.6), chase('Thrown javelin', 1.4)] },
+  'heavy+': { first: 'heavy', then: [turn('Shield rush'), chase('Thrown javelin')] },
+  'bash+': { first: 'bash', then: [side('Big swing'), chase('Thrown javelin')] },
 }
 const moveOf = (key) => MOVES[WAVES[key]?.first || key]
 
@@ -78,18 +78,18 @@ const moveOf = (key) => MOVES[WAVES[key]?.first || key]
 // keep: a thrower hangs back this far while his friends stand; flank: circles behind Lucius; every: ms between moves.
 export const FOES = {
   ursus: { name: 'Ursus', level: 8, look: 'clodian', kit: { weapon: 'gloves' }, acc: 18, def: 13, hit: 4, speed: 4, reach: 1.7, max: 34, walk: 2.4, moves: ['haymaker'], every: [3000, 4000], first: 3000 },
-  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [2700, 3500], first: 2600 },
-  big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2, moves: ['smash'], every: [2900, 3700], first: 2000 },
-  quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 15, def: 12, hit: 4, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [2400, 3200], first: 2200 },
-  tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 18, def: 13, hit: 6, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3000, 3900], first: 2800 },
-  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [3200, 4100], first: 3800 },
-  thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 28, def: 22, hit: 8, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [2600, 3300], first: 2400 },
+  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [3800, 5000], first: 2600 },
+  big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2, moves: ['smash'], every: [4800, 6000], first: 2000 },
+  quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 15, def: 12, hit: 4, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [6000, 7500], first: 2200 },
+  tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 18, def: 13, hit: 6, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3900, 5000], first: 2800 },
+  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [4200, 5300], first: 3800 },
+  thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 28, def: 22, hit: 8, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [3200, 4100], first: 2400 },
   tearer: { name: 'The man with the scraper', level: 6, look: 'porter', kit: {}, acc: 16, def: 10, hit: 4, speed: 4, reach: 1.7, max: 30, walk: 2.4, moves: ['swing'], every: [2200, 3000], first: 1800 },
-  optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 20, def: 14, hit: 6, speed: 4, reach: 1.8, max: 56, walk: 2.4, moves: ['heavy', 'bash'], every: [2800, 3600], first: 2800 },
+  optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 20, def: 14, hit: 6, speed: 4, reach: 1.8, max: 56, walk: 2.4, moves: ['heavy', 'bash'], every: [3400, 4400], first: 2800 },
 }
 
 // The fights the quests name. phases: when foe 0 falls to `at` of his health: moves, pace (x every), adds, say; also:
-// other men's new moves, by kind. fair: no red is painted that leaves Lucius no clear ground in reach (fair() below).
+// other men's new moves, by kind; heat: standing in the red costs this many times the bite from here on. fair: no red is painted that leaves Lucius no clear ground in reach (fair() below).
 // slow: a multiplier on every wind-up (the first fight is the gentlest). bite: the share of Lucius's health a
 // telegraph takes when he stands in it (0.1 in the First Day, 0.2 by Seven Copies, 0.3 or so from The Open Door). at: the fight's own ground.
 export const FIGHTS = {
@@ -107,7 +107,7 @@ export const FIGHTS = {
     foes: ['ursus'],
     slow: 1.15,
     bite: 0.32,
-    phases: [{ at: 0.7, moves: ['haymaker+', 'charge+'], pace: 0.9, say: 'Ursus spits and lowers his head. He means to run you down.' }],
+    phases: [{ at: 0.85, moves: ['haymaker+', 'charge+'], pace: 1.1, heat: 1.9, say: 'Ursus spits and lowers his head. He means to run you down.' }],
   },
   ambush: {
     fair: true,
@@ -115,7 +115,7 @@ export const FIGHTS = {
     foes: ['bassus', 'quiet'],
     slow: 1.05,
     bite: 0.24,
-    phases: [{ at: 0.8, moves: ['club+', 'rush+'], adds: ['big'], also: { big: ['smash+'] }, say: 'The big one stops watching and picks up a tomb-stone.' }],
+    phases: [{ at: 0.7, moves: ['club+', 'rush+'], heat: 2.55, adds: ['big'], also: { big: ['smash+'] }, say: 'The big one stops watching and picks up a tomb-stone.' }],
   },
   crew: {
     fair: true,
@@ -123,7 +123,7 @@ export const FIGHTS = {
     foes: ['tough', 'brother'],
     slow: 1,
     bite: 0.31,
-    phases: [{ at: 0.8, moves: ['sweep+', 'pole+'], also: { brother: ['grab+'] }, pace: 0.85, say: 'The tough grabs a litter pole. Keep them both in front of you.' }],
+    phases: [{ at: 0.8, moves: ['sweep+', 'pole+'], also: { brother: ['grab+'] }, pace: 0.85, heat: 1.75, say: 'The tough grabs a litter pole. Keep them both in front of you.' }],
   },
   'vault-thief': {
     fair: true,
@@ -132,8 +132,8 @@ export const FIGHTS = {
     slow: 1,
     bite: 0.25,
     phases: [
-      { at: .7, moves: ['slash+', 'coins'], pace: 0.95, say: 'He tears the sack and flings coin. Close in: the ring is safe in the middle.' },
-      { at: .35, moves: ['dart', 'sack+', 'slash+'], pace: 0.8, say: 'Cornered, he goes for you twice in a row.' },
+      { at: 0.8, moves: ['slash+', 'coins'], pace: 0.9, heat: 2.4, say: 'He tears the sack and flings coin. Close in: the ring is safe in the middle.' },
+      { at: 0.45, moves: ['dart', 'sack+', 'slash+'], pace: 0.8, heat: 2.4, say: 'Cornered, he goes for you twice in a row.' },
     ],
   },
   optio: {
@@ -142,7 +142,7 @@ export const FIGHTS = {
     foes: ['optio'],
     slow: 1.1,
     bite: 0.33,
-    phases: [{ at: 0.65, moves: ['heavy+', 'bash+'], pace: 0.85, say: 'The optio stops smiling. Faster now.' }],
+    phases: [{ at: 0.65, moves: ['heavy+', 'bash+'], pace: 1, heat: 1.7, say: 'The optio stops smiling. Faster now.' }],
   },
 }
 
@@ -205,6 +205,7 @@ export function createQuestFight(id, { hero, centre, spots = [], open = () => tr
     foes: [],
     you: { hp: hero.max, max: hero.max, stats: { acc: hero.accuracy, def: hero.defence, hit: hero.hit, speed: hero.speed, reach: hero.reach, block: hero.block || 0 }, fight: -1, cool: 0, eatAt: -1e9, missed: 0 },
     phase: 0,
+    heat: 1,
     status: 'play',
     clock: 0,
     ev: [],
@@ -232,7 +233,9 @@ export const standing = (q) => q.foes.filter((f) => f.hp > 0)
 export const msOf = (q, m) => Math.round(m.ms * (q.def.slow || 1) * (q.steady ? STEADY.ms : 1))
 export const isOpen = (q, f) => f.hp > 0 && q.t < f.open
 // What a telegraph takes from a Lucius with this much full health, give or take a tenth.
-export const biteOf = (q, m) => Math.max(1, Math.round(q.you.max * (q.def.bite || 0.3) * m.k * (0.9 + 0.2 * q.random())))
+// heat: a later phase's red costs this many times as much (FIGHTS phases); the steadier try takes that off again.
+export const heatOf = (q) => 1 + (q.heat - 1) * (q.steady ? STEADY.heat : 1)
+export const biteOf = (q, m) => Math.max(1, Math.round(q.you.max * (q.def.bite || 0.3) * heatOf(q) * m.k * (0.9 + 0.2 * q.random())))
 function hurt(q, d) {
   if (q.scale) d = Math.max(0, Math.round(q.scale(d)))
   if (q.steady && d) d = Math.max(1, Math.round(d * STEADY.dmg))
@@ -382,6 +385,7 @@ function phases(q) {
   while (q.phase < list.length && lead.hp <= lead.max * list[q.phase].at) {
     const ph = list[q.phase++]
     if (ph.moves && lead.hp > 0) lead.moves = ph.moves.slice()
+    if (ph.heat) q.heat = ph.heat
     if (ph.pace) for (const f of q.foes) f.pace = ph.pace
     for (const k of ph.adds || []) addFoe(q, k)
     for (const f of q.foes) if (ph.also?.[f.kind]) f.moves = ph.also[f.kind].slice()

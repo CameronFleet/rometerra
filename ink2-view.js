@@ -371,7 +371,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
 
   // ---- the frame: the jar, walk-up to M2 steps and job tables
   const mem = { carry: null, last: { x: p.x, z: p.z }, fired: '', first: true, bark: 0 }
-  const busyUi = () => !document.querySelector('#veil')?.hidden || !document.querySelector('#questCard')?.hidden || !!document.querySelector('#inkFight, #cutscene')
+  const busyUi = () => document.body.classList.contains('opening') || !document.querySelector('#veil')?.hidden || !document.querySelector('#questCard')?.hidden || !!document.querySelector('#inkFight, #cutscene')
   function carry(q, step, dt, moved) {
     const key = q.id + ':' + s.quests[q.id].at
     if (mem.carry?.key !== key) {
