@@ -38,8 +38,20 @@ function disc(r, y, colour, kind) {
   ground.add(m)
   return m
 }
-disc(900, -0.12, 0x94aa62, 1)
+const lawn = disc(900, -0.12, 0x94aa62, 1)
 const yard = disc(1, -0.04, 0xd8b586, 0)
+// plan.pit: outline [[x, z], ...] of a court dug into the ground; both layers get that hole. Plans without one keep the plain discs.
+const whole = new Map([[lawn, lawn.geometry], [yard, yard.geometry]])
+function dig(pit, r) { // r: the yard's radius
+  for (const [m, plain] of whole) {
+    if (m.geometry !== plain) m.geometry.dispose()
+    m.geometry = plain
+    if (!pit) continue
+    const k = m === yard ? r : 1, s = new T.Shape().absarc(0, 0, m === yard ? 1 : 900, 0, 2 * Math.PI)
+    s.holes.push(new T.Path(pit.map(([x, z]) => new T.Vector2(x / k, -z / k))))
+    m.geometry = new T.ShapeGeometry(s, 48)
+  }
+}
 
 // The game's citizen, for scale.
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -313,6 +325,7 @@ async function set() {
   reach = (indoors ? plan.inside.r : k?.r || plan.r) || 30
   ground.visible = !indoors || !!plan.inside.ground
   yard.scale.setScalar(reach + 9)
+  dig(plan.pit, reach + 9)
   controls.enabled = !indoors
   walking.on = false
   $('walk').hidden = !indoors
