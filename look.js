@@ -8,20 +8,29 @@ export const times = {
   dusk: { name: 'Dusk', sky: c(0x4a5a92), mid: c(0xc98396), fog: c(0xe39a72), sun: c(0xff8f56), sunI: 1.35, hemiSky: c(0x9d9ad8), hemiGround: c(0x8a5048), hemiI: 1.12, from: [-160, 40, 60], cloud: 0.52, cloudLit: c(0xffb07c), cloudDark: c(0x8a5c86), lamp: 1, stars: 0.25 },
   night: { name: 'Night', sky: c(0x0c1430), mid: c(0x1c2a52), fog: c(0x2a3457), sun: c(0x9db6f2), sunI: 0.75, hemiSky: c(0x6076b8), hemiGround: c(0x3a2b30), hemiI: 1.02, from: [90, 130, 70], cloud: 0.4, cloudLit: c(0x46588c), cloudDark: c(0x1a2548), lamp: 1.1, stars: 1 },
 }
+// The plainer looks Rome had before, kept for a region (Ostia), whose own ground and paint were made under them: sky to haze, no clouds.
+const plain = (k) => ({ ...k, mid: k.sky, from: [-172, 285, 130], cloud: 0, cloudLit: k.sky, cloudDark: k.sky, stars: 0, plain: 1 })
+export const regional = {
+  day: plain({ name: 'Day', sky: c(0xafd8df), fog: c(0xf6d8ba), sun: c(0xffedce), sunI: 2.47, hemiSky: c(0xe1ebff), hemiGround: c(0xffccd6), hemiI: 1.58, lamp: 0 }),
+  dusk: plain({ name: 'Dusk', sky: c(0xe0a27c), fog: c(0xc98d72), sun: c(0xffa45c), sunI: 1.55, hemiSky: c(0xb09ad0), hemiGround: c(0x7d4a3a), hemiI: 1.08, lamp: 1 }),
+  night: plain({ name: 'Night', sky: c(0x131b31), fog: c(0x1a2239), sun: c(0x9db3ea), sunI: 0.5, hemiSky: c(0x5a6ba0), hemiGround: c(0x33251f), hemiI: 0.82, lamp: 1 }),
+}
 // Value noise, the same on every phone (no sine: they round it differently).
 const NOISE = `
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 `
 export function heaven(T) {
-  const u = { high: { value: new T.Color() }, mid: { value: new T.Color() }, low: { value: new T.Color() }, lit: { value: new T.Color() }, dark: { value: new T.Color() }, glow: { value: new T.Color() }, sun: { value: new T.Vector3(0, 1, 0) }, cloud: { value: 0.4 }, stars: { value: 0 }, drift: { value: 0 }, moon: { value: 0 } }
+  const u = { high: { value: new T.Color() }, mid: { value: new T.Color() }, low: { value: new T.Color() }, lit: { value: new T.Color() }, dark: { value: new T.Color() }, glow: { value: new T.Color() }, sun: { value: new T.Vector3(0, 1, 0) }, cloud: { value: 0.4 }, stars: { value: 0 }, drift: { value: 0 }, moon: { value: 0 }, plain: { value: 0 } }
   const m = new T.Mesh(new T.SphereGeometry(1, 24, 16), new T.ShaderMaterial({
     uniforms: u, side: T.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 dir;void main(){dir=position;vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position*100.,1.);gl_Position=q.xyww;gl_Position.z=q.w*.99999;}',
-    fragmentShader: `precision highp float;varying vec3 dir;uniform vec3 high,mid,low,lit,dark,glow,sun;uniform float cloud,stars,drift,moon;${NOISE}
+    fragmentShader: `precision highp float;varying vec3 dir;uniform vec3 high,mid,low,lit,dark,glow,sun;uniform float cloud,stars,drift,moon,plain;${NOISE}
     void main(){
       vec3 d=normalize(dir);float up=d.y,near=max(0.,dot(d,sun));
-      vec3 c=mix(low,mid,smoothstep(.0,.13,up));c=mix(c,high,smoothstep(.07,.5,up));
+      vec3 c=mix(low,high,smoothstep(.015,.3,up));
+      if(plain<.5){
+      c=mix(low,mid,smoothstep(.0,.13,up));c=mix(c,high,smoothstep(.07,.5,up));
       // warmth round the sun, and the sun or moon itself
       c+=glow*(pow(near,6.)*.16+pow(near,40.)*.28)*smoothstep(-.02,.12,up);
       if(stars>.01&&up>.02){vec2 g=vec2(atan(d.z,d.x)*38.,up*62.);vec2 k=floor(g);float s=h21(k);if(s>.93){vec2 o=fract(g)-.5-.34*(vec2(h21(k+7.),h21(k+13.))-.5)*2.;c+=vec3(.95,.92,.8)*stars*(1.-smoothstep(.02,.13,length(o)))*(.35+.65*fract(s*57.))*smoothstep(.02,.16,up);}}
@@ -36,6 +45,7 @@ export function heaven(T) {
         vec3 k=mix(dark,lit,.35+.65*side);k=mix(k,lit,.35*step(a,edge+.17));
         c=mix(c,mix(low,k,smoothstep(.02,.16,up)),body*smoothstep(.015,.09,up)*.92);
       }
+      }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -44,8 +54,8 @@ export function heaven(T) {
   m.frustumCulled = false
   m.renderOrder = 5
   // set(look) shows a look; of(look) makes a plain copy of one, get() of what shows now; blend(a, b, t) goes between two (for a fade).
-  const COLOURS = { high: 'sky', mid: 'mid', low: 'fog', lit: 'cloudLit', dark: 'cloudDark', glow: 'sun' }, NUMBERS = ['cloud', 'stars', 'moon']
-  const of = (k) => ({ ...Object.fromEntries(Object.entries(COLOURS).map(([n, from]) => [n, new T.Color(k[from])])), sun: new T.Vector3(...k.from).normalize(), cloud: k.cloud, stars: k.stars, moon: k.stars > 0.9 ? 1 : 0 })
+  const COLOURS = { high: 'sky', mid: 'mid', low: 'fog', lit: 'cloudLit', dark: 'cloudDark', glow: 'sun' }, NUMBERS = ['cloud', 'stars', 'moon', 'plain']
+  const of = (k) => ({ ...Object.fromEntries(Object.entries(COLOURS).map(([n, from]) => [n, new T.Color(k[from])])), sun: new T.Vector3(...k.from).normalize(), cloud: k.cloud, stars: k.stars, moon: k.stars > 0.9 ? 1 : 0, plain: k.plain || 0 })
   const get = () => ({ ...Object.fromEntries([...Object.keys(COLOURS), 'sun'].map((n) => [n, u[n].value.clone()])), ...Object.fromEntries(NUMBERS.map((n) => [n, u[n].value])) })
   const blend = (a, b, t) => {
     for (const n in COLOURS) u[n].value.copy(a[n]).lerp(b[n], t)

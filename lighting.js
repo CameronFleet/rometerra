@@ -28,8 +28,9 @@ export function lighting({ scene, sun, hemi, heaven }, seconds = 1.2) {
     heaven: heaven?.userData.get(),
   })
   const day = read()
+  let looks = null // a region's own three looks, or null for the city's
   const look = (name) => {
-    const p = presets[name]
+    const p = looks ? looks[name] : presets[name]
     if (!p) return day
     const c = (v) => new Color(v)
     return { sky: c(p.sky), fog: c(p.fog), sun: c(p.sun), sunI: p.sunI, hemiSky: c(p.hemiSky), hemiGround: c(p.hemiGround), hemiI: p.hemiI, lamp: p.lamp, heaven: heaven?.userData.of(p) }
@@ -64,6 +65,13 @@ export function lighting({ scene, sun, hemi, heaven }, seconds = 1.2) {
       to = look(next)
       u = 0
       return true
+    },
+    // Another place with looks of its own ({ day, dusk, night }), or null for home: no fade, the crossing's card covers it.
+    place(own = null) {
+      looks = own
+      from = to = look(current)
+      u = 1
+      apply(1)
     },
     tick(dt) {
       if (u >= 1) return

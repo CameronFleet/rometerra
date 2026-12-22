@@ -1,7 +1,7 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
-import { times, heaven as firmament } from './look.js'
+import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
@@ -1431,6 +1431,7 @@ export function createView(canvas, state) {
     })
     for (const a of standing.values()) keep.add(a.mesh.material)
     freeTree(root, keep)
+    lights.place(null)
     sunOver(0, 0)
   }
   // Go to a region (its def from regions.js), or home with null. The art is fetched before anything changes, so a
@@ -1444,6 +1445,7 @@ export function createView(canvas, state) {
     scene.remove(rome)
     freeTree(rome, null)
     region = { def, root: worldRoot(def.id), update() {} }
+    lights.place(regional) // a region keeps the light its ground and paint were made for
     scene.add(region.root)
     try {
       const built = art.build({ scene: region.root, renderer })
