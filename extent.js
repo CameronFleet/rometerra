@@ -2,13 +2,13 @@
 // how its heights are kept. Pure, and imports nothing, so everything may read it.
 //
 // Map 1 is the city every live build has had. Map 2 is the bigger one: every position in the city multiplied by 1.25
-// about (0, 0), while people, doors, plots, street widths and buildings stay full size. TO SWITCH, change LIVE below
-// (docs/BIGGER-ROME.md lists what has to be ready first). Until then map 2 is only a trial, reached by ?map=2 on this
-// computer (never on the live site: it would convert the player's save) or ROME_MAP=2 in node.
+// about (0, 0), while people, doors, plots, street widths and buildings stay full size. LIVE below says which
+// one players have (docs/BIGGER-ROME.md: how to go back). The other is only for this computer: ?map=1, or ROME_MAP=1 in node
+// (most unit tests are written for map 1).
 //
 // Limits: Rome inside x = +/-1,780; interiors at x 1,800 to 2,060; Ostia from x = 2,124; nothing past 3,276 m, because
 // online positions are 16-bit tenths of a metre.
-export const LIVE = 1
+export const LIVE = 2
 
 const define = (version, scale, edge, up) => {
   // Heights: one sample every `pitch` metres on the plan's own grid (1.5 m a printed pixel at map 1); column `col` and
