@@ -3,6 +3,7 @@ import * as T from './vendor/three.js'
 import { positions, colours } from './figure.js'
 import { unpack, SHADE, GLOW } from './mesh.js'
 import { times, heaven, grain } from './look.js'
+import { fill, crowd as spectators } from './crowd.js'
 import list from './list.js'
 import { names, news } from './names.js'
 import sources from './sources.js'
@@ -143,6 +144,15 @@ function sunlight(b, piece, add) {
   m.scale.setScalar(q.unit); m.position.fromArray(q.mid); m.userData.when = b.plan.inside.sun.when; m.renderOrder = add ? 9 : 0
   stage.add(m)
 }
+// Spectators, plan.crowd (kit/crowd.js). A view may ask for a share of the seats: { crowd: 0..1, cheer, wave }. Otherwise an ordinary day.
+let house = null
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+function seats() {
+  const q = b.plan.crowd
+  house = q ? (b.house ??= spectators(T, fill(q.rows(), q.options))) : null
+  if (house) stage.add(house.group)
+}
+function fillHouse(share, cheer = 0, wave = 0) { house.share(share); house.cheer(cheer); house.wave(calm ? 0 : wave); house.time(1.3) }
 const stage = new T.Group()
 scene.add(stage)
 let halos = null
@@ -190,6 +200,10 @@ function frame(t) {
     const away = camera.position.distanceTo(controls.target)
     scene.fog.near = away + 50; scene.fog.far = away + 300
   }
+  if (house) {
+    house.version(version === 'far' || (!indoors && camera.position.length() > b.plan.crowd.far) ? 'far' : 'near')
+    if (indoors && !calm && !study.held && document.visibilityState === 'visible') { house.time(t / 1000); wake() }
+  }
   renderer.render(scene, camera)
 }
 // On foot inside: plan.inside.floor(x, z) gives the height there, or null where he can't go.
@@ -234,6 +248,7 @@ function look(i) {
   angle = i % all.length
   $('angle').textContent = `View ${angle + 1}/${all.length}`
   const v = all[angle]
+  if (house) fillHouse(v.crowd ?? b.plan.crowd.ordinary, v.cheer, v.wave)
   if (indoors) {
     const [x, z] = v.at, y = (v.floor ?? b.plan.inside.floor(x, z) ?? 0) + (v.y ?? head.eye)
     camera.position.set(x, y, z)
@@ -286,6 +301,7 @@ async function set() {
   const { plan } = b, k = plan.kinds?.[kind], puts = indoors ? plan.inside.put || [{ piece: 'inside' }] : k ? k.put : plan.outside || [{ piece: 'outside' }]
   for (const q of puts) put(q.of ? await load(q.of) : b, q.piece, version, q)
   if (indoors && plan.inside.sun) { sunlight(b, plan.inside.sun.patch, false); sunlight(b, plan.inside.sun.shaft, true) }
+  seats()
   if (halos.length) {
     const sizes = [...new Set(halos.map((h) => h.size))]
     for (const s of sizes) {
@@ -380,6 +396,7 @@ addEventListener('resize', resize)
 globalThis.study = {
   show, look, camera, controls, head, get id() { return now }, get ready() { return status.hidden },
   still() { spin = false },
+  crowd(share, cheer, wave, time) { fillHouse(share, cheer, wave); if (time) house.time(time); study.held = true; wake(); return house.cost() },
   async set(o) { spin = false; if ('inside' in o) indoors = o.inside; if ('kind' in o) kind = o.kind; if ('version' in o) version = o.version; if ('dusk' in o) time = o.dusk ? 'dusk' : 'day'; if (o.time) time = o.time; await set(); look(o.view || 0) },
   cam(from, to, fov) { spin = false; camera.position.set(...from); if (fov) { camera.fov = fov; camera.updateProjectionMatrix() } if (indoors) { const d = to.map((v, i) => v - from[i]); head.yaw = Math.atan2(-d[0], -d[2]); head.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])) } else { controls.target.set(...to); controls.update() } wake() },
   stats() { let triangles = 0; stage.traverse((m) => { if (m.userData.triangles) triangles += m.userData.triangles }); renderer.render(scene, camera); return { triangles, drawn: renderer.info.render.triangles, calls: renderer.info.render.calls } },
