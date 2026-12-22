@@ -46,7 +46,7 @@ try {
     const put = () => page.evaluate(([x, z, yaw]) => { window.__t.travel(null); Object.assign(window.__t.p, { x, z }); globalThis.__cam(yaw, 0.3, 22) }, [at.x, at.z, h.yaw])
     await put()
     await page.waitForTimeout(2200)
-    const faded = await page.evaluate(() => window.__t.view.faded().filter((o) => o.k === 'house' && o.ghost < 0.6).length)
+    const faded = await page.evaluate(() => { const { minGhost, fadedKeys } = window.__t.view.lens; return minGhost < 0.6 ? fadedKeys.filter((k) => k.startsWith('house@')).length : 0 })
     if (!faded) continue
     seen++
     for (const [what, q, up, good] of [
