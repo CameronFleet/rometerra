@@ -226,7 +226,8 @@ export function draw(k, kind, w, d, front) {
           b(u, 0.16, z, 7, 0.32, 13, ivory)
           b(u, 0.34, z, 6.2, 0.1, 12.2, 0x6b4a33)
           b(u, 0.4, z, 1, 0.06, 12.2, 0x4aa3b0)
-          for (let i = 0; i < 22; i++) {
+          if (k.grow) for (const e of [-1, 1]) for (const f of [-1, 1]) k.grow('roses', u + e * 1.85, 0.3, z + f * 3, { yaw: Math.PI / 2, sx: 1.2, sy: 0.8, sz: 0.72 })
+          else for (let i = 0; i < 22; i++) {
             const x1 = u + (i % 2 ? 1 : -1) * (1.3 + (i % 3) * 0.75),
               z1 = z - 5.4 + i * 0.51
             rock(x1, 0.68, z1, 0.5, 0.42, 0.5, leaf[i % 4])

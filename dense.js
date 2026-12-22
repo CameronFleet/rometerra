@@ -122,6 +122,19 @@ export function loose(list, c, wide = true) {
   count += n
   used += n
 }
+// A leaf: one triangle, its corners in three shades of one colour (sprouts.js).
+export function leaf(p, q, r, c, ...shades) {
+  room(3, 3)
+  ;[p, q, r].forEach((v, i) => {
+    pos.set(v, count * 3)
+    const s = shades[i], k = count * 4
+    colour[k] = byte(c.r * s)
+    colour[k + 1] = byte(c.g * s ** 1.08)
+    colour[k + 2] = byte(c.b * s ** 1.18)
+    colour[k + 3] = 0
+    index[used++] = count++
+  })
+}
 // A closed bay from its four lower and four upper corners [x, y, z] (art.js wedge). Where its top may be warped, the two
 // halves of a face have their own corners, as they lean differently.
 const FACES = [[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]

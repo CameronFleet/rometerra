@@ -188,7 +188,8 @@ function fountain(k) {
     box(s * 7.25, .93, 0, .54, .84, 9, ivory)
     for (const t of sides) {
       cypress(k, s * 10, .51, t * 4.8, 9)
-      for (let i = 0; i < 8; i++) rock(s * (1.1 + i * 1.1), 1, t * 5.9, .85, .91, .83, leaf[i % 3])
+      if (k.grow) for (const u of [2.75, 7.15]) k.grow('hedge', s * u, .5, t * 5.9, { sx: 1.1, sy: .6, sz: .95 })
+      else for (let i = 0; i < 8; i++) rock(s * (1.1 + i * 1.1), 1, t * 5.9, .85, .91, .83, leaf[i % 3])
     }
   }
   box(0, 1, 0, 14, .27, 8.5, water)

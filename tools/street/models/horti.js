@@ -341,3 +341,4 @@ export default {
     bank: { ground: 0, cell: 1.5, strength: 0, draw: slopeGround('mixed') }, sides: { ground: 0, cell: 1.5, strength: 0, draw: slopeGround('sides') }, hills: { ground: 0, cell: 1.5, strength: 0, draw: slopeGround('hills') }, lawn: { ground: 0, cell: 1, strength: 0, draw: lawn }, terraces: { ground: 0, cell: 1, draw: terraces },
   },
 }
+export { leaf, lump, blades, heads, bed, bush, fleck, FRESH, DRY, MYRTLE, MASTIC, BAY, SOIL } // for plants.js beside it
