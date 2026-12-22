@@ -71,6 +71,7 @@ import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned 
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
 import { named } from './game.js' // M2 hook
 import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
+import { savable } from './savespot.js'
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
@@ -81,8 +82,11 @@ let s,
   returning = false,
   storage = true
 try {
-  s = restore(localStorage.getItem(saveKey), null)
+  const raw = localStorage.getItem(saveKey)
+  s = restore(raw, null)
   returning = !!s
+  // A save this build can't read is put aside before a new journey is written over it, never lost.
+  if (raw && !s) localStorage.setItem(saveKey + ':refused', raw)
   s ??= fresh()
 } catch {
   s = fresh()
@@ -103,7 +107,7 @@ function guideLesson() {
   if (id === 'baths') return travel({ x: 85, z: 43, arrival: () => ink.deliver('baths', () => teach('baths')) }) // M1 hook: a real delivery
   if (id) return travel(sites[id])
   if (key === 'fight') {
-    const rival = [25, 24, 26, 0, 1].find((n) => !s.kit.fallen[n])
+    const rival = [25, 24, 26, 0, 1].find((n) => !s.kit.fallen[n] && !turf.find((e) => e.key === n)?.down)
     return rival == null ? notify('Wait for a pickpocket to return') : act('target ' + rival)
   }
   const tabs = {
@@ -183,6 +187,7 @@ let path = [],
 let view
 try {
   view = createView(canvas, s)
+  if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
 } catch (error) {
   veil.hidden = false
   panel.innerHTML =
@@ -199,7 +204,7 @@ function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
     Object.assign(s, nearest(p))
-    localStorage.setItem(saveKey, JSON.stringify(s))
+    localStorage.setItem(saveKey, JSON.stringify(savable(s)))
     storage = true
   } catch {
     storage = false
@@ -2044,7 +2049,7 @@ async function loadFile(file) {
 function backup() {
   save()
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }))
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(savable(s))], { type: 'application/json' }))
   link.download = 'via-sacra-' + s.watch.index + '.json'
   document.body.append(link)
   link.click()

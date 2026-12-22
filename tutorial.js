@@ -62,7 +62,7 @@ export const lessonNumber = (s) => lessons.slice(0, live(s.intro)).filter((l) =>
 // Still in the First Day: his first quest, letter included. The Journal and the map show only what it needs
 // (quests-view.js, main.js) and the streets keep their names to themselves. Older saves are never beginners.
 export const beginner = (s) =>
-  !!s.opening && !s.quests?.prologue?.done && !Object.entries(s.quests || {}).some(([k, q]) => k !== 'prologue' && (q?.done || q?.at > 0))
+  !!s.opening && !s.quests?.prologue?.done && (s.intro != null || (!s.errand && !s.legion?.runs && !Object.values(s.xp || {}).some((v) => v > 400))) && !Object.entries(s.quests || {}).some(([k, q]) => k !== 'prologue' && (q?.done || q?.at > 0))
 // M1: a new journey begins with the M1 opening (5 January): the grain story and
 // The Feud stay closed until the opening quests unlock 'grain' and 'feud'
 // (gates.js), so the strip follows the public contracts meanwhile.

@@ -52,10 +52,11 @@ function shutterGeometry() {
 
 // The highest paving under a ring of this radius (kerbs stand 3 cm above the footway).
 function ringLift(x, z, r = 0.8) {
-  let h = roadwayAt(x, z) ? 0.05 : 0
+  let h = 0
   for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
     const v = streetLift(x + a, z + b)
     if (v) h = Math.max(h, v + 0.03)
+    else if (roadwayAt(x + a * 1.6, z + b * 1.6)) h = Math.max(h, 0.07) // a country road's kerb and gravel edge
   }
   return h
 }

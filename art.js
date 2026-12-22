@@ -2194,7 +2194,8 @@ function statue(x, y, z, h, c = 0x458171) {
   slab(0, 3.49, 0.12, 0.84, 0.1, 0.67, gold)
   bead(0, 3.19, 0.37, 0.08, 0.12, 0.1, c)
   // B22: the same spear-carrier stood everywhere. Four poses, in turn round the city.
-  const pose = statues++ % 4
+  // The great cult statues are gods, never a small winged Victory.
+  const pose = h >= 4.5 ? [0, 3, 1][statues++ % 3] : statues++ % 4
   if (pose === 1) {
     // An orator in a toga: one arm raised, a scroll in the other hand.
     bead(0.8, 2.75, 0.1, 0.2, 0.6, 0.2, c, -0.75)
@@ -2205,12 +2206,15 @@ function statue(x, y, z, h, c = 0x458171) {
     return
   }
   if (pose === 2) {
-    // Victory: wings, and a wreath held out.
+    // Victory: two folded wings that rise behind the shoulders, and a wreath held out in one hand.
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 4; i++) slab(side * (0.72 + i * 0.2), 2.75 - i * 0.26, -0.36, 0.2, 1.55 - i * 0.16, 0.09, i % 2 ? c : gold, -side * (0.34 + i * 0.1))
-      bead(side * 0.72, 2.4, 0.18, 0.18, 0.5, 0.2, c, side * 0.5)
+      bead(side * 0.62, 2.7, -0.42, 0.34, 0.95, 0.16, c, -side * 0.32)
+      bead(side * 0.8, 2.15, -0.46, 0.28, 1.15, 0.13, c, -side * 0.12)
+      bead(side * 0.6, 3.3, -0.4, 0.24, 0.4, 0.13, gold, -side * 0.5)
     }
-    for (let i = 0; i < 8; i++) bead(0.95 + Math.cos(i * 0.785) * 0.3, 2.95 + Math.sin(i * 0.785) * 0.3, 0.34, 0.11, 0.11, 0.09, gold)
+    bead(-0.72, 2.2, 0.1, 0.2, 0.55, 0.2, c, -0.35)
+    bead(0.78, 2.62, 0.16, 0.2, 0.55, 0.2, c, -0.8)
+    for (let i = 0; i < 10; i++) bead(1.12 + Math.cos(i * 0.628) * 0.27, 3.12 + Math.sin(i * 0.628) * 0.27, 0.22, 0.13, 0.13, 0.1, gold)
     return
   }
   if (pose === 3) {

@@ -266,8 +266,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
           }
           return
         }
+        if (e.down) return notify('Already down · it will be back soon')
         if (!local(e)) {
-          if (e.down) return notify('Already down · it will be back soon')
           s.meal = 0
           sharedBattle(e)
           save()

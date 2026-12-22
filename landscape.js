@@ -119,14 +119,13 @@ function isle({ box, solid, trim, stone, ivory }) {
       return [island[0] + u, island[1] + v + u * 0.45]
     }
   const inDeck = (x, z) => onBridge(x, z, 0.4)
-  const tones = [0xcdb489, 0xc8ad80, 0xd2ba90]
   for (let k = 0; k < n; k++) {
     // The top in rings, so it follows the ground.
     for (const [a, b] of [[0, 0.35], [0.35, 0.7], [0.7, 0.97]]) {
       const [p, q] = [edge(k, a), edge(k + 1, a)],
         [u, v] = [edge(k, b), edge(k + 1, b)]
-      solid([[...p, 0.085], [...u, 0.085], [...v, 0.085]], tones[(k >> 3) % 3])
-      if (a) solid([[...p, 0.085], [...v, 0.085], [...q, 0.085]], tones[(k >> 3) % 3])
+      solid([[...p, 0.085], [...u, 0.085], [...v, 0.085]], 0xcbb287)
+      if (a) solid([[...p, 0.085], [...v, 0.085], [...q, 0.085]], 0xcbb287)
     }
     const [i1, i2, o1, o2, w1, w2] = [edge(k, 0.97), edge(k + 1, 0.97), edge(k, 1.02), edge(k + 1, 1.02), edge(k, 1.09), edge(k + 1, 1.09)]
     const gap = inDeck((o1[0] + o2[0]) / 2, (o1[1] + o2[1]) / 2)
@@ -205,7 +204,7 @@ export function landscape(
         z = q.z + u * q.dz,
         k = Math.abs(i * 7 + (q.x | 0)) % 5
       if (k === 3 || roadwayAt(x, z) || near(water, x, z, 18)) continue
-      box(x, -0.03, z, q.l / n - 0.1, 0.18 + (k % 3) * 0.05, 1.7 + (k % 2) * 0.5, [0xb8a580, 0xad9973, 0xc2b08b][k % 3], 0, Math.atan2(-q.dz, q.dx) + (k - 2) * 0.02)
+      box(x, 0, z, q.l / n + (k === 4 ? -0.25 : 0.02), 0.3 + (k % 3) * 0.14, 1.05 + (k % 2) * 0.2, [0xb8a580, 0xad9973, 0xc2b08b][k % 3], 0, Math.atan2(-q.dz, q.dx) + (k - 2) * 0.02)
     }
   })
   piece()
