@@ -122,13 +122,18 @@ const signum = (b, k) => { // a standard on the roof line: an eagle over a red c
 
 // ------------------------------------------------------------------------------------------------------------ the square
 // Slabs without a bed of their own: the bed lies 4 cm lower, or it would flicker through from high above.
-function paved(b, { x0, x1, z0, z1, y, nx, nz, joint: j, keep, color }) { const w = (x1 - x0) / nx, d = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const a = x0 + i * w, c = z0 + k * d; if (keep(a + w / 2, c + d / 2)) K.slab(b, a + j, a + w - j, c + j, c + d - j, y, color()) } }
+function paved(b, { x0, x1, z0, z1, y, nx, nz, joint: j, keep, color }) { const w = (x1 - x0) / nx, d = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const a = x0 + i * w, c = z0 + k * d; if (keep(a + w / 2, c + d / 2)) K.slab(b, a + j, a + w - j, c + j, c + d - j, y, color(a + w / 2, c + d / 2)) } }
+// White marble that people have walked on: cool and grey-veined where nobody goes, warm and dusty along the ways from gate to gate and round the rider. Colour only, one per slab.
+const WAYS = [[0, 22, 3.4, 8], [0, 22, -3.4, 8], [3.4, 8, 3.4, -3], [-3.4, 8, -3.4, -3], [3.4, -3, 0, -12], [-3.4, -3, 0, -12], [0, -12, 0, -47], [27, -44, 0, -12], [-27, -44, 0, -12], [27, -44, -27, -44], [0, 22, 27, 6], [0, 22, -27, 6]]
+const trodden = (x, z) => { let best = 99; for (const [a, c, p, q] of WAYS) { const u = p - a, v = q - c, t = min(1, max(0, ((x - a) * u + (z - c) * v) / (u * u + v * v))); best = min(best, Math.hypot(x - a - t * u, z - c - t * v)) } return max(0, 1 - best / 3.4) }
+const MARBLE = [dim(S.luna, 0.8), dim(S.luna, 0.73), dim(S.ivory, 0.77), mix(dim(S.luna, 0.72), 0xb9b3c4, 0.45), dim(S.ivory, 0.71)], DUSTY = 0xd2b283
+const walkedOn = (b) => (x, z) => { const c = MARBLE[Math.floor(b.rand() * MARBLE.length)], cloud = 1 + 0.045 * (sin(x * 0.21 + 1.3) * cos(z * 0.17) + sin(x * 0.09 - z * 0.13)); return b.jit(mix(dim(c, cloud), DUSTY, 0.62 * trodden(x, z)), 0.035) }
 function square(b) {
-  const L = b.level, x = D.kerb, z0 = -46.85, z1 = 22.4, white = [dim(S.luna, 0.86), dim(S.luna, 0.8), dim(S.ivory, 0.84)]
+  const L = b.level, x = D.kerb, z0 = -46.85, z1 = 22.4, white = mix(MARBLE[1], DUSTY, 0.12)
   if (near(b)) K.slab(b, -x, x, z0, 17, 0.008, 0xb5a182), K.slab(b, -18, 18, 17, z1, 0.008, 0xb5a182)
-  if (near(b)) paved(b, { x0: -x, x1: x, z0, z1, y: 0.05, nx: 50, nz: 34, joint: 0.014, keep: (u, v) => before(u, v) > D.strip - 0.7, color: () => b.jit(white[Math.floor(b.rand() * 3)], 0.035) })
-  else for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const a = -x + (2 * x * i) / 3, c = z0 + ((z1 - z0) * j) / 4; K.slab(b, a, a + (2 * x) / 3, c, c + (z1 - z0) / 4, 0.03, white[1]) }
-  if (near(b)) for (const s of SIDES) { const a = lineZ(D.strip, x) - 0.1; flat(b, [[s > 0 ? 18 : -x, z1], [s > 0 ? x : -18, z1], [s > 0 ? x : -18, a - 1.4], [s > 0 ? 18 : -x, a - 1.4]], 0.012, white[1]) }
+  if (near(b)) paved(b, { x0: -x, x1: x, z0, z1, y: 0.05, nx: 50, nz: 34, joint: 0.014, keep: (u, v) => before(u, v) > D.strip - 0.7, color: walkedOn(b) })
+  else for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const a = -x + (2 * x * i) / 3, c = z0 + ((z1 - z0) * j) / 4; K.slab(b, a, a + (2 * x) / 3, c, c + (z1 - z0) / 4, 0.03, white) }
+  if (near(b)) for (const s of SIDES) { const a = lineZ(D.strip, x) - 0.1; flat(b, [[s > 0 ? 18 : -x, z1], [s > 0 ? x : -18, z1], [s > 0 ? x : -18, a - 1.4], [s > 0 ? 18 : -x, a - 1.4]], 0.012, white) }
   // the emperor
   const q = D.rider
   b.at(0, 0, q.z, () => {
