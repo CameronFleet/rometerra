@@ -4,11 +4,10 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
-import { route, nearest } from '../world.js'
-import '../yards.js'
-import { city } from '../art.js'
-import { relief } from '../landscape.js'
-import { keeper } from '../thrift.js'
+process.env.ROME_MAP = '1' // (the walks below were written down on the first map)
+const { route, nearest } = await import('../world.js')
+await import('../yards.js')
+const { city } = await import('../art.js'), { relief } = await import('../landscape.js'), { keeper } = await import('../thrift.js')
 
 globalThis.innerWidth ??= 393
 // A canvas that swallows whatever is drawn on it: only the shapes matter here.
