@@ -82,6 +82,9 @@ export function createView(canvas, state) {
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
+  // A phone may take the graphics away for a while, often in the background. three.js puts back everything but the
+  // city's shadows, which are only drawn when asked for. (Added after three's own listener, so it runs after it.)
+  canvas.addEventListener('webglcontextrestored', () => (renderer.shadowMap.needsUpdate = true))
   const scene = new T.Scene()
   scene.background = new T.Color(times.day.sky)
   scene.fog = new T.Fog(times.day.fog, 28, 65)
