@@ -1288,7 +1288,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
       coin.dataset.turn = turn
       const c = coin.getContext('2d')
       c.clearRect(0, 0, coin.width, coin.height)
-      medal(c, coin.width / 2, coin.height / 2, 17 * dpr, -angle)
+      medal(c, coin.width / 2, coin.height / 2, 16.8 * dpr, -angle)
     }
   }
   let m = { x: 0, z: 0, scale: 1, hw: 1, hh: 1 },
