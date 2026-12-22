@@ -30,6 +30,33 @@ for (const q of K.climbs.filter((c) => c.made && c.half > 2 && !/^clivus|-[234]$
 for (const p of K.plots) if (K.onHill(p.x, p.z)) { let best = null; for (const o of K.plots) { if (o === p || Math.abs(o.x - p.x) > 24 || Math.abs(o.z - p.z) > 24 || Math.abs(Math.sin((o.yaw - p.yaw) / 2)) > 0.14) continue; const c = Math.cos(p.yaw), s = Math.sin(p.yaw), a = o.x - p.x, b = o.z - p.z, e = a * c - b * s, f = a * s + b * c + o.d / 2 - p.d / 2, g = e - (p.w + o.w) / 2; if (g > 0.4 && Math.abs(f) < 3 && (!best || g < best.g)) best = { g, f, o } }
   if (!best || best.g < 2 || best.g > 7) continue; const [x, z] = K.turn(p, [p.w / 2 + best.g / 2, best.f / 2]), y = K.surface(...K.turn(p, [p.w / 2 + best.g / 2, p.d / 2 + best.f / 2])); if (Math.abs((p.y ?? y) - y) > 1.6 || streets.some((l) => l.pts.some((q, i) => i && K.near(x, z, l.pts[i - 1], q)[0] < l.half + 1.5))) continue
   joiners.push({ kit: 'vicus', piece: joiners.length % 4 === 3 && best.g > 3.8 && best.g < 5.6 ? 'arch' : 'gate', x, y, z, yaw: p.yaw, scale: [best.g / 4.6, 1, 1] }) }
+// Blank side walls that people see get something hung on them, and washing goes from wall to wall over lanes and side gaps.
+import { flanks, flankAt } from '../gallery/plan/vicus.js'
+export const hung = [], washing = []
+const modelOf = (p) => (p.shop || K.PIECE[p.type]).slice(0, 2).join('/'), groundOf = (p) => Math.max(...[[0, 0], [0, 0.5]].map(([a, b]) => K.surface(...K.turn(p, [a * p.w, b * p.d]))))
+const housesNear = (x, z, r = 16) => K.plots.filter((o) => Math.abs(o.x - x) < r && Math.abs(o.z - z) < r)
+const segs = new Map(), segKey = (x, z) => Math.floor(x / 20) * 4096 + Math.floor(z / 20)
+for (const l of [...streets, ...K.climbs]) for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10)), in_ = new Set(); for (let t = 0; t <= n; t++) for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) in_.add(segKey(a[0] + ((b[0] - a[0]) * t) / n + u, a[1] + ((b[1] - a[1]) * t) / n + v)); for (const k of in_) segs.get(k)?.push([a, b, l.half]) || segs.set(k, [[a, b, l.half]]) }
+const wayNear = (x, z) => (segs.get(segKey(x, z)) || []).reduce((m, [a, b, half]) => Math.min(m, K.near(x, z, a, b)[0] - half), 99)
+{ const last = [], quiet = (p) => { const n = K.hillBoxes.findIndex((b) => p.x > b[0] && p.x < b[2] && p.z > b[1] && p.z < b[3]); return n >= 0 && T.hills[n].hill === 'Palatine' }
+  for (const p of K.plots) { const at = flankAt[modelOf(p)]; if (!at) continue; const near = housesNear(p.x, p.z, 26), y = groundOf(p)
+    for (const e of [1, -1]) { if (at.sides && !at.sides.includes(e)) continue
+      const spots = [-0.35, 0, 0.35].map((k) => K.turn(p, [e * (p.w / 2 + 1.6), k * p.d])); if (near.some((o) => o !== p && spots.some(([x, z]) => K.clash(o, { x, z, w: 0.4, d: 0.4, yaw: 0 }, 0))) || K.nextLands.some((o) => spots.some(([x, z]) => K.clash(o, { x, z, w: 0.4, d: 0.4, yaw: 0 }, 0)))) continue
+      const c = K.turn(p, [e * (p.w / 2 + 1.2), at[1]]), way = wayNear(...c); if (way > 16) continue
+      const low = Math.min(...spots.map((s) => K.surface(...s))), high = Math.max(...spots.map((s) => K.surface(...s))), drop = y - low; if (high > y + 0.35) continue
+      const used = last.filter((q) => Math.hypot(q.x - c[0], q.z - c[1]) < 30).map((q) => q.piece), order = ['flankvine', 'flankwindows', 'flankstore', 'flanknotice', 'flankwindows'], k = Math.abs(Math.round(p.x * 3 + p.z * 5)) % 4
+      const may = [...order.slice(k), ...order.slice(0, k)].filter((f) => drop <= flanks[f].drop && (!at.not || !at.not.includes(f)) && (!flanks[f].solid || way > 1.6)), piece = may.find((f) => !used.includes(f)) || may[0]; if (!piece) continue
+      const [x, z] = K.turn(p, [e * at[0], at[1]]), o = { kit: 'vicus', piece, x, y, z, yaw: p.yaw, scale: [e, 1, 1], of: p }; hung.push(o); last.push({ ...o, x: c[0], z: c[1] }) } }
+  // from one wall to the other: 5, 6.5 or 8 m, both ends in a house at least two storeys high, both houses on nearly the same level
+  const LOW = /cottage|domus|horreum|vine|rooms/
+  for (const p of K.plots) { if (LOW.test(modelOf(p)) || quiet(p) || !K.TOWN(p.x, p.z)) continue; const near = housesNear(p.x, p.z, 26)
+    for (const [a, b, ea, eb] of [[0.42, 0.5, 0, 1], [-0.42, 0.5, 0, 1], [0.5, 0.2, 1, 0], [-0.5, 0.2, -1, 0]]) { const s = K.turn(p, [a * p.w, (eb ? (b * p.d - (/insula\/row/.test(modelOf(p)) ? 1.6 : 1.7)) : b * p.d)]), q = K.turn(p, [a * p.w + ea, b * p.d + eb]), f = K.turn(p, [a * p.w, b * p.d]), u = [q[0] - f[0], q[1] - f[1]]
+      let g = 0, o; const hit = (g) => ahead.find((h) => K.clash(h, { x: s[0] + u[0] * g, z: s[1] + u[1] * g, w: 0.05, d: 0.05, yaw: 0 }, 0)), ahead = near.filter((h) => h !== p && (h.x - s[0]) * u[0] + (h.z - s[1]) * u[1] > 0 && Math.abs((h.x - s[0]) * u[1] - (h.z - s[1]) * u[0]) < 10); for (g = 0.4; g < 9.6 && !o; g += 0.4) o = hit(g); if (o) { g -= 0.8; o = null; while (!o) { g += 0.05; o = hit(g) } g += 0.1 } if (!o || LOW.test(modelOf(o)) || Math.abs(groundOf(o) - groundOf(p)) > 0.9) continue
+      const lo = (o.x - s[0]) * u[0] + (o.z - s[1]) * u[1], turnBy = Math.abs(Math.sin(2 * (o.yaw - p.yaw))); if (turnBy > 0.25 || lo < 0) continue
+      const front = Math.abs(Math.cos(o.yaw - Math.atan2(-u[0], -u[1]))) > 0.8 && Math.cos(o.yaw - Math.atan2(-u[0], -u[1])) > 0 ? 1.7 : 0, gap = g - 0.1 + front, piece = [['line5', 5], ['line65', 6.5], ['line8', 8]].find(([, L]) => gap <= L + 0.08 && gap >= L - 0.78); if (!piece) continue
+      const m = [s[0] + (u[0] * gap) / 2, s[1] + (u[1] * gap) / 2]; if (washing.some((w) => Math.hypot(w.x - m[0], w.z - m[1]) < 7) || wayNear(...m) > 6) continue
+      const high = Math.max(...[-0.45, 0, 0.45].map((k) => K.surface(m[0] + u[0] * gap * k, m[1] + u[1] * gap * k))); if (high > Math.min(groundOf(p), groundOf(o)) + 0.9) continue
+      washing.push({ kit: 'vicus', piece: piece[0], x: m[0], y: high, z: m[1], yaw: Math.atan2(-u[1], u[0]), scale: [1, 1, 1] }) } } }
 const poly = (q, x, z) => K.inPoly(q.poly, x, z) && !q.holes?.some((o) => K.inPoly(o, x, z))
 const NAMED = { vines: 'vines', willow: 'willow', grove: 'pineA', oaks: 'holmA' }
 export function plant() {
@@ -47,5 +74,5 @@ export function plant() {
   return plants
 }
 function clip(line, x0, z0, x1, z1) { const o = []; for (let i = 0; i < line.length; i++) { const a = line[i - 1] || line[i], b = line[i], c = line[i + 1] || line[i]; const hit = (p, q) => Math.min(p[0], q[0]) < x1 && Math.max(p[0], q[0]) > x0 && Math.min(p[1], q[1]) < z1 && Math.max(p[1], q[1]) > z0; if (hit(a, b) || hit(b, c)) o.push(b) } return o }
-export const tidy = (l) => l.map((q) => ({ ...q, x: r2(q.x), y: r2(q.y), z: r2(q.z), yaw: Math.round(q.yaw * 1e3) / 1e3, scale: q.scale.map(r2) }))
-if (process.argv[1]?.endsWith('dress.mjs')) { const t = Date.now(); plant(); const c = {}; for (const p of plants) c[p.hill] = (c[p.hill] || 0) + 1; console.log('walls', walls.length, 'ways', ways.length, 'plants', plants.length, c, ((Date.now() - t) / 1000).toFixed(0) + ' s'); const k = {}; for (const p of plants) k[p.piece] = (k[p.piece] || 0) + 1; console.log(k) }
+export const tidy = (l) => l.map(({ of, ...q }) => ({ ...q, ...(of ? { of: of.was || undefined, tint: Math.abs(Math.round(of.x * 7 + of.z * 13)) % 6 } : {}), x: r2(q.x), y: r2(q.y), z: r2(q.z), yaw: Math.round(q.yaw * 1e3) / 1e3, scale: q.scale.map(r2) }))
+if (process.argv[1]?.endsWith('dress.mjs')) { const t = Date.now(); plant(); const c = {}; for (const p of plants) c[p.hill] = (c[p.hill] || 0) + 1; { const c = {}; for (const q of [...hung, ...washing]) c[q.piece] = (c[q.piece] || 0) + 1; console.log(c, 'on the hills', hung.filter((q) => K.onHill(q.x, q.z)).length, washing.filter((q) => K.onHill(q.x, q.z)).length) }; console.log('walls', walls.length, 'ways', ways.length, 'plants', plants.length, c, ((Date.now() - t) / 1000).toFixed(0) + ' s'); const k = {}; for (const p of plants) k[p.piece] = (k[p.piece] || 0) + 1; console.log(k) }

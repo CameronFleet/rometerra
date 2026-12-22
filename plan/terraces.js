@@ -71,14 +71,14 @@ export const terraced = [{
     { id: 'velabrum-brow', up: 23.4, poly: [[-12, 162], [-26, 162], [-22, 196], [-14, 222], [2, 214], [-6, 190]] },
   ], rock: [],
   roads: [
-    { id: 'clivus-victoriae', name: 'Clivus Victoriae (new line)', half: 4.1, pts: [[130, 35], [140, 68], [112, 90], [60, 99], [24, 109], [8, 129], [-2, 149], [11, 156.5]], at: { 0: 0, 7: 23.4 } },
+    { id: 'clivus-victoriae', name: 'Clivus Victoriae (new line)', half: 4.1, pts: [[130, 35], [140, 68], [112, 90], [60, 99], [24, 109], [8, 129], [-2, 149], [9.1, 155.4]], at: { 0: 0, 7: 23.4 } },
     { id: 'clivus-palatinus', name: 'Clivus Palatinus', half: 3, foot: true, pts: [[140, 68], [147.5, 96], [148.3, 103.3]], at: { 0: 3.5, 1: 6.4, 2: 6.4 } },
   ],
   stairs: [
     { id: 'steps-palatine', name: 'Steps to the great houses', half: 2.5, pts: [[144, 106], [84.9, 141.2]], foot: 6.4, top: 24.6 },
     { id: 'steps-circus', name: 'Steps from the Circus', half: 2.5, pts: [[-38.4, 210.6], [26, 274.1]], foot: 0, top: 24.05 },
   ],
-  lanes: [{ id: 'quintus-door', half: 2, pts: [[24, 158], [22.8, 163.8]], up: 23.4 }, { id: 'palatine-walk', half: 2.2, pts: [[11, 156.5], [24, 158], [40, 151], [66, 146], [80, 144]], up: [23.4, 24.6] }, { id: 'circus-walk', half: 2.2, pts: [[30, 278], [36, 284], [60, 305]], up: [24.05, 24.6] }],
+  lanes: [{ id: 'quintus-door', half: 2, pts: [[24, 158], [22.8, 163.8]], up: 23.4 }, { id: 'palatine-walk', half: 2.2, pts: [[9.1, 155.4], [13, 157.4], [24, 158], [40, 151], [66, 146], [80, 144]], up: [23.4, 24.6] }, { id: 'circus-walk', half: 2.2, pts: [[30, 278], [36, 284], [60, 305]], up: [24.05, 24.6] }],
   rows: [], green: [],
   view: { at: [24, 122], to: [0, -10], note: 'open edge over the Forum' }, people: [], pieces: [], paved: [],
 }, {
@@ -97,8 +97,18 @@ export const terraced = [{
 }, {
   hill: 'Viminal', character: 'the smallest: low and soft, basket-makers among pollard willows', basis: 'willows sourced (the name), the rest our choice', first: 'the willows in the hollow',
   box: [290, -622, 600, -310], levels: [], rock: [], roads: [],
-  stairs: [{ id: 'steps-viminal', name: 'Steps to the Viminal', half: 1.5, pts: [[333, -493.6], [364.5, -479.8]], foot: 4.2, top: 13.3 }],
-  lanes: [{ id: 'viminal-foot', half: 2.2, pts: [[330, -495], [322, -499], [314, -503]], up: [4.2, 4.9] }],
+  stairs: [{ id: 'steps-viminal', name: 'Steps to the Viminal', half: 1.5, pts: [[333, -493.6], [364.5, -479.8]], foot: 4.2, top: 13.3 },
+    // The steep back lane (once 17%): steps between the doors, level ground before each door.
+    { id: 'steps-patricius', name: 'Steps in the lane', half: 1.5, pts: [[365.26, -370.95], [373.33, -380.89]], foot: 7.15, top: 10.4 },
+    { id: 'steps-patricius-2', name: 'Steps in the lane', half: 1.5, pts: [[376.36, -384.61], [383.42, -393.31]], foot: 10.4, top: 13.0 },
+    { id: 'steps-patricius-3', name: 'Steps in the lane', half: 1.5, pts: [[387.07, -397.81], [391.61, -403.40]], foot: 13.0, top: 14.95 }],
+  lanes: [{ id: 'viminal-foot', half: 2.2, pts: [[330, -495], [322, -499], [314, -503]], up: [4.2, 4.9] },
+    { id: 'patricius-walk-1', half: 2.2, pts: [[361.23, -365.98], [362.87, -368.00]], up: [6.8, 7.15] },
+    { id: 'patricius-walk-2', half: 2.2, pts: [[362.87, -368.00], [365.26, -370.95]], up: [7.15, 7.15] },
+    { id: 'patricius-walk-3', half: 2.2, pts: [[373.33, -380.89], [376.36, -384.61]], up: [10.4, 10.4] },
+    { id: 'patricius-walk-4', half: 2.2, pts: [[383.42, -393.31], [387.07, -397.81]], up: [13.0, 13.0] },
+    { id: 'patricius-walk-5', half: 2.2, pts: [[391.61, -403.40], [394.00, -406.35]], up: [14.95, 14.95] },
+    { id: 'patricius-walk-6', half: 2.2, pts: [[394.00, -406.35], [395.26, -407.90]], up: [14.95, 15.3] }],
   rows: [], green: [{ id: 'willows', kind: 'willow', open: true, poly: [[318, -528], [352, -541], [356, -531], [322, -518]] }],
   view: { at: [372, -452], to: [250, -350], note: 'over the valley to the Quirinal' }, people: [], pieces: [], paved: [],
 }, {
