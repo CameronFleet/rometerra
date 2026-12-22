@@ -35,6 +35,7 @@ const wanted = {
   saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   aerarium: { far: [], near: ['vault', 'vaulting', 'fittings', 'treasure', 'leaf'] }, // (the treasury's vaults: a scene of their own, aerarium-view.js)
   works: { model: 'julia', far: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut'], near: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts'] },
+  consentes: { far: ['house', 'columns', 'gods', 'court'], near: ['house', 'columns', 'gods', 'court'] },
   juturna: { far: ['basin', 'twins', 'shrine', 'people'], near: ['basin', 'twins', 'shrine', 'people'] },
   castor: { far: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'] },
   mark4: { far: ['arch', 'statues', 'beside'], near: ['arch', 'statues', 'beside'] },
@@ -42,6 +43,7 @@ const wanted = {
   mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },
   concord: { far: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'] },
+  vespasian: { far: ['podium', 'temple', 'frieze', 'roof', 'people', 'cella'], near: ['podium', 'temple', 'frieze', 'roof', 'people', 'cella'] },
   lapisniger: { far: ['stone'], near: ['stone'] },
   mensae: { far: ['tables'], near: ['tables'] },
   // (their few people are the city's own: great-seen.js)
@@ -55,6 +57,7 @@ const wanted = {
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
+  caracalla: { far: ['block', 'range', 'garden', 'back', 'shut', 'shutlib'], near: ['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)

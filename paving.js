@@ -8,7 +8,7 @@
 import * as T from 'three'
 import { Corners } from './corners.js'
 import { junctions, padAt } from './junctions.js'
-import { stairs, pointOn, onStair, WALL } from './stairs.js'
+import { stairs, pointOn, cornerOn, onStair, WALL } from './stairs.js'
 import { viae, byKey, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank, hidden, laidRoadwayAt } from './viae.js'
 import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
@@ -292,7 +292,24 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     const W = o.half, out = W + WALL
     let last = null
     const kit = (s) => o.runs.some((r) => r.kit && s > r.s0 && s < r.s1)
-    o.steps.forEach(({ s0, s1, y }, n) => {
+    // A landing on which it turns: two pieces and two lengths of wall each side, meeting on the slant.
+    for (const { s0, s1, y0, bend } of o.runs) if (bend) {
+      const buf = tile(...at(s0, 0, 0).filter((_, i) => i !== 1)).step
+      const on = (s, off, y) => { if (s !== bend) return at(s === s1 ? s - 1e-4 : s, off, y); const { x, z } = cornerOn(o, s, off); return [x, y - elevation(x, z), z] }
+      for (const [a, b] of [[s0, bend], [bend, s1]]) {
+        for (let k = 0; k < 4; k++) { const p = W * (k / 2 - 1), q = p + W / 2; quad(buf, on(a, q, y0), on(b, q, y0), on(b, p, y0), on(a, p, y0), null, (k + (a === bend)) % 2 ? 0xd3c5a6 : 0xcfc09f) }
+        for (const side of [-1, 1]) {
+          const u = side * W, v = side * out, h = y0 + 0.42
+          quad(buf, on(a, u, h), on(b, u, h), on(b, v, h), on(a, v, h), null, 0xe2d6bb)
+          quad(buf, on(a, u, y0 - 0.1), on(b, u, y0 - 0.1), on(b, u, h), on(a, u, h), null, 0xc2b18e)
+          // (its outer face goes down to the ground beside it, in courses)
+          const low = Math.min(...[a, b].flatMap((s) => [0.4, 2.4].map((more) => { const p = on(s, side * (out + more), 0); return elevation(p[0], p[2]) }))) - 0.5, H = 1.3
+          for (let row = Math.floor(low / H); row * H < h; row++) quad(buf, on(a, v, Math.min(h, row * H)), on(b, v, Math.min(h, row * H)), on(b, v, Math.min(h, (row + 1) * H)), on(a, v, Math.min(h, (row + 1) * H)), null, [0xb39a6d, 0xa98f63, 0xbaa277][((a === bend) + row * 2 + 300) % 3])
+        }
+      }
+    }
+    o.steps.forEach(({ s0, s1, y, bend }, n) => {
+      if (bend) return void (last = y)
       if (kit((s0 + s1) / 2)) return void (last = y) // (hill-kit.js)
       const buf = tile(...at(s0, 0, 0).filter((_, i) => i !== 1)).step
       // (A hair short of its end, so that at a bend each piece keeps its own direction.)
@@ -325,6 +342,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     // The side walls follow the slope of the flights, their feet well in the ground.
     for (const side of [-1, 1])
       for (const r of o.runs) {
+        if (r.bend) continue
         if (r.kit) {
           // (hill-kit.js draws the flight; here only the masonry under its flank, down to the ground beside it)
           const m = Math.max(1, Math.round((r.s1 - r.s0) / 1.6)), H = 1.3, v = side * (out - 0.05), h = (s) => r.y0 + ((r.y1 - r.y0) * (s - r.s0)) / (r.s1 - r.s0) + 0.05

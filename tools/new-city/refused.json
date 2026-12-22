@@ -36,9 +36,9 @@
   {
    "id": "clivus-capitolinus-3",
    "end": "end",
-   "x": -135,
-   "z": 30,
-   "next": 27
+   "x": -138,
+   "z": 32,
+   "next": 23
   },
   {
    "id": "steps-arx",
@@ -2796,7 +2796,7 @@
    "end": "end",
    "x": -154,
    "z": 38,
-   "next": 26
+   "next": 21
   },
   {
    "id": "severus-way-east",
