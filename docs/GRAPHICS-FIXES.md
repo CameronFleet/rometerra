@@ -50,7 +50,7 @@ New files: `drape.js` (floors follow the hills), `ground.js` (the ground's colou
 | B24 house backs | partly | Windows and shutters on every side, and mottoes instead of building types. Heights unchanged. |
 
 ## C: nitpicks
-C3 mosaics, C4 fountain jets and C9 sky fixed. C1 half fixed (the green was lawn showing through the joints). C2, C5, C6, C7, C8 not done.
+C3 mosaics, C4 fountain jets, C5 river stones, C8 leaf litter and C9 sky fixed. C1 half fixed (the green was lawn showing through the joints). C2, C6 and C7 not done.
 
 ## Bigger redesigns
 R1 first step done: packed earth inside the walls, a colour per region, worn along streets, scrub away from them; green

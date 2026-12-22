@@ -193,7 +193,16 @@ export function landscape(
           const bx = q.x + i * q.dx - side * q.dz,
             bz = q.z + i * q.dz + side * q.dx
           if (onBridge(bx, bz, 4)) continue
-          rock(bx, 0.15, bz, 1, 0.49, 1.08, pick([stone, trim, wood]))
+          // C5: stones in loose clusters with reeds between, not a string of beads.
+          const tint = pick([stone, trim, wood]),
+            j = Math.abs(Math.sin(bx * 3.7 + bz * 1.9)) * 7
+          if (j < 2.6) {
+            for (let n = 0; n < 5; n++) prism(bx + Math.sin(n * 2.4 + j) * 0.8, 0, bz + Math.cos(n * 2.4 + j) * 0.8, 0.16, 1.1 + ((n * 3) % 5) * 0.2, 0.16, [0x7d8f45, 0x94a04f, 0xa9a25a][n % 3], n)
+            continue
+          }
+          const r = 0.55 + j * 0.09
+          rock(bx + Math.sin(j * 5) * 1.6, 0.12, bz + Math.cos(j * 5) * 1.6, r, 0.42 * r + 0.1, r * 1.1, tint === wood ? 0xa08a6c : tint)
+          if (j > 4) rock(bx + Math.sin(j * 5) * 1.6 + r, 0.08, bz + Math.cos(j * 5) * 1.6 + 0.5, r * 0.55, 0.22, r * 0.5, 0xbfae8b)
         }
     }
   }

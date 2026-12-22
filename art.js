@@ -2795,7 +2795,7 @@ export function city(scene) {
       )
       if (lane)
         for (let u = 0; u < 5; u++)
-          rock(x + rand() - 0.5, 0.048, z + rand() - 0.5, 0.062, 0.041, 0.048, pick([wood, trim, brick]))
+          rock(x + rand() - 0.5, 0.048, z + rand() - 0.5, 0.02 + 0.007 * (u % 3), 0.03, 0.016 + 0.006 * (u % 2), pick([wood, trim, brick]), 0, u) // C8: litter, not paving-size hexagons
 
       if (grass)
         for (let u = 0; u < 12; u++)

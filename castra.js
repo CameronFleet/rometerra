@@ -247,30 +247,31 @@ export function draw(k, kind, w, d, front) {
     } else {
       paving(0, 0, w, d, trim, -1)
       row(7, 48, (z) => star(0, z + 11, 3.6, floor))
+      const at = -11 // behind the place he comes to stand, before the temple's steps
       if (forum === 'caesar') {
         // Caesar's own horse, in bronze, before Venus.
-        b(0, 0.9, 6, 3, 1.8, 6, ivory)
-        b(0, 1.9, 6, 3.4, 0.24, 6.4, trim)
-        rock(0, 4.5, 6, 0.95, 0.95, 1.9, bronze)
-        b(0, 5.6, 7.7, 0.7, 2.1, 0.8, bronze, 0, 0, 0.5)
-        b(0, 6.5, 8.5, 0.6, 0.65, 1.5, bronze, 0, 0, 0.35)
-        for (const [a, f] of [[-0.5, 7.2], [0.5, 7.4], [-0.5, 4.7], [0.5, 4.9]]) b(a, 3, f, 0.36, 2.2, 0.4, bronze)
-        b(0, 4.6, 4, 0.28, 1.8, 0.28, bronze, 0, 0, 0.4)
-        c(0, 6.2, 5.9, 0.62, 1.7, bronze, 9, 0.7)
-        rock(0, 7.45, 5.9, 0.42, 0.52, 0.42, bronze)
-        b(0.75, 6.6, 6.5, 0.24, 0.3, 1.4, bronze, 0, 0, -0.5)
-        b(0, 6.2, 5.2, 1.4, 1.8, 0.16, gold, 0, 0, 0.3)
+        b(0, 0.9, 6 + at, 3, 1.8, 6, ivory)
+        b(0, 1.9, 6 + at, 3.4, 0.24, 6.4, trim)
+        rock(0, 4.5, 6 + at, 0.95, 0.95, 1.9, bronze)
+        b(0, 5.6, 7.7 + at, 0.7, 2.1, 0.8, bronze, 0, 0, 0.5)
+        b(0, 6.5, 8.5 + at, 0.6, 0.65, 1.5, bronze, 0, 0, 0.35)
+        for (const [a, f] of [[-0.5, 7.2], [0.5, 7.4], [-0.5, 4.7], [0.5, 4.9]]) b(a, 3, f + at, 0.36, 2.2, 0.4, bronze)
+        b(0, 4.6, 4 + at, 0.28, 1.8, 0.28, bronze, 0, 0, 0.4)
+        c(0, 6.2, 5.9 + at, 0.62, 1.7, bronze, 9, 0.7)
+        rock(0, 7.45, 5.9 + at, 0.42, 0.52, 0.42, bronze)
+        b(0.75, 6.6, 6.5 + at, 0.24, 0.3, 1.4, bronze, 0, 0, -0.5)
+        b(0, 6.2, 5.2 + at, 1.4, 1.8, 0.16, gold, 0, 0, 0.3)
       }
       if (forum === 'augustus') {
         // The four-horse chariot voted to the father of his country, reduced to its gilded car on a dark base.
-        b(0, 0.9, 6, 6, 1.8, 5, 0x46506a)
-        b(0, 1.9, 6, 6.4, 0.24, 5.4, 0xd9b25c)
-        b(0, 3.1, 5, 2.4, 1.7, 1.6, gold)
-        for (const t of [-1.4, 1.4]) c(t, 2.8, 5, 0.85, 0.24, 0xb98a3f, 14, 1, 0, 0, pi / 2)
+        b(0, 0.9, 6 + at, 6, 1.8, 5, 0x46506a)
+        b(0, 1.9, 6 + at, 6.4, 0.24, 5.4, 0xd9b25c)
+        b(0, 3.1, 5 + at, 2.4, 1.7, 1.6, gold)
+        for (const t of [-1.4, 1.4]) c(t, 2.8, 5 + at, 0.85, 0.24, 0xb98a3f, 14, 1, 0, 0, pi / 2)
         for (const t of [-1.8, -0.6, 0.6, 1.8]) {
-          rock(t, 3.5, 7.4, 0.42, 0.55, 1, gold)
-          b(t, 4.3, 8.2, 0.34, 1.2, 0.4, gold, 0, 0, 0.5)
-          b(t, 4.8, 8.6, 0.3, 0.34, 0.75, gold, 0, 0, 0.3)
+          rock(t, 3.5, 7.4 + at, 0.42, 0.55, 1, gold)
+          b(t, 4.3, 8.2 + at, 0.34, 1.2, 0.4, gold, 0, 0, 0.5)
+          b(t, 4.8, 8.6 + at, 0.3, 0.34, 0.75, gold, 0, 0, 0.3)
         }
       }
       if (forum === 'trajan')

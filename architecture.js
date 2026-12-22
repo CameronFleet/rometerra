@@ -59,7 +59,7 @@ const patterns = {
   titus: [thermae, 140, 93],
   bath: [thermae, 40, 70],
 }
-function court({ box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, w, d, front) {
+function court({ box, deco = box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, w, d, front) {
   const ink = 0x166671
   // 21 Dec graphics round (B18, B19): a real portico. Tiled walks on beams round an open court (it was one blank slab
   // over the lot), columns on bases standing between the painted panels, and half-columns on the outside walls.
@@ -79,15 +79,15 @@ function court({ box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, 
   }
   box(0, 0, 0, w, 0.16, d, trim)
   box(0, 3.4, -d / 2, w, 6.8, 0.54, red)
-  box(0, 0.55, -d / 2 - 0.1, w + 0.2, 1.1, 0.6, trim)
-  box(0, 6.4, -d / 2 - 0.12, w + 0.2, 0.36, 0.6, ivory)
+  deco(0, 0.55, -d / 2 - 0.1, w + 0.2, 1.1, 0.6, trim)
+  deco(0, 6.4, -d / 2 - 0.12, w + 0.2, 0.36, 0.6, ivory)
   for (let x = -w / 2 + 1.5; x < w / 2; x += 4) {
     box(x, 3.38, -d / 2 + 0.3, 2.58, 4.65, 0.18, gold)
     box(x, 3.38, -d / 2 + 0.46, 2.34, 4.3, 0.17, ink)
     box(x, 3.35, -d / 2 + 0.6, 1, 1, 0.17, ivory, 0.785)
     // Outside: an arcade of half-columns with a dark opening between each pair.
-    box(x, 3.7, -d / 2 - 0.29, 0.62, 5.2, 0.24, ivory)
-    if (x + 2 < w / 2 - 0.6) box(x + 2, 3.2, -d / 2 - 0.29, 1.7, 3.6, 0.06, 0x5c2a22)
+    deco(x, 3.7, -d / 2 - 0.29, 0.62, 5.2, 0.24, ivory)
+    if (x + 2 < w / 2 - 0.6) deco(x + 2, 3.2, -d / 2 - 0.29, 1.7, 3.6, 0.06, 0x5c2a22)
     const u = x + 2
     if (u > w / 2 - 0.8) continue
     for (const i of [-1, 1]) {
@@ -102,7 +102,7 @@ function court({ box, cyl, statue, trim, gold, ivory, wood, red, brick }, kind, 
   for (const i of [-1, 1]) {
     box(i * (w / 2 - 0.5), 1.35, 0, 0.95, 2.7, d, red)
     box(i * (w / 2 - 0.5), 2.76, 0, 1.15, 0.16, d + 0.1, ivory)
-    for (let z = -d / 2 + 1.2; z < d / 2; z += 4) box(i * (w / 2 + 0.02), 1.35, z, 0.2, 2.7, 0.5, trim)
+    for (let z = -d / 2 + 1.2; z < d / 2; z += 4) deco(i * (w / 2 + 0.02), 1.35, z, 0.2, 2.7, 0.5, trim)
     box(i * (w / 2 - 2), 0.64, 0, 1.4, 1, d * 0.68, wood)
     statue(i * (w / 2 - 2), 1.16, 0, 3.75, gold)
   }
@@ -167,6 +167,7 @@ export function shapeOf(o) {
   }
   const kit = {
     box,
+    deco: skip, // ornament that takes no walking room
     cyl,
     statue: (x, y, z, h) => {
       if (y * sy < 2.08) footprint(x, z, 0.18 * h, 0.18 * h)
