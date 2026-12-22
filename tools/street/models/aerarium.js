@@ -1,5 +1,5 @@
 // The Aerarium: the vaults under the Temple of Saturn, a scene of its own in the game's own frame for them: x across, the doors at z = 0, the vaults towards -z, the Forum at z > 0.
-// `vault` (floor, walls), `vaulting` (lift it off to look down on the plan), `fittings`, `treasure` (leave it out once Caesar's men have been), `open` (the doors open), `daylight`.
+// `leaf` (one leaf of the doors by itself, for a scene that swings them), `vault` (floor, walls), `vaulting` (lift it off to look down on the plan), `fittings`, `treasure` (leave it out once Caesar's men have been), `open` (the doors open), `daylight`.
 // The temple outside is models/saturn.js. All measures come from VAULT in gallery/plan/aerarium.js, which also says where this frame lies outside.
 import { C, P as Q, dim, mix, lamp, bar, amphora } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
@@ -44,7 +44,8 @@ function vaulting(b) {
   lay(map(2.4, 0, H, true, 0), 2.4, -4, 0); lay(map(2, 0, H, true, 0), 2, -21, -4)
   const lune = (m, r0, v, n = near(b) ? 11 : 7, r = r0 + 0.14) => { for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = a + pi / n; b.tri(m(0, v, 0), m(cos(a) * r, v + sin(a) * r, 0), m(cos(c) * r, v + sin(c) * r, 0), TU2) } }
   { const m = faceTo(0, -4, 0), n = 10; for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = a + pi / n; b.quad(m(cos(a) * 2, H + sin(a) * 2, 0), m(cos(a) * 2.4, H + sin(a) * 2.4, 0), m(cos(c) * 2.4, H + sin(c) * 2.4, 0), m(cos(c) * 2, H + sin(c) * 2, 0), TU) } }
-  for (const r of ROOMS) { const s = r[0] < 0 ? -1 : 1, d = (r[3] - r[2]) / 2, c = (r[2] + r[3]) / 2; lay(map(d, 0, VT.low, false, c), d, r[0], r[1]); lune(faceTo(s * (8.5 - IN), c, (-s * pi) / 2), d, VT.low); const m = faceTo(s * 2.42, c, (s * pi) / 2); for (let i = 0; i < 9; i++) { const u0 = -d + (2 * d * i) / 9, u1 = u0 + (2 * d) / 9, Y = (u) => VT.low + sqrt(max(0, d * d - u * u)), lo = (u) => VT.low + 0.78 * sqrt(max(0, 1 - (u / d) ** 2)); b.quad(m(u0, lo(u0), 0), m(u1, lo(u1), 0), m(u1, Y(u1), 0), m(u0, Y(u0), 0), b.jit(TU2, 0.05)) } }
+  // (each room's vault springs from the back of its walls' tops, a hand's breadth out)
+  for (const r of ROOMS) { const s = r[0] < 0 ? -1 : 1, d = (r[3] - r[2]) / 2 + IN, c = (r[2] + r[3]) / 2; lay(map(d, 0, VT.low, false, c), d, r[0], r[1]); lune(faceTo(s * (8.5 - IN), c, (-s * pi) / 2), d, VT.low); const m = faceTo(s * 2.42, c, (s * pi) / 2); for (let i = 0; i < 9; i++) { const u0 = -d + (2 * d * i) / 9, u1 = u0 + (2 * d) / 9, Y = (u) => VT.low + sqrt(max(0, d * d - u * u)), lo = (u) => VT.low + 0.78 * sqrt(max(0, 1 - (u / d) ** 2)); b.quad(m(u0, lo(u0), 0), m(u1, lo(u1), 0), m(u1, Y(u1), 0), m(u0, Y(u0), 0), b.jit(TU2, 0.05)) } for (const z of [r[2] - IN, r[3]]) K.slab(b, r[0], r[1], z, z + IN, VT.low + 0.02, TU2) }
   pane(b, under(0, 2.6, 0), VT.oil[0], VT.oil[1], VT.oil[2], VT.oil[3], 0, dim(TU2, 0.85))
 }
 const shelf = (b, w, d, levels, h) => { for (const x of SIDES) for (const z of SIDES) b.box((x * w) / 2, 0, (z * d) / 2, 0.09, h, 0.09, 0x4a3220, 'fblrt'); for (let i = 0; i < levels; i++) b.box(0, 0.22 + (i * (h - 0.3)) / (levels - 1), 0, w, 0.06, d, WOOD, 'fblrtd') }
@@ -96,6 +97,8 @@ function treasure(b) {
   const [a, c, w] = VT.sacks; for (let i = 0; i < 6; i++) b.box(a - 0.14 + i * 0.41, 0, c + 2 * w, 0.36, 0.05, 2.3, b.jit(WOOD, 0.12), 'fblrt') // on boards, off the damp floor
   for (let i = 0; i < 25; i++) if (i !== 17) bag(a + (i % 5) * w, 0.05, c + Math.floor(i / 5) * w, i) // one place empty
 }
+// One leaf as the game hangs it: the hinge at the origin, reaching to -x, its face to +z, half the bar across its back.
+const leaf = (b) => b.at(0, 0, 0, () => { T.leaf(b, VT.door.half - 0.01, VT.door.high - 0.02, { rows: 3 }); b.box(0.63, 1.42, -0.13, 1.24, 0.18, 0.12, WOOD, 'btdlr'); b.box(0.35, 1.36, -0.13, 0.12, 0.3, 0.16, DULL, 'btdlr') }, 0, [-1, 1, 1])
 const open = (b) => { for (const s of SIDES) b.at(s * VT.door.half, 0, -0.05, () => T.leaf(b, VT.door.half - 0.01, VT.door.high - 0.02, { rows: 3 }), s > 0 ? pi / 2 + 0.06 : pi / 2 - 0.06, [1, 1, s]) }
 function daylight(b) { // what shows through the open doors: sunlit paving, a bright haze, the fronts across the square
   K.paving(b, { x0: -7, x1: 7, z0: 0.8, z1: 9, y: -0.01, nx: 7, nz: 4, color: () => b.jit([1.05, 0.9, 0.66], 0.05), bed: 0xa88a62 }); K.slab(b, -VT.door.half, VT.door.half, 0, 0.82, 0.005, IVORY)
@@ -118,6 +121,7 @@ export default {
     fittings: { versions: ['near'], cell: 0.16, ground: 0.5, draw: fittings },
     treasure: { versions: ['near'], cell: 0.16, ground: 0.6, draw: treasure },
     open: { versions: ['near'], cell: 0.16, ground: 0, draw: open },
+    leaf: { versions: ['near'], cell: 0.16, ground: 0, draw: leaf },
     daylight: { versions: ['near'], cell: 0.3, ground: 0, draw: daylight },
   },
 }

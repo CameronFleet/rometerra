@@ -5,6 +5,9 @@ import clodia, { D as L, gaps as Lg } from './tools/street/plan/clodia.js'
 import scaurus, { D as S, gaps as Sg } from './tools/street/plan/scaurus.js'
 import catulus, { D as K, gaps as Kg } from './tools/street/plan/catulus.js'
 import griffins, { D as G, gaps as Gg } from './tools/street/plan/griffins.js'
+import hortensius, { D as H, F as Hf, gaps as Hg } from './tools/street/plan/hortensius.js'
+import quintus, { D as Q, gaps as Qg } from './tools/street/plan/quintus.js'
+import caelius, { D as E, gaps as Eg } from './tools/street/plan/caelius.js'
 const within = ([a, b, c, d], u, v) => u > a && u < b && v > c && v < d
 const box = (q) => [q.x0 ?? -q.x, q.x1 ?? q.x, q.z0, q.z1]
 // roofs: [[u from, u to, v from, v to], height of the ceiling, the hole in it open to the sky?], the first that fits counts.
@@ -144,5 +147,50 @@ export const houses = {
     venue: [0, 11],
     arrive: [0, 20],
     people: folk(griffins, 2, ['vestal', 'citizen', 'vendor', 'citizen', 'scribe', 'vendor', 'citizen', 'vendor']),
+  }),
+  // Behind its back wall is a yard nobody goes into; the garden with the plane tree lies to the right of the hall.
+  'house-hortensius': house(hortensius, H, Hg, {
+    name: 'The House of Hortensius',
+    h: 9.3,
+    shell: ['house', 'garden'],
+    inner: ['hall', 'court'],
+    indoors: (u, v) => Math.abs(u) < H.X - 0.3 && v > 2.4 && v < H.Z - 0.3,
+    roofs: [
+      [[-H.way.x, H.way.x, H.way.z0 - 0.4, H.way.z1 + 0.4], H.way.top],
+      [H.hall.r, H.hall.top, H.hall.open],
+      [[H.garden.r[0] - 0.3, H.garden.eave, H.garden.r[2], H.garden.r[3]], Hf + H.garden.h + 0.3],
+    ],
+    venue: [0, 13.4],
+    arrive: [0, 28],
+    people: folk(hortensius, 1, ['scribe', 'vendor']),
+  }),
+  'house-quintus': house(quintus, Q, Qg, {
+    name: 'Quintus Cicero’s House',
+    h: 7.9,
+    shell: ['house'],
+    inner: ['hall', 'mended'],
+    indoors: (u, v) => Math.abs(u) < Q.X - 0.3 && v > 0.4 && v < (u < Q.wing.x1 ? Q.wing.z1 : Q.Z) - 0.3,
+    roofs: [
+      [[-Q.way.x, Q.way.x, Q.way.z0 - 0.4, Q.way.z1 + 0.4], Q.way.top],
+      [Q.hall.r, Q.hall.top, Q.hall.open], [Q.mended.r, Q.mended.top],
+    ],
+    venue: [0, 9.8],
+    arrive: [0, 22],
+    people: folk(quintus, 1, ['vendor', 'scribe', 'citizen']),
+  }),
+  // A gallery runs round the hall upstairs, to look at only: the lens stays under it.
+  'house-caelius': house(caelius, E, Eg, {
+    name: 'The Rented House',
+    h: 11.1,
+    shell: ['house'],
+    inner: ['hall', 'party'],
+    indoors: (u, v) => Math.abs(u) < E.X - 0.3 && v > E.low.z0 + 0.2 && v < E.Z - 0.3,
+    roofs: [
+      [[-E.way.x, E.way.x, E.way.z0 - 0.4, E.way.z1 + 0.4], E.way.top],
+      [E.hall.r, E.hall.walk - 0.1, E.hall.open], [E.party.r, E.party.top],
+    ],
+    venue: [0, 6.2],
+    arrive: [0, 18],
+    people: folk(caelius, 1, ['scribe', 'citizen']),
   }),
 }

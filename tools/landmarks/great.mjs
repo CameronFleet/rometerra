@@ -33,6 +33,10 @@ const wanted = {
   // Its lower rooms are drawn with their floor at 0 (the baker takes what is below for solid ground) and set down here.
   'house-griffins': { model: 'griffins', far: ['house', 'court'], near: ['house', 'court', 'hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes', 'shut'], footing: 1, flush: true, down: ['ways', 'griffins', 'columns', 'yellow', 'cubes'] },
   saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
+  // (under, deep: their footings, where the walls are not one even block)
+  'house-hortensius': { model: 'hortensius', far: ['house', 'garden', 'shut'], near: ['house', 'garden', 'shut', 'hall', 'court'], under: [[-17.47, 17.47, -22.55, 19.17], [-7.9, 7.9, 19, 22.7]], deep: 1.2 },
+  'house-quintus': { model: 'quintus', far: ['house', 'shut'], near: ['house', 'shut', 'hall', 'mended', 'sunlight', 'shafts'], under: [[-13.47, 13.47, -16.57, 0.37], [-12.47, -5, 0, 15.37], [-5.6, 13.47, 0, 16.37]], deep: 2.4 },
+  'house-caelius': { model: 'caelius', far: ['house', 'shut'], near: ['house', 'shut', 'hall', 'party'], under: [[-8.37, 8.37, -12.67, 11.67]], deep: 1 },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
@@ -94,6 +98,7 @@ for (const id of ids) {
       b.level = level
       piece.draw(b)
       // The hill round a house isn't level: its walls stand on a stone footing that goes this far down.
+      for (const [x0, x1, z0, z1] of (name === 'house' && want.under) || []) b.box((x0 + x1) / 2, -want.deep, (z0 + z1) / 2, x1 - x0, want.deep, z1 - z0, 0x9a7f62, 'flrb')
       if (want.footing && name === 'house') { const { D } = await import(`../street/plan/${file}.js`); b.box(0, -want.footing, 0, D.X * 2 - 0.06, want.footing, D.Z * 2 - 0.06, 0x9a7f62, 'f'); b.box(0, -want.footing, 0, D.X * 2 - 0.06, want.footing + (want.flush ? 0 : D.F), D.Z * 2 - 0.06, 0x9a7f62, 'lrb') }
       // Small things the plan lays out one by one, baked with the room they lie in.
       for (const q of want.lay?.[name]?.((await import(`../street/plan/${file}.js`)).default) ?? []) b.at(q.x, q.y, q.z, () => model.pieces[q.piece].draw(b), q.yaw)
