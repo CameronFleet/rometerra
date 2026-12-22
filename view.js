@@ -16,7 +16,7 @@ import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState } from './houses-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
-import { updateGreats, castGreats, roomLight, greatState } from './great-view.js'
+import { updateGreats, castGreats, roomLight, greatState, setCrowd } from './great-view.js'
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
@@ -760,13 +760,41 @@ export function createView(canvas, state) {
   // the model's many triangles), never under the floor or through a low vault.
   const roomWalls = new Map()
   let boomIn = 0
+  const lean = { turn: 0, up: 0 }
+  const LEANS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5].flatMap((turn) => [0, 0.3, 0.6].map((up) => ({ turn, up })))
   function indoorEye(o, origin, eye, ease) {
     if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
-    const walls = roomWalls.get(o), length = eye.distanceTo(origin), d = eye.clone().sub(origin).divideScalar(length)
-    const reach = Math.max(1.15, Math.min(length, firstWall(walls, origin, eye) * length - 0.35))
-    boomIn = !boomIn || ease === 1 || reach < boomIn ? (ease === 1 || !boomIn ? reach : boomIn + (reach - boomIn) * Math.min(1, ease * 3)) : boomIn + (reach - boomIn) * ease
+    const walls = roomWalls.get(o), length = eye.distanceTo(origin), at = new T.Vector3()
+    const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
+    const stand = (q) => at.set(Math.sin(turn + q.turn) * Math.cos(up + q.up), Math.sin(up + q.up), Math.cos(turn + q.turn) * Math.cos(up + q.up)).multiplyScalar(length).add(origin)
+    const room = (q) => {
+      let far = firstWall(walls, origin, stand(q)) * length
+      // Out over the rows of seats, above the wall of the sand: as far as the first row that is higher than the lens.
+      // And short of statues and lamps, which are known only as ground where nobody can stand.
+      for (let d = 0.8; d < far; d += 0.4) {
+        const [u, v] = within(o, origin.x + ((at.x - origin.x) * d) / length, origin.z + ((at.z - origin.z) * d) / length), y = origin.y + ((at.y - origin.y) * d) / length - o.base
+        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < o.low && o.height(u, v) === null) far = d
+      }
+      return far - 0.35
+    }
+    // His back to a wall: look past his shoulder, or from higher up, where there is room to stand back.
+    const enough = Math.min(length, 3)
+    let to = LEANS[0], best = room(to)
+    if (best < enough) {
+      best = Math.min(best, enough) + (lean.at === to ? 0.2 : 0)
+      for (const q of LEANS) {
+        if (up + q.up > 1.2) continue
+        const worth = Math.min(room(q), enough) - 0.3 * Math.abs(q.turn) - 0.5 * q.up + (lean.at === q ? 0.2 : 0) // (what it did last it goes on doing, all else equal)
+        if (worth > best) (best = worth), (to = q)
+      }
+    }
+    lean.at = to
+    lean.turn += (to.turn - lean.turn) * ease
+    lean.up += (to.up - lean.up) * ease
+    const reach = Math.max(1.15, Math.min(length, room(lean)))
+    boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn ? Math.min(1, ease * 3) : ease)
     // Easing in never leaves it behind a wall.
-    eye.copy(origin).addScaledVector(d, Math.min(boomIn, reach + 0.3))
+    eye.copy(stand(lean)).sub(origin).multiplyScalar(Math.min(boomIn, reach + 0.3) / length).add(origin)
     const [u, v] = within(o, eye.x, eye.z)
     eye.y = Math.min(Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4), o.base + o.ceiling(u, v) - 0.4)
   }
@@ -1044,7 +1072,7 @@ export function createView(canvas, state) {
     // more precision. Street-level and fight cameras keep 0.2 m, and so does
     // an eye pulled in front of a building (never more than 8% of the way
     // from the eye to Lucius, so nothing near the lens is cut).
-    const nearPlane = inside ? 0.96 : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
+    const nearPlane = inside ? (boomIn ? Math.min(0.96, Math.max(0.2, boomIn * 0.3)) : 0.96) : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
     if (Math.abs(camera.near - nearPlane) > 0.01 * nearPlane) {
       camera.near = nearPlane
       camera.updateProjectionMatrix()
@@ -1715,6 +1743,7 @@ export function createView(canvas, state) {
     },
     street: housesState, // tests/street-shots.js
     greats: greatState,
+    arenaCrowd: (knobs) => setCrowd('colosseum', knobs), // { full, cheer }, each 0 to 1
     landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65

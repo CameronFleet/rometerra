@@ -8,13 +8,18 @@ import * as T from 'three'
 import { greats, shut, within, sunlit } from './great.js'
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
-import { SHADE } from './landmarks.js'
+import { crowd } from './tools/street/kit/crowd.js'
 const files = {
   'pantheon-outside': (q) => import('./great-pantheon-outside.js' + q),
   'pantheon-within': (q) => import('./great-pantheon-within.js' + q),
   'pantheon-shut': (q) => import('./great-pantheon-shut.js' + q),
   'pantheon-sunlight': (q) => import('./great-pantheon-sunlight.js' + q),
   'pantheon-shaft': (q) => import('./great-pantheon-shaft.js' + q),
+  'colosseum-outside': (q) => import('./great-colosseum-outside.js' + q),
+  'colosseum-inside': (q) => import('./great-colosseum-inside.js' + q),
+  'colosseum-awning': (q) => import('./great-colosseum-awning.js' + q),
+  'colosseum-crowd': (q) => import('./great-colosseum-crowd.js' + q),
+  'colosseum-shut': (q) => import('./great-colosseum-shut.js' + q),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
@@ -71,19 +76,44 @@ function* unpacking(m) {
 }
 const whole = (m) => { const it = unpacking(m); for (;;) { const q = it.next(); if (q.done) return q.value } }
 
-// Painted sunlight: as bright as it is, whatever the light; the shaft is added to the picture.
-class Sunlight extends T.MeshBasicMaterial {
-  constructor(shaft) {
-    super({ vertexColors: true, side: T.DoubleSide, fog: false, transparent: true, depthWrite: !shaft, blending: shaft ? T.AdditiveBlending : T.NormalBlending })
-    this.defines = { RIGID_BODY: 1 }
+// Painted sunlight. The walls' own material again (a new one would hold up the frame it is first drawn in), made up to
+// full brightness by lamplight of its own; the shaft is added to the picture.
+const SUNNED = { value: new T.Color(0.45, 0.45, 0.45) }
+function sunlight(shaft, share) {
+  const m = new Stone({ lamplight: SUNNED, share })
+  if (shaft) Object.assign(m, { transparent: true, depthWrite: false, blending: T.AdditiveBlending })
+  return m
+}
+// Shaders are built on the frame that first needs them, which takes long enough to see. So one tiny one of each that
+// the great buildings will want is drawn, out of sight, in the game's first frames. Kept, so the shaders are too.
+let warmed = 0, warmth = null
+function warm(scene) {
+  warmth = new T.Group()
+  const m = sunlight(true, { value: 1 }), g = new T.BufferGeometry()
+  m.defines.RIGID_BODY = 1
+  for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(3 * n), n))
+  warmth.add(new T.Mesh(g, m))
+  const one = { x: 0, y: -90, z: 0, yaw: 0, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, when: 0 }
+  if (greats.some((o) => o.plan.crowd)) {
+    const c = crowd(T, [{ ...one, grade: 2 }, { ...one, grade: 2, stand: true }], { ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0] }] })
+    warmth.add(c.group)
   }
-  onBeforeCompile(shader, renderer) {
-    T.Material.prototype.onBeforeCompile.call(this, shader, renderer)
-    shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>\nvColor.rgb*=vColor.rgb*${SHADE.toFixed(3)};`)
-  }
+  warmth.traverse((q) => { if (q.material) (q.material.defines.RIGID_BODY = 1), (q.visible = true), (q.frustumCulled = false), (q.receiveShadow = true), q.geometry.instanceCount !== undefined && (q.geometry.instanceCount = 1) })
+  const halo = new T.Points(g, haloMaterial())
+  halo.frustumCulled = false
+  halo.position.y = -90
+  warmth.add(halo)
+  scene.add(warmth)
+}
+const haloMaterial = (size = 1) => {
+  const m = new T.PointsMaterial({ map: haloMap(), size, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })
+  m.defines = { RIGID_BODY: 1 }
+  return m
 }
 const all = [], jobs = []
+let clock = 0
 let day = 1 // 1 by day, 0 when the lamps are lit
+// Gives each building's group for people, for art.js to fill.
 export function buildGreats(scene, cut, picks, spot) {
   all.length = jobs.length = 0
   shut.clear()
@@ -106,14 +136,21 @@ export function buildGreats(scene, cut, picks, spot) {
     const across = Math.abs(o.c), along = Math.abs(o.s)
     q.entry = { g, mesh: q.low[o.outer][0], k: o.id, landmark: o, x: o.x, z: o.z, w: o.w * across + o.d * along, d: o.d * across + o.w * along, h: o.h, shade: spot(scene, o.x, o.z, 99, 99) }
     cut.push(q.entry)
+    // The few who are always in there (art.js puts them in): seen only while the room is.
+    q.people = new T.Group()
+    q.people.visible = false
+    g.add(q.people)
+    q.full = o.plan.crowd?.ordinary ?? 0 // how full the seats are, and how loud: 0 to 1
+    q.cheer = 0
     all.push(q)
     shut.add(o.id)
   }
+  return all
 }
 function put(q, name, m, geometry) {
   const { sun } = q.o.plan.inside, light = sun && (name === sun.patch || name === sun.shaft)
   const share = { value: 1 }
-  const material = light ? new Sunlight(name === sun.shaft) : new Stone({ lamplight: name === q.o.inner ? q.roomLamp : q.lamp, share })
+  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: name === q.o.inner ? q.roomLamp : q.lamp, share })
   material.defines.RIGID_BODY = 1
   const mesh = new T.Mesh(geometry, material)
   mesh.scale.setScalar(m.unit)
@@ -127,12 +164,12 @@ function put(q, name, m, geometry) {
   return mesh
 }
 // ---- Fetching ----
-let visits = 0
+let visits = 0, doing = '' // (what was last done, for the tests)
 function fetchPiece(q, name) {
   const asked = (q.asked[name] = {}) // a new one each time: what arrives for an old one is dropped
   const wanted = () => q.asked[name] === asked
   files[q.o.id + '-' + name](visits++ ? '?' + visits : '') // (a module is kept once read, so its text would not come twice)
-    .then((m) => wanted() && jobs.push(arrive(q, name, m.take(), wanted)))
+    .then((m) => wanted() && jobs.push(name === 'crowd' ? seat(q, m.take) : arrive(q, name, m.take(), wanted)))
     .catch(() => setTimeout(() => wanted() && delete q.asked[name], 8000)) // no connection: tried again while he is near
 }
 function* arrive(q, name, parts, wanted) {
@@ -145,20 +182,32 @@ function* arrive(q, name, parts, wanted) {
       if (!wanted()) return
     }
     made.push([parts.shift(), step.value])
+    doing = 'unpacked ' + name
   }
   const meshes = []
   for (const [m, geometry] of made) {
     const mesh = put(q, name, m, geometry)
     mesh.userData.share.value = 0
     mesh.frustumCulled = false
-    if (mesh.material.blending === T.AdditiveBlending || !mesh.material.isMeshStandardMaterial) mesh.material.opacity = 0
     meshes.push(mesh)
+    doing = 'sent ' + name
     yield 'frame'
     if (!wanted()) return meshes.forEach(drop)
   }
   for (const mesh of meshes) (mesh.frustumCulled = true), (mesh.visible = false)
   q.near[name] = meshes
   q.mix[name] = 0
+}
+function* seat(q, take) {
+  const { people, clumps } = take()
+  yield 'frame'
+  const c = (q.crowd = crowd(T, people, { ready: clumps }))
+  c.group.traverse((m) => { if (m.material) m.material.defines.RIGID_BODY = 1 })
+  c.group.userData.depthTwin = true // (never faded or doubled with the walls)
+  c.share(q.full)
+  c.version('none')
+  q.g.add(c.group)
+  q.near.crowd = []
 }
 function pump() {
   const end = performance.now() + SLICE
@@ -181,9 +230,12 @@ function release(q) {
   q.asked = {}
   for (const h of Object.values(q.halos)) h.removeFromParent(), h.geometry.dispose(), h.material.dispose()
   q.halos = {}
+  q.crowd?.group.removeFromParent()
+  q.crowd?.dispose()
+  q.crowd = null
   shut.add(q.o.id)
 }
-const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geometry.userData.held, 0)
+const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geometry.userData.held, 0) + (q.crowd?.cost().bytes || 0)
 
 // ---- Once a frame ----
 const apart = (o, x, y, z) => {
@@ -193,6 +245,8 @@ const apart = (o, x, y, z) => {
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
   if (!all.length) return
+  if (!warmed++) warm(all[0].g.parent)
+  else if (warmed === 4) warmth.removeFromParent()
   pump()
   day = Math.max(0, 1 - lamp)
   for (const q of all) {
@@ -213,6 +267,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
         ...Object.keys(o.draw).filter((k) => k !== o.inner).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
         ['shut', q.rank < inner],
         [o.inner, q.rank < inner],
+        ...(o.plan.crowd ? [['crowd', q.rank < inner]] : []),
         ...(sun ? [[sun.patch, q.rank < inner], [sun.shaft, q.rank < inner]] : []),
       ].find(([k, want]) => want && !q.asked[k])
       if (next) fetchPiece(q, next[0])
@@ -224,8 +279,8 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
     const open = ready && (q.away < o.draw[o.inner] || q.his < 12)
     for (const name of new Set([...Object.keys(q.low), ...Object.keys(q.near)])) {
       const high = q.near[name], low = q.low[name]
-      if (name === 'shut') { for (const m of high) (m.visible = !open && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
-      if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.material.opacity = day); continue }
+      if (name === 'shut') { for (const m of high) (m.visible = !(q.low[o.inner] ? q.mix[o.inner] > 0 : open) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
+      if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open), (m.userData.share.value = 1); continue }
       const want = high && (q.away < o.draw[name] * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
       const was = q.mix[name] || 0
@@ -234,17 +289,25 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
       for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
       for (const m of high || []) (m.visible = mix > 0), (m.userData.share.value = mix)
     }
+    q.people.visible = q.low[o.inner] ? q.mix[o.inner] > 0 : open
+    if (q.crowd) {
+      // In full from inside or from above the walls; from outside a gate shows only a little of them.
+      const [u, v] = within(o, eye.x, eye.z), off = Math.hypot(u, v), { far, none } = o.plan.crowd
+      q.crowd.version(faded || off > none ? 'none' : off < far && (q.away === 0 || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
+      q.crowd.share(q.full)
+      q.crowd.cheer(q.cheer)
+      q.crowd.time((clock += dt) % 3600)
+    }
     // Lamps: the outside's with the city's, the room's by its own light.
     q.lamp.value.setRGB(...LAMP.map((v) => v * lamp))
-    const own = o.plan.inside.light, inLamp = own.day.lamp + (own.dusk.lamp - own.day.lamp) * Math.min(1, lamp)
+    const own = o.plan.inside.light, by = own.day.lamp, inLamp = by + ((own.dusk.lamp ?? 1) - by) * Math.min(1, lamp)
     q.roomLamp.value.setRGB(...LAMP.map((v) => v * inLamp))
     for (const [name, list] of Object.entries(far[o.id].lamps)) {
       const on = q.near[name] && (name === o.inner ? open : q.mix[name] > 0.5) ? (name === o.inner ? inLamp : lamp) : 0
       if (on > 0.02 && !q.halos[name]) {
         const geo = new T.BufferGeometry()
         geo.setAttribute('position', new T.Float32BufferAttribute(list.flatMap((l) => l.slice(0, 3)), 3))
-        const h = (q.halos[name] = new T.Points(geo, new T.PointsMaterial({ map: haloMap(), size: 2.6 * (list[0][4] || 1), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })))
-        h.material.defines = { RIGID_BODY: 1 }
+        const h = (q.halos[name] = new T.Points(geo, haloMaterial(2.6 * (list[0][4] || 1))))
         h.userData.depthTwin = true
         q.g.add(h)
       }
@@ -264,12 +327,21 @@ export function castGreats(on) {
 export function roomLight(p) {
   for (const q of all) {
     const k = q.o.into(...within(q.o, p.x, p.z))
-    if (k > 0) return { looks: q.o.plan.inside.light, k, sun: day * k * sunlit(q.o, p.x, p.z) }
+    const looks = q.o.plan.inside.light
+    if (k > 0 && looks.day.sun) return { looks, k, sun: day * k * sunlit(q.o, p.x, p.z) }
   }
   return null
+}
+// How full the seats of a building are, and how loud, each from 0 to 1.
+export function setCrowd(id, { full, cheer }) {
+  const q = all.find((q) => q.o.id === id)
+  if (!q) return
+  q.full = full ?? q.full
+  q.cheer = cheer ?? q.cheer
 }
 export const greatState = () => ({
   held: all.reduce((n, q) => n + heldBy(q), 0),
   jobs: jobs.length,
-  buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, away: Math.round(q.away), triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
+  step: doing,
+  buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, crowd: q.crowd?.cost(), away: Math.round(q.away), triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
 })

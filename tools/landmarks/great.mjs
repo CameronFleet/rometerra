@@ -8,6 +8,7 @@ import * as T from 'three'
 import { writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { bake } from '../street/kit/kit.js'
 import { bench } from '../street/kit/parts.js'
+import { fill, clumps } from '../street/kit/crowd.js'
 import { SHADE, GLOW } from '../../landmarks.js'
 const root = new URL('../../', import.meta.url).pathname
 // What the game draws of each: far versions of these pieces, full versions of those.
@@ -83,6 +84,25 @@ for (const id of ids) {
       if (lamps.length) whole.lamps[name] = lamps
       writeFileSync(root + `great-${id}-${name}.js`, head + 'let parts = ' + JSON.stringify(parts) + '\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const p = parts\n  parts = null\n  return p\n}\n')
     }
+  }
+  // Who sits where, worked out here so the phone need not (great-view.js draws them with kit/crowd.js).
+  const { crowd } = (await import(`../street/plan/${id}.js`)).default
+  if (crowd) {
+    const people = fill(crowd.rows(), crowd.options), far = clumps(people, 4000)
+    const row = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), p.stand ? 1 : 0, p.grade, p.cloth, p.mark, p.skin, p.hair, r(p.phase, 3), r(p.lean, 2), r(p.arms, 2), r(p.size, 2)]
+    const clump = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), r(p.width, 2), p.heads, p.rgb.map((v) => r(v, 3)), p.top.map((v) => r(v, 3)), r(p.when, 4), r(p.phase, 3)]
+    writeFileSync(root + `great-${id}-crowd.js`, head + 'let all = ' + JSON.stringify({ people: people.map(row), clumps: far.map(clump) }) + `
+// In the order they come: each is there once the house is as full as their place in the list.
+export const take = () => {
+  const { people, clumps } = all
+  all = null
+  return {
+    people: people.map(([x, y, z, yaw, stand, grade, cloth, mark, skin, hair, phase, lean, arms, size], i) => ({ x, y, z, yaw, stand: !!stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, when: (i + 1) / people.length })),
+    clumps: clumps.map(([x, y, z, yaw, width, heads, rgb, top, when, phase]) => ({ x, y, z, yaw, width, heads, rgb, top, when, phase })),
+  }
+}
+`)
+    console.log(id, 'crowd', people.length, 'people', far.length, 'clumps')
   }
 }
 writeFileSync(farFile, head + 'export const far = ' + JSON.stringify(far) + '\n')

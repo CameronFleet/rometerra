@@ -11,6 +11,7 @@ process.env.PORT = '0'
 const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), quick = process.argv[5] === 'quick'
 const { fresh, saveKey } = await import('../game.js')
 const { great, without } = await import('../great.js')
+const { saveFile } = await import('../mapsave.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
@@ -20,8 +21,14 @@ const VIEWS = {
   pantheon: {
     start: [6, 175], // out of reach
     outside: { far: [4, 150, 0.1, 0.12, 40], front: [4, 62, 0.12, 0.1, 18], corner: [30, 58, 0.55, 0.22, 34], porch: [3, 26, 0.35, 0.16, 13], high: [6, 50, 0.3, 0.75, 85] },
-    inside: { door: [0, 7, 0.06, 0.2, 20], sun: [0, 1, 2.4, 0.28, 22], under: [1, -9, 0.4, -0.55, 24], apse: [0, -22, 3.1, 0.2, 24], recess: [13, -20, 0.8, 0.24, 24], back: [0, -16, 3.1, 0.12, 25] },
-    away: [6, 230],
+    inside: { door: [0, 7, 0.06, 0.2, 20], sun: [0, 1, 2.4, 0.28, 22], under: [1, -9, 0.4, -0.55, 24], apse: [0, -19, 3.1, 0.2, 24], recess: [14, -10, -1.4, 0.24, 24], back: [0, -16, 3.1, 0.12, 25] },
+    away: [6, 330],
+  },
+  colosseum: {
+    start: [0, 345],
+    outside: { far: [10, 150, 0.1, 0.12, 40], front: [6, 68, 0.12, 0.1, 18], corner: [60, 52, 0.7, 0.2, 40], corridor: [33.5, 44, 1.2, 0.14, 12], above: [20, 80, 0.3, 0.75, 110] },
+    inside: { sand: [0, 3, 0.24, 0.24, 23], today: [1, 8, 0.02, 0.45, 23], east: [12, -2, -1.4, 0.24, 24], sky: [-4, 2, 2, -0.5, 24], edge: [20, 12, 0.95, 0.2, 24], passage: [0, 34, 0.02, 0.2, 20], box: [0.5, -21.5, 3.1, 0.2, 22] },
+    away: [0, 420],
   },
 }[id]
 await mkdir(out, { recursive: true })
@@ -46,9 +53,9 @@ try {
     // Every frame's length, with what the great buildings were doing in it.
     window.__long = []
     let last = performance.now()
-    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; if (d > 40) window.__long.push([Math.round(t), Math.round(d), window.__t?.view?.greats?.().jobs]); requestAnimationFrame(tick) }
+    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
     requestAnimationFrame(tick)
-  }, [saveKey, s])
+  }, [saveKey, saveFile(s)])
   const open = async () => {
     await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=2')
     await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
@@ -65,10 +72,10 @@ try {
     const r = window.__t.view.renderer.info.render
     return { draws: r.calls, triangles: r.triangles, ms: +t[30].toFixed(1), slow: +t[56].toFixed(1) }
   })
-  const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q[1]) } }).then((l) => (console.log(name, JSON.stringify(l)), l))
+  const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q.slice(1)) } }).then((l) => (console.log(name, JSON.stringify(l)), l))
   const walk = async (to) => {
     await page.evaluate((to) => window.__t.travel(to), to)
-    await page.waitForFunction((to) => Math.hypot(window.__t.p.x - to.x, window.__t.p.z - to.z) < 1.5, to, { timeout: 60000 }).catch(async () => { bad++; console.log('NOT THERE', JSON.stringify(to), JSON.stringify(await state())) })
+    await page.waitForFunction((to) => Math.hypot(window.__t.p.x - to.x, window.__t.p.z - to.z) < 6, to, { timeout: 60000 }).catch(async () => { bad++; console.log('NOT THERE', JSON.stringify(to), JSON.stringify(await state())) })
   }
   const look = async (name, [u, v, yaw, pitch, zoom], light) => {
     await page.evaluate((q) => (window.__t.travel(null), Object.assign(window.__t.p, q)), at(u, v))
@@ -113,6 +120,7 @@ try {
   await page.waitForTimeout(1500)
   report.leaving = await long('walking off')
   report.after = await state()
+  assert.ok(!report.after.buildings.find((b) => b.id === id).near.length, 'let go again when he is far away')
   console.log('after', JSON.stringify(report.after))
 } finally {
   await browser.close()

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { greats, within, without, greatAt, roomIn, shut, barred, doorstep, sunlit } = await import('../great.js')
+const { greats, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit } = await import('../great.js')
 const { walkable, route, sites, venues } = await import('../world.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
@@ -12,7 +12,7 @@ const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const plot = (o) => {
   const out = [], r = Math.ceil(o.reach) + 2
-  for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z)) out.push([x, z])
+  for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z) && greatNear(x, z, 2)) out.push([x, z])
   return out
 }
 const height = (x, z) => elevation(x, z) + deck(x, z)
@@ -48,10 +48,10 @@ test('shut doors keep him out, and let him go on in when they open', () => {
     assert.equal(met(), -1)
     shut.add(o.id)
     const i = met()
-    assert.ok(i > 0 && !roomIn(path[i - 1].x, path[i - 1].z), o.id + ': he stops outside')
+    assert.ok(i > 0 && !o.gate(...within(o, path[i - 1].x, path[i - 1].z)), o.id + ': he stops outside')
     for (const [x, z] of plot(o)) {
       const step = doorstep({ x, z })
-      if (roomIn(x, z)) assert.ok(step && walkable(step.x, step.z) && !doorstep(step), o.id)
+      if (o.gate(...within(o, x, z)) && landmarkAt(x, z) === o) assert.ok(step && walkable(step.x, step.z) && !doorstep(step), o.id)
     }
     shut.delete(o.id)
     assert.equal(doorstep(venues[o.id]), null)
@@ -64,6 +64,17 @@ test('a save made anywhere inside opens at the same spot', () => {
       const back = restore(JSON.stringify(saveFile(s)))
       assert.deepEqual([back?.x, back?.z], [x, z], o.id)
     }
+})
+test('every gate of the Colosseum leads to the sand on foot', () => {
+  const o = greats.find((q) => q.id === 'colosseum')
+  for (const { name, line: way } of o.plan.gates) {
+    const line = way.map((q) => [...q])
+    const [from, to] = line.map((q) => { const p = without(o, ...q); return { x: Math.round(p.x), z: Math.round(p.z) } })
+    while (!walkable(to.x, to.z)) (line[1][0] *= 1.06), (line[1][1] *= 1.06), Object.assign(to, (({ x, z }) => ({ x: Math.round(x), z: Math.round(z) }))(without(o, ...line[1])))
+    const path = route(from, to)
+    assert.ok(path, name)
+    assert.ok(path.length < 60, name + ': straight in, not round by another gate')
+  }
 })
 test('the sun on the Pantheon’s floor', () => {
   const o = greats.find((q) => q.id === 'pantheon'), at = (u, v) => { const q = without(o, u, v); return sunlit(o, q.x, q.z) }

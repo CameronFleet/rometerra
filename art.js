@@ -3207,7 +3207,14 @@ function build(scene) {
   ]
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
-  buildGreats(scene, cut, picks, spot)
+  for (const { o, people: g } of buildGreats(scene, cut, picks, spot))
+    for (const [u, v, facing, job] of o.people) {
+      const a = local(job)
+      a.g.position.set(u, 0.05, v)
+      a.g.rotation.y = facing
+      g.add(a.g)
+      workers.push({ a, x: o.x, z: o.z, job })
+    }
   buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
