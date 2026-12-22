@@ -49,12 +49,12 @@ const shape = (id, piece, v) => (geo[id + piece + v] ??= (() => {
   return { g, m, tri: m.i / 3 }
 })())
 const homes = new T.Group(); scene.add(homes)
-for (const m of ['scalae', 'horti', 'vicus']) packs[m] = (await import(`/gallery/data/${m}.js`)).default
+for (const m of ['scalae', 'horti', 'vicus', 'aedes']) packs[m] = (await import(`/gallery/data/${m}.js`)).default
 const kitStone = new Stone([0xffffff, 0xffffff, 0xffffff]), kit = new T.Group(); scene.add(kit)
-const dress = (o) => { kit.clear(); const by = new Map(), P = camera.position
-  for (const q of D.kit) { const d = Math.hypot(q[2] - P.x, q[4] - P.z); if (!o.high && d > 300) continue; const v = d < 40 ? 'near' : d < (o.high ? 260 : 110) ? 'mid' : 'far', p = packs[q[0]].pieces[q[1]]; if (!p || !p[v]) continue; const k = `${q[0]}|${q[1]}|${v}`; by.get(k)?.push(q) || by.set(k, [q]) }
+const temples = {}, dress = (o) => { kit.clear(); const by = new Map(), P = camera.position
+  for (const q of D.kit) { const d = Math.hypot(q[2] - P.x, q[4] - P.z); if (!o.high && d > 300) continue; const v = d < 40 ? 'near' : d < (o.high ? 260 : 110) ? 'mid' : 'far', p = packs[q[0]].pieces[q[1]]; if (!p || !p[v]) continue; const k = `${q[0]}|${q[1]}|${v}|${q[9] ?? ''}`; by.get(k)?.push(q) || by.set(k, [q]) }
   const M = new T.Matrix4(), Q = new T.Quaternion(), up = new T.Vector3(0, 1, 0)
-  for (const [k, list] of by) { const [pack, piece, v] = k.split('|'), s = shape(pack, piece, v), m = new T.InstancedMesh(s.g, kitStone, list.length), own = new T.Matrix4().compose(new T.Vector3().fromArray(s.m.mid), new T.Quaternion(), new T.Vector3().setScalar(s.m.unit)); list.forEach((q, i) => m.setMatrixAt(i, M.compose(new T.Vector3(q[2], q[3], q[4]), Q.setFromAxisAngle(up, q[5]), new T.Vector3(q[6], q[7], q[8])).multiply(own))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; kit.add(m) } }
+  for (const [k, list] of by) { const [pack, piece, v, tint] = k.split('|'), s = shape(pack, piece, v), m = new T.InstancedMesh(s.g, tint === '' ? kitStone : tint.includes(',') ? (temples[tint] ??= new Stone(tint.split(',').map(Number))) : TINTS[+tint], list.length), own = new T.Matrix4().compose(new T.Vector3().fromArray(s.m.mid), new T.Quaternion(), new T.Vector3().setScalar(s.m.unit)); list.forEach((q, i) => m.setMatrixAt(i, M.compose(new T.Vector3(q[2], q[3], q[4]), Q.setFromAxisAngle(up, q[5]), new T.Vector3(q[6], q[7], q[8])).multiply(own))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; kit.add(m) } }
 const plinth = new T.MeshStandardMaterial({ color: 0xb9a184, roughness: 1, flatShading: true }), cube = new T.BoxGeometry(1, 1, 1)
 const grey = new T.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 1, flatShading: true })
 for (const l of D.lands) {

@@ -1,0 +1,11 @@
+// What v3.2 adds, worked out once and kept in extras.json: houses by the stairs, street temples, hangings on blank side walls, washing lines.  EXTRA=1 node grow.mjs
+import { writeFileSync, readFileSync } from 'node:fs'
+const K = await import('./city.mjs'), { housed } = await import('../gallery/plan/aedes.js')
+const r2 = (n) => Math.round(n * 100) / 100, roads = JSON.parse(readFileSync(new URL('./v3.1.1/roads.json', import.meta.url)))
+const TRADE = { bakery: 'PANIS', taberna: 'CAUPONA', insula: 'HERBAE', old: 'DOMVS', cottage: 'INSVLA' }
+const white = [0xf6ecd6, 0xffffff, 0x9c3024], cream = [0xf0dcb4, 0xf6e6dc, 0x2f6f80], straw = [0xe9cfa6, 0xffffff, 0x8a2f28], rose = [0xe2ab8c, 0xf2ddd0, 0x35607a], ochre = [0xdfb468, 0xffffff, 0x7c2a24], sand = [0xe6c08c, 0xffffff, 0x2f7f8c], pale = [0xf2e2c4, 0xf4e4d8, 0x4f6b3a], T = [cream, ochre, white, straw, rose, sand, pale]
+let n = 7320
+const houses = K.added.map((p) => { p.was = 'p' + ++n; const [mod, piece] = p.shop || K.PIECE[p.type]; return { id: p.was, x: r2(p.x), z: r2(p.z), w: p.w, d: p.d, yaw: Math.round(p.yaw * 1e4) / 1e4, trade: p.shop ? p.shop[2] : TRADE[p.type], model: `${mod}/${piece}`, group: 'g' + p.was.slice(1), touches: [], y: r2(K.height(p.x, p.z)), cut: false, street: p.street, front: p.street.startsWith('lane-') ? 'lane' : 'street', status: 'open', new: true, by: p.extra, type: p.type } })
+const shrines = K.shrines.map((s, i) => { const at = { x: r2(s.x), y: r2(s.y), z: r2(s.z), yaw: Math.round(s.yaw * 1e4) / 1e4 }, tints = T[i % T.length]; return { id: s.id, piece: s.piece, god: s.god || 'lares', ...at, w: s.w, d: s.d, street: s.street, ...(s.instead ? { replaces: s.instead } : {}), drop: r2(+s.drop || 0), basis: s.basis, note: s.note, put: (s.god ? housed(s.piece, s.god, { ...at, tints }) : [{ piece: s.piece, ...at, tints }]).map((q) => ({ kit: 'aedes', piece: q.piece, x: r2(q.x), y: r2(q.y), z: r2(q.z), yaw: q.yaw, ...(q.tints ? { tints: q.tints } : {}) })) } })
+writeFileSync(new URL('./extras.json', import.meta.url), JSON.stringify({ houses, shrines, given: K.given }, null, 1))
+console.log(houses.map((p) => [p.id, p.model, p.x, p.z, p.street, p.by].join(' ')).join('\n')); console.log(shrines.map((s) => [s.id, s.x, s.z, s.y, s.drop, s.replaces || '', s.street].join(' ')).join('\n'))

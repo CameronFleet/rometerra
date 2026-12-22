@@ -220,7 +220,7 @@ export const saved = [...forica, ...wanted.filter((q) => !q.plot).map((q) => ({ 
 export const yards = [], plots = [], refused = { slope: 0 }
 // The version before (BASE=<its folder>, or BASE=none to build afresh). Its houses and lanes stay where they are if they still fit;
 // new ones are only built beside a house that had to go, or on a hill that was reshaped. So a change in one place stays there.
-const from = process.env.BASE === 'none' ? null : process.env.BASE || new URL('./v3', import.meta.url).pathname
+const from = process.env.BASE === 'none' ? null : process.env.BASE || new URL('./v3.1.1', import.meta.url).pathname
 export const base = from && { plots: JSON.parse(readFileSync(from + '/plots.json')), lanes: JSON.parse(readFileSync(from + '/roads.json')).filter((r) => r.id.startsWith('lane-')) }
 export const hillBoxes = T.hills.map((h) => { if (h.box) return h.box; const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts)]; return [Math.min(...P.map((p) => p[0])) - 12, Math.min(...P.map((p) => p[1])) - 12, Math.max(...P.map((p) => p[0])) + 12, Math.max(...P.map((p) => p[1])) + 12] })
 export const onHill = (x, z) => hillBoxes.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])
@@ -318,7 +318,14 @@ settling = false
 // New houses since v3, by the main stairs of the plainer hills: shops round the foot first, then a few at the top. Free ground only; they take numbers after the last one.
 export const added = [], shrines = [], given = []
 const homeOf = new Map((base?.plots || []).map((p) => [p.id, p]))
-if (frozen && process.env.EXTRA) {
+// Once worked out (grow.mjs) they are read from extras.json, and stay where they are.
+const known = frozen && process.env.EXTRA && !process.env.SEEK && existsSync(new URL('./extras.json', import.meta.url)) ? JSON.parse(readFileSync(new URL('./extras.json', import.meta.url))) : null
+if (known) { settling = true
+  for (const id of known.given) { const p = plots.find((p) => p.was === id); p.gone = true; plots.splice(plots.indexOf(p), 1); given.push(id) }
+  for (const s of known.shrines) { const o = { ...s, q: 'I', rank: 0, gap: 0.3, shrine: s.id }; put(o); shrines.push(o) }
+  for (const h of known.houses) { const [mod, piece] = h.model.split('/'), o = { x: h.x, z: h.z, w: h.w, d: h.d, yaw: h.yaw, type: h.type, q: regionOf(h.x, h.z), rank: 0, street: h.street, row: `new/${h.id}`, extra: h.by, ...(mod === 'taberna' ? { shop: [mod, piece, h.trade] } : {}) }; build(o); o.was = h.id; added.push(o) }
+  settling = false }
+else if (frozen && process.env.EXTRA) {
   settling = true
   const taken = [...readFileSync(new URL('../../rome-game-bigger/places-2.js', import.meta.url), 'utf8').matchAll(/\[\s*(-?[\d.]+),\s*(-?[\d.]+),\s*'/g)].map((m) => [+m[1], +m[2]])
   const views = sights.map((q) => [q.from, q.to, (q.wide || 6) / 2])
