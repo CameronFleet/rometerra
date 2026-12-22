@@ -22,6 +22,7 @@ const wanted = {
   forumtrajan: { model: 'trajan', far: ['square', 'walks', 'front', 'edge'], near: ['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'] },
   capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
+  ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },

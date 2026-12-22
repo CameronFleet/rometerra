@@ -98,6 +98,12 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['ulpia', -41.1, -259.42, 0.79],
+  ['ulpia', -63.82, -236.71, 0.79],
+  ['ulpia', -18.35, -282.17, 0.79],
+  ['ulpia', -93.58, -261.03, -2.36],
+  ['ulpia', -43.59, -311.02, -2.36],
+  ['ulpia', -94.57, -312.01, -2.36],
   ['theatre', -569.25, -237.5, 3.14],
   ['theatre', -569.25, -140, 0],
   ['theatre', -503.22, -230.63, 3.14],

@@ -28,6 +28,7 @@ const files = {
   ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((k) => ['capitol-' + k, (q) => import('./great-capitol-' + k + '.js' + q)])),
   ...Object.fromEntries(['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((k) => ['theatre-' + k, (q) => import('./great-theatre-' + k + '.js' + q)])),
+  ...Object.fromEntries(['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((k) => ['ulpia-' + k, (q) => import('./great-ulpia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
@@ -292,7 +293,7 @@ const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geomet
 // ---- Once a frame ----
 const apart = (o, x, y, z) => {
   const [u, v] = within(o, x, z)
-  return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v) - o.d / 2), Math.max(0, y - o.base - o.h))
+  return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v - o.mid) - o.d / 2), Math.max(0, y - o.base - o.h))
 }
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
