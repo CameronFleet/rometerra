@@ -342,7 +342,7 @@ export function openFile(s) {
       mark = what === 'at' ? entry.at : plain(entry[what]) && Object.hasOwn(entry[what], i) ? entry[what][i] : null
     let at = known(mark, p) && { x: mark[0], z: mark[1] }
     // (A trial save of this map from before the Forum turned, 22 Dec 2026, has no `lie`: what lay in it turns with it.)
-    if (at && step === rome && YAW && entry.lie !== 1 && turns(at.x, at.z)) at = Object.fromEntries(turned(at.x, at.z).map((n, i) => ['xz'[i], Math.round(n)]))
+    if (at && step === rome && YAW && entry.lie !== 1 && turns(at.x, at.z)) at = Object.fromEntries(turned(at.x, at.z).map((n, i) => ['xz'[i], Math.round(n) || 0]))
     // The place may have been built on since he saved: then the nearest free spot on the same side.
     if (at && step.here(at)) Object.assign(p, step.free(at.x, at.z) ? at : step.near(at))
     else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH && (r || sideOf(p, 1) === sideOf(from, 1))) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))
