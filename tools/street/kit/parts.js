@@ -544,3 +544,22 @@ export function pier(b, map, u0, u1, v0, v1, color = P.tufa, h = 0.1) {
   b.courses(f, u0, u1, rows, (i) => (i % 2 ? (u1 - u0) * 0.62 : 9), { color, vary: 0.09, joint: 0.035, sunk: 0.035, jointShade: 0.6 })
   for (const u of [u0, u1]) b.quad(map(u, v0, 0), map(u, v0, h), map(u, v1, h), map(u, v1, 0), dim(color, 0.8))
 }
+// Plaster fallen off a small part of a wall, wider than high, about (u, v): courses of brick (or `stone`, rubble) hardly darker than the plaster, with a thin pale edge.
+// Middle version: the same shape with a few lines. Far: nothing. Few houses should have one, and only one, low down or under a window.
+export function worn(b, map, u, v, w = 1.4, h = 0.7, kind = 'brick') {
+  if (!b.level) return
+  const stone = kind === 'stone', BED = stone ? 0xd2bd98 : 0xdcb690, tones = stone ? [0xc4ab84, 0xcfb892, 0xbaa27e] : [0xcb8f6a, 0xd59c76, 0xc4875f]
+  const shape = [[-1, -0.15], [-0.7, -0.8], [-0.2, -0.62], [0.25, -1], [0.78, -0.72], [1, 0.02], [0.6, 0.42], [0.28, 0.36], [-0.08, 0.95], [-0.52, 0.7], [-0.68, 0.2]]
+  const pts = shape.map(([x, y], i) => [(x * (0.9 + 0.2 * fleck(u + i, v)) * w) / 2, (y * (0.88 + 0.2 * fleck(v + i, u)) * h) / 2]), n = pts.length
+  for (let i = 0; i < n; i++) b.tri(map(u, v, 0.03), map(u + pts[i][0], v + pts[i][1], 0.03), map(u + pts[(i + 1) % n][0], v + pts[(i + 1) % n][1], 0.03), BED)
+  // from where to where the hole reaches between two heights
+  const reach = (y0, y1) => { let lo = -w, hi = w; for (const y of [y0, (y0 + y1) / 2, y1]) { const xs = pts.flatMap(([a, c], i) => { const [d, e] = pts[(i + 1) % n]; return c > y !== e > y ? [((d - a) * (y - c)) / (e - c) + a] : [] }); if (xs.length < 2) return null; lo = Math.max(lo, Math.min(...xs)); hi = Math.min(hi, Math.max(...xs)) } return hi - lo > 0.12 ? [lo, hi] : null }
+  const q = (a, c, y0, y1, o, col) => b.quad(map(u + a, v + y0, o), map(u + c, v + y0, o), map(u + c, v + y1, o), map(u + a, v + y1, o), col)
+  const rows = b.fine ? Math.max(3, Math.round(h / 0.15)) : 3, dv = h / rows, du = stone ? 0.27 : 0.36
+  for (let r = 0; r < rows; r++) {
+    const y0 = -h / 2 + dv * (r + 0.12), y1 = -h / 2 + dv * (r + 0.88), e = reach(y0, y1); if (!e) continue
+    if (!b.fine) { q(e[0] + 0.03, e[1] - 0.03, y0, y1, 0.045, tones[r % 3]); continue }
+    for (let x = -w / 2 - (r % 2) * du * 0.5 - (stone ? 0.09 * fleck(r, u) : 0); x < w / 2; x += du) { const a = Math.max(x + 0.018, e[0] + 0.02), c = Math.min(x + du - 0.018, e[1] - 0.02), k = stone ? 0.03 * fleck(x, r) : 0; if (c - a > 0.08) q(a, c, y0 + k, y1 - k * 0.6, 0.045, b.jit(tones[Math.floor(fleck(x + u, r + v) * 3)], 0.05)) }
+  }
+  if (b.fine) b.flag(1, () => { for (let i = 0; i < n; i++) { const p = pts[i], s = pts[(i + 1) % n], out = ([x, y]) => { const k = 1 + 0.045 / Math.hypot(x, y); return map(u + x * k, v + y * k, 0.02) }; b.quad(map(u + p[0], v + p[1], 0.05), out(p), out(s), map(u + s[0], v + s[1], 0.05), dim(P.plaster, 1.1)) } })
+}
