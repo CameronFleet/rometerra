@@ -331,8 +331,8 @@ function recess(b, k) { // two columns in the opening, a wall behind, a god betw
   })
   for (const s of [-1, 1]) { const a = k * E, x = s * 2.35, z = D.deep - 1.3; lamp(b, x * cos(a) + z * sin(a), F + 2.5, Z0 + z * cos(a) - x * sin(a), 5.5, 0.8) }
 }
-function shrine(b, i) { // one of the eight small shrines on the piers
-  const j = i < D.sides / 2 ? i : D.sides - 1 - i, tri = j % 2, c = [0xa42f35, giallo, 0x9d9a94, giallo][j % 4] // the two sides mirror each other: curved gables by the door, pointed ones by the great recess, w = 1.55, d = 1.35, h = 3.3, y0 = 1.25
+function shrine(b, i) { // one of the eight small shrines on the piers; the two sides mirror each other, curved gables by the door, pointed ones by the great recess
+  const j = i < D.sides / 2 ? i : D.sides - 1 - i, tri = j % 2, c = [0xa42f35, giallo, 0x9d9a94, giallo][j % 4], w = 1.55, d = 1.35, h = 3.3, y0 = 1.25
   at(b, (i + 0.5) * E, R, F, () => {
     b.box(0, 0, d / 2 - 0.1, 2 * w + 0.35, 0.22, d + 0.5, marble, 'flrt'); b.box(0, 0.22, d / 2 - 0.15, 2 * w, y0 - 0.4, d + 0.1, violet, 'flr'); b.box(0, y0 - 0.18, d / 2 - 0.12, 2 * w + 0.22, 0.18, d + 0.3, marble, 'flrtd')
     b.box(0, 0.42, d + 0.0, 2 * w - 0.7, 0.45, 0.04, green, 'f')
