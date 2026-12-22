@@ -12,7 +12,8 @@ const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 // from, to (he walks, if there is one), camera [yaw, pitch, zoom], seconds
 const TRIPS = {
-  sacra: [[226, 31], [120, 20], [1.4, 0.28, 25], 30],
+  subura: [[400, -212], [252, -139], [0.95, 0.2, 25], 45], // two busy streets, end to end
+  argiletum: [[190, -80], [328, -214], [-2, 0.2, 25], 45],
   hilltop: [[-160, 40], null, [0.56, 0.32, 60], 20],
   colosseum: [null, null, [0.6, 0.25, 60], 20],
 }

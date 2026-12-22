@@ -24,7 +24,7 @@ import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
-import { nearStair } from './stairs.js'
+import { nearStair, onStair } from './stairs.js'
 export const ARCH_OPEN = 4.6 // the free-standing arch model's opening (m)
 // The road an arch at (x, z) stands on (within 14 m): where on its centre line, its heading, the arch's scale.
 export function archSite(x, z) {
@@ -129,7 +129,13 @@ export const crowdGround = (x, z) =>
   !shopAt({ x, z }) &&
   !landmarkAt(x, z) &&
   !roomAt({ x, z }) &&
-  !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
+  !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5) &&
+  !(PLAN && bank(x, z))
+// On the bigger map nobody strolls about on a steep bank of grass (the stairs beside it are for that).
+function bank(x, z) {
+  const fall = Math.max(Math.abs(elevation(x + 1, z) - elevation(x - 1, z)), Math.abs(elevation(x, z + 1) - elevation(x, z - 1))) / 2
+  return fall > 0.25 && !onStair(x, z) && !roadwayAt(x, z)
+}
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
