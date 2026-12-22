@@ -27,6 +27,10 @@ Ground: earth d8b586, grass 94aa62. Basalt 6a6765, 5c5a5a, 757069, 625c58 on joi
 - **Streets:** warm grey basalt with pale joints, ruts a shade darker, pale kerbs, sand-coloured footways, 5 m wide in the old quarters. `models/street.js` is the reference scene: put your building in it.
 - **Lamplight** belongs in the model (`lamp`), warm orange, pooling at doors and counters. Windows glow; walls don't.
 
+## Size (the city is growing by about a quarter; people, doors and tiles stay as they are)
+- Put a building's main dimensions at the top of its draw function as named numbers (width, depth, storeys, storey height, bays, bay width), and work out everything else from them: windows, columns, roofs, wear, `boxes`, `doors` and `floor`. The plan can import them from a small `size` export of the model.
+- To grow a building, change those numbers and add a bay, a storey or a court. Never scale a mesh: doors, steps, tiles and columns would grow with it. Then review it again.
+
 ## Files
 - `kit/kit.js`: the mesh builder and classical parts (Attic base, Ionic, Corinthian, gable, tiles, garland, brazier, lamps, bake). `kit/parts.js`: walls with openings, shops, doors, windows, roofs, awnings (made for Ostia). Shared by everyone: **you may add new functions at the end; don't change what existing ones draw.** Put things only you need in your own file.
 - `models/<id>.js`: yours. `gallery/plan/<id>.js`: yours, no three.js. `sources/<id>.md`: yours. `gallery/data/<id>.js` is made by the baker.
@@ -62,7 +66,7 @@ export default { before: 'file.jpg'?, r /* radius of the yard and shadows */, vi
 Rome has 931 fixed lots, nearly all **14 x 12 m** (582) or **10 x 12 m** (316), width by depth, each standing free and turned to its street. The player stops outside a working shop counter.
 - 3-4 variants. **At least two must fit inside 14 x 12, eaves, balconies and awnings included, and one inside 10 x 12.** Others may be free-width units (3 m steps) with flat party walls at u = +/-w/2 that join into a row, for Ostia and later.
 - On the lot variants the shopfront or counter is centred on x = 0 at the front (+z), with 1.5 m clear in front of it inside the lot. Finished backs and sides.
-- Triangles: near <= 6,000 (tall blocks and warehouses <= 10,000), middle <= 1,200, far <= 200. Each is drawn hundreds of times, so spend triangles where they show.
+- Triangles: near <= 6,000 (tall blocks and warehouses <= 10,000), middle <= 1,200, far <= 200. Each is drawn hundreds of times, so spend triangles where they show. Agreed exceptions, for rare big pieces only: horreum `court` (near 12,000), bakery `works` (10,000 / 1,300), domus `grand` (18,000 / 2,900 / 400, a handful in the city).
 - **Republican walls:** tufa blocks, opus incertum or early reticulate, timber and mud-brick upper floors, stucco. No brick-faced concrete, no imperial brick apartment blocks. Most good evidence (Pompeii, Ostia, Ara Coeli) is later: say so in the notes.
 - `kinds` in the plan: each variant alone, then one row of 4-6 mixed and tinted.
 - They must look different from each other at a glance on a phone: outline, roof, what sticks out, what is on the pavement.
