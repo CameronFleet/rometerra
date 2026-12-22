@@ -59,12 +59,13 @@ try {
   await page.addStyleTag({ content: '#viaCard,#questCard,#callout,#labels,#film,body>*:not(canvas):not(main):not(script){display:none!important}' })
   for (const name of names) {
     const [x, z, ...cam] = SPOTS[name]
-    await page.evaluate(([x, z]) => {
+    // LIGHT=dusk or night: with the lamps lit.
+    await page.evaluate(([x, z, light]) => {
       const { p, view, travel } = window.__t
       travel(null)
       Object.assign(p, { x, z })
-      view.light('day')
-    }, [x, z])
+      view.light(light)
+    }, [x, z, process.env.LIGHT || 'day'])
     await page.waitForTimeout(600)
     await page.evaluate((c) => globalThis.__cam(...c), cam)
     await page.waitForTimeout(2500)
