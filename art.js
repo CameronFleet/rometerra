@@ -5,6 +5,8 @@ import { elevation, level, bridgehead, ramparts, segments, servian } from './geo
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
+import { buildLandmarks } from './landmark-view.js'
+import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeScene } from './drape.js'
@@ -116,6 +118,7 @@ export const crowdGround = (x, z) =>
   !(x > 72 && x < 98 && z > 9 && z < 41) &&
   walkable(x, z) &&
   !shopAt({ x, z }) &&
+  !landmarkAt(x, z) &&
   !roomAt({ x, z }) &&
   !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
 const pi = Math.PI,
@@ -2476,6 +2479,7 @@ function oldWall(scene, cut, gate) {
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
     const { x, z, name, id } = mark
+    if (mark.landmark) continue // its building stands there (landmark-view.js)
     const g = new T.Group()
     g.position.set(x, 0, z)
     const arch = /Arcus|Porta |Septizodium/.test(name)
@@ -3010,6 +3014,7 @@ function build(scene) {
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
+    if (o.landmark) continue
     if (o.style) {
       monument(scene, o, cut, picks)
       bench.share(false)
@@ -3165,6 +3170,7 @@ function build(scene) {
     [5, -12, 12, -12],
     [-7, -21, 3, -21],
   ]
+  buildLandmarks(scene, cut, picks, spot)
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
   watch.plant() // M3
@@ -3498,7 +3504,7 @@ function streetLife(scene, lanes) {
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
         a.g.updateMatrixWorld(true)
         for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
-        contact.position.set(a.g.position.x, 0.069, a.g.position.z)
+        contact.position.set(a.g.position.x, 0.069 + deck(a.g.position.x, a.g.position.z), a.g.position.z)
         contact.scale.set(1.75 * size, 1.29 * size, 1)
         contact.updateMatrix()
         shadows.setMatrixAt(count++, contact.matrix)
@@ -3514,10 +3520,11 @@ function streetLife(scene, lanes) {
     shadows.instanceMatrix.needsUpdate = true
     for (const q of animals) {
       wander(q, dt)
-      q.g.position.set(q.px, 0.07, q.pz)
+      const up = deck(q.px, q.pz) // on a landmark's steps
+      q.g.position.set(q.px, 0.07 + up, q.pz)
       q.g.rotation.y = q.yaw
       q.g.visible = q.shadow.visible = !intercept(q.px, q.pz, q.wheels.length ? 2.5 : 0.9)
-      q.shadow.position.set(q.px, 0.069, q.pz)
+      q.shadow.position.set(q.px, 0.069 + up, q.pz)
       q.phase += dt * q.speed * 7
       q.feet.forEach(
         (m, j) => (m.rotation.x = (j === 1 || j === 2 ? 1 : -1) * Math.sin(q.phase) * 0.49 * q.speed),

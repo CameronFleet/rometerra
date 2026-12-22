@@ -17,7 +17,8 @@ import {
   ramparts,
   gates,
 } from './geography.js'
-import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp } from './world.js'
+import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells } from './world.js'
+import { landmarkNear } from './landmarks.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
   const surface = new T.DataTexture(contour, 1841, 1464, T.RedFormat)
@@ -382,7 +383,7 @@ export function landscape(
           z = Math.floor(b + rand() * 120)
         if (
           (Math.abs(x) < 121 && z > -164 && z < 209) ||
-          !(walkable(x, z) || yardCells.has(x + ',' + z)) ||
+          !(walkable(x, z) || yardCells.has(x + ',' + z) || landmarkCells.has(x + ',' + z)) ||
           !freeLot(x, z, 3, 3) ||
           nearStreet(x, z, 3) ||
           near(water, x, z, 19)
@@ -390,7 +391,7 @@ export function landscape(
           continue
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
-        const off = here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
+        const off = landmarkNear(x, z, 3) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
         const cyl = off ? () => {} : kitCyl,
           rock = off ? () => {} : kitRock
         if (i < 15) {
@@ -412,7 +413,7 @@ export function landscape(
           if (!off) trees.push([start, vertexCount(), x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4])
         } else {
           for (let j = 0; j < 4; j++)
-            rock(x + rand() * 2, 0.16, z + rand() * 1.6, 0.4, 0.22 + rand() * 0.42, 0.55, pick(leaf))
+            (off ? () => {} : rock)(x + rand() * 2, 0.16, z + rand() * 1.6, 0.4, 0.22 + rand() * 0.42, 0.55, pick(leaf))
         }
       }
       if (!lots.length || !lots.some((o) => o.shop))

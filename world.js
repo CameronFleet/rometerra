@@ -19,6 +19,7 @@ import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
 import { clearings } from './clearings.js'
+import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
@@ -741,7 +742,7 @@ export const roadEndContext = {
   gates,
   bridgeEnds: decks.flatMap((q) => [1, -1].map((s) => [q.x + (s * q.dx * q.length) / 2, q.z + (s * q.dz * q.length) / 2])),
   lots: [...landmarkLots, aquilaLot],
-  places: [...Object.values(sites).map((p) => [p.x, p.z]), ...clearings.map((c) => [c[0], c[1]]), ...shrines.map((m) => [m.x, m.z])],
+  places: [...Object.values(sites).map((p) => [p.x, p.z]), ...clearings.map((c) => [c[0], c[1]]), ...shrines.map(({ plan: m = {}, ...n }) => [m.x ?? n.x, m.z ?? n.z])], // (where the plan has them)
   wet: (x, z) => near(water, x, z, 6) && !onBridge(x, z),
 }
 export const bridgeCrossLog = onToBridges(streets, roadEndContext, decks)
@@ -1068,6 +1069,23 @@ for (const [id, name, x, z, w, d] of [
   solids.push([x, z, w, d])
 }
 terraces(objects)
+// 22 Dec 2026: the three landmark buildings (landmarks.js) take their places once everything else has found its own, so
+// no street, house or shop moves for them. The Tabularium stands in for the walk-in court that had its site ("records").
+grade()
+{
+  const swept = (o) => buildings.some((m) => Math.hypot(o.x - m.x, o.z - m.z) < m.reach && !sites[o.kind] && LOOSE.has(o.kind) && o.kind !== 'house' && solidCells(m).some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 2.5))
+  for (const o of objects.filter(swept)) {
+    objects.splice(objects.indexOf(o), 1)
+    solids.splice(solids.findIndex((q) => q[0] === o.x && q[1] === o.z), 1)
+  }
+  objects.splice(objects.findIndex((o) => o.kind === 'records'), 1)
+  delete venues.records
+  for (const o of buildings) {
+    objects.push({ kind: o.id, landmark: o, x: o.x, z: o.z, w: o.w * o.scale, d: o.d * o.scale, width: o.w * o.scale, depth: o.d * o.scale, size: 1, yaw: o.yaw })
+  }
+  const { x, z, yaw, job, w, scale } = landmark.records
+  Object.assign(sites.records, { x, z, yaw, job, style: undefined, landmark: landmark.records, radius: (w * scale) / 2 + 4, arrive: outside(landmark.records, ...landmark.records.arrive) })
+}
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius
@@ -1091,6 +1109,7 @@ for (let x = -485; x <= -456; x++)
     if (r >= 7 && r <= 23.5) cells[key(x, z)] = 0
   }
 for (const o of monuments) {
+  if (landmark[o.id]) continue
   const blocked = shapeOf(o),
     r = Math.ceil(Math.hypot(o.w, o.d) / 2 + 1)
   for (let x = o.x - r; x <= o.x + r; x++)
@@ -1100,6 +1119,13 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
+export const landmarkCells = new Set() // ground only they block
+for (const o of buildings)
+  for (const [x, z] of solidCells(o))
+    if (cells[key(x, z)]) {
+      cells[key(x, z)] = 0
+      landmarkCells.add(x + ',' + z)
+    }
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
 const cityWalkable = (x, z) =>
   Number.isInteger(x) &&
@@ -1271,11 +1297,11 @@ function flow(goal) {
 const connected = flow({ x: 0, z: 3 })
 for (let i = 0; i < cells.length; i++) if (!connected[piece[i]]) cells[i] = 0
 export function route(start, dest, yaw = 0.39) {
-  if (dest.type === 'mark') dest = nearest(dest)
+  if (dest.type === 'mark') dest = nearest(dest.arrive || dest)
   const large = dest.type === 'land'
   const goal = large
     ? nearest(
-        venues[dest.id] || {
+        dest.arrive || venues[dest.id] || {
           x: dest.x,
           z:
             dest.z +

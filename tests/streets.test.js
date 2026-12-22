@@ -163,6 +163,12 @@ test('landmarks keep their places and historical orientations; Aquila keeps his 
   for (const m of monuments) {
     const o = objects.find((q) => q.kind === m.id)
     if (!o) continue
+    if (o.landmark) {
+      // The Tabularium's real building (22 Dec): landmarks.js places it, turned as the plan has it.
+      assert.deepEqual([o.x, o.z], [o.landmark.x, o.landmark.z], m.id)
+      assert.equal(o.yaw.toFixed(3), m.yaw.toFixed(3), m.id + ' yaw')
+      continue
+    }
     assert.equal(o.x, m.x, m.id)
     assert.equal(o.z, m.z, m.id)
     if (m.yaw !== undefined) assert.equal(o.yaw, m.yaw, m.id + ' yaw')

@@ -861,6 +861,7 @@ export function district(x, z) {
   if (x >= -232 && x < -172 && z >= 12 && z < 49) return 'Tiber bank'
   if (x >= -113 && x < -54 && z >= 11 && z <= 96) return 'Velabrum'
   if (x >= -143 && x < -93 && z >= 115 && z <= 161) return 'Forum Boarium'
+  if (x >= -202 && x < -143 && z >= 146 && z <= 216) return 'Forum Boarium' // the two temples by the river (landmarks.js)
   if (x >= -153 && x < -90 && z >= -56 && z <= 10) return 'Capitoline'
   if (x >= -242 && x <= -178 && z >= -590 && z <= -535) return 'Campus Martius'
   if (x >= -58 && x <= 51 && z >= -76 && z < 40) return 'Forum Romanum'

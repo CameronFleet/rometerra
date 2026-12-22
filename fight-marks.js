@@ -5,7 +5,8 @@
 //   marks.frame(q) each frame; marks.clear()
 import * as T from 'three'
 import { paintTele, teleProgress, dropTele } from './boss.js'
-import { elevation } from './geography.js'
+import { elevation as hill } from './geography.js'
+import { deck } from './landmarks.js'
 import { inShape } from './foes.js'
 import { isOpen, shapesOf, OPEN } from './arena.js'
 
@@ -49,6 +50,7 @@ export function fightMarks(scene) {
     dropTele(g)
     teles.delete(key)
   }
+  const elevation = (x, z) => hill(x, z) + deck(x, z)
   return {
     cast(key, tele) {
       boom(key)

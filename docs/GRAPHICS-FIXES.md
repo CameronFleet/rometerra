@@ -57,6 +57,16 @@ Second step (22 Dec): `yards.js` puts garden plots, sheds, stalls, carts, timber
 R1 first step done: packed earth inside the walls, a colour per region, worn along streets, scrub away from them; green
 stays for parks, steep hills, the Campus and outside the walls. R2 to R5 not started. R6: no change (Cameron, 17 December).
 
+## Landmark buildings (22 Dec)
+Modelled one by one in `tools/landmarks/`; `node tools/landmarks/bake.mjs` writes the arrays the game loads. `landmarks.js`
+holds places, solid ground, step heights and camera boxes; `landmark-view.js` draws them: a version of 2,000 to 5,000
+triangles loaded with the city, and the full one (40,000 to 60,000) fetched when he comes near. They take their ground after
+the city is laid out, so nothing else moves. Saves both ways: `tests/landmarks.test.js`. Pictures and costs: `tests/landmark-shots.js`.
+- Temple of Portunus and the round temple (Forum Boarium): full size, 14 m and 12 m south of their dots on the plan.
+- Tabularium: at 0.7 of its size. The front is 73.6 m; between Jupiter's temple and the street from the Porta Fontinalis
+  there are 53 m here. Level at 4 m, the Capitol's slope against its left end. `records` keeps its id and is no longer a hall to
+  walk into. The stair: 24 of the 66 steps are built, fading to black where they pass out of sight.
+
 ## Speed and memory (headless WebKit, iPhone size; not a real iPhone)
 Same nine spots as `tests/m1-perf.js`, against f629f9c: 60 frames a second on both; triangles drawn down 30-40% (the ground
 and the river are now drawn in pieces, only those in view); draw calls within 6%; city arrays 749 to about 455 MB. Script

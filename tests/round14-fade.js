@@ -63,7 +63,8 @@ async function sweep(page, device) {
 let a, b
 const rows = []
 try {
-  a = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+  // ENGINE=webkit: both sizes in WebKit, no Chrome needed.
+  a = process.env.ENGINE === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
   const d = await start(a, { viewport: { width: 1280, height: 800 } })
   rows.push(...(await sweep(d.page, 'desktop')))
   b = await webkit.launch()
