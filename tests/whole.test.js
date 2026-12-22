@@ -48,6 +48,7 @@ test('no script asks for a file by an address of the page', () => {
   for (const f of publicFiles) {
     if (!f.endsWith('.js') || f.startsWith('node_modules/')) continue
     const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')
-    for (const [call] of s.matchAll(/(?<![.\w])fetch\([^)]*\)|new (?:Worker|Audio)\([^)]*\)/g)) assert.match(call, /import\.meta\.url|fetch\(p$|fetch\(p\)/, f + ': ' + call)
+    // (The call and what follows it: its address may hold brackets of its own.)
+    for (const m of s.matchAll(/(?<![.\w])fetch\(|new (?:Worker|Audio)\(/g)) assert.match(s.slice(m.index, m.index + 160), /^fetch\(p\)|import\.meta\.url/, f)
   }
 })

@@ -29,7 +29,7 @@ import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
-import { packRegions, regionOf, regionNearest, regions, artOf, EDGE } from './regions.js' // M3: Ostia
+import { packRegions, regionOf, regionNearest, regions, EDGE } from './regions.js' // M3: Ostia
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
 import { text as ostiaText } from './quests/text-ostia.js'
@@ -778,7 +778,8 @@ function guidance() {
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
   const right = dockLeft()
-  const edge = behind || x < 24 || x > right - 24 || y < 147 || y > innerHeight - 172
+  const named = $('#placeCard').getBoundingClientRect() // the name of the place he walks into: not under it either
+  const edge = behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
   marker.classList.toggle('edge', edge)
   marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
@@ -786,7 +787,7 @@ function guidance() {
       dy = behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
     const top =
       Math.max(
-        ...['#radar', '#cog', '#health', '#stamp', '#dispatch'].map(
+        ...['#radar', '#cog', '#health', '#stamp', '#dispatch', '#viaCard', '#placeCard'].map(
           (sel) => $(sel).getBoundingClientRect().bottom,
         ),
       ) + 37
@@ -1061,6 +1062,7 @@ import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, 
 const about = gettingAbout({
   s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
   busy: () => !!(patrol.target || patrol.fighting || s.watch.board || duel.active() || legion.active() || document.querySelector('#inkFight, #lemures')),
+  goal: realGoal,
 })
 let undoDrop
 function display(name, title, html, cls = '') {
@@ -2000,7 +2002,8 @@ crossCard.id = 'crossing'
 crossCard.hidden = true
 crossCard.setAttribute('role', 'status')
 document.body.append(crossCard)
-const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+// (Or half a second, for a page that is drawn rarely or not at all just then: in the background, or a busy phone.)
+const painted = () => new Promise((done) => (requestAnimationFrame(() => setTimeout(done)), setTimeout(done, 500)))
 // to: a region id, or 'rome'. at: where he stands afterwards (default: the landing).
 // card: { line, hold (ms it stays up at least), quiet (the caller says what went wrong) }.
 async function cross(to, at, { line, hold = 0, quiet = false } = {}) {
@@ -2048,11 +2051,13 @@ async function cross(to, at, { line, hold = 0, quiet = false } = {}) {
   return ok
 }
 function outOfReach() {
-  const { name } = regions[stranded.id]
+  const { name, stale } = regions[stranded.id]
   display(
     'ferry',
     name + ' is out of reach',
-    '<p>' + name + ' did not load, so you are at the Salt quay in Rome. Your place there is kept until you walk on. Check your connection, then try again.</p>' +
+    '<p>' + name + ' did not load, so you are at the Salt quay in Rome. Your place there is kept until you walk on. ' +
+      (stale ? 'The game has been updated since you opened it: close it and open it again.' : 'Check your connection, then try again.') +
+      '</p>' +
       actions(btn('Try again', 'ferry', true) + btn('Stay in Rome', 'close')),
   )
 }
@@ -3377,7 +3382,7 @@ function loop(t) {
       s.bath.inside
         ? 'bath'
         : view.region
-          ? { 'Ostia · The river quay': 'port', 'Ostia · The beach': 'beach', 'Ostia · The cove': 'beach', 'Ostia · The river mouth': 'beach', 'Ostia · The pine woods': 'garden', 'Ostia · The salt marsh': 'garden', 'Via Laurentina': 'garden', 'Via Ostiensis': 'garden' }[district(p.x, p.z)] || 'forum' // M3
+          ? { 'Ostia · The river quay': 'port', 'Ostia · The beach': 'beach', 'Ostia · The cove': 'beach', 'Ostia · The river mouth': 'beach', 'Ostia · The pine woods': 'garden', 'Ostia · The salt marsh': 'garden', 'Ostia · The south road': 'garden', 'Via Ostiensis': 'garden' }[district(p.x, p.z)] || 'forum' // M3
         : district(p.x, p.z) === 'Ripa Tiberis'
           ? 'river'
           : plain(p.x) > 52
@@ -3401,7 +3406,8 @@ function loop(t) {
   vendors(t)
   if (duel.active()) duel.position()
   if (streetCard.update(p, s, dt, playing && !page && !view.region && !s.bath.inside && !view.place && !duel.active() && !patrol.target && !work && !quiet && s.intro == null && !beginner(s))) save()
-  const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z) // M1 hook: a quest place's own name
+  // M3: in Ostia without the town's name before it, or half of them would be cut off.
+  const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z).replace(view.region?.name + ' · ', '').replace(/^the /, 'The ') // M1 hook: a quest place's own name
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {
@@ -3573,8 +3579,6 @@ $('#begin').onclick = () => {
   if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
   mp.start()
   if (stranded) outOfReach()
-  // M3: fetch the regions' art now, so a tab left open while a new build goes out never mixes the two.
-  setTimeout(() => Object.values(regions).forEach((r) => artOf(r).catch(() => {})), 3000)
 }
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {

@@ -18,7 +18,7 @@ const root = new URL('..', import.meta.url).pathname
 const dirs = []
 const builds = {}
 // The live builds before this one, and m3 with the barge. Add a build here when it goes live.
-for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5']) {
+for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72']) {
   const dir = mkdtempSync(join(tmpdir(), 'rome-map-' + id + '-'))
   dirs.push(dir)
   execFileSync('sh', ['-c', 'git archive ' + id + ' -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: root })
@@ -305,7 +305,8 @@ test('very old saves: the first small city, and before the great walls', () => {
   delete first.cityScale
   delete first.atlas
   delete first.masonry
-  assert.ok(apart(open(first), { x: 19, z: 25 }) < 12)
+  // (Inside the walls of what is now the Temple of Castor: before its steps.)
+  assert.ok(apart(open(first), world.nearest(world.venues.castor)) < 1)
   assert.equal(open({ ...first, x: 40 }), null)
   const seven = { ...fresh(), x: 800, z: 10, atlas: 7, masonry: undefined }
   assert.ok(apart(open(json(seven)), { x: 1000, z: 13 }) < 40)

@@ -1,4 +1,5 @@
-// M3 (W2): what Ostia looks like. Loaded on the first trip (ostia.js `art`), built on every arrival and thrown away on
+// M3 (W2): what Ostia looks like. Its code comes with the rest of the game (abroad.js), and only the
+// models are fetched for the trip (load(), called through ostia.js `art`). Built on every arrival and thrown away on
 // leaving: view.js removes everything added to the scene here and frees whatever the city does not share.
 //   build({ scene, renderer }) -> { cut, actors, picks, update(p, t, dt, clearView), sun: { x, z }, find(id) }
 // scene: Ostia's own root group (not the whole scene). Everything is added to it. Anything added later goes through
@@ -13,20 +14,61 @@
 // A thing that changes over is drawn through a pattern of dots for a third of a second, so nothing pops; a thing that
 // fades (view.js ghost) leaves the batch and is drawn by a mesh of its own on the same arrays.
 import * as T from 'three'
-import { assemble, SHADE, GLOW, SWAY } from './ostia-mesh.js'
-import { take } from './ostia-town.js'
+import { assemble, BAKED, SHADE, GLOW, SWAY } from './ostia-mesh.js'
+import { peopleLift } from './art.js'
 import { ground } from './ostia-ground.js'
 import { crowd } from './ostia-crowd.js'
 import { lettering, SIGNS, SCRATCHED } from './ostia-signs.js'
-import { CX, RIVER, LEVEL, STREETS, BUILDINGS, SHIPS, PROPS, FENCES, VINES, DUNES, POOLS, PANS, SHORE, WALL, SOLIDS, shore, blocked, within, onQuay } from './ostia.js'
+import { CX, RIVER, LEVEL, STREETS, ROADS, BUILDINGS, SHIPS, PROPS, FENCES, VINES, DUNES, POOLS, PANS, SHORE, WALL, SOLIDS, shore, blocked, within, onQuay } from './ostia.js'
 
 const CHANGING = 9000 // ... besides, for those just leaving their near version
 const TRIANGLES = 118000 // for the town, what is strewn about it and its people, in any view
 const WORTH = /^(temp|hercules|office|tavern|gate|oldGate|corbita|barge)/ // what he comes to see: near for longer
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
+const LIFT = 0.16 // how much people show away from the lamps at night
 const TINTS = [0xffffff, 0xffffff, 0xffffff]
-const town = assemble(take())
-const { models } = town
+let town = null, // the models, once load() has them
+  models = null
+// Fetches the models, once. It gives up by itself: when nothing has arrived for STALLED ms, or after LONGEST in all, the
+// download is stopped, so that the next try starts a fresh one. A download that is slow but moving is left alone.
+export const STALLED = 10000,
+  LONGEST = 240000
+let tries = 0
+export async function load() {
+  if (town) return { build }
+  const stop = new AbortController()
+  let idle
+  const alive = () => (clearTimeout(idle), (idle = setTimeout(() => stop.abort(Error('nothing arrived for ' + STALLED / 1000 + ' s')), STALLED)))
+  const whole = setTimeout(() => stop.abort(Error('it took too long')), LONGEST)
+  // (The race: an aborted request need not say so while it waits for its first answer.)
+  const stopped = new Promise((_, fail) => stop.signal.addEventListener('abort', () => fail(stop.signal.reason)))
+  try {
+    alive()
+    const text = await Promise.race([stopped, read(await Promise.race([stopped, fetch(new URL('ostia-town.json?v=' + BAKED + (tries++ ? '&try=' + tries : ''), import.meta.url), { signal: stop.signal })]), alive)])
+    const got = JSON.parse(text)
+    // The page is older or newer than the models it was sent: nothing of one build is drawn with the other's.
+    if (got.v !== BAKED) throw Object.assign(Error('the models are of another build'), { stale: true })
+    town = assemble(got)
+    models = town.models
+    return { build }
+  } finally {
+    clearTimeout(idle)
+    clearTimeout(whole)
+  }
+}
+async function read(answer, alive) {
+  if (!answer.ok) throw Object.assign(Error('the server said ' + answer.status), { stale: answer.status === 404 })
+  if (!answer.body?.getReader) return answer.text()
+  const parts = [],
+    from = answer.body.getReader(),
+    letters = new TextDecoder()
+  for (;;) {
+    const { done, value } = await from.read()
+    if (done) return parts.join('') + letters.decode()
+    alive()
+    parts.push(letters.decode(value, { stream: true }))
+  }
+}
 const hash = (n) => {
   const v = Math.sin(n * 91.7 + 47.3) * 43758.5453
   return v - Math.floor(v)
@@ -492,6 +534,7 @@ export function build({ scene }) {
     lamp = -1
   function light() {
     sun ??= root.parent?.children.find((o) => o.isDirectionalLight)
+    peopleLift.value = LIFT * Math.max(0, Math.min(1, (1.4 - (sun?.intensity ?? 2.47)) / 0.8)) // night only
     const v = Math.max(0, Math.min(1, (2.4 - (sun?.intensity ?? 2.47)) / 0.8))
     if (v === lamp) return
     lamp = v
@@ -504,6 +547,7 @@ export function build({ scene }) {
   // ---- Leaving: what view.js cannot see (the arrays' other views, the batch's own tables) goes with the batch.
   whole.addEventListener('dispose', function gone() {
     whole.removeEventListener('dispose', gone)
+    peopleLift.value = 0
     for (const g of geometries) if (g !== whole) g.dispose()
     for (const t of [batch._matricesTexture, batch._indirectTexture]) t.dispose()
     looks.dispose()
@@ -572,13 +616,13 @@ function lay(strew) {
     return false
   }
   // Kerbs along the paved streets, but not across the mouths of others.
-  for (const q of STREETS.filter((v) => v.paved))
+  for (const q of ROADS.filter((v) => v.paved))
     for (const s of [-1, 1])
       for (let i = 0; i < q.at.length - 1; i++) {
         const [ax, az] = q.at[i], [bx, bz] = q.at[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, n = Math.max(1, Math.round(l / 2))
         for (let j = 0; j < n; j++) {
           const u = ((j + 0.5) * l) / n, x = ax + dx * u - dz * s * (q.w / 2 + 0.1), z = az + dz * u + dx * s * (q.w / 2 + 0.1)
-          if (STREETS.some((o) => o !== q && inside(o, x, z, 0.6)) || blocked(CX + x, z, -0.2) || (q.name === 'Quay Street' && s < 0)) continue
+          if (STREETS.some((o) => o.name !== q.name && inside(o, x, z, 0.6)) || blocked(CX + x, z, -0.2) || (q.name === 'Quay Street' && s < 0)) continue
           if (Math.abs(x + 6) < 40 && Math.abs(z) < 6 && q.name === 'Decumanus') continue // the forum is one floor
           strew('kerb', CX + x, z, Math.atan2(-dz, dx), 1, 0, l / n / 2)
         }

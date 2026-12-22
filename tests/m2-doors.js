@@ -1,10 +1,11 @@
 // M2 (W6) playtest, Playwright WebKit: The Doors of Saturn (1.7) played through from a save at the end of
 // M1 with the 1.7 gates met (tests/m2-doors-fixture.js), at iPhone size (393x659 @2, touch) and on the
 // desktop (1280x800). Checks the arrival mood in the street, the Aerarium interior (entered at the temple),
-// the staged beats (Metellus at the door, the voice outside, the doors forced, the count, the drain), both
+// the staged beats (Metellus at the door, the voice outside, the doors forced, the count, the drain), the thief's
+// fight in the street below the stair (won on the iPhone; on the desktop lost twice and skipped), both
 // hiding branches (iPhone: a safe place, the search; desktop: an unsafe one, the find), both choices, the
 // rewards, the mood restored. Then perf in the vaults at iPhone size (median/p95 frame JS ms, draw calls).
-//   node tests/m2-doors.js            OUT=folder for screenshots (default .playtest/m2-doors)
+//   ONLY=iphone|desktop|film|streets|perf node tests/m2-doors.js   (each under 5 minutes)   OUT=folder for screenshots (default .playtest/m2-doors)
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { saveKey } from '../game.js'
@@ -13,6 +14,7 @@ import { text } from '../quests/text-ink2.js'
 import { day } from '../calendar.js'
 import { boot, harness, wait, frameTimer, measure } from './m1-helpers.js'
 import { doorsSave } from './m2-doors-fixture.js'
+import { arenaPlay } from './arena-bot.js'
 
 const out = process.env.OUT || '.playtest/m2-doors'
 await mkdir(out, { recursive: true })
@@ -24,7 +26,7 @@ const report = { sizes: {}, perf: {} }
 const expose = (page) =>
   page.route('**/main.js', async (r) => {
     const response = await r.fetch()
-    await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={p,s,get view(){return view},travel,talk}' })
+    await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={p,s,get path(){return path},get view(){return view},travel,talk}' })
   })
 const seedOnce = (page, save) =>
   page.addInitScript(
@@ -67,14 +69,15 @@ async function play(size, picks) {
   assert.match(await page.locator('#questCard').textContent(), /The Doors of Saturn/)
   assert.match(await page.locator('#fasti').textContent(), /Apr/)
   let wrongTried = false,
-    fightTurns = 0,
-    fightLosses = 0,
+    fights = 0,
+    won = null,
+    xp = 0,
     skipped = false
   for (let k = 0; k < 1200; k++) {
     const s = await h.state()
     if (s.quests.doors?.done) break
     const step = steps[s.quests.doors.at]
-    if (process.env.TRACE && k % 25 === 0) console.log(size, k, step.id, await page.evaluate(() => [document.querySelector('#vaultFight')?.innerText?.slice(0, 80), document.querySelector('#veil')?.hidden, window.__aerarium?.active]))
+    if (process.env.TRACE && k % 25 === 0) console.log(size, k, step.id, await page.evaluate(() => [window.__arena?.state?.status, document.querySelector('#veil')?.hidden, window.__aerarium?.active]))
     if (!seen[step.id]) {
       seen[step.id] = true
       if (step.id === 'summons') {
@@ -155,27 +158,47 @@ async function play(size, picks) {
       }
       continue
     }
-    // The fight in the third bay: read his tell (Strike when open, Duck when he draws back). picks.lose
-    // loses twice on purpose (strike into every swing, duck the openings), then takes the skip.
-    if (await h.visible('#vaultFight [data-ink]')) {
-      const a = await aer(page)
-      assert.ok(a.active && a.beat.thief === 'fight' && a.beat.shot === 'bay3', 'the fight is staged in the third bay')
-      if (await h.visible('#vaultFight [data-ink="strike"]')) {
-        const windup = await page.locator('#vaultFight .tell.windup').count()
-        fightTurns++
-        if (fightTurns === 3) await shoot('fight')
-        const mine = !!picks.lose && fightLosses < 2
-        await h.click('#vaultFight [data-ink="' + ((windup > 0) !== mine ? 'duck' : 'strike') + '"]')
-        await wait(60)
-      } else if (await h.visible('#vaultFight [data-ink="skip"]')) {
-        await h.click('#vaultFight [data-ink="skip"]')
-        skipped = true
-        await wait(300)
-      } else if (await h.visible('#vaultFight [data-ink="again"]')) {
-        fightLosses++
-        assert.ok(fightLosses <= 2)
-        await h.click('#vaultFight [data-ink="again"]')
-      } else await h.click('#vaultFight [data-ink="won"]')
+    // The thief's fight, in the street below the treasury stair, on the street's own combat (arena.js). picks.lose
+    // loses twice and takes the runner's skip; otherwise it is fought and won, the first blow asked for by a tap.
+    const fight = await page.evaluate(() => window.__arena?.state)
+    if (fight) {
+      assert.equal(step.id, 'fight')
+      assert.equal(fight.id, 'vault-thief')
+      fights++
+      assert.equal((await aer(page)).active, false, 'out of the vault')
+      assert.ok(await page.evaluate(() => Math.hypot(__t.p.x + 46, __t.p.z - 1) < 8), 'below the stair')
+      assert.deepEqual([fight.foes.length, fight.status], [1, 'play'])
+      assert.ok(fight.foes[0].hp > 0 && fight.hp > 0)
+      if (picks.lose) {
+        assert.ok(fights <= 2, 'offered the skip after two lost fights')
+        await page.evaluate(() => window.__arena.lose())
+        await page.waitForSelector('#questFight:not([hidden]) [data-qf="lost"]')
+        await shoot('driven-back')
+        await h.click('#questFight [data-qf="lost"]')
+        await page.waitForFunction(() => !window.__arena.state)
+        assert.equal(steps[(await h.state()).quests.doors.at].id, 'fight', 'the story waits')
+        await wait(400)
+        const skip = await h.visible('[data-act="m1 skipgame doors"]')
+        assert.equal(skip, fights === 2)
+        if (skip) {
+          await shoot('skip')
+          await h.click('[data-act="m1 skipgame doors"]')
+          skipped = true
+          await wait(500)
+        }
+        continue
+      }
+      xp = s.xp.Brawling
+      const name = page.locator('#turf .mark.red', { hasText: /sack|thief/i }).first()
+      await name.waitFor({ state: 'visible' })
+      const box = await name.boundingBox()
+      await (size === 'iphone' ? page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2) : page.mouse.click(box.x + box.width / 2, box.y + box.height / 2))
+      await page.waitForFunction(() => !window.__arena.state || window.__arena.state.engaged || window.__arena.state.foes[0].tele, null, { timeout: 8000 })
+      await shoot('fight')
+      won = await arenaPlay(page, { maxMs: 100000 })
+      console.log(size, 'the thief:', JSON.stringify({ ...won, last: { hp: won.last?.hp, foe: won.last?.foes[0]?.hp, stats: won.last?.stats } }))
+      assert.ok(won.last.foes[0].hp <= 0 && won.last.hp > 0, 'he is beaten')
+      await wait(500)
       continue
     }
     const choose = page.locator('[data-act="m1 choose doors:' + picks.aquila + '"]:visible')
@@ -239,9 +262,9 @@ async function play(size, picks) {
   assert.equal(s.calendar, day(4, 3))
   assert.ok(seen.told && !seen.silent, 'the tribunes consequence (told)')
   assert.ok(seen[picks.branch] && !seen[picks.branch === 'search' ? 'found' : 'search'])
-  assert.ok(seen.fight && fightTurns > 0, 'the fight was played')
+  assert.equal(fights, picks.lose ? 2 : 1, 'the fight was played')
   assert.equal(skipped, !!picks.lose, 'the skip after two lost fights')
-  if (!picks.lose) assert.ok(s.xp.Brawling > 0)
+  if (!picks.lose) assert.ok(s.xp.Brawling >= xp + 200, 'its Brawling is paid: ' + xp + ' to ' + s.xp.Brawling)
   // The completion cards over the city; back outside; the Forum fills again.
   for (let i = 0; i < 4 && (await h.visible('#questCard:not([hidden]) button')); i++) {
     if (i === 0) await shoot('commentarii')

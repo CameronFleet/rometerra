@@ -1104,6 +1104,9 @@ body.flying>#bargeFilm:not([hidden]){display:block!important}
 #bargeFilm p{max-width:520px;min-height:64px;margin:8px auto 0;font:500 16px/1.4 system-ui}
 #placeCard{position:fixed;top:calc(var(--top) + 164px);left:50%;translate:-50%;z-index:6;pointer-events:none;text-align:center;width:max-content;max-width:min(92vw,360px);box-sizing:border-box;padding:7px 16px 8px;border-radius:12px;background:#f1e4c8f2;color:#3b1d14;border:2px solid #8f3b25;box-shadow:0 3px 16px #2a0f0640}
 #placeCard[hidden],body.flying #placeCard{display:none!important}
+body.desk #placeCard{top:20px}
+/* On its side, a phone has room at the very top, between the name box and the map (as roads.css #viaCard). */
+@media (max-height:480px) and (orientation:landscape){body:not(.desk) #placeCard{top:var(--top);left:calc(50% + 42px);max-width:290px}}
 #placeCard b{display:block;font:600 17px Cinzel,serif}
 #placeCard i{display:block;font:italic 13px/1.3 Georgia,serif;color:#6b4231}
-.speech .fare{margin:8px 0 0;font-size:13.5px;line-height:1.4;opacity:.85}
+.speech .fare{margin:8px 0 14px;font-size:13.5px;line-height:1.4;opacity:.85}

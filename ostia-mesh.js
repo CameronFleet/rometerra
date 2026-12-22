@@ -1,4 +1,5 @@
 // How Ostia's baked models are coded (tools/ostia/bake.mjs) and read back (ostia-view.js). No three.js here.
+export const BAKED = 'bc5327c2f8' // the version of ostia-town.json this build goes with, written by the bake
 export const SHADE = 1.35 // the brightest colour a corner can have
 export const GLOW = 2.5 // ... and lamplight
 export const SWAY = 0.12 // metres of movement at full sway
@@ -9,7 +10,7 @@ const VERSIONS = ['near', 'far']
 // (glow's: 1 walls, 2 roofs, 3 cloth) and the sway (six bits over red, green and blue; 63: afloat).
 //   -> { pos, normal, tint, index, models: { id: { u, box, lamps, w, d, near: [first, count], far: [first, count] } }, depth }
 export function assemble(town) {
-  const { depth, ...models } = town
+  const { depth, v: _, ...models } = town
   let corners = 0,
     entries = 0
   for (const m of Object.values(models)) for (const v of VERSIONS) (corners += m[v].n), (entries += m[v].i)
