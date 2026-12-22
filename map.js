@@ -1,5 +1,6 @@
 import { unproject } from './roads.js'
 import { turf } from './world.js'
+import { EARTH, WORN, parks } from './ground.js'
 import { mission } from './chronicle.js'
 import { available, jobs } from './jobs.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
@@ -55,22 +56,37 @@ export const directory = [
   ...gates.map(([x, z], i) => ({ x, z, name: gateLabels[i] })),
   ...shrines,
 ].map((n, i) => ({ ...n, id: 'index' + i, type: 'mark' }))
-const washes = [
-  '#dda374',
-  '#f1d985',
-  '#a5bf8e',
-  '#e88775',
-  '#80c6bc',
-  '#d5a7b9',
-  '#e99760',
-  '#d89067',
-  '#ebcd94',
-  '#c696ba',
-  '#82cac7',
-  '#c3c589',
-  '#e99884',
-  '#f3d690',
-]
+// The ground as the city shows it (ground.js, 22 Dec 2026): each region's own earth, a little paler for the map.
+const hex = (n) => '#' + n.toString(16).padStart(6, '0')
+const washes = regions.map(({ name }) => hex(EARTH[name] ?? WORN))
+function trace(c, pts) {
+  c.beginPath()
+  for (const [u, v] of pts) c.lineTo(u, v)
+  c.closePath()
+}
+// Earth inside the walls and along the Trans Tiberim streets, green everywhere else and in the great gardens.
+function earth(c) {
+  const over = regions.findIndex((r) => r.name === 'Trans Tiberim')
+  c.save()
+  trace(c, regions[over].outline)
+  c.clip()
+  for (const v of viae) line(c, v.pts, washes[over], 46)
+  c.restore()
+  c.save()
+  trace(c, walls[0])
+  c.clip()
+  box(c, 0, 0, 6000, 6000, hex(WORN), 0)
+  for (const [i, r] of regions.entries()) {
+    trace(c, r.outline)
+    c.fillStyle = washes[i]
+    c.fill()
+  }
+  c.globalAlpha = 0.28
+  box(c, 0, 0, 6000, 6000, '#fff3d6', 0)
+  c.globalAlpha = 1
+  for (const [a, b, r] of parks) oval(c, a, b, r + 8, r + 8, '#a6c48d')
+  c.restore()
+}
 function line(c, pts, color, w) {
   c.strokeStyle = color
   c.lineWidth = w
@@ -99,14 +115,8 @@ function base(c, m, mini, bare = false) {
   c.translate(-x, -z)
   c.lineCap = c.lineJoin = 'round'
   box(c, 0, 0, 6000, 6000, '#a6c48d')
-  for (const [i, r] of regions.entries()) {
-    c.fillStyle = washes[i]
-    c.beginPath()
-    for (const [u, v] of r.outline) c.lineTo(u, v)
-    c.closePath()
-    c.fill()
-  }
-  c.globalAlpha = 0.28
+  earth(c)
+  c.globalAlpha = 0.1
   for (const [, a, b, w, d] of hills) {
     for (let i = 0; i < 4; i++)
       oval(
@@ -115,7 +125,7 @@ function base(c, m, mini, bare = false) {
         b - i * 2,
         w * (1 - i * 0.17),
         d * (1 - i * 0.17),
-        ['#8cb689', '#80aa7b', '#76a274', '#68986e'][i],
+        '#6b4a2c',
       )
   }
   c.globalAlpha = 1
@@ -1192,6 +1202,7 @@ export function cityPick(drawn, m, x, y, reach) {
 
 // ---- Controller --------------------------------------------------------------
 const still = () => globalThis.document?.body.classList.contains('still')
+// data().only (optional): a test an entry must pass to be on the chart at all (the First Day's short list).
 export function cityChart(el, { data, pick, filtersOn }) {
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
   // Round 14: "you are here" is a DOM marker over the canvas, so it sits above every pin and label and can pulse
@@ -1279,7 +1290,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
   }
   function refresh() {
     const d = data()
-    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [] })
+    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [] }).filter(d.only || (() => true))
     if (selected) selected = list.find((e) => e.key === selected.key) || null
     redraw()
   }

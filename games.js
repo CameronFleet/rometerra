@@ -297,18 +297,19 @@ export function draw(k, kind, w, d, front) {
             u,
             y + 0.45 + rise / 2,
             0,
-            0.83,
+            0.66,
             0.86 + rise,
-            0.64,
+            0.5,
             [ivory, lapis, sea, red, trim, rose, saffron, ivory][seed % 8],
           )
-          g.b(u, y + 1.16 + rise, -0.1, 0.57, 0.58, 0.56, skin)
+          g.b(u, y + 0.84 + rise, 0, 0.9, 0.18, 0.46, [ivory, lapis, sea, red, trim, rose, saffron, ivory][seed % 8]) // shoulders
+          g.b(u, y + 1.13 + rise, -0.06, 0.4, 0.42, 0.4, skin)
           if (seed % 4 === 0) {
             const side = seed % 8 === 0 ? -1 : 1
             g.b(u + 0.53 * side, y + 1.05 + rise, -0.13, 0.2, 1, 0.22, skin, -0.38 * side)
           } else if (seed % 3 === 0) g.b(u, y + 0.56 + rise, -0.33, 0.94, 0.24, 0.19, ivory, -0.44)
 
-          g.b(u, y + 1.49 + rise, -0.06, 0.64, 0.19, 0.62, seed % 3 ? ink : wood)
+          g.b(u, y + 1.36 + rise, -0.02, 0.46, 0.16, 0.46, seed % 3 ? ink : wood)
         }
       }
       const gallery = oval(49.1, 36.9, i, n)

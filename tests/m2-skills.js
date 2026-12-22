@@ -151,6 +151,8 @@ async function play(size) {
   // ---- 4a. A locked shortcut: the Subura's east roofs (Athletics 30).
   await h.act('m1 shortcut subura-roofs-east')
   await wait(200)
+  // 21 Dec: a big notice (the lap's rewards) finishes its turn before a small one shows, at most 2.4 s later.
+  for (let i = 0; i < 20 && !/Subura roofs/.test(await notice()); i++) await wait(200)
   assert.match(await notice(), /Subura roofs \(east\) · Athletics 30/)
   await h.shot('05-shortcut-locked')
   // ---- 4b. An unlocked one: the Velabrum wall gap, taken from the map pin (walk to it, then through).

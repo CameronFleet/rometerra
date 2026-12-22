@@ -7,7 +7,7 @@ const water = 0x70baba
 const slate = 0x66504a
 
 // A shallow tiled pitch with exposed purlins and a line of ridge caps.
-function roof({ box, cyl, brick, wine, wood }, x, y, z, w, d, tile = brick) {
+function roof({ box, cyl, prism, brick, wine, wood }, x, y, z, w, d, tile = brick) {
   const pitch = Math.atan(0.36)
   for (const s of sides) {
     box(x, y + d * .09, z + s * d / 4, w, .3, d * .54, tile, 0, 0, s * pitch)
@@ -16,12 +16,8 @@ function roof({ box, cyl, brick, wine, wood }, x, y, z, w, d, tile = brick) {
       box(x, y + d * .045 * i - .26, z + s * d * (4 - i) / 8, w - .25, .34, .34, wood)
   }
   // Close the gables behind the beams and pick out the raised tile seams.
-  const rows = Math.ceil(d * .55)
   for (const s of sides) {
-    for (let i = 0; i < rows; i++) {
-      const rise = d * .18 / rows
-      box(x + s * (w / 2 - .66), y + rise * (i + .5), z, .24, rise + .02, d * (1 - (i + .5) / rows), wood)
-    }
+    prism(x + s * (w / 2 - .66), y, z, d, d * .18, .24, wood, Math.PI / 2)
     const bays = Math.floor(w / 1.35)
     for (let i = 0; i <= bays; i++)
       box(x - w / 2 + .25 + i * (w - .5) / bays, y + d * .09 + .17, z + s * d / 4,

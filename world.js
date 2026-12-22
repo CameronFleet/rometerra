@@ -349,7 +349,6 @@ export const residents = {
     'Vestal · keeper of the sacred fire',
     'I have flour to prepare for the rites. Can either of your two gangs bring me a mill that grinds in silence?',
   ],
-  fuller: [113, -78],
   priest: [
     'Aulus',
     -8,
@@ -441,7 +440,7 @@ const core = {
   palatine: [60, 127],
   herbs: [-98, 473],
   nia: [-187, 89],
-  fish: [-182, 100],
+  fish: [-237, 115], // on the Tiber bank by the moored boats (it stood on grass, 68 m from the water)
   clay: [-211, 32],
   porter: [-196, 65],
   flax: [-218, -568],
@@ -463,6 +462,7 @@ const core = {
 for (const o of objects) {
   const k = o.kind
   o.x = core[k]?.[0] ?? o.x * scale
+  if (k === 'fish') o.yaw = Math.PI / 4 // the jetty runs straight out over the river
   o.z = core[k]?.[1] ?? o.z * scale
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })

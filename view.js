@@ -2,12 +2,13 @@ import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
-import { fighter, fadeFigure, foundObject } from './art.js'
+import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
+import { lift as streetLift, roadwayAt } from './viae.js'
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
@@ -17,6 +18,10 @@ import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { packScene } from './pack.js'
 import { trafficView } from './traffic-view.js'
+import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
+import { standIn } from './cutscene-set.js'
+import { places } from './registry.js'
+import { propFootprints } from './quest-places.js'
 import { ottoView } from './otto-view.js' // M1 hook: Otto the Bernedoodle (easter egg)
 // The taberna jambs leave a four-metre bay. Dark backing shows in the board joints.
 function shutterGeometry() {
@@ -46,6 +51,16 @@ function shutterGeometry() {
   return g
 }
 
+// The highest paving under a ring of this radius (kerbs stand 3 cm above the footway).
+function ringLift(x, z, r = 0.8) {
+  let h = 0
+  for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+    const v = streetLift(x + a, z + b)
+    if (v) h = Math.max(h, v + 0.03)
+    else if (roadwayAt(x + a * 1.6, z + b * 1.6)) h = Math.max(h, 0.07) // a country road's kerb and gravel edge
+  }
+  return h
+}
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -57,6 +72,22 @@ export function createView(canvas, state) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xafd8df)
   scene.fog = new T.Fog(0xf6d8ba, 28, 65)
+  // C9 (21 Dec): the sky meets the haze. Far buildings fade to the fog's colour, so the sky starts there at the
+  // horizon and turns blue above it (they used to end in a hard peach edge). Drawn last, only where nothing else is.
+  const heaven = new T.Mesh(
+    new T.SphereGeometry(1, 24, 16),
+    new T.ShaderMaterial({
+      uniforms: { low: { value: scene.fog.color }, high: { value: scene.background } },
+      vertexShader: 'varying float up;void main(){up=position.y;vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position*100.,1.);gl_Position=q.xyww;gl_Position.z=q.w*.99999;}',
+      fragmentShader:
+        'uniform vec3 low;uniform vec3 high;varying float up;void main(){gl_FragColor=vec4(mix(low,high,smoothstep(.015,.3,up)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+      side: T.BackSide,
+      depthWrite: false,
+    }),
+  )
+  heaven.frustumCulled = false
+  heaven.renderOrder = 5
+  scene.add(heaven)
   const camera = new T.PerspectiveCamera(34, 1, 0.085, 382)
   const sun = new T.DirectionalLight(0xffedce, 2.47)
   sun.position.set(-172, 285, 130)
@@ -137,14 +168,38 @@ export function createView(canvas, state) {
   // Round 13: buildings as boxes for the street camera. The eye never sits
   // inside one (the boom pulls in, then springs back), and a building
   // between the eye and Lucius fades instead of being sliced open.
+  // The Hearth's set pieces (hearth-view.js) as boxes: the tall ones keep the lens out, and none of them can fade.
+  const props = Object.entries(propFootprints).map(([k, [x, z, w, d, yaw]]) => ({ x, z, w, d, yaw, h: { tent: 3, coops: 1.4, stall: 2.4, fuller: 4.6, shrine: 2.8 }[k] || 1 }))
+  const tallProps = props.filter((o) => o.h > 4)
+  const propIndex = solids(props, elevation)
+  // A turned hall's `cut` box is the square drawn round it: standing at its corner (the Tabularium, the Temple of
+  // Claudius) counted as inside, so it neither faded nor kept the lens out. Use the plan itself. On a slope the
+  // drawn walls follow the ground up, so the box reaches from the highest corner.
+  const arches = new Set(archSites.keys())
+  const footprint = (o) => {
+    if (arches.has(o.k)) {
+      // A gate or arch is two piers and the span over them (art.js votives), not one block with Lucius inside it.
+      const { x, z, yaw = 0, scale = 1 } = archSites.get(o.k) || o
+      const part = (u, w, d, up, h) => ({ x: x + u * scale * Math.cos(yaw), z: z - u * scale * Math.sin(yaw), w: w * scale, d: d * scale, yaw, up: up * scale, h: h * scale, thin: true, ref: o })
+      return [part(-3.3, 2.4, 3, -1, 6.2), part(3.3, 2.4, 3, -1, 6.2), part(0, 9.5, 3.3, 6, 12)]
+    }
+    if (!o.plan) return o
+    const { w, d, yaw = 0 } = o.plan,
+      c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      base = elevation(o.x, o.z)
+    let rise = 0
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rise = Math.max(rise, elevation(o.x + (u * w * c + v * d * s) / 2, o.z + (v * d * c - u * w * s) / 2) - base)
+    return { x: o.x, z: o.z, w, d, yaw, h: o.h + rise, ref: o }
+  }
   const isBuilding = (o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage'
   const blockersOf = (cut) => solids(
-    cut.filter(
+    [...tallProps, ...cut.filter(
       (o) =>
         isBuilding(o) ||
         (o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
-    ),
+    ).flatMap(footprint)],
     elevation,
   )
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
@@ -154,6 +209,7 @@ export function createView(canvas, state) {
     nearSight = new Set() // ... or the wider one (keeps a faded building faded: no flicker at the edge)
   const chest = [{}, {}, {}]
   const sightTargets = []
+  const holding = new Set()
   let pull = 1
   // A faded building draws only its nearest surface (a depth-only twin of each mesh goes first), so its
   // walls, piers and roof don't stack into a murky haze over Lucius: one clear layer at GHOST_MIN.
@@ -233,10 +289,13 @@ export function createView(canvas, state) {
     return a
   })
   const shadow = spot(scene, 0, 0, 2.4, 1.7)
+  shadow.material = shadow.material.clone()
+  Object.assign(shadow.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -10 })
   function ring(r, c, thick) {
     const m = new T.Mesh(
       new T.RingGeometry(r - thick, r, 64),
-      new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, transparent: true }),
+      // Ahead of the paving, which is itself pulled forward (paving.js `ahead`): on a slope a road could still hide half of it.
+      new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -16 }),
     )
     m.rotation.x = -Math.PI / 2
     scene.add(m)
@@ -450,7 +509,165 @@ export function createView(canvas, state) {
   // midpoint from a little higher, and stays short enough to keep the eye in the room.
   // Cleared when Lucius moves or leaves the room.
   let talkShot = null
-  function frameTalk(n, p) {
+  // Blind playtest fix (21 Dec): the same in the street. n: a place or site (or its id); name: who is speaking
+  // (none: the person the step is about). Called for each line, so the shot follows the voices; a line of
+  // Lucius's or the narrator's keeps the shot. See solveTalk for how the street shot is placed.
+  let duo = null, // the street two-shot: { at, spot, px, pz, eye?, ... }
+    back = null, // easing from the last pose: { pos, quat, left }
+    raised = 0 // extra boom tilt beside a wall (boom.js raiseBoom)
+  const idOf = (n) => (typeof n === 'string' ? n : n?.id)
+  const standing = new Map() // look → { mesh, at, x, z }
+  let castPlace = null,
+    here = state // Lucius, as render last saw him
+  // The stand-ins (cutscene-set.js) a step needs: keys speak in it at `at`; keep: the ones already there stay
+  // too (a choice about them). `near` ones wait for frameTalk.
+  function standIns(at, keys = [], keep = false) {
+    castPlace = at
+    for (const q of at ? standInsAt(at) : []) {
+      const a = standing.get(q.look)
+      if (keys.includes(q.key)) q.near || (a?.mesh.visible && a.at === at) || stand(q.look, q.x, q.z, at)
+      else if (!keep && a?.at === at) a.mesh.visible = false
+    }
+  }
+  function stand(look, x, z, at) {
+    let a = standing.get(look)
+    if (!a) standing.set(look, (a = { mesh: standIn(look), look }))
+    if (!a.mesh.parent) scene.add(a.mesh)
+    Object.assign(a, { x, z, at })
+    a.mesh.position.set(x, 0, z)
+    const o = sites[at] || places[at]
+    a.mesh.rotation.y = o && Math.hypot(o.x - x, o.z - z) < 8 ? Math.atan2(o.x - x, o.z - z) : 0
+    a.mesh.visible = true
+    return a
+  }
+  // Someone met wherever Lucius stops (Murrius over the rent, Pudens for his letters): two metres in front of him.
+  function standNear(look, p, at) {
+    const old = standing.get(look)
+    if (old?.mesh.visible && Math.hypot(old.x - p.x, old.z - p.z) < 3.2) return old
+    let spot = { x: p.x, z: p.z + 2.1 }
+    for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+      const a = facing + turn,
+        q = { x: p.x + Math.sin(a) * 2.1, z: p.z + Math.cos(a) * 2.1 }
+      if (!walkable(Math.round(q.x), Math.round(q.z)) || solidAt(blockers, q.x, elevation(q.x, q.z) + 1, q.z, 0.5)) continue
+      if (Object.values(actors).some((o) => !o.hidden && Math.hypot(o.g.position.x - q.x, o.g.position.z - q.z) < 1.1)) continue
+      spot = q
+      break
+    }
+    const a = stand(look, spot.x, spot.z, at)
+    a.mesh.rotation.y = Math.atan2(p.x - spot.x, p.z - spot.z)
+    return a
+  }
+  // Where someone of a place stands now, and whether they are drawn.
+  function castNow(at, key) {
+    const q = castSpot(at, key)
+    if (!q) return null
+    if (q.look) {
+      const a = standing.get(q.look)
+      return a?.mesh.visible ? { x: a.x, z: a.z, look: q.look, shown: true } : q.near ? null : { ...q, shown: false }
+    }
+    const a = q.site && actors[q.site]
+    if (a) return { x: a.g.position.x, z: a.g.position.z, site: q.site, shown: !a.hidden && a.g.visible && (a.g.fadeMaterial?.opacity ?? 1) > 0.8 }
+    return { ...q, shown: true }
+  }
+  function frameTalk(n, p = here, name = undefined) {
+    const at = idOf(n)
+    if (!at) return false
+    const key = name === undefined ? undefined : speakerKey(name)
+    const same = duo?.at === at && Math.hypot(p.x - duo.px, p.z - duo.pz) < 0.6
+    if (key === null && (same || talkShot)) return true
+    for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
+    const spot = castNow(at, key ?? undefined) || castNow(at)
+    if (!spot) return !same && (duo = null), false
+    if (roomAt(p)) return (talkShot && talkShot.x === spot.x && talkShot.z === spot.z) || (frameRoom(spot, p) && ((talkShot.at = at), true))
+    const sep = Math.hypot(spot.x - p.x, spot.z - p.z)
+    if (sep < 0.3 || sep > 24) return false
+    facing = Math.atan2(spot.x - p.x, spot.z - p.z)
+    if (same && duo.spot.x === spot.x && duo.spot.z === spot.z) return true
+    talkShot = null
+    duo = { at, spot, px: p.x, pz: p.z, age: 0, seen: false, eye: null }
+    return true
+  }
+  const TALK_FOV = 42
+  const probeLens = new T.PerspectiveCamera(TALK_FOV, 1, 0.1, 400)
+  const veilEl = document.querySelector('#veil'),
+    panelEl = veilEl?.querySelector('section')
+  // Each line says who speaks (conversation.js): the open scene's shot follows.
+  panelEl?.addEventListener('speaker', (e) => {
+    const at = duo?.at || talkShot?.at
+    if (at) frameTalk(at, here, e.detail)
+  })
+  // The part of the screen the speech panel leaves free, in pixels: above it, or beside it.
+  function freeScreen() {
+    // (On a computer the docked side panel takes the right: main.js shifts the picture by half its width.)
+    const W = innerWidth - (camera.view?.enabled ? 2 * camera.view.offsetX : 0),
+      H = innerHeight,
+      b = panelEl.getBoundingClientRect()
+    if (!b.width || !b.height) return { x: 0, y: H * 0.1, w: W, h: H * 0.5 }
+    // Heads stay clear of the bars along the top of the screen when there is room.
+    const hud = (bottom) => Math.min(W < H ? H * 0.25 : H * 0.12, bottom * 0.42)
+    const above = b.top - hud(b.top) - 6
+    if (b.top > H * 0.4 || b.width > W * 0.7 || (above > 120 && above * W > Math.max(b.left, W - b.right) * (H - hud(H)))) return { x: 0, y: hud(b.top), w: W, h: b.top - hud(b.top) - 6 }
+    return b.left >= W - b.right ? { x: 0, y: hud(H), w: b.left, h: H - hud(H) } : { x: b.right, y: hud(H), w: W - b.right, h: H - hud(H) }
+  }
+  const talkAim = new T.Vector3(),
+    talkPoint = new T.Vector3()
+  // Pose a lens at eye so that the pair sit in the middle of the free part of the screen.
+  function poseTalk(cam, eye, free) {
+    cam.position.copy(eye)
+    cam.lookAt(talkAim)
+    const k = Math.tan((TALK_FOV * Math.PI) / 360),
+      c = cam.projectionMatrix.elements
+    // -c[8], -c[9]: where the lens axis falls on screen (the desktop's side panel shifts the picture).
+    const x = ((free.x + free.w / 2) / innerWidth) * 2 - 1 + c[8],
+      y = 1 - ((free.y + free.h / 2) / innerHeight) * 2 + c[9]
+    cam.rotateX(-Math.atan(y * k))
+    cam.rotateY(Math.atan(x * k * cam.aspect))
+    cam.updateMatrixWorld(true)
+  }
+  function aimTalk(a, b) {
+    talkAim.set((a.x + b.x) / 2, (a.y + b.y) / 2 - 0.12, (a.z + b.z) / 2)
+  }
+  function solveTalk(p) {
+    const free = freeScreen()
+    probeLens.aspect = camera.aspect
+    probeLens.view = camera.view ? { ...camera.view } : null
+    probeLens.updateProjectionMatrix()
+    const head = (q) => ({ x: q.x, y: elevation(q.x, q.z) + 1.85, z: q.z })
+    const a = head(p),
+      b = head(duo.spot)
+    aimTalk(a, b)
+    const others = castAt(duo.at)
+      .map((q) => castNow(duo.at, q.key))
+      .filter((q) => q?.shown && Math.hypot(q.x - duo.spot.x, q.z - duo.spot.z) > 0.3)
+    const project = (q) => {
+      talkPoint.set(q.x, q.y, q.z).project(probeLens)
+      if (talkPoint.z > 1) return { x: -9, y: -9 }
+      return { x: (((talkPoint.x + 1) / 2) * innerWidth - free.x) / free.w, y: (((1 - talkPoint.y) / 2) * innerHeight - free.y) / free.h }
+    }
+    project.ratio = free.h / free.w
+    const frame = (eye) => (poseTalk(probeLens, eye, free), project)
+    const shot = twoShot(blockers, a, b, { frame, ground: elevation, others, props: propIndex, yaw: bearing })
+    duo.free = free
+    duo.eye = shot ? new T.Vector3(shot.eye.x, shot.eye.y, shot.eye.z) : null
+    duo.shot = shot
+    if (!shot) return false
+    poseTalk(probeLens, duo.eye, free)
+    duo.quat = probeLens.quaternion.clone()
+    return true
+  }
+  // Ease between two poses, or cut when the way is long, turns far or runs through a wall.
+  function blend(pose, still) {
+    const from = { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1 }
+    const cut = still || from.quat.angleTo(pose.quat) > 1.3 || from.pos.distanceTo(pose.pos) > 45 || crosses(blockers, from.pos, pose.pos, 0.3)
+    back = cut ? null : from
+    return cut
+  }
+  function endTalk() {
+    if (duo?.eye) back = 'pending'
+    duo = null
+  }
+  function frameRoom(n, p) {
+    duo = null
     talkShot = null
     const r = n && roomAt(p)
     const sep = n ? Math.hypot(n.x - p.x, n.z - p.z) : 0
@@ -476,10 +693,23 @@ export function createView(canvas, state) {
     talkShot = { x: n.x, z: n.z, px: p.x, pz: p.z }
     return true
   }
+  // Is a street prop (pine, stall, sign...) between the eye and someone?
+  function inFront(o, eye, q) {
+    const dx = eye.x - q.x,
+      dz = eye.z - q.z,
+      l2 = dx * dx + dz * dz || 1,
+      f = ((o.x - q.x) * dx + (o.z - q.z) * dz) / l2
+    if (f < 0.04 || f > 1) return false
+    const y = elevation(q.x, q.z) + 1.5
+    return Math.hypot(o.x - q.x - dx * f, o.z - q.z - dz * f) < Math.max(o.w, o.d) / 2 + 0.4 && o.h + elevation(o.x, o.z) > y + (eye.y - y) * f - 0.6
+  }
   let initial = true,
     vista = null
   let terrainTilt=0
+  const lastPose = { pos: new T.Vector3(), quat: new T.Quaternion() }
   function render(p, path, selected, work, t, dt, target, enemy) {
+    here = p
+    if (absent) present(true)
     lights.tick(dt)
     const fight = target !== null ? state.watch.board : null
     if (finishFrame) {
@@ -495,6 +725,24 @@ export function createView(canvas, state) {
         stances.set(e, e.boss ? e : separate(p, e, spacing))
       }
     const still = document.body.classList.contains('still')
+    if (duo) {
+      // The street two-shot lasts while its panel is open and Lucius stands there.
+      duo.age += dt
+      const open = !!veilEl && !veilEl.hidden && !document.body.classList.contains('flying')
+      if (open) duo.seen = true
+      if (path.length || fight || opponent || Math.hypot(p.x - duo.px, p.z - duo.pz) > 0.6 || (!open && (duo.seen || duo.age > 0.5))) endTalk()
+      else if (open) {
+        const b = panelEl.getBoundingClientRect(),
+          key = [Math.round(b.left / 12), Math.round(b.top / 12), Math.round(b.width / 12), innerWidth, innerHeight, camera.view?.enabled ? camera.view.offsetX : 0].join()
+        if (key !== duo.key) {
+          duo.key = key
+          if (solveTalk(p) && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
+            camera.fov = TALK_FOV
+            camera.updateProjectionMatrix() // or a cut kept the street's narrower lens, and wide shots fell off the edge
+          }
+        }
+      }
+    }
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
     const previousRoom = room
@@ -514,7 +762,13 @@ export function createView(canvas, state) {
     const rotunda = room?.style === 'caracalla'
     const hall = room?.kind === 'aemilia' || room?.kind === 'curia'
     const saturn = room?.kind === 'saturn'
-    const fov = saturn
+    // Indoors, what the open panel leaves free. A tall panel in the middle of a phone on its side leaves only a
+    // strip beside it: the speaker goes there, on a longer lens (a wide one bends whoever is near the edge).
+    const free = talkShot && inside && veilEl && !veilEl.hidden ? freeScreen() : null
+    const strip = free && (free.x || free.w < panelEl.getBoundingClientRect().right) ? free : null
+    const fov = strip
+      ? 44
+      : saturn
       ? 77 + raise * 18
       : arena
         ? 112 + raise * 6
@@ -528,7 +782,7 @@ export function createView(canvas, state) {
                 : room?.type === 'shop'
                   ? 69
                   : 68
-              : (vista?.fov ?? streetFov)
+              : duo?.eye ? TALK_FOV : (vista?.fov ?? streetFov)
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     // Outdoors the eye is kept clear of buildings, so a slightly deeper near
     // plane buys depth precision on a long boom without slicing anything.
@@ -563,7 +817,7 @@ export function createView(canvas, state) {
     range += (wanted - range) * ease
     // During the fall the head travels another body length past the tile.
     const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
-    const dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
+    let dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
     if (!region) for (const [i, b] of fleet.entries()) {
@@ -604,9 +858,10 @@ export function createView(canvas, state) {
         }
       }
     focus.lerp(look, still || initial || inside ? 1 : 1 - Math.exp(-dt * 9))
-    const sx = Math.sin(bearing),
+    let sx = Math.sin(bearing),
       sz = Math.cos(bearing)
-    const boom = Math.max(-0.06, tilt)
+    const boom = Math.max(-0.06, tilt),
+      ownTilt = tilt // put back at the end: a street two-shot borrows `tilt` for what fades and hides
     camera.position
       .set(sx * Math.cos(boom), Math.sin(boom), sz * Math.cos(boom))
       .multiplyScalar(dist * (1 - 0.6 * T.MathUtils.smoothstep(-tilt, 0.35, 1.19)))
@@ -616,7 +871,7 @@ export function createView(canvas, state) {
     const eye = camera.position
     // Orbit on a fixed-length boom instead of stretching it vertically.
     const length=eye.distanceTo(focus)
-    let clearance=0
+    let clearance=0,closest=0
     if(!inside){
       for(let i=1;i<=18;i++){
         const d=length*i/18
@@ -625,14 +880,23 @@ export function createView(canvas, state) {
     }
     terrainTilt+=(clearance-terrainTilt)*(initial?1:1-Math.exp(-dt*8))
     if(!inside){
-      const angle=Math.max(boom,terrainTilt)
+      let angle=Math.max(boom,terrainTilt)
+      // Blind playtest fix (21 Dec): a wall right behind him pulled the eye into his head. Tilt the boom up until
+      // it clears the wall (or stands beyond it, and the wall fades); in the open nothing changes.
+      const from={x:p.x,y:elevation(p.x,p.z)+1.55,z:p.z}
+      closest=Math.min(FLOOR,length*0.9)
+      const up=raiseBoom(blockers,from,focus,sx,sz,angle,length,closest)
+      raised+=(up-raised)*(still||initial?1:1-Math.exp(-dt*7))
+      if(raised<0.002)raised=0
+      angle+=raised
       eye.set(sx*Math.cos(angle),Math.sin(angle),sz*Math.cos(angle)).multiplyScalar(length).add(focus)
     }
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
     watch.copy(origin)
     if (inside) {
       rig.resolve(p, eye, ease)
-      if (talkShot) camera.lookAt((talkShot.x + p.x) / 2, origin.y - 0.15, (talkShot.z + p.z) / 2)
+      const share = strip ? 1 : 0.5
+      if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
       pull = 1
     } else {
@@ -641,7 +905,7 @@ export function createView(canvas, state) {
       // right behind Lucius), quickly, and let it spring back out when clear.
       const want = reach(blockers, origin, eye)
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
-      if (pull < 0.999) eye.sub(origin).multiplyScalar(pull).add(origin)
+      if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
       // ground between the eye and Lucius (a stair up a hill, a rope down the Capitol) never hides him.
       let lift = elevation(eye.x, eye.z) + 1.1 - eye.y
@@ -654,7 +918,33 @@ export function createView(canvas, state) {
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
       camera.lookAt(focus)
+      const pose = duo?.eye ? { pos: duo.eye, quat: duo.quat } : { pos: eye.clone(), quat: camera.quaternion.clone() }
+      if (back === 'pending') {
+        // Leaving a conversation: from where the lens was to the ordinary boom.
+        camera.position.copy(lastPose.pos)
+        camera.quaternion.copy(lastPose.quat)
+        blend(pose, still)
+      }
+      camera.position.copy(pose.pos)
+      camera.quaternion.copy(pose.quat)
+      if (back) {
+        back.left = Math.max(0, back.left - dt / 0.6)
+        const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
+        camera.position.lerpVectors(back.pos, pose.pos, k)
+        camera.quaternion.slerpQuaternions(back.quat, pose.quat, k)
+        if (!back.left) back = null
+      }
+      if (duo?.eye) {
+        // Everything below (what fades, what is culled) goes by the lens's real heading.
+        const dx = eye.x - p.x,
+          dz = eye.z - p.z,
+          flat = Math.max(0.01, Math.hypot(dx, dz))
+        ;[sx, sz, dist] = [dx / flat, dz / flat, eye.distanceTo(origin)]
+        tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
+      }
     }
+    lastPose.pos.copy(camera.position)
+    lastPose.quat.copy(camera.quaternion)
     // Round 14 fix (road shimmer): depth precision falls with the square of
     // distance over the near plane, so with a fixed 0.2 m near plane the
     // paving, its kerbs and the flat ground under it (Forum flags, plazas)
@@ -670,7 +960,13 @@ export function createView(canvas, state) {
       camera.updateProjectionMatrix()
     }
     // A two-shot sits the pair above the speech panel (the lower part of the screen).
-    if (talkShot) camera.rotateX(camera.aspect < 1 ? -0.17 : -0.08)
+    if (talkShot) {
+      const k = Math.tan((camera.fov * Math.PI) / 360)
+      // A panel that reaches above the middle: the pair in the middle of the band over it.
+      const high = free && !strip && free.y + free.h < innerHeight * 0.5
+      camera.rotateX(camera.aspect < 1 ? -0.17 : high ? -Math.atan((1 - ((free.y + free.h / 2) / innerHeight) * 2) * k) : -0.08)
+      if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * k * camera.aspect))
+    }
     else if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
@@ -688,7 +984,11 @@ export function createView(canvas, state) {
         ? (camera.position.y - baseY) /
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
-    const intercept = sightline(p, eye, camera)
+    const toHim = sightline(p, eye, camera),
+      toThem = (duo?.eye || talkShot) && sightline(duo?.eye ? duo.spot : talkShot, eye, null) // passers-by don't stand in front of the speaker
+    // The person he talks to is never culled for standing near the lens (indoors that emptied Aquila's chair).
+    const partner = duo?.eye ? duo.spot : talkShot
+    const intercept = partner ? (x, z, r, h) => Math.hypot(x - partner.x, z - partner.z) < 0.95 || toHim(x, z, r, h) || (!!toThem && toThem(x, z, r, h)) : toHim // (nor does a passer-by share their spot)
     const floorY = elevation(p.x, p.z) // (not `ground`: that's the dropped-items function called later in render)
     // Torso to head (not the feet: a kerb-high footing beside him isn't blocking the view of him).
     for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.95 + 0.45 * i, z: p.z })
@@ -699,6 +999,8 @@ export function createView(canvas, state) {
       const e = stances.get(q)
       if (e && (q === opponent || q.hp)) sightTargets.push({ x: e.x, y: elevation(e.x, e.z) + 1.2, z: e.z })
     }
+    // ... and so must whoever he is talking to.
+    if (duo?.eye) for (const y of [1.2, 1.85]) sightTargets.push({ x: duo.spot.x, y: elevation(duo.spot.x, duo.spot.z) + y, z: duo.spot.z })
     if (inside) ghosts.clear(), nearSight.clear()
     else {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
@@ -712,6 +1014,9 @@ export function createView(canvas, state) {
       }
       steam.visible = false
     } else steam.visible = indoor
+    // Buildings whose box holds the lens (Lucius on a temple's steps: the boom isn't pushed out of the one he stands in).
+    holding.clear()
+    if (!inside) for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
     const onDais = !!room?.style
     for (const o of cut) {
       const dx = o.x - p.x,
@@ -788,12 +1093,13 @@ export function createView(canvas, state) {
         let lens = false
         if (!inside && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
           o.bounds ??= new T.Box3().setFromObject(o.g) // buildings don't move: measure once
-          lens = lensInside(o.bounds, camera.position)
+          // (On a hill the drawn walls stand higher than their mesh: the footprint box knows, so ask it too.)
+          lens = lensInside(o.bounds, camera.position) || holding.has(o)
         }
         ghost(o, inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt), dt, initial)
         continue
       }
-      const hide = obscure || nearLens
+      const hide = obscure || nearLens || (duo?.eye && inFront(o, eye, duo.spot))
       const opacity = hide ? (nearLens || !sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
       const previous = o.mesh.material.opacity
       const alpha = initial
@@ -829,11 +1135,15 @@ export function createView(canvas, state) {
     const reveal = arena && tilt < -0.36
     fadeFigure(hero.g, !reveal, dt)
     shadow.visible = halo.visible = border.visible = !reveal
-    const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022
+    // In the street he stands on the paving, and his ring lies on the highest stone it touches (a raised footway or
+    // kerb used to swallow half of it).
+    const footing = indoor || room ? 0 : streetLift(p.x, p.z)
+    const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022 + footing
+    const under = indoor || room ? lift : 0.022 + Math.max(footing, ringLift(p.x, p.z))
     hero.g.position.set(p.x, 0.07 + lift + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
-    shadow.position.set(p.x, lift + 0.065, p.z)
-    halo.position.set(p.x, lift + 0.079, p.z)
-    border.position.set(p.x, lift + 0.078, p.z)
+    shadow.position.set(p.x, under + 0.065, p.z)
+    halo.position.set(p.x, under + 0.079, p.z)
+    border.position.set(p.x, under + 0.078, p.z)
     const marker = 1 + wide * 2.6
     halo.scale.setScalar(marker)
     border.scale.setScalar(marker)
@@ -871,7 +1181,7 @@ export function createView(canvas, state) {
         !e.calm && // M1 hook: the First Day's spawn is kept clear (ink-view.js)
         !fight &&
         distance < dist + 94 &&
-        (!inside || enemy === e || !intercept(e.x, e.z))
+        ((!inside && !duo?.eye) || enemy === e || !intercept(e.x, e.z))
       a.ring.visible = a.purse.visible = !!d && !a.fall && !d.rest && !fight && distance < dist + 94
       if (distance > 32) return
       const spot = stances.get(e) || e
@@ -899,7 +1209,7 @@ export function createView(canvas, state) {
     goal.visible = !!path.length
     if (path.length) {
       const end = path.at(-1)
-      goal.position.set(end.x, 0.082, end.z)
+      goal.position.set(end.x, 0.1 + (room || indoor ? 0 : ringLift(end.x, end.z)), end.z)
       goal.scale.setScalar(0.97 + 0.14 * Math.sin(t * 7))
     }
     dots.forEach((d, i) => {
@@ -938,13 +1248,15 @@ export function createView(canvas, state) {
       const step = initial ? 1 : 1 - Math.exp(-dt * 5)
       pos.x += (s.x - pos.x) * step
       pos.z += (s.z - pos.z) * step
-      fadeFigure(a.g, !clearView(pos.x, pos.z), dt)
+      fadeFigure(a.g, (partner && Math.hypot(pos.x - partner.x, pos.z - partner.z) < 0.3) || !clearView(pos.x, pos.z), dt)
       a.shade.visible = a.g.visible
       a.shade.position.set(pos.x, 0.063, pos.z)
-      if (fight || Math.hypot(p.x - pos.x, p.z - pos.z) < 3.3)
+      if (fight || id === duo?.spot.site || Math.hypot(p.x - pos.x, p.z - pos.z) < 3.3)
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
       animate(a, t + s.x, dt, walking)
     }
+    // Stand-ins leave once Lucius is well away from their step.
+    for (const a of standing.values()) if (a.mesh.visible && a.at !== castPlace && !duo && Math.hypot(a.x - p.x, a.z - p.z) > 26) a.mesh.visible = false
     // Make the same small opening in the crowd used for a street bout.
     const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
     otto.update(p, t, dt, { away: !!(fight || enemy), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
@@ -965,6 +1277,7 @@ export function createView(canvas, state) {
     mist(t, dt)
     }
     initial = false
+    tilt = ownTilt
     renderer.render(scene, camera)
   }
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
@@ -1057,7 +1370,13 @@ export function createView(canvas, state) {
     if (heading !== undefined) [yaw, pitch, zoom] = [heading, 0.275, 25]
   }
   const lens=new T.PerspectiveCamera(49,1,1,470)
-  function sweep({eye,aim}){
+  let absent=false // a shot through Lucius's own eyes
+  function present(on){
+    absent=!on
+    for(const o of [hero.g,shadow,halo,border])o.visible=on
+  }
+  function sweep({eye,aim,pov}){
+    if(absent!==!!pov)present(!pov)
     if (!region) roadway.showAll() // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
@@ -1118,7 +1437,9 @@ export function createView(canvas, state) {
     stage: street.stage,
     mood, // M1 hook: city mood (ink-view.js)
     light: (name) => lights.set(name), // M1 (F4): 'dusk' | 'night' | 'day'
-    frameTalk, // M1 (F4): frame Lucius and the person he talks to indoors
+    frameTalk, // M1 (F4): frame Lucius and the person he talks to (indoors, and since 21 Dec in the street)
+    standIns, // the speakers of a step who have no other figure
+    castAt: castNow, // tests/fix-camera.js: where someone of a place stands, and whether they are drawn
     get lightLook() {
       return lights.current
     },
@@ -1204,6 +1525,8 @@ export function createView(canvas, state) {
         y: e.y,
         z: e.z,
         solid: !!solidAt(blockers, e.x, e.y, e.z, 0),
+        unfaded: holders(blockers, e.x, e.y, e.z).some((b) => (b.ref.ghost ?? 1) > 0.95), // inside a wall that hides the view
+        talk: duo?.shot && { off: duo.shot.off, tilt: duo.shot.tilt, length: duo.shot.length, score: duo.shot.score, free: duo.free },
         pull,
         ghosts: ghosts.size,
         faded: faded.length,
@@ -1239,6 +1562,7 @@ export function createView(canvas, state) {
       return bearing
     },
     orbit(dx, dy = 0) {
+      endTalk()
       vista = null
       yaw -= dx * 0.006
       pitch = T.MathUtils.clamp(pitch + dy * 0.004, room || state.bath.inside ? -1.23 : 0.17, 1.29)

@@ -1,14 +1,13 @@
 // Mini-game guidance: the drawing half. Wraps a minigames-ui.js engine so that any
 // canvas mini-game gets, with no change to its rules:
 //  - a "how this works" card before its first play (and after "?"), the game paused under it;
-//  - on that first play, a ghost hand showing HOW to play (a tap or a drag) on a neutral element, in
-//    white: demo(st), by default guide.js neutralDemo (M2-W10: never the answer);
+//  - on that first play, a guided first move: nextHint(st) in yellow with the hand on it and one line
+//    saying why (why(st)); the game waits for it and takes nothing else, so it can't cost a life;
 //  - on every play, the yellow pulse on nextHint(st) after IDLE_MS idle or two wrong moves.
 // The pure half (seen cards, the trigger) is guide.js. Contract: docs/QUESTS.md "Mini-game guidance".
-import { readGuide, markSeen, tracker, neutralDemo, IDLE_MS } from './guide.js'
+import { readGuide, markSeen, tracker, sameMove, onFirstMove, IDLE_MS } from './guide.js'
 
-const yellow = '#ffd400',
-  chalk = '#f4ead2' // the demo's ring: white, so it never reads as the answer
+const yellow = '#ffd400'
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 // The card's picture: a hand tapping (rings under the fingertip) or dragging (an arrow).
@@ -28,7 +27,7 @@ function ghost(ctx, x, y, alpha, press = 0) {
   ctx.save()
   ctx.globalAlpha = alpha
   if (press > 0) {
-    ctx.strokeStyle = chalk
+    ctx.strokeStyle = yellow
     ctx.lineWidth = 3
     ctx.beginPath()
     ctx.arc(x, y, 10 + 16 * press, 0, 7)
@@ -54,7 +53,8 @@ function rrect(ctx, x, y, w, h, r) {
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h)
 }
 // The yellow pulse round a region, or round a spot (a point in a field, the start of a drag).
-function pulse(ctx, target, t, still, colour = yellow) {
+function pulse(ctx, target, t, still) {
+  const colour = yellow
   const k = still ? 0.5 : (Math.sin(t * 5) + 1) / 2
   ctx.save()
   ctx.strokeStyle = colour
@@ -66,7 +66,14 @@ function pulse(ctx, target, t, still, colour = yellow) {
     ctx.beginPath()
     ctx.arc(x, y, 16 + 5 * k, 0, 7)
     ctx.stroke()
-    if (target.to) {
+    if (target.path) {
+      // The whole stroke glows, start to finish.
+      ctx.lineCap = ctx.lineJoin = 'round'
+      ctx.lineWidth = 4 + 2 * k
+      ctx.beginPath()
+      target.path.forEach(([u, v], i) => (i ? ctx.lineTo(u, v) : ctx.moveTo(u, v)))
+      ctx.stroke()
+    } else if (target.to) {
       const [x2, y2] = target.to
       ctx.setLineDash([6, 6])
       ctx.lineWidth = 3
@@ -87,19 +94,32 @@ function pulse(ctx, target, t, still, colour = yellow) {
       g = 2 + 3 * k
     rrect(ctx, r.x - g + 2, r.y - g + 2, r.w + 2 * g - 4, r.h + 2 * g - 4, 10)
     ctx.stroke()
-    ctx.fillStyle = colour === yellow ? '#ffd40018' : '#f4ead214'
+    ctx.fillStyle = '#ffd40018'
     ctx.fill()
   }
   ctx.restore()
 }
 
-// guide(st, { mount, engine, help, nextHint, demo, wrongs, point, idleMs }) -> { engine, attach(), stop() }
+// Where along a polyline (px points) the fraction u falls.
+function along(path, u) {
+  const d = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]))
+  let left = u * d.reduce((a, b) => a + b, 0)
+  for (let i = 0; i < d.length; i++) {
+    if (left <= d[i] && d[i]) return [path[i][0] + ((path[i + 1][0] - path[i][0]) * left) / d[i], path[i][1] + ((path[i + 1][1] - path[i][1]) * left) / d[i]]
+    left -= d[i]
+  }
+  return path.at(-1)
+}
+
+// guide(st, { mount, engine, help, nextHint, why, wrongs, point, idleMs }) -> { engine, attach(), stop() }
 //  engine: the game's minigames-ui.js engine (regions, draw, tick, down, move, up, key).
 //  help(st) -> { key, title, lines, keys, picture } | null; nextHint(st) -> hint | null; wrongs(st) -> [st.last values].
-//  demo(st) -> hint | null: the first-play ghost's neutral move (default: guide.js neutralDemo).
+//  firstHint(st) -> the guided first move, when it should differ from nextHint: { ..., any: [region ids] } rings
+//  several regions, and a tap on any of them makes it.
+//  why(st) -> one plain line: what the guided first move is and why it is right.
 //  point(st, region, p, w, h) -> [x, y] canvas px for a hint's game-unit point in that region.
 // Pass the returned engine to play(), then call attach() once play() has built the panel.
-export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrongs = () => [], point = () => null, idleMs } = {}) {
+export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHint, why = () => '', wrongs = () => [], point = () => null, idleMs } = {}) {
   const store = globalThis.localStorage
   const prefs = readGuide(store)
   if (prefs.off) return { engine: E, attach() {}, stop() {}, off: true }
@@ -108,7 +128,11 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
   const touch = !!globalThis.matchMedia?.('(pointer: coarse)').matches
   const shown = {} // help keys whose card came up in this play
   let card = null, // the open card element
-    ghostOn = false,
+    first = null, // the guided first move, while it is still to be made
+    line = '', // and its one line of why
+    over = false, // it has been made: the usual note comes back
+    pressing = false,
+    nudged = -1e9, // when a touch missed it (the ring jumps)
     ghostT0 = 0,
     canvas = null,
     attached = false
@@ -120,10 +144,30 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
     if (!rect) return null
     const pt = hint.at ? point(st2, rect, hint.at, w, h) : null,
       to = hint.to ? point(st2, rect, hint.to, w, h) : null,
-      from = hint.from ? R.find((r) => r.id === hint.from) : null
-    return { id: hint.id, kind: hint.kind, rect, pt, to, from }
+      from = hint.from ? R.find((r) => r.id === hint.from) : null,
+      path = hint.path?.length > 1 ? hint.path.map((q) => point(st2, rect, q, w, h)) : null
+    return { id: hint.id, kind: hint.kind, rect, pt, to, from, path }
   }
-  function openCard(first) {
+  // The guided first move begins (its card just closed) and ends (it has been made).
+  function begin() {
+    first = firstHint(st)
+    if (!first) return
+    line = why(st) || ''
+    if (!touch) line = line.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click')
+    over = pressing = false
+    ghostT0 = clock()
+    note()
+  }
+  function made() {
+    first = null
+    over = true
+    pressing = false
+    tr.activity(clock())
+    note()
+  }
+  const note = () => mount?.querySelector?.('.mgNote')?.classList.toggle('first', !!first)
+  const settle = () => first && !first.any && !sameMove(nextHint(st), first) && made()
+  function openCard(fresh) {
     const h = help(st)
     if (!h || !mount || card) return
     shown[h.key] = true
@@ -133,10 +177,10 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
     card.setAttribute('aria-label', 'How to play: ' + h.title)
     card.innerHTML =
       '<div class="mgGuideCard">' + picture(h.picture) + '<h3>' + esc(h.title) + '</h3>' +
-      h.lines.map((l) => '<p>' + esc(l) + '</p>').join('') +
+      h.lines.map((l) => '<p>' + esc(touch ? l : l.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click')) + '</p>').join('') +
       (!touch && h.keys ? '<p class="mgGuideKeys">Keys: ' + esc(h.keys) + '</p>' : '') +
-      '<button class="mgGuideGo" type="button">' + (first ? 'Start' : 'Back to it') + '</button></div>'
-    card.dataset.first = first ? '1' : ''
+      '<button class="mgGuideGo" type="button">' + (fresh ? 'Start' : 'Back to it') + '</button></div>'
+    card.dataset.first = fresh ? '1' : ''
     mount.appendChild(card)
     card.addEventListener('pointerdown', (e) => e.stopPropagation())
     card.querySelector('.mgGuideGo').addEventListener('click', closeCard)
@@ -144,12 +188,12 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
   }
   function closeCard() {
     if (!card) return
-    const first = card.dataset.first === '1'
+    const fresh = card.dataset.first === '1'
     card.remove()
     card = null
     const h = help(st)
     if (h) markSeen(store, h.key)
-    if (first) (ghostOn = true), (ghostT0 = clock())
+    if (fresh) begin()
     tr.activity(clock())
     publish()
   }
@@ -159,12 +203,14 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
     const h = help(st)
     if (h && !shown[h.key] && !readGuide(store).seen[h.key]) openCard(true)
   }
-  const state = { card: false, ghost: false, hint: false, why: '', target: null, demo: null }
-  const pub = (v) => v && { id: v.id, kind: v.kind, rect: v.rect, pt: v.pt, to: v.to }
-  function publish(target, shown) {
+  // For tests: canvas.guide = { card, first (the guided move is still to be made), ghost, line, hint, why, target }.
+  const state = { card: false, first: false, ghost: false, line: '', hint: false, why: '', target: null }
+  const pub = (v) => v && { id: v.id, kind: v.kind, rect: v.rect, pt: v.pt, to: v.to, path: v.path }
+  function publish(target) {
     state.card = !!card
     if (target !== undefined) state.target = pub(target)
-    if (shown !== undefined) state.demo = pub(shown)
+    state.first = !!first
+    state.line = first ? line : ''
     if (canvas) canvas.guide = state
   }
   // An input: note the activity, and whether the game called it wrong. A drag (move, only
@@ -174,7 +220,6 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
       if (card) return
       const s = a[0]
       if (busy) tr.activity(clock())
-      if (isDown) ghostOn = false
       const before = { misses: s.misses, score: s.score },
         prev = s.last
       s.last = ''
@@ -191,7 +236,7 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
     ...E,
     tick(s, dt) {
       check()
-      if (card) return // paused under the card
+      if (card || first) return // paused under the card, and until the guided first move is made
       return E.tick(s, dt)
     },
     draw(ctx, s, w, h, opts) {
@@ -199,51 +244,90 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
       if (card || s.status !== 'play') return publish(null)
       const now = opts.now ?? clock(),
         t = now / 1000,
-        hint = nextHint(s),
-        on = tr.update(hint, s.score, now)
+        hint = nextHint(s)
+      if (first) {
+        const all = first.any?.map((id) => view(s, w, h, { ...first, id })).filter(Boolean)
+        // The hand visits each open choice in turn, favouring none.
+        const v = all ? all[Math.floor((now - ghostT0) / 2400) % all.length] : view(s, w, h, hint)
+        state.hint = false
+        state.ghost = !!v && !pressing
+        publish(v)
+        if (!v) return
+        ctx.save()
+        const jump = Math.max(0, 1 - (now - nudged) / 450)
+        for (const q of all || [v]) pulse(ctx, q, t, opts.still && !jump)
+        if (jump) pulse(ctx, v, 0, true)
+        if (!pressing) drawGhost(ctx, v, (now - ghostT0) / 1000, opts.still)
+        ctx.restore()
+        return
+      }
+      const on = tr.update(hint, s.score, now)
       state.hint = on
       state.why = on ? tr.why : ''
+      state.ghost = false
       const v = view(s, w, h, hint)
-      // The first-play ghost: a neutral move, never the answer (the answer is yellow, and only on `on`).
-      let d = null
-      if (ghostOn && !on) {
-        const dh = demo ? demo(s) : neutralDemo(hint, (E.regions(s, w, h) || []).map((r) => r.id))
-        d = dh && view(s, w, h, dh)
-        if (d && dh.kind === 'drag' && !d.pt) {
-          const r = d.rect
-          d = { ...d, pt: [r.x + r.w * 0.3, r.y + r.h * 0.55], to: [r.x + r.w * 0.7, r.y + r.h * 0.55] }
-        }
-        // A tap in the same field as the answer's spot: tap the far side of the field, not the spot.
-        if (d && dh.kind === 'tap' && v?.pt && d.id === v.id) {
-          const r = d.rect
-          let pt = [r.x + r.w - (v.pt[0] - r.x), r.y + r.h - (v.pt[1] - r.y)]
-          if (Math.hypot(pt[0] - v.pt[0], pt[1] - v.pt[1]) < 60) pt = [r.x + ((v.pt[0] - r.x + r.w / 2) % r.w), pt[1]]
-          d = { ...d, pt }
-        }
-      }
-      state.ghost = ghostOn && !!d
-      publish(v, d)
-      if (!(v && on) && !d) return
+      publish(v)
+      if (!(v && on)) return
       ctx.save()
-      if (v && on) pulse(ctx, v, t, opts.still)
-      else {
-        pulse(ctx, d, t, opts.still, chalk)
-        drawGhost(ctx, d, (now - ghostT0) / 1000, opts.still)
-      }
+      pulse(ctx, v, t, opts.still)
       ctx.restore()
     },
-    down: act(E.down),
-    move: act(E.move, false, true),
-    up: act(E.up, false),
+    // The note under the game: the first move's why, then the controls, then what the game says.
+    hud(s) {
+      const out = E.hud(s)
+      if (first && line) return { ...out, note: line }
+      return over && !out.note ? { ...out, note: E.info?.[s.id]?.[touch ? 'touch' : 'keys'] || '' } : out
+    },
+    down(s, r, x, y, w, h, ...rest) {
+      if (first && !card) {
+        const v = view(s, w, h, nextHint(s))
+        const q = v?.rect
+        // Regions may overlap (a page button on its card): inside the ring, it's the ringed one.
+        if (!first.any && q && x >= q.x && y >= q.y && x <= q.x + q.w && y <= q.y + q.h) r = q
+        if (!onFirstMove(first, r?.id, { x, y, at: v?.pt })) return void (nudged = clock())
+        pressing = first.kind === 'drag'
+        E.down(s, r, x, y, w, h, ...rest)
+        return first.kind === 'drag' ? settle() : r.id === first.id || first.any?.includes(r.id) ? made() : undefined
+      }
+      return act(E.down)(s, r, x, y, w, h, ...rest)
+    },
+    move(...a) {
+      act(E.move, false, true)(...a)
+      if (pressing) settle()
+    },
+    up(...a) {
+      act(E.up, false)(...a)
+      if (pressing) (pressing = false), (ghostT0 = clock())
+    },
     key(s, k, isDown, repeat) {
       if (card) {
         if (isDown && (k === 'enter' || k === ' ')) closeCard()
         return
       }
+      // The guided first move by keyboard: Enter makes it. Where no move is ever wrong (walking the
+      // Forum), any key will do. A key let go always reaches the game.
+      if (first && isDown) {
+        if (repeat) return
+        if (!wrongs(s).length || first.any) made()
+        else {
+          if ((k === 'enter' || k === ' ') && first.kind === 'tap' && canvas) {
+            const w = canvas.cssW,
+              h = parseFloat(canvas.style.height),
+              v = view(s, w, h, firstHint(s))
+            if (v) {
+              const [x, y] = v.pt || [v.rect.x + v.rect.w / 2, v.rect.y + v.rect.h / 2]
+              E.down(s, v.rect, x, y, w, h, -1)
+              E.up?.(s, -1)
+              made()
+            }
+          } else nudged = clock()
+          return
+        }
+      }
       return act(E.key, isDown && !repeat)(s, k, isDown, repeat)
     },
   }
-  // The ghost: glide in, press, (drag), lift; again every 2.4 s until the first touch.
+  // The ghost: glide in, press, (drag), lift; again every 2.4 s until the move is made.
   function drawGhost(ctx, v, sec, still) {
     const centre = (r) => [r.x + r.w / 2, r.y + r.h / 2]
     const end = v.pt || centre(v.rect)
@@ -258,6 +342,14 @@ export function guide(st, { mount, engine: E, help, nextHint, demo = null, wrong
       [x, y] = stops[seg],
       [sx, sy] = seg ? stops[seg - 1] : [x + 46, y + 70]
     const ease = (u) => 1 - (1 - u) ** 3
+    if (v.kind === 'drag' && v.path) {
+      // On to the gold ring, press, along the real stroke, lift.
+      const u = still ? 0 : (sec % 3) / 3
+      if (u < 0.2) return ghost(ctx, x + 46 * (1 - u / 0.2), y + 70 * (1 - u / 0.2), u / 0.2)
+      if (u < 0.28) return ghost(ctx, x, y, 1, (u - 0.2) / 0.08)
+      if (u < 0.88) return ghost(ctx, ...along(v.path, (u - 0.28) / 0.6), 1, 1)
+      return ghost(ctx, ...v.path.at(-1), 1 - (u - 0.88) / 0.12)
+    }
     if (v.kind === 'drag' && v.to) {
       // In, press at the start, drag to the end, lift.
       if (q < 0.3) return ghost(ctx, sx + (x - sx) * ease(q / 0.3), sy + (y - sy) * ease(q / 0.3), q / 0.3)

@@ -1,0 +1,51 @@
+// 22 Dec 2026: the sheds, gardens, carts and wells on the open ground (yards.js) never get in the way.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { walkable, sites, zones, objects } from '../world.js'
+import { arena } from '../boss-data.js'
+import { clearings } from '../clearings.js'
+import { shrines } from '../compita.js'
+import { fresh, restore } from '../game.js'
+function flood() {
+  const seen = new Set(['0,12'])
+  let edge = [[0, 12]]
+  while (edge.length) {
+    const next = []
+    for (const [x, z] of edge)
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = x + a + ',' + (z + b)
+        if (!seen.has(k) && walkable(x + a, z + b)) seen.add(k), next.push([x + a, z + b])
+      }
+    edge = next
+  }
+  return seen
+}
+const before = flood()
+const { yards, yardCells, paths } = await import('../yards.js')
+test('nowhere is cut off by a yard (more than a nook of a few cells)', () => {
+  const after = flood()
+  const lost = [...before].filter((k) => !after.has(k) && !yardCells.has(k))
+  assert.ok(lost.length < 16, lost.length + ' cells: ' + lost.slice(0, 12).join(' '))
+})
+test('quest places, shrines, shops and fighting grounds stay clear', () => {
+  const near = (x, z, r) => yards.filter((y) => y.solid && Math.hypot(y.x - x, y.z - z) < r)
+  for (const [x, z, r] of clearings) assert.equal(near(x, z, r).length, 0, x + ',' + z)
+  for (const s of shrines) assert.equal(near(s.at.x, s.at.z, 5).length, 0, s.id)
+  for (const z of zones) assert.equal(near(z.x, z.z, 20).length, 0)
+  assert.equal(near(arena.x, arena.z, 24).length, 0, 'Cacus')
+  for (const [k, s] of Object.entries(sites)) assert.equal(near(s.x, s.z, 4).length, 0, k)
+  assert.ok(objects.length > 0)
+})
+test('the quarters that were lawn are lived in', () => {
+  assert.ok(yards.length > 3000 && paths.length > 300)
+  for (const kind of ['garden', 'shed', 'stall', 'cart', 'timber', 'line', 'well', 'jars', 'weeds']) assert.ok(yards.some((y) => y.kind === kind), kind)
+  assert.ok(yards.filter((y) => Math.hypot(y.x + 90, y.z + 430) < 60).length > 12, 'Via Lata')
+})
+test('a save parked on any yard loads whole, moved a step or two', () => {
+  const list = [...yardCells]
+  for (let i = 0; i < list.length; i += 40) {
+    const [x, z] = list[i].split(',').map(Number)
+    const got = restore(JSON.stringify({ ...fresh(), x, z, gold: 1800 }), null)
+    assert.ok(got && got.gold === 1800 && walkable(got.x, got.z) && Math.hypot(got.x - x, got.z - z) < 8, list[i])
+  }
+})

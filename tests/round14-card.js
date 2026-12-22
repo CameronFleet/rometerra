@@ -1,6 +1,7 @@
-// Round 14 fix: the first-walk street card can be closed (tap or click it or
-// its ×, Escape on a keyboard), else it goes by itself after 7 s, and the
-// short name-only card never takes a tap. iPhone 15 WebKit and desktop Chrome.
+// The street-name card (Round 14; one line since the clarity round of 21 Dec 2026): stepping onto a
+// named street shows its name on one line at the top, clear of Lucius; a tap opens its fact; the
+// fact closes on a tap, its × or Escape (which opens nothing else); left alone the name goes by
+// itself. iPhone 15 and desktop, both in WebKit (it used to need desktop Chrome).
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
@@ -8,7 +9,7 @@ import { fresh, saveKey } from '../game.js'
 import { nearest } from '../world.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
-const { chromium, webkit, devices } = await import('playwright')
+const { webkit, devices } = await import('playwright')
 const { default: server } = await import('../server.js')
 if (!server.listening) await once(server, 'listening')
 const out = process.env.OUT || 'screenshots/round14-card'
@@ -39,40 +40,50 @@ async function start(browser, opts, data) {
   }
   return { ctx, page }
 }
-const save = () => ({ ...fresh(), track: 'main', tips: 255, ...nearest({ x: 32, z: 8.2 }) }) // on the Sacra Via, never walked
+const save = () => ({ ...fresh(), track: 'main', tips: 255, ...nearest({ x: 41, z: -2 }) }) // on the Sacra Via, never walked
 const card = (page) => page.locator('#viaCard')
-async function factCard(page) {
-  await page.waitForSelector('#viaCard.fact:not([hidden])', { timeout: 8000 })
+async function name(page) {
+  await page.waitForSelector('#viaCard.more:not([hidden])', { timeout: 15000 })
 }
-for (const [name, type, opts] of [
-  ['iphone15', webkit, { ...devices['iPhone 15'] }],
-  ['desktop', chromium, { viewport: { width: 1440, height: 900 } }],
+for (const [size, opts] of [
+  ['iphone15', { ...devices['iPhone 15'] }],
+  ['desktop', { viewport: { width: 1440, height: 900 } }],
 ]) {
-  const browser = await type.launch(type === chromium ? { channel: process.env.CHANNEL || 'chrome' } : {})
-  // 1. Tap the card itself.
+  const browser = await webkit.launch()
+  const press = (page, sel) => (size === 'desktop' ? page.click(sel) : page.tap(sel))
+  async function factCard(page) {
+    await name(page)
+    await press(page, '#viaCard button')
+    await page.waitForSelector('#viaCard.fact:not([hidden])')
+  }
+  // 1. One line at the top; a tap opens the fact, a tap on it closes it.
   let { ctx, page } = await start(browser, opts, save())
-  await factCard(page)
-  await page.screenshot({ path: `${out}/${name}-card.png` })
+  await name(page)
+  await page.screenshot({ path: `${out}/${size}-name.png` })
+  const box = await card(page).boundingBox()
+  assert.ok(box.height <= 46, 'one line (' + box.height + ' px)')
+  assert.ok(box.y + box.height < opts.viewport.height * 0.4, 'at the top, clear of Lucius')
+  assert.equal(await page.locator('#viaCard p').count(), 0, 'no fact until asked')
+  await press(page, '#viaCard button')
+  await page.waitForSelector('#viaCard.fact')
+  await page.screenshot({ path: `${out}/${size}-card.png` })
   assert.ok(await page.locator('#viaCard .close').isVisible(), 'a close button')
-  const hint = await page.locator('#viaCard em').textContent()
-  assert.match(hint, name === 'desktop' ? /Esc/ : /Tap to close/)
-  if (name === 'desktop') await page.click('#viaCard p')
-  else await page.tap('#viaCard p')
+  assert.match(await page.locator('#viaCard em').textContent(), size === 'desktop' ? /Esc/ : /Tap to close/)
+  await press(page, '#viaCard p')
   await page.waitForTimeout(150)
   assert.ok(await card(page).isHidden(), 'tap closes it')
-  await page.screenshot({ path: `${out}/${name}-closed.png` })
+  await page.screenshot({ path: `${out}/${size}-closed.png` })
   assert.equal(await page.locator('#panel:not([hidden]) h2').count(), 0, 'no panel opened behind it')
   await ctx.close()
   // 2. The × button.
   ;({ ctx, page } = await start(browser, opts, save()))
   await factCard(page)
-  if (name === 'desktop') await page.click('#viaCard .close')
-  else await page.tap('#viaCard .close')
+  await press(page, '#viaCard .close')
   await page.waitForTimeout(150)
   assert.ok(await card(page).isHidden(), '× closes it')
   await ctx.close()
   // 3. Escape (desktop): closes the card only, not opening Settings as well.
-  if (name === 'desktop') {
+  if (size === 'desktop') {
     ;({ ctx, page } = await start(browser, opts, save()))
     await factCard(page)
     await page.keyboard.press('Escape')
@@ -82,14 +93,13 @@ for (const [name, type, opts] of [
     assert.ok(!settings, 'Escape did not also open Settings')
     await ctx.close()
   }
-  // 4. Left alone it goes after about 7 s.
+  // 4. Left alone the name goes after a few seconds.
   ;({ ctx, page } = await start(browser, opts, save()))
-  await factCard(page)
-  await page.waitForTimeout(7600)
-  assert.ok(await card(page).isHidden(), 'gone after 7 s')
+  await name(page)
+  await card(page).waitFor({ state: 'hidden', timeout: 12000 })
   await ctx.close()
   await browser.close()
-  console.log('card ok', name)
+  console.log('card ok', size)
 }
 server.close()
 assert.deepEqual(errors, [], 'no page errors')

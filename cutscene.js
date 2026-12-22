@@ -9,6 +9,7 @@
 //         stage?: { at?: { x, z } (the shots' centre, e.g. out on the Appian Way), set?: 'appia' | 'tombs'
 //                   | 'receipt', yaw?, cast?: [[model, dx, dz, paint?]] } (cutscene-set.js builds it) }
 // shot: { x?, z? (default: the step's place), r: 16, h: 7, from: angle (rad), turn: 0.6,
+//         pov? (through Lucius's eyes: he is not drawn),
 //         r2?, h2? (dolly and crane to), aimY: 1.6, aim?: { x, z } }
 // Several shots share the length equally (a cut between them).
 //
@@ -44,7 +45,7 @@ export function shotAt(step, t, opts = {}) {
   const len = cutLength(step)
   const k = Math.min(shots.length - 1, Math.floor((Math.max(0, t) / len) * shots.length))
   const span = len / shots.length
-  return { ...poseOf(shots[k], opts, (t - k * span) / span), shot: k, still: !!shots[k].still }
+  return { ...poseOf(shots[k], opts, (t - k * span) / span), shot: k, still: !!shots[k].still, pov: !!shots[k].pov }
 }
 
 // ---- Camera clearance (M2-W10, the blind review: a brown wall under Lepidus's river, a pink screen

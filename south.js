@@ -5,12 +5,10 @@ const bronze = 0x54877a
 const ochre = 0xe9a64b
 const straw = 0xeac579
 
-function gable({ box, brick, wine, trim, ivory }, x, y, z, w, d, rise, tile = brick) {
+function gable({ box, prism, brick, wine, trim, ivory }, x, y, z, w, d, rise, tile = brick) {
   const pitch = Math.atan2(rise, w / 2)
   const slope = Math.hypot(w / 2, rise)
-  for (let i = 0; i < 9; i++) {
-    box(x, y + rise * (i + .5) / 9, z, w * (9 - i) / 9, rise / 9, d - .8, trim)
-  }
+  prism(x, y, z, w, rise, d - .8, trim)
   for (const s of sides) {
     const cx = x + s * w / 4
     box(cx, y + rise / 2 + .18, z, slope + .2, .42, d, tile, -s * pitch)

@@ -1,7 +1,8 @@
 // Mini-game guidance in the browser (guide.js, guide-ui.js), as a fresh player at iPhone
 // size (393x659 @2x, WebKit, touch), on the dev bench (mg-dev.html), for every slice game:
 //  - the "how this works" card shows on the first play (the game paused under it), not the second;
-//  - after Start, the ghost hand and the yellow highlight are on the first move, drawn on the canvas;
+//  - after Start, the guided first move: yellow, the hand on the right answer, one line of why, the clock
+//    stopped, other moves refused; it costs no life, and after it the player is on his own;
 //  - after idling (a short idle via ?idle=), the hint highlight comes back, on later plays too;
 //  - two wrong moves in a row bring the hint up (salutatio);
 //  - ? reopens the card.
@@ -27,8 +28,8 @@ const games = [
   ['chickens', ''],
   ['birds-feed', '&data=' + encodeURIComponent(JSON.stringify({ start: 'feed' }))],
   ['rite', ''],
-  // M2's ink2 games run only when named (ONLY=greek): the same guidance contract (W8 manual check).
-  ...['road', 'greek', 'bearers', 'auction', 'hide', 'inventory', 'petitions'].filter((id) => only?.includes(id)).map((id) => [id, '']),
+  // M2's ink2 games: the same guidance contract.
+  ...['road', 'greek', 'bearers', 'auction', 'hide', 'inventory', 'petitions'].map((id) => [id, '']),
 ].filter(([id]) => !only || only.includes(id))
 const IDLE = 1500
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -84,26 +85,56 @@ async function run(name, context, phone) {
         vh = await page.evaluate(() => innerHeight)
       assert.ok(box.y >= 0 && box.y + box.height <= vh, name + ' ' + id + ': the card fits the screen')
       await shot('1-card')
-      // 2. Start: the ghost hand shows how to play on a neutral element (M2-W10: never the answer),
-      // and the answer is not yellow yet.
+      // 2. Start: the guided first move is the right one, in yellow, with its line of why.
       await page.locator('.mgGuideGo').click()
       await wait(900)
       s = await guide(page)
       assert.equal(s.cardShown, false)
-      assert.equal(s.g.ghost, true, name + ' ' + id + ': ghost hand on the first play')
-      assert.ok(s.g.target?.id && s.g.demo?.id, name + ' ' + id + ': a demo and an answer')
-      const far = (a, b) => !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 30
-      if (s.g.demo.kind === 'tap') assert.ok(s.g.demo.id !== s.g.target.id || far(s.g.demo.pt, s.g.target.pt), name + ' ' + id + ': the ghost is not on the answer')
-      else assert.notDeepEqual(s.g.demo.to, s.g.target.to, name + ' ' + id + ': the ghost drag is not the answer stroke')
-      assert.equal(s.g.hint, false, name + ' ' + id + ': no yellow answer on the first move')
-      await shot('2-ghost')
-      // 3. Make the first move (the highlighted one): the ghost goes; then idle, and the hint comes.
+      assert.ok(s.g.first && s.g.ghost, name + ' ' + id + ': the hand is on the first move')
+      const right = await page.evaluate((m2) => import(m2 ? '/ink2-games.js' : '/slice-games.js').then((m) => (m.firstHint || m.nextHint)(document.querySelector('.mgCanvas').mg)), ['road', 'greek', 'bearers', 'auction', 'hide', 'inventory', 'petitions'].includes(id))
+      assert.ok(right.any ? right.any.includes(s.g.target.id) : s.g.target.id === right.id, name + ' ' + id + ': the hand is on the right answer')
+      if (id === 'hide') assert.ok(right.any.length > 3 && !/stool|chest|safe one/i.test(s.g.line), 'the ledger’s place is not given away')
+      assert.ok((await yellowAt(page, rectOf(s.g))) > 20, name + ' ' + id + ': the first move is yellow')
+      assert.equal(await page.locator('.mgNote.first').textContent(), s.g.line)
+      assert.ok(s.g.line.length > 10, name + ' ' + id + ': one line of why')
+      assert.equal(s.t, 0, name + ' ' + id + ': no clock until it is made')
+      const nb = await page.locator('.mgNote').boundingBox()
+      assert.ok(nb.y + nb.height <= vh, name + ' ' + id + ': the line is on the screen')
+      await shot('2-first-move')
+      // Any other move is refused: no life lost, still the first move.
+      const before = await page.evaluate(() => document.querySelector('.mgCanvas').mg.misses)
+      for (const r of await page.evaluate(() => document.querySelector('.mgCanvas').regions)) {
+        if (r.id === s.g.target.id || r.id === right.from || right.any?.includes(r.id)) continue
+        await tapAt(s.box.x + (r.x + 3) * s.box.k, s.box.y + (r.y + 3) * s.box.k)
+      }
+      s = await guide(page)
+      assert.ok(s.g.first, name + ' ' + id + ': still the first move after wrong touches')
+      // 3. Make it: he is on his own (no hand, no yellow); then idle, and the hint comes.
       const t = s.g.target,
-        [cx, cy] = t.pt || [t.rect.x + t.rect.w / 2, t.rect.y + t.rect.h / 2]
-      await tapAt(s.box.x + cx * s.box.k, s.box.y + cy * s.box.k)
+        at = ([x, y]) => [s.box.x + x * s.box.k, s.box.y + y * s.box.k]
+      if (t.path) {
+        // Along the real stroke, as the hand shows it.
+        const path = t.path.map(at)
+        if (phone)
+          await page.evaluate(async (path) => {
+            const c = document.querySelector('.mgCanvas')
+            const ptr = (type, [x, y]) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 3, pointerType: 'touch', isPrimary: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }))
+            ptr('pointerdown', path[0])
+            for (const p of path) ptr('pointermove', p), await new Promise(requestAnimationFrame)
+            ptr('pointerup', path.at(-1))
+          }, path)
+        else {
+          await page.mouse.move(...path[0])
+          await page.mouse.down()
+          for (const p of path) await page.mouse.move(...p)
+          await page.mouse.up()
+        }
+      } else await tapAt(...at(t.pt || [t.rect.x + t.rect.w / 2, t.rect.y + t.rect.h / 2]))
       await wait(200)
       s = await guide(page)
-      assert.equal(s.g.ghost, false, name + ' ' + id + ': the ghost goes after the first touch')
+      assert.ok(!s.g.first && !s.g.ghost, name + ' ' + id + ': the hand goes once the move is made')
+      assert.equal(await page.evaluate(() => document.querySelector('.mgCanvas').mg.misses), before, name + ' ' + id + ': no life lost on the first move')
+      assert.equal(await page.locator('.mgNote.first').count(), 0)
       await page.waitForFunction(() => document.querySelector('.mgCanvas').guide?.hint, null, { timeout: IDLE + 6000 })
       s = await guide(page)
       assert.equal(s.g.why, 'idle')
@@ -113,7 +144,7 @@ async function run(name, context, phone) {
       await open()
       s = await guide(page)
       assert.equal(s.cardShown, false, name + ' ' + id + ': no card on the second play')
-      assert.equal(s.g.ghost, false, name + ' ' + id + ': no ghost on the second play')
+      assert.ok(!s.g.first && !s.g.ghost, name + ' ' + id + ': no guided move on the second play')
       await page.waitForFunction(() => document.querySelector('.mgCanvas').guide?.hint, null, { timeout: IDLE + 6000 })
       assert.ok((await guide(page)).t > 0, name + ' ' + id + ': the game runs')
       // 5. ? reopens the card, which pauses the game, and closes again.

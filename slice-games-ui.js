@@ -3,7 +3,7 @@
 // live in slice-games.js. Phone first: every tap target is at least 44 px and
 // no text is drawn under 12 px.
 import { play as panel, rr, text, person } from './minigames-ui.js'
-import { tick, input, info, tally, lit, lampRadius, lampRadii, FW, PW, LAMP, pileCols, help, nextHint, wrongs } from './slice-games.js'
+import { tick, input, info, tally, lit, lampRadius, lampRadii, FW, PW, LAMP, pileCols, help, nextHint, firstWhy, wrongs } from './slice-games.js'
 import { guide } from './guide-ui.js'
 
 const gold = '#e9b44c',
@@ -985,7 +985,7 @@ export function play(st, opts) {
   warned = false
   // Guidance (guide-ui.js): first-time card, ghost hand, idle and wrong-move hints.
   // opts.guide: { idleMs } (tests use a short idle).
-  const g = guide(st, { mount: opts.mount, engine: { ...engine, info: { ...info, [st.id]: infoFor(st) } }, help, nextHint, wrongs, point, idleMs: opts.guide?.idleMs })
+  const g = guide(st, { mount: opts.mount, engine: { ...engine, info: { ...info, [st.id]: infoFor(st) } }, help, nextHint, why: firstWhy, wrongs, point, idleMs: opts.guide?.idleMs })
   const stop = panel(st, { ...opts, engine: g.engine })
   g.attach()
   // Two lines kept for the note, so the panel doesn't jump when a note wraps.

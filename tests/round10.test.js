@@ -218,7 +218,8 @@ test('story, contract, dispatch and errand destinations resolve to their own nei
   const quarters = {
     'Forum Romanum': 'flavia water rufus titus board saturn curia rostra works aemilia eques priest',
     Gardens: 'livia grain olives oven',
-    'Salt Quay': 'fish nia',
+    'Salt Quay': 'nia',
+    'Ripa Tiberis': 'fish', // 21 Dec: the jetty stands on the river now
     'Tiber bank': 'clay',
     'Campus Martius': 'flax',
     Subura: 'gaius kiln loom sacra',

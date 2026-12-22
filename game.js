@@ -3,6 +3,7 @@ import { equipment, newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
 import { cleanLegion } from './legion.js'
 import { cleanViae } from './viacard.js'
+import { unwall } from './savespot.js' // 22 Dec: new walls never cost a save
 import { unpackSave } from './regions.js'
 import { sites, walkable, residents, nearest } from './world.js'
 import { level, progress, oratoryBonus } from './xp.js' // M1: the new XP curve
@@ -210,6 +211,10 @@ export function restore(raw, fallback = fresh()) {
       // M2-W12: a drill won before M2 still opens the Vow to Mars at the Ara Martis.
       if (legion?.wins && Array.isArray(s.unlocks) && !s.unlocks.includes('vow-mars')) s.unlocks.push('vow-mars')
     }
+    // Dropped things are freed from new walls at any age of save; Lucius and the rivals of older saves are moved by
+    // the steps below.
+    if (s.atlas === 8 && s.masonry === 2) unwall(s)
+    else if (Array.isArray(s.ground)) unwall({ ground: s.ground })
     if (!count(s.intro) || s.intro >= 13) delete s.intro
     // 20 Dec (Cameron's Lv 12 save still showed "First Day in Rome 13/13"): a save that has moved on past the First
     // Day (any later quest begun or done) has finished its lessons; the strip clears and it graduates.
@@ -337,6 +342,7 @@ export function restore(raw, fallback = fresh()) {
         if (!walkable(pt.x, pt.z)) Object.assign(pt, nearest(pt))
       }
       s.masonry = 2
+      unwall(s)
     }
     s.bank ??= {}
     s.survey ??= []

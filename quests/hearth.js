@@ -118,7 +118,13 @@ export const quests = [
       { id: 'ruling', type: 'talk', at: 'coops', lines: lines(birds.steps.ruling), hint: 'The augur rules' },
       // M1 puzzle audit (W7): the feeding was a second round of the same puzzle; now a cutscene of
       // the omen (the naming stays the puzzle). 'birds-feed' stays registered for old tests.
-      { id: 'feed', type: 'cutscene', at: 'coops', hint: 'The hungry birds are fed', title: birds.title, lines: lines(T2.wiring.audit.feed), shots: [{ r: 6, h: 3, from: 0.9, turn: 0.6, r2: 3.6, h2: 1.6, aimY: 0.5 }] },
+      { id: 'feed', type: 'cutscene', at: 'coops', hint: 'The hungry birds are fed', title: birds.title, lines: lines(T2.wiring.audit.feed), shots: [
+        // Lucius's own eyes (pov): he stands right there and would fill the lens.
+        // The hens on the meal, over it from the front; the ring of faces waiting, across the cages; the hens again, close.
+        { pov: true, x: -124.2, z: -59.7, r: 3.1, h: 3.4, from: 0.05, turn: -0.1, r2: 2.8, h2: 2.7, aimY: 0.45 },
+        { pov: true, x: -123.6, z: -57, r: 6.8, h: 3.2, from: 3.3, turn: -0.25, r2: 6, h2: 2.8, aimY: 0.3 },
+        { pov: true, x: -124, z: -59.7, r: 3, h: 1.6, from: 0.3, turn: -0.25, r2: 2.6, h2: 1.3, aimY: 0.25 },
+      ] },
       { id: 'sign', type: 'scene', at: 'coops', lines: lines([...birds.steps.sign, ['narrator', birds.close]]), hint: 'The sign' },
       { id: 'reward', type: 'talk', at: 'auguraculum', lines: lines(birds.steps.reward), reply: 'Learn the vow', hint: 'The augur', grant: { xp: { Pietas: 100 } } },
       card('vow', [birds.vow.name, birds.vow.words + ' Obligation: ' + birds.vow.obligation]),

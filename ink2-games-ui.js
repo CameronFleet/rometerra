@@ -6,7 +6,7 @@
 // playJob(kind, opts) runs a repeatable job (ink2-jobs.js) game after game in one mount.
 import { play as panel, rr, text, person } from './minigames-ui.js'
 import { guide } from './guide-ui.js'
-import { nextHint, tick, input, info, why, roadOdds, runOdds, roadOpen, roadStage, soldierAt, groupsOf, bearerTiles, YOU, VW, create, result } from './ink2-games.js'
+import { nextHint, firstHint, firstWhy, tick, input, info, why, roadOdds, runOdds, roadOpen, roadStage, soldierAt, groupsOf, bearerTiles, YOU, VW, create, result } from './ink2-games.js'
 import { jobPlan, jobDone } from './ink2-jobs.js'
 import { create as createSlice, result as resultSlice } from './slice-games.js'
 import { play as playSlice } from './slice-games-ui.js'
@@ -935,7 +935,7 @@ const guideHelp = (st) => {
 const guideWrongs = () => ['wrong', 'wrongful', 'nofit']
 export function play(st, opts) {
   warned = false
-  const g = guide(st, { mount: opts.mount, engine, help: guideHelp, nextHint, wrongs: guideWrongs, idleMs: opts.guide?.idleMs })
+  const g = guide(st, { mount: opts.mount, engine, help: guideHelp, nextHint, firstHint, why: firstWhy, wrongs: guideWrongs, idleMs: opts.guide?.idleMs })
   const stop = panel(st, { ...opts, engine: g.engine })
   g.attach()
   const note = opts.mount?.querySelector?.('.mgNote')

@@ -66,7 +66,8 @@ purse allows; the player never borrows.
 **The slice** is played by the real game code: `fresh()` from `game.js`, `fighter()` and `strike()` from `brawl.js`,
 rival stats and XP exactly as `field.js` computes them, drops and purses from `kit.js` `drop()`/`collect()` (seeded),
 odd jobs from `jobs.js` (6 XP and the job's pay), witnesses (8 Oratory, 6 d, +30 d every fourth), *Feud* stops at the
-`streets.js` rates. The tutorial pays the one training bout `field.js` really pays (a 4 HP cutpurse: Brawling 8).
+`streets.js` rates. The tutorial pays the one training bout `field.js` really pays (a 4 HP cutpurse: Brawling 8; since F3, 21 Dec 2026, he
+has a level 2 rival's ordinary 8 HP: Brawling 16, still level 1).
 Rivals are played in real time: each zone has two rivals (levels L and L+1, about 9 m apart) and a collected purse
 rests its rival for 30 s (`kit.js` `collect()`), so the player works the strongest zone at or below his level plus any
 rival within 30 m (the Amphora yard by the Salt quay, the Subura lanes by the Subura), walks between them at 4.2 m/s

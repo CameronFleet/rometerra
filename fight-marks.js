@@ -1,0 +1,112 @@
+// What a local fight draws, shared by the quest fights (arena-view.js) and the street's rivals (field.js), so both
+// look the same: telegraphs on the ground (Cacus's, boss.js paintTele), the opening after one (a gold ring that
+// closes at the man's feet and a gold label over his head) and the shake when one lands.
+//   const marks = fightMarks(scene); marks.cast(key, tele); marks.boom(key); marks.open(key, foe);
+//   marks.frame(q) each frame; marks.clear()
+import * as T from 'three'
+import { paintTele, teleProgress, dropTele } from './boss.js'
+import { elevation } from './geography.js'
+import { inShape } from './foes.js'
+import { isOpen, OPEN } from './arena.js'
+
+const css = `
+#turf .mark:not(.stamp).danger span{background:#b3140c;box-shadow:0 0 0 2px #ffcf4a}
+#turf .mark:not(.stamp).danger.inside span{font-weight:700;white-space:nowrap}
+#turf .mark:not(.stamp).open span{background:#f6c945;color:#2a1605;font-weight:700;white-space:nowrap;box-shadow:0 0 0 2px #fff3c4,0 2px 8px #7a4b00}
+#turf .mark:not(.stamp).open span:before,#turf .mark:not(.stamp).danger span:before{display:none}
+/* On a phone the notice sits over Lucius's feet, where the red is: in a fight it goes up under the health bar. */
+@media (max-width:720px){body:is(.fighting,.questFight) #notice{bottom:auto!important;top:calc(var(--top) + 92px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
+/* The date moved up there too: it steps aside while he fights. */
+@media (max-width:720px){body:is(.fighting,.questFight) #fasti{display:none}}
+body.questHit #world{animation:qfShake .2s}
+@keyframes qfShake{25%{translate:-4px 3px}50%{translate:3px -2px}75%{translate:-2px 1px}}
+`
+let styled = false
+
+export function fightMarks(scene) {
+  if (!styled) {
+    styled = true
+    const style = document.createElement('style')
+    style.textContent = css
+    document.head.append(style)
+  }
+  const teles = new Map(),
+    rings = new Map()
+  function dropRing(key) {
+    const r = rings.get(key)
+    r?.geometry.dispose()
+    r?.material.dispose()
+    r?.removeFromParent()
+    rings.delete(key)
+  }
+  function boom(key) {
+    const g = teles.get(key)
+    if (!g) return
+    dropTele(g)
+    teles.delete(key)
+  }
+  return {
+    cast(key, tele) {
+      boom(key)
+      const holder = new T.Group()
+      holder.position.y = elevation(tele.x, tele.z) + 0.09
+      scene.add(holder)
+      paintTele(holder, tele, { x: 0, z: 0 })
+      teles.set(key, holder)
+    },
+    boom,
+    open(key) {
+      dropRing(key)
+      const ring = new T.Mesh(new T.RingGeometry(0.86, 1, 48), new T.MeshBasicMaterial({ color: 0xffcf3f, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false }))
+      ring.rotation.x = -Math.PI / 2
+      ring.renderOrder = 12
+      scene.add(ring)
+      rings.set(key, ring)
+    },
+    // keyOf: the key a foe's marks were made with (his place in the fight, or a rival's turf key).
+    frame(q, keyOf = (f) => f.i) {
+      for (const f of q.foes) {
+        const key = keyOf(f)
+        const g = teles.get(key)
+        if (g && f.tele) teleProgress(g.children[0], f.tele, Math.min(1, (q.t - f.tele.start) / f.tele.ms))
+        else if (g) boom(key)
+        const ring = rings.get(key)
+        if (!ring) continue
+        if (!isOpen(q, f)) dropRing(key)
+        else {
+          ring.position.set(f.x, elevation(f.x, f.z) + 0.16, f.z)
+          ring.scale.setScalar(0.7 + (0.9 * (f.open - q.t)) / OPEN)
+        }
+      }
+    },
+    drop(key) {
+      boom(key)
+      dropRing(key)
+    },
+    clear() {
+      for (const k of [...teles.keys()]) boom(k)
+      for (const k of [...rings.keys()]) dropRing(k)
+    },
+  }
+}
+// The words over his head, and the label's class: the blow coming, the opening, else his name.
+export function foeLabel(q, f, me) {
+  if (f.tele) {
+    const inside = inShape(f.tele, me.x, me.z)
+    return { text: inside ? 'Step out!' : f.tele.n, cls: inside ? ' danger inside' : ' danger' }
+  }
+  if (isOpen(q, f)) return { text: 'Off balance!', cls: ' open' }
+  return { text: f.name + ' · Lv ' + f.level, cls: '' }
+}
+export function shake() {
+  if (document.body.classList.contains('still')) return
+  document.body.classList.add('questHit')
+  setTimeout(() => document.body.classList.remove('questHit'), 220)
+}
+// The first opening each visit says what it is.
+let told = false
+export function tellOpening(notify) {
+  if (told) return
+  told = true
+  notify?.('He’s off balance · every blow lands, half as hard again', 3200)
+}

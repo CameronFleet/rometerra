@@ -19,7 +19,7 @@ import { fighter, strike } from './brawl.js'
 import { text, cast as sliceCast } from './quests/text-slice.js'
 import { text as text2 } from './quests/text-ink2.js' // M2 (W6): the 'arrival' mood
 const ink2Title = text2.lepidus.reward.title
-import { lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
+import { lessons, lessonFor, lessonLine, spokenOnArrival, deliveries, deliveryLines } from './tutorial.js'
 import { voices } from './quests-view.js'
 import { startArena } from './arena-view.js' // quest arena: the crew on the steps in the street
 import { lines as castLines } from './quests/ink-and-wax.js'
@@ -124,19 +124,32 @@ export function inkStage(s, view, deps) {
     walkLine = false,
     delivering = null
   if (veteranOpening(s)) save()
-  // ---- the courier round: three letters at each of four doors -------------------------
+  // ---- the courier round: four letters at each of three doors -------------------------
   function deliver(key, done) {
     const d = deliveryLines(key)
     if (!d || !display) return done()
     delivering = { key, done }
     display('quest', d.to, '<p>' + esc(d.where) + '</p>' + actions(btn(esc(d.give), 'm1 deliver ' + key, true)))
+    view.frameTalk?.(lessons.find((l) => l[0] === key)?.[3]) // whoever takes the letters is in the picture
   }
   m1.on?.('deliver', (key) => {
     const d = deliveryLines(key)
     if (!d || delivering?.key !== key) return
     sound?.([392, 494])
     display('quest', d.to, '')
-    speak(panel, d.lines, d.to, 'First Day in Rome · ' + d.give.replace(/^Hand over /, ''), btn('Continue', 'm1 delivered ' + key, true), '', -1, d.who)
+    const end = d.choice ? d.choice.map((o) => btn(esc(o.label), 'm1 letter ' + key + ':' + o.id, true)).join('') : btn('Continue', 'm1 delivered ' + key, true)
+    speak(panel, d.lines, d.to, letters(d), end, '', -1, d.who)
+  })
+  const letters = (d) => 'First Day in Rome · ' + d.give.replace(/^Hand over /, '')
+  // A delivery with a choice: the answer, then on.
+  m1.on?.('letter', (arg) => {
+    const [key, id] = arg.split(':')
+    const d = deliveryLines(key),
+      o = d?.choice?.find((x) => x.id === id)
+    if (!o || delivering?.key !== key) return
+    const v = voices(castLines(o.reply))
+    display('quest', d.to, '')
+    speak(panel, v.lines, d.to, letters(d), btn('Continue', 'm1 delivered ' + key, true), '', -1, v.who)
   })
   m1.on?.('delivered', (key) => {
     const go = delivering?.key === key && delivering.done

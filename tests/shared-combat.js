@@ -26,7 +26,7 @@ const mpUrl = 'ws://127.0.0.1:' + MP_PORT + '/mp'
 const errors = []
 const save = (x, z) => ({ ...fresh(), track: 'main', tips: 31, x, z, xp: { ...fresh().xp, Brawling: 400 } })
 let slot = 0
-async function join(browser, name, x, z, ctx) {
+async function join(browser, name, x, z, ctx, extra = {}) {
   const page = await (ctx || browser).newPage(ctx ? undefined : { viewport: { width: 1280, height: 800 } })
   page.on('pageerror', (e) => errors.push(name + ': ' + e.message))
   slot++
@@ -34,7 +34,7 @@ async function join(browser, name, x, z, ctx) {
     ([k, d, i]) => {
       if (location.search.includes('slot=' + i + '&') && !localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(d))
     },
-    [saveKey, save(x, z), slot],
+    [saveKey, { ...save(x, z), ...extra }, slot],
   )
   await page.goto(url + '/?slot=' + slot + '&mp=' + encodeURIComponent(mpUrl))
   await page.waitForSelector('#mpName')
@@ -110,11 +110,21 @@ try {
   await d.screenshot({ path: out + '/aggro-desktop.png' })
   console.log('Hostile rivals attack on sight and Lucius fights back')
 
+  // F3: online, the First Day's lesson is still Lucius's own fight (telegraphs and all); a shared rival is not.
+  assert.equal(await a.evaluate(() => window.__street.state), null, 'an online street fight is the server\'s')
+  const f = await join(chrome, 'Novus', 0, 14, null, { intro: 3 })
+  await until(() => f.locator('#mpBadge').textContent().then((t) => /online/.test(t)), 'the new player online')
+  await f.click('#advance')
+  await until(() => f.evaluate(() => window.__street.state?.tele), 'the lesson\'s wind-up, online')
+  await until(() => f.evaluate((k) => JSON.parse(localStorage.getItem(k)).intro === 4, saveKey), 'the lesson done, online', 40000)
+  console.log('The First Day lesson is local, online too')
+
   // Offline still works with local rivals.
   const solo = await join(chrome, '', -120, 133)
   await attack(solo, 'Lv 3')
   await until(async () => (await splats(solo)) > 0, 'offline fight')
-  console.log('Offline fights unchanged')
+  assert.ok(await solo.evaluate(() => !!window.__street.state), 'offline street fights run on arena.js')
+  console.log('Offline fights are local')
 
   assert.deepEqual(errors, [])
   console.log('Shared combat browser test passed')

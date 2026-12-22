@@ -1,3 +1,32 @@
+# Via Sacra · 22 December 2026
+
+## A better-looking Rome (after the graphics test)
+
+- Lived-in ground (22 Dec): the open earth between the houses has garden plots, sheds, stalls, handcarts, timber, washing lines, wells, jars, weeds and worn footpaths (yards.js), clear of streets, doors, quest places and fighting grounds. Trees stay where they were. The minimap and the city map show each quarter's own earth, with green only in the parks and outside the walls.
+- *Hide the ledger* shows how a move is made without giving the hiding place away.
+- Saves: a dropped thing on ground since built on no longer refuses an older save; a save the game can't read is never written over, even when the storage is full; earlier copies are kept.
+- The ground inside the walls is packed earth, a colour for each quarter, worn along the streets; parks and hills stay green.
+- Crossroads shrines with their Lares, altars with a fire, old tufa gates on a broken city wall, a jetty on the Tiber, a smooth Tiber Island, bridges from bank to bank.
+- Triangular gables, windows on every side of a house, stone walls instead of planks, open porticoes, a proper Rostra, a face for each forum.
+- No more dark sheets over the circuses, paving through roads, half-buried ring or flickering walls. Every item: `docs/GRAPHICS-FIXES.md`.
+- A save is never lost to something new built where you stood (`savespot.js`).
+
+## Clearer first hour (after the blind test)
+
+- Dialogue fits a phone on its side, the date keeps off the buttons, one big notice at a time, puzzles show the first move, and a beginner's Journal and map show only the First Day.
+- The camera keeps the speaker in view and no longer dives into walls or heads.
+
+# Via Sacra · 21 December 2026
+
+## A fight you take part in (after the blind test)
+
+- **Street rivals wind up too.** Every rival fought on your own (and the First Day's cutpurse, online as well) now paints a blow on the ground before it lands, like the quest foes and Cacus. Tap clear of the red to walk out of it.
+- **Walking out pays.** He is off balance for about 2.4 seconds, gold over his head and a gold ring closing at his feet: every blow lands and hits half as hard again. Lucius goes back to him by himself. Standing in one costs a share of his health: about a seventh in the First Day, a fifth in Seven Copies, a third from The Open Door.
+- **Fewer empty rounds:** Lucius never misses three times running.
+- **A new fight in Seven Copies:** after the posting, the man who has been tearing the copies down. Try again, a steadier try after two losses, or Later. Saves already past the posting keep their place.
+- The quest foes are retuned to match. Health and Eat stay on screen while Lucius steps out, street cards wait until the fight is over, and on a phone the notice moves up out of the red.
+- Unchanged: rivals' XP and purses (the First Day's cutpurse now has a level 2 rival's full health, so pays 16 XP, not 8), Cacus, and rivals shared online.
+
 # Via Sacra · 20 December 2026
 
 ## Roads that go somewhere (round 3, after Cameron's 09:18 playtest)

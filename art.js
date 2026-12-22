@@ -1,13 +1,15 @@
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { elevation, bridgehead, ramparts } from './geography.js'
+import { elevation, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
-import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp } from './world.js'
+import { drapeScene } from './drape.js'
+import { shrines as compita, draw as drawShrine } from './compita.js'
+import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -191,7 +193,67 @@ function wedge(points, y, height, color) {
     face(corners[i], corners[j], top[j], top[i])
   }
 }
-const box = (...args) => shape('box', () => new T.BoxGeometry(), ...args)
+// B5: two walls sharing one plane flicker. While a building is drawn (`apart()` to `together()`), each square box is
+// checked against those before it: a face in the same plane as another colour's, overlapping it, moves out 1.5 cm.
+let planes = null
+const apart = () => (planes = new Map())
+const together = () => (planes = null)
+const GAP = 0.015
+function part(b, color) {
+  // b: [x0, x1, y0, y1, z0, z1]
+  for (let k = 0; k < 6; k++) {
+    if (k === 2) continue // never seen from below
+    const axis = k >> 1,
+      out = k & 1 ? 1 : -1,
+      [p, q] = axis === 0 ? [2, 4] : axis === 1 ? [0, 4] : [0, 2]
+    for (let tries = 0; tries < 5; tries++) {
+      const cell = Math.round(b[k] * 100)
+      let hit = false
+      for (let n = -1; n < 2 && !hit; n++)
+        for (const o of planes.get((cell + n) * 8 + k) || [])
+          if (o.color !== color && Math.abs(o.b[k] - b[k]) < 0.01) {
+            const u = Math.min(o.b[p + 1], b[p + 1]) - Math.max(o.b[p], b[p]),
+              v = Math.min(o.b[q + 1], b[q + 1]) - Math.max(o.b[q], b[q])
+            if (u > 0.03 && v > 0.03 && u * v > 0.05) {
+              hit = true
+              break
+            }
+          }
+      if (!hit) break
+      b[k] += out * GAP
+    }
+  }
+  const entry = { b, color }
+  for (let k = 0; k < 6; k++) {
+    if (k === 2) continue
+    const key = Math.round(b[k] * 100) * 8 + k
+    planes.has(key) ? planes.get(key).push(entry) : planes.set(key, [entry])
+  }
+}
+const unitBox = () => new T.BoxGeometry()
+function box(x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
+  if (planes && !rz && !ry && !rx && w > 0 && h > 0 && d > 0) {
+    const b = [x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - d / 2, z + d / 2]
+    part(b, color)
+    x = (b[0] + b[1]) / 2
+    w = b[1] - b[0]
+    y = (b[2] + b[3]) / 2
+    h = b[3] - b[2]
+    z = (b[4] + b[5]) / 2
+    d = b[5] - b[4]
+  }
+  shape('box', unitBox, x, y, z, w, h, d, color, rz, ry, rx)
+}
+// A gable: a triangle w wide and h high, d deep along z, standing on y (its foot, not its middle).
+const wedgeShape = () => {
+  const g = new T.BufferGeometry()
+  const L = [-0.5, 0], R = [0.5, 0], P = [0, 1]
+  const tri = (...v) => v.flat()
+  const f = (q) => [...q, 0.5], b = (q) => [...q, -0.5]
+  g.setAttribute('position', new T.Float32BufferAttribute(tri(f(L), f(R), f(P), b(R), b(L), b(P), f(R), b(R), b(P), f(R), b(P), f(P), b(L), f(L), f(P), b(L), f(P), b(P), b(L), b(R), f(R), b(L), f(R), f(L)), 3))
+  return g
+}
+const prism = (x, y, z, w, h, d, c, ry = 0) => shape('prism', wedgeShape, x, y, z, w, h, d, c, 0, ry)
 const rock = (x, y, z, w, h, d, c, r = 0, angle = 0) =>
   shape('rock', () => new T.DodecahedronGeometry(1), x, y, z, w, h, d, c, r, angle)
 function cyl(x, y, z, r, h, c, n = 12, ratio = 1, rot = 0, angle = 0, tilt = 0) {
@@ -206,6 +268,48 @@ function yardHorse(x, y, z, coat, team = 0) {
     pos.push(x + facing * p.getZ(i), y + p.getY(i), z - facing * p.getX(i))
     colors.push(c.getX(i), c.getY(i), c.getZ(i))
   }
+}
+// One flat triangle of points [x, z, y] facing up or out (landscape.js).
+function solid(points, color) {
+  const c = new T.Color(color)
+  for (const [x, z, y] of [points[0], points[2], points[1]]) pos.push(x, y, z), colors.push(c.r, c.g, c.b)
+}
+// City walls and old gates: squared tufa blocks with staggered joints, from one small texture instead of geometry.
+let ashlarMat
+function ashlar(m) {
+  ashlarMat ??= (() => {
+    const map = surface((c, n) => {
+      c.fillStyle = '#a89c86'
+      c.fillRect(0, 0, n, n)
+      const rows = 8,
+        h = n / rows
+      for (let j = 0; j < rows; j++)
+        for (let i = -1; i < 4; i++) {
+          const w = n / 4,
+            t = ((i * 5 + 5 + j * 3) % 7) / 7,
+            v = 226 + Math.round(t * 29)
+          c.fillStyle = `rgb(${v},${v - 3},${v - 10 + ((i + j) % 3) * 4})`
+          for (const o of [0, n]) c.fillRect((i + (j % 2) / 2) * w + 2 + o, j * h + 2, w - 3, h - 3)
+        }
+    }, 512)
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    const mat = material.clone()
+    mat.map = map
+    return mat
+  })()
+  const p = m.geometry.attributes.position,
+    q = m.geometry.attributes.normal,
+    uv = new Float32Array(p.count * 2)
+  for (let i = 0; i < p.count; i++) {
+    const nx = Math.abs(q.getX(i)),
+      ny = Math.abs(q.getY(i)),
+      nz = Math.abs(q.getZ(i))
+    uv[i * 2] = (nx > nz && nx > ny ? p.getZ(i) : p.getX(i)) / 5
+    uv[i * 2 + 1] = (ny > nx && ny > nz ? p.getZ(i) : p.getY(i)) / 5
+  }
+  m.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
+  m.material = ashlarMat
+  return m
 }
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   const geom = new T.BufferGeometry()
@@ -252,8 +356,12 @@ export function purse(scene) {
   pouch.castShadow = false
   return stand(pouch)
 }
+// Wider than this, a soft shadow is only a dark sheet over the ground (both circuses had one): the building's own
+// cast shadow does the work, and the sheet is left empty.
+export const WIDEST = 32
+const nothing = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([], 3))
 export function spot(group, x, z, w, d, yaw = 0) {
-  const m = new T.Mesh(plane, spotMat)
+  const m = new T.Mesh(Math.max(w, d) > WIDEST ? nothing : plane, spotMat)
   m.rotation.order = 'YXZ'
   m.rotation.y = yaw
   m.rotation.x = -pi / 2
@@ -281,14 +389,19 @@ const banner = surface((c, n) => {
     }
   c.fillRect(30, 223, 196, 7)
 })
+const bannerMat = new T.MeshStandardMaterial({ map: banner })
 function flag(g, x, y, z, w = 1.25, h = 2.55) {
   box(x, y, z, w + 0.44, 0.09, 0.11, gold)
   for (const s of [-1, 1]) rock(x + s * (w / 2 + 0.24), y, z, 0.105, 0.105, 0.105, gold)
-  const m = new T.Mesh(plane, new T.MeshStandardMaterial({ map: banner, side: T.DoubleSide }))
+  // Two cloths back to back, so SPQR reads the right way round from behind too.
+  const m = new T.Mesh(plane, bannerMat)
   m.position.set(x, y - h / 2, z)
   m.scale.set(w, h, 1)
   m.castShadow = true
-  g.add(m)
+  const back = m.clone()
+  back.rotation.y = pi
+  back.castShadow = false
+  g.add(m, back)
   for (let i = -3; i <= 3; i++)
     box(x + (i * w) / 7, y - h - 0.05, z, w / 7, 0.18, 0.05, i % 2 === 0 ? gold : red)
 }
@@ -324,17 +437,10 @@ function roof(w, d, y) {
         pick([0xe37c47, 0xc55230, 0xcf5935]),
         -s * a,
       )
-    for (let i = 0; i < 6; i++)
-      box(
-        (s * w * (i + 0.5)) / 24,
-        y + rise * (1 - (i + 0.5) / 6) * 0.5 - 0.13,
-        0,
-        w / 12,
-        rise * (1 - (i + 0.5) / 6) + 0.21,
-        d - 0.45,
-        stone,
-      )
   }
+  // The gable ends: one smooth triangle on a low course (they were stepped blocks, and read as stairs).
+  box(0, y - 0.13, 0, w - 0.1, 0.21, d - 0.45, stone)
+  prism(0, y - 0.03, 0, w - 0.1, rise, d - 0.45, stone)
   box(0, y + rise + 0.16, 0, 0.27, 0.2, d + 0.18, 0xf18c53)
 }
 function temple(g) {
@@ -596,10 +702,31 @@ function feature(g, o) {
       for (let x of [-2, 2]) flag(g, x, 5, 2.63, 1, 2.6)
       break
     case 'rostra':
-      for (let i = 0; i < 4; i++) box(0, 0.18 + i * 0.33, -i * 0.12, 3.6 - i * 0.2, 0.36, 2 - i * 0.15, stone)
-      for (let x of [-1, 0, 1]) {
-        box(x, 0.87, 0.72, 0.42, 0.39, 0.81, 0x996433)
-        rock(x, 1.13, 1.12, 0.19, 0.44, 0.21, gold)
+      // B20: the speakers' platform. A curved front of tufa hung with six bronze ship's rams, a rail and steps behind.
+      for (let i = -4; i <= 4; i++) {
+        const a = i * 0.2,
+          x = Math.sin(a) * 2.35,
+          z = Math.cos(a) * 2.35 - 1.5
+        box(x, 0.62, z - 0.5, 0.5, 1.24, 1, i % 2 ? 0xcfc3a4 : 0xc3b692, 0, a)
+        box(x, 0.1, z - 0.46, 0.52, 0.2, 1.06, trim, 0, a)
+        box(x, 1.2, z - 0.46, 0.52, 0.1, 1.08, ivory, 0, a)
+        if (i < 4) {
+          const m = a + 0.1,
+            u = Math.sin(m) * 2.3,
+            v = Math.cos(m) * 2.3 - 1.5
+          box(u, 1.66, v, 0.5, 0.045, 0.045, gold, 0, m) // the rail
+          cyl(u, 1.44, v, 0.028, 0.46, gold, 6)
+        }
+      }
+      box(0, 0.6, -0.35, 3.2, 1.2, 1.3, 0xc3b692)
+      box(0, 1.2, -0.35, 3.3, 0.1, 1.4, ivory)
+      for (let i = 0; i < 5; i++) box(0, 0.12 + i * 0.24, -1.6 + i * 0.13, 1.5, 0.24, 0.3, i % 2 ? trim : stone)
+      for (const i of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) {
+        const a = i * 0.27,
+          x = Math.sin(a) * 2.45,
+          z = Math.cos(a) * 2.45 - 1.5
+        box(x, 0.72, z, 0.2, 0.26, 0.5, 0x8d6a35, 0, a) // the ram's stock...
+        for (const y of [-0.1, 0, 0.1]) box(x + Math.sin(a) * 0.32, 0.72 + y, z + Math.cos(a) * 0.32, 0.26 - Math.abs(y), 0.05, 0.34, 0xb98a3f, 0, a) // ...and its three bronze blades
       }
       break
     case 'aemilia':
@@ -790,9 +917,21 @@ function feature(g, o) {
       }
       break
     case 'fish':
-      for (let i = -4; i <= 4; i++) box(i * 0.55 - 1.65, 0.18, 0, 0.525, 0.28, 2.3, wood)
-      for (let z of [-1, 1]) for (let x of [-3.8, 0.5]) cyl(x, 0.15, z, 0.14, 1.4, shadow)
-      vase(0, 0.35, 0.52, 0.39)
+      // A6: a jetty out over the river, on posts (-x is the water).
+      for (let i = 0; i < 16; i++) box(1 - i * 0.62, 0.3, 0, 0.56, 0.12, 2.4, i % 3 ? 0x8a6040 : 0x7d5638)
+      for (const z of [-1.05, 1.05]) {
+        box(-3.6, 0.2, z, 9.8, 0.14, 0.16, 0x5c3d29)
+        for (const x of [0.8, -2.3, -5.3, -8.2]) {
+          cyl(x, 0.45, z, 0.13, 1.7, 0x5c3d29, 7)
+          cyl(x, 1.32, z, 0.17, 0.1, 0xb48c5e, 7)
+        }
+      }
+      box(-3.7, 1.05, -1.05, 9, 0.05, 0.05, 0xd0b48a) // a rope along one side
+      vase(-1, 0.36, 0.62, 0.3)
+      cyl(-3, 0.52, 0.6, 0.34, 0.32, 0xb98d52, 9, 1.15) // the day's catch in a basket
+      for (let i = 0; i < 5; i++) rock(-3 + (i - 2) * 0.1, 0.72, 0.6 + ((i * 7) % 3 - 1) * 0.1, 0.09, 0.05, 0.2, 0x9fb7c2, 0, i)
+      for (let i = 0; i < 6; i++) box(-6 + i * 0.4, 0.95, -0.95, 0.03, 0.75, 0.03, 0xc7b08a, 0.3 * ((i % 2) - 0.5)) // nets drying
+      box(-5, 1.0, -0.98, 2.4, 0.6, 0.02, 0xa8926d)
       break
     case 'clay':
       for (let i = 0; i < 34; i++)
@@ -1871,6 +2010,17 @@ function taberna(g, shop, scene, cut, picks) {
     box(2 * i, 6.52, d / 2 + 0.11, 1.4, 0.16, 0.5, ivory)
     for (const side of [-1, 1]) box(i * 2 + side * 0.61, 7.55, d / 2 + 0.18, 0.34, 1.92, 0.22, wood)
   }
+  // B24: the sides and back were bare plaster. Shuttered windows, a string course and a painted foot all round.
+  for (const side of [-1, 1]) {
+    for (let i = -1; i <= 1; i++) {
+      box(side * (w / 2 + 0.02), 7.55, i * d * 0.29, 0.1, 1.7, 0.9, dark)
+      box(side * (w / 2 + 0.1), 6.6, i * d * 0.29, 0.34, 0.16, 1.3, ivory)
+      box(side * (w / 2 + 0.1), 7.55, i * d * 0.29 + (i || 1) * 0.62, 0.16, 1.74, 0.34, wood)
+    }
+    box(side * w * 0.27, 7.55, -d / 2 - 0.02, 0.96, 1.7, 0.1, dark)
+    box(side * w * 0.27, 6.6, -d / 2 - 0.1, 1.4, 0.16, 0.34, ivory)
+    for (const j of [-1, 1]) box(side * w * 0.27 + j * 0.62, 7.55, -d / 2 - 0.1, 0.34, 1.74, 0.16, wood)
+  }
   if (temple) {
     for (const side of [-1, 1]) {
       column(side * 2.65, d / 2 + 0.81, 0, 9.4, 0.42)
@@ -1892,7 +2042,7 @@ function taberna(g, shop, scene, cut, picks) {
       box(j * 0.69, 4.33, d / 2 + 0.95, 0.7, 0.14, 2, color, 0, 0, 0.24)
       box(j * 0.69, 3.88, d / 2 + 1.91, 0.7, 0.52, 0.12, color)
     }
-  sign(front, shop.sign, 0, 5.81, d / 2 + 0.26, 4.6, 1.03)
+  sign(front, { INSVLA: 'FELICVLA', DOMVS: 'SALVE LVCRVM', AEDES: 'LARIBVS SACR' }[shop.sign] || shop.sign, 0, 5.81, d / 2 + 0.26, 4.6, 1.03)
   if (flats || inn || shop.item === 'herbs') {
     const lineY = flats ? 11.28 : 8.14
     for (let j = -3; j <= 3; j++) {
@@ -1960,8 +2110,7 @@ function taberna(g, shop, scene, cut, picks) {
       }
       box(0, 0.68, -2.95, 2.4, 1.36, 1.45, stone)
       box(0, 1.4, -2.95, 2.7, 0.2, 1.72, gold)
-      cyl(0, 2.2, -2.95, 0.49, 1.46, ivory, 10, 0.72)
-      rock(0, 3.17, -2.95, 0.46, 0.49, 0.46, ivory)
+      statue(0, 1.5, -2.95, 2.5, ivory) // the god of the house, not a pawn
     } else {
       for (const side of [-1, 1]) {
         box(side * 2.54, 0.46, -2.95, 2.64, 0.92, 1.48, wood)
@@ -2027,6 +2176,7 @@ function taberna(g, shop, scene, cut, picks) {
   cut.push({ g, k: 'taberna', x, z, w, d, yaw, h: 5, mesh: rear, shade: spot(scene, x, z, w, d, yaw), shell: true })
 }
 // Bronze dedicants, painted cult statues and gilded figures against the sky.
+let statues = 0
 function statue(x, y, z, h, c = 0x458171) {
   const n = h / 4
   const bead = (a, b, d, w, l, r, t, roll = 0) =>
@@ -2043,6 +2193,39 @@ function statue(x, y, z, h, c = 0x458171) {
   bead(0, 3.58, -0.04, 0.46, 0.32, 0.405, c)
   slab(0, 3.49, 0.12, 0.84, 0.1, 0.67, gold)
   bead(0, 3.19, 0.37, 0.08, 0.12, 0.1, c)
+  // B22: the same spear-carrier stood everywhere. Four poses, in turn round the city.
+  // The great cult statues are gods, never a small winged Victory.
+  const pose = h >= 4.5 ? [0, 3, 1][statues++ % 3] : statues++ % 4
+  if (pose === 1) {
+    // An orator in a toga: one arm raised, a scroll in the other hand.
+    bead(0.8, 2.75, 0.1, 0.2, 0.6, 0.2, c, -0.75)
+    bead(1.12, 3.25, 0.16, 0.15, 0.3, 0.15, c, -0.4)
+    bead(-0.76, 2.2, 0.1, 0.22, 0.55, 0.22, c, -0.35)
+    slab(-0.86, 1.78, 0.42, 0.14, 0.5, 0.14, gold, 0.5)
+    slab(-0.2, 1.7, 0.4, 0.24, 1.9, 0.18, c, -0.45)
+    return
+  }
+  if (pose === 2) {
+    // Victory: two folded wings that rise behind the shoulders, and a wreath held out in one hand.
+    for (const side of [-1, 1]) {
+      bead(side * 0.62, 2.7, -0.42, 0.34, 0.95, 0.16, c, -side * 0.32)
+      bead(side * 0.8, 2.15, -0.46, 0.28, 1.15, 0.13, c, -side * 0.12)
+      bead(side * 0.6, 3.3, -0.4, 0.24, 0.4, 0.13, gold, -side * 0.5)
+    }
+    bead(-0.72, 2.2, 0.1, 0.2, 0.55, 0.2, c, -0.35)
+    bead(0.78, 2.62, 0.16, 0.2, 0.55, 0.2, c, -0.8)
+    for (let i = 0; i < 10; i++) bead(1.12 + Math.cos(i * 0.628) * 0.27, 3.12 + Math.sin(i * 0.628) * 0.27, 0.22, 0.13, 0.13, 0.1, gold)
+    return
+  }
+  if (pose === 3) {
+    // A god at ease: a cloak over the shoulder, a bowl in one hand, a short sceptre in the other.
+    bead(0.74, 2.2, 0.08, 0.22, 0.58, 0.22, c, 0.5)
+    slab(0.98, 1.72, 0.3, 0.08, 1.25, 0.08, gold, 0.2)
+    bead(-0.74, 2.24, 0.1, 0.22, 0.5, 0.22, c, -0.55)
+    bead(-0.96, 1.94, 0.42, 0.28, 0.1, 0.28, gold)
+    slab(-0.42, 1.9, -0.3, 0.7, 2.1, 0.16, c === gold ? red : gold, 0.12)
+    return
+  }
   for (const side of [-1, 1]) {
     bead(side * 0.73, 2.32, 0, 0.23, 0.56, 0.22, c, side * 0.61)
     bead(side * 0.98, side > 0 ? 2.75 : 1.81, 0.06, 0.18, 0.54, 0.19, c, -0.21)
@@ -2126,12 +2309,14 @@ function monument(scene, o, cut, picks) {
     leaf,
     block: () => {},
   }
+  apart()
   for (const door of [false, true]) {
     const g = new T.Group()
     g.position.set(x, 0.09, z)
     g.rotation.y = yaw
     scene.add(g)
     draw(kit, style, W, D, door)
+    if (door) together()
     if (!pos.length) continue
     const mesh = batch(g)
     if (door) mesh.castShadow = false
@@ -2183,6 +2368,50 @@ function monument(scene, o, cut, picks) {
     }
   }
 }
+// A gate of the old (Servian) circuit that no street runs through stands on the wall's own line.
+const oldLine = segments([servian])
+function oldGate(x, z) {
+  let best = null
+  for (const q of oldLine) {
+    const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz)),
+      px = q.x + q.dx * t,
+      pz = q.z + q.dz * t,
+      d = Math.hypot(x - px, z - pz)
+    if (d < 16 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(-q.dz, q.dx), scale: 1 }
+  }
+  if (best) for (const s of [-1, 1]) blockProp(best.x + Math.cos(best.yaw) * s * 3.5, best.z - Math.sin(best.yaw) * s * 3.5, 2.2, 2.6, best.yaw)
+  return best
+}
+// What still stands of that wall on each side of the gate: full height at the pier, broken away along its line.
+function oldWall(scene, cut, gate) {
+  const s = gate.scale,
+    lx = Math.cos(gate.yaw),
+    lz = -Math.sin(gate.yaw)
+  // Follow the plan's own line outwards from the gate, both ways.
+  const pts = []
+  oldLine.forEach((q) => {
+    for (let t = 0; t < q.l; t += 2.4) pts.push([q.x + q.dx * t, q.z + q.dz * t, Math.atan2(-q.dz, q.dx)])
+  })
+  for (const [x, z, yaw] of pts) {
+    const d = Math.hypot(x - gate.x, z - gate.z)
+    if (d < 5.6 * s || d > 22 * s + 4) continue
+    if (roadwayAt(x, z) || nearStreet(x, z, 1.5) || !freeLot(x, z, 3, 3) || !walkable(Math.round(x), Math.round(z)) || compita.some((q) => Math.hypot(q.at.x - x, q.at.z - z) < 5)) continue
+    const f = 1 - (d - 5 * s) / (18 * s + 4),
+      n = Math.abs(Math.round(x * 3 + z * 7)) % 4
+    const h = Math.max(0.5, 5.6 * f * (0.72 + n * 0.12))
+    if (f < 0.3 && n === 1) continue
+    const g = new T.Group()
+    g.position.set(x, 0, z)
+    g.rotation.y = yaw
+    box(0, h / 2, 0, 2.6, h, 2.2, [0xb8aa86, 0xaea07c, 0xc0b390, 0xa89a78][n])
+    if (n % 2) box(0.5, h + 0.25, 0.1, 1.2, 0.5, 1.7, 0xb3a583)
+    else rock(1.1, 0.25, 1.6, 0.6, 0.45, 0.5, 0xa89a78)
+    const mesh = ashlar(batch(g))
+    scene.add(g)
+    blockProp(x, z, 2.4, 1.8, yaw)
+    cut.push({ g, mesh, x, z, w: 2.6, d: 2.2, yaw, h, k: 'wall', shade: spot(scene, x, z, 3.2, 3, yaw) })
+  }
+}
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
     const { x, z, name, id } = mark
@@ -2191,7 +2420,8 @@ function votives(scene, picks, cut) {
     const arch = /Arcus|Porta |Septizodium/.test(name)
     // 20 Dec (Cameron): an arch on a road straddles it exactly: centred on the line, square to it, and scaled so
     // the opening (4.6 m) is wider than the road with its footways.
-    const road = arch && archSites.get(id)
+    const porta = /^Porta /.test(name)
+    const road = arch && (archSites.get(id) || (porta && oldGate(x, z)))
     if (road) {
       g.position.set(road.x, 0, road.z)
       g.rotation.y = road.yaw
@@ -2199,14 +2429,34 @@ function votives(scene, picks, cut) {
     }
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
-    if (arch) {
+    if (porta) {
+      // A plain gate of the old city: two tufa piers, one round arch, a walk above (not a gilded triumphal arch).
+      const tufa = 0xb8aa86, cap = 0xcfc3a4
+      for (const side of [-1, 1]) {
+        box(side * 3.5, 3.6, 0, 2.4, 7.2, 3, tufa)
+        box(side * 3.5, 0.35, 0, 2.6, 0.7, 3.3, 0xa89a78)
+        box(side * 2.42, 4.32, 0, 0.3, 0.3, 3.2, cap)
+        for (let i = 0; i < 4; i++) {
+          const a = (i + 0.5) * 0.39
+          box(side * 2.72 * Math.cos(a), 4.4 + 2.72 * Math.sin(a), 0, 0.92, 1.12, 3.1, i % 2 ? cap : 0xc3b692, side * (a - pi / 2) + (side > 0 ? 0 : 0))
+        }
+      }
+      box(0, 7.35, 0, 0.7, 0.8, 3.2, cap)
+      box(0, 8, 0, 9.6, 1.1, 3, tufa)
+      box(0, 8.65, 0, 9.9, 0.25, 3.3, cap)
+      for (let i = -3; i <= 3; i++) box(i * 1.45, 9.15, 0, 0.85, 0.8, 2.6, 0xc3b692)
+    } else if (arch) {
       for (const side of [-1, 1]) {
         box(side * 3.3, 3, 0, 2, 6, 2.6, brick)
         for (const j of [-0.6, 0.6]) cyl(side * 3.3 + j, 3, 1.35, 0.23, 6, ivory)
         for (const h of [0.35, 5.9]) box(side * 3.3, h, 0, 2.4, 0.6, 3, trim)
       }
       box(0, 7, 0, 9, 2, 3, stone)
-      box(0, 7.1, 1.54, 6, 1, 0.1, red)
+      // B6: a framed panel of plain stone (it was an empty red plaque).
+      for (const s of [-1, 1]) {
+        box(0, 7.05, s * 1.5, 6.3, 1.3, 0.1, trim)
+        box(0, 7.05, s * 1.55, 5.9, 0.95, 0.1, ivory)
+      }
       box(0, 8.2, 0, 9.5, 0.45, 3.3, gold)
       statue(0, 8.4, 0, 3.8, metal)
     } else if (name.includes('Sepulcrum Cestii')) {
@@ -2236,7 +2486,7 @@ function votives(scene, picks, cut) {
       cyl(0, 1.21, 0, 1.23, 1.04, stone)
       statue(0, 1.73, 0, 3.86, metal)
       for (let j = 0; j < 6; j++)
-        cyl(2.55 * Math.cos(j * 1.047), 1.76, 2.55 * Math.sin(j * 1.047), 0.16, 1.55, 0x91e6da)
+        cyl(2.35 * Math.cos(j * 1.047), 1.62, 2.35 * Math.sin(j * 1.047), 0.13, 1.4, 0xa5ebe0, 6, 0.25, 0.34, -j * 1.047)
     } else {
       const high = name.includes('Obeliscus')
       box(0, 0.42, 0, 2, 0.84, 1.68, brick)
@@ -2244,22 +2494,28 @@ function votives(scene, picks, cut) {
       if (high) obelisk(cyl, 0, 1.005, 0, 18, 0xc06943, gold)
       else statue(0, 1, 0, col ? 16 : 3.8, metal)
     }
-    const m = batch(g)
+    const m = porta ? ashlar(batch(g)) : batch(g)
     m.name = id
     m.userData.mark = mark
+    if (porta && road) oldWall(scene, cut, road)
     picks.push(m)
     m.geometry.computeBoundingBox()
     const { max } = m.geometry.boundingBox
+    // An arch stands where archSite put it, not at the plan's dot, and throws a small shadow under each pier.
+    const s = road ? road.scale : 1,
+      at = g.position
+    if (road) for (const side of [-1, 1]) spot(scene, at.x + Math.cos(road.yaw) * side * 3.3 * s, at.z - Math.sin(road.yaw) * side * 3.3 * s, 3.4 * s, 4 * s, road.yaw)
     cut.push({
       g,
       mesh: m,
       k: id,
-      x,
-      z,
-      w: max.x * 2,
-      d: max.z * 2,
-      h: max.y,
-      shade: spot(scene, x, z, 4, 3),
+      x: at.x,
+      z: at.z,
+      w: max.x * 2 * s,
+      d: max.z * 2 * s,
+      ...(road && { yaw: road.yaw }),
+      h: max.y * s,
+      shade: spot(scene, x, z, road ? WIDEST * 2 : 4, 3),
     })
     scene.add(g)
   }
@@ -2543,7 +2799,7 @@ export function city(scene) {
       )
       if (lane)
         for (let u = 0; u < 5; u++)
-          rock(x + rand() - 0.5, 0.048, z + rand() - 0.5, 0.062, 0.041, 0.048, pick([wood, trim, brick]))
+          rock(x + rand() - 0.5, 0.048, z + rand() - 0.5, 0.02 + 0.007 * (u % 3), 0.03, 0.016 + 0.006 * (u % 2), pick([wood, trim, brick]), 0, u) // C8: litter, not paving-size hexagons
 
       if (grass)
         for (let u = 0; u < 12; u++)
@@ -2652,6 +2908,9 @@ export function city(scene) {
     box,
     rock,
     cyl,
+    prism,
+    ashlar,
+    solid,
     batch,
     spot,
     wood,
@@ -2664,6 +2923,17 @@ export function city(scene) {
     pick,
   })
   votives(scene, picks, cut)
+  // A1: the compita and altars, solid and beside the road (compita.js).
+  for (const q of compita) {
+    const g = new T.Group()
+    g.position.set(q.x, 0, q.z)
+    g.rotation.y = q.yaw
+    drawShrine({ ...kit, ...kit.colours }, q.kind)
+    const lares = q.kind === 'lares',
+      mesh = batch(g)
+    scene.add(g)
+    cut.push({ g, mesh, k: 'compitum', x: q.x, z: q.z, w: lares ? 2.3 : 1.7, d: lares ? 1.9 : 1.4, yaw: q.yaw, h: lares ? 3.6 : 1.7, shade: spot(scene, q.x, q.z, lares ? 3.4 : 2.4, lares ? 3 : 2.1, q.yaw) })
+  }
   const shopsCache = new Map()
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,
@@ -2722,13 +2992,17 @@ export function city(scene) {
               }
         }
       } else {
+        apart()
         taberna(g, o.shop, scene, cut, picks)
+        together()
         shopsCache.set(id, cut.slice(-2))
       }
       continue
     }
     if (venues[k]?.door) {
+      apart()
       publicHall(g, o, scene, cut, picks)
+      together()
       continue
     }
     g.scale.setScalar(o.size)
@@ -2743,9 +3017,11 @@ export function city(scene) {
     if (k === 'southporticus') g.scale.set(108 / 78, 1, 25 / 28)
     if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
     if (k === 'circus') g.scale.z = 3.42
+    apart()
     if (o.draw)
-      o.draw({ box, cyl, rock, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf })
+      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf })
     else feature(g, o)
+    together()
     const mesh = batch(g)
     mesh.geometry.computeBoundingBox()
     const h = mesh.geometry.boundingBox.max.y * g.scale.y
@@ -2764,14 +3040,42 @@ export function city(scene) {
       cut.push({ g, mesh, shade, x, z, w: o.width, d: o.depth, yaw: o.yaw || 0, h, k })
     }
   }
+  const boards = {
+    'Cattle market': 'FORVM BOARIVM',
+    'Esquiline road': 'ESQVILIAE',
+    'Janiculum pass': 'IANICVLVM',
+    'Appian tombs': 'VIA APPIA',
+    'Caelian school': 'MONS CAELIVS',
+    'Flavian sand': 'HARENA',
+    'Praetorian drill': 'CASTRA',
+    'Aurelian frontier': 'FINES VRBIS',
+  }
   for (const zone of zones) {
     if (zone.street) continue
     const g = new T.Group()
     g.position.set(zone.x, 0, zone.z - 6)
-    for (const x of [-3, 3]) box(x, 2.1, 0, 0.13, 4.2, 0.13, wood)
-    box(0, 4, 0, 6.5, 0.14, 0.2, wood)
-    sign(g, zone.model ? zone.role.toUpperCase() : zone.side ? 'MILO' : 'CLODIVS', 0, 3.26, 0.05, 6, 1.32)
-    prop(g, 'sign', zone.x, zone.z - 6, 6.5, 0.22, 4.2)
+    // B2: the gang's patch is marked as it was: a daubed slogan on a stub of plastered wall, their colour on a pole and
+    // a brazier. Places outside the gangs keep a name board. The fighter's own label says who he is.
+    const gang = !zone.model
+    const tint = zone.side ? 0x2c6e8c : 0xa8322a
+    if (gang) {
+      box(0, 0.95, 0, 4.6, 1.9, 0.4, 0xd9c3a0)
+      box(0, 0.3, 0, 4.7, 0.6, 0.48, 0x9c5b41)
+      box(-1.7, 1.98, 0, 1.2, 0.18, 0.44, 0xb8734f, 0.05)
+      box(1.2, 1.97, 0, 1.6, 0.16, 0.44, 0xb8734f, -0.03)
+      box(2.62, 1.9, 0.1, 0.12, 3.8, 0.12, wood)
+      box(2.62, 3.1, 0.2, 0.9, 1.2, 0.04, tint)
+      box(2.62, 3.74, 0.18, 1.1, 0.07, 0.07, wood)
+      cyl(-2.95, 0.42, 0.5, 0.1, 0.84, dark, 6)
+      cyl(-2.95, 0.92, 0.5, 0.36, 0.3, dark, 9, 1.4)
+      for (let i = 0; i < 4; i++) rock(-2.95 + Math.cos(i * 1.6) * 0.14, 1.12, 0.5 + Math.sin(i * 1.6) * 0.14, 0.12, 0.16, 0.12, i % 2 ? 0xffb02e : 0xf0641e)
+      sign(g, zone.side ? 'MILONEM · COS' : 'CLODIVS VIVIT', 0, 1.24, 0.21, 4.1, 0.86, true)
+    } else {
+      for (const x of [-2.2, 2.2]) box(x, 1.5, 0, 0.13, 3, 0.13, wood)
+      box(0, 2.86, 0, 4.7, 0.12, 0.2, wood)
+      sign(g, boards[zone.name] || zone.name.toUpperCase(), 0, 2.3, 0.05, 4.3, 0.94)
+    }
+    prop(g, 'sign', zone.x, zone.z - 6, gang ? 6 : 4.7, 0.5, gang ? 3.8 : 3)
   }
   const lanes = [
     [-5, -10, 5, -10],
@@ -2786,6 +3090,7 @@ export function city(scene) {
     [5, -12, 12, -12],
     [-7, -21, 3, -21],
   ]
+  drapeScene(scene, elevation) // before the crowd is added: floors, plazas and beds follow the hills
   return { cut, actors, picks, watch, life: streetLife(scene, lanes) }
 }
 // Residents share articulated models. Each visible limb goes into a single
@@ -3947,4 +4252,4 @@ function legSection(x, y, z, topY, topZ, width, depth, coat) {
     pos[i + 1] += top ? topZ : z
   }
 }
-export const kit = { box, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark } }
+export const kit = { box, prism, statue, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf } }

@@ -61,7 +61,9 @@
     "guide": "node tests/guide.js",
     "arena": "node tests/arena-play.js",
     "arena-sim": "node tests/arena-sim.js",
-    "m3-switch": "node tests/m3-switch.js"
+    "m3-switch": "node tests/m3-switch.js",
+    "combat-sim": "node tests/combat-sim.js",
+    "combat": "node tests/combat-play.js"
   },
   "dependencies": {
     "qrcode-terminal": "0.12.0",

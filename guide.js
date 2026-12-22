@@ -75,21 +75,19 @@ export function tracker({ idleMs = IDLE_MS, wrongs = WRONGS, now = 0 } = {}) {
   }
 }
 
-// M2-W10 (the blind review: the ghost pointed at the right hiding place, the cipher's "Back one" and
-// the right door). The first-play ghost shows HOW to play on a neutral element, never the answer:
-// a game may say what with demo(st); by default it is another region of the same kind as the hint
-// ('place 2' for 'place 0', 'slide fwd' for 'slide back'), else the first other region that isn't a
-// commit button. A drag is shown as a plain stroke across its region. Returns a hint-shaped
-// { id, kind, neutral: true } or null. The answer itself (yellow) still comes after IDLE_MS or WRONGS.
-const COMMIT = /^(skip|quit|close|accuse|done|submit|confirm|bid|help|key|view)\b/
-export function neutralDemo(hint, ids = []) {
-  if (!hint) return null
-  if (hint.kind === 'drag') return { id: hint.id, kind: 'drag', neutral: true }
-  const not = new Set([hint.id, hint.from].filter(Boolean))
-  const kin = (id) => String(id).split(' ')[0]
-  const open = ids.filter((id) => !not.has(id) && !COMMIT.test(id))
-  const pick = open.find((id) => kin(id) === kin(hint.id)) || open[0]
-  if (pick) return { id: pick, kind: 'tap', neutral: true }
-  // One thing to tap and nothing else (the road's Ride on): there is no answer to give away.
-  return ids.length <= 1 ? { id: hint.id, kind: 'tap', neutral: true } : null
+// The guided first move (blind test, 21 Dec 2026: the ghost hand used to show a neutral, often
+// wrong, move, and following it cost a life). The very first time a player meets a game, the first
+// move is the right one: yellow, with the hand on it and one plain line saying why. Until it is made
+// the game waits (no clock) and takes no other move, so it can't cost a life. Then he is on his own,
+// with the idle and two-wrong-moves hints above.
+// A hint may carry `part` (which stroke of a long trace): the move is done when the part is.
+export const sameMove = (a, b) => !!a && !!b && a.id === b.id && a.kind === b.kind && (a.part ?? '') === (b.part ?? '')
+export const FIELD_REACH = 70 // px: how near the ring a tap in an open field must land
+// Does a touch on region `id` at (x, y) make (or begin) the guided move? `at` is the ring's place in px
+// for a spot in a field; `from` is the thing to pick up first.
+export function onFirstMove(first, id, { x = 0, y = 0, at = null } = {}) {
+  if (!first || id == null) return false
+  if (id === first.from || first.any?.includes(id)) return true
+  if (id !== first.id) return false
+  return first.kind === 'drag' || !at || Math.hypot(x - at[0], y - at[1]) <= FIELD_REACH
 }
