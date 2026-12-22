@@ -9,7 +9,7 @@ export const T = {
   cx: -40, R: 48.15, wall: 1.55, // outer face; the wall's thickness
   bays: 20, base: 5.3, flat: 48.1, // arches on each side; half the flat base of the temple, and how far back its face stands
   tiers: [0, 7.2, 14, 19.7, 22.4], arch: [[0, 4.9], [8.1, 12.2], [14.9, 18.2]], half: 1.02, back: 4.4, // floors and cornices; sill and crown of the arches; depth of the passage behind them
-  orchestra: 13.7, chairs: 10.3, // where the seats begin, where the senators' chairs begin
+  orchestra: 13.7, chairs: 8.9, // where the seats begin, where the senators' chairs begin
   low: { r: 13.7, y: 0.75, rows: 14 }, high: { r: 30.7, y: 8.85, rows: 11 }, deep: 1.02, rise: 0.54, walk: [27.98, 30.7, 8.31],
   lowStairs: [-pi / 3, -pi / 6, pi / 6, pi / 3], highStairs: [-1.3, -pi / 4, -0.27, 0.27, pi / 4, 1.3], aisle: 0.55, broad: 1.2, doors: [-1.03, -0.52, 0.52, 1.03], // the stairs of the upper level stand between those of the lower
   stair: 2.1, channel: 2.42, // half the width of the middle stair; the water runs outside it
@@ -24,7 +24,7 @@ export const G = { // portico, garden, Senate hall
   hundred: { x: -22.6, gap: 2.25, n: 50, zs: [-41.0, -38.1], r: 0.21, h: 4.3 }, gate: { x: 28.03, half: 1.7, high: 4.4 }, passage: { z0: -33.9, z1: -29 },
   recess: { z: 17, half: 4.8, deep: 83.4, high: 4.7 }, house: { x: -20.9, half: 0.8, high: 2.9 },
   trees: { xs: range(10).map((i) => -1 + 6.2 * i), zs: [4.9, 17.4] }, nations: range(7).map((i) => 8.3 + 6.2 * i), fountains: [[24.2, -11.2, 2.3], [24.2, 11.2, 2.3]],
-  hall: { x0: 77.6, x1: 88.5, half: 7.7, y: 1.7, front: 72.6, colX: 73.3, cols: [-6.7, -2.3, 2.3, 6.7], order: 7.4, r: 0.4, wall: 0.7, door: 1.6, high: 5, tribunal: 83.2, statue: 86.5, ceil: 10.1 },
+  hall: { x0: 77.6, x1: 88.5, half: 7.7, y: 1.7, front: 72.6, colX: 73.3, cols: [-6.7, -2.3, 2.3, 6.7], order: 7.4, r: 0.4, wall: 0.7, door: 1.6, high: 5, tribunal: 83.2, dais: 3.5, statue: 86.5, ceil: 10.1 },
 }
 export const W0 = G.floor
 export const place = (X, z) => [T.cx - X, z] // from the theatre's measures to the model's
@@ -42,7 +42,7 @@ export const BENCHES = [ // [x, z, turn] 2.4 long; the bench's back is away from
   ...[-6.5, 6.5].flatMap((d) => SIDES.map((s) => [24.2 + d, s * 11.2, d < 0 ? pi / 2 : -pi / 2])), [36.6, 7, 0], [42.8, -7, pi], [11.8, 7, 0], [11.8, -7, pi], [49, 15.6, pi], [5.6, -15.6, 0],
   [64.2, 14.4, -pi / 2], [64.2, -14.4, -pi / 2], [-10.4, 13.6, pi / 2], [-10.4, -13.6, pi / 2],
 ]
-export const HEDGES = [2, 14.4, 20.6, 33, 39.2, 51.6].flatMap((x) => SIDES.map((s) => [x, s * 21.4])) // clipped myrtle, 3.8 long
+export const HEDGES = [2, 14.4, 20.6, 33, 39.2, 51.6].flatMap((x) => SIDES.map((s) => [x, s * 21.4])) // clipped myrtle, 5.2 long
 export const HALLBENCHES = range(14).map((i) => G.x1 - 7 - i * 7.5).filter((x, i) => abs(x - G.gate.x) >= 4 && i % 2 === 0).map((x) => [x, -G.outer - 0.42])
 export const LAMPS = [[-13, -5.4], [-13, 5.4], [60.5, -6], [60.5, 6], [27.3, -21.6], [27.3, 21.6], [19.1, -3.8], [19.1, 3.8], [37.7, -3.8], [37.7, 3.8], [20.4, -14.4], [20.4, 14.4]] // lamp stands in the garden
 export const PLAYERS = [ // on the stage: who, X, z, which way he looks (0 to the seats)
@@ -54,17 +54,18 @@ export const sitters = [ // people who have sat down: [x, z, the way they look, 
 ]
 const inside = ([x, z, w, d], a, c, more = 0.3) => abs(a - x) < w / 2 + more && abs(c - z) < d / 2 + more
 export const benchBox = ([x, z, t]) => (abs(sin(t)) > 0.5 ? [x, z, 0.55, 2.4] : [x, z, 2.4, 0.55])
-const COURT = [...HEDGES.map(([x, z]) => [x, z, 3.8, 0.9]), ...BENCHES.map(benchBox), ...LAMPS.map(([x, z]) => [x, z, 0.6, 0.6]), ...G.trees.xs.flatMap((x) => G.trees.zs.flatMap((z) => SIDES.map((s) => [x, s * z, 0.8, 0.8]))), ...G.nations.flatMap((x) => SIDES.map((s) => [x, s * G.trees.zs[0], 0.95, 0.95])),
+const COURT = [...HEDGES.map(([x, z]) => [x, z, 5.2, 0.95]), ...BENCHES.map(benchBox), ...LAMPS.map(([x, z]) => [x, z, 0.6, 0.6]), ...G.trees.xs.flatMap((x) => G.trees.zs.flatMap((z) => SIDES.map((s) => [x, s * z, 0.8, 0.8]))), ...G.nations.flatMap((x) => SIDES.map((s) => [x, s * G.trees.zs[0], 0.95, 0.95])),
   ...sitters.map(([x, z, t]) => [x + sin(t) * 0.5, z + cos(t) * 0.5, 0.7, 0.7])]
 const ONSTAGE = [...PLAYERS.map(([who, X, z]) => (who === 'piper' || who === 'dancer' ? [X, z, 1.8, 1.8] : [X, z, 1.3, 1.3])), ...SIDES.map((s) => [-5.2, s * 27.6, 0.5, 0.5]), ...MULES.map(([X, z]) => [X, z, 2.2, 2.2]), [...BOWLS, 2.4, 2.4]]
 // ---- heights
-const rowY = (l, r, half) => { const t = (r - l.r) / T.deep, k = down(t + 1e-9); return l.y + T.rise * k + (half && t - k > 0.5 ? T.rise / 2 : 0) }
+const rowY = (l, r) => l.y + T.rise * down((r - l.r) / T.deep + 1e-9)
+const slope = (r) => max(T.walk[2], min(T.gallery.y, T.high.y - T.rise / 4 + (T.rise * (r - T.high.r)) / T.deep)) // the broad stairs to the gallery: a smooth slope through the middle of the steps, 0.75 m on the grid's diagonal
 export const stairY = (X) => (X < 13.7 ? max(0, min(0.75, 0.1875 * (down((X - 12.34) / TREAD) + 1))) : min(T.walk[2], 0.75 + 0.18 * down((X - 13.7) / TREAD + 1e-6)))
 export const templeY = (X) => min(T.temple.y, T.walk[2] + STEP * (down((X - T.temple.from) / TREAD + 1e-6) + 1))
 const pyramid = (top, d) => (d <= 0 ? top : top - STEP * (down(d / TREAD) + 1))
 export const courtY = (x, z) => { const d = min(x - G.col.x0 - 0.5, G.col.x1 - 0.5 - x, G.col.z - 0.5 - abs(z)); return d <= 0 ? W0 : max(0, W0 - STEP * (down(d / TREAD) + 1)) }
 export const hallY = (x, z) => max(courtY(x, z), pyramid(G.hall.y, max(G.hall.front - x, abs(z) - G.hall.half)))
-export const VIEWSEAT = { from: 8, angle: 0.42 } // rows 8 to 13 beside the middle stair, on the south, are open to walk on
+export const VIEWSEAT = { from: 13, angle: 0.42 } // the last of the knights' rows beside the middle stair, on the south, is open to walk on: one step down from the walk. Two rows would be a drop of 1.08
 function theatre(x, z) {
   const X = T.cx - x, az = abs(z), r = hypot(X, z), S = T.stage, P = T.temple, W = T.walk
   if (X > -0.2 ? r > T.R + 0.75 && !(az < T.base + 0.6 && X < T.flat + 0.75) : az > 48.7) return 0
@@ -80,6 +81,8 @@ function theatre(x, z) {
   if (X < 0) return null
   if (az < T.stair - 0.15 && X >= T.chairs - 0.5 && X < W[0] + 0.4) return stairY(X)
   const a = atan2(z, X), aa = abs(a)
+  const off = abs(r * sin(aa - pi / 4)) // up the broad stairs, half way round on both sides, to the gallery
+  if (off < T.broad - 0.22 && r > W[1] - 0.8 && r < T.gallery.r + 0.9) return slope(r)
   if (r >= W[0] + 0.25 && r < W[1] - 0.3 && X > 1.7) return W[2]
   if (z > 0 && a < VIEWSEAT.angle - 0.02 && r > T.low.r + VIEWSEAT.from * T.deep + 0.3 && r < W[0] + 0.3) return r < W[0] ? rowY(T.low, r) : W[2]
   if (az < P.half - 0.35 && X > W[1] - 0.6) { // the temple
@@ -88,8 +91,6 @@ function theatre(x, z) {
     if (X < P.cella + 0.7) { if (P.cols.some((c) => abs(z - c) < P.r * 1.4 + 0.24 && abs(X - P.colX) < P.r * 1.4 + 0.24)) return null; if (X < P.cella - 0.3) return az < 4.6 ? P.y : null; return az < P.door - 0.32 ? P.y : null }
     return X < P.statue - 1.35 && az < 4.25 && !(X < 43.1 && abs(az - 1.63) < 0.3) ? P.y : null
   }
-  const off = abs(r * sin(aa - pi / 4)) // up the broad stairs, half way round on both sides, to the gallery
-  if (off < T.broad - 0.22 && r > W[1] - 0.4 && r < T.gallery.r + 0.9) return r < T.high.r ? W[2] + (r > T.high.r - 0.51 ? T.rise / 2 : 0) : r < T.gallery.r ? rowY(T.high, r, true) : T.gallery.y
   if (r > T.gallery.r + 0.88 && r < T.gallery.wall - 0.4 && X > 1.8 && az > P.half + 1.6) return T.shrines.some((s) => abs(a - s) * r < 1.5 && r > T.gallery.wall - 1.5) ? null : T.gallery.y
   return null
 }
@@ -98,10 +99,10 @@ function hall(x, z) { // inside the Senate hall
   if (x < H.x0 + H.wall + 0.35) return az < H.door - 0.3 ? H.y : null
   if (az > H.half - H.wall - 0.4 || x > H.x1 - 1.0) return null
   if (x < 80 && abs(az - 1.64) < 0.3) return null
-  if (x > 86.4 && (abs(az - 5.6) < 0.55 || abs(az - 4) < 0.35)) return null
+  if (x > 86.4 && (abs(az - 5.6) < 0.55 || (abs(az - 3.5) < 0.35 && x > 86.7))) return null
   if (x < H.tribunal) return az < 2.6 || x < H.x0 + 1.75 ? H.y : null
   if (inside([H.statue, 0, 1.8, 1.8], x, z) || SIDES.some((s) => inside([85.2, s * 2.6, 0.8, 0.8], x, z))) return null
-  return min(H.y + 0.51, H.y + STEP * (down((x - H.tribunal) / TREAD) + 1))
+  return max(H.y, pyramid(H.y + 0.51, max(H.tribunal + 0.68 - x, az - H.dais)))
 }
 // The floor's height at (x, z), or null where nobody can stand. One height for each spot.
 export function height(x, z) {
@@ -141,9 +142,9 @@ const boxes = { theatre: [], seats: [], portico: [], garden: [], curia: [], shut
     put(B, -16.25, -11.4, min(s * T.royal.half, s * 28.6), max(s * T.royal.half, s * 28.6), 0, T.stage.top)
     put(B, -4.1, 0, min(s * T.tribunal.z0, s * T.tribunal.z1), max(s * T.tribunal.z0, s * T.tribunal.z1), 4.3, 5.6)
     put(B, P0().porch, P0().cella, min(s * 5, s * 5.3), max(s * 5, s * 5.3), 8, 14); put(B, P0().cella, P0().cella + 0.6, min(s * 1.6, s * 5.3), max(s * 1.6, s * 5.3), 8, 20); put(B, P0().cella, T.flat, min(s * 4.7, s * 5.3), max(s * 4.7, s * 5.3), 8, 20)
-    for (let k = 0; k < T.low.rows; k += 2) for (let i = 0; i < 6; i++) { const r = T.low.r + k * T.deep, g = asin(T.channel / r), h = (pi / 2 - g) / 6, a = s * (g + (i + 0.5) * h); if (s > 0 && k >= VIEWSEAT.from && abs(a) < VIEWSEAT.angle + h / 2) continue; ring(S, a, r, r + 2 * T.deep, r * h * 0.5, 0, T.low.y + k * T.rise + 0.2) }
+    for (let k = 0; k < T.low.rows; k += 2) for (let i = 0; i < 6; i++) { const r = T.low.r + k * T.deep, g = asin(T.channel / r), h = (pi / 2 - g) / 6, a = s * (g + (i + 0.5) * h); if (s > 0 && k + 1 >= VIEWSEAT.from && abs(a) < VIEWSEAT.angle + h / 2) continue; ring(S, a, r, r + 2 * T.deep, r * h * 0.5, 0, T.low.y + k * T.rise + 0.2) }
     for (let k = 0; k < T.high.rows; k += 2) for (let i = 0; i < 9; i++) { const r = T.high.r + k * T.deep, g = asin(5.4 / r), h = (pi / 2 - g) / 9, a = s * (g + (i + 0.5) * h); if (abs(abs(a) - pi / 4) < h / 2 + 0.03) continue; ring(S, a, r, r + 2 * T.deep, r * h * 0.5, 0, T.high.y + k * T.rise + 0.2) }
-    for (let i = 0; i < 5; i++) ring(S, s * (0.36 + i * 0.22), 10.4, 13.6, 1.3, 0, 1.2)
+    for (let i = 0; i < 5; i++) ring(S, s * (0.36 + i * 0.22), 9.1, 13.6, 1.3, 0, 1.2)
   }
   function S0(v) { return v } function P0() { return T.temple }
   put(B, T.stage.back - 0.1, T.stage.back, -28, -T.royal.half, 0, 8); put(B, T.stage.back - 0.1, T.stage.back, T.royal.half, 28, 0, 8)
@@ -175,14 +176,14 @@ const boxes = { theatre: [], seats: [], portico: [], garden: [], curia: [], shut
 const row = (r, y, from, to, clear, more) => ({ y, line: range(61).map((i) => on(from + ((to - from) * i) / 60, r)), free: (x, z) => { const X = T.cx - x, a = atan2(z, X); return X > 0.55 && clear(a, abs(z), z) }, ...more })
 const beside = (list, r, half) => (a) => !list.some((q) => abs(a - q) * r < (abs(abs(q) - pi / 4) < 0.01 && r > 30 ? T.broad : half) + 0.38)
 const rows = () => [
-  ...[11.15, 12.55].map((r, k) => row(r, 0.45, -1.28, 1.28, (a, az) => az > 2.9, { rank: 'senator', first: 0.05 * k, full: 0.9 })),
-  ...range(T.low.rows).map((k) => { const r = T.low.r + T.deep * k + 0.6, ok = beside(T.lowStairs, r, T.aisle); return row(r, T.low.y + T.rise * k, -1.56, 1.56, (a, az, z) => az > T.channel + 0.5 && ok(a) && !(k >= VIEWSEAT.from - 1 && z > 0 && a < VIEWSEAT.angle + 0.5 / r), { rank: 'knight', first: 0.1 + 0.02 * k, mix: 0.05 + 0.01 * k }) }),
-  ...range(T.high.rows).map((k) => { const r = T.high.r + T.deep * k + 0.6, ok = beside(T.highStairs, r, T.aisle), door = beside(T.doors, r, 1.1); return row(r, T.high.y + T.rise * k, -1.56, 1.56, (a, az) => az > T.temple.half + 0.6 && ok(a) && (k > 4 || door(a)), { rank: k % 4 === 2 ? 'woman' : 'citizen', first: 0.4 + 0.03 * k, mix: 0.25 + 0.03 * k }) }),
+  ...[9.75, 11.15, 12.55].map((r, k) => row(r, 0.45, -1.3, 1.3, (a, az) => az > 2.8, { rank: 'senator', first: 0, full: 0.97, keep: true })),
+  ...range(T.low.rows).map((k) => { const r = T.low.r + T.deep * k + 0.6, ok = beside(T.lowStairs, r, T.aisle); return row(r, T.low.y + T.rise * k, -1.56, 1.56, (a, az, z) => az > T.channel + 0.5 && ok(a) && !(k >= VIEWSEAT.from && z > 0 && a < VIEWSEAT.angle + 0.5 / r), { rank: 'knight', first: 0.1 + 0.02 * k, mix: 0.05 + 0.01 * k }) }),
+  ...range(T.high.rows).map((k) => { const r = T.high.r + T.deep * k + 0.6, ok = beside(T.highStairs, r, T.aisle), door = beside(T.doors, r, 1.1); return row(k ? r : r + 0.13, T.high.y + T.rise * k, -1.56, 1.56, (a, az) => az > T.temple.half + 0.6 && ok(a) && (k > 4 || door(a)), { rank: k % 4 === 2 ? 'woman' : 'citizen', knee: k ? 1 : 0.42, first: 0.4 + 0.03 * k, mix: 0.25 + 0.03 * k }) }),
   row(T.gallery.r + 0.95, T.gallery.y, -1.5, 1.5, (a, az) => az > 7.2 && beside([-pi / 4, pi / 4, ...T.shrines], 43, 1.5)(a), { rank: 'poor', stand: true, full: 0.3, first: 0.8, mix: 0.3, glow: 0.3 }),
   row(T.walk[1] - 0.75, T.walk[2], -1.4, 1.4, (a, az) => az > 5.5 && beside([-pi / 4, pi / 4], 30, 1.5)(a), { rank: 'citizen', stand: true, full: 0.07, first: 0.4, mix: 0.4 }),
 ]
 const extra = SIDES.flatMap((s) => [16.6, 18.2, 19.8].map((z, i) => ({ x: T.cx + 1.7, y: T.tribunal.y + 0.45, z: s * z, yaw: s > 0 ? pi * 0.9 : pi * 0.1, rank: i === 1 ? 'senator' : s > 0 ? 'senator' : 'woman', when: 0.2 })))
-const walked = () => { const at = []; for (let X = -10; X < 45; X += 1.5) for (const z of [-1, 1]) at.push(place(X, z)); for (let a = -1.45; a < 1.5; a += 0.05) at.push(on(a, 29.4), on(a, 44.4)); for (let r = 22; r < 28; r += 1) for (const a of [0.12, 0.25, 0.38]) at.push(on(a, r)); for (let r = 31; r < 43; r += 1) at.push(on(pi / 4, r), on(-pi / 4, r)); return at.filter(([x, z]) => height(x, z) !== null) }
+const walked = () => { const at = []; for (let X = -10; X < 45; X += 1.5) for (const z of [-1, 1]) at.push(place(X, z)); for (let a = -1.45; a < 1.5; a += 0.05) at.push(on(a, 29.4), on(a, 44.4)); for (const a of [0.12, 0.25, 0.38]) at.push(on(a, 27.4)); for (let r = 31; r < 43; r += 1) at.push(on(pi / 4, r), on(-pi / 4, r)); return at.filter(([x, z]) => height(x, z) !== null) }
 export const crowd = {
   empty: 0, tenth: 0.1, ordinary: 0.7, full: 1, far: 140, none: 240, rows,
   options: { seed: 55, turn: 1, triangles: 24000, extra, favour: (x, y, z) => 0.12 * (z < 0 ? 1 : 0), views: [{ at: walked(), close: 2, middle: 6, side: 13 }, { at: range(12).map((i) => [T.cx + 6, -22 + 4 * i]), close: 2, middle: 6, side: 12 }] },
@@ -190,11 +191,12 @@ export const crowd = {
 export const seats = [ // free places for the game: [x, z, the way they look, height of the seat]
   ...BENCHES.flatMap(([x, z, t]) => [-0.6, 0.6].map((o) => [r2(x + cos(t) * o), r2(z - sin(t) * o), t, 0.48])).filter(([x, z]) => !sitters.some(([a, c]) => hypot(x - a, z - c) < 0.8)),
   ...SIDES.flatMap((s) => [-3, -1, 1, 3].map((o) => [82.75, r2(s * G.recess.z + o), -pi / 2, W0 + 0.46])),
-  ...range(6).flatMap((k) => [0.14, 0.2, 0.27, 0.34].map((a) => { const [x, z] = on(a, T.low.r + (8 + k) * T.deep + 0.6); return [r2(x), r2(z), +(pi / 2 + a).toFixed(3), r2(T.low.y + (8 + k) * T.rise)] })),
+  ...[0.13, 0.17, 0.21, 0.25, 0.34, 0.38].map((a) => { const [x, z] = on(a, T.low.r + 13 * T.deep + 0.6); return [r2(x), r2(z), +(pi / 2 + a).toFixed(3), r2(T.low.y + 13 * T.rise)] }),
 ]
 const outside = [{ piece: 'theatre' }, { piece: 'portico' }], within = [{ piece: 'seats' }, { piece: 'garden' }, { piece: 'curia' }]
 const people = [ // [x, z, yaw, y]: strolling, talking, looking at each other
   [14.6, 0.7, -pi / 2], [16.2, -0.9, pi / 2], [33, 1.4, 1.2], [34.2, 0.9, -1.4], [47.6, -1.6, -1.5], [2.4, -2.1, 1.3], [8.2, 11.4, 0.6], [9.3, 12.2, -2.4], [39.6, -12.6, 2.4], [40.5, -13.7, -0.6], [52, 11.4, -1.7], [21, 22.6, 1.5], [44.8, -22.8, -1.6], [46.2, -22.4, 1.5], [67.4, 3.4, 1.8],
+  [20.9, -8.1, 1.2], [21.8, -7.7, -1.9], [27.6, 14.1, 2.6], [28.4, 13.6, -0.5], [21.4, 7.9, 1.7], [46.4, 9.6, 1.5], [47.3, 9.9, -1.6], [5.2, -12.3, -1.5], [6.1, -12.0, 1.4], ...SIDES.flatMap((s) => { const a = s * (asin(T.base / T.R) + (18.5 * (pi / 2 - asin(T.base / T.R))) / T.bays), p = on(a, T.R - 3.6).map(r2), q = on(a, T.R + 0.75).map(r2); return [[...p, atan2(-cos(a), sin(a)), 0], [...q, atan2(cos(a), -sin(a)), 0]] }), // the last two pairs: a seller of places at his stall by each side passage, and a buyer
   [-20.6, -11.4, 0.2, W0], [-20.2, -9.6, 3.1, W0], [6.8, -30.6, 1.5, W0], [36.4, -31.2, -1.5, W0], [48.8, 30.6, 1.6, W0], [19.6, 31, -1.6, W0], [20.9, 31.4, 1.7, W0], [74.6, 18.6, 0.4, W0], [80.4, -15.4, pi / 2, W0], [31.2, -36.6, 0.5, W0], [2.2, -39.6, 1.5, W0 - STEP], [12.4, -36.4, -1.6, W0], [83.6, -31.4, -1.6, W0], [-20, 30.4, 0.3, W0], [75.2, 2.8, -1.4, 1.7],
 ]
 export const ways = [
@@ -211,6 +213,7 @@ export const draw = {
   change: 150, far: { theatre: 'far', seats: 'far', portico: 'far', garden: 'far', shut: 'far', shutCuria: 'far' },
   waiting: { theatre: 'near', portico: 'near', seats: 'far', garden: 'far', shut: 'near', shutCuria: 'near' },
   inTheatre: { theatre: 'near', portico: 'near', seats: 'near', garden: 'far', shutCuria: 'near' }, inGarden: { theatre: 'near', portico: 'near', garden: 'near', curia: 'near', seats: 'far', shut: 'near' },
+  fromTop: { above: 8.2, theatre: 'near', portico: 'near', seats: 'near', garden: 'near', shutCuria: 'near' }, // from the walk upwards one looks down into the garden: load its near version there, all but the inside of the Senate hall
   doors: { shut: 'the stage house’s door to the garden and the gates of the two side passages', shutCuria: 'the Senate hall' },
 }
 export default {
@@ -232,19 +235,19 @@ export default {
       { name: 'At Venus’s steps: seats, stage, garden, Senate', at: place(29.1, 0.3).map(r2), look: [10, 0, 0], fov: 80, crowd: 1 },
       { name: 'On the stage, a full house', at: [-34.4, -1.6], look: [-72, 10.4, 3], fov: 84, crowd: 1, cheer: 0.3 },
       { name: 'In by the south passage', at: [-37.7, 13.9], look: [-52, 6.4, -4], fov: 80 },
-      { name: 'A seat among the knights', at: on(0.3, 25.4).map(r2), look: [-29, 3.4, -4], fov: 80 },
+      { name: 'A seat among the knights', at: on(0.3, 27.4).map(r2), look: [-29, 3.4, -4], fov: 80 },
       { name: 'The avenue of planes', at: [57.2, 0.9], look: [-20, 7.4, -0.6], fov: 70 },
       { name: 'By sleeping Maro', at: [26.9, -6.6], look: [23.6, 1.5, -11.6], fov: 74 },
       { name: 'The Senate hall', at: [80.6, 1.2], look: [86.6, 4.2, -0.1], fov: 82 },
     ],
     entrances: [{ name: 'Through the hundred columns', at: [G.gate.x, -43.4] }, { name: 'From the four temples', at: [90, -31.4] }, { name: 'North side passage', at: [-37.9, -50] }, { name: 'South side passage', at: [-37.9, 50] }],
     quests: [
-      { name: 'Four letters over the door', at: place(33.4, 1.5).map(r2), why: 'Consul for the third time: is it tertium or tertio? Rome’s learned men fell out, and Cicero’s advice was to carve only TERT. The story comes from a letter of Tiro himself. Ask him about it.' },
+      { name: 'Four letters over the columns', at: place(20.2, 1.4).map(r2), why: 'Consul for the third time: is it tertium or tertio? Rome’s learned men fell out, and Cicero’s advice was to carve only TERT. The story comes from a letter of Tiro himself. Ask him about it.' },
       { name: 'The bench by sleeping Maro', at: [28.4, -12.6], why: 'Shade, running water, and everybody only here to be seen. The best place in Rome to meet someone by chance, on purpose.' },
       { name: 'Before Pompey’s statue', at: [84.3, 1.0], why: 'The Senate is sitting outside the old city line, so that Pompey may attend with his command. Somebody left a tablet under a bench.' },
       { name: 'The small door', at: [-20.9, 32.4], why: 'Said to lead to Pompey’s own house. Porters come and go with sealed chests, and nobody will say where they are bound.' },
-      { name: 'Behind the painted door', at: [-34.9, 10.6], why: 'The players wait their turn here. One of them lost his voice at the opening, before forty thousand people, and has a grudge or a secret to sell.' },
-      { name: 'Felicity’s corner, top of the seats', at: on(0.43, 44.2).map(r2), why: 'The highest spot in this part of Rome. You see who enters the garden, who leaves the Senate hall, and who follows them.' },
+      { name: 'At the painted door', at: [-34.9, 10.6], why: 'The players come and go through it, masks under their arms. One of them lost his voice at the opening, before forty thousand people, and has a grudge or a secret to sell.' },
+      { name: 'Felicity’s corner, top of the seats', at: on(0.393, 44.2).map(r2), why: 'The highest spot in this part of Rome. You see who enters the garden, who leaves the Senate hall, and who follows them.' },
     ],
     light: { day: { hemiI: 1.32, lamp: 0.15, fogNear: 150, fogFar: 420 }, dusk: { lamp: 1.1, fogNear: 140, fogFar: 400 } },
   },
