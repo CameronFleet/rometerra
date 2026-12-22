@@ -10,14 +10,16 @@ import { hiddenFrom } from './great-view.js'
 import { paintGround, TILE } from './ground.js'
 import { grain } from './look.js'
 import { elevation } from './geography.js'
-import { stairThings, wallThings, plantThings } from './hill-kit.js'
+import { stairThings, wallThings, plantThings, cityPlants } from './hill-kit.js'
+import { clearPlants } from './plants.js'
 const flat = { visible: true }
 let town = null,
   waiting = null
 export function buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
-  const { things: walls, banks, rims } = wallThings(), flights = stairThings(), plants = plantThings(), things = [...flights, ...walls, ...plants, ...rims]
+  const { things: walls, banks, rims } = wallThings(), flights = stairThings(), plants = [...plantThings(), ...cityPlants()], things = [...flights, ...walls, ...plants, ...rims]
+  clearPlants()
   if (!things.length) return
   const kit = room(plan), first = take()
   kit.fill('far', first.far)
