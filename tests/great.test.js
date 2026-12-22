@@ -187,3 +187,12 @@ test('an arch is solid beside the road and open on it', () => {
     assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base - o.height(0, 0)) < 0.1, o.id + ': its road, or its own floor up the steps, at the right height')
   }
 })
+test('he can walk up to the counter of every open shop in the Basilica Aemilia', async () => {
+  const { keepers } = await import('../tools/street/plan/aemilia.js'), o = greats.find((q) => q.id === 'aemilia')
+  assert.equal(keepers.length, 10)
+  for (const { bay, customer: [u, v] } of keepers) {
+    const p = without(o, u, v), near = []
+    for (let x = Math.floor(p.x) - 1; x <= p.x + 2; x++) for (let z = Math.floor(p.z) - 1; z <= p.z + 2; z++) if (walkable(x, z) && Math.hypot(x - p.x, z - p.z) < 1.1) near.push({ x, z })
+    assert.ok(near.some((to) => { const q = route(sites.records.arrive, to)?.at(-1); return q && q.x === to.x && q.z === to.z }), 'bay ' + bay + ': no way to its counter')
+  }
+})

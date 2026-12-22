@@ -507,7 +507,7 @@ export function createView(canvas, state) {
     zoom += Math.min(0, NARROW_LENS.zoom - zoom) * narrow
     narrow = 0
   }
-  let [yaw, pitch, zoom] = room ? arrival(room) : [0.14, 0.275, 25],
+  let [yaw, pitch, zoom] = room ? arrival(room) : PLAN ? [-2.36, 0.2, 25] : [0.14, 0.275, 25], // (the bigger city: down the Forum's square, past Castor)
     bearing = yaw,
     tilt = pitch,
     range = zoom,
@@ -1349,7 +1349,7 @@ export function createView(canvas, state) {
         ax + (o.w + pad * 2) / Math.abs(sx || 1e-8),
         az + (o.d + pad * 2) / Math.abs(sz || 1e-8),
       )
-      const nearLens =
+      let nearLens =
         Math.abs(camera.position.x - o.x) < o.w / 2 + 2.5 &&
         Math.abs(camera.position.z - o.z) < o.d / 2 + 2.5 &&
         camera.position.y < o.h + elevation(camera.position.x, camera.position.z) + 3
@@ -1385,7 +1385,7 @@ export function createView(canvas, state) {
           o.h > (along - 1) * Math.tan(tilt) + (prop ? 0.11 : 0.6)
         )
       })
-      const obscure =
+      let obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
       if (isBuilding(o) || blockerRefs.has(o)) {
         if (o.door && !o.plan)
@@ -1405,6 +1405,13 @@ export function createView(canvas, state) {
         }
         ghost(o, inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt), dt, initial)
         continue
+      }
+      // Something as low as the Mundus stays as it is while the lens looks at him over it: hidden, it would leave its shadow
+      // behind (the city's shadows are drawn once, bake()).
+      const top = o.h + elevation(o.x, o.z)
+      if (PLAN && !coversOpponent && o.h < 1.8 && camera.position.y > top + 1 && top < feetAt(p.x, p.z) + 0.5 + enter * Math.tan(tilt)) {
+        if ((o.mesh.material.opacity ?? 1) === 1) continue
+        obscure = nearLens = false
       }
       const hide = obscure || nearLens || (duo?.eye && inFront(o, eye, duo.spot))
       const opacity = hide ? (nearLens || !sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
