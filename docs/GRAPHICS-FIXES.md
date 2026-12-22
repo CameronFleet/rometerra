@@ -53,6 +53,7 @@ New files: `drape.js` (floors follow the hills), `ground.js` (the ground's colou
 C3 mosaics (inlaid squares), C4 fountain jets, C5 river stones, C8 leaf litter and C9 sky fixed. C1 half fixed (the green was lawn showing through the joints). C2, C6 and C7 not done.
 
 ## Bigger redesigns
+Second step (22 Dec): `yards.js` puts garden plots, sheds, stalls, carts, timber, washing lines, wells, jars, weeds and worn footpaths on the open ground, drawn into the meshes each 120 m square already had, so no extra draw calls; the trees did not move. The minimap and city map use the same earth colours.
 R1 first step done: packed earth inside the walls, a colour per region, worn along streets, scrub away from them; green
 stays for parks, steep hills, the Campus and outside the walls. R2 to R5 not started. R6: no change (Cameron, 17 December).
 
