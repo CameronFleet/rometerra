@@ -38,8 +38,10 @@ export function setTree(g, start, end, n) {
   }
 }
 export function treeBytes(g) {
-  g.setAttribute('treeLow', new T.InterleavedBufferAttribute(g.attributes.color.data, 1, 3))
-  g.setAttribute('treeHigh', new T.InterleavedBufferAttribute(g.attributes.normal.data, 1, 3))
+  // Whole fours from the start of each corner, as fractions of 255 and 127: a byte read at offset 3, or as a plain number,
+  // is one Metal cannot fetch, so the browser's WebGL would keep a second copy of it rewritten as floats.
+  g.setAttribute('treeLow', new T.InterleavedBufferAttribute(g.attributes.color.data, 4, 0, true))
+  g.setAttribute('treeHigh', new T.InterleavedBufferAttribute(g.attributes.normal.data, 4, 0, true))
 }
 const plain = (a) => a && a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && a.itemSize === 3 && a.usage === T.StaticDrawUsage
 const parts = [

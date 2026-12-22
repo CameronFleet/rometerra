@@ -1,5 +1,29 @@
 # Via Sacra · 22 December 2026
 
+## Taps go where you look
+
+- When a house turns see-through so that you can see Lucius, a tap on the shop or the paving behind it now goes there, and no longer to the house in front.
+- If you skipped the tutorial, the rivals beside the start will fight you at once.
+
+## Fewer short freezes
+
+- The first building that turned see-through, the first walk past a big temple and the like each stopped the picture for a moment on every fresh start of the game. The game now gets ready for them in its first seconds, while you read the title. Arriving in Ostia still stops once.
+
+## Words that match the city
+
+- Quest and job lines name the places where they really are: Nysa is at the Salt Quay, Aquila's house is by the Porta Fontinalis, the body is found below the Aemilian bridge, the last cart is on the Aventine, the altar of Mars is at the city end of the Campus, and the spring of the Camenae is by the Porta Capena, beside the Appian Way.
+- Two of those lines were cut off on a phone and now fit: the hint for the spring, and Aquila's house in the map's list.
+
+## Street events stay in the street
+
+- Street events no longer start on the arena's sand, in its passages, or inside a building he can walk into.
+
+## Lighter on the phone's memory
+
+- The city holds about a sixth less data from the start, and lets go of the graphics copies of districts he has left behind. Nothing looks different.
+- If the phone takes the graphics away for a while, the city's shadows come back with the rest. (After that the browser's console may list a few hundred "object does not belong to this context" lines: harmless, they are old copies being let go.)
+- For testing on a phone: open the game with `?stats=1` for a small panel with frames per second, memory as far as we can count it, and whether the phone took the page away.
+
 ## Ostia by barge (next drop)
 
 - A barge lies below the Salt Quay. Once the First Day is over, talk to Nonius the bargeman and go down the Tiber to Ostia; the same barge brings you back. The first ride is a short film you can skip, later ones a card of a few seconds.

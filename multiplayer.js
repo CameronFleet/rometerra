@@ -5,7 +5,7 @@
 import { regionOf } from './regions.js'
 import { person, spot } from './art.js'
 import { animate, turn } from './animation.js'
-import { NAME_KEY, EMOTES, CHAT_MAX, nameProblem, tidyName, serverUrl, lookOf, kitOf, packPos, readSnapshot, sample } from './presence.js'
+import { NAME_KEY, EMOTES, CHAT_MAX, nameProblem, tidyName, serverUrl, alone, SOON, lookOf, kitOf, packPos, readSnapshot, sample } from './presence.js'
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
@@ -67,10 +67,10 @@ export function multiplayer({ s, p, view, notify }) {
   document.body.append(tags, bar, logEl, form)
   const input = form.querySelector('input')
   function badge() {
-    document.body.classList.toggle('mp-on', state !== 'disabled' && !!name())
+    document.body.classList.toggle('mp-on', (state !== 'disabled' || alone) && !!name())
     const b = bar.querySelector('#mpBadge')
-    b.className = state
-    b.textContent =
+    b.className = alone ? 'offline' : state
+    b.textContent = alone ? 'Playing alone' :
       state === 'online'
         ? count + (count === 1 ? ' citizen online' : ' citizens online')
         : state === 'connecting'
@@ -119,6 +119,7 @@ export function multiplayer({ s, p, view, notify }) {
   }
   bar.querySelector('#mpChat').onclick = () => (form.hidden ? openChat() : closeChat())
   bar.querySelector('#mpBadge').onclick = () => {
+    if (alone) return notify(SOON)
     if (state === 'online') {
       ask()
       notify(count === 1 ? 'Only you in Rome right now' : count + ' citizens online · Settings lists them')
@@ -463,6 +464,7 @@ export function multiplayer({ s, p, view, notify }) {
     whoHtml,
     // Settings → Citizens
     panel() {
+      if (alone) return '<h2>Citizens</h2><p id="mpSoon">' + SOON + '</p>'
       if (!url) return ''
       ask()
       return (
@@ -475,6 +477,13 @@ export function multiplayer({ s, p, view, notify }) {
     },
     // The name field on the opening card. Returns false (and says why) if the name can't be used yet.
     welcome(card) {
+      if (alone) {
+        const soon = document.createElement('small')
+        soon.id = 'mpSoonHelp'
+        soon.className = 'mp-name'
+        soon.textContent = SOON
+        return card.querySelector('#begin')?.before(soon)
+      }
       if (!url) return
       const begin = card.querySelector('#begin')
       if (!begin) return

@@ -130,10 +130,8 @@ function pageMaterial(canopy, base, shares) {
   mat.onBeforeCompile = (shader, r) => {
     inner(shader, r)
     shader.uniforms.shares = shares
-    for (const [a, b] of [['attribute float treeLow; attribute float treeHigh;', 'attribute vec4 treeLow; attribute vec4 treeHigh;'], ['treeLow+treeHigh*256.', 'treeLow.w*255.+treeHigh.w*127.*256.']]) {
-      if (!shader.vertexShader.includes(a)) throw Error('the tree part of the ground shader has changed')
-      shader.vertexShader = shader.vertexShader.replace(a, b)
-    }
+    // (The tree's number comes in whole fours, as view() above hands it over: landscape.js reads it so.)
+    if (!shader.vertexShader.includes('int(treeLow.w*255.+.5)+256*int(treeHigh.w*127.+.5)')) throw Error('the tree part of the ground shader has changed')
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform highp sampler2D shares;varying float vShare;')
       .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*objectNormal;')

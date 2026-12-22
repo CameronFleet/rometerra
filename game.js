@@ -591,7 +591,7 @@ export const story = [
     'gaius',
     'The Dolphin Seal',
     'Bring Gaius a clay tablet',
-    'Every nick in the tail matches. Find Nysa at the ferry. Bring an oil lamp. She’ll need it to read this.',
+    'Every nick in the tail matches. Find Nysa at the Salt Quay. Bring an oil lamp. She’ll need it to read this.',
     'Take the impression.',
     { tablet: 1 },
     20,

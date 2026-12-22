@@ -176,3 +176,16 @@ All on the bigger map only, and accepted for that build. Take a line out when it
 - **The turn half-way up the Steps to the Asylum,** at (-137, -66), looking up the second stair: the bank of Jupiter's rock covers the lower left half of the picture and his feet on that side. He himself can be seen.
 
 To watch for on the phone: the camera as he walks past the theatre (it rises and comes closer behind a great building), and people appearing when he turns round in a busy street. In the address: `?pool=0`, `48` or `96` (extra walkers round him at most) and `?cull=0` (draw the walkers outside the picture too).
+
+## Memory while loading: an idea kept for later (22 December 2026)
+If a phone ever closes the page while the game loads, start here. All figures are the page process alone, in WebKit on a
+Mac, on the bigger map with loading by area (8e6f1b2 and the memory branch, 548eec0); three runs.
+- Loading peaks at 1,040, 999 and 977 MB. Settled after loading the page holds about 795, and 893 to 898 after four
+  sprints across the city (on 6afb2b7). Before the memory branch the peak was 1,217 to 1,283 (6afb2b7).
+- In the engine alone, without a browser, most of the peak is space held but empty: the city is built in one go of about a
+  second, and nothing is handed back until it ends.
+- **Tried, and no use:** handing big arrays back at once and growing them in place (branch `peak-city2`, 8e9757a): 1,088,
+  1,020 and 1,078 MB. It had looked better in the engine alone, so only trust runs in the browser.
+- **Not tried:** building the city in several steps with short pauses between them, so the browser can clear up in between.
+  It would probably lengthen loading, and `city()` in art.js and what follows it in view.js would have to wait for one
+  another.

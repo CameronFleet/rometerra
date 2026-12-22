@@ -32,8 +32,8 @@ function lay(a, b, c, into, mark) {
   }
 }
 function mesh(m, into, lifted, mark) {
-  const p = m.geometry.attributes.position, at = (n) => { const x = p.getX(n), z = p.getZ(n); return [x, p.getY(n) + (lifted ? elevation(x, z) : 0), z] }
-  for (let n = 0; n < p.count; n += 3) lay(at(n), at(n + 1), at(n + 2), into, mark)
+  const p = m.geometry.attributes.position, list = m.geometry.index, at = (i) => { const n = list ? list.getX(i) : i, x = p.getX(n), z = p.getZ(n); return [x, p.getY(n) + (lifted ? elevation(x, z) : 0), z] }
+  for (let n = 0, end = (list || p).count; n < end; n += 3) lay(at(n), at(n + 1), at(n + 2), into, mark)
 }
 const scene = new T.Scene(), t0 = performance.now()
 const kinds = ['lava', 'slab', 'plain', 'step']

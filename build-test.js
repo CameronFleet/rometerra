@@ -3,21 +3,15 @@
 // be found exactly once, or nothing is written. Bake first: ROME_MAP=2 node tools/stream-bake.js (opens a browser).
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { gzipSync } from 'node:zlib'
-import { planSign } from './stream-plan.js'
 const out = process.env.OUT || 'dist-test'
 if (out === 'dist') throw Error('dist is for the live build')
-execFileSync(process.execPath, ['build.js'], { env: { ...process.env, OUT: out }, stdio: 'inherit' })
-const [first] = await readdir(join(out, 'b')), index = JSON.parse(await readFile('stream-baked/index.json'))
-new Function(await readFile('city-data.js', 'utf8'))()
-if (index.sign !== planSign()) throw Error(`The buildings were baked for plan "${index.sign}", this is "${planSign()}". Run: ROME_MAP=2 node tools/stream-bake.js`)
+execFileSync(process.execPath, ['build.js'], { env: { ...process.env, OUT: out, ROME_LIVE: '2' }, stdio: 'inherit' })
+const [first] = await readdir(join(out, 'b'))
 // A name of its own, so that no browser mixes two test builds.
 const hash = createHash('sha256').update(first)
 for (const f of ['build-test.js', 'test-panel.js']) hash.update(await readFile(f))
-const baked = (await readdir('stream-baked')).filter((f) => /^(index\.json|far\.bin|near-\d+\.bin)$/.test(f)).sort()
-for (const f of baked) hash.update(f).update(await readFile('stream-baked/' + f))
 const build = 't' + hash.digest('hex').slice(0, 11), dir = join(out, 'b', build)
 await rename(join(out, 'b', first), dir)
 async function change(file, pairs) {
@@ -28,18 +22,12 @@ async function change(file, pairs) {
   }
   await writeFile(file, s)
 }
-await change(join(dir, 'extent.js'), [['export const LIVE = 1', 'export const LIVE = 2']])
 await change(join(dir, 'game.js'), [["export const saveKey = 'via-sacra-1'", "export const saveKey = 'rometerra-test-build'"]])
 await change(join(dir, 'presence.js'), [["  const q = new URLSearchParams(loc.search).get('mp')\n", "  return null // (the test build meets nobody)\n  const q = new URLSearchParams(loc.search).get('mp')\n"]])
-await change(join(dir, 'stream-plan.js'), [["export const streaming = asked.get('stream') === '1'", "export const streaming = asked.get('stream') !== '0'"]])
-await change(join(dir, 'stream-worker.js'), [["at.get('map') === '2' ? import('./city-data.js') : Promise.resolve()", "import('./city-data.js')"]])
 await change(join(dir, 'main.js'), [["let view\ntry {\n", "let view\nglobalThis.romeTest = { p, s, get view() { return view }, get path() { return path }, get patrol() { return patrol } }\ntry {\n"]])
 await writeFile(join(dir, 'test-panel.js'), `(globalThis.romeFiles??=new Set()).add("${build}");` + (await readFile('test-panel.js', 'utf8')))
 for (const f of await readdir(dir, { recursive: true }))
   if (f.endsWith('.js') && !f.startsWith('vendor')) { const s = await readFile(join(dir, f), 'utf8'); if (s.includes(`add("${first}")`)) await writeFile(join(dir, f), s.replace(`add("${first}")`, `add("${build}")`)) }
-await mkdir(join(dir, 'stream-baked'), { recursive: true })
-// Squeezed here and unpacked by the page (stream-baked.js): the server sends .bin files as they are.
-for (const f of baked) await writeFile(join(dir, 'stream-baked', f), f === 'index.json' ? JSON.stringify({ ...index, gzip: true }) : gzipSync(await readFile('stream-baked/' + f), { level: 9 }))
 // Before anything else runs: every key this page keeps gets a name of its own, so it can neither read nor write what the
 // live game kept, even at the same address. If a browser will not allow that, the page stops here.
 const guard = `<script>
@@ -76,7 +64,6 @@ await change(join(out, 'index.html'), [
   ['    <script>\n      // The page and its scripts are one build', '    ' + guard + '<script>\n      // The page and its scripts are one build'],
   ['<link rel="manifest" href="app.webmanifest">', ''],
   ['<title>Rometerra • Rome of Legend</title>', '<title>TEST • Rometerra</title>\n    <meta name="robots" content="noindex,nofollow" />'],
-  ["if (/^(127\\.0\\.0\\.1|localhost|\\[::1\\])$/.test(location.hostname) && new URLSearchParams(location.search).get('map') === '2') document.write", 'document.write'],
   [`<script type="module" src="b/${first}/main.js"`, `${note}<script type="module" src="b/${first}/test-panel.js"></script>\n    ${rate}<script type="module-later" data-src="b/${first}/main.js"`],
 ])
 const page = join(out, 'index.html')
@@ -92,4 +79,4 @@ for (const f of await readdir(dir, { recursive: true })) if (f.endsWith('/LICENS
 for (const f of [join(out, 'app.webmanifest'), join(dir, 'app.webmanifest')]) await rm(f)
 for (const f of await readdir(out, { recursive: true })) if (f.split('/').some((k) => k.startsWith('.'))) throw Error('a dot-file: ' + f)
 if (process.env.BUILT) await writeFile(process.env.BUILT, build)
-console.log(`Test build ready in ${out}/, build ${build}, ${baked.length} baked files`)
+console.log(`Test build ready in ${out}/, build ${build}`)

@@ -48,10 +48,7 @@
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
     </script>
-    <script>
-      // The bigger city's plan, only for a trial of map 2 on this computer (extent.js).
-      if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname) && new URLSearchParams(location.search).get('map') === '2') document.write('<script src="city-data.js"><\/script><script src="city-houses.js"><\/script>')
-    </script>
+    <script src="city-data.js"></script><script src="city-houses.js"></script>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="desktop.css" />

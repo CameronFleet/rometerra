@@ -1,5 +1,6 @@
 // Streaming spike: ?stream=1. What the open ground holds, written down instead of drawn: a few
 // numbers a piece, sorted into squares, which stream-make.js turns into geometry when Lucius comes near.
+import { LIVE, MAP } from './extent.js'
 const asked = new URLSearchParams(globalThis.location?.search || '')
 // Which plan this is: the page's, the worker's and the baked files' must be the same one, or nothing fits.
 export function planSign(plan = globalThis.ROME_PLAN) {
@@ -13,7 +14,8 @@ export function planSign(plan = globalThis.ROME_PLAN) {
   add(plan)
   return (plan.meta?.version || 'map 2') + ' #' + (h >>> 0).toString(36)
 }
-export const streaming = asked.get('stream') === '1'
+// On by itself once the bigger map is the live one (?stream=0 to compare); never outside a browser.
+export const streaming = asked.get('stream') === '1' || (LIVE === 2 && MAP.version === 2 && !!globalThis.location && asked.get('stream') !== '0')
 export const option = (k, d) => (asked.has(k) ? (isNaN(asked.get(k)) ? asked.get(k) : Number(asked.get(k))) : d)
 export const SIZE = option('area', 96) // metres a square
 export const OP = 13 // numbers a drawn part: shape, x, y, z, w, h, d, colour, rz, ry, rx, tree, sides (cyl: n + ratio)
