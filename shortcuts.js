@@ -20,7 +20,7 @@ export const shortcuts = [
   row('subura-roofs-west', 'suburaWest', 'roofs', 15, 'Argiletum ↔ Subura centre', [[53, -90], [115, -50]]),
   row('basilica-scaffold', 'basilica', 'scaffold', 18, 'Across the Forum’s south side', [[-21, 33], [-15, 6]]),
   row('swim-tiber', 'tiber', 'swim', 20, 'Campus Martius ↔ Transtiberim', [[-460, 28], [-460, 61], [-460, 94]]),
-  row('aventine-stair', 'aventine', 'stair', 22, 'Circus ↔ Aventine fire pit', [[-98, 272], [-140, 284], [-181, 295]]),
+  row('aventine-stair', 'aventine', 'stair', 22, MAP.version > 1 ? 'Riverside ↔ Aventine' : 'Circus ↔ Aventine fire pit', [[-98, 272], [-140, 284], [-181, 295]]),
   row('tarpeian-descent', 'tarpeian', 'rope', 25, 'Capitol ↔ Forum Holitorium', [[-145, -28], [-168, -19], [-192, -10]], ['open-door']),
   row('subura-roofs-east', 'suburaEast', 'roofs', 30, 'Subura ↔ Esquiline gate', [[238, -18], [400, -127], [560, -236]]),
 ]
