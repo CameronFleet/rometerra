@@ -1,5 +1,5 @@
 {
- "plan": "v3.4.2",
+ "plan": "v3.4.2-palatine",
  "plots": [],
  "roads": [],
  "notes": [],
@@ -13,17 +13,11 @@
    "id": "neptune"
   },
   {
-   "what": "place",
-   "id": "arena",
-   "x": 107.6,
-   "z": 136.5
-  },
-  {
    "what": "game place",
-   "id": "site:argent",
-   "x": 44,
-   "z": -17,
-   "say": "partly inside aemilia"
+   "id": "quest:grain-table",
+   "x": 28,
+   "z": -16,
+   "say": "not clear: blocked on the real ground at (29.5, -19.5)"
   }
  ],
  "kept": 6197,

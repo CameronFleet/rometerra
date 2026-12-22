@@ -233,12 +233,26 @@ test('indoors: the same spot on the floor while the house stands, or else outsid
   assert.deepEqual(b, { x: world.bathOrigin.x, z: world.bathOrigin.z + 5 })
   assert.deepEqual(open({ ...fresh(), x: 85, z: 35, bath: { step: 2, inside: true, x: 0.5, z: -7 } }).bath, { step: 2, inside: true, x: 0.5, z: -7 })
 })
+test('from the old palace on the Palatine, where the houses stand now: free ground close by, and a way on', () => {
+  const was = builds['de612cb'].world, a = was.landmarkLots.find((o) => o.kind === 'palatine')
+  let n = 0, most = 0
+  for (let x = a.x - 80; x <= a.x + 80; x++)
+    for (let z = a.z - 80; z <= a.z + 80; z++) {
+      const [u, v] = toLocal(a, x, z)
+      if ((x + z) % 7 || Math.abs(u) > a.w / 2 || Math.abs(v) > a.d / 2 || !was.walkable(x, z)) continue
+      const q = forward({ x, z })
+      assert.ok(walkable(q.x, q.z) && route(q, { x: 0, z: 3 })?.length, [x, z, q.x, q.z].join())
+      most = Math.max(most, apart(q, { x: x * 1.25, z: z * 1.25 }))
+      n++
+    }
+  assert.ok(n > 300 && most < 30, n + ' spots, ' + most + ' m at most')
+})
 test('in a great building: every spot he can stand on keeps its place in the building, and so do things dropped there', async () => {
   const { landmarkPlots } = await import('../landmarks.js'),
     was = builds['de612cb'].world
   const now = [...world.landmarkLots.filter((o) => !landmarkPlots.some((l) => l.kind === o.kind)), ...landmarkPlots]
   const count = {}
-  const plots = was.landmarkLots.filter((o) => o.kind !== 'records' && now.some((n) => n.kind === o.kind)) // (the Golden House is not in the bigger city)
+  const plots = was.landmarkLots.filter((o) => !['records', 'palatine'].includes(o.kind) && now.some((n) => n.kind === o.kind)) // (the Golden House is not in the bigger city)
   for (const a of plots) {
     const b = now.find((o) => o.kind === a.kind),
       end = world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b
