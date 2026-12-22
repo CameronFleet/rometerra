@@ -30,7 +30,6 @@ grep -E '^(ok|FAIL|GATE)|Error' "$PHONE/saves/$B.log" | cut -c1-200
 "$S/heavy.sh" timeout 1500 npm test > "$PHONE/saves/$B.units" 2>&1; r=$?
 grep -E '^ℹ (tests|pass|fail) ' "$PHONE/saves/$B.units" | tr '\n' ' '; echo
 [ $r = 0 ] || { grep '^✖' "$PHONE/saves/$B.units" | sort -u | grep -v 'failing tests' | cut -c1-160 | head -8; no "the units failed: $PHONE/saves/$B.units"; }
-[ -n "${DRY:-}" ] && { echo "DRY: LATEST is left alone; $F"; exit 0; }
-{ echo "$F"; echo "$C"; printf '%s\n' "$@" | head -3; } > "$PHONE/.LATEST" && mv "$PHONE/.LATEST" "$PHONE/LATEST"
-echo "$B" > "$PHONE/saves/last"
-echo "READY: $F, $C, $(du -sh "$F" | cut -f1)"
+{ echo "$F"; echo "$C"; printf '%s\n' "$@" | head -3; } > "$PHONE/saves/$B.ready"
+[ -n "${DRY:-}" ] && { echo "PASSED, but LATEST is left alone. To hand it over: tools/trial-go.sh $B"; exit 0; }
+PHONE=$PHONE tools/trial-go.sh "$B"
