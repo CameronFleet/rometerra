@@ -5,7 +5,7 @@ const SIZE = 8
 const cellOf = (v) => Math.floor(v / SIZE)
 const keyOf = (i, j) => i * 4096 + j
 
-// list: [{ x, z, w, d, h, yaw?, base?, ref? }] footprints, h above base. A footprint turned by yaw (M2-W11:
+// list: [{ x, z, w, d, h, yaw?, base?, up?, thin?, ref? }] footprints, h above base (from `up`, default the ground). A footprint turned by yaw (M2-W11:
 // houses face their streets) keeps its bounds in its own frame (x0..x1, z0..z1 about its centre) with the
 // turn in c, s, cx, cz; points are carried into that frame before the slab tests.
 export function solids(list, ground = () => 0) {
@@ -20,8 +20,9 @@ export function solids(list, ground = () => 0) {
       x1: turned ? o.w / 2 : o.x + o.w / 2,
       z0: turned ? -o.d / 2 : o.z - o.d / 2,
       z1: turned ? o.d / 2 : o.z + o.d / 2,
-      y0: base - 1,
+      y0: base + (o.up ?? -1),
       y1: base + o.h,
+      thin: !!o.thin, // a gate's pier: Lucius may stand against it, even in it, and it still hides him
       ref: o.ref ?? o,
       stamp: 0,
     }
@@ -182,9 +183,9 @@ export function sightBlockers(index, eye, targets, pad = SIGHT.hard, out = new S
     const limit = 1 - end / length
     for (const b of candidates(index, eye, q, pad, scratch)) {
       if (out.has(b.ref)) continue
-      if (contains(b, q.x, q.y, q.z, 0) || contains(b, eye.x, eye.y, eye.z, 0)) continue
+      if ((!b.thin && contains(b, q.x, q.y, q.z, 0)) || contains(b, eye.x, eye.y, eye.z, 0)) continue
       const span = slab(b, eye, q, pad)
-      if (span && span[0] < limit) out.add(b.ref)
+      if (span && (b.thin || span[0] < limit)) out.add(b.ref)
     }
   }
   return out
@@ -226,7 +227,7 @@ export const lensInside = (bounds, eye, pad = 0.15) =>
 // out of walls and in sight of the beat.
 export function crosses(index, a, b, pad = 0.15) {
   for (const box of candidates(index, a, b, pad, [])) {
-    if (contains(box, a.x, a.y, a.z, pad)) continue
+    if (!box.thin && contains(box, a.x, a.y, a.z, pad)) continue
     if (slab(box, a, b, pad)) return true
   }
   return false
@@ -235,7 +236,7 @@ export function crosses(index, a, b, pad = 0.15) {
 // ---- Fix (21 Dec blind playtest): the camera close to walls and people.
 // How near the eye may come to Lucius's head when a wall pulls it in. Below FLOOR the boom first tilts up (the
 // wall behind him fades, or the eye clears its roof); whatever is left slides the eye up the wall's face.
-export const FLOOR = 4.5
+export const FLOOR = 7.5 // nearer than this he fills over a quarter of a phone held upright
 // The smallest extra tilt (0..1.25 rad) at which the boom keeps `floor` metres clear, or 0 if none does.
 // sx, sz: the boom's heading; angle: its tilt; length: its length, from `focus`.
 export function raiseBoom(index, origin, focus, sx, sz, angle, length, floor = FLOOR) {

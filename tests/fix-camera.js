@@ -42,6 +42,10 @@ async function start(size) {
     const response = await r.fetch()
     await r.fulfill({ response, body: (await response.text()) + '\nwindow.__t={travel,p,s,close,get view(){return view},get page(){return page}}' })
   })
+  await page.route('**/view.js', async (r) => {
+    const response = await r.fetch()
+    await r.fulfill({ response, body: (await response.text()).replace('    dress,\n', '    dress,\n    bodyOf(at, key) { const q = castNow(at, key); return q?.look ? standing.get(q.look)?.mesh : q?.site ? actors[q.site]?.g : null },\n    get streetLens() { return camera },\n') })
+  })
   const s = JSON.parse(await readFile('tests/fixtures/v3-m1-veteran.json', 'utf8'))
   Object.assign(s, { calendar: 19, x: 0, z: 3 })
   delete s.errand
@@ -117,7 +121,7 @@ const look = (page, at, fallback) =>
       const key = document.querySelector('#veil section .speaker') ? speakerKey(name) : undefined
       const panel = document.querySelector('#veil section').getBoundingClientRect()
       const l = view.lens
-      const r = { name, lens: [l.x, l.y, l.z].map((v) => +v.toFixed(2)), inside: !!roomAt(p), faded: l.faded, bad: [] }
+      const r = { name, panel: [panel.left, panel.top, panel.right, panel.bottom].map(Math.round), talk: l.talk, lens: [l.x, l.y, l.z].map((v) => +v.toFixed(2)), inside: !!roomAt(p), faded: l.faded, bad: [] }
       const head = [p.x, elevation(p.x, p.z) + 1.95, p.z]
       r.fromHead = +Math.hypot(l.x - head[0], l.y - head[1], l.z - head[2]).toFixed(2)
       if (!r.inside && r.fromHead < 1.2) r.bad.push('lens ' + r.fromHead + ' m from Lucius’s head')
@@ -133,9 +137,44 @@ const look = (page, at, fallback) =>
       r.speaker = S.map((v) => +v.toFixed(3))
       if (S[2] <= -1 || S[2] >= 1 || S[0] < 8 || S[0] > innerWidth - 8 || S[1] < 8 || S[1] > innerHeight - 8) r.bad.push('speaker off screen (' + S.map((v) => v.toFixed(2)) + ')')
       else if (S[0] > panel.left && S[0] < panel.right && S[1] > panel.top && S[1] < panel.bottom) r.bad.push('speaker under the panel (y ' + Math.round(S[1]) + ', panel ' + Math.round(panel.top) + ')')
+      const dock = document.querySelector('#dock')?.getBoundingClientRect()
+      if (dock?.width && S[0] > dock.left && S[1] > dock.top) r.bad.push('speaker under the side panel')
       const dist = (q, y) => Math.hypot(l.x - q.x, l.y - elevation(q.x, q.z) - y, l.z - q.z)
       const tall = Math.abs(F[1] - L[1]) // Lucius's height on screen: his body is about a third as wide
       if (dist(spot, 1.8) > dist(p, 1.95) && Math.abs(S[0] - L[0]) < tall * 0.16 && S[1] > L[1] - tall * 0.14) r.bad.push('speaker hidden behind Lucius')
+      // Drawn with and without the speaker, in small: does any of them show, or is a wall in front?
+      const them = view.bodyOf?.(at, key)
+      if (them) {
+        const T = await import('/node_modules/three/build/three.module.js')
+        const w = 240,
+          h = Math.round((240 * innerHeight) / innerWidth),
+          R = view.renderer,
+          rt = (window.__rt ??= new T.WebGLRenderTarget(w, h))
+        const snap = () => {
+          const px = new Uint8Array(w * h * 4)
+          R.setRenderTarget(rt)
+          R.render(view.scene, view.streetLens)
+          R.readRenderTargetPixels(rt, 0, 0, w, h, px)
+          R.setRenderTarget(null)
+          return px
+        }
+        const count = (a, b) => {
+          let n = 0
+          for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 14) n++
+          return n
+        }
+        const a = snap()
+        them.visible = false
+        const b = snap()
+        const rest = view.scene.children.filter((o) => o !== them && !o.isLight && o.visible)
+        for (const o of rest) o.visible = false
+        const d = snap()
+        them.visible = true
+        const c = snap()
+        for (const o of rest) o.visible = true
+        r.seen = [count(a, b), count(c, d)]
+        if (r.seen[0] < r.seen[1] * 0.3) r.bad.push('speaker hidden (' + r.seen.join(' of ') + ' pixels show)')
+      }
       return r
     },
     { at, fallback },
