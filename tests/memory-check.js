@@ -1,6 +1,7 @@
 // The memory work in a real browser (WebKit, iPhone size), with a clock of our own so that a picture can be taken twice:
 //   redraw    every shape's GPU copy thrown away and drawn again: not one pixel may differ
 //   lost      the phone takes the graphics away and gives them back: the same picture, shadows too
+//   ostia     the same there, where the sun has a shadow map of its own, and back in Rome after losing them in Ostia
 //   walk      across the city and back: what he left behind leaves the GPU, and no frame sends too much on the way back
 //   flyover   what a film drew far from him goes again afterwards
 //   ONLY=walk,...   node tests/memory-check.js
@@ -15,7 +16,7 @@ const page = await env.browser.newPage({ ...env.devices['iPhone 13'], ...sizes.i
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !benign.test(m.text()) && errors.push(m.text().slice(0, 200)))
 const patch = (file, edit) => page.route('**/' + file, async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: edit(await a.text()) }) })
-await patch('main.js', (t) => t + '\nwindow.__t={p,travel,get view(){return view}}')
+await patch('main.js', (t) => t + '\nwindow.__t={p,travel,cross,get view(){return view}}')
 await patch('view.js', (t) => { const to = t.replace('    dress,\n', '    dress,\n    get keeper() { return keep },\n'); assert.notEqual(to, t); return to })
 await page.addInitScript(guideOff)
 await page.addInitScript(([k, d]) => localStorage.setItem(k, JSON.stringify(d)), [saveKey, { ...fresh(), track: 'orders', tips: 255, graduate: true, calendar: 7, x: 0, z: 12 }])
@@ -72,6 +73,50 @@ try {
       const r = await E(() => (__picture(), { differ: __differ(__before, __picture()), all: __before.length / 4 }))
       check(r.differ < r.all / 2000, `lost at ${x}, ${z}: ${r.differ} of ${r.all} pixels differ once the graphics are back`)
     }
+  if (run('ostia')) {
+    const cross = async (to) => {
+      await E(() => (window.__pump = setInterval(() => __step(1), 16)))
+      const went = await E((to) => __t.cross(to), to)
+      await wait(1500)
+      await E(() => (clearInterval(__pump), __step(30)))
+      return went
+    }
+    const lose = async () => {
+      await E(() => { window.__lose = __t.view.renderer.getContext().getExtension('WEBGL_lose_context'); __lose.loseContext() })
+      await wait(500)
+      await E(() => (__step(2, 0), __lose.restoreContext()))
+      await wait(1500)
+    }
+    // As it is; with the shadows drawn afresh; and with none.
+    const shadows = () => E(() => {
+      const { renderer, scene } = __t.view, suns = []
+      __picture()
+      const a = __picture()
+      renderer.shadowMap.needsUpdate = true
+      __picture()
+      const fresh = __differ(a, __picture())
+      scene.traverse((o) => o.isDirectionalLight && o.castShadow && suns.push(o))
+      for (const o of suns) o.castShadow = false
+      const none = __differ(a, __picture())
+      for (const o of suns) o.castShadow = true
+      return { fresh, none, all: a.length / 4 }
+    })
+    await stand(0, 12)
+    check(await cross('ostia'), 'ostia: there')
+    await E(() => (__picture(), (window.__before = __picture())) && 0)
+    await lose()
+    const r = await E(() => (__picture(), { differ: __differ(__before, __picture()), all: __before.length / 4 }))
+    check(r.differ < r.all / 2000, `ostia: ${r.differ} of ${r.all} pixels differ once the graphics are back`)
+    const o = await shadows()
+    check(o.fresh < o.all / 2000 && o.none > o.all / 200, `ostia: ${o.fresh} pixels change when its shadows are drawn afresh, ${o.none} without them`)
+    await lose()
+    check(await cross('rome'), 'ostia: back, the graphics lost once more before leaving')
+    for (const [x, z] of [[0, 12], [150, -60]]) {
+      await stand(x, z)
+      const q = await shadows()
+      check(q.fresh < q.all / 2000 && q.none > q.all / 200, `ostia: in Rome again at ${x}, ${z}, ${q.fresh} pixels change when the shadows are drawn afresh, ${q.none} without them`)
+    }
+  }
   const gpu = () => E(() => __t.view.renderer.info.memory.geometries)
   if (run('walk')) {
     const line = await E(async (stops) => {
