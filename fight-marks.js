@@ -7,7 +7,7 @@ import * as T from 'three'
 import { paintTele, teleProgress, dropTele } from './boss.js'
 import { elevation } from './geography.js'
 import { inShape } from './foes.js'
-import { isOpen, OPEN } from './arena.js'
+import { isOpen, shapesOf, OPEN } from './arena.js'
 
 const css = `
 #turf .mark:not(.stamp).danger span{background:#b3140c;box-shadow:0 0 0 2px #ffcf4a}
@@ -52,6 +52,7 @@ export function fightMarks(scene) {
       holder.position.y = elevation(tele.x, tele.z) + 0.09
       scene.add(holder)
       paintTele(holder, tele, { x: 0, z: 0 })
+      holder.tele = tele
       teles.set(key, holder)
     },
     boom,
@@ -65,11 +66,12 @@ export function fightMarks(scene) {
     },
     // keyOf: the key a foe's marks were made with (his place in the fight, or a rival's turf key).
     frame(q, keyOf = (f) => f.i) {
+      const live = shapesOf(q)
+      for (const [key, g] of [...teles])
+        if (live.includes(g.tele)) teleProgress(g.children[0], g.tele, Math.min(1, (q.t - g.tele.start) / g.tele.ms))
+        else boom(key)
       for (const f of q.foes) {
         const key = keyOf(f)
-        const g = teles.get(key)
-        if (g && f.tele) teleProgress(g.children[0], f.tele, Math.min(1, (q.t - f.tele.start) / f.tele.ms))
-        else if (g) boom(key)
         const ring = rings.get(key)
         if (!ring) continue
         if (!isOpen(q, f)) dropRing(key)
@@ -91,9 +93,10 @@ export function fightMarks(scene) {
 }
 // The words over his head, and the label's class: the blow coming, the opening, else his name.
 export function foeLabel(q, f, me) {
-  if (f.tele) {
-    const inside = inShape(f.tele, me.x, me.z)
-    return { text: inside ? 'Step out!' : f.tele.n, cls: inside ? ' danger inside' : ' danger' }
+  const red = f.tele ? [f.tele, ...f.more] : f.more
+  if (red.length) {
+    const inside = red.some((t) => inShape(t, me.x, me.z))
+    return { text: inside ? 'Step out!' : red[red.length - 1].n, cls: inside ? ' danger inside' : ' danger' }
   }
   if (isOpen(q, f)) return { text: 'Off balance!', cls: ' open' }
   return { text: f.name + ' · Lv ' + f.level, cls: '' }

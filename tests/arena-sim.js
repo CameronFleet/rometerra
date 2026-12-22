@@ -1,6 +1,6 @@
 // Shared by tests/arena.test.js and `npm run arena-sim` (a balance table): a bot plays a quest fight on the
 // street's combat (arena.js): it walks into reach of its man, and, if careful, walks out of each telegraph.
-import { createQuestFight, questTick, questSend, standing, stepOut, FOE_ID } from '../arena.js'
+import { createQuestFight, questTick, questSend, standing, stepOut, shapesOf, safeSpot, stroll, FOE_ID } from '../arena.js'
 import { inShape } from '../foes.js'
 import { fighter, strike } from '../brawl.js'
 import { KINDS } from '../foes.js'
@@ -25,6 +25,7 @@ export function play(id, hero, { skill = 'careful', seed = 7, food = 3, heal = 8
   const me = { x: 0, z: 0 }
   const q = createQuestFight(id, { hero, centre: me, random, strike: dice, steady, spots: [{ x: 5, z: 3 }, { x: -5, z: 4 }, { x: 0, z: -6 }] })
   const skip = new WeakMap()
+  let spot = null
   let n = 0,
     left = food,
     eatAt = -1e9
@@ -32,17 +33,23 @@ export function play(id, hero, { skill = 'careful', seed = 7, food = 3, heal = 8
   const sid = [hero.accuracy, hero.defence, hero.hit, hero.speed, hero.reach, hero.block || 0, hero.max]
   for (let i = 0; i < (300000 / dt) && q.status === 'play'; i++) {
     let goal = null
-    if (skill !== 'none')
-      for (const f of q.foes)
-        if (f.tele && inShape(f.tele, me.x, me.z)) {
-          if (!skip.has(f.tele)) skip.set(f.tele, skill === 'late' && n++ % 3 === 0)
-          if (!skip.get(f.tele)) goal = stepOut(f.tele, me, f)
-        }
+    if (skill !== 'none') {
+      // The shapes he has noticed, a wave's later ones too: from inside one, to the nearest stone clear of them all.
+      const red = shapesOf(q)
+      for (const s of red) if (!skip.has(s) && inShape(s, me.x, me.z)) skip.set(s, skill === 'late' && n++ % 3 === 0)
+      const seen = red.filter((s) => !skip.get(s))
+      if (spot && seen.some((s) => inShape(s, spot.x, spot.z))) spot = null
+      const s = seen.find((s) => inShape(s, me.x, me.z))
+      if (s && !spot) spot = safeSpot(q, me, { shapes: seen, react: 0 }) || stepOut(s, me, q.foes[0])
+      if (!s) spot = null
+      goal = spot
+    }
     const tg = standing(q).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]
     if (tg && q.you.fight !== tg.i) questSend(q, { t: 'fight', k: tg.id, s: sid })
-    const busy = q.foes.some((f) => f.tele && inShape(f.tele, me.x, me.z) && skill !== 'none')
+    const busy = skill !== 'none' && shapesOf(q).some((s) => inShape(s, me.x, me.z))
     if (!goal && tg && !busy && Math.hypot(tg.x - me.x, tg.z - me.z) > hero.reach) goal = { x: tg.x, z: tg.z }
-    if (goal) {
+    if (goal?.path) stroll(me, goal.path, (speed * dt) / 1000)
+    else if (goal) {
       const d = Math.hypot(goal.x - me.x, goal.z - me.z)
       const sp = Math.min(d, (speed * dt) / 1000)
       if (d > 0.01) {

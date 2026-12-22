@@ -1,10 +1,12 @@
 // The balance table for every local fight on arena.js's rules (F3, docs/BUILD-PLAN-M3.md): two scripted players at
 // the level and kit a normal save has at that point (docs/PROGRESSION.md, "Expected levels" and "Kit"):
 //   poor: taps the man and never moves; eats only when nearly dead (a fifth of his health);
-//   good: walks out of nine wind-ups in ten (0.6 s to react, a walking pace), stands still until it lands, goes back
-//         after 0.35 s as the game sends him; eats at half health.
+//   good: sees nine shapes in ten, 0.6 s after each is painted. When one he has seen covers him (or the stone he is
+//         walking to), he goes to the nearest paving stone clear of all he has seen, at a walk, and stands there until
+//         they land; goes back after 0.35 s as the game sends him; eats at half health. The shape he never sees can
+//         catch him where he stands or where he steps. He taps the stone he means, and never wanders off for luck.
 // npm run combat-sim (N=2000 fights each, seeded). tests/combat.test.js holds looser bounds on fewer fights.
-import { createQuestFight, questTick, questSend, standing, stepOut, safeBack, streetFight } from '../arena.js'
+import { createQuestFight, questTick, questSend, standing, shapesOf, safeSpot, stroll, stepOut, safeBack, streetFight } from '../arena.js'
 import { fighter } from '../brawl.js'
 import { inShape } from '../foes.js'
 import { fresh } from '../game.js'
@@ -40,6 +42,14 @@ export const lean = {
   'Seven Copies, no side play': ['copies', 1, bare, bread],
   'Ursus, no side play': ['red-crew', 2, bare, bread],
 }
+// The later fights in cheap kit (tier 1, as bought for Ursus). Targets: good at least 85% first time, poor at least
+// 45% on the steadier try.
+export const cheap = {
+  'Appian ambush, cheap kit': ['ambush', 11, tier1b, stew],
+  'Red crew, cheap kit': ['crew', 13, tier1b, stew],
+  'Vault thief, cheap kit': ['vault-thief', 20, tier1b, stew],
+  'Optio’s bout, cheap kit': ['optio', 10, tier1b, stew],
+}
 export function hero(lv, kit) {
   const s = fresh()
   s.xp.Brawling = xpFor(lv)
@@ -60,24 +70,30 @@ export function fight(def, h, { good = false, seed = 1, food = [0, 0], steady = 
     steady,
     spots: street ? [{ x: 0, z: 0 }] : [{ x: 5, z: 3 }, { x: -5, z: 4 }, { x: 0, z: -6 }],
   })
-  const plan = new WeakMap() // telegraph -> will he walk out of it?
+  const plan = new WeakMap() // shape -> will he see it?
+  let spot = null // the clear stone he is walking to
   let [left, heal] = food
   let still = 0
   const dt = 50
   const s = [h.accuracy, h.defence, h.hit, h.speed, h.reach, h.block || 0, h.max]
   for (let i = 0; i < 300000 / dt && q.status === 'play'; i++) {
     let goal = null
-    if (good)
-      for (const f of q.foes) {
-        if (!f.tele) continue
-        if (!plan.has(f.tele)) plan.set(f.tele, random() < 0.9)
-        if (plan.get(f.tele) && q.t - f.tele.start > 600) goal = stepOut(f.tele, me, f) || goal
-      }
+    if (good) {
+      const red = shapesOf(q)
+      for (const t of red) if (!plan.has(t)) plan.set(t, random() < 0.9)
+      const seen = red.filter((t) => plan.get(t) && q.t - t.start > 600)
+      const covers = (at) => seen.find((t) => inShape(t, at.x, at.z))
+      if (spot && (!seen.length || covers(spot) || Math.hypot(spot.x - me.x, spot.z - me.z) < 0.05)) spot = null
+      const t = !spot && covers(me)
+      if (t) spot = safeSpot(q, me, { shapes: seen, react: 0 }) || stepOut(t, me, q.foes[0])
+      goal = spot
+    }
     const men = standing(q).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))
     const tg = q.foes[q.you.fight]?.hp > 0 ? q.foes[q.you.fight] : men[0]
     if (tg && q.you.fight !== tg.i) questSend(q, { t: 'fight', k: tg.id, s })
     if (!goal && tg && still >= 350 && Math.hypot(tg.x - me.x, tg.z - me.z) > h.reach && (!good || safeBack(q, me, tg, h.reach))) goal = tg
-    if (goal) {
+    if (goal?.path) stroll(me, goal.path, (4.5 * dt) / 1000)
+    else if (goal) {
       const d = Math.hypot(goal.x - me.x, goal.z - me.z)
       const step = Math.min(d, (4.5 * dt) / 1000)
       if (d > 0.01) (me.x += ((goal.x - me.x) / d) * step), (me.z += ((goal.z - me.z) / d) * step)
@@ -112,12 +128,12 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const f = (v) => v.toFixed(0).padStart(4)
   const show = (r) => r.wins.toFixed(1).padStart(6) + '% wins' + f(r.health) + '% left' + f(r.secs) + ' s'
   console.log(N + ' fights each. w! and h! mark wins or health outside the target.\n' + ' '.repeat(28) + 'poor'.padEnd(34) + 'good'.padEnd(34) + 'openings')
-  for (const [name, row] of Object.entries({ ...cases, ...lean })) {
+  for (const [name, row] of Object.entries({ ...cases, ...lean, ...cheap })) {
     const p = table(row, N),
       g = table(row, N, { good: true })
     const t = row[4]
     const bad = t && [p.wins < t[0] || p.wins > t[1], p.health < t[2] || p.health > t[3], g.wins < t[4] || g.wins > t[5], g.health < t[6]]
     console.log(name.padEnd(28) + show(p) + ((bad?.[0] ? ' w!' : '') + (bad?.[1] ? ' h!' : '')).padEnd(5) + show(g) + ((bad?.[2] ? ' w!' : '') + (bad?.[3] ? ' h!' : '')).padEnd(5) + g.opens.toFixed(1))
-    if (!t || t[0] < 98) console.log('  steadier'.padEnd(28) + show(table(row, Math.ceil(N / 4), { steady: true })))
+    if (!t || t[0] < 98) console.log('  steadier'.padEnd(28) + show(table(row, N, { steady: true })))
   }
 }

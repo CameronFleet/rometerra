@@ -8,8 +8,10 @@ import { arenaPlay } from './arena-bot.js'
 // Doors of Saturn (W6's set piece: the film, the hiding, the count, the thief, the choice) and 1.8 Under Lepidus (petitions, the river, the ring, the
 // Knot paper). Then a desktop spot-check (1280x800): 1.4 start to finish.
 // Screenshots: OUT (default ~/tiro/assets/rome-game/m2/series). SIZE=iphone|desktop runs one.
+// The iPhone run in two halves, for a busy Mac: PART=1 stops after The Bearers' Strike and keeps its save in OUT,
+// PART=2 goes on from that save.
 import assert from 'node:assert/strict'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { saveKey } from '../game.js'
 import { xpFor } from '../xp.js'
@@ -67,6 +69,8 @@ function regionsFor(st, [cmd, a, b]) {
 
 async function run(size) {
   const phone = size === 'iphone'
+  const part = phone ? process.env.PART : undefined
+  const half = part === '2' ? JSON.parse(await readFile(out + '/half.json', 'utf8')) : null
   const ctx = await env.browser.newContext(phone ? { ...env.devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
   // Test hook: the live save, for reading state between steps.
@@ -82,7 +86,7 @@ async function run(size) {
       }
       globalThis.__inkFast = true
     },
-    [saveKey, JSON.stringify(await endOfM1(phone ? 'brawling' : 'oratory'))],
+    [saveKey, half ? half.save : JSON.stringify(await endOfM1(phone ? 'brawling' : 'oratory'))],
   )
   const h = await harness(env, size, { out, prefix: size, page })
   await page.goto(env.url)
@@ -110,7 +114,7 @@ async function run(size) {
       }
     }
   const live = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__t.s)))
-  const seen = { cutscenes: 0, fights: 0, vault: 0 }
+  const seen = half?.seen || { cutscenes: 0, fights: 0, vault: 0 }
   const shotsFor = {
     formiae: { brief: 'formiae-numerius', depart: 'formiae-cutscene-road', road: 'formiae-road-game', tombs: 'formiae-cutscene-tombs', ambush: 'formiae-ambush-fight', cipher: 'formiae-cipher', intro: 'formiae-introduction' },
     vesta: { grille: 'vesta-cornelia', spring: 'vesta-cutscene-spring', carry: 'vesta-carry', home: 'vesta-home' },
@@ -204,15 +208,24 @@ async function run(size) {
 
   try {
     if (phone) {
-      let s = await quest('muster')
-      assert.ok(s.vows.known.includes('mars'), 'the Vow to Mars at the altar')
-      s = await quest('formiae', { intro: 'scribing' })
-      assert.ok(s.papers.includes('dolphin-page') && s.unlocks.includes('clerks'))
-      assert.ok(!s.bag.ration, 'the ration went on the road')
-      s = await quest('vesta')
-      assert.ok(s.unlocks.includes('athletics-laps'))
-      s = await quest('bearers', { intro: 'oratory' })
-      assert.ok(s.unlocks.includes('litters'))
+      let s
+      if (!half) {
+        s = await quest('muster')
+        assert.ok(s.vows.known.includes('mars'), 'the Vow to Mars at the altar')
+        s = await quest('formiae', { intro: 'scribing' })
+        assert.ok(s.papers.includes('dolphin-page') && s.unlocks.includes('clerks'))
+        assert.ok(!s.bag.ration, 'the ration went on the road')
+        s = await quest('vesta')
+        assert.ok(s.unlocks.includes('athletics-laps'))
+        s = await quest('bearers', { intro: 'oratory' })
+        assert.ok(s.unlocks.includes('litters'))
+      }
+      if (part === '1') {
+        assert.deepEqual([h.errors, h.consoleErrors], [[], []], size + ' errors')
+        await writeFile(out + '/half.json', JSON.stringify({ seen, save: await page.evaluate((k) => localStorage.getItem(k), saveKey) }))
+        console.log(size, 'first half ok', JSON.stringify(seen))
+        return
+      }
       s = await quest('mola')
       assert.ok(s.vows.known.includes('apollo'))
       s = await quest('auction', { intro: 'streetwise' })

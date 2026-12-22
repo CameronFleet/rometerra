@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createQuestFight, questTick, questSend, stepOut, streetFight, safeBack, isOpen, msOf, FIGHTS, FOES, MOVES, FOE_ID, OPEN, STREET_LEASH } from '../arena.js'
-import { cases, lean, table, hero } from './combat-sim.js'
+import { cases, lean, cheap, table, hero } from './combat-sim.js'
 import { dice } from './arena-sim.js'
 import { turf } from '../world.js'
 import * as Q from '../quests.js'
@@ -124,6 +124,18 @@ test('balance (300 fights each, loose): the poor player is in danger, the good o
   for (const [name, row] of Object.entries(lean)) {
     assert.ok(table(row, N, { good: true }).wins >= 95, name)
     assert.ok(table(row, N, { steady: true }).wins >= 40, name + ' steadier')
+  }
+})
+test('balance: the later fights stay fair to a slow player and to cheap kit', () => {
+  const N = 300
+  for (const [name, row] of Object.entries(cases)) {
+    if (!FIGHTS[row[0]]?.fair) continue
+    assert.ok(table(row, N).wins >= 15, name + ' poor')
+    assert.ok(table(row, N, { steady: true }).wins >= 60, name + ' poor, steadier')
+  }
+  for (const [name, row] of Object.entries(cheap)) {
+    assert.ok(table(row, N, { good: true }).wins >= 85, name + ' good')
+    assert.ok(table(row, N, { steady: true }).wins >= 45, name + ' poor, steadier')
   }
 })
 test('Seven Copies: the fight is the second half of the posting step, so saves keep their place', () => {

@@ -21,6 +21,10 @@ export const FLEE = 30 // Lucius further than this from it has walked away (a lo
 export const OPEN = 2400 // ms a man is off balance after a telegraph Lucius stood in and walked out of
 export const OPEN_HIT = 1.5 // his blows then: never miss, half as hard again
 export const WARN = 1800 // no telegraph anywhere gives less warning than this
+// What a safe spot assumes of the player (safeSpot below): this long to see the red, this pace, this far clear of it.
+export const REACT = 600
+export const STRIDE = 4.5
+export const CLEAR = 0.3
 
 // Moves, Cacus-style: sh/r/r2/w as inShape(); ms: the wind-up (Cacus's are 2.2-2.5 s); at: 'self' round the foe,
 // 'front' a stride ahead of him, 'you' where Lucius stands when it starts; aim: turned at Lucius; lunge: he
@@ -44,24 +48,50 @@ export const MOVES = {
   bash: { n: 'Shield bash', sh: 'line', r: 4.5, w: 1.7, at: 'self', aim: true, lunge: true, ms: 2000, k: 0.8, range: 5 },
 }
 
+// Waves: a move with more red after it, in the later phases. The first shape is a move above; each `then` is painted
+// `after` ms later (its full warning runs from there) where a careless step would go. at: 'behind' or 'side' of Lucius
+// (d metres off, either side); 'turn': from the man himself, swung round by d; 'you' with moved: at Lucius's feet, if
+// he has stepped away since the wave began. Standing still, only the first one hits; stepping out, look for the ground
+// that is clear of all of them. There always is some: see fair(). k: as in MOVES (his own, not the move's).
+const chase = (n, k = 1.2) => ({ m: 'stone', n, at: 'you', moved: 1, after: 1300, k })
+const behind = (n, k = 1.4) => ({ m: 'smash', n, at: 'behind', d: 2.8, after: 500, k })
+const side = (n, k = 1.4) => ({ m: 'smash', n, at: 'side', d: 2.8, after: 500, k })
+const turn = (n, k = 1.4) => ({ m: 'charge', n, at: 'turn', d: 1, after: 500, k })
+export const WAVES = {
+  'charge+': { first: 'charge', then: [side('Kicked bench'), chase('Thrown stool')] },
+  'haymaker+': { first: 'haymaker', then: [behind('Kicked bench'), chase('Thrown stool')] },
+  'club+': { first: 'club', then: [behind('Falling tomb-stone', 1.1), chase('Thrown club', 1)] },
+  'rush+': { first: 'charge', then: [side('Falling tomb-stone', 1.1), chase('Thrown club', 1)] },
+  'smash+': { first: 'smash', then: [turn('Rolling stone', 1.1)] },
+  'sweep+': { first: 'sweep', then: [behind('Litter pole'), chase('Thrown brick')] },
+  'pole+': { first: 'haymaker', then: [turn('Litter pole'), chase('Thrown brick')] },
+  'grab+': { first: 'grab', then: [side('Tipped litter')] },
+  'slash+': { first: 'slash', then: [behind('Sack of denarii', 1), chase('Thrown knife', 0.7)] },
+  'sack+': { first: 'sack', then: [turn('Knife lunge', 1), chase('Thrown knife', 0.7)] },
+  'heavy+': { first: 'heavy', then: [turn('Shield rush', 1.6), chase('Thrown javelin', 1.4)] },
+  'bash+': { first: 'bash', then: [side('Big swing', 1.6), chase('Thrown javelin', 1.4)] },
+}
+const moveOf = (key) => MOVES[WAVES[key]?.first || key]
+
 // Foes: post: he stands his ground (a street rival). stones: he answers a slinger's shot with stones.
 // look/kit the art.js person; acc/def/hit/max strike() stats; speed ticks between ordinary blows; walk m/s;
 // keep: a thrower hangs back this far while his friends stand; flank: circles behind Lucius; every: ms between moves.
 export const FOES = {
   ursus: { name: 'Ursus', level: 8, look: 'clodian', kit: { weapon: 'gloves' }, acc: 18, def: 13, hit: 4, speed: 4, reach: 1.7, max: 34, walk: 2.4, moves: ['haymaker'], every: [3000, 4000], first: 3000 },
-  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [3200, 4200], first: 2600 },
-  big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2, moves: ['smash'], every: [3600, 4600], first: 2000 },
-  quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 15, def: 12, hit: 4, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [3000, 4000], first: 2200 },
-  tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 18, def: 13, hit: 6, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3400, 4400], first: 2800 },
-  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [3600, 4600], first: 3800 },
-  thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 28, def: 22, hit: 8, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [2800, 3600], first: 2400 },
+  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [2700, 3500], first: 2600 },
+  big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2, moves: ['smash'], every: [2900, 3700], first: 2000 },
+  quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 15, def: 12, hit: 4, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [2400, 3200], first: 2200 },
+  tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 18, def: 13, hit: 6, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3000, 3900], first: 2800 },
+  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [3200, 4100], first: 3800 },
+  thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 28, def: 22, hit: 8, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [2600, 3300], first: 2400 },
   tearer: { name: 'The man with the scraper', level: 6, look: 'porter', kit: {}, acc: 16, def: 10, hit: 4, speed: 4, reach: 1.7, max: 30, walk: 2.4, moves: ['swing'], every: [2200, 3000], first: 1800 },
-  optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 20, def: 14, hit: 6, speed: 4, reach: 1.8, max: 56, walk: 2.4, moves: ['heavy', 'bash'], every: [3400, 4400], first: 2800 },
+  optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 20, def: 14, hit: 6, speed: 4, reach: 1.8, max: 56, walk: 2.4, moves: ['heavy', 'bash'], every: [2800, 3600], first: 2800 },
 }
 
-// The fights the quests name. phases: when foe 0 falls to `at` of his health: moves, pace (x every), adds, say.
+// The fights the quests name. phases: when foe 0 falls to `at` of his health: moves, pace (x every), adds, say; also:
+// other men's new moves, by kind. fair: no red is painted that leaves Lucius no clear ground in reach (fair() below).
 // slow: a multiplier on every wind-up (the first fight is the gentlest). bite: the share of Lucius's health a
-// telegraph takes when he stands in it (0.1 in the First Day, 0.2 by Seven Copies, 0.3 and up from The Open Door). at: the fight's own ground.
+// telegraph takes when he stands in it (0.1 in the First Day, 0.2 by Seven Copies, 0.3 or so from The Open Door). at: the fight's own ground.
 export const FIGHTS = {
   copies: {
     title: 'The man tearing them down',
@@ -71,43 +101,48 @@ export const FIGHTS = {
     phases: [{ at: 0.5, moves: ['swing', 'smash'], pace: 0.9, say: 'He throws the scraper away and picks up the board.' }],
   },
   'red-crew': {
+    fair: true,
     title: 'Ursus on the Saturn steps',
     at: { x: -46, z: 1 }, // the foot of the steps, in the Forum (Aquila stands inside the door)
     foes: ['ursus'],
     slow: 1.15,
     bite: 0.32,
-    phases: [{ at: 0.5, moves: ['haymaker', 'charge'], pace: 0.9, say: 'Ursus spits and lowers his head. He means to run you down.' }],
+    phases: [{ at: 0.7, moves: ['haymaker+', 'charge+'], pace: 0.9, say: 'Ursus spits and lowers his head. He means to run you down.' }],
   },
   ambush: {
+    fair: true,
     title: 'Among the tombs of the Appian Way',
     foes: ['bassus', 'quiet'],
     slow: 1.05,
     bite: 0.24,
-    phases: [{ at: 0.55, adds: ['big'], say: 'The big one stops watching and picks up a tomb-stone.' }],
+    phases: [{ at: 0.8, moves: ['club+', 'rush+'], adds: ['big'], also: { big: ['smash+'] }, say: 'The big one stops watching and picks up a tomb-stone.' }],
   },
   crew: {
+    fair: true,
     title: 'The Red crew at the litters',
     foes: ['tough', 'brother'],
     slow: 1,
-    bite: 0.3,
-    phases: [{ at: 0.5, pace: 0.85, say: 'The tough grabs a litter pole. Keep them both in front of you.' }],
+    bite: 0.31,
+    phases: [{ at: 0.8, moves: ['sweep+', 'pole+'], also: { brother: ['grab+'] }, pace: 0.85, say: 'The tough grabs a litter pole. Keep them both in front of you.' }],
   },
   'vault-thief': {
+    fair: true,
     title: 'The man with the sack',
     foes: ['thief'],
     slow: 1,
-    bite: 0.3,
+    bite: 0.25,
     phases: [
-      { at: 0.65, moves: ['slash', 'coins'], pace: 0.95, say: 'He tears the sack and flings coin. Close in: the ring is safe in the middle.' },
-      { at: 0.3, moves: ['dart', 'sack', 'coins'], pace: 0.8, say: 'Cornered, he goes for you twice in a row.' },
+      { at: .7, moves: ['slash+', 'coins'], pace: 0.95, say: 'He tears the sack and flings coin. Close in: the ring is safe in the middle.' },
+      { at: .35, moves: ['dart', 'sack+', 'slash+'], pace: 0.8, say: 'Cornered, he goes for you twice in a row.' },
     ],
   },
   optio: {
+    fair: true,
     title: 'Bout with the optio',
     foes: ['optio'],
     slow: 1.1,
     bite: 0.33,
-    phases: [{ at: 0.5, pace: 0.85, say: 'The optio stops smiling. Faster now.' }],
+    phases: [{ at: 0.65, moves: ['heavy+', 'bash+'], pace: 0.85, say: 'The optio stops smiling. Faster now.' }],
   },
 }
 
@@ -182,10 +217,16 @@ function addFoe(q, kind) {
   const b = typeof kind === 'object' ? kind : FOES[kind]
   const i = q.foes.length
   const s = q.spots[i % Math.max(1, q.spots.length)] || { x: q.centre.x + Math.sin(i * 2.4) * 6, z: q.centre.z + Math.cos(i * 2.4) * 6 }
-  const f = { ...b, i, kind, id: FOE_ID + i, boss: true, human: true, x: s.x, z: s.z, yaw: 0, hp: b.max, moves: b.moves.slice(), pace: 1, next: q.t + b.first + i * 700, cd: 2 + i, tele: null, dash: null, chain: 0, open: 0 }
+  const f = { ...b, i, kind, id: FOE_ID + i, boss: true, human: true, x: s.x, z: s.z, yaw: 0, hp: b.max, moves: b.moves.slice(), pace: 1, next: q.t + b.first + i * 700, cd: 2 + i, tele: null, more: [], wave: null, dash: null, chain: 0, open: 0 }
   q.foes.push(f)
   q.ev.push({ type: 'add', i })
   return f
+}
+// All the red on the ground.
+export const shapesOf = (q) => q.foes.flatMap((f) => (f.hp > 0 ? (f.tele ? [f.tele, ...f.more] : f.more) : []))
+export function calm(f) {
+  f.tele = f.wave = null
+  f.more = []
 }
 export const standing = (q) => q.foes.filter((f) => f.hp > 0)
 export const msOf = (q, m) => Math.round(m.ms * (q.def.slow || 1) * (q.steady ? STEADY.ms : 1))
@@ -205,7 +246,7 @@ function hurt(q, d) {
 function end(q, status) {
   if (q.status !== 'play') return
   q.status = status
-  for (const f of q.foes) f.tele = null
+  for (const f of q.foes) calm(f)
   q.ev.push({ type: status })
 }
 // The link field.js talks to (the same messages as the offline Cacus).
@@ -228,52 +269,97 @@ export function questSend(q, m) {
     q.ev.push({ type: 'hp', hp: q.you.hp, max: q.you.max })
   }
 }
-function cast(q, f, me, key) {
+// One shape of a move, painted now. place: a wave's own placing (see WAVES), else the move's.
+function shape(q, f, me, key, place, side = 1) {
   const M = MOVES[key]
   const a = Math.atan2(me.x - f.x, me.z - f.z)
-  f.yaw = a
-  const t = { key, n: M.n, sh: M.sh, r: M.r, r2: M.r2, w: M.w, start: q.t }
-  if (M.at === 'you') Object.assign(t, { x: me.x, z: me.z })
-  else if (M.at === 'front') Object.assign(t, { x: f.x + Math.sin(a) * 1.3, z: f.z + Math.cos(a) * 1.3 })
-  else Object.assign(t, { x: f.x, z: f.z })
-  if (M.aim) t.a = a
+  const t = { key, k: place?.k || M.k, n: place?.n || M.n, sh: M.sh, r: M.r, r2: M.r2, w: M.w, start: q.t }
+  const at = place?.at || M.at
+  if (at === 'you') Object.assign(t, { x: me.x, z: me.z })
+  else if (at === 'front') Object.assign(t, { x: f.x + Math.sin(a) * 1.3, z: f.z + Math.cos(a) * 1.3 })
+  else if (at === 'behind' || at === 'side') {
+    const b = at === 'side' ? a + (side * Math.PI) / 2 : a
+    Object.assign(t, { x: me.x + Math.sin(b) * place.d, z: me.z + Math.cos(b) * place.d })
+  } else Object.assign(t, { x: f.x, z: f.z })
+  if (M.aim) t.a = at === 'turn' ? a + side * place.d : a
   t.ms = Math.max(WARN, Math.round(msOf(q, M) * (f.chain ? 0.75 : 1)))
-  t.warned = inShape(t, me.x, me.z) // was Lucius ever in it? (walking out of it pays)
   t.at = q.t + t.ms
-  f.tele = t
-  q.ev.push({ type: 'tele', i: f.i, tele: t })
+  t.warned = inShape(t, me.x, me.z) // was Lucius ever in it? (walking out of it pays)
+  return t
 }
-function boom(q, f, me) {
-  const t = f.tele
+// (REACT and a little more: he may be walking the wrong way when it appears.)
+// May this shape be painted now? Only if that leaves Lucius a spot clear of all the red that he can still reach.
+const fair = (q, me, t) => !q.def.fair || !!safeSpot(q, me, { shapes: [...shapesOf(q), t], react: REACT + 400 })
+function cast(q, f, me, key) {
+  const W = WAVES[key]
+  const t = shape(q, f, me, W?.first || key)
+  if (!fair(q, me, t)) return false
+  f.yaw = Math.atan2(me.x - f.x, me.z - f.z)
+  f.tele = t
+  f.wave = { left: (W?.then || []).map((x) => ({ ...x, due: q.t + x.after })), from: { x: me.x, z: me.z }, warned: false, hit: false }
+  q.ev.push({ type: 'tele', i: f.i, n: 0, tele: t })
+  return true
+}
+// A man's wave: paint what is due, land what is full, and when all of it is down, count the cost.
+function wave(q, f, me) {
+  const W = f.wave
+  for (const x of W.left.filter((x) => q.t >= x.due)) {
+    const s = q.random() < 0.5 ? 1 : -1
+    const t = !(x.moved && dist(me, W.from) < x.moved) && [s, -s].map((side) => shape(q, f, me, x.m, x, side)).find((t) => fair(q, me, t))
+    if (t) {
+      f.more.push(t)
+      q.ev.push({ type: 'tele', i: f.i, n: 1, tele: t })
+    }
+    // No fair place for it: he looks again for a moment, then lets it go.
+    if (t || q.t > x.due + 400) W.left.splice(W.left.indexOf(x), 1)
+  }
+  for (const t of [f.tele, ...f.more]) {
+    if (!t) continue
+    if (inShape(t, me.x, me.z)) t.warned = true
+    if (q.t < t.at) continue
+    boom(q, f, me, t)
+    if (q.status !== 'play') return
+  }
+  if (f.tele || f.more.length || W.left.length) return
+  f.wave = null
+  const M = MOVES[W.key]
+  if (M.chain && f.chain < M.chain) {
+    f.chain++
+    f.chainKey = W.key
+    f.chainAt = q.t + 350
+    return
+  }
+  f.chain = 0
+  f.next = q.t + (f.every[0] + q.random() * (f.every[1] - f.every[0])) * f.pace
+  // He swung at a man who is no longer there: off balance, open to a sure, heavy blow.
+  if (W.warned && !W.hit) {
+    f.open = q.t + OPEN
+    f.next = Math.max(f.next, f.open + 600)
+    q.stats.opens++
+    q.ev.push({ type: 'open', i: f.i, ms: OPEN })
+  }
+}
+function boom(q, f, me, t) {
   const M = MOVES[t.key]
-  f.tele = null
+  const first = t === f.tele
+  if (first) f.tele = null
+  else f.more = f.more.filter((x) => x !== t)
   const hit = inShape(t, me.x, me.z)
   q.stats.booms++
   let dmg = 0
+  const W = f.wave
+  W.warned ||= t.warned
   if (hit) {
+    W.hit = true
     q.stats.boomHits++
-    dmg = hurt(q, biteOf(q, M))
+    dmg = hurt(q, biteOf(q, t))
   }
-  if (M.lunge) {
+  if (first) W.key = t.key
+  if (first && M.lunge) {
     const reach = hit ? Math.max(0, Math.hypot(me.x - t.x, me.z - t.z) - 1) : t.r
     f.dash = { x0: f.x, z0: f.z, x1: t.x + Math.sin(t.a) * reach, z1: t.z + Math.cos(t.a) * reach, t0: q.t, ms: 280 }
   }
-  q.ev.push({ type: 'boom', i: f.i, tele: t, hit, dmg })
-  if (M.chain && f.chain < M.chain) {
-    f.chain++
-    f.chainKey = t.key
-    f.chainAt = q.t + 350
-  } else {
-    f.chain = 0
-    f.next = q.t + (f.every[0] + q.random() * (f.every[1] - f.every[0])) * f.pace
-    // He swung at a man who is no longer there: off balance, open to a sure, heavy blow.
-    if (t.warned && !hit && q.status === 'play') {
-      f.open = q.t + OPEN
-      f.next = Math.max(f.next, f.open + 600)
-      q.stats.opens++
-      q.ev.push({ type: 'open', i: f.i, ms: OPEN })
-    }
-  }
+  q.ev.push({ type: 'boom', i: f.i, n: first ? 0 : 1, tele: t, hit, dmg })
 }
 function stepTo(q, f, x, z, me) {
   if (Math.hypot(x - q.centre.x, z - q.centre.z) > RADIUS || !q.open(x, z)) return false
@@ -298,6 +384,7 @@ function phases(q) {
     if (ph.moves && lead.hp > 0) lead.moves = ph.moves.slice()
     if (ph.pace) for (const f of q.foes) f.pace = ph.pace
     for (const k of ph.adds || []) addFoe(q, k)
+    for (const f of q.foes) if (ph.also?.[f.kind]) f.moves = ph.also[f.kind].slice()
     q.ev.push({ type: 'phase', say: ph.say || '' })
   }
 }
@@ -312,28 +399,29 @@ export function questTick(q, dt, me) {
   }
   const live = standing(q)
   for (const f of live) {
+    if (f.wave && f.dash) wave(q, f, me)
+    if (q.status !== 'play') return flush(q)
     if (f.dash) {
       const u = Math.min(1, (q.t - f.dash.t0) / f.dash.ms)
       if (!stepTo(q, f, f.dash.x0 + (f.dash.x1 - f.dash.x0) * u, f.dash.z0 + (f.dash.z1 - f.dash.z0) * u, me) || u >= 1) f.dash = null
       continue
     }
-    if (f.tele) {
-      if (inShape(f.tele, me.x, me.z)) f.tele.warned = true
-      if (q.t >= f.tele.at) boom(q, f, me)
+    if (f.wave) {
+      wave(q, f, me)
       if (q.status !== 'play') return flush(q)
       continue
     }
     if (f.chain && q.t >= f.chainAt) {
-      cast(q, f, me, f.chainKey)
+      if (!cast(q, f, me, f.chainKey)) f.chainAt = q.t + 200
       continue
     }
     if (isOpen(q, f)) continue
     const d = dist(me, f)
     if (q.t >= f.next) {
-      const pool = f.moves.filter((k) => d >= (MOVES[k].min || 0) && d <= (MOVES[k].range || (MOVES[k].at === 'you' ? 13 : MOVES[k].r + 0.6)))
+      const pool = f.moves.filter((k) => d >= (moveOf(k).min || 0) && d <= (moveOf(k).range || (moveOf(k).at === 'you' ? 13 : moveOf(k).r + 0.6)))
       if (pool.length) {
-        cast(q, f, me, pool[Math.floor(q.random() * pool.length)])
-        continue
+        if (cast(q, f, me, pool[Math.floor(q.random() * pool.length)])) continue
+        f.next = q.t + 200 // no clear ground left for Lucius just now: he waits
       }
     }
     if (f.post) {
@@ -369,7 +457,7 @@ export function questTick(q, dt, me) {
     q.clock -= ROUND
     const Y = q.you
     for (const f of standing(q)) {
-      if (f.tele || f.dash || isOpen(q, f) || --f.cd > 0) continue
+      if (f.wave || f.dash || isOpen(q, f) || --f.cd > 0) continue
       const reach = f.stones && q.you.fight === f.i ? Math.max(f.reach, Y.stats.reach) : f.reach
       if (dist(me, f) > reach + 0.3) {
         f.cd = 1
@@ -399,7 +487,8 @@ export function questTick(q, dt, me) {
     q.stats.dealt += dmg
     q.ev.push({ type: 'fx', from: -1, to: tg.i, dmg, kind: r.kind, open })
     if (!tg.hp) {
-      tg.tele = tg.dash = null
+      calm(tg)
+      tg.dash = null
       Y.fight = -1
       q.ev.push({ type: 'down', i: tg.i })
     }
@@ -430,14 +519,92 @@ export function stepOut(t, me, from) {
   const n = Math.hypot(dx, dz) || 1
   return { x: me.x + (dx / n) * k, z: me.z + (dz / n) * k }
 }
+// How far a point is from the red of a shape (0 inside it).
+export function gap(s, x, z) {
+  if (inShape(s, x, z)) return 0
+  const dx = x - s.x,
+    dz = z - s.z,
+    d = Math.hypot(dx, dz)
+  if (s.sh === 'circle') return d - s.r
+  if (s.sh === 'ring') return d > s.r ? d - s.r : (s.r2 || 0) - d
+  if (s.sh === 'line') {
+    const along = dx * Math.sin(s.a) + dz * Math.cos(s.a),
+      across = Math.abs(dx * Math.cos(s.a) - dz * Math.sin(s.a))
+    return Math.hypot(Math.max(0, -along, along - s.r), Math.max(0, across - s.w / 2))
+  }
+  const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - s.a), Math.cos(Math.atan2(dx, dz) - s.a)))
+  if (off <= s.w / 2) return d - s.r
+  // Beside the cone: the nearest point of its straight edge.
+  const on = Math.min(s.r, Math.max(0, d * Math.cos(off - s.w / 2)))
+  return Math.hypot(d * Math.cos(off - s.w / 2) - on, d * Math.sin(off - s.w / 2))
+}
+// The nearest paving stone clear of all the red (by CLEAR on every side) that Lucius can walk to in time: REACT ms to
+// see it, STRIDE m/s, round walls, and out of each shape on the way before it lands. Null if there is none.
+// path: the stones on the way there.
+// The fights use it to hold back red that would leave nowhere to go; the sims and playtest bots, to choose a step.
+export function safeSpot(q, me, { shapes = shapesOf(q), react = REACT, reach = 7 } = {}) {
+  const clear = (x, z) => shapes.every((s) => gap(s, x, z) >= CLEAR)
+  const men = q.foes.filter((f) => f.hp > 0)
+  // On from one stone to the next: when he steps off, how long he has walked, and whether he was caught on the way.
+  const inTime = (ax, az, bx, bz, from, to) => {
+    for (let i = 0; i <= 4; i++) {
+      const x = ax + ((bx - ax) * i) / 4,
+        z = az + ((bz - az) * i) / 4,
+        t = q.t + react + ((from + ((to - from) * i) / 4) / STRIDE) * 1000
+      if (shapes.some((s) => t >= s.at && inShape(s, x, z))) return false
+    }
+    return true
+  }
+  const done = new Set()
+  const open = []
+  const cx = Math.round(me.x),
+    cz = Math.round(me.z)
+  for (let x = cx - 1; x <= cx + 1; x++)
+    for (let z = cz - 1; z <= cz + 1; z++) {
+      const d = Math.hypot(x - me.x, z - me.z)
+      if (d < 1 && q.open(x, z) && inTime(me.x, me.z, x, z, 0, d)) open.push({ x, z, d, path: [{ x, z }] })
+    }
+  while (open.length) {
+    let k = 0
+    for (let i = 1; i < open.length; i++) if (open[i].d < open[k].d) k = i
+    const c = open.splice(k, 1)[0]
+    const id = c.x + ',' + c.z
+    if (done.has(id)) continue
+    done.add(id)
+    if (clear(c.x, c.z) && men.every((f) => dist(f, c) > 0.8) && dist(c, q.centre) < (q.def.flee || FLEE) - 1) return { x: c.x, z: c.z, path: c.path, ms: react + (c.d / STRIDE) * 1000 }
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dz = -1; dz <= 1; dz++) {
+        const x = c.x + dx,
+          z = c.z + dz,
+          d = c.d + Math.hypot(dx, dz)
+        if ((!dx && !dz) || d > reach || done.has(x + ',' + z)) continue
+        if (!q.open(x, z) || !q.open(x, c.z) || !q.open(c.x, z) || !inTime(c.x, c.z, x, z, c.d, d)) continue
+        open.push({ x, z, d, path: [...c.path, { x, z }] })
+      }
+  }
+  return null
+}
 // May Lucius go back to his man now? Not while a telegraph covers the ground beside him or the way there. (A blow
 // winding up somewhere else is no reason to wait.)
 export function safeBack(q, me, tg, reach = 1.6) {
   const d = dist(me, tg)
   const k = d > 0.01 ? Math.max(0, d - reach * 0.8) / d : 0
-  for (const f of q.foes)
-    if (f.tele && f.hp > 0)
-      for (let i = 0; i <= 8; i++) if (inShape(f.tele, me.x + ((tg.x - me.x) * k * i) / 8, me.z + ((tg.z - me.z) * k * i) / 8)) return false
+  for (const s of shapesOf(q)) for (let i = 0; i <= 8; i++) if (inShape(s, me.x + ((tg.x - me.x) * k * i) / 8, me.z + ((tg.z - me.z) * k * i) / 8)) return false
   return true
+}
+// Walk `far` metres along a safe spot's path (the sims and tests).
+export function stroll(me, path, far) {
+  while (path.length && far > 0) {
+    const [to] = path
+    const d = dist(me, to)
+    if (d <= far) {
+      Object.assign(me, to)
+      path.shift()
+    } else {
+      me.x += ((to.x - me.x) * far) / d
+      me.z += ((to.z - me.z) * far) / d
+    }
+    far -= d
+  }
 }
 export const questXp = (q) => q.stats.dealt * 2

@@ -500,6 +500,24 @@ brawling, lesson)`, run by `field.js`). `fight-marks.js` draws the telegraphs, t
 - Balance: `npm run combat-sim` (a poor and a good scripted player at a normal save's level and kit);
   `tests/combat.test.js` holds looser bounds. At levels 1-5 a street fight lasts about 7 s, too short to be lost by
   standing still, and stays that way: its health sets its XP. Playtest: `npm run combat`.
+- **Waves (22 Dec 2026).** In the later phases of the five fights from The Open Door on, a move brings more red
+  (`WAVES`): behind Lucius or to one side of him, across from the man himself, then at his feet if he has moved. Only
+  shapes the game already had, each with its own full warning (1.8 s or more). A man who stands still meets only the
+  first. The opening comes when the whole wave has missed him.
+- **Always a way out.** In those fights no red is painted unless `safeSpot()` finds a paving stone 0.3 m clear of all of
+  it that Lucius can walk to in time (a second to start, 4.5 m/s, round walls); otherwise the man waits, or tries the
+  other side. `tests/safespot.test.js` checks every paint, and plays a man who sees everything: never hit.
+- Balance, 2,000 fights each, wins in the usual kit (tier 1 kit in brackets; Ursus: no side play):
+
+  | Fight | Careful, first try | Slow, first try | Slow, steadier try |
+  |---|---|---|---|
+  | Ursus | 99.8% (98.8%) | 50% (0.3%) | 100% (56%) |
+  | Appian ambush | 100% (100%) | 22% (4%) | 100% (96%) |
+  | Red crew | 99.8% (99.3%) | 37% (11%) | 99% (95%) |
+  | Vault thief | 100% (99.8%) | 37% (6%) | 100% (92%) |
+  | Optio | 99.3% (99%) | 20% (10%) | 80% (73%) |
+
+  The careful player sees nine shapes in ten. One who sees seven in ten wins 95-99.5%.
 
 **Engine additions (`quests.js`).**
 - `step.then`: a second half for a step, a step of its own (Seven Copies `post`, then the man tearing the copies

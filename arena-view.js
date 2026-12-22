@@ -15,7 +15,7 @@ import { walkable } from './world.js'
 import { fighter, strike, hitSkill } from './brawl.js'
 import { inShape } from './foes.js'
 import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
-import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, FIGHTS } from './arena.js'
+import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, safeSpot, calm, FIGHTS } from './arena.js'
 
 const { min, max, abs, hypot, sin, cos, PI } = Math
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -185,7 +185,7 @@ function makeStage() {
     if (status === 'won') for (const f of F.q.foes) f.hp = 0
     else F.q.you.hp = 0
     F.q.status = status
-    for (const f of F.q.foes) f.tele = null
+    for (const f of F.q.foes) calm(f)
     handle([{ type: status }])
   }
 
@@ -250,10 +250,10 @@ function makeStage() {
         F.labels[e.i] = el
         if (e.i >= q.def.foes.length) C.notify?.(f.name + ' joins in', 2200)
       } else if (e.type === 'tele') {
-        marks.cast(e.i, e.tele)
+        marks.cast(e.n ? e.tele : e.i, e.tele)
         if (hypot(p.x - e.tele.x, p.z - e.tele.z) < 20) C.sound?.([130, 98, 65])
       } else if (e.type === 'boom') {
-        marks.boom(e.i)
+        marks.boom(e.n ? e.tele : e.i)
         const f = q.foes[e.i]
         safe(() => pose(F.rigs[e.i], aim(), e.dmg, false))
         if (e.hit) {
@@ -361,12 +361,13 @@ function makeStage() {
         max: q.you.max,
         target: q.you.fight,
         engaged: !!patrol.target,
-        foes: q.foes.map((f) => ({ i: f.i, name: f.name, hp: f.hp, max: f.max, x: f.x, z: f.z, open: isOpen(q, f), tele: f.tele ? { n: f.tele.n, sh: f.tele.sh, x: f.tele.x, z: f.tele.z, r: f.tele.r, r2: f.tele.r2, w: f.tele.w, a: f.tele.a, left: f.tele.at - q.t, inside: inShape(f.tele, p.x, p.z) } : null })),
+        foes: q.foes.map((f) => ({ i: f.i, name: f.name, hp: f.hp, max: f.max, x: f.x, z: f.z, open: isOpen(q, f), tele: f.tele ? { n: f.tele.n, sh: f.tele.sh, x: f.tele.x, z: f.tele.z, r: f.tele.r, r2: f.tele.r2, w: f.tele.w, a: f.tele.a, left: f.tele.at - q.t, inside: inShape(f.tele, p.x, p.z) } : null, more: f.more.map((t) => ({ n: t.n, sh: t.sh, x: t.x, z: t.z, r: t.r, r2: t.r2, w: t.w, a: t.a, left: t.at - q.t, inside: inShape(t, p.x, p.z) })) })),
         stats: { ...q.stats },
         me: { x: p.x, z: p.z },
         steady: !!F.steady,
       }
     },
+    spot: () => F && safeSpot(F.q, p, { react: 0 }),
     engage: (i) => F && engage(F.q.foes[i]),
     walk: (x, z) => C.travel({ x, z }),
     me: () => ({ x: p.x, z: p.z, battle: !!patrol.battle }),
