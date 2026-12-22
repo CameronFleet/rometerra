@@ -368,11 +368,11 @@ export const text = {
     series: 'The Hearth',
     date: day(2, 1, 'Kal. Feb.', '1 February'),
     facts: ['vestal', 'camenae', 'futtile', 'egeria'],
-    card: ['Water for Vesta', 'The Kalends of February. The water for the temple comes from outside the walls, and it does not touch the ground.'],
+    card: ['Water for Vesta', 'The Kalends of February. The water for the temple comes from a spring by the Porta Capena, and it does not touch the ground.'],
     steps: {
       grille: [
         ['cornelia', 'You are the clerk who made the chickens eat. The augur speaks well of you. He speaks well of nobody.'],
-        ['cornelia', 'Our water comes from the spring of the Camenae, outside the Porta Capena. Every day. The girl who carries it has a fever.'],
+        ['cornelia', 'Our water comes from the spring of the Camenae, by the Porta Capena. Every day. The girl who carries it has a fever.'],
         ['lucius', 'Can a man carry it?'],
         ['cornelia', 'The rule says the water comes from the spring and does not touch the ground. Today I need the water. Tomorrow I shall explain it to the pontiffs.'],
       ],
@@ -383,9 +383,9 @@ export const text = {
         ['cornelia', 'Do not stop. Do not let anyone stop you. Romans love to stop a man with his hands full.'],
       ],
       spring: [
-        ['narrator', 'The spring was in a grove past the gate, cold, with moss on the stones and a little shrine to the Camenae.'],
+        ['narrator', 'The spring was in a grove by the Appian Way, cold, with moss on the stones and a little shrine to the Camenae.'],
         ['narrator', 'King Numa used to meet a nymph here, people say. She gave him laws. I got wet sleeves.'],
-        ['narrator', 'I filled the jar. By the gate my fingers hurt.'],
+        ['narrator', 'I filled the jar. By the Circus my fingers hurt.'],
       ],
       runHelp: 'Carry the jar to the House of the Vestals without stopping. Pick a route round the crowds. If you stop, the jar falls.',
       spilt: [['narrator', 'The jar tipped, the water ran into the dust, and a dog drank it. Back to the spring.']],
@@ -419,7 +419,7 @@ export const text = {
     ],
     close: 'Cornelia wrote her brother’s name on a wax tablet and held it out through the grille. She did not let go of it at once.',
     commentarii:
-      'The Kalends of February. The Vestals’ water comes from the spring of the Camenae outside the Porta Capena, in a jar with no foot, so it can never be set down. I carried it through the Forum without stopping, which is harder than it sounds in a city that wants to talk to you. Cornelia, a Vestal, thanked me, and asked whether couriers went south. Her brother went with Pompey’s baggage.',
+      'The Kalends of February. The Vestals’ water comes from the spring of the Camenae by the Porta Capena, in a jar with no foot, so it can never be set down. I carried it through the Forum without stopping, which is harder than it sounds in a city that wants to talk to you. Cornelia, a Vestal, thanked me, and asked whether couriers went south. Her brother went with Pompey’s baggage.',
   },
 
   // The Hearth 3.2 · Mola Salsa (the Ides of February, before the Lupercalia).
@@ -905,7 +905,7 @@ export const text = {
         ['lepidus', 'Does he? Then he will not last. Thank you.'],
       ],
       river: [
-        ['narrator', 'Next morning the boatmen pulled a man out of the Tiber below the Sublician bridge. Neat tunic. Ink on the fingers.'],
+        ['narrator', 'Next morning the boatmen pulled a man out of the Tiber below the Aemilian bridge. Neat tunic. Ink on the fingers.'],
         ['philargyrus', 'Decimus Paccius. Treasury clerk. One of yours, I think. He had a petition in our basket.'],
         ['lucius', 'I know. I read it.'],
         ['philargyrus', 'Then you are the only one who did. Sit down. Drink this. It is water. It is all the praetor allows.'],
@@ -1316,7 +1316,7 @@ export const text = {
     vesta: {
       hints: {
         grille: 'Cornelia, at the House of the Vestals',
-        spring: 'The spring of the Camenae, outside the Porta Capena',
+        spring: 'The spring of the Camenae, by the Porta Capena',
         carry: 'Carry the jar to the Vestals. Do not stop.',
         home: 'Cornelia, at the grille',
       },
@@ -1378,9 +1378,9 @@ export const text = {
       ],
     },
     lepidus: {
-      hints: { office: 'Philargyrus, at the praetor’s table', sort: 'Sort the petitions', praetor: 'The praetor Lepidus', river: 'The Tiber, below the Sublician bridge', ring: 'Philargyrus', notes: 'Hilarus, at Aquila’s door' },
+      hints: { office: 'Philargyrus, at the praetor’s table', sort: 'Sort the petitions', praetor: 'The praetor Lepidus', river: 'The Tiber, below the Aemilian bridge', ring: 'Philargyrus', notes: 'Hilarus, at Aquila’s door' },
       bank: [
-        ['narrator', 'The boatmen had laid him on the bank below the Sublician bridge, on a sail, with a fold of it over his face.'],
+        ['narrator', 'The boatmen had laid him on the bank below the Aemilian bridge, on a sail, with a fold of it over his face.'],
         ['narrator', 'His fingers were stained to the second joint. A clerk’s hands. Mine look the same.'],
         ['narrator', 'Nobody on the bank asked who he was. In April, in Rome, that was the safest question not to ask.'],
       ],
@@ -1392,7 +1392,7 @@ export const text = {
       card: ['The Muster Line', 'The sixteenth day of January. The levy is on throughout Italy. In Rome the men drill on the Campus every evening.'],
       hints: { drill: 'Decimus, at the muster on the Campus', ara: 'The altar of Mars, on the Campus' },
       ara: [
-        ['narrator', 'The altar of Mars stands on the Campus where the levy musters. The men touch it on the way to the line.'],
+        ['narrator', 'The altar of Mars stands at the city end of the Campus. The men touch it on the way out to the muster.'],
         ['decimus', 'You held the line. Mars likes a man who holds the line. Make your vow here, before the next fight, not after.'],
         ['lucius', 'What does he ask?'],
         ['decimus', 'That you never step back. Not once, not in the whole fight. He is not a subtle god.'],
