@@ -1,6 +1,7 @@
 // Ground centre, flight radius, altitude and compass heading define each curved pass.
 // Times are seconds on an eight-second clock. Record just the two caption strings.
 import { city } from './extent.js'
+import { great } from './great.js'
 export const flights = [
   [
     'forum',
@@ -95,6 +96,8 @@ export const flights = [
   h,
   angle,
   source,
+  // (The great buildings of the bigger city are larger than the ones these passes were made for.)
+  ...(id === 'arena' && great.colosseum && { x: great.colosseum.x, z: great.colosseum.z, r: 112, h: 115 }),
   captions: [
     [0, a],
     [(8 * a.length) / (a.length + b.length), b],

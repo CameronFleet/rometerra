@@ -3,7 +3,7 @@ import { architectureCamera, arrival, roomAt, roomName, sightline } from './came
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -11,11 +11,13 @@ import { relief, groundLaying } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
+import { within } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
+import { updateGreats, castGreats, roomLight, greatState, setCrowd } from './great-view.js'
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
@@ -458,21 +460,23 @@ export function createView(canvas, state) {
   }
   resize()
   addEventListener('resize', resize)
-  function paving(x, y) {
+  function paving(x, y, level = elevation) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
     let pt
-    floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
+    floor.constant = -level(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
       pt = ray.ray.intersectPlane(floor, new T.Vector3())
       if (!pt) break
-      floor.constant = -elevation(pt.x, pt.z)
+      floor.constant = -level(pt.x, pt.z)
     }
     return pt && { x: pt.x, z: pt.z }
   }
   function pick(x, y) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
+    const hall = roomAt(hero.g.position)?.landmark?.great // in there the floor is what he taps, not the walls or roof
     const hit = picks
       .flatMap((o) => {
+        if (hall && o.userData.landmark) return []
         if ((!o.visible && !o.userData.landmark) || !o.parent.visible || o.material.opacity < 0.15) return []
         const { x, z } = o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
@@ -490,6 +494,7 @@ export function createView(canvas, state) {
       })
       .sort((a, b) => a.distance - b.distance)
       .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
+    if (hall && !hit) return paving(x, y, feetAt)
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
       const [u, v] = toLocal(q, hero.g.position.x, hero.g.position.z)
@@ -758,6 +763,56 @@ export function createView(canvas, state) {
   let initial = true,
     vista = null
   let terrainTilt=0
+  // Lucius brightens as he crosses the sun on the floor of a dark room.
+  let sunned = 0
+  function sunOn(k, dt) {
+    sunned += (k - sunned) * (1 - Math.exp(-dt * 12))
+    if (sunned < 0.01 && !hero.g.fadeMaterial) return
+    if (!hero.g.fadeMaterial) fadeFigure(hero.g, false, 0) // his own copy of the stone everybody shares
+    hero.g.fadeMaterial.color.setScalar(1 + 1.1 * sunned)
+  }
+  // The lens in a great building's room: on its boom, short of the first wall or column behind him (their boxes, not
+  // the model's many triangles), never under the floor or through a low vault.
+  const roomWalls = new Map()
+  let boomIn = 0
+  const lean = { turn: 0, up: 0 }
+  const LEANS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5].flatMap((turn) => [0, 0.3, 0.6].map((up) => ({ turn, up })))
+  function indoorEye(o, origin, eye, ease) {
+    if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
+    const walls = roomWalls.get(o), length = eye.distanceTo(origin), at = new T.Vector3()
+    const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
+    const stand = (q) => at.set(Math.sin(turn + q.turn) * Math.cos(up + q.up), Math.sin(up + q.up), Math.cos(turn + q.turn) * Math.cos(up + q.up)).multiplyScalar(length).add(origin)
+    const room = (q) => {
+      let far = firstWall(walls, origin, stand(q)) * length
+      // Out over the rows of seats, above the wall of the sand: as far as the first row that is higher than the lens.
+      // And short of statues and lamps, which are known only as ground where nobody can stand.
+      for (let d = 0.8; d < far; d += 0.4) {
+        const [u, v] = within(o, origin.x + ((at.x - origin.x) * d) / length, origin.z + ((at.z - origin.z) * d) / length), y = origin.y + ((at.y - origin.y) * d) / length - o.base
+        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < o.low + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
+      }
+      return far - 0.35
+    }
+    // His back to a wall: look past his shoulder, or from higher up, where there is room to stand back.
+    const enough = Math.min(length, 3)
+    let to = LEANS[0], best = room(to)
+    if (best < enough) {
+      best = Math.min(best, enough) + (lean.at === to ? 0.2 : 0)
+      for (const q of LEANS) {
+        if (up + q.up > 1.2) continue
+        const worth = Math.min(room(q), enough) - 0.3 * Math.abs(q.turn) - 0.5 * q.up + (lean.at === q ? 0.2 : 0) // (what it did last it goes on doing, all else equal)
+        if (worth > best) (best = worth), (to = q)
+      }
+    }
+    lean.at = to
+    lean.turn += (to.turn - lean.turn) * ease
+    lean.up += (to.up - lean.up) * ease
+    const reach = Math.max(1.15, Math.min(length, room(lean)))
+    boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn ? Math.min(1, ease * 3) : ease)
+    // Easing in never leaves it behind a wall.
+    eye.copy(stand(lean)).sub(origin).multiplyScalar(Math.min(boomIn, reach + 0.3) / length).add(origin)
+    const [u, v] = within(o, eye.x, eye.z)
+    eye.y = Math.min(Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4), o.base + o.ceiling(u, v) - 0.4)
+  }
   let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
   let fightLens = false, // a quest fight (arena-view.js): look down on the ground he can step to
@@ -766,7 +821,10 @@ export function createView(canvas, state) {
   function render(p, path, selected, work, t, dt, target, enemy) {
     here = p
     if (absent) present(true)
+    const own = region ? null : roomLight(p) // a great building's room has its own light
+    lights.room(own?.looks, own?.k)
     lights.tick(dt)
+    sunOn(own?.sun || 0, dt)
     const fight = target !== null ? state.watch.board : null
     if (finishFrame) {
       finishFrame.left -= dt
@@ -962,13 +1020,15 @@ export function createView(canvas, state) {
     const origin = new T.Vector3(p.x, feetAt(p.x, p.z) + 1.55, p.z)
     watch.copy(origin)
     if (inside) {
-      rig.resolve(p, eye, ease)
+      if (room?.landmark?.great) indoorEye(room.landmark, origin, eye, still || initial ? 1 : 1 - Math.exp(-dt * 6))
+      else rig.resolve(p, eye, ease)
       const share = strip ? 1 : 0.5
       if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
       pull = 1
     } else {
       rig.reset()
+      boomIn = 0
       // Pull the eye in front of any building it would sit inside (a wall
       // right behind Lucius), quickly, and let it spring back out when clear.
       const want = reach(blockers, origin, eye)
@@ -1033,7 +1093,7 @@ export function createView(canvas, state) {
     // more precision. Street-level and fight cameras keep 0.2 m, and so does
     // an eye pulled in front of a building (never more than 8% of the way
     // from the eye to Lucius, so nothing near the lens is cut).
-    const nearPlane = inside ? 0.96 : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
+    const nearPlane = inside ? (boomIn ? Math.min(0.96, Math.max(0.2, boomIn * 0.3)) : 0.96) : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
     if (Math.abs(camera.near - nearPlane) > 0.01 * nearPlane) {
       camera.near = nearPlane
       camera.updateProjectionMatrix()
@@ -1108,7 +1168,8 @@ export function createView(canvas, state) {
     // Buildings whose box holds the lens (Lucius on a temple's steps: the boom isn't pushed out of the one he stands in).
     holding.clear()
     if (!inside) for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
-    const onDais = !!room?.style
+    const indoorRoom = room?.landmark?.great ? null : room // (a great building's floor is ground like any other: deck)
+    const onDais = !!indoorRoom?.style
     // The bigger map's houses: only those near the lens or in its way, and those still fading back, need a look.
     const touched = []
     if (cut.houses)
@@ -1234,11 +1295,11 @@ export function createView(canvas, state) {
     shadow.visible = halo.visible = border.visible = !reveal
     // In the street he stands on the paving, and his ring lies on the highest stone it touches (a raised footway or
     // kerb used to swallow half of it).
-    const footing = indoor || room ? 0 : streetLift(p.x, p.z)
+    const footing = indoor || indoorRoom ? 0 : streetLift(p.x, p.z)
     const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022 + footing
-    const under = indoor || room ? lift : 0.022 + Math.max(footing, ringLift(p.x, p.z))
+    const under = indoor || indoorRoom ? lift : 0.022 + Math.max(footing, ringLift(p.x, p.z))
     // (A landmark's steps are already in the height every figure is stood at: roads.js groundMatrix.)
-    hero.g.position.set(p.x, 0.07 + lift - (indoor || room ? 0 : deck(p.x, p.z)) + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
+    hero.g.position.set(p.x, 0.07 + lift - (indoor || indoorRoom ? 0 : deck(p.x, p.z)) + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
     shadow.position.set(p.x, under + 0.065, p.z)
     halo.position.set(p.x, under + 0.079, p.z)
     border.position.set(p.x, under + 0.078, p.z)
@@ -1380,6 +1441,7 @@ export function createView(canvas, state) {
     tilt = ownTilt
     if (!region) {
       updateLandmarks(camera.position, dt, lights.lamp, still)
+      updateGreats(camera.position, p, dt, lights.lamp, still)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
@@ -1450,9 +1512,9 @@ export function createView(canvas, state) {
     if (!renderer.shadowMap.needsUpdate) return
     const hidden = cut.filter((o) => !o.g.visible && !o.indoor)
     for (const o of hidden) o.g.visible = true
-    if (!region) castLandmarks(true)
+    if (!region) castLandmarks(true), castGreats(true)
     renderer.render(scene, skyward)
-    if (!region) castLandmarks(false)
+    if (!region) castLandmarks(false), castGreats(false)
     for (const o of hidden) o.g.visible = false
   }
   // The stand-ins are few and kept: each goes where its position says, or waits outside the scene.
@@ -1539,6 +1601,7 @@ export function createView(canvas, state) {
     lens.updateMatrixWorld()
     if (!region) {
       updateLandmarks(lens.position, 1 / 30, lights.lamp)
+      updateGreats(lens.position, null, 1 / 30, lights.lamp)
       updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
       updateHills(lens, performance.now() / 1000, 1 / 30, lights.lamp, true)
     }
@@ -1723,6 +1786,8 @@ export function createView(canvas, state) {
       }
     },
     street: housesState, // tests/street-shots.js
+    greats: greatState,
+    arenaCrowd: (knobs) => setCrowd('colosseum', knobs), // { full, cheer }, each 0 to 1
     landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65

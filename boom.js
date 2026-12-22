@@ -127,6 +127,17 @@ export function reach(index, origin, eye, { pad = 0.25, margin = 0.3 } = {}) {
   return t
 }
 
+// How far along a→b (0..1) the first box is entered: indoors, where walls do not fade. Boxes that hold a don't count.
+export function firstWall(index, a, b, pad = 0.2) {
+  let t = 1
+  for (const box of candidates(index, a, b, pad, scratch)) {
+    if (contains(box, a.x, a.y, a.z, pad)) continue
+    const span = slab(box, a, b, pad)
+    if (span) t = Math.min(t, span[0])
+  }
+  return t
+}
+
 // While the boom springs back out, never park the eye inside a wall: hop past
 // a building the boom crosses (it is faded anyway). Returns the fraction.
 export function settle(index, origin, eye, t, want, { pad = 0.25, margin = 0.3 } = {}) {

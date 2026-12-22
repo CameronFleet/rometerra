@@ -7,6 +7,7 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
+import { buildGreats } from './great-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
 import { crowdPool, wantsPool } from './crowd-pool.js'
@@ -3251,6 +3252,14 @@ function build(scene) {
   ]
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
+  for (const { o, people: g } of buildGreats(scene, cut, picks, spot))
+    for (const [u, v, facing, job] of o.people) {
+      const a = local(job)
+      a.g.position.set(u, 0.05, v)
+      a.g.rotation.y = facing
+      g.add(a.g)
+      workers.push({ a, x: o.x, z: o.z, job })
+    }
   buildTerraces(scene, cut)
   buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
