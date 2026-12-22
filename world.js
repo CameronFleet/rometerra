@@ -1312,6 +1312,27 @@ function flow(goal) {
 }
 const connected = flow({ x: 0, z: 3 })
 for (let i = 0; i < cells.length; i++) if (!connected[piece[i]]) cells[i] = 0
+// The open ground that line just closed, because nobody could walk there: each patch's size and one of its cells, largest
+// first. A big one is a fault in the plan: a yard or a terrace with no way in. (For tests; the game never asks.)
+export function cutOff() {
+  const left = new Uint8Array(cells.length),
+    out = []
+  for (let i = 0; i < left.length; i++) left[i] = piece[i] && !connected[piece[i]] ? 1 : 0
+  for (let i = 0; i < left.length; i++) {
+    if (!left[i]) continue
+    const todo = [i]
+    let n = 0
+    left[i] = 0
+    while (todo.length) {
+      const c = todo.pop(),
+        x = c % WIDE
+      n++
+      for (const [k, on] of [[c - 1, x > 0], [c + 1, x < WIDE - 1], [c - WIDE, true], [c + WIDE, true]]) if (on && left[k]) (left[k] = 0), todo.push(k)
+    }
+    out.push({ x: X0 + (i % WIDE), z: Z0 + Math.floor(i / WIDE), cells: n })
+  }
+  return out.sort((a, b) => b.cells - a.cells)
+}
 export function route(start, dest, yaw = 0.39) {
   if (dest.type === 'mark') dest = nearest(dest.arrive || dest)
   const large = dest.type === 'land'

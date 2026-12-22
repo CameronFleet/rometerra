@@ -29,9 +29,15 @@ Things lying in Ostia south of z 215 (its new docks, from m3 on) are lost if the
 puts nothing down on ground it doesn't have. Accepted: a dropped thing is gone after half an hour anyway. Everything else he owns
 stays.
 
+After a rollback in which he doesn't move, he comes back exactly where he was, with one accepted exception. On ground that was
+opened on 22 Dec 2026 every live build so far writes the save a step to the side (`FRESH`, savespot.js), so his place is converted
+afresh. All 1,720 such spots on the plan of 22 Dec were tried: 1 to 3 m off for most, 23 m at the most, always on open ground, on
+the same side of the river and the walls, and never more than a 27 m walk away, so not across a wall. `tests/mapsave.test.js` tries them.
+
 Inside a great building he keeps his place in it: the same part of it along its own turn, however the plan moved, turned or enlarged
-it, and the same for things dropped there. Walls don't grow with a building, so he may land a step or two (2.5 m) aside. Only if
-nobody can stand there on the new floor is he put where "walk here" ends (`sites[id].arrive`, else `venues[id]`). A plot whose
+it, and the same for things dropped there. Walls don't grow with a building, so he may land a step or two (2.5 m) aside. If
+that is closed too, the same metres from its middle (the Colosseum's sand didn't grow with its walls: all 3,343 spots of today's keep
+their place on the modeller's floor). Only if nobody can stand there on the new floor is he put where "walk here" ends (`sites[id].arrive`, else `venues[id]`). A plot whose
 middle is no longer the old building's (the Pantheon with its porch: the round room stands 9.7 m behind it), or that only leaves room
 round a building of the old size, must say so in the list `both()` reads: `heart: [0, -9.7]`, or `[0, 0]`. Then metres count. `tests/mapsave.test.js` tries every spot.
 

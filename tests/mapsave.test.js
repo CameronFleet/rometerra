@@ -228,7 +228,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
           [k, l] = [b.w / a.w, b.d / a.d] // (the plan may have it larger or smaller)
         assert.ok(walkable(q.x, q.z), a.kind)
         n.spots++
-        if (Math.hypot(i - u * k, j - v * l) <= 2.5) n.same++
+        if (Math.min(Math.hypot(i - u * k, j - v * l), Math.hypot(i - u, j - v)) <= 2.5) n.same++
         else if (apart(q, end) < 12) n.arrival++
         else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
       }
@@ -244,7 +244,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
       b = open(s)
     for (const [k, e] of [[b, s], ...b.ground.map((q, i) => [q, s.ground[i]])]) {
       const [u, v] = toLocal(arena, e.x, e.z), [i, j] = toLocal(twin, k.x, k.z)
-      assert.ok(Math.hypot((u * twin.w) / arena.w - i, (v * twin.d) / arena.d - j) <= 2.5, JSON.stringify([e, k]))
+      assert.ok(Math.min(Math.hypot((u * twin.w) / arena.w - i, (v * twin.d) / arena.d - j), Math.hypot(u - i, v - j)) <= 2.5, JSON.stringify([e, k]))
     }
     const c = open(write(b))
     assert.deepEqual([c.x, c.z, c.ground.map((q) => [q.x, q.z])], [b.x, b.z, b.ground.map((q) => [q.x, q.z])])
@@ -281,6 +281,42 @@ test('a great building laid out again: his place in it if the new floor has it, 
   // A smaller plot: still inside it.
   const small = { ...twin, w: 60, d: 50 }
   for (const [x, z] of [[225, 85], [325, 112], [276, 99], [290, 135]]) { const [i, j] = toLocal(small, ...Object.values(indoors({ x, z }, site, small, () => true, () => end))); assert.ok(Math.abs(i) <= 31 && Math.abs(j) <= 26, JSON.stringify([x, z, i, j])) }
+})
+test('a step beside him: where an older build writes the save next to him, he comes back close by, never across a wall', async () => {
+  const { fresh: opened } = await import('../savespot.js') // (the same list in the last builds)
+  const { back } = await import('../mapsave.js')
+  const old = builds['2479a72']
+  // How many steps from a to b, up to `most`.
+  const steps = (a, b, most) => {
+    const seen = new Set([a.x + ',' + a.z])
+    let now = [a]
+    for (let n = 0; n <= most && now.length; n++) {
+      if (now.some((q) => q.x === b.x && q.z === b.z)) return n
+      const next = []
+      for (const q of now)
+        for (let i = -1; i <= 1; i++)
+          for (let j = -1; j <= 1; j++) {
+            const c = { x: q.x + i, z: q.z + j },
+              k = c.x + ',' + c.z
+            if (!seen.has(k) && walkable(c.x, c.z)) seen.add(k), next.push(c)
+          }
+      now = next
+    }
+    return Infinity
+  }
+  let n = 0
+  for (let x = old.world.bounds[0]; x <= old.world.bounds[1]; x++)
+    for (let z = old.world.bounds[2]; z <= old.world.bounds[3]; z++) {
+      if (!opened(x, z) || !old.world.walkable(x, z)) continue
+      const p = forward({ x, z }),
+        was = back(p)
+      if (!opened(was.x, was.z)) continue
+      n++
+      const q = open(old.write(old.open(write({ ...fresh(), ...p }))))
+      assert.ok(walkable(q.x, q.z) && sideOf(q) === sideOf(p), JSON.stringify([p, q]))
+      assert.ok(apart(p, q) < 25 && steps(p, q, 30) <= 30, JSON.stringify([p, q]))
+    }
+  assert.ok(n > 300, n + ' tried')
 })
 test('things put aside for a later build are converted with the rest', () => {
   const at = world.nearest({ x: 250, z: 300 })
