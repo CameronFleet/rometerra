@@ -1,13 +1,15 @@
 // M3: regions outside the walls. A region is a rectangle of the same metres as the city, set beyond the city's
 // edge, so a position alone says which world it is in and nothing has to pass "where am I" around. world.js asks
 // here first for walkable, nearest and route; view.js swaps what is drawn. Pure: no DOM, no three.js.
-//   def = { id, name, bounds: [x0, x1, z0, z1], arrival, city, open(x, z), district(x, z) }
+//   def = { id, name, bounds: [x0, x1, z0, z1], arrival, city, open(x, z), district(x, z), map? }
+// map: only once a region has been laid out again since it went live (mapsave.js): { version: 2, bounds (as they were),
+// forward(p), back(p) }, from its first metres to these and back. Saves always hold the first.
 // Keep every region under 3,276 m from the origin: multiplayer sends positions as int16 tenths of a metre.
 import { MAP } from './extent.js'
 import { ostia } from './ostia.js'
 import { stow } from './stow.js'
 export const regions = {}
-const grids = new Map() // id -> Uint8Array, made on first use
+const grids = new Map() // def -> its cells, made on first use
 export function registerRegion(def) {
   regions[def.id] = def
   return def
@@ -24,7 +26,7 @@ export function regionAt(x, z) {
 }
 export const regionOf = (p) => regionAt(p.x, p.z)
 function grid(r) {
-  let g = grids.get(r.id)
+  let g = grids.get(r)
   if (g) return g
   const [x0, x1, z0, z1] = r.bounds,
     w = x1 - x0 + 1,
@@ -51,7 +53,7 @@ function grid(r) {
     }
   }
   g = { cells, w, x0, z0 }
-  grids.set(r.id, g)
+  grids.set(r, g)
   return g
 }
 export function regionWalkable(r, x, z) {
@@ -121,6 +123,8 @@ export function artOf(def, ms = PATIENCE) {
 }
 
 // ---- Saves ----
+// The keys a file may say it under: { id, x, z, ground }. (m3 writes `abroad`; `region` is the older name.)
+export const AWAY = ['abroad', 'region']
 // In a region the save keeps the city quay in x, z and says where he really is in `region`. A build that has never
 // heard of regions, or one whose region fails to load, opens the same save at the quay with everything intact:
 // restore() refuses a whole save for one unwalkable position, so region coordinates must never sit in x, z or in

@@ -4,16 +4,18 @@
 // THE RULE: in the file, x, z, the foes of a parked fight and dropped things are ALWAYS map 1's metres. The old builds
 // (069587c, 8dad558, eb2b76f, m3) refuse a whole save for one position off their map, so they must never see another.
 // The real places on the bigger map stand beside them in one key those builds carry along unread:
-//   citymap: { v: 2, x, z, was: [x, z], foes: [[x, z, wasX, wasZ], ...], ground: { id: [x, z, wasX, wasZ] } }
+//   maps: { rome2: { at: [x, z, wasX, wasZ], foes: [[x, z, wasX, wasZ], ...], ground: { id: [x, z, wasX, wasZ] } } }
 // Each is believed only while the old position beside it is still the one in the file. If an older build has moved him
 // since, the old position is right and is converted afresh. So nothing can be converted twice: a file never holds a
 // converted position where an old one belongs, and there is no "already converted" mark that could be wrong.
-// Places outside the city (regions.js) are the same on every map and pass through untouched.
+// Every place has its own map version, and its own entry: a region laid out again (regions.js `map`) gets ostia2 beside
+// rome2, its first metres staying in the file. Rome and Ostia may change in either order; an entry this build does not
+// use (a newer map's, after a roll-back) is carried along for the build that does.
 import { MAP, SCALE } from './extent.js'
 import { LOTS, SHOPS } from './map-1.js'
 import { river, walls, decks, island, water, near, bounds, onBridge } from './geography.js'
 import { landmarkLots, shops, shopAt, walkable, nearest } from './world.js'
-import { regions, regionOf, packSave } from './regions.js'
+import { regions, regionOf, packSave, AWAY } from './regions.js'
 import { savable } from './savespot.js'
 import { toLocal, toWorld } from './streetplan.js'
 
@@ -185,58 +187,96 @@ export function back(p) {
 }
 
 // ---- The whole save ----
+// The places that have changed since their first map, each with its own step. first(p): is this one of its first metres?
+const REACH = 60 // foes this near him keep their places round him
+const rome = MAP.version > 1 && { key: 'rome' + MAP.version, forward, back, here: inNew, first: inOld, free: walkable, near: (p) => settle(p, sideOf(p), both().now) || nearest(p) }
+const inside = (b, p) => whole(p) && p.x >= b[0] && p.x <= b[1] && p.z >= b[2] && p.z <= b[3]
+const stepOf = (r) =>
+  r?.map?.version > 1 && {
+    key: r.id + r.map.version,
+    forward: r.map.forward,
+    back: r.map.back,
+    here: (p) => inside(r.bounds, p),
+    first: (p) => inside(r.map.bounds, p),
+    free: walkable,
+    near: (p) => p, // (regions.js finds the nearest free spot there itself)
+  }
+const firstOf = (p) => Object.values(regions).find((r) => inside(r.map?.bounds || r.bounds, p)) || null
+// Goes over every position a file holds: fn(position, whose region or null for Rome, what it is, its id or number).
+function each(s, fn, region) {
+  fn(s, region(s), 'at')
+  for (const [i, e] of list(s.watch?.board?.foes).entries()) if (plain(e)) fn(e, region(e), 'foes', i)
+  for (const q of [...list(s.ground), ...list(plain(s.later) && s.later.ground)]) if (plain(q)) fn(q, region(q), 'ground', q.id)
+  for (const key of AWAY) {
+    const b = s[key]
+    if (!plain(b)) continue
+    if (Object.hasOwn(regions, b.id)) fn(b, regions[b.id], 'at')
+    for (const q of list(b.ground)) if (plain(q)) fn(q, region(q), 'ground', q.id)
+  }
+}
+const known = (a, p) => Array.isArray(a) && a.length === 4 && a[2] === p.x && a[3] === p.z
+const others = (maps) =>
+  Object.fromEntries(Object.entries(plain(maps) ? maps : {}).filter(([k, v]) => /^[a-z]{1,20}\d{1,3}$/.test(k) && plain(v) && !mine(k)).slice(0, 6))
+const mine = (key) => (rome && key === rome.key) || Object.values(regions).some((r) => stepOf(r)?.key === key)
+
 // What to write, to storage or a file. kept: his place in a region that would not load (regions.js packSave).
 export function saveFile(s, kept = null) {
-  const out = packSave(s, kept)
-  if (MAP.version === 1) return savable(out)
-  const here = { x: out.x, z: out.z },
-    was = back(here)
-  const map = { v: MAP.version, ...here, was: [was.x, was.z] }
-  // A fight keeps its shape round him.
-  const beside = (e) => (Math.hypot(e.x - here.x, e.z - here.z) <= 60 ? { x: was.x + e.x - here.x, z: was.z + e.z - here.z } : back(e))
-  const foes = out.watch?.board?.foes
-  if (Array.isArray(foes)) {
-    const old = foes.map(beside)
-    map.foes = foes.map((e, i) => [e.x, e.z, old[i].x, old[i].z])
-    out.watch = { ...out.watch, board: { ...out.watch.board, foes: foes.map((e, i) => ({ ...e, ...old[i] })) } }
-  }
-  const lay = (ground) =>
-    ground.map((q) => {
-      if (regionOf(q)) return q
-      const old = back(q)
-      ;(map.ground ??= {})[q.id] = [q.x, q.z, old.x, old.z]
-      return { ...q, ...old }
-    })
-  if (out.ground) out.ground = lay(out.ground)
-  if (out.later?.ground) out.later = { ...out.later, ground: lay(out.later.ground) }
-  return { ...out, x: was.x, z: was.z, citymap: map }
+  const packed = packSave(s, kept)
+  const out = rome ? packed : savable(packed)
+  if (!rome && !Object.values(regions).some(stepOf)) return out
+  // Copies of whatever is about to be changed.
+  const file = { ...out },
+    copy = (a) => a.map((q) => ({ ...q }))
+  if (file.ground) file.ground = copy(file.ground)
+  if (Array.isArray(file.later?.ground)) file.later = { ...file.later, ground: copy(file.later.ground) }
+  if (Array.isArray(file.watch?.board?.foes)) file.watch = { ...file.watch, board: { ...file.watch.board, foes: copy(file.watch.board.foes) } }
+  for (const key of AWAY) if (plain(file[key])) file[key] = { ...file[key], ...(Array.isArray(file[key].ground) && { ground: copy(file[key].ground) }) }
+  const maps = others(s.maps),
+    now = { x: out.x, z: out.z }
+  each(file, (p, r, what, i) => {
+    const step = r ? stepOf(r) : rome
+    if (!step || !whole(p)) return
+    const at = { x: p.x, z: p.z }
+    // A fight keeps its shape round him.
+    const beside = what === 'foes' && Math.hypot(at.x - now.x, at.z - now.z) <= REACH
+    const was = beside ? { x: file.x + at.x - now.x, z: file.z + at.z - now.z } : step.back(at)
+    p.x = was.x
+    p.z = was.z
+    const mark = [at.x, at.z, was.x, was.z],
+      entry = (maps[step.key] ??= {})
+    if (what === 'at') entry.at = mark
+    else (entry[what] ??= {})[i] = mark
+  }, regionOf)
+  if (Object.keys(maps).length) file.maps = maps
+  else delete file.maps
+  return file
 }
 
-// At the start of restore() (game.js), on whatever JSON.parse gave: every city position becomes this map's. A position
-// that no build would have accepted is made one that this build refuses too, so the save is kept aside, never guessed at.
+// At the start of restore() (game.js), on whatever JSON.parse gave: every position becomes this build's. A position no
+// build would have accepted is made one that this build refuses too, so the save is kept aside, never guessed at.
 export function openFile(s) {
-  if (MAP.version === 1) return s // (a citymap key from a newer build is carried along, as older builds do)
-  const m = plain(s.citymap) && s.citymap.v === MAP.version ? s.citymap : {}
-  delete s.citymap
-  older(s)
-  const side = (p) => settle(p, sideOf(p), both().now) || nearest(p)
-  const known = (a, p) => Array.isArray(a) && a.length === 4 && a[2] === p.x && a[3] === p.z && inNew({ x: a[0], z: a[1] })
-  // The city may have been built on since he saved: then the nearest free spot on the same side.
-  const kept = (x, z) => (walkable(x, z) ? { x, z } : side({ x, z }))
-  const move = (p, a) => {
-    if (!plain(p) || (whole(p) && regionOf(p))) return
-    if (!inOld(p)) p.x = null
-    else Object.assign(p, known(a, p) ? kept(a[0], a[1]) : forward(p))
-  }
+  if (!plain(s)) return s
+  const maps = plain(s.maps) ? s.maps : {},
+    left = others(maps)
+  if (Object.keys(left).length) s.maps = left
+  else delete s.maps
+  if (rome) older(s)
   const from = { x: s.x, z: s.z }
-  move(s, [m.x, m.z, ...list(m.was)])
-  const foes = s.watch?.board?.foes
-  for (const [i, e] of list(foes).entries()) {
-    if (!plain(e)) continue
-    if (!known(list(m.foes)[i], e) && inOld(e) && whole(s) && Math.hypot(e.x - from.x, e.z - from.z) <= 60) Object.assign(e, side({ x: s.x + e.x - from.x, z: s.z + e.z - from.z }))
-    else move(e, list(m.foes)[i])
-  }
-  for (const q of [...list(s.ground), ...list(plain(s.later) && s.later.ground)]) move(q, plain(m.ground) && Object.hasOwn(m.ground, q?.id) ? m.ground[q.id] : null)
+  each(s, (p, r, what, i) => {
+    const step = r ? stepOf(r) : rome
+    if (!step) return
+    if (!step.first(p)) return r ? undefined : void (p.x = null)
+    const entry = plain(maps[step.key]) ? maps[step.key] : {},
+      mark = what === 'at' ? entry.at : plain(entry[what]) && Object.hasOwn(entry[what], i) ? entry[what][i] : null
+    const at = known(mark, p) && { x: mark[0], z: mark[1] }
+    // The place may have been built on since he saved: then the nearest free spot on the same side.
+    if (at && step.here(at)) Object.assign(p, step.free(at.x, at.z) ? at : step.near(at))
+    else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))
+    else {
+      const { x, z } = step.forward(p)
+      Object.assign(p, { x, z })
+    }
+  }, firstOf)
   return s
 }
 // The oldest saves (before the city had its present size) in map 1's metres, by restore()'s own steps, refusing what it

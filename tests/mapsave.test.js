@@ -62,7 +62,7 @@ function full(at, w = world) {
 // Everything but the places.
 const goods = (s) => {
   const t = json(s)
-  for (const k of ['x', 'z', 'citymap', 'region', 'issued', 'graduate']) delete t[k]
+  for (const k of ['x', 'z', 'maps', 'abroad', 'region', 'issued', 'graduate']) delete t[k]
   t.ground = t.ground.map(({ x, z, ...q }) => q)
   if (t.watch.board) t.watch.board.foes = t.watch.board.foes.map(({ x, z, ...e }) => e)
   return t
@@ -231,19 +231,20 @@ test('very old saves: the first small city, and before the great walls', () => {
   assert.equal(open(json({ ...seven, x: 900 })), null)
   assert.ok(open(json({ ...fresh(), masonry: 1, x: -400, z: 300 })))
 })
-test('hand-edited and damaged saves: a bad place costs what it always did, a bad citymap costs nothing', () => {
+test('hand-edited and damaged saves: a bad place costs what it always did, a bad mark costs nothing', () => {
   const s = full(world.nearest({ x: -100, z: 150 })),
     file = JSON.parse(write(s))
-  for (const citymap of [null, 5, 'x', [], {}, { v: 2 }, { v: 2, x: 'a', z: 4, was: [file.x, file.z] }, { v: 2, x: 9e9, z: 0, was: [file.x, file.z] }, { v: 2, x: 1750, z: 0, was: [file.x, file.z] }, { v: 2, x: 5, z: 5, was: [1, 1] }, { v: 3, x: 5, z: 5, was: [file.x, file.z] }, { ...file.citymap, foes: 7, ground: [3] }, { ...file.citymap, foes: [null, [1, 2]], ground: { 1: 'x', 2: null } }]) {
-    const got = open({ ...file, citymap })
-    assert.ok(got && walkable(got.x, got.z), JSON.stringify(citymap))
+  const at = [file.x, file.z],
+    { rome2 } = file.maps
+  for (const maps of [null, 5, 'x', [], {}, { rome2: null }, { rome2: {} }, { rome2: { at: ['a', 4, ...at] } }, { rome2: { at: [9e9, 0, ...at] } }, { rome2: { at: [1750, 0, ...at] } }, { rome2: { at: [5, 5, 1, 1] } }, { rome3: { at: [5, 5, ...at] } }, { rome2: { ...rome2, foes: 7, ground: [3] } }, { rome2: { ...rome2, foes: [null, [1, 2]], ground: { 1: 'x', 2: null } } }, { __proto__: { at: 1 }, constructor: { at } }]) {
+    const got = open({ ...file, maps })
+    assert.ok(got && walkable(got.x, got.z), JSON.stringify(maps))
     assert.deepEqual(goods(got), goods(s))
-    assert.ok(apart(got, s) < 30, JSON.stringify(citymap) + ' put him ' + apart(got, s) + ' m off')
-    assert.equal('citymap' in got, false)
+    assert.ok(apart(got, s) < 30, JSON.stringify(maps) + ' put him ' + apart(got, s) + ' m off')
   }
-  // A citymap naming ground that has been built on: the nearest free spot.
+  // A mark naming ground that has been built on: the nearest free spot.
   const wall = [...Array(400).keys()].map((i) => ({ x: i - 200, z: 0 })).find((p) => !walkable(p.x, p.z))
-  const moved = open({ ...file, citymap: { v: 2, ...wall, was: [file.x, file.z] } })
+  const moved = open({ ...file, maps: { rome2: { at: [wall.x, wall.z, ...at] } } })
   assert.ok(walkable(moved.x, moved.z) && apart(moved, wall) < 30)
   for (const bad of [{ x: 1500 }, { x: -1700 }, { z: 1300 }, { x: 1.5 }, { x: '5' }, { x: null }, { atlas: 9 }, { cityScale: 0, x: 50 }]) assert.equal(open({ ...file, ...bad }), null, JSON.stringify(bad))
   assert.equal(open({ ...file, ground: [{ id: 1, k: 'coin', n: 1, x: 1600, z: 0, at: 1 }] }), null)

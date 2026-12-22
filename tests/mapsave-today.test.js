@@ -15,7 +15,7 @@ test('at scale 1 nothing changes', () => {
   const s = { ...fresh(), x: 0, z: 3 }
   assert.deepEqual(saveFile(s), savable(packSave(s)))
   assert.equal(openFile(s), s)
-  const citymap = { v: 2, x: 12, z: 6, was: [0, 3] }
-  const got = restore(JSON.stringify({ ...s, citymap }), null)
-  assert.deepEqual([got.x, got.z, saveFile(got).citymap], [0, 3, citymap])
+  const maps = { rome2: { at: [12, 6, 0, 3] } }
+  const got = restore(JSON.stringify({ ...s, maps }), null)
+  assert.deepEqual([got.x, got.z, saveFile(got).maps], [0, 3, maps])
 })

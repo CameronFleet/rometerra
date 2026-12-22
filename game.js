@@ -139,7 +139,7 @@ export function replaceSave(s, incoming) {
     'unclePending',
     'legion', // Round 13: The Muster Line progress (optional)
     'later', // M3 (stow.js)
-    'citymap', // places on a bigger map (mapsave.js)
+    'maps', // places on a later map (mapsave.js)
     ...v3Keys, // M1: save v3 keys, the opening gate and reserved keys
   ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
