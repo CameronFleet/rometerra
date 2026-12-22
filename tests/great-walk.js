@@ -84,25 +84,25 @@ const VIEWS = {
     start: [3, 60],
     outside: { street: [-7, 24, 0.35, 0.12, 22], high: [4, 26, 0.4, 0.75, 70], gate: [21, -3, 1.4, 0.14, 20], corner: [-17, 24, -0.9, 0.3, 40] },
     inside: { sill: [0, 15, 3.1, 0.5, 9], hall: [1, 12.2, 0.05, 0.1, 14], study: [-9, -4.3, 0.9, 0.1, 10], dining: [-12.4, -11.8, 1.5, 0.1, 10], garden: [3.2, -4.4, 0.4, 0.2, 14], forum: [-21, 17, -2.6, 0.12, 14] },
-    away: [3, 200],
+    away: [3, 420],
   },
   'house-clodia': {
     start: [3, 60],
     outside: { street: [-6, 24, 0.35, 0.12, 22], high: [4, 26, 0.4, 0.75, 70] },
     inside: { hall: [2.6, 14.4, 0.05, 0.1, 14], garden: [9.6, -6.6, 0.9, 0.2, 16], dining: [-7.5, -13.4, 1.5, 0.1, 10], edge: [-13, 1, 2.2, 0.12, 14] },
-    away: [3, 200],
+    away: [3, 420],
   },
   'house-scaurus': {
     start: [3, 60],
     outside: { street: [-7, 34, 0.35, 0.12, 24], high: [4, 36, 0.4, 0.75, 80] },
     inside: { hall: [0.2, 18.4, 0.05, 0.08, 16], gallery: [-10.8, 12.9, 0.3, 0.1, 10], monster: [-13, -20.6, 1.5, 0.14, 14], old: [18.4, 13.0, -2.8, 0.1, 10] },
-    away: [3, 200],
+    away: [3, 420],
   },
   'house-catulus': {
     start: [3, 60],
     outside: { street: [-8, 33, 0.35, 0.12, 24], high: [4, 36, 0.4, 0.75, 80] },
     inside: { hall: [0.6, 21, 0.05, 0.08, 16], water: [-13.6, 24, 0.1, 0.12, 18], dining: [8.7, -2.8, -1.5, 0.1, 10], maze: [0.9, -12, 0.05, 0.14, 14], poets: [-15.4, -22, 0.05, 0.1, 12] },
-    away: [3, 200],
+    away: [3, 420],
   },
   theatre: {
     start: [28, -420],
@@ -160,6 +160,7 @@ try {
   const context = await browser.newContext(process.env.SIZE === 'laptop' ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 } : { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 }) // SIZE=laptop: 1440 x 900 at twice the points
   const page = await context.newPage()
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
+  page.on('response', (r) => r.status() >= 400 && console.log('NOT FOUND', r.status(), r.url().replace(/^https?:\/\/[^/]+/, '')))
   page.on('console', (m) => /^slow frame/.test(m.text()) && console.log(m.text()))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/WebSocket/.test(m.text()) && (bad++, console.log('console', m.text().slice(0, 500))))
   await page.route('**/main.js*', async (r) => {
@@ -175,7 +176,7 @@ try {
     // Every frame's length, with what the great buildings were doing in it.
     window.__long = []
     let last = performance.now()
-    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; const n = window.__t?.view?.renderer.info, made = n ? [n.programs.length, n.memory.geometries, n.memory.textures] : [0, 0, 0]; if (d > 100 && window.__made) console.log(`slow frame ${Math.round(d)} ms: ${made.map((v, i) => v - window.__made[i])} shaders, shapes, pictures new; at ${Math.round(window.__t?.p?.x)}, ${Math.round(window.__t?.p?.z)}; crowd ${JSON.stringify(window.__t.view.greats().buildings.map((b) => b.crowd).filter(Boolean))}; ${window.__t.view.shadersLeft} still to make ready`); window.__made = made; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
+    const tick = (t) => { requestAnimationFrame(tick); const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; const n = window.__t?.view?.renderer.info, made = n ? [n.programs.length, n.memory.geometries, n.memory.textures] : [0, 0, 0]; if (d > 100 && window.__made && window.__t?.view) console.log(`slow frame ${Math.round(d)} ms: ${made.map((v, i) => v - window.__made[i])} shaders, shapes, pictures new; at ${Math.round(window.__t?.p?.x)}, ${Math.round(window.__t?.p?.z)}; crowd ${JSON.stringify(window.__t.view.greats().buildings.map((b) => b.crowd).filter(Boolean))}; ${window.__t.view.shadersLeft} still to make ready`); window.__made = made; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]) }
     requestAnimationFrame(tick)
   }, [saveKey, saveFile(s)])
   const open = async () => {
@@ -194,7 +195,7 @@ try {
     const r = window.__t.view.renderer.info.render
     return { draws: r.calls, triangles: r.triangles, ms: +t[30].toFixed(1), slow: +t[56].toFixed(1) }
   })
-  const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q.slice(1)) } }).then((l) => (console.log(name, JSON.stringify(l)), l))
+  const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q.slice(1)) } }).then((l) => { if (!l.frames) { bad++; console.log('NO FRAMES COUNTED: its times say nothing') } console.log(name, JSON.stringify(l)); return l })
   const walk = async (to) => {
     await page.evaluate((to) => window.__t.travel(to), to)
     await page.waitForFunction((to) => Math.hypot(window.__t.p.x - to.x, window.__t.p.z - to.z) < 6, to, { timeout: 110000 }).catch(async () => { bad++; console.log('NOT THERE', JSON.stringify(to), JSON.stringify(await state())) })

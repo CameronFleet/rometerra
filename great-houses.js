@@ -30,7 +30,6 @@ function house(plan, D, gaps, { roofs, indoors, closed = [], inner, shell, sees 
     draw: { ...Object.fromEntries(shell.map((k) => [k, sees])), ...Object.fromEntries(inner.map((k) => [k, rooms])) },
     sooner: 20, // (their rooms are heavy: fetched from 40 m, let go from 60)
     brief: true,
-    set: {}, // (its lens is a forum's: from outside, through what fades, as long as there is room; close to him under a roof)
     ...rest,
   }
 }
