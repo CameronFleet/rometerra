@@ -482,7 +482,7 @@ export default {
     { kind: 'known', text: 'These painted rooms are real. Domitian’s palace was built on top; Giacomo Boni dug them out in 1912. Today only a guide climbs down, and visitors watch by live camera.' },
     { kind: 'known', text: 'Two white stucco griffins on red, face to face across an acanthus, gave the house its name. They sit above the painted wall at the end of this room. The left one survives best.' },
     { kind: 'known', text: 'The columns are paint, before slabs of red porphyry and onyx. They were painted around 100 BC, among the oldest walls of their kind in Rome. When the house itself was built is disputed.' },
-    { kind: 'likely', text: 'Were these rooms always underground? Many scholars think they were cut into the slope from the start. Whether a stair was the only way in, nobody can say. We gave them two.' },
+    { kind: 'likely', text: 'Were these rooms always underground? Probably: one account says they were cut into the hill from the start. Whether a stair was the only way in, nobody can say. We gave them two.' },
     { kind: 'known', text: 'The square in the floor is made of white, green and black stone, cut so that you see cubes. Red marble frames it. The same cubes are painted on the walls.' },
     { kind: 'likely', text: 'A loom in the hall was already old-fashioned: a writer mentions one, “by ancient custom”, in Lepidus’ house in 52 BC. This hall is furnished after his words.' },
     { kind: 'likely', text: 'Vitruvius describes a roof that throws the rain outwards. It lets in good light, he says, but the pipes overflow and spoil the walls. Look at the corners.' },
