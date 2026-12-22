@@ -15,6 +15,8 @@ import { city } from './extent.js'
 import { at as inCity, placed, yawAt } from './city-turn.js'
 import { PLAN } from './city-plan.js'
 import * as T from 'three'
+import { partsOf } from './great-view.js'
+import { Stone, unpack, LAMP } from './landmark-view.js'
 import { person } from './art.js'
 import * as Q from './quests.js'
 import { isOpen, unlock } from './gates.js'
@@ -475,14 +477,10 @@ function instanced(points, geometry, material, scale, jitter = 0) {
   return m
 }
 
-export function buildVaults(s) {
-  const scene = new T.Scene()
-  scene.background = new T.Color(0x07060a)
-  scene.fog = new T.Fog(0x0b0908, 14, 34)
-  const camera = new T.PerspectiveCamera(58, 1, 0.1, 120)
+// Today's plain vaults, in case the finished ones cannot be fetched.
+function plainVaults(plain, sackGeo) {
   const stoneMap = ashlar()
   const stoneMat = new T.MeshLambertMaterial({ map: stoneMap, vertexColors: true })
-  const plain = new T.MeshLambertMaterial({ vertexColors: true })
   const stone = new T.Mesh(merge(shell(), 1.6), stoneMat)
   const ceiling = new T.Mesh(merge(vaults(), 1.6), new T.MeshLambertMaterial({ map: stoneMap, vertexColors: true, side: T.BackSide }))
   const furniture = new T.Mesh(merge(props()), plain)
@@ -512,15 +510,72 @@ export function buildVaults(s) {
     })
     mesh.instanceMatrix.needsUpdate = true
   }
-  const sackGeo = new T.SphereGeometry(1, 7, 6)
-  sackGeo.translate(0, 0.15, 0)
   const sacks = instanced(v.sacks, sackGeo, sackMat, [0.22, 0.26, 0.2], 1)
   for (const m of [gold, silver, sacks]) m.frustumCulled = false
-  // Flames and their glow.
   const flames = new T.Mesh(
     merge(plan.lamps.map(([x, z]) => [cone, 0xffc66a, M(x, 1.68, z, 0.06, 0.2, 0.06)])),
     new T.MeshBasicMaterial({ vertexColors: true }),
   )
+  return { stone, ceiling, furniture, gold, silver, sacks, flames }
+}
+
+// ---- the finished models ----
+// The vaults (tools/street/models/aerarium.js), and for the shots before the doors the temple's own front (saturn.js, as the
+// city has it). Fetched when he goes in, or stands at the door and may; if they cannot be had, the plain vaults above serve.
+const PIECES = ['aerarium-vault', 'aerarium-vaulting', 'aerarium-fittings', 'aerarium-treasure', 'aerarium-leaf', 'saturn-podium', 'saturn-temple', 'saturn-tablets', 'saturn-things']
+// Two shots stand elsewhere among the finished walls: from their old places a pier fills the picture.
+const ROUND = {
+  count: { eye: [1.6, 2.9, -10.2], at: [-5.5, 0.8, -8.4], fov: [64, 52] },
+  decrees: { eye: [-1, 2.3, -13.4], at: [5.6, 1.2, -15.9], fov: [60, 48] },
+}
+const FRONT = [-5.6, -14.1] // the temple's middle in this frame: its door is in the right-hand block, the wall's face at z = 0.8
+let models = null, asked = null
+function askModels() {
+  asked ??= Promise.all(PIECES.map((k) => partsOf(`great-${k}.js`))).then((all) => (models = Object.fromEntries(all.map((m, i) => [PIECES[i], m]))), () => (asked = null))
+}
+// Unpacked once; what was fetched is let go.
+function finished() {
+  const inner = { value: new T.Color() }, outer = { value: new T.Color(0, 0, 0) }, share = { value: 1 }
+  const material = (lamplight) => Object.assign(new Stone({ lamplight, share }), { defines: { STANDARD: '', RIGID_BODY: 1 } })
+  const mine = material(inner), city = material(outer)
+  const group = (...names) => {
+    const g = new T.Group()
+    for (const name of names) for (const m of models[name]) {
+      const mesh = new T.Mesh(unpack(m), name.startsWith('saturn') ? city : mine)
+      mesh.scale.setScalar(m.unit)
+      mesh.position.fromArray(m.mid)
+      g.add(mesh)
+    }
+    return g
+  }
+  const front = group('saturn-podium', 'saturn-temple', 'saturn-tablets', 'saturn-things')
+  front.position.set(FRONT[0], 0, FRONT[1])
+  const leaf = (side) => {
+    const g = group('aerarium-leaf')
+    g.position.x = side * plan.door.half
+    g.scale.x = side
+    return g
+  }
+  const made = { vault: group('aerarium-vault'), ceiling: group('aerarium-vaulting'), fittings: group('aerarium-fittings'), treasure: group('aerarium-treasure'), front, doors: [leaf(1), leaf(-1)], inner }
+  models = asked = null
+  return made
+}
+export function buildVaults(s) {
+  const real = models && finished()
+  const scene = new T.Scene()
+  scene.background = new T.Color(0x07060a)
+  scene.fog = new T.Fog(0x0b0908, 14, 34)
+  const camera = new T.PerspectiveCamera(58, 1, 0.1, 120)
+  const plain = new T.MeshLambertMaterial({ vertexColors: true })
+  const sackGeo = new T.SphereGeometry(1, 7, 6)
+  sackGeo.translate(0, 0.15, 0)
+  const none = () => new T.Group()
+  const { stone, ceiling, furniture, gold, silver, sacks, flames } = real
+    ? { stone: real.vault, ceiling: real.ceiling, furniture: real.fittings, gold: real.treasure, silver: none(), sacks: none(), flames: none() }
+    : plainVaults(plain, sackGeo)
+  // The square before the finished front, and the ground beside it.
+  const ground = real && new T.Mesh(merge([[box, 0xcfb88e, M(0, -0.105, 40.8, 160, 0.2, 80)], [box, 0xcfb88e, M(0, -0.16, -40, 160, 0.2, 81.6)]]), Object.assign(new T.MeshLambertMaterial({ vertexColors: true }), { defines: { RIGID_BODY: 1 } })) // (rigid: it lies flat, not over the city's hills)
+  // Flames and their glow.
   const glowGeo = new T.BufferGeometry()
   glowGeo.setAttribute('position', new T.Float32BufferAttribute(plan.lamps.flatMap(([x, z]) => [x, 1.75, z]), 3))
   const glow = new T.Points(glowGeo, new T.PointsMaterial({ map: glowTexture(), size: 1.1, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffb060 }))
@@ -544,7 +599,7 @@ export function buildVaults(s) {
     m.position.set(side * w, 0, 0)
     return m
   }
-  const doors = [leaf(1), leaf(-1)]
+  const doors = real ? real.doors : [leaf(1), leaf(-1)]
   // People, each one mesh.
   const figMat = new T.MeshLambertMaterial({ vertexColors: true })
   const fig = (parts) => {
@@ -617,8 +672,9 @@ export function buildVaults(s) {
   })
   const doorLight = new T.PointLight(0xd8e4ff, 0, 16, 1.2)
   doorLight.position.set(0, 2.4, -1.4)
+  if (real) scene.add(real.front, ground)
   scene.add(stone, ceiling, furniture, gold, silver, sacks, flames, glow, markers, ...doors, ...Object.values(people), ...carriers, hemi, sun, sun.target, ...lamps, doorLight)
-  return { scene, camera, stone, ceiling, furniture, gold, silver, sacks, flames, glow, markers, doors, people, carriers, hemi, sun, lamps, doorLight, ids }
+  return { real, scene, camera, stone, ceiling, furniture, gold, silver, sacks, flames, glow, markers, doors, people, carriers, hemi, sun, lamps, doorLight, ids }
 }
 
 // The arrival mood's pickets round the Forum (city scene; one mesh, shown only in that mood).
@@ -814,18 +870,20 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     want = false
     close?.()
   }
+  const unveil = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('in'))) // the dark gives way to the picture
+  let patience = 0 // how long he waits in the dark for the finished vaults
   function activate(on) {
     if (on === active) return
     active = on
     root.hidden = !on
     document.body.classList.toggle('aerarium', on)
     if (on) {
-      if (!built) built = buildVaults(s)
+      if (!built) askModels(), (patience = performance.now() + 5000)
       cam.set = false
       realAt = performance.now()
       stats.frames.length = stats.js.length = 0
       root.classList.add('in')
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('in')))
+      if (built) unveil()
       sound?.([196, 147])
     } else {
       mode = mode === 'quest' ? null : mode
@@ -847,6 +905,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
       if (!left && !view.region && (distance(p, PLACE) < 12 || runnerHere() || cardHere())) mode = 'quest'
     } else if (mode === 'quest') mode = null
     const on = mode === 'visit' ? want : mode === 'quest' && !left
+    if (!built && !asked && (isOpen(s, 'aerarium') || questHere) && distance(p, PLACE) < 12 && !view.region) askModels() // (he stands at the door, and may go in)
     activate(on)
     // Keep Lucius at the door while he is inside (a stray key must not walk him off).
     if (on && distance(p, PLACE) > 3) Object.assign(p, { x: PLACE.x, z: PLACE.z })
@@ -890,7 +949,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
       P = B.people
     // Shot and camera: a cut between inside and outside, eased pans inside, and in the cutscene beats a
     // slow move from eye to eye2 (aerarium.js shots).
-    const sh = shotFor(b.shot, b.hid)
+    const sh = (B.real && ROUND[b.shot]) || shotFor(b.shot, b.hid)
     const portrait = innerHeight > innerWidth
     const fresh = b.shot !== shot
     if (fresh) (shot = b.shot), (fx.shotAt = t)
@@ -922,6 +981,15 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     B.hemi.intensity = outside ? 1.6 : 0.42
     B.hemi.color.setHex(outside ? 0xe6efff : 0xffd7a0)
     B.ceiling.visible = b.shot !== 'over'
+    if (B.real) {
+      // The finished stone has its own shade and lamplight worked in; before the doors stands the temple's front.
+      B.real.front.visible = outside
+      B.stone.visible = B.furniture.visible = !outside
+      if (outside) B.ceiling.visible = false
+      else B.hemi.color.setHex(0xffe2c4), (B.hemi.intensity = 1.4)
+      B.hemi.groundColor.setHex(outside ? 0xc8a878 : 0xb08e72)
+      B.real.inner.value.setRGB(...LAMP.map((v) => v * 0.65 * (0.96 + 0.04 * sin(t * 0.011))))
+    }
     // Doors: shut, shaken by the smiths, then burst inwards.
     if (b.doors === 'shake' && t - fx.shake > 1600) {
       fx.shake = t
@@ -935,7 +1003,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     B.doors[0].rotation.y = -swing
     B.doors[1].rotation.y = swing
     B.doorLight.intensity = 14 * fx.open
-    for (const l of B.lamps) l.intensity = l.base * (0.92 + 0.08 * sin(t * 0.011 + l.base)) * (outside ? 0.4 : 1)
+    for (const l of B.lamps) l.intensity = l.base * (0.92 + 0.08 * sin(t * 0.011 + l.base)) * (outside ? 0.4 : B.real ? 0.3 : 1)
     // People.
     const S = stands,
       C = S.centurion.here
@@ -1009,7 +1077,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     })
     // The treasury's metal: gone once The Doors of Saturn is over.
     const full = b.bars !== 'empty'
-    B.gold.visible = B.silver.visible = B.sacks.visible = full
+    B.gold.visible = B.silver.visible = B.sacks.visible = full && !(B.real && outside)
     B.markers.visible = b.markers
   }
   // Labels over the hiding places in the plan view; the chosen one lit.
@@ -1041,6 +1109,12 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   }
   function frame() {
     const t0 = performance.now()
+    if (!built) {
+      if (!models && asked && t0 < patience) return void root.classList.toggle('cut', !!current().cut)
+      built = buildVaults(s)
+      realAt = t0
+      unveil()
+    }
     const dtReal = min(0.1, (t0 - realAt) / 1000)
     realAt = t0
     clock += dtReal * 1000
