@@ -160,6 +160,6 @@ Circus lap turns 128 m out from the middle and runs 13 m either side of it: the 
 210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with six gates two to seven
 metres aside from houses.
 
-Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3.1.1): Velabrum gap 19, 100 (a new place, between two rows of houses that
+Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3.3): Velabrum gap 19, 100 (a new place, between two rows of houses that
 end too close to walk through); Subura west 62, 120; Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 164 (a new
 place, on the west side); Tarpeian descent 66, 141; Subura east 23, 68.
