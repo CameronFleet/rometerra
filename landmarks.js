@@ -71,7 +71,7 @@ export const landmarks = [
     w: 74.4,
     d: 18.7,
     h: 31.5,
-    arrive: [-12.9, 13.6],
+    arrive: PLAN ? [-22, 13.6] : [-12.9, 13.6], // (on the bigger map the Temple of Vespasian stands before the door: he comes to its left, ten metres from it)
     near: 170,
     halos: [
       ...Array.from({ length: 11 }, (_, i) => [(i - 5) * 6.45, 17.76, 3.9]),
