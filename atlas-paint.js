@@ -13,7 +13,7 @@ import { small, built, standing, reachOf, GREATEST, growth, FAR, NEAR } from './
 
 export const INK = '#3a2215', PAPER = '#eadbb2', TEAL = '#2f7a80'
 const WALL = '#f7ecd3', SHADE = '#d8c096', ROOF = '#bd4f2f', DARK = '#8f3522', OCHRE = '#dda545', STONE = '#fbf5e6', GREEN = '#7f9455', LEAF = '#5f7a43', WATER = '#69adab'
-const K = 0.62 // how much a metre of height shows beside a metre of ground
+export const RISE = 0.62, K = RISE // how much a metre of height shows beside a metre of ground
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mixed = new Map()
 export function mix(a, b, t) {

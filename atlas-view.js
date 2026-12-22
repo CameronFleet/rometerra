@@ -4,7 +4,7 @@
 // way to the goal are laid over it each frame, at places settled beforehand (atlas-names.js).
 import { PLAN } from './city-plan.js'
 import { sites } from './world.js'
-import { paint, paintNow, forget, shopSign, behind, INK, PAPER } from './atlas-paint.js'
+import { paint, paintNow, forget, shopSign, behind, RISE, INK, PAPER } from './atlas-paint.js'
 import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
@@ -385,6 +385,12 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         const grow = q.great ? growth(q.o, k) : 1
         return Math.abs(a * c - b * s) < (o.width / 2) * grow && Math.abs(a * s + b * c) < (o.depth / 2) * grow
       })
+      // Trajan's Column is thin and tall: its whole height as it is drawn, and a finger's width.
+      const tall = base.find((q) => q.o?.tall && q.o.style === 'column')
+      if (tall && near?.d !== 0) {
+        const g = growth(tall.o, k), foot = m.hh + (tall.o.z + reachOf(tall.o)[1] - m.z) * m.scale, up = (foot - y) / (m.scale * g * RISE), side = Math.abs(x - m.hw - (tall.o.x - m.x) * m.scale)
+        if (up > -3 && up < tall.o.tall + 3 && side < Math.max(2.6 * m.scale * g, 20 * dpr)) return tall.e
+      }
       if (near && near.d < (on ? 5 * dpr : reach)) return near.e
       return on && (k > FAR || on.great) ? on.e : near && near.d < reach ? near.e : w
     },
