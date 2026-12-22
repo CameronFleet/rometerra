@@ -21,6 +21,7 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
 import rostra, { D as G, height as rostraFloor } from './tools/street/plan/rostra.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
@@ -482,6 +483,29 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The spring of Juturna: the twins and their horses in the basin, the little shrine, the well. One walks round it.
+  juturna: {
+    name: 'Lacus Juturnae',
+    airy: true,
+    plan: juturna,
+    plot: [3.45, 3.45],
+    height: juturnaFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [-1.2, -4.1], // at the water's edge
+    heart: [-1.2, -4.1],
+    arrive: [-1.2, -5],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'basin',
+    inner: ['people'],
+    draw: { basin: 70, twins: 70, shrine: 70, people: 60 },
+    sooner: 40,
+    people: [[3.9, -4.3, -0.7, 'vestal'], [-4.2, 0.6, 1.5, 'citizen']],
   },
   // The Basilica Julia (`works` in the city's plan): steps on three sides, two aisles all round, four courts sitting in the hall,
   // and shops along the street behind with three ways through. Its front looks on the square, so it stands half a circle round in its lot.
