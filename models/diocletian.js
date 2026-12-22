@@ -1,11 +1,11 @@
-// The Baths of Diocletian as dedicated in AD 305 or 306. Six pieces: `block` (the bath house: gabled roofs in three heights over big half-round windows), `front` (gate, outer wall and its halls towards the street),
-// `sides` (the same along both sides), `back` (the great curve with its seats, two columned halls, two round halls with lead domes), `garden`, and `shut` (closed doors and the pool's court, until the rooms are there).
+// The Baths of Diocletian as dedicated in AD 305 or 306. Outside, six pieces: `block` (the bath house: gabled roofs in three heights over big half-round windows), `front` (gate, outer wall and its halls towards the street),
+// `sides` (the same along both sides), `back` (the great curve with its seats, two columned halls, two round halls with lead domes), `garden`, and `shut` (the front door closed and a plain court, until the rooms are there). Inside: `pool`, `cold` (the hall with eight granite columns), `round` (the room with the open eye, and the way out to the garden); `sunlight` and `shafts` by day.
 // All measures come from gallery/plan/diocletian.js. +z is the front (north-east). Halves are built once, for +x, and mirrored. Sources and guesses: sources/diocletian.md
 import { P, dim, mix } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
 import * as W from '../kit/baths.js'
 import * as V from '../kit/villa.js'
-import { D, FRONT, SIDE, doorsOut, BACKDOOR, lawns, planes, cypresses, basins, bases, benches, lamps, players, watchers, curveCols, curvePoint, hallCols } from '../gallery/plan/diocletian.js'
+import { D, FRONT, SIDE, doorsOut, BACKDOOR, lawns, planes, cypresses, basins, bases, benches, lamps, players, watchers, curveCols, curvePoint, hallCols, eight, bowls, poolCols, bathers } from '../gallery/plan/diocletian.js'
 const { STONE: S, faceTo, onto, under, pane, skin, slab, lamp, bar, range } = K
 const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, max, min, round, hypot } = Math, SIDES = [1, -1], { G, F } = D, near = (b) => b.level === 2
 const STUCCO = [1.2, 1.1, 0.86], WHITE = S.luna, PALE = S.ivory, SHADE = S.shade, GOLD = S.gilt, GLASS = 0x86bfc4, MORTAR = 0xe0b896, PURPLE = 0x6d2f45, LEAD = 0x8c99a6, LEAD2 = 0x7b8895, SAND = 0xe6c898, GRASS = 0x9bb268, DARK = 0x3a241c, TILE = 0xcf5935, GREEN = 0x4d7a68, RED = 0xa8402c
@@ -15,10 +15,10 @@ const on = (b, m, u, v, h, fn, turn = 0, size = 1) => K.on(b, m, u, v, h, size =
 const lampAt = (b, x, y, z, power, halo, both = true) => { for (const e of both ? SIDES : [1]) lamp(b, e * x, y, z, power, halo) }
 // ---------------------------------------------------------------- walls and roofs
 // White stucco drawn as marble blocks on a grey foot, a moulding at the top.
-function white(b, m, u0, u1, y1, { y0 = 0, holes = [], du = 5.4, dv = 2.4, foot = true, crown = 0.7, color = STUCCO } = {}) {
+function white(b, m, u0, u1, y1, { y0 = 0, holes = [], du = 5.4, dv = 2.4, foot = true, crown = 0.7, color = STUCCO, lines = [WHITE, PALE, WHITE, SHADE] } = {}) {
   const N = near(b), f = foot && N ? y0 + 1.1 : y0; if (foot && N) skin(b, m, u0, u1, y0, f, SHADE, { holes, du: 12, dv: 9, h: 0.08, vary: 0.02 })
   skin(b, m, u0, u1, f, y1, color, { holes, du: N ? du : 400, dv: N ? dv : 99, vary: N ? 0.035 : 0 })
-  if (crown) N ? K.run(b, m, u0, u1, [[0, y1 - crown, 0.7], [0.2, y1 - crown * 0.6], [0.3, y1 - 0.15], [0.3, y1], [-0.2, y1 + 0.03]], [WHITE, PALE, WHITE, SHADE], { step: 40 }) : pane(b, m, u0, u1, y1 - crown * 0.8, y1 + 0.02, 0.12, WHITE)
+  if (crown) N ? K.run(b, m, u0, u1, [[0, y1 - crown, 0.7], [0.2, y1 - crown * 0.6], [0.3, y1 - 0.15], [0.3, y1], [-0.2, y1 + 0.03]], lines, { step: 40 }) : pane(b, m, u0, u1, y1 - crown * 0.8, y1 + 0.02, 0.12, WHITE)
 }
 const tiles = (b, map, len) => (near(b) ? K.ribRoof(b, map, len, { pitch: 2.8, rows: 1, rib: 0.42 }) : b.quad(map(0, 0, 0), map(1, 0, 0), map(1, 1, 0), map(0, 1, 0), TILE))
 // The big half-round window with two uprights, the mark of these baths.
@@ -70,8 +70,8 @@ function room(b, w, d, hue, side) { // an oblong hall: plain and white to the st
 // Straight pieces of a wall between the halls standing on it: list of [kind, where, half width].
 const runs = (list, from, to) => { let a = from; const out = []; for (const [, u, w] of [...list].sort((p, q) => p[1] - q[1])) { if (u - w > a + 0.05) out.push([a, u - w]); a = max(a, u + w) } if (to > a + 0.05) out.push([a, to]); return out }
 function straight(b, m, a, c, turn) { // the plain outer wall: m looks out, its inner face is a metre behind
-  const T = D.wall.top, N = near(b), q = (u, v, h) => m(-u, v, -1 - h); white(b, m, a, c, T, { crown: 0.5, du: 4 }); white(b, q, -c, -a, T, { crown: 0.5, du: 4, y0: 0 }); b.quad(m(a, T + 0.02, 0.3), m(c, T + 0.02, 0.3), m(c, T + 0.02, -1.3), m(a, T + 0.02, -1.3), N ? 0xc55230 : TILE)
-  if (!N) return; const n = max(1, round((c - a) / 6)); for (let i = 0; i <= n; i++) { const u = a + 0.4 + ((c - a - 0.8) * i) / n; for (const [k, s] of [[m, 1], [q, -1]]) { pane(b, k, s * u - 0.36, s * u + 0.36, 1.1, T - 0.5, 0.13, WHITE) } if (i < n) { const l = u + 1.0, r = u + (c - a - 0.8) / n - 1.0; if (r - l > 1.4) pane(b, q, -r, -l, 1.5, 4.7, 0.03, turn % 2 ? 0xe7c7a4 : 0xd9c7a6) } }
+  const T = D.wall.top, N = near(b), q = (u, v, h) => m(-u, v, -1 - h); white(b, m, a, c, T, { crown: 0.5, du: 4, color: [1.34, 1.1, 0.74], lines: [PALE, RED, WHITE, SHADE] }); white(b, q, -c, -a, T, { crown: 0.5, du: 4, y0: 0 }); b.quad(m(a, T + 0.02, 0.3), m(c, T + 0.02, 0.3), m(c, T + 0.02, -1.3), m(a, T + 0.02, -1.3), N ? 0xc55230 : TILE)
+  if (!N) return; const n = max(1, round((c - a) / 6)); for (let i = 0; i <= n; i++) { const u = a + 0.4 + ((c - a - 0.8) * i) / n; for (const [k, s] of [[m, 1], [q, -1]]) { pane(b, k, s * u - 0.36, s * u + 0.36, 1.1, T - 0.5, 0.13, s > 0 ? 0xf2cf92 : WHITE) } if (i < n) { const l = u + 1.0, r = u + (c - a - 0.8) / n - 1.0; if (r - l > 1.4) pane(b, q, -r, -l, 1.5, 4.7, 0.03, turn % 2 ? 0xe7c7a4 : 0xd9c7a6) } }
 }
 // ---------------------------------------------------------------- FRONT
 function front(b) {
@@ -96,7 +96,7 @@ function front(b) {
   b.box(0, Q.top, cz, 2 * w + 0.7, 0.32, d + 0.7, WHITE, 'fblrtd')
   if (N) { K.archWay(b, (u, v, h) => faceTo(0, Q.z1, 0)(u, v, h), h1, sp, d, STUCCO, 0xe9c9a0, 12); slab(b, -h1, h1, Q.z0 - 0.4, Q.z1 - 0.6, G + 0.01, 0xe2cba6); b.box(0, 0, Q.z1 - 0.65, 2 * h1, G + 0.01, 0.1, WHITE, 'f'); for (const e of SIDES) for (let i = 0; i < 3; i++) K.framed(b, faceTo(e * h1, 93.4 + i * 1.75, (-e * pi) / 2), -0.68, 0.68, 0.5, 2.1, GOLD, i % 2 ? PURPLE : GREEN, { t: 0.09, h: 0.02 }) ; for (let i = 0; i < 4; i++) b.at(0, sp + h1 - 0.06, 93.2 + i * 1.3, () => b.quad([-0.3, 0, 0], [0, 0, -0.3], [0.3, 0, 0], [0, 0, 0.3], GOLD)) }
   // Diocletian, Maximian, Constantius, Galerius, each pair arm in arm
-  const y = Q.top + 0.32; for (const e of SIDES) for (const s of [-1, 1]) b.at(e * 3.9 + s * 0.62, y, cz + 0.6, () => (N ? K.figure(b, 'general', { stone: 0xb98a4e, robe: 0xc99a58, cloak: s * e > 0 ? S.porphyry : 0xd9b06a, spear: false, fine: 0 }) : b.lathe([[0.19, 0], [0.2, 0.75], [0, 1]], 3, 0xb98a4e)), 0, 2.7); if (N) for (const e of SIDES) b.box(e * 3.9, y - 0.02, cz + 0.6, 3, 0.2, 1.4, S.porphyry, 'fblrt')
+  const y = Q.top + 0.32; for (const e of SIDES) for (const s of [-1, 1]) b.at(e * 3.9 + s * 0.62, y, cz + 0.6, () => (N ? K.figure(b, 'general', { stone: 0xf0c46c, robe: 0xffd98a, cloak: s * e > 0 ? 0xc2476a : 0xfff0c0, metal: 0xffd070, spear: false, fine: 0 }) : b.lathe([[0.19, 0], [0.2, 0.75], [0, 1]], 3, 0xf0c878)), 0, 2.7); if (N) for (const e of SIDES) b.box(e * 3.9, y - 0.02, cz + 0.6, 3, 0.2, 1.4, S.porphyry, 'fblrt')
   lampAt(b, 2.9, 3.2, Q.z1 + 0.7, 7, 0.9); lamp(b, 0, 3.6, cz, 9, 0.8); lampAt(b, 5.6, 6.2, Q.z1 + 2.4, 8, 0.3); if (N) half(b, () => { torch(b, 2.95, 2.6, Q.z1, 0); torch(b, 2.95, 2.6, Q.z0, pi) })
 }
 const torch = (b, x, y, z, yaw) => b.at(x, y, z, () => { b.box(0, -0.1, 0.16, 0.06, 0.07, 0.32, S.bronze, 'flrtd'); b.at(0, 0, 0.32, () => { b.lathe([[0.05, -0.12], [0.17, 0.02], [0, 0.06]], 6, S.bronze); b.lit(1.6, () => b.lathe([[0.1, 0.04], [0.12, 0.18], [0, 0.44]], 4, [0xff9a3c, 0xffd27a])) }) }, yaw)
@@ -192,7 +192,7 @@ function block(b) {
     const k = faceTo((D.hot.x + X) / 2, z0, pi), L = (X - D.hot.x) / 2, c = (D.hot.x + X) / 2; white(b, k, -L, L, 10.6, { holes: [[c - BACKDOOR[0] - 1.5, c - BACKDOOR[0] + 1.5, 0, F + 4.2]] })
     b.at(BACKDOOR[0], 0, z0, () => { b.box(0, 0, 0.6, 4.8, F, 1.2, WHITE, 'flrt'); if (N) { for (let i = 0; i < 3; i++) b.box(0, 0, 1.4 + i * 0.4, 4.8, F - (i + 1) * 0.1625, 0.4, WHITE, 'flrt'); const g = (u, v, h) => [u, v, h]; for (const t of SIDES) bar(b, g, t * 1.72, F, t * 1.72, F + 4.4, 0.44, 0.22, WHITE); bar(b, g, -2.2, F + 4.5, 2.2, F + 4.5, 0.5, 0.34, WHITE) } }, pi)
     // ---- roofs, from low to high. First the flat ones they stand on
-    for (const [x0, x1, za, zb, y] of [[PX, X, 33.9, z1 - 0.2, D.high - 0.3], [0, 41, -9.6, 29, 9.2], [41, X, z0 + 0.2, -9.5, 10.4], [D.hot.x, 41, z0 + 0.2, -9.5, 10.4], [64, X, -9.5, 34, D.high - 0.3]]) slab(b, x0, x1, za, zb, y, N ? b.jit(MORTAR, 0.03) : MORTAR)
+    for (const [x0, x1, za, zb, y] of [[PX, X, 33.9, z1 - 0.2, D.high - 0.3], [18.5, 41, -9.6, 29, 9.2], [0, 18.5, 21.6, 29, 9.2], [7.1, 18.5, -9.6, 4.4, 9.2], [0, 7.1, -1.9, 4.4, 9.2], [PX, 41, 29, 33.9, 10.4], [41, X, z0 + 0.2, -9.5, 10.4], [D.hot.x, 41, z0 + 0.2, -9.5, 10.4], [64, X, -9.5, 34, D.high - 0.3]]) slab(b, x0, x1, za, zb, y, N ? b.jit(MORTAR, 0.03) : MORTAR)
     hall(b, 42.6, 64.4, 35, z1 - 0.25, D.high - 0.4, 12.4, 17, 'z', { wins: { 1: [3.7, 11.7] }, ends: '01' }) // the great room beside the pool: its window shows from the street
     hall(b, 32, 40.8, 35, z1 - 0.6, D.high - 0.4, D.high + 0.5, D.high + 3, 'z', {}); if (N) hall(b, 65, 70.6, 35, z1 - 0.6, D.high - 0.4, D.high + 0.3, D.high + 1.9, 'z', {})
     hall(b, 18.4, 41, 4.9, 20.1, 9, 13, 16.7, 'x', { wins: { 1: [3.9, 10.4] }, ends: '1' }) // beside the cold hall, one step lower
@@ -213,7 +213,7 @@ function block(b) {
   })
   hall(b, -7.4, 7.4, D.hot.z0, -17, 0, 16.6, 21, 'z', { wins: { 0: [5.6, 13.0] } }); { const m = faceTo(0, D.hot.z0, pi); for (const u of [-4.4, 0, 4.4]) N ? W.archWindow(b, m, u, 3.0, 2.6, u ? 10.4 : 11.4, { glass: GLASS, light: true, glow: 1.2 }) : b.lit(1, () => pane(b, m, u - 1.4, u + 1.4, 2.6, 10, 0.1, GLASS)); if (N) bar(b, m, -7.4, 12.2, 7.4, 12.2, 0.5, 0.22, WHITE) }
   { // the round warm room between: a drum and a low dome with an open eye
-    const Q = D.round, n = N ? 18 : 8, q = (i, r, v) => { const a = (i * tau) / n; return [r * sin(a), v, Q.z + r * cos(a)] }, prof = N ? [[Q.r, 9], [Q.r, 13], [Q.r + 0.25, 13.05], [Q.r + 0.25, 13.5], [Q.r - 0.9, 13.6], [Q.r - 1.6, 14.9], [Q.r - 3.4, 16.1], [1.3, 16.7]] : [[Q.r, 9], [Q.r, 13.5], [1.3, 16.7]], col = N ? [STUCCO, WHITE, WHITE, SHADE, LEAD, 0x97a3ae, LEAD] : [STUCCO, LEAD]; for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < n; i++) b.quad(q(i, ...prof[k]), q(i + 1, ...prof[k]), q(i + 1, ...prof[k + 1]), q(i, ...prof[k + 1]), N ? b.jit(col[k], 0.03) : col[k]); for (let i = 0; i < n; i++) b.tri(q(i, 1.3, 16.68), q(i + 1, 1.3, 16.68), [0, 16.68, Q.z], DARK)
+    const Q = D.round, n = N ? 18 : 8, q = (i, r, v) => { const a = (i * tau) / n; return [r * sin(a), v, Q.z + r * cos(a)] }, prof = N ? [[Q.r, 9], [Q.r, 13], [Q.r + 0.25, 13.05], [Q.r + 0.25, 13.5], [Q.r - 0.9, 13.6], [Q.r - 1.6, 14.9], [Q.r - 3.4, 16.1], [1.3, 16.7], [1.15, 16.72]] : [[Q.r, 9], [Q.r, 13.5], [1.3, 16.7]], col = N ? [STUCCO, WHITE, WHITE, SHADE, LEAD, 0x97a3ae, LEAD, GOLD] : [STUCCO, LEAD]; for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < n; i++) b.quad(q(i, ...prof[k]), q(i + 1, ...prof[k]), q(i + 1, ...prof[k + 1]), q(i, ...prof[k + 1]), N ? b.jit(col[k], 0.03) : col[k]); if (!N) for (let i = 0; i < n; i++) b.tri(q(i, 1.3, 16.68), q(i + 1, 1.3, 16.68), [0, 16.68, Q.z], DARK)
   }
   // ---- the pool's court from above, and the back of the wall like a stage
   const Q = D.pool; b.box(0, 9, Q.z0 - 1.5, 2 * 18.4, Q.stage - 9, 2.9, STUCCO, 'bt'); b.box(0, Q.stage, Q.z0 - 1.5, 37.6, 0.35, 3.3, WHITE, N ? 'fblrtd' : 'fblrt'); for (const s of SIDES) b.box(s * 18.55, 9, Q.z0 - 1.5, 0.3, Q.stage - 9, 2.9, STUCCO, s > 0 ? 'r' : 'l'); pane(b, faceTo(0, Q.z0 - 0.05, 0), -18.4, 18.4, 12.6, Q.stage, 0, PALE)
@@ -223,11 +223,143 @@ function block(b) {
   const A = D.cold, cz = (A.z0 + A.z1) / 2, dp = (A.z1 - A.z0) / 2; hall(b, -A.x, A.x, A.z0, A.z1, 9, A.eave, A.ridge, 'x', { wins: { 0: [4.7, 17.0], 1: [4.7, 17.0] } })
   for (const s of SIDES) for (let i = -1; i <= 1; i++) { gable(b, faceTo(i * A.bay, s > 0 ? A.z1 : A.z0, s > 0 ? 0 : pi), 5.75, 9, A.eave - 0.3, A.ridge - 0.5, dp, [A.win, A.spring, 1.16]) }
   for (const s of SIDES) for (const x of [-18, -6, 6, 18]) { const zf = s > 0 ? A.z1 : A.z0, m = faceTo(x, zf, s > 0 ? 0 : pi), d = 3.4, w = 0.65; for (const e of SIDES) { const p = [m(e * w, 9, 0), m(e * w, 9, d), m(e * w, 15.4, d), m(e * w, 19, 0)]; b.quad(...(e > 0 ? [p[1], p[0], p[3], p[2]] : p), PALE) } pane(b, m, -w, w, 9, 15.4, d, WHITE); b.quad(m(-w, 15.4, d), m(w, 15.4, d), m(w, 19, 0), m(-w, 19, 0), TILE) } // piers that hold the vaults
+  for (const [x, w, h] of doorsOut) if (x) for (const e of SIDES) W.leaves(b, faceTo(e * x, z1 - 0.35, 0, F), w + 0.1, h + 0.05); W.leaves(b, faceTo(-BACKDOOR[0], D.z0 + 0.35, pi, F), BACKDOOR[1] + 0.1, BACKDOOR[2] + 0.05) // these stay closed
   lamp(b, 0, F + 5.2, z1 + 1.6, 10, 0.9); lampAt(b, 36, F + 4.4, z1 + 1.6, 7, 0.8); lampAt(b, 53.5, F + 4.4, z1 + 1.6, 7, 0.8)
+}
+// ---------------------------------------------------------------- INSIDE. All heights over the floor F.
+const at0 = (x, z, yaw) => faceTo(x, z, yaw, F)
+const HUE2 = [S.serpentine, S.porphyry, 0x2f6f82, 0xb5503c]
+// An arched way through a thick wall, from z0 to z1 along z (or x0 to x1 along x), with its floor.
+function way(b, m, r, spring, deep, half1 = r) { K.archWay(b, m, r, spring, deep, [1.2, 1.08, 0.86], [1.25, 1.05, 0.74], 10); b.quad(m(-half1, 0.01, 0), m(half1, 0.01, 0), m(half1, 0.01, -deep), m(-half1, 0.01, -deep), [1.1, 0.95, 0.76]); for (const e of SIDES) { const n = max(1, round(deep / 2.6)); for (let i = 0; i < n; i++) K.framed(b, (u, v, h) => m(e * (r - h), v, -(deep * (i + 0.5)) / n + e * u), -deep / n / 2 + 0.25, deep / n / 2 - 0.25, 0.9, spring - 0.3, GOLD, i % 2 ? S.porphyry : S.serpentine, { t: 0.08, h: 0.02 }) } }
+// The ring of an arch on a wall, and the wall round it up to `top`.
+const archIn = (b, m, r, spring, top, color, other) => { K.overArch(b, m, r, spring, r, top, color, { n: 12 }); W.ringStones(b, m, r, 0.4, spring, WHITE, { n: 13, other, h: 0.07 }) }
+const swim = (b, test) => { for (const [i, [x, z, yaw, pose, dress, c, y]] of bathers.entries()) if (test(x, z)) W.bather(b, x, y ?? (pose === 'wade' ? F + 0.36 : F), z, yaw, { pose, dress, c, seed: i + 1 }) }
+
+// The open pool. Its south wall stands like the back of a stage, 62 m long, in waves: deep half-round niches with shells, and between them gabled frames on brackets.
+function pool(b) {
+  if (!near(b)) return; const Q = D.pool, [x0, x1, za, zb] = Q.basin, m = at0(0, Q.z0, 0), top = Q.stage - F
+  // floor: grey and white slabs, a dark line round the water
+  for (const [a, c, f, g] of [[-Q.x, Q.x, zb + 0.6, Q.z1], [-Q.x, Q.x, Q.z0, za - 0.6]]) W.slabs(b, [a, c, f, g], 3.1, [0xf2e6cc, 0xd9d2c4], { y: F, inset: (i, j) => ((i + j) % 2 ? null : 0x9a5a5a) }); for (const e of SIDES) W.slabs(b, [e > 0 ? x1 + 0.6 : -Q.x - 3.4, e > 0 ? Q.x + 3.4 : x0 - 0.6, za - 0.6, zb + 0.6], 3.3, [0xf2e6cc, 0xd9d2c4], { y: F }); for (const e of SIDES) for (const [f, g] of [[Q.z0, za - 0.6], [zb + 0.6, Q.z1]]) slab(b, e > 0 ? Q.x : -Q.x - 3.4, e > 0 ? Q.x + 3.4 : -Q.x, f, g, F + 0.01, 0xe6d3b0)
+  W.sunkPool(b, [x0 - 0.6, x1 + 0.6, za - 0.6, zb + 0.6], { y: F, up: 0.42, down: 0.2, t: 0.6, inner: 0x3d8f98, waves: 40, edge: 1.4, band: S.serpentine })
+  for (const e of SIDES) for (let i = 0; i < 1; i++) { b.box(e * (x1 + 1.0 + i * 0.4), F, 45.1, 0.8, 0.2, 3.4, WHITE, 'fblrt') } // a step up to the rim at both ends
+  { const y = F + 0.24, put = (u, w, rows, c, j0 = 0) => { for (let j = j0; j < rows; j++) { const z = za + 0.3 + j * 0.8, k = w * (1 - 0.04 * j) * (j % 2 ? 0.62 : 1), o = ((j * 5) % 3 - 1) * 0.22 * (1 + j / 8), t = 0.46 - 0.018 * j; b.quad([u + o - k, y, z + t], [u + o + k, y, z + t], [u + o + k * 0.9, y, z], [u + o - k * 0.9, y, z], c) } }
+    b.lit(0.35, () => { for (const e of SIDES) { for (const u of poolCols) put(e * u * 0.66, 0.4, 13, 0xd6e6d8); for (const u of [6.2, 12, 16.6]) put(e * u, 1.25, 11, 0xc08f7c, 3); put(e * 6.6, 1.1, 3, 0x2a7a78); put(e * 17.4, 1.2, 4, 0x2a6a80) } put(0, 0.9, 10, 0xe0b88a) }) }
+  // ---- the wall like a stage
+  const N1 = [9.6, 3.2], N2 = [25.8, 2.8], sp = 5.9, bands = [[-0.1, 0.6, S.porphyry, 0.08], [0.6, 5.6, 'cipollino'], [5.6, 6.3, WHITE], [6.3, 11.1, 0xdc9a80], [11.1, 11.8, WHITE], [11.8, top, 0xf4e2bc]]
+  half(b, (e) => {
+    const holes = [[0, 2.2, -1, 6.0], [N1[0] - N1[1], N1[0] + N1[1], 0.6, sp + N1[1] + 0.4], [N2[0] - N2[1], N2[0] + N2[1], 0.6, 8.9], ...[16.5, 19.3].flatMap((u) => [[u - 0.65, u + 0.65, 1.3, 4.3], [u - 0.65, u + 0.65, 7.2, 9.9]])]; K.veneer(b, m, 0, Q.x, bands, { holes, du: 4.2, much: 0.4 })
+    for (const [i, [c, r]] of [N1].entries()) { // a deep niche with a shell over it, and somebody of the sea in it
+      const w = K.arcIn(c, Q.z0, r, 0), L = (pi / 2) * r, n = 8, q = (u, v, h) => m(c + u, v, h); for (const [v0, v1, col] of [[0.6, 1.5, S.porphyry], [1.5, sp - 0.3, i ? 0x2f6f82 : 0x2a7a78], [sp - 0.3, sp, GOLD]]) skin(b, w, -L, L, F + v0, F + v1, col, { du: (2 * L) / n, dv: 9, vary: 0.03 }); const P1 = (a, k) => { const t = (a * pi) / n, g = (k * pi) / 2; return [c - cos(t) * r * cos(g), F + sp + r * sin(g), Q.z0 - sin(t) * r * cos(g)] }
+      for (let a = 0; a < n; a++) { for (const [k0, k1] of [[0, 0.5], [0.5, 1]]) b.quad(P1(a, k0), P1(a + 1, k0), P1(a + 1, k1), P1(a, k1), a % 2 ? 0xf6e6c4 : 0xe0a78e, 0.85, 0.85, 1, 1); const t0 = (a * pi) / n, t1 = ((a + 1) * pi) / n; b.tri([c - cos(t1) * r, F + 0.61, Q.z0 - sin(t1) * r], [c - cos(t0) * r, F + 0.61, Q.z0 - sin(t0) * r], [c, F + 0.61, Q.z0], WHITE) }
+      K.overArch(b, q, r, sp, r, sp + r + 0.4, 0xdc9a80, { n: 12 }); W.ringStones(b, q, r, 0.36, sp, WHITE, { n: 13, other: i ? 0x2f6f82 : S.porphyry, h: 0.08 }); bar(b, q, -r, 0.55, r, 0.55, 0.14, 0.24, WHITE)
+      on(b, q, 0, 0.6, -r * 0.42, () => { K.pedestal(b, 1.5, 0.9, 1.3, { stone: S.porphyry }); b.at(0, 0.9, 0, () => K.figure(b, i ? 'king' : 'lady', { stone: WHITE, robe: PALE, cloak: i ? 0x3d8f98 : 0xd9b06a, spear: !!i, fine: 0 }), 0, 3.6) })
+    }
+    { // the great square niche: a mosaic of waves at its back, two of the sea's people in it
+      const [c, r] = N2, d = 2.0, q = (u, v, h) => m(c + u, v, h), g = (u, v, h) => m(c + u, v, h - d); for (const [v0, v1, col] of [[0.6, 1.6, S.porphyry], [1.6, 5.9, 0x2a7a78], [5.9, 6.2, GOLD], [6.2, 8.9, 0x2f6f82]]) { skin(b, g, -r, r, v0, v1, col, { du: 1.4, dv: 9, vary: 0.04 }); for (const s of SIDES) { const l = [m(c + s * r, v0, -d), m(c + s * r, v0, 0), m(c + s * r, v1, 0), m(c + s * r, v1, -d)]; b.quad(...(s > 0 ? l : l.reverse()), col, 0.8, 0.95, 0.95, 0.8) } }
+      b.quad(m(c - r, 8.9, -d), m(c + r, 8.9, -d), m(c + r, 8.9, 0), m(c - r, 8.9, 0), 0xe0a78e, 0.75, 0.75, 0.95, 0.95); b.quad(m(c - r, 0.61, 0), m(c + r, 0.61, 0), m(c + r, 0.61, -d), m(c - r, 0.61, -d), WHITE); W.scales(b, (u, v, h) => g(u, v + 6.35, h + 0.02), -r + 0.2, r - 0.2, 0, 2.4, { s: 0.9 })
+      for (const s of SIDES) bar(b, q, s * (r + 0.05), 0.6, s * (r + 0.05), 8.9, 0.34, 0.2, WHITE); bar(b, q, -r - 0.4, 9.05, r + 0.4, 9.05, 0.4, 0.3, WHITE); bar(b, q, -r, 0.55, r, 0.55, 0.14, 0.24, WHITE)
+      on(b, q, 0, 0.6, -0.95, () => { K.pedestal(b, 1.7, 0.9, 1.2, { stone: S.porphyry }); b.at(0, 0.9, 0, () => K.figure(b, 'king', { stone: WHITE, robe: PALE, cloak: 0x3d8f98, spear: true, fine: 0 }), 0, 3.6) })
+    }
+    // the frames between: each statue under a little gable, on brackets that carry small columns
+    let k = 0; for (const u of [16.5, 19.3]) for (const [v0, v1] of [[1.3, 4.3], [7.2, 9.9]]) { const id = k++; W.nook(b, m, u, v0, 1.3, v1 - v0, 0.8, { back: HUE2[(id + (e > 0 ? 0 : 2)) % 4], t: 0.1 }); on(b, m, u, v0, -0.36, () => b.at(0, 0, 0, () => W.doll(b, ['toga', 'lady', 'king', 'lady'][(id + (e > 0 ? 1 : 0)) % 4], { stone: WHITE, robe: PALE, cloak: HUES[(id * 2 + (e > 0 ? 1 : 0)) % 5] }), 0, v1 - v0 - 0.25)); for (const s of SIDES) { on(b, m, u + s * 0.98, v0 - 0.55, 0.3, () => { b.box(0, 0, 0, 0.42, 0.22, 0.6, WHITE, 'flrd'); b.box(0, 0.22, 0.04, 0.5, 0.16, 0.7, PALE, 'flrtd'); b.lathe([[0.16, 0.38, 0.8], [0.13, 0.55], [0.11, v1 - v0 + 0.2], [0.2, v1 - v0 + 0.5]], 5, id % 2 ? S.porphyry : S.giallo) }) } const y = v1 + 0.02; bar(b, m, u - 1.3, y + 0.12, u + 1.3, y + 0.12, 0.24, 0.66, WHITE); b.tri(m(u - 1.3, y + 0.24, 0.6), m(u + 1.3, y + 0.24, 0.6), m(u, y + 0.95, 0.6), PALE); for (const s of SIDES) bar(b, m, u + s * 1.3, y + 0.28, u, y + 0.98, 0.14, 0.7, WHITE) }
+    // two storeys of columns standing free, the beam bent out over each
+    for (const [i, u] of poolCols.entries()) { on(b, m, u, 0, 1.05, () => { b.box(0, 0, 0, 1.25, 1.1, 1.25, WHITE, 'fblrt'); b.box(0, 0.25, 0.01, 0.8, 0.6, 1.26, S.porphyry, 'f'); b.at(0, 1.1, 0, () => W.slimCol(b, { h: 4.5, r: 0.4, shaft: i % 2 ? S.greyGranite : S.pinkGranite })); b.at(0, 6.3, 0, () => W.slimCol(b, { h: 4.8, r: 0.36, shaft: i % 2 ? S.giallo : S.serpentine })) }); for (const v of [5.6, 11.1]) b.box(u, F + v, Q.z0 + 0.85, 1.35, 0.7, 1.75, WHITE, 'flrtd'); if (i !== 1 && i !== 2) on(b, m, u, 11.8, 0.95, () => W.doll(b, i ? 'king' : 'lady', { stone: WHITE, robe: PALE, cloak: 0xf0b848 }), 0, 2.2) }
+    for (const v of [5.6, 11.1]) K.run(b, m, 0, Q.x, [[0.02, v, 0.7], [0.3, v + 0.1], [0.3, v + 0.36, 0.7], [0.55, v + 0.5], [0.55, v + 0.7], [0, v + 0.72]], [WHITE, GOLD, PALE, WHITE, SHADE], { step: 31 })
+    pane(b, m, 0, Q.x, 11.9, top - 0.25, 0.06, 0x24586c); for (let i = 0; i < 6; i++) { const u = [2.3, 7.1, 11.9, 17.9, 23.6, 27.7][i]; if (i !== 3) K.framed(b, m, u - 1.5, u + 1.5, 12.15, top - 0.45, GOLD, i % 2 ? 0x2f8a86 : 0xb5503c, { t: 0.1, h: 0.08 }) }
+    { const a = 14.0, c = 21.8, u = 17.9, y = 11.85; b.tri(m(a, y, 1.7), m(c, y, 1.7), m(u, y + 1.85, 1.7), S.porphyry); for (const s of SIDES) { bar(b, (p, v, h) => m(p, v, 1.6 + h), s > 0 ? c : a, y + 0.1, u, y + 1.95, 0.3, 0.34, WHITE); const p = [m(u + s * 4.0, y, 1.9), m(u + s * 4.0, y, 0), m(u, y + 2.05, 0), m(u, y + 2.05, 1.9)]; b.quad(...(s > 0 ? p : p.reverse()), TILE) } b.box(u, F + 11.1, Q.z0 + 0.85, 5.4, 0.7, 1.7, WHITE, 'fd'); on(b, m, u, y + 0.62, 1.72, () => b.quad([-0.45, 0, 0], [0, -0.45, 0], [0.45, 0, 0], [0, 0.45, 0], GOLD)) }
+    // the covered walk at the side: columns towards the water, benches and clothes at the back
+    const cx = Q.x + 1.7, L = (Q.z1 - Q.z0) / 2, cz = (Q.z0 + Q.z1) / 2, bk = at0(Q.x + 3.4, cz, -pi / 2), fr = at0(Q.x, cz, -pi / 2); K.veneer(b, bk, -L, L, [[0, 1.0, e > 0 ? S.serpentine : S.porphyry], [1.0, 6.4, 0xf2dcb0]], { du: 5 }); for (let i = 0; i < 7; i++) K.framed(b, bk, -L + (i + 0.14) * (2 * L / 7), -L + (i + 0.86) * (2 * L / 7), 1.5, 5.4, i % 2 ? RED : 0x2f6f82, i % 2 ? 0xf0c890 : 0xd8e2d2, { t: 0.2, h: 0.02 })
+    for (const z of range(8).map((i) => Q.z0 + 2.3 + i * 3.55)) b.at(Q.x, F, z, () => W.slimCol(b, { h: 5.5, r: 0.33, shaft: e > 0 ? S.giallo : S.pavonazzetto })); K.run(b, fr, -L, L, [[0.3, 5.5, 0.7], [0.32, 5.9], [0.42, 6.0], [0.42, 6.3], [0, 6.35]], [WHITE, GOLD, WHITE, SHADE], { step: 30 }); b.box(Q.x, F + 5.48, cz, 0.7, 0.05, 2 * L, SHADE, 'd'); pane(b, at0(Q.x + 0.35, cz, pi / 2), -L, L, 5.5, 6.4, 0, PALE); b.quad([Q.x + 0.3, F + 6.4, Q.z0], [Q.x + 3.4, F + 6.4, Q.z0], [Q.x + 3.4, F + 6.4, Q.z1], [Q.x + 0.3, F + 6.4, Q.z1], 0x9a6a48); skin(b, fr, -L, L, 6.3, D.high - 0.28 - F, 0xf4e2bc, { du: 6, dv: 9 })
+    for (const [z, y] of [[Q.z0, 0], [Q.z1, pi]]) pane(b, at0(cx, z, y), -1.7, 1.7, 0, 6.4, 0, 0xe0b080); for (const z of [36.4, 50.6]) { b.box(Q.x + 3.0, F, z, 0.7, 0.5, 5, WHITE, 'flbt'); for (let i = 0; i < 3; i++) b.box(Q.x + 3.0, F + 0.5, z - 1.6 + i * 1.5, 0.45, 0.16 + 0.05 * i, 0.6, HUES[(i + (e > 0 ? 0 : 2)) % 5], 'flbt') }
+  })
+  // over the door to the cold hall: one frame with the river god of the baths
+  archIn(b, m, 2.2, 3.8, 6.0, 0xb8c4a4, S.porphyry); W.nook(b, (u, v, h) => m(u, v, h + 0.5), 0, 7.0, 2.2, 3.3, 0.46, { back: 0x2f6f82, gable: true, t: 0.2 }); on(b, m, 0, 7.0, 0.32, () => W.doll(b, 'king', { stone: WHITE, robe: 0xf0c46c, cloak: 0x3d8f98 }), 0, 3.0)
+  // the street side, seen from the water
+  const n = at0(0, Q.z1, pi), h2 = D.court - F; K.veneer(b, n, -Q.x, Q.x, [[0, 1.0, S.serpentine], [1.0, 3.0, 0xf2dcb0], [3.0, 3.3, WHITE, 0.08], [3.3, h2 - 0.6, 0xf4e8cc], [h2 - 0.6, h2, WHITE, 0.2]], { holes: [[-1.8, 1.8, 0, 5]], du: 6 }); for (const u of [7, 13, 19, 25.4]) for (const s of SIDES) { W.archWindow(b, n, s * u, 2.6, 3.4, 7.6, { glass: [0.8, 0.9, 0.84], light: true, glow: 0.5 }); pane(b, n, s * (u + 3) - 0.35, s * (u + 3) + 0.35, 1.0, h2 - 0.6, 0.06, 0xdc9a80) } K.doorway(b, at0(0, D.z1, 0), 1.8, 5, 1, { faces: 'b' })
+  way(b, at0(0, Q.z0, 0), 2.2, 3.8, Q.z0 - 20.8)
+  swim(b, (x, z) => z > 30); lampAt(b, 4.7, F + 4.6, Q.z0 + 2.1, 8, 0); lampAt(b, 18, F + 6, Q.z0 + 3.4, 11, 0); lamp(b, 0, F + 4.6, 25, 8, 0.8); lampAt(b, Q.x + 1.6, F + 4.6, 38, 8, 0.7); lampAt(b, Q.x + 1.6, F + 4.6, 50, 8, 0.7); for (const x of [-6.6, 6.6]) { b.lamps.push(W.lampOn(b, x, 55.6, F)); b.lamps.push(W.lampOn(b, x * 3.6, 33.6, F)) }
+}
+// The cold hall: three cross vaults, eight columns of red granite that carry nothing but the look of it. The church of Santa Maria degli Angeli today.
+const CH = { x: 18, z0: 5.2, z1: 20.8, spring: 13.6, rise: 7.1, bay: 12 }
+function cold(b) {
+  if (!near(b)) return; const { x: X, z0, z1, spring: sp, rise } = CH, cz = (z0 + z1) / 2, hz = (z1 - z0) / 2, FIELD = 0xf7ecd0, n = 8
+  // the floor: a carpet of coloured stone, a great disc in each bay
+  W.slabs(b, [-X, X, z0, z1], 2.6, [0xf4ead2, 0xe2c7bc], { y: F, inset: (i, j) => ((i * 2 + j) % 3 ? null : [S.porphyry, S.serpentine, S.giallo][(i + j) % 3]) })
+  for (const x of [-12, 0, 12]) { const ring = (r0, r1, y, c, c2 = c) => { for (let i = 0; i < 20; i++) { const a = (i * tau) / 20, q = (k, r) => [x + sin(a + (k * tau) / 20) * r, F + y, cz + cos(a + (k * tau) / 20) * r]; r0 ? b.quad(q(0, r1), q(1, r1), q(1, r0), q(0, r0), i % 2 ? c : c2) : b.tri(q(0, r1), q(1, r1), [x, F + y, cz], c) } }; ring(3.0, 4.6, 0.04, 0xb8683c, 0xe0b058); ring(2.4, 3.0, 0.045, WHITE); ring(0, 2.4, 0.05, x ? S.serpentine : S.porphyry) }
+  // ---- the long walls: in the middle bay the way through, in the others an arch over a cold pool
+  const bands = [[0, 1.1, S.porphyry, 0.1], [1.1, 7.9, 'pavonazzetto'], [7.9, 8.4, WHITE, 0.1], [8.4, 11.9, 0xe9c078], [11.9, sp, WHITE]]
+  for (const s of SIDES) {
+    const z = s > 0 ? z1 : z0, yaw = s > 0 ? pi : 0, m = at0(0, z, yaw), dr = s > 0 ? 2.2 : 1.9, ds = s > 0 ? 3.8 : 3.4; K.veneer(b, m, -X, X, bands, { holes: [[-dr, dr, -1, ds + dr], [-4.95, -3.25, 1.5, 5.4], [3.25, 4.95, 1.5, 5.4], ...[-11.6, 11.6].map((c) => [c - 3.9, c + 3.9, -1, 7.9])], du: 4 })
+    archIn(b, m, dr, ds, ds + dr + 0.02, 0xe7d8d2, S.porphyry); for (const e of SIDES) { W.nook(b, m, e * 4.1, 1.5, 1.7, 3.9, 0.7, { back: 0x2f6f82, gable: true }); on(b, m, e * 4.1, 1.5, -0.3, () => W.doll(b, e * s > 0 ? 'lady' : 'king', { stone: WHITE, robe: PALE, cloak: e > 0 ? S.porphyry : 0xd9b06a }), 0, 3.5); K.framed(b, m, e * 16.5 - 0.55, e * 16.5 + 0.55, 1.7, 7.3, GOLD, S.serpentine, { t: 0.1, h: 0.03 }) } K.framed(b, m, -4.6, 4.6, 6.75, 7.7, GOLD, S.porphyry, { t: 0.12, h: 0.03 })
+    for (const c of [-11.6, 11.6]) {
+      const q = (u, v, h) => m(c + u, v, h), x = s > 0 ? -c : c, deep = 3.4; K.overArch(b, q, 3.9, 3.8, 3.9, 7.9, 0xe7d8d2, { n: 12 }); W.ringStones(b, q, 3.9, 0.5, 3.8, WHITE, { n: 15, other: 0x2f6f82, h: 0.09 })
+      const za = s > 0 ? z1 : z0 - deep, zb = s > 0 ? z1 + deep : z0; W.barrel(b, [x - 3.9, x + 3.9, za, zb], 'z', 3.8, 3.9, { y: F, n: 10, m: 2, field: 0xf4e4c0, panel: (i, j) => ((i + j) % 2 ? 0x2f6f82 : 0xe0a78e), ends: 0x3d8f98, holes: s > 0 ? '0' : '1' })
+      const bk = at0(x, s > 0 ? zb : za, yaw); K.veneer(b, bk, -3.9, 3.9, [[0, 3.8, 'cipollino']], { du: 2, holes: [[-0.8, 0.8, 1.1, 3.7]] }); W.nook(b, bk, 0, 1.1, 1.6, 2.6, 0.7, { back: S.porphyry }); on(b, bk, 0, 1.1, -0.3, () => W.doll(b, (c > 0) === (s > 0) ? 'lady' : 'king', { stone: WHITE, robe: PALE, cloak: c > 0 ? 0xd9b06a : 0x3d8f98 }), 0, 2.4); for (const e of SIDES) skin(b, at0(x + e * 3.9, (za + zb) / 2, (-e * pi) / 2), -deep / 2, deep / 2, 0, 3.8, 0xb8c4a4, { du: 2, dv: 9 })
+      W.scales(b, (u, v, h) => bk(u, v + 4.2, h + 0.02), -1.9, 1.9, 0, 2.2, { s: 0.8 }); W.sunkPool(b, [x - 3.9, x + 3.9, za, zb], { y: F, up: 0.62, down: 0.2, t: 0.5, sides: s > 0 ? 'b' : 'f', waves: 7, band: 0x2f6f82, seed: c + s })
+    }
+    // over the arches: painted panels, a beam with a garland, the lunettes with their windows
+    for (const u of [-12, 0, 12]) { if (!u) K.framed(b, m, -4.4, 4.4, 8.9, 11.4, WHITE, S.serpentine, { t: 0.18, h: 0.03 }); else for (const e of SIDES) K.framed(b, m, u + e * 2.4 - 1.9, u + e * 2.4 + 1.9, 8.9, 11.4, WHITE, S.porphyry, { t: 0.18, h: 0.03 }); W.endWall(b, (p, v, h) => m(u + p, v, h), 6, sp, rise, FIELD, n); W.halfWindow(b, (p, v, h) => m(u + p, v, h), 4.2, sp + 1.05, { glass: 0xe3f1ec, back: 0.05, squash: 1.14, n: 10, glow: 0.9 }) }
+    K.run(b, m, -X, X, [[0.02, 11.9, 0.7], [0.2, 12.0], [0.2, 12.7, 0.8], [0.5, 13.0], [0.5, 13.4], [0, 13.6]], [WHITE, 0x2f6f82, GOLD, WHITE, SHADE], { step: 40 }); K.swags(b, m, -X, X, 12.08, 0.55, { wide: 3, color: 0xe8c37a, h: 0.21 })
+  }
+  // ---- both ends: closed bronze doors between statues, a window in the lunette
+  for (const e of SIDES) {
+    const m = at0(e * X, cz, (-e * pi) / 2); K.veneer(b, m, -hz, hz, bands, { holes: [[-5.3, -3.5, 1.5, 5.6], [3.5, 5.3, 1.5, 5.6]], du: 4 }); W.endWall(b, m, hz, sp, rise, FIELD, n); W.halfWindow(b, m, 4.9, sp + 1.0, { glass: 0xe3f1ec, back: 0.05, n: 10, glow: 0.9 }); K.run(b, m, -hz, hz, [[0.02, 11.9, 0.7], [0.2, 12.0], [0.2, 12.7, 0.8], [0.5, 13.0], [0.5, 13.4], [0, 13.6]], [WHITE, 0x2f6f82, GOLD, WHITE, SHADE], { step: 40 })
+    W.leaves(b, (u, v, h) => m(u, v, h + 0.12), 1.7, 5.2); for (const s of SIDES) { bar(b, m, s * 1.95, 0, s * 1.95, 5.3, 0.5, 0.26, WHITE); W.nook(b, m, s * 4.4, 1.5, 1.8, 4.1, 0.9, { back: 0x2f6f82, gable: true }); on(b, m, s * 4.4, 1.5, -0.4, () => W.doll(b, s > 0 ? 'lady' : 'toga', { stone: WHITE, robe: PALE, cloak: s * e > 0 ? S.porphyry : 0xd9b06a }), 0, 3.6); bar(b, m, s * 2.7, 5.95, 0, 7.15, 0.24, 0.5, WHITE) } bar(b, m, -2.7, 5.65, 2.7, 5.65, 0.6, 0.45, WHITE); b.tri(m(-2.6, 5.95, 0.34), m(2.6, 5.95, 0.34), m(0, 7.1, 0.34), S.porphyry); K.framed(b, m, -4.6, 4.6, 8.9, 11.4, WHITE, S.serpentine, { t: 0.18, h: 0.03 })
+  }
+  // ---- the eight columns, each with its own piece of beam
+  for (const [x, z] of eight) { const s = z > cz ? 1 : -1; b.at(x, F, z, () => { b.box(0, 0, 0, 1.75, 0.5, 1.75, WHITE, 'fblrt'); b.at(0, 0.5, 0, () => K.column(b, { ...K.orderOf(11.4, 0.58), fluted: false, shaft: 0xc4694e, style: 'composite', sides: 9 })) }); b.box(x, F + 11.9, z + s * 0.3, 1.7, 0.75, 2.2, WHITE, 'fblrd'); b.box(x, F + 12.65, z + s * 0.3, 1.74, 0.3, 2.24, GOLD, 'fblr'); b.box(x, F + 12.95, z + s * 0.3, 2.2, 0.65, 2.7, PALE, 'fblrtd') }
+  // ---- the vaults
+  for (const x of [-12, 0, 12]) W.crossVault(b, { x0: x - 6, x1: x + 6, z0, z1, spring: F + sp, rise, n, m: 3, field: FIELD, boss: GOLD, panel: (w, i, j) => (j === 0 ? null : (i + j) % 2 ? (x ? 0xb5503c : 0x2f6f82) : (x ? 0x3d7f74 : 0xe9b85c)) })
+  // two great bowls of purple stone
+  for (const [x, z] of bowls) b.at(x, F, z, () => { b.box(0, 0, 0, 1.5, 0.25, 1.5, WHITE, 'fblrt'); b.lathe([[0.6, 0.25], [0.34, 0.45], [0.34, 0.75], [1.5, 1.1], [1.75, 1.35], [1.75, 1.45], [1.45, 1.45], [1.4, 1.36]], 12, S.porphyry); b.lit(0.4, () => b.lathe([[1.42, 1.38], [0, 1.38]], 12, W.WATER.mid)); b.lathe([[0.1, 1.38], [0.06, 1.95], [0, 2.0]], 5, W.WATER.foam) })
+  way(b, at0(0, z0, 0), 1.9, 3.4, z0 - RZ1); swim(b, (x, z) => z > 1 && z < 25)
+  for (const [x, z] of [[-6, cz], [6, cz]]) { b.at(x, F + sp + 1.2, z, () => W.hangLamp(b, 7.6, 2.2)); lamp(b, x, F + 8.2, z, 13, 1) } for (const x of [-15.4, 15.4]) for (const z of [7.6, 18.4]) b.lamps.push(W.lampOn(b, x, z, F, 2.6)); lampAt(b, 11.6, F + 3.4, z1 + 1.4, 6, 0); lampAt(b, 11.6, F + 3.4, z0 - 1.4, 6, 0)
+}
+// The round warm room, open to the sky in the middle of its dome, today the vestibule of the church; a passage and a dressing room lead out to the garden.
+const RR = 5.7, RZ = D.round.z, RZ1 = RZ + sqrt(RR * RR - 1.9 * 1.9)
+function round_(b) {
+  if (!near(b)) return; const w0 = K.arcIn(0, RZ, RR, 0), w = (u, v, h) => { const p = w0(u, v, h); return [p[0], p[1] + F, p[2]] }, C = pi * RR, E = C / 2, step = C / 14, arc = (half1) => RR * Math.asin(half1 / RR), dN = arc(1.9), dE = arc(1.4), dW = arc(1.7)
+  const diag = [-0.75, -0.25, 0.25, 0.75].map((k) => k * C); const holes = [[-C, -C + dN, -1, 5.3], [C - dN, C, -1, 5.3], [E - dE, E + dE, -1, 4.4], [-E - dW, -E + dW, -1, 4.6], ...diag.map((u) => [u - 0.85, u + 0.85, 1.4, 5.0])]
+  K.veneer(b, w, -C, C, [[0, 1.0, S.porphyry, 0.06], [1.0, 5.3, 'giallo'], [5.3, 5.7, WHITE, 0.12], [5.7, 8.5, 0xf0dfc0]], { holes, du: step, much: 0.3, curved: true })
+  for (let i = 0; i < 16; i++) { const u = -C + ((i + 0.5) * 2 * C) / 16; K.framed(b, w, u - 0.85, u + 0.85, 6.0, 8.1, i % 2 ? S.porphyry : GOLD, i % 2 ? 0xe6b0a0 : 0x4d8478, { t: 0.13, h: 0.02 }) }
+  K.run(b, w, -C, C, [[0, 8.5, 0.7], [0.32, 8.75], [0.32, 9.0], [0, 9.1]], [WHITE, GOLD, WHITE], { step: C / 14 })
+  // the dome: five rings of sunk panels, lighter towards the open eye
+  const n = 16, m = 5, H = 6.25, P0 = (i, k, o) => { const a = (i * tau) / n, t = (k / m) * 1.3493, r = (RR - o) * cos(t); return [r * sin(a), F + 9.1 + (H - o) * sin(t), RZ + r * cos(a)] }, mix = (p, q, t) => p.map((v, j) => v + (q[j] - v) * t), P1 = (i, k, o = 0) => { const I = Math.floor(i), J = min(m, Math.floor(k)), c = (j) => mix(P0(I, j, o), P0(I + 1, j, o), i - I); return k === J ? c(J) : mix(c(J), c(J + 1), k - J) }, T1 = [0x6d2f45, 0x9a4a4a, 0xc67a50, 0xe0a85c, 0xf2d79a]
+  for (let k = 0; k < m; k++) for (let i = 0; i < n; i++) { const c = 0.8 + k * 0.07; b.quad(P1(i + 1, k), P1(i, k), P1(i, k + 1), P1(i + 1, k + 1), 0xf4e6c8, c, c, c + 0.05, c + 0.05); b.quad(P1(i + 0.83, k + 0.17, 0.04), P1(i + 0.17, k + 0.17, 0.04), P1(i + 0.17, k + 0.85, 0.04), P1(i + 0.83, k + 0.85, 0.04), T1[k], c * 0.8, c * 0.8, c, c); if (k < 3) b.quad(P1(i + 0.62, k + 0.38, 0.08), P1(i + 0.38, k + 0.38, 0.08), P1(i + 0.38, k + 0.64, 0.08), P1(i + 0.62, k + 0.64, 0.08), GOLD) }
+  for (let i = 0; i < n; i++) { const [a, c] = [P1(i, m), P1(i + 1, m)]; b.quad(c, a, [a[0], 16.72, a[2]], [c[0], 16.72, c[2]], [1.5, 1.35, 1.0]) }
+  // the floor: a sun of coloured marble under the eye
+  const ray = (r0, r1, y, f, k = 24) => { for (let i = 0; i < k; i++) { const q = (g, r) => { const a = ((i + g) * tau) / k; return [sin(a) * r, F + y, RZ + cos(a) * r] }; r0 ? b.quad(q(0, r1), q(1, r1), q(1, r0), q(0, r0), f(i)) : b.tri(q(0, r1), q(1, r1), [0, F + y, RZ], f(i)) } }
+  ray(4.3, 6.1, 0, (i) => (i % 2 ? 0xe7d8d2 : 0xc98a78)); ray(3.9, 4.3, 0, () => WHITE); ray(1.8, 3.9, 0, (i) => [S.giallo, 0xf4ead2, S.serpentine, 0xf4ead2][i % 4])
+  b.at(0, F, RZ, () => { b.lathe([[1.85, 0], [1.7, 0.12], [1.7, 0.36], [1.8, 0.42], [1.8, 0.5], [1.42, 0.5], [1.38, 0.3]], 16, [S.porphyry, S.porphyry, WHITE, WHITE, WHITE, 0x3d8f98]); b.lit(0.5, () => { b.lathe([[1.42, 0.36], [0.9, 0.36], [0.45, 0.36], [0, 0.36]], 16, [W.WATER.mid, 0x8fd0cc, 0xe4f6ee]) }) }) // it catches the light, and the rain
+  // four statues in the corners, frames round the openings
+  for (const [i, u] of diag.entries()) { const a = -u / RR, m2 = faceTo(-sin(a) * RR * 0.985, RZ - cos(a) * RR * 0.985, a, F); W.nook(b, m2, 0, 1.4, 1.6, 3.6, 0.9, { back: HUE2[i % 2], gable: true }); on(b, m2, 0, 1.4, -0.4, () => W.doll(b, ['lady', 'king', 'toga', 'lady'][i], { stone: WHITE, robe: PALE, cloak: [0x3d8f98, S.porphyry, 0xd9b06a, 0xb5503c][i] }), 0, 3.2) }
+  const zN = RZ1, nm = at0(0, zN, pi); K.overArch(b, nm, 1.9, 3.4, 1.9, 5.3, 0xe9ae4a, { n: 10 }); W.ringStones(b, (u, v, h) => nm(u, v, h + 0.2), 1.9, 0.36, 3.4, WHITE, { n: 11, other: S.porphyry, h: 0.05 })
+  // south: the hot room's door, closed. West: a warm pool. East: the way out
+  { const m2 = at0(0, RZ - RR + 0.25, 0); W.leaves(b, m2, 1.5, 4.2); for (const s of SIDES) bar(b, m2, s * 1.72, 0, s * 1.72, 4.3, 0.44, 0.2, WHITE); bar(b, m2, -2.2, 4.55, 2.2, 4.55, 0.5, 0.34, WHITE); b.tri(m2(-2.1, 4.8, 0.2), m2(2.1, 4.8, 0.2), m2(0, 5.7, 0.2), S.porphyry) }
+  { const x = -sqrt(RR * RR - 1.7 * 1.7), x9 = x - 2.7; for (const s of SIDES) skin(b, at0((x + x9) / 2, RZ + s * 1.7, s > 0 ? pi : 0), -1.35, 1.35, 0, 2.9, 0x8fae9a, { du: 3, dv: 9 }); W.barrel(b, [x9, x, RZ - 1.7, RZ + 1.7], 'x', 2.9, 1.7, { y: F, n: 8, m: 2, field: 0xf4e4c0, panel: (i, j) => ((i + j) % 2 ? S.porphyry : 0xe0a78e), ends: 0x3d8f98, holes: '1' }); pane(b, at0(x9, RZ, pi / 2), -1.7, 1.7, 0, 2.9, 0, 0x4d8478); K.overArch(b, at0(x, RZ, pi / 2), 1.7, 2.9, 1.7, 4.6, 0xe9ae4a, { n: 8 }); W.sunkPool(b, [x9, x + 0.1, RZ - 1.7, RZ + 1.7], { y: F, up: 0.6, sides: 'r', tone: W.HOT, waves: 5 }) }
+  const xe = sqrt(RR * RR - 1.4 * 1.4), R9 = [21, 30, -23.9, -7.4]; K.overArch(b, at0(xe, RZ, -pi / 2), 1.4, 3.0, 1.4, 4.4, 0xe9ae4a, { n: 8 }); way(b, at0(R9[0], RZ, pi / 2), 1.4, 3.0, R9[0] - xe)
+  // the dressing room by the garden door
+  const [x0, x1, z0, z1] = R9, rx = (x0 + x1) / 2, rz = (z0 + z1) / 2, sp = 3.4, wl = (x, z, yaw, l, hs) => K.veneer(b, at0(x, z, yaw), -l, l, [[0, 1.0, S.serpentine], [1.0, sp, 0xf2dcb0]], { holes: hs, du: 4 })
+  W.slabs(b, [x0, x1, z0, z1], 2.2, [0xf4ead2, 0xd8b48c], { y: F }); wl(x0, rz, pi / 2, (z1 - z0) / 2, [[rz - RZ - 1.4, rz - RZ + 1.4, -1, 9]]); { const q = at0(x0, RZ, pi / 2); K.overArch(b, q, 1.4, 3.0, 1.4, 4.44, 0xf2dcb0, { n: 8 }) } wl(x1, rz, -pi / 2, (z1 - z0) / 2, []); wl(rx, z1, pi, (x1 - x0) / 2, []); wl(rx, z0, 0, (x1 - x0) / 2, [[BACKDOOR[0] - rx - 1.5, BACKDOOR[0] - rx + 1.5, -1, 9]])
+  W.barrel(b, [x0, x1, z0, z1], 'z', sp, 3.4, { y: F, n: 10, m: 6, field: 0xf4e4c0, panel: (i, j) => ((i + j) % 2 ? [0xc9dcd6, 0xe9c9a8][j % 2] : null), ends: 0xf0dcb4 }); K.doorway(b, at0(BACKDOOR[0], D.z0, pi), 1.5, 4.2, 1, { faces: 'b' })
+  for (const s of [1]) { b.box(x1 - 0.4, F, -16, 0.8, 0.5, 11, WHITE, 'flbt'); const q = at0(x1, -16, -pi / 2); for (let i = 0; i < 5; i++) { W.nook(b, (u, v, h) => q(u, v, h + 0.36), -4.4 + i * 2.2, 1.6, 1.5, 1.3, 0.33, { back: 0x6b3f28, side: 0x8a5a38, t: 0.1 }); if (i % 2 < 1) b.box(x1 - 0.2, F + 1.6, -20.4 + i * 2.2, 0.3, 0.45, 0.8, HUES[i % 5], 'lt') } }
+  swim(b, (x, z) => z < 1); lamp(b, 0, F + 5.5, RZ, 10, 0); lampAt(b, 3.6, F + 4.6, RZ + 3.2, 5, 0); lamp(b, 13, F + 3.4, RZ, 6, 0.6); b.lamps.push(W.lampOn(b, 22.2, -20, F), W.lampOn(b, 22.2, -13.2, F))
+}
+// Daylight, by day only. The sun stands south-west, straight behind the building: through the three windows on that side it lies on the floor of the cold hall, and through the open eye on the wall over the door.
+const SLOPE = 107.8 / 142, lunette = (x, v0 = CH.spring + 1.05, r = 4.1) => range(9).map((i) => { const a = (i * pi) / 8; return [x - cos(a) * r, F + v0 + sin(a) * r * 1.14, CH.z0 + 0.1] }), drop = ([x, y, z]) => [x, F + 0.07, min(CH.z1 - 0.1, z + (y - F) * SLOPE)]
+const eyeRing = range(12).map((i) => { const a = (i * tau) / 12; return [1.2 * sin(a), 16, RZ + 1.2 * cos(a)] }), onWall = ([x, , z]) => { const r = RR - 0.42, w = sqrt(r * r - x * x); return [x, 16 - (RZ + w - z) / SLOPE, RZ + w] }
+function sunlight(b) {
+  const lay = (p, up) => { const c = p.reduce((a, q) => a.map((v, i) => v + q[i] / p.length), [0, 0, 0]); for (let i = 0; i < p.length; i++) b.both(() => b.tri(c, p[i], p[(i + 1) % p.length], [1.16, 0.98, 0.66])) }
+  for (const x of [-12, 0, 12]) lay(lunette(x).map(drop)); lay(eyeRing.map(onWall))
+}
+function shafts(b) {
+  const beam = (p, f, k0, k1) => { const N = 3; for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length], A = f(a), B = f(c), q = (s, e, t) => s.map((v, j) => v + (e[j] - v) * t); for (let j = 0; j < N; j++) { const k = (t) => k0 * (1 - t) + k1; b.quad(q(a, A, j / N), q(c, B, j / N), q(c, B, (j + 1) / N), q(a, A, (j + 1) / N), [1, 0.88, 0.62], k(j / N), k(j / N), k((j + 1) / N), k((j + 1) / N)) } } }
+  beam(eyeRing, ([x, , z]) => [x, F + 0.4, z], 0.018, 0.008); // the sky's own light, straight down into the basin
+  for (const x of [-12, 0, 12]) beam(lunette(x), drop, 0.035, 0.008); beam(eyeRing, onWall, 0.06, 0.012)
 }
 // ---------------------------------------------------------------- closed doors, and the pool's court while the room is away
 function shut(b) {
-  const N = near(b), z = D.z1 - 0.35; for (const [x, w, h] of doorsOut) for (const e of x ? SIDES : [1]) { const m = faceTo(e * x, z, 0, F); W.leaves(b, m, w + 0.1, h + 0.05) } for (const e of SIDES) W.leaves(b, faceTo(e * BACKDOOR[0], D.z0 + 0.35, pi, F), BACKDOOR[1] + 0.1, BACKDOOR[2] + 0.05)
+  const N = near(b); W.leaves(b, faceTo(0, D.z1 - 0.35, 0, F), 1.9, 5.05); W.leaves(b, faceTo(BACKDOOR[0], D.z0 + 0.35, pi, F), BACKDOOR[1] + 0.1, BACKDOOR[2] + 0.05); if (N) for (let i = 0; i < 8; i++) { const q = (k) => [1.3 * sin((k * pi) / 4), 16.66, D.round.z + 1.3 * cos((k * pi) / 4)]; b.tri(q(i), q(i + 1), [0, 16.66, D.round.z], DARK) } // and a lid on the open eye
   const Q = D.pool, cz = (Q.z0 + Q.z1) / 2, l = (Q.z1 - Q.z0) / 2, [x0, x1, za, zb] = Q.basin; slab(b, -Q.x, Q.x, Q.z0, Q.z1, F, 0xe6d3b0); slab(b, x0, x1, za, zb, F + 0.05, W.WATER.mid)
   const st = faceTo(0, Q.z0, 0); pane(b, st, -Q.x, Q.x, F, 6, 0, 0xe0a55a); pane(b, st, -Q.x, Q.x, 6, 12.6, 0, PALE); for (let i = 0; i < 7; i++) { const u = (i - 3) * 8.2; pane(b, st, u - 1.6, u + 1.6, 7.2, 11.2, 0.05, i % 2 ? GREEN : PURPLE); pane(b, st, u - 1.6, u + 1.6, 1.8, 5.2, 0.05, i % 2 ? PURPLE : GREEN); if (N) b.box(u + 4.1, F, Q.z0 + 0.7, 0.9, 11.4, 0.9, WHITE, 'flrt') }
   pane(b, faceTo(0, Q.z1, pi), -Q.x, Q.x, F, D.court, 0, 0xecd2a6); for (const e of SIDES) pane(b, faceTo(e * Q.x, cz, (-e * pi) / 2), -l, l, F, D.high - 0.28, 0, 0xecd2a6)
@@ -265,19 +397,25 @@ export default {
   id: 'diocletian', kind: 'grand', name: 'Baths of Diocletian', sub: 'The largest baths of Rome, opened in AD 305 or 306', notes: [
     { kind: 'known', text: 'The largest baths Rome ever had, opened between May 305 and July 306. In January 49 BC houses and streets stood here.' },
     { kind: 'known', text: 'Three gabled roofs over half-round windows: they still stand so today. In the 1560s Michelangelo turned the cold hall under them into the church of Santa Maria degli Angeli.' },
-    { kind: 'known', text: 'The great curve at the back is still on the map: Piazza della Repubblica follows it. It probably had seats and served as a theatre.' },
-    { kind: 'known', text: 'One of the two round halls has been a church since 1598, San Bernardo. In its cellars the monks found enough lead to cover the whole dome.' },
+    { kind: 'known', text: 'The great curve at the back is still on the map: Piazza della Repubblica follows it. It probably had seats, and may have served as a theatre.' },
+    { kind: 'known', text: 'One of the two round halls has been a church since 1598, San Bernardo. In its cellars monks found lead enough to sheet the dome. That it was leaded before is our guess.' },
     { kind: 'known', text: 'The walls were brick, but nobody saw it: white stucco, drawn as blocks of marble, covered everything outside.' },
-    { kind: 'known', text: 'An ancient writer gives these baths three thousand places, about twice as many as Caracalla’s. How he counted is not known.' },
-    { kind: 'likely', text: 'Inscriptions stood over four principal gates. We know the text, but not the form of the gates. Ours, and the short name on it, are our own.' },
+    { kind: 'known', text: 'An ancient writer gives Caracalla’s baths 1,600 marble seats and these twice as many. The museum reckons with 3,000 visitors at a time.' },
+    { kind: 'likely', text: 'Maximian had these baths built and named them after Diocletian. The inscription says so. The main gate lay on this side; its form and the short name on it are ours.' },
     { kind: 'guessed', text: 'The four gilded men over the gate are the four who ruled together when the baths were begun. No statues of them are recorded here.' },
     { kind: 'guessed', text: 'The heights are a guess. The plan is made smaller than the heights, so that the halls still tower over the street.' },
-    { kind: 'likely', text: 'The two columned halls beside the curve may have been libraries. The scrolls, the pool in the court and the painted walls are ours.' },
+    { kind: 'likely', text: 'The two columned halls beside the curve were probably libraries: so says the museum. The scrolls and the painted walls are ours.' },
     { kind: 'guessed', text: 'A garden lay round the bath house. Every tree, lawn, fountain and statue in it is our choice.' },
     { kind: 'known', text: 'The hot room, on the garden side, is gone: Pope Sixtus V had it blown up for its stone in the 1580s. We show it closed.' },
+    { kind: 'known', text: 'Eight granite columns, each about 17 metres high in reality, still stand in the church. They carry nothing: they are there to be admired. The other eight there are 18th-century imitations.' },
+    { kind: 'known', text: 'The round room is the entrance hall of the church today. Its dome has an eye. The basin under it, the colours and the garden door are our guess.' },
+    { kind: 'known', text: 'The pool: 4,000 square metres, 1.30 deep, before a wall like a stage, with round and square niches, columns, statues and coloured marble. Ours is smaller, and its order guessed.' },
+    { kind: 'guessed', text: 'Bathers here wear cloths and tunics. Colours, statues, cold pools and lamps in the halls are our choice, after other Roman baths.' },
   ],
   pieces: {
     block: { versions: ['near', 'far'], cell: 0.5, reach: 10, draw: block }, front: { versions: ['near', 'far'], cell: 0.5, draw: front }, sides: { versions: ['near', 'far'], cell: 0.5, draw: sides },
     back: { versions: ['near', 'far'], cell: 0.5, draw: back }, garden: { versions: ['near', 'far'], cell: 0.5, draw: garden }, shut: { versions: ['near', 'far'], cell: 0.5, draw: shut },
+    pool: { versions: ['near'], cell: 0.45, reach: 11, ground: 0.2, draw: pool }, cold: { versions: ['near'], cell: 0.42, reach: 12, ground: 0.2, strength: 0.8, draw: cold }, round: { versions: ['near'], cell: 0.36, reach: 9, ground: 0.2, strength: 0.75, draw: round_ },
+    sunlight: { versions: ['near'], strength: 0.001, draw: sunlight }, shafts: { versions: ['near'], strength: 0.001, draw: shafts },
   },
 }
