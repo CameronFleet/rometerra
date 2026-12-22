@@ -1,4 +1,5 @@
 import { city as metre, plain, SCALE } from './extent.js'
+import { shareShapes } from './thrift.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
@@ -2847,6 +2848,8 @@ export function city(scene) {
   } finally {
     dense = false
     bench.share(false)
+    bench.clear()
+    welded.clear()
   }
 }
 function build(scene) {
@@ -3210,7 +3213,9 @@ function build(scene) {
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
   watch.plant() // M3
-  return { cut, actors, picks, watch, life: streetLife(scene, lanes) }
+  const life = streetLife(scene, lanes)
+  shareShapes(scene) // thrift.js
+  return { cut, actors, picks, watch, life }
 }
 // Residents share articulated models. Each visible limb goes into a single
 // instanced draw for its costume rather than one draw per pedestrian.
