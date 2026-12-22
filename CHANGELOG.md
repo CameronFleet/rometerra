@@ -13,6 +13,12 @@
 - Dialogue fits a phone on its side, the date keeps off the buttons, one big notice at a time, puzzles show the first move, and a beginner's Journal and map show only the First Day.
 - The camera keeps the speaker in view and no longer dives into walls or heads.
 
+## Later quest fights bite
+
+- The Appian ambush, the Red crew, the vault thief and the optio hit harder and more often, and recover from a missed wind-up in about 1.5 seconds, not 2.4; all but the thief take more putting down. A careful player in the usual kit now wins about 96-97% of first tries, not 100%.
+- Standing still loses nearly every first try (it won 30-40%), and wins about 58-68% of steadier tries, after two losses. Cheap kit is harder still.
+- Unchanged: the First Day, Seven Copies, Ursus, street rivals, Cacus, XP, purses, and at least 1.8 seconds of warning.
+
 # Via Sacra · 21 December 2026
 
 ## A fight you take part in (after the blind test)

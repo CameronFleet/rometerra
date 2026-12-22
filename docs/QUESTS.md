@@ -492,7 +492,8 @@ brawling, lesson)`, run by `field.js`). `fight-marks.js` draws the telegraphs, t
 - Every man winds up (at least 1.8 s, 2.4 s or more in the First Day), painted on the ground. A street rival has one
   close shape at levels 1-5, an overhead smash from 6, a sweep from 12, and stones for a slinger. He keeps his post.
 - A wind-up Lucius stands in takes a share of his full health: the fight's `bite`, times the move's `k`.
-- One he was in and walked out of leaves the man off balance for 2.4 s (`OPEN`): blows can't miss and hit half as hard
+- One he was in and walked out of leaves the man off balance for 2.4 s (`OPEN`; a fight's own `open`, 1.4-1.5 s,
+  in the four later quest fights): blows can't miss and hit half as hard
   again. Standing still, Lucius goes back to him by himself once the way is clear (`safeBack`).
 - Rivals keep their level, health, XP and purse. Walking 10 m off breaks a street fight.
 - Online the server still owns every rival, inside the walls too, on its own rules (no wind-ups). The one exception is
@@ -500,6 +501,18 @@ brawling, lesson)`, run by `field.js`). `fight-marks.js` draws the telegraphs, t
 - Balance: `npm run combat-sim` (a poor and a good scripted player at a normal save's level and kit);
   `tests/combat.test.js` holds looser bounds. At levels 1-5 a street fight lasts about 7 s, too short to be lost by
   standing still, and stays that way: its health sets its XP. Playtest: `npm run combat`.
+- The later quest fights (22 Dec 2026), 2,000 fights each, wins at the usual kit and (tier 1 kit):
+
+  | Fight | Good, first try | Poor, first try | Poor, steadier try |
+  |---|---|---|---|
+  | Appian ambush | 97% (77%) | 1% (0%) | 58% (16%) |
+  | Red crew | 96% (79%) | 1% (0%) | 68% (32%) |
+  | Vault thief | 97% (80%) | 4% (0%) | 61% (14%) |
+  | Optio | 96% (87%) | 3% (0%) | 66% (32%) |
+
+  Most of the added danger is in the ordinary blows (`acc`, `hit`), which stepping out only partly avoids: telegraphs
+  alone could not beat a player who walks out of nine in ten. Ursus stays at 100% (good) because without side play the
+  poor player's steadier try is already only 52%.
 
 **Engine additions (`quests.js`).**
 - `step.then`: a second half for a step, a step of its own (Seven Copies `post`, then the man tearing the copies
