@@ -91,3 +91,5 @@ Tonight: one review per whole set, one contact sheet per round, no second look a
 **DECIDED (coordinator, 22 Dec 22:50):** yes to the recommendation: outside first, then one walk through pool, cold hall and round room. Turned in the next plan version; heights marked as a guess in the notes. After Caracalla, and only with hands not needed for putting finished buildings into the game.
 
 **Baths of Caracalla, reviewed (22 Dec): pass after the musts; fix round running.** FOR PLAN v3.6: tomb r0158 stands across way-caracalla-front, at the front gate (model -0.1, -144.6): move or remove it. Houses p0867 and p0868 leave a gap of about 13 m towards the gate: keep it open.
+
+FOR PLAN v3.6: a house stands very close to the Domus Publica (68.89, 50.45) and hides its flower shop from some angles; find it and give the front room to breathe.
