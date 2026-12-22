@@ -257,7 +257,7 @@ function roof(b) {
     // the eaves from below: boards sloping out over the beam, rafters with gilt ends
     const m = s > 0 ? (z, x, y) => [x, y, z] : (z, x, y) => [-x, y, -z + za + zb], under = (x) => roofY(x) - 0.42
     b.quad(m(za, B.x, under(B.x)), m(za, R.x, under(R.x)), m(zb, R.x, under(R.x)), m(zb, B.x, under(B.x)), oak); b.quad(m(zb, R.x, under(R.x)), m(za, R.x, under(R.x)), m(za, R.x, R.y + 0.12), m(zb, R.x, R.y + 0.12), red)
-    if (L === 2) { const n = 32; for (let i = 0; i < n; i++) { const z = za + 1.9 + ((l - 4.3) * (i + 0.5)) / n; b.at(s * B.x, under(B.x), z, () => { b.box(1.2, -0.3, 0, 2.4, 0.3, 0.42, dark, 'fbrd') ; b.box(2.42, -0.28, 0, 0.04, 0.26, 0.36, gilt, 'r') }, 0, [s, 1, 1], 0, -s * Math.atan(S) * s) } }
+    if (L === 2) { const n = 32; for (let i = 0; i < n; i++) { const z = za + 1.9 + ((l - 4.3) * (i + 0.5)) / n; b.at(s * B.x, under(B.x), z, () => { b.box(1.2, -0.3, 0, 2.4, 0.3, 0.42, dark, 'fbrd') ; b.box(2.42, -0.28, 0, 0.04, 0.26, 0.36, gilt, 'r') }, 0, [s, 1, 1], 0, -s * Math.atan(S)) } }
     if (L) { const n = L === 2 ? 34 : 12; for (let i = 0; i < n; i++) b.at(s * (R.x + 0.04), R.y - 0.05, za + (l * (i + 0.5)) / n, () => (L === 2 ? i % 4 === 2 ? (b.at(0, -0.05, 0.02, () => lionHead(b, 0.3, gilt)), disc(b, (u, v, h) => [-u, v, -h], 0, 0, 0.36, 0.0, giallo, 6)) : (b.antefix(0.62, 0.85, 0.16, i % 2 ? cream : giallo), b.quad([0.34, 0, -0.02], [-0.34, 0, -0.02], [-0.2, 0.75, -0.02], [0.2, 0.75, -0.02], i % 2 ? cream : giallo)) : b.both(() => b.quad([-0.4, 0, 0], [0.4, 0, 0], [0.2, 0.85, 0], [-0.2, 0.85, 0], i % 2 ? cream : giallo))), (s * pi) / 2) }
   }
   b.at(0, R.top + 0.02, za, () => b.both(() => b.lathe([[0.42, 0], [0.42, l]], L === 2 ? 6 : 3, gilt, pi / 2, (3 * pi) / 2)), 0, 1, pi / 2)
