@@ -12,8 +12,8 @@ if (process.env.GREAT_DOORS) {
   view.buildGreats(new T.Scene(), [], [], () => ({}))
   const waits = []
   let most = 0
-  // Round the Forum and back over the hill, so that everything near is held already when he comes to the next door.
-  const doors = greats.filter((o) => o.steps?.length && !o.arch).map((o) => ({ o, at: without(o, ...o.steps[0]) })).filter((q) => Math.hypot(q.at.x, q.at.z) < 400).sort((a, b) => Math.hypot(b.at.x, b.at.z) - Math.hypot(a.at.x, a.at.z))
+  // (Every great building there is, so that a new one is looked at by itself.) From the farthest to the Forum and back, so that everything near is held already when he comes to the next door.
+  const doors = greats.filter((o) => !o.arch && o.gate).map((o) => ({ o, at: without(o, ...(o.steps?.[0] || o.arrive || [0, o.mid + o.d / 2 + 3])) })).sort((a, b) => Math.hypot(b.at.x, b.at.z) - Math.hypot(a.at.x, a.at.z))
   for (const { o, at } of [...doors, ...doors.toReversed()]) {
     const eye = { x: at.x, y: o.base + 6, z: at.z }
     let still = 0
@@ -30,10 +30,10 @@ if (process.env.GREAT_DOORS) {
   console.log('DOORS ' + JSON.stringify({ doors: doors.length, waits: [...new Set(waits)], most: Math.round(most / 1048576) }))
   process.exit(0)
 }
-test('the doors of every great building near the Forum open for whoever stands before them', () => {
+test('the doors of every great building open for whoever stands before them', () => {
   const out = execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', GREAT_DOORS: '1', NODE_TEST_CONTEXT: '' }, maxBuffer: 1e8 }).toString()
   const { doors, waits, most } = JSON.parse(out.match(/DOORS (.*)/)[1])
-  assert.ok(doors > 12, doors + ' looked at')
+  assert.ok(doors > 25, doors + ' looked at')
   assert.deepEqual(waits, [], 'shut for good')
   assert.ok(most < 56, most + ' MB held') // (their numbers, not the pictures)
 })
