@@ -110,6 +110,7 @@ try {
   const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
   const page = await context.newPage()
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
+  page.on('console', (m) => /^slow frame/.test(m.text()) && console.log(m.text()))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/WebSocket/.test(m.text()) && (bad++, console.log('console', m.text().slice(0, 500))))
   await page.route('**/main.js*', async (r) => {
     const res = await r.fetch()
@@ -124,7 +125,7 @@ try {
     // Every frame's length, with what the great buildings were doing in it.
     window.__long = []
     let last = performance.now()
-    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
+    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; const n = window.__t?.view?.renderer.info, made = n ? [n.programs.length, n.memory.geometries, n.memory.textures] : [0, 0, 0]; if (d > 100 && window.__made) console.log(`slow frame ${Math.round(d)} ms: ${made.map((v, i) => v - window.__made[i])} shaders, shapes, pictures new; at ${Math.round(window.__t.p.x)}, ${Math.round(window.__t.p.z)}; crowd ${JSON.stringify(window.__t.view.greats().buildings.map((b) => b.crowd).filter(Boolean))}; ${window.__t.view.shadersLeft} still to make ready`); window.__made = made; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
     requestAnimationFrame(tick)
   }, [saveKey, saveFile(s)])
   const open = async () => {
