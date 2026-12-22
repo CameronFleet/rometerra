@@ -2,12 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, restore, saveKey } from '../game.js'
+import { LIVE } from '../extent.js'
 import { saveFile, openFile } from '../mapsave.js'
 import { packRegions } from '../regions.js'
 import { savable } from '../savespot.js'
 import { MAP, SCALE, city, spots, settle } from '../extent.js'
 test('at scale 1 nothing changes', () => {
-  assert.deepEqual([MAP.version, SCALE, city(-87.1), saveKey], [1, 1, -87.1, 'via-sacra-1'])
+  assert.deepEqual([MAP.version, SCALE, city(-87.1), saveKey], [1, 1, -87.1, LIVE === 1 ? 'via-sacra-1' : 'via-sacra-1:trial-map1'])
   const list = [[1, 2, 3]],
     o = { x: 1.5, z: 2 }
   assert.equal(spots(list), list)
