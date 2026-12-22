@@ -14,7 +14,8 @@ export const D = {
 export function height(x, z) {
   const ax = Math.abs(x), az = Math.abs(z)
   if (Math.hypot(x, z) > 19.5) return null
-  if (ax < D.half - D.inside - 0.4) return 0
+  if (ax < D.half - D.inside - 0.4) return ax > 1.75 && Math.abs(az - D.torch.z) < 0.5 ? null : 0 // clear of the lamps
+  if (Math.abs(ax - D.lamps.x) < 0.5 && az < D.Z + 1) return null
   return ax < D.X + D.out + 0.35 && az < D.Z + D.out + 0.35 ? null : 0
 }
 const w = D.X - D.half, m = (D.X + D.half) / 2, up = D.block
@@ -25,7 +26,7 @@ for (const s of [-1, 1]) {
 }
 boxes.push([0, 0, D.width, D.depth, D.order, D.top])
 const torches = []
-for (const s of [-1, 1]) for (const e of [-1, 1]) torches.push([s * (D.half - 0.25), e * D.torch.z, 0.5, 0.36, D.torch.y - 0.3, D.torch.y + 0.5], [s * D.lamps.x, e * (D.Z + 0.3), 0.36, 0.6, D.lamps.y - 0.3, D.lamps.y + 0.5])
+for (const s of [-1, 1]) for (const e of [-1, 1]) torches.push([s * (D.half - 0.31), e * D.torch.z, 0.62, 0.4, D.torch.y - 0.3, D.torch.y + 0.5], [s * D.lamps.x, e * (D.Z + 0.31), 0.4, 0.62, D.lamps.y - 0.3, D.lamps.y + 0.5])
 boxes.push(...torches)
 const put = [{ piece: 'outside' }, { piece: 'panels' }, { piece: 'road' }]
 export default {
@@ -49,8 +50,8 @@ export default {
     ],
     entrances: [{ name: 'From the Colosseum', at: [0, 12] }, { name: 'From the Forum', at: [0, -12] }, { name: 'Round the Palatine side', at: [-9.5, 0] }, { name: 'Round the north side', at: [9.5, 0] }],
     quests: [
-      { name: 'Below the menorah', at: [-1.6, 0], why: 'What an army carried out of the Temple in Jerusalem, shown to the whole city. Someone stands here for whom it was never a triumph.' },
-      { name: 'Below the chariot', at: [1.6, 0], why: 'A goddess leads the horses, another crowns the driver. Ask who is a person here and who is an idea.' },
+      { name: 'Below the menorah', at: [-1.5, 0], why: 'What an army carried out of the Temple in Jerusalem, shown to the whole city. Someone stands here for whom it was never a triumph.' },
+      { name: 'Below the chariot', at: [1.5, 0], why: 'A goddess leads the horses, another crowns the driver. Ask who is a person here and who is an idea.' },
       { name: 'Reading the attic', at: [0, 9.4], why: 'Four lines of gilt letters that say who paid, whom they honour, and that he is already a god.' },
     ],
     people: [[-1.7, -1.1, -1.5], [1.3, 7.2, 3], [-5, 5.2, 0.7], [4.9, -4.8, 2.4], [-1.2, -8, 0.2]],

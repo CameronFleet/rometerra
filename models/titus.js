@@ -18,9 +18,9 @@ function composite(b, r, h, c, hid) {
     b.quad([-W, low, z], [W, low, z], [W * 0.9, y, q], [-W * 0.9, y, q], c, 0.6, 0.6, 1, 1); b.quad([-W * 0.9, y, q], [W * 0.9, y, q], [W * 0.4, y - h * 0.07, q + r * 0.24], [-W * 0.4, y - h * 0.07, q + r * 0.24], c, 1.05, 1.05, 0.85, 0.85)
   }, ((i + off) * tau) / 8))
   for (let i = 0; i < 12; i++) go(((i + 0.5) * tau) / 12, r * 1.2, () => b.lathe([[r * 1.12, h * 0.6, 0.7], [r * 1.36, h * 0.72], [r * 1.2, h * 0.79, 0.8]], 1, i % 2 ? c : dim(c, 0.6), (i * tau) / 12, ((i + 1) * tau) / 12))
-  const R = h * 0.17, z = r * 1.62, y = h * 0.71, t = r * 0.17, N = 6
+  const R = h * 0.17, z = r * 1.62, y = h * 0.71, t = r * 0.17, N = 9
   for (let i = 0; i < 4; i++) go(pi / 4 + (i * pi) / 2, r * 1.6, () => b.at(0, 0, 0, () => { // scrolls on the diagonals, seen from both cheeks
-    for (const s of [-1, 1]) for (let k = 0; k < N; k++) { const p = (j, q) => [s * t, y + sin((j * tau) / N) * R * q, z + cos((j * tau) / N) * R * q], A = p(k, 1), B = p(k + 1, 1), I = p(k, 0.55), J = p(k + 1, 0.55), o = [s * t * 1.25, y, z]; b.quad(...(s < 0 ? [A, B, J, I] : [B, A, I, J]), c); b.tri(...(s < 0 ? [I, J, o] : [J, I, o]), k % 2 ? dim(c, 0.62) : dim(c, 0.8)) }
+    for (const s of [-1, 1]) for (let k = 0; k < N; k++) { const p = (j, q, o = 1) => [s * t * o, y + sin((j * tau) / N) * R * q, z + cos((j * tau) / N) * R * q], w = (j) => 0.72 - 0.16 * (j / N), face = (A, B, J, I, col) => b.quad(...(s < 0 ? [A, B, J, I] : [B, A, I, J]), col), o = [s * t * 1.35, y, z]; face(p(k, 1), p(k + 1, 1), p(k + 1, w(k + 1)), p(k, w(k)), c); face(p(k, w(k)), p(k + 1, w(k + 1)), p(k + 1, 0.34, 0.8), p(k, 0.34, 0.8), dim(c, 0.5)); b.tri(...(s < 0 ? [p(k, 0.34, 0.8), p(k + 1, 0.34, 0.8), o] : [p(k + 1, 0.34, 0.8), p(k, 0.34, 0.8), o]), c) }
     for (let k = 0; k < N; k++) { const p = (s, j) => [s * t, y + sin((j * tau) / N) * R, z + cos((j * tau) / N) * R]; b.quad(p(-1, k + 1), p(-1, k), p(1, k), p(1, k + 1), dim(c, 0.92)) }
   }, pi / 4 + (i * pi) / 2))
   const e = r * 2.02, P = range(12).map((i) => { const q = Math.floor(i / 3), a = pi / 4 + (q * pi) / 2, j = i % 3; return j === 2 ? [sin(a + pi / 4) * r * 1.34, cos(a + pi / 4) * r * 1.34] : [sin(a + (j ? 0.09 : -0.09)) * e, cos(a + (j ? 0.09 : -0.09)) * e] })
@@ -47,6 +47,7 @@ function column(b, x, z) {
 // ---------------------------------------------------------------------------------------------- the arch
 const BEAM = K.steppedPlan({ X: D.cols[1] + 0.29, Z: D.colZ + 0.29, x: D.wallX + 0.03, z: D.wallZ + 0.03, corner: 0.58, mid: 3.74 })
 const ATTIC = K.steppedPlan({ X: 6.3, Z: 1.96, x: 6.16, z: 1.76, corner: 0.92, side: 0.8, mid: 3.76 })
+const FAR = (plan) => plan.filter((_, i) => ![11, 12].includes(i % 14)) // from far away: the steps of the fronts only
 const pier = (s, z = D.Z) => { const p = [[D.half, z], [D.X, z], [D.X, -z], [D.half, -z]]; return s > 0 ? p : p.map(([x, q]) => [-x, -q]) } // from the passage's front corner round the outside to its back corner (for the left pier: back to front)
 function podiums(b) {
   const L = b.level, plinth = [[D.out, 0], [D.out, D.plinth - 0.06], [D.out - 0.05, D.plinth, 0.9], [0, D.plinth]], bed = D.podium
@@ -57,12 +58,11 @@ function podiums(b) {
     const q = [[D.half - D.inside + D.out, D.Z], [D.X, D.Z], [D.X, -D.Z], [D.half - D.inside + D.out, -D.Z]].map(([x, z]) => (s > 0 ? [x, z] : [-x, -z]))
     around(b, q, L === 2 ? plinth : [[D.out, 0], [D.out, D.plinth], [0, D.plinth]], WARM)
     skin(b, faceTo(s * D.half, 0, -s * pi / 2), -D.Z, D.Z, D.plinth, D.podium, MARBLE, { du: L === 2 ? 1.2 : 9, dv: L === 2 ? 1.07 : 9, vary: 0.02 }) // the jamb inside
-    b.quad(...((e) => (s > 0 ? e : e.reverse()))([[s * (D.half - D.inside + 0.05), D.plinth, D.Z], [s * (D.half + 0.15), D.plinth, D.Z], [s * (D.half + 0.15), D.plinth, -D.Z], [s * (D.half - D.inside + 0.05), D.plinth, -D.Z]]), WARM)
     if (L === 2) around(b, p, [[0.14, D.plinth], [0.14, D.plinth + 0.1], [0.05, D.plinth + 0.2, 0.75], [0.08, D.plinth + 0.26], [0, D.plinth + 0.32, 0.8]], TRIM, { open: true })
     around(b, p, L === 2 ? [[0, bed - 0.38, 0.7], [0.06, bed - 0.32], [0.08, bed - 0.22, 0.75], [0.24, bed - 0.12], [0.24, bed - 0.02], [0.2, bed]] : [[0, bed - 0.34, 0.7], [0.22, bed - 0.12], [0.22, bed]], TRIM, { open: true })
     // three faces in big slabs
     for (const [yaw, at, l] of [[0, [mx, D.Z], w], [pi, [mx, -D.Z], w], [s * pi / 2, [s * D.X, 0], D.depth]]) K.ashlar(b, faceTo(at[0], at[1], yaw), -l / 2, l / 2, D.plinth, bed, MARBLE, { course: 1.07, block: 1.9, vary: 0.04 })
-    b.quad([mx - w / 2, bed, D.Z + 0.2], [mx + w / 2 , bed, D.Z + 0.2], [mx + w / 2, bed, D.wallZ - 0.1], [mx - w / 2, bed, D.wallZ - 0.1], TRIM); b.quad([mx - w / 2, bed, -D.wallZ + 0.1], [mx + w / 2, bed, -D.wallZ + 0.1], [mx + w / 2, bed, -D.Z - 0.2], [mx - w / 2, bed, -D.Z - 0.2], TRIM)
+    const f0 = min(s * D.half, s * (D.wallX - 0.1)), f1 = max(s * D.half, s * (D.wallX - 0.1)); for (const e of [-1, 1]) { const z0 = e * (D.wallZ - 0.1), z1 = e * (D.Z + 0.2); K.slab(b, f0, f1, min(z0, z1), max(z0, z1), bed, TRIM) }
     const xo = s * (D.X + 0.2), xi = s * (D.wallX - 0.1); b.quad([min(xo, xi), bed, D.Z + 0.2], [max(xo, xi), bed, D.Z + 0.2], [max(xo, xi), bed, -D.Z - 0.2], [min(xo, xi), bed, -D.Z - 0.2], TRIM)
   }
 }
@@ -120,7 +120,7 @@ function passage(b) {
   K.vault(b, D.r, D.spring, -z, z, { nu: 17, nv: 7, deep: 0.13, rim: 0.055, keep, boss: null, stone: PALE, back: 0x2f6480 })
   const m = K.barrel(D.r, D.spring), n = L === 2 ? 17 : L ? 10 : 6
   for (const e of [-1, 1]) for (let i = 0; i < n; i++) { const a = -U / 2 + (U * i) / n, c = a + U / n, lo = e > 0 ? z : -F, hi = e > 0 ? F - (L === 2 ? 0.05 : 0) : -z; pane(b, m, a, c, e > 0 ? lo : -F + (L === 2 ? 0.05 : 0), hi, 0, TRIM); if (L === 2 && i % 2 === 0) { const q = (a + c) / 2, w = (lo + hi) / 2; b.quad(m(q + 0.17, w, 0.03), m(q, w + 0.09, 0.03), m(q - 0.17, w, 0.03), m(q, w - 0.09, 0.03), i % 4 ? S.gilt : 0x3d6b56) } }
-  if (L === 2) for (let i = 0; i < 17; i++) for (let j = 0; j < 7; j++) { const a = -U / 2 + (i + 0.5) * u, c = -z + (j + 0.5) * v, g = 0.1; if (keep(a, c)) b.quad(m(a + g, c, -0.1), m(a, c + g, -0.1), m(a - g, c, -0.1), m(a, c - g, -0.1), S.gilt, 1, 0.7, 1, 0.7) } // rosettes
+  if (L === 2) for (let i = 0; i < 17; i++) for (let j = 0; j < 7; j++) { const a = -U / 2 + (i + 0.5) * u, c = -z + (j + 0.5) * v, q = (k) => { const g = k % 2 ? 0.075 : 0.135, e = (k * pi) / 6; return m(a + cos(e) * g, c + sin(e) * g, -0.105) }; if (keep(a, c)) for (let k = 0; k < 12; k++) b.tri(q(k), m(a, c, -0.045), q(k + 1), S.gilt, k % 2 ? 0.6 : 1, 0.9, k % 2 ? 1 : 0.6) } // rosettes
   if (L) apotheosis(b, m, u * 1.5, v * 1.5)
 }
 // Titus carried up to heaven by an eagle: seen from below, the picture stands upright for somebody coming from the Colosseum who looks up.
@@ -130,31 +130,48 @@ function apotheosis(b, m, U, V) {
   for (const e of [-1, 1]) { const w = e > 0 ? [U - 0.1, U] : [-U, -U + 0.1]; pane(b, m, w[0], w[1], -V, V, 0.03, S.gilt); const x = e > 0 ? U - 0.1 : -U + 0.1, g = [m(x, -V, 0.03), m(x, V, 0.03), m(x, V, -deep), m(x, -V, -deep)]; b.quad(...(e > 0 ? g : g.reverse()), TRIM) }
   // from here on: x to the right, y up in the picture, z down towards the viewer
   b.at(0, D.spring + D.r + deep, 0, () => {
-    const dark = 0x7a4a26, tawny = 0xc48a45
-    for (const e of [-1, 1]) b.at(-e * 0.1, -0.1, 0.02, () => K.reliefWing(b, tawny, { n: 7, d: 0.018, from: 2.0, to: 3.75 }), 0, [e * 0.5, 0.56, 1])
-    K.swell(b, [[0, -0.6, 0.17, 0.05], [0, -0.36, 0.07, 0.09]], dark, { n: 4, folds: 0.75 }); K.swell(b, [[0, -0.4, 0.08, 0.1], [0, -0.2, 0.15, 0.19], [0, 0.0, 0.1, 0.17]], tawny, { n: 5, folds: 0.86 })
-    K.swell(b, [[0, -0.02, 0.17, 0.1], [0, 0.16, 0.2, 0.13], [0, 0.26, 0.17, 0.12], [0, 0.32, 0.06, 0.1]], C.wine, { n: 6, folds: 0.8 }) // Titus, head and shoulders over the bird's back
-    if (L === 2) for (const e of [-1, 1]) { K.reliefArm(b, [e * 0.17, 0.22, 0.1], [e * 0.3, 0.06, 0.12], [e * 0.24, -0.1, 0.12], 0.045, C.wine, FLESH); b.box(e * 0.06, -0.42, 0.11, 0.05, 0.08, 0.05, S.gilt, 'flrd') }
-    K.reliefHead(b, 0, 0.42, 0.1, 0.17, { skin: FLESH, on: 'wreath', hair: 0x5a3420 })
-    b.at(0, 0.0, 0.15, () => { K.swell(b, [[0, -0.04, 0.055, 0.06], [-0.02, 0.05, 0.055, 0.07], [-0.05, 0.1, 0.03, 0.05]], S.ivory, { n: 3 }); b.tri([-0.13, 0.03, 0.03], [-0.07, 0.03, 0.05], [-0.07, 0.09, 0.05], S.gilt) })
+    const dark = 0x7a4a26, tawny = 0xd09a4e, brown = 0xa8702f
+    // wings: a strong upper edge, long feathers hanging from it right to the frame
+    for (const e of [-1, 1]) b.at(0, 0, 0, () => {
+      const bone = [[0.08, 0.02], [0.3, 0.27], [0.5, 0.33], [0.62, 0.2]], N = L === 2 ? 8 : 4, on = (t) => { const k = min(2, Math.floor(t * 3)), f = t * 3 - k; return [bone[k][0] + (bone[k + 1][0] - bone[k][0]) * f, bone[k][1] + (bone[k + 1][1] - bone[k][1]) * f] }
+      for (let i = 0; i < N; i++) { const a = on(i / N), c = on((i + 1) / N), f = (i + 0.5) / N, tip = [0.2 + 0.43 * f, -0.4 + 0.36 * f ** 1.6], H = (x) => 0.03 + 0.012 * (i % 2) + x * x * 0.24, p = (x, y) => [x, y, H(x)]; b.quad(p(a[0], a[1]), p(tip[0] - 0.045, tip[1] + 0.03), p(tip[0] + 0.035, tip[1]), p(c[0], c[1]), i % 2 ? tawny : brown, 1, 0.8, 0.8, 1) }
+      K.swell(b, bone.map(([x, y], i) => [x, y, 0.06 - i * 0.01, 0.1 - i * 0.015 + x * x * 0.24]), dark, { n: 3 })
+    }, 0, [e * 1.15, 1, 1]) // the vault curves towards the viewer, so the tips stand further out
+    // Titus above, only head, shoulders and mantle; then the bird in front of him
+    K.swell(b, [[0, 0.12, 0.17, 0.09], [0, 0.29, 0.18, 0.11], [0, 0.37, 0.05, 0.09]], S.ivory, { n: 6, folds: 0.78 })
+    K.reliefHead(b, 0, 0.47, 0.085, 0.15, { skin: FLESH, on: 'wreath', hair: 0x5a3420 })
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.26, w = 0.05; b.quad([sin(a) * 0.1 - w * 0.5, -0.34, 0.05], [sin(a) * 0.62 - w, -0.34 - cos(a) * 0.27, 0.03], [sin(a) * 0.62 + w, -0.34 - cos(a) * 0.27, 0.03], [sin(a) * 0.1 + w * 0.5, -0.34, 0.05], i % 2 ? tawny : dark) }
+    K.swell(b, [[0, -0.42, 0.06, 0.09], [0, -0.24, 0.15, 0.19], [0, -0.02, 0.14, 0.2], [0.0, 0.08, 0.075, 0.19]], brown, { n: 6, folds: 0.84 })
+    if (L === 2) for (const e of [-1, 1]) b.box(e * 0.07, -0.43, 0.12, 0.05, 0.09, 0.05, S.gilt, 'flrd')
+    K.swell(b, [[0, 0.04, 0.08, 0.2], [-0.015, 0.13, 0.095, 0.23], [-0.03, 0.2, 0.06, 0.2]], dark, { n: 5 })
+    K.swell(b, [[-0.08, 0.145, 0.045, 0.22], [-0.17, 0.15, 0.04, 0.2], [-0.205, 0.105, 0.022, 0.19], [-0.2, 0.06, 0.004, 0.18]], S.gilt, { n: 3 })
+    b.quad([-0.075, 0.15, 0.215], [-0.04, 0.15, 0.232], [-0.04, 0.178, 0.225], [-0.075, 0.178, 0.208], 0xfff1ce)
   }, 0, 1, pi / 2)
 }
 function keystone(b, m, front) { // a scrolled bracket with a figure on it: Roma or Virtus towards the Colosseum, the Genius of the Roman people towards the Forum
-  const L = b.level, y0 = D.spring + D.r - 0.06, y1 = D.order, w0 = 0.33, w1 = 0.5, z0 = D.wallZ, P = [[y0, D.face + 0.16], [y0 + 0.1, D.face + 0.3], [y0 + 0.24, D.face + 0.3], [y0 + 0.34, D.face + 0.13], [y1 - 0.3, D.face + 0.13], [y1, D.face + 0.13]]
+  const L = b.level, y0 = D.spring + D.r - 0.06, y1 = D.order, w0 = 0.33, w1 = 0.5, z0 = D.wallZ, P = [[y0, D.face + 0.16], [y0 + 0.1, D.face + 0.3], [y0 + 0.24, D.face + 0.3], [y0 + 0.245, D.face + 0.13], [y1 - 0.3, D.face + 0.13], [y1, D.face + 0.13]]
   const W = (y) => w0 + ((w1 - w0) * (y - y0)) / (y1 - y0)
   for (let i = 0; i < P.length - 1; i++) { const [y, h] = P[i], [Y, H] = P[i + 1], a = W(y), c = W(Y); b.quad(m(-a, y, h), m(a, y, h), m(c, Y, H), m(-c, Y, H), i === 3 ? S.gilt : TRIM, 1, 1, 1, 1); if (L === 2 && i === 3) b.quad(m(-a + 0.12, y, h + 0.02), m(a - 0.12, y, h + 0.02), m(c - 0.12, Y, H + 0.02), m(-c + 0.12, Y, H + 0.02), 0x8e3a2c); if (L) b.quad(m(a, y, h), m(a, y, z0), m(c, Y, z0), m(c, Y, H), dim(TRIM, 0.85)), b.quad(m(-a, y, z0), m(-a, y, h), m(-c, Y, H), m(-c, Y, z0), dim(TRIM, 0.85)) }
   b.quad(m(-w0, y0, z0), m(w0, y0, z0), m(w0, y0, P[0][1]), m(-w0, y0, P[0][1]), dim(TRIM, 0.6))
   if (!L) return
   if (L === 1) return on(b, m, 0, y0 + 0.24, D.face + 0.22, () => b.lathe([[0.12, 0], [0.13, 0.6], [0.07, 0.66], [0, 0.82]], 5, [front > 0 ? C.red : 0x3f7f86, PALE, PALE]))
   on(b, m, 0, y0 + 0.24, D.face + 0.22, () => b.at(0, 0, 0, () => {
-    if (front > 0) { K.figure(b, 'general', { stone: PALE, robe: PALE, cloak: C.red, metal: S.gilt, leather: C.wine, fine: 0.9 }); if (L === 2) { b.at(0, 0.965, 0, () => b.lathe([[0.078, -0.03], [0.074, 0.04], [0, 0.09]], 7, S.gilt)); b.box(0, 1.01, -0.02, 0.03, 0.1, 0.17, C.red, 'fblrt') } }
-    else { K.figure(b, 'hero', { stone: PALE, robe: 0x3f7f86, cloak: 0x3f7f86, metal: S.gilt, spear: false, fine: 0.9 }); if (L === 2) { b.limb([0.2, 0.52, 0.12], [0.24, 0.92, 0.04], 0.03, 0.075, S.gilt, 5); b.blob(0.24, 0.96, 0.04, 0.08, 0.05, 0.07, 0xb5402c, 5) } }
-  }, 0, 0.82))
+    if (front > 0) { // a woman in a short belted dress, boots and a crested helmet, spear in hand
+      K.figure(b, 'general', { stone: FLESH, robe: PALE, cloak: PALE, metal: PALE, leather: 0x7a4326, spear: false, fine: 1.5 }); if (L < 2) return
+      b.at(0, 0, 0, () => b.lathe([[0.132, 0.505], [0.134, 0.55]], 12, C.red), 0, [1, 1, 0.76]); for (const e of [-1, 1]) { b.limb([e * 0.085, 0.02, e * 0.04], [e * 0.08, 0.17, e * 0.028], 0.05, 0.058, 0x7a4326, 5, false) }
+      b.at(0, 0.965, -0.01, () => b.lathe([[0.077, -0.03], [0.074, 0.04], [0, 0.09]], 7, S.gilt)); b.box(0, 1.0, -0.02, 0.03, 0.1, 0.18, C.red, 'fblrt'); b.limb([-0.05, 0.9, -0.05], [-0.07, 0.78, -0.03], 0.03, 0.02, HAIR[0], 4); b.limb([0.05, 0.9, -0.05], [0.07, 0.78, -0.03], 0.03, 0.02, HAIR[0], 4)
+      b.limb([-0.25, 0, 0.17], [-0.25, 1.02, 0.17], 0.013, 0.012, S.gilt, 4, false); b.at(-0.25, 1.02, 0.17, () => b.lathe([[0.03, 0], [0, 0.09]], 4, S.gilt))
+    } else { // bare to the waist, a curved horn of plenty on his arm
+      K.figure(b, 'hero', { stone: FLESH, robe: 0x3f7f86, cloak: 0x3f7f86, metal: S.gilt, spear: false, fine: 1.5 }); if (L < 2) return
+      for (const [p, q, a, c] of [[[0.3, 0.4, 0.17], [0.21, 0.47, 0.17], 0.012, 0.03], [[0.21, 0.47, 0.17], [0.2, 0.62, 0.14], 0.03, 0.05], [[0.2, 0.62, 0.14], [0.27, 0.84, 0.08], 0.05, 0.085]]) b.limb(p, q, a, c, S.gilt, 6, false)
+      for (const [x, y, z, c] of [[0.23, 0.87, 0.12, 0xb5402c], [0.31, 0.87, 0.12, 0x7a3a6a], [0.27, 0.88, 0.02, 0xd98a2c], [0.275, 0.94, 0.08, 0x7f9a3c]]) b.blob(x, y, z, 0.05, 0.05, 0.05, c, 5)
+    }
+  }, 0, front > 0 ? 0.78 : 0.82))
 }
 function beams(b) {
   const L = b.level, a = D.order, f = D.frieze, c = D.cornice, t = D.attic, red = 0x9c3b2c
-  if (!L) { around(b, [[-6.55, 2.18], [6.55, 2.18], [6.55, -2.18], [-6.55, -2.18]], [[0, a, 0.85], [0, f], [0.02, c], [0.5, c + 0.3, 0.75], [0.55, t], [-0.3, t]], [TRIM, dim(SKY, 0.85), WARM, PALE, TRIM]); lid(b, [[-6.55, 2.18], [6.55, 2.18], [6.55, -2.18], [-6.55, -2.18]], a, dim(TRIM, 0.65), { down: true }); return }
-  around(b, BEAM, L === 2 ? [[0, a, 0.8], [0, a + 0.13], [0.025, a + 0.13, 0.8], [0.025, a + 0.28], [0.05, a + 0.28, 0.8], [0.05, a + 0.4], [0.1, a + 0.48], [0, a + 0.48], [0, c, 0.85]] : [[0, a, 0.8], [0.03, a + 0.38], [0.08, f], [0, f], [0, c, 0.85]], L === 2 ? [PALE, TRIM, PALE, TRIM, PALE, S.gilt, TRIM, SKY] : [PALE, TRIM, TRIM, SKY])
+  if (!L) { around(b, FAR(BEAM), [[0, a, 0.85], [0, f], [0, c], [0.55, t]], [TRIM, dim(SKY, 0.85), WARM]); lid(b, FAR(BEAM), t, WARM, { o: 0.55 }); lid(b, [[-6.4, 1.85], [6.4, 1.85], [6.4, -1.85], [-6.4, -1.85]], a, dim(TRIM, 0.65), { o: 0.3, down: true }); return }
+  around(b, BEAM, L === 2 ? [[0, a, 0.8], [0, a + 0.13], [0.045, a + 0.13, 0.8], [0.045, a + 0.28], [0.09, a + 0.28, 0.8], [0.09, a + 0.4], [0.14, a + 0.48], [0, a + 0.48], [0, c, 0.85]] : [[0, a, 0.8], [0.03, a + 0.38], [0.08, f], [0, f], [0, c, 0.85]], L === 2 ? [PALE, TRIM, PALE, TRIM, PALE, S.gilt, TRIM, SKY] : [PALE, TRIM, TRIM, SKY])
   around(b, BEAM, L === 2 ? [[0, c, 0.8], [0.08, c + 0.07], [0.08, c + 0.17], [0.16, c + 0.25, 0.8], [0.16, c + 0.42, 0.6], [0.44, c + 0.44, 0.65], [0.44, c + 0.56], [0.55, t - 0.02], [0.52, t]] : [[0, c, 0.75], [0.15, c + 0.25], [0.15, c + 0.42, 0.6], [0.45, c + 0.44, 0.65], [0.55, t]], L === 2 ? [TRIM, dim(PALE, 0.8), S.gilt, MARBLE, WARM, PALE, TRIM, TRIM] : [TRIM, MARBLE, WARM, PALE])
   lid(b, BEAM, a, dim(PALE, 0.8), { down: true }); lid(b, BEAM, t, WARM, { o: 0.52 })
   // small brackets under the cornice, on every straight length
@@ -172,7 +189,7 @@ function beams(b) {
 }
 function attic(b) {
   const L = b.level, t = D.attic, d = D.dado, e = D.eaves, T = D.lid
-  if (!L) { const box = [[-6.3, 1.96], [6.3, 1.96], [6.3, -1.96], [-6.3, -1.96]]; around(b, box, [[0.15, t], [0.12, d - 0.2], [0, d], [0, e], [0.3, T], [-0.2, T], [-0.2, D.top], [-1.9, D.top]], [WARM, TRIM, MARBLE, WARM, TRIM, MARBLE, MARBLE]) }
+  if (!L) { around(b, FAR(ATTIC), [[0.18, t], [0, d], [0, e], [0.36, T]], [TRIM, MARBLE, WARM]); lid(b, FAR(ATTIC), T, WARM, { o: 0.36 }); b.box(0, T, 0, 12.2, D.top - T, 3.3, MARBLE, 'fblrt') }
   else {
     around(b, ATTIC, L === 2 ? [[0.2, t], [0.2, t + 0.5], [0.12, t + 0.56, 0.8], [0.14, t + 0.66], [0, d, 0.85], [0, e - 0.08], [0.04, e, 0.8], [0.04, e + 0.08], [0.14, e + 0.2, 0.8], [0.28, e + 0.26, 0.75], [0.28, e + 0.4], [0.36, T]] : [[0.2, t], [0.18, t + 0.55], [0, d, 0.85], [0, e], [0.3, e + 0.26, 0.75], [0.36, T]], L === 2 ? [WARM, TRIM, PALE, TRIM, MARBLE, PALE, S.gilt, TRIM, PALE, WARM, PALE] : [WARM, TRIM, MARBLE, WARM, PALE], { step: 3.4 })
     lid(b, ATTIC, T, WARM, { o: 0.36 })
@@ -192,7 +209,7 @@ function attic(b) {
 // ---------------------------------------------------------------------------------------------- the bronze chariot on top
 function horse(b, i) { // 1 high at the shoulder, looking +z
   const g = GOLD, d = dim(g, 0.72), L = b.level
-  if (L < 2) { const n = L ? 5 : 3; b.limb([0, 0.82, -0.5], [0, 0.86, 0.44], 0.2, 0.19, g, n, L > 0); b.limb([0, 0.9, 0.36], [0, 1.4, 0.62], 0.17, 0.09, g, n, false); b.limb([0, 1.42, 0.54], [0, 1.16, 0.9], 0.11, 0.05, g, 3, L > 0); b.both(() => { for (const z of [-0.42, 0.36]) for (const s of L ? [-1, 1] : [z > 0 ? 1 : -1]) b.tri([s * 0.18, 0.8, z], [s * 0.04, 0.8, z], [s * 0.1, 0, z], d) }); return }
+  if (L < 2) { const n = L ? 5 : 3; b.limb([0, 0.82, -0.5], [0, 0.86, 0.44], 0.2, 0.19, g, n, L > 0); b.limb([0, 0.9, 0.36], [0, 1.4, 0.62], 0.17, 0.09, g, n, false); b.limb([0, 1.42, 0.54], [0, 1.16, 0.9], 0.11, 0.05, g, 3, L > 0); if (L) b.both(() => { for (const z of [-0.42, 0.36]) for (const s of [-1, 1]) b.tri([s * 0.18, 0.8, z], [s * 0.04, 0.8, z], [s * 0.1, 0, z], d) }); else for (const z of [-0.4, 0.36]) b.limb([0, 0.8, z], [0, 0, z], 0.17, 0.11, d, 3, false); return }
   b.at(0, 0.8, 0, () => b.lathe([[0, -0.62], [0.17, -0.55], [0.225, -0.34], [0.19, 0], [0.225, 0.34], [0.15, 0.52], [0, 0.58]], 6, g), 0, 1, pi / 2)
   b.limb([0, 0.86, 0.36], [0, 1.16, 0.58], 0.19, 0.125, g, 5, false); b.limb([0, 1.14, 0.57], [0, 1.4, 0.62], 0.128, 0.09, g, 5, false)
   b.limb([0, 1.43, 0.55], [0, 1.28, 0.76], 0.095, 0.085, g, 5); b.limb([0, 1.29, 0.74], [0, 1.1, 0.92], 0.082, 0.05, g, 5)
@@ -216,11 +233,11 @@ function quadriga(b) {
       for (let i = 0; i < n; i++) { const a = -1.9 + (3.8 * i) / n, c = a + 3.8 / n, h = (t) => 0.62 + 0.3 * cos(t); b.both(() => b.quad([sin(a) * 0.62, 0.62, cos(a) * 0.42], [sin(c) * 0.62, 0.62, cos(c) * 0.42], [sin(c) * 0.68, 0.62 + h(c), cos(c) * 0.47], [sin(a) * 0.68, 0.62 + h(a), cos(a) * 0.47], i % 2 ? g : d)) }
       for (const s of [-1, 1]) b.at(s * 0.76, 0.55, 0, () => b.both(() => { const N = L === 2 ? 10 : 7; b.lathe([[0.42, 0.05], [0.42, -0.04], [0.55, -0.04], [0.55, 0.05]], N, g); for (let i = 0; i < (L === 2 ? 4 : 2); i++) b.box(0, -0.02, 0, 0.07, 0.04, 0.9, d, 'tdlr', (i * pi) / 4) }), 0, 1, 0, pi / 2)
       b.box(0, 0.55, 0.9, 0.09, 0.09, 1.2, d, 'flrtd')
-      b.at(0, 0.64, -0.05, () => { K.figure(b, 'toga', { stone: g, robe: g, cloak: dim(g, 0.85), fine: L === 2 ? 1 : 0.5 }); if (L === 2) { b.at(0, 0.985, 0, () => b.lathe([[0.072, -0.02], [0.074, 0.02]], 8, d)); b.limb([-0.25, 0.4, 0.18], [-0.25, 1.06, 0.18], 0.012, 0.012, g, 4); b.at(-0.25, 1.06, 0.18, () => b.blob(0, 0.03, 0, 0.05, 0.05, 0.05, g, 5)) } }, 0, 2.35)
+      b.at(0, 0.64, -0.05, () => { K.figure(b, 'toga', { stone: g, robe: g, cloak: dim(g, 0.85), fine: L === 2 ? 1 : 0.5 }); if (L === 2) { for (let i = 0; i < 9; i++) { const e = -2.5 + (i * 5) / 8; b.at(sin(e) * 0.062, 0.97, cos(e) * 0.066, () => b.both(() => b.quad([-0.026, -0.012, 0.004], [0.012, -0.022, 0.006], [0.03, 0.04, 0.022], [-0.012, 0.03, 0.014], i % 2 ? [1.25, 0.85, 0.28] : dim(g, 0.6))), e) } b.limb([-0.25, 0.4, 0.18], [-0.25, 1.06, 0.18], 0.012, 0.012, g, 4); b.at(-0.25, 1.06, 0.18, () => b.blob(0, 0.03, 0, 0.05, 0.05, 0.05, g, 5)) } }, 0, 2.35)
     })
     // two soldiers at the horses' heads
-    if (L === 1) for (const s of [-1, 1]) b.at(s * 2.62, 0, 0.75, () => b.lathe([[0.2, 0], [0.3, 0.9], [0.32, 1.45], [0.1, 1.55], [0.14, 1.7], [0, 2]], 5, g))
-    if (L === 2) for (const s of [-1, 1]) b.at(s * 2.62, 0, 0.75, () => { K.figure(b, 'general', { stone: g, robe: g, cloak: d, metal: g, leather: d, fine: 0.6 }); b.at(0, 0.965, 0, () => b.lathe([[0.076, -0.01], [0, 0.1]], 6, d)) }, s * 0.35, [s * 1.85, 1.85, 1.85])
+    if (!L) for (const s of [-1, 1]) b.at(s * 2.62, 0, 0.75, () => b.lathe([[0.2, 0], [0.34, 1.4], [0.13, 1.6], [0, 2]], 3, g))
+    else for (const s of [-1, 1]) b.at(s * 2.62, 0, 0.75, () => { K.figure(b, 'general', { stone: g, robe: g, cloak: d, metal: g, leather: d, fine: L === 2 ? 1 : 0.6, spear: L === 2 }); b.at(0, 0.965, 0, () => b.lathe([[0.076, -0.01], [0, 0.1]], L === 2 ? 6 : 4, d)) }, s * 0.35, [s * 1.85, 1.85, 1.85])
   })
 }
 
@@ -239,10 +256,9 @@ function menorah(b, x, y) { // the lampstand of the Temple as the arch shows it:
   const L = b.level, g = [1.2, 0.74, 0.12], d = dim(g, 0.62), z = 0.14, top = y + 0.84
   // base: two storeys, the lower one wider, each with a sunk panel
   for (const [w, y0, h, D2] of [[0.21, 0, 0.13, 0.25], [0.15, 0.13, 0.12, 0.2]]) {
-    const P = [[-w, 0], [-w * 0.55, D2], [w * 0.55, D2], [w, 0]]
-    for (let i = 0; i < 3; i++) { const [a, c] = [P[i], P[i + 1]]; b.quad([x + a[0], y + y0, a[1]], [x + c[0], y + y0, c[1]], [x + c[0], y + y0 + h, c[1]], [x + a[0], y + y0 + h, a[1]], i === 1 ? g : dim(g, 0.8)) }
-    b.quad([x + P[1][0], y + y0 + h, D2], [x + P[2][0], y + y0 + h, D2], [x + w, y + y0 + h, 0], [x - w, y + y0 + h, 0], dim(g, 1.05))
-    if (L === 2) b.quad([x - w * 0.4, y + y0 + 0.03, D2 + 0.012], [x + w * 0.4, y + y0 + 0.03, D2 + 0.012], [x + w * 0.4, y + y0 + h - 0.03, D2 + 0.012], [x - w * 0.4, y + y0 + h - 0.03, D2 + 0.012], d)
+    const P = [[-1, 0], [-1, 0.42], [-0.42, 1], [0.42, 1], [1, 0.42], [1, 0]].map(([p, q]) => [p * w, q * D2]) // half an octagon
+    for (let i = 0; i < 5; i++) { const [a, c] = [P[i], P[i + 1]]; if (i) b.tri([x, y + y0 + h, 0], [x + a[0], y + y0 + h, a[1]], [x + c[0], y + y0 + h, c[1]], dim(g, 1.05)); b.quad([x + a[0], y + y0, a[1]], [x + c[0], y + y0, c[1]], [x + c[0], y + y0 + h, c[1]], [x + a[0], y + y0 + h, a[1]], i === 2 ? g : dim(g, i % 2 ? 0.8 : 0.6)) }
+    if (L === 2) b.quad([x - w * 0.3, y + y0 + 0.03, D2 + 0.012], [x + w * 0.3, y + y0 + 0.03, D2 + 0.012], [x + w * 0.3, y + y0 + h - 0.03, D2 + 0.012], [x - w * 0.3, y + y0 + h - 0.03, D2 + 0.012], d)
   }
   b.at(x, y + 0.25, z - 0.04, () => b.lathe(L === 2 ? [[0.07, 0], [0.03, 0.05], [0.055, 0.09], [0.028, 0.13], [0.045, 0.17], [0.026, 0.21], [0.026, 0.61]] : [[0.05, 0], [0.028, 0.61]], L === 2 ? 6 : 4, g))
   // arms: half rings round one centre, ends level
@@ -260,34 +276,35 @@ function menorah(b, x, y) { // the lampstand of the Temple as the arch shows it:
 }
 function trumpet(b, x0, y0, x1, y1, z) { const c = [0.95, 0.93, 0.86], l = Math.hypot(x1 - x0, y1 - y0), u = [(x1 - x0) / l, (y1 - y0) / l]; b.limb([x0, y0, z], [x1, y1, z], 0.015, 0.024, c, 5, false); b.limb([x1, y1, z], [x1 + u[0] * 0.13, y1 + u[1] * 0.13, z], 0.024, 0.062, c, 6); b.limb([x0 + u[0] * 0.3, y0 + u[1] * 0.3, z], [x0 + u[0] * 0.35, y0 + u[1] * 0.35, z], 0.03, 0.03, S.gilt, 5, false) }
 function spoils(b) {
-  const L = b.level, H = 1.22, hold = (y = 0.86) => [[0.11, 0.66, 0.24], [0.09, y, 0.2]]
+  const L = b.level, H = 1.22, hold = (y = 0.86) => [[0.11, 0.66, 0.24], [0.09, y, 0.2]], sill = 1.06
   // the gate they are about to pass, turned a little away, with two small teams of horses on it
-  { const x = 1.52, r = 0.2, sp = 1.3; b.box(1.27, 0, 0.05, 0.1, sp, 0.1, CREAM, 'flr'); b.box(1.755, 0, 0.1, 0.09, 1.9, 0.2, LINEN, 'flr'); const n = L === 2 ? 6 : 3
-    for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, P = (t, q) => [x - 0.005 - cos(t) * q, sp + sin(t) * q, 0.09], Y = (t) => [x - 0.005 - cos(t) * 0.28, 1.66, 0.09]; b.quad(P(a, r), P(c, r), Y(c), Y(a), i % 2 ? LINEN : CREAM); b.quad([P(a, r)[0], P(a, r)[1], 0], [P(c, r)[0], P(c, r)[1], 0], P(c, r), P(a, r), dim(CREAM, 0.6)) }
-    b.box(1.51, 1.66, 0.07, 0.62, 0.07, 0.16, CREAM, 'flrtd'); b.quad([1.31, 0, 0.012], [1.71, 0, 0.012], [1.71, 1.46, 0.012], [1.31, 1.46, 0.012], 0x2c5268)
-    if (L === 2) for (const q of [1.31, 1.57]) b.at(q, 1.73, 0, () => K.reliefHorse(b, { deep: 0.4, coat: S.gilt, strap: S.gilt, front: true }), 0, 0.15) }
-  // the row behind: heads and shoulders
-  for (const [i, x] of [-1.45, -0.72, -0.18, 0.17, 0.5, 1.2].entries()) man(b, x, H * (0.98 + (i % 3) * 0.015), { back: true, deep: 0.075, cloth: [dim(0x8fa6a8, 0.8), dim(CREAM, 0.62), dim(0xb98a5a, 0.8)][i % 3], skin: dim(FLESH, 0.85), head: wreathed(i + 1) })
-  // litters: boards on long poles
-  if (L) for (const [a, c, y] of [[-1.14, 0.3, 1.02], [0.28, 1.36, 1.02]]) { b.box((a + c) / 2, y, 0.25, c - a, 0.045, 0.045, C.wood, 'flrtd'); b.box((a + c) / 2, y, 0.1, c - a, 0.045, 0.04, dim(C.wood, 0.8), 'ftd') }
-  b.box(-0.45, 1.06, 0.14, 0.52, 0.045, 0.28, 0xa0623a, 'flrtd'); b.box(0.76, 1.06, 0.14, 0.56, 0.045, 0.28, 0xa0623a, 'flrtd')
-  menorah(b, -0.45, 1.105)
-  // the table for the bread, with two cups, and the two silver trumpets crossed before it
-  { const g = [1.2, 0.74, 0.12], d = dim(g, 0.65); b.box(0.76, 1.44, 0.11, 0.56, 0.05, 0.22, g, 'flrtd'); for (const x of [0.54, 0.98]) for (const z of L === 2 ? [0.04, 0.19] : [0.16]) b.box(x, 1.105, z, 0.045, 0.335, 0.045, z > 0.1 ? g : d, 'flr'); b.box(0.76, 1.2, 0.17, 0.42, 0.03, 0.03, d, 'ftd')
-    if (L === 2) { for (const x of [0.62, 0.86]) b.at(x, 1.49, 0.12, () => b.lathe([[0.045, 0], [0.015, 0.03], [0.05, 0.09], [0.055, 0.13], [0, 0.11]], 6, g)); trumpet(b, 0.5, 1.13, 0.98, 1.68, 0.27); trumpet(b, 1.02, 1.13, 0.55, 1.68, 0.3) } }
+  { const x = 1.565, r = 0.145, sp = 1.3, n = L === 2 ? 6 : 3; b.box(1.35, 0, 0.06, 0.14, sp, 0.12, CREAM, 'flr'); b.box(1.35, sp - 0.07, 0.075, 0.18, 0.07, 0.15, LINEN, 'flrtd'); b.box(1.755, 0, 0.1, 0.09, 1.7, 0.2, LINEN, 'flr')
+    for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, P = (t, q) => [x - cos(t) * q, sp + sin(t) * q, 0.11], Y = (t) => [x - cos(t) * 0.285, 1.64, 0.11]; b.quad(P(a, r), P(c, r), Y(c), Y(a), i % 2 ? LINEN : CREAM); b.quad([P(a, r)[0], P(a, r)[1], 0], [P(c, r)[0], P(c, r)[1], 0], P(c, r), P(a, r), dim(CREAM, 0.6)) }
+    b.quad([1.28, sp, 0.11], [x - r, sp, 0.11], [1.28, 1.64, 0.11], [1.28, 1.64, 0.11], CREAM)
+    b.box(1.53, 1.64, 0.08, 0.54, 0.07, 0.18, CREAM, 'flrtd'); b.quad([1.41, 0, 0.012], [1.72, 0, 0.012], [1.72, 1.45, 0.012], [1.41, 1.45, 0.012], 0x2c5268)
+    if (L === 2) for (const q of [1.41, 1.66]) { b.at(q + 0.02, 1.71, 0.02, () => K.reliefHorse(b, { deep: 0.7, coat: S.gilt, mane: dim(S.gilt, 0.7), strap: S.gilt }), 0, 0.115); b.box(q - 0.095, 1.735, 0.06, 0.055, 0.07, 0.08, S.gilt, 'flrt'); b.limb([q - 0.095, 1.78, 0.06], [q - 0.09, 1.9, 0.06], 0.022, 0.016, S.gilt, 4) } }
+  // the row behind stands taller, so that its faces clear the poles from below, and nobody stands behind a board
+  for (const [i, x] of [-1.47, -1.13, 0.17].entries()) man(b, x, H * 1.14, { back: true, deep: 0.1, cloth: [dim(0x8fa6a8, 0.8), dim(CREAM, 0.62), dim(0xb98a5a, 0.8)][i % 3], skin: dim(FLESH, 0.92), head: wreathed(i + 1) })
+  // two litters, one for the lampstand and one for the table: a board each, on a pair of poles
+  for (const [x, w, a, c] of [[-0.5, 0.5, -1.18, 0.22], [0.84, 0.5, 0.36, 1.36]]) { if (L) { b.box((a + c) / 2, 1.02, 0.25, c - a, 0.042, 0.042, C.wood, 'flrtd'); b.box((a + c) / 2, 1.02, 0.08, c - a, 0.042, 0.04, dim(C.wood, 0.8), 'flrtd') } b.box(x, sill, 0.14, w, 0.045, 0.28, 0xa0623a, 'flrtd') }
+  menorah(b, -0.5, sill + 0.045)
+  // the table for the bread with its two golden vessels, and the two silver trumpets crossed before its legs
+  { const x = 0.84, g = [1.2, 0.74, 0.12], d = dim(g, 0.65); b.box(x, 1.43, 0.11, 0.5, 0.05, 0.22, g, 'flrtd'); for (const e of [-0.2, 0.2]) for (const z of L === 2 ? [0.04, 0.19] : [0.16]) b.box(x + e, 1.105, z, 0.045, 0.325, 0.045, z > 0.1 ? g : d, 'flr'); b.box(x, 1.19, 0.17, 0.36, 0.03, 0.03, d, 'ftd')
+    for (const e of [-0.095, 0.095]) b.at(x + e, 1.48, 0.13, () => b.lathe(L === 2 ? [[0.062, 0], [0.02, 0.04], [0.026, 0.06], [0.078, 0.12], [0.082, 0.19], [0.05, 0.17, 0.5]] : [[0.05, 0], [0.08, 0.18]], L === 2 ? 8 : 4, g))
+    if (L === 2) for (const e of [-1, 1]) trumpet(b, x - e * 0.13, 1.12, x + e * 0.27, 1.53, e > 0 ? 0.27 : 0.31) }
   // the row in front
-  const f = (i, o) => ({ deep: 0.21, cloth: [LINEN, CREAM, LINEN][i % 3], over: [C.red, 0x2f7f8c, 0x9a6238][i % 3], skin: b.jit(FLESH, 0.06), head: wreathed(i), step: i % 2 ? 1 : -1, ...o })
-  man(b, -1.63, H, f(0, { dress: 'toga', over: CREAM, arms: [[[0.1, 0.6, 0.24], [0.17, 0.7, 0.22]]] }))
-  man(b, -1.27, H, f(1, { arms: [[[0.1, 0.64, 0.24], [0.14, 0.86, 0.2]], [[0.16, 0.66, 0.16], [0.15, 0.72, 0.18]]] }))
-  for (const [i, x] of [-0.96, -0.02, 0.33, 1.07].entries()) man(b, x, H * (i % 2 ? 1 : 0.985), f(i + 2, { arms: [hold(), [[0.16, 0.7, 0.12], [0.15, 0.86, 0.14]]] }))
-  man(b, 1.45, H * 0.95, f(5, { deep: 0.17, arms: [[[-0.08, 0.6, 0.2], [0.05, 0.54, 0.22]]] }))
-  placard(b, -1.12, 1.72, 0.46, 0.24, 0.13, 1.05); placard(b, 0.14, 1.62, 0.3, 0.2, 0.1, 1.05); placard(b, 1.13, 1.72, 0.24, 0.17, 0.1, 1.05)
+  const f = (i, o) => ({ deep: 0.21, cloth: [LINEN, CREAM, LINEN][i % 3], over: [C.red, 0x2f7f8c, 0x9a6238][i % 3], skin: b.jit(FLESH, 0.06), head: wreathed(i), step: i % 2 ? 1 : -1, stride: 0.75, ...o })
+  man(b, -1.66, H, f(0, { dress: 'toga', over: CREAM, arms: [[[0.1, 0.6, 0.24], [0.17, 0.7, 0.22]]] }))
+  man(b, -1.32, H, f(1, { stride: 0.6, arms: [[[0.1, 0.64, 0.24], [0.14, 0.86, 0.2]], [[0.16, 0.66, 0.16], [0.15, 0.72, 0.18]]] }))
+  for (const [i, x] of [-0.98, 0.0, 0.42, 1.19].entries()) man(b, x, H * (i % 2 ? 1 : 0.985), f(i + 2, { arms: [hold(), [[0.16, 0.7, 0.12], [0.15, 0.86, 0.14]]] }))
+  man(b, 1.565, H * 0.95, f(5, { deep: 0.12, stride: 0.4 }))
+  placard(b, -1.2, 1.74, 0.46, 0.22, 0.13, 1.1); placard(b, 0.2, 1.62, 0.42, 0.25, 0.1, 1.1); placard(b, 1.21, 1.74, 0.2, 0.16, 0.07, 1.1)
 }
 function triumph(b) {
   const L = b.level, H = 1.22, white = [1.12, 1.04, 0.84], purple = 0x7d2a55
   // rods of the lictors across the ground behind everything
-  for (const [i, x] of [-0.36, -0.12, 0.14, 0.4, 0.68, 0.96, 1.24, 1.48].entries()) { const lean = (i % 3 - 1) * 0.05; if (L) { b.limb([x, 0.9, 0.02], [x + lean, 1.93, 0.02], 0.03, 0.03, 0xa8743c, 4, false); if (L === 2) for (const t of [0.5, 0.72, 0.93]) pane(b, (u, v, h) => [u, v, h], x + lean * t - 0.034, x + lean * t + 0.034, 0.887 + 1.03 * t, 0.913 + 1.03 * t, 0.056, C.red) } }
-  for (const [i, x] of [-0.34, 0.0, 0.34, 1.52].entries()) man(b, x, H * 0.99, { back: true, deep: 0.07, cloth: [dim(0xb98a5a, 0.75), dim(0x8fa6a8, 0.75)][i % 2], skin: dim(FLESH, 0.85), head: wreathed(i) })
+  for (const [i, x] of [-0.36, -0.12, 0.14, 0.4, 0.68, 0.96, 1.24, 1.48].entries()) { const lean = (i % 3 - 1) * 0.05; if (L) { b.limb([x, 0.9, 0.02], [x + lean, 1.93, 0.02], 0.03, 0.03, 0xa8743c, 4, false); if (L === 2) for (const e of [-0.011, 0.011]) b.quad([x + e - 0.003, 0.95, 0.053], [x + e + 0.003, 0.95, 0.053], [x + lean + e + 0.003, 1.92, 0.053], [x + lean + e - 0.003, 1.92, 0.053], 0x5c3418); if (L === 2) for (const t of [0.5, 0.72, 0.93]) pane(b, (u, v, h) => [u, v, h], x + lean * t - 0.034, x + lean * t + 0.034, 0.887 + 1.03 * t, 0.913 + 1.03 * t, 0.056, C.red) } }
+  for (const [i, x] of [-0.34, 0.0, 0.34, 1.5].entries()) man(b, x, H * (i > 2 ? 1.08 : 0.99), { back: true, deep: 0.07, cloth: [dim(0xb98a5a, 0.75), dim(0x8fa6a8, 0.75)][i % 2], skin: dim(FLESH, 0.85), head: wreathed(i) })
   // Victory behind Titus, wings wide, the crown held over his head
   b.at(-1.3, 1.52, 0, () => K.reliefWing(b, S.gilt, { d: 0.012, from: 1.75, to: 3.5, n: 7 }), 0, 0.48)
   K.swell(b, [[-1.28, 0.7, 0.15, 0.09], [-1.22, 1.2, 0.09, 0.12], [-1.2, 1.48, 0.1, 0.13], [-1.18, 1.56, 0.04, 0.1]], LINEN, { n: 5, folds: 0.8 }); K.reliefHead(b, -1.15, 1.665, 0.08, 0.13, { skin: FLESH, hair: 0x9a6428 })
@@ -301,11 +318,12 @@ function triumph(b) {
   for (const [i, x] of [0.58, 0.4, 0.21].entries()) b.at(x, 0.02, 0, () => K.reliefHorse(b, { deep: 0.1 + i * 0.05, coat: dim(white, 0.46 + i * 0.13), mane: 0x8a5a34, front: true, step: i % 2 ? 1 : -1 }), 0, [0.94, 0.86, 0.93][i])
   b.at(0.02, 0.02, 0, () => K.reliefHorse(b, { deep: 0.27, coat: white, mane: 0xa8743c }), 0, 0.85)
   // the bare-chested Genius of the Roman people and a man in a toga, the Senate, walk beside the car
-  man(b, -1.63, H, { deep: 0.2, dress: 'toga', cloth: LINEN, over: CREAM, skin: FLESH, head: wreathed(0), arms: [[[0.1, 0.6, 0.23], [0.17, 0.68, 0.22]]] })
-  man(b, -1.3, H, { deep: 0.23, dress: 'bare', cloth: FLESH, over: 0x2f7f8c, skin: b.jit(FLESH, 0.03), head: { hair: HAIR[1] }, step: -1, arms: [[[0.13, 0.62, 0.26], [0.25, 0.68, 0.24]]] })
+  man(b, -1.7, H, { deep: 0.2, dress: 'toga', cloth: LINEN, over: CREAM, skin: FLESH, head: wreathed(0), arms: [[[0.1, 0.6, 0.23], [0.17, 0.68, 0.22]]] })
+  man(b, -1.36, H, { stride: 0.55, deep: 0.25, dress: 'bare', cloth: FLESH, over: 0x2f7f8c, skin: b.jit(FLESH, 0.03), head: { hair: HAIR[1] }, arms: [[[0.13, 0.62, 0.26], [0.25, 0.68, 0.24]]] })
   // Roma, or Courage, holds the bridle and looks ahead; lictors before her
-  man(b, 1.33, H * 1.04, { deep: 0.22, dress: 'tunic', cloth: C.red, over: S.gilt, skin: FLESH, head: { on: 'helmet', hair: HAIR[0], crest: LINEN }, arms: [[[-0.13, 0.66, 0.24], [-0.24, 0.78, 0.22]], [[0.16, 0.68, 0.14], [0.2, 0.86, 0.12]]] })
-  for (const [i, x] of [1.54, 1.7].entries()) { man(b, x, H * 0.97, { deep: 0.17 + i * 0.03, dress: 'toga', cloth: [CREAM, LINEN][i], over: [LINEN, CREAM][i], skin: FLESH, head: wreathed(i + 1), arms: [[[0.09, 0.6, 0.22], [0.1, 0.78, 0.22]]] }); if (L === 2) { b.limb([x + 0.12, 0.7, 0.25], [x + 0.02, 1.62, 0.16], 0.036, 0.036, 0xa8743c, 6); for (const t of [0.45, 0.85]) b.at(x + 0.12 - 0.1 * t, 0.7 + 0.92 * t, 0.25 - 0.09 * t, () => b.lathe([[0.042, -0.018], [0.042, 0.018]], 6, C.red)) } }
+  man(b, 1.27, H * 1.04, { stride: 0.7, deep: 0.25, dress: 'tunic', cloth: C.red, over: S.gilt, skin: FLESH, head: { on: 'helmet', hair: HAIR[0], metal: 0xb07a2c, crest: LINEN }, arms: [[[-0.13, 0.66, 0.24], [-0.24, 0.78, 0.22]], [[0.16, 0.68, 0.14], [0.2, 0.86, 0.12]]] })
+  if (L === 2) b.at(1.27, 0.02, 0, () => K.swell(b, [[-0.06, 0.84, 0.025, 0.12], [-0.055, 0.96, 0.03, 0.17], [0.01, 1.025, 0.034, 0.18], [0.07, 1.0, 0.02, 0.15]], LINEN, { n: 3 }), 0, H * 1.04) // the crest of her helmet
+  for (const [i, x] of [1.63].entries()) { man(b, x, H * 0.97, { deep: 0.18, dress: 'toga', cloth: [CREAM, LINEN][i], over: [LINEN, CREAM][i], skin: FLESH, head: wreathed(i + 1), arms: [[[0.09, 0.6, 0.22], [0.1, 0.78, 0.22]]] }); if (L === 2) { b.limb([x + 0.12, 0.7, 0.25], [x + 0.02, 1.62, 0.16], 0.036, 0.036, 0xa8743c, 6); for (const t of [0.45, 0.85]) b.at(x + 0.12 - 0.1 * t, 0.7 + 0.92 * t, 0.25 - 0.09 * t, () => b.lathe([[0.042, -0.018], [0.042, 0.018]], 6, C.red)) } }
 }
 function panels(b) {
   const L = b.level, p = D.panel
@@ -338,18 +356,19 @@ function road(b) { // big grey paving stones, for the explorer only
 export default {
   id: 'titus', kind: 'grand', name: 'Arch of Titus', sub: 'On the Sacred Way, as it looked soon after AD 81',
   notes: [
-    { kind: 'known', text: 'None of this stood in 49 BC. Rome dedicated the arch to Titus after his death in AD 81, when his brother Domitian ruled.' },
+    { kind: 'known', text: 'None of this stood in 49 BC. The Senate and people dedicated the arch to Titus after he died in AD 81. It was probably built early in the rule of his brother Domitian.' },
     { kind: 'known', text: 'The four lines read: the Senate and people of Rome, to the deified Titus Vespasianus Augustus, son of the deified Vespasian.' },
-    { kind: 'known', text: 'South wall: a procession with what Rome took from the Temple in Jerusalem in AD 70: the seven-branched lampstand (menorah), the table for the bread and the silver trumpets.' },
+    { kind: 'known', text: 'South wall: what Rome took from the Temple in Jerusalem when it destroyed it in AD 70. Men carry the seven-branched lampstand (menorah), the table for the bread and the silver trumpets.' },
     { kind: 'known', text: 'North wall: Titus in a four-horse chariot. Victory crowns him, a goddess leads the horses, and lictors walk ahead with their rods. Gods and people share one picture.' },
-    { kind: 'known', text: 'In 2012 traces of yellow ochre were found on the carved menorah, so it was painted to look like gold.' },
+    { kind: 'likely', text: 'In 2012 traces of yellow ochre were found on the menorah: on one arm and the front of the base. So all of it was probably painted to look like gold.' },
     { kind: 'guessed', text: 'All the other colours. The blue ground, white tunics and green wreaths follow a modern colour study, which its own team calls speculative.' },
     { kind: 'known', text: 'At the top of the vault an eagle carries Titus up to heaven: the moment he becomes a god.' },
-    { kind: 'known', text: 'The capitals join Corinthian leaves with Ionic scrolls. They are the earliest of this kind, called Composite, that we can date firmly in Rome.' },
+    { kind: 'known', text: 'The capitals join Corinthian leaves with Ionic scrolls. This mix is called Composite, and it was still fairly new.' },
     { kind: 'likely', text: 'The keystone figure towards the Colosseum is Roma, or Courage. The one towards the Forum is the Genius of the Roman people, or another male spirit. His horn of plenty is a guess.' },
-    { kind: 'known', text: 'The small frieze shows a procession with animals for sacrifice. Three men carry a figure of the river Jordan. It survives only on the Colosseum side.' },
+    { kind: 'likely', text: 'The small frieze shows animals led to sacrifice and a river god, probably the Jordan. Scholars debate whether it is a triumph or a funeral.' },
+    { kind: 'guessed', text: 'That frieze survives only on the Colosseum side. The figures on the Forum side and the ends are our filling-in.' },
     { kind: 'likely', text: 'A gilded bronze chariot stood on top. Nothing of it is left: the horses, driver and two soldiers here are a guess.' },
-    { kind: 'known', text: 'Much of today’s arch is a repair. In 1822 Giuseppe Valadier took it down and rebuilt it, using plainer travertine for the missing outer parts.' },
+    { kind: 'known', text: 'Much of today’s arch is a repair. In the 1820s Giuseppe Valadier took it down and rebuilt it, using plainer travertine for the missing outer parts.' },
     { kind: 'known', text: 'Titus had another arch, with three openings, at the Circus Maximus. Only pieces and a medieval copy of its text remain.' },
     { kind: 'guessed', text: 'The Forum side of the top is left blank: its first text is lost, and today’s dates from the 1820s. The lamps are ours too.' },
   ],
