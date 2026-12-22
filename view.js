@@ -4,7 +4,7 @@ import { lighting } from './lighting.js'
 import { lookAhead } from './movement.js'
 import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
-import { fighter, fadeFigure, foundObject } from './art.js'
+import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
@@ -144,6 +144,26 @@ export function createView(canvas, state) {
   const props = Object.entries(propFootprints).map(([k, [x, z, w, d, yaw]]) => ({ x, z, w, d, yaw, h: { tent: 3, coops: 1.4, stall: 2.4, fuller: 4.6, shrine: 2.8 }[k] || 1 }))
   const tallProps = props.filter((o) => o.h > 4)
   const propIndex = solids(props, elevation)
+  // A turned hall's `cut` box is the square drawn round it: standing at its corner (the Tabularium, the Temple of
+  // Claudius) counted as inside, so it neither faded nor kept the lens out. Use the plan itself. On a slope the
+  // drawn walls follow the ground up, so the box reaches from the highest corner.
+  const arches = new Set(archSites.keys())
+  const footprint = (o) => {
+    if (arches.has(o.k)) {
+      // A gate or arch is two piers and the span over them (art.js votives), not one block with Lucius inside it.
+      const { x, z, yaw = 0, scale = 1 } = archSites.get(o.k) || o
+      const part = (u, w, d, up, h) => ({ x: x + u * scale * Math.cos(yaw), z: z - u * scale * Math.sin(yaw), w: w * scale, d: d * scale, yaw, up: up * scale, h: h * scale, thin: true, ref: o })
+      return [part(-3.3, 2.4, 3, -1, 6.2), part(3.3, 2.4, 3, -1, 6.2), part(0, 9.5, 3.3, 6, 12)]
+    }
+    if (!o.plan) return o
+    const { w, d, yaw = 0 } = o.plan,
+      c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      base = elevation(o.x, o.z)
+    let rise = 0
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rise = Math.max(rise, elevation(o.x + (u * w * c + v * d * s) / 2, o.z + (v * d * c - u * w * s) / 2) - base)
+    return { x: o.x, z: o.z, w, d, yaw, h: o.h + rise, ref: o }
+  }
   const isBuilding = (o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage'
   const blockers = solids(
     [...tallProps, ...cut.filter(
@@ -151,7 +171,7 @@ export function createView(canvas, state) {
         isBuilding(o) ||
         (o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
-    )],
+    ).flatMap(footprint)],
     elevation,
   )
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
