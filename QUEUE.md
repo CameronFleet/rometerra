@@ -1,5 +1,5 @@
 # Queue (map approved 22 Dec, 09:46; up to four modellers at once, three if render waits pass 5 minutes)
-Running: Colosseum, row pieces (id vicus), Jupiter. In review: workshop, Pantheon, neighbourhood baths. Planning: map v2 with crooked lanes, building schedule group 4.
+Running: row pieces (id vicus), Jupiter, Forum of Augustus (id augustus). In review: workshop, Pantheon, neighbourhood baths, Colosseum. Planning: map v2 with crooked lanes, building schedule group 4.
 Next, in order:
 1. Street lane: aedes (small street temple), taberna (fish and herb shop), forica (latrine), and the row pieces the plan needs: plain row without a shop 12.1 x 12 (two or three storeys, joins both sides; most needed, several hundred plots, so do it first), corner 12 x 12 (fronts on two sides, joins on two), row end 12.1 x 12 (one finished side wall with windows), stepped stone base up to 2.6 m high in 9.1, 12.1 and 14 m widths with a retaining wall piece, courtyard wall with a gate, arch over an alley 4.6 m wide
 2. Jupiter Optimus Maximus with its terrace (needs the Capitoline's shape)

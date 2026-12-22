@@ -12,6 +12,8 @@ export const names = {
   pantheon: ['Pantheon', 'temple with the great dome', 'Monuments'], pompey: ['Theatre of Pompey', 'stage, garden and Senate hall', 'Monuments'],
   jupiter: ['Jupiter Optimus Maximus', 'temple on the Capitoline', 'Monuments'], colosseum: ['Colosseum', 'the Flavian amphitheatre', 'Monuments'],
   circus: ['Circus Maximus', 'chariot racing', 'Monuments'], caracalla: ['Baths of Caracalla', 'the great baths', 'Monuments'],
+  augustus: ['Forum of Augustus', 'temple of Mars the Avenger', 'Monuments'], caesar: ['Forum of Caesar', 'temple of Venus', 'Monuments'],
+  nerva: ['Forum of Nerva', 'the passage forum', 'Monuments'], peace: ['Temple of Peace', 'garden court', 'Monuments'],
   trajan: ['Forum of Trajan', 'column, basilica and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
