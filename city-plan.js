@@ -31,7 +31,17 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
   // Shrines: { id, x, z, yaw, w, d, put: [[piece, x, height above the shrine's ground, z, yaw, tints]], boxes: [[u, v, w, d, from, to]] }
   const h = hangings && columns(hangings.columns, hangings.count)
   const hung = Array.from({ length: hangings?.count || 0 }, (_, i) => ({ of: h.of[i], piece: hangings.pieces[h.piece[i]], side: h.side[i], v: h.v[i] / 100 }))
-  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved, edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+}
+// The great forums stand in the city, not on bare sand: a strip of slabs runs along their outer walls, from street to street and
+// into the ways between them. (Each: the sides that have it, in the forum's own frame: + or - across, + or - along. The sides
+// towards the Forum Romanum are that forum's own.)
+const WALKS = { caesarforum: ['-u', '-v'], forumaugustus: ['+u', '-v'], nerva: ['+u'], peace: ['+u', '+v'] }, WALK = 6 // metres
+function walks(landmarks) {
+  return landmarks.flatMap(({ id, x, z, yaw, w, d }) => (WALKS[id] || []).map((side) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c], k = side[0] === '+' ? 1 : -1, a = w / 2, b = d / 2
+    return { id: 'walk-' + id + side, poly: side[1] === 'u' ? [at(k * (a - 0.5), -b - WALK), at(k * (a - 0.5), b), at(k * (a + WALK), b), at(k * (a + WALK), -b - WALK)] : [at(-a - WALK, k * (b - 0.5)), at(a, k * (b - 0.5)), at(a, k * (b + WALK)), at(-a - WALK, k * (b + WALK))] }
+  }))
 }
 function data() {
   if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {
