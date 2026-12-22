@@ -10,17 +10,20 @@ const FRESH = 0xfff2cf, CREAM = 0xf0d9a6, RED = 0xa8402c, SHUT = 0x4f8a5a, BLACK
 const put = (b, k, fn, yaw = 0) => b.at(things[k][0], F, things[k][1], fn, yaw)
 const wall = (b, ...a) => M.outerWall(b, L, ...a)
 
+// The upper edge of the soot: tongues that the fire licked up the wall, from height h0 at u0 to h1 at u1.
+const flames = (u0, u1, h0, h1, n, seed) => range(n + 1).map((i) => { const t = i / n, k = i % n ? 0.3 * (fleck(i, seed + 4) - 0.5) / n : 0; return [lerp(u0, u1, t + k), lerp(h0, h1, t) + (i % 2 ? 0.45 + 0.75 * fleck(i, seed) : -0.55 - 0.3 * fleck(i, seed)) * (h0 > 5 && t < 0.1 ? 0.4 : 1)] }).map(([u, v]) => [u, Math.min(5.75, v)])
+
 // ------------------------------------------------------------ outside
 function house(b) {
   const w = (u, v, x = 0.8, y = 1.15, leaf = 'open', hue = SHUT) => win(u, v, x, y, leaf, hue), bare = { foot: null }
   // the wing that burnt: black stone and soot below, fresh plaster above
   const holes = (s, at, a, c) => M.holesIn(L, s, at, a, c, F)
-  for (const [s, at, a, c, wins, tongues, seed] of [['f', W.z1, W.x0, W.x1, [w(-11.1, 4.35, 0.7, 1.0, 'lattice'), w(-6.9, 4.35, 0.7, 1.0, 'lattice')], [[-9, 2.3]], 3], ['l', W.x0, 0.2, W.z1, [w(3.2, 4.2, 0.7, 1.0, 'lattice'), w(7.3, 4.2, 0.7, 1.0, 'lattice'), w(13.4, 4.2, 0.7, 1.0, 'lattice')], [[10.4, 2.3]], 8]]) {
+  for (const [s, at, a, c, wins, seed] of [['f', W.z1, W.x0, W.x1, [w(-11.1, 4.35, 0.7, 1.0, 'lattice'), w(-6.9, 4.35, 0.7, 1.0, 'lattice')], 3], ['l', W.x0, 0.2, W.z1, [w(3.2, 4.2, 0.7, 1.0, 'lattice'), w(7.3, 4.2, 0.7, 1.0, 'lattice'), w(13.4, 4.2, 0.7, 1.0, 'lattice')], 8]]) {
     wall(b, s, at, a, c, 0, W.top, FRESH, wins, bare); const m = side(s, at), [p, q] = span(s, a, c), hs = holes(s, at, a, c)
     if (b.level) K.ashlar(b, (u, v, h) => m(u, v, h + 0.07), p, q, 0, 1.75, BLACK, { holes: hs, course: 0.44, block: 1.05, vary: 0.16 }); else pane(b, m, p, q, 0, 1.75, 0.06, COAL)
-    M.soot(b, m, b.level ? 1.75 : 1.7, M.sootLine(p + 0.02, q - 0.02, 2.75, 5.15, tongues, { n: b.level ? (q - p > 10 ? 15 : 9) : 6, seed }), { color: COAL, edge: 0x9a7a62, holes: b.level ? hs : [] })
+    M.soot(b, m, b.level ? 1.75 : 1.7, flames(p + 0.02, q - 0.02, s === 'f' ? 5.3 : 2.5, s === 'f' ? 2.4 : 5.3, b.level ? (q - p > 10 ? 22 : 12) : s === 'f' ? 6 : 8, seed), { color: COAL, edge: 0x9a7a62, holes: b.level ? hs : [] })
   }
-  if (!b.level) for (const [s, at, c] of [['f', W.z1, -9], ['l', W.x0, 10.4]]) { const m = side(s, at), [u] = span(s, c, c); pane(b, m, u - 1.1, u + 1.1, 1.6, 3.3, 0.09, 0x6d3c24) }
+  if (!b.level) for (const [s, at, c] of [['f', W.z1, -9], ['l', W.x0, 10.4]]) { const m = side(s, at), [u] = span(s, c, c); pane(b, m, u - 1.1, u + 1.1, 1.6, 3.3, 0.09, 0x9a6a3c) }
   // the middle and the right wing, finished; the owner wanted few gables, so the roofs are hipped
   wall(b, 'l', -5.4, W.z1, Z, 0, 5, CREAM, [], { foot: RED }); wall(b, 'f', Z, -5.4, 5.4, 0, 5, CREAM, [w(-3.7, 2.5, 0.65, 0.8, 'lattice'), w(3.7, 2.5, 0.65, 0.8, 'lattice')], { foot: RED })
   wall(b, 'f', Z, 5.4, X, 0, R.top, FRESH, [w(7.6, 2.0, 0.85, 1.25), w(11.3, 2.0, 0.85, 1.25)], { foot: RED }); wall(b, 'r', X, B.z1, Z, 0, R.top, FRESH, [w(3.2, 2.2), w(7.8, 2.2, 0.8, 1.15, 'half'), w(12.4, 2.2)], { foot: RED })
@@ -90,7 +93,7 @@ function burnt(b) {
   }
   // where the furniture stood the wall stayed pale
   { const m = side('f', r[2]), c = 0xd9ac86, g = (u0, u1, v0, v1, k = c) => pane(b, m, u0, u1, F + v0, F + v1, 0.06, k); g(-11.55, -10.2, 0, 2.25); g(-11.65, -10.1, 2.25, 2.37); pane(b, m, -11.4, -10.35, F + 0.9, F + 2.1, 0.065, dim(V.cinnabar, 1.05)); g(-9.6, -7.5, 0.3, 0.62); g(-9.6, -9.42, 0, 0.3); g(-7.68, -7.5, 0, 0.3); g(-9.6, -9.4, 0.62, 1.05); g(-7.0, -6.45, 0, 0.92); g(-7.06, -6.39, 0.92, 1.0); b.tri(m(-6.95, F + 1.0, 0.06), m(-6.5, F + 1.0, 0.06), m(-6.72, F + 1.75, 0.06), c); K.on(b, m, -6.72, F + 1.78, 0.06, () => { for (let i = 0; i < 7; i++) b.tri([0, 0, 0], [cos((i * 2 * pi) / 7) * 0.13, sin((i * 2 * pi) / 7) * 0.14, 0], [cos(((i + 1) * 2 * pi) / 7) * 0.13, sin(((i + 1) * 2 * pi) / 7) * 0.14, 0], c) }) }
-  K.paving(b, { x0: r[0], x1: r[1], z0: r[2], z1: r[3], y: F, nx: 6, nz: 9, joint: 0.03, bed: 0x2a2422, color: (i, j) => b.jit([0x6a5a50, 0x8a7360, 0x574a44][Math.floor(fleck(i, j) * 3)], 0.06) }); for (let i = 0; i < 9; i++) { const x = lerp(r[0] + 0.6, r[1] - 0.6, fleck(i, 3)), z = lerp(r[2] + 0.6, r[3] - 0.6, fleck(i, 5)), t = 0.3 + 0.3 * fleck(i, 7); b.at(x, F + 0.008, z, () => b.lathe([[t, 0], [0, 0.012]], 7, 0x332c2a), i) }
+  K.paving(b, { x0: r[0], x1: r[1], z0: r[2], z1: r[3], y: F, nx: 6, nz: 9, joint: 0.012, bed: 0x3a302c, color: (i, j) => b.jit([0x6a5a50, 0x8a7360, 0x574a44][Math.floor(fleck(i, j) * 3)], 0.06) }); for (let i = 0; i < 9; i++) { const x = lerp(r[0] + 0.6, r[1] - 0.6, fleck(i, 3)), z = lerp(r[2] + 0.6, r[3] - 0.6, fleck(i, 5)), t = 0.3 + 0.3 * fleck(i, 7); b.at(x, F + 0.008, z, () => b.lathe([[t, 0], [0, 0.012]], 7, 0x332c2a), i) }
   K.joists(b, (u, v, q) => [r[1] - v + r[0], F + h - 0.24 - q, u], r[2], r[3], r[0], r[1], { n: 8, deep: 0.24, wide: 0.24, color: NEW, back: 0xf0c888 }) // new timber overhead
   put(b, 'beams', () => { for (const [i, [p, q, k]] of [[[-1.1, 0.15, -0.9], [1.1, 0.2, 0.8], 0.17], [[-1.1, 0.16, 0.6], [1.0, 0.18, 0.1], 0.18], [[-0.9, 0.45, 0.8], [0.6, 0.5, -0.9], 0.16], [[0.9, 0.5, 0.7], [-1.0, 0.95, -0.7], 0.15], [[-0.3, 0.75, -0.9], [0.2, 0.7, 0.9], 0.14]].entries()) { b.limb(p, q, k, k * 0.55, i % 2 ? 0x1f1b1a : 0x342b28, 5); const t = [lerp(p[0], q[0], 0.35), lerp(p[1], q[1], 0.35) + k * 0.7, lerp(p[2], q[2], 0.35)]; b.box(t[0], t[1], t[2], 0.12, 0.05, 0.1, 0x8a8078, 'fblrt') } b.lathe([[1.1, 0], [0.7, 0.14], [0, 0.2]], 8, 0x4a4340) })
   put(b, 'stones', () => { for (let i = 0; i < 24; i++) { const a = i * 2.4, k = 0.78 * Math.sqrt(((i % 12) + 0.5) / 12) * (i < 12 ? 1 : 0.62), t = 0.17 + 0.09 * fleck(i, 2); b.at(sin(a) * k, i < 12 ? t * 0.7 : 0.38 + t * 0.6, cos(a) * k, () => b.blob(0, 0, 0, t * 1.2, t * 0.85, t, b.jit([V.tufa, 0xc9ac80, 0x9c8a72][i % 3], 0.08), 5), a) } b.limb([0, 0.4, 0], [0.05, 1.5, 0], 0.035, 0.03, V.wood, 4); b.box(0.05, 1.1, 0.04, 0.95, 0.42, 0.04, NEW, 'fblrt'); K.flatLetters(b, K.faceTo(0.05, 0.06), 'CLODI', 0, 1.2, 0.22, 0.74, { color: 0x8f2018, h: 0.012 }) }, pi * 0.85) // "Clodius' ", on the steward's label

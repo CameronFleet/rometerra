@@ -51,7 +51,7 @@ export default {
   outside: [...house, { piece: 'shut' }], people: street, boxes, doors: { house: [[0, D.Z + 0.6]] }, floor: (x, z) => height(x, z) ?? 0,
   inside: {
     r: 24, ground: false, floor: height, put: [...house, { piece: 'hall' }, { piece: 'burnt' }, { piece: 'yard', gallery: true }],
-    people: [street[0], [3.3, 7.3, -2.2, F], [0.6, 2.3, 2.6, F], [-9.4, 8.0, -2.4, F]],
+    people: [street[0], [3.9, 7.4, 1.4, F], [1.6, 2.35, 3.0, F], [-11.2, 9.4, 1.4, F]],
     views: [
       { name: 'The new hall', at: [2.6, 10.2], look: [-0.6, 1.8, 0], fov: 84 },
       { name: 'The room the fire left', at: [-6.7, 11.6], look: [-9.9, 1.7, 5.4], fov: 84 },
