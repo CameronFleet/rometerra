@@ -6,7 +6,8 @@ import { drape } from './drape.js'
 import { contour, elevation, level } from './geography.js'
 import { drawYard, drawPath } from './yards-draw.js'
 import { PLAN } from './city-plan.js'
-import { OP, YARD, WAY, LOT, TREE, KIND } from './stream-plan.js'
+import { sprout, SPROUTS } from './sprouts.js'
+import { SPROUT, OP, YARD, WAY, LOT, TREE, KIND } from './stream-plan.js'
 export const CORNERS = 4096, // a page's corners (16 bytes each) and index entries
   ENTRIES = 18432
 export const setGround = (bytes) => contour.set(bytes)
@@ -34,8 +35,10 @@ function shape(id, x, y, z, w, h, d, c, rz = 0, ry = 0, rx = 0) {
   if (turned) turn.setFromEuler(euler.set(rx, ry, rz, 'YXZ'))
   bench.part(shapes.get(id), x, y, z, w, h, d, colour(c), turned ? turn : null)
 }
+const leaf = (p, q, r, c, ...shades) => bench.leaf(p, q, r, colour(c), ...shades)
 const kit = {
   grown: !!PLAN, // its garden plots are planted by plants.js
+  sprout: PLAN && ((...a) => sprout(...a, leaf)),
   box: (x, y, z, w, h, d, c, rz = 0, ry = 0, rx = 0) => shape(rz || rx || y - h / 2 > 0.06 ? 'box' : 'slab', x, y, z, w, h, d, c, rz, ry, rx),
   prism: (x, y, z, w, h, d, c, ry = 0) => shape('prism', x, y, z, w, h, d, c, 0, ry),
   rock: (x, y, z, w, h, d, c, r = 0, a = 0) => shape('rock', x, y, z, w, h, d, c, r, a),
@@ -81,6 +84,7 @@ export function make(area, far = false) {
   } else {
     for (let i = 0; i < ops.length; i += OP) {
       const [k, a, b, c, w, h, d, col, rz, ry, rx, tree, sides] = ops.subarray(i, i + OP), start = bench.corners()
+      if (k >= SPROUT) { sprout(SPROUTS[k - SPROUT], a, b, c, w, h, leaf); continue }
       shape(NAMES[k] || Math.floor(sides) + ':' + +((sides % 1) * 4).toFixed(4), a, b, c, w, h, d, col, rz, ry, rx)
       if (tree) trunks.push([start, bench.corners(), tree])
     }
