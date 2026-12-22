@@ -48,6 +48,18 @@ const VIEWS = {
     inside: { arriving: [-13.5, 37, 0.05, 0.16, 24], square: [3, 24, 0.05, 0.16, 24], horse: [7, 12, 0.6, 0.12, 20], walk: [-12.5, 0, 0.1, 0.16, 22], hall: [-13.5, -31, 0.05, 0.14, 20], temple: [3, -24, 0.05, 0.12, 20], cella: [3, -33, 0.05, 0.1, 20], join: [20, 35, -1.4, 0.16, 20] },
     away: [-10, 340],
   },
+  peace: {
+    start: [190, -22],
+    outside: { high: [10, 58, 0.3, 0.75, 100], side: [47, -22.5, 1.5, 0.14, 18], nerva: [3.6, 46, 0.1, 0.16, 22] },
+    inside: { arriving: [3.6, 34.4, 0.05, 0.16, 24], roses: [15.85, 26.6, 0.1, 0.14, 22], walk: [33.8, 18.6, 0.05, 0.14, 22], garden: [3.4, -16.5, 3.1, 0.2, 24], goddess: [0.4, -28, 0.05, 0.08, 20], plan: [14, -28.5, -1.2, 0.1, 20], recess: [36.6, -4.6, 1.5, 0.12, 18] },
+    away: [330, -22],
+  },
+  'arch-titus': {
+    start: [0, 170],
+    outside: { front: [2, 16, 0.12, 0.08, 20], back: [-3, -15, 3, 0.08, 20], under: [0.5, 1, 1.45, 0.02, 14], high: [4, 22, 0.4, 0.6, 60] },
+    inside: {},
+    away: [0, 320],
+  },
 }[id]
 await mkdir(out, { recursive: true })
 const browser = await webkit.launch()
@@ -115,7 +127,7 @@ try {
   report.entering = await long('going in')
   report.within = await state()
   console.log('inside', JSON.stringify(report.within))
-  assert.ok(!report.within.buildings.find((b) => b.id === id).shut, 'the doors opened')
+  assert.ok(o.arch || !report.within.buildings.find((b) => b.id === id).shut, 'the doors opened')
   await page.screenshot({ path: `${out}/walked-in.jpg`, type: 'jpeg', quality: 86 })
   for (const light of lights) {
     await page.evaluate((l) => window.__t.view.light(l), light)

@@ -11,6 +11,8 @@ import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as aren
 import augustus, { D as F, height as forumFloor, walls as party } from './tools/street/plan/augustus.js'
 import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ } from './tools/street/plan/nerva.js'
 import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
+import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
+import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const define = {
@@ -177,15 +179,68 @@ const define = {
     set: { 'wall-trajan': caesarWalls.trajan }, // (the wall towards Augustus is his)
     people: [[0.2, 12.4, 2.8, 'citizen'], [7.6, 22, 1.2, 'eques'], [8.9, 22.8, -2.1, 'scribe'], [-4.4, -8.6, 2.6, 'vestal'], [10.2, -6, 0.3, 'citizen'], [-3.6, 18.5, 0.6, 'vendor']],
   },
+  peace: {
+    name: 'Temple of Peace',
+    plan: peace,
+    yaw: peace.place.yaw,
+    size: [Q.w, Q.d],
+    plot: [41, 38.7],
+    height: peaceFloor,
+    slope: () => null,
+    room: (u, v) => Math.abs(u) < 37.6 && v < 38 && v > -36,
+    into: () => 0,
+    // Shut until they are there to see: the hall of the goddess behind the big columns, and the room with the plan of Rome.
+    gate: (u, v) => v < -25.5 && v > -36.6 && (Math.abs(u) < Q.hall.x || (u > Q.plan.x0 && u < Q.plan.x1)),
+    steps: [[0, -23.8], [Q.plan.door, -23.8]],
+    venue: [0, 28],
+    arrive: [43, Q.side.z],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = Math.abs(u)
+      if (v < -25.4) return Q.rise + (a < Q.hall.x ? 10 : 9.4)
+      if (a > Q.wall) return Q.rise + Q.recess.high
+      if (a > Q.col || (v < Q.row && a > Q.porch.X)) return Q.rise + Q.order + Q.beam
+      return 99
+    },
+    low: 3,
+    outer: 'garden',
+    inner: ['hall', 'plan'],
+    draw: { garden: 110, walks: 110, front: 110, hall: 45, plan: 45 },
+    sooner: 50,
+    set: {}, // (the wall towards the Forum of Nerva is Nerva's)
+    people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
+  },
+  // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
+  'arch-titus': {
+    name: 'Arch of Titus',
+    arch: true,
+    plan: titus,
+    plot: [7.3, 6],
+    height: titusFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 5],
+    arrive: [0, 9],
+    front: [4, 14],
+    ceiling: () => 99,
+    outer: 'outside',
+    inner: ['panels'],
+    draw: { outside: 90, panels: 45 },
+    sooner: 40,
+    people: [],
+  },
 }
 function passage(u, v) {
   return (Math.abs(u) < C.way && Math.abs(v) > B - DEEP - 0.6) || (Math.abs(v) < C.way && Math.abs(u) > A - DEEP - 0.6)
 }
 export const greats = PLAN
   ? Object.entries(define).map(([id, it]) => {
-      const to = PLAN.landmarks.find((q) => q.id === id)
+      const to = PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
-      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
+      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.reach = Math.hypot(...o.plot) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
       o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut').flatMap(([k, list]) => {

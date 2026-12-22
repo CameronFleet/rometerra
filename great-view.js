@@ -24,6 +24,8 @@ const files = {
   ...Object.fromEntries(['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'].map((k) => ['forumaugustus-' + k, (q) => import('./great-forumaugustus-' + k + '.js' + q)])),
   ...Object.fromEntries(['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((k) => ['nerva-' + k, (q) => import('./great-nerva-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((k) => ['caesarforum-' + k, (q) => import('./great-caesarforum-' + k + '.js' + q)])),
+  ...Object.fromEntries(['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((k) => ['peace-' + k, (q) => import('./great-peace-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
@@ -303,7 +305,8 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
     q.his = p ? apart(q.o, p.x, 0, p.z) : Infinity
     q.rank = Math.min(q.away, q.his)
   }
-  const nearest = [...all].sort((a, b) => a.rank - b.rank).slice(0, 2)
+  // The two nearest buildings, and whichever arches are near: those are small.
+  const nearest = all.filter((q) => !q.o.arch).sort((a, b) => a.rank - b.rank).slice(0, 2).concat(all.filter((q) => q.o.arch && q.rank < 200))
   let room = HELD
   for (const q of nearest) room -= heldBy(q)
   for (const q of all) {
@@ -314,7 +317,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
     if (nearest.includes(q) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
       const next = [
         ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
-        ['shut', q.rank < inner],
+        ['shut', q.rank < inner && !o.arch],
         ...o.inners.map((k) => [k, q.rank < inner]),
         ...(o.plan.crowd ? [['crowd', q.rank < inner]] : []),
         ...(sun ? [[sun.patch, q.rank < inner], [sun.shaft, q.rank < inner]] : []),

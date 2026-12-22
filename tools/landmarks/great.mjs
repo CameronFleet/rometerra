@@ -18,6 +18,8 @@ const wanted = {
   forumaugustus: { model: 'augustus', far: ['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva'], near: ['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'] },
   nerva: { far: ['colonnade', 'temple', 'ends', 'wall-peace'], near: ['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'] },
   caesarforum: { model: 'caesar', far: ['temple', 'court', 'side', 'wall-trajan'], near: ['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'] },
+  peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
+  'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
