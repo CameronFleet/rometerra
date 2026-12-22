@@ -2,12 +2,21 @@
 // it, and everything stops there. One picture as he would see it, then one with everything near finished: the same place,
 // people and light, so whatever differs was missing. And on every frame of the runs, how near the nearest thing still
 // unfinished, or changing over, was. ROME_MAP=2 OUT=folder WAY=street|open|corner PACE=17 (heavy.sh)
+// NET=10: the big buildings come over a line of that many megabits a second, a fifth of a second away, all sharing it.
 import { open, wait, done } from './lib.js'
 import { execFileSync } from 'node:child_process'
 const { OUT, WAY = 'street', PACE = '17' } = process.env
 const WAYS = { street: [[-112, -537], [-25, -250], [0, 15]], open: [[-440, 640], [-188, 525], [100, 640]], corner: [[-112, 60], [0, 15], [75, -60], [188, -75]] }
 const g = await open({ stream: true, extra: '&map=2' }), { page } = g
 await page.evaluate(() => __stream.done)
+const { NET } = process.env, sizes = JSON.parse(execFileSync('node', ['-e', "const fs=require('fs'),z=require('zlib'),o={};for(const f of fs.readdirSync('stream-baked'))if(/^near-/.test(f)&&process.env.NET)o[f]=z.gzipSync(fs.readFileSync('stream-baked/'+f),{level:6}).length;console.log(JSON.stringify(o))"], { maxBuffer: 1 << 24 }))
+let line = 0
+if (NET) await page.route('**/stream-baked/near-*', async (r) => {
+  const bytes = sizes[r.request().url().split('/').pop().split('?')[0]] || 0, now = Date.now()
+  line = Math.max(line, now) + (bytes * 8) / (NET * 1000)
+  await wait(line - now + 200)
+  await r.continue().catch(() => {})
+})
 await page.addStyleTag({ content: 'body > *:not(#world) { visibility: hidden !important }' })
 // LEAVE=1: the control. The nearest big building's file is refused until the second picture; the comparison must see it.
 let refuse = !!process.env.LEAVE

@@ -11,7 +11,7 @@ import { elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { Squares } from './squares.js'
 const flat = { visible: true } // these stand on their own shading: no soft spot under them
-const KEEPERS = 4 // shopkeepers seen from the street at a time
+const [KEEPERS, KEPT] = PLAN ? [10, 95] : [4, 34] // shopkeepers seen from the street at a time, and how far off (metres)
 let town = null,
   sheet = null,
   waiting = null,
@@ -217,7 +217,7 @@ export function buildHouses(scene, cut, picks, rooms) {
   for (const h of worded) h.boardOn = true // (as they are made)
   chalkOn = null
   sheet = boards(scene, [...worded, ...marks])
-  town = new Town({ root: scene, kit, things: list, name: 'houses', rigid: !!PLAN })
+  town = new Town({ root: scene, kit, things: list, name: 'houses', rigid: !!PLAN, ...(PLAN && FINE) })
   waiting = null
 }
 // Someone behind the counter, seen from the street: the shop's own clerk, brought forward (his place inside is kept).
@@ -239,6 +239,8 @@ function enter(h, inside) {
   h.hidden = inside
 }
 const near = []
+// The bigger map: the sixteen in full are all in the picture, so they reach further down the street.
+const FINE = { near: { most: 16, reach: 120 }, mid: { reach: 130 }, triangles: 200000, sights: true }
 // Once a frame, just before the city is drawn. inside: the shop he is in, if any.
 // haze: how far off nothing more can be seen.
 export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
@@ -270,14 +272,15 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   // Shopkeepers at the nearest counters he can see from the front.
   for (const h of round) {
     if (!h.shopped || h.hidden || h.board !== 'high') continue
-    const ok = !inside && h.seen && h.away < 34 && toLocal(h, camera.position.x, camera.position.z)[1] > h.front && !h.faded
+    const ok = !inside && h.seen && h.away < KEPT * (h.kept ? 1.1 : 1) && toLocal(h, camera.position.x, camera.position.z)[1] > h.front && !h.faded
     if (ok) near.push(h)
     else if (h.kept) leave(h)
   }
   near.sort((a, b) => a.away - b.away)
+  let made = 0
   near.forEach((h, i) => {
     if (i >= KEEPERS) return h.kept && leave(h)
-    if (h.kept) return
+    if (h.kept || (!h.rooms && PLAN && made++)) return // (a shop's inside is made the first time: one a frame)
     h.kept = true
     roomsOf(h)
     keeper(h, true)
