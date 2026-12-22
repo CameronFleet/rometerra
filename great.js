@@ -119,7 +119,7 @@ const define = {
     yaw: nerva.place.yaw,
     size: [N.w, N.d],
     plot: [17.3, 47],
-    height: (u, v) => nervaFloor(u, v) ?? null, // (behind the temple's back corners it answers undefined)
+    height: nervaFloor,
     slope: (u, v) => {
       const run = N.steps * N.run
       return Math.abs(u) < N.stair - 0.3 && v > N.front - 0.1 && v < N.front + run && nervaFloor(u, v) !== null ? N.pod * clamp(1 - (v - N.front) / run, 0, 1) : null
@@ -141,7 +141,6 @@ const define = {
     inner: ['halls', 'cella'],
     draw: { colonnade: 110, temple: 110, ends: 110, 'wall-peace': 110, halls: 45, cella: 45 },
     sooner: 50,
-    skip: ([, , w, d]) => w === 0.2 && d === 67, // (a strip of marble along each long wall, straight across the side doors; the walls behind it are solid)
     set: { 'wall-peace': nervaWalls.peace }, // (the wall towards Augustus is his)
     people: [[-3.4, 24.6, 0.15, 'citizen'], [3.9, 20.2, 3, 'eques'], [11.35, 26.7, 1.6, 'vendor'], [-11.2, 10.1, -1.6, 'scribe'], [6.2, -2.3, 2.7, 'citizen'], [-2.4, 30.4, 0, 'vestal']],
   },
@@ -158,7 +157,7 @@ export const greats = PLAN
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
       o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut').flatMap(([k, list]) => {
         const at = it.set?.[k]
-        if (!at) return it.skip ? list.filter((b) => !it.skip(b)) : list
+        if (!at) return list
         const c = Math.cos(at.yaw), s = Math.sin(at.yaw)
         return list.map(([u, v, w, d, from, to, turn = 0]) => [at.x + u * c + v * s, at.z + v * c - u * s, w, d, from, to, turn + at.yaw])
       })
