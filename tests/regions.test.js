@@ -140,7 +140,7 @@ test('a vertex keeps its tree in the spare bytes, also when the ground under it 
   const { position: p, treeLow: a, treeHigh: b, color } = g.attributes
   let crown = 0
   for (let i = 0; i < p.count; i++) {
-    const n = a.getX(i) + 256 * b.getX(i)
+    const n = Math.round(a.getW(i) * 255) + 256 * Math.round(b.getW(i) * 127) // as the shader reads it (landscape.js)
     assert.equal(n, p.getY(i) === 3 ? 700 : 0)
     if (n) crown++
     assert.ok(Math.abs(color.getX(i) - 0.5) < 0.005)
