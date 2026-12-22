@@ -32,6 +32,8 @@ import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js
 import { packRegions, regionOf, regionNearest, regions, EDGE } from './regions.js' // M3: Ostia
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
+import { PLAN } from './city-plan.js' // the bigger city (map 2)
+import { cardLine } from './atlas-view.js' // and its own map
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
 import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
@@ -1143,9 +1145,48 @@ const mapShort = () => beginner(s) && !mapAll
 const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
 // (With them, on the bigger map, the few great places nearest to him: he lives among them.)
 const dayOnly = (e) => ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
+// The bigger city's map: names on the map itself, and one sheet to look things up in. `mapSolo`: the one kind of thing
+// shown, when he asks for one (rivals, say).
+const grand = () => !!PLAN && !view.region
+let mapSolo = null
+const mapKinds = [['quest', 'Quests'], ['landmark', 'Landmarks'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
+const mapGroup = (e) => (e.f === 'water' ? 'hill' : e.f)
+const grandOn = () => new Set(mapSolo ? ['quest', mapSolo] : ['quest', 'people', 'trade', 'event', 'boss', 'player'])
+function grandFilters(el) {
+  const has = new Set(cityMap.list.map(mapGroup))
+  el.innerHTML = [['', 'Everything'], ...mapKinds.filter(([k]) => has.has(k))].map(([k, label]) => '<button class="chip" data-act="mapkind ' + k + '" aria-pressed="' + ((mapSolo || '') === k) + '">' + label + '</button>').join('')
+  const pill = $('#mapShowing')
+  if (!pill) return
+  pill.hidden = !mapSolo
+  if (mapSolo) pill.innerHTML = 'Showing: ' + mapKinds.find(([k]) => k === mapSolo)[1] + ' <b>×</b>'
+}
+function grandList(el) {
+  const q = mapQuery.trim()
+  let html = ''
+  for (const [kind, label] of mapKinds) {
+    if (mapSolo && !q && mapSolo !== kind) continue
+    if (!mapSolo && !q && kind === 'minor') continue
+    const group = cityMap.list.filter((e) => mapGroup(e) === kind && matches(e, q))
+    if (!group.length) continue
+    group.sort((a, b) => (kind === 'quest' ? a.pri - b.pri : 0) || distance(p, a) - distance(p, b))
+    const some = group.slice(0, mapSolo || q ? 60 : kind === 'quest' ? 12 : 8)
+    html += '<h3>' + label + '</h3>' + some.map((e) => '<button class="place" data-key="' + e.key + '" data-act="mapfocus ' + e.key + '"><strong>' + e.name + '</strong><small>' + (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') + metres(e) + '</small></button>').join('') +
+      (group.length > some.length ? (mapSolo || q ? '<p class="more">The nearest ' + some.length + ' of ' + group.length + '</p>' : '<button class="all" data-act="mapkind ' + kind + '">All ' + group.length + '</button>') : '')
+  }
+  if (beginner(s) && !mapAll) html += '<button class="all" data-act="mapall">Show everybody in the city</button>'
+  el.innerHTML = html || '<p class="more">Nothing matches “' + q.replace(/</g, '') + '”</p>'
+}
+function grandCard(el, n) {
+  const e = n.key ? n : null
+  if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
+  const line = e ? cardLine(e) : ''
+  el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + (e ? e.name : 'Open ground') + '</strong>' + (line ? '<p>' + line + '</p>' : '') +
+    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Take me there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true)
+}
 function mapFilters() {
   const el = $('#mapFilters')
   if (!el || !cityMap) return
+  if (grand()) return grandFilters(el)
   const all = $('#mapAll')
   if (all) {
     all.hidden = !beginner(s)
@@ -1169,6 +1210,7 @@ function mapFilters() {
 function mapList() {
   const el = $('#mapList')
   if (!el || !cityMap) return
+  if (grand()) return grandList(el)
   const q = mapQuery.trim()
   const pool = cityMap.list.filter((e) => (q ? matches(e, q) : mapOn.has(e.f)))
   const cap = q ? 40 : 30
@@ -1200,8 +1242,9 @@ function mapCard(n) {
     return
   }
   const e = n.key ? n : null
-  if (!e) waypoint = { x: n.x, z: n.z }
   el.hidden = false
+  if (grand()) return grandCard(el, n)
+  if (!e) waypoint = { x: n.x, z: n.z }
   el.innerHTML =
     '<div class="mcInfo">' + mapDot(e ? e.f : 'landmark') + '<div><strong>' + (e ? e.name : 'Open ground') + '</strong><small>' +
     (e ? (e.sub ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small></div>' +
@@ -1217,6 +1260,7 @@ function layer(name) {
   if (page !== 'Map') menu('Map')
   if (!presets[name]) return
   mapOn = new Set(presets[name])
+  if (grand()) (mapSolo = { Places: 'landmark', People: 'people', Voices: 'people', Trade: 'trade', Supplies: 'supplies', Rivals: 'rival', Gates: 'gate', Index: 'minor' }[name] || null), cityMap?.refresh()
   mapSync()
   if (name === 'Rivals' || name === 'Voices') mapDrawer(true)
 }
@@ -1231,7 +1275,8 @@ function mountMap() {
   const el = $('#city')
   cityMap = cityChart(el, {
     data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null }),
-    filtersOn: () => mapOn,
+    filtersOn: () => (grand() ? grandOn() : mapOn),
+    solo: () => mapSolo,
     pick: (n) => {
       mapCard(n)
       if (n.key) {
@@ -1305,7 +1350,17 @@ function mapAct(a, k) {
     return true
   }
   if (!cityMap) return false
-  if (a === 'filter') {
+  if (a === 'mapkind') {
+    mapSolo = k || null
+    if (mapQuery) $('#mapSearch').value = mapQuery = ''
+    cityMap.refresh()
+    $('#mapList').scrollTop = 0
+  } else if (a === 'mapwhole') {
+    // One button: the whole city, and back to where he stands.
+    if ($('#city').dataset.far) cityMap.centre(p)
+    else cityMap.zoom(0)
+    return true
+  } else if (a === 'filter') {
     if (mapOn.has(k)) mapOn.delete(k)
     else mapOn.add(k)
   } else if (a === 'solo') mapOn = new Set([k])
@@ -1590,6 +1645,20 @@ function menu(name, auto = false) {
         })
     }
     if (!auto) newLevels.clear()
+  } else if (name === 'Map' && grand()) {
+    display(
+      name,
+      'Map of Rome',
+      '<div class="cmap grand"><div class="mapStage"><canvas id="city" width="10" height="10" aria-label="Map of Rome"></canvas>' +
+        '<button id="mapHandle" data-over data-act="drawer" aria-controls="mapSide" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Find</button>' +
+        '<button id="mapShowing" data-over data-act="mapkind " hidden></button>' +
+        '<button id="mapWhole" data-over data-act="mapwhole"><span class="out">Whole city</span><span class="back">Back to me</span></button>' +
+        (desk ? '<div class="zoomSet" data-over><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button></div>' : '') +
+        '<div id="destination" data-over hidden></div></div>' +
+        '<button class="mapScrim" data-act="drawer" aria-label="Back to the map" tabindex="-1"></button><aside id="mapSide" aria-label="Find a place"><div class="top"><input id="mapSearch" type="search" placeholder="Find a place or a person" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><button data-act="drawer" aria-label="Back to the map">×</button></div><div id="mapFilters"></div><div id="mapList"></div></aside></div>',
+      'wide cityMap grandMap',
+    )
+    mountMap()
   } else if (name === 'Map') {
     display(
       name,

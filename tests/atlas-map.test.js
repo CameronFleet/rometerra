@@ -1,0 +1,87 @@
+// The bigger city's map: its names, over every zoom and wherever he looks.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+process.env.ROME_MAP = '2'
+const { ground, buildings, rest, layout, shows, boxesAt, standing, built, lines, levelOf, GREATEST, CLOSEST, PICTURE, reachOf, cardLine, nameOf } = await import('../atlas-names.js')
+const { catalogue } = await import('../map.js')
+const { greats } = await import('../great.js')
+const { route, sites, walkable } = await import('../world.js')
+const { fresh } = await import('../game.js')
+const { SEVEN, HILLS } = await import('../atlas-text.js')
+
+// Cinzel's letters, a little wider than they are.
+const measure = (text, size, q = {}) => text.length * size * 0.78 + (q.kind === 'hill' ? 1.6 : q.kind === 'river' ? 3 : 0) * text.length + 3
+const list = catalogue({ state: fresh(), goal: 'flavia' })
+const all = () => [...ground(), ...buildings(list), ...rest(list)].map((q) => ({ ...q }))
+const zooms = Array.from({ length: 110 }, (_, i) => 0.13 * Math.pow(CLOSEST / 0.13, i / 109))
+const forum = { x: 0, z: 0 }
+const pictures = () => buildings(list).filter((q) => q.great).map((q) => ({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + reachOf(q.o)[1], block: { x: 0, y: -PICTURE * 0.36, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: PICTURE / (Math.max(...reachOf(q.o)) * 2), fixed: true, pri: 2 }))
+const me = (p) => ({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 6, w: 42, h: 58 }, min: 0, fixed: true, pri: 0 })
+
+test('no two names ever touch, at any zoom, anywhere in the city, wherever he stands', () => {
+  for (const p of [forum, { x: -60, z: -110 }, { x: 345, z: 210 }, { x: -430, z: -500 }, { x: 900, z: -300 }]) {
+    const items = layout([...all(), ...pictures(), me(p)], measure)
+    for (const k of zooms) {
+      // Every box that shows anywhere at this zoom: so any view is covered, not some views.
+      const boxes = items.filter((q) => shows(q, k)).flatMap((q) => boxesAt(q, forum, k).map((b) => ({ ...b, q })))
+      const cells = new Map(), size = 120
+      for (const b of boxes) for (let i = Math.floor((b.x - b.w / 2) / size); i <= Math.floor((b.x + b.w / 2) / size); i++) for (let j = Math.floor((b.y - b.h / 2) / size); j <= Math.floor((b.y + b.h / 2) / size); j++) {
+        const key = i * 100003 + j, cell = cells.get(key) || cells.set(key, []).get(key)
+        for (const o of cell) if (o.q !== b.q && !(o.q.block && b.q.block)) assert.ok(Math.abs(o.x - b.x) >= (o.w + b.w) / 2 || Math.abs(o.y - b.y) >= (o.h + b.h) / 2, `${b.q.text} on ${o.q.text || o.q.kind} at ${k.toFixed(3)}`)
+        cell.push(b)
+      }
+    }
+  }
+})
+
+test('a name shows over one stretch of zoom and keeps its one place in the city', () => {
+  for (const q of layout(all(), measure)) {
+    if (!(q.lo < q.hi)) continue
+    const on = zooms.map((k) => shows(q, k)), first = on.indexOf(true), last = on.lastIndexOf(true)
+    if (first >= 0) assert.ok(on.slice(first, last + 1).every(Boolean), q.text)
+    const [a] = boxesAt(q, forum, 1), [b] = boxesAt(q, forum, 2)
+    assert.ok(Math.abs(b.x - a.x - q.spot.x) < 1e-6 && Math.abs(b.y - a.y - q.spot.z) < 1e-6, q.text)
+  }
+})
+
+test('from far off: the seven hills, the river, the forums as one name and the greatest places; more as he zooms in', () => {
+  const items = layout([...all(), ...pictures()], measure), at = (k) => new Set(items.filter((q) => q.text && shows(q, k)).map((q) => q.text))
+  const far = at(0.14), middle = at(0.95)
+  for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Tiber', 'The Forums']) assert.ok(far.has(name), name + ' from far off')
+  assert.ok(GREATEST.filter((id) => far.has(nameOf(id, ''))).length >= 5)
+  assert.ok(far.size <= 20 && middle.size > 60, far.size + ' then ' + middle.size)
+  assert.ok(!middle.has('The Forums') && ['Forum of Caesar', 'Forum of Augustus', 'Forum of Nerva', 'Temple of Peace'].every((t) => middle.has(t)))
+  assert.deepEqual([0.14, 0.9, 3].map(levelOf), [0, 1, 2])
+  // Everything that has a name shows it by the closest zoom.
+  for (const q of items) if (q.o || ['hill', 'gate', 'bridge', 'barge'].includes(q.kind)) assert.ok(q.lo <= CLOSEST, q.text + ' never shows')
+})
+
+test('what stands is named by itself, and what does not stand yet is not', () => {
+  const named = new Set(buildings(list).map((q) => q.id)), models = new Set(greats.map((o) => o.id))
+  for (const o of built) {
+    if (o.style === 'precinct' && !models.has(o.kind)) assert.ok(!named.has(o.kind) && !standing(o), o.kind + ' is only a plot')
+    else if (o.kind !== 'aventine') assert.ok(named.has(o.kind), o.kind + ' has no name')
+  }
+  assert.equal(nameOf('columncourt', 'Trajan’s Column and libraries'), 'Trajan’s Column')
+  assert.equal(nameOf('new-temple', 'Temple of Somebody · New'), 'Temple of Somebody')
+})
+
+test('every name that can be tapped has its card, and leads to open ground he can reach', () => {
+  const bad = []
+  for (const q of all()) {
+    if (q.kind === 'shop' && q.e.n.x % 7 > 1) continue // (one shop in a few)
+    if (q.o || ['hill', 'river', 'street'].includes(q.kind)) assert.ok(cardLine(q.e).length > 8 && cardLine(q.e).length < 170, q.text + ': ' + cardLine(q.e))
+    const to = q.e.act === 'waypoint' ? { x: q.e.x, z: q.e.z } : q.e.n
+    const way = route(forum, to), end = way?.at(-1)
+    if (!end || !walkable(end.x, end.z)) bad.push(q.text)
+    else if (Math.hypot(end.x - q.e.x, end.z - q.e.z) > Math.max(70, Math.hypot(q.w || 0, q.d || 0) + 45)) bad.push(q.text + ' ends ' + Math.round(Math.hypot(end.x - q.e.x, end.z - q.e.z)) + ' m off')
+  }
+  assert.deepEqual(bad, [])
+  assert.ok(Object.keys(sites).length)
+})
+
+test('a long name takes two or three lines', () => {
+  assert.deepEqual(lines('Pantheon'), ['Pantheon'])
+  assert.ok(lines('Amphitheatre of Statilius Taurus').length >= 2)
+  assert.equal(lines('Temple of Venus and Roma').join(' '), 'Temple of Venus and Roma')
+})

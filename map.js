@@ -25,6 +25,7 @@ import {
   bounds,
   district,
 } from './geography.js'
+import { atlas, cornerMap } from './atlas-view.js' // the bigger city's own map (map 2 only)
 export const layers = {
   Places: ['land'],
   People: ['talk', 'orders', 'trade'],
@@ -552,7 +553,8 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   const { x, z, scale: s } = m
   c.clearRect(0, 0, hw * 2, hh * 2)
   const abroad = chartOf(p) // M3: in a region its own ground and marks
-  abroad.ground(c, m, !large)
+  if (PLAN && !large && abroad === rome) cornerMap(c, canvas, m)
+  else abroad.ground(c, m, !large)
   if (canvas.dataset.survey) return
   const project = (q) => [hw + (q.x - x) * s, hh + (q.z - z) * s]
   if (path.length) line(c, [project(p), ...path.map(project)], '#ffefae', 6)
@@ -843,7 +845,7 @@ const fold = (t) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-export const matches = (e, q) => !q || fold(e.name + ' ' + (e.sub || '')).includes(fold(q).trim())
+export const matches = (e, q) => !q || fold(e.name + ' ' + (e.sub || '') + (e.also ? ' ' + e.also : '')).includes(fold(q).trim())
 export const shown = (list, on, tier, selected) =>
   list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier))
 
@@ -1246,10 +1248,21 @@ export function cityPick(drawn, m, x, y, reach) {
 // ---- Controller --------------------------------------------------------------
 const still = () => globalThis.document?.body.classList.contains('still')
 // data().only (optional): a test an entry must pass to be on the chart at all (the First Day's short list).
-export function cityChart(el, { data, pick, filtersOn }) {
+export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
   const chart = chartOf(data().p), // M3: the page is closed before he leaves for another world
     { box: frame0 } = chart
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
+  // The bigger city is drawn by its own hand (atlas-view.js); the gestures, the list and the marker are the same.
+  let boards = [], boardsAt = 0
+  const skin = PLAN && chart === rome ? atlas(el, { dpr, redraw: () => redraw(), art: { marker }, controls: () => {
+    // The buttons over the map, which names keep clear of.
+    if (performance.now() - boardsAt > 200) {
+      const r = el.getBoundingClientRect()
+      boards = [...el.closest('section').querySelectorAll('[data-over], .close')].map((b) => b.getBoundingClientRect()).filter((b) => b.width).map((b) => ({ x: b.x - r.x, y: b.y - r.y, w: b.width, h: b.height }))
+      boardsAt = performance.now()
+    }
+    return boards
+  } }) : null
   // Round 14: "you are here" is a DOM marker over the canvas, so it sits above every pin and label and can pulse
   // with CSS (no redraws): a big pulsing ring, a dark-and-white rimmed disc and a heading arrow.
   const you = el.parentElement ? document.createElement('div') : null
@@ -1280,7 +1293,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
   const W = () => el.width,
     H = () => el.height
   const fit = () => fitScale(W(), H(), frame0)
-  const limits = () => ({ min: fit() * 0.8, max: Math.max(fit() * 16, 7 * dpr), box: frame0 })
+  const limits = () => (skin ? { ...skin.limits(fit()), box: frame0 } : { min: fit() * 0.8, max: Math.max(fit() * 16, 7 * dpr), box: frame0 })
   const settle = () => (m = clampView(m, W(), H(), limits()))
   function size() {
     const w = Math.max(1, Math.round(el.clientWidth * dpr)),
@@ -1302,6 +1315,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
     opened = el.clientWidth > 40 && el.clientHeight > 40
     if (me0 && Number.isFinite(me0.x)) {
       m = { ...m, ...openView(W(), H(), me0, frame0) }
+      if (skin) m = { ...m, x: me0.x, z: me0.z, scale: skin.open(W(), H()) }
       settle()
     } else frameCity()
   }
@@ -1313,7 +1327,8 @@ export function cityChart(el, { data, pick, filtersOn }) {
   function render() {
     frame = 0
     const d = data()
-    drawn = drawCity(el, m, {
+    if (skin) drawn = skin.draw(m, { p: d.p, path: d.path, selected, ground })
+    else drawn = drawCity(el, m, {
       list,
       on: filtersOn(),
       selected,
@@ -1330,14 +1345,18 @@ export function cityChart(el, { data, pick, filtersOn }) {
     el.mapView = m
     el.dataset.tier = lodTier(m.scale / fit())
     el.dataset.ratio = (m.scale / fit()).toFixed(2)
+    if (skin) el.dataset.far = m.scale < fit() * 1.25 ? '1' : ''
   }
   function redraw() {
     if (!frame) frame = requestAnimationFrame(render)
   }
   function refresh() {
     const d = data()
-    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart }).filter(d.only || (() => true))
+    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart })
+    if (skin) list = skin.entries(list).filter((e) => !d.only || ['landmark', 'hill', 'water', 'road', 'gate'].includes(e.f) || d.only(e))
+    else list = list.filter(d.only || (() => true))
     if (selected) selected = list.find((e) => e.key === selected.key) || null
+    skin?.refresh({ list, on: filtersOn(), p: d.p, state: d.state, solo: solo() })
     redraw()
   }
   function stopAnim() {
@@ -1478,7 +1497,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
       return zoomAt(2, cx, cy, true)
     }
     lastTap = { t: now, x: cx, y: cy }
-    const hit = cityPick(drawn, m, cx, cy, (e.pointerType === 'mouse' ? 16 : 24) * dpr)
+    const hit = skin ? skin.pick(drawn, m, cx, cy) : cityPick(drawn, m, cx, cy, (e.pointerType === 'mouse' ? 16 : 24) * dpr)
     if (hit.key) select(hit, false)
     else {
       selected = null
@@ -1514,6 +1533,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
     selected = e
     ground = null
     if (move) {
+      if (skin) return fly({ x: e.x, z: e.z, scale: skin.scaleFor(e, m.scale) })
       const ratio = Math.max(m.scale / fit(), tierZoom[e.tier] * 1.15, e.tier ? 0 : 1.6)
       fly({ x: e.x, z: e.z, scale: fit() * ratio })
     } else redraw()
@@ -1535,6 +1555,10 @@ export function cityChart(el, { data, pick, filtersOn }) {
       return selected
     },
     ratio: () => m.scale / fit(),
+    fit,
+    skin,
+    // Straight to a zoom (CSS pixels to a metre) and a place.
+    zoomTo: (k, at = m) => fly({ x: at.x, z: at.z, scale: k * dpr }, 1),
     redraw,
     refresh,
     // Old buttons: zoom f (0 frames the whole city).
@@ -1546,7 +1570,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
       zoomAt(f, m.hw, m.hh, true)
     },
     centre(p) {
-      fly({ x: p.x, z: p.z, scale: Math.max(m.scale, fit() * 2.2) })
+      fly({ x: p.x, z: p.z, scale: skin ? Math.max(skin.open(W(), H()), Math.min(m.scale, 3 * dpr)) : Math.max(m.scale, fit() * 2.2) })
     },
     focus(key) {
       const e = list.find((q) => q.key === key)
@@ -1573,6 +1597,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
       stopAnim()
       cancelAnimationFrame(frame)
       ro?.disconnect()
+      skin?.release()
       el.removeEventListener('wheel', wheel)
       you?.remove()
     },
