@@ -5,6 +5,8 @@
 //
 // The room is drawn only once it has been fetched. Until then its doors are shut: `barred` keeps Lucius out. The ground
 // inside is open in the walking grid all the time, so routes and saves in there stay good.
+import lapis, { height as lapisFloor } from './tools/street/plan/lapisniger.js'
+import mensae, { height as mensaeFloor } from './tools/street/plan/mensae.js'
 import { PLAN } from './city-plan.js'
 import pantheon, { D, height as pantheonFloor } from './tools/street/plan/pantheon.js'
 import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as arenaFloor, rings } from './tools/street/plan/colosseum.js'
@@ -832,6 +834,58 @@ const define = {
     draw: { outside: 90, panels: 160 },
     sooner: 40,
     people: [],
+  },
+  // The Black Stone on the Comitium, fenced: one walks round it.
+  lapisniger: {
+    name: 'Lapis Niger',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: -8, z: -63.2, yaw: -0.7854, w: 4.4, d: 3.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: lapis,
+    plot: [2.6, 2.1],
+    h: 1.4,
+    height: lapisFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.9],
+    arrive: [0, 5],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'stone',
+    inner: [],
+    doors: {},
+    draw: { stone: 60 },
+    sooner: 30,
+    people: [[-1.9, 3.1, 2.8, 'citizen'], [3.2, 0.6, -1.7, 'scribe']],
+  },
+  // Four money changers' tables before the Basilica Aemilia; people pass between them.
+  mensae: {
+    name: 'The bankers’ tables',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: 10.34, z: -29.77, yaw: -0.4887, w: 14, d: 2.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: mensae,
+    plot: [7.1, 1.5],
+    h: 2,
+    height: mensaeFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2],
+    arrive: [0, 4],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'tables',
+    inner: [],
+    doors: {},
+    draw: { tables: 60 },
+    sooner: 30,
+    people: [[-4.9, 1.9, -2.6, 'eques'], [2.9, 1.9, -2.5, 'citizen'], [0, -2, 1.5, 'vendor']],
   },
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
