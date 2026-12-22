@@ -140,7 +140,7 @@ index 99a647e..106ccc5 100644
  /**
   * Where a player may be, given where they were `dt` seconds ago and where they say they are now.
 diff --git a/server/rome/rome.caddy b/server/rome/rome.caddy
-index 4f47132..954b5f7 100644
+index 5c59a88..6491c05 100644
 --- a/server/rome/rome.caddy
 +++ b/server/rome/rome.caddy
 @@ -28,6 +28,24 @@ rometerra.tirothepa.com {
@@ -195,7 +195,7 @@ index 0684967..2cd195c 100755
 -echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp"
 +echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp and $(systemctl is-active $UNIT2) at /mp2"
 diff --git a/site b/site
-index 1610dbc..b05ee00 100755
+index 365bd31..d66ddb3 100755
 --- a/site
 +++ b/site
 @@ -76,7 +76,9 @@ case ${1:-} in
@@ -229,7 +229,7 @@ index 1610dbc..b05ee00 100755
 +    cp server/rome-mp/*.ts server/rome-mp/*.json server/rome-mp/*.service "$TMP/send/rome-mp/"
      (cd test && bun test ./rome-mp.test.ts ./rome-foes.test.ts ./rome-boss.test.ts) > "$TMP/mptest" 2>&1 || { tail -30 "$TMP/mptest"; no "the multiplayer tests failed. Nothing has been sent."; }
      # Only the game's own kinds of file (dist/ is built from an allowlist in files.js); anything else stops it.
-     odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' -o -name '.*' ! -name . -o ! -type f ! -type d)
+     odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' ! -name ostia-town.json -o -name '.*' ! -name . -o ! -type f ! -type d)
 diff --git a/test/rome.test.sh b/test/rome.test.sh
 index 9213479..a0f5f8f 100644
 --- a/test/rome.test.sh
