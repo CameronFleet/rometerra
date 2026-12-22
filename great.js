@@ -10,6 +10,7 @@ import pantheon, { D, height as pantheonFloor } from './tools/street/plan/panthe
 import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as arenaFloor, rings } from './tools/street/plan/colosseum.js'
 import augustus, { D as F, height as forumFloor, walls as party } from './tools/street/plan/augustus.js'
 import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ } from './tools/street/plan/nerva.js'
+import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const define = {
@@ -143,6 +144,38 @@ const define = {
     sooner: 50,
     set: { 'wall-peace': nervaWalls.peace }, // (the wall towards Augustus is his)
     people: [[-3.4, 24.6, 0.15, 'citizen'], [3.9, 20.2, 3, 'eques'], [11.35, 26.7, 1.6, 'vendor'], [-11.2, 10.1, -1.6, 'scribe'], [6.2, -2.3, 2.7, 'citizen'], [-2.4, 30.4, 0, 'vestal']],
+  },
+  caesarforum: {
+    name: 'Forum of Caesar',
+    plan: caesar,
+    yaw: caesar.place.yaw,
+    size: [V.w, V.d],
+    plot: [23.2, 42],
+    height: caesarFloor,
+    slope: (u, v) => (Math.abs(u - V.ax) < V.stepHalf - 0.3 && v > V.stepFrom && v < V.stepFrom + V.run * V.steps ? V.pod - ((v - V.stepFrom) / V.run) * V.step : null),
+    jump: 0.9, // (the temple's steps are steep, and lie across the grid)
+    room: (u, v) => u > -22.2 && u < 22.6 && Math.abs(v) < 40.8,
+    into: () => 0,
+    // Its walks run all round the square just inside the walls, so while they are not there every outer door is shut.
+    gate: (u, v) => u > -22.8 && u < 22.7 && Math.abs(v) < 41.2,
+    steps: [[-13.5, 43.6], [19.3, 43.6], [-24.6, 3.05], [-24.6, V.hall.door], [24.6, V.toAugustus.z], [24.6, V.toTrajan.z]],
+    venue: [1, 12],
+    arrive: [-13.5, 45],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = Math.abs(u - V.ax)
+      if (a < V.cella && v < V.cellaFront) return V.pod + 7.5
+      if (u < V.hall.out && v < V.head) return 5.2
+      if (u < -17) return V.floor + V.shop.ceiling
+      return (a > V.col || v > V.colZ) && v > V.head ? V.ceiling : 99
+    },
+    low: 3,
+    outer: 'court',
+    inner: ['halls', 'cella'],
+    draw: { court: 110, temple: 110, side: 110, 'wall-trajan': 110, halls: 45, cella: 45 },
+    sooner: 50,
+    set: { 'wall-trajan': caesarWalls.trajan }, // (the wall towards Augustus is his)
+    people: [[0.2, 12.4, 2.8, 'citizen'], [7.6, 22, 1.2, 'eques'], [8.9, 22.8, -2.1, 'scribe'], [-4.4, -8.6, 2.6, 'vestal'], [10.2, -6, 0.3, 'citizen'], [-3.6, 18.5, 0.6, 'vendor']],
   },
 }
 function passage(u, v) {

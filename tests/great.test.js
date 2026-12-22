@@ -87,7 +87,7 @@ test('every recess and quest spot can be reached', () => {
     }
 })
 test('the forums open on their neighbours and on the streets', () => {
-  for (const [id, name, from, door] of [['forumaugustus', 'Trajan', [-44, 11.1], [-40.6, 11.1]], ['forumaugustus', 'Nerva', [44, 11.1], [40.6, 11.1]], ['forumaugustus', 'the arch to the Forum of Caesar', [13.8, 48], [13.8, 43]], ['nerva', 'the Subura', [6.6, -50], [6.6, -44.5]], ['nerva', 'Peace', [21, 7.35], [16.9, 7.35]]]) {
+  for (const [id, name, from, door] of [['forumaugustus', 'Trajan', [-44, 11.1], [-40.6, 11.1]], ['forumaugustus', 'Nerva', [44, 11.1], [40.6, 11.1]], ['forumaugustus', 'the arch to the Forum of Caesar', [13.8, 48], [13.8, 43]], ['caesarforum', 'the street under the Capitol', [-27, 3], [-22.6, 3.05]], ['caesarforum', 'Augustus', [27, 35], [23.1, 35]], ['caesarforum', 'Trajan', [27, -31], [23.1, -31]], ['nerva', 'the Subura', [6.6, -50], [6.6, -44.5]], ['nerva', 'Peace', [21, 7.35], [16.9, 7.35]]]) {
     const o = greats.find((q) => q.id === id)
     const p = without(o, ...from), q = route({ x: Math.round(p.x), z: Math.round(p.z) }, sites[o.id])
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.hypot(u - door[0], v - door[1]) < 2.5 }), name + ': not through its own door')
