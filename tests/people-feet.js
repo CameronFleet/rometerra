@@ -23,10 +23,11 @@ const out = [], at = new T.Vector3()
 const { greats } = await import('../great.js')
 for (const o of greats) {
   if (!o.people?.length) continue
+  // (up: on an upper floor of his own, above the one below him)
   const g = root.getObjectByName(o.id), group = g.children.find((q) => q.isGroup && !q.isMesh && q.children.length === o.people.length)
   o.people.forEach(([u, v, , who, up], i) => {
     at.setFromMatrixPosition(group.children[i].matrixWorld)
-    out.push([o.id, who, u, v, +(at.y - o.base - Math.max(floorAt(o, u, v) || 0, up > 1 ? up + (floorAt(o, u, v) || 0) : 0)).toFixed(2)])
+    out.push([o.id, who, u, v, +(at.y - o.base - ((floorAt(o, u, v) || 0) + (up > 1 ? up : 0))).toFixed(2)])
   })
 }
 console.log('FEET ' + JSON.stringify(out))
