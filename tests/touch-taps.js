@@ -6,7 +6,7 @@ import { once } from 'node:events'
 import { resolve } from 'node:path'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const out = resolve(process.argv[2]), map = process.env.ROME_MAP || '2'
+const out = resolve(process.argv[2]), map = (process.env.ROME_MAP ||= '2')
 const { fresh, saveKey } = await import('../game.js')
 const { sites, nodes, walkable } = await import('../world.js')
 const { homes } = await import('../houses.js')
