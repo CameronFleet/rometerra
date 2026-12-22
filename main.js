@@ -8,6 +8,7 @@ import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from '
 import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
+import { walkCard, pickedPlace, walkHtml, walkRange, metresLeft } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
@@ -206,6 +207,7 @@ function shopSync() {
 }
 let planned = null
 let repeat = null
+const mapWalk = walkCard() // the place picked on the map that he is walking to
 let path = [],
   pending = null,
   selected = null,
@@ -529,7 +531,7 @@ function sizeMap(n = s.radar) {
   document.body.style.setProperty('--mapH', Math.round(width * 0.65) + 'px')
   mini.width = Math.max(480, Math.round(width * 2))
   mini.height = Math.round(mini.width * 0.65)
-  if (playing) draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
+  if (playing) draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
   return logical
 }
 let grip
@@ -652,7 +654,7 @@ $('#radar').onclick = (e) => {
 const bearingButton = $('#bearing')
 bearingButton.setAttribute('role', 'button')
 bearingButton.setAttribute('aria-label', 'Walk to objective')
-bearingButton.onclick = () => followObjective()
+bearingButton.onclick = () => pickedWay() || followObjective() // (on a walk picked on the map it shows that place: he is on his way)
 function followObjective() {
   if (lessonFor(s)) return guideLesson()
   const goal = realGoal()
@@ -669,6 +671,8 @@ function markWalk() {
   if (flag.hidden) return
   const [x, y, z] = view.screen(end, 0.3)
   const behind = z < 0 || z > 1
+  // (The arrow points to a place picked on the map: off the screen, the flag would only stand on top of it.)
+  if (pickedWay() && (behind || x < 19 || x > innerWidth - 20 || y < 185 || y > innerHeight - 245)) return void (flag.hidden = true)
   flag.style.left = Math.max(19, Math.min(innerWidth - 20, behind ? innerWidth - x : x)) + 'px'
   flag.style.top = Math.max(185, Math.min(innerHeight - 245, behind ? innerHeight - 245 : y)) + 'px'
 }
@@ -783,19 +787,24 @@ function dockLeft() {
   const r = dock.getBoundingClientRect()
   return r.width ? Math.min(innerWidth, r.left) : innerWidth
 }
+// The place picked on the map, while he walks there. The First Day's card keeps its lesson, a course its next gate.
+const pickedWay = () => (lessonFor(s) || courseGate() ? null : mapWalk.now(path))
+let headed = null // what the card shows now
 function guidance() {
-  if (!lessonFor(s) && questIdle(s)) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
-  const goal = currentGoal(),
+  const to = pickedWay()
+  if (to !== headed) hud()
+  if (!to && !lessonFor(s) && questIdle(s)) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
+  const goal = to || currentGoal(),
     clue = $('#clueRange')
   if (clue) {
     const text = goal.name + ' · ' + Math.round(distance(goal, p)) + ' m'
     if (clue.textContent !== text) clue.textContent = text
   }
   const range = $('#range'),
-    d = distance(goal, p),
+    d = to ? metresLeft(p, path) : distance(goal, p),
     marker = $('#bearing')
   if (range) {
-    const text = goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
+    const text = to ? walkRange(d) : goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
   marker.hidden = !!((lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6)
@@ -934,6 +943,8 @@ function hud() {
     $('#quest').innerHTML = '<strong>' + extra[0] + '</strong><span>Find ' + extra[1].name + '</span>'
   $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>')
   m1.hud($('#quest')) // M1 hook: the followed quest's step and the Fasti strip
+  headed = pickedWay()
+  if (headed) $('#quest').innerHTML = walkHtml(headed)
   guide(active)
   const lesson = lessonFor(s)
   if (lesson) {
@@ -1255,7 +1266,9 @@ function mapList() {
   }
   el.innerHTML = html || '<p class="more">Nothing matches' + (q ? ' “' + q.replace(/</g, '') + '”' : '') + '</p>'
 }
+let mapShown = null // whose card is open
 function mapCard(n) {
+  mapShown = n
   const el = $('#destination')
   if (!el) return
   if (!n) {
@@ -1296,7 +1309,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
+    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
     filtersOn: () => (grand() ? grandOn() : mapOn),
     solo: () => mapSolo,
     pick: (n) => {
@@ -2068,6 +2081,7 @@ function talk(n) {
 }
 function stop() {
   patrol.clear()
+  mapWalk.clear()
   planned = null
   document.body.classList.remove('moving')
   repeat = null
@@ -2886,7 +2900,14 @@ document.addEventListener('click', (e) => {
     menu(b.dataset.open)
     sound([392], 0.16)
   }
-  if (b.dataset.act) act(b.dataset.act)
+  if (b.dataset.act) {
+    // A walk that begins on the map's card or in its list goes to that place.
+    const n = page !== 'Map' ? null : b.closest('#destination') ? mapShown : b.dataset.act.startsWith('abroad ') ? { ...QUAYS.rome, name: ostiaText.quay.rome.to } : cityMap?.list.find((e) => e.key === b.closest('.mrow')?.dataset.key)
+    const to = pickedPlace(n, currentGoal()),
+      was = path
+    act(b.dataset.act)
+    if (to && path !== was && path.length) mapWalk.pick(to)
+  }
   if (b.dataset.go) travel(sites[b.dataset.go])
 })
 let hold
@@ -3595,9 +3616,10 @@ function loop(t) {
   }
   mini.zoom = miniZoom
   mini.others = mp.others()
-  const hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
+  const turned = PLAN ? +view.faces.toFixed(2) : view.yaw // the bigger city's marker points the way he faces
+  const hash = [p.x, p.z, id, turned, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
   if (hash !== mapState) {
-    draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
+    draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
     mapState = hash
   }
   requestAnimationFrame(loop)

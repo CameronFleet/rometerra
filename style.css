@@ -1168,8 +1168,10 @@ section.grandMap .zoomSet:has(~#destination:not([hidden])){display:none}
 /* Where he stands, and which way he faces. */
 .grand #mapMe{z-index:2}
 .grand #mapMe::before{display:none}
-.grand #mapMe canvas{position:absolute;left:-50px;top:-50px;width:100px;height:100px;scale:.8}
-.grand #city[data-far='1']~#mapMe canvas{scale:1}
-.grand #mapMe .pulse{left:-19px;top:-19px;width:38px;height:38px;border:3px solid #c2261a;background:none;box-shadow:none}
+.grand #mapMe canvas{position:absolute;left:-50px;top:-50px;width:100px;height:100px}
+.grand #mapMe .pulse{left:-24px;top:-24px;width:48px;height:48px;border:2px solid #f2b21b;background:none;box-shadow:0 0 0 1px #7a430655;animation:mapMeGold 2s ease-out infinite}
+body.still .grand #mapMe .pulse{animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce){.grand #mapMe .pulse{animation:none;opacity:0}}
+@keyframes mapMeGold{from{transform:scale(.75);opacity:.95}75%,to{transform:scale(1.55);opacity:0}}
 #veil section.grandMap #destination{z-index:4}
 body.still .grand #mapSide{transition:none}
