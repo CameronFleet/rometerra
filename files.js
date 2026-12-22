@@ -65,4 +65,4 @@ for (const k of ['extent.js', 'mapsave.js', 'map-1.js']) publicFiles.add(k)
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
-for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js']) publicFiles.add(k)
+for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'city-plan.js', 'plan-code.js', 'city-data.js']) publicFiles.add(k)

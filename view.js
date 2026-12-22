@@ -209,7 +209,7 @@ export function createView(canvas, state) {
   }
   const isBuilding = (o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage'
   const blockersOf = (cut) => solids(
-    [...tallProps, ...cut.filter(
+    [...tallProps, ...[...cut, ...(cut.houses?.all || [])].filter(
       (o) =>
         (isBuilding(o) && !o.indoor) || o.landmark ||
         (!o.indoor && o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
@@ -1061,7 +1061,12 @@ export function createView(canvas, state) {
     holding.clear()
     if (!inside) for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
     const onDais = !!room?.style
-    for (const o of cut) {
+    // The bigger map's houses: only those near the lens or in its way, and those still fading back, need a look.
+    const touched = []
+    if (cut.houses)
+      for (const o of cut.houses.near(camera.position.x, camera.position.z, dist + 40, 'fade'))
+        if ((o.ghost ?? 1) < 1 || o.sight?.on || ghosts.has(o) || nearSight.has(o) || holding.has(o) || (Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8)) touched.push(o)
+    for (const o of touched.length ? [...cut, ...touched] : cut) {
       if (o.indoor) continue // a shop's room: houses-view.js
       const dx = o.x - p.x,
         dz = o.z - p.z,
@@ -1326,7 +1331,7 @@ export function createView(canvas, state) {
     tilt = ownTilt
     if (!region) {
       updateLandmarks(camera.position, dt, lights.lamp, still)
-      updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first)
+      updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
     }
     bake()
     renderer.render(scene, camera)

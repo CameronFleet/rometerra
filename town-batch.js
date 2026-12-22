@@ -10,6 +10,7 @@
 import * as T from 'three'
 import { SHADE, GLOW, SWAY } from './town-mesh.js'
 import { elevation } from './geography.js'
+import { Squares } from './squares.js'
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
 const CHANGE = 0.35 // seconds
 const ROW = 256 // instances to a line of the colours' picture (one line each ran past the tallest picture a phone can hold)
@@ -105,7 +106,8 @@ class Batch extends T.BatchedMesh {
   // Shadows are cast by the distant versions, of everything.
   onBeforeShadow(...a) {
     const was = this._instanceInfo.map((q) => [q.geometryIndex, q.visible])
-    for (const q of this._instanceInfo) (q.geometryIndex -= q.geometryIndex % 3), (q.visible = true)
+    const { sun, at } = this // (only round where the shadows fall)
+    this._instanceInfo.forEach((q, i) => ((q.geometryIndex -= q.geometryIndex % 3), (q.visible = !sun || (Math.abs(at[i * 2] - sun.x) < 330 && Math.abs(at[i * 2 + 1] - sun.z) < 380))))
     this._visibilityChanged = true
     super.onBeforeShadow(...a)
     this._instanceInfo.forEach((q, i) => ([q.geometryIndex, q.visible] = was[i]))
@@ -130,7 +132,7 @@ const glowMap = () => {
 }
 export class Town {
   constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town' }) {
-    Object.assign(this, { root, kit, things, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
+    Object.assign(this, { root, kit, things, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
     const { models } = kit
     this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
     this.attributes = { position: new T.BufferAttribute(kit.pos, 4, false), normal: new T.BufferAttribute(kit.normal, 4, true), paint: new T.BufferAttribute(kit.tint, 4, true) }
@@ -162,6 +164,8 @@ export class Town {
         batch.setVisibleAt(p.id, false)
         o.colours.forEach((c, k) => c.toArray(looks.image.data, p.id * 16 + k * 4))
       }
+    batch.at = new Float32Array(n * 2)
+    for (const o of things) for (const p of o.parts) (batch.at[p.id * 2] = o.x), (batch.at[p.id * 2 + 1] = o.z)
     looks.needsUpdate = true
     batch.castShadow = batch.receiveShadow = true
     // A shadow is cast from a little behind its faces, or they catch their own.
@@ -235,12 +239,20 @@ export class Town {
       if (m.userData.twin) m.userData.twin.geometry = m.geometry
     })
   }
+  leave(o) {
+    o.seen = o.shown = false
+    o.want = FAR
+    if (!o.change) this.set(o, FAR)
+    if (o.on) for (const p of o.parts) this.batch.setVisibleAt(p.id, false)
+    o.on = false
+    if (o.solo) for (const m of o.solo) m.visible = false
+  }
   // Which version each thing in sight should have.
   choose(camera) {
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const { x, y, z } = camera.position, { sight } = this
     sight.length = 0
-    for (const o of this.things) {
+    for (const o of this.list) {
       const d = Math.hypot(o.x - x, o.y + o.lift - y, o.z - z)
       o.away = Math.max(0, d - o.r * 0.7)
       o.seen = this.frustum.intersectsSphere(o.ball)
@@ -263,6 +275,14 @@ export class Town {
     const { batch, dots, drawn } = this
     this.shared.now.value = now
     if (lamp !== this.lamp) this.light(lamp)
+    // Only what is not lost in the haze is looked at (out: how far that is).
+    const list = this.squares.near(camera.position.x, camera.position.z, this.out + 12)
+    if (list !== this.list) {
+      for (const o of this.list) o.here = false
+      for (const o of list) o.here = true
+      for (const o of this.list) if (!o.here) this.leave(o)
+      this.list = list
+    }
     this.choose(camera)
     // Changes under way.
     for (let i = this.changing.length - 1; i >= 0; i--) {
@@ -278,7 +298,7 @@ export class Town {
       this.changing.splice(i, 1)
     }
     Object.assign(drawn, { triangles: 0, near: 0, mid: 0, far: 0, changing: this.changing.length })
-    for (const o of this.things) {
+    for (const o of this.list) {
       if (o.want !== o.level && !o.change) {
         const free = o.seen && o.shown && !o.faded && !o.hidden && !still && o.away < 260 ? dots.filter((m) => !m.busy) : []
         if (free.length >= o.parts.length * 2) {

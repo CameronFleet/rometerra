@@ -8,6 +8,7 @@ import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
+import { PLAN } from './city-plan.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
@@ -3020,6 +3021,47 @@ function build(scene) {
   }
   const shopsCache = new Map(),
     rooms = new Map() // shop -> what is inside it, for the houses drawn by houses-view.js
+  const later = new Map()
+  const inside = (shop) => {
+    const both = cut.slice(-2)
+    rooms.set(shop, both)
+    for (const q of both) {
+      q.indoor = true
+      q.g.visible = false
+    }
+    return both
+  }
+  function copy(shop, id, home) {
+    const { x, z, w, d, yaw = 0 } = shop
+    for (const a of shopsCache.get(id)) {
+      const part = a.g.clone()
+      part.position.set(x, 0, z)
+      part.rotation.y = yaw
+      const mesh = part.children[a.g.children.indexOf(a.mesh)]
+      mesh.userData.shop = shop
+      for (const m of part.children)
+        if (m !== mesh && m.userData.shop) {
+          m.userData.shop = shop
+          picks.push(m)
+        }
+      scene.add(part)
+      picks.push(mesh)
+      const at = a.door ? d / 2 : 0
+      cut.push({ ...a, x, z, yaw, g: part, mesh, shade: home ? a.shade : spot(scene, x + Math.sin(yaw) * at, z + Math.cos(yaw) * at, w, a.door ? 1 : d, yaw) })
+      if (a.shell)
+        for (const m of part.children)
+          if (m.userData.person) {
+            stand(m) // (a clone forgets how to find the ground)
+            const body = m.getObjectByName('torso')
+            workers.push({
+              x,
+              z,
+              job: m.userData.person,
+              a: { body, limbs: [0, 1, 2, 3].map((i) => m.getObjectByName('hand' + i)) },
+            })
+          }
+    }
+  }
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
@@ -3041,6 +3083,7 @@ function build(scene) {
       pickable(k, a.g, 1.27, 2.44, 1.21)
       continue
     }
+    if (k === 'house' && !o.shop && homeOf(o)) continue
     const g = new T.Group()
     g.position.set(x, 0, z)
     scene.add(g)
@@ -3053,34 +3096,10 @@ function build(scene) {
       // Reuse identical architecture without sharing ownership, picks or door fade.
       if (shopsCache.has(id)) {
         scene.remove(g)
-        for (const a of shopsCache.get(id)) {
-          const part = a.g.clone()
-          part.position.set(x, 0, z)
-          part.rotation.y = yaw
-          const mesh = part.children[a.g.children.indexOf(a.mesh)]
-          mesh.userData.shop = o.shop
-          for (const m of part.children)
-            if (m !== mesh && m.userData.shop) {
-              m.userData.shop = o.shop
-              picks.push(m)
-            }
-          scene.add(part)
-          picks.push(mesh)
-          const at = a.door ? d / 2 : 0
-          cut.push({ ...a, x, z, yaw, g: part, mesh, shade: home ? a.shade : spot(scene, x + Math.sin(yaw) * at, z + Math.cos(yaw) * at, w, a.door ? 1 : d, yaw) })
-          if (a.shell)
-            for (const m of part.children)
-              if (m.userData.person) {
-                stand(m) // (a clone forgets how to find the ground)
-                const body = m.getObjectByName('torso')
-                workers.push({
-                  x,
-                  z,
-                  job: m.userData.person,
-                  a: { body, limbs: [0, 1, 2, 3].map((i) => m.getObjectByName('hand' + i)) },
-                })
-              }
-        }
+        // On the bigger map a room is copied the first time somebody looks into it, not two thousand at the start.
+        if (PLAN) later.set(o.shop, () => copy(o.shop, id, home))
+        else copy(o.shop, id, home)
+        if (PLAN) continue
       } else {
         apart()
         taberna(g, o.shop, scene, cut, picks, !!home)
@@ -3088,12 +3107,7 @@ function build(scene) {
         shopsCache.set(id, cut.slice(-2))
       }
       if (home) {
-        const both = cut.slice(-2)
-        rooms.set(o.shop, both)
-        for (const q of both) {
-          q.indoor = true
-          q.g.visible = false
-        }
+        inside(o.shop)
       }
       continue
     }
@@ -3103,7 +3117,6 @@ function build(scene) {
       together()
       continue
     }
-    if (k === 'house' && homeOf(o)) continue
     g.scale.setScalar(o.size)
     if (['capitol', 'saturn', 'palatine', 'aventine'].includes(k)) g.scale.y = 3
     if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
@@ -3193,7 +3206,7 @@ function build(scene) {
   ]
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
-  buildHouses(scene, cut, picks, rooms)
+  buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
   watch.plant() // M3

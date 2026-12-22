@@ -5,10 +5,12 @@ import { plain } from './extent.js'
 import { shops, objects } from './world.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { plan } from './houses-far.js'
+import { PLAN } from './city-plan.js'
+import { Squares } from './squares.js'
 
 // ---- Which lots have the new houses so far: the Forum, the Subura up to the top of its valley, and the
 // streets round them. The rest keep the old ones. The line runs where the fewest houses stand near each other across it.
-export const covered = (a, b, x = plain(a), z = plain(b)) => x > -240 && x < 335 && z > -425 && z < 215
+export const covered = (a, b, x = plain(a), z = plain(b)) => !!PLAN || x > -240 && x < 335 && z > -425 && z < 215
 
 const WALLS = [0xe6c08c, 0xd99a7a, 0xf0dcb4, 0xdba858, 0xe9cfa6, 0xcf8f66, 0xf2e2c4, 0xdcb48e, 0xe3a878],
   ROOFS = [0xffffff, 0xf2ddd0, 0xffeedd, 0xe6cfc0],
@@ -41,6 +43,12 @@ const roll = (x, z, n) => {
   const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453
   return v - Math.floor(v)
 }
+// The plan's models -> those that are baked so far: the nearest in size and look. (Take a line away as its model arrives.)
+const STAND_INS = {
+  'insula/low': ['balconyLow', 'towerLow'], 'insula/modest': ['balconyLow'], 'insula/row': ['balconyLow', 'balcony'], 'thermopolium/vine': ['towerLow'], 'thermopolium/rooms': ['upright'], 'thermopolium/row': ['upright'],
+  'bakery/row': ['upright'], 'fullonica/row': ['cottage'], 'horreum/oil': ['cottage'], 'domus/old': ['cottage'], 'domus/atrium': ['towerLow', 'balconyLow'], 'domus/garden': ['balconyLow'],
+}
+const modelsFor = (q) => { const k = q.model.split('/')[1]; return STAND_INS[q.model] || (models[k] ? [k] : q.w > 11.5 ? ['balconyLow'] : ['cottage']) }
 const same = (a, b) => (a === b ? 1 : 0)
 
 export const homes = []
@@ -49,19 +57,23 @@ export const homeOf = (o) => byLot.get(o)
 {
   const lots = [
     ...shops.map((q) => ({ of: q, x: q.x, z: q.z, w: q.w, d: q.d, yaw: q.yaw || 0, sign: q.sign, shop: q })),
-    ...objects.filter((o) => o.kind === 'house' && !o.shop).map((o) => ({ of: o, x: o.x, z: o.z, w: o.w, d: o.d, yaw: o.yaw || 0, sign: 'DOMVS', shop: null })),
+    ...objects.filter((o) => o.kind === 'house' && !o.shop).map((o) => ({ of: o, x: o.x, z: o.z, w: o.w, d: o.d, yaw: o.yaw || 0, sign: o.plot?.sign || 'DOMVS', shop: null })),
   ].filter((q) => covered(q.x, q.z))
+  const about = new Squares(),
+    [throws, reach] = PLAN ? [9, 27] : [26, 48] // (six thousand houses stand close: the nearest few are what is seen together)
   for (const q of lots) {
-    const { x, z, w, d, yaw } = q
+    const { x, z, w, d, yaw } = q,
+      plot = q.of.plot
     const wide = w >= 11.5,
       // A lot may bring its own seed, and `low: true` where nothing tall belongs. Without them: its place, and the Forum's surroundings.
       square = q.of.low ?? Math.hypot(plain(x), plain(z) + 10) < 95,
-      own = q.of.seed === undefined ? [x, z] : [q.of.seed, 0]
-    const names = wide ? (d < 9.5 ? ['balconyLow', 'towerLow'] : ['balcony', 'balconyLow', 'tower', 'towerLow']) : ['leaning', 'upright', 'cottage']
-    const near = homes.filter((o) => Math.abs(o.x - x) < 48 && Math.abs(o.z - z) < 48).map((o) => ({ o, near: 1 / (0.4 + Math.hypot(o.x - x, o.z - z) / 20) }))
+      own = plot ? [plot.n, 0] : q.of.seed === undefined ? [x, z] : [q.of.seed, 0]
+    const names = plot ? modelsFor(plot) : wide ? (d < 9.5 ? ['balconyLow', 'towerLow'] : ['balcony', 'balconyLow', 'tower', 'towerLow']) : ['leaning', 'upright', 'cottage']
+    about.lists.clear()
+    const near = (plot ? about.near(x, z, 1) : homes).filter((o) => Math.abs(o.x - x) < reach && Math.abs(o.z - z) < reach).map((o) => ({ o, near: 1 / (0.4 + Math.hypot(o.x - x, o.z - z) / 20) }))
     // The best of a few throws of the lot's own dice: least like the houses round it.
     let best = null
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < throws; i++) {
       const r = (n) => roll(...own, i * 7 + n)
       const k = names[Math.floor(r(1) * names.length)],
         t = { k, flip: r(2) < 0.5, wall: Math.floor(r(3) * WALLS.length), roof: Math.floor(r(4) * ROOFS.length), cloth: Math.floor(r(5) * CLOTH.length), word: Math.floor(r(6) * 3) }
@@ -70,27 +82,32 @@ export const homeOf = (o) => byLot.get(o)
       if (!best || cost < best.cost) best = { ...t, cost }
     }
     const m = MODELS[best.k],
-      trade = TRADES[q.sign],
-      sx = q.shop ? w / m.lot[0] : 1.33, // (the pair at the Velabrum gap: their roofs all but touch, as the jump needs)
+      shut = plot && !q.shop, // nobody is let in: a front door stands where the counter would be
+      trade = shut ? TRADES.DOMVS : TRADES[q.sign],
+      joined = (plot?.left || plot?.right) && m.sides[1] > 0,
+      sx = joined ? w / (m.sides[1] - m.sides[0]) : q.shop || plot ? w / m.lot[0] : 1.33, // (the pair at the Velabrum gap: their roofs all but touch, as the jump needs)
       sz = Math.min(1.18, d / m.lot[1]),
       sy = 1
     const v0 = d / 2 - (m.lot[1] / 2) * sz, // the lot's front edge and the model's are one
       front = v0 + plan[best.k].front * sz,
       s = best.flip ? -1 : 1
+    // In a row the walls themselves meet the neighbour's, so the house is widened to its lot and set in the middle of it.
+    const over = joined ? -((m.sides[0] + m.sides[1]) / 2) * sx * s : 0
     const place = (k, v) => {
-      const [px, pz] = toWorld(q, 0, v)
+      const [px, pz] = toWorld(q, over, v)
       return { k, x: px, z: pz, yaw, sx: sx * s, sy, sz }
     }
     const tint = [WALLS[best.wall], ROOFS[best.roof], CLOTH[best.cloth]]
     const parts = [place(best.k, v0), place(trade.piece, front)]
     if (!trade.door) parts.push(place(m.awning, front))
     const boxes = m.solid.map(([u, v, a, b, h]) => {
-      const [bx, bz] = toWorld(q, u * sx * s, v0 + v * sz)
+      const [bx, bz] = toWorld(q, over + u * sx * s, v0 + v * sz)
       return { x: bx, z: bz, w: a * sx, d: b * sz, h, yaw }
     })
-    const door = [m.door[0] * sx * s, v0 + m.door[1] * sz] // the door to the stairs, in the lot's own frame
-    const home = { ...q, ...best, door, trade: trade.piece, parts, tint, boxes, front, sx, sz, text: trade.words[best.word], board: trade.door ? 'low' : 'high', height: Math.max(...boxes.map((b) => b.h)) }
+    const door = [over + m.door[0] * sx * s, v0 + m.door[1] * sz] // the door to the stairs, in the lot's own frame
+    const home = { ...q, ...best, door, trade: trade.piece, parts, tint, boxes, front, sx, sz, text: shut && q.sign !== 'DOMVS' ? null : trade.words[best.word], over, board: trade.door ? 'low' : 'high', height: Math.max(...boxes.map((b) => b.h)) }
     homes.push(home)
+    if (plot) about.add(home)
     byLot.set(q.of, home)
   }
 }
@@ -103,8 +120,9 @@ export const bridges = []
       i = (h.flip ? -dir : dir) < 0 ? 0 : 1
     return { u: Math.abs(m.sides[i]) * h.sx * dir, high: m.eaves[i] }
   }
+  const about = PLAN && new Squares(homes.filter((h) => h.shop))
   for (const a of homes)
-    for (const b of homes) {
+    for (const b of about ? about.near(a.x, a.z, 32) : homes) {
       if (a === b || !a.shop || !b.shop || Math.abs(a.x - b.x) > 30 || Math.abs(a.z - b.z) > 30) continue
       const [u, v] = toLocal(a, b.x, b.z),
         turn = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw))
