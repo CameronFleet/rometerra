@@ -32,6 +32,8 @@ import augustusArch, { height as augustusArchFloor } from './tools/street/plan/m
 import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
 import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
 import concord, { D as CC, height as concordFloor } from './tools/street/plan/concord.js'
+import vespasian, { D as VE, height as vespasianFloor } from './tools/street/plan/vespasian.js'
+import consentes, { height as consentesFloor } from './tools/street/plan/consentes.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -652,6 +654,63 @@ const define = {
     draw: { podium: 110, temple: 110, roof: 110, crowning: 110, guards: 80, people: 70, cella: 60 },
     sooner: 50,
     people: [[9.3, 13.3, 3.4, 'vendor'], [-3.6, 12.6, 2.8, 'citizen'], [1.2, 14.8, 3.3, 'eques'], [-4.2, 1.2, -1.5, 'citizen']],
+  },
+  // The Temple of the deified Vespasian and Titus, between Concord and the lane from the Asylum's stair: the steps run up between
+  // the feet of the front columns, and he goes through the middle gap. On Concord's side the hill falls away under its foundation.
+  vespasian: {
+    name: 'Temple of Vespasian',
+    airy: true,
+    arch: true, // (new on this map: no plain building of the old one makes way for it)
+    looks: 'temple',
+    plan: { ...vespasian, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [6.875, 10.3],
+    height: vespasianFloor,
+    slope: (u, v) => {
+      const run = v - VE.podium.front
+      return run > 0 && run < VE.steps * VE.tread && Math.abs(u) < VE.stair.half && vespasianFloor(u, v) !== null ? clamp(VE.high - VE.rise * (run / VE.tread + 0.5), 0, VE.high) : null
+    },
+    room: (u, v) => (vespasianFloor(u, v) ?? 0) > VE.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.2], // the porch, before the gods' door
+    heart: [0, 2.2],
+    arrive: [0, 12.6],
+    front: [4, 14],
+    ceiling: (u, v) => (Math.abs(u) < VE.beams.x && v < VE.beams.front ? VE.top - 0.4 : 99),
+    low: 0,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, frieze: 90, roof: 110, people: 70, cella: 60 },
+    sooner: 50,
+    people: [[-3.2, 12.4, 2.6, 'citizen'], [2.9, 11.9, -2.7, 'eques'], [-3.4, 1.4, 1.2, 'scribe']],
+  },
+  // The Portico of the Dei Consentes, on its terrace over the Forum: twelve gilt gods between columns that meet at an angle, and a
+  // paved court before them. One comes in from the street in front; the gods look to the side, over the wall, at the square.
+  consentes: {
+    name: 'Dei Consentes',
+    airy: true,
+    plan: consentes,
+    plot: [5, 7.5],
+    height: consentesFloor,
+    slope: () => null,
+    room: (u, v) => Math.abs(u) < 5 && Math.abs(v) < 7.5 && consentesFloor(u, v) !== null, // (the court)
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 0],
+    heart: [0, 0], // in the court, before the gods
+    arrive: [1.5, 9],
+    front: [3, 10],
+    ceiling: () => 99,
+    low: 0,
+    outer: 'house',
+    inner: ['court'],
+    doors: {},
+    draw: { house: 110, columns: 90, gods: 90, court: 60 },
+    sooner: 40,
+    people: [[2.6, 4.9, -2.2, 'citizen']],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
