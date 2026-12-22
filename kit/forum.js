@@ -532,3 +532,5 @@ export function portraitShield(b, who = 'emperor', { rim = STONE.gilt, field = 0
       else { b.lathe([[0.235, 0.04, 0.8], [0.22, 0.2], [0, 0.31]], low ? 5 : 6, hair, -pi / 2 - 0.4, pi / 2 + 0.4); b.box(0, 0.1, 0.19, 0.3, 0.075, 0.06, hair, 'fd') } })
   })
 }
+// One more letter for `letters`: the Y of TYRANNO.
+LETTERS.Y = [0.76, [[0.04, 1, 0.38, 0.46], [0.38, 0.46, 0.72, 1], [0.38, 0, 0.38, 0.46]]]
