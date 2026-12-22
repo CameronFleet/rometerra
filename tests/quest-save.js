@@ -20,7 +20,7 @@ export function madeFor(id, at = 0) {
   s.flags = { ...(had.includes('rubicon') && { 'rubicon-news': true, tribunes: 'told' }), ...(had.includes('open-door') && { gang: 'brawling', title: 'junior-scriba', 'opening-end': true }) }
   s.vows = { known: had.includes('birds') ? ['jupiter'] : [], favour: {} }
   s.calendar = Math.max(5, ...had.map((k) => (k === 'beans' ? 0 : registry[k].date || 0)))
-  s.watch = { ...s.watch, index: story ? 0 : 8 }
+  s.watch = { ...s.watch, index: story ? 0 : 8, decisions: story ? [] : [0] }
   s.bag = { ...s.bag, bread: 6, ...(!story && { grain: 4, ration: 1 }), ...(id === 'beans' && { beans: 9 }) }
   s.opening = f.opening ?? 1
   if (at) s.quests[id] = { at }
