@@ -401,8 +401,8 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       side = v.side
     // 20 Dec: a clear 5 cm over any flat ground (the Forum's flags, plazas, clearings) so nothing shows through.
     const bias = 0.05 + v.carriage * 0.0015 + (vi % 5) * 0.0004 // wider streets lie on top (viae.js rank)
-    const kerbH = v.urban ? HEIGHT.kerb : 0.08
-    const sideH = v.urban ? HEIGHT.side : 0.025
+    const kerbH = v.slabbed ? HEIGHT.kerb : 0.08
+    const sideH = v.slabbed ? HEIGHT.side : 0.025
     const crown = HEIGHT.crown
     // Camber across the roadway: offsets and heights.
     const across = [-c, -c / 2, 0, c / 2, c],
@@ -522,13 +522,13 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
             !above(fx0, fz0, v, side + 0.2) &&
             !padAt(fx0, fz0, k + side * 0.5)
           // Kerb face, kerb top, footway or verge, footway outer face.
-          const kerbCol = v.urban ? 0xbdb3a2 : 0x8f8b84
+          const kerbCol = v.slabbed ? 0xbdb3a2 : 0x8f8b84
           quad(T0.plain, ...order(P(t0, a, 0), P(t0, a, kerbH), P(t1, a, kerbH), P(t1, a, 0)).slice(0), null, kerbCol)
           quad(T0.plain, ...order(P(t0, a, kerbH), P(t0, b, kerbH), P(t1, b, kerbH), P(t1, a, kerbH)), null, (i + vi) % 3 ? kerbCol : 0xcac0ae)
           if (!footOK) {
             // Kerb face down the far side only.
             quad(T0.plain, ...order(P(t0, b, kerbH), P(t0, b, 0), P(t1, b, 0), P(t1, b, kerbH)), null, 0xa58d6b)
-          } else if (v.urban) {
+          } else if (v.slabbed) {
             quad(T0.slab, ...order(P(t0, b, sideH), P(t0, e, sideH), P(t1, e, sideH), P(t1, b, sideH)), [
               [0, s0 * 1.3],
               [wide / SCALE, s0 * 1.3],
@@ -596,7 +596,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         ])
         quad(T0.plain, at(c, k2, 0), at(c, k2 + 1, 0), at(c, k2 + 1, kerbH), at(c, k2, kerbH), null, 0xbdb3a2)
         quad(T0.plain, at(c, k2, kerbH), at(c, k2 + 1, kerbH), at(c + k, k2 + 1, kerbH), at(c + k, k2, kerbH), null, 0xbdb3a2)
-        if (v.urban && open(...[at(c + k + side - 0.2, k2, 0)].map((P3) => [P3[0], P3[2]])[0])) {
+        if (v.slabbed && open(...[at(c + k + side - 0.2, k2, 0)].map((P3) => [P3[0], P3[2]])[0])) {
           quad(T0.slab, at(c + k, k2, sideH), at(c + k, k2 + 1, sideH), at(c + k + side, k2 + 1, sideH), at(c + k + side, k2, sideH), [
             [0, 0],
             [0, 0.3],
@@ -615,8 +615,8 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     yield
     const T0 = tile(j.x, j.z)
     const y = 0.05 + j.top.carriage * 0.0015 + 0.004 + HEIGHT.crown * 0.8
-    const kH = j.urban ? HEIGHT.kerb : 0.08,
-      sH = j.urban ? HEIGHT.side : 0.025
+    const kH = j.slabbed ? HEIGHT.kerb : 0.08,
+      sH = j.slabbed ? HEIGHT.side : 0.025
     const k = j.kerb,
       side = j.side || 0.6
     const H = j.hull
@@ -644,7 +644,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         const P = (along, out, y) => [a[0] + ux * along + ox * out, y, a[1] + uz * along + oz * out]
         quad(T0.lava, P(0, -0.1, low), P(l, -0.1, low), P(l, 1.3, low), P(0, 1.3, low), [[-0.1, 0], [-0.1, l], [1.3, l], [1.3, 0]].map(([o, t]) => uv(P(t, o, 0)[0], P(t, o, 0)[2])))
         for (const [t0, t1] of [[-k, 0], [l, l + k]]) quad(T0.plain, P(t0, -0.1, low + 0.02), P(t1, -0.1, low + 0.02), P(t1, 1.3, low + 0.02), P(t0, 1.3, low + 0.02), null, 0xbdb3a2)
-        if (j.urban) for (const [t0, t1] of [[-k - side, -k], [l + k, l + k + side]]) quad(T0.slab, P(t0, -0.1, low + 0.01), P(t1, -0.1, low + 0.01), P(t1, 1.3, low + 0.01), P(t0, 1.3, low + 0.01), [[0, 0], [side / SCALE, 0], [side / SCALE, 0.1], [0, 0.1]])
+        if (j.slabbed) for (const [t0, t1] of [[-k - side, -k], [l + k, l + k + side]]) quad(T0.slab, P(t0, -0.1, low + 0.01), P(t1, -0.1, low + 0.01), P(t1, 1.3, low + 0.01), P(t0, 1.3, low + 0.01), [[0, 0], [side / SCALE, 0], [side / SCALE, 0.1], [0, 0.1]])
       }
       if (mouth) return
       const [ox, oz] = normals[i]
@@ -653,7 +653,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       // Kerb face, kerb top, then the footway (or a verge out of town) and its outer face.
       quad(T0.plain, [ax, B, az], [bx, B, bz], [bx, kH + B, bz], [ax, kH + B, az], null, 0xbdb3a2)
       band(ax, az, bx, bz, ox, oz, 0, k, kH, kH, T0.plain, 0xbdb3a2)
-      if (j.urban) {
+      if (j.slabbed) {
         const l = Math.hypot(bx - ax, bz - az)
         band(ax, az, bx, bz, ox, oz, k, k + side, sH, sH, T0.slab, null, [
           [0, 0],
@@ -676,7 +676,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
           u1 = a0 + (d * (n + 1)) / N
         const p = (r, u, h) => [px + Math.cos(u) * r, h + B, pz + Math.sin(u) * r]
         quad(T0.plain, p(0, u0, kH), p(0, u1, kH), p(k, u1, kH), p(k, u0, kH), null, 0xbdb3a2)
-        if (j.urban) {
+        if (j.slabbed) {
           quad(T0.slab, p(k, u0, sH), p(k, u1, sH), p(k + side, u1, sH), p(k + side, u0, sH), [
             [0, 0],
             [0.1, 0],
