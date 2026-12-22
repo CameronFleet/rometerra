@@ -3378,7 +3378,7 @@ function build(scene) {
   for (const { o, people: g } of buildGreats(scene, cut, picks, spot))
     for (const [u, v, facing, job, up] of o.people) {
       const a = local(job)
-      a.g.position.set(u, up ?? 0.05, v) // (up: on a terrace)
+      a.g.position.set(u, (up ?? 0.05) - o.base, v) // (up: on a terrace. The ground's own height is added as he is drawn; the building's group has it already.)
       a.g.rotation.y = facing
       g.add(a.g)
       workers.push({ a, x: o.x, z: o.z, job })
