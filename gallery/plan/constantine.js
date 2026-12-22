@@ -11,11 +11,12 @@ export const D = {
   pair: 7.85, // middle between two columns
   relief: { z: 2.2, y0: 3.95, y1: 6.95, deep: 0.24 }, // Trajan's battle in the middle passage
   attX: 12.45, attZ: 3.2, statueZ: 4.3, statue: 2.85,
-  torch: { y: 2.75, z: 2.75 },
+  torch: { y: 2.75, z: 2.75 }, fire: [5.85, 4.4, 0.6], // lamps on the passage walls; braziers in the corner between a pedestal and its pier: x, z, size
 }
-const solids = [] // [x, z, half width, half depth, top]: what stands on the ground
+const solids = [] // [x, z, half width, half depth, how far the foot stands out, height]: what stands on the ground
 for (const s of [-1, 1]) {
   solids.push([(s * (D.half + D.a)) / 2, 0, (D.a - D.half) / 2, D.Z, D.plinth], [(s * (D.b + D.X)) / 2, 0, (D.X - D.b) / 2, D.Z, D.plinth])
+  for (const e of [-1, 1]) solids.push([s * D.fire[0], e * D.fire[1], 0.33, 0.33, 0, 1])
   for (const x of D.cols) for (const e of [-1, 1]) solids.push([s * x, (e * (D.pedZ + D.Z)) / 2, D.ped, (D.pedZ - D.Z) / 2, D.foot])
 }
 // The floor's height at (x, z), or null where nobody can stand.
@@ -23,7 +24,7 @@ export function height(x, z) {
   if (Math.hypot(x, z) > 23.5) return null
   return solids.some(([u, v, w, d, o]) => Math.abs(x - u) < w + o + 0.35 && Math.abs(z - v) < d + o + 0.35) ? null : 0
 }
-const boxes = solids.flatMap(([x, z, w, d, o]) => [[x, z, 2 * (w + o), 2 * (d + o), 0, 0.9], [x, z, 2 * w, 2 * d, 0, d > 2 ? D.sideHigh : D.podium]])
+const boxes = solids.flatMap(([x, z, w, d, o, h]) => h ? [[x, z, 2 * w, 2 * d, 0, h]] : [[x, z, 2 * (w + o), 2 * (d + o), 0, 0.9], [x, z, 2 * w, 2 * d, 0, d > 2 ? D.sideHigh : D.podium]])
 for (const s of [-1, 1]) {
   for (const x of D.cols) for (const e of [-1, 1]) boxes.push([s * x, e * D.colZ, 1.1, 1.1, D.podium, D.order])
   boxes.push([(s * (D.half + D.X)) / 2, 0, D.X - D.half, 2 * D.Z, D.sideHigh, D.order])
