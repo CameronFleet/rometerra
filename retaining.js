@@ -6,7 +6,8 @@ import { PLAN } from './city-plan.js'
 export const CAP = 1.8, // metres from the face to the back of the cap
   LONG = 20 // metres: the longest piece (each fades by itself)
 const JUMP = 1.5, // the ground goes from foot to top this far behind the face (one step of the height map after it)
-  LEVEL = 3.4 // and is level with the top as far back as this, and with the foot as far out
+  LEVEL = 3.4, // and is level with the top as far back as this, and with the foot as far out
+  FOLDS = 0.4 // and all that a little further back under a cliff: its face lies in folds, and grass must not stand before them
 export function wallOf({ id, rock = 0, features = [], pts, foot, top, on0 = false, on1 = false }) {
   const segs = []
   let len = 0
@@ -52,11 +53,11 @@ export const wallPieces = walls.flatMap((w) => w.segs.flatMap((q) => {
 // Left of the way (dx, dz), seen from above with z running south, is (dz, -dx).
 export function byWall(q, x, z, reach = LEVEL) {
   const a = x - q.x, b = z - q.z, t = a * q.dx + b * q.dz, back = a * q.dz - b * q.dx
-  if (t < -0.75 || t > q.l + 0.75 || back > reach || back < -reach) return null
+  if (t < -0.75 || t > q.l + 0.75 || back > reach + (q.rock ? FOLDS : 0) || back < -reach) return null
   const k = Math.max(0, Math.min(1, t / q.l))
-  return { back, foot: q.f0 + (q.f1 - q.f0) * k, top: q.t0 + (q.t1 - q.t0) * k }
+  return { back, rock: q.rock, foot: q.f0 + (q.f1 - q.f0) * k, top: q.t0 + (q.t1 - q.t0) * k }
 }
 // What the ground is there: the foot's height up to the jump, the top's behind it.
-export const groundBy = (w) => (w.back <= JUMP ? w.foot : w.top)
+export const groundBy = (w) => (w.back <= JUMP + (w.rock ? FOLDS : 0) ? w.foot : w.top)
 // Is a place under the wall or its cap? (Nobody walks there.)
 export const closedBy = (w) => w.back > -0.5 && w.back < LEVEL - 0.2
