@@ -18,6 +18,7 @@
   "The new Arch of Titus is drawn and the old one still stands about 155 m away, near the Palatine: neither the plan nor the schedule knows it.",
   "None of the 140 map-label markers (small temples, arches, gates, fountains, statues) is in landmarks.json or schedule.js. They come from monuments.js.",
   "42 buildings are drawn at another size than the plan gives them: Curia, Rostra, Basilica Aemilia, Theatre of Pompey, Tiber Island, Balneum, Temple of Flora, Viminal Fullery, Northern Orchards, River Cattle Market, Temple of Ceres, Aventine hunters’ shrine, Salt merchants’ portico, Southern Warehouses, Stables on the Appian Way, Southern Olive Farm, Janiculum Watch, Trans-Tiber Dye Works, Potters’ Kiln, Ferryman’s Shed, Caesar’s Garden Villa, Gardens of Caesar, Vatican Plain Sheepfold, Via Aurelia Family Tomb, Tomb of the Freed Couple, Aurelian Olive Farm, Western Grain Farm, Oppian Weaving House, Three Lions Fountain, Esquiline Pottery, Lamp Maker’s Stall, Tiburtine Mule Station, Cartwright’s Shed, Caelian Shrine of Minerva, Shield Painter’s House, Eastern Olive Press, Raised Grain Store, Twin Cypress Tomb, Roadside Family Memorial, Dei Consentes, Domus Publica, Regia.",
+  "36 of the marker arches, gates, little temples and fountains stand partly or wholly inside a house or shop, because the plan does not know them and gave their ground to houses (partInsideHouses: the share of the footprint, worked out from the rectangles).",
   "schedule.js calls Jupiter built; it is passed but not in this build.",
   "QUEUE.md now lists Ulpia with the Column and the Circus as passed (commits of 15:53 to 15:56); the brief had them being fixed."
  ],
@@ -374,7 +375,7 @@
    "often": 1,
    "walksAtTheBusiest": 10,
    "work": "large",
-   "shared": "Atrium, garden court, painted rooms, street wall. Already next in the queue.",
+   "shared": "Atrium, garden court, painted rooms, street wall. Six to eight villas now take the place of the palace too (city plan v3.4 is being drawn), so these six lots may change.",
    "needTheirOwnFace": {
     "house-cicero": "has the study used by the story"
    },
@@ -587,7 +588,7 @@
    "place": 18,
    "id": "statues",
    "name": "Statues that only mark a place",
-   "buildings": 73,
+   "buildings": 69,
    "often": 16,
    "walksAtTheBusiest": 33,
    "work": "small",
@@ -618,11 +619,7 @@
     "mark30",
     "mark31",
     "mark32",
-    "mark33",
     "mark34",
-    "mark35",
-    "mark36",
-    "mark37",
     "mark38",
     "mark40",
     "mark41",
@@ -737,6 +734,34 @@
    "name": "Old Column of Trajan",
    "kit": null,
    "why": "2 of 137 quest and story walks pass within 25 m"
+  },
+  {
+   "place": 4,
+   "id": "mark33",
+   "name": "Domus Flavia (statue)",
+   "kit": null,
+   "why": "3 of 137 quest and story walks pass within 25 m"
+  },
+  {
+   "place": 5,
+   "id": "mark35",
+   "name": "Domus Augustana (statue)",
+   "kit": null,
+   "why": "8 of 137 quest and story walks pass within 25 m"
+  },
+  {
+   "place": 6,
+   "id": "mark36",
+   "name": "Stadium Palatinum (statue)",
+   "kit": null,
+   "why": "8 of 137 quest and story walks pass within 25 m"
+  },
+  {
+   "place": 7,
+   "id": "mark37",
+   "name": "Domus Septimii Severi (statue)",
+   "kit": null,
+   "why": "0 of 137 quest and story walks pass within 25 m; by the Clivus Scauri"
   }
  ],
  "buildings": [
@@ -1549,8 +1574,9 @@
    },
    "passes": "often",
    "why": "8 of 137 quest and story walks pass within 25 m; 4 quest stops at it; by the Clivus Scauri",
-   "ourModel": "modelled, not reviewed",
-   "kit": "has its own model",
+   "ourModel": "dropped, villas instead",
+   "kit": null,
+   "note": "Dropped for good on 22 December: six to eight villas of the Republic along a hilltop street take its place, Cicero’s included. The old palace drawn here goes with it.",
    "count": {
     "walks": 8,
     "stops": 4,
@@ -5868,6 +5894,7 @@
    "ourModel": "none",
    "kit": "temples",
    "ownFace": "its tall columns stand before a plain stone hall; drawn now as an 8 m hut",
+   "partInsideHouses": 0.56,
    "count": {
     "walks": 24,
     "stops": 4,
@@ -5924,6 +5951,7 @@
    "kit": "round",
    "ownFace": "round hall with a curved front and a bronze door",
    "note": "Drawn as the same little temple as 21 others; the real one is round.",
+   "partInsideHouses": 0.22,
    "count": {
     "walks": 24,
     "stops": 0,
@@ -7297,6 +7325,7 @@
    "ourModel": "queued",
    "kit": "oldgates",
    "note": "A plain city gate drawn as a gilded arch of triumph, because its map name begins with a number and the code only looks for names that begin with Porta.",
+   "partInsideHouses": 0.56,
    "count": {
     "walks": 16,
     "stops": 0,
@@ -8714,8 +8743,9 @@
    },
    "passes": "sometimes",
    "why": "3 of 137 quest and story walks pass within 25 m",
-   "ourModel": "none",
-   "kit": "statues",
+   "ourModel": "none needed",
+   "kit": null,
+   "note": "Goes with the palace.",
    "count": {
     "walks": 3,
     "stops": 0,
@@ -8924,8 +8954,9 @@
    },
    "passes": "sometimes",
    "why": "8 of 137 quest and story walks pass within 25 m",
-   "ourModel": "none",
-   "kit": "statues",
+   "ourModel": "none needed",
+   "kit": null,
+   "note": "Goes with the palace.",
    "count": {
     "walks": 8,
     "stops": 0,
@@ -9029,8 +9060,9 @@
    },
    "passes": "sometimes",
    "why": "8 of 137 quest and story walks pass within 25 m",
-   "ourModel": "none",
-   "kit": "statues",
+   "ourModel": "none needed",
+   "kit": null,
+   "note": "Goes with the palace.",
    "count": {
     "walks": 8,
     "stops": 0,
@@ -9134,8 +9166,9 @@
    },
    "passes": "rarely",
    "why": "0 of 137 quest and story walks pass within 25 m; by the Clivus Scauri",
-   "ourModel": "none",
-   "kit": "statues",
+   "ourModel": "none needed",
+   "kit": null,
+   "note": "Goes with the palace.",
    "count": {
     "walks": 0,
     "stops": 0,
@@ -9910,6 +9943,7 @@
    "ourModel": "queued",
    "kit": "arches",
    "ownFace": "four faces, a passage both ways",
+   "partInsideHouses": 0.34,
    "count": {
     "walks": 1,
     "stops": 0,
@@ -10531,6 +10565,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; on the Via Flaminia; 2 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "arches",
+   "partInsideHouses": 0.56,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -10652,6 +10687,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; 6 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.11,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -10699,6 +10735,7 @@
    "why": "1 of 137 quest and story walks pass within 25 m; on the Via Flaminia; 2 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "arches",
+   "partInsideHouses": 0.18,
    "count": {
     "walks": 1,
     "stops": 0,
@@ -10800,6 +10837,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.19,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -11013,6 +11051,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.39,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -11588,6 +11627,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Alta Semita; 1 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.75,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -11642,6 +11682,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Alta Semita; 3 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.98,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -12514,6 +12555,7 @@
    "ourModel": "none needed",
    "kit": null,
    "note": "Goes when the new Arch of Constantine (passed) comes in, 35 m north of it. The branch great-pompey still draws this one too.",
+   "partInsideHouses": 0.38,
    "count": {
     "walks": 2,
     "stops": 0,
@@ -12832,6 +12874,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Clivus Suburanus; 3 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.75,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -12991,6 +13034,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.15,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -13079,6 +13123,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Via Praenestina; 8 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "columns",
+   "partInsideHouses": 0.64,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -13727,6 +13772,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; 5 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "columns",
+   "partInsideHouses": 0.77,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -13886,6 +13932,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Via Appia; 2 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.84,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -14045,6 +14092,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Clivus Publicius; 2 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.91,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -14093,6 +14141,7 @@
    "ourModel": "queued",
    "kit": "arches",
    "ownFace": "may be an aqueduct arch: look it up first",
+   "partInsideHouses": 0.54,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -14603,6 +14652,7 @@
    "why": "8 of 137 quest and story walks pass within 25 m; 1 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.21,
    "count": {
     "walks": 8,
     "stops": 0,
@@ -14644,6 +14694,7 @@
    "why": "4 of 137 quest and story walks pass within 25 m; by the Clivus Publicius; 10 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "columns",
+   "partInsideHouses": 0.89,
    "count": {
     "walks": 4,
     "stops": 0,
@@ -14685,6 +14736,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; 7 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "columns",
+   "partInsideHouses": 0.91,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -14739,6 +14791,7 @@
    "why": "7 of 137 quest and story walks pass within 25 m; 3 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.31,
    "count": {
     "walks": 7,
     "stops": 0,
@@ -14946,6 +14999,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; 2 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.75,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15000,6 +15054,7 @@
    "why": "4 of 137 quest and story walks pass within 25 m; 3 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.92,
    "count": {
     "walks": 4,
     "stops": 0,
@@ -15054,6 +15109,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Via Campana; 4 shops or doors within 40 m",
    "ourModel": "none",
    "kit": "temples",
+   "partInsideHouses": 0.71,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15312,6 +15368,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Alta Semita; 4 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.16,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15456,6 +15513,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Alta Semita; 4 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.42,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15504,6 +15562,7 @@
    "why": "6 of 137 quest and story walks pass within 25 m; on the Via Flaminia; 4 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.42,
    "count": {
     "walks": 6,
     "stops": 0,
@@ -15552,6 +15611,7 @@
    "why": "2 of 137 quest and story walks pass within 25 m; by the Via Tiburtina; 3 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.38,
    "count": {
     "walks": 2,
     "stops": 0,
@@ -15600,6 +15660,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Via Labicana; 5 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.38,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15696,6 +15757,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; on the Via Appia; 6 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.37,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15792,6 +15854,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; by the Via Ostiensis; 5 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.42,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15840,6 +15903,7 @@
    "why": "0 of 137 quest and story walks pass within 25 m; 2 shops or doors within 40 m",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.42,
    "count": {
     "walks": 0,
     "stops": 0,
@@ -15888,6 +15952,7 @@
    "why": "2 of 137 quest and story walks pass within 25 m; by the Clivus Publicius",
    "ourModel": "queued",
    "kit": "oldgates",
+   "partInsideHouses": 0.44,
    "count": {
     "walks": 2,
     "stops": 0,
@@ -16287,6 +16352,7 @@
    "ourModel": "queued",
    "kit": "oldgates",
    "ownFace": "the one players pass most",
+   "partInsideHouses": 0.42,
    "count": {
     "walks": 13,
     "stops": 7,
