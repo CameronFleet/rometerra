@@ -44,9 +44,11 @@ function geometry(at, colour) {
 }
 function plain([cloth, hair, skin]) {
   const g = new T.Group()
-  cyl(0, 0.92, 0, 0.42, 1.08, cloth, 6, 0.82)
-  box(0, 1.82, 0, 0.7, 0.72, 0.68, skin)
-  box(0, 2.12, -0.04, 0.82, 0.36, 0.8, hair)
+  cyl(0, 0.92, 0, 0.44, 1.08, cloth, 7, 0.74)
+  cyl(0, 0.94, 0, 0.42, 0.1, 0x6b3d24, 6, 1)
+  cyl(0, 1.8, 0.02, 0.34, 0.68, skin, 7, 1.08)
+  rock(0, 2.1, -0.05, 0.45, 0.28, 0.44, hair)
+  rock(0, 1.9, -0.2, 0.39, 0.32, 0.26, hair)
   batch(g)
   for (const s of [-1, 1]) {
     box(s * 0.46, 1.1, 0, 0.24, 0.62, 0.26, skin)

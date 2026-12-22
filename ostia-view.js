@@ -21,7 +21,8 @@ import { lettering, SIGNS, SCRATCHED } from './ostia-signs.js'
 import { CX, RIVER, LEVEL, STREETS, BUILDINGS, SHIPS, PROPS, FENCES, VINES, DUNES, POOLS, PANS, SHORE, WALL, SOLIDS, shore, blocked, within, onQuay } from './ostia.js'
 
 const CHANGING = 9000 // ... besides, for those just leaving their near version
-const TRIANGLES = 122000 // for the town, what is strewn about it and its people, in any view
+const TRIANGLES = 118000 // for the town, what is strewn about it and its people, in any view
+const WORTH = /^(temp|hercules|office|tavern|gate|oldGate|corbita|barge)/ // what he comes to see: near for longer
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
 const TINTS = [0xffffff, 0xffffff, 0xffffff]
 const town = assemble(take())
@@ -111,6 +112,10 @@ const batched = new Kept(),
   }),
   spare = new Kept()
 spare.defines.STILL = 1
+// Its shadow is cast from a little behind its faces, or they catch their own.
+const casting = new (class extends T.MeshDepthMaterial {
+  dispose() {}
+})({ polygonOffset: true, polygonOffsetFactor: 2.5, polygonOffsetUnits: 4 })
 // (A fading building takes a copy of `spare`'s kind; one that is always there keeps the shader.)
 
 // ---- The town in one draw. The arrays are shared, so it is filled in by hand rather than through addGeometry.
@@ -283,6 +288,7 @@ export function build({ scene }) {
   looks.needsUpdate = true
   shared.looks.value = looks
   batch.castShadow = batch.receiveShadow = true
+  batch.customDepthMaterial = casting
   batch.frustumCulled = false
   root.add(batch)
   batch.name = 'ostia-town'
@@ -307,7 +313,7 @@ export function build({ scene }) {
       root.add(m)
       return m
     }
-    return { list, reach, close, near: make('near', Math.min(list.length, 600)), far: close < reach ? make('far', Math.min(list.length, 600)) : null }
+    return { list, reach, close, paving: k === 'flags' || k === 'quayEdge' || k === 'wharf', near: make('near', Math.min(list.length, 600)), far: close < reach ? make('far', Math.min(list.length, 600)) : null }
   })
 
   const land = ground(root, town.depth)
@@ -394,7 +400,7 @@ export function build({ scene }) {
       if (!frustum.intersectsSphere(ball)) continue
       const d = Math.max(0, Math.hypot(q.x - lens.x, q.y + q.h / 2 - lens.y, q.z - lens.z) - q.r)
       if (q.gone) continue
-      q.key = (d + 4) * (q.want ? 0.86 : 1) * (1 + q.triangles / 60000)
+      q.key = (d + 4) * (q.want ? 0.86 : 1) * (1 + q.triangles / 60000) * (WORTH.test(q.k) ? 0.6 : 1)
       sight.push(q)
     }
     sight.sort((a, b) => a.key - b.key)
@@ -463,7 +469,7 @@ export function build({ scene }) {
         const x = q.x - lens.x,
           z = q.z - lens.z,
           d = Math.hypot(x, z, lens.y)
-        if (d > s.reach + lens.y * 0.4) continue
+        if (d > s.reach + lens.y * (s.paving ? 1 : 0.4)) continue
         // Behind him, or well to the side.
         if (!steep && d > 12) {
           const along = x * dx + z * dz

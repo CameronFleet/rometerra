@@ -94,7 +94,16 @@ function paint() {
   const west = SHORE.filter((p) => p[0] < -146)
   soft(west, [96, 84, 72, 62, 52], [232, 205, 150], 0.36)
   soft(west, [40, 34], [241, 219, 168], 0.6)
-  soft(west, [15, 12, 9], [186, 150, 100], 0.34)
+  soft(west, [15, 12, 9], [168, 130, 84], 0.4)
+  // The tide line: weed, shells and splinters.
+  for (let i = 0; i < west.length - 1; i++) {
+    const [ax, az] = west[i], [bx, bz] = west[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.round(l * 1.1)
+    for (let j = 0; j < n; j++) {
+      const t = (j + noise(i, j, 1)) / n
+      const o = 4.6 + Math.sin((az + (bz - az) * t) * 0.22) + noise(i * 9 + j, 4, 1.3) * 1.5
+      dab(ax + (bx - ax) * t - ((bz - az) / l) * o, az + (bz - az) * t + ((bx - ax) / l) * o, 0.7 + noise(j, i, 1) * 0.9, j % 4 ? [92, 78, 44] : [240, 230, 206], 0.8, 0.55, noise(i, j * 3, 1) * 3)
+    }
+  }
   soft(SHORE.filter((p) => p[0] > 180), [22, 15, 10], [150, 126, 80], 0.4) // the river's muddy bank
   for (const [x, z, a, b, , yaw] of DUNES) dab(x, z, a * 1.5, [244, 222, 172], 0.9, b * 1.5, yaw)
   // Turned earth between the vines.
@@ -183,7 +192,7 @@ class Street extends T.MeshStandardMaterial {
       .replace('#include <common>', '#include <common>\nuniform sampler2D grit;varying vec2 vAcross;varying vec2 vPlace;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         {float m=abs(vAcross.x),n=sin(vPlace.x*.37+sin(vPlace.y*.23)*2.)*sin(vPlace.y*.31+sin(vPlace.x*.19)*2.)*.5+sin(vPlace.x*1.7+vPlace.y*1.3)*.16;
-        float rut=(1.-smoothstep(.1,.24,abs(m-.95-.08*n)));
+        float rut=(1.-smoothstep(.06,.26,abs(m-.95-.22*sin(vPlace.x*.09+vPlace.y*.11))))*smoothstep(-.35,.3,sin(vPlace.x*.21+vPlace.y*.17+n*2.));
         float dust=clamp(smoothstep(1.5,-.1,vAcross.y-m+n*.9)*.8+max(0.,n-.12)*.55,0.,.85);
         vec3 g=texture2D(grit,vPlace/14.).rgb;
         diffuseColor.rgb*=mix(1.,.72,rut);

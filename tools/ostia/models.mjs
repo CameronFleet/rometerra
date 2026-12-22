@@ -504,6 +504,7 @@ function oldWall(b, H = 5.9, ragged = 0) { // the fort's wall: big tufa blocks, 
   for (const q of 'fb') stones(b, faces(0, 0, L, 2.2)[q], rowsOf(0, H, 0.62), (i) => (i % 2 ? 1.05 : 1.9), old)
   for (const q of 'lr') stones(b, faces(0, 0, L, 2.2)[q], rowsOf(0, H, 0.62), 1.1, old)
   b.quad([-L / 2, H, 1.1], [L / 2, H, 1.1], [L / 2, H, -1.1], [-L / 2, H, -1.1], 0x9a7d58)
+  if (!b.fine) for (const [q, w] of Object.values(faces(0, 0, L, 2.2)).filter((_, i) => i % 2 === 0)) for (let j = 0, m = Math.round(H / 1.25); j < m; j++) for (let i = 0; i < 4; i++) { const u = -w / 2 + (w * (i + (j % 2) * 0.5)) / 4, k = Math.min(w / 2, u + w / 4 - 0.12), y = (H * j) / m; b.quad(q(u, y + 0.1, 0.05), q(k, y + 0.1, 0.05), q(k, y + H / m, 0.05), q(u, y + H / m, 0.05), b.jit(0xb2946a, 0.1)) }
   const n = b.fine ? 6 : 2
   for (let i = 0; i < n; i++) if (b.rand() > (ragged ? 0.2 : 0.45)) b.box(-L / 2 + (L * (i + 0.5)) / n, H, (b.rand() - 0.5) * 0.4, L / n - 0.1, 0.4 + b.rand() * (ragged ? 1 : 0.4), 1.7, b.jit(0xa88a62, 0.12))
   if (b.fine) b.sway(0.02, () => { for (let i = 0; i < 5; i++) b.blob(-5 + b.rand() * 10, H + 0.1, (b.rand() - 0.5) * 1.6, 0.4, 0.28, 0.35, b.jit(P.leafDark, 0.15), 5) })
@@ -536,11 +537,10 @@ function gatehouse(b, { span, pier, deep, spring, H, half, stone = TUFA, towers 
 }
 function gateRoma(b) {
   gatehouse(b, { span: 7.6, pier: 4.4, deep: 7, spring: 4.3, H: 8.9, half: 3.1, towers: 3 })
-  // the panel that names Cicero and Clodius (the lettering is ostia-signs.js), garlands, two gilt Victories
+  // the panel with the inscription (the lettering is ostia-signs.js); the winged statues found here are of about AD 90
   for (const s of both) b.at(0, 0, 0, () => {
     b.box(0, 7.4, 3.3, 7.2, 1.3, 0.5, P.stucco, 'flrtd'); b.box(0, 8.7, 3.34, 7.5, 0.2, 0.6, C.gold); b.box(0, 7.22, 3.34, 7.5, 0.18, 0.56, C.gold)
   }, s > 0 ? 0 : pi)
-  if (b.fine) for (const s of both) b.at(s * 3.3, 9.24, 0, () => { b.box(0, 0, 0, 0.9, 0.5, 0.9, P.travertine); b.at(0, 0.5, 0, () => { b.lathe([[0.42, 0], [0.26, 0.7], [0.32, 1.15], [0.12, 1.4]], 8, [1.1, 0.62, 0.12]); b.blob(0, 1.6, 0, 0.17, 0.2, 0.17, [1.1, 0.62, 0.12], 7); for (const t of both) b.both(() => b.quad([t * 0.1, 0.7, -0.2], [t * 1, 1.1, -0.35], [t * 1.15, 1.95, -0.4], [t * 0.12, 1.35, -0.2], [1.1, 0.62, 0.12])) }) })
 }
 function gateTown(b) { gatehouse(b, { span: 7, pier: 4.4, deep: 6, spring: 3.9, H: 7.6, half: 2.8, towers: 2.4 }); }
 function postern(b) { gatehouse(b, { span: 5.4, pier: 2.2, deep: 4.4, spring: 3.4, H: 7.2, half: 2.4 }) }
@@ -725,9 +725,25 @@ function tombC(b) { b.box(0, 0, 0, 4.8, 0.4, 4.8, P.travertine); b.lathe([[2, 0.
 // ---- animals and what people carry
 function gull(b) { b.blob(0, 0, 0, 0.13, 0.12, 0.34, P.stucco, 6); b.blob(0, 0.07, 0.3, 0.09, 0.09, 0.1, P.stucco, 6); b.at(0, 0.05, 0.38, () => b.lathe([[0.03, 0], [0, 0.12]], 4, C.gold), 0, 1, pi / 2); for (const s of both) b.both(() => { b.quad([s * 0.08, 0.05, 0.16], [s * 0.08, 0.05, -0.14], [s * 0.55, 0.05, -0.14], [s * 0.55, 0.05, 0.12], 0xc9c4b8); b.tri([s * 0.55, 0.05, 0.12], [s * 0.55, 0.05, -0.14], [s * 0.98, 0.05, -0.16], 0x6a645e) }) }
 
+// ---- the street types: one function each (width, depth, seed, options), front along +z, middle of the plot at 0, 0.
+// Plain stand-ins until the shared street models come. To swap one in, change its function here and run bake.mjs: plots,
+// streets, doors and collisions are all in ostia.js and stay put. `look` picks a stand-in; its seed is bake.mjs's own.
+const standIn = (looks) => (b, w, d, seed, { look = Object.keys(looks)[0] } = {}) => {
+  const [draw, W, D] = looks[look]
+  return w === W && d === D ? draw(b) : b.at(0, 0, 0, () => draw(b), 0, [w / W, 1, d / D])
+}
+export const insula = standIn({ jutting: [houseA, 14.4, 13.4], terrace: [houseB, 14.6, 14], gabled: [houseC, 9.8, 8.8], balcony: [houseD, 9.8, 8.8] })
+export const atriumHouse = standIn({ plain: [domus, 27, 24] })
+export const thermopolium = standIn({ corner: [tavern, 20, 15] })
+export const bakehouse = standIn({ plain: [bakery, 16, 13] })
+export const fullonica = standIn({ plain: [fullery, 18, 14] })
+export const workshop = standIn({ smithy: [smithy, 14, 10], shops: [tabernae, 21, 7.4], potter: [kiln, 12, 9] })
+export const warehouse = standIn({ large: [horrea, 46, 26], small: [horreaSmall, 40, 22], portico: [magazzini, 42, 19.8] })
+const typed = (type, w, d, seed, look) => [(b) => type(b, w, d, seed, { look }), w, d]
+
 export const models = {
-  houseA: [houseA, 14.4, 13.4], houseB: [houseB, 14.6, 14], houseC: [houseC, 9.8, 8.8], houseD: [houseD, 9.8, 8.8], yard: [yard, 9, 7], domus: [domus, 27, 24], tabernae: [tabernae, 21, 7.4], tavern: [tavern, 20, 15], bakery: [bakery, 16, 13], fullery: [fullery, 18, 14], smithy: [smithy, 14, 10], kiln: [kiln, 12, 9], hut: [hut, 7, 5.6],
-  horrea: [horrea, 46, 26], horreaSmall: [horreaSmall, 40, 22], magazzini: [magazzini, 42, 19.8], storesPorch: [storesPorch, 42, 4.2], office: [office, 26, 14], officePorch: [officePorch, 26, 4],
+  houseA: typed(insula, 14.4, 13.4, 1, 'jutting'), houseB: typed(insula, 14.6, 14, 1, 'terrace'), houseC: typed(insula, 9.8, 8.8, 1, 'gabled'), houseD: typed(insula, 9.8, 8.8, 1, 'balcony'), yard: [yard, 9, 7], domus: typed(atriumHouse, 27, 24, 1, 'plain'), tabernae: typed(workshop, 21, 7.4, 1, 'shops'), tavern: typed(thermopolium, 20, 15, 1, 'corner'), bakery: typed(bakehouse, 16, 13, 1, 'plain'), fullery: typed(fullonica, 18, 14, 1, 'plain'), smithy: typed(workshop, 14, 10, 1, 'smithy'), kiln: typed(workshop, 12, 9, 1, 'potter'), hut: [hut, 7, 5.6],
+  horrea: typed(warehouse, 46, 26, 1, 'large'), horreaSmall: typed(warehouse, 40, 22, 1, 'small'), magazzini: typed(warehouse, 42, 19.8, 1, 'portico'), storesPorch: [storesPorch, 42, 4.2], office: [office, 26, 14], officePorch: [officePorch, 26, 4],
   tempietti: [tempietti, 33.5, 14.6], hercules: [hercules, 15.4, 27], templeA: [templeA, 13, 21], templeB: [templeB, 11, 19],
   wall: [wall, 11, 3.4], roundTower: [roundTower, 8, 8], squareTower: [squareTower, 8, 8], oldWall: [oldWall, 12, 2.6], oldWallLow: [oldWallLow, 12, 2.6], gateRoma: [gateRoma], gateTown: [gateTown], postern: [postern], quayGate: [quayGate], oldGate: [oldGate], fence: [fence, 6, 0.6],
   tombA: [tombA, 6, 6], tombB: [tombB, 8, 6], tombC: [tombC, 5, 5],
