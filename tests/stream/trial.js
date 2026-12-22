@@ -1,36 +1,30 @@
-// The test build as it will be served: /trial/<random>/ on another site's address, its security policy, gzip as it goes.
+// The test build as it will be served: /trial/<random>/ by the real server's own settings, on a local port.
 // Nothing may be refused or missing, nothing asked for outside the folder, nobody met online, and a live save kept at the
 // same address must be the same, byte for byte, afterwards. (npm run build:test first; a browser: heavy.sh)
 import http from 'node:http'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { gzipSync, brotliCompressSync, constants } from 'node:zlib'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { before, started } from '../m3-meter.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
-const root = resolve(process.env.DIR || 'dist-test'), BASE = '/trial/abc123/', wait = (ms) => new Promise((r) => setTimeout(r, ms))
-export const POLICY = "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; media-src 'self' blob: data:; object-src 'none'; frame-ancestors 'none'"
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' }
-const gz = new Map(), squeezed = (f) => !/\.(png|jpg|webp|mp3|woff2)$/.test(f)
-const pack = (f, how = 'gzip') => { const k = how + f; if (!gz.has(k)) { const b = readFileSync(join(root, f)); gz.set(k, !squeezed(f) ? b : how === 'gzip' ? gzipSync(b, { level: 6 }) : brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: how === 'br11' ? 11 : 5 } })) } return gz.get(k) }
-const asked = [], bad = []
-const server = http.createServer((q, r) => {
-  const path = decodeURIComponent(q.url.split('?')[0])
-  if (q.headers.upgrade) bad.push('upgrade ' + path)
-  if (path === '/blank') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html>blank')
-  if (!path.startsWith(BASE)) { bad.push('outside: ' + path); return r.writeHead(404).end() }
-  const f = path.slice(BASE.length) || 'index.html'
-  try {
-    if (f.includes('..') || !statSync(join(root, f)).isFile()) throw 0
-    const body = pack(f)
-    asked.push({ f, t: Date.now(), gzip: body.length, raw: statSync(join(root, f)).size })
-    r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', ...(squeezed(f) && { 'content-encoding': 'gzip' }), 'content-security-policy': POLICY, 'x-robots-tag': 'noindex', 'cache-control': 'max-age=60', 'content-length': body.length }).end(body)
-  } catch { bad.push('missing: ' + f); r.writeHead(404).end() }
-})
-server.on('upgrade', (q, s) => (bad.push('websocket ' + q.url), s.destroy()))
-await new Promise((r) => server.listen(0, '127.0.0.1', r))
-const site = 'http://127.0.0.1:' + server.address().port, results = []
+const root = resolve(process.env.DIR || 'dist-test'), BASE = '/trial/00000000-0000-4000-8000-000000000abc/', wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.bin': 'application/octet-stream', '.txt': 'text/plain' }
+// The real server, a copy on a local port: Caddy (CADDY=its path) with the /trial/ part of www.caddy as it is committed.
+const box = mkdtempSync(join(tmpdir(), 'trial-')), PORT = 8931, site = 'http://127.0.0.1:' + PORT, log = join(box, 'access.log')
+const live = execFileSync('git', ['-C', process.env.HOME + '/little-stalling-server', 'show', 'HEAD:server/www/www.caddy'], { encoding: 'utf8' }), from = live.indexOf('\t@trial path_regexp')
+mkdirSync(join(box, 'www'))
+symlinkSync(root, join(box, 'www', BASE.split('/')[2]))
+writeFileSync(join(box, 'Caddyfile'), `{\n\tadmin off\n\tauto_https off\n\tpersist_config off\n}\n${site} {\n\tlog {\n\t\toutput file ${log}\n\t\tformat json\n\t}\n\thandle /blank {\n\t\theader Content-Type text/html\n\t\trespond "blank"\n\t}\n` + live.slice(from, live.indexOf('\t# Practice audio', from)).replace('/srv/www/tirothepa/tmp', join(box, 'www')) + '\thandle {\n\t\trespond 404\n\t}\n\theader X-Content-Type-Options nosniff\n}\n')
+const caddy = spawn(process.env.CADDY, ['run', '--config', join(box, 'Caddyfile'), '--adapter', 'caddyfile'], { stdio: 'ignore', env: { ...process.env, XDG_DATA_HOME: box, XDG_CONFIG_HOME: box } })
+process.on('exit', () => caddy.kill())
+await wait(1500)
+const get = (f) => new Promise((ok, no) => http.get(site + BASE + f, { headers: { 'accept-encoding': 'gzip' } }, (r) => { let n = 0; r.on('data', (b) => (n += b.length)); r.on('end', () => ok({ n, type: r.headers['content-type'] || '', policy: r.headers['content-security-policy'], sniff: r.headers['x-content-type-options'], status: r.statusCode })) }).on('error', no))
+const all = readdirSync(root, { recursive: true }).filter((f) => statSync(join(root, f)).isFile()), served = new Map()
+for (const f of all) served.set(f, await get(f))
+const bad = [], results = [], tests0 = readFileSync(log, 'utf8').length
+const seen = () => readFileSync(log, 'utf8').slice(tests0).trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((l) => ({ t: l.ts * 1000, path: l.request.uri.split('?')[0], status: l.status, size: l.size, how: l.resp_headers['Content-Encoding']?.[0] || 'as it is', up: l.request.headers.Upgrade }))
 const check = (name, ok, more = '') => (results.push(ok), console.log(ok ? 'ok  ' : 'FAIL', name, more))
 const old = before(), browser = await webkit.launch(), ctx = await browser.newContext({ ...devices['iPhone 13'] })
 const watch = (page, out) => {
@@ -63,6 +57,7 @@ const walk = await page.evaluate(async () => {
   return Math.round(s)
 })
 await wait(5000)
+const walked = Date.now()
 const state = await page.evaluate(() => ({ s: globalThis.__stream?.state(), csp: __csp, panel: romePanel.text(), keys: [...Array(localStorage.length)].map((_, i) => localStorage.key(i)) }))
 if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/trial-walked.png' })
 check('walked between areas', walk > 300, walk + ' m; ' + state.s?.areas.in + ' squares in, ' + state.s?.made + ' made, ' + state.s?.fetched + ' building files, failed ' + state.s?.fetchFailed)
@@ -93,14 +88,20 @@ await wait(2500)
 check('?stream=0 turns loading by area off, and a page he left is not called a crash', await again.evaluate(() => !globalThis.__stream && romePanel.restarts.length === 1))
 check('no errors the second time', saidAgain.length === 0, saidAgain.slice(0, 4).join(' | '))
 await same('at the end')
+await wait(500)
+const asked = seen()
+for (const a of asked) if (a.path !== '/blank' && (!a.path.startsWith(BASE) || a.status >= 400 || a.up)) bad.push(a.status + ' ' + a.path)
 check('nothing missing, nothing outside the folder, nobody met online', bad.length === 0, [...new Set(bad)].slice(0, 6).join(' | '))
-// ---- What it weighs
-const all = readdirSync(root, { recursive: true }).filter((f) => statSync(join(root, f)).isFile()), M = (n) => (n / 1048576).toFixed(1) + ' MB', sum = (l, how) => l.reduce((n, f) => n + pack(f, how).length, 0)
-const uniq = (l) => [...new Set(l.map((a) => a.f))], first = uniq(asked.filter((a) => a.t < beforeTap)), step = uniq(asked.filter((a) => a.t < firstStep)), whole = uniq(asked)
-const kinds = {}; for (const f of all) { const e = extname(f) || '(none)'; (kinds[e] ??= [0, 0])[0]++; kinds[e][1] += pack(f).length }
+const wrong = all.filter((f) => !TYPES[extname(f)] || !served.get(f).type.startsWith(TYPES[extname(f)]) || served.get(f).status !== 200 || served.get(f).sniff !== 'nosniff' || !served.get(f).policy)
+check('every file has the right type, nosniff and the policy', !wrong.length, wrong.slice(0, 5).join(' | '))
+check('no service worker, no WebAssembly, no address written into the files', !all.some((f) => /\.(js|html)$/.test(f) && /serviceWorker|WebAssembly|tirothepa\.com\/trial/.test(readFileSync(join(root, f), 'utf8'))))
+// ---- What it weighs, as sent
+const M = (n) => (n / 1048576).toFixed(1) + ' MB', kinds = {}
+for (const f of all) { const e = extname(f); (kinds[e] ??= [0, 0])[0]++; kinds[e][1] += served.get(f).n }
 console.log('file types:', Object.entries(kinds).map(([k, [n, b]]) => `${k} ${n} = ${M(b)}`).join(', '))
-console.log('all', all.length, 'files:', M(all.reduce((n, f) => n + statSync(join(root, f)).size, 0)), 'as they are,', M(sum(all)), 'with gzip')
-const big = all.map((f) => [pack(f).length, f]).sort((a, b) => b[0] - a[0])[0]; console.log('largest as served:', M(big[0]), big[1])
-for (const [n, l] of [['before Begin can be tapped', first], ['before his first step (9 s after Begin)', step], ['with the walk of ' + walk + ' m', whole]]) console.log(n + ':', l.length, 'files, gzip', M(sum(l)), ' Brotli 5', M(sum(l, 'br5')), ...(l === first ? [' Brotli 11', M(sum(l, 'br11'))] : []))
+console.log('all', all.length, 'files:', M(all.reduce((n, f) => n + statSync(join(root, f)).size, 0)), 'on disk,', M([...served.values()].reduce((n, r) => n + r.n, 0)), 'as sent (gzip)')
+const big = [...served].sort((a, b) => b[1].n - a[1].n).slice(0, 3); console.log('largest as sent:', big.map(([f, r]) => M(r.n) + ' ' + f).join(', '))
+const upTo = (t) => { const l = new Map(asked.filter((a) => a.t < t && a.path.startsWith(BASE)).map((a) => [a.path, a])); return `${l.size} files, ${M([...l.values()].reduce((n, a) => n + a.size, 0))}` }
+console.log('downloaded before Begin can be tapped:', upTo(beforeTap), '| before his first step (9 s after Begin):', upTo(firstStep), '| with the walk of', walk, 'm:', upTo(walked), '| compression:', [...new Set(asked.map((a) => a.how))].join(', '))
 console.log('ready in', beforeTap - t0 - 1500, 'ms on this Mac,', results.every(Boolean) ? 'ALL OK' : 'SOMETHING FAILED')
-await browser.close(); server.close(); process.exit(results.every(Boolean) ? 0 : 1)
+await browser.close(); process.exit(results.every(Boolean) ? 0 : 1)

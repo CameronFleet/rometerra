@@ -3,8 +3,9 @@
 // be found exactly once, or nothing is written. Bake first: ROME_MAP=2 node tools/stream-bake.js (opens a browser).
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { planSign } from './stream-plan.js'
 const out = process.env.OUT || 'dist-test'
 if (out === 'dist') throw Error('dist is for the live build')
@@ -37,7 +38,8 @@ await writeFile(join(dir, 'test-panel.js'), `(globalThis.romeFiles??=new Set()).
 for (const f of await readdir(dir, { recursive: true }))
   if (f.endsWith('.js') && !f.startsWith('vendor')) { const s = await readFile(join(dir, f), 'utf8'); if (s.includes(`add("${first}")`)) await writeFile(join(dir, f), s.replace(`add("${first}")`, `add("${build}")`)) }
 await mkdir(join(dir, 'stream-baked'), { recursive: true })
-for (const f of baked) await copyFile('stream-baked/' + f, join(dir, 'stream-baked', f))
+// Squeezed here and unpacked by the page (stream-baked.js): the server sends .bin files as they are.
+for (const f of baked) await writeFile(join(dir, 'stream-baked', f), f === 'index.json' ? JSON.stringify({ ...index, gzip: true }) : gzipSync(await readFile('stream-baked/' + f), { level: 9 }))
 // Before anything else runs: every key this page keeps gets a name of its own, so it can neither read nor write what the
 // live game kept, even at the same address. If a browser will not allow that, the page stops here.
 const guard = `<script>
@@ -54,6 +56,7 @@ const guard = `<script>
     `
 await change(join(out, 'index.html'), [
   ['    <script>\n      // The page and its scripts are one build', '    ' + guard + '<script>\n      // The page and its scripts are one build'],
+  ['<link rel="manifest" href="app.webmanifest">', ''],
   ['<title>Rometerra • Rome of Legend</title>', '<title>TEST • Rometerra</title>\n    <meta name="robots" content="noindex,nofollow" />'],
   ["if (/^(127\\.0\\.0\\.1|localhost|\\[::1\\])$/.test(location.hostname) && new URLSearchParams(location.search).get('map') === '2') document.write", 'document.write'],
   [`<script type="module" src="b/${first}/main.js"`, `<script type="module" src="b/${first}/test-panel.js"></script>\n    <script type="module" src="b/${first}/main.js"`],
@@ -63,5 +66,8 @@ await writeFile(page, (await readFile(page, 'utf8')).replaceAll(first, build))
 // The two files that help pages kept from before 22 Dec are for the live address only.
 await rm(join(out, 'main.js'))
 await rm(join(out, 'voice-index.js'))
+for (const f of await readdir(dir, { recursive: true })) if (f.endsWith('/LICENSE')) await rename(join(dir, f), join(dir, f + '.txt'))
+// The server gives this one no type, and a test isn't for the home screen.
+for (const f of [join(out, 'app.webmanifest'), join(dir, 'app.webmanifest')]) await rm(f)
 for (const f of await readdir(out, { recursive: true })) if (f.split('/').some((k) => k.startsWith('.'))) throw Error('a dot-file: ' + f)
 console.log(`Test build ready in ${out}/, build ${build}, ${baked.length} baked files`)

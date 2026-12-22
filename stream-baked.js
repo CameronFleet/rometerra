@@ -6,9 +6,18 @@ import { planSign } from './stream-plan.js'
 let list = null, far = null
 const here = (file) => new URL(file, import.meta.url).href // (beside this script, wherever the build keeps it)
 export const pieces = () => list || []
+// A build may keep the files squeezed (index.json says so): not every server compresses these.
+let squeezed = false
+export async function bytesOf(url, options) {
+  const r = await fetch(url, options)
+  if (!r.ok) throw Error(r.status)
+  return (squeezed ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer()
+}
 export async function loadBaked() {
   try {
-    const [a, b] = await Promise.all([fetch(here('stream-baked/index.json')).then((r) => r.json()), fetch(here('stream-baked/far.bin')).then((r) => r.arrayBuffer())])
+    const a = await fetch(here('stream-baked/index.json')).then((r) => r.json())
+    squeezed = !!a.gzip
+    const b = await bytesOf(here('stream-baked/far.bin'))
     if (a.sign !== planSign()) throw console.error('stream: the big buildings were baked for plan "' + a.sign + '", this is "' + planSign() + '": run tools/stream-bake.js')
     list = a.pieces
     far = b
