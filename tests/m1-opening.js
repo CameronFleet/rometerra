@@ -23,7 +23,7 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(30000)
-  const url = 'http://127.0.0.1:' + server.address().port
+  const url = 'http://127.0.0.1:' + server.address().port + (process.env.ROME_MAP === '2' ? '/?map=2' : '')
   const state = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
   const shot = async (name) => {
     await page.waitForTimeout(350)
