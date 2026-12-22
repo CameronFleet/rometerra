@@ -89,17 +89,31 @@ const landmarks = buildings.filter((q) => !q.small && !OUT.includes(q.id)), smal
 const [shrines, dressing] = await Promise.all([load('shrines', []), load('dressing', {})])
 // Every single thing put somewhere by hand: trees in a court, a fountain at the foot of a stair, a cart. With its solid parts.
 const loose = Object.entries(dressing).flatMap(([k, list]) => (Array.isArray(list) && !['flanks', 'washing', 'findPlaces'].includes(k) ? list : []))
+// Ends the plan leaves in the open, each put right by hand (goes when the plan has them right). A lane that lies on the Clivus
+// from end to end is left out; the Clivus's two flights get a landing between them; the Vicus Armilustri goes on round the last
+// houses to the lane behind them; and a lane that leads to a few houses only ends in their paved yard.
+for (let i = roads.length; i--; ) if (roads[i].id === 'alley-33') roads.splice(i, 1)
+const street = (id) => roads.find((q) => q.id === id), way = (id, half, y, pts, note) => roads.push({ id, key: id, cls: 'lane', half, pts, y: pts.map(() => y), carts: false, steps: [], new: true, status: 'open', note, own: true })
+if (street('clivus-capitolinus-2') && street('clivus-capitolinus-3') && !street('clivus-capitolinus-landing')) way('clivus-capitolinus-landing', 2.5, 19.5, [[-128.2, 53.2], [-133.5, 54.6], [-138.5, 53]], 'the landing between the two flights')
+if (street('vicus-armilustri') && !street('armilustri-round')) way('armilustri-round', 1.6, 0, [street('vicus-armilustri').pts.at(-1), [-245.5, 832], [-250, 846], [-258, 856], [-268, 859], [-276.5, 857], [-280.3, 850], [-282, 840], street('lane-vicus-armilustri-4a1-517-1')?.pts.reduce((a, b) => (Math.hypot(a[0] + 282, a[1] - 832) < Math.hypot(b[0] + 282, b[1] - 832) ? a : b)) || [-282.4, 827.8]], 'round the last houses to the next lane')
+for (const [id, last, u0, u1, v0, v1] of [['river-lane-1', true, -7, 1.5, -1.4, 8.5], ['river-lane-1', false, -5, 1.5, -3.4, 1.4], ['river-lane-2', true, -6, 2, -1.4, 8.5], ['viminal-walk-3', true, -1, 8, -4.5, 4.5]]) {
+  const q = street(id)
+  if (!q) continue
+  const p = q.pts.at(last ? -1 : 0), b = q.pts.at(last ? -2 : 1), l = Math.hypot(p[0] - b[0], p[1] - b[1]), x = (p[0] - b[0]) / l, z = (p[1] - b[1]) / l
+  ;(q.openEnd ??= []).push(last ? 'last' : 'first')
+  approaches.push({ id: 'yard-' + id + (last ? '' : '-head'), paved: true, poly: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [+(p[0] + x * u + z * v).toFixed(2), +(p[1] + z * u - x * v).toFixed(2)]) })
+}
 // No street stops a few steps short of the next one: where level, free ground lies between, it goes on to the other's middle,
 // and the two get one surface where they meet (junctions.js). Two ends that face each other are joined once.
 {
   const near = (r, x, z) => { let best = null; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), p = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(p[0] - x, p[1] - z); if (!best || d < best.d) best = { d, p, y: r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t } } return best }
   const lies = (q, x, z, m) => { const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), a = x - q.x, b = z - q.z; return Math.abs(a * c - b * s) < q.w / 2 + m && Math.abs(a * s + b * c) < q.d / 2 + m }
-  const GAP = 8, whole = roads.filter((r) => r.pts?.length > 1 && r.y?.length === r.pts.length && r.half > 0), joined = []
+  const ROADWAY = { artery: 3.55, street: 2.6, via: 2.6, lane: 1.75 }, GAP = 8, whole = roads.filter((r) => r.pts?.length > 1 && r.y?.length === r.pts.length && r.half > 0), joined = []
   for (const r of whole) if (!r.steps?.length) for (const last of [true, false]) {
     if (r.openEnd?.includes(last ? 'last' : 'first')) continue
     const n = r.pts.length, k = last ? n - 1 : 0, p = r.pts[k], b = r.pts[last ? n - 2 : 1], l = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1
     const others = whole.filter((q) => q !== r).map((q) => ({ q, ...near(q, ...p) })).filter((o) => o.d - o.q.half < GAP).sort((a, b) => a.d - a.q.half - b.d + b.q.half)
-    if (!others.length || others[0].d <= others[0].q.half + 0.5) continue // (it is there already: junctions.js makes the surface)
+    if (!others.length || others[0].d <= (ROADWAY[others[0].q.cls] || 1.75) + 2.4) continue // (near enough: junctions.js makes the surface)
     const to = others.find((o) => !o.q.steps?.length && ((o.p[0] - p[0]) * (p[0] - b[0]) + (o.p[1] - p[1]) * (p[1] - b[1])) / (o.d * l) > 0.2)
     if (!to || r.joined === to.q.id || Math.abs(to.y - r.y[k]) > 0.12 * to.d) continue
     const way = Array.from({ length: 11 }, (_, i) => [p[0] + ((to.p[0] - p[0]) * i) / 10, p[1] + ((to.p[1] - p[1]) * i) / 10])
