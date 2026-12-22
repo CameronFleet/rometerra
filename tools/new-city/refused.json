@@ -276,7 +276,7 @@
    "end": "end",
    "x": 687,
    "z": -831,
-   "room": 841
+   "next": 43
   },
   {
    "id": "lane-via-nomentana-1b1-56",
@@ -430,7 +430,7 @@
    "end": "end",
    "x": 506,
    "z": -630,
-   "next": 45
+   "next": 29
   },
   {
    "id": "lane-vicus-longus-3b2-87-1",
@@ -469,10 +469,17 @@
   },
   {
    "id": "lane-vicus-longus-4b3-95",
+   "end": "start",
+   "x": 695,
+   "z": -801,
+   "next": 40
+  },
+  {
+   "id": "lane-vicus-longus-4b3-95",
    "end": "end",
    "x": 706,
    "z": -807,
-   "room": 6172
+   "room": 6469
   },
   {
    "id": "lane-vicus-longus-4a1-96",
@@ -480,6 +487,13 @@
    "x": 562,
    "z": -569,
    "room": 227
+  },
+  {
+   "id": "lane-vicus-longus-out-1b1-99",
+   "end": "start",
+   "x": 739,
+   "z": -744,
+   "next": 3
   },
   {
    "id": "lane-vicus-longus-out-1a1-100",
@@ -2629,13 +2643,6 @@
    "x": 1238,
    "z": -211,
    "next": 9
-  },
-  {
-   "id": "lane-vicus-patricius-3b1-606",
-   "end": "start",
-   "x": 720,
-   "z": -724,
-   "next": 6
   },
   {
    "id": "lane-via-flaminia-urbs-4a2-608",
