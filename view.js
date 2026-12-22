@@ -15,7 +15,7 @@ import { deck, landmarkAt } from './landmarks.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState } from './houses-view.js'
-import { updateHills, hillsState } from './hill-view.js'
+import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 relief()
 import * as T from 'three'
@@ -943,7 +943,7 @@ export function createView(canvas, state) {
     if(!inside){
       for(let i=1;i<=18;i++){
         const d=length*i/18
-        clearance=Math.max(clearance,Math.atan2(elevation(focus.x+sx*d,focus.z+sz*d)+0.7-focus.y,d))
+        clearance=Math.max(clearance,Math.atan2(groundTop(focus.x+sx*d,focus.z+sz*d)+0.7-focus.y,d))
       }
     }
     terrainTilt+=(clearance-terrainTilt)*(initial?1:1-Math.exp(-dt*8))
@@ -976,24 +976,24 @@ export function createView(canvas, state) {
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
       // ground between the eye and Lucius (a stair up a hill, a rope down the Capitol) never hides him.
-      let lift = elevation(eye.x, eye.z) + 1.1 - eye.y
+      let lift = groundTop(eye.x, eye.z) + 1.1 - eye.y
       for (let i = 1; i < 8; i++) {
         const f = i / 8,
           gx = origin.x + (eye.x - origin.x) * f,
           gz = origin.z + (eye.z - origin.z) * f
-        const need = (elevation(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
+        const need = (groundTop(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
         if (need > lift) lift = need
       }
       // The bigger city's hills are steeper: there the ground may not hide his feet either.
       if (PLAN) {
         const feet = origin.y - 1.3, way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
-        for (let d = 1.2; d < way; d += 0.8) {
+        for (let d = 0.6; d < way; d += 0.6) {
           const f = d / way
-          lift = Math.max(lift, (elevation(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
+          lift = Math.max(lift, (groundTop(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
         }
         // Up at once, down gently, so that it does not bob over every rise.
         climb = still || initial || lift > climb ? climb + (Math.max(0, lift) - climb) * (still || initial ? 1 : 1 - Math.exp(-dt * 16)) : climb + (Math.max(0, lift) - climb) * (1 - Math.exp(-dt * 2.2))
-        lift = Math.max(climb, elevation(eye.x, eye.z) + 0.6 - eye.y)
+        lift = Math.max(climb, groundTop(eye.x, eye.z) + 0.6 - eye.y)
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
       camera.lookAt(focus)

@@ -159,7 +159,7 @@ export function wallThings() {
     if (set.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) continue
     set.push([x, z])
     const size = 0.55 + roll(x, z, 8) * 0.2, y = elevation(x, z)
-    rims.push({ x, y: y + 0.5, z, r: 2.4, tint: PLAIN, parts: [{ k: roll(x, z, 7) < 0.6 ? 'rockLow' : 'boulders', x, y: y - 0.08, z, yaw: roll(x, z, 9) * 6.283, sx: size, sy: size * 1.3, sz: size }] })
+    rims.push({ x, y: y + 0.5, z, r: 2.4, tint: PLAIN, box: { id: 'rocks', x, z, w: 6, d: 6, h: 2.2 * size, boxes: [{ x, z, w: 3.6 * size, d: 3.6 * size, h: 2.1 * size, base: y, yaw: 0 }] }, parts: [{ k: roll(x, z, 7) < 0.6 ? 'rockLow' : 'boulders', x, y: y - 0.08, z, yaw: roll(x, z, 9) * 6.283, sx: size, sy: size * 1.3, sz: size }] })
   }
   return { things: out, banks, rims }
 }

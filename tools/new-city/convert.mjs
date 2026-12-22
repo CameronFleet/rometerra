@@ -153,6 +153,9 @@ console.log('ground sunk under paving at', sunk.length, 'points')
 console.log(look('--list').split('\n').slice(0, 24).join('\n'))
 refused.faults = report.faults
 refused.kept = keep.length
+// Streets that stop in the open with nothing there (joins.mjs): the plan's to put right.
+refused.ends = JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/joins.mjs'), '--json'], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim().split('\n').at(-1))
+console.log(refused.ends.length, 'ends stop in the open with nothing there')
 await writeFile(join(root, 'tools/new-city/refused.json'), JSON.stringify(refused, null, 1) + '\n')
 console.log('city-data.js', (size / 1024).toFixed(0), 'KB; plots kept', keep.length, 'of', plots.length)
 for (const [why, n] of Object.entries(refused.plots.reduce((a, q) => ((a[q.why] = (a[q.why] || 0) + 1), a), {}))) console.log('  refused', n, why)
