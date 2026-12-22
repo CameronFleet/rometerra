@@ -185,6 +185,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     draw(true)
     c.setLineDash([])
   }
+  const blobAt = (c, x, y, r, color) => (c.beginPath(), c.arc(x, y, r, 0, 7), (c.fillStyle = color), c.fill())
   // The goal: a red banner on a pole, in a gold ring.
   function banner(c, x0, y, aside) {
     let x = x0
@@ -327,6 +328,12 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         if (q.e.kind === 'shop') { shopSign(c, x, y, 10.5 * dpr, q.e.n.sign); drawn.push({ x, y, r: 10 * dpr, tip: y, n: q.e.n, e: q.e }); continue }
         const hit = art.marker(c, q.e, x, y, dpr * 0.92, q.e.key === st.selected?.key)
         drawn.push({ ...hit, tip: hit.tip ?? y, n: q.e.n, e: q.e })
+      }
+      // Where he is walking to, unless that is the quest's own flag.
+      const end = st.path.at(-1)
+      if (end && !(goal && Math.hypot(end.x - goal.e.x, end.z - goal.e.z) < 12)) {
+        const [x, y] = at(end)
+        for (const [r, color] of [[11, INK], [9.4, '#fff4d2'], [6.4, '#a3200f'], [2.6, '#fff4d2']]) blobAt(c, x, y, r * dpr, color)
       }
       if (st.ground) {
         const [x, y] = at(st.ground)

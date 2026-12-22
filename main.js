@@ -2066,6 +2066,8 @@ function stop() {
   pending = work = null
   $('#progress').style.display = 'none'
 }
+// The bigger city's map opens on a walk without ending it: he waits while he looks, and walks on when it shuts.
+const walksOn = (name) => name === 'Map' && grand() && path.length > 0 && !work && !patrol.target
 function travel(dest, key = null) {
   if (crossing || about.riding) return // M3
   close()
@@ -2868,7 +2870,7 @@ document.addEventListener('click', (e) => {
     return sound([392], 0.16)
   }
   if (b.dataset.open) {
-    if (!(docked() && dockTabs.includes(b.dataset.open))) stop()
+    if (!(docked() && dockTabs.includes(b.dataset.open)) && !walksOn(b.dataset.open)) stop()
     menu(b.dataset.open)
     sound([392], 0.16)
   }
@@ -3166,7 +3168,7 @@ addEventListener('keydown', (e) => {
       return dockTab(name, true)
     }
     if (page === name) return close()
-    stop()
+    if (!walksOn(name)) stop()
     return menu(name)
   }
   // With a modal panel open, leave Space, Enter and Tab to its buttons.
