@@ -12,6 +12,7 @@ import { SHADE, GLOW, SWAY } from './town-mesh.js'
 import { elevation } from './geography.js'
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
 const CHANGE = 0.35 // seconds
+const ROW = 256 // instances to a line of the colours' picture (one line each ran past the tallest picture a phone can hold)
 const FAR = 0, MID = 1, NEAR = 2, NAMES = ['far', 'mid', 'near']
 
 // The game's flat, matt stone; colour, lamplight, tint and sway come packed with each corner.
@@ -53,7 +54,8 @@ class Stone extends T.MeshStandardMaterial {
         #endif
         if(low.a>.5){
           #ifdef USE_BATCHING
-          vPaint.rgb*=texelFetch(looks,ivec2(int(low.a+.5)-1,int(getIndirectIndex(gl_DrawID))),0).rgb;
+          int which=int(getIndirectIndex(gl_DrawID));
+          vPaint.rgb*=texelFetch(looks,ivec2(which%${ROW}*4+int(low.a+.5)-1,which/${ROW}),0).rgb;
           #else
           vPaint.rgb*=tint[int(low.a+.5)-1];
           #endif
@@ -152,7 +154,7 @@ export class Town {
       o.faded = o.hidden = o.shown = false
     }
     const batch = (this.batch = new Batch(whole, n, models, new Stone(this.shared), (id) => this.boxOf(id)))
-    const looks = (this.shared.looks.value = new T.DataTexture(new Float32Array(n * 16), 4, n, T.RGBAFormat, T.FloatType))
+    const looks = (this.shared.looks.value = new T.DataTexture(new Float32Array(Math.ceil(n / ROW) * ROW * 16), ROW * 4, Math.ceil(n / ROW), T.RGBAFormat, T.FloatType))
     for (const o of things)
       for (const p of o.parts) {
         p.id = batch.addInstance(batch.ids[p.k])

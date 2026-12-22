@@ -1,0 +1,75 @@
+// The designer's plan -> the game's own data (city-data.js), checked by the game's own walking rules. Run it again on any
+// later version:   node tools/new-city/convert.mjs ~/rome-models/plan/v1.1
+//   1. reads and checks the files' shape     2. writes them small     3. builds the city from them in a process of its own
+//   (check.mjs), which says what cannot be reached or does not fit     4. leaves those plots out and does it once more.
+// Anything refused is listed, by the plan's own ids, in tools/new-city/refused.json. Nothing about one plan is written here.
+import { readFile, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { pack } from '../../plan-code.js'
+const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
+if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
+const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
+const [meta, hills, landmarks, places, plots, roads, forums] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] })])
+const UP = 50 // counts to a metre, as extent.js has them on map 2
+const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
+const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
+if (hills.heights.length !== hills.columns * hills.rows) throw new Error('hills.json: the heights do not fill the grid')
+if (meta.scale !== 1.25) throw new Error('scale ' + meta.scale + ': extent.js has 1.25')
+for (const o of landmarks) if (!number(o, 'x', 'z', 'yaw', 'w', 'd', 'h')) throw new Error('landmark ' + o.id + ' is not whole')
+const ids = new Set()
+const good = plots.filter((q) => {
+  const why = !number(q, 'x', 'z', 'yaw', 'w', 'd') ? 'numbers missing' : ids.has(q.id) ? 'the id is used twice' : null
+  ids.add(q.id)
+  if (why) refused.plots.push({ id: q.id, why })
+  return !why
+})
+const ways = roads.filter((q) => { const ok = q.pts?.length > 1 && q.y?.length === q.pts.length && q.half > 0; if (!ok) refused.roads.push({ id: q.id, why: 'no line' }); return ok })
+const names = (list) => [...new Set(list)].sort()
+const cm = (n) => Math.round(n * 100)
+async function write(keep) {
+  const sizes = names(keep.map((q) => q.w + 'x' + q.d)), trades = names(keep.map((q) => q.trade)), models = names(keep.map((q) => q.model))
+  const row = new Map()
+  for (const q of keep) row.has(q.group) || row.set(q.group, row.size)
+  const col = (f) => pack(keep.map(f))
+  const data = {
+    meta: { version: meta.version, date: meta.date, bounds: meta.bounds },
+    heights: { origin: hills.origin, step: hills.step, columns: hills.columns, rows: hills.rows, up: UP, data: pack(hills.heights.map((h) => Math.round(h * UP))) },
+    roads: {
+      count: ways.reduce((n, q) => n + q.pts.length, 0),
+      list: ways.map((q) => [q.key || q.id, q.cls, q.half, q.carts && !q.steps?.length ? 1 : 0, q.pts.length, q.steps?.length ? q.steps : 0]),
+      points: { x: pack(ways.flatMap((q) => q.pts.map((p) => cm(p[0])))), z: pack(ways.flatMap((q) => q.pts.map((p) => cm(p[1])))), y: pack(ways.flatMap((q) => q.y.map(cm))) },
+    },
+    plots: {
+      count: keep.length, trades, models, sizes: sizes.map((s) => s.split('x').map(Number)),
+      columns: {
+        x: col((q) => cm(q.x)), z: col((q) => cm(q.z)), yaw: col((q) => Math.round(q.yaw * 1e4)), size: col((q) => sizes.indexOf(q.w + 'x' + q.d)),
+        trade: col((q) => trades.indexOf(q.trade)), model: col((q) => models.indexOf(q.model)), row: col((q) => row.get(q.group)),
+        flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0)),
+      },
+    },
+    landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances }) => ({ id, name, x, z, yaw, w, d, h, floor, ways: entrances.map((e) => [...e.at, e.facing]) })),
+    places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
+    shared: forums.shared.map((q) => q.line),
+  }
+  const text = '// Written by tools/new-city/convert.mjs from plan ' + meta.version + '. Do not change by hand.\nexport default ' + JSON.stringify(data) + '\n'
+  await writeFile(join(root, 'city-data.js'), text)
+  return text.length
+}
+let keep = good, size = 0, report = null
+for (let round = 1; round <= 4; round++) {
+  size = await write(keep)
+  report = JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), '--json'], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28 }).toString().split('\n').findLast((l) => l.startsWith('{')))
+  console.log('round', round, 'plots', keep.length, 'refused', report.plots.length, 'other faults', report.faults.length)
+  if (!report.plots.length) break
+  const out = new Map(report.plots.map((q) => [q.n, q.why]))
+  refused.plots.push(...keep.map((q, n) => ({ id: q.id, why: out.get(n) })).filter((q) => q.why))
+  keep = keep.filter((_, n) => !out.has(n))
+}
+refused.faults = report.faults
+refused.kept = keep.length
+await writeFile(join(root, 'tools/new-city/refused.json'), JSON.stringify(refused, null, 1) + '\n')
+console.log('city-data.js', (size / 1024).toFixed(0), 'KB; plots kept', keep.length, 'of', plots.length)
+for (const [why, n] of Object.entries(refused.plots.reduce((a, q) => ((a[q.why] = (a[q.why] || 0) + 1), a), {}))) console.log('  refused', n, why)
+for (const f of report.faults) console.log('  fault', JSON.stringify(f))
