@@ -37,7 +37,7 @@ K known, L likely, G guessed. Scale in the city: **0.785** of real, in one numbe
 | Bronze stars or rosettes in them | possible | L [enW], [Agr] |
 | Floor | squares and roundels by turns, 10 feet wide, with 3-foot bands; porphyry, granite, giallo antico, pavonazzetto; partly relaid | K [Intro], [itW], [Liv] |
 | Its fall | highest near the middle by about 30 cm; 22 holes | K [itW]; their exact places G |
-| Steps | seven today in the reconstruction, fountains at both ends [Agr]; five in [itW]; yellow Numidian marble [OU] | L |
+| Steps | seven, with a fountain at each end [Agr]; five in [itW]; yellow Numidian marble [OU] | L |
 | Forecourt | travertine slabs 80 x 90 cm, 2.5 m under today's square [Tur]; colonnades of grey granite on three sides [itW]; an "arch" in the middle, debated [Siw]. Length: not found | K / L |
 | Date | first design 112-114, dome about 122-124, porch about 124-125, dedicated 125-127 [MWJ]. Stamps in place are mostly Trajan's or very early Hadrian's; dated ones 114, 115, 116, 123 [Het] | L |
 
