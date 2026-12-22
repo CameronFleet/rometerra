@@ -13,6 +13,7 @@
 // into one mesh each; about 25 draw calls, three point lamps and one door light, no shadows.
 import { city } from './extent.js'
 import { at as inCity, placed, yawAt } from './city-turn.js'
+import { PLAN } from './city-plan.js'
 import * as T from 'three'
 import { person } from './art.js'
 import * as Q from './quests.js'
@@ -640,12 +641,15 @@ export const picketSpots = [
   [-76, -133, 0.5], // the Porta Fontinalis
   [-71, -141, -0.4],
 ].map(stand)
+// On the bigger map the temple's front has its own place and turn: on either side of its steps.
+if (PLAN) picketSpots.splice(9, 2, [-43.5, -13, -0.37], [-59, -18.5, -0.37])
 export const standardSpots = [
   [21.4, -7.6, -1.8],
   [-26.6, 5.2, 1.2],
   [-44.2, -12.2, 0.9],
   [-74.6, -134.4, 0.5],
 ].map(stand)
+if (PLAN) standardSpots.splice(2, 1, [-42, -12.4, -0.37])
 const CAESAR_AT = stand([-34, -2, 1.4]) // facing the Forum
 export const CAESAR = { x: CAESAR_AT[0], z: CAESAR_AT[1], yaw: CAESAR_AT[2] }
 // The fasces: a bundle of birch rods tied with red thongs. No axe: inside the city a magistrate's lictors

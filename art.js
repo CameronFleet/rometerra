@@ -3373,9 +3373,9 @@ function streetLife(scene, lanes) {
           Array.from({ length: hi - lo + 1 }, (_, j) => j + lo).every((i) =>
             [-1, 1].every((s) => street(x + i * dx + s * dz, z + i * dz + s * dx)),
           )
-        )
-          carts.push(lane)
-        else if (rand() < 0.14) dogs.push(lane)
+        ) {
+          if (!(PLAN && Math.hypot(x, z) < 60)) carts.push(lane) // (none in the bigger city's Forum, where a new player starts)
+        } else if (rand() < 0.14) dogs.push(lane)
         break
       }
     }
@@ -3414,7 +3414,7 @@ function streetLife(scene, lanes) {
             const lane = [a, b, a + 9, b]
             lanes.push(lane)
             if (j === 0 && rand() < 0.18) dogs.push(lane)
-            else if (j === 1 && rand() < 0.11) carts.push(lane)
+            else if (j === 1 && rand() < 0.11 && !(PLAN && Math.hypot(a, b) < 60)) carts.push(lane)
           }
         }
       }

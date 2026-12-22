@@ -5,6 +5,8 @@
 // on foot with his lictors in the Forum, and his pickets on the treasury steps.
 import { city } from './extent.js'
 import { direction, placed, turned } from './city-turn.js'
+import { PLAN } from './city-plan.js'
+import { viae } from './viae.js'
 import { text as text2 } from './quests/text-ink2.js'
 import { cityMood } from './city-mood.js'
 
@@ -55,8 +57,16 @@ export const ROAD = { inward, across }
 // The courier's road into the Forum (the Via Sacra), the road out (the Via Flaminia), Caesar's walk.
 // (The rider and Caesar cover the same ground in the same seconds at any scale: the far end moves, the way there does not.)
 const way = ([x, z], back) => { const [a, b] = direction(back); return { from: [x + a, z + b], to: [x, z] } }
-export const COURIER = way(placed(-2, -13), [72, 37])
+export const COURIER = PLAN ? { from: [66.5, 42.9], to: placed(-2, -13) } : way(placed(-2, -13), [72, 37]) // (the bigger city: clear of the Regia)
 export const EXODUS = { from: [city(-47.5), city(-70)], dir: [-66 / 131.7, -114 / 131.7] } // towards the Porta Fontinalis
+// The bigger city's Via Flaminia bends, and starts where the Clivus Argentarius ends: there they keep to the road itself.
+const outward = PLAN ? viae.find((v) => v.key === 'via-flaminia-urbs').segs.map((q) => ({ x: q.X, z: q.Z, dx: -q.dx, dz: -q.dz, l: q.l })).reverse() : null
+// So many metres out along it, `lane` metres to the right of its middle: [x, z, the way it goes there].
+export function leaving(d, lane = 0) {
+  let [x, z, dx, dz] = [...EXODUS.from, ...EXODUS.dir]
+  if (outward) for (const q of outward) { ;({ x, z, dx, dz } = q); if (d <= q.l) break; if (q !== outward.at(-1)) d -= q.l }
+  return [x + dx * d - dz * lane, z + dz * d + dx * lane, Math.atan2(dx, dz)]
+}
 export const WALK = way(placed(-31, -1.5), [19, 3])
 const CROWD = turned(6, -6), PAST = turned(-10, -50 / 3)
 
@@ -82,13 +92,10 @@ export function staging(id, local) {
   }
   if (id === 'exodus') {
     // The ones who backed Pompey leave up the Via Flaminia with carts of silver; walkers, litters, slaves with chests.
-    const [dx, dz] = EXODUS.dir
-    const yaw = Math.atan2(dx, dz)
     for (let i = 0; i < 46; i++) {
       const lane = ((i * 7) % 5) - 2
       const d = 2.5 + i * 1.7 + local * 1.7 * (1 + (i % 3) * 0.12)
-      const x = EXODUS.from[0] + dx * d - dz * lane * 1.1,
-        z = EXODUS.from[1] + dz * d + dx * lane * 1.1
+      const [x, z, yaw] = leaving(d, lane * 1.1)
       const list = i % 5 === 0 ? out.senator : i % 4 === 1 ? out.woman : out.citizen
       list.push([x, z, yaw + 0.1 * Math.sin(i), gait(local * 6 + i)])
     }
@@ -96,8 +103,9 @@ export function staging(id, local) {
       const d = 9 + i * 19 + local * 1.5
       const side = i % 2 ? 2.2 : -2.2
       // Share a pose within each pair, with the rear team three samples behind.
-      const travel = local * 1.5 * Math.hypot(dx, dz) + (i < 2 ? 0.48 : 0)
-      out.cart.push([EXODUS.from[0] + dx * d + dz * side, EXODUS.from[1] + dz * d - dx * side, yaw, 0, travel])
+      const travel = local * 1.5 * Math.hypot(...EXODUS.dir) + (i < 2 ? 0.48 : 0)
+      const [x, z, yaw] = leaving(d, -side)
+      out.cart.push([x, z, yaw, 0, travel])
     }
   }
   if (id === 'march') {
@@ -169,11 +177,8 @@ export function camera(id, k, local = 0) {
     return { eye: mix(high([-12, 5.6, -20]), high([-10, 4.6, -18]), e), aim: [x * 0.7 + PAST[0] * 0.3, 1.6, z * 0.7 + PAST[1] * 0.3], fov: 52 }
   }
   if (id === 'exodus') {
-    const [dx, dz] = EXODUS.dir
-    const from = EXODUS.from
-    const eye = [from[0] + dx * 0.5, 4.4, from[1] + dz * 0.5]
-    const aim = [from[0] + dx * 50, 2.4, from[1] + dz * 50]
-    return { eye: mix(eye, [eye[0] + dx * 7, eye[1] + 2.5, eye[2] + dz * 7], e), aim, fov: 50 }
+    const [a, b, c] = [0.5, 7.5, 50].map((d) => leaving(d))
+    return { eye: mix([a[0], 4.4, a[1]], [b[0], 6.9, b[1]], e), aim: [c[0], 2.4, c[1]], fov: 50 }
   }
   if (id === 'march') {
     // Low at the roadside as the horsemen come at us, then easing back and up a little as the column
@@ -195,6 +200,7 @@ export function camera(id, k, local = 0) {
     return { eye, aim, fov: 44 + close * 10 }
   }
   // treasury: from the Forum up to the Temple of Saturn and its pickets, Caesar holding court below.
+  if (PLAN) return { eye: mix([-27, 2.6, 2], [-24, 10, 11], e), aim: mix([-44, 3.2, -20], [-45, 3, -24], e), fov: 52 } // (the temple's front looks down the Vicus Iugarius there)
   return { eye: mix(high([-24, 2.6, 9]), high([-19, 10, 15]), e), aim: mix(high([-40, 3.2, -6]), high([-42, 3, -8]), e), fov: 52 }
 }
 

@@ -211,7 +211,8 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     // goes indoors at once, near or far (shutters down); when it rises, the
     // street refills from the edge of the fog as usual.
     mood = 1,
-    thin = false
+    thin = false,
+    calm = false // a new journey's first moments: no cart is sent out
   const nudge = { x: 0, z: 0 }
   const groups = new Map()
   const at = { x: 0, z: 0, hx: 0, hz: 1 }
@@ -325,7 +326,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
       country = density(hour, false)
     want = {
       foot: Math.min(cap.foot, Math.round((near.foot[0] * town.foot + near.foot[1] * country.foot) * mood)),
-      wheeled: Math.min(cap.wheeled, Math.round((near.wheeled[0] * town.wheeled + near.wheeled[1] * country.wheeled) * mood)),
+      wheeled: calm ? 0 : Math.min(cap.wheeled, Math.round((near.wheeled[0] * town.wheeled + near.wheeled[1] * country.wheeled) * mood)),
     }
     return near
   }
@@ -507,6 +508,12 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     // M1 city mood: 1 normal, 0.35 in flight (city-mood.js).
     get density() {
       return mood
+    },
+    get calm() {
+      return calm
+    },
+    set calm(on) {
+      calm = on
     },
     set density(f) {
       f = Math.max(0, Math.min(1, +f || 0))

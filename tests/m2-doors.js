@@ -15,6 +15,7 @@ import { day } from '../calendar.js'
 import { boot, harness, wait, frameTimer, measure } from './m1-helpers.js'
 import { doorsSave } from './m2-doors-fixture.js'
 import { arenaPlay } from './arena-bot.js'
+import { at } from '../city-turn.js' // (a place in the first map's metres, on whichever map this is)
 
 const out = process.env.OUT || '.playtest/m2-doors'
 await mkdir(out, { recursive: true })
@@ -337,12 +338,12 @@ async function streets(size) {
   const shot = await h.shot('arrival-streets')
   report.sizes[size + '-streets'] = shot
   // Caesar's pickets at the treasury with the Thirteenth's standard, and Caesar holding court by it.
-  await h.page.evaluate(() => Object.assign(window.__t.p, { x: -27, z: 3 }))
+  await h.page.evaluate((q) => Object.assign(window.__t.p, q), at(-27, 3))
   await h.page.evaluate(() => window.__t.view.orbit(-Math.PI / 2.2 / 0.006, 0))
   await wait(2500)
   report.sizes[size + '-pickets'] = await h.shot('pickets-treasury')
   // Talk to him: one of his lines (text-ink2 mood.arrival.caesar).
-  await h.page.evaluate((name) => window.__t.talk({ id: 'caesar', name, x: -34, z: -2 }), text.mood.arrival.caesar.name)
+  await h.page.evaluate((n) => window.__t.talk(n), { id: 'caesar', name: text.mood.arrival.caesar.name, ...at(-34, -2) })
   await wait(600)
   const said = await h.page.locator('#notice').textContent()
   assert.ok(text.mood.arrival.caesar.lines.some((l) => said.includes(l)), 'Caesar speaks: ' + said)

@@ -20,7 +20,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds } from './landmark-view.js'
 import { senators } from './senate.js'
-import { updateGreats, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
+import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
@@ -163,6 +163,8 @@ export function createView(canvas, state) {
   const fronts = PLAN ? frontsOf(homes) : []
   const roadway = pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(rome, { phone })
+  let unseen = PLAN ? 1e-6 : 0 // seconds the title page has waited for its picture (style.css)
+  if (unseen) document.body.classList.add('unseen')
   globalThis.__traffic = flow
   const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
   // One instance per closed shop. The terrain shader lifts it with the facade.
@@ -1557,6 +1559,13 @@ export function createView(canvas, state) {
           intercept(x, z, r, h) || rays.some((ray) => ray(x, z, r ?? 1.03, h ?? 3.3))
     }
     if (fight !== currentBout) clearStreet(fight, p)
+    // The first moments of a new journey: nobody passes close by him, between him and the lens down to his feet, or so close
+    // behind that the two run together in the picture, and no cart comes near, so that a new player sees at once who he is. The people of the quest stay where they are.
+    const calm = PLAN && state.intro === 0 && Math.hypot(p.x, p.z - 3) < 12
+    const [awayX, awayZ] = [Math.sin(bearing), Math.cos(bearing)], behindHim = (x, z) => { const back = (p.x - x) * awayX + (p.z - z) * awayZ; return back > 0 && back < 10 && Math.abs((x - p.x) * awayZ - (z - p.z) * awayX) < 1.3 }
+    const toFeet = calm && sightline(p, eye, null, 0.1), others = clearView
+    const passers = calm ? (x, z, r = 0.64, h) => Math.hypot(x - p.x, z - p.z) < (r > 1 ? 24 : 5) || toFeet(x, z, r + 0.5, 2.2) || behindHim(x, z) || others(x, z, r, h) : clearView
+    flow.sim.calm = calm
     for (const [id, a] of Object.entries(actors)) {
       if (a.hidden) continue // M1 hook: mood extras off duty
       const s = a.stand || home(id, a)
@@ -1572,17 +1581,23 @@ export function createView(canvas, state) {
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
       animate(a, t + s.x, dt, walking)
     }
+    // Who has just caught him in the street stands beside him once the talk is over, not between him and the lens.
+    if (calm && !duo) for (const a of standing.values()) if (a.mesh.visible && !a.aside && Math.hypot(a.x - p.x, a.z - p.z) < 4) {
+      const spot = [2.3, -2.3].map((u) => ({ x: p.x + awayZ * u - awayX * 0.8, z: p.z - awayX * u - awayZ * 0.8 })).find((q) => walkable(Math.round(q.x), Math.round(q.z)))
+      if (spot) stand(a.look, spot.x, spot.z, a.at), (a.mesh.rotation.y = Math.atan2(p.x - spot.x, p.z - spot.z))
+      a.aside = true
+    }
     // Stand-ins leave once Lucius is well away from their step.
     for (const a of standing.values()) if (a.mesh.visible && a.at !== castPlace && !duo && Math.hypot(a.x - p.x, a.z - p.z) > 26) a.mesh.visible = false
     // Make the same small opening in the crowd used for a street bout.
     const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
-    otto.update(p, t, dt, { away: !!(fight || enemy), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
+    otto.update(p, t, dt, { away: !!(fight || enemy || calm), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
     if (region) region.update(p, t, dt, clearView)
     else {
-    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView, camera)
+    life.update(p, t, dt, !!(fight || enemy || collecting || calm), state.bath.step === 4, passers, camera)
     roadway.update(p, dt, range)
     if (!stream) groundLaying?.step(p, Math.max(330, scene.fog.far))
-    flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
+    flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
@@ -1597,14 +1612,17 @@ export function createView(canvas, state) {
     const first = initial
     initial = false
     tilt = ownTilt
+    const page = document.body.classList, opening = page.contains('opening')
     if (!region) {
       stream?.update(p, camera, dt, still || first)
       updateLandmarks(camera.position, dt, lights.lamp, still)
       setCrowd('curia', { full: senators(state) }) // the Senate on its benches, or a few of it
-      updateGreats(camera.position, p, dt, lights.lamp, still)
+      updateGreats(camera.position, p, dt, lights.lamp, still, opening)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
+    // Behind the title the city comes up once all it shows is there in full; it waits three seconds at most, and Begin never.
+    if (unseen && (region || greatsReady() || !opening || (unseen += dt) > 3)) (unseen = 0), page.remove('unseen')
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
