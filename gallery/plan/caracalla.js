@@ -56,7 +56,7 @@ export const inThings = {
 delete inThings.hercules; delete inThings.ring
 export const HERC = { x: 21.55, z: -29.45 } // between the two columns at either end of the cold hall, looking into it: the resting one at the north-west end, his twin at the south-east
 // pools: [x0, x1, z0, z1, height of the rim over the floor]
-export const coldPools = [[7.4, 19.3, -46.6, -38.3], [7.4, 19.3, -20.6, -12.4]], warmPools = [[4.6, 7.5, -13.8, -8.2]]
+export const coldPools = [[7.4, 19.3, -46.6, -38.3], [7.4, 19.3, -20.6, -12.4]], warmPools = [[4.6, 7.2, -13.8, -8.2]]
 // balls on the sand, the rack of weights, the pedestals of the pool's outer giants
 export const gear = [[53, -45.4, 0.9, 0.9], [63.6, -13.9, 0.9, 0.9], [52.4, -14.4, 0.9, 0.9], [64.8, -20.4, 0.6, 1.9], [18.2, -62.55, 2.1, 2.05]]
 export const troughs = [-10, 0, 10] // drinking troughs on the front of the block
@@ -67,10 +67,10 @@ export const cypresses = [...row(54, 72, -91.5, 4), ...rowZ(84.6, -56, -40, 4), 
 export const basins = [[87, -80], [87, 45]].flatMap(([x, z]) => SIDES.map((e) => [e * x, z])), BASIN = 3.4
 export const bases = [[7.4, -93], [7.4, -84], [7.4, -75], [56, 21.5], [68, 21.5], [24, 33]].flatMap(([x, z], i) => SIDES.map((e) => [e * x, z, i])) // statues along the ways
 export const benches = [[20, -84.2, 0], [37, -84.2, 0], [80.4, -71, 0], [94, -71, 0], [88, -8, 0], [88, 14, 0], [40, 73.8, 0], [58, 73.8, 0]].flatMap(([x, z, t]) => SIDES.map((e) => [e * x, z, t]))
-export const gardenLamps = [[4.9, -96.6], [4.9, -69.6], [22, -69], [30, -69], [53, -69], [61, -69], [27, 15.5], [34, 15.5], [104, -31.6], [104, -24.4], [82, 94.6], [91.4, 94.6], [16, 82.8], [46, 82.8]].flatMap(([x, z]) => SIDES.map((e) => [e * x, z])).concat([[-61.4, 94.6], [-68.6, 94.6]])
-export const beds = [[5, 26, 44, 50], [5, 26, 55, 61], [41, 72, 28, 36], [50, 74, -87.4, -76]].flatMap(([x0, x1, z0, z1]) => SIDES.map((e) => [Math.min(e * x0, e * x1), Math.max(e * x0, e * x1), z0, z1])) // flower beds between clipped hedges
+export const gardenLamps = [[4.9, -96.6], [4.9, -69.6], [22, -69], [30, -69], [53, -69], [61, -69], [27, 15.5], [34, 15.5], [104, -31.6], [104, -24.4], [82, 94.6], [91.4, 94.6], [16, 82.8], [46, 82.8], [28.5, -84.2], [45, -84.2]].flatMap(([x, z]) => SIDES.map((e) => [e * x, z])).concat([[-61.4, 94.6], [-68.6, 94.6]])
+export const beds = [[5, 26, 44, 50], [5, 26, 55, 61], [41, 72, 28, 36], [50, 74, -87.4, -76], [46, 62, 63.6, 72]].flatMap(([x0, x1, z0, z1]) => SIDES.map((e) => [Math.min(e * x0, e * x1), Math.max(e * x0, e * x1), z0, z1])) // flower beds between clipped hedges
 export const fields = { sand: [-58, -34, 41, 62], ball: [34, 58, 41, 62], track: [-54, 54, 84.6, 88.4], posts: [[-50, 86.5], [50, 86.5]] } // wrestling ring, ball court, running track
-export const furnace = { x: -47.5, z: 15.2, w: 9, d: 5.2 }, woodpile = [-39.6, 14.6, 4.6, 2.6]
+export const furnace = { x: -46.5, z: 15.35, w: 11, d: 5.7 }, woodpile = [-38.2, 14.6, 4.6, 2.6] // the furnace gallery leans on the bath house, under the heated rooms
 export const lowDoor = { x: -104.6, z: 70 } // the way down that nobody explains
 // people who belong to the model: [x, z, the way they look, pose, dress, colour, height of the seat or floor (absolute)]
 export const bathers = [
@@ -86,7 +86,7 @@ export const bathers = [
 export const hotBathers = [[2, -0.12, 0xf6ead0], [4, 0.1, 0xe58f78], [5, -0.06, 0xf6ead0], [7, 0.12, 0xf0b02e]] // [which bay, along it, colour]: in the hot pools
 export const sitters = [[20.4, -84.2, 0], [-37.6, -84.2, 0], [94.4, -71, 0], [88.6, -8, 0], [-87.6, 14, 0], [40.6, 73.8, 0], [-58.4, 73.8, 0]] // on the garden's benches
 export const watchers = [[-21, 3], [-19.6, 3], [-6, 5], [9, 2], [10.4, 2], [11.8, 2], [30, 4], [31.4, 4], [-38, 6], [22, 7]] // on the stadium seats: [x, row]
-export const players = [[-47.6, 51.4, 1.4, 'wrestle', 0xb98a5a], [-45.9, 51.4, -1.5, 'wrestle', 0x5f8a5a], [-39.6, 46.2, -0.9, 'stand', 0xb0301f], [43, 48.6, 0.8, 'ball', 0xe0a13a], [49.6, 55.4, -2.3, 'ball', 0x2b8290], [-15.2, 85.6, pi / 2, 'run', 0xf6ead0], [-12, 87.2, pi / 2, 'run', 0xc4302b], [-45, 20.8, 2.9, 'work', 0x9a5a34]]
+export const players = [[-47.6, 51.4, 1.4, 'wrestle', 0xb98a5a], [-45.9, 51.4, -1.5, 'wrestle', 0x5f8a5a], [-39.6, 46.2, -0.9, 'stand', 0xb0301f], [43, 48.6, 0.8, 'ball', 0xe0a13a], [49.6, 55.4, -2.3, 'ball', 0x2b8290], [-15.2, 85.6, pi / 2, 'run', 0xf6ead0], [-12, 87.2, pi / 2, 'run', 0xc4302b], [-41.6, 20.2, 2.9, 'work', 0x9a5a34]]
 // ---- heights
 const inRect = (x, z, [x0, x1, z0, z1], m = 0) => x > (x0 === 0 ? -1 : x0 + m) && x < x1 - m && z > z0 + m && z < z1 - m
 const boxAt = (x, z, [a, c, w, d], m = 0.28) => abs(x - a) < w / 2 + m && abs(z - c) < d / 2 + m
@@ -121,11 +121,13 @@ export function height(x, z) {
   const ax = abs(x), S = D.side, B = D.back, L = D.library, T = D.front, up = (t) => D.step * min(6, max(0, fl(t / D.tread) + 1)) // six steps from the street
   // ---- the street, the arcade and the front gate
   if (z < T.z1) {
-    if (z < T.arcade - 0.3) { if (z > T.arcade - 1 && ax > T.gate + 0.2) return null; if (ax > 118.9 || z < -122 || (ax > T.gate - 0.34 && ax < 6.6 && z > T.z0 - 0.75)) return null; if (z < T.z0) return z > T.z0 - 0.75 && !inArch(ax) ? null : 0; return z < T.z0 + 1.15 && !inArch(ax) ? null : (ax > 3 && ax < 6.1 && z < -114.6) ? null : 0 }
+    if (z < T.arcade - 0.3) { if (z > T.arcade - 1.15 && ax > T.gate + 0.2) return null; if (ax > 118.9 || z < -122 || (ax > T.gate - 0.34 && ax < 6.6 && z > T.z0 - 0.75)) return null; if (z < T.z0) return z > T.z0 - 0.75 && !inArch(ax) ? null : 0; return z < T.z0 + 1.15 && !inArch(ax) ? null : (ax > 3 && ax < 6.1 && z < -114.6) ? null : 0 }
     return ax < T.gate - 0.34 ? up(z - T.arcade - 1) : null
   }
-  if (ax > S.x0 - 0.8) { if (abs(z - S.z) > S.half - 0.32 || ax > 124) return ax > 120.2 && ax < 124 && abs(z - S.z) < 4 ? 0 : null; return ax > 120.2 ? 0 : up(120.2 - ax) }
-  if (z < T.z1 + 0.75 && ax > T.gate - 0.3) return null
+  if (ax > S.x0 - 0.8) {
+    if (ax > 119.8 && ax < 121 && abs(z - S.z) > S.half - 0.5 && abs(z - S.z) < 4) return null
+    if (abs(z - S.z) > S.half - 0.32 || ax > 124) return ax > 120.2 && ax < 124 && abs(z - S.z) < 4 ? 0 : null; return ax > 120.2 ? 0 : up(120.2 - ax) }
+  if (z < T.z1 + 1 && ax > T.gate - 0.3) return null
   if (z > B.z - 1.15) {
     if (abs(x - B.gate) < (z > 116.7 ? 4 : B.half - 0.32) && z < 121) return z > 116.7 ? 0 : z < B.z ? G : up(116.7 - z)
     if (z > 116.4) return null
@@ -138,7 +140,7 @@ export function height(x, z) {
   // ---- the bath block and its steps
   if (ax < D.bx + 0.3 && z > D.z0 - 0.3 && z < D.z1 + 0.3) return blockFloor(x, z)
   if (hypot(x, z - H.z) < H.out + 1.4) return hypot(x, z - H.z) < H.r ? blockFloor(x, z) : null
-  for (const [a, c, s] of doorsOut) { const t = (z - c) * s; if (abs(ax - a) < 2.9 && t > 0 && t < 2.6) return abs(ax - a) > 2.05 && t < 2.2 ? null : t < 1.6 ? F : t < 2.1 ? F - 0.17 : G }
+  for (const [a, c, s] of doorsOut) { const t = (z - c) * s; if (abs(ax - a) < 3.3 && t > 0 && t < (abs(ax - a) < 2.9 ? 2.6 : 2.3)) return abs(ax - a) > 1.9 && t < 2.3 ? null : t < 1.6 ? F : t < 2.1 ? F - 0.17 : G }
   if (ax < D.bx + 0.9 && z > D.z0 - 0.9 && z < D.z1 + 0.9) return null
   if (z > D.z0 - 2.1 && z < D.z0 && troughs.some((t) => abs(x - t) < 2.25)) return null
   // ---- the halls along the sides, with their walk
@@ -169,7 +171,7 @@ function libraryFloor(x, z) {
   return LF + (d < 1.35 ? 0.34 : d < 1.85 ? 0.17 : 0)
 }
 // ---------------------------------------------------------------- solid parts: [u, v, width, depth, from, to, turn]
-export const boxes = { range: [], garden: [], back: [], block: [], pool: [], cold: [], yards: [], hot: [], library: [], shut: [] }
+export const boxes = { range: [], garden: [], back: [], block: [], pool: [], cold: [], yards: [], hot: [], library: [], shut: [], shutlib: [] }
 { // walls of the block: everything that is neither room nor door, joined into long boxes
   const open = [...Object.values(ROOMS), ...DOORS.map((d) => d.slice(0, 4)), [37.45, 46, -38, -20.9], [66.7, 74.4, -47, -12], [0, 18.6, -2.2, 12.5], [4.6, 7.8, -14, -8], ...coldPools.map((q) => q), [0, 19.3, -63.6, -47.2]]
   const xs = [...new Set([0, D.bx, ...open.flatMap((q) => [q[0], q[1]])])].filter((v) => v <= D.bx).sort((a, c) => a - c), zs = [...new Set([D.z0, D.z1, ...open.flatMap((q) => [q[2], q[3]])])].filter((v) => v >= D.z0 && v <= D.z1).sort((a, c) => a - c)
@@ -230,12 +232,12 @@ export const boxes = { range: [], garden: [], back: [], block: [], pool: [], col
   for (const [a, c, z0, z1] of beds) g.push([(a + c) / 2, z0 + 0.7, c - a - 0.8, 0.6, 0, G + 0.65], [(a + c) / 2, z1 - 0.7, c - a - 0.8, 0.6, 0, G + 0.65])
   for (const [x, z] of planes) g.push([x, z, 0.8, 0.8, 0, G + 4]); for (const [x, z] of cypresses) g.push([x, z, 1.2, 1.2, 0, G + 6]); for (const [x, z] of basins) g.push([x, z, 5.6, 5.6, 0, G + 0.8], [x, z, 7, 3, 0, G + 0.8], [x, z, 3, 7, 0, G + 0.8])
   for (const [x, z] of bases) g.push([x, z, 1.5, 1.5, 0, G + 4]); for (const [x, z] of gardenLamps) g.push([x, z, 0.6, 0.6, 0, G + 2.6]); for (const [x, z] of benches) g.push([x, z, 2.6, 0.6, 0, G + 0.5])
-  g.push([furnace.x, furnace.z, furnace.w, furnace.d, 0, G + 3.6], [woodpile[0], woodpile[1], woodpile[2], woodpile[3], 0, G + 1.9], [lowDoor.x, lowDoor.z, 4, 5.4, 0, G + 3.2]); for (const [x, z] of [...fields.posts, ...players]) g.push([x, z, 0.8, 0.8, 0, G + 2])
+  g.push([furnace.x, furnace.z, furnace.w, furnace.d, 0, G + 5.8], [woodpile[0], woodpile[1], woodpile[2], woodpile[3], 0, G + 1.9], [lowDoor.x, lowDoor.z, 4, 5.4, 0, G + 3.2]); for (const [x, z] of [...fields.posts, ...players]) g.push([x, z, 0.8, 0.8, 0, G + 2])
   for (const [x, z] of sitters) g.push([x, z - 0.3, 0.8, 1, 0, G + 2.2]); for (const [x, k] of watchers) B.push([x, r2(D.seats.z + (k - 0.3) * D.seats.t), 0.8, 1, 0, G + k * D.seats.h + 1.6])
   for (const e of SIDES) for (const [a, c, s] of doorsOut) for (const k of SIDES) g.push([e * (a + k * 2.45), c + s * 1.1, 0.9, 2.2, 0, G + 5.6])
   // doors that stand in until the inside has loaded
-  for (const e of SIDES) { boxes.shut.push([e * 25.6, -65.6, 3.4, 0.4, 0, F + 5], [e * 57, -65.6, 3.6, 0.4, 0, F + 5], [e * 30, 12.1, 3.6, 0.4, 0, F + 5]) }
-  boxes.shut.push([L.door, 97.4, 2 * L.half, 0.4, 0, G + 6])
+  for (const e of SIDES) { boxes.shut.push([e * 25.6, -65.8, 3.6, 0.4, 0, F + 5], [e * 57, -65.8, 3.8, 0.4, 0, F + 5], [e * 30, 12.3, 3.8, 0.4, 0, F + 5]) }
+  boxes.shutlib.push([L.door, 96.65, 2 * L.half + 0.1, 0.4, 0, G + 6.6])
 }
 // Every way in. at: [x, z] in the model's axes; wide: clear width; sill: the ground there; was: where the first plan had its entrance.
 export const ways = [
@@ -245,17 +247,24 @@ export const ways = [
   { name: 'Water carriers’ gate, by the cisterns', at: [D.back.gate, 117], wide: 4.6, high: 5, sill: 0, facing: 'sw', basis: 'guessed', was: [0, 117], why: 'the old map had its only entrance on this side, in the middle. The cisterns stood there, so it moves sideways to where the survey shows stairs' },
 ]
 const piece = (n) => n.map((q) => ({ piece: q })), outer = ['block', 'range', 'garden', 'back'], inner = ['pool', 'cold', 'yards', 'hot', 'library']
-// What to load. The inside comes in five parts, of which no more than two are ever needed at once (at most about 38,000 triangles); `shut` closes every door and roofs the open courts until a part is in.
+// Load by where the player stands (model axes; use |x|). `load(x, z)` gives, for every piece, 'near', 'far' or nothing. Outside 190 m: everything outer far, with `shut` far.
+//   in the block      block, pool, cold, yards, hot near (the rooms see each other through their doors); range, garden, back far. No `shut`. About 84,000 triangles
+//                     within 14 m of an outer door the garden is near as well: about 104,000
+//   10 m outside a door   what can be seen through it: cold side by the inner front doors, yards and hot by the outer ones, hot by the garden doors. At most about 115,000
+//   library           outer pieces and the library near; the bath house keeps its doors `shut`
+//   garden, street    outer pieces, `shut` and `shutlib` near
+// If a wanted inner piece hasn't arrived, keep `shut` drawn and closed (boxes.shut) until it is in. The library has its own door, piece and boxes `shutlib`.
+const rooms = ['pool', 'cold', 'yards', 'hot'], all = (l, v) => Object.fromEntries(l.map((q) => [q, v])), behind = [['pool', 'cold'], ['pool', 'yards', 'hot'], ['hot', 'cold']] // what shows through each of doorsOut
+export const inBlock = (x, z) => (abs(x) < D.bx && z > D.z0 && z < D.z1) || hypot(x, z - D.hot.z) < D.hot.out
+export function load(x, z) {
+  const far = doorsOut.map(([a, c]) => hypot(abs(x) - a, z - c)), door = min(...far), k = far.indexOf(door), L = D.library, lib = z > L.z0 - 22 && x > L.x0 - 16 && x < L.x1 + 8
+  if (inBlock(x, z)) return { block: 'near', ...all(rooms, 'near'), range: 'far', garden: door < 14 ? 'near' : 'far', back: 'far', shutlib: 'far' }
+  if (door < 10) return { block: 'near', garden: 'near', range: 'near', back: k < 2 ? 'far' : 'near', ...all(behind[k], 'near'), shutlib: 'near' }
+  return { ...all(['block', 'range', 'garden', 'back'], 'near'), shut: 'near', ...(lib ? { library: 'near' } : { shutlib: 'near' }) }
+}
 export const draw = {
-  change: 190, far: { block: 'far', range: 'far', garden: 'far', back: 'far', shut: 'far' }, waiting: { block: 'near', range: 'near', garden: 'near', back: 'near', shut: 'near' },
-  // where the player stands (model axes, |x|), and what he needs near besides the four outer pieces; the others show their far version or are left out
-  zones: [
-    { name: 'front garden, pool and side halls', x: [0, 31], z: [-117, -42], near: ['pool', 'cold'] }, { name: 'changing rooms', x: [31, 46], z: [-117, -42], near: ['pool', 'yards'] },
-    { name: 'cold hall, pool end', x: [0, 22], z: [-42, -30], near: ['pool', 'cold'] }, { name: 'cold hall, warm end', x: [0, 22], z: [-30, -15], near: ['cold', 'hot'] },
-    { name: 'the rooms with the tubs', x: [22, 38], z: [-42, -15], near: ['cold', 'yards'] }, { name: 'yards', x: [38, 77], z: [-117, -7], near: ['yards', 'pool'] },
-    { name: 'hot side and back garden', x: [0, 77], z: [-15, 84], near: ['hot', 'yards'] }, { name: 'library', x: [60, 105], z: [84, 117], near: ['library'] },
-  ],
-  doors: { shut: 'four doors to the front, two to the back garden, the library’s door; plain floors in the pool’s and the yards’ courts' },
+  change: 190, far: all(['block', 'range', 'garden', 'back', 'shut', 'shutlib'], 'far'), waiting: all(['block', 'range', 'garden', 'back', 'shut', 'shutlib'], 'near'), load,
+  doors: { shut: 'the four front doors and two garden doors of the bath house, plain floors in the pool’s and the yards’ courts', shutlib: 'the library’s door' },
 }
 const people = [ // [x, z, the way they look, height]
   [1.6, -104, pi, G], [-3, -88, 0.4, G], [2.4, -80, 2.8, G], [27.6, -70, 2.6, G], [-55, -72, 0.6, G], [34, -86.4, -1.2, G], [97, -44, 0.2, G], [-97, 0, 3, G], [98, 30, 1.2, G], [-30, 70, -0.7, G], [12, 78, 0.3, G], [64, 60, -2.2, G], [-72, 90, 0.9, G], [86, 92, 0, G],
@@ -263,13 +272,14 @@ const people = [ // [x, z, the way they look, height]
   [-1.4, -9.4, 0.2, F], [6.6, 14, 2.2, F], [-7.4, 18.6, 1.0, F], [2.6, 23, pi, F], [18.4, -3.8, pi / 2, F], [-40, -3.8, -pi / 2, F], [82.8, 104, -0.7, LF], [96.6, 108.6, 1.9, LF],
 ]
 const views = [
-  { name: 'Through the gate: the brick mountain', at: [0.4, -95.8], look: [15, 8.6, -66], fov: 86 },
+  { name: 'The great round room, from the garden', at: [-28, 58], look: [2, 13, 12], fov: 76 },
   { name: 'A wall like a stage, over the water', at: [0.4, -48.1], look: [0, 6.9, -63.6], fov: 92 },
   { name: 'The cold hall, as high as the clouds', at: [15.7, -29.2], look: [-12, 10.6, -29.8], fov: 88 },
-  { name: 'Under the dome, in the steam', at: [-1.2, 5.2], look: [0.6, 11.4, 26], fov: 92 },
+  { name: 'Under the dome, by the hot pools', at: [-1.2, 5.2], look: [0.6, 11.4, 26], fov: 92 },
   { name: 'The yellow yard and the Bull', at: [61.8, -33.4], look: [71.4, 4.3, -29.6], fov: 80 },
   { name: 'Where you leave your clothes', at: [35.4, -43.2], look: [38.6, 3.8, -63], fov: 84 },
   { name: 'Playing fields and seats', at: [-9, 93.2], look: [-13.5, 2.2, 50], fov: 84 },
+  { name: 'Caracalla signs his baths', at: [0, -96.9], look: [8, 9, -66], fov: 84 },
   { name: 'The library', at: [86.7, 100.9], look: [86.7, 5.4, 114], fov: 88 },
 ]
 const local = ([x, y, z]) => { const c = cos(-0.733), s = sin(-0.733); return [r2(x * c - z * s), y, r2(x * s + z * c)] } // a direction in the city, in the model's axes
@@ -293,7 +303,7 @@ export default {
       { name: 'The bench where clothes go missing', at: [34, -52.6], why: 'Clothes lie in open niches while their owners swim. A purse, a letter or a whole tunic is gone, and the slave paid to watch it swears he never blinked.' },
       { name: 'At the feet of the tired Hercules', at: [-17.6, -31.6], why: 'He holds something behind his back. Walk round and look. Lovers, buyers and spies all say: meet me by Hercules.' },
       { name: 'The masseur’s couch', at: [31.2, 5.4], why: 'Face down, eyes shut, everybody talks. The masseur has heard every secret in the twelfth region and will trade one for another.' },
-      { name: 'The furnace stairs', at: [-47.5, 19.4], why: 'Men go down with wood and come up black. They carry messages under half the building without anyone above knowing, for a coin.' },
+      { name: 'The furnace gallery', at: [-46.5, 19.6], why: 'Men go down with wood and come up black. They carry messages under half the building without anyone above knowing, for a coin.' },
       { name: 'The low door', at: [-101.4, 70], why: 'Torchlight under a plain door, and men who nod to each other and say nothing. They share a meal down there. Ask what the password is.' },
       { name: 'Top row at the running track', at: [2, 94.2], why: 'Somebody is taking bets on the runners, and one of the runners knows it. From here you can also see who uses the back gate.' },
     ],

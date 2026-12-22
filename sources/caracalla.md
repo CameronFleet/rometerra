@@ -1,6 +1,6 @@
 # Baths of Caracalla (Thermae Antoninianae): sources
 
-**Phase shown: as opened in AD 216, with the outer precinct of the next few years.** Work began not before 212; the porticoes round the garden are credited to Elagabalus and Alexander Severus [OA1], [HA]. Lamplit evening bathing belongs to Alexander's reign at the earliest [HA]. Nothing here stood in 49 BC.
+**Phase shown: as opened in AD 216, with the outer precinct of the next few years.** Work began not before 212; the porticoes round the garden are credited to Elagabalus and Alexander Severus [OA1], [HA]. Nothing here stood in 49 BC.
 
 K known, L likely, G guessed. Scale in the city **0.714**, the same for every room. Steps, doors, benches, basins' rims, lamps and couches are the size of people.
 
@@ -14,6 +14,13 @@ K known, L likely, G guessed. Scale in the city **0.714**, the same for every ro
 - **[BMCR]** review of J. DeLaine, The Baths of Caracalla: https://bmcr.brynmawr.edu/1998/1998.11.41/
 - **[DeL87]** J. DeLaine 1987, Papers of the British School at Rome: the publisher's page and notes only, the article is behind a paywall
 - **[HA]** Historia Augusta, lives of Hadrian, Caracalla, Elagabalus, Severus Alexander · **[Sen]** Seneca, Letter 56 (wikisource) · **[Hip]** "Hippias, or the Bath", https://www.attalus.org/translate/hippias.html (generally held not to be by Lucian)
+- **[SSR]** Rome's heritage office, the site's own page: https://soprintendenzaspecialeroma.it/luoghi/terme-di-caracalla/
+- **[MN]** the Farnese hall in Naples, on the Bull: https://www.miti3000.eu/mann-napoli/94-farnese/920-collezione-farnese-sala-16
+- **[RC]** Reggia di Caserta, on its Hercules: https://reggiadicaserta.cultura.gov.it/ercole-e-il-suo-mito-nella-scultura-e-pittura-alla-reggia-di-caserta/
+- **[GW]** M. B. Gensheimer and K. E. Welch, Istanbuler Mitteilungen 63, 2013, 325-377, p. 373: https://doi.org/10.34780/43krb515
+- **[Mil]** I. A. Miliaresis, Heating and Fuel Consumption in the Terme del Foro at Ostia, dissertation 2013, p. 107: https://www.ostia-antica.org/fulltext/miliaresis/miliaresis-2013.pdf
+- **[Juv]** Juvenal, Satire 6: https://www.tertullian.org/fathers/juvenal_satires_06.htm · **[Vit]** Vitruvius 5.10: http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Vitruvius/5*.html
+- **Could not be opened (page refused):** J. DeLaine on the "cella solearis", https://www.academia.edu/122247378 . Said to dispute the jars in the dome; known to us at second hand only
 - **Search extracts only:** the panels at the site (hmdb.org refused the page) on where the Hercules statues were found; a thesis by T. Oetelaar on the need for window glass
 - **Not read:** Piranomonte's guide, Jenewein's and Gensheimer's books (only reported in [OA2] and [Min]); DeLaine's book (only its review); the park's own PDF (its text could not be extracted). No lidar study was found open
 
@@ -24,7 +31,7 @@ K known, L likely, G guessed. Scale in the city **0.714**, the same for every ro
 | Bath block | 214 x 110 [WE], 216 x 112 [Lan], 220 x 114 [OA1] with the hot room | K; small differences |
 | Axis | north-east (street, cold side) to south-west (hot room) | K [WE], [PA] |
 | Platform | garden raised, stairs up from the street [PA]; about 6 high [WE] | K. Here 1.02, bath floors 1.36 |
-| Front and sides | small vaulted rooms in two storeys, "shops and offices" | K [PA]. Which bay held the main stair: L. What each shop sold: G |
+| Front and sides | small vaulted rooms in two storeys, "shops and offices" | the rooms K [PA], [SSR]; their use L. Which bay held the main stair: L. What each shop sold: G |
 | Side halls | each a great curve with an eight-sided domed hall, an oblong one and a heated one | K [PA], [WI]; uses G |
 | Back | stadium-like seats, behind them cisterns: 64 vaulted chambers | K [PA]; 18 cisterns in [WE] counts them otherwise |
 | Libraries | two, in the south and west corners; about 38 x 22, 32 niches, low steps up to them | K the rooms, L the use. Greek and Latin side, statue of Minerva: G |
@@ -36,29 +43,30 @@ K known, L likely, G guessed. Scale in the city **0.714**, the same for every ro
 | Capitals with gods | Hercules, Venus, Mars, from the cold hall | K [Min]. Three of the eight here carry different figures: G |
 | Warm room | small, a passage to the hot room | L [PA] |
 | Hot room | round, 34 to 35 across, eight piers, two tiers of openings, pools between the piers | K [PA], [WE]. Seven pools 9.5 x 5, 1 deep [WE]; the two by the door were put in later [PA]; a pool in the middle [Meer]: not shown |
-| Height | 36 [OA1] to 44 [WE] | debated; 31.2 here is about 44 |
-| Dome | jars in the mortar to lighten it [PA]; pumice in the vaults [Lan] | K. Stepped outside: G |
+| Its span and height | span 36 [OA1]; height about 44 [WE] | span K; the height is a reconstruction (L), since the vault has fallen. 31.2 here is about 44 |
+| Dome | jars in the mortar to lighten it [PA]; pumice in the vaults [Lan] | the jars are disputed, not shown and not told to players. Stepped outside: G |
 | Exercise yards | 50 x 20 (court), walks on three sides, yellow marble columns, a half-round room with six columns | K [PA], [WI]. Frieze of soldiers, arms, barbarians: K [Min] |
 | Sweating room, oiling rooms | concave-walled room beside the hot side | L [WI]. Couches and shelves: G |
 | Athletes' floors | two, found 1824, 101 frames each, now in the Vatican | K [OA3]. Date: fourth century, or about 225 (Insalaco): debated |
 | Other floors | overlapping scales, black and white waves, roundels, sea creatures | K [OA3], photographs. Which room has which: partly G |
 | Walls and vaults | coloured marbles, painted stucco, glass mosaic | K [Tur]. Fish and sea animals on the vaults beside the pool: K [Meer]. Every pattern: G |
-| Tunnels | about 2 km known, about 6 x 6, for carts of wood; watermill later; the largest Mithras shrine known in Rome | K [Min], [PA], [WE]. Shown only as a furnace mouth and a plain door, both in places we chose (G) |
+| Tunnels | about 2 km known [SSR]. The large galleries for carts about 6 x 6 [Min]; smaller pipe tunnels and drains besides (L). Watermill later; one of the largest Mithras shrines that survive in Rome [SSR] | K [SSR], [Min], [PA]. Shown as one furnace gallery and a plain door, both in places we chose (G) |
+| Furnace | furnaces and boilers stood in the underground galleries [SSR]. Three boilers, hot, tepid and cold, over one fire; floors on brick piers two feet high with the flame drawn under them [Vit] | K in general, G here. Ours is lifted to the garden's edge, a metre down, and vaulted. Six little piers stand for hundreds |
 
 ## The bronze ceiling
-[HA] (Caracalla 9.4-5) says that the vault of the "cella soliaris" rested on gratings of bronze or copper, and that engineers called it impossible to copy. DeLaine: the round hot room, with a gilded ceiling [OA1], [BMCR]. [Lan] puts it over the pool as a flat ceiling, and [WE] speaks of bronze mirrors above the pool. **Debated.** Shown as a gilded lattice under the dome (G).
+[HA] (Caracalla 9.4-5) says that the vault of the "cella soliaris" rested on gratings of bronze or copper, and that engineers called it impossible to copy. DeLaine: the round hot room, with a gilded ceiling [OA1], [BMCR]; what the metal did there is speculation. [Lan] puts it over the pool as a flat ceiling, and [WE] speaks of bronze mirrors above the pool. **Debated.** Shown as a gilded lattice under the dome (G).
 
 ## Statues
-Over 120 are estimated [OA2]. Found in the 1540s for Paul III and now in Naples: the Bull, the tired Hercules signed by Glykon, a second Hercules, Flora, and others [OA2], [Lan].
-- **Hercules**: found in 1546, head and legs apart. In the cold hall by the site's panels (search extract): L. That the twins face each other at its two ends: G. The skin round his hips is ours.
-- **Bull**: only a note on a print of 1595 puts it at the east yard: L.
+Over 120 are estimated [OA2]. Found in the 1540s for Paul III and now in Naples: the Bull, the tired Hercules signed by Glykon, Flora, and others [OA2], [Lan]. The second Hercules, found with him, is at Caserta [RC].
+- **Hercules**: found in August 1545 [RC], 1546 in other accounts, head and legs apart. He stood between the cold hall and the antechamber towards the yard [GW]: L. Here he stands at the hall's north-west end, his twin on the yard's side: moved (G). That the twins face each other at its two ends: G. The skin round his hips is ours.
+- **Bull**: Du Perac's engraving of 1575 records the find in the south-east yard [MN]; [GW] sees it closing the view from the baths towards that yard: probable (L).
 - **Flora**: drawn about ten years before the Farnese digs, so perhaps not from here [OA2]: debated.
 - Achilles and Troilus: K that it was found, G where it stood. Asclepius: a large one existed [WE]; place G. Everything in the garden, the side walls and the libraries: G.
 
 ## How people used it
 - **Route**: undress, exercise, sweat, hot, warm, cold, swim: L, the usual reading. Two mirrored halves: K. That they split a crowd: L.
 - **Numbers**: 1,600 marble seats, Olympiodorus in [PA]: K that he says so. 6,000 to 8,000 a day [WE], [Min]: modern estimates.
-- **Hours**: Hadrian let only the sick bathe before the eighth hour; before Alexander the baths did not open before dawn and closed before sunset; he gave oil for lamps [HA]. The Historia Augusta is late and often unreliable.
+- **Hours**: Hadrian let only the sick bathe before the eighth hour; before Alexander the baths did not open before dawn and closed before sunset; he gave oil for lamps [HA]. The Historia Augusta is late and often unreliable, and this doesn't make him the first: Juvenal has a lady bathing at night a century earlier [Juv], and many lamps have been found in baths [Mil]. After sunset was uncommon, not unknown: L.
 - **Men and women**: Hadrian separated them, Elagabalus allowed mixing, Alexander forbade it again [HA]. What happened here: G.
 - **Noise**: weights, slaps, ball-counting, sausage sellers [Sen], about other baths 150 years earlier.
 - **Lamps and lamp stands, towels, clothes niches, keeper's table**: G here, from the general picture.
@@ -67,4 +75,4 @@ Over 120 are estimated [OA2]. Found in the 1540s for Paul III and now in Naples:
 Aqueducts cut in 537; damage in an earthquake of 847; quarried for churches; capitals in Santa Maria in Trastevere; Paul III's digs in the 1540s; two granite tubs now in Piazza Farnese; the floors in the Vatican [PA], [Lan].
 
 ## Choices of our own
-Six low steps for a climb of 6 m. Gates in the middle of the two sides, from the survey plan (L); the back gate's place (G). The inscriptions on the front, the gate and the libraries are invented (G). The colours of the two halves, yellow to the south-east and red to the north-west, are ours, so that players can tell them apart.
+Six low steps for a climb of 6 m. Gates in the middle of the two sides, from the survey plan (L); the back gate's place (G). The inscriptions on the front, the gate and the libraries are invented (G). So is the gilded Hercules over the gate, 5.5 m high, after the statue found inside (G), and the gate's height. The sun in the hot room stands as high as at midsummer. No steam is drawn. The colours of the two halves, yellow to the south-east and red to the north-west, are ours, so that players can tell them apart.
