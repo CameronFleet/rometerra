@@ -617,6 +617,7 @@ const define = {
   juturna: {
     name: 'Lacus Juturnae',
     airy: true,
+    sight: true, // to be seen from round it, no place to go into
     plan: juturna,
     plot: [3.45, 3.45],
     height: juturnaFloor,
