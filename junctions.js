@@ -57,13 +57,20 @@ function hull(points) {
 
 function build() {
   // 1. Where two streets' roadways overlap (not running along each other: those are hidden, viae.hidden).
+  // (Only streets whose bounds touch are compared: the bigger city has 600.)
+  const box = new Map(viae.map((v) => {
+    const L = lineOf(v), xs = L.flatMap((q) => [q.x, q.X]), zs = L.flatMap((q) => [q.z, q.Z]), r = road(v)
+    return [v, [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...zs) - r, Math.max(...zs) + r]]
+  }))
   const meets = []
   for (const v of viae) {
-    const L = lengthOf(v)
+    const L = lengthOf(v), a = box.get(v)
+    const others = viae.filter((w) => { const b = box.get(w); return w !== v && a[0] <= b[1] && a[1] >= b[0] && a[2] <= b[3] && a[3] >= b[2] })
     for (let s = 0; s <= L; s += 1) {
       const p = at(v, s)
-      for (const w of viae) {
-        if (w === v) continue
+      for (const w of others) {
+        const b = box.get(w)
+        if (p.x < b[0] || p.x > b[1] || p.z < b[2] || p.z > b[3]) continue
         const q = inRoadway(w, p.x, p.z)
         if (!q) continue
         if (Math.abs(q.dx * p.dx + q.dz * p.dz) > 0.97) continue
@@ -177,10 +184,20 @@ function build() {
   return out
 }
 export const junctions = build()
+// The pads by 32 m square, each square's in their own order.
+const NEAR = 6,
+  squares = new Map()
+for (const j of junctions)
+  for (let a = Math.floor((j.box[0] - NEAR) / 32); a <= Math.floor((j.box[1] + NEAR) / 32); a++)
+    for (let b = Math.floor((j.box[2] - NEAR) / 32); b <= Math.floor((j.box[3] + NEAR) / 32); b++) {
+      const k = a * 65536 + b
+      if (!squares.has(k)) squares.set(k, [])
+      squares.get(k).push(j)
+    }
 
 // The pad whose hull (grown by `grow` metres) contains (x, z), if any.
 export function padAt(x, z, grow = 0) {
-  for (const j of junctions) {
+  for (const j of grow > NEAR ? junctions : squares.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)) || []) {
     const [a, b, c, d] = j.box
     if (x < a - grow || x > b + grow || z < c - grow || z > d + grow) continue
     let inside = true

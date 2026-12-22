@@ -30,8 +30,8 @@ for (const c of shortcuts) {
     const to = moved('shortcut:' + c.id + ':' + end)
     if (to) c.line[i] = [to.x, to.z]
   }
-  // The jump of the Velabrum gap is half-way, between the two houses (world.js).
-  if (SCALE !== 1 && c.id === 'velabrum-gap') c.line[1] = [0, 1].map((i) => Math.round((c.line[0][i] + c.line[2][i]) / 2))
+  // Between two ends that were moved, the middle is half-way (the jump of the Velabrum gap, between two houses: world.js).
+  if (c.line.length === 3 && ['from', 'to'].every((end) => moved('shortcut:' + c.id + ':' + end))) c.line[1] = [0, 1].map((i) => Math.round((c.line[0][i] + c.line[2][i]) / 2))
 }
 export const byId = (id) => shortcuts.find((c) => c.id === id)
 // Quest names for the requirement text (only the ones shortcuts need).

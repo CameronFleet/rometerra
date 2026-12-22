@@ -2,8 +2,9 @@
 // (barge.js has its shots; the city renderer draws it through view.sweep, as the flyovers and cutscenes).
 import * as T from 'three'
 import { M, merge, figure } from './aerarium-view.js'
+import { lifted } from './art.js'
 import { elevation } from './geography.js'
-import { SHOTS, shotAt, staging, camera, caption } from './barge.js'
+import { SHOTS, GANG, APART, shotAt, staging, camera, caption } from './barge.js'
 import { text } from './quests/text-ostia.js'
 
 const B = (w, h, d) => new T.BoxGeometry(w, h, d),
@@ -43,33 +44,13 @@ export function hull({ full = true, prow = RED } = {}) {
   for (const [x, z] of [[-1.5, -5], [-0.9, -5.2], [1.4, 5.4]]) parts.push([C(0.24, 0.16, 0.8), 0xb8683c, M(x, 1.4, z)], [C(0.1, 0.12, 0.3), 0xb8683c, M(x, 1.9, z)])
   return parts
 }
-// An ox, 2.4 m long, walking up +z; its legs are drawn apart so that they can step.
-function ox() {
-  const hide = 0xd9c7a3, dark = 0x8c6f4c
-  return [
-    [new T.IcosahedronGeometry(1, 1), hide, M(0, 1.12, 0, 0.46, 0.5, 1.02)],
-    [new T.IcosahedronGeometry(1, 0), hide, M(0, 1.36, 0.72, 0.36, 0.42, 0.46)],
-    [B(0.3, 0.42, 0.62), hide, M(0, 1.36, 1.22, 1, 1, 1, 0.3, 0, 0)],
-    [B(0.22, 0.24, 0.2), dark, M(0, 1.24, 1.58, 1, 1, 1, 0.3, 0, 0)],
-    ...[-1, 1].flatMap((q) => [
-      [new T.ConeGeometry(0.05, 0.46, 5), 0xf2ead2, M(q * 0.3, 1.72, 1.16, 1, 1, 1, 0, 0, -q * 0.75)],
-      [B(0.24, 0.05, 0.12), dark, M(q * 0.27, 1.52, 1.02, 1, 1, 1, 0, 0, q * 0.3)],
-    ]),
-    [C(0.03, 0.02, 0.8, 5), dark, M(0, 0.95, -1.04, 1, 1, 1, 0.12, 0, 0)],
-  ]
-}
-const pair = () => [
-  ...[-0.62, 0.62].flatMap((x) => ox().map(([g, c, m]) => [g, c, M(x, 0, 0).multiply(m)])),
-  [B(1.9, 0.12, 0.16), DARK, M(0, 1.84, 0.75)], // the yoke
-]
-const leg = () => [[C(0.11, 0.07, 0.86, 5), 0xc9b48d, M(0, -0.4, 0)], [B(0.15, 0.1, 0.17), 0x4a3726, M(0, -0.8, 0.02)]]
-
 export const nonius = () => figure('porter', { paint: [[0xb1976d, 0x4f6f7a], [0x7f573c, 0xc9a24b]] })
 const looks = { nonius }
 const shapes = new Map() // look -> geometry, made once
+const people = () => lifted(material())
 export function folk(look) {
   if (!shapes.has(look)) shapes.set(look, merge((looks[look] || (() => figure(look)))()))
-  const m = new T.Mesh(shapes.get(look), material())
+  const m = new T.Mesh(shapes.get(look), people())
   m.name = 'folk ' + look
   return m
 }
@@ -83,8 +64,10 @@ export function moored({ x, z, yaw }) {
   return m
 }
 
+const STEPS = 12
+const TONES = [0xffffff, 0xb9c8d8, 0xe6cfa8, 0xa8b89a, 0xd8a890] // their clothes are not all cut from one cloth
 export function bargeFilm({ s, view, sound }) {
-  let set = null, // the film's own barges, oxen and rope
+  let set = null, // the film's own barges, men and rope
     now = null // { list, t, last, shot, done }
   const el = document.createElement('div')
   el.id = 'bargeFilm'
@@ -130,15 +113,21 @@ export function bargeFilm({ s, view, sound }) {
     const own = mesh([...crew(true)]),
       other = mesh(crew(false)),
       fishing = mesh(rod)
+    // The men on the rope, bent into it, a hand on it before and behind: one mesh for each moment of a stride.
     const team = new T.Group()
-    const body = new T.Mesh(merge([...pair(), ...man(figure('veteran'), 1.9, 0, -0.4, 0)]), mat)
-    const legs = new T.InstancedMesh(merge(leg()), mat, 8)
-    for (const m of [body, legs]) (m.frustumCulled = false), team.add(m)
+    const stride = Array.from({ length: STEPS }, (_, i) => {
+      const a = 0.5 * Math.sin((i / STEPS) * Math.PI * 2)
+      const m = new T.InstancedMesh(merge(figure('porter', { pose: [[-0.95, 0, 0.25], [a - 0.18, 0, 0], [-0.55, 0, -0.35], [-a - 0.18, 0, 0]] })), mat, GANG)
+      m.frustumCulled = false
+      team.add(m)
+      return m
+    })
     const rope = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 1, 5), new T.MeshStandardMaterial({ color: ROPE, roughness: 1 }))
     rope.frustumCulled = false
-    group.add(team, rope)
+    const lead = rope.clone()
+    group.add(team, rope, lead)
     view.add(group, { x: 0, z: 0 })
-    return { group, own, other, fishing, team, legs, rope }
+    return { group, own, other, fishing, team, stride, ropes: [rope, lead] }
   }
   const mx = new T.Matrix4(),
     q = new T.Quaternion(),
@@ -146,6 +135,7 @@ export function bargeFilm({ s, view, sound }) {
     b = new T.Vector3(),
     side = new T.Vector3(1, 0, 0),
     up = new T.Vector3(0, 1, 0),
+    tone = new T.Color(),
     one = new T.Vector3(1, 1, 1)
   function place(id, local) {
     const st = staging(id, local)
@@ -160,29 +150,31 @@ export function bargeFilm({ s, view, sound }) {
       set.fishing.position.copy(m.position)
       set.fishing.rotation.copy(m.rotation)
     }
-    const t = st.teams[0],
-      r = st.ropes[0]
+    const t = st.teams[0]
     set.team.visible = !!t
-    set.rope.visible = !!r
     if (t) {
       set.team.position.set(t.x, elevation(t.x, t.z) + 0.05, t.z)
       set.team.rotation.y = t.yaw
-      for (let i = 0; i < 8; i++) {
-        const x = (i < 4 ? -0.62 : 0.62) + (i % 2 ? 0.24 : -0.24),
-          z = i % 4 < 2 ? 0.62 : -0.66
-        const swing = 0.34 * Math.sin(t.walked * 3.1 + ((i % 4 === 0 || i % 4 === 3) ? 0 : Math.PI) + (i < 4 ? 0 : 0.7))
-        set.legs.setMatrixAt(i, mx.compose(a.set(x, 0.88, z), q.setFromAxisAngle(side, swing), one))
+      for (const m of set.stride) m.count = 0
+      for (let i = 0; i < GANG; i++) {
+        const phase = t.walked * 0.72 + i * 0.37,
+          m = set.stride[Math.floor((phase % 1) * STEPS)]
+        // Bent forward from the feet, and rising a little at each step.
+        m.setMatrixAt(m.count++, mx.compose(a.set(i % 2 ? 0.02 : -0.06, 0.03 * Math.abs(Math.sin(phase * Math.PI * 2)), -i * APART), q.setFromAxisAngle(side, 0.24), one))
+        m.setColorAt(m.count - 1, tone.setHex(TONES[i]))
+        m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true
       }
-      set.legs.instanceMatrix.needsUpdate = true
     }
-    if (r) {
+    set.ropes.forEach((rope, i) => {
+      const r = st.ropes[i]
+      rope.visible = !!r
+      if (!r) return
       a.fromArray(r.from)
       b.fromArray(r.to)
-      const long = a.distanceTo(b)
-      set.rope.position.copy(a).add(b).multiplyScalar(0.5)
-      set.rope.quaternion.setFromUnitVectors(up, b.sub(a).normalize())
-      set.rope.scale.y = long
-    }
+      rope.scale.y = a.distanceTo(b)
+      rope.position.copy(a).add(b).multiplyScalar(0.5)
+      rope.quaternion.setFromUnitVectors(up, b.sub(a).normalize())
+    })
   }
   function end(why) {
     if (!now) return
@@ -194,7 +186,7 @@ export function bargeFilm({ s, view, sound }) {
       set.group.removeFromParent()
       set.group.traverse((o) => (o.geometry?.dispose(), o.isInstancedMesh && o.dispose()))
       set.own.material.dispose()
-      set.rope.material.dispose()
+      set.ropes[0].material.dispose()
       set = null
     }
     done(why)
@@ -222,7 +214,8 @@ export function bargeFilm({ s, view, sound }) {
     sample() {
       if (!now) return null
       const t = performance.now()
-      now.t += Math.min(0.1, Math.max(0, (t - now.last) / 1000))
+      // (A step at most, so that a hitch skips no words; big enough that a slow phone does not make the ride longer.)
+      now.t += Math.min(0.25, Math.max(0, (t - now.last) / 1000))
       now.last = t
       const sh = shotAt(now.list, now.t)
       if (!sh) return end('end'), null

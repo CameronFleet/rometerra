@@ -3,6 +3,8 @@
 // on, and none of it comes up through the paving. Pieces are made one at a time: piece(x0, z0) covers [x0, x0 + SIDE).
 // Pure: positions, texture places and triangles; the colours and the material are landscape.js's.
 import { GRID } from './extent.js'
+import { PLAN } from './city-plan.js'
+import { drain } from './laying.js'
 import { contour, colAt, rowAt, xOf, zOf } from './geography.js'
 export const SIDE = 192 // metres: a piece's side, on lines through 0,0 (two of the 96 m squares)
 const CELL = 4, // height points to a square
@@ -36,10 +38,16 @@ export function splitter(beside) {
     return n
   }
 }
-export function piece(x0, z0, cut) {
+// How far the drawn ground is sunk at a height point: only under paving, and only where its triangles and the paving's
+// would cut a bend differently and let it through (worked out by tools/new-city/paving-check.mjs).
+const sunk = (i, j) => PLAN.sunk.get(j * GRID.width + i) || 0
+export const piece = (x0, z0, cut) => drain(pieceWork(x0, z0, cut))
+// The same in steps, a row of squares at a time.
+export function* pieceWork(x0, z0, cut) {
   const I = Math.round(colAt(x0)), J = Math.round(rowAt(z0)), pos = [], index = [], W = N + 1
-  for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) pos.push(xOf(I + a * CELL), 0, zOf(J + b * CELL))
+  for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) pos.push(xOf(I + a * CELL), -sunk(I + a * CELL, J + b * CELL), zOf(J + b * CELL))
   for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+    if (a % 8 === 0) yield
     const i = I + a * CELL, j = J + b * CELL, n = cut(i, j), k = b * W + a
     if (n === 1) { index.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); continue }
     const s = CELL / n, id = []
@@ -56,9 +64,14 @@ export function piece(x0, z0, cut) {
     }
     for (let q = 0; q <= n; q++) for (let p = 0; p <= n; p++) {
       if (p % n === 0 && q % n === 0) id.push(k + (p ? 1 : 0) + (q ? W : 0))
-      else id.push(pos.length / 3), pos.push(xOf(i + p * s), drop(p, q), zOf(j + q * s))
+      else id.push(pos.length / 3), pos.push(xOf(i + p * s), drop(p, q) - sunk(i + p * s, j + q * s), zOf(j + q * s))
     }
-    for (let q = 0; q < n; q++) for (let p = 0; p < n; p++) { const o = q * (n + 1) + p; index.push(id[o], id[o + n + 1], id[o + 1], id[o + 1], id[o + n + 1], id[o + n + 2]) }
+    for (let q = 0; q < n; q++) for (let p = 0; p < n; p++) {
+      const o = q * (n + 1) + p, x = i + p * s, z = j + q * s
+      // Of its two diagonals the lower one, so that what is drawn never lies over the height map itself.
+      if (at(x, z) + at(x + s, z + s) < at(x + s, z) + at(x, z + s)) index.push(id[o], id[o + n + 1], id[o + n + 2], id[o], id[o + n + 2], id[o + 1])
+      else index.push(id[o], id[o + n + 1], id[o + 1], id[o + 1], id[o + n + 1], id[o + n + 2])
+    }
   }
   return { pos: new Float32Array(pos), index }
 }

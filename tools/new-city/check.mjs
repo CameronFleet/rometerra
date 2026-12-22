@@ -58,6 +58,46 @@ real.free = (x, z) => reached(Math.round(x), Math.round(z), 0.1)
 real.why = (x, z) => (real.free(x, z) ? '' : paper(x, z) || 'blocked on the real ground')
 // (Somebody who stands there takes up the spot himself: beside him will do.)
 for (const b of places.check(real).bad) if (!(b.say === 'blocked on the real ground' && b.key.startsWith('site:') && reached(b.x, b.z, 2.3))) faults.push({ what: 'game place', id: b.key, x: round(b.x), z: round(b.z), say: b.say })
+// A stair's ends: level wherever he can walk in the first two metres from them, round a corner too.
+const { stairs, pointOn, onStair } = await import('../../stairs.js'), { lift } = await import('../../viae.js')
+const feet = (x, z) => elevation(x, z) + lift(x, z)
+for (const o of stairs) for (const end of [0, o.len]) {
+  const q = pointOn(o, end ? end - 0.01 : 0), y = o.runs.at(end ? -1 : 0)[end ? 'y1' : 'y0'], dir = end ? 1 : -1, ways = []
+  let worst = 0, open = 0
+  for (let i = Math.floor(q.x - 4); i <= q.x + 4; i++) for (let j = Math.floor(q.z - 4); j <= q.z + 4; j++) {
+    const past = ((i - q.x) * q.dx + (j - q.z) * q.dz) * dir, side = Math.abs((j - q.z) * q.dx - (i - q.x) * q.dz)
+    if (past < 0.3 || past > 2 || side > o.half || !met[key(i, j)]) continue
+    const on = onStair(i, j)
+    if (on && on.o !== o && on.s > 0.5 && on.s < on.o.len - 0.5) { ways.push(on.o.key); continue }
+    open++
+    worst = Math.max(worst, Math.abs(feet(i, j) - y))
+  }
+  if (ways.length) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: 'under 2 m of landing before the steps of ' + ways[0] })
+  if (!open && !ways.length) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: 'no open ground past it' })
+  else if (open && worst > 0.25) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: worst.toFixed(2) + ' m from level' })
+}
+// Open ground that drops by more than 1.3 m in a metre: a cliff he could walk up. Streets are the only ground world.js leaves open so.
+const cliffs = new Map()
+{
+  const W = await import('../../world.js'), { bounds } = await import('../../geography.js')
+  for (let x = Math.ceil(bounds[0]); x < bounds[1] - 1; x++) for (let z = Math.ceil(bounds[2]); z < bounds[3] - 1; z++) {
+    if (!W.walkable(x, z)) continue
+    const y = elevation(x, z)
+    for (const [a, b] of [[1, 0], [0, 1]]) {
+      const d = Math.abs(elevation(x + a, z + b) - y)
+      if (d < 1.3 || !W.walkable(x + a, z + b) || onStair(x, z, 1) || onStair(x + a, z + b, 1)) continue
+      const k = Math.round(x / 40) + ',' + Math.round(z / 40), e = cliffs.get(k) || cliffs.set(k, { metres: 0, drop: 0 }).get(k)
+      e.metres++
+      if (d > e.drop) Object.assign(e, { drop: +d.toFixed(1), x, z, street: W.streetLines.nearestPoint(x, z, 30)?.q.via.key })
+    }
+  }
+}
+// Ground nobody can get to (tests/cut-off.test.js): a yard, terrace or hilltop with no gate, stair or gap. world.js has closed it.
+{
+  const { cutOff, landmarkLots } = await import('../../world.js'), { near, water } = await import('../../geography.js'), { toLocal } = await import('../../streetplan.js')
+  for (const q of cutOff()) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && !landmarkLots.some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q })
+}
+for (const e of [...cliffs.values()].sort((a, b) => b.drop - a.drop)) faults.push({ what: 'cliff on open ground', ...e })
 let steepest = 0
 for (const r of PLAN.roads) for (let i = 1; !r.stairs && i < r.pts.length; i++) { const l = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); if (l > 6) steepest = Math.max(steepest, Math.abs(elevation(...r.pts[i]) - elevation(...r.pts[i - 1])) / l) }
 const summary = { loadMs: Math.round(loaded), reachedCells: m, shops: W.shops.length, objects: W.objects.length, steepest: +steepest.toFixed(3) }

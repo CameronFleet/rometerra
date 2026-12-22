@@ -6,6 +6,7 @@
 //   new Town({ root, kit, things, near: { most, reach }, mid: { reach }, triangles })
 //   things: [{ x, y, z, r (a ball round it, y above the ground), parts: [{ k, x, z, yaw, sx, sy, sz }], tint: [walls, roofs, cloth] }]
 //     town adds to each: `group` (what its fade is drawn in: the `g` of its entry in `cut`), `faded`, `hidden`
+//   rigid: heights are true ones, not above the ground. A part's lean: metres up for each metre along it.
 //   town.update(camera, now, dt, lamp): once a frame, just before it is drawn. town.fill('near', packed): that version is here.
 import * as T from 'three'
 import { SHADE, GLOW, SWAY } from './town-mesh.js'
@@ -131,8 +132,8 @@ const glowMap = () => {
   return glowing
 }
 export class Town {
-  constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town' }) {
-    Object.assign(this, { root, kit, things, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
+  constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town', rigid = false }) {
+    Object.assign(this, { root, kit, things, rigid, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
     const { models } = kit
     this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
     this.attributes = { position: new T.BufferAttribute(kit.pos, 4, false), normal: new T.BufferAttribute(kit.normal, 4, true), paint: new T.BufferAttribute(kit.tint, 4, true) }
@@ -147,15 +148,16 @@ export class Town {
       for (const p of o.parts) {
         const m = models[p.k]
         p.matrix = new T.Matrix4().compose(new T.Vector3(p.x, p.y || 0, p.z), quat.setFromAxisAngle(UP, p.yaw || 0), new T.Vector3(p.sx * m.u, p.sy * m.u, p.sz * m.u))
+        if (p.lean) p.matrix.elements[1] += p.lean * p.sx * m.u
         NAMES.forEach((v, i) => (o.cost[i] += m[v][1] / 3))
         n++
       }
-      o.lift = elevation(o.x, o.z)
+      o.lift = rigid ? 0 : elevation(o.x, o.z)
       o.ball = new T.Sphere(new T.Vector3(o.x, o.y + o.lift, o.z), o.r + 1)
       o.group ??= new T.Group()
       o.faded = o.hidden = o.shown = false
     }
-    const batch = (this.batch = new Batch(whole, n, models, new Stone(this.shared), (id) => this.boxOf(id)))
+    const batch = (this.batch = new Batch(whole, n, models, this.stone(), (id) => this.boxOf(id)))
     const looks = (this.shared.looks.value = new T.DataTexture(new Float32Array(Math.ceil(n / ROW) * ROW * 16), ROW * 4, Math.ceil(n / ROW), T.RGBAFormat, T.FloatType))
     for (const o of things)
       for (const p of o.parts) {
@@ -170,11 +172,12 @@ export class Town {
     batch.castShadow = batch.receiveShadow = true
     // A shadow is cast from a little behind its faces, or they catch their own.
     batch.customDepthMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 3.5, polygonOffsetUnits: 8 })
+    if (rigid) batch.customDepthMaterial.defines = { RIGID_BODY: 1 }
     batch.name = name
     root.add(batch)
     // Meshes for what is changing over, one for each version of each part.
     this.dots = Array.from({ length: 30 }, () => {
-      const m = new T.Mesh(whole, new Stone(this.shared))
+      const m = new T.Mesh(whole, this.stone())
       m.material.defines.DOTS = 1
       m.matrixAutoUpdate = false
       m.receiveShadow = true
@@ -191,6 +194,12 @@ export class Town {
     whole.addEventListener('dispose', () => {
       for (const g of this.slices.values()) g.dispose()
     })
+  }
+  // rigid: the things' heights are true ones already, and the hills do not lift them.
+  stone(tint) {
+    const m = new Stone(this.shared, tint)
+    if (this.rigid) m.defines = { ...m.defines, RIGID_BODY: 1 }
+    return m
   }
   boxOf(id) {
     const { box: b, u } = this.kit.models[id]
@@ -221,7 +230,7 @@ export class Town {
   wake(o) {
     if (o.solo) return
     o.solo = o.parts.map((p) => {
-      const m = new T.Mesh(this.slice(p.k, o.level), new Stone(this.shared, o.colours))
+      const m = new T.Mesh(this.slice(p.k, o.level), this.stone(o.colours))
       m.matrixAutoUpdate = false
       m.matrix.copy(p.matrix)
       m.receiveShadow = true
@@ -334,6 +343,7 @@ export class Town {
       for (const p of o.parts)
         for (const [x, y, z, , halo, pool] of models[p.k].lamps) {
           v.set(x, y, z).divideScalar(models[p.k].u).applyMatrix4(p.matrix)
+          if (this.rigid) v.y -= elevation(v.x, v.z) // (the halos are lifted)
           if (halo) halos.push(v.x, v.y, v.z)
           if (pool && v.y < 7) pools.push([v.x, v.z, pool])
         }

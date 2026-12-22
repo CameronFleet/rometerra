@@ -13,8 +13,8 @@ if (!server.listening) await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port
 const browser = await webkit.launch()
 process.on('unhandledRejection', () => {}) // what a failed case left running
-const ART = '**/ostia-view.js*'
-const inOstia = { x: -150, z: 90, region: { id: 'ostia', x: 2350, z: 0 } } // as packSave writes it
+const ART = '**/ostia-town.json*' // the models: all that is fetched for the trip
+const inOstia = { x: -150, z: 90, abroad: { id: 'ostia', x: 2350, z: 0 } } // as packRegions writes it
 
 async function open(save = {}, { desk = false, routes, begin = true } = {}) {
   const ctx = await browser.newContext(desk ? { viewport: { width: 1280, height: 800 } } : { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
@@ -48,6 +48,7 @@ const QUAY = { x: -213, z: 142 }
 const LANDING = { x: 2324, z: -106 }
 const SEEN = { 'barge-down': true, 'barge-up': true }
 const act = (page, a) => page.evaluate((a) => __t.act(a), a)
+const nav = (page, name) => page.evaluate((n) => document.querySelector('nav [data-open="' + n + '"]').click(), name)
 const film = (page) => page.evaluate(() => (__t.about.film.on ? __t.about.film.shot || 'starting' : ''))
 const seek = (page, t) => page.evaluate((t) => __t.about.film.seek(t), t)
 const text = (page, q) => page.evaluate((q) => { const e = document.querySelector(q); return e && !e.hidden && getComputedStyle(e).display !== 'none' ? e.textContent : '' }, q)
@@ -86,7 +87,7 @@ const cases = {
     await seek(page, 12.9)
     await settled(page, 'rome')
     near(await where(page), QUAY)
-    assert.equal((await saved(page)).region, undefined)
+    assert.equal((await saved(page)).abroad, undefined)
     // Later rides are only the card, up for a few seconds.
     const t = Date.now()
     await act(page, 'aboard')
@@ -199,6 +200,146 @@ const cases = {
     await wait(700)
     assert.match(await text(page, '#crossing'), /Down the Tiber/)
     await settled(page, 'ostia')
+    return page
+  },
+  // One failed or hung download of the models costs one try, not the whole visit.
+  async models() {
+    let how = 'abort'
+    const asked = []
+    const page = await open({ ...QUAY, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (asked.push(how), how === 'abort' ? r.abort() : how === 'hang' ? undefined : r.continue())) })
+    const ride = async () => {
+      const t = Date.now()
+      await act(page, 'aboard')
+      await page.waitForFunction(() => !__t.about.riding, null, { timeout: 20000 })
+      return Date.now() - t
+    }
+    await ride()
+    assert.equal((await where(page)).region, 'rome')
+    how = 'hang'
+    const took = await ride()
+    assert.ok(took > 8000 && took < 14000, 'gave up in ' + took)
+    assert.match(await text(page, '#notice'), /connection/)
+    near(await where(page), QUAY)
+    how = 'ok'
+    const before = asked.length
+    await ride()
+    assert.equal((await where(page)).region, 'ostia', 'the next try works, without a reload')
+    assert.equal(asked.length, before + 1)
+    return page
+  },
+  // The same when the save opens in Ostia: "Try again" works after a failure and after a hang.
+  async stranded() {
+    let how = 'abort'
+    const page = await open({ ...inOstia, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (how === 'abort' ? r.abort() : how === 'hang' ? undefined : r.continue())) })
+    assert.match(await text(page, '#veil'), /out of reach/)
+    how = 'hang'
+    await page.evaluate(() => document.querySelector('[data-act="ferry"]').click())
+    await page.waitForFunction(() => !__t.crossing && /out of reach/.test(document.querySelector('#veil').textContent), null, { timeout: 16000 })
+    assert.deepEqual((await saved(page)).abroad, inOstia.abroad)
+    how = 'ok'
+    await page.evaluate(() => document.querySelector('[data-act="ferry"]').click())
+    await settled(page, 'ostia', 15000)
+    near(await where(page), { x: 2350, z: 0 })
+    return page
+  },
+  // Models of another build are not drawn, and he is told what to do.
+  async updated() {
+    let other = true
+    const page = await open({ ...QUAY, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (other ? r.fulfill({ contentType: 'application/json', body: '{"v":"another","depth":""}' }) : r.continue())) })
+    await act(page, 'aboard')
+    await page.waitForFunction(() => !__t.about.riding, null, { timeout: 20000 })
+    assert.equal((await where(page)).region, 'rome')
+    assert.match(await text(page, '#notice'), /has been updated/)
+    other = false
+    await act(page, 'aboard')
+    await settled(page, 'ostia')
+    return page
+  },
+  // Nobody pays for models he does not go to see.
+  async fetching() {
+    let asked = 0
+    const page = await open({ x: 0, z: 3 }, { routes: (p) => p.route(ART, (r) => (asked++, r.continue())) })
+    await wait(6000)
+    assert.equal(asked, 0, 'far from the quay, never been')
+    await page.evaluate((q) => Object.assign(__t.p, { x: q.x + 40, z: q.z }), QUAY)
+    await wait(2500)
+    assert.equal(asked, 1, 'near the quay')
+    const again = await open({ x: 0, z: 3, flags: SEEN }, { routes: (p) => p.route(ART, (r) => (asked++, r.continue())) })
+    await wait(3000)
+    assert.equal(asked, 2, 'he has been before')
+    assert.deepEqual(again.errors, [])
+    return page
+  },
+  // The Doors of Saturn, at a step inside the treasury: only that quest's own panels take him there.
+  async doors() {
+    const { doorsSave } = await import('./m2-doors-fixture.js')
+    const { quests } = await import('../quests/index.js'), { insideStep } = await import('../aerarium.js')
+    const at = quests.doors.steps.findIndex((q) => insideStep(q))
+    assert.ok(at >= 0)
+    const base = doorsSave()
+    const save = (more) => ({ ...base, quests: { ...base.quests, doors: { at, flags: { film: 'seen' } } }, focus: 'q:doors', flags: { ...base.flags, ...SEEN }, ...more })
+    const inside = (page) => page.evaluate(() => document.body.classList.contains('aerarium'))
+    const stays = async (page, a, region) => {
+      const from = await where(page)
+      await (a.startsWith('spot') ? act(page, a) : nav(page, a))
+      await wait(1500)
+      assert.deepEqual([(await where(page)).region, await inside(page)], [region, false], a)
+      near(await where(page), from)
+      assert.ok(await text(page, '#veil'), a + ' is open in ' + region + ' ' + JSON.stringify(await page.evaluate(() => [__t.crossing, document.querySelector('#notice').textContent, document.querySelector('#questCard').hidden])))
+      await act(page, 'close')
+    }
+    const page = await open(save(inOstia))
+    await settled(page, 'ostia')
+    for (const a of ['Inventory', 'Skills', 'Journal']) await stays(page, a, 'ostia')
+    await page.evaluate((q) => Object.assign(__t.p, q), LANDING)
+    await wait(300)
+    await stays(page, 'spot barge-ostia', 'ostia')
+    await act(page, 'aboard')
+    await settled(page, 'rome')
+    await wait(600)
+    await stays(page, 'spot barge-rome', 'rome')
+    await stays(page, 'Inventory', 'rome')
+    // At the treasury itself the quest takes over, as ever.
+    await page.evaluate(() => Object.assign(__t.p, { x: -47, z: -8 }))
+    await page.waitForFunction(() => document.body.classList.contains('aerarium'), null, { timeout: 8000 })
+    return page
+  },
+  // The time limit of one ride does not end the film of the next.
+  async twice() {
+    const page = await open(QUAY)
+    await page.evaluate(async () => {
+      const real = window.setTimeout
+      window.setTimeout = (f, ms, ...a) => real(f, ms === 60000 ? 22000 : ms, ...a) // the film's limit, sooner
+      const { ostia } = (await import('/regions.js')).regions
+      window.__real = ostia.art
+      ostia.art = () => new Promise(() => {})
+      __t.act('aboard')
+      window.__from = performance.now()
+    })
+    await wait(300)
+    await page.evaluate(() => document.querySelector('#bargeFilm button').click())
+    await page.waitForFunction(() => !__t.about.riding, null, { timeout: 16000 })
+    await page.evaluate(async () => {
+      ;(await import('/regions.js')).regions.ostia.art = window.__real
+      __t.act('aboard')
+    })
+    await page.waitForFunction(() => performance.now() - __from > 23500, null, { timeout: 30000 })
+    assert.ok(await film(page), 'the second film plays on')
+    await page.evaluate(() => document.querySelector('#bargeFilm button').click())
+    await settled(page, 'ostia')
+    return page
+  },
+  // A panel puts the place's name away.
+  async named() {
+    const page = await open({ ...inOstia, flags: SEEN })
+    await settled(page, 'ostia')
+    await page.waitForFunction(() => !document.querySelector('#placeCard').hidden, null, { timeout: 8000 })
+    await nav(page, 'Inventory')
+    await wait(200)
+    assert.equal(await text(page, '#placeCard'), '')
+    await act(page, 'close')
+    await wait(300)
+    assert.match(await text(page, '#placeCard'), /Ostia/)
     return page
   },
   // A fight or a street event as he boards.
@@ -319,7 +460,7 @@ const cases = {
     await act(page, 'provision copper')
     await act(page, 'provision wool')
     assert.deepEqual(await page.evaluate(() => [__t.s.bag.copper, __t.s.bag.wool]), [1, undefined], 'metal only')
-    assert.match(await text(page, '#veil'), /Metal off the ships/)
+    assert.match(await text(page, '#veil'), /Copper, tin and iron/)
     await act(page, 'close')
     await visit('ostia-bank')
     await page.evaluate(() => document.querySelector('#counter').click())

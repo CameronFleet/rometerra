@@ -2,14 +2,15 @@
 // The bigger city no longer knows where the old houses stood, and a save made in one needs it (mapsave.js). Run it on
 // the last build of map 1; tests/mapsave.test.js says when it is out of date.
 import { shops, landmarkLots } from '../world.js'
+import { landmark, landmarkPlots } from '../landmarks.js'
 import { MAP } from '../extent.js'
 if (MAP.version !== 1) throw Error('run this with map 1')
-const row = (o) => [o.x, o.z, o.w, o.d, Math.round((o.yaw || 0) * 100)].map((n) => +(+n).toFixed(1)).join(',')
+const row = (o) => [o.x, o.z, o.w, o.d, Math.round((o.yaw || 0) * 10000)].map((n) => +(+n).toFixed(1)).join(',')
 const lines = (list) => list.join(' ').replace(/(.{100,118}) /g, '$1\n')
-export const frozen = () => `// Map 1's buildings, from tools/freeze-map1.mjs. Do not edit. x, z, width, depth, yaw in hundredths; a building without a
+export const frozen = () => `// Map 1's buildings, from tools/freeze-map1.mjs. Do not edit. x, z, width, depth, yaw in ten-thousandths; a building without a
 // yaw stands square. Only mapsave.js reads this.
 export const LOTS = \`
-${lines(landmarkLots.map((o) => o.kind + ',' + row(o)))}
+${lines([...landmarkLots.filter((o) => !landmark[o.kind]), ...landmarkPlots].map((o) => o.kind + ',' + row(o)))}
 \`
 export const SHOPS = \`
 ${lines(shops.map(row))}

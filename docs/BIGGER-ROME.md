@@ -25,28 +25,68 @@ it. The real places on a later map stand beside them under `maps`, one entry for
 `map-1.js` holds where map 1's houses and great buildings stood. **Run `node tools/freeze-map1.mjs > map-1.js` on the last build
 of map 1** (after main and m3 are merged): `tests/mapsave.test.js` fails until it matches.
 
+Things lying in Ostia south of z 215 (its new docks, from m3 on) are lost if the game goes back to a build from before m3: that build
+puts nothing down on ground it doesn't have. Accepted: a dropped thing is gone after half an hour anyway. Everything else he owns
+stays.
+
+After a rollback in which he doesn't move, he comes back exactly where he was, with one accepted exception. On ground that was
+opened on 22 Dec 2026 every live build so far writes the save a step to the side (`FRESH`, savespot.js), so his place is converted
+afresh. All 1,720 such spots on the plan of 22 Dec were tried: 1 to 3 m off for most, 23 m at the most, always on open ground, on
+the same side of the river and the walls, and never more than a 27 m walk away, so not across a wall. `tests/mapsave.test.js` tries them.
+
+Inside a great building he keeps his place in it: the same part of it along its own turn, however the plan moved, turned or enlarged
+it, and the same for things dropped there. Walls don't grow with a building, so he may land a step or two (2.5 m) aside. If
+that is closed too, the same metres from its middle (the Colosseum's sand didn't grow with its walls: all 3,343 spots of today's keep
+their place on the modeller's floor). Only if nobody can stand there on the new floor is he put where "walk here" ends (`sites[id].arrive`, else `venues[id]`). A plot whose
+middle is no longer the old building's (the Pantheon with its porch: the round room stands 9.7 m behind it), or that only leaves room
+round a building of the old size, must say so in the list `both()` reads: `heart: [0, -9.7]`, or `[0, 0]`. Then metres count. `tests/mapsave.test.js` tries every spot.
+
+`packSave` is called `packRegions` here on purpose: a `main.js` from before the bigger map, among this build's files, then can't start,
+instead of writing a wrong save. (`docs/ONE-BUILD.md` keeps it from ever happening.)
+
 ## Online
 
 A client on map 2 connects to `/mp2`, one on map 1 to `/mp`, so they never meet. `/mp2` is a second process of the same service
-(port 5502, `MP_MAP=2`). `tools/rome-mp2/server.patch` adds it to `~/little-stalling-server` (`git apply`); without it,
-map 2 players are offline and nothing else is wrong. Cacus's numbers are untouched; only where his arena is differs.
+(port 5502, `MP_MAP=2`). `tools/rome-mp2/server.patch` adds it to `~/little-stalling-server`; it goes on top of
+`tools/one-build/server.patch`. Cacus's numbers are untouched; only where his arena is differs.
 
-When the plan moves a rival's street or the fire pit, run `ROME_MAP=2 node tools/export-map.js > tools/rome-mp2/map2.json`, copy
-that over `server/rome-mp/map2.json` in the patched server, and check with `bun tools/rome-mp2/test.ts`.
+When the plan moves a rival's street or the fire pit: `ROME_MAP=2 node tools/export-map.js > tools/rome-mp2/map2.json`, the same file
+over `server/rome-mp/map2.json` in the server's folder (or in the patch, if it isn't on yet), and `bun tools/rome-mp2/test.ts`.
 
-### Going out, in this order
+## If something is wrong tonight
 
-1. Server repository: `git apply` the patch, commit, `./site rome` **with the old game still in ROME_REPO**. This sends the new
-   unit `little-stalling-rome-mp2`, the new Caddy block and the same old game. Players on `/mp` are dropped for a second and
-   come back, as at every deploy. Check `https://rometerra.tirothepa.com/mp/up` and `/mp2/up` both answer `ok`.
-2. The game with `LIVE = 2`: `./site rome` again. Pages already open stay on map 1 and `/mp` until they are reloaded.
+**Put the older release back. It takes seconds, builds nothing and loses nobody's journey.** Do this first and look for the reason after.
 
-### Coming back
+1. `cd ~/little-stalling-server && ./site shell`
+2. `cd /srv/www/rome && ls -1 releases && readlink current`. The last line is what is live. Choose the one listed before it.
+3. `sudo touch "$(readlink current)" && sudo ln -sfn releases/OLDER current.new && sudo mv -T current.new current` (put its name for OLDER)
+4. `exit`, then `./site check`. Reload the game once: it is the old map, and he stands where the old map has that spot.
+5. Put the older commit in `ROME_REPO` before anybody runs `./site rome` again, or it sends the bigger map straight back.
 
-1. The game first: `./site rome` with the previous build. Saves open in it as they are.
-2. The server can stay. To remove it: `sudo systemctl disable --now little-stalling-rome-mp2`, `git revert` the patch, `./site rome`.
+Pages already open finish on the bigger map with `/mp2`. Saves made there open in the old build as they are, and go back to the
+same spot on the bigger map when it returns. Leave the server part alone: with the old map live it does nothing.
 
-Never take the server part back while a map 2 game is live, or its players are offline.
+## Going out, in this order
+
+`docs/ONE-BUILD.md` must have been live for a day at least, server and game. Then:
+
+1. **The server part, with the old game still in `ROME_REPO`.** In `~/little-stalling-server`: `git apply --check` and `git apply`
+   `~/rome-game-bigger/tools/rome-mp2/server.patch`; copy the game's `tools/rome-mp2/map2.json` over `server/rome-mp/map2.json`;
+   `cd test && bash rome.test.sh`; commit; `./site rome`. Players drop out for a second and come back, as at every deploy.
+2. **STOP unless both answer `ok`:** `curl https://rometerra.tirothepa.com/mp/up` and `curl https://rometerra.tirothepa.com/mp2/up`.
+   If `/mp2/up` doesn't, do not go on. `./site shell`, then `journalctl -u little-stalling-rome-mp2 -n 50`. Nothing is wrong for
+   players meanwhile: the old game doesn't use it.
+3. Write down what `readlink /srv/www/rome/current` says on the server. That is what to go back to.
+4. **The game with `LIVE = 2`** in `ROME_REPO`: `./site rome`. It refuses by itself if `/mp2` is down or if `map2.json` is not this
+   game's; if so, nothing has been sent. Then `./site check`.
+5. Open the game on a phone with a journey from before: same money, same bag, standing in the same place in Rome. Walk, reload,
+   look again.
+
+Pages already open stay on map 1 and `/mp` until they are reloaded.
+
+### Taking the server part away again (days later, never while a map 2 game is live, or its players are offline)
+
+`./site shell`, `sudo systemctl disable --now little-stalling-rome-mp2`; then `git revert` its commit and `./site rome`.
 
 ## Before `LIVE = 2`
 
@@ -77,7 +117,10 @@ Still wrong on the spread-out plan, for the new plan to settle:
 Not faults, but tests that name map 1's metres: the server's copy of the rivals, Aquila's lot, saves parked on named yards or
 opened ground, the first-ever courier's save. The plate check (`tests/fidelity.js`) gives 285 of 294 at 1.25, 286 today.
 
-The trial in a page (`tests/map2-trial.js`) has not been run yet.
+The trial in a page (`tests/map2-trial.js`, 28216e3, WebKit at iPhone size, still today's plan spread out): the map 1 save opened at
+(188, -75), he walked 54 m, the file still held map 1's metres with the real place beside them, no page errors, 180 MB on the graphics
+card of which 118 MB models. Two pages of the bigger map saw each other online and an old build's page in the same spot saw neither. Eight
+places looked at: everything stands on the ground; the quarters are emptier than today, which the new plan is for.
 
 ## Places
 
@@ -86,10 +129,13 @@ new plan: `ROME_MAP=2 node tools/check-places.mjs <plan folder> --suggest`, then
 that they stand on open ground, outside buildings, on foot from the Forum, and of some that they are by the water, before a
 temple's steps, near each other, or (workplaces and buildings the plan does not list) clear of houses and paving. `tests/places.test.js` asks the same.
 
+Settled last (22 Dec, midday) against plan v2 with the accepted Capitoline (the street builder's trial), its terrace walls and rock faces
+included. The folder `v2.1` is not out yet: until it is, `tests/places.test.js` skips the ground unless `PLAN=<folder>` names one.
+
 Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 877 m), so pars and best times stand. The
 Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
 210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with five gates two to five
 metres aside from houses.
 
-Shortcuts, metres of walking saved, map 1 then map 2 (straight on the plan's ground): Velabrum gap 19, 34; Subura west 62, 120;
-Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 31; Tarpeian descent 66, 55; Subura east 23, 39.
+Shortcuts, metres of walking saved, map 1 then map 2 (on the plan's ground): Velabrum gap 19, 29; Subura west 62, 120; Basilica
+scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 31 (122 with the rock face asked for); Tarpeian descent 66, 85; Subura east 23, 39.

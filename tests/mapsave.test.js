@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 process.env.ROME_MAP = '2'
 const { fresh, restore, replaceSave, saveKey } = await import('../game.js')
-const { saveFile, forward, sideOf } = await import('../mapsave.js')
+const { saveFile, forward, sideOf, indoors } = await import('../mapsave.js')
 const world = await import('../world.js')
 const { regions } = await import('../regions.js')
 const { toLocal } = await import('../streetplan.js')
@@ -18,7 +18,7 @@ const root = new URL('..', import.meta.url).pathname
 const dirs = []
 const builds = {}
 // The live builds before this one, and m3 with the barge. Add a build here when it goes live.
-for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5']) {
+for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72']) {
   const dir = mkdtempSync(join(tmpdir(), 'rome-map-' + id + '-'))
   dirs.push(dir)
   execFileSync('sh', ['-c', 'git archive ' + id + ' -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: root })
@@ -30,7 +30,7 @@ for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5']) {
     regions,
     open: (text) => game.restore(text, null),
     // Exactly what that build's main.js writes.
-    write: (s) => JSON.stringify(spot.savable(regions ? regions.packSave(s) : s)),
+    write: (s) => JSON.stringify(spot.savable(regions ? (regions.packRegions || regions.packSave)(s) : s)),
   }
 }
 test.after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
@@ -127,14 +127,15 @@ for (const [id, old] of Object.entries(builds)) {
         const straight = open(old.write(o))
         assert.deepEqual(goods(straight), before)
         const base = JSON.parse(text)
-        if (o.x === base.x && o.z === base.z) assert.deepEqual([straight.x, straight.z], [s.x, s.z])
+        const kept = JSON.parse(old.write(o))
+        if (kept.x === base.x && kept.z === base.z) assert.deepEqual([straight.x, straight.z], [s.x, s.z])
         else assert.ok(apart(straight, s) < 90, 'drift of ' + apart(straight, s))
         // Now he walks on in the old build and saves: that is where he is on the new map.
-        const walk = old.world.nearest({ x: o.x + 6, z: o.z - 5 })
-        Object.assign(o, walk)
-        const back = open(old.write(o))
+        Object.assign(o, old.world.nearest({ x: o.x + 6, z: o.z - 5 }))
+        const left = old.write(o),
+          back = open(left)
         assert.deepEqual(goods(back), before)
-        const at = forward(walk)
+        const at = forward(JSON.parse(left)) // (that build's file can be a step beside him: savespot.js, FRESH)
         assert.deepEqual([back.x, back.z], [at.x, at.z])
         if (apart(back, s) < 60) wide++
         s = back
@@ -204,6 +205,119 @@ test('indoors: the same spot on the floor while the house stands, or else outsid
   assert.deepEqual(b, { x: world.bathOrigin.x, z: world.bathOrigin.z + 5 })
   assert.deepEqual(open({ ...fresh(), x: 85, z: 35, bath: { step: 2, inside: true, x: 0.5, z: -7 } }).bath, { step: 2, inside: true, x: 0.5, z: -7 })
 })
+test('in a great building: every spot he can stand on keeps its place in the building, and so do things dropped there', async () => {
+  const { landmarkPlots } = await import('../landmarks.js'),
+    was = builds['de612cb'].world
+  const now = [...world.landmarkLots.filter((o) => !landmarkPlots.some((l) => l.kind === o.kind)), ...landmarkPlots]
+  const count = {}
+  const plots = was.landmarkLots.filter((o) => o.kind !== 'records')
+  for (const a of plots) {
+    const b = now.find((o) => o.kind === a.kind),
+      end = world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b
+    const r = Math.hypot(a.w, a.d) / 2 + 1,
+      n = (count[a.kind] = { spots: 0, same: 0, arrival: 0 })
+    for (let x = Math.ceil(a.x - r); x <= a.x + r; x++)
+      for (let z = Math.ceil(a.z - r); z <= a.z + r; z++) {
+        const [u, v] = toLocal(a, x, z)
+        if (Math.abs(u) > a.w / 2 || Math.abs(v) > a.d / 2 || !was.walkable(x, z)) continue
+        if ((x + z) % 5 && !['colosseum', 'pantheon'].includes(a.kind)) continue // (every spot in the two; one in five elsewhere)
+        // (A smaller plot inside it, a shop or the quay goes by its own.)
+        if (was.shopAt({ x, z }) || plots.some((o) => o.w * o.d < a.w * a.d && Math.max(...toLocal(o, x, z).map((d, i) => Math.abs(d) - [o.w, o.d][i] / 2)) <= 0.2) || Math.hypot(x + 150, z - 90) <= 8) continue
+        const q = forward({ x, z }),
+          [i, j] = toLocal(b, q.x, q.z),
+          [k, l] = [b.w / a.w, b.d / a.d] // (the plan may have it larger or smaller)
+        assert.ok(walkable(q.x, q.z), a.kind)
+        n.spots++
+        if (Math.min(Math.hypot(i - u * k, j - v * l), Math.hypot(i - u, j - v)) <= 2.5) n.same++
+        else if (apart(q, end) < 12) n.arrival++
+        else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
+      }
+  }
+  assert.ok(count.colosseum.spots > 3300 && count.pantheon.spots > 800, JSON.stringify(count.colosseum))
+  console.log('great buildings:', JSON.stringify({ colosseum: count.colosseum, pantheon: count.pantheon, all: Object.values(count).reduce((s, n) => [s[0] + n.spots, s[1] + n.same, s[2] + n.arrival], [0, 0, 0]) }))
+  // A whole save on the arena floor, with purses lying about: opened, written, opened again.
+  const arena = was.landmarkLots.find((o) => o.kind === 'colosseum'),
+    twin = now.find((o) => o.kind === 'colosseum')
+  for (const [du, dv] of [[0, 3], [20, 0], [-18, 9], [6, -12]]) {
+    const p = was.nearest({ x: arena.x + du, z: arena.z + dv }),
+      s = full(p, was),
+      b = open(s)
+    for (const [k, e] of [[b, s], ...b.ground.map((q, i) => [q, s.ground[i]])]) {
+      const [u, v] = toLocal(arena, e.x, e.z), [i, j] = toLocal(twin, k.x, k.z)
+      assert.ok(Math.min(Math.hypot((u * twin.w) / arena.w - i, (v * twin.d) / arena.d - j), Math.hypot(u - i, v - j)) <= 2.5, JSON.stringify([e, k]))
+    }
+    const c = open(write(b))
+    assert.deepEqual([c.x, c.z, c.ground.map((q) => [q.x, q.z])], [b.x, b.z, b.ground.map((q) => [q.x, q.z])])
+  }
+})
+test('a great building laid out again: his place in it if the new floor has it, or where "walk here" ends', () => {
+  const site = { kind: 'arena', x: 276, z: 99, w: 108, d: 84, yaw: -0.2793 },
+    twin = { kind: 'arena', x: 345, z: 123.75, w: 108, d: 84, yaw: 0.6 } // moved and turned
+  const end = { x: 1, z: 2 }
+  // The new floor: only a ring of it, from 10 to 30 metres out.
+  const floor = (x, z) => { const [u, v] = toLocal(twin, x, z); return Math.hypot(u, v) > 10 && Math.hypot(u, v) < 30 }
+  let kept = 0, sent = 0
+  for (let x = 240; x <= 312; x++) for (let z = 62; z <= 136; z++) {
+    const [u, v] = toLocal(site, x, z), r = Math.hypot(u, v), q = indoors({ x, z }, site, twin, floor, () => end)
+    if (q === end) { sent++; assert.ok(r < 11.5 || r > 28.5) } else { kept++; const [i, j] = toLocal(twin, q.x, q.z); assert.ok(Math.hypot(i - u, j - v) <= 2.5 && floor(q.x, q.z)) }
+  }
+  assert.ok(kept > 2000 && sent > 1000)
+  // Its middle moved within its plot (the Pantheon's porch counts now): there and back.
+  const porch = { ...twin, w: 200, d: 200, heart: [0, -11] },
+    there = indoors({ x: 290, z: 110 }, site, porch, () => true, () => end),
+    home = indoors(there, porch, site, () => true, () => end)
+  assert.ok(Math.hypot(home.x - 290, home.z - 110) <= 1.5)
+  assert.ok(Math.abs(toLocal(porch, there.x, there.z)[1] - (toLocal(site, 290, 110)[1] - 11)) < 1)
+  // A larger one: the same part of it, there and back.
+  const large = { ...twin, w: 135, d: 126 }
+  for (const [x, z] of [[230, 88], [320, 110], [276, 99], [290, 130]]) {
+    const q = indoors({ x, z }, site, large, () => true, () => end),
+      [i, j] = toLocal(large, q.x, q.z),
+      [u, v] = toLocal(site, x, z)
+    assert.ok(Math.hypot(i - u * 1.25, j - v * 1.5) < 1.42)
+    const home = indoors(q, large, site, () => true, () => end)
+    assert.ok(Math.hypot(home.x - x, home.z - z) < 2)
+  }
+  // A smaller plot: still inside it.
+  const small = { ...twin, w: 60, d: 50 }
+  for (const [x, z] of [[225, 85], [325, 112], [276, 99], [290, 135]]) { const [i, j] = toLocal(small, ...Object.values(indoors({ x, z }, site, small, () => true, () => end))); assert.ok(Math.abs(i) <= 31 && Math.abs(j) <= 26, JSON.stringify([x, z, i, j])) }
+})
+test('a step beside him: where an older build writes the save next to him, he comes back close by, never across a wall', async () => {
+  const { fresh: opened } = await import('../savespot.js') // (the same list in the last builds)
+  const { back } = await import('../mapsave.js')
+  const old = builds['2479a72']
+  // How many steps from a to b, up to `most`.
+  const steps = (a, b, most) => {
+    const seen = new Set([a.x + ',' + a.z])
+    let now = [a]
+    for (let n = 0; n <= most && now.length; n++) {
+      if (now.some((q) => q.x === b.x && q.z === b.z)) return n
+      const next = []
+      for (const q of now)
+        for (let i = -1; i <= 1; i++)
+          for (let j = -1; j <= 1; j++) {
+            const c = { x: q.x + i, z: q.z + j },
+              k = c.x + ',' + c.z
+            if (!seen.has(k) && walkable(c.x, c.z)) seen.add(k), next.push(c)
+          }
+      now = next
+    }
+    return Infinity
+  }
+  let n = 0
+  for (let x = old.world.bounds[0]; x <= old.world.bounds[1]; x++)
+    for (let z = old.world.bounds[2]; z <= old.world.bounds[3]; z++) {
+      if (!opened(x, z) || !old.world.walkable(x, z)) continue
+      const p = forward({ x, z }),
+        was = back(p)
+      if (!opened(was.x, was.z)) continue
+      n++
+      const q = open(old.write(old.open(write({ ...fresh(), ...p }))))
+      assert.ok(walkable(q.x, q.z) && sideOf(q) === sideOf(p), JSON.stringify([p, q]))
+      assert.ok(apart(p, q) < 25 && steps(p, q, 30) <= 30, JSON.stringify([p, q]))
+    }
+  assert.ok(n > 300, n + ' tried')
+})
 test('things put aside for a later build are converted with the rest', () => {
   const at = world.nearest({ x: 250, z: 300 })
   const s = { ...full(at), later: { ground: [{ id: 7, k: 'unheardof', n: 1, ...at, at: 95 }], bag: { unheardof: 2 } } }
@@ -219,12 +333,30 @@ test('a fight keeps its shape', () => {
     for (const [i, e] of b.watch.board.foes.entries()) assert.ok(Math.abs(apart(e, b) - apart(s.watch.board.foes[i], s)) < 14, JSON.stringify([p, b.x, b.z]))
   }
 })
+test('a fight at the very edge of the map: the file stays one that every build opens', () => {
+  const { nearest } = world
+  for (const [x, z] of [[1717, 0], [1700, 300], [-1732, 0], [-1712, 0], [-1705, -200], [0, 1325], [0, -1417], [0, -1398], [200, -1390], [1717, 1325]]) {
+    const s = full(nearest({ x, z }))
+    s.watch.board.foes.forEach((e, i) => Object.assign(e, nearest({ x: s.x + Math.sign(s.x) * 25 * (1 - i), z: s.z + Math.sign(s.z) * 25 * i })))
+    const file = saveFile(s)
+    for (const e of file.watch.board.foes) assert.ok(e.x >= -1386 && e.x <= 1374 && e.z >= -1134 && e.z <= 1060, x + ', ' + z)
+    const text = JSON.stringify(file)
+    assert.ok(open(text), 'this build')
+    for (const id in builds) assert.ok(builds[id].open(text), id)
+  }
+})
+test('a main.js from before the bigger map cannot start with this build (it asks for packSave)', async () => {
+  assert.ok(!('packSave' in (await import('../regions.js'))))
+})
 test('very old saves: the first small city, and before the great walls', () => {
   const first = { ...fresh(), x: 3, z: 4 }
   delete first.cityScale
   delete first.atlas
   delete first.masonry
-  assert.ok(apart(open(first), { x: 19, z: 25 }) < 12)
+  // (Inside the walls of what is now the Temple of Castor: beside it, or before its steps.)
+  const castor = world.landmarkLots.find((o) => o.kind === 'castor'),
+    beside = open(first)
+  assert.ok(walkable(beside.x, beside.z) && apart(beside, castor) < Math.hypot(castor.w, castor.d) / 2 + 4)
   assert.equal(open({ ...first, x: 40 }), null)
   const seven = { ...fresh(), x: 800, z: 10, atlas: 7, masonry: undefined }
   assert.ok(apart(open(json(seven)), { x: 1000, z: 13 }) < 40)

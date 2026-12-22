@@ -2,7 +2,8 @@ import { regionAt as outsideAt } from './regions.js'
 import { MAP, SCALE, GRID, city, plain } from './extent.js'
 import { PLAN, planHeight, bedHeight } from './city-plan.js'
 import { unpack } from './plan-code.js'
-import { stairs, rampAt, UNDER } from './stairs.js'
+import { stairs, rampAt, onStair, UNDER } from './stairs.js'
+import { walls as terraceWalls, byWall, groundBy } from './retaining.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
 export const bounds = MAP.bounds
 export const at = (u, v) => [Math.round((u - 924) * 1.5 * SCALE), Math.round((v - 756) * 1.5 * SCALE)]
@@ -897,11 +898,13 @@ export function district(x, z) {
 // metres (extent.js); the only definition of the grid's width, height, pitch and top is GRID.
 // Terrace foundations before grading the approaches, so a long slab stays level.
 export const contour = new Uint16Array(GRID.width * GRID.height)
+// Asked millions of times while the city is built: Safari reads a plain number much faster than a frozen object's.
+const { pitch: PITCH, col: COL, row: ROW, width: ACROSS_ALL, height: DOWN_ALL, step: STEP } = GRID
 // A place on the grid, in columns and rows (and parts of them), and a grid point's place in metres.
-export const colAt = (x) => x / GRID.pitch + GRID.col
-export const rowAt = (z) => z / GRID.pitch + GRID.row
-export const xOf = (col) => (col - GRID.col) * GRID.pitch
-export const zOf = (row) => (row - GRID.row) * GRID.pitch
+export const colAt = (x) => x / PITCH + COL
+export const rowAt = (z) => z / PITCH + ROW
+export const xOf = (col) => (col - COL) * PITCH
+export const zOf = (row) => (row - ROW) * PITCH
 // before: what else shapes the ground before the streets are laid in it.
 export function terraces(objects, before) {
   if (PLAN?.ground) {
@@ -917,10 +920,10 @@ export function terraces(objects, before) {
     up = GRID.up
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
   function sweep(x, z, w, d, fn) {
-    const l = clamp(Math.floor((x - w) / GRID.pitch) + GRID.col, 0, right),
-      r = clamp(Math.ceil((x + w) / GRID.pitch) + GRID.col, 0, right)
-    const t = clamp(Math.floor((z - d) / GRID.pitch) + GRID.row, 0, foot),
-      b = clamp(Math.ceil((z + d) / GRID.pitch) + GRID.row, 0, foot)
+    const l = clamp(Math.floor((x - w) / PITCH) + COL, 0, right),
+      r = clamp(Math.ceil((x + w) / PITCH) + COL, 0, right)
+    const t = clamp(Math.floor((z - d) / PITCH) + ROW, 0, foot),
+      b = clamp(Math.ceil((z + d) / PITCH) + ROW, 0, foot)
     for (let j = t; j <= b; j++)
       for (let i = l; i <= r; i++) fn(j * pitch + i, xOf(i) - x, zOf(j) - z)
   }
@@ -958,7 +961,7 @@ export function terraces(objects, before) {
     })
   }
   before?.()
-  if (PLAN) beds(sweep, locked)
+  if (PLAN) beds(sweep, locked, objects.filter((o) => o.style === 'colosseum'))
   // Two adjacent level terraces can disagree by several metres at
   // their boundary. Diffuse only steep seams into a short graded ramp.
   const seams = [],
@@ -990,21 +993,24 @@ export function terraces(objects, before) {
 }
 // The bigger city's streets lie in beds: level across, footways and the house fronts included, following the bed's own
 // line along, and the ground beside is cut or filled to them with a sloped bank. (Run by the converter only.)
-const EDGE = 3 // metres beyond the footway that are still level with it
-function beds(sweep, locked) {
+const EDGE = 4.5 // metres beyond the footway that are still level with it
+function beds(sweep, locked, rings) {
   const n = contour.length, up = GRID.up
   const near = new Float32Array(n).fill(1e9), // metres outside the nearest street's edge (less than nought: on it)
     own = new Float32Array(n), // the nearest street's height
     sum = new Float32Array(n), weight = new Float32Array(n)
-  const lay = (ax, az, bx, bz, half, height, only) => {
-    const l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2), REACH = 26
+  const cut = new Uint8Array(n) // beside a street whose hill is already cut to it
+  const held = new Uint8Array(n) // a stair's own ground
+  const past = new Uint8Array(n) // beyond a street's very end: a stair may begin there
+  const lay = (ax, az, bx, bz, half, kept, first, last, height) => {
+    const l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2), REACH = kept ? 6 : 26
     sweep(ax + bx / 2, az + bz / 2, Math.abs(bx) / 2 + half + REACH, Math.abs(bz) / 2 + half + REACH, (i, a, b) => {
       const t = Math.max(0, Math.min(1, ((a + bx / 2) * bx + (b + bz / 2) * bz) / l2)),
         off = Math.hypot(a + bx / 2 - t * bx, b + bz / 2 - t * bz), out = off - half
       if (out > REACH) return
       const y = height(t * l)
-      if (out < near[i]) (near[i] = out), (own[i] = y)
-      if (out >= EDGE || only) return
+      if (out < near[i]) (near[i] = out), (own[i] = y), (cut[i] = kept ? 1 : 0), (past[i] = (first && t === 0) || (last && t === 1) ? 1 : 0)
+      if (out >= EDGE) return
       const w = (1 - Math.max(0, out) / EDGE) ** 2 / (off * off + 0.05)
       sum[i] += w * y
       weight[i] += w
@@ -1013,8 +1019,8 @@ function beds(sweep, locked) {
   for (const r of PLAN.roads) if (!r.stairs)
     for (let k = 1; k < r.pts.length; k++) {
       const [ax, az] = r.pts[k - 1], bx = r.pts[k][0] - ax, bz = r.pts[k][1] - az, l = Math.hypot(bx, bz) || 1, m = Math.ceil(l / 1.5)
-      const ys = Array.from({ length: m + 1 }, (_, q) => bedHeight(ax + (bx * q) / m, az + (bz * q) / m))
-      lay(ax, az, bx, bz, r.half, (s) => { const v = (s / l) * m, q = Math.min(m - 1, Math.floor(v)); return ys[q] + (ys[q + 1] - ys[q]) * (v - q) })
+      const ys = Array.from({ length: m + 1 }, (_, q) => (r.own ? r.y[k - 1] + ((r.y[k] - r.y[k - 1]) * q) / m : bedHeight(ax + (bx * q) / m, az + (bz * q) / m)))
+      lay(ax, az, bx, bz, r.half, r.own, k === 1, k === r.pts.length - 1, (s) => { const v = (s / l) * m, q = Math.min(m - 1, Math.floor(v)); return ys[q] + (ys[q + 1] - ys[q]) * (v - q) })
     }
   for (let i = 0; i < n; i++) if (weight[i]) own[i] = sum[i] / weight[i]
   // Stairs are cut into whatever is there, their streets' beds last, so that a street runs level past a stair's foot.
@@ -1022,23 +1028,69 @@ function beds(sweep, locked) {
     const c = Math.abs(q.dx) * q.l / 2 + o.half + 6, d = Math.abs(q.dz) * q.l / 2 + o.half + 6
     sweep(q.x + (q.dx * q.l) / 2, q.z + (q.dz * q.l) / 2, c, d, (i, a, b) => {
       const s = (a + (q.dx * q.l) / 2) * q.dx + (b + (q.dz * q.l) / 2) * q.dz
-      if (s < 0 || s > q.l || near[i] < 0) return
+      if (s < 0 || s > q.l || (near[i] < 0 && !past[i])) return
       const out = Math.abs((a + (q.dx * q.l) / 2) * -q.dz + (b + (q.dz * q.l) / 2) * q.dx) - o.half - 0.6
       if (out > 0 && out >= near[i]) return
       near[i] = out + 0.001 + EDGE // (its bank starts at its side wall)
       own[i] = rampAt(o, q.s + s) - UNDER
-      if (out <= 0) near[i] = EDGE - 0.01
+      if (out <= 0) (near[i] = EDGE - 0.01), (held[i] = 1)
+    })
+  }
+  // The ground at a stair's foot and head is level with it, as far round as the stair is wide.
+  for (const o of stairs) for (const [q, s, h] of [[o.segs[0], 0, rampAt(o, 0)], [o.segs.at(-1), o.segs.at(-1).l, rampAt(o, o.len)]]) {
+    const x = q.x + q.dx * s, z = q.z + q.dz * s, r = o.half + 1.6
+    sweep(x, z, r, r, (i, a, b) => {
+      const past = (a * q.dx + b * q.dz) * (s ? 1 : -1)
+      if (near[i] < 0 || past < -0.2 || Math.hypot(a, b) > r || stairs.some((k) => k !== o && onStair(x + a, z + b)?.o === k)) return
+      near[i] = Math.min(near[i], 0.5)
+      held[i] = 1
+      own[i] = h
     })
   }
   for (let i = 0; i < n; i++) {
     if (locked[i] || near[i] > 1e8) continue
-    const want = own[i] * up, gap = contour[i] - want, out = near[i] - EDGE
+    const want = Math.max(0, own[i] * up), gap = contour[i] - want, out = near[i] - EDGE
     if (out <= 0) (contour[i] = Math.round(want)), (locked[i] = 1)
     else {
       // The bank: no steeper than about 2 in 3, so the higher the cut the wider it is.
-      const wide = Math.max(2, (Math.abs(gap) / up) * 1.5), t = out / wide
+      const wide = cut[i] ? 2 : Math.max(2, (Math.abs(gap) / up) * 1.5), t = out / wide
       if (t < 1) contour[i] = Math.round(want + gap * t * t * (3 - 2 * t))
     }
+  }
+  // Terrace walls and cliffs (retaining.js): the ground is level with the foot before each and with the top behind it.
+  // The nearest decides; a street's own strip is left as it lies.
+  const by = new Float32Array(n).fill(1e9)
+  for (const w of terraceWalls) for (const q of w.segs)
+    sweep(q.x + (q.dx * q.l) / 2, q.z + (q.dz * q.l) / 2, (Math.abs(q.dx) * q.l) / 2 + 5, (Math.abs(q.dz) * q.l) / 2 + 5, (i, a, b) => {
+      const at = byWall(q, a + q.x + (q.dx * q.l) / 2, b + q.z + (q.dz * q.l) / 2)
+      if (!at || held[i] || near[i] < GRID.pitch || Math.abs(at.back - 0.75) >= by[i]) return
+      if (near[i] < GRID.pitch * 1.5 && groundBy(at) > own[i] + 0.05) return // (so near a street it may be cut away, but not raised)
+      by[i] = Math.abs(at.back - 0.75)
+      contour[i] = Math.max(0, Math.round(groundBy(at) * up))
+      locked[i] = 1
+    })
+  // The amphitheatre stands in a paved ring of its own, 7.8 m wide: dead level, and outside it nothing
+  // rises by more than one in five, nor by more than one in two further off.
+  for (const { x, z, width, depth, yaw = 0 } of rings) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), p = width / 2 + 7.8, q = depth / 2 + 7.8, h = Math.round(elevation(x, z) * up)
+    sweep(x, z, p + 45, p + 45, (i, a, b) => {
+      const u = a * c - b * s, v = a * s + b * c, k = Math.hypot(u / (p + 1.5), v / (q + 1.5)), out = Math.hypot(u, v) * (1 - 1 / Math.max(1, k))
+      if (k < 1) (contour[i] = h), (locked[i] = 1)
+      else {
+        const most = h + (out < 16 ? out * 0.2 : 3.2 + (out - 16) * 0.5) * up
+        if (contour[i] > most) contour[i] = Math.round(most) // (a street on the bank goes with it)
+      }
+    })
+  }
+  // Last, nothing lies over a stair: the ground is cut back to just outside its side walls.
+  for (const o of stairs) for (const q of o.segs) {
+    const x = q.x + (q.dx * q.l) / 2, z = q.z + (q.dz * q.l) / 2, more = o.half + 1.6
+    sweep(x, z, (Math.abs(q.dx) * q.l) / 2 + more, (Math.abs(q.dz) * q.l) / 2 + more, (i, a, b) => {
+      const s = a * q.dx + b * q.dz + q.l / 2
+      if (s < 0 || s > q.l || Math.abs(b * q.dx - a * q.dz) > more || (near[i] < 0 && !past[i])) return
+      contour[i] = Math.min(contour[i], Math.max(0, Math.round((rampAt(o, q.s + s) - UNDER) * up)))
+      locked[i] = 1
+    })
   }
 }
 // Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
@@ -1066,14 +1118,14 @@ export function level(x0, z0, x1, z1) {
 export function elevation(x, z) {
   const a = colAt(x),
     b = rowAt(z)
-  if (a < 0 || a >= GRID.width - 1 || b < 0 || b >= GRID.height - 1) return 0
-  const i = Math.floor(b) * GRID.width + Math.floor(a),
+  if (a < 0 || a >= ACROSS_ALL - 1 || b < 0 || b >= DOWN_ALL - 1) return 0
+  const i = Math.floor(b) * ACROSS_ALL + Math.floor(a),
     u = a % 1,
     v = b % 1
   return (
     ((contour[i] * (1 - u) + contour[i + 1] * u) * (1 - v) +
-      (contour[i + GRID.width] * (1 - u) + contour[i + GRID.width + 1] * u) * v) *
-    GRID.step
+      (contour[i + ACROSS_ALL] * (1 - u) + contour[i + ACROSS_ALL + 1] * u) * v) *
+    STEP
   )
 }
 // Surviving inner line printed on the plate. A pavement trace, with the

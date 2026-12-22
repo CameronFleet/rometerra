@@ -7,7 +7,7 @@ import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, gh
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
-import { relief } from './landscape.js'
+import { relief, groundLaying } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
@@ -15,6 +15,7 @@ import { within } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState } from './houses-view.js'
+import { updateHills, hillsState } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 import { updateGreats, castGreats, roomLight, greatState, setCrowd } from './great-view.js'
 relief()
@@ -24,7 +25,7 @@ import { bathOrigin, sites, turf, walkable, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
-import { paving as pave } from './paving.js'
+import { paving as pave, frontsOf } from './paving.js'
 import { packScene } from './pack.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
@@ -116,7 +117,7 @@ export function createView(canvas, state) {
   let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
-  const fronts = PLAN ? homes.filter((h) => h.of.plot).map((h) => ({ x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })) : []
+  const fronts = PLAN ? frontsOf(homes) : []
   const roadway = pave(rome, { fronts, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(rome, { phone })
   globalThis.__traffic = flow
@@ -1219,7 +1220,7 @@ export function createView(canvas, state) {
         if (!inside && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
           o.bounds ??= new T.Box3().setFromObject(o.g) // buildings don't move: measure once
           // (On a hill the drawn walls stand higher than their mesh: the footprint box knows, so ask it too.)
-          lens = (!o.landmark && lensInside(o.bounds, camera.position)) || holding.has(o) // (a landmark's boxes are its own shape)
+          lens = (!o.landmark && !o.terrace && lensInside(o.bounds, camera.position)) || holding.has(o) // (a landmark's boxes are its own shape, and so are a terrace wall's)
         }
         ghost(o, inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt), dt, initial)
         continue
@@ -1390,6 +1391,7 @@ export function createView(canvas, state) {
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
     roadway.update(p, dt, range)
+    groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
@@ -1409,6 +1411,7 @@ export function createView(canvas, state) {
       updateLandmarks(camera.position, dt, lights.lamp, still)
       updateGreats(camera.position, p, dt, lights.lamp, still)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
+      updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
     bake()
     renderer.render(scene, camera)
@@ -1549,7 +1552,7 @@ export function createView(canvas, state) {
   }
   function sweep({eye,aim,pov}){
     if(absent!==!!pov)present(!pov)
-    if (!region) roadway.showAll() // Round 14: all road tiles for the flyover
+    if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
     lens.updateProjectionMatrix()
@@ -1568,6 +1571,7 @@ export function createView(canvas, state) {
       updateLandmarks(lens.position, 1 / 30, lights.lamp)
       updateGreats(lens.position, null, 1 / 30, lights.lamp)
       updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
+      updateHills(lens, performance.now() / 1000, 1 / 30, lights.lamp, true)
     }
     bake()
     renderer.render(scene,lens)
@@ -1591,7 +1595,8 @@ export function createView(canvas, state) {
     scene.fog.far = 320
     for (const o of cut) if (!o.indoor) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
     lens.updateMatrixWorld()
-    if (!region) updateHouses(lens, performance.now() / 1000, 0, lights.lamp, null, true)
+    if (!region) groundLaying?.ready({ x: pose.aim[0], z: pose.aim[2] }, 320)
+    if (!region) updateHouses(lens, performance.now() / 1000, 0, lights.lamp, null, true), updateHills(lens, performance.now() / 1000, 0, lights.lamp, true)
     const out = new Uint8Array(PROBE * PROBE * 4)
     bake()
     renderer.setRenderTarget(probeTarget)
@@ -1715,6 +1720,13 @@ export function createView(canvas, state) {
         }
       }
     },
+    // Test probe: everything faded now, and why.
+    hills: () => hillsState(),
+    faded: () => [...cut, ...(cut.houses?.all || [])].filter((o) => (o.ghost ?? 1) < 0.999).map((o) => ({
+      k: o.k, x: Math.round(o.x), z: Math.round(o.z), h: +(o.h || 0).toFixed(1), ghost: +o.ghost.toFixed(2),
+      why: ghosts.has(o) ? 'before him' : nearSight.has(o) ? 'nearly before him' : holding.has(o) ? 'holds the lens' : 'lens in its bounds, or held',
+      loose: (() => { let n = 0; o.g?.traverse((m) => m.isMesh && m.visible && !m.userData.depthTwin && !m.userData.twin && m.material.opacity > 0.01 && n++); return n })(), // meshes without a depth twin
+    })),
     // Test probe: where the lens is and whether it sits inside a building.
     get lens() {
       const e = camera.position

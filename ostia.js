@@ -8,13 +8,13 @@
 //           the Roman gate, through the fort, and forks at its west gate: one branch to the river mouth, one to the Sea Gate.
 //           New town walls of small tufa blocks set in a net, begun by Cicero in 63 BC and finished by Clodius in 58 BC,
 //           with round towers and a square one by the river; three main gates. Four small temples side by side on one
-//           podium (33.5 x 11.55 m, 1.2 m high), reached from the south, given by P. Lucilius Gamala. The temple of
+//           podium (33.5 x 11.55 m, 1.2 m high), reached from the south, probably those P. Lucilius Gamala paid for. The temple of
 //           Hercules by the road to the river mouth. The land between the main street and the river marked as public
-//           by the praetor C. Caninius. A quaestor's man for the grain. Tombs outside the gates; salt pans to the east.
+//           by the praetor C. Caninius. A quaestor's man for the grain. Tombs outside the gates; salt works near by.
 //  likely   The four are Venus, Fortune, Ceres and Hope. The river side had no wall. Warehouses on the public land.
 //           Lightened sea ships came up to the river quay; the big ones lay off the bar. Houses like Pompeii's.
 //           The temple of Hercules stands strictly east and west; that it looks east is likely.
-//  guessed  Every street name, the grain office and its scales, the tavern, the boatyard, the cove, which houses stood where.
+//  guessed  Every street name, where the salt pans lay (Livy only puts them round about), the grain office and its scales, the tavern, the boatyard, the cove, which houses stood where.
 //  not here (later than 49 BC): Claudius's harbour and lighthouse, the theatre, the great baths, brick apartment blocks,
 //           the Capitolium, the marble forum.
 import { city } from './extent.js'
@@ -68,8 +68,8 @@ export const STREETS = [
   { name: 'Sea Street', at: [[-62, 0], [-76, 2], [-108, 17], [-140, 36], [-168, 46]], w: 8.5, paved: true },
   { name: 'Beach Road', at: [[-168, 46], [-184, 52], [-202, 58]], w: 7 },
   { name: 'Cardo', at: [[-6, -97], [-6, 40]], w: 8, paved: true },
-  { name: 'Laurentine Street', at: [[-6, 40], [-3, 54], [12, 78], [27, 100], [34, 118]], w: 7.5, paved: true },
-  { name: 'Via Laurentina', at: [[34, 118], [40, 136], [46, 170], [58, 230], [64, 282]], w: 7.5 },
+  { name: 'South Street', at: [[-6, 40], [-3, 54], [12, 78], [27, 100], [34, 118]], w: 7.5, paved: true },
+  { name: 'South Road', at: [[34, 118], [40, 136], [46, 170], [58, 230], [64, 282]], w: 7.5 },
   { name: 'Quay Street', at: [[-146, -97], [186, -97]], w: 12, paved: true },
   { name: 'Towpath', at: [[186, -97], [232, -99], [262, -92], [272, -50], [270, -7]], w: 5 },
   { name: 'River Mouth Street', at: [[-76, 2], [-98, -22], [-126, -50], [-150, -74], [-165, -84]], w: 7, paved: true },
@@ -89,6 +89,13 @@ export const STREETS = [
   { name: 'Beach Walk', at: [[-202, 58], [-204, 100], [-202, 140], [-196, 176], [-184, 200], [-160, 206], [-146, 214]], w: 4.5 },
   { name: 'Pine Path', at: [[-146, 214], [-138, 240], [-100, 226], [-50, 204], [0, 178], [40, 136]], w: 4.5 },
 ]
+// The two roads that leave the map, as they are drawn: on past the last ground he can walk on, into the haze (view.js:
+// 265 m from him at most), so that neither ends in a field.
+const ON = {
+  'Via Ostiensis': [[340, -11], [410, -12], [480, -4], [550, 14], [640, 46]],
+  'South Road': [[69, 330], [78, 390], [92, 460], [112, 540], [136, 630]],
+}
+export const ROADS = STREETS.map((q) => (ON[q.name] ? { ...q, at: [...q.at, ...ON[q.name]] } : q))
 
 // ---- What stands there. Each: k (the model, tools/ostia/models.mjs), x, z, yaw (which way its front looks: 0 is
 // south, π/2 east), w and d (its footprint in its own frame), and `up` where only its upper part is solid.
@@ -227,7 +234,7 @@ put('squareTower', 184, -106, E, 8, 8, 12.5)
 put('squareTower', -159, -104, W, 8, 8, 12.5)
 gate('gateRoma', 184, 0, E, 7.6, 12.5, 5.6, { pier: 4.4, deep: 7, id: 'porta-romana', name: 'Porta Romana' })
 gate('gateTown', -168, 46, W + 0.33, 7, 10.5, 5.2, { pier: 4.4, deep: 6, id: 'sea-gate', name: 'Sea Gate' })
-gate('gateTown', 34, 119, S, 7, 10.5, 5.2, { pier: 4.4, deep: 6, id: 'porta-laurentina', name: 'Porta Laurentina' })
+gate('gateTown', 34, 119, S, 7, 10.5, 5.2, { pier: 4.4, deep: 6, id: 'porta-laurentina', name: 'The south gate' })
 gate('postern', -165.7, -84, W, 5.4, 8.5, 4.4, { pier: 2.2, deep: 4.4, id: 'river-gate', name: 'River Mouth Gate' })
 gate('quayGate', 184, -95.6, E, 9, 9.4, 5.6, { pier: 2.2, deep: 4.4, id: 'quay-gate', name: 'Quay Gate' })
 // Outside: tombs along the two roads (known custom), a potter, fishermen's huts, a salt-worker's shed.
@@ -524,7 +531,7 @@ export const PLACES = {
   'cove-fight': place('The cove’s landing', -147, 229, 3.2, [-160, 236]),
   'cove-ship': place('The ship in the cove', -154, 230, 2, [-182, 236]),
   'river-mouth': place('The river mouth', -186, -84, 2, [-230, -120]),
-  marsh: place('The salt pans', 221, 60, 2, [232, 60]),
+  marsh: place('The salt marsh', 221, 60, 2, [232, 60]),
   'porta-romana': place('Porta Romana', 194, 0, 3, [184, 0]),
   // Where a few residents can stand.
   'home-clerk': place('By the grain office door', 100, -93, 1.5, [89, -96]),
@@ -536,7 +543,7 @@ export const PLACES = {
 }
 export const ostia = {
   id: 'ostia',
-  art: (again = '') => import('./ostia-view.js' + again), // fetched through artOf() (regions.js)
+  art: () => import('./ostia-view.js').then((v) => v.load()), // asked for through artOf() (regions.js)
   name: 'Ostia',
   bounds: [CX - 226, CX + 286, -235, 282], // x0, x1, z0, z1, whole metres
   // Where he steps ashore, and the city quay he left from (also where an older build opens the save).
@@ -550,7 +557,7 @@ export const ostia = {
     if (u < -164) return 'Ostia · The river mouth'
     if (z < -86) return 'Ostia · The river quay'
     if (u > 186) return z > 24 ? 'Ostia · The salt marsh' : 'Via Ostiensis'
-    if (z > 119) return u > 10 ? 'Via Laurentina' : 'Ostia · The pine woods'
+    if (z > 119) return u > 10 ? 'Ostia · The south road' : 'Ostia · The pine woods'
     if (u > -60 && u < 48 && z > -40 && z < 40) return 'Ostia · The forum'
     if (u > 66 && u < 112 && z < -8 && z > -58) return 'Ostia · The four temples'
     return 'Ostia'

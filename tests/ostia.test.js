@@ -5,13 +5,21 @@ import assert from 'node:assert/strict'
 import { regions, regionWalkable, regionNearest } from '../regions.js'
 import { route } from '../world.js'
 import { CX, STREETS, BUILDINGS, PROPS, SHIPS, PLACES, SOLIDS, FOLK, FENCES, WALL, blocked, shore } from '../ostia.js'
-import { assemble } from '../ostia-mesh.js'
-import { take } from '../ostia-town.js'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { assemble, BAKED } from '../ostia-mesh.js'
 import { publicFiles } from '../files.js'
 const { ostia } = regions
 const open = (x, z) => regionWalkable(ostia, Math.round(x), Math.round(z))
-const { models, pos, index } = assemble(take())
+const file = readFileSync(new URL('../ostia-town.json', import.meta.url), 'utf8'),
+  town = JSON.parse(file)
+const { models, pos, index } = assemble(town)
 
+test('the models are the ones this build names, and are what the bake wrote', () => {
+  assert.equal(town.v, BAKED)
+  const { v, ...rest } = town
+  assert.equal(createHash('sha256').update(JSON.stringify(rest)).digest('hex').slice(0, 10), v)
+})
 test('every street is open from end to end and can be reached', () => {
   for (const q of STREETS) {
     for (const [x, z] of [q.at[0], q.at.at(-1)]) assert.ok(route(ostia.arrival, { x: Math.round(CX + x), z: Math.round(z) }), q.name + ' can be reached')
@@ -93,5 +101,6 @@ test('every thing of the plan has a model of its size, within the budget of tria
   }
   assert.ok(far < 110000, 'the whole town seen from afar: ' + far)
   assert.ok((pos.length * 2 + (pos.length / 4) * 8 + index.length * 4) / 1048576 < 17, 'the shared arrays')
-  for (const f of ['ostia-view', 'ostia-town', 'ostia-mesh', 'ostia-ground', 'ostia-crowd', 'ostia-signs']) assert.ok(publicFiles.has(f + '.js'), f + '.js is served')
+  assert.ok(publicFiles.has('ostia-town.json'))
+  for (const f of ['ostia-view', 'ostia-mesh', 'ostia-ground', 'ostia-crowd', 'ostia-signs']) assert.ok(publicFiles.has(f + '.js'), f + '.js is served')
 })

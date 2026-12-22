@@ -2210,6 +2210,21 @@ body.desk #stick {
    low so the whole line and Next fit; the place name has room beside the map; Eat drops into the
    free corner under the settings buttons. */
 @media (max-height: 480px) and (orientation: landscape) {
+  /* The title: its name on the left, his place and the buttons on the right, so Continue is always on the screen. */
+  #welcome {
+    flex-direction: row;
+    justify-content: space-evenly;
+    gap: 24px;
+    padding: calc(var(--top) + 8px) 24px calc(var(--safe) + 8px);
+    background: linear-gradient(90deg, #1b120d99, #1614124d 40%, #161412e6 62%, #161412e6);
+    overflow-y: auto;
+  }
+  .arrival {
+    margin: auto 0;
+  }
+  .arrival p {
+    margin-bottom: 10px;
+  }
   body:not(.desk) #veil section.speech {
     width: min(94vw, 660px);
     max-height: calc(100dvh - 20px);

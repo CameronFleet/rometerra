@@ -33,22 +33,38 @@ try {
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
   await page.click('#begin')
   await page.waitForTimeout(4000)
-  const out = await page.evaluate(async (spots) => {
+  // And every stair, up and down, a step at a time, the camera behind him.
+  const { stairs, pointOn } = await import('../stairs.js')
+  const looks = spots.flatMap(([x, z, slope]) => Array.from({ length: 8 }, (_, k) => [x, z, slope, (k * Math.PI) / 4, k]))
+  for (const o of stairs) for (let s = 0.5; s < o.len; s += 1.5) { const q = pointOn(o, s); looks.push([+q.x.toFixed(2), +q.z.toFixed(2), 0, Math.atan2(-q.dx, -q.dz), o.key + ' up'], [+q.x.toFixed(2), +q.z.toFixed(2), 0, Math.atan2(q.dx, q.dz), o.key + ' down']) }
+  const out = await page.evaluate(async (looks) => {
+    const T = await import('three'), solid = []
+    window.__t.view.scene.updateMatrixWorld(true)
+    window.__t.view.scene.traverse((o) => { if (o.isMesh && (o.name === 'hills' || o.name === 'terrace')) solid.push(o) })
+    // (What has faded has left the batch: only what is still solid is met.)
+    const kind = (h) => { if (h.batchId === undefined) return h.object.name; const g = h.object.getGeometryIdAt(h.batchId); return Object.entries(h.object.ids).find(([, i]) => g >= i && g < i + 3)?.[0] }
+    const ray = new T.Raycaster()
     const { elevation } = await import('/geography.js'), { lift } = await import('/viae.js'), { p, travel, view } = window.__t
     const out = []
     let n = 0, far = 0
     travel(null)
-    for (const [x, z, slope] of spots) {
-      for (let k = 0; k < 8; k++) {
+    for (const [x, z, slope, yaw, k] of looks) {
+      {
         Object.assign(p, { x, z })
-        globalThis.__cam((k * Math.PI) / 4, 0.3, 26)
+        globalThis.__cam(yaw, 0.3, 26)
         for (let i = 0; i < 3; i++) view.render(p, [], null, null, 1 + n * 0.1 + i, 0.6, null, null)
         const e = view.lens, y = elevation(x, z) + lift(x, z)
         const gone = []
         for (const [name, up] of [['feet', 0.25], ['middle', 0.9], ['head', 1.6]]) {
           let under = 0
           for (let t = 0.02; t < 0.995; t += 0.01) under = Math.max(under, elevation(x + (e.x - x) * t, z + (e.z - z) * t) - (y + up + (e.y - y - up) * t))
+          // Plants, walls and cliffs that are not faded there.
+          const to = new T.Vector3(x, y + up, z), from = new T.Vector3(e.x, e.y, e.z), way = to.clone().sub(from), l = way.length()
+          ray.set(from, way.normalize())
+          ray.far = l - 0.5
+          const hit = ray.intersectObjects(solid, false)[0]
           if (under > 0) gone.push(name)
+          else if (hit) gone.push(name + ' by ' + kind(hit))
         }
         n++
         far = Math.max(far, Math.hypot(e.x - x, e.y - y, e.z - z))
@@ -56,9 +72,9 @@ try {
       }
     }
     return { n, far, out }
-  }, spots)
+  }, looks)
   hidden = out.out.length
-  console.log(spots.length, 'spots,', out.n, 'views; farthest the eye went', out.far.toFixed(0) + ' m;', hidden ? hidden + ' views hide some of him, ' + out.out.filter((q) => q[4].includes('head')).length + ' his head: ' + out.out.slice(0, 24).map((q) => q.join(' ')).join(' | ') : 'he is never hidden')
+  console.log(spots.length, 'spots and', stairs.length, 'stairs,', out.n, 'views; farthest the eye went', out.far.toFixed(0) + ' m;', hidden ? hidden + ' views hide some of him, ' + out.out.filter((q) => q[4].includes('head')).length + ' his head: ' + out.out.slice(0, 40).map((q) => q.join(' ')).join(' | ') : 'he is never hidden')
 } finally {
   await browser.close()
   server.close()

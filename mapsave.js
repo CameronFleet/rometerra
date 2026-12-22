@@ -14,12 +14,14 @@
 import { MAP, SCALE } from './extent.js'
 import { LOTS, SHOPS } from './map-1.js'
 import { river, walls, decks, island, water, near, bounds, onBridge } from './geography.js'
-import { landmarkLots, shops, shopAt, walkable, nearest } from './world.js'
-import { regions, regionOf, packSave, AWAY } from './regions.js'
+import { landmarkLots, shops, shopAt, walkable, nearest, sites, venues } from './world.js'
+import { landmark, landmarkPlots, outside } from './landmarks.js'
+import { regions, regionOf, packRegions, AWAY } from './regions.js'
 import { savable } from './savespot.js'
 import { toLocal, toWorld } from './streetplan.js'
 
 const MAX = [1386, 1134] // the furthest an old build lets a position be
+const EDGE = [-1386, 1374, -1134, 1060] // the first map
 const whole = (p) => !!p && Number.isInteger(p.x) && Number.isInteger(p.z)
 const inOld = (p) => whole(p) && Math.abs(p.x) <= MAX[0] && Math.abs(p.z) <= MAX[1]
 const inNew = (p) => whole(p) && p.x >= bounds[0] && p.x <= bounds[1] && p.z >= bounds[2] && p.z <= bounds[3]
@@ -28,7 +30,7 @@ const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 
 // ---- The two maps, described alike ----
 const row = (text) => text.trim().split(/\s+/).map((s) => s.split(','))
-const lot = ([x, z, w, d, yaw]) => ({ x: +x, z: +z, w: +w, d: +d, yaw: yaw / 100 })
+const lot = ([x, z, w, d, yaw]) => ({ x: +x, z: +z, w: +w, d: +d, yaw: yaw / 10000 })
 const holds = (o, p, pad = 0) => {
   const [u, v] = toLocal(o, p.x, p.z)
   return Math.abs(u) <= o.w / 2 + pad && Math.abs(v) <= o.d / 2 + pad
@@ -54,7 +56,7 @@ function both() {
   }
   const now = {
     size: SCALE,
-    lots: landmarkLots,
+    lots: [...landmarkLots.filter((o) => !landmark[o.kind]), ...landmarkPlots],
     shops,
     quay: Object.values(regions).find((r) => r.city)?.city || QUAY,
     shopAt,
@@ -119,6 +121,42 @@ function settle(p, side, map, ok = () => true, far = 90) {
 }
 
 // ---- One position, from one map to the other ----
+// In a great building: the same part of it, along and across its own turn, wherever the plan has moved it, however much
+// larger or smaller it stands there, and whatever it is called. (Of the same size: the same metres from its centre.) If
+// nobody can stand there any more (its inside was laid out again): a step aside, or the same metres from its centre, or
+// where "walk here" ends. For every building that is on both maps; `site` and `twin` are its two plots.
+export function indoors(p, site, twin, open, arrival) {
+  const own = toLocal(site, p.x, p.z)
+  let [u, v] = own
+  // A plot whose middle is no longer the building's, or that leaves room round a building of the old size, says where the
+  // old middle is now, in its own metres: `heart: [u, v]`. Then metres count, not parts.
+  u += (twin.heart?.[0] || 0) - (site.heart?.[0] || 0)
+  v += (twin.heart?.[1] || 0) - (site.heart?.[1] || 0)
+  if (!twin.heart && !site.heart) (u *= twin.w / site.w), (v *= twin.d / site.d)
+  else if (Math.abs(u) > twin.w / 2 || Math.abs(v) > twin.d / 2) (u *= Math.min(1, twin.w / site.w)), (v *= Math.min(1, twin.d / site.d))
+  const [x, z] = toWorld(twin, u, v)
+  // (Its new place may be off by part of a cell, so the cells round the point count as the point.)
+  const cell = (x, z) => [Math.floor(x), Math.ceil(x)].flatMap((a) => [Math.floor(z), Math.ceil(z)].map((b) => ({ x: a, z: b })))
+    .filter((q) => open(q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]
+  const at = cell(x, z)
+  if (at) return at
+  // Walls don't grow with a building: a step or two aside, as long as that is still in it.
+  let best = null
+  for (let a = Math.round(x) - 2; a <= Math.round(x) + 2; a++)
+    for (let b = Math.round(z) - 2; b <= Math.round(z) + 2; b++) {
+      const far = Math.hypot(a - x, b - z)
+      if (far <= 2.5 && (!best || far < best.far) && holds(twin, { x: a, z: b }) && open(a, b)) best = { far, x: a, z: b }
+    }
+  if (best) return { x: best.x, z: best.z }
+  // (An inside that didn't grow with the walls, as the Colosseum's sand.)
+  const [i, j] = toWorld(twin, ...own)
+  return (holds(twin, { x: i, z: j }) && cell(i, j)) || arrival(twin.kind)
+}
+const arrival = (kind) => {
+  const o = landmark[kind],
+    end = (o && outside(o, ...o.arrive)) || sites[kind]?.arrive || venues[kind] || sites[kind] || charts.now.lots.find((q) => q.kind === kind)
+  return settle(end, null, charts.now, () => true, 30) || nearest(end)
+}
 function carry(p, from, to) {
   const k = to.size / from.size
   // By the Salt Quay: the same few steps from it.
@@ -161,15 +199,11 @@ function carry(p, from, to) {
   }
   // In a great building's grounds: the same part of them, if the building is on both maps.
   const area = (o) => o.w * o.d
-  const site = from.lots.filter((o) => holds(o, p)).sort((a, b) => area(a) - area(b))[0],
+  const site = from.lots.filter((o) => holds(o, p, 0.1)).sort((a, b) => area(a) - area(b))[0],
     twin = site && to.lots.find((o) => o.kind === site.kind)
   if (twin) {
-    const [u, v] = toLocal(site, p.x, p.z)
-    const [x, z] = toWorld(twin, (u * twin.w) / site.w, (v * twin.d) / site.d)
     // An old build knows best what is free in there.
-    if (to !== charts.now) return { x: Math.round(x), z: Math.round(z) }
-    const spot = settle({ x, z }, null, to, (q) => holds(twin, q, 1))
-    if (spot) return spot
+    return indoors(p, site, twin, to === charts.now ? to.open : () => true, arrival)
   }
   const at = { x: p.x * k, z: p.z * k }
   // An old position that is now right on the line of a wall or the bank may find no ground on "its" side.
@@ -180,8 +214,8 @@ let last = null
 export function back(p) {
   if (last && last[0] === p.x && last[1] === p.z) return { ...last[2] }
   const q = carry(p, both().now, both().old)
-  q.x = Math.max(-1386, Math.min(1374, q.x))
-  q.z = Math.max(-1134, Math.min(1060, q.z))
+  q.x = Math.max(EDGE[0], Math.min(EDGE[1], q.x))
+  q.z = Math.max(EDGE[2], Math.min(EDGE[3], q.z))
   last = [p.x, p.z, q]
   return { ...q }
 }
@@ -219,9 +253,9 @@ const others = (maps) =>
   Object.fromEntries(Object.entries(plain(maps) ? maps : {}).filter(([k, v]) => /^[a-z]{1,20}\d{1,3}$/.test(k) && plain(v) && !mine(k)).slice(0, 6))
 const mine = (key) => (rome && key === rome.key) || Object.values(regions).some((r) => stepOf(r)?.key === key)
 
-// What to write, to storage or a file. kept: his place in a region that would not load (regions.js packSave).
+// What to write, to storage or a file. kept: his place in a region that would not load (regions.js packRegions).
 export function saveFile(s, kept = null) {
-  const packed = packSave(s, kept)
+  const packed = packRegions(s, kept)
   const out = rome ? packed : savable(packed)
   if (!rome && !Object.values(regions).some(stepOf)) return out
   // Copies of whatever is about to be changed.
@@ -240,6 +274,10 @@ export function saveFile(s, kept = null) {
     // A fight keeps its shape round him.
     const beside = what === 'foes' && Math.hypot(at.x - now.x, at.z - now.z) <= REACH
     const was = beside ? { x: file.x + at.x - now.x, z: file.z + at.z - now.z } : step.back(at)
+    // Near the edge that shape may reach past the first map, where every build, this one too, would refuse the save.
+    const [x0, x1, z0, z1] = r ? r.map.bounds : EDGE
+    was.x = Math.max(x0, Math.min(x1, was.x))
+    was.z = Math.max(z0, Math.min(z1, was.z))
     p.x = was.x
     p.z = was.z
     const mark = [at.x, at.z, was.x, was.z],

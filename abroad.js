@@ -2,9 +2,10 @@
 // stands about in Ostia and what they say, its stall and its bank, the name of each part as he walks into it, and
 // carrying on to a goal in the other place. main.js calls the hooks at the end; the words are in quests/text-ostia.js.
 import { regions, regionOf, artOf } from './regions.js'
+import './ostia-view.js' // with the rest of the game, so that only the models are left to fetch (regions.js artOf)
 import { distance, walkable } from './world.js'
 import { PLACES, PROPS } from './ostia.js'
-import { QUAYS, SHOTS, canRide, firstRide, markRide, wayTo, worldName, worldOf } from './barge.js'
+import { QUAYS, SEEN, SHOTS, canRide, firstRide, markRide, wayTo, worldName, worldOf } from './barge.js'
 import { bargeFilm, folk, moored } from './barge-view.js'
 import { places } from './registry.js'
 import { spots } from './quest-cast.js'
@@ -13,12 +14,32 @@ import { text } from './quests/text-ostia.js'
 
 export const METALS = ['copper', 'tin', 'bloom']
 const NEAR = 4.6 // metres: the button at the quay, a stall or a neighbour
-export function abroad({ s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank, busy }) {
+export function abroad({ s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank, busy, goal }) {
   const film = bargeFilm({ s, view, sound })
   let riding = false,
+    sailing = null, // the ride whose film hides the download
     onward = null, // { dest, key }: where he was going when the barge got in the way
     crew = null, // { world, figures: Map id -> mesh, barge }
     said = {} // how often each neighbour has been asked
+
+  // ---- Fetching Ostia ----
+  // Ten megabytes, so only for a player who looks like going: near the quay, talking to the bargeman, with a goal down
+  // there, or who has been before. Then it is early enough that the ride never waits, and that a tab left open while a
+  // new build goes out still has its own models.
+  let looked = 2 // seconds to the next look
+  function fetchArt() {
+    artOf(regions.ostia, 60000).catch(() => (looked = 30))
+  }
+  function ahead(dt) {
+    if ((looked -= dt) > 0) return
+    looked = 1
+    if (worldOf(p) === 'ostia' || !canRide(s)) return
+    const to = goal()
+    if (Object.values(SEEN).some((k) => s.flags?.[k]) || distance(p, QUAYS.rome) < 90 || (Number.isFinite(to?.x) && worldOf(to) === 'ostia')) {
+      looked = Infinity
+      fetchArt()
+    }
+  }
 
   // ---- What there is to walk up to in each world ----
   // { id, name, x, z (where he stands), face: { x, z }, prompt, open() }
@@ -96,6 +117,7 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
     display(QUAYS[world].id, text.quay[world].name, '')
     view.frameTalk?.(QUAYS[world].id, p)
     if (world === 'rome' && !canRide(s)) return speak(panel, [text.card.shut], who, text.quay.rome.name, btn(text.card.stay, 'close', true), 'water', -1)
+    if (world === 'rome') fetchArt()
     const plan = '<p class="fare">' + c.facts + (onward ? ' ' + text.card.onward(onward.dest.name || 'where he was going') : '') + '</p>'
     speak(panel, [c.line], who, c.title, btn(c.go, 'aboard', true) + btn(text.card.stay, 'close'), 'water', -1)
     panel.querySelector('.answers')?.insertAdjacentHTML('beforebegin', plan)
@@ -126,11 +148,14 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
       }
       if (first && way === 'down') {
         // The film hides the download. If that fails outright there is no point in setting off.
-        artOf(regions.ostia, 60000).catch(() => film.stop('failed'))
+        // (Of this ride: by the time it fails he may be in the film of another.)
+        const mine = (sailing = {})
+        artOf(regions.ostia, 60000).catch(() => sailing === mine && film.stop('failed'))
         seen = await show(SHOTS.down.filter((q) => q.world === 'rome'), text.film.title)
       }
+      sailing = null
       if (seen !== 'failed') ok = await cross(to, QUAYS[to], { line: text.crossing[way], hold: first ? 0 : 2600, quiet: true })
-      if (!ok) return void notify(text.failed[from], 5000)
+      if (!ok) return void notify(regions.ostia.stale ? text.stale : text.failed[from], 5000)
       markRide(s, way)
       save()
       muster()
@@ -138,6 +163,7 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
       last = '' // name the place he has come to
     } finally {
       riding = false
+      sailing = null
       if (!ok) onward = next
     }
     hud()
@@ -151,7 +177,7 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
     view.frameTalk?.(id, p)
     if (o.kind === 'bank') return bank()
     const line = o.lines[(said[id] = (said[id] ?? -1) + 1) % o.lines.length]
-    if (o.kind === 'trade') return display(id, 'The metal seller', '<small>' + o.name + '</small><p>“' + line + '”</p>' + importsHtml(s, { row, btn }, { only: METALS, title: 'Metal off the ships', note: 'For the Velabrum forge. The same price as Titus asks, without Titus.' }))
+    if (o.kind === 'trade') return display(id, 'The metal seller', '<small>' + o.name + '</small><p>“' + line + '”</p>' + importsHtml(s, { row, btn }, { only: METALS, title: 'Copper, tin and iron', note: 'For the Velabrum forge. The same price as Titus asks, without Titus.' }))
     display(id, o.name, '')
     speak(panel, [line], o.name + ' · ' + o.role, 'Ostia', btn('Farewell', 'close', true), '', -1)
   }
@@ -187,6 +213,7 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
         el.hidden = false
       },
       hide: () => (el.hidden = true),
+      cover: () => (el.hidden = true), // a panel or a story card is open
     })
   }
 
@@ -251,6 +278,7 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
     frame(dt) {
       muster()
       name(dt)
+      ahead(dt)
       const q = crew.figures
       for (const o of here()) {
         const m = q.get(o.id)

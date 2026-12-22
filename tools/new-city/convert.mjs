@@ -13,7 +13,7 @@ const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', '
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
-const [meta, hills, landmarks, places, plots, roads, forums] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] })])
+const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', [])])
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
@@ -30,10 +30,10 @@ const good = plots.filter((q) => {
 const ways = roads.filter((q) => { const ok = q.pts?.length > 1 && q.y?.length === q.pts.length && q.half > 0; if (!ok) refused.roads.push({ id: q.id, why: 'no line' }); return ok })
 // A stair meets the streets at its ends where their beds are, not where the bare hill is.
 const heights = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }
-for (const q of ways) if (q.steps?.length) for (const i of [0, q.pts.length - 1]) q.y[i] = bedIn(heights, ...q.pts[i])
+for (const q of ways) if (q.steps?.length && !q.own) for (const i of [0, q.pts.length - 1]) q.y[i] = bedIn(heights, ...q.pts[i])
 const names = (list) => [...new Set(list)].sort()
 const cm = (n) => Math.round(n * 100)
-async function write(keep, ground) {
+async function write(keep, ground, sunk) {
   const sizes = names(keep.map((q) => q.w + 'x' + q.d)), trades = names(keep.map((q) => q.trade)), models = names(keep.map((q) => q.model))
   const row = new Map()
   for (const q of keep) row.has(q.group) || row.set(q.group, row.size)
@@ -43,7 +43,7 @@ async function write(keep, ground) {
     ...(ground ? { ground } : { heights: { origin: hills.origin, step: hills.step, columns: hills.columns, rows: hills.rows, up: UP, data: pack(hills.heights.map((h) => Math.round(h * UP))) } }),
     roads: {
       count: ways.reduce((n, q) => n + q.pts.length, 0),
-      list: ways.map((q) => [q.key || q.id, q.cls, q.half, q.carts && !q.steps?.length && !ON_FOOT.includes(q.key || q.id) ? 1 : 0, q.pts.length, q.steps?.length ? q.steps : 0]),
+      list: ways.map((q) => [q.key || q.id, q.cls, q.half, q.carts && !q.steps?.length && !ON_FOOT.includes(q.key || q.id) ? 1 : 0, q.pts.length, q.steps?.length ? q.steps : 0, q.own ? 1 : 0]),
       points: { x: pack(ways.flatMap((q) => q.pts.map((p) => cm(p[0])))), z: pack(ways.flatMap((q) => q.pts.map((p) => cm(p[1])))), y: pack(ways.flatMap((q) => q.y.map(cm))) },
     },
     plots: {
@@ -51,12 +51,15 @@ async function write(keep, ground) {
       columns: {
         x: col((q) => cm(q.x)), z: col((q) => cm(q.z)), yaw: col((q) => Math.round(q.yaw * 1e4)), size: col((q) => sizes.indexOf(q.w + 'x' + q.d)),
         trade: col((q) => trades.indexOf(q.trade)), model: col((q) => models.indexOf(q.model)), row: col((q) => row.get(q.group)),
-        flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0)),
+        flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0) | (/Aquila/.test(q.keep || '') ? 8 : 0)),
       },
     },
     landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances }) => ({ id, name, x, z, yaw, w, d, h, floor, ways: entrances.map((e) => [...e.at, e.facing]) })),
     places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
     shared: forums.shared.map((q) => q.line),
+    walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top }) => ({ id, rock, pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
+    ...(sunk ? { sunk } : {}),
+    planting: planting.filter((q) => q.closed).map(({ id, kind, poly, holes }) => ({ id, kind, poly, ...(holes?.length ? { holes } : {}) })),
   }
   const text = '// Written by tools/new-city/convert.mjs from plan ' + meta.version + '. Do not change by hand.\nglobalThis.ROME_PLAN = ' + JSON.stringify(data) + '\n'
   await writeFile(join(root, 'city-data.js'), text)
@@ -77,6 +80,12 @@ for (let round = 1; round <= 4; round++) {
 size = await write(keep, report.ground)
 const again = check()
 if (again.faults.length !== report.faults.length || again.plots.length !== report.plots.length || again.sum !== report.sum) throw new Error('the finished ground is not the ground that was checked')
+// Where the drawn ground would still come through the paving, it is sunk a little; then it is looked at once more.
+const look = (...more) => { try { return execFileSync(process.execPath, [join(root, 'tools/new-city/paving-check.mjs'), ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString() } catch (e) { if (e.stdout?.length) return e.stdout.toString(); throw e } }
+const sunk = JSON.parse(look('--sink'))
+size = await write(keep, report.ground, sunk)
+console.log('ground sunk under paving at', sunk.length, 'points')
+console.log(look('--list').split('\n').slice(0, 24).join('\n'))
 refused.faults = report.faults
 refused.kept = keep.length
 await writeFile(join(root, 'tools/new-city/refused.json'), JSON.stringify(refused, null, 1) + '\n')

@@ -140,7 +140,7 @@ index 99a647e..106ccc5 100644
  /**
   * Where a player may be, given where they were `dt` seconds ago and where they say they are now.
 diff --git a/server/rome/rome.caddy b/server/rome/rome.caddy
-index 372ce80..9e26f43 100644
+index 5c59a88..6491c05 100644
 --- a/server/rome/rome.caddy
 +++ b/server/rome/rome.caddy
 @@ -28,6 +28,24 @@ rometerra.tirothepa.com {
@@ -165,36 +165,37 @@ index 372ce80..9e26f43 100644
 +			stream_close_delay 10m
 +		}
 +	}
- 	handle {
- 		root * /srv/www/rome/current
- 		encode zstd gzip
+ 	# Everything of one build lives in /b/ID/ and never changes. rome.sh keeps the builds of the last two days there too, so a
+ 	# page opened before a deploy still gets its own files.
+ 	handle /b/* {
 diff --git a/server/rome/rome.sh b/server/rome/rome.sh
-index 7e89156..c27bf94 100755
+index 01410ab..84a9f7a 100755
 --- a/server/rome/rome.sh
 +++ b/server/rome/rome.sh
-@@ -32,6 +32,14 @@ if ! mpup; then
+@@ -64,6 +64,15 @@ if ! mpup; then
    fi
    no "the multiplayer service didn't start (journalctl -u $UNIT), so the old one is back. Nothing else was changed."
  fi
 +# The bigger city's process (map 2, port 5502): the same code with MP_MAP=2. If it won't start, players of map 2 are
-+# offline and nothing else is touched, so it never stops a deploy; it does say so.
++# offline. That stops the deploy of a game on map 2 (./site rome sends `needs-mp2` with it); for any other it's only said.
 +UNIT2=little-stalling-rome-mp2
 +install -m 644 "$HERE/rome-mp/$UNIT2.service" "$ROOT/etc/systemd/system/$UNIT2.service"
 +mkdir -p "$ROOT/etc/systemd/system/$UNIT2.service.d"; ln -sfn /usr/local/lib/little-stalling/limits.conf "$ROOT/etc/systemd/system/$UNIT2.service.d/limits.conf"
 +systemctl daemon-reload; systemctl enable "$UNIT2" >/dev/null 2>&1 || true; systemctl restart "$UNIT2" || true
 +up2=no; for _ in $(seq 15); do [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:5502/mp2/up || true)" = 200 ] && { up2=yes; break; }; sleep 1; done
++[ $up2 = yes ] || [ ! -e "$HERE/needs-mp2" ] || no "$UNIT2 didn't start (journalctl -u $UNIT2), and this game is on map 2. The game that was live still is, with /mp."
 +[ $up2 = yes ] || echo "WARNING: $UNIT2 didn't start (journalctl -u $UNIT2). /mp is fine; map 2 players will be offline." >&2
  rm -rf "$LIB.old"; rm -f "$UNITF.old"
  
  stamp=$(date -u +%Y%m%d-%H%M%S)
-@@ -48,4 +56,4 @@ systemctl reload caddy || { putback; systemctl reload caddy || true; no "Caddy w
+@@ -85,4 +94,4 @@ caddy validate --config "$ROOT/etc/caddy/Caddyfile" > /dev/null 2>&1 || { putbac
+ systemctl reload caddy || { putback; systemctl reload caddy || true; no "Caddy wouldn't reload, so the old settings are back"; }
  rm -f "$BLOCK.bak"
- # Keep the last five copies.
- ls -1d "$BASE"/releases/* | sort | head -n -5 | xargs -r rm -rf
+ prune
 -echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp"
 +echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp and $(systemctl is-active $UNIT2) at /mp2"
 diff --git a/site b/site
-index 1610dbc..7b4ffe2 100755
+index 365bd31..d66ddb3 100755
 --- a/site
 +++ b/site
 @@ -76,7 +76,9 @@ case ${1:-} in
@@ -208,12 +209,51 @@ index 1610dbc..7b4ffe2 100755
      fi
      exit $bad ;;
    rome)
-@@ -85,7 +87,7 @@ case ${1:-} in
+@@ -84,8 +86,19 @@ case ${1:-} in
+     R=$(eval echo "$ROME_REPO"); [ -f "$R/build.js" ] || no "no game at $R"
      (cd "$R" && npm run build) > "$TMP/build" 2>&1 || { tail -20 "$TMP/build"; no "the build failed. Nothing has been sent."; }
      echo "rome $(git -C "$R" log -1 --format='%h %s')$( [ -z "$(git -C "$R" status --porcelain --untracked-files=no)" ] || echo ' (plus uncommitted changes)')"
++    # A game on the bigger map needs the same places here, and the second service already up. Otherwise its players would fight
++    # rivals that stand somewhere else, or be alone.
++    live=1; [ ! -f "$R/extent.js" ] || live=$(sed -n 's/^export const LIVE = \([0-9]*\).*/\1/p' "$R/extent.js")
++    [[ $live =~ ^[0-9]+$ ]] || no "extent.js doesn't say which map is live. Nothing has been sent."
++    mkdir -p "$TMP/send"
++    if [ "$live" -ge 2 ]; then
++      (cd "$R" && ROME_MAP=2 node tools/export-map.js) > "$TMP/map2.json" 2> "$TMP/map2err" || { tail -5 "$TMP/map2err"; no "the game couldn't say where its places are. Nothing has been sent."; }
++      cmp -s "$TMP/map2.json" server/rome-mp/map2.json || no "server/rome-mp/map2.json isn't this game's. In $R: ROME_MAP=2 node tools/export-map.js > $PWD/server/rome-mp/map2.json, commit it, and send it with the old game first. Nothing has been sent."
++      said=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "$ROME_URL/mp2/up" 2>&1) && [ "$said" = 200 ] || no "$ROME_URL/mp2/up doesn't answer ($said). Send the server part with the old game first. Nothing has been sent."
++      : > "$TMP/send/needs-mp2"
++    fi
      mkdir -p "$TMP/send/rome-mp"; cp server/rome/rome.sh server/rome/rome.caddy "$TMP/send/"; cp -R "$R/dist" "$TMP/send/dist"
 -    cp server/rome-mp/*.ts server/rome-mp/*.json server/rome-mp/little-stalling-rome-mp.service "$TMP/send/rome-mp/"
 +    cp server/rome-mp/*.ts server/rome-mp/*.json server/rome-mp/*.service "$TMP/send/rome-mp/"
      (cd test && bun test ./rome-mp.test.ts ./rome-foes.test.ts ./rome-boss.test.ts) > "$TMP/mptest" 2>&1 || { tail -30 "$TMP/mptest"; no "the multiplayer tests failed. Nothing has been sent."; }
      # Only the game's own kinds of file (dist/ is built from an allowlist in files.js); anything else stops it.
-     odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' -o -name '.*' ! -name . -o ! -type f ! -type d)
+     odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' ! -name ostia-town.json -o -name '.*' ! -name . -o ! -type f ! -type d)
+diff --git a/test/rome.test.sh b/test/rome.test.sh
+index 4ca7a1e..a2377d2 100644
+--- a/test/rome.test.sh
++++ b/test/rome.test.sh
+@@ -5,12 +5,12 @@ W=$ROOT/srv/www/rome; mkdir -p "$W" "$ROOT/etc/caddy/sites" "$ROOT/etc/systemd/s
+ yes() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; sed 's/^/     | /' "$T/out"; r=1; fi; }
+ # Stand-ins: no service, no Caddy, a clock that moves a second each deploy, and GNU's mv -T.
+ for c in useradd id chown; do printf '#!/bin/bash\nexit 0\n' > "$T/bin/$c"; done
+-printf '#!/bin/bash\n[ "$1" != is-active ] || echo active\n' > "$T/bin/systemctl"; printf '#!/bin/bash\nprintf 200\n' > "$T/bin/curl"
++printf '#!/bin/bash\n[ "$1" != is-active ] || echo active\n' > "$T/bin/systemctl"; printf '#!/bin/bash\ncase "$*" in *5502*) [ ! -e "$ROOT/no-mp2" ] || { printf 000; exit 7; };; esac; printf 200\n' > "$T/bin/curl"; printf '#!/bin/bash\nexit 0\n' > "$T/bin/sleep"
+ printf '#!/bin/bash\n[ ! -e "$ROOT/caddy-refuses" ]\n' > "$T/bin/caddy"
+ printf '#!/bin/bash\nn=$(($(cat "$ROOT/clock" 2>/dev/null || echo 100000)+1)); echo $n > "$ROOT/clock"; echo 20261222-$n\n' > "$T/bin/date"
+ printf '#!/bin/bash\nif [ "$1" = -T ]; then exec /usr/bin/python3 -c "import os,sys;os.rename(sys.argv[1],sys.argv[2])" "$2" "$3"; fi\nexec /bin/mv "$@"\n' > "$T/bin/mv"
+ chmod +x "$T"/bin/*
+-cp ../server/rome/rome.sh ../server/rome/rome.caddy "$T/send/"; for f in mp.ts rules.ts foes.ts turf.json little-stalling-rome-mp.service; do echo x > "$T/send/rome-mp/$f"; done
++cp ../server/rome/rome.sh ../server/rome/rome.caddy "$T/send/"; for f in mp.ts rules.ts foes.ts turf.json little-stalling-rome-mp.service little-stalling-rome-mp2.service; do echo x > "$T/send/rome-mp/$f"; done
+ flat() { rm -rf "$T/send/dist"; mkdir "$T/send/dist"; echo "page $1" > "$T/send/dist/index.html"; echo "$1" > "$T/send/dist/world.js"; }
+ build() { rm -rf "$T/send/dist"; mkdir -p "$T/send/dist/b/$1"; echo "page $1" > "$T/send/dist/index.html"; echo "$1" > "$T/send/dist/b/$1/world.js"; }
+ go() { PATH=$T/bin:$PATH bash "$T/send/rome.sh" > "$T/out" 2>&1; }
+@@ -44,4 +44,7 @@ yes "no room, the live build also in a newer copy that goes: the live page has a
+ build d1; go; build d2; go; rel=$(ls "$W/releases" | tail -2 | head -1); ln -sfn "releases/$rel" "$W/current"; yes "back by hand" '[ "$(page)" = "page d1" ] && has d2'
+ touch -t 202601010000 "$W"/releases/*; build d3; go; yes "and on: both sides of the step back are there" 'has d1 && has d2 && has d3'
+ flat f2; go; yes "back to the old kind by a deploy: open pages keep their build" '[ "$(page)" = "page f2" ] && has d3'
++build e1; go; touch "$ROOT/no-mp2"; build e2; go; yes "the second service is down, a game on map 1: it goes live and says so" '[ "$(page)" = "page e2" ] && grep -q WARNING $T/out'
++build e3; touch "$T/send/needs-mp2"; ! go; yes "the same, a game on map 2: nothing goes live" 'grep -q "^STOPPED.*map 2" $T/out && [ "$(page)" = "page e2" ]'
++rm "$ROOT/no-mp2"; go; yes "up again: it goes live" '[ "$(page)" = "page e3" ]'
+ exit $r

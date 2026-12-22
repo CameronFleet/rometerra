@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { regions, regionAt, regionOf, regionWalkable, regionNearest, packSave, unpackSave, closeCells, reopen, artOf } from '../regions.js'
+import { regions, regionAt, regionOf, regionWalkable, regionNearest, packRegions, unpackSave, closeCells, reopen, artOf } from '../regions.js'
 import { BUILDINGS, CX } from '../ostia.js'
 import { walkable, nearest, route, sites } from '../world.js'
 import { bounds, elevation, district } from '../geography.js'
@@ -43,32 +43,45 @@ test('nearest finds open ground from the river and from inside a house', () => {
 test('a save made in Ostia comes back there, and an older build opens it at the quay', () => {
   const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
   s.ground = [{ id: 1, k: 'bread', n: 1, x: 0, z: 3, at: 1 }, { id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
-  const out = JSON.parse(JSON.stringify(packSave(s)))
+  const out = JSON.parse(JSON.stringify(packRegions(s)))
   // What an older restore() checks: city ground only.
   assert.ok(Math.abs(out.x) < 1386 && walkable(out.x, out.z) && !regionOf(out))
   assert.ok(out.ground.every((q) => !regionOf(q)))
-  assert.deepEqual(out.region, { id: 'ostia', x: CX, z: 0, ground: [s.ground[1]] })
+  assert.deepEqual(out.abroad, { id: 'ostia', x: CX, z: 0, ground: [s.ground[1]] })
   assert.deepEqual(restore(JSON.stringify(out), null), s)
   assert.equal(s.x, CX, 'the live save is not changed')
   // A city save says nothing about regions, but remembers what he dropped in one.
-  assert.equal('region' in packSave(fresh()), false)
-  const home = packSave({ ...s, x: 0, z: 3 })
-  assert.deepEqual([home.x, home.region.id, home.region.ground.length], [0, undefined, 1])
+  assert.equal('abroad' in packRegions(fresh()), false)
+  const home = packRegions({ ...s, x: 0, z: 3 })
+  assert.deepEqual([home.x, home.abroad.id, home.abroad.ground.length], [0, undefined, 1])
 })
 test('a damaged region key costs the player nothing', () => {
   const base = { ...fresh(), gold: 77 }
   for (const region of [null, 5, 'x', [], { id: 'atlantis', x: 1, z: 1 }, { id: '__proto__', x: 1, z: 1 }, { id: 'ostia', x: 'a', z: null }, { id: 'ostia', x: 1e9, z: -1e9 }, { ground: [null, 1, { id: 1 }] }, { ground: [{ id: 1, k: 'nonsense', n: 1, x: CX, z: 0, at: 0 }] }]) {
-    const s = restore(JSON.stringify({ ...base, region }), null)
-    assert.equal(s?.gold, 77, JSON.stringify(region))
-    assert.ok(walkable(s.x, s.z))
-    assert.equal(s.ground.length, 0)
+    for (const key of ['abroad', 'region']) {
+      const s = restore(JSON.stringify({ ...base, [key]: region }), null)
+      assert.equal(s?.gold, 77, JSON.stringify(region))
+      assert.ok(walkable(s.x, s.z))
+      assert.equal(s.ground.length, 0)
+    }
   }
-  assert.equal(unpackSave({ ground: [] }).region, undefined)
+  assert.equal(unpackSave({ ground: [] }).abroad, undefined)
+})
+test('a save that says `region`, from before the key was renamed, still opens in Ostia', () => {
+  const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
+  s.ground = [{ id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
+  const { abroad, ...rest } = JSON.parse(JSON.stringify(packRegions(s)))
+  const got = restore(JSON.stringify({ ...rest, region: abroad }), null)
+  assert.deepEqual(got, s)
+  assert.equal('region' in packRegions(got), false)
+  // Both keys: the new one says where he is, and what lies there in either is kept, once.
+  const both = restore(JSON.stringify({ ...rest, abroad: { id: 'ostia', x: CX, z: 0 }, region: { ...abroad, x: CX + 3 } }), null)
+  assert.deepEqual([both.x, both.ground.length], [CX, 1])
 })
 test('a place in a region left behind by an older build does not undo what was played since', () => {
   const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
   s.ground = [{ id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
-  const old = { ...JSON.parse(JSON.stringify(packSave(s))), x: 0, z: 3, gold: 90, played: 60 } // that build walked on and saved
+  const old = { ...JSON.parse(JSON.stringify(packRegions(s))), x: 0, z: 3, gold: 90, played: 60 } // that build walked on and saved
   const got = restore(JSON.stringify(old), null)
   assert.deepEqual([got.x, got.z, got.gold], [0, 3, 90])
   assert.equal(got.ground.length, 1, 'what he dropped in Ostia still lies there')
@@ -79,36 +92,33 @@ test('dropped things come back oldest first, without those that lay there half a
   const s = { ...fresh(), serial: 99, played: 5000 }
   s.ground = [drop(1, 4000, 0), drop(2, 4900, 0)]
   const load = (s) => restore(JSON.stringify(s), null)
-  const got = load({ ...s, region: { ground: [drop(3, 3100, CX), drop(4, 4500, CX), drop(5, 4950, CX)] } })
+  const got = load({ ...s, abroad: { ground: [drop(3, 3100, CX), drop(4, 4500, CX), drop(5, 4950, CX)] } })
   assert.deepEqual(got.ground.map((q) => q.id), [1, 4, 2, 5])
   // Forty at most, and the newest are the ones kept.
-  const many = { ...s, ground: Array.from({ length: 30 }, (_, i) => drop(i + 1, 4000 + i, 0)), region: { ground: Array.from({ length: 30 }, (_, i) => drop(i + 40, 4100 + i, CX)) } }
+  const many = { ...s, ground: Array.from({ length: 30 }, (_, i) => drop(i + 1, 4000 + i, 0)), abroad: { ground: Array.from({ length: 30 }, (_, i) => drop(i + 40, 4100 + i, CX)) } }
   const kept = load(many).ground
   assert.deepEqual([kept.length, kept[0].id, kept.at(-1).id], [40, 21, 69])
 })
 test('a region that would not load is remembered until he walks on', () => {
   const kept = { id: 'ostia', x: CX, z: 0 }
   const s = { ...fresh(), ...ostia.city }
-  assert.deepEqual(packSave(s, kept).region, kept)
-  assert.equal(packSave({ ...s, x: 0, z: 3 }, kept).region, undefined)
-  assert.equal(packSave(s).region, undefined)
+  assert.deepEqual(packRegions(s, kept).abroad, kept)
+  assert.equal(packRegions({ ...s, x: 0, z: 3 }, kept).abroad, undefined)
+  assert.equal(packRegions(s).abroad, undefined)
 })
-test('the art: one download, a time limit, another try under a new address, the first answer wins', async () => {
-  const asked = [],
-    answer = []
-  const def = { name: 'X', art: (q) => (asked.push(q), new Promise((r) => answer.push(r))) }
-  const hung = artOf(def, 20)
-  await assert.rejects(hung, /no answer/)
+test('the art: one download, a time limit for whoever waits, and a new try after a failure', async () => {
+  const answer = []
+  const def = { name: 'X', art: () => new Promise((yes, no) => answer.push([yes, no])) }
+  await assert.rejects(artOf(def, 20), /no answer/)
   const again = artOf(def, 1000)
-  assert.deepEqual(asked, ['', '?try=2'])
-  answer[0]('late but good')
+  assert.equal(answer.length, 1, 'still coming: joined, not asked for twice')
+  answer[0][0]('late but good')
   assert.equal(await again, 'late but good')
-  answer[1]('other')
   assert.equal(await artOf(def), 'late but good')
-  assert.equal(asked.length, 2)
+  assert.equal(answer.length, 1)
   let ok = false
-  const flaky = { name: 'Y', art: async () => { if (!ok) throw Error('offline'); return 'art' } }
-  await assert.rejects(artOf(flaky), /^Error: Failed to load Y$/)
+  const flaky = { name: 'Y', art: async () => { if (!ok) throw Object.assign(Error('offline'), { stale: true }); return 'art' } }
+  await assert.rejects(artOf(flaky), (e) => /^Failed to load Y/.test(e.message) && e.stale)
   ok = true
   assert.equal(await artOf(flaky), 'art')
 })

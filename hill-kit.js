@@ -1,0 +1,168 @@
+// Which pieces of the hills' kit stand where in the bigger city: stairs (stairs.js), terrace walls and cliffs
+// (retaining.js), and what grows on the closed ground. The kit: hills-far.js and hills-near.js, baked from
+// tools/street/models. Pure: a list of things for town-batch.js, every height a true one.
+//   things: { x, y, z, r, parts: [{ k, x, y, z, yaw, sx, sy, sz, lean }], tint, box? (what fades: view.js) }
+// A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
+import { PLAN } from './city-plan.js'
+import { elevation } from './geography.js'
+import { streetLines } from './world.js'
+import { padAt } from './junctions.js'
+import { stairs, pointOn, rampAt, onStair } from './stairs.js'
+import { walls, byWall, CAP, LONG } from './retaining.js'
+export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
+const PLAIN = [0xffffff, 0xffffff, 0xffffff]
+const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 2.8 // the kit's own sizes, metres
+const pick = (list, v) => { let t = v * list.reduce((a, q) => a + q[1], 0); return (list.find((q) => (t -= q[1]) < 0) || list.at(-1))[0] }
+const taken = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, 2.7) || !!onStair(x, z, 1) }
+
+export function stairThings() {
+  const out = []
+  for (const o of stairs) {
+    const w = o.half > 2 ? 5 : 3, sx = (o.half * 2) / w
+    for (const r of o.runs) {
+      if (!r.kit) continue
+      const up = r.y1 >= r.y0 ? 1 : -1, many = r.kit === 'land' ? Math.max(1, Math.round((r.s1 - r.s0) / 2.4)) : 1, l = (r.s1 - r.s0) / many
+      for (let i = 0; i < many; i++) {
+        const q = pointOn(o, r.s0 + l * (i + 0.5)), y = Math.min(r.y0, r.y1), h = Math.abs(r.y1 - r.y0)
+        out.push({
+          x: q.x, y: y + h / 2, z: q.z, r: 4.5, tint: PLAIN,
+          parts: [{ k: r.kit === 'land' ? 'land' + w : `stair${w}_${r.kit}`, x: q.x, y, z: q.z, yaw: Math.atan2(-q.dx * up, -q.dz * up), sx, sy: r.kit === 'land' ? 1 : h / (r.kit * 0.1625), sz: l / (r.kit === 'land' ? 2.4 : r.kit * 0.4) }],
+        })
+      }
+    }
+    // A lamp post on each side of the foot.
+    const low = o.runs[0].y0 <= o.runs.at(-1).y1, q = pointOn(o, low ? 0 : o.len - 0.01), dir = low ? 1 : -1, y = rampAt(o, low ? 0 : o.len)
+    for (const side of [-1, 1]) {
+      const x = q.x - q.dz * side * (o.half + 0.2) + q.dx * dir * 0.25, z = q.z + q.dx * side * (o.half + 0.2) + q.dz * dir * 0.25
+      if (!streetLines.nearestPoint(x, z, 4) || streetLines.nearestPoint(x, z, 4).d > -0.3) out.push({ x, y: y + 0.7, z, r: 1.2, tint: PLAIN, parts: [{ k: 'postLamp', x, y, z, yaw: Math.atan2(q.dx, q.dz), sx: 1, sy: 1, sz: 1 }] })
+    }
+  }
+  return out
+}
+
+// Lengths of 20, 10 and 5 m that come nearest to a stretch; it is stretched or squeezed a little to fit.
+export function lengths(l) {
+  const list = []
+  let left = l
+  for (const k of [20, 10]) while (left > k * 0.86) list.push(k), (left -= k)
+  if (left > 1.6 || !list.length) list.push(5)
+  return list
+}
+// The stretches of a wall with no street or stair through them: [from, to, free end at from, free end at to]
+function stretches(q, first, last) {
+  const out = [], n = Math.max(1, Math.ceil(q.l / 0.4)), P = (t) => [q.x + q.dx * t + q.dz * 0.1, q.z + q.dz * t - q.dx * 0.1]
+  let from = null
+  for (let i = 0; i <= n; i++) {
+    const t = (q.l * i) / n, shut = taken(...P(t))
+    if (!shut && from === null) from = t ? t + 0.3 : 0
+    if ((shut || i === n) && from !== null) {
+      const to = shut ? (q.l * (i - 1)) / n - 0.3 : t
+      if (to - from > 0.7) out.push([from, to, from > 0 || first, shut || last])
+      from = null
+    }
+  }
+  return out
+}
+// How far back a wall's top may reach at a place along it: over the bank, never on to a street.
+export function depthAt(q, t, most) {
+  for (let b = 0.2; b < most; b += 0.2) if (taken(q.x + q.dx * t + q.dz * (b + 0.15), q.z + q.dz * t - q.dx * (b + 0.15))) return Math.max(0.05, b - 0.4)
+  return most
+}
+export function wallThings() {
+  const out = [], banks = []
+  for (const w of walls) w.segs.forEach((q, i) => {
+    const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
+    const yaw = Math.atan2(-q.dz, q.dx), lean = (q.t1 - q.t0) / q.l, bend = (a, b) => a && b && a.dx * b.dx + a.dz * b.dz < 0.985
+    const P = (t, back) => [q.x + q.dx * t + q.dz * back, q.z + q.dz * t - q.dx * back]
+    for (const [from, to, a0, a1] of stretches(q, (i === 0 && !w.on0) || bend(w.segs[i - 1], q), (i === w.segs.length - 1 && !w.on1) || bend(q, w.segs[i + 1]))) {
+      const pieces = w.rock ? Array(Math.max(1, Math.round((to - from) / CLIFF_WIDE))).fill(CLIFF_WIDE) : lengths(to - from), s = (to - from) / pieces.reduce((a, b) => a + b, 0)
+      let t = from
+      pieces.forEach((k, n) => {
+        const l = k * s, m = t + l / 2, h = Math.max(0.6, top(m) - Math.min(foot(t), foot(t + l), foot(m) + (Math.abs(lean) * l) / 2)), base = top(m) - h, [x, z] = P(m, 0), v = roll(x, z)
+        const room = -0.2 * !!w.rock + Math.min(...Array.from({ length: 21 }, (_, i) => i / 20).map((u) => depthAt(q, t + l * u, CLIFF_DEEP))), parts = []
+        const put = (k, x, y, z, sx, sy, sz = 1, more) => parts.push({ k, x, y, z, yaw, sx, sy, sz, lean, ...more })
+        if (w.rock) {
+          // Cliffs over ten metres are two or three rocks high, each standing a little further back.
+          const rows = Math.ceil(h / (CLIFF * 1.12)), sy = h / rows / (CLIFF + 0.3), sz = Math.max(0.12, Math.min(1, room / CLIFF_DEEP))
+          // (a street close to its foot: it stands further in)
+          const shy = [0, 0.25, 0.5, 0.75, 1].some((u) => taken(...P(t + l * u, -0.7))) ? 0.7 * sz : 0
+          for (let r = 0; r < rows; r++) {
+            const back = CLIFF_OUT * sz + shy + (rows > 1 ? r * Math.min(0.9, (CLIFF_DEEP - CLIFF_OUT) * 0.2) * sz : 0), [a, b] = P(m, back)
+            const end = r === rows - 1 && h < 11 && l > 4 && ((a0 && n === 0) || (a1 && n === pieces.length - 1))
+            put(end ? 'cliffEnd' : 'cliff' + 'ABC'[Math.floor(roll(x, z, r + 1) * 3)], a, base + (h / rows) * r, b, (l / CLIFF_WIDE) * 1.02 * (end && a0 && n === 0 ? -1 : 1), sy, sz)
+          }
+        } else {
+          const high = Math.max(1, Math.min(3, Math.round(h / COURSE))), fits = Math.abs(s - 1) < 0.2 && Math.abs(h / (high * COURSE) - 1) < 0.2 && Math.abs(lean) < 0.03
+          const kind = k === 5 && high > 1 && fits && v < 0.75 ? (v < 0.3 ? 'vine_' : v < 0.55 ? 'drain_' : 'niche_') + high : `${roll(w.segs[0].x, w.segs[0].z, 3) < 0.35 ? 'rough' : 'wall'}${k}_${high}`
+          put(kind, x, base, z, s, h / (high * COURSE), Math.min(1, room / CAP))
+          for (const [on, at] of [[a0 && n === 0, t + 0.45], [a1 && n === pieces.length - 1, t + l - 0.45]]) if (on && room > CAP * 0.8) { const [a, b] = P(at, 0); put('pier_' + high, a, base + lean * (at - m), b, 1, h / (high * COURSE), 1, { lean: 0 }) }
+        }
+        const low = Math.min(foot(t), foot(t + l)), [bx, bz] = P(m, 0.9)
+        out.push({
+          x, y: (top(m) + low) / 2, z, r: Math.hypot(l / 2, h / 2 + 1, 3), parts, tint: PLAIN,
+          box: { id: w.id, x, z, w: Math.abs(q.dx) * l + 2, d: Math.abs(q.dz) * l + 2, h: Math.max(top(t), top(t + l)) - low, boxes: [{ x: bx, z: bz, w: l, d: CAP, h: Math.max(top(t), top(t + l)) - low, base: low, yaw }] },
+        })
+        // The strip behind the cap, over the bank (the ground's own jump lies under it).
+        for (let u = 0; u < l; u += 2) {
+          const u1 = Math.min(l, u + 2), d0 = Math.min(depthAt(q, t + u, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), d1 = Math.min(depthAt(q, t + u1, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), near = w.rock ? 0.9 : 1.7
+          if (d0 > near && d1 > near) banks.push([[...P(t + u, near), top(t + u)], [...P(t + u1, near), top(t + u1)], [...P(t + u1, d1), top(t + u1)], [...P(t + u, d0), top(t + u)]])
+        }
+        t += l
+      })
+    }
+  })
+  return { things: out, banks }
+}
+
+// ---- What grows there. The plan gives patches and a kind for each; the pieces are thrown here.
+const CROWN = { pineA: [13.4, 5], pineB: [11.8, 4.9], pineSmallA: [8.6, 3.9], pineSmallB: [7.7, 3.2], cypressA: [10, 1.1], cypressB: [7.6, 1], cypressSlim: [6.2, 0.6], oliveA: [4.7, 2.2], oliveB: [4.4, 2.6], fig: [4.6, 2.4], laurel: [5.1, 1.1] }
+// [metres between them, how many of those places are filled, [piece, share] ...]; a piece ending in * comes in three slopes.
+const KINDS = {
+  cypress: [4.2, 0.9, ['cypressA', 3], ['cypressB', 3], ['cypressSlim', 2]],
+  'umbrella pine': [9.5, 0.95, ['pineA', 2], ['pineB', 2], ['pineSmallA', 2], ['pineSmallB', 1]],
+  vines: [5.4, 1, ['vines', 1]],
+  'kitchen garden': [5, 0.85, ['cabbages', 4], ['beans', 3], ['orchard', 2], ['hives', 1], ['fig', 1]],
+  scrub: [2.7, 0.7, ['shrub*', 5], ['myrtle*', 4], ['grass*', 4], ['broom*', 2], ['flowers*', 2], ['acanthus*', 1], ['laurel', 0.4], ['oliveA', 0.5], ['oliveB', 0.4]],
+  'rough rock': [2.9, 0.6, ['shrub*', 4], ['bramble*', 3], ['broom*', 3], ['grass*', 3], ['boulders', 0.7], ['rockLow', 0.8], ['rockTall', 0.5], ['rockLedge', 0.4]],
+}
+const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, r] = poly[j]; if (b > z !== r > z && x < ((p - a) * (z - b)) / (r - b) + a) c = !c } return c }
+// Would something this high and wide stand before somebody on a stair, seen from behind him, on his way up or down?
+// The lens is up to 27 m off and looks down at him: the sight line climbs at least a quarter as fast as it goes back.
+const looks = stairs.flatMap((o) => Array.from({ length: Math.ceil(o.len / 1.5) }, (_, i) => ({ ...pointOn(o, Math.min(o.len, i * 1.5)), y: rampAt(o, Math.min(o.len, i * 1.5)) })))
+export const hides = (x, z, top, wide) => looks.some((q) => {
+  const a = x - q.x, b = z - q.z, along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
+  return Math.hypot(a, b) < 6 + wide || (along < 27 && side < wide + 1 + along * 0.06 && top > q.y + along * 0.25)
+})
+const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
+export function plantThings() {
+  const lots = new Map()
+  for (const { kind, poly, holes = [] } of PLAN?.planting || []) {
+    const [step, share, ...list] = KINDS[kind] || KINDS.scrub
+    // In rows along the patch's longest side.
+    let long = [1, 0], most = 0
+    poly.forEach(([a, b], i) => { const [c, d] = poly[(i + 1) % poly.length], l = Math.hypot(c - a, d - b); if (l > most) (most = l), (long = [(c - a) / l, (d - b) / l]) })
+    const [cx, cz] = [poly.reduce((a, p) => a + p[0], 0) / poly.length, poly.reduce((a, p) => a + p[1], 0) / poly.length], R = Math.max(...poly.map((p) => Math.hypot(p[0] - cx, p[1] - cz)))
+    const rows = kind === 'vines' ? 2.6 : step
+    for (let u = -R; u <= R; u += step) for (let v = -R; v <= R; v += rows) {
+      const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
+      if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
+      const s = streetLines.nearestPoint(x, z, 8)
+      if ((s && s.d < 1.4) || onStair(x, z, 2) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
+      if (grade > 1.2) continue
+      let k = pick(list, roll(x, z, 3))
+      const size = 0.85 + roll(x, z, 4) * 0.3, y = elevation(x, z), crown = CROWN[k]
+      if (crown && (hides(x, z, y + crown[0] * size, crown[1]) || (s && s.d < crown[1] * 0.6))) { if (kind !== 'scrub') continue; k = 'grass*' }
+      const cover = k.endsWith('*'), yaw = cover && grade >= 0.15 ? Math.atan2(-gx, -gz) : kind === 'vines' ? Math.atan2(-long[1], long[0]) : roll(x, z, 5) * 6.283
+      if (cover) k = k.slice(0, -1) + (grade < 0.15 ? '' : grade < 0.5 ? '_up' : '_steep')
+      const id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
+      if (!lots.has(id)) lots.set(id, [])
+      lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
+    }
+  }
+  return [...lots.values()].map((parts) => {
+    const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
+    return { x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN }
+  })
+}
+export { LONG }

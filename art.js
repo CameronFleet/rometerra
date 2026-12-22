@@ -10,6 +10,7 @@ import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
+import { buildTerraces } from './hill-view.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
@@ -151,6 +152,19 @@ const material = new T.MeshStandardMaterial({
 // Sample the ground once at the root, before cloning limbs into instance buffers.
 const rigid=material.clone()
 rigid.defines={...material.defines,RIGID_BODY:1}
+// People keep a little light of their own at night in Ostia (M3), where the lamps stand far apart: 0 everywhere else.
+export const peopleLift={value:0}
+export function lifted(m){
+ m.onBeforeCompile=function(shader,renderer){
+ T.Material.prototype.onBeforeCompile.call(this,shader,renderer)
+ shader.uniforms.lift=peopleLift
+ shader.fragmentShader=shader.fragmentShader
+ .replace('#include <common>','#include <common>\nuniform float lift;')
+ .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vec3(.8,.92,1.3)*lift;')
+ }
+ return m
+}
+lifted(rigid)
 const anchor=new T.Vector3()
 function stand(g){
  g.traverse(m=>{if(m.material===material)m.material=rigid})
@@ -1249,7 +1263,7 @@ function shield(type, hand) {
 export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
-    group.fadeMaterial = rigid.clone()
+    group.fadeMaterial = lifted(rigid.clone())
     group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
     group.fadeMaterial.forceSinglePass = true
     group.traverse((m) => {
@@ -2488,6 +2502,14 @@ function oldWall(scene, cut, gate) {
 }
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
+    // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
+    if (PLAN && !mark.landmark && !/Arcus|Porta |Septizodium/.test(mark.name)) {
+      const fits = (x, z) => !nearStreet(x, z, 1.8) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
+      for (let k = 0; k < 260 && !fits(mark.x, mark.z); k++) {
+        const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
+        if (fits(x + r * Math.cos(k * 2.4), z + r * Math.sin(k * 2.4))) Object.assign(mark, { x: Math.round(x + r * Math.cos(k * 2.4)), z: Math.round(z + r * Math.sin(k * 2.4)) })
+      }
+    }
     const { x, z, name, id } = mark
     if (mark.landmark && ++statues) continue // (its statue's turn still counts, so the others keep their poses) its building stands there (landmark-view.js)
     const g = new T.Group()
@@ -3215,6 +3237,7 @@ function build(scene) {
       g.add(a.g)
       workers.push({ a, x: o.x, z: o.z, job })
     }
+  buildTerraces(scene, cut)
   buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills

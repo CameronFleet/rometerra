@@ -1,8 +1,8 @@
 // Is every place on the bigger map somewhere he can stand? Against any plan folder:
-//   ROME_MAP=2 node tools/check-places.mjs [~/rome-models/plan/v2] [--suggest]
+//   ROME_MAP=2 node tools/check-places.mjs [~/rome-models/plan/v2.1] [--suggest]
 // Each place must be on open ground, reachable on foot from the Forum, outside every building, inside the city; some must
 // also be near something (RULES). Exit code 1 if any fails. --suggest prints the nearest spot that would pass.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { MAP } from '../extent.js'
@@ -55,6 +55,15 @@ export function groundOf(dir) {
   }
   for (const o of plots) fill(o, 2, 0.3)
   landmarks.forEach((o, i) => fill(o, 3 + i, 0.3))
+  // Rock faces and terrace walls: lines nobody walks through (retaining.json, rock.json).
+  const cliff = landmarks.length + 3
+  for (const f of ['rock', 'retaining'])
+    if (existsSync(dir + '/' + f + '.json'))
+      for (const { pts } of J(f))
+        for (let i = 1; i < pts.length; i++) {
+          const [[a, b], [c, d]] = [pts[i - 1], pts[i]], n = Math.ceil(Math.hypot(c - a, d - b) * 2)
+          for (let t = 0; t <= n; t++) for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) { const k = cell(Math.round(a + ((c - a) * t) / n) + u, Math.round(b + ((d - b) * t) / n) + v); if (k >= 0 && !what[k]) what[k] = cliff }
+        }
   // On foot from the Forum.
   const seen = new Uint8Array(W * D),
     stack = [cell(0, 4)]
@@ -74,7 +83,7 @@ export function groundOf(dir) {
     why(x, z) {
       const k = at(x, z)
       if (k < 0) return 'outside the city'
-      return what[k] === 1 ? 'in the river' : what[k] === 2 ? 'inside a house' : what[k] > 2 ? 'inside ' + landmarks[what[k] - 3].id : seen[k] ? '' : 'cannot be reached'
+      return what[k] === 1 ? 'in the river' : what[k] === 2 ? 'inside a house' : what[k] > 2 ? 'inside ' + (landmarks[what[k] - 3]?.id || 'a rock face or terrace wall') : seen[k] ? '' : 'cannot be reached'
     },
     // Which street's paving runs under any part of a thing w by d, turned by yaw; '' if none.
     paved(o) {
@@ -251,7 +260,7 @@ export function suggestThing(g, p, list) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (MAP.version !== 2) throw Error('run this with ROME_MAP=2')
-  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v2'
+  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v2.1'
   const g = groundOf(dir),
     { list, bad } = check(g)
   for (const b of bad) {
