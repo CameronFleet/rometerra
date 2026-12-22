@@ -55,7 +55,8 @@ function jar({ cyl, rock, brick, dark }, x, y, z, paint = clay) {
   for (const s of sides) rock(x + s * .32, y + 1.1, z, .085, .3, .09, brick, s * .55)
 }
 
-function cypress({ rock, cyl, wood, leaf }, x, y, z, h) {
+function cypress({ rock, cyl, wood, leaf, grow }, x, y, z, h) {
+  if (grow) return grow('cypressB', x, y, z, { s: h / 7.6, yaw: x + z })
   cyl(x, y + h * .2, z, .23, h * .4, wood, 7)
   rock(x, y + h * .51, z, h * .14, h * .34, h * .14, leaf[3])
   rock(x, y + h * .73, z, h * .1, h * .29, h * .1, leaf[1])
@@ -212,7 +213,7 @@ function tomb(k) {
     const a = i * Math.PI / 12
     box(7.6 * Math.sin(a), 7.68, 7.6 * Math.cos(a), .6, .6, .22, trim, Math.PI / 4, a)
   }
-  cyl(0, 10.35, 0, 7.45, 2.3, leaf[1], 24, .41)
+  cyl(0, 10.35, 0, 7.45, 2.3, k.grow ? 0x94aa62 : leaf[1], 24, .41)
   cypress(k, 0, 11.5, 0, 7.5)
   box(0, 5.5, 7.6, 5, 2.6, .36, trim)
   box(0, 5.5, 7.82, 4.5, 2.1, .12, dark)

@@ -5,6 +5,7 @@ import { paintGround, paintWork, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN, onSquare } from './city-plan.js'
+import { tree, garden } from './plants.js'
 import { splitter, pieceWork, pieces, cutOut, SIDE } from './land.js'
 import { Laying } from './laying.js'
 import {
@@ -453,8 +454,9 @@ export function landscape(
       if (plan) ways.forEach(plan.way), plots.forEach(plan.yard)
       else {
         for (const q of ways) drawPath(q, { box })
-        for (const y of plots) drawYard(y, { box, cyl, rock, prism })
+        for (const y of plots) drawYard(y, { box, cyl, rock, prism, grown: !!PLAN })
       }
+      if (PLAN) for (const y of plots) if (y.kind === 'garden') garden(y)
       for (let i = 0; i < 34; i++) {
         const x = Math.floor(a + rand() * 120),
           z = Math.floor(b + rand() * 120)
@@ -470,8 +472,8 @@ export function landscape(
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
         const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
-        const cyl = off ? () => {} : K.cyl,
-          rock = off ? () => {} : K.rock
+        const cyl = off || (PLAN && i < 15) ? () => {} : K.cyl,
+          rock = off || (PLAN && i < 15) ? () => {} : K.rock
         if (i < 15) {
           const start = vertexCount(),
             h = 3 + rand() * 4
@@ -488,7 +490,9 @@ export function landscape(
                 pick(leaf),
               )
           else rock(x, h, z, 1.3, 4.2, 1.3, leaf[3])
-          if (plan && !off) {
+          if (PLAN) {
+            if (!off) tree(x, z, i % 3 ? h + 2.4 : h + 3.6, !(i % 3))
+          } else if (plan && !off) {
             const crown = [x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4]
             plan.tree(groves.length / 4, x, h, z, i % 3)
             groves.push(...crown)

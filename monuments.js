@@ -913,6 +913,8 @@ const HOUSED = {
   'VIII 18 · Mars Ultor': ['forumaugustus', [4, -8], 'Mars the Avenger, before the great wall that keeps out the Subura.'],
   'VIII 19 · Equus Traiani': ['forumtrajan', [4.6, -5], 'The emperor on horseback, in the middle of his square.'],
   'X 9 · Arcus Titi': ['arch-titus', [0, 9], 'It stands on the Sacred Way. Inside, soldiers carry the spoils of Jerusalem.'],
+  'IV 4 · Arcus Augusti': ['mark3', [0, 9], 'It will stand here one day, for the victory at Actium.'],
+  'IV 5 · Arcus Fabianus': ['mark4', [0, 10], 'Fabius put it over the Sacred Way after he beat the Allobroges in Gaul.'],
   'Templum Veneris': ['theatre', [-73, 0], 'Venus the Victorious, at the top of Pompey’s seats: the rows are the steps to her temple.'],
   'Arcus Constantini': ['arch-constantine', [0, 13], 'Many of its reliefs were taken from older monuments.'],
   'Columna Traiani': ['ulpia', [5.5, -20.6], 'The story of the war in Dacia winds up it in one long band.'],
@@ -980,7 +982,7 @@ export const shrines = marks.map(([name, u, v], i) => {
     Object.assign(mark, { x: q.x, z: q.z, landmark: { id: q.id, name: q.name, yaw: q.yaw }, job: words, plan: { x, z }, arrive: { x: Math.round(X + 2 * Math.sin(a)), z: Math.round(Z + 2 * Math.cos(a)) } })
   } else if (PLAN && STANDS[name]) mark.stands = STANDS[name]
   // A small monument with ground of its own in the plan stands just there, turned as the plan says.
-  const own = PLAN?.small.find((q) => q.id === mark.id)
+  const own = !great[mark.id] && PLAN?.small.find((q) => q.id === mark.id)
   if (own) Object.assign(mark, { x: own.x, z: own.z, own })
   if (GONE.has(name)) mark.gone = true
   if (CALLED[name]) mark.name = CALLED[name]

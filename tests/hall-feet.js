@@ -32,10 +32,11 @@ for (let k = 0; k < 4; k++) {
     const who = life.pool.list.filter((w) => w.active).sort((a, b) => Math.hypot(a.px - at.x, a.pz - at.z) - Math.hypot(b.px - at.x, b.pz - at.z))[0]
     if (!who || Math.hypot(who.px - at.x, who.pz - at.z) > 0.6) continue // (farther off it is somebody else’s)
     const [u, v] = within(o, who.px, who.pz)
-    if (Math.abs(u) < 36 && v > -8 && v < 3) low.set(who, Math.min(low.get(who) ?? 9, box.min.y - o.base - floorAt(o, u, v)))
+    if (Math.abs(u) < 36 && v > -8 && v < 3) low.set(who, [Math.min(low.get(who)?.[0] ?? 9, box.min.y - o.base - floorAt(o, u, v)), (low.get(who)?.[1] || 0) + 1])
   }
  })
- feet.push(...[...low.values()].map((n) => +n.toFixed(2)))
+ // (One who steps aside for another is drawn beside his own way: an arm of his may be near it, and his legs not.)
+ feet.push(...[...low.values()].filter(([, pieces]) => pieces > 2).map(([n]) => +n.toFixed(2)))
 }
 console.log(JSON.stringify(feet))
 process.exit(0)

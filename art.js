@@ -18,6 +18,7 @@ import { rockBefore } from './hill-kit.js'
 import { crowdPool, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
+import { grow, plant, rootIn, bed } from './plants.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
@@ -226,7 +227,10 @@ const tint = (hex) => {
   if (!tints.has(hex)) tints.set(hex, new T.Color(hex))
   return tints.get(hex)
 }
+// While this is on, nothing is drawn: the old plants still take their random numbers, so that nothing after them moves (plants.js draws the new ones).
+let mute = false
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
+  if (mute) return
   if (!shapes.has(id)) {
     const g = make()
     shapes.set(id, (g.index ? g.toNonIndexed() : g).getAttribute('position'))
@@ -787,6 +791,7 @@ function feature(g, o) {
         box(0, 8.2, side * 23, 60, 0.7, 6, brick)
         box(side * 28, 8.2, 0, 5, 0.7, 46, brick)
         for (let i = -2; i <= 2; i++) {
+          if (grow) { grow('plane', i * 9, 0, side * 14, { s: 0.85, yaw: i + side }); continue }
           cyl(i * 9, 3, side * 14, 0.31, 6, wood)
           rock(i * 9, 6, side * 14, 3, 3.45, 3, leaf[1])
         }
@@ -2454,6 +2459,7 @@ function monument(scene, o, cut, picks) {
     wood,
     dark,
     leaf,
+    grow,
     block: () => {},
   }
   bench.share(sunless(x, z, Math.hypot(w, d)))
@@ -2465,6 +2471,7 @@ function monument(scene, o, cut, picks) {
     scene.add(g)
     draw(kit, style, W, D, door)
     if (door) together()
+    if (grow) rootIn({ x, y: 0.09, z, yaw }, [w / W, stretch, d / D], true)
     if (!placed()) continue
     const mesh = batch(g, 0, 0, 0, PLAN ? levelled : material)
     if (PLAN) mesh.customDepthMaterial = levelShadow
@@ -2931,6 +2938,8 @@ function publicHall(g, o, scene, cut, picks) {
 
 const workers = [],
   chalk = []
+// For each old tree: the new one, how tall it was, how tall the new one is.
+const NEW = { pine: ['pineSmallA', 8.4, 8.6], cypress: ['cypressB', 7.2, 7.6], olives: ['oliveA', 4.2, 4.7] }
 export function city(scene) {
   dense = true
   try {
@@ -3078,10 +3087,13 @@ function build(scene) {
     beds.sort((a, b) => Math.hypot(a[0] - gx + 6, a[1] - gz - 50) - Math.hypot(b[0] - gx + 6, b[1] - gz - 50))
     for (const [x, z] of beds.slice(0, 40)) {
       box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
+      bed(x, z)
+      mute = true
       for (let i = -3; i <= 3; i++) {
         rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
         rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
       }
+      mute = false
     }
   } else for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28 + gz
@@ -3247,6 +3259,17 @@ function build(scene) {
       together()
       continue
     }
+    // A tree by itself: only its place is kept, and what one taps (olives).
+    if (grow && NEW[k]) {
+      mute = true
+      tree(k)
+      mute = false
+      const [piece, tall, high] = NEW[k]
+      plant(piece, x, elevation(x, z) - 0.08, z, { s: (o.size * tall) / high, yaw: x + z })
+      if (s) pickable(k, g, w + 0.3, tall, d + 0.3)
+      scene.remove(g)
+      continue
+    }
     g.scale.setScalar(o.size)
     if (['capitol', 'saturn', 'palatine', 'aventine'].includes(k)) g.scale.y = 3
     if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
@@ -3262,8 +3285,9 @@ function build(scene) {
     apart()
     if (o.draw) bench.share(sunless(x, z, Math.hypot(o.width, o.depth) + 10))
     if (o.draw)
-      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf })
+      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf, grow })
     else feature(g, o)
+    if (grow) rootIn({ x, z, yaw: g.rotation.y }, g.scale.toArray())
     together()
     const mesh = batch(g)
     bench.share(false)
