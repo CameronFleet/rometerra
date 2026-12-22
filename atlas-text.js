@@ -26,6 +26,7 @@ export const PLACES = {
   works: ['Basilica Julia', 'Julia', 'Caesar is paying for it, out of what he won in Gaul.'],
   records: ['Tabularium', 'Tabularium', 'The great arcade above the Forum. Catulus built it in 78 BC.'],
   concord: ['Temple of Concord', 'Concord', 'Put up to celebrate agreement, after some very serious disagreement.'],
+  vespasian: ['Temple of Vespasian', 'Vespasian', 'He joked on his deathbed that he was turning into a god. The Senate agreed.'],
   castor: ['Temple of Castor', 'Castor', 'For the twin horsemen, Castor and Pollux. Pollux rarely gets a mention.'],
   vesta: ['Temple of Vesta', 'Vesta', 'The fire inside must never go out.'],
   atrium: ['House of the Vestals', 'Vestals', 'Six priestesses, thirty years’ service, one fire to mind.'],

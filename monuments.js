@@ -926,6 +926,7 @@ IV 1 · Basilica Paulli|aemilia|Paullus has been rebuilding the family’s hall 
 VIII 1 · Jupiter Capitolinus|capitol|The greatest temple in Rome, above the Forum.
 VIII 2 · Juno Moneta|moneta|The mint works beside her temple.
 VIII 4 · Concordia|concord|The Senate sometimes meets here.
+VIII 5 · Vespasianus|vespasian|Not built yet in your day. One emperor began it for his father, another finished it.
 VIII 6 · Saturnus|saturn|The treasury is kept under its steps.
 VIII 8 · Basilica Julia|works|Caesar is paying for it.
 VIII 9 · Rostra vetera|rostra|The speakers’ platform, with the beaks of captured ships. A few years from now Caesar will move it.
