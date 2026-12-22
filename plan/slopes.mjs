@@ -13,7 +13,7 @@ for (const h of terraced) for (const q of h.streets || []) { const n = Math.roun
   if (Math.abs(n * 1.95 - (q.top - q.foot)) > 0.02) throw new Error(q.id + ' does not come out in flights')
   const at = [[0, 0]]; for (let i = 0; i < n; i++) at.push([i * STREET + 4.8, (i + 1) * 1.95], [(i + 1) * STREET, (i + 1) * 1.95])
   h.stairs.push({ id: q.id, name: q.name, half: 2.5, street: true, pts: [q.from, P(n * STREET, 0)], foot: q.foot, top: q.top, steps: n * 12, flights: n, at: at.map(([s, y]) => [s, q.foot + y]) })
-  for (let i = 0; i < n; i++) for (const side of [-1, 1]) { if (q.skip?.includes(`${i}${side < 0 ? 'a' : 'b'}`)) continue; const s = (i + 0.5) * STREET + 2.4, y = q.foot + (i + 1) * 1.95, c = P(s, side * (2.9 + 6)); pads.push({ hill: h.hill, street: q.id, i, side, x: c[0], z: c[1], w: STREET, d: 13.4, up: +y.toFixed(2), yaw: Math.atan2(e[1] * side, -e[0] * side) }) }
+  for (let i = 0; i < n; i++) for (const side of [-1, 1]) { if (q.skip?.includes(`${i}${side < 0 ? 'a' : 'b'}`)) continue; const s = (i + 0.5) * STREET + 2.4, y = q.foot + (i + 1) * 1.95, c = P(s, side * (2.9 + 6)); pads.push({ hill: h.hill, street: q.id, i, side, x: c[0], z: c[1], w: STREET, d: 13.4, open: !!q.open?.includes(`${i}${side < 0 ? 'a' : 'b'}`), up: +y.toFixed(2), yaw: Math.atan2(e[1] * side, -e[0] * side) }) }
 }
 export const stairs = terraced.flatMap((h) => h.stairs.map((q) => { if (q.at) return { ...q, hill: h.hill, L: q.at.at(-1)[0] }; const f = flights(q.top - q.foot, q.land !== false), L = len(q.pts).at(-1), k = L / f.length; if (k < 0.97) console.error(`${q.id} is ${L.toFixed(1)} m long but needs ${f.length.toFixed(1)}`); return { ...q, hill: h.hill, steps: f.steps, flights: f.count, at: f.at.map(([s, y]) => [s * k, q.foot + y]), L } }))
 const along = (q, x, z) => { const [a, b] = q.pts, dx = (b[0] - a[0]) / q.L, dz = (b[1] - a[1]) / q.L; return [(x - a[0]) * dx + (z - a[1]) * dz, (x - a[0]) * dz - (z - a[1]) * dx] }
@@ -46,7 +46,8 @@ export function made(x, z) {
 // Walls along every terrace edge where the ground really drops, broken where a road or a stair goes through.
 export function edges(height) {
   const walls = [], rock = [], round = (n) => Math.round(n / 0.65) * 0.65
-  for (const h of terraced) for (const l of h.levels) for (let i = 0; i < l.poly.length; i++) {
+  const corner = (p, a, b) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + a * c + b * s, p.z - a * s + b * c] }, sides = pads.map((p) => ({ id: `${p.street}-${p.i}${p.side < 0 ? 'a' : 'b'}`, hill: p.hill, up: p.up, poly: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => corner(p, (a * p.w) / 2, (b * p.d) / 2)) }))
+  for (const h of [...terraced, ...terraced.map((h) => ({ hill: h.hill, levels: sides.filter((l) => l.hill === h.hill) }))]) for (const l of h.levels) for (let i = 0; i < l.poly.length; i++) {
     let a = l.poly[i], b = l.poly[(i + 1) % l.poly.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = [u[1], -u[0]]
     if (inPoly(l.poly, (a[0] + b[0]) / 2 + n[0], (a[1] + b[1]) / 2 + n[1])) n = [-n[0], -n[1]] // n points out
     // Sampled every half metre, then joined up: a wall is 1.3, 2.6 or 3.9 high, and no stretch is shorter than 4 m if it has a neighbour.

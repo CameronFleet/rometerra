@@ -17,10 +17,10 @@ const { nx, nz, step, x0, z0 } = D.ground, H = D.ground.h
 const at = (x, z) => { const a = Math.max(0, Math.min(nx - 1.001, (x - x0) / step)), b = Math.max(0, Math.min(nz - 1.001, (z - z0) / step)), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * nx + i; return ((H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + nx] * (1 - u) + H[k + nx + 1] * u) * v) / 10 }
 const sheet = (pos, col, idx, kind) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new T.Mesh(g, grain(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }), kind)); m.receiveShadow = true; scene.add(m); return m }
 {
-  const pos = [], col = [], idx = [], earth = new T.Color(0xd3b184), grass = new T.Color(0x9aa862), rock = new T.Color(0xa88a68)
+  const pos = [], col = [], idx = [], earth = new T.Color(0xd3b184), grass = new T.Color(0x9aa862), rock = new T.Color(0xa88a68), own = new T.Color()
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const y = H[j * nx + i] / 10, r = Math.abs((H[j * nx + Math.min(nx - 1, i + 1)] - H[j * nx + Math.max(0, i - 1)]) / 20 / step), q = Math.abs((H[Math.min(nz - 1, j + 1) * nx + i] - H[Math.max(0, j - 1) * nx + i]) / 20 / step), s = Math.hypot(r, q)
-    pos.push(x0 + i * step, y - 0.05, z0 + j * step); const c = s > 0.42 ? rock : D.ground.green[j * nx + i] ? grass : earth; col.push(c.r, c.g, c.b)
+    pos.push(x0 + i * step, y - 0.05, z0 + j * step); const G = D.ground.green[j * nx + i], c = G > 1 ? (s > 1.3 ? rock : own.set(G)) : s > 0.42 ? rock : G ? grass : earth; col.push(c.r, c.g, c.b)
   }
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; idx.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1) }
   sheet(pos, col, idx, 3)
@@ -49,21 +49,12 @@ const shape = (id, piece, v) => (geo[id + piece + v] ??= (() => {
   return { g, m, tri: m.i / 3 }
 })())
 const homes = new T.Group(); scene.add(homes)
-{ // terrace walls with a parapet, rock faces, stairs, and trees: stand-ins at the right size
-  const box = new T.BoxGeometry(1, 1, 1), M = (c) => new T.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true }), tufa = M(0xc2a57c), cap = M(0xddc9a4), stone = M(0xd8c8aa), crag = M(0xa58a69), leaf = M(0x55703a), pine = M(0x64853f), bark = M(0x7a5a40), vine = M(0x7d9447)
-  const add = (g, m, x, y, z, w, h, d, r = 0) => { const q = new T.Mesh(g, m); q.position.set(x, y, z); q.scale.set(w, h, d); q.rotation.y = r; q.castShadow = q.receiveShadow = true; scene.add(q); return q }
-  let n = 5; const roll = () => ((n = (n * 16807) % 2147483647) / 2147483647)
-  for (const w of D.walls) { const [a, b] = [w.pts[0], w.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), r = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]
-    if (w.wall) { add(box, tufa, x, (w.foot + w.top) / 2, z, L + 0.8, w.top - w.foot + 0.1, 3, r); add(box, cap, x - u[1] * 1.3, w.top + 0.45, z + u[0] * 1.3, L + 0.8, 0.9, 0.4, r) }
-    else for (let s = 0; s < L; s += 3.4) for (let y = w.foot; y < w.top - 1; y += 3.6) { const px = a[0] + u[0] * s, pz = a[1] + u[1] * s, g = at(px + (u[1] * -1.2), pz + u[0] * 1.2); if (y + 3 < g - 0.5 || y > w.top) continue; const h = Math.min(4.6, w.top - y); const q = add(box, crag, px + (roll() - 0.5) * 1.2, y + h / 2 - 0.3, pz + (roll() - 0.5) * 1.2, 4.4 + roll(), h, 2.6 + roll() * 1.6, r + (roll() - 0.5) * 0.5) }
-  }
-  for (const s of D.stairs) { const [a, b] = s.pts, L = s.at.at(-1)[0], u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], r = Math.atan2(-u[1], u[0])
-    for (let i = 1; i < s.at.length; i++) { const [p, q] = [s.at[i - 1], s.at[i]], k = q[1] > p[1] ? Math.round((q[1] - p[1]) / 0.1625) : 1; for (let j = 0; j < k; j++) { const d = (q[0] - p[0]) / k, m = p[0] + d * (j + 0.5), y = q[1] > p[1] ? p[1] + ((q[1] - p[1]) * (j + 1)) / k : p[1]; add(box, stone, a[0] + u[0] * m, y - 0.6, a[1] + u[1] * m, d, 1.4, s.half * 2, r) } }
-    for (const e of [-1, 1]) for (let i = 1; i < s.at.length; i++) { const [p, q] = [s.at[i - 1], s.at[i]], m = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, w = add(box, cap, a[0] + u[0] * m - u[1] * e * (s.half + 0.2), y + 0.1, a[1] + u[1] * m + u[0] * e * (s.half + 0.2), Math.hypot(q[0] - p[0], q[1] - p[1]), 1.5, 0.4, r); w.rotation.set(0, r, Math.atan2(q[1] - p[1], q[0] - p[0]), 'YZX') } }
-  const cone = new T.ConeGeometry(1, 1, 7), ball = new T.IcosahedronGeometry(1, 0), post = new T.CylinderGeometry(1, 1, 1, 6), inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > z !== e > z && x < ((d - a) * (z - b)) / (e - b) + a) c = !c } return c }
-  for (const g of D.green) { const X = g.poly.map((p) => p[0]), Z = g.poly.map((p) => p[1]), gap = { cypress: 3.4, vines: 2.2, 'umbrella pine': 9 }[g.kind] || 3; for (let x = Math.min(...X); x < Math.max(...X); x += gap) for (let z = Math.min(...Z); z < Math.max(...Z); z += gap) { const px = x + roll() * gap * 0.5, pz = z + roll() * gap * 0.5; if (!inP(g.poly, px, pz) || g.holes?.some((h) => inP(h, px, pz))) continue; if (g.kind === 'scrub' && roll() < 0.45) continue; const y = at(px, pz)
-    if (g.kind === 'cypress') { const h = 5 + roll() * 3; add(cone, leaf, px, y + h / 2 + 0.3, pz, 0.8, h, 0.8) } else if (g.kind === 'umbrella pine') { add(post, bark, px, y + 3, pz, 0.22, 6, 0.22); add(ball, pine, px, y + 6.6, pz, 3, 1.1, 3) } else if (g.kind === 'rough rock') add(ball, crag, px, y, pz, 1.3 + roll(), 1 + roll(), 1.3 + roll(), roll() * 3); else if (g.kind === 'scrub') add(ball, roll() < 0.5 ? leaf : vine, px, y + 0.3, pz, 0.6 + roll() * 0.7, 0.5 + roll() * 0.5, 0.6 + roll() * 0.6); else add(ball, vine, px, y + 0.5, pz, 0.8, 0.7, 0.6) } }
-}
+for (const m of ['scalae', 'horti', 'vicus']) packs[m] = (await import(`/gallery/data/${m}.js`)).default
+const kitStone = new Stone([0xffffff, 0xffffff, 0xffffff]), kit = new T.Group(); scene.add(kit)
+const dress = (o) => { kit.clear(); const by = new Map(), P = camera.position
+  for (const q of D.kit) { const d = Math.hypot(q[2] - P.x, q[4] - P.z); if (!o.high && d > 300) continue; const v = d < 40 ? 'near' : d < (o.high ? 260 : 110) ? 'mid' : 'far', p = packs[q[0]].pieces[q[1]]; if (!p || !p[v]) continue; const k = `${q[0]}|${q[1]}|${v}`; by.get(k)?.push(q) || by.set(k, [q]) }
+  const M = new T.Matrix4(), Q = new T.Quaternion(), up = new T.Vector3(0, 1, 0)
+  for (const [k, list] of by) { const [pack, piece, v] = k.split('|'), s = shape(pack, piece, v), m = new T.InstancedMesh(s.g, kitStone, list.length), own = new T.Matrix4().compose(new T.Vector3().fromArray(s.m.mid), new T.Quaternion(), new T.Vector3().setScalar(s.m.unit)); list.forEach((q, i) => m.setMatrixAt(i, M.compose(new T.Vector3(q[2], q[3], q[4]), Q.setFromAxisAngle(up, q[5]), new T.Vector3(q[6], q[7], q[8])).multiply(own))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; kit.add(m) } }
 const plinth = new T.MeshStandardMaterial({ color: 0xb9a184, roughness: 1, flatShading: true }), cube = new T.BoxGeometry(1, 1, 1)
 const grey = new T.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 1, flatShading: true })
 for (const l of D.lands) {
@@ -80,13 +71,13 @@ for (const l of D.lands) {
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), body = new T.BufferGeometry()
 body.setAttribute('position', new T.BufferAttribute(Float32Array.from(new Int16Array(bytes(positions).buffer), (v) => v / 2000), 3)); body.setAttribute('color', new T.BufferAttribute(Float32Array.from(bytes(colours), (v) => v / 255), 3)); body.computeVertexNormals()
 const skin = [0xffffff, 0xdff0ff, 0xfff0c8, 0xd8ffd8].map((c) => new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide, color: c }))
-D.people.forEach(([x, z, yaw], i) => { const m = new T.Mesh(body, skin[i % 4]); m.position.set(x, at(x, z) + 0.14, z); m.rotation.y = yaw; m.castShadow = true; scene.add(m) })
+D.people.forEach(([x, z, yaw, y], i) => { const m = new T.Mesh(body, skin[i % 4]); m.position.set(x, (y ?? at(x, z)) + 0.14, z); m.rotation.y = yaw; m.castShadow = true; scene.add(m) })
 // near / mid / far by distance, as a phone would: nearest few in full, then simpler, then plain
 window.look = (from, to, fov = 50, o = {}) => {
-  const y = (p) => (o.high ? p[1] : at(p[0], p[2]) + p[1])
+  const y = (p) => (o.high || o.abs ? p[1] : at(p[0], p[2]) + p[1])
   camera.position.set(from[0], y(from), from[2]); camera.fov = fov; camera.lookAt(to[0], y(to), to[2]); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
   scene.fog.near = o.high ? 500 : 26; scene.fog.far = o.high ? 2400 : 265
-  homes.clear()
+  homes.clear(); dress(o)
   const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), ball = new T.Sphere(new T.Vector3(), 12)
   const count = { near: 0, mid: 0, far: 0, triangles: 0, houses: 0 }, groups = new Set()
   const order = D.plots.map((p) => ({ p, d: Math.hypot(p[0] - camera.position.x, p[1] - camera.position.z) })).sort((a, b) => a.d - b.d)

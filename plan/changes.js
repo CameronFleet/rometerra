@@ -87,7 +87,7 @@ export const roads = {
   argiletum: { note: 'carts go round the forums; people walk through the Forum of Nerva', pts: [[305, -172], [264, -172], [120, -113], [140, -86], [153, -60], [165, 8]] },
   'argiletum-foot': { note: 'on foot, through the Forum of Nerva', foot: true, pts: [[120, -113], [98, -122], [40, -64], [13, -65], [13, -34], [20, -6]] },
   'via-flaminia-urbs': { cls: 'artery', note: 'passes east of the Arx, between the hill and Caesar\u2019s forum, where the Clivus Argentarius ran', pts: [[-376, -1001], [-336, -879], [-273, -673], [-153, -353], [-106, -199], [-98, -160], [-68, -126], [-24, -80], [-26, -36]] },
-  'via-sacra': { cls: 'artery', note: 'passes the south side of the Colosseum, clear of its paved ring', pts: [[336, 175], [320, 170.2], [220, 141.4], [201, 128], [200, 83], [196, 40], [165, 8], [118, -12], [60, 0], [22, -4], [-22, -8], [-29, -33], [-46, -36]] },
+  'via-sacra': { cls: 'artery', note: 'passes the south side of the Colosseum, clear of its paved ring', pts: [[336, 175], [320, 170.2], [220, 141.4], [201, 128], [200, 83], [196, 40], [194.5, 38.4], [184.2, 27.8], [177, 20.4], [166.6, 9.8], [165, 8], [118, -12], [60, 0], [22, -4], [-22, -8], [-29, -33], [-46, -36]] },
   subura: { cls: 'artery', note: 'leaves the Argiletum at the corner of the Temple of Peace', pts: [[144, -78], [195, -108], [199, -110]] },
   'vicus-iugarius': { note: 'from the west end of the Basilica Julia; a lane leads on to the Forum below the Clivus', pts: [[-60.3, 13.6], [-62.4, 23], [-100, 62], [-202, 147]] },
 }
@@ -99,10 +99,10 @@ export const SCALE = 1.25
 export const size = {
   records: { w: 73.6, d: 18.7, x: -97, z: -76, ground: 4, apron: 3, why: 'full length at last: 73.6 m, as measured' },
   curia: { w: 24, d: 30, why: 'today it is bigger than the real one (18 x 27); this keeps room for the meeting inside' },
-  tituspool: { x: 474, z: -40, why: 'clear of the Golden House below it' },
+  tituspool: { x: 474, z: -40, ground: 16.25, why: 'clear of the Golden House below it' },
   concord: { x: -73, z: -62, yaw: 0.576, w: 28.5, d: 21, why: 'backs on to the Tabularium, as it did' },
   moneta: { x: -110, z: -128, w: 23, d: 20, why: 'steps back from the edge so the road below keeps its width' },
-  palatine: { x: 132, z: 272, w: 104, d: 108, yaw: 1.0472, why: 'draft: the palace of a later century keeps the south-east half, so the grand houses get the rest' },
+  palatine: { x: 132, z: 272, w: 108, d: 104, yaw: -0.5236, why: 'draft: the palace of a later century keeps the south-east half, so the grand houses get the rest' },
   pantheon: { w: 45, d: 66, x: -425, z: -422, yaw: Math.PI, why: 'true proportions at 0.8; its porch looks north, on to its forecourt' },
   colosseum: { w: 135, d: 111, clear: 10, ring: 7, why: 'true proportions at 0.71' },
   circus: { w: 362.5, d: 84.5, why: 'true proportions, 600 x 140' },
@@ -125,7 +125,7 @@ export const size = {
   hercules: { w: 20.9, d: 20.9, why: 'already at full size' },
 }
 // Room kept for buildings of the game that are not landmarks. In the NEW city's metres.
-export const lots = [{ id: 'aventine', x: -155, z: 702, w: 52, d: 24, yaw: 0, why: 'the house on the Aventine' }, { id: 'view-titus', x: 266, z: 72, w: 10, d: 58, yaw: 0.894, open: true, why: 'kept open: the view from the Arch of Titus to the Colosseum' }]
+export const lots = [{ id: 'aventine', x: -155, z: 702, w: 52, d: 24, yaw: 0, why: 'the house on the Aventine' }, { id: 'view-titus', x: 266.6, z: 62.3, w: 10, d: 50, yaw: 0.904, open: true, why: 'kept open: the view from the Arch of Titus to the Colosseum' }]
 // Kept free of ordinary houses, in the NEW city's metres.
 export const reserved = [{ id: 'grand-houses', name: 'grand houses', pts: [[58, 122], [150, 128], [196, 160], [190, 196], [118, 196], [60, 250], [76, 318], [58, 324], [-14, 232], [-20, 168], [20, 138]] }]
 // Streets the bigger city needs, in today's metres like the rest. Names marked (new) are ours, the others are ancient.
@@ -171,24 +171,24 @@ export const forums = {
     foot: [[[0, 0.5], [0, -0.5]]] },
   caesarforum: {
     parts: [{ id: 'temple', name: 'Temple of Venus Genetrix', u: [-0.18, 0.18], v: [-0.45, -0.2], facing: 'se', floor: 3 }, { id: 'west-porch', name: 'Double colonnade and shops', u: [-0.5, -0.27], v: [-0.5, 0.5] }, { id: 'east-porch', name: 'Double colonnade', u: [0.27, 0.5], v: [-0.5, 0.5] }],
-    doors: [{ at: [0, 0.5], facing: 'se', wide: 8, basis: 'guess' }, { at: [-0.5, 0.05], facing: 'sw', wide: 4, basis: 'guess' }, { at: [0.5, 0.4], facing: 'ne', wide: 4, basis: 'guess', to: 'forumaugustus' }],
-    foot: [[[0, 0.5], [0, 0.0], [-0.5, 0.05]], [[0, 0.4], [0.5, 0.4]]] },
+    doors: [{ at: [-0.3265, 0.5], facing: 'se', wide: 2.4, basis: 'guess' }, { at: [-0.2573, 0.5], facing: 'se', wide: 2.4, basis: 'guess' }, { at: [0.3827, 0.5], facing: 'se', wide: 2.4, basis: 'guess' }, { at: [0.4519, 0.5], facing: 'se', wide: 2.4, basis: 'guess' }, { at: [-0.5, 0.0364], facing: 'sw', wide: 4, basis: 'guess' }, { at: [-0.5, -0.4251], facing: 'sw', wide: 2.4, basis: 'guess', note: 'into the bankers’ hall' }, { at: [0.4995, 0.4179], facing: 'ne', wide: 4, basis: 'guess', to: 'forumaugustus' }, { at: [0.4995, -0.3701], facing: 'ne', wide: 3.2, basis: 'guess', to: 'forumtrajan', note: '4.4 m high' }],
+    foot: [[[-0.29, 0.5], [-0.29, 0.4], [0, 0.4], [0, 0.036], [-0.5, 0.036]], [[0.42, 0.5], [0.42, 0.418], [0.5, 0.418]], [[0, 0.4], [0.42, 0.418]]] },
   forumaugustus: {
     parts: [{ id: 'temple', name: 'Temple of Mars the Avenger', u: [0.12, 0.46], v: [-0.13, 0.13], facing: 'sw', floor: 3.5 }, { id: 'north-hall', name: 'Colonnade with a half-round court', u: [-0.46, 0.46], v: [-0.5, -0.2] }, { id: 'south-hall', name: 'Colonnade with a half-round court', u: [-0.46, 0.46], v: [0.2, 0.5] }],
-    doors: [{ at: [-0.5, 0.17], facing: 'sw', wide: 7, basis: 'guess' }, { at: [0.5, -0.17], facing: 'ne', wide: 5, basis: 'known', note: 'triple arch, steps up to the Subura' }, { at: [0.5, 0.17], facing: 'ne', wide: 3, basis: 'known', note: 'single arch, steps up to the Subura' }, { at: [0.25, -0.5], facing: 'nw', wide: 5, basis: 'likely', to: 'forumtrajan' }],
-    foot: [[[0.25, -0.5], [0.25, -0.17]], [[-0.5, 0.17], [0.1, 0.17], [0.5, 0.17]], [[-0.3, 0.17], [-0.3, -0.17], [0.5, -0.17]]] },
+    doors: [{ at: [-0.4986, 0.0], facing: 'sw', wide: 4, basis: 'guess', to: 'caesarforum' }, { at: [-0.4986, 0.1698], facing: 'sw', wide: 5, basis: 'guess', note: 'the city gate' }, { at: [-0.1275, -0.4985], facing: 'nw', wide: 5, basis: 'likely', to: 'forumtrajan' }, { at: [-0.1275, 0.4985], facing: 'se', wide: 3.2, basis: 'guess', to: 'nerva' }, { at: [0.4986, -0.1846], facing: 'ne', wide: 5, basis: 'known', note: 'triple arch, steps up to the Subura' }, { at: [0.4986, 0.1785], facing: 'ne', wide: 3, basis: 'known', note: 'single arch, steps up to the Subura' }],
+    foot: [[[-0.5, 0], [-0.3, 0], [-0.3, 0.17], [0.5, 0.178]], [[-0.5, 0.17], [-0.3, 0.17]], [[-0.128, 0.5], [-0.128, 0.17]], [[-0.3, 0], [-0.3, -0.185], [0.5, -0.185]], [[-0.128, -0.5], [-0.128, -0.185]]] },
   nerva: {
     parts: [{ id: 'temple', name: 'Temple of Minerva', u: [0.2, 0.4], v: [-0.2, 0.2], facing: 'sw', floor: 2 }],
-    doors: [{ at: [-0.5, 0], facing: 'sw', wide: 7, basis: 'likely' }, { at: [0.5, 0.3], facing: 'ne', wide: 5, basis: 'likely' }, { at: [0, 0.5], facing: 'se', wide: 4, basis: 'known', to: 'peace' }],
-    foot: [[[-0.5, 0], [0.1, 0], [0.16, 0.3], [0.5, 0.3]], [[0, 0], [0, 0.5]]] },
+    doors: [{ at: [-0.4889, 0.0], facing: 'sw', wide: 4, basis: 'likely' }, { at: [-0.4822, -0.2904], facing: 'sw', wide: 3, basis: 'likely' }, { at: [-0.4822, 0.2904], facing: 'sw', wide: 3, basis: 'likely' }, { at: [0.5, 0.157], facing: 'ne', wide: 4, basis: 'likely', note: 'horseshoe court, to the Subura' }, { at: [-0.2411, -0.4978], facing: 'nw', wide: 3.2, basis: 'guess', to: 'forumaugustus' }, { at: [-0.0822, 0.4978], facing: 'se', wide: 3.6, basis: 'known', to: 'peace' }],
+    foot: [[[-0.5, 0], [0.1, 0], [0.15, 0.35], [0.4, 0.35], [0.5, 0.157]], [[-0.241, 0], [-0.241, -0.5]], [[-0.082, 0], [-0.082, 0.5]]] },
   peace: {
     parts: [{ id: 'temple', name: 'Temple of Peace', u: [-0.13, 0.13], v: [0.2, 0.47], facing: 'nw', floor: 1 }, { id: 'garden', name: 'Beds of roses and low water', u: [-0.4, 0.4], v: [-0.46, 0.2] }],
-    doors: [{ at: [-0.08, -0.5], facing: 'nw', wide: 5, basis: 'known', to: 'nerva' }, { at: [-0.5, 0.1], facing: 'sw', wide: 4, basis: 'guess' }],
-    foot: [[[-0.08, -0.5], [-0.08, -0.3], [-0.42, -0.3], [-0.42, 0.1], [-0.5, 0.1]]] },
+    doors: [{ at: [-0.0465, -0.4955], facing: 'nw', wide: 3.6, basis: 'known', to: 'nerva' }, { at: [-0.4826, 0.2903], facing: 'sw', wide: 4, basis: 'guess', note: 'to the Sacred Way' }, { at: [0.4826, 0.2903], facing: 'ne', wide: 4, basis: 'guess', note: 'to the Subura' }],
+    foot: [[[-0.046, -0.5], [-0.046, -0.4], [-0.42, -0.4], [-0.42, 0.29], [-0.5, 0.29]], [[-0.046, -0.4], [0.42, -0.4], [0.42, 0.29], [0.5, 0.29]]] },
   forumtrajan: {
     parts: [{ id: 'south-court', name: 'Three-part hall and court', u: [-0.31, 0.31], v: [0.3, 0.5] }, { id: 'west-exedra', name: 'Half-round court', u: [-0.5, -0.31], v: [-0.38, 0.22] }, { id: 'east-exedra', name: 'Half-round court', u: [0.31, 0.5], v: [-0.38, 0.22] }, { id: 'rider', name: 'The emperor on horseback', u: [-0.03, 0.03], v: [0.04, 0.12], facing: 'nw' }],
-    doors: [{ at: [0.05, 0.5], facing: 'se', wide: 5, basis: 'likely', to: 'forumaugustus' }, { at: [-0.31, 0.36], facing: 'sw', wide: 5, basis: 'guess' }, { at: [0, -0.5], facing: 'nw', wide: 10, basis: 'known', to: 'ulpia' }],
-    foot: [[[0.05, 0.5], [0.05, 0.25], [0.05, -0.5]], [[-0.52, 0.36], [0.05, 0.36]]] },
+    doors: [{ at: [-0.224, 0.5], facing: 'se', wide: 5, basis: 'likely', to: 'forumaugustus' }, { at: [-0.5, 0.229], facing: 'sw', wide: 3.2, basis: 'guess', to: 'caesarforum' }, { at: [-0.31, 0.36], facing: 'sw', wide: 5, basis: 'guess' }, { at: [0, -0.5], facing: 'nw', wide: 10, basis: 'known', to: 'ulpia' }],
+    foot: [[[-0.224, 0.52], [-0.224, 0.25], [0.05, 0.25], [0.05, -0.5]], [[-0.52, 0.36], [-0.224, 0.36]], [[-0.52, 0.229], [-0.42, 0.229], [-0.42, 0.36]]] },
   ulpia: { parts: [], doors: [{ at: [0, 0.5], facing: 'se', wide: 10, basis: 'known', to: 'forumtrajan' }, { at: [0, -0.5], facing: 'nw', wide: 4, basis: 'likely', to: 'columncourt' }], foot: [[[0, 0.5], [0, -0.5]]] },
   columncourt: { parts: [], doors: [{ at: [0, 0.5], facing: 'se', wide: 4, basis: 'likely', to: 'ulpia' }, { at: [0, -0.5], facing: 'nw', wide: 6, basis: 'guess' }], foot: [[[0, 0.5], [0.12, 0], [0, -0.5]]] },
 }

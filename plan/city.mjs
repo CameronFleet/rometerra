@@ -6,7 +6,8 @@ import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import * as C from './changes.js'
 import * as T from './slopes.mjs'
-import { arches } from './arches.js'
+import { arches, rises } from './arches.js'
+import { approaches } from './approaches.js'
 const root = resolve(process.env.ROOT || '/Users/cameronfleet/rome-game')
 export const W = await import(root + '/world.js'), G = await import(root + '/geography.js'), V = await import(root + '/viae.js')
 const S = C.SCALE, PI = Math.PI
@@ -71,6 +72,7 @@ for (const h of rings) { const X = h.pts.map((p) => p[0]), Z = h.pts.map((p) => 
 for (const [, hx, hz, w, d, h] of kept) sweep((hx - w) * S, (hz - d) * S, (hx + w) * S, (hz + d) * S, (k, x, z) => (field[k] = Math.max(field[k], h * S * smooth(1 - ((x - hx * S) / (w * S)) ** 2 - ((z - hz * S) / (d * S)) ** 2))))
 const stamp = (target, held) => { for (const h of T.hills) { const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts), ...h.lanes.flatMap((q) => q.pts)]; if (!P.length) continue; const X = P.map((p) => p[0]), Z = P.map((p) => p[1]); sweep(Math.min(...X) - 30, Math.min(...Z) - 30, Math.max(...X) + 30, Math.max(...Z) + 30, (k, x, z) => { const y = T.made(x, z); if (y !== null) { target[k] = y; if (held) held[k] = 1 } }) } }
 { const was = field.slice(); T.natural.at = (x, z) => { const i = Math.max(0, Math.min(E.nx - 1, Math.round((x - E.x0) / 2))), j = Math.max(0, Math.min(E.nz - 1, Math.round((z - E.z0) / 2))); return was[j * E.nx + i] }; T.natural.taken = (x, z) => nextLands.some((o) => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), u = x - o.x, v = z - o.z; return Math.abs(u * c - v * s) < o.w / 2 + 1.5 && Math.abs(u * s + v * c) < o.d / 2 + 1.5 }); T.natural.street = (x, z) => nextStreets.some((l) => !l.made && !l.foot && l.pts.some((p, i) => i && near(x, z, l.pts[i - 1], p)[0] < l.half + 2.5)) }
+for (const r of rises) { const R = r.flat + r.ramp + r.half + r.side; sweep(r.at[0] - R, r.at[1] - R, r.at[0] + R, r.at[1] + R, (k, x, z) => { const a = x - r.at[0], b = z - r.at[1], s = Math.abs(a * r.dir[0] + b * r.dir[1]), v = Math.abs(a * r.dir[1] - b * r.dir[0]), y = r.top * Math.max(0, Math.min(1, 1 - (s - r.flat) / r.ramp)) * Math.max(0, Math.min(1, 1 - (v - r.half) / r.side)); if (y > field[k]) field[k] = y }) }
 stamp(field)
 export const bare = field.slice()
 const pads = nextLands.filter((o) => o.w > 14 || o.d > 14).map((o) => [o, o.shape === 'gardens' ? null : (o.ground ?? height(o.x, o.z))])
@@ -176,7 +178,7 @@ for (const o of C.lots) put({ ...o, gap: 2 })
 for (const o of arches) put({ ...o, gap: 3 })
 export const { walls: retaining, rock: faces } = T.edges(height)
 for (const w of retaining) { // the cap of a wall and the strip behind it, 3.2 m together on its high side, stay free
-  const [a, b] = [w.pts[0], w.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; put({ x: (a[0] + b[0]) / 2 + u[1] * 1.6, z: (a[1] + b[1]) / 2 - u[0] * 1.6, w: L, d: 3.1, yaw: Math.atan2(-u[1], u[0]), gap: 0.05, wall: true })
+  const [a, b] = [w.pts[0], w.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; if (T.pads.some((p) => w.level?.startsWith(p.street))) continue; put({ x: (a[0] + b[0]) / 2 + u[1] * 1.6, z: (a[1] + b[1]) / 2 - u[0] * 1.6, w: L, d: 3.1, yaw: Math.atan2(-u[1], u[0]), gap: 0.05, wall: true })
 }
 export const greenery = T.hills.flatMap((h) => h.green), courts = T.hills.flatMap((h) => h.paved || []), gardens = []
 export const surface = (x, z) => T.under(x, z, T.made(x, z) ?? height(x, z)) // the ground to draw on a made hill
@@ -194,6 +196,8 @@ for (const l of lines) if (!l.foot && l.cls !== 'via') for (let i = 12; i < l.at
 const riverSeg = (x, z) => { let d = Infinity; for (let i = 1; i < water.river.length; i++) d = Math.min(d, near(x, z, water.river[i - 1], water.river[i])[0]); return d }
 const wallSeg = (x, z) => { let d = Infinity; for (const l of water.walls) for (let i = 1; i < l.length; i++) d = Math.min(d, near(x, z, l[i - 1], l[i])[0]); return d }
 export const drop = (o) => { const h = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const p = turn(o, [(a * o.w) / 2, (b * o.d) / 2]); return T.made(...p) ?? height(...p) }); return Math.max(...h) - Math.min(...h) }
+// Open ground kept before the doors of great buildings.
+export const fronts = nextLands.filter((o) => approaches[o.kind]).map((o) => { const a = approaches[o.kind], [x, z] = turn(o, a.front === 'sw' ? [-(o.w / 2 + (a.deep - a.back) / 2), 0] : [0, o.d / 2 + (a.deep - a.back) / 2]); return { id: o.kind, x, z, yaw: a.front === 'sw' ? o.yaw - Math.PI / 2 : o.yaw, w: (a.front === 'sw' ? o.d : o.w) + 2 * a.side, d: a.deep + a.back, ...a } })
 export const yards = [], plots = [], refused = { slope: 0 }
 // The version before (BASE=<its folder>, or BASE=none to build afresh). Its houses and lanes stay where they are if they still fit;
 // new ones are only built beside a house that had to go, or on a hill that was reshaped. So a change in one place stays there.
@@ -219,6 +223,7 @@ function lay(o, touching) {
   const R = Math.hypot(o.w, o.d) / 2
   if (keep.some(([x, z, r]) => Math.abs(x - o.x) < R + r && Math.abs(z - o.z) < R + r && (() => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), a = x - o.x, b = z - o.z; return Math.hypot(Math.max(0, Math.abs(a * c - b * s) - o.w / 2), Math.max(0, Math.abs(a * s + b * c) - o.d / 2)) < r })())) return false
   if (squares.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1]].some(([a, b]) => inPoly(q.next, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
+  if (fronts.some((q) => Math.abs(q.x - o.x) < q.w && Math.abs(q.z - o.z) < q.w + q.d && clash(q, o, -0.2))) return false
   if (greenery.some((q) => inPoly(q.poly, o.x, o.z)) || courts.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1]].some(([a, b]) => inPoly(q.poly, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
   if (reserved.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].some(([a, b]) => inPoly(q.pts, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
   if (riverSeg(o.x, o.z) < 30 + R || Math.hypot(o.x - water.island[0], o.z - water.island[1]) < 60 || wallSeg(o.x, o.z) < 8 + R || water.gates.some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 22)) return false
@@ -259,8 +264,12 @@ const rank = (half, r) => half + 1.1 + DEPTH / 2 + (r % 2 ? DEPTH + COURT : 0) +
 export const FIXED = [{ id: 'aquila', x: -87, z: -180.7, yaw: -0.849, type: 'domus' }]
 settling = true
 for (const f of FIXED) { const o = { ...f, w: SIZE[f.type][0], d: SIZE[f.type][1], q: regionOf(f.x, f.z), rank: 0, street: '', row: '', fixed: f.id }; if (!lay(o, true)) console.error('no room for', f.id) }
+const f0 = (p) => [Math.sin(p.yaw), Math.cos(p.yaw)]
+const kitchen = (p) => { p.use = 'garden'; gardens.push({ id: `garden-${gardens.length + 1}`, kind: 'kitchen garden', pad: true, up: p.up, poly: [[-4.2, 4.6], [4.2, 4.6], [4.2, -5.6], [-4.2, -5.6]].map((q) => turn(p, q)) }) }
 for (const [k, p] of T.pads.entries()) { // the two houses at every landing of a stair street
-  for (const t of [['taberna', 'store', 'fuller', 'bakery', 'taberna'][(p.i * 2 + (p.side > 0 ? 3 : 0)) % 5], 'taberna']) { const [w, d] = SIZE[t], f = [Math.sin(p.yaw), Math.cos(p.yaw)], o = { x: p.x + f[0] * (6 - d / 2), z: p.z + f[1] * (6 - d / 2), w, d, yaw: p.yaw, type: t, q: regionOf(p.x, p.z), rank: 0, made: true, street: p.street, row: `${p.street}/${p.side}/${p.i}` }; if (lay(o, true)) break } }
+  if (p.open) { kitchen(p); continue }
+  for (const t of [['taberna', 'store', 'fuller', 'bakery', 'taberna'][(p.i * 2 + (p.side > 0 ? 3 : 0)) % 5], 'taberna']) { const [w, d] = SIZE[t], f = [Math.sin(p.yaw), Math.cos(p.yaw)], o = { x: p.x + f[0] * (5.1 - d / 2), z: p.z + f[1] * (5.1 - d / 2), w, d, yaw: p.yaw, type: t, q: regionOf(p.x, p.z), rank: 0, made: true, street: p.street, row: `${p.street}/${p.side}/${p.i}` }; if (lay(o, true)) { p.use = t; break } }
+  if (!p.use) { kitchen(p); if (process.env.WHY) console.log('no house on', p.street, p.i, p.side, 'road', onRoad({ x: p.x - f0(p)[0] * 0.65, z: p.z - f0(p)[1] * 0.65, w: 9.1, d: 11.5, yaw: p.yaw }, 0.6), 'drop', drop({ x: p.x, z: p.z, w: 9.1, d: 11.5, yaw: p.yaw }), [...nextLands, ...plots].filter((o) => clash({ x: p.x, z: p.z, w: 9.1, d: 11.5, yaw: p.yaw }, o, 0)).map((o) => o.kind || o.row).join()) } }
 for (const h of T.hills) for (const [n, R] of h.rows.entries()) { // joined rows along a terrace, doors on its lane
   const L = Math.hypot(R.to[0] - R.from[0], R.to[1] - R.from[1]), u = [(R.to[0] - R.from[0]) / L, (R.to[1] - R.from[1]) / L], out = [-u[1], u[0]]
   const kinds = Object.fromEntries((R.kinds || ['taberna', 'low', 'old', 'plain', 'leaning', 'fuller', 'rooms', 'cottage', 'tall']).map((k) => [k, SIZE[k]])), F = T.fill(L, kinds, n + 1); let s = 0, k = 0
