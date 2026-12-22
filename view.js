@@ -526,7 +526,7 @@ export function createView(canvas, state) {
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
         if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
-        if (PLAN && o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && e.g === o.parent)) || null
+        if (PLAN && o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
         if (PLAN && (o.fades?.ghost ?? 1) < 0.6) return [] // (a building he sees through: the tap is for what is behind it)
         // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
         const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
