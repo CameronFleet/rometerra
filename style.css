@@ -1175,3 +1175,5 @@ body.still .grand #mapMe .pulse{animation:none;opacity:0}
 @keyframes mapMeGold{from{transform:scale(.75);opacity:.95}75%,to{transform:scale(1.55);opacity:0}}
 #veil section.grandMap #destination{z-index:4}
 body.still .grand #mapSide{transition:none}
+/* On a wide screen the open list stands beside the card of the place he picked in it, never over it. */
+@media (min-width:721px){body.mapDrawer #veil section.grandMap #destination{left:372px}}
