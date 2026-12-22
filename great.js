@@ -543,6 +543,7 @@ const define = {
     low: 0,
     outer: 'podium',
     inner: ['cella'],
+    doors: {},
     draw: { podium: 110, temple: 110, roof: 110, riders: 110, vaults: 70, people: 70, cella: 60 },
     sooner: 50,
     people: [[-2.6, 18.6, 2.6, 'citizen'], [3.1, 18.7, -2.7, 'eques'], [-5.4, 18.6, 2.2, 'vendor'], [4.4, 19.7, -2.6, 'scribe'], [12.0, 0.4, -1.1, 'eques'], [2.4, 2.6, 2.6, 'citizen', KP.high]],
