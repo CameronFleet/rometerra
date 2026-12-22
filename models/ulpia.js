@@ -3,7 +3,7 @@
 import { brazier, garland, hanging } from '../kit/kit.js'
 import { C as COL, dim, mix } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
-import { D, bayX, inner, outer, ends as ENDS, facade, porchCols, courtCols, gateCols, libCols, courtLamps, things, readers, lampStands } from '../gallery/plan/ulpia.js'
+import { D, bayX, inner, outer, ends as ENDS, facade, porchCols, courtCols, gateCols, libCols, courtLamps, frontStatues, things, readers, lampStands } from '../gallery/plan/ulpia.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, abs, hypot, max, min, round, floor, sign, sqrt } = Math
 const { STONE: S, range, faceTo, arcIn, arcOut, under, on, pane, skin, lamp, bar, column: col, orderOf, figure } = K
 const F = D.floor, TOP = F + D.order, BEAM = TOP + D.beam, G = D.gallery, MID = D.mid, SIDES = [1, -1], A = D.apse, CT = D.court, L = D.library, Q = D.gate, W = D.exit, TW = D.tower, PO = D.porch
@@ -58,11 +58,12 @@ function arms(b, m, u0, u1, v0, v1, size, { h = 0.04, tones = [WHITE, IVORY, GIL
 }
 
 // ------------------------------------------------------------------------------------------------------------ horses, chariots, standards on the roof line
-function horse(b, lift = 1, g = GILT) { // 1 high at the shoulder, looking +z; about 150 triangles
+function horse(b, lift = 1, g = GILT, look = 0) { // look: how far the head turns aside
+  // 1 high at the shoulder, looking +z; about 150 triangles
   const d = dim(g, 0.84)
-  if (!b.level) { b.box(0, 0.5, 0, 0.34, 0.5, 1.2, g, 'lrtf'); b.box(0, 0.85, 0.62, 0.2, 0.6, 0.34, g, 'lrtf'); return }
-  const secs = [[0.88, -0.68, 0.6, -0.62, 0.1], [1.02, -0.42, 0.5, -0.38, 0.24], [0.98, 0.18, 0.46, 0.2, 0.225], [1.2, 0.36, 0.56, 0.54, 0.19], [1.5, 0.58, 1.02, 0.74, 0.115], [1.52, 0.8, 1.06, 0.82, 0.105], [1.16, 1.06, 0.94, 0.98, 0.065]], n = 6
-  const ring = ([ty, tz, by, bz, w]) => range(n).map((k) => { const a = (k * tau) / n, c = (1 + cos(a)) / 2; return [sin(a) * w, by + (ty - by) * c, bz + (tz - bz) * c] }), q = secs.map(ring)
+  if (!b.level) { b.box(0, 0.5, 0, 0.34, 0.5, 1.2, g, 'lrtf'); b.box(0, 0.85, 0.62, 0.2, 0.6, 0.34, g, 'lrtf'); b.both(() => { for (const z of [-0.45, 0.45]) b.quad([-0.14, 0, z], [0.14, 0, z], [0.14, 0.52, z], [-0.14, 0.52, z], dim(g, 0.8)) }); return }
+  const secs = [[0.88, -0.68, 0.6, -0.62, 0.1], [1.02, -0.42, 0.5, -0.38, 0.24], [0.98, 0.18, 0.44, 0.24, 0.24], [1.2, 0.36, 0.56, 0.62, 0.22], [1.5, 0.58, 1.02, 0.74, 0.115], [1.52, 0.8, 1.06, 0.82, 0.105], [1.16, 1.06, 0.94, 0.98, 0.065]], n = 6
+  const ring = ([ty, tz, by, bz, w]) => range(n).map((k) => { const a = (k * tau) / n, c = (1 + cos(a)) / 2; const z = bz + (tz - bz) * c; return [sin(a) * w + look * max(0, z - 0.45), by + (ty - by) * c, z] }), q = secs.map(ring)
   for (let i = 0; i < q.length - 1; i++) for (let k = 0; k < n; k++) { const e = (k + 1) % n; b.quad(q[i][k], q[i + 1][k], q[i + 1][e], q[i][e], g) }
   for (let k = 1; k < n - 1; k++) b.tri(q.at(-1)[0], q.at(-1)[k + 1], q.at(-1)[k], d)
   b.both(() => { b.quad([0, 1.0, 0.14], [0, 1.45, 0.5], [0, 1.62, 0.44], [0, 1.18, 0.08], d); for (const s of SIDES) b.tri([s * 0.03, 1.5, 0.72], [s * 0.09, 1.48, 0.72], [s * 0.07, 1.66, 0.72], g) })
@@ -72,7 +73,7 @@ function horse(b, lift = 1, g = GILT) { // 1 high at the shoulder, looking +z; a
 function wings(b, g = GOLD2) { for (const s of SIDES) b.both(() => { b.quad([s * 0.04, 0.62, -0.08], [s * 0.2, 0.3, -0.16], [s * 0.42, 0.92, -0.2], [s * 0.1, 0.84, -0.08], g); b.tri([s * 0.1, 0.84, -0.08], [s * 0.42, 0.92, -0.2], [s * 0.32, 1.24, -0.2], g) }) }
 function chariot(b, horses, crew) { // horses abreast, looking +z
   const k = 1.42
-  for (let i = 0; i < horses; i++) { const u = (i - (horses - 1) / 2) * 0.86; b.at(u, 0, 1.05 + (horses > 2 && (i === 0 || i === 3) ? -0.2 : 0), () => horse(b, i % 2 ? 1 : -1), (horses > 2 ? u * 0.09 : 0), k) }
+  for (let i = 0; i < horses; i++) { const o = i - (horses - 1) / 2, out = horses > 2 && abs(o) > 1, u = o * (horses > 2 ? 1.12 : 0.95); b.at(u, 0, 1.15 + (out ? -0.25 : 0.2), () => horse(b, i % 2 ? 1 : -1, GILT, out ? sign(o) * 0.5 : -sign(o) * 0.16), out ? sign(o) * 0.3 : o * 0.1, k) }
   if (!b.level) { b.box(0, 0.5, -1.1, 1.3, 1.0, 0.8, GOLD2); b.box(0, 1.5, -1.0, 0.6, 1.7, 0.5, GILT); return }
   b.box(0, 0.72, 0, 0.1, 0.1, 2.4, GOLD2, 'lrt')
   b.at(0, 0.55, -1.05, () => { b.lathe([[0.62, 0], [0.74, 0.95]], 6, [GILT], -pi / 2 - 0.3, pi / 2 + 0.3); b.both(() => b.lathe([[0.58, 0.05], [0.7, 0.93]], 6, [RED], -pi / 2 - 0.3, pi / 2 + 0.3)); b.box(0, -0.06, -0.1, 1.2, 0.1, 1.1, GOLD2) })
@@ -91,7 +92,7 @@ const signum = (b, k) => { // a legion's standard: an eagle over discs, or over 
 // ------------------------------------------------------------------------------------------------------------ the shell: walls, round ends, roofs
 const frontHoles = [[-D.midHalf, D.midHalf, 0, F + D.midHigh], ...SIDES.flatMap((e) => [...D.doors.map(([c, h]) => [e * c - h, e * c + h, 0, F + D.doorHigh]), ...D.ends.map(([a, c]) => (e > 0 ? [a, c, 0, F + D.endHigh] : [-c, -a, 0, F + D.endHigh]))])]
 const backHoles = SIDES.flatMap((e) => [[e * CT.door - CT.half, e * CT.door + CT.half, 0, F + CT.high], [e * W.x - W.half, e * W.x + W.half, 0, F + W.high]])
-const dark = (b, m, q, h = 0.05) => pane(b, m, q[0], q[1], max(q[2], F), q[3], h, 0x4a2c20)
+const dark = (b, m, q, h = 0.05) => pane(b, m, q[0], q[1], max(q[2], F), q[3], h, 0x7a4a30)
 function shell(b) {
   const L2 = b.level, far = !L2
   // ---- the front wall, between the porches; its outer ends stand behind the square's walks
@@ -109,7 +110,7 @@ function shell(b) {
   // the steps of the two back doors begin inside the wall
   for (const e of SIDES) { if (!L2) { b.box(e * W.x, 0, W.edge - 0.72, 2 * W.half, F - D.step, 1.44, S.travertine); continue } slab(b, e * W.x - W.half, e * W.x + W.half, W.edge, D.back, F, S.cipollino); for (let i = 1; i < 5; i++) { const z = W.edge - (i - 1) * D.tread; b.box(e * W.x, 0, z - D.tread / 2, 2 * W.half - (z > -18.7 ? 0.02 : -0.5), F - D.step * i, D.tread, dim(S.travertine, i % 2 ? 0.93 : 1), 'blrt') } }
   if (near(b)) for (const e of SIDES) for (const s of SIDES) K.torch(b, e * W.x + s * (W.half + 0.8), 3.4, D.rear, pi)
-  for (const x of [-4, 4]) lamp(b, x, 2.6, -21.2, 4, 0)
+  for (const x of [-4, 4]) lamp(b, x, 2.6, -21.2, 2.2, 0)
   // ---- copings and the terrace over the outer aisles
   b.box(0, 10, (D.rear + D.back) / 2, 2 * D.side + 0.3, 0.35, 1.15, S.travertine, 'fblrtd'); pane(b, faceTo(0, D.back), -D.side, D.side, D.terrace, 10, 0, OUTER)
   const X = R.x + 0.35, z0 = R.z0 - 0.35, z1 = R.z1 + 0.35, stone = dim(S.travertine, 0.86), T = D.terrace
@@ -184,7 +185,7 @@ function porches(b) {
   const beamAt = [14.5, 16.9], line = frontLine(beamAt, x0, xr, 0.95), [prof, cols] = K.beamProfile(b, TOP0, D.beam0, { out: 0.36, frieze: 0xf3d9a0 })
   K.around(b, line, prof, cols, { open: true, step: near(b) ? 7 : 99 })
   const y0 = BEAM0 - 0.02, base = 9.98, cap = 12.28
-  K.around(b, line, L2 ? [[0.12, y0], [0.12, base - 0.1], [0.0, base], [-0.15, base], [-0.15, cap], [0.02, cap + 0.1], [0.04, cap + 0.3], [0.32, cap + 0.42], [0.35, ATTIC - 0.04], [-0.3, ATTIC]] : [[0, y0], [0, cap], [0.32, cap + 0.42], [-0.3, ATTIC]], L2 ? [IVORY, IVORY, WHITE, VIOLET, WHITE, WHITE, IVORY, WHITE, WHITE] : [IVORY, WHITE, WHITE], { open: true, step: near(b) ? 7 : 99 })
+  K.around(b, line, L2 ? [[0.12, y0], [0.12, base - 0.1], [0.0, base], [-0.15, base], [-0.15, cap], [0.02, cap + 0.1], [0.04, cap + 0.3], [0.32, cap + 0.42], [0.35, ATTIC - 0.04], [-0.3, ATTIC]] : [[0, y0], [0, cap], [0.32, cap + 0.42], [-0.3, ATTIC]], L2 ? [IVORY, IVORY, WHITE, VIOLET, WHITE, WHITE, IVORY, WHITE, WHITE] : [0xb898a8, WHITE, WHITE], { open: true, step: near(b) ? 7 : 99 })
   slab(b, x0, xr, 13.5, beamAt[0] + 0.02, ATTIC - 0.01, IVORY); pane(b, faceTo(0, 13.5, pi), -D.side, D.side, D.terrace, ATTIC, 0, IVORY); for (const e of SIDES) { b.box(e * 33.2, ATTIC - 0.4, 13.8, 9.9, 0.4, 0.75, S.travertine, 'fblrtd') }
   if (L2) pane(b, under(0, TOP0, 0), x0, xr, D.face, beamAt[0], 0, S.shade)
   for (const [a, c, nu] of [[-PO.side[1] + 0.95, -PO.side[0] - 0.95, 2], [-PO.mid + 0.95, PO.mid - 0.95, 5], [PO.side[0] + 0.95, PO.side[1] - 0.95, 2]]) {
@@ -207,7 +208,8 @@ function porches(b) {
   b.at(0, ATTIC, 15.45, () => { chariot(b, 4, 'emperor'); for (const s of SIDES) b.at(s * 2.6, 0, 0.55, () => { b.box(0, 0, 0, 0.7, 0.35, 0.7, IVORY); b.at(0, 0.35, 0, () => { figure(b, 'lady', { stone: GILT, robe: GILT, cloak: GOLD2, fine: 0 }); if (L2) wings(b) }, -s * 0.35, 2.0) }) })
   for (const s of SIDES) b.at(s * 16.675, ATTIC, 15.45, () => chariot(b, 2, 'victory'))
   for (const e of SIDES) mirror(b, e, () => link(b, e))
-  if (near(b)) for (const x of [-7.4, 7.4, -13.0, 13.0, -20.4, 20.4]) K.torch(b, x, 3.5, D.face, 0)
+  frontStatues.forEach(([x, z], i) => { if (!L2) return b.box(x, F, z, 0.55, 2.9, 0.4, WHITE, 'fblrt'); b.box(x, F, z, 0.9, 0.7, 0.72, IVORY, 'fblr'); b.box(x, F + 0.7, z, 1.0, 0.1, 0.8, WHITE, 'fblrtd'); b.at(x, F + 0.8, z, () => figure(b, i % 2 ? 'toga' : 'general', { stone: WHITE, robe: WHITE, cloak: i % 2 ? S.shade : 0xb58aa0, metal: IVORY, spear: false, fine: 1 }), 0, 2.15) })
+  if (near(b)) for (const x of [-7.75, 7.75, -13.0, 13.0, -18.9, 18.9]) K.torch(b, x, 3.5, D.face, 0)
 }
 function link(b, e) { // the last piece of the square's walk, from its line to our side aisles
   const Z = D.link[e], L2 = b.level, z0 = D.face, z1 = D.link.line, m = (z0 + z1) / 2, l = (z1 - z0) / 2, x = Z.cheek, back = Z.back, y = D.link.floor
@@ -217,7 +219,7 @@ function link(b, e) { // the last piece of the square's walk, from its line to o
   pane(b, g, -l, l, y, 9.5, 0, IVORY); pane(b, faceTo(x + 0.55, m, pi / 2), -l, l, 9.1, 12.4, 0, IVORY); if (L2) skin(b, g, -l, l, y, y + 0.5, VIOLET, { h: 0.05, du: 9 })
   pane(b, faceTo(back, m, -pi / 2), -l, l, y, 10.9, 0, IVORY); if (L2) skin(b, faceTo(back, m, -pi / 2), -l, l, y, y + 1.3, VIOLET, { h: 0.04, du: 9 })
   K.ashlar(b, faceTo(back + 0.9, m, pi / 2), -l, l, 0, 10.9, OUTER, { course: 1.55, block: 4 }); b.box(back + 0.45, 10.9, m, 1.26, 0.3, 2 * l, S.travertine, 'fblrtd')
-  K.ribRoof(b, (u, t, h) => [x + 0.59 + (back - 0.04 - x - 0.59) * t, 9.5 + 0.9 * t + h, z0 + (z1 - z0) * u], 2 * l, { pitch: 2.4, rows: 1, rib: 0.4, high: 0.18, shades: [0xd8cdb8, 0xcabfa9, 0xe2d8c3] })
+  K.ribRoof(b, (u, t, h) => [x + 0.59 + (back - 0.04 - x - 0.59) * t, 9.5 + 0.9 * t + h, z0 + 0.05 + (z1 - z0 - 0.05) * u], 2 * l, { pitch: 2.4, rows: 1, rib: 0.4, high: 0.18, shades: [[1.08, 1.03, 0.84], [0.98, 0.93, 0.76], [1.03, 0.98, 0.78]] })
   const w = back - x - 0.4, c = (back + x + 0.4) / 2
   if (L2) K.coffers(b, under(c, 8.3, m), -w / 2, w / 2, -l, l, { nu: 4, nv: 2, back: BLUE })
   b.quad([x + 0.4, 8.28, z1 - 0.02], [back, 8.28, z1 - 0.02], [back, 10.38, z1 - 0.02], [x + 0.4, 9.5, z1 - 0.02], IVORY) // closes the loft over the ceiling
@@ -227,12 +229,12 @@ function link(b, e) { // the last piece of the square's walk, from its line to o
 }
 
 // ------------------------------------------------------------------------------------------------------------ Trajan's Column
-const CZ = D.column.z, Y0 = 5.32, Y1 = 21.1, TURNS = 23
+const CZ = D.column.z, Y0 = 5.32, Y1 = 21.1, TURNS = 23.25
 const radius = (y) => { const t = (y - Y0) / (Y1 - Y0); return D.column.r - (D.column.r - D.column.top) * (0.35 * t + 0.65 * t * t) }
-// The band winds up to the right. Its height varies as it does on the real one: tall in the lowest turns, where people can see it, lower from the thirteenth, taller again at the very top.
-const RISE = (() => { const pts = [[0, 1.02], [6, 0.98], [9, 0.72], [13, 0.64], [15, 0.5], [20, 0.48], [23, 0.62]], p = (t) => { const i = max(0, min(pts.length - 2, pts.findIndex((q, k) => k < pts.length - 1 && t <= pts[k + 1][0]))), [a, v] = pts[i], [c, w] = pts[i + 1]; return v + ((w - v) * (min(t, 23) - a)) / (c - a) }, list = [0]; for (let i = 0; i < TURNS * 100; i++) list.push(list.at(-1) + p((i + 0.5) / 100) / 100); const k = (Y1 - Y0) / list.at(-1); return list.map((v) => v * k) })()
-const edge = (t) => { const i = max(0, min(TURNS * 100 - 1e-6, t * 100)), j = floor(i); return Y0 + RISE[j] + (RISE[j + 1] - RISE[j]) * (i - j) }
-const low = (t) => (t < 1 ? Y0 + 0.02 : edge(t - 1) + 0.035), tall = (t) => edge(t) - 0.035 - low(t)
+// The band winds up to the right, 23 and a quarter times, from the south-east side (turn 0, 1, 2 ... ; .25 north-east, .5 north-west, .75 south-west). As measured on the real one, turns 2 to 13 are about equal, 14 to 20 a little lower, the last three taller again.
+const FOOT = 0.5, LAST = 22.6, RISE = (() => { const p = (t) => (t < 12.5 ? 1 : t < 13.5 ? 1 - 0.13 * (t - 12.5) : t < 19.4 ? 0.87 : t < 20.4 ? 0.87 + 0.27 * (t - 19.4) : 1.14), list = [0]; for (let i = 0; i < 2500; i++) list.push(list.at(-1) + p((i + 0.5) / 100) / 100); const k = (Y1 - Y0) / (list[LAST * 100] + FOOT); return list.map((v) => (v + FOOT) * k) })()
+const edge = (t) => { const i = max(0, t * 100), j = floor(i); return min(Y1, Y0 + (RISE[j] + (RISE[j + 1] - RISE[j]) * (i - j)) * min(1, 0.25 + t * 9)) }
+const low = (t) => (t < 1 ? Y0 + 0.02 : edge(t - 1) + 0.022), tall = (t) => edge(t) - 0.022 - low(t)
 const shaftAt = (t, y, h) => { const a = t * tau, r = radius(y) + h; return [sin(a) * r, y, CZ + cos(a) * r] }
 // A spot on the band: u along and v up, both in heights of the band there, h out in metres.
 const spot = (t) => { const H = tall(t), w = H / (tau * 1.12); return (u, v, h) => shaftAt(t + u * w, low(t + u * w) + v * H, h) }
@@ -258,13 +260,18 @@ function man(b, M, u, kind = 'soldier', o = {}) {
   if (o.shield) P2(J(kind === 'guard' || dac ? oval(0.05, 0.52, 0.17, 0.2, 6) : [[-0.09, 0.3], [0.19, 0.3], [0.19, 0.74], [-0.09, 0.74]]), o.shield, 0.078, 0.028)
 }
 // The upper turns: the same people in about eight triangles each.
-function small(b, M, u, c, shield, o = {}) { const k = o.k || 0.78, y = o.high || 0, q = (l) => l.map(([x, v]) => [u + x * k, y + v * k]); shape(b, M, q([[-0.15, 0], [0.15, 0], [0.08, 0.45], [-0.08, 0.45]]), o.leg || C1.skin, 0.032); shape(b, M, q([[-0.12, 0.36], [0.12, 0.36], [0.12, 0.8], [-0.12, 0.8]]), c, 0.045); shape(b, M, q([[-0.07, 0.8], [0.07, 0.8], [0.06, 1.0], [-0.06, 1.0]]), o.head || GOLD2, 0.05); if (shield) shape(b, M, q(oval(0.04, 0.55, 0.17, 0.22, 4)), shield, 0.07) }
-const box2 = (b, M, u, v, w, h, c, z = 0.03) => shape(b, M, [[u - w / 2, v], [u + w / 2, v], [u + w / 2, v + h], [u - w / 2, v + h]], c, z)
+function small(b, M, u, c, shield, o = {}) { // about 14 triangles
+  const k = o.k || 0.78, y = o.high || 0, q = (l) => l.map(([x, v]) => [u + x * k, y + v * k]), leg = o.leg || C1.skin; shape(b, M, q([[-0.2, 0], [-0.1, 0], [0.02, 0.42], [-0.08, 0.42]]), dim(leg, 0.8), 0.03); shape(b, M, q([[0.08, 0], [0.19, 0], [0.09, 0.42], [-0.03, 0.42]]), leg, 0.034)
+  shape(b, M, q([[-0.13, 0.32], [0.13, 0.32], [0.09, 0.58], [0.15, 0.78], [-0.13, 0.78], [-0.09, 0.58]]), c, 0.045); shape(b, M, q([[-0.045, 0.77], [0.06, 0.77], [0.07, 0.93], [-0.05, 0.93]]), o.leg ? leg : C1.skin, 0.05); shape(b, M, q([[-0.08, 0.88], [0.09, 0.9], [0.01, 1.06]]), o.head || GOLD2, 0.055)
+  if (shield) shape(b, M, q(oval(0.05, 0.53, 0.13, 0.2, 6)), shield, 0.07)
+}
+const box2 = (b, M, u, v, w, h, c, z = 0.03) => { const n = max(1, Math.ceil(w / 0.36)); for (let i = 0; i < n; i++) { const a = u - w / 2 + (w * i) / n, e = a + w / n; shape(b, M, [[a, v], [e, v], [e, v + h], [a, v + h]], c, z) } } // in pieces, so that it follows the round shaft
+const rail = (b, M, a, c, v, w, color, z) => box2(b, M, (a + c) / 2, v - w, c - a, 2 * w, color, z)
 function waves(b, M, a, c, v, h = 0.16) { const n = max(1, round((c - a) / 0.22)); for (let i = 0; i < n; i++) { const x = a + ((c - a) * i) / n, w = (c - a) / n; shape(b, M, [[x, v], [x + w, v], [x + w, v + h * 0.7], [x + w * 0.5, v + h], [x, v + h * 0.7]], i % 2 ? C1.water : 0x3f7780, 0.03); if (near(b)) shape(b, M, stick(x + w * 0.1, v + h * 0.45, x + w * 0.6, v + h * 0.62, 0.012), WHITE, 0.045) } }
 function boat(b, M, u, w, v = 0.08) { shape(b, M, [[u - w * 0.36, v], [u + w * 0.34, v], [u + w * 0.5, v + 0.3], [u + w * 0.4, v + 0.2], [u - w * 0.4, v + 0.2], [u - w * 0.55, v + 0.34]], C1.brown, 0.05, 0.03); shape(b, M, stick(u - w * 0.42, v + 0.2, u + w * 0.42, v + 0.2, 0.02), GILT, 0.085) }
 function fort(b, M, a, c, h, { tone = C1.wall, gate = 0, v = 0 } = {}) { // a wall with battlements
   box2(b, M, (a + c) / 2, v, c - a, h, tone, 0.036); const n = max(2, round((c - a) / 0.2)); for (let i = 0; i < n; i += 2) box2(b, M, a + ((i + 0.5) * (c - a)) / n, v + h - 0.01, (c - a) / n, 0.09, tone, 0.036)
-  if (near(b)) for (let i = 1; i < 3; i++) shape(b, M, stick(a, v + (h * i) / 3, c, v + (h * i) / 3, 0.008), dim(tone, 0.6), 0.046); if (gate) shape(b, M, [[gate - 0.12, v], [gate + 0.12, v], [gate + 0.12, v + h * 0.55], [gate, v + h * 0.7], [gate - 0.12, v + h * 0.55]], 0x5a3a2c, 0.05)
+  if (near(b)) for (let i = 1; i < 3; i++) rail(b, M, a, c, v + (h * i) / 3, 0.008, dim(tone, 0.6), 0.046); if (gate) shape(b, M, [[gate - 0.12, v], [gate + 0.12, v], [gate + 0.12, v + h * 0.55], [gate, v + h * 0.7], [gate - 0.12, v + h * 0.55]], 0x5a3a2c, 0.05)
 }
 function tower(b, M, u) { box2(b, M, u, 0, 0.42, 0.3, C1.brown, 0.03); box2(b, M, u, 0.2, 0.26, 0.42, C1.wall, 0.04); shape(b, M, stick(u - 0.22, 0.44, u + 0.22, 0.44, 0.025), COL.wood, 0.055); shape(b, M, [[u - 0.2, 0.62], [u + 0.2, 0.62], [u, 0.86]], 0xb5533a, 0.05); shape(b, M, stick(u + 0.1, 0.5, u + 0.36, 0.72, 0.016), COL.wood, 0.065); shape(b, M, [[u + 0.33, 0.68], [u + 0.42, 0.72], [u + 0.38, 0.86]], COL.flame, 0.066) }
 function tree(b, M, u, h = 0.8, v = 0) { shape(b, M, [[u - 0.05, v], [u + 0.05, v], [u + 0.03, v + h * 0.6], [u - 0.03, v + h * 0.6]], COL.wood, 0.034); for (const [x, y, r] of [[-0.13, 0.62, 0.13], [0.13, 0.66, 0.13], [0, 0.86, 0.15]]) shape(b, M, oval(u + x, v + h * y, r, r * 0.9, 6), y > 0.8 ? C1.leaf : dim(C1.leaf, 0.82), 0.04 + r * 0.05, 0.025) }
@@ -275,87 +282,121 @@ function steed(b, M, u, coat = IVORY, o = {}) { // a horse walking to +u
 }
 const rideOn = (b, M, u, kind, o = {}) => { steed(b, M, u, o.coat, o); man(b, M, u - (o.d || 1) * 0.02, kind, { ...o, k: 0.62, high: (o.high || 0) + 0.3, z: 0.03, shield: o.shield }) }
 function standard(b, M, u, h = 1.0, v = 0) { shape(b, M, [[u - 0.012, v], [u + 0.012, v], [u + 0.012, v + h * 0.94], [u - 0.012, v + h * 0.94]], GOLD2, 0.034); for (const y of [0.62, 0.74]) shape(b, M, oval(u, v + h * y, 0.05, 0.05, 6), GILT, 0.04, 0.012); shape(b, M, [[u - 0.09, v + h * 0.97], [u, v + h * 0.82], [u + 0.09, v + h * 0.97], [u, v + h * 0.9]], GILT, 0.045) }
-const deck = (b, M, a, c, v) => { shape(b, M, stick(a, v, c, v, 0.03), COL.wood, 0.05); const n = round((c - a) / 0.2); for (let i = 0; i < n; i++) { const x = a + ((c - a) * i) / n, w = (c - a) / n; shape(b, M, stick(x, v + 0.02, x + w, v + 0.17, 0.012), IVORY, 0.074); shape(b, M, stick(x, v + 0.17, x + w, v + 0.02, 0.012), IVORY, 0.076) } shape(b, M, stick(a, v + 0.18, c, v + 0.18, 0.014), IVORY, 0.078) }
-// The story in the lowest seven turns: far fewer scenes than on the real one (155), but in their true order. [turn, what]
+const deck = (b, M, a, c, v) => { rail(b, M, a, c, v, 0.03, COL.wood, 0.05); const n = round((c - a) / 0.2); for (let i = 0; i < n; i++) { const x = a + ((c - a) * i) / n, w = (c - a) / n; shape(b, M, stick(x, v + 0.02, x + w, v + 0.17, 0.012), IVORY, 0.074); shape(b, M, stick(x, v + 0.17, x + w, v + 0.02, 0.012), IVORY, 0.076) } rail(b, M, a, c, v + 0.18, 0.014, IVORY, 0.078) }
+// A cow or a sheep walking to +u, head low.
+function beast(b, M, u, coat, k = 0.6, horns = true) { const q = (l) => l.map(([x, y]) => [u + x * k, y * k]), d = dim(coat, 0.75); for (const x of [-0.4, 0.3]) shape(b, M, q([[x - 0.05, 0], [x + 0.06, 0], [x + 0.1, 0.42], [x - 0.09, 0.42]]), d, 0.034); shape(b, M, q([[-0.52, 0.36], [0.42, 0.34], [0.5, 0.62], [0.36, 0.84], [-0.46, 0.8]]), coat, 0.042, 0.04); shape(b, M, q([[0.4, 0.6], [0.76, 0.34], [0.86, 0.48], [0.62, 0.82], [0.4, 0.84]]), coat, 0.05, 0.02); if (horns) shape(b, M, q([[0.62, 0.8], [0.7, 0.74], [0.9, 0.98]]), IVORY, 0.06) }
+const back = (b, M, a, c, color) => box2(b, M, (a + c) / 2, 0.02, c - a, 0.94, color, 0.012) // a darker ground behind the scenes high up, so that they can be made out from the court
+const DEEP = 0x64808c
+// The scenes at their real places, by the numbers and sides on the photographs of casts and Column (sources: trajans-column.org). [turn, from, to in heights of the band, number of the real scene, what]
 const TALE = [
-  [0.2, (b, m) => { for (const u of [-0.3, 0.35]) shape(b, m, [[u - 0.3, 0], [u + 0.3, 0], [u + 0.18, 0.7], [u, 1.0], [u - 0.18, 0.7]], C1.brown, 0.03, 0.03) }], // stacks on the bank
-  [0.33, (b, m) => { tower(b, m, 0); man(b, m, 0.75, 'guard', { shield: C1.tunic, spear: 1 }) }],
-  [0.5, (b, m) => { waves(b, m, -0.75, 1.5, 0); boat(b, m, -0.1, 1.05); for (const u of [-0.3, 0.0]) shape(b, m, oval(u, 0.36, 0.13, 0.09, 6), COL.wood, 0.04, 0.03); man(b, m, 0.22, 'guard', { high: 0.2, k: 0.56, d: -1 }); tower(b, m, 1.15) }],
-  [0.735, (b, m) => { // the Danube: a bearded giant, half out of the water under his cave
-    shape(b, m, [[-0.75, 0.05], [0.72, 0.05], [0.78, 0.6], [0.45, 0.98], [-0.15, 1.02], [-0.65, 0.7]], 0x6f8288, 0.026)
+  [0.15, -0.6, 0.6, 1, (b, m) => { for (const u of [-0.32, 0.32]) shape(b, m, [[u - 0.3, 0], [u + 0.3, 0], [u + 0.18, 0.7], [u, 1.0], [u - 0.18, 0.7]], C1.brown, 0.03, 0.03) }], // stacks of wood and hay for signals
+  [0.27, -0.4, 1.25, 1, (b, m) => { tower(b, m, 0); man(b, m, 0.62, 'guard', { shield: C1.tunic, spear: 1, k: 0.82 }); man(b, m, 1.02, 'guard', { shield: 0x3e6f7c, spear: 1, k: 0.82 }) }],
+  [0.45, -0.75, 1.5, 2, (b, m) => { waves(b, m, -0.75, 1.5, 0); boat(b, m, -0.1, 1.05); for (const u of [-0.3, 0.0]) shape(b, m, oval(u, 0.36, 0.13, 0.09, 6), COL.wood, 0.04, 0.03); man(b, m, 0.24, 'guard', { high: 0.2, k: 0.62, d: -1 }); boat(b, m, 1.02, 0.8); shape(b, m, oval(1.0, 0.38, 0.15, 0.11, 6), 0xd8c39a, 0.04, 0.03) }],
+  [0.735, -0.98, 0.98, 3, (b, m) => { // the Danube: a bearded giant, half out of the water under his cave
+    shape(b, m, [[-0.75, 0.05], [0, 0.05], [0, 1.02], [-0.15, 1.02], [-0.65, 0.7]], 0x6f8288, 0.03); shape(b, m, [[0, 0.05], [0.72, 0.05], [0.78, 0.6], [0.45, 0.98], [0, 1.02]], 0x6f8288, 0.03)
     shape(b, m, [[-0.62, 0.08], [0.3, 0.08], [0.42, 0.42], [0.2, 0.62], [-0.2, 0.62], [-0.42, 0.42]], C1.skin, 0.045, 0.06); shape(b, m, stick(-0.3, 0.5, -0.66, 0.24, 0.085), C1.skin, 0.075); shape(b, m, stick(-0.66, 0.26, -0.36, 0.16, 0.07), C1.skin, 0.082); shape(b, m, stick(0.24, 0.5, 0.62, 0.32, 0.08), C1.skin, 0.075)
     shape(b, m, [[-0.1, 0.6], [0.14, 0.6], [0.2, 0.78], [0.12, 0.95], [-0.08, 0.95], [-0.15, 0.78]], C1.skin, 0.075, 0.04); shape(b, m, [[-0.14, 0.72], [0.0, 0.66], [0.2, 0.74], [0.16, 0.5], [0.02, 0.38], [-0.12, 0.52]], 0x8d6b4c, 0.105, 0.02)
-    shape(b, m, [[-0.2, 0.66], [-0.1, 0.82], [0.02, 0.92], [0.16, 0.88], [0.22, 0.98], [0.02, 1.06], [-0.2, 0.96]], 0x7a5638, 0.1, 0.02); for (const u of [-0.02, 0.09]) box2(b, m, u, 0.8, 0.045, 0.03, 0x3a2418, 0.125); for (const u of [-0.16, 0.0, 0.16]) shape(b, m, stick(u, 0.94, u + 0.04, 1.06, 0.03), C1.leaf, 0.125)
+    shape(b, m, [[-0.2, 0.66], [-0.1, 0.82], [0.02, 0.92], [0.16, 0.88], [0.2, 0.96], [0.02, 1.02], [-0.18, 0.94]], 0x7a5638, 0.1, 0.02); for (const u of [-0.02, 0.09]) box2(b, m, u, 0.8, 0.045, 0.03, 0x3a2418, 0.125); for (const u of [-0.16, 0.0, 0.16]) shape(b, m, stick(u, 0.92, u + 0.03, 1.02, 0.03), C1.leaf, 0.125)
     shape(b, m, stick(0.55, 0.3, 0.68, 0.95, 0.018), 0x8f9a55, 0.09); waves(b, m, -0.95, 0.95, 0, 0.17)
   }],
-  [1.0, (b, m) => { // the army crosses on a bridge of boats
+  [0.97, -0.75, 1.98, 4, (b, m) => { // the army crosses on a bridge of boats
     waves(b, m, -0.75, 1.62, 0, 0.13); for (let i = 0; i < 4; i++) boat(b, m, -0.42 + i * 0.58, 0.5, 0.07); deck(b, m, -0.75, 1.62, 0.3)
-    for (let i = 0; i < 6; i++) man(b, m, -0.6 + i * 0.35, 'soldier', { high: 0.31, k: 0.6, shield: i % 2 ? RED : 0x3e6f7c, spear: i % 3 === 1 }); standard(b, m, -0.42, 0.62, 0.36); standard(b, m, 0.98, 0.62, 0.36); fort(b, m, 1.68, 2.05, 0.75, { gate: 1.86 })
+    for (let i = 0; i < 6; i++) man(b, m, -0.6 + i * 0.36, 'soldier', { high: 0.31, k: 0.64, shield: i % 2 ? RED : 0x3e6f7c, spear: i % 3 === 1 }); standard(b, m, -0.42, 0.62, 0.36); standard(b, m, 1.02, 0.62, 0.36); fort(b, m, 1.66, 1.98, 0.75, { gate: 1.82 })
   }],
-  [1.44, (b, m) => { fort(b, m, -0.75, 0.75, 0.3); shape(b, m, stick(-0.42, 0.34, 0.42, 0.34, 0.05), IVORY, 0.055); man(b, m, 0, 'emperor', { high: 0.36, k: 0.56, arm: [0.26, 0.72] }); man(b, m, -0.36, 'guard', { high: 0.36, k: 0.52 }); man(b, m, 0.38, 'guard', { high: 0.36, k: 0.52, d: -1 }) }], // the council
-  [1.68, (b, m) => { // building a fort: one wall grows, men with baskets, stones and mallets
-    fort(b, m, -0.95, 0.1, 0.42); fort(b, m, 0.1, 0.62, 0.26); man(b, m, -0.62, 'soldier', { high: 0.42, k: 0.52, arm: [0.24, 0.92] }); shape(b, m, oval(-0.4, 0.9, 0.09, 0.07, 6), C1.brown, 0.09, 0.03); man(b, m, -0.05, 'soldier', { high: 0.42, k: 0.52, d: -1, arm: [0.2, 0.62] })
-    man(b, m, 0.42, 'soldier', { k: 0.66, d: -1, arm: [0.26, 0.6] }); box2(b, m, 0.2, 0.36, 0.2, 0.12, WHITE, 0.09); man(b, m, 0.98, 'soldier', { k: 0.7, arm: [0.22, 0.94] }); tree(b, m, 1.35, 0.9)
+  [1.31, -0.75, 0.75, 6, (b, m) => { fort(b, m, -0.75, 0.75, 0.3); box2(b, m, 0, 0.3, 0.84, 0.09, IVORY, 0.055); man(b, m, 0, 'emperor', { high: 0.36, k: 0.58, arm: [0.26, 0.72] }); man(b, m, -0.36, 'guard', { high: 0.36, k: 0.55 }); man(b, m, 0.38, 'guard', { high: 0.36, k: 0.55, d: -1 }) }], // the council
+  [1.64, -0.95, 1.4, 10, (b, m) => { // the emperor speaks to the army
+    box2(b, m, -0.55, 0, 0.66, 0.34, C1.wall, 0.04); box2(b, m, -0.55, 0.32, 0.74, 0.05, WHITE, 0.055); man(b, m, -0.42, 'emperor', { high: 0.37, k: 0.58, arm: [0.32, 0.86] }); man(b, m, -0.74, 'guard', { high: 0.37, k: 0.54 })
+    for (let i = 0; i < 4; i++) { man(b, m, 0.14 + i * 0.34, i % 2 ? 'guard' : 'soldier', { d: -1, k: 0.8, shield: i % 2 ? 0x3e6f7c : RED }); if (i % 2 === 0) standard(b, m, 0.31 + i * 0.34, 1.0) }
   }],
-  [2.06, (b, m) => { // the emperor speaks to the army
-    box2(b, m, -0.55, 0, 0.66, 0.34, C1.wall, 0.04); box2(b, m, -0.55, 0.32, 0.74, 0.05, WHITE, 0.055); man(b, m, -0.42, 'emperor', { high: 0.37, k: 0.56, arm: [0.32, 0.86] }); man(b, m, -0.74, 'guard', { high: 0.37, k: 0.52 })
-    for (let i = 0; i < 5; i++) { man(b, m, 0.12 + i * 0.27, i % 2 ? 'guard' : 'soldier', { d: -1, k: 0.68, shield: i % 2 ? 0x3e6f7c : RED }); if (i % 2 === 0) standard(b, m, 0.24 + i * 0.27, 1.0) }
+  [1.9, -0.95, 1.2, 11, (b, m) => { // building a fort: one wall grows, men with baskets, stones and mallets
+    fort(b, m, -0.95, 0.1, 0.42); fort(b, m, 0.1, 0.62, 0.26); man(b, m, -0.62, 'soldier', { high: 0.42, k: 0.54, arm: [0.24, 0.92] }); shape(b, m, oval(-0.4, 0.9, 0.09, 0.07, 6), C1.brown, 0.09, 0.03); man(b, m, -0.05, 'soldier', { high: 0.42, k: 0.54, d: -1, arm: [0.2, 0.62] })
+    man(b, m, 0.42, 'soldier', { k: 0.76, d: -1, arm: [0.26, 0.6] }); box2(b, m, 0.17, 0.42, 0.2, 0.12, WHITE, 0.09); man(b, m, 0.96, 'soldier', { k: 0.8, arm: [0.2, 0.94] })
   }],
-  [2.42, (b, m) => { tree(b, m, -0.62, 1.0); man(b, m, -0.28, 'soldier', { d: -1, arm: [0.24, 0.7] }); shape(b, m, stick(-0.42, 0.44, -0.6, 0.56, 0.02), COL.wood, 0.08); tree(b, m, 0.2, 0.92); man(b, m, 0.55, 'soldier', { d: -1, arm: [0.2, 0.86] }) }], // felling trees
-  [2.68, (b, m) => { // a battle; Dacians fight on foot, bareheaded or in the soft cap
-    rideOn(b, m, -0.72, 'guard', { shield: 0x3e6f7c, spear: 1 }); man(b, m, -0.12, 'guard', { shield: RED, spear: 1 }); man(b, m, 0.18, 'soldier', { shield: RED, arm: [0.3, 0.8] }); man(b, m, 0.55, 'dacian', { d: -1, shield: 0xc9a35c, arm: [0.26, 0.92], cap: 1 }); man(b, m, 0.88, 'dacian', { d: -1, shield: 0x7f8c5a }); man(b, m, 1.2, 'dacian', { d: -1, cap: 1, shield: 0xc9a35c }); tree(b, m, 1.55, 0.95)
+  [2.25, -0.85, 0.85, 15, (b, m) => { tree(b, m, -0.62, 1.0); man(b, m, -0.24, 'soldier', { d: -1, arm: [0.24, 0.7], k: 0.82 }); shape(b, m, stick(-0.4, 0.5, -0.6, 0.62, 0.02), COL.wood, 0.08); tree(b, m, 0.24, 0.95); man(b, m, 0.62, 'soldier', { d: -1, arm: [0.2, 0.86], k: 0.82 }) }], // clearing the forest
+  [3.36, -1.15, 1.45, 24, (b, m) => { // the first battle; the Dacians fight on foot, bareheaded or in the soft cap; over them Jupiter comes out of the clouds
+    rideOn(b, m, -0.72, 'guard', { shield: 0x3e6f7c, spear: 1 }); man(b, m, -0.1, 'guard', { shield: RED, k: 0.7 }); man(b, m, 0.24, 'soldier', { shield: RED, arm: [0.24, 0.8], k: 0.7 }); man(b, m, 0.62, 'dacian', { d: -1, shield: 0xc9a35c, arm: [0.22, 0.9], cap: 1, k: 0.7 }); man(b, m, 0.96, 'dacian', { d: -1, shield: 0x7f8c5a, k: 0.7 }); man(b, m, 1.28, 'dacian', { d: -1, cap: 1, k: 0.7 })
+    { const sky = m; m = (u, v, h) => sky(u, v - 0.055, h) }
+    shape(b, m, [[0.08, 0.76], [0.8, 0.76], [0.86, 0.94], [0.44, 1.02], [0.02, 0.94]], 0x8fa6b4, 0.028); shape(b, m, [[0.28, 0.78], [0.6, 0.78], [0.56, 0.9], [0.32, 0.9]], C1.skin, 0.05, 0.02); shape(b, m, stick(0.32, 0.87, 0.02, 0.93, 0.03), C1.skin, 0.055); shape(b, m, stick(0.56, 0.87, 0.84, 0.9, 0.03), C1.skin, 0.055); shape(b, m, oval(0.44, 0.95, 0.06, 0.07), C1.skin, 0.06, 0.02); shape(b, m, [[0.38, 0.95], [0.5, 0.95], [0.44, 0.86]], 0x7a5638, 0.08); shape(b, m, stick(-0.06, 0.86, 0.04, 1.0, 0.025), GILT, 0.07)
   }],
-  [3.16, (b, m) => { fort(b, m, -0.62, 0.5, 0.55, { tone: 0xc9b38e, gate: -0.1 }); for (const u of [-0.4, 0.2]) shape(b, m, [[u - 0.2, 0.62], [u + 0.2, 0.62], [u, 0.9]], 0xb5533a, 0.03); man(b, m, 0.72, 'woman', { k: 0.66 }); man(b, m, 0.98, 'child', { k: 0.62 }); man(b, m, 1.26, 'dacian', { k: 0.68, cap: 1 }); man(b, m, 1.56, 'woman', { k: 0.66 }) }], // a Dacian village leaves
-  [3.6, (b, m) => { waves(b, m, -0.7, 1.35, 0); boat(b, m, -0.12, 1.0); boat(b, m, 0.86, 0.9); man(b, m, -0.12, 'emperor', { high: 0.24, k: 0.54, arm: [0.2, 0.62] }); man(b, m, 0.86, 'soldier', { high: 0.24, k: 0.54 }); for (let i = 0; i < 4; i++) shape(b, m, stick(-0.5 + i * 0.22, 0.24, -0.62 + i * 0.22, 0.02, 0.012), COL.wood, 0.09) }], // by ship down the Danube
-  [4.02, (b, m) => { man(b, m, -0.62, 'soldier', { arm: [0.22, 0.6] }); man(b, m, -0.24, 'soldier', { d: -1, kneel: 1 }); tree(b, m, 0.12, 0.95); man(b, m, 0.5, 'guard', { d: -1, kneel: 1 }); man(b, m, 0.82, 'soldier', { d: -1, arm: [0.26, 0.56] }) }], // bandaging the wounded, their own side's too
-  [4.36, (b, m) => { // the tortoise of shields before a Dacian fort
-    for (let i = 0; i < 7; i++) man(b, m, -0.72 + i * 0.17, 'soldier', { k: 0.52, body: C1.steel }); for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const u = -0.72 + i * 0.2 + r * 0.05, v = 0.44 + r * 0.115 - i * 0.022; shape(b, m, [[u - 0.09, v], [u + 0.1, v - 0.012], [u + 0.12, v + 0.105], [u - 0.07, v + 0.117]], (i + r) % 2 ? RED : 0xc9763a, 0.1 - r * 0.012, 0.018); shape(b, m, oval(u + 0.015, v + 0.055, 0.025, 0.025, 4), GILT, 0.13 - r * 0.012) }
-    fort(b, m, 0.62, 1.72, 0.55, { tone: 0xc9b38e }); for (const u of [0.8, 1.14, 1.48]) man(b, m, u, 'dacian', { high: 0.55, k: 0.42, d: -1, arm: [0.3, 1.0], cap: u < 1 ? 1 : 0 })
+  [3.63, -1.05, 1.0, 24, (b, m) => { // the Dacians carry their own dead and wounded into the wood; their king watches
+    tree(b, m, -0.88, 1.0); man(b, m, -0.52, 'dacian', { k: 0.84, cap: 1, arm: [0.2, 0.5] }); man(b, m, 0.34, 'dacian', { d: -1, k: 0.84, arm: [0.2, 0.5] })
+    shape(b, m, [[-0.4, 0.42], [-0.12, 0.34], [0.2, 0.42], [0.2, 0.53], [-0.12, 0.48], [-0.4, 0.54]], 0xd8c39a, 0.075, 0.03); shape(b, m, [[-0.62, 0.4], [-0.38, 0.42], [-0.38, 0.52], [-0.62, 0.46]], 0x8d7458, 0.08); shape(b, m, oval(0.27, 0.45, 0.06, 0.07), C1.skin, 0.085, 0.02); shape(b, m, oval(0.31, 0.43, 0.06, 0.07), C1.hair, 0.08); shape(b, m, stick(0.08, 0.42, 0.1, 0.2, 0.025), C1.skin, 0.09)
+    tree(b, m, 0.74, 1.0); man(b, m, 0.96, 'dacian', { d: -1, k: 0.6, cap: 1, high: 0.34, cloak: 0x7a4058, z: -0.02 })
   }],
-  [4.92, (b, m) => { // the Dacians ask for peace; no one is struck
-    box2(b, m, -0.72, 0, 0.44, 0.24, C1.wall, 0.04); man(b, m, -0.7, 'emperor', { high: 0.24, k: 0.62, arm: [0.24, 0.66] }); man(b, m, -1.02, 'guard', { k: 0.7, spear: 1 }); for (const u of [-0.12, 0.26, 0.64]) man(b, m, u, 'dacian', { d: -1, kneel: 1, arm: [0.3, 0.74], cap: u > 0.5 ? 0 : 1 }); for (const u of [1.0, 1.32]) man(b, m, u, 'dacian', { d: -1, cap: 1, k: 0.76 })
+  [4.32, -0.65, 1.75, 30, (b, m) => { fort(b, m, -0.62, 0.42, 0.5, { tone: 0xc9b38e, gate: -0.1 }); for (const u of [-0.38, 0.16]) shape(b, m, [[u - 0.2, 0.58], [u + 0.2, 0.58], [u, 0.86]], 0xb5533a, 0.03); man(b, m, 0.68, 'woman', { k: 0.8 }); man(b, m, 0.98, 'child', { k: 0.76 }); man(b, m, 1.28, 'woman', { k: 0.8, body: 0xb98a8f }); shape(b, m, oval(1.36, 0.5, 0.07, 0.09), IVORY, 0.09, 0.02); man(b, m, 1.6, 'dacian', { k: 0.8 }) }], // families leave their homes; one carries a small child
+  [4.95, -0.75, 1.4, 34, (b, m) => { waves(b, m, -0.7, 1.35, 0); boat(b, m, -0.12, 1.0); boat(b, m, 0.86, 0.9); man(b, m, -0.12, 'emperor', { high: 0.24, k: 0.6, arm: [0.2, 0.62] }); man(b, m, 0.86, 'soldier', { high: 0.24, k: 0.6 }); for (let i = 0; i < 4; i++) shape(b, m, stick(-0.5 + i * 0.22, 0.24, -0.62 + i * 0.22, 0.02, 0.012), COL.wood, 0.09) }], // by ship on the Danube
+  [5.95, -0.85, 1.05, 40, (b, m) => { man(b, m, -0.62, 'soldier', { arm: [0.22, 0.6], k: 0.82 }); man(b, m, -0.22, 'soldier', { d: -1, kneel: 1, k: 0.86 }); tree(b, m, 0.12, 0.95); man(b, m, 0.48, 'guard', { d: -1, kneel: 1, k: 0.86 }); man(b, m, 0.84, 'soldier', { d: -1, arm: [0.26, 0.56], k: 0.82 }) }], // bandaging wounded Romans
+  [10.12, -0.95, 1.75, 71, (b, m) => { // the tortoise of shields before a Dacian fort
+    back(b, m, -0.95, 1.75, DEEP); for (let i = 0; i < 4; i++) shape(b, m, [[-0.72 + i * 0.3, 0], [-0.56 + i * 0.3, 0], [-0.56 + i * 0.3, 0.46], [-0.7 + i * 0.3, 0.46]], C1.skin, 0.045)
+    for (let q = 0; q < 3; q++) for (let i = 0; i < 4; i++) { const u = -0.68 + i * 0.31 + q * 0.09, v = 0.38 + q * 0.17 - i * 0.03; shape(b, m, [[u - 0.15, v], [u + 0.14, v - 0.015], [u + 0.18, v + 0.155], [u - 0.11, v + 0.17]], (i + q) % 2 ? 0xa8323a : GILT, 0.1 - q * 0.012, 0.025) }
+    fort(b, m, 0.76, 1.72, 0.56, { tone: 0xe0c9a0 }); for (const u of [0.96, 1.42]) man(b, m, u, 'dacian', { high: 0.55, k: 0.46, d: -1, arm: [0.3, 1.0], cap: u < 1 ? 1 : 0 })
   }],
-  [5.3, (b, m) => { // Victory writes on a shield, between two heaps of arms: the first war ends, the second begins
-    for (const u of [-0.85, 0.85]) { shape(b, m, stick(u, 0, u, 0.95, 0.03), COL.wood, 0.03); shape(b, m, [[u - 0.16, 0.36], [u + 0.16, 0.36], [u + 0.18, 0.7], [u - 0.18, 0.7]], C1.steel, 0.045, 0.04); shape(b, m, [[u - 0.09, 0.76], [u + 0.09, 0.76], [u, 1.0]], GILT, 0.05, 0.02); for (const s of SIDES) shape(b, m, oval(u + s * 0.24, 0.5, 0.13, 0.17), s > 0 ? RED : GILT, 0.05, 0.03); shape(b, m, oval(u, 0.12, 0.22, 0.12), 0x3e6f7c, 0.045, 0.03) }
-    shape(b, m, [[-0.16, 0], [0.18, 0], [0.1, 0.5], [-0.08, 0.5]], WHITE, 0.045, 0.04); shape(b, m, [[-0.09, 0.48], [0.1, 0.48], [0.12, 0.78], [-0.1, 0.78]], IVORY, 0.055, 0.03); shape(b, m, oval(0.03, 0.88, 0.07, 0.09), C1.skin, 0.06, 0.02); shape(b, m, oval(0.0, 0.94, 0.09, 0.07), C1.hair, 0.075); shape(b, m, [[-0.08, 0.76], [-0.1, 0.5], [-0.4, 0.2], [-0.42, 0.9], [-0.26, 1.02]], GILT, 0.035, 0.03); shape(b, m, stick(0.08, 0.72, 0.26, 0.62, 0.03), C1.skin, 0.085); shape(b, m, oval(0.36, 0.56, 0.15, 0.22, 8), GILT, 0.07, 0.03); box2(b, m, 0.36, 0.0, 0.1, 0.36, COL.wood, 0.04)
+  [10.96, -1.15, 1.35, 75, (b, m) => { // the Dacians ask for peace; their shields lie on the ground
+    back(b, m, -1.15, 1.35, DEEP); box2(b, m, -0.74, 0, 0.5, 0.26, C1.wall, 0.04); man(b, m, -0.72, 'emperor', { high: 0.26, k: 0.66, arm: [0.24, 0.66] }); for (const u of [-0.12, 0.34]) man(b, m, u, 'dacian', { d: -1, kneel: 1, arm: [0.3, 0.74], cap: 1, k: 0.98, body: 0xe6cf9c }); shape(b, m, oval(0.66, 0.12, 0.2, 0.11), GILT, 0.06, 0.03); man(b, m, 1.02, 'dacian', { d: -1, cap: 1, k: 0.92, body: 0xe6cf9c })
   }],
-  [5.72, (b, m) => { // the great bridge over the Danube; before it the emperor offers to the gods
-    waves(b, m, -0.4, 1.95, 0, 0.13); for (let i = 0; i < 5; i++) { const u = -0.28 + i * 0.52; box2(b, m, u, 0.04, 0.13, 0.4, WHITE, 0.05); if (i < 4) for (let k = 0; k < 4; k++) { const p = (a) => [u + 0.26 - cos(a) * 0.24, 0.42 + sin(a) * 0.17], q = p((k * pi) / 4), r = p(((k + 1) * pi) / 4); shape(b, m, stick(q[0], q[1], r[0], r[1], 0.022), COL.wood, 0.05) } } shape(b, m, stick(-0.4, 0.64, 1.95, 0.64, 0.025), COL.wood, 0.055); for (let i = 0; i < 12; i++) shape(b, m, stick(-0.36 + i * 0.2, 0.64, -0.36 + i * 0.2, 0.78, 0.01), IVORY, 0.06); shape(b, m, stick(-0.4, 0.79, 1.95, 0.79, 0.014), IVORY, 0.062)
-    man(b, m, -0.98, 'emperor', { k: 0.74, arm: [0.24, 0.62] }); box2(b, m, -0.66, 0, 0.18, 0.34, WHITE, 0.05); shape(b, m, [[-0.73, 0.34], [-0.59, 0.34], [-0.66, 0.52]], COL.flame, 0.055); man(b, m, -1.28, 'guard', { k: 0.72 })
+  [11.5, -1.15, 1.15, 78, (b, m) => { // Victory writes on a shield, between two heaps of arms: the first war ends, half-way up
+    back(b, m, -1.15, 1.15, 0x55707e); for (const u of [-0.86, 0.88]) { shape(b, m, stick(u, 0, u, 0.95, 0.035), COL.wood, 0.03); shape(b, m, [[u - 0.17, 0.34], [u + 0.17, 0.34], [u + 0.2, 0.7], [u - 0.2, 0.7]], C1.steel, 0.045, 0.04); shape(b, m, [[u - 0.11, 0.74], [u + 0.11, 0.74], [u, 0.99]], GILT, 0.05, 0.02); shape(b, m, oval(u, 0.15, 0.25, 0.14), 0xa8323a, 0.045, 0.03) }
+    shape(b, m, [[-0.24, 0], [0.18, 0], [0.12, 0.5], [-0.12, 0.5]], WHITE, 0.05, 0.05); shape(b, m, [[-0.13, 0.46], [0.13, 0.46], [0.14, 0.78], [-0.13, 0.78]], WHITE, 0.06, 0.04); shape(b, m, oval(0.05, 0.87, 0.095, 0.11), C1.skin, 0.065, 0.03); shape(b, m, oval(0.0, 0.935, 0.12, 0.065), 0xc98a3c, 0.08); shape(b, m, [[-0.1, 0.78], [-0.12, 0.44], [-0.44, 0.04], [-0.56, 0.42], [-0.44, 0.96], [-0.26, 1.0]], GILT, 0.035, 0.04); shape(b, m, stick(0.1, 0.72, 0.32, 0.64, 0.04), C1.skin, 0.095); shape(b, m, oval(0.45, 0.62, 0.17, 0.27, 8), GILT, 0.07, 0.04); box2(b, m, 0.45, 0.0, 0.13, 0.36, IVORY, 0.045)
   }],
-  [6.24, (b, m) => { for (const u of [-0.7, -0.38]) man(b, m, u, 'soldier', { shield: RED, k: 0.7 }); man(b, m, 0.02, 'dacian', { arm: [0.06, 0.5], k: 0.76, cap: 1 }); man(b, m, 0.34, 'woman', { k: 0.7 }); man(b, m, 0.58, 'child', { k: 0.66 }); man(b, m, 0.86, 'dacian', { arm: [0.06, 0.5], k: 0.76 }); man(b, m, 1.2, 'guard', { shield: 0x3e6f7c, spear: 1, k: 0.72 }) }], // prisoners walk upright
-  [6.62, (b, m) => { // the end of King Decebalus: under a tree, riders closing in, he takes his own life rather than be led in chains
-    rideOn(b, m, -0.86, 'guard', { shield: 0x3e6f7c, coat: 0xd9b88c, spear: 1 }); tree(b, m, -0.12, 1.06); man(b, m, 0.12, 'dacian', { d: -1, kneel: 1, k: 0.98, cap: 1, cloak: 0x7a4058, body: 0xd8c39a, arm: [0.1, 0.84] }); shape(b, m, [[-0.02, 0.6], [0.05, 0.6], [0.09, 0.74], [0.03, 0.72]], WHITE, 0.09); tree(b, m, 0.62, 0.98); rideOn(b, m, 1.12, 'guard', { shield: RED, d: -1, coat: IVORY, spear: 1 })
+  [14.5, -1.4, 1.75, 98, (b, m) => { // beside the great stone and timber bridge over the Danube the emperor offers to the gods
+    back(b, m, -1.4, 1.75, DEEP); waves(b, m, -0.45, 1.75, 0, 0.13); for (let i = 0; i < 4; i++) { const u = -0.3 + i * 0.64; box2(b, m, u, 0.04, 0.17, 0.42, WHITE, 0.055); if (i < 3) for (let k = 0; k < 4; k++) { const p = (a) => [u + 0.32 - cos(a) * 0.3, 0.44 + sin(a) * 0.2], q = p((k * pi) / 4), e = p(((k + 1) * pi) / 4); shape(b, m, stick(q[0], q[1], e[0], e[1], 0.032), 0xd98f4c, 0.055) } } rail(b, m, -0.45, 1.75, 0.7, 0.035, 0xd98f4c, 0.06); for (let i = 0; i < 8; i++) shape(b, m, stick(-0.38 + i * 0.29, 0.72, -0.38 + i * 0.29, 0.88, 0.016), IVORY, 0.065); rail(b, m, -0.45, 1.75, 0.9, 0.022, IVORY, 0.068)
+    man(b, m, -1.1, 'emperor', { k: 0.86, arm: [0.24, 0.62] }); box2(b, m, -0.7, 0, 0.22, 0.36, WHITE, 0.055); shape(b, m, [[-0.79, 0.36], [-0.61, 0.36], [-0.7, 0.6]], COL.flame, 0.06)
   }],
+  [21.45, -1.45, 1.55, 145, (b, m) => { // the end of King Decebalus: under a tree, riders closing in, he takes his own life rather than be led to Rome in chains
+    back(b, m, -1.45, 1.55, DEEP); rideOn(b, m, -0.86, 'guard', { shield: 0xa8323a, coat: IVORY, arm: [0.3, 0.7] }); man(b, m, 0.12, 'dacian', { d: -1, kneel: 1, k: 1.04, cap: 1, cloak: 0x8a2f4c, body: 0xf0d79a, arm: [0.07, 0.88] }); shape(b, m, [[-0.03, 0.66], [0.03, 0.64], [0.1, 0.75], [0.05, 0.78]], WHITE, 0.1); box2(b, m, 0.56, 0, 0.1, 0.6, COL.wood, 0.036); for (const [x, y, q] of [[0.4, 0.74, 0.19], [0.74, 0.72, 0.18], [0.56, 0.88, 0.17]]) shape(b, m, oval(x, y, q, q * 0.8, 6), C1.leaf, 0.04, 0.03); man(b, m, 1.14, 'guard', { shield: 0xa8323a, d: -1, k: 0.9, spear: 1 })
+  }],
+  [21.86, -0.7, 1.15, 146, (b, m) => { back(b, m, -0.7, 1.15, DEEP); man(b, m, -0.42, 'soldier', { shield: 0xa8323a, k: 0.88 }); man(b, m, 0.02, 'dacian', { arm: [0.06, 0.5], k: 0.9, cap: 1, body: 0xe6cf9c }); man(b, m, 0.42, 'dacian', { arm: [0.06, 0.5], k: 0.9, body: 0xd0b487 }); man(b, m, 0.86, 'guard', { shield: 0x3e6f7c, spear: 1, k: 0.88 }) }], // prisoners walk upright between guards
+  [22.68, -0.8, 1.35, 154, (b, m) => { man(b, m, -0.5, 'dacian', { k: 0.9, body: 0xd0b487 }); man(b, m, -0.08, 'woman', { k: 0.9 }); man(b, m, 0.28, 'child', { k: 0.86 }); man(b, m, 0.66, 'dacian', { k: 0.9, cap: 1 }); man(b, m, 1.08, 'woman', { k: 0.9 }) }], // the last scene: people leave their land
+  [22.95, -0.7, 3.6, 155, (b, m) => { [[-0.3, 0x9a6a48], [0.5, IVORY], [1.3, 0xb98a5c], [2.1, IVORY], [2.8, 0x9a6a48], [3.35, IVORY]].forEach(([u, c], i) => beast(b, m, u, c, i % 2 ? 0.62 : 0.8, i % 2 === 0)) }], // and their herds go before them
 ]
+// Where each named scene begins and ends, in turns; then forty small windows, ten on each side, in the gaps between them.
+const RANGES = TALE.map(([t, a, c]) => { const k = tall(t) / (tau * 1.12); return [t + a * k - 0.012, t + c * k + 0.012] })
+const WINDOWS = (() => { const list = []; for (let j = 0; j < 10; j++) for (let k = 0; k < 4; k++) { const want = 1.0 + j * 2.2 + k / 4; let best = null; for (let i = -150; i <= 150; i++) { const t = want + i * 0.01, side = abs(((t - k / 4 + 100.5) % 1) - 0.5); if (t < 1.02 || t > 22.4 || side > 0.085 || RANGES.some(([a, c]) => t > a - 0.02 && t < c + 0.02) || list.some((q) => abs(q - t) < 0.05)) continue; const cost = abs(i) * 0.01 + side * 6; if (!best || cost < best[1]) best = [t, cost] } if (best) list.push(best[0]) } return list })()
 function relief(b) {
-  const L2 = b.level
-  for (const [t, draw] of TALE) if (L2 || [0.735, 1.0, 1.68, 4.36, 5.3, 5.72, 6.62].includes(t)) { if (L2) draw(b, spot(t)) }
-  if (!L2) return
-  for (const t of [0.05, 0.42, 1.31, 1.9, 2.27, 3.0, 3.45, 3.86, 4.2, 4.65, 4.72, 5.14, 5.49, 6.03, 6.09, 6.9, 6.97]) { const m = spot(t), k = floor(t * 7) % 4; if (k === 0) tree(b, m, 0, 0.95); else if (k === 1) { standard(b, m, 0.16, 1.0); man(b, m, -0.12, 'soldier', { shield: RED, k: 0.72 }) } else if (k === 2) man(b, m, 0, 'guard', { shield: 0x3e6f7c, spear: 1, k: 0.74 }); else { tree(b, m, -0.14, 0.8); shape(b, m, [[-0.05, 0], [0.42, 0], [0.3, 0.42], [0.1, 0.5]], 0x9a8c76, 0.036, 0.04) } }
-  for (let t = 0.12; t < 7; t += 0.058) { if (t > 0.62 && t < 0.86) continue; const c = b.jit(0xcfcabb, 0.05); small(b, (u, v, h) => spot(t)(u, v, h * 0.55), 0, c, 0, { high: 0.24, k: 0.62, leg: dim(c, 0.9), head: dim(c, 0.95) }) } // the second row, bare stone
-  for (let t = 1.32; t < 23; t += t < 7 ? 0.07 : 0.09) { const m = spot(t), h = 0.07 + b.rand() * 0.09; shape(b, m, [[-0.3, 0], [0.32, 0], [0.12, h], [-0.14, h * 0.8]], [0x8f9a72, 0xa08f72, 0x7f8f78][floor(b.rand() * 3)], 0.028) }
-  // higher up: marching, riding, building and fighting, in simple shapes, repeated with changes
-  const round2 = ['march', 'fort', 'trees', 'ride', 'march', 'speech', 'ships', 'battle', 'trees', 'march', 'tents']
-  for (let t = 7.02, i = 0; t < 22.9; i++) {
-    const m = spot(t), kind = round2[(i * 4 + floor(i / 11)) % 11], one = tall(t) / (tau * 1.1), c = () => [IVORY, C1.steel, C1.tunic, WHITE][floor(b.rand() * 4)]
-    let w = 1.6
-    if (kind === 'march') { const n = 4; for (let k = 0; k < n; k++) small(b, m, 0.15 + k * 0.33, c(), k % 2 ? RED : 0x3e6f7c); standard(b, m, 0.32, 1.0); w = 1.42 }
-    else if (kind === 'fort') { fort(b, m, 0.05, 1.05, 0.5); for (const u of [0.3, 0.75]) small(b, m, u, c(), 0, { high: 0.5, k: 0.46 }); w = 1.15 }
-    else if (kind === 'trees') { for (const u of [0.2, 0.62]) { box2(b, m, u, 0, 0.07, 0.5, COL.wood, 0.032); shape(b, m, oval(u, 0.68, 0.19, 0.27, 6), C1.leaf, 0.04, 0.03) } small(b, m, 0.98, c(), 0); w = 1.22 }
-    else if (kind === 'ride') { for (const u of [0.4, 1.12]) { steed(b, m, u, u > 1 ? 0xd9b88c : IVORY, { k: 0.56 }); small(b, m, u, c(), u > 1 ? RED : 0x3e6f7c, { high: 0.36, k: 0.56 }) } w = 1.66 }
-    else if (kind === 'speech') { box2(b, m, 0.3, 0, 0.5, 0.3, C1.wall, 0.04); small(b, m, 0.3, GILT, 0, { high: 0.3, k: 0.66, head: C1.hair, leg: 0x9c2a3c }); for (const u of [0.76, 1.06, 1.36]) small(b, m, u, c(), 0); standard(b, m, 1.2, 1.0); w = 1.62 }
-    else if (kind === 'ships') { waves(b, m, 0, 1.4, 0, 0.15); boat(b, m, 0.68, 1.1); small(b, m, 0.5, c(), 0, { high: 0.25, k: 0.55 }); small(b, m, 0.86, c(), 0, { high: 0.25, k: 0.55 }); w = 1.45 }
-    else if (kind === 'battle') { small(b, m, 0.15, c(), RED); small(b, m, 0.48, c(), 0x3e6f7c); for (const u of [0.86, 1.2]) small(b, m, u, 0x9c7a50, 0xc9a35c, { leg: 0x8d7458, head: C1.hair }); w = 1.42 }
-    else { for (const u of [0.32, 0.92]) shape(b, m, [[u - 0.28, 0], [u + 0.28, 0], [u + 0.2, 0.45], [u, 0.78], [u - 0.2, 0.45]], u > 0.5 ? 0xd98f5c : IVORY, 0.034, 0.03); small(b, m, 1.34, c(), 0); w = 1.55 }
-    t += (w + 0.12) * one
+  if (!b.level) return
+  for (const [t, , , , draw] of TALE) { const m = spot(t); draw(b, t < 9 ? m : (u, v, h) => m(u, 0.085 + v * 0.87, h)) } // high up a little off the ridge, which hides what stands on it from people below
+  const busy = [...RANGES, ...WINDOWS.map((t) => [t - 0.021, t + 0.021])].sort((a, c) => a[0] - c[0]), free = (a, c) => !busy.some(([p, q]) => a < q && c > p)
+  // a second row of bare stone low down, and rough ground under all
+  for (let t = 1.15; t < 7.4; t += 0.062) { if (!free(t - 0.012, t + 0.012) && WINDOWS.some((w) => abs(w - t) < 0.03)) continue; const c = b.jit(0xcfcabb, 0.05); small(b, (u, v, h) => spot(t)(u, v, h * 0.55), 0, c, 0, { high: 0.24, k: 0.62, leg: dim(c, 0.9), head: dim(c, 0.95) }) }
+  for (let t = 1.32; t < 22.5; t += 0.11) { const m = spot(t), h = 0.07 + b.rand() * 0.09; shape(b, m, [[-0.36, 0], [0.38, 0], [0.14, h], [-0.16, h * 0.8]], [0x8f9a72, 0xa08f72, 0x7f8f78][floor(b.rand() * 3)], 0.03) }
+  // between the scenes the army marches, rides, builds, clears woods and camps, in plain shapes with changes
+  const kinds = { march: 1.36, build: 1.3, ride: 0.8, wood: 1.0, camp: 1.25, pair: 0.68, tree: 0.4, one: 0.34 }, turn = ['march', 'wood', 'build', 'ride', 'march', 'camp', 'pair', 'wood', 'ride', 'build', 'march', 'camp', 'ride'], coat = () => [IVORY, C1.steel, C1.tunic, WHITE, 0xd8b06a][floor(b.rand() * 5)], arm = () => [RED, 0x3e6f7c, 0xc9763a][floor(b.rand() * 3)]
+  let n = 0
+  for (let t = 1.0; t < 22.55;) {
+    const k = tall(t) / (tau * 1.12), hit = busy.find(([a, c]) => c > t + 0.001), end = hit ? hit[0] : 22.55, room = (end - t) / k
+    if (room < 0.36) { t = hit ? max(t + 0.004, hit[1]) : 23; continue }
+    const kind = room > 1.4 ? turn[(n++ + floor(t) * 2) % 13] : ((l) => l[(n++ * 5 + floor(t) * 3) % l.length])(['build', 'camp', 'ride', 'pair', 'pair', 'tree', 'one'].filter((q) => kinds[q] <= room).slice(0, 4)), pick = kinds[kind] <= room ? kind : 'one', w = kinds[pick], m = spot(t), bold = { k: 0.88 }
+    if (pick === 'march') { for (let q = 0; q < 3; q++) small(b, m, 0.2 + q * 0.44, coat(), arm(), bold); standard(b, m, 0.42, 1.0) }
+    else if (pick === 'build') { fort(b, m, 0.04, 0.8, 0.34 + b.rand() * 0.14, { tone: b.jit(C1.wall, 0.06) }); small(b, m, 0.4, coat(), 0, { high: 0.46, k: 0.5 }); small(b, m, 1.06, coat(), 0, bold); box2(b, m, 1.2, 0.56, 0.17, 0.15, WHITE, 0.08) }
+    else if (pick === 'ride') { steed(b, m, 0.38, [IVORY, 0xd9b88c, 0x9a6a48][n % 3], { k: 0.6 }); small(b, m, 0.36, coat(), arm(), { high: 0.38, k: 0.58 }) }
+    else if (pick === 'wood') { for (const u of [0.2, 0.78]) { box2(b, m, u, 0, 0.08, 0.5, COL.wood, 0.032); shape(b, m, oval(u, 0.7, 0.2, 0.26, 6), u > 0.5 ? C1.leaf : dim(C1.leaf, 0.82), 0.04, 0.03) } small(b, m, 0.5, coat(), 0, bold) }
+    else if (pick === 'camp') { for (const u of [0.32, 0.9]) shape(b, m, [[u - 0.28, 0], [u + 0.28, 0], [u + 0.2, 0.45], [u, 0.78], [u - 0.2, 0.45]], u > 0.5 ? 0xd98f5c : IVORY, 0.034, 0.03) }
+    else if (pick === 'pair') { small(b, m, 0.18, coat(), arm(), bold); small(b, m, 0.52, coat(), arm(), bold) }
+    else if (pick === 'tree') tree(b, m, 0.2, 0.92)
+    else small(b, m, 0.17, coat(), arm(), bold)
+    t += w * k
   }
 }
-function eagle(b) { // standing on a corner, looking out, wings half open; 0.85 high
-  const dk = dim(IVORY, 0.78), st = dim(IVORY, 0.94); for (const s of SIDES) b.limb([s * 0.09, 0, 0.06], [s * 0.09, 0.2, 0], 0.045, 0.085, dk, 4)
-  b.at(0, 0.12, -0.05, () => b.lathe([[0.03, 0], [0.17, 0.12], [0.21, 0.32], [0.13, 0.48], [0.09, 0.54]], 6, st), 0, 1, 0.2)
-  b.at(0, 0.66, 0.1, () => b.blob(0, 0, 0, 0.095, 0.075, 0.13, IVORY, 6)); b.limb([0, 0.675, 0.18], [0, 0.655, 0.27], 0.042, 0.03, dk, 4); b.limb([0, 0.655, 0.265], [0, 0.59, 0.29], 0.03, 0.004, dk, 4)
-  b.both(() => { b.tri([-0.12, 0.24, -0.16], [0.12, 0.24, -0.16], [0, 0.0, -0.34], dk); for (const s of SIDES) { b.quad([s * 0.12, 0.56, -0.02], [s * 0.17, 0.22, 0.0], [s * 0.34, 0.12, -0.06], [s * 0.33, 0.72, -0.06], st); b.quad([s * 0.33, 0.72, -0.06], [s * 0.34, 0.12, -0.06], [s * 0.5, 0.02, -0.12], [s * 0.52, 0.66, -0.12], dk) } })
+// Wreckage of war carved on the pedestal: shields, helmets, mail shirts, curved swords and trumpets, thrown on each other. m: map; from the top row down, each row lying over the one above.
+function pile(b, m, u0, u1, v0, v1) {
+  const tones = [WHITE, IVORY, GILT, S.shade, 0xc98f7c, WHITE, 0x9fb0a4], rows = max(1, round((v1 - v0) / 0.36)), dv = (v1 - v0) / rows
+  for (let j = rows - 1; j >= 0; j--) { const n = max(1, round((u1 - u0) / 0.38)), du = (u1 - u0) / n
+    for (let i = 0; i < n; i++) {
+      const s = 0.25 + b.rand() * 0.14, u = max(u0 + s * 0.62, min(u1 - s * 0.62, u0 + (i + 0.5 + (j % 2 ? 0.25 : -0.2) + (b.rand() - 0.5) * 0.4) * du)), v = max(v0 + s * 0.72, min(v1 - s * 0.72, v0 + (j + 0.5 + (b.rand() - 0.5) * 0.35) * dv)), a = (b.rand() - 0.5) * 1.7, z = 0.03 + (rows - 1 - j) * 0.011 + (i % 2) * 0.012, c = tones[floor(b.rand() * 7)], k = (i * 3 + j * 2 + floor(b.rand() * 2)) % 6
+      const q = (l) => l.map(([x, y]) => [u + (x * cos(a) - y * sin(a)) * s, v + (x * sin(a) + y * cos(a)) * s])
+      if (k === 0 || k === 3) { shape(b, m, q(oval(0, 0, 0.62, 0.95, 8)), c, z, 0.05); shape(b, m, q(oval(0, 0, 0.18, 0.18, 4)), k ? RED : GILT, z + 0.045, 0.02) }
+      else if (k === 5) { shape(b, m, q([[-0.55, -0.8], [0.55, -0.8], [0.5, 0], [0.55, 0.8], [-0.55, 0.8], [-0.5, 0]]), [RED, 0x3e6f7c][i % 2], z, 0.05); shape(b, m, q([[-0.16, 0], [0, -0.35], [0.16, 0], [0, 0.35]]), GILT, z + 0.045, 0.02) }
+      else if (k === 1) { shape(b, m, q([[-0.55, -0.45], [0.55, -0.45], [0.52, 0.15], [0, 0.95], [-0.52, 0.15]]), c, z, 0.08); shape(b, m, q(stick(-0.62, -0.42, 0.62, -0.42, 0.11)), GILT, z + 0.05) }
+      else if (k === 2) shape(b, m, q([[-0.42, -0.85], [0.42, -0.85], [0.36, 0.25], [0.85, 0.35], [0.62, 0.75], [-0.62, 0.75], [-0.85, 0.35], [-0.36, 0.25]]), c, z, 0.06)
+      else { shape(b, m, q(stick(-0.15, -1.1, 0, 0.0, 0.08)), COL.wood, z + 0.03); shape(b, m, q([[-0.08, -0.05], [0.2, 0.1], [0.5, 0.5], [0.52, 1.0], [0.25, 0.6]]), WHITE, z + 0.035) }
+    } }
+}
+function eagle(b) { // standing on a corner, looking out over it, head turned aside; wings half open in steps of feathers; 0.85 high
+  const dk = dim(IVORY, 0.7), st = dim(IVORY, 0.9); for (const s of SIDES) b.limb([s * 0.06, 0, 0.07], [s * 0.055, 0.2, 0.02], 0.025, 0.055, dk, 4)
+  b.limb([0, 0.14, -0.03], [0, 0.42, 0.04], 0.065, 0.115, st, 6); b.limb([0, 0.42, 0.04], [0, 0.66, 0.05], 0.115, 0.055, IVORY, 6)
+  b.at(0, 0.72, 0.06, () => { b.blob(0, 0, 0.02, 0.06, 0.06, 0.09, IVORY, 6); b.limb([0, 0.015, 0.09], [0, 0.01, 0.17], 0.04, 0.032, GILT, 4, false); b.limb([0, 0.015, 0.155], [0, -0.085, 0.185], 0.034, 0.002, GILT, 4, false) }, 0.95)
+  b.both(() => { b.tri([-0.09, 0.22, -0.08], [0.09, 0.22, -0.08], [0, 0, -0.2], dk)
+    for (const s of SIDES) { [[0.09, 0.6, 0.05], [0.16, 0.68, 0.1], [0.23, 0.68, 0.18], [0.3, 0.62, 0.28]].forEach(([x, y1, y0], i) => { const z = -0.02 - i * 0.02, c = i % 2 ? dk : st; b.quad([s * x, y1, z], [s * (x + 0.075), y1, z - 0.01], [s * (x + 0.075), y0 + 0.06, z - 0.03], [s * x, y0 + 0.06, z - 0.03], c); b.tri([s * x, y0 + 0.06, z - 0.03], [s * (x + 0.075), y0 + 0.06, z - 0.03], [s * (x + 0.04), y0 - 0.02, z - 0.04], c) }); b.quad([s * 0.05, 0.56, 0.02], [s * 0.2, 0.75, 0.0], [s * 0.38, 0.66, -0.04], [s * 0.2, 0.46, 0.0], IVORY) } })
 }
 function theColumn(b) {
   const q = D.column, L2 = b.level, n = [10, 20, 24][L2], box3 = (w, y0, y1, c, f = 'fblr') => b.box(0, y0, CZ, 2 * w, y1 - y0, 2 * w, c, f)
@@ -366,12 +407,12 @@ function theColumn(b) {
   for (let k = 0; k < 4; k++) {
     const yaw = (k * pi) / 2, m = faceTo(sin(yaw) * w, CZ + cos(yaw) * w, yaw), g = 0x8c6a68
     skin(b, m, -w, w, y1, y2, k || !L2 ? g : 0xd9c9b0, { holes: k || !L2 ? [] : [[-door, door, 0, top]], du: 9, dv: 9 })
-    if (k) { if (L2) arms(b, m, -w + 0.06, w - 0.06, y1 + 0.2, y2 - 0.08, 0.58, { h: 0.035 }); else for (const [u, v] of [[-1, 2], [0, 2.9], [1, 2.1], [-0.9, 3.2], [0.9, 3.2]]) pane(b, m, u - 0.35, u + 0.35, v - 0.3, v + 0.3, 0.04, u ? WHITE : GILT) }
+    if (k) { if (L2) pile(b, m, -w + 0.05, w - 0.05, y1 + 0.18, y2 - 0.05); else for (const [u, v] of [[-1, 2], [0, 2.9], [1, 2.1], [-0.9, 3.2], [0.9, 3.2]]) pane(b, m, u - 0.35, u + 0.35, v - 0.3, v + 0.3, 0.04, u ? WHITE : GILT) }
     else if (L2) {
       pane(b, m, -1.0, 1.0, 2.84, 3.66, 0.04, 0xb5533a); pane(b, m, -0.95, 0.95, 2.88, 3.62, 0.065, WHITE) // the inscription; its words are in the plan
       for (const s of SIDES) for (const k of SIDES) shape(b, m, [[s * 1.42 + k * 0.05, 3.18], [s * 1.42 + k * 0.1, 2.86], [s * 1.42 + k * 0.27, 2.62], [s * 1.42 + k * 0.3, 3.3], [s * 1.42 + k * 0.18, 3.42]], GILT, 0.045, 0.02)
       for (const s of SIDES) { shape(b, m, [[s * 1.0, 3.14], [s * 1.13, 3.0], [s * 1.13, 3.5], [s * 1.0, 3.36]], WHITE, 0.065); on(b, m, s * 1.42, y1 + 1.24, 0.06, () => { figure(b, 'lady', { stone: IVORY, robe: WHITE, cloak: 0xb5533a, fine: 0, spear: false })}, 0); }
-      for (const s of SIDES) { arms(b, m, s > 0 ? door + 0.22 : -w + 0.1, s > 0 ? w - 0.1 : -door - 0.22, y1 + 0.2, 2.62, 0.52, { h: 0.035 }); bar(b, m, s * (door + 0.09), F, s * (door + 0.09), top, 0.18, 0.1, WHITE) } bar(b, m, -door - 0.2, top + 0.1, door + 0.2, top + 0.1, 0.2, 0.13, WHITE)
+      for (const s of SIDES) { pile(b, m, s > 0 ? door + 0.22 : -w + 0.05, s > 0 ? w - 0.05 : -door - 0.22, y1 + 0.18, 2.58); bar(b, m, s * (door + 0.09), F, s * (door + 0.09), top, 0.18, 0.1, WHITE) } bar(b, m, -door - 0.2, top + 0.1, door + 0.2, top + 0.1, 0.2, 0.13, WHITE)
     } else pane(b, m, -door, door, F, top, 0.25, 0x3a241c), pane(b, m, -0.95, 0.95, 2.88, 3.62, 0.05, WHITE)
   }
   if (L2) { // behind the door: a small room, the first steps turning away to the right, a lamp in its niche
@@ -382,11 +423,11 @@ function theColumn(b) {
     b.both(() => { const P2 = (t) => [-door + 2 * door * t, F + 0.95 - 0.22 * 4 * t * (1 - t), z0 + 0.12]; for (let i = 0; i < 6; i++) { const p = P2(i / 6), r = P2((i + 1) / 6); b.quad(p, r, [r[0], r[1] + 0.05, r[2]], [p[0], p[1] + 0.05, p[2]], 0xb5533a) } }) // a red rope: not today
   }
   b.frame(L2 ? [[0, y2 - 0.02, 0.7], [0.1, y2 + 0.05], [0.12, y2 + 0.12], [0.3, y2 + 0.2, 0.75], [0.32, y2 + 0.3], [-0.05, y2 + 0.32]] : [[0, y2], [0.3, y2 + 0.2], [-0.05, y2 + 0.32]], -w, w, CZ - w, CZ + w, [WHITE, GILT, S.shade, WHITE, WHITE], 9)
-  for (const [x, z] of courtLamps) lamp(b, x * 1.2, F + 1.6, CZ + (z - CZ) * 1.25, 4.5, 0) // the braziers of the court, for this piece
+  for (const [x, z] of courtLamps) lamp(b, x * 1.2, F + 1.6, CZ + (z - CZ) * 1.25, 2, 0) // the braziers of the court, for this piece
   const y3 = y2 + 0.3, y4 = D.column.pedestal, a = 1.5
   b.frame([[w - a - 0.02, y3], [0.06, y3 + 0.1], [0, y4 - 0.05], [0, y4]], -a, a, CZ - a, CZ + a, WHITE, 9); slab(b, -a, a, CZ - a, CZ + a, y4, WHITE)
   if (L2) for (let k = 0; k < 4; k++) {
-    const yaw = (k * pi) / 2; b.at(sin(yaw) * (a + 0.08), y4 - 0.02, CZ + cos(yaw) * (a + 0.08), () => garland(b, 2.7, 0.2, 0.13, [0x6f8a3c, 0x5d7734, 0x7f9a48], 8), yaw)
+    const yaw = (k * pi) / 2; b.at(sin(yaw) * (a + 0.08), y4 - 0.02, CZ + cos(yaw) * (a + 0.08), () => { garland(b, 2.9, 0.27, 0.15, [0x7f9a48, 0x55702f, 0x98ad58], 10); b.both(() => { for (const s of SIDES) { b.tri([s * 1.36, 0.05, 0.13], [s * 1.5, -0.3, 0.17], [s * 1.38, -0.34, 0.17], 0xb5533a) } }) }, yaw)
     b.at(sin(yaw + pi / 4) * 2.22, y3 + 0.0, CZ + cos(yaw + pi / 4) * 2.22, () => eagle(b), yaw + pi / 4)
   }
   // ---- the great wreath of laurel at the foot of the shaft
@@ -396,9 +437,9 @@ function theColumn(b) {
   const rows = L2 === 2 ? 14 : L2 ? 8 : 6
   b.at(0, 0, CZ, () => b.lathe(range(rows + 1).map((i) => { const y = Y0 + ((Y1 + 0.3 - Y0) * i) / rows; return [radius(y), y] }), n, C1.ground))
   const seg = near(b) ? 20 : L2 ? 12 : 8
-  for (let i = 0; i < TURNS * seg; i++) { const t = i / seg, u = (i + 1) / seg, e = near(b) ? 0.032 : L2 ? 0.05 : 0.085, o = near(b) ? 0.07 : 0.09, p = (x, d, h) => shaftAt(x, edge(x) + d, h); b.quad(p(t, -e, o), p(u, -e, o), p(u, e, o), p(t, e, o), WHITE); if (L2) b.quad(p(t, -e - 0.03, -0.01), p(u, -e - 0.03, -0.01), p(u, -e, o), p(t, -e, o), 0x8f8078) }
-  if (!L2) for (let i = 0; i < TURNS * 7; i++) { const t = (i + 0.5) / 7; if (t < 0.5) continue; const m = spot(t), c = [IVORY, 0xb04a36, WHITE, GILT, C1.leaf, IVORY, C1.wall][(i * 3) % 7]; pane(b, m, -0.32, 0.32, 0.05, 0.75, 0.07, c) }
-  if (near(b)) { for (let i = 0; i < 20; i++) b.at(0, 0, CZ, () => b.lathe([[radius(Y0) + 0.03, Y0 - 0.02, 0.8], [radius(Y0) + 0.05, Y0 + 0.03]], 1, WHITE, (i * tau) / 20, ((i + 1) * tau) / 20)); for (let j = 0; j < 10; j++) for (let k = 0; k < 4; k++) { const t = (k + 0.5) / 4 + 0.02, y = Y0 + 1.5 + j * 1.5; const p = (d, v, h) => shaftAt(t + d / 7, y + v, h); b.quad(p(-0.07, -0.18, 0.045), p(0.07, -0.18, 0.045), p(0.07, 0.18, 0.045), p(-0.07, 0.18, 0.045), IVORY); b.quad(p(-0.04, -0.15, 0.1), p(0.04, -0.15, 0.1), p(0.04, 0.15, 0.1), p(-0.04, 0.15, 0.1), 0x2c2320) } }
+  for (let i = 0; i < round(TURNS * seg); i++) { const t = i / seg, u = (i + 1) / seg, e = near(b) ? 0.018 : L2 ? 0.03 : 0.05, o = near(b) ? 0.06 : 0.075, p = (x, d, h) => shaftAt(x, edge(x) + d, h); b.quad(p(t, -e, o), p(u, -e, o), p(u, e, o), p(t, e, o), WHITE); if (L2) b.quad(p(t, -e - 0.03, -0.01), p(u, -e - 0.03, -0.01), p(u, -e, o), p(t, -e, o), 0x8f8078) }
+  if (!L2) for (let i = 0, t = 0.7; t < 22.4; i++, t += 0.187 + 0.05 * sin(i * 2.4)) { const m = spot(t), c = [IVORY, 0xb04a36, WHITE, 0xc9a35c, C1.leaf, 0x3e6f7c, C1.wall, C1.brown][(i * 5 + floor(t) * 3) % 8], w = 0.13 + 0.09 * abs(sin(i * 1.7)), v = 0.08 + 0.1 * abs(sin(i * 3.1)); pane(b, m, -w, w, v, v + 0.5, 0.06, mix(C1.ground, c, 0.62)) } // specks of colour, shifted from turn to turn
+  if (near(b)) { for (let i = 0; i < 20; i++) b.at(0, 0, CZ, () => b.lathe([[radius(Y0) + 0.03, Y0 - 0.02, 0.8], [radius(Y0) + 0.05, Y0 + 0.03]], 1, WHITE, (i * tau) / 20, ((i + 1) * tau) / 20)); for (const t of WINDOWS) { const H = tall(t), y = low(t) + H * 0.52, w = 0.05 / 6.8, p = (d, v, h) => shaftAt(t + d * w, y + v * H, h); b.quad(p(-1.5, -0.32, 0.026), p(1.5, -0.32, 0.026), p(1.5, 0.32, 0.026), p(-1.5, 0.32, 0.026), IVORY); b.quad(p(-0.85, -0.27, 0.05), p(0.85, -0.27, 0.05), p(0.85, 0.27, 0.05), p(-0.85, 0.27, 0.05), 0x2c2320) } }
   relief(b)
   // ---- flutes, egg moulding, the square deck with its railing
   const yf = Y1 + 0.28, r = D.column.top, dk = q.deck
@@ -448,10 +489,10 @@ function court(b) {
       for (const w of win) { reveal(b, m, w, 0.4, IVORY); grille(b, m, w, -0.2); bar(b, m, w[0] - 0.16, w[2] - 0.1, w[1] + 0.16, w[2] - 0.1, 0.2, 0.12, S.shade) }
       reveal(b, m, [-L.open, L.open, F, F + L.high], 0.8, IVORY); for (const e of SIDES) bar(b, m, e * (L.open + 0.2), F, e * (L.open + 0.2), F + L.high, 0.4, 0.1, YELLOW); bar(b, m, -L.open - 0.45, F + L.high + 0.2, L.open + 0.45, F + L.high + 0.2, 0.4, 0.14, WHITE)
       for (const e of SIDES) K.torch(b, s * CT.wall, 3.6, CZ + e * 4.3, (-s * pi) / 2)
-    } else { pane(b, m, u0, u1, F, L.eave - 0.3, 0, dim(WHITE, 0.93)); pane(b, m, -L.open, L.open, F, F + L.high, 0.05, 0x4a2c20) }
+    } else { pane(b, m, u0, u1, F, L.eave - 0.3, 0, dim(WHITE, 0.93)); pane(b, m, -L.open, L.open, F, F + L.high, 0.05, 0x7a4a30) }
   }
   const south = faceTo(0, CT.back), gate = [[-CT.gate, CT.gate, 0, F + CT.gateHigh]], north = faceTo(0, CT.rear, pi)
-  if (L2) { K.veneer(b, south, -CT.wall, CT.wall, [[F, F + 0.45, IVORY, 0.07], [F + 0.45, F + 1.5, VIOLET], [F + 1.5, L.wall, WHITE]], { holes: gate, du: 4 }); K.doorway(b, (u, v, h) => south(u, v + F, h), CT.gate, CT.gateHigh, 0.8, { sill: S.africano, trim: YELLOW }); for (const s of SIDES) { K.framed(b, south, s * 7.2 - 1.6, s * 7.2 + 1.6, F + 1.9, F + 4.3, YELLOW, VIOLET, { t: 0.12, h: 0.03 }); on(b, south, s * 7.2, F + 1.95, 0.09, () => K.trophy(b, { metal: WHITE, cloth: RED, shield: BLUE }), 0) } }
+  if (L2) { K.veneer(b, south, -CT.wall, CT.wall, [[F, F + 0.45, IVORY, 0.07], [F + 0.45, F + 1.5, VIOLET], [F + 1.5, L.wall - 0.76, WHITE]], { holes: gate, du: 4 }); K.doorway(b, (u, v, h) => south(u, v + F, h), CT.gate, CT.gateHigh, 0.8, { sill: S.africano, trim: YELLOW }); for (const s of SIDES) { K.framed(b, south, s * 7.2 - 1.6, s * 7.2 + 1.6, F + 1.9, F + 4.3, YELLOW, VIOLET, { t: 0.12, h: 0.03 }); on(b, south, s * 7.2, F + 1.95, 0.09, () => K.trophy(b, { metal: WHITE, cloth: RED, shield: BLUE }), 0) } }
   else { pane(b, south, -CT.wall, CT.wall, F, L.wall, 0, dim(WHITE, 0.93)); dark(b, north, gate[0]) }
   // ---- outer walls of the block, plain dressed stone: north, and beside the libraries
   if (L2) { K.ashlar(b, north, -L.out, L.out, 0, L.wall - 0.35, OUTER, { course: 1.5, block: 3.8, holes: gate, vary: 0.06 }); skin(b, north, -L.out, L.out, 0, 0.7, S.travertine, { holes: gate, h: 0.07, du: 9 }) } else pane(b, north, -L.out, L.out, 0, L.wall - 0.35, 0, OUTER)
@@ -469,7 +510,7 @@ function court(b) {
     for (const k of SIDES) K.ribRoof(b, (u, t, o) => [k > 0 ? X0 + (X1 - X0) * u : X1 + (X0 - X1) * u, L.eave - 0.1 + (L.ridge - L.eave + 0.15) * t + o, CZ + k * h * (1 - t)], X1 - X0, { pitch: 1.4, rows: 1, rib: 0.32, high: 0.18, shades: BRONZE }); b.box((X0 + X1) / 2, L.ridge, CZ, X1 - X0, 0.2, 0.34, GILT, 'fblrt')
   }
   b.box(0, L.wall - 0.35, (CT.back + CT.rear) / 2, 2 * L.out + 0.3, 0.35, 1.1, S.travertine, 'fblrtd'); pane(b, faceTo(0, CT.back), -L.out, L.out, L.wall - 0.76, L.wall - 0.35, 0, OUTER)
-  for (const [x, z] of courtLamps) { if (L2) b.at(x, F, z, () => brazier(b, 0.76)); lamp(b, x, F + 1.3, z, 6, 0.8) }
+  for (const [x, z] of courtLamps) { if (L2) b.at(x, F, z, () => brazier(b, 0.76)); lamp(b, x, F + 1.3, z, 2, 0.7) }
   northPorch(b)
 }
 function northPorch(b) { // six columns of grey granite under a gable, five steps
@@ -497,19 +538,25 @@ function granite(b, h, r, { shaft = GRANITE, plain = false, base = r * 1.05, cap
   b.lathe([[r, base], [t, h - cap]], n, c)
   b.at(0, h - cap, 0, () => { if (!plain) return K.capital(b, t, cap, WHITE, WHITE, false, true); for (let i = 0; i < 8; i++) b.lathe([[t * (i % 2 ? 1.16 : 1.0), 0, 0.62], [t * (i % 2 ? 1.62 : 1.3), cap * (i % 2 ? 0.6 : 0.87)]], 1, i % 2 ? WHITE : dim(WHITE, 0.7), ((i - 0.5) * tau) / 8, ((i + 0.5) * tau) / 8); b.box(0, cap * 0.62, 0, t * 2.3, cap * 0.26, t * 2.3, WHITE, 'fblrd', pi / 4); b.box(0, cap * 0.87, 0, t * 2.92, cap * 0.13, t * 2.92, WHITE, 'fblrd') })
 }
-const DARKRED = 0x8a4640, CREAM = 0xf0dfc6, ROSE = 0xd8b0a0
+const DARKRED = 0x8a4640, CREAM = 0xf0dfc6, ROSE = 0xe6d3cc, DARK = 0x5f3b40, PAVO = (b, d = 0) => mix(VEINED, 0xb28fa6, 0.2 + d + b.rand() * 0.16)
+// One field of the nave's floor: yellow marble, a thin border of purple-veined marble, and in it a disc or a square of the same by turns.
+function field(b, x0, x1, z0, z1, y, disc) {
+  const q = (a, c, e, g, k) => slab(b, a, c, e, g, y, k), f = 0.22, e = 0.13, g = b.jit(YELLOW, 0.05), v = PAVO(b, 0.12), a0 = x0 + f, a1 = x1 - f, c0 = z0 + f, c1 = z1 - f, i0 = a0 + e, i1 = a1 - e, k0 = c0 + e, k1 = c1 - e
+  q(x0, x1, z0, c0, g); q(x0, x1, c1, z1, g); q(x0, a0, c0, c1, g); q(a1, x1, c0, c1, g); q(a0, a1, c0, k0, v); q(a0, a1, k1, c1, v); q(a0, i0, k0, k1, v); q(i1, a1, k0, k1, v)
+  const h = b.jit(YELLOW, 0.05), c = PAVO(b, disc ? 0.1 : 0)
+  if (!disc) { const w = (i1 - i0) * 0.16, d = (k1 - k0) * 0.16; q(i0, i1, k0, k0 + d, h); q(i0, i1, k1 - d, k1, h); q(i0, i0 + w, k0 + d, k1 - d, h); q(i1 - w, i1, k0 + d, k1 - d, h); q(i0 + w, i1 - w, k0 + d, k1 - d, c); return }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, R3 = min(i1 - i0, k1 - k0) * 0.44, cs = [[i1, k1], [i1, k0], [i0, k0], [i0, k1]], P2 = range(12).map((k) => { const t = (k % 3) / 3, p = cs[floor(k / 3)], o = cs[(floor(k / 3) + 1) % 4]; return [p[0] + (o[0] - p[0]) * t, p[1] + (o[1] - p[1]) * t] }), R2 = range(12).map((k) => { const a = pi / 4 + (k * tau) / 12; return [cx + sin(a) * R3, cz + cos(a) * R3] })
+  for (let k = 0; k < 12; k++) { const n = (k + 1) % 12; b.quad([P2[k][0], y, P2[k][1]], [P2[n][0], y, P2[n][1]], [R2[n][0], y, R2[n][1]], [R2[k][0], y, R2[k][1]], h); if (k > 0 && k < 11) b.tri([R2[0][0], y, R2[0][1]], [R2[k][0], y, R2[k][1]], [R2[k + 1][0], y, R2[k + 1][1]], c) }
+}
 function floors(b) {
-  const nx = 17, nz = 5, w = D.bay, d = (N.z1 - N.z0) / nz, y = F, q = (x0, x1, z0, z1, c) => slab(b, x0, x1, z0, z1, y, c)
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { // the nave: discs and squares by turns, in yellow frames
-    const x0 = -N.x + 0.003 + i * w, x1 = x0 + w, z0 = N.z0 + j * d, z1 = z0 + d, f = 0.26, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = b.jit(YELLOW, 0.05), a0 = x0 + f, a1 = x1 - f, c0 = z0 + f, c1 = z1 - f
-    q(x0, x1, z0, c0, g); q(x0, x1, c1, z1, g); q(x0, a0, c0, c1, g); q(a1, x1, c0, c1, g)
-    if ((i + j) % 2) { const f2 = b.jit(VEINED, 0.03), r = 1.0, P2 = range(12).map((k) => { const s = floor(k / 3), t = (k % 3) / 3, cs = [[a1, c1], [a1, c0], [a0, c0], [a0, c1]], [p, o] = [cs[s], cs[(s + 1) % 4]]; return [p[0] + (o[0] - p[0]) * t, p[1] + (o[1] - p[1]) * t] }), R2 = range(12).map((k) => { const a = pi / 4 + (k * tau) / 12; return [cx + sin(a) * r, cz + cos(a) * r] }), c = b.jit((i + j) % 4 === 1 ? DARKRED : 0xa98a96, 0.06); for (let k = 0; k < 12; k++) { const n = (k + 1) % 12; b.quad([P2[k][0], y, P2[k][1]], [P2[n][0], y, P2[n][1]], [R2[n][0], y, R2[n][1]], [R2[k][0], y, R2[k][1]], f2); if (k > 0 && k < 11) b.tri([R2[0][0], y, R2[0][1]], [R2[k][0], y, R2[k][1]], [R2[k + 1][0], y, R2[k + 1][1]], c) } }
-    else { const e = 0.52, f2 = b.jit(DARKRED, 0.05), c = b.jit(VEINED, 0.03); q(a0, a1, c0, c0 + e, f2); q(a0, a1, c1 - e, c1, f2); q(a0, a0 + e, c0 + e, c1 - e, f2); q(a1 - e, a1, c0 + e, c1 - e, f2); q(a0 + e, a1 - e, c0 + e, c1 - e, c) }
-  }
+  const y = F, d = (N.z1 - N.z0) / 5, q = (x0, x1, z0, z1, c) => slab(b, x0, x1, z0, z1, y, c), e0 = 0.5, e1 = 0.75
+  for (let i = 0; i < 17; i++) for (let j = 0; j < 5; j++) field(b, -N.x + 0.003 + i * D.bay, -N.x + 0.003 + (i + 1) * D.bay, N.z0 + j * d, N.z0 + (j + 1) * d, y, (i + j) % 2)
+  // beside the columns: a yellow edge and a narrow strip of dark africano
+  for (const [a, c, k] of [[0, e0, YELLOW], [e0, e1, DARK]]) { q(-N.x - c, N.x + c, N.z0 - c, N.z0 - a, k); q(-N.x - c, N.x + c, N.z1 + a, N.z1 + c, k); for (const s of SIDES) q(s > 0 ? N.x + a : -N.x - c, s > 0 ? N.x + c : -N.x - a, N.z0 - a, N.z1 + a, k) }
   // the aisles: long slabs, laid like bricks
   const lay = (x0, x1, z0, z1, along) => { const l = along ? x1 - x0 : z1 - z0, s = along ? z1 - z0 : x1 - x0, n = round(s / 1.05), k = round(l / 2.7); for (let j = 0; j < n; j++) for (let i = 0; i <= k; i++) { const o = j % 2 ? 0.5 : 0, p = max(0, ((i - o) * l) / k), r = min(l, ((i + 1 - o) * l) / k); if (r - p < 0.01) continue; const c = b.jit([CREAM, ROSE, VEINED, CREAM, 0xe3c48f][(i * 2 + j * 3) % 5], 0.04), v = (s * j) / n, v2 = (s * (j + 1)) / n; along ? q(x0 + p, x0 + r, z0 + v, z0 + v2, c) : q(x0 + v, x0 + v2, z0 + p, z0 + r, c) } }
-  lay(-R.x, R.x, R.z0, N.z0, true); lay(-R.x, R.x, N.z1, R.z1, true); lay(-37.7, 37.7, D.back, R.z0, true); lay(-37.7, 37.7, R.z1, D.front, true)
-  for (const s of SIDES) { lay(s > 0 ? N.x : -R.x, s > 0 ? R.x : -N.x, N.z0, N.z1, false); lay(s > 0 ? R.x : -37.7, s > 0 ? 37.7 : -R.x, R.z0, R.z1, false) }
+  lay(-R.x, R.x, R.z0, N.z0 - e1, true); lay(-R.x, R.x, N.z1 + e1, R.z1, true); lay(-37.7, 37.7, D.back, R.z0, true); lay(-37.7, 37.7, R.z1, D.front, true)
+  for (const s of SIDES) { lay(s > 0 ? N.x + e1 : -R.x, s > 0 ? R.x : -N.x - e1, N.z0 - e1, N.z1 + e1, false); lay(s > 0 ? R.x : -37.7, s > 0 ? 37.7 : -R.x, R.z0, R.z1, false) }
 }
 // Flat ceilings over the aisles: a beam across at each column, a painted panel in each bay.
 function aisleCeiling(b, x0, x1, z0, z1, y, n, along, tone) {
@@ -541,7 +588,7 @@ function hall(b) {
   for (const [m, l] of four(N.x, N.z0, N.z1, e, false)) {
     K.run(b, m, -l, l, [[0, TOP, 0.75], [0, TOP + 0.16], [0.04, TOP + 0.16], [0.04, TOP + 0.34], [0.1, TOP + 0.42], [0.0, TOP + 0.43], [0.0, TOP + 0.93, 0.9], [0.14, TOP + 1.0], [0.34, TOP + 1.1, 0.7], [0.36, G], [0.0, G + 0.02]], [WHITE, YELLOW, WHITE, WHITE, dim(BLUE, 1.15), WHITE, IVORY, WHITE, WHITE], { step: 7 })
     const n = round((2 * l) / 3.2)
-    for (let i = 0; i < n; i++) for (const s of SIDES) { const u = -l + ((i + 0.5) * 2 * l) / n, M = flip((x, v, h) => m(u + s * 0.22 + x * 1.06, TOP + 0.45 + v * 0.46, h + 0.01), s); shape(b, M, [[0.1, 0.35], [0.95, 0.35], [1.0, 0.75], [0.8, 0.9], [0.1, 0.78]], WHITE, 0.02, 0.05); shape(b, M, [[0.85, 0.6], [1.22, 0.4], [1.24, 0.62], [0.96, 0.95]], WHITE, 0.03, 0.03); for (const x of [0.16, 0.85]) shape(b, M, stick(x, 0.02, x + 0.05, 0.4, 0.05), S.shade, 0.022); shape(b, M, [[0.3, 0.1], [0.62, 0.62], [0.52, 0.95], [0.36, 0.95], [0.32, 0.6]], YELLOW, 0.07, 0.03); shape(b, M, [[0.4, 0.86], [0.2, 0.55], [-0.12, 0.62], [0.0, 1.02]], GILT, 0.045); shape(b, M, oval(0.5, 1.03, 0.08, 0.1, 5), YELLOW, 0.08) }
+    for (let i = 0; i < n; i++) for (const s of SIDES) { const u = -l + ((i + 0.5) * 2 * l) / n; if (i % 2) { const M = flip((x, v, h) => m(u + s * 0.12 + x * 0.9, TOP + 0.45 + v * 0.46, h + 0.01), s); if (s > 0) { shape(b, (x, v, h) => m(u + x, TOP + 0.45 + v * 0.46, h + 0.01), [[-0.16, 0.02], [0.16, 0.02], [0.05, 0.3], [0.05, 0.75], [0.14, 0.86], [-0.14, 0.86], [-0.05, 0.75], [-0.05, 0.3]], GILT, 0.05, 0.02) } shape(b, M, [[0.28, 0.02], [0.62, 0.02], [0.52, 0.5], [0.36, 0.5]], YELLOW, 0.03, 0.03); shape(b, M, [[0.36, 0.48], [0.54, 0.48], [0.54, 0.84], [0.34, 0.84]], WHITE, 0.04, 0.03); shape(b, M, oval(0.42, 0.95, 0.08, 0.1, 5), YELLOW, 0.05); shape(b, M, [[0.56, 0.84], [0.56, 0.45], [1.05, 0.12], [0.9, 0.9]], GILT, 0.025); shape(b, M, stick(0.38, 0.74, 0.12, 0.62, 0.05), YELLOW, 0.055); continue } const M = flip((x, v, h) => m(u + s * 0.22 + x * 1.06, TOP + 0.45 + v * 0.46, h + 0.01), s); shape(b, M, [[0.1, 0.35], [0.95, 0.35], [1.0, 0.75], [0.8, 0.9], [0.1, 0.78]], WHITE, 0.02, 0.05); shape(b, M, [[0.85, 0.6], [1.22, 0.4], [1.24, 0.62], [0.96, 0.95]], WHITE, 0.03, 0.03); for (const x of [0.16, 0.85]) shape(b, M, stick(x, 0.02, x + 0.05, 0.4, 0.05), S.shade, 0.022); shape(b, M, [[0.3, 0.1], [0.62, 0.62], [0.52, 0.95], [0.36, 0.95], [0.32, 0.6]], YELLOW, 0.07, 0.03); shape(b, M, [[0.4, 0.86], [0.2, 0.55], [-0.12, 0.62], [0.0, 1.02]], GILT, 0.045); shape(b, M, oval(0.5, 1.03, 0.08, 0.1, 5), YELLOW, 0.08) }
   }
   const h2 = D.top2 - D.beam2 - G - 0.02
   for (const [x, z] of inner) b.at(x, G + 0.02, z, () => { b.box(0, 0, 0, 0.7, 0.42, 0.7, WHITE, 'fblr'); b.at(0, 0.42, 0, () => granite(b, h2 - 0.42, 0.21, { shaft: SEA, plain: true, base: 0, cap: 0.55 })) })
@@ -587,8 +634,8 @@ function ends(b) {
     mirror(b, s, () => {
       const m = arcIn(A.x, MID, A.r, -pi / 2), U = (pi / 2) * A.r, NI = A.niche, clamp = K.clampTo(A.x, MID, A.r), sides = [5.2, 9.4, 13.6].flatMap((u) => [u, -u]), wins = range(9).map((i) => { const u = (-U + ((i + 0.5) * 2 * U) / 9); return [u - 0.66, u + 0.66, 8.75, 10.05] }), T1 = TOP, T2 = TOP + 0.85
       // floor: discs and squares again, smaller
-      K.cut(b, { x0: 37.7, x1: A.x + A.r, z0: MID - A.r, z1: MID + A.r, y: F, nx: 6, nz: 12, clamp: (x, z) => (x < A.x ? [x, max(MID - A.r, min(MID + A.r, z))] : clamp(x, z)), color: (i, j) => b.jit((i + j) % 2 ? VEINED : free ? 0xb9c8a6 : YELLOW, 0.04) })
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) { const x = 37.7 + (i + 0.5) * 2.033, z = MID - A.r + j * 2 + 1; if ((i + j) % 2 && hypot(x - A.x, z - MID) < A.r - 1.3) b.at(x, F + 0.022, z, () => b.lathe([[0.68, 0], [0, 0.001]], 10, b.jit(free ? 0x5f7f58 : DARKRED, 0.05))) }
+      K.cut(b, { x0: 37.7, x1: A.x + A.r, z0: MID - A.r, z1: MID + A.r, y: F, nx: 6, nz: 12, clamp: (x, z) => (x < A.x ? [x, max(MID - A.r, min(MID + A.r, z))] : clamp(x, z)), color: () => b.jit(YELLOW, 0.05) })
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) { const x = 37.7 + (i + 0.5) * 2.033, z = MID - A.r + j * 2 + 1; if (x > A.x && hypot(x - A.x, z - MID) > A.r - 1.25) continue; if ((i + j) % 2) b.at(x, F + 0.022, z, () => b.lathe([[0.72, 0], [0, 0.001]], 10, PAVO(b, 0.12))); else slab(b, x - 0.62, x + 0.62, z - 0.62, z + 0.62, F + 0.022, PAVO(b)) } // the nave's pattern again
       const holes = [[-NI.half, NI.half, 0, F + NI.high], ...sides.map((u) => [u - 0.78, u + 0.78, F + 1.55, F + 4.65])]
       K.veneer(b, m, -U, U, [[F, F + 0.45, IVORY, 0.08], [F + 0.45, F + 1.3, stone], [F + 1.3, T1, 'pavonazzetto'], [T2, 8.7, IVORY]], { holes, du: 1.35, much: 0.25, curved: true }); skin(b, m, -U, U, 8.7, A.eave - 0.1, IVORY, { holes: wins, du: 1.35, dv: 9 }); for (const w of wins) reveal(b, m, w, 0.42, IVORY)
       for (const u of [3.1, 7.3, 11.5, 15.7]) for (const k of SIDES) on(b, m, k * u, F, 0, () => col(b, { h: D.order, r: 0.3, shaft, half: true, fluted: false, slim: true }))
@@ -680,19 +727,21 @@ function shut(b) {
 const SUN = [106.8, -142, 14.8], landing = (z, y, x = -N.x) => { const t = (y - F) / 142; return [x + 106.8 * t, z + 14.8 * t] }
 const rays = range(5).map((i) => { const z = MID + (i - 2) * 3; return [[z - 0.72, 14.35], [z + 0.72, 14.35], [z + 0.72, 15.4], [z - 0.72, 15.4]].map(([a, y]) => [[-N.x, y, a], (() => { const [x, k] = landing(a, y); return [x, F + 0.035, k] })()]) })
 function sunlight(b) { for (const r of rays) { const p = r.map((q) => q[1]); b.quad(p[3], p[2], p[1], p[0], 0xffedbe); b.quad(p[0], p[1], p[2], p[3], 0xffedbe) } }
-function shafts(b) { for (const r of rays) for (let k = 0; k < 4; k++) { const [a, c] = [r[k], r[(k + 1) % 4]]; b.quad(a[0], c[0], c[1], a[1], [0.05, 0.042, 0.026], 1, 1, 0.25, 0.25) } }
+function shafts(b) { for (const k of [1, 2, 3]) { const r = rays[k], mix2 = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t), a = r[3], c = r[2], n = mix2(a[0], c[0], 0.2), m = mix2(a[0], c[0], 0.8), o = mix2(a[1], c[1], 0.2), p = mix2(a[1], c[1], 0.8); b.quad(n, m, mix2(m, p, 0.5), mix2(n, o, 0.5), [0.026, 0.022, 0.014], 1, 1, 0.55, 0.55); b.quad(mix2(n, o, 0.5), mix2(m, p, 0.5), p, o, [0.026, 0.022, 0.014], 0.55, 0.55, 0, 0) } } // three faint sheets, gone before they reach the floor
 
 export default {
-  id: 'ulpia', kind: 'grand', name: 'Basilica Ulpia', sub: 'With Trajan’s Column and libraries, finished about AD 117', notes: [
+  id: 'ulpia', kind: 'grand', name: 'Basilica Ulpia', sub: 'With Trajan’s Column and libraries, as it stood by AD 125', notes: [
     { kind: 'known', text: 'The biggest hall in Rome was opened in AD 112, the Column behind it in 113. War booty from Dacia, today’s Romania, paid for them. In 49 BC none of this stood.' },
-    { kind: 'known', text: 'Real size: about 170 by 60 metres, with 96 columns of grey Egyptian granite in two rings. Ours has all 96, at six tenths of the length.' },
+    { kind: 'likely', text: 'This is a combined picture of the years 113 to 125. The libraries and the northern court were probably finished only about 125, and an earlier colonnade there was taken down.' },
+    { kind: 'known', text: 'Real size: about 170 by 60 metres. We show 112 columns of grey Egyptian granite on the ground floor: 96 in two rings, and 16 before the round ends.' },
     { kind: 'likely', text: 'The five yellow steps, three porches, prisoners between heaps of arms, and chariots come from fragments and coins. How many openings were doors is debated.' },
-    { kind: 'likely', text: 'Windows, galleries and the open timber roof are pieced together. Pausanias praised a roof of bronze here. Whether there was a third storey, or a flat ceiling, nobody can prove.' },
+    { kind: 'guessed', text: 'You look up into open roof timbers. A flat ceiling hiding them is just as likely. Whether there was a third storey nobody can prove.' },
     { kind: 'known', text: 'The Column is a 30 metre shaft of white marble, wound 23 times by a carved band 200 metres long with 2,662 people in 155 scenes. Trajan appears nearly sixty times.' },
-    { kind: 'guessed', text: 'We tell the story in nineteen large scenes in the lowest seven turns, in the real order. Above that, soldiers, forts and trees repeat. Most colours are invented; two fragments kept red and orange.' },
-    { kind: 'known', text: 'Inside the Column 185 steps climb to a balcony. St Andrews scholars reckon twelve people fit up there. Today it is full, says the red rope. The rope is our invention.' },
+    { kind: 'likely', text: 'Twenty scenes stand at their real height and side: the river at the foot, Victory half-way, the great bridge above her, the king’s end near the top. Between them, plain marching and building.' },
+    { kind: 'known', text: 'The real carving is harsher than ours, with cut-off heads and prisoners in pain. We show Dacians carrying their dead, families leaving, and the last herds driven from their land.' },
+    { kind: 'guessed', text: 'The colours on the Column are invented. Whether any old paint survives on it is disputed. The red rope at its door is ours too: about twelve people fit on the balcony.' },
     { kind: 'known', text: 'Trajan died in 117. His ashes were put in a golden urn in the Column’s base. The statue on top was lost; Saint Peter has stood there since 1587.' },
-    { kind: 'likely', text: 'Two halls beside the Column had niches for cupboards, and are usually called the Greek and Latin libraries. Some archaeologists write “so-called libraries”: they may also have held state papers.' },
+    { kind: 'likely', text: 'Two halls beside the Column had niches for cupboards, and are usually called the libraries. Which was the Greek one is a guess; they may also have held state papers.' },
     { kind: 'guessed', text: 'The northern porch follows the city’s archaeologists; others doubt it. Cupboard doors, statues, furniture, lamps, wall colours and who sat in which round end are guesses.' },
   ],
   pieces: {

@@ -54,7 +54,13 @@ const down = (d, low = 0) => max(low, d <= 0 ? F : F - D.step * Math.ceil(d / D.
 // Distance out from the floor's edge along the front: the straight part, the three porches.
 export const outFront = (x, z) => { const ax = abs(x), box = (a, c, e) => max(a - ax, ax - c, z - e); return min(box(-1, 40, D.edge), box(-1, D.porch.mid, D.porchEdge), box(D.porch.side[0], D.porch.side[1], D.porchEdge)) }
 // The floor's height at (x, z), or null where nobody can stand. One height for each spot.
-export function height(x, z) { return z < D.back + 0.3 ? behind(x, z) : z > D.front - 0.3 ? before(x, z) : hall(x, z) }
+export const courtLamps = [[-2.75, -21.8], [2.75, -21.8], [-2.75, -27.4], [2.75, -27.4]] // braziers
+export const frontStatues = [[-6.7, 14.62], [6.7, 14.62], [-20.35, 14.62], [20.35, 14.62]]
+export function height(x, z) {
+  if (courtLamps.some((c) => near(x, z, c, 0.62)) || frontStatues.some(([a, c]) => abs(x - a) < 0.72 && abs(z - c) < 0.62) || (x > -45.4 && x < -44.4 && abs(z + 4.9) < 0.8)) return null
+  return height2(x, z)
+}
+function height2(x, z) { return z < D.back + 0.3 ? behind(x, z) : z > D.front - 0.3 ? before(x, z) : hall(x, z) }
 function hall(x, z) {
   const ax = abs(x)
   if (blocked(x, z) || ends.some((c) => near(x, z, c, 0.66))) return null
@@ -110,7 +116,6 @@ function behind(x, z) {
   return ax < 23.4 && k < 2.95 && !readers.some((t) => inBox(ax, z, t)) ? F : null
 }
 // Solid parts: [u, v, width, depth, from, to, turn].
-export const courtLamps = [[-2.75, -21.8], [2.75, -21.8], [-2.75, -27.4], [2.75, -27.4]]
 const B = { shell: [], porches: [], column: [], court: [], hall: [], ends: [], 'library-greek': [], 'library-latin': [], shut: [] }
 {
   const S = B.shell, P = B.porches, top = F + D.order, cut = (z, w, list, high, rise = 0) => { let from = -D.side; for (const [a, c, h] of [...list, [D.side, D.side, 0]]) { if (a > from) S.push([(from + a) / 2, z, a - from, w, 0, high]); if (h) S.push([(a + c) / 2, z, c - a, w, F + h, high]); from = c } }
@@ -133,11 +138,12 @@ const B = { shell: [], porches: [], column: [], court: [], hall: [], ends: [], '
   for (const [x, z] of lampStands) B[z < -19 ? 'court' : abs(x) > 38 ? 'ends' : 'hall'].push([x, z, 0.6, 0.6, F, F + 2.6])
   const q = D.column; B.column.push([0, q.z, 2 * q.base, 2 * q.base, 0, q.pedestal], [0, q.z, 1.7, 2.3, 0, q.deck], [0, q.z, 2.3, 1.7, 0, q.deck])
   const O = B.court
+  for (const [x, z] of frontStatues) B.porches.push([x, z, 0.95, 0.75, F, F + 2.9])
   for (const [x, z] of courtCols) O.push([x, z, 0.72, 0.72, F, F + C.order])
   for (const [x, z] of gateCols) O.push([x, z, 1.1, 1.1, F, F + Q.order])
   for (const e of SIDES) {
     O.push([e * (C.gate + 15.65) - 0, (C.back + C.rear) / 2, 0, 0, 0, 0].map((v, i) => (i === 0 ? (e * (C.gate + L.out)) / 2 : i === 2 ? L.out - C.gate : i === 3 ? 0.8 : i === 5 ? L.wall : v))) // the north wall
-    for (const k of SIDES) O.push([e * 11.9, C.cz + k * (L.open + 1.55), 0.8, 3.1, 0, L.wall]); O.push([e * 11.9, C.cz, 0.8, 2 * L.open, F + L.high, L.wall], [e * 28.8, C.cz - 2, 4.9, 20.4, 0, L.wall])
+    for (const k of SIDES) O.push([e * 11.9, C.cz + k * (L.open + 1.55), 0.8, 3.1, 0, L.wall]); O.push([e * 11.9, C.cz, 0.8, 2 * L.open, F + L.high, L.wall], [e * 28.8, -26.93, 4.9, 16.35, 0, L.wall])
     O.push([e * 19.6, (C.back + C.cz - L.half) / 2, 15, C.cz - L.half - C.back, 0, L.wall])
     O.push([e * Q.xs[2], (C.rear + Q.front) / 2, 0.3, C.rear - Q.front, 0, F + 1.1], [e * (Q.x - 0.3), -46.0, 0.7, 1.7, 0, F])
     for (const [x, z] of courtLamps) if (x * e > 0) O.push([x, z, 0.95, 0.95, 0, F + 1.4])
@@ -152,8 +158,8 @@ const outside = ['shell', 'porches', 'column', 'court'].map((piece) => ({ piece 
 const people = [
   [-2.6, 19.3, 2.9], [8.2, 18.4, -0.6], [9.2, 19.1, -1.9], [3.4, 15.7, 0.3, F], [-17.4, 15.3, 0.2, F],
   [-20.4, 0.8, 1.2, F], [-19.3, -0.2, -1.6, F], [6.4, -4.6, 2.0, F], [7.6, -3.9, -1.2, F], [14.8, 1.2, 0.6, F], [-6.4, 11.5, 1.4, F], [18.6, -11.9, -1.5, F], [-23.3, -15.7, pi, F], [16.4, -15.6, pi, F], [30.6, -1.2, 0.2, F], [-35.2, 5.8, 1.1, F],
-  [-46.6, 0.2, 1.57, F + 0.85], [-43.2, -3.9, -1.7, F], [-42.6, -1.0, -1.5, F], [-39.9, -10.1, -0.9, F], [44.4, -5.6, 1.5, F], [43.3, -1.3, 1.4, F], [42.8, 0.4, 1.7, F], [39.7, 6.7, 2.4, F],
-  [5.4, -20.7, -2.4, F], [-6.1, -28.4, 1.0, F], [4.4, -28.9, -0.8, F], [9.9, -26.8, -1.5, F], [-14.4, -26.4, 1.5, F], [18.6, -23.2, -2.0, F], [1.2, -38.4, 0.2, F], [-6.2, -49.8, 0.5], [13.4, -41.6, 1.2], [-35.9, -23.0, 2.6]]
+  [-47.7, -1.35, 1.57, F + 0.85], [-43.2, -3.9, -1.7, F], [-42.6, -1.0, -1.5, F], [-39.9, -10.1, -0.9, F], [44.4, -5.6, 1.5, F], [43.3, -1.3, 1.4, F], [42.8, 0.4, 1.7, F], [39.7, 6.7, 2.4, F],
+  [5.4, -20.7, -2.4, F], [-9.8, -28.4, 1.0, F], [9.4, -30.9, -0.8, F], [9.9, -26.8, -1.5, F], [-14.4, -26.4, 1.5, F], [18.6, -23.2, -2.0, F], [1.2, -38.4, 0.2, F], [-6.2, -49.8, 0.5], [13.4, -41.6, 1.2], [-35.9, -23.0, 2.6]]
 export default {
   r: 60, scale: SCALE,
   place: { yaw: pi / 4, w: 107.5, d: 75, about: [0, -18.75] }, // turned by this. The origin is the middle of the basilica's own lot (map: ulpia); the court's lot lies behind it, centre at z -37.5 (map: columncourt)
@@ -182,17 +188,17 @@ export default {
     r: 62, ground: true, put: [...outside, ...within], floor: height, people,
     sun: { patch: 'sunlight', shaft: 'shafts', at: [-19.2, -1.2], radius: 6, when: ['day'] },
     views: [
-      { name: 'Out of the sun', at: [2.9, 12.5], look: [-17, 7.0, -9.4], fov: 88 },
+      { name: 'Out of the sun', at: [0, 10.2], look: [-8.1, 7.0, -8], fov: 88 },
       { name: 'The great nave', at: [23.6, -3.3], look: [-20, 7.6, -1.6], fov: 84 },
       { name: 'Straight up the Column', at: [3.9, -21.2], look: [0.2, 14, -24.2], fov: 92 },
       { name: 'The story begins', at: [-6.6, -21.8], look: [-0.4, 6.6, -24.6], fov: 72 },
       { name: 'The Latin library', at: [13.6, -25.9], look: [26, 5.6, -23.6], fov: 90 },
-      { name: 'The hall where slaves are freed', at: [38.2, 3.4], look: [49, 4.8, -4.4], fov: 90 },
+      { name: 'The hall of Liberty', at: [38.2, 3.4], look: [49, 4.8, -4.4], fov: 90 },
       { name: 'The judge’s end', at: [-38.6, -6.4], look: [-49.5, 4.2, -1.4], fov: 90 },
     ],
     entrances: [{ name: 'Trajan’s square', at: [0.6, 18.9] }, { name: 'South-west walk', at: [-31.5, 18.6] }, { name: 'North-east walk', at: [32.7, 18.6] }, { name: 'South-west back door', at: [-W.x, -20.2] }, { name: 'North-east back door', at: [W.x, -20.2] }, { name: 'Northern porch', at: [0, -55.6] }],
     quests: [
-      { name: 'Where a slave becomes free', at: [44.3, -2.4], why: 'One piece of the marble plan of Rome writes LIBERTATIS beside this round end. So perhaps here a master, a magistrate and one touch of a rod turn a slave into a citizen.' },
+      { name: 'What does Liberty hold?', at: [44.3, -2.4], why: 'A broken piece of the marble plan of Rome has the word LIBERTATIS beside this round end. So we put Liberty here. Look at the rod in her hand, and at the red felt cap on it.' },
       { name: 'Before the judge', at: [-44.2, -3.0], why: 'The basilica was a huge courthouse. Stand where the accused stood, with the magistrate a step above you.' },
       { name: 'The river that watches', at: [-5.2, -24.0], why: 'The story on the Column begins here: the Danube, a bearded giant, rises from his own water to watch the army cross on boats.' },
       { name: 'How high was the hill?', at: [2.6, -20.9], why: 'The inscription says the Column shows how high a hill was dug away. Scholars still argue which hill, and whether it stood here.' },
