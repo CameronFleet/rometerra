@@ -152,6 +152,19 @@ const VIEWS = {
     inside: { stair: [0, 9, 0.05, 0.16, 18], porch: [0.6, 1.2, 0.05, 0.12, 18], god: [0, -4.6, 0.02, 0.02, 14], out: [0, -3, 3.1, 0.12, 18], corner: [5.9, -3.5, 0.9, 0.16, 18] },
     away: [0, 330],
   },
+  works: {
+    start: [0, 190],
+    // curtius: between the little shrine and the side steps; saturn: from the temple's side; shut: just out of reach of the hall.
+    outside: { front: [4, 28, 0.15, 0.14, 26], corner: [-34, 20, -0.7, 0.16, 28], curtius: [-34.4, 11, -0.9, 0.2, 18], street: [4.5, -18.4, 2.7, 0.12, 18], scaffold: [-14, 19.5, 0.2, 0.2, 20], high: [6, 34, 0.4, 0.7, 90], saturn: [34, -4, 1.3, 0.14, 22] },
+    inside: { arriving: [0, 10.6, 0.05, 0.12, 18], courts: [0, 4.1, 0.6, 0.14, 20], red: [-6.84, 5.6, 0.05, 0.1, 18], waiting: [6.9, 4.4, 0.1, 0.1, 18], up: [-17.1, 4.2, 0.2, -0.45, 16], players: [9.3, 10.5, -1.4, 0.12, 14] },
+    away: [0, 330],
+  },
+  rostra: {
+    start: [0, 190],
+    outside: { front: [1, 9, 0.12, 0.12, 20], side: [13, 6, 0.9, 0.12, 20], back: [-3, -7, 3.0, 0.25, 20], square: [6, 34, 0.12, 0.08, 24], high: [2, 12, 0.4, 0.7, 50] },
+    inside: { stair: [-5, -1.9, -1.4, 0.25, 16], speaker: [0, 1.2, 3.14, 0.1, 18], over: [0, 1.2, 0.1, 0.2, 16], platform: [-3.4, 1.2, -1.2, 0.12, 14] },
+    away: [0, 330],
+  },
   'arch-constantine': {
     start: [0, 170],
     outside: { front: [2.5, 21, 0.1, 0.06, 24], back: [-4, -20, 3.05, 0.06, 24], under: [1.7, 0.5, 1.45, 0.02, 14], side: [-7.9, 9, 0.2, 0.05, 16], high: [6, 30, 0.4, 0.6, 70] },
