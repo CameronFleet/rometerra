@@ -880,7 +880,8 @@ export function createView(canvas, state) {
     lean.at = to
     lean.turn += (to.turn - lean.turn) * ease
     lean.up += (to.up - lean.up) * ease
-    const reach = Math.max(1.15, Math.min(length, room(lean)))
+    // (In a forum a column may pass between them as the lens swings round: that is a moment, his head filling the picture is worse.)
+    const reach = Math.max(o.set ? Math.min(length, NEAR) : 1.15, Math.min(length, room(lean)))
     boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn ? Math.min(1, ease * 3) : ease)
     // Easing in never leaves it behind a wall.
     eye.copy(stand(lean)).sub(origin).multiplyScalar(Math.min(boomIn, reach + 0.3) / length).add(origin)
