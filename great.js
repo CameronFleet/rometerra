@@ -494,6 +494,7 @@ const define = {
   // The Arch of Fabius over the Sacra Via, where it comes down to the square; Libo's well-head beside it.
   mark4: {
     name: 'Arch of Fabius',
+    h: 10.8,
     arch: true,
     plan: fabius,
     yaw: 2.13,
@@ -518,6 +519,7 @@ const define = {
   // The Arch of Augustus between Castor and the round shrine: one goes through the middle way.
   mark3: {
     name: 'Arch of Augustus',
+    h: 11.7,
     arch: true,
     plan: augustusArch,
     plot: [6.55, 2.55],
@@ -540,6 +542,7 @@ const define = {
   // The Temple of Antoninus and Faustina, seen from the street: nobody goes up.
   mark1: {
     name: 'Temple of Antoninus and Faustina',
+    h: 13.5,
     arch: true, // (stands by the road to be looked at, like the arches)
     looks: 'temple', // on the paper map
     plan: faustina,
@@ -563,6 +566,7 @@ const define = {
   // The so-called Temple of Romulus: a round room behind a hollow front, its bronze door on the Sacra Via.
   mark2: {
     name: 'Temple of Romulus',
+    h: 8.7,
     arch: true,
     looks: 'hearth', // (the paper map's round building)
     plan: romulus,
@@ -589,6 +593,7 @@ const define = {
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
   castor: {
     name: 'Temple of Castor and Pollux',
+    doors: {}, // (none that shut)
     airy: true,
     plan: { ...castor, inside: { quests: [], light: { day: {}, dusk: {} } } },
     yaw: castor.place.yaw,
@@ -620,6 +625,7 @@ const define = {
   // The spring of Juturna: the twins and their horses in the basin, the little shrine, the well. One walks round it.
   juturna: {
     name: 'Lacus Juturnae',
+    doors: {}, // (none that shut)
     airy: true,
     sight: true, // to be seen from round it, no place to go into
     plan: juturna,
@@ -775,7 +781,7 @@ export const greats = PLAN
   ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
       const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id) || PLAN.small.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
-      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground ?? 0, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
+      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground ?? 0, w, d, h: it.h ?? to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.mid ??= 0
       o.reach = Math.hypot(...o.plot) + Math.abs(o.mid) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
