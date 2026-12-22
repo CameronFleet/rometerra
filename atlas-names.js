@@ -248,7 +248,7 @@ function astray(q, spot, k) {
 // The zooms at which two boxes touch: [from, to], or null. (Boxes are { x, y, w, h } in pixels about a place in the city.)
 function touching(dx, dz, a, b) {
   let from = 0, to = Infinity
-  for (const [d, o, r] of [[dx, a.x - b.x, (a.w + b.w) / 2 + PAD], [dz, a.y - b.y, (a.h + b.h) / 2 + PAD * 1.4]]) {
+  for (const [d, o, r] of [[dx, a.x - b.x, (a.w + b.w) / 2 + PAD], [dz, a.y - b.y, (a.h + b.h) / 2 + PAD * 0.95]]) {
     if (Math.abs(d) < 1e-9) {
       if (Math.abs(o) >= r) return null
       continue
