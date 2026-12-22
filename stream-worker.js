@@ -7,6 +7,8 @@ const lag = Number(at.get('lag') || 0) // tests: a slow phone's worker
 self.onmessage = async ({ data }) => {
   const { make, setGround } = await ready
   if (data.ground) {
+    const { planSign } = await import('./stream-plan.js'), mine = planSign()
+    if (mine !== data.sign) return self.postMessage({ wrong: 'the worker has plan "' + mine + '", the page has "' + data.sign + '"' })
     setGround(data.ground)
     for (const a of data.areas) plan.set(a.id, a)
     return self.postMessage({ ready: true })

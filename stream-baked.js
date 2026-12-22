@@ -2,11 +2,13 @@
 // distant version (its small parts left out) into one file for all. Under ?stream=1 the city is built with the distant
 // versions; stream.js fetches the full ones near Lucius. No three.js renderer here.
 import * as T from './three-core.js'
+import { planSign } from './stream-plan.js'
 let list = null, far = null
 export const pieces = () => list || []
 export async function loadBaked() {
   try {
     const [a, b] = await Promise.all([fetch('stream-baked/index.json').then((r) => r.json()), fetch('stream-baked/far.bin').then((r) => r.arrayBuffer())])
+    if (a.sign !== planSign()) throw console.error('stream: the big buildings were baked for plan "' + a.sign + '", this is "' + planSign() + '": run tools/stream-bake.js')
     list = a.pieces
     far = b
     for (const p of list) p.at = new Map()

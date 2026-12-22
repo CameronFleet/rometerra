@@ -1,9 +1,9 @@
-// Streaming spike: opens the game as it is, and writes every big building's mesh to stream-baked/ (node tools/stream-bake.js).
+// Streaming spike: opens the game as it is, and writes every big building's mesh to stream-baked/ (for the bigger map, after any change of plan: ROME_MAP=2 heavy.sh node tools/stream-bake.js).
 // Its distant version leaves out parts that are small in the world (SMALL metres) or thin.
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { open, done } from '../tests/stream/lib.js'
-const MIN = Number(process.env.MIN || 48) * 1024, SMALL = Number(process.env.SMALL || 1.1)
-const g = await open({ begin: false, extra: process.env.EXTRA || '' }) // (opens a browser: run it through heavy.sh)
+const MIN = Number(process.env.MIN || 48) * 1024, SMALL = Number(process.env.SMALL || 2.6)
+const g = await open({ begin: false, extra: process.env.ROME_MAP === '2' ? '&map=2' : '' }) // (opens a browser: run it through heavy.sh)
 const list = await g.page.evaluate(([MIN, SMALL]) => {
   const uses = new Map(), out = []
   __t.view.scene.traverse((o) => o.geometry && uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1))
@@ -40,6 +40,7 @@ const list = await g.page.evaluate(([MIN, SMALL]) => {
   })
   return out
 }, [MIN, SMALL])
+const sign = await g.page.evaluate(async () => (await import('/stream-plan.js')).planSign())
 await g.close()
 await rm('stream-baked', { recursive: true, force: true })
 await mkdir('stream-baked', { recursive: true })
@@ -57,6 +58,6 @@ for (const p of list) {
   delete p.near, delete p.farData
 }
 await writeFile('stream-baked/far.bin', Buffer.concat(fars))
-await writeFile('stream-baked/index.json', JSON.stringify({ pieces: list }))
+await writeFile('stream-baked/index.json', JSON.stringify({ sign, pieces: list }))
 console.log(list.length, 'pieces', 'full', (near / 1048576).toFixed(1), 'MB  distant', (at / 1048576).toFixed(1), 'MB  largest', (Math.max(...list.map((p) => p.bytes)) / 1048576).toFixed(2))
 done()

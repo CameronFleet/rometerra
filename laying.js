@@ -22,6 +22,22 @@ export function reveal(m) {
   }
 }
 const showAll = ({ meshes = [] } = {}) => { for (const m of meshes) m.visible = m.userData.out = true }
+// What is within `sight` of a place, a little at each step: for behind a curtain. took(square, { bytes, meshes }) after each.
+export function* bring(l, p, sight, took = () => {}) {
+  for (const q of l.squares) {
+    if (l.made.has(q.key) || l.away(q, p) >= sight) continue
+    if (l.now && l.now.q !== q) l.drop(l.now.q.key), (l.now = null)
+    l.now ||= { q, work: l.make(q.key) }
+    let r
+    while (!(r = l.now.work.next()).done) yield
+    l.now = null
+    l.made.add(q.key)
+    showAll(r.value)
+    took(q, r.value)
+    yield
+  }
+  l.last = { x: p.x, z: p.z }
+}
 export class Laying {
   constructor({ squares, make, drop, load, gone }) {
     Object.assign(this, { squares, load, gone, made: new Set(), now: null, last: null })

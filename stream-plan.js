@@ -1,6 +1,18 @@
 // Streaming spike: ?stream=1. What the open ground holds, written down instead of drawn: a few
 // numbers a piece, sorted into squares, which stream-make.js turns into geometry when Lucius comes near.
 const asked = new URLSearchParams(globalThis.location?.search || '')
+// Which plan this is: the page's, the worker's and the baked files' must be the same one, or nothing fits.
+export function planSign(plan = globalThis.ROME_PLAN) {
+  if (!plan) return 'map 1'
+  let h = 5381
+  const add = (o) => {
+    if (typeof o === 'string') for (let i = 0; i < o.length; i++) h = (Math.imul(h, 33) ^ o.charCodeAt(i)) | 0
+    else if (o && typeof o === 'object') for (const k in o) add(k), add(o[k])
+    else add(String(o))
+  }
+  add(plan)
+  return (plan.meta?.version || 'map 2') + ' #' + (h >>> 0).toString(36)
+}
 export const streaming = asked.get('stream') === '1'
 export const option = (k, d) => (asked.has(k) ? (isNaN(asked.get(k)) ? asked.get(k) : Number(asked.get(k))) : d)
 export const SIZE = option('area', 96) // metres a square

@@ -8,6 +8,7 @@ import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
 import { relief, groundLaying } from './landscape.js'
+import { bring } from './laying.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
@@ -1362,8 +1363,19 @@ export function createView(canvas, state) {
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
   // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
   // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
-  const stream = watch.stream ? createStream({ root: rome, renderer, camera, scene, watch, material: kit.material, cut, layings: [[groundLaying, 330], [roadway.laying, 150]].filter(([l]) => l) }) : null
+  const layings = [[groundLaying, 330], [roadway.laying, 150]].filter(([l]) => l) // [what, metres in sight]
+  const stream = watch.stream ? createStream({ root: rome, renderer, camera, scene, watch, material: kit.material, cut, layings }) : null
   stream?.compile()
+  let bringing = null
+  function plainly(at, ms) {
+    const end = performance.now() + ms
+    if (bringing?.x !== at.x || bringing.z !== at.z) {
+      const work = (function* () { for (const [l, sight] of layings) yield* bring(l, at, sight) })()
+      bringing = { x: at.x, z: at.z, work }
+    }
+    while (performance.now() < end) if (bringing.work.next().done) return (bringing = null), true
+    return false
+  }
   const cityWorld = { cut, actors, picks, blockers, blockerRefs, sun: sun.position.clone() }
   for (const o of [heaven, sun, hemi, shadow, halo, border, goal, hover, ...dots]) o.userData.travels = true
   let region = null // { def, root, update }
@@ -1556,6 +1568,8 @@ export function createView(canvas, state) {
   globalThis.__cam = (y, pi, z) => ((yaw = y), (pitch = pi), (zoom = z), (vista = null))
   return {
     enter, // M3
+    // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
+    approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
     add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
     rootAt, // M3: (position?) -> that world's root group, or null while it is not built
     marks, // M3: a group that goes with him, for the marks of a fight

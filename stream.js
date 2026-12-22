@@ -6,9 +6,9 @@
 //  - One queue for all of it, with a cap on time and bytes a frame.
 import * as T from 'three'
 import { elevation, contour } from './geography.js'
-import { option, SIZE, areaAt } from './stream-plan.js'
+import { planSign, option, SIZE, areaAt } from './stream-plan.js'
 import { CORNERS, ENTRIES } from './stream-make.js'
-import { reveal, drain } from './laying.js'
+import { reveal, drain, bring } from './laying.js'
 import { pieces, layout, settle, freeFar } from './stream-baked.js'
 const PAGE = 16 * CORNERS + 4 * ENTRIES
 const KB = 1024
@@ -241,7 +241,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     worker = new Worker('stream-worker.js' + location.search /* (which map; ?lag=) */, { type: 'module' })
     worker.onmessage = ({ data }) => receive(data)
     worker.onerror = (e) => console.warn('stream worker: ' + e.message)
-    worker.postMessage({ ground: contour, areas: plan.map((a) => ({ ...a, size: SIZE })) }, plan.flatMap((a) => [a.ops.buffer, a.yards.buffer, a.ways.buffer, a.lots.buffer, a.trees.buffer]))
+    worker.postMessage({ sign: planSign(), ground: contour, areas: plan.map((a) => ({ ...a, size: SIZE })) }, plan.flatMap((a) => [a.ops.buffer, a.yards.buffer, a.ways.buffer, a.lots.buffer, a.trees.buffer]))
   } else
     import('./stream-make.js').then(({ make }) => {
       const byNumber = new Map(plan.map((a) => [a.id, { ...a, size: SIZE }]))
@@ -257,6 +257,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   const place = new T.Matrix4()
   const setPage = (mesh, page, made) => (place.makeScale(...made.unit.map((u) => u * 32767)).setPosition(...made.mid), mesh.setMatrixAt(page, place), mesh.setVisibleAt(page, false))
   function receive(m) {
+    if (m.wrong) return (stage = 'wrong plan'), console.error('stream: no yards, trees or paths will be drawn: ' + m.wrong)
     if (m.ready) return (stage = 'far'), ask({ far: true })
     if (m.far) {
       stats.farMs = m.ms
@@ -484,7 +485,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
 
   // ---- The ground itself and the paving, on the bigger map (laying.js: made in small steps, shown one mesh at a time)
   // [laying, metres in sight].
-  const laid = { made: 0, again: 0, ever: new Set(), bytes: 0, peak: 0, worst: 0, steps: 0, instant: 0, held: new Map() }
+  const laid = { shown: 1e9, behind: 0, made: 0, again: 0, ever: new Set(), bytes: 0, peak: 0, worst: 0, steps: 0, instant: 0, held: new Map() }
   const weigh = (m) => Object.values(m.geometry.attributes).reduce((n, a) => n + (a.data || a).array.byteLength, 0) + (m.geometry.index?.array.byteLength || 0)
   function keep(l, q, { bytes }) {
     l.made.add(q.key)
@@ -523,22 +524,35 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       if (!r.done) continue
       work.now = null
       keep(work, q, r.value)
+      laid.shown = Math.min(laid.shown, work.away(q, p)) // how near anything was when it came into sight
       for (const m of r.value.meshes) queue.unshift({ run: () => (m.parent ? (reveal(m), weigh(m)) : 0) })
       work = null
     }
   }
-  // After a trip (or at the start) what is in sight must be there at once.
+  // After a trip (or at the start) what is in sight must be there: at once, or a little at a time behind a curtain.
+  function* arriving(p) {
+    for (const [l, sight] of layings) yield* bring(l, p, sight, (q, r) => keep(l, q, r))
+  }
   function arrive(p) {
     const t = performance.now()
-    for (const [l, sight] of layings)
-      for (const q of l.squares) {
-        if (l.made.has(q.key) || l.away(q, p) >= sight) continue
-        const work = l.now?.q === q ? l.now.work : l.make(q.key), r = drain(work)
-        if (l.now?.q === q) l.now = null
-        for (const m of r.meshes) m.visible = m.userData.out = true
-        keep(l, q, r)
-      }
+    drain(arriving(p))
     if (layings.length) laid.instant = Math.max(laid.instant, performance.now() - t)
+  }
+  // Behind a curtain (main.js), once a frame: true when the place is fit to be seen. The ground first, then what is near.
+  let coming = null
+  function approach(p, ms = 10) {
+    if (gone || !live) return true
+    const t = performance.now()
+    if (coming?.x !== p.x || coming.z !== p.z) coming = { x: p.x, z: p.z, work: arriving({ x: p.x, z: p.z }), since: t }
+    while (coming.work && performance.now() - t < ms) if (coming.work.next().done) coming.work = null
+    if (coming.work) return false
+    Object.assign(last, { x: p.x, z: p.z, vx: 0, vz: 0 })
+    tick = 0
+    update(p, camera, 1 / 60, true)
+    if (stage === 'ready' && t - coming.since < 1200 && (queue.length || areas.some((a) => a.state !== 'in' && a.d < 60) || halls.some((h) => h.state !== 'in' && h.d < 60))) return false
+    laid.behind = Math.max(laid.behind, t - coming.since)
+    coming = null
+    return true
   }
 
   // ---- Each frame
@@ -627,7 +641,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       ...stats, stage, queue: queue.length, areas: count(areas), halls: count(halls), low: !!knobs.low,
       pagesUsed: near.room - near.free.length, room: near.room,
       poolMB: +((near.room * PAGE) / 1048576).toFixed(1), farMB: +((far ? 16 * far.corners + 4 * far.entries : 0) / 1048576).toFixed(1),
-      laidMade: laid.made, laidAgain: laid.again,
+      behind: Math.round(laid.behind), laidMade: laid.made, laidAgain: laid.again,
       laid: layings.map(([l]) => l.made.size + '/' + l.squares.length), laidMB: +(laid.bytes / 1048576).toFixed(1), laidPeakMB: +(laid.peak / 1048576).toFixed(1), layStepWorst: +laid.worst.toFixed(1), layInstant: Math.round(laid.instant),
       shelfMB: [shelf.held, shelf.peak, shelf.total].map((n) => +(n / 1048576).toFixed(1)), shelfMade: shelf.made,
       hallMB: +(halls.reduce((n, h) => n + (h.held ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
@@ -649,6 +663,6 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     await wait
     plain.geometry.dispose()
   }
-  const api = (globalThis.__stream = { worker, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
+  const api = (globalThis.__stream = { worker, camera, laid, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
   return api
 }
