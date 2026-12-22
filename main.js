@@ -1981,6 +1981,7 @@ async function cross(to, at) {
   const def = to === 'rome' ? null : regions[to]
   const from = regionOf(p)
   if (crossing || def === undefined || (view.region === def && !at)) return false
+  if (duel.active()) act('retire') // a street fight does not follow him aboard
   crossing = true
   close()
   stop()
@@ -1990,7 +1991,7 @@ async function cross(to, at) {
   try {
     await painted()
     await view.enter(def, def?.arrival.yaw)
-    Object.assign(p, nearest(at || def?.arrival || from.city))
+    Object.assign(p, nearest(at || def?.arrival || from?.city || p))
     delete p.lift
     stranded = null
   } catch (e) {

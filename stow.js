@@ -104,7 +104,10 @@ export function unstow(s, { is, validKit, lay }) {
   for (const [key, known] of [['pin', is.item], ['errand', is.job], ['parked', is.job]]) {
     if (typeof l[key] !== 'string') continue
     if (!known(l[key])) left[key] = l[key]
-    else s[key] ||= l[key]
+    else if (!s[key]) s[key] = l[key]
+    // He took another job in the old build: this one waits its turn, paused or still put aside.
+    else if (key === 'errand' && !s.parked && !l.parked && s.errand !== l.errand) s.parked = l.errand
+    else if (key !== 'pin' && s[key] !== l[key]) left[key] = l[key]
   }
   const ground = list(l.ground).filter(plain),
     here = (q) => q.k === 'coin' || is.item(q.k) || is.upgrade(q.k) || is.kit(q.k)
@@ -116,14 +119,16 @@ export function unstow(s, { is, validKit, lay }) {
     for (const key of ['owned', 'stored', 'dents'])
       for (const k of list(l.kit[key])) {
         if (typeof k !== 'string') continue
-        if (is.kit(k)) kit[key] = [...(kit[key] || []), k]
+        // One at a time: a piece there is no room for (or a dent too many) stays put aside, and the rest come back.
+        const more = [...(kit[key] || []), k]
+        if (is.kit(k) && validKit({ ...kit, [key]: more })) kit[key] = more
         else (aside[key] ??= []).push(k)
       }
     // Worn again, unless he has put something else on since.
     for (const [slot, k] of Object.entries(plain(l.kit.worn) ? l.kit.worn : {})) {
       if (typeof k !== 'string') continue
       if (!is.kit(k)) (aside.worn ??= {})[slot] = k
-      else if (!kit[slot]) kit[slot] = k
+      else if (!kit[slot] && validKit({ ...kit, [slot]: k })) kit[slot] = k
     }
     for (const [i, d] of Object.entries(plain(l.kit.fallen) ? l.kit.fallen : {})) {
       if (kit.fallen[i] || !plain(d)) continue

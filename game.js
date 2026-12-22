@@ -4,7 +4,7 @@ import { mission } from './chronicle.js'
 import { cleanLegion } from './legion.js'
 import { cleanViae } from './viacard.js'
 import { unwall } from './savespot.js' // 22 Dec: new walls never cost a save
-import { unpackSave, layDown } from './regions.js'
+import { unpackSave, layDown, regionOf } from './regions.js'
 import { unstow } from './stow.js' // M3: things an older build does not know
 import { sites, walkable, residents, nearest } from './world.js'
 import { level, progress, oratoryBonus } from './xp.js' // M1: the new XP curve
@@ -410,7 +410,7 @@ export function restore(raw, fallback = fresh()) {
       unstow(s, {
         is: { item: known(items), upgrade: known(upgrades), kit: known(equipment), job: known(jobs), voice: known(residents), ward: (k) => Object.hasOwn(sites, k) && !!sites[k].ward },
         validKit,
-        lay: (s, list) => layDown(s, list, (q) => isDropped(q) && walkable(q.x, q.z)),
+        lay: (s, list) => layDown(s, unwall({ ground: list.map((q) => (regionOf(q) ? { ...q, ...nearest(q) } : { ...q })) }).ground, (q) => isDropped(q) && walkable(q.x, q.z)),
       })
       return unpackSave(s, isDropped) // M3: back to the region he saved in
     }

@@ -11,6 +11,8 @@ import { fresh, restore, replaceSave, items } from '../game.js'
 import { equipment } from '../kit.js'
 import { packSave } from '../regions.js'
 import { savable } from '../savespot.js'
+import { shrines } from '../compita.js'
+import { walkable } from '../world.js'
 import { OLD, stow } from '../stow.js'
 const dir = mkdtempSync(join(tmpdir(), 'rome-old-'))
 execFileSync('sh', ['-c', 'git archive f629f9c -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: new URL('..', import.meta.url).pathname })
@@ -105,3 +107,29 @@ test('an unknown quest is kept by the old build, which plays on without it', () 
   const o = old.restore(JSON.stringify(packSave(s)), null)
   assert.deepEqual([o.quests, o.unlocks], [s.quests, s.unlocks])
 })
+test('when the kit has no room for one thing more, the rest still comes back and that one waits', () =>
+  withM3(() => {
+    const s = rich()
+    s.kit.dents = ['noric', 'noric']
+    const o = old.restore(JSON.stringify(packSave(s)), null)
+    o.kit.dents = Array(11).fill('tunic')
+    const back = restore(JSON.stringify(o), null)
+    assert.equal(back.kit.dents.length, 12)
+    assert.equal(back.kit.owned.filter((k) => k === 'noric').length, 2, 'both blades are back')
+    assert.deepEqual(back.later, { kit: { dents: ['noric'] } })
+    back.kit.dents = []
+    assert.deepEqual(restore(JSON.stringify(packSave(back)), null).kit.dents, ['noric'])
+  }))
+test('a dropped thing on ground since built over is moved, not lost', () =>
+  withM3(() => {
+    const s = rich(),
+      file = packSave(s)
+    file.later.ground[0].x = 5000 // nowhere: refused
+    assert.equal(restore(JSON.stringify(file), null).ground.some((q) => q.id === 2), false)
+    const shut = shrines[0].cells[0]
+    Object.assign(file.later.ground[0], { x: shut[0], z: shut[1] })
+    file.later.ground[1].z = -230 // out in the sea off Ostia
+    const back = restore(JSON.stringify(file), null)
+    const [a, b] = [2, 3].map((id) => back.ground.find((q) => q.id === id))
+    assert.ok(a && walkable(a.x, a.z) && b && walkable(b.x, b.z))
+  }))

@@ -157,10 +157,11 @@ export function unpackSave(s, known = () => true) {
   delete s.region
   if (!k || typeof k !== 'object') return s
   if (Array.isArray(k.ground))
-    layDown(s, k.ground, (q) => {
-      const r = regionAt(q.x, q.z)
-      return r && regionWalkable(r, q.x, q.z) && known(q)
-    })
+    layDown(s, k.ground.map((q) => {
+      // Ground that has since been built on: the nearest open spot.
+      const r = q && regionAt(q.x, q.z)
+      return r && Number.isInteger(q.x) && Number.isInteger(q.z) ? { ...q, ...regionNearest(r, q) } : null
+    }), known)
   // Only if he has not moved since: an older build walks on from the quay and carries this key along unread.
   if (Object.hasOwn(regions, k.id) && atQuay(s, k.id) && Number.isFinite(k.x) && Number.isFinite(k.z)) Object.assign(s, regionNearest(regions[k.id], k))
   return s

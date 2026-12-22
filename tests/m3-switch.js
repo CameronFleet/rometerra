@@ -39,6 +39,8 @@ try {
   own = started(old).filter((p) => p.kind === 'page')
   await page.waitForFunction(() => window.__t?.view)
   own.push(...started(old).filter((p) => p.kind === 'gpu'))
+  // Another test that opened its browser in the same second would be counted as ours.
+  if (kind === 'webkit') assert.deepEqual(own.map((p) => p.kind).sort(), ['gpu', 'page'], 'cannot tell which processes are this page: run it again')
   await page.tap('#begin')
   await wait(1500)
   for (let i = 0; i < 4 && (await page.locator('#film:not([hidden]) button').count()); i++) {
@@ -165,7 +167,12 @@ try {
     const third = Math.floor(rows.length / 3),
       low = (list) => Math.min(...list.map((r) => r.ostia.mem.page))
     const climb = low(rows.slice(-third)) - low(rows.slice(third, 2 * third))
-    console.log('page memory, last third against the middle one:', climb, 'MB')
+    // And the slope from the 13th trip on: 0.05 MB a trip on a clean build, 0.47 with 1 MB a trip leaked on purpose.
+    const y = rows.slice(12).map((r) => r.ostia.mem.page),
+      mid = (y.length - 1) / 2
+    const slope = y.reduce((a, v, i) => a + (i - mid) * v, 0) / y.reduce((a, v, i) => a + (i - mid) ** 2, 0)
+    console.log('page memory, last third against the middle one:', climb, 'MB, slope', slope.toFixed(2), 'MB a trip')
+    if (rows.length >= 36) assert.ok(slope < 0.35, 'page memory rises by ' + slope.toFixed(2) + ' MB a trip')
     if (rows.length >= 24) assert.ok(climb < 20, 'page memory climbed by ' + climb + ' MB')
   }
   assert.ok(rows.every((r) => r.ostia.bufferMB <= 60 && r.ostia.triangles < 150000 && r.ostia.calls < 120), 'Ostia budget')

@@ -91,6 +91,22 @@ const cases = {
     return page
   },
   // 2. What belongs to which world.
+  async duel() {
+    // A street fight does not come aboard with him (it froze the keys in Ostia).
+    const { challenge } = await import('../brawl.js')
+    const fight = fresh()
+    assert.ok(challenge(fight, fight, 0.39))
+    const page = await open({ x: fight.x, z: fight.z, track: 'watch', watch: fight.watch })
+    assert.ok(await page.evaluate(() => !!__t.s.watch.board), 'a street fight is on')
+    await wait(500)
+    await go(page, 'ostia')
+    assert.equal(await page.evaluate(() => __t.s.watch.board), null)
+    // Asked for Rome when he already stands on its ground: no error, no false message.
+    await page.evaluate(() => Object.assign(__t.p, { x: 0, z: 12 }))
+    assert.equal(await page.evaluate(() => __t.cross('rome')), true)
+    assert.equal((await where(page)).region, 'rome')
+    return page
+  },
   async items() {
     const item = (id, x, z) => ({ id, k: 'bread', n: 1, x, z, at: 1 })
     const page = await open({ serial: 9, played: 50, ground: [item(1, -148, 92)], region: { ground: [item(2, 2350, 2)] } })

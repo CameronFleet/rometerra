@@ -83,7 +83,9 @@ not affordable on a phone, so the order of work is: shrink the city, park it, th
    usual. `tests/stow.test.js` runs the real f629f9c out of git. Limits: while in the older build he does not see those things
    (a new weapon he was wearing is off until he comes back); and a **backup file imported** there, as opposed to a save it
    opens, loses `later` and `region`, because its import copies only the keys it knows. New quest ids, papers, unlocks and
-   flags are safe as they are. A new *skill*, a new value for `track` or a bigger story table would still be refused: M3 adds none.
+   flags are safe as they are, but **a new field inside a quest's or a vow's record is not**: f629f9c's cleanV3 deletes that
+   quest's progress. Anything new a quest must remember goes in `flags`. The drop before Ostia also teaches backup import to keep
+   `later` and `region`, so 069587c is the last build that loses them. A new *skill*, a new value for `track` or a bigger story table would still be refused: M3 adds none.
 6. **Multiplayer.** In a region the link stays up but no position is sent (as in the drill), because the live server clamps
    positions to the city. Shared presence outside the walls comes with M4's server.
 7. **Vertex diet** (`pack.js`): normals and colours of static meshes go from 12 bytes to 4 each, tree crowns from 16 to 8. No visible
