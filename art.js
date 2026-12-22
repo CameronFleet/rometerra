@@ -2981,7 +2981,19 @@ function build(scene) {
   for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
-  for (let j = 0; j < 18; j++) {
+  // (In the bigger city: the forty places for a bed nearest the middle of the gardens.)
+  if (PLAN) {
+    const beds = []
+    for (let i = -7; i <= 7; i++) for (let j = -18; j <= 18; j++) { const x = gx - 6 + i * 6.4, z = gz + 50 + j * 2.28; if (Math.hypot(x - gx + 6, z - gz - 50) < 42 && !nearStreet(x, z, 3.2) && lies(x, z, 5, 1.65)) beds.push([x, z]) }
+    beds.sort((a, b) => Math.hypot(a[0] - gx + 6, a[1] - gz - 50) - Math.hypot(b[0] - gx + 6, b[1] - gz - 50))
+    for (const [x, z] of beds.slice(0, 40)) {
+      box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
+      for (let i = -3; i <= 3; i++) {
+        rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
+        rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
+      }
+    }
+  } else for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28 + gz
     for (let x of [-36, -24, 12, 34].map((x) => x + gx)) {
       if (nearStreet(x, z, 3.2) || !lies(x, z, 5, 1.65)) continue // M2-W11: no bed under a street

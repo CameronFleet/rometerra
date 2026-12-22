@@ -4,7 +4,7 @@
 // Everything is in the new city's own metres, so nothing here goes through city() or settle().
 import { SCALE } from './extent.js'
 import { unpack, heightIn, bedIn } from './plan-code.js'
-function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], arches = [], sunk = [] }) {
+function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], arches = [], paved = [], edges = [], sunk = [] }) {
   const columns = (o, n) => Object.fromEntries(Object.entries(o).map(([k, text]) => [k, unpack(text, new Float64Array(n))]))
   // Roads: { key, cls, half, carts, stairs, own, pts: [[x, z]], y: [height at each] } (own: its heights are to be kept to
   // exactly, the hill round it is already cut to them)
@@ -22,7 +22,7 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
     const [w, d] = plots.sizes[p.size[i]]
     return { n: i, x: p.x[i] / 100, z: p.z[i] / 100, yaw: p.yaw[i] / 1e4, w, d, sign: plots.trades[p.trade[i]], model: plots.models[p.model[i]], row: p.row[i], left: !!(p.flags[i] & 1), right: !!(p.flags[i] & 2), street: !!(p.flags[i] & 4), aquila: !!(p.flags[i] & 8), seed: i * 2654435761 % 4294967296 / 4294967296 }
   })
-  return { meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved, edges, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
 }
 function data() {
   if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {
@@ -33,6 +33,13 @@ function data() {
   return globalThis.ROME_PLAN
 }
 export const PLAN = SCALE === 1 ? null : read(data())
+// Is a place on one of the plan's paved squares (or within `more` metres of one)? { id, poly: four corners }
+const spans = PLAN?.paved.map(({ poly }) => [Math.min(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[1]))]) || []
+export const onSquare = (x, z, more = 0) => spans.some(([a, b, c, d], n) => {
+  if (x < a - more || x > b + more || z < c - more || z > d + more) return false
+  const { poly } = PLAN.paved[n], side = poly.map(([p, q], i) => { const [r, s] = poly[(i + 1) % 4]; return ((r - p) * (z - q) - (s - q) * (x - p)) / Math.hypot(r - p, s - q) })
+  return Math.min(...side) > -more || Math.max(...side) < more
+})
 // The plan's height at a place, in metres (before the game levels the ground under its buildings). Only while the
 // converter works: the page gets the finished ground instead (PLAN.ground, geography.js).
 export const planHeight = (x, z) => heightIn(PLAN.heights, x, z)

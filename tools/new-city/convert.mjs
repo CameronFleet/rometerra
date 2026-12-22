@@ -13,12 +13,15 @@ const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', '
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
-const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', [])])
+const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 // Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
 // it was said of. They become closed planting.
 const yards = (JSON.parse(await readFile(join(root, 'tools/new-city/closed.json'), 'utf8')).find((q) => meta.version.startsWith(q.plan)) || { at: [] }).at
+// Paved squares: what the plan paves before its great buildings, and the plots of those the game has no building for yet.
+const paved = approaches.filter((q) => q.paved && q.poly?.length === 4).map(({ id, poly }) => ({ id, poly }))
+const edges = new Map() // the upper edge of a drop in the open that is left over: closed, with rocks along it
 const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
 if (hills.heights.length !== hills.columns * hills.rows) throw new Error('hills.json: the heights do not fill the grid')
 if (meta.scale !== 1.25) throw new Error('scale ' + meta.scale + ': extent.js has 1.25')
@@ -62,6 +65,8 @@ async function write(keep, ground, sunk) {
     shared: forums.shared.map((q) => q.line),
     walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
     ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
+    ...(paved.length ? { paved } : {}),
+    ...(edges.size ? { edges: [...edges.values()] } : {}),
     ...(sunk ? { sunk } : {}),
     planting: planting.filter((q) => q.closed).map(({ id, kind, poly, holes }) => ({ id, kind, poly, ...(holes?.length ? { holes } : {}) })),
   }
@@ -90,13 +95,25 @@ function outline(cells) {
   return best.filter((p, i) => { const a = best.at(i - 1), b = best[(i + 1) % best.length]; return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]) })
 }
 let keep = good, size = 0, report = null
-for (let round = 1; round <= 4; round++) {
+for (let round = 1; round <= 5; round++) {
   size = await write(keep)
   report = check('--ground')
   console.log('round', round, 'plots', keep.length, 'refused', report.plots.length, 'other faults', report.faults.length)
   const shut = report.patches.filter((q) => yards.some(([x, z]) => q.cells.some(([a, b]) => Math.hypot(a - x, b - z) < 2)))
   for (const q of shut) planting.push({ id: 'closed-' + q.x + '-' + q.z, kind: 'scrub', closed: true, poly: outline(q.cells) })
-  if (!report.plots.length && !shut.length) break
+  let more = shut.length
+  for (const q of report.edges) if (!edges.has(String(q))) edges.set(String(q), q), more++
+  for (const f of report.faults) {
+    if (f.what === 'landmark the game does not know' && !paved.some((q) => q.id === f.id)) {
+      const o = landmarks.find((q) => q.id === f.id), c = Math.cos(o.yaw), s = Math.sin(o.yaw)
+      paved.push({ id: o.id, poly: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const u = (a * o.w) / 2, v = (b * o.d) / 2; return [o.x + u * c + v * s, o.z - u * s + v * c].map((n) => Math.round(n * 100) / 100) }) })
+      more++
+    }
+    // A stair whose end lies on a slope begins half way between the highest and the lowest ground there.
+    const q = f.what === 'stair end' && f.middle && ways.find((q) => (q.key || q.id) === f.id)
+    if (q && !q.moved?.[f.end]) (q.y[f.end === 'top' ? q.y.length - 1 : 0] += f.middle), ((q.moved ??= {})[f.end] = 1), more++
+  }
+  if (!report.plots.length && !more) break
   const out = new Map(report.plots.map((q) => [q.n, q.why]))
   refused.plots.push(...keep.map((q, n) => ({ id: q.id, why: out.get(n) })).filter((q) => q.why))
   keep = keep.filter((_, n) => !out.has(n))

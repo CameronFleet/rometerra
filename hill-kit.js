@@ -3,7 +3,7 @@
 // tools/street/models. Pure: a list of things for town-batch.js, every height a true one.
 //   things: { x, y, z, r, parts: [{ k, x, y, z, yaw, sx, sy, sz, lean }], tint, box? (what fades: view.js) }
 // A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
-import { PLAN } from './city-plan.js'
+import { PLAN, onSquare } from './city-plan.js'
 import { elevation } from './geography.js'
 import { streetLines, freeLot } from './world.js'
 import { padAt } from './junctions.js'
@@ -52,6 +52,22 @@ export function lengths(l) {
   if (left > 1.6 || !list.length) list.push(5)
   return list
 }
+// A stretch of a terrace wall in pieces: [[metres long, the kit's length, what the plan has there]], in order.
+export function parts(from, to, features) {
+  const out = [], plain = (a, b) => { if (b - a < 0.05) return; const list = lengths(b - a), s = (b - a) / list.reduce((m, k) => m + k, 0); for (const k of list) out.push([k * s, k, null]) }
+  let at = from
+  for (const f of features.filter((f) => f.at - f.w / 2 > from - 0.3 && f.at + f.w / 2 < to + 0.3).sort((a, b) => a.at - b.at)) {
+    let a = Math.max(at, f.at - f.w / 2), b = Math.min(to, f.at + f.w / 2)
+    if (a - at < 0.8) a = at // (no slivers between two)
+    if (to - b < 0.8) b = to
+    if (b - a < 1.4) continue
+    plain(at, a)
+    out.push([b - a, 5, f.kind])
+    at = b
+  }
+  plain(at, to)
+  return out
+}
 // The stretches of a wall with no street or stair through them: [from, to, free end at from, free end at to]
 function stretches(q, first, last, rock) {
   const out = [], n = Math.max(1, Math.ceil(q.l / 0.4)), P = (t) => [q.x + q.dx * t + q.dz * 0.1, q.z + q.dz * t - q.dx * 0.1]
@@ -81,15 +97,17 @@ export function depthAt(q, t, most) {
 }
 export function wallThings() {
   const out = [], banks = [], rims = []
+  const planned = walls.some((w) => w.features.length)
   for (const w of walls) w.segs.forEach((q, i) => {
+    const here = w.features.map((f) => ({ ...f, at: f.at - q.s }))
     const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
     const yaw = Math.atan2(-q.dz, q.dx), lean = (q.t1 - q.t0) / q.l, bend = (a, b) => a && b && a.dx * b.dx + a.dz * b.dz < 0.985
     const P = (t, back) => [q.x + q.dx * t + q.dz * back, q.z + q.dz * t - q.dx * back]
     for (const [from, to, a0, a1] of stretches(q, (i === 0 && !w.on0) || bend(w.segs[i - 1], q), (i === w.segs.length - 1 && !w.on1) || bend(q, w.segs[i + 1]), w.rock)) {
-      const pieces = w.rock ? Array(Math.max(1, Math.round((to - from) / CLIFF_WIDE))).fill(CLIFF_WIDE) : lengths(to - from), s = (to - from) / pieces.reduce((a, b) => a + b, 0)
+      const rocks = Math.max(1, Math.round((to - from) / CLIFF_WIDE)), pieces = w.rock ? Array(rocks).fill([(to - from) / rocks, CLIFF_WIDE, null]) : parts(from, to, here)
       let t = from
-      pieces.forEach((k, n) => {
-        const l = k * s, m = t + l / 2, h = Math.max(0.6, top(m) - Math.min(foot(t), foot(t + l), foot(m) + (Math.abs(lean) * l) / 2)), base = top(m) - h, [x, z] = P(m, 0), v = roll(x, z)
+      pieces.forEach(([l, k, what], n) => {
+        const s = l / k, m = t + l / 2, h = Math.max(0.6, top(m) - Math.min(foot(t), foot(t + l), foot(m) + (Math.abs(lean) * l) / 2)), base = top(m) - h, [x, z] = P(m, 0), v = roll(x, z)
         const room = -0.2 * !!w.rock + Math.min(...Array.from({ length: 21 }, (_, i) => i / 20).map((u) => depthAt(q, t + l * u, CLIFF_DEEP))), parts = []
         const put = (k, x, y, z, sx, sy, sz = 1, more) => parts.push({ k, x, y, z, yaw, sx, sy, sz, lean, ...more })
         if (w.rock) {
@@ -104,7 +122,8 @@ export function wallThings() {
           }
         } else {
           const high = Math.max(1, Math.min(3, Math.round(h / COURSE))), fits = Math.abs(s - 1) < 0.2 && Math.abs(h / (high * COURSE) - 1) < 0.2 && Math.abs(lean) < 0.03
-          const kind = k === 5 && high > 1 && fits && v < 0.75 ? (v < 0.3 ? 'vine_' : v < 0.55 ? 'drain_' : 'niche_') + high : `${roll(w.segs[0].x, w.segs[0].z, 3) < 0.35 ? 'rough' : 'wall'}${k}_${high}`
+          const own = what && ['vine', 'niche', 'drain', 'rough'].includes(what) && (high > 1 || what === 'drain' || what === 'rough') ? (what === 'rough' ? 'rough5_' : what + '_') + high : null
+          const kind = own || (planned ? `wall${k}_${high}` : k === 5 && high > 1 && fits && v < 0.75 ? (v < 0.3 ? 'vine_' : v < 0.55 ? 'drain_' : 'niche_') + high : `${roll(w.segs[0].x, w.segs[0].z, 3) < 0.35 ? 'rough' : 'wall'}${k}_${high}`)
           put(kind, x, base, z, s, h / (high * COURSE), Math.max(0.1, Math.min(1, room / CAP)))
           for (const [on, at] of [[a0 && n === 0, t + 0.45], [a1 && n === pieces.length - 1, t + l - 0.45]]) if (on && room > CAP * 0.8) { const [a, b] = P(at, 0); put('pier_' + high, a, base + lean * (at - m), b, 1, h / (high * COURSE), 1, { lean: 0 }) }
         }
@@ -127,6 +146,14 @@ export function wallThings() {
       })
     }
   })
+  // Along an edge in the open that the plan has neither wall nor rock for.
+  const set = []
+  for (const [x, z] of PLAN?.edges || []) {
+    if (set.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) continue
+    set.push([x, z])
+    const size = 0.55 + roll(x, z, 8) * 0.2, y = elevation(x, z)
+    rims.push({ x, y: y + 0.5, z, r: 2.4, tint: PLAIN, parts: [{ k: roll(x, z, 7) < 0.6 ? 'rockLow' : 'boulders', x, y: y - 0.08, z, yaw: roll(x, z, 9) * 6.283, sx: size, sy: size * 1.3, sz: size }] })
+  }
   return { things: out, banks, rims }
 }
 
@@ -163,7 +190,7 @@ export function plantThings() {
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))

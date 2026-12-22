@@ -7,7 +7,7 @@ export const CAP = 1.8, // metres from the face to the back of the cap
   LONG = 20 // metres: the longest piece (each fades by itself)
 const JUMP = 1.5, // the ground goes from foot to top this far behind the face (one step of the height map after it)
   LEVEL = 3.4 // and is level with the top as far back as this, and with the foot as far out
-export function wallOf({ id, rock = 0, pts, foot, top, on0 = false, on1 = false }) {
+export function wallOf({ id, rock = 0, features = [], pts, foot, top, on0 = false, on1 = false }) {
   const segs = []
   let len = 0
   for (let i = 1; i < pts.length; i++) {
@@ -16,7 +16,7 @@ export function wallOf({ id, rock = 0, pts, foot, top, on0 = false, on1 = false 
     segs.push({ id, rock, x, z, l, s: len, dx: (X - x) / l, dz: (Z - z) / l, f0: foot[i - 1], f1: foot[i], t0: top[i - 1], t1: top[i] })
     len += l
   }
-  return { id, rock, len, segs, on0, on1 }
+  return { id, rock, len, segs, on0, on1, features } // features: { kind, at, w }: what the plan has in its face, metres along it
 }
 // Beside a sloping street a wall comes in short level lengths, each a little higher than the last. Where two such lengths
 // meet, in line, their heights are made one, so that its top follows the street. A wall that crosses the slope, or one

@@ -4,7 +4,7 @@ import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex'
 import { paintGround, paintWork, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
-import { PLAN } from './city-plan.js'
+import { PLAN, onSquare } from './city-plan.js'
 import { splitter, pieceWork, pieces, SIDE } from './land.js'
 import { Laying } from './laying.js'
 import {
@@ -446,7 +446,8 @@ export function landscape(
           !(walkable(x, z) || yardCells.has(x + ',' + z) || landmarkCells.has(x + ',' + z)) ||
           !freeLot(x, z, 3, 3) ||
           nearStreet(x, z, 3) ||
-          near(water, x, z, 19)
+          near(water, x, z, 19) ||
+          onSquare(x, z, 3)
         )
           continue
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
