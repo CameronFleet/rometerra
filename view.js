@@ -1495,6 +1495,7 @@ export function createView(canvas, state) {
     }
     bake()
     renderer.render(scene,lens)
+    if (!region) keep.again() // drawn far from him: to be let go of afterwards
   }
   // M2-W10: cutscene cameras. Is the line eye→aim through a building (boom.js boxes)? And a tiny
   // offscreen render of a pose, to catch a shot that is one flat colour (inside something the boxes
@@ -1522,6 +1523,7 @@ export function createView(canvas, state) {
     renderer.render(scene, lens)
     renderer.readRenderTargetPixels(probeTarget, 0, 0, PROBE, PROBE, out)
     renderer.setRenderTarget(null)
+    if (!region) keep.again()
     ;[scene.fog.near, scene.fog.far] = fog
     return out
   }
