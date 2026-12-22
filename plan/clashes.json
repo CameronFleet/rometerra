@@ -1,0 +1,234 @@
+{
+ "plan": "v3.3.3",
+ "test": "Two things that stood on the same spot, one that replaced another, or two on the same ground of our map. Another century alone is no reason.",
+ "lineNumbers": "main 4f6de2d; test build c5cac52",
+ "clashes": [
+  {
+   "sure": "clear",
+   "goes": "Golden House (aurea)",
+   "stays": "Colosseum (passed), Baths of Trajan, Baths of Titus",
+   "why": "The Colosseum was built on the site of its lake; Trajan covered over and filled up the remains, and his baths buried a considerable part of it.",
+   "source": [
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Domus_Aurea.html",
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Trajani.html"
+   ],
+   "depends": [
+    "main: monuments.js:161 and 168 (building, pin, line), facts.js:44 (fact), architecture.js:40, games.js:713, geography.js:901, stow.js:19",
+    "test build: monuments.js:162 and 169, facts.js:44, architecture.js:42, games.js:713, geography.js:943, stow.js:19",
+    "tests: atlas.js:133 and 162, fidelity.js:193",
+    "map-1.js:8 (test build) holds its old ground for old saves: keep that row",
+    "no quest, story stop or named person found"
+   ],
+   "ground": "houses and gardens on the slope between the two baths and the Colosseum",
+   "at": [
+    517.5,
+    56.3
+   ]
+  },
+  {
+   "sure": "clear",
+   "goes": "Arch of Gallienus (mark89)",
+   "stays": "Porta Esquilina (mark126)",
+   "why": "They are one gate: the arch marks the site of the Porta Esquilina. Our map has both, 28 m apart.",
+   "source": [
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Porta_Esquilina.html",
+    "https://en.wikipedia.org/wiki/Arch_of_Gallienus"
+   ],
+   "depends": [
+    "main: monuments.js:817 only",
+    "the gate must stay: lemures-data.js:11, lemures-view.js:308 and quests/hearth.js:28 use it"
+   ],
+   "ground": "street and houses",
+   "at": [
+    784,
+    -263
+   ]
+  },
+  {
+   "sure": "clear",
+   "goes": "Temple of Flora, small one (mark70)",
+   "stays": "Temple of Flora on the Quirinal (northquirinal)",
+   "why": "Platner and Ashby know one Flora on the slope of the Quirinal, and another by the Circus. Our map has two on the Quirinal, 160 m apart. Which of the two spots is nearer the truth is not known.",
+   "source": [
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/F.html"
+   ],
+   "depends": [
+    "mark70: a label and small building in monuments.js only",
+    "northquirinal has a pin and a line (main: north.js:290, still under its old name, Quirinus)"
+   ],
+   "ground": "garden",
+   "at": [
+    191,
+    -814
+   ]
+  },
+  {
+   "sure": "clear",
+   "goes": "Pietas, the name statue (mark41)",
+   "stays": "Theatre of Marcellus",
+   "why": "Caesar destroyed the temple in 44 BC to make room for the theatre.",
+   "source": [
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Aedes_Pietatis.html",
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Theatrum_Marcelli.html"
+   ],
+   "depends": [
+    "a label only: monuments.js, list XI, second name"
+   ],
+   "ground": "nothing to fill: it stands between two temples",
+   "at": [
+    -248,
+    83
+   ]
+  },
+  {
+   "sure": "clear",
+   "goes": "the old Arch of Titus, old Arch of Constantine, old Column of Trajan (mark39, 82, 137)",
+   "stays": "the new models",
+   "why": "The same thing twice, already agreed.",
+   "source": [],
+   "depends": [
+    "monuments.js labels"
+   ],
+   "ground": "street and forum paving",
+   "at": null
+  },
+  {
+   "sure": "doubtful",
+   "goes": "one of the two rostra names (mark13 Rostra nova, mark15 Rostra vetera)",
+   "stays": "the one platform (rostra)",
+   "why": "Caesar moved the speakers’ platform to the north-west end of the Forum, so old and new are successive. We have one platform with both names near it.",
+   "source": [
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Rostra.html",
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Rostra_Augusti.html"
+   ],
+   "depends": [
+    "the platform itself carries much: chronicle.js:7, 19, 103, 139 and quests/ink-and-wax.js:176, 178, so it stays",
+    "the two names are labels only"
+   ],
+   "ground": "nothing to fill. Settle it with the turned Forum: Rostra nova goes if the platform stays by the Curia",
+   "at": null
+  },
+  {
+   "sure": "doubtful",
+   "goes": "Septizodium (mark81)",
+   "stays": "or keep it",
+   "why": "Not a clash of place: nothing of ours stood on its spot. It was a show front at the corner of the Palatine, facing the Appian Way, meant also as an entrance to the emperors’ precinct. Without the palace it is a front with nothing behind it. I would keep it: it was built to be seen by those arriving.",
+   "source": [
+    "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Septizonium.html"
+   ],
+   "depends": [
+    "a label and small building in monuments.js only"
+   ],
+   "ground": "houses, if it goes",
+   "at": [
+    169,
+    408
+   ]
+  },
+  {
+   "sure": "doubtful",
+   "goes": "Temple of Neptune, small one (mark61)",
+   "stays": "Basilica of Neptune (neptune, no model yet) and Temple of Hadrian (mark58)",
+   "why": "The Temple of Hadrian used to be called the Basilica of Neptune, so the small one may be the same mix-up. Not proved.",
+   "source": [
+    "https://en.wikipedia.org/wiki/Temple_of_Hadrian"
+   ],
+   "depends": [
+    "a label and small building in monuments.js only"
+   ],
+   "ground": "houses: two already overlap it",
+   "at": [
+    -359,
+    -426
+   ]
+  },
+  {
+   "sure": "doubtful",
+   "goes": "Arch of Fabius (mark4)",
+   "stays": "Domus Publica",
+   "why": "On our map only: the arch stands wholly inside the house’s lot. No history behind it.",
+   "source": [],
+   "depends": [
+    "label in monuments.js"
+   ],
+   "ground": "give it its own spot across the Sacred Way in the turned Forum",
+   "at": [
+    77,
+    17
+   ]
+  },
+  {
+   "sure": "doubtful",
+   "goes": "Arch of Augustus (mark3)",
+   "stays": "Temple of Castor, Basilica Julia",
+   "why": "On our map only: a fifth of the arch is in each lot.",
+   "source": [],
+   "depends": [
+    "label in monuments.js"
+   ],
+   "ground": "shift it when the Forum is turned",
+   "at": [
+    1,
+    43
+   ]
+  },
+  {
+   "sure": "doubtful",
+   "goes": "Esquiline water tower (mark91)",
+   "stays": "Baths of Trajan",
+   "why": "On our map only: it stands in the baths’ lot.",
+   "source": [],
+   "depends": [
+    "label in monuments.js"
+   ],
+   "ground": "move it just outside the lot",
+   "at": [
+    654,
+    -85
+   ]
+  }
+ ],
+ "checkedNoClash": [
+  {
+   "what": "Baths of Trajan and Baths of Titus",
+   "result": "both stay: Titus’s stood just west of Trajan’s",
+   "source": "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Titi.html"
+  },
+  {
+   "what": "Colossus and Temple of Venus and Roma",
+   "result": "both stay: Hadrian moved the statue to make room; ours stands between the temple and the Colosseum, where part of its base still is",
+   "source": "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Templum_Veneris_et_Romae.html"
+  },
+  {
+   "what": "Basilica of Constantine",
+   "result": "stays: it replaced a spice warehouse, which we don’t have",
+   "source": "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Basilica_Constantini.html"
+  },
+  {
+   "what": "Baths of Constantine",
+   "result": "stay: they were built over ordinary houses",
+   "source": "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Thermae_Constantinianae.html"
+  },
+  {
+   "what": "Domus Publica and the Vestals’ house",
+   "result": "both stay: they were neighbours, and ours is the small early house",
+   "source": "http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Atrium_Vestae.html"
+  },
+  {
+   "what": "Outer wall",
+   "result": "runs through the Amphitheatrum Castrense’s lot: a join to draw, no other landmark lot crossed by more than 0.1 m. That it used the amphitheatre is from general knowledge, not opened",
+   "source": ""
+  },
+  {
+   "what": "Base of Constantius",
+   "result": "not on our map",
+   "source": ""
+  },
+  {
+   "what": "Temple of Romulus",
+   "result": "not looked up: nothing of ours shares its spot except a house, p6748",
+   "source": ""
+  }
+ ],
+ "labelsOnLots": "Another 20 or so name statues stand on the lot of the building they name; no clash. The names of the palace’s parts are in palace-mentions.json; mark31, 32 and 33 stand on the villas of Quintus, Scaurus and Cicero."
+}
