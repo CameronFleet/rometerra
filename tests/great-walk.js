@@ -57,9 +57,9 @@ const VIEWS = {
   forumtrajan: {
     start: [62, -120],
     // open: the side the Basilica Ulpia will close; the rest are the joins with its neighbours, from both sides.
-    outside: { high: [0, -58, 3.4, 0.75, 100], open: [6, -56, 3.1, 0.12, 24], side: [44, -44.8, 1.5, 0.14, 18] },
+    outside: { high: [0, -20, 3.4, 0.8, 100], open: [6, -30, 0.12, 0.1, 24], side: [44, -44.8, 1.5, 0.14, 18] },
     inside: { square: [6, -28, 3.1, 0.12, 24], gate: [2, 14, 3.3, 0.1, 18], walk: [31.5, -30, 3.14, 0.14, 18], court: [-38.8, -11, -1.57, 0.1, 18], hall: [4, 29.8, 1.57, 0.12, 14], vestibule: [0, 43, 0.1, 0.1, 14], yard: [-42, 36, -0.9, 0.16, 18], augustus: [-26.1, 43.8, 3.14, 0.1, 14], caesar: [-54, 21.5, -1.57, 0.12, 16], corner: [-50, 27, -2.4, 0.25, 26] },
-    away: [62, -190],
+    away: [62, -260],
   },
   'arch-constantine': {
     start: [0, 170],
