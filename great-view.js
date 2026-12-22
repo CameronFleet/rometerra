@@ -36,6 +36,7 @@ const files = {
   ...Object.fromEntries(['house', 'garden', 'hall', 'left', 'right', 'shut'].map((k) => ['house-scaurus-' + k, (q) => import('./great-house-scaurus-' + k + '.js' + q)])),
   ...Object.fromEntries(['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'].map((k) => ['house-catulus-' + k, (q) => import('./great-house-catulus-' + k + '.js' + q)])),
   ...Object.fromEntries([...['stand', 'under', 'shut'].flatMap((k) => ['west', 'midwest', 'middle', 'mideast', 'bend'].map((s) => k + '-' + s)), 'gates', 'barrier-west', 'barrier-east', 'sand', 'shut-gates', 'crowd'].map((k) => ['circus-' + k, (q) => import('./great-circus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'court', 'hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes', 'shut'].map((k) => ['house-griffins-' + k, (q) => import('./great-house-griffins-' + k + '.js' + q)])),
   ...Object.fromEntries(['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((k) => ['theatre-' + k, (q) => import('./great-theatre-' + k + '.js' + q)])),
   ...Object.fromEntries(['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((k) => ['ulpia-' + k, (q) => import('./great-ulpia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
