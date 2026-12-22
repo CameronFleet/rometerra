@@ -507,7 +507,11 @@ export function streetIndex(sections, cell = 32) {
   function clear(lot, gap = 0.6) {
     const poly = corners(lot)
     const r = Math.hypot(lot.w, lot.d) / 2
-    for (const q of around(lot.x, lot.z, r + 12)) if (segPolyDistance(poly, q.x, q.z, q.X, q.Z) < q.half + gap) return false
+    for (const q of around(lot.x, lot.z, r + 12)) {
+      // (The lot lies within r of its middle: a strip further off than that needs no closer look.)
+      if (segDist(lot.x, lot.z, q.x, q.z, q.X, q.Z) > r + q.half + gap + 0.01) continue
+      if (segPolyDistance(poly, q.x, q.z, q.X, q.Z) < q.half + gap) return false
+    }
     return true
   }
   return { segs, around, nearestPoint, clear }

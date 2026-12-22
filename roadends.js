@@ -33,30 +33,43 @@ function cut(pts, s) {
   const p = pointAt(pts, s)
   return [...pts.slice(0, p.i), [p.x, p.z]]
 }
-// Nearest point on a street's centre line.
-function nearestOn(st, x, z) {
-  let best = null
-  for (let i = 1; i < st.pts.length; i++) {
-    const [ax, az] = st.pts[i - 1],
-      [bx, bz] = st.pts[i]
-    const l = Math.hypot(bx - ax, bz - az)
+// Nearest point on a street's centre line, in `at`; returns its distance. (Asked a hundred thousand times as the city
+// loads, so nothing is made on the way.)
+const at = { x: 0, z: 0 }
+function reachOf(st, x, z) {
+  const { pts } = st
+  let d = Infinity,
+    bx = 0,
+    bz = 0
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1],
+      q = pts[i],
+      ex = q[0] - p[0],
+      ez = q[1] - p[1],
+      l = Math.hypot(ex, ez)
     if (l < 0.01) continue
-    const dx = (bx - ax) / l,
-      dz = (bz - az) / l
-    const t = Math.max(0, Math.min(l, (x - ax) * dx + (z - az) * dz))
-    const px = ax + dx * t,
-      pz = az + dz * t
-    const d = Math.hypot(px - x, pz - z)
-    if (!best || d < best.d) best = { d, x: px, z: pz }
+    const dx = ex / l,
+      dz = ez / l,
+      t = Math.max(0, Math.min(l, (x - p[0]) * dx + (z - p[1]) * dz)),
+      px = p[0] + dx * t,
+      pz = p[1] + dz * t,
+      e = Math.hypot(px - x, pz - z)
+    if (e < d) (d = e), (bx = px), (bz = pz)
   }
-  return best
+  at.x = bx
+  at.z = bz
+  return d
+}
+function nearestOn(st, x, z) {
+  const d = reachOf(st, x, z)
+  return d < Infinity ? { d, x: at.x, z: at.z } : null
 }
 // Is (x, z) on another street's roadway (or touching its end)?
 function onOther(streets, me, x, z, pad = 0) {
   for (const st of streets) {
     if (st === me) continue
-    const n = nearestOn(st, x, z)
-    if (n && n.d <= half(st).road + pad) return st
+    const c = CLASSES[st.cls] || CLASSES.street
+    if (reachOf(st, x, z) <= c.carriage / 2 + c.kerb + pad) return st
   }
   return null
 }

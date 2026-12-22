@@ -703,7 +703,8 @@ export function freeLot(x, z, w, d, gap = 2, yaw = 0) {
         if (Math.abs(q[0] - x) > ex + q[5] + gap || Math.abs(q[1] - z) > ez + q[6] + gap) continue
         if (!yaw && !q[4]) return false
         mine ??= corners({ x, z, w, d, yaw }, gap / 2)
-        if (overlap(mine, corners({ x: q[0], z: q[1], w: q[2], d: q[3], yaw: q[4] }, gap / 2))) return false
+        if (q[7] !== gap) (q[7] = gap), (q[8] = corners({ x: q[0], z: q[1], w: q[2], d: q[3], yaw: q[4] }, gap / 2)) // (kept: the next to ask mostly wants the same gap)
+        if (overlap(mine, q[8])) return false
       }
   return true
 }
@@ -712,7 +713,7 @@ const none = []
 function indexLots() {
   for (; indexed < footprints.length; indexed++) {
     const [a, b, c, f, turn = 0] = footprints[indexed],
-      q = [a, b, c, f, turn, spanX(c, f, turn), spanZ(c, f, turn)]
+      q = [a, b, c, f, turn, spanX(c, f, turn), spanZ(c, f, turn), NaN, null]
     for (let i = Math.floor((a - q[5]) / LOT); i <= Math.floor((a + q[5]) / LOT); i++)
       for (let j = Math.floor((b - q[6]) / LOT); j <= Math.floor((b + q[6]) / LOT); j++) {
         const k = i * 4096 + j
@@ -1171,30 +1172,40 @@ export function blockProp(x, z, w, d, yaw = 0) {
 // with its own (`connected` below), so nobody is ever put down in one (a parked save, a dropped thing).
 const touched = []
 const NOOK = 400 // cells; anything bigger is a real place
+const NEXT = [1, 0, -1, 0, 0, 1, 0, -1] // x, z of the four neighbours
 export function seal() {
   const out = [],
-    met = new Uint8Array(cells.length) // 1: joined to a real place, 2: in the patch being filled
+    met = new Uint8Array(cells.length), // 1: joined to a real place, 2: in the patch being filled
+    list = new Int32Array(2 * NOOK + 8) // the patch: x, z, x, z ... (one list for all: thousands of small ones were 300 MB)
   const walkable = cityWalkable // (only the city's own cells are ever touched)
-  for (const [x, z] of touched)
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      if (!walkable(x + a, z + b) || met[key(x + a, z + b)]) continue
-      const list = [[x + a, z + b]]
-      met[key(x + a, z + b)] = 2
-      let free = false
-      for (let n = 0; n < list.length && !free; n++)
-        for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const i = list[n][0] + c,
-            j = list[n][1] + d
+  for (let t = 0; t < touched.length; t++)
+    for (let e = 0; e < 8; e += 2) {
+      const x = touched[t][0] + NEXT[e],
+        z = touched[t][1] + NEXT[e + 1]
+      if (!walkable(x, z) || met[key(x, z)]) continue
+      list[0] = x
+      list[1] = z
+      let size = 1,
+        free = false
+      met[key(x, z)] = 2
+      for (let n = 0; n < size && !free; n++)
+        for (let f = 0; f < 8; f += 2) {
+          const i = list[2 * n] + NEXT[f],
+            j = list[2 * n + 1] + NEXT[f + 1]
           if (!walkable(i, j)) continue
           const k = key(i, j)
-          if (met[k] === 1 || list.length >= NOOK) {
+          if (met[k] === 1 || size >= NOOK) {
             free = true
             break
           }
-          if (!met[k]) (met[k] = 2), list.push([i, j])
+          if (!met[k]) (met[k] = 2), (list[2 * size] = i), (list[2 * size++ + 1] = j)
         }
-      if (free) for (const [i, j] of list) met[key(i, j)] = 1
-      else for (const [i, j] of list) (cells[key(i, j)] = 0), out.push([i, j])
+      for (let n = 0; n < size; n++) {
+        const i = list[2 * n],
+          j = list[2 * n + 1]
+        if (free) met[key(i, j)] = 1
+        else (cells[key(i, j)] = 0), out.push([i, j])
+      }
     }
   touched.length = 0
   return out
@@ -1252,16 +1263,11 @@ function linkStreets() {
           for (let i = 0; i < n; i++) {
             const p = stack[i],
               u = (p % w) - x
-            function visit(b) {
-              if (cells[b] === 1) {
-                stack[n++] = b
-                cells[b] = mark
-              }
-            }
-            if (u > 0) visit(p - 1)
-            if (u < width - 1) visit(p + 1)
-            if (p >= lo + w) visit(p - w)
-            if (p < hi - w) visit(p + w)
+            // (No helper function here: one made for each of 5.6 million cells was 600 MB of rubbish while loading.)
+            if (u > 0 && cells[p - 1] === 1) (cells[p - 1] = mark), (stack[n++] = p - 1)
+            if (u < width - 1 && cells[p + 1] === 1) (cells[p + 1] = mark), (stack[n++] = p + 1)
+            if (p >= lo + w && cells[p - w] === 1) (cells[p - w] = mark), (stack[n++] = p - w)
+            if (p < hi - w && cells[p + w] === 1) (cells[p + w] = mark), (stack[n++] = p + w)
           }
         }
     }

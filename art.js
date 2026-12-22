@@ -196,7 +196,7 @@ const tint = (hex) => {
 }
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
   if (!shapes.has(id)) {
-    const g = make()
+    const g = make(id)
     shapes.set(id, (g.index ? g.toNonIndexed() : g).getAttribute('position'))
   }
   const p = shapes.get(id).array,
@@ -311,10 +311,22 @@ const wedgeShape = () => {
   return g
 }
 const prism = (x, y, z, w, h, d, c, ry = 0) => shape('prism', wedgeShape, x, y, z, w, h, d, c, 0, ry)
-const rock = (x, y, z, w, h, d, c, r = 0, angle = 0) =>
-  shape('rock', () => new T.DodecahedronGeometry(1), x, y, z, w, h, d, c, r, angle)
+const boulder = () => new T.DodecahedronGeometry(1)
+const rock = (x, y, z, w, h, d, c, r = 0, angle = 0) => shape('rock', boulder, x, y, z, w, h, d, c, r, angle)
+const drum = (id) => {
+  const [n, ratio] = id.split(':').map(Number)
+  return new T.CylinderGeometry(ratio, 1, 1, n)
+}
+const drums = new Map() // sides -> ratio -> id: a name and a function made for each of 100,000 calls is rubbish by the megabyte
+function drumId(n, ratio) {
+  let row = drums.get(n)
+  if (!row) drums.set(n, (row = new Map()))
+  let id = row.get(ratio)
+  if (!id) row.set(ratio, (id = n + ':' + ratio))
+  return id
+}
 function cyl(x, y, z, r, h, c, n = 12, ratio = 1, rot = 0, angle = 0, tilt = 0) {
-  shape(n + ':' + ratio, () => new T.CylinderGeometry(ratio, 1, 1, n), x, y, z, r, h, r, c, rot, angle, tilt)
+  shape(drumId(n, ratio), drum, x, y, z, r, h, r, c, rot, angle, tilt)
 }
 // Turn +Z onto the track or across a stall and keep the lot in one batch.
 function yardHorse(x, y, z, coat, team = 0) {
