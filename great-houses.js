@@ -8,7 +8,7 @@ const within = ([a, b, c, d], u, v) => u > a && u < b && v > c && v < d
 const box = (q) => [q.x0 ?? -q.x, q.x1 ?? q.x, q.z0, q.z1]
 // roofs: [[u from, u to, v from, v to], height of the ceiling, the hole in it open to the sky?], the first that fits counts.
 // closed: the side doors nobody can use yet (names of the plan's gaps). indoors: past the doors, courts and gardens too.
-function house(plan, D, gaps, { roofs, indoors, closed = [], inner, shell, sees = 110, rooms = 35, height = plan.inside.floor, ...rest }) {
+function house(plan, D, gaps, { roofs, indoors, closed = [], inner, shell, sees = 110, rooms = 20, height = plan.inside.floor, ...rest }) {
   const doors = closed.map((k) => gaps[k])
   const barred = (u, v) => doors.some((q) => { const [a, b] = q.on === 'x' ? [u, v] : [v, u]; return Math.abs(a - q.at) < 0.9 && Math.abs(b - q.c) < q.w / 2 })
   const roof = (u, v) => roofs.find(([q]) => within(q, u, v))
@@ -28,7 +28,8 @@ function house(plan, D, gaps, { roofs, indoors, closed = [], inner, shell, sees 
     outer: 'house',
     inner,
     draw: { ...Object.fromEntries(shell.map((k) => [k, sees])), ...Object.fromEntries(inner.map((k) => [k, rooms])) },
-    sooner: 40,
+    sooner: 20, // (their rooms are heavy: fetched from 40 m, let go from 60)
+    brief: true,
     set: {}, // (its lens is a forum's: from outside, through what fades, as long as there is room; close to him under a roof)
     ...rest,
   }

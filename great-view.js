@@ -348,7 +348,8 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     if (opening && q.ahead) for (const k of Object.keys(q.o.draw)) if (!q.asked[k] && !q.o.inners.includes(k) && q.away < from(q.o, k)) fetchPiece(q, k)
     const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.keys(o.draw).map((k) => from(o, k)))
     if (q.rank > reach + o.sooner + 60 && Object.keys(q.asked).length) release(q)
-    else if (!rooms.has(q) && Object.keys(q.asked).some((k) => roomy(o, k))) release(q, (k) => roomy(o, k))
+    // (brief: a house's rooms go again as soon as he has left it well behind, not only when two others are nearer.)
+    else if ((!rooms.has(q) || (o.brief && q.rank > o.draw[o.inners[0]] + o.sooner + 20)) && Object.keys(q.asked).some((k) => roomy(o, k))) release(q, (k) => roomy(o, k))
     const inner = o.draw[o.inners[0]] + o.sooner, doors = o.doors || { shut: o.inners[0] }
     const [hu, hv] = p ? within(o, p.x, p.z) : [0, 0], sees = (name) => !o.sees || !p || o.sees(name, hu, hv, q.his < 1 ? floorAt(o, hu, hv) : 0)
     // Outside and doors first, then the room and its sunlight; one piece at a time.
