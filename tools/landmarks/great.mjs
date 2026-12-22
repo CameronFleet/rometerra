@@ -40,6 +40,7 @@ const wanted = {
   mark3: { far: ['arch', 'bronzes'], near: ['arch', 'bronzes'] },
   mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },
+  concord: { far: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'] },
   rostra: { far: ['platform', 'bronzes', 'things'], near: ['platform', 'bronzes', 'things'] },
   // (under, deep: their footings, where the walls are not one even block)
   'house-hortensius': { model: 'hortensius', far: ['house', 'garden', 'shut'], near: ['house', 'garden', 'shut', 'hall', 'court'], under: [[-17.47, 17.47, -22.55, 19.17], [-7.9, 7.9, 19, 22.7]], deep: 1.2 },

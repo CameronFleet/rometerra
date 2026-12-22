@@ -25,7 +25,7 @@ export default {
     { kind: 'known', text: 'Bankers and money changers had their shops on this side of the Forum. People called the place “by the new shops”. The “old shops” were opposite.' },
     { kind: 'known', text: 'Butchers were here first. Before 310 BC they had to go, and the bankers moved in. A writer of Cicero’s time said the Forum grew more dignified.' },
     { kind: 'known', text: 'Cicero jokes about people who can’t stand the sun by the new shops, and move across to the shady side.' },
-    { kind: 'likely', text: 'Tables in the open, in front of the shops. The shops are certain; the tables, scales and tablets are how we picture the work.' },
+    { kind: 'guessed', text: 'Tables in the open. The Basilica behind was being rebuilt from about 54 BC, so nobody knows whether the old shops still stood in January 49 BC. Scales and tablets are guesses too.' },
     { kind: 'guessed', text: 'The covered table. In January 49 BC many rich Romans fled the city, so one of our bankers has gone too.' },
   ],
   pieces: { tables: { w: 14, d: 2.4, h: 2, cell: 0.09, reach: 5, draw: tables } },
