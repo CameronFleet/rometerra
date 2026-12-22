@@ -616,3 +616,26 @@ export function person(b, { long = false, tunic = 0xc9a070, cloak = null, skin =
     else { down(1); down(-1) }
   })
 }
+// A banker's or money changer's table, w wide, d deep, h high, its front to +z. what: 'coins' (heaps of coins, scales), 'books' (wax tablets and a purse), 'shut' (a cloth over it all). cloth: the hanging in front.
+export function moneyTable(b, { w = 1.5, d = 0.75, h = 0.95, what = 'coins', cloth = 0x2f6a72, wood = 0x7d452a } = {}) {
+  const L = b.level, T = d / 2, shut = what === 'shut', low = shut ? 0.25 : h - 0.46
+  if (!L) { b.box(0, h - 0.4, 0, w, 0.4, d, shut ? cloth : wood, 'fblrt'); return }
+  if (!shut) b.box(0, h - 0.08, 0, w, 0.08, d, wood, 'fblrt')
+  for (const x of [-1, 1]) for (const z of [-1, 1]) b.limb([x * (w / 2 - 0.12), 0, z * (T - 0.08)], [x * (w / 2 - 0.2), h - 0.08, z * (T - 0.12)], 0.05, 0.04, dim(wood, 0.85), 4, false)
+  const hang = (m, l, n) => { for (let i = 0; i < n; i++) { const U = (k) => -l + (2 * l * k) / n, o = (k) => 0.02 + (k % 2) * 0.035, v = (k) => low - (k % 2) * 0.04, q = [m(U(i), v(i), o(i)), m(U(i + 1), v(i + 1), o(i + 1)), m(U(i + 1), h + 0.005, 0.01), m(U(i), h + 0.005, 0.01)]; b.both(() => b.quad(...q, dim(cloth, i % 2 ? 1 : 0.86))) } }
+  hang(faceTo(0, T), w / 2, L === 2 ? 6 : 3)
+  if (shut) { hang(faceTo(0, -T, pi), w / 2, 4); for (const s of [-1, 1]) hang(faceTo((s * w) / 2, 0, (s * pi) / 2), T, 2); b.quad([-w / 2, h + 0.01, T], [w / 2, h + 0.01, T], [w / 2, h + 0.01, -T], [-w / 2, h + 0.01, -T], cloth); return }
+  if (L < 2) return
+  const at = (x, z, fn) => b.at(x * w, h, z * d, fn), S = [-1, 1]
+  if (what === 'books') { for (const [x, z, a] of [[-0.3, 0.1, 0.2], [-0.27, 0.12, -0.15], [0.02, 0.05, 0.1]]) b.at(x * w, h + (a < 0 ? 0.05 : 0), z * d, () => { b.box(0, 0, 0, 0.36, 0.045, 0.28, 0xb07a4a, 'fblrt'); if (a < 0.2) slab(b, -0.14, 0.14, -0.1, 0.1, 0.05, 0x4a2e26) }, a); at(0.32, 0.08, () => b.lathe([[0.1, 0], [0.14, 0.09], [0.05, 0.2], [0.09, 0.26]], 7, 0x8f4a30)); return }
+  for (const [x, z, n, c] of [[-0.38, 0.16, 5, STONE.gilt], [-0.28, 0.02, 3, 0xcfd2cc], [-0.32, 0.3, 4, 0xcfd2cc], [-0.2, 0.22, 2, 0x8a5a2c]]) at(x, z, () => b.lathe([[0.06, 0], [0.06, 0.028 * n], [0, 0.028 * n]], 6, c))
+  at(0.24, 0, () => { const c = 0x8a5a2c; b.lathe([[0.13, 0], [0.12, 0.03], [0.022, 0.06], [0.018, 0.62], [0, 0.66]], 6, c); b.limb([-0.32, 0.57, 0], [0.32, 0.61, 0], 0.014, 0.014, c, 3); for (const s of S) { const y = 0.59 + s * 0.02; b.both(() => { for (const k of S) b.quad([s * 0.32 - 0.006, y, 0], [s * 0.32 + 0.006, y, 0], [s * 0.32 + k * 0.1 + 0.006, y - 0.3, 0], [s * 0.32 + k * 0.1 - 0.006, y - 0.3, 0], c); b.at(s * 0.32, y - 0.33, 0, () => b.lathe([[0, 0], [0.12, 0.05]], 7, 0xc98a3e)) }) } })
+}
+// A stone lion lying down, 1 long, looking to +z, forepaws out: about 110 triangles near.
+export function lyingLion(b, { stone = STONE.travertine, mane = dim(stone, 0.86) } = {}) {
+  if (!b.level) { b.box(0, 0, -0.12, 0.34, 0.3, 0.76, stone, 'fblrt'); b.box(0, 0.12, 0.26, 0.34, 0.42, 0.28, mane, 'fblrt'); return }
+  const n = b.level === 2 ? 8 : 5
+  b.blob(0, 0.17, -0.12, 0.17, 0.17, 0.4, stone, n); b.box(0, 0.05, 0.12, 0.28, 0.3, 0.2, stone, 'fblr')
+  b.blob(0, 0.4, 0.2, 0.2, 0.22, 0.17, mane, n); b.box(0, 0.33, 0.33, 0.17, 0.17, 0.13, stone, 'fblrt'); b.box(0, 0.31, 0.41, 0.12, 0.09, 0.08, dim(stone, 1.04), 'flrt')
+  for (const s of [-1, 1]) { b.box(s * 0.13, 0, 0.32, 0.09, 0.08, 0.36, stone, 'flrt'); b.blob(s * 0.17, 0.13, -0.3, 0.07, 0.13, 0.15, stone, 5); b.box(s * 0.2, 0, -0.2, 0.08, 0.07, 0.24, stone, 'flrt'); if (b.level === 2) { b.box(s * 0.05, 0.42, 0.39, 0.03, 0.03, 0.015, 0x3a2a22, 'f'); b.blob(s * 0.12, 0.54, 0.24, 0.04, 0.05, 0.03, stone, 4) } }
+}
