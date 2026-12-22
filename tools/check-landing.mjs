@@ -1,5 +1,5 @@
 // Does everything that is finished land in the city? Lays each baked model on a plan version at its true outline and
-// looks for what is in the way.
+// looks for what is in the way. Houses, landmarks, shrines and latrines may not stand in the river, on a bridge or on a street.
 //
 //   node tools/check-landing.mjs plan/v3.4            problems only; exit 1 if there is one that isn't accepted
 //   node tools/check-landing.mjs plan/v3.4 --all      the accepted ones and the notes in full too
@@ -158,6 +158,26 @@ all.forEach((a, i) => {
   for (const b of plots) if (near(b)) { const [n, at] = on(b, 0.3); if (n > 1) problem('house on a lot', a.id, b.id, n, at) }
 })
 
+// ---- nothing in the river, on a bridge or on a street ----
+// river.json in the plan folder, or plan/river-and-walls.json for versions older than that file. half: from the river's middle to the water's edge; deck: half the width of a bridge.
+const waterFile = join(resolve(dir), 'river.json'), W = read(existsSync(waterFile) ? waterFile : join(root, 'plan/river-and-walls.json')), HALF = W.half ?? 26, DECK = W.deck ?? 5.5, ISLE = W.isle ?? 45
+const inRiver = (x, z) => Math.hypot(x - W.island[0], z - W.island[1]) > ISLE && W.river.slice(1).some((b, i) => toLine(x, z, W.river[i], b) < HALF)
+const onDeck = (x, z) => W.decks.some((b) => { const a = x - b.x, c = z - b.z; return Math.abs(a * b.dx + c * b.dz) < b.length / 2 && Math.abs(c * b.dx - a * b.dz) < DECK })
+const laneCells = new Map(); for (const l of lanes) { const r = l.half + 10; for (let i = Math.floor((Math.min(l.a[0], l.b[0]) - r) / 20); i <= Math.floor((Math.max(l.a[0], l.b[0]) + r) / 20); i++) for (let j = Math.floor((Math.min(l.a[1], l.b[1]) - r) / 20); j <= Math.floor((Math.max(l.a[1], l.b[1]) + r) / 20); j++) { const k = i + ',' + j; laneCells.has(k) ? laneCells.get(k).push(l) : laneCells.set(k, [l]) } }
+const modelled = new Set(list.models.map((m) => m.id))
+for (const [sort, rows] of [['house', plots], ['landmark', all.filter((o) => !o.gone && o.w)], ['shrine', shrines], ['latrine', latrines]]) for (const [n, q0] of rows.entries()) {
+  const q = { ...q0, w: q0.w ?? 1.6, d: q0.d ?? 1.6 }, name = q.id ?? `${sort} ${n + 1}`, C = Math.cos(q.yaw || 0), S = Math.sin(q.yaw || 0), step = Math.max(0.5, Math.min(q.w, q.d) / 24), cell = step * step
+  let wet = 0, deck = 0, at; const on = new Map()
+  for (let u = -q.w / 2 + step / 2; u < q.w / 2; u += step) for (let v = -q.d / 2 + step / 2; v < q.d / 2; v += step) {
+    const x = q.x + u * C + v * S, z = q.z - u * S + v * C
+    if (onDeck(x, z)) { deck += cell; at ??= [x, z] } else if (inRiver(x, z)) { wet += cell; at ??= [x, z] }
+    if (!q.open && q.kind !== 'arch' && !modelled.has(q.id)) { const seen = new Set(); for (const l of laneCells.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)) || []) if (!seen.has(l.id) && toLine(x, z, l.a, l.b) < l.half - 0.3) { seen.add(l.id); const o = on.get(l.id) ?? { m: 0, at: [x, z] }; o.m += cell; on.set(l.id, o) } }
+  }
+  if (wet > 1) problem('stands in the river', name, sort, wet, at)
+  if (deck > 1) problem('stands on a bridge', name, sort, deck, at)
+  for (const [id, o] of on) if (o.m > 1) problem('stands on a street', name, id, o.m, o.at)
+}
+
 // ---- street types: named, baked, and no bigger than their lots ----
 const types = new Map(), use = (model, q) => { const t = types.get(model) ?? { n: 0, w: 1e9, d: 1e9 }; t.n++; t.w = Math.min(t.w, q.w); t.d = Math.min(t.d, q.d); types.set(model, t) }
 const waiting = new Map()
@@ -184,7 +204,7 @@ const wrong = found.filter((p) => !reason(p)), fineToo = found.filter(reason)
 const stale = accepted.filter((a) => !found.some((p) => p.kind === a.kind && p.id === a.id && p.what === a.what))
 if (flag('json')) console.log(JSON.stringify({ plan: dir, wrong, accepted: fineToo.map((p) => ({ ...p, why: reason(p).why })), notes, stale }, null, 1))
 else {
-  const unit = { 'small monument in houses': (s) => Math.round(s * 100) + '%', 'two models in one place': (s) => s + ' sq m', 'two lots overlap': (s) => s + ' sq m', 'house on a lot': (s) => s + ' sq m' }, plain = /^(way in|no walk|no way|no place|piece not|planned|type not|house without)/
+  const unit = { 'small monument in houses': (s) => Math.round(s * 100) + '%', 'two models in one place': (s) => s + ' sq m', 'two lots overlap': (s) => s + ' sq m', 'house on a lot': (s) => s + ' sq m', 'stands in the river': (s) => s + ' sq m', 'stands on a bridge': (s) => s + ' sq m', 'stands on a street': (s) => s + ' sq m' }, plain = /^(way in|no walk|no way|no place|piece not|planned|type not|house without)/
   const kinds = [...new Set(wrong.map((p) => p.kind))]
   for (const k of kinds) {
     const rows = wrong.filter((p) => p.kind === k).sort((a, b) => b.size - a.size)
