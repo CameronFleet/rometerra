@@ -487,7 +487,7 @@ export function procession(b, map, u0, u1, v, high, who, { stone = STONE.luna, r
 // ---- Trajan's forum and basilica: Dacian prisoners, portrait shields.
 // A Dacian nobleman or warrior taken prisoner, 1 tall, feet on y = 0, looking +z: long-sleeved belted tunic, trousers, fringed cloak pinned on the right shoulder, beard, wrists crossed in front. Shown upright and grave.
 // cap: the soft cap of the nobles, or bare head and long hair; left: which wrist lies on top; turn: of the head; open: he stands before a wall, so his back is left out. About 370 triangles, 190 with fine < 1 (for rows seen from below).
-export function dacian(b, { stone = STONE.luna, tunic = STONE.ivory, cloak = STONE.pavonazzetto, trousers = tunic, hair = dim(stone, 0.6), cap = true, left = true, turn = 0, open = true, fine = 1 } = {}) {
+export function dacian(b, { stone = STONE.luna, tunic = STONE.ivory, cloak = STONE.pavonazzetto, trousers = tunic, hair = dim(stone, 0.6), cap = true, left = true, turn = 0, open = true, fine = 1, head = 1 } = {}) { // head: larger than life, for statues high up
   const h2 = open ? pi / 2 + 0.25 : pi, dark = dim(cloak, 0.66)
   if (!b.level) { b.quad([-0.19, 0.1, 0.1], [0.19, 0.1, 0.1], [0.14, 0.82, 0.1], [-0.14, 0.82, 0.1], cloak); b.quad([-0.06, 0.82, 0.12], [0.06, 0.82, 0.12], [0.05, 1, 0.1], [-0.05, 1, 0.1], stone); return }
   const low = b.level < 2 || fine < 1, n = low ? 6 : 8, q = low ? 3 : 4, skirt = (i) => (i % 2 ? tunic : dim(tunic, 0.72)), fold = (p, q, k, col) => { for (let i = 0; i < k; i++) b.lathe([p, q], 1, col(i), -h2 + (2 * h2 * i) / k, -h2 + (2 * h2 * (i + 1)) / k) }
@@ -514,7 +514,7 @@ export function dacian(b, { stone = STONE.luna, tunic = STONE.ivory, cloak = STO
     else if (cap) { b.lathe([[0.06, 0.018, 0.75], [0.061, 0.045], [0.043, 0.078]], 6, cloak); b.blob(0, 0.082, 0.02, 0.036, 0.024, 0.04, cloak, 5) } // its top falls forward
     else b.lathe([[0.06, 0.02, 0.8], [0.054, 0.052], [0, 0.076]], low ? 5 : 6, hair)
     for (const s of [-1, 1]) b.limb([s * 0.05, 0.02, -0.012], [s * 0.066, -0.085, 0], 0.022, 0.03, hair, 3, !low) // long hair to the shoulders
-  }, turn, 1, 0.1)
+  }, turn, head, 0.1)
 }
 // A round shield with a portrait bust in it, radius 1, looking +z. who: 'emperor', 'lady', 'elder' (bald). About 215 triangles, 110 with fine < 1.
 export function portraitShield(b, who = 'emperor', { rim = STONE.gilt, field = 0x6b4356, stone = STONE.luna, robe = STONE.ivory, hair = dim(stone, 0.55), fine = 1 } = {}) {
