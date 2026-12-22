@@ -71,14 +71,14 @@ export const terraced = [{
     { id: 'velabrum-brow', up: 23.4, poly: [[-12, 162], [-26, 162], [-22, 196], [-14, 222], [2, 214], [-6, 190]] },
   ], rock: [],
   roads: [
-    { id: 'clivus-victoriae', name: 'Clivus Victoriae (new line)', half: 4.1, pts: [[130, 35], [140, 68], [112, 90], [60, 99], [24, 109], [8, 129], [-2, 152], [12, 160]], at: { 0: 0, 7: 23.4 } },
+    { id: 'clivus-victoriae', name: 'Clivus Victoriae (new line)', half: 4.1, pts: [[130, 35], [140, 68], [112, 90], [60, 99], [24, 109], [8, 129], [-2, 149], [11, 156.5]], at: { 0: 0, 7: 23.4 } },
     { id: 'clivus-palatinus', name: 'Clivus Palatinus', half: 3, foot: true, pts: [[140, 68], [147.5, 96], [148.3, 103.3]], at: { 0: 3.5, 1: 6.4, 2: 6.4 } },
   ],
   stairs: [
     { id: 'steps-palatine', name: 'Steps to the great houses', half: 2.5, pts: [[144, 106], [84.9, 141.2]], foot: 6.4, top: 24.6 },
     { id: 'steps-circus', name: 'Steps from the Circus', half: 2.5, pts: [[-38.4, 210.6], [26, 274.1]], foot: 0, top: 24.05 },
   ],
-  lanes: [{ id: 'palatine-walk', half: 2.2, pts: [[12, 160], [23, 161], [40, 152], [66, 146], [80, 144]], up: [23.4, 24.6] }, { id: 'circus-walk', half: 2.2, pts: [[30, 278], [36, 284], [60, 305]], up: [24.05, 24.6] }],
+  lanes: [{ id: 'quintus-door', half: 2, pts: [[24, 158], [22.8, 163.8]], up: 23.4 }, { id: 'palatine-walk', half: 2.2, pts: [[11, 156.5], [24, 158], [40, 151], [66, 146], [80, 144]], up: [23.4, 24.6] }, { id: 'circus-walk', half: 2.2, pts: [[30, 278], [36, 284], [60, 305]], up: [24.05, 24.6] }],
   rows: [], green: [],
   view: { at: [24, 122], to: [0, -10], note: 'open edge over the Forum' }, people: [], pieces: [], paved: [],
 }, {
@@ -86,14 +86,14 @@ export const terraced = [{
   box: [-392, 400, 232, 862], levels: [], rock: [], roads: [], stairs: [],
   streets: [{ id: 'steps-aventine', name: 'The street of steps', from: [-213, 427], to: [-237.3, 502.6], foot: 0, top: 13.65, open: ['2a', '4b'] }],
   lanes: [{ id: 'steps-aventine-foot', half: 2.4, pts: [[-213, 427], [-206, 408], [-197, 390]], up: 0 }, { id: 'southdiana-foot', half: 2.2, pts: [[-31, 690], [-36, 700], [-39, 712]], up: [3.8, 0] }],
-  rows: [], green: [], view: { at: [-330, 640], to: [-420, 600], note: 'over the river and the docks' }, people: [], pieces: [], paved: [],
+  rows: [], green: [], view: { at: [-330, 640], to: [-420, 600], note: 'over the river and the docks' }, closed: [{ at: [-200, 446], why: 'gardens behind the street of steps' }], people: [], pieces: [], paved: [],
 }, {
   hill: 'Quirinal', character: 'old families and gardens: vines in rows on the steep sides, myrtles and a private wood above', basis: 'wood and pomegranates sourced, the vines our choice', first: 'vines on the steep side',
   box: [-20, -780, 420, -236], levels: [], rock: [], roads: [],
   stairs: [{ id: 'steps-quirinal', name: 'Steps by the vines', half: 2.5, pts: [[214.5, -334], [208.3, -396.9]], foot: 0, top: 16.9 }],
   lanes: [{ id: 'steps-quirinal-foot', half: 2.4, pts: [[214.5, -331], [231, -334]], up: 0 }, { id: 'quirinal-walk', half: 2.2, pts: [[208, -400], [204, -412], [193, -440]], up: [16.9, 17.2] }, { id: 'quirinal-tip', half: 2.2, pts: [[141.5, -272], [141, -300], [142, -345], [152, -385]], up: [19.2, 16.7] }],
   rows: [], green: [{ id: 'vines-quirinal-1', kind: 'vines', poly: [[232, -372], [222, -350], [218, -400], [232, -440], [262, -480], [268, -470]] }, { id: 'vines-quirinal-2', kind: 'vines', poly: [[62, -642], [96, -618], [150, -668], [262, -722], [262, -742], [150, -700], [90, -672]] }],
-  view: { at: [178, -262], to: [240, -120], note: 'over the Subura' }, people: [], pieces: [], paved: [],
+  view: { at: [178, -262], to: [240, -120], note: 'over the Subura' }, closed: [{ at: [117, -663], why: 'vineyard' }], people: [], pieces: [], paved: [],
 }, {
   hill: 'Viminal', character: 'the smallest: low and soft, basket-makers among pollard willows', basis: 'willows sourced (the name), the rest our choice', first: 'the willows in the hollow',
   box: [290, -622, 600, -310], levels: [], rock: [], roads: [],
@@ -115,5 +115,5 @@ export const terraced = [{
   lanes: [{ id: 'caelian-foot', half: 2.2, pts: [[455.4, 539], [462, 552], [486, 566]], up: [2, 1.5] }, { id: 'caelian-walk', half: 2.2, pts: [[448, 488.5], [446, 474], [450, 462]], up: [13.05, 14] }],
   rows: [], green: [{ id: 'oaks-south', kind: 'oaks', poly: [[376, 488], [438, 494], [446, 532], [400, 528], [372, 508]] }, { id: 'oaks-west', kind: 'oaks', poly: [[286, 236], [316, 236], [312, 262], [320, 330], [286, 330]] }],
   pieces: [{ piece: 'quarry', at: [281, 285], y: 0, yaw: -1.571 }],
-  view: { at: [322, 345], to: [200, 330], note: 'over the valley to the Palatine and the Circus' }, people: [], paved: [],
+  view: { at: [322, 345], to: [200, 330], note: 'over the valley to the Palatine and the Circus' }, closed: [{ at: [377, 492], why: 'oak slope' }], people: [], paved: [],
 }]

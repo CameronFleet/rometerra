@@ -429,6 +429,14 @@ export const ring = []
   for (const l of [...vias, ...rest]) for (const back of [20, 72, 128]) step(l, back > 100 ? 90 : 56, (p, dx, dz) => { for (const side of [-1, 1]) { const villa = back > 50 && roll() < 0.22, o = beside(l, p, dx, dz, side, back + roll() * 9, villa ? 30 : 30 + Math.floor(roll() * 24), villa ? 26 : 26 + Math.floor(roll() * 18), villa ? 'villa' : 'garden'); o.yaw += (roll() - 0.5) * 0.24; if (roll() < 0.24) continue; if (!villa) o.look = roll() < 0.55 ? 'vegetables' : roll() < 0.5 ? 'orchard' : 'vines'; if (free(o, 2)) ring.push(o) } })
 }
 // Open ground too steep to walk on (over 25%) near a made hill: closed and planted. Cells of 2 m joined into outlines.
+// The outline of a set of cells of side S, largest loop first; the others are holes.
+export function trace(got, nx, nz, x0, z0, S) {
+    const next = new Map(), edge = (a, b) => { const q = a.join(); next.has(q) ? next.get(q).push(b) : next.set(q, [b]) }
+    for (const c of got) { const i = c % nx, j = (c - i) / nx; if (!got.has(c - nx) || j === 0) edge([i, j], [i + 1, j]); if (!got.has(c + 1) || i === nx - 1) edge([i + 1, j], [i + 1, j + 1]); if (!got.has(c + nx) || j === nz - 1) edge([i + 1, j + 1], [i, j + 1]); if (!got.has(c - 1) || i === 0) edge([i, j + 1], [i, j]) }
+    const loops = []; while (next.size) { const start = next.keys().next().value, P = []; let q = start; do { const list = next.get(q), b = list.pop(); if (!list.length) next.delete(q); P.push(q.split(',').map(Number)); q = b.join() } while (q !== start && next.has(q)); loops.push(P) }
+    const map = (P) => P.filter((p, i) => { const a = P.at(i - 1), b = P[(i + 1) % P.length]; return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]) }).map(([i, j]) => [x0 + i * S, z0 + j * S]), big = (P) => Math.abs(P.reduce((s, [x, z], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * z }, 0))
+    return loops.map(map).sort((a, b) => big(b) - big(a))
+}
 export const steepGround = []
 for (const [x0, z0, x1, z1] of hillBoxes) { const S = 2, nx = Math.ceil((x1 - x0) / S), nz = Math.ceil((z1 - z0) / S), on = new Uint8Array(nx * nz), ways = [...lines, ...backLanes, ...climbs.map((c) => ({ ...c, half: c.half || 2 }))].map((l) => ({ half: l.half, pts: l.at?.[0]?.length === 2 && !l.made ? l.at : l.pts }))
   const slope = (x, z) => Math.hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2
@@ -438,12 +446,16 @@ for (const [x0, z0, x1, z1] of hillBoxes) { const S = 2, nx = Math.ceil((x1 - x0
   const seen = new Uint8Array(nx * nz)
   for (let k = 0; k < nx * nz; k++) if (on[k] && !seen[k]) { const todo = [k], got = new Set([k]); seen[k] = 1; while (todo.length) { const c = todo.pop(), i = c % nx; for (const [q, ok] of [[c - 1, i > 0], [c + 1, i < nx - 1], [c - nx, c >= nx], [c + nx, c < nx * (nz - 1)]]) if (ok && on[q] && !seen[q]) (seen[q] = 1), got.add(q), todo.push(q) }
     if (got.size < 3) continue
-    const next = new Map(), edge = (a, b) => { const q = a.join(); next.has(q) ? next.get(q).push(b) : next.set(q, [b]) }
-    for (const c of got) { const i = c % nx, j = (c - i) / nx; if (!got.has(c - nx) || j === 0) edge([i, j], [i + 1, j]); if (!got.has(c + 1) || i === nx - 1) edge([i + 1, j], [i + 1, j + 1]); if (!got.has(c + nx) || j === nz - 1) edge([i + 1, j + 1], [i, j + 1]); if (!got.has(c - 1) || i === 0) edge([i, j + 1], [i, j]) }
-    const loops = []; while (next.size) { const start = next.keys().next().value, P = []; let q = start; do { const list = next.get(q), b = list.pop(); if (!list.length) next.delete(q); P.push(q.split(',').map(Number)); q = b.join() } while (q !== start && next.has(q)); loops.push(P) }
-    const map = (P) => P.filter((p, i) => { const a = P.at(i - 1), b = P[(i + 1) % P.length]; return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]) }).map(([i, j]) => [x0 + i * S, z0 + j * S]), big = (P) => Math.abs(P.reduce((s, [x, z], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * z }, 0))
-    const all = loops.map(map).sort((a, b) => big(b) - big(a)), sheer = [...got].filter((c) => on[c] === 2).length / got.size
+    const all = trace(got, nx, nz, x0, z0, S), sheer = [...got].filter((c) => on[c] === 2).length / got.size
     steepGround.push({ kind: sheer > 0.5 ? 'rough rock' : 'scrub', poly: all[0], holes: all.slice(1), m2: got.size * S * S }) } }
+// Which wine shops are other shops instead: greens anywhere, fish by the river, the markets and on main streets, and five booksellers near the forums. Same plots, same numbers.
+const BOOKS = [[62, -95], [150, -140], [215, -110], [20, -20], [250, -160]], FISH = [[-178, 296], [-170, 240], [-230, 90], [-455, 779]]
+export function shops(num) {
+  const all = plots.filter((p) => p.type === 'taberna' && !p.fixed && p.drop <= 0.65 && !p.bench), main = new Set(lines.filter((l) => l.cls === 'artery').map((l) => l.key))
+  for (const [x, z] of BOOKS) { const p = all.filter((q) => !q.shop).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (p) p.shop = ['taberna', 'books', 'INSVLA'] }
+  for (const p of all) { if (p.shop) continue; const n = num(p) % 10, fish = riverSeg(p.x, p.z) < 160 || FISH.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 110) || main.has(p.street); if (fish && n < 4) p.shop = ['taberna', 'fish', 'PISCES']; else if (n > 5) p.shop = ['taberna', 'herbs', 'HERBAE'] }
+  return all
+}
 export const area = (P) => Math.abs(P.reduce((s, [x, z], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * z }, 0)) / 2
 if (process.argv[1]?.endsWith('city.mjs')) {
   const by = (f) => Object.fromEntries(Object.entries(plots.reduce((a, p) => ((a[f(p)] = (a[f(p)] || 0) + 1), a), {})).sort())

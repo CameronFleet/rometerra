@@ -77,15 +77,18 @@ export const squares = [
 ]
 // Roads that would run differently. Everything else stays where it is.
 export const roads = {
-  'vicus-pallacinae': { cls: 'street', note: 'swings out from the Capitoline, so the hill can step down to it in terraces', pts: [[-982, -486], [-869.3, -458.9], [-863.7, -456.6], [-806.3, -433.4], [-800.7, -431.1], [-733, -397], [-576, -228], [-481.9, -125], [-479, -122.1], [-442, -108], [-392, -93.2], [-278.2, -34.7], [-244.4, -19.6], [-194.4, 1], [-193.6, 27.2], [-165.6, 54.4], [-108.3, 68.9]] },
+  'vicus-pallacinae': { cls: 'street', note: 'swings out from the Capitoline, so the hill can step down to it in terraces', pts: [[-928, -492.6], [-869.3, -458.9], [-863.7, -456.6], [-806.3, -433.4], [-800.7, -431.1], [-733, -397], [-576, -228], [-481.9, -125], [-479, -122.1], [-442, -108], [-392, -93.2], [-278.2, -34.7], [-244.4, -19.6], [-194.4, 1], [-193.6, 27.2], [-165.6, 54.4], [-108.3, 68.9]] },
   'vicus-tiberinus': { cls: 'street', note: 'a little inside the river wall all the way', pts: [[-376.0, -1000.8], [-400.0, -880.0], [-385.6, -780.8], [-385.6, -676.8], [-416.0, -598.4], [-480.0, -534.4], [-568.8, -486.4], [-731.2, -452.0], [-804.8, -420.8], [-803.2, -354.4], [-752.8, -275.2], [-657.6, -226.4], [-587.2, -156.8], [-500.0, -68.0], [-442.0, -108.0]] },
+  'vicus-longus-out': { note: 'goes straight through the wall and keeps clear of it outside', pts: [[602.4, -564.8], [816, -617.6], [849.6, -623.2], [1374.4, -895.2]] },
+  'via-labicana': { note: 'shares the gate; parts from the Via Praenestina outside, clear of the wall', pts: [[660.8, 118.4], [699.2, 120], [1142.4, 6.4]] },
+  'via-praenestina-2': { note: 'parts from the Via Praenestina a little further out', pts: [[688, -179.6], [1374.4, -222.4]] },
   'via-aurelia-2': { cls: 'via', note: 'leaves the Via Aurelia inside the gate and comes back to it', pts: [[-888.0, 230.4], [-788.0, 276.0], [-694.0, 164.0]] },
   'pons-approach-3': { cls: 'street', note: 'straight through the wall to the street behind it', pts: [[-250.6, 343.0], [-232.8, 350.4]] },
   'vicus-patricius': { cls: 'street', note: 'forks north, with houses between it and the Clivus Suburanus', pts: [[305.0, -172.0], [344.0, -264.0], [448.0, -384.0], [602.0, -561.0]] },
   'via-latina': { cls: 'via', note: 'parts from the Via Appia at once', pts: [[426.0, 668.0], [472.0, 680.0], [608.5, 772.8], [669.0, 806.0], [1110.0, 1040.0]] },
   'vicus-portae': { cls: 'street', note: 'leaves the Vicus Pallacinae for its bridge', pts: [[-552.0, -190.4], [-534.4, -88.0], [-526.4, -32.0], [-540.0, -16.0], [-576.0, 26.4], [-593.6, 36.8], [-680.0, 36.0], [-694.0, 20.0]] },
   argiletum: { note: 'carts go round the forums; people walk through the Forum of Nerva', pts: [[305, -172], [264, -172], [120, -113], [140, -86], [153, -60], [165, 8]] },
-  'argiletum-foot': { note: 'on foot, through the Forum of Nerva', foot: true, pts: [[120, -113], [98, -122], [40, -64], [13, -65], [13, -34], [20, -6]] },
+  'argiletum-foot': { note: 'on foot, through the Forum of Nerva', foot: true, pts: [[120, -113], [104, -121.5], [101.6, -119], [100.2, -110.2], [87.5, -97.5], [78.3, -101.6], [47.7, -71.1], [40, -64], [13, -65], [13, -34], [20, -6]] },
   'via-flaminia-urbs': { cls: 'artery', note: 'passes east of the Arx, between the hill and Caesar\u2019s forum, where the Clivus Argentarius ran', pts: [[-376, -1001], [-336, -879], [-273, -673], [-153, -353], [-106, -199], [-98, -160], [-68, -126], [-24, -80], [-26, -36]] },
   'via-sacra': { cls: 'artery', note: 'passes the south side of the Colosseum, clear of its paved ring', pts: [[336, 175], [320, 170.2], [220, 141.4], [201, 128], [200, 83], [196, 40], [194.5, 38.4], [184.2, 27.8], [177, 20.4], [166.6, 9.8], [165, 8], [118, -12], [60, 0], [22, -4], [-22, -8], [-29, -33], [-46, -36]] },
   subura: { cls: 'artery', note: 'leaves the Argiletum at the corner of the Temple of Peace', pts: [[144, -78], [195, -108], [199, -110]] },
@@ -102,6 +105,7 @@ export const size = {
   tituspool: { x: 474, z: -40, ground: 16.25, why: 'clear of the Golden House below it' },
   concord: { x: -73, z: -62, yaw: 0.576, w: 28.5, d: 21, why: 'backs on to the Tabularium, as it did' },
   moneta: { x: -110, z: -128, w: 23, d: 20, why: 'steps back from the edge so the road below keeps its width' },
+  northcircus: { x: -356, z: -139, why: 'moved 22 m west: the new cart road to the Asylum ran over its end' },
   palatine: { x: 132, z: 272, w: 108, d: 104, yaw: -0.5236, why: 'draft: the palace of a later century keeps the south-east half, so the grand houses get the rest' },
   pantheon: { w: 45, d: 66, x: -425, z: -422, yaw: Math.PI, why: 'true proportions at 0.8; its porch looks north, on to its forecourt' },
   colosseum: { w: 135, d: 111, clear: 10, ring: 7, why: 'true proportions at 0.71' },
@@ -130,6 +134,7 @@ export const lots = [{ id: 'aventine', x: -155, z: 702, w: 52, d: 24, yaw: 0, wh
 export const reserved = [{ id: 'grand-houses', name: 'grand houses', pts: [[58, 122], [150, 128], [196, 160], [190, 196], [118, 196], [60, 250], [76, 318], [58, 324], [-14, 232], [-20, 168], [20, 138]] }]
 // Streets the bigger city needs, in today's metres like the rest. Names marked (new) are ours, the others are ancient.
 export const lanes = {
+  'via-labicana-2': { name: 'Via Labicana', cls: 'via', pts: [[1248, 18.1], [1374.4, 134.4]] },
   'vicus-armilustri': { name: 'Vicus Armilustri', cls: 'street', pts: [[-97, 360], [-150, 420], [-196, 505], [-214, 580], [-196, 655]] },
   'aventine-ridge': { name: 'Aventine ridge lane (new)', cls: 'lane', pts: [[-150, 420], [-112, 412], [-86, 408]] },
   'aventine-middle': { name: 'Middle lane (new)', cls: 'lane', pts: [[-196, 505], [-66, 530]] },

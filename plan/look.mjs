@@ -6,10 +6,11 @@ import { openLocal } from '/Users/cameronfleet/tiro-browser-tests/local-browser.
 const here = new URL('../', import.meta.url).pathname, [out, box, ...jobs] = process.argv.slice(2), [x0, z0, x1, z1] = box.split(',').map(Number)
 mkdirSync(out, { recursive: true })
 const step = 1, nx = Math.ceil((x1 - x0) / step) + 1, nz = Math.ceil((z1 - z0) / step) + 1, h = [], green = [], inside = (x, z, r = 0) => x > x0 + r && x < x1 - r && z > z0 + r && z < z1 - r
+K.shops((p) => Math.abs(Math.round(p.x * 7 + p.z * 13)))
 const plots = K.plots.filter((p) => inside(p.x, p.z, 8)), roads = [...K.lines, ...K.backLanes.map((l) => ({ half: l.half, at: l.pts }))].map((l) => ({ half: l.half, p: l.at.filter(([x, z]) => inside(x, z)) })).filter((l) => l.p.length > 1)
 const near = new Map(); for (const p of plots) { const k = Math.round(p.x / 20) + ',' + Math.round(p.z / 20); near.set(k, 1) }
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * step, z = z0 + j * step; h.push(Math.round((K.onHill(x, z) ? K.surface(x, z) : K.height(x, z)) * 10)); let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) n += near.get(Math.round(x / 20 + a * 0.6) + ',' + Math.round(z / 20 + b * 0.6)) || 0; green.push(n < 3 ? 1 : 0) }
-const homes = plots.map((p) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => K.height(...K.turn(p, [(a * p.w) / 2, (b * p.d) / 2]))), front = K.height(...K.turn(p, [0, p.d / 2 + 1])); return [+p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(4), ...K.PIECE[p.type], +Math.min(...c).toFixed(2), +Math.max(front, (Math.min(...c) + Math.max(...c)) / 2).toFixed(2), p.w, p.d] })
+const homes = plots.map((p) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => K.height(...K.turn(p, [(a * p.w) / 2, (b * p.d) / 2]))), front = K.height(...K.turn(p, [0, p.d / 2 + 1])); return [+p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(4), ...(p.shop || K.PIECE[p.type]).slice(0, 2), +Math.min(...c).toFixed(2), +Math.max(front, (Math.min(...c) + Math.max(...c)) / 2).toFixed(2), p.w, p.d] })
 const lands = K.nextLands.filter((l) => inside(l.x, l.z) && l.w > 8).map((l) => ({ x: l.x, z: l.z, w: l.w, d: l.d, yaw: l.yaw, h: l.kind === 'records' ? 22 : 0, temple: l.shape === 'temple' }))
 // The ground's own colour on a hill: the hill's green everywhere but for yards, paths and level places by the doors.
 const { recipes, drift } = await import('../gallery/plan/horti.js'), { hills: HILLS, pads: PADS } = await import('./slopes.mjs')

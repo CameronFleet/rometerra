@@ -23,7 +23,7 @@ export const lanes = terraced.flatMap((h) => h.lanes.map((l) => { const s = len(
 const stairY = (q, s) => { for (let i = 1; i < q.at.length; i++) if (s <= q.at[i][0]) { const [a, b] = [q.at[i - 1], q.at[i]]; return a[1] + ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0] || 1) } return q.top }
 export const natural = { at: null, taken: () => false, street: () => false } // the hill as it lay, and what a bank may not cover; set by city.mjs
 const edgeOf = (P, x, z) => { let d = Infinity; for (let i = 0; i < P.length; i++) d = Math.min(d, near(x, z, P[i], P[(i + 1) % P.length])[0]); return d }
-const stairAt = (q, x, z, side) => { const [a, b] = q.pts, dx = b[0] - a[0], dz = b[1] - a[1], s = ((x - a[0]) * dx + (z - a[1]) * dz) / q.L; return s < -1.1 || s > q.L + 1.1 || Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / q.L > q.half + side ? null : stairY(q, Math.max(0, Math.min(q.L, s))) }
+const stairAt = (q, x, z, side) => { const [a, b] = q.pts, dx = b[0] - a[0], dz = b[1] - a[1], s = ((x - a[0]) * dx + (z - a[1]) * dz) / q.L; return s < -0.2 || s > q.L + 0.2 || Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / q.L > q.half + side ? null : stairY(q, Math.max(0, Math.min(q.L, s))) }
 // The ground to draw: like the walking height, but 0.4 below every stair, landing and made road, so it never shows through.
 export const under = (x, z, y) => { for (const q of stairs) { const v = stairAt(q, x, z, 1); if (v !== null) y = Math.min(y, v - 0.55) } for (const r of roads) for (let i = 1; i < r.pts.length; i++) { const [d, t] = near(x, z, r.pts[i - 1], r.pts[i]); if (d < r.half + 1) y = Math.min(y, r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t - 0.4) } return y }
 // The made height at a point, or null where the hill is left as it lies.
