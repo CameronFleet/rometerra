@@ -86,3 +86,14 @@ test('a long name takes two or three lines', () => {
   assert.ok(lines('Amphitheatre of Statilius Taurus').length >= 2)
   assert.equal(lines('Temple of Venus and Roma').join(' '), 'Temple of Venus and Roma')
 })
+
+test('the seven hills and the old Forum are named from far off wherever he is and wherever the quest leads', () => {
+  const lost = []
+  for (const p of [forum, { x: 400, z: 640 }, { x: 330, z: -190 }, { x: -300, z: -250 }, { x: -200, z: 500 }]) for (const g of [{ x: -5, z: -12 }, { x: 344, z: 127 }, { x: -250, z: 150 }]) {
+    const goal = { id: 'goal', kind: 'mark', x: g.x, z: g.z, block: { x: 0, y: -20, w: 34, h: 46 }, min: 0, fixed: true, pri: 0.5 }
+    const label = { id: 'name:goal', kind: 'goal', text: 'Flavia', short: '', x: g.x, z: g.z, w: 0, d: 0, pin: 40, own: goal, min: 0, pri: 2.5, size: 13 }
+    const far = new Set(layout([...all(), ...pictures(), boat(), me(p), goal, label], measure).filter((q) => q.text && shows(q, 0.138)).map((q) => q.text))
+    for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Forum Romanum', 'Tiber', 'Barge to Ostia']) if (!far.has(name)) lost.push(`${name} with him at ${p.x},${p.z} and the goal at ${g.x},${g.z}`)
+  }
+  assert.deepEqual(lost, [])
+})

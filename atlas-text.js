@@ -151,7 +151,7 @@ export const HILLS = {
   Caelian: ['Caelian', 'One of the seven hills, south of the Colosseum.'],
   Aventine: ['Aventine', 'One of the seven hills, above the river and the Circus.'],
   Palatine: ['Palatine', 'Where Romulus is said to have started it all. Good addresses ever since.'],
-  Capitoline: ['Capitoline', 'The smallest hill with the biggest temple.'],
+  Capitoline: ['Capitoline', 'A small hill with the biggest temple on it.'],
   Janiculum: ['Janiculum', 'Across the river, so it isn’t counted among the seven. It has the best view.'],
   Vatican: ['Vatican', 'A quiet hill across the river. Fields, mostly.'],
 }

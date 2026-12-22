@@ -109,7 +109,7 @@ export function ground() {
     for (const [name, x, z, w, d] of hills) {
       if (!HILLS[name]) continue
       const seven = SEVEN.indexOf(name), [text, line] = HILLS[name]
-      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, w, d, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : 4.5 + seven / 100, size: 15, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
+      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, w, d, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : 2.6 + seven / 100, size: 15, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
     }
     // (The first is for the whole city: on the longest reaches, the one furthest from the crowded middle.)
     const reaches = stretches(river, { bend: 0.1, repeat: 3.4, most: 460 }), out0 = (q) => Math.hypot(q.x, q.z)
@@ -147,18 +147,18 @@ export function buildings(list) {
     out.push({
       id, kind: forum ? 'forum' : 'landmark', o, great: great >= 0, open: great < 0 && (forum || OPEN.test(o.style || '')), // (a court or a garden carries its name inside)
       text: nameOf(id, site.name), short: shortOf(id, site.name), x: o.x, z: o.z, w, d,
-      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 ? (great < 3 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : id === 'curia' ? 16.6 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14.5 : 13.5, e,
+      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: id === 'columncourt' ? 2.59 : great >= 0 ? (great < 3 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : id === 'curia' ? 16.6 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14.5 : 13.5, e,
     })
   }
   // The old Forum is the open ground between the buildings round it, wherever those stand.
   const round = ['curia', 'saturn', 'castor', 'aemilia', 'works'].map((id) => built.find((o) => o.kind === id)).filter(Boolean)
   if (round.length > 2) {
     const x = round.reduce((n, o) => n + o.x, 0) / round.length, z = round.reduce((n, o) => n + o.z, 0) / round.length
-    out.push({ id: 'romanum', kind: 'romanum', text: ROMANUM[0], short: ROMANUM[1], x, z, w: 14, d: 10, min: 0, pri: 3.7, size: 14.5, e: entry('romanum', ROMANUM[0], ROMANUM[2], x, z) })
+    out.push({ id: 'romanum', kind: 'romanum', text: ROMANUM[0], short: ROMANUM[1], x, z, w: 14, d: 10, min: 0, pri: 2.55, size: 14.5, e: entry('romanum', ROMANUM[0], ROMANUM[2], x, z) })
   }
   if (forums.length) {
     const x = forums.reduce((n, o) => n + o.x, 0) / forums.length, z = forums.reduce((n, o) => n + o.z, 0) / forums.length
-    out.push({ id: 'forums', kind: 'forums', text: FORUMS[0], short: FORUMS[0], x, z, w: 60, d: 60, min: 0, max: FAR, pri: 3.72, size: 14.5, e: entry('forums', FORUMS[0], FORUMS[1], x, z, { sub: forums.length + ' squares' }) })
+    out.push({ id: 'forums', kind: 'forums', text: FORUMS[0], short: FORUMS[0], x, z, w: 60, d: 60, min: 0, max: FAR, pri: 2.58, size: 14.5, e: entry('forums', FORUMS[0], FORUMS[1], x, z, { sub: forums.length + ' squares' }) })
   }
   return out
 }
@@ -168,7 +168,7 @@ export const small = shrines.filter((s) => !s.landmark && s.stands !== 'none' &&
 export function rest(list) {
   const out = []
   const barge = list.find((e) => e.key.startsWith('go:barge'))
-  if (barge) out.push({ id: 'barge', kind: 'barge', text: BARGE[0], short: BARGE[1], x: barge.x, z: barge.z, w: 9, d: 5, min: 0, pri: 3.6, size: 14.5, pin: 22, e: barge })
+  if (barge) out.push({ id: 'barge', kind: 'barge', text: BARGE[0], short: BARGE[1], x: barge.x, z: barge.z, w: 9, d: 5, min: 0, pri: 2.3, size: 14.5, pin: 22, e: barge })
   for (const e of list) {
     if (e.f === 'gate') {
       const [name, road] = e.name.split(' · ')
@@ -223,11 +223,11 @@ function spotsFor(q, width, tall) {
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
   const aslant = [0.22, -0.22].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and a little to one side
   if (q.kind === 'pin' || q.kind === 'goal') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
-  if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 74)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
+  if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 104)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
   if (q.kind === 'forums') return [middle, ...led(20, 104)]
   if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
   if (q.open) return [middle, below, ...led(16)]
-  if (q.great) return [below, ...aslant, ...(q.far ? led(24, 60) : [])]
+  if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.id.startsWith('columncourt') ? 104 : 60) : [])]
   return [below, ...aslant, above, ...led(14)]
 }
 // Would the name stand on some other building, as if it were that one's?
