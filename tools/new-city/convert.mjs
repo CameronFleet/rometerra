@@ -66,8 +66,9 @@ for (let i = retaining.length; i--; ) if (retaining[i].pts.length < 2) retaining
 // Two small marks of the Forum as plan v3.5.8 has them: the Arch of Fabius stands across the Sacred Way, not along it, and
 // the Temple of Romulus looks at the street. (Goes when the plan in use has them.)
 for (const [id, to] of [['mark4', { yaw: 2.13, w: 16, d: 3.3 }], ['mark2', { yaw: 3.1416 }]]) Object.assign(buildings.find((q) => q.id === id), to)
-// A cookshop of the plan stands right before the shops in the Domus Publica's front: that lot stays empty.
-{ const i = plots.findIndex((q) => q.id === 'p7343'); if (i >= 0) plots.splice(i, 1) }
+// Plain houses that hid a great building of the Forum from whoever walks up to it (reckoned from the street camera, 34 m behind him):
+// their lots stay empty. The Domus Publica (p7343, p7361), the Temple of Romulus (p7348, p2290), Castor from the Via Nova (p2074, p7363).
+{ const hide = new Set(['p7343', 'p7361', 'p7348', 'p2290', 'p2074', 'p7363']); for (let i = plots.length; i--; ) if (hide.has(plots[i].id)) plots.splice(i, 1) }
 // The Temple of Vespasian has its lot, and the lane from the Asylum's stair goes round its front instead of straight across
 // it, as plan v3.5.8 has both. (Goes when the plan in use has them.)
 if (!buildings.some((q) => q.id === 'vespasian')) {
