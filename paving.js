@@ -215,7 +215,9 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     const at = (s, off, y) => { const q = pointOn(o, s), x = q.x - q.dz * off, z = q.z + q.dx * off; return [x, y - elevation(x, z), z] }
     const W = o.half, out = W + WALL
     let last = null
+    const kit = (s) => o.runs.some((r) => r.kit && s > r.s0 && s < r.s1)
     o.steps.forEach(({ s0, s1, y }, n) => {
+      if (kit((s0 + s1) / 2)) return void (last = y) // (hill-kit.js)
       const buf = tile(...at(s0, 0, 0).filter((_, i) => i !== 1)).step
       // (A hair short of its end, so that at a bend each piece keeps its own direction.)
       const b = s1 - 1e-4, flat = s1 - s0 > 0.9
@@ -237,6 +239,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     // The side walls follow the slope of the flights, their feet well in the ground.
     for (const side of [-1, 1])
       for (const r of o.runs) {
+        if (r.kit) continue
         const m = Math.max(1, Math.ceil((r.s1 - r.s0) / 1.4))
         for (let k = 0; k < m; k++) {
           const a = r.s0 + ((r.s1 - r.s0) * k) / m, b = r.s0 + ((r.s1 - r.s0) * (k + 1)) / m - 1e-4,

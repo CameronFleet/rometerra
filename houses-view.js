@@ -166,7 +166,7 @@ export function buildHouses(scene, cut, picks, rooms) {
   roomsOf = (h) => (h.shopped ? (h.rooms ??= rooms.get(h.shop)) : null)
   if (!many) for (const h of homes) roomsOf(h)
   // The houses as things that fade, by square (view.js).
-  if (many) cut.houses = new Squares(list.filter((h) => h.boxes.length).map((h) => h.entry))
+  if (many) cut.houses = new Squares([...list.filter((h) => h.boxes.length).map((h) => h.entry), ...(cut.terraces || [])])
   for (const h of homes) if (h.text) h.letters = letters(h)
   marks = homes.filter((h) => h.trade === 'tavern' || h.trade === 'insula').map((h) => ({ of: h, yaw: h.yaw, letters: letters(h, true) }))
   for (const h of homes) if (h.text) h.boardOn = true // (as they are made)

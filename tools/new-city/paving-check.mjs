@@ -13,7 +13,6 @@ const { colAt, rowAt } = await import('../../geography.js'), { GRID } = await im
 const ORIGIN = [Math.round(colAt(0)), Math.round(rowAt(0))], wanted = new Map()
 const { splitter, piece, pieces } = await import('../../land.js')
 const { walls, byWall } = await import('../../retaining.js')
-const { buildTerraces } = await import('../../hill-view.js')
 const STEP = 0.5, W = Math.round((bounds[1] - bounds[0]) / STEP) + 1, D = Math.round((bounds[3] - bounds[2]) / STEP) + 1
 const street = new Float32Array(W * D).fill(-1e3), over = new Float32Array(W * D).fill(-1e3), wall = new Float32Array(W * D).fill(-1e3), from = new Uint8Array(W * D)
 function lay(a, b, c, into, mark) {
@@ -39,9 +38,25 @@ const laid = paving(scene, { fronts: frontsOf(homes) })
 const t1 = performance.now()
 for (const m of laid.meshes) if (m.userData.kind !== 'rut') mesh(m, street, true, 1 + kinds.indexOf(m.userData.kind))
 const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
-const hills = new T.Scene()
-buildTerraces(hills, [])
-hills.traverse((o) => o.isMesh && o.name === 'terrace' && mesh(o, wall, false))
+// Walls, cliffs, stairs and plants: the kit's middle versions, where they stand. (A stair over a street is where the one
+// begins on the end of the other.)
+const { stairThings, wallThings, plantThings } = await import('../../hill-kit.js')
+const { plan, take } = await import('../../hills-far.js'), { room } = await import('../../town-mesh.js')
+const kit = room(plan), what = new Map()
+{ const q = take(); kit.fill('far', q.far); kit.fill('mid', q.mid) }
+const set = { walls: wallThings(), stairs: stairThings(), plants: plantThings() }
+const names = ['wall', 'stair', 'plant']
+const who = new Uint8Array(W * D)
+;[set.walls.things, set.stairs, set.plants].forEach((list, n) => {
+  const before = Float32Array.from(wall)
+  for (const o of list) for (const p of o.parts) {
+    const m = kit.models[p.k], [first, count] = m.mid, c = Math.cos(p.yaw), s = Math.sin(p.yaw)
+    const at = (i) => { const k = kit.index[i] * 4, u = kit.pos[k] * m.u * p.sx, y = kit.pos[k + 1] * m.u * p.sy, v = kit.pos[k + 2] * m.u * p.sz; return [p.x + u * c + v * s, p.y + y + (p.lean || 0) * u, p.z - u * s + v * c] }
+    for (let i = first; i < first + count; i += 3) lay(at(i), at(i + 1), at(i + 2), wall)
+  }
+  for (let k = 0; k < wall.length; k++) if (wall[k] > before[k]) who[k] = n
+})
+for (const q of set.walls.banks) { const [a, b, c, d] = q.map(([x, z, y]) => [x, y + 0.02, z]); lay(a, b, c, wall), lay(a, c, d, wall) }
 let triangles = 0, paved = 0, bad = []
 // --sink: works out how far the drawn ground must be sunk under the paving, and prints it for the converter.
 const sinking = process.argv.includes('--sink'), MOST = 0.6
@@ -68,8 +83,9 @@ for (let round = 0; round < 12; round++) {
   for (let k = 0; k < street.length; k++) {
     if (street[k] < -900) continue
     paved++
+    if (wall[k] > over[k] && names[who[k]] === 'stair') continue
     const by = Math.max(over[k], wall[k]) - street[k]
-    if (by > -0.004) bad.push([bounds[0] + (k % W) * STEP, bounds[2] + Math.floor(k / W) * STEP, by, wall[k] > over[k] ? 'wall' : 'ground', kinds[from[k] - 1]])
+    if (by > -0.004) bad.push([bounds[0] + (k % W) * STEP, bounds[2] + Math.floor(k / W) * STEP, by, wall[k] > over[k] ? names[who[k]] : 'ground', kinds[from[k] - 1]])
   }
   if (!sinking) break
   let more = 0

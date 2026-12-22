@@ -2,6 +2,8 @@
 // lamplight, and writes houses-far.js (the plan of the arrays, the distant and middle versions: loaded with the city) and
 // houses-near.js (fetched once the game runs). Run after any change to the models:  node tools/street/bake.mjs
 //   ONLY=balcony,fish: a few, to time and count them; nothing is written
+//   node tools/street/bake.mjs hills: the bigger city's stairs, terrace walls, cliffs and greenery instead, to hills-far.js
+//   and hills-near.js (hill-view.js)
 // Per corner: position (3 x int16), colour and glow (4 x uint8, square-root coded), tag and sway. See town-mesh.js.
 import * as T from 'three'
 import { writeFileSync } from 'node:fs'
@@ -95,6 +97,13 @@ for (const id of ['balcony', 'tower', 'leaning']) {
 }
 for (const [id, draw] of Object.entries(trades)) list[id] = { draw(b) { draw(b); if (!b.lamps.length && !['arch', 'line'].includes(id)) lamp(b, 0, 2.3, -0.8, 4, 0, 0), lamp(b, 1.6, 2.7, 1.2, 2.2, 0, 0) } }
 
+const hills = process.argv.includes('hills'), into = hills ? 'hills' : 'houses'
+if (hills) {
+  for (const id in list) delete list[id]
+  const [{ default: scalae }, { default: horti }] = await Promise.all([import('./models/scalae.js'), import('./models/horti.js')])
+  const skip = /^(hill|hills|bank|sides|lawn|terraces|cart|ramp|turn|path)|^(open|seat|stall)/ // the gallery's own ground, and what the game lays itself
+  for (const { pieces } of [scalae, horti]) for (const [id, m] of Object.entries(pieces)) if (!skip.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+}
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: town-mesh.js puts the tag and the sway there
 function pack(m, tag, sway, unit) {
   const seen = new Map(), out = [], index = []
@@ -120,7 +129,7 @@ function pack(m, tag, sway, unit) {
 }
 const plan = {}, data = { far: {}, mid: {}, near: {} }
 let held = 0
-for (const [id, { draw, w, d, front }] of Object.entries(list)) {
+for (const [id, { draw, w, d, front, level, strength }] of Object.entries(list)) {
   if (only && !only.includes(id)) continue
   let seed = 7
   for (const ch of id.replace(/Low|Awning/, '')) seed = (seed * 31 + ch.charCodeAt(0)) % 9973
@@ -141,7 +150,7 @@ for (const [id, { draw, w, d, front }] of Object.entries(list)) {
     const b = drawn[k], n = b.pos.length / 3, tag = new Uint8Array(n), sway = new Uint8Array(n)
     for (const [p, q, t] of b.marks) tag.fill(t, p, q)
     for (const [p, q, t] of b.moves) sway.fill(Math.max(0, Math.min(62, Math.round((t / SWAY) * 62))), p, q)
-    const m = bake(T, b, { cell: Math.max(0.12, Math.min(0.42, Math.max(box[3] - box[0], box[5] - box[2]) / 60)), lamps: b.lamps.map((l) => l.slice(0, 4)), reach: 8, ground: w ? 0.7 : 0.35 })
+    const m = bake(T, b, { cell: Math.max(0.12, Math.min(0.42, Math.max(box[3] - box[0], box[5] - box[2]) / 60)), lamps: b.lamps.map((l) => l.slice(0, 4)), reach: 8, ground: level ?? (w ? 0.7 : 0.35), ...(strength !== undefined && { strength }) })
     const { size, ...q } = pack(m, tag, sway, unit)
     plan[id][v] = size
     data[v][id] = q
@@ -154,7 +163,7 @@ if (!only) {
   const once = (name, value) => `let ${name} = ${JSON.stringify(value)}\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const t = ${name}\n  ${name} = null\n  return t\n}\n`
   const head = '// Made by tools/street/bake.mjs from the models beside it. Do not edit.\n'
   const far = head + 'export const plan = ' + JSON.stringify(plan) + '\n' + once('kit', { far: data.far, mid: data.mid }), near = head + once('kit', data.near)
-  writeFileSync(root + 'houses-far.js', far)
-  writeFileSync(root + 'houses-near.js', near)
-  console.log('houses-far.js', (far.length / 1048576).toFixed(2), 'MB  houses-near.js', (near.length / 1048576).toFixed(2), 'MB')
+  writeFileSync(root + into + '-far.js', far)
+  writeFileSync(root + into + '-near.js', near)
+  console.log(into + '-far.js', (far.length / 1048576).toFixed(2), 'MB  near', (near.length / 1048576).toFixed(2), 'MB')
 }

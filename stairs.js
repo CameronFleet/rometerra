@@ -6,7 +6,7 @@ export const RISE = 1.95 / 12, // (the stair kit's flight: a dozen steps, 1.95 m
   FLIGHT = 12,
   LANDING = 1.6, // metres
   UNDER = 0.3, // how far the ground lies below the ramp through the treads
-  WALL = 0.35 // the side walls' thickness
+  WALL = 0.4 // the side walls' thickness
 const levels = (y0, y1) => Math.max(1, Math.round(Math.abs(y1 - y0) / RISE))
 // One stair: { half, len, segs, runs: [{ s0, s1, y0, y1 }], steps: [{ s0, s1, y }] } (s: metres from its foot along the line)
 export function stairOf({ key, pts, y, half, own }) {
@@ -28,7 +28,9 @@ export function stairOf({ key, pts, y, half, own }) {
   }
   flat.push([len - edge, len, segs.at(-1).y1])
   const runs = [], steps = []
-  const level = (s0, s1, h) => s1 - s0 > 0.01 && (runs.push({ s0, s1, y0: h, y1: h }), steps.push({ s0, s1, y: h }))
+  // kit: what the kit has for a run (hill-kit.js): a flight of 12 or 8 steps, or a straight landing. The rest paving.js draws.
+  const straight = (s0, s1) => !segs.some((q) => q.s > s0 + 0.05 && q.s < s1 - 0.05)
+  const level = (s0, s1, h) => s1 - s0 > 0.01 && (runs.push({ s0, s1, y0: h, y1: h, ...(s1 - s0 > 0.9 && straight(s0, s1) && { kit: 'land' }) }), steps.push({ s0, s1, y: h }))
   flat.forEach(([a, b, h], i) => {
     level(a, b, h)
     const next = flat[i + 1]
@@ -42,8 +44,10 @@ export function stairOf({ key, pts, y, half, own }) {
     if (!n) return level(b, next[0], h)
     let s = b, at = h
     for (let f = 0; f < flights; f++) {
-      const count = Math.floor((n * (f + 1)) / flights) - Math.floor((n * f) / flights)
-      runs.push({ s0: s, s1: s + count * deep, y0: at, y1: at + count * up })
+      // Dozens, and as many flights of eight as make the number up.
+      const short = (flights * FLIGHT - n) / 4, whole = Number.isInteger(short) && short <= flights
+      const count = whole ? (f < flights - short ? 12 : 8) : Math.floor((n * (f + 1)) / flights) - Math.floor((n * f) / flights)
+      runs.push({ s0: s, s1: s + count * deep, y0: at, y1: at + count * up, ...((count === 12 || count === 8) && straight(s, s + count * deep) && { kit: count }) })
       // (Going down, a tread lies at the height it leaves; the ground is never above it.)
       for (let k = 0; k < count; k++) steps.push({ s0: s + k * deep, s1: s + (k + 1) * deep, y: at + (up > 0 ? k + 1 : k) * up })
       s += count * deep

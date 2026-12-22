@@ -14,6 +14,7 @@ import { deck, landmarkAt } from './landmarks.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState } from './houses-view.js'
+import { updateHills, hillsState } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 relief()
 import * as T from 'three'
@@ -1347,6 +1348,7 @@ export function createView(canvas, state) {
     if (!region) {
       updateLandmarks(camera.position, dt, lights.lamp, still)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
+      updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
     bake()
     renderer.render(scene, camera)
@@ -1505,6 +1507,7 @@ export function createView(canvas, state) {
     if (!region) {
       updateLandmarks(lens.position, 1 / 30, lights.lamp)
       updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
+      updateHills(lens, performance.now() / 1000, 1 / 30, lights.lamp, true)
     }
     bake()
     renderer.render(scene,lens)
@@ -1528,7 +1531,7 @@ export function createView(canvas, state) {
     scene.fog.far = 320
     for (const o of cut) if (!o.indoor) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
     lens.updateMatrixWorld()
-    if (!region) updateHouses(lens, performance.now() / 1000, 0, lights.lamp, null, true)
+    if (!region) updateHouses(lens, performance.now() / 1000, 0, lights.lamp, null, true), updateHills(lens, performance.now() / 1000, 0, lights.lamp, true)
     const out = new Uint8Array(PROBE * PROBE * 4)
     bake()
     renderer.setRenderTarget(probeTarget)
@@ -1653,6 +1656,7 @@ export function createView(canvas, state) {
       }
     },
     // Test probe: everything faded now, and why.
+    hills: () => hillsState(),
     faded: () => [...cut, ...(cut.houses?.all || [])].filter((o) => (o.ghost ?? 1) < 0.999).map((o) => ({
       k: o.k, x: Math.round(o.x), z: Math.round(o.z), h: +(o.h || 0).toFixed(1), ghost: +o.ghost.toFixed(2),
       why: ghosts.has(o) ? 'before him' : nearSight.has(o) ? 'nearly before him' : holding.has(o) ? 'holds the lens' : 'lens in its bounds, or held',

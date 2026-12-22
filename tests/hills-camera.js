@@ -40,7 +40,9 @@ try {
   const out = await page.evaluate(async (looks) => {
     const T = await import('three'), solid = []
     window.__t.view.scene.updateMatrixWorld(true)
-    window.__t.view.scene.traverse((o) => { if (o.isMesh && (o.name === 'planting' || o.name === 'terrace')) o.geometry.computeBoundingSphere(), solid.push(o) })
+    window.__t.view.scene.traverse((o) => { if (o.isMesh && (o.name === 'hills' || o.name === 'terrace')) solid.push(o) })
+    // (What has faded has left the batch: only what is still solid is met.)
+    const kind = (h) => { if (h.batchId === undefined) return h.object.name; const g = h.object.getGeometryIdAt(h.batchId); return Object.entries(h.object.ids).find(([, i]) => g >= i && g < i + 3)?.[0] }
     const ray = new T.Raycaster()
     const { elevation } = await import('/geography.js'), { lift } = await import('/viae.js'), { p, travel, view } = window.__t
     const out = []
@@ -60,9 +62,9 @@ try {
           const to = new T.Vector3(x, y + up, z), from = new T.Vector3(e.x, e.y, e.z), way = to.clone().sub(from), l = way.length()
           ray.set(from, way.normalize())
           ray.far = l - 0.5
-          const hit = ray.intersectObjects(solid, false).find((h) => h.object.name === 'planting' || (h.object.material.opacity ?? 1) > 0.5)
+          const hit = ray.intersectObjects(solid, false)[0]
           if (under > 0) gone.push(name)
-          else if (hit) gone.push(name + ' by ' + hit.object.name)
+          else if (hit) gone.push(name + ' by ' + kind(hit))
         }
         n++
         far = Math.max(far, Math.hypot(e.x - x, e.y - y, e.z - z))
