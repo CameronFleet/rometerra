@@ -135,7 +135,7 @@ test('balance: the later fights stay fair: to one who misses three shapes in ten
     assert.ok(table(row, N, { steady: true }).wins >= 60, name + ' poor, steadier')
   }
   for (const [name, row] of Object.entries(cheap)) {
-    assert.ok(table(row, N, { good: true }).wins >= 80, name + ' good')
+    assert.ok(table(row, N, { good: true }).wins >= 85, name + ' good')
     assert.ok(table(row, N, { steady: true }).wins >= 45, name + ' poor, steadier')
   }
 })
