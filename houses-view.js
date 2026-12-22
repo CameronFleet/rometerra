@@ -6,6 +6,7 @@ import { homes, bridges, words, models, shrineHouses, props, washing } from './h
 import { plan, take, near as fetchNear } from './house-kit.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
+import { hiddenFrom } from './great-view.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
@@ -267,6 +268,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   }
   if (chalked || chalkOn !== false) for (const m of marks) showBoard(m, chalked && !m.of.faded && !m.of.hidden)
   chalkOn = chalked
+  town.behind = PLAN && hiddenFrom(camera.position)
   town.update(camera, now, dt, lamp, still)
   sheet.material.emissive.setRGB(0.32 * lamp, 0.16 * lamp, 0.06 * lamp)
   // Shopkeepers at the nearest counters he can see from the front.

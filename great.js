@@ -472,6 +472,35 @@ export const greats = PLAN
       return o
     })
   : []
+// ---- What the walls of a forum hide from a lens inside it: { of, x, z, X, Z, top }, every long piece that stands on the ground
+// and is taller than two men on each other's shoulders, as a line.
+const SCREENS = greats.filter((o) => o.set || o.id === 'ulpia').flatMap((o) => o.boxes.flatMap(([u, v, w, d, from, to, turn = 0]) => {
+  const l = Math.max(w, d) / 2
+  if (from > 0.5 || to < 7 || l < 2 || (Math.min(w, d) > 1.3 && l < 4)) return [] // (nor a statue)
+  const a = turn + (w >= d ? 0 : -Math.PI / 2), end = (k) => { const m = u + k * Math.cos(a), n = v - k * Math.sin(a); return { x: o.x + m * o.c + n * o.s, z: o.z + n * o.c - m * o.s } }, p = end(-l), q = end(l)
+  return [{ of: o, x: p.x, z: p.z, X: q.x, Z: q.z, top: o.base + to - 0.3 }]
+}))
+// For a lens there: a test whether something at x, z, as high as `top` and as wide as `wide` to either side, is wholly behind
+// them. Null where the lens is not inside a forum. solid: is that building drawn solid (not faded)?
+export function screened(eye, solid = () => true) {
+  if (!greats.some((o) => o.set && Math.abs((eye.x - o.x) * o.c - (eye.z - o.z) * o.s) < o.w / 2 && Math.abs((eye.x - o.x) * o.s + (eye.z - o.z) * o.c - o.mid) < o.d / 2)) return null
+  const near = SCREENS.filter((q) => Math.hypot((q.x + q.X) / 2 - eye.x, (q.z + q.Z) / 2 - eye.z) < 130 && solid(q.of))
+  return (x, z, top, wide) => {
+    const dx = x - eye.x, dz = z - eye.z, l = Math.hypot(dx, dz)
+    if (l < wide * 1.5) return false
+    // Five sight lines, to its top from one side to the other, each stopped by some wall.
+    for (let k = -2; k <= 2; k++) {
+      const a = dx - (dz / l) * wide * k * 0.5, b = dz + (dx / l) * wide * k * 0.5
+      if (!near.some((q) => {
+        const ex = q.X - q.x, ez = q.Z - q.z, n = a * ez - b * ex
+        if (Math.abs(n) < 1e-9) return false
+        const cx = q.x - eye.x, cz = q.z - eye.z, t = (cx * ez - cz * ex) / n, s = (cx * b - cz * a) / n
+        return t > 0 && t < 1 && s >= 0 && s <= 1 && eye.y + (top - eye.y) * t < q.top
+      })) return false
+    }
+    return true
+  }
+}
 export const great = Object.fromEntries(greats.map((o) => [o.id, o]))
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })

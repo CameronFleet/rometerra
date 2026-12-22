@@ -6,6 +6,7 @@ import { PLAN } from './city-plan.js'
 import { plan, take } from './hills-far.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
+import { hiddenFrom } from './great-view.js'
 import { paintGround, TILE } from './ground.js'
 import { grain } from './look.js'
 import { elevation } from './geography.js'
@@ -97,6 +98,7 @@ export function updateHills(camera, now, dt, lamp, still, haze = 400) {
       .catch(() => setTimeout(() => (waiting = null), 20000)), 400)
   town.out = Math.min(haze, 400)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
+  town.behind = PLAN && hiddenFrom(camera.position)
   town.update(camera, now, dt, lamp, still)
 }
 export const hillsState = () => town && { ...town.drawn, all: town.things.length, parts: town.things.reduce((a, o) => a + o.parts.length, 0), full: town.ready === 2 }
