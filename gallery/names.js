@@ -13,7 +13,7 @@ export const names = {
   forica: ['Forica', 'public latrine', 'Street buildings'],
   pantheon: ['Pantheon', 'temple with the great dome', 'Monuments'], pompey: ['Theatre of Pompey', 'stage, garden and Senate hall', 'Monuments'],
   jupiter: ['Jupiter Optimus Maximus', 'temple on the Capitoline', 'Monuments'], colosseum: ['Colosseum', 'the Flavian amphitheatre', 'Monuments'],
-  curia: ['Curia', 'the Senate house', 'Monuments'], aemilia: ['Basilica Aemilia', 'hall and shops on the Forum', 'Monuments'], cicero: ['Cicero’s house', 'on the Palatine', 'Monuments'],
+  curia: ['Curia', 'the Senate house', 'Monuments'], aemilia: ['Basilica Aemilia', 'hall and shops on the Forum', 'Monuments'], cicero: ['Cicero’s house', 'on the Palatine', 'Monuments'], clodia: ['Clodia’s house', 'on the Palatine', 'Monuments'], scaurus: ['House of Scaurus', 'on the Palatine', 'Monuments'],
   circus: ['Circus Maximus', 'chariot racing', 'Monuments'], caracalla: ['Baths of Caracalla', 'the great baths', 'Monuments'],
   titus: ['Arch of Titus', 'on the Sacred Way', 'Monuments'], severus: ['Arch of Severus', 'at the head of the Forum', 'Monuments'], constantine: ['Arch of Constantine', 'beside the Colosseum', 'Monuments'],
   augustus: ['Forum of Augustus', 'temple of Mars the Avenger', 'Monuments'], caesar: ['Forum of Caesar', 'temple of Venus', 'Monuments'],
@@ -21,6 +21,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['clodia', '22 Dec', 'Dinner at Clodia’s, next door to Cicero. Boats carry the dishes down a canal, musicians play on a painted stage, and a sign on the wall warns you about the peacock. Come at dusk.'],
   ['cicero', '22 Dec', 'Cicero’s house in January 49 BC. Tiro is ill in Greece and his study waits for him, with letters on the line and free pegs for his answers. From the terrace you look over the Forum.'],
   ['aemilia', '22 Dec', 'Ten shops under the arches, a marble hall behind them, and on top a terrace where people watch the Forum. Find the frieze with Tarpeia, and the end where the builders are still at work.'],
   ['curia', '22 Dec', 'The Senate in session: walk up the middle between the benches to the golden Victory and the shield of Augustus. Two lictors guard the door.'],
