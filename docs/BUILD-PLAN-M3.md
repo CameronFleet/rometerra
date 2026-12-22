@@ -306,3 +306,14 @@ Decided by Cameron on 22 December 2026.
   - Check the translator's name on the pages for books 14 and 16 before quoting. A COS TERT letter shown as arriving in
     January 49 must be marked as our invention.
 - So Terentia and Tullia are in Rome on 22 January, and the house has a watch: the household to write for.
+- **History check done (22 December):**
+  - Tiro at Patrae confirmed; on 12 January (outside Rome) and 27 January (Capua) Cicero tells him not to risk the winter
+    crossing. Friends 16.11, 16.12.
+  - Terentia and Tullia were in Rome: Cicero wrote to them on 22 and 23 January, and on 27 January says they are in Rome
+    and his son at Formiae. They reached Formiae on 2 February; the day they left isn't known. Friends 14.14, 14.18, 16.12;
+    Atticus 7.10-18 (https://www.attalus.org/cicero/atticus7.html). So they can be met in the house until 27 January.
+  - Cicero came to the edge of the city on 4 January and left before dawn on about 17 or 18 January.
+  - The barricades: ordered on 22 January, so never shown before that date (a piece of the model that can be switched on).
+  - The house: Platner and Ashby favour the north-east Palatine over the Forum; the exact spot and the view are a guess.
+- **Idea:** Tullia or Terentia looks after the desk with the player, and each letter comes to them. After they leave for
+  Formiae the house is the servants' alone: the quest must work on both sides of that date.
