@@ -633,7 +633,7 @@ export default {
     { kind: 'known', text: 'Catulus covered the roof with gilded bronze tiles. Not everyone approved.' },
     { kind: 'likely', text: 'Six columns across, hangings between the middle four, and horses at the roof’s corners: from a coin of 43 BC. The columns are white all the way down; red feet are a later fashion.' },
     { kind: 'likely', text: 'Jupiter’s four-horse chariot stood on the first temple from 296 BC. On the second, one kind of coin seems to show it; another has a single horseman.' },
-    { kind: 'likely', text: 'The size. We fill the whole platform, 53 by 62 metres, as most plans do, but it is a guess: a study of 2021 puts a smaller temple on it.' },
+    { kind: 'likely', text: 'The size. We fill the whole platform, 53 by 62 metres, as most plans do. That is not certain: a study of 2021 puts a smaller temple on it.' },
     { kind: 'guessed', text: 'The height, 33 metres to the ridge. No ancient source gives one; the columns follow a modern estimate of 16.6 metres.' },
     { kind: 'guessed', text: 'The rooms are mostly guesswork: paintings, ceilings, floors, marble columns, the wall of nails, the look of Juno and Minerva. So is the wording of Catulus’s name outside.' },
     { kind: 'guessed', text: 'The thunderbolt in the gable, from a coin of 78 BC. The wooden eagles are described only in AD 69.' },
