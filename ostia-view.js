@@ -18,6 +18,7 @@ import { assemble, BAKED, SHADE, GLOW, SWAY } from './ostia-mesh.js'
 import { peopleLift } from './art.js'
 import { ground } from './ostia-ground.js'
 import { crowd } from './ostia-crowd.js'
+import { choose, forCrowd } from './ostia-pick.js'
 import { lettering, SIGNS, SCRATCHED } from './ostia-signs.js'
 import { CX, RIVER, LEVEL, STREETS, ROADS, BUILDINGS, SHIPS, PROPS, FENCES, VINES, DUNES, POOLS, PANS, SHORE, WALL, SOLIDS, shore, blocked, within, onQuay } from './ostia.js'
 
@@ -423,6 +424,7 @@ export function build({ scene }) {
     looked = new T.Vector3()
   let ticked = false,
     triangles = 0,
+    folk = 0, // triangles set aside for the people
     strewnTriangles = 0
   const set = (q, near) => {
     q.near = near
@@ -442,27 +444,27 @@ export function build({ scene }) {
       if (!frustum.intersectsSphere(ball)) continue
       const d = Math.max(0, Math.hypot(q.x - lens.x, q.y + q.h / 2 - lens.y, q.z - lens.z) - q.r)
       if (q.gone) continue
-      q.key = (d + 4) * (q.want ? 0.86 : 1) * (1 + q.triangles / 60000) * (WORTH.test(q.k) ? 0.6 : 1)
+      q.key = (d + 4) * (1 + q.triangles / 60000) * (WORTH.test(q.k) ? 0.6 : 1)
       sight.push(q)
     }
-    sight.sort((a, b) => a.key - b.key)
-    let left = TRIANGLES - strewnTriangles - people.triangles
+    folk = forCrowd(folk, people.triangles)
+    let left = TRIANGLES - strewnTriangles - folk
     for (const q of sight) left -= (q.entry?.ghost ?? 1) < 0.999 ? (q.near ? q.triangles : q.spare) * 2 : q.spare // (a faded thing is drawn twice)
+    for (const q of sight) q.extra = (q.triangles - q.spare) * ((q.entry?.ghost ?? 1) < 0.999 ? 2 : 1)
+    left = choose(sight, left, shared.now.value, snap)
     let going = CHANGING
     for (const m of dots) if (m.item && !m.up) going -= m.item.triangles
     for (const q of sight) {
-      const more = (q.triangles - q.spare) * ((q.entry?.ghost ?? 1) < 0.999 ? 2 : 1),
-        fits = more <= left && q.key < 230
-      if (fits) left -= more
-      q.want = fits
       if (q.want === q.near) continue
       const busy = dots.find((m) => m.item === q)
       if (busy) continue
-      const free = !snap && (q.entry?.ghost ?? 1) >= 0.999 && dots.find((m) => !m.item)
-      if (!free || (!q.want && q.triangles > going)) {
+      const solid = !snap && (q.entry?.ghost ?? 1) >= 0.999, free = solid && dots.find((m) => !m.item)
+      // (Eight at a time go over in dots. The others wait their turn; only a very big one goes back at once.)
+      if (!solid || (!q.want && q.triangles > CHANGING)) {
         set(q, q.want)
         continue
       }
+      if (!free || (!q.want && q.triangles > going)) continue
       if (!q.want) going -= q.triangles
       // The near version comes or goes in dots, over the distant one.
       free.item = q
