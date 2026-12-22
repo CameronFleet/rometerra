@@ -134,7 +134,7 @@ export function camera(id, k, local = 0) {
     return { eye: mix([from.x, 2.5, from.z], [to.x, 4.4, to.z], e), aim: [at.x * 0.7 + far.x * 0.3, 1.1, at.z * 0.7 + far.z * 0.3] }
   }
   if (id === 'line') return { eye: mix(by(b, -10.5, 4.2, 4.3), by(b, -9, 5.4, 3.5), e), aim: by(b, 1.5, 0.4, 1.5) }
-  if (id === 'reach') return { eye: mix(by(b, -30, 13, 9), by(b, -38, 18, 17), e), aim: by(b, 26, 0, 0) }
+  if (id === 'reach') return { eye: mix(by(b, -30, 13, 9), by(b, -38, 18, 17), e), aim: by(b, 8, 0, 0.4) }
   if (id === 'walls') return { eye: mix(by(b, 27, 13, 3.2), by(b, 24, 16, 7), e), aim: by(b, 1, -1, 1.5) }
   // quay: in from the river to Ostia's landing, the grain ship and the warehouses along it.
   return { eye: mix([CX - 76, 13, -150], [CX - 52, 6.4, -131], e), aim: mix([CX - 8, 3, -104], [CX - 18, 2.6, -106], e) }
