@@ -1,3 +1,4 @@
+import { shared } from './great.js'
 import { draw as games } from './games.js'
 import { draw as campus } from './campus.js'
 import { draw as castra } from './castra.js'
@@ -120,13 +121,22 @@ function precinct({ box, kind: id, trim, ivory, brick }, kind, w, d, front) {
     const [side] = [['front', d / 2 - v], ['back', v + d / 2], ['right', w / 2 - u], ['left', u + w / 2]].sort((a, b) => a[1] - b[1])[0]
     return [side, side === 'front' || side === 'back' ? u : v]
   })
+  // A wall that a finished building beside it already draws for both of them (great.js) is left out here, doors and all.
+  const taken = { front: [], back: [], left: [], right: [] }
+  for (const q of shared) {
+    const at = (e) => { const x = q.x + e * Math.cos(q.yaw) - o.x, z = q.z - e * Math.sin(q.yaw) - o.z; return [x * c - z * s, x * s + z * c] }
+    const [a, b] = [at(-q.long / 2), at(q.long / 2)]
+    for (const [side, i, edge] of [['front', 1, d / 2], ['back', 1, -d / 2], ['right', 0, w / 2], ['left', 0, -w / 2]])
+      if (Math.abs(a[i] - edge) < 1.5 && Math.abs(b[i] - edge) < 1.5) taken[side].push([Math.min(a[1 - i], b[1 - i]), Math.max(a[1 - i], b[1 - i])])
+  }
   const wall = (side, long, put) => {
     let from = -long / 2
     const wide = Math.min(6, long * 0.4)
-    for (const at of [...ways.filter((q) => q[0] === side).map((q) => Math.max(-long / 2 + wide / 2 + 0.6, Math.min(long / 2 - wide / 2 - 0.6, q[1]))).sort((a, b) => a - b), Infinity]) {
-      const to = Math.min(long / 2, at - wide / 2)
+    const gaps = ways.filter((q) => q[0] === side).map((q) => Math.max(-long / 2 + wide / 2 + 0.6, Math.min(long / 2 - wide / 2 - 0.6, q[1]))).map((at) => [at - wide / 2, at + wide / 2])
+    for (const [a, b] of [...gaps, ...taken[side]].sort((a, b) => a[0] - b[0]).concat([[Infinity, Infinity]])) {
+      const to = Math.min(long / 2, a)
       if (to - from > 0.3) put((from + to) / 2, to - from)
-      from = at + wide / 2
+      from = Math.max(from, b)
     }
   }
   if (front) {

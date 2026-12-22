@@ -146,6 +146,8 @@ export function greatAt(x, z) {
   }
   return null
 }
+// Walls that stand between two buildings and are drawn once, by the finished one: where, which way, how long.
+export const shared = greats.flatMap((o) => Object.values(o.set || {}).map((q) => ({ ...without(o, q.x, q.z), yaw: o.yaw + q.yaw, long: q.long })))
 export const greatNear = (x, z, r) => greats.some((o) => { return on(o, ...within(o, x, z), r) })
 export const greatWay = (x, z, r) => greats.some((o) => { const [u, v] = within(o, x, z); return Math.abs(u) < o.front[0] + r && v > 0 && v < o.front[1] + r })
 // The floor above the building's foot. Beside a wall, where the plan has nobody standing, the floor next to it.

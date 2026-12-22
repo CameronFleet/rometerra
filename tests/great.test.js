@@ -76,6 +76,13 @@ test('every recess and quest spot can be reached', () => {
       assert.ok(near.some(([x, z]) => route({ x: Math.round(start.x), z: Math.round(start.z) }, { x, z })), o.id + ': no way to ' + at)
     }
 })
+test('the Forum of Augustus opens on its neighbours and on the street behind', () => {
+  const o = greats.find((q) => q.id === 'forumaugustus')
+  for (const [name, from, door] of [['Trajan', [-44, 11.1], [-40.6, 11.1]], ['Nerva', [44, 11.1], [40.6, 11.1]], ['the arch to the Forum of Caesar', [13.8, 48], [13.8, 43]]]) {
+    const p = without(o, ...from), q = route({ x: Math.round(p.x), z: Math.round(p.z) }, sites[o.id])
+    assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.hypot(u - door[0], v - door[1]) < 2.5 }), name + ': not through its own door')
+  }
+})
 test('every gate of the Colosseum leads to the sand on foot', () => {
   const o = greats.find((q) => q.id === 'colosseum')
   for (const { name, line: way } of o.plan.gates) {
