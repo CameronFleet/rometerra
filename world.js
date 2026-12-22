@@ -1648,3 +1648,5 @@ for (const [name, x, z, level, role, model] of [
 }
 // The bigger city gains buildings all the time: whoever waits for a fight waits on open ground beside them, not in one.
 if (PLAN) for (const e of turf) if (!walkable(e.x, e.z)) Object.assign(e, nearest(e))
+// (A tree or a stall of the old city does not stay standing in a great building that has come over it.)
+if (PLAN) for (let i = objects.length; i--; ) if (LOOSE.has(objects[i].kind) && objects[i].kind !== 'house' && greats.some((o) => { const [u, v] = within(o, objects[i].x, objects[i].z); return Math.abs(u) < o.w / 2 && Math.abs(v) < o.d / 2 })) objects.splice(i, 1)
