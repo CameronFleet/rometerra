@@ -60,6 +60,8 @@ try {
     let [x, y, over] = await aim()
     if (over !== 'CANVAS#world') { // (the street's card came just now)
       await page.evaluate(() => { const c = document.querySelector('#viaCard'); if (c && !c.hidden && c.className === 'fact') c.click() })
+      // (A street's name stands there for four and a half seconds, and a touch on it is meant to open its card.)
+      await page.waitForFunction(() => document.querySelector('#viaCard')?.hidden !== false, null, { timeout: 7000 }).catch(() => {})
       await page.waitForTimeout(400)
       ;[x, y, over] = await aim()
     }
