@@ -203,7 +203,7 @@ export function plantThings() {
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))
@@ -217,11 +217,12 @@ export function plantThings() {
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
   }
-  // Single trees where the plan puts them: in a court, at the grove, by a wall.
-  for (const [k, x, z, yaw] of PLAN?.trees || []) {
+  // Single things where the plan puts them: a tree in a court or by a wall, a fountain at the foot of a stair.
+  for (const [kit, k, x, z, yaw, sx, sy] of PLAN?.loose || []) {
+    if (!plan[k] || !/horti|scalae/.test(kit)) continue
     const id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
     if (!lots.has(id)) lots.set(id, [])
-    lots.get(id).push({ k, x, y: elevation(x, z) - 0.08, z, yaw, sx: 1, sy: 1, sz: 1 })
+    lots.get(id).push({ k, x, y: elevation(x, z) - (kit === 'horti' ? 0.08 : 0), z, yaw, sx, sy, sz: Math.abs(sx) })
   }
   return [...lots.values()].map((parts) => {
     const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2

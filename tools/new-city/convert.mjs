@@ -17,7 +17,11 @@ const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir,
 const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
 // What hangs on side walls and between them, the small shrines, and single trees. A plan without them is whole all the same.
 const [shrines, dressing] = await Promise.all([load('shrines', []), load('dressing', {})])
-const trees = Object.entries(dressing).flatMap(([k, list]) => (Array.isArray(list) ? list.filter((q) => q.kit === 'horti') : []))
+// Every single thing put somewhere by hand: trees in a court, a fountain at the foot of a stair, a cart. With its solid parts.
+const loose = Object.entries(dressing).flatMap(([k, list]) => (Array.isArray(list) && !['flanks', 'washing', 'findPlaces'].includes(k) ? list : []))
+const outlines = Object.fromEntries(await Promise.all([...new Set(loose.map((q) => q.kit))].map(async (k) => [k, (await import(`../street/plan/${k}.js`)).default.boxes || {}])))
+const SOLID = { statue: [1.4, 1.4], handcart: [2.2, 1.4], altar: [1.2, 1], oxcart: [2.4, 4.4], dolia: [2.4, 1.4], sacks: [1.8, 1.2], timber: [3.4, 1.2], bench: [1.8, 0.6] } // the street's props have no outline of their own
+const partsOf = (q) => (outlines[q.kit][q.piece] || (SOLID[q.piece] ? [[0, 0, ...SOLID[q.piece], 0, 1]] : [[0, 0, 0.5, 0.5, 0, 2]])).filter((b) => b[4] < 1.2).map((b) => b.slice(0, 4))
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 // Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
@@ -82,7 +86,7 @@ async function write(keep, ground, sunk) {
       columns: {
         x: col((q) => cm(q.x)), z: col((q) => cm(q.z)), yaw: col((q) => Math.round(q.yaw * 1e4)), size: col((q) => sizes.indexOf(q.w + 'x' + q.d)),
         trade: col((q) => trades.indexOf(q.trade)), model: col((q) => models.indexOf(q.model)), row: col((q) => row.get(q.group)),
-        flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0) | (/Aquila/.test(q.keep || '') ? 8 : 0)),
+        flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0) | (/Aquila/.test(q.keep || '') ? 8 : 0) | (q.keep ? 16 : 0)),
       },
     },
     landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances }) => ({ id, name, x, z, yaw, w, d, h, floor, ways: entrances.map((e) => [...e.at, e.facing]) })),
@@ -93,7 +97,8 @@ async function write(keep, ground, sunk) {
     ...(paved.length ? { paved } : {}),
     ...(dressing.flanks?.length ? { hangings: hangings(keep) } : {}),
     ...(dressing.washing?.length ? { washing: dressing.washing.map((q) => [q.piece, q.x, q.z, q.yaw]) } : {}),
-    ...(trees.length ? { trees: trees.map((q) => [q.piece, q.x, q.z, q.yaw]) } : {}),
+    ...(loose.length ? { loose: loose.map((q) => [q.kit, q.piece, q.x, q.z, q.yaw, q.scale[0], q.scale[1], partsOf(q)]) } : {}),
+    ...(dressing.findPlaces?.length ? { clearings: dressing.findPlaces.map((q) => [...q.at, q.r]) } : {}),
     ...(shrines.length ? { shrines: shrines.map(({ id, x, y, z, yaw, w, d, put }) => ({
       id, x, z, yaw, w, d, put: put.map((p) => [p.piece, p.x, p.y - y, p.z, p.yaw, p.tints || 0]),
       boxes: put.flatMap((p) => aedes.boxes[p.piece] || []),

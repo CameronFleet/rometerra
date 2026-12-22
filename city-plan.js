@@ -4,7 +4,7 @@
 // Everything is in the new city's own metres, so nothing here goes through city() or settle().
 import { SCALE } from './extent.js'
 import { unpack, heightIn, bedIn } from './plan-code.js'
-function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], arches = [], paved = [], edges = [], gaps = [], sunk = [], hangings, washing = [], trees = [], shrines = [] }) {
+function read({ meta, heights, ground, roads, plots, landmarks, places, shared, walls = [], planting = [], arches = [], paved = [], edges = [], gaps = [], sunk = [], hangings, washing = [], loose = [], clearings = [], shrines = [] }) {
   const columns = (o, n) => Object.fromEntries(Object.entries(o).map(([k, text]) => [k, unpack(text, new Float64Array(n))]))
   // Roads: { key, cls, half, carts, stairs, own, pts: [[x, z]], y: [height at each] } (own: its heights are to be kept to
   // exactly, the hill round it is already cut to them)
@@ -20,13 +20,14 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
   const p = columns(plots.columns, plots.count)
   const houses = Array.from({ length: plots.count }, (_, i) => {
     const [w, d] = plots.sizes[p.size[i]]
-    return { n: i, x: p.x[i] / 100, z: p.z[i] / 100, yaw: p.yaw[i] / 1e4, w, d, sign: plots.trades[p.trade[i]], model: plots.models[p.model[i]], row: p.row[i], left: !!(p.flags[i] & 1), right: !!(p.flags[i] & 2), street: !!(p.flags[i] & 4), aquila: !!(p.flags[i] & 8), seed: i * 2654435761 % 4294967296 / 4294967296 }
+    return { n: i, x: p.x[i] / 100, z: p.z[i] / 100, yaw: p.yaw[i] / 1e4, w, d, sign: plots.trades[p.trade[i]], model: plots.models[p.model[i]], row: p.row[i], left: !!(p.flags[i] & 1), right: !!(p.flags[i] & 2), street: !!(p.flags[i] & 4), aquila: !!(p.flags[i] & 8), kept: !!(p.flags[i] & 16), seed: i * 2654435761 % 4294967296 / 4294967296 }
   })
-  // Hangings: { of: the house's n, piece, side, v: along its wall }. Washing and trees: [piece, x, z, yaw].
+  // Hangings: { of: the house's n, piece, side, v: along its wall }. Washing: [piece, x, z, yaw].
+  // Loose things: [kit, piece, x, z, yaw, scale across (less than 0: turned over), scale up, solid parts]. Clearings: [x, z, radius], nothing planted there.
   // Shrines: { id, x, z, yaw, w, d, put: [[piece, x, height above the shrine's ground, z, yaw, tints]], boxes: [[u, v, w, d, from, to]] }
   const h = hangings && columns(hangings.columns, hangings.count)
   const hung = Array.from({ length: hangings?.count || 0 }, (_, i) => ({ of: h.of[i], piece: hangings.pieces[h.piece[i]], side: h.side[i], v: h.v[i] / 100 }))
-  return { hung, washing, trees, shrines, meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved, edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { hung, washing, loose, clearings, shrines, meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved, edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
 }
 function data() {
   if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {
