@@ -1,8 +1,10 @@
 // Tries the badges, the filter and the map in a released folder, under the live site's security header.  node tools/try-live.mjs [folder] [folder for pictures]   (through heavy.sh)
 import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { openLocal } from '/Users/cameronfleet/tiro-browser-tests/local-browser.mjs'
 const root = new URL('../', import.meta.url).pathname, [dir = root + 'ready', out] = process.argv.slice(2)
+const liveText = readFileSync(dir + '/live.js', 'utf8'), models = JSON.parse(liveText.slice(liveText.indexOf('export default') + 14).trim().replace(/;$/, '')).models // what to expect comes from the released file itself
+const missing = Object.keys(models).find((id) => models[id].state !== 'live')
 if (out) mkdirSync(out, { recursive: true })
 const srv = spawn('node', [root + 'tools/serve.mjs', dir]), url = await new Promise((ok) => srv.stdout.once('data', (d) => ok(String(d).trim())))
 let bad = 0
@@ -48,12 +50,12 @@ try {
     await page.locator('#all').click()
     await page.locator('#rows .goto[data-id=insula]:not([data-kind])').evaluate((e) => e.closest('.row').querySelector('summary').click()); await page.locator('#rows .goto[data-id=insula][data-kind="1"]').scrollIntoViewIfNeeded(); await small('open type'); await shot('kinds')
     await page.locator('#rows .goto[data-id=insula][data-kind="1"]').click(); await page.waitForFunction(() => study.id === 'insula' && study.ready); await page.evaluate(() => study.still())
-    must(/in 335 places/.test(await words('#mark')) && /Leaning/.test(await words('#piece')), `${name} kind: ${await words('#piece')}, ${await words('#mark')}`)
+    must(new RegExp(`in ${models.insula.kinds[1].spots.length} places`).test(await words('#mark')) && /Leaning/.test(await words('#piece')), `${name} kind: ${await words('#piece')}, ${await words('#mark')}`)
     await fits('kind'); await shot('page-kind')
-    await page.locator('#mark button').click(); await laid(); await page.waitForTimeout(200); await fits('many'); await shot('map-many'); must((await chart()).marks === 335, `${name} all places marked`)
+    await page.locator('#mark button').click(); await laid(); await page.waitForTimeout(200); await fits('many'); await shot('map-many'); must((await chart()).marks === models.insula.kinds[1].spots.length, `${name} all places marked`)
     await page.locator('#map .shut').click()
     if (name !== 'narrow') { await page.locator('#tabs').click(); await page.locator('#rows .row:has(> .goto[data-id=aedes]:not([data-kind])) > .badge').click(); await laid(); await page.waitForTimeout(200); await shot('map-some'); await page.locator('#map .shut').click(); must(await page.locator('#list').isVisible(), `${name} from the list and back to it`); await page.locator('#list .shut').click() }
-    await open('curia'); must(/^Not in the game yet$/.test(await words('#mark')) && !(await page.locator('#mark button').count()), `${name} page of one not in the game`); await shot('page-out')
+    if (missing) { await open(missing); must(/^Not in the game yet$/.test(await words('#mark')) && !(await page.locator('#mark button').count()), `${name} page of one not in the game`); await shot('page-out') }
     if (name === 'phone') {
       const real = await page.evaluate(async () => (await import('./live.js?t=x')).default)
       await page.route('**/live.js*', (r) => r.fulfill(js({ ...real, plan: '9.9', models: { curia: { state: 'live', since: 'x', spots: [[0, 0]] }, nowhere: { state: 'live' }, titus: { state: '<b>odd</b>' } } })))
