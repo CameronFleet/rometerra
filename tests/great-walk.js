@@ -255,6 +255,31 @@ const VIEWS = {
     inside: {},
     away: [0, 330],
   },
+  vesta: {
+    start: [0, 190],
+    // three: Vesta, the Regia and the Vestals together, from the square
+    outside: { front: [2, 11, 0.15, 0.14, 22], square: [-11, -8, -2.3, 0.14, 26], three: [-22, -22, -2.45, 0.18, 40], high: [6, 12, 0.5, 0.7, 60] },
+    inside: {},
+    away: [0, 330],
+  },
+  atrium: {
+    start: [0, 190],
+    outside: { gate: [-17, -2, -1.57, 0.14, 18], wall: [2, -9.4, 3.0, 0.5, 26], hill: [4, 9.6, 0.3, 0.3, 24], high: [-10, -12, 3.6, 0.75, 56] },
+    inside: {},
+    away: [0, 330],
+  },
+  regia: {
+    start: [0, 190],
+    outside: { front: [2, 9.4, 0.15, 0.14, 20], court: [1, -9.6, 3.1, 0.45, 24], square: [-12, 2, -1.5, 0.16, 24], high: [4, 12, 0.4, 0.7, 50] },
+    inside: {},
+    away: [0, 330],
+  },
+  publica: {
+    start: [0, 190],
+    outside: { front: [2, 15.6, 0.1, 0.14, 24], door: [0, 13.6, 0.05, 0.12, 12], side: [-13, 6, -1.2, 0.3, 26], high: [4, 18, 0.4, 0.7, 60] },
+    inside: {},
+    away: [0, 330],
+  },
 }[id]
 // He starts out of its reach and ends out of it: the spots given, moved straight out until they are (great-view.js `offing`), onto open ground.
 const REACH = Math.max(...Object.values(o.draw), Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))) + o.sooner + 60 // let go beyond this
