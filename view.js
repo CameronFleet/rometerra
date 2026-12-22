@@ -1592,10 +1592,13 @@ export function createView(canvas, state) {
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)
       if (n.landmark) {
-        yaw = (n.yaw ?? n.landmark.yaw) + 0.3
+        const upright = innerWidth < innerHeight
+        // On a phone, a house close to Portunus's steps would tint any wider view.
+        const tight = upright && n.landmark.id === 'portunus'
+        yaw = (n.yaw ?? n.landmark.yaw) + (tight ? -0.1 : 0.3)
         pitch = 0.2
-        zoom = innerWidth < innerHeight ? (n.landmark.id === 'portunus' ? 23 : 32) : 44 // upright, 44 m put neighbours' roofs in the way
-        vista = { height: 7 }
+        zoom = tight ? 14 : upright ? 32 : 44 // upright, 44 m put neighbours' roofs in the way
+        vista = { height: tight ? 2 : 7 }
         return
       }
       if (n.type === 'land') {
