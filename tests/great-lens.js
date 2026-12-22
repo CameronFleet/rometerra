@@ -63,7 +63,7 @@ try {
     await page.waitForTimeout(1500)
     const cells = []
     for (let x = Math.floor(o.x - o.reach); x < o.x + o.reach; x++) for (let z = Math.floor(o.z - o.reach); z < o.z + o.reach; z++) { const [u, v] = within(o, x, z); if (walkable(x, z) && o.height(u, v) !== null && Math.abs(u) < o.plot[0] && Math.abs(v) < o.plot[1]) cells.push([x, z, u, v]) }
-    const faults = [], near = []
+    const faults = [], near = [], seen = []
     for (let i = 0; i < many; i++) {
       const [x, z, u, v] = cells[Math.floor(rand() * cells.length)], yaw = rand() * 6.283, pitch = 0.1 + rand() * 0.45, zoom = 16 + rand() * 10
       await page.evaluate(([x, z, ...c]) => (window.__t.travel(null), Object.assign(window.__t.p, { x, z }), globalThis.__cam(...c)), [x, z, yaw, pitch, zoom])
@@ -83,9 +83,12 @@ try {
         const hit = (at, far) => { ray.setFromCamera(new T.Vector2(...at), camera); ray.near = 0; ray.far = far; return ray.intersectObjects(list, false)[0]?.distance ?? 99 }
         const him = Math.hypot(eye.x - x, eye.z - z)
         const d = [[0, 0], [-0.8, 0], [0.8, 0], [0, 0.8], [0, -0.8], [-0.8, 0.8], [0.8, 0.8]].map((a) => +hit(a, Math.max(0.3, Math.min(1.2, him - 0.5))).toFixed(2))
+        // Proof that the rays see the building at all: how far the middle of the picture is, him apart.
+        const middle = hit([0, 0.5], 80)
         list.forEach((m, i) => (m.material.side = sides[i]))
-        return { d, him: +him.toFixed(1) }
+        return { middle, d, him: +him.toFixed(1) }
       }, [x, z])
+      seen.push(r.middle)
       const solid = r.d.filter((q) => q < 0.8).length
       if (solid >= 2 || r.him < 1.3) {
         const row = { at: [+u.toFixed(1), +v.toFixed(1)], yaw: +(yaw - o.yaw).toFixed(2), pitch: +pitch.toFixed(2), zoom: +zoom.toFixed(0), him: r.him, d: r.d }
@@ -94,6 +97,8 @@ try {
         if (faults.length + near.length <= 24) await page.screenshot({ path: `${out}/${solid >= 2 ? 'solid' : 'close'}-${i}.jpg`, type: 'jpeg', quality: 70 })
       }
     }
+    seen.sort((a, b) => a - b)
+    console.log('the rays meet something in', seen.filter((q) => q < 99).length, 'views; middle distance', seen[many >> 1].toFixed(1))
     console.log(id, many, 'views;', faults.length, 'with something solid before the lens;', near.length, 'with him under 1.3 m away')
   }
 } finally {

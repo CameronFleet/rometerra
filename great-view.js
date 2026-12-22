@@ -141,7 +141,8 @@ export function buildGreats(scene, cut, picks, spot) {
       q.low[name] = parts.map((m) => {
         const mesh = put(q, name, m, whole(m))
         mesh.castShadow = true
-        mesh.customDepthMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide })
+        // A shadow is cast from a little behind its faces, or the full version's floors catch the distant one's in stripes.
+        mesh.customDepthMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 3.5, polygonOffsetUnits: 8 })
         mesh.customDepthMaterial.defines = { RIGID_BODY: 1 }
         picks.push(mesh)
         return mesh
