@@ -328,3 +328,15 @@ Agreed with the coordinator on 22 December 2026. The table of differences and th
 Its own step, after the turned Forum (v3.4.2) is through. Per the models lead, from the plan data only: the Circus lot is unchanged, so the old model can stay until the new one is in. With the old model, check in the game:
 - the new street runs along a plain wall, because its shops belong to the new arcade;
 - the plan's entrances belong to the new model, so check the old one's doors.
+
+### The villas for that step (from the models lead, 22 December 2026)
+Not seen in the game yet. Both need `kit/villa.js`. In every villa leave out `valley` and any other painted city: those pieces are for the explorer only.
+
+| | Place, yaw, floor | Triangles near / far / inside |
+|---|---|---|
+| Clodia (`models` 5248ff2) | (163, 169), -2.094, 24.06 | 29,661 / 583 / 67,382 |
+| Scaurus (`models`, commit "Street types: scaurus") | (37, 232), 1.047, 25 | 25,113 / 921 / 56,575 |
+
+- **Clodia:** load the piece `plants` with the rooms, or the beds stand almost empty. `guests` is its own piece; leave it out if living characters lie at the table (one of the nine places is free for the player). Quest ideas: a dinner to overhear, boats that carry dishes, the sign CAVE PAVONEM.
+- **Scaurus:** the hall is 14.6 m above the lot, not 9.5 as in the plan; use the model's height. Quest ideas: the house is for sale; Clodius' body in the hall in 52 BC (likely); a gallery with name tags and gaps to match; a sea monster's bones to walk through.
+- **Cicero:** use 83cb3fc, which closes a gap under the hall's ceiling.
