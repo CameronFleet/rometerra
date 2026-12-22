@@ -9,6 +9,7 @@ const F = D.up, MARBLE = [1.1, 1.02, 0.8], PALE = S.luna, TRIM = S.ivory, WARM =
 const both = (fn) => { for (const e of [1, -1]) fn(faceTo(0, 0, e > 0 ? 0 : pi), e) } // the two faces: h is the distance from the arch's middle
 const LEFT = [-1, 1]
 
+const SIDES = { mid: [5, 9, 15], side: [3, 7, 9], cross: [0, 8, 8] } // how many straight pieces each arch is made of, by level: the wall, the ring and the vault must agree
 // ---------------------------------------------------------------------------------------------- the body
 // Beam and attic step forward: the beam over each column by itself, the attic only over the outer ones.
 const stepped = (X, z, Z, list, w) => { const f = [[-X, z], ...list.flatMap((x) => [[x - w, z], [x - w, Z], [x + w, Z], [x + w, z]]), [X, z]]; return [...f, ...f.map(([p, q]) => [-p, -q])] }
@@ -27,11 +28,11 @@ function walls(b) {
       strip(D.half, D.in1, -F, D.springS); strip(D.out0, D.X, -F, D.springS); strip(D.half, D.cols[0] - D.pil, D.springS, D.spring); strip(D.cols[1] + D.pil, D.X, D.springS, D.order)
       // side bay: the wall round the arch, up to the moulding under the small procession
       const c = s * D.side, at = (u, v, h) => w(u + c, v, h)
-      head(b, at, D.rs, D.springS, D.cols[1] - D.pil - D.side, D.band, GROUND, fine ? 10 : 7)
-      rim(b, at, D.rs, D.springS, D.ringS, 0.1, fine ? 10 : 7)
+      head(b, at, D.rs, D.springS, D.cols[1] - D.pil - D.side, D.band, GROUND, SIDES.side[L])
+      rim(b, at, D.rs, D.springS, D.ringS, 0.1, SIDES.side[L])
     }
-    head(b, w, D.r, D.spring, D.cols[0] - D.pil, D.order, GROUND, fine ? 14 : 10)
-    rim(b, w, D.r, D.spring, D.ring, 0.13, fine ? 14 : 10)
+    head(b, w, D.r, D.spring, D.cols[0] - D.pil, D.order, GROUND, SIDES.mid[L])
+    rim(b, w, D.r, D.spring, D.ring, 0.13, SIDES.mid[L])
     // flat pilasters behind the columns
     for (const x of COLS) on(b, w, x, D.block, 0, () => {
       const h = D.order - D.block, o = D.pilOut, p = D.pil, cap = 0.95
@@ -82,7 +83,7 @@ function ways(b) {
     const m = faceTo(s * x, 0, (dir * pi) / 2), q = D.rc + 0.36, hat = D.springC + D.rc + 0.36
     if (!holed) { skin(b, m, -D.Z, D.Z, 0, top, MARBLE, tile); continue }
     skin(b, m, -D.Z, D.Z, 0, D.springC, MARBLE, { ...tile, holes: [[-D.rc, D.rc, -1, 9]] }); skin(b, m, -D.Z, D.Z, D.springC, top, MARBLE, { ...tile, holes: [[-q, q, 0, hat]] })
-    head(b, m, D.rc, D.springC, q, hat, MARBLE, fine ? 7 : 5); rim(b, m, D.rc, D.springC, D.ringC, 0.06, fine ? 7 : 5)
+    head(b, m, D.rc, D.springC, q, hat, MARBLE, SIDES.cross[L]); rim(b, m, D.rc, D.springC, D.ringC, 0.06, SIDES.cross[L])
   }
   for (const s of LEFT) { // across: two walls and a vault, painted squares in it
     const m = faceTo(s * D.half, 0, (-s * pi) / 2), deep = D.in1 - D.half
@@ -90,8 +91,8 @@ function ways(b) {
     if (fine) for (let i = 1; i < 7; i++) for (let j = 0; j < 4; j++) { const Q = (t, h) => m(cos((t * pi) / 8) * (D.rc - 0.03), D.springC + sin((t * pi) / 8) * (D.rc - 0.03), h), h = -deep * ((j + 0.2) / 4), g = -deep * ((j + 0.8) / 4); b.quad(Q(i + 0.2, h), Q(i + 0.8, h), Q(i + 0.8, g), Q(i + 0.2, g), (i + j) % 2 ? SKY : GROUND) }
   }
   // vaults: the great one ten coffers long and fifteen round, the side ones smaller
-  coffered(b, 0, D.r, D.spring, D.Z + 0.08, fine ? 15 : 9, fine ? 10 : 5, 0.13, SKY)
-  for (const s of LEFT) coffered(b, s * D.side, D.rs, D.springS, D.Z + 0.05, fine ? 7 : 5, fine ? 8 : 4, 0, GROUND)
+  coffered(b, 0, D.r, D.spring, D.Z, SIDES.mid[L], fine ? 10 : 5, 0.13, SKY)
+  for (const s of LEFT) coffered(b, s * D.side, D.rs, D.springS, D.Z, SIDES.side[L], fine ? 8 : 4, 0, GROUND)
   // mouldings the arches spring from; they run on round the piers
   const M = (y, h, o) => (fine ? [[0, y, 0.7], [o * 0.35, y + h * 0.12], [o * 0.35, y + h * 0.42], [o, y + h * 0.66, 0.8], [o, y + h * 0.96], [0, y + h]] : [[0, y, 0.7], [o, y + h * 0.6], [o, y + h * 0.95], [0, y + h]]), tones = fine ? [TRIM, S.gilt, WARM, PALE, TRIM] : [TRIM, PALE, TRIM]
   for (const [kind, x0, x1, z0, z1] of piers) {
@@ -262,7 +263,7 @@ function statue(b, what) { // 1 tall, bronze
   if (L === 1 && what === 'rider') return b.lathe([[0.2, 0.34], [0.16, 0.76], [0.05, 0.85], [0.07, 0.92], [0, 1]], 5, g)
   if (what === 'rider') {
     b.at(0, 0, 0, () => { b.lathe([[0.15, 0.36, 0.7], [0.13, 0.52], [0.16, 0.72], [0.05, 0.85]], L === 2 ? 6 : 4, g) }, 0, [1, 1, 0.75])
-    for (const s of LEFT) { b.limb([s * 0.12, 0.46, 0.02], [s * 0.235, 0.26, 0.17], 0.08, 0.055, d, 4, false); b.limb([s * 0.235, 0.26, 0.17], [s * 0.235, 0.02, 0.08], 0.05, 0.035, g, 4); b.limb([s * 0.15, 0.76, 0], s < 0 ? [-0.24, 0.72, 0.12] : [0.2, 0.62, 0.12], 0.045, 0.035, g, 3, false); b.limb(s < 0 ? [-0.24, 0.72, 0.12] : [0.2, 0.62, 0.12], s < 0 ? [-0.27, 0.95, 0.18] : [0.05, 0.56, 0.24], 0.034, 0.03, g, 3) }
+    for (const s of LEFT) { b.limb([s * 0.12, 0.46, 0.02], [s * 0.235, 0.26, 0.17], 0.08, 0.055, d, 4, false); b.limb([s * 0.235, 0.26, 0.17], [s * 0.235, 0.02, 0.08], 0.05, 0.035, g, 4); b.limb([s * 0.235, 0.02, 0.05], [s * 0.245, -0.01, 0.2], 0.04, 0.025, d, 3); b.limb([s * 0.15, 0.76, 0], s < 0 ? [-0.24, 0.72, 0.12] : [0.2, 0.62, 0.12], 0.045, 0.035, g, 3, false); b.limb(s < 0 ? [-0.24, 0.72, 0.12] : [0.2, 0.62, 0.12], s < 0 ? [-0.27, 0.95, 0.18] : [0.05, 0.56, 0.24], 0.034, 0.03, g, 3) }
     if (L === 2) b.both(() => b.quad([-0.15, 0.8, -0.06], [0.15, 0.8, -0.06], [0.2, 0.36, -0.26], [-0.2, 0.36, -0.26], d))
     b.limb([0, 0.82, 0], [0, 0.9, 0], 0.04, 0.04, g, 3, false); b.blob(0, 0.95, 0.01, 0.058, 0.07, 0.066, g, 5); b.at(0, 0.97, 0, () => b.lathe([[0.072, -0.01], [0, 0.1]], 6, d)); return
   }
@@ -279,18 +280,18 @@ function afar(b) {
     const w = (u, v, h) => m(u, v, h + D.Z)
     for (const s of LEFT) {
       pane(b, w, ...o(s, D.out0, D.X), -F, D.springS, 0, MARBLE); pane(b, w, ...o(s, D.cols[1], D.X), D.springS, O, 0, MARBLE); pane(b, w, ...o(s, D.half, D.in1), -F, D.springS, 0, MARBLE); pane(b, w, ...o(s, D.half, D.cols[0]), D.springS, D.spring, 0, MARBLE)
-      head(b, (u, v, h) => w(u + s * D.side, v, h), D.rs, D.springS, 2.79, D.band, mix(MARBLE, GROUND, 0.35), 3)
+      head(b, (u, v, h) => w(u + s * D.side, v, h), D.rs, D.springS, 2.79, D.band, GROUND, 3)
       pane(b, w, ...o(s, D.cols[0], D.cols[1]), D.band, O, 0.02, GROUND)
       for (const [x0, x1] of [[D.cols[0] - D.base, D.cols[0] + D.base], [D.cols[1] - D.base, D.cols[1] + D.base]]) { const [p, r] = o(s, x0, x1), z = D.colZ + D.die - D.Z; pane(b, w, p, r, -F, D.foot, z + 0.39, TRIM); pane(b, w, p + 0.3, r - 0.3, D.foot, D.plinth, z, mix(MARBLE, GROUND, 0.3)); for (const e of LEFT) { const x = e > 0 ? r : p, f = [w(x, -F, z + 0.39), w(x, -F, 0), w(x, D.foot, 0), w(x, D.foot, z + 0.39)], g = [w(x - e * 0.3, D.foot, z), w(x - e * 0.3, D.foot, 0), w(x - e * 0.3, D.plinth, 0), w(x - e * 0.3, D.plinth, z)]; b.quad(...(e > 0 ? f : f.reverse()), TRIM); b.quad(...(e > 0 ? g : g.reverse()), MARBLE) } }
     }
-    head(b, w, D.r, D.spring, D.cols[0], O, mix(MARBLE, GROUND, 0.5), 5); rim(b, w, D.r, D.spring, D.ring, 0.08, 5)
+    head(b, w, D.r, D.spring, D.cols[0], O, GROUND, 5); rim(b, w, D.r, D.spring, D.ring, 0.08, 5)
     for (const x of COLS) on(b, w, x, D.plinth, D.colZ - D.Z, () => b.lathe([[0.55, 0], [0.42, 7.8], [0.8, 8.8]], 3, [SHAFT, PALE]))
     b.quad(w(-3.6, -F, 2.04), w(3.6, -F, 2.04), w(3.4, 0, 0), w(-3.4, 0, 0), S.travertine); for (const s of LEFT) { const [p, r] = o(s, D.in1 - 0.2, D.out0 + 0.2); b.quad(w(p, -F, 2.04), w(r, -F, 2.04), w(r, 0, 0), w(p, 0, 0), S.travertine) }
   })
   const vault = (cx, r, y, n) => { for (let i = 0; i < n; i++) { const a = (i * pi) / n, c = a + pi / n, P = (t, z) => [cx + cos(t) * r, y + sin(t) * r, z]; b.quad(P(a, D.Z), P(c, D.Z), P(c, -D.Z), P(a, -D.Z), dim(WARM, 0.5)) } }
   vault(0, D.r, D.spring, 5); for (const s of LEFT) vault(s * D.side, D.rs, D.springS, 3)
   b.quad([-D.X, 0, D.Z], [D.X, 0, D.Z], [D.X, 0, -D.Z], [-D.X, 0, -D.Z], S.travertine)
-  around(b, BEAM, [[0, O, 0.8], [0.1, D.cornice], [0.95, D.attic]], [mix(TRIM, GROUND, 0.2), WARM]); lid(b, rect(-D.X, D.X, -D.Z, D.Z), O, dim(TRIM, 0.6), { down: true }); lid(b, BEAM, D.attic, WARM, { o: 0.95 })
+  around(b, BEAM, [[0, O, 0.8], [0.1, D.frieze], [0.1, D.cornice], [0.95, D.attic]], [TRIM, GROUND, WARM]); lid(b, rect(-D.X, D.X, -D.Z, D.Z), O, dim(TRIM, 0.6), { down: true }); lid(b, BEAM, D.attic, WARM, { o: 0.95 })
 }
 function outside(b) {
   const L = b.level
@@ -305,8 +306,14 @@ function outside(b) {
 const LINEN = [1.12, 1.0, 0.76], CREAM = [1.06, 0.92, 0.68], RED = 0xc23a28, STEEL = [0.78, 0.82, 0.84], TEAL = 0x2f7f8c, OCHRE = 0xe0a03c, GREEN = 0x5f8a56, HAIR = [0x5a3420, 0x6b3f24, 0x3f2418]
 // A man in relief walking to +x, 1 tall, feet at the origin, about 130 triangles. on: 'helmet', 'cap' (the soft cap and beard of the East), 'hair', 'wreath'. legs: colour of the trousers. arms: [[elbow, hand], ...], the near one first.
 // kneel: down on one knee; shield: [x, y] of its middle; cloak: a colour hanging behind.
-function man(b, { d = 0.2, cloth = LINEN, skin = FLESH, legs = skin, belt = C.wood, on: top = 'hair', cap = OCHRE, hair = HAIR[0], beard = false, step = 1, stride = 1, arms = [], cloak, long = false, kneel = false, shield, face = RED, sword, lean = 0, full = false } = {}) {
+function man(b, { d = 0.2, cloth = LINEN, skin = FLESH, legs = skin, belt = C.wood, on: top = 'hair', cap = OCHRE, hair = HAIR[0], beard = false, step = 1, stride = 1, arms = [], cloak, long = false, kneel = false, shield, face = RED, sword, lean = 0, full = false, bend = false } = {}) {
+  if (!arms.length) arms = shield ? [[[-0.1, 0.62, 1], [0.06, 0.55, 1.05]]] : long ? [[[-0.08, 0.6, 1.2], [0.1, 0.62, 1.25]]] : [[[-0.12, 0.6, 1.05], [-0.02, 0.46, 1.1]]]
+  if (arms.length < 2) arms = [arms[0], bend ? [[0.2, 0.68, 0.8], [0.3, 0.62, 0.9]] : [[0.13, 0.6, 0.75], [0.16, 0.47, 0.8]]]
   const low = b.level < 2, F3 = full ? 4 : 3, dy = kneel ? -0.2 : 0, X = (y) => lean * max(0, y - 0.45)
+  if (!b.level) { // from afar: body, head, and an arm if it reaches out
+    b.quad([-0.14, dy, d], [0.15, dy, d], [0.11 + X(0.8), 0.82 + dy, d], [-0.11 + X(0.8), 0.82 + dy, d], cloth); b.quad([-0.05 + X(0.9), 0.82 + dy, d], [0.09 + X(0.9), 0.82 + dy, d], [0.08 + X(0.9), 1 + dy, d], [-0.04 + X(0.9), 1 + dy, d], top === 'helmet' ? S.gilt : top === 'cap' ? cap : hair)
+    const [e, f] = arms[0], q = [f[0] + (f[0] - e[0]) * 0.4, f[1] + (f[1] - e[1]) * 0.4 + dy, d]; if (abs(f[0]) > 0.19 || f[1] > 0.9) b.both(() => b.tri([X(0.77), 0.8 + dy, d], [X(0.7), 0.68 + dy, d], q, cloth)); return
+  }
   if (low) {
     b.quad([-0.13, (long ? 0 : 0.3) + dy, d * 0.8], [0.14, (long ? 0 : 0.3) + dy, d * 0.8], [0.12 + X(0.8), 0.82 + dy, d], [-0.1 + X(0.8), 0.82 + dy, d], cloth); b.quad([-0.045 + X(0.9), 0.82 + dy, d], [0.09 + X(0.9), 0.82 + dy, d], [0.08 + X(0.9), 1 + dy, d], [-0.05 + X(0.9), 1 + dy, d], top === 'helmet' ? S.gilt : top === 'cap' ? cap : mix(skin, hair, 0.4))
     if (!long && !kneel) for (const q of LEFT) b.tri([q * 0.17 - 0.03, 0, d * 0.5], [q * 0.17 + 0.05, 0, d * 0.5], [q * 0.04, 0.34, d * 0.7], legs)
@@ -316,11 +323,11 @@ function man(b, { d = 0.2, cloth = LINEN, skin = FLESH, legs = skin, belt = C.wo
   if (kneel) { swell(b, [[-0.26, 0.03, 0.045, d * 0.6], [-0.02, 0.05, 0.06, d * 0.7], [0, 0.2, 0.08, d * 0.8]], legs, { n: 3 }); swell(b, [[0.2, 0, 0.04, d * 0.7], [0.2, 0.24, 0.06, d * 0.8], [0.02, 0.26, 0.08, d * 0.85]], legs, { n: 3 }) }
   else if (!long) for (const [near, k] of [[true, step * stride], [false, -step * stride]]) {
     const q = near ? 1 : 0.66, f = 0.15 * k, c = near ? legs : dim(legs, 0.8)
-    swell(b, full ? [[f - 0.01, 0.02, 0.034, d * 0.6 * q], [f * 0.7 + 0.03, 0.25, 0.05, d * 0.78 * q], [f * 0.15, 0.44, 0.075, d * 0.86 * q]] : [[f - 0.01, 0.02, 0.036, d * 0.6 * q], [f * 0.2 + 0.01, 0.42, 0.072, d * 0.84 * q]], c, { n: 3, cap: false })
+    swell(b, full ? [[f - 0.01, 0.02, 0.034, d * 0.6 * q], [f * 0.7 + 0.03, 0.25, 0.05, d * 0.78 * q], [f * 0.15, 0.44, 0.075, d * 0.86 * q]] : bend ? [[f - 0.03 + (k > 0 ? 0.05 : -0.05), 0.02, 0.036, d * 0.6 * q], [f + (k > 0 ? 0.1 : 0.06), 0.23, 0.052, d * 0.8 * q], [f * 0.2, 0.44, 0.075, d * 0.86 * q]] : [[f - 0.01, 0.02, 0.036, d * 0.6 * q], [f * 0.2 + 0.01, 0.42, 0.072, d * 0.84 * q]], c, { n: 3, cap: false })
     if (full) b.box(f + 0.03, 0, d * 0.33 * q, 0.14, 0.045, d * 0.62 * q, C.wood, 'frt'); else b.quad([f - 0.045, 0, d * 0.64 * q], [f + 0.11, 0, d * 0.6 * q], [f + 0.03, 0.055, d * 0.64 * q], [f - 0.045, 0.055, d * 0.64 * q], C.wood)
   }
   swell(b, long ? [[0, 0.01, 0.17, d * 0.85], [0, 0.54, 0.115, d * 0.95]] : [[0, 0.3 + dy, 0.145, d * 0.94], [0, 0.55 + dy, 0.1, d * 0.88]], cloth, { n: full ? 5 : 4, folds: 0.78, cap: long ? false : 'start' })
-  swell(b, [[X(0.55), 0.54 + dy, 0.103, d * 0.89], ...(full ? [[X(0.72), 0.72 + dy, 0.13, d]] : []), [X(0.78), 0.785 + dy, 0.125, d * 0.94], [X(0.84) + 0.01, 0.84 + dy, 0.045, d * 0.7]], top === 'helmet' && !long ? STEEL : cloth, { n: F3, folds: 0.85, cap: false })
+  swell(b, [[X(0.55), 0.54 + dy, 0.103, d * 0.89], ...(full || bend ? [[X(0.72), 0.72 + dy, bend ? 0.15 : 0.13, d]] : []), [X(0.78), 0.785 + dy, 0.125, d * 0.94], [X(0.84) + 0.01, 0.84 + dy, 0.045, d * 0.7]], top === 'helmet' && !long ? STEEL : cloth, { n: F3, folds: 0.85, cap: false })
   if (!long && full) swell(b, [[0, 0.525 + dy, 0.11, d * 0.96], [0, 0.565 + dy, 0.106, d * 0.96]], belt, { n: 5, cap: false })
   // head
   const x = 0.03 + X(0.92), y = 0.915 + dy, r = 0.078, h = d * 0.9
@@ -345,24 +352,28 @@ function city(b, x, y, w, h, { towers = 2, gate = 0, dome = 0, stone = CREAM, he
   swellBox(b, x - w / 2, x + w / 2, y, y + h * 0.72, d, stone)
   if (L === 2) for (let i = 0, n = round(w / 0.26); i < n; i++) if (i % 2 === 0) swellBox(b, x - w / 2 + (i * w) / n, x - w / 2 + ((i + 1) * w) / n, y + h * 0.72, y + h * 0.82, d, stone)
   for (let i = 0; i < towers; i++) { const u = x + (towers < 2 ? 0 : (i / (towers - 1) - 0.5) * (w - t)); swellBox(b, u - t / 2 - 0.025, u + t / 2 + 0.025, y, y + h, d + 0.08, dim(stone, 0.94)); b.quad([u - t * 0.66, y + h, d + 0.1], [u + t * 0.66, y + h, d + 0.1], [u, y + h + 0.24, 0.1], [u, y + h + 0.24, 0.1], C.tiles[i % 2]); if (L === 2) for (const q of LEFT) b.tri(...((e) => (q > 0 ? e : e.reverse()))([[u + q * t * 0.66, y + h, d + 0.1], [u + q * t * 0.66, y + h, 0], [u, y + h + 0.24, 0.1]]), dim(C.tiles[1], 0.8)); if (L === 2) b.quad([u - 0.05, y + h * 0.68, d + 0.11], [u + 0.05, y + h * 0.68, d + 0.11], [u + 0.05, y + h * 0.85, d + 0.11], [u - 0.05, y + h * 0.85, d + 0.11], C.dark) }
-  if (gate !== null) { const g = x + gate, n = L === 2 ? 5 : 2, r = 0.17, s = y + h * 0.3; b.quad([g - r, y, d + 0.035], [g + r, y, d + 0.035], [g + r, s, d + 0.035], [g - r, s, d + 0.035], C.dark); for (let i = 0; i < n; i++) b.tri([g, s, d + 0.035], [g + cos((i * pi) / n) * r, s + sin((i * pi) / n) * r, d + 0.035], [g + cos(((i + 1) * pi) / n) * r, s + sin(((i + 1) * pi) / n) * r, d + 0.035], C.dark) }
-  if (dome) swell(b, [[x + dome, y + h * 0.72, 0.25, d * 0.8], [x + dome, y + h * 0.95, 0.25, d * 0.8], [x + dome, y + h * 1.14, 0.17, d * 0.7], [x + dome, y + h * 1.22, 0.03, d * 0.4]], TEAL, { n: 5 })
-  for (const [u, arms] of heads) b.at(x + u, y + h * 0.72 - 0.33, -0.02, () => { if (L === 2) for (const q of LEFT) b.limb([q * 0.06, 0.38, 0.1], [q * (arms ? 0.16 : 0.1), arms ? 0.68 : 0.42, 0.16], 0.03, 0.022, GREEN, 3); swell(b, [[0, 0.24, 0.1, 0.12], [0, 0.42, 0.09, 0.12]], GREEN, { n: 3, cap: 'end' }); swell(b, [[0, 0.42, 0.045, 0.1], [0, 0.52, 0.062, 0.13]], FLESH, { n: 3 }); swell(b, [[-0.01, 0.52, 0.07, 0.13], [0, 0.64, 0.02, 0.08]], CREAM, { n: 3 }) })
+  if (gate !== null && L) { const g = x + gate, n = L === 2 ? 5 : 2, r = 0.17, s = y + h * 0.3; b.quad([g - r, y, d + 0.035], [g + r, y, d + 0.035], [g + r, s, d + 0.035], [g - r, s, d + 0.035], C.dark); for (let i = 0; i < n; i++) b.tri([g, s, d + 0.035], [g + cos((i * pi) / n) * r, s + sin((i * pi) / n) * r, d + 0.035], [g + cos(((i + 1) * pi) / n) * r, s + sin(((i + 1) * pi) / n) * r, d + 0.035], C.dark) }
+  if (dome && L) swell(b, [[x + dome, y + h * 0.72, 0.25, d * 0.8], [x + dome, y + h * 0.95, 0.25, d * 0.8], [x + dome, y + h * 1.14, 0.17, d * 0.7], [x + dome, y + h * 1.22, 0.03, d * 0.4]], TEAL, { n: 5 })
+  if (L) for (const [u, arms] of heads) b.at(x + u, y + h * 0.72 - 0.33, -0.02, () => { if (L === 2) for (const q of LEFT) b.limb([q * 0.06, 0.38, 0.1], [q * (arms ? 0.16 : 0.1), arms ? 0.68 : 0.42, 0.16], 0.03, 0.022, GREEN, 3); swell(b, [[0, 0.24, 0.1, 0.12], [0, 0.42, 0.09, 0.12]], GREEN, { n: 3, cap: 'end' }); swell(b, [[0, 0.42, 0.045, 0.1], [0, 0.52, 0.062, 0.13]], FLESH, { n: 3 }); swell(b, [[-0.01, 0.52, 0.07, 0.13], [0, 0.64, 0.02, 0.08]], CREAM, { n: 3 }) })
 }
 const swellBox = (b, x0, x1, y0, y1, d, c) => { b.quad([x0, y0, d], [x1, y0, d], [x1, y1, d], [x0, y1, d], c); if (b.level < 2) return; b.quad([x0, y1, d], [x1, y1, d], [x1, y1, 0], [x0, y1, 0], c); b.quad([x0, y0, 0], [x0, y0, d], [x0, y1, d], [x0, y1, 0], dim(c, 0.72)); b.quad([x1, y0, d], [x1, y0, 0], [x1, y1, 0], [x1, y1, d], dim(c, 0.72)) }
-function ledge(b, y, x0, x1, bumps, c = WARM) { // rough ground the men stand on
+function ledge(b, y, x0, x1, bumps, c = WARM) {
+  if (!b.level) return // rough ground the men stand on
   const n = b.level === 2 ? bumps.length - 1 : 1; for (let i = 0; i < n; i++) { const p = x0 + ((x1 - x0) * i) / n, q = x0 + ((x1 - x0) * (i + 1)) / n, a = b.level === 2 ? bumps[i] : 0, e = b.level === 2 ? bumps[i + 1] : 0; b.quad([p, y - 0.13 - a, 0.04], [q, y - 0.13 - e, 0.04], [q, y, 0.24], [p, y, 0.24], c, 0.6, 0.6, 1, 1); b.quad([p, y, 0.24], [q, y, 0.24], [q, y, 0], [p, y, 0], c) }
 }
 const ROUGH = [0, 0.06, 0.01, 0.07, 0.03]
-function standard(b, x, y, h, flag) { if (b.level < 2) return pane(b, (u, v, q) => [u, v, q], x - 0.12, x + 0.12, y + h - 0.26, y + h, 0.09, flag ? RED : S.gilt); b.limb([x, y, 0.07], [x, y + h, 0.07], 0.016, 0.016, C.wood, 3, false); if (flag) { b.quad([x - 0.15, y + h - 0.3, 0.09], [x + 0.15, y + h - 0.3, 0.09], [x + 0.15, y + h - 0.02, 0.09], [x - 0.15, y + h - 0.02, 0.09], RED); b.box(x, y + h - 0.03, 0.09, 0.36, 0.04, 0.04, S.gilt, 'flrtd') } else for (let i = 0; i < 3; i++) b.at(x, y + h - 0.1 - i * 0.16, 0.08, () => b.lathe([[0.075, 0], [0, 0.04]], 6, S.gilt), 0, 1, pi / 2) }
-function rider(b, x, y, s, i, flip) { b.at(x, y, 0, () => { K.reliefHorse(b, { deep: 0.2, coat: [LINEN, CREAM][i % 2], mane: 0x8a5a34, strap: TEAL }); b.at(-0.06, 0.5, 0.07, () => man(b, parthian(i, { d: 0.17, long: true, arms: [[[0.12, 0.66, 1.2], [0.28, 0.66, 1.1]]], lean: 0.25 })), 0, 0.98); if (b.level === 2) swell(b, [[0.12, 0.42, 0.04, 0.24], [0.02, 0.7, 0.06, 0.25]], CREAM, { n: 3 }) }, 0, [flip ? -s : s, s, s]) }
+function standard(b, x, y, h, flag) { if (!b.level) return; if (b.level < 2) return pane(b, (u, v, q) => [u, v, q], x - 0.12, x + 0.12, y + h - 0.26, y + h, 0.09, flag ? RED : S.gilt); b.limb([x, y, 0.07], [x, y + h, 0.07], 0.016, 0.016, C.wood, 3, false); if (flag) { b.quad([x - 0.15, y + h - 0.3, 0.09], [x + 0.15, y + h - 0.3, 0.09], [x + 0.15, y + h - 0.02, 0.09], [x - 0.15, y + h - 0.02, 0.09], RED); b.box(x, y + h - 0.03, 0.09, 0.36, 0.04, 0.04, S.gilt, 'flrtd') } else for (let i = 0; i < 3; i++) b.at(x, y + h - 0.1 - i * 0.16, 0.08, () => b.lathe([[0.075, 0], [0, 0.04]], 6, S.gilt), 0, 1, pi / 2) }
+function rider(b, x, y, s, i, flip) {
+  if (!b.level) return b.at(x, y, 0, () => { const q = [LINEN, CREAM][i % 2], z = 0.16; b.quad([-0.5, 0.45, z], [0.4, 0.45, z], [0.4, 0.78, z], [-0.5, 0.78, z], q); b.quad([0.22, 0.65, z], [0.42, 0.62, z], [0.7, 1.05, z], [0.4, 1.12, z], q); for (const p of [-0.42, 0.32]) b.quad([p - 0.05, 0, z], [p + 0.05, 0, z], [p + 0.08, 0.45, z], [p - 0.08, 0.45, z], q); b.at(-0.06, 0.6, 0.02, () => man(b, parthian(i, { arms: point })), 0, 0.8) }, 0, [flip ? -s : s, s, s])
+  b.at(x, y, 0, () => { K.reliefHorse(b, { deep: 0.2, coat: [LINEN, CREAM][i % 2], mane: 0x8a5a34, strap: TEAL }); b.at(-0.06, 0.5, 0.07, () => man(b, parthian(i, { d: 0.17, long: true, arms: [[[0.12, 0.66, 1.2], [0.28, 0.66, 1.1]]], lean: 0.25 })), 0, 0.98); if (b.level === 2) swell(b, [[0.12, 0.42, 0.04, 0.24], [0.02, 0.7, 0.06, 0.25]], OCHRE, { n: 3 }), b.quad([0.06, 0.36, 0.25], [0.24, 0.36, 0.25], [0.18, 0.43, 0.25], [0.07, 0.43, 0.25], C.wood) }, 0, [flip ? -s : s, s, s])
+}
 // Four pictures, 4.72 wide and 3.92 high, read from the bottom up. x: -2.36 to 2.36.
 const WAR = {
   nisibis(b) { // the army marches out and fights; above, the emperor speaks, and a rider leaves the city
     city(b, -1.72, 0.14, 1.2, 1.15, { gate: 0.05 })
-    for (const [i, x] of [-0.82, -0.3, 0.22].entries()) put(b, x, 0.14, 1.22, soldier(i, { stride: 0.75, lean: 0.12, shield: i === 1 ? null : [0.13, 0.62], arms: i === 1 ? raise : [], sword: [0.24, 0.12], face: [RED, TEAL][i % 2] }))
+    for (const [i, x] of [-0.82, -0.3, 0.22].entries()) put(b, x, 0.14, 1.22, soldier(i, { bend: true, stride: 0.95, lean: 0.12 + i * 0.05, shield: i === 1 ? null : [0.13, 0.62], arms: i === 1 ? raise : [], sword: [0.24, 0.12], face: [RED, TEAL][i % 2] }))
     b.at(1.12, 0.27, 0, () => man(b, parthian(0, { arms: [[[-0.1, 0.9, 1], [0.02, 1.08, 0.9]]] })), 0, 1.12, 0, pi / 2 - 0.12) // a fallen man
-    put(b, 1.12, 0.44, 1.04, parthian(1, { arms: beg, lean: -0.2 }), true); put(b, 1.86, 0.14, 1.22, parthian(2, { lean: 0.16, arms: raise }))
+    put(b, 1.12, 0.44, 1.04, parthian(1, { bend: true, arms: beg, lean: -0.2 }), true); put(b, 1.86, 0.14, 1.22, parthian(2, { bend: true, lean: 0.16, arms: raise }))
     ledge(b, 1.98, -2.36, 2.36, ROUGH)
     speech(b, -0.95, 1.98)
     city(b, 1.78, 1.98, 1.06, 1.15, { gate: 0, dome: -0.02 }); rider(b, 0.92, 1.98, 0.64, 0, true)
@@ -372,7 +383,7 @@ const WAR = {
     swellBox(b, x0, x1, 1.12, 1.18, r, C.wood); b.quad([x0 - 0.06, 1.18, r + 0.06], [x1 + 0.06, 1.18, r + 0.06], [x1 + 0.06, 1.56, 0.02], [x0 - 0.06, 1.56, 0.02], 0xa8743c); if (b.level === 2) for (let i = 1; i < 7; i++) { const x = x0 + ((x1 - x0) * i) / 7; b.quad([x - 0.02, 1.19, r + 0.075], [x + 0.02, 1.19, r + 0.075], [x + 0.02, 1.54, 0.045], [x - 0.02, 1.54, 0.045], C.wood) }
     for (const x of [x0 + 0.05, x1 - 0.05]) swellBox(b, x - 0.05, x + 0.05, 0.14, 1.12, r, C.wood)
     ram(b, -1.2, 0.02, 0.9)
-    for (const [i, x] of [-1.78, -1.32, -0.86].entries()) put(b, x, 0.14, 0.92, soldier(i, { stride: 0.8, lean: 0.2, arms: [[[0.06, 0.66, 1.3], [0.2, 0.8, 1.25]]] }))
+    for (const [i, x] of [-1.78, -1.32, -0.86].entries()) put(b, x, 0.14, 0.92, soldier(i, { bend: true, stride: 0.9, lean: 0.2, arms: [[[0.06, 0.66, 1.3], [0.2, 0.8, 1.25]]] }))
     city(b, 1.24, 0.14, 1.75, 1.3, { gate: 0.28, towers: 3, heads: [[-0.45, true], [0.42, true]] }); put(b, 0.1, 0.14, 0.92, parthian(1, { arms: beg }), true)
     ledge(b, 1.98, -2.36, 2.36, ROUGH.slice().reverse())
     standard(b, -2.12, 1.98, 1.75, true); standard(b, -0.72, 1.98, 1.75, false)
@@ -380,9 +391,9 @@ const WAR = {
     put(b, 0.42, 1.98, 1.36, parthian(2, { cloth: 0x7a5a86, cap: S.gilt, cloak: RED, lean: 0.28, stride: 0.6, arms: beg }), true); put(b, 1.06, 1.98, 1.4, parthian(0, { stride: 0.4, lean: 0.1, arms: lead }), true); put(b, 1.56, 1.98, 1.4, parthian(1, { stride: 0.4, arms: [] }), true); put(b, 2.04, 1.98, 1.42, parthian(2, { stride: 0.3, arms: [] }), true)
   },
   seleucia(b) { // attack on a city by a river, its riders fleeing along the bank; above, the people kneel
-    for (const [i, x] of [-2.02, -1.46, -0.9].entries()) put(b, x, 0.14, 1.24, soldier(i, { stride: 0.9, lean: 0.16, shield: [0.16, 0.74], face: [TEAL, RED, OCHRE][i], arms: i === 2 ? raise : [], sword: [0.24, 0.1] }))
+    for (const [i, x] of [-2.02, -1.46, -0.9].entries()) put(b, x, 0.14, 1.24, soldier(i, { bend: true, stride: 1, lean: 0.16, shield: [0.16, 0.74], face: [TEAL, RED, OCHRE][i], arms: i === 2 ? raise : [], sword: [0.24, 0.1] }))
     city(b, 0.1, 0.42, 1.25, 1.02, { gate: null, heads: [[-0.2, true], [0.22, true]] })
-    for (let j = 0; j < (b.level === 2 ? 3 : 1); j++) { const n = b.level === 2 ? 12 : 4, Y = (i) => 0.1 + j * 0.12 + (b.level === 2 ? 0.045 * sin(i * 1.6 + j) : 0), X = (i) => -0.5 + (2.86 * i) / n; for (let i = 0; i < n; i++) b.quad([X(i), Y(i) - 0.07, 0.2 - j * 0.05], [X(i + 1), Y(i + 1) - 0.07, 0.2 - j * 0.05], [X(i + 1), Y(i + 1) + 0.07, 0.14 - j * 0.05], [X(i), Y(i) + 0.07, 0.14 - j * 0.05], j % 2 ? 0x8fc6cf : 0x3f8fa6) }
+    for (let j = 0; j < (b.level === 2 ? 3 : 1); j++) { const n = b.level === 2 ? 12 : 1 + b.level, Y = (i) => 0.1 + j * 0.12 + (b.level === 2 ? 0.045 * sin(i * 1.6 + j) : 0), X = (i) => -0.5 + (2.86 * i) / n; for (let i = 0; i < n; i++) b.quad([X(i), Y(i) - 0.07, 0.2 - j * 0.05], [X(i + 1), Y(i + 1) - 0.07, 0.2 - j * 0.05], [X(i + 1), Y(i + 1) + 0.07, 0.14 - j * 0.05], [X(i), Y(i) + 0.07, 0.14 - j * 0.05], j % 2 ? 0x8fc6cf : 0x3f8fa6) }
     rider(b, 1.72, 0.42, 0.82, 1, false)
     ledge(b, 1.98, -2.36, 2.36, ROUGH)
     for (const [i, x] of [-2.05, -1.5].entries()) put(b, x, 1.98, 1.42, parthian(i, { stride: 0.4, arms: i ? lead : [] }))
@@ -397,14 +408,15 @@ const WAR = {
     swellBox(b, -0.9, -0.42, 0.14, 1.66, d + 0.05, w); swellBox(b, -0.98, -0.34, 1.62, 1.76, d + 0.09, C.wood)
     if (b.level === 2) { for (const y of [0.3, 1.2]) swellBox(b, -0.86, -0.46, y, y + 0.09, d + 0.085, C.wood); bar(b, (u, v, h) => [u, v, h], -0.86, 0.42, -0.46, 1.18, 0.07, d + 0.09, C.wood, d + 0.04) }
     ram(b, -0.5, 0.22, 0.86)
-    put(b, -1.94, 0.62, 0.86, soldier(0, { d: 0.26, stride: 0.6, lean: 0.24, shield: [0.14, 0.66] })); put(b, -1.38, 0.14, 0.98, soldier(1, { d: 0.26, stride: 0.8, lean: 0.1, arms: raise, sword: [0.24, 0.1] }))
+    put(b, -1.94, 0.5, 0.92, soldier(0, { bend: true, d: 0.26, stride: 0.6, lean: 0.24, shield: [0.14, 0.66] })); put(b, -1.38, 0.14, 0.98, soldier(1, { bend: true, d: 0.26, stride: 0.9, lean: 0.1, arms: raise, sword: [0.24, 0.1] }))
     city(b, 0.95, 0.14, 1.2, 1.3, { gate: 0, heads: [[-0.1, true]] })
-    put(b, 1.98, 0.14, 1.24, parthian(2, { cap: S.gilt, cloak: RED, cloth: 0x7a5a86, lean: 0.2, arms: raise })) // the king runs
+    put(b, 1.98, 0.14, 1.24, parthian(2, { bend: true, cap: S.gilt, cloak: RED, cloth: 0x7a5a86, lean: 0.24, arms: raise })) // the king runs
     ledge(b, 1.98, -2.36, 2.36, ROUGH.slice().reverse())
     speech(b, -0.95, 1.98); city(b, 1.7, 1.98, 1.2, 1.2, { gate: 0.02, dome: -0.02 }); put(b, 0.86, 1.98, 1.24, soldier(2, { stride: 0.3, shield: [0.1, 0.6] }), true)
   },
 }
-function ram(b, x, l, y) { // the beam and the bronze head that gave it its name, looking to +x
+function ram(b, x, l, y) {
+  if (!b.level) return pane(b, (u, v, h) => [u, v, h], x - 0.5, x + 0.85 + l, y - 0.06, y + 0.06, 0.28, OCHRE) // the beam and the bronze head that gave it its name, looking to +x
   b.limb([x - 0.5, y, 0.27], [x + 0.62 + l, y, 0.27], 0.06, 0.065, 0xd6a05c, b.level === 2 ? 5 : 3, false); const h = x + 0.6 + l
   swell(b, [[h, y + 0.02, 0.12, 0.16], [h + 0.2, y - 0.03, 0.08, 0.13], [h + 0.29, y - 0.07, 0.04, 0.08]], S.gilt, { n: 4, z: 0.22 }); if (b.level === 2) for (let i = 0; i < 5; i++) { const a = -0.6 + i * 1.05, c = a + 1.05, P = (t, r) => [h + 0.02 - cos(t) * r, y + 0.03 + sin(t) * r, 0.41]; b.quad(P(a, 0.14), P(c, 0.14), P(c, 0.075), P(a, 0.075), i % 2 ? OCHRE : dim(S.gilt, 0.7)) }
 }
@@ -425,7 +437,7 @@ function booty(b, m) {
     on(b, m, x - 0.1, y, 0.04, () => { swellBox(b, -0.3, 0.14, 0.17, 0.24, 0.12, C.wood); if (L === 2) for (let k = 0; k < 2; k++) swell(b, [[-0.17 + k * 0.17, 0.24, 0.075, 0.1], [-0.15 + k * 0.17, 0.37 + (k % 2) * 0.05, 0.075, 0.09]], [OCHRE, RED, S.gilt, TEAL][(k + i) % 4], { n: 3 }); else b.quad([-0.26, 0.24, 0.1], [0.12, 0.24, 0.1], [0.08, 0.42, 0.1], [-0.2, 0.42, 0.1], OCHRE); b.at(-0.08, 0.12, 0.1, () => b.lathe([[0.12, 0], [0.12, 0.05], [0, 0.07]], L === 2 ? 6 : 4, [C.wood, S.gilt]), 0, 1, pi / 2) })
     K.procession(b, f, x + 0.08, x + 0.66, y, h, ['bull'], { ...o, gap: 0.8 })
   }
-  K.procession(b, f, -1.0, 1.4, y, h, ['man', 'shield', 'toga'], { ...o, gap: 1.75 })
+  K.procession(b, f, -1.0, 1.4, y, h, ['man', 'shield', 'toga'], { ...o, gap: 1.2 })
   on(b, m, 1.62, y, 0.04, () => b.at(0, 0, 0, () => man(b, parthian(2, { kneel: true, arms: L === 2 ? beg.slice(0, 1) : [], d: 0.22 })), 0, 0.52))
   on(b, m, 2.1, y, 0.04, () => { swellBox(b, -0.02, 0.2, 0, 0.2, 0.1, C.wood); swell(b, [[-0.13, 0, 0.05, 0.1], [-0.1, 0.22, 0.05, 0.12], [0.06, 0.24, 0.07, 0.12], [0.07, 0.4, 0.06, 0.11], [0.06, 0.45, 0.025, 0.08]], LINEN, { n: 3, folds: 0.8 }); swell(b, [[0.04, 0.44, 0.03, 0.08], [0.04, 0.52, 0.02, 0.07]], S.gilt, { n: 3 }); if (L === 2) b.at(0.2, 0.12, 0.12, () => b.lathe([[0.1, 0], [0, 0.03]], 7, S.gilt), 0, 1, pi / 2) })
 }
@@ -433,7 +445,7 @@ function booty(b, m) {
 function victory(b) {
   const L = b.level, d = 0.3
   b.at(2.5, 3.78, 0, () => K.reliefWing(b, S.gilt, { d: 0.05, from: 0.95, to: -0.35, n: 6 }), 0, 1.55); b.at(2.15, 3.95, 0, () => K.reliefWing(b, dim(S.gilt, 0.9), { d: 0.03, from: 0.75, to: 0.1, n: 3 }), 0, [0.9, 0.5, 1])
-  for (const [x, y, q] of [[3.84, 2.06, 1], [4.02, 2.42, 0.6]]) swell(b, [[x, y, 0.055, d * 0.6 * q], [x - 0.22, y + 0.36, 0.085, d * 0.8 * q]], FLESH, { n: 3 })
+  for (const [x, y, q] of [[3.84, 2.06, 1], [4.02, 2.42, 0.6]]) swell(b, [[x, y, 0.055, d * 0.6 * q], [x - 0.22, y + 0.36, 0.085, d * 0.8 * q]], FLESH, { n: 3 }); for (const [x, y, q] of [[3.84, 2.06, 1], [4.02, 2.42, 0.6]]) if (L) swell(b, [[x + 0.07, y - 0.2, 0.03, d * 0.4 * q], [x + 0.03, y - 0.05, 0.06, d * 0.6 * q], [x - 0.03, y + 0.04, 0.06, d * 0.6 * q]], FLESH, { n: 3 })
   swell(b, [[3.76, 2.36, 0.3, d * 0.62], [3.46, 2.7, 0.21, d * 0.86], [3.08, 3.08, 0.23, d], [2.8, 3.34, 0.22, d], [2.55, 3.55, 0.17, d * 0.9]], LINEN, { n: 6, folds: 0.76, cap: 'start' })
   swell(b, [[2.72, 3.4, 0.19, d * 0.88], [2.3, 3.74, 0.22, d], [2.14, 3.87, 0.18, d * 0.8], [2.07, 3.93, 0.08, d * 0.6]], LINEN, { n: 4, folds: 0.88, cap: false })
   b.at(1.96, 4.09, 0, () => K.reliefHead(b, 0, 0, 0.155, d * 0.95, { skin: FLESH, hair: 0x8a5628 }), 0, [-1, 1, 1])
@@ -456,12 +468,18 @@ function season(b, which) {
 // A river god over a side bay, leaning on his jar: origin that arch's centre at its springing, metres, the right-hand one.
 function river(b, i) {
   const d = 0.22, L = b.level, cloth = [TEAL, GREEN][abs(i) % 2]
-  swell(b, [[2.2, 0.12, 0.09, d * 0.7], [2.08, 0.86, 0.17, d * 0.95], [1.72, 1.3, 0.16, d]], cloth, { n: 4, folds: 0.78 }); swell(b, [[2.2, 0.02, 0.055, d * 0.8], [2.2, 0.16, 0.05, d * 0.7]], FLESH, { n: 3, cap: false })
-  swell(b, [[1.82, 1.2, 0.15, d * 0.95], [1.62, 1.52, 0.17, d], [1.48, 1.74, 0.07, d * 0.6]], FLESH, { n: 4, cap: false })
-  b.at(1.44, 1.87, 0, () => { swell(b, [[0, -0.1, 0.07, d * 0.8], [0, 0.05, 0.1, d]], FLESH, { n: 4, cap: false }); swell(b, [[-0.03, -0.17, 0.05, d * 0.9], [-0.02, -0.05, 0.09, d * 1.04]], 0x9fb0a6, { n: 3 }); swell(b, [[0.02, 0.03, 0.12, d * 0.98], [0, 0.17, 0.06, d * 0.8]], 0x8a9d94, { n: 4 }) })
+  // the far leg drawn up, the near one stretched down the curve
+  for (const [hip, knee, ankle, toe, q] of [[[1.8, 1.24], [2.2, 1.16], [2.12, 0.72], [2.27, 0.66], 0.72], [[1.76, 1.16], [1.98, 0.72], [2.12, 0.24], [2.27, 0.13], 1]]) {
+    swell(b, [[...ankle, 0.05, d * 0.7 * q], [...knee, 0.085, d * 0.9 * q], [...hip, 0.12, d * q]], FLESH, { n: L === 2 ? 4 : 3 }); if (L === 2) b.limb([ankle[0] - 0.03, ankle[1] - 0.02, d * 0.45 * q], [...toe, d * 0.4 * q], 0.05, 0.03, FLESH, 4)
+  }
+  swell(b, [[2.06, 0.78, 0.13, d * 1.02], [1.9, 1.06, 0.18, d * 1.1], [1.68, 1.32, 0.17, d * 1.08]], cloth, { n: L === 2 ? 5 : 3, folds: 0.76 })
+  swell(b, [[1.74, 1.24, 0.15, d * 0.95], [1.54, 1.5, 0.18, d * 1.04], [1.42, 1.64, 0.16, d * 0.9], [1.36, 1.71, 0.07, d * 0.6]], FLESH, { n: L === 2 ? 5 : 3, cap: false })
+  b.at(1.33, 1.85, 0, () => { swell(b, [[0, -0.1, 0.07, d * 0.8], [0, 0.05, 0.1, d]], FLESH, { n: 4, cap: false }); swell(b, [[-0.03, -0.17, 0.05, d * 0.9], [-0.02, -0.05, 0.09, d * 1.04]], 0x9fb0a6, { n: 3 }); swell(b, [[0.02, 0.03, 0.12, d * 0.98], [0, 0.17, 0.06, d * 0.8]], 0x8a9d94, { n: 4 }) })
   if (L < 2) return
-  b.limb([1.7, 1.62, d * 0.8], [1.98, 1.5, d * 1.05], 0.05, 0.042, FLESH, 3, false); b.limb([1.98, 1.5, d * 1.05], [2.12, 1.72, d], 0.042, 0.035, FLESH, 3); b.limb([2.14, 1.35, d * 0.95], [2.1, 2.1, d * 0.85], 0.02, 0.035, LEAF, 3, false); for (const q of LEFT) b.tri(...((e) => (q > 0 ? e : e.reverse()))([[2.12, 1.5, d], [2.1 + q * 0.17, 1.92, d * 0.8], [2.1 + q * 0.03, 1.8, d]]), LEAF)
-  b.limb([1.46, 1.64, d * 0.75], [1.16, 1.86, d], 0.045, 0.04, FLESH, 3, false); swell(b, [[0.86, 1.8, 0.09, d * 0.8], [0.93, 1.78, 0.06, d * 0.7], [1.1, 1.74, 0.13, d], [1.3, 1.68, 0.08, d * 0.8]], OCHRE, { n: 4 }); b.quad([0.6, 1.84, d * 0.5], [0.86, 1.72, d * 0.5], [0.88, 1.88, d * 0.5], [0.62, 1.92, d * 0.5], 0x8fc6cf)
+  K.reliefArm(b, [1.54, 1.62, d * 0.8], [1.82, 1.6, d * 1.1], [1.98, 1.78, d * 1.05], 0.06, FLESH, FLESH)
+  b.limb([2.02, 1.34, d * 0.9], [1.97, 2.1, d * 0.85], 0.02, 0.035, LEAF, 3, false); for (const q of LEFT) b.tri(...((e) => (q > 0 ? e : e.reverse()))([[2.0, 1.45, d], [1.97 + q * 0.15, 1.95, d * 0.8], [1.97 + q * 0.03, 1.82, d]]), LEAF)
+  swell(b, [[0.72, 1.8, 0.09, d * 0.8], [0.79, 1.78, 0.06, d * 0.7], [0.95, 1.74, 0.13, d], [1.14, 1.68, 0.08, d * 0.8]], OCHRE, { n: 4 }); b.quad([0.5, 1.84, d * 0.5], [0.72, 1.72, d * 0.5], [0.74, 1.88, d * 0.5], [0.52, 1.92, d * 0.5], 0x8fc6cf)
+  K.reliefArm(b, [1.38, 1.62, d * 0.9], [1.22, 1.5, d * 1.15], [1.03, 1.68, d * 1.12], 0.055, FLESH, FLESH)
 }
 // A keystone: a scrolled bracket with a figure on it.
 function keystone(b, m, u, y0, y1, w0, w1, out, who) {
@@ -498,7 +516,7 @@ function reliefs(b) {
       for (const s of LEFT) {
         const at = (u, v, h) => A(u + s * D.side, v, h), name = front > 0 ? (s < 0 ? 'nisibis' : 'edessa') : s < 0 ? 'seleucia' : 'ctesiphon'
         booty(b, at)
-        if (!L) { pane(b, at, -w + 0.2, w - 0.2, D.war + 0.2, D.war + 1.5, 0.06, CREAM); pane(b, at, -w + 0.3, w - 0.5, D.war + 2.1, D.war + 3.5, 0.06, mix(CREAM, OCHRE, 0.4)); continue }
+        if (!L) { on(b, at, 0, D.war, 0.03, () => { WAR[name](b); pane(b, (u, v, h) => [u, v, h], -w, w, 1.88, 1.98, 0.06, WARM) }); continue }
         pane(b, at, -w, w, D.war, D.order, 0.03, GROUND); on(b, at, 0, D.war, 0.03, () => { ledge(b, 0.14, -w, w, ROUGH); WAR[name](b) })
         for (const q of LEFT) on(b, at, 0, D.springS, 0, () => b.at(0, 0, 0, () => river(b, front + s + q), 0, [q, 1, 1]))
         keystone(b, at, 0, D.springS + D.rs - 0.05, D.band, 0.2, 0.26, 0.42, 'other')
