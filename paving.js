@@ -150,9 +150,13 @@ const levelFront = ({ x, z, yaw, w, from, to }) => {
   return !terraceWalls.some((o) => o.segs.some((q) => Math.abs(q.x - x) < q.l + 20 && Math.abs(q.z - z) < q.l + 20 && spots.some(([a, b]) => { const n = byWall(q, a, b); return n && n.back > -0.6 && n.back < 3.6 })))
 }
 export const frontsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })).filter(levelFront)
+// On the bigger map the paving is laid a square of 256 m at a time (SQUARE): those in sight at once, the next ones a little
+// every frame, and far ones are taken up again. A piece belongs to the square its middle is in. whole: all at once.
+const SQUARE = 256, SIGHT = 150, AHEAD = 420, BEHIND = 700 // metres from a square's edge
+const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)
 // fronts: houses that stand a little back from the footway: [{ x, z, yaw, w, from, to }], the strip before each from its
 // wall to the footway's edge, in metres from its middle.
-export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
+export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {}) {
   const [bc, bn] = basalt()
   const stoneMap = texture(bc),
     stoneNormal = texture(bn, true, false)
@@ -169,9 +173,11 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
   const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, ...ahead })
   const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -10 })
   const tiles = new Map()
+  let pin = null // (a stair goes into one square whole)
   const tile = (x, z) => {
-    const k = Math.floor(x / 256) * 65536 + Math.floor(z / 256)
-    if (!tiles.has(k)) tiles.set(k, { cx: (Math.floor(x / 256) + 0.5) * 256, cz: (Math.floor(z / 256) + 0.5) * 256, meshes: [], lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], step: [[], [], []], rut: [[], [], []] })
+    if (pin) return pin
+    const k = keyOf(x, z)
+    if (!tiles.has(k)) tiles.set(k, { cx: (Math.floor(x / SQUARE) + 0.5) * SQUARE, cz: (Math.floor(z / SQUARE) + 0.5) * SQUARE, meshes: [], lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], step: [[], [], []], rut: [[], [], []] })
     return tiles.get(k)
   }
   const col = new T.Color()
@@ -255,8 +261,23 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
         }
       }
   }
-  stairs.forEach((o) => stair(Object.assign(o, { via: byKey[o.key] })))
-  fronts.forEach(({ x, z, yaw, w, from, to }, i) => {
+  for (const o of stairs) o.via = byKey[o.key]
+  // Lays one square (only: its key), or everything (null). It stops for breath after every piece of street.
+  function* lay(only) {
+  const skip = (x, z) => only !== null && keyOf(x, z) !== only
+  const X0 = only === null ? 0 : Math.floor((only + 32768) / 65536) * SQUARE, Z0 = only === null ? 0 : (only - Math.floor((only + 32768) / 65536) * 65536) * SQUARE
+  const apart = (q, more) => only !== null && (Math.max(q.x, q.X) < X0 - more || Math.min(q.x, q.X) > X0 + SQUARE + more || Math.max(q.z, q.Z) < Z0 - more || Math.min(q.z, q.Z) > Z0 + SQUARE + more)
+  for (const o of stairs) {
+    const { x, z } = o.segs[0]
+    if (skip(x, z)) continue
+    pin = PLAN && tile(x, z)
+    stair(o)
+    pin = null
+    yield
+  }
+  for (const [i, { x, z, yaw, w, from, to }] of fronts.entries()) {
+    if (skip(x, z)) continue
+    if (i % 40 === 0) yield
     const c = Math.cos(yaw), s = Math.sin(yaw), y = 0.045 + (i % 4) * 0.002
     const P = (u, v) => [x + u * c + v * s, y, z - u * s + v * c]
     const T1 = tile(x, z).slab
@@ -269,9 +290,9 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       const a = -w / 2 + (w * k) / n, b = a + w / n, c0 = from + ((to - from) * l) / m, c1 = c0 + (to - from) / m
       quad(T1, P(a, c0), P(a, c1), P(b, c1), P(b, c0), [[c0 / SCALE, a / SCALE], [c1 / SCALE, a / SCALE], [c1 / SCALE, b / SCALE], [c0 / SCALE, b / SCALE]])
     }
-  })
-  viae.forEach((v, vi) => {
-    if (v.stairs) return
+  }
+  for (const [vi, v] of viae.entries()) {
+    if (v.stairs) continue
     const c = v.carriage / 2,
       k = v.kerb,
       side = v.side
@@ -300,6 +321,8 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     const segs = v.drawn || v.segs
     for (let si = 0; si < segs.length; si++) {
       const q = segs[si]
+      if (apart(q, 8)) continue
+      yield
       // At the street's ends, a street it carries straight on into shares the mitre too (one continuous road).
       const J0 = join(segs[si - 1] || (si === 0 && carried(v, q, 'start')), q, -q.dz, q.dx),
         J1 = join(q, segs[si + 1] || (si === segs.length - 1 && carried(v, q, 'end')), -q.dz, q.dx)
@@ -324,7 +347,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
           t1 = cuts[i + 1]
         const mx = q.x + q.dx * (t0 + t1) / 2,
           mz = q.z + q.dz * (t0 + t1) / 2
-        if (wet(mx, mz)) continue
+        if (skip(mx, mz) || wet(mx, mz)) continue
         // Running along a higher street (a doubled line or the mouth of a fork): that street is the surface.
         if (hidden(v, mx, mz, q)) continue
         const T0 = tile(mx, mz)
@@ -416,6 +439,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       if (!q) continue
       const ex = q.x + q.dx * t,
         ez = q.z + q.dz * t
+      if (skip(ex, ez)) continue
       const fx = q.dx * sgn,
         fz = q.dz * sgn
       // No cap where the end meets another street's roadway, ahead or to either side (it is a junction).
@@ -452,10 +476,12 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
         } else quad(T0.plain, at(c + k, k2, kerbH), at(c + k, k2 + 1, kerbH), at(c + k, k2 + 1, 0), at(c + k, k2, 0), null, 0xa58d6b)
       }
     }
-  })
+  }
   // Junction pads (junctions.js): one paved surface where streets meet, its corner edges kerbed with a
   // footway, so the kerb turns the corner; the streets' own roadway, kerbs and footways stop at the pad.
   for (const j of junctions) {
+    if (skip(j.x, j.z)) continue
+    yield
     const T0 = tile(j.x, j.z)
     const y = 0.05 + j.top.carriage * 0.0015 + 0.004 + HEIGHT.crown * 0.8
     const kH = j.urban ? HEIGHT.kerb : 0.08,
@@ -554,6 +580,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
   }
   // Stepping stones across the roadway, with gaps for the wheels.
   for (const s of crossings) {
+    if (skip(s.x, s.z)) continue
     const yaw = Math.atan2(s.dx, s.dz)
     const nx = -s.dz,
       nz = s.dx
@@ -565,6 +592,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
   }
   // Milestones: a column on a square base, about five feet high.
   for (const m of milestones) {
+    if (skip(m.x, m.z)) continue
     const b = tile(m.x, m.z).plain
     block(b, m.x, 0, m.z, 0.8, 0.3, 0.8, m.yaw, 0xb7ab97)
     for (let i = 0; i < 8; i++) {
@@ -577,12 +605,13 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     block(b, m.x, 1.55, m.z, 0.6, 0.08, 0.6, m.yaw, 0xc5b9a3)
   }
   // Board posts.
-  for (const s of boards) block(tile(s.x, s.z).plain, s.x, 0, s.z, 0.14, 2.2, 0.14, s.yaw, 0x6b3a22)
+  for (const s of boards) if (!skip(s.x, s.z)) block(tile(s.x, s.z).plain, s.x, 0, s.z, 0.14, 2.2, 0.14, s.yaw, 0x6b3a22)
+  }
   const group = new T.Group()
   group.name = 'paving'
   const meshes = []
   let triangles = 0
-  for (const t of tiles.values())
+  function* finish(t) {
     for (const [key, mat] of [
       ['lava', lava],
       ['slab', slabMat],
@@ -592,6 +621,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     ]) {
       const [pos, uv, colour] = t[key]
       if (!pos.length) continue
+      yield
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
       if (uv.length) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -607,7 +637,62 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       meshes.push(m)
       t.meshes.push(m)
       triangles += pos.length / 9
+      t[key] = null
     }
+    t.ready = true
+  }
+  const all = (work) => { for (const _ of work) ; }
+  function* square(k) {
+    yield* lay(k)
+    const t = tiles.get(k)
+    if (t) yield* finish(t)
+  }
+  // Every square with something in it (or perhaps nothing: that costs little).
+  const squares = new Map()
+  let working = null
+  if (whole) {
+    all(lay(null))
+    for (const t of [...tiles.values()]) all(finish(t))
+  } else {
+    const has = (x, z) => { const k = keyOf(x, z); if (!squares.has(k)) squares.set(k, { k, cx: (Math.floor(x / SQUARE) + 0.5) * SQUARE, cz: (Math.floor(z / SQUARE) + 0.5) * SQUARE, state: 0 }) }
+    for (const v of viae) for (const q of v.segs) for (let t = 0, n = Math.max(1, Math.ceil(q.l / 40)); t <= n; t++) for (const [a, b] of [[-9, -9], [9, -9], [9, 9], [-9, 9]]) has(q.x + (q.dx * q.l * t) / n + a, q.z + (q.dz * q.l * t) / n + b)
+    for (const f of fronts) has(f.x, f.z)
+  }
+  // Squares round a place: those in sight are finished at once (at: metres), the others within AHEAD while `ms` lasts.
+  function supply(p, at = SIGHT, ms = 2) {
+    if (whole) return
+    const next = []
+    for (const q of squares.values()) {
+      const d = Math.hypot(Math.max(0, Math.abs(q.cx - p.x) - SQUARE / 2), Math.max(0, Math.abs(q.cz - p.z) - SQUARE / 2))
+      if (q.state === 2) {
+        if (d > BEHIND) take(q)
+      } else if (d < at) {
+        const work = working?.q === q ? working.work : square(q.k)
+        if (working?.q === q) working = null
+        all(work)
+        q.state = 2
+      } else if (d < AHEAD) next.push([d, q])
+    }
+    if (!working && next.length) {
+      const q = next.sort((a, b) => a[0] - b[0])[0][1]
+      working = { q, work: square(q.k) }
+    }
+    const end = performance.now() + ms
+    while (working && performance.now() < end) if (working.work.next().done) (working.q.state = 2), (working = null)
+  }
+  // Takes a square up again.
+  function take(q) {
+    q.state = 0
+    const t = tiles.get(q.k)
+    if (!t) return
+    tiles.delete(q.k)
+    for (const m of t.meshes) {
+      triangles -= m.geometry.attributes.position.count / 3
+      meshes.splice(meshes.indexOf(m), 1)
+      group.remove(m)
+      m.geometry.dispose()
+    }
+  }
   scene.add(group)
   // Name boards and milestone inscriptions: textured planes, shown near Lucius.
   const labels = []
@@ -636,7 +721,8 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
   let tick = 0
   // Street view: tiles whose nearest edge is beyond the fog are hidden.
   // Flyovers (sweep) show everything again.
-  function showAll() {
+  function showAll(at) {
+    if (at) supply(at, 220, 3)
     for (const t of tiles.values()) for (const m of t.meshes) m.visible = true
     tick = 0
   }
@@ -655,13 +741,14 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
   }
   function update(p, dt, boom = 0) {
     distance(boom)
+    supply(p)
     tick -= dt
     if (tick > 0) return
     tick = 0.25
     for (const t of tiles.values()) {
       const dx = Math.max(0, Math.abs(t.cx - p.x) - 128),
         dz = Math.max(0, Math.abs(t.cz - p.z) - 128)
-      const show = Math.hypot(dx, dz) < 150
+      const show = Math.hypot(dx, dz) < SIGHT
       for (const m of t.meshes) m.visible = show && !(farNow && m.material === rutMat)
     }
     for (const l of labels) {
@@ -669,5 +756,5 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       for (const m of l.meshes) m.visible = show
     }
   }
-  return { group, meshes, update, showAll, triangles: Math.round(triangles), labels: labels.length }
+  return { group, meshes, update, showAll, squares: () => [...squares.values()].filter((q) => q.state === 2).length + ' of ' + squares.size, get triangles() { return Math.round(triangles) }, labels: labels.length }
 }

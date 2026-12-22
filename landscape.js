@@ -5,7 +5,7 @@ import { paintGround, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN } from './city-plan.js'
-import { splitter, piece as landPiece, pieces } from './land.js'
+import { splitter, piece as landPiece, pieces, SIDE } from './land.js'
 import {
   elevation,
   aqueducts,
@@ -168,6 +168,8 @@ function tall(g) {
   g.boundingSphere.radius += peak / 2 + 1
   return g
 }
+// The bigger map's ground: what lies within `sight` metres of a place is there after this, and one piece more.
+export let supplyGround = () => {}
 export function landscape(
   scene,
   cut,
@@ -185,7 +187,8 @@ export function landscape(
     STEP = 5
   if (PLAN) {
     const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
-    for (const [x, z] of pieces()) {
+    // Made round Lucius as he goes (supplyGround), and let go again far behind him.
+    const lie = ([x, z]) => {
       const { pos, index } = landPiece(x, z, cut), g = new T.BufferGeometry(), n = pos.length / 3
       const uv = new Float32Array(n * 2), up = new Int8Array(n * 4)
       for (let i = 0; i < n; i++) (uv[i * 2] = pos[i * 3] / TILE), (uv[i * 2 + 1] = pos[i * 3 + 2] / TILE), (up[i * 4 + 1] = 127)
@@ -200,6 +203,23 @@ export function landscape(
       land.position.y = -0.078
       land.receiveShadow = true
       scene.add(land)
+      return land
+    }
+    const all = pieces().map((at) => ({ at, x: at[0] + SIDE / 2, z: at[1] + SIDE / 2, land: null }))
+    supplyGround = (p, sight, one = true) => {
+      let next = null, least = sight + 130
+      for (const q of all) {
+        const d = Math.hypot(Math.max(0, Math.abs(q.x - p.x) - SIDE / 2), Math.max(0, Math.abs(q.z - p.z) - SIDE / 2))
+        if (!q.land) {
+          if (d < sight) q.land = lie(q.at)
+          else if (d < least) (least = d), (next = q)
+        } else if (d > sight + 420) {
+          scene.remove(q.land)
+          q.land.geometry.dispose()
+          q.land = null
+        }
+      }
+      if (one && next) next.land = lie(next.at)
     }
   } else for (let a = 0; a < 8; a++)
     for (let b = 0; b < 6; b++) {

@@ -1,5 +1,5 @@
 // Is the ground, or a wall's or cliff's top, drawn over a street anywhere? The very triangles that are drawn, a point every
-// half metre, without a browser (tests/paving-shows.js looks at the same thing in one).
+// half metre, without a browser.
 //   ROME_MAP=2 node tools/new-city/paving-check.mjs [--list]     exit code 1 if it is
 const nothing = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : nothing), apply: () => nothing, set: () => true })
 globalThis.document ??= { createElement: () => ({ width: 1, height: 1, getContext: () => new Proxy({}, { get: (t, k) => (k === 'createImageData' || k === 'getImageData' ? (w, h) => ({ data: new Uint8ClampedArray((w > 0 && h > 0 ? w * h : 512 * 512) * 4) }) : () => nothing), set: () => true }) }) }
@@ -34,7 +34,7 @@ function mesh(m, into, lifted, mark) {
 }
 const scene = new T.Scene(), t0 = performance.now()
 const kinds = ['lava', 'slab', 'plain', 'step']
-const laid = paving(scene, { fronts: frontsOf(homes) })
+const laid = paving(scene, { fronts: frontsOf(homes), whole: true })
 const t1 = performance.now()
 for (const m of laid.meshes) if (m.userData.kind !== 'rut') mesh(m, street, true, 1 + kinds.indexOf(m.userData.kind))
 const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
