@@ -1,6 +1,6 @@
-// A walk behind the Theatre of Marcellus on the new city, as frames, with what stands before him faded three ways:
+// Three walks on the new city, as frames, with what stands before him faded three ways:
 // as it is (30%), at 18%, and at 30% with the lens higher and closer.
-//   ROME_MAP=2 node tests/fade-walk.js <outdir>
+//   ROME_MAP=2 node tests/fade-walk.js <outdir> [theatre | circus | viminal]
 import { mkdir, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { once } from 'node:events'
@@ -41,15 +41,19 @@ try {
   await page.click('#begin')
   await page.waitForTimeout(5000)
   await page.addStyleTag({ content: '#viaCard,#questCard,#callout,#labels,#film,body>*:not(canvas):not(main):not(script){display:none!important}' })
-  await page.evaluate(() => { const { p, travel, view } = window.__t; travel(null); Object.assign(p, { x: -262, z: 52 }); view.light('day') })
-  await page.waitForTimeout(800)
-  await page.evaluate(([a, b]) => globalThis.__cam(-1, a, b), [pitch, zoom])
-  await page.waitForTimeout(2000)
-  await page.evaluate(() => window.__t.travel({ x: -232, z: 8 }))
-  for (let i = 0; i < 8; i++) {
-    await page.screenshot({ path: `${out}/${way}-${i}.jpg`, type: 'jpeg', quality: 82 })
-    console.log(way, i, await page.evaluate(() => [window.__t.p.x, window.__t.p.z].map((v) => +v.toFixed(1)).join()))
-    await page.waitForTimeout(900)
+  // Behind the theatre; at the foot of the Palatine's stair from the Circus; at the head of the Viminal's.
+  for (const [walk, from, to, yaw] of [['theatre', [-262, 52], [-232, 8], -1], ['circus', [-37, 211], [-20, 229], -2.35], ['viminal', [364, -480], [350, -486], 1.16]]) {
+    if (process.argv[3] && process.argv[3] !== walk) continue
+    await page.evaluate(([x, z]) => { const { p, travel, view } = window.__t; travel(null); Object.assign(p, { x, z }); view.light('day') }, from)
+    await page.waitForTimeout(800)
+    await page.evaluate(([y, a, b]) => globalThis.__cam(y, a, b), [yaw, pitch, walk === 'theatre' || zoom < 30 ? zoom : 24])
+    await page.waitForTimeout(2000)
+    await page.evaluate(([x, z]) => window.__t.travel({ x, z }), to)
+    for (let i = 0; i < 5; i++) {
+      await page.screenshot({ path: `${out}/${walk}-${way}-${i}.jpg`, type: 'jpeg', quality: 82 })
+      console.log(walk, way, i, await page.evaluate(() => [window.__t.p.x, window.__t.p.z].map((v) => +v.toFixed(1)).join()))
+      await page.waitForTimeout(1300)
+    }
   }
   await page.close()
   }
