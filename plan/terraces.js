@@ -1,0 +1,50 @@
+// Hills as a city stepping upwards: level terraces held by walls, one cart road each, stairs as the short cut, and cliffs
+// only where they are meant. New-city metres. Every height is a multiple of 0.65, the step of the house bases.
+//   levels: outlines, low to high; a later one lies on top. up = its height. Edges become walls (3.9 at most) or rock.
+//   roads: cart roads; `at` gives the height wanted at a point of the line, even climb between.
+//   stairs: foot first. Flights of 12 steps climb 1.95 in 4.8 m, of 8 steps 1.3 in 3.2 m, with landings of 2.4 m between (the sizes of gallery/plan/scalae.js).
+//   rows: joined houses on a terrace, doors on the lane along its outer edge. green: ground kept for planting, closed.
+const frame = (o, e) => { const n = [-e[1], e[0]]; return (s, d) => [o[0] + e[0] * s + n[0] * d, o[1] + e[1] * s + n[1] * d] } // s along an edge, d outwards
+const J = frame([-201.1, -35], [0.5299, 0.848]) // the south-west edge of Jupiter's terrace, from its north corner
+const box = (f, s0, s1, d0, d1) => [f(s0, d0), f(s1, d0), f(s1, d1), f(s0, d1)]
+export const terraced = [{
+  hill: 'Capitoline', character: 'the citadel: a sheer rock on the Forum side, crowded steps of houses towards the river', basis: 'cliff sourced, terraces our choice',
+  levels: [
+    { id: 'river-1', up: 3.9, poly: [J(-8, 0), J(-8, 45.5), J(66, 45.5), J(85, 28), J(85, 0)] },
+    { id: 'river-2', up: 7.8, poly: [J(0, 0), J(0, 27), J(74, 27), J(80, 21), J(80, 0)] },
+    { id: 'river-3', up: 11.7, poly: box(J, 4, 90, 0, 9) },
+    { id: 'saddle', up: 19.5, poly: [[-221, -100], [-172, -128], [-150, -108], [-134, -94], [-131, -78], [-146, -69.4], [-196, -38], [-216, -66]] },
+    { id: 'under-jupiter', up: 23.4, poly: [[-146, -69.4], [-149, -74], [-184, -51.5], [-181, -47.4]] },
+    { id: 'under-arx', up: 23.4, poly: [[-158, -119], [-143, -153], [-103, -148], [-95, -118], [-106, -94], [-135, -91]] },
+    { id: 'arx', up: 27.3, poly: [[-151, -118], [-139, -148], [-103, -148], [-95, -118], [-106, -100], [-132, -98]] },
+    { id: 'jupiter', up: 26, poly: [[-201.1, -35], [-146, -69.4], [-98.3, 6.9], [-153.4, 41.4]] },
+    { id: 'stair-head', up: 26, poly: box(J, 84.5, 90, -2, 9) },
+  ],
+  rock: [{ id: 'rock-river', poly: box(J, 4, 84.5, 0, 4), a: J(0, 0), n: [J(0, 4)[0] - J(0, 0)[0], J(0, 4)[1] - J(0, 0)[1]], from: 26, to: 11.7 }],
+  roads: [{ id: 'clivus-asyli', name: 'Road to the Asylum (new)', half: 4.1, pts: [[-132, -250], [-143, -243], [-178, -200], [-218, -152], [-229, -100], [-222, -62], [-188, -40]], at: { 0: 0, 1: 0, 4: 19.5, 6: 26 } },
+    { id: 'clivus-capitolinus', name: 'Clivus Capitolinus', half: 3, foot: true, pts: [[-42.5, -45], [-73.8, -43], [-82.5, -35], [-82.5, 7.5], [-96.3, 22.5], [-112.3, 38.7]], at: { 0: 0, 5: 13 } }],
+  stairs: [
+    { id: 'clivus-capitolinus-2', name: 'Clivus Capitolinus, the steps', half: 2.5, pts: [[-112.3, 38.7], [-133.6, 48.1]], foot: 13, top: 19.5 },
+    { id: 'clivus-capitolinus-3', half: 2.5, pts: [[-134.6, 47.4], [-131.3, 24.2]], foot: 19.5, top: 26 },
+    { id: 'steps-holitorium', name: 'Steps from the Holitorium side', half: 1.5, pts: [J(32, 57.5), J(32, 45.5)], foot: 0, top: 3.9 },
+    { id: 'steps-holitorium-2', half: 1.5, pts: [J(32, 39), J(32, 27)], foot: 3.9, top: 7.8 },
+    { id: 'steps-holitorium-3', half: 1.5, pts: [J(32, 21), J(32, 9)], foot: 7.8, top: 11.7 },
+    { id: 'steps-holitorium-4', half: 1.5, pts: [J(30.6, 6.6), J(84.6, 6.6)], foot: 11.7, top: 26 },
+    { id: 'steps-arx', name: 'Steps to the Arx', half: 1.5, pts: [[-159.6, -83.4], [-141.2, -102.3]], foot: 19.5, top: 27.3 },
+  ],
+  lanes: [
+    { id: 'river-lane-1', half: 1.3, pts: [J(-5, 42.4), J(68, 42.4)], up: 3.9 }, { id: 'river-lane-2', half: 1.3, pts: [J(2, 23.9), J(76, 23.9)], up: 7.8 },
+    { id: 'river-link-1', half: 1.3, pts: [J(32, 42.4), J(32, 39)], up: 3.9 }, { id: 'river-link-2', half: 1.3, pts: [J(32, 23.9), J(32, 21)], up: 7.8 }, { id: 'river-link-3', half: 1.3, pts: [J(32, 9), J(30.6, 6.6)], up: 11.7 },
+    { id: 'river-foot', half: 2.2, pts: [J(32, 68), J(32, 57.5)], up: 0 },
+    { id: 'asylum-lane', half: 2.2, pts: [[-229, -100], [-205, -94], [-180, -92], [-159.6, -83.4]], up: 19.5 },
+  ],
+  rows: [
+    { from: J(-6.5, 40.9), to: J(29.6, 40.9), up: 3.9 }, { from: J(34.4, 40.9), to: J(66, 40.9), up: 3.9 },
+    { from: J(1, 22.4), to: J(29.6, 22.4), up: 7.8 }, { from: J(34.4, 22.4), to: J(75, 22.4), up: 7.8 },
+  ],
+  green: [
+    { id: 'cypress-walk', kind: 'cypress', poly: box(J, 4, 29, 4.2, 8.6) }, { id: 'vines-jupiter', kind: 'vines', poly: [[-146.5, -70.2], [-148.7, -73.4], [-183.4, -51.2], [-181.4, -48.2]] },
+    { id: 'pines-road', kind: 'umbrella pine', poly: [[-236, -168], [-227, -160], [-240, -104], [-252, -106]] }, { id: 'pines-road-inside', kind: 'umbrella pine', poly: [[-176, -188], [-168, -180], [-206, -138], [-211, -148]] },
+    { id: 'garden-arx', kind: 'kitchen garden', poly: [[-157, -119], [-142.6, -151.6], [-139.6, -147.4], [-152, -118]] },
+  ],
+}]

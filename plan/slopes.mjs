@@ -1,0 +1,46 @@
+// Turns the terraces of terraces.js into ground, walls and stairs. Used by city.mjs.
+import { terraced } from './terraces.js'
+const inPoly = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > z !== e > z && x < ((d - a) * (z - b)) / (e - b) + a) c = !c } return c }
+const near = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return [Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz), t] }
+const len = (P) => { const s = [0]; for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return s }
+export const hills = terraced
+// A stair as flights and landings: [how far along, height] pairs.
+export const flights = (rise) => { let n8 = 0, left = Math.round(rise / 0.65); while (left % 3) (left -= 2), n8++; if (left < 0) throw new Error('no flights for ' + rise); const f = [...Array(left / 3).fill([4.8, 1.95, 12]), ...Array(n8).fill([3.2, 1.3, 8])]; const at = [[0, 0]]; let s = 0, y = 0; f.forEach(([l, h], i) => { s += l; y += h; at.push([s, y]); if (i < f.length - 1) { s += 2.4; at.push([s, y]) } }); return { at, length: s, steps: f.reduce((a, q) => a + q[2], 0), count: f.length } }
+export const stairs = terraced.flatMap((h) => h.stairs.map((q) => { const f = flights(q.top - q.foot), L = len(q.pts).at(-1), k = L / f.length; if (k < 0.97) console.error(`${q.id} is ${L.toFixed(1)} m long but needs ${f.length.toFixed(1)}`); return { ...q, hill: h.hill, steps: f.steps, flights: f.count, at: f.at.map(([s, y]) => [s * k, q.foot + y]), L } }))
+export const roads = terraced.flatMap((h) => h.roads.map((r) => { const s = len(r.pts), K = Object.keys(r.at).map(Number).sort((a, b) => a - b), y = r.pts.map((_, i) => { const j = K.findIndex((q) => q >= i), b = K[j], a = K[Math.max(0, j - 1)]; return b === i ? r.at[b] : r.at[a] + ((r.at[b] - r.at[a]) * (s[i] - s[a])) / (s[b] - s[a]) }); return { ...r, hill: h.hill, s, y, grade: Math.max(...y.slice(1).map((v, i) => (v - y[i]) / (s[i + 1] - s[i]))) } }))
+export const lanes = terraced.flatMap((h) => h.lanes.map((l) => ({ ...l, hill: h.hill })))
+const stairY = (q, s) => { for (let i = 1; i < q.at.length; i++) if (s <= q.at[i][0]) { const [a, b] = [q.at[i - 1], q.at[i]]; return a[1] + ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0] || 1) } return q.top }
+// The made height at a point, or null where the hill is left as it lies.
+export function made(x, z) {
+  let y = null
+  for (const h of terraced) {
+    for (const l of h.levels) if (inPoly(l.poly, x, z)) y = l.up
+    for (const r of h.rock) if (inPoly(r.poly, x, z)) { const n = r.n[0] ** 2 + r.n[1] ** 2, t = ((x - r.a[0]) * r.n[0] + (z - r.a[1]) * r.n[1]) / n; y = r.from + (r.to - r.from) * Math.max(0, Math.min(1, t)) }
+  }
+  let best = Infinity
+  for (const r of roads) for (let i = 1; i < r.pts.length; i++) { const [d, t] = near(x, z, r.pts[i - 1], r.pts[i]); if (d < r.half + 1.5 && d < best) (best = d), (y = r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t) }
+  for (const q of stairs) for (let i = 1; i < q.pts.length; i++) { const [d, t] = near(x, z, q.pts[i - 1], q.pts[i]); if (d < q.half + 0.4 && (t > 0 || d < 0.5) && (t < 1 || d < 0.5)) y = stairY(q, t * q.L) }
+  return y
+}
+// Walls along every terrace edge where the ground really drops, broken where a road or a stair goes through.
+export function edges(height) {
+  const walls = [], rock = [], round = (n) => Math.round(n / 0.65) * 0.65
+  for (const h of terraced) for (const l of h.levels) for (let i = 0; i < l.poly.length; i++) {
+    let a = l.poly[i], b = l.poly[(i + 1) % l.poly.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = [u[1], -u[0]]
+    if (inPoly(l.poly, (a[0] + b[0]) / 2 + n[0], (a[1] + b[1]) / 2 + n[1])) n = [-n[0], -n[1]] // n points out
+    // Sampled every half metre, then joined up: a wall is 1.3, 2.6 or 3.9 high, and no stretch is shorter than 4 m if it has a neighbour.
+    let runs = []
+    for (let s = 0.25; s < L; s += 0.5) {
+      const p = [a[0] + u[0] * s, a[1] + u[1] * s], y = (t) => made(p[0] + n[0] * t, p[1] + n[1] * t) ?? height(p[0] + n[0] * t, p[1] + n[1] * t), yi = y(-2.2), d = yi - y(2.2)
+      const through = roads.some((r) => r.pts.some((q, k) => k && near(...p, r.pts[k - 1], q)[0] < r.half + 1)) || stairs.some((r) => near(...p, r.pts[0], r.pts.at(-1))[0] < r.half + 0.4)
+      const kind = through || Math.abs(yi - l.up) > 0.3 || d < 0.6 ? 'open' : d > 4.3 ? 'rock' : 'wall', high = kind === 'wall' ? Math.min(3, Math.ceil((d - 0.3) / 1.3)) * 1.3 : kind === 'rock' ? d : 0, last = runs.at(-1)
+      if (last && last.kind === kind && (kind !== 'wall' || last.high === high)) { last.to = s + 0.25; last.high = Math.max(last.high, high) } else runs.push({ kind, high, from: s - 0.25, to: s + 0.25 })
+    }
+    for (let again = true; again; ) { again = false; for (let k = 0; k < runs.length; k++) { const r = runs[k]; if (r.kind === 'open' || r.to - r.from >= 4) continue; const o = [runs[k - 1], runs[k + 1]].filter((q) => q && q.kind !== 'open').sort((p, q) => (p.kind === r.kind ? 0 : 1) - (q.kind === r.kind ? 0 : 1) || q.to - q.from - p.to + p.from)[0]; if (!o) continue; o.from = Math.min(o.from, r.from); o.to = Math.max(o.to, r.to); if (r.kind === o.kind) o.high = Math.max(o.high, r.high); runs.splice(k, 1); again = true; break } }
+    runs = runs.filter((r) => r.kind !== 'open' && r.to - r.from > 1.2)
+    for (let k = runs.length - 1; k > 0; k--) if (runs[k].kind === runs[k - 1].kind && runs[k].high === runs[k - 1].high && runs[k].from - runs[k - 1].to < 0.1) { runs[k - 1].to = runs[k].to; runs.splice(k, 1) }
+    const highLeft = u[1] * n[0] - u[0] * n[1] < 0 // the high side is on the left as you go along the line
+    for (const r of runs) { const line = [r.from, r.to].map((s) => [a[0] + u[0] * s, a[1] + u[1] * s]); if (!highLeft) line.reverse(); (r.kind === 'wall' ? walls : rock).push({ hill: h.hill, level: l.id, pts: line, foot: +(l.up - r.high).toFixed(2), top: l.up }) }
+  }
+  return { walls, rock }
+}

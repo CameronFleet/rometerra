@@ -49,6 +49,21 @@ const shape = (id, piece, v) => (geo[id + piece + v] ??= (() => {
   return { g, m, tri: m.i / 3 }
 })())
 const homes = new T.Group(); scene.add(homes)
+{ // terrace walls with a parapet, rock faces, stairs, and trees: stand-ins at the right size
+  const box = new T.BoxGeometry(1, 1, 1), M = (c) => new T.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true }), tufa = M(0xc2a57c), cap = M(0xddc9a4), stone = M(0xd8c8aa), crag = M(0xa58a69), leaf = M(0x55703a), pine = M(0x64853f), bark = M(0x7a5a40), vine = M(0x7d9447)
+  const add = (g, m, x, y, z, w, h, d, r = 0) => { const q = new T.Mesh(g, m); q.position.set(x, y, z); q.scale.set(w, h, d); q.rotation.y = r; q.castShadow = q.receiveShadow = true; scene.add(q); return q }
+  let n = 5; const roll = () => ((n = (n * 16807) % 2147483647) / 2147483647)
+  for (const w of D.walls) { const [a, b] = [w.pts[0], w.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), r = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]
+    if (w.wall) { add(box, tufa, x, (w.foot + w.top) / 2, z, L + 0.8, w.top - w.foot + 0.1, 3, r); add(box, cap, x - u[1] * 1.3, w.top + 0.45, z + u[0] * 1.3, L + 0.8, 0.9, 0.4, r) }
+    else for (let s = 0; s < L; s += 3.4) for (let y = w.foot; y < w.top - 1; y += 3.6) { const px = a[0] + u[0] * s, pz = a[1] + u[1] * s, g = at(px + (u[1] * -1.2), pz + u[0] * 1.2); if (y + 3 < g - 0.5 || y > w.top) continue; const h = Math.min(4.6, w.top - y); const q = add(box, crag, px + (roll() - 0.5) * 1.2, y + h / 2 - 0.3, pz + (roll() - 0.5) * 1.2, 4.4 + roll(), h, 2.6 + roll() * 1.6, r + (roll() - 0.5) * 0.5) }
+  }
+  for (const s of D.stairs) { const [a, b] = s.pts, L = s.at.at(-1)[0], u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], r = Math.atan2(-u[1], u[0])
+    for (let i = 1; i < s.at.length; i++) { const [p, q] = [s.at[i - 1], s.at[i]], k = q[1] > p[1] ? Math.round((q[1] - p[1]) / 0.1625) : 1; for (let j = 0; j < k; j++) { const d = (q[0] - p[0]) / k, m = p[0] + d * (j + 0.5), y = q[1] > p[1] ? p[1] + ((q[1] - p[1]) * (j + 1)) / k : p[1]; add(box, stone, a[0] + u[0] * m, y - 0.6, a[1] + u[1] * m, d, 1.4, s.half * 2, r) } }
+    for (const e of [-1, 1]) for (let i = 1; i < s.at.length; i++) { const [p, q] = [s.at[i - 1], s.at[i]], m = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, w = add(box, cap, a[0] + u[0] * m - u[1] * e * (s.half + 0.2), y + 0.1, a[1] + u[1] * m + u[0] * e * (s.half + 0.2), Math.hypot(q[0] - p[0], q[1] - p[1]), 1.5, 0.4, r); w.rotation.set(0, r, Math.atan2(q[1] - p[1], q[0] - p[0]), 'YZX') } }
+  const cone = new T.ConeGeometry(1, 1, 7), ball = new T.IcosahedronGeometry(1, 0), post = new T.CylinderGeometry(1, 1, 1, 6), inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > z !== e > z && x < ((d - a) * (z - b)) / (e - b) + a) c = !c } return c }
+  for (const g of D.green) { const X = g.poly.map((p) => p[0]), Z = g.poly.map((p) => p[1]), gap = { cypress: 3.4, vines: 2.2, 'umbrella pine': 9 }[g.kind] || 3; for (let x = Math.min(...X); x < Math.max(...X); x += gap) for (let z = Math.min(...Z); z < Math.max(...Z); z += gap) { const px = x + roll() * gap * 0.5, pz = z + roll() * gap * 0.5; if (!inP(g.poly, px, pz)) continue; const y = at(px, pz)
+    if (g.kind === 'cypress') { const h = 5 + roll() * 3; add(cone, leaf, px, y + h / 2 + 0.3, pz, 0.8, h, 0.8) } else if (g.kind === 'umbrella pine') { add(post, bark, px, y + 3, pz, 0.22, 6, 0.22); add(ball, pine, px, y + 6.6, pz, 3, 1.1, 3) } else add(ball, vine, px, y + 0.5, pz, 0.8, 0.7, 0.6) } }
+}
 const plinth = new T.MeshStandardMaterial({ color: 0xb9a184, roughness: 1, flatShading: true }), cube = new T.BoxGeometry(1, 1, 1)
 const grey = new T.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 1, flatShading: true })
 for (const l of D.lands) {

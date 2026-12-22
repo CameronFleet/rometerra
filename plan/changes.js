@@ -77,6 +77,7 @@ export const squares = [
 ]
 // Roads that would run differently. Everything else stays where it is.
 export const roads = {
+  'vicus-pallacinae': { cls: 'street', note: 'swings out from the Capitoline, so the hill can step down to it in terraces', pts: [[-982, -486], [-869.3, -458.9], [-863.7, -456.6], [-806.3, -433.4], [-800.7, -431.1], [-733, -397], [-576, -228], [-481.9, -125], [-479, -122.1], [-442, -108], [-392, -93.2], [-278.2, -34.7], [-244.4, -19.6], [-194.4, 1], [-193.6, 27.2], [-165.6, 54.4], [-108.3, 68.9]] },
   'vicus-tiberinus': { cls: 'street', note: 'a little inside the river wall all the way', pts: [[-376.0, -1000.8], [-400.0, -880.0], [-385.6, -780.8], [-385.6, -676.8], [-416.0, -598.4], [-480.0, -534.4], [-568.8, -486.4], [-731.2, -452.0], [-804.8, -420.8], [-803.2, -354.4], [-752.8, -275.2], [-657.6, -226.4], [-587.2, -156.8], [-500.0, -68.0], [-442.0, -108.0]] },
   'via-aurelia-2': { cls: 'via', note: 'leaves the Via Aurelia inside the gate and comes back to it', pts: [[-888.0, 230.4], [-788.0, 276.0], [-694.0, 164.0]] },
   'pons-approach-3': { cls: 'street', note: 'straight through the wall to the street behind it', pts: [[-250.6, 343.0], [-232.8, 350.4]] },
@@ -159,8 +160,6 @@ export const hills = [
 ]
 // The ways up on foot or by cart that are not streets already, in today's metres.
 export const climbs = [
-  { name: 'Clivus Capitolinus', kind: 'ramp', from: 'the Forum', to: 'Jupiter\u2019s steps', pts: [[-34, -36], [-59, -34.4], [-66, -28], [-66, 6], [-77, 18], [-92, 32], [-108, 39], [-106, 20.5]] },
-  { name: 'Steps from the Holitorium side', kind: 'steps', from: 'the vegetable market', to: 'Jupiter\u2019s terrace', pts: [[-140.5, 30], [-134.8, 23], [-148.1, 1.8], [-144, -1]], y1: 26 },
   { name: 'Clivus Palatinus', kind: 'ramp', from: 'the Sacred Way', to: 'the palace', pts: [[104, 28], [112, 54], [118, 78], [102, 97], [80, 92], [64, 108], [74, 126]] },
   { name: 'Steps from the Circus', kind: 'steps', from: 'the cattle market', to: 'the huts', pts: [[-54, 126], [-32, 136], [-6, 142]] },
 ]
