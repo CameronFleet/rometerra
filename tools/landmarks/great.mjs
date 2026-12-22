@@ -28,6 +28,7 @@ const wanted = {
   saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   works: { model: 'julia', far: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut'], near: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts'] },
   juturna: { far: ['basin', 'twins', 'shrine', 'people'], near: ['basin', 'twins', 'shrine', 'people'] },
+  castor: { far: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'] },
   rostra: { far: ['platform', 'bronzes', 'things'], near: ['platform', 'bronzes', 'things'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },

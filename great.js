@@ -21,6 +21,7 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
 import rostra, { D as G, height as rostraFloor } from './tools/street/plan/rostra.js'
@@ -483,6 +484,38 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
+  // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
+  castor: {
+    name: 'Temple of Castor and Pollux',
+    airy: true,
+    plan: { ...castor, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    yaw: castor.place.yaw,
+    size: [castor.place.w, castor.place.d],
+    plot: [castor.place.w / 2, castor.place.d / 2],
+    height: castorFloor,
+    slope: (u, v) => {
+      const h = castorFloor(u, v), up = Math.abs(u)
+      if (!h) return null
+      if (v > KP.podium.front && v < KP.foot + 0.4) return clamp(KP.high - KP.rise * ((v - KP.podium.front) / KP.tread + 0.5), KP.deckY, KP.high)
+      return v > KP.deck.front + 0.35 && up > KP.tongue.x - 0.3 ? clamp(KP.deckY - KP.rise * ((up - KP.tongue.x) / KP.tread + 0.5), 0, KP.deckY) : null
+    },
+    room: (u, v) => (castorFloor(u, v) ?? 0) > KP.deckY - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 4], // the porch, before the twins' door
+    heart: [0, 4],
+    arrive: [0, 20],
+    front: [4, 24],
+    ceiling: (u, v) => (Math.abs(u) < KP.beams.x && v < KP.podium.front ? KP.top - 0.4 : 99),
+    low: 0,
+    outer: 'podium',
+    inner: ['cella'],
+    draw: { podium: 110, temple: 110, roof: 110, riders: 110, vaults: 70, people: 70, cella: 60 },
+    sooner: 50,
+    people: [[-2.6, 18.6, 2.6, 'citizen'], [3.1, 18.7, -2.7, 'eques'], [-5.4, 18.6, 2.2, 'vendor'], [4.4, 19.7, -2.6, 'scribe'], [12.0, 0.4, -1.1, 'eques'], [2.4, 2.6, 2.6, 'citizen', KP.high]],
   },
   // The spring of Juturna: the twins and their horses in the basin, the little shrine, the well. One walks round it.
   juturna: {
