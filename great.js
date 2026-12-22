@@ -72,7 +72,7 @@ const define = {
     bowl: (u, v, his) => {
       const { d } = where(u, v)
       if (his > 3.5 && v < 0 && d < 28.6) return 99
-      if (d > DEEP || passage(u, v)) return 0
+      if (d > DEEP || passage(u, v) || d < C.ring) return 0 // (the corridor round the outside runs under the seats)
       for (const r of rings) if (d <= r.d0 && d >= r.d1) return r.y
       return d > 6.6 ? 24 : 0
     },
