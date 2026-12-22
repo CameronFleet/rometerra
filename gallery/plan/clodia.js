@@ -48,7 +48,7 @@ export const things = {
   bedR1: [6.45, -2.4, 8.3, 5.2, 0.5], bedR2: [6.45, -10.05, 8.3, 3.8, 0.5], bedR3: [6.45, -18.6, 8.3, 3.1, 0.5], bedL1: [-4.2, -1.5, 3.8, 3.8, 0.5],
   venus: [0, -19.25, 2.6, 1.9, 3.8], benchV: [-3.6, -19.7, 2.2, 0.55, 0.5], tubV1: [-5.6, -19.5, 0.6, 0.6, 1.5],
   jarP: [1.6, 18.55, 1.0, 0.8, 0.5], peaA: [-14.4, -3.2, 1.1, 0.6, 0.8], peaB: [-12.75, -3.5, 0.8, 0.9, 0.9], peaC: [10.6, -6.2, 0.9, 0.7, 0.9], altar: [-14.55, 3.75, 0.7, 0.7, 1.0], myrtle: [-13.0, 4.35, 2.0, 0.75, 1.3], benchT: [-10.6, -5.95, 2.6, 0.55, 0.5], tubT: [-6.4, -5.9, 0.6, 0.6, 1.5], tubW1: [-3.6, 4.6, 0.6, 0.6, 1.5], tubW2: [3.6, 4.6, 0.6, 0.6, 1.5],
-  seatP: [-2.05, 19.3, 0.5, 1.5, 0.5], wreath: [2.0, 19.0, 0.45, 0.45, 0.7], leafK: [15.0, 6.45, 0.35, 1.55, 2.7], leafG: [15.0, -8.65, 0.35, 1.5, 2.8],
+  seatP: [-2.05, 19.3, 0.5, 1.5, 0.5], wreath: [2.0, 19.0, 0.45, 0.45, 0.7], leafK: [15.0, 6.45, 0.35, 1.55, 2.7], leafG: [15.0, -8.65, 0.35, 1.5, 2.8], leafG2: [15.0, -4.55, 0.35, 1.5, 2.8],
 }
 const solid = Object.entries(things).filter(([, q]) => q[2]).map(([, q]) => q)
 const free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
@@ -106,7 +106,7 @@ const boxes = {
 // Nine places on three couches: [x, z, which couch, along it]. One is kept free, by the open front: it is the player's.
 export const places = ['couchA', 'couchB', 'couchC'].flatMap((k) => [-1, 0, 1].map((i) => ({ couch: k, along: i * 1.25 })))
 export const freePlace = 6
-const shell = ['house', 'garden'].map((piece) => ({ piece })), inner = ['hall', 'quiet', 'dining', 'kitchen', 'guests'].map((piece) => ({ piece }))
+const shell = ['house', 'garden'].map((piece) => ({ piece })), inner = ['plants', 'hall', 'quiet', 'dining', 'kitchen', 'guests'].map((piece) => ({ piece }))
 const lane = [[-2.6, 22.4, 0.9], [1.6, 22.7, -2.6], [7.4, 22.2, -1.5]]
 export default {
   r: 30, place: { yaw: -2.094, w: D.w, d: D.d, floor: 24.06 },
@@ -136,7 +136,7 @@ export default {
       { name: 'Flowers on the threshold', at: [0.6, 19.4], why: 'Somebody stood outside all night and left a garland, a burnt-out torch and a bad poem. The doorkeeper wants to know whose hand it is.' },
       { name: 'Dinner by boat', at: [10.4, C.z], why: 'The fish goes to table by water. Load the little boats, light their lamps and send them down the canal, and mind the bridge.' },
       { name: 'The ninth place', at: [-7.5, -13.4], why: 'Nine places, eight guests. Take the empty one, say little, and hear who is for Caesar and who has already packed for Pompey.' },
-      { name: 'Venus has lost her gold', at: [0, -17.4], why: 'In court Cicero said that Clodia took the gold off her own Venus to lend it to Caelius. The necklace is missing again. This time she would like it back.' },
+      { name: 'Venus has lost her gold', at: [0, -17.4], why: 'In court Cicero asked whether Clodia had stripped her own Venus of its ornaments. True or not, a necklace is missing today, and she would like it back.' },
       { name: 'The blind ancestor', at: [-3.9, 11.6], why: 'Appius the Blind built the road and the aqueduct. Cicero called him up from the dead to scold her. His cupboard has been turned to face the wall.' },
       { name: 'The sparrow', at: [-13.4, 2.6], why: 'A small altar over the valley, for a small bird. A dead poet wrote its epitaph. Bring crumbs; she still does.' },
     ],
