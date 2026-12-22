@@ -188,12 +188,30 @@ const KINDS = {
   scrub: [2.7, 0.7, ['shrub*', 5], ['myrtle*', 4], ['grass*', 4], ['broom*', 2], ['flowers*', 2], ['acanthus*', 1], ['laurel', 0.4], ['oliveA', 0.5], ['oliveB', 0.4]],
   'rough rock': [2.9, 0.6, ['shrub*', 4], ['bramble*', 3], ['broom*', 3], ['grass*', 3], ['boulders', 0.7], ['rockLow', 0.8], ['rockTall', 0.5], ['rockLedge', 0.4]],
 }
-const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, r] = poly[j]; if (b > z !== r > z && x < ((p - a) * (z - b)) / (r - b) + a) c = !c } return c }
+// Is a place inside an outline? Each outline's sides are kept by strips of 4 m from north to south: only those that cross the
+// place's own line count, and some outlines have hundreds.
+const strips = new Map()
+function within(poly, x, z) {
+  let s = strips.get(poly)
+  if (!s) {
+    strips.set(poly, (s = { from: Math.min(...poly.map((p) => p[1])), rows: [] }))
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [a, b] = poly[i], [p, r] = poly[j]
+      for (let k = Math.floor((Math.min(b, r) - s.from) / 4); k <= Math.floor((Math.max(b, r) - s.from) / 4); k++) (s.rows[k] ??= []).push(a, b, p, r)
+    }
+  }
+  const row = s.rows[Math.floor((z - s.from) / 4)]
+  let c = false
+  if (row) for (let i = 0; i < row.length; i += 4) if (row[i + 1] > z !== row[i + 3] > z && x < ((row[i + 2] - row[i]) * (z - row[i + 1])) / (row[i + 3] - row[i + 1]) + row[i]) c = !c
+  return c
+}
 // Would something this high and wide stand before somebody on a stair, seen from behind him, on his way up or down?
 // The lens is up to 27 m off and looks down at him: the sight line climbs at least a quarter as fast as it goes back.
 const looks = stairs.flatMap((o) => Array.from({ length: Math.ceil(o.len / 1.5) }, (_, i) => ({ ...pointOn(o, Math.min(o.len, i * 1.5)), y: rampAt(o, Math.min(o.len, i * 1.5)) })))
 export const hides = (x, z, top, wide) => looks.some((q) => {
-  const a = x - q.x, b = z - q.z, along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
+  const a = x - q.x, b = z - q.z
+  if (Math.abs(a) > 31 + wide || Math.abs(b) > 31 + wide) return false // (neither of the two below can be true)
+  const along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
   return Math.hypot(a, b) < 6 + wide || (along < 27 && side < wide + 1 + along * 0.06 && top > q.y + along * 0.25)
 })
 const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|orchard|beans|rock|boulders)/
@@ -211,6 +229,18 @@ function corners() {
 // Where tufts stand together (0 to 1), the same patches the ground is greener in (ground.js).
 const clump = (x, z) => noise(x, z, 9) * 0.7 + noise(x + 300, z, 4) * 0.3
 const atDoor = (q, x, z, more = 0) => { const [u, v] = toLocal(q, x, z); return Math.abs(u) < q.w / 2 + 0.5 + more && v > 0 && v < q.d / 2 + 3 + more * 2 }
+// The walls' stretches by 32 m squares, each with every one that comes within 4 m of it.
+const wallsBy = new Map()
+const underWall = (x, z) => {
+  if (!wallsBy.size) for (const w of walls) for (const q of w.segs) {
+    const X = q.x + q.dx * q.l, Z = q.z + q.dz * q.l
+    for (let i = Math.floor((Math.min(q.x, X) - 4) / 32); i <= Math.floor((Math.max(q.x, X) + 4) / 32); i++) for (let j = Math.floor((Math.min(q.z, Z) - 4) / 32); j <= Math.floor((Math.max(q.z, Z) + 4) / 32); j++) {
+      const k = i * 65536 + j
+      wallsBy.has(k) ? wallsBy.get(k).push(q) : wallsBy.set(k, [q])
+    }
+  }
+  return !!wallsBy.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32))?.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 })
+}
 export function plantThings() {
   const lots = new Map()
   for (const { kind, poly, holes = [] } of PLAN?.planting || []) {
@@ -219,12 +249,14 @@ export function plantThings() {
     let long = [1, 0], most = 0
     poly.forEach(([a, b], i) => { const [c, d] = poly[(i + 1) % poly.length], l = Math.hypot(c - a, d - b); if (l > most) (most = l), (long = [(c - a) / l, (d - b) / l]) })
     const [cx, cz] = [poly.reduce((a, p) => a + p[0], 0) / poly.length, poly.reduce((a, p) => a + p[1], 0) / poly.length], R = Math.max(...poly.map((p) => Math.hypot(p[0] - cx, p[1] - cz)))
-    const rows = kind === 'vines' ? 2.6 : step
+    const rows = kind === 'vines' ? 2.6 : step, span = (k) => { const l = poly.map((p) => p[k]); return [Math.min(...l), Math.max(...l)] }, [x0, x1] = span(0), [z0, z1] = span(1)
     for (let u = -R; u <= R; u += step) for (let v = -R; v <= R; v += rows) {
+      const X = cx + long[0] * u - long[1] * v, Z = cz + long[1] * u + long[0] * v // (its row's own place: thrown less than a step from there)
+      if (X < x0 - step || X > x1 + step || Z < z0 - step || Z > z1 + step) continue
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || underWall(x, z)) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))
@@ -271,6 +303,8 @@ export function plantThings() {
     if (!lots.has(id)) lots.set(id, [])
     lots.get(id).push({ k, x, y: elevation(x, z) - (kit === 'horti' ? 0.08 : 0), z, yaw, sx, sy, sz: Math.abs(sx), placed: true })
   }
+  strips.clear() // (nothing asks again)
+  wallsBy.clear()
   return [...lots.values()].map((parts) => {
     const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
     // Anything there as tall as his chest can stand before him, and fades.
