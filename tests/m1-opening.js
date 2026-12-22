@@ -116,7 +116,7 @@ try {
   await page.tap('[data-act="m1 deliver baths"]')
   // The eighth letter is for a dead man: where it goes is a choice, and the bath-keeper answers.
   await page.tap('#skipLine')
-  assert.match(await page.locator('#line').textContent(), /Balbus/)
+  await page.waitForFunction(() => /Balbus/.test(document.querySelector('#line')?.textContent), null, { timeout: 15000 }) // it is typed out
   await page.tap('[data-act="m1 letter baths:towel"]')
   await page.waitForSelector('#line')
   assert.match(await page.locator('.speaker strong').textContent(), /bath-keeper/i)
