@@ -1574,7 +1574,7 @@ export function createView(canvas, state) {
       if (n.landmark) {
         yaw = (n.yaw ?? n.landmark.yaw) + 0.3
         pitch = 0.2
-        zoom = innerWidth < innerHeight ? 32 : 44 // upright, 44 m put the Temple of Saturn's roof in the way
+        zoom = innerWidth < innerHeight ? (n.landmark.id === 'portunus' ? 23 : 32) : 44 // upright, 44 m put neighbours' roofs in the way
         vista = { height: 7 }
         return
       }
