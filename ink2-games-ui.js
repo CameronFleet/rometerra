@@ -933,9 +933,11 @@ const guideHelp = (st) => {
   return i && { key: st.id, title: titles[st.id] || st.id, lines: [i.goal, i.touch].filter(Boolean), picture: 'tap', keys: i.keys }
 }
 const guideWrongs = () => ['wrong', 'wrongful', 'nofit']
+// The ledger's one answer is never pointed at: its hint shows every place again, while he is still choosing.
+const shownHint = (st) => (st.id !== 'hide' ? nextHint(st) : st.phase === 'listen' ? firstHint(st) : null)
 export function play(st, opts) {
   warned = false
-  const g = guide(st, { mount: opts.mount, engine, help: guideHelp, nextHint, firstHint, why: firstWhy, wrongs: guideWrongs, idleMs: opts.guide?.idleMs })
+  const g = guide(st, { mount: opts.mount, engine, help: guideHelp, nextHint: shownHint, firstHint, why: firstWhy, wrongs: guideWrongs, idleMs: opts.guide?.idleMs })
   const stop = panel(st, { ...opts, engine: g.engine })
   g.attach()
   const note = opts.mount?.querySelector?.('.mgNote')
