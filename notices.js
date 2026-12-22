@@ -36,7 +36,8 @@ export function noticeQueue({ blocked = () => false } = {}) {
       if (cur?.id === n.id) {
         cur.hide()
         cur = { ...n, left: n.secs }
-        cur.show()
+        if (blocked()) held = true // comes up when the panel closes
+        else cur.show()
         return
       }
       const i = list.findIndex((q) => q.id === n.id)

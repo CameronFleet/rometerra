@@ -222,7 +222,7 @@ The Golden House appears in [Suetonius, Nero 31](https://penelope.uchicago.edu/T
 
 The people Lucius meets on the two quays are invented: Nonius, Bato, Cossutius, Philippus, Glaucus, Salvia and Publicia. So are the free fare and the barge’s berth below the Salt Quay. The signs, prices and scratched messages in the town are made up too, and the stone over Porta Romana is left blank: the words it carried in 49 BC are not known.
 
-Dionysius says ships were rowed and towed up to Rome, but not who or what pulled. The men on the rope in the film are our guess. The only source with oxen is five centuries later.
+Dionysius says ships were rowed and towed up to Rome, but not who or what pulled. The men on the rope in the film are our guess. The source we have for oxen, Procopius, is more than five centuries later.
 
 The plan of the town has its own notes at the top of [ostia.js](ostia.js).
 
