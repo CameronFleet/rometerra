@@ -69,6 +69,7 @@ const front = http.createServer(async (q, r) => {
   if (hold && hold.when(q.url, log.length)) { const h = hold; hold = null; h.act() }
   const path = swap?.(q.url) ?? q.url
   log.push(q.url)
+  if (path.body != null) return r.writeHead(200, { 'content-type': path.type, 'cache-control': 'no-store' }).end(path.body)
   const up = http.request({ host: '127.0.0.1', port: inner, path, method: q.method, headers: { ...q.headers, host: '127.0.0.1:' + inner } }, (a) => (r.writeHead(a.statusCode, a.headers), a.pipe(r)))
   up.on('error', () => r.destroy())
   q.pipe(up)
@@ -86,7 +87,7 @@ const { packSave } = await import('../regions.js')
 const { savable } = await import('../savespot.js')
 const SAVE = JSON.stringify(savable(packSave({ ...fresh(), gold: 55, serial: 1, played: 10, track: 'orders', tips: 255, x: 150, z: -60, ground: [{ id: 1, k: 'coin', n: 2, x: 152, z: -61, at: 5 }] }, null)))
 // One phone: its own store and cache, kept from page to page.
-async function phone() {
+async function phone(init) {
   browser ??= await webkit.launch()
   const c = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 1 })
   await c.addInitScript(([k, v]) => {
@@ -94,6 +95,7 @@ async function phone() {
     localStorage.setItem('rometerra.guide', '{"off":true}')
     localStorage.setItem('loads', +(localStorage.getItem('loads') || 0) + 1)
   }, [KEY, SAVE])
+  if (init) await c.addInitScript(init)
   const page = await c.newPage()
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)))
   const ready = () => page.waitForFunction(() => window.__t || document.querySelector('#sorry'), null, { timeout: 30000 }).catch(() => 0)
@@ -252,6 +254,49 @@ const cases = {
         await h.page.click('#sorry button'); await h.page.waitForFunction(() => window.__t, null, { timeout: 20000 }).catch(() => 0)
         console.log('  put right, Try again:', JSON.stringify(await h.see()))
       } else await sound(h, await h.see(), 'A', 'mended')
+      swap = null
+      await h.close()
+    }
+  },
+  // A game that works is never covered by the message, and a page that can't start always says something.
+  async covered() {
+    deploy('OLD'); deploy('N'); deploy('A')
+    const blocked = () => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('no', 'SecurityError') } })
+    const foreign = () => { const t = setInterval(() => { if (!document.body) return; clearInterval(t); const s = document.createElement('script'); s.textContent = 'var = 1'; document.head.append(s); window.foreign = true }, 1) }
+    const shows = (h) => h.page.evaluate(() => [...document.querySelectorAll('#sorry')].map((e) => e.innerText.replace(/\s+/g, ' ')).join('|'))
+    const mine = '/b/' + builds.A + '/'
+    const garbled = (u) => (u === mine + 'voice-index.js' ? { type: 'text/javascript', body: '<html>' } : null)
+    const plays = async (name, init, rule, most) => {
+      const h = await phone(init)
+      swap = rule
+      await h.open(); await h.page.waitForFunction(() => window.__t, null, { timeout: 30000 }); await h.page.waitForTimeout(9500)
+      const see = await h.see()
+      console.log('  ' + name + ':', JSON.stringify(see), 'page loads', await h.loads())
+      swap = null
+      if (init === foreign) assert.ok(await h.page.evaluate(() => window.foreign), 'it did run')
+      assert.ok((await h.loads()) <= most, 'page loads'); await sound(h, see, 'A', name)
+      await h.close()
+    }
+    await plays('somebody else’s script with a syntax error', foreign, null, 1)
+    await plays('voice-index.js garbled, every time', null, garbled, 2)
+    await plays('sessionStorage blocked', blocked, null, 1)
+    await plays('sessionStorage blocked and voice-index.js garbled', blocked, garbled, 1)
+    // A file of ours that doesn't fit (a name another asks for isn't in it), every time.
+    let h = await phone()
+    swap = (u) => (u === mine + 'regions.js' ? { type: 'text/javascript', body: 'export const other = 1' } : null)
+    await h.open(); await h.page.waitForSelector('#sorry', { timeout: 30000 })
+    console.log('  regions.js without what main.js asks for:', JSON.stringify(await h.see()), 'page loads', await h.loads())
+    assert.equal(await h.loads(), 2); assert.equal(await h.slot(), SAVE); assert.match(await shows(h), /^Rometerra didn’t load properly/)
+    await h.close()
+    // A page of the old kind from the cache, whose scripts are gone.
+    for (const init of [null, blocked]) {
+      h = await phone(init)
+      let n = 0
+      swap = (u) => (u.startsWith('/?') && !n++ ? { type: 'text/html', body: readFileSync(T + '/dist/OLD/index.html') } : null)
+      await h.open(); await h.page.waitForTimeout(3000)
+      console.log('  an old page from the cache' + (init ? ', sessionStorage blocked' : '') + ':', JSON.stringify(await h.see()), 'page loads', await h.loads(), await shows(h))
+      if (init) { assert.match(await shows(h), /^There is a new Rometerra\. Please reload this page\.[^|]*$/); assert.equal(await h.loads(), 1); assert.equal(await h.slot(), SAVE); await sound(h, await h.reload(), 'A', 'reloaded') }
+      else await sound(h, await h.see(), 'A', 'mended')
       swap = null
       await h.close()
     }

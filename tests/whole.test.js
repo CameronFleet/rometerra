@@ -15,6 +15,10 @@ test('a page runs only with files of its own build', () => {
   assert.ok(!whole(undefined, new Set(['b'])), 'a page from before the stamps')
 })
 
+test('the name says what was done to the files too', () => {
+  assert.match(readFileSync(new URL('../build.js', import.meta.url), 'utf8'), /createHash\('sha256'\)\.update\(await readFile\('build\.js'\)\)/)
+})
+
 test('the check comes before anything else main.js does', () => {
   const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8')
   const body = main.replace(/^import [\s\S]*? from '[^']+'.*$/gm, '').replace(/^\s*\/\/.*$/gm, '').trim()
@@ -44,11 +48,33 @@ test('the build: fixed names for the page alone, the rest in a folder named afte
   }
 })
 
-test('no script asks for a file by an address of the page', () => {
-  for (const f of publicFiles) {
-    if (!f.endsWith('.js') || f.startsWith('node_modules/')) continue
-    const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')
-    // (The call and what follows it: its address may hold brackets of its own.)
-    for (const m of s.matchAll(/(?<![.\w])fetch\(|new (?:Worker|Audio)\(/g)) assert.match(s.slice(m.index, m.index + 160), /^fetch\(p\)|import\.meta\.url/, f)
+// Every way a script here might ask for a file, and what makes its address the script's own.
+function strays(text) {
+  const s = text.replace(/^\s*\/\/.*$/gm, ''),
+    out = []
+  // The first argument of the call that opens at i, brackets and all.
+  const first = (i) => {
+    let deep = 0, j = i
+    for (; j < s.length; j++) {
+      if ('([{'.includes(s[j])) deep++
+      else if (')]}'.includes(s[j])) { if (!deep--) break }
+      else if (s[j] === ',' && !deep) break
+    }
+    return s.slice(i, j).trim()
   }
+  const own = (a) => /^new URL\(.*,\s*import\.meta\.url\)$/s.test(a)
+  for (const m of s.matchAll(/(?<![.\w$])(?:(?:window|globalThis|self)\.)?fetch\(|new (?:Worker|SharedWorker|Audio)\(/g)) {
+    const a = first(m.index + m[0].length)
+    if (!own(a) && !/^\w+$/.test(a + '') && a) out.push(m[0] + a)
+    else if (/^\w+$/.test(a) && !s.slice(m.index + m[0].length + a.length).startsWith(') {')) out.push(m[0] + a) // (`fetch(p) {` is Otto's stick)
+  }
+  for (const m of s.matchAll(/new Image\(/g)) out.push(m[0])
+  for (const m of s.matchAll(/\b(?:src|href)\s*=\s*(\\?["'`])(?!seal\.png|https:)[^"'`$]*\.\w{2,11}\1/g)) out.push(m[0])
+  for (const m of s.matchAll(/(?:\bimport\(\s*|^\s*(?:(?:import|export)\b.*|\})\s*\bfrom\s+|^import\s+)(["'`])(?!\.{1,2}\/|three\1)[^"'`\n]*\1/gm)) out.push(m[0])
+  return out
+}
+test('no script asks for a file by an address of the page', () => {
+  for (const bad of ["window.fetch('data.json')", "fetch('data.json')", "fetch(src)", "new Image().src = 'x.png'", "el.src = 'x.png'", "import('/ostia-view.js')", "import x from '/x.js'", "fetch('data.json').then((r) => new URL('x', import.meta.url))", "new Worker('w.js')"]) assert.ok(strays(bad).length, bad)
+  for (const good of ["fetch(new URL('a.json?v=' + f(1, 2), import.meta.url), { signal })", "import('./a.js')", "import { x } from './a.js'", "import * as T from 'three'", '<img src="seal.png" alt="">', 'fetch(p) {']) assert.deepEqual(strays(good), [], good)
+  for (const f of publicFiles) if (f.endsWith('.js') && !f.startsWith('node_modules/')) assert.deepEqual(strays(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), [], f)
 })

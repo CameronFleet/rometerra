@@ -46,10 +46,10 @@ index 372ce80..5c59a88 100644
  	}
  }
 diff --git a/server/rome/rome.sh b/server/rome/rome.sh
-index 7e89156..0684967 100755
+index 7e89156..01410ab 100755
 --- a/server/rome/rome.sh
 +++ b/server/rome/rome.sh
-@@ -9,6 +9,34 @@ no() { echo "STOPPED: $*" >&2; exit 1; }
+@@ -9,6 +9,38 @@ no() { echo "STOPPED: $*" >&2; exit 1; }
  odd=$(cd "$HERE/dist" && find . ! -type f ! -type d -o -name '.*' ! -name '.' | head -1)
  [ -z "$odd" ] || no "only plain files may be sent: $odd"
  
@@ -58,39 +58,48 @@ index 7e89156..0684967 100755
 +KEEP=${KEEP:-2880} FREE=${FREE:-1048576}   # minutes; kilobytes to leave free on the disk
 +live() { basename "$(readlink "$BASE/current" 2>/dev/null)" 2>/dev/null || true; }
 +releases() { [ ! -d "$BASE/releases" ] || (cd "$BASE/releases" && ls -1 | sort -r); }   # newest first
++# builds/ID leads to that build's files, in whichever release has them (Caddy serves it at /b/ID/). Links, so no more disk.
++# The live page's build leads into the live release itself, which is never cleared out.
++links() {
++  local d id
++  for d in "$BASE"/releases/*/b/*/ "$BASE/releases/$(live)"/b/*/; do
++    [ -d "$d" ] || continue
++    id=$(basename "$d"); d=../${d#"$BASE/"}; [ "$(readlink "$BASE/builds/$id" 2>/dev/null)" != "$d" ] || continue
++    ln -sfn "$d" "$BASE/builds/.$id"; mv -T "$BASE/builds/.$id" "$BASE/builds/$id"
++  done
++  for d in "$BASE"/builds/* "$BASE/flat"; do [ ! -L "$d" ] || [ -e "$d" ] || rm -f "$d"; done
++}
++clear() { rm -rf "${BASE:?}/releases/$1"; links; }
 +prune() {
-+  local n=0 now r; now=$(live)
++  local n=0 now r; now=$(live); links
 +  for r in $(releases); do
 +    n=$((n + 1))
-+    [ $n -le 5 ] || [ "$r" = "$now" ] || [ -n "$(find "$BASE/releases/$r" -maxdepth 0 -mmin "-$KEEP")" ] || rm -rf "${BASE:?}/releases/$r"
++    [ $n -le 5 ] || [ "$r" = "$now" ] || [ -n "$(find "$BASE/releases/$r" -maxdepth 0 -mmin "-$KEEP")" ] || clear "$r"
 +  done
 +}
 +space() { [ "$(df -Pk "$BASE" | awk 'NR==2{print $4}')" -ge $((FREE + $(du -sk "$HERE/dist" | cut -f1))) ]; }
 +mkdir -p "$BASE/releases" "$BASE/builds"
++rm -rf "$BASE"/.new.*   # what a copy that stopped half way left behind
 +prune
 +# Short of room: the oldest go first, but never the live one or the newest two.
-+for r in $(releases | tail -n +3 | sort); do space && break; [ "$r" = "$(live)" ] || rm -rf "${BASE:?}/releases/$r"; done
-+space || no "the disk is nearly full. Nothing was changed."
-+# builds/ID leads to that build's files, in whichever release has them (Caddy serves it at /b/ID/). Links, so no more disk.
-+links() {
-+  local d id
-+  for d in "$BASE"/releases/*/b/*/; do
-+    [ -d "$d" ] || continue
-+    id=$(basename "$d"); ln -sfn "../${d#"$BASE/"}" "$BASE/builds/.$id"; mv -T "$BASE/builds/.$id" "$BASE/builds/$id"
-+  done
-+  for d in "$BASE"/builds/* "$BASE/flat"; do [ ! -L "$d" ] || [ -e "$d" ] || rm -f "$d"; done
-+}
++for r in $(releases | tail -n +3 | sort); do space && break; [ "$r" = "$(live)" ] || clear "$r"; done
++space || no "the disk is nearly full, even after clearing out old copies of the game. What was live still is."
 +
  # Multiplayer first (server/rome-mp): its own user and port (5501), in memory only. If it won't start, the old copy goes
  # back and nothing else changes. The game works without it (offline badge), so a broken service never blocks the static site
  # for long: fix it and run ./site rome again.
-@@ -35,10 +63,13 @@ fi
+@@ -35,10 +67,16 @@ fi
  rm -rf "$LIB.old"; rm -f "$UNITF.old"
  
  stamp=$(date -u +%Y%m%d-%H%M%S)
 -mkdir -p "$BASE/releases"
- cp -R "$HERE/dist" "$BASE/releases/$stamp"
- chown -R root:root "$BASE/releases/$stamp"; find "$BASE/releases/$stamp" -type d -exec chmod 755 {} +; find "$BASE/releases/$stamp" -type f -exec chmod 644 {} +
+-cp -R "$HERE/dist" "$BASE/releases/$stamp"
+-chown -R root:root "$BASE/releases/$stamp"; find "$BASE/releases/$stamp" -type d -exec chmod 755 {} +; find "$BASE/releases/$stamp" -type f -exec chmod 644 {} +
++# Beside the releases first, then into place in one go, so a copy that stops half way is never taken for a release.
++new=$BASE/.new.$stamp
++cp -R "$HERE/dist" "$new"
++chown -R root:root "$new"; find "$new" -type d -exec chmod 755 {} +; find "$new" -type f -exec chmod 644 {} +
++mv -T "$new" "$BASE/releases/$stamp"
  old=$(readlink "$BASE/current" 2>/dev/null || true)
 +[ -z "$old" ] || [ ! -d "$BASE/$old" ] || touch "$BASE/$old"
 +links   # before the page that asks for them goes live
@@ -99,13 +108,13 @@ index 7e89156..0684967 100755
  ln -sfn "releases/$stamp" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"
  had=0; [ -e "$BLOCK" ] && { cp "$BLOCK" "$BLOCK.bak"; had=1; }
  cp "$HERE/rome.caddy" "$BLOCK"; chmod 644 "$BLOCK"
-@@ -46,6 +77,5 @@ putback() { if [ $had = 1 ]; then mv "$BLOCK.bak" "$BLOCK"; else rm -f "$BLOCK";
+@@ -46,6 +84,5 @@ putback() { if [ $had = 1 ]; then mv "$BLOCK.bak" "$BLOCK"; else rm -f "$BLOCK";
  caddy validate --config "$ROOT/etc/caddy/Caddyfile" > /dev/null 2>&1 || { putback; no "Caddy won't take the new block, so it's been removed. The other sites are untouched."; }
  systemctl reload caddy || { putback; systemctl reload caddy || true; no "Caddy wouldn't reload, so the old settings are back"; }
  rm -f "$BLOCK.bak"
 -# Keep the last five copies.
 -ls -1d "$BASE"/releases/* | sort | head -n -5 | xargs -r rm -rf
-+prune; links
++prune
  echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp"
 diff --git a/test/all.sh b/test/all.sh
 index 51995bb..2bf6a14 100644
@@ -121,10 +130,10 @@ index 51995bb..2bf6a14 100644
  [ $r = 0 ] && echo "ALL PASSED" || echo "SOMETHING FAILED"; exit $r
 diff --git a/test/rome.test.sh b/test/rome.test.sh
 new file mode 100644
-index 0000000..9213479
+index 0000000..4ca7a1e
 --- /dev/null
 +++ b/test/rome.test.sh
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,47 @@
 +#!/bin/bash
 +# Putting the Rome game live (server/rome/rome.sh) in a pretend server folder: which builds stay within reach of open pages.
 +cd "$(dirname "$0")" || exit 1; r=0; T=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$T"' EXIT; export ROOT=$T/server
@@ -159,6 +168,14 @@ index 0000000..9213479
 +build b8; go; yes "the same build again" '[ "$(page)" = "page b8" ] && has b8'
 +was=$(readlink "$W/current"); build c1; touch "$ROOT/caddy-refuses"; ! go; yes "Caddy refuses: the page before is back, its files too" 'grep -q STOPPED $T/out && [ "$(readlink $W/current)" = "$was" ] && has b8'; rm "$ROOT/caddy-refuses"
 +n=$(count); build c2; ! FREE=999999999999 KEEP=2880 go; yes "no room: the live one and the newest two stay, nothing goes live" 'grep -q "nearly full" $T/out && [ "$(readlink $W/current)" = "$was" ] && has b8 && [ "$(count)" -ge 2 ]'
++# A copy that stops half way: only some of the files, then an error.
++printf '#!/bin/bash\nif [ -e "$ROOT/half" ] && [ "$1" = -R ]; then mkdir -p "$3"; cp "$2/index.html" "$3/"; (cd "$2" && find . -type d) | while read -r d; do mkdir -p "$3/$d"; done; exit 1; fi\nexec /bin/cp "$@"\n' > "$T/bin/cp"; chmod +x "$T/bin/cp"
++build h1; go; touch "$ROOT/half"; ! go; yes "the live build sent again, stopped half way: the live page has all its files" '[ "$(page)" = "page h1" ] && has h1 && [ -n "$(ls -A $W | grep "^\.new")" ]'
++rm "$ROOT/half"; build h2; go; yes "and after the next deploy: both builds whole, nothing left over" 'has h1 && has h2 && [ -z "$(ls -A $W | grep "^\.new")" ]'
++# The same build twice, back by hand to the first copy, then everything else cleared out for want of room.
++build k1; go; go; rel=$(ls "$W/releases" | tail -2 | head -1); ln -sfn "releases/$rel" "$W/current"; for n in 1 2 3; do build m$n; go; ln -sfn "releases/$rel" "$W/current"; done
++touch -t 202601010000 "$W"/releases/*; build m4; ! FREE=999999999999 go
++yes "no room, the live build also in a newer copy that goes: the live page has all its files" '[ "$(page)" = "page k1" ] && has k1 && [ -e "$W/releases/$rel/index.html" ] && has m3 && [ -z "$(find $W/builds -type l ! -exec test -e {} \; -print)" ] && grep -q "What was live still is" $T/out'
 +# Back by hand to an older one, then forward again.
 +build d1; go; build d2; go; rel=$(ls "$W/releases" | tail -2 | head -1); ln -sfn "releases/$rel" "$W/current"; yes "back by hand" '[ "$(page)" = "page d1" ] && has d2'
 +touch -t 202601010000 "$W"/releases/*; build d3; go; yes "and on: both sides of the step back are there" 'has d1 && has d2 && has d3'

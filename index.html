@@ -12,6 +12,7 @@
         build: 'dev',
         started() {
           rome.on = true
+          document.querySelector('#sorry')?.remove()
           try { sessionStorage.removeItem('rometerra.reload') } catch {}
         },
         async again() {
@@ -26,9 +27,11 @@
           if (!first) return rome.sorry()
           const mine = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin + '/') && u.includes('/b/'))
           await Promise.race([Promise.allSettled(mine.map((u) => fetch(u, { cache: 'reload' }))), new Promise((r) => setTimeout(r, 8000))])
-          location.reload()
+          if (!rome.on) location.reload() // (it may have started meanwhile)
         },
         sorry() {
+          if (rome.on || document.querySelector('#sorry')) return
+          if (!document.body) return addEventListener('DOMContentLoaded', rome.sorry)
           const box = document.createElement('div')
           box.id = 'sorry'
           box.role = 'alert'
@@ -38,7 +41,8 @@
           document.body.append(box)
         },
       }
-      addEventListener('error', (e) => e.error instanceof SyntaxError && rome.again())
+      // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
+      addEventListener('error', (e) => e.error instanceof SyntaxError && e.filename?.startsWith(new URL('b/', location.href).href) && rome.again())
     </script>
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }

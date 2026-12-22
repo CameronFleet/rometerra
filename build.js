@@ -11,7 +11,7 @@ const vendor = (path) => path.replaceAll('node_modules/', 'vendor/')
 const files = new Map()
 for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, await readFile(file))
 files.set('voice-index.js', Buffer.from(manifest))
-const hash = createHash('sha256')
+const hash = createHash('sha256').update(await readFile('build.js')) // (it changes what is written, too)
 for (const file of [...files.keys()].sort()) hash.update(file + '\0' + files.get(file).length + '\0').update(files.get(file))
 const build = hash.digest('hex').slice(0, 12)
 const folder = 'b/' + build + '/'
@@ -39,8 +39,10 @@ for (const need of ["build: '" + build + "'", 'src="' + folder + 'main.js"', 'sr
 await put('index.html', page)
 
 // A page kept from before 22 Dec 2026 asks for these by their old names. They fetch the new page, once, and touch nothing else.
+// Where they can't remember having done so, or it didn't help, they say so instead.
 const old =
-  "(async()=>{try{if(sessionStorage.getItem('rometerra.reload'))return;sessionStorage.setItem('rometerra.reload','old')}catch{return}" +
+  "(async()=>{if(window.romeOld)return;window.romeOld=1;const say=()=>{if(!document.querySelector('#sorry'))document.body?.insertAdjacentHTML('afterbegin','<p id=\"sorry\" role=\"alert\" style=\"position:fixed;inset:0 0 auto;z-index:9999;margin:0;padding:18px;background:#201a18;color:#f3e6c8;font:18px/1.5 Georgia,serif;text-align:center\">There is a new Rometerra. Please reload this page. Your journey is safe.</p>')};" +
+  "try{if(sessionStorage.getItem('rometerra.reload'))return say();sessionStorage.setItem('rometerra.reload','old')}catch{return say()}" +
   "await Promise.allSettled(['main.js','voice-index.js','./'].map((f)=>fetch(f,{cache:'reload'})));location.reload()})()"
 await put('main.js', old)
 await put('voice-index.js', 'window.narrationFiles=[];' + old)
