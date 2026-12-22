@@ -1,9 +1,9 @@
 # Queue (map approved 22 Dec, 09:46; up to four modellers at once, three if render waits pass 5 minutes)
 Running: workshop, neighbourhood baths, Pantheon, Colosseum. Planning: map v1 and data, building schedule.
 Next, in order:
-1. Street lane: aedes (small street temple), taberna (fish and herb shop), forica (latrine), missing row pieces (plain row, corner, row end, sloping plot; list from the map plan)
+1. Street lane: aedes (small street temple), taberna (fish and herb shop), forica (latrine), and the row pieces the plan needs: plain row without a shop 12.1 x 12 (two or three storeys, joins both sides; most needed, several hundred plots, so do it first), corner 12 x 12 (fronts on two sides, joins on two), row end 12.1 x 12 (one finished side wall with windows), stepped stone base up to 2.6 m high in 9.1, 12.1 and 14 m widths with a retaining wall piece, courtyard wall with a gate, arch over an alley 4.6 m wide
 2. Jupiter Optimus Maximus with its terrace (needs the Capitoline's shape)
-3. The imperial fora as one set with shared walls: Augustus first (sets the shared kit), then Caesar, Nerva, Peace, Trajan with Column, Ulpia and libraries (needs settled forum edges)
+3. The imperial fora as one set with shared walls: Augustus first (sets the shared kit), then Nerva with Peace, Caesar, Trajan with Column, Ulpia and libraries (outer walls and temple sides settled in map-v1, inner layout in plan/v1/landmarks.json)
 4. Theatre and Portico of Pompey (streets through it to be bent first)
 5. Circus Maximus, Baths of Caracalla
 6. Domitian's palace, then the Palatine houses (4-6 walk-in, one is Cicero's with Tiro's study)
