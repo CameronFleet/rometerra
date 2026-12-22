@@ -78,7 +78,7 @@ export async function open({ stream = false, at = { x: 0, z: 12 }, extra = '', v
   })
   if (routes) await routes(page)
   const t0 = Date.now()
-  await page.goto(base + '/?dev=1&hour=11' + (stream ? '&stream=1' : '') + extra, { waitUntil: 'commit' })
+  await page.goto(base + '/?dev=1&hour=11' + (stream ? '&stream=1' : '&stream=0') + extra, { waitUntil: 'commit' })
   const own = started(old).filter((p) => p.kind === 'page')
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 120000 })
   own.push(...started(old).filter((p) => p.kind === 'gpu'))

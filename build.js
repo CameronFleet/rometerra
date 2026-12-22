@@ -1,16 +1,41 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile, rm } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { manifest, publicFiles } from './files.js'
+import { LIVE } from './extent.js'
 
 // dist/ holds the page and the few files with fixed names, and everything else in b/<build>/, so that a page can only
 // ever load the files it was built with. The build's name comes from what is in it: the same files, the same name.
 const out = process.env.OUT || 'dist'
 const fixed = ['index.html', 'seal.png', 'app.webmanifest']
 const vendor = (path) => path.replaceAll('node_modules/', 'vendor/')
+const PLAN = '<script src="city-data.js"></script><script src="city-houses.js"></script>'
 const files = new Map()
 for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, await readFile(file))
 files.set('voice-index.js', Buffer.from(manifest))
+// The bigger city (extent.js: LIVE = 2, or ROME_LIVE=2 for a test build): its plan is read by the page before anything
+// else, and it loads by area from what tools/stream-bake.js made. Baked for another plan, or not at all: no build.
+const live = Number(process.env.ROME_LIVE) || LIVE
+if (live === 2) {
+  const change = (file, was, now) => {
+    const s = files.get(file).toString()
+    if (s.includes(now)) return
+    if (s.split(was).length !== 2) throw Error(file + ' is not as build.js expects: ' + was)
+    files.set(file, Buffer.from(s.replace(was, () => now)))
+  }
+  change('extent.js', 'export const LIVE = 1', 'export const LIVE = 2')
+  const page = files.get('index.html').toString(), trial = page.match(/<script>\n\s*\/\/ The bigger city's plan, only for a trial[^]*?<\/script>/)
+  if (trial) files.set('index.html', Buffer.from(page.replace(trial[0], () => PLAN)))
+  else if (!page.includes(PLAN)) throw Error('index.html does not read the bigger city\'s plan')
+  const { bakedFor } = await import('./tools/baked-for.js'), index = JSON.parse(await readFile('stream-baked/index.json').catch(() => '{}')), want = await bakedFor()
+  if (index.for !== want) throw Error(`The buildings were baked for "${index.for}", this is "${want}". Run: ROME_MAP=2 node tools/stream-bake.js`)
+  const names = ['far.bin', ...new Set(index.pieces.map((p) => p.url.split('/').pop()))].sort(), there = new Set(await readdir('stream-baked'))
+  for (const f of names) if (!there.has(f)) throw Error('stream-baked/' + f + ' is missing: bake again')
+  // Squeezed here and unpacked by the page (stream-baked.js): the server sends .bin files as they are.
+  files.set('stream-baked/index.json', Buffer.from(JSON.stringify({ ...index, gzip: true })))
+  for (const f of names) files.set('stream-baked/' + f, gzipSync(await readFile('stream-baked/' + f), { level: 9 }))
+}
 const hash = createHash('sha256').update(await readFile('build.js')) // (it changes what is written, too)
 for (const file of [...files.keys()].sort()) hash.update(file + '\0' + files.get(file).length + '\0').update(files.get(file))
 const build = hash.digest('hex').slice(0, 12)
@@ -46,4 +71,4 @@ const old =
   "await Promise.allSettled(['main.js','voice-index.js','./'].map((f)=>fetch(f,{cache:'reload'})));location.reload()})()"
 await put('main.js', old)
 await put('voice-index.js', 'window.narrationFiles=[];' + old)
-console.log('Static site ready in ' + out + '/, build ' + build)
+console.log('Static site ready in ' + out + '/, build ' + build + (live === 2 ? ', the bigger city' : ''))
