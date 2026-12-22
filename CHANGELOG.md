@@ -1,5 +1,14 @@
 # Via Sacra · 22 December 2026
 
+## Taps go where you look
+
+- When a house turns see-through so that you can see Lucius, a tap on the shop or the paving behind it now goes there, and no longer to the house in front.
+- If you skipped the tutorial, the rivals beside the start will fight you at once.
+
+## Fewer short freezes
+
+- The first building that turned see-through, the first walk past a big temple and the like each stopped the picture for a moment on every fresh start of the game. The game now gets ready for them in its first seconds, while you read the title. Arriving in Ostia still stops once.
+
 ## Words that match the city
 
 - Quest and job lines name the places where they really are: Nysa is at the Salt Quay, Aquila's house is by the Porta Fontinalis, the body is found below the Aemilian bridge, the last cart is on the Aventine, the altar of Mars is at the city end of the Campus, and the spring of the Camenae is by the Porta Capena, beside the Appian Way.
