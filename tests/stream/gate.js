@@ -1,8 +1,8 @@
 // The gate for the trial link: the finished folder, by touch, from the real server's own settings on a local port.
-// DIR=folder CADDY=caddy OLD=save-of-the-last-one.json KEEP=save-to-write.json node tests/stream/gate.js (heavy.sh, under 5 minutes)
-import { mkdirSync, mkdtempSync, openSync, readFileSync, symlinkSync, writeFileSync, existsSync } from 'node:fs'
+// DIR=folder CADDY=caddy OLD=save-of-the-last-one.json,an-older-one.json KEEP=save-to-write.json node tests/stream/gate.js (heavy.sh, under 5 minutes)
+import { mkdirSync, mkdtempSync, openSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.ROME_MAP = '2'
@@ -34,7 +34,7 @@ const open = async (save) => {
   await wait(1200)
   return page
 }
-const things = (page) => page.evaluate(() => { const { s, p } = romeTest; return { at: [p.x, p.z], denarii: s.denarii, gold: s.gold, bag: s.bag, kit: s.kit, gear: s.gear, xp: s.xp, first: s.intro ?? null } })
+const things = (page) => page.evaluate(() => { const { s, p } = romeTest; return { at: [p.x, p.z], gold: s.gold, asses: s.asses, bag: s.bag, kit: s.kit, gear: s.gear, xp: s.xp, first: s.intro ?? null } })
 await part('it plays', async () => {
   const page = await open()
   await page.locator('#seasoned').tap()
@@ -59,13 +59,13 @@ await part('it plays', async () => {
       const s = Math.sin(h.yaw), c = Math.cos(h.yaw), before = { x: Math.round(h.x + s * (h.d / 2 + 6)), z: Math.round(h.z + c * (h.d / 2 + 6)) }
       if (!walkable(before.x, before.z)) continue
       if (++n > 3 || bought) break
-      await page.evaluate(() => (romeTest.s.denarii = Math.max(romeTest.s.denarii, 60)))
+      await page.evaluate(() => (romeTest.s.gold = Math.max(romeTest.s.gold, 60)))
       await stand(before, h.yaw, 0.32)
       const xy = await spot({ x: h.x + s * h.d * 0.45, z: h.z + c * h.d * 0.45 }, 1.4)
       if (!xy) continue
       await page.touchscreen.tap(...xy)
       await wait(6000)
-      const purse = () => page.evaluate(() => JSON.stringify([romeTest.s.bag, romeTest.s.kit, romeTest.s.denarii])), was = await purse(), b = page.locator('[data-act=buy]:visible').first()
+      const purse = () => page.evaluate(() => JSON.stringify([romeTest.s.bag, romeTest.s.kit, romeTest.s.gold, romeTest.s.asses])), was = await purse(), b = page.locator('[data-act=buy]:visible').first()
       if (!(await b.isVisible().catch(() => false))) continue
       said = h.shop.name + ', ' + (await b.textContent())
       await b.tap()
@@ -100,16 +100,18 @@ await part('it plays', async () => {
   check('nothing refused', !csp.length, csp[0])
   await page.context().close()
 })
-if (process.env.OLD && existsSync(process.env.OLD))
-  await part('the last build\'s save', async () => {
-    const { text } = JSON.parse(readFileSync(process.env.OLD, 'utf8')), was = JSON.parse(text), page = await open(text), now = await things(page)
-    const same = ['denarii', 'gold', 'bag', 'kit', 'gear', 'xp'].filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k])), off = Math.hypot(now.at[0] - was.x, now.at[1] - was.z), stood = walkable(Math.round(was.x), Math.round(was.z))
-    check('the last build\'s save loads as it was', !same.length && walkable(Math.round(now.at[0]), Math.round(now.at[1])) && off < (stood ? 3 : 80), same.length ? 'changed: ' + same.join() : `${now.denarii} denarii, ${off.toFixed(1)} m off`)
+const olds = (process.env.OLD || '').split(',').filter(Boolean)
+if (!olds.length) check('there is a save of the last build', false, 'OLD is not set')
+for (const old of olds)
+  await part('the save of ' + basename(old, '.json'), async () => {
+    const { text, had } = JSON.parse(readFileSync(old, 'utf8')), was = JSON.parse(text), // (its places are in the first map's metres: had.at is where he stood)
+       page = await open(text), now = await things(page)
+    const same = ['asses', 'gold', 'bag', 'kit', 'gear', 'xp'].filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k])), off = Math.hypot(now.at[0] - had.at[0], now.at[1] - had.at[1]), stood = walkable(Math.round(had.at[0]), Math.round(had.at[1]))
+    check(`the save of ${basename(old, '.json')} loads as it was`, !same.length && walkable(Math.round(now.at[0]), Math.round(now.at[1])) && off < (stood ? 3 : 80), same.length ? 'changed: ' + same.join() : `${now.gold} gold and ${now.asses} asses, ${Object.keys(now.bag || {}).length} kinds of things, ${off.toFixed(1)} m off`)
     await page.locator('#begin').tap()
     await wait(2500)
     await page.context().close()
   })
-else check('there is a save of the last build', false, process.env.OLD || 'OLD is not set')
 await wait(400)
 const missing = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((l) => l.request.uri !== '/blank' && l.status >= 400).map((l) => l.request.uri.split('/').slice(-2).join('/'))
 check('nothing missing, nothing from outside', !missing.length && !outside.length, [...new Set([...missing, ...outside])].slice(0, 3).join(' '))

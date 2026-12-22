@@ -4,24 +4,23 @@
 import * as T from './three-core.js'
 import { planSign } from './stream-plan.js'
 let list = null, far = null
-const here = (file) => new URL(file, import.meta.url).href // (beside this script, wherever the build keeps it)
 export const pieces = () => list || []
 // A build may keep the files squeezed (index.json says so): not every server compresses these.
 let squeezed = false
-export async function bytesOf(url, options) {
-  const r = await fetch(url, options)
+export async function bytesOf(file, options) {
+  const r = await fetch(new URL(file, import.meta.url), options) // (beside this script, wherever the build keeps it)
   if (!r.ok) throw Error(r.status)
   return (squeezed ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer()
 }
 export async function loadBaked() {
   try {
-    const a = await fetch(here('stream-baked/index.json')).then((r) => r.json())
+    const a = await fetch(new URL('stream-baked/index.json', import.meta.url)).then((r) => r.json())
     squeezed = !!a.gzip
-    const b = await bytesOf(here('stream-baked/far.bin'))
+    const b = await bytesOf('stream-baked/far.bin')
     if (a.sign !== planSign()) throw console.error('stream: the big buildings were baked for plan "' + a.sign + '", this is "' + planSign() + '": run tools/stream-bake.js')
     list = a.pieces
     far = b
-    for (const p of list) (p.at = new Map()), (p.url = here(p.url))
+    for (const p of list) p.at = new Map()
   } catch {
     list = far = null // not baked: the buildings are built in full, as ever
   }

@@ -85,11 +85,14 @@ setTimeout(weigh, 6000)
 
 // ---- The panel
 const css = document.createElement('style')
-css.textContent = `#testPanel{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 132px);z-index:3;font:10px/1.4 ui-monospace,Menlo,monospace;color:#f6ead0;background:#1b1412d9;border:1px solid #c9a35a66;border-radius:10px;max-width:150px;pointer-events:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+css.textContent = `#testPanel{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 182px);z-index:3;font:10px/1.4 ui-monospace,Menlo,monospace;color:#f6ead0;background:#1b1412d9;border:1px solid #c9a35a66;border-radius:10px;max-width:150px;pointer-events:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #testPanel button{pointer-events:auto;font:600 12px system-ui;color:#ffe1ab;background:#3a2019;border:1px solid #c9a35a88;border-radius:8px;min-height:40px;min-width:44px;padding:0 10px}
 #testPanel .body{display:none;padding:6px 10px 8px;white-space:pre-wrap}#testPanel.open .body{display:block}#testPanel .row{display:none;gap:6px;padding:0 8px 8px}#testPanel.open .row{display:flex}
+#testPanel.news{max-width:calc(100vw - 16px)}
 #testPanel .open-it{display:block;border:0;background:none}#testPanel.open .open-it{display:none}#testPanel .bad{color:#ffb38f}`
 document.head.append(css)
+let played = 0
+addEventListener('click', (e) => e.target.closest?.('#begin, #seasoned') && (played ||= Date.now()), true)
 const box = document.createElement('div')
 box.id = 'testPanel'
 box.innerHTML = '<button class="open-it" aria-label="Open the test panel">TEST</button><div class="body"><div class="bad"></div><div class="now"></div></div><div class="row"><button class="copy">Copy</button><button class="hide">Hide</button></div>'
@@ -119,7 +122,8 @@ const short = () => {
 }
 function tick() {
   if (!box.classList.contains('open')) return
-  const fresh = Date.now() - began < 60000 && globalThis.romeNews?.length ? '\nNew: ' + romeNews.join('\n') : ''
+  const fresh = globalThis.romeNews?.length && (!played || Date.now() - played < 8000) ? '\nNew: ' + romeNews.join(' · ') : '' // (in full on the title, and in Copy)
+  box.classList.toggle('news', !!fresh)
   $('.now').textContent = 'build ' + globalThis.rome?.build + '\n' + short() + fresh
   $('.bad').textContent = [restarts[0] && Date.now() - began < 180000 && before && !before.left ? restarts[0].text : '', errors.length ? errors.length + ' error(s): ' + errors.at(-1) : ''].filter(Boolean).join('\n')
 }
