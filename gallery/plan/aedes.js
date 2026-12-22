@@ -9,16 +9,17 @@
 // TINTS. [walls, roof, paint]: paint is the door leaves, the gable's ground (not on `tuscan`), the panels and gate of `sacellum`, the banners of `row`. Columns stay white.
 // JOINS. `row` has blind party walls at u = +/-4.5 and the joined houses' own section (front 4.3, back -2.6, eaves 6.7): put it 0.05 m from any neighbour, as the other 9 m units; `flip` swaps door and altar.
 // WALKING. Podiums, steps and rooms are closed: visitors stop at the foot of the steps or at the altar (`doors`). Every way there is 2.4 m clear, at the gate of `sacellum` too.
+// GUILD. `row` suits a neighbourhood or crossroads club: its notice says the club is open again. Not builders: theirs was among the few guilds left open in 64 BC. The building itself is a guess.
 //   `tuscan`: 2.5 m between the lowest step and the altar; its altar stands at the very front of the plot, so keep the street before it open.
 const N = Math.PI
-export const place = { tuscan: { god: [0, 1.2, -3.15], sign: [0, 5.86, 1.44] }, sacellum: { god: [0, 0.44, -3.2], sign: [0, 4.66, -1.22] }, row: { god: [0, 0.6, 2.0], sign: [0, 5.16, 4.48] } }
+export const place = { tuscan: { god: [0, 1.2, -3.15], sign: [0, 5.86, 1.44] }, sacellum: { god: [0, 0.44, -3.2], sign: [0, 4.66, -1.22] }, row: { god: [0, 0.6, 2.0], sign: [0, 5.13, 4.48] } }
 export const GODS = ['hercules', 'fortuna', 'mercury', 'silvanus']
 export const housed = (piece, god, { x = 0, y = 0, z = 0, yaw = 0, flip = false, tints } = {}) => {
   const at = ([u, v, w]) => ({ x: x + w * Math.sin(yaw), y: y + v, z: z + w * Math.cos(yaw), yaw, flip }) // both stand on the middle line, so a flip doesn't move them
   return [{ piece, x, y, z, yaw, flip, tints }, { piece: god, ...at(place[piece].god) }, { piece: god + 'Sign', ...at(place[piece].sign) }]
 }
 const white = [0xf6ecd6, 0xffffff, 0x9c3024], cream = [0xf0dcb4, 0xf6e6dc, 0x2f6f80], straw = [0xe9cfa6, 0xffffff, 0x8a2f28], rose = [0xe2ab8c, 0xf2ddd0, 0x35607a], ochre = [0xdfb468, 0xffffff, 0x7c2a24], sand = [0xe6c08c, 0xffffff, 0x2f7f8c], pale = [0xf2e2c4, 0xf4e4d8, 0x4f6b3a]
-const block = (x, z, w, d, to, from = 0) => [x, z, w, d, from, to]
+const block = (x, z, w, d, to, from = 0) => [x, z, w, d, from, Math.max(to, 1.2)] // everything here is closed: at least 1.2 high, so nobody steps up on a low podium
 const temple = [{ from: [0.55, 0.3, 1], aim: [0, 3.2, 0.4], fit: 13, wide: 28 }, { from: [0.06, 0.05, 1], aim: [0, 3.6, 0], fit: 10.5, wide: 22 }, { from: [-0.7, 0.5, -1], aim: [0, 3, -1], fit: 13.5, wide: 28 }]
 const yard = [{ from: [0.4, 0.5, 1], aim: [0, 1.9, 0], fit: 13, wide: 26 }, { from: [0.05, 0.1, 1], aim: [0, 2.3, 0], fit: 10.5, wide: 22 }, { from: [-0.7, 0.55, -1], aim: [0, 2, 0], fit: 13.5, wide: 28 }]
 const house = [{ from: [0.4, 0.22, 1], aim: [0, 3.5, 1], fit: 11.5, wide: 26 }, { from: [0.05, 0.05, 1], aim: [0, 2.9, 4], fit: 7.5, wide: 18 }, { from: [-0.6, 0.6, -1], aim: [0, 2.8, 0], fit: 12.5, wide: 26 }]
@@ -40,7 +41,7 @@ export default {
   ],
   signs: { row: [{ text: 'COLLEGIVM\nRESTITVTVM', x: 3.52, y: 2.68, z: 4.36, w: 1.4, h: 0.95, ink: '#8f2018', ground: '#fff4dc' }] },
   boxes: { // [u, v, width, depth, from, to, turn]
-    tuscan: [block(0, -2.35, 7.4, 8.3, 1.2), block(0, 2.55, 5.85, 1.7, 1.2), block(0, -3.9, 6.5, 4.4, 7.2, 1.2), ...[-3.05, -1.22, 1.22, 3.05].map((x) => block(x, 1.25, 0.65, 0.65, 4.9, 1.2)), ...[-1, 1].map((s) => block(s * 3.05, -0.25, 0.65, 0.65, 4.9, 1.2)), block(0, -2.2, 8.6, 9.4, 7.3, 4.8), block(0, 6.2, 1.55, 1.12, 1.6)],
+    tuscan: [block(0, -2.57, 7.4, 8.86, 1.2), block(0, 2.55, 5.85, 1.7, 1.2), block(0, -4.13, 6.5, 4.86, 7.2, 1.2), ...[-3.05, -1.22, 1.22, 3.05].map((x) => block(x, 1.25, 0.65, 0.65, 4.9, 1.2)), ...[-1, 1].map((s) => block(s * 3.05, -0.25, 0.65, 0.65, 4.9, 1.2)), block(0, -2.25, 8.6, 9.5, 7.3, 4.8), block(0, 6.2, 1.55, 1.12, 1.6)],
     sacellum: [block(0, -3.45, 5.1, 5.1, 0.44), block(0, -0.72, 2.5, 0.4, 0.44), block(0, -3.45, 4.8, 4.3, 5.7), ...[-1, 1].flatMap((s) => [block(s * 4.7, -0.1, 0.4, 11.5, 1.75), block(s * 3.15, 5.5, 2.95, 0.4, 1.75), block(s * 1.53, 5.5, 0.56, 0.56, 2.9), block(s * 3.7, -5.67, 1.9, 0.4, 1.75), block(s * 2.4, 5.25, 1.3, 0.14, 1.4)]), block(0, 2.3, 1.1, 0.78, 1.5), block(-3.1, 0.45, 1.7, 1.7, 3), block(4.25, 0.6, 0.55, 2.2, 0.6), block(4.22, 3.67, 0.5, 1.1, 1.2)],
     row: [block(0, -0.75, 9, 3.7, 8), block(-3.35, 2.7, 2.3, 3.2, 8), block(3.35, 2.7, 2.3, 3.2, 8), block(0, 2.7, 4.6, 3.2, 8, 4.35), block(0, 2.8, 4.4, 3.4, 0.6), block(0, 4.8, 3.95, 0.75, 0.6), block(0, 4.78, 5.7, 1, 6, 4.4), block(2.62, 5.08, 0.78, 0.62, 1.5), block(3.85, 4.54, 1.15, 0.46, 0.52), ...[-1, 1].map((s) => block(s * 4.38, -4.28, 0.24, 3.35, 2.2)), block(0, -5.83, 9, 0.24, 2.2), block(-2.93, -4.0, 2.7, 2.85, 3.4), block(3.65, -5.25, 0.95, 0.55, 1.1)],
     compitum: [block(0, -0.4, 3, 2.75, 1.04), block(0, 1.4, 2, 0.9, 1.04), block(0, -0.95, 2.4, 1.35, 3.4, 1.04), block(-1.04, 0.69, 0.4, 0.4, 3.1, 1.04), block(1.04, 0.69, 0.4, 0.4, 3.1, 1.04), block(0, -0.35, 3.3, 3, 4.4, 3), block(-1.72, -0.945, 0.48, 0.78, 1.4), block(1.72, -0.945, 0.48, 0.78, 1.4)],
