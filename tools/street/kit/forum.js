@@ -534,3 +534,13 @@ export function portraitShield(b, who = 'emperor', { rim = STONE.gilt, field = 0
 }
 // One more letter for `letters`: the Y of TYRANNO.
 LETTERS.Y = [0.76, [[0.04, 1, 0.38, 0.46], [0.38, 0.46, 0.72, 1], [0.38, 0, 0.38, 0.46]]]
+// The same letters lying flat on their ground, one face a stroke: a third lighter, for long texts high up. Middle and far as `letters`.
+export function flatLetters(b, map, text, u, v, high, wide, { color = STONE.gilt, h = 0.03, thick = 0.13 } = {}) {
+  if (b.level < 2) return letters(b, map, text, u, v, high, wide, { color, h })
+  const L = [...text].map((c) => LETTERS[c]), space = (wide - L.reduce((s, l) => s + l[0], 0) * high) / max(1, L.length - 1), t = (thick * high) / 2
+  let x = u - wide / 2
+  for (const [w, strokes] of L) {
+    for (const [p, q, r, s] of strokes) { const l = hypot(r - p, s - q) || 1, X = (-(s - q) / l) * t, Y = ((r - p) / l) * t, g = strokes.length > 4 && l < 0.4 ? 0.3 : 0, a = [x + p * high - Y * g, v + q * high + X * g], c = [x + r * high + Y * g, v + s * high - X * g]; b.quad(map(a[0] - X, a[1] - Y, h), map(c[0] - X, c[1] - Y, h), map(c[0] + X, c[1] + Y, h), map(a[0] + X, a[1] + Y, h), color) }
+    x += w * high + space
+  }
+}
