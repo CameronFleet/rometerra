@@ -101,10 +101,10 @@ export const schedule = {
       parts: { square: [95, 116], whole: [185, 300], frontColumn: 1.5 },
       links: [it('Foro_di_Traiano'), en("Trajan's_Forum"), 'https://courses.lumenlearning.com/suny-ncc-zeliart/chapter/early-empire-forum-and-markets-of-trajan/'], note: 'Known: 300 x 185 for everything, 116 x 95 for the square. The 130 is our share of the 300 for square and entrance court.' },
     today: { size: [63, 47] },
-    next: { size: [115, 93.75], scale: [0.622, 0.72], parts: { square: [59, 72] }, why: 'the square keeps one scale, 0.62; the rest of the depth is the entrance court' },
-    fit: 'checked on the map: shares walls with the Basilica Ulpia and Augustus’s forum, 1.3 from Caesar’s.',
+    next: { size: [116.25, 93.75], scale: [0.628, 0.72], parts: { square: [59, 72] }, why: 'the square keeps one scale, 0.62; the rest of the depth is the entrance court' },
+    fit: 'checked on the map: shares walls with the Basilica Ulpia, Augustus’s forum and Caesar’s.',
     module: { what: 'columns of the walks, prisoners above them', count: 'not found', real: null, next: null, grade: 'G', note: 'choose a bay near 3; one half-round court each side; 2 steps up to the walks' },
-    inside: { enter: true, today: 'open court', how: 'walk-in', next: [115, 93.75], why: 'open square' },
+    inside: { enter: true, today: 'open court', how: 'walk-in', next: [116.25, 93.75], why: 'open square' },
     work: 'new', debated: 'what the entrance court was for; 200 x 120 is also given for the square with its walks',
   },
   ulpia: {
@@ -213,8 +213,8 @@ export const schedule = {
   'house-quintus': {
     name: 'Quintus Cicero’s house', settled: false, phase: 'burnt by Clodius’s men in 57 BC; that it was rebuilt by 49 BC is likely, not checked',
     real: { size: null, height: null, grade: 'G', links: ['https://www.gutenberg.org/ebooks/58418'], note: 'Next to his brother’s: stones were thrown at it from Marcus’s plot (Att. 4.3). No size survives.' },
-    today: { size: null }, next: { size: [28, 36], area: 1008, at: [16, 166], yaw: 2.618, why: 'a little over half his brother’s' },
-    fit: 'fits, on two terraces: ground 24.5 to 29.1', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [28, 36], why: 'one storey, floors stepping with the hill' }, work: 'new',
+    today: { size: null }, next: { size: [28, 34], area: 952, at: [13, 181], yaw: 2.618, why: 'a little over half his brother’s, and next door' },
+    fit: 'fits, on two terraces: ground 25.2 to 29.5', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [28, 34], why: 'one storey, floors stepping with the hill' }, work: 'new',
     owner: 'Q. Tullius Cicero, away with his brother', staff: 'a steward and two builders (guessed)', todo: 'the scorched wall: find what the fire left (guessed)', debated: null,
   },
   'house-scaurus': {
@@ -227,22 +227,22 @@ export const schedule = {
   'house-hortensius': {
     name: 'Hortensius’s house', settled: false, phase: 'late Republican; later Augustus’s first home on the hill',
     real: { size: null, height: null, grade: 'G', links: ['https://lexundria.com/suet_aug/72/r'], note: 'Suetonius: remarkable neither for size nor elegance, a short colonnade of Alban stone, no marble, no fine floors.' },
-    today: { size: null }, next: { size: [28, 36], area: 1008, at: [88, 166], yaw: 1.047, why: 'the plain old-fashioned one beside the grand ones' },
-    fit: 'fits, on two terraces: ground 25.4 to 29.7', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [28, 36], why: 'one storey' }, work: 'new',
+    today: { size: null }, next: { size: [28, 36], area: 1008, at: [121, 154], yaw: 1.047, why: 'the plain old-fashioned one beside the grand ones' },
+    fit: 'fits, on two terraces: ground 23.9 to 26.6', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [28, 36], why: 'one storey' }, work: 'new',
     owner: 'the family of the orator Hortensius', staff: 'an old doorkeeper (guessed)', todo: 'hear how the great speaker practised (guessed)', debated: 'excavators found a much larger complex under Augustus’s house, so some doubt Suetonius',
   },
   'house-clodia': {
     name: 'Clodia’s house', settled: false, phase: 'known from 56 BC',
     real: { size: null, height: null, grade: 'G', links: ['https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_speeches/cic_cael.htm'], note: 'Cicero calls her the Medea of the Palatine and a neighbour of Caelius. No size survives.' },
-    today: { size: null }, next: { size: [32, 42], area: 1344, at: [148, 169], yaw: 1.047, why: 'a great family’s house beside the Clivus Palatinus' },
-    fit: 'fits: ground 23.6 to 26.9', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [32, 42], why: 'one storey, garden court' }, work: 'new',
+    today: { size: null }, next: { size: [32, 42], area: 1344, at: [163, 169], yaw: 1.047, why: 'a great family’s house beside the Clivus Palatinus' },
+    fit: 'fits, on two terraces: ground 20.7 to 25.9', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [32, 42], why: 'one storey, garden court' }, work: 'new',
     owner: 'Clodia, widow of Metellus Celer; that she still lived there in 49 BC is guessed', staff: 'cook, musicians (guessed)', todo: 'a dinner to serve or to overhear (guessed)', debated: null,
   },
   'house-caelius': {
     name: 'The rented house', settled: false, phase: 'let by Clodius to M. Caelius Rufus, 56 BC',
     real: { size: null, height: null, grade: 'G', links: ['https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_speeches/cic_cael.htm'], note: 'Rent 10,000 sesterces by Cicero’s guess, 30,000 by his opponents’. No size survives.' },
-    today: { size: null }, next: { size: [18, 26], area: 468, at: [1, 208], yaw: 2.618, why: 'a small smart house for a young man on the rise' },
-    fit: 'fits: ground 23.7 to 26.9', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [18, 26], why: 'one storey' }, work: 'new',
+    today: { size: null }, next: { size: [18, 26], area: 468, at: [106, 181], yaw: 1.047, why: 'a small smart house for a young man on the rise' },
+    fit: 'fits, close to Clodia’s: ground 27.5 to 29.9', module: null, inside: { enter: true, today: null, how: 'walk-in', next: [18, 26], why: 'one storey' }, work: 'new',
     owner: 'who rents it in 49 BC was not found', staff: 'an agent with the keys (guessed)', todo: 'view it, haggle over the rent (guessed)', debated: null,
   },
   // ---- Models that are finished
