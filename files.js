@@ -23,6 +23,7 @@ export const publicFiles = new Set(
 )
 
 for (const k of narration) publicFiles.add(k)
+publicFiles.add('marks.js') // what stands at the plan's marks
 // M1 W6b: The Hearth quests (and the slice text they read).
 for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) publicFiles.add(k)
 // M1 fix round (F4): speaker roles, the purse label, dusk and night looks.
