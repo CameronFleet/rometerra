@@ -25,6 +25,7 @@ const wanted = {
   capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
+  saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },

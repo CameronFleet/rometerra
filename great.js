@@ -20,6 +20,7 @@ import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jup
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
+import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -446,6 +447,38 @@ const define = {
     court: true, // people stand about in the open
     sooner: 50,
     people: [[14.6, 0.7, -1.57, 'eques'], [16.2, -0.9, 1.57, 'citizen'], [33, 1.4, 1.2, 'vestal'], [47.6, -1.6, -1.5, 'scribe'], [-20.6, -11.4, 0.2, 'citizen'], [2.2, -39.6, 1.5, 'vendor'], [75.2, 2.8, -1.4, 'eques']],
+  },
+  // The Temple of Saturn: up the narrow stair between its two blocks and in among the columns; the god is seen from his door.
+  // The treasury's doors (piece `shut`) are in the right-hand block and stay shut out here: its vaults are a scene of their own (aerarium-view.js).
+  saturn: {
+    name: 'Temple of Saturn',
+    plan: { ...saturn, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [O.X, O.Z],
+    height: (u, v) => (Math.abs(u) > O.X || Math.abs(v) > O.Z ? 0 : saturnFloor(u, v)),
+    // Two flights with a landing between them, each in a straight line through its steps.
+    slope: (u, v) => {
+      const F = O.fore.high, H = O.podium.high, up = O.podium.front, end = O.foot + O.tread
+      if (Math.abs(u) > O.stair.half - 0.35 || v < up || v > end) return null
+      const top = up + O.stair.upper * O.tread
+      return v > O.top ? F * (1 - (v - O.top) / (end - O.top)) : v > top ? F : H - ((H - F) * (v - up)) / (top - up)
+    },
+    room: (u, v) => Math.abs(u) < 7.7 && v < O.beams.front && v > O.room.front,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, -4],
+    heart: [0, -4],
+    arrive: [0, 20],
+    front: [3, 22],
+    ceiling: (u, v) => (Math.abs(u) < O.beams.x && v < O.beams.front && v > O.room.front ? O.podium.high + O.cols.h - 0.4 : 99),
+    low: 3,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, tablets: 110, things: 110, people: 110, shut: 110, cella: 60 },
+    court: true, // people stand about in the open
+    sooner: 50,
+    people: [[1.2, 0.9, 0.3, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
   },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-severus': {
