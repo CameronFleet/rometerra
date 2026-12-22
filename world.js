@@ -1216,29 +1216,37 @@ export function nearest(p) {
 }
 // Split each 6×6 tile into connected pieces. Adjacent pieces share an edge only
 // where there is a physical stride across it (a gate, bridge or open ground).
-const piece = new Int32Array(cells.length)
+//   The pieces are numbered tile by tile, so an open cell keeps only its piece's place in its own tile (in `cells`, which
+// reads 1 until then and 2 to 19 after; blocked is still 0), and each tile the number of its first piece. A number of its
+// own for every cell, and room for 24 neighbours for every piece, took 40 MB (22 Dec 2026); this takes 4.
+const WIDE = 2761,
+  TILES = Math.ceil(WIDE / 6)
+const first = new Uint32Array(TILES * Math.ceil(2195 / 6)) // of each tile
 let pieces = 0
+const pieceAt = (k) => (cells[k] ? first[((k / WIDE / 6) | 0) * TILES + (((k % WIDE) / 6) | 0)] + cells[k] - 2 : 0)
 function linkStreets() {
-  const w = 2761,
+  const w = WIDE,
     stack = new Int32Array(36)
-  for (let y = 0; y < 2195; y += 6)
-    for (let x = 0; x < w; x += 6) {
+  for (let y = 0, t = 0; y < 2195; y += 6)
+    for (let x = 0; x < w; x += 6, t++) {
       const lo = y * w + x,
         hi = Math.min(2195, y + 6) * w + x,
         width = Math.min(6, w - x)
+      first[t] = pieces + 1
       for (let row = lo; row < hi; row += w)
         for (let j = row; j < row + width; j++) {
-          if (!cells[j] || piece[j]) continue
-          piece[j] = ++pieces
+          if (cells[j] !== 1) continue
+          const mark = ++pieces - first[t] + 2
+          cells[j] = mark
           stack[0] = j
           let n = 1
           for (let i = 0; i < n; i++) {
             const p = stack[i],
               u = (p % w) - x
             function visit(b) {
-              if (cells[b] && !piece[b]) {
+              if (cells[b] === 1) {
                 stack[n++] = b
-                piece[b] = pieces
+                cells[b] = mark
               }
             }
             if (u > 0) visit(p - 1)
@@ -1248,28 +1256,46 @@ function linkStreets() {
           }
         }
     }
-  const degree = new Uint8Array(pieces + 1),
-    adj = new Int32Array((pieces + 1) * 24)
+  // Each piece's neighbours in the order they are met (routes depend on it), as chains first and then packed together.
+  const last = new Uint32Array(pieces + 1), // its newest link
+    degree = new Uint8Array(pieces + 1)
+  let to = new Uint32Array(1 << 19),
+    before = new Uint32Array(1 << 19), // the link before it; 0 none
+    links = 1
   function edge(a, b) {
     if (!a || !b || a === b) return
-    const off = a * 24
-    for (let i = 0; i < degree[a]; i++) if (adj[off + i] === b) return
-    adj[off + degree[a]++] = b
+    for (let i = last[a]; i; i = before[i]) if (to[i] === b) return
+    if (links === to.length) [to, before] = [to, before].map((old) => { const more = new Uint32Array(old.length * 2); more.set(old); return more })
+    to[links] = b
+    before[links] = last[a]
+    last[a] = links++
+    degree[a]++
   }
   for (let x = 6; x < w; x += 6)
-    for (let i = x; i < piece.length; i += w) {
-      edge(piece[i], piece[i - 1])
-      edge(piece[i - 1], piece[i])
+    for (let i = x; i < cells.length; i += w) {
+      const a = pieceAt(i),
+        b = pieceAt(i - 1)
+      edge(a, b)
+      edge(b, a)
     }
   for (let y = 6; y < 2195; y += 6)
     for (let i = y * w; i < (y + 1) * w; i++) {
-      edge(piece[i], piece[i - w])
-      edge(piece[i - w], piece[i])
+      const a = pieceAt(i),
+        b = pieceAt(i - w)
+      edge(a, b)
+      edge(b, a)
     }
-  return { degree, adj }
+  const from = new Uint32Array(pieces + 2),
+    next = new Uint32Array(links - 1)
+  for (let v = 0; v <= pieces; v++) {
+    from[v + 1] = from[v] + degree[v]
+    for (let i = last[v], at = from[v + 1]; i; i = before[i]) next[--at] = to[i]
+  }
+  return { from, next }
 }
-const { degree, adj } = linkStreets()
-const cell = (x, z) => piece[key(x, z)]
+// The neighbours of piece v: next[from[v]] up to next[from[v + 1] - 1].
+const { from, next } = linkStreets()
+const cell = (x, z) => pieceAt(key(x, z))
 const flows = new Map(),
   queue = new Int32Array(pieces + 1)
 function flow(goal) {
@@ -1282,8 +1308,8 @@ function flow(goal) {
   let end = 1
   for (let a = 0; a < end; a++) {
     const v = queue[a]
-    for (let j = 0; j < degree[v]; j++) {
-      const q = adj[v * 24 + j]
+    for (let j = from[v]; j < from[v + 1]; j++) {
+      const q = next[j]
       if (!costs[q]) {
         costs[q] = costs[v] + 1
         queue[end++] = q
@@ -1295,7 +1321,7 @@ function flow(goal) {
   return costs
 }
 const connected = flow({ x: 0, z: 3 })
-for (let i = 0; i < cells.length; i++) if (!connected[piece[i]]) cells[i] = 0
+for (let i = 0; i < cells.length; i++) if (!connected[pieceAt(i)]) cells[i] = 0
 export function route(start, dest, yaw = 0.39) {
   if (dest.type === 'mark') dest = nearest(dest.arrive || dest)
   const large = dest.type === 'land'
