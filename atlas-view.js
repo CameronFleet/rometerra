@@ -5,7 +5,7 @@
 import { PLAN } from './city-plan.js'
 import { route, sites } from './world.js'
 import { paint, paintNow, forget, INK, PAPER } from './atlas-paint.js'
-import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, cardLine, nameOf, reachOf } from './atlas-names.js'
+import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, pictureSize, pictureUntil, cardLine, nameOf, reachOf } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
 const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f' }
@@ -65,7 +65,7 @@ const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0,
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {
   let front = null, back = null, job = null, under = null, spare = null // the painted sheets
-  let items = [], key = '', shopsIn = false, way = { key: '', path: [] }, last = null, stirred = 0, timer = 0, faded = 0
+  let shown = null, items = [], key = '', shopsIn = false, way = { key: '', path: [] }, last = null, stirred = 0, timer = 0, faded = 0
   const fade = new Map(), sprites = new Map()
   const picture = (q, how) => {
     const k = q.id + (how.chosen ? '!' : how.pale ? '~' : '')
@@ -81,8 +81,8 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
-      const [w, d] = reachOf(q.o)
-      extra.push({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + d, block: { x: 0, y: -PICTURE * 0.36, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: PICTURE / (Math.max(w, d) * 2), fixed: true, pri: 2 })
+      const [, d] = reachOf(q.o)
+      extra.push({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + d, block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 })
     }
     if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 6, w: 42, h: 58 }, min: 0, fixed: true, pri: 0 })
     items = layout([...base, ...extra].map((q) => ({ ...q })), measure)
@@ -240,7 +240,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       ink(c, trail(st.p, goal?.e, st.path), m)
       // ---- The pins and the names ----
       const at = (q) => [m.hw + (q.x - m.x) * m.scale, m.hh + (q.z - m.z) * m.scale]
-      const edges = [[0, 0, W / dpr, H / dpr]], boards = controls()
+      const boards = controls()
       const step = faded ? (now - faded) / 170 : 1
       faded = now
       let moving = false
@@ -259,12 +259,15 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         }
         if (q === chosen) { fade.set(q.id, 1); continue }
         // A name is never cut off: near the edge of the screen, or by a button, it goes.
+        let gap = 99
         for (const p of q.spot.parts) {
           const l = x + p.x - p.w / 2, t = y + p.y - p.h / 2, r = l + p.w, b = t + p.h
-          most = Math.min(most, clamp((l - 1) / 6), clamp((t - 1) / 6), clamp((W / dpr - r - 1) / 6), clamp((H / dpr - b - 1) / 6))
-          for (const o of boards) most = Math.min(most, clamp(Math.max(o.x - r, l - o.x - o.w, o.y - b, t - o.y - o.h) / 6))
-          if (board && Math.abs(x + p.x - board.x) < (p.w + board.w) / 2 && Math.abs(y + p.y - board.y) < (p.h + board.h) / 2) most = 0
+          gap = Math.min(gap, l, t, W / dpr - r, H / dpr - b)
+          for (const o of boards) gap = Math.min(gap, Math.max(o.x - r, l - o.x - o.w, o.y - b, t - o.y - o.h))
+          if (board && Math.abs(x + p.x - board.x) < (p.w + board.w) / 2 && Math.abs(y + p.y - board.y) < (p.h + board.h) / 2) gap = 0
         }
+        if (gap < 7) want = 0 // (at rest a name is wholly there or not at all)
+        most = Math.min(most, clamp(gap / 7))
         const was = fade.get(q.id) ?? (front && front.born ? 0 : want), is = Math.min(most, want ? Math.min(1, was + step) : Math.max(0, was - step))
         if (want && was < 1 && most > 0) moving = true
         if (!want && is > 0) moving = true
@@ -300,7 +303,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       if (sprites.size > 420) for (const id of [...sprites.keys()].slice(0, 150)) if (!labels.some((l) => id.startsWith(l.q.id))) clear(sprites.get(id)), sprites.delete(id)
       if (moving || busy || job || born < 1 || !under || under.steps || !resting || !shopsIn) redraw()
       el.dataset.settled = !job && !busy && born >= 1 && shopsIn && resting ? '1' : ''
-      return { pins: drawn, labels: hits, count: labels.length }
+      return (shown = { pins: drawn, labels: hits, count: labels.length })
     },
     // What was tapped: a pin, a name (each at least 44 pixels to the finger), a building, or the ground there.
     pick(drawn, m, x, y) {
@@ -309,7 +312,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       const k = m.scale / dpr, w = { x: m.x + (x - m.hw) / m.scale, z: m.z + (y - m.hh) / m.scale }
       const on = base.filter((q) => (q.o || (q.kind === 'shop' && k > 1.9))).find((q) => {
         const o = q.o || { x: q.x, z: q.z, width: q.w * 2, depth: q.d * 2, yaw: q.e.n.yaw }, c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), a = w.x - o.x, b = w.z - o.z
-        const grow = q.great ? Math.max(1, PICTURE / (Math.max(q.w, q.d) * 2 * k)) : 1
+        const grow = q.great ? Math.max(1, pictureSize(k) / (Math.max(q.w, q.d) * 2 * k)) : 1
         return Math.abs(a * c - b * s) < (o.width / 2) * grow && Math.abs(a * s + b * c) < (o.depth / 2) * grow
       })
       if (near && near.d < (on ? 5 * dpr : reach)) return near.e
@@ -318,6 +321,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     // How much memory its pictures hold, in megabytes.
     held: () => [front, spare, under, job, back && { cv: back }, { cv: el }, ...[...sprites.values()].map((cv) => ({ cv }))].filter(Boolean).reduce((n, q) => n + (q.cv.width * q.cv.height * 4) / 1e6, 0),
     items: () => items,
+    last: () => shown,
     release() {
       clearTimeout(timer)
       for (const q of [front, spare, under, job]) clear(q?.cv)
@@ -351,22 +355,33 @@ export function cornerMap(c, canvas, m) {
   c.drawImage(corner.cv, m.hw + (corner.m.x - m.x) * m.scale - corner.m.hw * r, m.hh + (corner.m.z - m.z) * m.scale - corner.m.hh * r, corner.cv.width * r, corner.cv.height * r)
   if (!corner.names || corner.names.letters !== letters) {
     const list = Object.values(sites).filter((n) => n.type === 'land').map((n) => ({ key: 'go:' + n.id, f: 'landmark' }))
-    const all = [...ground().filter((q) => q.kind !== 'bridge'), ...buildings(list)].filter((q) => q.short).map((q) => ({ ...q, corner: q.angle == null && q.kind !== 'hill', text: q.short, size: 11.5, min: q.kind === 'forums' ? 0 : q.kind === 'landmark' || q.kind === 'street' ? 0.5 : q.min }))
+    const all = [...ground().filter((q) => q.kind !== 'bridge'), ...buildings(list)].filter((q) => q.short).flatMap((q) => {
+      // A building is often larger than this little map: its name has a place in its middle and one along each edge.
+      const one = { ...q, of: q.id.split(':').slice(0, 2).join(':'), corner: q.angle == null && q.kind !== 'hill', text: q.short, size: 11.5, min: q.kind === 'forums' ? 0 : q.kind === 'landmark' || q.kind === 'street' ? 0.5 : q.min }
+      if (!q.o) return [one]
+      const [, d] = reachOf(q.o), [w] = reachOf(q.o)
+      return [one, ...[[0, d - 5], [0, 5 - d], [w * 0.6, 0], [-w * 0.6, 0]].map(([a, b], i) => ({ ...one, id: q.id + '#' + i, x: q.x + a, z: q.z + b, min: 1.1, pri: q.pri + 20 + i }))]
+    })
     corner.names = { items: layout(all, measure, { most: 9 }).filter((q) => q.lo < q.hi), sprites: new Map(), letters }
   }
-  const W = canvas.width / d, H = canvas.height / d
+  const W = canvas.width / d, H = canvas.height / d, now = performance.now(), best = new Map(), fade = (corner.names.fade ??= new Map()), step = Math.min(1, (now - (corner.names.at || 0)) / 200)
+  corner.names.at = now
   for (const q of corner.names.items) {
     if (!shows(q, k)) continue
     const x = W / 2 + (q.spot.x - m.x) * k, y = H / 2 + (q.spot.z - m.z) * k
     if (x < -90 || y < -40 || x > W + 90 || y > H + 40) continue
-    let a = 1
+    let gap = 99
     for (const p of q.spot.parts) {
       const l = x + p.x - p.w / 2, t = y + p.y - p.h / 2
-      a = Math.min(a, clamp((l - 7) / 7), clamp((t - 7) / 7), clamp((W - 7 - l - p.w) / 7), clamp((H - 7 - t - p.h) / 7))
-      // Clear of him, in the middle.
-      a = Math.min(a, clamp((Math.max(Math.abs(x + p.x - W / 2) - p.w / 2, Math.abs(y + p.y - H / 2) - p.h / 2) - 9) / 6))
+      gap = Math.min(gap, l - 5, t - 5, W - 5 - l - p.w, H - 5 - t - p.h, Math.max(Math.abs(x + p.x - W / 2) - p.w / 2, Math.abs(y + p.y - H / 2) - p.h / 2) - 8) // (clear of him, in the middle)
     }
-    if (a < 0.02) continue
+    const was = best.get(q.of)
+    if (gap > 0 && (!was || (fade.has(q.id) && !fade.has(was.q.id)))) best.set(q.of, { q, x, y, gap })
+  }
+  for (const id of [...fade.keys()]) if (![...best.values()].some((o) => o.q.id === id)) fade.delete(id)
+  for (const { q, x, y, gap } of best.values()) {
+    fade.set(q.id, Math.min(1, (fade.get(q.id) || 0) + step))
+    const a = Math.min(fade.get(q.id), clamp(gap / 5))
     if (!corner.names.sprites.has(q.id)) corner.names.sprites.set(q.id, sprite(q, d))
     const cv = corner.names.sprites.get(q.id)
     c.save()

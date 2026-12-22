@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { ground, buildings, rest, layout, shows, boxesAt, standing, built, lines, levelOf, GREATEST, CLOSEST, PICTURE, reachOf, cardLine, nameOf } = await import('../atlas-names.js')
+const { ground, buildings, rest, layout, shows, boxesAt, standing, built, lines, levelOf, GREATEST, CLOSEST, PICTURE, pictureUntil, reachOf, cardLine, nameOf } = await import('../atlas-names.js')
 const { catalogue } = await import('../map.js')
 const { greats } = await import('../great.js')
 const { route, sites, walkable } = await import('../world.js')
@@ -15,7 +15,7 @@ const list = catalogue({ state: fresh(), goal: 'flavia' })
 const all = () => [...ground(), ...buildings(list), ...rest(list)].map((q) => ({ ...q }))
 const zooms = Array.from({ length: 110 }, (_, i) => 0.13 * Math.pow(CLOSEST / 0.13, i / 109))
 const forum = { x: 0, z: 0 }
-const pictures = () => buildings(list).filter((q) => q.great).map((q) => ({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + reachOf(q.o)[1], block: { x: 0, y: -PICTURE * 0.36, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: PICTURE / (Math.max(...reachOf(q.o)) * 2), fixed: true, pri: 2 }))
+const pictures = () => buildings(list).filter((q) => q.great).map((q) => ({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + reachOf(q.o)[1], block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 }))
 const me = (p) => ({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 6, w: 42, h: 58 }, min: 0, fixed: true, pri: 0 })
 
 test('no two names ever touch, at any zoom, anywhere in the city, wherever he stands', () => {

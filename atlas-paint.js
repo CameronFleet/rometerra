@@ -9,7 +9,7 @@ import { viae } from './viae.js'
 import { shrines } from './monuments.js'
 import { parks } from './ground.js'
 import { greats } from './great.js'
-import { built, standing, reachOf, GREATEST, PICTURE, FAR, NEAR } from './atlas-names.js'
+import { small, built, standing, reachOf, GREATEST, pictureSize, FAR, NEAR } from './atlas-names.js'
 
 export const INK = '#3a2215', PAPER = '#eadbb2', TEAL = '#2f7a80'
 const WALL = '#f7ecd3', SHADE = '#d8c096', ROOF = '#bd4f2f', DARK = '#8f3522', OCHRE = '#dda545', STONE = '#fbf5e6', GREEN = '#7f9455', LEAF = '#5f7a43', WATER = '#69adab'
@@ -41,10 +41,10 @@ function relief() {
       const light = Math.max(-1, Math.min(1, (gx + gz * 1.1) * 5.5)), high = Math.min(1, y / 24)
       // Low ground stays plaster; high ground warms to ochre, its south-east sides go brown and the others pale.
       const t = Math.max(0, -light), l = Math.max(0, light)
-      D[n] = 176 - 78 * t + 79 * l * 0.9
-      D[n + 1] = 128 - 66 * t + 110 * l * 0.9
-      D[n + 2] = 66 - 28 * t + 120 * l * 0.9
-      D[n + 3] = 255 * Math.min(0.72, high * 0.46 + t * 0.4 + l * 0.3)
+      D[n] = 180 - 52 * t + 79 * l * 0.9
+      D[n + 1] = 134 - 48 * t + 110 * l * 0.9
+      D[n + 2] = 72 - 24 * t + 120 * l * 0.9
+      D[n + 3] = 255 * Math.min(0.6, high * 0.4 + t * 0.26 + l * 0.3)
       const steep = Math.hypot(gx, gz)
       if (steep > 0.1 && (i + j * 2) % 3 === 0) strokes.push([(i + noise(n)) * metre - GRID.col * GRID.pitch, (j + noise(n + 1)) * metre - GRID.row * GRID.pitch, -gx / steep, -gz / steep, Math.min(1, steep * 3)])
     }
@@ -135,7 +135,7 @@ function pencil(c, m, o, grow, pale) {
     poly([...near.map((a) => pt(a, y0)), ...near.toReversed().map((a) => pt(a, y1))], wall)
     if (rows) for (let r = 0; r < rows; r++) {
       const h = (y1 - y0) / rows, a = y0 + h * r
-      if (r) line(near.map((q) => pt(q, a)), lw * 0.7)
+      if (r) line(near.map((q) => pt(q, a)), lw)
       if (h * S * K > 3.2 * m.dpr) for (let i = 1; i < near.length - 1; i += 2) { const [x, y] = pt(near[i], a + h * 0.18), [, t] = pt(near[i], a + h * 0.78); line([[x, y], [x, t]], Math.max(lw, S * ru * 0.045), DARK) }
     }
     if (top) oval(u, v, ru, rv, y1, top)
@@ -206,6 +206,12 @@ const PICTURES = {
         else temple(q, -n * 0.22, n * 0.22, -d / 2 + 1, d * 0.06, 14)
       },
     })
+  },
+  // Only walled off so far: a plot, and nothing to look at.
+  plot(q, w, d) {
+    const a = w / 2, b = d / 2
+    q.poly([q.P(-a, -b), q.P(a, -b), q.P(a, b), q.P(-a, b)], '#e9d8ac', 0)
+    for (const [r, n] of [[[-a, a, -b, -b + 1.2], [0, -1]], [[-a, -a + 1.2, -b, b], [-1, 0]], [[a - 1.2, a, -b, b], [1, 0]], [[-a, a, b - 1.2, b], [0, 1]]].sort((i, j) => q.faces(...i[1]) - q.faces(...j[1]))) q.block(...r, 0, 3, '#e2cda0', '#efe1bb', 0.6)
   },
   column(q, w, d) {
     court(q, w, d, { inside: () => (q.block(-3, 3, -3, 3, 0, 5, STONE, STONE), q.drum(0, 0, 2.2, 2.2, 5, 34, STONE, STONE, 7), q.drum(0, 0, 1, 1, 34, 39, OCHRE, OCHRE)) })
@@ -347,7 +353,7 @@ function ship(q, u, v, l) {
 const KIND = { colosseum: 'arena', castrense: 'arena', ludus: 'arena', circus: 'circus', smallcircus: 'circus', stadium: 'circus', theatre: 'theatre', diocletian: 'baths', caracalla: 'baths', constantine: 'baths', trajan: 'baths', titus: 'baths', bath: 'baths', pantheon: 'pantheon', hadrian: 'tomb', mausoleum: 'tomb', fortress: 'camp', palace: 'palace', aurea: 'palace', warehouses: 'stores', horti: 'garden', naumachia: 'basin', temple: 'temple', hearth: 'round' }
 export function pictureOf(o) {
   const id = o.kind, name = o.job || ''
-  if (o.style === 'precinct') return !standing(o) ? 'court' : /column/.test(id) ? 'column' : /ulpia|basilica/.test(id) ? 'basilica' : 'forum'
+  if (o.style === 'precinct') return !standing(o) ? 'plot' : /column/.test(id) ? 'column' : /ulpia|basilica/.test(id) ? 'basilica' : 'forum'
   if (KIND[o.style]) return KIND[o.style]
   if (o.landmark?.id === 'records' || id === 'records') return 'arcade'
   if (id === 'hercules') return 'round'
@@ -434,7 +440,7 @@ const woods = (PLAN?.planting || []).filter((q) => /grove|pine|oaks|willow|vines
   const xs = q.poly.map((p) => p[0]), zs = q.poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs)
   return { ...q, x0, x1, z0, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2 }
 })
-const roads = viae.filter((v) => !v.stairs), big = roads.filter((v) => v.cls !== 'lane'), small = roads.filter((v) => v.cls === 'lane')
+const roads = viae.filter((v) => !v.stairs), big = roads.filter((v) => v.cls !== 'lane'), lanes = roads.filter((v) => v.cls === 'lane')
 const boxes = new Map(roads.map((v) => [v, [Math.min(...v.pts.map((p) => p[0])), Math.max(...v.pts.map((p) => p[0])), Math.min(...v.pts.map((p) => p[1])), Math.max(...v.pts.map((p) => p[1]))]]))
 
 // Shop signs: a round board with what is sold there.
@@ -556,7 +562,9 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   c.fill()
   const r = relief()
   c.imageSmoothingEnabled = true
+  c.globalAlpha = k > 1.2 ? 0.7 : 1
   c.drawImage(r.cv, X(r.x), Y(r.z), r.w * s, r.h * s)
+  c.globalAlpha = 1
   for (const [a, b, q] of parks) if (inside(a, b, q + 10)) (c.beginPath(), c.ellipse(X(a), Y(b), (q + 8) * s, (q + 8) * s, 0, 0, 7), (c.fillStyle = '#9fae6c99'), c.fill())
   if (k > 0.3) {
     c.fillStyle = '#93a56399'
@@ -600,7 +608,7 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   const seenRoad = (v) => { const [a, b, d, e] = boxes.get(v); return b > x0 - 20 && a < x1 + 20 && e > z0 - 20 && d < z1 + 20 }
   if (k > 0.45) {
     c.strokeStyle = k > 1 ? '#f8edcf' : '#f8edcfcc'
-    for (const v of small) if (seenRoad(v)) (path(c, v.pts, X, Y), (c.lineWidth = Math.max(px(1), v.half * 2 * s)), c.stroke())
+    for (const v of lanes) if (seenRoad(v)) (path(c, v.pts, X, Y), (c.lineWidth = Math.max(px(1), v.half * 2 * s)), c.stroke())
     c.strokeStyle = '#a5794a'
     c.lineWidth = px(0.8)
     if (k > 0.9) for (const q of steps) { // steps, drawn as steps
@@ -656,7 +664,7 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
     yield
   }
   // Buildings and roofs together, from north to south, so that what is nearer covers what is behind.
-  const grow = (o) => (GREATEST.includes(o.kind) && !corner ? Math.max(1, px(PICTURE) / (Math.max(...reachOf(o)) * 2 * s)) : 1)
+  const grow = (o) => (GREATEST.includes(o.kind) && !corner ? Math.max(1, px(pictureSize(k)) / (Math.max(...reachOf(o)) * 2 * s)) : 1)
   const places = sorted.filter((o) => inside(o.x, o.z, o.side * grow(o) + 45)).map((o) => ({ o, at: o.south }))
   const trees = []
   if (k >= 0.8) for (const q of woods) {
@@ -680,14 +688,14 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   yield
   // The gates, the small shrines, the shops' boards.
   if (k > 0.3) for (const s0 of shrines) {
-    if (s0.landmark || !inside(s0.x, s0.z, 10)) continue
-    const gate = /^Porta |^Arcus/.test(s0.name)
+    const gate = /^Porta |Arcus/.test(s0.name)
+    if (s0.landmark || !(gate || small(s0)) || !inside(s0.x, s0.z, 10)) continue
     if (!gate && k < NEAR) continue
     gate ? arch(c, X(s0.x), Y(s0.z), Math.max(px(7), Math.min(px(20), 9 * s)), dpr) : altar(c, X(s0.x), Y(s0.z), Math.max(px(3.4), Math.min(px(9), 2.4 * s)), dpr)
   }
   for (const [a, b] of gates) if (inside(a, b, 20)) arch(c, X(a), Y(b), Math.max(px(k < 0.3 ? 4.5 : 8), Math.min(px(24), 11 * s)), dpr)
   if (k >= 1.9) for (const o of traders) if (inside(o.x, o.z, 10)) shopSign(c, X(o.x), Y(o.z) - (floors(o) * 0.5) * s * K, px(k > 3 ? 11 : 9), o.shop.sign)
-  if (k >= 2.6) for (const j of jokes()) if (inside(j.x, j.z, 14)) { c.save(); c.translate(X(j.x), Y(j.z)); c.scale(s * 0.8, s * 0.8); j.draw(c); c.restore() }
+  if (k >= 2.6) for (const j of jokes()) if (inside(j.x, j.z, 14)) { c.save(); c.translate(X(j.x), Y(j.z)); c.scale(s * 1.15, s * 1.15); j.draw(c); c.restore() }
   c.fillStyle = c.createPattern(flecks(), 'repeat')
   c.fillRect(0, 0, hw * 2, hh * 2)
 }
