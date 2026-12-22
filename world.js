@@ -1646,3 +1646,5 @@ for (const [name, x, z, level, role, model] of [
       key: turf.length,
     })
 }
+// The bigger city gains buildings all the time: whoever waits for a fight waits on open ground beside them, not in one.
+if (PLAN) for (const e of turf) if (!walkable(e.x, e.z)) Object.assign(e, nearest(e))
