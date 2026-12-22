@@ -24,9 +24,15 @@
    "x": 28,
    "z": -16,
    "say": "not clear: blocked on the real ground at (29.5, -19.5)"
+  },
+  {
+   "what": "no way in",
+   "x": 468,
+   "z": 20,
+   "cells": 319
   }
  ],
- "kept": 6197,
+ "kept": 6201,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
@@ -124,7 +130,7 @@
    "end": "end",
    "x": -35,
    "z": 297,
-   "room": 4350
+   "room": 4327
   },
   {
    "id": "lane-clivus-suburanus-1a2-9-2",
@@ -817,7 +823,7 @@
    "end": "start",
    "x": 500,
    "z": 23,
-   "next": 37
+   "room": 659
   },
   {
    "id": "lane-via-labicana-in-1b3-166-1",
@@ -1209,7 +1215,7 @@
    "end": "start",
    "x": -253,
    "z": 304,
-   "next": 34
+   "next": 38
   },
   {
    "id": "lane-via-aurelia-6b1-230",
@@ -1909,7 +1915,7 @@
    "end": "end",
    "x": -406,
    "z": -179,
-   "next": 33
+   "next": 66
   },
   {
    "id": "lane-vicus-pallacinae-9a1-348",
@@ -2189,7 +2195,7 @@
    "end": "end",
    "x": -314,
    "z": 87,
-   "next": 25
+   "next": 47
   },
   {
    "id": "lane-vicus-trans-tiberim-4a2-391",
@@ -2945,7 +2951,7 @@
    "end": "end",
    "x": -154,
    "z": 38,
-   "room": 8
+   "next": 26
   },
   {
    "id": "severus-way-east",

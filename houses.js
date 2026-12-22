@@ -183,12 +183,13 @@ for (const f of PLAN?.hung || []) {
   hang(h, { k: piece, x, z, yaw: h.yaw, sx: f.side, sy: 1, sz: 1 })
 }
 // ---- The small shrines: { id, x, z, yaw, w, d, height, parts, tint, boxes }, as the houses are.
+const kitOf = (k) => (k.startsWith('forica-') ? k : 'aedes-' + k) // (the public latrines are among them)
 export const shrineHouses = (PLAN?.shrines || []).map((q) => {
   const tint = q.put[0][5] || [0xffffff, 0xffffff, 0xffffff]
   return {
     ...q, k: 'shrine', tint, height: Math.max(...q.boxes.map((b) => b[5])) + 0.6,
-    parts: q.put.map(([k, x, y, z, yaw]) => ({ k: 'aedes-' + k, x, y, z, yaw, sx: 1, sy: 1, sz: 1 })),
-    signs: q.put.flatMap(([k, x, , z, yaw]) => (plan['aedes-' + k].signs || []).map((g) => ({ ...g, at: toWorld({ x, z, yaw }, g.x, g.z), yaw }))),
+    parts: q.put.map(([k, x, y, z, yaw]) => ({ k: kitOf(k), x, y, z, yaw, sx: 1, sy: 1, sz: 1 })),
+    signs: q.put.flatMap(([k, x, , z, yaw]) => (plan[kitOf(k)].signs || []).map((g) => ({ ...g, at: toWorld({ x, z, yaw }, g.x, g.z), yaw }))),
     boxes: q.boxes.map(([u, v, w, d, from, to]) => { const [x, z] = toWorld(q, u, v); return { x, z, w, d, h: to, yaw: q.yaw, ...(from > 0 && { up: from }) } }),
   }
 })
