@@ -1,0 +1,124 @@
+// The houses with shops of Rome's streets (22 Dec 2026): which model stands on which lot, how it is turned, stretched and
+// coloured, what trade it shows and what is written over it. Plain data worked out from the lots (world.js), the same on
+// every visit; drawn by houses-view.js. Lots, doors, counters and walls to walk into are world.js's and do not change.
+import { plain } from './extent.js'
+import { shops, objects } from './world.js'
+import { toWorld, toLocal } from './streetplan.js'
+import { plan } from './houses-far.js'
+
+// ---- Which lots have the new houses so far: the Forum, the Subura up to the top of its valley, and the
+// streets round them. The rest keep the old ones. The line runs where the fewest houses stand near each other across it.
+export const covered = (a, b, x = plain(a), z = plain(b)) => x > -240 && x < 335 && z > -425 && z < 215
+
+const WALLS = [0xe6c08c, 0xd99a7a, 0xf0dcb4, 0xdba858, 0xe9cfa6, 0xcf8f66, 0xf2e2c4, 0xdcb48e, 0xe3a878],
+  ROOFS = [0xffffff, 0xf2ddd0, 0xffeedd, 0xe6cfc0],
+  CLOTH = [0xb5402c, 0x2f7f8c, 0xc9922f, 0x7c2f3a, 0x5f7d3a, 0x35618c]
+// For each model: its lot, how like others it looks (its outline), the door to its stairs [u, v], its solid parts [u, v, width, depth, height to the ridge: a roof before Lucius must fade too], where its
+// side walls are (left, right), how high they stand, and which side is clear for a bridge.
+const MODELS = {
+  balcony: { lot: [14, 12], door: [3.15, 4.2], like: 'balcony', awning: 'balconyAwning', tall: 1, solid: [[0, -0.65, 12.6, 9.7, 14.7]], sides: [-6.3, 6.3], eaves: [12.5, 12.5] },
+  balconyLow: { lot: [14, 12], door: [3.15, 4.2], like: 'balcony', awning: 'balconyAwning', solid: [[0, -0.65, 12.6, 9.7, 12.1]], sides: [-6.3, 6.3], eaves: [9.8, 9.8] },
+  tower: { lot: [14, 12], door: [3.4, 3.3], like: 'tower', awning: 'towerAwning', tall: 1, solid: [[-2, -0.5, 8.4, 9.6, 17.5], [4.3, -1, 4.2, 8.6, 9.4]], sides: [-6.2, 6.4], eaves: [12, 7.8] },
+  towerLow: { lot: [14, 12], door: [3.4, 3.3], like: 'tower', awning: 'towerAwning', solid: [[-2, -0.5, 8.4, 9.6, 15], [4.3, -1, 4.2, 8.6, 9.4]], sides: [-6.2, 6.4], eaves: [9.6, 7.8] },
+  leaning: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 11], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.5, 0], eaves: [8.8, 0] },
+  upright: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 11], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [8.8, 8.8] },
+  cottage: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 8.4], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [6, 6] },
+}
+export const models = MODELS
+// Each sign on the lots (world.js) -> the piece that shows the trade, and what is painted on its board.
+const TRADES = {
+  PANIS: { piece: 'bread', words: ['PANIS', 'PISTRINA', 'PANIS · CALENS'] },
+  OLEVM: { piece: 'oil', words: ['OLEVM', 'OLEVM · SABINVM', 'OLEVM · VIRIDE'] },
+  PISCES: { piece: 'fish', words: ['PISCES', 'PISCES · TIBERINI', 'PISCES · GARVM'] },
+  HERBAE: { piece: 'herbs', words: ['HERBAE', 'HERBAE · FLORES', 'VNGVENTA · HERBAE'] },
+  CAUPONA: { piece: 'tavern', words: ['CAVPONA', 'CAVPONA · VINVM', 'AD · GALLVM'] },
+  INSVLA: { piece: 'insula', words: ['INSVLA · FELICVLA', 'CENACVLA · LOCANTVR', 'INSVLA · ARRIANA'] },
+  DOMVS: { piece: 'domus', words: ['SALVE · LVCRVM', 'HAVE', 'CAVE · CANEM'], door: true },
+  AEDES: { piece: 'shrine', words: ['LARIBVS · SACR', 'MERCVRIO · SACR', 'FORTVNAE · SACR'], door: true },
+}
+export const words = Object.values(TRADES).flatMap((t) => t.words)
+const roll = (x, z, n) => {
+  const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453
+  return v - Math.floor(v)
+}
+const same = (a, b) => (a === b ? 1 : 0)
+
+export const homes = []
+const byLot = new Map()
+export const homeOf = (o) => byLot.get(o)
+{
+  const lots = [
+    ...shops.map((q) => ({ of: q, x: q.x, z: q.z, w: q.w, d: q.d, yaw: q.yaw || 0, sign: q.sign, shop: q })),
+    ...objects.filter((o) => o.kind === 'house' && !o.shop).map((o) => ({ of: o, x: o.x, z: o.z, w: o.w, d: o.d, yaw: o.yaw || 0, sign: 'DOMVS', shop: null })),
+  ].filter((q) => covered(q.x, q.z))
+  for (const q of lots) {
+    const { x, z, w, d, yaw } = q
+    const wide = w >= 11.5,
+      // A lot may bring its own seed, and `low: true` where nothing tall belongs. Without them: its place, and the Forum's surroundings.
+      square = q.of.low ?? Math.hypot(plain(x), plain(z) + 10) < 95,
+      own = q.of.seed === undefined ? [x, z] : [q.of.seed, 0]
+    const names = wide ? (d < 9.5 ? ['balconyLow', 'towerLow'] : ['balcony', 'balconyLow', 'tower', 'towerLow']) : ['leaning', 'upright', 'cottage']
+    const near = homes.filter((o) => Math.abs(o.x - x) < 48 && Math.abs(o.z - z) < 48).map((o) => ({ o, near: 1 / (0.4 + Math.hypot(o.x - x, o.z - z) / 20) }))
+    // The best of a few throws of the lot's own dice: least like the houses round it.
+    let best = null
+    for (let i = 0; i < 26; i++) {
+      const r = (n) => roll(...own, i * 7 + n)
+      const k = names[Math.floor(r(1) * names.length)],
+        t = { k, flip: r(2) < 0.5, wall: Math.floor(r(3) * WALLS.length), roof: Math.floor(r(4) * ROOFS.length), cloth: Math.floor(r(5) * CLOTH.length), word: Math.floor(r(6) * 3) }
+      let cost = MODELS[k].tall ? (square ? 9 : 0.45) : 0
+      for (const { o, near: n } of near) cost += n * (2.2 * same(o.k, k) + 1.2 * same(o.k, k) * same(o.flip, t.flip) + 0.9 * same(MODELS[o.k].like, MODELS[k].like) + 1.6 * same(o.wall, t.wall) + 0.3 * same(o.roof, t.roof) + 0.6 * same(o.cloth, t.cloth) + (o.sign === q.sign ? 1.5 * same(o.word, t.word) : 0))
+      if (!best || cost < best.cost) best = { ...t, cost }
+    }
+    const m = MODELS[best.k],
+      trade = TRADES[q.sign],
+      sx = q.shop ? w / m.lot[0] : 1.33, // (the pair at the Velabrum gap: their roofs all but touch, as the jump needs)
+      sz = Math.min(1.18, d / m.lot[1]),
+      sy = 1
+    const v0 = d / 2 - (m.lot[1] / 2) * sz, // the lot's front edge and the model's are one
+      front = v0 + plan[best.k].front * sz,
+      s = best.flip ? -1 : 1
+    const place = (k, v) => {
+      const [px, pz] = toWorld(q, 0, v)
+      return { k, x: px, z: pz, yaw, sx: sx * s, sy, sz }
+    }
+    const tint = [WALLS[best.wall], ROOFS[best.roof], CLOTH[best.cloth]]
+    const parts = [place(best.k, v0), place(trade.piece, front)]
+    if (!trade.door) parts.push(place(m.awning, front))
+    const boxes = m.solid.map(([u, v, a, b, h]) => {
+      const [bx, bz] = toWorld(q, u * sx * s, v0 + v * sz)
+      return { x: bx, z: bz, w: a * sx, d: b * sz, h, yaw }
+    })
+    const door = [m.door[0] * sx * s, v0 + m.door[1] * sz] // the door to the stairs, in the lot's own frame
+    const home = { ...q, ...best, door, trade: trade.piece, parts, tint, boxes, front, sx, sz, text: trade.words[best.word], board: trade.door ? 'low' : 'high', height: Math.max(...boxes.map((b) => b.h)) }
+    homes.push(home)
+    byLot.set(q.of, home)
+  }
+}
+// ---- Bridges: an arch, or washing, over the way between two houses that stand side by side. Nobody has to go round.
+export const bridges = []
+{
+  const taken = new Set()
+  const side = (h, dir) => { // the wall on that side (dir -1 or 1 in the lot's own frame): how far out, how high
+    const m = MODELS[h.k],
+      i = (h.flip ? -dir : dir) < 0 ? 0 : 1
+    return { u: Math.abs(m.sides[i]) * h.sx * dir, high: m.eaves[i] }
+  }
+  for (const a of homes)
+    for (const b of homes) {
+      if (a === b || !a.shop || !b.shop || Math.abs(a.x - b.x) > 30 || Math.abs(a.z - b.z) > 30) continue
+      const [u, v] = toLocal(a, b.x, b.z),
+        turn = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw))
+      if (u < 0 || Math.abs(turn) > 0.14 || Math.abs(v) > 4.4 || u - (a.w + b.w) / 2 > 9.2) continue
+      const p = side(a, 1), q = side(b, -1)
+      if (Math.min(p.high, q.high) < 7.4 || taken.has(a.x + ',' + a.z + 'r') || taken.has(b.x + ',' + b.z + 'l')) continue
+      const mid = v / 2, // halfway between the two fronts, a little back from them
+        A = toWorld(a, p.u - 0.1, mid - 0.6),
+        B = toWorld(b, q.u + 0.1, -mid - 0.6),
+        long = Math.hypot(B[0] - A[0], B[1] - A[1])
+      if (long < 2.2 || long > 11.5) continue
+      taken.add(a.x + ',' + a.z + 'r').add(b.x + ',' + b.z + 'l')
+      const x = (A[0] + B[0]) / 2, z = (A[1] + B[1]) / 2, yaw = Math.atan2(-(B[1] - A[1]), B[0] - A[0]),
+        k = long < 7.6 ? 'arch' : 'line'
+      bridges.push({ x, z, yaw, long, k, tint: [WALLS[(a.wall + 2) % WALLS.length], ROOFS[a.roof], CLOTH[b.cloth]], parts: [{ k, x, z, yaw, sx: long / 4, sy: 1, sz: 1 }], boxes: k === 'arch' ? [{ x, z, w: long, d: 1.6, yaw, up: 4.4, h: 7.7, thin: true }] : [], height: 7.7 })
+    }
+}

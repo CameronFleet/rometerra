@@ -7,6 +7,8 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
+import { buildHouses, chalkHouses } from './houses-view.js'
+import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
@@ -1246,6 +1248,7 @@ export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
     group.fadeMaterial = rigid.clone()
+    group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
     group.fadeMaterial.forceSinglePass = true
     group.traverse((m) => {
       if (m.material === rigid) m.material = group.fadeMaterial
@@ -2051,7 +2054,8 @@ function theatre(g, scene, cut, picks) {
     shade: spot(scene, g.position.x + 12, g.position.z, 10, 42),
   })
 }
-function taberna(g, shop, scene, cut, picks) {
+// `rooms`: only what is inside (the house round it is drawn by houses-view.js).
+function taberna(g, shop, scene, cut, picks, rooms = false) {
   const { x, z, w, d, item } = shop
   const accent = { bread: brick, olives: 0x43775a, fish: 0x236583, herbs: wine }[item]
   const temple = shop.name === 'Temple',
@@ -2062,7 +2066,11 @@ function taberna(g, shop, scene, cut, picks) {
   front.position.copy(g.position)
   front.rotation.y = g.rotation.y
   scene.add(front)
+  const base = flats ? 16.16 : 10.16
+  const floors = plain(x) > 57 && plain(z) < 42 && !temple ? (flats ? 1 : 2) : 0
+  if (!rooms) facade()
   // Street facade, awning and living quarters lift away at the threshold.
+  function facade() {
   for (const side of [-1, 1]) {
     column(side * 2.34, d / 2 + 0.3, 0, 4.65, 0.31)
     vase(side * 3.23, 0, d / 2 + 0.56, 0.52)
@@ -2119,8 +2127,6 @@ function taberna(g, shop, scene, cut, picks) {
       }
     }
   }
-  const base = flats ? 16.16 : 10.16
-  const floors = plain(x) > 57 && plain(z) < 42 && !temple ? (flats ? 1 : 2) : 0
   for (let level = 0; level < floors; level++) {
     const h = base + level * 3.86
     box(0, h + 1.9, 0.36, w + 0.48, 3.87, d + 0.74, level ? 0xc08662 : 0xad6544)
@@ -2134,6 +2140,7 @@ function taberna(g, shop, scene, cut, picks) {
   const outside = batch(front)
   outside.userData.shop = shop
   picks.push(outside)
+  }
   // The shop's inhabited floor has its own ceiling and door jambs.
   for (const side of [-1, 1]) {
     const u = side * (w / 4 + 1)
@@ -2157,7 +2164,7 @@ function taberna(g, shop, scene, cut, picks) {
     d,
     yaw,
     h: base + 3 + floors * 3.86,
-    shade: spot(scene, x + Math.sin(yaw) * (d / 2), z + Math.cos(yaw) * (d / 2), w, 1, yaw),
+    shade: rooms ? { visible: true } : spot(scene, x + Math.sin(yaw) * (d / 2), z + Math.cos(yaw) * (d / 2), w, 1, yaw),
   })
   for (const side of [-1, 1]) {
     box((side * w) / 2, 2.4, 0, 0.48, 4.8, d, stone)
@@ -2231,13 +2238,13 @@ function taberna(g, shop, scene, cut, picks) {
     g.add(guest.g)
     workers.push({ a: guest, x, z, job: 'guest' })
   }
-  if (flats || inn) {
+  if ((flats || inn) && !rooms) {
     sign(front, 'SATIS', -3, 2.12, d / 2 + 0.35, 1.51, 0.61, true)
     chalk.push(front.children.at(-1))
   }
   rear.userData.shop = shop
   picks.push(rear)
-  cut.push({ g, k: 'taberna', x, z, w, d, yaw, h: 5, mesh: rear, shade: spot(scene, x, z, w, d, yaw), shell: true })
+  cut.push({ g, k: 'taberna', x, z, w, d, yaw, h: 5, mesh: rear, shade: rooms ? { visible: true } : spot(scene, x, z, w, d, yaw), shell: true })
 }
 // Bronze dedicants, painted cult statues and gilded figures against the sky.
 let statues = 0
@@ -3011,7 +3018,8 @@ function build(scene) {
     scene.add(g)
     cut.push({ g, mesh, k: 'compitum', x: q.x, z: q.z, w: lares ? 2.3 : 1.7, d: lares ? 1.9 : 1.4, yaw: q.yaw, h: lares ? 3.6 : 1.7, shade: spot(scene, q.x, q.z, lares ? 3.4 : 2.4, lares ? 3 : 2.1, q.yaw) })
   }
-  const shopsCache = new Map()
+  const shopsCache = new Map(),
+    rooms = new Map() // shop -> what is inside it, for the houses drawn by houses-view.js
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
@@ -3040,7 +3048,8 @@ function build(scene) {
       // M2-W11: each house is turned to face its street.
       const yaw = o.shop.yaw || 0
       g.rotation.y = yaw
-      const id = [o.shop.name, w, d, plain(x) > 57 && plain(z) < 42].join()
+      const home = homeOf(o.shop)
+      const id = [o.shop.name, w, d, home ? 'room' : plain(x) > 57 && plain(z) < 42].join()
       // Reuse identical architecture without sharing ownership, picks or door fade.
       if (shopsCache.has(id)) {
         scene.remove(g)
@@ -3058,10 +3067,11 @@ function build(scene) {
           scene.add(part)
           picks.push(mesh)
           const at = a.door ? d / 2 : 0
-          cut.push({ ...a, x, z, yaw, g: part, mesh, shade: spot(scene, x + Math.sin(yaw) * at, z + Math.cos(yaw) * at, w, a.door ? 1 : d, yaw) })
+          cut.push({ ...a, x, z, yaw, g: part, mesh, shade: home ? a.shade : spot(scene, x + Math.sin(yaw) * at, z + Math.cos(yaw) * at, w, a.door ? 1 : d, yaw) })
           if (a.shell)
             for (const m of part.children)
               if (m.userData.person) {
+                stand(m) // (a clone forgets how to find the ground)
                 const body = m.getObjectByName('torso')
                 workers.push({
                   x,
@@ -3073,9 +3083,17 @@ function build(scene) {
         }
       } else {
         apart()
-        taberna(g, o.shop, scene, cut, picks)
+        taberna(g, o.shop, scene, cut, picks, !!home)
         together()
         shopsCache.set(id, cut.slice(-2))
+      }
+      if (home) {
+        const both = cut.slice(-2)
+        rooms.set(o.shop, both)
+        for (const q of both) {
+          q.indoor = true
+          q.g.visible = false
+        }
       }
       continue
     }
@@ -3085,6 +3103,7 @@ function build(scene) {
       together()
       continue
     }
+    if (k === 'house' && homeOf(o)) continue
     g.scale.setScalar(o.size)
     if (['capitol', 'saturn', 'palatine', 'aventine'].includes(k)) g.scale.y = 3
     if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
@@ -3174,6 +3193,7 @@ function build(scene) {
   ]
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
+  buildHouses(scene, cut, picks, rooms)
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
   watch.plant() // M3
@@ -3461,6 +3481,7 @@ function streetLife(scene, lanes) {
       q.type = type
     }
     for (const mark of chalk) mark.visible = warned
+    chalkHouses(warned)
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
       a.body.getWorldPosition(loc)
