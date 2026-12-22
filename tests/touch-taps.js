@@ -70,7 +70,7 @@ try {
     if (over !== 'outside') await page.touchscreen.tap(x, y)
     await page.waitForTimeout(350)
     const r = await page.evaluate(() => { const { path, pending, card, patrol, p, s } = window.__t, e = path.at(-1); return { end: e && [e.x, e.z], pending: pending?.id || pending?.name || !!pending, card: card || null, target: !!patrol.target, at: [p.x, p.z], ground: s.ground.length } })
-    const ok = errors.length === was && good(r)
+    const ok = errors.length === was && over === 'CANVAS#world' && good(r) // (a touch that lands on a button he did not aim at is a fault)
     if (!ok) bad++
     console.log(ok ? 'good' : 'BAD ', name, 'touched at', Math.round(x) + ',' + Math.round(y), 'on', over, JSON.stringify(r), ok ? '' : JSON.stringify(what))
     await page.screenshot({ path: `${out}/${name.replace(/\W+/g, '-')}.jpg`, type: 'jpeg', quality: 80 })
