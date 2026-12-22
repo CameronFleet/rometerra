@@ -78,3 +78,5 @@ for (const k of ['tools/street/plan/nerva.js', ...['colonnade', 'temple', 'ends'
 for (const k of ['tools/street/plan/caesar.js', ...['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((q) => 'great-caesarforum-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/peace.js', ...['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((q) => 'great-peace-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/titus.js', ...['outside', 'panels'].map((q) => 'great-arch-titus-' + q + '.js')]) publicFiles.add(k)
+publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
+publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then

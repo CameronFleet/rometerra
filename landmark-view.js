@@ -202,6 +202,11 @@ function dress(q, packed) {
     map.needsUpdate = true
   }, () => {})
 }
+const glows = (geo, o) => {
+  const m = new T.PointsMaterial({ map: haloMap(), size: o.haloSize, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })
+  if (o.base !== undefined) m.defines = { RIGID_BODY: 1 }
+  return new T.Points(geo, m)
+}
 function light(q, lamp) {
   if (q.lamp === lamp) return
   q.lamp = lamp
@@ -211,8 +216,7 @@ function light(q, lamp) {
     const { o } = q,
       geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(o.halos.flat(), 3))
-    q.halo = new T.Points(geo, new T.PointsMaterial({ map: haloMap(), size: o.haloSize, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }))
-    if (o.base !== undefined) q.halo.material.defines = { RIGID_BODY: 1 }
+    q.halo = glows(geo, o)
     q.halo.scale.setScalar(o.scale)
     q.g.add(q.halo)
   }
@@ -222,9 +226,24 @@ function light(q, lamp) {
   }
 }
 let busy = false
+// A shader is built on the frame that first needs it, which for the lamps' glow was the frame dusk began: a quarter of a
+// second's stop. So one glow, the same material, is drawn below the ground in the game's first frames. Kept, so the
+// shader is too.
+let frames = 0, early = null
+function ready(q) {
+  if (++frames > 4) return
+  if (!early) {
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute([0, -90, 0], 3))
+    early = glows(geo, q.o)
+    early.frustumCulled = false
+    q.g.parent.add(early)
+  } else if (frames === 4) early.removeFromParent()
+}
 // Once a frame: which version of each is drawn, and its lamps. eye: the lens; lamp: 0 by day to 1 at dusk
 // (lighting.js); still: change over at once.
 export function updateLandmarks(eye, dt, lamp = 0, still = false) {
+  if (all.length) ready(all[0])
   for (const q of all) {
     const { o } = q
     const [u, v] = inside(o, eye.x, eye.z)

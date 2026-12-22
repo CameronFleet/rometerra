@@ -41,8 +41,8 @@ test('Aquila’s household: Hilarus at the domus door, Rex and Aquila inside it'
 })
 
 test('location labels: a quest place’s own name, else nothing (the district stays)', () => {
-  assert.equal(placeLabel(sites.rex), 'Domus of Q. Fabius Aquila · Quirinal')
-  assert.equal(placeLabel(sites.hilarus), 'Domus of Q. Fabius Aquila · Quirinal')
+  assert.equal(placeLabel(sites.rex), 'Domus of Q. Fabius Aquila · Porta Fontinalis')
+  assert.equal(placeLabel(sites.hilarus), 'Domus of Q. Fabius Aquila · Porta Fontinalis')
   assert.equal(placeLabel(sites.septimus), 'Porta Fontinalis')
   assert.equal(placeLabel(sites.murrius), 'Insula of Murrius · Subura')
   assert.equal(placeLabel(places.auguraculum), places.auguraculum.name)

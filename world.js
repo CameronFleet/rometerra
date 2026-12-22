@@ -913,7 +913,8 @@ for (const g of gateSites) {
   }
 }
 export const shops = []
-const shopCells = new Map()
+const shopBins = new Map() // 32 m squares -> the shops that reach into them, the newest first
+const SQUARE = 32
 const houses = [
   ['INSVLA', 'Insula', 'Give a linen band to the tenants · 12 Oratory XP'],
   ['DOMVS', 'Domus', 'Deliver a painted vase · 52 denarii'],
@@ -927,7 +928,15 @@ const stock = [
   ['PISCES', 'Fishmonger', 'fish'],
   ['HERBAE', 'Herbalist', 'herbs'],
 ]
-export const shopAt = (p) => shopCells.get(Math.round(p.x) + 4096 * Math.round(p.z))
+// The shop whose floor (every whole-metre cell inside its walls) is under a point.
+export const shopAt = (p) => {
+  const a = Math.round(p.x),
+    b = Math.round(p.z)
+  for (const shop of shopBins.get(Math.floor(a / SQUARE) * 4096 + Math.floor(b / SQUARE)) || []) {
+    const [u, v] = toLocal(shop, a, b)
+    if (Math.abs(u) < shop.w / 2 - 0.45 && Math.abs(v) < shop.d / 2 - 0.45) return shop
+  }
+}
 // M2-W11: a wall or counter of a turned house, in the house's own frame (u across the front, v towards
 // the door). Turned walls block the whole-metre cells whose centres lie within 0.55 m of them (a straight
 // block pads 0.4 m; a little more keeps a diagonal wall watertight, so nobody slips through a corner).
@@ -987,12 +996,12 @@ function raise({ x, z, w, d, yaw, sign = null, variant = 0, plot }) {
       ...(plot && { plot }),
     }
     shops.push(shop)
-    // The floor: every whole-metre cell inside the walls.
+    // Where shopAt() looks for it.
     const R = Math.hypot(w, d) / 2
-    for (let a = Math.floor(x - R); a <= x + R; a++)
-      for (let b = Math.floor(z - R); b <= z + R; b++) {
-        const [u, v] = toLocal(lot, a, b)
-        if (Math.abs(u) < w / 2 - 0.45 && Math.abs(v) < d / 2 - 0.45) shopCells.set(a + 4096 * b, shop)
+    for (let a = Math.floor((x - R) / SQUARE); a <= (x + R) / SQUARE; a++)
+      for (let b = Math.floor((z - R) / SQUARE); b <= (z + R) / SQUARE; b++) {
+        const k = a * 4096 + b
+        shopBins.set(k, [shop, ...(shopBins.get(k) || [])])
       }
     objects.at(-1).shop = shop
     blockIn(lot, 0, -d / 2, w, 0.6)
@@ -1352,29 +1361,36 @@ export function nearest(p) {
 }
 // Split each 6×6 tile into connected pieces. Adjacent pieces share an edge only
 // where there is a physical stride across it (a gate, bridge or open ground).
-const piece = new Int32Array(cells.length)
+//   The pieces are numbered tile by tile, so an open cell keeps only its piece's place in its own tile (in `cells`, which
+// reads 1 until then and 2 to 19 after; blocked is still 0), and each tile the number of its first piece. A number of its
+// own for every cell, and room for 24 neighbours for every piece, took 40 MB (22 Dec 2026); this takes 4.
+const TILES = Math.ceil(WIDE / 6)
+const first = new Uint32Array(TILES * Math.ceil(DEEP / 6)) // of each tile
 let pieces = 0
+const pieceAt = (k) => (cells[k] ? first[((k / WIDE / 6) | 0) * TILES + (((k % WIDE) / 6) | 0)] + cells[k] - 2 : 0)
 function linkStreets() {
   const w = WIDE,
     stack = new Int32Array(36)
-  for (let y = 0; y < DEEP; y += 6)
-    for (let x = 0; x < w; x += 6) {
+  for (let y = 0, t = 0; y < DEEP; y += 6)
+    for (let x = 0; x < w; x += 6, t++) {
       const lo = y * w + x,
         hi = Math.min(DEEP, y + 6) * w + x,
         width = Math.min(6, w - x)
+      first[t] = pieces + 1
       for (let row = lo; row < hi; row += w)
         for (let j = row; j < row + width; j++) {
-          if (!cells[j] || piece[j]) continue
-          piece[j] = ++pieces
+          if (cells[j] !== 1) continue
+          const mark = ++pieces - first[t] + 2
+          cells[j] = mark
           stack[0] = j
           let n = 1
           for (let i = 0; i < n; i++) {
             const p = stack[i],
               u = (p % w) - x
             function visit(b) {
-              if (cells[b] && !piece[b]) {
+              if (cells[b] === 1) {
                 stack[n++] = b
-                piece[b] = pieces
+                cells[b] = mark
               }
             }
             if (u > 0) visit(p - 1)
@@ -1384,28 +1400,46 @@ function linkStreets() {
           }
         }
     }
-  const degree = new Uint8Array(pieces + 1),
-    adj = new Int32Array((pieces + 1) * 24)
+  // Each piece's neighbours, as chains first and then packed together. (Their order changes no route.)
+  const last = new Uint32Array(pieces + 1), // its newest link
+    degree = new Uint8Array(pieces + 1)
+  let to = new Uint32Array(1 << 19),
+    before = new Uint32Array(1 << 19), // the link before it; 0 none
+    links = 1
   function edge(a, b) {
     if (!a || !b || a === b) return
-    const off = a * 24
-    for (let i = 0; i < degree[a]; i++) if (adj[off + i] === b) return
-    adj[off + degree[a]++] = b
+    for (let i = last[a]; i; i = before[i]) if (to[i] === b) return
+    if (links === to.length) [to, before] = [to, before].map((old) => { const more = new Uint32Array(old.length * 2); more.set(old); return more })
+    to[links] = b
+    before[links] = last[a]
+    last[a] = links++
+    degree[a]++
   }
   for (let x = 6; x < w; x += 6)
-    for (let i = x; i < piece.length; i += w) {
-      edge(piece[i], piece[i - 1])
-      edge(piece[i - 1], piece[i])
+    for (let i = x; i < cells.length; i += w) {
+      const a = pieceAt(i),
+        b = pieceAt(i - 1)
+      edge(a, b)
+      edge(b, a)
     }
   for (let y = 6; y < DEEP; y += 6)
     for (let i = y * w; i < (y + 1) * w; i++) {
-      edge(piece[i], piece[i - w])
-      edge(piece[i - w], piece[i])
+      const a = pieceAt(i),
+        b = pieceAt(i - w)
+      edge(a, b)
+      edge(b, a)
     }
-  return { degree, adj }
+  const from = new Uint32Array(pieces + 2),
+    next = new Uint32Array(links - 1)
+  for (let v = 0; v <= pieces; v++) {
+    from[v + 1] = from[v] + degree[v]
+    for (let i = last[v], at = from[v + 1]; i; i = before[i]) next[--at] = to[i]
+  }
+  return { from, next }
 }
-const { degree, adj } = linkStreets()
-const cell = (x, z) => piece[key(x, z)]
+// The neighbours of piece v: next[from[v]] up to next[from[v + 1] - 1].
+const { from, next } = linkStreets()
+const cell = (x, z) => pieceAt(key(x, z))
 const flows = new Map(),
   queue = new Int32Array(pieces + 1)
 function flow(goal) {
@@ -1418,8 +1452,8 @@ function flow(goal) {
   let end = 1
   for (let a = 0; a < end; a++) {
     const v = queue[a]
-    for (let j = 0; j < degree[v]; j++) {
-      const q = adj[v * 24 + j]
+    for (let j = from[v]; j < from[v + 1]; j++) {
+      const q = next[j]
       if (!costs[q]) {
         costs[q] = costs[v] + 1
         queue[end++] = q
@@ -1431,14 +1465,15 @@ function flow(goal) {
   return costs
 }
 const connected = flow({ x: 0, z: 3 })
-for (let i = 0; i < cells.length; i++) if (!connected[piece[i]]) cells[i] = 0
+const closed = [] // (few: the numbers of the cells that line closes)
+for (let i = 0; i < cells.length; i++) if (cells[i] && !connected[pieceAt(i)]) closed.push(i), (cells[i] = 0)
 // The open ground that line just closed, because nobody could walk there: each patch's size and one of its cells, largest
 // first. A big one is a fault in the plan: a yard or a terrace with no way in. (For tests; the game never asks.
 // whole: with all its cells.)
 export function cutOff(whole = false) {
   const left = new Uint8Array(cells.length),
     out = []
-  for (let i = 0; i < left.length; i++) left[i] = piece[i] && !connected[piece[i]] ? 1 : 0
+  for (const i of closed) left[i] = 1
   for (let i = 0; i < left.length; i++) {
     if (!left[i]) continue
     const todo = [i]
