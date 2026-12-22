@@ -925,7 +925,7 @@ export function createView(canvas, state) {
     // A two-shot sits the pair above the speech panel (the lower part of the screen).
     if (talkShot) {
       camera.rotateX(camera.aspect < 1 ? -0.17 : -0.08)
-      if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect))
+      if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect))
     }
     else if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
