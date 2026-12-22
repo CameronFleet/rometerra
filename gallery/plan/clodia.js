@@ -40,14 +40,14 @@ export const dineCols = SIDES.map((e) => [-6.6, C.z + e * 1.6])
 export const walkCols = [...[-5.4, -1.85, 1.85, 5.15, 8.5].map((x) => [x, W.front]), ...[W.front, -1.6, -4.95, -8.25, -11.6, -15.2, -17.8].map((z) => [W.side, z])]
 // What stands about: [x, z, width, depth, height above its floor]
 export const things = {
-  masksL: [-5.2, 12.1, 0.45, 5.6, 3.1], masksR: [5.2, 12.1, 0.45, 5.6, 3.1], strongbox: [4.85, 7.3, 0.85, 1.3, 0.85], lampH1: [-4.7, 5.95, 0.5, 0.5, 2.3], lampH2: [4.7, 5.95, 0.5, 0.5, 2.3], cloaks: [-3.6, 15.2, 2.4, 0.6, 1.0], urn: [3.6, 15.1, 0.8, 0.8, 1.6],
+  masksL: [-5.2, 12.1, 0.45, 5.6, 3.1], masksR: [5.2, 12.1, 0.45, 5.6, 3.1], cornerR: [5.1, 15.2, 0.5, 0.6, 0.1], strongbox: [4.85, 7.3, 0.85, 1.3, 0.85], lampH1: [-4.7, 5.95, 0.5, 0.5, 2.3], lampH2: [4.7, 5.95, 0.5, 0.5, 2.3], cloaks: [-3.6, 15.2, 2.4, 0.6, 1.0], urn: [3.6, 15.1, 0.8, 0.8, 1.6],
   books: [-9.6, 11.95, 4.4, 0.5, 3.2], desk: [-14.65, 8.8, 0.95, 2.9, 0.95], chair: [-13.65, 8.0, 0.65, 0.65, 1], bed: [-13.6, 11.6, 2.4, 1.05, 0.8], shrine: [-6.25, 10.4, 0.85, 1.4, 2.5], portrait: [-12.3, 5.75, 2.4, 0.65, 2.9], cage: [-10.35, 5.9, 0.55, 0.55, 2.1], lyre: [-14.75, 6.1, 0.6, 0.6, 1.2], lampQ: [-12.15, 11.7, 0.5, 0.5, 2.3], capsa: [-6.75, 11.75, 0.6, 0.6, 0.6], stoolQ: [-9.0, 9.9, 0.6, 0.5, 0.5],
-  couchA: [-9.75, -16.0, 4.0, 1.15, 0.9], couchB: [-12.4, C.z, 1.15, 4.0, 0.9], couchC: [-9.75, -10.8, 4.0, 1.15, 0.9], tableD: [-9.6, C.z, 1.3, 1.3, 0.7],
+  couchA: [-9.75, -16.0, 4.9, 1.8, 0.9], couchB: [-12.4, C.z, 1.8, 4.9, 0.9], couchC: [-9.75, -10.8, 4.9, 1.8, 0.9], tableD: [-9.6, C.z, 1.3, 1.3, 0.7],
   board: [-13.4, -7.2, 2.6, 0.7, 1.4], crater: [-7.55, -7.6, 0.9, 0.9, 1.2], lampD1: [-14.6, -7.35, 0.5, 0.5, 2.6], lampD2: [-14.7, -19.7, 0.5, 0.5, 2.6], fireD: [-7.7, -19.3, 0.85, 0.85, 1.0], dice: [-11.2, -19.2, 1.0, 0.9, 0.7], stoolA: [-12.3, -19.3, 0.55, 0.6, 0.5], stoolB: [-10.0, -19.4, 0.55, 0.6, 0.5],
   hearth: [8.9, 11.55, 5.4, 1.2, 0.95], tableK: [10.2, 8.5, 2.8, 1.05, 0.95], jarsK: [6.3, 7.6, 0.8, 3.0, 1.1], sinkK: [14.7, 11.4, 0.8, 1.5, 0.95], fishK: [13.9, 6.05, 1.7, 1.0, 0.75], boatsK: [7.4, 5.75, 2.2, 0.6, 1.8], woodK: [12.6, 11.65, 1.4, 1.0, 0.9],
   bedR1: [6.45, -2.4, 8.3, 5.2, 0.5], bedR2: [6.45, -10.05, 8.3, 3.8, 0.5], bedR3: [6.45, -18.6, 8.3, 3.1, 0.5], bedL1: [-4.2, -1.5, 3.8, 3.8, 0.5],
   venus: [0, -19.25, 2.6, 1.9, 3.8], benchV: [-3.6, -19.7, 2.2, 0.55, 0.5], tubV1: [-5.6, -19.5, 0.6, 0.6, 1.5],
-  altar: [-14.55, 3.75, 0.7, 0.7, 1.0], myrtle: [-13.0, 4.35, 2.0, 0.75, 1.3], benchT: [-10.6, -5.95, 2.6, 0.55, 0.5], tubT: [-6.4, -5.9, 0.6, 0.6, 1.5], tubW1: [-3.6, 4.6, 0.6, 0.6, 1.5], tubW2: [3.6, 4.6, 0.6, 0.6, 1.5],
+  jarP: [1.6, 18.55, 1.0, 0.8, 0.5], peaA: [-14.4, -3.2, 1.1, 0.6, 0.8], peaB: [-12.75, -3.5, 0.8, 0.9, 0.9], peaC: [10.6, -6.2, 0.9, 0.7, 0.9], altar: [-14.55, 3.75, 0.7, 0.7, 1.0], myrtle: [-13.0, 4.35, 2.0, 0.75, 1.3], benchT: [-10.6, -5.95, 2.6, 0.55, 0.5], tubT: [-6.4, -5.9, 0.6, 0.6, 1.5], tubW1: [-3.6, 4.6, 0.6, 0.6, 1.5], tubW2: [3.6, 4.6, 0.6, 0.6, 1.5],
   seatP: [-2.05, 19.3, 0.5, 1.5, 0.5], wreath: [2.0, 19.0, 0.45, 0.45, 0.7], leafK: [15.0, 6.45, 0.35, 1.55, 2.7], leafG: [15.0, -8.65, 0.35, 1.5, 2.8],
 }
 const solid = Object.entries(things).filter(([, q]) => q[2]).map(([, q]) => q)
@@ -61,13 +61,14 @@ function ground(x, z) {
   for (const [k, q] of Object.entries(gaps)) {
     if (windows.includes(k)) continue
     const a = q.on === 'x' ? x - q.at : z - q.at, u = q.on === 'x' ? z - q.c : x - q.c
-    if (abs(a) < 0.62 && abs(u) < q.w / 2 - 0.24) return k === 'dineG' && near(dineCols, x, z, 0.44) ? null : F
+    if (abs(a) < 0.62 && x < D.X && abs(u) < q.w / 2 - 0.24) return k === 'dineG' && near(dineCols, x, z, 0.44) ? null : F
   }
+  if (abs(x) < porch.x && z < porch.z + 0.5 && z > way.z1 && abs(x) > 1.1) return null // the garland round the door
   // the porch, the lane before it, and level ground before the two doors on the right
   if (z > porch.z && z < D.Z + 0.35 && x < D.X) return abs(x) > porch.x - D.in ? null : z > D.Z ? step : F
   if (z >= D.Z + 0.35 && x < D.X) return z < 23.6 && x > -4 && x < 20 && (abs(x) < 2.3 || z > D.Z + 0.9) ? 0 : null
-  if (x > D.X) { for (const q of [gaps.kitchenS, gaps.gate]) if (x < D.X + 0.9 && abs(z - q.c) < 1.25) return F * (1 - (x - D.X) / 0.9); return x < 21 && x >= D.X + 0.9 && z > -12 && z < 23.6 ? 0 : null }
-  const m = D.in, r = rooms.find(([a, c, e, f]) => x > a + m && x < c - m && z > e + m && z < f - m)
+  if (x >= D.X) { for (const q of [gaps.kitchenS, gaps.gate]) if (x < D.X + 0.4 && abs(z - q.c) < 1.35) return abs(z - q.c) < 1.05 ? step : null; return x < 21 && x >= D.X + 0.4 && z > -12 && z < 23.6 ? 0 : null }
+  const m = D.in, r = rooms.find(([a, c, e, f]) => x > a + (a === -15.2 ? 0.92 : m) && x < c - m && z > e + m && z < f - m)
   if (r) {
     if (r[1] === H.x && r[0] === -H.x) { if (near(hallCols, x, z, 0.48)) return null; if (abs(x) < H.pool[1] + 0.55 && z > H.pool[2] - 0.55 && z < H.pool[3] + 0.55) return null }
     return F
@@ -79,9 +80,9 @@ function ground(x, z) {
   if (near(walkCols, x, z, 0.46)) return null
   if (x > G.x - 0.25 && z > G.z0 - 0.25 && z < G.z1 + 0.25) return null
   const q = abs(z - C.z)
-  if (abs(x) < B.x - 0.25 && q < B.flat + B.run) return bridgeAt(z)
+  if (abs(x) < B.x - 0.36 && q < B.flat + B.run) return bridgeAt(z)
   if (x > C.x0 - 0.55 && x < C.x1 + 0.55 && q < C.half + 0.55) return null
-  if (abs(x) < B.x + 0.25 && q < B.flat + B.run) return null // the bridge's cheeks
+  if (abs(x) < B.x + 0.25 && abs(x) >= B.x - 0.36 && q < B.flat + B.run + 0.2) return null // the bridge's cheeks
   return F
 }
 // ---- solid: walls for the camera and for people. [x, z, width, depth, from, to]
@@ -121,14 +122,14 @@ export default {
   inside: {
     r: 30, ground: false, floor: height,
     places, freePlace, put: [...shell, ...inner, { piece: 'valley', gallery: true }], // `guests`: the diners and musicians, a piece of its own, so that the game can seat its own people instead
-    people: [...lane.slice(0, 2), [-3.4, 8.6, 1.2, F], [3.6, 3.2, -2.2, F], [-7.6, -17.4, -0.6, F], [11.6, 7.2, -0.6, F], [8.4, 9.7, 2.9, F], [-10.2, 1.6, -1.9, F]],
+    people: [...lane.slice(0, 2), [-3.2, 6.6, 1.2, F], [3.4, 3.4, -2.2, F], [-8.0, -17.6, -0.6, F], [7.6, 10.1, 0.1, F], [12.0, 9.9, 2.6, F], [-9.2, -4.6, -2.0, F]],
     views: [
-      { name: 'The hall of ancestors', at: [0.9, 14.9], look: [-0.1, 2.0, 2], fov: 86 },
-      { name: 'The garden, lamps lit', at: [2.6, 3.9], look: [-3.4, 1.5, -13], fov: 84 },
-      { name: 'Dinner is served', at: [-4.4, -13.0], look: [-13, 1.9, -13.5], fov: 88 },
-      { name: 'The room nobody talks about', at: [-6.9, 6.4], look: [-13.2, 1.7, 10.4], fov: 88 },
-      { name: 'The kitchen at full tilt', at: [14.3, 7.6], look: [8.2, 1.5, 10], fov: 88 },
-      { name: 'The edge of the hill', at: [-7.4, 3.6], look: [-60, 6, -58], fov: 80 },
+      { name: 'The hall of ancestors', at: [3.7, 10.9], look: [-4.6, 2.05, 10.5], fov: 90 },
+      { name: 'The garden, lamps lit', at: [9.6, -6.9], look: [-6.6, 1.9, -13.2], fov: 84 },
+      { name: 'Dinner is served', at: [-6.0, -13.4], look: [-13, 1.75, -13.4], fov: 90 },
+      { name: 'From the bridge over Baiae', at: [0.3, -13.0], look: [12.5, 1.1, -13.9], fov: 84 },
+      { name: 'Her own room', at: [-7.1, 8.7], look: [-13.2, 1.6, 7.3], fov: 90 },
+      { name: 'The edge of the hill', at: [-13.2, 3.0], look: [-50, 1, -50], fov: 80 },
     ],
     entrances: [{ name: 'The lane door', at: [0, 22.3] }, { name: 'The kitchen door', at: [18.4, gaps.kitchenS.c] }, { name: 'The garden gate', at: [18.4, gaps.gate.c] }],
     quests: [
