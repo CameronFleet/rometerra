@@ -1,18 +1,41 @@
-// The Forum of Trajan without its basilica, about AD 113. Outside: `square` (paving, the emperor on horseback), `walks` (both walks and the half-round courts from outside), `front` (the bent wall, the six horses,
+// The Forum of Trajan without its basilica, finished, about AD 117. Outside: `square` (paving, the emperor on horseback), `walks` (both walks and the half-round courts from outside), `front` (the bent wall, the six horses,
 // the hall behind) and `edge` (yard, entrance court from outside, old fountain, booths). Seen from within: `courts` and `vestibule`. All measures come from D in gallery/plan/trajan.js.
 import { brazier } from '../kit/kit.js'
 import { C, P, dim, mix, awning, walls as houseWalls } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
-import { D, colZ, giants, midCols, wingCols, wing, bendAt, before, honours, courtCols, blocks } from '../gallery/plan/trajan.js'
+import { D, colZ, giants, midCols, wingCols, wing, bendAt, before, honours, courtCols, blocks, fires, drum } from '../gallery/plan/trajan.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, tan, abs, hypot, max, min, round, asin } = Math
 const { STONE: S, range, faceTo, arcIn, arcOut, under, on, pane, skin, lamp, bar, column, orderOf, figure } = K
 const F = D.floor, TOP = F + D.order, BEAM = TOP + D.beam, ATTIC = BEAM + D.attic, TOP2 = F + D.order2, BEAM2 = TOP2 + D.beam2, SIDES = [1, -1], R = D.round, NI = D.niche, CO = D.court
 const ORDER = orderOf(D.order, 0.345), GIANT = orderOf(D.order2, D.r2)
-const PURPLE = 0x8d5876, VIOLET = 0xc9a7b8, PAVO = 0xf3e9e0, HEART = 0xb795ab, GREEN = 0x9db58a, ROSE = 0xd98f7c, TERRACE = 0xb9775a, BRONZE = [0x5f8f7f, 0x6b9a86, 0x557f73, 0x739f8a], SLATE = [0xd8cdb8, 0xcabfa9, 0xe2d8c3, 0xbfb49f], OUTER = 0xc3ab82, GILT = S.gilt, GOLD2 = dim(S.gilt, 0.82)
+const PURPLE = 0x8d5876, VIOLET = 0xc9a7b8, PAVO = 0xf8f1ea, HEART = 0xb795ab, GREEN = 0x9db58a, ROSE = 0xd98f7c, TERRACE = 0xb9775a, BRONZE = [0x5f8f7f, 0x6b9a86, 0x557f73, 0x739f8a], SLATE = [[1.08, 1.03, 0.84], [0.98, 0.93, 0.76], [0.92, 0.88, 0.74], [1.03, 0.98, 0.78]], BRZ = 0x9f8549, BRZ2 = 0x7a6a42, BASALT = [0x6a6765, 0x5c5a5a, 0x757069, 0x625c58], OUTER = 0xc3ab82, GILT = S.gilt, GOLD2 = dim(S.gilt, 0.82)
 const near = (b) => b.level === 2
 const giant = (b, shaft) => { if (b.level) return column(b, { ...GIANT, shaft, sides: 8 }); b.box(0, 0, 0, 0.9, D.order2 - 1.1, 0.9, shaft, 'fblr'); b.box(0, D.order2 - 1.1, 0, 1.45, 1.1, 1.45, S.luna, 'fblr') }
 const mirror = (b, s, fn) => b.at(0, 0, 0, fn, 0, [s, 1, 1]) // both sides are drawn as the north-east one (+x)
-const veined = (b) => mix(PAVO, PURPLE, 0.02 + b.rand() * 0.1)
+// A column of the walks: nearly white, shallow flutes, so that only the veins are purple.
+const whiteColumn = (b) => {
+  const { h, r, base, cap } = ORDER, t = r * 0.87, y = base * 0.32, N = 16, c = b.jit([1.04, 0.97, 0.9], 0.03)
+  b.box(0, 0, 0, r * 2.72, y, r * 2.72, S.luna, 'fblrt'); b.lathe([[r * 1.32, y, 0.8], [r * 1.3, y + (base - y) * 0.45], [r * 1.02, base, 0.85]], 8, S.luna)
+  const P = (i, q, yy) => { const a = (i * tau) / N, k = i % 2 ? q * 0.93 : q; return [sin(a) * k, yy, cos(a) * k] }, k = (i) => (i % 2 ? 0.84 : 1)
+  for (let i = 0; i < N; i++) b.quad(P(i, r, base), P(i + 1, r, base), P(i + 1, t, h - cap), P(i, t, h - cap), c, k(i), k(i + 1), k(i + 1), k(i))
+  b.at(0, h - cap, 0, () => K.capital(b, t, cap, S.luna, S.luna, false, true))
+}
+// Paving stones with shared, slightly crooked corners: no two overlap.
+const cobbles = (b, x0, x1, z0, z1, y, size = 1.2) => {
+  const n = round((x1 - x0) / size), m = round((z1 - z0) / size), w = (x1 - x0) / n, d = (z1 - z0) / m
+  const G = range(n + 1).map((i) => range(m + 1).map((j) => [x0 + i * w + (i && i < n ? (b.rand() - 0.5) * 0.3 : 0), z0 + j * d + (j && j < m ? (b.rand() - 0.5) * 0.3 : 0)]))
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = [G[i][j + 1], G[i + 1][j + 1], G[i + 1][j], G[i][j]], cx = q.reduce((s, p) => s + p[0], 0) / 4, cz = q.reduce((s, p) => s + p[1], 0) / 4; b.quad(...q.map(([a, c]) => [cx + (a - cx) * 0.94, y, cz + (c - cz) * 0.94]), b.jit(BASALT[(i * 3 + j) & 3], 0.06)) }
+}
+// Arms taken in the war, on a post: conical helmet, breastplate with a kilt, an oval and a round shield, crossed spears. 1 tall, looks +z.
+const armsPost = (b, { metal = S.luna, gold = GILT, cloth = VIOLET, shield = S.ivory } = {}) => {
+  b.box(0, 0, -0.02, 0.04, 0.34, 0.04, C.wood, 'flr')
+  for (const s of [-1, 1]) { b.limb([s * 0.3, 0.02, -0.01], [-s * 0.3, 0.98, -0.01], 0.014, 0.012, C.wood, 3, false); b.at(-s * 0.3, 0.96, -0.01, () => b.lathe([[0.035, 0], [0, 0.1]], 3, gold)) }
+  for (let i = 0; i < 5; i++) { const a = -1.4 + i * 0.56, q = (t, v, k) => [sin(t) * 0.15 * k, v, cos(t) * 0.1 * k]; b.quad(q(a + 0.04, 0.25, 1.15), q(a + 0.52, 0.25, 1.15), q(a + 0.52, 0.42, 0.92), q(a + 0.04, 0.42, 0.92), i % 2 ? cloth : dim(cloth, 0.78)) }
+  b.at(0, 0, 0, () => b.lathe([[0.14, 0.39, 0.7], [0.12, 0.46], [0.175, 0.62], [0.17, 0.7], [0.07, 0.76]], 8, [gold, metal, metal, metal], -1.6, 1.6), 0, [1, 1, 0.68])
+  for (const s of [-1, 1]) { b.at(s * 0.065, 0.62, 0.108, () => b.lathe([[0.055, 0], [0, 0.03]], 5, dim(metal, 0.93)), 0, 1, pi / 2); b.at(s * 0.17, 0.69, 0, () => b.lathe([[0.06, -0.07], [0.05, 0.02], [0, 0.05]], 5, gold)) }
+  b.lathe([[0.115, 0.82, 0.8], [0.1, 0.85], [0.085, 0.95], [0, 1.06]], 8, [gold, metal, metal]); for (const s of [-1, 1]) b.both(() => b.quad([s * 0.1, 0.83, 0.03], [s * 0.07, 0.83, 0.09], [s * 0.05, 0.75, 0.08], [s * 0.09, 0.76, 0.03], metal))
+  b.at(-0.27, 0.42, 0.07, () => b.lathe([[0.13, 0], [0.105, 0.02], [0, 0.05]], 8, [gold, shield]), -0.2, [1, 1, 1.55], pi / 2); b.at(0.27, 0.42, 0.07, () => { b.lathe([[0.155, 0], [0.125, 0.02], [0, 0.05]], 8, [gold, cloth]); b.lathe([[0.04, 0.03], [0, 0.08]], 5, gold) }, 0.2, 1, pi / 2)
+}
 const flat = (b, pts, y, color) => { for (let i = 1; i < pts.length - 1; i++) b.tri([pts[0][0], y, pts[0][1]], [pts[i][0], y, pts[i][1]], [pts[i + 1][0], y, pts[i + 1][1]], color) } // a floor; corners run left to right as seen from +z, then back
 const lineZ = (d, x) => { const [cx, cz] = bendAt(d); return abs(x) <= cx ? cz : cz - (abs(x) - cx) * tan(D.bend) } // the bent wall's line, d in front of its face
 // Purple veins on a shaft: thin slanting strips on the side that looks along yaw.
@@ -29,6 +52,12 @@ function horse(b, { lift = 1, g = GILT, fine = 1, mane = GOLD2 } = {}) {
   const ring = ([ty, tz, by, bz, w]) => range(N).map((k) => { const a = (k * tau) / N, c = (1 + cos(a)) / 2; return [sin(a) * w, by + (ty - by) * c, bz + (tz - bz) * c] }), R2 = secs.map(ring)
   for (let q = 0; q < R2.length - 1; q++) for (let k = 0; k < N; k++) { const e = (k + 1) % N; b.quad(R2[q][k], R2[q + 1][k], R2[q + 1][e], R2[q][e], g) }
   for (let k = 1; k < N - 1; k++) { b.tri(R2[0][0], R2[0][k], R2[0][k + 1], g); const l = R2.at(-1); b.tri(l[0], l[k + 1], l[k], d) }
+  if (fine > 1) { // cloth and straps follow the body: a strip between two cuts through it, a little thicker than the horse
+    const cutAt = (q, e) => { const i = Math.floor(q), f = q - i, s = all[i].map((v, k) => v + (all[i + 1][k] - v) * f); return ring([s[0] + e, s[1], s[2] - e, s[3], s[4] + e]) }
+    const strip = (q0, q1, e, col, ks = range(N), bits = 1) => { const lo = ks[0], hi = ks.at(-1) + 1, open = ks.length < N, cuts = [[q0, -0.004], [q0, e], ...range(bits).map((i) => [q0 + ((q1 - q0) * (i + 1)) / bits, e]), [q1, -0.004]].map(([q, h]) => { const O = cutAt(q, h), I = cutAt(q, -0.004); return (k) => (open && (k === lo || k === hi) ? I : O)[(k + N) % N] }); for (let j = 0; j < cuts.length - 1; j++) for (const k of ks) b.quad(cuts[j](k), cuts[j + 1](k), cuts[j + 1](k + 1), cuts[j](k + 1), col) }
+    strip(2.3, 3.95, 0.014, 0x9a4a2a, range(6).map((i) => i - 3), 2); strip(2.22, 2.34, 0.02, GILT, range(6).map((i) => i - 3)); strip(3.93, 4.05, 0.02, GILT, range(6).map((i) => i - 3))
+    strip(3.45, 3.6, 0.02, C.wine); strip(4.62, 4.8, 0.012, C.wine)
+  }
   const crest = [[0.98, 0.16], [1.13, 0.34], [1.33, 0.44], [1.49, 0.58], [1.55, 0.72]]
   b.both(() => { for (let i = 0; i < 4; i++) { const [y, z] = crest[i], [Y, Z] = crest[i + 1], h = (k) => [0, 0.05, 0.08, 0.08, 0.05][k]; b.quad([0, y - 0.03, z], [0, Y - 0.03, Z], [0, Y + h(i + 1), Z - h(i + 1) * 0.9], [0, y + h(i), z - h(i) * 0.9], mane) } })
   if (fine < 0) { // for the roof line: about 150 triangles
@@ -37,47 +66,50 @@ function horse(b, { lift = 1, g = GILT, fine = 1, mane = GOLD2 } = {}) {
     return
   }
   for (const s of [-1, 1]) {
-    b.limb([s * 0.055, 1.5, 0.75], [s * 0.075, 1.66, 0.75], 0.04, 0.005, g, 3)
-    if (fine > 1) { b.at(s * 0.094, 1.335, 0.885, () => b.blob(0, 0, 0, 0.016, 0.024, 0.028, C.dark, 5)); b.at(s * 0.045, 1.0, 1.045, () => b.blob(0, 0, 0, 0.014, 0.014, 0.014, C.dark, 4)); b.limb([s * 0.108, 1.44, 0.8], [s * 0.07, 1.04, 0.95], 0.014, 0.014, d, 3, false); b.limb([s * 0.07, 1.05, 0.97], [s * 0.2, 1.05, 0.3], 0.012, 0.012, d, 3, false) }
+    b.limb([s * 0.055, 1.5, 0.75], [s * 0.07, 1.63, 0.73], 0.038, 0.005, g, 3)
+    if (fine > 1) { b.at(s * 0.094, 1.335, 0.885, () => b.blob(0, 0, 0, 0.01, 0.022, 0.026, C.dark, 6)); b.at(s * 0.03, 1.03, 1.041, () => b.blob(0, 0, 0, 0.009, 0.014, 0.004, C.dark, 5), 0, 1, -0.38); b.limb([s * 0.108, 1.44, 0.8], [s * 0.07, 1.04, 0.95], 0.014, 0.014, d, 3, false); b.limb([s * 0.075, 1.05, 0.95], [s * 0.17, 1.2, 0.42], 0.012, 0.012, C.wine, 3, false); b.limb([s * 0.17, 1.2, 0.42], [s * 0.1, 1.17, 0.02], 0.012, 0.012, C.wine, 3, false) }
     const up = s === lift
-    if (up) { b.limb([s * 0.13, 0.7, 0.44], [s * 0.13, 0.56, 0.76], 0.09, 0.058, g, m, false); b.limb([s * 0.13, 0.57, 0.75], [s * 0.13, 0.3, 0.66], 0.055, 0.036, g, m, false); b.limb([s * 0.13, 0.31, 0.66], [s * 0.13, 0.2, 0.7], 0.045, 0.06, d, m) }
-    else { b.limb([s * 0.13, 0.7, 0.42], [s * 0.13, 0.36, 0.44], 0.09, 0.054, g, m, false); b.limb([s * 0.13, 0.37, 0.44], [s * 0.13, 0.09, 0.42], 0.052, 0.036, g, m, false); b.limb([s * 0.13, 0.1, 0.42], [s * 0.13, 0, 0.46], 0.046, 0.066, d, m) }
+    if (up) { b.limb([s * 0.13, 0.7, 0.44], [s * 0.13, 0.56, 0.76], 0.09, 0.058, g, m); b.limb([s * 0.13, 0.57, 0.75], [s * 0.13, 0.3, 0.66], 0.055, 0.036, g, m, false); b.limb([s * 0.13, 0.31, 0.66], [s * 0.13, 0.2, 0.7], 0.045, 0.06, d, m) }
+    else { b.limb([s * 0.13, 0.7, 0.42], [s * 0.13, 0.36, 0.44], 0.09, 0.054, g, m); b.limb([s * 0.13, 0.37, 0.44], [s * 0.13, 0.09, 0.42], 0.052, 0.036, g, m, false); b.limb([s * 0.13, 0.1, 0.42], [s * 0.13, 0, 0.46], 0.046, 0.066, d, m) }
     const z = up ? -0.06 : 0.08 // the hind leg on the other side steps forward
     b.limb([s * 0.12, 0.76, -0.44], [s * 0.13, 0.46, -0.46 + z], 0.14, 0.075, g, m, false); b.limb([s * 0.13, 0.47, -0.45 + z], [s * 0.13, 0.33, -0.6 + z], 0.075, 0.045, g, m, false); b.limb([s * 0.13, 0.34, -0.6 + z], [s * 0.13, 0.09, -0.54 + z], 0.045, 0.036, g, m, false); b.limb([s * 0.13, 0.1, -0.54 + z], [s * 0.13, 0, -0.5 + z], 0.046, 0.066, d, m)
   }
   b.limb([0, 0.88, -0.62], [0, 0.66, -0.8], 0.06, 0.07, mane, m, false); b.limb([0, 0.67, -0.8], [0, 0.2, -0.78], 0.07, 0.02, mane, m, false)
 }
-function rider(b) { // the emperor, about 7 m from hoof to crest; the horse is 3.75 at the shoulder. Looks +z
-  const k = 3.75, g = GILT, d = GOLD2, skinC = mix(GILT, S.luna, 0.12)
-  b.at(0, 0, 0, () => horse(b, { fine: 2 }), 0, k)
-  if (!b.level) { b.box(0, k, -0.2, 1.2, 1.9, 0.9, g); b.box(0, k + 1.9, -0.1, 0.6, 0.75, 0.6, d); b.box(-1.3, k - 1.2, 0.6, 0.12, 3.6, 0.12, d); return }
-  b.at(0, 0, -0.1, () => {
-    // saddle cloth with a scalloped edge, chest strap with round plates
-    b.at(0, 0.775 * k, 0, () => { for (let i = 0; i < 6; i++) { const a = -1.75 + (3.5 * i) / 6, c = a + 3.5 / 6, q = (t, z) => [sin(t) * 0.86, cos(t) * 0.93, z]; b.quad(q(a, 0.55), q(c, 0.55), q(c, -0.75), q(a, -0.75), i % 2 ? 0x9a4a2a : 0xa9552f); b.quad(q(a, 0.68), q(c, 0.68), q(c, 0.55), q(a, 0.55), d) } })
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.at(s * (0.35 + i * 0.26), 0.7 * k + i * 0.17, 1.98 - i * 0.18, () => b.lathe([[0.13, 0], [0, 0.09]], 6, d), s * (0.35 + i * 0.35), 1, pi / 2)
+function rider(b) { // the emperor, about 7 m from hoof to crest; the horse is 3.75 at the shoulder. Dark bronze, so that he stands out against the yellow columns. Looks +z
+  const k = 3.75, H = BRZ, g = 0xb8935a, d = 0x8e6c3a, skinC = 0xc4a068, joint = (x, y, z, r, c) => b.blob(x, y, z, r, r, r, c, 7)
+  if (!b.level) { // a true outline for little: neck, head, a raised foreleg, tail, cloak
+    const box = (x, y, z, w, h, l, c, rx = 0, f = 'fblrt') => b.at(x, y, z, () => b.box(0, 0, 0, w, h, l, c, f), 0, 1, rx)
+    box(0, 1.95, -0.2, 1.65, 1.8, 4.1, H, 0, 'fblrtd'); box(0, 2.9, 1.25, 0.75, 2.7, 1.05, H, 0.45, 'fblr'); box(0, 5.05, 2.85, 0.6, 0.7, 1.45, H, 0.6, 'fblrtd'); box(0, 5.6, 2.35, 0.5, 0.5, 0.2, H, 0.1, 'fblrt'); box(0, 1.2, -2.35, 0.4, 2.0, 0.4, BRZ2, 0, 'blr')
+    for (const [x, z] of [[-0.5, 1.5], [0.5, -1.5], [-0.5, -2.0]]) box(x, 0, z, 0.42, 2.1, 0.5, BRZ2, 0, 'fblr'); box(0.5, 1.9, 2.3, 0.42, 0.5, 1.5, BRZ2, 0, 'fblrtd'); box(0.5, 0.9, 2.8, 0.36, 1.1, 0.4, BRZ2, 0, 'fblr')
+    b.lathe([[0.85, 3.5], [0.62, 4.7], [0.75, 5.3], [0.2, 5.75]], 4, [C.wine, g, g], 0, tau, pi / 4); b.box(0, 5.7, 0, 0.6, 0.85, 0.65, skinC, 'fblrt'); b.both(() => b.quad([-0.7, 5.4, -0.4], [0.7, 5.4, -0.4], [1.2, 3.0, -1.9], [-1.2, 3.0, -1.9], 0x9a3a2c)); b.limb([-1.45, 0.9, 1.55], [-1.5, 7.0, 0.8], 0.07, 0.07, d, 3, false); b.box(1.35, 4.2, 1.1, 0.35, 1.3, 0.35, GILT, 'fblrt')
+    return
+  }
+  b.at(0, 0, 0, () => horse(b, { fine: 2, g: H, mane: BRZ2 }), 0, k)
+  const M = 1.18; b.at(0, 3.72 * (1 - M), -0.1, () => { // the man, a sixth larger than life beside his horse
     // legs in high boots
-    for (const s of [-1, 1]) { b.limb([s * 0.32, 3.72, 0.0], [s * 0.88, 3.2, 0.72], 0.34, 0.24, skinC, 8, false); b.limb([s * 0.88, 3.22, 0.72], [s * 0.93, 2.06, 0.42], 0.235, 0.15, g, 8, false); b.limb([s * 0.93, 2.1, 0.38], [s * 0.96, 1.96, 0.88], 0.16, 0.1, d, 6) }
+    for (const s of [-1, 1]) { b.limb([s * 0.3, 3.8, -0.05], [s * 0.86, 3.3, 0.72], 0.33, 0.23, skinC, 8); joint(s * 0.87, 3.29, 0.74, 0.245, skinC); b.limb([s * 0.88, 3.24, 0.74], [s * 0.93, 2.06, 0.42], 0.235, 0.15, g, 8); b.limb([s * 0.93, 2.1, 0.38], [s * 0.96, 1.96, 0.88], 0.16, 0.1, d, 6) }
     // kilt of leather strips, moulded breastplate
-    for (let i = 0; i < 12; i++) { const a = (i * tau) / 12; b.lathe([[0.82, 3.42, 0.7], [0.5, 4.0]], 1, i % 2 ? g : d, a, a + tau / 12) }
+    for (let i = 0; i < 12; i++) { const a = (i * tau) / 12; b.lathe([[0.84, 3.5, 0.7], [0.5, 4.0]], 1, i % 2 ? g : d, a, a + tau / 12) }
     b.at(0, 0, 0, () => { b.lathe([[0.5, 3.95, 0.8], [0.47, 4.2], [0.62, 4.72], [0.6, 5.0], [0.34, 5.22], [0.16, 5.28]], 10, g); b.lathe([[0.53, 3.98], [0.53, 4.12]], 10, d) }, 0, [1, 1, 0.78])
     for (const s of [-1, 1]) b.at(s * 0.2, 4.78, 0.4, () => b.lathe([[0.17, 0], [0, 0.08]], 6, mix(g, S.luna, 0.15)), 0, 1, pi / 2)
     // the cloak, blown back
-    const cape = (i, j) => { const u = -1 + i / 2, v = j / 4; return [u * (0.62 + 0.5 * v), 5.16 - 2.1 * v, -0.42 - 0.95 * v * v - 0.35 * v - (i % 2 ? 0.14 : 0) * (0.4 + v)] }
+    const cape = (i, j) => { const u = -1 + i / 2, v = j / 4; return [u * (0.62 + 0.5 * v), 5.16 - 1.55 * v, -0.42 - 1.15 * v * v - 0.45 * v - (i % 2 ? 0.14 : 0) * (0.4 + v)] }
     b.both(() => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) b.quad(cape(i + 1, j), cape(i, j), cape(i, j + 1), cape(i + 1, j + 1), i % 2 ? 0x9a3a2c : 0xb0452f) })
     b.limb([-0.5, 5.12, 0.2], [0.5, 5.08, 0.3], 0.16, 0.14, 0xa8402e, 6)
     // right arm out to the lance, its point down; left hand forward with a small Victory
-    b.limb([-0.6, 5.0, 0], [-1.12, 4.46, 0.3], 0.21, 0.16, g, 7, false); b.limb([-1.12, 4.48, 0.3], [-1.3, 4.95, 0.86], 0.155, 0.1, skinC, 7); b.blob(-1.31, 5.0, 0.92, 0.13, 0.14, 0.13, skinC, 6)
-    b.limb([-1.3, 1.95, 1.35], [-1.32, 6.5, 0.72], 0.045, 0.045, d, 5); b.at(-1.3, 1.95, 1.35, () => b.lathe([[0, -0.62], [0.13, -0.25], [0.04, 0]], 4, g), 0, 1, -0.14)
-    b.limb([0.6, 5.0, 0], [0.92, 4.3, 0.18], 0.21, 0.16, g, 7, false); b.limb([0.92, 4.32, 0.18], [1.16, 4.12, 0.9], 0.155, 0.1, skinC, 7); b.blob(1.18, 4.14, 1.0, 0.15, 0.08, 0.17, skinC, 6)
-    b.blob(1.18, 4.32, 1.02, 0.14, 0.14, 0.14, d, 6); b.at(1.18, 4.44, 1.02, () => victory(b), 0, 0.95)
+    joint(-0.6, 4.99, 0, 0.225, g); b.limb([-0.6, 5.0, 0], [-1.12, 4.46, 0.3], 0.21, 0.16, g, 7); joint(-1.12, 4.47, 0.3, 0.165, skinC); b.limb([-1.12, 4.48, 0.3], [-1.3, 4.95, 0.86], 0.155, 0.1, skinC, 7); b.blob(-1.31, 5.0, 0.92, 0.13, 0.14, 0.13, skinC, 6)
+    b.limb([-1.3, 1.95, 1.35], [-1.32, 6.5, 0.72], 0.045, 0.045, d, 5); b.at(-1.3, 1.95, 1.35, () => b.lathe([[0, -0.62], [0.13, -0.25], [0.04, 0]], 4, GILT), 0, 1, -0.14)
+    joint(0.6, 4.99, 0, 0.225, g); b.limb([0.6, 5.0, 0], [0.98, 4.4, 0.2], 0.21, 0.16, g, 7); joint(0.98, 4.4, 0.2, 0.165, skinC); b.limb([0.98, 4.4, 0.2], [1.22, 4.36, 0.98], 0.155, 0.1, skinC, 7); b.blob(1.24, 4.38, 1.08, 0.15, 0.08, 0.17, skinC, 6)
+    b.blob(1.24, 4.55, 1.1, 0.14, 0.14, 0.14, GILT, 6); b.at(1.24, 4.66, 1.1, () => victory(b), 0, 1.15)
     // head: broad brow, straight fringe
     b.limb([0, 5.2, 0], [0, 5.5, 0.04], 0.19, 0.17, skinC, 7, false)
     b.at(0, 5.8, 0.08, () => { b.blob(0, 0, 0, 0.27, 0.36, 0.31, skinC, 10); b.box(0, -0.06, 0.27, 0.085, 0.16, 0.12, skinC, 'flrd'); for (const s of [-1, 1]) { b.box(s * 0.11, 0.05, 0.255, 0.1, 0.045, 0.05, C.dark, 'f'); b.box(s * 0.11, 0.105, 0.265, 0.13, 0.03, 0.05, d, 'fd'); b.box(s * 0.275, -0.05, 0, 0.05, 0.14, 0.1, skinC, 'flrbt') } b.box(0, -0.175, 0.245, 0.13, 0.025, 0.05, C.dark, 'f'); b.lathe([[0.295, 0.03, 0.8], [0.3, 0.17], [0.2, 0.34], [0, 0.41]], 10, d, 1.15, tau - 1.15); for (let i = -2; i <= 2; i++) b.box(i * 0.1, 0.17, 0.265 - abs(i) * 0.03, 0.095, 0.13, 0.1, i % 2 ? d : dim(d, 0.88), 'flrdt') })
-  })
+  }, 0, M)
 }
-function victory(b, g = GILT) { // 1 tall, wings up, a wreath held out
+function victory(b, g = GILT, k = 1) { // 1 tall, wings up, a wreath held out; k: how far the wings spread (small in a niche)
   figure(b, 'lady', { stone: g, robe: g, cloak: dim(g, 0.85), metal: g, fine: 0 })
-  for (const s of [-1, 1]) b.both(() => { b.quad([s * 0.05, 0.64, -0.08], [s * 0.22, 0.4, -0.16], [s * 0.42, 0.9, -0.2], [s * 0.1, 0.84, -0.08], dim(g, 0.9)); b.tri([s * 0.1, 0.84, -0.08], [s * 0.42, 0.9, -0.2], [s * 0.34, 1.22, -0.2], g) })
+  const w = (s, x, y, z) => [s * (0.05 + (x - 0.05) * k), y, -0.08 + (z + 0.08) * k]; for (const s of [-1, 1]) b.both(() => { b.quad(w(s, 0.05, 0.64, -0.08), w(s, 0.22, 0.4, -0.16), w(s, 0.42, 0.9, -0.2), w(s, 0.1, 0.84, -0.08), dim(g, 0.9)); b.tri(w(s, 0.1, 0.84, -0.08), w(s, 0.42, 0.9, -0.2), w(s, 0.34, 1.22, -0.2), g) })
 }
 const signum = (b, k) => { // a standard on the roof line: an eagle over a red cloth, or discs and a wreath
   const g = GILT
@@ -92,9 +124,9 @@ const signum = (b, k) => { // a standard on the roof line: an eagle over a red c
 // Slabs without a bed of their own: the bed lies 4 cm lower, or it would flicker through from high above.
 function paved(b, { x0, x1, z0, z1, y, nx, nz, joint: j, keep, color }) { const w = (x1 - x0) / nx, d = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const a = x0 + i * w, c = z0 + k * d; if (keep(a + w / 2, c + d / 2)) K.slab(b, a + j, a + w - j, c + j, c + d - j, y, color()) } }
 function square(b) {
-  const L = b.level, x = D.edge - D.tread, z0 = -46.85, z1 = 22.4, white = [dim(S.luna, 0.86), dim(S.luna, 0.8), dim(S.ivory, 0.84)]
+  const L = b.level, x = D.kerb, z0 = -46.85, z1 = 22.4, white = [dim(S.luna, 0.86), dim(S.luna, 0.8), dim(S.ivory, 0.84)]
   if (near(b)) K.slab(b, -x, x, z0, 17, 0.008, 0xb5a182), K.slab(b, -18, 18, 17, z1, 0.008, 0xb5a182)
-  if (near(b)) paved(b, { x0: -x, x1: x, z0, z1, y: 0.05, nx: 18, nz: 23, joint: 0.024, keep: (u, v) => before(u, v) > D.strip - 1.2, color: () => b.jit(white[Math.floor(b.rand() * 3)], 0.035) })
+  if (near(b)) paved(b, { x0: -x, x1: x, z0, z1, y: 0.05, nx: 50, nz: 34, joint: 0.014, keep: (u, v) => before(u, v) > D.strip - 0.7, color: () => b.jit(white[Math.floor(b.rand() * 3)], 0.035) })
   else for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const a = -x + (2 * x * i) / 3, c = z0 + ((z1 - z0) * j) / 4; K.slab(b, a, a + (2 * x) / 3, c, c + (z1 - z0) / 4, 0.03, white[1]) }
   if (near(b)) for (const s of SIDES) { const a = lineZ(D.strip, x) - 0.1; flat(b, [[s > 0 ? 18 : -x, z1], [s > 0 ? x : -18, z1], [s > 0 ? x : -18, a - 1.4], [s > 0 ? 18 : -x, a - 1.4]], 0.012, white[1]) }
   // the emperor
@@ -103,11 +135,12 @@ function square(b) {
     b.box(0, 0, 0, q.w, 0.3, q.d, S.ivory); b.box(0, 0.3, 0, q.w - 0.3, 0.25, q.d - 0.3, S.luna); b.box(0, 0.55, 0, q.w - 0.6, q.h - 0.85, q.d - 0.6, PAVO, 'fblr'); b.box(0, q.h - 0.3, 0, q.w - 0.15, 0.3, q.d - 0.15, S.ivory, 'fblrtd')
     if (near(b)) {
       b.frame([[0, 0.55], [0.12, 0.55], [0.02, 0.75]], -q.w / 2 + 0.3, q.w / 2 - 0.3, -q.d / 2 + 0.3, q.d / 2 - 0.3, S.luna, 9); b.frame([[0, q.h - 0.5], [0.1, q.h - 0.38], [0.1, q.h - 0.3]], -q.w / 2 + 0.3, q.w / 2 - 0.3, -q.d / 2 + 0.3, q.d / 2 - 0.3, S.luna, 9)
-      for (const s of SIDES) for (const u of [-1.3, 1.3]) { const m = faceTo(s * (q.w / 2 - 0.3), 0, (s * pi) / 2); K.framed(b, m, u - 1.1, u + 1.1, 0.95, q.h - 0.65, S.luna, PURPLE, { t: 0.1, h: 0.03 }); on(b, m, u, 1.0, 0.08, () => b.at(0, 0, 0, () => K.trophy(b, { fine: 0, metal: S.gilt, cloth: S.luna }), 0, 1.35)) }
+      for (const s of SIDES) for (const u of [-1.3, 1.3]) { const m = faceTo(s * (q.w / 2 - 0.3), 0, (s * pi) / 2); K.framed(b, m, u - 1.1, u + 1.1, 0.95, q.h - 0.65, S.luna, PURPLE, { t: 0.1, h: 0.03 }); on(b, m, u, 1.0, 0.08, () => b.at(0, 0, 0, () => armsPost(b, { metal: S.luna, cloth: 0xa8443a, shield: GREEN }), 0, 1.22)) }
       for (const s of SIDES) K.framed(b, faceTo(0, s * (q.d / 2 - 0.3), s > 0 ? 0 : pi), -1.0, 1.0, 1.1, 2.0, S.gilt, S.luna, { t: 0.07, h: 0.02 })
     }
     b.at(0, q.h, 0.1, () => rider(b), pi)
   })
+  if (near(b)) for (const [fx, fz] of fires) { b.at(fx, 0.05, fz, () => brazier(b, 0.95)); lamp(b, fx, 1.9, fz, 6, 0.9) }
   // gilded men of the state beside the steps
   if (L) for (const s of SIDES) honours.forEach((z, i) => b.at(s * 25.2, 0, z, () => { b.box(0, 0, 0, 1.2, 0.22, 1.2, S.ivory); b.box(0, 0.22, 0, 0.94, 1.2, 0.94, PAVO, 'fblr'); b.box(0, 1.42, 0, 1.14, 0.16, 1.14, S.luna, 'fblrtd'); if (near(b)) pane(b, faceTo(0, 0.47), -0.33, 0.33, 0.6, 1.2, 0.02, 0xc9a06c); b.at(0, 1.58, 0, () => figure(b, i % 2 ? 'general' : 'toga', { stone: GILT, robe: GILT, cloak: GOLD2, fine: 0 }), 0, 2.45) }, (-s * pi) / 2))
 }
@@ -116,10 +149,10 @@ function square(b) {
 const HOLES = range(R.bays).map((i) => colZ(R.from + i) + D.bay / 2) // middles of the bays that open on a half-round court
 function walk(b, s) {
   const L = b.level, z0 = -46.85, z1 = 19.9, len = z1 - z0, mid = (z0 + z1) / 2, x = D.col, l = len / 2
-  // two steps
-  for (let i = 0; i < 2; i++) { const X = D.edge - i * D.tread, y = F - D.step * (i + 1), e = 15.95, n = near(b) ? 9 : 1; for (let k = 0; k < n; k++) { const a = z0 + ((e - z0) * k) / n, c = a + (e - z0) / n, col = b.jit(S.giallo, L ? 0.04 : 0); b.quad([X, y, a], [X, y, c], [X, y + D.step, c], [X, y + D.step, a], dim(S.giallo, 0.72)); if (!i) b.quad([X - D.tread, y, c], [X, y, c], [X, y, a], [X - D.tread, y, a], col) } }
-  K.slab(b, D.edge, x + 0.7, z0, 15.95, F, S.luna)
-  for (const z of range(D.bays).map(colZ)) b.at(x, F, z, () => { if (!L) { b.box(0, 0, 0, 0.62, D.order - 0.75, 0.62, mix(PAVO, PURPLE, 0.1), 'fblr'); b.box(0, D.order - 0.75, 0, 0.98, 0.75, 0.98, S.luna, 'fblr'); return } const c = veined(b); column(b, { ...ORDER, shaft: L ? c : mix(PAVO, PURPLE, 0.1), slim: true }); veins(b, D.order, 0.335, -pi / 2, 4) })
+  // three low steps of yellow marble (one from afar)
+  for (let i = 0; i < (L ? 3 : 1); i++) { const X = L ? D.edge - i * D.go : D.kerb, y = L ? F - D.rise * (i + 1) : 0, up = L ? D.rise : F, e = 15.95, n = near(b) ? 9 : 1; for (let k = 0; k < n; k++) { const a = z0 + ((e - z0) * k) / n, c = a + (e - z0) / n, col = b.jit(S.giallo, L ? 0.04 : 0); b.quad([X, y, a], [X, y, c], [X, y + up, c], [X, y + up, a], dim(S.giallo, 0.72)); if (i < 2 && L) b.quad([X - D.go, y, c], [X, y, c], [X, y, a], [X - D.go, y, a], col) } }
+  K.slab(b, L ? D.edge : D.kerb, x + 0.7, z0, 15.95, F, S.luna)
+  for (const z of range(D.bays).map(colZ)) b.at(x, F, z, () => { if (!L) { b.box(0, 0, 0, 0.62, D.order - 0.75, 0.62, 0xf6ece2, 'fbl'); b.box(0, D.order - 0.75, 0, 0.98, 0.75, 0.98, S.luna, 'fbl'); return } whiteColumn(b); veins(b, D.order, 0.335, -pi / 2, 4) })
   // the short wall by the basilica and the long one beside the bent wall
   const cheek = (a, c, top) => { const m = faceTo(x - 0.4, (a + c) / 2, -pi / 2), o = faceTo(x + 0.4, (a + c) / 2, pi / 2), w = (c - a) / 2; K.veneer(b, m, -w, c > 20 ? 19.72 - (a + c) / 2 : w, [[F - 0.34, F + 0.4, S.ivory, 0.07], [F + 0.4, F + 1.3, VIOLET], [F + 1.3, top, S.luna]], { du: 4 }); pane(b, o, -w, w, 0, top, 0, S.ivory); pane(b, faceTo(x, a, pi), -0.4, 0.4, 0, top, 0, S.ivory); pane(b, faceTo(x, c), -0.4, 0.4, 0, top, 0, S.ivory) }
   cheek(-46.84, -43.35, TOP); cheek(D.cheek, 24.0, TOP); if (near(b)) for (const [z, y] of [[-45.1, -pi / 2], [16.6, -pi / 2]]) b.at(x - 0.4, F, z, () => K.pilaster(b, { w: 0.62, h: D.order, out: 0.16, shaft: PAVO }), y)
@@ -130,12 +163,12 @@ function walk(b, s) {
   if (L) pane(b, under(x, TOP, mid), -0.34, 0.34, -l, l, 0, S.shade); pane(b, back, -l, l, TOP, BEAM, 0, S.ivory)
   // attic: prisoners over the columns, portraits on shields between them
   const w = faceTo(x - 0.14, mid, -pi / 2), at = (z) => z - mid, base = BEAM + 0.42, man = 2.42, cap = base + man + 0.24
-  K.veneer(b, w, -l, l, [[BEAM, base, S.ivory, 0.14], [base, cap, 0xdccfb6]], { du: 2 * D.bay })
+  K.veneer(b, w, -l, l, [[BEAM, base, S.ivory, 0.14], [base, cap, [1.0, 0.93, 0.82]]], { du: 2 * D.bay })
   K.run(b, w, -l, l, L ? [[0.02, cap, 0.7], [0.1, cap + 0.12], [0.1, cap + 0.3], [0.32, cap + 0.4, 0.75], [0.36, cap + 0.58], [0.02, ATTIC]] : [[0.02, cap, 0.7], [0.34, cap + 0.45], [0.02, ATTIC]], [S.luna, S.luna, S.ivory, S.luna, S.ivory], { step: 2 * D.bay, ends: 'l' })
   range(D.bays).forEach((i) => {
     const u = at(colZ(i)), v = (i * 5 + (s < 0 ? 2 : 0)) % 7
-    on(b, w, u, base, 0.26, () => b.at(0, 0, 0, () => K.dacian(b, { cap: v % 2 === 0, left: v % 3 !== 0, turn: [0, 0.35, -0.3, 0.12, -0.12, 0.4, -0.4][v], head: 1.25, tunic: mix(PAVO, PURPLE, [0.16, 0.06, 0.24][v % 3]), cloak: v === 5 ? 0x7c3344 : mix(0x8d5876, PAVO, [0, 0.15, 0.28][v % 3]), hair: mix(S.luna, 0x8a5a3c, 0.62), fine: 0 }), 0, man))
-    if (L) on(b, w, u, BEAM, 0, () => { b.box(0, 0, 0.28, 1.04, 0.42, 0.56, S.luna, 'flr'); b.box(0, cap - BEAM - 0.2, 0.28, 0.98, 0.5, 0.56, S.luna, 'flrd'); b.box(0, cap - BEAM + 0.3, 0.33, 1.16, 0.3, 0.78, S.ivory, 'flrd'); b.box(0, ATTIC - BEAM - 0.02, 0.2, 1.0, 0.16, 0.9, S.ivory, 'fblrt') })
+    on(b, w, u, base + 0.025, 0.26, () => b.at(0, 0, 0, () => K.dacian(b, { cap: v % 2 === 0, left: v % 3 !== 0, turn: [0, 0.35, -0.3, 0.12, -0.12, 0.4, -0.4][v], head: 1.25, tunic: mix(PAVO, PURPLE, [0.16, 0.06, 0.24][v % 3]), cloak: v === 5 ? 0x7c3344 : mix(0x8d5876, PAVO, [0, 0.15, 0.28][v % 3]), hair: mix(S.luna, 0x8a5a3c, 0.62), fine: 0 }), 0, man))
+    if (L) on(b, w, u, BEAM, 0, () => { b.box(0, 0, 0.28, 1.04, 0.445, 0.56, S.luna, 'flrt'); b.box(0, cap - BEAM - 0.2, 0.28, 0.98, 0.5, 0.56, S.luna, 'flrd'); b.box(0, cap - BEAM + 0.3, 0.33, 1.16, 0.3, 0.78, S.ivory, 'flrd'); b.box(0, ATTIC - BEAM - 0.02, 0.2, 1.0, 0.16, 0.9, S.ivory, 'fblrt') })
     if (i < D.bays - 1) on(b, w, u + D.bay / 2, (base + cap) / 2, 0.02, () => b.at(0, 0, 0, () => K.portraitShield(b, ['emperor', 'elder', 'lady', 'emperor', 'lady', 'emperor', 'elder'][(i * 3 + (s < 0 ? 4 : 0)) % 7], { fine: 0 }), 0, 0.92))
     // on the roof line, as Gellius saw them: gilded horses and standards by turns
     b.at(x - 0.34, ATTIC + 0.14, colZ(i), () => (i % 2 ? b.at(0, 0, 0, () => signum(b, i % 4 === 1), -pi / 2) : b.at(0, 0, 0, () => horse(b, { lift: i % 4 ? 1 : -1, fine: -1 }), pi, 1.3)))
@@ -143,7 +176,7 @@ function walk(b, s) {
   pane(b, faceTo(x + 0.55, mid, pi / 2), -l, l, D.lowEave - 0.4, ATTIC, 0, S.ivory); K.slab(b, x - 0.14, x + 0.55, z0, z1, ATTIC, S.luna)
   // the roof of the walk, pale marble tiles, hidden from the square
   const xa = x + 0.52, xb = D.back + 0.02, ya = D.lowEave, yb = 10.4
-  K.ribRoof(b, (u, t, h) => [xa + (xb - xa) * t, ya + (yb - ya) * t + h, z0 + (24.0 - z0) * u], 24 - z0, { pitch: 2.6, rows: 1, rib: 0.4, high: 0.18, shades: SLATE })
+  K.ribRoof(b, (u, t, h) => [xa + (xb - xa) * t, ya + (yb - ya) * t + h, z0 + (24.0 - z0) * u], 24 - z0, { pitch: 1.6, rows: 2, rib: 0.34, high: 0.16, shades: SLATE })
   // the rear wall above it, and from outside
   const W = faceTo(D.back, 0, -pi / 2), O = faceTo(D.back + D.wall, 0, pi / 2), p0 = R.z - R.r - 0.8, p1 = R.z + R.r + 0.8, e1 = D.end + 0.8, dz = D.side.z, dw = D.side.half, dh = F + D.side.high
   for (const [a, c] of [[z0, p0], [p1, e1]]) {
@@ -181,7 +214,7 @@ function court3(b, W) { // a half-round court from outside: front with square wi
   for (const [a, c, y0, y1] of L ? lights : lights.filter((q, i) => i % 2)) { pane(b, arc, a, c, y0, y1, 0.09, 0x4c3a3c); if (near(b)) { bar(b, arc, a - 0.14, y0 - 0.1, c + 0.14, y0 - 0.1, 0.2, 0.18, S.travertine); bar(b, arc, a - 0.14, y1 + 0.1, c + 0.14, y1 + 0.1, 0.2, 0.18, S.travertine) } }
   K.run(b, arc, -U, U, L ? [[0, D.eave - 0.5, 0.7], [0.2, D.eave - 0.34], [0.5, D.eave - 0.2, 0.75], [0.52, D.eave]] : [[0, D.eave - 0.5], [0.5, D.eave]], S.travertine, { step: (2 * U) / n })
   const apex = [R.x - 0.6, D.ridge + 0.1, zc], fan = (t, k, o) => { const a = -pi / 2 + pi * t, q = h + 0.6, p = [R.x - (abs(cos(a)) < 0.01 ? 0.6 : 0) + q * cos(a), D.eave + 0.02, zc + q * sin(a)], j = min(k, 0.985); return [p[0] + (apex[0] - p[0]) * j, p[1] + (apex[1] - p[1]) * j + o * (1 - 0.6 * k), p[2] + (apex[2] - p[2]) * j] }
-  K.ribRoof(b, (t, k, o) => fan(1 - t, k, o), 2 * U, { rows: 2, pitch: 1.85, high: 0.2, rib: 0.26, shades: BRONZE })
+  K.ribRoof(b, (t, k, o) => fan(1 - t, k, o), 2 * U, { rows: 2, pitch: L ? 1.85 : (2 * U) / 60, high: 0.2, rib: 0.26, shades: BRONZE })
   if (L) b.at(apex[0] + 0.3, D.ridge - 0.15, zc, () => { b.lathe([[0.8, 0], [0.55, 0.4], [0.16, 0.6], [0.12, 0.9], [0.3, 1.15], [0, 1.6]], 8, [BRONZE[0], BRONZE[2], GILT, GILT, GILT]) })
   // the great niche from outside
   const nx = (h + R.x + R.x + R.r + NI.deep + 0.8) / 2 - 1.2, nw = R.x + R.r + NI.deep + 0.8, x0 = R.x + h * 0.95, x9 = R.x + R.r + 0.3
@@ -198,7 +231,7 @@ function court3(b, W) { // a half-round court from outside: front with square wi
 function walks(b) {
   for (const s of SIDES) {
     mirror(b, s, () => walk(b, s))
-    if (!b.level) mirror(b, s, () => { const m = faceTo(D.back, 0, -pi / 2); pane(b, m, -43.2, D.end, F, BEAM, 0, 0xc9b0a8); pane(b, m, colZ(R.from), colZ(R.from + R.bays), F, TOP, 0.05, 0x7b5a54); K.slab(b, D.col + 0.7, D.back, -46.85, D.end, F, 0xcdb39c); pane(b, faceTo(32, D.end, pi), -4.6, 4.6, F, D.lowEave, 0, 0xc9b0a8) })
+    if (!b.level) mirror(b, s, () => { const m = faceTo(D.back, 0, -pi / 2); pane(b, m, -43.2, D.end, F - 0.06, BEAM, 0, 0xe2d6cb); pane(b, m, colZ(R.from), colZ(R.from + R.bays), F - 0.06, TOP, 0.05, 0x8a5f6c); K.slab(b, D.col + 0.7, D.back, -46.85, D.end, F - 0.06, 0xd9c3b0); pane(b, faceTo(32, D.end, pi), -4.6, 4.6, F - 0.06, D.lowEave, 0, 0xe2d6cb) })
     for (const z of [-36, -4, 9]) lamp(b, s * 30.4, F + 3.2, z, 5, 0)
   }
 }
@@ -210,13 +243,13 @@ const wingMap = (d = 0, dir = 1) => { const [x, z] = bendAt(d), c = cos(D.bend),
 const wingLen = (d, X = D.col - 0.4) => (X - bendAt(d)[0]) / cos(D.bend)
 const yawIn = pi + D.bend // looks at the square from the +x wing
 function front(b) {
-  const L = b.level, G = D.gate, c0 = bendAt(0)[0], c1 = bendAt(D.strip)[0], c2 = bendAt(D.strip + D.tread)[0]
+  const L = b.level, G = D.gate, c0 = bendAt(0)[0], c1 = bendAt(D.strip)[0], c2 = 0
   // ---- the platform: one height with the walks
   const X = D.col - 0.4, z = (d, x) => lineZ(d, x)
-  const strip = (x0, x1, col) => flat(b, [[x0, z(0, x0) + (abs(x0) < G.half && abs(x1) < G.half + 0.1 ? 0 : 0)], [x1, z(0, x1)], [x1, z(D.strip, x1)], [x0, z(D.strip, x0)]], F, col)
+  const strip = (x0, x1, col) => flat(b, [[x0, z(0, x0) + (abs(x0) < G.half && abs(x1) < G.half + 0.1 ? 0 : 0)], [x1, z(0, x1)], [x1, z(D.strip + (L ? 0 : 2 * D.go), x1)], [x0, z(D.strip + (L ? 0 : 2 * D.go), x0)]], F, col)
   const cuts = near(b) ? [-X, ...[4, 3, 2, 1].map((i) => -(c0 + ((X - c0) * i) / 5)), -c0, -c1, -7.8, -4.6, -G.half, G.half, 4.6, 7.8, c1, c0, ...[1, 2, 3, 4].map((i) => c0 + ((X - c0) * i) / 5), X] : [-X, -c0, -c1, c1, c0, X]
   for (let i = 0; i < cuts.length - 1; i++) strip(cuts[i], cuts[i + 1], near(b) ? (i % 2 ? b.jit(S.luna, 0.03) : K.marbled(b, 'pavonazzetto', 0.3)) : S.luna)
-  for (const [i, d] of [D.strip, D.strip + D.tread].entries()) { const y = F - D.step * (i + 1), xs = near(b) ? [-(D.edge - i * D.tread), -19, -bendAt(d)[0], -5, 5, bendAt(d)[0], 19, D.edge - i * D.tread] : [-(D.edge - i * D.tread), -bendAt(d)[0], bendAt(d)[0], D.edge - i * D.tread]; for (let k = 0; k < xs.length - 1; k++) { const [p, q] = [xs[k], xs[k + 1]]; b.quad([q, y, z(d, q)], [p, y, z(d, p)], [p, y + D.step, z(d, p)], [q, y + D.step, z(d, q)], dim(S.giallo, 0.72)); if (!i) flat(b, [[p, z(d, p)], [q, z(d, q)], [q, z(d + D.tread, q)], [p, z(d + D.tread, p)]], y, b.jit(S.giallo, 0.04)) } }
+  for (let i = 0; i < (L ? 3 : 1); i++) { const e = L ? i : 2, d = D.strip + e * D.go, y = L ? F - D.rise * (i + 1) : 0, up = L ? D.rise : F, E = D.edge - e * D.go, xs = near(b) ? [-E, -19, -bendAt(d)[0], -5, 5, bendAt(d)[0], 19, E] : [-E, -bendAt(d)[0], bendAt(d)[0], E]; for (let k = 0; k < xs.length - 1; k++) { const [p, q] = [xs[k], xs[k + 1]]; b.quad([q, y, z(d, q)], [p, y, z(d, p)], [p, y + up, z(d, p)], [q, y + up, z(d, q)], dim(S.giallo, 0.72)); if (L && i < 2) flat(b, [[p, z(d, p)], [q, z(d, q)], [q, z(d + D.go, q)], [p, z(d + D.go, p)]], y, b.jit(S.giallo, 0.04)) } }
   // ---- the middle: eight yellow columns under one attic
   const mz = D.face, m = faceTo(0, mz, pi), hw = 9.95, zf = mz - D.out - 0.6
   const holesM = [[-G.half, G.half, 0, upDoor], ...[-7.6, 7.6].map((u) => [u - 0.85, u + 0.85, 2.3, 5.6]), [-1.7, 1.7, 7.0, 9.2]]
@@ -304,7 +337,7 @@ function edge(b) {
   // ---- the entrance court and the passage from outside: plain walls, flat roofs, the court open in the middle
   const x = CO.x, X = x + 0.8, z0 = 33.72, z1 = 46.34, y = F + CO.order + CO.beam + 0.55, h = CO.high
   for (const e of [-1, 1]) { K.ashlar(b, faceTo(e * X, (z0 + z1) / 2, (e * pi) / 2), -(z1 - z0) / 2, (z1 - z0) / 2, e < 0 ? 5.4 : 5.6, h - 0.25, OUTER, { course: 1.3, block: 2.6 }); b.box(e * (x + 0.4), h - 0.25, (z0 + z1) / 2, 1.06, 0.25, z1 - z0, S.travertine, 'fblrtd'); pane(b, faceTo(e * x, (z0 + z1) / 2, (-e * pi) / 2), -(z1 - z0) / 2, (z1 - z0) / 2, y, h - 0.25, 0, S.ivory) }
-  { const p = CO.cx - 0.35, q = CO.cz + 0.35; K.slab(b, -x, x, z0, q, y, TERRACE); for (const e of [-1, 1]) K.slab(b, e < 0 ? -x : p, e < 0 ? -p : x, q, z1, y, TERRACE) }
+  { const p = CO.cx + 0.05, q = CO.cz - 0.05; K.slab(b, -x, x, z0, q, y, TERRACE); for (const e of [-1, 1]) K.slab(b, e < 0 ? -x : p, e < 0 ? -p : x, q, z1, y, TERRACE) }
   // passage
   const wy = 5.9, wa = W.x0 - 0.0, wb = -X
   K.slab(b, wa, wb, W.z0 - 0.8, z1, wy, TERRACE); K.ashlar(b, faceTo((wa + wb) / 2, W.z0 - 0.8, pi), -(wb - wa) / 2, (wb - wa) / 2, 0, wy, OUTER, { course: 1.3, block: 2.4 })
@@ -328,8 +361,15 @@ function yard(b) { // the masons' yard between the walk and Caesar's wall
   // floor: beaten earth white with marble dust, a paved way from Caesar's door to the hall
   flat(b, [[-57.6, 46.3], [-28.6, 46.3], [-28.6, 24.0], [-57.6, 24.0]], 0.006, 0xd9c49c); K.slab(b, -57.6, -37.5, z + 0.5, 24.0, 0.006, 0xd9c49c)
   if (near(b)) {
-    const lay = (x0, x1, a, c) => { const nx = round((x1 - x0) / 1.25), nz = round((c - a) / 1.2); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const k = () => (b.rand() - 0.5) * 0.2, p = x0 + ((x1 - x0) * i) / nx, q = a + ((c - a) * j) / nz, w = (x1 - x0) / nx, d = (c - a) / nz; b.quad([p + 0.05 + k(), 0.03, q + d + k()], [p + w - 0.05 + k(), 0.03, q + d + k()], [p + w - 0.05 + k(), 0.03, q + k()], [p + 0.05 + k(), 0.03, q + k()], b.jit(basalt[(i * 3 + j) & 3], 0.06)) } }
-    lay(-57.5, -38.2, 19.8, 23.4); lay(-41.5, -28.7, 24.7, 28.2)
+    cobbles(b, -57.5, -38.2, 19.8, 23.4, 0.05); cobbles(b, -41.5, -28.7, 24.7, 28.2, 0.05)
+    // a cart's track to the blocks, chips of marble under the chisel
+    for (const o of [-0.7, 0.7]) { const pts = [[-49.5, 23.7], [-48.6, 27.5], [-49.4, 33.5], [-47.8, 38.8]]; for (let i = 0; i < 3; i++) { const [a, c] = [pts[i], pts[i + 1]]; b.quad([a[0] + o + 0.14, 0.03, a[1]], [a[0] + o - 0.14, 0.03, a[1]], [c[0] + o - 0.14, 0.03, c[1]], [c[0] + o + 0.14, 0.03, c[1]], 0xb59c74) } }
+    for (const [x, zz, n, w] of [[-36.2, 32.6, 16, 2.6], [-36.0, 29.8, 9, 2.4], [-53.4, 17.6, 14, 1.6], [-51.6, 26.2, 10, 1.6], [-52, 39.0, 7, 1.8]]) for (let i = 0; i < n; i++) { const a = b.rand() * tau, k = 0.05 + b.rand() * 0.08, X = x + (b.rand() - 0.5) * 2 * w, Z = zz + (b.rand() - 0.5) * 1.3, P = (t) => [X + cos(a + t) * k, 0.01, Z - sin(a + t) * k], top = [X, k * 0.7, Z], c = b.jit(PAVO, 0.08); for (let q = 0; q < 3; q++) b.tri(P(q * 2.1), P(q * 2.1 + 2.1), top, c) }
+    // a column drum on two beams, one half already fluted
+    b.at(drum[0], 0, drum[1], () => {
+      for (const e of [-1, 1]) b.box(e * 0.6, 0, 0, 0.22, 0.2, 1.5, C.wood, 'fblrt'); const r = 0.66, N = 24, P = (i, x) => { const a = (i * tau) / N, k = i > 11 || !(i % 2) ? r : r * 0.88; return [x, 0.2 + r + cos(a) * k, sin(a) * k] }
+      for (let i = 0; i < N; i++) { const s = (q) => (q < 12 && q % 2 ? 0.66 : 1), c = i < 12 ? PAVO : b.jit(mix(PAVO, 0xd8c8b4, 0.5), 0.06); b.quad(P(i, -1), P(i, 1), P(i + 1, 1), P(i + 1, -1), c, s(i), s(i), s(i + 1), s(i + 1)); for (const e of [-1, 1]) e > 0 ? b.tri([1, 0.2 + r, 0], P(i + 1, 1), P(i, 1), S.luna) : b.tri([-1, 0.2 + r, 0], P(i, -1), P(i + 1, -1), S.luna) }
+    })
   }
   if (!L) { b.box(-55.4, 0, 30.2, 3.2, 3.3, 9.6, 0xc98a5a); b.box(-52, 0, 37.5, 3.4, 1.4, 2.2, PAVO); b.box(-47.4, 0, 41.6, 2.4, 1.6, 3.4, S.giallo); b.box(-36.2, 0, 31.2, 4.6, 1.3, 2.2, PAVO); return }
   // blocks as they came off the ships, with their quarry marks
@@ -337,7 +377,7 @@ function yard(b) { // the masons' yard between the walk and Caesar's wall
     if (i < 2) { b.box(0, 0.02, 0, w, 0.85, d, b.jit(i ? S.giallo : GREEN, 0.04)); b.at(i ? 0.1 : 0, 0.87, 0, () => b.box(0, 0, 0, w * 0.7, 0.7, d * 0.75, b.jit(i ? S.giallo : PAVO, 0.04)), 0.12); if (near(b)) for (const k of [-0.4, 0, 0.4]) pane(b, faceTo(0, d / 2), k * w * 0.6 - 0.05, k * w * 0.6 + 0.05, 0.25, 0.6, 0.02, 0x9a3a2c) }
     else { // the prisoner, lying on rollers, his legs still in the block
       for (const k of [-1.7, -0.5, 0.7, 1.8]) b.at(k, 0.14, 0, () => b.limb([0, 0, -1.05], [0, 0, 1.05], 0.14, 0.14, C.wood, 6))
-      b.box(-1.35, 0.28, 0, 1.8, 1.0, 1.35, PAVO); b.box(0.9, 0.28, 0, 2.7, 0.16, 1.2, mix(PAVO, PURPLE, 0.2)); b.at(-1.08, 0.8, 0, () => b.at(0, 0, 0, () => K.dacian(b, { tunic: mix(PAVO, PURPLE, 0.25), cloak: PURPLE, hair: dim(S.luna, 0.45), open: false }), 0, 3.3, -pi / 2), -pi / 2)
+      b.box(-1.35, 0.28, 0, 1.8, 1.0, 1.8, PAVO); b.box(0.95, 0.28, 0, 2.8, 0.16, 1.35, mix(PAVO, PURPLE, 0.12)); for (const e of [-1, 1]) { b.box(0.25, 0.44, e * 0.6, 1.45, 0.42, 0.36, b.jit(PAVO, 0.04), 'fblrt'); b.at(1.5, 0.44, e * 0.56, () => b.box(0, 0, 0, 1.2, 0.6, 0.42, b.jit(PAVO, 0.05), 'fblrt'), e * 0.12) } b.at(2.2, 0.44, 0, () => b.box(0, 0, 0, 0.45, 0.5, 1.2, b.jit(PAVO, 0.05), 'fblrt'), 0.08); b.at(-1.08, 0.8, 0, () => b.at(0, 0, 0, () => K.dacian(b, { tunic: mix(PAVO, PURPLE, 0.16), cloak: mix(PAVO, PURPLE, 0.28), hair: mix(PAVO, PURPLE, 0.4), cap: false, open: false }), 0, 3.3, -pi / 2), -pi / 2)
     }
   }))
   // a lean-to along Caesar's wall: bench, tools, a finished shield waiting
@@ -377,8 +417,8 @@ function booths(b) { // lock-up stalls that lean on the rear walls, and the pave
     K.slab(b, 37.5, 58.1, -46.85, -26.0, 0.006, 0xd3bd94); K.slab(b, 48.5, 58.1, -26.0, 1.4, 0.006, 0xd3bd94); K.slab(b, 37.5, 58.1, 1.4, s < 0 ? D.yard - 0.5 : D.terrace.z0, 0.006, 0xd3bd94); K.slab(b, 37.5, 48.5, -26.0, 1.4, 0.006, 0xd3bd94); if (s > 0) K.slab(b, D.terrace.x1, 58.1, D.terrace.z0, 46.85, 0.006, 0xd3bd94) })
   const L = b.level, B = D.booths, n = 4, w = (B.z1 - B.z0) / n, x0 = D.back + D.wall
   for (const s of SIDES) mirror(b, s, () => {
-    K.slab(b, x0, 58.1, D.side.z - 2.05, D.side.z + 2.4, 0.012, 0x8f7b62)
-    if (near(b)) for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) { const k = () => (b.rand() - 0.5) * 0.2, p = x0 + 0.45 + i * 1.43, q = D.side.z - 1.95 + j * 1.08; b.quad([p + 0.04 + k(), 0.032, q + 1.0 + k()], [p + 1.36 + k(), 0.032, q + 1.0 + k()], [p + 1.36 + k(), 0.032, q + 0.06 + k()], [p + 0.04 + k(), 0.032, q + 0.06 + k()], b.jit([0x6a6765, 0x5c5a5a, 0x757069][(i + j) % 3], 0.06)) }
+    K.slab(b, x0 + (L ? 0 : 0.1), 58.1, D.side.z - 2.05, D.side.z + 2.4, L ? 0.03 : 0.1, 0x8f7b62)
+    if (near(b)) cobbles(b, x0 + 0.45, 58.05, D.side.z - 2.0, D.side.z + 2.35, 0.055, 1.25)
     const hue = [0xe0a35c, 0xd98a62, 0xe8c48a, 0xc97b55], X = x0 + B.out
     for (let i = 0; i < n; i++) {
       const a = B.z0 + i * w, c = a + w, m = faceTo(X, (a + c) / 2, pi / 2), col = hue[(i + (s < 0 ? 2 : 0)) % 4]
@@ -401,7 +441,7 @@ const discs = (b, x, z, w, d, y, ground, disc) => { const n = 8, r = min(w, d) *
 function walkIn(b, s) {
   const W = faceTo(D.back, 0, -pi / 2), z0 = -46.85, z1 = D.end, xs = [D.col + 0.7, 28.35, 30.85, 31.2, 33.4, 33.75, 36.25, D.back + 0.02]
   // floor: squares of purple-veined marble between yellow strips in line with the columns
-  const row = (a, c, i) => { K.slab(b, xs[0], xs[7], c - 0.36, c, F, b.jit(S.giallo, 0.06)); c -= 0.36; for (let k = 0; k < 7; k++) K.slab(b, xs[k], xs[k + 1], a, c, F, k % 2 ? K.marbled(b, 'pavonazzetto', k === 3 ? 0.2 : 0.62) : b.jit(S.giallo, 0.06)) }
+  const row = (a, c, i) => { K.slab(b, xs[0], xs[7], c - 0.36, c, F, b.jit(S.giallo, 0.06)); c -= 0.36; for (let k = 0; k < 7; k++) { const odd = ((k >> 1) + i) % 2; K.slab(b, xs[k], xs[k + 1], a, c, F, k % 2 ? (odd ? K.marbled(b, 'pavonazzetto', 0.85) : b.jit(S.luna, 0.03)) : b.jit(S.giallo, 0.06)); if (k % 2 && c - a > 1.6) { const x = (xs[k] + xs[k + 1]) / 2, z = (a + c) / 2; K.slab(b, x - 0.3, x + 0.3, z - 0.3, z + 0.3, F + 0.02, K.marbled(b, 'africano', 0.3)) } } }
   row(z0, colZ(0) - 1.6, 0); row(colZ(0) - 1.6, colZ(0) + 0.18, 1); for (let i = 0; i < D.bays - 1; i++) row(colZ(i) + 0.18, colZ(i + 1) + 0.18, i); for (let i = 0; i < 3; i++) row(colZ(20) + 0.18 + i * 2.77, colZ(20) + 0.18 + (i + 1) * 2.77, i)
   K.slab(b, D.back, D.back + D.wall, D.side.z - D.side.half, D.side.z + D.side.half, F, S.cipollino)
   // ceiling: white coffers with purple hearts
@@ -412,7 +452,7 @@ function walkIn(b, s) {
   for (const i of [0, 1, 2, 3, 4, 5, 6, 15, 16, 17, 18, 19, 20]) on(b, W, colZ(i), F, 0, () => K.pilaster(b, { w: 0.62, h: D.order, out: 0.17, shaft: PAVO }))
   for (const i of [0, 1, 2, 3, 4, 5, 15, 16, 17, 18, 19]) { // panels: arms taken from the enemy, and mottled stone, by turns
     const u = colZ(i) + D.bay / 2, spoils = i % 2 === (i > 10 ? 1 : 0); K.framed(b, W, u - 0.86, u + 0.86, F + 1.7, TOP - 1.25, S.luna, spoils ? 0x6b4356 : K.marbled(b, 'africano', 0.3), { t: 0.12 })
-    if (spoils) on(b, W, u, F + 1.95, 0.16, () => b.at(0, 0, 0, () => K.trophy(b, { fine: 0, metal: S.luna, gold: GILT, cloth: VIOLET, shield: S.ivory }), 0, 3.1)); else on(b, W, u, F + 3.4, 0.07, () => b.at(0, 0, 0, () => b.lathe([[0.52, 0], [0.42, 0.05], [0, 0.05]], 10, [GILT, S.porphyry]), 0, 1, pi / 2))
+    if (spoils) on(b, W, u, F + 1.95, 0.16, () => b.at(0, 0, 0, () => armsPost(b, { cloth: VIOLET, shield: S.serpentine }), 0, 2.75)); else on(b, W, u, F + 3.4, 0.07, () => b.at(0, 0, 0, () => b.lathe([[0.52, 0], [0.42, 0.05], [0, 0.05]], 10, [GILT, S.porphyry]), 0, 1, pi / 2))
   }
   K.beam(b, W, z0, z1, TOP, D.beam, { plain: true, step: 3 * D.bay, frieze: S.shade, out: 0.3 })
   // end wall towards the yard, from within
@@ -442,7 +482,9 @@ function round2(b, s, I) { // a half-round court from within
   K.coffers(b, under(0, h, 0), x0 - 0.1, x1, zc - NI.half, zc + NI.half, { nu: 2, nv: 4, deep: 0.25, back: PURPLE }); K.slab(b, x0 - 0.02, x1, zc - NI.half, zc + NI.half, F + 0.02, S.giallo)
   for (const e of [-1, 1]) b.at(R.x + R.r - 0.6, F, zc + e * (NI.half - 0.42), () => column(b, { ...orderOf(NI.high - 0.1, 0.33), shaft: S.greyGranite, fluted: false }))
   on(b, m, 0, h, 0, () => { const w = NI.half + 0.4; b.box(0, -0.05, 0.35, 2 * w, 0.62, 1.1, S.luna, 'flrd'); b.box(0, 0.57, 0.4, 2 * w + 0.4, 0.2, 1.3, S.ivory, 'flrtd'); b.tri([-w - 0.1, 0.77, 0.85], [w + 0.1, 0.77, 0.85], [0, 1.95, 0.85], PURPLE); const f = faceTo(0, 0.85); for (const e of [-1, 1]) bar(b, f, e * (w + 0.2), 0.86, 0, 2.06, 0.24, 0.24, S.luna); b.both(() => { for (const e of [-1, 1]) b.quad([e * (w + 0.25), 0.9, 0], [e * (w + 0.25), 0.9, 1.08], [0, 2.16, 1.08], [0, 2.16, 0], S.ivory) }) })
-  b.at(R.x + R.r + 1.25, F, zc, () => { b.box(0, 0, 0, 2.2, 0.5, 2.6, S.luna); b.box(0, 0.5, 0, 1.9, 0.25, 2.2, S.giallo); b.at(0, 0.75, 0, () => figure(b, s < 0 ? 'general' : 'toga', { stone: S.luna, robe: S.luna, cloak: S.ivory, metal: S.luna, fine: 2 }), -pi / 2, 5.2) })
+  // the recess: no statue, for its floor was paved. Panels of coloured stone on the back wall, squares on the floor
+  for (const [u, w, c] of [[0, 0.95, S.porphyry], [-1.62, 0.5, S.giallo], [1.62, 0.5, S.giallo]]) K.framed(b, q, u - w, u + w, F + 1.8, h - 1.3, GILT, c === S.giallo ? K.marbled(b, 'giallo', 0.4) : c, { t: 0.1, h: 0.05 }); on(b, q, 0, F + 3.9, 0.08, () => b.at(0, 0, 0, () => K.portraitShield(b, s < 0 ? 'emperor' : 'elder', { field: 0x4f3444 }), 0, 0.72))
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { const X = x0 + 0.3 + (i + 0.5) * ((x1 - x0 - 0.3) / 2), Z = zc + (j - 1.5) * 1.28; K.slab(b, X - 0.52, X + 0.52, Z - 0.52, Z + 0.52, F + 0.04, (i + j) % 2 ? K.marbled(b, 'pavonazzetto', 0.8) : S.luna) }
   // floor of squares and circles, cut to the curve
   const fx = R.x + 0.02, nx = 7, nz = 14, dx = (R.r + 0.02) / nx, dzz = (2 * R.r) / nz, clamp = K.clampTo(R.x, R.z, R.r + 0.02), full = (i, j) => [[0, 0], [1, 0], [1, 1], [0, 1]].every(([p, r]) => hypot((i + p) * dx, -R.r + (j + r) * dzz) < R.r)
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (full(i, j)) { const X = fx + (i + 0.5) * dx, Z = R.z - R.r + (j + 0.5) * dzz; if ((i + j) % 2) discs(b, X, Z, dx, dzz, F, K.marbled(b, 'pavonazzetto', 0.4), mix(K.marbled(b, 'giallo', 0.3), S.ivory, 0.3)); else { K.slab(b, X - dx / 2, X + dx / 2, Z - dzz / 2, Z + dzz / 2, F, mix(K.marbled(b, 'giallo', 0.3), S.ivory, 0.3)); K.slab(b, X - dx * 0.3, X + dx * 0.3, Z - dzz * 0.3, Z + dzz * 0.3, F + 0.018, K.marbled(b, 'pavonazzetto', 0.6)) } }
@@ -451,13 +493,12 @@ function round2(b, s, I) { // a half-round court from within
   const yc = high + D.upperBeam, zs = HOLES.map((z) => [-z - 0.72, -z + 0.72, 11.35, 12.85])
   K.veneer(b, I, -R.z - R.r, -R.z + R.r, [[BEAM, foot, 'pavonazzetto'], [foot, high, S.luna]], { holes: zs, du: 3 }); for (const [a, c, y0, y1] of zs) { b.lit(0.95, () => pane(b, I, a, c, y0, y1, -0.3, 0xcfe0ea)); pane(b, I, (a + c) / 2 - 0.04, (a + c) / 2 + 0.04, y0, y1, -0.15, S.bronze) }
   K.beam(b, I, -R.z - R.half, -R.z + R.half, TOP, D.beam, { plain: true, step: 6, out: 0.3, frieze: S.giallo }); K.beam(b, I, -R.z - R.r, -R.z + R.r, high, D.upperBeam, { plain: true, step: 6, out: 0.4, frieze: S.giallo })
-  const ay = D.ridge - 0.7, N = 16, ap = [R.x + 0.05, ay, R.z], rim = (k) => { const a = -pi / 2 + (pi * k) / N; return [R.x + 0.05 + R.r * cos(a), yc - 0.02, R.z + R.r * sin(a)] }, wood = 0x9a5a34
-  for (let k = 0; k < N; k++) for (let j = 0; j < 3; j++) { const t = (p, f) => p.map((q, i) => q + (ap[i] - q) * f), A = rim(k), B = rim(k + 1); if (j === 2) b.tri(t(B, 2 / 3), t(A, 2 / 3), ap, b.jit(wood, 0.08)); else b.quad(t(B, j / 3), t(A, j / 3), t(A, (j + 1) / 3), t(B, (j + 1) / 3), b.jit(wood, 0.08)) }
-  for (let k = 0; k <= N; k++) { const A = rim(k); b.limb([A[0], A[1] - 0.1, A[2]], [ap[0] + 0.3, ay - 0.35, ap[2]], 0.17, 0.12, k % 2 ? 0x6b3a24 : 0x7a4329, 3, false) }
-  for (const f of [0.36, 0.7]) for (let k = 0; k < N; k++) { const t = (p) => p.map((q, i) => q + (ap[i] - q) * f - (i === 1 ? 0.2 : 0)); b.limb(t(rim(k)), t(rim(k + 1)), 0.1, 0.1, 0x7a4329, 3, false) }
-  b.tri([R.x + 0.03, yc, R.z + R.r], [R.x + 0.03, yc, R.z - R.r], [R.x + 0.03, ay, R.z], S.ivory); b.at(ap[0] + 0.6, ay - 0.9, R.z, () => b.lathe([[0, 0], [0.55, 0.2], [0.7, 0.7]], 8, GILT))
+  // a coffered ceiling in three rings round a gilded rosette hides the roof's timbers
+  for (const [r0, r1, n] of [[2.3, 5.8, 5], [5.8, 9.3, 9], [9.3, R.r + 0.06, 13]]) { const k = (r0 + r1) / 2; K.coffers(b, (u, v, h) => [R.x + 0.03 + u * cos(v / k), yc - 0.03 - h, R.z + u * sin(v / k)], r0, r1, (-pi / 2) * k, (pi / 2) * k, { nu: 1, nv: n, deep: 0.4, rim: 0.36, stone: S.luna, back: HEART }) }
+  for (let i = 0; i < 20; i++) { const P = (k, r, y) => { const a = -pi / 2 + (pi * k) / 20; return [R.x + 0.02 + r * cos(a), y, R.z + r * sin(a)] }; b.tri(P(i, 0, yc + 0.45), P(i + 1, R.r + 0.3, yc + 0.45), P(i, R.r + 0.3, yc + 0.45), S.shade); for (const q of [5.8, 9.3]) b.quad(P(i, q - 0.24, yc - 0.07), P(i + 1, q - 0.24, yc - 0.07), P(i + 1, q + 0.16, yc - 0.07), P(i, q + 0.16, yc - 0.07), S.giallo) } // mouldings over the joints, a dark board above
+  for (let i = 0; i < 8; i++) { const P = (k, r, y) => { const a = -pi / 2 + (pi * k) / 8; return [R.x + 0.03 + r * cos(a), y, R.z + r * sin(a)] }; b.quad(P(i, 1.5, yc - 0.12), P(i + 1, 1.5, yc - 0.12), P(i + 1, 2.32, yc - 0.03), P(i, 2.32, yc - 0.03), S.luna); b.tri(P(i, 0, yc - 0.45), P(i + 1, 1.5, yc - 0.12), P(i, 1.5, yc - 0.12), i % 2 ? GILT : GOLD2) }
   for (const e of [-1, 1]) b.at(48.0, F, R.z + e * 4.6, () => K.lampStand(b, 2.8))
-  if (s < 0) tribunal(b); else freeing(b)
+  if (s < 0) { tribunal(b); for (const e of [-1, 1]) b.at(45.2, F, R.z + e * 3.9, () => brazier(b, 0.75)) } else freeing(b)
 }
 const sqrt2 = (r, a) => Math.sqrt(r * r - a * a)
 function tribunal(b) { // the consul hears a case; drawn for +x like all the rest
@@ -471,7 +512,7 @@ function tribunal(b) { // the consul hears a case; drawn for +x like all the res
   }
 }
 function freeing(b) { // where a slave becomes a citizen: a table with the felt caps, the rod, the list of names
-  const x = 49.0, z = R.z
+  const x = 47.7, z = R.z
   b.at(x, F, z, () => { b.box(0, 0.78, 0, 0.95, 0.1, 2.6, C.wood, 'fblrtd'); for (const e of [-1, 1]) b.box(0, 0, e * 1.05, 0.7, 0.78, 0.12, C.wood, 'fblr'); for (let i = 0; i < 4; i++) b.at(-0.12 + (i % 2) * 0.24, 0.88, -0.95 + i * 0.34, () => b.lathe([[0.15, 0], [0.13, 0.13], [0, 0.26]], 7, 0xe9dcc0)); b.limb([-0.3, 0.92, 0.35], [0.2, 0.92, 1.15], 0.025, 0.02, 0xb98a52, 4); b.box(0.2, 0.88, 0.75, 0.42, 0.05, 0.55, 0x7a4329, 'fblrt'); b.box(0.2, 0.932, 0.75, 0.32, 0.004, 0.45, 0x3a2a22, 't') })
   for (const e of [-1, 1]) b.at(44.4, F, z + e * 5.2, () => { b.box(0, 0.44, 0, 2.6, 0.1, 0.58, S.luna, 'fblrtd'); for (const f of [-1, 1]) b.box(f * 1.0, 0, 0, 0.26, 0.44, 0.44, S.ivory, 'fblr') })
 }
@@ -485,13 +526,15 @@ function courts(b) {
   for (const s of SIDES) {
     mirror(b, s, () => { walkIn(b, s); tables(b, s) })
     for (const e of [-1, 1]) lamp(b, s * 48.0, F + 3.2, R.z + e * 4.6, 8, 1)
+    if (s < 0) for (const e of [-1, 1]) lamp(b, -45.0, F + 1.5, R.z + e * 3.9, 6, 0.8)
+    lamp(b, s * 51.6, F + 4.6, R.z, 5, 0)
     for (const z of [colZ(2), colZ(5), colZ(16), colZ(18)]) K.torch(b, s * (D.back - 0.2), F + 3.6, z, (-s * pi) / 2, { power: 6, halo: 0.8 })
   }
 }
 
 // ------------------------------------------------------------------------------------------------------------ within: hall, entrance court, passage
-function shutDoor(b, m, half, high, more = 0) { // bronze leaves standing closed in front of a wall
-  K.framed(b, m, -half - 0.4, half + 0.4, 0, high + 0.5, S.luna, S.bronze, { t: 0.4, h: 0.05 + more }); for (const e of [-1, 1]) for (const [p, q] of [[0.06, 0.46], [0.52, 0.94]]) K.framed(b, m, e * half * 0.5 - half * 0.38, e * half * 0.5 + half * 0.38, high * p, high * q, dim(S.bronze, 0.6), S.bronze, { t: 0.12, h: 0.1 + more }); pane(b, m, -0.03, 0.03, 0, high, 0.14 + more, dim(S.bronze, 0.35)); for (const e of [-1, 1]) on(b, m, e * 0.22, high * 0.49, 0.14 + more, () => b.lathe([[0.1, -0.1], [0.1, 0.02]], 6, GILT))
+function shutDoor(b, m, half, high, more = 0, slim = false) { // bronze leaves standing closed in front of a wall
+  K.framed(b, m, -half - 0.4, half + 0.4, 0, high + 0.5, S.luna, S.bronze, { t: 0.4, h: 0.05 + more }); for (const e of [-1, 1]) for (const [p, q] of [[0.06, 0.46], [0.52, 0.94]]) K.framed(b, m, e * half * 0.5 - half * 0.38, e * half * 0.5 + half * 0.38, high * p, high * q, dim(S.bronze, 0.6), S.bronze, { t: 0.12, h: 0.1 + more }); pane(b, m, -0.03, 0.03, 0, high, 0.14 + more, dim(S.bronze, 0.35)); if (!slim) for (const e of [-1, 1]) on(b, m, e * 0.22, high * 0.49, 0.14 + more, () => b.lathe([[0.1, -0.1], [0.1, 0.02]], 6, GILT))
 }
 function vestibule(b) {
   const o = -(D.hall + D.thick), H = D.high, X = D.col - 0.4, G = D.gate, c0 = bendAt(-D.thick)[0], c1 = bendAt(o)[0], z = (d, x) => lineZ(d, x), bands = [[F, F + 0.3, S.luna, 0.08], [F + 0.3, F + 1.2, S.porphyry], [F + 1.2, F + 1.34, GILT, 0.04], [F + 1.34, H - 0.8, S.luna], [H - 0.8, H - 0.66, GILT, 0.05], [H - 0.66, H, PURPLE]]
@@ -503,7 +546,7 @@ function vestibule(b) {
   for (let i = 0; i < beams; i++) { const x = -X + ((i + 0.5) * 2 * X) / beams, za = z(-D.thick, x), zb = z(o, x); b.box(x, H, (za + zb) / 2, 0.36, 0.36, zb - za, b.jit(0x9a5a34, 0.06), 'lrd') }
   const f = faceTo(0, D.face + D.thick), g = faceTo(0, D.face - o, pi), dh = F + D.hallDoor.high
   K.veneer(b, f, -c0, c0, bands, { holes: [[-G.half, G.half, 0, upDoor]], du: 3 }); K.veneer(b, g, -c1, c1, bands, { holes: [...SIDES.map((e) => [e * D.hallDoor.x - D.hallDoor.half, e * D.hallDoor.x + D.hallDoor.half, 0, dh]), [-1.0, 1.0, F + 1.5, F + 6.0]], du: 3 })
-  K.niche(b, g, 0, F + 1.5, 2.0, 4.5, 0.6, { back: 0x7a3a44, gable: true }); on(b, g, 0, F + 1.5, -0.2, () => b.at(0, 0, 0, () => victory(b), 0, 3.6))
+  K.niche(b, g, 0, F + 1.5, 2.0, 4.5, 0.6, { back: 0x7a3a44, gable: true }); on(b, g, 0, F + 1.5, -0.05, () => b.at(0, 0, 0, () => victory(b, GILT, 0.5), 0, 3.4))
   for (const e of SIDES) { K.doorway(b, (u, v, h) => g(e * D.hallDoor.x + u, v + F, h), D.hallDoor.half, D.hallDoor.high, D.thick, { sill: S.cipollino }); K.slab(b, e * D.hallDoor.x - D.hallDoor.half, e * D.hallDoor.x + D.hallDoor.half, D.face - o - 0.02, D.face - o + D.thick + 0.05, F, S.cipollino); for (const u of [2.6, 10.6]) on(b, g, e * u, F, 0, () => K.pilaster(b, { w: 0.6, h: H - F - 0.7, out: 0.14, shaft: GREEN })); for (const u of [4.6, 8.8]) on(b, f, e * u, F, 0, () => K.pilaster(b, { w: 0.6, h: H - F - 0.7, out: 0.14, shaft: GREEN })) }
   for (const s of SIDES) mirror(b, s, () => {
     const l0 = wingLen(-D.thick), l1 = wingLen(o), a = bendAt(-D.thick), e = bendAt(o), cs = cos(D.bend), sn = sin(D.bend)
@@ -526,7 +569,7 @@ function entrance(b) { // the court with green columns and griffins
   { const p = cx - 0.2, q = z0 + 2 * dz, n = 4, m = 5; K.slab(b, -p, p, q, z1, low - 0.012, 0xb09a78); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) K.slab(b, -p + (2 * p * i) / n + 0.02, -p + (2 * p * (i + 1)) / n - 0.02, q + ((z1 - q) * j) / m + 0.02, q + ((z1 - q) * (j + 1)) / m - 0.02, low, b.jit(dim(S.luna, 0.9), 0.03)); pane(b, faceTo(0, q), -p, p, low, F, 0, S.ivory); for (const e of [-1, 1]) pane(b, faceTo(e * p, (q + z1) / 2, (-e * pi) / 2), -(z1 - q) / 2, (z1 - q) / 2, low, F, 0, S.ivory) }
   // columns on their low plinths, beams with griffins
   const ord = orderOf(CO.order, 0.25)
-  for (const [a, c] of courtCols) b.at(a, F, c, () => column(b, { ...ord, shaft: b.jit(GREEN, 0.05), fluted: false, style: 'composite', sides: 9 }))
+  for (const [a, c] of courtCols) b.at(a, F, c, () => column(b, { ...ord, shaft: b.jit(GREEN, 0.05), fluted: false, sides: 9 }))
   const beamBox = (m, m2, a, c, un) => { K.beam(b, m, a, c, y1, CO.beam, { teeth: 0.5, out: 0.34, frieze: PURPLE, step: 3.2 }); K.beam(b, m2, -c, -a, y1, CO.beam, { plain: true, out: 0.2, step: 3.2 }) }
   const N1 = faceTo(0, cz + 0.27), N2 = faceTo(0, cz - 0.27, pi); beamBox(N1, N2, -cx - 0.27, cx + 0.27); pane(b, under(0, y1, cz), -cx - 0.27, cx + 0.27, -0.27, 0.27, 0, S.shade)
   griffins(b, N1, -cx + 0.35, cx - 0.35, y1 + 0.36, 0.32, 5)
@@ -575,17 +618,17 @@ function shut(b) {
   for (const s of SIDES) mirror(b, s, () => {
     const m = faceTo(D.back + 0.05, 0, -pi / 2), lo = colZ(R.from) + 0.45, hi = colZ(R.from + R.bays) - 0.45, o = faceTo(D.back + D.wall - 0.25, 0, pi / 2)
     K.veneer(b, m, -46.85, D.end, [[F, F + 1.2, PAVO], [F + 1.2, TOP - 0.76, S.luna], [TOP - 0.76, TOP, VIOLET], [TOP, BEAM, S.ivory]], { du: 99 })
-    pane(b, m, lo, hi, F, TOP, 0.06, 0x7a3a5c); for (let i = 0; i < 27; i++) pane(b, m, lo + ((hi - lo) * i) / 27, lo + ((hi - lo) * (i + 0.45)) / 27, F, TOP, 0.09, 0x6b3050) // purple curtains
+    pane(b, m, lo, hi, F, TOP, 0.06, 0x7a3a5c); for (let i = 0; i < 18; i++) pane(b, m, lo + ((hi - lo) * i) / 18, lo + ((hi - lo) * (i + 0.45)) / 18, F, TOP, 0.09, 0x6b3050) // purple curtains
     for (let i = R.from + 1; i < R.from + R.bays; i++) b.box(D.back - 0.12, F, colZ(i), 0.36, D.order, 0.78, S.luna, 'fbl')
-    for (const [q, u] of [[m, D.side.z], [o, -D.side.z]]) shutDoor(b, (p, v, h) => q(u + p, v + F, h), D.side.half, D.side.high)
+    for (const [q, u] of [[m, D.side.z], [o, -D.side.z]]) shutDoor(b, (p, v, h) => q(u + p, v + F, h), D.side.half, D.side.high, 0, true)
     for (const i of [1, 3, 5, 16, 18]) K.framed(b, m, colZ(i) + 0.56, colZ(i) + 2.28, F + 1.7, TOP - 1.25, S.luna, 0x6b4356, { t: 0.12 })
-    const ex = (D.col + 0.4 + D.back) / 2, E = faceTo(ex, D.end + 0.3, pi), Y = faceTo(ex, D.end + 0.5); K.veneer(b, E, -4.5, 4.5, [[F, F + 1.2, PAVO], [F + 1.2, BEAM, S.luna]], { du: 99 }); for (const c of D.tail) { shutDoor(b, (u, v, h) => E(ex - c + u, v + F, h), D.tailHalf, 4.4); if (s < 0) shutDoor(b, (u, v, h) => Y(c - ex + u, v + F, h), D.tailHalf, 4.4) }
+    const ex = (D.col + 0.4 + D.back) / 2, E = faceTo(ex, D.end + 0.3, pi), Y = faceTo(ex, D.end + 0.5); K.veneer(b, E, -4.5, 4.5, [[F, F + 1.2, PAVO], [F + 1.2, BEAM, S.luna]], { du: 99 }); for (const c of D.tail) { shutDoor(b, (u, v, h) => E(ex - c + u, v + F, h), D.tailHalf, 4.4, 0, true); if (s < 0) shutDoor(b, (u, v, h) => Y(c - ex + u, v + F, h), D.tailHalf, 4.4, 0, true) }
     K.slab(b, D.col + 0.7, D.back + 0.1, -46.85, D.end, F - 0.02, S.giallo); for (let i = -1; i < 11; i++) for (const k of [0, 1, 2]) K.slab(b, 28.35 + k * 2.78, 30.85 + k * 2.78, max(-46.8, colZ(2 * i) + 0.2), min(D.end - 0.05, colZ(2 * i + 2) - 0.2), F, mix(PAVO, PURPLE, k === 1 ? 0.1 : 0.3))
     pane(b, under(0, BEAM, 0), D.col + 0.34, D.back, -46.85, D.end, 0, S.ivory); for (const k of [0, 1, 2]) pane(b, under(0, BEAM, 0), 28 + k * 2.95, 30.3 + k * 2.95, -46.5, D.end - 0.3, 0.03, PURPLE)
-    if (s < 0) shutDoor(b, (u, v, h) => faceTo(D.col, D.hallSide.z, pi / 2)(u, v + F, h), D.hallSide.half, 4.4)
+    if (s < 0) shutDoor(b, (u, v, h) => faceTo(D.col, D.hallSide.z, pi / 2)(u, v + F, h), D.hallSide.half, 4.4, 0, true)
   })
   shutDoor(b, (u, v, h) => faceTo(0, D.face + 0.45, pi)(u, v + F, h), D.gate.half, D.gate.high)
-  const W = D.way; shutDoor(b, (u, v, h) => faceTo(W.x0 + 0.4, W.at, -pi / 2)(u, v, h), W.half, 4.4); shutDoor(b, (u, v, h) => faceTo(D.augustus.x, 46.3)(u, v, h), D.augustus.half, 4.4)
+  const W = D.way; shutDoor(b, (u, v, h) => faceTo(W.x0 + 0.4, W.at, -pi / 2)(u, v, h), W.half, 4.4, 0, true); shutDoor(b, (u, v, h) => faceTo(D.augustus.x, 46.3)(u, v, h), D.augustus.half, 4.4, 0, true)
   // the entrance court from above
   K.slab(b, -CO.x, CO.x, CO.z0, CO.z1, F - D.step, dim(S.luna, 0.9)); const y = F + CO.order; for (const [a, c] of courtCols) b.box(a, F - D.step, c, 0.45, CO.order + D.step, 0.45, GREEN, 'fblr')
   b.box(0, y, CO.cz, 2 * CO.cx + 0.5, CO.beam + 1.6, 0.6, S.luna, 'fbtd'); for (const e of [-1, 1]) { b.box(e * CO.cx, y, (CO.cz + CO.z1) / 2, 0.6, CO.beam + 1.6, CO.z1 - CO.cz, S.luna, 'lrtd'); pane(b, faceTo(e * (CO.x - 0.5), (CO.z0 + CO.z1) / 2, (-e * pi) / 2), -6.2, 6.2, 0, y + 1, 0, 0xf0d9c4) } pane(b, faceTo(0, CO.z0 + 0.3), -CO.x, CO.x, 0, y + 1, 0, 0xf0d9c4); pane(b, faceTo(0, CO.z1, pi), -CO.x, CO.x, 0, CO.high - 0.25, 0, 0xf0d9c4)
@@ -596,15 +639,15 @@ function basilica(b) { // not for the game: a plain block where the Basilica Ulp
 }
 
 export default {
-  id: 'trajan', kind: 'grand', name: 'Forum of Trajan', sub: 'Imperial forums, as it stood about AD 113', notes: [
-    { kind: 'known', text: 'The biggest of the imperial forums opened in AD 112. Loot from the war in Dacia, today’s Romania, paid for it: gilded words said “ex manubiis”, from the spoils.' },
-    { kind: 'known', text: 'Statues of Dacian prisoners, hands crossed and heads bare or in the soft cap of nobles, stood here beside round shields with portraits. Many of them survive.' },
-    { kind: 'likely', text: 'The great purple-veined prisoners are shown over the columns, as in most reconstructions. Archaeologists now doubt it: two of the biggest were found inside the basilica.' },
+  id: 'trajan', kind: 'grand', name: 'Forum of Trajan', sub: 'Imperial forums, finished about AD 117', notes: [
+    { kind: 'known', text: 'The biggest imperial forum opened in AD 112; builders were busy until about 117. Loot from the war in Dacia, today’s Romania, paid for it: gilded words said “ex manubiis”, from the spoils.' },
+    { kind: 'known', text: 'Statues of Dacian prisoners stood in this forum, hands crossed, some in the soft cap of nobles. Round shields with portraits hung here too. Many pieces survive.' },
+    { kind: 'likely', text: 'The great purple-veined prisoners stand over the columns beside the shields, as in most reconstructions. Archaeologists now doubt it: two of the biggest were found inside the basilica.' },
     { kind: 'known', text: 'Trajan’s bronze horse stood off the middle, 10 to 12 metres high with its base. Seeing it in 357, Constantius II said he could copy only the horse.' },
-    { kind: 'likely', text: 'The entrance wall bends in three parts. Its plan was dug up in 1998 to 2000; yellow columns, inscription and the chariot with six horses are pieced together from fragments and coins.' },
+    { kind: 'likely', text: 'The entrance wall bends in three parts. Its plan was dug up in 1998 to 2000; niches, shields, gilded figures and the chariot with six horses are pieced together from fragments and coins.' },
     { kind: 'known', text: 'Aulus Gellius saw gilded horses and army standards all along the roofs of the walks. Consuls judged cases in this forum.' },
-    { kind: 'guessed', text: 'The masons’ yard, the fig tree in the dry fountain, the stalls, bronze roofs, side passage and most colours are invented. Real walks had 27 columns a side; here there are 21.' },
-    { kind: 'likely', text: 'In January 49 BC none of this existed. People long believed that a whole ridge was dug away for it; an older street and houses found under the ground speak against that.' },
+    { kind: 'guessed', text: 'The words on the bent wall and on the rider’s base are guesses. The masons’ yard, stalls, bronze roofs and side passage are invented. Real walks probably had 27 columns a side, not 21.' },
+    { kind: 'likely', text: 'In January 49 BC none of this existed. Builders cut deep into the Quirinal’s slope, as the Column’s inscription seems to say; an older street and houses underneath speak against a whole ridge.' },
   ],
   pieces: {
     square: { w: 54, d: 70, h: 10, versions: ['near', 'far'], cell: 0.35, reach: 8, draw: square },

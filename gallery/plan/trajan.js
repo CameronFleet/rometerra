@@ -6,9 +6,9 @@ const s = (real) => real * SCALE, t = (real) => real * TALL, { abs, hypot, sin, 
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 export const D = {
   w: 116.25, d: 93.75, X: 58.125, Z: 46.875, // the lot
-  step: 0.17, tread: 0.34, floor: 0.34, // two steps up to the walks, the great wall and the hall
+  step: 0.17, tread: 0.34, floor: 0.34, rise: 0.34 / 3, go: 0.19, kerb: 26.41, // three low yellow steps up to the walks and the great wall: their height, depth, and where the lowest one stands; `step`: at the doors
   // the walks: 88 m between their columns, 118 m between their rear walls
-  col: 27.3, edge: 26.75, back: 36.6, wall: 0.9, bay: 2.84, first: -42.1, bays: 21, order: t(10), beam: t(2.2), attic: 3.9, end: 23.2, cheek: 15.75, // columns, beam and attic; `end`: face of the south-east end wall; `cheek`: where the columns stop and a wall begins
+  col: 27.3, edge: 26.79, back: 36.6, wall: 0.9, bay: 2.84, first: -42.1, bays: 21, order: t(10), beam: t(2.2), attic: 3.9, end: 23.2, cheek: 15.75, // columns, beam and attic; `end`: face of the south-east end wall; `cheek`: where the columns stop and a wall begins
   side: { z: -44.8, half: 1.6, high: 4.4 }, tail: [29.9, 34.3], tailHalf: 1.3, // the side doors next to the basilica; the two doors in each end wall
   // half-round courts: middle, radius, the bays they open on; the niche at the back
   round: { x: 37.5, z: -12.28, r: 12.9, from: 6, bays: 9, half: 12.78 }, niche: { half: 2.6, deep: 2.6, high: 7.2 }, foot: 0.45, upper: 3.9, upperBeam: 0.9, eave: 14.4, ridge: 18.4, low: 11.2, lowEave: 9.5,
@@ -32,9 +32,11 @@ export const bendAt = (d) => [D.mid - d * Math.tan(D.bend / 2), D.face - d]
 export const wing = (u, d) => { const [x, z] = bendAt(d); return [x + u * cos(D.bend), z - u * sin(D.bend)] }
 export const midCols = [2.15, 4.5, 6.85, 9.2], wingCols = [1.0, 5.53, 10.06, 14.59]
 export const giants = [...midCols.flatMap((x) => [[-x, D.face - D.out], [x, D.face - D.out]]), ...wingCols.flatMap((u) => { const [x, z] = wing(u, D.out); return [[-x, z], [x, z]] })]
-export const honours = [2, 6, 13, 17].map((i) => colZ(i) + D.bay / 2) // gilded men on plinths beside the steps
+export const honours = [6, 13].map((i) => colZ(i) + D.bay / 2) // gilded men on plinths beside the steps
 const C = D.court
 export const courtCols = [...[-1.6, 1.6].map((x) => [x, C.cz]), ...[-1, 1].flatMap((e) => range(4).map((i) => [e * C.cx, C.cz + i * C.gap]))]
+export const fires = [[-2.7, -2.1], [2.7, -2.1], [-2.7, 6.5], [2.7, 6.5]] // braziers round the rider
+export const drum = [-53.6, 16.4, 2.0, 1.5] // a half-cut column drum near Caesar's door
 export const blocks = [[-52, 37.5, 3.4, 2.2], [-47.4, 41.6, 2.4, 3.4], [-36.2, 31.2, 4.6, 2.2]] // stone in the masons' yard: x, z, width, depth
 // The walls the neighbours have drawn, as they lie here.
 export const walls = {
@@ -57,7 +59,7 @@ export function height(x, z) {
       if (z < D.yard + 0.85) return null
       if (x < -57.25) return abs(z - D.caesar.z) < D.caesar.half - 0.3 && x > -61.5 ? 0 : null
       if (z < D.end + 1.1 && x > -38.2) return null
-      if (blocks.some((q) => inBox(x, z, ...q))) return null
+      if ([...blocks, drum].some((q) => inBox(x, z, ...q))) return null
       if (near(x, z, -45.6, 29.6, 1.3) || near(x, z, -51.4, 31.3, 1.4) || (x < -53.6 && z > 25.3 && z < 35.2)) return null // the crane's foot, the shed
       return z < 45.9 ? 0 : null
     }
@@ -68,7 +70,7 @@ export function height(x, z) {
     if (x > 0 && z > 23.6 && x < D.terrace.x1 + 3.2) return null // the old fountain and its basin
     return z > -58 ? 0 : null
   }
-  if (z < -46.85) return ax < 26.4 && z > -47.6 ? 0 : ax > 27.8 && ax < 36.3 && z > -47.6 ? F : null
+  if (z < -46.85) return ax < D.kerb && z > -47.6 ? 0 : ax > 27.8 && ax < 36.3 && z > -47.6 ? F : null
   // ---- the walks
   if (ax > D.edge && z < D.end - 0.3) {
     if (ax < D.col + 0.7) { if (z < -43.3 || z > D.cheek - 0.3) return null; return range(D.bays).some((i) => near(ax, z, D.col, colZ(i), 0.68)) ? null : F }
@@ -109,10 +111,11 @@ export function height(x, z) {
   // ---- the square
   if (giants.some(([a, c]) => near(x, z, a, c, 0.96))) return null
   if (d < D.strip) return ax > D.col - 1.15 ? null : F
-  if (d < D.strip + D.tread) return ax > D.col - 1.15 ? null : D.step
+  if (d < D.strip + 2 * D.go) return ax > D.col - 1.15 ? null : d < D.strip + D.go ? 2 * D.rise : D.rise
+  if (fires.some(([a, c]) => near(x, z, a, c, 0.85))) return null
   if (inBox(x, z, 0, D.rider.z, D.rider.w, D.rider.d, 0.45)) return null
   if (honours.some((c) => near(ax, z, 25.2, c, 0.95))) return null
-  if (ax > D.edge - D.tread) return z > D.cheek - 0.4 || z < -43.1 ? null : D.step
+  if (ax > D.kerb) return z > D.cheek - 0.4 || z < -43.1 ? null : ax > D.kerb + D.go ? 2 * D.rise : D.rise
   return 0
 }
 // The half-round courts and the row of piers they open through.
@@ -121,7 +124,8 @@ function inside(x, z) {
   if (abs(z - R.z) > R.half) return null
   if (ax < R.x + 0.45) return range(R.bays).some((i) => abs(z - colZ(R.from + i) - D.bay / 2) < D.bay / 2 - 0.68) ? F : null
   const far = hypot(ax - R.x, z - R.z)
-  if (x < 0 ? ax > 45.4 && abs(z - R.z) < 3.5 : near(ax, z, 51.2, R.z, 3.05)) return null // the platform; the statue
+  if (x < 0 ? (ax > 45.4 && abs(z - R.z) < 3.5) || [-1, 1].some((e) => near(ax, z, 45.2, R.z + e * 3.9, 0.7)) : inBox(ax, z, 47.7, R.z, 0.95, 2.6, 0.3) || [-1, 1].some((e) => near(ax, z, 49.8, R.z + e * (Q.half - 0.42), 0.72))) return null // the platform and its two fires; the table, the niche's columns
+  if (x > 0 && ax > R.x + 11 && abs(z - R.z) < Q.half - 0.4) return ax < R.x + R.r + Q.deep - 0.4 ? F : null // the paved recess
   if (far > R.r - 0.4) return null
   if (x < 0 ? [-1, 1].some((e) => inBox(ax, z, 42.6, R.z + e * 5.4, 0.6, 3.0, 0.4)) : [-1, 1].some((e) => inBox(ax, z, 44.4, R.z + e * 5.2, 2.6, 0.6, 0.3))) return null // benches
   if (near(ax, z, 48.0, R.z - 4.6, 0.6) || near(ax, z, 48.0, R.z + 4.6, 0.6)) return null // lamps
@@ -132,6 +136,7 @@ const F = D.floor, B = { square: [], walks: [], front: [], edge: [], courts: [],
 B.square.push([0, D.rider.z, D.rider.w, D.rider.d, 0, 10])
 for (const e of [-1, 1]) {
   for (const c of honours) B.square.push([e * 25.2, c, 1.1, 1.1, 0, 4])
+  for (const [a, c] of fires) if (a * e > 0) B.square.push([a, c, 1.1, 1.1, 0, 1.6])
   for (const i of range(D.bays)) B.walks.push([e * D.col, colZ(i), 0.9, 0.9, F, F + D.order])
   B.walks.push([e * D.col, -45, 0.8, 3.6, 0, 12], [e * D.col, (D.cheek + D.end + 0.8) / 2, 0.8, D.end + 0.8 - D.cheek, 0, 12.6], [e * 32, D.end + 0.4, 9.4, 0.8, F + 4.4, 11])
   const R = D.round, b2 = D.back + D.wall / 2
@@ -154,7 +159,7 @@ for (const [x, z] of giants) B.front.push([x, z, 1.3, 1.3, F, F + D.order2])
 for (const [x, z] of courtCols) B.vestibule.push([x, z, 0.6, 0.6, F, F + C.order])
 for (const e of [-1, 1]) for (const [a, c] of e < 0 ? [[C.z0, D.way.at - 1.6], [D.way.at + 1.6, C.z1]] : [[C.z0, C.z1]]) B.edge.push([e * (C.x + 0.4), (a + c) / 2, 0.8, c - a, 0, C.high])
 B.edge.push([-9.6, D.way.at, 0.8, 3.2, F + 4.4, C.high], [(-28.6 - 10) / 2, 40.8, 18.6, 0.8, 0, 6], [-28.2, 42, 0.8, 1.2, 0, 6], [-28.2, 45.9, 0.8, 0.9, 0, 6], [-28.2, 34.6, 0.8, 13, 0, 6.6], [-47.7, D.yard, 20, 1, 0, 5.4])
-B.edge.push([(D.terrace.x0 + D.terrace.x1) / 2, (D.terrace.z0 + D.terrace.z1) / 2, D.terrace.x1 - D.terrace.x0, D.terrace.z1 - D.terrace.z0, 0, D.terrace.h], [47.2, 35.6, 2.4, 13, 0, 1], [19.2, 40, 18, 12.6, 0, 6], [-55.4, 30.2, 3, 9.4, 0, 3.6], ...blocks.map(([x, z, w, d]) => [x, z, w, d, 0, 1.6]), [-45.6, 29.6, 1.2, 1.2, 0, 8])
+B.edge.push([(D.terrace.x0 + D.terrace.x1) / 2, (D.terrace.z0 + D.terrace.z1) / 2, D.terrace.x1 - D.terrace.x0, D.terrace.z1 - D.terrace.z0, 0, D.terrace.h], [47.2, 35.6, 2.4, 13, 0, 1], [19.2, 40, 18, 12.6, 0, 6], [-55.4, 30.2, 3, 9.4, 0, 3.6], ...[...blocks, drum].map(([x, z, w, d]) => [x, z, w, d, 0, 1.6]), [-45.6, 29.6, 1.2, 1.2, 0, 8])
 const outside = [...['square', 'walks', 'front', 'edge', 'courts', 'vestibule'].map((piece) => ({ piece })), ...Object.values(walls).map(({ of, piece, x, z, yaw }) => ({ of, piece, x, z, yaw }))]
 const people = [
   [-1.6, 14.6, 2.9], [0.2, 13.6, 0.4], [7.5, 7, -1.9], [-9, -4, 1.4], [-8, -5.2, -0.7], [14.5, -14, 2.6], [-17, -22, 0.8], [-15.6, -21.4, -2], [4, -30, 0.2], [19.6, 6, -1.2], [-21, 8.5, 1.8],
@@ -194,12 +199,12 @@ export default {
     ],
     entrances: [{ name: 'Augustus’s forum', at: [-26.1, 46.9] }, { name: 'Caesar’s forum', at: [-58.1, 21.5] }, { name: 'South-west side door', at: [-37.4, -44.8] }, { name: 'North-east side door', at: [37.4, -44.8] }, { name: 'Basilica Ulpia', at: [0, -46.6] }],
     quests: [
-      { name: 'At the feet of the bronze horse', at: [0, 6.6], why: 'Constantius II, seeing Rome for the first time, said he could copy the horse at least. The Persian prince Ormisda answered: first build a stable like this one.' },
+      { name: 'At the feet of the bronze horse', at: [4.6, -5], why: 'Constantius II, seeing Rome for the first time, said he could copy the horse at least. The Persian prince Ormisda answered: first build a stable like this one.' },
       { name: 'The consul’s platform', at: [-43.9, -12.3], why: 'Consuls heard cases in this forum. Gellius and his friends waited here for a judgment and argued about the words written under the statues.' },
       { name: 'Where slaves are made free', at: [44.6, -12.2], why: 'A late poet describes masters freeing slaves in this forum, before the consul. A person’s whole life changes here in one short sentence.' },
       { name: 'From the spoils', at: [0, 42.6], why: 'The gilded words say what paid for all this: the war in Dacia. A quiet court to ask whose gold it was.' },
-      { name: 'The unfinished Dacian', at: [-39.4, 31.4], why: 'A prisoner in purple-veined marble, half out of the block. The mason who carves him may have been there.' },
-      { name: 'Eye to eye with a prisoner', at: [23.4, -13.7], why: 'From here you can study the faces over the columns: some wear the soft cap of the nobles, some have bare heads and long hair.' },
+      { name: 'The unfinished Dacian', at: [-35.5, 34.5], why: 'A prisoner in purple-veined marble, half out of the block. The mason who carves him may have been there.' },
+      { name: 'Eye to eye with a prisoner', at: [17, -14], why: 'From here you can study the faces over the columns: some wear the soft cap of the nobles, some have bare heads and long hair.' },
     ],
     light: { day: { sunFrom: [-106.8, 142, -14.8], hemiI: 1.42, lamp: 0.2, fogNear: 120 }, dusk: { lamp: 1.1, fogNear: 120 } },
   },
