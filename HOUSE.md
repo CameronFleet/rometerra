@@ -2,6 +2,11 @@
 
 A phone-first Three.js game set in Rome, 49 BC, mixed with the imperial plan (Cameron's choice, 17 Dec). Cameron asked for these buildings to be remodelled "against real accounts in text or archeology", with one focused modeller each. House style: `~/rome-bakeoff/final/a` (his blind pick). Look at `~/tiro/assets/rome-game/bakeoff/design-a-1.png` and `design-a-2.png` before you start.
 
+## One world, and room to invent (Cameron, 22 Dec, after seeing the insula: "10x better... Feel free to take creative liberty")
+- The game must feel like **one holistic place**, not good models beside old ones. Everything here shares one palette, one stone, one tile, one way of drawing wear, light and lamps. Reuse the shared parts before you invent a new way to draw the same thing. Look at your building beside its neighbours, on paving, with people, not only on a plinth.
+- **Where the evidence runs out, be brave.** Choose the guess that gives character and tells a story: somebody lives, works or prays here, and it shows. The leaning block on its props is the example. Then label it guessed.
+- Real, well-documented landmarks stay recognisably themselves: creative freedom fills the gaps, it doesn't move the columns.
+
 ## Files
 - `kit/kit.js`: the mesh builder and classical parts (Attic base, Ionic, Corinthian, gable, tiles, garland, brazier, lamps, bake). `kit/parts.js`: walls with openings, shops, doors, windows, roofs, awnings (made for Ostia). Shared by everyone: **you may add new functions at the end; don't change what existing ones draw.** Put things only you need in your own file.
 - `models/<id>.js`: yours. `gallery/plan/<id>.js`: yours, no three.js. `sources/<id>.md`: yours. `gallery/data/<id>.js` is made by the baker.
