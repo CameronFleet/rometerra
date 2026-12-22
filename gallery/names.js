@@ -21,6 +21,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['aemilia', '22 Dec', 'Ten shops under the arches, a marble hall behind them, and on top a terrace where people watch the Forum. Find the frieze with Tarpeia, and the end where the builders are still at work.'],
   ['curia', '22 Dec', 'The Senate in session: walk up the middle between the benches to the golden Victory and the shield of Augustus. Two lictors guard the door.'],
   ['circus', '22 Dec', 'Race day at the Circus Maximus: come out of the dark passage on to the sand, with four teams at the gates. Under the seats are shops, stairs and a lid that somebody has moved.'],
   ['ulpia', '22 Dec', 'The greatest hall in Rome, and behind it Trajan’s Column with its whole story winding up in the right order. Look for the river god at the foot and Victory half-way up.'],

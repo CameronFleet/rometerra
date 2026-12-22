@@ -122,7 +122,7 @@ const outside = ['front', 'shops', 'terrace', 'stair-shut', 'body', 'roof', 'sca
 const crowd = [[-15.8, 19.4, 2.7], [-17.2, 18.6, 1.2], [-11.8, 21.5, -2.8], [-12.9, 22.4, 0.6], [-19.0, 24.0, 1.9], [-14.2, 27.0, -0.4], [-8.8, 25.2, -1.5], ...spectators.map((p) => [...p, D.terrace]), [-3.4, 18.2, 2.6], [5.2, 17.4, -0.7], [6.3, 18.0, -2.0], [-9.6, 16.4, 0.4], [14.4, 16.9, 2.8], [-1.2, 10.6, 1.4, F], [-12.4, 10.8, -1.2, F], [bayX(4) - 1.3, 9.7, 2.6, F], [bayX(-6), 9.5, pi, F]]
 const trade = keepers.map((k) => [...k.at, F]), buyers = keepers.filter((k) => [-3, 3, 6].includes(k.bay)).map((k) => [...k.customer, F])
 export default {
-  r: 42, measures: D,
+  before: 'aemilia.jpg', r: 42, measures: D,
   // Every way in. at: [x, z] in the model's axes; wide: clear width; sill: height of the threshold.
   ways: [
     { name: 'The middle arch', at: [0, D.front], wide: 4.06, high: 4.95, sill: F, facing: 'sw', to: 'forum', basis: 'known', why: 'three shops of the row, the middle one and one near each end, held doors into the hall' },
