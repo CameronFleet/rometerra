@@ -11,18 +11,20 @@ export const D = {
   face: 16.315, col: 14.6, strip: 13.78, bay: 4.8, first: 38.55, bays: 13, order: s(10.05), thick: s(1.08), beam: 1.8, attic: s(4.4), shared: 14,
   // the bent end walls: inner face as part of a circle, middle at z, radius r
   end: { z: 43.55, r: 86.5, thick: 0.96, mid: { u: 0, half: 2.3, spring: 4.2 }, side: { u: 9.8, half: 1.75, spring: 4.0 }, cols: [3.6, 7.2, 12.4] },
-  wing: { z: -26.7, r: 86.5, thick: 1, arch: { u: 11.95, half: 1.95, spring: 4.0 }, cols: [9.15, 14.75], from: 7.7 },
+  wing: { z: -26.7, r: 86.5, thick: 1, arch: { u: 11.95, half: 1.95, spring: 4.0 }, cols: [9.15, 14.75], from: 6.95 },
   // temple of Minerva
-  pod: s(3), side: 7.7, front: -15.6, steps: 13, stair: 6.5, cheek: -12.7, row: -16.95, gap: 2.7, height: 10.6, beams: 2.1, slope: 0.42,
-  cella: 7.0, cellaIn: 6.3, cellaFront: -24.9, cellaDoor: -25.8, cellaBack: -34.1, back: -34.9, door: 1.5, doorHigh: 6.0, apse: 2.5, apseDeep: 1.7, room: 9.4,
+  pod: s(3), side: 7.7, front: -15.6, steps: 13, stair: 6.5, cheek: -12.7, row: -16.95, gap: 2.7, across: [1.8, 4.275, 6.75], // the middle gap is a third wider than the rest: the way in
+  height: 10.6, beams: 2.1, slope: 0.42,
+  cella: 7.0, cellaIn: 6.3, cellaFront: -24.9, cellaDoor: -25.8, cellaBack: -34.1, back: -34.9, door: 1.5, doorHigh: 6.0, recess: 2.5, recessDeep: 1.7, room: 9.4, inner: { x: 5.72, first: -26.55, gap: 1.42, n: 6, h: 5.2, r: 0.23 }, // two rows of six columns along the room
   altar: { x: 0, z: -8.4, w: 2.4, d: 1.5, h: 1.35 },
   // behind the temple: the hall with the bookseller, and the horseshoe court open to the Subura
   hall: { x0: 7.95, z0: -27.7, z1: -41.95, high: 7.0 },
   shoe: { x: 6.6, z: -42.5, r: 6.4, thick: 0.8, arch: 1.25, spring: 3.05, at: [-72, -36, 0, 36, 72], open: [36, 72], high: 10.9 },
+  pier: 14.7, // square piers close the corners of the south-west front, from here outwards
   posts: [1.5, 4.05, 6.6, 9.15, 11.7],
 }
 export const colZ = (i) => D.first - D.bay * i
-export const templeCols = [...range(6).map((i) => [(i - 2.5) * D.gap, D.row, 1]), ...[-1, 1].flatMap((e) => [1, 2].map((i) => [e * 2.5 * D.gap, D.row - i * D.gap, 0]))]
+export const templeCols = [...[-1, 1].flatMap((e) => D.across.map((x) => [e * x, D.row, 1])), ...[-1, 1].flatMap((e) => [1, 2].map((i) => [e * D.across[2], D.row - i * D.gap, 0]))]
 // The walls shared with the neighbours: one piece each, 1 m thick, centred on the lot's edge. x, z: the middle of the piece; yaw turns its own +z side; doors [along, half width, height], thresholds on the ground.
 // `augustus` is drawn by the Forum of Augustus (its piece wall-nerva); it is listed here only so that columns, floor and door agree with it.
 export const walls = {
@@ -47,12 +49,12 @@ export function height(x, z) {
   const ax = abs(x), S = D.shoe
   // ---- beyond the ends
   if (z > endZ(x) - 0.34) {
-    if (ax > 17.6 || (ax > 15.95 && z < 45.4)) return null
+    if (ax > 17.8 || (ax > D.pier - 0.32 && z < 45.42)) return null
     if (z > endZ(x, D.end.thick) + 0.4) return z < 46.7 ? 0 : null // the back of the Basilica Aemilia
     const u = D.end.r * asin(x / D.end.r)
     return abs(u) < D.end.mid.half - 0.32 || abs(abs(u) - D.end.side.u) < D.end.side.half - 0.32 ? 0 : null
   }
-  if (z < -45.35) return ax < 24 && z > -56 ? 0 : null
+  if (z < -45.5) return ax < 24 && z > -56 ? 0 : null
   // ---- the doors in the long walls
   if (ax > D.face - 0.38) { const w = x < 0 ? walls.augustus : walls.peace; return abs(z - w.door) < w.half - 0.3 && ax < 20.5 ? 0 : null }
   // ---- the horseshoe court and the hall
@@ -80,18 +82,18 @@ function temple(x, z) { // undefined: not on the temple's ground
   const ax = abs(x), P = D.pod, foot = D.front + D.run * D.steps
   if (ax > D.side + 0.4 || z > foot + 0.05) return undefined
   if (z > D.front) {
-    if (ax > D.stair + 0.3) return z > D.cheek + 0.44 ? undefined : z < D.cheek - 0.3 && z < -13.9 && ax < D.side - 0.3 ? P : null
-    if (ax > D.stair - 0.3) return z > D.cheek + 0.44 ? undefined : null
+    if (ax > D.stair + 0.3) return z > D.cheek + 0.62 ? undefined : z < D.cheek - 0.3 && z < -13.9 && ax < D.side - 0.3 ? P : null
+    if (ax > D.stair - 0.3) return z > D.cheek + 0.62 ? undefined : null
     return max(0, P * (1 - (Math.floor((z - D.front) / D.run) + 1) / D.steps))
   }
   if (ax > D.side - 0.3 || z < D.back) return null
   if (templeCols.some(([a, c]) => abs(x - a) < 0.74 + 0.24 && abs(z - c) < 0.74 + 0.24)) return null
   if (z > D.cellaFront + 0.5) return [-1, 1].some((e) => hypot(x - e * 2.95, z - D.cellaFront - 0.85) < 0.7) ? null : P
   if (z > D.cellaDoor - 0.34) return z > D.cellaFront + 0.1 && ax > D.door - 0.32 ? null : ax < D.door - 0.32 ? P : null
-  if (ax > D.cellaIn - 0.42 || z < D.cellaBack + 0.4) return null
+  if (ax > D.inner.x - 0.62 || z < D.cellaBack + 0.4) return null
   if (ax > D.door - 0.55 && ax < D.door + 0.62 && z > D.cellaDoor - 1.75) return null // the open leaves
   if (z < -31.35 && ax < 2.6) return null // the statue's base and the table before it
-  if (inside([-4.55, -29.6, 1.1, 2.4], x, z) || inside([4.75, -29.6, 1.0, 3.0], x, z)) return null // the loom, the shelves of offerings
+  if (inside([-4.2, -29.4, 1.0, 2.4], x, z) || inside([4.4, -29.4, 0.8, 3.0], x, z)) return null // the loom, the shelves of offerings
   if ([-1, 1].some((e) => hypot(x - e * 3.35, z + 32.4) < 0.7)) return null
   return P
 }
@@ -108,8 +110,9 @@ const W = walls, boxes = { colonnade: [], temple: [], ends: [], halls: [], cella
     T.push([e * (D.stair + D.side) / 2, (D.front + D.cheek) / 2, D.side - D.stair, D.cheek - D.front, 0, D.pod], [e * (D.cella + D.cellaIn) / 2, (D.cellaFront + D.back) / 2, D.cella - D.cellaIn, D.cellaFront - D.back, D.pod, 15], [e * (D.door + D.cella) / 2, (D.cellaFront + D.cellaDoor) / 2, D.cella - D.door, D.cellaFront - D.cellaDoor, D.pod, 15], [e * 2.95, D.cellaFront + 0.85, 0.7, 0.7, D.pod, D.pod + 3])
     I.push([e * 3.35, -32.4, 0.7, 0.7, D.pod, D.pod + 2.7])
   }
+  for (const e of [-1, 1]) { for (const i of range(D.inner.n)) I.push([e * D.inner.x, D.inner.first - i * D.inner.gap, 0.62, 0.62, D.pod, D.pod + D.inner.h]); E.push([e * (D.pier + 17.42) / 2, 43.9, 17.42 - D.pier, 2.3, 0, 14.3]) }
   T.push([0, (D.front + D.back) / 2, 2 * D.side, D.front - D.back, 0, D.pod - 0.03], [0, (D.back + D.cellaBack) / 2, 2 * D.cella, 0.8, D.pod, 15], [D.altar.x, D.altar.z, D.altar.w, D.altar.d, 0, D.altar.h])
-  I.push([0, -33.1, 4.6, 3.2, D.pod, D.pod + 1.4], [-4.55, -29.6, 1.1, 2.4, D.pod, D.pod + 2.7], [4.75, -29.6, 1.0, 3.0, D.pod, D.pod + 2.4])
+  I.push([0, -33.1, 4.6, 3.2, D.pod, D.pod + 1.4], [-4.2, -29.4, 1.0, 2.4, D.pod, D.pod + 2.7], [4.4, -29.4, 0.8, 3.0, D.pod, D.pod + 2.4])
   const arc = (c, r, sign, a, b, from, to) => { const n = max(1, Math.round((b - a) / 3)); for (let i = 0; i < n; i++) { const u = a + ((i + 0.5) * (b - a)) / n, t = u / r; E.push([r * sin(t), c + sign * r * cos(t), (b - a) / n + 0.05, D.end.thick, from, to, sign * t]) } }
   const e = D.end, w = D.wing, ce = e.z - e.r, cw = w.z + w.r
   for (const [a, b] of [[-17.3, -e.side.u - e.side.half], [-e.side.u + e.side.half, -e.mid.half], [e.mid.half, e.side.u - e.side.half], [e.side.u + e.side.half, 17.3]]) arc(ce, e.r + e.thick / 2, 1, a, b, 0, D.shared)
@@ -148,8 +151,8 @@ export default {
   outside: [...outside, borrowed, ...within], people,
   boxes, doors: { temple: [[0, D.cellaFront]], ends: [[0, 44], [6.6, -45]], 'wall-peace': [[3.75 - 7.35, 0]] },
   floor: (u, v) => height(u, v) ?? 0,
-  // the words of the lost dedication, copied before 1606, without the emperor's list of offices
-  signs: { temple: [{ text: 'IMP · NERVA · CAESAR · AVG · GERMANICVS · P · P', x: 0, y: D.pod + D.height + 1.07, z: D.row + 0.62, w: 13.2, h: 0.72, ink: '#7a4a1c' }, { text: 'AEDEM · MINERVAE · FECIT', x: 0, y: D.pod + D.height + 0.43, z: D.row + 0.62, w: 7.4, h: 0.5, ink: '#7a4a1c' }] },
+  // the words of the lost dedication, copied before 1606, without the emperor's offices and the title Germanicus, which he only took during AD 97
+  signs: { temple: [{ text: 'IMP · NERVA · CAESAR · AVGVSTVS', x: 0, y: D.pod + D.height + 1.07, z: D.row + 0.62, w: 11.6, h: 0.72, ink: '#7a4a1c' }, { text: 'AEDEM · MINERVAE · FECIT', x: 0, y: D.pod + D.height + 0.43, z: D.row + 0.62, w: 7.4, h: 0.5, ink: '#7a4a1c' }] },
   inside: {
     r: 56, ground: true, put: all, floor: height, people,
     views: [
@@ -163,7 +166,7 @@ export default {
     entrances: [{ name: 'Middle arch, Roman Forum', at: [0, 44] }, { name: 'North arch, Roman Forum', at: [-9.8, 43.4] }, { name: 'South arch, Roman Forum', at: [9.8, 43.4] }, { name: 'Horseshoe court, Subura', at: [5.3, -45] }, { name: 'Forum of Augustus', at: [-16.8, 21.7] }, { name: 'Temple of Peace', at: [16.8, 7.4] }],
     quests: [
       { name: 'Under Arachne', at: [11.6, -4.4], why: 'The goddess strikes the girl who wove better than she did: a story to read off the wall, picture by picture, and a warning to whoever is showing off.' },
-      { name: 'Behind the columns', at: [-15.75, 2.6], why: 'A gap just wide enough for one: you can follow somebody down the whole forum here without being seen from the middle.' },
+      { name: 'In the shade of the columns', at: [-14.5, 2.55], why: 'One step up, between two columns: out of the crowd, half hidden, with the whole passage in view. A good place to wait for somebody who must come this way.' },
       { name: 'Secundus’s books', at: [12.6, -30.4], why: 'Martial tells his readers to buy his poems from Secundus, behind Peace and the forum of Pallas. A shop where people read, wait and talk.' },
       { name: 'Under the arch to the Subura', at: [11.9, -26.4], why: 'Everybody who goes between the Subura and the Roman Forum on foot passes through here: the best place in Rome to meet, to follow or to pick a pocket.' },
       { name: 'Minerva’s table', at: [0, -30.6], why: 'Weavers, dyers, cobblers and teachers prayed to her at her March festival. Somebody has left something among the offerings.' },

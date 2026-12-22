@@ -7,9 +7,17 @@ import { D, colZ, templeCols, walls, things, lampStands, endZ, wingZ } from '../
 const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, asin, hypot, max, min, round } = Math
 const { STONE: S, range, faceTo, arcIn, arcOut, under, on, pane, skin, lamp, bar, column, orderOf } = K
 const F = D.step, TOP = F + D.order, BEAM = TOP + D.beam, ATTIC = BEAM + D.attic, POD = D.pod, HIGH = POD + D.height, SIDES = [1, -1], near = (b) => b.level === 2
-const BLUE = 0x2f6da6, DEEP = 0x274f7d, LILAC = mix(S.pavonazzetto, 0x8a6a9a, 0.4), VEINED = mix(S.pavonazzetto, 0x7a6088, 0.62), PALE = mix(S.luna, S.pavonazzetto, 0.35), BRONZE = 0x7d5f38, GREEN = 0x5d8574, WHITE = S.luna
+const BLUE = 0x2f6da6, DEEP = 0x274f7d, LILAC = mix(S.pavonazzetto, 0x8a6a9a, 0.24), VEINED = mix(S.pavonazzetto, 0x7a6088, 0.4), SHAFT = mix(0xfffaf3, S.pavonazzetto, 0.12), VEIN = 0x9678ac, PALE = mix(S.luna, S.pavonazzetto, 0.35), BRONZE = 0x7d5f38, GREEN = 0x5d8574, WHITE = S.luna
 const TILE = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c], BASALT = [0x6a6765, 0x5c5a5a, 0x757069, 0x625c58]
 const DEPTH = D.face - D.col, HALF = 0.46 // from the marble to the columns' line; half the width of a beam over a column
+// Pavonazzetto: a white shaft with a few violet veins that climb round it.
+function veins(b, h, r, n, seed) {
+  if (!near(b)) return
+  const o = orderOf(h, r), y0 = o.base, y1 = h - o.cap, rad = (y) => r * (1 - 0.13 * ((y - y0) / (y1 - y0))) * 1.012, f = (k) => { const v = sin(seed * 12.9 + k * 78.2) * 43758.5; return v - Math.floor(v) }
+  for (let i = 0; i < n; i++) { const a = ((i + f(i)) * tau) / n, lo = y0 + 0.1 + f(i + 9) * (y1 - y0) * 0.55, turn = (f(i + 20) < 0.5 ? -1 : 1) * (0.35 + f(i + 30) * 0.5), up = (y1 - y0) * (0.2 + 0.18 * f(i + 40)), w = 0.06 + 0.07 * f(i + 50)
+    const P = (k, e) => { const y = min(y1 - 0.02, lo + (up * k) / 3 + (e * w)), t = a + (turn * k) / 3 + (k === 1 ? 0.16 : 0), q = rad(y); return [sin(t) * q, y, cos(t) * q] }
+    for (let k = 0; k < 3; k++) { const q = [P(k, k ? -1 : 0), P(k + 1, k < 2 ? -1 : 0), P(k + 1, k < 2 ? 1 : 0), P(k, k ? 1 : 0)]; b.both(() => (k === 0 ? b.tri(q[0], q[1], q[2], VEIN) : k === 2 ? b.tri(q[0], q[1], q[3], VEIN) : b.quad(...q, VEIN))) } }
+}
 const mirror = (b, s, fn) => b.at(0, 0, 0, fn, 0, [s, 1, 1])
 
 // ------------------------------------------------------------------------------------------------------------ the frieze: small white figures on blue
@@ -48,7 +56,7 @@ const SCENES = [ // each figure: kind, turned to the right (1) or left (-1), arm
 ]
 function frieze(b, map, u0, u1, k) {
   if (!near(b)) return
-  const list = SCENES[k % SCENES.length], w = (u1 - u0) / list.length, n = list.length
+  const all = SCENES[k % SCENES.length], n = max(1, min(all.length, round((u1 - u0) / 0.45))), list = all.slice(0, n), w = (u1 - u0) / n
   list.forEach(([what, dir, arm], i) => { const u = u0 + (i + 0.5) * w; if (FIG[what]) person(b, map, u, FR.y + 0.02, FR.h - 0.05, what, dir, arm); else THING[what](b, map, u, FR.y + 0.02, FR.h - 0.05) })
 }
 // ------------------------------------------------------------------------------------------------------------ the order along the walls: every beam and attic steps out over its column
@@ -62,13 +70,14 @@ const BAND = 0.16 // the attic's face in front of the marble
 function overColumn(b, k, { statue = true, block = 0, low = F } = {}) { // local frame: +z out of the wall, the column's line at z = DEPTH
   const z1 = DEPTH + HALF
   if (!b.level) {
-    b.at(0, low, DEPTH, () => { const r = D.thick / 2; b.box(0, 0, 0, 1.75 * r, D.order - 0.8, 1.75 * r, LILAC, 'flr'); b.box(0, D.order - 0.8, 0, 2.6 * r, 0.8, 2.6 * r, WHITE, 'f') })
+    b.at(0, low, DEPTH, () => { const r = D.thick / 2; b.box(0, 0, 0, 1.75 * r, D.order - 0.8, 1.75 * r, SHAFT, 'flr'); b.box(0, D.order - 0.8, 0, 2.6 * r, 0.8, 2.6 * r, WHITE, 'f') })
     b.box(0, TOP, z1 / 2, 2 * HALF, 0.55, z1, WHITE, 'flr'); b.box(0, TOP + 0.55, z1 / 2, 2 * HALF, 0.7, z1, BLUE, 'flr'); b.box(0, TOP + 1.25, z1 / 2 + 0.2, 2 * HALF + 0.8, 0.55, z1 + 0.4, WHITE, 'flrt'); b.box(0, BEAM, z1 / 2, 2 * HALF, D.attic, z1, WHITE, 'flrt')
-    if (statue) b.quad([-0.36, ATTIC, DEPTH + 0.36], [0.36, ATTIC, DEPTH - 0.36], [0.2, ATTIC + 2.4, DEPTH - 0.2], [-0.2, ATTIC + 2.4, DEPTH + 0.2], BRONZE)
+    if (statue) for (const e of SIDES) { const P = (x, y) => [x * 0.71, ATTIC + y, DEPTH + x * 0.71 * e]; b.quad(P(-0.36, 0), P(0.36, 0), P(0.27, 1.95), P(-0.27, 1.95), BRONZE); b.quad(P(-0.14, 1.95), P(0.14, 1.95), P(0.12, 2.42), P(-0.12, 2.42), BRONZE) }
     return
   }
   if (block) { b.box(0, 0, DEPTH, 1.3, F, 1.3, S.ivory, 'flrbt') }
-  b.at(0, low, DEPTH, () => column(b, { ...orderOf(D.order, D.thick / 2), shaft: b.jit(k % 3 ? LILAC : mix(LILAC, VEINED, 0.35), 0.03), slim: true }))
+  b.at(0, low, DEPTH, () => { column(b, { ...orderOf(D.order, D.thick / 2), shaft: SHAFT, slim: true }); veins(b, D.order, D.thick / 2, 3, k * 3.7 + low) })
+  if (near(b)) { const w = 0.34, y1 = TOP - 0.62; b.box(0, low, 0.05, 2 * w, y1 - low, 0.14, S.ivory, 'flr'); b.quad([-w, y1, 0.12], [w, y1, 0.12], [w * 1.25, TOP - 0.02, 0.2], [-w * 1.25, TOP - 0.02, 0.2], WHITE, 0.72, 0.72, 1, 1) } // a pilaster answers on the wall
   const [p, c] = beamLine(b), [q, e] = atticLine(b)
   pane(b, under(0, TOP, 0), -HALF, HALF, 0, z1, 0, S.shade)
   b.frame(p, -HALF, HALF, 0, z1, c, 9, 'flr'); b.frame(q, -HALF, HALF, 0, z1, e, 9, 'flr'); K.slab(b, -HALF - 0.1, HALF + 0.1, -0.1, z1 + 0.1, ATTIC, WHITE)
@@ -108,7 +117,7 @@ function portal(b, map, u, half, high, k) {
   for (const s of SIDES) { on(b, map, u + s * (half + 0.33), 0, 0, () => K.pilaster(b, { w: 0.5, h: high + 0.1, out: 0.18, shaft: VEINED })); const q = [m(s * (half + 0.02), 0, -0.12), m(s * (half + 0.02), 0, 0.1), m(s * (half + 0.02), high, 0.1), m(s * (half + 0.02), high, -0.12)]; b.quad(...(s > 0 ? q : q.reverse()), WHITE) }
   bar(b, m, -w, high + 0.28, w, high + 0.28, 0.4, 0.26, WHITE); bar(b, m, -w - 0.12, high + 0.55, w + 0.12, high + 0.55, 0.16, 0.42, S.ivory)
   b.tri(m(-w, high + 0.6, 0.12), m(w, high + 0.6, 0.12), m(0, high + 1.5, 0.12), BLUE); for (const s of SIDES) bar(b, m, s * (w + 0.18), high + 0.66, 0, high + 1.6, 0.2, 0.42, WHITE)
-  if (near(b)) on(b, map, u, high + 0.98, 0.14, () => { b.lathe([[0.27, 0], [0.2, 0.08], [0, 0.12]], 8, S.gilt) }, 0) // a gilt boss
+  if (near(b)) on(b, map, u, high + 0.98, 0.14, () => b.at(0, 0, 0, () => b.lathe([[0.27, 0], [0.2, 0.08], [0, 0.12]], 8, S.gilt), 0, 1, pi / 2)) // a gilt boss
 }
 function longWall(b, s) { // s = 1: towards Peace, -1: towards Augustus. u runs along the wall; z = s * u
   const map = s > 0 ? faceTo(D.face, 0, -pi / 2) : faceTo(-D.face, 0, pi / 2), U = (z) => s * z, z0 = -25.4, z1 = 42.6, u0 = min(U(z0), U(z1)), u1 = max(U(z0), U(z1)), w = s > 0 ? walls.peace : walls.augustus, d = U(w.door), hole = [d - w.half - 0.04, d + w.half + 0.04, 0, w.high]
@@ -121,12 +130,12 @@ function longWall(b, s) { // s = 1: towards Peace, -1: towards Augustus. u runs 
     for (let i = 0; i < m; i++) { const p = a + ((c - a) * i) / m, q = a + ((c - a) * (i + 1)) / m, tone = b.jit(i % 2 ? WHITE : PALE, b.level ? 0.03 : 0); K.slab(b, min(x0, D.face * s), max(x0, D.face * s), p, q, F, tone); const f = [[x0, 0, s > 0 ? p : q], [x0, 0, s > 0 ? q : p], [x0, F, s > 0 ? q : p], [x0, F, s > 0 ? p : q]]; b.quad(...f, S.shade) }
     if (b.level) for (const [z, e] of [[w.door - gap, 1], [w.door + gap, -1]]) { const f = [[D.strip * s, 0, z], [D.face * s, 0, z], [D.face * s, F, z], [D.strip * s, F, z]]; b.quad(...(s * e > 0 ? f : f.reverse()), S.shade) }
   }
-  if (b.level) K.slab(b, min(x0, D.face * s), max(x0, D.face * s), w.door - gap, w.door + gap, 0.035, 0x8792a4)
+  if (b.level) { const p = (D.strip - 0.06) * s, q = (D.X - 0.47) * s; K.slab(b, min(p, q), max(p, q), w.door - gap, w.door + gap, 0.036, 0x9aa3b2) }
   const zs = range(D.bays).map(colZ), us = zs.map(U).sort((p, q) => p - q)
   us.forEach((u, i) => on(b, map, u, 0, 0, () => overColumn(b, i + (s > 0 ? 0 : 2))))
   const list = [u0 + (s > 0 ? 0 : 0), ...us, u1]
   // the nation that survives stands over Arachne, on the Peace side near the temple, as she does today
-  for (let i = 0; i < list.length - 1; i++) { const a = list[i], c = list[i + 1], mid = (a + c) / 2, end = i === 0 || i === list.length - 2, k = s > 0 ? round((mid + 7.05) / D.bay) + 20 : i + 1; between(b, map, a, c, k, { figure: true, scene: !end }); if (b.level && abs(mid - d) > 2) panel(b, map, mid, end ? 2.2 : 3.1) }
+  for (let i = 0; i < list.length - 1; i++) { const a = list[i], c = list[i + 1], mid = (a + c) / 2, end = i === 0 || i === list.length - 2, k = s > 0 ? round((mid + 7.05) / D.bay) + 20 : i + 1; between(b, map, a, c, k, { figure: true }); if (b.level && abs(mid - d) > 2) panel(b, map, mid, end ? 2.2 : 3.1) }
   if (near(b)) for (const z of s > 0 ? [28.95, 14.55, -4.65, -19.05] : [33.75, 9.75, -4.65, -19.05]) { /* lamps hang on the wall beside the columns */ const u = U(z) + 1.0, p = map(u, 3.3, 0.0); K.torch(b, p[0], p[1], p[2], s > 0 ? -pi / 2 : pi / 2, { power: 6, halo: 0.8 }) }
   if (near(b)) for (const e of [-1, 1]) { const p = map(d + e * (w.half + 0.95), 3.0, 0); K.torch(b, p[0], p[1], p[2], s > 0 ? -pi / 2 : pi / 2, { power: 5 }) }
 }
@@ -134,13 +143,14 @@ function longWall(b, s) { // s = 1: towards Peace, -1: towards Augustus. u runs 
 const route = (x, z) => { const t = max(0, min(1, (6 - z) / 22)), c = 11.6 * t * t * (3 - 2 * t); return min(abs(x - c), 9) } // the line everybody walks
 function paving(b) {
   const keep = (x, z) => !(abs(x) < 7.2 && z < -12.2), base = mix(WHITE, S.shade, 0.35), x = D.strip
-  if (!near(b)) { K.slab(b, -x, x, -11.6, 43, 0.02, base); for (const s of SIDES) K.slab(b, min(s * 7, s * x), max(s * 7, s * x), -26.2, -11.6, 0.02, base); for (const s of SIDES) K.slab(b, s * 9.6 - 0.45, s * 9.6 + 0.45, -20, 42, 0.04, 0x9aa3b2); return }
-  // long slabs that run the way people walk, two grey bands, and a paler, polished path worn by feet
-  const cols = [-x, -10.1, -9.1, -6.1, -3.05, 0, 3.05, 6.1, 9.1, 10.1, x], long = 4.35
-  K.slab(b, -x, x, -26.3, 43.2, 0.012, 0xa99a86)
-  for (let i = 0; i < cols.length - 1; i++) {
-    const a = cols[i], c = cols[i + 1], band = c - a < 1.2, L = band ? long * 1.5 : long, off = (i % 2) * L * 0.5
-    for (let z = -26.3 - off; z < 43.2; z += L) { const p = max(z, -26.3), q = min(z + L, 43.2); if (q - p < 0.3 || !keep((a + c) / 2, (p + q) / 2)) continue; const worn = max(0, 1 - route((a + c) / 2, (p + q) / 2) / 3.6); b.quad([a + 0.025, 0.03, q - 0.025], [c - 0.025, 0.03, q - 0.025], [c - 0.025, 0.03, p + 0.025], [a + 0.025, 0.03, p + 0.025], b.jit(band ? 0x98a2b4 : mix(dim(base, 0.84), WHITE, worn), 0.045)) }
+  if (!near(b)) { const c = dim(mix(WHITE, S.shade, 0.5), 0.86); K.slab(b, -x, x, -11.6, 43, 0.02, c); for (const s of SIDES) K.slab(b, min(s * 7, s * x), max(s * 7, s * x), -26.2, -11.6, 0.02, c); return }
+  // long white slabs, 1.65 x 0.56 m, that run the way people walk; the path everybody takes is worn paler
+  const nx = 49, w = (2 * x) / nx, long = 1.66
+  K.slab(b, -x, x, -26.3, 43.2, 0.008, 0xbcae98)
+  for (let i = 0; i < nx; i++) for (let z = -26.3 - ((i * 3) % 5) * 0.33; z < 43.2; z += long) {
+    const a = -x + i * w, p = max(z, -26.3), q = min(z + long, 43.2), m = a + w / 2, n = (p + q) / 2
+    if (q - p < 0.2 || !keep(m, n) || n > endZ(m) + 0.9 || n < wingZ(m) - 0.9) continue
+    const worn = max(0, 1 - route(m, n) / 3.6); b.quad([a + 0.014, 0.03, q - 0.014], [a + w - 0.014, 0.03, q - 0.014], [a + w - 0.014, 0.03, p + 0.014], [a + 0.014, 0.03, p + 0.014], b.jit(mix(dim(base, 0.86), WHITE, worn * 0.9), 0.035))
   }
   // the great drain runs underneath: two round covers with a face to swallow the rain
   for (const z of [28.4, 2.2]) b.at(-1.6, 0.035, z, () => { b.lathe([[0.72, 0], [0.66, 0.03], [0.5, 0.012], [0, 0.03]], 12, [S.shade, S.ivory, 0x8792a4]); for (const [p, q] of [[-0.17, -0.12], [0.17, -0.12], [0, 0.2]]) b.at(p, 0.035, q, () => b.lathe([[0.075, 0.005], [0, 0.005]], 6, C.dark)) })
@@ -175,7 +185,7 @@ function colonnade(b) {
 const endIn = arcIn(0, D.end.z - D.end.r, D.end.r, pi), endOut = arcOut(0, D.end.z - D.end.r, D.end.r + D.end.thick, 0) // endIn: x = -u; endOut: x = u
 const wingIn = arcIn(0, D.wing.z + D.wing.r, D.wing.r, 0), wingOut = arcOut(0, D.wing.z + D.wing.r, D.wing.r + D.wing.thick, pi) // wingIn: x = u; wingOut: x = -u
 const openings = (list, flip = 1) => list.map(({ u, half, spring }) => [flip * u - half, flip * u + half, 0, spring + half])
-function arched(b, map, { u, half, spring }, stone, { ring = 0.42, h = 0.09, other = LILAC, n = 11 } = {}) { const m = (a, v, q) => map(u + a, v, q); K.overArch(b, m, half, spring, half, spring + half, stone, { n: 10 }); K.wedges(b, m, half, ring, spring, WHITE, { n, h, other }); if (b.level) for (const s of SIDES) bar(b, m, s * (half + 0.2), 0, s * (half + 0.2), spring - 0.1, 0.36, 0.07, WHITE), bar(b, m, s * half - s * 0.04, spring - 0.05, s * (half + 0.44), spring - 0.05, 0.16, 0.14, S.ivory) }
+function arched(b, map, { u, half, spring }, stone, { ring = 0.42, h = 0.09, other = LILAC, n = 11, top = spring + half, tuck = 0 } = {}) { const m = (a, v, q) => map(u + a, v, q); K.overArch(b, (a, v, q) => m(a, v, q - tuck), half, spring, half + (tuck ? 0.03 : 0), top, stone, { n: 10 }); K.wedges(b, m, half, ring, spring, WHITE, { n, h, other }); if (b.level) for (const s of SIDES) bar(b, m, s * (half + 0.2), 0, s * (half + 0.2), spring - 0.1, 0.36, 0.07, WHITE), bar(b, m, s * half - s * 0.04, spring - 0.05, s * (half + 0.44), spring - 0.05, 0.16, 0.14, S.ivory) }
 function southWest(b) {
   const L = b.level, e = D.end, list = [{ ...e.side, u: -e.side.u }, { u: 0, ...e.mid }, e.side], holes = openings(list), X = 16.45, high = D.shared
   // towards the square
@@ -183,26 +193,29 @@ function southWest(b) {
   for (const q of list) arched(b, endIn, q, WHITE)
   const us = [...e.cols.map((u) => -u).reverse(), ...e.cols], l = [-X, ...us, X]
   us.forEach((u, i) => on(b, endIn, u, 0, 0, () => overColumn(b, i + 1, { block: 1 })))
-  for (let i = 0; i < l.length - 1; i++) between(b, endIn, l[i], l[i + 1], i + 2, { step: 3.8, figure: i > 0 && i < 6, scene: i > 0 && i < 6 })
+  for (let i = 0; i < l.length - 1; i++) between(b, endIn, l[i], l[i + 1], i + 2, { step: 3.8, figure: i > 0 && i < 6 })
   if (L) for (const u of [-5.4, 5.4]) { panel(b, endIn, u, 1.7, 2.35, 6.6) }
   // towards the Basilica: pale dressed stone
-  K.ashlar(b, endOut, -17.36, 17.36, 0, high - 0.35, S.travertine, { holes, course: 1.7, block: 4.6, vary: 0.05 }); for (const q of list) arched(b, endOut, q, S.travertine, { h: 0.12 })
+  const line = ((high - 0.35) / 8) * 4, cut = holes.map((q) => [q[0], q[1], 0, line]) // the courses stop at a joint over the arches
+  K.ashlar(b, endOut, -17.36, 17.36, 0, high - 0.35, S.travertine, { holes: cut, course: 1.7, block: 4.6, vary: 0.05 }); for (const q of list) { arched(b, endOut, q, S.travertine, { h: 0.12, top: line, tuck: 0.012 }) }
   for (const q of list) K.archWay(b, (a, v, h) => endOut(q.u + a, v, h), q.half, q.spring, e.thick, PALE, WHITE, 9)
   if (L) for (const q of list) { const z = endZ(q.u); K.slab(b, q.u - q.half, q.u + q.half, z - 0.1, z + e.thick + 0.1, 0.045, 0x8792a4) }
   K.run(b, endOut, -17.36, 17.36, L ? [[0, high - 0.6, 0.7], [0.2, high - 0.4], [0.3, high - 0.3], [0.3, high], [-1.1, high + 0.02]] : [[0, high - 0.6], [0.3, high], [-1.1, high]], [S.travertine, S.ivory, S.ivory, S.travertine], { step: L ? 6 : 9 })
   pane(b, (u, v, h) => endIn(u, v, h), -X, X, ATTIC - 0.05, high, -0.02, S.travertine)
   for (const s of SIDES) { const p = endIn(s * 17.36, 0, 0), q = endOut(-s * 17.36, 0, 0), f = [[p[0], 0, p[2]], [q[0], 0, q[2]], [q[0], high, q[2]], [p[0], high, p[2]]]; b.both(() => b.quad(...f, S.travertine)) }
+  // square piers at both corners: they finish the neighbours' long walls
+  for (const s of SIDES) { const x0 = D.pier, x1 = 17.42, z1 = 45.05, c = s * (x0 + x1) / 2, w = (x1 - x0) / 2, o = { du: L ? 1.4 : 9, dv: L ? 1.71 : 99, vary: L ? 0.05 : 0 }; skin(b, faceTo(c, z1), -w, w, 0, high, S.travertine, o); for (const [x, e, z0] of [[s * x0, -s, 42.9], [s * x1, s, 42.55]]) skin(b, faceTo(x, (z0 + z1) / 2, (e * pi) / 2), -(z1 - z0) / 2, (z1 - z0) / 2, 0, high, S.travertine, o); b.box(c, high, 43.85, 2 * w + 0.2, 0.32, 2.5, S.ivory, 'fblrtd') }
   if (near(b)) for (const u of [-3.45, 3.45]) { const p = endOut(u, 3.4, 0); K.torch(b, p[0], p[1], p[2], 0) }
 }
 function wings(b) { // the walls on both sides of the temple: an arch on the right, its twin on the left with doors that stay shut
   const L = b.level, w = D.wing, A = w.arch, X = 16.45, high = D.shared
   for (const s of SIDES) {
-    const a = s > 0 ? w.from - 0.1 : -X, c = s > 0 ? X : -w.from + 0.1, arch = { ...A, u: s * A.u }, holes = openings([arch])
+    const a = s > 0 ? w.from : -X, c = s > 0 ? X : -w.from, arch = { ...A, u: s * A.u }, holes = openings([arch])
     if (L) K.veneer(b, wingIn, a, c, marble, { holes, du: 3 }); else skin(b, wingIn, a, c, 0, TOP + 0.55, WHITE, { holes: s > 0 ? holes : [], du: 9, dv: 99, vary: 0 })
     if (L || s > 0) arched(b, wingIn, arch, WHITE)
     const us = w.cols.map((u) => s * u).sort((p, q) => p - q), l = [a, ...us, c]
     us.forEach((u, i) => on(b, wingIn, u, 0, 0, () => overColumn(b, i + 3 + s, { block: 1 })))
-    for (let i = 0; i < 3; i++) between(b, wingIn, l[i], l[i + 1], i + 4 + s, { step: 3, figure: i === 1, scene: i === 1 })
+    for (let i = 0; i < 3; i++) between(b, wingIn, l[i], l[i + 1], i + 4 + s, { step: 3, figure: i === 1 })
     if (s > 0) { K.archWay(b, (u, v, h) => wingIn(A.u + u, v, h), A.half, A.spring, w.thick, PALE, WHITE, 9); if (L) K.slab(b, A.u - A.half, A.u + A.half, wingZ(A.u, w.thick) - 0.1, wingZ(A.u) + 0.1, 0.045, 0x8792a4) }
     else { // bronze doors with owls' eyes for bosses
       const m = (u, v, h) => wingIn(-A.u + u, v, h); K.archWay(b, m, A.half, A.spring, 0.42, PALE, WHITE, 9); pane(b, m, -A.half, A.half, 0, A.spring, -0.4, dim(BRONZE, 0.8)); K.overArch(b, (u, v, h) => m(u, v, h - 0.4), 0.01, A.spring, 0.01, A.spring, BLUE); pane(b, m, -A.half, A.half, A.spring, A.spring + A.half, -0.42, BLUE)
@@ -218,7 +231,7 @@ function wings(b) { // the walls on both sides of the temple: an arch on the rig
 function horseshoe(b) { // the way in from the Subura: a court like a horseshoe, two rows high
   const L = b.level, S0 = D.shoe, r = S0.r, R = r + S0.thick, zf = -45, m = arcIn(S0.x, S0.z, r, pi), o = arcOut(S0.x, S0.z, R, 0), rad = pi / 180, q = (r * pi) / 2, one = 4.75, two = one + 0.95, top = S0.high
   const all = S0.at.map((t) => ({ u: -t * rad * r, half: S0.arch, spring: S0.spring, open: S0.open.includes(t), t }))
-  if (!L) { skin(b, m, -q, q, 0, one, WHITE, { holes: openings(all.filter((a) => a.open)), du: 5, dv: 99, vary: 0 }); skin(b, m, -q, q, one, top, PALE, { du: 4, dv: 99, vary: 0 }); for (const a of all) pane(b, (u, v, h) => m(a.u + u, v, h), -a.half, a.half, 0, a.spring + 0.9, a.open ? -0.7 : 0.06, a.open ? 0x4b4450 : BLUE) }
+  if (!L) { skin(b, m, -q, q, 0, one, WHITE, { holes: openings(all.filter((a) => a.open)), du: 2, dv: 99, vary: 0 }); skin(b, m, -q, q, one, top, PALE, { du: 2, dv: 99, vary: 0 }); for (const a of all) { const k = (u, v, h) => m(a.u + u, v, h); pane(b, k, -a.half, a.half, 0, a.spring + 0.95, a.open ? -0.7 : 0.17, a.open ? 0x4b4450 : BLUE); if (!a.open) pane(b, k, -0.32, 0.32, 0, 3.1, 0.3, WHITE); pane(b, k, -0.9, 0.9, two + 0.65, top - 1.45, 0.14, BLUE) } }
   else {
     K.veneer(b, m, -q, q, [[0, 0.5, S.shade, 0.07], [0.5, one, 'luna']], { holes: openings(all), du: 1.4, curved: true })
     for (const a of all) {
@@ -228,16 +241,16 @@ function horseshoe(b) { // the way in from the Subura: a court like a horseshoe,
     }
     for (const t of [-90, -54, -18, 18, 54, 90]) { on(b, m, -t * rad * r * 0.985, 0, 0, () => K.pilaster(b, { w: 0.55, h: one, out: 0.16, shaft: PALE, flutes: near(b) ? 2 : 0 })); on(b, m, -t * rad * r * 0.985, two, 0, () => K.pilaster(b, { w: 0.48, h: top - 0.9 - two, out: 0.13, shaft: PALE, flutes: near(b) ? 2 : 0 })) }
     K.beam(b, m, -q, q, one, 0.95, { plain: true, step: 1.7, out: 0.3, frieze: S.shade }); skin(b, m, -q, q, two, top - 0.9, PALE, { du: 2, dv: 9 }); K.beam(b, m, -q, q, top - 0.9, 0.88, { plain: true, step: 1.7, out: 0.38, frieze: S.shade })
-    for (const a of all) { const k = (u, v, h) => m(a.u + u, v, h); K.framed(b, k, -1.05, 1.05, two + 0.5, top - 1.3, WHITE, BLUE, { t: 0.16, h: 0.05 }); if (near(b)) on(b, k, 0, (two + top - 0.8) / 2, 0.1, () => b.at(0, 0, 0, () => { b.lathe([[0.62, 0], [0.5, 0.1], [0, 0.14]], 10, [WHITE, LILAC]) }, 0, 1, pi / 2)) }
+    for (const a of all) { const t = a.t * rad, flat = faceTo(S0.x + r * sin(t), S0.z + r * cos(t), t + pi), k = (u, v, h) => flat(u, v, h + 0.11); K.framed(b, k, -1.05, 1.05, two + 0.5, top - 1.3, WHITE, BLUE, { t: 0.16, h: 0.05 }); if (near(b)) on(b, k, 0, (two + top - 0.8) / 2, 0.1, () => b.at(0, 0, 0, () => { b.lathe([[0.62, 0], [0.5, 0.1], [0, 0.14]], 10, [WHITE, LILAC]) }, 0, 1, pi / 2)) }
   }
   // straight arms to the street, their ends, the outside of the curve above the roofs, the top
   for (const s of SIDES) {
     const f = faceTo(S0.x + s * r, (S0.z + zf) / 2, (-s * pi) / 2), l = (S0.z - zf) / 2, e = faceTo(S0.x + s * (r + S0.thick / 2), zf, pi), h = S0.thick / 2
-    if (L) { K.veneer(b, f, -l, l, [[0, 0.5, S.shade, 0.07], [0.5, one, 'luna'], [one, two, S.ivory, 0.1], [two, top, PALE]], { du: 9 }); K.run(b, f, -l, l, [[0, top - 0.4], [0.36, top - 0.25], [0.36, top]], [S.ivory, WHITE], { step: 9 }) } else pane(b, f, -l, l, 0, top, 0, WHITE)
+    if (L) { K.veneer(b, f, -l, l, [[0, 0.5, S.shade, 0.07], [0.5, two, 'luna'], [one, two, S.ivory, 0.1], [two, top, PALE]], { du: 9 }); K.run(b, f, -l, l, [[0, top - 0.4], [0.36, top - 0.25], [0.36, top]], [S.ivory, WHITE], { step: 9 }) } else pane(b, f, -l, l, 0, top, 0, WHITE)
     pane(b, e, -h, h, 0, top, 0, WHITE); if (L) b.at(S0.x + s * (r + h), 0, zf, () => { K.pilaster(b, { w: 0.74, h: top - 0.95, out: 0.14, shaft: VEINED, flutes: 3 }); b.box(0, top - 0.95, 0.04, 1.1, 0.95, 0.5, WHITE, 'flrtd') }, pi)
     pane(b, faceTo(S0.x + s * R, (S0.z + zf) / 2, (s * pi) / 2), -l, l, 6.5, top, 0, S.tufa); K.slab(b, S0.x + s * (r + h) - h, S0.x + s * (r + h) + h, zf, S0.z, top, S.travertine)
   }
-  skin(b, o, (-R * pi) / 2, (R * pi) / 2, 6.5, top, S.tufa, { du: L ? 1.9 : 4.6, dv: L ? 1.6 : 99, vary: 0.06 })
+  skin(b, o, (-R * pi) / 2, (R * pi) / 2, 7.6, top, S.tufa, { du: L ? 1.9 : 4.6, dv: L ? 1.6 : 99, vary: 0.06 })
   for (let i = 0, n = L ? 14 : 6; i < n; i++) { const g = (k, d) => o((-R * pi) / 2 + (R * pi * k) / n, top, d), a = g(i, 0), c = g(i + 1, 0), d = g(i + 1, -S0.thick - 0.1), f = g(i, -S0.thick - 0.1); b.quad(a, c, d, f, S.travertine) }
   // the street comes in: basalt, and stone posts to keep the carts out
   if (near(b)) {
@@ -261,10 +274,17 @@ function backs(b) { // the outer walls beyond the neighbours, the street front b
   const g = faceTo((xr + 16.4) / 2, zf, pi), h = (16.4 - xr) / 2; K.ashlar(b, g, -h, h, 0, y1 - 0.3, S.tufa, { course: 1.0, block: 2.0 }); K.run(b, g, -h, h, [[0, y1 - 0.4, 0.7], [0.3, y1 - 0.15], [0.3, y1 + 0.05], [-0.6, y1 + 0.05]], [S.travertine, S.travertine, S.shade], { step: 9 })
   // roofs rise from the street to the bent walls, cut round the horseshoe
   const zb = -27.4, za = -44.7, Y = (z) => 9.35 + ((z - za) / (zb - za)) * 1.5, edge = (z, s) => { const d = z - S0.z, q = d <= 0 ? S0.r + S0.thick - 0.1 : sqrt(max(0, (S0.r + S0.thick - 0.1) ** 2 - d * d)); return S0.x + s * q }
-  const roof = (xa, xc, z0, z1, len) => K.ribRoof(b, (u, t, k) => { const z = z0 + (z1 - z0) * t, a = xa(z), c = xc(z); return [c + (a - c) * u, Y(z) + k, z] }, len, { pitch: 1.5, rows: 3 })
+  const roof = (xa, xc, z0, z1, len) => { K.ribRoof(b, (u, t, k) => { const z = z0 + (z1 - z0) * t, a = xa(z), c = xc(z); return [c + (a - c) * u, Y(z) + k, z] }, len, { pitch: 1.5, rows: 3 })
+    if (near(b)) for (const j of [1, 2]) { const z = z0 + ((z1 - z0) * j) / 3, p = min(xa(z), xc(z)), q = max(xa(z), xc(z)); b.quad([q, Y(z) - 0.04, z], [p, Y(z) - 0.04, z], [p, Y(z) + 0.05, z], [q, Y(z) + 0.05, z], TILE[1]) } } // the edge of each row of tiles
   const back = D.back + 0.1
-  roof(() => -16.4, () => -7, back, zb, 9.4); roof(() => -16.4, (z) => (hypot(0, 0), z > S0.z + 7 ? S0.x : edge(z, -1)), za, back, 16)
-  roof(() => 7, () => 16.4, back, zb, 9.4); roof((z) => (z > S0.z + 7 ? S0.x : edge(z, 1)), () => 16.4, za, back, 6)
+  for (const s of SIDES) pane(b, faceTo(s * 11.6, back + 0.03, pi), -4.8, 4.8, Y(back) - 0.5, Y(back) + 0.05, 0, TILE[1]) // closes the step between the upper and the lower roof
+  if (!L) { // far: the same roofs in a few slices that follow the curve
+    const zs = [za, S0.z, -40, -38, -36.6, S0.z + S0.r + S0.thick - 0.1, back]
+    for (const s of SIDES) { const o = s * 16.4; for (let i = 0; i < 6; i++) { const [p, q] = [zs[i], zs[i + 1]], e = (z) => (z > S0.z + S0.r + S0.thick - 0.11 ? S0.x : edge(z, s)), f = [[e(p), Y(p), p], [o, Y(p), p], [o, Y(q), q], [e(q), Y(q), q]]; b.quad(...(s > 0 ? f : f.reverse()), TILE[2]) } const g = [[s * 7, Y(back), back], [o, Y(back), back], [o, Y(zb), zb], [s * 7, Y(zb), zb]]; b.quad(...(s > 0 ? g : g.reverse()), TILE[2]) }
+    return
+  }
+  roof(() => -16.4, () => -7, back, zb, 9.4); roof(() => -16.4, (z) => (hypot(0, 0), z > S0.z + 7 ? S0.x : edge(z, -1)), za, back + 0.45, 16)
+  roof(() => 7, () => 16.4, back, zb, 9.4); roof((z) => (z > S0.z + 7 ? S0.x : edge(z, 1)), () => 16.4, za, back + 0.45, 6)
 }
 function ends(b) { southWest(b); wings(b); horseshoe(b); backs(b) }
 
@@ -277,7 +297,7 @@ function owl(b, s = 1, body = S.gilt) { // looking +z, 1 tall
   }, 0, s)
 }
 function temple(b) {
-  const L = b.level, x = D.side, st = D.stair, X = 2.5 * D.gap + 0.48, z0 = D.row + 0.48, zb = D.back, rise = POD / D.steps
+  const L = b.level, x = D.side, st = D.stair, X = D.across[2] + 0.48, z0 = D.row + 0.48, zb = D.back, rise = POD / D.steps
   for (const s of SIDES) mirror(b, s, () => { // podium and the cheeks beside the steps
     const len = D.cheek - D.back, m = faceTo(x, (D.cheek + D.back) / 2, pi / 2), f = faceTo((st + x) / 2, D.cheek), w = (x - st) / 2, bands = [[0, 0.34, S.ivory, 0.12], [0.34, POD - 0.3, LILAC], [POD - 0.3, POD, S.ivory, 0.14]]
     if (L) { K.veneer(b, m, -len / 2, len / 2, bands, { du: 2.2 }); K.veneer(b, f, -w, w + 0.12, bands, { du: 2 }) } else { pane(b, m, -len / 2, len / 2, 0, POD, 0, LILAC); pane(b, f, -w, w, 0, POD, 0, LILAC) }
@@ -287,7 +307,7 @@ function temple(b) {
   if (L) for (let i = 1; i <= D.steps; i++) { const y = POD - rise * i, z = D.front + D.run * (i - 1), n = near(b) ? 4 : 1; for (let k = 0; k < n; k++) { const a = -st + (2 * st * k) / n, c = a + (2 * st) / n; b.quad([a, y, z], [c, y, z], [c, y + rise, z], [a, y + rise, z], dim(S.ivory, 0.82)); if (i < D.steps) b.quad([a, y, z + D.run], [c, y, z + D.run], [c, y, z], [a, y, z], b.jit(WHITE, 0.03)) } }
   else b.quad([-st, 0, D.front + 4.1], [st, 0, D.front + 4.1], [st, POD, D.front], [-st, POD, D.front], dim(S.ivory, 0.88))
   if (near(b)) K.paving(b, { x0: -x, x1: x, z0: D.cellaFront, z1: D.front, y: POD, nx: 9, nz: 5, joint: 0, color: (i, j) => (i === 0 || i === 8 || j === 4 ? b.jit(0x98a2b4, 0.04) : (i + j) % 2 ? b.jit(LILAC, 0.03) : b.jit(WHITE, 0.03)) }); else K.slab(b, -x, x, D.cellaFront, D.front, POD, S.ivory)
-  for (const [cx, cz, front] of templeCols) b.at(cx, POD, cz, () => { if (L) column(b, { ...orderOf(D.height, 0.54), shaft: LILAC, slim: !front }); else { b.box(0, 0, 0, 0.95, D.height - 1.1, 0.95, LILAC, front ? 'fl' : 'lr'); b.box(0, D.height - 1.1, 0, 1.4, 1.1, 1.4, WHITE, front ? 'f' : 'lr') } })
+  for (const [cx, cz, front] of templeCols) b.at(cx, POD, cz, () => { if (L) (column(b, { ...orderOf(D.height, 0.54), shaft: SHAFT, slim: !front }), veins(b, D.height, 0.54, 5, cx + cz)); else { b.box(0, 0, 0, 0.95, D.height - 1.1, 0.95, SHAFT, 'flr'); b.box(0, D.height - 1.1, 0, 1.4, 1.1, 1.4, WHITE, 'flr') } })
   // beam round the porch: the dedication in front, ox skulls and the tools of sacrifice along the sides
   if (L) { const [prof, cols] = K.beamProfile(b, HIGH, D.beams, { out: 0.3 }); b.frame(prof, -X, X, zb, z0, cols, near(b) ? 4 : 99, 'flr') } else b.frame([[0, HIGH], [0.02, HIGH + 1.4], [0.6, HIGH + 1.8], [0.6, HIGH + 2.1]], -X, X, zb, z0, [WHITE, S.shade, WHITE], 99, 'flr')
   for (const [m, l] of [[faceTo(0, z0), X], [faceTo(X, (zb + z0) / 2, pi / 2), (z0 - zb) / 2], [faceTo(-X, (zb + z0) / 2, -pi / 2), (z0 - zb) / 2]]) K.teeth(b, m, -l, l, HIGH, D.beams, { teeth: 0.8, out: 0.3 })
@@ -304,12 +324,13 @@ function temple(b) {
   if (L) { skin(b, f, -c, c, POD, y2, WHITE, { holes: [[-h, h, POD, POD + D.doorHigh]], du: 2.2, dv: 2.4, vary: 0.03 }); K.doorway(b, (u, v, k) => f(u, v + POD, k), h, D.doorHigh, D.cellaFront - D.cellaDoor, { faces: 'f', t: 0.5, lintel: 0.85, trim: S.ivory, sill: 0x8792a4 }); for (const s of SIDES) if (near(b)) { panel(b, f, s * 4.2, 2.0, POD + 1.2, POD + 7.4); b.at(s * h, POD, D.cellaDoor - 0.02, () => leaf(b, h - 0.06), s > 0 ? pi / 2 - 0.12 : pi / 2 + 0.12) } }
   else { pane(b, f, -c, c, POD, y2, 0, WHITE); pane(b, f, -h, h, POD, POD + D.doorHigh, 0.05, 0x3d3a45) }
   // gable: an owl in an olive wreath
-  const y = HIGH + D.beams, sl = D.slope, rake = [[0.24, y - 0.5, 0.6], [0.4, y - 0.46, 0.85], [0.4, y - 0.26, 0.6], [0.8, y - 0.26, 0.8], [0.8, y - 0.03], [0.92, y + 0.1], [0.92, y + 0.2], [0.68, y + 0.22]]
-  if (near(b)) gable(b, { X, Z0: zb, Z1: z0, slope: sl, rake, colors: [S.ivory, S.ivory, S.shade, WHITE, WHITE, BRONZE, WHITE], ledge: y, field: BLUE, fieldOut: 0.02, fieldTop: y - 0.5, eave: { y: y - 0.06, inset: 0.88 }, roofY: y + 0.12, cols: 12, rows: 5, back: 5, ridge: 6, shades: TILE, dentil: { out: 0.4, y: y - 0.46, pitch: 0.8, size: 0.26, h: 0.2, color: S.ivory }, steps: 4, cover: 0.34 })
-  else {
+  const y = HIGH + D.beams, sl = D.slope, rake = [[-0.02, y - 0.5, 0.6], [0.24, y - 0.5, 0.6], [0.4, y - 0.46, 0.85], [0.4, y - 0.26, 0.6], [0.8, y - 0.26, 0.8], [0.8, y - 0.03], [0.92, y + 0.1], [0.92, y + 0.2], [0.68, y + 0.22]]
+  if (near(b)) gable(b, { X, Z0: zb, Z1: z0, slope: sl, rake, colors: [S.shade, S.ivory, S.ivory, S.shade, WHITE, WHITE, BRONZE, WHITE], ledge: y, field: BLUE, fieldOut: 0.02, fieldTop: y - 0.4, eave: { y: y - 0.06, inset: 0.88 }, roofY: y + 0.12, cols: 12, rows: 5, back: 5, ridge: 6, shades: TILE, dentil: { out: 0.4, y: y - 0.46, pitch: 0.8, size: 0.26, h: 0.2, color: S.ivory }, steps: 4, cover: 0.34 })
+  if (near(b)) b.box(0, y - 0.34, zb - 0.38, 2 * X + 1.6, 0.36, 0.78, S.ivory, 'blrtd') // the back cornice closes the gable from below
+  if (!near(b)) {
     const o = 0.88, yr = (q) => y + 0.18 + sl * (X + o - q), zf = z0 + o, n = L ? 5 : 1
-    b.tri([-X - 0.2, y, z0 + 0.1], [X + 0.2, y, z0 + 0.1], [0, yr(0) - 0.5, z0 + 0.1], BLUE); if (!L) b.tri([-1.1, y + 0.3, z0 + 0.2], [1.1, y + 0.3, z0 + 0.2], [0, y + 2.3, z0 + 0.2], S.gilt)
-    for (const s of SIDES) mirror(b, s, () => { for (let i = 0; i < n; i++) { const p = zf + ((zb - zf) * i) / n, q = zf + ((zb - zf) * (i + 1)) / n; b.quad([X + o, yr(X + o), p], [X + o, yr(X + o), q], [0, yr(0), q], [0, yr(0), p], TILE[i % 4]) } b.quad([0, yr(0) - 0.5, zf], [X + o, yr(X + o) - 0.42, zf], [X + o, yr(X + o), zf], [0, yr(0), zf], WHITE) }); b.tri([X, y, zb], [-X, y, zb], [0, yr(0), zb], S.ivory)
+    b.tri([-X - o, y, z0 + 0.1], [X + o, y, z0 + 0.1], [0, yr(0) - 0.08, z0 + 0.1], BLUE); if (!L) pane(b, under(0, HIGH, (D.cellaFront + z0) / 2), -X, X, -(z0 - D.cellaFront) / 2, (z0 - D.cellaFront) / 2, 0, S.shade); if (!L) b.tri([-1.1, y + 0.3, z0 + 0.2], [1.1, y + 0.3, z0 + 0.2], [0, y + 2.3, z0 + 0.2], S.gilt)
+    for (const s of SIDES) mirror(b, s, () => { for (let i = 0; i < n; i++) { const p = zf + ((zb - zf) * i) / n, q = zf + ((zb - zf) * (i + 1)) / n; b.quad([X + o, yr(X + o), p], [X + o, yr(X + o), q], [0, yr(0), q], [0, yr(0), p], TILE[i % 4]) } b.quad([0, yr(0) - 0.5, zf], [X + o, yr(X + o) - 0.42, zf], [X + o, yr(X + o), zf], [0, yr(0), zf], WHITE) }); b.quad([X + o, y - 0.1, zb], [-X - o, y - 0.1, zb], [-X - o, yr(X + o), zb], [X + o, yr(X + o), zb], S.ivory); b.tri([X + o, yr(X + o), zb], [-X - o, yr(X + o), zb], [0, yr(0), zb], S.ivory); b.tri([X - 0.5, y + 0.12, zb - 0.06], [-X + 0.5, y + 0.12, zb - 0.06], [0, yr(0) - 0.75, zb - 0.06], BLUE)
   }
   if (L) {
     b.at(0, y + 0.1, z0 + 0.14, () => {
@@ -344,7 +365,7 @@ function halls(b) {
   const H = D.hall, S0 = D.shoe, A = D.wing.arch, y = H.high, zN = H.z1, floor = [0xd9cbb4, 0xcbbba6, 0xe2d6c2], R = S0.r + S0.thick
   // floor of travertine slabs, worn like the square
   { const x0 = H.x0 - 0.1, x1 = 16.35, z0 = zN - 0.1, z1 = -26.2; K.paving(b, { x0, x1, z0, z1, y: 0.03, nx: 8, nz: 15, joint: 0.02, bed: 0x8f7f6a, keep: (x, z) => { const q = hypot(x - S0.x, z - S0.z), a = Math.atan2(x - S0.x, z - S0.z); return q > R - 0.05 || (q > S0.r + 0.3 && S0.open.some((t) => abs(a - (t * pi) / 180) < 0.17)) }, color: (i, j) => b.jit(mix(floor[(i * 2 + j) % 3], WHITE, 0.25), 0.05) }) }
-  const dado = [[0, 0.3, S.shade, 0.07], [0.3, 1.5, 'pavonazzetto'], [1.5, 1.64, 0x8792a4, 0.05], [1.64, y - 0.4, mix(S.ivory, 0xe9d6b0, 0.4)], [y - 0.4, y, WHITE, 0.1]]
+  const dado = [[0, 0.3, S.shade, 0.07], [0.3, 1.5, 'pavonazzetto'], [1.5, 1.64, 0x8792a4, 0.05], [1.64, y + 0.36, mix(S.ivory, 0xe9d6b0, 0.4)], [y - 0.4, y - 0.04, WHITE, 0.1]]
   const E = faceTo(D.face, 0, -pi / 2), W = faceTo(H.x0, 0, pi / 2); K.veneer(b, E, zN, -25.8, dado, { du: 3 }); K.veneer(b, W, 26.9, 35.8, dado, { du: 3 }) // W: u = -z
   const back = { ...A, u: -A.u }; K.veneer(b, wingOut, -16.5, -7.7, dado, { holes: openings([back]), du: 2.4 }); arched(b, wingOut, back, S.ivory)
   const o = arcOut(S0.x, S0.z, R, 0), arcs = S0.open.map((t) => ({ u: (t * pi * R) / 180, half: S0.arch, spring: S0.spring })), u0 = 0.17 * R, u1 = (R * pi) / 2
@@ -370,50 +391,50 @@ function halls(b) {
 }
 // ------------------------------------------------------------------------------------------------------------ the room of Minerva
 function cella(b) {
-  const w = D.cellaIn, y = POD, top = y + D.room, z1 = D.cellaDoor, z0 = D.cellaBack, mid = (z0 + z1) / 2, l = (z1 - z0) / 2, a = D.apse, spring = y + 4.6
+  const w = D.cellaIn, y = POD, top = y + D.room, z1 = D.cellaDoor, z0 = D.cellaBack, mid = (z0 + z1) / 2, l = (z1 - z0) / 2, a = D.recess, I = D.inner, spring = y + 4.6
   K.paving(b, { x0: -w, x1: w, z0, z1, y, nx: 9, nz: 6, joint: 0, color: (i, j) => (i === 0 || i === 8 || j === 0 || j === 5 ? b.jit(0x98a2b4, 0.04) : (i + j) % 2 ? b.jit(LILAC, 0.04) : b.jit(WHITE, 0.03)) })
   const bands = [[y, y + 0.35, S.shade, 0.07], [y + 0.35, y + 1.5, 'pavonazzetto'], [y + 1.5, y + 1.64, 0x8792a4, 0.05], [y + 1.64, top - 1.0, 'luna'], [top - 1.0, top, BLUE]]
   for (const s of SIDES) {
     const m = faceTo(s * w, mid, (-s * pi) / 2); K.veneer(b, m, -l, l, bands, { du: 2.2 }); K.swags(b, m, -l, l, top - 0.95, 0.85, { wide: 1.4, color: 0x7f8c3a }); K.run(b, m, -l, l, [[0, top - 1.1], [0.14, top - 1.0], [0, top - 0.98]], WHITE, { step: 9 })
-    for (const u of [-l + 0.35, -1.4, 1.4, l - 0.35]) on(b, m, u, y, 0, () => K.pilaster(b, { w: 0.55, h: D.room - 1.1, out: 0.16, shaft: LILAC }))
-    // cloths woven for the goddess, hung between the pilasters
-    ;[[-2.55, 0x5b3a78, S.gilt], [0, 0x2f5f92, WHITE], [2.55, 0x8c2f4a, S.gilt]].forEach(([u, c, trim], i) => { const n = 6, W = 0.78, yb = y + 2.4, yt = y + 6.6; for (let k = 0; k < n; k++) { const p = u - W + (2 * W * k) / n, q = p + (2 * W) / n, g = (j) => (j % 2 ? 0.2 : 0.07), Q = (v0, v1, col) => b.quad(m(p, v0, g(k)), m(q, v0, g(k + 1)), m(q, v1, g(k + 1)), m(p, v1, g(k)), col, k % 2 ? 1.05 : 0.8, k % 2 ? 0.8 : 1.05, k % 2 ? 0.8 : 1.05, k % 2 ? 1.05 : 0.8); Q(yb, yb + 0.4, trim); Q(yb + 0.4, yb + 1.5, c); Q(yb + 1.5, yb + 1.85, trim); Q(yb + 1.85, yt, c); if (k % 2) carved(b, m, (p + q) / 2, yb + 2.5 + (i % 2) * 0.4, [[0.1, 0], [0, 0.16], [-0.1, 0], [0, -0.16]], trim, 0.27) } bar(b, m, u - 0.95, yt + 0.05, u + 0.95, yt + 0.05, 0.1, 0.26, S.gilt) })
+    // six columns along the wall with a gilt-edged shelf over them; cloths woven for the goddess hang between
+    for (const i of range(I.n)) b.at(s * I.x, y, I.first - i * I.gap, () => { column(b, { ...orderOf(I.h, I.r), shaft: SHAFT, slim: true }); veins(b, I.h, I.r, 2, i + s) })
+    { const X = (s * (I.x - 0.3 + w)) / 2, d = w - I.x + 0.3; b.box(X, y + I.h, mid, d, 0.5, 2 * l, WHITE, s > 0 ? 'ld' : 'rd'); b.box(X, y + I.h + 0.5, mid, d + 0.2, 0.16, 2 * l, S.gilt, s > 0 ? 'ltd' : 'rtd') }
+    for (const i of range(I.n - 1)) { const u = s * (I.first - (i + 0.5) * I.gap - mid), [c, trim] = [[0x5b3a78, S.gilt], [0x2f5f92, WHITE], [0x8c2f4a, S.gilt]][i % 3], n = 4, W = 0.42, yb = y + 1.9, yt = y + 4.6; for (let k = 0; k < n; k++) { const p = u - W + (2 * W * k) / n, q = p + (2 * W) / n, g = (j) => (j % 2 ? 0.17 : 0.07), Q = (v0, v1, col) => b.quad(m(p, v0, g(k)), m(q, v0, g(k + 1)), m(q, v1, g(k + 1)), m(p, v1, g(k)), col, k % 2 ? 1.05 : 0.8, k % 2 ? 0.8 : 1.05, k % 2 ? 0.8 : 1.05, k % 2 ? 1.05 : 0.8); Q(yb, yb + 0.35, trim); Q(yb + 0.35, yb + 1.2, c); Q(yb + 1.2, yb + 1.5, trim); Q(yb + 1.5, yt, c) } bar(b, m, u - 0.5, yt + 0.04, u + 0.5, yt + 0.04, 0.08, 0.22, S.gilt) }
     b.at(s * 3.35, y, -32.4, () => K.lampStand(b, 2.6)); lamp(b, s * 3.35, y + 3.0, -32.4, 7, 0.9)
   }
   K.lozenges(b, under(0, top, 0), -w, w, z0, z1, { nu: 9, nv: 6, stone: S.ivory, heart: DEEP, other: BLUE })
   const f = faceTo(0, z1, pi); K.veneer(b, f, -w, w, bands, { holes: [[-D.door, D.door, y, y + D.doorHigh]], du: 2.4 }); K.doorway(b, (u, v, h) => f(u, v + y, h), D.door, D.doorHigh, 0.1, { faces: 'f' })
-  // back wall with the apse, a blue shell
-  const g = faceTo(0, z0); K.veneer(b, g, -w, -a, bands, { du: 2.4 }); K.veneer(b, g, a, w, bands, { du: 2.4 }); K.overArch(b, g, a, spring, a, top, WHITE, { n: 16 }); K.wedges(b, g, a, 0.4, spring, WHITE, { n: 15, other: LILAC, h: 0.09 })
-  for (const s of SIDES) on(b, g, s * (a + 0.4), y, 0, () => K.pilaster(b, { w: 0.6, h: spring - y, out: 0.16, shaft: VEINED }))
-  const N = 10, M = 5, V = (i, h) => { const t = pi - (pi * i) / N; return [cos(t) * a, h, z0 - sin(t) * D.apseDeep] }
-  for (let i = 0; i < N; i++) { b.quad(V(i, y), V(i + 1, y), V(i + 1, y + 1.6), V(i, y + 1.6), K.marbled(b, 'pavonazzetto', 0.4)); b.quad(V(i, y + 1.6), V(i + 1, y + 1.6), V(i + 1, spring), V(i, spring), b.jit(DEEP, 0.03)) }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const Q = (p, q) => { const t = pi - (pi * p) / N, k = (q * pi) / 2 / M; return [cos(t) * a * cos(k), spring + a * sin(k), z0 - sin(t) * D.apseDeep * cos(k)] }; b.quad(Q(i, j), Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1), i % 2 ? BLUE : WHITE, 0.75, 0.75, 1, 1) }
-  b.tri([-a, y + 0.005, z0], [a, y + 0.005, z0], [0, y + 0.005, z0 - D.apseDeep], WHITE); for (const s of SIDES) b.tri([s * a, y + 0.004, z0], [s * a * 0.7, y + 0.004, z0 - D.apseDeep * 0.75], [0, y + 0.004, z0 - D.apseDeep], WHITE)
+  // back wall with a square recess under a striped vault
+  const g = faceTo(0, z0), dp = D.recessDeep; K.veneer(b, g, -w, -a, bands, { du: 2.4 }); K.veneer(b, g, a, w, bands, { du: 2.4 }); K.overArch(b, g, a, spring, a, top, WHITE, { n: 16 }); K.wedges(b, g, a, 0.4, spring, WHITE, { n: 15, other: LILAC, h: 0.09 })
+  for (const s of SIDES) { on(b, g, s * (a + 0.4), y, 0, () => K.pilaster(b, { w: 0.6, h: spring - y, out: 0.16, shaft: VEINED })); const m = faceTo(s * a, z0 - dp / 2, (-s * pi) / 2); pane(b, m, -dp / 2, dp / 2, y, y + 1.6, 0, S.pavonazzetto); pane(b, m, -dp / 2, dp / 2, y + 1.6, spring, 0, DEEP) }
+  const bk = faceTo(0, z0 - dp); pane(b, bk, -a, a, y, y + 1.6, 0, S.pavonazzetto); pane(b, bk, -a, a, y + 1.6, spring, 0, DEEP); K.slab(b, -a, a, z0 - dp, z0, y + 0.005, WHITE)
+  for (let i = 0; i < 14; i++) { const p = (k, h) => { const t = pi - (pi * k) / 14; return g(cos(t) * a, spring + sin(t) * a, h) }; b.quad(p(i, 0), p(i + 1, 0), p(i + 1, -dp), p(i, -dp), i % 2 ? BLUE : WHITE, 0.95, 0.95, 0.75, 0.75); b.tri(bk(0, spring, 0), [p(i + 1, -dp)[0], p(i + 1, -dp)[1], z0 - dp], [p(i, -dp)[0], p(i, -dp)[1], z0 - dp], i % 2 ? BLUE : WHITE, 0.8, 1, 1) }
   // the statue on its base; before it a table with what people brought
   b.at(0, y, -34.05, () => { b.box(0, 0, 0, 3.1, 0.24, 2.1, S.ivory); b.box(0, 0.24, 0, 2.8, 0.95, 1.8, VEINED); b.box(0, 1.19, 0, 3.0, 0.2, 2.0, WHITE, 'fblrtd'); K.framed(b, faceTo(0, 0.9), -1.15, 1.15, 0.36, 1.08, S.gilt, BLUE, { t: 0.08 }); person(b, faceTo(0, 0.98), -0.5, 0.42, 0.6, 'stand', 1, 0.1); person(b, faceTo(0, 0.98), 0.5, 0.42, 0.6, 'sit', -1, 0.1); THING.loom(b, faceTo(0, 0.98), 0, 0.42, 0.6); b.at(0, 1.39, 0.05, () => goddess(b), 0, 4.3); b.at(-0.98, 1.39 + 4.3 * 0.68, 0.95, () => {}, 0); b.at(1.18, 1.39, 0.62, () => owl(b, 0.85), -0.2) })
   b.at(0, y, -32.1, () => { b.box(0, 0.82, 0, 2.3, 0.12, 0.8, WHITE, 'fblrtd'); for (const s of SIDES) b.box(s * 0.85, 0, 0, 0.24, 0.82, 0.6, LILAC, 'fblr'); [[-0.8, 0x7a3f8c], [-0.45, 0x2f6da6], [0.7, 0xb5383a]].forEach(([x, c]) => ball(b, x, 1.08, 0.05, 0.14, c)); b.box(0.15, 0.94, 0, 0.5, 0.12, 0.42, 0xf1e2c0, 'fblrt'); b.box(0.15, 1.06, 0, 0.5, 0.05, 0.12, 0x7a3f8c, 'fblrt'); b.at(-0.1, 0.94, 0.25, () => b.lathe([[0.05, 0], [0.09, 0.05], [0, 0.07]], 6, P.clay)) })
   // a loom that nobody may touch, and shelves of offerings
-  b.at(-4.6, y, -29.6, () => { for (const s of SIDES) b.box(s * 1.05, 0, 0, 0.13, 2.6, 0.13, C.wood, 'fblrt'); b.box(0, 2.5, 0, 2.4, 0.14, 0.17, C.wood, 'fblrtd'); b.both(() => { const m = faceTo(0, 0.02); pane(b, m, -0.9, 0.9, 1.2, 2.5, 0, 0x5b3a78); pane(b, m, -0.9, 0.9, 1.25, 1.4, 0.02, S.gilt); for (let i = 0; i < 11; i++) pane(b, m, -0.88 + i * 0.172, -0.85 + i * 0.172, 0.3, 1.2, 0, 0xe8d9b8) }); person(b, faceTo(0, 0.03), -0.45, 1.5, 0.8, 'stand', 1, 0.2); person(b, faceTo(0, 0.03), 0.4, 1.5, 0.8, 'kneel', -1, 0.1); for (let i = 0; i < 6; i++) b.box(-0.75 + i * 0.3, 0.18, 0, 0.16, 0.17, 0.12, P.clay, 'fblrt') }, pi / 2)
-  b.at(5.0, y, -29.6, () => { for (const h of [0.6, 1.25, 1.9]) b.box(0, h, 0, 2.9, 0.07, 0.6, C.wood, 'fblrtd'); for (const e of [-1.42, 0, 1.42]) b.box(e, 0, 0, 0.09, 2.3, 0.56, dim(C.wood, 0.85), 'fblrt'); for (let i = 0; i < 12; i++) { const h = [0.67, 1.32, 1.97][i % 3], x = -1.15 + (i % 6) * 0.45; if (i % 4 === 1) b.at(x, h, 0.1, () => owl(b, 0.32, i % 2 ? P.clay : BRONZE)); else if (i % 4 === 2) b.at(x, h, 0.1, () => b.lathe([[0.08, 0], [0.13, 0.14], [0.06, 0.26], [0.09, 0.32]], 6, P.clay)); else ball(b, x, h + 0.12, 0.1, 0.13, WOOL[i % 5]) } }, -pi / 2)
+  b.at(-4.2, y, -29.4, () => { for (const s of SIDES) b.box(s * 1.05, 0, 0, 0.13, 2.6, 0.13, C.wood, 'fblrt'); b.box(0, 2.5, 0, 2.4, 0.14, 0.17, C.wood, 'fblrtd'); b.both(() => { const m = faceTo(0, 0.02); pane(b, m, -0.9, 0.9, 1.2, 2.5, 0, 0x5b3a78); pane(b, m, -0.9, 0.9, 1.25, 1.4, 0.02, S.gilt); for (let i = 0; i < 11; i++) pane(b, m, -0.88 + i * 0.172, -0.85 + i * 0.172, 0.3, 1.2, 0, 0xe8d9b8) }); person(b, faceTo(0, 0.03), -0.45, 1.5, 0.8, 'stand', 1, 0.2); person(b, faceTo(0, 0.03), 0.4, 1.5, 0.8, 'kneel', -1, 0.1); for (let i = 0; i < 6; i++) b.box(-0.75 + i * 0.3, 0.18, 0, 0.16, 0.17, 0.12, P.clay, 'fblrt') }, pi / 2)
+  b.at(4.45, y, -29.4, () => { for (const h of [0.6, 1.25, 1.9]) b.box(0, h, 0, 2.9, 0.07, 0.6, C.wood, 'fblrtd'); for (const e of [-1.42, 0, 1.42]) b.box(e, 0, 0, 0.09, 2.3, 0.56, dim(C.wood, 0.85), 'fblrt'); for (let i = 0; i < 12; i++) { const h = [0.67, 1.32, 1.97][i % 3], x = -1.15 + (i % 6) * 0.45; if (i % 4 === 1) b.at(x, h, 0.1, () => owl(b, 0.32, i % 2 ? P.clay : BRONZE)); else if (i % 4 === 2) b.at(x, h, 0.1, () => b.lathe([[0.08, 0], [0.13, 0.14], [0.06, 0.26], [0.09, 0.32]], 6, P.clay)); else ball(b, x, h + 0.12, 0.1, 0.13, WOOL[i % 5]) } }, -pi / 2)
 }
 // Stands in for `halls` and `cella` while they are not loaded: every way that leads to them closed.
 function shut(b) {
   const A = D.wing.arch, S0 = D.shoe, wood = (m, half, spring, h) => { pane(b, m, -half - 0.05, half + 0.05, 0, spring + half, h, BRONZE); for (const e of SIDES) for (const [v0, v1] of [[0.3, spring * 0.45], [spring * 0.52, spring]]) K.framed(b, m, e * half * 0.5 - half * 0.42, e * half * 0.5 + half * 0.42, v0, v1, S.gilt, GREEN, { t: 0.12, h: h + 0.04 }) }
-  wood((u, v, h) => wingIn(A.u + u, v, h), A.half, A.spring, -0.6)
-  const m = arcIn(S0.x, S0.z, S0.r, pi); for (const t of S0.open) wood((u, v, h) => m((-t * pi * S0.r) / 180 + u, v, h), S0.arch, S0.spring, -0.45)
+  { const a = A.u / D.wing.r; wood(faceTo(D.wing.r * sin(a), D.wing.z + D.wing.r - D.wing.r * cos(a), -a), A.half + 0.03, A.spring, -0.6) }
+  for (const t of S0.open) { const a = (t * pi) / 180; wood(faceTo(S0.x + S0.r * sin(a), S0.z + S0.r * cos(a), a + pi), S0.arch + 0.08, S0.spring, -0.5) } // each door on one flat plane
   for (const s of SIDES) b.at(s * (D.door - 0.02), POD, D.cellaFront - 0.55, () => leaf(b, D.door - 0.0), 0, [-s, 1, 1])
 }
 const p = walls.peace
 export default {
   id: 'nerva', kind: 'grand', name: 'Forum of Nerva', sub: 'The passage forum with the temple of Minerva, as opened in AD 97', notes: [
     { kind: 'known', text: 'Domitian built it, Nerva opened it in AD 97. It is a street made into a forum: the old Argiletum, squeezed between two others. People also called it Transitorium, the way through.' },
-    { kind: 'known', text: 'There was no room for covered walks. Instead columns stood just off the walls, and the beam steps out over each one. Two still stand in Rome, nicknamed the Colonnacce.' },
+    { kind: 'known', text: 'There was no room for covered walks. Instead white, violet-veined columns stood just off the walls, and the beam steps out over each. Two still stand, nicknamed the Colonnacce.' },
     { kind: 'known', text: 'On the surviving frieze Minerva strikes a kneeling girl, usually read as Arachne, who wove too well. Around her women spin, weave and dye.' },
     { kind: 'likely', text: 'Tall women stood above, one between each two columns. One survives, long called Minerva; many now see her as a people of the empire, the Pirusti of the Balkans.' },
-    { kind: 'known', text: 'The temple stood until 1606, when Pope Paul V took its marble for a fountain and a chapel. Drawings made before that keep its six columns and its inscription, shortened here.' },
+    { kind: 'known', text: 'The temple stood until 1606, when Pope Paul V took its marble for a fountain and a chapel. Drawings of the ruin keep its six columns and part of its inscription.' },
     { kind: 'known', text: 'From the Subura you came in by a court shaped like a horseshoe behind the temple. The poet Martial sends his readers to a bookseller close by, named Secundus.' },
-    { kind: 'likely', text: 'The three arches towards the Roman Forum: one old source counts two. The bronze statues along the top are also only thought likely.' },
-    { kind: 'guessed', text: 'The blue behind the carvings, the owl in the gable, the temple’s height and room, where the bookshop stood, both side doors, the paving and everyone selling on it.' },
+    { kind: 'likely', text: 'The three arches towards the Roman Forum: one old source counts two. How many columns there were is not certain either: about fifty, against 36 in this shorter forum.' },
+    { kind: 'likely', text: 'A little shrine of Janus, the god with four faces, stood here too, says Martial: one face for each forum. Nobody has found it, so it is left out.' },
+    { kind: 'guessed', text: 'The blue behind the carvings, who the statues on top were, the owl, the temple’s height and furnishings, the exact place of the bookshop, both side doors and everyone selling on the paving.' },
   ],
   pieces: {
     colonnade: { w: 33, d: 69, h: 15.5, versions: ['near', 'far'], cell: 0.3, draw: colonnade },
