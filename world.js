@@ -482,6 +482,13 @@ for (const o of objects) {
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
 }
+// The Aventine's stepped mound stood in for the hill. The bigger city has the hill itself (extent.js), so there the name
+// belongs to a spot near the top of its main stair, and nothing is built for it.
+if (MAP.version > 1) {
+  objects.splice(objects.findIndex((o) => o.kind === 'aventine'), 1)
+  const { x, z } = sites.aventine
+  Object.assign(sites.aventine, { radius: 8, arrive: { x, z } })
+}
 // Remove legacy scenery in relocated precincts.
 for (let i = objects.length - 1; i >= 0; i--) {
   const o = objects[i],

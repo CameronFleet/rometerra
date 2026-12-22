@@ -4,7 +4,7 @@
 // a requirement (Athletics level and quests done) and a kind for the animation. Locked ones
 // show on the map with a lock and their requirement. Unlocked ones are taken from the map or
 // on foot at either end, and the Go/walk planner uses them when they save enough. Pure: no DOM.
-import { SCALE, spots } from './extent.js'
+import { MAP, SCALE, spots } from './extent.js'
 import { moved } from './places-2.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
@@ -16,7 +16,7 @@ import { text } from './quests/text-ink2.js'
 const T = text.shortcuts
 const row = (id, key, kind, athletics, saves, line, quests) => ({ id, key, kind, athletics, saves, line, ...(quests ? { quests } : {}), name: T[key].name, text: T[key].line, lockedText: T[key].locked })
 export const shortcuts = [
-  row('velabrum-gap', 'velabrum', 'gap', 6, 'Forum ↔ Forum Boarium', [[-71, 53], [-83, 88], [-95, 121]]),
+  row('velabrum-gap', 'velabrum', 'gap', 6, MAP.version > 1 ? 'Vicus Iugarius ↔ Forum Boarium' : 'Forum ↔ Forum Boarium', [[-71, 53], [-83, 88], [-95, 121]]),
   row('subura-roofs-west', 'suburaWest', 'roofs', 15, 'Argiletum ↔ Subura centre', [[53, -90], [115, -50]]),
   row('basilica-scaffold', 'basilica', 'scaffold', 18, 'Across the Forum’s south side', [[-21, 33], [-15, 6]]),
   row('swim-tiber', 'tiber', 'swim', 20, 'Campus Martius ↔ Transtiberim', [[-460, 28], [-460, 61], [-460, 94]]),

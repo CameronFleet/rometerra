@@ -139,6 +139,12 @@ Settled last (22 Dec, afternoon) against plan v3 (6,167 houses), its terrace wal
 the street builder's own ground. The six new quest places in the plan (`quest-places.json`) are asked for their room too: a clear,
 level circle or box, standing room for six before Castor's steps, and a plot with a door for Prima.
 
+The Aventine has no mound on map 2: the hill is real there, and the name belongs to open ground near the top of its main stair.
+
+Moved out of their own words, more than 20 m from the scaled spot (still to be written for map 2): the Campus course says "round the
+Saepta pens", and its nearest gate is now 124 m from them; the Aventine stair says "up the Aventine cliff", and until its rock face
+is built both ends stand on level ground.
+
 Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 878 m), so pars and best times stand. The
 Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
 210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with six gates two to seven
