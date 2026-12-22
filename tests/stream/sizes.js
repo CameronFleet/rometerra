@@ -1,7 +1,7 @@
 // How big should a square be, and how many pages must the pool hold? Every square of today's city made once, and the
 // ring counted at every place Lucius can stand (on a 24 m grid inside the walls). node tests/stream/sizes.js 128
 const size = process.argv[2] || 128
-globalThis.location = { search: '?stream=1&area=' + size }
+globalThis.location = { hostname: '127.0.0.1', search: (process.env.ROME_MAP === '2' ? '?map=2&' : '?') + 'stream=1&area=' + size }
 const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 1 : any), apply: () => any, set: () => true })
 globalThis.document = { createElement: () => ({ getContext: () => any, width: 1, height: 1 }) }
 const T = await import('three'), { relief } = await import('../../landscape.js')

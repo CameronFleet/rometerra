@@ -3,7 +3,7 @@
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { open, done } from '../tests/stream/lib.js'
 const MIN = Number(process.env.MIN || 48) * 1024, SMALL = Number(process.env.SMALL || 1.1)
-const g = await open({ begin: false })
+const g = await open({ begin: false, extra: process.env.EXTRA || '' }) // (opens a browser: run it through heavy.sh)
 const list = await g.page.evaluate(([MIN, SMALL]) => {
   const uses = new Map(), out = []
   __t.view.scene.traverse((o) => o.geometry && uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1))
