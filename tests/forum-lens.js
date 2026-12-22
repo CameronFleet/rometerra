@@ -13,7 +13,7 @@ const out = resolve(process.argv[2]), ids = (process.argv[3] || 'caesarforum,for
 const { fresh, saveKey } = await import('../game.js')
 const { PLAN } = await import('../city-plan.js')
 const { walkable } = await import('../world.js')
-const { great, without } = await import('../great.js')
+const { great, within, without } = await import('../great.js')
 const swing = process.argv[4] === 'swing', JUMP = 5 // metres from one frame to the next
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
@@ -53,6 +53,7 @@ try {
     const o = great[id], under = []
     for (let u = -o.w / 2; u < o.w / 2; u++) for (let v = -o.d / 2; v < o.d / 2; v++) {
       const q = without(o, u, v), x = Math.round(q.x), z = Math.round(q.z)
+      if (!o.room(...within(o, x, z))) continue
       if (walkable(x, z) && o.room(u, v) && (process.env.OPEN ? o.ceiling(u, v) > 20 : o.ceiling(u, v) < 12) && under.every((k) => Math.hypot(k.x - x, k.z - z) > 24)) under.push({ x, z })
     }
     for (const q of under.slice(0, 4)) {
