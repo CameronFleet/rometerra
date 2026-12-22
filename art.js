@@ -156,21 +156,28 @@ function stand(g){
 let pos = [],
   colors = []
 const shapes = new Map()
+const corner = new T.Vector3(),
+  turn = new T.Quaternion(),
+  euler = new T.Euler(),
+  tints = new Map()
+const tint = (hex) => {
+  if (typeof hex !== 'number') return new T.Color(hex)
+  if (!tints.has(hex)) tints.set(hex, new T.Color(hex))
+  return tints.get(hex)
+}
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
   if (!shapes.has(id)) {
     const g = make()
     shapes.set(id, (g.index ? g.toNonIndexed() : g).getAttribute('position'))
   }
-  const p = shapes.get(id),
-    c = new T.Color(color)
-  const v = new T.Vector3(),
-    rot = new T.Euler(rx, ry, rz, 'YXZ')
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i)
-    v.x *= w
-    v.y *= h
-    v.z *= d
-    if (rx || ry || rz) v.applyEuler(rot)
+  const p = shapes.get(id).array,
+    c = tint(color),
+    v = corner,
+    turned = rx || ry || rz
+  if (turned) turn.setFromEuler(euler.set(rx, ry, rz, 'YXZ')) // once, not at every corner
+  for (let i = 0; i < p.length; i += 3) {
+    v.set(p[i] * w, p[i + 1] * h, p[i + 2] * d)
+    if (turned) v.applyQuaternion(turn)
     pos.push(x + v.x, y + v.y, z + v.z)
     colors.push(c.r, c.g, c.b)
   }

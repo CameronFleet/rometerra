@@ -833,12 +833,14 @@ export const regions = [
     ],
   ],
 ].map(([num, name, u, v, outline]) => ({ num, name, point: at(u, v), outline: project(outline) }))
+let lastFirst // regions, last first, with their boxes
 export function regionAt(x, z) {
-  return regions
-    .slice()
-    .reverse()
-    .find((r) => {
-      const p = r.outline
+  return (lastFirst ??= regions
+    .map((r) => ({ r, x0: Math.min(...r.outline.map((p) => p[0])), x1: Math.max(...r.outline.map((p) => p[0])), z0: Math.min(...r.outline.map((p) => p[1])), z1: Math.max(...r.outline.map((p) => p[1])) }))
+    .reverse())
+    .find((q) => {
+      if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) return false
+      const p = q.r.outline
       let inside = false
       for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
         const [a, b] = p[i],
@@ -846,7 +848,7 @@ export function regionAt(x, z) {
         if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) inside = !inside
       }
       return inside
-    })
+    })?.r
 }
 export function district(x, z) {
   // Named local quarters inside the larger regions on the printed plan.

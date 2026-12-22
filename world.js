@@ -581,6 +581,9 @@ for (const lot of [
 const handPlaced = objects.filter((o) => o.kind === 'house')
 for (const o of handPlaced) objects.splice(objects.indexOf(o), 1)
 const footprints = []
+const LOT = 60,
+  lotIndex = new Map()
+let indexed = 0 // how many of them are in the index (indexLots)
 solids.length = 0
 function block(x, z, w, d) {
   solids.push([x, z, w, d])
@@ -689,12 +692,32 @@ export function freeLot(x, z, w, d, gap = 2, yaw = 0) {
   const ex = spanX(w, d, yaw),
     ez = spanZ(w, d, yaw)
   let mine = null
-  return footprints.every(([a, b, c, f, turn = 0]) => {
-    if (Math.abs(a - x) > ex + spanX(c, f, turn) + gap || Math.abs(b - z) > ez + spanZ(c, f, turn) + gap) return true
-    if (!yaw && !turn) return false
-    mine ??= corners({ x, z, w, d, yaw }, gap / 2)
-    return !overlap(mine, corners({ x: a, z: b, w: c, d: f, yaw: turn }, gap / 2))
-  })
+  const i1 = Math.floor((x + ex + gap) / LOT),
+    j1 = Math.floor((z + ez + gap) / LOT)
+  indexLots()
+  for (let i = Math.floor((x - ex - gap) / LOT); i <= i1; i++)
+    for (let j = Math.floor((z - ez - gap) / LOT); j <= j1; j++)
+      for (const q of lotIndex.get(i * 4096 + j) || none) {
+        if (Math.abs(q[0] - x) > ex + q[5] + gap || Math.abs(q[1] - z) > ez + q[6] + gap) continue
+        if (!yaw && !q[4]) return false
+        mine ??= corners({ x, z, w, d, yaw }, gap / 2)
+        if (overlap(mine, corners({ x: q[0], z: q[1], w: q[2], d: q[3], yaw: q[4] }, gap / 2))) return false
+      }
+  return true
+}
+// The footprints by 60 m square (they are only ever added to), so a check looks at the few nearby, not all of them.
+const none = []
+function indexLots() {
+  for (; indexed < footprints.length; indexed++) {
+    const [a, b, c, f, turn = 0] = footprints[indexed],
+      q = [a, b, c, f, turn, spanX(c, f, turn), spanZ(c, f, turn)]
+    for (let i = Math.floor((a - q[5]) / LOT); i <= Math.floor((a + q[5]) / LOT); i++)
+      for (let j = Math.floor((b - q[6]) / LOT); j <= Math.floor((b + q[6]) / LOT); j++) {
+        const k = i * 4096 + j
+        if (lotIndex.has(k)) lotIndex.get(k).push(q)
+        else lotIndex.set(k, [q])
+      }
+  }
 }
 // M2-W11 (streets): the paved streets, rerouted round every landmark, monument and district lot (never
 // through one), then each house is turned to face its street. See streetplan.js.
