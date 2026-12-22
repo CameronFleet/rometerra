@@ -12,10 +12,14 @@ const flat = { visible: true } // these stand on their own shading: no soft spot
 const KEEPERS = 4 // shopkeepers seen from the street at a time
 let town = null,
   sheet = null,
-  waiting = null
+  waiting = null,
+  marks = [], // the word the neighbours chalk on every door at the end of the bath-house story (baths.js)
+  chalked = false
+export const chalkHouses = (on) => (chalked = on)
 
 // ---- The painted boards: one picture with every wording, one mesh for them all.
-const W = 1024, ROW = 80, COLS = 2, ROWS = Math.ceil(words.length / COLS), H = ROW * ROWS
+const CHALK = 'SATIS', WORDS = [...words, CHALK]
+const W = 1024, ROW = 80, COLS = 2, ROWS = Math.ceil(WORDS.length / COLS), H = ROW * ROWS
 const INK = '#ffe3a6'
 function paint(c) {
   c.clearRect(0, 0, W, H)
@@ -23,7 +27,10 @@ function paint(c) {
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.font = '600 52px Cinzel, Georgia, serif'
-  words.forEach((w, i) => c.fillText(w, ((i % COLS) + 0.5) * (W / COLS), (Math.floor(i / COLS) + 0.5) * ROW + 2, W / COLS - 24))
+  WORDS.forEach((w, i) => {
+    if (w === CHALK) (c.fillStyle = '#fff7dc'), (c.font = 'italic bold 70px Georgia')
+    c.fillText(w, ((i % COLS) + 0.5) * (W / COLS), (Math.floor(i / COLS) + 0.5) * ROW + 2, W / COLS - 24)
+  })
 }
 function lettering() {
   let map = null
@@ -45,14 +52,15 @@ function lettering() {
 }
 const BOARDS = { high: [3.26, 0.905, 2.7, 0.46], low: [2.88, 0.435, 2.9, 0.48] } // y, off the wall, width, height (trades.mjs)
 const boardAt = (h) => (h.trade === 'shrine' ? [2.88, 0.825, 2.9, 0.44] : BOARDS[h.board])
-// The four corners of a house's board, and where its words are in the picture.
-function letters(h) {
-  const [y, out, w, tall] = boardAt(h),
-    z = h.front + out * h.sz,
-    i = words.indexOf(h.text)
+// The four corners of a house's board (or of the word chalked on its street door), and where its words are in the picture.
+function letters(h, chalk = false) {
+  const [y, out, w, tall] = chalk ? [1.62, 0.09, 1.15, 0.36] : boardAt(h),
+    side = chalk ? h.door[0] : 0,
+    z = (chalk ? h.door[1] : h.front) + out * h.sz,
+    i = WORDS.indexOf(chalk ? CHALK : h.text)
   const at = [], uv = []
   for (const [u, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    const [a, b] = toWorld(h, (u * w) / 2, z)
+    const [a, b] = toWorld(h, side + (u * w) / 2, z)
     at.push(a, y + (t * tall) / 2, b)
     uv.push(((i % COLS) + 0.5 + u * 0.49) / COLS, 1 - (Math.floor(i / COLS) + 0.5 - t * 0.46) / ROWS)
   }
@@ -61,7 +69,7 @@ function letters(h) {
 function boards(root, list) {
   const pos = [], uv = [], normal = [], index = []
   list.forEach((h, i) => {
-    const q = (h.letters = letters(h))
+    const q = h.letters
     pos.push(...q.at)
     uv.push(...q.uv)
     for (let k = 0; k < 4; k++) normal.push(Math.sin(h.yaw), 0, Math.cos(h.yaw))
@@ -145,7 +153,9 @@ export function buildHouses(scene, cut, picks, rooms) {
       h.rooms = rooms.get(h.shop)
     }
   }
-  sheet = boards(scene, homes.filter((h) => h.text))
+  for (const h of homes) if (h.text) h.letters = letters(h)
+  marks = homes.filter((h) => h.trade === 'tavern' || h.trade === 'insula').map((h) => ({ of: h, yaw: h.yaw, letters: letters(h, true) }))
+  sheet = boards(scene, [...homes.filter((h) => h.text), ...marks])
   town = new Town({ root: scene, kit, things: [...homes, ...bridges], name: 'houses' })
   waiting = null
 }
@@ -187,6 +197,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still) {
       if (h.own) h.own.visible = h.faded && !h.hidden
     }
   }
+  for (const m of marks) showBoard(m, chalked && !m.of.faded && !m.of.hidden)
   for (const b of bridges) b.faded = (b.entry.ghost ?? 1) < 0.999
   town.update(camera, now, dt, lamp, still)
   sheet.material.emissive.setRGB(0.32 * lamp, 0.16 * lamp, 0.06 * lamp)

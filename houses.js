@@ -12,16 +12,16 @@ export const covered = (x, z) => x > -240 && x < 335 && z > -425 && z < 215
 const WALLS = [0xe6c08c, 0xd99a7a, 0xf0dcb4, 0xdba858, 0xe9cfa6, 0xcf8f66, 0xf2e2c4, 0xdcb48e, 0xe3a878],
   ROOFS = [0xffffff, 0xf2ddd0, 0xffeedd, 0xe6cfc0],
   CLOTH = [0xb5402c, 0x2f7f8c, 0xc9922f, 0x7c2f3a, 0x5f7d3a, 0x35618c]
-// For each model: its lot, how like others it looks (its outline), its solid parts [u, v, width, depth, height], where its
+// For each model: its lot, how like others it looks (its outline), the door to its stairs [u, v], its solid parts [u, v, width, depth, height], where its
 // side walls are (left, right), how high they stand, and which side is clear for a bridge.
 const MODELS = {
-  balcony: { lot: [14, 12], like: 'balcony', awning: 'balconyAwning', tall: 1, solid: [[0, -0.65, 12.6, 9.7, 13.2]], sides: [-6.3, 6.3], eaves: [12.5, 12.5] },
-  balconyLow: { lot: [14, 12], like: 'balcony', awning: 'balconyAwning', solid: [[0, -0.65, 12.6, 9.7, 10.6]], sides: [-6.3, 6.3], eaves: [9.8, 9.8] },
-  tower: { lot: [14, 12], like: 'tower', awning: 'towerAwning', tall: 1, solid: [[-2, -0.5, 8.4, 9.6, 15.6], [4.3, -1, 4.2, 8.6, 7.9]], sides: [-6.2, 6.4], eaves: [12, 7.8] },
-  towerLow: { lot: [14, 12], like: 'tower', awning: 'towerAwning', solid: [[-2, -0.5, 8.4, 9.6, 13.1], [4.3, -1, 4.2, 8.6, 7.9]], sides: [-6.2, 6.4], eaves: [9.6, 7.8] },
-  leaning: { lot: [10, 12], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 9.4], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.5, 0], eaves: [8.8, 0] },
-  upright: { lot: [10, 12], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 9.4], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [8.8, 8.8] },
-  cottage: { lot: [10, 12], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 6.8], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [6, 6] },
+  balcony: { lot: [14, 12], door: [3.15, 4.2], like: 'balcony', awning: 'balconyAwning', tall: 1, solid: [[0, -0.65, 12.6, 9.7, 13.2]], sides: [-6.3, 6.3], eaves: [12.5, 12.5] },
+  balconyLow: { lot: [14, 12], door: [3.15, 4.2], like: 'balcony', awning: 'balconyAwning', solid: [[0, -0.65, 12.6, 9.7, 10.6]], sides: [-6.3, 6.3], eaves: [9.8, 9.8] },
+  tower: { lot: [14, 12], door: [3.4, 3.3], like: 'tower', awning: 'towerAwning', tall: 1, solid: [[-2, -0.5, 8.4, 9.6, 15.6], [4.3, -1, 4.2, 8.6, 7.9]], sides: [-6.2, 6.4], eaves: [12, 7.8] },
+  towerLow: { lot: [14, 12], door: [3.4, 3.3], like: 'tower', awning: 'towerAwning', solid: [[-2, -0.5, 8.4, 9.6, 13.1], [4.3, -1, 4.2, 8.6, 7.9]], sides: [-6.2, 6.4], eaves: [9.6, 7.8] },
+  leaning: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 9.4], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.5, 0], eaves: [8.8, 0] },
+  upright: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 9.4], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [8.8, 8.8] },
+  cottage: { lot: [10, 12], door: [-3.15, 3.6], like: 'gable', awning: 'leaningAwning', solid: [[-0.6, -0.5, 7.8, 8.2, 6.8], [-1.2, -5.15, 5, 1.1, 2.7]], sides: [-4.55, 3.35], eaves: [6, 6] },
 }
 export const models = MODELS
 // Each sign on the lots (world.js) -> the piece that shows the trade, and what is painted on its board.
@@ -85,7 +85,8 @@ export const homeOf = (o) => byLot.get(o)
       const [bx, bz] = toWorld(q, u * sx * s, v0 + v * sz)
       return { x: bx, z: bz, w: a * sx, d: b * sz, h, yaw }
     })
-    const home = { ...q, ...best, trade: trade.piece, parts, tint, boxes, front, sx, sz, text: trade.words[best.word], board: trade.door ? 'low' : 'high', height: Math.max(...boxes.map((b) => b.h)) }
+    const door = [m.door[0] * sx * s, v0 + m.door[1] * sz] // the door to the stairs, in the lot's own frame
+    const home = { ...q, ...best, door, trade: trade.piece, parts, tint, boxes, front, sx, sz, text: trade.words[best.word], board: trade.door ? 'low' : 'high', height: Math.max(...boxes.map((b) => b.h)) }
     homes.push(home)
     byLot.set(q.of, home)
   }

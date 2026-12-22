@@ -6,7 +6,7 @@ import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
-import { buildHouses } from './houses-view.js'
+import { buildHouses, chalkHouses } from './houses-view.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
@@ -3479,6 +3479,7 @@ function streetLife(scene, lanes) {
       q.type = type
     }
     for (const mark of chalk) mark.visible = warned
+    chalkHouses(warned)
     for (const { a, x, z, job } of workers) {
       if (Math.abs(p.x - x) > 42 || Math.abs(p.z - z) > 40) continue
       a.body.getWorldPosition(loc)

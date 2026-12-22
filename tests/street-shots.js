@@ -76,6 +76,7 @@ try {
     await writeFile(out + '/scan.json', JSON.stringify(found))
   } else
     for (const name of names) {
+      if (process.env.BATH) await page.evaluate((n) => (window.__t.s.bath.step = n), +process.env.BATH) // 4: the word chalked on the doors
       const [x, z, yaw, pitch, zoom, light = 'day', reach] = SPOTS[name]
       await page.evaluate(async (r) => (await import('/houses-view.js').catch(() => null))?.tuneHouses(...(r || [78, 130])), reach)
       await stand(x, z, light)
