@@ -7,7 +7,7 @@
 import { PLAN } from './city-plan.js'
 import { objects, sites } from './world.js'
 import { greats } from './great.js'
-import { hills, river, decks, bridgeNames } from './geography.js'
+import { hills, river, decks, bridgeNames, district } from './geography.js'
 import { named, FACTS } from './viae.js'
 import { shrines } from './monuments.js'
 import { PLACES, HILLS, SEVEN, FORUMS, TIBER, BARGE, WALLS, ROADGATE, BRIDGE, TRADES } from './atlas-text.js'
@@ -19,8 +19,9 @@ export const FAR = 0.36, // below this: the seven hills, the forums as one name 
 export const levelOf = (k) => (k < FAR ? 0 : k < NEAR ? 1 : 2)
 // The greatest, most important first: drawn as small pictures even when the whole city is on the screen.
 export const GREATEST = ['colosseum', 'circus', 'pantheon', 'caracalla', 'diocletian', 'theatre', 'hadrian', 'fortress']
-export const PICTURE = 40 // how wide they are drawn at least, in CSS pixels
+export const PICTURE = 36 // how wide they are drawn at least, in CSS pixels
 const IMPERIAL = /^(caesarforum|forumaugustus|nerva|peace|forumtrajan)$/
+const plan = new Map((PLAN?.landmarks || []).map((q) => [q.id, q]))
 const modelled = new Set(greats.map((o) => o.id))
 
 // Does it stand yet? The plan's own data comes before the buildings do: until a building has its model, only bare walls
@@ -57,7 +58,7 @@ const once = (key, make) => (memo.has(key) || memo.set(key, make()), memo.get(ke
 
 // Straight stretches of a line: the best one for a name of each length, longest first, then more of them further on.
 // Returns [{ x, z, angle, long }]: a name may be as long as `long` metres there.
-export function stretches(pts, { bend = 0.05, repeat = 5 } = {}) {
+export function stretches(pts, { bend = 0.05, repeat = 5, most = 900 } = {}) {
   const at = [0]
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
   const len = at.at(-1)
@@ -68,7 +69,7 @@ export function stretches(pts, { bend = 0.05, repeat = 5 } = {}) {
     return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]
   }
   const out = []
-  for (let long = Math.min(len, 900); long > 24; long *= 0.8) {
+  for (let long = Math.min(len, most); long > 24; long *= 0.8) {
     const spots = []
     for (let s = 0, n = Math.max(1, Math.ceil((len - long) / (long / 5))); s <= n; s++) {
       const from = ((len - long) * s) / n, [a, b] = point(from), [c, d] = point(from + long), l = Math.hypot(c - a, d - b) || 1
@@ -92,12 +93,15 @@ const entry = (key, name, line, x, z, more) => ({ key, f: 'landmark', kind: 'pla
 export function ground() {
   return once('ground', () => {
     const out = []
-    for (const [name, x, z] of hills) {
+    for (const [name, x, z, w, d] of hills) {
       if (!HILLS[name]) continue
       const seven = SEVEN.indexOf(name), [text, line] = HILLS[name]
-      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : 10 + seven, size: 15, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
+      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, w, d, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : 4.5 + seven / 100, size: 14.5, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
     }
-    for (const [i, q] of stretches(river, { bend: 0.09, repeat: 3.4 }).entries()) out.push({ id: 'river:' + i, kind: 'river', text: TIBER[0], short: TIBER[0], ...q, min: 0, pri: i ? 60 + i / 100 : 5, size: 15, e: entry('river', TIBER[0], TIBER[1], q.x, q.z, { f: 'water', sub: 'River' }) })
+    // (The first is for the whole city: on the longest reaches, the one furthest from the crowded middle.)
+    const reaches = stretches(river, { bend: 0.1, repeat: 3.4, most: 460 }), out0 = (q) => Math.hypot(q.x, q.z)
+    const outer = reaches.filter((q) => q.long > reaches[0].long * 0.7).sort((a, b) => out0(b) - out0(a))[0]
+    for (const [i, q] of [outer, ...reaches.filter((q) => q !== outer)].entries()) out.push({ id: 'river:' + i, kind: 'river', text: TIBER[0], short: TIBER[0], ...q, long: q.long * 1.75, min: 0, pri: i ? 60 + i / 100 : 2.2, size: 15, e: entry('river', TIBER[0], TIBER[1], q.x, q.z, { f: 'water', sub: 'River' }) })
     for (const [i, q] of decks.entries()) {
       const text = 'Pons ' + bridgeNames[i]
       out.push({ id: 'bridge:' + i, kind: 'bridge', text, short: text, x: q.x, z: q.z, min: 0.75, pri: 55, size: 12.5, e: entry('bridge:' + i, text, BRIDGE, q.x, q.z, { f: 'road', sub: 'Bridge' }) })
@@ -118,16 +122,16 @@ export function buildings(list) {
   const by = new Map(list.map((e) => [e.key, e])), out = []
   const forums = []
   for (const o of built) {
-    const id = o.kind, site = sites[id]
+    const id = o.kind, site = sites[id] || plan.get(id)
     if (!site || !standing(o) || PLACES[id] === null) continue
     // (a place where a quest waits is in the list as that quest: it is still a place)
-    const e = by.get('go:' + id) || entry('go:' + id, nameOf(id, site.name), '', o.x, o.z, { n: site, act: 'go ' + id })
+    const e = by.get('go:' + id) || entry('go:' + id, nameOf(id, site.name), '', o.x, o.z, sites[id] ? { n: site, act: 'go ' + id } : { line: lineOf(id, site.name) })
     const [w, d] = half(o), great = GREATEST.indexOf(id), area = o.width * o.depth
     const forum = IMPERIAL.test(id)
     if (forum) forums.push(o)
     out.push({
       id, kind: forum ? 'forum' : 'landmark', o, great: great >= 0, text: nameOf(id, site.name), short: shortOf(id, site.name), x: o.x, z: o.z, w, d,
-      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 ? 20 + great : forum ? 30 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 13.5 : 13, e,
+      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 ? 20 + great : forum ? 30 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14 : 13, e,
     })
   }
   if (forums.length) {
@@ -139,7 +143,7 @@ export function buildings(list) {
 export function rest(list) {
   const out = []
   const barge = list.find((e) => e.key.startsWith('go:barge'))
-  if (barge) out.push({ id: 'barge', kind: 'barge', text: BARGE[0], short: BARGE[1], x: barge.x, z: barge.z, w: 9, d: 5, min: 0, pri: 19, size: 13.5, e: barge })
+  if (barge) out.push({ id: 'barge', kind: 'barge', text: BARGE[0], short: BARGE[1], x: barge.x, z: barge.z, w: 9, d: 5, min: 0.3, pri: 19, size: 13.5, e: barge })
   for (const e of list) {
     if (e.f === 'gate') {
       const [name, road] = e.name.split(' · ')
@@ -162,11 +166,11 @@ export function cardLine(e, id) {
   if (e.f === 'gate') return e.name.includes(' · ') ? ROADGATE : WALLS
   if (e.kind === 'shop') return TRADES[e.n.sign]?.[1] || ''
   const site = sites[id ?? e.n?.id]
-  return site ? lineOf(site.id, site.name, site.job) : ''
+  return site ? lineOf(site.id, site.name, site.job) || (site.type === 'land' ? 'You’ll find it in this part of town: ' + district(site.x, site.z) + '.' : '') : ''
 }
 
 // ---- Where each name goes, and from which zoom ----
-const PAD = 5 // clear pixels between two names
+const PAD = 4 // clear pixels between two names
 // Where a name may stand about its place: below it, above, right, left; or along a street; or right on it.
 function spotsFor(q, width, tall) {
   const box = (x, y, w = width, h = tall) => ({ x, y, w, h })
@@ -181,7 +185,8 @@ function spotsFor(q, width, tall) {
     }
     return [{ x: q.x, z: q.z, turn: a, parts }]
   }
-  if (q.kind === 'hill') return [box(0, 0), box(0, -tall * 1.6), box(-width * 0.62, 0), box(width * 0.62, 0), box(0, tall * 1.6), box(-width * 0.7, -tall * 1.4), box(width * 0.7, tall * 1.4)].map((b) => ({ x: q.x, z: q.z, parts: [b] }))
+  if (q.kind === 'hill') // anywhere on the hill itself, or right beside its top if it is a small one
+    return [[0, 0], [0, -0.45], [0, 0.45], [0.4, 0], [-0.4, 0], [0.4, -0.4], [-0.4, -0.4], [0.4, 0.4], [-0.4, 0.4], [0.7, 0], [-0.7, 0], [0, 0.75], [0, -0.75]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat([box(-width * 0.6, 0), box(width * 0.6, 0), box(-width * 0.6, -tall), box(-width * 0.6, tall)].map((b) => ({ x: q.x, z: q.z, parts: [b] })))
   if (q.corner) return [{ x: q.x, z: q.z, parts: [box(0, 0)] }]
   const w = q.w || 0, d = q.d || 0, up = q.great ? PICTURE * 0.8 : q.pin || 0, side = q.great ? PICTURE / 2 : q.pin ? q.pin / 2 : 0
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - up)] }

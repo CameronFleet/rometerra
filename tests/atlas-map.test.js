@@ -10,7 +10,7 @@ const { fresh } = await import('../game.js')
 const { SEVEN, HILLS } = await import('../atlas-text.js')
 
 // Cinzel's letters, a little wider than they are.
-const measure = (text, size, q = {}) => text.length * size * 0.78 + (q.kind === 'hill' ? 1.6 : q.kind === 'river' ? 3 : 0) * text.length + 3
+const measure = (text, size, q = {}) => text.length * size * 0.74 + (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) * text.length + 3
 const list = catalogue({ state: fresh(), goal: 'flavia' })
 const all = () => [...ground(), ...buildings(list), ...rest(list)].map((q) => ({ ...q }))
 const zooms = Array.from({ length: 110 }, (_, i) => 0.13 * Math.pow(CLOSEST / 0.13, i / 109))
@@ -71,7 +71,7 @@ test('every name that can be tapped has its card, and leads to open ground he ca
   for (const q of all()) {
     if (q.kind === 'shop' && q.e.n.x % 7 > 1) continue // (one shop in a few)
     if (q.o || ['hill', 'river', 'street'].includes(q.kind)) assert.ok(cardLine(q.e).length > 8 && cardLine(q.e).length < 170, q.text + ': ' + cardLine(q.e))
-    const to = q.e.act === 'waypoint' ? { x: q.e.x, z: q.e.z } : q.e.n
+    const to = q.e.act === 'waypoint' || q.kind === 'barge' ? { x: q.e.x, z: q.e.z } : q.e.n
     const way = route(forum, to), end = way?.at(-1)
     if (!end || !walkable(end.x, end.z)) bad.push(q.text)
     else if (Math.hypot(end.x - q.e.x, end.z - q.e.z) > Math.max(70, Math.hypot(q.w || 0, q.d || 0) + 45)) bad.push(q.text + ' ends ' + Math.round(Math.hypot(end.x - q.e.x, end.z - q.e.z)) + ' m off')

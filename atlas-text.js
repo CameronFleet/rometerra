@@ -65,6 +65,13 @@ export const PLACES = {
   portunus: ['Temple of Portunus', 'Portunus', 'For the god of harbours and, some say, of keys.'],
   hercules: ['Temple of Hercules', 'Hercules', 'The round temple by the river.'],
   maxima: ['Great Altar of Hercules', 'Altar', 'The cattle traders bring their offerings here.'],
+  spes: ['Temple of Hope', 'Hope', 'A small temple by the vegetable market.'],
+  juno: ['Temple of Juno Sospita', 'Juno', 'Juno the Saviour, squeezed in between two neighbours.'],
+  janus: ['Temple of Janus', 'Janus', 'For the god with two faces.'],
+  regina: ['Temple of Juno Regina', 'Regina', 'Juno the Queen, up on the Aventine.'],
+  minerva: ['Temple of Minerva', 'Minerva', 'The craftsmen’s goddess. Writers and actors meet here.'],
+  diana: ['Temple of Diana', 'Diana', 'Shared by all the towns of Latium.'],
+  neptune: ['Basilica of Neptune', 'Neptune', 'A hall behind the Pantheon.'],
   northmuster: ['Muster Field', 'Muster'],
   northquirinal: ['Temple of Flora', 'Flora'],
   aventine: null, // (the hill's own name says it)

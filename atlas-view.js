@@ -9,7 +9,7 @@ import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, ca
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
 const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f' }
-const spaced = (q) => (q.kind === 'hill' ? 1.6 : q.kind === 'river' ? 3 : 0) // pixels between the letters
+const spaced = (q) => (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) // pixels between the letters
 let ruler = null
 const widths = new Map()
 function measure(text, size, q = {}) {
@@ -53,14 +53,14 @@ function sprite(q, dpr, { chosen = false, pale = false } = {}) {
       for (const ch of text) (how(ch, x, y), (x += c.measureText(ch).width + gap))
     }
     if (!chosen) (c.strokeStyle = '#fbf1d6'), (c.lineWidth = 4.4), (c.globalAlpha = 0.92), put((...a) => c.strokeText(...a)), (c.globalAlpha = 1)
-    c.fillStyle = chosen ? '#fff3d3' : pale ? '#70533b' : INKS[q.kind] || INK
+    c.fillStyle = chosen ? '#fff3d3' : pale ? '#5f4029' : INKS[q.kind] || INK
     put((...a) => c.fillText(...a))
   })
   return cv
 }
 const clear = (cv) => { if (cv) cv.width = cv.height = 0 }
 const clamp = (n) => Math.max(0, Math.min(1, n))
-const PINS = { goal: 0, story: 0.36, job: 0.36, quest: 0.36, drill: 0.36, player: 0, boss: 0.3, event: 0.3, rival: 0.3, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
+const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.3, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
 
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {

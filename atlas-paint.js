@@ -79,7 +79,7 @@ function pencil(c, m, o, grow, pale) {
   const yaw = o.yaw || 0, cs = Math.cos(yaw), sn = Math.sin(yaw), S = m.scale * grow, south = reachOf(o)[1]
   const X = m.hw + (o.x - m.x) * m.scale, Y = m.hh + (o.z + south - m.z) * m.scale
   const P = (u, v, y = 0) => [X + (u * cs + v * sn) * S, Y + (-u * sn + v * cs - south) * S - y * S * K]
-  const col = pale ? (h) => mix(h, PAPER, 0.42) : (h) => h, ink = pale ? mix(INK, PAPER, 0.38) : INK
+  const col = pale ? (h) => mix(h, PAPER, 0.3) : (h) => h, ink = pale ? mix(INK, PAPER, 0.25) : INK
   const lw = Math.max(0.7 * m.dpr, Math.min(1.5 * m.dpr, 0.32 * S))
   c.lineJoin = c.lineCap = 'round'
   const poly = (pts, fill, stroke = 1) => {
@@ -571,6 +571,7 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   c.strokeStyle = '#7a4a2470'
   c.lineWidth = px(k < 0.25 ? 0.7 : 1)
   c.stroke()
+  if (k < 0.3) title(c, X, Y, s, dpr)
   yield
   // The river and its island.
   for (const [w, color] of [[Math.max(43 * s, px(8)), INK], [Math.max(43 * s, px(8)) - px(2.4), '#e8d7a4'], [Math.max(36 * s, px(5)), WATER]]) (path(c, river, X, Y), (c.lineWidth = w), (c.strokeStyle = color), c.stroke())
@@ -690,6 +691,31 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   c.fillStyle = c.createPattern(flecks(), 'repeat')
   c.fillRect(0, 0, hw * 2, hh * 2)
 }
+// Outside the walls, when the whole city is in view: its name in large letters, and the winds.
+function title(c, X, Y, s, dpr) {
+  const [x0, x1, z0, z1] = WHOLE, mid = X((x0 + x1) / 2), wide = (x1 - x0) * s
+  c.save()
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillStyle = '#8e2f1c'
+  c.globalAlpha = 0.82
+  c.font = '600 ' + wide * 0.115 + 'px Cinzel, Georgia, serif'
+  const y = Y(z0) - wide * 0.13, letters = 'ROMA', gap = wide * 0.15
+  for (const [i, ch] of [...letters].entries()) c.fillText(ch, mid + (i - 1.5) * gap, y)
+  c.strokeStyle = '#8e2f1c'
+  c.lineWidth = 1.4 * dpr
+  for (const e of [-1, 1]) for (const h of [-0.012, 0.012]) (c.beginPath(), c.moveTo(mid + e * wide * 0.32, y + h * wide), c.lineTo(mid + e * wide * 0.47, y + h * wide), c.stroke())
+  const [u, v, r] = [X(x1) - wide * 0.1, Y(z1) + wide * 0.02, wide * 0.066]
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 - Math.PI / 2, q = i % 2 ? 0.6 : 1
+    for (const e of [-1, 1]) (c.beginPath(), c.moveTo(u, v), c.lineTo(u + r * 0.24 * Math.cos(a + e * 0.6), v + r * 0.24 * Math.sin(a + e * 0.6)), c.lineTo(u + r * q * Math.cos(a), v + r * q * Math.sin(a)), c.closePath(), (c.fillStyle = e < 0 ? '#8e2f1c' : '#f6e8c4'), c.fill(), (c.lineWidth = 0.7 * dpr), (c.strokeStyle = INK), c.stroke())
+  }
+  c.fillStyle = INK
+  c.font = '600 ' + r * 0.42 + 'px Cinzel, Georgia, serif'
+  c.fillText('N', u, v - r * 1.3)
+  c.restore()
+}
+const WHOLE = [Math.min(...walls.flat().map((p) => p[0])), Math.max(...walls.flat().map((p) => p[0])), Math.min(...walls.flat().map((p) => p[1])), Math.max(...walls.flat().map((p) => p[1]))]
 function within(poly, x, z) {
   let on = false
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) on = !on }
