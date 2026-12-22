@@ -2,6 +2,7 @@
 //   redraw    every shape's GPU copy thrown away and drawn again: not one pixel may differ
 //   lost      the phone takes the graphics away and gives them back: the same picture, shadows too
 //   ostia     the same there, where the sun has a shadow map of its own, and back in Rome after losing them in Ostia
+//   lamps     they come on at dusk after either
 //   walk      across the city and back: what he left behind leaves the GPU, and no frame sends too much on the way back
 //   flyover   what a film drew far from him goes again afterwards
 //   ONLY=walk,...   node tests/memory-check.js
@@ -73,20 +74,20 @@ try {
       const r = await E(() => (__picture(), { differ: __differ(__before, __picture()), all: __before.length / 4 }))
       check(r.differ < r.all / 2000, `lost at ${x}, ${z}: ${r.differ} of ${r.all} pixels differ once the graphics are back`)
     }
+  const cross = async (to) => {
+    await E(() => (window.__pump = setInterval(() => __step(1), 16)))
+    const went = await E((to) => __t.cross(to), to)
+    await wait(1500)
+    await E(() => (clearInterval(__pump), __step(30)))
+    return went
+  }
+  const lose = async () => {
+    await E(() => { window.__lose = __t.view.renderer.getContext().getExtension('WEBGL_lose_context'); __lose.loseContext() })
+    await wait(500)
+    await E(() => (__step(2, 0), __lose.restoreContext()))
+    await wait(1500)
+  }
   if (run('ostia')) {
-    const cross = async (to) => {
-      await E(() => (window.__pump = setInterval(() => __step(1), 16)))
-      const went = await E((to) => __t.cross(to), to)
-      await wait(1500)
-      await E(() => (clearInterval(__pump), __step(30)))
-      return went
-    }
-    const lose = async () => {
-      await E(() => { window.__lose = __t.view.renderer.getContext().getExtension('WEBGL_lose_context'); __lose.loseContext() })
-      await wait(500)
-      await E(() => (__step(2, 0), __lose.restoreContext()))
-      await wait(1500)
-    }
     // As it is; with the shadows drawn afresh; and with none.
     const shadows = () => E(() => {
       const { renderer, scene } = __t.view, suns = []
@@ -116,6 +117,39 @@ try {
       const q = await shadows()
       check(q.fresh < q.all / 2000 && q.none > q.all / 200, `ostia: in Rome again at ${x}, ${z}, ${q.fresh} pixels change when the shadows are drawn afresh, ${q.none} without them`)
     }
+  }
+  if (run('lamps')) {
+    const light = (l) => E((l) => (__t.view.light(l), __step(150)), l)
+    // Between the two temples by the river, whose lamps have a glow of their own (landmark-view.js).
+    const lit = () => E(() => {
+      __picture()
+      const a = __picture(), glows = []
+      __t.view.scene.traverseVisible((o) => o.isPoints && o.material.blending === 2 && glows.push(o))
+      for (const o of glows) o.visible = false
+      const without = __differ(a, __picture())
+      for (const o of glows) o.visible = true
+      return { glows: glows.length, without, all: a.length / 4 }
+    })
+    const good = (r) => r.glows > 0 && r.without > 300
+    await stand(-180, 187)
+    await wait(3000)
+    await light('day')
+    await lose()
+    await light('dusk')
+    const r = await lit()
+    check(good(r), `lamps: lit at dusk after the graphics were lost by day (${r.glows} glows, ${r.without} pixels)`)
+    await E(() => (__picture(), (window.__before = __picture())) && 0)
+    await lose()
+    const q = await E(() => (__picture(), { differ: __differ(__before, __picture()), all: __before.length / 4 }))
+    check(q.differ < q.all / 2000, `lamps: ${q.differ} of ${q.all} pixels differ when they are lost at dusk`)
+    await light('day')
+    check((await lit()).glows === 0, 'lamps: out by day')
+    check((await cross('ostia')) && (await cross('rome')), 'lamps: to Ostia and back')
+    await stand(-180, 187)
+    await light('dusk')
+    const o = await lit()
+    check(good(o), `lamps: lit at dusk after coming back from Ostia (${o.glows} glows, ${o.without} pixels)`)
+    await light('day')
   }
   const gpu = () => E(() => __t.view.renderer.info.memory.geometries)
   if (run('walk')) {
