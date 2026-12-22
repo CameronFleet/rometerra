@@ -56,6 +56,9 @@ for (const w of retaining.filter((q) => WRONG.test(q.id) && q.pts.length === 2))
   const part = at.slice(i0, i1 + 1).reverse()
   Object.assign(w, { pts: part.map(([s]) => [+(a + u * s).toFixed(2), +(b + v * s).toFixed(2)]), foot: part.map(([, f]) => +(f - 0.2).toFixed(2)), top: part.map(([, f, t]) => +Math.max(f, t).toFixed(2)), features: [] })
 }
+// Two small marks of the Forum as plan v3.5.8 has them: the Arch of Fabius stands across the Sacred Way, not along it, and
+// the Temple of Romulus looks at the street. (Goes when the plan in use has them.)
+for (const [id, to] of [['mark4', { yaw: 2.13, w: 16, d: 3.3 }], ['mark2', { yaw: 3.1416 }]]) Object.assign(buildings.find((q) => q.id === id), to)
 // The Tabularium's lot is no longer than its walls: at the plan's 77.8 m its level ground cuts into the stair to the Asylum.
 for (const q of buildings) if (q.id === 'records' && q.w === 77.8) q.w = 73.6
 // Small monuments have ground of their own but are the game's marks, not its buildings (monuments.js). `turn`: a quarter that

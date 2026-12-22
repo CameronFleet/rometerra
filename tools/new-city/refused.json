@@ -24,23 +24,29 @@
    "x": 28,
    "z": -16,
    "say": "not clear: blocked on the real ground at (29.5, -19.5)"
+  },
+  {
+   "what": "no way in",
+   "x": 468,
+   "z": 20,
+   "cells": 319
   }
  ],
- "kept": 6197,
+ "kept": 6201,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
    "end": "end",
    "x": -128,
    "z": 53,
-   "next": 12
+   "room": 20
   },
   {
    "id": "clivus-capitolinus-3",
    "end": "start",
    "x": -138,
    "z": 53,
-   "next": 11
+   "room": 42
   },
   {
    "id": "clivus-capitolinus-3",
@@ -817,7 +823,7 @@
    "end": "start",
    "x": 500,
    "z": 23,
-   "next": 37
+   "room": 659
   },
   {
    "id": "lane-via-labicana-in-1b3-166-1",
@@ -2945,7 +2951,7 @@
    "end": "end",
    "x": -154,
    "z": 38,
-   "room": 6
+   "next": 26
   },
   {
    "id": "severus-way-east",

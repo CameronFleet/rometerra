@@ -28,6 +28,7 @@ const files = {
   ...Object.fromEntries(['body', 'front', 'roof', 'lictors', 'shut', 'hall', 'hallfront', 'ceiling', 'sunlight', 'shafts', 'crowd'].map((k) => ['curia-' + k, (q) => import('./great-curia-' + k + '.js' + q)])),
   ...Object.fromEntries(['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'].map((k) => ['aemilia-' + k, (q) => import('./great-aemilia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'].map((k) => ['saturn-' + k, (q) => import('./great-saturn-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
   ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((k) => ['capitol-' + k, (q) => import('./great-capitol-' + k + '.js' + q)])),
@@ -311,6 +312,7 @@ const apart = (o, x, y, z) => {
 // there are (but `fine` pieces, close up only); only their rooms are kept to the two nearest. ?outside=110 for another distance (tests/crowd-cost.js).
 const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('outside') || 0, SLOWLY = 1.2
 const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
+const outdoor = (o) => o.arch || o.airy // (nothing to be shut in: from its porch he sees the whole square, and it takes no other building's turn)
 const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 // Is any of its plot between the left and right edges of the picture? lens: the camera; none: yes.
@@ -336,9 +338,9 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     q.ahead = shows(q.o, lens)
   }
   // Nearest first. The two nearest buildings, and whichever arches are near, may have their rooms too.
-  const order = [...all].sort((a, b) => a.rank - b.rank), rooms = new Set(order.filter((q) => !q.o.arch).slice(0, 2).concat(order.filter((q) => q.o.arch && q.rank < 200)))
+  const order = [...all].sort((a, b) => a.rank - b.rank), rooms = new Set(order.filter((q) => !outdoor(q.o)).slice(0, 2).concat(order.filter((q) => outdoor(q.o) && q.rank < 200)))
   // Behind the walls of one of them the others can hardly be seen: there it is the two nearest again.
-  const walled = order.some((q) => !q.o.arch && q.away === 0)
+  const walled = order.some((q) => !outdoor(q.o) && q.away === 0)
   let room = HELD
   for (const q of order) room -= heldBy(q)
   for (const q of order) {

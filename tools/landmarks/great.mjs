@@ -26,6 +26,7 @@ const wanted = {
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
   circus: { far: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand'], near: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand', 'under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend', 'shut-west', 'shut-midwest', 'shut-middle', 'shut-mideast', 'shut-bend', 'shut-gates'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
+  saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
