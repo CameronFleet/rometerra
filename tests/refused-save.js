@@ -28,6 +28,12 @@ try {
     if (full) {
       assert.equal(got.main, bad, 'storage full: the old save stays where it was')
       assert.ok(got.warned, 'and the player is told nothing is being saved')
+      // If he then chooses a new journey himself, it does take its place.
+      await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<button data-act="new" id="t-new">x</button>'))
+      await page.evaluate(() => document.querySelector('#t-new').click())
+      await page.click('[data-act="erase"]')
+      await page.waitForTimeout(3000)
+      assert.notEqual(await page.evaluate((k) => localStorage.getItem(k), saveKey), bad, 'his own choice to start again is honoured')
     } else {
       assert.equal(got.one, 'an earlier one')
       assert.equal(got.two, bad, 'a second refused save gets its own copy')

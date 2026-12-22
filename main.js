@@ -29,7 +29,7 @@ import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
 import { createView } from './view.js'
-import { sites, route, distance, district, nearest, nodes, residents } from './world.js'
+import { sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
 import {
   fresh,
   restore,
@@ -195,6 +195,7 @@ let path = [],
 let view
 try {
   view = createView(canvas, s)
+  seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
 } catch (error) {
   veil.hidden = false
@@ -2494,6 +2495,7 @@ function act(value) {
     case 'confirmImport': {
       if (!incoming) return
       stop()
+      unread = false // he has chosen what goes in its place
       replaceSave(s, incoming)
       incoming = null
       p.x = s.x
@@ -2565,6 +2567,7 @@ function act(value) {
       const next = restart(page, a)
       if (!next) return
       stop()
+      unread = false
       replaceSave(s, next)
       p.x = s.x
       p.z = s.z

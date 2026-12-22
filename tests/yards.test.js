@@ -22,10 +22,10 @@ function flood() {
 }
 const before = flood()
 const { yards, yardCells, paths } = await import('../yards.js')
-test('nowhere is cut off by a yard (more than a nook of a few cells)', () => {
+test('nowhere is cut off by a yard', () => {
   const after = flood()
   const lost = [...before].filter((k) => !after.has(k) && !yardCells.has(k))
-  assert.ok(lost.length < 16, lost.length + ' cells: ' + lost.slice(0, 12).join(' '))
+  assert.equal(lost.length, 0, lost.length + ' cells: ' + lost.slice(0, 12).join(' '))
 })
 test('quest places, shrines, shops and fighting grounds stay clear', () => {
   const near = (x, z, r) => yards.filter((y) => y.solid && Math.hypot(y.x - x, y.z - z) < r)

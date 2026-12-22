@@ -1123,6 +1123,38 @@ export function blockProp(x, z, w, d, yaw = 0) {
       cells[key(i, j)] = 0
       out.push([i, j])
     }
+  for (const c of out) touched.push(c)
+  return out
+}
+// Props set down after the city was joined up can close off a nook. seal() blocks such nooks too, as the city does
+// with its own (`connected` below), so nobody is ever put down in one (a parked save, a dropped thing).
+const touched = []
+const NOOK = 400 // cells; anything bigger is a real place
+export function seal() {
+  const out = [],
+    joined = new Set()
+  for (const [x, z] of touched)
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!walkable(x + a, z + b) || joined.has(key(x + a, z + b))) continue
+      const seen = new Set([key(x + a, z + b)]),
+        list = [[x + a, z + b]]
+      let free = false
+      for (let n = 0; n < list.length && !free; n++)
+        for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const i = list[n][0] + c,
+            j = list[n][1] + d
+          if (!walkable(i, j)) continue
+          const k = key(i, j)
+          if (joined.has(k) || list.length >= NOOK) {
+            free = true
+            break
+          }
+          if (!seen.has(k)) seen.add(k), list.push([i, j])
+        }
+      if (free) for (const k of seen) joined.add(k)
+      else for (const [i, j] of list) (cells[key(i, j)] = 0), out.push([i, j])
+    }
+  touched.length = 0
   return out
 }
 export function nearest(p) {
