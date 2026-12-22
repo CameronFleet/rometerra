@@ -1,3 +1,4 @@
+import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
 import { plain } from './extent.js'
 import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson, beginner, lessonNumber, lessonCount } from './tutorial.js'
 import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood

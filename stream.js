@@ -9,7 +9,7 @@ import { elevation, contour } from './geography.js'
 import { planSign, option, SIZE, areaAt } from './stream-plan.js'
 import { CORNERS, ENTRIES } from './stream-make.js'
 import { reveal, drain, bring } from './laying.js'
-import { pieces, layout, settle, freeFar, bytesOf } from './stream-baked.js'
+import { pieces, layout, settle, freeFar, nearOf } from './stream-baked.js'
 const PAGE = 16 * CORNERS + 4 * ENTRIES
 const KB = 1024
 export const knobs = {
@@ -355,7 +355,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     h.state = 'asked'
     fetching++
     const turn = h.turn
-    bytesOf(h.p.url, { cache: option('cache', 'default') }).then((bytes) => {
+    nearOf(h.p, { cache: option('cache', 'default') }).then((bytes) => {
       fetching--
       tick = 0
       if (h.turn !== turn || !live) return
