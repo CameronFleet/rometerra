@@ -258,3 +258,9 @@ test('a new journey and an import start clean', () => {
   assert.equal(live.gold, 3)
   assert.ok(apart(live, { x: 12, z: 6 }) < 12)
 })
+test('online, the bigger city has a room of its own', async () => {
+  const { serverUrl } = await import('../presence.js')
+  assert.equal(serverUrl(new URL('https://rometerra.tirothepa.com/')), 'wss://rometerra.tirothepa.com/mp2')
+  assert.equal(serverUrl(new URL('http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp')), null)
+  assert.equal(serverUrl(new URL('http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp2')), 'ws://127.0.0.1:5/mp2')
+})
