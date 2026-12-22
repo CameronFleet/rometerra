@@ -185,6 +185,7 @@ body.flying > #arrivalFilm:not([hidden]){display:block!important}
     el.hidden = false
     built.group.visible = true
     document.body.classList.add('flying', 'arrivalFilm')
+    document.body.classList.remove('unseen') // (a film does not wait for the title's picture: style.css)
     title.textContent = text2.arrival.title
   }
   function stop() {
