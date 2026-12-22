@@ -18,7 +18,7 @@ export function made(x, z) {
     for (const r of h.rock) if (inPoly(r.poly, x, z)) { const n = r.n[0] ** 2 + r.n[1] ** 2, t = ((x - r.a[0]) * r.n[0] + (z - r.a[1]) * r.n[1]) / n; y = r.from + (r.to - r.from) * Math.max(0, Math.min(1, t)) }
   }
   let best = Infinity
-  for (const r of roads) for (let i = 1; i < r.pts.length; i++) { const [d, t] = near(x, z, r.pts[i - 1], r.pts[i]); if (d < r.half + 1.5 && d < best) (best = d), (y = r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t) }
+  for (const r of roads) for (let i = 1; i < r.pts.length; i++) { const [d, t] = near(x, z, r.pts[i - 1], r.pts[i]); if (d < r.half + 2.4 && d < best) (best = d), (y = r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t) }
   for (const q of stairs) for (let i = 1; i < q.pts.length; i++) { const [d, t] = near(x, z, q.pts[i - 1], q.pts[i]); if (d < q.half + 0.4 && (t > 0 || d < 0.5) && (t < 1 || d < 0.5)) y = stairY(q, t * q.L) }
   return y
 }
@@ -42,5 +42,14 @@ export function edges(height) {
     const highLeft = u[1] * n[0] - u[0] * n[1] < 0 // the high side is on the left as you go along the line
     for (const r of runs) { const line = [r.from, r.to].map((s) => [a[0] + u[0] * s, a[1] + u[1] * s]); if (!highLeft) line.reverse(); (r.kind === 'wall' ? walls : rock).push({ hill: h.hill, level: l.id, pts: line, foot: +(l.up - r.high).toFixed(2), top: l.up }) }
   }
+  // Beside a cart road: held up on its low side, cut into the hill on its high side. In lengths of 5 m, each level.
+  const yAt = (x, z) => made(x, z) ?? height(x, z)
+  for (const r of roads) for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], N = Math.max(1, Math.round(L / 5))
+    for (const side of [-1, 1]) for (let k = 0; k < N; k++) { const n = [-u[1] * side, u[0] * side], at = (s, o) => [a[0] + u[0] * s + n[0] * o, a[1] + u[1] * s + n[1] * o], s0 = (k * L) / N, s1 = ((k + 1) * L) / N, off = r.half + 2.3, ys = [s0, (s0 + s1) / 2, s1].map((s) => r.y[i - 1] + ((r.y[i] - r.y[i - 1]) * s) / L), d = [s0 + 0.5, (s0 + s1) / 2, s1 - 0.5].map((s, j) => ys[j] - yAt(...at(s, off + 1.8))).sort((p, q) => Math.abs(p) - Math.abs(q)).at(-1)
+      if (Math.abs(d) < 0.7) continue
+      const mid = [s0, (s0 + s1) / 2, s1].map((s) => at(s, off)); if (mid.some((p) => lanes.some((l) => l.pts.some((q, j) => j && near(...p, l.pts[j - 1], q)[0] < l.half + 1)) || stairs.some((q) => near(...p, q.pts[0], q.pts.at(-1))[0] < q.half + 0.5) || roads.some((o) => o.pts.some((q, j) => j && !(o === r && Math.abs(j - i) < 1) && near(...p, o.pts[j - 1], q)[0] < o.half + (o === r ? 1.2 : 2))))) continue
+      const high = d > 0 ? Math.max(...ys) : Math.min(...ys) - d, low = d > 0 ? high - d : Math.min(...ys), line = [at(s0, off), at(s1, off)], left = (u[1] * n[0] - u[0] * n[1] < 0) === d > 0; if (!left) line.reverse()
+      if (Math.abs(d) > 4.3) rock.push({ hill: r.hill, level: r.id, pts: line, foot: +low.toFixed(2), top: +high.toFixed(2) })
+      else walls.push({ hill: r.hill, level: r.id, pts: line, foot: +(high - Math.min(3, Math.ceil((high - low - 0.3) / 1.3)) * 1.3).toFixed(2), top: +high.toFixed(2) }) } }
   return { walls, rock }
 }

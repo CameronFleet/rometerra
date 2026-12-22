@@ -4,8 +4,12 @@
 //   roads: cart roads; `at` gives the height wanted at a point of the line, even climb between.
 //   stairs: foot first. Flights of 12 steps climb 1.95 in 4.8 m, of 8 steps 1.3 in 3.2 m, with landings of 2.4 m between (the sizes of gallery/plan/scalae.js).
 //   rows: joined houses on a terrace, doors on the lane along its outer edge. green: ground kept for planting, closed.
+// To do with the Aventine: a closed rock face about 60 m long, (-187, 311) by the southceres grounds to (-149, 357) by the houses south-east,
+// shut at both ends and crossed only by the rock stair (-137, 321) up to (-225, 358). Rule if either end moves: it closes the open slope between the two;
+// the stair must save at least 100 m of walking (measured on v2: 217 m round, 95 m by the stair).
 const frame = (o, e) => { const n = [-e[1], e[0]]; return (s, d) => [o[0] + e[0] * s + n[0] * d, o[1] + e[1] * s + n[1] * d] } // s along an edge, d outwards
 const J = frame([-201.1, -35], [0.5299, 0.848]) // the south-west edge of Jupiter's terrace, from its north corner
+const R = (u, v) => [-97 + 0.839 * u + 0.545 * v, -76 - 0.545 * u + 0.839 * v] // the Tabularium's own frame: v towards the Forum
 const box = (f, s0, s1, d0, d1) => [f(s0, d0), f(s1, d0), f(s1, d1), f(s0, d1)]
 export const terraced = [{
   hill: 'Capitoline', character: 'the citadel: a sheer rock on the Forum side, crowded steps of houses towards the river', basis: 'cliff sourced, terraces our choice',
@@ -13,10 +17,11 @@ export const terraced = [{
     { id: 'river-1', up: 3.9, poly: [J(-8, 0), J(-8, 45.5), J(66, 45.5), J(85, 28), J(85, 0)] },
     { id: 'river-2', up: 7.8, poly: [J(0, 0), J(0, 27), J(74, 27), J(80, 21), J(80, 0)] },
     { id: 'river-3', up: 11.7, poly: box(J, 4, 90, 0, 9) },
-    { id: 'saddle', up: 19.5, poly: [[-221, -100], [-172, -128], [-150, -108], [-134, -94], [-131, -78], [-146, -69.4], [-196, -38], [-216, -66]] },
+    { id: 'saddle', up: 19.5, poly: [[-229, -100], [-221, -103], [-172, -128], [-150, -108], [-134, -94], [-131, -78], [-146, -69.4], [-196, -38], [-222, -62]] },
     { id: 'under-jupiter', up: 23.4, poly: [[-146, -69.4], [-149, -74], [-184, -51.5], [-181, -47.4]] },
     { id: 'under-arx', up: 23.4, poly: [[-158, -119], [-143, -153], [-103, -148], [-95, -118], [-106, -94], [-135, -91]] },
     { id: 'arx', up: 27.3, poly: [[-151, -118], [-139, -148], [-103, -148], [-95, -118], [-106, -100], [-132, -98]] },
+    { id: 'tabularium-court', up: 3.9, poly: [R(-38, -8), R(-38, 38), R(-4, 38), R(-4, 12.2), R(38, 12.2), R(38, -8)] },
     { id: 'jupiter', up: 26, poly: [[-201.1, -35], [-146, -69.4], [-98.3, 6.9], [-153.4, 41.4]] },
     { id: 'stair-head', up: 26, poly: box(J, 84.5, 90, -2, 9) },
   ],
@@ -30,13 +35,13 @@ export const terraced = [{
     { id: 'steps-holitorium-2', half: 1.5, pts: [J(32, 39), J(32, 27)], foot: 3.9, top: 7.8 },
     { id: 'steps-holitorium-3', half: 1.5, pts: [J(32, 21), J(32, 9)], foot: 7.8, top: 11.7 },
     { id: 'steps-holitorium-4', half: 1.5, pts: [J(30.6, 6.6), J(84.6, 6.6)], foot: 11.7, top: 26 },
-    { id: 'steps-arx', name: 'Steps to the Arx', half: 1.5, pts: [[-159.6, -83.4], [-141.2, -102.3]], foot: 19.5, top: 27.3 },
+    { id: 'steps-arx', name: 'Steps to the Arx', half: 1.5, pts: [[-156.4, -86.7], [-138, -105.6]], foot: 19.5, top: 27.3 },
   ],
   lanes: [
-    { id: 'river-lane-1', half: 1.3, pts: [J(-5, 42.4), J(68, 42.4)], up: 3.9 }, { id: 'river-lane-2', half: 1.3, pts: [J(2, 23.9), J(76, 23.9)], up: 7.8 },
+    { id: 'river-lane-1', half: 1.3, pts: [J(-5, 42.4), J(65, 42.4)], up: 3.9 }, { id: 'river-lane-2', half: 1.3, pts: [J(2, 23.9), J(76, 23.9)], up: 7.8 },
     { id: 'river-link-1', half: 1.3, pts: [J(32, 42.4), J(32, 39)], up: 3.9 }, { id: 'river-link-2', half: 1.3, pts: [J(32, 23.9), J(32, 21)], up: 7.8 }, { id: 'river-link-3', half: 1.3, pts: [J(32, 9), J(30.6, 6.6)], up: 11.7 },
     { id: 'river-foot', half: 2.2, pts: [J(32, 68), J(32, 57.5)], up: 0 },
-    { id: 'asylum-lane', half: 2.2, pts: [[-229, -100], [-205, -94], [-180, -92], [-159.6, -83.4]], up: 19.5 },
+    { id: 'asylum-lane', half: 2.2, pts: [[-229, -100], [-205, -94], [-180, -92], [-156.4, -86.7]], up: 19.5 },
   ],
   rows: [
     { from: J(-6.5, 40.9), to: J(29.6, 40.9), up: 3.9 }, { from: J(34.4, 40.9), to: J(66, 40.9), up: 3.9 },

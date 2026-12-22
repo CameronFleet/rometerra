@@ -24,7 +24,7 @@ while (jobs.length) {
 const people = []; for (const r of roads) for (let i = 1; i < r.p.length; i++) if (roll() < 0.42) people.push([r.p[i][0] + (roll() - 0.5) * r.half * 1.5, r.p[i][1] + (roll() - 0.5) * r.half * 1.5, roll() * 6.3])
 for (let i = people.length - 1; i >= 0; i--) if (shots.some((s) => !s.high && Math.hypot(people[i][0] - s.from[0], people[i][1] - s.from[2]) < 14)) people.splice(i, 1)
 for (const s of shots) if (s.hero) people.push(s.hero)
-const D = { ground: { nx, nz, step, x0, z0, h, green }, roads, plots: homes, lands, people, walls: [...K.retaining.map((w) => ({ ...w, wall: 1 })), ...K.faces].filter((w) => inside(...w.pts[0])), stairs: K.climbs.filter((c) => c.made && inside(...c.pts[0])).map((c) => ({ pts: c.pts, at: c.at, half: c.half })), green: K.greenery.map((g) => ({ kind: g.kind, poly: g.poly })), river: K.water.river.filter(([x, z]) => inside(x, z, -200)) }
+const D = { ground: { nx, nz, step, x0, z0, h, green }, roads, plots: homes, lands, people, walls: [...K.retaining.map((w) => ({ ...w, wall: 1 })), ...K.faces].filter((w) => inside(...w.pts[0])), stairs: K.climbs.filter((c) => c.made && inside(...c.pts[0])).map((c) => ({ pts: c.pts, at: c.at, half: c.half })), green: [...K.greenery, ...K.steepGround].map((g) => ({ kind: g.kind, poly: g.poly, holes: g.holes || [] })), river: K.water.river.filter(([x, z]) => inside(x, z, -200)) }
 const srv = spawn('node', [here + 'tools/serve.mjs', here]), url = await new Promise((ok) => srv.stdout.once('data', (d) => ok(String(d).trim())))
 let bad = 0
 try {

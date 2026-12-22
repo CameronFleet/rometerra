@@ -1,0 +1,12 @@
+{"status":"PROVISIONAL, a trial: do not release from this","version":"v2.1-PROVISIONAL-capitoline","sample":false,"box":null,"scale":1.25,"about":[0,0],"bounds":{"x":[-1733,1718],"z":[-1418,1325]},"date":"2026-12-22","game":"0be6067","plan":"10b6248","front":"+d/2","heightsAre":"before levelling under buildings, with the streets already cut in","highest":30,"counts":{"roads":778,"landmarks":129,"plots":6670},"checks":[{"check":"no plot overlaps another","failed":0,"examples":[]},
+{"check":"no plot overlaps a landmark","failed":0,"examples":[]},
+{"check":"no plot stands on a road","failed":0,"examples":[]},
+{"check":"every front opens on a street or lane within 6 m","failed":0,"examples":[]},
+{"check":"no more than 2.6 m of drop across a plot","failed":0,"examples":[]},
+{"check":"streets within 17% (lanes 20%)","failed":0,"examples":[]},
+{"check":"streets and lanes on a made hill within 12%","failed":0,"examples":[]},
+{"check":"every house door can be walked to from the Forum","failed":0,"examples":[]},
+{"check":"every landmark entrance can be walked to from the Forum","failed":0,"examples":[]},
+{"check":"the ways up climb evenly and are clear","failed":0,"examples":[]},
+{"check":"no street runs along the city wall","failed":2,"examples":["vicus-longus-out 100 m near 1116,-861","via-labicana 68 m near 1473,33"]},
+{"check":"no two streets run side by side","failed":2,"examples":["via-praenestina / via-praenestina-2 122 m near 869,-220","via-aurelia-nova / vicus-pallacinae 83 m near -1167,-615"]}]}
