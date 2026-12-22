@@ -95,7 +95,7 @@ const corners = { on: 0, off: [] }
     for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const u = (i / 6 - 0.5) * q.w, v = (j / 6 - 0.5) * q.d; at.push([q.x + u * c + v * s, q.z - u * s + v * c]) }
     // People walk on between it and the houses: a way of 2.4 m, or none at all where it stands against one.
     if (at.some(([x, z]) => roads.some((r) => near(r, x, z).d < r.half + (r.steps?.length ? 4 : clear)))) return 'street'
-    if (at.some(([x, z]) => plots.some((p) => boxed(p, x, z, 2.4)) || landmarks.some((p) => p.w && boxed(p, x, z, 3)))) return 'house'
+    if (at.some(([x, z]) => plots.some((p) => boxed(p, x, z, 2.4)) || [...landmarks, ...small].some((p) => p.w && boxed(p, x, z, 3)))) return 'house'
     if (at.some(([x, z]) => shrines.some((p) => boxed(p, x, z, 2.4)) || loose.some((l) => Math.hypot(l.x - x, l.z - z) < 3))) return 'thing'
     if (at.some(([x, z]) => closed.some((p) => inside(p.poly, x, z)))) return 'closed ground'
     if (at.some(([x, z]) => [...retaining, ...rock].some((w) => near(w, x, z).d < 4))) return 'wall or rock'
@@ -190,6 +190,38 @@ if (process.argv.includes('--variety')) {
       left--
     }
   }
+  // The large ones need more than a common lot: some neighbours, back to back, give way together. As near the Forum as there
+  // is level ground for it, on a lane or street and not far from a main street; nobody's home and no door to go in by among them.
+  const LARGE = [['baths/great', 26, 24, 'INSVLA'], ['domus/grand', 27, 24, 'DOMVS']], put = []
+  const beside = (r, x, z) => { let d = 1e9; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)) } return d - r.half }
+  const square = (q, m = 0) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), u = i * (q.w / 2 + m), v = j * (q.d / 2 + m); return [q.x + u * c + v * s, q.z - u * s + v * c] })
+  const over = (a, b, m = 0) => { const A = square(a, m), B = square(b); return [a, b].every((q) => [[Math.cos(q.yaw || 0), -Math.sin(q.yaw || 0)], [Math.sin(q.yaw || 0), Math.cos(q.yaw || 0)]].every(([x, z]) => { const P = A.map((p) => p[0] * x + p[1] * z), Q = B.map((p) => p[0] * x + p[1] * z); return Math.max(...P) > Math.min(...Q) + 0.05 && Math.max(...Q) > Math.min(...P) + 0.05 })) }
+  const bed = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }, free = (q) => !q.keep && q.front !== 'street'
+  const gone = new Set()
+  for (const [model, w, d, trade] of LARGE) {
+    for (const q of plots.filter((q) => free(q) && Math.hypot(q.x, q.z) > 100).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))) {
+      const c = Math.cos(q.yaw), s = Math.sin(q.yaw), k = (q.d - d) / 2
+      const o = [0, 4, -4, 7, -7, 10, -10].map((off) => ({ x: +(q.x + s * k + c * off).toFixed(2), z: +(q.z + c * k - s * off).toFixed(2), yaw: q.yaw, w, d })).find((o) => {
+        const front = [o.x + (s * d) / 2, o.z + (c * d) / 2], close = roads.filter((r) => beside(r, ...front) < 40)
+        if (put.some((p) => Math.hypot(p.x - o.x, p.z - o.z) < 150) || !main.some((r) => beside(r, ...front) < 25) || !close.some((r) => beside(r, ...front) < 3)) return false
+        const lots = plots.filter((p) => !gone.has(p) && Math.hypot(p.x - o.x, p.z - o.z) < 40 && over(p, o)), at = []
+        if (!lots.every(free) || lots.reduce((n, p) => n + p.w * p.d, 0) < w * d * 0.7 || lots.reduce((n, p) => n + p.w * p.d, 0) > w * d * 1.35) return false
+        for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const u = (i / 8 - 0.5) * w, v = (j / 8 - 0.5) * d; at.push([o.x + u * c + v * s, o.z - u * s + v * c]) }
+        if (at.some(([x, z]) => close.some((r) => beside(r, x, z) < 0.3)) || [...landmarks, ...small].some((p) => p.w && over(p, o, 1.5)) || shrines.some((p) => over(p, o, 1.5)) || loose.some((p) => over({ ...p, w: 1, d: 1 }, o, 1))) return false
+        const hs = at.map(([x, z]) => bedIn(bed, x, z))
+        return Math.max(...hs) - Math.min(...hs) < 0.6 && ((o.lots = lots), true)
+      })
+      if (!o) continue
+      const { lots, ...lot } = o
+      for (const p of lots) gone.add(p)
+      put.push({ ...lots[0], ...lot, id: 'large-' + model.replace('/', '-'), model, trade, group: 'large-' + model, touches: [], front: 'lane', y: 0 })
+      console.log('large:', model, lot.x, lot.z, 'in place of', lots.length)
+      break
+    }
+  }
+  for (let i = plots.length; i--; ) if (gone.has(plots[i])) plots.splice(i, 1)
+  plots.push(...put)
+  if (dressing.washing) dressing.washing = dressing.washing.filter((q) => !put.some((o) => over({ x: q.x, z: q.z, w: 6, d: 6, yaw: 0 }, o)))
   console.log('more of the rarer kinds along the main streets:', Object.entries(said).map((q) => q.join(' ')).join(', '))
 }
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
