@@ -203,6 +203,9 @@ for (const y of yards) {
   if (p && p.d > 5 && clearWay(a, [p.x, p.z])) paths.push([a, [p.x, p.z], 1.1])
 }
 
+// What stands where is settled: the lists that found the places for it go. (yardCells is for landscape.js's trees.)
+for (const list of [trodden, placed, bins, homeBins]) list.clear()
+
 // Drawing: each piece in its own frame. `put` places a part at (u, y, v) of the piece.
 export function drawYard(y, kit) {
   const { box, cyl, rock, prism } = kit

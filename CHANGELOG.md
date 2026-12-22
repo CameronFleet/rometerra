@@ -1,5 +1,11 @@
 # Via Sacra · 22 December 2026
 
+## Lighter on the phone's memory
+
+- The city holds about a sixth less data from the start, and lets go of the graphics copies of districts he has left behind. Nothing looks different.
+- If the phone takes the graphics away for a while, the city's shadows come back with the rest. (After that the browser's console may list a few hundred "object does not belong to this context" lines: harmless, they are old copies being let go.)
+- For testing on a phone: open the game with `?stats=1` for a small panel with frames per second, memory as far as we can count it, and whether the phone took the page away.
+
 ## Ostia by barge (next drop)
 
 - A barge lies below the Salt Quay. Once the First Day is over, talk to Nonius the bargeman and go down the Tiber to Ostia; the same barge brings you back. The first ride is a short film you can skip, later ones a card of a few seconds.

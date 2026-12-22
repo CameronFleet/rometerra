@@ -15,11 +15,17 @@ let pos = new Float32Array(3 << 16),
   shared = false,
   sunlit = false // some of this mesh's corners need a true normal
 export const share = (on) => (shared = on)
+// The city is built: the bench had grown to its largest mesh (15 MB), and is not needed again.
+export function clear() {
+  pos = new Float32Array(0)
+  colour = new Uint8Array(0)
+  index = new Uint32Array(0)
+}
 export const corners = () => count
 export const positions = () => pos
 const grow = (a, n) => {
   if (n <= a.length) return a
-  const b = new a.constructor(Math.max(n, a.length * 2))
+  const b = new a.constructor(Math.max(n, a.length * 2, 1 << 16))
   b.set(a)
   return b
 }
