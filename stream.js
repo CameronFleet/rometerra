@@ -23,6 +23,7 @@ export const knobs = {
   change: 0.5, // seconds a dissolve takes
   hallNear: option('hallnear', 120), // the same for the big buildings, whose distant version is closer to the full one
   hallAway: option('hallaway', 165),
+  laid: option('laid', 24) * KB * KB, // bytes of ground and paving above which it goes as soon as it may
   shelf: option('shelf', 48) * KB * KB, // bytes of buffers for big buildings, at most
   pool: option('pool', 1), // 0: each square its own buffers, made and deleted (to compare)
   make: option('make', 'worker'), // 'main': on the page's own thread (to compare)
@@ -497,7 +498,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       for (const q of l.squares) {
         const here = l.away(q, p)
         if (l.made.has(q.key)) {
-          if (here <= Math.min(l.gone, l.load + 80)) continue // (sooner than laying.js: tests/stream/laid.js)
+          // (Kept as long as laying.js likes, so pacing about lays nothing twice; sooner only when a lot is held.)
+          if (here <= (laid.bytes > knobs.laid ? l.load + 80 : l.gone)) continue
           l.drop(q.key)
           l.made.delete(q.key)
           laid.bytes -= laid.held.get(q) || 0

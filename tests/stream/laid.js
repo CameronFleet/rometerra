@@ -17,4 +17,17 @@ for (const [name, l, options] of [['ground', land.groundLaying, [[460, 750], [42
     console.log(`  load ${near} drop ${gone}: held median ${q(a, 0.5).toFixed(1)} most ${q(a, 1).toFixed(1)} MB; with what he left behind, at most ${q(b, 1).toFixed(1)} MB`)
   }
 }
+// The loader's own rule (stream.js): past load + 80 it goes only when more than 24 MB is held.
+{
+  const all = [land.groundLaying, road.laying], n = []
+  let over = 0, spots = 0
+  for (let x = -1700; x < 1700; x += 30) for (let z = -1400; z < 1300; z += 30) {
+    if (!walkable(x, z)) continue
+    let near = 0, far = 0
+    for (const l of all) for (const s of l.squares) { const d = l.away(s, { x, z }); if (d < l.load + 80) near += s.mb; if (d < l.gone) far += s.mb }
+    spots++; if (far > 24) over++
+    n.push(Math.max(near, Math.min(far, 24)))
+  }
+  console.log('both, by the loader\'s rule: held median', q(n, 0.5).toFixed(1), '95th', q(n, 0.95).toFixed(1), 'most', q(n, 1).toFixed(1), 'MB; places where it may lay a square twice', Math.round((100 * over) / spots) + '%')
+}
 process.exit(0)
