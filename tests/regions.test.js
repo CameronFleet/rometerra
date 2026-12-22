@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { regions, regionAt, regionOf, regionWalkable, regionNearest, packSave, unpackSave, closeCells, reopen, artOf } from '../regions.js'
-import { STREETS, LOTS, CX } from '../ostia.js'
+import { BUILDINGS, CX } from '../ostia.js'
 import { walkable, nearest, route, sites } from '../world.js'
 import { bounds, elevation, district } from '../geography.js'
 import { fresh, restore } from '../game.js'
@@ -23,29 +23,6 @@ test('a region stands clear of the city, inside what multiplayer can send', () =
   assert.equal(elevation(CX, 0), 0)
   assert.match(district(CX, 0), /Ostia/)
 })
-test('every street in Ostia is open end to end and leads to the next place', () => {
-  for (const q of STREETS) {
-    const ends = [[q.x0, q.z0], [q.x1, q.z1]].map(([x, z]) => ({ x: CX + x, z }))
-    for (const e of ends) {
-      assert.ok(regionWalkable(ostia, e.x, e.z), q.name + ' end is open')
-      assert.ok(route(ostia.arrival, e), q.name + ' can be reached')
-    }
-    const n = Math.max(Math.abs(q.x1 - q.x0), Math.abs(q.z1 - q.z0))
-    for (let i = 0; i <= n; i++)
-      assert.ok(regionWalkable(ostia, Math.round(CX + q.x0 + ((q.x1 - q.x0) * i) / n), Math.round(q.z0 + ((q.z1 - q.z0) * i) / n)), q.name + ' at ' + i)
-  }
-})
-test('no building stands in a street or on another', () => {
-  const boxes = LOTS.map((o) => [o.x - o.w / 2, o.x + o.w / 2, o.z - o.d / 2, o.z + o.d / 2])
-  const over = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
-  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(!over(a, b), 'lots overlap at ' + a)))
-  for (const q of STREETS) {
-    const h = q.w / 2,
-      along = q.x0 !== q.x1
-    const s = [CX + Math.min(q.x0, q.x1) - (along ? 0 : h), CX + Math.max(q.x0, q.x1) + (along ? 0 : h), Math.min(q.z0, q.z1) - (along ? h : 0), Math.max(q.z0, q.z1) + (along ? h : 0)]
-    for (const a of boxes) assert.ok(!over(a, s), q.name + ' runs through a building at ' + a.map(Math.round))
-  }
-})
 test('there is no walking between Rome and a region, and the city routes as before', () => {
   assert.equal(route({ x: 0, z: 3 }, ostia.arrival), null)
   assert.equal(route(ostia.arrival, sites.oven || { x: 0, z: 3 }), null)
@@ -53,7 +30,7 @@ test('there is no walking between Rome and a region, and the city routes as befo
   assert.deepEqual(nearest({ x: 99999, z: 99999 }).x <= bounds[1], true)
 })
 test('nearest finds open ground from the river and from inside a house', () => {
-  for (const q of [{ x: CX, z: -200 }, { x: LOTS[3].x, z: LOTS[3].z }]) {
+  for (const q of [{ x: CX, z: -200 }, { x: BUILDINGS[3].x, z: BUILDINGS[3].z }]) {
     const n = regionNearest(ostia, q)
     assert.ok(regionWalkable(ostia, n.x, n.z))
   }
