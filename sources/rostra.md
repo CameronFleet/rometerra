@@ -5,7 +5,8 @@
 ## Pages opened
 - **[PA]** Platner and Ashby, *Rostra Augusti*, http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Rostra_Augusti.html · **[PA-V]** *Rostra*, same folder, Rostra.html
 - **[it]** https://it.wikipedia.org/wiki/Rostra · **[en]** https://en.wikipedia.org/wiki/Rostra · **[ARL]** https://ancientromelive.org/imperial-rostra-rostra-augusti/
-- **[Dio]** Cassius Dio 42.18, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/42*.html · **[Vell]** Velleius 2.61, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Velleius_Paterculus/2C*.html
+- **[PA-S]** *Statuae*, same folder, Statuae.html
+- **[Dio]** Cassius Dio 42.18 and, same folder, 43.49 (43*.html), http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/42*.html · **[Vell]** Velleius 2.61, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Velleius_Paterculus/2C*.html
 - **[Pl34]** Pliny 34.20-24, http://penelope.uchicago.edu/Thayer/L/Roman/Texts/Pliny_the_Elder/34*.html · **[Pl7]** Pliny 7.213-214, same folder, 7*.html
 - **Seen only in a search extract:** the British Museum's entries for the denarius of Lollius Palicanus, 45 BC (Rostra with beaks, a bench on top), and of Sulpicius Platorinus, 13 BC (Augustus and Agrippa on a platform with three beaks).
 - **Not opened:** Digital Augustan Rome has no page under the addresses tried for the Rostra; the Berlin *Digitales Forum Romanum* sits behind a check for robots.
@@ -18,9 +19,9 @@
 | Beaks | bronze, two rows, let into the facing [PA]; the dowel holes are still there [it] | K. **Number not found.** 9 above 8 on the front and 3 on each end: G. The form follows a warship's three-bladed ram; no ram was looked up: L |
 | Balustrade | marble, along sides and front, open in the middle of the front [PA] | K. Lattice pattern G, gap 1.9 m G. The rail at the back and by the stair G, for safety |
 | Floor | travertine slabs [PA] | K |
-| Stair | a curved flight over the whole length behind [PA] | K, **not possible here**: the lot is 6.7 m deep. One straight flight along the back from the left end: G |
-| Statues of Sulla and Pompey | "removed the images of Pompey and of Sulla that stood upon the rostra" after Pharsalus [Dio] | K. So both stood in January 49 BC |
-| On horseback | an equestrian statue on the Rostra, an honour given in 300 years only to Sulla, Pompey and Caesar before Octavian [Vell] | K for the honour; that these are the images Dio means: L. Gilding, dress, sides: G |
+| Stair | a curved flight over the whole length behind [PA] | L, not certain; **not possible here**: the lot is 6.7 m deep. One straight flight along the back from the left end: G |
+| Statues of Sulla and Pompey | "removed the images of Pompey and of Sulla that stood upon the rostra" after Pharsalus [Dio] | K. So both stood in January 49 BC; that both were the riders: L, highly probable, nowhere said outright. They were put back in 44 BC (Dio 43.49) |
+| On horseback | an equestrian statue on the Rostra, an honour given in 300 years only to Sulla, Pompey and Caesar before Octavian [Vell] | K for the honour; that these are the images Dio means: L. Sulla's in gilt bronze [PA-S]: K. Pompey's gilding, dress, sides: G |
 | Octavius | killed on an embassy; statue "in rostris" [Pl34] | K. Bronze, toga: G |
 | Three-foot statues | for P. Iunius and Ti. Coruncanius, killed by Queen Teuta; Pliny says in the Forum [Pl34], [it] names them on the Rostra | K that they stood in the Forum, L on the Rostra. 0.9 m high |
 | Sundial | on a column by the Rostra, brought from Catina by Valerius Messala; its lines did not fit, obeyed for 99 years until Marcius Philippus set a better one beside it [Pl7] | K. That it still stood in 49 BC, on the platform and in this form: G |
