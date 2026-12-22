@@ -1330,7 +1330,7 @@ export function createView(canvas, state) {
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
     roadway.update(p, dt, range)
-    supplyGround(p, scene.fog.far)
+    supplyGround(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
