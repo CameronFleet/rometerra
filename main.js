@@ -230,6 +230,7 @@ try {
     wakeIn = { from, out }
   }
 } catch (error) {
+  $('#coming')?.remove()
   veil.hidden = false
   panel.innerHTML =
     '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'

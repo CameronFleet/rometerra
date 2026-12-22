@@ -9,7 +9,7 @@ import { streetLines, freeLot, shops, walkable } from './world.js'
 import { toLocal } from './streetplan.js'
 import { noise } from './ground.js'
 import { plan } from './hills-far.js'
-import { padAt } from './junctions.js'
+import { junctions, padAt } from './junctions.js'
 import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
@@ -199,9 +199,18 @@ export const hides = (x, z, top, wide) => looks.some((q) => {
 const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|orchard|beans|rock|boulders)/
 const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
 const WEEDS = 42 // metres from a stair's end
+const CORNER = 20 // metres from where streets bend or meet
+function corners() {
+  const out = junctions.map((j) => [j.x, j.z])
+  for (const { pts } of PLAN.roads) for (let i = 1; i < pts.length - 1; i++) {
+    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]], u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(c[1] - b[1], c[0] - b[0])
+    if (Math.cos(u - v) < 0.97 && !out.some(([x, z]) => Math.hypot(x - b[0], z - b[1]) < 8)) out.push(b)
+  }
+  return out
+}
 // Where tufts stand together (0 to 1), the same patches the ground is greener in (ground.js).
 const clump = (x, z) => noise(x, z, 9) * 0.7 + noise(x + 300, z, 4) * 0.3
-const atDoor = (q, x, z) => { const [u, v] = toLocal(q, x, z); return Math.abs(u) < q.w / 2 + 0.5 && v > 0 && v < q.d / 2 + 3 }
+const atDoor = (q, x, z, more = 0) => { const [u, v] = toLocal(q, x, z); return Math.abs(u) < q.w / 2 + 0.5 + more && v > 0 && v < q.d / 2 + 3 + more * 2 }
 export function plantThings() {
   const lots = new Map()
   for (const { kind, poly, holes = [] } of PLAN?.planting || []) {
@@ -229,20 +238,31 @@ export function plantThings() {
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
   }
-  // Open ground round both ends of a stair: low tufts in patches, off the ways and clear of doors, so that it is not bare sand.
-  const been = new Set(), planned = (x, z) => (PLAN?.planting || []).some(({ poly }) => Math.abs(poly[0][0] - x) < 90 && within(poly, x, z))
-  for (const o of stairs) for (const end of [pointOn(o, 0), pointOn(o, o.len)])
-    for (let a = -WEEDS; a <= WEEDS; a += 2) for (let b = -WEEDS; b <= WEEDS; b += 2) {
-      if (Math.hypot(a, b) > WEEDS) continue
-      const i = Math.round((end.x + a) / 2) * 2, j = Math.round((end.z + b) / 2) * 2, id0 = i + ',' + j
+  // Open ground round both ends of a stair, and in the corners where streets bend or meet: low tufts in patches, thicker along the
+  // foot of a wall and with a bush there now and then, off the ways and clear of doors, so that it is not bare sand.
+  const been = new Set(), beds = (PLAN?.planting || []).map(({ poly }) => [poly, ...[0, 1].flatMap((k) => { const l = poly.map((p) => p[k]); return [Math.min(...l), Math.max(...l)] })])
+  const planned = (x, z) => beds.some(([poly, a, b, c, d]) => x >= a && x <= b && z >= c && z <= d && within(poly, x, z))
+  const rows = new Map(), cell = (x, z) => Math.floor(x / 20) + ',' + Math.floor(z / 20) // every house's front has its slabs
+  for (const q of PLAN?.plots || []) for (let a = -20; a <= 20; a += 20) for (let b = -20; b <= 20; b += 20) { const k = cell(q.x + a, q.z + b); rows.has(k) ? rows.get(k).push(q) : rows.set(k, [q]) }
+  const fronts = (x, z) => rows.get(cell(x, z)) || []
+  const places = [...stairs.flatMap((o) => [pointOn(o, 0), pointOn(o, o.len)]).map((p) => [p.x, p.z, WEEDS]), ...(PLAN ? corners().map(([x, z]) => [x, z, CORNER]) : [])]
+  for (const [X, Z, R] of places)
+    for (let a = -R; a <= R; a += 2) for (let b = -R; b <= R; b += 2) {
+      if (Math.hypot(a, b) > R) continue
+      const i = Math.round((X + a) / 2) * 2, j = Math.round((Z + b) / 2) * 2, id0 = i + ',' + j
       if (been.has(id0)) continue
       been.add(id0)
-      const x = i + (roll(i, j, 11) - 0.5) * 1.5, z = j + (roll(i, j, 12) - 0.5) * 1.5, d = streetLines.nearestPoint(x, z, 18)?.d ?? 18
-      if (d < 1.6 || roll(i, j, 13) > 1.5 * clump(x, z) - 0.32 || padAt(x, z, 4) || onSquare(x, z, 1.5) || !freeLot(x, z, 1.2, 1.2, 1.2) || onStair(x, z, 1.5) || !walkable(Math.round(x), Math.round(z)) || planned(x, z)) continue
-      if (PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || PLAN.loose.some(([, , a, b]) => Math.hypot(x - a, z - b) < 2.6) || shops.some((q) => Math.abs(q.x - x) < 14 && Math.abs(q.z - z) < 14 && atDoor(q, x, z))) continue
-      const size = 0.55 + roll(i, j, 14) * 0.4, id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
+      const x = i + (roll(i, j, 11) - 0.5) * 1.5, z = j + (roll(i, j, 12) - 0.5) * 1.5, thick = 1.5 * clump(x, z) - 0.32, chance = roll(i, j, 13), foot = R === CORNER
+      if (chance > thick + (foot ? 0.35 : 0)) continue
+      const d = streetLines.nearestPoint(x, z, 18)?.d ?? 18
+      if (d < 1.6 || !freeLot(x, z, 1.2, 1.2, foot ? 0.3 : 1.2)) continue
+      const wall = foot && !freeLot(x, z, 1.2, 1.2, 1.9)
+      if (!wall && chance > thick) continue
+      if (padAt(x, z, 4) || onSquare(x, z, 1.5) || onStair(x, z, 1.5) || !walkable(Math.round(x), Math.round(z)) || planned(x, z)) continue
+      if (PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || PLAN.loose.some(([, , a, b]) => Math.hypot(x - a, z - b) < 2.6) || shops.some((q) => Math.abs(q.x - x) < 14 && Math.abs(q.z - z) < 14 && atDoor(q, x, z, foot ? 1.2 : 0)) || (foot && fronts(x, z).some((q) => atDoor(q, x, z, 1.2)))) continue
+      const bush = wall && d > 2.5 && roll(i, j, 17) < 0.22, size = (bush ? 0.45 : 0.55) + roll(i, j, 14) * 0.4, id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
       if (!lots.has(id)) lots.set(id, [])
-      lots.get(id).push({ k: roll(i, j, 15) < 0.78 ? 'grass' : 'flowers', x, y: elevation(x, z) - 0.08, z, yaw: roll(i, j, 16) * 6.283, sx: size, sy: size, sz: size })
+      lots.get(id).push({ k: bush ? (roll(i, j, 15) < 0.5 ? 'shrub' : 'myrtle') : roll(i, j, 15) < 0.78 ? 'grass' : 'flowers', x, y: elevation(x, z) - 0.08, z, yaw: roll(i, j, 16) * 6.283, sx: size, sy: size, sz: size, low: bush })
     }
   // Single things where the plan puts them: a tree in a court or by a wall, a fountain at the foot of a stair.
   for (const [kit, k, x, z, yaw, sx, sy] of PLAN?.loose || []) {
@@ -254,9 +274,9 @@ export function plantThings() {
   return [...lots.values()].map((parts) => {
     const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
     // Anything there as tall as his chest can stand before him, and fades.
-    const tall = parts.filter((p) => TALL.test(p.k)), wide = (p) => (CROWN[p.k]?.[1] || 1.1) * p.sx, all = Math.max(0, ...parts.map((p) => Math.hypot(p.x - x, p.z - z) + wide(p)))
+    const tall = parts.filter((p) => TALL.test(p.k) && !p.low), wide = (p) => (CROWN[p.k]?.[1] || 1.1) * p.sx, all = Math.max(0, ...parts.map((p) => Math.hypot(p.x - x, p.z - z) + wide(p)))
     const box = tall.length && { id: 'plants', x, z, w: all * 2, d: all * 2, h: hi - lo, boxes: tall.map((p) => { const [a, , b, c, h, d] = plan[p.k].box; return { x: p.x, z: p.z, w: (c - a) * p.sx * 0.8, d: (d - b) * p.sz * 0.8, h: h * p.sy, base: p.y, yaw: p.yaw } }) }
-    return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN }
+    return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN, ...(parts.every((p) => /^(grass|flowers)$/.test(p.k) || p.low) && { small: 2.4 }) }
   })
 }
 export { LONG, CLIFF_DEEP }
