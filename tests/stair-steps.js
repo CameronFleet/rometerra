@@ -50,7 +50,8 @@ try {
         }
         return { jump: +jump.toFixed(2), at, left: +slack.toFixed(1) }
       }, [from, to, yaw])
-      // Then half way, a tap 3 m up the steps from him. (Looking down a stair, the next steps are hidden under the edge.)
+      // Then half way, a tap 3 m up the steps from him. It must lead to the very
+      // spot under the finger: where a nearer step hides the one aimed at, that is the nearer step.
       const m = pointOn(o, o.len / 2), high = o.runs[0].y0 < o.runs.at(-1).y1 ? 1 : -1
       const tap = await page.evaluate(async ([x, z, yaw, tx, tz]) => {
         const { p, travel, view } = window.__t
@@ -59,12 +60,14 @@ try {
         globalThis.__cam(yaw, 0.28, 24)
         await new Promise((r) => setTimeout(r, 2500))
         const [sx, sy] = view.screen({ x: tx, z: tz }), hit = view.pick(sx, sy)
-        return hit && typeof hit.x === 'number' ? +Math.hypot(hit.x - tx, hit.z - tz).toFixed(2) : 'nothing'
+        if (!hit || typeof hit.x !== 'number') return ['nothing']
+        const [u, v] = view.screen(hit)
+        return [+Math.hypot(hit.x - tx, hit.z - tz).toFixed(2), Math.round(Math.hypot(u - sx, v - sy)), hit.name || '']
       }, [m.x, m.z, yaw, m.x + m.dx * 3 * high, m.z + m.dz * 3 * high])
       await page.screenshot({ path: `${out}/${key}-${way}.jpg`, type: 'jpeg', quality: 86 })
-      const ok = r.jump <= 0.45 && r.left <= 2 && tap !== 'nothing' && tap < 0.6
+      const ok = r.jump <= 0.45 && r.left <= 2 && tap[1] <= 6 && !tap[2]
       if (!ok) bad++
-      console.log(ok ? 'good' : 'BAD ', key, way, 'highest step in one frame', r.jump, 'm at', r.at?.join(), '| left to go', r.left, '| the tap is off by', tap)
+      console.log(ok ? 'good' : 'BAD ', key, way, 'highest step in one frame', r.jump, 'm at', r.at?.join(), '| left to go', r.left, '| the tap: metres off, pixels off, what', tap.join())
     }
   }
   // Taps in the streets: the shop he touches, the paving at his feet, open ground further off.
