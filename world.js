@@ -20,7 +20,8 @@ import { lots as west } from './west.js'
 import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
-import { stairs, pointOn } from './stairs.js'
+import { stairs, onStair } from './stairs.js'
+import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
 import { greats, great, without, greatCells } from './great.js'
@@ -29,9 +30,11 @@ import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
 // The city's ground, a cell a metre.
-const WIDE = bounds[1] - bounds[0] + 1,
-  DEEP = bounds[3] - bounds[2] + 1
-const key = (x, z) => x - bounds[0] + WIDE * (z - bounds[2])
+// (Plain numbers: these are asked millions of times while the city is built, and a frozen list is slow in Safari.)
+const [X0, X1, Z0, Z1] = bounds
+const WIDE = X1 - X0 + 1,
+  DEEP = Z1 - Z0 + 1
+const key = (x, z) => x - X0 + WIDE * (z - Z0)
 export const solids = []
 export function place(kind, x, z, w, d, variant = 0) {
   objects.push({ kind, x, z, w, d, variant })
@@ -1007,7 +1010,7 @@ if (!PLAN) infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1
 // The bigger city's houses stand where its plan puts them (city-plan.js). Those on a street that sell something are walked
 // into, as today's shops are; every other door is shut, and the whole house is solid.
 // Aquila's is the home nearest to where his stood.
-const aquilaPlot = PLAN?.plots.filter((q) => q.sign === 'DOMVS').reduce((a, b) => (Math.hypot(a.x - aquilaLot.x, a.z - aquilaLot.z) <= Math.hypot(b.x - aquilaLot.x, b.z - aquilaLot.z) ? a : b))
+const aquilaPlot = PLAN?.plots.find((q) => q.aquila) || PLAN?.plots.filter((q) => q.sign === 'DOMVS').reduce((a, b) => (Math.hypot(a.x - aquilaLot.x, a.z - aquilaLot.z) <= Math.hypot(b.x - aquilaLot.x, b.z - aquilaLot.z) ? a : b))
 export const opens = (q) => q === aquilaPlot || (q.street && q.sign !== 'DOMVS')
 if (PLAN)
   for (const q of PLAN.plots) {
@@ -1180,13 +1183,29 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
-// The side walls of the bigger city's stairs are closed to walking, except where another street crosses.
-for (const o of stairs)
-  for (let s = 0.5; s < o.len - 0.5; s += 0.4) for (const side of [-1, 1]) {
-    const q = pointOn(o, s), x = q.x - q.dz * side * (o.half + 0.5), z = q.z + q.dx * side * (o.half + 0.5)
-    const crossed = [...streetLines.around(x, z, 2)].some((r) => { const t = (x - r.x) * r.dx + (z - r.z) * r.dz; return r.via.key !== o.key && t > -r.half && t < r.l + r.half && Math.abs((x - r.x) * -r.dz + (z - r.z) * r.dx) < r.half + 0.6 })
-    if (!crossed) cells[key(Math.round(x), Math.round(z))] = 0
+// Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
+// bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
+if (PLAN) {
+  const street = (x, z) => [...streetLines.around(x, z, 2)].some((r) => { const t = Math.max(0, Math.min(r.l, (x - r.x) * r.dx + (z - r.z) * r.dz)); return Math.hypot(x - r.x - t * r.dx, z - r.z - t * r.dz) <= r.half })
+  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && (cells[key(x, z)] = 0)
+  for (const o of stairs) for (const q of o.segs)
+    for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
+      for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {
+        const on = onStair(x, z, 1.2)
+        if (on && on.o === o && on.off > o.half && on.s > 0.3 && on.s < o.len - 0.3) shut(x, z)
+      }
+  for (const w of terraceWalls) for (const q of w.segs)
+    for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
+      for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {
+        const at = byWall(q, x, z)
+        if (at && closedBy(at)) shut(x, z)
+      }
+  const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if (b > z !== q > z && x < ((p - a) * (z - b)) / (q - b) + a) c = !c } return c }
+  for (const { poly, holes = [] } of PLAN.planting) {
+    const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1])
+    for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) for (let z = Math.ceil(Math.min(...zs)); z <= Math.max(...zs); z++) if (within(poly, x, z) && !holes.some((h) => within(h, x, z))) shut(x, z)
   }
+}
 export const landmarkCells = new Set() // ground only they block
 for (const o of [...buildings, ...greats])
   for (const [x, z] of o.great ? greatCells(o) : solidCells(o))
@@ -1198,10 +1217,10 @@ for (const o of [...buildings, ...greats])
 const cityWalkable = (x, z) =>
   Number.isInteger(x) &&
   Number.isInteger(z) &&
-  x >= bounds[0] &&
-  x <= bounds[1] &&
-  z >= bounds[2] &&
-  z <= bounds[3] &&
+  x >= X0 &&
+  x <= X1 &&
+  z >= Z0 &&
+  z <= Z1 &&
   !!cells[key(x, z)]
 export const walkable = (x, z) => {
   const r = regionAt(x, z)
@@ -1219,7 +1238,7 @@ export function blockProp(x, z, w, d, yaw = 0) {
     for (let v = -d / 2; v <= d / 2 + 1e-9; v += Math.min(0.25, d / 2)) {
       const i = Math.round(x + u * c + v * s),
         j = Math.round(z - u * s + v * c)
-      if (i < bounds[0] || i > bounds[1] || j < bounds[2] || j > bounds[3] || !cells[key(i, j)]) continue
+      if (i < X0 || i > X1 || j < Z0 || j > Z1 || !cells[key(i, j)]) continue
       cells[key(i, j)] = 0
       out.push([i, j])
     }

@@ -1,13 +1,12 @@
 // What is written in Ostia (W2): painted signs, inscriptions, a calendar, and what people scratched on the walls.
-// One picture holds them all. Porta Romana: the inscription found there (CIL XIV 4707) is a copy of about AD 90 that
-// gives Cicero his due. In 49 BC the gate carried Clodius's name alone, over Cicero's cut out ("he wrote his own name on
-// your monuments"); the wording here is made up from that. The boundary stones are CIL XIV 4702 (Caninius). The rest is
-// made up in the manner of the time; the two other gates carry nothing, as their ancient names are not known.
+// One picture holds them all. All of it is made up in the manner of the time and stands as scenery, never as a fact, but
+// for the boundary stones (CIL XIV 4702, Caninius). The stones over the town's gates are blank: what they said in 49 BC is
+// not known (the inscription found at Porta Romana, CIL XIV 4707, is a later copy).
 import * as T from 'three'
 const W = 1024, H = 1024
 // name: [x, y, w, h] in the picture
 const PLACES = {
-  roma: [0, 0, 1024, 180], office: [0, 184, 640, 60], horrea: [0, 248, 560, 64], horreaB: [0, 316, 560, 64], 
+  office: [0, 184, 640, 60], horrea: [0, 248, 560, 64], horreaB: [0, 316, 560, 64], 
   tavern: [0, 560, 640, 100], cippus: [648, 184, 170, 280], fasti: [648, 470, 370, 230], ship: [0, 668, 400, 200], tally: [404, 706, 240, 120], votes: [404, 830, 420, 90], tariff: [830, 184, 190, 280], thais: [0, 872, 400, 80], stores: [0, 956, 560, 64], love: [570, 930, 440, 80],
 }
 let kept = null
@@ -25,16 +24,7 @@ function draw(c) {
   }
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  let [x, y, w, h, l, t] = box('roma', '#f7e8c6')
-  // Another man's name, cut out of the stone but not quite gone.
-  c.globalAlpha = 0.2
-  text('M · TVLLIVS · M · F · CICERO · COS', x, t + 32, 44, '#5a3a28', w - 60)
-  c.globalAlpha = 1
-  c.strokeStyle = 'rgba(120,84,54,.3)'
-  c.lineWidth = 3
-  for (let i = 0; i < 90; i++) (c.beginPath(), c.moveTo(l + 90 + i * 9.4, t + 14 + ((i * 7) % 9)), c.lineTo(l + 100 + i * 9.4, t + 48 - ((i * 5) % 11)), c.stroke())
-  text('P · CLODIVS · P · F · PVLCHER · TR · PL', x, t + 88, 50, '#9d2a1c', w - 40)
-  text('MVROS · ET · PORTAS · COLONIAE · DEDIT', x, t + 142, 42, '#9d2a1c', w - 40)
+  let x, y, w, h, l, t
   ;[x, y, w] = box('office', '#1f6474')
   text('QVAESTOR · OSTIENSIS · FRVMENTO', x, y + 2, 34, '#ffd986', w - 30)
   ;[x, y, w] = box('horrea', '#b0301f')
@@ -130,7 +120,6 @@ function picture() {
 // Where they hang: by the model or the building's id, [words, x, y, z, width, height, turn], in the building's frame.
 const HALF = Math.PI / 2
 export const SIGNS = {
-  'porta-romana': [['roma', 0, 8.03, 3.57, 6.9, 1.2, 0], ['roma', 0, 8.03, -3.57, 6.9, 1.2, Math.PI]],
   officePorch: [['office', 0, 4.75, 1.945, 5.8, 0.54, 0]],
   'bonded-warehouse': [['horrea', 0, 6.97, 13.37, 5.6, 0.64, 0], ['ship', -9.9, 2.6, 13.02, 2.6, 1.3, 0]],
   horrea: [['horreaB', 0, 6.97, 13.37, 5.6, 0.64, 0]],

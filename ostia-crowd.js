@@ -2,7 +2,7 @@
 // whole crowd costs a dozen draw calls. Walkers keep to the streets of ostia.js, between what blocks them; the rest
 // stand at their work. Also the gulls and the street dogs.
 import * as T from 'three'
-import { kit, spot } from './art.js'
+import { kit, spot, peopleLift } from './art.js'
 import { regionWalkable } from './regions.js'
 import { STREETS, FOLK, CX, ostia } from './ostia.js'
 const { person, box, cyl, rock, batch } = kit
@@ -70,6 +70,10 @@ class Figures extends T.MeshStandardMaterial {
   onBeforeCompile(shader, renderer) {
     T.Material.prototype.onBeforeCompile.call(this, shader, renderer)
     shader.uniforms.now = this.now
+    shader.uniforms.lift = peopleLift
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float lift;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vec3(.8,.92,1.3)*lift;')
     // gait: phase, swing of the legs, pose, a number of his own
     shader.vertexShader = ('attribute float part;attribute vec4 gait;uniform float now;\n' + shader.vertexShader).replace(
       '#include <begin_vertex>',

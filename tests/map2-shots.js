@@ -1,6 +1,7 @@
 // The new city (?map=2) in WebKit at iPhone size, always with a fresh game: pictures and costs from a few places.
 //   ROME_MAP=2 node tests/map2-shots.js <outdir> [name ...]
 import { mkdir, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
@@ -24,6 +25,11 @@ const SPOTS = {
   tabularium: [-82, -52, 0.45, 0.16, 34],
   'tabularium-wide': [-62, -22, 0.7, 0.35, 85],
   esquiline: [560, -415, -0.65, 0.5, 45],
+}
+// SPOTS=file.json: other places, in the same form.
+if (process.env.SPOTS) {
+  for (const k of Object.keys(SPOTS)) delete SPOTS[k]
+  Object.assign(SPOTS, JSON.parse(readFileSync(process.env.SPOTS, 'utf8')))
 }
 const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SPOTS)
 await mkdir(out, { recursive: true })
@@ -75,6 +81,8 @@ try {
       return { draws: r.calls, triangles: r.triangles, ms: +t[45].toFixed(1), slow: +t[85].toFixed(1), houses: v.street?.() }
     })
     console.log(name, JSON.stringify(rows[name]))
+    // GHOSTS=1: what has faded here, and how much of the picture each covers.
+    if (process.env.GHOSTS) console.log(await page.evaluate(() => window.__t.view.faded?.().map((g) => '  ' + JSON.stringify(g)).join('\n')))
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 86 })
   }
   // Then he walks, on his own feet, from the Forum up to the Subura.

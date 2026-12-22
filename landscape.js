@@ -185,7 +185,7 @@ export function landscape(
     NZ = Math.ceil(460 * SCALE),
     STEP = 5
   if (PLAN) {
-    const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 14)?.d ?? 99) < 7)
+    const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
     for (const [x, z] of pieces()) {
       const { pos, index } = landPiece(x, z, cut), g = new T.BufferGeometry(), n = pos.length / 3
       const uv = new Float32Array(n * 2), up = new Int8Array(n * 4)

@@ -3,12 +3,13 @@
 //   timeout 290 node tests/map2-trial.js < /dev/null      OUT=.playtest/map2  OLD=8dad558  MP=<server folder with the patch>
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, cpSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, cpSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fresh } from '../game.js'
 import { glMeter } from './m3-meter.js'
 import { guideOff } from './guide-off.js'
+import { patched } from '../tools/rome-mp2/patched.mjs'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
 const out = process.env.OUT || '.playtest/map2',
@@ -23,9 +24,9 @@ symlinkSync(join(root, 'node_modules'), join(old, 'node_modules'))
 // The patched server, from a copy.
 const srv = join(dir, 'srv')
 mkdirSync(join(srv, 'server'), { recursive: true })
-for (const f of ['server/rome-mp', 'server/rome', 'site']) cpSync(join(homedir(), 'little-stalling-server', f), join(srv, f), { recursive: true })
-execFileSync('git', ['init', '-q', srv])
-execFileSync('git', ['apply', join(root, 'tools/rome-mp2/server.patch')], { cwd: srv })
+mkdirSync(join(srv, 'test'))
+for (const f of ['server/rome-mp', 'server/rome', 'site', 'test/all.sh', 'test/rome.test.sh']) if (existsSync(join(homedir(), 'little-stalling-server', f))) cpSync(join(homedir(), 'little-stalling-server', f), join(srv, f), { recursive: true })
+patched(srv)
 const run = (cmd, args, opt) =>
   new Promise((done) => {
     const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'], ...opt })

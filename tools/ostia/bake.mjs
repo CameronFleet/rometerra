@@ -1,8 +1,9 @@
 // Draws every model of Ostia (models.mjs) near and distant, works out its soft shade and lamplight, and writes them all
-// to ostia-town.js. Run after any change to the models:  node tools/ostia/bake.mjs   (ONLY=houseA,tavern to time a few)
+// to ostia-town.json, whose version goes into ostia-mesh.js. Run after any change to the models:  node tools/ostia/bake.mjs   (ONLY=houseA,tavern to time a few)
 // Per corner: position (3 x int16), colour and glow (4 x uint8, square-root coded), tag and sway. See ostia-view.js.
 import * as T from 'three'
-import { writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { bake } from '../landmarks/kit.js'
 import { bench } from './parts.mjs'
 import { models } from './models.mjs'
@@ -62,7 +63,11 @@ if (!only) {
   const { x0, z0, w, h, step } = DEPTH, near = new Uint8Array(w * h)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) near[j * w + i] = Math.max(0, Math.min(255, Math.round((-shore(x0 + i * step, z0 + j * step) / 40) * 255)))
   out.depth = Buffer.from(near.map((v, i) => v - (i % w ? near[i - 1] : 0))).toString('base64')
-  const text = '// Made by tools/ostia/bake.mjs from the models beside it. Do not edit.\nlet town = ' + JSON.stringify(out) + '\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const t = town\n  town = null\n  return t\n}\n'
-  writeFileSync(root + 'ostia-town.js', text)
+  const body = JSON.stringify(out),
+    v = createHash('sha256').update(body).digest('hex').slice(0, 10),
+    text = '{"v":"' + v + '",' + body.slice(1)
+  writeFileSync(root + 'ostia-town.json', text)
+  const mesh = readFileSync(root + 'ostia-mesh.js', 'utf8')
+  writeFileSync(root + 'ostia-mesh.js', mesh.replace(/BAKED = '\w*'/, "BAKED = '" + v + "'"))
   console.log((text.length / 1048576).toFixed(2), 'MB', tris, 'near triangles in all')
 }

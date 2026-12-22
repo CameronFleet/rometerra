@@ -1,5 +1,5 @@
 {
- "plan": "v2",
+ "plan": "v2 with v2.1-PROVISIONAL-capitoline",
  "plots": [
   {
    "id": "p9350",
@@ -58,12 +58,29 @@
    "z": 389.5
   },
   {
-   "what": "game place",
-   "id": "swim:campus:2:3",
-   "x": -539,
-   "z": -760,
-   "say": "blocked on the real ground"
+   "what": "stair end",
+   "id": "clivus-capitolinus-2",
+   "end": "top",
+   "x": -133.6,
+   "z": 48.1,
+   "say": "under 2 m of landing before the steps of clivus-capitolinus-3"
+  },
+  {
+   "what": "stair end",
+   "id": "clivus-capitolinus-3",
+   "end": "foot",
+   "x": -134.6,
+   "z": 47.4,
+   "say": "under 2 m of landing before the steps of clivus-capitolinus-2"
+  },
+  {
+   "what": "stair end",
+   "id": "steps-holitorium-3",
+   "end": "top",
+   "x": -191.8,
+   "z": -3.1,
+   "say": "under 2 m of landing before the steps of steps-holitorium-4"
   }
  ],
- "kept": 6278
+ "kept": 6248
 }

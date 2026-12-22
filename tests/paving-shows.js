@@ -31,11 +31,14 @@ try {
     scene.updateMatrixWorld(true)
     const ground = new T.Scene(), paving = new T.Scene()
     const white = new T.MeshBasicMaterial({ color: 0xffffff, side: 2 }), black = new T.MeshBasicMaterial({ color: 0, side: 2 })
+    const rigid = black.clone() // (walls and cliffs stand at their own heights: their tops may not cover a street either)
+    rigid.defines = { RIGID_BODY: 1 }
     let triangles = 0
     const take = (o, to, m) => { const c = new T.Mesh(o.geometry, m); c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); c.matrixWorld.copy(o.matrixWorld); to.add(c); return c }
     scene.traverse((o) => {
       if (!o.isMesh) return
       if (o.name === 'ground') take(o, ground, black), (triangles += o.geometry.index.count / 3)
+      else if (o.name === 'terrace') take(o, ground, rigid)
       else { let q = o; while (q && q.name !== 'paving') q = q.parent; if (q && o.geometry.type !== 'PlaneGeometry') take(o, paving, white) }
     })
     const cam = new T.OrthographicCamera(-SQUARE / 2, SQUARE / 2, SQUARE / 2, -SQUARE / 2, 1, 120), target = new T.WebGLRenderTarget(SIZE, SIZE)
