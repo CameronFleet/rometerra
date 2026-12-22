@@ -29,14 +29,35 @@ the new kind can still fetch their own files.
 
 ### Going out
 
-1. `cd ~/little-stalling-server && git apply --check ~/rome-game-one-build/tools/one-build/server.patch && git apply ~/rome-game-one-build/tools/one-build/server.patch`
-2. `cd test && bash rome.test.sh`: every line must say `ok`.
-3. `cd .. && git add server/rome test/all.sh test/rome.test.sh && git commit -m "Rome: pages keep their own build"`
-4. With the game folder in `ROME_REPO` still on the build that is live: `./site rome`. Then `./site check`.
-   Look: `curl -sI https://rometerra.tirothepa.com/ | grep -i cache-control` says `no-cache`.
-5. The new build in `ROME_REPO`: `./site rome` again, then `./site check`. Look:
-   `curl -s https://rometerra.tirothepa.com/ | grep -o 'b/[0-9a-f]*/main.js'` gives the script's address, and `curl -sI` of that
-   address says `200` and `immutable`.
+`~/rome-game` below is the folder in `ROME_REPO` (server.conf).
+
+1. Look at the server's Caddy: `./site shell`, `caddy version`. It must be the version `tests/one-build.js` was last run on (2.11.9).
+   While there, keep the settings as they are, for a quick way back:
+   `sudo cp /etc/caddy/sites/rome.caddy /root/rome.caddy.before && readlink /srv/www/rome/current`. Write down what it says; `exit`.
+2. `cd ~/little-stalling-server && git apply --check ~/rome-game-one-build/tools/one-build/server.patch && git apply ~/rome-game-one-build/tools/one-build/server.patch`
+3. `(cd test && bash rome.test.sh)`: every line must say `ok`.
+4. `git add server/rome test/all.sh test/rome.test.sh && git commit -m "Rome: pages keep their own build"`
+5. **The server, with the old game:** `ROME_REPO` still on the build that is live. `./site rome`, and at once:
+
+       curl -sf https://rometerra.tirothepa.com/ | cmp - ~/rome-game/dist/index.html && echo "THE LIVE PAGE IS THE ONE JUST SENT"
+
+   It compares the page players get with the one just built, word for word. No `THE LIVE PAGE…` line: **the server settings, back
+   at once** (below), then find out why. Then `./site check`, and `curl -sI https://rometerra.tirothepa.com/ | grep -i cache-control`
+   says `no-cache`.
+6. **The new game:** the new build in `ROME_REPO`. `./site rome`, and at once the same command, and the build's name:
+
+       curl -sf https://rometerra.tirothepa.com/ | cmp - ~/rome-game/dist/index.html && echo "THE LIVE PAGE IS THE ONE JUST SENT"
+       B=$(curl -sf https://rometerra.tirothepa.com/ | grep -o "b/[0-9a-f]*/main.js"); echo $B; curl -sI https://rometerra.tirothepa.com/$B | grep -iE "^HTTP|cache-control"
+
+   The second line must say `200` and `immutable`. If either is wrong: the game back, quickly (below); if that doesn't mend the
+   page, the server settings too. Then `./site check`, and open the game once on a phone.
+
+**The server settings, back at once** (seconds; the game stays as it is, and works with the old settings):
+`./site shell`, then
+
+    sudo cp /root/rome.caddy.before /etc/caddy/sites/rome.caddy && sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+
+and the `cmp` line again from the Mac. Before the next `./site rome`, `git revert` the commit of step 4, or it sends them again.
 
 Caddy is reloaded, never restarted, and only `rometerra`'s own settings change. The other sites and `./site setup` are not involved.
 Each `./site rome` restarts the multiplayer service, as it always has, so players online drop out for a second.
@@ -56,4 +77,11 @@ Each `./site rome` restarts the multiplayer service, as it always has, so player
 
 `tests/one-build.js` runs the server's own `rome.sh` and `rome.caddy` in a pretend server folder with a real Caddy, and changes the
 live release in the middle of page loads in WebKit: forwards, back to the build before, back to a build of the old kind, with pages
-left open and pages in the browser's cache, and with a wrong file under the right address. Its first lines say how to run it.
+left open and pages in the browser's cache, and with a wrong file under the right address. It also compares what `/`
+and the old names answer with the files themselves, with and without `flat`, and after a step back. Its first lines say how to run it.
+
+**Run it on the live server's own Caddy version**, which its first line of output prints. On 22 December 2026 that was 2.11.9. In 2.11.9
+the matcher `file { try_files {path}/ }` no longer fits `/` itself; in 2.10.2 it does. The first settings written here passed every case on
+2.10.2, and would have answered the front page with a 404 or an old build on the live server. `caddy validate` shows nothing of it. A
+binary from Caddy's own releases page, unpacked in a scratch folder with its checksum compared, is enough; nothing is installed. When
+the server's Caddy is updated, run it again first.
