@@ -1,5 +1,5 @@
 // Is every place on the bigger map somewhere he can stand? Against any plan folder:
-//   ROME_MAP=2 node tools/check-places.mjs [~/rome-models/plan/v3.1] [--suggest]
+//   ROME_MAP=2 node tools/check-places.mjs [~/rome-models/plan/v3.1.1] [--suggest]
 // Each place must be on open ground, reachable on foot from the Forum, outside every building, inside the city; some must
 // also be near something (RULES). Exit code 1 if any fails. --suggest prints the nearest spot that would pass.
 import { existsSync, readFileSync } from 'node:fs'
@@ -309,7 +309,7 @@ export function suggestThing(g, p, list) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (MAP.version !== 2) throw Error('run this with ROME_MAP=2')
-  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v3.1'
+  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v3.1.1'
   const g = groundOf(dir),
     { list, bad } = check(g)
   for (const b of bad) {

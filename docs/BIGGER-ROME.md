@@ -145,9 +145,9 @@ level circle or box, standing room for six before Castor's steps, and a plot wit
 The Aventine has no mound on map 2: the hill is real there, and the name belongs to open ground near the top of its main stair.
 
 Moved out of their own words, more than 20 m from the scaled spot: the Campus course, whose nearest gate is now 124 m from the
-Saepta, says "round the amphitheatre" on map 2 (courses.js, quests/text-ink2.js; map 1 keeps "round the Saepta"). To check before the
-release: the Aventine stair says "up the Aventine cliff", and until its rock face is built both ends stand on level ground. If the
-face is not in the release, those words must change. The Velabrum gap comes out in the Forum Boarium and says so on map 2.
+Saepta, says "round the amphitheatre" on map 2 (courses.js, quests/text-ink2.js; map 1 keeps "round the Saepta"). The Aventine
+stair could not keep its place (level ground, houses on its line, no rock face), so on map 2 it climbs the hill's west side from the
+riverside, 11 m up a real slope, and its words say so. The Velabrum gap comes out in the Forum Boarium and says so on map 2.
 
 Moved so that the words stay true: Eros's desk goes with Aquila's house, Aquila waits by the front of the Temple of Saturn, the augur and
 his coops are on the Arx (the scaled spot is in the hollow below it), and the Riverward Benches are by the river, not at the Circus
@@ -158,6 +158,6 @@ Circus lap turns 128 m out from the middle and runs 13 m either side of it: the 
 210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with six gates two to seven
 metres aside from houses.
 
-Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3.1): Velabrum gap 19, 100 (a new place, between two rows of houses that
-end too close to walk through); Subura west 62, 120; Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 46 (its rock
-face is asked for, not built); Tarpeian descent 66, 141; Subura east 23, 68.
+Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3.1.1): Velabrum gap 19, 100 (a new place, between two rows of houses that
+end too close to walk through); Subura west 62, 120; Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 164 (a new
+place, on the west side); Tarpeian descent 66, 141; Subura east 23, 68.
