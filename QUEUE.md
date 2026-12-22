@@ -93,3 +93,4 @@ Tonight: one review per whole set, one contact sheet per round, no second look a
 **Baths of Caracalla, reviewed (22 Dec): pass after the musts; fix round running.** FOR PLAN v3.6: tomb r0158 stands across way-caracalla-front, at the front gate (model -0.1, -144.6): move or remove it. Houses p0867 and p0868 leave a gap of about 13 m towards the gate: keep it open.
 
 FOR PLAN v3.6: a house stands very close to the Domus Publica (68.89, 50.45) and hides its flower shop from some angles; find it and give the front room to breathe.
+**Baths of Diocletian: outside passed (22 Dec, e33bc4e; kit parts 76b378b).** Rooms (pool, cold hall, round room) running. In the plan: lot to yaw 2.217, landmark marker from the middle to the gate, about (0, 101) in his axes.
