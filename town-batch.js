@@ -228,7 +228,7 @@ export class Town {
   }
   // One like those below, never drawn as it is.
   alone() {
-    const o = this.things[0], m = new T.Mesh(this.slice(o.parts[0].k, FAR), new Stone(this.shared, o.colours))
+    const o = this.things[0], m = new T.Mesh(this.slice(o.parts[0].k, FAR), this.stone(o.colours))
     m.receiveShadow = true
     return m
   }
