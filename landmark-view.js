@@ -206,6 +206,11 @@ function dress(q, packed) {
     map.needsUpdate = true
   }, () => {})
 }
+const glows = (geo, o) => {
+  const m = new T.PointsMaterial({ map: haloMap(), size: o.haloSize, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })
+  if (o.base !== undefined) m.defines = { RIGID_BODY: 1 }
+  return new T.Points(geo, m)
+}
 function light(q, lamp) {
   if (q.lamp === lamp) return
   q.lamp = lamp
@@ -215,8 +220,7 @@ function light(q, lamp) {
     const { o } = q,
       geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(o.halos.flat(), 3))
-    q.halo = new T.Points(geo, new T.PointsMaterial({ map: haloMap(), size: o.haloSize, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }))
-    if (o.base !== undefined) q.halo.material.defines = { RIGID_BODY: 1 }
+    q.halo = glows(geo, o)
     q.halo.scale.setScalar(o.scale)
     q.g.add(q.halo)
   }
