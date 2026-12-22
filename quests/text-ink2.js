@@ -5,6 +5,10 @@
 // Facts: each beat lists the facts.js keys its [H] lines rest on (rows in FACTS.md › M2). Everything else is [I].
 // Real people (Caesar, Metellus, Lepidus, Cicero, Balbus) only do what the sources say. Caesar stays offstage.
 import { BANNED as BANNED_M1, cast as castM1 } from './text-slice.js'
+import { MAP } from '../extent.js'
+// On the bigger map the Campus course goes round the amphitheatre (the Saepta is a street away), and the wall gap comes
+// out in the Forum Boarium (places-2.js).
+const bigger = MAP.version > 1
 
 // M1's list plus the habits of generic prose and a few more modern words. Checked by tests/text-ink2.test.js.
 export const BANNED = [
@@ -786,7 +790,7 @@ export const text = {
       win: [['narrator', 'He dropped the sack, and went out with the next cart as if he had come to push it.']],
       lose: [['smith', 'Count that, clerk.']],
       skip: 'Let the soldiers deal with him',
-      chase: 'He is at the foot of the treasury stair with the sack, a smith’s knife in his other hand, and the crowd in the Forum is not going to help either of you.',
+      chase: 'A smith’s knife in his other hand. The crowd is only here to watch.',
     },
     // Hiding places for the ledger (W5/W6). safe: the soldiers never find it there.
     hiding: [
@@ -1036,7 +1040,7 @@ export const text = {
     velabrum: {
       name: 'Velabrum wall gap',
       req: { Athletics: 6 },
-      line: 'Through the gap behind the oil shops, over a wall and down into the Velabrum. The oil sellers don’t look up.',
+      line: 'Through the gap behind the oil shops, over a wall and down into the ' + (bigger ? 'Forum Boarium' : 'Velabrum') + '. The oil sellers don’t look up.',
       locked: 'A gap in the wall behind the oil shops, a long step up. Athletics 6.',
     },
     suburaWest: {
@@ -1092,12 +1096,12 @@ export const text = {
       finish: 'Seven. I came fourth at Olympia. You would have come fourth at the Circus. That is a compliment.',
     },
     campus: {
-      start: 'The Campus course: run, jump the ditch, under the fence, over the wall, round the Saepta pens and back.',
+      start: 'The Campus course: run, jump the ditch, under the fence, over the wall, round the ' + (bigger ? 'amphitheatre' : 'Saepta pens') + ' and back.',
       barks: [
         'Jump the ditch. Don’t study it. It hasn’t got anything to teach you.',
         'Under the fence. Lower. Lower. That’s how the voters do it.',
         'Over the wall. Hands, then knee, then the rest of you.',
-        'The pens are wooden. Don’t lean on them. Nobody leans on the vote.',
+        bigger ? 'Round the amphitheatre, not into it. The men in there get paid to be hit.' : 'The pens are wooden. Don’t lean on them. Nobody leans on the vote.',
         'Last stretch. The river’s there if you’re hot. It’s also there if you’re cold.',
       ],
       finish: 'Not bad. Your legs are learning. Your face hasn’t noticed yet.',

@@ -1,0 +1,51 @@
+// People in the streets round the player on the bigger map (crowd-pool.js): enough of them, and none who comes or goes in sight.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { crowdPool, POOL, START, GONE, poolSize } from '../crowd-pool.js'
+let seed = 5
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+// Two main streets that cross, 600 m each, one of them with a stretch where nobody can stand.
+const street = (dx, dz, cls = 'artery') => ({ cls, half: 5, segs: [{ x: 1000 - 300 * dx, z: 1000 - 300 * dz, dx, dz, l: 600 }] })
+const open = (x) => !(x > 1100 && x < 1110)
+const about = (pool, p, r) => pool.list.filter((q) => q.active && Math.hypot(q.px - p.x, q.pz - p.z) < r).length
+test('people start out of sight, and go out of sight', () => {
+  const pool = crowdPool({ viae: [street(1, 0), street(0, 1)], open, random }), p = { x: 1000, z: 1000 }
+  pool.update(p, 0.05, { eye: { x: 1000, z: 1026 } })
+  assert.ok(about(pool, p, START[1]) > 20, 'a street is full from the first')
+  const was = new Map(pool.list.map((q) => [q, q.active]))
+  let begun = 0, ended = 0
+  for (let i = 0; i < 6000; i++) {
+    p.x = 1000 + 150 * Math.sin(i / 500) // up and down the street at a run
+    const eye = { x: p.x, z: p.z + 26 }
+    pool.update(p, 0.05, { eye })
+    for (const q of pool.list) {
+      const d = Math.hypot(q.px - p.x, q.pz - p.z), seen = (q.px - eye.x) * (p.x - eye.x) + (q.pz - eye.z) * (p.z - eye.z) > 0
+      if (q.active && !was.get(q)) (begun++, assert.ok(d >= START[0] - 0.5 && (!seen || d > START[1] - 3), 'began at ' + d))
+      if (!q.active && was.get(q)) (ended++, assert.ok(d > GONE - 1, 'gone at ' + d))
+      if (q.active) assert.ok(open(Math.round(q.px)), 'walked where nobody can')
+      was.set(q, q.active)
+    }
+  }
+  assert.ok(begun > 10 && ended > 10, begun + ' began, ' + ended + ' ended')
+})
+test('as many as the street should have, less who is there already; fewer in a quiet city', () => {
+  const p = { x: 1000, z: 1000 }, after = (o) => { const pool = crowdPool({ viae: [street(1, 0)], open: () => true, random }); pool.update(p, 0.05, o); return pool.active }
+  const all = after({})
+  assert.ok(all > 25 && all <= POOL, all + ' out')
+  assert.ok(Math.abs(after({ others: 20 }) - (all - 20)) <= 1)
+  assert.ok(after({ density: 0.35 }) < all * 0.4)
+  assert.equal(after({ others: 500 }), 0)
+})
+test('after a jump the whole street is full at once', () => {
+  const pool = crowdPool({ viae: [street(1, 0), street(0, 1)], open: () => true, random })
+  pool.update({ x: 1000, z: 760 }, 0.05)
+  const p = { x: 1000, z: 1000 }
+  pool.update(p, 0.05)
+  assert.ok(about(pool, p, 40) > 12, about(pool, p, 40) + ' near him')
+})
+test('?pool= sets how many at most; 0 is none', () => {
+  assert.deepEqual(['?map=2&pool=0', '?pool=48', '?pool=96', '?map=2', '?pool=x', '?pool=500'].map(poolSize), [0, 48, 96, POOL, POOL, POOL])
+  const pool = crowdPool({ viae: [street(1, 0), street(0, 1)], open: () => true, size: 12, random })
+  pool.update({ x: 1000, z: 1000 }, 0.05)
+  assert.equal(pool.active, 12)
+})

@@ -1,5 +1,5 @@
 // Draws the bigger city's stairs, terrace walls, cliffs and greenery (hill-kit.js says what stands where) through
-// town-batch.js, in arrays of their own beside the houses'. Everything stands at its true height. A wall or a cliff that
+// town-batch.js, in arrays of their own beside the houses'. Everything stands at its true height. A wall, a cliff, a stair or a plant that
 // comes before Lucius fades by itself, as a house does (view.js). The near versions are fetched once the game is running.
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
@@ -8,6 +8,7 @@ import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { paintGround, TILE } from './ground.js'
 import { grain } from './look.js'
+import { elevation } from './geography.js'
 import { stairThings, wallThings, plantThings } from './hill-kit.js'
 const flat = { visible: true }
 let town = null,
@@ -15,13 +16,14 @@ let town = null,
 export function buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
-  const { things: walls, banks, rims } = wallThings(), things = [...stairThings(), ...walls, ...plantThings(), ...rims]
+  const { things: walls, banks, rims } = wallThings(), flights = stairThings(), plants = plantThings(), things = [...flights, ...walls, ...plants, ...rims]
   if (!things.length) return
   const kit = room(plan), first = take()
   kit.fill('far', first.far)
   kit.fill('mid', first.mid)
   cut.terraces = []
-  for (const o of walls) {
+  for (const o of [...walls, ...flights, ...plants, ...rims]) {
+    if (!o.box) continue
     const { id, x, z, w, d, h, boxes } = o.box, g = new T.Group()
     g.name = id
     o.group = g
@@ -37,6 +39,21 @@ export function buildTerraces(scene, cut) {
   }
   town = new Town({ root: scene, kit, things, near: { most: 60, reach: 34 }, mid: { reach: 95 }, triangles: 60000, name: 'hills', rigid: true })
   strips(scene, banks)
+  raise(banks)
+}
+// The height of what is drawn as ground: the strips lie over the jump in the ground behind a wall (view.js: the lens).
+const banked = new Map(), spot = (x, z) => (x + 4096) * 32768 + (z + 4096) * 2
+export const groundTop = (x, z) => Math.max(elevation(x, z), banked.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? -1e3)
+function raise(banks) {
+  banked.clear()
+  for (const [a, b, c, d] of banks) {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4), m = Math.ceil(Math.max(Math.hypot(d[0] - a[0], d[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / 0.4)
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+      const u = i / n, v = j / m, at = (k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v
+      const k = spot(Math.round(at(0) * 2) / 2, Math.round(at(1) * 2) / 2)
+      banked.set(k, Math.max(banked.get(k) ?? -1e3, at(2) + 0.02))
+    }
+  }
 }
 // The narrow strips of ground behind the walls' caps, one mesh to each 96 m square.
 function strips(scene, banks) {

@@ -10,6 +10,8 @@ import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
+import { crowdPool, poolSize } from './crowd-pool.js'
+import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
@@ -22,6 +24,7 @@ import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
+import { nearStair, onStair } from './stairs.js'
 export const ARCH_OPEN = 4.6 // the free-standing arch model's opening (m)
 // The road an arch at (x, z) stands on (within 14 m): where on its centre line, its heading, the arch's scale.
 export function archSite(x, z) {
@@ -126,7 +129,13 @@ export const crowdGround = (x, z) =>
   !shopAt({ x, z }) &&
   !landmarkAt(x, z) &&
   !roomAt({ x, z }) &&
-  !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
+  !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5) &&
+  !(PLAN && bank(x, z))
+// On the bigger map nobody strolls about on a steep bank of grass (the stairs beside it are for that).
+function bank(x, z) {
+  const fall = Math.max(Math.abs(elevation(x + 1, z) - elevation(x - 1, z)), Math.abs(elevation(x, z + 1) - elevation(x, z - 1))) / 2
+  return fall > 0.25 && !onStair(x, z) && !roadwayAt(x, z)
+}
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
@@ -2982,7 +2991,19 @@ function build(scene) {
   for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
-  for (let j = 0; j < 18; j++) {
+  // (In the bigger city: the forty places for a bed nearest the middle of the gardens.)
+  if (PLAN) {
+    const beds = []
+    for (let i = -7; i <= 7; i++) for (let j = -18; j <= 18; j++) { const x = gx - 6 + i * 6.4, z = gz + 50 + j * 2.28; if (Math.hypot(x - gx + 6, z - gz - 50) < 42 && !nearStreet(x, z, 3.2) && lies(x, z, 5, 1.65)) beds.push([x, z]) }
+    beds.sort((a, b) => Math.hypot(a[0] - gx + 6, a[1] - gz - 50) - Math.hypot(b[0] - gx + 6, b[1] - gz - 50))
+    for (const [x, z] of beds.slice(0, 40)) {
+      box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
+      for (let i = -3; i <= 3; i++) {
+        rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
+        rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
+      }
+    }
+  } else for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28 + gz
     for (let x of [-36, -24, 12, 34].map((x) => x + gx)) {
       if (nearStreet(x, z, 3.2) || !lies(x, z, 5, 1.65)) continue // M2-W11: no bed under a street
@@ -3195,7 +3216,10 @@ function build(scene) {
   for (const zone of zones) {
     if (zone.street) continue
     const g = new T.Group()
-    g.position.set(zone.x, 0, zone.z - 6)
+    // (On a slope it stands at the first level place round the pitch, still facing the same way.)
+    const level = ([a, b]) => even(zone.x + a, zone.z + b, 6.6, 1.5, 0.3) && !nearStair(zone.x + a, zone.z + b, 6)
+    const [sx, sz] = (PLAN && [[0, -6], [-4, -5], [4, -5], [-6, -2], [6, -2], [-7, 2], [7, 2], [0, -9], [-6, -8], [6, -8]].find(level)) || [0, -6]
+    g.position.set(zone.x + sx, 0, zone.z + sz)
     // B2: the gang's patch is marked as it was: a daubed slogan on a stub of plastered wall, their colour on a pole and
     // a brazier. Places outside the gangs keep a name board. The fighter's own label says who he is.
     const gang = !zone.model
@@ -3217,7 +3241,7 @@ function build(scene) {
       box(0, 2.86, 0, 4.7, 0.12, 0.2, wood)
       sign(g, boards[zone.name] || zone.name.toUpperCase(), 0, 2.3, 0.05, 4.3, 0.94)
     }
-    prop(g, 'sign', zone.x, zone.z - 6, gang ? 6 : 4.7, 0.5, gang ? 3.8 : 3)
+    prop(g, 'sign', zone.x + sx, zone.z + sz, gang ? 6 : 4.7, 0.5, gang ? 3.8 : 3)
   }
   const lanes = [
     [-5, -10, 5, -10],
@@ -3256,10 +3280,11 @@ const BUSY = [[0, 0, 200], [150, -80, 130], [-110, 140, 110], [-150, 80, 90], [-
 let counted = 0
 export const laneCount = () => counted
 export function thinned(outer, over) {
-  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r))
+  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r) && !nearStair(x, z, 45)) // (nor by the hills' stairs)
   const n = Math.max(0, Math.min(over, quiet.length))
   return Array.from({ length: n }, (_, i) => quiet[Math.floor((i * quiet.length) / n)])
 }
+const CULL_TODAY = false // on the first map, are walkers outside the picture left out as well?
 function streetLife(scene, lanes) {
   const street = crowdGround
   const carts = [],
@@ -3438,6 +3463,9 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
+  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, size: poolSize() }) : null
+  let around = 0 // the crowd's own, near him, when last drawn
+  if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shadows = instances(contact, 3040)
   const animals = []
@@ -3539,7 +3567,27 @@ function streetLife(scene, lanes) {
   // A fixed, even spread of who stays indoors (golden-ratio hash of the route).
   routes.forEach((q, j) => (q.out = (j * 0.6180339887) % 1))
   const loc = new T.Vector3()
-  function update(p, t, dt, fighting, warned, intercept) {
+  // Walkers outside the picture are not drawn: most of those about him, at some 1,650 triangles each. They walk on all the
+  // same, and cast no shadow but the spot under their feet. camera: where it stands in this very frame. whole(): everybody
+  // again, for a picture through another lens (view.js). ?cull=0 draws them all, always.
+  const asked = new URLSearchParams(globalThis.location?.search || '').get('cull')
+  let culling = asked ? asked !== '0' : PLAN ? true : CULL_TODAY
+  const frustum = new T.Frustum(), lensMatrix = new T.Matrix4(), ball = new T.Sphere(new T.Vector3(), 3)
+  let last = null, left = 0 // left: how many were in reach but not drawn
+  function again(all) {
+    if (last) update(...last, all)
+  }
+  const whole = () => left && again(true)
+  function update(p, t, dt, fighting, warned, intercept, camera = null, all = null) {
+    if (all === null) pool?.update(p, dt, { eye: camera?.position, density, others: around })
+    last = [p, t, 0, fighting, warned, intercept, camera]
+    const cull = culling && camera && !all
+    if (cull) {
+      camera.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(lensMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    }
+    left = 0
+    around = 0
     let index = 0
     function dot(x, z, type) {
       const q = (people[index++] ??= {})
@@ -3566,10 +3614,11 @@ function streetLife(scene, lanes) {
     for (const { a, pieces, batchList } of crowd) {
       let n = 0
       for (const q of batchList) {
-        if (Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
-        wander(q, dt)
+        if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
+        if (!q.pool) wander(q, dt)
         const dist = Math.hypot(q.px - p.x, q.pz - p.z)
         if (dist > 82) continue
+        if (!q.pool) around++
         // Pass to one side of the courier.
         const nx = Math.cos(q.yaw),
           nz = -Math.sin(q.yaw)
@@ -3590,6 +3639,11 @@ function streetLife(scene, lanes) {
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = q.yaw
         q.phase += dt * 7.4 * q.speed
+        if (cull) {
+          const { x: X, z: Z } = a.g.position
+          ball.center.set(X, elevation(X, Z) + deck(X, Z) + 1, Z)
+          if (!frustum.intersectsSphere(ball)) { left++; continue }
+        }
         const stride = Math.sin(q.phase) * 0.51 * q.speed
         a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
@@ -3644,6 +3698,9 @@ function streetLife(scene, lanes) {
     update,
     calls,
     people,
+    pool,
+    whole,
+    again,
     get density() {
       return density
     },

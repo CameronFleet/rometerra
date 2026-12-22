@@ -1,5 +1,5 @@
 // Is every place on the bigger map somewhere he can stand? Against any plan folder:
-//   ROME_MAP=2 node tools/check-places.mjs [~/rome-models/plan/v2.1] [--suggest]
+//   ROME_MAP=2 node tools/check-places.mjs [~/rome-models/plan/v3.1] [--suggest]
 // Each place must be on open ground, reachable on foot from the Forum, outside every building, inside the city; some must
 // also be near something (RULES). Exit code 1 if any fails. --suggest prints the nearest spot that would pass.
 import { existsSync, readFileSync } from 'node:fs'
@@ -64,6 +64,25 @@ export function groundOf(dir) {
           const [[a, b], [c, d]] = [pts[i - 1], pts[i]], n = Math.ceil(Math.hypot(c - a, d - b) * 2)
           for (let t = 0; t <= n; t++) for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) { const k = cell(Math.round(a + ((c - a) * t) / n) + u, Math.round(b + ((d - b) * t) / n) + v); if (k >= 0 && !what[k]) what[k] = cliff }
         }
+  // Planted or steep ground that is closed to walking (planting.json).
+  if (existsSync(dir + '/planting.json'))
+    for (const { poly, holes = [], closed } of J('planting')) {
+      if (closed === false) continue
+      const within = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c }
+      const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1])
+      for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) for (let z = Math.ceil(Math.min(...zs)); z <= Math.max(...zs); z++) { const k = cell(x, z); if (k >= 0 && !what[k] && within(poly, x, z) && !holes.some((h) => within(h, x, z))) what[k] = cliff + 1 }
+    }
+  // The height of the ground, metres.
+  const hills = [...(existsSync(dir + '/hills-fine.json') ? J('hills-fine') : []), J('hills')]
+  const high = (x, z) => {
+    for (const h of hills) {
+      const u = (x - h.origin[0]) / h.step, v = (z - h.origin[1]) / h.step, i = Math.floor(u), j = Math.floor(v)
+      if (i < 0 || j < 0 || i >= h.columns - 1 || j >= h.rows - 1) continue
+      const at = (a, b) => h.heights[(j + b) * h.columns + i + a], s = u - i, t = v - j
+      return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t
+    }
+    return 0
+  }
   // On foot from the Forum.
   const seen = new Uint8Array(W * D),
     stack = [cell(0, 4)]
@@ -76,6 +95,8 @@ export function groundOf(dir) {
   }
   const at = (x, z) => cell(Math.round(x), Math.round(z))
   return {
+    high,
+    quests: existsSync(dir + '/quest-places.json') ? J('quest-places').places.map((q) => (moves['quest:' + q.id] ? { ...q, at: moves['quest:' + q.id].slice(0, 2) } : q)) : [],
     plots,
     landmarks: Object.fromEntries(landmarks.map((o) => [o.id, o])),
     inside: (x, z) => at(x, z) >= 0,
@@ -83,7 +104,7 @@ export function groundOf(dir) {
     why(x, z) {
       const k = at(x, z)
       if (k < 0) return 'outside the city'
-      return what[k] === 1 ? 'in the river' : what[k] === 2 ? 'inside a house' : what[k] > 2 ? 'inside ' + (landmarks[what[k] - 3]?.id || 'a rock face or terrace wall') : seen[k] ? '' : 'cannot be reached'
+      return what[k] === 1 ? 'in the river' : what[k] === 2 ? 'inside a house' : what[k] > 2 ? 'inside ' + (landmarks[what[k] - 3]?.id || (what[k] === cliff ? 'a rock face or terrace wall' : 'planted or steep ground')) : seen[k] ? '' : 'cannot be reached'
     },
     // Which street's paving runs under any part of a thing w by d, turned by yaw; '' if none.
     paved(o) {
@@ -122,7 +143,7 @@ export function listPlaces(known = {}) {
   }
   for (const p of Object.values(sites)) {
     if (p.type === 'land') {
-      if (!known[p.id]) add('site:' + p.id, p, p.id === 'sacra' ? 'stand' : 'thing') // (the plan's own landmarks are its business)
+      if (!known[p.id]) add('site:' + p.id, p, p.id === 'sacra' || !objects.some((o) => o.kind === p.id) ? 'stand' : 'thing') // (the plan's own landmarks are its business)
       continue
     }
     const thing = ['gather', 'craft', 'orders'].includes(p.type)
@@ -149,6 +170,30 @@ export function listPlaces(known = {}) {
 }
 // Rooms: these people are indoors, so the plan's outline of the building is no obstacle.
 const INDOORS = { 'site:rex': 'aquila-domus', 'site:aquila': 'aquila-domus' }
+// ---- Room for the new quests (the plan's quest-places.json: id, at, and r, box or plot) ----
+// STAND: this many people must fit there, a stride and a half apart, instead of the whole circle being clear.
+const STAND = { 'castor-steps': 6 },
+  LEVEL = 1.5 // metres of rise across the whole space
+export function questRoom(g, q) {
+  const [x, z] = q.at
+  if (q.plot) {
+    const o = g.plots.find((p) => p.id === q.plot)
+    return !o ? 'the plan has no plot ' + q.plot : Math.hypot(o.x - x, o.z - z) > 1 ? 'the plot ' + q.plot + ' is somewhere else' : o.front !== 'street' && !(o.front === 'lane' && o.street) ? 'its door is not on a street or lane' : ''
+  }
+  const spots = []
+  if (q.r) for (let u = -q.r; u <= q.r; u += 0.5) for (let v = -q.r; v <= q.r; v += 0.5) u * u + v * v <= q.r * q.r && spots.push([x + u, z + v])
+  if (q.box) for (let u = -0.5; u <= 0.5; u += 0.5 / q.box[0]) for (let v = -0.5; v <= 0.5; v += 0.5 / q.box[1]) spots.push(toWorld({ x, z, yaw: q.yaw || 0 }, u * q.box[0], v * q.box[1]))
+  if (!spots.length) return 'says nothing of the space it needs'
+  if (STAND[q.id]) {
+    const at = []
+    for (const p of spots) if (g.free(...p) && at.every((o) => Math.hypot(o[0] - p[0], o[1] - p[1]) >= 1.5)) at.push(p)
+    return at.length >= STAND[q.id] ? '' : `room for ${at.length} only`
+  }
+  const shut = spots.find((p) => !g.free(...p))
+  if (shut) return `not clear: ${g.why(...shut)} at (${shut.map((n) => n.toFixed(1)).join(', ')})`
+  const h = spots.map((p) => g.high(...p)), rise = Math.max(...h) - Math.min(...h)
+  return rise > LEVEL ? `not level: ${rise.toFixed(1)} m of rise` : ''
+}
 const near = (a, b, d) => (P) => (Math.hypot(P[a].x - P[b].x, P[a].z - P[b].z) <= d ? '' : `more than ${d} m from ${b}`)
 // What else must hold, by key.
 export const RULES = {
@@ -223,7 +268,11 @@ export function check(g) {
     say ||= RULES[p.key]?.(P, g) || ''
     if (say) bad.push({ ...p, say })
   }
-  for (const key of Object.keys(moves)) if (!P[key] && key !== 'lot:aquila-domus') bad.push({ key, x: moves[key][0], z: moves[key][1], say: 'in places-2.js, but there is no such place' })
+  for (const q of g.quests) {
+    const say = questRoom(g, q)
+    if (say) bad.push({ key: 'quest:' + q.id, x: q.at[0], z: q.at[1], say })
+  }
+  for (const key of Object.keys(moves)) if (!P[key] && !g.quests.some((q) => 'quest:' + q.id === key) && key !== 'lot:aquila-domus') bad.push({ key, x: moves[key][0], z: moves[key][1], say: 'in places-2.js, but there is no such place' })
   for (const [key, m] of Object.entries(moves)) if (!(typeof m[2] === 'string' && m[2].length > 8)) bad.push({ key, x: m[0], z: m[1], say: 'in places-2.js without a reason' })
   return { list, bad }
 }
@@ -260,7 +309,7 @@ export function suggestThing(g, p, list) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (MAP.version !== 2) throw Error('run this with ROME_MAP=2')
-  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v2.1'
+  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v3.1'
   const g = groundOf(dir),
     { list, bad } = check(g)
   for (const b of bad) {
@@ -268,6 +317,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(`${b.key} (${b.x}, ${b.z}): ${b.say}` + (to ? `; nearest that would do (${to.x}, ${to.z}), ${to.off} m away` : ''))
   }
   console.log('metres saved by the shortcuts:', JSON.stringify(g.saves))
-  console.log(`${list.length} places against ${dir}: ${bad.length} to settle, ${Object.keys(moves).length} moved by places-2.js`)
+  console.log(`${list.length} places and ${g.quests.length} of the new quests against ${dir}: ${bad.length} to settle, ${Object.keys(moves).length} moved by places-2.js`)
   process.exitCode = bad.length ? 1 : 0
 }

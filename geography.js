@@ -962,7 +962,7 @@ export function terraces(objects, before) {
     })
   }
   before?.()
-  if (PLAN) beds(sweep, locked, objects.filter((o) => o.style === 'colosseum'))
+  const kept = PLAN && beds(sweep, locked, objects.filter((o) => o.style === 'colosseum'))
   // Two adjacent level terraces can disagree by several metres at
   // their boundary. Diffuse only steep seams into a short graded ramp.
   const seams = [],
@@ -991,7 +991,21 @@ export function terraces(objects, before) {
     for (let k = 0; k < affected.length; k++) surface[affected[k]] = next[k]
   }
   for (const i of affected) contour[i] = Math.round(surface[i])
+  // Last, each house of the bigger city stands level at the height of the ground before its door. (On the low side its
+  // base goes down to the ground: paving.js.)
+  if (PLAN) {
+    const lots = objects.filter((o) => o.plot).map((o) => [o, Math.round(elevation(...frontOf(o)) * up)])
+    for (const [{ x, z, width: w, depth: d, yaw = 0 }, h] of lots) {
+      const c = Math.cos(yaw), s = Math.sin(yaw), span = Math.hypot(w, d) / 2
+      sweep(x, z, span, span, (i, a, b) => {
+        if (Math.abs(a * c - b * s) > w / 2 - 0.05 || Math.abs(a * s + b * c) > d / 2 - 0.05 || kept(i)) return
+        contour[i] = h
+      })
+    }
+  }
 }
+// The place just before the middle of a house's front.
+export const frontOf = ({ x, z, depth, d = depth, yaw = 0 }) => [x + (d / 2 + 0.4) * Math.sin(yaw), z + (d / 2 + 0.4) * Math.cos(yaw)]
 // The bigger city's streets lie in beds: level across, footways and the house fronts included, following the bed's own
 // line along, and the ground beside is cut or filled to them with a sloped bank. (Run by the converter only.)
 const EDGE = 4.5 // metres beyond the footway that are still level with it
@@ -1095,8 +1109,10 @@ function beds(sweep, locked, rings) {
       if (s < 0 || s > q.l || Math.abs(b * q.dx - a * q.dz) > more || (near[i] < 0 && !past[i])) return
       contour[i] = Math.min(contour[i], Math.max(0, Math.round((rampAt(o, q.s + s) - UNDER) * up)))
       locked[i] = 1
+      held[i] = 1
     })
   }
+  return (i) => near[i] < 0 || held[i] || by[i] < 1.6 // what no house may level: streets, stairs, the edge of a wall
 }
 // Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
 let levels = null

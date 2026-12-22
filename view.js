@@ -15,7 +15,7 @@ import { within } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState } from './houses-view.js'
-import { updateHills, hillsState } from './hill-view.js'
+import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 import { updateGreats, castGreats, roomLight, greatState, setCrowd } from './great-view.js'
 relief()
@@ -25,7 +25,7 @@ import { bathOrigin, sites, turf, walkable, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
-import { paving as pave, frontsOf } from './paving.js'
+import { paving as pave, frontsOf, basesOf } from './paving.js'
 import { packScene } from './pack.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
@@ -75,6 +75,8 @@ function ringLift(x, z, r = 0.8) {
   }
   return h
 }
+// Behind a great building (PLAN only).
+const GREAT_LENS = { pitch: 0.52, zoom: 27 }
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -118,7 +120,7 @@ export function createView(canvas, state) {
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
   const fronts = PLAN ? frontsOf(homes) : []
-  const roadway = pave(rome, { fronts, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  const roadway = pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(rome, { phone })
   globalThis.__traffic = flow
   const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
@@ -419,6 +421,18 @@ export function createView(canvas, state) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const focus = new T.Vector3(state.x, 1.92, state.z)
+  let behind = 0, // how far the higher, closer camera behind a great building is in (0 to 1)
+    behindOff = false,
+    hidden = false,
+    since = 0 // seconds he has been behind one (more than nought) or clear of it (less)
+  const usual = { x: 0, y: 0, z: 0 }, great = new Set()
+  // His own hand on the camera: it goes on from what he sees.
+  const byHand = () => {
+    behindOff = true
+    pitch += Math.max(0, GREAT_LENS.pitch - pitch) * behind
+    zoom += Math.min(0, GREAT_LENS.zoom - zoom) * behind
+    behind = 0
+  }
   let [yaw, pitch, zoom] = room ? arrival(room) : [0.14, 0.275, 25],
     bearing = yaw,
     tilt = pitch,
@@ -896,7 +910,13 @@ export function createView(canvas, state) {
     const fighting = fightLens && !inside
     down += (Number(fighting) - down) * (still || initial ? 1 : 1 - Math.exp(-dt * 5))
     if (down < 0.002) down = 0
-    const pitched = inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down)
+    // Behind a great building of the bigger city it goes a little higher and closer, slowly, till he is clear of it: a faded
+    // front covers less of the picture from there. Never in a fight, and a turn or a zoom of his ends it.
+    if (since < -1.2) behindOff = false
+    const veiled = PLAN && GREAT_LENS && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !behindOff && hidden
+    behind = still || initial ? Number(veiled) : behind + T.MathUtils.clamp(Number(veiled) - behind, -dt / 1.8, dt / 1.8)
+    const veil = behind * behind * (3 - 2 * behind)
+    const pitched = Math.max(0, GREAT_LENS.pitch - pitch) * veil + (inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down))
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     tilt +=
@@ -919,7 +939,7 @@ export function createView(canvas, state) {
       : fight || enemy
         ? 21
         : 144
-    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : fighting ? innerHeight < 500 ? 27 : T.MathUtils.clamp(zoom, 18, 24) : Math.min(zoom, cap)
+    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : fighting ? innerHeight < 500 ? 27 : T.MathUtils.clamp(zoom, 18, 24) : Math.min(zoom, cap) + Math.min(0, GREAT_LENS.zoom - zoom) * veil
     range += (wanted - range) * ease
     // During the fall the head travels another body length past the tile.
     const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
@@ -981,7 +1001,7 @@ export function createView(canvas, state) {
     if(!inside){
       for(let i=1;i<=18;i++){
         const d=length*i/18
-        clearance=Math.max(clearance,Math.atan2(elevation(focus.x+sx*d,focus.z+sz*d)+0.7-focus.y,d))
+        clearance=Math.max(clearance,Math.atan2(groundTop(focus.x+sx*d,focus.z+sz*d)+0.7-focus.y,d))
       }
     }
     terrainTilt+=(clearance-terrainTilt)*(initial?1:1-Math.exp(-dt*8))
@@ -1016,24 +1036,24 @@ export function createView(canvas, state) {
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
       // ground between the eye and Lucius (a stair up a hill, a rope down the Capitol) never hides him.
-      let lift = elevation(eye.x, eye.z) + 1.1 - eye.y
+      let lift = groundTop(eye.x, eye.z) + 1.1 - eye.y
       for (let i = 1; i < 8; i++) {
         const f = i / 8,
           gx = origin.x + (eye.x - origin.x) * f,
           gz = origin.z + (eye.z - origin.z) * f
-        const need = (elevation(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
+        const need = (groundTop(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
         if (need > lift) lift = need
       }
       // The bigger city's hills are steeper: there the ground may not hide his feet either.
       if (PLAN) {
         const feet = origin.y - 1.3, way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
-        for (let d = 1.2; d < way; d += 0.8) {
+        for (let d = 0.6; d < way; d += 0.6) {
           const f = d / way
-          lift = Math.max(lift, (elevation(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
+          lift = Math.max(lift, (groundTop(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
         }
         // Up at once, down gently, so that it does not bob over every rise.
         climb = still || initial || lift > climb ? climb + (Math.max(0, lift) - climb) * (still || initial ? 1 : 1 - Math.exp(-dt * 16)) : climb + (Math.max(0, lift) - climb) * (1 - Math.exp(-dt * 2.2))
-        lift = Math.max(climb, elevation(eye.x, eye.z) + 0.6 - eye.y)
+        lift = Math.max(climb, groundTop(eye.x, eye.z) + 0.6 - eye.y)
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
       camera.lookAt(focus)
@@ -1125,6 +1145,18 @@ export function createView(canvas, state) {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.soft, nearSight)
     }
+    // Would the usual camera, as he set it, look at him through a great building? (Asked of that one, not of where the lens is
+    // now, or it would go up, be clear, and come down again.)
+    if (PLAN && !inside) {
+      const far = Math.min(zoom, 144) * Math.max(1, Math.min(1.44, 1 / camera.aspect)), up = Math.max(pitch, terrainTilt)
+      usual.x = p.x + Math.sin(bearing) * Math.cos(up) * far
+      usual.z = p.z + Math.cos(bearing) * Math.cos(up) * far
+      usual.y = floorY + 1.55 + Math.sin(up) * far
+      sightBlockers(blockers, usual, chest, SIGHT.soft, great)
+      const hid = [...great].some((o) => !o.terrace && !o.house && (o.landmark || Math.max(o.w, o.d) >= 24))
+      since = hid ? Math.max(0, since) + dt : Math.min(0, since) - dt
+      hidden = since > 0.35 || (hidden && since > -0.9) // (a moment's look before it goes up, a longer one before it goes back)
+    } else (since = 0), (hidden = false)
     // The Balneum furnishings are a separate mesh from the facade.
     // Cut them on the same plane when the street camera backs into the baths.
     if (!inside) {
@@ -1389,7 +1421,7 @@ export function createView(canvas, state) {
     otto.update(p, t, dt, { away: !!(fight || enemy), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
     if (region) region.update(p, t, dt, clearView)
     else {
-    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
+    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView, camera)
     roadway.update(p, dt, range)
     groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
@@ -1552,6 +1584,7 @@ export function createView(canvas, state) {
   }
   function sweep({eye,aim,pov}){
     if(absent!==!!pov)present(!pov)
+    life.whole() // (this lens looks elsewhere)
     if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
     lens.aspect=camera.aspect
@@ -1585,6 +1618,7 @@ export function createView(canvas, state) {
     return crosses(blockers, { x: aim[0], y: aim[1], z: aim[2] }, { x: eye[0], y: eye[1], z: eye[2] })
   }
   function probe(pose) {
+    life.whole()
     probeTarget ??= new T.WebGLRenderTarget(PROBE, PROBE)
     const fog = [scene.fog.near, scene.fog.far]
     lens.aspect = camera.aspect
@@ -1646,6 +1680,9 @@ export function createView(canvas, state) {
     },
     calls: life.calls,
     people: life.people,
+    pool: life.pool,
+    crowdAgain: life.again, // tests/crowd-cull.js: this frame's crowd once more, all of it or only those in the picture
+    camera,
     finds,
     render,
     paving,
@@ -1779,14 +1816,17 @@ export function createView(canvas, state) {
     orbit(dx, dy = 0) {
       endTalk()
       vista = null
+      byHand()
       yaw -= dx * 0.006
       pitch = T.MathUtils.clamp(pitch + dy * 0.004, room || state.bath.inside ? -1.23 : 0.17, 1.29)
     },
     pinch(ratio) {
+      byHand()
       this.zoom(zoom * (ratio - 1))
     },
     zoom(d) {
       vista = null
+      byHand()
       zoom = T.MathUtils.clamp(zoom + d, 3, 144)
     },
     reset() {

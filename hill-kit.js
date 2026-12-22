@@ -3,11 +3,12 @@
 // tools/street/models. Pure: a list of things for town-batch.js, every height a true one.
 //   things: { x, y, z, r, parts: [{ k, x, y, z, yaw, sx, sy, sz, lean }], tint, box? (what fades: view.js) }
 // A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
-import { PLAN } from './city-plan.js'
+import { PLAN, onSquare } from './city-plan.js'
 import { elevation } from './geography.js'
 import { streetLines, freeLot } from './world.js'
+import { plan } from './hills-far.js'
 import { padAt } from './junctions.js'
-import { stairs, pointOn, rampAt, onStair } from './stairs.js'
+import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
 const PLAIN = [0xffffff, 0xffffff, 0xffffff]
@@ -28,9 +29,15 @@ export function stairThings() {
       const up = r.y1 >= r.y0 ? 1 : -1, many = r.kit === 'land' ? Math.max(1, Math.round((r.s1 - r.s0) / 2.4)) : 1, l = (r.s1 - r.s0) / many
       for (let i = 0; i < many; i++) {
         const q = pointOn(o, r.s0 + l * (i + 0.5)), y = Math.min(r.y0, r.y1), h = Math.abs(r.y1 - r.y0)
+        // What it hides from beside it: its side walls and what is between, in lengths that go up with the steps.
+        const long = 3, bits = Array.from({ length: h ? long : 1 }, (_, j, n = h ? long : 1) => {
+          const s = r.s0 + l * i + (l * (j + 0.5)) / n, a = pointOn(o, s), t = r.y0 + (r.y1 - r.y0) * ((s - r.s0) / (r.s1 - r.s0))
+          return { x: a.x, z: a.z, w: l / n, d: o.half * 2 + 0.8, h: 2.6, base: t - 2, yaw: Math.atan2(-a.dz, a.dx) }
+        })
         out.push({
           x: q.x, y: y + h / 2, z: q.z, r: 4.5, tint: PLAIN,
           parts: [{ k: r.kit === 'land' ? 'land' + w : `stair${w}_${r.kit}`, x: q.x, y, z: q.z, yaw: Math.atan2(-q.dx * up, -q.dz * up), sx, sy: r.kit === 'land' ? 1 : h / (r.kit * 0.1625), sz: l / (r.kit === 'land' ? 2.4 : r.kit * 0.4) }],
+          box: { id: o.key, x: q.x, z: q.z, w: Math.abs(q.dx) * l + Math.abs(q.dz) * o.half * 2 + 2, d: Math.abs(q.dz) * l + Math.abs(q.dx) * o.half * 2 + 2, h: h + 0.6, boxes: bits },
         })
       }
     }
@@ -51,6 +58,22 @@ export function lengths(l) {
   for (const k of [20, 10]) while (left > k * 0.86) list.push(k), (left -= k)
   if (left > 1.6 || !list.length) list.push(5)
   return list
+}
+// A stretch of a terrace wall in pieces: [[metres long, the kit's length, what the plan has there]], in order.
+export function parts(from, to, features) {
+  const out = [], plain = (a, b) => { if (b - a < 0.05) return; const list = lengths(b - a), s = (b - a) / list.reduce((m, k) => m + k, 0); for (const k of list) out.push([k * s, k, null]) }
+  let at = from
+  for (const f of features.filter((f) => f.at - f.w / 2 > from - 0.3 && f.at + f.w / 2 < to + 0.3).sort((a, b) => a.at - b.at)) {
+    let a = Math.max(at, f.at - f.w / 2), b = Math.min(to, f.at + f.w / 2)
+    if (a - at < 0.8) a = at // (no slivers between two)
+    if (to - b < 0.8) b = to
+    if (b - a < 1.4) continue
+    plain(at, a)
+    out.push([b - a, 5, f.kind])
+    at = b
+  }
+  plain(at, to)
+  return out
 }
 // The stretches of a wall with no street or stair through them: [from, to, free end at from, free end at to]
 function stretches(q, first, last, rock) {
@@ -81,15 +104,17 @@ export function depthAt(q, t, most) {
 }
 export function wallThings() {
   const out = [], banks = [], rims = []
+  const planned = walls.some((w) => w.features.length)
   for (const w of walls) w.segs.forEach((q, i) => {
+    const here = w.features.map((f) => ({ ...f, at: f.at - q.s }))
     const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
     const yaw = Math.atan2(-q.dz, q.dx), lean = (q.t1 - q.t0) / q.l, bend = (a, b) => a && b && a.dx * b.dx + a.dz * b.dz < 0.985
     const P = (t, back) => [q.x + q.dx * t + q.dz * back, q.z + q.dz * t - q.dx * back]
     for (const [from, to, a0, a1] of stretches(q, (i === 0 && !w.on0) || bend(w.segs[i - 1], q), (i === w.segs.length - 1 && !w.on1) || bend(q, w.segs[i + 1]), w.rock)) {
-      const pieces = w.rock ? Array(Math.max(1, Math.round((to - from) / CLIFF_WIDE))).fill(CLIFF_WIDE) : lengths(to - from), s = (to - from) / pieces.reduce((a, b) => a + b, 0)
+      const rocks = Math.max(1, Math.round((to - from) / CLIFF_WIDE)), pieces = w.rock ? Array(rocks).fill([(to - from) / rocks, CLIFF_WIDE, null]) : parts(from, to, here)
       let t = from
-      pieces.forEach((k, n) => {
-        const l = k * s, m = t + l / 2, h = Math.max(0.6, top(m) - Math.min(foot(t), foot(t + l), foot(m) + (Math.abs(lean) * l) / 2)), base = top(m) - h, [x, z] = P(m, 0), v = roll(x, z)
+      pieces.forEach(([l, k, what], n) => {
+        const s = l / k, m = t + l / 2, h = Math.max(0.6, top(m) - Math.min(foot(t), foot(t + l), foot(m) + (Math.abs(lean) * l) / 2)), base = top(m) - h, [x, z] = P(m, 0), v = roll(x, z)
         const room = -0.2 * !!w.rock + Math.min(...Array.from({ length: 21 }, (_, i) => i / 20).map((u) => depthAt(q, t + l * u, CLIFF_DEEP))), parts = []
         const put = (k, x, y, z, sx, sy, sz = 1, more) => parts.push({ k, x, y, z, yaw, sx, sy, sz, lean, ...more })
         if (w.rock) {
@@ -104,8 +129,14 @@ export function wallThings() {
           }
         } else {
           const high = Math.max(1, Math.min(3, Math.round(h / COURSE))), fits = Math.abs(s - 1) < 0.2 && Math.abs(h / (high * COURSE) - 1) < 0.2 && Math.abs(lean) < 0.03
-          const kind = k === 5 && high > 1 && fits && v < 0.75 ? (v < 0.3 ? 'vine_' : v < 0.55 ? 'drain_' : 'niche_') + high : `${roll(w.segs[0].x, w.segs[0].z, 3) < 0.35 ? 'rough' : 'wall'}${k}_${high}`
+          const own = what && ['vine', 'niche', 'drain', 'rough'].includes(what) && (high > 1 || what === 'drain' || what === 'rough') ? (what === 'rough' ? 'rough5_' : what + '_') + high : null
+          const kind = own || (planned ? `wall${k}_${high}` : k === 5 && high > 1 && fits && v < 0.75 ? (v < 0.3 ? 'vine_' : v < 0.55 ? 'drain_' : 'niche_') + high : `${roll(w.segs[0].x, w.segs[0].z, 3) < 0.35 ? 'rough' : 'wall'}${k}_${high}`)
           put(kind, x, base, z, s, h / (high * COURSE), Math.max(0.1, Math.min(1, room / CAP)))
+          // Where the ground behind lies lower than its top the wall is seen from there too: it gets a second face, turned about.
+          if (room <= 1.7 && [0.2, 0.5, 0.8].some((u) => { const [e, f] = P(t + l * u, Math.min(room, CAP) + 0.6); return top(t + l * u) - elevation(e, f) > 0.5 })) {
+            const [e, f] = P(m, Math.max(0.1, Math.min(1, room / CAP)) * CAP * 0.9)
+            parts.push({ k: `wall${k}_${high}`, x: e, y: base, z: f, yaw: yaw + Math.PI, sx: s, sy: h / (high * COURSE), sz: 0.1, lean: -lean })
+          }
           for (const [on, at] of [[a0 && n === 0, t + 0.45], [a1 && n === pieces.length - 1, t + l - 0.45]]) if (on && room > CAP * 0.8) { const [a, b] = P(at, 0); put('pier_' + high, a, base + lean * (at - m), b, 1, h / (high * COURSE), 1, { lean: 0 }) }
         }
         const low = Math.min(foot(t), foot(t + l)), [bx, bz] = P(m, 0.9)
@@ -127,6 +158,14 @@ export function wallThings() {
       })
     }
   })
+  // Along an edge in the open that the plan has neither wall nor rock for.
+  const set = []
+  for (const [x, z] of PLAN?.edges || []) {
+    if (set.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) continue
+    set.push([x, z])
+    const size = 0.55 + roll(x, z, 8) * 0.2, y = elevation(x, z)
+    rims.push({ x, y: y + 0.5, z, r: 2.4, tint: PLAIN, box: { id: 'rocks', x, z, w: 6, d: 6, h: 2.2 * size, boxes: [{ x, z, w: 3.6 * size, d: 3.6 * size, h: 2.1 * size, base: y, yaw: 0 }] }, parts: [{ k: roll(x, z, 7) < 0.6 ? 'rockLow' : 'boulders', x, y: y - 0.08, z, yaw: roll(x, z, 9) * 6.283, sx: size, sy: size * 1.3, sz: size }] })
+  }
   return { things: out, banks, rims }
 }
 
@@ -149,6 +188,7 @@ export const hides = (x, z, top, wide) => looks.some((q) => {
   const a = x - q.x, b = z - q.z, along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
   return Math.hypot(a, b) < 6 + wide || (along < 27 && side < wide + 1 + along * 0.06 && top > q.y + along * 0.25)
 })
+const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|orchard|beans|rock|boulders)/
 const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
 export function plantThings() {
   const lots = new Map()
@@ -163,7 +203,7 @@ export function plantThings() {
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))
@@ -179,7 +219,10 @@ export function plantThings() {
   }
   return [...lots.values()].map((parts) => {
     const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
-    return { x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN }
+    // Anything there as tall as his chest can stand before him, and fades.
+    const tall = parts.filter((p) => TALL.test(p.k)), wide = (p) => (CROWN[p.k]?.[1] || 1.1) * p.sx, all = Math.max(0, ...parts.map((p) => Math.hypot(p.x - x, p.z - z) + wide(p)))
+    const box = tall.length && { id: 'plants', x, z, w: all * 2, d: all * 2, h: hi - lo, boxes: tall.map((p) => { const [a, , b, c, h, d] = plan[p.k].box; return { x: p.x, z: p.z, w: (c - a) * p.sx * 0.8, d: (d - b) * p.sz * 0.8, h: h * p.sy, base: p.y, yaw: p.yaw } }) }
+    return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN }
   })
 }
 export { LONG, CLIFF_DEEP }

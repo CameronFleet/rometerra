@@ -6,7 +6,7 @@
 // every door, quest place, shrine and fighting ground clear, and never closing a way through (see `open` below).
 import { SCALE, spots, plain } from './extent.js'
 import { regionAt, near, water, elevation, even } from './geography.js'
-import { PLAN } from './city-plan.js'
+import { PLAN, onSquare } from './city-plan.js'
 import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal } from './world.js'
 import { arena } from './boss-data.js'
 import { clearings } from './clearings.js'
@@ -151,7 +151,7 @@ for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
   for (let j = Math.ceil((-1060 * SCALE) / STEP); j <= (960 * SCALE) / STEP; j++) {
     const x = Math.round((i + (hash(i, j, 1) - 0.5) * 0.7) * STEP * 10) / 10,
       z = Math.round((j + (hash(i, j, 2) - 0.5) * 0.7) * STEP * 10) / 10
-    if (centre(x, z)) continue // the paved centre
+    if (centre(x, z) || onSquare(x, z, 3)) continue // the paved centre
     const region = regionAt(x, z)?.name
     if (!region || !town(x, z, region)) continue
     if (hash(i, j, 3) > 0.95) continue // (more than `thick` ever is, below)

@@ -7,18 +7,20 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 process.env.ROME_MAP = '2'
-const plan = process.env.PLAN || homedir() + '/rome-models/plan/v2.1'
-const { check, groundOf, listPlaces, RULES } = await import('../tools/check-places.mjs')
+const plan = process.env.PLAN || homedir() + '/rome-models/plan/v3.1'
+const { check, groundOf, listPlaces, questRoom, RULES } = await import('../tools/check-places.mjs')
 const { moves } = await import('../places-2.js')
 const { courses, lap } = await import('../courses.js')
 test('every place stands on open ground he can reach, outside every building, by what it belongs to', { skip: !existsSync(plan + '/plots.json') && 'NOT CHECKED: whether the fixed places stand on open ground. There is no plan in ' + plan + '. Run it with PLAN=<the plan folder> before a release' }, () => {
   const g = groundOf(plan)
   const { list, bad } = check(g)
   assert.ok(list.length > 130)
+  assert.deepEqual(g.quests.map((q) => q.id).sort(), ['castor-steps', 'drain-mouth', 'grain-table', 'libitina-grove', 'prima-room', 'velabrum-wall'])
   assert.deepEqual(bad.map((b) => b.key + ': ' + b.say), [])
   // And the check can fail: each rule, on a spot that breaks it.
   const P = Object.fromEntries(list.map((p) => [p.key, p]))
   for (const key of Object.keys(RULES)) assert.notEqual(RULES[key]({ ...P, [key]: { ...P[key], x: 900, z: -900 } }, g), '', key)
+  for (const q of g.quests) assert.notEqual(questRoom(g, q.plot ? { ...q, plot: 'none' } : { ...q, at: [g.landmarks.circus.x, g.landmarks.circus.z] }), '', q.id)
   const p = moves['site:clay'],
     old = [...p]
   assert.equal(g.why(-264, 40), 'inside marcellus', 'clay at a plain 1.25')
