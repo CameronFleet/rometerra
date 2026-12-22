@@ -10,6 +10,7 @@ const { roomAt } = await import('../camera.js')
 const { lineClear } = await import('../movement.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
+const { eventSpot } = await import('../civic.js')
 const greats = every.filter((o) => !o.arch), arches = every.filter((o) => o.arch) // (an arch is no place to go into)
 const plot = (o) => {
   const out = [], r = Math.ceil(o.reach) + 2
@@ -140,6 +141,11 @@ test('every gate of the Colosseum leads to the sand on foot', () => {
     assert.ok(path, name)
     assert.ok(path.length < 60, name + ': straight in, not round by another gate')
   }
+})
+test('no street event is set up in a great building', () => {
+  let tried = 0
+  for (const o of every) for (const [x, z] of plot(o)) if (greatNear(x, z, 0)) assert.ok(!eventSpot({ x, z }), `${o.id} at ${x}, ${z}`), tried++
+  assert.ok(tried > 20000, tried + ' spots')
 })
 test('the sun on the Pantheon’s floor', () => {
   const o = greats.find((q) => q.id === 'pantheon'), at = (u, v) => { const q = without(o, u, v); return sunlit(o, q.x, q.z) }
