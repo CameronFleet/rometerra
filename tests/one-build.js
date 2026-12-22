@@ -284,10 +284,13 @@ const cases = {
     await plays('sessionStorage blocked and voice-index.js garbled', blocked, garbled, 1)
     // A file of ours that doesn't fit (a name another asks for isn't in it), every time.
     let h = await phone()
-    swap = (u) => (u === mine + 'regions.js' ? { type: 'text/javascript', body: 'export const other = 1' } : null)
+    swap = (u) => (u === mine + 'world.js' ? { type: 'text/javascript', body: 'export const nothing=1' } : null)
     await h.open(); await h.page.waitForSelector('#sorry', { timeout: 30000 })
-    console.log('  regions.js without what main.js asks for:', JSON.stringify(await h.see()), 'page loads', await h.loads())
+    console.log('  world.js without what the others import:', JSON.stringify(await h.see()), 'page loads', await h.loads())
     assert.equal(await h.loads(), 2); assert.equal(await h.slot(), SAVE); assert.match(await shows(h), /^Rometerra didn’t load properly/)
+    swap = null
+    await h.page.click('#sorry button'); await h.page.waitForFunction(() => window.__t, null, { timeout: 30000 })
+    await sound(h, await h.see(), 'A', 'Try again')
     await h.close()
     // A page of the old kind from the cache, whose scripts are gone.
     for (const init of [null, blocked]) {

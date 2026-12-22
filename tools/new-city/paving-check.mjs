@@ -12,6 +12,7 @@ const { paving, frontsOf } = await import('../../paving.js')
 const { colAt, rowAt } = await import('../../geography.js'), { GRID } = await import('../../extent.js')
 const ORIGIN = [Math.round(colAt(0)), Math.round(rowAt(0))], wanted = new Map()
 const { splitter, piece, pieces } = await import('../../land.js')
+const { stairs } = await import('../../stairs.js'), { viae } = await import('../../viae.js')
 const { walls, byWall } = await import('../../retaining.js')
 const STEP = 0.5, W = Math.round((bounds[1] - bounds[0]) / STEP) + 1, D = Math.round((bounds[3] - bounds[2]) / STEP) + 1
 const street = new Float32Array(W * D).fill(-1e3), over = new Float32Array(W * D).fill(-1e3), wall = new Float32Array(W * D).fill(-1e3), from = new Uint8Array(W * D)
@@ -40,7 +41,7 @@ for (const m of laid.meshes) if (m.userData.kind !== 'rut') mesh(m, street, true
 const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
 // Walls, cliffs, stairs and plants: the kit's middle versions, where they stand. (A stair over a street is where the one
 // begins on the end of the other.)
-const { stairThings, wallThings, plantThings } = await import('../../hill-kit.js')
+const { stairThings, wallThings, plantThings, depthAt, CLIFF_DEEP } = await import('../../hill-kit.js')
 const { plan, take } = await import('../../hills-far.js'), { room } = await import('../../town-mesh.js')
 const kit = room(plan), what = new Map()
 { const q = take(); kit.fill('far', q.far); kit.fill('mid', q.mid) }
@@ -61,13 +62,28 @@ let triangles = 0, paved = 0, bad = []
 // --sink: works out how far the drawn ground must be sunk under the paving, and prints it for the converter.
 const sinking = process.argv.includes('--sink'), MOST = 0.6
 // Behind the face of a terrace wall the drawn ground stays down until it is well under the wall's top: a square of it that
-// began to rise there would show before the face.
+// began to rise there would show before the face. A rock face is hollow and leans back, so there it stays down as far as the
+// rock reaches, but for the last height point.
+const under = (w, q, t) => (w.rock ? Math.max(2.2, Math.min(...[-3, -1.5, 0, 1.5, 3].map((u) => depthAt(q, Math.max(0, Math.min(q.l, t + u)), CLIFF_DEEP))) - 1.6) : 2.2)
 if (sinking) for (const w of walls) for (const q of w.segs) {
   const [i0, i1] = [q.x, q.x + q.dx * q.l].sort((a, b) => a - b), [j0, j1] = [q.z, q.z + q.dz * q.l].sort((a, b) => a - b)
   for (let j = Math.floor(rowAt(j0 - 3)); j <= rowAt(j1 + 3); j++) for (let i = Math.floor(colAt(i0 - 3)); i <= colAt(i1 + 3); i++) {
-    const x = (i - GRID.col) * GRID.pitch, z = (j - GRID.row) * GRID.pitch, at = byWall(q, x, z)
-    if (!at || at.back <= 0 || at.back > 2.2) continue
+    const x = (i - GRID.col) * GRID.pitch, z = (j - GRID.row) * GRID.pitch, at = byWall(q, x, z, 6)
+    if (!at || at.back <= 0 || at.back > under(w, q, (x - q.x) * q.dx + (z - q.z) * q.dz)) continue
     const down = Math.ceil((elevation(x, z) - at.foot) * 100) / 100, k = j * GRID.width + i
+    if (down > 0.15 && down > (PLAN.sunk.get(k) || 0)) PLAN.sunk.set(k, down)
+  }
+}
+// And beside a stair: its flank stands in the ground of its own side, not in a spike of grass that reaches up to it.
+if (sinking) for (const o of stairs) for (const q of o.segs) {
+  const xs = [q.x, q.x + q.dx * q.l], zs = [q.z, q.z + q.dz * q.l], far = o.half + 1.3
+  for (let j = Math.floor(rowAt(Math.min(...zs) - far)); j <= rowAt(Math.max(...zs) + far); j++) for (let i = Math.floor(colAt(Math.min(...xs) - far)); i <= colAt(Math.max(...xs) + far); i++) {
+    const x = (i - GRID.col) * GRID.pitch, z = (j - GRID.row) * GRID.pitch, t = (x - q.x) * q.dx + (z - q.z) * q.dz, off = (z - q.z) * q.dx - (x - q.x) * q.dz
+    if (t < 0 || t > q.l || Math.abs(off) > far) continue
+    const other = viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const a = (x - r.x) * r.dx + (z - r.z) * r.dz; return a > -1 && a < r.l + 1 && Math.abs((z - r.z) * r.dx - (x - r.x) * r.dz) < v.half + 1.6 }))
+    if (other) continue
+    const side = (s) => Math.min(...[2.2, 3.4].map((w) => elevation(q.x + q.dx * t - q.dz * s * (o.half + w), q.z + q.dz * t + q.dx * s * (o.half + w))))
+    const low = Math.abs(off) < o.half - 0.8 ? Math.min(side(-1), side(1)) : side(Math.sign(off)), down = Math.ceil((elevation(x, z) - low) * 100) / 100, k = j * GRID.width + i
     if (down > 0.15 && down > (PLAN.sunk.get(k) || 0)) PLAN.sunk.set(k, down)
   }
 }
@@ -84,6 +100,7 @@ for (let round = 0; round < 12; round++) {
     if (street[k] < -900) continue
     paved++
     if (wall[k] > over[k] && names[who[k]] === 'stair') continue
+    if (wall[k] > over[k] && names[who[k]] === 'plant' && wall[k] - street[k] > 1.8) continue // (a crown, or a bush on the terrace above, over the street: nothing stands on it)
     const by = Math.max(over[k], wall[k]) - street[k]
     if (by > -0.004) bad.push([bounds[0] + (k % W) * STEP, bounds[2] + Math.floor(k / W) * STEP, by, wall[k] > over[k] ? names[who[k]] : 'ground', kinds[from[k] - 1]])
   }
@@ -106,7 +123,7 @@ for (let round = 0; round < 12; round++) {
   for (const [k, v] of wanted) PLAN.sunk.set(k, v)
   wanted.clear()
 }
-if (sinking) { console.log(JSON.stringify([...PLAN.sunk].map(([k, m]) => [k, Math.round(m * 100)]).sort((a, b) => a[0] - b[0]))); process.exit(0) }
+if (sinking) { const list = JSON.stringify([...PLAN.sunk].map(([k, m]) => [k, Math.round(m * 100)]).sort((a, b) => a[0] - b[0])); await new Promise((done) => process.stdout.write(list + '\n', done)); process.exit(0) } // (a pipe takes 64 KB at a time)
 const area = (n) => (n * STEP * STEP).toFixed(1)
 console.log(`${area(paved)} sq m of paving (${Math.round(t1 - t0)} ms to lay, ${laid.triangles} triangles); ground ${triangles} triangles; covered ${area(bad.length)} sq m`)
 // And does the ground hide a wall's face? Half a metre before it, against the foot the plan gives it.
@@ -118,6 +135,14 @@ for (const w of walls) for (const q of w.segs) for (let t = 0.5; t < q.l; t++) {
   const by = over[k] - foot
   if (by > Math.max(0.5, (top - foot) * 0.25)) hidden++, spots.push([by, x, z, w.id])
 }
+// A cliff's rock leans back: is the ground before it anywhere, seen from the front? Every half metre behind the line.
+let rocks = 0, lost = 0
+for (const w of walls) if (w.rock) for (const q of w.segs) for (let t = 0.5; t < q.l; t++) for (let back = 0.5; back < depthAt(q, t, CLIFF_DEEP) - 1.5; back += 0.5) {
+  const k = Math.round((q.z + q.dz * t - q.dx * back - bounds[2]) / STEP) * W + Math.round((q.x + q.dx * t + q.dz * back - bounds[0]) / STEP)
+  rocks++
+  if (over[k] > wall[k] + 0.05 && over[k] > q.f0 + ((q.f1 - q.f0) * t) / q.l + 1) lost++ // (at the foot, before its hollows, the ground is meant to be seen)
+}
+console.log(`cliffs: the ground lies over the rock at ${((lost / rocks) * 100).toFixed(1)}% of it`)
 console.log(`walls: ${long} m, a quarter of the face or more under the ground along ${hidden} m`)
 if (process.argv.includes('--list')) for (const [by, x, z, id] of spots.sort((a, b) => b[0] - a[0]).filter((_, i) => i % 8 === 0).slice(0, 14)) console.log('  ', id, by.toFixed(1), 'm at', x.toFixed(0), z.toFixed(0), 'street', JSON.stringify((({ q, d }) => [q.via.key, +d.toFixed(1)])(streetLines.nearestPoint(x, z, 60) || { q: { via: {} }, d: 0 })))
 const tally = {}

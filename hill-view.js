@@ -6,6 +6,8 @@ import { PLAN } from './city-plan.js'
 import { plan, take } from './hills-far.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
+import { paintGround, TILE } from './ground.js'
+import { grain } from './look.js'
 import { stairThings, wallThings, plantThings } from './hill-kit.js'
 const flat = { visible: true }
 let town = null,
@@ -13,7 +15,7 @@ let town = null,
 export function buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
-  const { things: walls, banks } = wallThings(), things = [...stairThings(), ...walls, ...plantThings()]
+  const { things: walls, banks, rims } = wallThings(), things = [...stairThings(), ...walls, ...plantThings(), ...rims]
   if (!things.length) return
   const kit = room(plan), first = take()
   kit.fill('far', first.far)
@@ -44,7 +46,8 @@ function strips(scene, banks) {
     if (!squares.has(k)) squares.set(k, [])
     squares.get(k).push(q)
   }
-  const material = new T.MeshStandardMaterial({ color: 0xa9a06c, flatShading: true, roughness: 1, side: T.DoubleSide })
+  const material = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, side: T.DoubleSide }) // (as the ground is: landscape.js)
+  grain(material, 3)
   material.defines = { ...material.defines, RIGID_BODY: 1 }
   for (const list of squares.values()) {
     const pos = []
@@ -54,6 +57,10 @@ function strips(scene, banks) {
     }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    const uv = new Float32Array((pos.length / 3) * 2)
+    for (let i = 0; i < pos.length / 3; i++) (uv[i * 2] = pos[i * 3] / TILE), (uv[i * 2 + 1] = pos[i * 3 + 2] / TILE)
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+    paintGround(g)
     g.computeVertexNormals()
     const m = new T.Mesh(g, material)
     m.name = 'terrace'

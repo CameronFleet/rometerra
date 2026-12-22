@@ -1211,10 +1211,19 @@ if (PLAN) {
     if (up) for (let u = Math.ceil(x - 0.8); u <= x + 0.8; u++) for (let v = Math.ceil(z - 1.6); v <= z + 0.1; v++) shut(u, v)
     if (left) for (let u = Math.ceil(x - 1.6); u <= x + 0.1; u++) for (let v = Math.ceil(z - 0.8); v <= z + 0.8; v++) shut(u, v)
   }
-  const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if (b > z !== q > z && x < ((p - a) * (z - b)) / (q - b) + a) c = !c } return c }
+  // Row by row: where the row crosses the outline and its holes, and what lies between two crossings is planted.
   for (const { poly, holes = [] } of PLAN.planting) {
-    const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1])
-    for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) for (let z = Math.ceil(Math.min(...zs)); z <= Math.max(...zs); z++) if (within(poly, x, z) && !holes.some((h) => within(h, x, z))) shut(x, z)
+    const zs = poly.map((p) => p[1])
+    for (let z = Math.ceil(Math.min(...zs)); z <= Math.max(...zs); z++) {
+      const at = []
+      for (const ring of [poly, ...holes])
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [a, b] = ring[i], [p, q] = ring[j]
+          if (b > z !== q > z) at.push(((p - a) * (z - b)) / (q - b) + a)
+        }
+      at.sort((a, b) => a - b)
+      for (let i = 0; i + 1 < at.length; i += 2) for (let x = Math.ceil(at[i]); x < at[i + 1]; x++) shut(x, z)
+    }
   }
 }
 export const landmarkCells = new Set() // ground only they block

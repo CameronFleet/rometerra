@@ -1,5 +1,6 @@
 // Every place on the bigger map, against the approved plan (tools/check-places.mjs says what is asked of each). PLAN= for
-// another plan folder. Without one on this computer the ground is not checked; the rest is.
+// another plan folder: a release is tested with the one city-data.js was made from. Without a folder the ground is not
+// checked, and the skipped line says so; the rest is.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -10,7 +11,7 @@ const plan = process.env.PLAN || homedir() + '/rome-models/plan/v2.1'
 const { check, groundOf, listPlaces, RULES } = await import('../tools/check-places.mjs')
 const { moves } = await import('../places-2.js')
 const { courses, lap } = await import('../courses.js')
-test('every place stands on open ground he can reach, outside every building, by what it belongs to', { skip: !existsSync(plan + '/plots.json') && 'no plan here' }, () => {
+test('every place stands on open ground he can reach, outside every building, by what it belongs to', { skip: !existsSync(plan + '/plots.json') && 'NOT CHECKED: whether the fixed places stand on open ground. There is no plan in ' + plan + '. Run it with PLAN=<the plan folder> before a release' }, () => {
   const g = groundOf(plan)
   const { list, bad } = check(g)
   assert.ok(list.length > 130)

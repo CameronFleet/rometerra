@@ -20,6 +20,32 @@ import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
 // 21 Dec (A8): the deck now covers only the water, so the street runs on over the banks (and the island) to meet it.
+// The same to the centimetre beside a terrace wall, whose closed cells are whole metres: is a strip `w` wide free from the
+// street's middle (x, z) towards (nx, nz)?
+const clear = (x, z, nx, nz, w) => {
+  const X = x + nx * (w - 0.2), Z = z + nz * (w - 0.2)
+  let by = false
+  for (const q of wallsNear(X, Z)) {
+    const o = byWall(q, X + nx * 0.42, Z + nz * 0.42)
+    if (o && o.back > -0.02 && o.back < 1.9) return false
+    if (o) by = true
+  }
+  return open(X, Z) || (by && Math.abs(elevation(X, Z) - elevation(x, z)) < 0.4)
+}
+// The stretches of terrace wall within four metres, by 16 m square.
+let bySquare = null
+const none = [],
+  wallsNear = (x, z) => {
+    if (!bySquare) {
+      bySquare = new Map()
+      for (const o of terraceWalls) for (const q of o.segs) {
+        const X = q.x + q.dx * q.l, Z = q.z + q.dz * q.l
+        for (let a = Math.floor((Math.min(q.x, X) - 4) / 16); a <= (Math.max(q.x, X) + 4) / 16; a++)
+          for (let b = Math.floor((Math.min(q.z, Z) - 4) / 16); b <= (Math.max(q.z, Z) + 4) / 16; b++) { const k = a * 4096 + b; bySquare.has(k) ? bySquare.get(k).push(q) : bySquare.set(k, [q]) }
+      }
+    }
+    return bySquare.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)) || none
+  }
 const wet = (x, z) => (onBridge(x, z, 0.3) && near(water, x, z, SPAN) && isleAt(x, z) > 0.96) || (near(water, x, z, 18) && !open(x, z))
 
 let seed = 1409
@@ -239,15 +265,28 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
     })
     // A level place at its foot and head, as wide as the stair.
     for (const [s, dir] of [[0, -1], [o.len - 1e-4, 1]]) {
-      const q = pointOn(o, s), y = o.runs.at(s ? -1 : 0)[s ? 'y1' : 'y0'] + 0.012, buf = tile(q.x, q.z).step, turn = Math.atan2(q.dz * dir, q.dx * dir)
+      const q = pointOn(o, s), y = o.runs.at(s ? -1 : 0)[s ? 'y1' : 'y0'] + 0.028, buf = tile(q.x, q.z).step, turn = Math.atan2(q.dz * dir, q.dx * dir)
       if (viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const t = (q.x - r.x) * r.dx + (q.z - r.z) * r.dz; return t > -1 && t < r.l + 1 && Math.abs((q.x - r.x) * -r.dz + (q.z - r.z) * r.dx) < v.half }))) continue
-      const P = (a) => { const x = q.x + Math.cos(turn + a) * o.half, z = q.z + Math.sin(turn + a) * o.half; return [x, y - elevation(x, z), z] }
-      for (let k = 0; k < 4; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 4, C = [q.x, y - elevation(q.x, q.z), q.z]; quad(buf, C, P(a + Math.PI / 4), P(a), C, null, 0xd3c5a6) }
+      const P = (along, off) => { const x = q.x + Math.cos(turn) * along - Math.sin(turn) * off, z = q.z + Math.sin(turn) * along + Math.cos(turn) * off; return [x, y - elevation(x, z), z] }
+      for (let k = 0; k < 4; k++) { const a = o.half * (k / 2 - 1), b = a + o.half / 2; for (const d of [0, 1]) quad(buf, P(d, b), P(d + 1, b), P(d + 1, a), P(d, a), null, (k + d) % 2 ? 0xbda67c : 0xc4ad84) }
     }
     // The side walls follow the slope of the flights, their feet well in the ground.
     for (const side of [-1, 1])
       for (const r of o.runs) {
-        if (r.kit) continue
+        if (r.kit) {
+          // (hill-kit.js draws the flight; here only the masonry under its flank, down to the ground beside it)
+          const m = Math.max(1, Math.round((r.s1 - r.s0) / 1.6)), H = 1.3, v = side * (out - 0.05), h = (s) => r.y0 + ((r.y1 - r.y0) * (s - r.s0)) / (r.s1 - r.s0) + 0.05
+          for (let k = 0; k < m; k++) {
+            const a = r.s0 + ((r.s1 - r.s0) * k) / m, b = r.s0 + ((r.s1 - r.s0) * (k + 1)) / m - 1e-4, [x, , z] = at((a + b) / 2, side * (out + 0.4), 0), [X, , Z] = at((a + b) / 2, side * (out + 2.4), 0)
+            if (roadwayAt(x, z, o.via)) continue
+            const low = Math.min(elevation(x, z), elevation(X, Z)) - 0.5, buf = tile(x, z).step
+            for (let row = Math.floor(low / H); row * H < Math.max(h(a), h(b)); row++) {
+              const y = (s, at) => Math.min(h(s), at * H)
+              if (y(a, row) < h(a) || y(b, row) < h(b)) quad(buf, at(a, v, y(a, row)), at(b, v, y(b, row)), at(b, v, y(b, row + 1)), at(a, v, y(a, row + 1)), null, [0xb39a6d, 0xa98f63, 0xbaa277][(k + row * 2 + 300) % 3])
+            }
+          }
+          continue
+        }
         const m = Math.max(1, Math.ceil((r.s1 - r.s0) / 1.4))
         for (let k = 0; k < m; k++) {
           const a = r.s0 + ((r.s1 - r.s0) * k) / m, b = r.s0 + ((r.s1 - r.s0) * (k + 1)) / m - 1e-4,
@@ -387,8 +426,14 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
           }
         for (const s of [-1, 1]) {
           const a = s * c,
-            b = s * (c + k),
-            e = s * (c + k + side)
+            b = s * (c + k)
+          // Beside a terrace wall, a cliff or a house on the bigger city's hills a footway keeps the width it has room for.
+          let wide = side
+          if (PLAN) {
+            const free = (w) => [t0 + 0.2, (t0 + t1) / 2, t1 - 0.2].every((t) => clear(q.x + q.dx * t, q.z + q.dz * t, nx * s, nz * s, c + k + w))
+            while (wide > 0.5 && !free(wide)) wide -= side / 8
+          }
+          const e = s * (c + k + wide)
           const order = (p, q2, r, u) => (s > 0 ? [p, q2, r, u] : [q2, p, u, r])
           // Stop the kerb and footway where another street's roadway crosses,
           // and the footway where it would run into a building or monument.
@@ -400,7 +445,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
           const fx0 = mx + nx * mo,
             fz0 = mz + nz * mo
           const footOK =
-            open(mx + nx * s * (c + k + side - 0.2), mz + nz * s * (c + k + side - 0.2)) &&
+            (PLAN ? wide > 0.5 : open(mx + nx * s * (c + k + side - 0.2), mz + nz * s * (c + k + side - 0.2))) &&
             !laidRoadwayAt(fx0, fz0, v) &&
             !above(fx0, fz0, v, side + 0.2) &&
             !padAt(fx0, fz0, k + side * 0.5)
@@ -414,8 +459,8 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
           } else if (v.urban) {
             quad(T0.slab, ...order(P(t0, b, sideH), P(t0, e, sideH), P(t1, e, sideH), P(t1, b, sideH)), [
               [0, s0 * 1.3],
-              [side / SCALE, s0 * 1.3],
-              [side / SCALE, s1 * 1.3],
+              [wide / SCALE, s0 * 1.3],
+              [wide / SCALE, s1 * 1.3],
               [0, s1 * 1.3],
             ])
             quad(T0.plain, ...order(P(t0, e, sideH), P(t0, e, 0), P(t1, e, 0), P(t1, e, sideH)), null, 0xa58d6b)

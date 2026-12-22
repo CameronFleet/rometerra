@@ -5,7 +5,8 @@
 // tile already has, so it costs no extra draw calls. Solid pieces block their cells, always leaving the street,
 // every door, quest place, shrine and fighting ground clear, and never closing a way through (see `open` below).
 import { SCALE, spots, plain } from './extent.js'
-import { regionAt, near, water, elevation } from './geography.js'
+import { regionAt, near, water, elevation, even } from './geography.js'
+import { PLAN } from './city-plan.js'
 import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal } from './world.js'
 import { arena } from './boss-data.js'
 import { clearings } from './clearings.js'
@@ -109,7 +110,7 @@ function clearWay(a, b) {
   for (let t = 1; t <= l - 1; t += 0.8) {
     const x = a[0] + ((b[0] - a[0]) * t) / l,
       z = a[1] + ((b[1] - a[1]) * t) / l
-    if (!walkable(Math.round(x), Math.round(z)) || near(water, x, z, 19)) return false
+    if (!walkable(Math.round(x), Math.round(z)) || near(water, x, z, 19) || (PLAN && !even(x, z, 2, 2, 0.6))) return false
   }
   return true
 }
@@ -121,10 +122,13 @@ for (const o of houses) {
   const p = streetLines.nearestPoint(a[0], a[1], 34)
   if (p && p.d > 3.5 && clearWay(a, [p.x, p.z])) paths.push([a, [p.x, p.z], 1.7])
   // The two nearest neighbours, each pair once.
-  around(o.x, o.z)
-    .filter((q) => q !== o && (q.x > o.x || (q.x === o.x && q.z > o.z)))
-    .map((q) => [Math.hypot(q.x - o.x, q.z - o.z), q])
-    .filter(([d]) => d < 52)
+  const by = []
+  for (const q of around(o.x, o.z)) {
+    if (q === o || !(q.x > o.x || (q.x === o.x && q.z > o.z)) || q.x - o.x >= 52 || Math.abs(q.z - o.z) >= 52) continue
+    const d = Math.hypot(q.x - o.x, q.z - o.z)
+    if (d < 52) by.push([d, q])
+  }
+  by
     .sort((m, n) => m[0] - n[0])
     .slice(0, 3)
     .forEach(([, q]) => {
@@ -156,7 +160,9 @@ for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
     let d = 99,
       home = null
     for (const o of by) {
-      const q = Math.hypot(o.x - x, o.z - z) - Math.max(o.width, o.depth) / 2
+      const far = Math.max(o.width, o.depth) / 2
+      if (Math.abs(o.x - x) - far >= d || Math.abs(o.z - z) - far >= d) continue
+      const q = Math.hypot(o.x - x, o.z - z) - far
       if (q < d) (d = q), (home = o)
     }
     const p = streetLines.nearestPoint(x, z, 40),

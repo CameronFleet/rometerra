@@ -29,10 +29,16 @@ Things lying in Ostia south of z 215 (its new docks, from m3 on) are lost if the
 puts nothing down on ground it doesn't have. Accepted: a dropped thing is gone after half an hour anyway. Everything else he owns
 stays.
 
+A save opened on the bigger map and written again before he moves holds the very places it came with (`origins`, mapsave.js), so going
+back costs nothing at all.
+
 After a rollback in which he doesn't move, he comes back exactly where he was, with one accepted exception. On ground that was
 opened on 22 Dec 2026 every live build so far writes the save a step to the side (`FRESH`, savespot.js), so his place is converted
 afresh. All 1,720 such spots on the plan of 22 Dec were tried: 1 to 3 m off for most, 23 m at the most, always on open ground, on
 the same side of the river and the walls, and never more than a 27 m walk away, so not across a wall. `tests/mapsave.test.js` tries them.
+
+On open ground he goes to the nearest free spot on his side of the river and the walls, at about the same height (`CLIMB`): somebody at
+the foot of a slope that is a cliff now is not put down on its top.
 
 Inside a great building he keeps his place in it: the same part of it along its own turn, however the plan moved, turned or enlarged
 it, and the same for things dropped there. Walls don't grow with a building, so he may land a step or two (2.5 m) aside. If

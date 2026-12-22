@@ -29,6 +29,7 @@ const reached = (x, z, r = 1.6) => {
   return false
 }
 const plots = [], faults = [], round = (v) => Math.round(v * 10) / 10
+const patches = [] // ground with no way in, cell by cell
 for (const q of PLAN.plots) {
   const [x, z] = toWorld(q, 0, q.d / 2 + 1.2)
   let why = null
@@ -95,7 +96,7 @@ const cliffs = new Map()
 // Ground nobody can get to (tests/cut-off.test.js): a yard, terrace or hilltop with no gate, stair or gap. world.js has closed it.
 {
   const { cutOff, landmarkLots } = await import('../../world.js'), { near, water } = await import('../../geography.js'), { toLocal } = await import('../../streetplan.js')
-  for (const q of cutOff()) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && !landmarkLots.some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q })
+  for (const { list, ...q } of cutOff(true)) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && !landmarkLots.some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q }), patches.push({ x: q.x, z: q.z, cells: list })
 }
 for (const e of [...cliffs.values()].sort((a, b) => b.drop - a.drop)) faults.push({ what: 'cliff on open ground', ...e })
 let steepest = 0
@@ -109,7 +110,7 @@ if (process.argv.includes('--ground')) {
   const { pack } = await import('../../plan-code.js'), { GRID } = await import('../../extent.js'), w = GRID.width
   ground = pack(Array.from(contour, (h, i) => h - (i % w ? contour[i - 1] : 0) - (i >= w ? contour[i - w] : 0) + (i % w && i >= w ? contour[i - w - 1] : 0)))
 }
-if (process.argv.includes('--json')) console.log(JSON.stringify({ plots, faults, summary, sum, ground }))
+if (process.argv.includes('--json')) console.log(JSON.stringify({ plots, faults, patches, summary, sum, ground }))
 else {
   console.log(summary, 'plots to leave out', plots.length)
   for (const f of faults) console.log(JSON.stringify(f))
