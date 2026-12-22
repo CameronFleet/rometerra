@@ -37,4 +37,5 @@
 - **L** Vaults waterproofed with mortar and crushed tile, so rosy; walls of rubble or tufa under plaster; no brick.
 - **L** Round tile collars on the light-holes, the two half-round apses for the washbowl.
 - **G** Colours; the chimney (Mau knows only flues); boilers in the open; steam from light-holes; clothes on pegs instead of niches; red floors of crushed tile (known at Pompeii, copied here); the garden and sky painted in our cold room (the Pompeian painting is later); the signs BALNEVM, QVADRANTE, VIRI, MVLIERES; vault crowns proud of flat roofs; laurels.
+- **G** The spot of sun painted on the wall of the cold room (its own piece, `sunlight`, by day only): the angle is about 48 degrees, Rome's noon sun in late March; never in January.
 - Bathers are wrapped in cloths or wear tunics. What Romans really wore varied; nobody is shown undressed.

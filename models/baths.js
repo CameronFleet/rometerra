@@ -7,7 +7,7 @@ const RAW = 0xb07c4c, TILE = 0xc9653a, TUFA = 0xb9925f, MARBLE = 0xf6ead0, RIM =
 // Waterproof mortar with crushed tile in it, on vaults, domes and pools: rosy where it is new, paler where the sun has been.
 const SKINS = [0xe9bd9d, 0xe4b592, 0xedc5a6], LIME = 0xdf9f80, LIME2 = 0xc78468, COPPER = 0xc27a42, LEAD = 0x8d9498
 const RED_FLOOR = [0.8, 0.44, 0.3] // crushed tile in mortar, set with white chips
-const WATER = 0x2f9aa6, SHINE = 0x8fd6d2, FOAM = 0xd6f0e6, STEAM = [1.75, 1.62, 1.45], SMOKE = [0xb3a69d, 0xc9bdb2, 0xddd2c6]
+const WATER = 0x2f9aa6, SHINE = 0x8fd6d2, FOAM = 0xd6f0e6, STEAM = [1.75, 1.62, 1.45], SMOKE = [1.12, 1.05, 0.98]
 const WHITE = [1.06, 1.01, 0.86], SAFFRON = 0xf0b02e, CRIMSON = 0xc4302b, SEA = 0x2f8fa3, PURPLE = 0x7a2a5a, ROSE = 0xe58f78, MOSS = 0x7f9a44
 const up = (c, k = 1.2) => rgb(c).map((v) => v * k), mixed = (a, c, t) => { const q = rgb(c); return rgb(a).map((v, i) => lerp(v, q[i], t)) }
 
@@ -53,22 +53,24 @@ const shade = (b, x, z, w, y, reach, drop) => { if (b.level) return awning(b, x,
 
 // ---------------------------------------------------------------- domes and vaults
 const skin = (b, i, j, k = 1) => (b.fine ? dim(b.jit(SKINS[Math.floor(fleck(i * 3.7, j * 1.9) * 3)], 0.025), fleck(i, j + 5) < 0.09 ? 1.13 * k : k) : dim(SKINS[0], k * (b.level ? 0.98 + 0.05 * ((i + j) % 2) : 1)))
-// A puff of steam or smoke rising from (x, y, z): n round shapes, each bigger and further off.
-function puffs(b, x, y, z, s, n, color = STEAM, drift = [0.45, 0.95, 0.1]) {
-  if (!b.level && s < 1) return
-  b.sway(0.08, () => b.lit(0.25, () => { for (let i = 0; i < (b.fine ? n : 1); i++) {
-    const t = b.fine ? i : (n - 1) / 2, r = s * (b.fine ? 0.24 + 0.17 * i : 0.2 + 0.2 * t), c = Array.isArray(color) && typeof color[0] === 'number' && color[0] < 9 ? color : color[Math.min(2, i)]
-    const X = x + drift[0] * s * t * (0.6 + 0.35 * t), Y = y + r * 0.6 + drift[1] * s * t, Z = z + drift[2] * s * t
-    b.at(X, Y, Z, () => (b.fine ? b.lathe([[0, -0.8], [0.96, -0.3], [0.86, 0.38], [0, 0.92]], 6, c) : b.lathe([[0, -0.9], [1, 0], [0, 0.95]], 4, c)), t * 1.3, [r * 1.12, r * 0.9, r])
-    if (b.fine && i) b.at(X + r * 0.62, Y - r * 0.2, Z + r * 0.2, () => b.lathe([[0, -0.8], [0.95, 0], [0, 0.85]], 5, c), i, r * 0.72)
+// A plume of steam or smoke from (x, y, z), inside its hole: one leaning shape, swelling and narrowing like piled-up clouds, thin at the top. s metres big, w wide where it starts.
+const PLUME = [[0, 0.5], [0.16, 0.95], [0.3, 0.74], [0.5, 1.15], [0.66, 0.78], [0.82, 0.78], [0.95, 0.5], [1, 0]] // how high, how wide
+function puffs(b, x, y, z, s, w, color = STEAM, lean = [0.5, 0.12]) {
+  if (!b.level || (!b.fine && s < 0.5)) return
+  const p = b.fine ? PLUME : [PLUME[0], [0.55, 1.15], [1, 0]], n = b.fine ? 6 : 4, H = 2.3 * s
+  const on = (k, i) => { const [t, r] = p[k], a = ((i + (b.fine ? k * 0.5 : 0)) * tau) / n, R = r * lerp(w, 0.34 * s, Math.min(1, t * 2)); return [x + lean[0] * s * 1.5 * t ** 1.5 + Math.sin(a) * R, y + H * t, z + lean[1] * s * 1.5 * t ** 1.5 + Math.cos(a) * R] }
+  b.sway(0.05, () => b.lit(0.2, () => { for (let k = 0; k < p.length - 1; k++) for (let i = 0; i < n; i++) {
+    const u = 0.94 + 0.12 * p[k][0], c = color.map((v) => v * u)
+    if (p[k + 1][1] === 0) b.tri(on(k, i), on(k, i + 1), on(k + 1, 0), c)
+    else if (!b.fine) b.quad(on(k, i), on(k, i + 1), on(k + 1, i + 1), on(k + 1, i), c)
+    else { b.tri(on(k, i), on(k, i + 1), on(k + 1, i), c); b.tri(on(k, i + 1), on(k + 1, i + 1), on(k + 1, i), c) }
   } }))
 }
 // A ring of tiles round a light-hole r wide, on a roof at height y; warm light below, and perhaps the bronze disc on its chains.
 function collar(b, x, y, z, r, { disc = false, h = 0.26, open = false } = {}) {
   b.at(x, y, z, () => {
-    if (!b.level && r < 0.3) return
+    if (!b.level) return b.lathe([[r + 0.05, 0.02], [0, 0.02]], 6, TILE)
     const n = b.fine ? (r > 0.38 ? 10 : 8) : r > 0.38 ? 6 : 4
-    if (!b.level) { const q = r * 1.15; return b.lit(1.6, () => b.quad([-q, h * 0.5, q], [q, h * 0.5, q], [q, h * 0.5, -q], [-q, h * 0.5, -q], SOOT)) }
     b.lathe(b.fine ? [[r + 0.2, -0.16, 0.8], [r + 0.2, h], [r, h], [r - 0.03, -0.05, 0.5]] : [[r + 0.2, -0.16], [r + 0.2, h], [r * 0.9, h]], n, b.fine ? [TILE, 0xe58a56, 0x7a4632] : [TILE, 0xe58a56])
     if (!open) b.lit(1.9, () => (b.fine || n > 4 ? b.at(0, b.fine ? 0.035 : h - 0.01, 0, () => b.lathe([[r, 0], [0, 0]], n, 0x4a2a1e)) : b.at(0, h - 0.005, 0, () => b.quad([0, 0, r], [r, 0, 0], [0, 0, -r], [-r, 0, 0], 0x4a2a1e))))
     if (disc && b.fine) { b.at(0.03, 0.09, 0.02, () => b.lathe([[r * 0.66, 0], [r * 0.6, 0.05], [0, 0.1]], 10, [C.bronze, 0xb98042]), 0, 1, 0.1); b.box(0, h - 0.06, 0, 2 * r + 0.2, 0.05, 0.05, P.iron, 'fbt'); b.box(0, 0.12, 0, 0.03, h - 0.14, 0.03, P.iron, 'fblr') }
@@ -86,7 +88,7 @@ function dome(b, x, z, r, y, rise, { shape = 'round', hole = 0.4, disc = false, 
     if (b.level) b.lathe(b.fine ? [[r - 0.05, -0.1, 0.7], [r + 0.14, -0.1, 0.8], [r + 0.14, 0.06], [r - 0.02, 0.12]] : [[r + 0.14, -0.1], [r - 0.02, 0.12]], N, b.fine ? [TILE, TILE, 0xdb7a4a] : TILE)
   }))
   collar(b, x, y + rise, z, hole, { disc, open, h: hole > 0.6 ? 0.34 : 0.26 })
-  if (steam) puffs(b, x, y + rise + 0.3, z, steam, 3)
+  if (steam) puffs(b, x, y + rise + (b.fine ? 0.14 : 0.2), z, steam, hole * 0.62)
 }
 // A round wall for it to stand on.
 function drum(b, x, z, r, H, { foot = LIME, sides = 16, from = 0 } = {}) {
@@ -120,7 +122,7 @@ function vault(b, x, z, w, d, y, rise, { along = 'x', holes = [], ends = [1, 1],
       if (eaves[k] && b.level) b.flag(2, () => b.box(0, y - 0.1, -s * (R + 0.02), L + 0.16, 0.16, 0.26, TILE, b.fine ? 'fblrtd' : 'fbt'))
     }
   }, along === 'x' ? 0 : pi / 2)
-  for (const [k, [t, r, s]] of holes.entries()) { if (!b.level && k % 2) continue; const u = (t - 0.5) * L, X = along === 'x' ? x + u : x, Z = along === 'x' ? z : z - u; collar(b, X, y + rise + (r > 0.35 ? -0.02 : 0.02), Z, r); if (s) puffs(b, X, y + rise + 0.25, Z, s, 3) }
+  for (const [k, [t, r, s]] of holes.entries()) { if (!b.level && (k || r < 0.3)) continue; const u = (t - 0.5) * L, X = along === 'x' ? x + u : x, Z = along === 'x' ? z : z - u; if (!b.level) { const H = y + rise * 0.866 + 0.02, q = r * 1.2; b.quad([X - q, H, Z + q], [X + q, H, Z + q], [X + q, H, Z - q], [X - q, H, Z - q], TILE); continue } collar(b, X, y + rise + (r > 0.35 ? -0.02 : 0.02), Z, r); if (s) puffs(b, X, y + rise + (b.fine ? 0.08 : 0.2), Z, s, r * 0.68) }
 }
 // Half a round room with half a dome, against a wall at (x, z), looking out along ry: where the washbowl stood.
 function apse(b, x, z, ry, r, H, rise, { foot = LIME, plain = false } = {}) { // plain: no foot in the middle version
@@ -132,6 +134,10 @@ function apse(b, x, z, ry, r, H, rise, { foot = LIME, plain = false } = {}) { //
   }, ry)
 }
 
+// A painted board standing on the edge of the eaves; its words come from the plan.
+function board(b, x, y, z, w, h = 0.56) {
+  b.box(x, y, z, w, h, 0.08, 0xf0dcb0, b.level ? 'fblrt' : 'f'); if (b.fine) for (const s of both) { b.box(x, y + (s > 0 ? h - 0.03 : -0.03), z + 0.02, w + 0.1, 0.06, 0.12, P.wood, 'flrtd'); b.box(x + s * w * 0.36, y - 0.25, z - 0.1, 0.09, h + 0.1, 0.09, P.wood, 'blr') }
+}
 // ---------------------------------------------------------------- water
 // A pool [x0, x1, z0, z1] with its rim h high.
 function pool(b, [x0, x1, z0, z1], h, { side = LIME, t = 0.26, sunk = 0.12, waves = 5, faces: show = 'fblr' } = {}) {
@@ -143,9 +149,9 @@ function pool(b, [x0, x1, z0, z1], h, { side = LIME, t = 0.26, sunk = 0.12, wave
   b.lit(0.35, () => { b.quad([A, Y, E], [B, Y, E], [B, Y, D], [A, Y, D], WATER); shine(b, (A + B) / 2, Y + 0.012, (D + E) / 2, (B - A) / 2, (E - D) / 2, waves) })
 }
 // Bars of light on water, X by Z to each side of its middle.
-function shine(b, x, y, z, X, Z, n) {
+function shine(b, x, y, z, X, Z, n, k = 1) {
   if (!b.fine) return
-  for (let i = 0; i < n; i++) { const u = x + (fleck(i, 3) - 0.5) * X * 1.1, v = z + ((i + 0.5) / n - 0.5) * Z * 1.7, l = Math.min(X * 0.42, 0.3 + 0.45 * fleck(i, 8)); b.quad([u - l, y, v + 0.04], [u + l * 0.8, y, v + 0.055], [u + l, y, v - 0.03], [u - l * 0.7, y, v - 0.045], SHINE) }
+  for (let i = 0; i < n; i++) { const u = x + (fleck(i, 3) - 0.5) * X * 1.1, v = z + ((i + 0.5) / n - 0.5) * Z * 1.7, l = Math.min(X * 0.42, 0.3 + 0.45 * fleck(i, 8)); b.quad([u - l, y, v + 0.04], [u + l * 0.8, y, v + 0.055], [u + l, y, v - 0.03], [u - l * 0.7, y, v - 0.045], up(SHINE, k)) }
 }
 // A jet from a spout on a wall map at (u, v) falling to height y, `reach` out.
 function spout(b, map, u, v, y, reach = 0.6) {
@@ -182,7 +188,7 @@ function furnace(b, x, z, ry, { w = 2.9, d = 1.9, h = 1.45, tanks = 3, r = 0.44,
         b.quad([-w / 2, 0, 0], [mx - e, 0, 0], [mx - e, y0 + spring, 0], [-w / 2, y0 + spring, 0], P.plaster, 0.7, 0.7, 1, 1); b.quad([mx + e, 0, 0], [w / 2, 0, 0], [w / 2, y0 + spring, 0], [mx + e, y0 + spring, 0], P.plaster, 0.7, 0.7, 1, 1) })
       b.box(mx, 0, -0.1, 2 * e, y0, 0.3, P.tufaDark, 'ft'); around(b, mx, mx + w / 2, w / 2 - mx, y0 + spring, e - 0.02, h, 0)
       for (const s of both) b.box(mx + s * (half + ring / 2), y0, -0.2, ring - 0.02, spring, 0.5, TILE, 'flr')
-      archway(b, mx, y0, half, spring, -0.45, 0.03, { ring, n: 9, color: TILE, inner: 0x5d3a2c })
+      archway(b, mx, y0, half, spring, -0.45, 0.03, { ring, n: 9, color: TILE, inner: 0x5d3a2c }); if (b.fine) b.box(mx, y0 + spring + half - 0.03, 0.12, 0.27, 0.28, 0.26, 0xb5552f, 'fblrtd') // its keystone
       b.quad([mx - half, y0, -0.44], [mx + half, y0, -0.44], [mx + half, y0 + spring + half, -0.44], [mx - half, y0 + spring + half, -0.44], SOOT)
       if (b.fine) b.flag(1, () => { for (let i = 0; i < 4; i++) { const p = -0.5 + i * 0.25, q = p + 0.25, yy = (u) => y0 + spring + Math.sqrt(e * e - u * u) + 0.04; b.quad([mx + p, yy(p), 0.034], [mx + q, yy(q), 0.034], [mx + q * 0.8, h - 0.02, 0.034], [mx + p * 0.8, h - 0.02, 0.034], P.plaster, 0.4, 0.4, 0.7, 0.7) } })
     }
@@ -197,14 +203,14 @@ function furnace(b, x, z, ry, { w = 2.9, d = 1.9, h = 1.45, tanks = 3, r = 0.44,
       const X = tanks > 1 ? -w / 2 + 0.25 + r + gap * i : mx, Y = T + step * i
       if (i) b.box(X, T, zt, gap - 0.02, step * i, 2 * r + 0.16, b.level ? TUFA : dim(TUFA, 0.95), b.level ? 'fblrt' : 'f')
       boiler(b, X, Y, zt, r, 1.15, i === 1 ? 0xb06c3c : COPPER)
-      if (i && b.fine) { const p = X - r * 0.7, q = X - gap + r * 0.6; b.limb([p, Y + 0.16, zt + r * 0.72], [q, Y + 0.16, zt + r * 0.8], 0.06, 0.06, LEAD, 5, false); b.limb([q, Y + 0.18, zt + r * 0.8], [q, Y - step + 0.86, zt + r * 0.72], 0.06, 0.06, LEAD, 5, false) }
+      if (i && b.fine) b.limb([X - r * 0.4, Y + 0.2, zt + r * 0.8], [X - gap + r * 0.4, Y + 0.2, zt + r * 0.8], 0.07, 0.07, LEAD, 6, false) // a pipe from each boiler into the next one down
     }
     if (chimney) stackPipe(b, chimney[0], chimney[1], chimney[3] || 0.95, b.level ? T - 0.02 : 0, chimney[2])
   }, ry)
   const at = (u, v) => [x + Math.cos(ry) * u + Math.sin(ry) * v, z - Math.sin(ry) * u + Math.cos(ry) * v], L = at(mx, 0.5), S = at(-w / 2 + 0.25 + r, -0.12 - r), K = chimney && at(chimney[0], chimney[1])
   lamp(b, L[0], 0.55, L[1], 5, halo, 3)
-  if (b.level) puffs(b, S[0], h + 1.5, S[1], 0.62, 2)
-  if (chimney) puffs(b, K[0], chimney[2] + 0.45, K[1], 1.15, 3, SMOKE, [-0.35, 0.85, 0.22])
+  if (b.level) puffs(b, S[0], h + 1.4, S[1], 0.4, 0.1)
+  if (chimney) puffs(b, K[0], chimney[2] + (b.fine ? 0.42 : 0.1), K[1], 1.15, 0.13, SMOKE, [-0.45, 0.2])
 }
 // A square chimney, narrower towards the top, going black, with two tiles leaning together over it.
 function stackPipe(b, x, z, w, y0, y1) {
@@ -346,6 +352,7 @@ function round(b) {
   lean(b, cx + 0.1, (z0 + z1) / 2, x1 - x0 - 0.2, z1 - z0, H, 0.33, { out: 0.42 })
   cashier(b, 0, FZ, 2.8)
   shade(b, 0, FZ + 0.02, 3.1, 3.02, 1.2, 0.42)
+  board(b, 0, 3.3, FZ + 0.44, 2.7)
   // the yard: the furnace against the warm room, the woodpile, a cistern to fill the boilers from
   ground(b, x1, 6.7, -5.35, FZ - 0.05, 0.03, 0xcfa47c)
   furnace(b, 3.75, -2.35, 0, { w: 2.9, d: 2.3, chimney: [0.55, -1.75, 6.5], sides: 'r' })
@@ -403,7 +410,7 @@ function four(b) {
   wood(b, 4.3, -1.2, 2.2, 1.4, 0.55, -pi / 2)
   low(b, 4.68, -5.3, 4.68, 2.4, 1.0); low(b, 3.75, 2.3, 4.53, 2.3, 1.0); bucket(b, 4.2, 0.03, 0.4)
   seat(b, 3.72, 3.2, 1.5); laurel(b, 4.6, 4.0, 0.85); laurel(b, -1.8, FZ + 0.4, 0.75); if (b.fine) folded(b, 4.2, 0.5, 3.2, 3, 1); person(b, 3.4, 0, 3.22, 0.1, { pose: 'sit', c: ROSE, hair: 0x7a4a2a })
-  patch(b, faces(cx, 0, w, 10.6).b[0], 0, 1.7, 1.5, 1.1); patch(b, F.l[0], -2.4, 1.7, 1.2, 0.9, 'mend'); patch(b, F.l[0], 0.6, 1.9, 1, 1); patch(b, F.r[0], -2.9, 2.35, 0.9, 0.7)
+  patch(b, faces(cx, 0, w, 10.6).b[0], 0, 1.7, 1.5, 1.1); patch(b, F.l[0], 1.56, 1.95, 1.1, 0.9, 'mend'); patch(b, F.l[0], -3.12, 1.95, 0.9, 1); patch(b, F.r[0], -2.9, 2.35, 0.9, 0.7)
   wallLamp(b, -1.8, 2.35, FZ); lamp(b, 0, 2.3, FZ - 0.9, 4, 0, 0); lamp(b, -3, 2.2, FZ - 0.9, 3.4, 0, 0)
 }
 
@@ -416,6 +423,7 @@ function court(b) {
   cashier(b, 0, FZ, 2.9, { hue: 0xa63a2c, line: C.gold, h: 2.55 }); shade(b, 0, FZ + 0.02, 3.2, 3.0, 1.2, 0.42)
   hipped(b, 0, (front[2] + front[3]) / 2, 3.8, front[3] - front[2], H, { out: 0.38, rise: 0.42, pitch: 1.12, row: 1.2 })
   b.flag(2, () => ground(b, front[0], front[1], back[3], front[2], H - 0.03, SKINS[1])); if (b.level) b.flag(1, () => b.quad([1.9, 0, 0.7], [-1.9, 0, 0.7], [-1.9, H, 0.7], [1.9, H, 0.7], P.plaster))
+  board(b, 0, 3.33, FZ + 0.4, 2.7)
   // the long room
   const G = block(b, back, BH, 'flb', { b: [win(-3.4, 2.2, 0.45, 0.5, 'lattice', RAW), win(3.2, 2.2, 0.45, 0.5, 'lattice', RAW)], f: [door(-3.2, 1.3, 0.2, 2.3)] }, o)
   if (b.level) oldFace(b, G.r, 1.4, BH, P.plaster, [])
@@ -471,15 +479,16 @@ function great(b) {
     for (let i = 0; i < 16; i++) { const [p, q] = on(i), [t, w] = on(i + 1); b.quad(p, q, w, t, SKINS[2]) }
   }); for (const s of both) { b.box((cold[0] + cold[1]) / 2, CH - 0.04, s > 0 ? -0.1 : -6.5, 6.75, 0.2, 0.34, TILE, b.level ? 'fblrt' : 't'); b.box(s > 0 ? -6.5 : -X + 0.1, CH - 0.04, cz, 0.34, 0.2, 6.3, TILE, b.level ? 'lrt' : 't') }
   dome(b, cx, cz, R + 0.12, CH, 2.35, { hole: 0.78, sides: 20, open: true }); if (b.fine) sundial(b, -6.95, CH, -0.85, 1.35, 0.15)
-  if (b.fine) b.at(cx, 0, cz, () => b.lit(0.55, () => b.both(() => {
+  if (b.fine) b.at(cx, 0, cz, () => b.lit(0.22, () => b.both(() => {
     const n = b.fine ? 18 : 9, e = 0.235, a0 = pi / 2 + e, a1 = pi / 2 - e + tau, end = Math.acos(0.78 / R), k = b.fine ? 4 : 2
-    b.lathe([[R, ys, 0.85], [R, 1.5]], n, up(0xb04a36, 1.15), a0, a1); b.lathe([[R, 1.5], [R, 1.62]], n, up(C.gold), a0, a1); b.lathe([[R, 1.62], [R, 2.7]], n, up(0x3f8fa0, 1.15), a0, a1); b.lathe([[R, 2.7], [R, CH]], n, up(0x3f8fa0, 1.15), a0, a1); b.lathe([[R, 2.7], [R, CH]], 1, up(0x3f8fa0, 1.15), a1 - tau, a0)
-    for (const [m, p, q] of [[n, a0, a1], [1, a1 - tau, a0]]) b.lathe(range(k + 1).map((j) => [R * Math.cos((end * j) / k), CH + 2.22 * Math.sin((end * j) / k)]), m, range(k).map((j) => up(mixed(0x4f9fb0, 0xbfe3dc, j / (k - 1)), 1.15)), p, q)
-    if (b.fine) for (let i = 0; i < 12; i++) { const a = a0 + 0.25 + ((a1 - a0 - 0.5) * i) / 11, h = 0.7 + 0.3 * fleck(i, 4), p = (t, v, q = 0.03) => [Math.sin(a + t) * (R - q), v, Math.cos(a + t) * (R - q)]; b.tri(p(-0.11, 1.64), p(0.11, 1.64), p(0, 1.64 + h), [P.leafDark, P.leaf, 0x4f7a4a][i % 3], 1.2, 1.2, 1.2); if (i % 2) { b.tri(p(-0.035, 1.9, 0.05), p(0.035, 1.9, 0.05), p(0, 1.98, 0.05), 0xe8862a); b.tri(p(0.0, 2.15, 0.05), p(0.06, 2.15, 0.05), p(0.03, 2.23, 0.05), 0xe8862a) } }
+    b.lathe([[R, ys, 0.85], [R, 1.5]], n, up(0xb04a36, 2.7), a0, a1); b.lathe([[R, 1.5], [R, 1.62]], n, up(C.gold, 2), a0, a1); b.lathe([[R, 1.62], [R, 2.7]], n, up(0x3f8fa0, 2.7), a0, a1); b.lathe([[R, 2.7], [R, CH]], n, up(0x3f8fa0, 2.7), a0, a1); b.lathe([[R, 2.7], [R, CH]], 1, up(0x3f8fa0, 2.7), a1 - tau, a0)
+    for (const [m, p, q] of [[n, a0, a1], [1, a1 - tau, a0]]) b.lathe(range(k + 1).map((j) => [R * Math.cos((end * j) / k), CH + 2.22 * Math.sin((end * j) / k)]), m, range(k).map((j) => up(mixed(0x4a9ab0, 0x9fd4dc, (0.6 * j) / (k - 1)), 2.7)), p, q)
+    if (b.fine) for (let i = 0; i < 12; i++) { const a = a0 + 0.25 + ((a1 - a0 - 0.5) * i) / 11, h = 0.7 + 0.3 * fleck(i, 4), p = (t, v, q = 0.03) => [Math.sin(a + t) * (R - q), v, Math.cos(a + t) * (R - q)]; b.tri(p(-0.11, 1.64), p(0.11, 1.64), p(0, 1.64 + h), [P.leafDark, P.leaf, 0x4f7a4a][i % 3], 2.8, 2.8, 2.8); if (i % 2) { b.tri(p(-0.035, 1.9, 0.05), p(0.035, 1.9, 0.05), p(0, 1.98, 0.05), 0xe8862a); b.tri(p(0.0, 2.15, 0.05), p(0.06, 2.15, 0.05), p(0.03, 2.23, 0.05), 0xe8862a) } }
     // the floor, and the round basin in the middle of it
-    b.lathe([[R, ys], [1.55, ys]], n, RED_FLOOR); b.lathe([[1.62, ys, 0.8], [1.62, ys + 0.42], [1.32, ys + 0.42], [1.32, ys + 0.28]], b.fine ? 16 : 8, [LIME, up(MARBLE, 1.1), LIME2]); b.lathe([[1.33, ys + 0.3], [0, ys + 0.3]], b.fine ? 16 : 8, up(WATER, 1.15)); shine(b, 0, ys + 0.312, 0, 1.1, 1.0, 5)
+    b.lathe([[R, ys], [1.55, ys]], n, RED_FLOOR.map((v) => v * 1.7)); b.lathe([[1.62, ys, 0.8], [1.62, ys + 0.42], [1.32, ys + 0.42], [1.32, ys + 0.28]], b.fine ? 16 : 8, [up(LIME, 1.8), up(MARBLE, 1.6), up(LIME2, 1.8)]); b.lathe([[1.33, ys + 0.3], [0, ys + 0.3]], b.fine ? 16 : 8, up(WATER, 2.7)); shine(b, 0, ys + 0.312, 0, 1.1, 1.0, 5, 2.4)
   })))
-  else if (b.level) b.lit(0.55, () => b.at(cx, CH + 2.3, cz, () => b.lathe([[0.85, 0], [0, 0]], 6, WATER)))
+  if (b.fine) b.at(cx, CH + 2.3, cz, () => { b.lit(0.5, () => b.lathe([[0.84, 0], [0, 0]], 10, WATER)); shine(b, 0, 0.02, 0, 0.6, 0.6, 3); b.lit(0.2, () => b.quad([-0.8, -0.03, -0.8], [0.8, -0.03, -0.8], [0.8, -0.03, 0.8], [-0.8, -0.03, 0.8], [1.7, 1.95, 2.1])) }) // the hole: water seen from above, sky from below, and no real sunbeam
+  else if (b.level) b.lit(0.5, () => b.at(cx, CH + 2.3, cz, () => b.lathe([[0.85, 0], [0, 0]], 6, WATER)))
   if (b.fine) { spout(b, (u, v, h) => [cx - R + h, v, cz - u], 0, 2.05, ys + 0.3, 1.75) }
   // ---- the changing room, open to the court through a wide door, to the cold room through a small one
   const A = faces(...mid(dress)), dm = -2.4, dw = [dm - 1.1 - A.f[0](0, 0, 0)[0], dm + 1.1 - A.f[0](0, 0, 0)[0]], dt = 3.0
@@ -512,7 +521,7 @@ function great(b) {
   const Mw = block(b, wWarm, 3.4, 'rl', { r: [raw(-1.4)], l: [door(-1.6, 1.05, 0.12, 2.2)] }, o); vault(b, ...mid(wWarm), 3.4, 1.65, { holes: [[0.3, 0.32, 0.6], [0.72, 0.32, 0]], ends: [2, 2] })
   const Nw = block(b, wHot, HH, 'rlb', { r: [raw(1.6, 2.8)] }, o); if (b.level) oldFace(b, Nw.f, 3.2, HH, P.plaster); vault(b, ...mid(wHot), HH, 1.85, { along: 'z', holes: [[0.25, 0.32, 0.7], [0.7, 0.32, 0]], ends: [2, 2] }); apse(b, 10.7, B, pi, 1.1, 3, 1.0, { foot, plain: true })
   // ---- the fire between them: one furnace, three boilers, a cistern, a winter's wood
-  ground(b, 1.6, 8.4, B, 1.6, 0.03, 0xcfa47c); if (b.level) b.flag(1, () => b.quad([8.4, 0, 1.6], [2.5, 0, 1.6], [2.5, 3.7, 1.6], [8.4, 3.7, 1.6], P.plaster))
+  ground(b, 1.6, 8.4, B, 1.6, 0.03, 0xcfa47c)
   furnace(b, 6.7, -6.5, 0, { w: 3.36, d: 2.7, h: 1.55, r: 0.55, step: 0.5, chimney: [0.3, -1.95, 8.8, 1.2], sides: '' }); if (b.level) b.flag(1, () => b.quad([8.4, 0, -9.2], [5, 0, -9.2], [5, 1.55, -9.2], [8.4, 1.55, -9.2], P.plaster))
   if (b.level) low(b, 5, B + 0.15, 8.4, B + 0.15, 2.2); low(b, 1.6, 0.0, 2.5, 0.0, 2.6, 0.3)
   wood(b, 3.3, -5.05, 3.2, 1.9, 0.95); if (b.fine) wood(b, 5.4, 0.95, 3.4, 1.4, 0.9, pi); person(b, 5.55, 0.03, -5.1, 2.9, { pose: 'work', dress: 'tunic', c: 0x9a5a34 })
@@ -536,7 +545,8 @@ function great(b) {
   if (b.level) { dado(b, [(u, v, h) => [u - 7.75, v, FZ + h], 10.4], 0, 1, foot, [], line); dado(b, [(u, v, h) => [-X - h, v, u + FZ / 2], FZ], 0, 1, foot, [], line); dado(b, [(u, v, h) => [-X + 0.36 + h, v, FZ / 2 - 0.2 - u], FZ - 0.4], ys, 1, 0xb04a36, [], C.gold); dado(b, [(u, v, h) => [-7.6 - u, v, FZ - 0.36 - h], 10], 0, 1.3, 0xb04a36, [], C.gold) }
   // ---- the men's entrance: a lofty little hall with the keeper's bench, turned so that nobody sees in from the street
   const V = faces(...mid(hall)), vt = 3.1, vy = 0.15
-  broken(b, V.f, 0, VH, vt, [[-0.95, 0.95]], [], { foot: 0.8 }); broken(b, V.l, 0, VH, 2.9, [[-0.95, 0.75]], [], { foot: 0.85 }); oldFace(b, V.b, 0, VH, P.plaster, [], { foot: 0.86 }); if (b.level) { oldFace(b, V.r, SH - 0.3, VH, P.plaster); oldFace(b, part(V.r, -1.6, -1.0), 0, SH, P.plaster, [], { foot: 0.8 }); dado(b, V.b, 0, 1.3, 0xb04a36, [], C.gold) }
+  broken(b, V.f, 0, VH, vt, [[-0.95, 0.95]], [], { foot: 0.8 }); broken(b, V.l, 0, VH, 2.9, [[-0.95, 0.75]], [], { foot: 0.85 }); oldFace(b, V.b, 0, VH, P.plaster, [], { foot: 0.86 }); if (b.level) { oldFace(b, V.r, SH - 0.3, VH, P.plaster); dado(b, V.b, 0, 1.3, 0xb04a36, [], C.gold) }
+  oldFace(b, part(V.r, -1.6, -1.0), 0, SH, P.plaster, [], { foot: 0.8 }) // the little return beside the shops
   pitched(b, 0, (hall[2] + hall[3]) / 2, 5, hall[3] - hall[2], VH, { along: 'z', rise: 0.42, out: 0.42, end: 0.4, pitch: 1.1, row: 1.4 })
   if (!b.fine) { flat(b, 0, FZ + 0.03, 1.9, 0, vt, b.level ? 0x7a4a30 : 0x4a2a1e, 1.4); if (b.level) { for (const s of both) b.box(s * 1.17, 0, FZ + 0.05, 0.44, vt, 0.26, TUFA, 'fr'); b.box(0, vt, FZ + 0.06, 3.3, 0.42, 0.4, MARBLE, 'flrt'); b.lit(1, () => b.quad([-2.52, 0, 8.25], [-2.52, 0, 9.95], [-2.52, 2.9, 9.95], [-2.52, 2.9, 8.25], 0x5a3422)) } } else {
     for (const s of both) { b.box(s * 1.17, 0, FZ + 0.05, 0.44, vt, 0.26, TUFA, 'flr'); b.box(s * 1.17, vt - 0.2, FZ + 0.08, 0.6, 0.2, 0.36, MARBLE, 'flrtd') } b.box(0, vt, FZ + 0.04, 3.1, 0.34, 0.34, TUFA, 'flrtd'); b.box(0, vt + 0.34, FZ + 0.1, 3.4, 0.12, 0.5, MARBLE, 'flrtd')
@@ -549,16 +559,22 @@ function great(b) {
     if (b.fine) { folded(b, 0.98, vy + 1.08, 9.86, 4, 0, 0.4, 0.34); b.at(0.95, vy + 1.08, 9.42, () => b.lathe([[0.1, 0], [0.2, 0.07], [0.17, 0.08], [0, 0.04]], 8, [C.bronze, C.bronze, 0xd9853f])); b.box(1.0, vy + 1.08, 9.08, 0.24, 0.2, 0.26, P.oak, 'fblrt'); kit(b, (u, v, h) => [x1 - h, v, u], 8.7, 2.5); kit(b, (u, v, h) => [x1 - h, v, u], 9.6, 2.5) }
     for (const s of both) { b.box(s * 1.42, vy + 0.02, z1 - 0.07, 0.86, vt - vy - 0.1, 0.07, 0x7c3a22, 'fblr'); if (b.fine) for (const y of [0.6, 1.6, 2.6]) b.box(s * 1.42, y, z1 - 0.12, 0.86, 0.1, 0.05, C.bronze, 'bt') } // the leaves, folded back
   }
-  b.box(0, 0, FZ + 0.36, 2.9, 0.12, 0.72, P.travertine, b.level ? 'flrt' : 't')
+  b.box(0, 0, FZ + 0.36, 2.9, 0.12, 0.72, P.travertine, b.fine ? 'flrt' : b.level ? 'ft' : 't')
   // ---- the shops on the street, and the women's door between them
   const Q = faces(...mid(shops)), qx = 7.75, su = [5.05 - qx, 11.0 - qx], wd = door(8.05 - qx, 1.3, 0.14, 2.45, TUFA), sf = [{ u0: su[0] - 1.45, u1: su[0] + 1.45, v0: 0.12, v1: 2.72, kind: 'shop', goods: 0 }, { u0: su[1] - 1.45, u1: su[1] + 1.45, v0: 0.12, v1: 2.72, kind: 'shop', goods: 3 }]
   oldFace(b, Q.f, 0, SH, P.plaster, [...sf, wd], { foot: 0.8 }); oldFace(b, Q.r, 0, SH, P.plaster, [raw(0)], { foot: 0.8 }); if (b.level) { dado(b, Q.f, 0, 1, foot, [...sf, wd], line); dado(b, Q.r, 0, 1, foot, [], line) }
   pitched(b, ...mid(shops), SH, { rise: 0.38, out: 0.4, end: 0.12, pitch: 1.3, row: 1.5 })
-  shade(b, 5.05, 10.22, 3.0, 3.12, 1.15, 0.42); shade(b, 11, 10.22, 3.0, 3.12, 1.15, 0.42); if (b.level) b.box(8.05, 0, 10.5, 1.9, 0.13, 0.6, P.travertine, 'flrt')
+  shade(b, 5.05, 10.22, 3.0, 3.12, 1.15, 0.42); shade(b, 11, 10.22, 3.0, 3.12, 1.15, 0.42); if (b.level) b.box(8.05, 0, 10.5, 1.9, 0.13, 0.6, P.travertine, b.fine ? 'flrt' : 'ft')
   seat(b, -8.2, FZ + 0.3, 3.4); seat(b, -4.3, FZ + 0.3, 2.2); for (const s of both) laurel(b, s * 1.85, FZ + 0.5, 1); if (b.fine) person(b, -8.9, 0, FZ + 0.32, 0.2, { pose: 'sit', dress: 'tunic', c: 0x7f9a44, hair: 0x8f8a84 })
   for (const s of both) wallLamp(b, s * 1.62, 2.7, FZ); wallLamp(b, 7.15, 2.4, 10.2); lamp(b, 5.05, 2.3, 9.4, 3.8, 0, 0); lamp(b, 11, 2.3, 9.4, 3.8, 0, 0)
   lamp(b, 0, 3, 9.2, 4, 1, 0); lamp(b, -5.2, 3, -2.8, 4, 0, 0); lamp(b, -0.2, 3, -2.6, 4, 1, 0); lamp(b, cx, 3.2, cz + 1.8, 4.5, 0, 0); lamp(b, cx, 3.2, cz - 1.8, 4.5, 1, 0); for (const x of [-9, -5, 0]) lamp(b, x, 2.5, 1.2, 3.4, x === -5 ? 1 : 0, x === -5 ? 2.6 : 0)
   patch(b, G.l[0], 0, 1.9, 1.7, 1.2); patch(b, Wf.b[0], -0.1, 1.8, 1.6, 1.1); patch(b, Nw.r[0], 0, 1.8, 1.9, 1.3); patch(b, Mw.r[0], 0, 2.4, 1.3, 1, 'mend'); patch(b, Hf.b[0], 1.9, 2.4, 1, 1, 'mend'); if (b.fine) { patch(b, Dw.r[0], 1.5, 1.7, 1.2, 0.9); patch(b, G.b[0], -2, 2, 1.4, 1); patch(b, [(u, v, h) => [-X - h, v, u]][0], 5.4, 2.3, 1.9, 1.2, 'mend'); patch(b, (u, v, h) => [u, v, FZ + h], -11.4, 2.0, 1.4, 1) }
+}
+
+// The sun through the hole of the round cold room, painted on its wall: a piece of its own, by day only (the plan says where).
+function sunlight(b) {
+  const R = 2.86, a = 2.217, y = 3.2, on = (i, q) => { const t = (i * tau) / 14, u = a + (Math.cos(t) * q) / R; return [-9.7 + Math.sin(u) * R, y + Math.sin(t) * q * 1.12, -3.3 + Math.cos(u) * R] }
+  b.lit(0, () => { for (const [q, h, c] of [[0.62, 0, [0.5, 1.02, 1.12]], [0.5, 0.02, [0.85, 1.5, 1.5]]]) for (let i = 0; i < 14; i++) b.both(() => b.tri([-9.7 + Math.sin(a) * (R - h), y, -3.3 + Math.cos(a) * (R - h)], on(i, q).map((v, k) => (k === 1 ? v : v - h * [Math.sin(a), 0, Math.cos(a)][k])), on(i + 1, q).map((v, k) => (k === 1 ? v : v - h * [Math.sin(a), 0, Math.cos(a)][k])), c)) })
 }
 
 export default {
@@ -566,11 +582,13 @@ export default {
   notes: [
     { kind: 'known', text: 'A bath cost a quadrans, a quarter of an as and the smallest coin. Cicero jokes about it in 56 BC, in a speech set partly at the Senian baths in Rome.' },
     { kind: 'known', text: 'Rome had many small baths. Pliny says Agrippa opened 170 to everybody free of charge, about 16 years after our date.' },
-    { kind: 'known', text: 'Vitruvius wants the hot rooms for men and women side by side, sharing one furnace, with three bronze boilers over it: hot, tepid and cold.' },
+    { kind: 'known', text: 'Vitruvius, writing about 25 years after our date, wants the hot rooms for men and women side by side on one furnace, with three bronze boilers: hot, tepid and cold.' },
     { kind: 'known', text: 'He also describes the round sweating room: a dome with a hole at the top, and a bronze disc on chains to let the heat out.' },
     { kind: 'known', text: "The small Republican Baths at Pompeii, built after 130 BC, had a men's side with a round sweating room, a women's side without one, and one furnace." },
+    { kind: 'known', text: "Open pools came later. The one in the Stabian Baths at Pompeii dates from after AD 62. We put them in early so that you can see water from above." },
     { kind: 'likely', text: 'Dark rooms with small light-holes. Seneca, a century later, says old baths had chinks, not windows. Big glass windows and pipes in the walls came later, so we left them out.' },
-    { kind: 'guessed', text: 'The outsides: bare rosy vaults, colours, chimneys, open cold pools and furnace yards you can see into. No small bath of our date in Rome survives to copy.' },
+    { kind: 'guessed', text: 'The garden and blue sky painted in the round cold room copy a later room at Pompeii. The sun reaches its wall like this around noon in late March.' },
+    { kind: 'guessed', text: 'The outsides: bare rosy vaults, colours, signs, chimneys and furnace yards you can see into. No small bath of our date in Rome survives to copy.' },
   ],
-  pieces: { round: { w: 14, d: 12, draw: round }, four: { w: 10, d: 12, draw: four }, court: { w: 14, d: 12, draw: court }, great: { w: 27, d: 24, draw: great } },
+  pieces: { round: { w: 14, d: 12, draw: round }, four: { w: 10, d: 12, draw: four }, court: { w: 14, d: 12, draw: court }, great: { w: 27, d: 24, draw: great }, sunlight: { versions: ['near'], strength: 0.001, draw: sunlight } },
 }
