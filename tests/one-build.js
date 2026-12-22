@@ -8,7 +8,7 @@
 // converted twice shows at once. PLAIN=1: the server files don't have /b/ yet, so older builds can't be fetched.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -34,13 +34,16 @@ cpSync(SERVER + '/rome.sh', T + '/send/rome.sh')
 writeFileSync(T + '/send/rome.caddy', readFileSync(SERVER + '/rome.caddy', 'utf8').replace('\nrometerra.tirothepa.com {', `\nhttp://127.0.0.1:${inner} {`).replaceAll('/srv/www/rome', W))
 for (const f of ['mp.ts', 'rules.ts', 'foes.ts', 'turf.json', 'little-stalling-rome-mp.service']) writeFileSync(T + '/send/rome-mp/' + f, 'x')
 
+// A copy that stops half way, when told to.
+tool('cp', 'if [ -e "$ROOT/half" ] && [ "$1" = -R ]; then mkdir -p "$3/b"; exec /bin/cp "$2/index.html" "$2/main.js" "$3/no-such-folder/"; fi; exec /bin/cp "$@"')
+
 // The builds as sent, with a window onto the game for the checks.
 const builds = {}
 for (const k of ['OLD', 'A', 'N']) {
   cpSync(process.env[k], T + '/dist/' + k, { recursive: true })
   const b = existsSync(T + '/dist/' + k + '/b') ? readdirSync(T + '/dist/' + k + '/b')[0] : null
   const main = T + '/dist/' + k + (b ? '/b/' + b : '') + '/main.js'
-  writeFileSync(main, readFileSync(main, 'utf8') + `\nwindow.__t={p,s,save,name:'${k}'}`)
+  writeFileSync(main, readFileSync(main, 'utf8') + `\nwindow.__t={p,s,save,cross,get view(){return view},name:'${k}'}`)
   builds[k] = b
 }
 // X: A again under another name, for one more deploy.
@@ -190,6 +193,67 @@ const cases = {
       await h.close()
     }
   },
+  // The page is open, the switch happens, and he plays on: into Ostia, whose files load only now, and then a reload.
+  async opened() { await playsOn('OLD', 'A', () => deploy('A')); await playsOn('A', 'OLD', () => back('OLD')) },
+  // Put aside on the phone for hours, over the switch, a day or two and one more deploy. The phone either wakes the page as it was,
+  // or has thrown it away and builds it again, at worst from the page in its own cache.
+  async aside() {
+    const age = () => { for (const r of readdirSync(W + '/releases')) execFileSync('touch', ['-t', new Date(Date.now() - 47 * 3600e3 - new Date().getTimezoneOffset() * 6e4).toISOString().replace(/[-T:]/g, '').slice(0, 12), W + '/releases/' + r]) }
+    await playsOn('OLD', 'A', () => { deploy('A'); age(); deploy('X') }, 'X')
+    await playsOn('A', 'OLD', () => { back('OLD'); age(); deploy('OLD') })
+    for (const [from, to] of [['OLD', 'A'], ['A', 'OLD']]) {
+      deploy('OLD'); deploy('A'); if (to === 'OLD') back('OLD')
+      const h = await phone()
+      let n = 0
+      swap = (u) => (u.startsWith('/?') && !n++ ? { type: 'text/html', body: readFileSync(T + '/dist/' + from + '/index.html') } : null)
+      await h.open(); await h.page.waitForTimeout(3000)
+      const see = await h.see()
+      console.log('  thrown away and built again from ' + from + '’s page in the cache, ' + to + ' live:', JSON.stringify(see), 'page loads', await h.loads())
+      assert.ok((await h.loads()) <= 2)
+      await sound(h, see, 'A', 'built again')
+      swap = null
+      await sound(h, await h.reload(), to, 'reloaded')
+      await h.close()
+    }
+  },
+  // A switch that doesn't finish: the upload cut off, the copy on the server cut off, or a page that went live and doesn't work.
+  async halfway() {
+    deploy('OLD')
+    const live = readFileSync(T + '/dist/OLD/index.html', 'utf8'), was = readlinkSync(W + '/current')
+    const still = async (note) => {
+      assert.equal(readlinkSync(W + '/current'), was, note)
+      assert.equal(await (await fetch('http://127.0.0.1:' + inner + '/')).text(), live, note)
+      done(await open.late())
+      await sound(open, await open.reload(), 'OLD', note)
+      console.log('  ' + note + ': the page before is still live, open pages carry on, and a reload works')
+    }
+    const open = await phone()
+    await sound(open, await open.open(), 'OLD', 'before')
+    // As ./site rome sends it, cut off in the middle.
+    rmSync(T + '/send/dist', { recursive: true, force: true }); cpSync(T + '/dist/A', T + '/send/dist', { recursive: true })
+    const env = { ...process.env, ROOT, PATH: T + '/bin:' + process.env.PATH }
+    const sent = spawnSync('tar', ['-cz', '-C', T + '/send', '.'], { maxBuffer: 1 << 28 }).stdout
+    const far = (input) => spawnSync('bash', ['-c', 'd=$(mktemp -d) && tar -xz --no-same-owner -C $d && bash $d/rome.sh; r=$?; rm -rf $d; exit $r'], { env, input, encoding: 'utf8' })
+    let r = far(sent.subarray(0, sent.length >> 1)); assert.notEqual(r.status, 0); assert.ok(!r.stdout.includes('LIVE'))
+    await still('the upload cut off')
+    writeFileSync(ROOT + '/half', ''); r = far(sent); rmSync(ROOT + '/half')
+    assert.notEqual(r.status, 0); assert.ok(readdirSync(W).some((f) => f.startsWith('.new.')), 'it did stop in the copy: ' + r.stderr.slice(-200))
+    await still('the copy on the server cut off')
+    // It went live, but a file is missing: the check after it says so.
+    cpSync(T + '/dist/A', T + '/dist/BAD', { recursive: true }); rmSync(T + '/dist/BAD/b/' + builds.A + '/world.js')
+    deploy('BAD')
+    await open.reload(); await open.page.waitForSelector('#sorry', { timeout: 30000 })
+    assert.equal(JSON.parse(await open.slot()).gold, 55)
+    back('OLD')
+    await open.page.click('#sorry button'); await open.page.waitForFunction(() => window.__t, null, { timeout: 30000 }); await open.page.waitForTimeout(300)
+    await sound(open, await open.see(), 'OLD', 'Try again after the step back')
+    console.log('  live with a file missing: the message, the save untouched; after the step back, Try again opens the game')
+    r = far(sent); assert.equal(r.status, 0, r.stderr); assert.ok(r.stdout.includes('LIVE'))
+    await sound(open, await open.reload(), 'A', 'sent again, whole')
+    done(await open.late())
+    console.log('  sent again, whole: live, and the page that had seen the bad one is right')
+    await open.close()
+  },
   // The front page, in every state the server can be in: always the live release's own index.html, word for word.
   async front() {
     const check = async (k, state) => {
@@ -320,6 +384,33 @@ const cases = {
     deploy('A'); deploy('N'); back('A'); assert.equal((await fetch('http://127.0.0.1:' + inner + '/', { headers: { 'if-none-match': was.get('etag'), 'if-modified-since': was.get('last-modified') } })).status, 200, 'an older page after a step back is still sent')
     console.log('  all as they should be')
   },
+}
+async function playsOn(from, to, act, then = to) {
+  deploy('OLD'); if (from !== 'OLD') deploy(from)
+  const h = await phone(), note = from + ' open, then ' + then + ' live'
+  await sound(h, await h.open(), from, note)
+  await h.page.tap('#begin'); await h.page.waitForTimeout(1500)
+  const hide = (v) => h.page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => v === 'hidden' }); document.dispatchEvent(new Event('visibilitychange')) }, v)
+  await hide('hidden')
+  act()
+  await hide('visible')
+  const at = () => h.page.evaluate(() => ({ name: __t.name, region: __t.view.region?.id || 'rome', at: [__t.p.x, __t.p.z], gold: __t.s.gold }))
+  log = []
+  assert.ok(await h.page.evaluate(() => __t.cross('ostia')), note + ': the way to Ostia')
+  const there = await at()
+  assert.equal(there.region, 'ostia'); assert.equal(there.name, from); assert.ok(there.at[0] > 2000)
+  if (builds[from]) assert.deepEqual((await h.see()).stamps, [builds[from]])
+  await h.save()
+  assert.equal(await h.loads(), 1, note + ': nobody reloaded it')
+  const late = log.length
+  await h.reload(); await h.page.waitForFunction(() => window.__t?.view.region?.id === 'ostia', null, { timeout: 30000 })
+  const again = await at()
+  assert.deepEqual(again, { ...there, name: then }, note + ': reloaded, he stands where he stood')
+  if (builds[then]) assert.deepEqual((await h.see()).stamps, [builds[then]])
+  await h.page.tap('#begin'); await h.page.waitForTimeout(800)
+  assert.ok(await h.page.evaluate(() => __t.cross('rome'))); assert.equal((await at()).region, 'rome'); assert.equal((await at()).gold, 55)
+  console.log('  ' + note + ': he plays on, Ostia loads (' + late + ' files asked for), reloaded he is ' + then + '’s, at ' + again.at + ', and back in Rome')
+  await h.close()
 }
 // A page of `from` with `act` in the middle of its load: it finishes as `from`, its late files too, and the next load is `to`.
 async function across(from, to, act, old = to === 'OLD') {
