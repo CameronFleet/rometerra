@@ -11,6 +11,7 @@ import { level, xpFor } from '../xp.js'
 import { LADDERS, GOODS, NODES, SALE, USES, IMPORTS, SELL, ladder, craftXp, craftTime, gatherTime, dent, mend, mendBar, smithFee } from '../ladders.js'
 import { tiers, requirement, onSale, outfitter, playerTier, warnings } from '../gear.js'
 import { cleanV3 } from '../save-v3.js'
+import { saveText } from './save-text.js'
 
 const fixture = (f) => readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8')
 const csv = (f) => {
@@ -29,7 +30,7 @@ const csv = (f) => {
   const h = parse(head)
   return rows.map((l) => Object.fromEntries(parse(l).map((v, i) => [h[i], v])))
 }
-const load = (s) => restore(JSON.stringify(s), null)
+const load = (s) => restore(saveText(s), null)
 
 // Get n of k as a player would: gather it (training Harvest to the node's level), buy it
 // from Titus, or make it (training the skill to the recipe's level).

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync } from 'node:fs'
 import {
   fresh,
@@ -20,7 +21,8 @@ import { discard, pickup, expire, contents, stackable } from '../satchel.js'
 import { dotColor } from '../map.js'
 import { strike } from '../brawl.js'
 import { equip } from '../kit.js'
-const reload = (s) => restore(JSON.stringify(s), null)
+import { saveText } from './save-text.js'
+const reload = (s) => restore(saveText(s), null)
 test('a30406d fresh save gains empty ground and errand records, keeping the kit and progress', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/a30406d.json', import.meta.url)))
   assert.deepEqual(reload(old), fresh())
@@ -214,7 +216,7 @@ test('recovering a second copy of a sword takes its own slot, even with one alre
   assert.equal(s.kit.weapon, 'gladius')
 })
 
-test('story, contract, dispatch and errand destinations resolve to their own neighbourhoods', () => {
+test('story, contract, dispatch and errand destinations resolve to their own neighbourhoods', smaller, () => {
   const quarters = {
     'Forum Romanum': 'flavia water rufus titus board saturn curia rostra works aemilia eques priest',
     Gardens: 'livia grain olives oven',

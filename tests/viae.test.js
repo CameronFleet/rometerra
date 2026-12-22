@@ -1,6 +1,7 @@
 // Round 14: named roads, paving data, traffic caps and lane validity.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { viae, named, FACTS, factKey, SERVIAN_GATE, CLASSES, viaAt, lift, locate, milestones, crossings, boards, HEIGHT, byKey } from '../viae.js'
 import { network, traffic, CAPS, KINDS, density, mix, curfew, governor, trafficHour, KEEP } from '../traffic.js'
 import { walkable, nearest, route } from '../world.js'
@@ -13,7 +14,7 @@ import { catalogue, filters, streetLabels } from '../map.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 const seeded = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
 
-test('every printed route is paved, and every key is unique', () => {
+test('every printed route is paved, and every key is unique', smaller, () => {
   assert.equal(new Set(viae.map((v) => v.key)).size, viae.length)
   for (const name of roadNames) {
     const parts = viae.filter((v) => v.route === name)
@@ -42,7 +43,7 @@ test('named streets: Republican names, one sourced fact each, no imperial names'
   for (const k of Object.keys(SERVIAN_GATE)) assert.ok(byKey[k], k)
 })
 
-test('town arteries are wider than lanes; consular roads have verges', () => {
+test('town arteries are wider than lanes; consular roads have verges', smaller, () => {
   const w = (c) => CLASSES[c].carriage + 2 * (CLASSES[c].kerb + CLASSES[c].side)
   assert.ok(w('artery') > 10.5 && w('artery') < 13)
   assert.ok(w('street') < w('artery') && w('lane') < w('street'))
@@ -64,7 +65,7 @@ test('the two streets laid off the plate are on open ground', () => {
   }
 })
 
-test('point queries: name, footway lift and road locate', () => {
+test('point queries: name, footway lift and road locate', smaller, () => {
   const sacra = byKey['via-sacra']
   // M2-W11: a stretch of the Sacra Via clear of the other streets (it now winds round the Colosseum).
   const clearOf = (q, o) => locate(q.x + q.dx * 20 - q.dz * o, q.z + q.dz * 20 + q.dx * o)?.via === sacra

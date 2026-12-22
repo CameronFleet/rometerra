@@ -5,6 +5,7 @@ import { approach, challenge, fighter, inReach, strike, tick } from '../brawl.js
 import { equipment, equip } from '../kit.js'
 import { contents, pack, doll } from '../satchel.js'
 import { distance, turf, zones } from '../world.js'
+import { saveText } from './save-text.js'
 
 function fighterWith(...kit) {
   const s = fresh()
@@ -31,7 +32,7 @@ test('weapon cadence and shield blocks apply to real rolls', () => {
     const attacks = []
     for (let i = 0; i < 9; i++) {
       if (tick(s, b.foes[0], 0, () => 0).some((e) => e.from === -1)) attacks.push(i)
-      if (i === 0) assert.deepEqual(restore(JSON.stringify(s), null), s)
+      if (i === 0) assert.deepEqual(restore(saveText(s), null), s)
     }
     assert.deepEqual(
       attacks,
@@ -86,5 +87,5 @@ test('a complete armoury overflows to bank without losing gear or equipped piece
   assert.equal(contents(s).length, 30)
   assert.ok(contents(s).includes('linen'))
   assert.equal(s.kit.stored.length, s.kit.owned.length + s.gear.length + 1 - 30)
-  assert.deepEqual(restore(JSON.stringify(s), null), s)
+  assert.deepEqual(restore(saveText(s), null), s)
 })

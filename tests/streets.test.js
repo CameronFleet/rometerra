@@ -3,6 +3,7 @@
 // buildings as well seem oriented with their entrances to the south for the most part."
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { objects, sites, shops, aquilaHouse, walkable, zones } from '../world.js'
 import { viae } from '../viae.js'
 import { network } from '../traffic.js'
@@ -159,7 +160,7 @@ test('houses face their street: the door within 35 degrees of the nearest street
   assert.ok(o.yaws > 90, 'distinct headings ' + o.yaws)
 })
 
-test('landmarks keep their places and historical orientations; Aquila keeps his domus', () => {
+test('landmarks keep their places and historical orientations; Aquila keeps his domus', smaller, () => {
   for (const m of monuments) {
     const o = objects.find((q) => q.kind === m.id)
     if (!o) continue
@@ -187,7 +188,7 @@ test('every shop door opens onto open ground', () => {
   }
 })
 
-test('the clearings cover every quest place, compitum, shrine, course gate and shortcut end', async () => {
+test('the clearings cover every quest place, compitum, shrine, course gate and shortcut end', smaller, async () => {
   await import('../quests/index.js')
   const { places } = await import('../registry.js')
   const P = await import('../pietas.js')

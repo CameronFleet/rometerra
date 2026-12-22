@@ -2,6 +2,7 @@
 // out of git, so this checks what it does and not what we think it does.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -56,7 +57,7 @@ test('one unknown item used to cost the old build the whole save', () => {
   assert.equal(old.restore(JSON.stringify({ ...fresh(), bag: { modius: 1 } }), null), null)
   assert.equal(old.restore(JSON.stringify({ ...fresh(), kit: { ...fresh().kit, owned: ['linen', 'tunic', 'noric'] } }), null), null)
 })
-test('the old build opens a save full of new things, plays on, and nothing is lost on the way back', () =>
+test('the old build opens a save full of new things, plays on, and nothing is lost on the way back', smaller, () =>
   withM3(() => {
     const s = rich(),
       before = json(s)
