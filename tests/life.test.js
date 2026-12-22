@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import test from 'node:test'
 import { fresh, restore, consume, visitHome, gather, items, trade, source } from '../game.js'
 import { fighter, challenge } from '../brawl.js'
 import { shops, objects, sites } from '../world.js'
 import { saveText } from './save-text.js'
-test('homes, temple and inn exchanges consume stock only on success', () => {
+test('homes, temple and inn exchanges consume stock only on success', smaller, () => {
   const s = fresh()
   assert.ok(shops.length > objects.filter((q) => q.kind === 'house').length * 0.8)
   for (const home of ['Temple', 'Domus', 'Insula', 'Tavern']) assert.ok(shops.some((q) => q.name === home))

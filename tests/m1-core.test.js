@@ -2,6 +2,7 @@
 // story gates, calendar, vows, gear tiers, city mood, Athletics.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fresh, restore, replaceSave, skills, task, options, price, items, craft, visitHome, level as gameLevel } from '../game.js'
 import { newJourney } from '../tutorial.js'
@@ -84,7 +85,7 @@ test('Missile, Pietas, Athletics and Metalwork each have a training method', () 
   assert.equal(s.xp.Metalwork, 20)
 })
 const v2 = readdirSync(new URL('./fixtures/', import.meta.url)).filter((f) => /^v2-.*\.json$/.test(f))
-test('real v2 saves from 9ed42e4 restore, migrate to v3 and keep everything', () => {
+test('real v2 saves from 9ed42e4 restore, migrate to v3 and keep everything', smaller, () => {
   assert.ok(v2.length >= 5)
   for (const f of v2) {
     const old = JSON.parse(fixture(f))

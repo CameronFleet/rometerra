@@ -2,6 +2,7 @@
 // vows complete: arena shrines, obligations, lapse, amends, Favour, protection in each fight).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync } from 'node:fs'
 import { fresh, restore, replaceSave } from '../game.js'
 import { xpFor } from '../xp.js'
@@ -106,7 +107,7 @@ test('shortcuts: gating by Athletics level and quests', () => {
   assert.equal(SC.at({ x: 0, z: 0 }), null)
 })
 
-test('shortcuts: the walk planner takes an open shortcut when it saves the walk, never a locked one', () => {
+test('shortcuts: the walk planner takes an open shortcut when it saves the walk, never a locked one', smaller, () => {
   const walk = (a, d) => journey(a, d, 0.39)
   // Circus to the Aventine fire pit: a long way round the cliff, or 86 m up the stair.
   const from = { x: -98, z: 274 },
@@ -139,7 +140,7 @@ test('shortcuts: the walk planner takes an open shortcut when it saves the walk,
   assert.deepEqual(SC.along(line, 1), { x: 10, z: 10 })
 })
 
-test('courses: the Circus lap and the Campus course, timed, XP by time, best kept', () => {
+test('courses: the Circus lap and the Campus course, timed, XP by time, best kept', smaller, () => {
   for (const c of Object.values(C.courses)) {
     assert.ok(walkable(c.start.x, c.start.z), c.id + ' start')
     let prev = c.start
@@ -184,7 +185,7 @@ test('courses: the Circus lap and the Campus course, timed, XP by time, best kep
   assert.deepEqual(load(s).athletics.best, { circus: 40 })
 })
 
-test('Pietas: offering rounds at the compita (W1 numbers), the daily Favour, temple rites', () => {
+test('Pietas: offering rounds at the compita (W1 numbers), the daily Favour, temple rites', smaller, () => {
   assert.ok(P.crossroads.length >= 6 && P.crossroads.length <= 8)
   for (const q of [...P.crossroads, ...P.temples]) assert.ok(walkable(q.x, q.z), q.id)
   // A round of six in the Subura, each 40-65 m of walking from the next.

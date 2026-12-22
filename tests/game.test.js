@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { nodes, walkable, route, distance, reach } from '../world.js'
 import { fresh, craft, finish, gather, restore, trade, story, task } from '../game.js'
 import { xpFor } from '../xp.js'
@@ -99,7 +100,7 @@ test('insufficient supplies never spend money, items or XP', () => {
   assert.equal(s.bag.grain, 1)
   assert.deepEqual([s.gold, s.asses], [12, 2])
 })
-test('corrupt locations and finished quest trackers recover on load', () => {
+test('corrupt locations and finished quest trackers recover on load', smaller, () => {
   for (const patch of [
     { x: 3000, z: 2 },
     { step: story.length, choice: 'rufus', track: 'main' },

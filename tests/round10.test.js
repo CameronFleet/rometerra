@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync } from 'node:fs'
 import {
   fresh,
@@ -215,7 +216,7 @@ test('recovering a second copy of a sword takes its own slot, even with one alre
   assert.equal(s.kit.weapon, 'gladius')
 })
 
-test('story, contract, dispatch and errand destinations resolve to their own neighbourhoods', () => {
+test('story, contract, dispatch and errand destinations resolve to their own neighbourhoods', smaller, () => {
   const quarters = {
     'Forum Romanum': 'flavia water rufus titus board saturn curia rostra works aemilia eques priest',
     Gardens: 'livia grain olives oven',

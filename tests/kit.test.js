@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { fresh, restore } from '../game.js'
 import { fighter } from '../brawl.js'
 import { collect, drop, equip } from '../kit.js'
 import { turf, route, walkable, zones } from '../world.js'
 
-test('twenty-four walkable opponents, twelve tiers and persistent purses', () => {
+test('twenty-four walkable opponents, twelve tiers and persistent purses', smaller, () => {
   for (const e of turf) {
     const s = fresh()
     const z = zones[Math.floor(e.key / 2)]
@@ -48,7 +49,7 @@ test('earlier journeys receive starting kit and invalid items are rejected', () 
 import { shops, shopAt, venues, sites } from '../world.js'
 import { toLocal } from '../streetplan.js'
 import { saveText } from './save-text.js'
-test('striped doorways and public porticos connect to actual interior tiles', () => {
+test('striped doorways and public porticos connect to actual interior tiles', smaller, () => {
   const start = fresh()
   for (const q of shops) {
     const path = route(start, q)

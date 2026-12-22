@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { fresh, restore } from '../game.js'
 import { pack, contents } from '../satchel.js'
 import { equipment, slots, equip } from '../kit.js'
@@ -41,7 +42,7 @@ test('new wards have distinct ids, destinations and a full combat ladder', () =>
 })
 import { island, water, decks, gates, onBridge, near } from '../geography.js'
 import { walkable, route, gateSites } from '../world.js'
-test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', () => {
+test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', smaller, () => {
   // 20 Dec: gates stand on their road's centre line (world.js gateSites); the road runs straight through.
   for (const g of gateSites)
     for (let k = -8; k <= 8; k += 2) {
@@ -65,7 +66,7 @@ test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresho
     assert.ok(path.some(({ x, z }) => onBridge(x, z) && near(water, x, z, 8)))
   }
 })
-test('round six positions under new buildings move to paving without replacing the ledger', () => {
+test('round six positions under new buildings move to paving without replacing the ledger', smaller, () => {
   const s = fresh()
   delete s.atlas
   delete s.bank
@@ -97,7 +98,7 @@ import { globalPoint } from '../architecture.js'
 import { elevation } from '../geography.js'
 import { directory } from '../map.js'
 import { saveText } from './save-text.js'
-test('imperial foundations, approach tiles, markers and doors stay connected', () => {
+test('imperial foundations, approach tiles, markers and doors stay connected', smaller, () => {
   for (const o of objects.filter((o) => o.style)) {
     const h = elevation(o.x, o.z)
     for (const u of [-0.5, 0, 0.5])

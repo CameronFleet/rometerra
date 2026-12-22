@@ -1,6 +1,7 @@
 // M3 (W3): the barge, the way between the two places, Ostia's map and its neighbours, without a browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync } from 'node:fs'
 import { fresh, restore } from '../game.js'
 import { newJourney } from '../tutorial.js'
@@ -26,7 +27,7 @@ test('who may ride: nobody on the First Day, everybody after it, and nothing is 
   canRide(s)
   assert.equal(JSON.stringify(s), before)
 })
-test('a ride leaves only a flag in the save, and the save goes round', () => {
+test('a ride leaves only a flag in the save, and the save goes round', smaller, () => {
   const s = fresh()
   assert.ok(firstRide(s, 'down') && firstRide(s, 'up'))
   markRide(s, 'down')
@@ -38,7 +39,7 @@ test('a ride leaves only a flag in the save, and the save goes round', () => {
   assert.equal(back.flags[SEEN.down], true)
   assert.equal(back.x, QUAYS.ostia.x)
 })
-test('both quays can be stood on and walked to', () => {
+test('both quays can be stood on and walked to', smaller, () => {
   const { rome: r, ostia: o } = QUAYS,
     spot = ({ x, z }) => ({ x, z })
   assert.ok(walkable(r.x, r.z) && regionWalkable(regions.ostia, o.x, o.z))

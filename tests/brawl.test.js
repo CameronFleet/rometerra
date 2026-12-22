@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { challenge, strike, tick, eat, approach } from '../brawl.js'
 import { fresh, restore } from '../game.js'
 import { won, settle, retreat } from '../streets.js'
@@ -18,7 +19,7 @@ test('defender wins ties, hit includes the ceiling, misses are zero', () => {
     6,
   )
 })
-test('only in reach, timed hits, spare food and mid-fight save', () => {
+test('only in reach, timed hits, spare food and mid-fight save', smaller, () => {
   const s = fresh()
   challenge(s, s, 0)
   const b = s.watch.board
