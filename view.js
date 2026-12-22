@@ -1378,7 +1378,7 @@ export function createView(canvas, state) {
     otto.update(p, t, dt, { away: !!(fight || enemy), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
     if (region) region.update(p, t, dt, clearView)
     else {
-    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView)
+    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView, camera.position)
     roadway.update(p, dt, range)
     groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))

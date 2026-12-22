@@ -9,6 +9,8 @@ import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
+import { crowdPool, wantsPool } from './crowd-pool.js'
+import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
@@ -3445,6 +3447,9 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
+  const pool = PLAN && wantsPool() ? crowdPool({ viae: paved, open: street }) : null
+  let around = 0 // the crowd's own, near him, when last drawn
+  if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shadows = instances(contact, 3040)
   const animals = []
@@ -3546,7 +3551,9 @@ function streetLife(scene, lanes) {
   // A fixed, even spread of who stays indoors (golden-ratio hash of the route).
   routes.forEach((q, j) => (q.out = (j * 0.6180339887) % 1))
   const loc = new T.Vector3()
-  function update(p, t, dt, fighting, warned, intercept) {
+  function update(p, t, dt, fighting, warned, intercept, eye = null) {
+    pool?.update(p, dt, { eye, density, others: around })
+    around = 0
     let index = 0
     function dot(x, z, type) {
       const q = (people[index++] ??= {})
@@ -3573,10 +3580,11 @@ function streetLife(scene, lanes) {
     for (const { a, pieces, batchList } of crowd) {
       let n = 0
       for (const q of batchList) {
-        if (Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
-        wander(q, dt)
+        if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
+        if (!q.pool) wander(q, dt)
         const dist = Math.hypot(q.px - p.x, q.pz - p.z)
         if (dist > 82) continue
+        if (!q.pool) around++
         // Pass to one side of the courier.
         const nx = Math.cos(q.yaw),
           nz = -Math.sin(q.yaw)
@@ -3651,6 +3659,7 @@ function streetLife(scene, lanes) {
     update,
     calls,
     people,
+    pool,
     get density() {
       return density
     },
