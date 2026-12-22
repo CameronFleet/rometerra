@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots } = await import('../great.js')
-const { walkable, route, nearest, sites, venues } = await import('../world.js')
+const { shrines, monuments } = await import('../monuments.js')
+const { walkable, route, nearest, sites, venues, objects } = await import('../world.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
 const { slopeAt } = await import('../stairs.js')
@@ -165,6 +166,19 @@ test('no street event is set up in a great building', () => {
   let tried = 0
   for (const o of every) for (const [x, z] of plot(o)) if (greatNear(x, z, 0)) assert.ok(!eventSpot({ x, z }), `${o.id} at ${x}, ${z}`), tried++
   assert.ok(tried > 20000, tried + ' spots')
+})
+test('no landmark stands there twice: a mark with a real building has no statue or old arch of its own', () => {
+  const kept = shrines.filter((m) => !m.landmark)
+  for (const m of kept) assert.equal(greatAt(m.x, m.z), null, m.name + ' stands in a great building')
+  for (const [id, name] of [['arch-titus', /Titi$/], ['arch-constantine', /Arcus Constantini$/], ['ulpia', /Columna Traiani/], ['forumtrajan', /Equus Traiani/], ['capitol', /Capitolinus/], ['theatre', /^Templum Veneris/], ['forumaugustus', /Mars Ultor/], ['caesarforum', /Genetrix/]])
+    if (every.some((o) => o.id === id)) assert.ok(!kept.some((m) => name.test(m.name)), id)
+  // Nor is a plain building left where a finished one stands.
+  const plain = monuments.filter((o) => !every.some((g) => g.id === o.id || g.takes?.includes(o.id)))
+  for (const o of plain) assert.equal(greatAt(o.x, o.z), null, o.id)
+  for (const o of every) assert.ok(objects.filter((q) => q.kind === o.id).length <= 1, o.id)
+  // Each such mark can still be walked to, and keeps its number.
+  shrines.forEach((m, i) => assert.equal(m.id, 'mark' + i))
+  for (const m of shrines.filter((m) => m.landmark)) assert.ok(route({ x: 0, z: 3 }, nearest(m.arrive))?.length && Math.hypot(nearest(m.arrive).x - m.arrive.x, nearest(m.arrive).z - m.arrive.z) < 2, m.name)
 })
 test('the sun on the Pantheon’s floor', () => {
   const o = greats.find((q) => q.id === 'pantheon'), at = (u, v) => { const q = without(o, u, v); return sunlit(o, q.x, q.z) }
