@@ -31,8 +31,9 @@ export const shrines = [
   ...crossroads.map((q) => ({ ...q, kind: 'lares' })),
   ...[...temples, ...teachers, ...arenaShrines.filter((q) => q.id !== 'pits')].map((q) => ({ ...q, kind: 'altar' })),
 ].map((q) => ({ id: q.id, kind: q.kind, at: { x: q.x, z: q.z }, ...spotFor(q, q.kind === 'lares' ? 1 : 0.7) }))
-// Solid, but never over the place itself or the ground you stand on beside it.
-for (const s of shrines) s.cells = blockProp(s.x, s.z, s.kind === 'lares' ? 1.6 : 0.9, s.kind === 'lares' ? 1.2 : 0.7, s.yaw)
+// Solid, but never over the place itself or the ground you stand on beside it. The altar in Cacus's own arena is
+// not: a boss fight needs the whole floor.
+for (const s of shrines) s.cells = s.id === 'cacus' ? [] : blockProp(s.x, s.z, s.kind === 'lares' ? 1.6 : 0.9, s.kind === 'lares' ? 1.2 : 0.7, s.yaw)
 
 export function drawLares({ box, cyl, rock, prism, stone, trim, ivory, brick, red, wine, gold, leaf }) {
   // Steps and podium.

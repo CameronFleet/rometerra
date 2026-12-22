@@ -114,10 +114,12 @@ function along(path, u) {
 // guide(st, { mount, engine, help, nextHint, why, wrongs, point, idleMs }) -> { engine, attach(), stop() }
 //  engine: the game's minigames-ui.js engine (regions, draw, tick, down, move, up, key).
 //  help(st) -> { key, title, lines, keys, picture } | null; nextHint(st) -> hint | null; wrongs(st) -> [st.last values].
+//  firstHint(st) -> the guided first move, when it should differ from nextHint: { ..., any: [region ids] } rings
+//  several regions, and a tap on any of them makes it.
 //  why(st) -> one plain line: what the guided first move is and why it is right.
 //  point(st, region, p, w, h) -> [x, y] canvas px for a hint's game-unit point in that region.
 // Pass the returned engine to play(), then call attach() once play() has built the panel.
-export function guide(st, { mount, engine: E, help, nextHint, why = () => '', wrongs = () => [], point = () => null, idleMs } = {}) {
+export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHint, why = () => '', wrongs = () => [], point = () => null, idleMs } = {}) {
   const store = globalThis.localStorage
   const prefs = readGuide(store)
   if (prefs.off) return { engine: E, attach() {}, stop() {}, off: true }
@@ -148,7 +150,7 @@ export function guide(st, { mount, engine: E, help, nextHint, why = () => '', wr
   }
   // The guided first move begins (its card just closed) and ends (it has been made).
   function begin() {
-    first = nextHint(st)
+    first = firstHint(st)
     if (!first) return
     line = why(st) || ''
     if (!touch) line = line.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click')
@@ -164,7 +166,7 @@ export function guide(st, { mount, engine: E, help, nextHint, why = () => '', wr
     note()
   }
   const note = () => mount?.querySelector?.('.mgNote')?.classList.toggle('first', !!first)
-  const settle = () => first && !sameMove(nextHint(st), first) && made()
+  const settle = () => first && !first.any && !sameMove(nextHint(st), first) && made()
   function openCard(fresh) {
     const h = help(st)
     if (!h || !mount || card) return
@@ -244,14 +246,16 @@ export function guide(st, { mount, engine: E, help, nextHint, why = () => '', wr
         t = now / 1000,
         hint = nextHint(s)
       if (first) {
-        const v = view(s, w, h, hint)
+        const all = first.any?.map((id) => view(s, w, h, { ...first, id })).filter(Boolean)
+        // The hand visits each open choice in turn, favouring none.
+        const v = all ? all[Math.floor((now - ghostT0) / 2400) % all.length] : view(s, w, h, hint)
         state.hint = false
         state.ghost = !!v && !pressing
         publish(v)
         if (!v) return
         ctx.save()
         const jump = Math.max(0, 1 - (now - nudged) / 450)
-        pulse(ctx, v, t, opts.still && !jump)
+        for (const q of all || [v]) pulse(ctx, q, t, opts.still && !jump)
         if (jump) pulse(ctx, v, 0, true)
         if (!pressing) drawGhost(ctx, v, (now - ghostT0) / 1000, opts.still)
         ctx.restore()
@@ -279,11 +283,11 @@ export function guide(st, { mount, engine: E, help, nextHint, why = () => '', wr
         const v = view(s, w, h, nextHint(s))
         const q = v?.rect
         // Regions may overlap (a page button on its card): inside the ring, it's the ringed one.
-        if (q && x >= q.x && y >= q.y && x <= q.x + q.w && y <= q.y + q.h) r = q
+        if (!first.any && q && x >= q.x && y >= q.y && x <= q.x + q.w && y <= q.y + q.h) r = q
         if (!onFirstMove(first, r?.id, { x, y, at: v?.pt })) return void (nudged = clock())
         pressing = first.kind === 'drag'
         E.down(s, r, x, y, w, h, ...rest)
-        return first.kind === 'drag' ? settle() : r.id === first.id ? made() : undefined
+        return first.kind === 'drag' ? settle() : r.id === first.id || first.any?.includes(r.id) ? made() : undefined
       }
       return act(E.down)(s, r, x, y, w, h, ...rest)
     },
@@ -304,12 +308,12 @@ export function guide(st, { mount, engine: E, help, nextHint, why = () => '', wr
       // Forum), any key will do. A key let go always reaches the game.
       if (first && isDown) {
         if (repeat) return
-        if (!wrongs(s).length) made()
+        if (!wrongs(s).length || first.any) made()
         else {
           if ((k === 'enter' || k === ' ') && first.kind === 'tap' && canvas) {
             const w = canvas.cssW,
               h = parseFloat(canvas.style.height),
-              v = view(s, w, h, nextHint(s))
+              v = view(s, w, h, firstHint(s))
             if (v) {
               const [x, y] = v.pt || [v.rect.x + v.rect.w / 2, v.rect.y + v.rect.h / 2]
               E.down(s, v.rect, x, y, w, h, -1)

@@ -592,6 +592,8 @@ contract.
 - **Guided first move, first play only** (blind test, 21 Dec 2026): the right move, in yellow, with the hand on
   it and one plain line under the game saying what to do and why (`firstWhy(st)`). The hand taps, picks up and
   places (`from`), or follows the real stroke from the gold ring (`path`), again and again until the move is made.
+  Where a game has one answer (*Hide the ledger*), `firstHint(st)` rings every choice (`any`) and teaches the move
+  without giving the answer away: tap any place to read it.
   Until then the game stands still (no clock) and takes no other move, so it can't cost a life; on a keyboard
   Enter makes it. After it the player is on his own. (M2-W10 had the hand on a *neutral* element so as not to
   give the answer away. It taught a wrong move, and following it cost a life: don't bring that back.) Reduced

@@ -91,8 +91,9 @@ async function run(name, context, phone) {
       s = await guide(page)
       assert.equal(s.cardShown, false)
       assert.ok(s.g.first && s.g.ghost, name + ' ' + id + ': the hand is on the first move')
-      const right = await page.evaluate((m2) => import(m2 ? '/ink2-games.js' : '/slice-games.js').then((m) => m.nextHint(document.querySelector('.mgCanvas').mg)), ['road', 'greek', 'bearers', 'auction', 'hide', 'inventory', 'petitions'].includes(id))
-      assert.equal(s.g.target.id, right.id, name + ' ' + id + ': the hand is on the right answer')
+      const right = await page.evaluate((m2) => import(m2 ? '/ink2-games.js' : '/slice-games.js').then((m) => (m.firstHint || m.nextHint)(document.querySelector('.mgCanvas').mg)), ['road', 'greek', 'bearers', 'auction', 'hide', 'inventory', 'petitions'].includes(id))
+      assert.ok(right.any ? right.any.includes(s.g.target.id) : s.g.target.id === right.id, name + ' ' + id + ': the hand is on the right answer')
+      if (id === 'hide') assert.ok(right.any.length > 3 && !/stool|chest|safe one/i.test(s.g.line), 'the ledger’s place is not given away')
       assert.ok((await yellowAt(page, rectOf(s.g))) > 20, name + ' ' + id + ': the first move is yellow')
       assert.equal(await page.locator('.mgNote.first').textContent(), s.g.line)
       assert.ok(s.g.line.length > 10, name + ' ' + id + ': one line of why')
@@ -103,7 +104,7 @@ async function run(name, context, phone) {
       // Any other move is refused: no life lost, still the first move.
       const before = await page.evaluate(() => document.querySelector('.mgCanvas').mg.misses)
       for (const r of await page.evaluate(() => document.querySelector('.mgCanvas').regions)) {
-        if (r.id === s.g.target.id || r.id === right.from) continue
+        if (r.id === s.g.target.id || r.id === right.from || right.any?.includes(r.id)) continue
         await tapAt(s.box.x + (r.x + 3) * s.box.k, s.box.y + (r.y + 3) * s.box.k)
       }
       s = await guide(page)

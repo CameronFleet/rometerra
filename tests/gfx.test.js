@@ -14,7 +14,7 @@ test('every shrine stands off the roadway, near its rite, and leaves the rite re
   for (const s of shrines) {
     assert.ok(!roadwayAt(s.x, s.z), s.id + ' stands in the road')
     assert.ok(Math.hypot(s.x - s.at.x, s.z - s.at.z) < 6, s.id + ' is far from its rite')
-    assert.ok(s.cells.length, s.id + ' is not solid')
+    assert.ok(s.cells.length || s.id === 'cacus', s.id + ' is not solid') // his arena keeps its whole floor
     assert.ok(walkable(s.at.x, s.at.z), s.id + ' covers its rite')
     assert.ok(route({ x: 0, z: 12 }, s.at)?.length, s.id + ' cannot be reached')
   }
