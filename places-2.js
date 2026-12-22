@@ -17,6 +17,7 @@ export const moves = {
   'place:house-subura': [156, -109, 'The Temple of Peace grew over the spot; the street beside it.'],
   'compitum:compitum-argiletum': [150, -122, 'The Temple of Peace grew over the crossroads; back on the Argiletum.'],
   'site:arena': [97, 150, 'The house of Hortensius and its terrace wall stand on the scaled spot; the level lawn beside it.'],
+  'place:camenae-spring': [230, 526, 'The scaled spot made the walk home with the jar 743 m, round the Palatine. Here, on open ground between the Porta Capena and the Appian Way, it is under 700 m.'],
   'place:ara-martis': [-282, -221, 'The Villa Publica grew over the spot; three steps from the altar, which stays.'],
   'rite:rite-castor': [19, 57, 'The Temple of Castor grew over the spot; before its door.'],
   'rite:rite-vesta': [48, 50, 'The Temple of Vesta grew over the spot; before its door.'],
