@@ -143,7 +143,7 @@ export function listPlaces(known = {}) {
   }
   for (const p of Object.values(sites)) {
     if (p.type === 'land') {
-      if (!known[p.id]) add('site:' + p.id, p, p.id === 'sacra' ? 'stand' : 'thing') // (the plan's own landmarks are its business)
+      if (!known[p.id]) add('site:' + p.id, p, p.id === 'sacra' || !objects.some((o) => o.kind === p.id) ? 'stand' : 'thing') // (the plan's own landmarks are its business)
       continue
     }
     const thing = ['gather', 'craft', 'orders'].includes(p.type)
