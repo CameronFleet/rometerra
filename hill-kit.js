@@ -6,6 +6,7 @@
 import { PLAN, onSquare } from './city-plan.js'
 import { elevation } from './geography.js'
 import { streetLines, freeLot } from './world.js'
+import { plan } from './hills-far.js'
 import { padAt } from './junctions.js'
 import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
@@ -28,9 +29,15 @@ export function stairThings() {
       const up = r.y1 >= r.y0 ? 1 : -1, many = r.kit === 'land' ? Math.max(1, Math.round((r.s1 - r.s0) / 2.4)) : 1, l = (r.s1 - r.s0) / many
       for (let i = 0; i < many; i++) {
         const q = pointOn(o, r.s0 + l * (i + 0.5)), y = Math.min(r.y0, r.y1), h = Math.abs(r.y1 - r.y0)
+        // What it hides from beside it: its side walls and what is between, in lengths that go up with the steps.
+        const long = 3, bits = Array.from({ length: h ? long : 1 }, (_, j, n = h ? long : 1) => {
+          const s = r.s0 + l * i + (l * (j + 0.5)) / n, a = pointOn(o, s), t = r.y0 + (r.y1 - r.y0) * ((s - r.s0) / (r.s1 - r.s0))
+          return { x: a.x, z: a.z, w: l / n, d: o.half * 2 + 0.8, h: 2.6, base: t - 2, yaw: Math.atan2(-a.dz, a.dx) }
+        })
         out.push({
           x: q.x, y: y + h / 2, z: q.z, r: 4.5, tint: PLAIN,
           parts: [{ k: r.kit === 'land' ? 'land' + w : `stair${w}_${r.kit}`, x: q.x, y, z: q.z, yaw: Math.atan2(-q.dx * up, -q.dz * up), sx, sy: r.kit === 'land' ? 1 : h / (r.kit * 0.1625), sz: l / (r.kit === 'land' ? 2.4 : r.kit * 0.4) }],
+          box: { id: o.key, x: q.x, z: q.z, w: Math.abs(q.dx) * l + Math.abs(q.dz) * o.half * 2 + 2, d: Math.abs(q.dz) * l + Math.abs(q.dx) * o.half * 2 + 2, h: h + 0.6, boxes: bits },
         })
       }
     }
@@ -176,6 +183,7 @@ export const hides = (x, z, top, wide) => looks.some((q) => {
   const a = x - q.x, b = z - q.z, along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
   return Math.hypot(a, b) < 6 + wide || (along < 27 && side < wide + 1 + along * 0.06 && top > q.y + along * 0.25)
 })
+const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|orchard|beans|rock|boulders)/
 const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
 export function plantThings() {
   const lots = new Map()
@@ -206,7 +214,10 @@ export function plantThings() {
   }
   return [...lots.values()].map((parts) => {
     const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
-    return { x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN }
+    // Anything there as tall as his chest can stand before him, and fades.
+    const tall = parts.filter((p) => TALL.test(p.k)), wide = (p) => (CROWN[p.k]?.[1] || 1.1) * p.sx, all = Math.max(0, ...parts.map((p) => Math.hypot(p.x - x, p.z - z) + wide(p)))
+    const box = tall.length && { id: 'plants', x, z, w: all * 2, d: all * 2, h: hi - lo, boxes: tall.map((p) => { const [a, , b, c, h, d] = plan[p.k].box; return { x: p.x, z: p.z, w: (c - a) * p.sx * 0.8, d: (d - b) * p.sz * 0.8, h: h * p.sy, base: p.y, yaw: p.yaw } }) }
+    return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN }
   })
 }
 export { LONG, CLIFF_DEEP }

@@ -73,8 +73,16 @@ try {
     }
     return { n, far, out }
   }, looks)
-  hidden = out.out.length
-  console.log(spots.length, 'spots and', stairs.length, 'stairs,', out.n, 'views; farthest the eye went', out.far.toFixed(0) + ' m;', hidden ? hidden + ' views hide some of him, ' + out.out.filter((q) => q[4].includes('head')).length + ' his head: ' + out.out.slice(0, 40).map((q) => q.join(' ')).join(' | ') : 'he is never hidden')
+  // On a stair nothing at all may hide him. Elsewhere on the slopes a tuft at his feet is let be.
+  const onStairs = out.out.filter((q) => typeof q[2] === 'string'), off = out.out.filter((q) => typeof q[2] !== 'string'), much = off.filter((q) => /middle|head|eye/.test(q[4]))
+  hidden = onStairs.length + much.length
+  console.log(spots.length, 'spots and', stairs.length, 'stairs,', out.n, 'views; farthest the eye went', out.far.toFixed(0) + ' m')
+  for (const [name, list] of [['on the stairs', onStairs], ['on the slopes, more than his feet', much]]) {
+    console.log(name + ':', list.length ? list.length + ' views hide some of him, ' + list.filter((q) => q[4].includes('head')).length + ' his head' : 'he is never hidden')
+    const by = {}
+    for (const q of list) for (const k of new Set([...q[4].matchAll(/by (\w+)/g)].map((m) => m[1]).concat(/(feet|middle|head)(?! by)/.test(q[4]) ? ['the ground'] : []))) (by[k] ??= []).push(q)
+    for (const [k, l] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) console.log('  ', k, l.length, '  ', l.slice(0, 5).map((q) => q.join(' ')).join(' | '))
+  }
 } finally {
   await browser.close()
   server.close()

@@ -1,5 +1,5 @@
 // Draws the bigger city's stairs, terrace walls, cliffs and greenery (hill-kit.js says what stands where) through
-// town-batch.js, in arrays of their own beside the houses'. Everything stands at its true height. A wall or a cliff that
+// town-batch.js, in arrays of their own beside the houses'. Everything stands at its true height. A wall, a cliff, a stair or a plant that
 // comes before Lucius fades by itself, as a house does (view.js). The near versions are fetched once the game is running.
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
@@ -15,13 +15,14 @@ let town = null,
 export function buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
-  const { things: walls, banks, rims } = wallThings(), things = [...stairThings(), ...walls, ...plantThings(), ...rims]
+  const { things: walls, banks, rims } = wallThings(), flights = stairThings(), plants = plantThings(), things = [...flights, ...walls, ...plants, ...rims]
   if (!things.length) return
   const kit = room(plan), first = take()
   kit.fill('far', first.far)
   kit.fill('mid', first.mid)
   cut.terraces = []
-  for (const o of walls) {
+  for (const o of [...walls, ...flights, ...plants]) {
+    if (!o.box) continue
     const { id, x, z, w, d, h, boxes } = o.box, g = new T.Group()
     g.name = id
     o.group = g

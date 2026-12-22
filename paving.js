@@ -272,6 +272,15 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
       if (!PLAN && viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const t = (q.x - r.x) * r.dx + (q.z - r.z) * r.dz; return t > -1 && t < r.l + 1 && Math.abs((q.x - r.x) * -r.dz + (q.z - r.z) * r.dx) < v.half }))) continue
       const P = (along, off) => { const x = q.x + Math.cos(turn) * along - Math.sin(turn) * off, z = q.z + Math.sin(turn) * along + Math.cos(turn) * off; return [x, y - elevation(x, z), z] }
       for (let k = 0; k < 4; k++) { const a = o.half * (k / 2 - 1), b = a + o.half / 2; for (const d of [0, 1]) quad(buf, P(d, b), P(d + 1, b), P(d + 1, a), P(d, a), null, (k + d) % 2 ? 0xbda67c : 0xc4ad84) }
+      // And a threshold of stone over the end of the street, which else would dip under the first step with a ragged edge.
+      if (PLAN) {
+        const T1 = (along, off, up) => { const [x, , z] = P(along, off); return [x, y - 0.028 + up - elevation(x, z), z] }
+        for (let k = 0; k < 4; k++) {
+          const a = o.half * (k / 2 - 1) + 0.01, b = a + o.half / 2 - 0.02
+          quad(buf, T1(-0.05, b, 0.116), T1(0.8, b, 0.116), T1(0.8, a, 0.116), T1(-0.05, a, 0.116), null, k % 2 ? 0xcfb98f : 0xc6af86)
+          quad(buf, T1(0.8, b, -0.1), T1(0.8, a, -0.1), T1(0.8, a, 0.116), T1(0.8, b, 0.116), null, 0xa08c69)
+        }
+      }
     }
     // The side walls follow the slope of the flights, their feet well in the ground.
     for (const side of [-1, 1])
