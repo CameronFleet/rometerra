@@ -169,7 +169,6 @@ place, on the west side); Tarpeian descent 66, 141; Subura east 23, 68.
 
 All on the bigger map only, and accepted for that build. Take a line out when it is mended.
 
-- **One lane is shut:** `lane-via-aurelia-nova-5b2-277` runs into a tower of the city wall at (-916, -577), far out in the west. The plan is to bend it round.
 - **46 lanes end in the open,** away from any door (the plan's `mended.json`, under `ends`, `door` over 8). For plan v3.2.
 - **Plain house bases:** where the ground falls away beside a house, its base is one flat colour, up to 6.1 m high, and the grass meets it in a sawtooth edge. It wants courses of stone, with the terrace walls.
 - **Side and back doors above the ground:** some are drawn on top of such a base, with only the drop before them. Nobody can use them. To be left out, or made windows, right after this build.
