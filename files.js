@@ -69,7 +69,7 @@ for (const k of ['extent.js', 'mapsave.js', 'map-1.js', 'places-2.js']) publicFi
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
-for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
+for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
 // Streaming spike (?stream=1).
@@ -82,6 +82,7 @@ for (const k of ['tools/street/plan/caesar.js', ...['temple', 'court', 'side', '
 for (const k of ['tools/street/plan/trajan.js', ...['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((q) => 'great-forumtrajan-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/peace.js', ...['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((q) => 'great-peace-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/jupiter.js', ...['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((q) => 'great-capitol-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/circus.js', ...[...['stand', 'under', 'shut'].flatMap((k) => ['west', 'midwest', 'middle', 'mideast', 'bend'].map((s) => k + '-' + s)), 'gates', 'barrier-west', 'barrier-east', 'sand', 'shut-gates', 'crowd'].map((q) => 'great-circus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/pompey.js', ...['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((q) => 'great-theatre-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/ulpia.js', ...['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((q) => 'great-ulpia-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/titus.js', ...['outside', 'panels'].map((q) => 'great-arch-titus-' + q + '.js')]) publicFiles.add(k)

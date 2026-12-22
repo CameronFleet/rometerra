@@ -282,7 +282,7 @@ function tumulus(k) {
   cyl(0, 4.95, 0, 10, 5.4, stone, 24)
   cyl(0, 7.74, 0, 10.56, 0.45, shadow, 24)
   cyl(0, 8.16, 0, 10.9, 0.44, ivory, 24)
-  cyl(0, 10.01, 0, 10.1, 3.3, leaf[1], 24, 0.38)
+  cyl(0, 10.01, 0, 10.1, 3.3, k.grow ? 0x94aa62 : leaf[1], 24, 0.38)
   for (let i = 1; i < 24; i++) {
     const a = i * halfTurn / 12
     const x = Math.sin(a), z = Math.cos(a)
@@ -291,9 +291,12 @@ function tumulus(k) {
     rock(x * 10.39, 6.63, z * 10.39, 0.28, 0.28, 0.28, bronze)
   }
   for (const s of sides) {
-    cyl(s * 2, 12.4, 0, 0.26, 2, dark)
-    rock(s * 2, 15, 0, 1.26, 3.5, 1.26, leaf[3])
-    rock(s * 2, 17, 0, 0.8, 2.7, 0.8, leaf[1])
+    if (k.grow) k.grow('cypressB', s * 2, 11.4, 0, { s: 1.05, yaw: s })
+    else {
+      cyl(s * 2, 12.4, 0, 0.26, 2, dark)
+      rock(s * 2, 15, 0, 1.26, 3.5, 1.26, leaf[3])
+      rock(s * 2, 17, 0, 0.8, 2.7, 0.8, leaf[1])
+    }
     jar(k, s * 6, 1.35, 9.8, 1.7, ivory, bronze)
   }
   door(k, 0, 1.35, 10.1, 3, 3.6)

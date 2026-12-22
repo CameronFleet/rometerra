@@ -16,6 +16,7 @@ import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.j
 import constantine, { height as constantineFloor } from './tools/street/plan/constantine.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jupiter.js'
+import circus, { size as K, where as bay, floor as trackFloor, seatY, gate as start, ways as paths, off as spotIn, ARCH, room as cellar, zones as blocks } from './tools/street/plan/circus.js'
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
@@ -23,6 +24,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
 const WAITING = ['arch-severus'] // (Severus comes with the turned Forum)
+const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
+const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -335,6 +338,31 @@ const define = {
     draw: { temple: 110, terrace: 110, wallFront: 110, wallRight: 110, wallBack: 110, wallLeft: 110, rooms: 45 },
     sooner: 50,
     people: [[-11.6, 44.4, 2.6, 'eques'], [6.4, 45, -1.4, 'citizen'], [14, 42, -2.2, 'scribe'], [11.2, 27.4, 1.4, 'vestal'], [29.6, 42.6, -2.6, 'vendor'], [2.2, -15.8, 2.9, 'citizen'], [-12.2, -16.4, 2.6, 'vestal']],
+  },
+  // The street, the arches on it, the vaulted walk under the seats, two blocks of seats and the track.
+  circus: {
+    name: 'Circus Maximus',
+    plan: circus,
+    plot: [181.5, 42.5],
+    height: trackFloor,
+    slope: () => null,
+    room: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < K.face - 0.2 },
+    into: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? +inGates(u, v) : +(t < K.face - 0.2) },
+    // The doors stand between the arches on the street and the walk under the seats.
+    gate: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < (i === ARCH ? 10 : K.room - 0.1) },
+    steps: [spot(paths[0], 21), spot(paths[1], 21), [186, 0]],
+    venue: [-20, 14],
+    arrive: spot(paths[1], 23),
+    front: [0, 0],
+    ceiling: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face ? 99 : i === ARCH ? 6 : paths.includes(i) && Math.abs(o) < K.way ? (t < K.open ? 99 : 4.3) : t > K.gallery[0] && trackFloor(u, v) !== null && trackFloor(u, v) < 1 ? 4.2 : 99 },
+    // The top of the seats under a lens that has gone out over them.
+    bowl: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face || (paths.includes(i) && Math.abs(o) < K.way) ? 0 : t > K.B.t + K.B.rows * K.B.deep ? 13 : seatY(t) + 1.2 },
+    doors: { 'shut-west': 'under-west', 'shut-midwest': 'under-midwest', 'shut-middle': 'under-middle', 'shut-mideast': 'under-mideast', 'shut-bend': 'under-bend', 'shut-gates': 'under-west' },
+    outer: 'stand-middle',
+    inner: ['under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend'],
+    draw: { ...Object.fromEntries(['west', 'midwest', 'middle', 'mideast', 'bend'].flatMap((s) => [['stand-' + s, 110], ['under-' + s, 45]])), gates: 110, 'barrier-west': 110, 'barrier-east': 110, sand: 110 },
+    sooner: 50,
+    people: [],
   },
   // Theatre, garden and Senate hall in one: the plan has a lot for the theatre and one for the portico, and this takes both.
   theatre: {

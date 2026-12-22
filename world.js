@@ -659,7 +659,7 @@ for (const o of objects) {
   o.depth = d
   footprints.push([x, z, w, d])
   if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
-  if (k === 'theatre' && great.theatre) {
+  if ((k === 'theatre' || k === 'circus') && great[k]) {
     // (great.js has its walls)
   } else if (k === 'theatre') {
     block(x + 12, z, 6, 42)
@@ -1638,3 +1638,5 @@ for (const [name, x, z, level, role, model] of [
       key: turf.length,
     })
 }
+// The bigger city gains buildings all the time: whoever waits for a fight waits on open ground beside them, not in one.
+if (PLAN) for (const e of turf) if (!walkable(e.x, e.z)) Object.assign(e, nearest(e))
