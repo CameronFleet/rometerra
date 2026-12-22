@@ -120,10 +120,13 @@ for (const o of houses) {
   const p = streetLines.nearestPoint(a[0], a[1], 34)
   if (p && p.d > 3.5 && clearWay(a, [p.x, p.z])) paths.push([a, [p.x, p.z], 1.7])
   // The two nearest neighbours, each pair once.
-  around(o.x, o.z)
-    .filter((q) => q !== o && (q.x > o.x || (q.x === o.x && q.z > o.z)))
-    .map((q) => [Math.hypot(q.x - o.x, q.z - o.z), q])
-    .filter(([d]) => d < 52)
+  const by = []
+  for (const q of around(o.x, o.z)) {
+    if (q === o || !(q.x > o.x || (q.x === o.x && q.z > o.z)) || q.x - o.x >= 52 || Math.abs(q.z - o.z) >= 52) continue
+    const d = Math.hypot(q.x - o.x, q.z - o.z)
+    if (d < 52) by.push([d, q])
+  }
+  by
     .sort((m, n) => m[0] - n[0])
     .slice(0, 3)
     .forEach(([, q]) => {
@@ -155,7 +158,9 @@ for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
     let d = 99,
       home = null
     for (const o of by) {
-      const q = Math.hypot(o.x - x, o.z - z) - Math.max(o.width, o.depth) / 2
+      const far = Math.max(o.width, o.depth) / 2
+      if (Math.abs(o.x - x) - far >= d || Math.abs(o.z - z) - far >= d) continue
+      const q = Math.hypot(o.x - x, o.z - z) - far
       if (q < d) (d = q), (home = o)
     }
     const p = streetLines.nearestPoint(x, z, 40),
