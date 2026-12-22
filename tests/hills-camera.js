@@ -53,7 +53,7 @@ try {
     const kind = (h) => { if (h.batchId === undefined) return h.object.name; const g = h.object.getGeometryIdAt(h.batchId); return Object.entries(h.object.ids).find(([, i]) => g >= i && g < i + 3)?.[0] }
     const ray = new T.Raycaster()
     const { elevation } = await import('/geography.js'), { lift } = await import('/viae.js'), { p, travel, view } = window.__t
-    const out = []
+    const out = [], wrong = [], aside = []
     let n = 0, far = 0
     travel(null)
     for (const [x, z, slope, yaw, k] of looks) {
@@ -61,6 +61,9 @@ try {
         Object.assign(p, { x, z })
         globalThis.__cam(yaw, 0.3, 26)
         for (let i = 0; i < 3; i++) view.render(p, [], null, null, 1 + n * 0.1 + i, 0.6, null, null)
+        const s = view.stood, should = elevation(x, z) + lift(x, z) + 0.07
+        if (typeof k === 'string' && (Math.abs(s.feet - should) > 0.1 || Math.abs(s.ring - should) > 0.3)) wrong.push([k, x, z, (s.feet - should).toFixed(2), (s.ring - should).toFixed(2)].join(' '))
+        if (Math.abs(s.x) > 0.4 || Math.abs(s.y) > 0.4) aside.push([k, x, z, s.x.toFixed(2), s.y.toFixed(2)].join(' '))
         const e = view.lens, y = elevation(x, z) + lift(x, z)
         const gone = []
         for (const [name, up] of [['feet', 0.25], ['middle', 0.9], ['head', 1.6]]) {
@@ -79,11 +82,13 @@ try {
         if (gone.length || e.y < elevation(e.x, e.z) + 0.3) out.push([x, z, k, slope.toFixed(2), gone.join('+') || 'eye in the ground'])
       }
     }
-    return { n, far, out }
+    return { n, far, out, wrong, aside }
   }, looks)
   // On a stair nothing at all may hide him. Elsewhere on the slopes a tuft at his feet is let be.
   const onStairs = out.out.filter((q) => typeof q[2] === 'string'), off = out.out.filter((q) => typeof q[2] !== 'string'), much = off.filter((q) => /middle|head|eye/.test(q[4]))
-  hidden = onStairs.length + much.length
+  hidden = onStairs.length + much.length + out.wrong.length + out.aside.length
+  console.log('feet or ring off the step (where, by how much):', out.wrong.length, out.wrong.slice(0, 12).join(' | '))
+  console.log('not near the middle of the picture (where, across, up):', out.aside.length, out.aside.slice(0, 12).join(' | '))
   console.log(spots.length, 'spots and', stairs.length, 'stairs,', out.n, 'views; farthest the eye went', out.far.toFixed(0) + ' m')
   for (const [name, list] of [['on the stairs', onStairs], ['on the slopes, more than his feet', much]]) {
     console.log(name + ':', list.length ? list.length + ' views hide some of him, ' + list.filter((q) => q[4].includes('head')).length + ' his head' : 'he is never hidden')
