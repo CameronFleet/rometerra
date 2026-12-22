@@ -37,6 +37,14 @@ try {
   const { stairs, pointOn } = await import('../stairs.js')
   const looks = spots.flatMap(([x, z, slope]) => Array.from({ length: 8 }, (_, k) => [x, z, slope, (k * Math.PI) / 4, k]))
   for (const o of stairs) for (let s = 0.5; s < o.len; s += 1.5) { const q = pointOn(o, s); looks.push([+q.x.toFixed(2), +q.z.toFixed(2), 0, Math.atan2(-q.dx, -q.dz), o.key + ' up'], [+q.x.toFixed(2), +q.z.toFixed(2), 0, Math.atan2(q.dx, q.dz), o.key + ' down']) }
+  // And the short paths from one stair to the next, up and down.
+  const { viae } = await import('../viae.js'), tips = stairs.flatMap((o) => [pointOn(o, 0), pointOn(o, o.len)])
+  const byStair = (x, z) => tips.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
+  for (const v of viae) {
+    const a = v.segs[0], b = v.segs.at(-1), long = v.segs.reduce((n, q) => n + q.l, 0)
+    if (v.stairs || long > 45 || !byStair(a.x, a.z) || !byStair(b.x + b.dx * b.l, b.z + b.dz * b.l)) continue
+    for (const q of v.segs) for (let t = 0.5; t < q.l; t += 1.5) for (const [way, w] of [[1, ' on'], [-1, ' back']]) looks.push([+(q.x + q.dx * t).toFixed(2), +(q.z + q.dz * t).toFixed(2), 0, Math.atan2(-q.dx * way, -q.dz * way), v.key + w])
+  }
   const out = await page.evaluate(async (looks) => {
     const T = await import('three'), solid = []
     window.__t.view.scene.updateMatrixWorld(true)
