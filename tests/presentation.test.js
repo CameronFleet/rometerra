@@ -8,6 +8,7 @@ import * as T from 'three'
 import { speakerOf, purse, roles, narrator } from '../presentation.js'
 import { cast } from '../quests/text-slice.js'
 import { lighting, lightFor, presets } from '../lighting.js'
+import { regional } from '../look.js'
 import { quests } from '../quests/index.js'
 import { tierNote } from '../gear.js'
 import { fresh } from '../game.js'
@@ -95,4 +96,21 @@ test('the night beats ask for their look: the gate at last light, the treasury, 
   for (const id of ['instruct', 'rite', 'lamps', 'lemures']) assert.equal(lightFor(quests.beans, step('beans', id)), 'night', 'beans ' + id)
   assert.equal(lightFor(quests['morning-call'], step('morning-call', 'atrium')), 'day')
   assert.equal(lightFor(null, null), 'day')
+})
+
+test('a region keeps its own looks, at once and through dusk and night, and Rome gets hers back', () => {
+  const r = rig()
+  const lights = lighting(r)
+  const home = r.sun.intensity
+  lights.place(regional)
+  assert.equal(r.scene.background.getHex(), regional.day.sky)
+  assert.equal(r.sun.intensity, regional.day.sunI)
+  lights.set('dusk')
+  lights.tick(5)
+  assert.equal(r.scene.fog.color.getHex(), regional.dusk.fog)
+  lights.place(null) // home while the quest still wants dusk
+  assert.equal(r.scene.fog.color.getHex(), presets.dusk.fog)
+  lights.set('day')
+  lights.tick(5)
+  assert.equal(r.sun.intensity, home)
 })

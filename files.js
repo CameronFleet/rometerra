@@ -25,7 +25,7 @@ for (const k of narration) publicFiles.add(k)
 // M1 W6b: The Hearth quests (and the slice text they read).
 for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) publicFiles.add(k)
 // M1 fix round (F4): speaker roles, the purse label, dusk and night looks.
-for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
+for (const k of ['presentation.js', 'lighting.js', 'look.js']) publicFiles.add(k)
 // M2-W4: crafting ladders, Metalwork and the workshop/outfitter views.
 for (const k of ['ladders.js', 'workshop-view.js']) publicFiles.add(k)
 // M2 (W3): Athletics and Pietas (stamina, courses, shortcuts, crossroads shrines, the skills stage).
@@ -64,3 +64,5 @@ for (const k of ['extent.js', 'mapsave.js', 'map-1.js']) publicFiles.add(k)
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
+// 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
+for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js']) publicFiles.add(k)

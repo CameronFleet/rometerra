@@ -1,0 +1,228 @@
+// Draws the houses with shops (houses.js) through town-batch.js: the houses and what shows their trade, the painted
+// boards, the shopkeepers behind the nearest counters. The near versions are fetched once the game is running.
+// Inside a shop the room is the one it always was (art.js taberna); from the street only the new house is seen.
+import * as T from 'three'
+import { homes, bridges, words } from './houses.js'
+import { plan, take } from './houses-far.js'
+import { room } from './town-mesh.js'
+import { Town } from './town-batch.js'
+import { toWorld, toLocal } from './streetplan.js'
+import { elevation } from './geography.js'
+const flat = { visible: true } // these stand on their own shading: no soft spot under them
+const KEEPERS = 4 // shopkeepers seen from the street at a time
+let town = null,
+  sheet = null,
+  waiting = null,
+  marks = [], // the word the neighbours chalk on every door at the end of the bath-house story (baths.js)
+  chalked = false
+export const chalkHouses = (on) => (chalked = on)
+
+// ---- The painted boards: one picture with every wording, one mesh for them all.
+const CHALK = 'SATIS', WORDS = [...words, CHALK]
+const W = 1024, ROW = 80, COLS = 2, ROWS = Math.ceil(WORDS.length / COLS), H = ROW * ROWS
+const INK = '#ffe3a6'
+function paint(c) {
+  c.clearRect(0, 0, W, H)
+  c.fillStyle = INK
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.font = '600 52px Cinzel, Georgia, serif'
+  WORDS.forEach((w, i) => {
+    if (w === CHALK) (c.fillStyle = '#fff7dc'), (c.font = 'italic bold 70px Georgia')
+    c.fillText(w, ((i % COLS) + 0.5) * (W / COLS), (Math.floor(i / COLS) + 0.5) * ROW + 2, W / COLS - 24)
+  })
+}
+function lettering() {
+  let map = null
+  if (typeof document !== 'undefined') {
+    const el = document.createElement('canvas')
+    el.width = W
+    el.height = H
+    const c = el.getContext('2d')
+    paint(c)
+    map = new T.CanvasTexture(el)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 4
+    document.fonts?.load('600 52px Cinzel').then(() => {
+      paint(c)
+      map.needsUpdate = true
+    }, () => {})
+  }
+  return new T.MeshStandardMaterial({ map, alphaTest: 0.4, roughness: 1, emissiveMap: map, emissive: 0 })
+}
+const BOARDS = { high: [3.26, 0.905, 2.7, 0.46], low: [2.88, 0.435, 2.9, 0.48] } // y, off the wall, width, height (trades.mjs)
+const boardAt = (h) => (h.trade === 'shrine' ? [2.88, 0.825, 2.9, 0.44] : BOARDS[h.board])
+// The four corners of a house's board (or of the word chalked on its street door), and where its words are in the picture.
+function letters(h, chalk = false) {
+  const [y, out, w, tall] = chalk ? [1.62, 0.09, 1.15, 0.36] : boardAt(h),
+    side = chalk ? h.door[0] : 0,
+    z = (chalk ? h.door[1] : h.front) + out * h.sz,
+    i = WORDS.indexOf(chalk ? CHALK : h.text)
+  const at = [], uv = []
+  for (const [u, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const [a, b] = toWorld(h, side + (u * w) / 2, z)
+    at.push(a, y + (t * tall) / 2, b)
+    uv.push(((i % COLS) + 0.5 + u * 0.49) / COLS, 1 - (Math.floor(i / COLS) + 0.5 - t * 0.46) / ROWS)
+  }
+  return { at, uv }
+}
+function boards(root, list) {
+  const pos = [], uv = [], normal = [], index = []
+  list.forEach((h, i) => {
+    const q = h.letters
+    pos.push(...q.at)
+    uv.push(...q.uv)
+    for (let k = 0; k < 4; k++) normal.push(Math.sin(h.yaw), 0, Math.cos(h.yaw))
+    index.push(...[0, 1, 2, 0, 2, 3].map((k) => i * 4 + k))
+    h.slot = i
+  })
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
+  const m = new T.Mesh(g, lettering())
+  m.receiveShadow = true
+  m.frustumCulled = false
+  m.name = 'boards'
+  root.add(m)
+  return m
+}
+// A board of its own while its house fades, or none while he is inside.
+function showBoard(h, on) {
+  if (h.boardOn === on) return
+  h.boardOn = on
+  const p = sheet.geometry.attributes.position
+  for (let i = 0; i < 12; i++) p.array[h.slot * 12 + i] = on ? h.letters.at[i] : i % 3 === 1 ? -50 : h.letters.at[i % 3]
+  p.needsUpdate = true
+}
+function soloBoard(h) {
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(h.letters.at, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => [Math.sin(h.yaw), 0, Math.cos(h.yaw)]), 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(h.letters.uv, 2))
+  g.setIndex([0, 1, 2, 0, 2, 3])
+  const m = new T.Mesh(g, sheet.material)
+  m.frustumCulled = false
+  m.renderOrder = 1
+  return m
+}
+
+// scene: Rome's root. cut, picks: as in art.js. rooms: Map of shop -> [its two entries in cut: the front's inside, the room]
+export function buildHouses(scene, cut, picks, rooms) {
+  const kit = room(plan),
+    first = take()
+  kit.fill('far', first.far)
+  kit.fill('mid', first.mid)
+  const solid = new T.MeshBasicMaterial({ visible: false }),
+    cube = new T.BoxGeometry(1, 1, 1)
+  for (const h of [...homes, ...bridges]) {
+    h.y = h.height / 2
+    h.r = Math.hypot(h.w ? h.w * 0.55 : h.long / 2, h.d ? h.d * 0.55 : 1, h.height / 2 + 1.5)
+    const g = new T.Group()
+    g.name = h.k
+    scene.add(g)
+    h.group = g
+    const lift = elevation(h.x, h.z)
+    h.entry = {
+      g, k: 'house', house: h, shell: true, shade: flat, x: h.x, z: h.z,
+      w: h.boxes[0]?.w || 1, d: h.boxes[0]?.d || 1, h: h.height, yaw: h.yaw,
+      mesh: { material: { opacity: 1 } },
+      boxes: h.boxes,
+      bounds: new T.Box3(new T.Vector3(), new T.Vector3()).makeEmpty(),
+      wake: () => {
+        town.wake(h)
+        if (h.letters && !h.own) g.add((h.own = soloBoard(h)))
+      },
+    }
+    // What is drawn beyond the walls (eaves, balconies, awnings): a lens in there would see nothing else (view.js lensInside).
+    if (h.shop !== undefined)
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const [x, z] = toWorld(h, (u * h.w) / 2, (v * h.d) / 2)
+        for (const y of [0, h.height + 1]) h.entry.bounds.expandByPoint(new T.Vector3(x, y + lift, z))
+      }
+    if (h.boxes.length) cut.push(h.entry)
+    if (h.shop) {
+      const m = new T.Mesh(cube, solid)
+      m.scale.set(h.w * 0.9, h.height, h.d * 0.8)
+      m.position.set(h.x, h.height / 2, h.z)
+      m.rotation.y = h.yaw
+      m.userData.shop = h.shop
+      scene.add(m)
+      picks.push(m)
+      h.rooms = rooms.get(h.shop)
+    }
+  }
+  for (const h of homes) if (h.text) h.letters = letters(h)
+  marks = homes.filter((h) => h.trade === 'tavern' || h.trade === 'insula').map((h) => ({ of: h, yaw: h.yaw, letters: letters(h, true) }))
+  sheet = boards(scene, [...homes.filter((h) => h.text), ...marks])
+  town = new Town({ root: scene, kit, things: [...homes, ...bridges], name: 'houses' })
+  waiting = null
+}
+// Someone behind the counter, seen from the street: the shop's own clerk, brought forward (his place inside is kept).
+function keeper(h, out) {
+  const room = h.rooms[1].g
+  h.clerk ??= room.children.find((m) => m.userData.person)
+  if (!h.clerk) return
+  h.clerk.home ??= h.clerk.position.clone()
+  if (out) h.clerk.position.set(-0.5 * h.sx * (h.flip ? -1 : 1), 0.1, h.front - 1.2 * h.sz)
+  else h.clerk.position.copy(h.clerk.home)
+  h.clerk.rotation.y = out ? 0 : 0.46
+}
+function enter(h, inside) {
+  const [front, back] = h.rooms
+  front.g.visible = back.g.visible = inside
+  for (const m of back.g.children) m.visible = inside
+  if (inside) keeper(h, false)
+  h.hidden = inside
+}
+const near = []
+// Once a frame, just before the city is drawn. inside: the shop he is in, if any.
+export function updateHouses(camera, now, dt, lamp, inside, still) {
+  if (!town) return
+  // The near versions are sent for in the game's first frames, and again if that failed.
+  waiting ??= setTimeout(() =>
+    import('./houses-near.js')
+      .then((m) => {
+        const packed = m.take()
+        if (packed) town.fill('near', packed)
+      })
+      .catch(() => setTimeout(() => (waiting = null), 20000)), 250)
+  near.length = 0
+  for (const h of homes) {
+    h.faded = (h.entry.ghost ?? 1) < 0.999
+    if (h.rooms && (h.shop === inside) !== !!h.hidden) enter(h, h.shop === inside)
+    if (h.letters) {
+      showBoard(h, !h.faded && !h.hidden)
+      if (h.own) h.own.visible = h.faded && !h.hidden
+    }
+  }
+  for (const m of marks) showBoard(m, chalked && !m.of.faded && !m.of.hidden)
+  for (const b of bridges) b.faded = (b.entry.ghost ?? 1) < 0.999
+  town.update(camera, now, dt, lamp, still)
+  sheet.material.emissive.setRGB(0.32 * lamp, 0.16 * lamp, 0.06 * lamp)
+  // Shopkeepers at the nearest counters he can see from the front.
+  for (const h of homes) {
+    if (!h.rooms || h.hidden || h.board !== 'high') continue
+    const ok = !inside && h.seen && h.away < 34 && toLocal(h, camera.position.x, camera.position.z)[1] > h.front && !h.faded
+    if (ok) near.push(h)
+    else if (h.kept) leave(h)
+  }
+  near.sort((a, b) => a.away - b.away)
+  near.forEach((h, i) => {
+    if (i >= KEEPERS) return h.kept && leave(h)
+    if (h.kept) return
+    h.kept = true
+    keeper(h, true)
+    h.rooms[1].g.visible = true
+    for (const m of h.rooms[1].g.children) m.visible = m === h.clerk
+  })
+}
+function leave(h) {
+  h.kept = false
+  h.rooms[1].g.visible = false
+  keeper(h, false)
+}
+export const housesState = () => town && { ...town.drawn, all: homes.length, full: town.ready === 2, lamp: town.lamp, keepers: near.length }
+// tests/street-shots.js: how far off the near and the middle versions are used (78 and 130 m).
+export const tuneHouses = (near, mid) => town && ((town.near.reach = near), (town.mid.reach = mid))
