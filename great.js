@@ -122,6 +122,7 @@ const define = {
     sooner: 50,
     // The walls it shares with its neighbours stand on the lot's edges, each a piece with a place of its own.
     set: Object.fromEntries(Object.values(party).map((w) => [w.piece, w])),
+    stroll: { people: 12, floor: 0, box: [-17.5, 18.5, -4, 41], posts: [[7.2, 8, 1.2], [8.6, 8.6, -1.95], [-7.4, 27, 0.5], [-6.7, 28.3, -2.65], [12.5, 33, -1.6], [11.1, 33, 1.55], [-12.6, 2.4, 2.9]] },
     people: [[-3, -2, 0.4, 'eques'], [-9.5, 20, 1.2, 'citizen'], [-8.2, 21, -2.2, 'scribe'], [-15.6, -8, -1.4, 'vendor'], [-24, -3, -0.6, 'citizen'], [24, 9, 1.2, 'eques'], [10, 24, -0.8, 'vestal']],
   },
   nerva: {
@@ -153,6 +154,7 @@ const define = {
     draw: { colonnade: 110, temple: 110, ends: 110, 'wall-peace': 110, halls: 45, cella: 45 },
     sooner: 50,
     set: { 'wall-peace': nervaWalls.peace }, // (the wall towards Augustus is his)
+    stroll: { people: 7, floor: 0, box: [-12.4, 12.4, -5, 39], posts: [[7.2, 13, 2.4], [8.2, 11.9, -0.75], [-7.5, 3.5, 0.3], [-7.1, 4.9, -2.85], [-6.6, 33.4, 1.9]] },
     people: [[-3.4, 24.6, 0.15, 'citizen'], [3.9, 20.2, 3, 'eques'], [11.35, 26.7, 1.6, 'vendor'], [-11.2, 10.1, -1.6, 'scribe'], [6.2, -2.3, 2.7, 'citizen'], [-2.4, 30.4, 0, 'vestal']],
   },
   caesarforum: {
@@ -185,6 +187,7 @@ const define = {
     draw: { court: 110, temple: 110, side: 110, 'wall-trajan': 110, halls: 45, cella: 45 },
     sooner: 50,
     set: { 'wall-trajan': caesarWalls.trajan }, // (the wall towards Augustus is his)
+    stroll: { people: 9, floor: 0, box: [-8, 14, -12, 32], posts: [[-3.2, 27, 1.3], [-1.8, 27.4, -1.85], [9.6, 11, 0.2], [9.9, 12.4, -2.95], [2.6, -8.2, 3.1]] },
     people: [[0.2, 12.4, 2.8, 'citizen'], [7.6, 22, 1.2, 'eques'], [8.9, 22.8, -2.1, 'scribe'], [-4.4, -8.6, 2.6, 'vestal'], [10.2, -6, 0.3, 'citizen'], [-3.6, 18.5, 0.6, 'vendor']],
   },
   peace: {
@@ -217,6 +220,7 @@ const define = {
     draw: { garden: 110, walks: 110, front: 110, hall: 45, plan: 45 },
     sooner: 50,
     set: {}, // (the wall towards the Forum of Nerva is Nerva's)
+    stroll: { people: 11, floor: 0, box: [-26, 27, -15, 35], posts: [[-1.2, 30.4, 1.6], [0.2, 30.4, -1.55], [17.6, 6.5, 1.6], [19, 6.5, -1.55], [-15, 18, 1.5], [-2, 7, -0.4], [6, -4.6, 2.7]] },
     people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
   },
   forumtrajan: {
