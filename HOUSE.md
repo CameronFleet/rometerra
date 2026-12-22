@@ -7,6 +7,14 @@ A phone-first Three.js game set in Rome, 49 BC, mixed with the imperial plan (Ca
 - **Where the evidence runs out, be brave.** Choose the guess that gives character and tells a story: somebody lives, works or prays here, and it shows. The leaning block on its props is the example. Then label it guessed.
 - Real, well-documented landmarks stay recognisably themselves: creative freedom fills the gaps, it doesn't move the columns.
 
+## Sky, light and ground (settled in the street scene, 22 Dec)
+`gallery/look.js` holds all of it, for the gallery and the game: no textures, no extra lights, one draw for the sky.
+- **Three looks:** day (the default), dusk and night (only when a quest asks). No day-and-night cycle. Day keeps the game's sun direction, with a warmer, stronger sun and cooler, weaker sky light than before, so shaded sides read blue-brown, not grey.
+- **Sky:** deep blue overhead, pale at the horizon where it meets the haze, flat painted clouds lit from the sun's side; a warm bank at dusk; stars and a moon at night.
+- **Ground:** `grain(material, kind)` on any flat colour: 0 earth (damp and dust patches, small stones), 1 grass (dry patches, tufts, flowers), 2 paving (patches only). It fades out before it could shimmer.
+- **Streets:** warm grey basalt with pale joints, ruts a shade darker, pale kerbs, sand-coloured footways, 5 m wide in the old quarters. `models/street.js` is the reference scene: put your building in it.
+- **Lamplight** belongs in the model (`lamp`), warm orange, pooling at doors and counters. Windows glow; walls don't.
+
 ## Files
 - `kit/kit.js`: the mesh builder and classical parts (Attic base, Ionic, Corinthian, gable, tiles, garland, brazier, lamps, bake). `kit/parts.js`: walls with openings, shops, doors, windows, roofs, awnings (made for Ostia). Shared by everyone: **you may add new functions at the end; don't change what existing ones draw.** Put things only you need in your own file.
 - `models/<id>.js`: yours. `gallery/plan/<id>.js`: yours, no three.js. `sources/<id>.md`: yours. `gallery/data/<id>.js` is made by the baker.

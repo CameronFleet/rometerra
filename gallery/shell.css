@@ -22,7 +22,7 @@ footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px calc(e
 footer > * { pointer-events: auto; width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 footer > #go { display: grid; grid-template-columns: 1fr auto; }
 #tools { display: flex; flex-wrap: wrap; }
-#tools button { flex: 1 1 28%; }
+#tools button { flex: 1 1 21%; }
 button { min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: 600 15px/1.2 -apple-system, system-ui, sans-serif; touch-action: manipulation; cursor: pointer; }
 button[aria-pressed='true'], button[aria-current='true'], button[aria-expanded='true'] { background: var(--gold); color: #2a1c16; border-color: var(--gold); }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
