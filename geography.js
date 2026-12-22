@@ -1070,13 +1070,16 @@ function beds(sweep, locked, rings) {
       locked[i] = 1
     })
   // The amphitheatre stands in a paved ring of its own, 7.8 m wide: dead level, and outside it nothing
-  // rises by more than one in five.
+  // rises by more than one in five, nor by more than one in two further off.
   for (const { x, z, width, depth, yaw = 0 } of rings) {
     const c = Math.cos(yaw), s = Math.sin(yaw), p = width / 2 + 7.8, q = depth / 2 + 7.8, h = Math.round(elevation(x, z) * up)
-    sweep(x, z, p + 20, p + 20, (i, a, b) => {
+    sweep(x, z, p + 45, p + 45, (i, a, b) => {
       const u = a * c - b * s, v = a * s + b * c, k = Math.hypot(u / (p + 1.5), v / (q + 1.5)), out = Math.hypot(u, v) * (1 - 1 / Math.max(1, k))
       if (k < 1) (contour[i] = h), (locked[i] = 1)
-      else if (out < 16 && contour[i] > h + out * 0.2 * up) contour[i] = Math.round(h + out * 0.2 * up) // (a street on the bank goes with it)
+      else {
+        const most = h + (out < 16 ? out * 0.2 : 3.2 + (out - 16) * 0.5) * up
+        if (contour[i] > most) contour[i] = Math.round(most) // (a street on the bank goes with it)
+      }
     })
   }
   // Last, nothing lies over a stair: the ground is cut back to just outside its side walls.

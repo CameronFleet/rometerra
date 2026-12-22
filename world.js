@@ -1,7 +1,8 @@
 import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
-import { at, bank, terraces, bridgehead } from './geography.js'
+import { at, bank, terraces, bridgehead, contour, xOf, zOf } from './geography.js'
+import { GRID } from './extent.js'
 import { PLAN } from './city-plan.js'
 import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
 import {
@@ -1193,6 +1194,16 @@ if (PLAN) {
         const at = byWall(q, x, z)
         if (at && closedBy(at)) shut(x, z)
       }
+  // Nor does anybody walk up a cliff: where the ground rises by more than STEEP from one height point to the next. (Walking
+  // knows no heights, and most of the plan's hills have no walls or rocks marked yet.)
+  const STEEP = Math.round(1.3 * GRID.up), W = GRID.width
+  for (let j = 1, i = W; j < GRID.height; j++) for (let k = 0; k < W; k++, i++) {
+    const up = Math.abs(contour[i] - contour[i - W]) > STEEP, left = k && Math.abs(contour[i] - contour[i - 1]) > STEEP
+    if (!up && !left) continue
+    const x = xOf(k), z = zOf(j)
+    if (up) for (let u = Math.ceil(x - 0.8); u <= x + 0.8; u++) for (let v = Math.ceil(z - 1.6); v <= z + 0.1; v++) shut(u, v)
+    if (left) for (let u = Math.ceil(x - 1.6); u <= x + 0.1; u++) for (let v = Math.ceil(z - 0.8); v <= z + 0.8; v++) shut(u, v)
+  }
   const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if (b > z !== q > z && x < ((p - a) * (z - b)) / (q - b) + a) c = !c } return c }
   for (const { poly, holes = [] } of PLAN.planting) {
     const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1])

@@ -76,6 +76,23 @@ for (const o of stairs) for (const end of [0, o.len]) {
   if (!open && !ways.length) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: 'no open ground past it' })
   else if (open && worst > 0.25) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: worst.toFixed(2) + ' m from level' })
 }
+// Open ground that drops by more than 1.3 m in a metre: a cliff he could walk up. Streets are the only ground world.js leaves open so.
+const cliffs = new Map()
+{
+  const W = await import('../../world.js'), { bounds } = await import('../../geography.js')
+  for (let x = Math.ceil(bounds[0]); x < bounds[1] - 1; x++) for (let z = Math.ceil(bounds[2]); z < bounds[3] - 1; z++) {
+    if (!W.walkable(x, z)) continue
+    const y = elevation(x, z)
+    for (const [a, b] of [[1, 0], [0, 1]]) {
+      const d = Math.abs(elevation(x + a, z + b) - y)
+      if (d < 1.3 || !W.walkable(x + a, z + b) || onStair(x, z, 1) || onStair(x + a, z + b, 1)) continue
+      const k = Math.round(x / 40) + ',' + Math.round(z / 40), e = cliffs.get(k) || cliffs.set(k, { metres: 0, drop: 0 }).get(k)
+      e.metres++
+      if (d > e.drop) Object.assign(e, { drop: +d.toFixed(1), x, z, street: W.streetLines.nearestPoint(x, z, 30)?.q.via.key })
+    }
+  }
+}
+for (const e of [...cliffs.values()].sort((a, b) => b.drop - a.drop)) faults.push({ what: 'cliff on open ground', ...e })
 let steepest = 0
 for (const r of PLAN.roads) for (let i = 1; !r.stairs && i < r.pts.length; i++) { const l = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); if (l > 6) steepest = Math.max(steepest, Math.abs(elevation(...r.pts[i]) - elevation(...r.pts[i - 1])) / l) }
 const summary = { loadMs: Math.round(loaded), reachedCells: m, shops: W.shops.length, objects: W.objects.length, steepest: +steepest.toFixed(3) }
