@@ -173,6 +173,23 @@ class Earth extends T.MeshStandardMaterial {
       .replace('#include <map_fragment>', `#include <map_fragment>\nvec3 g1=texture2D(grit,vPlace/${TILE.toFixed(1)}).rgb;vec3 g2=texture2D(grit,vPlace/53.).rgb;diffuseColor.rgb*=g1*g2*1.34;`)
   }
 }
+// Paved streets: dust blown in from the sides, and two worn wheel tracks.
+class Street extends T.MeshStandardMaterial {
+  onBeforeCompile(shader, renderer) {
+    T.Material.prototype.onBeforeCompile.call(this, shader, renderer)
+    shader.uniforms.grit = this.userData.grit
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 across;varying vec2 vAcross;varying vec2 vPlace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAcross=across;vPlace=(modelMatrix*vec4(position,1.)).xz;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D grit;varying vec2 vAcross;varying vec2 vPlace;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {float m=abs(vAcross.x),n=sin(vPlace.x*.37+sin(vPlace.y*.23)*2.)*sin(vPlace.y*.31+sin(vPlace.x*.19)*2.)*.5+sin(vPlace.x*1.7+vPlace.y*1.3)*.16;
+        float rut=(1.-smoothstep(.1,.24,abs(m-.95-.08*n)));
+        float dust=clamp(smoothstep(1.5,-.1,vAcross.y-m+n*.9)*.8+max(0.,n-.12)*.55,0.,.85);
+        vec3 g=texture2D(grit,vPlace/14.).rgb;
+        diffuseColor.rgb*=mix(1.,.72,rut);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.44,.25)*g,dust*(1.-.5*rut));}`)
+  }
+}
 const water = `
 float wave(vec2 p){return sin(p.x*1.1+sin(p.y*.7)*1.3)*sin(p.y*1.3+sin(p.x*.6)*1.7);}
 `
@@ -208,9 +225,9 @@ class Water extends T.MeshStandardMaterial {
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        {float e=.35;vec2 a=(vPlace+drift*1.6)*.83,b=(vPlace+drift*2.2)*2.1;
+        {float e=.35,calm=.1/(1.+.012*length(vViewPosition));vec2 a=(vPlace+drift*1.6)*.83,b=(vPlace+drift*2.2)*2.1;
         vec2 tilt=vec2(wave(a+vec2(e,0.))-wave(a-vec2(e,0.)),wave(a+vec2(0.,e))-wave(a-vec2(0.,e)))+.6*vec2(wave(b+vec2(e,0.))-wave(b-vec2(e,0.)),wave(b+vec2(0.,e))-wave(b-vec2(0.,e)));
-        normal=normalize((viewMatrix*vec4(normalize(vec3(-tilt.x*.16,1.,-tilt.y*.16)),0.)).xyz);}`,
+        normal=normalize((viewMatrix*vec4(normalize(vec3(-tilt.x*calm,1.,-tilt.y*calm)),0.)).xyz);}`,
       )
   }
 }
@@ -219,6 +236,11 @@ function mesh(root, pos, index, material, uv, normal) {
   g.setAttribute('position', new T.BufferAttribute(Float32Array.from(pos), 3))
   if (uv) g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(uv), 2))
   if (normal) g.setAttribute('normal', new T.BufferAttribute(Float32Array.from(normal), 3))
+  // Every face looks up (or outwards): turn those that were listed the other way round.
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3]
+    if ((pos[b + 2] - pos[a + 2]) * (pos[c] - pos[a]) - (pos[b] - pos[a]) * (pos[c + 2] - pos[a + 2]) < 0) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
+  }
   g.setIndex(index)
   if (!normal) g.computeVertexNormals()
   const m = new T.Mesh(g, material)
@@ -275,12 +297,9 @@ export function ground(root, depth) {
   for (let i = 0; i < pos.length; i += 3) uv.push((pos[i] - CX - X0) / W, 1 - (pos[i + 2] - Z0) / H)
   const earth = new Earth({ map, roughness: 1, side: T.DoubleSide })
   earth.userData.grit = { value: grit }
-  // Slopes are lit as they lie; the flat is flat.
-  const land2 = mesh(root, pos, index, earth, uv)
-  const n = land2.geometry.attributes.normal
-  for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i))
+  mesh(root, pos, index, earth, uv)
   // ---- Paved streets, one pattern over them all, so that crossings match.
-  const p2 = [], i2 = [], u2 = []
+  const p2 = [], i2 = [], u2 = [], a2 = []
   STREETS.filter((q) => q.paved).forEach((q, k) => {
     const y = 0.022 + (k % 4) * 0.004, first = p2.length / 3
     q.at.forEach(([x, z], i) => {
@@ -295,6 +314,7 @@ export function ground(root, depth) {
         const X = CX + x + nx * w * s, Z = z + nz * w * s
         p2.push(X, y, Z)
         u2.push(X / 3.4, -Z / 3.4)
+        a2.push((s * q.w) / 2, q.w / 2)
       }
       if (i) index2(first + i * 2)
     })
@@ -302,7 +322,9 @@ export function ground(root, depth) {
   function index2(j) {
     i2.push(j - 2, j - 1, j, j, j - 1, j + 1)
   }
-  mesh(root, p2, i2, new T.MeshStandardMaterial({ map: stone, normalMap: bump, normalScale: new T.Vector2(0.9, 0.9), color: 0xfff1dc, roughness: 0.9, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }), u2, p2.map((_, i) => (i % 3 === 1 ? 1 : 0)))
+  const street = new Street({ map: stone, normalMap: bump, normalScale: new T.Vector2(0.9, 0.9), color: 0xfff1dc, roughness: 0.9, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 })
+  street.userData.grit = { value: grit }
+  mesh(root, p2, i2, street, u2, p2.map((_, i) => (i % 3 === 1 ? 1 : 0))).geometry.setAttribute('across', new T.BufferAttribute(Float32Array.from(a2), 2))
   // ---- Marsh pools and salt pans.
   const p3 = [], i3 = [], c3 = []
   const point = (x, y, z, c) => (c3.push(...c), p3.push(CX + x, y, z) / 3 - 1)
@@ -315,7 +337,7 @@ export function ground(root, depth) {
     for (let i = 0; i < S; i++) i3.push(mid, ring[(i + 1) % S], ring[i])
   }
   PANS.forEach(([x, z, w, d], k) => {
-    const c = [[0.62, 0.72, 0.66], [0.85, 0.79, 0.68], [0.74, 0.55, 0.47], [0.93, 0.9, 0.82]][k % 4]
+    const c = [[0.3, 0.42, 0.44], [0.5, 0.4, 0.29], [0.36, 0.45, 0.44], [0.66, 0.58, 0.46]][k % 4]
     const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => point(x + (u * w) / 2, 0.05, z + (v * d) / 2, c))
     i3.push(q[0], q[2], q[1], q[0], q[3], q[2])
     // Banks of earth between them.

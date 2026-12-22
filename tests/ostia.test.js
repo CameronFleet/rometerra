@@ -89,7 +89,7 @@ test('every thing of the plan has a model of its size, within the budget of tria
     // A solid prop is no wider than the ground it takes.
     if (Array.isArray(o.r) && !/^(crane|stocks|garden|oxcart|stall|ropewalk|handcart)/.test(o.k)) assert.ok(m.box[3] - m.box[0] < o.r[0] + 1.1 && m.box[5] - m.box[2] < o.r[1] + 1.1, o.k + ' is wider than its room')
   }
-  assert.ok(far < 90000, 'the whole town seen from afar: ' + far)
+  assert.ok(far < 110000, 'the whole town seen from afar: ' + far)
   assert.ok((pos.length * 2 + (pos.length / 4) * 8 + index.length * 4) / 1048576 < 17, 'the shared arrays')
   for (const f of ['ostia-view', 'ostia-town', 'ostia-mesh', 'ostia-ground', 'ostia-crowd', 'ostia-signs']) assert.ok(publicFiles.has(f + '.js'), f + '.js is served')
 })

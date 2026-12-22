@@ -13,6 +13,7 @@
 //           by the praetor C. Caninius. A quaestor's man for the grain. Tombs outside the gates; salt pans to the east.
 //  likely   The four are Venus, Fortune, Ceres and Hope. The river side had no wall. Warehouses on the public land.
 //           Lightened sea ships came up to the river quay; the big ones lay off the bar. Houses like Pompeii's.
+//           The temple of Hercules stands strictly east and west; that it looks east is likely.
 //  guessed  Every street name, the grain office and its scales, the tavern, the boatyard, the cove, which houses stood where.
 //  not here (later than 49 BC): Claudius's harbour and lighthouse, the theatre, the great baths, brick apartment blocks,
 //           the Capitolium, the marble forum.
@@ -99,7 +100,7 @@ const S = 0,
 const put = (k, x, z, yaw, w, d, h, more) => (BUILDINGS.push({ k, x: CX + x, z, yaw, w, d, h, ...more }), BUILDINGS.at(-1))
 const v = (...tint) => ({ tint })
 // North of the main street, by the river: the land Caninius marked as public.
-put('horrea', 27, -76, N, 46, 26, 10, { id: 'horrea-gamala' }) // the bonded warehouse of 4.2, doors on the quay
+put('horrea', 27, -76, N, 46, 26, 10, { id: 'bonded-warehouse' }) // the bonded warehouse of 4.2, doors on the quay
 put('office', 89, -78, N, 26, 14, 10.5, { id: 'grain-office' })
 put('officePorch', 89, -87, N, 26, 4, 6.2, { porch: 6 })
 put('tempietti', 89, -49, S, 33.5, 14.6, 9.6, { id: 'four-temples' })
@@ -109,14 +110,14 @@ put('storesPorch', 144, -8.1, S, 42, 4.2, 5.6, { porch: 10 })
 put('horreaSmall', -34, -77, N, 40, 22, 9, v(0xffe9cf, 0xffe8dc))
 put('tabernae', 78.5, -11.5, S, 21, 7.4, 6, v(0xfff2d8, 0xffffff, 0xd96a4a)) // either side of the way in to the temples
 put('tabernae', 104, -11.5, S, 21, 7.4, 6, v(0xf6dcc0, 0xf6e4da, 0x4f9aa0))
-put('hercules', -90, -66, -0.76, 15.4, 27, 14.5, { id: 'hercules' })
+put('hercules', -90, -66, E, 15.4, 27, 14.5, { id: 'hercules' })
 put('houseC', -143, -82.5, N, 10, 9, 6.4, v(0xffe6c4))
 // The old fort: its wall, much of it robbed or built against.
 const oldWall = (x0, z0, x1, z1, k = 'oldWall') => {
   const l = Math.hypot(x1 - x0, z1 - z0),
     n = Math.max(1, Math.round(l / 12)),
     yaw = Math.atan2(-(z1 - z0), x1 - x0)
-  for (let i = 0; i < n; i++) put(k === 'oldWall' && i % 3 === 1 ? 'oldWallLow' : k, x0 + ((x1 - x0) * (i + 0.5)) / n, z0 + ((z1 - z0) * (i + 0.5)) / n, yaw, l / n, 2.6, k === 'oldWall' && i % 3 === 1 ? 3.4 : 6.4, { long: l / n })
+  for (let i = 0; i < n; i++) put(k === 'oldWall' && i % 3 !== 0 ? 'oldWallLow' : k, x0 + ((x1 - x0) * (i + 0.5)) / n, z0 + ((z1 - z0) * (i + 0.5)) / n, yaw, l / n, 2.6, k === 'oldWall' && i % 3 !== 0 ? 3.4 : 6.4, { long: l / n })
 }
 oldWall(-60, -42, -12.6, -42), oldWall(0.6, -42, 48, -42)
 oldWall(-12.6, 41, -60, 41), oldWall(48, 41, 0.6, 41)
@@ -176,6 +177,34 @@ put('houseB', -128, 3, 0.52, 15, 14, 9.8, { ...v(0xf0b88e), flip: true })
 put('houseC', -146, -8, W, 10, 9, 6.4, v(0xffe9c6))
 put('houseC', -124, -26, 2.38, 10, 9, 6.4, v(0xf2ca9e))
 put('houseC', -146, -46, 2.35, 10, 9, 6.4, { ...v(0xf6d9b2), flip: true })
+// More of the small houses that fill the ground between the streets.
+put('houseA', -154, -61, 2.36, 15, 14, 9.6, v(0xffdfae))
+put('houseA', -88, -29.5, -0.82, 15, 14, 9.6, v(0xf6c39a))
+put('houseD', -160, 32, 0.34, 10, 9, 8.6, v(0xeec7a0))
+put('houseC', -148, 50, -2.8, 10, 9, 6.4, { ...v(0xf7cfa0), flip: true })
+put('houseD', -143.5, 24.5, 0.54, 10, 9, 8.6, { ...v(0xf2b98c), flip: true })
+put('houseC', -130, -85, 3.14, 10, 9, 6.4, v(0xffe9c8))
+put('houseD', -115, -55, -1.82, 10, 9, 8.6, v(0xf0d9b8))
+put('houseC', -112, -20.5, 2.36, 10, 9, 6.4, { ...v(0xffdfae), flip: true })
+put('houseD', -112, 33.5, 1.86, 10, 9, 8.6, { ...v(0xf6c39a), flip: true })
+put('houseC', -95.5, 26, -1.28, 10, 9, 6.4, v(0xffe7c2))
+put('houseD', -89.5, 44, -1, 10, 9, 8.6, v(0xeec7a0))
+put('houseC', -80.5, -16, -0.82, 10, 9, 6.4, { ...v(0xf7cfa0), flip: true })
+put('houseD', -77.5, 81.5, 2.96, 10, 9, 8.6, { ...v(0xf2b98c), flip: true })
+put('houseC', -76, -85, 3.14, 10, 9, 6.4, v(0xffe9c8))
+put('houseD', -76, 24.5, 1.62, 10, 9, 8.6, v(0xf0d9b8))
+put('houseC', -52, -11.5, 0, 10, 9, 6.4, { ...v(0xffdfae), flip: true })
+put('houseD', -7, 65, 2.12, 10, 9, 8.6, { ...v(0xf6c39a), flip: true })
+put('houseC', 5, -10, 0, 10, 9, 6.4, v(0xffe7c2))
+put('houseD', 5, 87.5, -3.1, 10, 9, 8.6, v(0xeec7a0))
+put('houseC', 30.5, 89, -0.98, 10, 9, 6.4, { ...v(0xf7cfa0), flip: true })
+put('houseD', 47, 68, 0, 10, 9, 8.6, { ...v(0xf2b98c), flip: true })
+put('houseC', 78.5, 57.5, 0.48, 10, 9, 6.4, v(0xffe9c8))
+put('houseD', 110, 54.5, -2.26, 10, 9, 8.6, v(0xf0d9b8))
+put('houseC', 140, -37, 3.14, 10, 9, 6.4, { ...v(0xffdfae), flip: true })
+put('houseA', -149.5, 11, 0.54, 15, 14, 9.6, v(0xffe7c2))
+put('houseD', -143.5, -31, 2.36, 10, 9, 8.6, { ...v(0xeec7a0), flip: true })
+put('houseC', -106, 84.5, 2.14, 10, 9, 6.4, v(0xf7cfa0))
 // The town wall and its gates. Its line, from the square tower by the river round to the one at the river's mouth.
 export const WALL = [[184, -88.4], [184, -7.6], null, [184, 7.6], [178, 54], [112, 110], [42.4, 118.6], null, [25.6, 119.4], [-72, 117], [-146, 90], [-165.4, 53.6], null, [-170.6, 38.4], [-173, -18], [-166.4, -79], null, [-165, -88.6], [-159, -104]]
 const TOWERS = [[178, 54], [112, 110], [-72, 117], [-146, 90], [-173, -18]]
@@ -246,8 +275,10 @@ prop('crane', 118, -108.2, -0.2, [4.4, 4.4])
 for (const [x, y] of [[-40, 0.2], [-12, 1.4], [22, 0.6], [66, 2.2], [82, 0], [104, 1], [142, 0.5]]) prop('sacks', x, -108.4, y, [2.8, 2])
 for (const [x, y] of [[-56, 0], [-4, 0.2], [58, -0.2], [96, 0.1], [150, 0]]) prop('amphorae', x, -108.6, y, [3, 1.8])
 for (const [x, y] of [[-66, 0.4], [30, 0], [74, 0.3], [134, -0.2], [-98, 0.2]]) prop('crates', x, -108.4, y, [2.6, 1.8])
-for (const [x, y] of [[-34, 0], [14, 0.8], [46, 0.3], [110, 1.2], [-84, 0], [160, 0.5]]) prop('ropes', x, -110, y, 0.7)
+for (const [x, y] of [[-34, 0], [14, 0.8], [50, 0.3], [110, 1.2], [-84, 0], [160, 0.5]]) prop('ropes', x, -110, y, 0.7)
 for (let x = -140; x <= 184; x += 12) prop('bollard', x, -111.2, 0, 0.35)
+// Goods between ship and store: heaps along the back of the quay, barrows on their way.
+for (const [k, x, z, y, r] of [['handcart', 30, -103.6, 0.1, [2.4, 1.2]], ['handcart', 62.6, -103.8, 3.0, [2.4, 1.2]], ['handcart', 108, -103.6, 0.2, [2.4, 1.2]], ['handcart', -52, -103.8, 0.1, [2.4, 1.2]], ['sacks', 46.2, -108.9, 0.1, [2.8, 2]], ['crates', 32.4, -107.2, 0.5, [2.6, 1.8]], ['amphorae', 43, -108.7, 0.1, [3, 1.8]], ['sacks', 112.4, -106.6, 0.4, [2.8, 2]], ['crates', 122.6, -108.6, 0.1, [2.6, 1.8]], ['timber', -118, -107.4, 0.1, [5, 1.8]], ['amphorae', 126.4, -105, 0.4, [3, 1.8]], ['dolia', 137, -105.6, 0.2, [4, 1.6]], ['sacks', 15, -90.2, 0.2, [2.8, 2]], ['sacks', 39.4, -90.2, 0.1, [2.8, 2]], ['crates', 146, -90.2, 0, [2.6, 1.8]], ['amphorae', -40, -89.6, 0, [3, 1.8]], ['crates', -46.4, -89.4, 0.2, [2.6, 1.8]], ['timber', -76, -108.6, 0, [5, 1.8]], ['ropes', -100, -106, 0, 0.7], ['nets', -128, -108.8, 0.1, [6, 0.8]], ['fishingBoat', -108, -106.6, 0.3, [5.4, 2.2]]]) prop(k, x, z, y, r)
 prop('dolia', 178, -84, HALF, [4, 1.6]), prop('dolia', -62, -87, 0, [4, 1.6])
 prop('timber', -88, -90.6, 0, [5, 1.8]), prop('timber', -136, -106.8, 0.1, [5, 1.8])
 prop('stocks', -134, -66, -0.8, [11, 4.6]) // the boatyard's hull
@@ -259,7 +290,7 @@ prop('cippus', 64.6, -8, 0, 0.6), prop('cippus', 122.4, -36, 0.2, 0.6), prop('ci
 // The sanctuary of the four temples: an altar before each.
 for (const i of [-1.5, -0.5, 0.5, 1.5]) prop('altar', 89 + i * 8.1, -35.4, 0, 0.9)
 prop('cypress', 70.5, -21, 0, 0.6), prop('cypress', 108, -21, 0, 0.6), prop('fig', 71, -33, 0, 0.5), prop('bench', 107.6, -29, -HALF, [2.4, 0.8])
-prop('altar', -103.4, -43.8, -0.76, 1.1), prop('cypress', -76, -45, 0, 0.6), prop('cypress', -110, -62, 0, 0.6), prop('statue', -92.6, -40.4, -0.76, 0.9)
+prop('altar', -73.6, -66, 0, 1), prop('cypress', -76, -45, 0, 0.6), prop('cypress', -84, -56.4, 0, 0.6), prop('cypress', -96, -56.4, 0, 0.6), prop('cypress', -84, -75.6, 0, 0.6), prop('cypress', -96, -75.6, 0, 0.6), prop('statue', -73.8, -56, HALF, 0.9)
 // The forum.
 prop('altar', -28, -11.6, 0, 1.1), prop('altar', 15, -12.2, 0, 1.1)
 prop('puteal', -44, 9.2, 0, 1.2), prop('statue', 26.5, -9.4, 0, 0.9), prop('statue', 5.4, 9.2, Math.PI, 0.9, [0xc8b08c])
@@ -268,7 +299,7 @@ prop('stallMetal', 38, -10, 0, [4.6, 3.2]), prop('stallBank', 36, 9.6, Math.PI, 
 prop('stallFood', -42, -10.6, 0, [4.4, 3], [0xffffff, 0xffffff, 0xd9973c]), prop('stallCloth', -29.5, 10, Math.PI, [4.4, 3])
 prop('bench', -20, 9.8, Math.PI, [2.4, 0.8]), prop('bench', 14, 10, Math.PI, [2.4, 0.8]), prop('lampPost', -13, -5.8, 0, 0.4), prop('lampPost', 1.6, 6.4, 0, 0.4)
 // Streets: lamps, wells, stalls, carts.
-for (const [x, z] of [[-140, -104.4], [-92, -104.4], [-44, -104.4], [20, -104.4], [70, -104.4], [112, -104.4], [156, -104.4], [54.6, -30], [53.4, 10], [107.4, 7], [168, -6.4], [140, 6.2], [-72.6, -6], [-94, 16.8], [-134, 26], [-158, 47.6], [-2, 73], [24, 84], [41, 108], [-84, 58], [66, 66], [-103, -34], [-158, -73.6], [-20, 73.6], [122.4, -70], [-72, -28], [116, 48]]) prop('lampPost', x, z, 0, 0.4)
+for (const [x, z] of [[-44, -104.4], [20, -104.4], [70, -104.4], [112, -104.4], [156, -104.4], [53.4, 10], [107.4, 7], [168, -6.4], [-72.6, -6], [-134, 26], [-158, 47.6], [24, 84], [-103, -34], [-158, -73.6], [122.4, -70]]) prop('lampPost', x, z, 0, 0.4)
 prop('puteal', 166, -35.4, 0, 1.2), prop('puteal', 103, 60, 0, 1.2), prop('puteal', -84, 32, 0, 1.2), prop('puteal', -133, -34, 0, 1.2)
 prop('stallFish', -20, -89.7, Math.PI, [4.4, 3]), prop('stallFood', 123.6, -58.6, HALF, [4.4, 3], [0xffffff, 0xffffff, 0x4f9aa0]), prop('stallFood', -82, 14, Math.PI - 0.4, [4.4, 3], [0xffffff, 0xffffff, 0xb8443a])
 prop('dolia', 130, -33.6, 0, [4, 1.6]), prop('timber', 156, -40.6, 0.1, [5, 1.8]), prop('crates', 166.6, -30, 1.5, [2.6, 1.8]), prop('ropewalk', 146, -55, 0, [30, 1.6])
@@ -276,13 +307,58 @@ prop('amphorae', 168, -14, HALF, [3, 1.8]), prop('sacks', 125.4, -35, 0.3, [2.8,
 prop('garden', 92, 78, 0.45, [9, 7]), prop('garden', 131, 80, 0, [9, 7]), prop('garden', 148, 64, 0.1, [9, 7]), prop('garden', -110, 74, 0.5, [9, 7]), prop('garden', -48, 104, 0, [9, 7]), prop('garden', 8, 103, 0.1, [9, 7]), prop('garden', -76, 104, 0.1, [9, 7]), prop('garden', 60, 104, 0, [9, 7]), prop('garden', -140, 60, 0.4, [9, 7]), prop('garden', 152, 52.4, 0, [9, 7]), prop('garden', 94, 103, -0.2, [9, 7])
 for (const [x, z] of [[26, 71], [-62, 87], [100, 94], [146, 76], [-20, 104], [-133, 78], [120, 88], [-156, 20], [-152, 60], [162, 56], [70, 58], [-96, 74]]) prop('fig', x, z, x, 0.5)
 for (const [x, z] of [[-157, 4], [-40, 108], [44, 101], [160.5, 20], [-109, -86], [-154, -30]]) prop('cypress', x, z, 0, 0.6)
+// Behind the houses: kitchen gardens and walled yards.
+prop('garden', -164.5, -31, -1.7, [9, 7])
+prop('yard', -164.5, -1, -1.62, [9, 7])
+prop('yard', -155.5, -88, -0.58, [9, 7])
+prop('garden', -145, 72.5, -2.8, [9, 7])
+prop('yard', -137.5, -17.5, 2.36, [9, 7])
+prop('yard', -134.5, 44, -2.6, [9, 7])
+prop('garden', -124, 15.5, 0.54, [9, 7])
+prop('yard', -119.5, 89, 2.14, [9, 7])
+prop('yard', -106, 54.5, 2.14, [9, 7])
+prop('garden', -103, -52, -0.78, [9, 7])
+prop('yard', -77.5, 38, 1.62, [9, 7])
+prop('yard', -73, 93.5, 2.96, [9, 7])
+prop('garden', -64, -80.5, 3.14, [9, 7])
+prop('yard', -53.5, 12.5, 3.14, [9, 7])
+prop('yard', -32.5, 110, -3.1, [9, 7])
+prop('garden', -16, -34, 1.58, [9, 7])
+prop('yard', -2.5, 107, 2.16, [9, 7])
+prop('yard', 36.5, 99.5, -1.2, [9, 7])
+prop('garden', 50, 48.5, 1.68, [9, 7])
+prop('yard', 72.5, 104, -2.76, [9, 7])
+prop('yard', 77, -22, -1.58, [9, 7])
+prop('garden', 96.5, 86, -2.66, [9, 7])
+prop('yard', 108.5, -83.5, 1.58, [9, 7])
+prop('yard', 117.5, 60.5, -2.26, [9, 7])
+prop('garden', 164, 48.5, -2.9, [9, 7])
+prop('yard', -163, -19, -1.62, [9, 7])
+prop('garden', -160, -49, 2.36, [9, 7])
+prop('yard', -134.5, 84.5, -2.8, [9, 7])
+prop('garden', -130, -41.5, 2.36, [9, 7])
+prop('yard', -121, -11.5, 2.36, [9, 7])
+prop('garden', -113.5, -67, -1.82, [9, 7])
+prop('yard', -112, 63.5, 2.14, [9, 7])
+prop('garden', -98.5, -40, -0.78, [9, 7])
+prop('yard', -88, -83.5, 3.14, [9, 7])
+prop('garden', -67, 66.5, -0.18, [9, 7])
+prop('yard', -64, 104, 2.96, [9, 7])
+prop('garden', -20.5, 110, -3.1, [9, 7])
+prop('yard', 20, 107, 1.94, [9, 7])
+prop('garden', 50, 108.5, -1.2, [9, 7])
+prop('yard', 99.5, 68, -2.26, [9, 7])
+prop('garden', 105.5, 98, -2.66, [9, 7])
+prop('yard', 108.5, -73, 0, [9, 7])
+prop('garden', 173, 26, -1.62, [9, 7])
 // Outside the walls.
 prop('milestone', 200, 5.6, 0, 0.5), prop('milestone', 51.6, 130, 0, 0.5)
 prop('oxcart', 238, 3.6, -0.05, [6.4, 2.2])
 for (const [x, z] of [[-190, 28], [-193, 98], [-193, 132], [-188, -34]]) prop('fishingBoat', x, z, x * 0.7, [5.4, 2.2], [[0x9fc4c0], [0xe8b08a], [0xf2dcb0], [0xb8cfa8]][-z & 3])
 for (const [x, z, y] of [[-184, 38, 1.5], [-184, 104, 1.6], [-182, 138, 1.4], [-183, -2, 1.7]]) prop('nets', x, z, y, [6, 0.8])
 prop('fishRack', -188, 70, 0, [4, 1.6]), prop('fishRack', -180, -48, 0.2, [4, 1.6]), prop('ropes', -196, 74, 0, 0.7), prop('crates', -189, 91, 0.5, [2.6, 1.8])
-prop('fireRing', -190, 110, 0, 0.8), prop('fireRing', -146, 202, 0, 0.8), prop('lampPost', -176, 53.4, 0, 0.4), prop('lampPost', -150, 220.6, 0, 0.4)
+for (const [k, x, z, y, r, t] of [['fishingBoat', -194.6, 24, 1.3, [5.4, 2.2], [0xe8b08a]], ['fishingBoat', -191, 84, 1.9, [5.4, 2.2], [0xb8cfa8]], ['fishingBoat', -190, 126, 1.2, [5.4, 2.2], [0x9fc4c0]], ['fishRack', -188.6, 34, 0.2, [4, 1.6]], ['ropes', -190.6, 20, 0, 0.7], ['amphorae', -181.6, 88, 1.5, [3, 1.8]], ['timber', -190, 139, 0.6, [5, 1.8]], ['crates', -186.6, 123, 0.4, [2.6, 1.8]], ['nets', -188, -16, 1.5, [6, 0.8]], ['fishingBoat', -190, -44, 1.7, [5.4, 2.2], [0xf2dcb0]], ['crates', -190.4, 9.4, 1.2, [2.6, 1.8]], ['fishRack', -142, 206, 0.5, [4, 1.6]], ['timber', -136, 219, 0.7, [5, 1.8]], ['skiffAshore', -152.6, 247, 0.9, [5.6, 2.2]], ['crates', -134.4, 235, 0.2, [2.6, 1.8]]]) prop(k === 'skiffAshore' ? 'fishingBoat' : k, x, z, y, r, t)
+prop('fireRing', -190, 110, 0, 0.8), prop('fireRing', -146, 202, 0, 0.8)
 prop('sacks', -151, 235, 0.4, [2.8, 2]), prop('amphorae', -152.6, 241, 1.3, [3, 1.8]), prop('oxcart', -144.6, 249, -0.4, [2.2, 6.4]), prop('nets', -134, 228, 0.9, [6, 0.8]), prop('wreck', -190, 160, 0.5, [7, 3])
 prop('timber', 92, 148, 0.4, [5, 1.8]), prop('amphorae', 76, 153, 0.8, [3, 1.8]), prop('amphorae', 78, 168, 0.1, [3, 1.8]), prop('dolia', 87, 171, 0, [4, 1.6])
 for (const [x, z] of [[-128, 214], [-118, 202], [-104, 236], [-92, 208], [-78, 222], [-62, 188], [-48, 218], [-30, 178], [-22, 202], [4, 194], [22, 172], [-120, 246], [-150, 262], [-164, 196], [-172, 186], [-152, 178], [-128, 168], [-104, 182], [-84, 156], [-52, 150], [-20, 146], [22, 214], [32, 250], [78, 214], [84, 262], [94, 196], [74, 132], [-178, 150], [200, 70], [214, 100], [192, 24], [226, -34], [246, -58], [214, -66], [198, -40]]) prop('pine', x, z, (x * 7 + z) % 6, 0.6)
@@ -299,9 +375,33 @@ for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) PANS.push([232 + i * 19,
 // The temples' court is walled (known: an open court shut in by a wall), with ways through on the lanes.
 export const FENCES = [
   [66.4, -57.6, 66.4, -30], [66.4, -24, 66.4, -9], [111.6, -57.6, 111.6, -40], [111.6, -34, 111.6, -9], [66.4, -57.6, 111.6, -57.6],
-  [-107, -74, -96, -85], [-96, -85, -78, -72],
+  [-106.5, -78, -73, -78], [-106.5, -78, -106.5, -54], [-106.5, -54, -77, -54],
+  // Garden walls from house to house, so that the streets have sides.
+  [24.5, -49.8, 26, -49.8],
+  [-38.5, -49.8, -40, -49.8],
+  [-87.1, -20.1, -86.3, -17.4],
+  [89, -9, 93.5, -9],
+  [-118.1, -24.9, -113.2, -26.4],
+  [-3, 88.7, -0.1, 84.4],
+  [138.5, 6.7, 144, 7.2],
+  [-45.5, 15.2, -48, 20.7],
+  [34.5, 15.2, 37, 20.7],
+  [83, 6.7, 90.5, 6.7],
+  [-31.5, 57.2, -39, 56.2],
+  [-131.6, 11.8, -140.1, 12.1],
+  [-154.2, 33.4, -146.1, 29.9],
+  [-16.5, 57.2, -6.8, 59],
+  [-97.2, 31.7, -95, 41.6],
+  [68.8, 84.7, 59, 88.7],
+  [-107.6, 4.8, -118.6, 4.3],
+  [-125.3, -31.8, -137.6, -29.8],
+  [-41.5, 91.2, -54.6, 91.3],
+  [-64.6, 90.1, -72, 79.2],
+  [-13, 88.7, -26.5, 91.2],
+  [108.2, 71.4, 104.3, 56.3],
 ].map(([x0, z0, x1, z1]) => ({ x: CX + (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: Math.atan2(-(z1 - z0), x1 - x0), w: Math.hypot(x1 - x0, z1 - z0) + 0.5, d: 0.6 }))
 
+const STALLS = ['stallFood', 'stallFish', 'stallCloth', 'stallMetal', 'stallBank']
 // ---- People at their work: [x, z, yaw, who, what they do]. Those in the open take up room; `inside` stand behind a counter.
 export const FOLK = [
   [35, -105, 0.4, 'porter', 'haul'], [41, -104.6, -0.6, 'porter', 'haul'], [115, -105, 0.5, 'porter', 'haul'], [121.4, -104.8, -0.5, 'gaius', 'stand'],
@@ -310,12 +410,25 @@ export const FOLK = [
   [-130.6, -66.8, -1.2, 'gaius', 'work'], [-138.6, -66, 1.5, 'porter', 'work'], [-29, -9.4, 3.1, 'veteran', 'stand'], [-13, -6.6, 3.1, 'nia', 'stand'], [-10.6, -6.4, 3.4, 'eques', 'stand'], [-42.6, 11.2, 3, 'nia', 'work'],
   [80.9, -33.2, 3.1, 'nia', 'stand'], [92.8, -33.4, 3.2, 'veteran', 'stand'], [104, -26.8, 1.4, 'nia', 'stand'], [66.6, 4.2, 0.4, 'gaius', 'stand'], [69, 4.3, -0.6, 'porter', 'stand'], [79.4, 4.2, 0.2, 'eques', 'stand'],
   [36, 61.4, 3.1, 'gaius', 'work'], [-184.6, 36.4, 1.6, 'fuller', 'work'], [-184.8, 103, 1.6, 'gaius', 'work'], [-190, 71.4, 2.8, 'nia', 'work'], [-182, -3.6, 1.6, 'porter', 'work'], [-187.4, 26.4, -1.2, 'fuller', 'work'],
-  [83, 153.6, 1.2, 'gaius', 'work'], [228, 50.8, 1.4, 'fuller', 'work'], [247, 66.4, 2, 'porter', 'work'], [-101.4, -41.6, 2.4, 'veteran', 'stand'], [138, -53.4, 3.1, 'porter', 'work'], [160.6, -53.4, 3.1, 'fuller', 'work'], [-103, -31.6, 0.6, 'nia', 'stand'],
+  [83, 153.6, 1.2, 'gaius', 'work'], [228, 50.8, 1.4, 'fuller', 'work'], [247, 66.4, 2, 'porter', 'work'], [-74, -63.4, 2.4, 'veteran', 'stand'], [138, -53.4, 3.1, 'porter', 'work'], [160.6, -53.4, 3.1, 'fuller', 'work'], [-103, -31.6, 0.6, 'nia', 'stand'],
+  ...[[20, 6.4], [-24, 6.6], [-38, -6.4], [8, -6.8], [134, 6], [147, -6.6], [-16, -103.6], [100, -89.9], [-90, 6], [-112, 27], [2, 60], [66, 36.6], [104, 44], [-60, -51.4], [28, -51.6], [122, -20], [-140, 28], [-58, 71], [-172, 60]].flatMap(([x, z], i) => {
+    // Pairs in talk at the side of the way.
+    const a = i * 1.9, who = ['vendor', 'eques', 'nia', 'gaius', 'fuller', 'veteran', 'porter', 'runner']
+    return [[x + Math.cos(a) * 0.65, z + Math.sin(a) * 0.65, -Math.PI / 2 - a, who[i % 8], 'stand'], [x - Math.cos(a) * 0.65, z - Math.sin(a) * 0.65, Math.PI / 2 - a, who[(i * 3 + 1) % 8], 'stand']]
+  }),
 ].map(([x, z, yaw, id, pose]) => ({ x: CX + x, z, yaw, id, pose, r: 0.35 }))
+// One or two customers at each row of shops, stall and tavern.
+const custom = (o, u, t, id) => {
+  const [x, z] = turned(o.flip ? -u : u, t, o.yaw)
+  FOLK.push({ x: o.x + x, z: o.z + z, yaw: o.yaw + Math.PI, id, pose: 'stand', r: 0.35 })
+}
+for (const [i, o] of BUILDINGS.filter((q) => q.k === 'tabernae').entries()) custom(o, [-8.8, -4.6, -0.6][i % 3], 4.3, ['nia', 'eques', 'fuller', 'runner'][i % 4]), custom(o, [7.6, 3.6][i % 2], 4.4, ['veteran', 'porter', 'nia'][i % 3])
+for (const [i, o] of PROPS.filter((q) => STALLS.includes(q.k)).entries()) custom(o, i % 2 ? 0.7 : -0.8, 1.95, ['eques', 'nia', 'runner', 'fuller'][i % 4])
+for (const [i, o] of BUILDINGS.filter((q) => q.k === 'tavern').entries()) custom(o, -7.4, 8.1, 'porter'), custom(o, 1, 7.2, 'runner')
 // Behind the counters and the stalls: [the model, u, v in its own frame, who]
-const KEEPERS = { tabernae: [[-8.2, 1.1, 'vendor'], [0, 1.1, 'nia'], [8.2, 1.1, 'gaius']], houseA: [[-4.6, 3.7, 'gaius']], houseB: [[-3, 5.5, 'vendor']], houseC: [[-2.6, 2.4, 'fuller']], domus: [[-10.6, 10.6, 'gaius'], [4.8, 10.6, 'nia']], tavern: [[-7, 3.9, 'gaius'], [1, 3.9, 'nia']], bakery: [[-5.7, 2.2, 'vendor']], fullery: [[-5.9, 2.9, 'fuller']], magazzini: [[-18, 8.3, 'gaius'], [-6, 8.3, 'vendor'], [6, 8.3, 'fuller']], office: [[-7.2, 5.5, 'veteran'], [7.2, 5.5, 'eques']], smithy: [[0.2, 0.9, 'gaius']] }
-const STALLS = ['stallFood', 'stallFish', 'stallCloth', 'stallMetal', 'stallBank']
+const KEEPERS = { tabernae: [[-8.2, 1.1, 'vendor'], [0, 1.1, 'nia'], [8.2, 1.1, 'gaius']], houseA: [[-4.6, 3.7, 'gaius']], houseB: [[-3, 5.5, 'vendor']], houseC: [[-2.6, 2.4, 'fuller']], houseD: [[2.2, 2.4, 'vendor']], domus: [[-10.6, 10.6, 'gaius'], [4.8, 10.6, 'nia']], tavern: [[-7, 3.9, 'gaius'], [1, 3.9, 'nia']], bakery: [[-5.7, 2.2, 'vendor']], fullery: [[-5.9, 2.9, 'fuller']], magazzini: [[-18, 8.3, 'gaius'], [-6, 8.3, 'vendor'], [6, 8.3, 'fuller']], office: [[-7.2, 5.5, 'veteran'], [7.2, 5.5, 'eques']], smithy: [[0.2, 0.9, 'gaius']] }
 
+const PAD = 0.45
 // ---- Solids: what he cannot walk through. Boxes in their own frame, and rounds.
 export const SOLIDS = []
 const solid = (x, z, w, d, yaw = 0) => SOLIDS.push({ x, z, w, d, yaw, c: Math.cos(yaw), s: Math.sin(yaw) })
@@ -343,6 +456,12 @@ for (const [x, z, a, b, , yaw] of DUNES) round(CX + x, z, a, b, yaw)
 for (const [x, z, a, b, yaw] of POOLS) round(CX + x, z, a + 0.6, b + 0.6, yaw)
 for (const [x, z, w, d] of PANS) solid(CX + x, z, w, d)
 for (const [x, z, yaw, w, d] of VINES) solid(CX + x, z, w, d, yaw)
+// (Anyone who would stand in something, or in the middle of a street, stays at home.)
+const midway = (x, z) => STREETS.some((q) => q.at.slice(1).some(([bx, bz], i) => {
+  const [ax, az] = q.at[i], ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)))
+  return Math.hypot(x - ax - ux * t, z - az - uz * t) < 1.6
+}))
+for (const q of FOLK.splice(0)) if (!midway(q.x - CX, q.z) && !SOLIDS.some((o) => within(o, q.x, q.z, 0.4))) FOLK.push(q)
 for (const o of FOLK) round(o.x, o.z, o.r)
 for (const o of SOLIDS.slice(hard)) o.soft = true
 for (const o of BUILDINGS) for (const [u, t, id] of KEEPERS[o.k] || []) {
@@ -353,7 +472,6 @@ for (const [i, o] of PROPS.filter((q) => STALLS.includes(q.k)).entries()) {
   const [x, z] = turned(0, -0.85, o.yaw)
   FOLK.push({ x: o.x + x, z: o.z + z, yaw: o.yaw, id: ['vendor', 'gaius', 'nia', 'eques', 'vendor'][i % 5], pose: 'work' })
 }
-const PAD = 0.45
 export function within(o, x, z, pad = PAD) {
   const u = (x - o.x) * o.c - (z - o.z) * o.s,
     t = (x - o.x) * o.s + (z - o.z) * o.c
@@ -383,14 +501,14 @@ export const PLACES = {
   office: place('The grain office', 95, -94, 2, [89, -88]),
   scales: place('The scales of the grain office', 89, -94, 2, [89, -90.3]),
   ship: place('The grain ship', 52, -106, 2, [52, -118]), // 4.2: sacks are picked up here
-  warehouse: place('Gamala’s warehouse', 27, -93, 2, [27, -89]), // and carried here
+  warehouse: place('The bonded warehouse', 27, -93, 2, [27, -89]), // and carried here
   'warehouse-fight': place('Before the warehouse', 0, -98, 5, [27, -92]),
   'yard-fight': place('Old Wall Lane', 26, -58, 3, [27, -64]),
   forum: place('The forum of Ostia', -6, 0, 4, [-28, -20]),
   market: place('The metal seller', 38, -5, 2, [38, -10]),
   bank: place('The money-changer', 36, 5, 2, [36, 9.6]),
   temples: place('The four temples', 89, -26, 3, [89, -48]),
-  hercules: place('The temple of Hercules', -108, -38, 1.5, [-94, -60]),
+  hercules: place('The temple of Hercules', -68, -66, 2, [-80, -66]),
   tavern: place('The Dolphin', 73, 2, 2, [73, 6]),
   'sea-gate': place('The Sea Gate', -176, 49, 2, [-168, 46]),
   beach: place('The beach', -202, 58, 3, [-230, 70]), // the night walk of 4.3 begins

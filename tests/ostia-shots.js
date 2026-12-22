@@ -17,8 +17,9 @@ export const VIEWS = {
   landing: [-26, -106, 0.35, 0.3, 25], quay: [40, -103, 1.2, 0.3, 26], 'quay-west': [10, -100, -1.1, 0.3, 28], river: [60, -100, 3.0, 0.32, 34],
   office: [90, -96, 3.4, 0.28, 27], warehouse: [27, -98, 2.9, 0.3, 30], temples: [89, -24, 0.12, 0.3, 27], forum: [-6, 4, 0.5, 0.32, 30], 'forum-west': [8, 2, 1.3, 0.3, 28],
   decumanus: [62, 0, -1.45, 0.24, 24], tavern: [74, 1, 3.5, 0.28, 24], 'porta-romana': [200, 0, 1.45, 0.26, 26], 'gate-inside': [168, 0, -1.4, 0.26, 24], cardo: [-6, -60, 0.2, 0.3, 26],
-  hercules: [-108, -36, -0.7, 0.32, 32], 'sea-gate': [-184, 52, -1.3, 0.28, 28], beach: [-202, 64, -0.3, 0.26, 26], 'beach-walk': [-203, 118, 2.7, 0.28, 30], cove: [-147, 226, 0.9, 0.34, 34],
+  hercules: [-68, -66, -1.2, 0.3, 30], 'sea-gate': [-184, 52, -1.3, 0.28, 28], beach: [-202, 64, -0.3, 0.26, 26], 'beach-walk': [-203, 118, 2.7, 0.28, 30], cove: [-147, 226, 0.9, 0.34, 34],
   marsh: [221, 60, -0.8, 0.3, 32], lane: [92, 62, 0.7, 0.32, 25], fullers: [-60, 77, 2.8, 0.34, 27], laurentina: [34, 126, 0.15, 0.28, 28], boatyard: [-126, -56, 0.6, 0.34, 28],
+  ships: [52, -108, 0.9, 0.2, 17], barge: [-26, -108, 0.3, 0.25, 14], domus: [-32, 10, 3.1, 0.3, 26], smithy: [38, 67, 0.4, 0.3, 24], bakery: [64, 42, -1.4, 0.3, 24], kiln: [74, 160, -1.3, 0.3, 26], pines: [-50, 204, 0.6, 0.3, 30], stores: [144, -3, 0.1, 0.3, 27],
   above: [-6, -20, 0.2, 0.9, 144], 'above-quay': [60, -80, 2.9, 0.75, 120], 'above-west': [-120, 60, -0.8, 0.8, 144],
 }
 const only = process.env.ONLY?.split(','),
@@ -68,10 +69,17 @@ try {
             d.push(n - last)
             last = n
           }
-          return { calls: i.calls, triangles: i.triangles, ms: Math.round(d.sort((a, b) => a - b)[15] * 10) / 10 }
+          const parts = {}
+          __t.view.scene.traverseVisible((o) => {
+            if (!o.geometry || !(o.isMesh || o.isPoints)) return
+            let n = o.isBatchedMesh ? o._multiDrawCounts.subarray(0, o._multiDrawCount).reduce((a, b) => a + b, 0) : Math.min(o.geometry.drawRange.count, (o.geometry.index || o.geometry.attributes.position).count) * (o.isInstancedMesh ? o.count : 1)
+            const k = o.name || (o.isInstancedMesh ? 'inst' + o.geometry.drawRange.start : o.type)
+            parts[k] = (parts[k] || 0) + Math.round(n / 3)
+          })
+          return { parts: Object.entries(parts).sort((a, b) => b[1] - a[1]).slice(0, 9).map((v) => v.join(':')).join(' '), calls: i.calls, triangles: i.triangles, ms: Math.round(d.sort((a, b) => a - b)[15] * 10) / 10 }
         })
         rows.push({ size, light, name, ...r })
-        console.log(size, light, name.padEnd(13), r.calls, 'calls', r.triangles, 'triangles', r.ms, 'ms')
+        console.log(size, light, name.padEnd(13), r.calls, 'calls', r.triangles, 'triangles', r.ms, 'ms', process.env.PARTS ? r.parts : '')
         await page.screenshot({ path: `${out}/${size}-${light}-${name}.png` })
       }
     }

@@ -64,7 +64,33 @@ function houseC(b) { // a small gabled house, its workroom open to the street
   awning(b, -2.1, 3.7, 4, 3.3, 0.9, 0.35, false)
   wallLamp(b, 0.75, 2.6, 3.7)
   lamp(b, -2.1, 2.2, 3, 3.4, 0, 0)
-  if (b.fine) { b.box(3.9, 0, 4, 0.9, 0.8, 0.6, P.pale); amphora(b, 3.9, 0, 4.1 - 0.9 + 0.75, 0.9) }
+  amphora(b, 3.75, 0, 3.98, 0.95); amphora(b, 4.2, 0, 4, 0.9, P.clayPale)
+}
+function houseD(b) { // narrow and tall: a workshop below, two rooms over it, a wooden balcony on the street
+  const w = 9.4, d = 7.6, z = -0.5, F = z + d / 2
+  walls(b, 0, z, w, d, 0, 3.6, P.plaster, { f: [shop(2.2, 3.6, 0.12, 2.6, 3), door(-2.6, 1.3, 0.12, 2.4, P.stucco)], b: [win(-2, 1.9), door(2, 1.1)], l: [win(0, 1.9, 0.9, 1, P.teal)], r: [win(1, 1.9, 0.9, 1, P.teal)] }, { socle: P.red })
+  walls(b, 0, z, w, d, 3.6, 6.6, P.plaster, { f: [door(-2.6, 1.1, 3.75, 2.1, P.stucco), win(0.2, 4.5, 1, 1.2, P.teal), win(2.9, 4.5, 1, 1.2, P.teal)], b: [win(-2, 4.5), win(2, 4.5)], l: [win(-1.6, 4.5, 1, 1.1, P.teal), win(1.6, 4.5, 1, 1.1, P.teal)], r: [win(-1.6, 4.5, 1, 1.1, P.teal), win(1.6, 4.5, 1, 1.1, P.teal)] }, { socle: null })
+  b.box(-1.2, 3.55, F + 0.55, 6.6, 0.16, 1.2, P.wood, 'fblrtd')
+  for (const x of [-4.4, -2.2, 0, 2]) { b.box(x, 3.7, F + 1.08, 0.11, 0.95, 0.11, P.wood, 'fblr'); if (b.fine) b.limb([x, 2.9, F + 0.05], [x, 3.6, F + 0.95], 0.08, 0.08, P.wood, 5) }
+  b.box(-1.2, 4.62, F + 1.08, 6.5, 0.1, 0.14, P.wood)
+  if (b.fine) for (let i = 0; i < 17; i++) b.box(-4.3 + i * 0.39, 3.7, F + 1.08, 0.05, 0.92, 0.05, P.pale, 'fblr')
+  b.sway(0.05, () => { for (const [x, c, W] of [[-1.1, 0xc23a28, 1.1], [0.9, P.linen, 0.8]]) b.both(() => b.quad([x - W / 2, 3.75, F + 1.17], [x + W / 2, 3.75, F + 1.17], [x + W / 2, 4.74, F + 1.16], [x - W / 2, 4.74, F + 1.16], c)) })
+  band(b, 0, z, w + 0.02, d + 0.02, 6.12, 0.42, P.ochre, P.red)
+  pitched(b, 0, z, w, d, 6.6, { along: 'x', rise: 0.42, out: 0.75 })
+  wallLamp(b, -1.6, 2.6, F); lamp(b, 2.2, 2.3, F - 0.7, 3.6, 0, 0)
+}
+function yard(b) { // a back yard: a low wall, a lean-to with a hutch, jars, wood, a line of herbs
+  for (const [x, z, w, d] of [[0, -3.3, 9, 0.35], [-4.3, 0, 0.35, 6.9], [4.3, 0, 0.35, 6.9], [-2.9, 3.3, 3.1, 0.35], [2.9, 3.3, 3.1, 0.35]]) { b.flag(1, () => b.box(x, 0, z, w, 1.35, d, P.plaster, 'fblr')); b.box(x, 0, z, w + 0.06, 0.45, d + 0.06, P.wine, 'fblr'); b.box(x, 1.35, z, w + 0.18, 0.13, d + 0.2, 0xcf6a40) }
+  for (const s of both) b.box(s * 1.35, 0, 3.3, 0.42, 1.75, 0.46, P.travertine)
+  for (const x of [-3.9, -0.7]) b.box(x, 0, -0.9, 0.16, 2, 0.16, P.wood, 'fblr')
+  b.at(-2.3, 0, -2.05, () => slope(b, (u, s, h) => [2 * (2 * u - 1), 2 + 0.5 * s + h, 1.45 - 2.6 * s], 4, 2.6))
+  b.box(-3, 0, -2.4, 1.6, 0.9, 1, P.pale); if (b.fine) for (let i = 0; i < 5; i++) b.box(-3.6 + i * 0.3, 0.12, -1.88, 0.05, 0.66, 0.05, P.wood)
+  for (let i = 0; i < 3; i++) amphora(b, 1.1 + i * 0.55, 0, -2.8, 0.95, b.jit(P.clay, 0.1))
+  if (b.fine) for (let r = 0; r < 2; r++) for (let i = 0; i < 5 - r; i++) b.limb([3.1, 0.18 + r * 0.32, -2.4 + (i + r / 2) * 0.38], [4, 0.18 + r * 0.32, -2.4 + (i + r / 2) * 0.38], 0.17, 0.16, b.jit(P.pale, 0.14), 6)
+  else b.box(3.5, 0, -1.6, 0.9, 0.6, 1.9, P.pale)
+  b.sway(0.04, () => { b.limb([-3, 0, 1.6], [-2.9, 1.9, 1.6], 0.16, 0.12, 0x9a7a5a, 5); b.blob(-2.9, 2.7, 1.6, 1.35, 1, 1.25, b.jit(0x7f9640, 0.1), 7); if (b.fine) b.blob(-2.1, 2.3, 2, 0.8, 0.6, 0.8, 0x6a8338, 6) })
+  b.sway(0.02, () => { for (let i = 0; i < 5; i++) b.blob(3.3, 0.22, 0 + i * 0.62, 0.32, 0.26, 0.3, b.jit([P.leaf, 0x8c9950][i % 2], 0.12), 5) })
+  b.lathe([[0.42, 0], [0.4, 0.55], [0.46, 0.6], [0.36, 0.6], [0.34, 0.48], [0, 0.48]], b.fine ? 8 : 5, [P.tufa, P.tufa, P.tufa, P.tufa, 0x24505a])
 }
 function domus(b) { // an atrium house: shops and a tall door on the street, the hall's roof open in the middle, a garden behind
   const front = 12, H = 5.2, z0 = 1.6, D = 20.6 // the block from z −8.7 to 11.9; the garden behind it
@@ -113,8 +139,12 @@ function tabernae(b) { // five shops under one roof, a loft over each
   for (let i = 0; i <= 5; i++) { b.box(-w / 2 + bay * i, 0, F + 0.06, 0.62, 4.6, 0.22, P.tufa, 'flr'); b.box(-w / 2 + bay * i, 3.0, F + 0.1, 0.78, 0.2, 0.32, P.travertine) }
   b.box(0, 4.4, F + 0.1, w + 0.3, 0.2, 0.3, P.wood, 'flrd')
   lean(b, 0, z, w, d, 4.6, 0.3)
-  for (const i of [0, 2, 3]) awning(b, X(i), F, 3.5, 3.35, [1.5, 1.7, 1.3][i % 3], 0.6)
-  for (const i of [1, 4]) awning(b, X(i), F, 3.3, 3.2, 0.9, 0.3, false)
+  // No two fronts alike: a striped awning, a plain one let down low, a tiled pent roof, wares hung out, boards propped open.
+  awning(b, X(0), F, 3.5, 3.35, 1.7, 0.6)
+  b.at(X(1), 0, F, () => { slope(b, (u, s, h) => [1.75 * (2 * u - 1), 3.05 + 0.4 * s + h, 1.05 - 1.05 * s], 3.5, 1.15); for (const s of both) b.limb([s * 1.6, 2.3, 0], [s * 1.6, 3, 0.95], 0.06, 0.06, P.wood, 4) })
+  b.at(X(2), 0, F, () => { b.box(0, 2.95, 0.34, 3.4, 0.08, 0.08, P.wood); for (let i = 0; i < 7; i++) b.sway(0.03, () => { const x = -1.45 + i * 0.48; b.blob(x, 2.55 - (i % 3) * 0.12, 0.34, 0.12, 0.26, 0.12, [0x8a3a2a, 0xe0a13a, 0x6f8a3c][i % 3], 5) }) })
+  awning(b, X(3), F, 3.7, 3.2, 1.25, 0.95)
+  b.at(X(4), 0, F, () => { for (const s of both) b.at(s * 1.66, 0.1, 0.05, () => { b.box(s * 0.4, 0, 0.16, 0.8, 2.6, 0.07, 0x9a5a34, 'fblr'); for (const y of [0.5, 1.9]) b.box(s * 0.4, y, 0.21, 0.74, 0.12, 0.05, P.oak, 'f') }, s * -0.5); b.box(0.1, 0, 1, 2, 0.5, 0.6, P.pale); for (let i = 0; i < 4; i++) b.blob(-0.6 + i * 0.44, 0.6, 1, 0.19, 0.14, 0.2, b.jit(P.rope, 0.12), 6) })
   for (const i of [1, 3]) wallLamp(b, X(i) - bay / 2, 2.75, F + 0.05)
   for (let i = 0; i < 5; i++) lamp(b, X(i), 2.3, F - 0.8, 3.4, 0, 0)
 }
@@ -403,7 +433,7 @@ function tempietti(b) { // four alike on one podium (known: size, podium, six co
   const looks = [[P.red, 0x1f6f80, 'garland'], [0x1f6f80, P.red, 'rods'], [0xc98a22, 0x1f4c66, 'garland'], [0x5c7a35, 0x8c2a24, 'rods']]
   looks.forEach(([field, sky, frieze], i) => {
     const x = (i - 1.5) * 8.1
-    b.at(x, base, F - 1.5, () => temple(b, { X: 2.55, bay: 2, H: 4.6, base: 0, n: 4, free: 1.02, cella: 5.3, field, sky, frieze, lite: true, blockLen: 1.3 }))
+    b.at(x, base, F - 1.5, () => temple(b, { X: 2.55, bay: 2, H: 4.6, base: 0, n: 4, free: 1.02, cella: 5.3, field, sky, frieze, wallCol: 0xe6cfa2, colour: [1.0, 0.92, 0.68], lite: true, blockLen: 1.3 }))
     lamp(b, x, base + 3.2, F - 2.6, 4.2, 1, 0)
     b.at(x, base + 4.4, F - 2.5, () => hanging(b, 1.1, 0.8))
   })
@@ -508,11 +538,11 @@ function gateRoma(b) {
   gatehouse(b, { span: 7.6, pier: 4.4, deep: 7, spring: 4.3, H: 8.9, half: 3.1, towers: 3 })
   // the panel that names Cicero and Clodius (the lettering is ostia-signs.js), garlands, two gilt Victories
   for (const s of both) b.at(0, 0, 0, () => {
-    b.box(0, 7.55 - 0.15, 3.2, 7.2, 1.3, 0.2, P.stucco, 'flrtd'); b.box(0, 8.7, 3.24, 7.5, 0.2, 0.4, C.gold); b.box(0, 7.22, 3.24, 7.5, 0.18, 0.36, C.gold)
+    b.box(0, 7.4, 3.3, 7.2, 1.3, 0.5, P.stucco, 'flrtd'); b.box(0, 8.7, 3.34, 7.5, 0.2, 0.6, C.gold); b.box(0, 7.22, 3.34, 7.5, 0.18, 0.56, C.gold)
   }, s > 0 ? 0 : pi)
   if (b.fine) for (const s of both) b.at(s * 3.3, 9.24, 0, () => { b.box(0, 0, 0, 0.9, 0.5, 0.9, P.travertine); b.at(0, 0.5, 0, () => { b.lathe([[0.42, 0], [0.26, 0.7], [0.32, 1.15], [0.12, 1.4]], 8, [1.1, 0.62, 0.12]); b.blob(0, 1.6, 0, 0.17, 0.2, 0.17, [1.1, 0.62, 0.12], 7); for (const t of both) b.both(() => b.quad([t * 0.1, 0.7, -0.2], [t * 1, 1.1, -0.35], [t * 1.15, 1.95, -0.4], [t * 0.12, 1.35, -0.2], [1.1, 0.62, 0.12])) }) })
 }
-function gateTown(b) { gatehouse(b, { span: 7, pier: 4.4, deep: 6, spring: 3.9, H: 7.6, half: 2.8, towers: 2.4 }); for (const s of both) b.at(0, 0, 0, () => { b.box(0, 6.6 - 0.1, 2.7, 4.6, 0.75, 0.16, P.stucco, 'flrtd') }, s > 0 ? 0 : pi) }
+function gateTown(b) { gatehouse(b, { span: 7, pier: 4.4, deep: 6, spring: 3.9, H: 7.6, half: 2.8, towers: 2.4 }); }
 function postern(b) { gatehouse(b, { span: 5.4, pier: 2.2, deep: 4.4, spring: 3.4, H: 7.2, half: 2.4 }) }
 function quayGate(b) { gatehouse(b, { span: 9, pier: 2.2, deep: 4.4, spring: 3.3, H: 8.2, half: 3.9 }) }
 function oldGate(b) { gatehouse(b, { span: 9.6, pier: 2.4, deep: 3.2, spring: 2.7, H: 7.3, half: 4.05, stone: old, crown: 0xc2a47a, merlon: false }) }
@@ -666,17 +696,27 @@ function pine(b) { // the umbrella pine of this coast
 }
 function cypress(b) { b.limb([0, 0, 0], [0, 1.2, 0], 0.2, 0.18, 0x7e4e32, 5); b.sway(0.06, () => b.at(0, 0.7, 0, () => b.lathe(b.fine ? [[0.2, 0], [0.85, 0.9], [0.98, 2.3], [0.78, 4.4], [0.4, 6.2], [0, 7.4]] : [[0.3, 0], [0.95, 1.8], [0.55, 5], [0, 7.4]], b.fine ? 8 : 5, b.fine ? [0x35562f, 0x3f6335, 0x35562f, 0x466c3a, 0x4d7540] : 0x3f6335))) }
 function fig(b) { b.limb([0, 0, 0], [0.2, 1.7, 0], 0.22, 0.16, 0x9a7a5a, b.fine ? 6 : 4); if (b.fine) for (const [x, z] of [[1, 0.4], [-0.9, 0.5], [0, -1]]) b.limb([0.2, 1.5, 0], [x, 2.6, z], 0.12, 0.07, 0x9a7a5a, 4); b.sway(0.04, () => { const L = b.fine ? [[0, 3.4, 0, 1.4], [1, 2.9, 0.4, 1.1], [-1, 3, 0.5, 1.1], [0.1, 2.9, -1, 1.1]] : [[0, 3.1, 0, 1.9]]; L.forEach(([x, y, z, r], i) => b.blob(x, y, z, r, r * 0.78, r, b.jit([0x7f9640, 0x6a8338, 0x8fa64a][i % 3], 0.08), 7)) }) }
-function reeds(b) { b.sway(0.08, () => { for (let i = 0; i < (b.fine ? 13 : 4); i++) { const a = b.rand() * 6.3, r = Math.sqrt(b.rand()) * 1.25, x = Math.sin(a) * r, z = Math.cos(a) * r, h = 1.1 + b.rand() * 1.1, w = b.fine ? 0.09 : 0.24, l = (b.rand() - 0.5) * 0.5; b.both(() => b.tri([x - w, -0.1, z], [x + w, -0.1, z], [x + l, h, z + l * 0.6], b.jit([0x8c9a4c, 0xa8a458, 0x74873f][i % 3], 0.1), 0.7, 0.7, 1.05)); if (b.fine && i % 3 === 0) b.blob(x + l, h, z + l * 0.6, 0.06, 0.2, 0.06, 0x8a5a36, 4) } }) }
+function reeds(b) { // tall stems bending over, brown heads
+  b.sway(0.1, () => { for (let i = 0; i < (b.fine ? 22 : 6); i++) { const a = b.rand() * 6.3, r = Math.sqrt(b.rand()) * 1.2, x = Math.sin(a) * r, z = Math.cos(a) * r, h = 1.3 + b.rand() * 1.1, w = b.fine ? 0.045 : 0.11, l = (b.rand() - 0.5) * 0.9, k = (b.rand() - 0.5) * 0.7, c = b.jit([0xa9a95a, 0xc2b36c, 0x8b9a4c][i % 3], 0.1); b.both(() => { if (b.fine) b.quad([x - w, -0.1, z], [x + w, -0.1, z], [x + w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3], [x - w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3], c, 0.65, 0.65, 0.95, 0.95); b.tri(b.fine ? [x - w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3] : [x - w, -0.1, z], b.fine ? [x + w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3] : [x + w, -0.1, z], [x + l, h, z + k], c, 0.95, 0.95, 1.1) }); if (b.fine && i % 4 === 0) b.blob(x + l * 0.5, h * 0.93, z + k * 0.5, 0.055, 0.2, 0.055, 0x8a5a36, 4) } }) }
 function tuft(b) { b.sway(0.05, () => { for (let i = 0; i < (b.fine ? 8 : 3); i++) { const a = i * 2.4, x = Math.sin(a) * 0.12, z = Math.cos(a) * 0.12, o = 0.4 + (i % 3) * 0.16; b.both(() => b.tri([x - 0.07, -0.05, z], [x + 0.07, -0.05, z + 0.03], [Math.sin(a) * o, 0.5 + (i % 4) * 0.14, Math.cos(a) * o], b.jit([0xb7ad62, 0x9aa254, 0xc7b873][i % 3], 0.1), 0.75, 0.75, 1.1)) } }) }
-function bush(b) { b.sway(0.02, () => { for (const [x, y, z, r, c] of b.fine ? [[0, 0.45, 0, 0.8, 0x7c8c46], [0.6, 0.32, 0.3, 0.55, 0x66793c], [-0.55, 0.32, 0.2, 0.6, 0x8c9950]] : [[0, 0.4, 0, 0.95, 0x7c8c46]]) b.blob(x, y, z, r, r * 0.62, r, b.jit(c, 0.1), 6) }) }
+function bush(b) { // mastic and rosemary: ragged, many-pointed, never a boulder
+  const G = [0x7c8c46, 0x66793c, 0x93a052, 0x586b36]
+  b.sway(0.03, () => { const n = b.fine ? 26 : 9; for (let i = 0; i < n; i++) { const a = i * 2.4, t = Math.sqrt((i + 0.5) / n), o = t * 0.95, h = (1.05 - 0.55 * t) * (0.8 + b.rand() * 0.4), w = b.fine ? 0.2 : 0.42, x = Math.sin(a), z = Math.cos(a), p = [x * o * 0.45, 0, z * o * 0.45]; b.both(() => b.quad([p[0] - z * w * 0.4, -0.05, p[2] + x * w * 0.4], [p[0] + x * o * 0.45 - z * w, h * 0.55, p[2] + z * o * 0.45 + x * w], [x * o * 1.1, h, z * o * 1.1], [p[0] + x * o * 0.45 + z * w, h * 0.6, p[2] + z * o * 0.45 - x * w], b.jit(G[i % 4], 0.1), 0.55, 0.9, 1.15, 0.9)) } })
+}
 function vine(b) { b.box(0, 0, 0, 5.8, 0.16, 0.7, 0x94693f, 'fblrt'); for (const x of [-2.6, 0, 2.6]) b.box(x, 0, 0, 0.09, 1.55, 0.09, P.wood, 'fblr'); b.box(0, 1.35, 0, 5.8, 0.05, 0.05, P.wood); b.sway(0.02, () => { for (let i = 0; i < (b.fine ? 8 : 3); i++) { const n = b.fine ? 8 : 3; b.blob(-2.6 + (5.2 * i) / (n - 1), 1.15 + 0.1 * (i % 2), 0, b.fine ? 0.5 : 1, 0.38, 0.36, b.jit([0x7f9640, 0x6a8338, 0x93a24a][i % 3], 0.1), 5) } }) }
 function salt(b) { b.lathe([[0.95, 0], [0.6, 0.5], [0, 0.95]], b.fine ? 9 : 6, [1.15, 1.12, 1.02]); if (b.fine) { b.limb([0.9, 0, 0.5], [0.3, 1.5, 0.2], 0.04, 0.04, P.wood, 4) } }
 // ---- the ground's own stones: always drawn alike
 function kerb(b) { b.box(-0.5, -0.1, 0, 0.97, 0.21, 0.36, b.jit(0xb9a88c, 0.05), 'fbt'); b.box(0.5, -0.1, 0, 0.97, 0.2, 0.36, b.jit(0xa99879, 0.05), 'fbt') }
 function flags(b) { b.quad([-2, 0.012, 2], [2, 0.012, 2], [2, 0.012, -2], [-2, 0.012, -2], 0x9c7f58); let z = -2; for (const d of [1.2, 1.5, 1.3]) { let x = -2; for (const w of d === 1.5 ? [1.1, 1.7, 1.2] : [1.6, 1, 1.4]) { b.quad([x + 0.03, 0.035, z + d - 0.03], [x + w - 0.03, 0.035, z + d - 0.03], [x + w - 0.03, 0.035, z + 0.03], [x + 0.03, 0.035, z + 0.03], b.jit([0xd9bf92, 0xcfb285, 0xe2caa0][(b.rand() * 3) | 0], 0.05)); x += w } z += d } }
 function quayEdge(b) { // 4 m of the quay's face, its coping and a mooring ring
+  b.box(0, -2, 0.7, 4, 2, 1.1, 0x6f5d44, 'b')
   for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) b.box(-1 + i * 2 + (j % 2 ? 0 : 0.02), -1.9 + j * 0.6, 0.62, 1.96, 0.57, 1.1, b.jit([0xa08a66, 0x8f7b5b, 0xae9870][(i + j) % 3], 0.06), 'b')
   b.box(0, -0.12, 0.5, 3.96, 0.24, 1.2, b.jit(0xd9c49a, 0.04), 'fbt'); b.box(0, -1.3, 0.02, 0.4, 0.4, 0.1, P.iron, 'b')
+}
+function wharf(b) { // 4 m of the timber landing: piles, a beam, planks
+  for (const x of [-1.9, 0.1]) { b.limb([x, -2.2, 0.2], [x, 0.5, 0.16], 0.17, 0.16, P.oak, b.fine ? 6 : 4); b.limb([x + 0.9, -2.2, 0.9], [x + 0.9, -0.1, 0.9], 0.14, 0.14, P.oak, 4) }
+  b.box(0, -0.34, 0.38, 4, 0.24, 0.2, P.wood, 'fb'); b.box(0, -2, 1, 4, 2, 0.1, 0x4c3a2b, 'b')
+  const n = b.fine ? 9 : 1; for (let i = 0; i < n; i++) b.box(-2 + (4 * (i + 0.5)) / n, -0.1, 1.5, 4 / n - 0.04, 0.17, 2.6, b.jit([P.pale, 0xa87e52, 0x98683e][i % 3], 0.07), 'fbtlr')
 }
 // ---- tombs
 function tombA(b) { b.box(0, 0, 0, 5.6, 0.5, 5.6, P.travertine); for (const q of 'fblr') stones(b, faces(0, 0, 4.6, 4.6)[q], rowsOf(0.5, 4, 0.6), 1.3, { color: P.tufa, vary: 0.08, joint: 0.045, sunk: 0.04 }); b.frame([[0, 3.9, 0.8], [0.4, 4.15], [0.4, 4.45], [0, 4.5]], -2.3, 2.3, -2.3, 2.3, P.stucco, 9); b.box(0, 2.1, 2.33, 2.6, 1.2, 0.12, P.stucco); for (const x of both) for (const z of both) { b.box(x * 1.4, 4.5, z * 1.4, 0.5, 2, 0.5, P.stucco, 'fblr') } b.box(0, 6.5, 0, 3.7, 0.3, 3.7, P.red, 'fblrtd'); b.at(0, 6.8, 0, () => b.lathe([[2.5, 0], [0, 1.6]], 4, b.jit(0xcf5935, 0.06), 0, 2 * pi, pi / 4)); b.at(0, 4.5, 0, () => god(b, 1.4)); lamp(b, 0, 1.2, 3, 2.6, 0, 0) }
@@ -686,7 +726,7 @@ function tombC(b) { b.box(0, 0, 0, 4.8, 0.4, 4.8, P.travertine); b.lathe([[2, 0.
 function gull(b) { b.blob(0, 0, 0, 0.13, 0.12, 0.34, P.stucco, 6); b.blob(0, 0.07, 0.3, 0.09, 0.09, 0.1, P.stucco, 6); b.at(0, 0.05, 0.38, () => b.lathe([[0.03, 0], [0, 0.12]], 4, C.gold), 0, 1, pi / 2); for (const s of both) b.both(() => { b.quad([s * 0.08, 0.05, 0.16], [s * 0.08, 0.05, -0.14], [s * 0.55, 0.05, -0.14], [s * 0.55, 0.05, 0.12], 0xc9c4b8); b.tri([s * 0.55, 0.05, 0.12], [s * 0.55, 0.05, -0.14], [s * 0.98, 0.05, -0.16], 0x6a645e) }) }
 
 export const models = {
-  houseA: [houseA, 14.4, 13.4], houseB: [houseB, 14.6, 14], houseC: [houseC, 9.8, 8.8], domus: [domus, 27, 24], tabernae: [tabernae, 21, 7.4], tavern: [tavern, 20, 15], bakery: [bakery, 16, 13], fullery: [fullery, 18, 14], smithy: [smithy, 14, 10], kiln: [kiln, 12, 9], hut: [hut, 7, 5.6],
+  houseA: [houseA, 14.4, 13.4], houseB: [houseB, 14.6, 14], houseC: [houseC, 9.8, 8.8], houseD: [houseD, 9.8, 8.8], yard: [yard, 9, 7], domus: [domus, 27, 24], tabernae: [tabernae, 21, 7.4], tavern: [tavern, 20, 15], bakery: [bakery, 16, 13], fullery: [fullery, 18, 14], smithy: [smithy, 14, 10], kiln: [kiln, 12, 9], hut: [hut, 7, 5.6],
   horrea: [horrea, 46, 26], horreaSmall: [horreaSmall, 40, 22], magazzini: [magazzini, 42, 19.8], storesPorch: [storesPorch, 42, 4.2], office: [office, 26, 14], officePorch: [officePorch, 26, 4],
   tempietti: [tempietti, 33.5, 14.6], hercules: [hercules, 15.4, 27], templeA: [templeA, 13, 21], templeB: [templeB, 11, 19],
   wall: [wall, 11, 3.4], roundTower: [roundTower, 8, 8], squareTower: [squareTower, 8, 8], oldWall: [oldWall, 12, 2.6], oldWallLow: [oldWallLow, 12, 2.6], gateRoma: [gateRoma], gateTown: [gateTown], postern: [postern], quayGate: [quayGate], oldGate: [oldGate], fence: [fence, 6, 0.6],
@@ -695,6 +735,6 @@ export const models = {
   crane: [crane], sacks: [sacks], amphorae: [amphorae], crates: [crates], ropes: [ropes], bollard: [bollard], dolia: [dolia], timber: [timber], oxcart: [oxcart], handcart: [handcart], scales: [scales], modius: [modius], cippus: [cippus], altar: [altar], puteal: [puteal], statue: [statue], fasti: [fasti], sundial: [sundial], bench: [bench2], lampPost: [lampPost],
   stallFood: [stallFood], stallFish: [stallFish], stallCloth: [stallCloth], stallMetal: [stallMetal], stallBank: [stallBank], ropewalk: [ropewalk], washing: [washing], garden: [garden], milestone: [milestone], fishRack: [fishRack], nets: [nets], fireRing: [fireRing],
   pine: [pine], cypress: [cypress], fig: [fig], reeds: [reeds], tuft: [tuft], bush: [bush], vine: [vine], salt: [salt],
-  kerb: [kerb], flags: [flags], quayEdge: [quayEdge],
+  kerb: [kerb], flags: [flags], quayEdge: [quayEdge], wharf: [wharf],
   gull: [gull], sackLoad: [(b) => sack(b, 0, 0, 0, pi / 2, 0.95)], jarLoad: [(b) => amphora(b, 0, 0, 0, 0.85, P.clay, pi / 2, 0)],
 }

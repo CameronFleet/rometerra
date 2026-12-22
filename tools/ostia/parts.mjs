@@ -44,8 +44,8 @@ export function face(b, [map, len], v0, v1, color, holes = [], { step = 2.4, dep
   if (!b.fine) {
     paint(() => b.quad(map(u0, v0, 0), map(u1, v0, 0), map(u1, v1, 0), map(u0, v1, 0), color, 0.86, 0.86, 1, 1))
     for (const q of holes) {
-      const c = q.kind === 'shop' ? 0x4a281c : q.kind === 'door' ? P.oak : q.kind === 'arch' ? P.oak : 0x3a211a
-      b.quad(map(q.u0, q.v0, 0.05), map(q.u1, q.v0, 0.05), map(q.u1, q.v1, 0.05), map(q.u0, q.v1, 0.05), c)
+      const c = q.kind === 'shop' ? 0x4a281c : q.kind === 'door' ? P.oak : q.kind === 'arch' ? P.oak : 0x4c2a1c
+      b.lit(q.kind === 'shop' ? 1.8 : q.kind === 'window' && !q.dark && holes.indexOf(q) % 2 ? 2.4 : 0, () => b.quad(map(q.u0, q.v0, 0.05), map(q.u1, q.v0, 0.05), map(q.u1, q.v1, 0.05), map(q.u0, q.v1, 0.05), c))
     }
     return
   }
@@ -108,7 +108,8 @@ function opening(b, map, q, color, depth) {
     return
   }
   // Windows: a warm room behind bars or a shutter ajar; slits high in a warehouse wall.
-  b.lit(q.dark ? 0 : 1.5, () => b.quad(map(u0, v0, -D), map(u1, v0, -D), map(u1, v1, -D), map(u0, v1, -D), q.dark ? 0x35201a : 0x5e3320))
+  const awake = !q.dark && b.rand() < 0.6 // somebody has a lamp in there
+  b.lit(q.dark ? 0 : awake ? 2.5 : 0.5, () => b.quad(map(u0, v0, -D), map(u1, v0, -D), map(u1, v1, -D), map(u0, v1, -D), q.dark ? 0x35201a : awake ? 0x80492a : 0x4c2a1c))
   slab(u0 - 0.12, u1 + 0.12, v0 - 0.14, v0, 0, 0.16, P.travertine)
   if (kind === 'slit') { slab(m - 0.03, m + 0.03, v0, v1, -0.12, 0.05, P.iron); return }
   slab(u0 - 0.1, u1 + 0.1, v1, v1 + 0.14, 0, 0.1, P.wood)
@@ -291,7 +292,7 @@ export function hull(b, { L, B, H, keel = -0.5, rise = 1.4, stern = 1.8, color =
   for (let i = 0; i <= n; i++) {
     const t = (i / n) * 2 - 1, a = Math.abs(t)
     const w = (B / 2) * (blunt ? (1 - a ** 6 * 0.42) : Math.max(0.02, (1 - a ** 2.6) ** 0.62)), y = H + (t < 0 ? stern : rise) * a ** 2.4
-    S.push([(t * L) / 2 * (1 + 0.0 * a), w, y, keel + (blunt ? 0.5 : 0.9) * a ** 4 * H])
+    S.push([(t * L) / 2 * (1 + 0.0 * a), w, y, keel + (blunt ? 0.2 : 0.9) * a ** 4 * H])
   }
   const ring = b.fine ? [[0.12, 0], [0.78, 0.18], [0.98, 0.5], [1, 0.8], [1.03, 1]] : [[0.12, 0], [0.98, 0.45], [1.02, 1]]
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (let j = 0; j < ring.length - 1; j++) {
@@ -299,6 +300,11 @@ export function hull(b, { L, B, H, keel = -0.5, rise = 1.4, stern = 1.8, color =
     const c = j === ring.length - 2 && b.fine ? wale : b.fine ? b.jit(color, 0.05) : color
     const Q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]
     b.both(() => (s > 0 ? b.quad(...Q, c) : b.quad(Q[1], Q[0], Q[3], Q[2], c)))
+  }
+  // A blunt boat has a flat board at each end.
+  if (blunt) for (const q of [0, n]) for (let j = 0; j < ring.length - 1; j++) {
+    const p = (s, k) => [S[q][0], S[q][3] + (S[q][2] - S[q][3]) * ring[k][1], s * S[q][1] * ring[k][0]]
+    b.both(() => b.quad(p(1, j), p(-1, j), p(-1, j + 1), p(1, j + 1), j === ring.length - 2 && b.fine ? wale : dim(color, 0.92)))
   }
   const inner = 0.9
   for (let i = 0; i < n; i++) { // deck planks and the rail's cap

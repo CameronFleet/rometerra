@@ -1,11 +1,13 @@
 // What is written in Ostia (W2): painted signs, inscriptions, a calendar, and what people scratched on the walls.
-// One picture holds them all. The words: Porta Romana's follow the inscription found there (CIL XIV 4707, a later copy
-// that names Cicero and Clodius), the boundary stones CIL XIV 4702 (Caninius); the rest is made up in the manner of the time.
+// One picture holds them all. Porta Romana: the inscription found there (CIL XIV 4707) is a copy of about AD 90 that
+// gives Cicero his due. In 49 BC the gate carried Clodius's name alone, over Cicero's cut out ("he wrote his own name on
+// your monuments"); the wording here is made up from that. The boundary stones are CIL XIV 4702 (Caninius). The rest is
+// made up in the manner of the time; the two other gates carry nothing, as their ancient names are not known.
 import * as T from 'three'
 const W = 1024, H = 1024
 // name: [x, y, w, h] in the picture
 const PLACES = {
-  roma: [0, 0, 1024, 180], office: [0, 184, 640, 60], horrea: [0, 248, 560, 64], horreaB: [0, 316, 560, 64], marina: [0, 384, 512, 84], laurentina: [0, 472, 512, 84],
+  roma: [0, 0, 1024, 180], office: [0, 184, 640, 60], horrea: [0, 248, 560, 64], horreaB: [0, 316, 560, 64], 
   tavern: [0, 560, 640, 100], cippus: [648, 184, 170, 280], fasti: [648, 470, 370, 230], ship: [0, 668, 400, 200], tally: [404, 706, 240, 120], votes: [404, 830, 420, 90], tariff: [830, 184, 190, 280], thais: [0, 872, 400, 80], stores: [0, 956, 560, 64], love: [570, 930, 440, 80],
 }
 let kept = null
@@ -24,17 +26,21 @@ function draw(c) {
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   let [x, y, w, h, l, t] = box('roma', '#f7e8c6')
-  ;[['SENATVS · POPVLVSQVE · ROMANVS', 44], ['COLONIAE · OSTIENSIVM · MVROS · ET · PORTAS · DEDIT', 34], ['M · TVLLIVS · CICERO · COS · FECIT · CVRAVITQVE', 34], ['P · CLODIVS · PVLCHER · TR · PL · CONSVMMAVIT', 34]].forEach(([s, z], i) => text(s, x, t + 30 + i * 41, z, '#9d2a1c', w - 40))
+  // Another man's name, cut out of the stone but not quite gone.
+  c.globalAlpha = 0.2
+  text('M · TVLLIVS · M · F · CICERO · COS', x, t + 32, 44, '#5a3a28', w - 60)
+  c.globalAlpha = 1
+  c.strokeStyle = 'rgba(120,84,54,.3)'
+  c.lineWidth = 3
+  for (let i = 0; i < 90; i++) (c.beginPath(), c.moveTo(l + 90 + i * 9.4, t + 14 + ((i * 7) % 9)), c.lineTo(l + 100 + i * 9.4, t + 48 - ((i * 5) % 11)), c.stroke())
+  text('P · CLODIVS · P · F · PVLCHER · TR · PL', x, t + 88, 50, '#9d2a1c', w - 40)
+  text('MVROS · ET · PORTAS · COLONIAE · DEDIT', x, t + 142, 42, '#9d2a1c', w - 40)
   ;[x, y, w] = box('office', '#1f6474')
   text('QVAESTOR · OSTIENSIS · FRVMENTO', x, y + 2, 34, '#ffd986', w - 30)
   ;[x, y, w] = box('horrea', '#b0301f')
-  text('HORREA · GAMALIANA', x, y + 2, 42, '#ffdf98', w - 30)
+  text('HORREA', x, y + 2, 42, '#ffdf98', w - 30)
   ;[x, y, w] = box('horreaB', '#b0301f')
   text('HORREA · FRVMENTARIA', x, y + 2, 42, '#ffdf98', w - 30)
-  ;[x, y, w] = box('marina', '#f7e8c6')
-  text('PORTA · MARINA', x, y + 2, 50, '#9d2a1c', w - 30)
-  ;[x, y, w] = box('laurentina', '#f7e8c6')
-  text('PORTA · LAVRENTINA', x, y + 2, 44, '#9d2a1c', w - 30)
   ;[x, y, w, h, l, t] = box('stores', '#8a2a22')
   text('VINVM · OLEVM · GARVM', x, y + 2, 38, '#ffdf98', w - 30)
   // The Dolphin.
@@ -59,16 +65,12 @@ function draw(c) {
   // Caninius's boundary stone.
   ;[x, y, w, h, l, t] = box('cippus', '#ecdcb6')
   ;['C·CANINIVS', 'C·F', 'PR·VRB', 'DE·SEN', 'SENT', 'POPLIC', 'IOVDIC'].forEach((s, i) => text(s, x, t + 26 + i * 38, 27, '#8e2b1e', w - 16))
-  // The calendar: January to April, the feasts and the year's consuls (49 BC).
+  // The magistrates' list: the consuls down to this very year (53 to 49 BC).
   ;[x, y, w, h, l, t] = box('fasti', '#fbf1d8')
-  text('L · LENTVLO · C · MARCELLO · COS', x, t + 18, 20, '#a3261d', w - 14)
-  ;['IAN', 'FEB', 'MAR', 'APR'].forEach((m, i) => {
-    const X = l + 47 + i * 92
-    text(m, X, t + 44, 22, '#a3261d', 80)
-    c.fillStyle = '#cdb48a'
-    if (i) c.fillRect(X - 46, t + 34, 2, h - 44)
-    for (let k = 0; k < 9; k++) text(['K', 'NON', 'EID', 'C', 'F', 'N', 'NP', 'F', 'C'][(k * 5 + i * 2) % 9] + ' · ' + 'ABCDEFGH'[(k + i) % 8], X, t + 66 + k * 18, 14, k % 4 ? '#5a4232' : '#a3261d', 78)
-  })
+  text('CONSVLES', x, t + 24, 30, '#a3261d', w - 14)
+  c.fillStyle = '#cdb48a'
+  c.fillRect(l + 16, t + 42, w - 32, 2)
+  ;['CN · DOMITIVS · M · MESSALLA', 'CN · POMPEIVS · III', 'SER · SVLPICIVS · M · MARCELLVS', 'L · PAVLLVS · C · MARCELLVS', 'C · MARCELLVS · L · LENTVLVS'].forEach((s, i) => text(s, x, t + 66 + i * 35, 23, i % 2 ? '#a3261d' : '#4a3026', w - 24))
   // The tavern's prices.
   ;[x, y, w, h, l, t] = box('tariff', '#f3e3bf')
   text('CAVPO', x, t + 24, 26, '#8e2b1e', w - 16)
@@ -128,14 +130,12 @@ function picture() {
 // Where they hang: by the model or the building's id, [words, x, y, z, width, height, turn], in the building's frame.
 const HALF = Math.PI / 2
 export const SIGNS = {
-  'porta-romana': [['roma', 0, 8.03, 3.32, 6.9, 1.2, 0], ['roma', 0, 8.03, -3.32, 6.9, 1.2, Math.PI]],
-  'sea-gate': [['marina', 0, 6.87, 2.8, 4.3, 0.68, 0], ['marina', 0, 6.87, -2.8, 4.3, 0.68, Math.PI]],
-  'porta-laurentina': [['laurentina', 0, 6.87, 2.8, 4.3, 0.68, 0], ['laurentina', 0, 6.87, -2.8, 4.3, 0.68, Math.PI]],
-  officePorch: [['office', 0, 4.75, 1.89, 5.8, 0.54, 0]],
-  'horrea-gamala': [['horrea', 0, 6.97, 13.37, 5.6, 0.64, 0], ['ship', -9.9, 2.6, 13.02, 2.6, 1.3, 0]],
+  'porta-romana': [['roma', 0, 8.03, 3.57, 6.9, 1.2, 0], ['roma', 0, 8.03, -3.57, 6.9, 1.2, Math.PI]],
+  officePorch: [['office', 0, 4.75, 1.945, 5.8, 0.54, 0]],
+  'bonded-warehouse': [['horrea', 0, 6.97, 13.37, 5.6, 0.64, 0], ['ship', -9.9, 2.6, 13.02, 2.6, 1.3, 0]],
   horrea: [['horreaB', 0, 6.97, 13.37, 5.6, 0.64, 0]],
   horreaSmall: [['horreaB', 0, 6.97, 11.37, 5.6, 0.64, 0], ['tally', 16.4, 2.4, 11.0, 1.4, 0.7, 0]],
-  storesPorch: [['stores', 0, 4.34, 1.98, 5, 0.56, 0]],
+  storesPorch: [['stores', 0, 4.34, 2.045, 5, 0.56, 0]],
   tavern: [['tavern', -1, 4.62, 5.92, 4.9, 0.76, 0], ['tariff', 4.0, 2.05, 5.24, 0.95, 1.4, 0]],
   fullery: [['votes', 4.4, 3.8, 4.13, 5.4, 1.1, 0]],
   smithy: [['thais', 0.6, 2.2, -0.48, 2, 0.4, 0]],

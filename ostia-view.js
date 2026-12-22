@@ -20,7 +20,7 @@ import { crowd } from './ostia-crowd.js'
 import { lettering, SIGNS, SCRATCHED } from './ostia-signs.js'
 import { CX, RIVER, LEVEL, STREETS, BUILDINGS, SHIPS, PROPS, FENCES, VINES, DUNES, POOLS, PANS, SHORE, WALL, SOLIDS, shore, blocked, within, onQuay } from './ostia.js'
 
-const NEAR_TRIANGLES = 74000 // for the near versions in sight
+const TRIANGLES = 130000 // for the town, what is strewn about it and its people, in any view
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
 const TINTS = [0xffffff, 0xffffff, 0xffffff]
 const town = assemble(take())
@@ -238,7 +238,7 @@ export function build({ scene }) {
     } else if (o.porch) fades(q, { w: o.w, d: o.d, h: o.h }, { up: 3.6, thin: true })
     else fades(q, { w: o.w, d: o.d, h: Math.max(3, q.h - (o.round ? 1.5 : 0)) })
   }
-  const CROWNS = { pine: [6.4, 6.4, 6.6, 9.6], fig: [3.6, 3.6, 1.9, 4.5], cypress: [1.9, 1.9, 0.8, 8], crane: [4, 5, 0.4, 8.8], stallFood: [4.4, 3, 2, 3], stallFish: [4.4, 3, 2, 3], stallCloth: [4.4, 3, 2, 3], stallMetal: [4.4, 3, 2, 3], stallBank: [4.4, 3, 2, 3], washing: [6, 0.5, 0.6, 2.6], nets: [6, 0.5, 0.2, 2.3], stocks: [10.5, 4, 0.2, 3.4], statue: [1.6, 1.6, 0.2, 4.2] }
+  const CROWNS = { yard: [9, 7, 1.4, 3.6], pine: [6.4, 6.4, 6.6, 9.6], fig: [3.6, 3.6, 1.9, 4.5], cypress: [1.9, 1.9, 0.8, 8], crane: [4, 5, 0.4, 8.8], stallFood: [4.4, 3, 2, 3], stallFish: [4.4, 3, 2, 3], stallCloth: [4.4, 3, 2, 3], stallMetal: [4.4, 3, 2, 3], stallBank: [4.4, 3, 2, 3], washing: [6, 0.5, 0.6, 2.6], nets: [6, 0.5, 0.2, 2.3], stocks: [10.5, 4, 0.2, 3.4], statue: [1.6, 1.6, 0.2, 4.2] }
   const written = []
   for (const o of PROPS) {
     const q = item({ ...o, w: 0, d: 0 })
@@ -294,7 +294,7 @@ export function build({ scene }) {
   }
   lay(strew)
   const sets = Object.entries(strewing).map(([k, list]) => {
-    const reach = { kerb: 78, flags: 88, quayEdge: 130, tuft: 60, reeds: 105, bush: 110, vine: 120, salt: 140 }[k]
+    const reach = { kerb: 78, flags: 88, quayEdge: 130, wharf: 130, tuft: 60, reeds: 105, bush: 110, vine: 120, salt: 140 }[k]
     const close = { reeds: 26, bush: 30, vine: 30, tuft: 60 }[k] ?? reach
     const make = (v, n) => {
       const m = new T.InstancedMesh(sliceOf(k, v), strewn, n)
@@ -372,7 +372,8 @@ export function build({ scene }) {
     frustum = new T.Frustum(),
     looked = new T.Vector3()
   let ticked = false,
-    triangles = 0
+    triangles = 0,
+    strewnTriangles = 0
   const set = (q, near) => {
     q.near = near
     batch.setGeometryIdAt(q.id, batch.ids[q.k + (near ? 'near' : 'far')])
@@ -386,16 +387,17 @@ export function build({ scene }) {
     for (const q of items) {
       if (!q.shown || !frustum.intersectsSphere(q.sphere)) continue
       const d = Math.max(0, Math.hypot(q.x - lens.x, q.y + q.h / 2 - lens.y, q.z - lens.z) - q.r)
-      if (d > 300) continue
+      if (q.gone) continue
       q.key = (d + 4) * (q.want ? 0.86 : 1) * (1 + q.triangles / 60000)
       sight.push(q)
     }
     sight.sort((a, b) => a.key - b.key)
-    let left = NEAR_TRIANGLES
+    let left = TRIANGLES - strewnTriangles - people.triangles
+    for (const q of sight) left -= (q.entry?.ghost ?? 1) < 0.999 ? (q.near ? q.triangles : q.spare) * 2 : q.spare // (a faded thing is drawn twice)
     for (const q of sight) {
-      const fits = q.triangles <= left && q.key < 230
-      if (fits) left -= q.triangles
-      else if (q.triangles < 9000) left -= 0
+      const more = q.triangles - q.spare,
+        fits = more <= left && q.key < 230
+      if (fits) left -= more
       q.want = fits
       if (q.want === q.near) continue
       const busy = dots.find((m) => m.item === q)
@@ -417,7 +419,7 @@ export function build({ scene }) {
       free.visible = true
       if (!q.want) set(q, false)
     }
-    triangles = NEAR_TRIANGLES - left
+    triangles = TRIANGLES - left
   }
   const before = batch.onBeforeRender
   batch.onBeforeRender = function (renderer, scene, camera, ...rest) {
@@ -444,6 +446,7 @@ export function build({ scene }) {
       dx = looked.x / l,
       dz = looked.z / l,
       steep = looked.y < -0.75
+    strewnTriangles = 0
     for (const s of sets) {
       let a = 0,
         b = 0
@@ -460,6 +463,7 @@ export function build({ scene }) {
         if (d < s.close || !s.far) a < s.near.instanceMatrix.count && s.near.setMatrixAt(a++, q.m)
         else b < s.far.instanceMatrix.count && s.far.setMatrixAt(b++, q.m)
       }
+      strewnTriangles += (a * s.near.geometry.drawRange.count + b * (s.far?.geometry.drawRange.count || 0)) / 3
       for (const [m, n] of [[s.near, a], [s.far, b]]) {
         if (!m) continue
         m.count = n
@@ -529,9 +533,11 @@ export function build({ scene }) {
         m.visible = false
       }
       for (const q of items) {
+        // Small things are not worth their triangles far off, in the haze.
+        q.gone = lens.seen && Math.hypot(q.x - lens.x, q.z - lens.z) > lens.y * 1.5 + 45 + q.r * (q.gone ? 21 : 23)
         const faded = q.entry && (q.entry.ghost ?? 1) < 0.999
         if (q.solo) q.solo.visible = faded && q.shown
-        batch.setVisibleAt(q.id, q.shown && !faded)
+        batch.setVisibleAt(q.id, q.shown && !faded && !q.gone)
       }
       people.update(p, t, dt, clearView)
     },
@@ -563,10 +569,11 @@ function lay(strew) {
         }
       }
   // Flagstones: the quay, the forum, the way to the four temples.
-  for (let x = -144; x < 184; x += 4) for (const z of [-109, -105]) strew('flags', CX + x, z, ((x * 7 + z) & 1) * Math.PI, 1, 0.01)
+  // (West of the crossing the landing is of timber: only the part before the stores is built in stone.)
+  for (let x = -48; x < 184; x += 4) for (const z of [-109, -105]) strew('flags', CX + x, z, ((x * 7 + z) & 1) * Math.PI, 1, 0.01)
   for (let x = -42; x < 34; x += 4) for (const z of [-14.6, -10.6, -6.6, 6.6, 10.6]) if (Math.abs(x + 6) > 5.2) strew('flags', CX + x, z, ((x + z) & 1) * Math.PI, 1, 0.006)
   for (let z = -33; z < -7; z += 4) for (const x of [87.2, 91.2]) strew('flags', CX + x, z, ((z * 3 + x) & 1) * Math.PI, 1, 0.006)
-  for (let x = -144; x < 184; x += 4) strew('quayEdge', CX + x, RIVER.bank, 0, 1, 0.03)
+  for (let x = -144; x < 184; x += 4) strew(x < -50 ? 'wharf' : 'quayEdge', CX + x, RIVER.bank, 0, 1, 0.03)
   // Vines in rows.
   for (const [x, z, yaw, w, d] of VINES)
     for (let r = 0; r < d / 2.9; r++)
@@ -574,9 +581,8 @@ function lay(strew) {
         const [u, v] = turned(-w / 2 + 3 + i * 6, -d / 2 + 1.4 + r * 2.9, yaw)
         strew('vine', CX + x + u, z + v, yaw)
       }
-  PANS.forEach(([x, z, w, d], k) => {
-    if (k % 4 === 0 || k % 4 === 3) for (let i = 0; i < 3; i++) strew('salt', CX + x - w / 3 + i * 4.4, z + (hash(k + i) - 0.5) * d * 0.6, i, 0.7 + hash(k * 3 + i) * 0.5)
-  })
+  // What salt is left from the summer, by the salt-worker's shed.
+  for (const [x, z, r] of [[257, 31.6, 1.1], [259.6, 32.4, 0.9], [255, 33.6, 0.7]]) strew('salt', CX + x, z, x, r)
   // Reeds round the pools and along the river; tufts and low scrub where nobody walks.
   POOLS.forEach(([x, z, a, b, yaw], k) => {
     const n = Math.round((a + b) * 1.1)
@@ -596,14 +602,14 @@ function lay(strew) {
     for (let i = 0, j = wall.length - 1; i < wall.length; j = i++) if (wall[i][1] > z !== wall[j][1] > z && x < ((wall[j][0] - wall[i][0]) * (z - wall[i][1])) / (wall[j][1] - wall[i][1]) + wall[i][0]) on = !on
     return on
   }
-  for (let i = 0; i < 3400; i++) {
+  for (let i = 0; i < 8000; i++) {
     const x = -205 + hash(i) * 490, z = -108 + hash(i + 0.37) * 400
     const s = shore(x, z)
     if (s < 4 || (s < 9 && x < -150) || onQuay(CX + x) && z < -88) continue
     if (STREETS.some((q) => inside(q, x, z, q.paved ? 1.2 : 0.3))) continue
     const dune = DUNES.some(([a, b, w, d]) => ((x - a) / w) ** 2 + ((z - b) / d) ** 2 < 1)
     if (blocked(CX + x, z, 0.2) && !dune) continue
-    if (town(x, z) && hash(i + 0.6) > 0.16) continue
+    if (town(x, z) && (hash(i + 0.6) > 0.16 || (Math.abs(x + 4) < 42 && Math.abs(z) < 18) || (Math.abs(x - 89) < 6 && z > -36 && z < 0))) continue
     if (dune) {
       const [a, b, w, d, h] = DUNES.find(([a, b, w, d]) => ((x - a) / w) ** 2 + ((z - b) / d) ** 2 < 1)
       const k = Math.min(1, Math.hypot((x - a) / w, (z - b) / d) / 1.12)

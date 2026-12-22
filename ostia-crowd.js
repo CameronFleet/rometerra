@@ -164,13 +164,13 @@ export function crowd(root, gullLook, loads) {
     root.add(m)
     return { m, gait, n: 0, max: n }
   }
-  const kinds = Object.fromEntries(ids.map((id) => [id, looksOf(id).map((g, far) => make(g, far ? 24 : 8))]))
+  const kinds = Object.fromEntries(ids.map((id) => [id, looksOf(id).map((g, far) => make(g, far ? 24 : 6))]))
   const carried = loads.map((g) => make(g, 26))
   const flock = make(gullLook, 26)
   const streets = lanes()
   const walkers = []
   const total = streets.reduce((n, q) => n + q.pts.length, 0)
-  for (let i = 0; i < 96; i++) {
+  for (let i = 0; i < 130; i++) {
     let k = Math.floor(hash(i) * total),
       q = streets.find((s) => (k -= s.pts.length) < 0)
     const heading = hash(i + 0.5) < 0.5 ? 1 : -1
@@ -204,6 +204,9 @@ export function crowd(root, gullLook, loads) {
   }
   const all = [...Object.values(kinds).flat(), ...carried, flock]
   return {
+    get triangles() {
+      return all.reduce((n, q) => n + (q.n * q.m.geometry.attributes.position.count) / 3, 0)
+    },
     get drawn() {
       return drawn
     },
@@ -282,7 +285,7 @@ export function crowd(root, gullLook, loads) {
           const [fine, far] = kinds[q.a.id]
           const size = q.a.size * Math.min(1, (80 - q.d) / 8)
           const lift = 0.07 + (q.a.y || 0)
-          const close = q.d < 34 && full < 14 && put(fine, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed)
+          const close = q.d < 34 && full < 10 && put(fine, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed)
           if (close) full++
           else if (!put(far, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed)) continue
           if (q.a.load) put(carried[q.a.load - 1], q.x + Math.cos(q.yaw) * 0.3 * size, lift + 1.72 * size, q.z - Math.sin(q.yaw) * 0.3 * size, q.yaw + (q.a.load === 2 ? Math.PI / 2 : 0), size, 0, 0, 9, 0)
