@@ -40,7 +40,7 @@ export function podium(b, { x0, x1, z0, z1, y = 0, h, stone = S.travertine, trim
   for (const s of sides) {
     const [m, l] = sideOf(R, s, y), hs = holes[s] || [], j = joins[s] || '', L = j.includes('l') ? 0 : 1, r = j.includes('r') ? 0 : 1
     K.ashlar(b, m, -l, l, b.level ? B : 0, h - (b.level ? G : G * 0.7), stone, { holes: hs, course, block, vary })
-    if (foot && b.level) { const n = max(1, round((h - B - G) / course)), v = B + ((h - B - G) * min(foot, n)) / n; if (b.level === 2) K.ashlar(b, (u, q, e) => m(u, q, e + 0.035), -l, l, B, v, footStone, { holes: hs, course: (h - B - G) / n, block, vary }); else skin(b, m, -l, l, B, v, footStone, { holes: hs, du: 99, dv: 99, h: 0.03, vary: 0 }) }
+    if (foot && b.level) { const n = max(1, round((h - B - G) / course)), v = B + ((h - B - G) * min(foot, n)) / n; if (b.level === 2) K.ashlar(b, (u, q, e) => m(u, q, e + 0.035), -l - 0.035 * L, l + 0.035 * r, B, v, footStone, { holes: hs, course: (h - B - G) / n, block, vary }); else skin(b, m, -l, l, B, v, footStone, { holes: hs, du: 99, dv: 99, h: 0.03, vary: 0 }) }
     const cuts = hs.filter((q) => q[2] < 0.05).sort((p, q) => p[0] - q[0]); let u = -l, left = L
     const footing = b.level ? [[o, 0, 0.8], [o, B * 0.36], [o * 0.86, B * 0.42, 0.75], [o * 0.78, B * 0.62], [o * 0.4, B * 0.74, 0.85], [o * 0.2, B * 0.96], [0, B]] : [[o, 0, 0.85], [o * 0.8, B * 0.7], [0, B]]
     for (const q of [...cuts, null]) { mould(b, m, u, q ? q[0] : l, footing, b.level ? [stone, trim, stone, trim, stone, trim] : stone, { l: left, r: q ? 0 : r }); if (q) { u = q[1]; left = 0 } }
@@ -145,13 +145,15 @@ export function roof(b, { X, z0, z1, y, slope = 0.36, out = 0.75, stone = STUCCO
   if (picture) for (const [f, z, yaw] of [['f', z1, 0], ['b', z0, pi]]) b.at(0, y, 0, () => b.at(0, 0, z + (yaw ? -1 : 1) * 0.06, () => picture(f), yaw), 0)
 }
 // ---- the closed room. x: half its outer width; z0 back, z1 front; h its walls. door: { half, high } in the middle of the front, or null. Drafted stucco blocks, a plinth, flat pillars at the corners.
-// Its inside is yours; the door's reveal is drawn `thick` deep.
-export function room(b, { x, z0, z1, y, h, door, thick = 0.8, stone = STUCCO, trim = S.ivory, plinth = 0.7, course = 0.95, block = 2.3, pillar = 0.9, out = 0.12, vary = 0.03, frame = {} }) {
+// pillars: { side: how many more flat pillars between the corner ones }, evenly spaced. Its inside is yours; the door's reveal is drawn `thick` deep.
+export function room(b, { x, z0, z1, y, h, door, thick = 0.8, stone = STUCCO, trim = S.ivory, plinth = 0.7, course = 0.95, block = 2.3, pillar = 0.9, pillars = {}, out = 0.12, vary = 0.03, frame = {} }) {
   const R = { x0: -x, x1: x, z0, z1 }, hole = door ? [[-door.half, door.half, 0, door.high]] : []
   for (const s of 'fblr') {
     const [m, l] = sideOf(R, s, y), holes = s === 'f' ? hole : []
     K.ashlar(b, m, -l, l, 0, h, stone, { holes, course, block, vary })
-    if (!b.level) continue
+    const flat = range(pillars[s] || 0).map((i) => (-l + pillar / 2) + ((2 * l - pillar) * (i + 1)) / (pillars[s] + 1))
+    if (!b.level) { for (const u of flat) pane(b, m, u - pillar / 2, u + pillar / 2, plinth, h - 0.4, 0.04, trim); continue }
+    for (const u of flat) { const w = pillar / 2, t = h - 0.75; bar(b, m, u, plinth, u, t, pillar, out, stone); b.quad(m(u - w, t, out), m(u + w, t, out), m(u + w + 0.08, h, out + 0.22), m(u - w - 0.08, h, out + 0.22), trim, 0.8, 0.8, 1, 1) }
     const spans = holes.length ? [[-l, -door.half], [door.half, l]] : [[-l, l]]
     for (const [a, c] of spans) mould(b, m, a, c, [[out, 0, 0.85], [out, plinth * 0.8], [0.02, plinth]], [trim, trim], { l: a === -l ? 1 : 0, r: c === l ? 1 : 0 })
     for (const e of SIDES) { // a flat pillar on each corner

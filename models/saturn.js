@@ -16,7 +16,7 @@ const disc = (b, m, u, v, r, h, color, n = 12) => { for (let i = 0; i < n; i++) 
 const PODIUM = { x0: -P.x, x1: P.x, z0: P.back, z1: P.front }, LONG = T.sideOf({ ...PODIUM, z0: -F.front, z1: F.front }, 'r')[0], LEFT = T.sideOf({ ...PODIUM, z0: -F.front, z1: F.front }, 'l')[0] // on LONG u runs to the back from z = 0
 // ------------------------------------------------------------------------------------------------------------ outside
 function podium(b) {
-  const o = { stone: TRAV, trim: IVORY, foot: 3, footStone: PEP, course: 0.6, block: 1.75 }
+  const o = { stone: TRAV, trim: IVORY, foot: 2, footStone: mix(PEP, TRAV, 0.3), course: 0.6, block: 1.75 }
   T.podium(b, { ...PODIUM, h: P.high, ...o, sides: 'blr', joins: { r: 'l', l: 'r' }, top: null })
   for (const s of SIDES) { // the blocks beside the stair: the right-hand one holds the treasury's door
     const [x0, x1] = s > 0 ? [ST.half, P.x] : [-P.x, -ST.half], c = (x0 + x1) / 2, hole = [[DR.x - DR.half - c, DR.x + DR.half - c, 0, DR.high]]
@@ -44,7 +44,7 @@ const spots = T.prostyle({ xs: D.cols.xs, z: D.cols.z, gap: D.cols.gap, deep: D.
 const Y0 = P.high + D.cols.h
 function temple(b) {
   for (const q of spots) T.at(b, q, P.high, () => T.column(b, { style: 'ionic', h: D.cols.h, r: D.cols.r, corner: q.corner, stone: STUCCO, white: STUCCO, accent: IVORY }))
-  T.room(b, { x: R.x, z0: R.back, z1: R.front, y: P.high, h: D.cols.h, door: R.door, thick: R.thick, stone: STUCCO, trim: IVORY, course: 0.92, block: 2.2 })
+  T.room(b, { x: R.x, z0: R.back, z1: R.front, y: P.high, h: D.cols.h, door: R.door, pillars: { b: 4, l: 2, r: 2 }, thick: R.thick, stone: STUCCO, trim: IVORY, course: 0.92, block: 2.2 })
   T.entablature(b, { x0: -B.x, x1: B.x, z0: B.back, z1: B.front, y: Y0, high: B.high, stone: STUCCO, pale: IVORY, trim: S.shade, frieze: mix(IVORY, TRAV, 0.35), teeth: 0.5, porch: { z: R.front, thick: 0.86, nu: 8, nv: 4, back: OX } })
   // "Lucius Plancus, son of Lucius, consul, twice hailed as general, from the spoils": his own words on a stone (CIL VI 1316)
   const m = faceTo(0, B.front); K.letters(b, m, 'L·PLANCVS·L·F·COS·IMP·ITER·DE·MANIB', 0, Y0 + B.high * 0.41, 0.36, 13.2, { color: OX, h: 0.05, out: 0.03 })
@@ -73,12 +73,12 @@ function roof(b) {
   const top = T.ridgeOf(o), high = 3.3
   for (const [z, f] of [[B.front + 0.1, 1], [B.back - 0.1, -1]]) {
     b.at(0, top - 0.15, z, () => T.acroterion(b, 1.6, 1.35, { stone: STUCCO }), f > 0 ? 0 : pi)
-    for (const s of SIDES) b.at(s * (B.x - 0.1), D.eave + 0.2, z - f * 0.1, () => { b.box(0, -0.1, 0, 1.25, 0.6, 1.25, STUCCO, 'fblrt'); b.at(0, 0.5, 0, () => T.triton(b, { metal: 0x3f7d70, horn: GILT, hair: 0x27574f }), s * (f > 0 ? 0.45 : pi - 0.45), high) })
+    for (const s of SIDES) b.at(s * (B.x - 0.35), D.eave + 0.2, z - f * (f > 0 ? 0.1 : 1.15), () => { b.box(0, -0.1, 0, 1.25, 0.6, 1.25, STUCCO, 'fblrt'); b.at(0, 0.5, 0, () => T.triton(b, { metal: 0x3f7d70, horn: GILT, hair: 0x27574f }), s * (f > 0 ? 0.45 : pi - 0.45), high) })
   }
 }
 // One tablet hanging on a wall map, (u, v) the middle of its foot. kind: 'law' bronze, 'old' green with age, 'white' whitened wood with ink.
 function tablet(b, m, u, v, w, h, kind = 'law', { lines = 6, k = 1, h0 = 0.05, peak = true } = {}) {
-  const face = kind === 'white' ? WHITE : kind === 'old' ? 0x6f8a72 : [0xa8703a, 0xb27c3c, 0x96622f][k % 3], rim = kind === 'white' ? WOOD : kind === 'old' ? 0x456658 : 0x6b4220, t = 0.07, o = h0 + 0.07
+  const face = kind === 'white' ? WHITE : kind === 'old' ? 0x86a68c : [0xc98a48, 0xd39a4c, 0xb87a3c][k % 3], rim = kind === 'white' ? WOOD : kind === 'old' ? 0x456658 : 0x6b4220, t = 0.07, o = h0 + 0.07
   if (!b.level) return pane(b, m, u - w / 2, u + w / 2, v, v + h, h0 + 0.03, face)
   pane(b, m, u - w / 2, u + w / 2, v, v + h, o, rim); for (const e of SIDES) { const q = [m(u + (e * w) / 2, v, 0), m(u + (e * w) / 2, v, o), m(u + (e * w) / 2, v + h, o), m(u + (e * w) / 2, v + h, 0)]; b.quad(...(e < 0 ? q : q.reverse()), dim(rim, 0.8)) }
   b.quad(m(u - w / 2, v + h, o), m(u + w / 2, v + h, o), m(u + w / 2, v + h, 0), m(u - w / 2, v + h, 0), rim)
@@ -110,6 +110,7 @@ function tablets(b) {
   ], kinds = ['law', 'old', 'white']
   law.forEach(([u, v, w, h, k], i) => tablet(b, m, u, v, w, h, kinds[k], { lines: 4 + (i % 4), k: i }))
   ;[[-3.2, 1.1, 1.1, 1.6, 0], [-1.6, 1.3, 1.0, 1.3, 1], [1.2, 1.0, 1.2, 1.7, 0], [6.4, 1.2, 1.0, 1.4, 1]].forEach(([u, v, w, h, k], i) => tablet(b, LEFT, u, v, w, h, kinds[k], { lines: 5, k: i + 1 }))
+  { const m = faceTo(0, P.back, pi); [[-6.1, 1.0, 1.2, 1.8, 0], [-4.5, 1.25, 1.0, 1.4, 1], [-2.9, 1.0, 1.2, 1.7, 2], [2.6, 1.1, 1.1, 1.6, 0], [4.1, 1.0, 1.25, 1.9, 0], [5.8, 1.3, 1.0, 1.35, 1], [-5.3, 3.3, 1.3, 0.95, 0], [3.4, 3.25, 1.35, 1.0, 2]].forEach(([u, v, w, h, k], i) => tablet(b, m, u, v, w, h, kinds[k], { lines: 5, k: i })) } // the back, towards the Rostra and the arch
   // on the left-hand block, towards the steps: the list of debtors
   const f = faceTo(-5.5, F.front); tablet(b, f, 0, 1.15, 2.7, 1.95, 'white', { lines: 10, k: 1, peak: false, h0: 0.03 })
 }
@@ -125,7 +126,7 @@ function things(b) {
       b.both(() => { for (let i = 0; i < 3; i++) { const a = (i * tau) / 3 + 0.4, p = [x + sin(a) * 0.46, Y - d, sin(a + pi / 2) * 0.46], w = b.level ? 0.018 : 0.035; b.quad([x - w, Y, 0], [x + w, Y, 0], [p[0] + w, p[1], p[2]], [p[0] - w, p[1], p[2]], BRONZE) } })
       b.at(x, Y - d - 0.14, 0, () => b.both(() => b.lathe([[0, 0], [0.34, 0.04], [0.52, 0.17]], near(b) ? 12 : 6, BRIGHT)))
       if (near(b)) if (s < 0) for (let i = 0; i < 5; i++) b.box(x + ((i % 3) - 1) * 0.17, Y - d - 0.04 + (i > 2 ? 0.1 : 0), (i > 2 ? 0.02 : -0.06), 0.14, 0.1, 0.36, b.jit(0xc56f35, 0.08)); else b.box(x, Y - d - 0.06, 0, 0.36, 0.3, 0.3, 0x5c5a5a) }
-  }, pi / 4)
+  }, pi / 4, 0.8)
   // the urn with the ashes of Orestes, one of the seven pledges of Rome, under a small stone canopy
   b.at(D.urn.x, F.high, D.urn.z, () => {
     b.box(0, 0, 0, 1.8, 0.3, 1.8, PEP, 'fblrt'); b.box(0, 0.3, 0, 0.62, 0.72, 0.62, TRAV, 'fblrt')
@@ -133,7 +134,7 @@ function things(b) {
     for (const x of SIDES) for (const z of SIDES) b.at(x * 0.68, 0.3, z * 0.68, () => (near(b) ? T.column(b, { style: 'tuscan', h: 1.95, r: 0.12, flutes: 0 }) : b.box(0, 0, 0, 0.22, 1.95, 0.22, STUCCO, 'fblr')))
     b.box(0, 2.25, 0, 1.75, 0.22, 1.75, IVORY, 'fblrtd'); for (let i = 0; i < 4; i++) b.at(0, 2.47, 0, () => b.tri([-0.98, 0, 0.98], [0.98, 0, 0.98], [0, 0.72, 0], T.TILE[i]), (i * pi) / 2); b.blob(0, 3.22, 0, 0.12, 0.16, 0.12, GILT, 5)
   })
-  for (const [x, z] of D.bowls) { b.at(x, F.high, z, () => (b.level ? (b.box(0, 0, 0, 1.0, 0.12, 1.0, PEP, 'fblrt'), b.at(0, 0.12, 0, () => brazier(b, 0.85))) : b.lathe([[0.4, 0], [0.12, 0.3], [0.5, 1.15], [0, 1.5]], 4, BRONZE))); if (near(b)) lamp(b, x, F.high + 1.6, z, 6, 1.1) }
+  for (const [x, z] of D.bowls) { b.at(x, F.high, z, () => (b.level ? (b.box(0, 0, 0, 1.0, 0.12, 1.0, PEP, 'fblrt'), b.at(0, 0.12, 0, () => brazier(b, 0.85))) : b.lathe([[0.4, 0], [0.12, 0.3], [0.5, 1.0], [0.3, 1.1], [0, 1.75]], 4, [BRONZE, BRONZE, BRONZE, C.ember]))); if (near(b)) lamp(b, x, F.high + 1.6, z, 6, 1.1) }
 }
 // A man of the treasury's staff. staff: a long stick with a bronze knob; board: a writing tablet; sit: on something 0.46 high.
 function man(b, { tunic = 0xc9a070, cloak = 0x4e5a3c, skin = 0xbc754f, hair = 0x2a1610, staff = false, board = false, sit = false } = {}) {
@@ -148,10 +149,10 @@ function man(b, { tunic = 0xc9a070, cloak = 0x4e5a3c, skin = 0xbc754f, hair = 0x
     if (board) { for (const s of SIDES) b.limb([s * 0.38, 1.34, 0.02], [s * 0.2, 1.02, 0.36], 0.09, 0.07, skin, 5); b.at(0, 1.02, 0.42, () => { b.box(0, 0, 0, 0.42, 0.04, 0.32, Q.pale, 'fblrt'); K.slab(b, -0.17, 0.17, -0.12, 0.12, 0.045, WAX) }, 0, 1, 0.5) } })
 }
 function people(b) {
-  b.at(3.72, 0, 15.62, () => man(b, { staff: true }), 0.15); b.at(7.5, 0, 15.62, () => man(b, { staff: true, tunic: 0xb98a5c, cloak: 0x7a3a2a, skin: 0x8d4832 }), -0.15)
+  b.at(DR.x - 1.88, 0, 15.5, () => man(b, { staff: true }), 0.15); b.at(DR.x + 1.9, 0, 15.5, () => man(b, { staff: true, tunic: 0xb98a5c, cloak: 0x7a3a2a, skin: 0x8d4832 }), -0.15)
   if (b.level) b.box(-6.6, 0, 15.45, 1.7, 0.46, 0.5, TRAV, 'fblrt') // a stone bench under the list
-  b.at(-6.9, 0, 15.45, () => man(b, { sit: true, board: true, tunic: WHITE, cloak: 0x3d4f5c, hair: 0x8a8178 }))
-  if (near(b)) b.at(-6.05, 0.46, 15.45, () => V.bookBox(b, 0.2, 0.34, { seed: 3 }))
+  b.at(-6.0, 0, 15.45, () => man(b, { sit: true, board: true, tunic: WHITE, cloak: 0x3d4f5c, hair: 0x8a8178 }), pi / 2)
+  if (near(b)) b.at(-7.0, 0.46, 15.45, () => V.bookBox(b, 0.2, 0.34, { seed: 3 }))
   b.at(3.4, F.high, 6.6, () => man(b, { staff: true, tunic: 0xc9a070, cloak: 0x34506a }), 0.4)
 }
 // The god in his room: seen from the door only.
@@ -171,7 +172,7 @@ function cella(b) {
     b.at(0, 1.45, 0, () => {
       K.figure(b, 'priest', { stone: [1.16, 1.06, 0.82], robe: [1.1, 0.98, 0.72], cloak: 0x6a3f5a, fine: near(b) ? 2 : 1 })
       for (const [v, r] of [[0.03, 0.178], [0.085, 0.17], [0.14, 0.163], [0.195, 0.156]]) b.at(0, v, 0, () => b.lathe([[r, 0, 0.8], [r + 0.014, 0.018], [r, 0.04]], 12, [WHITE, dim(WHITE, 0.9)]), 0.3 * v, [1, 1, 0.76]); b.limb([0.02, 0.17, 0.13], [0.07, 0.02, 0.17], 0.014, 0.01, WHITE, 4); b.limb([0.0, 0.17, 0.13], [-0.05, 0.05, 0.17], 0.014, 0.01, WHITE, 4)
-      const g = GILT, c = [-0.27, 0.72, 0.19]; b.limb([c[0], 0.5, c[2]], [c[0], 0.8, c[2]], 0.016, 0.014, WOOD, 5); let p = [c[0], 0.8, c[2]]; for (let i = 1; i <= 7; i++) { const a = pi - i * 0.5, q = [c[0] + 0.12 + cos(a) * 0.12, 0.8 + sin(a) * 0.17, c[2]]; b.limb(p, q, 0.022 - i * 0.002, 0.02 - i * 0.002, g, 4); p = q }
+      const g = GILT, c = [-0.27, 0.72, 0.19]; b.limb([c[0], 0.5, c[2]], [c[0], 0.8, c[2]], 0.016, 0.014, WOOD, 5); let p = [c[0], 0.8, c[2]]; for (let i = 1; i <= 7; i++) { const a = pi - i * 0.5, q = [c[0] - 0.12 - cos(a) * 0.12, 0.8 + sin(a) * 0.17, c[2]]; b.limb(p, q, 0.022 - i * 0.002, 0.02 - i * 0.002, g, 4); p = q }
     }, 0, 4.1)
   })
   for (const s of SIDES) { b.at(s * 2.1, y, -10.4, () => K.lampStand(b, 2.1)); if (near(b)) lamp(b, s * 2.1, y + 2.6, -10.4, 7, 0.7); b.at(s * 4.6, y, -12.6, () => V.chest(b, 1.5, 0.8, 0.85)) }
@@ -179,11 +180,11 @@ function cella(b) {
 const leaves = (b, z, open) => { for (const s of SIDES) b.at(s * VAULT.door.half, 0, z, () => T.leaf(b, VAULT.door.half - 0.01, VAULT.door.high - 0.02, { rows: 3 }), open ? (s > 0 ? pi / 2 + 0.06 : pi / 2 - 0.06) : 0, open ? [1, 1, s] : [-s, 1, 1]) }
 const shut = (b) => b.at(DR.x, 0, F.front - 0.55, () => { leaves(b, 0); if (b.level) { b.box(0, 0, 0.09, 0.12, DR.high - 0.05, 0.1, BRIGHT, 'flr'); b.box(0, 1.28, 0.12, 0.62, 0.42, 0.16, 0x4a4744, 'flrtd'); b.box(0, 1.36, 0.21, 0.09, 0.2, 0.02, DARK, 'f') } }) // the strongbox lock the smiths will break
 // ------------------------------------------------------------------------------------------------------------ the treasury, in the game's own frame
-const VT = VAULT, TU = S.tufa, TU2 = 0xa8875f, ALONG = VT.corridor
+const VT = VAULT, TU = 0xcdb084, TU2 = 0xbb9b6e, ALONG = VT.corridor
 const course = (b, m, u0, u1, v0, v1, o = {}) => K.ashlar(b, m, u0, u1, v0, v1, TU, { course: 0.52, block: 1.35, vary: 0.1, ...o })
 function vault(b) {
   const [vx0, vx1, vz0] = VT.vestibule, [cx0, cx1, cz0] = ALONG, H = VT.spring
-  K.paving(b, { x0: -8.6, x1: 8.6, z0: -24.2, z1: 0, nx: 13, nz: 19, color: () => b.jit(mix(PEP, TRAV, 0.35), 0.09), bed: 0x5c4a38, joint: 0.022 })
+  K.paving(b, { x0: -8.6, x1: 8.6, z0: -24.2, z1: 0, nx: 13, nz: 19, color: () => b.jit(mix(PEP, TRAV, 0.35), 0.09), bed: 0x8a765a, joint: 0.012 })
   for (const s of SIDES) {
     const face = (x, z0, z1, o) => course(b, faceTo(x, (z0 + z1) / 2, (-s * pi) / 2), -(z1 - z0) / 2, (z1 - z0) / 2, 0, H, o) // a wall of the passage, looking across it
     face(s * vx1, vz0, 0); face(s * cx1, -5, -4); face(s * cx1, -12.5, -11); face(s * cx1, cz0, -19)
@@ -210,7 +211,7 @@ function vaulting(b) {
   const map = (r, x, spring, along, z) => (u, v, h) => { const a = u / r; return along ? [x + (r - h) * sin(a), spring + (r - h) * cos(a), z + v] : [x + v, spring + (r - h) * cos(a), z - (r - h) * sin(a)] }, H = VT.spring // seen from inside, u round the curve
   const lay = (m, r, v0, v1) => { const n = near(b) ? 11 : 7, w = (pi * r) / n; for (let i = 0; i < n; i++) { const u = -(pi * r) / 2 + i * w, L = 1.5; for (let v = v0 - (i % 2 ? L / 2 : 0); v < v1 - 0.01; v += L) { const a = max(v0, v), c = min(v1, v + L), k = b.jit(i % 2 ? TU2 : dim(TU, 0.92), 0.09); if (c - a > 0.05) b.quad(m(u + 0.012, a + 0.012, 0), m(u + w - 0.012, a + 0.012, 0), m(u + w - 0.012, c - 0.012, 0), m(u + 0.012, c - 0.012, 0), k) } pane(b, m, u, u + w, v0, v1, -0.035, 0x6b5238) } }
   lay(map(2.4, 0, H, true, 0), 2.4, -4, 0); lay(map(2, 0, H, true, 0), 2, -21, -4)
-  const lune = (m, r, v, n = 9) => { for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = a + pi / n; b.tri(m(0, v, 0), m(cos(a) * r, v + sin(a) * r, 0), m(cos(c) * r, v + sin(c) * r, 0), b.jit(TU2, 0.05)) } }
+  const lune = (m, r0, v, n = near(b) ? 11 : 7, r = r0 + 0.14) => { for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = a + pi / n; b.tri(m(0, v, 0), m(cos(a) * r, v + sin(a) * r, 0), m(cos(c) * r, v + sin(c) * r, 0), b.jit(TU2, 0.05)) } }
   { const m = faceTo(0, -4, 0), n = 10; for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = a + pi / n; b.quad(m(cos(a) * 2, H + sin(a) * 2, 0), m(cos(a) * 2.4, H + sin(a) * 2.4, 0), m(cos(c) * 2.4, H + sin(c) * 2.4, 0), m(cos(c) * 2, H + sin(c) * 2, 0), TU) } }
   for (const { r } of VT.bays) { const s = r[0] < 0 ? -1 : 1, d = (r[3] - r[2]) / 2, c = (r[2] + r[3]) / 2; lay(map(d, 0, VT.low, false, c), d, r[0], r[1]); lune(faceTo(s * 8.5, c, (-s * pi) / 2), d, VT.low); const m = faceTo(s * 2.42, c, (s * pi) / 2); for (let i = 0; i < 9; i++) { const u0 = -d + (2 * d * i) / 9, u1 = u0 + (2 * d) / 9, Y = (u) => VT.low + sqrt(max(0, d * d - u * u)), lo = (u) => VT.low + 0.78 * sqrt(max(0, 1 - (u / d) ** 2)); b.quad(m(u0, lo(u0), 0), m(u1, lo(u1), 0), m(u1, Y(u1), 0), m(u0, Y(u0), 0), b.jit(TU2, 0.05)) } }
   pane(b, under(0, 2.6, 0), VT.oil[0], VT.oil[1], VT.oil[2], VT.oil[3], 0, dim(TU2, 0.85))
@@ -218,20 +219,20 @@ function vaulting(b) {
 const shelf = (b, w, d, levels, h) => { for (const x of SIDES) for (const z of SIDES) b.box((x * w) / 2, 0, (z * d) / 2, 0.09, h, 0.09, 0x4a3220, 'fblrt'); for (let i = 0; i < levels; i++) b.box(0, 0.22 + (i * (h - 0.3)) / (levels - 1), 0, w, 0.06, d, WOOD, 'fblrtd') }
 const boards = (levels, h) => range(levels).map((i) => 0.28 + (i * (h - 0.3)) / (levels - 1))
 // Every shelf of the money rooms: [x, z, length, yaw, levels, height]; facing the room.
-const RACKS = [-1, 1].flatMap((s) => [...range(3).map((i) => [s * 7.95, -10.6 + (i + 0.5) * 1.73, 1.62, (-s * pi) / 2, 3, 1.8]), [s * 5.2, -5.5, 4.4, pi, 3, 1.5], [s * 5.2, -10.5, 4.4, 0, 3, 1.5]])
-const THIRD = range(3).map((i) => [-7.95, -18.6 + (i + 0.5) * 1.9, 1.78, pi / 2, 3, 1.8])
+const RACKS = [-1, 1].flatMap((s) => [...range(3).map((i) => [s * 7.9, -10.6 + (i + 0.5) * 1.73, 1.62, (-s * pi) / 2, 3, 1.8]), [s * 5.2, -5.58, 4.4, pi, 3, 1.5], [s * 5.2, -10.42, 4.4, 0, 3, 1.5]])
+const THIRD = range(3).map((i) => [-7.9, -18.6 + (i + 0.5) * 1.9, 1.78, pi / 2, 3, 1.8])
 function fittings(b) {
   for (const [x, z, w, yaw, n, h] of [...RACKS, ...THIRD]) b.at(x, 0, z, () => shelf(b, w, 0.58, n, h), yaw)
   // the decrees: cupboards of rolls and tablets on three walls
-  for (let i = 0; i < 3; i++) b.at(8.45, 0, -17.8 + i * 2.03, () => V.bookcase(b, 1.95, 2.05, { deep: 0.5, nu: 3, nv: 3, seed: i + 2, full: 0.92 }), -pi / 2)
-  for (const [z, yaw] of [[-12.55, pi], [-18.95, 0]]) for (const x of [4.1, 6.4]) b.at(x, 0, z, () => V.bookcase(b, 2.2, 2.05, { deep: 0.48, nu: 3, nv: 3, seed: x + z, full: 0.9 }), yaw)
-  b.at(5.2, 0, -16.9, () => { V.bookBox(b, 0.27, 0.42, { seed: 2 }); b.at(0.62, 0, 0.16, () => V.bookBox(b, 0.24, 0.38, { open: false })) }); b.at(7.2, 0, -14.1, () => V.bookBox(b, 0.26, 0.42, { seed: 5 }))
+  for (let i = 0; i < 3; i++) b.at(8.2, 0, -17.8 + i * 2.03, () => V.bookcase(b, 1.95, 2.05, { deep: 0.5, nu: 3, nv: 3, seed: i + 2, full: 0.92 }), -pi / 2)
+  for (const [z, yaw] of [[-12.75, pi], [-18.75, 0]]) for (const x of [4.1, 6.4]) b.at(x, 0, z, () => V.bookcase(b, 2.2, 2.05, { deep: 0.48, nu: 3, nv: 3, seed: x + z, full: 0.9 }), yaw)
+  b.at(7.4, 0, -17.65, () => { V.bookBox(b, 0.25, 0.42, { seed: 2 }); b.at(0.05, 0, 0.62, () => V.bookBox(b, 0.24, 0.38, { open: false })) }); b.at(7.4, 0, -13.75, () => V.bookBox(b, 0.26, 0.42, { seed: 5 }))
   // the chest of silver plate, its lid thrown back
   b.at(VT.chest[0], 0, VT.chest[1], () => { V.chest(b, 1.2, 0.75, 0.74, { open: 1.75, full: [], strap: BRONZE }); for (let i = 0; i < 6; i++) b.at(-0.42 + i * 0.17, 0.6, (i % 2) * 0.24 - 0.12, () => b.lathe([[0.05, 0], [0.03, 0.08], [0.1, 0.16], [0.11, 0.26], [0, 0.18]], 7, 0xd5d8dc)) }, 0)
   // the clerks' corner by the doors: ledger, lamp, and the small scales for weighing coin
   b.at(VT.table.x, 0, VT.table.z, () => { V.table(b, VT.table.d, VT.table.w, 0.8, { legs: WOOD }); b.at(-0.12, 0.81, 0.06, () => V.tablet(b, 0.26, 0.36, { leaf: 2 })); b.at(0.36, 0.81, 0, () => V.scroll(b, 0.34)); b.at(-0.42, 0.81, -0.2, () => V.deskLamp(b, 0.8)) }, pi / 2); lamp(b, -1.95, 1.4, -2.95, 3, 0.4, 2)
   b.at(VT.scales[0], 0, VT.scales[1], () => { b.lathe([[0.26, 0], [0.24, 0.06], [0.05, 0.12], [0.045, 1.75], [0.08, 1.82], [0, 1.9]], 8, BRONZE); b.limb([0, 1.72, -0.46], [0, 1.76, 0], 0.02, 0.035, BRIGHT, 4); b.limb([0, 1.76, 0], [0, 1.68, 0.46], 0.035, 0.02, BRIGHT, 4); for (const s of SIDES) { const y = s > 0 ? 1.68 : 1.72; b.at(0, y - 0.42, s * 0.46, () => { b.both(() => { b.lathe([[0, 0], [0.17, 0.05]], 9, BRIGHT); for (const a of [0.4, 2.5, 4.6]) b.quad([-0.008, 0.42, 0], [0.008, 0.42, 0], [sin(a) * 0.17 + 0.008, 0.05, cos(a) * 0.17], [sin(a) * 0.17 - 0.008, 0.05, cos(a) * 0.17], BRONZE) }) }) } })
-  for (const [x, z] of VT.lamps) { b.at(x, 0, z, () => K.lampStand(b, 1.5), x); lamp(b, x, 2.05, z, 8, 0.9, 4.5) }
+  for (const [x, z] of VT.lamps) { b.at(x, 0, z, () => K.lampStand(b, 1.5), x); lamp(b, x, 2.05, z, 5, 0.9, 4.5) }
   for (const [x, z] of [[-7.0, -13.1], [7.0, -5.95], [-7.0, -5.95], [4.6, -13.4]]) lamp(b, x, 1.9, z, 3.2, 0, 2.5) // fills the corners the passage lamps don't reach
   // the oil of the god's priests
   for (let i = 0; i < 7; i++) amphora(b, i < 4 ? -1.15 + i * 0.6 : [-1.2, 1.2, 1.2][i - 4], 0, i < 4 ? -23.55 : [-22.9, -22.95, -22.3][i - 4], 0.86, i % 2 ? Q.clay : Q.clayPale, 0, i)
@@ -249,15 +250,15 @@ function treasure(b) {
   for (const [i, [x, z, w, yaw, n, h]] of RACKS.entries()) b.at(x, 0, z, () => boards(n, h).forEach((y, k) => { const c = i < RACKS.length / 2 ? GOLD : SILVER; bars(b, w - 0.2, y, Math.round(w * 4.2), (i + k) % 4 === 1 ? 1 : 2, c) }), yaw)
   // the third bay: the inner reserve, counted already; three gold bars short
   b.at(...[THIRD[0][0], 0, THIRD[0][1]], () => { bars(b, 1.5, 0.28, 8, 2, GOLD); bars(b, 1.0, 1.78 - 0.75, 5, 1, GOLD) }, pi / 2); b.at(THIRD[1][0], 0, THIRD[1][1], () => { bars(b, 1.55, 0.28, 8, 2, SILVER); bars(b, 1.55, 1.03, 8, 1, 0xc99a3a) }, pi / 2); b.at(THIRD[2][0], 0, THIRD[2][1], () => { bars(b, 1.55, 0.28, 8, 2, SILVER); bars(b, 0.8, 1.03, 4, 1, 0xc99a3a) }, pi / 2)
-  const bag = (x, y, z, k) => b.at(x, y, z, () => { const c = b.jit(0xb98a58, 0.1); b.lathe([[0.15, 0, 0.7], [0.23, 0.1], [0.2, 0.28], [0.06, 0.38], [0.1, 0.46], [0, 0.44]], near(b) ? 6 : 5, c); b.box(0, 0.33, 0.07, 0.07, 0.07, 0.03, C.red, 'flr') }, k * 1.3)
-  for (const [x, z] of VT.piles) { let k = 0; for (const [n, y, r] of [[4, 0, 0.44], [3, 0.36, 0.44], [2, 0.72, 0.44]]) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (n === 4 && i % 3 && j % 3) continue; bag(x + (i - (n - 1) / 2) * r, y, z + (j - (n - 1) / 2) * r, k++) } }
-  const [a, c, d, e] = VT.sacks; for (let i = 0; i < 25; i++) if (i !== 17) bag(a + 0.25 + (i % 9) * ((c - a - 0.5) / 8), i > 17 ? 0.34 : 0, i > 17 ? (d + e) / 2 - 0.05 : d + 0.26 + Math.floor(i / 9) * 0.46, i)
+  const bag = (x, y, z, k) => b.at(x, y, z, () => { const c = b.jit(0xb98a58, 0.1); b.lathe([[0.2, 0, 0.75], [0.23, 0.1], [0.2, 0.28], [0.06, 0.38], [0.1, 0.46], [0, 0.44]], near(b) ? 6 : 5, c); b.box(0, 0.33, 0.07, 0.07, 0.07, 0.03, C.red, 'flr') }, k * 1.3)
+  for (const [x, z, many] of VT.piles) { let k = 0; for (let l = 0; l < 4 && k < many; l++) { const n = 4 - l; for (let i = 0; i < n; i++) for (let j = 0; j < n && k < many; j++, k++) { if (n === 4 && i % 3 && j % 3) continue; bag(x + (i - (n - 1) / 2) * 0.456, l * 0.3, z + (j - (n - 1) / 2) * 0.456, k) } } }
+  const [a, c, w] = VT.sacks; for (let i = 0; i < 6; i++) b.box(a - 0.14 + i * 0.41, 0, c + 2 * w, 0.36, 0.05, 2.3, b.jit(WOOD, 0.12), 'fblrt') // on boards, off the damp floor
+  for (let i = 0; i < 25; i++) if (i !== 17) bag(a + (i % 5) * w, 0.05, c + Math.floor(i / 5) * w, i) // one place empty
 }
 const open = (b) => leaves(b, -0.05, true)
 function daylight(b) { // what shows through the open doors: sunlit paving, a bright haze, the fronts across the square
   K.paving(b, { x0: -7, x1: 7, z0: 0.8, z1: 9, y: -0.01, nx: 7, nz: 4, color: () => b.jit([1.05, 0.9, 0.66], 0.05), bed: 0xa88a62 }); K.slab(b, -VT.door.half, VT.door.half, 0, 0.82, 0.005, IVORY)
-  b.lit(0.55, () => { const m = faceTo(0, 9, pi); pane(b, m, -9, 9, 0, 9, 0, 0xf6e4c4, 1, 1, 1.1, 1.1); for (let i = 0; i < 7; i++) pane(b, m, -7.4 + i * 2.1, -6.6 + i * 2.1, 0, 4.6, 0.05, 0xe2c79c); pane(b, m, -8, 8, 4.6, 5.5, 0.06, 0xead2aa) })
-  lamp(b, 0, 2.2, 0.6, 7, 0, 5)
+  b.lit(0.55, () => { const m = faceTo(0, 9, pi); pane(b, m, -9, 9, 0, 9, 0, 0xf6e4c4, 1, 1, 1.1, 1.1); for (let i = 0; i < 7; i++) pane(b, m, -7.4 + i * 2.1, -6.6 + i * 2.1, 0, 4.6, 0.05, 0xf0dcb8); pane(b, m, -8, 8, 4.6, 5.5, 0.06, 0xf2e0be) })
 }
 export default {
   id: 'saturn', kind: 'grand', name: 'Temple of Saturn, the treasury', sub: 'Roman Forum, as Plancus rebuilt it from about 42 BC',
@@ -272,7 +273,7 @@ export default {
     { kind: 'known', text: 'Tritons blowing trumpets stood on the roof. Macrobius says their tails were hidden, as history before Saturn’s time was hidden too.' },
     { kind: 'known', text: 'Saturn’s feet were tied with wool all year and untied for his feast in December. His statue was kept full of oil, says Pliny.' },
     { kind: 'known', text: 'A pair of scales still stood in the temple in Varro’s day, from the time when money was weighed, not counted.' },
-    { kind: 'likely', text: 'The treasury’s door opened from the front part of the podium. Its threshold is there, facing east to the Forum. Ours is round the corner, beside the stair.' },
+    { kind: 'likely', text: 'The treasury’s door opened from the front part of the podium. The worn threshold survives on the side towards the square. Ours is round the corner, in front.' },
     { kind: 'likely', text: 'White stucco on the Ionic columns. The first temple’s columns and Plancus’s are both lost; other temples of his time looked like this.' },
     { kind: 'guessed', text: 'The big scales out on the podium. Varro doesn’t say where they stood. We put them where the whole square can see what this house is for.' },
     { kind: 'guessed', text: 'The urn on the other side. The ashes of Orestes, one of the seven pledges of Rome’s power, were said to lie before this temple.' },
@@ -291,8 +292,8 @@ export default {
     shut: { versions: ['near', 'mid', 'far'], cell: 0.2, draw: shut },
     vault: { versions: ['near'], cell: 0.22, ground: 0, draw: vault },
     vaulting: { versions: ['near'], cell: 0.25, ground: 0, draw: vaulting },
-    fittings: { versions: ['near'], cell: 0.16, ground: 0, draw: fittings },
-    treasure: { versions: ['near'], cell: 0.16, ground: 0, draw: treasure },
+    fittings: { versions: ['near'], cell: 0.16, ground: 0.5, draw: fittings },
+    treasure: { versions: ['near'], cell: 0.16, ground: 0.6, draw: treasure },
     open: { versions: ['near'], cell: 0.16, ground: 0, draw: open },
     daylight: { versions: ['near'], cell: 0.3, ground: 0, draw: daylight },
   },

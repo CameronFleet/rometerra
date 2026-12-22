@@ -32,7 +32,7 @@ K known, L likely, G guessed. Lot 18 x 32 m; the real one 22.5 x about 40, so ev
 | Columns | six across, two on each side not counting the corners [PA]; 11 m high, 1.43 thick at the foot [PA]; stumps 3.6 to 3.9 m apart, the middle gap a little wider [OSM] | K for the late ones. Built 10: 6 + 2 + 2, 8.2 m high, 1.0 thick, 2.8 m apart, 3.5 in the middle |
 | Ionic | "the temple was Ionic" [PA]. The four-faced capitals standing today are late [it] | L for Plancus. Two-faced capitals with a corner scroll: G |
 | White stucco | not recorded | G; Republican custom (HOUSE.md, after Mau) |
-| Podium's stone | walls of travertine and peperino, concrete filling, marble facing [PA]; travertine [it], [Hu] | K. Travertine shown bare over three dark courses of peperino; no marble: G |
+| Podium's stone | walls of travertine and peperino, concrete filling, marble facing [PA]; travertine [it], [Hu] | K. Travertine shown bare over two darker courses of peperino; no marble: G |
 | Stair | "only about one-third the width of the pronaos", because of the road [PA]; restored from the marble plan [DAR] | K. 5.5 m wide of 16.6. The six full-width steps at the top: G |
 | Blocks beside the stair | a stair running through a projecting front part with a room in it [it]; two rooms under the stair [Se] | L. Their height, 4.2 m, and the open tops: G |
 | Treasury's place | in or under that front part [it], [DAR], [Gr], [Se] ("probably") | L. [Hu] looked for the door on the south side instead |
@@ -41,10 +41,10 @@ K known, L likely, G guessed. Lot 18 x 32 m; the real one 22.5 x about 40, so ev
 | Tablets | documents fixed to the outer walls and nearby columns [PA]; a storm in January 43 BC tore off and scattered the tablets round the temple [Dio] | K. Number, size, order: G |
 | Tritons | "Tritons with trumpets set on the top of Saturn's temple", their tails "sunk and hidden" [Mac] | K. **[PA] and [it] say "with horses"; the Latin has *bucinis*, trumpets.** Four at the corners, 3.3 m high, green bronze and gilt: G |
 | Saturn | feet tied with a woollen bond all year, untied for his feast in December [Mac]; filled with oil, in a passage about oil saving ivory [Pl]; veiled, with a sickle [en], [it] | K, but the ivory is L and his pose G. In January the feet are tied |
-| Scales | money used to be weighed out; "a trace remains in the temple of Saturn, which still has a pair of scales set up" [Va] | K that they stood in the temple. **Out on the podium, 4 m high: G** |
+| Scales | money used to be weighed out; "a trace remains in the temple of Saturn, which still has a pair of scales set up" [Va] | K that they stood in the temple. **Out on the podium, 3.4 m high with the base: G** |
 | Orestes' ashes | one of the seven pledges, before the temple [it] | the tradition L; urn, canopy and place G |
 | Words on the beam | "L. Plancus L. f. cos. imp. iter. de manib.", CIL VI 1316, a lost stone found near the temple [KU] | text K, place G |
-| Sickle, sheaves, dark red field | not found | G; Saturn as god of sowing |
+| Flat pillars on the walls of the room, sickle, sheaves, dark red field | not found | G; Saturn as god of sowing |
 | Behind the temple | the back walls there were called "walls of Saturn" in building contracts [Va]; an old arched drain below and in front [PA] | drain's mouth drawn at the back: G |
 | 49 BC | keys not found, smiths sent for, Metellus threatened [Plu]; "hewed down the bars" [App]; 15,000 gold and 30,000 silver bars, 30 million sesterces [Hu] | K that it is told so; the sum L |
 | Standards in the treasury | "brought out of the treasury by the quaestors" and carried to the Campus [Li]; the legions' standards [Sm]; the denarius of 49 BC by the quaestor Nerius: Saturn, and the eagle between standards [KU] | K. Their brackets: G |
@@ -71,4 +71,20 @@ The treasury is a scene of its own with its own axes (doors at z = 0, vaults tow
 - Hiding places kept: decrees (6.4, -16.2), oil (0.9, -23.1), sacks (-6.8, -17.6), dust (-8, -13.4), plate (-6.9, -9.8), tunic (0.6, -5.6). Drain (-4.4, -15.6).
 - **It could not lie there in the real building:** the vaults are 17 m wide, the block with the door 5.5, so from that door they would stick out 5.7 m through the long side. As long as it is a scene entered through the door nobody sees it; it can't become one space with the outside.
 - **Not one floor either:** the stair and the porch lie over the vaults. Outside you may climb the 32 steps and stand between the columns (`steps` in the plan); the god's room is only looked into.
-- Small moves of furniture, nothing the quest names: the clerks' table and the small scales stand at the walls, so that 2.6 m stay free; the opening to the oil store is 2.5 m wide instead of 1.4; the 24 sacks lie along the bay's back wall.
+- **The vaults and the outside are separate pieces**: outside `podium`, `temple`, `roof`, `tablets`, `things`, `people`, `cella`, `shut`; treasury `vault`, `vaulting`, `fittings`, `treasure`, `open`, `daylight`. Nothing is shared.
+
+### What differs from the game's own vault, and why
+| Change | Why |
+|---|---|
+| The sack pile at (-4.2, -7.2) is left out; the other four stand where they were | with both, nobody can walk to the chest of plate |
+| Clerks' table 1.3 m long instead of 1.5, its middle at z -3.2 instead of -3.1 | its end ran into the lamp stand at (-1.6, -2.4); the far end stays where it was |
+| Walls of the bays stand at the room's full measure (faces at 8.5 across, and at -5, -11, -12.5, -19) | the game's walls are centred on those lines, so its rooms are 0.25 m smaller on each side; racks are at the game's numbers, 0.3 m clear of the wall |
+| The decrees lie in closed-back cupboards 0.5 deep on the same three walls | looks; same places to within 0.1 m |
+| The bays open under a flat arch, 2.1 m high at its ends and 2.9 in the middle | the game has a straight edge at 3.0; the shots from the corridor pass below it |
+| Boards under the sacks | they looked afloat on the floor |
+| Standards in brackets on the piers at (+-1.86, -11.35 and -12.15) | new. Two soldiers of the quest stand at (1.4, -11.6) and (-1.4, -12), 0.5 m from them |
+| Low door to the oil store 2.35 high instead of 2.1, same width of 1.4 | headroom for a citizen of 2.2 m |
+
+Unchanged: door, table's x, scales, sacks (five by five, the eighteenth missing), piles, chest, racks, lamps, jars' store, drain, width of the oil store's door.
+
+**Where the player can walk:** the vestibule between table and scales (2.1 m), the whole corridor to z -20.5, the mouth and middle of every bay. **Not:** the priests' oil store (a 1.4 m door: look in from the corridor), behind the sack piles in the second bay, on the sacks and the grating in the third, within half a metre of the lamps, or within 0.9 m of the shelves.
