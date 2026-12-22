@@ -49,7 +49,7 @@ for (let j = 2; j < D - 2; j++) for (let i = 2; i < W - 2; i++) {
 }
 if (process.argv.includes('--cracks')) { await new Promise((done) => process.stdout.write(JSON.stringify(cracks) + '\n', done)); process.exit(0) }
 // Two layers of paving too close together flicker as the camera moves.
-{
+if (!process.argv.includes('--sink')) {
   const thin = [], by = [0, 0, 0, 0, 0]
   for (let k = 0; k < street.length; k++) {
     const h = street[k] - next[k]

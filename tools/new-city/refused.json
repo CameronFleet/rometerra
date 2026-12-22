@@ -1,5 +1,5 @@
 {
- "plan": "v3",
+ "plan": "v3.1",
  "plots": [],
  "roads": [],
  "notes": [],
@@ -73,13 +73,6 @@
    "of": 6,
    "x": 293.7,
    "z": 331.8
-  },
-  {
-   "what": "game place",
-   "id": "quest:grain-table",
-   "x": 14,
-   "z": -22,
-   "say": "not clear: blocked on the real ground at (8.5, -21.5)"
   }
  ],
  "kept": 6167
