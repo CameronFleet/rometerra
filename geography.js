@@ -948,6 +948,8 @@ export function terraces(objects, before) {
           ? 4
           : elevation(o.x, o.z),
     ])
+  // Lots of the plan where one walks on the building's own floor, though the old map has no large building of that name: level at the plan's floor all the same.
+  if (PLAN) for (const q of PLAN.landmarks) if (['vespasian', 'consentes'].includes(q.id)) plans.push([{ x: q.x, z: q.z, width: q.w, depth: q.d, yaw: q.yaw, style: 'level' }, q.floor])
   for (const [{ x, z, width: w, depth: d, yaw = 0, style }, h] of plans) {
     const c = Math.cos(yaw),
       s = Math.sin(yaw),
