@@ -7,7 +7,19 @@ A phone-first Three.js game set in Rome, 49 BC, mixed with the imperial plan (Ca
 - **Where the evidence runs out, be brave.** Choose the guess that gives character and tells a story: somebody lives, works or prays here, and it shows. The leaning block on its props is the example. Then label it guessed.
 - Real, well-documented landmarks stay recognisably themselves: creative freedom fills the gaps, it doesn't move the columns.
 
-## Sky, light and ground (settled in the street scene, 22 Dec)
+## Sky, light and ground: the target look for the whole game (Cameron on the street scene, 22 Dec: "Wonderful my man nice work")
+**Reference pictures:** `reference/street-*.jpg`. **Reference scene:** `models/street.js` with `gallery/plan/street.js`. **Settings, frozen:** `reference/look-2026-12-22.js`. Match these; don't change them without asking the lead.
+
+| | Day | Dusk | Night |
+|---|---|---|---|
+| Sky top / middle / horizon and haze | 5aa3cf / 9fd0de / f3dfc4 | 4a5a92 / c98396 / e39a72 | 0c1430 / 1c2a52 / 2a3457 |
+| Sun or moon, strength | fff0d4, 2.95 | ff8f56, 1.35 | 9db6f2, 0.75 |
+| Sky light above / below, strength | cfe4ff / f6c8a6, 1.28 | 9d9ad8 / 8a5048, 1.12 | 6076b8 / 3a2b30, 1.02 |
+| Sun stands towards | -86, 142, 65 | -160, 40, 60 | 90, 130, 70 |
+| Lamps | off | 1 | 1.1 |
+
+Ground: earth d8b586, grass 94aa62. Basalt 6a6765, 5c5a5a, 757069, 625c58 on joints 8f7b62; kerb c9b38c; footway dcc497. Haze starts 50 m behind what you look at and is full 300 m behind it.
+
 `gallery/look.js` holds all of it, for the gallery and the game: no textures, no extra lights, one draw for the sky.
 - **Three looks:** day (the default), dusk and night (only when a quest asks). No day-and-night cycle. Day keeps the game's sun direction, with a warmer, stronger sun and cooler, weaker sky light than before, so shaded sides read blue-brown, not grey.
 - **Sky:** deep blue overhead, pale at the horizon where it meets the haze, flat painted clouds lit from the sun's side; a warm bank at dusk; stars and a moon at night.
