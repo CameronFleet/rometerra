@@ -78,6 +78,13 @@ import { named } from './game.js' // M2 hook
 import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
 import { saveFile } from './mapsave.js'
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
+import { whole } from './whole.js'
+// Before anything reads or writes the save: the page and every script must be of one build.
+if (!whole()) {
+  globalThis.rome?.again()
+  throw Error('Files of two builds')
+}
+globalThis.rome?.started()
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),

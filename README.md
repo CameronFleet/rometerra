@@ -28,7 +28,7 @@ Online, the street rivals are shared: tap the same thug as a friend and you figh
 
 ## Static HTTPS build
 
-Run `npm run build` in this folder. **The entire public site is in `dist/`.** Use the contents of that folder as the document root for rometerra.tirothepa.com. The build uses relative paths, so a subdirectory with a trailing slash also works. Keep `vendor/`, the manifest, icon, Cinzel font and licence intact. The game needs only a static HTTPS host serving index.html, JavaScript modules and CSS with their usual MIME types. There’s no server process, package installation or network service required at runtime. Opening index.html with a file URL won’t load modules reliably. The build is local and does not publish anything.
+Run `npm run build` in this folder. **The entire public site is in `dist/`.** Use the contents of that folder as the document root for rometerra.tirothepa.com. The build uses relative paths, so a subdirectory with a trailing slash also works. Everything of one build sits in `b/<build>/`, so a page never mixes two builds (`docs/ONE-BUILD.md`). Keep `vendor/`, the manifest, icon, Cinzel font and licence intact. The game needs only a static HTTPS host serving index.html, JavaScript modules and CSS with their usual MIME types. There’s no server process, package installation or network service required at runtime. Opening index.html with a file URL won’t load modules reliably. The build is local and does not publish anything.
 
 The HTTPS address will have separate storage. Use **Settings → Backup to file** on the old address and **Restore file** on the new one.
 
