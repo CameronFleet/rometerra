@@ -1,6 +1,6 @@
 // The small temples and shrines of the streets: an old temple, a walled shrine, a guild's shrine in a row, a crossroads shrine, loose altars, and the gods who live in them.
 // Sources and guesses: sources/aedes.md. Where the gods go: gallery/plan/aedes.js
-import { P, C, dim, mix, rgb, pi, lamp, slope, ridge, bar, casement, oldFace, dado, patch, fleck, door, amphora } from '../kit/parts.js'
+import { P, C, dim, mix, rgb, pi, lamp, slope, ridge, bar, casement, oldFace, dado, patch, worn, fleck, door, amphora } from '../kit/parts.js'
 import { garland, oxSkull } from '../kit/kit.js'
 const tau = 2 * pi, both = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i)
 const TUFA = P.tufa, TUFA2 = 0xa3875f, TUFA3 = 0xc4a67c, BED = 0x6e573c, WHITE = [1.12, 1.08, 0.86], CREAM = 0xf6e6c2, RED = 0xa93224, BLUE = 0x2c6a8c, GOLD = 0xe6b040, TILE = 0xcf6a40, WINE = 0x7c2b22, RAW = 0xb07c4c, INK = 0x2e1c16
@@ -345,7 +345,7 @@ function temple(b) {
   votive(b, -1.95, 1.0, 1.9, 'foot', 0.3); votive(b, -1.65, 1.0, 1.95, 'hand', -0.2); votive(b, 2.02, 0.8, 2.25, 'head', -0.3); votive(b, -2.05, 0.6, 2.55, 'head', 0.4); cakes(b, 1.55, 1.0, 1.92); fruit(b, 1.95, 0.4, 2.9); jug(b, -1.3, 1.0, 1.95, 0.75)
   if (b.level) { b.at(0, by - 0.02, az + bw + 0.03, () => { for (const i of [-1, 0, 1]) b.at((i * 2 * ax) / (i ? 2.86 : 1), 0, 0, () => wreath(b, i ? ax * 0.58 : ax * 0.78, i ? 0.24 : 0.34, 0.09, 6)) }); if (b.fine) b.limb([2.62, Y, zc + 0.6], [2.8, Y + 1.7, zc + 0.12], 0.025, 0.025, P.pale, 4, false); if (b.fine) b.at(2.6, Y, zc + 0.65, () => b.lathe([[0.15, 0], [0.04, 0.42]], 6, P.reed)) }
   dove(b, 2.2, top(2.2) + 0.28, 0.9, 1.2); dove(b, 1.9, top(1.9) + 0.28, 0.45, 2.2); dove(b, -0.7, 0, 4.6, 0.6); dove(b, -1.15, 0, 4.9, 2.1)
-  patch(b, R(wx), 3.2, 3.4, 1.7, 1.1); patch(b, R(wx), 4.7, 4.1, 0.9, 0.7, 'mend'); patch(b, L(-wx), -3.6, 2.7, 1.5, 1); patch(b, B(wz), 1.4, 3.5, 1.7, 1.3); patch(b, B(wz), -1.4, 2.6, 1.5, 0.9, 'mend'); if (b.fine) { patch(b, L(-wx), -5.3, 3.3, 0.4, 1.4, 'crack'); patch(b, F(zc), -2.55, 4.42, 0.8, 0.42) }
+  worn(b, L(-wx), -3.6, 2.5, 1.4, 0.7); patch(b, R(wx), 4.7, 4.1, 0.9, 0.7, 'mend'); patch(b, B(wz), -1.4, 2.6, 1.5, 0.9, 'mend'); if (b.fine) patch(b, L(-wx), -5.3, 3.3, 0.4, 1.4, 'crack')
   hanging(b, by + 0.3, by - 0.62, -0.4, 1, 4, 0.9)
   lamp(b, 0.7, 3.9, -2.7, 4.5, 0); for (const s of both) { lamp(b, s * (sw + 0.275), 1.95, foot - 0.4, 2.8, 0); glow(b, s * (sw + 0.275), ch + 0.78, foot - 0.4, 0.8) }
 }
@@ -384,7 +384,7 @@ function sacellum(b) {
   cakes(b, 0.85, Y, -0.99); jug(b, -0.95, Y, -1.0, 0.8); fruit(b, 4.25, 0.54, 0.1); votive(b, 1.65, Y, -1.05, 'foot', -0.2); votive(b, 1.95, Y, -1.08, 'hand', -0.3); votive(b, 2.2, Y, -1.05, 'head', -0.4); votive(b, -1.65, Y, -1.05, 'head', 0.3); votive(b, -1.95, Y, -1.05, 'foot', 0.1); votive(b, -2.22, Y, -1.05, 'hand', 0.2)
   dove(b, 1.1, 0, 0.6, 2.4); dove(b, 1.6, 0, 0.9, 1.2); dove(b, 4.7, WH + 0.18, 2.4, -1.4)
   b.at(0, by - 0.02, Z1 + 0.27, () => wreath(b, 2.2, 0.3, 0.08))
-  patch(b, R(X), 3.3, 2.6, 1.5, 1.2); patch(b, L(-X), -4.2, 3, 1.3, 1); patch(b, B(Z0), 0.7, 2.4, 1.5, 1.2); patch(b, B(Z0), -1.1, 3.3, 1.1, 0.8, 'mend'); patch(b, F(zf + 0.15), 3.1, 0.7, 1.1, 0.7); patch(b, F(zf + 0.15), -2.7, 0.8, 0.9, 0.6, 'mend'); if (b.fine) patch(b, L(-A - 0.15), 1.2, 0.6, 1.1, 0.7)
+  worn(b, R(X), 3.3, 2.4, 1.3, 0.65); patch(b, B(Z0), -1.1, 3.3, 1.1, 0.8, 'mend')
   lamp(b, 0.6, 3.2, -2.4, 4.2, 0); lamp(b, 0, 2.9, Z1 + 0.8, 2, 0, 2)
 }
 
@@ -396,7 +396,7 @@ function guild(b) {
   plaster(b, m, -X, X, 0, EY, { holes: [{ u0: -G, u1: G, v0: 0, v1: top0 }, ...(b.fine ? [...low, ...up] : [])] }); oldFace(b, [m, 0], 0, EY, P.plaster, [...low, ...up])
   const back = [{ ...door(0.6, 1.05, 0.1, 2.2) }, casement(-2.2, 4.7, 0.7, 1, 'open', RAW), casement(1.6, 4.75, 0.7, 1, 'half', RAW)]
   plaster(b, B(BZ), -X, X, 0, EY, { holes: b.fine ? back : [] }); oldFace(b, [B(BZ), 0], 0, EY, P.plaster, back)
-  for (const [s, q] of [[1, R(X)], [-1, L(-X)]]) { plaster(b, q, s > 0 ? -FZ : BZ, s > 0 ? -BZ : FZ, 0, EY); b.flag(1, () => { const p = [[s * X, EY, FZ], [s * X, EY, BZ], [s * X, EY + D * K, ZC]]; s > 0 ? b.tri(...p, P.plaster) : b.tri(p[1], p[0], p[2], P.plaster) }); patch(b, q, s > 0 ? -2 : 2, 5.4, 1.9, 1.3, 'mud'); patch(b, q, s > 0 ? 0.6 : -0.6, 3.6, 1.6, 1.1, 'mend') }
+  for (const [s, q] of [[1, R(X)], [-1, L(-X)]]) { plaster(b, q, s > 0 ? -FZ : BZ, s > 0 ? -BZ : FZ, 0, EY); b.flag(1, () => { const p = [[s * X, EY, FZ], [s * X, EY, BZ], [s * X, EY + D * K, ZC]]; s > 0 ? b.tri(...p, P.plaster) : b.tri(p[1], p[0], p[2], P.plaster) }); patch(b, q, s > 0 ? 0.6 : -0.6, 3.6, 1.6, 1.1, 'mend') }
   for (const [a, c] of [[-X, -G], [G, X]]) dado(b, [(u, v, h) => m((a + c) / 2 + u, v, h), c - a], 0, 1.05, WINE, a < 0 ? [{ ...low[0], u0: low[0].u0 - (a + c) / 2, u1: low[0].u1 - (a + c) / 2 }] : [], GOLD)
   if (b.level) for (const [a, c] of [[-X, -G - 0.3], [G + 0.3, X]]) bar(b, m, a, 3.95, c, 3.95, 0.2, 0.07, P.wood)
   // the main roof, one with the neighbours'
@@ -428,7 +428,7 @@ function guild(b) {
   const k0 = -X + t, k1 = -1.6, kz = -5.4, lo = 2.3, hi = 3.35; plaster(b, R(k1), -BZ, -kz, 0, lo); plaster(b, B(kz), -k1, -k0, 0, lo); b.flag(1, () => { b.tri([k1, lo, BZ], [k1, lo, kz], [k1, hi, BZ], P.plaster); b.tri([k0, lo, kz], [k0, lo, BZ], [k0, hi, BZ], P.plaster) }); if (b.level) { plate(b, R(k1), 3.4, 4.35, 0.05, 2, P.oak, 0.03); plate(b, L(k0), kz, BZ, 1.9, lo, dim(P.tufa, 0.9)) }
   slope(b, (u, s, q) => [k1 + 0.2 - (k1 + 0.2 - k0 + 0.02) * u, lo - 0.06 + (hi - lo + 0.13) * s + q, kz - 0.3 + (BZ - kz + 0.3) * s], k1 - k0 + 0.2, 3.3, { pitch: 1.0, row: 1.7 }); if (b.level) for (const x of [k0 - 0.01, k1 + 0.19]) b.both(() => b.quad([x, lo - 0.2, kz - 0.3], [x, hi - 0.1, BZ], [x, hi + 0.1, BZ], [x, lo + 0.02, kz - 0.3], P.wood))
   if (b.fine) amphora(b, 3.9, 0, -5.2, 0.9), amphora(b, 3.4, 0, -5.3, 0.8, P.clayPale)
-  patch(b, m, -3.0, 3.35, 0.9, 0.6); patch(b, m, 3.0, 6.1, 1.2, 0.5, 'mend'); patch(b, B(BZ), -3.2, 3.2, 1.4, 1)
+  patch(b, m, 3.0, 6.1, 1.2, 0.5, 'mend'); worn(b, B(BZ), -3.2, 3, 1.4, 0.65)
   hanging(b, top0, 3.72, 3.1, 0.9, 4.5, 0.8); for (const s of both) glow(b, s * 1.75, Y + 1.55, 1.75, 0.5); lamp(b, 1.4, 2.7, 2.2, 3, 0); lamp(b, -3.5, 2.6, FZ + 0.8, 1.6, 0, 0)
 }
 

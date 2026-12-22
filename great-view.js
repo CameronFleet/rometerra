@@ -6,7 +6,7 @@
 // card one a frame, drawn once with every dot left out, before any of them shows. At most two buildings are near at once.
 import * as T from 'three'
 import { GLOW } from './landmarks.js'
-import { greats, shut, within, sunlit } from './great.js'
+import { greats, shut, within, sunlit, floorAt } from './great.js'
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
@@ -25,7 +25,12 @@ const files = {
   ...Object.fromEntries(['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((k) => ['nerva-' + k, (q) => import('./great-nerva-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((k) => ['caesarforum-' + k, (q) => import('./great-caesarforum-' + k + '.js' + q)])),
   ...Object.fromEntries(['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((k) => ['peace-' + k, (q) => import('./great-peace-' + k + '.js' + q)])),
+  ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
+  ...Object.fromEntries(['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((k) => ['capitol-' + k, (q) => import('./great-capitol-' + k + '.js' + q)])),
+  ...Object.fromEntries(['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((k) => ['theatre-' + k, (q) => import('./great-theatre-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
@@ -90,32 +95,23 @@ function sunlight(shaft, share) {
   if (shaft) Object.assign(m, { transparent: true, depthWrite: false, blending: T.AdditiveBlending })
   return m
 }
-// Shaders are built on the frame that first needs them, which takes long enough to see. So one tiny one of each that
-// the great buildings will want is drawn, out of sight, in the game's first frames. Kept, so the shaders are too.
-let warmed = 0, warmth = null, home = null
-function warm(scene) {
-  warmth = new T.Group()
-  const m = sunlight(true, { value: 1 }), g = new T.BufferGeometry()
-  m.defines.RIGID_BODY = 1
+// What is not in the scene until a building is near, for ready.js: [mesh, does its building fade with it].
+export function greatKinds() {
+  if (!greats.length) return []
+  const g = new T.BufferGeometry(), at = { x: 0, y: 0, z: 0, yaw: 0 }
   for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(3 * n), n))
-  warmth.add(new T.Mesh(g, m))
-  const one = { x: 0, y: -90, z: 0, yaw: 0, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, round: 0, knee: 1, glow: 0, when: 0 }
+  const one = { ...at, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, round: 0, knee: 1, glow: 0, when: 0 }
+  const list = [true, false].map((shaft) => new T.Mesh(g, sunlight(shaft, { value: 1 })))
   if (greats.some((o) => o.plan.crowd)) {
     const c = crowd(T, [2, 1, 0].map((grade) => ({ ...one, grade })).concat({ ...one, grade: 2, stand: true }), { ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0], other: [0, 0, 0] }] })
-    warmth.add(c.group)
+    c.group.traverse((m) => m.material && list.push(m))
   }
-  warmth.traverse((q) => { if (q.material) (q.material.defines.RIGID_BODY = 1), (q.visible = true), (q.frustumCulled = false), (q.receiveShadow = true), q.geometry.instanceCount !== undefined && (q.geometry.instanceCount = 1) })
-  const halo = new T.Points(g, haloMaterial())
-  halo.frustumCulled = false
-  halo.position.y = -90
-  warmth.add(halo)
-  // And the lamps of the houses (town-batch.js) and of the smaller landmarks, first seen as dusk falls, everywhere at
-  // once: the same materials, letter for letter, or they would not share a shader.
-  const lamps = { map: haloMap(), transparent: true, depthWrite: false, blending: T.AdditiveBlending }
-  const flames = new T.Points(g, new T.PointsMaterial({ ...lamps, size: 2.5, fog: false }))
-  const pools = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ ...lamps, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -20 }), 1)
-  for (const q of [flames, pools]) (q.frustumCulled = false), (q.position.y = -90), warmth.add(q)
-  scene.add(warmth)
+  list.push(new T.Points(g, haloMaterial()))
+  const words = board({ w: 1, h: 0.1, text: '' })
+  words.material.userData.passing = true
+  list.push(words)
+  for (const m of list) m.material.defines.RIGID_BODY = 1
+  return list.map((m) => [m, false])
 }
 const haloMaterial = (size = 1) => {
   const m = new T.PointsMaterial({ map: haloMap(), size, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })
@@ -127,7 +123,6 @@ let clock = 0
 let day = 1 // 1 by day, 0 when the lamps are lit
 // Gives each building's group for people, for art.js to fill.
 export function buildGreats(scene, cut, picks, spot) {
-  home = scene
   all.length = jobs.length = 0
   shut.clear()
   for (const o of greats) {
@@ -229,7 +224,7 @@ function* arrive(q, name, parts, wanted) {
   q.mix[name] = 0
 }
 // Words carved or painted on a piece (plan.signs).
-function sign(q, name, s) {
+function board(s) {
   const el = document.createElement('canvas')
   el.width = 1024
   el.height = Math.max(32, Math.round((1024 * s.h) / s.w))
@@ -241,17 +236,22 @@ function sign(q, name, s) {
     c.fillStyle = s.ink || '#8f2018'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = `600 ${el.height * 0.72}px Cinzel, Georgia, serif`
-    c.fillText(s.text, 512, el.height * 0.54, 990)
+    const lines = s.text.split('\n'), step = el.height / lines.length
+    c.font = `600 ${step * 0.72}px Cinzel, Georgia, serif`
+    lines.forEach((t, i) => c.fillText(t, 512, step * (i + 0.54), 980))
     map.needsUpdate = true
   }
   write()
   document.fonts?.load('600 40px Cinzel').then(write, () => {})
   const m = new T.Mesh(new T.PlaneGeometry(s.w, s.h), new T.MeshStandardMaterial({ map, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
   m.material.defines.RIGID_BODY = 1
+  m.receiveShadow = true
+  return m
+}
+function sign(q, name, s) {
+  const m = board(s), el = m.material.map.image
   m.position.set(s.x, s.y, s.z)
   m.rotation.y = s.yaw || 0
-  m.receiveShadow = true
   m.userData = { sign: name, share: { value: 1 } }
   m.geometry.userData.held = el.width * el.height * 4
   q.g.add(m)
@@ -304,9 +304,6 @@ const apart = (o, x, y, z) => {
 }
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
-  // (On the scene itself: which buildings are there yet makes no difference.)
-  if (home && greats.length && !warmed++) warm(home)
-  else if (warmed === 4) warmth.removeFromParent()
   if (!all.length) return
   pump()
   day = Math.max(0, 1 - lamp)
@@ -322,12 +319,13 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
   for (const q of all) {
     const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.values(o.draw))
     if ((!nearest.includes(q) || q.rank > reach + o.sooner + 60) && Object.keys(q.asked).length) release(q)
-    const inner = o.draw[o.inners[0]] + o.sooner
+    const inner = o.draw[o.inners[0]] + o.sooner, doors = o.doors || { shut: o.inners[0] }
+    const [hu, hv] = p ? within(o, p.x, p.z) : [0, 0], sees = (name) => !o.sees || !p || o.sees(name, hu, hv, q.his < 1 ? floorAt(o, hu, hv) : 0)
     // Outside and doors first, then the room and its sunlight; one piece at a time.
     if (nearest.includes(q) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
       const next = [
         ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
-        ['shut', q.rank < inner && !o.arch],
+        ...(o.arch ? [] : Object.keys(doors)).map((k) => [k, q.rank < inner]),
         ...o.inners.map((k) => [k, q.rank < inner]),
         ...(o.plan.crowd ? [['crowd', q.rank < inner]] : []),
         ...(sun ? [[sun.patch, q.rank < inner], [sun.shaft, q.rank < inner]] : []),
@@ -341,21 +339,21 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
     const open = ready && (q.away < o.draw[main] || q.his < 12)
     for (const name of new Set([...Object.keys(q.low), ...Object.keys(q.near)])) {
       const high = q.near[name], low = q.low[name]
-      if (name === 'shut') { for (const m of high) (m.visible = !(q.low[main] ? q.mix[main] > 0 : open) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
+      if (doors[name]) { for (const m of high) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
-      if (!low) { for (const m of high) (m.visible = open), (m.userData.share.value = 1); continue }
-      const want = high && (q.away < o.draw[name] * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
+      if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
+      const want = high && sees(name) && (q.away < o.draw[name] * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
       const was = q.mix[name] || 0
       const mix = want === was ? was : still || faded || q.away > 250 ? want : want ? Math.min(1, was + dt / 0.35) : Math.max(0, was - dt / 0.35)
       if (high) q.mix[name] = mix
       for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
       for (const m of high || []) (m.visible = mix > (m.userData.sign ? 0.5 : 0)), (m.userData.share.value = mix)
     }
-    q.people.visible = q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
+    q.people.visible = o.court ? q.mix[o.outer] > 0 : q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
     if (q.crowd) {
       // In full from inside or from above the walls; from outside a gate shows only a little of them.
-      const [u, v] = within(o, eye.x, eye.z), off = Math.hypot(u, v), { far, none } = o.plan.crowd
-      q.crowd.version(faded || off > none ? 'none' : off < far && (q.away === 0 || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
+      const [u, v] = within(o, eye.x, eye.z), [cu, cv] = o.crowdAt || [0, 0], off = Math.hypot(u - cu, v - cv), { far, none } = o.plan.crowd
+      q.crowd.version(faded || off > none ? 'none' : off < far && sees(main) && (q.away === 0 || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
       q.crowd.share(q.full)
       q.crowd.cheer(q.cheer)
       q.crowd.lamp?.(Math.min(1, lamp))

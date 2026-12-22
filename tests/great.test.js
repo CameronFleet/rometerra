@@ -6,6 +6,7 @@ const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred
 const { walkable, route, nearest, sites, venues } = await import('../world.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
+const { slopeAt } = await import('../stairs.js')
 const { roomAt } = await import('../camera.js')
 const { lineClear } = await import('../movement.js')
 const { fresh, restore } = await import('../game.js')
@@ -17,7 +18,7 @@ const plot = (o) => {
   for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z) && greatNear(x, z, 2)) out.push([x, z])
   return out
 }
-const height = (x, z) => elevation(x, z) + deck(x, z)
+const height = (x, z) => slopeAt(x, z)?.y ?? elevation(x, z) + deck(x, z) // (on a stair, the stair's own)
 
 test('each stands at the plan’s place and is a room to walk into', () => {
   assert.ok(greats.length)
@@ -97,6 +98,18 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['theatre', -569.25, -237.5, 3.14],
+  ['theatre', -569.25, -140, 0],
+  ['theatre', -503.22, -230.63, 3.14],
+  ['theatre', -442.5, -220.2, 1.57],
+  ['capitol', -135.9, 29.8, -0.14],
+  ['capitol', -192, -41.8, -2.58],
+  ['capitol', -155, 39, -1.01],
+  ['forumtrajan', 6.78, -174.72, 0.79],
+  ['forumtrajan', -33.87, -169.99, -0.79],
+  ['forumtrajan', 1.47, -299.06, 2.36],
+  ['forumtrajan', -80.74, -216.85, -0.79],
+  ['forumtrajan', -41.1, -259.42, -2.36],
   ['colosseum', 329.7, 177.1, -0.28],
   ['pantheon', -425, -455, 3.14],
   ['forumaugustus', 12.9, -123.39, -0.79],
@@ -158,6 +171,6 @@ test('an arch is solid beside the road and open on it', () => {
     assert.ok(q.length && q.length < 34, o.id + ': the way through')
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
     for (const [u, v, w, d, from] of o.boxes) if (from < 1 && w > 2 && d > 2) { const c = without(o, u, v); assert.ok(!walkable(Math.round(c.x), Math.round(c.z)), o.id + ': a pier he can walk into') }
-    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base) < 0.1, o.id + ': its road at the right height')
+    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base - o.height(0, 0)) < 0.1, o.id + ': its road, or its own floor up the steps, at the right height')
   }
 })

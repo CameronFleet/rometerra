@@ -1002,6 +1002,27 @@ export function terraces(objects, before) {
         contour[i] = h
       })
     }
+    // Under a house nobody enters the ground goes over from the floor's height to that outside well within its walls, not
+    // across them: there it stood out of the base in teeth, the map's squares lying askew to the house.
+    const RIM = 2.2, squares = new Map(), square = (x, z) => Math.floor(x / 32) + ',' + Math.floor(z / 32)
+    for (const [o] of lots) { const k = square(o.x, o.z); squares.has(k) ? squares.get(k).push(o) : squares.set(k, [o]) }
+    const built = (x, z) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => squares.get(square(x + i * 32, z + j * 32))?.some(({ x: X, z: Z, width: w, depth: d, yaw = 0 }) => {
+      const c = Math.cos(yaw), s = Math.sin(yaw), a = x - X, b = z - Z
+      return Math.abs(a * c - b * s) < w / 2 && Math.abs(a * s + b * c) < d / 2
+    })))
+    const rims = []
+    for (const [{ x, z, width: w, depth: d, yaw = 0, shop }] of lots) {
+      if (shop) continue
+      const c = Math.cos(yaw), s = Math.sin(yaw), span = Math.hypot(w, d) / 2
+      sweep(x, z, span, span, (i, a, b) => {
+        const u = a * c - b * s, v = a * s + b * c, du = w / 2 - Math.abs(u), dv = d / 2 - Math.abs(v)
+        if (du < 0.05 || dv < 0.05 || Math.min(du, dv) > RIM || kept(i)) return
+        const U = du < dv ? Math.sign(u) * (w / 2 + 0.8) : u, V = du < dv ? v : Math.sign(v) * (d / 2 + 0.8),
+          X = x + U * c + V * s, Z = z - U * s + V * c
+        if (!built(X, Z)) rims.push([i, Math.round(elevation(X, Z) * up)])
+      })
+    }
+    for (const [i, h] of rims) contour[i] = h
   }
 }
 // The place just before the middle of a house's front.
