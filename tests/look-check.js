@@ -49,7 +49,7 @@ try {
     for (const [ground, spot] of [['grass', 'back-a'], ['earth', 'line-north']]) for (const light of ['day', 'dusk', 'night']) {
       await page.evaluate(([l, [x, z]]) => (window.__t.view.light(l), Object.assign(window.__t.p, { x, z })), [light, SPOTS[spot]])
       await wait(300)
-      await page.evaluate(() => window.__arena.start('red-crew')) // (the last one may be over by now)
+      await page.evaluate(async () => ((await import('/arena.js')).FIGHTS['red-crew'].at = null, window.__arena.start('red-crew'))) // here, not on the Saturn steps
       await wait(1600)
       await page.waitForFunction(() => window.__arena.state?.foes.some((f) => f.tele), null, { timeout: 30000, polling: 50 })
       await wait(450)
