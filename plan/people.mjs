@@ -1,0 +1,20 @@
+// EXTRA=1 node plan/people.mjs <plan folder> <out.json>: people who stand still on the hill stairs and their landings.
+// At the side of the stair, never in the middle: at least 1.2 m stays free to pass. Nobody within 2 m of a quest place.
+import fs from 'node:fs'
+import * as K from './city.mjs'
+const [dir, out] = process.argv.slice(2), J = (n) => JSON.parse(fs.readFileSync(`${dir}/${n}.json`)), r2 = (n) => Math.round(n * 100) / 100, turn = (a) => Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1e3) / 1e3
+const places = [...J('places').map((p) => [p.x, p.z]), ...J('quest-places').places.filter((p) => p.at).map((p) => p.at)]
+// dress: which clothing group, in how many of ten landings somebody stands, how often a jar
+export const FOLK = { Capitoline: ['priests, attendants and people with offerings', 6, 0.1], Palatine: ['well dressed, and their servants', 4, 0], Aventine: ['shopkeepers and porters', 7, 0.35], Quirinal: ['old families and gardeners', 5, 0.2], Viminal: ['basket-makers', 5, 0.3], Esquiline: ['carters and poor families', 6, 0.35], Caelian: ['quarrymen and woodcutters', 4, 0.3] }
+let seed = 11, pair = 0, kind = 0; const roll = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), people = [], empty = []
+for (const c of K.climbs.filter((c) => c.made)) { const hill = c.hill, [, busy, jars] = FOLK[hill], [a, b] = [c.pts[0], c.pts.at(-1)], L = c.at.at(-1)[0], u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], up = Math.atan2(u[0], u[1]), left = Math.atan2(-u[1], u[0]), w = c.half - 0.35, most = L > 40 ? 8 : L > 15 ? 6 : 3; let mine = 0
+  const P = (s, e) => [r2(a[0] + u[0] * s - u[1] * e), r2(a[1] + u[1] * s + u[0] * e)], add = (s, e, y, yaw, pose, more = {}) => { const [x, z] = P(s, e); if (places.some((p) => Math.hypot(p[0] - x, p[1] - z) < 2) || (people.filter((p) => Math.hypot(p.x - x, p.z - z) < 50).length > 10 && more.pair === undefined)) return; people.push({ x, y: r2(y), z, yaw: turn(yaw), pose, ...more, dress: hill.toLowerCase(), stair: c.id }); mine++ }
+  for (let i = 1; i < c.at.length; i++) { const [p, q] = [c.at[i - 1], c.at[i]], d = q[0] - p[0], rise = q[1] - p[1], g = roll() < 0.5 ? 1 : -1, s = (p[0] + q[0]) / 2, y = p[1] + 0.03
+    if (rise < 0.1) { if (d < 1.2) continue; if (roll() * 10 > busy || mine > most - 2 || people.filter((p) => Math.hypot(p.x - P(s, 0)[0], p.z - P(s, 0)[1]) < 50).length > 9) { empty.push({ stair: c.id, at: P(s, 0), y: r2(p[1]) }); continue } const k = kind++ % 3
+      if (k === 0) { pair++; add(s - 0.45, g * w, y, up + 0.15 * g, 'talk', { pair }); add(s + 0.45, g * (w - 0.1), y, up + Math.PI - 0.15 * g, 'talk', { pair }) }
+      else if (k === 1) add(s, g * (c.half + 0.12), p[1] + 0.66, left + (g > 0 ? Math.PI : 0), 'sit', { stand: [...P(s, g * w), r2(y)] })
+      else { const jar = roll() < jars * 2; add(s, g * w, y, left + (g > 0 ? Math.PI : 0) + 0.5, jar ? 'jar' : 'stand', jar ? { stand: [...P(s, g * w), r2(y)] } : {}) } }
+    else if (mine < most && roll() < 0.3) { const n = Math.max(1, Math.round(rise / 0.1625)), step = 1 + Math.floor(roll() * (n - 2)), jar = roll() < jars; add(p[0] + (d / n) * (step - 0.5), g * w, p[1] + step * 0.1625 + 0.03, roll() < 0.5 ? up : up + Math.PI, jar ? 'jar' : 'stand', jar ? { stand: [...P(p[0] + (d / n) * (step - 0.5), g * w), r2(p[1] + step * 0.1625 + 0.03)] } : {}) } } }
+const around = people.map((p) => people.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < 60).length), n = {}; for (const p of people) n[p.stair] = (n[p.stair] || 0) + 1
+fs.writeFileSync(out, JSON.stringify({ about: 'x, y, z: the feet; for pose sit, y is the seat on the side wall. stand: [x, z, y], where to stand while there is no pose for sitting or carrying. pair: the same number for two who talk. empty: landings left free on purpose.', dress: Object.fromEntries(Object.entries(FOLK).map(([k, v]) => [k.toLowerCase(), v[0]])), people, empty }).replaceAll('},{', '},\n{'))
+console.log(people.length, 'people,', empty.length, 'landings left empty; most within 60 m', Math.max(...around), n)

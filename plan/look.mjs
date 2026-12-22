@@ -1,5 +1,5 @@
 // Pictures of the planned city, or of today's plots drawn the same way.  heavy.sh node plan/look.mjs <outdir> [now] <name> <x,y,z> <x,y,z> <fov> [high] ...   or  <name> @<street key>:<how far along, 0 to 1>:<1 or -1, looking which way>
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import * as K from './city.mjs'
 import { openLocal } from '/Users/cameronfleet/tiro-browser-tests/local-browser.mjs'
@@ -35,17 +35,11 @@ while (jobs.length) {
 const people = []; for (const r of roads) for (let i = 1; i < r.p.length; i++) if (roll() < 0.42) people.push([r.p[i][0] + (roll() - 0.5) * r.half * 1.5, r.p[i][1] + (roll() - 0.5) * r.half * 1.5, roll() * 6.3])
 for (let i = people.length - 1; i >= 0; i--) if (shots.some((s) => !s.high && Math.hypot(people[i][0] - s.from[0], people[i][1] - s.from[2]) < 14)) people.splice(i, 1)
 for (const s of shots) if (s.hero) people.push(s.hero)
-// On the stairs: some landings empty, two talking, somebody on the side wall, somebody with a jar; on the flights now and then one going up or down at the side.
-// [dresses, how many of ten landings have people, how often a jar]
-const FOLK = { Capitoline: [[1, 1, 0, 5], 7, 0.1], Palatine: [[1, 1, 5, 3], 4, 0], Aventine: [[0, 2, 4, 0, 1], 7, 0.35], Quirinal: [[1, 4, 3, 2], 5, 0.2], Viminal: [[2, 4, 2, 0], 5, 0.3], Esquiline: [[0, 2, 0, 4], 7, 0.35], Caelian: [[2, 0, 4], 4, 0.3] }
-let turn = 0
-for (const c of K.climbs.filter((c) => c.made && inside(...c.pts[0]))) { const [a, b] = [c.pts[0], c.pts.at(-1)], L = c.at.at(-1)[0], u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], yaw = Math.atan2(u[0], u[1]), side = Math.atan2(-u[1], u[0]), [wear, busy, jars] = FOLK[c.hill] || FOLK.Aventine, w = c.half - 0.75
-  const put = (s, e, y, r, what = 0) => people.push([a[0] + u[0] * s - u[1] * e, a[1] + u[1] * s + u[0] * e, r, y, what, wear[Math.floor(roll() * wear.length)]])
-  for (let i = 1; i < c.at.length; i++) { const [p, q] = [c.at[i - 1], c.at[i]], d = q[0] - p[0], up = q[1] - p[1], e = roll() < 0.5 ? 1 : -1, s = (p[0] + q[0]) / 2
-    if (up < 0.1) { if (d < 1.2 || roll() * 10 > busy) continue; const k = turn++ % 3 // side: facing across, towards +e
-      if (k === 0) { put(s - 0.45, e * (w - 0.1), p[1], yaw + 0.5 * e); put(s + 0.5, e * (w - 0.7), p[1], yaw + Math.PI - 0.7 * e) } else if (k === 1) put(s, e * (c.half + 0.12), p[1] + 0.66, side + (e > 0 ? Math.PI : 0), 1); else put(s, e * w * 0.7, p[1], roll() < 0.6 ? yaw : yaw + Math.PI, roll() < jars * 2 ? 2 : 0) }
-    else if (roll() < 0.42) { const f = 0.25 + roll() * 0.5; put(p[0] + d * f, e * w * (0.35 + roll() * 0.6), p[1] + up * f, roll() < 0.5 ? yaw : yaw + Math.PI, roll() < jars ? 2 : 0) } }
-  for (const [s, e, r] of [[-3, 3.6, 0.4], [-4.2, -3.4, 2], [-3.6, -2.6, -1.4]]) people.push([a[0] + u[0] * s - u[1] * e, a[1] + u[1] * s + u[0] * e, r, undefined, 0, wear[Math.floor(roll() * wear.length)]]) }
+// On the stairs: the people from people.json (people.mjs), in the colours of their hill; and a few in the street at the foot.
+const WEAR = { capitoline: [1, 1, 0, 5], palatine: [1, 1, 5, 3], aventine: [0, 2, 4, 0, 1], quirinal: [1, 4, 3, 2], viminal: [2, 4, 2, 0], esquiline: [0, 2, 0, 4], caelian: [2, 0, 4] }, POSE = { sit: 1, jar: 2 }
+const dressOf = (hill) => { const w = WEAR[hill.toLowerCase()] || WEAR.aventine; return w[Math.floor(roll() * w.length)] }
+for (const p of JSON.parse(readFileSync(new URL('./people.json', import.meta.url))).people) if (inside(p.x, p.z)) people.push([p.x, p.z, p.yaw, p.y - (p.pose === 'sit' ? 0 : 0.14), POSE[p.pose] || 0, dressOf(p.dress)])
+for (const c of K.climbs.filter((c) => c.made && inside(...c.pts[0]))) { const [a, b] = [c.pts[0], c.pts.at(-1)], L = c.at.at(-1)[0], u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; for (const [s, e, r] of [[-3, 3.6, 0.4], [-4.2, -3.4, 2], [-3.6, -2.6, -1.4]]) people.push([a[0] + u[0] * s - u[1] * e, a[1] + u[1] * s + u[0] * e, r, undefined, 0, dressOf(c.hill)]) }
 const D = { ground: { nx, nz, step, x0, z0, h, green }, roads, plots: homes, lands, people, walls: [...K.retaining.map((w) => ({ ...w, wall: 1 })), ...K.faces].filter((w) => inside(...w.pts[0])), stairs: K.climbs.filter((c) => c.made && inside(...c.pts[0])).map((c) => ({ pts: c.pts, at: c.at, half: c.half })), green: [...K.greenery, ...K.gardens, ...K.steepGround].map((g) => ({ kind: g.kind, poly: g.poly, holes: g.holes || [] })), river: K.water.river.filter(([x, z]) => inside(x, z, -200)) }
 { process.env.BOX ||= box; const W = await import('./dress.mjs'); W.plant(); const near = (q) => inside(q.x, q.z, -5); D.kit = W.tidy([...W.walls, ...W.ways, ...W.joiners, ...W.hung, ...W.washing, ...W.single, ...W.plants].filter(near)).map((q) => [q.kit, q.piece, q.x, q.y, q.z, q.yaw, ...q.scale, ...(q.tint === undefined ? [] : [q.tint])])
   for (const f of W.feet) if (inside(...f.from) && inside(...f.to)) D.roads.push({ half: f.half, p: Array.from({ length: 13 }, (_, i) => [0, 1].map((k) => f.from[k] + ((f.to[k] - f.from[k]) * i) / 12)) })
@@ -60,7 +54,7 @@ try {
   await page.goto(url + 'plan/view/index.html'); await page.waitForFunction(() => window.ready, null, { timeout: 90000 })
   for (const { name, from, to, fov, high, abs } of shots) {
     const r = await page.evaluate(([f, t, v, high, abs]) => window.look(f, t, v, { high, abs }), [from, to, fov, high, abs])
-    console.log(name, JSON.stringify(r)); await page.waitForTimeout(300); await page.evaluate(() => { const d = document.getElementById('note') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'note' })); d.textContent = 'Preview from the plan. Great houses and temples are stand-ins; people on the stairs come later.'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:9px 14px;background:rgba(43,30,26,.82);color:#fff4dc;font:600 13px/1.35 Avenir Next,Helvetica,sans-serif' }); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 90 })
+    console.log(name, JSON.stringify(r)); await page.waitForTimeout(300); await page.evaluate(() => { const d = document.getElementById('note') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'note' })); d.textContent = 'Preview from the plan. Great houses and temples are stand\u2011ins; people on the stairs come later.'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:9px 14px;background:rgba(43,30,26,.82);color:#fff4dc;font:600 13px/1.35 Avenir Next,Helvetica,sans-serif' }); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 90 })
   }
   await close()
 } finally { srv.kill() }
