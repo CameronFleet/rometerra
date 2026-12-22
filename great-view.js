@@ -227,8 +227,9 @@ function* arrive(q, name, parts, wanted) {
 // Words carved or painted on a piece (plan.signs).
 function board(s) {
   const el = document.createElement('canvas')
-  el.width = 1024
-  el.height = Math.max(32, Math.round((1024 * s.h) / s.w))
+  // 180 dots to a metre, and never less than 72 to a line, however small it is written: he can stand close to some.
+  el.width = Math.min(1024, Math.max(128, Math.round(s.w * 180), Math.round((72 * s.text.split('\n').length * s.w) / s.h)))
+  el.height = Math.max(16, Math.round((el.width * s.h) / s.w))
   const c = el.getContext('2d'), map = new T.CanvasTexture(el)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
@@ -239,7 +240,7 @@ function board(s) {
     c.textBaseline = 'middle'
     const lines = s.text.split('\n'), step = el.height / lines.length
     c.font = `600 ${step * 0.72}px Cinzel, Georgia, serif`
-    lines.forEach((t, i) => c.fillText(t, 512, step * (i + 0.54), 980))
+    lines.forEach((t, i) => c.fillText(t, el.width / 2, step * (i + 0.54), el.width * 0.957))
     map.needsUpdate = true
   }
   write()
@@ -284,16 +285,15 @@ function drop(mesh) {
   mesh.material.dispose()
   mesh.userData.twin = null
 }
-function release(q) {
-  for (const list of Object.values(q.near)) list.forEach(drop)
-  q.near = {}
-  q.mix = {}
-  q.asked = {}
-  for (const h of Object.values(q.halos)) h.removeFromParent(), h.geometry.dispose(), h.material.dispose()
-  q.halos = {}
-  q.crowd?.group.removeFromParent()
-  q.crowd?.dispose()
-  q.crowd = null
+// Everything of a building near by, or only its rooms.
+const roomy = (o, k) => !(k in o.draw) || o.inners.includes(k)
+function release(q, which = null) {
+  for (const k of Object.keys(q.asked)) if (!which || which(k)) {
+    q.near[k]?.forEach(drop)
+    for (const part of [q.near, q.mix, q.asked]) delete part[k]
+    if (q.halos[k]) q.halos[k].removeFromParent(), q.halos[k].geometry.dispose(), q.halos[k].material.dispose(), delete q.halos[k]
+  }
+  if (!q.near.crowd) q.crowd?.group.removeFromParent(), q.crowd?.dispose(), (q.crowd = null)
   shut.add(q.o.id)
 }
 const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geometry.userData.held, 0) + (q.crowd?.cost().bytes || 0)
@@ -303,6 +303,12 @@ const apart = (o, x, y, z) => {
   const [u, v] = within(o, x, z)
   return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v - o.mid) - o.d / 2), Math.max(0, y - o.base - o.h))
 }
+// The outsides change to the full version this far from the lens at least, the widest from farthest (beyond 300 m the haze has
+// nearly all of them), and slowly: a building must not change under his eyes. Every one in reach is drawn in full, however many
+// there are; only their rooms are kept to the two nearest. ?outside=110 for another distance (tests/crowd-cost.js).
+const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('outside') || 0, SLOWLY = 1.2
+const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
+const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
   if (!all.length) return
@@ -313,23 +319,26 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
     q.his = p ? apart(q.o, p.x, 0, p.z) : Infinity
     q.rank = Math.min(q.away, q.his)
   }
-  // The two nearest buildings, and whichever arches are near: those are small.
-  const nearest = all.filter((q) => !q.o.arch).sort((a, b) => a.rank - b.rank).slice(0, 2).concat(all.filter((q) => q.o.arch && q.rank < 200))
+  // Nearest first. The two nearest buildings, and whichever arches are near, may have their rooms too.
+  const order = [...all].sort((a, b) => a.rank - b.rank), rooms = new Set(order.filter((q) => !q.o.arch).slice(0, 2).concat(order.filter((q) => q.o.arch && q.rank < 200)))
+  // Behind the walls of one of them the others can hardly be seen: there it is the two nearest again.
+  const walled = order.some((q) => !q.o.arch && q.away === 0)
   let room = HELD
-  for (const q of nearest) room -= heldBy(q)
-  for (const q of all) {
-    const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.values(o.draw))
-    if ((!nearest.includes(q) || q.rank > reach + o.sooner + 60) && Object.keys(q.asked).length) release(q)
+  for (const q of order) room -= heldBy(q)
+  for (const q of order) {
+    const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.keys(o.draw).map((k) => from(o, k)))
+    if (q.rank > reach + o.sooner + 60 && Object.keys(q.asked).length) release(q)
+    else if (!rooms.has(q) && Object.keys(q.asked).some((k) => roomy(o, k))) release(q, (k) => roomy(o, k))
     const inner = o.draw[o.inners[0]] + o.sooner, doors = o.doors || { shut: o.inners[0] }
     const [hu, hv] = p ? within(o, p.x, p.z) : [0, 0], sees = (name) => !o.sees || !p || o.sees(name, hu, hv, q.his < 1 ? floorAt(o, hu, hv) : 0)
     // Outside and doors first, then the room and its sunlight; one piece at a time.
-    if (nearest.includes(q) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
+    if (!jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
       const next = [
-        ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
-        ...(o.arch ? [] : Object.keys(doors)).map((k) => [k, q.rank < inner]),
-        ...o.inners.map((k) => [k, q.rank < inner]),
-        ...(o.plan.crowd ? [['crowd', q.rank < inner]] : []),
-        ...(sun ? [[sun.patch, q.rank < inner], [sun.shaft, q.rank < inner]] : []),
+        ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < from(o, k) + o.sooner || q.his < 20]),
+        ...(o.arch ? [] : Object.keys(doors)).map((k) => [k, rooms.has(q) && q.rank < inner]),
+        ...o.inners.map((k) => [k, rooms.has(q) && q.rank < inner]),
+        ...(o.plan.crowd ? [['crowd', rooms.has(q) && q.rank < inner]] : []),
+        ...(sun ? [[sun.patch, rooms.has(q) && q.rank < inner], [sun.shaft, rooms.has(q) && q.rank < inner]] : []),
       ].find(([k, want]) => want && !q.asked[k])
       if (next) fetchPiece(q, next[0])
     }
@@ -343,9 +352,9 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
       if (doors[name]) { for (const m of high) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
-      const want = high && sees(name) && (q.away < o.draw[name] * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
-      const was = q.mix[name] || 0
-      const mix = want === was ? was : still || faded || q.away > 250 ? want : want ? Math.min(1, was + dt / 0.35) : Math.max(0, was - dt / 0.35)
+      const want = high && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
+      const was = q.mix[name] || 0, slow = o.inners.includes(name) ? 0.35 : SLOWLY
+      const mix = want === was ? was : still || faded || q.away > 300 ? want : want ? Math.min(1, was + dt / slow) : Math.max(0, was - dt / slow)
       if (high) q.mix[name] = mix
       for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
       for (const m of high || []) (m.visible = mix > (m.userData.sign ? 0.5 : 0)), (m.userData.share.value = mix)
