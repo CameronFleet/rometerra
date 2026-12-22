@@ -407,7 +407,7 @@ export default {
     { kind: 'likely', text: 'The two columned halls beside the curve were probably libraries: so says the museum. The scrolls and the painted walls are ours.' },
     { kind: 'guessed', text: 'A garden lay round the bath house. Every tree, lawn, fountain and statue in it is our choice.' },
     { kind: 'known', text: 'The hot room, on the garden side, is gone: Pope Sixtus V had it blown up for its stone in the 1580s. We show it closed.' },
-    { kind: 'known', text: 'Eight granite columns, each about 17 metres high in reality, still stand in the church. They carry nothing: they are there to be admired. The other eight there are 18th-century imitations.' },
+    { kind: 'known', text: 'Eight granite columns, each about 17 metres high in reality, still stand in the church. The other eight there are 18th-century imitations.' },
     { kind: 'known', text: 'The round room is the entrance hall of the church today. Its dome has an eye. The basin under it, the colours and the garden door are our guess.' },
     { kind: 'known', text: 'The pool: 4,000 square metres, 1.30 deep, before a wall like a stage, with round and square niches, columns, statues and coloured marble. Ours is smaller, and its order guessed.' },
     { kind: 'guessed', text: 'Bathers here wear cloths and tunics. Colours, statues, cold pools and lamps in the halls are our choice, after other Roman baths.' },
