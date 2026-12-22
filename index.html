@@ -48,7 +48,6 @@
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
     </script>
-    <script src="city-data.js"></script><script src="city-houses.js"></script>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="desktop.css" />
@@ -57,9 +56,10 @@
     <link rel="stylesheet" href="roads.css" />
     <link rel="stylesheet" href="quests.css" />
   </head>
-  <body style="margin: 0; overflow: hidden">
+  <body class="opening" style="margin: 0; overflow: hidden">
     <canvas id="world" style="width: 100vw; height: 100dvh"></canvas>
-    <div id="welcome"></div><div id="shade"></div>
+    <!-- The title, there while the city loads; main.js writes the same words again with the rest of it (tests/title.test.js). -->
+    <div id="welcome"><div class="mast"><img src="seal.png" alt=""><h1>Rometerra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival"><div id="coming" role="status" aria-label="Loading"><i></i></div></div></div><div id="shade"></div>
     <header>
       <button id="profile" data-open="Skills" aria-label="Character and skills">
         <span id="face"></span><span id="info"></span>
@@ -85,6 +85,8 @@
     <nav></nav>
     <div id="log"></div>
     <div id="veil" hidden><section role="dialog" aria-modal="true"></section></div>
+    <!-- (After the title, so that it need not wait for them.) -->
+    <script src="city-data.js"></script><script src="city-houses.js"></script>
     <script src="voice-index.js"></script>
     <script type="module" src="main.js" onerror="rome.again()"></script>
   </body>

@@ -517,6 +517,40 @@ h2,
   color: #fff;
   max-width: 310px;
 }
+/* A line that moves until the city is there. Only transform and opacity: those go on while the script is busy. */
+#coming {
+  height: 3px;
+  margin: 0 auto 26px;
+  max-width: 180px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #fff3d13d;
+}
+#coming i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 2px;
+  background: #ffda9c;
+  will-change: transform;
+  animation: coming 1.5s ease-in-out infinite alternate;
+}
+@keyframes coming {
+  to {
+    transform: translateX(150%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #coming i {
+    width: 100%;
+    animation-name: coming-still;
+  }
+}
+@keyframes coming-still {
+  to {
+    opacity: 0.3;
+  }
+}
 #begin {
   width: 100%;
   font-weight: 650;
@@ -744,6 +778,7 @@ nav button {
 .satchel b,
 .satchel em {
   font-size: 13px;
+  white-space: nowrap;
   position: absolute;
   right: 3px;
   bottom: 1px;

@@ -8,6 +8,7 @@ import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from '
 import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
+import { walkCard, pickedPlace, walkHtml, walkRange, metresLeft } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
@@ -32,6 +33,8 @@ import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js
 import { packRegions, regionOf, regionNearest, regions, EDGE } from './regions.js' // M3: Ostia
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
+import { PLAN } from './city-plan.js' // the bigger city (map 2)
+import { cardLine, mapKinds, mapShowing } from './atlas-view.js' // and its own map
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
 import { streaming } from './stream-plan.js'
@@ -203,6 +206,7 @@ function shopSync() {
 }
 let planned = null
 let repeat = null
+const mapWalk = walkCard() // the place picked on the map that he is walking to
 let path = [],
   pending = null,
   selected = null,
@@ -228,6 +232,7 @@ try {
     wakeIn = { from, out }
   }
 } catch (error) {
+  $('#coming')?.remove()
   veil.hidden = false
   panel.innerHTML =
     '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
@@ -525,7 +530,7 @@ function sizeMap(n = s.radar) {
   document.body.style.setProperty('--mapH', Math.round(width * 0.65) + 'px')
   mini.width = Math.max(480, Math.round(width * 2))
   mini.height = Math.round(mini.width * 0.65)
-  if (playing) draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
+  if (playing) draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
   return logical
 }
 let grip
@@ -648,7 +653,7 @@ $('#radar').onclick = (e) => {
 const bearingButton = $('#bearing')
 bearingButton.setAttribute('role', 'button')
 bearingButton.setAttribute('aria-label', 'Walk to objective')
-bearingButton.onclick = () => followObjective()
+bearingButton.onclick = () => pickedWay() || followObjective() // (on a walk picked on the map it shows that place: he is on his way)
 function followObjective() {
   if (lessonFor(s)) return guideLesson()
   const goal = realGoal()
@@ -665,6 +670,8 @@ function markWalk() {
   if (flag.hidden) return
   const [x, y, z] = view.screen(end, 0.3)
   const behind = z < 0 || z > 1
+  // (The arrow points to a place picked on the map: off the screen, the flag would only stand on top of it.)
+  if (pickedWay() && (behind || x < 19 || x > innerWidth - 20 || y < 185 || y > innerHeight - 245)) return void (flag.hidden = true)
   flag.style.left = Math.max(19, Math.min(innerWidth - 20, behind ? innerWidth - x : x)) + 'px'
   flag.style.top = Math.max(185, Math.min(innerHeight - 245, behind ? innerHeight - 245 : y)) + 'px'
 }
@@ -779,19 +786,24 @@ function dockLeft() {
   const r = dock.getBoundingClientRect()
   return r.width ? Math.min(innerWidth, r.left) : innerWidth
 }
+// The place picked on the map, while he walks there. The First Day's card keeps its lesson, a course its next gate.
+const pickedWay = () => (lessonFor(s) || courseGate() ? null : mapWalk.now(path))
+let headed = null // what the card shows now
 function guidance() {
-  if (!lessonFor(s) && questIdle(s)) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
-  const goal = currentGoal(),
+  const to = pickedWay()
+  if (to !== headed) hud()
+  if (!to && !lessonFor(s) && questIdle(s)) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
+  const goal = to || currentGoal(),
     clue = $('#clueRange')
   if (clue) {
     const text = goal.name + ' · ' + Math.round(distance(goal, p)) + ' m'
     if (clue.textContent !== text) clue.textContent = text
   }
   const range = $('#range'),
-    d = distance(goal, p),
+    d = to ? metresLeft(p, path) : distance(goal, p),
     marker = $('#bearing')
   if (range) {
-    const text = goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
+    const text = to ? walkRange(d) : goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
   marker.hidden = !!((lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6)
@@ -930,6 +942,8 @@ function hud() {
     $('#quest').innerHTML = '<strong>' + extra[0] + '</strong><span>Find ' + extra[1].name + '</span>'
   $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>')
   m1.hud($('#quest')) // M1 hook: the followed quest's step and the Fasti strip
+  headed = pickedWay()
+  if (headed) $('#quest').innerHTML = walkHtml(headed)
   guide(active)
   const lesson = lessonFor(s)
   if (lesson) {
@@ -1155,9 +1169,56 @@ const mapShort = () => beginner(s) && !mapAll
 const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
 // (With them, on the bigger map, the few great places nearest to him: he lives among them.)
 const dayOnly = (e) => ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
+// The bigger city's map: names on the map itself, and one sheet to look things up in. `mapSolo`: the one kind of thing
+// shown, when he asks for one (rivals, say).
+const grand = () => !!PLAN && !view.region
+let mapSolo = null
+const mapGroup = (e) => (e.f === 'water' ? 'hill' : e.f)
+const grandOn = () => mapShowing(mapSolo)
+// Four seals on the map itself, for what he looks for most: one tap shows only that, another shows everything again.
+const seals = [
+  ['quest', 'Quests', '<path d="M12 4v10M12 18.5v.5"/>'],
+  ['trade', 'Shops', '<path d="M5 9h14l-1.5 10h-11zM8.5 9c0-6 7-6 7 0"/>'],
+  ['landmark', 'Sights', '<path d="M4 9l8-5 8 5zM6 10v8M12 10v8M18 10v8M4 19.5h16"/>'],
+  ['training', 'Training', '<path d="M5 19L18 6M14 5l5 5M4 15l5 5"/>'],
+]
+function grandFilters(el) {
+  const has = new Set(cityMap.list.map(mapGroup))
+  el.innerHTML = [['', 'Everything'], ...mapKinds.filter(([k]) => has.has(k))].map(([k, label]) => '<button class="chip" data-act="mapkind ' + k + '" aria-pressed="' + ((mapSolo || '') === k) + '">' + label + '</button>').join('')
+  for (const b of document.querySelectorAll('.seal')) b.setAttribute('aria-pressed', String(mapSolo === b.dataset.kind))
+  const pill = $('#mapShowing')
+  if (!pill) return
+  pill.hidden = !mapSolo
+  if (mapSolo) pill.innerHTML = 'Showing: ' + mapKinds.find(([k]) => k === mapSolo)[1] + ' <b>×</b>'
+}
+function grandList(el) {
+  const q = mapQuery.trim()
+  let html = ''
+  for (const [kind, label] of mapKinds) {
+    if (mapSolo && !q && mapSolo !== kind && !(mapSolo === 'training' && kind === 'rival')) continue
+    if (!mapSolo && !q && kind === 'minor') continue
+    const group = cityMap.list.filter((e) => mapGroup(e) === kind && matches(e, q))
+    if (!group.length) continue
+    group.sort((a, b) => (kind === 'quest' ? a.pri - b.pri : 0) || distance(p, a) - distance(p, b))
+    const some = group.slice(0, mapSolo || q ? 60 : kind === 'quest' ? 12 : 8)
+    html += '<h3>' + label + '</h3>' + some.map((e) => '<button class="place" data-key="' + e.key + '" data-act="mapfocus ' + e.key + '"><strong>' + e.name + '</strong><small>' + (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') + metres(e) + '</small></button>').join('') +
+      (group.length > some.length ? (mapSolo || q ? '<p class="more">The nearest ' + some.length + ' of ' + group.length + '</p>' : '<button class="all" data-act="mapkind ' + kind + '">All ' + group.length + '</button>') : '')
+  }
+  if (!q && !mapSolo && !beginner(s)) html = '<button class="all" data-act="abroad ' + QUAYS.rome.id + '">' + ostiaText.other.rome + '</button>' + html
+  if (beginner(s) && !mapAll) html += '<button class="all" data-act="mapall">Show everybody in the city</button>'
+  el.innerHTML = html || '<p class="more">Nothing matches “' + q.replace(/</g, '') + '”</p>'
+}
+function grandCard(el, n) {
+  const e = n.key ? n : null
+  if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
+  const line = e ? cardLine(e) : ''
+  el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + (e ? e.name : 'Open ground') + '</strong>' + (line ? '<p>' + line + '</p>' : '') +
+    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Take me there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true)
+}
 function mapFilters() {
   const el = $('#mapFilters')
   if (!el || !cityMap) return
+  if (grand()) return grandFilters(el)
   const all = $('#mapAll')
   if (all) {
     all.hidden = !beginner(s)
@@ -1181,6 +1242,7 @@ function mapFilters() {
 function mapList() {
   const el = $('#mapList')
   if (!el || !cityMap) return
+  if (grand()) return grandList(el)
   const q = mapQuery.trim()
   const pool = cityMap.list.filter((e) => (q ? matches(e, q) : mapOn.has(e.f)))
   const cap = q ? 40 : 30
@@ -1203,7 +1265,9 @@ function mapList() {
   }
   el.innerHTML = html || '<p class="more">Nothing matches' + (q ? ' “' + q.replace(/</g, '') + '”' : '') + '</p>'
 }
+let mapShown = null // whose card is open
 function mapCard(n) {
+  mapShown = n
   const el = $('#destination')
   if (!el) return
   if (!n) {
@@ -1212,8 +1276,9 @@ function mapCard(n) {
     return
   }
   const e = n.key ? n : null
-  if (!e) waypoint = { x: n.x, z: n.z }
   el.hidden = false
+  if (grand()) return grandCard(el, n)
+  if (!e) waypoint = { x: n.x, z: n.z }
   el.innerHTML =
     '<div class="mcInfo">' + mapDot(e ? e.f : 'landmark') + '<div><strong>' + (e ? e.name : 'Open ground') + '</strong><small>' +
     (e ? (e.sub ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small></div>' +
@@ -1229,6 +1294,7 @@ function layer(name) {
   if (page !== 'Map') menu('Map')
   if (!presets[name]) return
   mapOn = new Set(presets[name])
+  if (grand()) (mapSolo = { Places: 'landmark', People: 'people', Voices: 'people', Trade: 'trade', Supplies: 'supplies', Rivals: 'rival', Gates: 'gate', Index: 'minor' }[name] || null), cityMap?.refresh()
   mapSync()
   if (name === 'Rivals' || name === 'Voices') mapDrawer(true)
 }
@@ -1242,15 +1308,18 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null }),
-    filtersOn: () => mapOn,
+    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
+    filtersOn: () => (grand() ? grandOn() : mapOn),
+    solo: () => mapSolo,
     pick: (n) => {
       mapCard(n)
       if (n.key) {
         const row = $('#mapList [data-key="' + n.key + '"]')
         $('#mapList .sel')?.classList.remove('sel')
         row?.classList.add('sel')
-        row?.scrollIntoView({ block: 'nearest' })
+        // (On the phone the list waits below the screen: showing a row of it there pushed the whole page up.)
+        if (!grand()) row?.scrollIntoView({ block: 'nearest' })
+        else if (row && (desk || document.body.classList.contains('mapDrawer'))) row.parentElement.scrollTop += row.getBoundingClientRect().top - row.parentElement.getBoundingClientRect().top - 60
       }
     },
   })
@@ -1317,7 +1386,17 @@ function mapAct(a, k) {
     return true
   }
   if (!cityMap) return false
-  if (a === 'filter') {
+  if (a === 'mapkind') {
+    mapSolo = k && k !== mapSolo ? k : null
+    if (mapQuery) $('#mapSearch').value = mapQuery = ''
+    cityMap.refresh()
+    $('#mapList').scrollTop = 0
+  } else if (a === 'mapwhole') {
+    // One button: the whole city, and back to where he stands.
+    if ($('#city').dataset.far) cityMap.centre(p)
+    else cityMap.zoom(0)
+    return true
+  } else if (a === 'filter') {
     if (mapOn.has(k)) mapOn.delete(k)
     else mapOn.add(k)
   } else if (a === 'solo') mapOn = new Set([k])
@@ -1602,6 +1681,21 @@ function menu(name, auto = false) {
         })
     }
     if (!auto) newLevels.clear()
+  } else if (name === 'Map' && grand()) {
+    display(
+      name,
+      'Map of Rome',
+      '<div class="cmap grand"><div class="mapStage"><canvas id="city" width="10" height="10" aria-label="Map of Rome"></canvas>' +
+        '<button id="mapHandle" data-over data-act="drawer" aria-controls="mapSide" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Find</button>' +
+        '<button id="mapShowing" data-over data-act="mapkind " hidden></button>' +
+        '<button id="mapWhole" data-over data-act="mapwhole"><span class="out">Whole city</span><span class="back">Back to me</span></button>' +
+        '<div class="seals">' + seals.map(([kind, label, path]) => '<button class="seal" data-over data-kind="' + kind + '" data-act="mapkind ' + kind + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg><span>' + label + '</span></button>').join('') + '</div>' +
+        '<div class="zoomSet" data-over><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button></div>' +
+        '<div id="destination" data-over hidden></div></div>' +
+        '<button class="mapScrim" data-act="drawer" aria-label="Back to the map" tabindex="-1"></button><aside id="mapSide" aria-label="Find a place"><div class="top"><input id="mapSearch" type="search" placeholder="Find a place or a person" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><button data-act="drawer" aria-label="Back to the map">×</button></div><div id="mapFilters"></div><div id="mapList"></div></aside></div>',
+      'wide cityMap grandMap',
+    )
+    mountMap()
   } else if (name === 'Map') {
     display(
       name,
@@ -1986,6 +2080,7 @@ function talk(n) {
 }
 function stop() {
   patrol.clear()
+  mapWalk.clear()
   planned = null
   document.body.classList.remove('moving')
   repeat = null
@@ -1994,6 +2089,8 @@ function stop() {
   pending = work = null
   $('#progress').style.display = 'none'
 }
+// The bigger city's map opens on a walk without ending it: he waits while he looks, and walks on when it shuts.
+const walksOn = (name) => name === 'Map' && grand() && path.length > 0 && !work && !patrol.target
 function travel(dest, key = null) {
   if (crossing || about.riding) return // M3
   close()
@@ -2798,11 +2895,18 @@ document.addEventListener('click', (e) => {
     return sound([392], 0.16)
   }
   if (b.dataset.open) {
-    if (!(docked() && dockTabs.includes(b.dataset.open))) stop()
+    if (!(docked() && dockTabs.includes(b.dataset.open)) && !walksOn(b.dataset.open)) stop()
     menu(b.dataset.open)
     sound([392], 0.16)
   }
-  if (b.dataset.act) act(b.dataset.act)
+  if (b.dataset.act) {
+    // A walk that begins on the map's card or in its list goes to that place.
+    const n = page !== 'Map' ? null : b.closest('#destination') ? mapShown : b.dataset.act.startsWith('abroad ') ? { ...QUAYS.rome, name: ostiaText.quay.rome.to } : cityMap?.list.find((e) => e.key === b.closest('.mrow')?.dataset.key)
+    const to = pickedPlace(n, currentGoal()),
+      was = path
+    act(b.dataset.act)
+    if (to && path !== was && path.length) mapWalk.pick(to)
+  }
   if (b.dataset.go) travel(sites[b.dataset.go])
 })
 let hold
@@ -3096,7 +3200,7 @@ addEventListener('keydown', (e) => {
       return dockTab(name, true)
     }
     if (page === name) return close()
-    stop()
+    if (!walksOn(name)) stop()
     return menu(name)
   }
   // With a modal panel open, leave Space, Enter and Tab to its buttons.
@@ -3511,9 +3615,10 @@ function loop(t) {
   }
   mini.zoom = miniZoom
   mini.others = mp.others()
-  const hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
+  const turned = PLAN ? +view.faces.toFixed(2) : view.yaw // the bigger city's marker points the way he faces
+  const hash = [p.x, p.z, id, turned, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
   if (hash !== mapState) {
-    draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
+    draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
     mapState = hash
   }
   requestAnimationFrame(loop)
