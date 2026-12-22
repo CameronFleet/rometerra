@@ -128,8 +128,15 @@ export function crowdPool({ viae, open, squares: halls = [], size = POOL, random
     const seen = (q) => eye && (q.x - eye.x) * (p.x - eye.x) + (q.z - eye.z) * (p.z - eye.z) > 0
     const from = anywhere ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] - 2.5 : START[0]) })
     if (!from.length) return
-    let n = anywhere ? room : Math.min(room, 2)
-    for (const q of list) if (n > 0 && !q.active) { const at = pick(from); if (at) start(q, at, anywhere ? null : p); n-- }
+    // The halls and the streets each keep their own share: those in a hall stay, those in a street walk on, so by turns alone the
+    // halls would fill and the streets beside them empty.
+    const inHalls = near.reduce((a, q) => a + (q.square ? q.weight : 0), 0) / (wanted || 1), kinds = [from.filter((q) => q.square), from.filter((q) => !q.square)]
+    let n = anywhere ? room : Math.min(room, 2), out = active, within = list.filter((q) => q.active && q.at.square).length
+    for (const q of list) if (n > 0 && !q.active) {
+      const hall = within < inHalls * (out + 1), at = pick(kinds[hall ? 0 : 1]) || pick(kinds[hall ? 1 : 0])
+      if (at) start(q, at, anywhere ? null : p), out++, (within += at.square ? 1 : 0)
+      n--
+    }
   }
   return { list, update, get wanted() { return wanted }, get active() { return list.filter((q) => q.active).length } }
 }
