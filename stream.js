@@ -238,7 +238,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   let worker = null, local = null
   const ask = (m) => (worker ? worker.postMessage(m) : local(m))
   if (knobs.make === 'worker') {
-    worker = new Worker('stream-worker.js' + location.search /* (which map; ?lag=) */, { type: 'module' })
+    worker = new Worker(new URL('stream-worker.js' + location.search, import.meta.url) /* (which map; ?lag=) */, { type: 'module' })
     worker.onmessage = ({ data }) => receive(data)
     worker.onerror = (e) => console.warn('stream worker: ' + e.message)
     worker.postMessage({ sign: planSign(), ground: contour, areas: plan.map((a) => ({ ...a, size: SIZE })) }, plan.flatMap((a) => [a.ops.buffer, a.yards.buffer, a.ways.buffer, a.lots.buffer, a.trees.buffer]))

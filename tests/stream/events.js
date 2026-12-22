@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs'
 import { open, wait, done, frames, reset } from './lib.js'
 const { JOB = 'border', STREAM = '1', EXTRA = '', OUT = '/tmp/events.jsonl', SHOTS } = process.env
 const stream = STREAM === '1'
-const g = await open({ stream, extra: EXTRA + (JOB === 'slow' ? '&lag=400' : ''), routes: JOB === 'slow' ? (page) => page.route('**/stream-baked/near-*', async (r) => { await wait(800); await r.continue() }) : undefined })
+const g = await open({ stream, extra: EXTRA + (process.env.ROME_MAP === '2' ? '&map=2' : '') + (JOB === 'slow' ? '&lag=400' : ''), routes: JOB === 'slow' ? (page) => page.route('**/stream-baked/near-*', async (r) => { await wait(800); await r.continue() }) : undefined })
 const { page } = g, out = { job: JOB, stream, extra: EXTRA }
 if (stream) await page.evaluate(() => __stream.done)
 await wait(5000)

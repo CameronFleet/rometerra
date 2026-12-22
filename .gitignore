@@ -7,3 +7,4 @@ node_modules/
 .playwright-install.log
 dist/
 stream-baked/
+dist-test\/

@@ -4,14 +4,15 @@
 import * as T from './three-core.js'
 import { planSign } from './stream-plan.js'
 let list = null, far = null
+const here = (file) => new URL(file, import.meta.url).href // (beside this script, wherever the build keeps it)
 export const pieces = () => list || []
 export async function loadBaked() {
   try {
-    const [a, b] = await Promise.all([fetch('stream-baked/index.json').then((r) => r.json()), fetch('stream-baked/far.bin').then((r) => r.arrayBuffer())])
+    const [a, b] = await Promise.all([fetch(here('stream-baked/index.json')).then((r) => r.json()), fetch(here('stream-baked/far.bin')).then((r) => r.arrayBuffer())])
     if (a.sign !== planSign()) throw console.error('stream: the big buildings were baked for plan "' + a.sign + '", this is "' + planSign() + '": run tools/stream-bake.js')
     list = a.pieces
     far = b
-    for (const p of list) p.at = new Map()
+    for (const p of list) (p.at = new Map()), (p.url = here(p.url))
   } catch {
     list = far = null // not baked: the buildings are built in full, as ever
   }

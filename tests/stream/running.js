@@ -9,6 +9,9 @@ const WAYS = { street: [[-112, -537], [-25, -250], [0, 15]], open: [[-440, 640],
 const g = await open({ stream: true, extra: '&map=2' }), { page } = g
 await page.evaluate(() => __stream.done)
 await page.addStyleTag({ content: 'body > *:not(#world) { visibility: hidden !important }' })
+// LEAVE=1: the control. The nearest big building's file is refused until the second picture; the comparison must see it.
+let refuse = !!process.env.LEAVE
+if (refuse) await page.route('**/stream-baked/near-*', (r) => (refuse ? r.abort() : r.continue()))
 const total = await page.evaluate(async (stops) => {
   const { route, nearest, walkable } = await import('/world.js'), { smooth } = await import('/movement.js'), pts = []
   for (let i = 0; i + 1 < stops.length; i++) { const a = nearest({ x: stops[i][0], z: stops[i][1] }), b = nearest({ x: stops[i + 1][0], z: stops[i + 1][1] }); pts.push({ x: a.x, z: a.z }, ...smooth(a, route(a, b), walkable)) }
@@ -21,7 +24,7 @@ const total = await page.evaluate(async (stops) => {
   window.requestAnimationFrame = (f) => R((t) => f(held ?? t))
   return s
 }, WAYS[WAY])
-const samples = [0.25, 0.45, 0.65, 0.85, 1].map((k) => k * total), near = { unfinished: 1e9, unfinishedBig: 1e9, changing: 1e9, changingBig: 1e9 }
+const samples = (process.env.LEAVE ? [0.25, 1] : [0.25, 0.45, 0.65, 0.85, 1]).map((k) => k * total), near = { unfinished: 1e9, unfinishedBig: 1e9, changing: 1e9, changingBig: 1e9 }
 for (const [n, s] of samples.entries()) {
   const r = await page.evaluate(async ([from, to, pace]) => {
     __hold(false)
@@ -43,9 +46,11 @@ for (const [n, s] of samples.entries()) {
   await wait(400)
   const a = `${OUT}/run-${WAY}-${n}-seen.png`, b = `${OUT}/run-${WAY}-${n}-whole.png`
   await page.screenshot({ path: a })
+  refuse = false
   // Everything within 330 m in its full version (more than the haze shows), with the clock still stopped.
   await page.evaluate(async () => { const k = __stream.knobs, was = { ...k }; Object.assign(k, { near: 200, away: 260, hallNear: 260, hallAway: 300, slice: 12, cap: 4e6 }); const t = performance.now(); while (performance.now() - t < 6000) { __stream.update({ x: __t.p.x, z: __t.p.z }, __stream.camera, 1 / 60, true); await new Promise((r) => setTimeout(r, 16)) } Object.assign(k, was) })
   await page.screenshot({ path: b })
+  refuse = !!process.env.LEAVE
   const d = execFileSync('ffmpeg', ['-v', 'error', '-i', a, '-i', b, '-filter_complex', 'blend=all_mode=difference,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 27 })
   let over = 0, most = 0; for (const v of d) { if (v > 12) over++; if (v > most) most = v }
   console.log(WAY, 'sample', n, 'at', Math.round(s), 'of', Math.round(total), 'm: points that differ', ((100 * over) / d.length).toFixed(3) + '%, most', most, JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)]))))
