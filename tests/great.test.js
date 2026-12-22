@@ -38,7 +38,7 @@ test('no walkable cell is in a wall, and no two that join are a jump apart', () 
         assert.ok(Math.abs(du * c - dv * s) > w / 2 - 0.05 || Math.abs(du * s + dv * c) > d / 2 - 0.05, `${o.id} ${x},${z} (${u.toFixed(1)}, ${v.toFixed(1)}) is in a wall`)
       }
       for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]])
-        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.5) + 0.15, `${o.id}: a jump at ${x},${z}`)
+        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.75) + 0.15, `${o.id}: a jump at ${x},${z}`)
     }
 })
 test('shut doors keep him out, and let him go on in when they open', () => {

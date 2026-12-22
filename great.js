@@ -170,7 +170,7 @@ export function roomIn(x, z) {
 }
 // Whole-metre cells nobody can stand on: walls, and the brink of a floor that is a jump above the ground beside it.
 export function greatCells(o) {
-  const out = [], r = Math.ceil(o.reach), jump = o.jump ?? 0.5, walled = new Set()
+  const out = [], r = Math.ceil(o.reach), jump = o.jump ?? 0.75, walled = new Set()
   // (The plan leaves the thickness of a wall's flat faces to its boxes, where the wall itself is round.)
   for (const [u, v, w, d, from, to, turn = 0] of o.boxes) {
     const m = without(o, u, v), c = Math.cos(o.yaw + turn), s = Math.sin(o.yaw + turn), e = Math.hypot(w, d) / 2
