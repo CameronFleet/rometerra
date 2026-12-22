@@ -86,7 +86,7 @@ const box = new T.BoxGeometry(),
   ball = new T.IcosahedronGeometry(1, 1),
   disc = new T.CylinderGeometry(1, 1, 1, 14)
 // A person from art.js baked into one geometry at the origin, facing +z; paint: [[from, to]], carry: parts at the right fist.
-export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [], mounted = false } = {}) {
+export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [], mounted = false, pose = null } = {}) {
   const a = mounted ? person(model, false, {}, true) : model === 'hero' ? person('hero', cloak, kit) : person(model, false, { carry })
   // Spread the thighs around the barrel and let the shins hang from the knees.
   if (mounted) for (const i of [1, 3]) {
@@ -99,6 +99,7 @@ export function figure(model, { paint = [], carry = null, kit, cloak = false, ex
     shin.rotateX(0.2)
   }
   if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
+  if (pose) pose.forEach((v, i) => a.limbs[i].rotation.set(...v)) // left arm, left leg, right arm, right leg
   a.g.updateMatrixWorld(true)
   const root = a.g.matrixWorld.clone().invert()
   // The rigid sandal sole is 0.015 above the rig origin.
@@ -790,6 +791,8 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   const busy = () => (veil && !veil.hidden) || card()?.hidden === false
   // The quest runner is showing one of this quest's steps (its panel names the quest).
   const runnerHere = () => !!veil && !veil.hidden && veil.querySelector('section')?.dataset.page === 'quest' && veil.textContent.includes(Q.quest(QUEST)?.name || '\u0000')
+  // ... or one of its story cards (quests-view.js names the quest on the card).
+  const cardHere = () => card()?.hidden === false && card().dataset.quest === QUEST
   function enter(m) {
     if (m === 'visit' && !isOpen(s, 'aerarium') && !Q.done(s, QUEST)) return notify(text1.wiring.openDoor.aerarium.title + ' · after The Open Door'), false
     mode = m
@@ -831,7 +834,9 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     if (questHere) {
       // The runner opened a step here (Go, Continue): back inside after a Leave.
       if (left && runnerHere()) left = false
-      if (!left && (distance(p, PLACE) < 12 || busy())) mode = 'quest'
+      // Only the quest's own panels count: his bag or a shopkeeper elsewhere in Rome must not bring him here (M3), and
+      // nothing brings him from Ostia but the barge.
+      if (!left && !view.region && (distance(p, PLACE) < 12 || runnerHere() || cardHere())) mode = 'quest'
     } else if (mode === 'quest') mode = null
     const on = mode === 'visit' ? want : mode === 'quest' && !left
     activate(on)
@@ -841,7 +846,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   }
   const city = view.render
   view.render = (...a) => {
-    if (!film.on && !active && ready() && film.wanted()) film.start()
+    if (!film.on && !active && ready() && !view.region && film.wanted()) film.start()
     if (film.on) {
       picketMesh.visible = true
       picketMesh.userData.escort.visible = film.shot === 'treasury'

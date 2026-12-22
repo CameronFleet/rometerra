@@ -66,26 +66,31 @@ not affordable on a phone, so the order of work is: shrink the city, park it, th
    what is in view. Compiled shaders are kept (small, slow to rebuild).
 3. **Regions are built on demand and thrown away.** `build()` fills the region's root and returns its contents (contract at the top
    of `ostia-view.js`); leaving frees that whole root, whenever things were added to it, except what the city shares. Nothing of a
-   region survives leaving it except its small walk grid. The code is fetched 3 s after Begin, so a tab left open across
-   a deploy does not mix two builds. A crossing waits 12 s for it (`artOf`, `regions.js`), then gives up: he stays in, or
-   returns to, the city quay with a message, may try again, and a late arrival changes nothing.
+   region survives leaving it except its small walk grid. Its code comes with the game (`abroad.js` imports it).
+   Its models are one data file, `ostia-town.json`, fetched by `load()` in `ostia-view.js` when he comes near the quay, opens the
+   barge card, has a goal in Ostia or has been before (`abroad.js ahead`). The download is stopped when nothing arrives for 10 s, and
+   the next try starts afresh. Its version is in its address and in the file, and must match `BAKED` in `ostia-mesh.js` (the bake writes
+   both), so two builds never mix. A crossing waits 12 s for it (`artOf`, `regions.js`), then gives up: he stays in, or
+   returns to, the city quay with a message, may try again, and a late arrival changes nothing. A new region should do the same:
+   code with the game, big data by `fetch`. A module that fails to load can never be asked for again under the same address.
 4. **Region coordinates.** A region has its own rectangle outside the city's in the same metres (Ostia: x 2050–2650, z −300–300), so
    `p`, `walkable`, `route`, `nearest`, `elevation` and the fights need no "which world" argument. Everything stays under 3,276 m
    because the server sends positions as int16 tenths of a metre. M4's boss lair uses the same mechanism (x 2800–3100).
-5. **Saves.** In a region `s.x, s.z` stay at the city quay he left from, and the optional key `s.region = { id, x, z }` says where he
+5. **Saves.** In a region `s.x, s.z` stay at the city quay he left from, and the optional key `s.abroad = { id, x, z }` says where he
    really is. An older build, or a region that fails to load, opens the save at the quay. The place in the region counts only
    while `x, z` are still exactly that quay, so play done since in an older build is never undone by it. After a failed load
-   the key is kept until he walks on.
+   the key is kept until he walks on. (`s.region` was its name until 22 Dec. 8dad558, which went live with a bare Ostia and no way
+   home, reads that one, so it is still read here but never written. `tests/oldbuilds.test.js` takes a save through all three live builds.)
    **An older build can still refuse a save.** f629f9c throws away the whole save for one bag or bank item, piece of kit,
    upgrade, job, ward, voice (`heard`) or street rival it does not know, or a pinned one. So **M3's new ids never go where it
    looks:** `packSave` moves them to one side key, `s.later` (`stow.js`), which an older build carries along unread, and `restore`
    puts them back. `stow.js` holds frozen lists of what f629f9c knows, so a new item needs no work there: add it to its table as
    usual. `tests/stow.test.js` runs the real f629f9c out of git. Limits: while in the older build he does not see those things
    (a new weapon he was wearing is off until he comes back); and a **backup file imported** there, as opposed to a save it
-   opens, loses `later` and `region`, because its import copies only the keys it knows. New quest ids, papers, unlocks and
+   opens, loses `later` (8dad558 keeps that) and `abroad`, because its import copies only the keys it knows: he is at the quay, and what lay on the ground in Ostia is gone. New quest ids, papers, unlocks and
    flags are safe as they are, but **a new field inside a quest's or a vow's record is not**: f629f9c's cleanV3 deletes that
-   quest's progress. Anything new a quest must remember goes in `flags`. The drop before Ostia also teaches backup import to keep
-   `later` and `region`, so 069587c is the last build that loses them. A new *skill*, a new value for `track` or a bigger story table would still be refused: M3 adds none.
+   quest's progress. Anything new a quest must remember goes in `flags`. 8dad558 is the last build that loses
+   `abroad`, and 069587c the last that loses `later`. A new *skill*, a new value for `track` or a bigger story table would still be refused: M3 adds none.
 6. **Multiplayer.** In a region the link stays up but no position is sent (as in the drill), because the live server clamps
    positions to the city. Shared presence outside the walls comes with M4's server.
 7. **Vertex diet** (`pack.js`): normals and colours of static meshes go from 12 bytes to 4 each, tree crowns from 16 to 8. No visible
@@ -147,7 +152,7 @@ corners have texture coordinates by face (ashlar) must not be built with `share(
 | **W4 writing** | `quests/text-bread.js`: all text, papers, facts, in the house voice | Builder A | — | Text tests (banned list, lengths, facts sourced); Astra history check |
 | **W5 quests** | `quests/bread-and-water.js`, `bread-view.js`, the 4.1 roll game, carries, props | Builder A | W2–W4 | Linter; each quest played through the UI |
 | **W6 fights and films** | Six fights in `arena.js`, five cutscenes | Builder B · `arena.js` tables, `cutscene-set.js` | W2, W5 | `arena-sim` win rates in line with M2 |
-| **W7 numbers and saves** | `s.region`, unlocks `barge` and `ostia`, model re-run | Builder C · `save-v3.js`, `game.js`, `tools/progression-sim.js` | W5 | Fixture saves from v2, M1 and M2 load; a region save opens in the live build |
+| **W7 numbers and saves** | `s.abroad`, unlocks `barge` and `ostia`, model re-run | Builder C · `save-v3.js`, `game.js`, `tools/progression-sim.js` | W5 | Fixture saves from v2, M1 and M2 load; a region save opens in the live build |
 | **W10a city look: layout** | Sparse instanced Latin graffiti and dipinti; denser, more varied streets (heights, setbacks, lean-tos, awnings, alleys, *maeniana*); carved Roman-capital signs | Builder B, own branch · `city-look.js`, `signs.js`, hooks in `art.js`, `streetplan.js` | W0 (memory) | 60 fps target at iPhone size; quest spots, routes and collisions unchanged (tests); city arrays still ≤ 450 MB; before and after shots |
 | **W10b city look: models** | Tiled pitched roofs (*tegulae*, *imbrices*, eaves, brackets) in place of the stepped supports; more building types (domus, insula, taberna rows, workshops, horrea, baths, popinae); the same kit in Ostia (so it feeds W2) | **Waits for Cameron's pick** in the Opus 5.6 / Astra bake-off, as do W2's landmark models | The pick, W10a | As W10a |
 | **W8 playtests** | `m3-series` at both sizes, old saves, `m3-switch`, perf, the sweep | PM | W5–W7 | Green |
@@ -245,6 +250,23 @@ nearly dead) and **good** (walks out of 9 in 10 wind-ups, eats at half health). 
 | A street rival of his own level | 60–85% | under 60% | ≥ 97% | ≥ 60% |
 
 A loss still offers Try again, the steadier try after two, and Later.
+
+## W3 in detail: getting about (branch `ostia-barge`)
+
+- **Who may ride** is one function, `canRide(s)` in `barge.js`, worked out from the save and never stored: anyone past the First Day. It also
+  says yes to the unlocks `barge` and `ostia`, and to anyone who has been before. When 4.2 ships, take out `!beginner(s)`: nobody who has
+  been loses it, and the way home never asks.
+- **In the save:** two story flags, `barge-down` and `barge-up` (the film has been seen). f629f9c and 069587c both carry them.
+- **The ride** (`abroad.js` `ride()`): film (its Rome shots hide the download), then `cross()` under its card, then the last shot in Ostia. A
+  failed download ends the film at once. Skip, Escape or Enter end it at any moment.
+- **Goals in the other world:** `leg(p, goal)` turns one into this world's quay for the arrow, the range line and both maps; `travel()` asks
+  `about.over(dest)`, which walks him to the quay and keeps the goal for the far side. Quest code needs no change: put a place's coordinates in
+  Ostia and Go works from either side.
+- **Maps:** `region-map.js` draws Ostia from `ostia.js`, so a changed plan changes the map. A new region adds a chart there.
+- **People** stand on `PLACES` (home-*), one mesh each; their words are in `quests/text-ostia.js`, their facts in `FACTS.md`.
+- **Kept in Rome:** street events, street cards, litters, the arrival film, Cacus's announcements. Otto comes along. The date is the story's
+  and the light follows the same rules in both. Online, others see him waiting at the Salt Quay.
+- Tests: `tests/barge.test.js`, `tests/m3-barge.js`.
 
 ## The bake-off pick (Cameron, 22 Dec)
 

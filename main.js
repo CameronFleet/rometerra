@@ -28,7 +28,10 @@ import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
-import { packSave, regionOf, regionNearest, regions, artOf, EDGE } from './regions.js' // M3: Ostia
+import { packSave, regionOf, regionNearest, regions, EDGE } from './regions.js' // M3: Ostia
+import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
+import { leg, QUAYS } from './barge.js'
+import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
 import { sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
 import {
@@ -170,12 +173,13 @@ function shopPrice(item) {
   return retail(s, item)
 }
 function shopSync() {
-  const shop = shopAt(p)
+  const shop = shopAt(p) || about.near() // M3: the barge, or somebody in Ostia
   if (shop !== nearby) {
     nearby = shop
     counter.hidden = !shop
+    counter.dataset.act = shop?.open ? 'spot ' + shop.id : 'buy'
     if (shop)
-      counter.textContent = ink.shut(shop) // M1 hook: shuttered while the city is in flight
+      counter.textContent = shop.open ? shop.prompt : ink.shut(shop) // M1 hook: shuttered while the city is in flight
         ? 'Shuttered'
         : !shop.item
         ? shop.name === 'Tavern'
@@ -618,7 +622,7 @@ bearingButton.setAttribute('aria-label', 'Walk to objective')
 bearingButton.onclick = () => followObjective()
 function followObjective() {
   if (lessonFor(s)) return guideLesson()
-  const goal = currentGoal()
+  const goal = realGoal()
   if (courseGate() || goal.inspect || s.focus || s.errand) return travel(goal) // M2-W10 hook: a course's gate
   act('advance')
 }
@@ -729,7 +733,12 @@ function courseGate() {
 }
 // M2-W10 hook (the blind review: scrap bronze was sold as "Sling shot"): what a non-food provision is for.
 const provisionUse = { glandes: 'Sling shot', beans: 'For the Lemuria rite', rattle: 'For the Lemuria rite', scrap: 'For Metalwork at the forge' }
+// M3: a goal in the other world is reached from this one's quay, so the arrow, the range and the maps point there.
 function currentGoal() {
+  const goal = realGoal()
+  return leg(p, goal) || goal
+}
+function realGoal() {
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
   return courseGate() || (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
 }
@@ -751,7 +760,7 @@ function guidance() {
     d = distance(goal, p),
     marker = $('#bearing')
   if (range) {
-    const text = goal.name + ' · ' + district(goal.x, goal.z) + ' · ' + Math.round(d) + ' m'
+    const text = goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
   marker.hidden = !!((lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6)
@@ -761,7 +770,8 @@ function guidance() {
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
   const right = dockLeft()
-  const edge = behind || x < 24 || x > right - 24 || y < 147 || y > innerHeight - 172
+  const named = $('#placeCard').getBoundingClientRect() // the name of the place he walks into: not under it either
+  const edge = behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
   marker.classList.toggle('edge', edge)
   marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
@@ -769,7 +779,7 @@ function guidance() {
       dy = behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
     const top =
       Math.max(
-        ...['#radar', '#cog', '#health', '#stamp', '#dispatch'].map(
+        ...['#radar', '#cog', '#health', '#stamp', '#dispatch', '#viaCard', '#placeCard'].map(
           (sel) => $(sel).getBoundingClientRect().bottom,
         ),
       ) + 37
@@ -1040,6 +1050,12 @@ const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, sp
 const hearth = hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
 import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
+// M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
+const about = gettingAbout({
+  s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
+  busy: () => !!(patrol.target || patrol.fighting || s.watch.board || duel.active() || legion.active() || document.querySelector('#inkFight, #lemures')),
+  goal: realGoal,
+})
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
@@ -1118,7 +1134,7 @@ function mapFilters() {
   if (mapShort()) return void (el.innerHTML = '<p class="more">The places on today’s round. Search, or use “Show the whole map”, for everything else.</p>')
   const counts = filterCounts(cityMap.list)
   el.innerHTML = filters
-    .filter((f) => !optional.has(f.key) || counts[f.key])
+    .filter((f) => (!optional.has(f.key) && !view.region) || counts[f.key])
     .map((f) => {
       const on = mapOn.has(f.key)
       const angry = f.key === 'rival' ? cityMap.list.filter((e) => e.aggressive).length : 0
@@ -1283,7 +1299,7 @@ function mapAct(a, k) {
     return true
   } else if (a === 'mapwalk') {
     const e = cityMap.list.find((q) => q.key === k)
-    if (e) travel({ x: e.x, z: e.z })
+    if (e) travel(e.n?.via || e.n?.arrival ? e.n : { x: e.x, z: e.z })
     return true
   } else if (a === 'mapclear') {
     cityMap.clear()
@@ -1437,8 +1453,8 @@ function bank() {
       .join('')
   display(
     'bank',
-    'Bankers’ tables',
-    '<small>Forum · Deposits are free. Excess goods arrive here automatically.</small><h2>Stored</h2>' +
+    view.region ? ostiaText.bank.title : 'Bankers’ tables', // M3: one account, two counters
+    '<small>' + (view.region ? ostiaText.bank.note : 'Forum · Deposits are free. Excess goods arrive here automatically.') + '</small><h2>Stored</h2>' +
       (rows(s.bank, 'Take') + rack(true) || 'Nothing on deposit.') +
       '<h2>Carried</h2>' +
       rows(s.bag, 'Store') +
@@ -1557,12 +1573,12 @@ function menu(name, auto = false) {
   } else if (name === 'Map') {
     display(
       name,
-      'City map',
+      view.region ? 'Map of ' + view.region.name : 'City map', // M3
       '<div class="cmap"><aside id="mapSide" aria-label="Map filters and places"><input id="mapSearch" type="search" placeholder="Search places, people, rivals…" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><div id="mapFilters"></div><div id="mapList"></div></aside>' +
-        '<div class="mapStage"><canvas id="city" width="10" height="10" aria-label="City of Rome"></canvas>' +
+        '<div class="mapStage"><canvas id="city" width="10" height="10" aria-label="' + (view.region ? 'Map of ' + view.region.name : 'City of Rome') + '"></canvas>' +
         '<button class="mapScrim" data-act="drawer" aria-label="Hide the list" tabindex="-1"></button><button id="mapHandle" data-act="drawer" aria-controls="mapSide" aria-expanded="false"><span>☰</span> Filters · List</button>' +
-        '<div class="zoomSet"><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button><button data-act="zoom 0" aria-label="Show all of Rome">⌂</button><button data-act="mapme" aria-label="Centre on Lucius">◎</button></div>' +
-        '<button id="mapAll" class="action primary" data-act="mapall" hidden></button><div id="destination" hidden></div><small class="mapHint">' + (desk ? 'Drag · scroll or pinch to zoom · double-click to zoom in · M or Esc to close' : 'Drag · pinch to zoom · double-tap to zoom in') + '</small></div></div>',
+        '<div class="zoomSet"><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button><button data-act="zoom 0" aria-label="Show all of ' + (view.region?.name || 'Rome') + '">⌂</button><button data-act="mapme" aria-label="Centre on Lucius">◎</button></div>' +
+        '<button id="mapAll" class="action primary" data-act="mapall" hidden></button><button id="mapOther" class="action" data-act="abroad ' + QUAYS[view.region?.id || 'rome'].id + '"' + (beginner(s) ? ' hidden' : '') + '>' + ostiaText.other[view.region?.id || 'rome'] + '</button><div id="destination" hidden></div><small class="mapHint">' + (desk ? 'Drag · scroll or pinch to zoom · double-click to zoom in · M or Esc to close' : 'Drag · pinch to zoom · double-tap to zoom in') + '</small></div></div>',
       'wide cityMap',
     )
     mountMap()
@@ -1947,12 +1963,15 @@ function stop() {
   $('#progress').style.display = 'none'
 }
 function travel(dest, key = null) {
-  if (crossing) return // M3
+  if (crossing || about.riding) return // M3
   close()
   stop()
   // A click or E hands control to the route until the keys are pressed again.
   for (const k of 'wasd') held.delete(k)
   if (!dest) return
+  const wanted = dest
+  dest = about.over(dest, key) // M3: a goal in the other world: to the barge first, and on from there
+  if (dest !== wanted) key = null
   planned = key
   const steps = sk.plan(dest) || journey(p, dest, view.yaw) // M2 hook: an open Athletics crossing when it saves the walk
   if (!steps) {
@@ -1975,22 +1994,28 @@ crossCard.id = 'crossing'
 crossCard.hidden = true
 crossCard.setAttribute('role', 'status')
 document.body.append(crossCard)
-const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+// (Or half a second, for a page that is drawn rarely or not at all just then: in the background, or a busy phone.)
+const painted = () => new Promise((done) => (requestAnimationFrame(() => setTimeout(done)), setTimeout(done, 500)))
 // to: a region id, or 'rome'. at: where he stands afterwards (default: the landing).
-async function cross(to, at) {
+// card: { line, hold (ms it stays up at least), quiet (the caller says what went wrong) }.
+async function cross(to, at, { line, hold = 0, quiet = false } = {}) {
   const def = to === 'rome' ? null : regions[to]
   const from = regionOf(p)
   if (crossing || def === undefined || (view.region === def && !at)) return false
-  if (duel.active()) act('retire') // a street fight does not follow him aboard
+  if (s.watch.board || duel.active()) act('retire') // a street fight does not follow him aboard
+  events.clear(true) // nor does whatever was going on in the street
+  callout.hidden = !(speaker = null)
   crossing = true
   close()
   stop()
-  crossCard.innerHTML = '<b>' + (def?.name || 'Rome') + '</b><span>' + (def ? 'Down the Tiber' : 'Up the Tiber, on the tow rope') + '</span>'
+  crossCard.innerHTML = '<b>' + (def?.name || 'Rome') + '</b><span>' + (line || (def ? 'Down the Tiber' : 'Up the Tiber, on the tow rope')) + '</span>'
   crossCard.hidden = false
   let ok = true
   try {
     await painted()
+    const shown = performance.now()
     await view.enter(def, def?.arrival.yaw)
+    if (hold) await new Promise((done) => setTimeout(done, hold - (performance.now() - shown)))
     Object.assign(p, nearest(at || def?.arrival || from?.city || p))
     delete p.lift
     stranded = null
@@ -2014,15 +2039,17 @@ async function cross(to, at) {
   await painted()
   crossCard.hidden = true
   if (stranded) playing && outOfReach()
-  else if (!ok) notify('No barge is running · Try again when you have a connection')
+  else if (!ok && !quiet) notify('No barge is running · Try again when you have a connection')
   return ok
 }
 function outOfReach() {
-  const { name } = regions[stranded.id]
+  const { name, stale } = regions[stranded.id]
   display(
     'ferry',
     name + ' is out of reach',
-    '<p>' + name + ' did not load, so you are at the Salt quay in Rome. Your place there is kept until you walk on. Check your connection, then try again.</p>' +
+    '<p>' + name + ' did not load, so you are at the Salt quay in Rome. Your place there is kept until you walk on. ' +
+      (stale ? 'The game has been updated since you opened it: close it and open it again.' : 'Check your connection, then try again.') +
+      '</p>' +
       actions(btn('Try again', 'ferry', true) + btn('Stay in Rome', 'close')),
   )
 }
@@ -2186,6 +2213,8 @@ const tools = laboratory(s, {
 function act(value) {
   if (crossing) return // M3
   const [a, k, extra] = value.split(' ')
+  if (about.riding && a !== 'retire') return
+  if (about.handle(a, k)) return
   if (a === 'ferry') return void (stranded && cross(stranded.id, { x: stranded.x, z: stranded.z }))
   if (a === 'cross' && /[?&]dev=1/.test(location.search)) return void cross(k) // M3 spike: until the barge runs
   if (a === 'firepit') return travel({ ...arena, z: arena.z + 4 })
@@ -2396,10 +2425,11 @@ function act(value) {
     return
   }
   if (a === 'provision') {
-    if (page !== 'titus' || !provision(s, k)) return
+    const stall = page === 'ostia-metal' && about.provision(k) // M3
+    if ((page !== 'titus' && !stall) || !provision(s, k)) return
     save()
     hud()
-    talk(sites.titus)
+    stall ? about.reopen(page) : talk(sites.titus)
     sound([510, 710])
     return
   }
@@ -2459,7 +2489,7 @@ function act(value) {
   if (a === 'advance' && courseGate()) return travel(courseGate()) // M2-W10 hook: Go runs to the next gate
   if (a === 'advance' && !lessonFor(s) && m1.advance()) return // M1 hook: Go walks to the quest step
   if (a === 'advance' && trackedExtra(s))
-    return travel(s.focus === 'bath' ? currentGoal() : trackedExtra(s)[1])
+    return travel(s.focus === 'bath' ? realGoal() : trackedExtra(s)[1])
   if (a === 'advance' && s.errand) return travel(destination(s))
   if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
   if (a === 'guide') {
@@ -2850,6 +2880,8 @@ canvas.onpointerup = (e) => {
       }
     if (view.otto.tap(e.clientX, e.clientY)) return sound('bark') // M1 hook: pet Otto
     if (questArena.pick(e.clientX, e.clientY)) return // quest arena hook: tap a foe to choose him
+    const folk = about.pick(e.clientX, e.clientY) // M3
+    if (folk) return travel(folk)
     if (boss.pick(e.clientX, e.clientY)) return
     if (patrol.pick(e.clientX, e.clientY)) return
     let target = view.pick(e.clientX, e.clientY)
@@ -2920,6 +2952,7 @@ function keysHelp() {
 }
 function interact() {
   if (s.bath.inside) return notify('Click a niche beside you to search it')
+  if (nearby?.open) return act('spot ' + nearby.id) // M3
   const near = (list, r) =>
     list.filter((q) => distance(p, q) < r).sort((a, b) => distance(p, a) - distance(p, b))[0]
   // People first, then dropped goods, then stalls and workplaces.
@@ -3259,7 +3292,7 @@ function loop(t) {
     return requestAnimationFrame(loop)
   }
   hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
-  const shot = film.sample() || cutSample() // M2 hook: a quest cutscene borrows the flyover camera
+  const shot = film.sample() || cutSample() || about.film.sample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
     last = t
     view.sweep(shot)
@@ -3328,6 +3361,7 @@ function loop(t) {
       }
     }
   }
+  about.frame(dt) // M3
   shopSync()
   bath.sync()
   boss.frame()
@@ -3339,6 +3373,8 @@ function loop(t) {
     audio.update(
       s.bath.inside
         ? 'bath'
+        : view.region
+          ? { 'Ostia · The river quay': 'port', 'Ostia · The beach': 'beach', 'Ostia · The cove': 'beach', 'Ostia · The river mouth': 'beach', 'Ostia · The pine woods': 'garden', 'Ostia · The salt marsh': 'garden', 'Ostia · The south road': 'garden', 'Via Ostiensis': 'garden' }[district(p.x, p.z)] || 'forum' // M3
         : district(p.x, p.z) === 'Ripa Tiberis'
           ? 'river'
           : p.x > 52
@@ -3361,8 +3397,9 @@ function loop(t) {
   )
   vendors(t)
   if (duel.active()) duel.position()
-  if (streetCard.update(p, s, dt, playing && !page && !s.bath.inside && !view.place && !duel.active() && !patrol.target && !work && !quiet && s.intro == null && !beginner(s))) save()
-  const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z) // M1 hook: a quest place's own name
+  if (streetCard.update(p, s, dt, playing && !page && !view.region && !s.bath.inside && !view.place && !duel.active() && !patrol.target && !work && !quiet && s.intro == null && !beginner(s))) save()
+  // M3: in Ostia without the town's name before it, or half of them would be cut off.
+  const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z).replace(view.region?.name + ' · ', '').replace(/^the /, 'The ') // M1 hook: a quest place's own name
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {
@@ -3534,8 +3571,6 @@ $('#begin').onclick = () => {
   if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
   mp.start()
   if (stranded) outOfReach()
-  // M3: fetch the regions' art now, so a tab left open while a new build goes out never mixes the two.
-  setTimeout(() => Object.values(regions).forEach((r) => artOf(r).catch(() => {})), 3000)
 }
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {
