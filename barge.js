@@ -109,7 +109,7 @@ export function staging(id, local) {
     const d = 0.05 * local * local
     out.barges.push({ x: x + Math.sin(yaw) * d - Math.cos(yaw) * d * 0.5, z: z + Math.cos(yaw) * d + Math.sin(yaw) * d * 0.5, yaw, lucius: true })
   } else if (id === 'tow') {
-    out.barges.push({ ...drift(TOW - 14 + local * 2.6), lucius: true })
+    out.barges.push({ ...drift(TOW + 18 + local * 2.6, -5), lucius: true })
     towed(TOW + 26 - local * 1.1, 30)
   } else if (id === 'line') out.barges.push({ ...drift(LINE + local * 2.2, 0), lucius: true, fishing: true })
   else if (id === 'reach') out.barges.push({ ...drift(LAST + local * 2.6, 0), lucius: true })
@@ -121,18 +121,21 @@ export function camera(id, k, local = 0) {
   const e = smooth(Math.min(1, Math.max(0, k)))
   const st = staging(id, local),
     b = st.barges[0]
-  // From the bank behind him: the quay, the barge and the river he is going down.
-  if (id === 'cast') return { eye: mix([-209, 3.4, 124], [-208, 5.4, 127], e), aim: mix([-221, 1.4, 140], [-223, 1.2, 146], e) }
+  // From the end of the bridge: the quay, the barge coming away from it, and Tiber Island up the river.
+  if (id === 'cast') return { eye: mix([-206, 5.2, 152], [-207, 7, 156], e), aim: mix([-220, 1.6, 139], [-222, 1.2, 141], e) }
   // On the tow-path in front of the oxen, his own barge coming down beyond them.
   if (id === 'tow' || id === 'hitch') {
-    const from = onRiver(TOW - 22, 27.5),
-      to = onRiver(TOW - 25, 29)
-    const at = st.teams[0]
-    return { eye: mix([from.x, 2.3, from.z], [to.x, 4.6, to.z], e), aim: [at.x * 0.5 + b.x * 0.5, 1.2, at.z * 0.5 + b.z * 0.5] }
+    // (The oxen and the barge behind them lie on one line from here, so a narrow phone shows both.)
+    const start = TOW + (id === 'tow' ? 26 : 10) - 30
+    const from = onRiver(start - 23, 28),
+      to = onRiver(start - 25, 29.5),
+      at = st.teams[0],
+      far = st.barges.at(-1)
+    return { eye: mix([from.x, 2.5, from.z], [to.x, 4.4, to.z], e), aim: [at.x * 0.7 + far.x * 0.3, 1.1, at.z * 0.7 + far.z * 0.3] }
   }
   if (id === 'line') return { eye: mix(by(b, -10.5, 4.2, 4.3), by(b, -9, 5.4, 3.5), e), aim: by(b, 1.5, 0.4, 1.5) }
   if (id === 'reach') return { eye: mix(by(b, -30, 13, 9), by(b, -38, 18, 17), e), aim: by(b, 26, 0, 0) }
-  if (id === 'walls') return { eye: mix(by(b, 27, 13, 3.2), by(b, 24, 16, 7), e), aim: by(b, 4, -2, 1.5) }
+  if (id === 'walls') return { eye: mix(by(b, 27, 13, 3.2), by(b, 24, 16, 7), e), aim: by(b, 1, -1, 1.5) }
   // quay: in from the river to Ostia's landing, the grain ship and the warehouses along it.
   return { eye: mix([CX - 76, 13, -150], [CX - 52, 6.4, -131], e), aim: mix([CX - 8, 3, -104], [CX - 18, 2.6, -106], e) }
 }

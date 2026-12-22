@@ -34,8 +34,16 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
     return { id, name: o.kind === 'talk' ? o.name : PLACES[o.where].name, x: stand.x, z: stand.z, face: stall || at, figure: stall ? null : o.figure, prompt: { trade: 'See the metal', bank: 'Open the bank' }[o.kind] || 'Talk to ' + o.name, open: () => open(id) }
   }
   function beside({ x, z }) {
-    for (const [u, v] of [[-1, 1], [1, 1], [0, 2], [-2, 0], [2, 0], [0, -2]]) if (walkable(x + u, z + v)) return { x: x + u, z: z + v }
-    return { x, z }
+    // The side with the most open ground round it, so the camera has room for the two of them.
+    let best = { x, z },
+      most = 0
+    for (const [u, v] of [[-1, 1], [1, 1], [0, 2], [-2, 0], [2, 0], [0, -2], [1, -1], [-1, -1]]) {
+      if (!walkable(x + u, z + v)) continue
+      let n = 0
+      for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) n += walkable(x + u * 2 + i, z + v * 2 + j)
+      if (n > most) (most = n), (best = { x: x + u, z: z + v })
+    }
+    return best
   }
   // (Ostia's is made on the first visit: asking what is open ground there works out its whole plan.)
   let ostia = null

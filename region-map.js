@@ -34,7 +34,9 @@ export function ostiaGround(c, m, mini) {
   c.fillRect(-3000, -3000, 6000, 6000)
   // The far bank, and the land this side of the water, with its beach.
   c.fillStyle = GREEN
-  c.fillRect(-150, -3000, 3000, 3000 + RIVER.top)
+  c.beginPath()
+  for (const q of [[3000, RIVER.top], [-120, RIVER.top], [-150, RIVER.top - 5], [-172, RIVER.top - 20], [-190, RIVER.top - 50], [-204, RIVER.top - 110], [-215, -3000], [3000, -3000]]) c.lineTo(...q)
+  c.fill()
   const land = () => {
     c.beginPath()
     c.moveTo(3000, SHORE[0][1])
@@ -159,5 +161,5 @@ export function ostiaList() {
 const inside = (o) => ({ x: Math.round(o.x), z: Math.round(o.z) })
 // What map.js needs to draw a world: its frame [x0, x1, z0, z1], its ground and its entries.
 export const charts = {
-  ostia: { id: 'ostia', box: [X0 - 20, X1 + 10, Z0 + 60, Z1 + 10], bounds: [X0 - 160, X1 + 80, Z0 - 60, Z1 + 80], ground: ostiaGround, list: ostiaList, paper: WATER },
+  ostia: { id: 'ostia', box: [X0 - 20, X1 + 10, Z0 + 60, Z1 + 10], bounds: [X0 - 300, X1 + 300, Z0 - 260, Z1 + 260], ground: ostiaGround, list: ostiaList, paper: WATER },
 }

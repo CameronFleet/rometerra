@@ -843,7 +843,7 @@ export const shown = (list, on, tier, selected) =>
 
 // M3: a region's own list, the goal, and whatever a quest has put on the map there.
 function abroadList(chart, goal, extras) {
-  const list = chart.list()
+  const list = chart.list().filter((e) => !goal?.via || e.key !== 'go:' + goal.id)
   const here = (q) => q && Number.isFinite(q.x) && chartOf(q) === chart
   if (here(goal)) list.unshift({ key: 'goal', f: 'quest', kind: 'goal', name: goal.name || 'Objective', sub: goal.via ? 'The way to ' + (goal.via.name || 'your goal') : 'Current objective', x: goal.x, z: goal.z, tier: 0, pri: 0, n: { ...goal, objective: true }, act: 'waypoint' })
   extras.forEach((o, i) => {
@@ -896,7 +896,7 @@ export function catalogue({ state, goal, others = [], extras = mapExtras, chart 
     const f = filters.some((q) => q.key === o.type) ? o.type : 'event'
     add({ key: 'extra:' + (o.id ?? i), f, kind: f, name: o.name || (f === 'boss' ? 'Boss arena' : 'Street event'), sub: o.sub || (f === 'boss' ? 'Boss' : 'Happening now'), x: o.x, z: o.z, tier: o.tier ?? 0, pri: o.pri ?? 1, n: { x: o.x, z: o.z, name: o.name }, act: o.act || 'waypoint', locked: o.locked, link: o.link }) // M2: tier, pri, locked, link
   })
-  add(bargePin('rome'))
+  if (!target?.via) add(bargePin('rome')) // M3 (the goal's own mark stands there already)
   for (const n of nodes) {
     if (seen.has(n.id) || hiddenNodes.has(n.id)) continue
     const bank = n.id === 'argent' || n.id === 'titus' || n.type === 'trade'
@@ -950,7 +950,7 @@ export function streetLabels() {
 const caches = new Map()
 function baseCache(chart) {
   if (caches.has(chart)) return caches.get(chart)
-  const r = chart === rome ? 0.9 : 1.6,
+  const r = chart === rome ? 0.9 : 1.2,
     [x0, x1, z0, z1] = chart.bounds
   const cv = document.createElement('canvas')
   cv.width = Math.round((x1 - x0) * r)

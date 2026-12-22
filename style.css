@@ -993,6 +993,9 @@ section.cityMap #destination .action {
   left: 50%;
   translate: -50%;
   bottom: calc(var(--safe) + 14px);
+  background: #141e26f2;
+  color: #ffe1ab;
+  border: 1px solid #ffffff38;
   max-width: calc(100% - 140px);
   margin: 0;
   padding: 9px 14px;
