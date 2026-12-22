@@ -1,5 +1,5 @@
 // Round 13 shared rivals, end to end: the game (server.js) and the real multiplayer service with foes.ts, then
-// three players (two Chrome, one iPhone-size WebKit) fighting the same rival, and a hostile rival outside the walls.
+// three players (two desktop, one iPhone-size, all WebKit) fighting the same rival, and a hostile rival outside the walls.
 //   npm run shared        (MP_PORT=5595 by default; OUT=screenshots/round13-combat)
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -70,7 +70,8 @@ async function attack(page, text, tap = false) {
 const splats = (page) => page.evaluate(() => document.querySelectorAll('#turf em.splat').length)
 const purse = (page, key) => page.evaluate(([k, sk]) => JSON.parse(localStorage.getItem(sk))?.kit?.fallen?.[k], [key, saveKey])
 
-const chrome = await chromium.launch({ channel: process.env.CHANNEL || 'chrome', args: ['--enable-unsafe-swiftshader'] })
+// Playwright's own WebKit for everyone; the installed Chrome only when asked for (CHANNEL=chrome).
+const chrome = process.env.CHANNEL ? await chromium.launch({ channel: process.env.CHANNEL, args: ['--enable-unsafe-swiftshader'] }) : await webkit.launch()
 let phoneBrowser
 try {
   // The cattle market: two street thugs (turf keys 6 and 7, levels 3 and 4) at about (-122, 137) and (-114, 141).

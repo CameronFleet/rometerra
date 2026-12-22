@@ -96,7 +96,7 @@ not affordable on a phone, so the order of work is: shrink the city, park it, th
 | City vertex arrays | ≤ 450 MB (was 749) |
 | GPU while in Ostia | ≤ 60 MB of buffers, city buffers 0 |
 | Ostia | < 150k triangles, < 120 draw calls (spec §13.4) |
-| 24 round trips | live GL buffers, textures, programs and three.js geometries level from the 2nd trip to the 24th; page memory no steady climb |
+| 36 round trips | live GL buffers, textures, programs and three.js geometries level from the 2nd trip to the last; page memory level once settled |
 | Switch time (Mac WebKit) | ≤ 1 s each way after the first trip; a card covers it |
 | Real iPhone | Cameron's check: ten trips with no reload |
 
@@ -119,6 +119,14 @@ Over 24 round trips textures (9 / 20), programs (21) and scene objects did not c
 Ostia). GPU buffers rose 0.5 MB in steps and stopped: Otto's fixed set of poses. Chromium's exact JS heap rose about 0.1 MB a
 trip over 12 trips (611.6 → 612.8 MB): small, unexplained, watch it in W8.
 Because Ostia is still almost empty, its load time and size must be measured again with W2's art.
+
+**After the graphics merge (22 Dec, `m3-graphics` 2423d53): the city is over budget.** The merged city held **653 MB** of arrays.
+Of that, 180 MB came with the last graphics commit: `yards.js` puts 10,850 sheds, stalls, gardens and jars, about 6.9 million
+vertices, into the ground tiles. Two savings that cannot be seen brought it to **540 MB**: a vertex names its tree in two spare bytes
+instead of carrying the crown's centre and size (100 MB), and boxes standing on the open ground have no underside (13 MB). The budget
+stays at 450 and `npm run m3-switch` fails on it, last, after its other checks. The remaining 90 MB is a choice about the
+yards for whoever owns them: fewer pieces outside the streets he walks, simpler shapes (a stone or a cabbage is 108 vertices, a
+jar 192), or drawing repeated pieces as instances. Settle it before Ostia's art goes in.
 
 ## Work packages
 
@@ -146,7 +154,9 @@ Ostia is only reachable in a shipped build once drop 3's art is in; until then t
 
 ## Tests
 - Unit: `tests/regions.test.js` (grid, routes, no road into nothing, city results unchanged), `tests/pack.test.js`, quest linter, text tests.
-- WebKit: `npm run m3-switch` (24 trips, leaks, time), `m3-series`, old saves, the existing sweep.
+- WebKit: `npm run m3-switch` (36 trips, leaks, time), `m3-series`, old saves, the existing sweep.
+- `tests/m3-faults.js` (WebKit): the faults the independent review found on 22 Dec, one case each (`ONLY=hang,items`). `tests/stow.test.js`:
+  saves to and from the real f629f9c.
 - `tests/m3-meter.js` counts WebGL objects itself, so a leak shows even when three.js reports none.
 - Headless WebKit on a Mac is **not** an iPhone. It shows leaks and relative size, not iOS's kill limit, thermals or phone load times.
 

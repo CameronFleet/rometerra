@@ -221,6 +221,30 @@ const cases = {
     assert.equal(r.missing, 0, r.missing + ' of ' + r.all + ' buildings cast no shadow')
     return page
   },
+  // Nothing of a region is held on to after he leaves: every object and geometry there can be collected.
+  async collected() {
+    const page = await open()
+    for (let i = 0; i < 6; i++) {
+      await go(page, 'ostia')
+      await wait(400)
+      await run(page, `
+        window.__refs??=[]; const list=[]
+        __t.view.scene.children.find(o=>o.name==='ostia').traverse(o=>{list.push(new WeakRef(o));if(o.geometry)list.push(new WeakRef(o.geometry))})
+        __refs.push(list)`)
+      await go(page, 'rome')
+      await wait(400)
+    }
+    let alive
+    for (let i = 0; i < 5; i++) {
+      await page.requestGC()
+      await wait(500)
+      alive = await page.evaluate(() => __refs.map((l) => l.filter((r) => r.deref()).length + ' of ' + l.length))
+    }
+    console.log('        alive per trip:', alive.join(', '))
+    // (Shapes the art shares between people are cached, once. A trip's own things must go.)
+    assert.ok(alive.slice(0, 5).every((a) => parseInt(a) < 30), alive.join(', '))
+    return page
+  },
   // 7. Small things.
   async failedboot() {
     let fail = true

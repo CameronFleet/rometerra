@@ -2,11 +2,11 @@
 // what does each place hold, and how long is each crossing? Numbers go to OUT/switch.json.
 // Headless WebKit on a Mac is NOT an iPhone: it shows leaks and relative size, not iOS's kill limit, thermals or
 // a phone's load times.
-//   TRIPS=24  OUT=.playtest/m3  SHOTS=1  BROWSER=webkit|chromium (chromium adds an exact JS heap after a forced GC)
+//   TRIPS=36  OUT=.playtest/m3  SHOTS=1  BROWSER=webkit|chromium (chromium adds an exact JS heap after a forced GC)
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { wait } from './m1-helpers.js'
-import { glMeter, sceneBytes, before, processes } from './m3-meter.js'
+import { glMeter, sceneBytes, before, started, processes } from './m3-meter.js'
 import { guideOff } from './guide-off.js'
 import { fresh, saveKey } from '../game.js'
 import { once } from 'node:events'
@@ -17,14 +17,14 @@ const pw = await import('playwright')
 const { default: server } = await import('../server.js')
 if (!server.listening) await once(server, 'listening')
 const out = process.env.OUT || '.playtest/m3'
-const trips = Number(process.env.TRIPS || 24)
+const trips = Number(process.env.TRIPS || 36)
 await mkdir(out, { recursive: true })
-const old = before()
 const browser = await pw[kind].launch(kind === 'chromium' ? { args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'], executablePath: process.env.CHROMIUM || undefined } : {})
 const errors = []
-let result
+let result, own
 try {
   const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  const old = before()
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/Failed to load|Importing a module|dynamically imported|WebSocket|GPU stall/.test(m.text()) && errors.push(m.text().slice(0, 200)))
@@ -35,8 +35,10 @@ try {
     const a = await r.fetch()
     await r.fulfill({ response: a, body: (await a.text()) + '\nwindow.__t={travel,cross,get path(){return path},p,s,get view(){return view}}' })
   })
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11')
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11', { waitUntil: 'commit' })
+  own = started(old).filter((p) => p.kind === 'page')
   await page.waitForFunction(() => window.__t?.view)
+  own.push(...started(old).filter((p) => p.kind === 'gpu'))
   await page.tap('#begin')
   await wait(1500)
   for (let i = 0; i < 4 && (await page.locator('#film:not([hidden]) button').count()); i++) {
@@ -55,7 +57,7 @@ try {
       const i = __t.view.renderer.info
       return { ...__gl(), geometries: i.memory.geometries, threeTextures: i.memory.textures, calls: i.render.calls, triangles: i.render.triangles, children: __t.view.scene.children.length }
     })
-    return { ...r, ...(jsHeapMB && { jsHeapMB }), ...(kind === 'webkit' && { mem: processes(old) }) }
+    return { ...r, ...(jsHeapMB && { jsHeapMB }), ...(kind === 'webkit' && { mem: processes(own) }) }
   }
   // The swap itself, then the first frame drawn there (uploads and shader builds happen in it).
   const go = (to) =>
@@ -157,9 +159,14 @@ try {
   assert.ok(last.ostia.geometries <= second.ostia.geometries + 12, 'Ostia geometries grew')
   assert.ok(last.ostia.buffers <= second.ostia.buffers + 40, 'Ostia buffers grew')
   if (kind === 'webkit') {
-    const mean = (list) => list.reduce((a, r) => a + r.ostia.mem.page, 0) / list.length
-    const drift = mean(rows.slice(-5)) - mean(rows.slice(1, 6))
-    if (rows.length > 11) assert.ok(drift < 30, 'page memory climbed by ' + drift + ' MB')
+    // The browser's own heap settles in steps of 20 MB or so in the first dozen trips (an idle page does the same), so
+    // compare the lowest readings of the last two thirds. In 36 trips that catches a loss of 1.7 MB a trip, as the
+    // old check (30 MB between trips 2-6 and 20-24) did; tests/m3-faults.js `collected` looks for lost objects one by one.
+    const third = Math.floor(rows.length / 3),
+      low = (list) => Math.min(...list.map((r) => r.ostia.mem.page))
+    const climb = low(rows.slice(-third)) - low(rows.slice(third, 2 * third))
+    console.log('page memory, last third against the middle one:', climb, 'MB')
+    if (rows.length >= 24) assert.ok(climb < 20, 'page memory climbed by ' + climb + ' MB')
   }
   assert.ok(rows.every((r) => r.ostia.bufferMB <= 60 && r.ostia.triangles < 150000 && r.ostia.calls < 120), 'Ostia budget')
   assert.deepEqual(errors, [])

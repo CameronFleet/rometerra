@@ -96,11 +96,13 @@ const list = () =>
     .filter((m) => m && m[2].includes('/rome-game/node_modules/') && /WebKit\.(WebContent|GPU)/.test(m[2]))
     .map((m) => ({ pid: +m[1], kind: /WebContent/.test(m[2]) ? 'page' : 'gpu' }))
 export const before = () => new Set(list().map((p) => p.pid))
-// Physical footprint in MB of the page and GPU processes started since `old`.
-export function processes(old) {
+// The page and GPU processes started since `old`. Taken once, as the page opens: other tests on this Mac start
+// browsers of their own while this one runs.
+export const started = (old) => list().filter((p) => !old.has(p.pid))
+// Physical footprint in MB of those processes.
+export function processes(own) {
   const out = { page: 0, gpu: 0, n: 0 }
-  for (const { pid, kind } of list()) {
-    if (old.has(pid)) continue
+  for (const { pid, kind } of own) {
     try {
       const text = execFileSync('footprint', ['-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
       const m = text.match(/Footprint:\s*([\d.]+)\s*(KB|MB|GB)/i)
