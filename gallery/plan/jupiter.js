@@ -14,7 +14,7 @@ export const D = {
   altar: { x: 0, z: 46.4, w: 3.3, d: 2.1 }, pillar: { x: 25.6, z: 47.6, r: 2.1 }, giant: { x: -25.4, z: 45.4, w: 3.1, d: 2.6 },
   kings: Array.from({ length: 8 }, (_, i) => 6 + i * 2.2), // seven kings and Brutus, along the front parapet
   minerva: { x: 27.4, z: 39.6 }, youth: { x: 13.45, z: -15.9 }, // Cicero's Minerva; the shrine of Juventas in Minerva's room
-  pen: { x: -17.2, z: 53.1 }, votives: [22, 12, 2, -8, -18, -27], // the geese; small altars and pillars at x 30.7
+  pen: { x: -2, z: 53.1 }, votives: [22, 12, 2, -8, -18, -27], // the geese; small altars and pillars at x 30.7
   stone: { x: -3, z: -15.6 }, nails: { x: 5.35, z: -6.15 }, statue: { z: -22.3, w: 2.95, d: 2.9 }, goddess: { x: 10.475, z: -22.6, w: 2.1, d: 2 },
 }
 // Where people and carts come up, and how far the ground lies below each 5 m bay of the wall. To move an opening, change it here and bake `terrace` again
@@ -24,7 +24,7 @@ export const D = {
 //         front from the river side, right from the front, back from the Tabularium's side, left from the back
 export const ways = {
   terraces: { // the hill as terraces with rock below: the wall is only a low course. Still a trial, so the openings may move
-    openings: [{ edge: 'front', from: -7.4, to: -1.6, name: 'The Clivus Capitolinus' }, { edge: 'left', from: 50, to: 54, name: 'The steps from the river side' }, { edge: 'back', from: -25.5, to: -14.5, name: 'The cart road' }],
+    openings: [{ edge: 'front', from: -14, to: -8.2, name: 'The Clivus Capitolinus' }, { edge: 'left', from: 50, to: 54, name: 'The steps from the river side' }, { edge: 'back', from: -25.5, to: -14.5, name: 'The cart road' }],
     foot: { front: Array(13).fill(-2.6), right: [...Array(10).fill(-2.6), ...Array(8).fill(-3.9)], back: Array(13).fill(-3.1), left: Array(18).fill(-2.6) },
   },
   slopes: { // map versions 1.1 and 2, open slopes: the lowest ground within 4 m
