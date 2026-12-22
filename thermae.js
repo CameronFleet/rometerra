@@ -554,6 +554,7 @@ export function draw(k, kind, w, d, front) {
       for (const u of sides) {
         const x = gardenX + t * size * 0.32,
           z = gardenZ + u * size * 0.32
+        if (k.grow) { k.grow('cypressA', x, 0.1, z, { yaw: x + z }); continue }
         c(x, 1.8, z, 0.38, 3.6, wood)
         for (let j = 0; j < 3; j++)
           rock(x, 4.2 + j * 2.05, z, 1.65 - j * 0.35, 3.26, 1.65 - j * 0.35, k.leaf[j])

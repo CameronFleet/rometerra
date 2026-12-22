@@ -663,7 +663,7 @@ for (const o of objects) {
   o.depth = d
   footprints.push([x, z, w, d])
   if (sites[k]) sites[k].radius = Math.max(w, d) / 2 + (sites[k].type === 'land' ? 3 : 1.8)
-  if ((k === 'theatre' || k === 'circus') && great[k]) {
+  if (great[k]) {
     // (great.js has its walls)
   } else if (k === 'theatre') {
     block(x + 12, z, 6, 42)

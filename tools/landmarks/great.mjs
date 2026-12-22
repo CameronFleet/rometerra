@@ -32,6 +32,7 @@ const wanted = {
   'house-catulus': { model: 'catulus', far: ['house', 'garden', 'courts'], near: ['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'], footing: 2.2 },
   // Its lower rooms are drawn with their floor at 0 (the baker takes what is below for solid ground) and set down here.
   'house-griffins': { model: 'griffins', far: ['house', 'court'], near: ['house', 'court', 'hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes', 'shut'], footing: 1, flush: true, down: ['ways', 'griffins', 'columns', 'yellow', 'cubes'] },
+  saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
