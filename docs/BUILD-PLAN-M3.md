@@ -323,3 +323,8 @@ Agreed with the coordinator on 22 December 2026. The table of differences and th
 
 - **Temple of Saturn:** ours faces south-south-west. The plan designer believes the real front faces roughly north-east; to be confirmed from a source. It also stands about 42 m off its true place at our scale. Turning or moving it means placing the treasury door, two fights, Caesar's soldiers and the film's last shot again, with "The Doors of Saturn" played through and parked saves checked.
 - **House of the Vestals:** right place, but less than half its true length and width.
+
+## When plan v3.5.4 is converted (villas, Circus, filled gaps)
+Its own step, after the turned Forum (v3.4.2) is through. Per the models lead, from the plan data only: the Circus lot is unchanged, so the old model can stay until the new one is in. With the old model, check in the game:
+- the new street runs along a plain wall, because its shops belong to the new arcade;
+- the plan's entrances belong to the new model, so check the old one's doors.
