@@ -6,6 +6,7 @@ const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred
 const { walkable, route, nearest, sites, venues } = await import('../world.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
+const { slopeAt } = await import('../stairs.js')
 const { roomAt } = await import('../camera.js')
 const { lineClear } = await import('../movement.js')
 const { fresh, restore } = await import('../game.js')
@@ -17,7 +18,7 @@ const plot = (o) => {
   for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z) && greatNear(x, z, 2)) out.push([x, z])
   return out
 }
-const height = (x, z) => elevation(x, z) + deck(x, z)
+const height = (x, z) => slopeAt(x, z)?.y ?? elevation(x, z) + deck(x, z) // (on a stair, the stair's own)
 
 test('each stands at the plan’s place and is a room to walk into', () => {
   assert.ok(greats.length)
@@ -40,7 +41,7 @@ test('no walkable cell is in a wall, and no two that join are a jump apart', () 
         assert.ok(Math.abs(du * c - dv * s) > w / 2 - 0.05 || Math.abs(du * s + dv * c) > d / 2 - 0.05, `${o.id} ${x},${z} (${u.toFixed(1)}, ${v.toFixed(1)}) is in a wall`)
       }
       for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]])
-        if ((landmarkAt(x, z) === o || landmarkAt(x + i, z + j) === o) && walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.8) + 0.15, `${o.id}: a jump at ${x},${z}`)
+        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.8) + 0.15, `${o.id}: a jump at ${x},${z}`)
     }
 })
 test('shut doors keep him out, and let him go on in when they open', () => {
@@ -97,6 +98,10 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['theatre', -569.25, -237.5, 3.14],
+  ['theatre', -569.25, -140, 0],
+  ['theatre', -503.22, -230.63, 3.14],
+  ['theatre', -442.5, -220.2, 1.57],
   ['capitol', -135.9, 29.8, -0.14],
   ['capitol', -192, -41.8, -2.58],
   ['capitol', -155, 39, -1.01],
