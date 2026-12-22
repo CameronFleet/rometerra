@@ -1,5 +1,6 @@
 // Parts of a grand Republican house, for the villas on the Palatine: true walls with ways through, the hall's inward roof with its gutter and pool, a garden colonnade, painted walls, couches, book cupboards and
 // what stands about in rooms. Every measure is an argument. Furniture is drawn at the origin, on y = 0, its back to -z, looking to +z: place it with b.at. Rooms are [x0, x1, z0, z1].
+// Far versions: only the roofs, gutter, colonnade, column, wayFrame, leaves, clump, hedge, tub and cypress have a simple form. Painted walls, furniture, books and shrines are for rooms: leave them out of far pieces.
 import { P, C, dim, rgb, pi, lamp, ridge, bar, fleck } from './parts.js'
 import * as K from './forum.js'
 const tau = 2 * pi, { sin, cos, max, min, abs, round, floor, hypot } = Math, both = [-1, 1]
@@ -17,15 +18,15 @@ export function holesIn(gaps, s, at, a, c, y = 0) {
   return gaps.filter((q) => (q.on === 'z') === (s === 'f' || s === 'b') && abs(q.at - at) < 0.46 && q.c > a && q.c < c).map((q) => [...span(s, q.c - q.w / 2, q.c + q.w / 2), q.low ? y + q.low : -9, y + q.top])
 }
 const clear = (u0, u1, holes, v0, v1, m = 0) => holes.reduce((l, q) => (q[3] <= v0 || q[2] >= v1 ? l : l.flatMap(([a, c]) => (q[1] + m <= a || q[0] - m >= c ? [[a, c]] : [[a, q[0] - m], [q[1] + m, c]].filter(([p, r]) => r - p > 0.12)))), [[u0, u1]])
-// The lining of an opening and a stone frame on its faces. faces: 'f' and 'b', the two sides; trim: the frame's colour; wide: the frame's width.
+// The lining of an opening and a stone frame on its faces. faces: 'f' and 'b', the two sides; lining: null where another piece draws the lining and sill of the same opening; trim: the frame's colour; wide: the frame's width.
 export function wayFrame(b, q, y, { thick = 0.4, faces = 'fb', trim = V.stone, lining = V.cream, wide = 0.2, cornice = true, sill = V.stone } = {}) {
   const w = q.w / 2, lo = q.low || 0, h = q.top, t = thick / 2
   b.at(q.on === 'x' ? q.at : q.c, y, q.on === 'x' ? q.c : q.at, () => {
-    b.quad([-w, lo, t], [-w, lo, -t], [-w, h, -t], [-w, h, t], lining); b.quad([w, lo, -t], [w, lo, t], [w, h, t], [w, h, -t], lining); b.quad([-w, h, -t], [w, h, -t], [w, h, t], [-w, h, t], dim(lining, 0.8))
-    b.quad([-w, lo + 0.012, t], [w, lo + 0.012, t], [w, lo + 0.012, -t], [-w, lo + 0.012, -t], sill)
+    if (lining) { b.quad([-w, lo, t], [-w, lo, -t], [-w, h, -t], [-w, h, t], lining); b.quad([w, lo, -t], [w, lo, t], [w, h, t], [w, h, -t], lining); b.quad([-w, h, -t], [w, h, -t], [w, h, t], [-w, h, t], dim(lining, 0.8))
+      const s = lo + 0.012, e = t + 0.03; b.quad([-w, s, e], [w, s, e], [w, s, -e], [-w, s, -e], sill); b.quad([-w, s - 0.2, e], [w, s - 0.2, e], [w, s, e], [-w, s, e], 0x6e6258); b.quad([w, s - 0.2, -e], [-w, s - 0.2, -e], [-w, s, -e], [w, s, -e], 0x6e6258) } // its edge is dark, like a joint
     if (!b.level) return
     for (const f of both) if (faces.includes(f > 0 ? 'f' : 'b')) b.at(0, 0, 0, () => {
-      for (const e of both) b.box(e * (w + wide / 2 - 0.02), lo, t + 0.035, wide, h - lo, 0.07, trim, 'flr')
+      for (const e of both) b.box(e * (w + wide / 2), lo, t + 0.035, wide, h - lo, 0.07, trim, 'flr')
       b.box(0, h, t + 0.05, 2 * w + 2 * wide + 0.12, 0.26, 0.1, trim, 'flrd'); if (cornice) b.box(0, h + 0.26, t + 0.1, 2 * w + 2 * wide + 0.34, 0.1, 0.2, V.white, 'flrtd')
       if (lo) b.box(0, lo - 0.12, t + 0.07, 2 * w + 0.4, 0.12, 0.14, trim, 'flrtd')
     }, f > 0 ? 0 : pi)
@@ -60,9 +61,9 @@ export function painted(b, map, u0, u1, y0, h, { style = 'second', holes = [], f
   if (style === 'first') {
     const cols = panels || [0xa8321f, 0xe0a63c, 0x5f8a6a, 0xd9b98a, 0x7a4a62]
     put(y0, y0 + 0.62, foot ?? 0x5a2f2c, 0.015); put(y0 + 0.62, y0 + 0.72, V.white, 0.05)
-    const rows = [[0.78, 2.02, 1.35], [2.08, 2.52, 1.0], [2.58, 3.02, 1.0], [3.08, 3.52, 1.0]].filter((r) => r[1] < h - 0.3)
+    const k = min(1.25, max(0.75, h / 4)), low = 0.78 + 1.24 * k, n = max(0, round((h * 0.88 - low) / (0.5 * k))), rows = [[0.78, low, 1.35 * k], ...range(n).map((i) => [low + 0.06 + 0.5 * k * i, low + 0.5 * k * (i + 1), k])] // tall walls get bigger blocks and more courses
     rows.forEach(([a, c, w], j) => { for (const [p, q] of clear(u0, u1, holes, y0 + a, y0 + c, 0.26)) { const n = max(1, round((q - p) / w)), W = (q - p) / n; for (let i = 0; i < n; i++) pane(b, map, p + W * i + 0.03, p + W * (i + 1) - 0.03, y0 + a, y0 + c, 0.02, up(b.jit(cols[floor(fleck(i * 3 + j * 7 + seed, j) * cols.length)], 0.05), 1.05)) } })
-    const top = y0 + (rows.at(-1)?.[1] ?? 0.8) + 0.06; for (const [p, q] of clear(u0, u1, holes, top, top + 0.16, 0.02)) { pane(b, map, p, q, top, top + 0.16, 0.12, V.white); b.quad(map(p, top, 0), map(q, top, 0), map(q, top, 0.12), map(p, top, 0.12), dim(V.stone, 0.7)); b.quad(map(p, top + 0.16, 0.12), map(q, top + 0.16, 0.12), map(q, top + 0.16, 0), map(p, top + 0.16, 0), V.white) }
+    const top = y0 + rows.at(-1)[1] + 0.06; for (const [p, q] of clear(u0, u1, holes, top, top + 0.16, 0.02)) { pane(b, map, p, q, top, top + 0.16, 0.12, V.white); b.quad(map(p, top, 0), map(q, top, 0), map(q, top, 0.12), map(p, top, 0.12), dim(V.stone, 0.7)); b.quad(map(p, top + 0.16, 0.12), map(q, top + 0.16, 0.12), map(q, top + 0.16, 0), map(p, top + 0.16, 0), V.white) }
     return
   }
   if (style === 'plain') {
@@ -257,12 +258,12 @@ export function sheet(b, map, u, v, w, h, { color = V.papyrus, lines = 5, seal, 
     for (const k of twoSided ? both : [1]) { const d = 0.012 * k, bar2 = (x, y, l, t, col) => b.quad(q(x * k, y - t, d), q((x + l) * k, y - t, d), q((x + l) * k, y + t, d), q(x * k, y + t, d), col); for (let i = 0; i < lines; i++) bar2(-w * 0.38, -h * (0.16 + (0.62 * i) / max(1, lines - 1)), w * (0.76 - (i === lines - 1 ? 0.4 : 0.16 * fleck(i, u))), 0.011, V.ink); if (seal) bar2(w * 0.12, -h * 0.9, w * 0.24, h * 0.055, seal) }
   })
 }
-// A cord from p to q with n letters pegged to it. gap: the index of an empty peg.
+// A cord from p to q with n letters pegged to it. gap: the index of an empty peg, or a list of them.
 export function letterLine(b, p, q, n, { sag = 0.22, w = 0.34, h = 0.46, seed = 1, gap = -1, lines = 4 } = {}) {
   const l = hypot(q[0] - p[0], q[2] - p[2]), yaw = Math.atan2(-(q[2] - p[2]), q[0] - p[0]), Y = (t) => lerp(p[1], q[1], t) - sag * 4 * t * (1 - t)
   b.at(p[0], 0, p[2], () => {
     const m = (u, v, o) => [u, v, o]; for (let i = 0; i < 8; i++) { const a = i / 8, c = (i + 1) / 8; b.both(() => b.quad([a * l, Y(a) - 0.014, 0], [c * l, Y(c) - 0.014, 0], [c * l, Y(c) + 0.014, 0], [a * l, Y(a) + 0.014, 0], 0x8a6a44)) }
-    for (let i = 0; i < n; i++) { const t = (i + 0.7) / (n + 0.4), u = t * l, y = Y(t), k = fleck(i, seed); b.box(u, y - 0.05, 0, 0.035, 0.1, 0.05, V.pale, 'fblr'); if (i !== gap) sheet(b, m, u, y, w * (0.8 + 0.4 * k), h * (0.78 + 0.5 * fleck(i, seed + 5)), { color: PAPER[floor(k * 4)], lines, seal: i % 3 === seed % 3 ? V.tag : 0, tilt: (k - 0.5) * 0.16, o: 0, twoSided: true }) }
+    for (let i = 0; i < n; i++) { const t = (i + 0.7) / (n + 0.4), u = t * l, y = Y(t), k = fleck(i, seed); b.box(u, y - 0.05, 0, 0.035, 0.1, 0.05, V.pale, 'fblr'); if (![gap].flat().includes(i)) sheet(b, m, u, y, w * (0.8 + 0.4 * k), h * (0.78 + 0.5 * fleck(i, seed + 5)), { color: PAPER[floor(k * 4)], lines, seal: i % 3 === seed % 3 ? V.tag : 0, tilt: (k - 0.5) * 0.16, o: 0, twoSided: true }) }
   }, yaw)
 }
 // Signs of quick writing: hooks, strokes and dots, `cols` by `rows` of them in a frame [u0, u1, v0, v1] on a map. hot: the rows in red.
@@ -271,6 +272,8 @@ export function shorthand(b, map, [u0, u1, v0, v1], cols, rows, { seed = 1, ink 
   const U = (u1 - u0) / cols, W = (v1 - v0) / rows
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = fleck(i * 3 + seed, j * 5 + seed); if (k > full) continue; const x = u0 + U * (i + 0.15), y = v1 - W * (j + 0.85), s = [U * 0.72, W * 0.66]; for (const [a, c, d, e] of SIGNS[floor(k * 97) % SIGNS.length]) { const p = [x + a * s[0], y + c * s[1]], q = [x + d * s[0], y + e * s[1]], l = hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (-(q[1] - p[1]) / l) * thick, ny = ((q[0] - p[0]) / l) * thick; b.both(() => b.quad(map(p[0] - nx, p[1] - ny, out), map(q[0] - nx * 0.6, q[1] - ny * 0.6, out), map(q[0] + nx * 0.6, q[1] + ny * 0.6, out), map(p[0] + nx, p[1] + ny, out), hot.includes(j) ? V.tag : ink)) } }
 }
+// The carved round mouth of a cistern, r wide and h high, garlands on its drum.
+export function wellHead(b, r = 0.4, h = 0.68, { color = V.white } = {}) { b.lathe([[r * 1.12, 0, 0.8], [r * 1.12, 0.07], [r, 0.12], [r * 0.96, h - 0.14], [r * 1.1, h - 0.07], [r * 1.1, h], [r * 0.78, h], [r * 0.78, h - 0.3]], 14, color); b.at(0, h - 0.28, 0, () => b.lathe([[r * 0.78, 0], [0, 0]], 14, 0x24464c)); K.swags(b, K.arcOut(0, 0, r, 0), -pi * r, pi * r, 0.16, h * 0.5, { wide: (tau * r) / 5, color: V.stone, disc: V.stone, h: 0.025 }) }
 export function ladder(b, h, reach, { w = 0.46, wood = V.pale } = {}) { for (const e of both) b.limb([(e * w) / 2, 0, reach], [(e * w) / 2, h, 0], 0.035, 0.03, wood, 4, false); const n = round(h / 0.36); for (let i = 1; i < n; i++) b.box(0, (h * i) / n - 0.02, reach * (1 - i / n), w, 0.045, 0.06, wood, 'fbt') }
 export function inkwell(b) { b.lathe([[0.07, 0], [0.08, 0.1], [0.05, 0.12], [0, 0.1]], 7, [V.bronze, V.bronze, V.black]); b.limb([0.02, 0.06, 0], [0.2, 0.3, 0.05], 0.012, 0.01, V.pale, 3, false) }
 export function deskLamp(b, s = 1) { b.at(0, 0, 0, () => { b.lathe([[0.1, 0], [0.13, 0.05], [0.04, 0.1], [0.04, 0.3], [0.13, 0.34], [0.14, 0.4], [0, 0.42]], 7, V.bronze); b.lit(1.6, () => b.at(0.12, 0.38, 0, () => b.lathe([[0.03, 0], [0.045, 0.06], [0, 0.18]], 5, C.flame))) }, 0, s) }
@@ -357,4 +360,59 @@ export function maskFace(b, map, u, v, r, kind = 0) {
   for (const e of both) { fan(b, map, u + e * r * 0.34, v + r * 0.2, r * 0.17, 0x33211c, o + 0.014, { n: 5 }); b.quad(map(u + e * r * 0.34 - r * 0.24, v + r * (0.44 + (k === 1 ? e * -0.1 : 0)), o + 0.014), map(u + e * r * 0.34 + r * 0.24, v + r * (0.44 + (k === 1 ? e * 0.1 : 0)), o + 0.014), map(u + e * r * 0.34 + r * 0.22, v + r * 0.54, o + 0.014), map(u + e * r * 0.34 - r * 0.22, v + r * 0.54, o + 0.014), hair) }
   if (k === 1) fan(b, map, u, v - r * 0.62, r * 0.36, 0x4a1c16, o + 0.014, { n: 6, a0: 0, a1: pi }); else fan(b, map, u, v - r * 0.24, r * 0.46, 0x4a1c16, o + 0.014, { n: 6, a0: pi, a1: tau })
   if (k === 2) fan(b, map, u, v - r * 0.62, r * 0.42, hair, o + 0.012, { n: 6, a0: pi, a1: tau, flat: 1.4 })
+}
+
+// ------------------------------------------------------------ the smaller houses of the hill: outer walls, the top of a hall, soot, scaffolds, a plane tree
+import { oldFace, dado, pier } from './parts.js'
+// An outer wall that looks along s (see side), from a to c in model coordinates and y0 to y1, with the real openings of `gaps` left out, small windows (casement() at model coordinates) and a painted foot.
+// foot: the foot's colour, or null; high: its height; line: the line over it; base: the floor's height. Far away one plain wall with dark openings.
+export function outerWall(b, gaps, s, at, a, c, y0, y1, color, wins = [], { foot = 0x9c5a44, high = 1.05, line = V.stone, base = 0.325, dark = 0x5a3022 } = {}) {
+  const map = side(s, at), hs = holesIn(gaps, s, at, a, c, base).sort((p, q) => p[0] - q[0]), [u0, u1] = span(s, a, c), list = wins.map((w) => { const [p] = span(s, w.u0, w.u1); return { ...w, u0: p, u1: p + w.u1 - w.u0 } }), low = foot !== null && y0 < 0.1
+  const part = (p, q, v0, v1, own = []) => { if (q - p < 0.03 || v1 - v0 < 0.03) return; const m = (p + q) / 2, F = [(u, v, h) => map(u + m, v, h), q - p]; oldFace(b, F, v0, v1, color, own.map((w) => ({ ...w, u0: w.u0 - m, u1: w.u1 - m })), { flag: 0, foot: v0 < 0.1 ? 0.8 : 1, step: 4 }); if (low && v0 < 0.1) b.level ? dado(b, F, 0, high, foot, [], line) : pane(b, map, p, q, 0, high, 0.05, foot) }
+  if (!b.level) { part(u0, u1, y0, y1, list); for (const [p, q, v0, v1] of hs) pane(b, map, p, q, max(0, v0), v1, 0.07, dark); return }
+  let p = u0; for (const h of hs) { part(p, h[0], y0, y1, list.filter((w) => w.u0 > p && w.u1 < h[0])); part(h[0], h[1], max(y0, h[3]), y1, list.filter((w) => w.v0 > h[3] && w.u0 > h[0] && w.u1 < h[1])); if (h[2] > 0) part(h[0], h[1], y0, h[2]); p = h[1] } part(p, u1, y0, y1, list.filter((w) => w.u0 > p))
+}
+// Dressed stone round the outer corner at (x, z); sx, sz: the ways its two faces look.
+export const cornerStones = (b, x, z, top, sx, sz, { w = 0.62, color = V.tufa } = {}) => { if (b.level) for (const [s, at, a, c] of [[sz > 0 ? 'f' : 'b', z, sx > 0 ? x - w : x, sx > 0 ? x : x + w], [sx > 0 ? 'r' : 'l', x, sz > 0 ? z - w : z, sz > 0 ? z : z + w]]) pier(b, side(s, at), ...span(s, a, c), 0, top, color, 0.06) }
+// The top of a hall [x0, x1, z0, z1] with an opening in its roof: the ceiling on beams, the wall behind the beam ends up to the boards, and the lining of the opening up to yi, the foot of the roof's inner slopes.
+export function hallTop(b, [x0, x1, z0, z1], open, top, yi, { crown = 0xd9bd8c, lining = V.cream, ...o } = {}) {
+  for (const [d, at, a, c] of [['f', z0, x0, x1], ['b', z1, x0, x1], ['r', x0, z0, z1], ['l', x1, z0, z1]]) pane(b, side(d, at), ...span(d, a, c), top - 0.02, top + 0.24, 0.01, crown)
+  hallCeiling(b, [x0, x1, z0, z1], open, top, o)
+  for (const [s, at, a, c] of [['f', open[2], open[0], open[1]], ['b', open[3], open[0], open[1]], ['r', open[0], open[2], open[3]], ['l', open[1], open[2], open[3]]]) pane(b, side(s, at), ...span(s, a, c), top - 0.02, yi + 0.1, 0, lining)
+}
+// What the open roof shows of a hall while its rooms are away: floor, pool, walls, ceiling. For `shut` pieces.
+export function hallGhost(b, r, open, water, y, top, yi, { floor: ground = 0xf1e2bd, wall = 0xc98a5a, foot = 0x5a2f2c, rim } = {}) {
+  if (!b.level) { slab(b, r[0], r[1], r[2], r[3], y, ground); if (water) slab(b, ...water, y + 0.12, V.water); return }
+  b.lit(0.25, () => slab(b, r[0], r[1], r[2], r[3], y - 0.01, ground)); if (water) pool(b, water, y, rim || {})
+  for (const [s, at, a, c] of [['f', r[2], r[0], r[1]], ['b', r[3], r[0], r[1]], ['r', r[0], r[2], r[3]], ['l', r[1], r[2], r[3]]]) { const m = side(s, at), q = span(s, a, c); b.lit(0.25, () => pane(b, m, ...q, y, top, 0, wall)); pane(b, m, ...q, y, y + 0.9, 0.01, foot) }
+  hallTop(b, r, open, top, yi)
+}
+// Soot on a wall map: black from v0 up to a ragged line [[u, v], ...], with a brown edge that runs `halo` higher.
+export function soot(b, map, v0, pts, { color = 0x2a2422, edge = 0x7d6250, halo = 0.3, h = 0.03, holes = [] } = {}) { // holes: [u0, u1, low, top] left clear
+  const at = (u) => { const i = max(1, pts.findIndex((p) => p[0] >= u)), [p, q] = [pts[i - 1], pts[i]]; return lerp(p[1], q[1], (u - p[0]) / (q[0] - p[0] || 1)) }, line = [...pts, ...holes.flatMap((q) => [q[0], q[1]]).filter((u) => u > pts[0][0] && u < pts.at(-1)[0]).map((u) => [u, at(u)])].sort((p, q) => p[0] - q[0])
+  for (const [c, k, o] of b.level ? [[edge, halo, h], [color, 0, h + 0.015]] : [[color, 0, 0.07]]) for (let i = 0; i < line.length - 1; i++) { const [p, q] = [line[i], line[i + 1]], m = (p[0] + q[0]) / 2, w = holes.find((r) => m > r[0] && m < r[1]), y = w ? max(v0, w[3]) : v0; if (q[0] - p[0] < 0.01) continue; if (min(p[1], q[1]) + k > y) b.quad(map(p[0], y, o), map(q[0], y, o), map(q[0], q[1] + k, o), map(p[0], p[1] + k, o), c); if (w && w[2] > v0) b.quad(map(p[0], v0, o), map(q[0], v0, o), map(q[0], w[2], o), map(p[0], w[2], o), c) }
+}
+// The same line worked out: from u0 to u1, about `low` high, with a tongue `high` over the middle of each opening [u, width].
+export const sootLine = (u0, u1, low, high, openings = [], { n = 9, seed = 1 } = {}) => [...range(n + 1).map((i) => [lerp(u0, u1, i / n), low + 0.7 * (fleck(i, seed) - 0.5)]).filter(([u]) => !openings.some(([c, w]) => abs(u - c) < w * 0.62)), ...openings.flatMap(([c, w], i) => [[c - w * 0.62, low + 0.1], [c - w * 0.42, lerp(low, high, 0.62)], [c - w * 0.1, high - 0.25], [c + w * 0.12, high + 0.3 * fleck(i, seed)], [c + w * 0.4, lerp(low, high, 0.5)], [c + w * 0.62, low]])].sort((p, q) => p[0] - q[0])
+// A builders' scaffold on a wall map from u0 to u1: two rows of poles, cross ties and plank floors at the heights `lifts`, rising `over` above the last. near, reach: how far its two rows stand off the wall. ladder: [u, lift it climbs to]
+export function scaffold(b, map, u0, u1, lifts, { near = 0.16, reach = 1.0, bay = 2.2, over = 1.05, wood = V.pale, ladder: climb, y = 0 } = {}) {
+  const n = max(1, round((u1 - u0) / bay)), top = lifts.at(-1) + over, thick = b.level ? 0.075 : 0.11
+  for (let i = 0; i <= n; i++) { const u = lerp(u0, u1, i / n), lean = 0.05 * (fleck(i, u0) - 0.5); for (const h of b.level ? [near, reach] : [reach]) b.limb(map(u, y, h), map(u + lean, top + 0.35 * fleck(i, h), h), thick, thick * 0.85, b.level ? b.jit(wood, 0.08) : wood, b.level ? 5 : 3, false); if (b.level) for (const v of lifts) b.limb(map(u, v - 0.1, near - 0.12), map(u, v - 0.1, reach + 0.25), 0.055, 0.05, V.wood, 4) }
+  for (const v of lifts) {
+    const rail = (h, w) => b.limb(map(u0 - 0.25, v + w, h), map(u1 + 0.25, v + w, h), 0.05, 0.045, V.wood, b.level ? 4 : 3, b.level > 0); rail(reach, -0.02); if (b.level) { rail(near, -0.02); rail(reach, 0.92) }
+    const m = b.level ? 3 : 1, P0 = (u, h, o) => map(u, v + o, h); for (let j = 0; j < m; j++) { const p = lerp(near, reach, j / m) + (b.level ? 0.02 : 0), q = lerp(near, reach, (j + 1) / m) - (b.level ? 0.02 : 0), c = b.level ? b.jit(0xd0a068, 0.08) : 0xd0a068; b.quad(P0(u0 - 0.15, q, 0.07), P0(u1 + 0.15, q, 0.07), P0(u1 + 0.15, p, 0.07), P0(u0 - 0.15, p, 0.07), c); b.quad(P0(u0 - 0.15, p, 0.02), P0(u1 + 0.15, p, 0.02), P0(u1 + 0.15, q, 0.02), P0(u0 - 0.15, q, 0.02), dim(c, 0.6)); if (j === m - 1) b.quad(P0(u0 - 0.15, q, 0.02), P0(u1 + 0.15, q, 0.02), P0(u1 + 0.15, q, 0.07), P0(u0 - 0.15, q, 0.07), dim(c, 0.8)) }
+  }
+  if (b.level) for (let i = 0; i < n; i++) { const p = lerp(u0, u1, i / n), q = lerp(u0, u1, (i + 1) / n), v0 = i % 2 ? lifts[0] : y + 0.1, v1 = i % 2 ? top - 0.2 : lifts[0]; b.limb(map(p, v0, reach + 0.07), map(q, v1, reach + 0.07), 0.045, 0.045, V.wood, 4, false) }
+  if (climb && b.level) { const [u, k] = climb, v = lifts[k] + 0.8, foot = k ? lifts[k - 1] + 0.07 : y; for (const e of both) b.limb(map(u + e * 0.22, foot, reach * 0.95 + (k ? 0 : 0.25)), map(u + e * 0.22, v, reach * 0.55), 0.035, 0.03, V.pale, 4, false); const r = round((v - foot) / 0.38); for (let i = 1; i < r; i++) { const t = i / r, h = lerp(reach * 0.95 + (k ? 0 : 0.25), reach * 0.55, t); bar(b, map, u - 0.22, lerp(foot, v, t), u + 0.22, lerp(foot, v, t), 0.045, h + 0.03, V.wood, h - 0.02) } }
+}
+// A great plane tree in winter: pale trunk with bark falling off in flakes, heavy limbs, the last dry leaves in russet clouds. h: its height; r: half its width.
+export function planeTree(b, x, y, z, h, r, { tones = [0x9a5228, 0xc4742e, 0xe0a050], seed = 1, girth = 0.72 } = {}) {
+  const bark = 0xd9c9a0, fork = h * 0.34, far = !b.level
+  b.at(x, y, z, () => {
+    b.lathe([[girth * 1.5, 0, 0.75], [girth * 1.05, 0.5], [girth * 0.9, fork * 0.6], [girth, fork]], far ? 4 : 9, bark)
+    if (!far) for (let i = 0; i < 16; i++) { const a = i * 2.4, v = 0.5 + (fork - 1) * fleck(i, seed), w = 0.16 + 0.12 * fleck(i, 3), t = 0.2 + 0.28 * fleck(i, 5), m = K.arcOut(0, 0, girth * 1.06, a); b.quad(m(-w, v - t * 0.6, 0.01), m(w * 0.8, v - t, 0.01), m(w, v + t * 0.7, 0), m(-w * 0.7, v + t, 0), [0x9c8a62, 0xb7a676, 0x8a7a58][i % 3]) }
+    const tip = [], arms = 7; for (let i = 0; i < arms; i++) { const a = (i * tau) / arms + seed, k = 0.62 + 0.2 * fleck(i, seed), p = [sin(a) * girth * 0.4, fork - 0.3, cos(a) * girth * 0.4], q = [sin(a) * r * 0.4, h * (0.5 + 0.07 * fleck(i, 2)), cos(a) * r * 0.4], e = [sin(a + 0.2) * r * k, h * (0.62 + 0.16 * fleck(i, 4)), cos(a + 0.2) * r * k]; if (!far) { b.limb(p, q, girth * 0.42, girth * 0.27, bark, 6, false); b.limb(q, e, girth * 0.27, girth * 0.1, 0xc9b88c, 5, false); b.limb(q, [e[0] * 0.55, h * 0.84, e[2] * 0.55], girth * 0.2, girth * 0.07, 0xc9b88c, 4, false); b.limb(e, [e[0] * 1.3, e[1] + 0.9, e[2] * 1.3], girth * 0.09, 0.02, 0xb7a676, 3, false) } tip.push([e[0] * 1.08, e[1] + 0.15, e[2] * 1.08, r * (0.27 + 0.07 * fleck(i, 6))]); if (i % 2 === 0) tip.push([e[0] * 0.5, h * 0.84, e[2] * 0.5, r * 0.32]) }
+    tip.push([0, h * 0.9, 0, r * 0.34]); b.sway(0.03, () => { for (const [i, [a, v, c, w]] of tip.entries()) far ? b.at(a, v, c, () => b.lathe([[0, -w * 0.6], [w * 1.12, 0], [0, w * 0.75]], 4, tones[1 + (i % 2)], 0, tau, i)) : clump(b, a, v, c, w * 1.05, w * 0.72, { tones, seed: i + seed, n: 7 }) })
+    if (!far) b.sway(0.05, () => { for (const [i, [a, v, c, w]] of tip.entries()) for (let j = 0; j < 2; j++) { const t = i * 2.1 + j * 3, p = [a + sin(t) * w * 0.7, v - w * 0.45, c + cos(t) * w * 0.7], l = 0.35 + 0.4 * fleck(i, j); b.box(p[0], p[1] - l, p[2], 0.025, l, 0.025, 0x7a5a42, 'fblr'); b.blob(p[0], p[1] - l, p[2], 0.1, 0.1, 0.1, 0x8a5a34, 4) } }) // seed balls
+  })
 }

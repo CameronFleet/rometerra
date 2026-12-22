@@ -20,12 +20,14 @@ import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jup
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
+import { houses } from './great-houses.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
-const WAITING = ['capitol', 'theatre'] // (their pictures first)
+const WAITING = ['capitol', 'theatre', 'house-cicero', 'house-clodia', 'house-scaurus', 'house-catulus'] // (their pictures first; the houses also wait for the plan with their new lots)
 const define = {
+  ...houses,
   pantheon: {
     name: 'Pantheon',
     plan: pantheon,
@@ -521,7 +523,7 @@ export const greats = PLAN
   ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
       const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
-      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
+      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: it.h ?? to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.mid ??= 0
       o.reach = Math.hypot(...o.plot) + Math.abs(o.mid) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.

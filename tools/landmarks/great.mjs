@@ -25,6 +25,10 @@ const wanted = {
   capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
+  'house-cicero': { model: 'cicero', far: ['house', 'court', 'terrace'], near: ['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'], lay: { study: (plan) => plan.desk.tidy } },
+  'house-clodia': { model: 'clodia', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'] },
+  'house-scaurus': { model: 'scaurus', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'left', 'right', 'shut'] },
+  'house-catulus': { model: 'catulus', far: ['house', 'garden', 'courts'], near: ['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
@@ -85,6 +89,8 @@ for (const id of ids) {
       const b = bench(T, seed, level === 2)
       b.level = level
       piece.draw(b)
+      // Small things the plan lays out one by one, baked with the room they lie in.
+      for (const q of want.lay?.[name]?.((await import(`../street/plan/${file}.js`)).default) ?? []) b.at(q.x, q.y, q.z, () => model.pieces[q.piece].draw(b), q.yaw)
       const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
       for (let i = 0; i < b.pos.length; i++) (lo[i % 3] = Math.min(lo[i % 3], b.pos[i])), (hi[i % 3] = Math.max(hi[i % 3], b.pos[i]))
       const size = lo.map((q, k) => hi[k] - q)
