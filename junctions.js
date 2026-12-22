@@ -3,6 +3,9 @@
 // carriageway "mouth" (where it leaves the junction). paving.js lays the pad as one paved surface, stops each
 // street's roadway, kerbs and footways at it, and kerbs the pad's corner edges, so the kerb turns the corner.
 import { viae } from './viae.js'
+import { PLAN } from './city-plan.js'
+
+const REACH = 2.6 // metres
 
 const lineOf = (v) => v.drawn || v.segs
 function at(v, s) {
@@ -71,7 +74,9 @@ function build() {
       for (const w of others) {
         const b = box.get(w)
         if (p.x < b[0] || p.x > b[1] || p.z < b[2] || p.z > b[3]) continue
-        const q = inRoadway(w, p.x, p.z)
+        // (A street that stops a step short of the other's kerb was meant to reach it: the other's line was rounded off
+        // at a corner, or the plan drew it to the footway. Without a pad there, footways and kerbs would run across each other.)
+        const q = inRoadway(w, p.x, p.z) || (PLAN && !v.stairs && !w.stairs && (s < 1 || s > L - 1) && inRoadway(w, p.x, p.z, REACH))
         if (!q) continue
         if (Math.abs(q.dx * p.dx + q.dz * p.dz) > 0.97) continue
         meets.push({ x: p.x, z: p.z, v, w })
