@@ -10,6 +10,8 @@ import { relief } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
+import { homeOf } from './houses.js'
+import { updateHouses, housesState } from './houses-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 relief()
 import * as T from 'three'
@@ -142,7 +144,11 @@ export function createView(canvas, state) {
       const q = shops[i]
       if (!q.item || stallOpen(m, i)) continue
       const yaw = q.yaw || 0
-      shutterMatrix.makeRotationY(yaw).setPosition(q.x + Math.sin(yaw) * (q.d / 2), 0, q.z + Math.cos(yaw) * (q.d / 2))
+      const home = homeOf(q), // the new houses' counters stand back from the lot's edge, and are lower
+        out = home ? home.front + 0.1 : q.d / 2
+      shutterMatrix.makeRotationY(yaw)
+      if (home) shutterMatrix.scale(new T.Vector3(0.87 * home.sx, 0.6, 1))
+      shutterMatrix.setPosition(q.x + Math.sin(yaw) * out, 0, q.z + Math.cos(yaw) * out)
       shutters.setMatrixAt(n++, shutterMatrix)
     }
     shutters.count = n
@@ -195,6 +201,7 @@ export function createView(canvas, state) {
   const arches = new Set(archSites.keys())
   const footprint = (o) => {
     if (o.landmark) return cameraBoxes(o.landmark, o)
+    if (o.boxes) return o.boxes.map((b) => ({ ...b, ref: o }))
     if (arches.has(o.k)) {
       // A gate or arch is two piers and the span over them (art.js votives), not one block with Lucius inside it.
       const { x, z, yaw = 0, scale = 1 } = archSites.get(o.k) || o
@@ -214,8 +221,8 @@ export function createView(canvas, state) {
   const blockersOf = (cut) => solids(
     [...tallProps, ...cut.filter(
       (o) =>
-        isBuilding(o) || o.landmark ||
-        (o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
+        (isBuilding(o) && !o.indoor) || o.landmark ||
+        (!o.indoor && o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
     ).flatMap(footprint)],
     elevation,
@@ -251,6 +258,7 @@ export function createView(canvas, state) {
   function ghost(o, target, dt, snap) {
     const from = o.ghost ?? 1
     if (from === target && !(o.landmark && target < 1)) return // (a landmark's full model can arrive while it is faded)
+    o.wake?.() // (a house's own meshes, made the first time it fades)
     const a = snap ? target : ghostStep(from, target, dt)
     o.ghost = a
     const each = (g, fn) => {
@@ -1064,6 +1072,7 @@ export function createView(canvas, state) {
     if (!inside) for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
     const onDais = !!room?.style
     for (const o of cut) {
+      if (o.indoor) continue // a shop's room: houses-view.js
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
@@ -1322,9 +1331,13 @@ export function createView(canvas, state) {
     street.animate(t, intercept)
     mist(t, dt)
     }
+    const first = initial
     initial = false
     tilt = ownTilt
-    if (!region) updateLandmarks(camera.position, dt, lights.lamp, still)
+    if (!region) {
+      updateLandmarks(camera.position, dt, lights.lamp, still)
+      updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first)
+    }
     bake()
     renderer.render(scene, camera)
   }
@@ -1390,7 +1403,7 @@ export function createView(canvas, state) {
   skyward.lookAt(0, 5000, 0)
   function bake() {
     if (!renderer.shadowMap.needsUpdate) return
-    const hidden = cut.filter((o) => !o.g.visible)
+    const hidden = cut.filter((o) => !o.g.visible && !o.indoor)
     for (const o of hidden) o.g.visible = true
     if (!region) castLandmarks(true)
     renderer.render(scene, skyward)
@@ -1472,10 +1485,15 @@ export function createView(canvas, state) {
     scene.fog.far=320
     watch.set(...aim)
     for(const o of cut){
+     if(o.indoor)continue
      o.g.visible=o.shade.visible=Math.hypot(o.x-aim[0],o.z-aim[2])<260
      o.far=true
     }
-    if (!region) updateLandmarks(lens.position, 1 / 30, lights.lamp)
+    lens.updateMatrixWorld()
+    if (!region) {
+      updateLandmarks(lens.position, 1 / 30, lights.lamp)
+      updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
+    }
     bake()
     renderer.render(scene,lens)
   }
@@ -1496,7 +1514,9 @@ export function createView(canvas, state) {
     lens.lookAt(...pose.aim)
     scene.fog.near = 110
     scene.fog.far = 320
-    for (const o of cut) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
+    for (const o of cut) if (!o.indoor) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
+    lens.updateMatrixWorld()
+    if (!region) updateHouses(lens, performance.now() / 1000, 0, lights.lamp, null, true)
     const out = new Uint8Array(PROBE * PROBE * 4)
     bake()
     renderer.setRenderTarget(probeTarget)
@@ -1643,6 +1663,7 @@ export function createView(canvas, state) {
           .map((b) => [b.ref.k, +b.x0.toFixed(1), +b.x1.toFixed(1), +b.z0.toFixed(1), +b.z1.toFixed(1), +b.y0.toFixed(1), +b.y1.toFixed(1)]),
       }
     },
+    street: housesState, // tests/street-shots.js
     landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65

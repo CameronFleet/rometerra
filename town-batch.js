@@ -1,0 +1,339 @@
+// Draws hundreds of baked buildings in one call (22 Dec 2026). The way Ostia is drawn (ostia-view.js), for anywhere:
+// every model has versions (town-mesh.js: far, mid, near) in one set of arrays; one BatchedMesh draws each thing in one of
+// them, the nearest in sight in the finest, as far as the triangles go round. A thing that changes over is drawn for a
+// third of a second in both versions through opposite halves of a pattern of dots, so nothing pops. A thing that fades
+// (view.js ghost) leaves the batch and is drawn by meshes of its own on the same arrays. Follows the hills (landscape.js).
+//   new Town({ root, kit, things, near: { most, reach }, mid: { reach }, triangles })
+//   things: [{ x, y, z, r (a ball round it, y above the ground), parts: [{ k, x, z, yaw, sx, sy, sz }], tint: [walls, roofs, cloth] }]
+//     town adds to each: `group` (what its fade is drawn in: the `g` of its entry in `cut`), `faded`, `hidden`
+//   town.update(camera, now, dt, lamp): once a frame, just before it is drawn. town.fill('near', packed): that version is here.
+import * as T from 'three'
+import { SHADE, GLOW, SWAY } from './town-mesh.js'
+import { elevation } from './geography.js'
+const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
+const CHANGE = 0.35 // seconds
+const FAR = 0, MID = 1, NEAR = 2, NAMES = ['far', 'mid', 'near']
+
+// The game's flat, matt stone; colour, lamplight, tint and sway come packed with each corner.
+class Stone extends T.MeshStandardMaterial {
+  constructor(shared, tint) {
+    super({ flatShading: true, roughness: 1, side: T.DoubleSide, forceSinglePass: true })
+    this.shared = shared
+    this.tint = tint || [0, 1, 2].map(() => new T.Color(1, 1, 1))
+    this.share = { value: 1 }
+  }
+  copy(from) {
+    super.copy(from)
+    this.shared = from.shared
+    this.tint = from.tint
+    this.share = { value: 1 }
+    this.defines = { ...from.defines }
+    return this
+  }
+  customProgramCacheKey() {
+    return 'town'
+  }
+  onBeforeCompile(shader, renderer) {
+    T.Material.prototype.onBeforeCompile.call(this, shader, renderer) // the hills (landscape.js)
+    Object.assign(shader.uniforms, this.shared, { tint: { value: this.tint }, share: this.share })
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 paint;uniform float now;centroid varying vec4 vPaint;
+        #ifdef USE_BATCHING
+        uniform highp sampler2D looks;
+        #else
+        uniform vec3 tint[3];
+        #endif`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 b4=floor(paint*255.+.5),low=mod(b4,4.),q4=(b4-low)/252.;
+        vPaint=vec4(q4.rgb*q4.rgb*${SHADE.toFixed(3)},q4.a*q4.a*${GLOW.toFixed(3)});
+        mat4 place=modelMatrix;
+        #ifdef USE_BATCHING
+        place=batchingMatrix;
+        #endif
+        if(low.a>.5){
+          #ifdef USE_BATCHING
+          vPaint.rgb*=texelFetch(looks,ivec2(int(low.a+.5)-1,int(getIndirectIndex(gl_DrawID))),0).rgb;
+          #else
+          vPaint.rgb*=tint[int(low.a+.5)-1];
+          #endif
+        }
+        float sway=low.r+low.g*4.+low.b*16.;
+        if(sway>.5){
+          float unit=length(place[1].xyz);
+          vec3 root=place[3].xyz;
+          float a=position.x*unit*.9+root.x*.31+root.z*.17,s=sway/62.*${SWAY.toFixed(3)};
+          transformed.x+=s*(sin(now*1.7+a)+.4*sin(now*3.9+a*2.3))/unit;
+          transformed.z+=s*cos(now*1.3+a*1.1)/unit;
+        }`)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 lamplight;uniform float share;centroid varying vec4 vPaint;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        #ifdef DOTS
+        float dots=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        if(share>0.?dots>=share:dots<-share)discard;
+        #endif`)
+      .replace('#include <color_fragment>', 'diffuseColor.rgb*=vPaint.rgb;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vPaint.rgb*lamplight*vPaint.a;')
+  }
+}
+// The arrays are shared, so the batch is filled in by hand rather than through addGeometry.
+class Batch extends T.BatchedMesh {
+  constructor(geometry, n, models, material, boxOf) {
+    super(n, 1, 1, material)
+    this.geometry.dispose()
+    this.geometry = geometry
+    this._geometryInitialized = true
+    this._maxVertexCount = geometry.attributes.position.count
+    this._maxIndexCount = geometry.index.count
+    this.sortObjects = false
+    this.perObjectFrustumCulled = false // the town knows better: it counts the hills in
+    this.frustumCulled = false
+    this.ids = {}
+    for (const id in models) {
+      const box = boxOf(id), ball = box.getBoundingSphere(new T.Sphere())
+      NAMES.forEach((v, i) => {
+        const [start, count] = models[id][v]
+        if (!i) this.ids[id] = this._geometryInfo.length
+        this._geometryInfo.push({ vertexStart: 0, vertexCount: 1, reservedVertexCount: 1, indexStart: start, indexCount: count, reservedIndexCount: count, start, count, boundingBox: box, boundingSphere: ball, active: true })
+      })
+    }
+    this._geometryCount = this._geometryInfo.length
+  }
+  // Shadows are cast by the distant versions, of everything.
+  onBeforeShadow(...a) {
+    const was = this._instanceInfo.map((q) => [q.geometryIndex, q.visible])
+    for (const q of this._instanceInfo) (q.geometryIndex -= q.geometryIndex % 3), (q.visible = true)
+    this._visibilityChanged = true
+    super.onBeforeShadow(...a)
+    this._instanceInfo.forEach((q, i) => ([q.geometryIndex, q.visible] = was[i]))
+    this._visibilityChanged = true
+  }
+}
+let glowing = null
+const glowMap = () => {
+  if (glowing || typeof document === 'undefined') return glowing
+  const el = document.createElement('canvas')
+  el.width = el.height = 64
+  const c = el.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+  g.addColorStop(0, 'rgba(255,196,104,.9)')
+  g.addColorStop(0.22, 'rgba(255,156,64,.36)')
+  g.addColorStop(0.6, 'rgba(255,120,44,.08)')
+  g.addColorStop(1, 'rgba(255,110,40,0)')
+  c.fillStyle = g
+  c.fillRect(0, 0, 64, 64)
+  glowing = new T.CanvasTexture(el)
+  glowing.colorSpace = T.SRGBColorSpace
+  return glowing
+}
+export class Town {
+  constructor({ root, kit, things, near = { most: 14, reach: 62 }, mid = { reach: 120 }, triangles = 200000, name = 'town' }) {
+    Object.assign(this, { root, kit, things, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
+    const { models } = kit
+    this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
+    this.attributes = { position: new T.BufferAttribute(kit.pos, 4, false), normal: new T.BufferAttribute(kit.normal, 4, true), paint: new T.BufferAttribute(kit.tint, 4, true) }
+    this.index = new T.BufferAttribute(kit.index, 1)
+    const whole = (this.whole = this.view(0, 0, new T.Box3(new T.Vector3(-1e5, -1e5, -1e5), new T.Vector3(1e5, 1e5, 1e5))))
+    const m4 = new T.Matrix4(), quat = new T.Quaternion(), UP = new T.Vector3(0, 1, 0)
+    let n = 0
+    for (const o of things) {
+      o.colours = o.tint.map((c) => new T.Color(c))
+      o.level = o.want = FAR
+      o.cost = [0, 0, 0]
+      for (const p of o.parts) {
+        const m = models[p.k]
+        p.matrix = new T.Matrix4().compose(new T.Vector3(p.x, p.y || 0, p.z), quat.setFromAxisAngle(UP, p.yaw || 0), new T.Vector3(p.sx * m.u, p.sy * m.u, p.sz * m.u))
+        NAMES.forEach((v, i) => (o.cost[i] += m[v][1] / 3))
+        n++
+      }
+      o.lift = elevation(o.x, o.z)
+      o.ball = new T.Sphere(new T.Vector3(o.x, o.y + o.lift, o.z), o.r + 1)
+      o.group ??= new T.Group()
+      o.faded = o.hidden = o.shown = false
+    }
+    const batch = (this.batch = new Batch(whole, n, models, new Stone(this.shared), (id) => this.boxOf(id)))
+    const looks = (this.shared.looks.value = new T.DataTexture(new Float32Array(n * 16), 4, n, T.RGBAFormat, T.FloatType))
+    for (const o of things)
+      for (const p of o.parts) {
+        p.id = batch.addInstance(batch.ids[p.k])
+        batch.setMatrixAt(p.id, p.matrix)
+        batch.setVisibleAt(p.id, false)
+        o.colours.forEach((c, k) => c.toArray(looks.image.data, p.id * 16 + k * 4))
+      }
+    looks.needsUpdate = true
+    batch.castShadow = batch.receiveShadow = true
+    // A shadow is cast from a little behind its faces, or they catch their own.
+    batch.customDepthMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2.5, polygonOffsetUnits: 4 })
+    batch.name = name
+    root.add(batch)
+    // Meshes for what is changing over, one for each version of each part.
+    this.dots = Array.from({ length: 30 }, () => {
+      const m = new T.Mesh(whole, new Stone(this.shared))
+      m.material.defines.DOTS = 1
+      m.matrixAutoUpdate = false
+      m.receiveShadow = true
+      m.visible = m.frustumCulled = false
+      root.add(m)
+      return m
+    })
+    this.changing = []
+    this.lamps()
+    this.frustum = new T.Frustum()
+    this.m4 = m4
+    this.sight = []
+    // Leaving Rome frees every mesh's copy on the phone (view.js freeTree); the views that hang on no mesh go with them.
+    whole.addEventListener('dispose', () => {
+      for (const g of this.slices.values()) g.dispose()
+    })
+  }
+  boxOf(id) {
+    const { box: b, u } = this.kit.models[id]
+    return new T.Box3(new T.Vector3(b[0] / u, b[1] / u, b[2] / u), new T.Vector3(b[3] / u, b[4] / u, b[5] / u))
+  }
+  view(first, count, box) {
+    const g = new T.BufferGeometry()
+    for (const k in this.attributes) g.setAttribute(k, this.attributes[k])
+    g.setIndex(this.index)
+    g.setDrawRange(first, count)
+    g.boundingBox = box
+    g.boundingSphere = box.getBoundingSphere(new T.Sphere())
+    g.computeBoundingBox = g.computeBoundingSphere = () => {} // (known, and the arrays hold everything else besides)
+    return g
+  }
+  slice(k, level) {
+    const id = k + level
+    if (!this.slices.has(id)) this.slices.set(id, this.view(...this.kit.models[k][NAMES[level]], this.boxOf(k)))
+    return this.slices.get(id)
+  }
+  fill(v, packed) {
+    this.kit.fill(v, packed)
+    for (const k in this.attributes) this.attributes[k].needsUpdate = true
+    this.index.needsUpdate = true
+    this.ready = NEAR
+  }
+  // The meshes a thing fades with (view.js ghost): made the first time it does.
+  wake(o) {
+    if (o.solo) return
+    o.solo = o.parts.map((p) => {
+      const m = new T.Mesh(this.slice(p.k, o.level), new Stone(this.shared, o.colours))
+      m.matrixAutoUpdate = false
+      m.matrix.copy(p.matrix)
+      m.receiveShadow = true
+      m.frustumCulled = false
+      o.group.add(m)
+      return m
+    })
+    o.group.updateMatrixWorld(true)
+  }
+  set(o, level) {
+    o.level = level
+    for (const p of o.parts) this.batch.setGeometryIdAt(p.id, this.batch.ids[p.k] + level)
+    o.solo?.forEach((m, i) => {
+      m.geometry = this.slice(o.parts[i].k, level)
+      if (m.userData.twin) m.userData.twin.geometry = m.geometry
+    })
+  }
+  // Which version each thing in sight should have.
+  choose(camera) {
+    this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    const { x, y, z } = camera.position, { sight } = this
+    sight.length = 0
+    for (const o of this.things) {
+      const d = Math.hypot(o.x - x, o.y + o.lift - y, o.z - z)
+      o.away = Math.max(0, d - o.r * 0.7)
+      o.seen = this.frustum.intersectsSphere(o.ball)
+      if (o.away < this.mid.reach * 1.2) {
+        o.key = o.away * (o.want === NEAR ? 0.88 : 1) + (o.seen ? 0 : 25)
+        sight.push(o)
+      } else o.want = FAR
+    }
+    sight.sort((a, b) => a.key - b.key)
+    let left = this.budget, fine = 0
+    for (const o of sight) {
+      const twice = o.faded ? 2 : 1 // (a faded thing is drawn twice)
+      let v = o.away < this.mid.reach * (o.want ? 1.12 : 1) ? MID : FAR
+      if (this.ready === NEAR && fine < this.near.most && o.key < this.near.reach && o.cost[NEAR] * twice < left) (v = NEAR), fine++
+      o.want = v
+      if (o.seen) left -= o.cost[v] * twice
+    }
+  }
+  update(camera, now, dt, lamp = 0, still = false) {
+    const { batch, dots, drawn } = this
+    this.shared.now.value = now
+    if (lamp !== this.lamp) this.light(lamp)
+    this.choose(camera)
+    // Changes under way.
+    for (let i = this.changing.length - 1; i >= 0; i--) {
+      const c = this.changing[i], { o } = c
+      c.mix += dt / CHANGE
+      if (c.mix < 1 && o.seen && !o.faded && !o.hidden) {
+        for (const [m, sign] of c.meshes) m.material.share.value = sign > 0 ? Math.max(0.001, c.mix) : -c.mix
+        continue
+      }
+      for (const [m] of c.meshes) (m.visible = false), (m.busy = false)
+      o.change = null
+      this.set(o, c.to)
+      this.changing.splice(i, 1)
+    }
+    Object.assign(drawn, { triangles: 0, near: 0, mid: 0, far: 0, changing: this.changing.length })
+    for (const o of this.things) {
+      if (o.want !== o.level && !o.change) {
+        const free = o.seen && o.shown && !o.faded && !o.hidden && !still && o.away < 260 ? dots.filter((m) => !m.busy) : []
+        if (free.length >= o.parts.length * 2) {
+          const c = (o.change = { o, to: o.want, mix: 0.001, meshes: [] })
+          o.parts.forEach((p, i) => {
+            for (const [m, level, sign] of [[free[i * 2], o.want, 1], [free[i * 2 + 1], o.level, -1]]) {
+              m.busy = m.visible = true
+              m.geometry = this.slice(p.k, level)
+              m.matrix.copy(p.matrix)
+              m.matrixWorldNeedsUpdate = true
+              m.material.tint.forEach((t, k) => t.copy(o.colours[k]))
+              m.material.share.value = sign * c.mix
+              c.meshes.push([m, sign])
+            }
+          })
+          this.changing.push(c)
+        } else this.set(o, o.want)
+      }
+      const on = o.seen && !o.faded && !o.hidden && !o.change
+      if (o.on !== on) for (const p of o.parts) batch.setVisibleAt(p.id, on)
+      o.on = on
+      o.shown = o.seen && !o.hidden
+      if (o.solo) for (const m of o.solo) m.visible = o.faded && !o.hidden
+      if (!o.shown) continue
+      drawn.triangles += (o.cost[o.level] + (o.change ? o.cost[o.change.to] : 0)) * (o.faded ? 2 : 1)
+      drawn[NAMES[o.level]]++
+    }
+  }
+  // ---- Lamps: a halo at each flame, and its light on the ground.
+  lamps() {
+    const halos = [], pools = [], v = new T.Vector3(), { models } = this.kit
+    for (const o of this.things)
+      for (const p of o.parts)
+        for (const [x, y, z, , halo, pool] of models[p.k].lamps) {
+          v.set(x, y, z).divideScalar(models[p.k].u).applyMatrix4(p.matrix)
+          if (halo) halos.push(v.x, v.y, v.z)
+          if (pool && v.y < 7) pools.push([v.x, v.z, pool])
+        }
+    const map = glowMap()
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(halos, 3))
+    this.halo = new T.Points(g, new T.PointsMaterial({ map, size: 2.5, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }))
+    const disc = new T.PlaneGeometry(2, 2)
+    disc.rotateX(-Math.PI / 2)
+    this.pool = new T.InstancedMesh(disc, new T.MeshBasicMaterial({ map, color: 0xffb070, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -20 }), pools.length)
+    pools.forEach(([x, z, r], i) => this.pool.setMatrixAt(i, new T.Matrix4().makeScale(r * 1.5, 1, r * 1.5).setPosition(x, 0.16, z)))
+    for (const o of [this.halo, this.pool]) {
+      o.frustumCulled = o.visible = false
+      o.renderOrder = 2
+      this.root.add(o)
+    }
+  }
+  light(lamp) {
+    this.lamp = lamp
+    this.shared.lamplight.value.setRGB(...LAMP.map((c) => c * lamp))
+    this.halo.visible = this.pool.visible = lamp > 0.02
+    this.halo.material.opacity = 0.85 * lamp
+    this.pool.material.opacity = 0.5 * lamp
+  }
+}

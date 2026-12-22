@@ -62,3 +62,5 @@ for (const k of ['landmarks.js', 'landmark-view.js', 'landmark-far.js', 'landmar
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
+// 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
+for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js']) publicFiles.add(k)

@@ -171,7 +171,7 @@ function clearLens({ grid, v }, eye) {
 }
 
 export function architectureCamera(cut) {
-  const buildings = cut.filter((o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage' || o.bay)
+  const buildings = cut.filter((o) => !o.house && (o.door || o.shell || o.k === 'theatre' || o.k === 'stage' || o.bay))
   const cache = new Map()
   const clipped = new Set()
   function get(m) {
