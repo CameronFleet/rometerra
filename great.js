@@ -121,7 +121,7 @@ const define = {
     plan: nerva,
     yaw: nerva.place.yaw,
     size: [N.w, N.d],
-    plot: [17.3, 47],
+    plot: [17.3, 46.6],
     height: nervaFloor,
     slope: (u, v) => {
       const run = N.steps * N.run
@@ -321,7 +321,7 @@ export function greatCells(o) {
     for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) {
       const [u, v] = within(o, x, z)
       if (!on(o, u, v, 1)) continue
-      const h = at(x, z)
+      const own = at(x, z), h = own ?? (on(o, u, v, 0) ? null : 0) // (just past the lot's edge is the street, unless a wall stands there)
       if (h === null || walled.has(x + ',' + z) || NEXT.some(([a, b]) => { const n = at(x + a, z + b); return n !== null && h - n > jump })) out.push([x, z])
     }
   return out

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots } = await import('../great.js')
-const { walkable, route, sites, venues } = await import('../world.js')
+const { walkable, route, nearest, sites, venues } = await import('../world.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
 const { roomAt } = await import('../camera.js')
@@ -92,6 +92,42 @@ test('the forums open on their neighbours and on the streets', () => {
     const o = greats.find((q) => q.id === id)
     const p = without(o, ...from), q = route({ x: Math.round(p.x), z: Math.round(p.z) }, sites[o.id])
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.hypot(u - door[0], v - door[1]) < 2.5 }), name + ': not through its own door')
+  }
+})
+// The plan's entrances (v3.1): the middle of each, and the way it faces.
+const GATES = [
+  ['colosseum', 329.7, 177.1, -0.28],
+  ['pantheon', -425, -455, 3.14],
+  ['forumaugustus', 12.9, -123.39, -0.79],
+  ['forumaugustus', 22.66, -113.63, -0.79],
+  ['forumaugustus', 6.89, -174.66, -2.36],
+  ['forumaugustus', 64.17, -117.38, 0.79],
+  ['forumaugustus', 63.11, -194.81, 2.36],
+  ['forumaugustus', 83.97, -173.95, 2.36],
+  ['caesarforum', -9.35, -91.41, 0.79],
+  ['caesarforum', -7.09, -93.67, 0.79],
+  ['caesarforum', 13.84, -114.6, 0.79],
+  ['caesarforum', 16.1, -116.87, 0.79],
+  ['caesarforum', -42.48, -113.19, -0.79],
+  ['caesarforum', -69.81, -140.52, -0.79],
+  ['caesarforum', 12.8, -123.29, 2.36],
+  ['caesarforum', -33.87, -169.95, 2.36],
+  ['nerva', 60.37, -89.54, -0.79],
+  ['nerva', 53.86, -96.89, -0.79],
+  ['nerva', 67.73, -83.03, -0.79],
+  ['nerva', 127.05, -148.72, 2.36],
+  ['nerva', 64.26, -117.19, -2.36],
+  ['nerva', 98.13, -103.54, 0.79],
+  ['peace', 98.46, -103.27, -2.36],
+  ['peace', 117.62, -36.31, -0.79],
+  ['peace', 170.52, -89.2, 2.36],
+]
+test('every gate in the plan can be walked straight through', () => {
+  for (const [id, x, z, facing] of GATES) {
+    const s = 5 * Math.sin(facing), c = 5 * Math.cos(facing), a = nearest({ x: x + s, z: z + c }), b = nearest({ x: x - s, z: z - c })
+    assert.ok(Math.hypot(a.x - x - s, a.z - z - c) < 1.5 && Math.hypot(b.x - x + s, b.z - z + c) < 1.5, `${id} at ${x}, ${z}: something stands before the gate`)
+    const n = route(a, b).length
+    assert.ok(n && n < 16, `${id}: the gate at ${x}, ${z} is shut (${n} steps round)`)
   }
 })
 test('every gate of the Colosseum leads to the sand on foot', () => {
