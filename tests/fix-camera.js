@@ -117,7 +117,7 @@ const look = (page, at, fallback) =>
       const key = document.querySelector('#veil section .speaker') ? speakerKey(name) : undefined
       const panel = document.querySelector('#veil section').getBoundingClientRect()
       const l = view.lens
-      const r = { name, lens: [l.x, l.y, l.z].map((v) => +v.toFixed(2)), inside: !!roomAt(p), faded: l.faded, bad: [] }
+      const r = { name, panel: [panel.left, panel.top, panel.right, panel.bottom].map(Math.round), talk: l.talk, lens: [l.x, l.y, l.z].map((v) => +v.toFixed(2)), inside: !!roomAt(p), faded: l.faded, bad: [] }
       const head = [p.x, elevation(p.x, p.z) + 1.95, p.z]
       r.fromHead = +Math.hypot(l.x - head[0], l.y - head[1], l.z - head[2]).toFixed(2)
       if (!r.inside && r.fromHead < 1.2) r.bad.push('lens ' + r.fromHead + ' m from Lucius’s head')

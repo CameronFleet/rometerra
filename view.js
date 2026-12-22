@@ -681,7 +681,10 @@ export function createView(canvas, state) {
           key = [Math.round(b.left / 12), Math.round(b.top / 12), Math.round(b.width / 12), innerWidth, innerHeight, camera.view?.enabled ? camera.view.offsetX : 0].join()
         if (key !== duo.key) {
           duo.key = key
-          if (solveTalk(p) && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) camera.fov = TALK_FOV
+          if (solveTalk(p) && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
+            camera.fov = TALK_FOV
+            camera.updateProjectionMatrix() // or a cut kept the street's narrower lens, and wide shots fell off the edge
+          }
         }
       }
     }
