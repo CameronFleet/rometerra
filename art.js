@@ -80,7 +80,7 @@ function settle(site) {
 }
 // Every arch on the plan, placed once (in plan order) so none stands on another.
 export const archSites = new Map()
-for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name)) archSites.set(m.id, archSite(m.x, m.z))
+for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark) archSites.set(m.id, archSite(m.x, m.z))
 // Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
 for (const m of shrines)
   if (/Arcus|Porta |Septizodium/.test(m.name)) {
@@ -2543,7 +2543,7 @@ function votives(scene, picks, cut) {
     const arch = /Arcus|Porta |Septizodium/.test(name)
     // 20 Dec (Cameron): an arch on a road straddles it exactly: centred on the line, square to it, and scaled so
     // the opening (4.6 m) is wider than the road with its footways.
-    const porta = /^Porta /.test(name)
+    const porta = (PLAN ? /(^|· )Porta / : /^Porta /).test(name) // (two of them have their number on the plan first)
     const road = arch && (archSites.get(id) || (porta && oldGate(x, z)))
     if (road) {
       g.position.set(road.x, 0, road.z)
