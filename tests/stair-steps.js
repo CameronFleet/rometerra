@@ -50,8 +50,8 @@ try {
         }
         return { jump: +jump.toFixed(2), at, left: +slack.toFixed(1) }
       }, [from, to, yaw])
-      // Then half way, a tap a little further on.
-      const m = pointOn(o, o.len / 2)
+      // Then half way, a tap 3 m up the steps from him. (Looking down a stair, the next steps are hidden under the edge.)
+      const m = pointOn(o, o.len / 2), high = o.runs[0].y0 < o.runs.at(-1).y1 ? 1 : -1
       const tap = await page.evaluate(async ([x, z, yaw, tx, tz]) => {
         const { p, travel, view } = window.__t
         travel(null)
@@ -60,7 +60,7 @@ try {
         await new Promise((r) => setTimeout(r, 2500))
         const [sx, sy] = view.screen({ x: tx, z: tz }), hit = view.pick(sx, sy)
         return hit && typeof hit.x === 'number' ? +Math.hypot(hit.x - tx, hit.z - tz).toFixed(2) : 'nothing'
-      }, [m.x, m.z, yaw, m.x + m.dx * 3 * dir, m.z + m.dz * 3 * dir])
+      }, [m.x, m.z, yaw, m.x + m.dx * 3 * high, m.z + m.dz * 3 * high])
       await page.screenshot({ path: `${out}/${key}-${way}.jpg`, type: 'jpeg', quality: 86 })
       const ok = r.jump <= 0.45 && r.left <= 2 && tap !== 'nothing' && tap < 0.6
       if (!ok) bad++
