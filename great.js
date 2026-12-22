@@ -21,6 +21,7 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -484,6 +485,30 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The Arch of Fabius over the Sacra Via, where it comes down to the square; Libo's well-head beside it.
+  mark4: {
+    name: 'Arch of Fabius',
+    arch: true,
+    plan: fabius,
+    yaw: 2.13,
+    size: [16, 3.3],
+    plot: [8.45, 2.05],
+    height: fabiusFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 5],
+    arrive: [0, 9],
+    front: [3, 12],
+    ceiling: () => 99,
+    outer: 'arch',
+    inner: ['statues'],
+    draw: { arch: 80, statues: 80, beside: 80 },
+    sooner: 40,
+    people: [[0.8, 5.2, 2.9, 'citizen'], [-6.6, 2.7, 3, 'eques'], [1.1, -4.8, 0.2, 'vendor']],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
