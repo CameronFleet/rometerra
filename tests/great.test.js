@@ -237,6 +237,9 @@ test('those who stroll and stand in the forums do it on the floor, clear of wall
     stand.forEach(([a, b], i) => stand.forEach(([c, d], j) => { if (j > i && i < s.posts.length) assert.ok(Math.hypot(a - c, b - d) > 0.9, `${o.id}: two people at ${a.toFixed(1)}, ${b.toFixed(1)}`) }))
   }
 })
+test('nobody is lifted twice: the last number of a person is metres above the floor he stands on', () => {
+  for (const o of every) for (const q of o.people) if (!shown(o, q)) { const [u, v, , who, up] = q; assert.ok(!up || !(o.height(u, v) > 0.5), `${o.id}: the ${who} at ${u}, ${v} would float`) }
+})
 test('those in a hall stand on its floor, not above it', async () => {
   const { execFileSync } = await import('node:child_process')
   const feet = JSON.parse(execFileSync(process.execPath, ['tests/hall-feet.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8' }).trim().split('\n').at(-1))
