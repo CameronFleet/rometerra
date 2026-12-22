@@ -6,7 +6,7 @@ export const names = {
   thermopolium: ['Thermopolium', 'snack bar and tavern', 'Street buildings'], bakery: ['Pistrinum', 'bakery and mill', 'Street buildings'],
   fullonica: ['Fullonica', 'laundry', 'Street buildings'], baths: ['Balneum', 'neighbourhood baths', 'Street buildings'],
   workshop: ['Fabrica', 'workshop', 'Street buildings'], horreum: ['Horreum', 'warehouse', 'Street buildings'],
-  aedes: ['Aedes', 'small street temple', 'Street buildings'], taberna: ['Taberna', 'fish, greens and books', 'Street buildings'],
+  aedes: ['Aedes', 'small temples and shrines', 'Street buildings'], taberna: ['Taberna', 'fish, greens and books', 'Street buildings'],
   vicus: ['Vicus', 'joined houses, corners and steps', 'Street buildings'],
   scalae: ['Scalae', 'stairs, ramps and terrace walls', 'Street buildings'],
   horti: ['Horti', 'trees, gardens and rock', 'Street buildings'],
@@ -20,6 +20,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['aedes', '22 Dec', 'Small street temples and crossroads shrines, each with its own god. Look for the sign in the gable to see who lives there.'],
   ['peace', '22 Dec', 'The Temple of Peace, a garden among the forums: long pools, roses, Greek statues, and a map of all Rome carved on a wall.'],
   ['titus', '22 Dec', 'The Arch of Titus at full size. Walk through and look left and right: the golden lampstand from Jerusalem, and Titus in his chariot.'],
   ['caesar', '22 Dec', 'The temple of Venus, Caesar’s horse with human toes, and a bankers’ hall with Virgil on the walls. Three imperial forums now join up.'],
