@@ -13,6 +13,7 @@ import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
 import { basesOf, drawBases } from './level-base.js'
+import { rockBefore } from './hill-kit.js'
 import { crowdPool, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
@@ -2411,7 +2412,7 @@ function sectile(g, kind, d) {
 }
 // The stone base under one (not a numbered piece: nothing of it is baked).
 function base(scene, o) {
-  const { position, colour } = drawBases(basesOf(o, elevation))
+  const { position, colour } = drawBases(basesOf(o, elevation, rockBefore))
   if (!position.length) return
   const g = new T.BufferGeometry(), c = new T.Color(), rgb = new Float32Array(position.length)
   colour.forEach((hex, i) => c.set(hex).toArray(rgb, 3 * i))
