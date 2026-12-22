@@ -1,5 +1,5 @@
 // Phone-size screenshots of one building.  node tools/shots.mjs <id> <outdir> [what ...]   (run it through heavy.sh)
-// what: any of  views dusk versions back inside insidedusk laptop walk   or cam:x,y,z:x,y,z[:fov][:dusk|inside|kindN ...]:name
+// what: any of  views dusk versions back inside insidedusk laptop clean (no buttons)   or cam:x,y,z:x,y,z[:fov][:dusk|inside|kindN ...]:name
 // Default: views dusk versions back inside insidedusk. Prints triangles, draw calls and any console errors.
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -19,7 +19,8 @@ try {
   await page.goto(url + '#' + id)
   await page.waitForFunction((id) => globalThis.study?.id === id && study.ready, id, { timeout: 90000 })
   const set = (o) => page.evaluate(async (o) => { await study.set(o) }, o)
-  const shot = async (n) => { await page.waitForTimeout(350); quiet = true; await page.screenshot({ path: `${out}/${n}.png` }); quiet = false; console.log(n, JSON.stringify(await page.evaluate(() => study.stats()))) }
+  const shot = async (n) => { if (what.includes('clean')) await page.evaluate(() => { document.getElementById('walk').hidden = true }); await page.waitForTimeout(350); quiet = true; await page.screenshot({ path: `${out}/${n}.png` }); quiet = false; console.log(n, JSON.stringify(await page.evaluate(() => study.stats()))) }
+  if (what.includes('clean')) await page.evaluate(() => { for (const e of document.querySelectorAll('header, footer')) e.hidden = true })
   const info = await page.evaluate(async (id) => { const { default: p } = await import('./plan/' + id + '.js'); return { kinds: p.kinds?.map((k) => k.views?.length || p.views.length) || [p.views.length], inside: p.inside?.views.length || 0 } }, id)
   const has = (w) => what.includes(w)
   for (const [k, n] of info.kinds.entries()) {
@@ -33,6 +34,7 @@ try {
   for (const w of what.filter((q) => q.startsWith('cam:'))) {
     const [, from, to, ...rest] = w.split(':'), name = rest.at(-1), fov = rest.find((q) => /^\d+$/.test(q)), kind = rest.find((q) => /^kind\d/.test(q))
     await set({ inside: rest.includes('inside'), dusk: rest.includes('dusk'), kind: kind ? +kind.slice(4) - 1 : 0, version: rest.find((q) => ['mid', 'far'].includes(q)) || 'near' })
+    if (rest.includes('inside') && what.includes('clean')) await page.evaluate(() => { document.getElementById('walk').hidden = true })
     await page.evaluate(([f, t, v]) => study.cam(f, t, v), [from.split(',').map(Number), to.split(',').map(Number), fov ? +fov : 0])
     await shot(name)
   }

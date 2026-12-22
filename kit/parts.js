@@ -358,7 +358,7 @@ function drawCasement(b, map, q, reveal) {
   }
   if (b.level === 0) { if (leaf !== 'lattice' && w * H > 0.52) b.lit(awake ? 2.4 : 0, () => b.quad(map(u0, v0, 0.05), map(u1, v0, 0.05), map(u1, v1, 0.05), map(u0, v1, 0.05), leaf === 'shut' ? hue : 0x4c2a1c)); return }
   const back = b.fine ? -D : 0.03
-  if (leaf !== 'shut') b.lit(awake ? 2.5 : 0.4, () => b.quad(map(u0, v0, back), map(u1, v0, back), map(u1, v1, back), map(u0, v1, back), awake ? 0x80492a : 0x43261a))
+  if (leaf !== 'shut') b.lit(awake ? 2.5 : 0.4, () => b.quad(map(u0, v0, back), map(u1, v0, back), map(u1, v1, back), map(u0, v1, back), awake ? 0x5e3522 : 0x43261a))
   if (b.fine) {
     b.quad(map(u0, v0, 0), map(u0, v0, -D), map(u0, v1, -D), map(u0, v1, 0), reveal); b.quad(map(u1, v0, -D), map(u1, v0, 0), map(u1, v1, 0), map(u1, v1, -D), reveal)
     b.quad(map(u0, v1, -D), map(u1, v1, -D), map(u1, v1, 0), map(u0, v1, 0), dim(reveal, 0.7)); b.quad(map(u0, v0, 0), map(u1, v0, 0), map(u1, v0, -D), map(u0, v0, -D), reveal)

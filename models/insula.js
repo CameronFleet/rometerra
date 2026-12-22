@@ -51,9 +51,9 @@ function balcony(b) {
   pitched(b, 0, z, w, d, Y[4], { out: 0.45, end: 0.5, pitch: 0.82 })
   // wear and life
   patch(b, F.f[0], 5.1, 1.0, 1.1, 0.8, 'rubble'); patch(b, F.f[0], -2.0, 9.85, 1.1, 0.55, 'mend')
-  patch(b, F.l[0], 2.8, 3.1, 2, 1.3); patch(b, F.l[0], -0.6, 6.4, 1.4, 1, 'mend'); patch(b, F.l[0], 0.9, 9.2, 1.4, 1, 'mud'); patch(b, F.l[0], 3.8, 7.6, 0.5, 2.3, 'crack')
-  patch(b, F.r[0], -2.7, 2.6, 1.7, 1.6); patch(b, F.r[0], 0.8, 6.4, 1.2, 0.9, 'mud'); patch(b, F.r[0], 3.6, 9.2, 1.3, 1, 'mend')
-  patch(b, F.b[0], 2.1, 3.2, 1.8, 1); patch(b, F.b[0], -2.8, 6.6, 1.5, 0.8, 'mud'); patch(b, F.b[0], 1.9, 8.5, 1.4, 1.1, 'mend'); patch(b, F.b[0], 5.4, 5.2, 0.5, 2.6, 'crack')
+  patch(b, F.l[0], 2.8, 3.1, 2, 1.3); patch(b, F.l[0], -0.6, 6.4, 1.4, 1, 'mend'); patch(b, F.l[0], 0.9, 9.2, 1.4, 1); patch(b, F.l[0], 3.8, 7.6, 0.5, 2.3, 'crack')
+  patch(b, F.r[0], -2.7, 2.6, 1.7, 1.6); patch(b, F.r[0], 0.8, 6.4, 1.2, 0.9); patch(b, F.r[0], 3.6, 9.2, 1.3, 1, 'mend')
+  patch(b, F.b[0], 2.1, 3.2, 1.8, 1); patch(b, F.b[0], -2.8, 6.6, 1.5, 0.8); patch(b, F.b[0], 1.9, 8.5, 1.4, 1.1, 'mend'); patch(b, F.b[0], 5.4, 5.2, 0.5, 2.6, 'crack')
   washing(b, [-6.15, 6.75, FZ + 1.02], [2.0, 6.75, FZ + 1.02], [[0.2, 0.9, 0.85, P.linen], [0.36, 0.8, 0.95, RED, 1], [0.66, 1.0, 0.8], [0.84, 0.7, 0.9, P.linen, 1]])
   for (const x of [-6.15, 2.0]) b.box(x, 4.42, FZ + 1.02, 0.1, 2.42, 0.1, P.wood, b.fine ? 'fblrt' : 'f')
   washPole(b, F.l[0], 1.4, 5.35, 0.62, null, 0.45, 0.8)
@@ -79,7 +79,7 @@ function leaning(b) {
     const G = storey(b, 0, zz, W, D, -0.1, 2.75, o)
     b.box(0, -0.3, zz, W + 0.2, 0.36, D + 0.2, P.wood, 'fblrtd')
     for (const [k, n] of [['f', 6], ['r', 6], ['l', 6]]) timbered(b, G[k], 0.06, 2.7, o[k], { bays: b.level ? n : 3, brace: k === 'f' || 'near', far: k === 'f' })
-    patch(b, G.b[0], -0.2, 1.5, 1.6, 1.2, 'mud'); patch(b, G.b[0], 3.2, 0.5, -0.5, 1.8, 'crack')
+    patch(b, G.b[0], -0.2, 1.5, 1.6, 1.2); patch(b, G.b[0], 3.2, 0.5, -0.5, 1.8, 'crack')
     if (b.fine) for (let i = 0; i < 6; i++) b.box(-3.5 + i * 1.4, -0.24, f1 + 0.17, 0.2, 0.2, 0.22, P.oak, 'flrtd')
     washPole(b, G.f[0], -2.4, 0.95, 1.0, P.linen, 0.65, 0.95)
     b.at(0, 2.75, 0, () => {
@@ -98,13 +98,13 @@ function leaning(b) {
   }, 0, 1, 0, -0.06)
   // three props: two on the bulging side, one at the street corner
   const X = cx + w / 2
-  prop(b, [4.6, 1.6], [X + 0.27, 5.7, 1.2]); prop(b, [4.6, -2.2], [X + 0.27, 5.4, -1.9]); prop(b, [3.3, 5.55], [2.95, 3.72, FZ + 0.78], [0, 1], 0.12)
+  prop(b, [4.6, 1.6], [X + 0.27, 5.7, 1.2]); prop(b, [4.6, -1.6], [X + 0.27, 5.4, -1.3]); prop(b, [3.3, 5.55], [2.95, 3.72, FZ + 0.78], [0, 1], 0.12)
   // the shed behind
   const sb = z - d / 2, sz = sb - 0.55
-  oldFace(b, faces(cx - 0.6, sz, 5, 1.1).b, 0, 2.4, P.plaster, [door(1.1, 1.1, 0.1, 1.85)], { foot: 0.7 })
-  for (const k of 'lr') oldFace(b, faces(cx - 0.6, sz, 5, 1.1)[k], 0, 2.4, P.plaster, [], { foot: 0.7 })
-  b.flag(1, () => { for (const s of both) b.both(() => b.tri([cx - 0.6 + s * 2.5, 2.4, sb - 1.1], [cx - 0.6 + s * 2.5, 2.4, sb], [cx - 0.6 + s * 2.5, 2.85, sb], P.plaster)) })
-  slope(b, (u, s, h) => [cx - 0.6 + 2.65 * (1 - 2 * u), 2.3 + 0.56 * s + h, sb - 1.25 * (1 - s)], 5.3, 1.35)
+  oldFace(b, faces(cx - 0.6, sz, 5, 1.1).b, 0, 2.75, P.plaster, [door(1.1, 1.1, 0.1, 2.25)], { foot: 0.7 })
+  for (const k of 'lr') oldFace(b, faces(cx - 0.6, sz, 5, 1.1)[k], 0, 2.75, P.plaster, [], { foot: 0.7 })
+  b.flag(1, () => { for (const s of both) b.both(() => b.tri([cx - 0.6 + s * 2.5, 2.75, sb - 1.1], [cx - 0.6 + s * 2.5, 2.75, sb], [cx - 0.6 + s * 2.5, 3.2, sb], P.plaster)) })
+  slope(b, (u, s, h) => [cx - 0.6 + 2.65 * (1 - 2 * u), 2.65 + 0.56 * s + h, sb - 1.25 * (1 - s)], 5.3, 1.35)
   // street life
   b.flag(3, () => b.both(() => { const n = b.fine ? 5 : 2; for (let i = 0; i < n; i++) { const a = -1.75 + (3.5 * i) / n, c = -1.75 + (3.5 * (i + 1)) / n, s = (u) => 2.4 - 0.16 * Math.sin(((u + 1.75) / 3.5) * pi); b.quad([a, s(a), FZ + 1.45], [c, s(c), FZ + 1.45], [c, 2.86, FZ + 0.18], [a, 2.86, FZ + 0.18], 0xffffff) } })) // a mended sheet for an awning
   if (b.level) for (const s of both) b.limb([s * 1.7, 0, FZ + 1.42], [s * 1.7, 2.48, FZ + 1.42], 0.05, 0.045, P.pale, b.fine ? 5 : 3, false)
@@ -122,7 +122,7 @@ function tower(b) {
   beam(b, cx, z, w, d, Y[1])
   const front = [
     [win(-3, 5.05, 0.8, 1.25, 'open', RED), win(-0.9, 5.05, 0.8, 1.25, 'ajar', RED), win(1.2, 5.05, 0.8, 1.25, 'open', RED, { pot: 1 }), win(3.1, 5.2, 0.6, 0.95, 'lattice', RED)],
-    [door(-2.4, 0.95, 7.2, 2), win(-0.6, 7.95, 0.75, 1.15, 'half', RED), win(1.1, 7.85, 0.75, 1.15, 'open', RED), win(3, 8, 0.75, 1.1, 'shut', RED)],
+    [door(-2.4, 0.95, 7.2, 2), win(-0.6, 7.95, 0.75, 1.15, 'half', RED), win(1.1, 7.6, 0.75, 1.1, 'open', RED), win(3, 7.6, 0.75, 1.1, 'shut', RED)],
     [win(-3.2, 10.7, 0.75, 1.1, 'open', RED), win(-1.2, 10.8, 0.6, 0.9, 'lattice', RED), door(1.6, 0.95, 10, 2), win(3.3, 10.7, 0.7, 1.05, 'cloth', RED)]]
   const side = [
     { b: [win(-2.6, 5.2, 0.7, 1.05, 'open', RAW), win(1.2, 5, 0.7, 1.05, 'shut', RAW)], l: [win(-2.9, 5.1, 0.7, 1.05, 'open', RED), win(1.3, 5.2, 0.7, 1.05, 'half', RED)] },
@@ -135,7 +135,7 @@ function tower(b) {
   const T = storey(b, cx, z, W, D, Y[4], Y[5], t)
   b.box(cx, 12.44, z, W + 0.1, 0.26, D + 0.1, P.wood, b.level ? 'fblrd' : 'flr')
   if (b.fine) for (const [k, n] of [['f', 6], ['l', 5], ['r', 5]]) for (let i = 0; i < n; i++) { const [m, len] = faces(cx, z, w, d)[k], p = m(-len / 2 + 0.3 + ((len - 0.6) * i) / (n - 1), 12.24, 0.1); b.box(p[0], p[1], p[2], 0.2, 0.2, 0.2, P.oak, 'flrd') }
-  for (const k of ['f', 'flr', 'fblr'][b.level]) timbered(b, T[k], Y[4] + 0.14, Y[5], t[k], { bays: k === 'f' ? 8 : b.fine ? 5 : 4, brace: k === 'b' ? false : 'near' })
+  for (const k of ['f', 'flr', 'fblr'][b.level]) timbered(b, T[k], Y[4] + 0.14, Y[5], t[k], { far: k === 'f', bays: !b.level ? 4 : k === 'f' ? 8 : b.fine ? 5 : 4, brace: k === 'b' ? false : 'near' })
   hipped(b, cx, z, W, D, Y[5], { out: 0.3, rise: 0.5, pitch: 0.98, row: 1.25 })
   gallery(b, -4.4, 7.2, FZ, 2.7, { reach: 1, rail: 'cross', head: 2.15 })
   gallery(b, -0.4, 10, FZ, 2.5, { reach: 0.95, rail: 'boards', pale: OCHRE })
@@ -154,14 +154,14 @@ function tower(b) {
   if (b.fine) for (let i = 0; i < 6; i++) b.box(2.75 + i * 0.64, 9.54, 1.5, 0.09, 0.09, 3.3, P.wood, 'fblrtd')
   b.sway(0.03, () => { if (!b.level) return b.box(4.35, 9.5, 1.5, 3.6, 0.3, 3, P.leaf, 't'); const N = b.fine ? 9 : 2; for (let i = 0; i < N; i++) b.blob(2.95 + 2.8 * ((i + 0.5) / N), 9.68, 1.5 + (b.fine ? (fleck(i, 3) - 0.5) * 2.3 : 0), b.fine ? 0.62 : 3 / N, 0.24, b.fine ? 0.6 : 1.5, b.fine ? b.jit([P.leaf, P.leafDark, 0x8aa04a][i % 3], 0.1) : P.leaf, b.fine ? 5 : 4) })
   for (const zz of [-4.85, -0.7]) b.box(6.2, 7.1, zz, 0.12, 2.1, 0.12, P.wood, ['r', 'fr', 'fblrt'][b.level])
-  washing(b, [6.2, 9.05, -0.7], [6.2, 9.05, -4.85], [[0.18, 0.95, 1.05, P.linen], [0.44, 0.9, 1, null, 1], [0.76, 1.15, 0.9, OCHRE]])
+  if (b.level) washing(b, [6.2, 9.05, -0.7], [6.2, 9.05, -4.85], [[0.18, 0.95, 1.05, P.linen], [0.44, 0.9, 1, null, 1], [0.76, 1.15, 0.9, OCHRE]])
   if (b.fine) { washing(b, [6.2, 9, -2.9], [2.25, 9.3, -2.9], [[0.35, 0.8, 1, P.linen, 1], [0.7, 0.9, 0.9, BLUE]]); b.box(6.2, 7.1, -2.9, 0.12, 2.0, 0.12, P.wood, 'fblrt') }
   // wear and life
-  patch(b, F.f[0], 0.15, 6.55, 1.1, 0.6, 'mend'); patch(b, F.f[0], 2.05, 9.35, 0.9, 0.6, 'mud'); patch(b, F.f[0], -2.2, 12.05, 1.1, 0.6, 'mend')
-  patch(b, F.l[0], 0.2, 2.9, 2, 1.5); patch(b, F.l[0], -0.8, 6, 1.6, 1.3, 'mend'); patch(b, F.l[0], 1, 8.4, 1.5, 1.3, 'mud'); patch(b, F.l[0], 3.4, 4.6, 0.6, 3, 'crack'); patch(b, F.l[0], -1.2, 11.2, 1.3, 1.1, 'rubble')
-  patch(b, F.b[0], 0.6, 3.2, 1.6, 1); patch(b, F.b[0], -0.7, 6.3, 1.5, 1.1, 'mud'); patch(b, F.b[0], 3.3, 8.5, 0.5, 3, 'crack'); patch(b, F.b[0], -0.9, 11.4, 1.5, 1.1, 'mend')
-  patch(b, V.r[0], 0.1, 2.8, 1.7, 1.4); patch(b, V2.r[0], -0.4, 5.7, 1.6, 1.2, 'mend'); patch(b, V.b[0], -1.2, 3.4, 1, 0.8, 'mud'); patch(b, V.f[0], 1.15, 3.5, 1, 0.7)
-  washPole(b, F.f[0], 3.1, 8.1, 0.95, null, 0.6, 0.95)
+  patch(b, F.f[0], 0.15, 6.55, 1.1, 0.6, 'mend'); patch(b, F.f[0], 2.05, 9.35, 0.9, 0.6); patch(b, F.f[0], -2.2, 12.05, 1.1, 0.6, 'mend')
+  patch(b, F.l[0], 0.2, 2.9, 2, 1.5); patch(b, F.l[0], -0.8, 6, 1.6, 1.3, 'mend'); patch(b, F.l[0], 1, 8.4, 1.5, 1.3); patch(b, F.l[0], 3.4, 4.6, 0.6, 3, 'crack'); patch(b, F.l[0], -1.2, 11.2, 1.3, 1.1, 'rubble')
+  patch(b, F.b[0], 0.6, 3.2, 1.6, 1); patch(b, F.b[0], -0.7, 6.3, 1.5, 1.1); patch(b, F.b[0], 3.3, 8.5, 0.5, 3, 'crack'); patch(b, F.b[0], -0.9, 11.4, 1.5, 1.1, 'mend')
+  patch(b, V.r[0], 0.1, 2.8, 1.7, 1.4); patch(b, V2.r[0], -0.4, 5.7, 1.6, 1.2, 'mend'); patch(b, V.b[0], -1.2, 3.4, 1, 0.8); patch(b, V.f[0], 1.15, 3.5, 1, 0.7)
+  washPole(b, F.f[0], 3.1, 7.75, 0.95, null, 0.6, 0.95)
   shade(b, -4.05, FZ, 3.2, 3.1, 1.3, 0.45); shade(b, 0, FZ, 3.6, 3.1, 1.4, 0.5)
   wallLamp(b, wx - 1.85, 2.8, wz1); for (const x of [0, -4.05]) lamp(b, x, 2.3, FZ - 0.8, 3.7, 0, 0); lamp(b, 4.3, 8.9, 1.6, 3.2, 1, 0)
   if (b.fine) { b.at(4.3, 8.8, 1.6, () => { b.lathe([[0.06, -0.06], [0.16, 0.02], [0, 0.14]], 6, P.clay); b.box(0, 0.12, 0, 0.03, 0.62, 0.03, P.iron, 'fblr') }); b.box(4.3, 9.4, 1.6, 3.3, 0.09, 0.09, P.wood) }
@@ -191,9 +191,13 @@ function row(b) {
   gallery(b, 0, 4.32, FZ, w, { reach: 1.05, rail: 'cross', ends: 'lr', struts: false })
   if (b.level) for (const x of [-5.2, -2.9, -1.7, 0.35, 2.9, 5.2]) { if (b.fine) b.box(x, 3.98, FZ + 0.42, 0.3, 0.22, 0.84, P.tufa, 'flrd'); b.box(x, 3.72, FZ + 0.22, 0.3, 0.3, 0.44, P.tufa, b.fine ? 'flrd' : 'f') }
   pitched(b, 0, z, w, d, Y[4], { out: 0.5, end: 0, vent: false })
+  if (!b.fine) for (const s of both) for (const t of both) { // the roof's edge at each party wall, closed as the near version's boards close it
+    const Q = d / 2 + 0.5, y = (q) => Y[4] + 0.36 * (d / 2 - q), x = s * (w / 2 + 0.012)
+    b.both(() => b.quad([x, y(Q) - 0.12, z + t * Q], [x, y(0) - 0.12, z], [x, y(0) + 0.16, z], [x, y(Q) + 0.16, z + t * Q], P.wood))
+  }
   // the party walls, bare where nobody has joined on
-  for (const [k, s] of [['l', 1], ['r', -1]]) { patch(b, F[k][0], s * 1.6, 2.6, 2.4, 2); patch(b, F[k][0], -s * 2.2, 6.3, 2.2, 1.6, 'mud'); patch(b, F[k][0], s * 0.9, 9.3, 2, 1.4, 'mend'); patch(b, F[k][0], -s * 3.3, 2, 0.6, 3, 'crack') }
-  patch(b, F.b[0], 1.7, 3.3, 1.7, 1); patch(b, F.b[0], 1.4, 6.3, 1.4, 1, 'mud'); patch(b, F.b[0], -3, 9.4, 1.2, 0.7, 'mend'); patch(b, F.f[0], 0.4, 7.4, 1.4, 0.5, 'mend')
+  for (const [k, s] of [['l', 1], ['r', -1]]) { patch(b, F[k][0], s * 1.6, 2.6, 2.4, 2); patch(b, F[k][0], -s * 2.2, 6.3, 2.2, 1.6); patch(b, F[k][0], s * 0.9, 9.3, 2, 1.4, 'mend'); patch(b, F[k][0], -s * 3.3, 2, 0.6, 3, 'crack') }
+  patch(b, F.b[0], 1.7, 3.3, 1.7, 1); patch(b, F.b[0], 1.4, 6.3, 1.4, 1); patch(b, F.b[0], -3, 9.4, 1.2, 0.7, 'mend'); patch(b, F.f[0], 0.4, 7.4, 1.4, 0.5, 'mend')
   washing(b, [-5.85, 11.75, FZ + 0.02], [-1.95, 11.75, FZ + 0.02], [[0.3, 0.95, 0.9], [0.62, 0.8, 0.95, P.linen, 1]]); washing(b, [1.95, 11.7, FZ + 0.02], [3.9, 11.7, FZ + 0.02], [[0.5, 1.1, 0.85, RED]])
   washPole(b, F.f[0], -0.7, 8.1, 1.0, null, 0.6, 0.9)
   shade(b, 4, FZ, 3.4, 3.15, 1.4, 0.5)
@@ -205,12 +209,12 @@ function row(b) {
 export default {
   id: 'insula', kind: 'street', name: 'Insula', sub: 'Rented block with shops, Rome, about 50 BC',
   notes: [
-    { kind: 'known', text: 'Vitruvius, writing just after this time, says Rome had to build upwards: stone piers, rubble partitions and floor upon floor, with thin walls because the law kept them narrow.' },
-    { kind: 'known', text: 'In 44 BC Cicero wrote that two of his shops had fallen down and the rest were cracking: “not only the tenants, but even the mice, have migrated”.' },
+    { kind: 'known', text: 'Vitruvius, writing just after this time, says Rome had to build upwards: piers of stone, walls of burnt brick (probably old roof tiles), rubble partitions, floor upon floor.' },
+    { kind: 'known', text: 'In 44 BC Cicero wrote that two of his shops near Puteoli had fallen down and the rest were cracking: “not only the tenants, but even the mice, have migrated”.' },
     { kind: 'known', text: 'Vitruvius wished half-timbering had never been invented: it burns “like torches” and cracks the plaster. A house at Herculaneum still shows it.' },
     { kind: 'likely', text: 'Shops with a loft window over the door, and a separate street door to the stairs, follow Ostia, Herculaneum and the Ara Coeli block in Rome. All of those are later.' },
     { kind: 'likely', text: 'The props and patched cracks come from Juvenal, who joked about them 150 years later.' },
-    { kind: 'guessed', text: 'Storey heights, colours, washing, the roof terrace, the open top gallery and the hipped roof. No block of this date stands to copy. The tallest here is just under 18 metres; Augustus later set the limit at about 21.' },
+    { kind: 'guessed', text: 'Storey heights, colours, the terrace, the top gallery and the hipped roof: no block of this date survives. The tallest here is just under 18 metres; Augustus later set the limit at about 21.' },
   ],
   pieces: { balcony: { w: 14, d: 12, draw: balcony }, leaning: { w: 10, d: 12, draw: leaning }, tower: { w: 14, d: 12, draw: tower }, row: { w: 12, d: 12, draw: row } },
 }

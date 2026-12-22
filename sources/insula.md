@@ -26,7 +26,7 @@
 | `row` | 12 wide | 12 x 9.9 | 4 | 12.4 / 14.5 | flat party walls, balcony right across, open gallery under the roof |
 
 - **L** Ground floor 4.2-4.3 with the shop's *pergula* window over each opening; upper floors 2.5-3.0, lower as you climb. Storey heights are **G**, kept well under Strabo's 70 feet.
-- **L** Tufa piers between shops, stuccoed rubble walls, mud brick and half-timber above, tiled roofs. No brick faces.
+- **L** Tufa piers between shops, stuccoed rubble walls, half-timber above, tiled roofs. No brick faces. Vitruvius says thin mud brick can't carry more than one storey, so mud brick shows only as infill in the top floor of the leaning house (**G**).
 - **L** One street door to the stairs, apart from the shops. Small upright windows, no two rows quite in line; wooden shutters. No glass.
 - **G** Colours of plaster and shutters, washing, pots, pergola, roof terrace, open top gallery, hipped roof, balcony depth (0.9-1.1), the tilt (about 3 degrees), the back shed, the letting sign. Juvenal's props and patches are a satirist's, 150 years later, but Cicero's cracks are of the time.
 - Openings on the front, to count: `balcony` 2 shops, 1 street door; `leaning` 1 shop, 1 door; `tower` 2 shops, 1 door in the wing; `row` 2 shops, 1 door.
