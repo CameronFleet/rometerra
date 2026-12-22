@@ -572,7 +572,7 @@ export function createView(canvas, state) {
     // Heads stay clear of the bars along the top of the screen when there is room.
     const hud = (bottom) => Math.min(W < H ? H * 0.25 : H * 0.12, bottom * 0.42)
     if (b.top > H * 0.4 || b.width > W * 0.7) return { x: 0, y: hud(b.top), w: W, h: b.top - hud(b.top) - 6 }
-    return b.left > W - b.right ? { x: 0, y: hud(H), w: b.left, h: H - hud(H) } : { x: b.right, y: hud(H), w: W - b.right, h: H - hud(H) }
+    return b.left >= W - b.right ? { x: 0, y: hud(H), w: b.left, h: H - hud(H) } : { x: b.right, y: hud(H), w: W - b.right, h: H - hud(H) }
   }
   const talkAim = new T.Vector3(),
     talkPoint = new T.Vector3()
@@ -850,11 +850,16 @@ export function createView(canvas, state) {
       angle+=raised
       eye.set(sx*Math.cos(angle),Math.sin(angle),sz*Math.cos(angle)).multiplyScalar(length).add(focus)
     }
+    let strip = null
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
     watch.copy(origin)
     if (inside) {
       rig.resolve(p, eye, ease)
-      if (talkShot) camera.lookAt((talkShot.x + p.x) / 2, origin.y - 0.15, (talkShot.z + p.z) / 2)
+      // A tall panel in the middle of a phone on its side leaves only a strip beside it: the speaker goes there.
+      strip = talkShot && veilEl && !veilEl.hidden ? freeScreen() : null
+      if (strip?.w === innerWidth) strip = null
+      const share = strip ? 0.7 : 0.5
+      if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
       pull = 1
     } else {
@@ -918,7 +923,10 @@ export function createView(canvas, state) {
       camera.updateProjectionMatrix()
     }
     // A two-shot sits the pair above the speech panel (the lower part of the screen).
-    if (talkShot) camera.rotateX(camera.aspect < 1 ? -0.17 : -0.08)
+    if (talkShot) {
+      camera.rotateX(camera.aspect < 1 ? -0.17 : -0.08)
+      if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect))
+    }
     else if (interior > 0.001) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
