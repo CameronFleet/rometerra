@@ -171,7 +171,7 @@ export default {
     { kind: 'known', text: 'Two brothers, one name: people just called it Castor’s temple. Bibulus, who shared the cost of Caesar’s games but not the thanks, said he felt like Pollux.' },
     { kind: 'known', text: 'After the battle at Lake Regillus, the story goes, two tall young men watered their horses at the spring next door, told Rome it had won, and vanished.' },
     { kind: 'known', text: 'Between the columns’ footings were small rooms with metal doors, used as strongrooms and shops. The official weights and measures were kept at the temple too.' },
-    { kind: 'known', text: 'A dentist worked in the first room on the west side in imperial times, according to the digital Forum project of Berlin’s Humboldt University.' },
+    { kind: 'likely', text: 'In the drain of the first room on the west side lay 86 rotten teeth, from the first century AD. Somebody pulled teeth here. Ours, a century too early, is invented.' },
     { kind: 'known', text: 'Eight columns across the front and eleven down each side. The real ones were 12.5 metres high. Ours are smaller, like the whole temple.' },
     { kind: 'likely', text: 'Tiberius put his own name on the temple and that of his dead brother Drusus: two brothers for two brothers. The exact words are lost. Ours are made up.' },
     { kind: 'guessed', text: 'The twins with their white horses on the roof, the caps and stars, and all the colours. Nothing of the roof’s figures is known.' },

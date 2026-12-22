@@ -30,7 +30,7 @@ export function height(x, z) {
   if (ax > P.x + 0.75 || z > 17.5 || z < P.back - 0.75) return ax < D.w / 2 + 0.25 && z < P.front && z > P.back && vaults.some((v) => v.what !== 'shut' && v.s * x > 0 && abs(z - v.z) < 1) ? null : 0
   if (z > D.deck.front + 0.35) {
     if (ax > D.side + 0.02) return z > 15.85 && z < T.front + 0.4 && ax < D.side + 0.7 ? null : 0 // the ground at the foot of the side stairs
-    if (z > 16.0) return null
+    if (z > (ax > 2.4 && ax < 3.35 ? 15.7 : 16.0)) return null
     if (ax > T.x) return D.deckY - D.rise * (floor((ax - T.x) / D.tread) + 1)
     return hypot(x - speaker[0], z - speaker[1]) < 0.6 || hypot(ax - 2.72, z - 16.02) < 0.65 ? null : D.deckY
   }
