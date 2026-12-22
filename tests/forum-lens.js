@@ -1,0 +1,74 @@
+// Lucius walks through every gate of the forums, out and in, and the lens may never come close to him: a wall or a roof
+// between them fades instead. The camera follows as a player leaves it (it is not turned). WebKit at iPhone size.
+//   node tests/forum-lens.js <outdir> [caesarforum,forumaugustus,nerva,peace]
+import { mkdir } from 'node:fs/promises'
+import { once } from 'node:events'
+import { resolve } from 'node:path'
+process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
+process.env.PORT = '0'
+process.env.ROME_MAP = '2'
+const NEAREST = 4.4 // metres from the lens to his head: nearer than this he fills over a third of a phone held upright
+const out = resolve(process.argv[2]), ids = (process.argv[3] || 'caesarforum,forumaugustus,nerva,peace').split(',')
+const { fresh, saveKey } = await import('../game.js')
+const { PLAN } = await import('../city-plan.js')
+const { walkable } = await import('../world.js')
+const { webkit, devices } = await import('playwright')
+const server = (await import('../server.js')).default
+if (!server.listening) await once(server, 'listening')
+await mkdir(out, { recursive: true })
+const ground = (x, z) => { for (let r = 0; r < 5; r++) for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8, q = { x: Math.round(x + r * Math.sin(a)), z: Math.round(z + r * Math.cos(a)) }; if (walkable(q.x, q.z)) return q } }
+const browser = await webkit.launch(), errors = []
+let bad = 0, walks = 0
+try {
+  const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 1 })
+  page.on('pageerror', (e) => (errors.push(e.message), console.log('PAGE ERROR', e.message)))
+  const s = fresh()
+  Object.assign(s, { tips: 31, graduate: true, calendar: 7, denarii: 500 })
+  delete s.intro
+  await page.route('**/main.js*', async (r) => {
+    const res = await r.fetch()
+    await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,get view(){return view},get path(){return path}}' })
+  })
+  await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=2')
+  await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
+  await page.tap('#begin')
+  await page.waitForTimeout(5000)
+  await page.evaluate(() => {
+    const r = window.__t.view.renderer, draw = r.render
+    window.__far = []
+    r.render = function (scene, camera) {
+      if (camera.isPerspectiveCamera && !this.getRenderTarget()) {
+        const { p } = window.__t, e = camera.matrixWorld.elements, l = window.__t.view.lens
+        window.__far.push([Math.hypot(e[12] - p.x, e[14] - p.z), e[13], +p.x.toFixed(1), +p.z.toFixed(1), l.minGhost ?? 1])
+      }
+      return draw.apply(this, arguments)
+    }
+  })
+  for (const id of ids) for (const [i, [x, z, yaw]] of PLAN.landmarks.find((l) => l.id === id).ways.entries()) {
+    const a = ground(x + 11 * Math.sin(yaw), z + 11 * Math.cos(yaw)), b = ground(x - 11 * Math.sin(yaw), z - 11 * Math.cos(yaw))
+    if (!a || !b) { console.log('none ', id, i, 'no ground'); continue }
+    for (const [name, from, to] of [['in', a, b], ['out', b, a]]) {
+      walks++
+      await page.evaluate(([q, y]) => { const t = window.__t; t.travel(null); Object.assign(t.p, q); globalThis.__cam(y, 0.3, 20) }, [from, Math.atan2(from.x - to.x, from.z - to.z)])
+      await page.waitForTimeout(1500)
+      await page.evaluate((q) => ((window.__far.length = 0), window.__t.travel(q)), to)
+      let shown = 0
+      for (let n = 0; n < 40; n++) {
+        await page.waitForTimeout(250)
+        const { left, at } = await page.evaluate(() => { const { path, p } = window.__t; return { left: path.length, at: [p.x, p.z] } })
+        if (!shown && Math.hypot(at[0] - x, at[1] - z) < 3) (shown = 1, await page.screenshot({ path: `${out}/${id}-${i}-${name}.jpg`, type: 'jpeg', quality: 70 }))
+        if (!left) break
+      }
+      const r = await page.evaluate((base) => { const l = window.__far.map(([d, y, x, z, g]) => [Math.hypot(d, y - base), x, z, g]); return { near: l.reduce((m, q) => (q[0] < m[0] ? q : m), [99]), close: l.filter((q) => q[0] < 4.4).length, of: l.length, ghost: Math.min(...l.map((q) => q[3])) } }, 1.6)
+      const ok = r.near[0] >= NEAREST
+      if (!ok) (bad++, await page.screenshot({ path: `${out}/${id}-${i}-${name}-end.jpg`, type: 'jpeg', quality: 70 }))
+      console.log(ok ? 'good' : 'BAD ', id, i, name, JSON.stringify(from), '->', JSON.stringify(to), 'nearest', r.near[0].toFixed(1), 'at', r.near.slice(1, 3).join(), '| close in', r.close, 'of', r.of, 'frames | faded to', r.ghost.toFixed(2))
+    }
+  }
+} finally {
+  await browser.close()
+  server.close()
+}
+console.log('done', walks, 'walks, bad', bad, 'errors', errors.length)
+process.exit(bad || errors.length ? 1 : 0)
