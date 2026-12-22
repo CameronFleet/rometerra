@@ -75,3 +75,14 @@ test('from a crowded place to a square in one jump: the square is full, though t
   pool.update(p, 0.05, { others: 0 })
   assert.ok(about(pool, p, 40) > 12, about(pool, p, 40) + ' near him')
 })
+test('a hall beside a street does not empty the street', () => {
+  const hall = { x: 1030, z: 1000, r: 20, people: 30, open: (x, z) => Math.hypot(x - 1030, z - 1000) < 20 }
+  const count = (squares) => {
+    const pool = crowdPool({ viae: [street(1, 0)], open: () => true, squares, random })
+    let n = 0
+    for (let i = 0; i < 8000; i++) if (pool.update({ x: 1000, z: 1000 }, 0.05), i >= 4000) n += pool.list.filter((q) => q.active && !q.at.square).length
+    return n / 4000
+  }
+  const alone = count([]), beside = count([hall])
+  assert.ok(alone > 5 && Math.abs(beside - alone) < 1.5, `${alone.toFixed(1)} in the street alone, ${beside.toFixed(1)} beside the hall`)
+})
