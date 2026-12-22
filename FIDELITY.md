@@ -1,6 +1,6 @@
 # ROMA · imperial plan audit
 
-**289 / 294 (98.30%)** on the feature checklist. This is a layout score. It does not measure pixel similarity, archaeological certainty or the accuracy of individual façades.
+**286 / 294 (97.28%)** on the feature checklist. This is a layout score. It does not measure pixel similarity, archaeological certainty or the accuracy of individual façades.
 
 [Native-scale comparison](screenshots/compare-imperial.png) · H. Jordan rev., ROMA, public domain, [scan](https://commons.wikimedia.org/wiki/File:Roma_Plan.jpg). Left is the supplied German plate. Right is the live atlas renderer with player and destination pins hidden. Both panels cover the full 1840 × 1463 image, north up, one image pixel to 1.5 world units. The outer frame and text of the plate are outside the drawn geography. Run `CAPTURE=1 node tests/compare.js` with the supplied reference and `npm run fidelity` to regenerate.
 
@@ -11,7 +11,7 @@
 | The fourteen regions | 14 | 14 |
 | Roads and water supply | 35 | 35 |
 | Buildings and precincts | 62 | 62 |
-| Numbered sites in the lower-left key | 46 | 50 |
+| Numbered sites in the lower-left key | 43 | 50 |
 | Other small sites, inner gates and localities | 92 | 93 |
 
 The ruler readings in tests/fidelity.js are a separate manual transcription from the same scan. Each row earns one point or zero. Positions show target → projected game centre in image pixels, then distance / allowance. Values are rounded for display only. Each line must hit every sampled bend within the listed radius. Each region must contain all three printed points. The test samples routes and region membership, so it cannot establish continuous boundary agreement. Shared aqueduct channels and roads with two names are counted once. The road table covers the printed routes. Local infill lanes are outside the score.
@@ -207,7 +207,7 @@ Where the plate provides a footprint, both local dimensions must agree within 20
 | IV 7 · Meta Sudans | 1063, 830 → 1063, 829 · Δ 0.7 / 5 | 1 |
 | VIII 1 · Jupiter Capitolinus | 841, 744 → 841, 744 · Δ 0.3 / 5 | 1 |
 | VIII 2 · Juno Moneta | 874, 686 → 874, 685 · Δ 0.7 / 5 · building | 1 |
-| VIII 3 · Tabularium | 878, 725 → 877, 723 · Δ 1.8 / 5 · building | 1 |
+| VIII 3 · Tabularium | 878, 725 → 868, 720 · Δ 11.0 / 5 · building | 0 |
 | VIII 4 · Concordia | 885, 716 → 890, 716 · Δ 5.0 / 5 · building | 1 |
 | VIII 5 · Vespasianus | 891, 728 → 892, 728 · Δ 1.0 / 5 | 1 |
 | VIII 6 · Saturnus | 896, 743 → 892, 745 · Δ 4.6 / 5 · building | 1 |
@@ -242,8 +242,8 @@ Where the plate provides a footprint, both local dimensions must agree within 20
 | XI 2 · Pietas | 792, 806 → 793, 803 · Δ 3.0 / 5 | 1 |
 | XI 3 · Iuno Sospita | 798, 813 → 798, 812 · Δ 1.0 / 5 | 1 |
 | XI 4 · Porta Flumentana | 790, 856 → 790, 854 · Δ 2.0 / 5 | 1 |
-| XI 5 · Portunus | 805, 861 → 805, 861 · Δ 0.5 / 5 | 1 |
-| XI 6 · Hercules Victor | 801, 880 → 802, 881 · Δ 1.7 / 5 | 1 |
+| XI 5 · Portunus | 805, 861 → 806, 871 · Δ 9.9 / 5 | 0 |
+| XI 6 · Hercules Victor | 801, 880 → 801, 889 · Δ 9.3 / 5 | 0 |
 | XI 7 · Ceres | 834, 915 → 829, 914 · Δ 4.8 / 5 · building · walk stops 8.0 px away | 0 |
 | XI 8 · Hercules | 817, 920 → 816, 920 · Δ 1.0 / 5 | 1 |
 | XI 9 · Arcus Constantini · Ianus Quadrifrons | 857, 866 → 856, 865 · Δ 1.2 / 5 | 1 |

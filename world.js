@@ -19,7 +19,7 @@ import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
 import { clearings } from './clearings.js'
-import { landmarks as buildings, landmark, solidCells } from './landmarks.js'
+import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
@@ -1069,17 +1069,22 @@ for (const [id, name, x, z, w, d] of [
   solids.push([x, z, w, d])
 }
 terraces(objects)
-// 22 Dec 2026: the landmark buildings (landmarks.js) take their places once everything else has found its own, so
-// no street, house or shop moves for them.
+// 22 Dec 2026: the three landmark buildings (landmarks.js) take their places once everything else has found its own, so
+// no street, house or shop moves for them. The Tabularium stands in for the walk-in court that had its site ("records").
+grade()
 {
   const swept = (o) => buildings.some((m) => Math.hypot(o.x - m.x, o.z - m.z) < m.reach && !sites[o.kind] && LOOSE.has(o.kind) && o.kind !== 'house' && solidCells(m).some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 2.5))
   for (const o of objects.filter(swept)) {
     objects.splice(objects.indexOf(o), 1)
     solids.splice(solids.findIndex((q) => q[0] === o.x && q[1] === o.z), 1)
   }
+  objects.splice(objects.findIndex((o) => o.kind === 'records'), 1)
+  delete venues.records
   for (const o of buildings) {
     objects.push({ kind: o.id, landmark: o, x: o.x, z: o.z, w: o.w * o.scale, d: o.d * o.scale, width: o.w * o.scale, depth: o.d * o.scale, size: 1, yaw: o.yaw })
   }
+  const { x, z, yaw, job, w, scale } = landmark.records
+  Object.assign(sites.records, { x, z, yaw, job, style: undefined, landmark: landmark.records, radius: (w * scale) / 2 + 4, arrive: outside(landmark.records, ...landmark.records.arrive) })
 }
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)

@@ -2,6 +2,7 @@
 
 ## A better-looking Rome (after the graphics test)
 
+- The Tabularium (22 Dec): Catulus's real front above the Forum, eleven arches over a plain stone wall, in place of a red court. Its stair climbs from the door into the dark. Cominia's barley stall moves 7 m, out of its doorway.
 - Two real temples by the Tiber (22 Dec): the Temple of Portunus, with steps and a porch to walk up, and the round temple of Hercules Victor, in place of two statues. The mark "Fortuna Virilis" is gone: it was an old name for the Portunus temple.
 - Lived-in ground (22 Dec): the open earth between the houses has garden plots, sheds, stalls, handcarts, timber, washing lines, wells, jars, weeds and worn footpaths (yards.js), clear of streets, doors, quest places and fighting grounds. Trees stay where they were. The minimap and the city map show each quarter's own earth, with green only in the parks and outside the walls.
 - *Hide the ledger* shows how a move is made without giving the hiding place away.

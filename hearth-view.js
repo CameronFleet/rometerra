@@ -404,9 +404,9 @@ const castle = () => {
     ...figure('porter', co.x - 1.4, co.z - 0.4, face(co.x - 1.4, co.z - 0.4, co.x, co.z + 2), [[0xb1976d, 0x8a6f4a], [0x7f573c, 0xe2c88f]], feed),
     ...figure('veteran', co.x - 3.4, co.z + 1.2, face(co.x - 3.4, co.z + 1.2, co.x, co.z), [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650], [0xfff1ce, 0x677788]], lantern),
     ...figure('eques', co.x + 2.6, co.z + 0.2, face(co.x + 2.6, co.z + 0.2, co.x, co.z + 1), [[0x6d2752, 0x2f7a4a], [0xf5dfbc, 0xe6e1d2], [0xfff1ce, 0x38764d]], purse),
-    // Cominia below the Capitol steps, with her barley.
-    ...stall(-88, -44),
-    ...figure('vendor', -88.6, -42.6, face(-88.6, -42.6, -80, -38), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a], [0x733743, 0xb9732b], [0x939b41, 0xf0c360]]),
+    // Cominia below the Capitol steps, with her barley (moved 7 m on 22 Dec: the Tabularium's door is where she stood).
+    ...stall(-87, -37),
+    ...figure('vendor', -87.6, -35.6, face(-87.6, -35.6, -79, -31), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a], [0x733743, 0xb9732b], [0x939b41, 0xf0c360]]),
     ...auguraculum(),
     ...coops(),
   ]

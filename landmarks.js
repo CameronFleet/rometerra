@@ -1,4 +1,4 @@
-// 22 Dec 2026: the three landmark buildings Cameron picked (the Tabularium is not placed yet): the Temple of Portunus and the round temple by the Tiber
+// 22 Dec 2026: the three landmark buildings Cameron picked: the Temple of Portunus and the round temple by the Tiber
 // (Forum Boarium), and the Tabularium above the Forum. This file says where they stand, which ground they block and
 // how high their steps and floors are; no three.js, so the tests and the map read it too. The models are made by
 // tools/landmarks/ (measurements and sources in its files); landmark-view.js draws them.
@@ -55,6 +55,30 @@ export const landmarks = [
     })],
     haloSize: 2.6,
     job: 'Probably a temple of Hercules, built about 120–90 BC. Twenty Corinthian columns of Greek marble stand round it. The roof and the frieze are guesses.',
+  },
+  {
+    id: 'records', // the site's old id: visited lists and quests know it
+    name: 'Tabularium',
+    mark: 'VIII 3',
+    x: -83.4,
+    z: -54.5,
+    yaw: 0.576,
+    scale: 0.7,
+    base: 4, // stands level at this height; the Capitol's slope rises against its left end and its back
+    w: 74.4,
+    d: 18.7,
+    h: 31.5,
+    arrive: [-12.9, 13.6],
+    near: 170,
+    halos: [
+      ...Array.from({ length: 11 }, (_, i) => [(i - 5) * 6.45, 17.76, 3.9]),
+      ...Array.from({ length: 6 }, (_, i) => [-35.475 + (i * 4 + 0.5) * 3.225, 27.34, 3.3]),
+      [-16, 1.75, 8.4],
+      [-9.8, 1.75, 8.4],
+    ],
+    haloSize: 2.6,
+    panel: [-12.9, 6.97, 7.13, 8.6, 1.9],
+    job: 'Catulus, consul in 78 BC, built it. The name may belong to only part of it. A stair of 66 or 67 steps climbs from the door. What stood on top is a guess.',
   },
 ]
 export const landmark = Object.fromEntries(landmarks.map((o) => [o.id, o]))

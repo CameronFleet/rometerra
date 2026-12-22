@@ -9,7 +9,9 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { saveKey } from '../game.js'
 import { boot, wait, sizes } from './m1-helpers.js'
-const spots = { argiletum: [62, -60], subura: [79, -19], tabularium: [-60, -40], claudius: [306, 275] }
+const spots = { argiletum: [62, -60], subura: [79, -19], tabularium: [-60, -40], claudius: [306, 275],
+  // 22 Dec: the landmark buildings: on the steps, between the columns, at the door, behind.
+  portunus: [-178, 163], roundtemple: [-178, 198], betweentemples: [-180, 187], records: [-86, -42], recordsback: [-92, -70] }
 const only = process.env.ONLY?.split(','),
   out = process.env.OUT
 if (out) await mkdir(out, { recursive: true })
@@ -79,7 +81,9 @@ async function run(size) {
     const look = async (label) => {
       const r = await page.evaluate(async () => {
         const T = await import('/node_modules/three/build/three.module.js')
-        const { elevation } = await import('/geography.js')
+        const { elevation: hill } = await import('/geography.js')
+        const { deck } = await import('/landmarks.js')
+        const elevation = (x, z) => hill(x, z) + deck(x, z)
         const { view, p } = window.__t,
           l = view.lens,
           w = 120,

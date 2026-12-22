@@ -68,7 +68,7 @@ test('a save, a dropped thing or a street fight on ground that is now solid load
         assert.ok(Math.hypot(q.x - x, q.z - z) < 24, `${x},${z} went far, to ${q.x},${q.z}`)
       }
     })
-    assert.ok(n > 250, old.commit + ' ' + n)
+    assert.ok(n > 700, old.commit + ' ' + n)
   }
 })
 test('a street fight saved on such ground loads with its men on open ground', () => {
@@ -147,4 +147,7 @@ test('names, marks and the index list: one temple of Portunus, every other id un
     assert.ok(directory.some((d) => d.name === m.name), m.name)
     assert.ok(route({ x: 0, z: 3 }, m), m.name)
   }
+  assert.equal(sites.records.name, 'Tabularium')
+  assert.ok(route({ x: 0, z: 3 }, sites.records))
+  assert.ok(inside(landmark.records, sites.records.arrive.x, sites.records.arrive.z)[1] > 10)
 })
