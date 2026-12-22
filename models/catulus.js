@@ -38,8 +38,8 @@ const eHall = 6.9, eK = 4.6, eSide = 4.2, eDine = 5.5, ePoets = 5.2, wGarden = 3
 function house(b) {
   const w = (u, v, x = 0.7, y = 0.85, leaf = 'shut') => win(u, v, x, y, leaf, leaf === 'lattice' ? V.wood : INDIGO), low = { foot: false }
   // the street: two long white walls, and between them a court open to the street, the great door at its back
-  outer(b, 'f', Z, -X, -10.2, 0, 3.6); outer(b, 'f', Z, -10.2, -6.6, 0, eK); outer(b, 'r', -6.6, O.z, Z, 0, eK); outer(b, 'l', 6.6, O.z, Z, 0, eK); outer(b, 'f', O.z, -6.6, 6.6, 0, 5)
-  outer(b, 'f', Z, 6.6, 16.6, 0, eK, WHITE, [w(8.6, 2.3, 0.8, 1.0), w(15.2, 2.3, 0.8, 1.0)]); outer(b, 'f', Z, 16.6, X, 0, eSide, WHITE, [w(19.6, 2.3, 0.8, 1.0)])
+  outer(b, 'f', Z, -X, -6.6, 0, eK, WHITE, [], low); outer(b, 'b', 27.1, -X, -10.2, 3.3, eK, WHITE, [], low); outer(b, 'l', -X, 27.1, Z, 3.3, eK, WHITE, [], low); outer(b, 'r', -6.6, O.z, Z, 0, eK, WHITE, [], low); outer(b, 'l', 6.6, O.z, Z, 0, eK, WHITE, [], low); outer(b, 'f', O.z, -6.6, 6.6, 0, 5, WHITE, [], low)
+  outer(b, 'f', Z, 6.6, 16.6, 0, eK, WHITE, [], low); outer(b, 'f', Z, 16.6, X, 0, eSide, WHITE, [], low); spoils(b)
   outer(b, 'r', X, -8.8, Z, 0, eSide, WHITE, [-6, -1.5, 3, 7.5, 12, 16.5, 21, 25].map((z) => w(z, 2.3, 0.8, 1.0))); outer(b, 'r', X, -Z, -8.8, 0, wOrchard)
   outer(b, 'b', -Z, -X, -6.6, 0, ePoets, WHITE, [w(-18.6, 3.2, 0.7, 0.8), w(-13, 3.2, 0.7, 0.8)]); outer(b, 'b', -Z, -6.6, -T.x, 0, 3.9); outer(b, 'b', -Z, T.x, 6.6, 0, 3.9); outer(b, 'b', -Z, 6.6, X, 0, wOrchard)
   outer(b, 'l', -X, -Z, -20.6, 0, ePoets, WHITE, [w(-24.2, 3.2, 0.7, 0.8)]); outer(b, 'l', -X, -20.6, Z, 0, wGarden)
@@ -52,27 +52,37 @@ function house(b) {
   outer(b, 'f', N.z1, 6.6, 16.6, 4.3, eDine, WHITE, [], low); outer(b, 'l', 6.6, -8.8, N.z1, 4.1, eDine, WHITE, [w(-6.4, 4.65, 0.6, 0.55, 'lattice'), w(0.6, 4.65, 0.6, 0.55, 'lattice')], low); outer(b, 'r', 16.6, -8.8, N.z1, 4.1, eDine, WHITE, [], low); outer(b, 'r', 16.6, N.z1, Z, 4.1, eK, WHITE, [], low); outer(b, 'l', 6.6, N.z1, 8.6, 4.1, eK, WHITE, [], low)
   outer(b, 'b', -8.8, 6.6, 16.6, 0, eDine); outer(b, 'b', -8.8, 16.6, X, 0, eSide, WHITE, [w(19.6, 2.3, 0.8, 1.0)]); outer(b, 'r', -6.6, -Z, -20.6, 3.6, ePoets, WHITE, [], low); outer(b, 'f', -20.6, -X, -6.6, 0, ePoets)
   // roofs
-  const tile = { pitch: 1.4, row: 1.95, out: 0.3 }
-  M.ringRoof(b, [-6.95, 6.95, 8.25, 22.95], [-4.4, 4.4, 11.0, 21.2], H.open, eHall - 0.14, 7.95, 6.7, { pitch: 1.4, row: 1.9 }); M.gutter(b, H.open, 6.7, { spouts: [2, 3], line: INDIGO, color: V.white })
+  const tile = { pitch: 1.6, row: 2.1, out: 0.3 }
+  M.ringRoof(b, [-6.95, 6.95, 8.25, 22.95], [-4.4, 4.4, 11.0, 21.2], H.open, eHall - 0.14, 7.95, 6.7, { pitch: 1.6, row: 2.1 }); M.gutter(b, H.open, 6.7, { spouts: [2, 3], line: INDIGO, color: V.white })
   slope(b, (u, s, h) => [lerp(-6.6, 6.6, u), lerp(4.92, 6.2, s) + 0.08 + h, lerp(O.z + 0.4, 22.6, s)], 13.2, 3.4, { pitch: 1.4, row: 1.8 }); if (b.level) b.quad([-6.6, 4.89, O.z + 0.38], [6.6, 4.89, O.z + 0.38], [6.6, 5.0, O.z], [-6.6, 5.0, O.z], V.wood)
-  slope(b, (u, s, h) => [lerp(6.6, -6.6, u), lerp(4.3, 5.95, s) + 0.08 + h, lerp(4.05, 8.62, s)], 13.2, 4.8, { pitch: 1.4, row: 1.95 })
+  slope(b, (u, s, h) => [lerp(6.6, -6.6, u), lerp(4.3, 5.95, s) + 0.08 + h, lerp(4.05, 8.62, s)], 13.2, 4.8, { pitch: 1.6, row: 2.1 })
   hipped(b, 11.6, (N.z1 + Z) / 2, 10, Z - N.z1, eK, { rise: 0.36, ...tile }); hipped(b, 11.6, (N.z1 - 8.8) / 2, 10, N.z1 + 8.8, eDine, { rise: 0.38, ...tile }); hipped(b, 19.55, (Z - 8.8) / 2, 5.9, Z + 8.8, eSide, { rise: 0.4, ...tile })
-  hipped(b, (-X - 6.6) / 2, (-Z - 20.6) / 2, X - 6.6, Z - 20.6, ePoets, { rise: 0.4, ...tile }); hipped(b, 0, (T.z0 + T.z1) / 2, 2 * T.x, T.z1 - T.z0, T.top, { rise: 0.42, ...tile, out: 0.4 })
-  for (const e of both) slope(b, (u, s, h) => [e * lerp(6.85, T.x, s), lerp(3.85, 5.0, s) + 0.06 + h, e > 0 ? lerp(T.z1 + 0.25, -Z - 0.25, u) : lerp(-Z - 0.25, T.z1 + 0.25, u)], 6.8, 3.4, { pitch: 1.4, row: 1.9 })
+  hipped(b, (-X - 6.6) / 2, (-Z - 20.6) / 2, X - 6.6, Z - 20.6, ePoets, { rise: 0.4, ...tile }); hipped(b, 0, (T.z0 + T.z1) / 2, 2 * T.x, T.z1 - T.z0, T.top, { rise: 0.42, ...tile, out: 0.28 })
+  for (const e of both) slope(b, (u, s, h) => [e * lerp(6.85, T.x, s), lerp(3.85, 5.0, s) + 0.06 + h, e > 0 ? lerp(T.z1 + 0.25, -Z - 0.25, u) : lerp(-Z - 0.25, T.z1 + 0.25, u)], 6.8, 3.4, { pitch: 1.6, row: 2.1 })
   if (b.level) for (const e of both) for (const [z, f] of [[T.z1, 1], [-Z, -1]]) { const q = [[e * T.x, 3.9, z], [e * 6.6, 3.9, z], [e * T.x, 4.9, z]]; b.tri(...(e * f > 0 ? q : q.reverse()), WHITE) }
-  cap(b, -X, -10.2, 27.1, Z, 3.6); cap(b, -10.2, -6.6, 27.1, Z, eK); cap(b, -X, -22.1, -20.6, 27.1, wGarden); cap(b, 22.1, X, -Z, -8.8, wOrchard); cap(b, 6.6, 22.1, -Z, -27.1, wOrchard); cap(b, -6.6, -6.2, -21.2, 4.2, 4.36); cap(b, -6.2, 6.2, -8.8, -8.2, 4.3); cap(b, 6.2, 6.6, -8.8, 2.8, 4.3)
+  cap(b, -X, -6.6, 27.1, Z, eK); cap(b, -X, -22.1, -20.6, 27.1, wGarden); cap(b, 22.1, X, -Z, -8.8, wOrchard); cap(b, 6.6, 22.1, -Z, -27.1, wOrchard); cap(b, -6.6, -6.2, -21.2, 4.2, 4.36); cap(b, -6.2, 6.2, -8.8, -8.2, 4.3); cap(b, 6.2, 6.6, -8.8, 2.8, 4.3)
   b.at(14.2, 5.3, 22.6, () => { b.box(0, 0, 0, 0.95, 1.2, 1.6, b.level ? 0x4a2a1e : WHITE, 'fblr'); if (b.level) for (const x of both) for (const z of both) b.box(x * 0.44, 0, z * 0.76, 0.14, 1.2, 0.14, V.wood, 'fblr'); for (const e of both) b.at(0, 1.44, 0, () => b.box(e * 0.42, 0, 0, 1.0, 0.1, 2.0, e > 0 ? 0xcf5935 : 0xe37c47, 'fblrtd'), 0, 1, 0, -e * 0.5) }) // the kitchen's smoke hole
   if (!b.level) { // doors seen from far off
-    for (const [q, s, at] of [[gaps.front, 'f', O.z], [gaps.trade, 'f', Z], [gaps.gate, 'l', -X], [gaps.window, 'b', -8.8], [gaps.verse, 'f', -20.6]]) pane(b, side(s, at * 0.999), ...span(s, q.c - q.w / 2, q.c + q.w / 2), F + (q.low || 0), F + q.top, 0, q === gaps.verse ? NIGHT : 0x5a3022); for (const [x, z] of poetCols) b.at(x, F, z + 0.2, () => M.column(b, 4, 0.3)); pane(b, side('f', T.z1), -1.0, 1.0, F, F + 3.2, 0.05, 0x3a2418); for (const x of both) far(b, x * 5.2, 0.4, 26.6, 8.6, 0.72); return
+    for (const [q, s, at] of [[gaps.front, 'f', O.z], [gaps.trade, 'f', Z], [gaps.gate, 'l', -X], [gaps.window, 'b', -8.8], [gaps.verse, 'f', -20.6]]) pane(b, side(s, at * 0.999), ...span(s, q.c - q.w / 2, q.c + q.w / 2), F + (q.low || 0), F + q.top, 0, q === gaps.verse ? NIGHT : 0x5a3022); for (const [x, z] of poetCols) b.at(x, F, z + 0.2, () => M.column(b, 4, 0.3)); pane(b, side('f', T.z1), -1.0, 1.0, F, F + 3.2, 0.05, 0x3a2418); for (const x of both) far(b, x * 5.2, 0.4, 26.6, 12.5, 0.85); return
   }
   forecourt(b)
   // white pilasters give the long walls their beat
-  for (const x of [-18.4, -14.3]) K.pane(b, side('f', Z), x - 0.4, x + 0.4, 1.13, 3.55, 0.06, V.white); for (const z of [-17, -9.5, -2, 5.5, 19, 24.5]) K.pane(b, side('l', -X), z - 0.4, z + 0.4, 1.13, 3.3, 0.06, V.white)
-  for (const [x, z, t, sx, sz] of [[-X, Z, 3.55, -1, 1], [X, Z, eSide, 1, 1], [X, -Z, wOrchard - 0.05, 1, -1], [-X, -Z, ePoets, -1, -1], [-6.6, Z, eK, 1, 1], [6.6, Z, eK, -1, 1]]) for (const [s, at, a, c] of [[sz > 0 ? 'f' : 'b', z, sx > 0 ? x - 0.6 : x, sx > 0 ? x : x + 0.6], [sx > 0 ? 'r' : 'l', x, sz > 0 ? z - 0.6 : z, sz > 0 ? z : z + 0.6]]) pier(b, side(s, at), ...span(s, a, c), 0, t, V.stone, 0.07)
+  for (const z of [-17, -9.5, -2, 5.5, 19, 24.5]) K.pane(b, side('l', -X), z - 0.4, z + 0.4, 1.13, 3.3, 0.06, V.white)
+  for (const [x, z, t, sx, sz] of [[-X, Z, eK, -1, 1], [X, Z, eSide, 1, 1], [X, -Z, wOrchard - 0.05, 1, -1], [-X, -Z, ePoets, -1, -1], [-6.6, Z, eK, 1, 1], [6.6, Z, eK, -1, 1]]) for (const [s, at, a, c] of [[sz > 0 ? 'f' : 'b', z, sx > 0 ? x - 0.6 : x, sx > 0 ? x : x + 0.6], [sx > 0 ? 'r' : 'l', x, sz > 0 ? z - 0.6 : z, sz > 0 ? z : z + 0.6]]) pier(b, side(s, at), ...span(s, a, c), 0, t, V.stone, 0.07)
   // the ways in at the side and from the street
   M.wayFrame(b, gaps.trade, F, { faces: 'f', trim: V.stone, cornice: false }); b.box(gaps.trade.c, 0, Z + 0.22, 3, 0.16, 0.44, V.stone, 'flrt'); M.wayFrame(b, gaps.gate, F, { trim: V.white }); b.box(-X - 0.2, 0, gaps.gate.c, 0.4, 0.16, 3.2, V.stone, 'fblt'); for (const e of both) b.at(-22.0, F, gaps.gate.c + e * 1.45, () => b.box(0.0, 0, e * 0.7, 0.09, 2.6, 1.34, 0x6d3c24, 'fblrt'))
   M.wayFrame(b, gaps.window, F, { faces: 'b', trim: V.white }); M.wayFrame(b, gaps.verse, F, { faces: 'f', trim: V.white, wide: 0.3 }); for (const [x, z] of poetCols) b.at(x, P1, z, () => M.column(b, F + gaps.verse.top - P1, 0.25, { sides: 12 }))
-  for (const [s, at, u] of [['f', Z, 10.3], ['l', -X, 14.4], ['l', -X, 9.4]]) { const p = side(s, at)(span(s, u, u)[0], 2.6, -0.16); K.torch(b, p[0], p[1], p[2], faceY[s]) }
+  for (const [s, at, u] of [['l', -X, 14.4], ['l', -X, 9.4]]) { const p = side(s, at)(span(s, u, u)[0], 2.6, -0.16); K.torch(b, p[0], p[1], p[2], faceY[s]) }
+}
+const street = ['cypE', 'cypF', 'cypG', 'cypH'] // the tall ones behind the street wall
+// What you know the house by from the street: one dark band along a white front, hung with the white shields of the Cimbri. Near and far.
+function spoils(b) {
+  const v0 = 1.75, v1 = 3.84, m = side('f', Z), d = side('f', O.z), hang = (q, u, i) => {
+    if (b.level) return shield(b, q, u, 2.8, 1.92, 0, 8)
+    const o = [[-0.3, -1], [0.3, -1], [0.56, -0.45], [0.56, 0.45], [0.3, 1], [-0.3, 1], [-0.56, 0.45], [-0.56, -0.45]].map(([x, y]) => q(u + x, 2.8 + y, 0.09)); for (let j = 1; j < 7; j++) b.tri(o[0], o[j], o[j + 1], 0xfdf8ea); pane(b, q, u - 0.06, u + 0.06, 2.1, 3.5, 0.11, 0x8a5a36)
+  }
+  for (const [q, a, c, o] of [[m, -21.9, -7.2, 0.03], [m, 7.2, 10.75, 0.03], [m, 14.05, 21.9, 0.03], [d, -6.55, -2.4, 0.065], [d, 2.4, 6.55, 0.065]]) { pane(b, q, a, c, v0, v1, o, INDIGO); if (b.level) for (const v of [v0 - 0.12, v1]) pane(b, q, a, c, v, v + 0.12, o + 0.03, V.white) }
+  for (let i = 0; i < 9; i++) hang(m, -21.2 + i * 1.66); for (const u of [7.85, 9.5, 14.9, 16.5, 18.1, 19.7, 21.25]) hang(m, u); for (const e of both) hang(d, e * 3.65)
 }
 function light(b) { // the middle window over the shut door: open, and somebody has a lamp in there
   const m = side('f', T.z1), y0 = 6.0, y1 = 7.8, w = 0.62
@@ -85,7 +95,7 @@ function light(b) { // the middle window over the shut door: open, and somebody 
 const planter = (b, w, h, d = w) => { b.box(0, 0, 0, w, h, d, V.white, 'fblr'); b.box(0, h, 0, w + 0.1, 0.09, d + 0.1, V.stone, 'fblrt'); slab(b, -w / 2 + 0.06, w / 2 - 0.06, -d / 2 + 0.06, d / 2 - 0.06, h + 0.095, SOIL) }
 function forecourt(b) {
   const y = D.step; b.box(0, 0, 28 - 0.05, 2 * O.x - 0.2, y, 0.1, V.stone, 'f'); K.paving(b, { x0: -6.6, x1: 6.6, z0: O.z, z1: 28, y, nx: 8, nz: 2, color: (i, j) => b.jit((i + j) % 2 ? 0xf0e2c0 : 0xe2cfa6, 0.03) }); b.box(0, y, O.z + 0.3, 5, D.step, 0.6, V.stone, 'flrt')
-  for (const k of ['cypA', 'cypB']) { put(b, k, () => planter(b, 1.15, 0.5), 0, y); tree(b, things[k][0], y + 0.5, things[k][1], 8.3, 0.7, things[k][0]) }
+  for (const k of ['cypA', 'cypB']) { put(b, k, () => planter(b, 1.15, 0.5), 0, y); tree(b, things[k][0], y + 0.5, things[k][1], 12.2, 0.82, things[k][0]) }
   const m = side('f', O.z), g = gaps.front, h = F + g.top // great blocks of stucco round a tall door, and over it a plate with nothing on it
   K.ashlar(b, (u, v, q) => m(u, v, q + 0.05), -6.55, 6.55, 1.13, 4.8, 0xf6ead0, { course: 0.61, block: 1.65, vary: 0.02, holes: [[-1.9, 1.9, -9, h + 0.5]] }); M.wayFrame(b, g, F, { faces: 'f', wide: 0.42, trim: V.white, thick: 0.36, sill: V.stone })
   for (const [a, c, v0, v1, o, col] of [[-1.35, 1.35, h + 0.42, h + 0.86, 0.17, V.stone], [-1.22, 1.22, h + 0.48, h + 0.8, 0.18, 0xe4d2ac]]) pane(b, m, a, c, v0, v1, o, col); for (const e of both) b.tri(m(e * 1.35, h + 0.46, 0.165), m(e * 1.35, h + 0.82, 0.165), m(e * 1.62, h + 0.64, 0.165), V.stone), b.tri(m(e * 1.35, h + 0.82, 0.165), m(e * 1.35, h + 0.46, 0.165), m(e * 1.62, h + 0.64, 0.165), V.stone)
@@ -98,11 +108,11 @@ const bench = (b, l) => { b.box(0, 0.4, 0, l, 0.1, 0.5, V.white, 'fblrtd'); for 
 function garden(b) {
   const Y = F + G.order + 0.32, xo = G.col - 0.42, y1 = E.z1 + 0.4
   for (const [x, z] of walkCols) b.at(x, F, z, () => M.column(b, G.order, 0.21, { sides: 8 }))
-  b.box(G.col, F + G.order, (G.z0 + G.z1) / 2, 0.44, 0.32, G.z1 - G.z0, V.white, b.level ? 'lrd' : 'l'); slope(b, (u, s, h) => [lerp(xo, -6.6, s), lerp(Y - 0.08, G.top, s) + 0.06 + h, lerp(G.z0, G.z1, u)], G.z1 - G.z0, 3.6, { pitch: 1.4, row: 1.95 })
+  b.box(G.col, F + G.order, (G.z0 + G.z1) / 2, 0.44, 0.32, G.z1 - G.z0, V.white, b.level ? 'lrd' : 'l'); slope(b, (u, s, h) => [lerp(xo, -6.6, s), lerp(Y - 0.08, G.top, s) + 0.06 + h, lerp(G.z0, G.z1, u)], G.z1 - G.z0, 3.6, { pitch: 1.6, row: 2.1 })
   const water = [[A.z0, A.slab[0]], [A.slab[1], A.z1]], hw = A.half, x0 = A.x - hw, x1 = A.x + hw
   if (!b.level) {
     slab(b, G.x0, -6.6, G.z0, G.z1, F, GRAVEL); for (const [a, c] of water) { slab(b, x0 - 0.3, x1 + 0.3, a - 0.3, c + 0.3, F + 0.05, V.white); slab(b, x0, x1, a, c, F + 0.1, WATER) }
-    for (const [a, c, e, f] of [...bedsL, ...bedsR]) b.box((a + c) / 2, F, (e + f) / 2, c - a, 0.45, f - e, 0x5f8a44, 'fblrt'); for (const [x, z] of cypresses) far(b, x, F, z, 8.9 + 0.8 * fleck(x, z), 0.76); return
+    for (const [a, c, e, f] of [...bedsL, ...bedsR]) b.box((a + c) / 2, F, (e + f) / 2, c - a, 0.45, f - e, 0x5f8a44, 'fblrt'); for (const [x, z] of cypresses) far(b, x, F, z, 8.9 + 0.8 * fleck(x, z), 0.76); for (const k of street) far(b, things[k][0], F, things[k][1], 12.5, 0.85); return
   }
   slab(b, G.x0, -6.6, y1 + 1.2, G.z1, F - 0.006, 0xe2cf9f); for (const [a, c] of [[-20.25, -17.75], [-14.25, -11.75]]) for (let i = 0; i < 6; i++) slab(b, lerp(a, c, (i + 0.42) / 6), lerp(a, c, (i + 0.58) / 6), y1 + 1.3, 24, F, 0xf2e4c2) // gravel, raked in straight lines
   slab(b, -9.98, -6.6, G.z0, G.z1, F + 0.004, 0xf1e4c4); for (const x of [-9.3, -7.05]) slab(b, x - 0.06, x + 0.06, G.z0 + 0.2, G.z1 - 0.2, F + 0.012, INDIGO)
@@ -114,6 +124,7 @@ function garden(b) {
   K.paving(b, { x0: -20.3, x1: -10.0, z0: A.slab[0], z1: A.slab[1], y: F + 0.012, nx: 7, nz: 2, color: (i, j) => b.jit((i + j) % 2 ? 0xf6ead0 : 0xe6d4ae, 0.03) })
   for (const [a, c, e, f] of [...bedsL, ...bedsR]) { const t = 0.26; slab(b, a, c, e, f, F + 0.12, 0x6f8a4c); for (const x of [a + t / 2, c - t / 2]) if (x > -21.9) M.hedge(b, x - t / 2, x + t / 2, e, f, F, 0.46, { bay: 2.6 }); for (const z of [e + t / 2, f - t / 2]) M.hedge(b, a + t, c - t, z - t / 2, z + t / 2, F, 0.46) }
   for (const [x, z] of cypresses) tree(b, x, F, z, 8.9 + 0.8 * fleck(x, z), 0.76, x + z)
+  for (const k of street) { put(b, k, () => planter(b, 0.95, 0.45)); tree(b, things[k][0], F + 0.4, things[k][1], 12.2, 0.82, things[k][0]) }
   for (const [i, [a, c, e, f]] of [...bedsL, ...bedsR].entries()) for (let j = 0, n = round((f - e) * 1.1); j < n; j++) M.flower(b, lerp(a + 0.4, c - 0.4, 0.5 + 0.5 * (j % 2 ? 0.8 : -0.8)), F + 0.17, lerp(e + 0.5, f - 0.5, (j + 0.5) / n), 0.1, (i + j) % 5 ? 0xfaf4e4 : 0x5a5fae) // white flowers, now and then a blue one
   // the steps up to the poets
   for (let i = 0; i < E.steps; i++) { const z = y1 + (E.steps - i) * E.tread, y = F + (i + 1) * D.step; b.box(A.x, F, (z + y1) / 2, gaps.verse.w + 1.4, y - F, z - y1, V.white, 'flr'); slab(b, A.x - gaps.verse.w / 2 - 0.7, A.x + gaps.verse.w / 2 + 0.7, z - E.tread, z, y, i % 2 ? 0xf0e2c2 : 0xf8ecd2) }
@@ -137,7 +148,7 @@ function tree(b, x, y, z, h, r, s) { // a dark cypress, clipped smooth, in five 
 // ------------------------------------------------------------ the pool court, the labyrinth and the orchard
 function courts(b) {
   const w = [-Q.x, Q.x, Q.z0, Q.z1], c = [-Q.col[0], Q.col[0], Q.col[1], Q.col[2]], e = 0.42, high = 3.32
-  M.colonnade(b, w, c, { nx: Q.n[0], nz: Q.n[1], y: F, h: Q.order, r: 0.21, top: Q.top, frieze: INDIGO, back: V.cream, pitch: 1.4, row: 1.95 })
+  M.colonnade(b, w, c, { nx: Q.n[0], nz: Q.n[1], y: F, h: Q.order, r: 0.21, top: Q.top, frieze: INDIGO, back: V.cream, pitch: 1.6, row: 2.1 })
   slab(b, -Q.x, Q.x, Q.z0, Q.z1, F, 0xf1e4c4)
   // the second court's covered walk, on old tufa columns
   const Y = F + 3.0; slope(b, (u, s, h) => [lerp(6.35, -6.2, u), lerp(Y - 0.04, 4.35, s) + 0.06 + h, lerp(B.walk - 0.45, -8.75, s)], 12.6, 3.3, { pitch: 1.4, row: 1.7 }); b.box(0, F + 2.72, B.walk, 12.4, 0.3, 0.42, V.white, b.level ? 'fbrd' : 'b'); for (const [x, z] of mazeCols) b.at(x, F, z, () => M.column(b, 2.72, 0.25, { color: V.stone, sides: 8 }))
@@ -209,10 +220,10 @@ function bull(b) { // 2.5 long, looking to +x: neck low, horns forward, cast by 
   b.limb([-0.98, 1.22, 0], [-1.1, 0.85, 0.05], 0.045, 0.035, dk, 5, false); b.limb([-1.1, 0.85, 0.05], [-1.06, 0.45, 0.08], 0.035, 0.03, dk, 5, false); b.blob(-1.06, 0.38, 0.08, 0.06, 0.13, 0.06, dk, 5)
 }
 // A long northern shield, white, with a wooden spine and a bronze boss, h high on a wall map. mark: which old device is on it.
-function shield(b, map, u, v, h = 2.0, mark = 0) {
-  const w = h * 0.27, n = 12, ring = (k, o) => range(n).map((i) => { const a = (i * tau) / n + tau / 24, x = cos(a), y = sin(a); return map(u + Math.sign(x) * abs(x) ** 0.75 * w * k, v + Math.sign(y) * abs(y) ** 0.8 * (h / 2) * k, o) }), O1 = ring(1.05, 0.05), I = ring(0.93, 0.1), J = ring(0.3, 0.17), m = map(u, v, 0.19)
+function shield(b, map, u, v, h = 2.0, mark = 0, n = 12) {
+  const w = h * 0.27, ring = (k, o) => range(n).map((i) => { const a = (i * tau) / n + tau / (2 * n), x = cos(a), y = sin(a); return map(u + Math.sign(x) * abs(x) ** 0.75 * w * k, v + Math.sign(y) * abs(y) ** 0.8 * (h / 2) * k, o) }), O1 = ring(1.05, 0.05), I = ring(0.93, 0.1), J = ring(0.3, 0.17), m = map(u, v, 0.19)
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; b.quad(O1[i], O1[j], I[j], I[i], 0x5a3a26); b.quad(I[i], I[j], J[j], J[i], i % 2 ? 0xfdf8ea : 0xf2e8d2); b.tri(J[i], J[j], m, 0xf6ecd6) }
-  K.on(b, map, u, v, 0.15, () => { b.box(0, -h * 0.36, 0.03, 0.07, h * 0.72, 0.07, 0x8a5a36, 'flrtd'); b.at(0, 0, 0.05, () => b.lathe([[0.17, 0], [0.14, 0.08], [0, 0.15]], 8, [0x8a6a34, GOLD]), 0, 1, pi / 2) })
+  K.on(b, map, u, v, 0.15, () => { b.box(0, -h * 0.36, 0.03, 0.07, h * 0.72, 0.07, 0x8a5a36, 'flrtd'); b.at(0, 0, 0.05, () => b.lathe([[0.17, 0], [0.14, 0.08], [0, 0.15]], n < 12 ? 6 : 8, [0x8a6a34, GOLD]), 0, 1, pi / 2) })
   if (mark) for (const e of both) for (let i = 0; i < 5; i++) { const a = i * 1.1, c = (i + 1) * 1.1, r = (t) => 0.03 + 0.022 * t, q = (t, o) => map(u + e * (0.24 + 0) + cos(t) * (r(t) + o), v + e * h * 0.23 * (mark === 1 ? 1 : -1) + sin(t) * (r(t) + o), 0.155); b.both(() => b.quad(q(a, 0), q(a, 0.03), q(c, 0.03), q(c, 0), INDIGO)) }
 }
 // A horseman's helmet with the jaws of a beast and a high crest of feathers, on a pole. kind: 0 wolf, 1 boar, 2 bird
@@ -361,6 +372,7 @@ export default {
     { kind: 'known', text: 'The verse on the wall is by Catulus himself. It is one of his few surviving poems, and Cicero quotes it. Painting it here, and washing out the last line, are our ideas.' },
     { kind: 'known', text: 'Hunted by Marius in 87 BC, Catulus shut himself in a freshly plastered room with burning charcoal, and the fumes killed him. No writer says where that room was.' },
     { kind: 'likely', text: 'Under Augustus a schoolmaster taught the emperor’s grandsons in the hall of the “Catulina” house. Most take that for this one. Some think it was Catiline’s.' },
+    { kind: 'guessed', text: 'Valerius Maximus says Catulus adorned the plot of his portico, by the house, with spoils of the Cimbri. Hanging their shields along this street front is our guess.' },
     { kind: 'guessed', text: 'Who had the house in 49 BC is not recorded. The locked door, the light and all the clues are ours, and so are the plan, the size and the spot.' },
   ],
   pieces: {

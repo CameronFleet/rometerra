@@ -20,6 +20,7 @@
 - **K** The northern horsemen wore "helmets made to resemble the maws of frightful wild beasts", with "towering crests of feathers", and carried "gleaming white shields" (Plutarch, *Marius* 25). They slid down the Alps on "their broad shields" (23). "The spoils of battle, the standards, and the trumpets, were brought, we are told, to the camp of Catulus" (27). Same page as above.
 - **L** Shape of the shields: long, with a wooden spine and a boss, like Celtic shields and those from the bog at Hjortspring in Denmark (search extract only). The blue whorls on some: **G**.
 - **L** The trumpets as tall bronze horns with a boar's head: the Celtic *carnyx*, about 1.8 m high, [Wikipedia](https://en.wikipedia.org/wiki/Carnyx). That the Cimbri had this kind: **G**. Ours are taller, for our 2.2 m citizens.
+- **G** The street front: eighteen white shields on a dark blue band, under tall cypresses. The model for it is his portico: "the plot of Flaccus was adorned by Quintus Catulus with the spoils of the Cimbri" (Valerius Maximus 6.3.1, our translation, link above). No writer puts spoils on the front of the house.
 - **G** That any of it hung in this hall. The writers put spoils in the portico and the bull in the house.
 
 ## Layout and decoration
@@ -38,6 +39,7 @@ Over the street door a plate with the name cut away. In the hall a child's first
 |---|---|---|
 | Lot | 46 x 56 | |
 | Hall | 12.4 x 13.2, ceiling 6.2 | 22 shields, 7 helmets, 2 trumpets |
+| Street front | 45 long, wall 4.6, cypresses to 13 | 18 shields, 6 cypresses |
 | Pool court | 12.4 x 12.4 | 12 columns, 4 x 4 |
 | Labyrinth court | 12.4 x 12.4 | 7 rings, 4 columns |
 | Long garden | 15.5 x 47.7 | 21 cypresses, 15 columns |

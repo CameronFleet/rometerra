@@ -47,7 +47,7 @@ export const cypresses = [...[22, 18.4, 14.8].map((z) => [-21.2, z]), ...[8.8, 5
 export const olives = [[10.6, -13.2], [15.2, -13.2], [19.8, -13.2], [10.6, -18.2], [15.2, -18.2], [19.8, -18.2], [10.6, -23.4], [15.2, -23.4], [19.8, -23.4]]
 // What stands about: [x, z, width, depth, height above its floor]
 export const things = {
-  cypA: [-5.2, 26.6, 1.2, 1.2, 0.6], cypB: [5.2, 26.6, 1.2, 1.2, 0.6], seatA: [-3.6, 25.75, 1.7, 0.5, 0.5], seatB: [3.6, 25.75, 1.7, 0.5, 0.5],
+  cypA: [-5.2, 26.6, 1.75, 1.6, 0.6], cypB: [5.2, 26.6, 1.75, 1.6, 0.6], seatA: [-3.6, 25.75, 1.7, 0.5, 0.5], seatB: [3.6, 25.75, 1.7, 0.5, 0.5],
   bull: [0, 11.35, 2.7, 1.15, 2.9], helmsL: [-5.75, 17.7, 1.0, 3.4, 2.6], helmsR: [5.75, 14.9, 1.0, 4.4, 2.6], lampH1: [-2.4, 11.35, 0.5, 0.5, 2.4], lampH2: [2.4, 11.35, 0.5, 0.5, 2.4], lampH3: [-5.6, 21.6, 0.5, 0.5, 2.4], lampH4: [5.6, 21.6, 0.5, 0.5, 2.4], abc: [-4.9, 14.7, 0.7, 0.6, 0.5],
   carnL: [-3.75, 9.35, 0.5, 0.45, 3.2], carnR: [3.75, 9.35, 0.5, 0.45, 3.2],
   masksL: [-3.1, 6.6, 0.55, 2.6, 2.6], masksR: [3.1, 6.6, 0.55, 2.6, 2.6],
@@ -57,7 +57,8 @@ export const things = {
   hearth: [15.5, 23.2, 1.2, 4.8, 0.95], tableK: [10.6, 22.9, 1.1, 2.6, 0.9], jarsK: [7.1, 25.2, 0.7, 2.8, 1.1], sinkK: [15.4, 19.0, 1.5, 0.75, 0.95], shelfK: [11.4, 18.25, 2.6, 0.4, 2.2], trayK: [8.0, 22.6, 0.6, 0.6, 0.8],
   benchM: [-5.7, -10.2, 0.5, 1.9, 0.5], benchN: [5.7, -10.2, 0.5, 1.9, 0.5], cypC: [-5.0, -20.1, 1.1, 1.1, 0.6], cypD: [5.0, -20.1, 1.1, 1.1, 0.6], lampT1: [-1.75, -20.75, 0.5, 0.5, 2.2], lampT2: [1.75, -20.75, 0.5, 0.5, 2.2], gifts: [1.05, -20.7, 0.7, 0.7, 0.4],
   hedgeA: [6.4, -10.3, 0.45, 3.0, 0.8], hedgeB: [6.4, -17.5, 0.45, 7.0, 0.8], hives: [19.6, -26.4, 3.6, 0.7, 1.1], swing: [12.9, -18.2, 0.3, 0.9, 0.9], ladderO: [8.9, -23.4, 1.1, 0.6, 2.2],
-  benchG: [-16, 26.5, 2.6, 0.55, 0.5], urnA: [-13.4, 24.4, 0.7, 0.7, 1.2], urnB: [-18.6, 24.4, 0.7, 0.7, 1.2], rake: [-9.93, 9.1, 0.2, 0.6, 1.8],
+  cypE: [-21, 26.3, 1.75, 1.75, 0.6], cypF: [-19.1, 26.3, 1.75, 1.75, 0.6], cypG: [-12.9, 26.3, 1.75, 1.75, 0.6], cypH: [-11, 26.3, 1.75, 1.75, 0.6],
+  benchG: [-16, 26.5, 2.6, 0.55, 0.5], urnA: [-14.3, 26.5, 0.7, 0.7, 1.2], urnB: [-17.7, 26.5, 0.7, 0.7, 1.2], rake: [-9.93, 9.1, 0.2, 0.6, 1.8],
   booksL: [-21.85, -24.2, 0.5, 4.6, 3.2], booksR: [-7.25, -24.2, 0.5, 4.6, 3.2], stand: [-16, -23.3, 0.7, 0.6, 1.3], lyre: [-19.6, -26.5, 0.7, 0.6, 1.3], boxA: [-9.9, -26.4, 0.6, 0.6, 0.6], boxB: [-9.1, -26.3, 0.5, 0.5, 0.5], lampP1: [-20.4, -21.7, 0.5, 0.5, 2.4], lampP2: [-11.6, -21.7, 0.5, 0.5, 2.4], bustP: [-12.0, -26.5, 0.5, 0.5, 2.0], bustQ: [-20.9, -26.5, 0.5, 0.5, 2.0],
 }
 const solid = Object.entries(things).filter(([, q]) => q[2]).map(([, q]) => q)
@@ -110,10 +111,10 @@ const of = (l, y = F) => l.map((k) => { const [x, z, w, d, h] = things[k]; retur
 const bench = range(7).map((i) => { const a = pi / 2 + (pi * (i + 0.5)) / 7, [x, z, r] = E.bench; return [x + Math.sin(a) * (r + 0.2), z + Math.cos(a) * (r + 0.2), 1.0, 0.8, P1, P1 + 1, a - pi] })
 const bed = (h) => ([a, c, e, f]) => box(a, c, e, f, F, F + h)
 const boxes = {
-  house: [...wallZ(gaps.front.at, -D.X, 6.6, 5, ['front']).map((q) => (q[0] + q[2] / 2 < -6.6 ? null : q)).filter(Boolean), box(-6.6, -way.x, 22.2, 25, 0, 6), box(way.x, 6.6, 22.2, 25, 0, 6), ...wallZ(gaps.trade.at, 6.6, D.X, 4.6, ['trade']), ...wallZ(Zf, -D.X, -6.6, 3.6), ...wallX(6.8, 25.4, D.Z, 4.6),
+  house: [...wallZ(gaps.front.at, -D.X, 6.6, 5, ['front']).map((q) => (q[0] + q[2] / 2 < -6.6 ? null : q)).filter(Boolean), box(-6.6, -way.x, 22.2, 25, 0, 6), box(way.x, 6.6, 22.2, 25, 0, 6), ...wallZ(gaps.trade.at, 6.6, D.X, 4.6, ['trade']), ...wallZ(Zf, -D.X, -6.6, 4.6), ...wallX(6.8, 25.4, D.Z, 4.6),
     ...wallX(-6.4, -21.2, D.Z, 4.5, ['walkH', 'walkC', 'walkB']), box(16.2, D.X, -8.8, D.Z, 0, 4.6), ...wallX(-X, -D.Z, D.Z, 3.4, ['gate']), ...wallX(X, -D.Z, -8.8, 3), ...wallZ(-Zf, -D.X, D.X, 3.2), ...wallX(-6.8, -D.Z, -20.6, 5), ...wallZ(gaps.window.at, 6.2, 16.6, 5.5, ['window']),
     box(-6.6, 6.6, T.z0, T.z1, 0, T.top), ...cut(-D.X, -6.6, [gaps.verse], 5).map(([p, q, a, c]) => box(p, q, -21, -20.6, a, c)), ...poetCols.map((q) => post(q, 0.24, F, 4.3)), ...dineCols.map((q) => post(q, 0.24, F, 3.4)), ...of(['cypA', 'cypB', 'seatA', 'seatB'], step)],
-  garden: [...walkCols.map((q) => post(q, 0.22, F, F + G.order)), box(A.x - A.half - A.rim, A.x + A.half + A.rim, A.z0 - A.rim, A.slab[0], 0, F + 0.25), box(A.x - A.half - A.rim, A.x + A.half + A.rim, A.slab[1], A.z1 + A.rim, 0, F + 0.25), ...[...bedsL, ...bedsR].map(bed(0.6)), ...cypresses.map((q) => post(q, 0.4, F, 8)), ...of(['benchG', 'urnA', 'urnB', 'rake'])],
+  garden: [...walkCols.map((q) => post(q, 0.22, F, F + G.order)), box(A.x - A.half - A.rim, A.x + A.half + A.rim, A.z0 - A.rim, A.slab[0], 0, F + 0.25), box(A.x - A.half - A.rim, A.x + A.half + A.rim, A.slab[1], A.z1 + A.rim, 0, F + 0.25), ...[...bedsL, ...bedsR].map(bed(0.6)), ...cypresses.map((q) => post(q, 0.4, F, 8)), ...of(['cypE', 'cypF', 'cypG', 'cypH', 'benchG', 'urnA', 'urnB', 'rake'])],
   courts: [...courtCols.map((q) => post(q, 0.22, F, F + C.order)), box(-2.7, 2.7, -4.7, 0.7, F, F + 0.3), ...mazeCols.map((q) => post(q, 0.24, F, F + 3)), ...olives.map((q) => post(q, 0.2, F, F + 2)), ...of(['tubC1', 'tubC2', 'tubC3', 'tubC4', 'benchM', 'benchN', 'cypC', 'cypD', 'lampT1', 'lampT2', 'gifts', 'hedgeA', 'hedgeB', 'hives', 'swing', 'ladderO'])],
   hall: [...wallX(6.4, -8.8, D.Z, 5.5, ['chamberH', 'dine', 'kitchenH']), ...wallZ(8.8, -6.6, 6.6, 6.5, ['back']), ...wallZ(4.4, -6.6, 6.6, 4.5, ['pool']), ...wallZ(-8.5, -6.6, 6.6, 4.5, ['maze'], 0.6), box(-6.6, -R.x, 4.6, 8.6, 0, 5), box(R.x, 6.6, 4.6, 8.6, 0, 5), box(-2, 2, 13.7, 18.5, F, F + 0.3), ...of(['bull', 'helmsL', 'helmsR', 'lampH1', 'lampH2', 'lampH3', 'lampH4', 'abc', 'carnL', 'carnR', 'masksL', 'masksR'])],
   dining: [...wallZ(3, 6.6, 16.6, 5.5, ['chamberD']), ...of(['couchA', 'couchB', 'couchC', 'table', 'board', 'lampD1', 'lampD2', 'wine', 'foldW', 'foldE'])],
@@ -140,7 +141,7 @@ export default {
     people: [...street.slice(0, 2), [-4.6, 12.0, 2.2, F], [4.4, 7.9 + 2.4, -1.9, F], [-19.2, 6.4, 0.2, F], [-8.0, 0.8, 2.9, F], [15.2, -7.0, -0.7, F], [7.5, 11.4, 2.2, F], [13.4, 22.0, 1.4, F], [2.9, -19.3, -0.5, F]],
     views: [
       { name: 'The hall of the bull', at: [0.6, 21.4], look: [-0.35, 2.75, 10], fov: 92 },
-      { name: 'The long water', at: [-14.9, 25.3], look: [-16.3, 1.5, -14], fov: 74 },
+      { name: 'The long water', at: [-15.2, 24.7], look: [-16.3, 1.5, -14], fov: 74 },
       { name: 'The poets\' corner', at: [-15.3, -21.5], look: [-16.05, 2.55, -27], fov: 88 },
       { name: 'A table laid for nobody', at: [8.9, -1.6], look: [13.4, 1.3, -3.9], fov: 84 },
       { name: 'The room kept ready', at: [8.6, 6.3], look: [14.9, 1.35, 9.4], fov: 82 },
