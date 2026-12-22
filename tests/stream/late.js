@@ -1,30 +1,35 @@
 // What the loader changes in sight on a walk, how far off, and how much of the picture it alters. At each change the clock
 // stops and two pictures are taken: just before, and just after. Also what other distances would hold in memory, on these
 // walks and all over Rome. ROME_MAP=2 OUT=folder QUERY='&hallnear=180&hallaway=225' NET=10 (megabits a second) (heavy.sh)
+// SWING=1: at the end of each walk the camera also goes once right round him, in six seconds. START=1: no walks, but the first
+// twelve seconds after Begin, and after each of four long jumps.
 import { open, wait, done } from './lib.js'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readdirSync, readFileSync, unlinkSync } from 'node:fs'
+import { mkdirSync, readFileSync, unlinkSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 const { OUT, QUERY = '', NET } = process.env, TILT = +(process.env.TILT || 0.24)
 const WAYS = JSON.parse(process.env.WAYS || '{"tuscus":[[-84,120],[-76,292]],"colosseum":[[60,-50],[246,54]],"open":[[-440,640],[-188,525]]}')
 mkdirSync(OUT, { recursive: true })
-const g = await open({ stream: true, extra: '&map=2' + QUERY, at: { x: -84, z: 205 }, routes: (page) => page.route('**/great-view.js*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + '\n;globalThis.__greats = all' }) }) }), { page } = g
-await page.evaluate(() => __stream.done)
-await page.addStyleTag({ content: 'body > *:not(#world) { visibility: hidden !important }' })
-if (NET) {
-  const sizes = Object.fromEntries(readdirSync('stream-baked').filter((f) => /^near-/.test(f)).map((f) => [f, gzipSync(readFileSync('stream-baked/' + f)).length]))
-  let line = 0
-  await page.route('**/stream-baked/near-*', async (r) => {
-    const now = Date.now()
-    line = Math.max(line, now) + ((sizes[r.request().url().split('/').pop().split('?')[0]] || 0) * 8) / (NET * 1000)
+let line = 0
+const slow = async (page) => { // (every fetched piece of a building, ours and the great ones, shares the line)
+  if (!NET) return
+  await page.route(/stream-baked\/near-|\/great-[a-z]+-[a-z]+\.js/, async (r) => {
+    const f = new URL(r.request().url()).pathname.slice(1), now = Date.now()
+    let bytes = 0; try { bytes = gzipSync(readFileSync(f)).length } catch {}
+    line = Math.max(line, now) + (bytes * 8) / (NET * 1000)
     await wait(line - now + 200)
     await r.continue().catch(() => {})
   })
 }
+const { SWING, START } = process.env
+const g = await open({ stream: true, extra: '&map=2' + QUERY, at: START ? { x: 0, z: 12 } : { x: -84, z: 205 }, begin: !START, routes: async (page) => { await slow(page); await page.route('**/great-view.js*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + '\n;globalThis.__greats = all' }) }) } }), { page } = g
+if (!START) await page.evaluate(() => __stream.done)
+await page.addStyleTag({ content: 'body > *:not(#world) { visibility: hidden !important }' })
 await page.evaluate(() => {
   const R = window.requestAnimationFrame; let held = null, lost = 0, last = 0 // (it goes on from where it stopped: a jump would finish other changes unseen)
   window.__hold = (on) => { if (on) held ??= last; else if (held !== null) (lost = null), (held = null) }
   window.requestAnimationFrame = (f) => R((t) => { if (held === null) { if (lost === null) lost = t - last - 16; last = t - lost } f(held ?? last) })
+  window.__now = () => last
   const seen = new WeakMap()
   window.__rough = {}; window.__count = {}
   window.__watch = () => { // the next change in sight, or 'end'
@@ -53,13 +58,17 @@ await page.evaluate(() => {
 const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
 const W = 393, H = 659
 const gray = (f) => execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vf', `scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 25 })
-for (const [name, [a, b]] of Object.entries(WAYS)) {
-  await page.evaluate(([a, b, tilt]) => { __hold(false); __t.travel(null); Object.assign(__t.p, { x: a[0], z: a[1] }); __cam(Math.atan2(a[0] - b[0], a[1] - b[1]), tilt, 26) }, [a, b, TILT])
-  await wait(6000)
-  await page.evaluate(([x, z]) => { __stream.laid.shown = 1e9; window.__rough = {}; window.__count = {}; __t.travel({ x, z }) }, b)
+const JUMPS = { begin: null, forum: [0, 15], trajan: [-60, -190], colosseum: [246, 54], aventine: [-216, 369] }
+for (const [name, [a, b]] of START ? Object.entries(JUMPS).map(([k, v]) => [k, [v, null]]) : Object.entries(WAYS)) {
+  if (START) await page.evaluate((a) => { __hold(false); __stream.laid.shown = 1e9; window.__rough = {}; window.__count = {}; window.__until = __now() + 12000; if (a) Object.assign(__t.p, { x: a[0], z: a[1] }) }, a)
+  if (START && !a) await page.evaluate(() => (document.querySelector('#seasoned') && !document.querySelector('#begin').offsetParent ? document.querySelector('#seasoned') : document.querySelector('#begin')).click())
+  if (!START) await page.evaluate(([a, b, tilt]) => { __hold(false); __t.travel(null); Object.assign(__t.p, { x: a[0], z: a[1] }); const y = Math.atan2(a[0] - b[0], a[1] - b[1]); window.__turned = 0; window.__tilt = tilt; window.__yaw = () => y; __cam(y, tilt, 26) }, [a, b, TILT])
+  if (!START) await wait(6000)
+  if (!START) await page.evaluate(([x, z]) => { __stream.laid.shown = 1e9; window.__rough = {}; window.__count = {}; __t.travel({ x, z }) }, b)
   const list = []
-  for (let n = 0; n < 60; n++) {
-    const e = await page.evaluate(() => new Promise((ok) => { let still = 0; __hold(false); const t0 = performance.now(); const f = () => { const e = __watch(); if (e) { __hold(true); return ok(e) } still = __t.path.length ? 0 : still + 1; still > 90 || performance.now() - t0 > 40000 ? ok(null) : requestAnimationFrame(f) }; f() }))
+  for (let n = 0; n < 80; n++) {
+    const e = await page.evaluate(([swing, start]) => new Promise((ok) => { let still = 0; __hold(false); const t0 = performance.now(); const f = () => { const e = __watch(); if (e) { __hold(true); return ok(e) } still = __t.path.length ? 0 : still + 1; if (swing && still > 20 && !(window.__turned >= 6.3)) { if (!window.__turned) window.__from = __yaw(); window.__turned = (window.__turned || 0) + 6.3 / 360; __cam(__from + __turned, __tilt, 26); still = 21 }
+      (start ? __now() > __until : still > 90) || performance.now() - t0 > 40000 ? ok(null) : requestAnimationFrame(f) }; f() }), [!!SWING, !!START])
     if (!e) break
     const f = (k) => `${OUT}/${name}-${String(n).padStart(2, '0')}-${k}.png`
     for (const [k, mix] of [['before', 0.001], ['after', 0.999]]) { await page.evaluate((m) => (__it.mix = m), mix); await frame(); await page.screenshot({ path: f(k) }) }
