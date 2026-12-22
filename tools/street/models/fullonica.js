@@ -1,5 +1,5 @@
 // The fullonica, the fuller's workshop: three for the city lots, and a unit for joined rows. Sources and guesses: sources/fullonica.md
-import { P, C, dim, pi, lamp, faces, pitched, awning, wallLamp, fleck, bar, casement as win, door, oldFace, dado, patch, timbered, hipped, pier, rope } from '../kit/parts.js'
+import { P, C, dim, pi, lamp, faces, pitched, awning, wallLamp, fleck, bar, casement as win, door, oldFace, dado, patch, worn, timbered, hipped, pier, rope } from '../kit/parts.js'
 const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const RAW = 0xb07c4c, TILE = 0xc9653a, TUFA = 0xb9925f, LIME = 0xe2b79a, LIME2 = 0xc98f74, RIM = 0xf3e2c4, WICKER = 0xc08b46, SKIN = 0xc9814f, HAIR = 0x3a1f1c, INK = 0x33211c, OLIVE = 0x7d8c46
@@ -315,7 +315,7 @@ function hall(b) {
   rack(b, [x1, 4.0, -4.75], [6.5, 3.7, -4.75], [[0.27, 1.5, 1.3, null], [0.67, 1.7, 1.45, WHITE, 'hem']]); if (b.level) b.limb([6.5, 0.03, -4.75], [6.5, 3.85, -4.75], 0.08, 0.06, P.wood, b.fine ? 5 : 3, false)
   // the street side: jars of fuller's earth, dirty washing, brushes
   jar(b, -2.2, FZ + 0.45, 0.95); jar(b, -6.05, FZ + 0.45, 0.85, P.clayPale); basket(b, -5.35, FZ + 0.62, 0.85)
-  patch(b, F.l[0], -0.5, 3.1, 1.6, 1.0); patch(b, F.l[0], 3.2, 2.2, 1.3, 1.1, 'mend'); patch(b, F.b[0], -0.4, 2.7, 1.6, 1.1); patch(b, F.b[0], 3.3, 3.5, 0.5, -1.8, 'crack'); patch(b, F.r[0], -0.4, 3.0, 1.4, 0.8, 'mend')
+  patch(b, F.l[0], 3.2, 2.2, 1.3, 1.1, 'mend'); patch(b, F.b[0], 3.3, 3.5, 0.5, -1.8, 'crack'); patch(b, F.r[0], -0.4, 3.0, 1.4, 0.8, 'mend')
   if (b.fine) for (let i = 0; i < 2; i++) brush(b, F.r[0], 2.42 - i * 0.45, 2.3)
   wallLamp(b, -2.18, 2.35, FZ + 0.05); lamp(b, 0, 2.4, FZ - 0.9, 4.2, 0, 0); lamp(b, bx, 2.3, FZ - 0.7, 3.4, 0, 0); if (b.fine) wallLampR(b, x1, 2.5, 1.6)
   lamp(b, x1 + 0.75, 2.65, 1.6, 3.4, 1, 3)
@@ -370,7 +370,7 @@ function narrow(b) {
   for (const [q, c, dr] of [[2.35, SEA, 1.35], [1.0, SAFFRON, 1.5]]) { const p = [x0 + 0.02, 5.35, q], e = [-3.75, 5.6, q]; if (b.level) { b.limb(p, e, 0.045, 0.04, P.pale, b.fine ? 5 : 3, false); if (b.fine) b.limb([x0 + 0.02, 4.55, q], [-2.6, 5.42, q], 0.035, 0.03, P.wood, 4, false) } sheet(b, p, e, [0.62, 1.15, dr, c]) }
   jar(b, -4.3, 3.6, 0.72, P.clayPale); jar(b, 4.4, FZ + 0.42, 0.8); basket(b, 1.95, FZ + 0.45, 0.72, [WHITE, SAFFRON, ROSE])
   owl(b, -0.22, 4.66, U - 0.05, 0.3, 0.75)
-  patch(b, F.r[0], 0, 2.4, 1.6, 1.1); patch(b, G.r[0], 3.0, 5.2, 1.1, 1, 'mud'); patch(b, F.b[0], 0.2, 2.6, 1.3, 0.9); patch(b, G.b[0], 0, 5.3, 1.2, 1, 'mud'); patch(b, F.l[0], 0.2, 2.6, 1.3, 0.8, 'mend')
+  patch(b, F.l[0], 0.2, 2.6, 1.3, 0.8, 'mend')
   wallLamp(b, -1.62, 2.4, FZ); lamp(b, 0, 2.4, FZ - 0.9, 4, 0, 0); lamp(b, px, 2.4, FZ - 0.5, 3.4, 0, 0); lamp(b, 1.3, 5.9, U - 1, 2.6, 0, 0); if (b.fine) hangingLamp(b, 1.3, 6.3, U - 1.5)
 }
 
@@ -411,7 +411,7 @@ function court(b) {
   if (b.level) { b.box(-4.0, 0, -2.9, 0.5, 1.2, 0.42, P.travertine, 'fblrt'); b.box(-4.0, 1.2, -2.9, 0.34, 0.34, 0.36, C.bronze, 'fblrt'); b.lit(0.5, () => b.both(() => b.quad([-4.1, 0.92, -2.22], [-3.9, 0.92, -2.22], [-3.93, 1.42, -2.72], [-4.07, 1.42, -2.72], FOAM))) }
   man(b, -4.75, -0.02, -2.1, 0.5, { pose: 'wade', c: 0xd9b48a })
   stalls(b, -2.35, -5.32, 0, stallCount, { back: 2.1, men: { 0: { c: 0xc98a34 }, 2: { c: 0xb5623a, hair: 0x2c1c18 }, 3: { c: 0x4f7f86, near: 1 } } })
-  b.flag(1, () => b.box(-2.35, 0, -5.38, 7.88, 2.19, 0.1, P.plaster, 'b')); if (b.level) { const m = (u, v, h) => [-u, v, -5.43 - h]; patch(b, m, 3.9, 1.35, 1.6, 1.0); if (b.fine) patch(b, m, 0.4, 1.1, 1.2, 0.8, 'mend') }
+  b.flag(1, () => b.box(-2.35, 0, -5.38, 7.88, 2.19, 0.1, P.plaster, 'b')); if (b.level) { const m = (u, v, h) => [-u, v, -5.43 - h]; if (b.fine) patch(b, m, 0.4, 1.1, 1.2, 0.8, 'mend') }
   if (!b.level) flat(b, 2.7, -5.45, -1.16, 0.05, 2, P.wood)
   if (b.level) low(b, 1.62, -5.25, 2.1, -5.25, 2.1); low(b, 3.3, -5.25, a0, -5.25, 2.1); low(b, -6.5, -5.3, -6.5, FZ - 0.1, 0.95); low(b, -6.62, FZ - 0.1, -4.35, FZ - 0.1, 0.95)
   if (b.level) { b.box(2.7, 0.05, -5.25, 1.16, 1.95, 0.1, P.wood, 'fblrt'); if (b.fine) for (const y of [0.4, 1.5]) b.box(2.7, y, -5.25, 1.1, 0.12, 0.16, P.iron, 'fb') }
@@ -422,7 +422,7 @@ function court(b) {
   rack(b, [-6.0, 2.75, 1.2], [-6.0, 2.75, 3.55], [[0.5, 1.9, 1.6, WHITE, 'hem']], 0.03)
   cage(b, -4.95, 0.03, 2.75, { turn: -1.25, cloth: null })
   jar(b, 2.05, FZ + 0.42, 0.95); jar(b, 5.95, FZ + 0.42, 0.85, P.clayPale); basket(b, -2.75, FZ - 0.3, 0.8); if (b.fine) { basket(b, -1.3, 0.3, 0.75, [WHITE, SEA, ROSE]) }
-  patch(b, F.r[0], 0.2, 2.2, 1.5, 1.0); patch(b, W.r[0], 0.2, 1.9, 1.6, 1.1, 'mend'); patch(b, W.r[0], 2.4, 3.4, 1.2, 0.8); patch(b, W.b[0], -0.7, 3.5, 1, 0.8); patch(b, F.l[0], 0.1, 2.3, 1.4, 0.9); if (b.fine) for (let i = 0; i < 2; i++) brush(b, W.l[0], wu(-3.0) + i * 0.32, 2.3, 0.75)
+  worn(b, F.r[0], 0.2, 2, 1.4, 0.7); patch(b, W.r[0], 0.2, 1.9, 1.6, 1.1, 'mend'); if (b.fine) for (let i = 0; i < 2; i++) brush(b, W.l[0], wu(-3.0) + i * 0.32, 2.3, 0.75)
   wallLamp(b, 2.35, 2.5, FZ); lamp(b, 0, 2.3, FZ - 0.9, 4.2, 0, 0); lamp(b, -1.95, 2.85, 0.2, 3.9, 1, 3)
   if (b.fine) hangingLamp(b, -1.95, CH - 0.3, -0.4)
 }
@@ -458,7 +458,7 @@ function row(b) {
   rack(b, [-4.05, 5.75, 3.55], [4.05, 5.75, 3.55], [[0.17, 2.0, 1.25, SAFFRON], [0.47, 1.2, 1.15, WHITE, 'clavi'], [0.79, 2.0, 1.25, null, 'hem']], H)
   pitched(b, 0, (zu + B) / 2, w, zu - B, eave, { rise: 0.42, out: 0.4, end: 0, boards: [], vent: false, pitch: 0.95, row: 1.0 })
   const bh = [door(-0.7, 1.1, 0.1, 2.3), win(-3.0, 1.9, 0.7, 0.9, 'lattice', RAW), win(2.4, 1.9, 0.7, 0.9, 'half', hue), win(-2.6, 4.6, 0.7, 1, 'open', RAW), win(0.3, 4.6, 0.7, 1, 'shut', RAW), win(3.0, 4.6, 0.7, 1, 'open', RAW)]
-  oldFace(b, F.b, 0, eave, P.plaster, bh, { foot: 0.78 }); if (b.level) dado(b, F.b, 0, 1.0, wine, bh, C.gold); patch(b, F.b[0], 0.9, 3.5, 1.5, 0.8)
+  oldFace(b, F.b, 0, eave, P.plaster, bh, { foot: 0.78 }); if (b.level) dado(b, F.b, 0, 1.0, wine, bh, C.gold)
   // the back yard
   ground(b, -4.4, 4.4, -5.9, B)
   basins(b, 3.75, -4.0, -pi / 2, 1.8, [[2.3, 1.2, CRIMSON], [2.35, 0.88, null], [2.45, 0.56, WHITE]])

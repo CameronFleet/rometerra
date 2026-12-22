@@ -576,7 +576,7 @@ function owl(b) { b.blob(0, 0.5, 0, 0.27, 0.45, 0.25, 0xa87a4a, 8); b.blob(0, 0.
 const shut = (b) => { for (const q of D.doors) { for (const e of [-1, 1]) b.at(q.x + e * q.w, P, D.inner + 0.3, () => leaf(b, q.w, q.h, true), 0, [-e, 1, 1]); b.box(q.x, P + 0.01, D.inner + 0.44, 0.16, q.h - 0.02, 0.1, gilt, 'flr'); panel(b, F(D.inner + 0.3), q.x - q.w, q.x + q.w, P, P + 0.06, 0.1, dim(bronze, 0.5)) } }
 // ---------------------------------------------------------------------------------------------- the gallery's hill and city
 // The map's ground, rock, walls, roads, house plots and monuments as plain blocks round the terrace, so the wall and the view can be judged. Not for the game.
-const maps = ['v2.1', 'v2.1-PROVISIONAL-capitoline', 'v1.1'].map((v) => new URL(`../plan/${v}/`, import.meta.url)) // the newest there is
+const maps = ['v3.3', 'v2.1', 'v2.1-PROVISIONAL-capitoline', 'v1.1'].map((v) => new URL(`../plan/${v}/`, import.meta.url)) // the newest there is
 function around(b) {
   const root = maps.find((u) => existsSync(new URL('hills.json', u))), read = (f) => (existsSync(new URL(f + '.json', root)) ? JSON.parse(readFileSync(new URL(f + '.json', root), 'utf8')) : []), hills = read('hills')
   const c = cos(0.5585), s = sin(0.5585), city = (u, v) => [-155 + u * c + v * s, -22.5 - u * s + v * c], here = (x, z) => [(x + 155) * c - (z + 22.5) * s, (x + 155) * s + (z + 22.5) * c]
@@ -614,7 +614,7 @@ function around(b) {
         const mid = at((k + 0.5) / m, 0); if (within(mid[0], mid[2], 0)) continue
         const f = (h0, h1 = h0) => [at(k / m, 1, h0), at((k + 1) / m, 1, h1), at((k + 1) / m, -1, h1), at(k / m, -1, h0)]
         if (!stair) { b.quad(...f(), b.jit(0x8a8073, 0.05)); continue }
-        const h = y[0] + ((y[1] - y[0]) * (k + (y[1] > y[0] ? 1 : 0))) / m, low = h - 0.1625; b.both(() => { b.quad(...f(h), b.jit(pale, 0.05)); b.quad(at(k / m, 1, low), at(k / m, -1, low), at(k / m, -1, h), at(k / m, 1, h), dim(pale, 0.75)); for (const e of [-1, 1]) b.quad(at(k / m, e, h - 3), at((k + 1) / m, e, h - 3), at((k + 1) / m, e, h + 0.7), at(k / m, e, h + 0.7), tufa) })
+        const h = y[0] + ((y[1] - y[0]) * (k + (y[1] > y[0] ? 1 : 0))) / m, low = h - 0.1625; b.both(() => { b.quad(...f(h), b.jit(pale, 0.05)); b.quad(at(k / m, 1, low), at(k / m, -1, low), at(k / m, -1, h), at(k / m, 1, h), dim(pale, 0.75)); for (const e of [-1, 1]) if (![k / m, (k + 1) / m].some((t) => { const g = at(t, e); return within(g[0], g[2], 0) })) b.quad(at(k / m, e, h - 3), at((k + 1) / m, e, h - 3), at((k + 1) / m, e, h + 0.7), at(k / m, e, h + 0.7), tufa) })
       }
     }
   }

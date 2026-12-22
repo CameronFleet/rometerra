@@ -51,10 +51,10 @@ export function onDuty(s, id) {
 }
 export const shopShut = (s, shop) => !!shop?.item && !stallOpen(cityMood(s), shops.indexOf(shop))
 // The street rivals by the spawn (Forum steps, Via Sacra) stay away while a new
-// player's prologue is running, until the First Day's fight lesson calls for them.
+// player's first lessons are running, until the First Day's fight lesson calls for them.
+// Whoever skips the lessons skips this too, and so does an old save that skipped them.
 export const spawnRivals = turf.filter((e) => e.street && ['Forum steps', 'Via Sacra'].includes(e.name)).map((e) => e.key)
-export const calmSpawn = (s) =>
-  s.intro != null ? s.intro < 3 : !!s.opening && !Q.done(s, 'prologue') && s.focus === 'q:prologue' && (Q.current(s, 'prologue')?.id !== 'letter')
+export const calmSpawn = (s) => s.intro != null && s.intro < 3
 export const ORATORY_CHECK = 5
 export const URSUS = { accuracy: 16, defence: 14, hit: 4, block: 0, max: 22 }
 // F3: the street fight on the steps takes input (pure, Node-tested). Strike while Ursus is

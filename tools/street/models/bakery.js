@@ -1,5 +1,5 @@
 // The bakery (pistrinum) with its mills: three for the city lots, and a unit for joined rows. Sources and guesses: sources/bakery.md
-import { P, C, dim, pi, lamp, faces, pitched, slope, awning, wallLamp, sack, fleck, bar, casement as win, door, oldFace, dado, patch, timbered, hipped, pier, archway, rowsOf } from '../kit/parts.js'
+import { P, C, dim, pi, lamp, faces, pitched, slope, awning, wallLamp, sack, fleck, bar, casement as win, door, oldFace, dado, patch, worn, timbered, hipped, pier, archway, rowsOf } from '../kit/parts.js'
 const both = [-1, 1]
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const LAVA = 0x665a5c, LAVA2 = 0x54494c, LEAD = 0xb9bcc0, FLOUR = [1.02, 0.98, 0.86], CRUST = 0xd98a3a, CUT = 0x8a4518, TILE = 0xc9653a, SOOT = 0x3a2a24, DARK = 0x2c1912
@@ -350,7 +350,7 @@ function yard(b) {
     ['l', [win(-2.6, 2.7, 0.7, 0.9, 'lattice', GREEN), win(1.4, 2.8, 0.7, 0.9, 'half', GREEN)], []],
     ['b', [door(2.2, 1.1, 0.1, 2.3), win(-1.9, 2.7, 0.7, 0.9, 'open', RAW)], [[1.35, 3.05]]]]) { oldFace(b, F[k], 0, eave, P.plaster, holes, { foot: 0.8 }); if (b.level) blocks(b, F[k], 0, 0.9, gaps) }
   pitched(b, cx, z, w, d, eave, { out: 0.45, end: 0.35, pitch: 0.95, row: 1.5 })
-  patch(b, F.l[0], 2.9, 2.0, 1.6, 1.2); patch(b, F.l[0], -0.6, 3.6, 1.5, 0.9, 'mend'); patch(b, F.b[0], 0, 1.9, 1.5, 1.1); patch(b, F.b[0], -3.3, 3.4, 0.5, -1.8, 'crack'); patch(b, F.r[0], 1.2, 3.7, 1.1, 0.8)
+  worn(b, F.l[0], 2.9, 1.85, 1.5, 0.75); patch(b, F.b[0], -3.3, 3.4, 0.5, -1.8, 'crack')
   // the shop, and the kneading room beside it
   shop(b, 0, FZ, 3.2)
   const kx = -4.15, kw = 2.8
@@ -397,7 +397,7 @@ function corner(b) {
   pitched(b, cx, zz, w, D, top2, { along: 'z', rise: 0.5, out: 0.4, end: 0.42, vent: false, pitch: 0.97, row: 1.4 })
   const gz = FZ + j
   sign(b, cx, top2 + 0.62, gz + 0.02, 0.5)
-  patch(b, F.l[0], 0.1, 2.5, 1.5, 1.1); patch(b, G.l[0], 3.3, 5.2, 1, 1, 'mud'); patch(b, F.b[0], -0.1, 2.6, 1.3, 0.9); patch(b, G.b[0], 0.1, 5.4, 1.1, 1, 'mud'); patch(b, F.r[0], -0.4, 2.9, 1, 0.6, 'mend')
+  patch(b, F.r[0], -0.4, 2.9, 1, 0.6, 'mend')
   // the oven in the side yard, the hand mill in front of it
   ground(b, x1, 4.75, -4.95, 3.6)
   oven(b, 3.3, 0.35, 1.3, { up: 4.15, top: 2.6 })
@@ -428,7 +428,7 @@ function works(b) {
   hipped(b, 0, z, w, d, eave, { out: 0.38, rise: 0.5, pitch: 1.02, row: 1.5 })
   if (b.level) { b.box(0, 3.34, FZ + 0.05, w + 0.1, 0.62, 0.1, P.wine, 'flrtd'); for (const y of [3.28, 3.96]) b.box(0, y, FZ + 0.07, w + 0.16, 0.08, 0.16, P.travertine, 'flrtd') } else b.box(0, 3.3, FZ + 0.05, w, 0.7, 0.1, P.wine, 'f')
   if (b.level) sign(b, 0, 5.15, FZ + 0.02, 0.46)
-  patch(b, F.r[0], -0.4, 3.9, 1.3, 1); patch(b, F.b[0], -1, 3.4, 1.1, 0.9); patch(b, F.l[0], 3.2, 5.4, 1, 0.8, 'mend')
+  patch(b, F.l[0], 3.2, 5.4, 1, 0.8, 'mend')
   // the mill shed: a tiled lean-to on tufa piers, open to the street and the side
   const L = -6.35, zc = -0.75, zl = 8.7, hi = 4.25, lo = 3.05
   ground(b, L - 0.15, -X, zc - zl / 2, FZ + 0.1)
@@ -509,7 +509,6 @@ function row(b) {
   oldFace(b, F.b, 0, eave, P.plaster, [...bh, ...t.b], { foot: 0.78 })
   for (const k of 'lr') { oldFace(b, F[k], 0, eave, P.plaster, [], { foot: 0.8, step: 3.2 }); const s = k === 'l' ? 1 : -1, X = (-s * w) / 2; b.flag(1, () => { const p = [[X, H, FZ + 0.4], [X, H, FZ], [X, eave, FZ], [X, eave, FZ + 0.4]]; s < 0 ? b.quad(...p, P.plaster) : b.quad(p[1], p[0], p[3], p[2], P.plaster) }); patch(b, F[k][0], s * 0.7, 2.3, 2.2, 1.7, 'mend'); patch(b, F[k][0], -s * 1.3, 5.2, 1.8, 1.2, 'mend'); patch(b, F[k][0], -s * 0.6, 1.2, s * 0.6, 2.9, 'crack') }
   pitched(b, 0, z + 0.2, w, d + 0.4, eave, { out: 0.4, end: 0, boards: [], vent: false, pitch: 0.9, row: 1.25 })
-  patch(b, F.b[0], 0.5, 3.6, 1.4, 0.8)
   // the back yard: the dome, its chimney up past the eaves, the woodpile
   ground(b, -4.4, 4.4, -5.9, B)
   oven(b, ax, B + 0.4, 1.55, { front: false, up: 0, W: 3.1 })

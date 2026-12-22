@@ -12,7 +12,7 @@ import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
 const PLAIN = [0xffffff, 0xffffff, 0xffffff]
-const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 2.8 // the kit's own sizes, metres
+const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 2.8, LAP = 0.45 // the kit's own sizes, metres
 const pick = (list, v) => { let t = v * list.reduce((a, q) => a + q[1], 0); return (list.find((q) => (t -= q[1]) < 0) || list.at(-1))[0] }
 const taken = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, 2.7) || !!onStair(x, z, 1) }
 
@@ -105,12 +105,15 @@ export function depthAt(q, t, most) {
 export function wallThings() {
   const out = [], banks = [], rims = []
   const planned = walls.some((w) => w.features.length)
+  // Where one line of rock ends and another begins close by, the face goes on: how far the gap is, or null at a true end.
+  const ends = walls.filter((w) => w.rock).flatMap((w) => { const a = w.segs[0], b = w.segs.at(-1); return [[w, a.x, a.z], [w, b.x + b.dx * b.l, b.z + b.dz * b.l]] })
+  const meets = (w, last) => { const [, x, z] = ends.find((e, i) => e[0] === w && (i % 2 === 1) === last), d = Math.min(9, ...ends.filter((e) => e[0] !== w).map((e) => Math.hypot(e[1] - x, e[2] - z))); return d < 2.6 ? d : null }
   for (const w of walls) w.segs.forEach((q, i) => {
     const here = w.features.map((f) => ({ ...f, at: f.at - q.s }))
     const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
     const yaw = Math.atan2(-q.dz, q.dx), lean = (q.t1 - q.t0) / q.l, bend = (a, b) => a && b && a.dx * b.dx + a.dz * b.dz < 0.985
     const P = (t, back) => [q.x + q.dx * t + q.dz * back, q.z + q.dz * t - q.dx * back]
-    for (const [from, to, a0, a1] of stretches(q, (i === 0 && !w.on0) || bend(w.segs[i - 1], q), (i === w.segs.length - 1 && !w.on1) || bend(q, w.segs[i + 1]), w.rock)) {
+    for (const [from, to, a0, a1] of stretches(q, (i === 0 && !w.on0 && !(w.rock && meets(w, false) !== null)) || (!w.rock && bend(w.segs[i - 1], q)), (i === w.segs.length - 1 && !w.on1 && !(w.rock && meets(w, true) !== null)) || (!w.rock && bend(q, w.segs[i + 1])), w.rock)) {
       const rocks = Math.max(1, Math.round((to - from) / CLIFF_WIDE)), pieces = w.rock ? Array(rocks).fill([(to - from) / rocks, CLIFF_WIDE, null]) : parts(from, to, here)
       let t = from
       pieces.forEach(([l, k, what], n) => {
@@ -122,10 +125,13 @@ export function wallThings() {
           const rows = Math.ceil(h / (CLIFF * 1.12)), sy = h / rows / (CLIFF + 0.3), sz = Math.max(0.12, Math.min(1, room / CLIFF_DEEP))
           // (a street close to its foot: it stands further in)
           const shy = [0, 0.25, 0.5, 0.75, 1].some((u) => taken(...P(t + l * u, -0.7))) ? 0.7 * sz : 0
+          // Each rock laps over the next, also where a line bends or another begins: or one looks between them, behind the hill.
+          const free = (u) => !taken(...P(u, 0)) && !taken(...P(u, 2)), more = (last) => LAP + (i === (last ? w.segs.length - 1 : 0) && n === (last ? pieces.length - 1 : 0) ? (meets(w, last) || 0) / 2 : 0)
+          const lo = !(a0 && n === 0) && free(t - more(false)) ? more(false) : 0, hi = !(a1 && n === pieces.length - 1) && free(t + l + more(true)) ? more(true) : 0
           for (let r = 0; r < rows; r++) {
-            const back = CLIFF_OUT * sz + shy + (rows > 1 ? r * Math.min(0.9, (CLIFF_DEEP - CLIFF_OUT) * 0.2) * sz : 0), [a, b] = P(m, back)
+            const back = CLIFF_OUT * sz + shy + (rows > 1 ? r * Math.min(0.9, (CLIFF_DEEP - CLIFF_OUT) * 0.2) * sz : 0), [a, b] = P(m + (hi - lo) / 2, back)
             const end = r === rows - 1 && h < 11 && l > 4 && ((a0 && n === 0) || (a1 && n === pieces.length - 1))
-            put(end ? 'cliffEnd' : 'cliff' + 'ABC'[Math.floor(roll(x, z, r + 1) * 3)], a, base + (h / rows) * r, b, (l / CLIFF_WIDE) * 1.02 * (end && a0 && n === 0 ? -1 : 1), sy, sz)
+            put(end ? 'cliffEnd' : 'cliff' + 'ABC'[Math.floor(roll(x, z, r + 1) * 3)], a, base + (h / rows) * r, b, ((l + lo + hi) / CLIFF_WIDE) * 1.02 * (end && a0 && n === 0 ? -1 : 1), sy, sz)
           }
         } else {
           const high = Math.max(1, Math.min(3, Math.round(h / COURSE))), fits = Math.abs(s - 1) < 0.2 && Math.abs(h / (high * COURSE) - 1) < 0.2 && Math.abs(lean) < 0.03
@@ -203,7 +209,7 @@ export function plantThings() {
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))
@@ -216,6 +222,13 @@ export function plantThings() {
       if (!lots.has(id)) lots.set(id, [])
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
+  }
+  // Single things where the plan puts them: a tree in a court or by a wall, a fountain at the foot of a stair.
+  for (const [kit, k, x, z, yaw, sx, sy] of PLAN?.loose || []) {
+    if (!plan[k] || !/horti|scalae/.test(kit)) continue
+    const id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
+    if (!lots.has(id)) lots.set(id, [])
+    lots.get(id).push({ k, x, y: elevation(x, z) - (kit === 'horti' ? 0.08 : 0), z, yaw, sx, sy, sz: Math.abs(sx), placed: true })
   }
   return [...lots.values()].map((parts) => {
     const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2

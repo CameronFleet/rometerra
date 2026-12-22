@@ -2,8 +2,8 @@
 // boards, the shopkeepers behind the nearest counters. The near versions are fetched once the game is running.
 // Inside a shop the room is the one it always was (art.js taberna); from the street only the new house is seen.
 import * as T from 'three'
-import { homes, bridges, words, models } from './houses.js'
-import { plan, take } from './houses-far.js'
+import { homes, bridges, words, models, shrineHouses, props, washing } from './houses.js'
+import { plan, take, near as fetchNear } from './house-kit.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { toWorld, toLocal } from './streetplan.js'
@@ -23,7 +23,20 @@ export const chalkHouses = (on) => (chalked = on)
 
 // ---- The painted boards: one picture with every wording, one mesh for them all.
 const CHALK = 'SATIS', WORDS = [...words, CHALK]
-const W = 1024, ROW = 80, COLS = 2, ROWS = Math.ceil(WORDS.length / COLS), H = ROW * ROWS
+const W = 1024, ROW = 80, COLS = 2, ROWS = Math.ceil(WORDS.length / COLS)
+// Below them the words painted on the bigger city's own models and hangings: each wording once, half the picture wide.
+const painted = new Map(), signed = [...homes, ...shrineHouses].filter((h) => h.signs?.length), wording = (g) => [g.text, g.w, g.h, g.ink, g.ground].join()
+let H = ROW * ROWS
+{
+  const down = [H, H]
+  for (const g of signed.flatMap((h) => h.signs)) {
+    if (painted.has(wording(g))) continue
+    const high = Math.min(480, Math.max(24, Math.round((512 * g.h) / g.w))), wide = Math.round(Math.min(512, (high * g.w) / g.h)), side = down[0] <= down[1] ? 0 : 1
+    painted.set(wording(g), { g, x: side * 512, y: down[side], w: wide, h: high })
+    down[side] += high + 6
+  }
+  H = Math.max(...down)
+}
 const INK = '#ffe3a6'
 function paint(c) {
   c.clearRect(0, 0, W, H)
@@ -35,6 +48,13 @@ function paint(c) {
     if (w === CHALK) (c.fillStyle = '#fff7dc'), (c.font = 'italic bold 70px Georgia')
     c.fillText(w, ((i % COLS) + 0.5) * (W / COLS), (Math.floor(i / COLS) + 0.5) * ROW + 2, W / COLS - 24)
   })
+  for (const { g, x, y, w, h } of painted.values()) {
+    if (g.ground) (c.fillStyle = g.ground), c.fillRect(x, y, w, h)
+    const lines = g.text.split('\n'), tall = h / lines.length
+    c.fillStyle = g.ink
+    c.font = '600 ' + Math.round(tall * 0.74) + 'px Cinzel, Georgia, serif'
+    lines.forEach((t, i) => c.fillText(t, x + w / 2, y + (i + 0.54) * tall, w * 0.94))
+  }
 }
 function lettering() {
   let map = null
@@ -66,20 +86,37 @@ function letters(h, chalk = false) {
   for (const [u, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     const [a, b] = toWorld(h, side + (u * w) / 2, z)
     at.push(a, y + (t * tall) / 2 + (PLAN ? elevation(h.x, h.z) - elevation(a, b) : 0), b) // (the hills lift a board, not its house)
-    uv.push(((i % COLS) + 0.5 + u * 0.49) / COLS, 1 - (Math.floor(i / COLS) + 0.5 - t * 0.46) / ROWS)
+    uv.push(((i % COLS) + 0.5 + u * 0.49) / COLS, 1 - ((Math.floor(i / COLS) + 0.5 - t * 0.46) * ROW) / H)
   }
   return { at, uv }
 }
+// ... and of words painted on a wall: at its place in the world, facing `yaw`, its height above the house's own ground.
+function lettersOn(h, g) {
+  const q = painted.get(wording(g)), base = elevation(h.x, h.z), at = [], uv = []
+  for (const [u, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const x = g.at[0] + (Math.cos(g.yaw) * u * g.w) / 2 + Math.sin(g.yaw) * 0.015, z = g.at[1] - (Math.sin(g.yaw) * u * g.w) / 2 + Math.cos(g.yaw) * 0.015
+    at.push(x, g.y + (t * g.h) / 2 + base - elevation(x, z), z)
+    uv.push((q.x + ((u + 1) / 2) * q.w) / W, 1 - (q.y + ((1 - t) / 2) * q.h) / H)
+  }
+  return { at, uv, yaw: g.yaw }
+}
+// All the words of a house as one: { at, uv, yaws }, four corners to each.
+function lettersOf(h) {
+  const all = [...(h.text ? [letters(h)] : []), ...(h.signs || []).map((g) => lettersOn(h, g))]
+  return all.length ? { at: all.flatMap((q) => q.at), uv: all.flatMap((q) => q.uv), yaws: all.map((q) => q.yaw ?? h.yaw) } : null
+}
+const facing = (h) => (h.letters.yaws || [h.yaw]).flatMap((a) => [0, 1, 2, 3].flatMap(() => [Math.sin(a), 0, Math.cos(a)]))
+const corners = (n) => Array.from({ length: n / 4 }, (_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)).flat()
 function boards(root, list) {
-  const pos = [], uv = [], normal = [], index = []
-  list.forEach((h, i) => {
+  const pos = [], uv = [], normal = []
+  for (const h of list) {
     const q = h.letters
+    h.slot = pos.length
     pos.push(...q.at)
     uv.push(...q.uv)
-    for (let k = 0; k < 4; k++) normal.push(Math.sin(h.yaw), 0, Math.cos(h.yaw))
-    index.push(...[0, 1, 2, 0, 2, 3].map((k) => i * 4 + k))
-    h.slot = i
-  })
+    normal.push(...facing(h))
+  }
+  const index = corners(pos.length / 3)
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
@@ -97,16 +134,17 @@ function showBoard(h, on) {
   if (h.boardOn === on) return
   h.boardOn = on
   const p = sheet.geometry.attributes.position
-  for (let i = 0; i < 12; i++) p.array[h.slot * 12 + i] = on ? h.letters.at[i] : i % 3 === 1 ? -50 : h.letters.at[i % 3]
-  p.addUpdateRange(h.slot * 12, 12)
+  const { at } = h.letters
+  for (let i = 0; i < at.length; i++) p.array[h.slot + i] = on ? at[i] : i % 3 === 1 ? -50 : at[i % 3]
+  p.addUpdateRange(h.slot, at.length)
   p.needsUpdate = true
 }
 function soloBoard(h) {
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(h.letters.at, 3))
-  g.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => [Math.sin(h.yaw), 0, Math.cos(h.yaw)]), 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(facing(h), 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(h.letters.uv, 2))
-  g.setIndex([0, 1, 2, 0, 2, 3])
+  g.setIndex(corners(h.letters.at.length / 3))
   const m = new T.Mesh(g, sheet.material)
   m.frustumCulled = false
   m.renderOrder = 1
@@ -121,7 +159,7 @@ export function buildHouses(scene, cut, picks, rooms) {
   kit.fill('mid', first.mid)
   const solid = new T.MeshBasicMaterial({ visible: false }),
     cube = new T.BoxGeometry(1, 1, 1)
-  const list = [...homes, ...bridges],
+  const list = [...homes, ...bridges, ...shrineHouses, ...props, ...washing],
     many = !!PLAN // the bigger city: nothing is put in the scene for a house until it is wanted
   for (const h of list) {
     // On the bigger map a house stands level on the ground at its middle: the hills would bend its walls and roof.
@@ -173,12 +211,13 @@ export function buildHouses(scene, cut, picks, rooms) {
   if (!many) for (const h of homes) roomsOf(h)
   // The houses as things that fade, by square (view.js).
   if (many) cut.houses = new Squares([...list.filter((h) => h.boxes.length).map((h) => h.entry), ...(cut.terraces || [])])
-  for (const h of homes) if (h.text) h.letters = letters(h)
+  for (const h of [...homes, ...signed]) h.letters ??= lettersOf(h)
   marks = homes.filter((h) => h.trade === 'tavern' || h.trade === 'insula').map((h) => ({ of: h, yaw: h.yaw, letters: letters(h, true) }))
-  for (const h of homes) if (h.text) h.boardOn = true // (as they are made)
+  const worded = [...new Set([...homes, ...signed])].filter((h) => h.letters)
+  for (const h of worded) h.boardOn = true // (as they are made)
   chalkOn = null
-  sheet = boards(scene, [...homes.filter((h) => h.text), ...marks])
-  town = new Town({ root: scene, kit, things: [...homes, ...bridges], name: 'houses', rigid: !!PLAN })
+  sheet = boards(scene, [...worded, ...marks])
+  town = new Town({ root: scene, kit, things: list, name: 'houses', rigid: !!PLAN })
   waiting = null
 }
 // Someone behind the counter, seen from the street: the shop's own clerk, brought forward (his place inside is kept).
@@ -187,7 +226,8 @@ function keeper(h, out) {
   h.clerk ??= room.children.find((m) => m.userData.person)
   if (!h.clerk) return
   h.clerk.home ??= h.clerk.position.clone()
-  if (out) h.clerk.position.set(-0.5 * h.sx * (h.flip ? -1 : 1), 0.1, h.front - 1.2 * h.sz)
+  if (out && h.seller) h.clerk.position.set(h.seller[0], 0.1, h.seller[1])
+  else if (out) h.clerk.position.set(-0.5 * h.sx * (h.flip ? -1 : 1), 0.1, h.front - 1.2 * h.sz)
   else h.clerk.position.copy(h.clerk.home)
   h.clerk.rotation.y = out ? 0 : 0.46
 }
@@ -205,7 +245,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   if (!town) return
   // The near versions are sent for in the game's first frames, and again if that failed.
   waiting ??= setTimeout(() =>
-    import('./houses-near.js')
+    fetchNear()
       .then((m) => {
         const packed = m.take()
         if (packed) town.fill('near', packed)

@@ -186,7 +186,8 @@ export function createView(canvas, state) {
         out = home ? home.front + 0.1 : q.d / 2
       shutterMatrix.makeRotationY(yaw)
       if (home) shutterMatrix.scale(new T.Vector3(0.87 * home.sx, 0.6, 1))
-      shutterMatrix.setPosition(q.x + Math.sin(yaw) * out, 0, q.z + Math.cos(yaw) * out)
+      const bay = q.bay || 0
+      shutterMatrix.setPosition(q.x + Math.sin(yaw) * out + Math.cos(yaw) * bay, 0, q.z + Math.cos(yaw) * out - Math.sin(yaw) * bay)
       shutters.setMatrixAt(n++, shutterMatrix)
     }
     shutters.count = n

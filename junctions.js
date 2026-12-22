@@ -175,9 +175,9 @@ function build() {
       hull: H.map(([x, z]) => [x, z]),
       edges,
       box: [minX, maxX, minZ, maxZ],
-      urban: roads.some((v) => v.urban),
+      slabbed: roads.some((v) => v.slabbed),
       kerb: Math.max(...roads.map((v) => v.kerb)),
-      side: Math.max(...roads.map((v) => (v.urban ? v.side : 0))),
+      side: Math.max(...roads.map((v) => (v.slabbed ? v.side : 0))),
       top,
     })
   }

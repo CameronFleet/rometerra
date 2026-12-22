@@ -2,6 +2,7 @@
 // lamplight, and writes houses-far.js (the plan of the arrays, the distant and middle versions: loaded with the city) and
 // houses-near.js (fetched once the game runs). Run after any change to the models:  node tools/street/bake.mjs
 //   ONLY=balcony,fish: a few, to time and count them; nothing is written
+//   node tools/street/bake.mjs city: the bigger city's own houses, to city-houses.js and city-houses-near.js (house-kit.js)
 //   node tools/street/bake.mjs hills: the bigger city's stairs, terrace walls, cliffs and greenery instead, to hills-far.js
 //   and hills-near.js (hill-view.js)
 // Per corner: position (3 x int16), colour and glow (4 x uint8, square-root coded), tag and sway. See town-mesh.js.
@@ -97,11 +98,38 @@ for (const id of ['balcony', 'tower', 'leaning']) {
 }
 for (const [id, draw] of Object.entries(trades)) list[id] = { draw(b) { draw(b); if (!b.lamps.length && !['arch', 'line'].includes(id)) lamp(b, 0, 2.3, -0.8, 4, 0, 0), lamp(b, 1.6, 2.7, 1.2, 2.2, 0, 0) } }
 
-const hills = process.argv.includes('hills'), into = hills ? 'hills' : 'houses'
+// The bigger city's own kit: the house models its plan names, what hangs on blank side walls and across its lanes, and its
+// small shrines; with them whatever of the older houses is still wanted there (OLD).
+const city = process.argv.includes('city'), OLD = null // null: all of them, while some models are still stood in for
+const KINDS = process.env.KINDS?.split(',') || ['insula/row', 'taberna/fish', 'domus/atrium']
+// Where each model's front wall stands, metres before the middle of its lot.
+const FRONT = { 'insula/row': 4.4, 'insula/cottage': 2.9, 'insula/leaning': 3.6, 'insula/balcony': 4.2, insula: 4.3, domus: 4.2, horreum: 3.95, thermopolium: 4, bakery: 4.6, taberna: 4.3, fullonica: 4.3 }
+// Where one walks in from the street, if not in the middle.
+const BAY = { 'insula/row': -4, 'insula/tower': 2, 'insula/leaning': 0.6, 'bakery/row': -2.3, 'fullonica/row': 2.35 }
+if (city) {
+  if (OLD) for (const id in list) if (!OLD.includes(id)) delete list[id]
+  for (const id of KINDS) {
+    const [kit, piece] = id.split('/'), [{ default: models }, { default: about }] = await Promise.all([import(`./models/${kit}.js`), import(`./plan/${kit}.js`)]), m = models.pieces[piece]
+    const door = about.doors[piece].at(kit === 'taberna' ? 1 : 0), front = FRONT[id] ?? FRONT[kit]
+    const people = about.kinds.find((k) => k.put.length === 1 && k.put[0].piece === piece)?.people || []
+    list[id] = { w: m.w, d: m.d, front, draw: m.draw, level: m.ground, strength: m.strength,
+      about: { ...(BAY[id] && { bay: BAY[id] }), solid: about.boxes[piece], door: [door[0], front], ...(about.signs?.[piece] && { signs: about.signs[piece] }), ...(kit !== 'insula' && kit !== 'domus' && { seller: people.find((p) => p[1] < front) }) } }
+  }
+  const [{ default: vicus }, { default: aedes }, { default: shrines }] = await Promise.all([import('./models/vicus.js'), import('./models/aedes.js'), import('./plan/aedes.js')])
+  for (const [id, m] of Object.entries(vicus.pieces)) if (/^(flank|line)/.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+  for (const [id, m] of Object.entries(aedes.pieces)) if (!/^(altarRound|tree)/.test(id)) list['aedes-' + id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength, about: shrines.signs[id] && { signs: shrines.signs[id] } }
+  // The street's single things (city-plan.js: loose).
+  const [{ default: street }, { default: taberna }] = await Promise.all([import('./models/street.js'), import('./models/taberna.js')])
+  for (const id of ['statue', 'handcart', 'altar', 'oxcart', 'dolia', 'sacks', 'timber', 'bench']) list['street-' + id] = { draw: street.pieces[id].draw, level: street.pieces[id].ground ?? 0.35 }
+  list['taberna-stallgreens'] = { draw: taberna.pieces.stallgreens.draw, level: 0.35 }
+  const { default: hung } = await import('./plan/vicus.js')
+  list.flanknotice.about = { signs: hung.signs.flanknotice }
+}
+const hills = process.argv.includes('hills'), into = hills ? 'hills' : city ? 'city-houses' : 'houses'
 if (hills) {
   for (const id in list) delete list[id]
   const [{ default: scalae }, { default: horti }] = await Promise.all([import('./models/scalae.js'), import('./models/horti.js')])
-  const skip = /^(hill|hills|bank|sides|lawn|terraces|cart|ramp|turn|path)|^(open|seat|stall)/ // the gallery's own ground, and what the game lays itself
+  const skip = /^(hill|hills|bank|sides|lawn|terraces|cart|ramp|turn|path)|^open/ // the gallery's own ground, and what the game lays itself
   for (const { pieces } of [scalae, horti]) for (const [id, m] of Object.entries(pieces)) if (!skip.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
 }
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: town-mesh.js puts the tag and the sway there
@@ -129,7 +157,7 @@ function pack(m, tag, sway, unit) {
 }
 const plan = {}, data = { far: {}, mid: {}, near: {} }
 let held = 0
-for (const [id, { draw, w, d, front, level, strength }] of Object.entries(list)) {
+for (const [id, { draw, w, d, front, level, strength, about }] of Object.entries(list)) {
   if (only && !only.includes(id)) continue
   let seed = 7
   for (const ch of id.replace(/Low|Awning/, '')) seed = (seed * 31 + ch.charCodeAt(0)) % 9973
@@ -145,7 +173,7 @@ for (const [id, { draw, w, d, front, level, strength }] of Object.entries(list))
   for (const b of drawn) b.pos.forEach((q, i) => { box[i % 3] = Math.min(box[i % 3], q); box[3 + (i % 3)] = Math.max(box[3 + (i % 3)], q) })
   const unit = +Math.max(0.0005, (Math.max(...box.map(Math.abs)) * 1.02) / 32000).toPrecision(7) // one for all versions, so that one place holds any
   const r = (q) => +q.toFixed(2)
-  plan[id] = { ...(w && { w, d, front }), box: box.map(r), u: unit, lamps: drawn[2].lamps.filter((l) => l[4] || l[5]).map((l) => l.map(r)) }
+  plan[id] = { ...(w && { w, d, front }), ...about, box: box.map(r), u: unit, lamps: drawn[2].lamps.filter((l) => l[4] || l[5]).map((l) => l.map(r)) }
   VERSIONS.forEach((v, k) => {
     const b = drawn[k], n = b.pos.length / 3, tag = new Uint8Array(n), sway = new Uint8Array(n)
     for (const [p, q, t] of b.marks) tag.fill(t, p, q)
@@ -163,7 +191,9 @@ if (!only) {
   const once = (name, value) => `let ${name} = ${JSON.stringify(value)}\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const t = ${name}\n  ${name} = null\n  return t\n}\n`
   const head = '// Made by tools/street/bake.mjs from the models beside it. Do not edit.\n'
   const far = head + 'export const plan = ' + JSON.stringify(plan) + '\n' + once('kit', { far: data.far, mid: data.mid }), near = head + once('kit', data.near)
-  writeFileSync(root + into + '-far.js', far)
+  if (city) // (a plain script, as city-data.js is: only the bigger map fetches it)
+    writeFileSync(root + 'city-houses.js', head + 'globalThis.ROME_HOUSES = ' + JSON.stringify({ plan, kit: { far: data.far, mid: data.mid } }) + '\n')
+  else writeFileSync(root + into + '-far.js', far)
   writeFileSync(root + into + '-near.js', near)
   console.log(into + '-far.js', (far.length / 1048576).toFixed(2), 'MB  near', (near.length / 1048576).toFixed(2), 'MB')
 }

@@ -1,5 +1,5 @@
 // The fabrica, where things are made by hand: a smith, a carpenter and a potter for the city lots, and a coppersmith for joined rows. Sources and guesses: sources/workshop.md
-import { P, C, dim, pi, lamp, faces, pitched, lean, awning, wallLamp, fleck, bar, casement as win, door, oldFace, dado, patch, timbered, pier, rope } from '../kit/parts.js'
+import { P, C, dim, pi, lamp, faces, pitched, lean, awning, wallLamp, fleck, bar, casement as win, door, oldFace, dado, patch, worn, timbered, pier, rope } from '../kit/parts.js'
 const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const RAW = 0xb07c4c, TILE = 0xc9653a, TUFA = 0xb9925f, TUFA2 = 0xa67c4e, SKIN = 0xc9814f, HAIR = 0x3a1f1c, INK = 0x33211c, WICKER = 0xc08b46, LEATHER = 0x8c4a2a
@@ -212,7 +212,7 @@ function smithy(b) {
   const c0 = X0, c1 = -1.35, e0 = -5.6, cy = 2.35, cw = c1 - c0, cd = z0 - e0, m = (c0 + c1) / 2, mz = (z0 + e0) / 2
   b.at(m, 0, mz, () => lean(b, 0, 0, cw, cd, cy, 0.22, { out: 0.34, pitch: 1.2 }), pi)
   b.flag(1, () => { b.box(c0 + 0.12, 0, mz, 0.24, cy, cd, P.plaster, b.level ? 'fblr' : 'l'); b.box(m, 0, e0 + 0.12, cw, cy, 0.24, P.plaster, b.level ? 'fblr' : 'bf') })
-  if (b.level) { const S = faces(m, mz, cw, cd); dado(b, S.b, 0, 0.9, RED, [], C.gold); dado(b, S.l, 0, 0.9, RED, [], C.gold); patch(b, S.b[0], 0.6, 1.6, 1.7, 0.8); patch(b, S.l[0], 0.3, 1.45, 1.2, 0.7, 'mend') }
+  if (b.level) { const S = faces(m, mz, cw, cd); dado(b, S.b, 0, 0.9, RED, [], C.gold); dado(b, S.l, 0, 0.9, RED, [], C.gold); patch(b, S.l[0], 0.3, 1.45, 1.2, 0.7, 'mend') }
   b.box(c1 - 0.08, cy - 0.12, mz, 0.2, 0.22, cd, P.wood, b.level ? 'lrd' : 'r')
   if (b.level) { b.box(c1 - 0.08, 0, e0 + 1.95, 0.18, cy - 0.1, 0.18, P.wood, 'fblr'); b.at(-4.0, 0, -3.5, () => b.lathe([[1.9, 0], [1.35, 0.55], [0.5, 1.25], [0, 1.35]], b.fine ? 9 : 5, [COAL, SOOT, COAL]), 0, [1, 1, 0.85]) }
   if (b.fine) for (const i of range(12)) { const a = i * 2.4, r = 1.2 + 0.95 * fleck(i, 2); b.box(-3.7 + Math.cos(a) * r, 0.02, -3.5 + Math.sin(a) * r * 0.8, 0.24, 0.18, 0.2, i % 2 ? COAL : SOOT, 'fblrt', a) }
@@ -248,9 +248,9 @@ function smithy(b) {
   if (b.level) b.at(6.19, 0.88, -0.02, () => wheel(b, 0.86, IRON2), 0, 1, 0, pi / 2 - 0.16)
   // outside: tools for the hand on the wall, a plough share, a basket of scrap
   rail(b, F.r[0], v(3.3), v(0.5), 2.15, ['tongs', 'hammer', 'tongs', 'sickle', 'hammer', 'tongs'], 1.05)
-  patch(b, faces(6.65, -2.4, 0.3, 6.5).r[0], 1.4, 0.85, 1.7, 0.8); patch(b, faces(3.5, e0, 5.9, 0.3).b[0], -1.2, 1.3, 1.5, 1.1, 'mend'); patch(b, faces(3.5, e0, 5.9, 0.3).b[0], 1.3, 2.1, 0.4, -1.3, 'crack')
+  patch(b, faces(3.5, e0, 5.9, 0.3).b[0], -1.2, 1.3, 1.5, 1.1, 'mend'); patch(b, faces(3.5, e0, 5.9, 0.3).b[0], 1.3, 2.1, 0.4, -1.3, 'crack')
   basket(b, 2.36, 3.3, 0.75, IRON2); basket(b, 3.0, -5.05, 0.62, COAL)
-  patch(b, F.l[0], 0, 3.1, 1.4, 0.8); patch(b, F.l[0], 2.0, 1.6, 1.0, 1.0, 'mend'); patch(b, F.b[0], -3.3, 3.5, 0.1, -0.5, 'crack'); patch(b, F.r[0], 1.9, 3.2, 1.2, 0.7)
+  patch(b, F.l[0], 2.0, 1.6, 1.0, 1.0, 'mend'); patch(b, F.b[0], -3.3, 3.5, 0.1, -0.5, 'crack')
   wallLamp(b, -2.0, 2.3, FZ + 0.05); lamp(b, 0, 2.4, FZ - 0.9, 4, 0, 0); lamp(b, bx, 2.3, FZ - 0.7, 3.2, 0, 0)
   lamp(b, fx, 1.75, fz + 0.75, 6, 1, 4); lamp(b, tx, 0.8, tz, 4.5, 1, 3)
 }
@@ -336,14 +336,13 @@ function carpenter(b) {
   if (b.level) { for (const q of both) for (const s of b.fine ? both : [0]) b.box(kx + s * 0.2, 0, kz + q * 0.8, b.fine ? 0.13 : 0.5, 0.84, 0.14, P.wood, 'fblr'); b.box(kx + 0.04, 1.0, kz + 0.05, 0.36, 0.07, 1.75, PINE, 'fblrt'); b.box(kx + 0.04, 1.07, kz + 0.1, 0.17, 0.17, 0.52, P.oak, 'fblrt') }
   if (b.fine) { b.box(kx + 0.04, 1.24, kz + 0.02, 0.12, 0.05, 0.12, IRON2, 'fblrt'); b.at(kx + 0.04, 1.3, kz - 0.14, () => b.both(() => b.lathe([[0.1, -0.06], [0.1, 0.06]], 6, CURL, 0, 5.2)), 0, 1, 0, pi / 2) }
   man(b, kx - 0.63, 0.03, kz + 0.08, pi / 2, { c: 0xc98a34, hair: 0x7a4a2a, L: [-0.16, 1.24, 0.64], R: [0.2, 1.24, 0.66] })
-  patch(b, faces(4.76, -2.2, 0.3, 5.5).r[0], 0.8, 0.85, 1.6, 0.8)
   shavings(b, 3.95, 0.03, 2.3, 0.75, 0.75, 14)
   // boards and a finished door against the wall
   const list = [[2.85, 3.1, PINE], [2.5, 2.75, PINE2], [2.15, 3.2, PINE], [0.38, 2.85, PINE2], [0.04, 3.15, PINE]]
   for (const [i, [q, h, c]] of (b.fine ? list : [[2.5, 3.1, PINE], [0.2, 3.0, PINE2]]).entries()) if (b.level) plank(b, [X1 + 0.52, 0.03, q], [X1 + 0.09, h, q + (b.fine ? 0.1 * fleck(i, 2) : 0)], b.fine ? 0.31 : 1.0, 0.05, c, [0, 0, -1])
   if (b.level) { const A = [X1 + 0.6, 0.03, 1.25], B = [X1 + 0.12, 2.35, 1.25]; plank(b, A, B, 1.15, 0.07, 0xa5592f, [0, 0, -1]); if (b.fine) for (const [a, c] of [[0.08, 0.46], [0.54, 0.92]]) for (const s of both) { const P0 = (t) => A.map((p, i) => p + (B[i] - p) * t + (i === 0 ? 0.085 : i === 2 ? s * 0.27 : 0.01)); plank(b, P0(a), P0(c), 0.4, 0.015, 0x86431f, [0, 0, -1]) } }
   basket(b, 2.1, FZ + 0.4, 0.66, CURL, 0.3)
-  patch(b, F.l[0], 0, 2.7, 1.5, 0.8); patch(b, G.l[0], 2.8, 5.1, 1.0, 1, 'mud'); patch(b, F.b[0], -0.1, 2.9, 1.2, 0.7, 'mend'); patch(b, G.b[0], 0, 5.1, 1.2, 1, 'mud'); patch(b, F.r[0], 2.2, 2.9, 1.3, 0.6)
+  worn(b, faces(4.76, -2.2, 0.3, 5.5).r[0], 0.8, 0.95, 1.5, 0.65); patch(b, F.b[0], -0.1, 2.9, 1.2, 0.7, 'mend')
   wallLamp(b, -1.62, 2.42, FZ); lamp(b, 0, 2.4, FZ - 0.9, 4, 0, 0); lamp(b, ox, 2.3, FZ - 0.6, 3.2, 0, 0); lamp(b, X1 + 0.7, 2.7, 2.9, 3, 1, 3); if (b.fine) wallLampR(b, X1, 2.55, 2.9)
 }
 const RED2 = 0xa8321f
@@ -440,7 +439,7 @@ function potter(b) {
   const tk = [2.0, 4.4, -2.0, -0.85]; b.box((tk[0] + tk[1]) / 2, 0, (tk[2] + tk[3]) / 2, tk[1] - tk[0], 0.5, tk[3] - tk[2], 0xc98f74, b.level ? 'fblr' : 'fl'); ground(b, ...tk, 0.5, P.travertine); ground(b, tk[0] + 0.16, (tk[0] + tk[1]) / 2 - 0.07, tk[2] + 0.16, tk[3] - 0.16, 0.51, SLIP); ground(b, (tk[0] + tk[1]) / 2 + 0.07, tk[1] - 0.16, tk[2] + 0.16, tk[3] - 0.16, 0.51, WET)
   if (b.level) { const lx = 5.75, A = [z0 - 0.95, 0.03], B = [z0 - 0.02, T + 0.75]; for (const s of both) b.limb([lx + s * 0.27, A[1], A[0]], [lx + s * 0.27, B[1], B[0]], 0.05, 0.045, P.pale, b.fine ? 4 : 3, false); if (b.fine) for (const i of range(9)) { const t = (i + 0.8) / 9.6; b.box(lx, A[1] + (B[1] - A[1]) * t, A[0] + (B[0] - A[0]) * t, 0.5, 0.06, 0.06, P.wood, 'fbt') } }
   if (b.fine) for (const [i, p] of [1.75, 2.12].entries()) jarOf(b, p, 0.0, FZ + 0.42 - i * 0.06, 0.95, i ? P.clayPale : CLAY, 0, -0.16)
-  patch(b, F.r[0], -1.0, 2.3, 0.9, 0.9); { const S = faces(sm, sq, sw, q1 - q0).b[0]; patch(b, S, -1.6, 1.9, 1.5, 1.1, 'mend'); patch(b, S, 1.9, 2.7, 0.5, -1.5, 'crack') }
+  { const S = faces(sm, sq, sw, q1 - q0).b[0]; patch(b, S, -1.6, 1.9, 1.5, 1.1, 'mend'); patch(b, S, 1.9, 2.7, 0.5, -1.5, 'crack') }
   wallLamp(b, 2.05, 2.15, FZ); lamp(b, 0, 2.3, FZ - 0.9, 4, 0, 0); lamp(b, bx, 2.2, FZ - 0.7, 3.4, 0, 0); lamp(b, kx, 0.8, kz + kr + 1.0, 5.5, 1, 3.6); lamp(b, kx, 3.7, kz, 2.4, 1, 0)
 }
 
@@ -495,7 +494,7 @@ function row(b) {
   pitched(b, 0, z, w, d, eave, { rise: 0.42, out: 0.42, end: 0, vent: false, boards: [], pitch: 1.0, row: 1.1 })
   chimney(b, bx - 0.9, FZ - 2.6, 0.8, eave + 0.5, 8.75)
   const bh = [door(-0.4, 1.1, 0.1, 2.3), win(-2.9, 1.9, 0.7, 0.9, 'lattice', RAW), win(3.0, 1.9, 0.7, 0.9, 'half', SEAL)]
-  oldFace(b, F.b, 0, eave, P.plaster, [...bh, ...up.b], { foot: 0.78 }); if (b.level) dado(b, F.b, 0, 1.0, hue, bh, C.gold); patch(b, F.b[0], 1.3, 3.4, 1.5, 0.8)
+  oldFace(b, F.b, 0, eave, P.plaster, [...bh, ...up.b], { foot: 0.78 }); if (b.level) dado(b, F.b, 0, 1.0, hue, bh, C.gold)
   // the back yard: a casting pit with its moulds, scrap to melt, charcoal
   ground(b, -4.4, 4.4, -5.9, B, 0.03, 0xc9a183)
   const yw = (a, c, p, q) => { const x = (a + c) / 2, r = (p + q) / 2; b.flag(1, () => b.box(x, 0, r, c - a, 2.1, q - p, P.plaster, 'fblr')); b.box(x, 2.1, r, c - a, 0.1, q - p, TILE, 't') }

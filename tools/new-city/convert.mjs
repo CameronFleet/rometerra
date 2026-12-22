@@ -8,12 +8,20 @@ import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pack, bedIn } from '../../plan-code.js'
+import aedes from '../street/plan/aedes.js'
 // Decided for the game: people only, whatever the plan allows.
 const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', 'steps-circus']
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
 const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
+// What hangs on side walls and between them, the small shrines, and single trees. A plan without them is whole all the same.
+const [shrines, dressing] = await Promise.all([load('shrines', []), load('dressing', {})])
+// Every single thing put somewhere by hand: trees in a court, a fountain at the foot of a stair, a cart. With its solid parts.
+const loose = Object.entries(dressing).flatMap(([k, list]) => (Array.isArray(list) && !['flanks', 'washing', 'findPlaces'].includes(k) ? list : []))
+const outlines = Object.fromEntries(await Promise.all([...new Set(loose.map((q) => q.kit))].map(async (k) => [k, (await import(`../street/plan/${k}.js`)).default.boxes || {}])))
+const SOLID = { statue: [1.4, 1.4], handcart: [2.2, 1.4], altar: [1.2, 1], oxcart: [2.4, 4.4], dolia: [2.4, 1.4], sacks: [1.8, 1.2], timber: [3.4, 1.2], bench: [1.8, 0.6] } // the street's props have no outline of their own
+const partsOf = (q) => (outlines[q.kit][q.piece] || (SOLID[q.piece] ? [[0, 0, ...SOLID[q.piece], 0, 1]] : [[0, 0, 0.5, 0.5, 0, 2]])).filter((b) => b[4] < 1.2).map((b) => b.slice(0, 4))
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 // Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
@@ -54,6 +62,12 @@ for (const o of ways) if (o.steps?.length) for (const i of [0, o.pts.length - 1]
 }
 const names = (list) => [...new Set(list)].sort()
 const cm = (n) => Math.round(n * 100)
+// Hangings go by their house: [house, piece, side -1 or 1, how far along its wall]. The game knows where its own walls stand.
+function hangings(keep) {
+  const at = new Map(keep.map((q, n) => [q.id, n])), list = (dressing.flanks || []).filter((f) => at.has(f.of)), pieces = names(list.map((f) => f.piece))
+  const v = (f) => { const q = keep[at.get(f.of)]; return (f.x - q.x) * Math.sin(q.yaw) + (f.z - q.z) * Math.cos(q.yaw) }
+  return { count: list.length, pieces, columns: { of: pack(list.map((f) => at.get(f.of))), piece: pack(list.map((f) => pieces.indexOf(f.piece))), side: pack(list.map((f) => f.scale[0])), v: pack(list.map((f) => cm(v(f)))) } }
+}
 async function write(keep, ground, sunk) {
   const sizes = names(keep.map((q) => q.w + 'x' + q.d)), trades = names(keep.map((q) => q.trade)), models = names(keep.map((q) => q.model))
   const row = new Map()
@@ -72,7 +86,7 @@ async function write(keep, ground, sunk) {
       columns: {
         x: col((q) => cm(q.x)), z: col((q) => cm(q.z)), yaw: col((q) => Math.round(q.yaw * 1e4)), size: col((q) => sizes.indexOf(q.w + 'x' + q.d)),
         trade: col((q) => trades.indexOf(q.trade)), model: col((q) => models.indexOf(q.model)), row: col((q) => row.get(q.group)),
-        flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0) | (/Aquila/.test(q.keep || '') ? 8 : 0)),
+        flags: col((q) => (q.touches.includes('left') ? 1 : 0) | (q.touches.includes('right') ? 2 : 0) | (q.front === 'street' ? 4 : 0) | (/Aquila/.test(q.keep || '') ? 8 : 0) | (q.keep ? 16 : 0)),
       },
     },
     landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances }) => ({ id, name, x, z, yaw, w, d, h, floor, ways: entrances.map((e) => [...e.at, e.facing]) })),
@@ -81,6 +95,14 @@ async function write(keep, ground, sunk) {
     walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
     ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
     ...(paved.length ? { paved } : {}),
+    ...(dressing.flanks?.length ? { hangings: hangings(keep) } : {}),
+    ...(dressing.washing?.length ? { washing: dressing.washing.map((q) => [q.piece, q.x, q.z, q.yaw]) } : {}),
+    ...(loose.length ? { loose: loose.map((q) => [q.kit, q.piece, q.x, q.z, q.yaw, q.scale[0], q.scale[1], partsOf(q)]) } : {}),
+    ...(dressing.findPlaces?.length ? { clearings: dressing.findPlaces.map((q) => [...q.at, q.r]) } : {}),
+    ...(shrines.length ? { shrines: shrines.map(({ id, x, y, z, yaw, w, d, put }) => ({
+      id, x, z, yaw, w, d, put: put.map((p) => [p.piece, p.x, p.y - y, p.z, p.yaw, p.tints || 0]),
+      boxes: put.flatMap((p) => aedes.boxes[p.piece] || []),
+    })) } : {}),
     ...(edges.size ? { edges: [...edges.values()] } : {}),
     ...(gaps.length ? { gaps } : {}),
     ...(sunk ? { sunk } : {}),

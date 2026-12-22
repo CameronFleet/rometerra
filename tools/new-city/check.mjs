@@ -60,7 +60,7 @@ real.why = (x, z) => (real.free(x, z) ? '' : paper(x, z) || 'blocked on the real
 // (Somebody who stands there takes up the spot himself: beside him will do.)
 for (const b of places.check(real).bad) if (!(b.say === 'blocked on the real ground' && b.key.startsWith('site:') && reached(b.x, b.z, 2.3))) faults.push({ what: 'game place', id: b.key, x: round(b.x), z: round(b.z), say: b.say })
 // A stair's ends: level wherever he can walk in the first two metres from them, round a corner too.
-const { stairs, pointOn, onStair } = await import('../../stairs.js'), { lift } = await import('../../viae.js')
+const { stairs, pointOn, onStair, slopeAt } = await import('../../stairs.js'), { lift } = await import('../../viae.js')
 const feet = (x, z) => elevation(x, z) + lift(x, z)
 for (const o of stairs) for (const end of [0, o.len]) {
   const q = pointOn(o, end ? end - 0.01 : 0), y = o.runs.at(end ? -1 : 0)[end ? 'y1' : 'y0'], dir = end ? 1 : -1, ways = []
@@ -88,7 +88,14 @@ const cliffs = new Map(), edges = [] // (and the upper cell of each)
     const y = elevation(x, z)
     for (const [a, b] of [[1, 0], [0, 1]]) {
       const d = Math.abs(elevation(x + a, z + b) - y)
-      if (d < 1.3 || !W.walkable(x + a, z + b) || onStair(x, z, 1) || onStair(x + a, z + b, 1)) continue
+      if (d < 1.3 || !W.walkable(x + a, z + b) ) continue
+      if (onStair(x, z, 1) || onStair(x + a, z + b, 1)) {
+        // Beside a stair the steps themselves make up most of it. What is left is closed at the side that is neither step nor street.
+        const spare = [[x, z], [x + a, z + b]].filter(([u, v]) => !onStair(u, v, 0) && !((W.streetLines.nearestPoint(u, v, 8)?.d ?? 9) < -0.5))
+        const step = (u, v) => slopeAt(u, v)?.y ?? elevation(u, v)
+        if (spare.length && Math.abs(step(x + a, z + b) - step(x, z)) > 1.3) edges.push(spare.sort((p, q) => elevation(...p) - elevation(...q))[0])
+        continue
+      }
       const k = Math.round(x / 40) + ',' + Math.round(z / 40), e = cliffs.get(k) || cliffs.set(k, { metres: 0, drop: 0 }).get(k)
       e.metres++
       edges.push(elevation(x + a, z + b) > y ? [x + a, z + b] : [x, z])
