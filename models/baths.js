@@ -312,7 +312,7 @@ function cashier(b, x, z, w, { v0 = 0.1, h = 2.6, D = 1.9, hue = SEA, line = P.l
 const tuft = (b, x, y, z, r, tall, color, n = 5) => b.at(x, y, z, () => b.lathe(b.fine ? [[r * 0.6, 0], [r, tall * 0.4], [r * 0.7, tall * 0.8], [0, tall]] : [[r * 0.8, 0], [r, tall * 0.45], [0, tall]], b.fine ? n : 4, color), x * 7 + z)
 const laurel = (b, x, z, s = 1) => { if (!b.level) return; b.at(x, 0, z, () => b.lathe([[0.2, 0], [0.3, 0.42], [0.34, 0.48], [0, 0.44]], b.fine ? 7 : 4, P.clay), 0, s); b.sway(0.02, () => { tuft(b, x, 0.6 * s, z, 0.42 * s, 1.15 * s, b.fine ? b.jit(P.leafDark, 0.1) : P.leafDark, 6); if (b.fine) tuft(b, x + 0.05, 1.2 * s, z + 0.03, 0.3 * s, 0.8 * s, b.jit(P.leaf, 0.1), 6) }) }
 // A stuccoed column on y.
-function column(b, x, y, z, h, r = 0.2, low = 0xb8503a) {
+function column(b, x, y, z, h, r = 0.2, low = 0xf0e0bd) {
   if (!b.level) return b.box(x, y, z, r * 1.7, h, r * 1.7, MARBLE, 'f')
   b.at(x, y, z, () => {
     if (!b.fine) return b.lathe([[r * 1.1, 0], [r, h * 0.36], [r * 0.9, h]], 4, [low, 0xfff2d6])
@@ -436,7 +436,7 @@ function court(b) {
   ground(b, X0, -1.9, back[3], FZ - 0.05, 0.03, 0xdcb394); if (b.level) ground(b, X0 + 0.25, -2.1, 1.75, FZ - 0.25, 0.045, 0xecd5a0)
   slope(b, (p, s, h) => [lerp(X0 - 0.15, -1.92, p), 2.62 + 0.62 * s + h, lerp(-0.72, back[3], s)], 4.8, 1.7, { pitch: 1.0, row: 1.2 })
   b.box((X0 - 1.9) / 2, 2.46, -1.0, 4.7, 0.2, 0.26, P.wood, b.level ? 'fblrd' : 'f'); b.box((X0 - 1.9) / 2, 0, -1.55, 4.7, 0.16, 1.5, P.travertine, b.level ? 'ft' : 't')
-  for (const i of b.level ? range(3) : [0, 2]) column(b, lerp(X0 + 0.3, -3.4, i / 2), 0.16, -1.0, 2.3, 0.18, 0x3a6a78)
+  for (const i of b.level ? range(3) : [0, 2]) column(b, lerp(X0 + 0.3, -3.4, i / 2), 0.16, -1.0, 2.3, 0.18)
   pool(b, [-6.3, -3.15, -0.3, 1.6], 0.42, { waves: 5 }); person(b, -5.3, -0.32, 0.5, 0.7, { pose: 'wade', hair: 0x2c1c18 })
   if (b.level) b.box(-2.97, 0, 0.6, 0.36, 0.21, 1.0, MARBLE, 'fbrt')
   low(b, X0 + 0.08, back[3], X0 + 0.08, FZ - 0.05, 1.05); low(b, X0 + 0.22, FZ - 0.1, -3.4, FZ - 0.1, 1.05)
