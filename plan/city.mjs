@@ -1,7 +1,7 @@
 // The city as data: today's, read from the game, and the proposed one (changes.js laid on top, then scaled).
 //   node plan/city.mjs [file]     prints the counts and the slopes; with a file, writes the new plots there as data
 // Nothing in the game is changed.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import * as C from './changes.js'
@@ -67,7 +67,8 @@ export const height = (x, z) => {
 }
 for (const h of rings) { const X = h.pts.map((p) => p[0]), Z = h.pts.map((p) => p[1]), r = Math.max(...h.runs); sweep(Math.min(...X) - r, Math.min(...Z) - r, Math.max(...X) + r, Math.max(...Z) + r, (k, x, z) => (field[k] = Math.max(field[k], hill(h, x, z)))) }
 for (const [, hx, hz, w, d, h] of kept) sweep((hx - w) * S, (hz - d) * S, (hx + w) * S, (hz + d) * S, (k, x, z) => (field[k] = Math.max(field[k], h * S * smooth(1 - ((x - hx * S) / (w * S)) ** 2 - ((z - hz * S) / (d * S)) ** 2))))
-const stamp = (target, held) => { for (const h of T.hills) { const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts)], X = P.map((p) => p[0]), Z = P.map((p) => p[1]); sweep(Math.min(...X) - 8, Math.min(...Z) - 8, Math.max(...X) + 8, Math.max(...Z) + 8, (k, x, z) => { const y = T.made(x, z); if (y !== null) { target[k] = y; if (held) held[k] = 1 } }) } }
+const stamp = (target, held) => { for (const h of T.hills) { const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts)]; if (!P.length) continue; const X = P.map((p) => p[0]), Z = P.map((p) => p[1]); sweep(Math.min(...X) - 30, Math.min(...Z) - 30, Math.max(...X) + 30, Math.max(...Z) + 30, (k, x, z) => { const y = T.made(x, z); if (y !== null) { target[k] = y; if (held) held[k] = 1 } }) } }
+{ const was = field.slice(); T.natural.at = (x, z) => { const i = Math.max(0, Math.min(E.nx - 1, Math.round((x - E.x0) / 2))), j = Math.max(0, Math.min(E.nz - 1, Math.round((z - E.z0) / 2))); return was[j * E.nx + i] }; T.natural.taken = (x, z) => nextLands.some((o) => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), u = x - o.x, v = z - o.z; return Math.abs(u * c - v * s) < o.w / 2 + 1.5 && Math.abs(u * s + v * c) < o.d / 2 + 1.5 }); T.natural.street = (x, z) => nextStreets.some((l) => !l.made && !l.foot && l.pts.some((p, i) => i && near(x, z, l.pts[i - 1], p)[0] < l.half + 2.5)) }
 stamp(field)
 export const bare = field.slice()
 const pads = nextLands.filter((o) => o.w > 14 || o.d > 14).map((o) => [o, o.shape === 'gardens' ? null : (o.ground ?? height(o.x, o.z))])
@@ -150,10 +151,11 @@ const onRoad = (o, gap) => (strips.get(Math.floor(o.x / CELL) * 4096 + Math.floo
 for (const o of nextLands) put({ ...o, gap: o.clear ?? 2.5 })
 for (const o of C.lots) put({ ...o, gap: 2 })
 export const { walls: retaining, rock: faces } = T.edges(height)
-for (const w of retaining) { // the level cap of a wall, 1.8 m deep on its high side, stays free
-  const [a, b] = [w.pts[0], w.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; put({ x: (a[0] + b[0]) / 2 + u[1] * 0.95, z: (a[1] + b[1]) / 2 - u[0] * 0.95, w: L, d: 1.8, yaw: Math.atan2(-u[1], u[0]), gap: 0.05, wall: true })
+for (const w of retaining) { // the cap of a wall and the strip behind it, 3.2 m together on its high side, stay free
+  const [a, b] = [w.pts[0], w.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; put({ x: (a[0] + b[0]) / 2 + u[1] * 1.6, z: (a[1] + b[1]) / 2 - u[0] * 1.6, w: L, d: 3.1, yaw: Math.atan2(-u[1], u[0]), gap: 0.05, wall: true })
 }
-export const greenery = T.hills.flatMap((h) => h.green)
+export const greenery = T.hills.flatMap((h) => h.green), courts = T.hills.flatMap((h) => h.paved || []), gardens = []
+export const surface = (x, z) => T.under(x, z, T.made(x, z) ?? height(x, z)) // the ground to draw on a made hill
 const Cl = (await import(root + '/clearings.js')).clearings, reg = await import(root + '/registry.js'); await import(root + '/quest-places.js')
 export const spots = [...Object.values(reg.places).map((p) => ['place', p.id, p.x, p.z]), ...Object.values(W.sites).filter((p) => p.type !== 'land').map((p) => ['site', p.id, p.x, p.z]), ...W.zones.map((z) => ['fight', z.name, z.x, z.z]), ...Cl.map(([x, z], i) => ['clearing', i, x, z])]
 export const keep = [...Cl.map(([x, z, r]) => [x, z, r]), ...Object.values(W.sites).filter((p) => p.type !== 'land').map((p) => [p.x, p.z, 3]), ...W.zones.filter((z) => !z.street).map((z) => [z.x, z.z, 12])].map(([x, z, r]) => [x * S, z * S, r + 1])
@@ -173,16 +175,17 @@ export const yards = [], plots = [], refused = { slope: 0 }
 // new ones are only built beside a house that had to go, or on a hill that was reshaped. So a change in one place stays there.
 const from = process.env.BASE === 'none' ? null : process.env.BASE || new URL('./v1.1', import.meta.url).pathname
 export const base = from && { plots: JSON.parse(readFileSync(from + '/plots.json')), lanes: JSON.parse(readFileSync(from + '/roads.json')).filter((r) => r.id.startsWith('lane-')) }
-export const hillBoxes = T.hills.map((h) => { const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts)]; return [Math.min(...P.map((p) => p[0])) - 12, Math.min(...P.map((p) => p[1])) - 12, Math.max(...P.map((p) => p[0])) + 12, Math.max(...P.map((p) => p[1])) + 12] })
+export const hillBoxes = T.hills.map((h) => { if (h.box) return h.box; const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts)]; return [Math.min(...P.map((p) => p[0])) - 12, Math.min(...P.map((p) => p[1])) - 12, Math.max(...P.map((p) => p[0])) + 12, Math.max(...P.map((p) => p[1])) + 12] })
 export const onHill = (x, z) => hillBoxes.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])
 export const lost = []
 const lostAt = new Map(), cellOf = (x, z) => Math.floor(x / 20) * 4096 + Math.floor(z / 20)
 const lose = (p) => { lost.push(p); const k = cellOf(p.x, p.z); lostAt.get(k)?.push(p) || lostAt.set(k, [p]) }
-const open = (x, z) => { if (!base || onHill(x, z)) return true; for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) if (lostAt.get(cellOf(x + u, z + v))?.some((p) => Math.hypot(p.x - x, p.z - z) < 14)) return true; return false }
+const madeNear = T.hills.flatMap((h) => [...h.levels.map((l) => [l.poly, 14]), ...[...h.roads, ...h.stairs, ...h.lanes].map((l) => [l.pts, 26])]).map(([P, r]) => [Math.min(...P.map((p) => p[0])) - r, Math.min(...P.map((p) => p[1])) - r, Math.max(...P.map((p) => p[0])) + r, Math.max(...P.map((p) => p[1])) + r])
+const open = (x, z) => { if (!base || madeNear.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])) return true; for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) if (lostAt.get(cellOf(x + u, z + v))?.some((p) => Math.hypot(p.x - x, p.z - z) < 14)) return true; return false }
 let settling = false
 const baseSegs = new Map(); for (const l of base?.lanes || []) for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]]; for (let x = Math.min(a[0], b[0]) - 34; x < Math.max(a[0], b[0]) + 34; x += 20) for (let z = Math.min(a[1], b[1]) - 34; z < Math.max(a[1], b[1]) + 34; z += 20) { const k = cellOf(x, z); baseSegs.get(k)?.push([a, b, l.half]) || baseSegs.set(k, [[a, b, l.half]]) } }
 const onBaseLane = (o) => (baseSegs.get(cellOf(o.x, o.z)) || []).some(([a, b, half]) => { for (let u = -2; u <= 2; u++) for (const v of [-1, 0, 1]) if (near(...turn(o, [(u * o.w) / 4, (v * o.d) / 2]), a, b)[0] < half) return true; return false })
-const SHUT = [[-617, -101], [-626, -85]]
+const SHUT = [[-617, -101], [-626, -85], ...(existsSync(new URL('./shut.json', import.meta.url)) ? JSON.parse(readFileSync(new URL('./shut.json', import.meta.url))) : [])] // houses nobody could reach, found by export.mjs with FIX=1
 const box = [-1690, 1680, -1380, 1290]
 function lay(o, touching) {
   if (o.x < box[0] || o.x > box[1] || o.z < box[2] || o.z > box[3]) return false
@@ -192,7 +195,7 @@ function lay(o, touching) {
   const R = Math.hypot(o.w, o.d) / 2
   if (keep.some(([x, z, r]) => Math.abs(x - o.x) < R + r && Math.abs(z - o.z) < R + r && (() => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), a = x - o.x, b = z - o.z; return Math.hypot(Math.max(0, Math.abs(a * c - b * s) - o.w / 2), Math.max(0, Math.abs(a * s + b * c) - o.d / 2)) < r })())) return false
   if (squares.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1]].some(([a, b]) => inPoly(q.next, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
-  if (greenery.some((q) => inPoly(q.poly, o.x, o.z))) return false
+  if (greenery.some((q) => inPoly(q.poly, o.x, o.z)) || courts.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1]].some(([a, b]) => inPoly(q.poly, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
   if (reserved.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].some(([a, b]) => inPoly(q.pts, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
   if (riverSeg(o.x, o.z) < 30 + R || Math.hypot(o.x - water.island[0], o.z - water.island[1]) < 60 || wallSeg(o.x, o.z) < 8 + R || water.gates.some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 22)) return false
   let f = drop(o)
@@ -232,9 +235,13 @@ const rank = (half, r) => half + 1.1 + DEPTH / 2 + (r % 2 ? DEPTH + COURT : 0) +
 export const FIXED = [{ id: 'aquila', x: -87, z: -180.7, yaw: -0.849, type: 'domus' }]
 settling = true
 for (const f of FIXED) { const o = { ...f, w: SIZE[f.type][0], d: SIZE[f.type][1], q: regionOf(f.x, f.z), rank: 0, street: '', row: '', fixed: f.id }; if (!lay(o, true)) console.error('no room for', f.id) }
+for (const [k, p] of T.pads.entries()) { // the two houses at every landing of a stair street
+  for (const t of [['taberna', 'store', 'fuller', 'bakery', 'taberna'][(p.i * 2 + (p.side > 0 ? 3 : 0)) % 5], 'taberna']) { const [w, d] = SIZE[t], f = [Math.sin(p.yaw), Math.cos(p.yaw)], o = { x: p.x + f[0] * (6 - d / 2), z: p.z + f[1] * (6 - d / 2), w, d, yaw: p.yaw, type: t, q: regionOf(p.x, p.z), rank: 0, made: true, street: p.street, row: `${p.street}/${p.side}/${p.i}` }; if (lay(o, true)) break } }
 for (const h of T.hills) for (const [n, R] of h.rows.entries()) { // joined rows along a terrace, doors on its lane
   const L = Math.hypot(R.to[0] - R.from[0], R.to[1] - R.from[1]), u = [(R.to[0] - R.from[0]) / L, (R.to[1] - R.from[1]) / L], out = [-u[1], u[0]]
-  for (let s = 0, k = n; s < L; k++) { const type = ['taberna', 'low', 'old', 'plain', 'modest', 'leaning', 'fuller', 'insula'][(k * 5 + n * 3) % 8]; let ok = false; for (const t of [type, 'old', 'taberna']) { const [w, d] = SIZE[t]; if (s + w > L) continue; const o = { x: R.from[0] + u[0] * (s + w / 2) - (out[0] * d) / 2, z: R.from[1] + u[1] * (s + w / 2) - (out[1] * d) / 2, w, d, yaw: Math.atan2(out[0], out[1]), type: t, q: 'VIII', rank: 0, made: true, street: h.hill, row: `${h.hill}/${n}` }; if (lay(o, true)) { s += w; ok = true; break } } if (!ok) s += 1 }
+  const kinds = Object.fromEntries((R.kinds || ['taberna', 'low', 'old', 'plain', 'leaning', 'fuller', 'rooms', 'cottage', 'tall']).map((k) => [k, SIZE[k]])), F = T.fill(L, kinds, n + 1); let s = 0, k = 0
+  for (const t of F.row) { const [w, d] = SIZE[t], back = Math.floor((k + n) / 2) % 2 ? 0.8 : 0, o = { x: R.from[0] + u[0] * (s + w / 2) - out[0] * (d / 2 + back), z: R.from[1] + u[1] * (s + w / 2) - out[1] * (d / 2 + back), w, d, yaw: Math.atan2(out[0], out[1]), type: t, q: regionOf(...R.from), rank: 0, made: true, street: h.hill, row: `${h.hill}/${n}/${Math.floor((k + n) / 2)}` }
+    if (!lay(o, true)) { const at = (a, b) => [R.from[0] + u[0] * a - out[0] * b, R.from[1] + u[1] * a - out[1] * b]; gardens.push({ id: `garden-${gardens.length + 1}`, kind: 'kitchen garden', poly: [at(s + 0.6, 1.5), at(s + w - 0.6, 1.5), at(s + w - 0.6, 9), at(s + 0.6, 9)] }) } s += w; k++ }
 }
 if (base) { // the houses of the version before, each in its place with its number
   const kind = Object.fromEntries(Object.entries(PIECE).map(([k, v]) => [v.join('/'), k])); kind['insula/row'] = 'insula'
@@ -318,17 +325,18 @@ const walk = (p, a, far, not) => {
     let ok = false
     for (const turnBy of [0, 0.14, -0.14, 0.3, -0.3, 0.5, -0.5]) { const b = a + turnBy, X = x + Math.sin(b) * 2, Z = z + Math.cos(b) * 2, o = { x: X, z: Z, w: 4.4, d: 3, yaw: b }
       if (n > 1 && wayAt(X, Z, not)) { P.push([X, Z]); return [P, true] }
-      if (solid(o, 0) || riverSeg(X, Z) < 26 || wallSeg(X, Z) < 5 || Math.abs(height(X, Z) - height(x, z)) > 0.36 || reserved.some((q) => inPoly(q.pts, X, Z)) || squares.some((q) => inPoly(q.next, X, Z)) || keep.some(([u, v, r]) => Math.hypot(u - X, v - Z) < r + 2)) continue
+      if (solid(o, 0) || riverSeg(X, Z) < 26 || wallSeg(X, Z) < 5 || Math.abs(height(X, Z) - height(x, z)) > (onHill(X, Z) ? 0.24 : 0.36) || reserved.some((q) => inPoly(q.pts, X, Z)) || squares.some((q) => inPoly(q.next, X, Z)) || keep.some(([u, v, r]) => Math.hypot(u - X, v - Z) < r + 2)) continue
       a = b + (roll() - 0.5) * 0.16; x = X; z = Z; P.push([x, z]); ok = true; break }
     if (!ok) break
   }
   return [P, false]
 }
 // On a made hill a lane may not run over a wall or a rock: cut it there and keep the level pieces.
-for (let i = backLanes.length - 1; i >= 0; i--) { const l = backLanes[i]; if (l.made || !l.pts.some((p) => onHill(...p))) continue
+const trim = () => { for (let i = backLanes.length - 1; i >= 0; i--) { const l = backLanes[i]; if (l.made || !l.pts.some((p) => onHill(...p))) continue
   const P = dense(l.pts, 2), runs = [[P[0]]]; for (let k = 1; k < P.length; k++) { const [a, b] = [P[k - 1], P[k]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, y = height(...b), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; if (Math.abs(y - height(...a)) / L > 0.2 || [-1, 1].some((s) => Math.abs(height(b[0] + n[0] * s * l.half, b[1] + n[1] * s * l.half) - y) > 0.7)) runs.push([]); else runs.at(-1).push(b) }
   if (runs.length === 1) continue
-  backLanes.splice(i, 1, ...runs.filter((r) => r.length > 7).map((r, k) => ({ ...l, key: `${l.key}-${k + 1}`, pts: r.filter((_, j) => j % 3 === 0 || j === r.length - 1) }))) }
+  backLanes.splice(i, 1, ...runs.filter((r) => r.length > 7).map((r, k) => ({ ...l, key: `${l.key}-${k + 1}`, pts: r.filter((_, j) => j % 3 === 0 || j === r.length - 1) }))) } }
+trim()
 for (const l of backLanes) strip(l)
 for (const f of plots.filter((p) => p.fixed)) { // a lane to its door, if none passes it
   const p = turn(f, [0, f.d / 2 + 2.6]); if (wayAt(...p)) continue
@@ -342,7 +350,7 @@ for (const l of backLanes) for (const end of [0, 1]) { // a lane that stops shor
 }
 // A door has to open on a street or lane within 6 m. A house without one becomes a yard or garden.
 const doors = () => {
-  const all = [...lines, ...backLanes].flatMap((l) => l.pts.slice(1).map((p, i) => [l.pts[i], p, l.half, l.key])), H = new Map()
+  const all = [...lines, ...backLanes, ...climbs.filter((q) => q.street).map((q) => ({ key: q.id, half: q.half, pts: q.pts }))].flatMap((l) => l.pts.slice(1).map((p, i) => [l.pts[i], p, l.half, l.key])), H = new Map()
   for (const q of all) { const [a, b] = q, n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 16); const done = new Set(); for (let t = 0; t <= n; t++) { const i = Math.floor((a[0] + ((b[0] - a[0]) * t) / n) / CELL), j = Math.floor((a[1] + ((b[1] - a[1]) * t) / n) / CELL); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) done.add((i + u) * 4096 + j + v) } for (const k of done) H.get(k)?.push(q) || H.set(k, [q]) }
   const faces = (p) => { const f = turn(p, [0, p.d / 2]); let best = [Infinity]; for (const [a, b, half, key] of H.get(Math.floor(f[0] / CELL) * 4096 + Math.floor(f[1] / CELL)) || []) { const d = near(f[0], f[1], a, b)[0] - half; if (d < best[0]) best = [d, key] } const step = { x: turn(p, [0, p.d / 2 + 1.6])[0], z: turn(p, [0, p.d / 2 + 1.6])[1], w: 2, d: 2, yaw: p.yaw }; return best[0] <= 6 && !grid(step, (k) => cells.get(k)?.some((q) => q !== p && clash(step, q, -0.1))) ? best[1] : null }
   for (let i = plots.length - 1; i >= 0; i--) { const p = plots[i]; p.on = faces(p); if (!p.on && p.rank === 9) { p.yaw += PI; p.on = faces(p) } if (!p.on) { p.gone = true; plots.splice(i, 1); yards.push({ x: p.x, z: p.z, w: p.w, d: p.d, yaw: p.yaw }) } }
@@ -366,6 +374,7 @@ for (let round = 0; round < 3; round++) for (const l of [...lines.filter((q) => 
     strip(lane); if (along(lane) >= 3) backLanes.push(lane); else { lane.gone = true; for (const q of plots.splice(n0)) q.gone = true; for (let i = 1; i < lane.pts.length; i++) { const a = lane.pts[i - 1], b = lane.pts[i]; grid({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, w: 40, d: 40 }, (k) => { const v = strips.get(k); if (v?.some((t) => t[3] === lane)) strips.set(k, v.filter((t) => t[3] !== lane)) }) } tried.add(spot) }
   }
 }
+trim()
 for (const p of plots) if (onLane(p)) p.blocks = true
 for (let i = plots.length - 1; i >= 0; i--) if (plots[i].blocks) { plots[i].gone = true; plots.splice(i, 1) }
 spoiled()

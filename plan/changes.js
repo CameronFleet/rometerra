@@ -89,7 +89,7 @@ export const roads = {
   'via-flaminia-urbs': { cls: 'artery', note: 'passes east of the Arx, between the hill and Caesar\u2019s forum, where the Clivus Argentarius ran', pts: [[-376, -1001], [-336, -879], [-273, -673], [-153, -353], [-106, -199], [-98, -160], [-68, -126], [-24, -80], [-26, -36]] },
   'via-sacra': { cls: 'artery', note: 'passes the south side of the Colosseum, clear of its paved ring', pts: [[336, 175], [320, 170.2], [220, 141.4], [201, 128], [200, 83], [196, 40], [165, 8], [118, -12], [60, 0], [22, -4], [-22, -8], [-29, -33], [-46, -36]] },
   subura: { cls: 'artery', note: 'leaves the Argiletum at the corner of the Temple of Peace', pts: [[144, -78], [195, -108], [199, -110]] },
-  'vicus-iugarius': { note: 'round the long Basilica Julia', pts: [[-20, 8], [-60, 8], [-68, 24], [-100, 62], [-202, 147]] },
+  'vicus-iugarius': { note: 'from the west end of the Basilica Julia; a lane leads on to the Forum below the Clivus', pts: [[-60.3, 13.6], [-62.4, 23], [-100, 62], [-202, 147]] },
 }
 // ---- The bigger city. Everything above is written in today's metres, then every place, road, wall and the river
 // is multiplied by SCALE about (0, 0). Buildings grow with it too, except those listed in `size`. People, doors,
