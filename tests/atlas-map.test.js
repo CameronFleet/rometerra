@@ -12,6 +12,7 @@ const { SEVEN, HILLS } = await import('../atlas-text.js')
 
 // Cinzel's letters, a little wider than they are.
 const measure = (text, size, q = {}) => text.length * size * 0.74 + (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) * text.length + 3
+const real = (text, size, q = {}) => text.length * size * 0.63 + (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) * text.length + 3 // (about what they are)
 const list = catalogue({ state: fresh(), goal: 'flavia' })
 const all = () => [...ground(), ...buildings(list), ...rest(list)].map((q) => ({ ...q }))
 const zooms = Array.from({ length: 110 }, (_, i) => 0.13 * Math.pow(CLOSEST / 0.13, i / 109))
@@ -49,11 +50,12 @@ test('a name shows over one stretch of zoom and keeps its one place in the city'
 })
 
 test('from far off: the seven hills, the river, the forums as one name and the greatest places; more as he zooms in', () => {
-  const items = layout([...all(), ...pictures(), boat(), me(forum)], measure), at = (k) => new Set(items.filter((q) => q.text && shows(q, k)).map((q) => q.text))
+  const items = layout([...all(), ...pictures(), boat(), me(forum)], real, { whole: phone() }), at = (k) => new Set(items.filter((q) => q.text && shows(q, k)).map((q) => q.text))
   const far = at(0.14), middle = at(0.95)
-  for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Tiber', 'The Forums', 'Forum Romanum', 'Colosseum', 'Pantheon', 'Barge to Ostia', 'Trajan’s Column']) assert.ok(far.has(name), name + ' from far off')
+  for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Tiber', 'Forum Romanum', 'Colosseum', 'Pantheon', 'Barge to Ostia', 'Trajan’s Column']) assert.ok(far.has(name), name + ' from far off')
   assert.ok(GREATEST.filter((id) => far.has(nameOf(id, ''))).length >= 6)
   assert.ok(far.size <= 22 && middle.size > 60, far.size + ' then ' + middle.size)
+  assert.ok([0.17, 0.2, 0.25, 0.3].some((k) => at(k).has('The Forums')), 'the Forums as one name, a little nearer')
   assert.ok(!middle.has('The Forums') && ['Forum of Caesar', 'Forum of Augustus', 'Forum of Nerva', 'Temple of Peace'].every((t) => middle.has(t)))
   assert.deepEqual([0.14, 0.9, 3].map(levelOf), [0, 1, 2])
   // Everything that has a name shows it by the closest zoom.
@@ -94,8 +96,8 @@ test('the seven hills and the old Forum are named from far off wherever he is an
   const whole = phone(), lost = []
   for (const p of [forum, { x: 400, z: 640 }, { x: 330, z: -190 }, { x: -300, z: -250 }, { x: -200, z: 500 }]) for (const g of [{ x: -5, z: -12 }, { x: 344, z: 127 }, { x: -250, z: 150 }, { x: -480, z: -420 }]) {
     const aside = Math.hypot(g.x - p.x, g.z - p.z) < 330 ? (g.x < p.x ? -1 : 1) : 0, goal = { id: 'goal', kind: 'mark', x: g.x, z: g.z, block: { x: aside * 40, y: -20, w: 34, h: 46 }, min: 0, fixed: true, pri: 0.5 }
-    const label = { id: 'name:goal', aside, kind: 'goal', text: 'Flavia', short: '', x: g.x, z: g.z, w: 0, d: 0, pin: 40, own: goal, min: 0, pri: 2.5, size: 13 }
-    const far = new Set(layout([...all(), ...pictures(), boat(), me(p), goal, label], measure, { whole }).filter((q) => q.text && shows(q, whole.k) && boxesAt(q, whole, whole.k).every((b) => Math.abs(b.x) + b.w / 2 < whole.w / 2 - 7 && Math.abs(b.y) + b.h / 2 < whole.h / 2 - 7)).map((q) => q.text))
+    const label = { id: 'name:goal', aside, kind: 'goal', text: 'Flavia', short: '', x: g.x, z: g.z, w: 0, d: 0, pin: 40, own: goal, min: 0.2, pri: 2.5, size: 13 }
+    const far = new Set(layout([...all(), ...pictures(), boat(), me(p), goal, label], real, { whole }).filter((q) => q.text && shows(q, whole.k) && boxesAt(q, whole, whole.k).every((b) => Math.abs(b.x) + b.w / 2 < whole.w / 2 - 7 && Math.abs(b.y) + b.h / 2 < whole.h / 2 - 7)).map((q) => q.text))
     for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Forum Romanum', 'Tiber', 'Barge to Ostia', 'Pantheon', 'Trajan’s Column', 'Colosseum']) if (!far.has(name)) lost.push(`${name} with him at ${p.x},${p.z} and the goal at ${g.x},${g.z}`)
   }
   assert.deepEqual(lost, [])

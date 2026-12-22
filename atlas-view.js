@@ -76,12 +76,12 @@ export function atlas(el, { dpr, redraw, art, controls }) {
   }
   const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && on.has(e.f) && PINS[e.kind] !== undefined
   // Everything there is to name or keep clear of, and from which zoom each shows.
-  function settle({ list, on, p, solo, whole }) {
+  function settle({ list, on, p, solo, whole }, far = false) {
     const extra = []
     for (const e of list) if (pinned(e, on)) {
       const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], aside = goal && p && Math.hypot(e.x - p.x, e.z - p.z) < 330 ? (e.x < p.x ? -1 : 1) : 0, pin = { aside, id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? { x: aside * 40, y: -20, w: 34, h: 46 } : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, pri: 90 })); continue }
-      extra.push(pin, { id: 'name:' + e.key, aside, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
+      extra.push(pin, { id: 'name:' + e.key, aside, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
       const [, d] = reachOf(q.o)
@@ -91,7 +91,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     if (barge) extra.push({ id: 'boat', kind: 'boat', x: barge.x, z: barge.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 })
     if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 4, w: 50, h: 64 }, min: 0, fixed: true, pri: 0 })
     // (A shop has its sign, and its name when he taps it: not twenty times on one screen.)
-    items = layout([...base.filter((q) => q.kind !== 'shop').map((q) => ({ ...q })), ...extra], measure, { whole: whole && { ...whole, boards: controls() } })
+    items = layout([...base.filter((q) => q.kind !== 'shop').map((q) => ({ ...q })), ...extra], measure, { whole: far && whole && { ...whole, boards: controls() } || null })
     // (its own picture is no hindrance to a name: it stands above it)
   }
   let base = []
@@ -246,7 +246,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       if (k === key) return
       key = k
       names(st.list, shopsIn)
-      settle(st)
+      settle(st, shopsIn)
       last = st
     },
     draw(m, st) {
@@ -273,7 +273,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       }
       if (front && !job && resting && !under) backdrop()
       else if (under?.steps && resting && !job) { const from = performance.now(); while (under.steps && performance.now() - from < 7) if (under.steps.next().done) under.steps = null }
-      if (front && !shopsIn && resting && !job && under && !under.steps && last) (shopsIn = true), names(last.list, true), settle(last)
+      if (front && !shopsIn && resting && !job && under && !under.steps && last) (shopsIn = true), names(last.list, true), settle(last, true)
       const goal = items.find((q) => q.goal)
       ink(c, trail(st.p, goal?.e, st.path, st.plan), m)
       // ---- The pins and the names ----

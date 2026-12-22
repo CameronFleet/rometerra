@@ -19,7 +19,7 @@ export const FAR = 0.36, // below this: the seven hills, the forums as one name 
   CLOSEST = 6
 export const levelOf = (k) => (k < FAR ? 0 : k < NEAR ? 1 : 2)
 // The greatest, most important first: drawn as small pictures even when the whole city is on the screen.
-export const GREATEST = ['colosseum', 'columncourt', 'pantheon', 'circus', 'caracalla', 'diocletian', 'hadrian', 'theatre', 'fortress']
+export const GREATEST = ['colosseum', 'columncourt', 'pantheon', 'circus', 'caracalla', 'diocletian', 'hadrian', 'fortress']
 export const PICTURE = 36 // how wide they are drawn at least, in CSS pixels, with the whole city in view
 // ... and less and less as he comes nearer, until they are as large as life. (The Column is thin: it goes by its height, and
 // stands out for longer.)
@@ -158,7 +158,7 @@ export function buildings(list) {
   }
   if (forums.length) {
     const x = forums.reduce((n, o) => n + o.x, 0) / forums.length, z = forums.reduce((n, o) => n + o.z, 0) / forums.length
-    out.push({ id: 'forums', kind: 'forums', text: FORUMS[0], short: FORUMS[0], x, z, w: 60, d: 60, min: 0, max: FAR, pri: 2.58, size: 14.5, e: entry('forums', FORUMS[0], FORUMS[1], x, z, { sub: forums.length + ' squares' }) })
+    out.push({ id: 'forums', kind: 'forums', text: FORUMS[0], short: FORUMS[0], x, z, w: 60, d: 60, min: 0.165, max: FAR, pri: 2.9, size: 14.5, e: entry('forums', FORUMS[0], FORUMS[1], x, z, { sub: forums.length + ' squares' }) })
   }
   return out
 }
@@ -195,7 +195,8 @@ export function cardLine(e, id) {
 
 // The names of the far view stand clear of one another round the crowded middle, each with a fine line to its place. From
 // the middle view on, the same things are named right where they are. The one lettering fades as the other comes.
-export const levels = (items) => items.flatMap((q) => (q.id === 'diocletian' && q.min === 0 ? [{ ...q, min: FAR }] : q.min === 0 && (q.great || ['hill', 'romanum', 'barge'].includes(q.kind)) ? [{ ...q, id: q.id + '@far', far: true, max: FAR }, { ...q, min: FAR, pri: q.kind === 'hill' ? q.pri + 30 : q.pri }] : [q]))
+const TURN = 0.19 // up to here
+export const levels = (items) => items.flatMap((q) => (q.id === 'diocletian' && q.min === 0 ? [{ ...q, min: TURN }] : q.min === 0 && (q.great || ['hill', 'romanum', 'barge'].includes(q.kind)) ? [{ ...q, id: q.id + '@far', far: true, max: TURN }, { ...q, min: TURN, pri: q.kind === 'hill' ? q.pri + 30 : q.pri }] : [q]))
 
 // ---- Where each name goes, and from which zoom ----
 const PAD = 4 // clear pixels between two names
@@ -215,7 +216,7 @@ function spotsFor(q, width, tall) {
     return [{ x: q.x, z: q.z, turn: a, parts }]
   }
   // Off to one side, with a fine line back to its place.
-  const led = (from, to = from + 26) => { const out = []; for (const far of to - from > 60 ? Array.from({ length: Math.round((to - from) / 15) + 1 }, (_, i) => from + i * 15) : [from, (from + to) / 2, to]) for (const a of [0, 180, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
+  const led = (from, to = from + 26) => { const out = []; for (const far of to - from > 60 ? Array.from({ length: Math.round((to - from) / 15) + 1 }, (_, i) => from + i * 15) : [from, (from + to) / 2, to]) for (const a of [0, 180, 13, 167, -13, 193, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
   if (q.kind === 'hill') // on the hill itself
     return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, 144) : [])
   if (q.corner) return [{ x: q.x, z: q.z, parts: [box(0, 0)] }]
@@ -226,7 +227,7 @@ function spotsFor(q, width, tall) {
   if (q.kind === 'pin' || q.kind === 'goal') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
   if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 104)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
   if (q.kind === 'forums') return [middle, ...led(20, 104)]
-  if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
+  if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 15)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
   if (q.open) return [middle, below, ...led(16)]
   if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.pri < 3 ? 144 : 60) : [])]
   return [below, ...aslant, above, ...led(14)]
@@ -260,8 +261,8 @@ function touching(dx, dz, a, b) {
 }
 // items: names and what they must keep clear of. measure(text, size) → width in pixels. Returns the same items with
 // `spot` ({ x, z, parts, turn }), `rows`, `wide`, `tall` and the zooms [lo, hi] at which each shows (lo > hi: never).
+let kept = {}
 export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
-  const done = []
   const order = levels(items).map((q, i) => [q, i]).sort((a, b) => a[0].pri - b[0].pri || a[1] - b[1]).map(([q]) => q)
   for (const q of order) {
     q.hi = q.max ?? Infinity
@@ -274,7 +275,9 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
       q.wide = Math.max(...q.rows.map((t) => measure(t, q.size, q)))
       q.tall = q.rows.length * q.size * 1.12
     }
-    const spots = q.block ? [q.spot] : spotsFor(q, q.wide, q.tall)
+  }
+  const place = (q, done) => {
+    const spots = q.block ? [q.spot] : (q.spots ??= spotsFor(q, q.wide, q.tall))
     let best = null
     for (const spot of spots) {
       // A name along a street waits until the street is long enough for it.
@@ -296,15 +299,77 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
       }
       // The first of its places that is good enough is the best one: they come in that order. Failing that, the soonest.
       // A name of the far view must be wholly on the screen, and clear of the buttons, when he looks at the whole city.
-      if (q.far && whole && spot.parts.some((p) => { const x = whole.w / 2 + (spot.x - whole.x) * whole.k + p.x, y = whole.h / 2 + (spot.z - whole.z) * whole.k + p.y; return Math.abs(x - whole.w / 2) + p.w / 2 > whole.w / 2 - 8 || Math.abs(y - whole.h / 2) + p.h / 2 > whole.h / 2 - 8 || (whole.boards || []).some((b) => x + p.w / 2 > b.x - 8 && x - p.w / 2 < b.x + b.w + 8 && y + p.h / 2 > b.y - 8 && y - p.h / 2 < b.y + b.h + 8) })) lo = Math.max(lo, FAR * 0.98)
+      if (q.far && whole && spot.parts.some((p) => { const x = whole.w / 2 + (spot.x - whole.x) * whole.k + p.x, y = whole.h / 2 + (spot.z - whole.z) * whole.k + p.y; return Math.abs(x - whole.w / 2) + p.w / 2 > whole.w / 2 - 8 || Math.abs(y - whole.h / 2) + p.h / 2 > whole.h / 2 - 8 || (whole.boards || []).some((b) => x + p.w / 2 > b.x - 8 && x - p.w / 2 < b.x + b.w + 8 && y + p.h / 2 > b.y - 8 && y - p.h / 2 < b.y + b.h + 8) })) lo = Math.max(lo, TURN * 0.98)
       const stray = astray(q, spot, Math.max(lo, 0.9)) || astray(q, spot, Math.max(lo, 2)), cost = lo * (stray && !spot.lead ? 3 : 1)
       if (!best || cost < best.cost * 0.85) best = { lo, cost, spot, reach }
-      if (cost <= Math.max(0.131, (q.min ?? 0) * 1.6)) { best = { lo, cost, spot, reach }; break }
+      if (cost <= Math.max(whole ? whole.k * 0.985 : 0.131, (q.min ?? 0) * 1.6)) { best = { lo, cost, spot, reach }; break }
     }
     Object.assign(q, best)
     if (q.lo > most) q.lo = Infinity
     if (q.lo < q.hi) done.push(q)
   }
+  // The far view is the crowded one: a dozen and a half names round one small middle. They are set out together, as they
+  // stand when the whole city is on the screen: many small changes, keeping what is better (and now and then, early on,
+  // what is not). What counts: nothing on top of anything, short lines, no line through a name, no hill's name nearer to
+  // another hill than to its own.
+  if (whole) {
+    const K = whole.k, X = (x) => whole.w / 2 + (x - whole.x) * K, Y = (z) => whole.h / 2 + (z - whole.z) * K, soft = (q) => !q.far || q.pri >= 3
+    const names = order.filter((q) => !q.block && q.far), hills = names.filter((q) => q.kind === 'hill')
+    const still = [...order.filter((q) => q.block && (q.min ?? 0) <= K && (q.max ?? 9) > K).map((q) => ({ x: X(q.x) + q.block.x, y: Y(q.z) + q.block.y, w: q.block.w, h: q.block.h, mark: q })), ...(whole.boards || []).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w + 10, h: b.h + 10 }))]
+    const river = order.find((q) => q.kind === 'river' && q.pri < 3)
+    const flows = river ? spotsFor(river, river.wide, river.tall)[0].parts.map((block) => ({ x: river.x, z: river.z, block })) : []
+    const over = (a, b, pad) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + pad && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + pad
+    // Would they touch anywhere from here to the end of the far view?
+    const clash = (a, b) => { const hit = touching(a.spot.x - b.spot.x, a.spot.z - b.spot.z, a.spot.parts[0], b.spot.parts[0]); return !!hit && hit[1] > K * 0.95 && hit[0] < TURN }
+    const blocks = order.filter((q) => q.block && (q.min ?? 0) < TURN)
+    const cut = (a, b) => { // does a's line run through b?
+      if (!a.line) return false
+      for (let t = 0.05; t < 1; t += 0.1) { const x = a.px + (a.x - a.px) * t, y = a.py + (a.y - a.py) * t; if (Math.abs(x - a.x) < a.w / 2 && Math.abs(y - a.y) < a.h / 2) return false; if (Math.abs(x - b.x) < b.w / 2 && Math.abs(y - b.y) < b.h / 2) return true }
+      return false
+    }
+    // (Set out once for where he and the quest are: he stands still while the map is open.)
+    const key = [whole.w, whole.h, K, ...names.map((q) => q.id), ...blocks.map((q) => [q.id, Math.round(q.x), Math.round(q.z), q.block.x])].join()
+    if (kept.key === key) names.forEach((q, i) => (q.spots = kept.spots[i]))
+    else {
+    const choice = names.map((q) => {
+      const px = X(q.x), py = Y(q.z), out = [{ none: true, cost: soft(q) ? 70 : 2000 }]
+      for (const spot of (q.spots = spotsFor(q, q.wide, q.tall))) {
+        const p = spot.parts[0], c = { spot, px, py, x: X(spot.x) + p.x, y: Y(spot.z) + p.y, w: p.w, h: p.h, line: !!spot.lead }
+        if (c.x - c.w / 2 < 9 || c.x + c.w / 2 > whole.w - 9 || c.y - c.h / 2 < 9 || c.y + c.h / 2 > whole.h - 9 || still.some((b) => !b.mark && over(c, b, 3)) || [...blocks, ...flows].some((b) => { const hit = b !== q.own && touching(spot.x - b.x, spot.z - b.z, p, b.block); return hit && hit[1] > K * 0.95 && Math.max(hit[0], b.min ?? 0) < Math.min(TURN, hit[1], b.max ?? 9) })) continue
+        const long = Math.hypot(Math.max(0, Math.abs(c.x - px) - c.w / 2), Math.max(0, Math.abs(c.y - py) - c.h / 2))
+        c.cost = (c.line ? 6 : 0) + (long * long) / 25
+        if (q.kind === 'hill') for (const h of hills) if (h !== q && Math.hypot(X(h.x) - c.x, Y(h.z) - c.y) < Math.hypot(px - c.x, py - c.y)) c.cost += 40
+        for (const b of still) if (b.mark && b.mark.kind !== 'picture' && b.mark.kind !== 'me' && b.mark.kind !== 'pin' && cut(c, b)) c.cost += 25
+        out.push(c)
+      }
+      return out
+    })
+    const pair = (a, b) => (a.none || b.none ? 0 : (clash(a, b) ? 3000 : 0) + (cut(a, b) ? 60 : 0) + (cut(b, a) ? 60 : 0))
+    let seed = 7
+    const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    // Take a few names away, put each back where it is best, and see whether the whole has got better.
+    let now = choice.map(() => 0), best = now, least = Infinity
+    const settle = (i) => { let low = Infinity, at = 0; for (let n = 0; n < choice[i].length; n++) { const c = choice[i][n]; let cost = c.cost; for (let j = 0; j < now.length && cost < low; j++) if (j !== i) cost += pair(c, choice[j][now[j]]); if (cost < low) (low = cost), (at = n) } now[i] = at }
+    for (let n = 0; n < 150; n++) {
+      now = [...best]
+      // (Every other time it is the worst-placed one that chooses first.)
+      const pain = n % 2 ? now.map((c, i) => choice[i][c].cost + now.reduce((t, d, j) => t + (j === i ? 0 : pair(choice[i][c], choice[j][d])), 0)) : null
+      const out = n ? Array.from({ length: 2 + Math.floor(dice() * 7) }, () => Math.floor(dice() * names.length)) : names.map((_, i) => i)
+      if (pain) out.unshift(pain.indexOf(Math.max(...pain)))
+      for (const i of out) now[i] = 0
+      for (const i of out) settle(i)
+      for (let i = 0; i < names.length; i++) if (!out.includes(i)) settle(i)
+      let sum = 0
+      for (let i = 0; i < names.length; i++) { sum += choice[i][now[i]].cost; for (let j = 0; j < i; j++) sum += pair(choice[i][now[i]], choice[j][now[j]]) }
+      if (sum <= least) (least = sum), (best = now)
+    }
+    names.forEach((q, i) => (q.spots = choice[i][best[i]].none ? q.spots : [choice[i][best[i]].spot]))
+    kept = { key, spots: names.map((q) => q.spots) }
+    layout.last = least
+    }
+  }
+  const done = []
+  for (const q of order) place(q, done)
   return order
 }
 export const shows = (q, k) => k >= q.lo && k < q.hi
