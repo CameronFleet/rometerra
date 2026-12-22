@@ -66,3 +66,12 @@ test('people stroll in a hall and stand at its posts, out of the same number, an
   pool.update(p, 0.05)
   assert.equal(pool.active, 12, 'a post is free again when its man has gone')
 })
+test('from a crowded place to a square in one jump: the square is full, though the old place is still being counted', () => {
+  const pool = crowdPool({ viae: [street(1, 0)], open: () => true, random })
+  pool.update({ x: 1000, z: 760 }, 0.05, { others: 120 })
+  const p = { x: 1000, z: 1000 }
+  pool.update(p, 0.05, { others: 120 })
+  assert.equal(pool.active, 0)
+  pool.update(p, 0.05, { others: 0 })
+  assert.ok(about(pool, p, 40) > 12, about(pool, p, 40) + ' near him')
+})

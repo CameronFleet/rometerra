@@ -44,7 +44,7 @@ export function crowdPool({ viae, open, squares: halls = [], size = POOL, random
     for (const q of s.posts || []) file({ ...q, on: true, line: null, square: s, post: true, taken: false, weight: 1 })
   }
   const list = Array.from({ length: size }, () => ({ pool: true, active: false, x: 0, z: 0, X: 0, Z: 0, px: 0, pz: 0, yaw: 0, angle: 0, speed: 0, progress: 0, walk: 1, height: 0.78 + random() * 0.18, phase: random() * 6, pass: 0 }))
-  let last = null, near = [], wanted = 0, counted = null
+  let last = null, settle = false, near = [], wanted = 0, counted = null
   const about = (p, r) => {
     const out = []
     for (let i = Math.floor((p.x - r) / CELL); i <= Math.floor((p.x + r) / CELL); i++) for (let j = Math.floor((p.z - r) / CELL); j <= Math.floor((p.z + r) / CELL); j++)
@@ -99,6 +99,10 @@ export function crowdPool({ viae, open, squares: halls = [], size = POOL, random
   // others: how many of the crowd's own are within START[1] of him. eye: the lens, to start people out of the picture.
   function update(p, dt, { eye = null, density = 1, others = 0 } = {}) {
     const jumped = !last || Math.hypot(p.x - last.x, p.z - last.z) > 30
+    // `others` was counted in the last frame, so just after a jump it is still that of the place he left: people may start
+    // anywhere in the next frame too.
+    const anywhere = jumped || settle
+    settle = jumped
     last = { x: p.x, z: p.z }
     if (jumped || !counted || Math.hypot(p.x - counted.x, p.z - counted.z) > 6) {
       counted = { x: p.x, z: p.z }
@@ -122,10 +126,10 @@ export function crowdPool({ viae, open, squares: halls = [], size = POOL, random
     if (room <= 0 || !near.length) return
     // In the picture only at the far edge, where they are too small to see; behind the lens from a little nearer.
     const seen = (q) => eye && (q.x - eye.x) * (p.x - eye.x) + (q.z - eye.z) * (p.z - eye.z) > 0
-    const from = jumped ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] - 2.5 : START[0]) })
+    const from = anywhere ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] - 2.5 : START[0]) })
     if (!from.length) return
-    let n = jumped ? room : Math.min(room, 2)
-    for (const q of list) if (n > 0 && !q.active) { const at = pick(from); if (at) start(q, at, jumped ? null : p); n-- }
+    let n = anywhere ? room : Math.min(room, 2)
+    for (const q of list) if (n > 0 && !q.active) { const at = pick(from); if (at) start(q, at, anywhere ? null : p); n-- }
   }
   return { list, update, get wanted() { return wanted }, get active() { return list.filter((q) => q.active).length } }
 }
