@@ -6,8 +6,8 @@ import { D, porch, lineOf } from '../gallery/plan/pantheon.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, asin, hypot } = Math
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const F = D.floor, R = D.room, W = D.wall, Z0 = D.z0, E = tau / D.sides
-const marble = [1.16, 1.12, 0.88], pale = [1.08, 1.0, 0.76], trim = [0.98, 0.87, 0.64], brick = 0xc8714a, flat = 0xa8512f, stucco = [1.1, 1.0, 0.74]
-const grey = 0xaaa59c, pink = 0xd59a80, giallo = 0xe6ab4c, honey = 0xd8953c, violet = 0xe7d8d2, vein = 0xb79aa6, porph = 0x7d2533, green = 0x3d6b56, gilt = [1.12, 0.62, 0.13], bronze = 0x94602c, night = 0x2c4a63
+const marble = [1.16, 1.12, 0.88], pale = [1.08, 1.0, 0.76], trim = [0.98, 0.87, 0.64], brick = 0xd08d66, flat = 0xb87350, stucco = [1.1, 1.0, 0.74]
+const grey = 0xb3afa9, pink = 0xe0a78e, giallo = 0xe6ab4c, honey = 0xd8953c, violet = 0xe7d8d2, vein = 0xb79aa6, porph = 0x8f3440, green = 0x3d6b56, gilt = [1.12, 0.62, 0.13], bronze = 0x94602c, night = 0x2c4a63
 // Wall maps, (u along to the right, v up, h towards who looks): the drum from outside, and the room's walls from inside. u is an angle, 0 at the porch.
 const OUT = (r) => (u, v, h) => [(r + h) * sin(u), v, (r + h) * cos(u)]
 const IN = (r) => (u, v, h) => [-(r - h) * sin(u), v, (r - h) * cos(u)]
@@ -125,7 +125,7 @@ function drum(b) {
   const L = b.level, seg = [28, 48, 72][L], from = 0.62, a0 = from, a1 = tau - from, turn = a1 - a0, map = OUT(W), n = Math.round((seg * turn) / tau)
   // ---- three storeys: stucco drawn as blocks below, brick above with its bonding courses and hidden arches showing
   b.lathe([[W + 0.22, 0, 0.8], [W + 0.22, 1.1], [W + 0.02, 1.25]], n, marble, a0, a1)
-  if (L === 2) { b.lathe([[W - 0.03, 1.2], [W - 0.03, Y.one - 0.7]], n, dim(stucco, 0.55), a0, a1); b.courses((u, v, h) => map(u / W, v, h), a0 * W, a1 * W, range(9).map((i) => 1.25 + (i * (Y.one - 1.95)) / 8), 2.5, { color: stucco, plain: true, vary: 0.035 }) }
+  if (L === 2) { b.lathe([[W - 0.16, 1.2], [W - 0.16, Y.one - 0.6]], n, dim(stucco, 0.6), a0, a1); b.courses((u, v, h) => map(u / W, v, h), a0 * W, a1 * W, range(9).map((i) => 1.25 + (i * (Y.one - 1.95)) / 8), 2.5, { color: stucco, plain: true, vary: 0.035 }) }
   else b.lathe([[W, 1.2], [W, Y.one - 0.6]], n, stucco, a0, a1)
   const zone = (v0, v1, rows) => {
     const windows = L === 2 ? range(8).map((i) => (i + 0.5) * E).filter((a) => a > a0 + 0.1 && a < a1 - 0.1) : []
@@ -136,7 +136,7 @@ function drum(b) {
   if (L) for (const [y, r, r2, t] of [[Y.one + 0.9, 4.3, 1.9, 1.05], [Y.two + 0.5, 3.9, 1.7, 0.9]]) for (let i = 1; i < 16; i++) { // the great arches stand over the recesses, the small ones over the piers
     const c = (i * E) / 2, big = !(i % 2), q = big ? r : r2
     if (c < a0 + (q + 1.2) / W || c > a1 - (q + 1.2) / W) continue
-    arch(b, (x, v, h) => map(c + x / W, v, h), q, big ? t : t * 0.6, y, 0xd98a5c, { n: big ? (L > 1 ? 22 : 10) : L > 1 ? 10 : 5, h: 0.07, other: 0xb9603a, whole: big ? pi * 0.86 : pi * 0.8 })
+    arch(b, (x, v, h) => map(c + x / W, v, h), q, big ? t : t * 0.6, y, 0xf0c79a, { n: big ? (L > 1 ? 22 : 10) : L > 1 ? 10 : 5, h: 0.07, other: 0xdba678, whole: big ? pi * 0.86 : pi * 0.8 })
   }
   // ---- cornices on brackets
   const cornice = (y, out, big, s = a0, e = a1, m = n) => {
@@ -146,18 +146,19 @@ function drum(b) {
   cornice(Y.one, 0.5, 0.36); cornice(Y.two, 0.5, 0.36); cornice(Y.three, 0.52, 0.36, 0, tau, seg)
   // ---- the back: a low mass of brick between the drum and the hall behind
   b.box(0, 0, -(W + 0.05), 11.6, 11.4, 2.3, brick, 'blrt'); b.box(0, 11.4, -(W + 0.05), 12.0, 0.35, 2.5, trim, 'fblrt')
-  if (L === 2) for (const x of [-3.6, 0, 3.6]) b.at(x, 0, -(W + 1.2), () => { arch(b, (u, v, h) => [u, v, h], 1.15, 0.55, 6.6, 0xd98a5c, { n: 9, h: 0.08, other: 0xb9603a }); b.box(0, 3.2, 0.02, 2.3, 3.4, 0.06, dim(flat, 0.8), 'f') }, pi)
+  if (L === 2) for (const x of [-3.6, 0, 3.6]) b.at(x, 0, -(W + 1.2), () => { arch(b, (u, v, h) => [u, v, h], 1.15, 0.55, 6.6, 0xf0c79a, { n: 9, h: 0.08, other: 0xdba678 }); b.box(0, 3.2, 0.02, 2.3, 3.4, 0.06, dim(flat, 0.8), 'f') }, pi)
 }
 // The dome from outside: a marble step, six bronze-clad ones, a shallow cap of gilded bronze tiles, the eye.
 function dome(b) {
-  const L = b.level, seg = [28, 48, 72][L], k = D.room / 21.72, r0 = 25 * k, r1 = 15.4 * k, y1 = 38.95 * k + F, eye = D.eye, yEye = 44.6 * k + F
+  const L = b.level, seg = [28, 48, 72][L], k = D.room / 21.72, r0 = 25 * k, r1 = 15.4 * k, eye = D.eye, yEye = 44.6 * k + F
   const shade = (i, j) => dim(gilt, [0.9, 0.78, 0.98, 0.84, 0.72][(i * 7 + j * 3 + ((i * j) % 5)) % 5])
   const ring = (rA, yA, rB, yB, color, n = seg) => { for (let i = 0; i < n; i++) { const p = (i * tau) / n, q = ((i + 1) * tau) / n, f = (a, r, y) => [r * sin(a), y, r * cos(a)]; b.quad(f(p, rA, yA), f(q, rA, yA), f(q, rB, yB), f(p, rB, yB), typeof color === 'function' ? b.jit(color(i), L ? 0.05 : 0) : color) } }
   ring(W, Y.three + 0.09, r0, Y.three + 0.16, (i) => dim(pale, 0.94))
-  const first = 1.75, rest = (y1 - Y.three - 0.16 - first) / 6, step = (r0 - r1) / 6.3
+  // each step's inner corner keeps a sound thickness of concrete over the coffers: 2.9 m at the first, 1.25 m at the last
+  const thick = [2.95, 2.45, 2.05, 1.75, 1.55, 1.4, 1.25], inner = r0 * 0.921
   let r = r0, y = Y.three + 0.16
   for (let i = 0; i < 7; i++) {
-    const h = i ? rest : first, next = i < 6 ? r - step * (i ? 1 : 1.3) : r - 0.4
+    const next = inner + ((r1 - 0.4 - inner) * i) / 6, h = F + R + sqrt((R + thick[i]) ** 2 - next * next) - y - (i ? 0 : 0.05)
     if (L === 2) { ring(r, y, r, y + h - 0.12, i ? (q) => shade(q, i) : (q) => marble); ring(r, y + h - 0.12, r + 0.1, y + h - 0.1, dim(i ? gilt : marble, 0.7)); ring(r + 0.1, y + h - 0.1, r + 0.1, y + h, i ? gilt : marble); ring(r + 0.1, y + h, next, y + h + 0.05, (q) => shade(q + 2, i)) }
     else { ring(r, y, r, y + h, i ? dim(gilt, 0.8) : marble); ring(r, y + h, next, y + h + 0.03, dim(gilt, 0.94)) }
     r = next; y += h
@@ -176,7 +177,7 @@ function block(b) {
   // ---- flanks: marble slabs as high as the porch's beam, brick above; ten garland reliefs on each
   for (const s of [-1, 1]) {
     const len = front - zb, map = (u, v, h) => { const p = face(s)(u, v, h); return [p[0], p[1], p[2] + (zb + front) / 2] }
-    plain(map, len, 0, Y.arch, marble); plain(map, len, Y.cornice, top - 0.5, (j) => mix(brick, flat, (j % 3) * 0.12))
+    plain(map, len, 0, Y.cornice, marble); plain(map, len, Y.cornice, top - 0.5, (j) => mix(brick, flat, (j % 3) * 0.12))
     if (L) for (const v of [3.9, 7.1]) for (let i = 0; i < 5; i++) { const p = map(0, v, 0.02); b.at(p[0], v, 18.4 + 1.45 * i, () => garlandPanel(b, 1.36, 0.95), (s * pi) / 2) }
     if (L) for (const v of [2.2, 6.4, 9.6]) b.box(s * (X + 0.04), v, (17.6 + front) / 2, 0.12, 0.16, front - 17.6, pale, s > 0 ? 'rtd' : 'ltd')
     b.at(s * X, F, front - 0.62, () => pilaster(b, 1.15, D.porchOrder, 0.18, marble, marble, { base: 0.45, capH: 1.35, flutes: 4 }), (s * pi) / 2)
@@ -212,11 +213,10 @@ function block(b) {
   // the second pediment, traced on the block above the roof
   const lift = 2.55, m2 = (u, v, h) => [u, v, front + h], yy = (x) => Y.cornice + lift + slope * (half + 0.3 - abs(x))
   for (const s of [-1, 1]) for (const [t, o, dy, c] of L ? [[0.5, 0.42, 0, trim], [0.34, 0.24, -0.42, pale]] : [[0.7, 0.35, 0, trim]]) bar(b, m2, s * (X + 0.1), yy(X + 0.1) + dy, 0, yy(0) + dy, t, o, c)
-  bar(b, m2, -X, Y.cornice + lift - 0.25, X, Y.cornice + lift - 0.25, 0.5, 0.36, trim)
   if (L === 2) for (const s of [-1, 1]) for (let i = 1; i < 14; i++) { const x = s * i * 0.93; b.at(x, yy(x) - 0.52, front + 0.24, () => b.box(0, -0.13, 0.1, 0.3, 0.26, 0.28, pale, 'flrd'), 0, 1, 0, -s * Math.atan(slope)) }
   // top
   b.box(0, top - 0.3, front + 0.13, 2 * X + 1.04, 0.3, 0.78, trim, 'fbtd'); if (L === 2) modillions(b, f, -X, X, top - 0.68, 24, 0.36, 0.34, 1, pale)
-  b.quad([-X, top - 0.02, front], [X, top - 0.02, front], [X, top - 0.02, 16], [-X, top - 0.02, 16], dim(gilt, 0.86))
+  b.quad([-X, top - 0.02, front], [X, top - 0.02, front], [X, top - 0.02, 17.55], [-X, top - 0.02, 17.55], dim(gilt, 0.86))
 }
 // A half-round niche cut back from a wall at z that faces +z: radius q, from y0 to a half dome springing at y1.
 function niche(b, x, z, q, y0, y1, color, shell, n = 8) {
@@ -254,9 +254,9 @@ function portico(b) {
   // ---- sixteen columns: grey granite in front, pink behind
   for (const [x, z, row] of porch) b.at(x, F, z, () => column(b, D.shaft, D.porchOrder, row ? pink : grey, { base: 0.48, cap: 1.42, sides: 16 }))
   // ---- beams: round the outside, and over the inner columns back to the block
-  const y0 = Y.arch, y1 = Y.cornice, t = 1.1, z0 = D.wall * 0.8
+  const y0 = Y.arch, y1 = Y.cornice, t = 1.1, z0 = 17.0
   b.box(0, y0, front - t / 2, 2 * X, y1 - y0, t, marble, 'fbd'); for (const s of [-1, 1]) { b.box(s * (X - t / 2), y0, (zb + front - t) / 2, t, y1 - y0, front - t - zb, marble, 'lrd'); b.box(s * abs(lineOf(2)), y0, (zb + front - t) / 2, t * 0.92, y1 - y0 + 0.6, front - t - zb, marble, 'lrd') }
-  const mould = L ? [[0.03, y0, 0.7], [0.03, y0 + 0.28], [0.07, y0 + 0.28], [0.07, y0 + 0.58], [0.11, y0 + 0.58], [0.11, y0 + 0.84], [0.2, y0 + 0.95], [0.05, y0 + 0.97], [0.05, Y.geison, 0.85], [0.18, Y.geison + 0.06], [0.18, Y.geison + 0.3, 0.7], [0.72, Y.geison + 0.34, 0.7], [0.72, Y.geison + 0.54], [0.86, y1 - 0.04], [0.5, y1]] : [[0.03, y0, 0.8], [0.03, Y.geison], [0.75, Y.geison + 0.35, 0.7], [0.86, y1], [0.4, y1]]
+  const mould = L ? [[0.03, y0, 0.7], [0.03, y0 + 0.28], [0.07, y0 + 0.28], [0.07, y0 + 0.58], [0.11, y0 + 0.58], [0.11, y0 + 0.84], [0.2, y0 + 0.95], [0.05, y0 + 0.97], [0.05, Y.geison, 0.85], [0.18, Y.geison + 0.06], [0.18, Y.geison + 0.3, 0.7], [0.72, Y.geison + 0.34, 0.7], [0.72, Y.geison + 0.54], [0.86, y1 - 0.04], [-0.1, y1 + 0.03]] : [[0.03, y0, 0.8], [0.03, Y.geison], [0.75, Y.geison + 0.35, 0.7], [0.86, y1], [-0.1, y1 + 0.03]]
   b.frame(mould, -X, X, z0, front, L ? [marble, trim, marble, trim, marble, pale, pale, marble, pale, pale, pale, marble, pale, trim] : marble, L === 2 ? 3 : 90, 'flr')
   if (L === 2) { const g = [[(u, v, h) => [u, v, front + 0.18 + h], X, 30], ...[-1, 1].map((s) => [(u, v, h) => [s * (X + 0.18 + h), v, s > 0 ? (z0 + front) / 2 - u : (z0 + front) / 2 + u], (front - z0) / 2, 24])]; for (const [m, l, n] of g) modillions(b, m, -l, l, Y.geison + 0.06, n, 0.26, 0.46, 1, pale) }
   if (L === 2) words(b, (u, v, h) => [u, v + Y.frieze + 0.13, front + 0.05 + h], 'M·AGRIPPA·L·F·COS·TERTIVM·FECIT', 0.6, 18.6, bronze); else { const n = 27; for (let i = 0; i < n; i++) if (![1, 9, 11, 13, 17].includes(i)) b.box(-9.1 + (18.2 * i) / (n - 1), Y.frieze + 0.15, front + 0.07, 0.4, 0.5, 0.02, bronze, 'f') }
@@ -266,8 +266,8 @@ function portico(b) {
   else { const o = 0.95, yr = (x) => c + 0.2 + slope * (X + o - x), zf = front + o; b.tri([-X - 0.3, c, front + 0.28], [X + 0.3, c, front + 0.28], [0, yr(0) - 0.5, front + 0.28], marble)
     for (const s of [-1, 1]) { const n = L ? 9 : 1; for (let i = 0; i < n; i++) { const p = zb - 0.1 + ((zf - zb + 0.1) * i) / n, q = zb - 0.1 + ((zf - zb + 0.1) * (i + 1)) / n, k = [[s * (X + o), yr(X + o), p], [s * (X + o), yr(X + o), q], [0, yr(0), q], [0, yr(0), p]]; if (s > 0) k.reverse(); b.quad(...k, dim(gilt, i % 2 ? 0.86 : 0.94)) }
       const f = [[s * (X + o), yr(X + o) - 0.45, zf], [0, yr(0) - 0.5, zf], [0, yr(0), zf], [s * (X + o), yr(X + o), zf]]; if (s > 0) f.reverse(); b.quad(...f, marble); b.both(() => b.quad([s * (X + o), yr(X + o) - 0.45, zf], [0, yr(0) - 0.5, zf], [0, yr(0) - 0.5, front + 0.28], [s * (X + o), yr(X + o) - 0.45, front + 0.28], dim(marble, 0.7))) } }
-  if (L) b.at(0, c + 2.35, front + 0.3, () => (L === 2 ? eagle(b) : b.lathe([[1, 0, 0.8], [0.72, 0.12]], 10, gilt, 0, tau)), 0, L === 2 ? 2.0 : [2, 2, 2], L === 2 ? 0 : pi / 2)
-  if (L === 2) for (const s of [-1, 1]) b.at(s * 2.5, c + 0.55, front + 0.29, () => b.limb([0, 1.0, 0.05], [s * 2.6, 0.25, 0.05], 0.13, 0.03, gilt, 5)) // the wreath's ribbons
+  b.at(0, c + 2.45, front + 0.3, () => (L === 2 ? eagle(b) : b.relief(range(L ? 12 : 6).map((i) => [cos((i * tau) / (L ? 12 : 6)), sin((i * tau) / (L ? 12 : 6))]), 0.12, gilt, 0.8)), 0, 2.2)
+  if (L === 2) b.at(0, c + 0.2 + slope * (X + 0.94), zb - 0.1, () => b.both(() => b.lathe([[0.36, 0], [0.36, front - zb + 1.0], [0, front - zb + 1.0]], 6, dim(gilt, 0.95), pi / 2, (3 * pi) / 2)), 0, 1, pi / 2) // the ridge
   // ---- the bronze trusses that carried the roof, seen from below
   if (L) for (const z of [D.lines[1], D.lines[2], (D.lines[0] + D.lines[1]) / 2]) for (const s of [-1, 1]) {
     const p = [s * abs(lineOf(2)), y1 + 0.5, z], q = [s * (X - 0.5), y1 + 0.1, z], up = (x) => y1 + slope * (X + 0.9 - abs(x)) - 0.35, r = L === 2 ? 5 : 3
@@ -332,7 +332,7 @@ function recess(b, k) { // two columns in the opening, a wall behind, a god betw
   for (const s of [-1, 1]) { const a = k * E, x = s * 2.35, z = D.deep - 1.3; lamp(b, x * cos(a) + z * sin(a), F + 2.5, Z0 + z * cos(a) - x * sin(a), 5.5, 0.8) }
 }
 function shrine(b, i) { // one of the eight small shrines on the piers
-  const tri = i % 2, c = [0xa42f35, giallo, 0x9d9a94, giallo][i % 4], w = 1.55, d = 1.35, h = 3.3, y0 = 1.25
+  const j = i < D.sides / 2 ? i : D.sides - 1 - i, tri = j % 2, c = [0xa42f35, giallo, 0x9d9a94, giallo][j % 4] // the two sides mirror each other: curved gables by the door, pointed ones by the great recess, w = 1.55, d = 1.35, h = 3.3, y0 = 1.25
   at(b, (i + 0.5) * E, R, F, () => {
     b.box(0, 0, d / 2 - 0.1, 2 * w + 0.35, 0.22, d + 0.5, marble, 'flrt'); b.box(0, 0.22, d / 2 - 0.15, 2 * w, y0 - 0.4, d + 0.1, violet, 'flr'); b.box(0, y0 - 0.18, d / 2 - 0.12, 2 * w + 0.22, 0.18, d + 0.3, marble, 'flrtd')
     b.box(0, 0.42, d + 0.0, 2 * w - 0.7, 0.45, 0.04, green, 'f')
@@ -354,7 +354,7 @@ function lower(b) {
     S(0, 0.75, marble, { foot: 0.85 }); S(0.75, 0.98, green, { dv: 1 }); S(0.98, 5.7, mix(violet, marble, 0.35), { dv: 1.6, vary: 0.05 }); S(5.7, 5.95, porph, { dv: 1 }); S(5.95, LOW, mix(giallo, marble, 0.35), { dv: 1.3, vary: 0.05 })
     for (const s of [-1, 1]) {
       const e = s < 0 ? l : r, x = (m) => e - s * m * k, u = [x(1.15), x(2.05)].sort((p, q) => p - q)
-      const p = map(x(0.5), 0, 0); b.at(p[0], F, p[2], () => pilaster(b, 0.86, LOW, 0.2, i % 2 ? giallo : violet, marble, { base: 0.42, capH: 1.0, flutes: 4 }), Math.atan2(-p[0], -p[2]))
+      const p = map(x(0.5), 0, 0); b.at(p[0], F, p[2], () => pilaster(b, 0.86, LOW, 0.2, (i < D.sides / 2 ? i : D.sides - 1 - i) % 2 ? giallo : violet, marble, { base: 0.42, capH: 1.0, flutes: 4 }), Math.atan2(-p[0], -p[2]))
       framed(b, map, u[0], u[1], F + 1.25, F + 3.3, green, giallo, { k, t: 0.13 }); framed(b, map, u[0], u[1], F + 3.55, F + 5.45, porph, violet, { k, t: 0.13 })
     }
     for (let j = -2; j <= 2; j++) { const u = c + j * 0.98 * k; framed(b, map, u - 0.4 * k, u + 0.4 * k, F + 6.95, F + 8.1, j % 2 ? green : porph, j % 2 ? violet : marble, { k, t: 0.12 }) }
@@ -386,19 +386,19 @@ function attic(b) {
   for (const [c, z] of [[0, 1], [pi, -1]]) { const m = (x, v, h) => map(c + asin(Math.max(-1, Math.min(1, x / R))), v, h); over(b, m, 3.2, F + TOP, 3.8, F + y1 - 0.55, mix(marble, violet, 0.4), 22); arch(b, m, 3.2, 0.55, F + TOP, marble, { n: 17, h: 0.16, other: pale }); for (const s of [-1, 1]) round(b, m, s * 2.95, F + y1 - 1.5, 0.42, 0.07, porph, 1, 10) }
   // the cornice under the dome
   const y = F + y1
-  b.lathe([[R, y - 0.6, 0.7], [R - 0.12, y - 0.52], [R - 0.12, y - 0.36, 0.7], [R - 0.42, y - 0.28, 0.75], [R - 0.46, y - 0.08], [R - 0.05, y]], 72, [marble, pale, trim, marble, marble], tau, 0)
+  b.lathe([[R, y - 0.6, 0.7], [R - 0.12, y - 0.52], [R - 0.12, y - 0.36, 0.7], [R - 0.42, y - 0.28, 0.75], [R - 0.46, y - 0.08], [R + 0.3, y]], 72, [marble, pale, trim, marble, marble], tau, 0)
   modillions(b, IN(R - 0.12), 0, tau, y - 0.48, 112, 0.16, 0.24, k, marble)
 }
 function vault(b) { // five rings of 28 coffers, each cut upwards so you see into it from the floor; the smooth zone; the eye
   const cy = F + R, n = D.coffers, cell = tau / n, conc = [0.94, 0.86, 0.68], S = (u, e, d) => { const r = (R + d) * cos(e); return [-r * sin(u), cy + (R + d) * sin(e), r * cos(u)] }
   const eyeE = Math.acos(D.eye / R), els = [0.072]
   for (let i = 0; i < D.rows; i++) { let q = els[i]; for (let t = 0; t < 6; t++) q = els[i] + cell * cos((els[i] + q) / 2) * 0.99; els.push(q) }
-  for (let i = 0; i < 2 * n; i++) b.quad(S((i * cell) / 2, 0, 0), S(((i + 1) * cell) / 2, 0, 0), S(((i + 1) * cell) / 2, els[0], 0), S((i * cell) / 2, els[0], 0), conc)
+  for (let i = 0; i < n; i++) b.quad(S((i - 0.5) * cell, -0.012, 0), S((i + 0.5) * cell, -0.012, 0), S((i + 0.5) * cell, els[0], 0), S((i - 0.5) * cell, els[0], 0), conc)
   for (let row = 0; row < D.rows; row++) for (let i = 0; i < n; i++) {
     const m = i * cell, e0 = els[row], e1 = els[row + 1], h = (e1 - e0) / 2, mid = (e0 + e1) / 2, deep = row === D.rows - 1 ? 3 : 4 // the top ring has one step fewer
     const sq = (f, d, up) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => S(m + (x * f * cell) / 2, mid + (y * f + up) * h, d))
     const ringed = (A, B, c, ks) => { for (let j = 0; j < 4; j++) { const t = (j + 1) % 4; b.quad(A[j], A[t], B[t], B[j], c, ks[j], ks[j], ks[j], ks[j]) } }
-    const tone = b.jit(conc, 0.035), f = [0.77, 0.6, 0.45, 0.31], step = 0.17
+    const tone = b.jit(conc, 0.035), f = [0.77, 0.6, 0.45, 0.31], step = 0.14
     ringed(sq(1, 0, 0), sq(f[0], 0, 0), tone, [1, 1, 1, 1])
     for (let q = 0; q < deep; q++) {
       const up = 0.045 * q, dn = step * (q + 1), c = dim(conc, 1 - 0.05 * q)
@@ -410,7 +410,7 @@ function vault(b) { // five rings of 28 coffers, each cut upwards so you see int
     for (let j = 0; j < 16; j++) { const o = (q, l) => S(m - q[0] / (R * cos(e)), e + q[1] / R, d - l); b.tri(o([0, 0], 0.1), o(star[(j + 1) % 16], 0), o(star[j], 0), j % 2 ? gilt : dim(gilt, 0.8)) }
   }
   const last = els.at(-1), rows = 5
-  for (let j = 0; j < rows; j++) for (let i = 0; i < 2 * n; i++) { const p = last + ((eyeE - last) * j) / rows, q = last + ((eyeE - last) * (j + 1)) / rows; b.quad(S((i * cell) / 2, p, 0), S(((i + 1) * cell) / 2, p, 0), S(((i + 1) * cell) / 2, q, 0), S((i * cell) / 2, q, 0), b.jit(conc, 0.02)) }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const p = last + ((eyeE - last) * j) / rows, q = last + ((eyeE - last) * (j + 1)) / rows; b.quad(S((i - 0.5) * cell, p, 0), S((i + 0.5) * cell, p, 0), S((i + 0.5) * cell, q, 0), S((i - 0.5) * cell, q, 0), b.jit(conc, 0.02)) }
   const yE = cy + sqrt(R * R - D.eye ** 2)
   b.lathe([[D.eye + 0.5, yE - 0.12, 0.8], [D.eye + 0.42, yE - 0.24], [D.eye + 0.12, yE - 0.2], [D.eye - 0.03, yE - 0.02]], 40, gilt, tau, 0)
 }
@@ -445,9 +445,9 @@ function greatRecess(b) { // opposite the door: a half dome, two free columns un
     const P = (a, q, y) => [cos(a) * q, y, J + sin(a) * q], strip = (v0, v1, c, h = 0) => { for (let i = 0; i < n; i++) b.quad(P((i * pi) / n, r - h, v0), P(((i + 1) * pi) / n, r - h, v0), P(((i + 1) * pi) / n, r - h, v1), P((i * pi) / n, r - h, v1), b.jit(typeof c === 'function' ? c(i) : c, 0.04)) }
     strip(F, F + 0.75, marble); strip(F + 0.75, F + 1.0, green); strip(F + 1, F + 5.6, (i) => (i % 3 === 1 ? violet : giallo)); strip(F + 5.6, F + 5.9, porph); strip(F + 5.9, sp - 1.9, (i) => (i % 3 === 1 ? marble : violet)); strip(sp - 1.9, sp - 1.3, marble); strip(sp - 1.3, sp - 0.55, porph); strip(sp - 0.55, sp, marble)
     b.at(0, sp, J, () => b.lathe([[r, -0.4, 0.7], [r - 0.34, -0.2], [r - 0.34, 0], [r, 0.03]], 14, marble, pi / 2, -pi / 2))
-    for (let i = 0; i < n; i++) { b.tri([0, F + 0.004, J - 0.45], P((i * pi) / n, r, F + 0.004), P(((i + 1) * pi) / n, r, F + 0.004), b.jit(violet, 0.04)); for (let j = 0; j < 6; j++) { const e = (j * pi) / 12, g = ((j + 1) * pi) / 12, S = (a, u) => P(a, r * cos(u), sp + r * sin(u)); b.quad(S((i * pi) / n, e), S(((i + 1) * pi) / n, e), S(((i + 1) * pi) / n, g), S((i * pi) / n, g), (i + j) % 2 ? gilt : dim(night, 1.25)) } }
+    for (let i = 0; i < n; i++) { b.tri([0, F + 0.004, J - 0.45], P((i * pi) / n, r, F + 0.004), P(((i + 1) * pi) / n, r, F + 0.004), b.jit(violet, 0.04)); for (let j = 0; j < 5; j++) { const S = (p, q, o) => { const a = ((i + 0.5 + p * 0.5) * pi) / n, u = ((j + 0.5 + q * 0.5) * pi) / 10; return P(a, (r - o) * cos(u), sp + (r - o) * sin(u)) }, sq = (f, o) => [S(-f, -f, o), S(f, -f, o), S(f, f, o), S(-f, f, o)]; b.quad(...sq(1, 0), marble); if (j < 4) { b.quad(...sq(0.66, 0.05), dim(pale, 0.8)); b.quad(...sq(0.44, 0.07), night); b.quad(...sq(0.18, 0.09), gilt) } } }
     { const g = (u, v, h) => [u, F + h, J + 0.7 - v]; panel(b, g, -1.9, 1.9, -0.9, 0.9, 0.02, porph); panel(b, g, -1.6, 1.6, -0.6, 0.6, 0.034, giallo) }
-    b.at(0, F, J + 1.75, () => { b.box(0, 0, 0, 3.1, 0.25, 1.8, marble); b.box(0, 0.25, 0, 2.7, 1.2, 1.4, porph); b.box(0, 1.45, 0, 3.0, 0.22, 1.7, marble, 'fblrtd'); for (const s of [-1, 1]) b.at(s * 0.72, 1.67, 0, () => god(b, marble, s > 0 ? [1.12, 0.72, 0.32] : pale, s > 0 ? 0x8c2430 : 0x2f6f8c, s > 0 ? 'mars' : 'venus'), -s * 0.22, s > 0 ? 3.9 : 3.65) }, pi)
+    b.at(0, F, J + 1.75, () => { b.box(0, 0, 0, 3.5, 0.25, 1.8, marble); b.box(0, 0.25, 0, 3.1, 1.2, 1.4, porph); b.box(0, 1.45, 0, 3.4, 0.22, 1.7, marble, 'fblrtd'); for (const s of [-1, 1]) b.at(s * 0.9, 1.67, 0, () => god(b, marble, s > 0 ? [1.12, 0.72, 0.32] : pale, s > 0 ? 0x8c2430 : 0x2f6f8c, s > 0 ? 'mars' : 'venus'), -s * 0.22, s > 0 ? 3.9 : 3.65) }, pi)
     for (const s of [-1, 1]) {
       const a = s * 0.245, q = D.room * 0.925
       at(b, a, q, F, () => { column(b, 0.46, LOW, giallo, { base: 0.42, cap: 1.02, fluted: true }) })
@@ -473,7 +473,7 @@ const within = (b) => {
 // The doors shut and the eye dark: draw this instead of `within` while the room is not loaded.
 const shut = (b) => b.at(0, 0, Z0, () => { for (const s of [-1, 1]) b.at(s * D.door, F, (D.doorIn + D.doorOut) / 2, () => leaf(b), 0, [-s, 1, 1]); b.lathe([[0, F + 2 * R - 0.6], [D.eye + 0.3, F + 2 * R - 0.6]], 16, 0x3b2a24, tau, 0); b.box(0, F, D.doorIn - 0.3, 2 * D.frame, D.frameHigh, 0.02, 0x2a1a14, 'f') })
 // A strip of the forecourt's travertine, only to stand the building on in the gallery.
-const paving = (b) => { for (let i = 0; i < 27; i++) for (let j = 0; j < 10; j++) { const x = -27 + 2 * i, z = 33.1 + 2 * j; if (abs(x + 1) < 15.6 && j < 1) continue; b.box(x + 1, -0.03, z + 1, 1.95, 0.05, 1.95, b.jit(trim, 0.06), 't') } b.quad([-27, -0.02, 53.1], [27, -0.02, 53.1], [27, -0.02, 33.1], [-27, -0.02, 33.1], 0x9d8156) }
+const paving = (b) => { for (let i = 0; i < 27; i++) for (let j = 0; j < 10; j++) { const x = -27 + 2 * i, z = 33.1 + 2 * j; if (abs(x + 1) < 15.6 && j < 1) continue; b.box(x + 1, -0.03, z + 1, 1.95, 0.05, 1.95, b.jit(0xdcc497, 0.06), 't') } b.quad([-27, -0.02, 53.1], [27, -0.02, 53.1], [27, -0.02, 33.1], [-27, -0.02, 33.1], 0x9d8156) }
 export default {
   id: 'pantheon', kind: 'grand', name: 'Pantheon', sub: 'Field of Mars, as finished about AD 125', notes: [
     { kind: 'known', text: 'A perfect ball would fit inside: the room is as high as it is wide, 43.4 metres in reality. Five rings of 28 coffers lead up to an open eye 9 metres across.' },

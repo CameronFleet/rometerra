@@ -79,9 +79,10 @@ for (const e of [-1, 1]) {
 for (const [x, v] of porch) boxes.push([x, D.z0 + v, 1.45, 1.45, D.floor, D.floor + D.porchOrder])
 boxes.push([0, D.z0 - 22.2, 11.6, 2.4, 0, 11.4])
 const at = (deg, r) => [r * Math.sin((deg * Math.PI) / 180), D.z0 + r * Math.cos((deg * Math.PI) / 180)]
-// The sun through the eye: at half past one on a midsummer day the sun over Rome stands where the game's day sun does (53 degrees west of south),
-// 63 degrees up. The eye's light then falls half on the floor, half up the wall. The game's own sun is lower (53 degrees) and would light only the wall.
-export const roomSun = [86, 215, -65] // in the building's own frame (porch at +z); in the city it stands turned by pi
+// The sun through the eye: about half past twelve, sun time, on a midsummer day. It stands 21 degrees west of south and 70 up, so a disc of light 7 m
+// across lies on the floor just inside the door and touches the foot of a shrine. The game's own sun (53 west, 53 up) is too low: it would light only
+// the attic. In the building's own frame (porch at +z); in the city it stands turned by pi.
+export const roomSun = [35.8, 281, -93.4]
 export default {
   before: 'pantheon.jpg', r: 40, scale: SCALE,
   views: [{ from: [0.42, 0.3, 1], aim: [0, 12, 2], fit: 47, wide: 84, tall: 50 }, { from: [0.06, 0.05, 1], aim: [0, 11.5, 10], fit: 32, wide: 66 }, { from: [1, 0.3, 0.16], aim: [0, 12, -2], fit: 62, wide: 92 }, { from: [-0.3, 0.02, 1], aim: [-4, 7, 24], fit: 15, wide: 34 }],
@@ -93,7 +94,8 @@ export default {
     r: 27, ground: true, put: [{ piece: 'within' }, { piece: 'outside' }, { piece: 'paving' }],
     floor: height,
     views: [
-      { name: 'Just inside the door', at: [0, 5.6], look: [0, 12.5, -26], fov: 88 },
+      { name: 'Just inside the door', at: [2.3, 7.9], look: [-5.6, 9.2, -26], fov: 90 },
+      { name: 'The sun on the floor', at: [3.4, -13.6], look: [-3.9, 5.2, 3], fov: 90 },
       { name: 'Under the eye, looking up', at: [0.9, -5], look: [-0.4, 36, -10.6], fov: 92 },
       { name: 'From a recess', at: at(136, 18.7), look: [-7, 8, 1], fov: 84 },
       { name: 'In the porch', at: [4, 26.4], look: [-3, 7.2, 12], fov: 80 },
@@ -105,7 +107,7 @@ export default {
       { name: 'Before Mars and Venus', at: at(180, 14.6), why: 'Cassius Dio names these two among the statues here: a vow, a dropped offering, a guard who saw something.' },
       { name: 'Beside the bronze doors', at: [2.35, 9.2], why: 'Everyone passes through this one doorway: good for a doorkeeper with a key, or for listening unseen.' },
     ],
-    people: [[-1.6, -7.5, 2.4, D.floor + 0.2], [0.2, -8.4, -1.9, D.floor + 0.2], [6.5, -12.5, -0.9, D.floor + 0.15], [-8, 0.6, 2.6, D.floor + 0.08], [4.2, -19.5, 3, D.floor + 0.14]],
-    light: { day: { sunFrom: roomSun, sunAt: [0, 8, D.z0], sunI: 4.2, hemiI: 0.98, hemiSky: 0xfff0dc, hemiGround: 0xe8b98c, lamp: 0.28, sunReach: 34, fogNear: 120 }, dusk: { sunAt: [0, 8, D.z0], hemiI: 0.8, lamp: 1.25, sunReach: 34, fogNear: 120 } },
+    people: [[-5.6, 1.2, 1.3, D.floor + 0.09], [-3.4, 0.6, -1.4, D.floor + 0.12], [1.2, -12.6, 2.9, D.floor + 0.22], [6.5, -12.5, -0.9, D.floor + 0.15], [-9.5, -9, 1.2, D.floor + 0.15], [6.4, -19.8, 2.4, D.floor + 0.08]],
+    light: { day: { sunFrom: roomSun, sunAt: [0, 8, D.z0], sunI: 4, hemiI: 1.75, hemiSky: 0xfff1dd, hemiGround: 0xf2d0a4, lamp: 0.3, sunReach: 34, fogNear: 120 }, dusk: { sunAt: [0, 8, D.z0], hemiI: 0.8, lamp: 1.25, sunReach: 34, fogNear: 120 } },
   },
 }
