@@ -270,7 +270,7 @@ export class Town {
     let turn = (this.turn = ((this.turn || 0) + 1) % 6)
     for (const o of this.list) {
       const d = Math.hypot(o.x - x, o.y + o.lift - y, o.z - z)
-      o.away = Math.max(0, d - o.r * 0.7)
+      o.away = Math.max(0, d - o.r * 0.7) * (o.small || 1) // (what is low is as small on the screen as a house much further off)
       o.seen = this.frustum.intersectsSphere(o.ball)
       // Wholly behind the walls of the forum the lens is in: its plainest version will do. What is held to be hidden, and in the
       // picture, is asked again every frame, so that it has its own version back while the wall still covers it; a sixth of the rest.
@@ -326,7 +326,7 @@ export class Town {
     for (const o of this.list) {
       if (o.want !== o.level && !o.change) {
         const free = o.seen && o.shown && !o.behind && !o.fresh && !o.faded && !o.hidden && !still && o.away < 260 ? dots.filter((m) => !m.busy) : []
-        if (free.length >= o.parts.length * 2) {
+        if (free.length >= o.parts.length * 2 + (o.small ? dots.length / 2 : 0)) {
           const c = (o.change = { o, to: o.want, mix: 0.001, meshes: [] })
           o.parts.forEach((p, i) => {
             for (const [m, level, sign] of [[free[i * 2], o.want, 1], [free[i * 2 + 1], o.level, -1]]) {

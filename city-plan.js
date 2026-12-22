@@ -38,7 +38,7 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
   // Shrines: { id, x, z, yaw, w, d, put: [[piece, x, height above the shrine's ground, z, yaw, tints]], boxes: [[u, v, w, d, from, to]] }
   const h = hangings && columns(hangings.columns, hangings.count)
   const hung = Array.from({ length: hangings?.count || 0 }, (_, i) => ({ of: h.of[i], piece: hangings.pieces[h.piece[i]], side: h.side[i], v: h.v[i] / 100 })).filter((q) => !houses[q.of].gone)
-  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], meta, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks), ...opens(paved)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
 }
 // The great forums stand in the city, not on bare sand: a strip of slabs runs along their outer walls, from street to street and
 // into the ways between them. (Each: the sides that have it, in the forum's own frame: + or - across, + or - along. The sides
@@ -50,6 +50,10 @@ function walks(landmarks) {
     return { id: 'walk-' + id + side, poly: side[1] === 'u' ? [at(k * (a - 0.5), -b - WALK), at(k * (a - 0.5), b), at(k * (a + WALK), b), at(k * (a + WALK), -b - WALK)] : [at(-a - WALK, k * (b - 0.5)), at(a, k * (b - 0.5)), at(a, k * (b + WALK)), at(-a - WALK, k * (b + WALK))] }
   }))
 }
+// The open square between the Arch of Constantine and the amphitheatre, under all three passages and up to the amphitheatre's
+// own slabs (in three parts, each four corners: beside the ramp of the street to the south there is a bank). A plan that has a square of this name keeps its own.
+const OPEN = { 'square-constantine': [[[237, 72], [299, 72], [277, 127], [237, 127]], [[243.5, 127], [277, 127], [279, 133], [243.5, 133]], [[267, 133], [279, 133], [300, 163], [271, 158]]] }
+const opens = (paved) => Object.entries(OPEN).flatMap(([id, polys]) => (paved.some((q) => q.id.startsWith(id)) ? [] : polys.map((poly, i) => ({ id: id + '-' + (i + 1), poly }))))
 function data() {
   if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {
     const { readFileSync } = process.getBuiltinModule('node:fs')
