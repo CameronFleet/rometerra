@@ -100,10 +100,10 @@ export default {
   notes: [
     { kind: 'known', text: 'The Dei Consentes are the gods in council, six gods and six goddesses. In the first century BC Varro says that their gilded statues stood by the Forum.' },
     { kind: 'likely', text: 'So in 49 BC you could probably have met these twelve. But this portico is much later, and where exactly they stood then isn’t known.' },
-    { kind: 'known', text: 'The portico is mostly from the time of the Flavian emperors, over a century later. Older tufa under it may belong to a first one.' },
+    { kind: 'likely', text: 'The portico is probably from the time of the Flavian emperors, over a century later; some say Hadrian’s. Older tufa under it may belong to a first one.' },
     { kind: 'known', text: 'In AD 367 the city prefect Praetextatus restored it for the old gods, when Christianity already ruled. His inscription is still on the beam. It was one of the last such works in Rome.' },
     { kind: 'known', text: 'Two rows of Corinthian columns meet at an open angle, with small rooms behind them. The columns are cipollino, a pale green-veined marble.' },
-    { kind: 'likely', text: 'The gods stood between the columns. Nobody found them there; it’s what scholars suppose. The pairs, Jupiter with Juno, Neptune with Minerva and so on, are traditional.' },
+    { kind: 'guessed', text: 'The gods between the columns. Some scholars put them there, others in pairs in the rooms behind; nobody found them. The pairs, Jupiter with Juno and so on, are traditional.' },
     { kind: 'guessed', text: 'What each god holds, the red wall, the roof, the altar and the rail. The words on the beam are shortened.' },
   ],
   pieces: { house: { w: 10, d: 15, h: 6, cell: 0.17, draw: house }, columns: { cell: 0.13, draw: columns }, gods: { cell: 0.09, draw: gods }, court: { cell: 0.11, reach: 6, draw: court } },
