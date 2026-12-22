@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { MAP } from '../extent.js'
 import { water, onBridge, island, bounds } from '../geography.js'
-import { sites } from '../world.js'
+import { sites, objects } from '../world.js'
 import '../quests/index.js'
 import { places } from '../registry.js'
 import { clearings } from '../clearings.js'
@@ -19,14 +19,15 @@ import { DENS } from '../berners.js'
 import { QUAYS } from '../barge.js'
 import { marsAltar } from '../legion.js'
 import { moves } from '../places-2.js'
-import { toWorld } from '../streetplan.js'
+import { toLocal, toWorld } from '../streetplan.js'
 import { walkOf } from './walk-of.mjs'
 
 // ---- The plan's own ground, a cell a metre ----
 export function groundOf(dir) {
   const J = (f) => JSON.parse(readFileSync(dir + '/' + f + '.json', 'utf8'))
   const landmarks = J('landmarks'),
-    plots = J('plots')
+    plots = J('plots'),
+    roads = J('roads')
   const [x0, x1, z0, z1] = bounds,
     W = x1 - x0 + 1,
     D = z1 - z0 + 1
@@ -75,6 +76,26 @@ export function groundOf(dir) {
       if (k < 0) return 'outside the city'
       return what[k] === 1 ? 'in the river' : what[k] === 2 ? 'inside a house' : what[k] > 2 ? 'inside ' + landmarks[what[k] - 3].id : seen[k] ? '' : 'cannot be reached'
     },
+    // Which street's paving runs under any part of a thing w by d, turned by yaw; '' if none.
+    paved(o) {
+      const c = Math.cos(o.yaw || 0),
+        s = Math.sin(o.yaw || 0)
+      for (const r of roads)
+        for (let i = 1; i < r.pts.length; i++) {
+          const [ax, az] = r.pts[i - 1],
+            [bx, bz] = r.pts[i],
+            l = Math.hypot(bx - ax, bz - az)
+          if (Math.min(ax, bx) - 40 > o.x || Math.max(ax, bx) + 40 < o.x || Math.min(az, bz) - 40 > o.z || Math.max(az, bz) + 40 < o.z) continue
+          for (let t = 0; t <= l; t += 0.5) {
+            const a = ax + ((bx - ax) * t) / l - o.x,
+              b = az + ((bz - az) * t) / l - o.z,
+              u = Math.max(0, Math.abs(a * c - b * s) - o.w / 2),
+              v = Math.max(0, Math.abs(a * s + b * c) - o.d / 2)
+            if (Math.hypot(u, v) < r.half) return r.id
+          }
+        }
+      return ''
+    },
     // Metres to the water's edge.
     bank: (x, z) => water.reduce((best, q) => { const d = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz)); return Math.min(best, Math.hypot(q.x + d * q.dx - x, q.z + d * q.dz - z)) }, Infinity) - 16,
   }
@@ -82,11 +103,19 @@ export function groundOf(dir) {
 
 // ---- Everything that has a place ----
 // stand: he or somebody stands on the very spot. beside: the thing itself takes up ground; he stands within `r` of it.
-export function listPlaces() {
+// thing: a building or a workplace the plan does not know: all its ground must be free of houses, water and paving.
+const ON_PURPOSE = { 'site:water': 'the fountain stands in the open Forum', 'site:sacra': 'it is the street itself', 'site:fish': 'the jetty runs out over the river' }
+export function listPlaces(known = {}) {
   const out = []
-  const add = (key, p, kind, r = 0) => out.push({ key, x: p.x, z: p.z, kind, r })
+  const add = (key, p, kind, r = 0) => {
+    const o = key.startsWith('site:') && kind !== 'stand' && objects.find((o) => o.kind === p.id)
+    out.push({ key, x: p.x, z: p.z, kind, r, ...(o && !ON_PURPOSE[key] && { size: { x: o.x, z: o.z, w: o.width || o.w, d: o.depth || o.d, yaw: o.yaw } }) })
+  }
   for (const p of Object.values(sites)) {
-    if (p.type === 'land' && p.id !== 'sacra') continue // the plan's own landmarks: their entrances are its business
+    if (p.type === 'land') {
+      if (!known[p.id]) add('site:' + p.id, p, p.id === 'sacra' ? 'stand' : 'thing') // (the plan's own landmarks are its business)
+      continue
+    }
     const thing = ['gather', 'craft', 'orders'].includes(p.type)
     add('site:' + p.id, p, thing ? 'beside' : 'stand', thing ? (p.radius || 3) : 0)
   }
@@ -132,7 +161,7 @@ export const RULES = {
   },
 }
 export function check(g) {
-  const list = listPlaces(),
+  const list = listPlaces(g.landmarks),
     P = Object.fromEntries(list.map((p) => [p.key, p])),
     bad = []
   // Aquila's household lives where the plan keeps a plot for it.
@@ -157,7 +186,19 @@ export function check(g) {
   for (const p of list) {
     if (INDOORS[p.key]) continue
     let say = ''
-    if (p.kind === 'stand') say = g.why(p.x, p.z)
+    if (p.size) {
+      const o = p.size
+      for (let u = -0.5; u <= 0.5 && !say; u += Math.min(0.25, 1 / o.w)) for (let v = -0.5; v <= 0.5 && !say; v += Math.min(0.25, 1 / o.d)) {
+        const [x, z] = toWorld(o, u * o.w, v * o.d),
+          w = g.why(x, z)
+        if (/inside|outside|river/.test(w)) say = 'partly ' + w
+      }
+      const road = g.paved(o)
+      if (!say && road) say = 'on the paving of ' + road
+    }
+    if (say) {
+    } else if (p.kind === 'thing') {
+    } else if (p.kind === 'stand') say = g.why(p.x, p.z)
     else if (p.kind === 'swim') say = g.why(p.x, p.z) === 'in the river' || g.free(p.x, p.z) ? '' : g.why(p.x, p.z)
     else if (p.kind === 'track') {
       const o = g.landmarks.circus,
@@ -187,13 +228,34 @@ export function suggest(g, p, ok = () => true) {
     }
   return null
 }
+// The same for a thing: all its ground, clear of the paving, of the other things and of the spots people stand on.
+export function suggestThing(g, p, list) {
+  const others = list.filter((q) => q.key !== p.key && Math.hypot(q.x - p.x, q.z - p.z) < 120)
+  const fits = (x, z) => {
+    const o = { ...p.size, x, z, w: p.size.w + 1, d: p.size.d + 1 }
+    for (let u = -0.5; u <= 0.5; u += Math.min(0.25, 1 / o.w)) for (let v = -0.5; v <= 0.5; v += Math.min(0.25, 1 / o.d)) if (g.why(...toWorld(o, u * o.w, v * o.d))) return false
+    for (const q of others) {
+      const [u, v] = toLocal(o, q.x, q.z)
+      const pad = q.size ? Math.min(q.size.w, q.size.d) / 2 + 1 : 1
+      if (Math.abs(u) < o.w / 2 + pad && Math.abs(v) < o.d / 2 + pad) return false
+    }
+    return !g.paved({ ...p.size, x, z })
+  }
+  for (let r = 0; r < 120; r++)
+    for (let a = 0; a < Math.max(1, r * 6); a++) {
+      const x = Math.round(p.size.x + r * Math.cos((a / Math.max(1, r * 6)) * 6.2832)),
+        z = Math.round(p.size.z + r * Math.sin((a / Math.max(1, r * 6)) * 6.2832))
+      if (fits(x, z)) return { x, z, off: r }
+    }
+  return null
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (MAP.version !== 2) throw Error('run this with ROME_MAP=2')
   const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v2'
   const g = groundOf(dir),
     { list, bad } = check(g)
   for (const b of bad) {
-    const to = process.argv.includes('--suggest') && suggest(g, b, (q) => !RULES[b.key] || !RULES[b.key]({ ...Object.fromEntries(list.map((p) => [p.key, p])), [b.key]: q }, g))
+    const to = process.argv.includes('--suggest') && (b.size && /paving|partly/.test(b.say) ? suggestThing(g, b, list) : suggest(g, b, (q) => !RULES[b.key] || !RULES[b.key]({ ...Object.fromEntries(list.map((p) => [p.key, p])), [b.key]: q }, g)))
     console.log(`${b.key} (${b.x}, ${b.z}): ${b.say}` + (to ? `; nearest that would do (${to.x}, ${to.z}), ${to.off} m away` : ''))
   }
   console.log('metres saved by the shortcuts:', JSON.stringify(g.saves))

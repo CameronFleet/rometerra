@@ -579,6 +579,7 @@ for (const lot of [
   },
 ]) {
   if (!lot.style && monuments.some((m) => m.id === lot.id)) continue
+  Object.assign(lot, moved('site:' + lot.id))
   const { x, z, id, name, job, w, d, draw } = lot
   sites[id] = {
     id,
@@ -1100,7 +1101,8 @@ export const aquilaHouse = shops
 // M2-W4: the Velabrum forge (Metalwork), between the Forum and the Tiber. Added after the
 // lots, the infill and the street crews, with its own footprint, so nothing else moves.
 {
-  const [x, z, w, d] = [city(-80), city(35), 3.6, 2.6]
+  const { x, z } = moved('site:forge') || { x: city(-80), z: city(35) },
+    [w, d] = [3.6, 2.6]
   sites.forge = { id: 'forge', name: 'Velabrum forge', x, z, type: 'craft', job: 'Metalwork', radius: w / 2 + 1.8 }
   objects.push({ kind: 'forge', x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
@@ -1112,7 +1114,7 @@ for (const [id, name, x, z, w, d] of [
   ['madder', 'Madder beds', -13, 51, 3, 2],
   ['myrtle', 'Myrtle grove', -86, 473, 2.6, 2.6],
   ['ash', 'Ash woodpile', -867, 108, 3, 2],
-].map(([id, name, x, z, w, d]) => [id, name, city(x), city(z), w, d])) {
+].map(([id, name, x, z, w, d]) => [id, name, moved('site:' + id)?.x ?? city(x), moved('site:' + id)?.z ?? city(z), w, d])) {
   sites[id] = { id, name, x, z, type: 'gather', job: id, radius: Math.max(w, d) / 2 + 1.8 }
   objects.push({ kind: id, x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])

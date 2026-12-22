@@ -82,9 +82,9 @@ The trial in a page (`tests/map2-trial.js`) has not been run yet.
 ## Places
 
 `places-2.js` holds every place that needs more than a plain 1.25, each with its reason; everything else follows the scale. After a
-new plan: `ROME_MAP=2 node tools/check-places.mjs <plan folder> --suggest`, then settle what it prints. It asks of all 139 places
+new plan: `ROME_MAP=2 node tools/check-places.mjs <plan folder> --suggest`, then settle what it prints. It asks of all 146 places
 that they stand on open ground, outside buildings, on foot from the Forum, and of some that they are by the water, before a
-temple's steps or near each other. `tests/places.test.js` asks the same.
+temple's steps, near each other, or (workplaces and buildings the plan does not list) clear of houses and paving. `tests/places.test.js` asks the same.
 
 Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 877 m), so pars and best times stand. The
 Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
