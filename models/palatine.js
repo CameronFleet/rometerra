@@ -254,7 +254,7 @@ function diningOutside(b) {
   }
   // towards the Circus: apse, two doors
   const hs = holesOf(terraceDoors), mid = [ax - 5.5, ax + 5.5]
-  for (const [a, c] of [[x0, mid[0]], [mid[1], x1]]) wall(b, 'f', z1, a, c, F, by, STUCCO, { holes: hs }); wall(b, 'f', z1, x0, x1, by, EAVE.dining, STUCCO); trim(b, 'f', z1, x0, x1, EAVE.dining, 0.5, 0.3); windows(b, 'f', z1, [-7.4, 7.4].map((x) => [ax + x - 1, ax + x + 1, 9, 12]))
+  for (const [a, c] of [[x0, mid[0]], [mid[1], x1]]) wall(b, 'f', z1, a, c, F, by, STUCCO, { holes: hs }); wall(b, 'f', z1, x0, x1, by, EAVE.dining, STUCCO); wall(b, 'f', z1, ...mid, 10.5, by, STUCCO); trim(b, 'f', z1, x0, x1, EAVE.dining, 0.5, 0.3); windows(b, 'f', z1, [-7.4, 7.4].map((x) => [ax + x - 1, ax + x + 1, 9, 12]))
   const n = N ? 10 : 4, E = (i, r = 1, y) => { const t = pi - (pi * i) / n; return [ax + cos(t) * 5.5 * r, y, z1 - 0.1 + sin(t) * 2.2 * r] }
   for (let i = 0; i < n; i++) { b.quad(E(i, 1, F), E(i + 1, 1, F), E(i + 1, 1, F + 1.8), E(i, 1, F + 1.8), S.travertine); b.quad(E(i, 1, F + 1.8), E(i + 1, 1, F + 1.8), E(i + 1, 1, 10.6), E(i, 1, 10.6), b.jit(STUCCO, 0.03)); b.quad(E(i, 1.09, 10.6), E(i + 1, 1.09, 10.6), E(i + 1, 1.09, 10.85), E(i, 1.09, 10.85), WHITE); b.quad(E(i, 1, 10.6), E(i + 1, 1, 10.6), E(i + 1, 1.09, 10.6), E(i, 1.09, 10.6), S.shade, 0.7, 0.7, 0.7, 0.7); b.tri(E(i, 1.09, 10.85), E(i + 1, 1.09, 10.85), [ax, by - 0.1, z1], TILE[i % 4]) }
 }
@@ -267,8 +267,8 @@ function opening(b, s, at, a, c, v0, v1, thick, face = 'f') { // a window or way
 function fountainRoom(b, cx, k) { // open to the sky: an oval basin of alabaster, statues in its niches, jets, bird cages and flowers on the walls
   const N = N2(b), x0 = cx - Y.w, x1 = cx + Y.w, z0 = DN.z0, z1 = W.z0, outer = k ? 'l' : 'r', xo = k ? x1 : x0, top = 7.8
   deck(b, x0, x1, z0, z1, F, (i, j) => [S.pavonazzetto, 0xe6cfa4, S.serpentine, 0xe6cfa4][(i + 2 * j) % 4], 7, 11)
-  const hs = [...holesOf(southDoors), ...holesOf(terraceDoors)], bands = [[F, F + 0.4, S.shade, 0.05], [F + 0.4, F + 1.7, 'cipollino'], [F + 1.7, F + 1.84, WHITE, 0.05], [F + 1.84, top, 0xf0cfa0]]
-  wall(b, outer, xo, z0, z1, F, top, bands, { du: 3 }); wall(b, 'f', z0, x0, x1, F, top + 0.02, bands, { holes: hs, du: 3 }); wall(b, 'b', z1 - 0.8, x0, x1, F, top, bands, { holes: hs, du: 3 })
+  const hn = holesOf(southDoors), hs = holesOf(terraceDoors), bands = [[F, F + 0.4, S.shade, 0.05], [F + 0.4, F + 1.7, 'cipollino'], [F + 1.7, F + 1.84, WHITE, 0.05], [F + 1.84, top, 0xf0cfa0]]
+  wall(b, outer, xo, z0, z1, F, top, bands, { du: 3 }); wall(b, 'f', z0, x0, x1, F, top + 0.02, bands, { holes: hn, du: 3 }); wall(b, 'b', z1 - 0.8, x0, x1, F, top, bands, { holes: hs, du: 3 })
   trim(b, 'f', z0, x0, x1, top, 0.3, 0.16); trim(b, outer, xo, z0, z1 - 0.8, top, 0.3, 0.16); trim(b, 'b', z1 - 0.8, x0, x1, top, 0.3, 0.16)
   if (b.level) { for (const l of [southDoors]) for (const [a, c, h] of l) if (a > x0 && c < x1) doorway(b, 'f', z0, a, c, h, 0.02, { faces: 'f' }); for (const [a, c, h] of terraceDoors) if (a > x0 && c < x1) doorway(b, 'b', z1 - 0.8, a, c, h, 0.8, { faces: 'fb' }) }
   wall(b, 'f', z1, k ? x0 : x0 - 2.7, k ? x1 + 2.5 : x1, F, top, STUCCO, { holes: hs }); slab(b, x0 - (k ? 0 : 2.8), x1 + (k ? 2.5 : 0), z1 - 0.85, z1 + 0.1, top + 0.02, S.travertine); trim(b, 'f', z1, x0 - (k ? 0 : 2.7), x1 + (k ? 2.5 : 0), top + 0.02, 0.3, 0.12)
@@ -558,7 +558,7 @@ function basilica(b) {
   // the judge's chair, the screen, benches for those who wait, a water clock
   { const [x, z] = things.judge; b.at(x, F + 2 * step, z, () => { b.box(0, 0.5, 0, 0.9, 0.12, 0.6, IVORY, 'fblrtd'); for (const e of SIDES) for (const q of SIDES) b.limb([e * 0.36, 0, q * 0.26], [-e * 0.36, 0.5, q * 0.26], 0.05, 0.05, IVORY, 4); b.box(0, 0.62, 0, 0.8, 0.12, 0.54, S.porphyry, 'fblrt') }) } const gr = (a, c) => { b.box((a + c) / 2, F + step, z1 + 0.02, c - a, 0.1, 0.1, GILT, 'fblrtd'); b.box((a + c) / 2, F + 1.25, z1 + 0.02, c - a, 0.1, 0.1, GILT, 'fblrtd'); const k = round((c - a) / 0.32); b.both(() => { for (let i = 0; i < k; i++) { const p = lerp(a, c, i / k), q = lerp(a, c, (i + 1) / k); for (const [u, w] of [[p, q], [q, p]]) b.quad([u - 0.025, F + 0.25, z1 + 0.02], [u + 0.025, F + 0.25, z1 + 0.02], [w + 0.025, F + 1.25, z1 + 0.02], [w - 0.025, F + 1.25, z1 + 0.02], GILT) } }) }; gr(cx - r + 0.1, cx - 1.5); gr(cx + 1.5, cx + r - 0.1)
   for (const k of ['benchA', 'benchB', 'benchC']) { bench(b, things[k], F) } { const [x, z] = things.clock; b.at(x, F, z, () => { b.box(0, 0, 0, 0.7, 0.4, 0.7, WHITE); b.at(0, 0.4, 0, () => { b.lathe([[0.26, 0], [0.32, 0.5], [0.26, 0.55], [0.26, 0.5]], 8, [S.bronze, GILT, WATER]); b.limb([0, 0.55, 0], [0, 1.05, 0], 0.02, 0.02, GILT, 4); b.box(0.06, 0.98, 0, 0.16, 0.03, 0.03, GILT) }) }) } // a water clock: when it is empty, stop talking
-  for (const z of [-37.9, -31.9, -25.9]) for (const x of [x0, x1]) K.torch(b, x, F + 3, z, x < cx ? pi / 2 : -pi / 2, { power: 7 }); for (const z of [-36.5, -28]) { b.at(cx, top, z, () => hanging(b, 5)); lamp(b, cx, top - 5.1, z, 10, 0.9) }
+  for (const z of [-37.9, -31.9, -25.9]) for (const x of [x0, x1]) K.torch(b, x, F + 3, z, x < cx ? pi / 2 : -pi / 2, { power: 7 }); for (const z of [-36.5, -28]) { b.at(cx, top, z, () => hanging(b, 5)); lamp(b, cx, top - 5.1, z, 7, 0.9) }
 }
 // ---- the shrine by the street door, and the store room behind it
 function shrine(b) {
@@ -628,11 +628,11 @@ function small(b) {
 }
 // ---- closes the shell while the rooms are away: bronze leaves in the doors, dark panes and grilles in the side openings
 function shut(b) {
-  const leaf = (s, at, a, c, y, h, color = S.bronze) => { const m = side(s, at), [u0, u1] = sp(s, a, c), n = c - a > 2.2 ? 2 : 1, w = (u1 - u0) / n; pane(b, m, u0, u1, y, y + h, 0, dim(color, 0.7)); for (let i = 0; i < n; i++) for (const [p, q] of [[0.06, 0.46], [0.5, 0.94]]) { K.framed(b, m, u0 + i * w + 0.12, u0 + (i + 1) * w - 0.12, y + h * p, y + h * q, color, 0x7c5a3c, { t: 0.13, h: 0.03 }); shine(b, ...m(u0 + (i + 0.5) * w, y + h * (p + q) / 2, 0.09), 0.09) } }
+  const leaf = (s, at, a, c, y, h, color = S.bronze) => { const m = side(s, at), [u0, u1] = sp(s, a, c), n = c - a > 2.2 ? 2 : 1, w = (u1 - u0) / n; pane(b, m, u0, u1, y, y + h, 0, dim(color, 0.7)); if (b.level) for (let i = 0; i < n; i++) for (const [p, q] of [[0.06, 0.46], [0.5, 0.94]]) { K.framed(b, m, u0 + i * w + 0.12, u0 + (i + 1) * w - 0.12, y + h * p, y + h * q, color, 0x7c5a3c, { t: 0.13, h: 0.03 }); shine(b, ...m(u0 + (i + 0.5) * w, y + h * (p + q) / 2, 0.09), 0.09) } }
   for (const [a, c, h] of frontDoors) leaf('b', T.wall + 0.5, a, c, F, h); for (const [a, c, h] of northDoors) leaf('f', H.back - 0.5, a, c, F, h); for (const [a, c, h] of southDoors) if (a > ax - DN.x && c < ax + DN.x) leaf('b', CT.z1 + 0.5, a, c, F, h)
   for (const [a, c, h] of terraceDoors) if (abs((a + c) / 2 - ax) < DN.x) leaf('f', W.z0 - 0.3, a, c, F, h); leaf('l', O.steps[1] + 0.25, O.z - O.half, O.z + O.half, F, 4.2); leaf('r', CT.x0 - 0.25, O.z - O.half, O.z + O.half, F, 4.2); for (const [a, c, , y1] of SIDEDOORS.r.slice(0, 2)) leaf('r', WX[0] - 0.4, a, c, F, y1 - F)
   for (const e of SIDES) { const cx = U.x + e * U.rooms.x; leaf('f', U.front - 0.3, cx - U.rooms.door, cx + U.rooms.door, LOW, 3.2) } leaf('r', U.x - V.way - 0.3, V.door[0] - V.door[1], V.door[0] + V.door[1], F, 3.4)
-  for (const [s, x] of [['l', DX[0] + 0.5], ['r', DX[1] - 0.5]]) for (const [a, c, y0, y1] of sideOpenings) { const m = side(s, x), [u0, u1] = sp(s, a, c); pane(b, m, u0, u1, y0, y1, 0, 0x6d5140); for (let i = 1; i < 4; i++) pane(b, m, lerp(u0, u1, i / 4) - 0.05, lerp(u0, u1, i / 4) + 0.05, y0, y1, 0.04, GILT); for (let i = 1; i < 4; i++) pane(b, m, u0, u1, lerp(y0, y1, i / 4) - 0.05, lerp(y0, y1, i / 4) + 0.05, 0.05, GILT) }
+  for (const [s, x] of [['l', DX[0] + 0.5], ['r', DX[1] - 0.5]]) for (const [a, c, y0, y1] of sideOpenings) { const m = side(s, x), [u0, u1] = sp(s, a, c); pane(b, m, u0, u1, y0, y1, 0, 0x6d5140); if (!b.level) continue; for (let i = 1; i < 4; i++) pane(b, m, lerp(u0, u1, i / 4) - 0.05, lerp(u0, u1, i / 4) + 0.05, y0, y1, 0.04, GILT); for (let i = 1; i < 4; i++) pane(b, m, u0, u1, lerp(y0, y1, i / 4) - 0.05, lerp(y0, y1, i / 4) + 0.05, 0.05, GILT) }
 }
 export default {
   id: 'palatine', kind: 'grand', name: 'Domitian’s Palace on the Palatine', sub: 'The emperors’ house over the Circus, finished about AD 92', notes: [
@@ -660,6 +660,6 @@ export default {
     shrine: { versions: ['near'], cell: 0.24, reach: 8, strength: 0.7, draw: shrine },
     dining: { versions: ['near'], cell: 0.3, reach: 12, strength: 0.7, draw: dining },
     small: { versions: ['near'], cell: 0.18, reach: 7, strength: 0.7, ground: 0.2, draw: small },
-    shut: { versions: ['near'], cell: 0.4, draw: shut },
+    shut: { versions: ['near', 'far'], cell: 0.4, draw: shut },
   },
 }
