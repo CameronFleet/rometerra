@@ -102,11 +102,16 @@ for (const [id, draw] of Object.entries(trades)) list[id] = { draw(b) { draw(b);
 // small shrines; with them whatever of the older houses is still wanted there (OLD).
 const city = process.argv.includes('city'), OLD = ['towerLow', 'upright', 'balcony', 'leaningAwning', 'balconyAwning', 'domus', 'tavern', 'insula'] // the three houses the story lives in
 const KINDS = process.env.KINDS?.split(',') || ['insula/row', 'insula/balcony', 'insula/low', 'insula/modest', 'insula/cottage', 'insula/leaning', 'insula/tower', 'domus/atrium', 'domus/old', 'domus/garden',
-  'taberna/fish', 'taberna/herbs', 'taberna/books', 'thermopolium/row', 'thermopolium/rooms', 'thermopolium/vine', 'bakery/row', 'fullonica/row', 'horreum/oil']
+  'taberna/fish', 'taberna/herbs', 'taberna/books', 'thermopolium/row', 'thermopolium/rooms', 'thermopolium/vine', 'bakery/row', 'fullonica/row', 'horreum/oil',
+  'vicus/plain', 'vicus/plainb', 'vicus/plain3', 'vicus/stair', 'vicus/end', 'vicus/corner', 'workshop/row', 'workshop/smithy', 'workshop/potter', 'workshop/carpenter',
+  'bakery/yard', 'bakery/works', 'bakery/corner', 'fullonica/hall', 'fullonica/narrow', 'fullonica/court', 'horreum/grain', 'horreum/court', 'horreum/row',
+  'baths/round', 'baths/four', 'baths/court', 'baths/great', 'domus/grand']
 // Where each model's front wall stands, metres before the middle of its lot.
-const FRONT = { 'insula/row': 4.4, 'insula/cottage': 2.9, 'insula/leaning': 3.6, 'insula/balcony': 4.2, insula: 4.3, domus: 4.2, horreum: 3.95, thermopolium: 4, bakery: 4.6, taberna: 4.3, fullonica: 4.3 }
+const FRONT = { 'insula/row': 4.4, 'insula/cottage': 2.9, 'insula/leaning': 3.6, 'insula/balcony': 4.2, insula: 4.3, domus: 4.2, horreum: 3.95, thermopolium: 4, bakery: 4.6, taberna: 4.3, fullonica: 4.3,
+  vicus: 4.3, baths: 3.9, workshop: 3.9, 'workshop/row': 4.3, 'workshop/carpenter': 3.3, 'bakery/yard': 3.75, 'bakery/works': 3.6, 'bakery/corner': 3.5, 'fullonica/hall': 3.7, 'fullonica/narrow': 3.2,
+  'fullonica/court': 4, 'horreum/grain': 3.85, 'horreum/court': 12.3, 'horreum/row': 4.5, 'baths/great': 7.9, 'domus/grand': 10.6 }
 // Where one walks in from the street, if not in the middle.
-const BAY = { 'insula/row': -4, 'insula/tower': 2, 'insula/leaning': 0.6, 'bakery/row': -2.3, 'fullonica/row': 2.35 }
+const BAY = { 'insula/row': -4, 'insula/tower': 2, 'insula/leaning': 0.6, 'bakery/row': -2.3, 'fullonica/row': 2.35, 'vicus/plain': -3.3, 'vicus/plainb': -1, 'vicus/plain3': 0.6, 'vicus/stair': 3.4, 'vicus/end': -3.4, 'vicus/corner': -0.55, 'workshop/row': 2.3 }
 if (city) {
   if (OLD) for (const id in list) if (!OLD.includes(id)) delete list[id]
   for (const id of KINDS) {
@@ -114,11 +119,13 @@ if (city) {
     const door = about.doors[piece].at(kit === 'taberna' ? 1 : 0), front = FRONT[id] ?? FRONT[kit]
     const people = about.kinds.find((k) => k.put.length === 1 && k.put[0].piece === piece)?.people || []
     list[id] = { w: m.w, d: m.d, front, draw: m.draw, level: m.ground, strength: m.strength,
-      about: { ...(BAY[id] && { bay: BAY[id] }), solid: about.boxes[piece], door: [door[0], front], ...(about.signs?.[piece] && { signs: about.signs[piece] }), ...(kit !== 'insula' && kit !== 'domus' && { seller: people.find((p) => p[1] < front) }) } }
+      about: { ...(BAY[id] && { bay: BAY[id] }), solid: about.boxes[piece], door: [door[0], front], ...(about.signs?.[piece] && { signs: about.signs[piece] }), ...(!/^(insula|domus|vicus)$/.test(kit) && { seller: people.find((p) => p[1] < front) }) } }
   }
   const [{ default: vicus }, { default: aedes }, { default: shrines }] = await Promise.all([import('./models/vicus.js'), import('./models/aedes.js'), import('./plan/aedes.js')])
   for (const [id, m] of Object.entries(vicus.pieces)) if (/^(flank|line)/.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
   for (const [id, m] of Object.entries(aedes.pieces)) if (!/^(altarRound|tree)/.test(id)) list['aedes-' + id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength, about: shrines.signs[id] && { signs: shrines.signs[id] } }
+  const { default: forica } = await import('./models/forica.js')
+  for (const id of ['grand', 'plain', 'jar']) list['forica-' + id] = { draw: forica.pieces[id].draw, level: forica.pieces[id].ground ?? 0.35, strength: forica.pieces[id].strength }
   // The street's single things (city-plan.js: loose).
   const [{ default: street }, { default: taberna }] = await Promise.all([import('./models/street.js'), import('./models/taberna.js')])
   for (const id of ['statue', 'handcart', 'altar', 'oxcart', 'dolia', 'sacks', 'timber', 'bench']) list['street-' + id] = { draw: street.pieces[id].draw, level: street.pieces[id].ground ?? 0.35 }
