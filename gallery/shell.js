@@ -399,7 +399,7 @@ globalThis.study = {
   still() { spin = false },
   crowd(share, cheer, wave, time) { fillHouse(share, cheer, wave); if (time) house.time(time); study.held = true; wake(); return house.cost() },
   async set(o) { spin = false; if ('inside' in o) indoors = o.inside; if ('kind' in o) kind = o.kind; if ('version' in o) version = o.version; if ('dusk' in o) time = o.dusk ? 'dusk' : 'day'; if (o.time) time = o.time; await set(); look(o.view || 0) },
-  cam(from, to, fov) { spin = false; camera.position.set(...from); if (fov) { camera.fov = fov; camera.updateProjectionMatrix() } if (indoors) { const d = to.map((v, i) => v - from[i]); head.yaw = Math.atan2(-d[0], -d[2]); head.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])) } else { controls.target.set(...to); controls.update() } wake() },
+  cam(from, to, fov) { spin = false; controls.maxPolarAngle = Math.PI - 0.02; camera.position.set(...from); if (fov) { camera.fov = fov; camera.updateProjectionMatrix() } if (indoors) { const d = to.map((v, i) => v - from[i]); head.yaw = Math.atan2(-d[0], -d[2]); head.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])) } else { controls.target.set(...to); controls.update() } wake() },
   stats() { let triangles = 0; stage.traverse((m) => { if (m.userData.triangles) triangles += m.userData.triangles }); renderer.render(scene, camera); return { triangles, drawn: renderer.info.render.triangles, calls: renderer.info.render.calls } },
 }
 resize()
