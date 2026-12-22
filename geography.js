@@ -2,7 +2,8 @@ import { regionAt as outsideAt } from './regions.js'
 import { MAP, SCALE, GRID, city, plain } from './extent.js'
 import { PLAN, planHeight, bedHeight } from './city-plan.js'
 import { unpack } from './plan-code.js'
-import { stairs, rampAt, UNDER } from './stairs.js'
+import { stairs, rampAt, onStair, UNDER } from './stairs.js'
+import { walls as terraceWalls, byWall, groundBy } from './retaining.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
 export const bounds = MAP.bounds
 export const at = (u, v) => [Math.round((u - 924) * 1.5 * SCALE), Math.round((v - 756) * 1.5 * SCALE)]
@@ -996,15 +997,18 @@ function beds(sweep, locked) {
   const near = new Float32Array(n).fill(1e9), // metres outside the nearest street's edge (less than nought: on it)
     own = new Float32Array(n), // the nearest street's height
     sum = new Float32Array(n), weight = new Float32Array(n)
-  const lay = (ax, az, bx, bz, half, height, only) => {
-    const l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2), REACH = 26
+  const cut = new Uint8Array(n) // beside a street whose hill is already cut to it
+  const held = new Uint8Array(n) // a stair's own ground
+  const past = new Uint8Array(n) // beyond a street's very end: a stair may begin there
+  const lay = (ax, az, bx, bz, half, kept, first, last, height) => {
+    const l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2), REACH = kept ? 6 : 26
     sweep(ax + bx / 2, az + bz / 2, Math.abs(bx) / 2 + half + REACH, Math.abs(bz) / 2 + half + REACH, (i, a, b) => {
       const t = Math.max(0, Math.min(1, ((a + bx / 2) * bx + (b + bz / 2) * bz) / l2)),
         off = Math.hypot(a + bx / 2 - t * bx, b + bz / 2 - t * bz), out = off - half
       if (out > REACH) return
       const y = height(t * l)
-      if (out < near[i]) (near[i] = out), (own[i] = y)
-      if (out >= EDGE || only) return
+      if (out < near[i]) (near[i] = out), (own[i] = y), (cut[i] = kept ? 1 : 0), (past[i] = (first && t === 0) || (last && t === 1) ? 1 : 0)
+      if (out >= EDGE) return
       const w = (1 - Math.max(0, out) / EDGE) ** 2 / (off * off + 0.05)
       sum[i] += w * y
       weight[i] += w
@@ -1013,8 +1017,8 @@ function beds(sweep, locked) {
   for (const r of PLAN.roads) if (!r.stairs)
     for (let k = 1; k < r.pts.length; k++) {
       const [ax, az] = r.pts[k - 1], bx = r.pts[k][0] - ax, bz = r.pts[k][1] - az, l = Math.hypot(bx, bz) || 1, m = Math.ceil(l / 1.5)
-      const ys = Array.from({ length: m + 1 }, (_, q) => bedHeight(ax + (bx * q) / m, az + (bz * q) / m))
-      lay(ax, az, bx, bz, r.half, (s) => { const v = (s / l) * m, q = Math.min(m - 1, Math.floor(v)); return ys[q] + (ys[q + 1] - ys[q]) * (v - q) })
+      const ys = Array.from({ length: m + 1 }, (_, q) => (r.own ? r.y[k - 1] + ((r.y[k] - r.y[k - 1]) * q) / m : bedHeight(ax + (bx * q) / m, az + (bz * q) / m)))
+      lay(ax, az, bx, bz, r.half, r.own, k === 1, k === r.pts.length - 1, (s) => { const v = (s / l) * m, q = Math.min(m - 1, Math.floor(v)); return ys[q] + (ys[q + 1] - ys[q]) * (v - q) })
     }
   for (let i = 0; i < n; i++) if (weight[i]) own[i] = sum[i] / weight[i]
   // Stairs are cut into whatever is there, their streets' beds last, so that a street runs level past a stair's foot.
@@ -1022,24 +1026,46 @@ function beds(sweep, locked) {
     const c = Math.abs(q.dx) * q.l / 2 + o.half + 6, d = Math.abs(q.dz) * q.l / 2 + o.half + 6
     sweep(q.x + (q.dx * q.l) / 2, q.z + (q.dz * q.l) / 2, c, d, (i, a, b) => {
       const s = (a + (q.dx * q.l) / 2) * q.dx + (b + (q.dz * q.l) / 2) * q.dz
-      if (s < 0 || s > q.l || near[i] < 0) return
+      if (s < 0 || s > q.l || (near[i] < 0 && !past[i])) return
       const out = Math.abs((a + (q.dx * q.l) / 2) * -q.dz + (b + (q.dz * q.l) / 2) * q.dx) - o.half - 0.6
       if (out > 0 && out >= near[i]) return
       near[i] = out + 0.001 + EDGE // (its bank starts at its side wall)
       own[i] = rampAt(o, q.s + s) - UNDER
-      if (out <= 0) near[i] = EDGE - 0.01
+      if (out <= 0) (near[i] = EDGE - 0.01), (held[i] = 1)
+    })
+  }
+  // The ground at a stair's foot and head is level with it, as far round as the stair is wide.
+  for (const o of stairs) for (const [q, s, h] of [[o.segs[0], 0, rampAt(o, 0)], [o.segs.at(-1), o.segs.at(-1).l, rampAt(o, o.len)]]) {
+    const x = q.x + q.dx * s, z = q.z + q.dz * s, r = o.half + 1.6
+    sweep(x, z, r, r, (i, a, b) => {
+      const past = (a * q.dx + b * q.dz) * (s ? 1 : -1)
+      if (near[i] < 0 || past < -0.2 || Math.hypot(a, b) > r || stairs.some((k) => k !== o && onStair(x + a, z + b)?.o === k)) return
+      near[i] = Math.min(near[i], 0.5)
+      held[i] = 1
+      own[i] = h
     })
   }
   for (let i = 0; i < n; i++) {
     if (locked[i] || near[i] > 1e8) continue
-    const want = own[i] * up, gap = contour[i] - want, out = near[i] - EDGE
+    const want = Math.max(0, own[i] * up), gap = contour[i] - want, out = near[i] - EDGE
     if (out <= 0) (contour[i] = Math.round(want)), (locked[i] = 1)
     else {
       // The bank: no steeper than about 2 in 3, so the higher the cut the wider it is.
-      const wide = Math.max(2, (Math.abs(gap) / up) * 1.5), t = out / wide
+      const wide = cut[i] ? 2 : Math.max(2, (Math.abs(gap) / up) * 1.5), t = out / wide
       if (t < 1) contour[i] = Math.round(want + gap * t * t * (3 - 2 * t))
     }
   }
+  // Terrace walls and cliffs (retaining.js): the ground is level with the foot before each and with the top behind it.
+  // The nearest decides; a street's own strip is left as it lies.
+  const by = new Float32Array(n).fill(1e9)
+  for (const w of terraceWalls) for (const q of w.segs)
+    sweep(q.x + (q.dx * q.l) / 2, q.z + (q.dz * q.l) / 2, (Math.abs(q.dx) * q.l) / 2 + 5, (Math.abs(q.dz) * q.l) / 2 + 5, (i, a, b) => {
+      const at = byWall(q, a + q.x + (q.dx * q.l) / 2, b + q.z + (q.dz * q.l) / 2)
+      if (!at || held[i] || near[i] < 0.6 || Math.abs(at.back - 0.75) >= by[i]) return
+      by[i] = Math.abs(at.back - 0.75)
+      contour[i] = Math.max(0, Math.round(groundBy(at) * up))
+      locked[i] = 1
+    })
 }
 // Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
 let levels = null

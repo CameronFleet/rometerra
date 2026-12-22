@@ -7,16 +7,16 @@ export const CAP = 1.8, // metres from the face to the back of the cap
   LONG = 20 // metres: the longest piece (each fades by itself)
 const JUMP = 1.5, // the ground goes from foot to top this far behind the face (one step of the height map after it)
   LEVEL = 3.4 // and is level with the top as far back as this, and with the foot as far out
-export function wallOf({ id, pts, foot, top }) {
+export function wallOf({ id, rock = 0, pts, foot, top }) {
   const segs = []
   let len = 0
   for (let i = 1; i < pts.length; i++) {
     const [x, z] = pts[i - 1], [X, Z] = pts[i], l = Math.hypot(X - x, Z - z)
     if (l < 0.05) continue
-    segs.push({ id, x, z, l, s: len, dx: (X - x) / l, dz: (Z - z) / l, f0: foot[i - 1], f1: foot[i], t0: top[i - 1], t1: top[i] })
+    segs.push({ id, rock, x, z, l, s: len, dx: (X - x) / l, dz: (Z - z) / l, f0: foot[i - 1], f1: foot[i], t0: top[i - 1], t1: top[i] })
     len += l
   }
-  return { id, len, segs }
+  return { id, rock, len, segs }
 }
 export const walls = PLAN?.walls?.map(wallOf) || []
 // Pieces to draw, at most LONG metres each: { x, z (the middle of the face's line), yaw, l, foot, top, dx, dz }
@@ -24,7 +24,7 @@ export const wallPieces = walls.flatMap((w) => w.segs.flatMap((q) => {
   const n = Math.ceil(q.l / LONG)
   return Array.from({ length: n }, (_, i) => {
     const a = i / n, b = (i + 1) / n, m = (a + b) / 2
-    return { id: w.id, x: q.x + q.dx * q.l * m, z: q.z + q.dz * q.l * m, l: q.l / n, dx: q.dx, dz: q.dz, yaw: Math.atan2(-q.dz, q.dx), foot: [q.f0 + (q.f1 - q.f0) * a, q.f0 + (q.f1 - q.f0) * b], top: [q.t0 + (q.t1 - q.t0) * a, q.t0 + (q.t1 - q.t0) * b], first: i === 0 && q === w.segs[0], last: i === n - 1 && q === w.segs.at(-1) }
+    return { id: w.id, rock: w.rock, x: q.x + q.dx * q.l * m, z: q.z + q.dz * q.l * m, l: q.l / n, dx: q.dx, dz: q.dz, yaw: Math.atan2(-q.dz, q.dx), foot: [q.f0 + (q.f1 - q.f0) * a, q.f0 + (q.f1 - q.f0) * b], top: [q.t0 + (q.t1 - q.t0) * a, q.t0 + (q.t1 - q.t0) * b], first: i === 0 && q === w.segs[0], last: i === n - 1 && q === w.segs.at(-1) }
   })
 }))
 // Metres behind the face (less than nought: in front), how far along, and the heights there; or null when `reach` away.

@@ -9,7 +9,7 @@ export const RISE = 1.95 / 12, // (the stair kit's flight: a dozen steps, 1.95 m
   WALL = 0.35 // the side walls' thickness
 const levels = (y0, y1) => Math.max(1, Math.round(Math.abs(y1 - y0) / RISE))
 // One stair: { half, len, segs, runs: [{ s0, s1, y0, y1 }], steps: [{ s0, s1, y }] } (s: metres from its foot along the line)
-export function stairOf({ key, pts, y, half }) {
+export function stairOf({ key, pts, y, half, own }) {
   const segs = []
   let len = 0
   for (let i = 1; i < pts.length; i++) {
@@ -19,13 +19,14 @@ export function stairOf({ key, pts, y, half }) {
     len += l
   }
   // Level at every bend, so that no step is a wedge.
-  const flat = [[0, 0.4, segs[0].y0]]
+  const edge = own ? 0 : 0.4 // (a stair with its own heights comes with its landings)
+  const flat = [[0, edge, segs[0].y0]]
   for (let i = 1; i < segs.length; i++) {
     const a = segs[i - 1], b = segs[i], turn = Math.acos(Math.min(1, a.dx * b.dx + a.dz * b.dz))
-    const r = turn > 0.12 ? Math.min(half * Math.tan(turn / 2) + 0.3, a.l * 0.45, b.l * 0.45) : 0
+    const r = turn > 0.12 && !(own && Math.abs(a.y1 - a.y0) + Math.abs(b.y1 - b.y0) < 0.05) && !(own && (Math.abs(a.y1 - a.y0) < 0.05 || Math.abs(b.y1 - b.y0) < 0.05)) ? Math.min(half * Math.tan(turn / 2) + 0.3, a.l * 0.45, b.l * 0.45) : 0
     flat.push([b.s - r, b.s + r, b.y0])
   }
-  flat.push([len - 0.4, len, segs.at(-1).y1])
+  flat.push([len - edge, len, segs.at(-1).y1])
   const runs = [], steps = []
   const level = (s0, s1, h) => s1 - s0 > 0.01 && (runs.push({ s0, s1, y0: h, y1: h }), steps.push({ s0, s1, y: h }))
   flat.forEach(([a, b, h], i) => {

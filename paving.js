@@ -217,6 +217,13 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       if (last !== null && Math.abs(last - y) > 0.005) quad(buf, at(s0, -W, last), at(s0, W, last), at(s0, W, y), at(s0, -W, y), null, 0xa08c69)
       last = y
     })
+    // A level place at its foot and head, as wide as the stair.
+    for (const [s, dir] of [[0, -1], [o.len - 1e-4, 1]]) {
+      const q = pointOn(o, s), y = o.runs.at(s ? -1 : 0)[s ? 'y1' : 'y0'] + 0.012, buf = tile(q.x, q.z).plain, turn = Math.atan2(q.dz * dir, q.dx * dir)
+      if (viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const t = (q.x - r.x) * r.dx + (q.z - r.z) * r.dz; return t > -1 && t < r.l + 1 && Math.abs((q.x - r.x) * -r.dz + (q.z - r.z) * r.dx) < v.half }))) continue
+      const P = (a) => { const x = q.x + Math.cos(turn + a) * o.half, z = q.z + Math.sin(turn + a) * o.half; return [x, y - elevation(x, z), z] }
+      for (let k = 0; k < 4; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 4, C = [q.x, y - elevation(q.x, q.z), q.z]; quad(buf, C, P(a + Math.PI / 4), P(a), C, null, 0xd3c5a6) }
+    }
     // The side walls follow the slope of the flights, their feet well in the ground.
     for (const side of [-1, 1])
       for (const r of o.runs) {
