@@ -20,7 +20,7 @@
 | Height | not found | 6.6 m: G (the brief allows 7) |
 | No gable | the Senate voted it later as an honour; Calpurnia dreamed that it fell [Plu], [Su 81] | K that it was voted; not there in 49 BC: L |
 | Captured arms by the door | custom: [Pl] | K as a custom; for this house and these Gaulish pieces: G. The boar-headed trumpet and long shields are drawn from general knowledge, no page opened |
-| Patterned floors, an old bronze in the garden | he took mosaic floors on campaign and collected statues and pictures [Su 46, 47] | L; patterns and the statue G |
+| Patterned floors, an old bronze in the garden | he took mosaic floors on campaign and collected statues and pictures [Su 46, 47] | K that he did; that shows nothing about this house. The floors and the bronze here: G |
 | Empty ivory chair, unopened letters, laurel over the door | none | G |
 
 ## Quest spots of the game (branch forum-turn), in the house's own coordinates

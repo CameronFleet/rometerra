@@ -104,7 +104,7 @@ export default {
     { kind: 'known', text: 'Excavators found shops along the Sacred Way with an entrance squeezed between them, and behind it a hall house. Only scraps remain, so most of the plan here is a guess.' },
     { kind: 'likely', text: 'Victors nailed captured arms beside their doors, says Pliny, and a buyer was not allowed to take them down. Gaulish shields and boar-headed trumpets for Caesar are our guess.' },
     { kind: 'known', text: 'There is no gable over the door yet. The Senate voted him that honour later. Calpurnia dreamed it fell, the night before the Ides of March.' },
-    { kind: 'known', text: 'Suetonius had heard that he carried mosaic floors on campaign, and collected gems, carvings, statues and old pictures. The patterned floors and the bronze in the garden follow from that.' },
+    { kind: 'guessed', text: 'Suetonius had heard that Caesar carried mosaic floors on campaign and collected gems, statues and old pictures. The patterned floors and the bronze in this garden are our own idea.' },
   ],
   pieces: { house: { w: 21, d: 26, draw: house, reach: 6.5 } },
 }
