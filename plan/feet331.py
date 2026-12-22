@@ -5,6 +5,9 @@ def save(n,d): open(D+n+'.json','w').write(json.dumps(d,ensure_ascii=False,separ
 X=J('dressing');isfoot=lambda q:q['at'].startswith('steps')
 X['feet']=[q for q in F['pieces'] if isfoot(q)];X['finds']=[q for q in F['pieces'] if not isfoot(q)];X['findPlaces']=F['finds']
 X['about']+=' feet, finds: kit is given in each row; at: the stair, or the id in findPlaces. findPlaces: at is the middle, no planting within r of it, open is the side one comes in from.'
+for k in('flanks','washing'):
+    for q in X[k]: q['group']='outer' if ((q['x']-10)**2+q['z']**2)**.5>700 else 'inner'
+X['about']+=' group on flanks and washing: outer is more than 700 m from the Forum, the first to leave out if the phone struggles.'
 save('dressing',X)
 M=J('meta');M['version']='v3.3.1';save('meta',M)
 C=J('changes');first={}

@@ -18,6 +18,7 @@ const { recipes, drift } = await import('../gallery/plan/horti.js'), { hills: HI
   for (const p of plots) mark(p, 0.8); for (const p of PADS) if (p.use !== 'garden') mark(p, 0)
   const mix = (a, b, t) => [16, 8, 0].reduce((s, k) => s | (Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t) << k), 0)
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * step, z = z0 + j * step, k = j * nx + i, n = K.hillBoxes.findIndex((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]); if (n < 0 || yard[k]) continue; const key = HILLS[n].hill.toLowerCase(); green[k] = mix(recipes[key].tone, recipes[key].under, drift(key, x, z, 7) * 0.8) } }
+const caption = `Preview: planned, not in the game yet. ${lands.length ? (lands.every((l) => l.temple) ? 'Temples' : lands.some((l) => l.temple) ? 'Temples and great houses' : 'Great houses') + ' here are stand\u2011ins; people' : 'People'} posed on the stairs come later.`
 let seed = 3; const roll = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
 // Jobs, first: a street job stands on the street with somebody walking ahead, so people know where to keep clear.
 const shots = []
@@ -54,7 +55,7 @@ try {
   await page.goto(url + 'plan/view/index.html'); await page.waitForFunction(() => window.ready, null, { timeout: 90000 })
   for (const { name, from, to, fov, high, abs } of shots) {
     const r = await page.evaluate(([f, t, v, high, abs]) => window.look(f, t, v, { high, abs }), [from, to, fov, high, abs])
-    console.log(name, JSON.stringify(r)); await page.waitForTimeout(300); await page.evaluate(() => { const d = document.getElementById('note') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'note' })); d.textContent = 'Preview from the plan. Great houses and temples are stand\u2011ins; people on the stairs come later.'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:9px 14px;background:rgba(43,30,26,.82);color:#fff4dc;font:600 13px/1.35 Avenir Next,Helvetica,sans-serif' }); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 90 })
+    console.log(name, JSON.stringify(r)); await page.evaluate(() => document.getElementById('note')?.remove()); await page.waitForTimeout(300); await page.screenshot({ path: `${out}/${name}-plain.jpg`, type: 'jpeg', quality: 90 }); await page.evaluate((say) => { const d = document.getElementById('note') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'note' })); d.textContent = say; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:9px 14px;background:rgba(43,30,26,.82);color:#fff4dc;font:600 12px/1.35 Avenir Next,Helvetica,sans-serif' }, caption); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 90 })
   }
   await close()
 } finally { srv.kill() }
