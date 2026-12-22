@@ -409,7 +409,7 @@ function row(b) {
   if (b.level) b.lit(1.35, () => { plate(b, front(0), 1.5, 3.3, 1.4, 2.95, 0xfff0d0, 0.03); if (b.fine) { god(b, front(0), 1.95, 1.5, 1.3, MERCURY); god(b, front(0), 2.85, 1.5, 1.3, BACCHUS) } })
   // upstairs: the lucky phoenix between two peacocks
   if (b.level) { const m = front(Z1); plate(b, m, -2.35, 2.35, 5.3, 6.72, 0xf4e2b4, 0.03); for (const v of [5.3, 6.72]) bar(b, m, -2.38, v, 2.38, v, 0.07, 0.045, RED); for (const u of both) bar(b, m, u * 2.35, 5.3, u * 2.35, 6.72, 0.07, 0.045, RED); paint(b, m, 0, 5.42, 1.05, 'phoenix'); for (const s of both) paint(b, m, s * 1.15, 5.44, 1.1, 'peacock', { flip: -s }) } else plate(b, front(Z1), -0.7, 0.7, 5.5, 6.5, 0xd8642a, 0.04)
-  pitched(b, 0, (Z0 + Z1) / 2, 2 * X, Z1 - Z0, H, { out: 0.45, end: 0, vent: false, pitch: 1.0, row: 1.4 })
+  pitched(b, 0, (Z0 + Z1) / 2, 2 * X, Z1 - Z0, H, { out: 0.45, end: 0, boards: [], vent: false, pitch: 1.0, row: 1.4 })
   amph(b, 4.08, 0, Z1 + 0.32, 1); amph(b, -2.67, 0, Z1 + 0.33, 0.9, P.clayPale); stool(b, 3.55, 5.0)
   for (const [m, s] of [[left(-X), 1], [right(X), -1]]) { patch(b, m, s * 1.4, 2.6, 2, 1.6); patch(b, m, -s * 2.4, 5.2, 1.9, 1.3, 'mend'); patch(b, m, s * 3, 5.6, 0.5, -2, 'crack') }
   patch(b, back(Z0), 3.3, 3.2, 1.3, 1); patch(b, back(Z0), -0.6, 3.7, 1.2, 0.7, 'mend')

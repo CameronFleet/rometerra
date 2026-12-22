@@ -27,6 +27,10 @@ Ground: earth d8b586, grass 94aa62. Basalt 6a6765, 5c5a5a, 757069, 625c58 on joi
 - **Streets:** warm grey basalt with pale joints, ruts a shade darker, pale kerbs, sand-coloured footways, 5 m wide in the old quarters. `models/street.js` is the reference scene: put your building in it.
 - **Lamplight** belongs in the model (`lamp`), warm orange, pooling at doors and counters. Windows glow; walls don't.
 
+## Size (the city is growing by about a quarter; people, doors and tiles stay as they are)
+- Put a building's main dimensions at the top of its draw function as named numbers (width, depth, storeys, storey height, bays, bay width), and work out everything else from them: windows, columns, roofs, wear, `boxes`, `doors` and `floor`. The plan can import them from a small `size` export of the model.
+- To grow a building, change those numbers and add a bay, a storey or a court. Never scale a mesh: doors, steps, tiles and columns would grow with it. Then review it again.
+
 ## Files
 - `kit/kit.js`: the mesh builder and classical parts (Attic base, Ionic, Corinthian, gable, tiles, garland, brazier, lamps, bake). `kit/parts.js`: walls with openings, shops, doors, windows, roofs, awnings (made for Ostia). Shared by everyone: **you may add new functions at the end; don't change what existing ones draw.** Put things only you need in your own file.
 - `models/<id>.js`: yours. `gallery/plan/<id>.js`: yours, no three.js. `sources/<id>.md`: yours. `gallery/data/<id>.js` is made by the baker.
@@ -62,8 +66,9 @@ export default { before: 'file.jpg'?, r /* radius of the yard and shadows */, vi
 Rome has 931 fixed lots, nearly all **14 x 12 m** (582) or **10 x 12 m** (316), width by depth, each standing free and turned to its street. The player stops outside a working shop counter.
 - 3-4 variants. **At least two must fit inside 14 x 12, eaves, balconies and awnings included, and one inside 10 x 12.** Others may be free-width units (3 m steps) with flat party walls at u = +/-w/2 that join into a row, for Ostia and later.
 - On the lot variants the shopfront or counter is centred on x = 0 at the front (+z), with 1.5 m clear in front of it inside the lot. Finished backs and sides.
-- Triangles: near <= 6,000 (tall blocks and warehouses <= 10,000), middle <= 1,200, far <= 200. Each is drawn hundreds of times, so spend triangles where they show.
+- Triangles: near <= 6,000 (tall blocks and warehouses <= 10,000), middle <= 1,200, far <= 200. Each is drawn hundreds of times, so spend triangles where they show. Agreed exceptions, for rare big pieces only: horreum `court` (near 12,000), bakery `works` (10,000 / 1,300), domus `grand` (18,000 / 2,900 / 400, a handful in the city).
 - **Republican walls:** tufa blocks, opus incertum or early reticulate, timber and mud-brick upper floors, stucco. No brick-faced concrete, no imperial brick apartment blocks. Most good evidence (Pompeii, Ostia, Ara Coeli) is later: say so in the notes.
+- **Republican columns are white or stone-coloured all the way down.** The painted red or yellow lower third came later: Mau (Pompeii, 443-4) calls it "abhorrent to the taste of the Tufa Period". This goes for temples of the time too.
 - `kinds` in the plan: each variant alone, then one row of 4-6 mixed and tinted.
 - They must look different from each other at a glance on a phone: outline, roof, what sticks out, what is on the pavement.
 
@@ -72,6 +77,18 @@ Shown as they really were when built (or at the best-attested phase: say which a
 - **One floor height for each (x, z)** inside: steps, ramps, podiums and tiers of seats are fine; a walkable floor above another is not. Put upper storeys beside the main floor, or make them look-only.
 - Inside: 3+ entrances if the real one had them, 4-6 named viewpoints (at least two that make you say wow), 3-6 quest spots with a reason, no dead ends, lamps by dusk.
 - The exterior keeps the centre, facing and footprint of the plan (`~/rome-game/FIDELITY.md`: 1 plan pixel = 1.5 m), but may be more truthful in height and shape.
+
+### Light inside walk-in landmarks (agreed with the game's builder, 22 Dec)
+- **The sun never moves.** The game draws its shadows once and keeps them. A room may have its own light colours and strengths, blended in as the player passes the doors: give `inside.light` for day, dusk and night, in the same shape as the looks in `gallery/look.js`.
+- **No real shadows to rely on inside:** shade coffers, niches and corners in the vertex colours. The player keeps his own soft spot of shadow.
+- A patch or shaft of sunlight is painted: its own piece, bright rather than lit, so that it can fade at dusk and be gone at night. Give its centre and radius in the plan. If the sun could not fall there in January to April, say so in the notes.
+- A light `shut` piece (doors closed) stands in until the room is loaded; the threshold is solid until then. All grand buildings share 40 MB, at most two near at once.
+
+### Hills (agreed with the game's builder, 22 Dec)
+- Cart roads 8%, at most 12%; foot streets 12%, up to 20% for short stretches; open ground at most 25%. Anything steeper is stairs, a wall or ground nobody can enter. Roads are level from side to side. Every quarter on a hill has a cart road.
+- All rises are multiples of 0.65 m. Steps 16.25 x 40 cm, a landing about every 12, stairs at least 3 m wide. People walk on a smooth slope; the steps are drawn.
+- Terrace walls 2 to 4 m, in pieces of 5, 10 and 20 m (never longer: they fade one by one), face 0.5 m into the ground, a level cap 1.8 m deep behind it that nobody walks on. Higher slopes are two terraces at least 4 m apart; at least 6 m between two high walls.
+- Near at most 60 triangles per metre of wall or stair, far a few boxes.
 
 ## Steps
 1. **Source sheet first** (`sources/<id>.md`, about a page): dimensions, plan, materials, colours; each marked known / likely / guessed, each with a real reference and link that you opened. Look things up (WebSearch, WebFetch): site reports, Platner & Ashby (LacusCurtius), Digital Augustan Rome, ancient texts. Never invent a citation or a number; if you can't find it, write "not found" and mark your choice as guessed. State the period shown.
