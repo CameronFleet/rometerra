@@ -12,7 +12,8 @@ let pos = new Float32Array(3 << 16),
   count = 0, // corners
   used = 0, // index entries
   ground = [], // [first, end) index entries of parts that may need draping (drape.js)
-  shared = false
+  shared = false,
+  sunlit = false // some of this mesh's corners need a true normal
 export const share = (on) => (shared = on)
 export const corners = () => count
 export const positions = () => pos
@@ -23,6 +24,7 @@ const grow = (a, n) => {
   return b
 }
 function room(c, i) {
+  if (!shared) sunlit = true
   pos = grow(pos, (count + c) * 3)
   colour = grow(colour, (count + c) * 4)
   index = grow(index, used + i)
@@ -134,12 +136,63 @@ export function bay(below, above, c, flat) {
   count += n
   used += idx.length
 }
+// Three's own bounds and scale read every corner through a getter; these read the array. The answers are the same.
+class Mesh extends T.BufferGeometry {
+  computeBoundingBox() {
+    const p = this.attributes.position.array,
+      { min, max } = (this.boundingBox ??= new T.Box3())
+    let a = Infinity, b = Infinity, c = Infinity, A = -Infinity, B = -Infinity, C = -Infinity
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i], y = p[i + 1], z = p[i + 2]
+      if (x < a) a = x
+      if (x > A) A = x
+      if (y < b) b = y
+      if (y > B) B = y
+      if (z < c) c = z
+      if (z > C) C = z
+    }
+    min.set(a, b, c)
+    max.set(A, B, C)
+  }
+  computeBoundingSphere() {
+    if (!this.boundingBox) this.computeBoundingBox()
+    const p = this.attributes.position.array,
+      s = (this.boundingSphere ??= new T.Sphere()),
+      { x, y, z } = this.boundingBox.getCenter(s.center)
+    let most = 0
+    for (let i = 0; i < p.length; i += 3) {
+      const d = (p[i] - x) ** 2 + (p[i + 1] - y) ** 2 + (p[i + 2] - z) ** 2
+      if (d > most) most = d
+    }
+    s.radius = Math.sqrt(most)
+  }
+  scale(x, y, z) {
+    const p = this.attributes.position.array,
+      n = this.attributes.normal.data.array
+    for (let i = 0; i < p.length; i += 3) {
+      p[i] *= x
+      p[i + 1] *= y
+      p[i + 2] *= z
+    }
+    for (let i = 0; i < n.length; i += 4) {
+      const a = n[i] / x, b = n[i + 1] / y, c = n[i + 2] / z,
+        l = 127 / Math.hypot(a, b, c)
+      n[i] = Math.round(a * l)
+      n[i + 1] = Math.round(b * l)
+      n[i + 2] = Math.round(c * l)
+    }
+    this.boundingBox = this.boundingSphere = null
+    return this
+  }
+}
 // The mesh's geometry, and an empty bench for the next one.
 export function finish() {
-  const g = new T.BufferGeometry(),
+  const g = new Mesh(),
     p = pos.slice(0, count * 3),
     normal = new Int8Array(count * 4)
-  for (let i = 0; i < used; i += 3) {
+  // (Never none at all: a shader that makes one unit long would divide by nothing.)
+  if (!sunlit) for (let i = 1; i < normal.length; i += 4) normal[i] = 127
+  else for (let i = 0; i < used; i += 3) {
     const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3
     const ux = p[c] - p[b], uy = p[c + 1] - p[b + 1], uz = p[c + 2] - p[b + 2]
     const vx = p[a] - p[b], vy = p[a + 1] - p[b + 1], vz = p[a + 2] - p[b + 2]
@@ -161,6 +214,7 @@ export function finish() {
   g.setIndex(indexOf(index.subarray(0, used), count))
   g.userData.ground = ground
   count = used = 0
+  sunlit = false
   ground = []
   return g
 }

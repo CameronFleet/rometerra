@@ -129,7 +129,7 @@ function drapeShared(mesh, ground, top, tol, level) {
   const value = (a, i, j) => (i < count ? src[a][i * w[a] + j] : extra[a][(i - count) * w[a] + j])
   const X = (i) => e[0] * value(at, i, 0) + e[4] * value(at, i, 1) + e[8] * value(at, i, 2) + e[12]
   const Z = (i) => e[2] * value(at, i, 0) + e[6] * value(at, i, 1) + e[10] * value(at, i, 2) + e[14]
-  const H = (i) => e[1] * p[i * 3] + e[5] * p[i * 3 + 1] + e[9] * p[i * 3 + 2] + e[13]
+  const [e0, e1, e2, , e4, e5, e6, , e8, e9, e10, , e12, e13, e14] = e
   const long = ((SHORT * 2) / Math.max(Math.hypot(e[0], e[2]), Math.hypot(e[8], e[10]), 1e-6)) ** 2
   const mids = new Map()
   let fresh = count
@@ -167,15 +167,21 @@ function drapeShared(mesh, ground, top, tol, level) {
       const a = index[i],
         b = index[i + 1],
         c = index[i + 2]
-      if (H(a) > top || H(b) > top || H(c) > top) continue
-      const ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 2] - p[a * 3 + 2]
-      const vx = p[c * 3] - p[a * 3], vz = p[c * 3 + 2] - p[a * 3 + 2]
+      const px = p[a * 3], py = p[a * 3 + 1], pz = p[a * 3 + 2]
+      const qx = p[b * 3], qy = p[b * 3 + 1], qz = p[b * 3 + 2]
+      const rx = p[c * 3], ry = p[c * 3 + 1], rz = p[c * 3 + 2]
+      const lift = top - e13
+      if (e1 * px + e5 * py + e9 * pz > lift || e1 * qx + e5 * qy + e9 * qz > lift || e1 * rx + e5 * ry + e9 * rz > lift) continue
+      const ux = qx - px, uz = qz - pz
+      const vx = rx - px, vz = rz - pz
       const wx = vx - ux, wz = vz - uz
       if (ux * ux + uz * uz < long && vx * vx + vz * vz < long && wx * wx + wz * wz < long) continue // too small to bend
-      const uy = p[b * 3 + 1] - p[a * 3 + 1], vy = p[c * 3 + 1] - p[a * 3 + 1]
+      const uy = qy - py, vy = ry - py
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
-      if (Math.abs(ny) < 0.8 * Math.hypot(nx, ny, nz)) continue
-      const ax = X(a), az = Z(a), bx = X(b), bz = Z(b), cx = X(c), cz = Z(c)
+      if (ny * ny < 0.64 * (nx * nx + ny * ny + nz * nz)) continue
+      const ax = e0 * px + e4 * py + e8 * pz + e12, az = e2 * px + e6 * py + e10 * pz + e14
+      const bx = e0 * qx + e4 * qy + e8 * qz + e12, bz = e2 * qx + e6 * qy + e10 * qz + e14
+      const cx = e0 * rx + e4 * ry + e8 * rz + e12, cz = e2 * rx + e6 * ry + e10 * rz + e14
       if (level?.(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz))) continue
       if (!strays(ax, az, bx, bz, ground, tol) && !strays(bx, bz, cx, cz, ground, tol) && !strays(cx, cz, ax, az, ground, tol)) continue
       split(a, b, c, 0)

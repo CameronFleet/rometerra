@@ -89,7 +89,8 @@ export function groundColour(x, z, out = new T.Color()) {
   // Across the river the town is a strip along its streets.
   if (!town(x, z, region, n)) return out
   c1.copy(colour(EARTH[region] ?? 0xc6a67c)).offsetHSL(0, 0, (noise(x, z + 700, 9) - 0.5) * 0.07)
-  const p = streetLines.nearestPoint(x, z, 44),
+  // (Further than 17 m only matters where scrub may grow.)
+  const p = streetLines.nearestPoint(x, z, n > 0.42 ? 44 : 17),
     d = p ? p.d : 44
   // Worn along the streets; scrub creeping in beyond about 26 m from any of them.
   c1.lerp(colour(WORN), 0.55 * clamp(1 - (d - 4) / 13))

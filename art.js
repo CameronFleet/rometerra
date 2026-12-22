@@ -1903,6 +1903,9 @@ function figure(
   return { g, body, head, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
 }
 
+// The people of the shops and halls, some six hundred, each dressed by chance: built like the city itself (dense.js).
+// Only for plain figures, with no kit and no moving elbows, knees or neck.
+const local = (id) => figure(id)
 // Turf crews reuse a small set of rigs. Clone the hierarchy for independent
 // joints, sharing every BufferGeometry and the vertex-colour material.
 const crew = new Map()
@@ -2206,7 +2209,7 @@ function taberna(g, shop, scene, cut, picks) {
   }
   const rear = batch(g)
   sign(g, shop.sign, 0, 3.66, -d / 2 + 0.35, 3.65, 0.84)
-  const clerk = person(temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques')
+  const clerk = local(temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques')
   clerk.g.position.set(item ? -2.15 : 1.42, item ? 0.26 : 0.06, item ? -3.88 : -1.45)
   clerk.g.rotation.y = 0.46
   g.add(clerk.g)
@@ -2218,7 +2221,7 @@ function taberna(g, shop, scene, cut, picks) {
   clerk.limbs.forEach((l, i) => (l.name = 'hand' + i))
   clerk.g.userData.person = shop.name
   if (inn || flats) {
-    const guest = person(inn ? 'veteran' : 'citizen')
+    const guest = local(inn ? 'veteran' : 'citizen')
     guest.g.position.set(-2.36, 0.08, 0.64)
     guest.g.rotation.y = -1.63
     g.add(guest.g)
@@ -2417,7 +2420,7 @@ function monument(scene, o, cut, picks) {
               ? 'soldier'
               : 'arena'
             : ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
-          const a = person(job)
+          const a = local(job)
           a.g.position.set(u, 0.23, v)
           a.g.rotation.y = -side * (1.18 + 0.17 * i)
           g.add(a.g)
@@ -2790,7 +2793,7 @@ function publicHall(g, o, scene, cut, picks) {
   if (nave)
     for (const side of [-1, 1]) {
       for (const x of [-12, 8]) {
-        const a = person(x < 0 ? 'eques' : 'citizen')
+        const a = local(x < 0 ? 'eques' : 'citizen')
         a.g.position.set(x, 8.57, side * 5.42)
         a.g.rotation.y = side > 0 ? pi : 0
         g.add(a.g)
@@ -2799,7 +2802,7 @@ function publicHall(g, o, scene, cut, picks) {
   if (!bath)
     for (const side of [-1, 1])
       for (let j = -1; j <= 1; j++) {
-        const a = person(j ? 'citizen' : 'eques')
+        const a = local(j ? 'citizen' : 'eques')
         a.g.position.set(side * (w / 2 - 6), 0.1, j * (nave ? 3 : 4) - 0.88)
         g.add(a.g)
         workers.push({ a, x, z, job: 'scribe' })
@@ -3245,7 +3248,7 @@ function streetLife(scene, lanes) {
       if (!shop.item || shop.item === 'bread') smoke.push([x, 14, z])
     }
     if (q.kind === 'stall') {
-      const vendor = person('vendor')
+      const vendor = local('vendor')
       vendor.g.position.set(x + 0.83, 0.067, z + 1.69)
       vendor.g.rotation.y = -0.54
       scene.add(vendor.g)
