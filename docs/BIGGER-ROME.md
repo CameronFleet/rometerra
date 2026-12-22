@@ -78,3 +78,18 @@ Not faults, but tests that name map 1's metres: the server's copy of the rivals,
 opened ground, the first-ever courier's save. The plate check (`tests/fidelity.js`) gives 285 of 294 at 1.25, 286 today.
 
 The trial in a page (`tests/map2-trial.js`) has not been run yet.
+
+## Places
+
+`places-2.js` holds every place that needs more than a plain 1.25, each with its reason; everything else follows the scale. After a
+new plan: `ROME_MAP=2 node tools/check-places.mjs <plan folder> --suggest`, then settle what it prints. It asks of all 139 places
+that they stand on open ground, outside buildings, on foot from the Forum, and of some that they are by the water, before a
+temple's steps or near each other. `tests/places.test.js` asks the same.
+
+Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 877 m), so pars and best times stand. The
+Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
+210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with five gates two to five
+metres aside from houses.
+
+Shortcuts, metres of walking saved, map 1 then map 2 (straight on the plan's ground): Velabrum gap 19, 34; Subura west 62, 120;
+Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 31; Tarpeian descent 66, 55; Subura east 23, 39.

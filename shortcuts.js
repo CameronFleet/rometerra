@@ -4,7 +4,8 @@
 // a requirement (Athletics level and quests done) and a kind for the animation. Locked ones
 // show on the map with a lock and their requirement. Unlocked ones are taken from the map or
 // on foot at either end, and the Go/walk planner uses them when they save enough. Pure: no DOM.
-import { spots } from './extent.js'
+import { SCALE, spots } from './extent.js'
+import { moved } from './places-2.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
 import { done as questDone } from './quests.js'
@@ -23,7 +24,15 @@ export const shortcuts = [
   row('tarpeian-descent', 'tarpeian', 'rope', 25, 'Capitol ↔ Forum Holitorium', [[-145, -28], [-168, -19], [-192, -10]], ['open-door']),
   row('subura-roofs-east', 'suburaEast', 'roofs', 30, 'Subura ↔ Esquiline gate', [[238, -18], [400, -127], [560, -236]]),
 ]
-for (const c of shortcuts) c.line = spots(c.line)
+for (const c of shortcuts) {
+  c.line = spots(c.line)
+  for (const [i, end] of [[0, 'from'], [c.line.length - 1, 'to']]) {
+    const to = moved('shortcut:' + c.id + ':' + end)
+    if (to) c.line[i] = [to.x, to.z]
+  }
+  // The jump of the Velabrum gap is half-way, between the two houses (world.js).
+  if (SCALE !== 1 && c.id === 'velabrum-gap') c.line[1] = [0, 1].map((i) => Math.round((c.line[0][i] + c.line[2][i]) / 2))
+}
 export const byId = (id) => shortcuts.find((c) => c.id === id)
 // Quest names for the requirement text (only the ones shortcuts need).
 export const questNames = { 'open-door': 'Ink and Wax 3: The Open Door' }

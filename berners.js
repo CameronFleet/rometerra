@@ -4,7 +4,7 @@
 // between open spots, sniff, sit and wag. A few more pull milk carts in the
 // road traffic (traffic.js, bernerQuota). Pure logic, no three.js: the view
 // (traffic-view.js) draws them, the tests run them.
-import { settle } from './extent.js'
+import { put } from './places-2.js'
 
 // Home patches: centre, radius (m). Each dog roams within its own patch.
 export const DENS = [
@@ -16,7 +16,7 @@ export const DENS = [
   { id: 'velabrum-south', name: 'Velabrum', x: -80, z: 36, r: 8 },
   { id: 'subura', name: 'Subura fountain', x: 130, z: -80, r: 8 },
   { id: 'lions', name: 'Three Lions Fountain', x: 259, z: -38, r: 9 },
-].map(settle)
+].map(put('den:'))
 // What a dog does next once it arrives somewhere: [state, weight, min s, max s].
 const ACTS = [
   ['sniff', 4, 1.6, 4.5],

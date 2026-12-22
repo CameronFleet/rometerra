@@ -1,0 +1,33 @@
+// Every place on the bigger map, against the approved plan (tools/check-places.mjs says what is asked of each). PLAN= for
+// another plan folder. Without one on this computer the ground is not checked; the rest is.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+process.env.ROME_MAP = '2'
+const plan = process.env.PLAN || homedir() + '/rome-models/plan/v2'
+const { check, groundOf, listPlaces, RULES } = await import('../tools/check-places.mjs')
+const { moves } = await import('../places-2.js')
+const { courses, lap } = await import('../courses.js')
+test('every place stands on open ground he can reach, outside every building, by what it belongs to', { skip: !existsSync(plan + '/plots.json') && 'no plan here' }, () => {
+  const g = groundOf(plan)
+  const { list, bad } = check(g)
+  assert.ok(list.length > 130)
+  assert.deepEqual(bad.map((b) => b.key + ': ' + b.say), [])
+  // And the check can fail: each rule, on a spot that breaks it.
+  const P = Object.fromEntries(list.map((p) => [p.key, p]))
+  for (const key of Object.keys(RULES)) assert.notEqual(RULES[key]({ ...P, [key]: { ...P[key], x: 900, z: -900 } }, g), '', key)
+  const p = moves['site:clay'],
+    old = [...p]
+  assert.equal(g.why(-264, 40), 'inside marcellus', 'clay at a plain 1.25')
+  assert.deepEqual(p, old)
+})
+test('the laps are as long as they were, within 3%, so times and medals hold', () => {
+  const old = JSON.parse(execFileSync(process.execPath, ['-e', "import('./courses.js').then(({ courses, lap }) => console.log(JSON.stringify(Object.fromEntries(Object.values(courses).map((c) => [c.id, lap(c)])))))"], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '1' }, encoding: 'utf8' }))
+  for (const c of Object.values(courses)) assert.ok(Math.abs(lap(c) / old[c.id] - 1) <= 0.03, `${c.id}: ${Math.round(old[c.id])} m, now ${Math.round(lap(c))} m`)
+})
+test('every place has a name of its own', () => {
+  const keys = listPlaces().map((p) => p.key)
+  assert.equal(new Set(keys).size, keys.length)
+})
