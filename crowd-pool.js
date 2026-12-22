@@ -14,7 +14,8 @@ export function poolSize(search = globalThis.location?.search || '') {
 }
 // viae: the paved streets (viae.js). open(x, z): may somebody walk there? Nobody here is the same for two players: nor is the
 // rest of the crowd.
-// squares: [{ x, z, r, people, open(x, z), posts: [{ x, z, yaw }] }]: open(x, z) says where people stroll in it; a post is where
+// squares: [{ x, z, r, people, open(x, z), posts: [{ x, z, yaw }] }]: open(x, z) says where people stroll in it, whole metres (clear(x, z): to the
+// centimetre, among columns); a post is where
 // somebody stands and stays. They come out of the same number as those in the streets.
 export function crowdPool({ viae, open, squares: halls = [], size = POOL, random = Math.random }) {
   // Every street as places two metres apart, on either footway; on: where one can stand.
@@ -64,7 +65,8 @@ export function crowdPool({ viae, open, squares: halls = [], size = POOL, random
     } else {
       const a = random() * 6.283, l = 5 + random() * 12, s = q.at.square
       let n = 0
-      while (n < l && s.open(Math.round(q.x + Math.sin(a) * (n + 1)), Math.round(q.z + Math.cos(a) * (n + 1))) && Math.hypot(q.x + Math.sin(a) * n - s.x, q.z + Math.cos(a) * n - s.z) < s.r) n++
+      if (s.clear) while (n < l && s.clear(q.x + Math.sin(a) * (n + 0.3), q.z + Math.cos(a) * (n + 0.3))) n += 0.3 // (between columns)
+      else while (n < l && s.open(Math.round(q.x + Math.sin(a) * (n + 1)), Math.round(q.z + Math.cos(a) * (n + 1))) && Math.hypot(q.x + Math.sin(a) * n - s.x, q.z + Math.cos(a) * n - s.z) < s.r) n++
       q.at = { x: q.x + Math.sin(a) * n, z: q.z + Math.cos(a) * n, line: null, square: s }
     }
     q.X = q.at.x

@@ -512,9 +512,11 @@ export function floorAt(o, u, v) {
 export const strolls = (free) => greats.filter((o) => o.stroll).map((o) => {
   const { people, floor, box: [u0, u1, v0, v1], posts } = o.stroll
   const level = (u, v) => { const h = o.height(u, v); return h !== null && Math.abs(h - floor) < 0.02 }
+  const clear = (x, z) => { const [u, v] = within(o, x, z); return u > u0 && u < u1 && v > v0 && v < v1 && [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([a, b]) => level(u + a, v + b)) }
   return {
     ...without(o, (u0 + u1) / 2, (v0 + v1) / 2), r: Math.hypot(u1 - u0, v1 - v0) / 2, people, building: o.id,
-    open: (x, z) => { const [u, v] = within(o, x, z); return u > u0 && u < u1 && v > v0 && v < v1 && free(x, z) && [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([a, b]) => level(u + a, v + b)) },
+    open: (x, z) => free(x, z) && clear(x, z),
+    clear,
     posts: posts.map(([u, v, facing]) => ({ ...without(o, u, v), yaw: o.yaw + facing })),
   }
 })
