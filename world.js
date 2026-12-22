@@ -27,7 +27,7 @@ import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
 import { placed, turned, YAW } from './city-turn.js'
-import { greats, great, without, greatCells } from './great.js'
+import { greats, great, without, greatCells, greatAt, within } from './great.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
@@ -1248,7 +1248,9 @@ for (const k of turnedCells) cells[k] = 0
 // bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
 if (PLAN) {
   const street = (x, z) => [...streetLines.around(x, z, 2)].some((r) => { const t = Math.max(0, Math.min(r.l, (x - r.x) * r.dx + (z - r.z) * r.dz)); return Math.hypot(x - r.x - t * r.dx, z - r.z - t * r.dz) <= r.half })
-  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && (cells[key(x, z)] = 0)
+  // (A great building's own floor stands above the slope under it: Cicero's lookout.)
+  const floored = (x, z) => { const o = greatAt(x, z); return !!o && o.height(...within(o, x, z)) !== null }
+  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && !floored(x, z) && (cells[key(x, z)] = 0)
   for (const o of stairs) for (const q of o.segs)
     for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
       for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {

@@ -17,8 +17,8 @@ const list = catalogue({ state: fresh(), goal: 'flavia' })
 const all = () => [...ground(), ...buildings(list), ...rest(list)].map((q) => ({ ...q }))
 const zooms = Array.from({ length: 110 }, (_, i) => 0.13 * Math.pow(CLOSEST / 0.13, i / 109))
 const forum = { x: 0, z: 0 }
-// The whole city on a phone, with the row of buttons at the top and the three at the bottom.
-const phone = (w = 393, h = 659) => ({ x: (cityBox[0] + cityBox[1]) / 2, z: (cityBox[2] + cityBox[3]) / 2, k: fitScale(w, h, cityBox), w, h, boards: [{ x: 12, y: 10, w: w - 24, h: 52 }, { x: 12, y: h - 76, w: 134, h: 48 }, { x: w - 62, y: h - 126, w: 50, h: 98 }] })
+// The whole city on a phone, with Find and the close button at the top, the four seals and the zoom at the bottom.
+const phone = (w = 393, h = 659) => ({ x: (cityBox[0] + cityBox[1]) / 2, z: (cityBox[2] + cityBox[3]) / 2, k: fitScale(w, h, cityBox), w, h, boards: [{ x: 12, y: 12, w: 90, h: 48 }, { x: w - 60, y: 12, w: 48, h: 48 }, { x: 10, y: h - 137, w: 108, h: 108 }, { x: w - 62, y: h - 174, w: 50, h: 146 }] })
 const pictures = () => buildings(list).filter((q) => q.great).map((q) => ({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + reachOf(q.o)[1], block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 }))
 const boat = () => { const q = rest(list).find((q) => q.kind === 'barge'); return { id: 'boat', kind: 'boat', x: q.x, z: q.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 } }
 const me = (p) => ({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 0, w: 52, h: 52 }, min: 0, fixed: true, pri: 0 })
