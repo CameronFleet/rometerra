@@ -19,7 +19,7 @@
 | Stair and altar | a wide stair to the Sacra Via, remains of an altar in the middle of it [PA] | K |
 | Roof figures | coins: a four-horse chariot and two winged Victories; two statues beside the stair; Faustina enthroned inside [it] | L that they looked like this. Which two people stand by the stair: G |
 | Fence before the stair | on coins [en] | left out: it would stand in the street |
-| Church | attested from the eleventh century; its door is about 6 m above the foot of the steps, at the old ground level [en] | K, in the notes only |
+| Church | attested from the eleventh century; its door is about 6 m above the foot of the steps, at the ground level before the excavations [en], not the Roman street's; the church floor is about 12 m above the ancient level [PA] | K, in the notes only, without a figure |
 | Blue ground, gilding, gable picture, garlands, torches | nothing found | G |
 
 **Height:** podium 1.95, columns to 8.45, beam to 9.7, chariot to 13.4 m.
