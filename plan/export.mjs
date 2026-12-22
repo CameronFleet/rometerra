@@ -8,6 +8,8 @@ import * as C from './changes.js'
 import * as K from './city.mjs'
 import * as T from './slopes.mjs'
 import { arches, sights } from './arches.js'
+import { forica } from './forica.js'
+import { wanted, routes } from './quest-places.js'
 import { sources } from './sources.js'
 import { schedule } from './schedule.js'
 const { near, turn, clash, height, groundAt } = K, out = resolve(process.argv[2]), box = process.argv[3]?.split(',').map(Number)
@@ -21,7 +23,7 @@ const problems = [], moved = []
 // ---- Roads: real streets, the lanes between back ranges, and the ways up
 const lines = [...K.lines.map((l) => ({ ...l, lane: false })), ...K.backLanes.map((l) => ({ ...l, lane: true }))]
 const known = new Set(K.streets.map((s) => s.key))
-const roads = lines.filter((l) => l.pts.some((p) => inside(...p, 30))).map((l) => ({ id: l.key, key: l.key, cls: l.cls, half: l.half, pts: l.pts.map(pt), y: l.pts.map((p) => r2(height(...p))), carts: !l.foot && !l.lane && l.cls !== 'lane', steps: [], new: !known.has(l.key), status: l.lane || !known.has(l.key) || K.bent.includes(l.key) || C.roads[l.key] ? 'open' : 'firm', note: C.roads[l.key]?.note || C.lanes[l.key]?.name || (l.lane ? 'between back ranges' : K.bent.includes(l.key) ? 'bent round a landmark' : 'today’s line x 1.25') }))
+const roads = lines.filter((l) => l.pts.some((p) => inside(...p, 30))).map((l) => ({ id: l.key, key: l.key, cls: l.cls, half: l.half, pts: (l.key === 'via-sacra' ? l.at : l.pts).map(pt), y: (l.key === 'via-sacra' ? l.at : l.pts).map((p) => r2(height(...p))), ...(l.key === 'via-sacra' ? { own: true } : {}), carts: !l.foot && !l.lane && l.cls !== 'lane', steps: [], new: !known.has(l.key), status: l.lane || !known.has(l.key) || K.bent.includes(l.key) || C.roads[l.key] ? 'open' : 'firm', note: C.roads[l.key]?.note || C.lanes[l.key]?.name || (l.lane ? 'between back ranges' : K.bent.includes(l.key) ? 'bent round a landmark' : 'today’s line x 1.25') }))
 for (const [i, c] of K.climbs.filter((q) => !q.made).entries()) roads.push({ id: ['clivus-palatinus', 'steps-circus'][i], key: ['clivus-palatinus', 'steps-circus'][i], cls: 'lane', half: 2, pts: c.pts.map(pt), y: c.pts.map((p) => r2(height(...p))), carts: false, steps: c.kind === 'steps' ? [[0, c.pts.length - 1]] : [], new: true, status: 'open', note: c.name })
 // A street of steps goes out in pieces: each flight a stair, each level stretch a lane, open to the doors on both sides.
 const flightsOf = (q) => { if (!q.street) return [q]; const L = q.at.at(-1)[0], [a, b] = q.pts, P = (s) => [a[0] + ((b[0] - a[0]) * s) / L, a[1] + ((b[1] - a[1]) * s) / L], out = []; let n = 0; for (let i = 1; i < q.at.length; i++) { const [[s, y], [e, h]] = [q.at[i - 1], q.at[i]]; if (e - s < 0.05) continue; if (h > y) out.push({ ...q, id: `${q.id}-${++n}`, pts: [P(s), P(e)], at: [[0, y], [e - s, h]], foot: y, top: h, steps: 12, flights: 1, L: e - s }); else roads.push({ id: `${q.id}-level-${n}`, key: `${q.id}-level-${n}`, cls: 'lane', half: q.half, pts: [pt(P(s)), pt(P(e))], y: [r2(y), r2(y)], carts: false, steps: [], new: true, own: true, status: 'open', note: 'level stretch of a street of steps' }) } return out }
@@ -128,6 +130,14 @@ await import('./dress.mjs') // (gives every wall its lengths and what is set int
       if (!stair && !street) continue; out.push({ plot: q.id, model: q.model, side: s, at: pt(at), y: q.y, facing: Math.round((p.yaw + e * Math.PI / 2) * 1e3) / 1e3, deep: q.model === 'insula/row' ? 12 : 9, high: eave, sees: stair ? stair.id : street.key || street.id, first: !!stair }) } }
   save('blind-sides', out.sort((a, b) => b.first - a.first)); console.log('blind sides seen', out.length, 'by a stair', out.filter((q) => q.first).length)
 }
+save('latrines', forica.map((q, i) => ({ id: `latrine-${i + 1}`, ...q })))
+{ const room = wanted.find((q) => q.plot), home = plots.filter((p) => !p.keep && ['insula/low', 'insula/modest', 'insula/row', 'vicus/plain'].includes(p.model) && p.touches.length).sort((a, b) => Math.hypot(a.x - room.at[0], a.z - room.at[1]) - Math.hypot(b.x - room.at[0], b.z - room.at[1]))[0]; if (home) { home.keep = 'Prima’s room'; writeFileSync(out + '/plots.json', JSON.stringify(plots)) }
+  save('quest-places', { places: wanted.map((q) => ({ ...q, ...(q === room && home ? { plot: home.id, at: [home.x, home.z] } : {}), y: r2(height(...(q === room && home ? [home.x, home.z] : q.at))) })), routes }) }
+{ // Great buildings stand level, and so does the ground before their doors.
+  const FREE = { records: 'stands against the hill, high in front and low behind', sallust: 'a park', hortipompey: 'a park', domitia: 'a park', maecenas: 'a park', pallas: 'a park', lucullus: 'a park', agrippina: 'a park' }, Q = [], hy = (x, z) => (K.onHill(x, z) ? (T.made(x, z) ?? height(x, z)) : groundAt(x, z))
+  for (const o of landmarks) { if (FREE[o.id]) continue; let lo = 1e9, hi = -1e9; const nu = Math.max(4, Math.round(o.w / 2)), nv = Math.max(4, Math.round(o.d / 2)); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const y = hy(...turn(o, [(i / nu - 0.5) * (o.w - 0.6), (j / nv - 0.5) * (o.d - 0.6)])); lo = Math.min(lo, y); hi = Math.max(hi, y) } if (hi - lo > 0.5) Q.push(`${o.id} falls ${(hi - lo).toFixed(1)}`)
+    for (const e of o.entrances) { let off = 0; for (const r of [1, 2, 3]) for (const a of [-1.2, 0, 1.2]) off = Math.max(off, Math.abs(hy(e.at[0] + Math.sin(e.facing) * r + Math.cos(e.facing) * a, e.at[1] + Math.cos(e.facing) * r - Math.sin(e.facing) * a) - o.floor)); if (off > 0.5) Q.push(`${o.id} door ${off.toFixed(1)} off`) } }
+  bad('every great building stands on a level bed, 3 m level before its doors', Q.length, Q); save('beds', { exceptions: FREE }) }
 save('sights', sights)
 save('arches', arches.map((a) => ({ ...a, yaw: r2(a.yaw), status: 'open' })))
 { // the plan's doors against the built models' own, in metres on the forum's axes

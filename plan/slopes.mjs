@@ -40,6 +40,7 @@ export function made(x, z) {
     else if (y === null && natural.at && d < r.half + 30 && (!bank || d < bank[0])) bank = [d, r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t, r] }
   if (y === null) for (const l of lanes) if (l.up !== undefined) { let b = l.half + 1.2; for (let i = 1; i < l.pts.length; i++) { const [d, t] = near(x, z, l.pts[i - 1], l.pts[i]); if (d < b) (b = d), (y = l.y ? l.y[i - 1] + (l.y[i] - l.y[i - 1]) * t : l.up) } }
   if (y === null && bank && !natural.taken(x, z) && !natural.street(x, z)) { const [d, v, r] = bank, n = natural.at(x, z), run = 0.7 * (d - r.half - 3.4), lo = v - (r.edge || 1.3) - run, hi = v + run; y = n < lo ? lo : n > hi ? hi : null } // a planted bank down from the road's wall, or up from its edge
+  const bed = natural.bed?.(x, z) ?? null; if (bed && !(bed[1] && roads.some((r) => r.pts.some((p, i) => i && near(x, z, r.pts[i - 1], p)[0] < r.half + 0.4)))) y = bed[0]
   for (const q of stairs) for (let i = 1; i < q.pts.length; i++) { const [d, t] = near(x, z, q.pts[i - 1], q.pts[i]); if (d < q.half + 0.4 && (t > 0 || d < 0.5) && (t < 1 || d < 0.5)) y = stairY(q, t * q.L) }
   return y
 }
@@ -47,14 +48,14 @@ export function made(x, z) {
 export function edges(height) {
   const walls = [], rock = [], round = (n) => Math.round(n / 0.65) * 0.65
   const corner = (p, a, b) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + a * c + b * s, p.z - a * s + b * c] }, sides = pads.map((p) => ({ id: `${p.street}-${p.i}${p.side < 0 ? 'a' : 'b'}`, hill: p.hill, up: p.up, poly: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => corner(p, (a * p.w) / 2, (b * p.d) / 2)) }))
-  for (const h of [...terraced, ...terraced.map((h) => ({ hill: h.hill, levels: sides.filter((l) => l.hill === h.hill) }))]) for (const l of h.levels) for (let i = 0; i < l.poly.length; i++) {
+  for (const h of [...terraced, ...terraced.map((h) => ({ hill: h.hill, levels: [...sides, ...(natural.beds || [])].filter((l) => l.hill === h.hill) }))]) for (const l of h.levels) for (let i = 0; i < l.poly.length; i++) {
     let a = l.poly[i], b = l.poly[(i + 1) % l.poly.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = [u[1], -u[0]]
     if (inPoly(l.poly, (a[0] + b[0]) / 2 + n[0], (a[1] + b[1]) / 2 + n[1])) n = [-n[0], -n[1]] // n points out
     // Sampled every half metre, then joined up: a wall is 1.3, 2.6 or 3.9 high, and no stretch is shorter than 4 m if it has a neighbour.
     let runs = []
     for (let s = 0.25; s < L; s += 0.5) {
       const p = [a[0] + u[0] * s, a[1] + u[1] * s], y = (t) => made(p[0] + n[0] * t, p[1] + n[1] * t) ?? height(p[0] + n[0] * t, p[1] + n[1] * t), yi = y(-2.2), d = yi - y(2.2)
-      const through = roads.some((r) => r.pts.some((q, k) => k && near(...p, r.pts[k - 1], q)[0] < r.half + 1)) || stairs.some((r) => near(...p, r.pts[0], r.pts.at(-1))[0] < r.half + 0.4)
+      const through = (l.door && Math.hypot(p[0] - l.door[0], p[1] - l.door[1]) < 4) || roads.some((r) => r.pts.some((q, k) => k && near(...p, r.pts[k - 1], q)[0] < r.half + 1)) || stairs.some((r) => near(...p, r.pts[0], r.pts.at(-1))[0] < r.half + 0.4)
       const kind = through || natural.taken(p[0] + n[0] * 2.2, p[1] + n[1] * 2.2) || Math.abs(yi - l.up) > 0.3 || d < 0.6 ? 'open' : d > 4.3 ? 'rock' : 'wall', high = kind === 'wall' ? Math.min(3, Math.ceil((d - 0.3) / 1.3)) * 1.3 : kind === 'rock' ? d : 0, last = runs.at(-1)
       if (last && last.kind === kind && (kind !== 'wall' || last.high === high)) { last.to = s + 0.25; last.high = Math.max(last.high, high) } else runs.push({ kind, high, from: s - 0.25, to: s + 0.25 })
     }

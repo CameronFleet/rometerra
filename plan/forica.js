@@ -1,6 +1,28 @@
-// Public latrines: few, on low ground by a drain. `near` names the landmark or place; the spot itself is found on the plan (level, by a street, clear of houses).
-export const wanted = [
-  ...['porticus:e', 'porticus:se', 'forumtrajan:sw', 'agrippa:w'].map((q) => ({ piece: 'grand', w: 14, d: 12, near: q })),
-  ...['balbus', 'marcellus', 'octavia', 'theatre', 'southmarket', 'emporium', 'constantine', 'caracalla', 'tituspool', 'works'].map((q) => ({ piece: 'plain', w: 10, d: 9, near: q })),
+// Public latrines: few, on low ground, level, by a street or lane; front (+z) to the street. Drains are marked only where the great drain's line is near.
+// grand 14 x 12 by the big imperial buildings, plain 10 x 9 by baths, markets and theatres, jar 3.6 x 2.4 at corners of back lanes.
+export const forica = [
+  {"piece": "grand", "w": 14, "d": 12, "x": -558.97, "z": -255.63, "yaw": -0.999, "y": 0, "near": "porticus", "street": "lane-vicus-pallacinae-7b3-344"},
+  {"piece": "grand", "w": 14, "d": 12, "x": -404.75, "z": -188.75, "yaw": -0.321, "y": 0, "near": "porticus", "street": "lane-vicus-pallacinae-9b3-347"},
+  {"piece": "grand", "w": 14, "d": 12, "x": 80.08, "z": -207.56, "yaw": 1.632, "y": 0, "near": "forumtrajan", "street": "lane-vicus-longus-1b4-70"},
+  {"piece": "grand", "w": 14, "d": 12, "x": -382.3, "z": -397.55, "yaw": 3.044, "y": 0, "near": "agrippa", "street": "lane-via-aurelia-nova-7a3-293"},
+  {"piece": "plain", "w": 10, "d": 9, "x": -459.19, "z": -92.61, "yaw": -0.321, "y": 0, "near": "balbus", "street": "vicus-pallacinae"},
+  {"piece": "plain", "w": 10, "d": 9, "x": -306.9, "z": 90.64, "yaw": -2.239, "y": 0, "near": "marcellus", "street": "lane-vicus-trans-tiberim-4a1-390"},
+  {"piece": "plain", "w": 10, "d": 9, "x": -298.31, "z": -111.36, "yaw": -0.419, "y": 0, "near": "octavia", "street": "lane-vicus-pallacinae-10b2-352"},
+  {"piece": "plain", "w": 10, "d": 9, "x": -627.95, "z": -159.36, "yaw": -0.999, "y": 0, "near": "theatre", "street": "vicus-pallacinae"},
+  {"piece": "plain", "w": 10, "d": 9, "x": -190.07, "z": 262.29, "yaw": -1.342, "y": 0, "near": "southmarket", "street": "lane-via-aurelia-5a2-228"},
+  {"piece": "plain", "w": 10, "d": 9, "x": -643.03, "z": 698.65, "yaw": -2.325, "y": 0, "near": "emporium", "street": "via-campana"},
+  {"piece": "plain", "w": 10, "d": 9, "x": -9.5, "z": -537.48, "yaw": -3.037, "y": 0.09, "near": "constantine", "street": "alta-semita"},
+  {"piece": "plain", "w": 10, "d": 9, "x": 403.88, "z": 727.45, "yaw": -0.053, "y": 0, "near": "caracalla", "street": "lane-via-appia-5a1-190"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": 143.11, "z": -184.21, "yaw": 0.303, "y": 0, "street": "lane-argiletum-1a1-439"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": 316.5, "z": -228.58, "yaw": -2.839, "y": 0, "street": "lane-argiletum-1a1-438"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": 245.0, "z": -94.02, "yaw": 0.532, "y": 0, "street": "lane-subura-1a1-497"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -82.08, "z": 102.56, "yaw": -1.92, "y": 0, "street": "lane-vicus-tuscus-4a1-3"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -108.46, "z": 146.92, "yaw": -2.695, "y": 0, "street": "lane-vicus-tuscus-4a1-3"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -219.2, "z": 111.55, "yaw": -2.447, "y": 0, "street": "lane-vicus-iugarius-4a1-503"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -82.5, "z": 102.99, "yaw": -2.033, "y": 0, "street": "lane-vicus-tuscus-4a1-3"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -654.6, "z": -263.86, "yaw": -0.999, "y": 0, "street": "lane-vicus-pallacinae-7b1-342"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -564.17, "z": -56.36, "yaw": -1.416, "y": 0, "street": "lane-vicus-tiberinus-13a1-381"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -248.5, "z": 299.36, "yaw": 0.051, "y": 0, "street": "lane-via-aurelia-5a3-229"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -618.0, "z": 600.0, "yaw": -2.325, "y": 0, "street": "lane-via-campana-4a1-250"},
+  {"piece": "jar", "w": 3.6, "d": 2.4, "x": -379.0, "z": 60.0, "yaw": -2.115, "y": 0, "street": "lane-vicus-trans-tiberim-3b1-386"},
 ]
-export const jars = { count: 18, piece: 'jar', w: 3.6, d: 2.4, note: 'corners of back lanes in the Subura, the Velabrum, the Campus and the river quarter; never on a main street or a hilltop' }

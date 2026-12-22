@@ -8,6 +8,8 @@ import * as C from './changes.js'
 import * as T from './slopes.mjs'
 import { arches, rises } from './arches.js'
 import { approaches } from './approaches.js'
+import { forica } from './forica.js'
+import { wanted } from './quest-places.js'
 const root = resolve(process.env.ROOT || '/Users/cameronfleet/rome-game')
 export const W = await import(root + '/world.js'), G = await import(root + '/geography.js'), V = await import(root + '/viae.js')
 const S = C.SCALE, PI = Math.PI
@@ -75,6 +77,7 @@ const stamp = (target, held) => { for (const h of T.hills) { const P = [...h.lev
 for (const r of rises) { const R = r.flat + r.ramp + r.half + r.side; sweep(r.at[0] - R, r.at[1] - R, r.at[0] + R, r.at[1] + R, (k, x, z) => { const a = x - r.at[0], b = z - r.at[1], s = Math.abs(a * r.dir[0] + b * r.dir[1]), v = Math.abs(a * r.dir[1] - b * r.dir[0]), y = r.top * Math.max(0, Math.min(1, 1 - (s - r.flat) / r.ramp)) * Math.max(0, Math.min(1, 1 - (v - r.half) / r.side)); if (y > field[k]) field[k] = y }) }
 stamp(field)
 export const bare = field.slice()
+const onHillBox = (x, z) => T.hills.some((h) => (h.box ? x > h.box[0] && x < h.box[2] && z > h.box[1] && z < h.box[3] : x > -270 && x < -30 && z > -270 && z < 90))
 const pads = nextLands.filter((o) => o.w > 14 || o.d > 14).map((o) => [o, o.shape === 'gardens' ? null : (o.ground ?? height(o.x, o.z))])
 for (const [o, h] of [...pads]) if (o.terrace) { const T = o.terrace, [x, z] = turn(o, [0, (T.front - T.back) / 2]); pads.push([{ ...o, x, z, w: o.w + 2 * T.side, d: o.d + T.front + T.back, ring: 1, apron: T.wall }, h]) }
 const weight = new Float32Array(field.length), raw = field.slice()
@@ -83,6 +86,12 @@ for (const [o, h] of pads) {
   const ring = o.ring || 2, R = Math.hypot(o.w, o.d) / 2 + ring + (o.apron || 12), c = Math.cos(o.yaw), s = Math.sin(o.yaw)
   sweep(o.x - R, o.z - R, o.x + R, o.z + R, (k, x, z) => { const a = x - o.x, b = z - o.z, r = Math.max(Math.abs(a * c - b * s) - o.w / 2, Math.abs(a * s + b * c) - o.d / 2), t = Math.min(1, Math.max(0, 1 - (r - ring) / (o.apron || 12))); if (t > weight[k]) (weight[k] = t), (field[k] = raw[k] * (1 - t) + h * t) })
 }
+// Every great building stands on a level bed, with level ground before its door, 6 m wide and 4 deep; from there the ground runs up or down at no more than 22%.
+const HAND = new Set(['records', 'rostra', 'capitol', 'moneta', 'saturn', 'concord', 'consentes', 'juno', 'spes', 'janus']) // (on the Capitoline, shaped by hand)
+const doorsteps = (skip) => { for (const [o, h] of pads) { if (h === null || o.ring || HAND.has(o.kind) || o.shape === 'house' || o.kind === 'palatine') continue; const c = Math.cos(o.yaw), s = Math.sin(o.yaw), R = Math.hypot(o.w, o.d) / 2 + 3
+  sweep(o.x - R, o.z - R, o.x + R, o.z + R, (k, x, z) => { const a = x - o.x, b = z - o.z; if (Math.abs(a * c - b * s) < o.w / 2 + 1.5 && Math.abs(a * s + b * c) < o.d / 2 + 1.5) (field[k] = h), (weight[k] = 1) })
+  const [dx, dz] = turn(o, [0, o.d / 2]); sweep(dx - 38, dz - 38, dx + 38, dz + 38, (k, x, z) => { if (skip?.[k] || T.made(x, z) !== null) return; const a = x - dx, b = z - dz, u = a * c - b * s, v = a * s + b * c; if (v < 0) return; const r = Math.hypot(Math.max(0, Math.abs(u) - 3), Math.max(0, v - 4)); if (r > 34 || (weight[k] >= 0.99 && r > 0)) return; field[k] = Math.max(h - 0.22 * r, Math.min(h + 0.22 * r, field[k])) }) } }
+doorsteps()
 stamp(field, weight)
 // A street never climbs faster than its grade: cut it down into the hill, with level house plots each side and banks behind.
 export const GRADE = { artery: 0.1, street: 0.095, via: 0.1, lane: 0.12 }, SHELF = 15, BANK = 0.7
@@ -130,6 +139,9 @@ cutAll(5)
 const paved = new Uint8Array(field.length)
 for (const l of lines) for (let i = 1; i < l.at.length; i++) { const a = l.at[i - 1], b = l.at[i], R = l.half + 1; sweep(Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, (k, x, z) => { if (near(x, z, a, b)[0] < R) paved[k] = 1 }) }
 const isPaved = (x, z) => paved[Math.round((z - E.z0) / 2) * E.nx + Math.round((x - E.x0) / 2)]
+doorsteps(paved)
+{ const B = pads.filter(([o, h]) => h !== null && !o.ring && o.kind !== 'records' && (onHillBox(o.x, o.z) || onHillBox(...turn(o, [0, o.d / 2])))); T.natural.bed = (x, z) => { for (const [o, h] of B) { if (Math.abs(x - o.x) > 130 || Math.abs(z - o.z) > 130) continue; const c = Math.cos(o.yaw), s = Math.sin(o.yaw), a = x - o.x, b = z - o.z; const u = Math.abs(a * c - b * s), v = a * s + b * c; if (u < o.w / 2 + 1.6 && Math.abs(v) < o.d / 2 + 1.6) return [h, false]; if (u < 3 && v > 0 && v < o.d / 2 + 4.2) return [h, true] } return null }
+  T.natural.beds = B.map(([o, h]) => ({ id: `bed-${o.kind}`, hill: T.hills.find((q) => { const b = q.box; return b && o.x > b[0] && o.x < b[2] && o.z > b[1] && o.z < b[3] })?.hill || 'Capitoline', up: h, door: turn(o, [0, o.d / 2]), poly: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => turn(o, [a * (o.w / 2 + 1.6), b * (o.d / 2 + 1.6)])) })) }
 const ramp = (l, target) => {
   const at = dense(l.pts, 3), run = [0]; for (let i = 1; i < at.length; i++) run.push(run[i - 1] + Math.hypot(at[i][0] - at[i - 1][0], at[i][1] - at[i - 1][1]))
   const y0 = l.y0 ??= height(...at[0]), y1 = l.y1 ??= height(...at.at(-1)), half = l.kind === 'steps' ? 2.5 : 3.5, R = half + 6, mine = new Map()
@@ -198,10 +210,11 @@ const wallSeg = (x, z) => { let d = Infinity; for (const l of water.walls) for (
 export const drop = (o) => { const h = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const p = turn(o, [(a * o.w) / 2, (b * o.d) / 2]); return T.made(...p) ?? height(...p) }); return Math.max(...h) - Math.min(...h) }
 // Open ground kept before the doors of great buildings.
 export const fronts = nextLands.filter((o) => approaches[o.kind]).map((o) => { const a = approaches[o.kind], [x, z] = turn(o, a.front === 'sw' ? [-(o.w / 2 + (a.deep - a.back) / 2), 0] : [0, o.d / 2 + (a.deep - a.back) / 2]); return { id: o.kind, x, z, yaw: a.front === 'sw' ? o.yaw - Math.PI / 2 : o.yaw, w: (a.front === 'sw' ? o.d : o.w) + 2 * a.side, d: a.deep + a.back, ...a } })
+export const saved = [...forica, ...wanted.filter((q) => !q.plot).map((q) => ({ id: q.id, x: q.at[0], z: q.at[1], w: q.box?.[0] || q.r * 2, d: q.box?.[1] || q.r * 2, yaw: 0 }))]
 export const yards = [], plots = [], refused = { slope: 0 }
 // The version before (BASE=<its folder>, or BASE=none to build afresh). Its houses and lanes stay where they are if they still fit;
 // new ones are only built beside a house that had to go, or on a hill that was reshaped. So a change in one place stays there.
-const from = process.env.BASE === 'none' ? null : process.env.BASE || new URL('./v1.1', import.meta.url).pathname
+const from = process.env.BASE === 'none' ? null : process.env.BASE || new URL('./v3', import.meta.url).pathname
 export const base = from && { plots: JSON.parse(readFileSync(from + '/plots.json')), lanes: JSON.parse(readFileSync(from + '/roads.json')).filter((r) => r.id.startsWith('lane-')) }
 export const hillBoxes = T.hills.map((h) => { if (h.box) return h.box; const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts)]; return [Math.min(...P.map((p) => p[0])) - 12, Math.min(...P.map((p) => p[1])) - 12, Math.max(...P.map((p) => p[0])) + 12, Math.max(...P.map((p) => p[1])) + 12] })
 export const onHill = (x, z) => hillBoxes.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])
@@ -209,7 +222,7 @@ export const lost = []
 const lostAt = new Map(), cellOf = (x, z) => Math.floor(x / 20) * 4096 + Math.floor(z / 20)
 const lose = (p) => { lost.push(p); const k = cellOf(p.x, p.z); lostAt.get(k)?.push(p) || lostAt.set(k, [p]) }
 const madeNear = T.hills.flatMap((h) => [...h.levels.map((l) => [l.poly, 14]), ...[...h.roads, ...h.stairs, ...h.lanes].map((l) => [l.pts, 26])]).map(([P, r]) => [Math.min(...P.map((p) => p[0])) - r, Math.min(...P.map((p) => p[1])) - r, Math.max(...P.map((p) => p[0])) + r, Math.max(...P.map((p) => p[1])) + r])
-const open = (x, z) => { if (!base || madeNear.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])) return true; for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) if (lostAt.get(cellOf(x + u, z + v))?.some((p) => Math.hypot(p.x - x, p.z - z) < 22)) return true; return false }
+const open = (x, z) => { if (!base || (onHill(x, z) && !process.env.TIGHT) || madeNear.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])) return true; for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) if (lostAt.get(cellOf(x + u, z + v))?.some((p) => Math.hypot(p.x - x, p.z - z) < 22)) return true; return false }
 let settling = false
 const baseSegs = new Map(); for (const l of base?.lanes || []) for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]]; for (let x = Math.min(a[0], b[0]) - 34; x < Math.max(a[0], b[0]) + 34; x += 20) for (let z = Math.min(a[1], b[1]) - 34; z < Math.max(a[1], b[1]) + 34; z += 20) { const k = cellOf(x, z); baseSegs.get(k)?.push([a, b, l.half]) || baseSegs.set(k, [[a, b, l.half]]) } }
 const onBaseLane = (o) => (baseSegs.get(cellOf(o.x, o.z)) || []).some(([a, b, half]) => { for (let u = -2; u <= 2; u++) for (const v of [-1, 0, 1]) if (near(...turn(o, [(u * o.w) / 4, (v * o.d) / 2]), a, b)[0] < half) return true; return false })
@@ -223,6 +236,7 @@ function lay(o, touching) {
   const R = Math.hypot(o.w, o.d) / 2
   if (keep.some(([x, z, r]) => Math.abs(x - o.x) < R + r && Math.abs(z - o.z) < R + r && (() => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), a = x - o.x, b = z - o.z; return Math.hypot(Math.max(0, Math.abs(a * c - b * s) - o.w / 2), Math.max(0, Math.abs(a * s + b * c) - o.d / 2)) < r })())) return false
   if (squares.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1]].some(([a, b]) => inPoly(q.next, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
+  if (saved.some((q) => Math.abs(q.x - o.x) < 26 && Math.abs(q.z - o.z) < 26 && clash(q, o, 0.1))) return false
   if (fronts.some((q) => Math.abs(q.x - o.x) < q.w && Math.abs(q.z - o.z) < q.w + q.d && clash(q, o, -0.2))) return false
   if (greenery.some((q) => inPoly(q.poly, o.x, o.z)) || courts.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1]].some(([a, b]) => inPoly(q.poly, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
   if (reserved.some((q) => [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].some(([a, b]) => inPoly(q.pts, ...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))))) return false
@@ -451,7 +465,8 @@ for (const [x0, z0, x1, z1] of hillBoxes) { const S = 2, nx = Math.ceil((x1 - x0
 // Which wine shops are other shops instead: greens anywhere, fish by the river, the markets and on main streets, and five booksellers near the forums. Same plots, same numbers.
 const BOOKS = [[62, -95], [150, -140], [215, -110], [20, -20], [250, -160]], FISH = [[-178, 296], [-170, 240], [-230, 90], [-455, 779]]
 export function shops(num) {
-  const all = plots.filter((p) => p.type === 'taberna' && !p.fixed && p.drop <= 0.65 && !p.bench), main = new Set(lines.filter((l) => l.cls === 'artery').map((l) => l.key))
+  const at = [W.sites.murrius.x * S, W.sites.murrius.z * S], own = plots.reduce((b, p) => (Math.hypot(p.x - at[0], p.z - at[1]) < Math.hypot(b.x - at[0], b.z - at[1]) ? p : b)) // (Lucius's block stays what it is)
+  const all = plots.filter((p) => p !== own && p.type === 'taberna' && !p.fixed && p.drop <= 0.65 && !p.bench), main = new Set(lines.filter((l) => l.cls === 'artery').map((l) => l.key))
   for (const [x, z] of BOOKS) { const p = all.filter((q) => !q.shop).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (p) p.shop = ['taberna', 'books', 'INSVLA'] }
   for (const p of all) { if (p.shop) continue; const n = num(p) % 10, fish = riverSeg(p.x, p.z) < 160 || FISH.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 110) || main.has(p.street); if (fish && n < 4) p.shop = ['taberna', 'fish', 'PISCES']; else if (n > 5) p.shop = ['taberna', 'herbs', 'HERBAE'] }
   return all
