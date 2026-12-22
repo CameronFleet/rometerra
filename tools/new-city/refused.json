@@ -1,188 +1,242 @@
 {
- "plan": "v2 with v2.1-PROVISIONAL-capitoline",
- "plots": [
-  {
-   "id": "tp16648",
-   "why": "its door cannot be walked to"
-  },
-  {
-   "id": "p9350",
-   "why": "its counter cannot be walked to"
-  },
-  {
-   "id": "p12128",
-   "why": "its door cannot be walked to"
-  }
- ],
+ "plan": "v3",
+ "plots": [],
  "roads": [],
  "notes": [],
  "faults": [
   {
-   "what": "entrance",
-   "id": "tituspool",
-   "x": 460,
-   "z": -5.2
+   "what": "landmark the game does not know",
+   "id": "pantheoncourt"
   },
   {
-   "what": "road",
-   "id": "via-aurelia-2",
-   "blocked": 5,
-   "of": 441,
-   "x": -1146.9,
-   "z": 322.8
+   "what": "landmark the game does not know",
+   "id": "neptune"
   },
   {
-   "what": "road",
-   "id": "vicus-tiberinus",
-   "blocked": 326,
-   "of": 1037,
-   "x": -608.7,
-   "z": -1181.7
-  },
-  {
-   "what": "road",
-   "id": "vicus-portae",
-   "blocked": 4,
-   "of": 448,
-   "x": -708.7,
-   "z": 8.5
-  },
-  {
-   "what": "road",
-   "id": "pons-approach-3",
-   "blocked": 3,
-   "of": 61,
-   "x": -287,
-   "z": 410.8
+   "what": "place",
+   "id": "arena",
+   "x": 107.6,
+   "z": 136.5
   },
   {
    "what": "road",
    "id": "argiletum-foot",
-   "blocked": 19,
-   "of": 111,
-   "x": 122.5,
-   "z": -152.5
+   "blocked": 11,
+   "of": 130,
+   "x": 97.4,
+   "z": -121.1
   },
   {
    "what": "road",
-   "id": "aventine-docks",
-   "blocked": 36,
-   "of": 312,
-   "x": -275.6,
-   "z": 389.5
+   "id": "lane-via-praenestina-2-2a1-159",
+   "blocked": 9,
+   "of": 155,
+   "x": 1025.5,
+   "z": -207.7
+  },
+  {
+   "what": "road",
+   "id": "lane-via-labicana-in-1b3-166-1",
+   "blocked": 4,
+   "of": 32,
+   "x": 499.7,
+   "z": 23.1
+  },
+  {
+   "what": "road",
+   "id": "lane-via-campana-2b4-238",
+   "blocked": 6,
+   "of": 14,
+   "x": -306.6,
+   "z": 472.6
+  },
+  {
+   "what": "road",
+   "id": "lane-via-aurelia-nova-5b2-277",
+   "blocked": 2,
+   "of": 39,
+   "x": -917.3,
+   "z": -577.5
+  },
+  {
+   "what": "road",
+   "id": "lane-via-flaminia-urbs-4b3-467",
+   "blocked": 5,
+   "of": 58,
+   "x": -40.8,
+   "z": -333.5
+  },
+  {
+   "what": "road",
+   "id": "lane-via-sacra-2b4-611",
+   "blocked": 1,
+   "of": 6,
+   "x": 293.7,
+   "z": 331.8
+  },
+  {
+   "what": "road",
+   "id": "lane-clivus-asyli-5b1-626",
+   "blocked": 2,
+   "of": 8,
+   "x": -207.6,
+   "z": -101.6
+  },
+  {
+   "what": "game place",
+   "id": "shortcut:velabrum-gap",
+   "x": -111,
+   "z": 64,
+   "say": "saves only 17 m of walking"
+  },
+  {
+   "what": "game place",
+   "id": "site:sacra",
+   "x": 78,
+   "z": 20,
+   "say": "inside publica"
+  },
+  {
+   "what": "game place",
+   "id": "site:aventine",
+   "x": -163,
+   "z": 793,
+   "say": "on the paving of lane-aventine-south-1a1-550-2"
+  },
+  {
+   "what": "game place",
+   "id": "site:herbs",
+   "x": -122,
+   "z": 591,
+   "say": "partly inside a rock face or terrace wall"
+  },
+  {
+   "what": "game place",
+   "id": "site:kiln",
+   "x": 113,
+   "z": -19,
+   "say": "on the paving of via-sacra"
+  },
+  {
+   "what": "game place",
+   "id": "site:arena",
+   "x": 108,
+   "z": 136,
+   "say": "inside a rock face or terrace wall"
+  },
+  {
+   "what": "game place",
+   "id": "site:northbenches",
+   "x": -488,
+   "z": -61,
+   "say": "partly inside a house"
+  },
+  {
+   "what": "game place",
+   "id": "site:northturn",
+   "x": -207,
+   "z": -102,
+   "say": "on the paving of lane-vicus-pallacinae-11b3-356-1"
+  },
+  {
+   "what": "game place",
+   "id": "site:forge",
+   "x": -107,
+   "z": 46,
+   "say": "on the paving of clivus-capitolinus"
+  },
+  {
+   "what": "game place",
+   "id": "shortcut:subura-roofs-east:from",
+   "x": 298,
+   "z": -22,
+   "say": "blocked on the real ground"
+  },
+  {
+   "what": "game place",
+   "id": "course:campus:1",
+   "x": -479,
+   "z": -824,
+   "say": "blocked on the real ground"
+  },
+  {
+   "what": "game place",
+   "id": "den:velabrum-south",
+   "x": -100,
+   "z": 45,
+   "say": "inside a rock face or terrace wall"
+  },
+  {
+   "what": "game place",
+   "id": "den:lions",
+   "x": 324,
+   "z": -47,
+   "say": "inside a house"
   },
   {
    "what": "stair end",
    "id": "clivus-capitolinus-2",
-   "end": "top",
-   "x": -133.6,
-   "z": 48.1,
-   "say": "under 2 m of landing before the steps of clivus-capitolinus-3"
-  },
-  {
-   "what": "stair end",
-   "id": "clivus-capitolinus-3",
    "end": "foot",
-   "x": -134.6,
-   "z": 47.4,
-   "say": "under 2 m of landing before the steps of clivus-capitolinus-2"
+   "x": -107.3,
+   "z": 43.1,
+   "say": "0.29 m from level"
   },
   {
    "what": "stair end",
-   "id": "steps-holitorium-3",
-   "end": "top",
-   "x": -191.8,
-   "z": -3.1,
-   "say": "under 2 m of landing before the steps of steps-holitorium-4"
+   "id": "steps-holitorium-4",
+   "end": "foot",
+   "x": -187,
+   "z": -3.2,
+   "say": "0.27 m from level"
+  },
+  {
+   "what": "stair end",
+   "id": "steps-aventine-1",
+   "end": "foot",
+   "x": -213,
+   "z": 427,
+   "say": "0.36 m from level"
   },
   {
    "what": "cliff on open ground",
-   "metres": 10,
-   "drop": 3,
-   "x": -79,
-   "z": 9,
-   "street": "vicus-iugarius~1"
+   "metres": 8,
+   "drop": 2.5,
+   "x": 75,
+   "z": 693,
+   "street": "clivus-publicius"
   },
   {
    "what": "cliff on open ground",
    "metres": 2,
-   "drop": 2.4,
-   "x": 505,
-   "z": -8,
-   "street": "lane-via-labicana-in-1b4-181"
+   "drop": 1.8,
+   "x": 414,
+   "z": -226,
+   "street": "clivus-suburanus"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 1,
+   "drop": 1.4,
+   "x": -84,
+   "z": 662,
+   "street": "clivus-publicius"
   },
   {
    "what": "cliff on open ground",
    "metres": 3,
-   "drop": 2.3,
-   "x": 152,
-   "z": 346,
-   "street": "clivus-scauri"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 2,
-   "drop": 1.8,
-   "x": 335,
-   "z": -134,
-   "street": "lane-clivus-suburanus-1a1-9"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 4,
-   "drop": 1.8,
-   "x": 418,
-   "z": 226,
-   "street": "via-sacra"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 4,
-   "drop": 1.8,
-   "x": 526,
-   "z": 35,
-   "street": "lane-via-labicana-in-1b3-177"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 2,
-   "drop": 1.7,
-   "x": 628,
-   "z": -883,
-   "street": "lane-alta-semita-3a2-52"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 1,
-   "drop": 1.6,
-   "x": -128,
-   "z": 41,
-   "street": "clivus-capitolinus-2"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 2,
-   "drop": 1.6,
-   "x": 367,
-   "z": 385,
-   "street": "clivus-scauri"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 1,
-   "drop": 1.5,
-   "x": -224,
-   "z": -158,
-   "street": "clivus-asyli"
-  },
-  {
-   "what": "cliff on open ground",
-   "metres": 2,
    "drop": 1.4,
-   "x": -130,
-   "z": 574,
-   "street": "lane-vicus-armilustri-2b2-530"
+   "x": 521,
+   "z": -438,
+   "street": "vicus-patricius"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 1,
+   "drop": 1.3,
+   "x": -34,
+   "z": -471,
+   "street": "lane-alta-semita-1a2-28"
   }
  ],
- "kept": 6246
+ "kept": 6167
 }

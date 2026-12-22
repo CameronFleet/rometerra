@@ -100,6 +100,7 @@ for (let round = 0; round < 12; round++) {
     if (street[k] < -900) continue
     paved++
     if (wall[k] > over[k] && names[who[k]] === 'stair') continue
+    if (wall[k] > over[k] && names[who[k]] === 'plant' && wall[k] - street[k] > 1.8) continue // (a crown, or a bush on the terrace above, over the street: nothing stands on it)
     const by = Math.max(over[k], wall[k]) - street[k]
     if (by > -0.004) bad.push([bounds[0] + (k % W) * STEP, bounds[2] + Math.floor(k / W) * STEP, by, wall[k] > over[k] ? names[who[k]] : 'ground', kinds[from[k] - 1]])
   }
@@ -122,7 +123,7 @@ for (let round = 0; round < 12; round++) {
   for (const [k, v] of wanted) PLAN.sunk.set(k, v)
   wanted.clear()
 }
-if (sinking) { console.log(JSON.stringify([...PLAN.sunk].map(([k, m]) => [k, Math.round(m * 100)]).sort((a, b) => a[0] - b[0]))); process.exit(0) }
+if (sinking) { const list = JSON.stringify([...PLAN.sunk].map(([k, m]) => [k, Math.round(m * 100)]).sort((a, b) => a[0] - b[0])); await new Promise((done) => process.stdout.write(list + '\n', done)); process.exit(0) } // (a pipe takes 64 KB at a time)
 const area = (n) => (n * STEP * STEP).toFixed(1)
 console.log(`${area(paved)} sq m of paving (${Math.round(t1 - t0)} ms to lay, ${laid.triangles} triangles); ground ${triangles} triangles; covered ${area(bad.length)} sq m`)
 // And does the ground hide a wall's face? Half a metre before it, against the foot the plan gives it.

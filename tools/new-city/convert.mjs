@@ -16,6 +16,9 @@ const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir,
 const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', [])])
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
+// Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
+// it was said of. They become closed planting.
+const yards = (JSON.parse(await readFile(join(root, 'tools/new-city/closed.json'), 'utf8')).find((q) => meta.version.startsWith(q.plan)) || { at: [] }).at
 const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
 if (hills.heights.length !== hills.columns * hills.rows) throw new Error('hills.json: the heights do not fill the grid')
 if (meta.scale !== 1.25) throw new Error('scale ' + meta.scale + ': extent.js has 1.25')
@@ -67,12 +70,33 @@ async function write(keep, ground, sunk) {
   return text.length
 }
 const check = (...more) => JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), dir, '--json', ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').findLast((l) => l.startsWith('{')))
+// The outline of a patch of whole-metre cells, as one polygon.
+function outline(cells) {
+  const has = new Set(cells.map(String)), next = new Map(), H = 0.5
+  const add = (a, b) => next.set(String(a), [...(next.get(String(a)) || []), b])
+  for (const [x, z] of cells) {
+    if (!has.has(String([x, z - 1]))) add([x - H, z - H], [x + H, z - H])
+    if (!has.has(String([x + 1, z]))) add([x + H, z - H], [x + H, z + H])
+    if (!has.has(String([x, z + 1]))) add([x + H, z + H], [x - H, z + H])
+    if (!has.has(String([x - 1, z]))) add([x - H, z + H], [x - H, z - H])
+  }
+  let best = []
+  for (const [from, list] of next) while (list.length) {
+    const loop = []
+    let k = from
+    do { const p = next.get(k).pop(); loop.push(p); k = String(p) } while (k !== from)
+    if (loop.length > best.length) best = loop
+  }
+  return best.filter((p, i) => { const a = best.at(i - 1), b = best[(i + 1) % best.length]; return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]) })
+}
 let keep = good, size = 0, report = null
 for (let round = 1; round <= 4; round++) {
   size = await write(keep)
   report = check('--ground')
   console.log('round', round, 'plots', keep.length, 'refused', report.plots.length, 'other faults', report.faults.length)
-  if (!report.plots.length) break
+  const shut = report.patches.filter((q) => yards.some(([x, z]) => q.cells.some(([a, b]) => Math.hypot(a - x, b - z) < 2)))
+  for (const q of shut) planting.push({ id: 'closed-' + q.x + '-' + q.z, kind: 'scrub', closed: true, poly: outline(q.cells) })
+  if (!report.plots.length && !shut.length) break
   const out = new Map(report.plots.map((q) => [q.n, q.why]))
   refused.plots.push(...keep.map((q, n) => ({ id: q.id, why: out.get(n) })).filter((q) => q.why))
   keep = keep.filter((_, n) => !out.has(n))

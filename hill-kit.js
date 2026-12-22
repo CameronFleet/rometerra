@@ -5,7 +5,7 @@
 // A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
 import { PLAN } from './city-plan.js'
 import { elevation } from './geography.js'
-import { streetLines } from './world.js'
+import { streetLines, freeLot } from './world.js'
 import { padAt } from './junctions.js'
 import { stairs, pointOn, rampAt, onStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
@@ -119,7 +119,7 @@ export function wallThings() {
           // Where the ground falls away again behind it, nobody should look at a bare edge: rocks and bushes stand along it.
           if (d0 > near && d1 > near) {
             const v = u + (u1 - u) / 2, d = Math.min(d0, d1), [rx, rz] = P(t + v, d - 0.35), [fx, fz] = P(t + v, d + 1.6)
-            if (top(t + v) - elevation(fx, fz) > 0.6) { const k = pick([['shrub', 4], ['myrtle', 3], ['rockLow', 3], ['boulders', 2]], roll(rx, rz, 7)), size = 0.7 + roll(rx, rz, 8) * 0.3; rims.push({ x: rx, y: top(t + v) + 0.5, z: rz, r: 2.4, tint: PLAIN, parts: [{ k, x: rx, y: top(t + v) - 0.08, z: rz, yaw: roll(rx, rz, 9) * 6.283, sx: size, sy: size, sz: size }] }) }
+            if (top(t + v) - elevation(fx, fz) > 0.6 && freeLot(rx, rz, 1.4, 1.4, 1.5) && !taken(rx, rz) && (streetLines.nearestPoint(rx, rz, 8)?.d ?? 9) > 2 && !padAt(rx, rz, 4)) { const k = pick([['shrub', 4], ['myrtle', 3], ['rockLow', 3], ['boulders', 2]], roll(rx, rz, 7)), size = 0.7 + roll(rx, rz, 8) * 0.3; rims.push({ x: rx, y: top(t + v) + 0.5, z: rz, r: 2.4, tint: PLAIN, parts: [{ k, x: rx, y: top(t + v) - 0.08, z: rz, yaw: roll(rx, rz, 9) * 6.283, sx: size, sy: size, sz: size }] }) }
           }
           if (d0 > near && d1 > near) banks.push([[...P(t + u, near), top(t + u)], [...P(t + u1, near), top(t + u1)], [...P(t + u1, d1), top(t + u1)], [...P(t + u, d0), top(t + u)]])
         }
@@ -163,12 +163,13 @@ export function plantThings() {
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < 1.4) || onStair(x, z, 2) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))
       const size = 0.85 + roll(x, z, 4) * 0.3, y = elevation(x, z), crown = CROWN[k]
-      if (crown && (hides(x, z, y + crown[0] * size, crown[1]) || (s && s.d < crown[1] * 0.6))) { if (kind !== 'scrub') continue; k = 'grass*' }
+      if (crown && (hides(x, z, y + crown[0] * size, crown[1]) || (s && s.d < Math.max(2.2, crown[1] * 0.6)))) { if (kind !== 'scrub') continue; k = 'grass*' }
+      if (/^(boulders|rock)/.test(k) && ((s && s.d < 2.6) || padAt(x, z, 4))) k = 'grass*'
       const cover = k.endsWith('*'), yaw = cover && grade >= 0.15 ? Math.atan2(-gx, -gz) : kind === 'vines' ? Math.atan2(-long[1], long[0]) : roll(x, z, 5) * 6.283
       if (cover) k = k.slice(0, -1) + (grade < 0.15 ? '' : grade < 0.5 ? '_up' : '_steep')
       const id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
