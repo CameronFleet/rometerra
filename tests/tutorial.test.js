@@ -12,7 +12,8 @@ import {
   restart,
 } from '../tutorial.js'
 import { flights, frame, caption } from '../flyovers.js'
-const load = (s) => restore(JSON.stringify(s), null)
+import { saveText } from './save-text.js'
+const load = (s) => restore(saveText(s), null)
 test('New game requires the confirmation page, offers backup and starts the current valid journey', () => {
   assert.match(
     confirmButtons((text, k) => k + ' ' + text),
