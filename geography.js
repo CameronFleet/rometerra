@@ -959,7 +959,7 @@ export function terraces(objects, before) {
     })
   }
   before?.()
-  if (PLAN) beds(sweep, locked)
+  if (PLAN) beds(sweep, locked, objects.filter((o) => o.style === 'colosseum'))
   // Two adjacent level terraces can disagree by several metres at
   // their boundary. Diffuse only steep seams into a short graded ramp.
   const seams = [],
@@ -991,8 +991,8 @@ export function terraces(objects, before) {
 }
 // The bigger city's streets lie in beds: level across, footways and the house fronts included, following the bed's own
 // line along, and the ground beside is cut or filled to them with a sloped bank. (Run by the converter only.)
-const EDGE = 3 // metres beyond the footway that are still level with it
-function beds(sweep, locked) {
+const EDGE = 4.5 // metres beyond the footway that are still level with it
+function beds(sweep, locked, rings) {
   const n = contour.length, up = GRID.up
   const near = new Float32Array(n).fill(1e9), // metres outside the nearest street's edge (less than nought: on it)
     own = new Float32Array(n), // the nearest street's height
@@ -1061,11 +1061,29 @@ function beds(sweep, locked) {
   for (const w of terraceWalls) for (const q of w.segs)
     sweep(q.x + (q.dx * q.l) / 2, q.z + (q.dz * q.l) / 2, (Math.abs(q.dx) * q.l) / 2 + 5, (Math.abs(q.dz) * q.l) / 2 + 5, (i, a, b) => {
       const at = byWall(q, a + q.x + (q.dx * q.l) / 2, b + q.z + (q.dz * q.l) / 2)
-      if (!at || held[i] || near[i] < 0.6 || Math.abs(at.back - 0.75) >= by[i]) return
+      if (!at || held[i] || near[i] < GRID.pitch || Math.abs(at.back - 0.75) >= by[i]) return
+      if (near[i] < GRID.pitch * 1.5 && groundBy(at) > own[i] + 0.05) return // (so near a street it may be cut away, but not raised)
       by[i] = Math.abs(at.back - 0.75)
       contour[i] = Math.max(0, Math.round(groundBy(at) * up))
       locked[i] = 1
     })
+  // The amphitheatre stands in a paved ring of its own, 7.8 m wide: dead level, and the banks begin outside it.
+  for (const { x, z, width, depth, yaw = 0 } of rings) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), p = width / 2 + 7.8, q = depth / 2 + 7.8, h = Math.round(elevation(x, z) * up)
+    sweep(x, z, p + 3, p + 3, (i, a, b) => {
+      if (((a * c - b * s) / (p + 1.5)) ** 2 + ((a * s + b * c) / (q + 1.5)) ** 2 < 1) (contour[i] = h), (locked[i] = 1)
+    })
+  }
+  // Last, nothing lies over a stair: the ground is cut back to just outside its side walls.
+  for (const o of stairs) for (const q of o.segs) {
+    const x = q.x + (q.dx * q.l) / 2, z = q.z + (q.dz * q.l) / 2, more = o.half + 1.6
+    sweep(x, z, (Math.abs(q.dx) * q.l) / 2 + more, (Math.abs(q.dz) * q.l) / 2 + more, (i, a, b) => {
+      const s = a * q.dx + b * q.dz + q.l / 2
+      if (s < 0 || s > q.l || Math.abs(b * q.dx - a * q.dz) > more || (near[i] < 0 && !past[i])) return
+      contour[i] = Math.min(contour[i], Math.max(0, Math.round((rampAt(o, q.s + s) - UNDER) * up)))
+      locked[i] = 1
+    })
+  }
 }
 // Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
 let levels = null

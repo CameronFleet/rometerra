@@ -2488,6 +2488,14 @@ function oldWall(scene, cut, gate) {
 }
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
+    // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
+    if (PLAN && !mark.landmark && !/Arcus|Porta |Septizodium/.test(mark.name)) {
+      const fits = (x, z) => !nearStreet(x, z, 1.8) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
+      for (let k = 0; k < 260 && !fits(mark.x, mark.z); k++) {
+        const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
+        if (fits(x + r * Math.cos(k * 2.4), z + r * Math.sin(k * 2.4))) Object.assign(mark, { x: Math.round(x + r * Math.cos(k * 2.4)), z: Math.round(z + r * Math.sin(k * 2.4)) })
+      }
+    }
     const { x, z, name, id } = mark
     if (mark.landmark && ++statues) continue // (its statue's turn still counts, so the others keep their poses) its building stands there (landmark-view.js)
     const g = new T.Group()

@@ -33,7 +33,7 @@ const heights = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h 
 for (const q of ways) if (q.steps?.length && !q.own) for (const i of [0, q.pts.length - 1]) q.y[i] = bedIn(heights, ...q.pts[i])
 const names = (list) => [...new Set(list)].sort()
 const cm = (n) => Math.round(n * 100)
-async function write(keep, ground) {
+async function write(keep, ground, sunk) {
   const sizes = names(keep.map((q) => q.w + 'x' + q.d)), trades = names(keep.map((q) => q.trade)), models = names(keep.map((q) => q.model))
   const row = new Map()
   for (const q of keep) row.has(q.group) || row.set(q.group, row.size)
@@ -58,6 +58,7 @@ async function write(keep, ground) {
     places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
     shared: forums.shared.map((q) => q.line),
     walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top }) => ({ id, rock, pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
+    ...(sunk ? { sunk } : {}),
     planting: planting.filter((q) => q.closed).map(({ id, kind, poly, holes }) => ({ id, kind, poly, ...(holes?.length ? { holes } : {}) })),
   }
   const text = '// Written by tools/new-city/convert.mjs from plan ' + meta.version + '. Do not change by hand.\nglobalThis.ROME_PLAN = ' + JSON.stringify(data) + '\n'
@@ -79,6 +80,12 @@ for (let round = 1; round <= 4; round++) {
 size = await write(keep, report.ground)
 const again = check()
 if (again.faults.length !== report.faults.length || again.plots.length !== report.plots.length || again.sum !== report.sum) throw new Error('the finished ground is not the ground that was checked')
+// Where the drawn ground would still come through the paving, it is sunk a little; then it is looked at once more.
+const look = (...more) => { try { return execFileSync(process.execPath, [join(root, 'tools/new-city/paving-check.mjs'), ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString() } catch (e) { if (e.stdout?.length) return e.stdout.toString(); throw e } }
+const sunk = JSON.parse(look('--sink'))
+size = await write(keep, report.ground, sunk)
+console.log('ground sunk under paving at', sunk.length, 'points')
+console.log(look('--list').split('\n').slice(0, 24).join('\n'))
 refused.faults = report.faults
 refused.kept = keep.length
 await writeFile(join(root, 'tools/new-city/refused.json'), JSON.stringify(refused, null, 1) + '\n')

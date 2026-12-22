@@ -77,6 +77,8 @@ try {
       return { draws: r.calls, triangles: r.triangles, ms: +t[45].toFixed(1), slow: +t[85].toFixed(1), houses: v.street?.() }
     })
     console.log(name, JSON.stringify(rows[name]))
+    // GHOSTS=1: what has faded here, and how much of the picture each covers.
+    if (process.env.GHOSTS) console.log(await page.evaluate(() => window.__t.view.faded?.().map((g) => '  ' + JSON.stringify(g)).join('\n')))
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 86 })
   }
   // Then he walks, on his own feet, from the Forum up to the Subura.

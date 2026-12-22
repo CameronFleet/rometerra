@@ -7,7 +7,7 @@ export const CAP = 1.8, // metres from the face to the back of the cap
   LONG = 20 // metres: the longest piece (each fades by itself)
 const JUMP = 1.5, // the ground goes from foot to top this far behind the face (one step of the height map after it)
   LEVEL = 3.4 // and is level with the top as far back as this, and with the foot as far out
-export function wallOf({ id, rock = 0, pts, foot, top }) {
+export function wallOf({ id, rock = 0, pts, foot, top, on0 = false, on1 = false }) {
   const segs = []
   let len = 0
   for (let i = 1; i < pts.length; i++) {
@@ -16,15 +16,36 @@ export function wallOf({ id, rock = 0, pts, foot, top }) {
     segs.push({ id, rock, x, z, l, s: len, dx: (X - x) / l, dz: (Z - z) / l, f0: foot[i - 1], f1: foot[i], t0: top[i - 1], t1: top[i] })
     len += l
   }
-  return { id, rock, len, segs }
+  return { id, rock, len, segs, on0, on1 }
 }
-export const walls = PLAN?.walls?.map(wallOf) || []
+// Beside a sloping street a wall comes in short level lengths, each a little higher than the last. Where two such lengths
+// meet, in line, their heights are made one, so that its top follows the street. A wall that crosses the slope, or one
+// that climbs by a real step, keeps its steps.
+function follow(list) {
+  const ends = new Map()
+  const all = list.map((w) => ({ ...w, foot: [...w.foot], top: [...w.top] }))
+  for (const w of all) for (const e of [0, w.pts.length - 1]) {
+    const [x, z] = w.pts[e], [p, q] = w.pts[e ? e - 1 : 1], l = Math.hypot(p - x, q - z) || 1
+    const k = Math.round(x * 2) + ',' + Math.round(z * 2)
+    if (!ends.has(k)) ends.set(k, [])
+    ends.get(k).push({ w, e, first: !e, dx: (p - x) / l, dz: (q - z) / l, long: l })
+  }
+  for (const [a, b, ...more] of ends.values()) {
+    if (!b || more.length || a.first === b.first || a.w.rock !== b.w.rock || a.dx * b.dx + a.dz * b.dz > -0.8) continue
+    const step = Math.abs(a.w.top[a.e] - b.w.top[b.e])
+    if (step > 1 || step > 0.25 * Math.min(a.long, b.long)) continue
+    for (const f of ['foot', 'top']) a.w[f][a.e] = b.w[f][b.e] = (a.w[f][a.e] + b.w[f][b.e]) / 2
+    for (const k of [a, b]) k.w[k.e ? 'on1' : 'on0'] = true // (no end to be seen there)
+  }
+  return all
+}
+export const walls = follow(PLAN?.walls || []).map(wallOf)
 // Pieces to draw, at most LONG metres each: { x, z (the middle of the face's line), yaw, l, foot, top, dx, dz }
 export const wallPieces = walls.flatMap((w) => w.segs.flatMap((q) => {
   const n = Math.ceil(q.l / LONG)
   return Array.from({ length: n }, (_, i) => {
     const a = i / n, b = (i + 1) / n, m = (a + b) / 2
-    return { id: w.id, rock: w.rock, x: q.x + q.dx * q.l * m, z: q.z + q.dz * q.l * m, l: q.l / n, dx: q.dx, dz: q.dz, yaw: Math.atan2(-q.dz, q.dx), foot: [q.f0 + (q.f1 - q.f0) * a, q.f0 + (q.f1 - q.f0) * b], top: [q.t0 + (q.t1 - q.t0) * a, q.t0 + (q.t1 - q.t0) * b], first: i === 0 && q === w.segs[0], last: i === n - 1 && q === w.segs.at(-1) }
+    return { id: w.id, rock: w.rock, x: q.x + q.dx * q.l * m, z: q.z + q.dz * q.l * m, l: q.l / n, dx: q.dx, dz: q.dz, yaw: Math.atan2(-q.dz, q.dx), foot: [q.f0 + (q.f1 - q.f0) * a, q.f0 + (q.f1 - q.f0) * b], top: [q.t0 + (q.t1 - q.t0) * a, q.t0 + (q.t1 - q.t0) * b], first: i === 0 && q === w.segs[0] && !w.on0, last: i === n - 1 && q === w.segs.at(-1) && !w.on1 }
   })
 }))
 // Metres behind the face (less than nought: in front), how far along, and the heights there; or null when `reach` away.

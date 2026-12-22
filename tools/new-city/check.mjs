@@ -58,6 +58,24 @@ real.free = (x, z) => reached(Math.round(x), Math.round(z), 0.1)
 real.why = (x, z) => (real.free(x, z) ? '' : paper(x, z) || 'blocked on the real ground')
 // (Somebody who stands there takes up the spot himself: beside him will do.)
 for (const b of places.check(real).bad) if (!(b.say === 'blocked on the real ground' && b.key.startsWith('site:') && reached(b.x, b.z, 2.3))) faults.push({ what: 'game place', id: b.key, x: round(b.x), z: round(b.z), say: b.say })
+// A stair's ends: level wherever he can walk in the first two metres from them, round a corner too.
+const { stairs, pointOn, onStair } = await import('../../stairs.js'), { lift } = await import('../../viae.js')
+const feet = (x, z) => elevation(x, z) + lift(x, z)
+for (const o of stairs) for (const end of [0, o.len]) {
+  const q = pointOn(o, end ? end - 0.01 : 0), y = o.runs.at(end ? -1 : 0)[end ? 'y1' : 'y0'], dir = end ? 1 : -1, ways = []
+  let worst = 0, open = 0
+  for (let i = Math.floor(q.x - 4); i <= q.x + 4; i++) for (let j = Math.floor(q.z - 4); j <= q.z + 4; j++) {
+    const past = ((i - q.x) * q.dx + (j - q.z) * q.dz) * dir, side = Math.abs((j - q.z) * q.dx - (i - q.x) * q.dz)
+    if (past < 0.3 || past > 2 || side > o.half || !met[key(i, j)]) continue
+    const on = onStair(i, j)
+    if (on && on.o !== o && on.s > 0.5 && on.s < on.o.len - 0.5) { ways.push(on.o.key); continue }
+    open++
+    worst = Math.max(worst, Math.abs(feet(i, j) - y))
+  }
+  if (ways.length) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: 'under 2 m of landing before the steps of ' + ways[0] })
+  if (!open && !ways.length) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: 'no open ground past it' })
+  else if (open && worst > 0.25) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: worst.toFixed(2) + ' m from level' })
+}
 let steepest = 0
 for (const r of PLAN.roads) for (let i = 1; !r.stairs && i < r.pts.length; i++) { const l = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); if (l > 6) steepest = Math.max(steepest, Math.abs(elevation(...r.pts[i]) - elevation(...r.pts[i - 1])) / l) }
 const summary = { loadMs: Math.round(loaded), reachedCells: m, shops: W.shops.length, objects: W.objects.length, steepest: +steepest.toFixed(3) }

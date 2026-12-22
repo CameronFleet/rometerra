@@ -13,7 +13,8 @@ import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 import { water, near, onBridge, elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
-import { strays } from './drape.js'
+import { strays, drape } from './drape.js'
+import { walls as terraceWalls, byWall } from './retaining.js'
 import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
@@ -140,6 +141,15 @@ function boardMaterial(text) {
   return boardMats.get(text)
 }
 
+// (None across a terrace wall, or down a bank: there the house stands above or below its street.)
+const levelFront = ({ x, z, yaw, w, from, to }) => {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c]
+  const spots = [-0.5, -0.25, 0, 0.25, 0.5].flatMap((k) => [at(k * w, from), at(k * w, (from + to) / 2), at(k * w, to)])
+  const hs = spots.map(([a, b]) => elevation(a, b))
+  for (let k = 0; k < hs.length; k += 3) if (Math.abs(hs[k] - hs[k + 2]) > 0.35 * (to - from)) return false
+  return !terraceWalls.some((o) => o.segs.some((q) => Math.abs(q.x - x) < q.l + 20 && Math.abs(q.z - z) < q.l + 20 && spots.some(([a, b]) => { const n = byWall(q, a, b); return n && n.back > -0.6 && n.back < 3.6 })))
+}
+export const frontsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })).filter(levelFront)
 // fronts: houses that stand a little back from the footway: [{ x, z, yaw, w, from, to }], the strip before each from its
 // wall to the footway's edge, in metres from its middle.
 export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
@@ -161,7 +171,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
   const tiles = new Map()
   const tile = (x, z) => {
     const k = Math.floor(x / 256) * 65536 + Math.floor(z / 256)
-    if (!tiles.has(k)) tiles.set(k, { cx: (Math.floor(x / 256) + 0.5) * 256, cz: (Math.floor(z / 256) + 0.5) * 256, meshes: [], lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], rut: [[], [], []] })
+    if (!tiles.has(k)) tiles.set(k, { cx: (Math.floor(x / 256) + 0.5) * 256, cz: (Math.floor(z / 256) + 0.5) * 256, meshes: [], lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], step: [[], [], []], rut: [[], [], []] })
     return tiles.get(k)
   }
   const col = new T.Color()
@@ -206,7 +216,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     const W = o.half, out = W + WALL
     let last = null
     o.steps.forEach(({ s0, s1, y }, n) => {
-      const buf = tile(...at(s0, 0, 0).filter((_, i) => i !== 1)).plain
+      const buf = tile(...at(s0, 0, 0).filter((_, i) => i !== 1)).step
       // (A hair short of its end, so that at a bend each piece keeps its own direction.)
       const b = s1 - 1e-4, flat = s1 - s0 > 0.9
       const cuts = Math.max(1, Math.ceil((s1 - s0) / 1.4))
@@ -219,7 +229,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     })
     // A level place at its foot and head, as wide as the stair.
     for (const [s, dir] of [[0, -1], [o.len - 1e-4, 1]]) {
-      const q = pointOn(o, s), y = o.runs.at(s ? -1 : 0)[s ? 'y1' : 'y0'] + 0.012, buf = tile(q.x, q.z).plain, turn = Math.atan2(q.dz * dir, q.dx * dir)
+      const q = pointOn(o, s), y = o.runs.at(s ? -1 : 0)[s ? 'y1' : 'y0'] + 0.012, buf = tile(q.x, q.z).step, turn = Math.atan2(q.dz * dir, q.dx * dir)
       if (viae.some((v) => v !== o.via && !v.stairs && v.segs.some((r) => { const t = (q.x - r.x) * r.dx + (q.z - r.z) * r.dz; return t > -1 && t < r.l + 1 && Math.abs((q.x - r.x) * -r.dz + (q.z - r.z) * r.dx) < v.half }))) continue
       const P = (a) => { const x = q.x + Math.cos(turn + a) * o.half, z = q.z + Math.sin(turn + a) * o.half; return [x, y - elevation(x, z), z] }
       for (let k = 0; k < 4; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 4, C = [q.x, y - elevation(q.x, q.z), q.z]; quad(buf, C, P(a + Math.PI / 4), P(a), C, null, 0xd3c5a6) }
@@ -233,7 +243,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
             ya = r.y0 + ((r.y1 - r.y0) * k) / m + 0.42, yb = r.y0 + ((r.y1 - r.y0) * (k + 1)) / m + 0.42
           const mid = at((a + b) / 2, side * out, 0)
           if (roadwayAt(mid[0], mid[2], o.via)) continue
-          const buf = tile(mid[0], mid[2]).plain, u = side * W, v = side * out
+          const buf = tile(mid[0], mid[2]).step, u = side * W, v = side * out
           quad(buf, at(a, u, ya), at(b, u, yb), at(b, v, yb), at(a, v, ya), null, 0xe2d6bb)
           quad(buf, at(a, u, ya - 0.9), at(b, u, yb - 0.9), at(b, u, yb), at(a, u, ya), null, 0xc2b18e)
           quad(buf, at(a, v, ya - 2), at(b, v, yb - 2), at(b, v, yb), at(a, v, ya), null, 0xb7a582)
@@ -574,6 +584,7 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       ['lava', lava],
       ['slab', slabMat],
       ['plain', plain],
+      ['step', plain],
       ['rut', rutMat],
     ]) {
       const [pos, uv, colour] = t[key]
@@ -584,6 +595,9 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       if (colour.length) g.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
       g.computeVertexNormals()
       const m = new T.Mesh(g, mat)
+      m.userData.kind = key
+      // On the bigger city's slopes every piece is split until it lies along the ground (stairs keep their level treads).
+      if (PLAN && key !== 'step') drape(m, elevation, { tol: 0.03 })
       m.receiveShadow = key !== 'rut'
       m.renderOrder = key === 'rut' ? 1 : 0
       group.add(m)
