@@ -78,8 +78,10 @@ const VIEWS = {
     start: [0, -210],
     // rider: from the emperor's horse in Trajan's square, both buildings loaded; hill: from the Capitol's height.
     outside: { high: [10, 60, 0.4, 0.75, 110], rider: [0, 58, 0.05, 0.1, 24], back: [35.3, -24, 2.9, 0.14, 20],
-      // The Column over the city: from the Quirinal, the Capitol, the lane behind, the Via Flaminia.
-      quirinal: [115, -15, 1.49, 0.06, 20], capitol: [-145, 43, -1.13, 0.06, 20], lane: [41, -82, -3.76, 0.04, 16], flaminia: [-126, 156, -0.61, 0.04, 16] },
+      // The Column over the city: from the Capitol and the lane behind.
+      capitol: [-145, 43, -1.13, 0.06, 20], lane: [41, -82, -3.76, 0.04, 16],
+      // As a player has it, from the streets that lead straight at it: the Clivus Asyli, the steps to the Arx, the Via Pinciana, a lane.
+      asyli: [-170, -52, -1.73, 0.17, 25], arx: [-176, 59, -1.13, 0.17, 25], pinciana: [171, -249, -3.79, 0.17, 25], lane4: [138, -134, 2.24, 0.17, 25] },
     inside: { porch: [1, 18.3, 0.05, 0.1, 18], nave: [22, -3, 1.5, 0.1, 22], sun: [-19, 3, 0.3, 0.12, 20], judge: [-40, -6, -1.5, 0.1, 18], liberty: [41, 1, 1.5, 0.08, 18], aisle: [0, 7.4, 1.57, 0.1, 18], column: [5.5, -20.6, 0.9, 0.02, 20], up: [3.6, -21, 0.8, -0.5, 14], latin: [14.4, -25.4, -1.5, 0.12, 16], greek: [-14.4, -25.4, 1.5, 0.12, 16] },
     away: [0, -400],
   },
