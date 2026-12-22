@@ -234,8 +234,9 @@ function sign(q, name, s) {
     c.fillStyle = s.ink || '#8f2018'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = `600 ${el.height * 0.72}px Cinzel, Georgia, serif`
-    c.fillText(s.text, 512, el.height * 0.54, 990)
+    const lines = s.text.split('\n'), step = el.height / lines.length
+    c.font = `600 ${step * 0.72}px Cinzel, Georgia, serif`
+    lines.forEach((t, i) => c.fillText(t, 512, step * (i + 0.54), 980))
     map.needsUpdate = true
   }
   write()
