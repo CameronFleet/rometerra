@@ -133,6 +133,16 @@ function sign(q) {
   m.position.set(q.x, q.y, q.z); m.rotation.y = q.yaw || 0; m.receiveShadow = true
   return m
 }
+// Painted sunlight in a room, plan.inside.sun: { patch, shaft } name two pieces, shown only at the times in `when`. The patch is unlit, the shaft is added on top.
+function sunlight(b, piece, add) {
+  const q = geometry(b, piece, 'near'), m = new T.Mesh(q.g, new T.MeshBasicMaterial({ side: T.DoubleSide, fog: false, ...(add ? { transparent: true, depthWrite: false, blending: T.AdditiveBlending } : {}) }))
+  m.material.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 paint;varying vec3 vSun;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvSun=paint.rgb*paint.rgb*${SHADE.toFixed(3)};`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSun;').replace('#include <color_fragment>', 'diffuseColor.rgb*=vSun;')
+  }
+  m.scale.setScalar(q.unit); m.position.fromArray(q.mid); m.userData.when = b.plan.inside.sun.when; m.renderOrder = add ? 9 : 0
+  stage.add(m)
+}
 const stage = new T.Group()
 scene.add(stage)
 let halos = null
@@ -245,7 +255,7 @@ function look(i) {
   wake()
 }
 function light() {
-  const late = time === 'dusk' || time === 'night', k = { ...times[time], ...(indoors ? b.plan.inside.light?.[late ? 'dusk' : 'day'] : {}) }
+  const late = time === 'dusk' || time === 'night', room = indoors ? b.plan.inside.light : null, k = { ...times[time], ...(room?.[time] || room?.[late ? 'dusk' : 'day'] || {}) }
   sky.userData.set(k)
   sky.visible = !indoors || k.sky !== undefined
   scene.background.setHex(k.sky); scene.fog.color.setHex(k.fog)
@@ -255,10 +265,12 @@ function light() {
   const lamp = k.lamp
   lamplight.value.setRGB(...LAMP.map((v) => v * lamp))
   stage.traverse((m) => { if (m.isPoints) { m.visible = lamp > 0.02; m.material.opacity = Math.min(1, lamp) } })
+  stage.traverse((m) => { if (m.userData.when) m.visible = m.userData.when.includes(time) })
   const dir = k.sunFrom || k.from, r = k.sunReach || reach, at = k.sunAt || [0, 0, 0]
   sun.target.position.set(...at); sun.position.set(...dir).normalize().multiplyScalar(r * 2 + 60).add(sun.target.position)
   Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r * 4 + 120 })
   sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.normalBias = Math.max(0.033, (1.3 * 2 * r) / 2048) // a wide yard has coarser shadows: lift them clear of the surface, or stripes show
   if (indoors) { scene.fog.near = k.fogNear ?? 90; scene.fog.far = k.fogFar ?? 400 }
   $('dusk').textContent = times[time].name
   renderer.shadowMap.needsUpdate = true
@@ -273,6 +285,7 @@ async function set() {
   stage.clear(); halos = []
   const { plan } = b, k = plan.kinds?.[kind], puts = indoors ? plan.inside.put || [{ piece: 'inside' }] : k ? k.put : plan.outside || [{ piece: 'outside' }]
   for (const q of puts) put(q.of ? await load(q.of) : b, q.piece, version, q)
+  if (indoors && plan.inside.sun) { sunlight(b, plan.inside.sun.patch, false); sunlight(b, plan.inside.sun.shaft, true) }
   if (halos.length) {
     const sizes = [...new Set(halos.map((h) => h.size))]
     for (const s of sizes) {
