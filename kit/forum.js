@@ -550,10 +550,10 @@ const taper = (b, z0, [w0, h0, y0 = 0], z1, [w1, h1, y1 = 0], color, front = tru
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; b.quad(A[i], A[j], B[j], B[i], i === 0 ? dim(color, 0.62) : i === 2 ? color : dim(color, 0.86)) }
   if (front) b.quad(...B, color)
 }
-// A warship's bronze ram, `long` from the wall it hangs on, looking +z, the middle of its foot at the origin: a hollow casting over the timbers, three broad blades one above the other, and a small boar's snout over it. About 90 triangles, middle 34, far 10.
+// A warship's bronze ram, `long` from the wall it hangs on, looking +z, the middle of its foot at the origin: a hollow casting over the timbers, three broad blades one above the other, and a small boar's snout over it. About 90 triangles, middle 34, far 8.
 export function beak(b, long = 0.7, { metal = STONE.bronze, edge = STONE.gilt, wood = C.wood } = {}) {
   const L = long, dark = dim(metal, 0.6)
-  if (!b.level) return taper(b, 0, [0.42, 0.56], L, [0.3, 0.34], metal)
+  if (!b.level) { b.quad([-0.21, 0.28, 0], [-0.15, 0.17, L], [0.15, 0.17, L], [0.21, 0.28, 0], metal); b.quad([-0.15, -0.17, L], [0.15, -0.17, L], [0.15, 0.17, L], [-0.15, 0.17, L], edge); for (const s of [-1, 1]) b.quad(...((q) => (s > 0 ? q : q.reverse()))([[s * 0.15, -0.17, L], [s * 0.21, -0.28, 0], [s * 0.21, 0.28, 0], [s * 0.15, 0.17, L]]), dim(metal, 0.86)); return }
   taper(b, 0, [0.4, 0.56], L * 0.2, [0.36, 0.5], wood, false); taper(b, L * 0.2, [0.42, 0.56], L * 0.72, [0.17, 0.4], metal)
   for (const y of [-0.16, 0, 0.16]) taper(b, L * 0.5, [0.24, 0.05, y], L * (y ? 0.94 : 1), [0.38, 0.055, y], y ? metal : edge)
   if (b.level < 2) return
@@ -596,4 +596,23 @@ export function pedestal(b, w, h, d = w, { stone = STONE.ivory, trim = STONE.lun
   if (!b.level) return b.box(0, 0, 0, w, h, d, stone, 'fblrt')
   const t = 0.07; b.box(0, 0, 0, w, foot, d, trim, 'fblrt'); b.box(0, foot, 0, w - 2 * t, h - foot - crown, d - 2 * t, stone, 'fblr'); b.box(0, h - crown, 0, w, crown, d, trim, 'fblrtd')
   if (panel && b.level === 2) for (const [m, l] of [[faceTo(0, d / 2 - t), w / 2 - t], [faceTo(w / 2 - t, 0, pi / 2), d / 2 - t], [faceTo(t - w / 2, 0, -pi / 2), d / 2 - t]]) pane(b, m, 0.09 - l, l - 0.09, foot + 0.08, h - crown - 0.08, 0.025, panel)
+}
+// One of the city's people, as tall as the game's own (2 m): for somebody at work who belongs to a building. long: a woman's or an old man's dress; cloak, staff, sit (on something 0.46 high), board (reads a tablet), carry: a function drawn in both hands, its origin before the chest; load: drawn on the head, one arm up to it.
+// About 230 triangles, middle 130, far 20.
+export function person(b, { long = false, tunic = 0xc9a070, cloak = null, skin = 0xbc754f, hair = 0x2a1610, belt = 0x5a3322, bun = false, staff = false, sit = false, board = false, carry = null, load = null } = {}) {
+  const L = b.level, n = L === 2 ? 8 : 5, q = L === 2 ? 5 : 3, S = [1, -1]
+  if (!L) { b.box(0, sit ? 0.4 : 0, 0, 0.72, sit ? 1.05 : 1.5, 0.42, tunic, 'fblrt'); b.box(0, sit ? 1.45 : 1.5, 0, 0.5, 0.46, 0.42, skin, 'fblrt'); if (load) b.lathe([[0.2, 1.96], [0.1, 2.45]], 4, C.brick); return }
+  const y = sit ? -0.08 : 0
+  if (sit) for (const s of S) { b.limb([s * 0.15, 0.56, 0], [s * 0.17, 0.55, 0.46], 0.13, 0.11, tunic, q); b.limb([s * 0.17, 0.5, 0.46], [s * 0.17, 0.05, 0.48], long ? 0.12 : 0.08, long ? 0.13 : 0.06, long ? tunic : skin, q) } else if (!long) for (const s of S) b.limb([s * 0.16, 0.62, 0], [s * 0.17, 0.08, 0.02], 0.1, 0.075, skin, q, false)
+  for (const s of S) b.box(s * 0.17, 0, sit ? 0.55 : long ? 0.28 : 0.09, 0.17, 0.1, long && !sit ? 0.28 : 0.38, 0x5a3322, 'fblrt')
+  b.at(0, y, 0, () => {
+    b.lathe(sit ? [[0.3, 0.52, 0.7], [0.33, 0.8], [0.38, 1.25], [0.27, 1.5], [0, 1.55]] : long ? [[0.4, 0.03, 0.65], [0.32, 0.85], [0.38, 1.25], [0.27, 1.5], [0, 1.55]] : [[0.4, 0.5, 0.65], [0.33, 0.9], [0.39, 1.25], [0.27, 1.5], [0, 1.55]], n, tunic, 0, tau, pi / 8); b.lathe([[0.36, 0.88], [0.36, 0.96]], n, belt, 0, tau, pi / 8)
+    if (cloak) { b.at(0, 0, -0.02, () => b.both(() => { const c = [[-0.42, 1.42], [-0.2, 1.52], [0.2, 1.52], [0.42, 1.42]]; for (let i = 0; i < 3; i++) b.quad([c[i][0] * 1.15, 0.5, -0.36], [c[i + 1][0] * 1.15, 0.5, -0.36], [c[i + 1][0], c[i + 1][1], -0.2], [c[i][0], c[i][1], -0.2], i % 2 ? dim(cloak, 0.85) : cloak) })); b.limb([-0.34, 1.42, 0.05], [0.3, 1.46, 0.12], 0.1, 0.09, cloak, q, false) }
+    b.box(0, 1.52, 0.01, 0.48, 0.44, 0.42, skin, 'fblr'); b.box(0, 1.78, 0, 0.52, 0.19, 0.47, hair, 'fblrt'); b.box(0, 1.52, -0.13, 0.52, 0.34, 0.22, hair, 'blrd'); if (bun) b.blob(0, 1.78, -0.28, 0.14, 0.13, 0.12, hair, q + 1); if (L === 2) for (const s of S) b.box(s * 0.11, 1.68, 0.22, 0.06, 0.08, 0.01, hair, 'f')
+    const down = (s) => b.limb([s * 0.38, 1.36, 0], [s * 0.44, 0.9, 0.12], 0.1, 0.075, skin, q)
+    if (load) { b.limb([0.38, 1.38, 0.02], [0.52, 1.72, 0.06], 0.09, 0.075, skin, q, false); b.limb([0.52, 1.72, 0.06], [0.24, 2.14, 0.04], 0.072, 0.06, skin, q); down(-1); b.at(0, 1.96, 0, load) }
+    else if (carry || board) { for (const s of S) b.limb([s * 0.38, 1.36, 0.02], [s * 0.22, 1.02, 0.36], 0.09, 0.07, skin, q); if (carry) b.at(0, 1.0, 0.4, carry); else b.at(0, 1.02, 0.42, () => { b.box(0, 0, 0, 0.42, 0.04, 0.32, 0xb07a4a, 'fblrt'); slab(b, -0.17, 0.17, -0.12, 0.12, 0.045, 0x4a2e26) }, 0, 1, 0.5) }
+    else if (staff) { b.limb([-0.38, 1.36, 0.02], [-0.5, 1.12, 0.3], 0.1, 0.075, skin, q); b.limb([-0.5, -y, 0.32], [-0.5, 2.3, 0.32], 0.035, 0.035, C.wood, q); down(1) }
+    else { down(1); down(-1) }
+  })
 }
