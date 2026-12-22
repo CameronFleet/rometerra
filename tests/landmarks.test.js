@@ -2,6 +2,7 @@
 // cell of the map, against the real older builds f629f9c and 069587c taken out of git.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -53,7 +54,7 @@ const around = (o, r) => {
   return out
 }
 
-test('a save, a dropped thing or a street fight on ground that is now solid loads on open, joined ground close by', () => {
+test('a save, a dropped thing or a street fight on ground that is now solid loads on open, joined ground close by', smaller, () => {
   for (const old of builds) {
     let n = 0
     every((x, z) => {
@@ -80,7 +81,7 @@ test('a street fight saved on such ground loads with its men on open ground', ()
   unwall(list)
   assert.ok(joined(list.watch.board.foes[0].x, list.watch.board.foes[0].z))
 })
-test('a save made on any ground opened since loads in both older builds, on the spot it names', () => {
+test('a save made on any ground opened since loads in both older builds, on the spot it names', smaller, () => {
   const missing = {}
   for (const old of builds) {
     let n = 0

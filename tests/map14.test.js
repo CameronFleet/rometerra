@@ -1,6 +1,7 @@
 // Round 14: the city map opens at street level on Lucius, and The Muster Line is findable on it.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { fresh } from '../game.js'
 import { catalogue, openView, fitScale, lodTier, tierZoom, shown, filters, streetSpan, drillGround, storyStarts } from '../map.js'
 import { walkable, sites } from '../world.js'
@@ -32,7 +33,7 @@ test('the map opens centred on Lucius at street level, on a phone and on a deskt
   }
 })
 
-test('The Muster Line: Decimus and the drill ground are quest pins, visible at every zoom, walking there tracks it', () => {
+test('The Muster Line: Decimus and the drill ground are quest pins, visible at every zoom, walking there tracks it', smaller, () => {
   const s = fresh()
   assert.equal(district(drillGround.x, drillGround.z), 'Campus Martius')
   assert.ok(walkable(drillGround.x, drillGround.z))

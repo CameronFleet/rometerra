@@ -37,7 +37,7 @@ test('what is only to be seen can be walked up to, and nobody stands in it', () 
   for (const o of sights) {
     const start = without(o, ...o.arrive), at = route({ x: 0, z: 3 }, sites[o.id])?.at(-1)
     assert.ok(at && Math.hypot(at.x - sites[o.id].x, at.z - sites[o.id].z) < 2 && walkable(Math.round(start.x), Math.round(start.z)), o.id)
-    for (const [x, z] of plot(o)) for (const [a, b, w, d] of o.boxes) { const [u, v] = within(o, x, z); assert.ok(Math.abs(u - a) > w / 2 || Math.abs(v - b) > d / 2, `${o.id} ${x},${z}`) }
+    for (const [x, z] of plot(o)) for (const [a, b, w, d, , , turn = 0] of o.boxes) { const [u, v] = within(o, x, z), c = Math.cos(turn), s = Math.sin(turn); assert.ok(Math.abs((u - a) * c - (v - b) * s) > w / 2 || Math.abs((u - a) * s + (v - b) * c) > d / 2, `${o.id} ${x},${z}`) }
   }
 })
 test('no walkable cell is in a wall, and no two that join are a jump apart', () => {
@@ -262,4 +262,11 @@ test('each has its height, and a file for every piece the game may ask for', asy
     const { sun } = o.plan.inside
     for (const k of [...Object.keys(o.draw), ...(o.arch ? [] : Object.keys(o.doors || { shut: 1 })), ...[o.inner].flat(), ...(o.plan.crowd ? ['crowd'] : []), ...(sun ? [sun.patch, sun.shaft] : [])]) assert.ok(existsSync(new URL(`../great-${o.id}-${k}.js`, import.meta.url)), `${o.id}: no file for ${k}`)
   }
+})
+test('those who always stand in a great building stand on its floor, on the hills too', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const out = execFileSync(process.execPath, ['tests/people-feet.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8', maxBuffer: 1e8 })
+  const feet = JSON.parse(out.match(/FEET (.*)/)[1])
+  assert.ok(feet.length > 100, feet.length + ' looked at')
+  assert.deepEqual(feet.filter((q) => q[4] < -0.02 || q[4] > 0.25), [])
 })

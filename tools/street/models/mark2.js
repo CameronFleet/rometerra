@@ -104,15 +104,15 @@ function things(b) {
   for (const s of SIDES) { const p = hollow(s * 1.52, 2.25, 0); K.torch(b, ...p, (-s * 1.52) / A.r, { power: 4.5, halo: 0.8 }) }
 }
 export default {
-  id: 'mark2', kind: 'grand', name: 'Temple of Romulus', sub: 'Sacra Via, as it was about AD 310',
+  id: 'mark2', kind: 'grand', name: 'Temple of Romulus', sub: 'Sacra Via, as it may have been about AD 310',
   notes: [
     { kind: 'known', text: 'It wasn’t there in 49 BC, and it isn’t for the Romulus who founded Rome.' },
-    { kind: 'likely', text: 'This Romulus was a young son of the emperor Maxentius. He died about AD 309 and was made a god. Some scholars think the building served something else.' },
+    { kind: 'guessed', text: 'Who it was for is disputed. Maxentius may have rededicated it around AD 309 to his young son Romulus, who had died and been made a god.' },
     { kind: 'known', text: 'The bronze doors are the original ones, more than 1,700 years old. They still hang between two columns of red porphyry, the emperors’ stone.' },
     { kind: 'known', text: 'The carved beam over the door is older than the building. The builders took it from somewhere else.' },
     { kind: 'known', text: 'The front curves inwards, with four niches for statues. Behind it is a round room with a dome, about 15 metres across. Ours is 6.' },
     { kind: 'known', text: 'Two long side rooms, each with a rounded end and columns of green-veined marble on high blocks. One of those columns still stands.' },
-    { kind: 'known', text: 'Later it became the entrance of the church of Saints Cosmas and Damian.' },
+    { kind: 'known', text: 'It was an entrance to the Temple of Peace behind it. Since AD 527 it has belonged to the church of Saints Cosmas and Damian.' },
     { kind: 'guessed', text: 'The tiles and the bronze ring on the dome, all the statues, the coloured panels and the torches.' },
   ],
   pieces: { round: { w: 9.7, d: 9, h: 9, cell: 0.16, draw: round }, front: { cell: 0.13, draw: front }, halls: { cell: 0.15, draw: halls }, things: { cell: 0.11, reach: 6, draw: things } },

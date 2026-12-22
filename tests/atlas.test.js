@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { fresh, restore } from '../game.js'
 import { pack, contents } from '../satchel.js'
 import { equipment, slots, equip } from '../kit.js'
@@ -12,7 +13,7 @@ test('full grid banks surplus single items without losing them on reload', () =>
   assert.equal(contents(s).length, 30)
   assert.deepEqual(s.bank, { feast: 7 })
   assert.equal(s.bag.water, 70)
-  assert.deepEqual(restore(JSON.stringify(s), null), s)
+  assert.deepEqual(restore(saveText(s), null), s)
 })
 test('all ten slots (nine and the M2 under-armour) modify combat and survive a reload', () => {
   const s = fresh(),
@@ -28,7 +29,7 @@ test('all ten slots (nine and the M2 under-armour) modify combat and survive a r
   }
   assert.equal(Object.keys(slots).length, 10)
   assert.ok(fighter(s).defence > base.defence + 18)
-  assert.deepEqual(restore(JSON.stringify(s), null), s)
+  assert.deepEqual(restore(saveText(s), null), s)
 })
 test('new wards have distinct ids, destinations and a full combat ladder', () => {
   assert.equal(nodes.length, new Set(nodes.map((o) => o.id)).size)
@@ -41,7 +42,7 @@ test('new wards have distinct ids, destinations and a full combat ladder', () =>
 })
 import { island, water, decks, gates, onBridge, near } from '../geography.js'
 import { walkable, route, gateSites } from '../world.js'
-test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', () => {
+test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', smaller, () => {
   // 20 Dec: gates stand on their road's centre line (world.js gateSites); the road runs straight through.
   for (const g of gateSites)
     for (let k = -8; k <= 8; k += 2) {
@@ -65,7 +66,7 @@ test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresho
     assert.ok(path.some(({ x, z }) => onBridge(x, z) && near(water, x, z, 8)))
   }
 })
-test('round six positions under new buildings move to paving without replacing the ledger', () => {
+test('round six positions under new buildings move to paving without replacing the ledger', smaller, () => {
   const s = fresh()
   delete s.atlas
   delete s.bank
@@ -77,7 +78,7 @@ test('round six positions under new buildings move to paving without replacing t
   s.bag = { water: 7, bread: 4 }
   s.xp.Harvest = 379
   assert.equal(walkable(s.x, s.z), false)
-  const next = restore(JSON.stringify(s), null)
+  const next = restore(saveText(s), null)
   assert.ok(walkable(next.x, next.z))
   assert.equal(next.atlas, 8)
   assert.deepEqual(next.bank, {})
@@ -88,7 +89,7 @@ test('round six positions under new buildings move to paving without replacing t
     { survey: ['westvilla', 'westvilla'] },
     { gear: ['sandals', 'sandals'] },
   ]) {
-    assert.equal(restore(JSON.stringify({ ...next, ...bad }), null), null)
+    assert.equal(restore(saveText({ ...next, ...bad }), null), null)
   }
 })
 
@@ -96,7 +97,8 @@ import { objects, venues } from '../world.js'
 import { globalPoint } from '../architecture.js'
 import { elevation } from '../geography.js'
 import { directory } from '../map.js'
-test('imperial foundations, approach tiles, markers and doors stay connected', () => {
+import { saveText } from './save-text.js'
+test('imperial foundations, approach tiles, markers and doors stay connected', smaller, () => {
   for (const o of objects.filter((o) => o.style)) {
     const h = elevation(o.x, o.z)
     for (const u of [-0.5, 0, 0.5])
@@ -122,11 +124,11 @@ test('unworn prizes can stay at the bank without losing ownership', () => {
   const s = fresh()
   s.kit.owned.push('trident', 'imperial', 'eagle')
   s.kit.stored = ['trident', 'imperial']
-  const restored = restore(JSON.stringify(s), null)
+  const restored = restore(saveText(s), null)
   assert.deepEqual(restored, s)
   assert.equal(equip(s.kit, 'trident'), false)
   assert.ok(!contents(s).includes('imperial'))
   assert.ok(contents(s).includes('eagle'))
   s.kit.stored.push('tunic')
-  assert.equal(restore(JSON.stringify(s), null), null)
+  assert.equal(restore(saveText(s), null), null)
 })

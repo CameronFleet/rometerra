@@ -54,7 +54,8 @@ svg {
 #world {
   transition: opacity 0.5s;
 }
-.unseen #world {
+/* Films, the treasury, the Lemures and the legion’s drill draw pictures of their own, which do not wait for the city's. */
+.unseen:not(.flying, .aerarium, .lemures, .legion) #world {
   opacity: 0;
 }
 #face,

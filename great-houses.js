@@ -37,8 +37,8 @@ function house(plan, D, gaps, { roofs, indoors, closed = [], inner, shell, sees 
     ...rest,
   }
 }
-// Its own places for people, with who they are. (Whoever stands on a raised floor is lifted with it: no height of his own.)
-const folk = (plan, from, who) => plan.inside.people.slice(from).map(([u, v, facing, up], i) => [u, v, facing, who[i % who.length], plan.inside.floor(u, v) > 0.5 ? undefined : up])
+// Its own places for people, with who they are. (The last number in the plan is the floor there: the game lifts them on to it by itself.)
+const folk = (plan, from, who) => plan.inside.people.slice(from).map(([u, v, facing], i) => [u, v, facing, who[i % who.length]])
 const plot = (D) => (u, v, r = 0) => Math.abs(u) < D.w / 2 + r && Math.abs(v) < D.d / 2 + r
 const walls = (D, u, v) => Math.abs(u) < D.X - 0.3 && Math.abs(v) < D.Z - 0.3
 
