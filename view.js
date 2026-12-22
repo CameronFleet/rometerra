@@ -11,6 +11,7 @@ import { relief, groundLaying } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
+import { slopeAt } from './stairs.js'
 import { within } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
@@ -63,7 +64,31 @@ function shutterGeometry() {
 }
 
 // Where someone's feet are: the hill, and a landmark's steps or floor on it.
-const feetAt = (x, z) => elevation(x, z) + deck(x, z)
+// On a stair: the slope through its treads (the ground can lie well below them).
+const feetAt = (x, z) => {
+  const ground = elevation(x, z), up = deck(x, z), stair = PLAN && !up && slopeAt(x, z)
+  return stair ? Math.max(ground, stair.y) : ground + up
+}
+// A mark that lies on the ground (his ring, his shadow, the way he goes): as it would on level ground, or tilted with a stair
+// and clear of its treads. over: metres above the ground.
+const FLAT = new T.Vector3(0, 0, 1), UPRIGHT = new T.Vector3()
+function layMark(m, x, z, over, lift) {
+  const stair = PLAN && slopeAt(x, z)
+  if (!stair) {
+    if (m.userData.level) (m.material = m.userData.level), (m.userData.level = null), m.rotation.set(-Math.PI / 2, 0, 0)
+    m.position.set(x, over + lift, z)
+    return
+  }
+  if (!m.userData.level) {
+    // (The hills lift every other mark corner by corner; this one is put where it is.)
+    m.userData.level = m.material
+    if (!m.userData.tilted) (m.userData.tilted = m.material.clone()).defines = { ...m.material.defines, RIGID_BODY: 1 }
+    m.material = m.userData.tilted
+  }
+  m.material.opacity = m.userData.level.opacity
+  m.position.set(x, stair.y + 0.11 + over, z)
+  m.quaternion.setFromUnitVectors(FLAT, UPRIGHT.set(-stair.rise * stair.dx, 1, -stair.rise * stair.dz).normalize())
+}
 // The highest paving under a ring of this radius (kerbs stand 3 cm above the footway).
 function ringLift(x, z, r = 0.8) {
   let h = 0
@@ -77,6 +102,9 @@ function ringLift(x, z, r = 0.8) {
 }
 // Behind a great building (PLAN only).
 const GREAT_LENS = { pitch: 0.52, zoom: 27 }
+// Where high banks stand close on both sides the camera comes in between them: [x, z, metres round it].
+const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-138, -88, 7]] : [] // the Steps to the Asylum
+const NARROW_LENS = { pitch: 0.36, zoom: 11 }
 export function createView(canvas, state) {
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
@@ -421,7 +449,9 @@ export function createView(canvas, state) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const focus = new T.Vector3(state.x, 1.92, state.z)
-  let behind = 0, // how far the higher, closer camera behind a great building is in (0 to 1)
+  let narrow = 0, // and how far the one between two banks is
+    narrowOff = false,
+    behind = 0, // how far the higher, closer camera behind a great building is in (0 to 1)
     behindOff = false,
     hidden = false,
     since = 0 // seconds he has been behind one (more than nought) or clear of it (less)
@@ -432,6 +462,10 @@ export function createView(canvas, state) {
     pitch += Math.max(0, GREAT_LENS.pitch - pitch) * behind
     zoom += Math.min(0, GREAT_LENS.zoom - zoom) * behind
     behind = 0
+    narrowOff = true
+    pitch += Math.max(0, NARROW_LENS.pitch - pitch) * narrow
+    zoom += Math.min(0, NARROW_LENS.zoom - zoom) * narrow
+    narrow = 0
   }
   let [yaw, pitch, zoom] = room ? arrival(room) : [0.14, 0.275, 25],
     bearing = yaw,
@@ -916,7 +950,12 @@ export function createView(canvas, state) {
     const veiled = PLAN && GREAT_LENS && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !behindOff && hidden
     behind = still || initial ? Number(veiled) : behind + T.MathUtils.clamp(Number(veiled) - behind, -dt / 1.8, dt / 1.8)
     const veil = behind * behind * (3 - 2 * behind)
-    const pitched = Math.max(0, GREAT_LENS.pitch - pitch) * veil + (inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down))
+    const within = NARROWS.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r)
+    if (!within) narrowOff = false
+    const tight = within && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !narrowOff
+    narrow = still || initial ? Number(tight) : narrow + T.MathUtils.clamp(Number(tight) - narrow, -dt / 1.5, dt / 1.5)
+    const nook = narrow * narrow * (3 - 2 * narrow)
+    const pitched = Math.max(0, GREAT_LENS.pitch - pitch) * veil * (1 - nook) + Math.max(0, NARROW_LENS.pitch - pitch) * nook + (inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down))
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     tilt +=
@@ -939,7 +978,7 @@ export function createView(canvas, state) {
       : fight || enemy
         ? 21
         : 144
-    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : fighting ? innerHeight < 500 ? 27 : T.MathUtils.clamp(zoom, 18, 24) : Math.min(zoom, cap) + Math.min(0, GREAT_LENS.zoom - zoom) * veil
+    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : fighting ? innerHeight < 500 ? 27 : T.MathUtils.clamp(zoom, 18, 24) : Math.min(zoom, cap) + Math.min(0, GREAT_LENS.zoom - zoom) * veil * (1 - nook) + Math.min(0, NARROW_LENS.zoom - zoom) * nook
     range += (wanted - range) * ease
     // During the fall the head travels another body length past the tile.
     const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
@@ -1299,10 +1338,12 @@ export function createView(canvas, state) {
     const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022 + footing
     const under = indoor || indoorRoom ? lift : 0.022 + Math.max(footing, ringLift(p.x, p.z))
     // (A landmark's steps are already in the height every figure is stood at: roads.js groundMatrix.)
-    hero.g.position.set(p.x, 0.07 + lift - (indoor || indoorRoom ? 0 : deck(p.x, p.z)) + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
-    shadow.position.set(p.x, under + 0.065, p.z)
-    halo.position.set(p.x, under + 0.079, p.z)
-    border.position.set(p.x, under + 0.078, p.z)
+    // (So are a stair's.)
+    const counted = indoor || indoorRoom ? 0 : PLAN && slopeAt(p.x, p.z) ? footing : deck(p.x, p.z)
+    hero.g.position.set(p.x, 0.07 + lift - counted + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
+    layMark(shadow, p.x, p.z, 0.065, under)
+    layMark(halo, p.x, p.z, 0.079, under)
+    layMark(border, p.x, p.z, 0.078, under)
     const marker = 1 + wide * 2.6
     halo.scale.setScalar(marker)
     border.scale.setScalar(marker)
@@ -1368,12 +1409,12 @@ export function createView(canvas, state) {
     goal.visible = !!path.length
     if (path.length) {
       const end = path.at(-1)
-      goal.position.set(end.x, 0.1 + (room || indoor ? 0 : ringLift(end.x, end.z)), end.z)
+      layMark(goal, end.x, end.z, 0.1, room || indoor ? 0 : ringLift(end.x, end.z))
       goal.scale.setScalar(0.97 + 0.14 * Math.sin(t * 7))
     }
     dots.forEach((d, i) => {
       d.visible = i < path.length - 1
-      if (d.visible) d.position.set(path[i].x, 0.085 + deck(path[i].x, path[i].z), path[i].z)
+      if (d.visible) layMark(d, path[i].x, path[i].z, 0.085, deck(path[i].x, path[i].z))
     })
     hover.visible = !!selected?.id
     if (hover.visible) {
