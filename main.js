@@ -1188,8 +1188,10 @@ function grandFilters(el) {
   for (const b of document.querySelectorAll('.seal')) b.setAttribute('aria-pressed', String(mapSolo === b.dataset.kind))
   const pill = $('#mapShowing')
   if (!pill) return
+  const was = pill.hidden + pill.textContent
   pill.hidden = !mapSolo
   if (mapSolo) pill.innerHTML = 'Showing: ' + mapKinds.find(([k]) => k === mapSolo)[1] + ' <b>×</b>'
+  if (was !== pill.hidden + pill.textContent) cityMap.refresh() // (the names keep clear of it)
 }
 function grandList(el) {
   const q = mapQuery.trim()
