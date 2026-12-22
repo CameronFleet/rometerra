@@ -1,6 +1,7 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
+import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
@@ -10,6 +11,8 @@ import { relief } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
+import { homeOf } from './houses.js'
+import { updateHouses, housesState } from './houses-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 relief()
 import * as T from 'three'
@@ -77,23 +80,12 @@ export function createView(canvas, state) {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   const scene = new T.Scene()
-  scene.background = new T.Color(0xafd8df)
-  scene.fog = new T.Fog(0xf6d8ba, 28, 65)
+  scene.background = new T.Color(times.day.sky)
+  scene.fog = new T.Fog(times.day.fog, 28, 65)
   // C9 (21 Dec): the sky meets the haze. Far buildings fade to the fog's colour, so the sky starts there at the
   // horizon and turns blue above it (they used to end in a hard peach edge). Drawn last, only where nothing else is.
-  const heaven = new T.Mesh(
-    new T.SphereGeometry(1, 24, 16),
-    new T.ShaderMaterial({
-      uniforms: { low: { value: scene.fog.color }, high: { value: scene.background } },
-      vertexShader: 'varying float up;void main(){up=position.y;vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position*100.,1.);gl_Position=q.xyww;gl_Position.z=q.w*.99999;}',
-      fragmentShader:
-        'uniform vec3 low;uniform vec3 high;varying float up;void main(){gl_FragColor=vec4(mix(low,high,smoothstep(.015,.3,up)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-      side: T.BackSide,
-      depthWrite: false,
-    }),
-  )
-  heaven.frustumCulled = false
-  heaven.renderOrder = 5
+  const heaven = firmament(T)
+  heaven.userData.set(times.day)
   scene.add(heaven)
   // M3: everything of Rome's hangs from one group (see `enter` below).
   const worldRoot = (name) => {
@@ -106,7 +98,7 @@ export function createView(canvas, state) {
   const rome = worldRoot('rome')
   scene.add(rome)
   const camera = new T.PerspectiveCamera(34, 1, 0.085, 382)
-  const sun = new T.DirectionalLight(0xffedce, 2.47)
+  const sun = new T.DirectionalLight(times.day.sun, times.day.sunI)
   sun.position.set(-172, 285, 130)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -186, right: 186, top: 240, bottom: -240, near: 1, far: 650 })
@@ -115,9 +107,9 @@ export function createView(canvas, state) {
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
-  const hemi = new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58)
+  const hemi = new T.HemisphereLight(times.day.hemiSky, times.day.hemiGround, times.day.hemiI)
   scene.add(sun, hemi)
-  const lights = lighting({ scene, sun, hemi }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
+  const lights = lighting({ scene, sun, hemi, heaven }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
   let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
   // Round 14: paved, named Roman streets and the traffic on them.
   const roadway = pave(rome, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
@@ -142,7 +134,11 @@ export function createView(canvas, state) {
       const q = shops[i]
       if (!q.item || stallOpen(m, i)) continue
       const yaw = q.yaw || 0
-      shutterMatrix.makeRotationY(yaw).setPosition(q.x + Math.sin(yaw) * (q.d / 2), 0, q.z + Math.cos(yaw) * (q.d / 2))
+      const home = homeOf(q), // the new houses' counters stand back from the lot's edge, and are lower
+        out = home ? home.front + 0.1 : q.d / 2
+      shutterMatrix.makeRotationY(yaw)
+      if (home) shutterMatrix.scale(new T.Vector3(0.87 * home.sx, 0.6, 1))
+      shutterMatrix.setPosition(q.x + Math.sin(yaw) * out, 0, q.z + Math.cos(yaw) * out)
       shutters.setMatrixAt(n++, shutterMatrix)
     }
     shutters.count = n
@@ -195,6 +191,7 @@ export function createView(canvas, state) {
   const arches = new Set(archSites.keys())
   const footprint = (o) => {
     if (o.landmark) return cameraBoxes(o.landmark, o)
+    if (o.boxes) return o.boxes.map((b) => ({ ...b, ref: o }))
     if (arches.has(o.k)) {
       // A gate or arch is two piers and the span over them (art.js votives), not one block with Lucius inside it.
       const { x, z, yaw = 0, scale = 1 } = archSites.get(o.k) || o
@@ -214,8 +211,8 @@ export function createView(canvas, state) {
   const blockersOf = (cut) => solids(
     [...tallProps, ...cut.filter(
       (o) =>
-        isBuilding(o) || o.landmark ||
-        (o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
+        (isBuilding(o) && !o.indoor) || o.landmark ||
+        (!o.indoor && o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
     ).flatMap(footprint)],
     elevation,
@@ -251,6 +248,7 @@ export function createView(canvas, state) {
   function ghost(o, target, dt, snap) {
     const from = o.ghost ?? 1
     if (from === target && !(o.landmark && target < 1)) return // (a landmark's full model can arrive while it is faded)
+    o.wake?.() // (a house's own meshes, made the first time it fades)
     const a = snap ? target : ghostStep(from, target, dt)
     o.ghost = a
     const each = (g, fn) => {
@@ -1064,6 +1062,7 @@ export function createView(canvas, state) {
     if (!inside) for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
     const onDais = !!room?.style
     for (const o of cut) {
+      if (o.indoor) continue // a shop's room: houses-view.js
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
@@ -1322,9 +1321,13 @@ export function createView(canvas, state) {
     street.animate(t, intercept)
     mist(t, dt)
     }
+    const first = initial
     initial = false
     tilt = ownTilt
-    if (!region) updateLandmarks(camera.position, dt, lights.lamp, still)
+    if (!region) {
+      updateLandmarks(camera.position, dt, lights.lamp, still)
+      updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first)
+    }
     bake()
     renderer.render(scene, camera)
   }
@@ -1390,7 +1393,7 @@ export function createView(canvas, state) {
   skyward.lookAt(0, 5000, 0)
   function bake() {
     if (!renderer.shadowMap.needsUpdate) return
-    const hidden = cut.filter((o) => !o.g.visible)
+    const hidden = cut.filter((o) => !o.g.visible && !o.indoor)
     for (const o of hidden) o.g.visible = true
     if (!region) castLandmarks(true)
     renderer.render(scene, skyward)
@@ -1428,6 +1431,7 @@ export function createView(canvas, state) {
     })
     for (const a of standing.values()) keep.add(a.mesh.material)
     freeTree(root, keep)
+    lights.place(null)
     sunOver(0, 0)
   }
   // Go to a region (its def from regions.js), or home with null. The art is fetched before anything changes, so a
@@ -1441,6 +1445,7 @@ export function createView(canvas, state) {
     scene.remove(rome)
     freeTree(rome, null)
     region = { def, root: worldRoot(def.id), update() {} }
+    lights.place(regional) // a region keeps the light its ground and paint were made for
     scene.add(region.root)
     try {
       const built = art.build({ scene: region.root, renderer })
@@ -1472,10 +1477,15 @@ export function createView(canvas, state) {
     scene.fog.far=320
     watch.set(...aim)
     for(const o of cut){
+     if(o.indoor)continue
      o.g.visible=o.shade.visible=Math.hypot(o.x-aim[0],o.z-aim[2])<260
      o.far=true
     }
-    if (!region) updateLandmarks(lens.position, 1 / 30, lights.lamp)
+    lens.updateMatrixWorld()
+    if (!region) {
+      updateLandmarks(lens.position, 1 / 30, lights.lamp)
+      updateHouses(lens, performance.now() / 1000, 1 / 30, lights.lamp, null, true)
+    }
     bake()
     renderer.render(scene,lens)
   }
@@ -1496,7 +1506,9 @@ export function createView(canvas, state) {
     lens.lookAt(...pose.aim)
     scene.fog.near = 110
     scene.fog.far = 320
-    for (const o of cut) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
+    for (const o of cut) if (!o.indoor) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
+    lens.updateMatrixWorld()
+    if (!region) updateHouses(lens, performance.now() / 1000, 0, lights.lamp, null, true)
     const out = new Uint8Array(PROBE * PROBE * 4)
     bake()
     renderer.setRenderTarget(probeTarget)
@@ -1646,6 +1658,7 @@ export function createView(canvas, state) {
           .map((b) => [b.ref.k, +b.x0.toFixed(1), +b.x1.toFixed(1), +b.z0.toFixed(1), +b.z1.toFixed(1), +b.y0.toFixed(1), +b.y1.toFixed(1)]),
       }
     },
+    street: housesState, // tests/street-shots.js
     landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65

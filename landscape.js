@@ -18,6 +18,7 @@ import {
   gates,
 } from './geography.js'
 import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells } from './world.js'
+import { grain } from './look.js'
 import { landmarkNear } from './landmarks.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 export function relief() {
@@ -156,7 +157,8 @@ export function landscape(
   const rock = kitRock,
     cyl = kitCyl
   // R1: packed earth inside the walls, varied by quarter; green outside and in the parks (ground.js).
-  const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, map: soil(), roughness: 1 })
+  const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1 })
+  grain(mat, 3)
   // The same 5 m grid as one sheet had, in 8 x 6 pieces, so the camera only draws the few it sees (the whole sheet,
   // half a million triangles, used to be drawn every frame).
   const NX = 578,

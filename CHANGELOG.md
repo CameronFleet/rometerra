@@ -17,6 +17,8 @@
 
 ## A better-looking Rome (after the graphics test)
 
+- A new sky (22 Dec): deeper blue with painted clouds, stars and a moon at night, a warmer sun with crisper shade, and earth and grass with worn patches, tufts and small stones.
+- New houses (22 Dec) in the Subura, up its valley and round the Forum: rented blocks of two to five floors with balconies, washing, patched plaster and a house leaning on its props. Each shop shows its trade on the counter, on its board and beside the door, with somebody serving; homes have a front door, shrines a god. Here and there an arch or a washing line joins two neighbours over the lane. The rest of Rome follows.
 - The Tabularium (22 Dec): Catulus's real front above the Forum, eleven arches over a plain stone wall, in place of a red court. Its stair climbs from the door into the dark. Cominia's barley stall moves 7 m, out of its doorway.
 - Two real temples by the Tiber (22 Dec): the Temple of Portunus, with steps and a porch to walk up, and the round temple of Hercules Victor, in place of two statues. The mark "Fortuna Virilis" is gone: it was an old name for the Portunus temple.
 - Lived-in ground (22 Dec): the open earth between the houses has garden plots, sheds, stalls, handcarts, timber, washing lines, wells, jars, weeds and worn footpaths (yards.js), clear of streets, doors, quest places and fighting grounds. Trees stay where they were. The minimap and the city map show each quarter's own earth, with green only in the parks and outside the walls.
