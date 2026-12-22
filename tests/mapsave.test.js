@@ -412,6 +412,12 @@ test('a foe across a wall or the river from him stays on his own side, and near 
     across++
   }
   assert.ok(across > 40, across + ' across')
+  // The review's own case (22 Dec): both foes came out on one spot, far off and outside the wall they stood inside.
+  const s = full({ x: -746, z: -169 }, was), at = [{ x: -688, z: -168 }, { x: -691, z: -171 }]
+  s.watch.board.foes.forEach((e, i) => Object.assign(e, at[i]))
+  const b = open(s), foes = b.watch.board.foes
+  foes.forEach((e, i) => assert.ok(apart(e, { x: at[i].x * 1.25, z: at[i].z * 1.25 }) < 25 && sideOf(e) === sideOf(at[i], 1) && apart(e, b) < 90, JSON.stringify([b.x, b.z, e])))
+  assert.ok(apart(...foes) > 0, 'two foes, two spots')
 })
 test('things lying in the south of Ostia outlast every older build', () => {
   for (const id in builds) {
