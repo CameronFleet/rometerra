@@ -652,16 +652,17 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   }
   // Every shader before play.
   async function compile() {
-    const g = new T.Group(), plain = new T.Mesh(new T.BoxGeometry(), dotted(material))
-    plain.geometry.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(72), 3))
-    plain.receiveShadow = true
-    g.add(plain)
+    // One small box for each kind of wall the big buildings have (plain, painted with stones, cut open by a plane): dotted,
+    // as while one changes over, and as it is.
+    const g = new T.Group(), box = new T.BoxGeometry(), kinds = [...new Set([material, ...halls.map((h) => h.mesh.material)])]
+    box.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(72), 3))
+    for (const m of kinds) for (const k of [m, dotted(m)]) { const q = new T.Mesh(box, k); q.receiveShadow = true; g.add(q) }
     const one = near.list[0]
     g.add(one)
     const wait = renderer.compileAsync(g, camera, scene)
     root.add(one)
     await wait
-    plain.geometry.dispose()
+    box.dispose()
   }
   const api = (globalThis.__stream = { worker, camera, laid, stats, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
   return api
