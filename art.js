@@ -12,6 +12,8 @@ import { buildGreats } from './great-view.js'
 import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
+import { basesOf, drawBases } from './level-base.js'
+import { rockBefore } from './hill-kit.js'
 import { crowdPool, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
@@ -164,6 +166,13 @@ const material = new T.MeshStandardMaterial({
 })
 // Sample the ground once at the root, before cloning limbs into instance buffers.
 const rigid=material.clone()
+// A whole building set on the ground at its middle, its floor's height, not each corner on the ground below it (level-base.js).
+export const levelled=material.clone()
+levelled.defines={...material.defines,LEVEL_BODY:1}
+// (three's own copy of a material forgets its defines; a building gets a copy of its own as soon as it fades.)
+levelled.clone=function(){const m=T.MeshStandardMaterial.prototype.clone.call(this);m.defines={...this.defines};m.clone=levelled.clone;return m}
+const levelShadow=new T.MeshDepthMaterial({side:T.DoubleSide})
+levelShadow.defines={LEVEL_BODY:1}
 rigid.defines={...material.defines,RIGID_BODY:1}
 // People keep a little light of their own at night in Ostia (M3), where the lamps stand far apart: 0 everywhere else.
 export const peopleLift={value:0}
@@ -2401,6 +2410,21 @@ function sectile(g, kind, d) {
   pavement.receiveShadow = true
   g.add(pavement)
 }
+// The stone base under one (not a numbered piece: nothing of it is baked).
+function base(scene, o) {
+  const { position, colour } = drawBases(basesOf(o, elevation, rockBefore))
+  if (!position.length) return
+  const g = new T.BufferGeometry(), c = new T.Color(), rgb = new Float32Array(position.length)
+  colour.forEach((hex, i) => c.set(hex).toArray(rgb, 3 * i))
+  g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  g.setAttribute('color', new T.BufferAttribute(rgb, 3))
+  g.computeVertexNormals()
+  packGeometry(g)
+  const m = new T.Mesh(g, rigid)
+  m.name = 'base'
+  m.receiveShadow = true
+  scene.add(m)
+}
 function monument(scene, o, cut, picks) {
   const { x, z, w, d, style, yaw, kind } = o
   const [draw, W, D] = pattern(o)
@@ -2435,7 +2459,8 @@ function monument(scene, o, cut, picks) {
     draw(kit, style, W, D, door)
     if (door) together()
     if (!placed()) continue
-    const mesh = batch(g)
+    const mesh = batch(g, 0, 0, 0, PLAN ? levelled : material)
+    if (PLAN) mesh.customDepthMaterial = levelShadow
     if (door) mesh.castShadow = false
     mesh.geometry.scale(w / W, stretch, d / D)
     mesh.geometry.computeBoundingBox()
@@ -3307,6 +3332,7 @@ function build(scene) {
       workers.push({ a, x: o.x, z: o.z, job })
     }
   buildTerraces(scene, cut)
+  if (PLAN) for (const o of objects) if (o.style && !o.landmark) base(scene, o)
   buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills

@@ -99,6 +99,16 @@ function stretches(q, first, last, rock) {
   }
   return out
 }
+// How far before a point of a level floor's edge (n: outwards) a cliff really stands, or null (level-base.js).
+const cliffs = walls.filter((w) => w.rock)
+export function rockBefore(x, z, nx, nz) {
+  for (const w of cliffs) for (const q of w.segs) {
+    if (q.dx * nz - q.dz * nx < 0.7) continue
+    const t = (x - q.x) * q.dx + (z - q.z) * q.dz, out = (q.x + q.dx * t - x) * nx + (q.z + q.dz * t - z) * nz
+    if (t > -0.3 && t < q.l + 0.3 && out > -0.5 && out < 4.5 && !taken(q.x + q.dx * t + q.dz * 0.1, q.z + q.dz * t - q.dx * 0.1)) return out
+  }
+  return null
+}
 // How far back a wall's top may reach at a place along it: over the bank, never on to a street.
 export function depthAt(q, t, most) {
   for (let b = 0.2; b < most; b += 0.2) if (taken(q.x + q.dx * t + q.dz * (b + 0.15), q.z + q.dz * t - q.dx * (b + 0.15))) return Math.max(0.05, b - 0.4)

@@ -202,6 +202,13 @@ export const levels = (items) => items.flatMap((q) => (q.id === 'diocletian' && 
 
 // ---- Where each name goes, and from which zoom ----
 const PAD = 4 // clear pixels between two names
+// How far a name of the far view may stand from its place, in pixels: further off it reads as something else's.
+const REACH = 84
+// The fine line back to its place, as small boxes, so that no other name stands on it.
+const traced = (p) => {
+  const u = Math.abs(p.x) > p.w / 2 ? p.x - Math.sign(p.x) * (p.w / 2) : 0, v = Math.abs(p.y) > p.h / 2 ? p.y - Math.sign(p.y) * (p.h / 2) : 0, n = Math.max(1, Math.ceil(Math.hypot(u, v) / 6))
+  return Array.from({ length: n }, (_, i) => ({ x: (u * (i + 0.5)) / n, y: (v * (i + 0.5)) / n, w: 3, h: 3 }))
+}
 // Where a name may stand about its place: below it, above, right, left; or along a street; or right on it.
 export const namesAlong = (q, width, tall) => spotsFor(q, width, tall) // (along a line: one spot)
 function spotsFor(q, width, tall) {
@@ -218,19 +225,19 @@ function spotsFor(q, width, tall) {
     return [{ x: q.x, z: q.z, turn: a, parts }]
   }
   // Off to one side, with a fine line back to its place.
-  const led = (from, to = from + 26) => { const out = []; for (const far of to - from > 60 ? Array.from({ length: Math.round((to - from) / 15) + 1 }, (_, i) => from + i * 15) : [from, (from + to) / 2, to]) for (const a of [0, 180, 13, 167, -13, 193, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
+  const led = (from, to = from + 26) => { const out = []; for (const far of to - from > 36 ? Array.from({ length: Math.round((to - from) / 10) + 1 }, (_, i) => from + i * 10) : [from, (from + to) / 2, to]) for (const a of [0, 180, 13, 167, -13, 193, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); const p = box(c * (far + width / 2), s * (far + tall / 2)); out.push({ x: q.x, z: q.z, lead: true, parts: [p], trace: traced(p) }) } return out }
   if (q.kind === 'hill') // on the hill itself
-    return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, 144) : [])
+    return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, REACH) : [])
   if (q.corner) return [{ x: q.x, z: q.z, parts: [box(0, 0)] }]
   const w = q.w || 0, d = q.d || 0
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
   const aslant = [0.22, -0.22].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and a little to one side
   if (q.kind === 'pin' || q.kind === 'goal') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
-  if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 104)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
+  if (q.kind === 'romanum') return q.far ? [middle, ...led(26, REACH)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
   if (q.kind === 'forums') return [middle, ...led(20, 104)]
   if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 15)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
   if (q.open) return [middle, below, ...led(16)]
-  if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.pri < 3 ? 144 : 60) : [])]
+  if (q.great) return [below, ...aslant, ...(q.far ? led(24, q.pri < 3 ? REACH : 60) : [])]
   return [below, ...aslant, above, ...led(14)]
 }
 // Would the name stand on some other building, as if it were that one's?
@@ -262,7 +269,7 @@ function touching(dx, dz, a, b) {
 }
 // items: names and what they must keep clear of. measure(text, size) → width in pixels. Returns the same items with
 // `spot` ({ x, z, parts, turn }), `rows`, `wide`, `tall` and the zooms [lo, hi] at which each shows (lo > hi: never).
-let kept = {}
+let kept = {}, usuals = {}
 export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
   const order = levels(items).map((q, i) => [q, i]).sort((a, b) => a[0].pri - b[0].pri || a[1] - b[1]).map(([q]) => q)
   for (const q of order) {
@@ -278,6 +285,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
     }
   }
   const place = (q, done) => {
+    if (q.nowhere) return void (q.lo = Infinity) // (no good place for it in the far view: rather no name than a wrong one)
     const spots = q.block ? [q.spot] : (q.spots ??= spotsFor(q, q.wide, q.tall))
     let best = null
     for (const spot of spots) {
@@ -289,7 +297,8 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
           if (o.lo >= o.hi || o === q.own || o.hi <= lo) continue
           const dx = spot.x - o.spot.x, dz = spot.z - o.spot.z, from = Math.max(lo, o.lo)
           if (Math.max(Math.abs(dx), Math.abs(dz)) * from > reach + o.reach + PAD) continue
-          for (const a of spot.parts) for (const b of o.spot.parts) {
+          const names = !q.block && !o.block && !(q.far && whole), mine = names && spot.trace ? [...spot.parts, ...spot.trace] : spot.parts, theirs = names && o.spot.trace ? [...o.spot.parts, ...o.spot.trace] : o.spot.parts
+          for (const a of mine) for (const b of theirs) {
             const hit = touching(dx, dz, a, b)
             if (!hit) continue
             const top = Math.min(hit[1], o.hi)
@@ -313,39 +322,61 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
   // stand when the whole city is on the screen: many small changes, keeping what is better (and now and then, early on,
   // what is not). What counts: nothing on top of anything, short lines, no line through a name, no hill's name nearer to
   // another hill than to its own.
+  const done = [], early = order.filter((q) => q.block && q.pri < 2) // (what a name has to go round, whatever it is)
+  for (const q of early) place(q, done)
+  const from = (q) => (early.includes(q) ? q.lo : q.min ?? 0)
   if (whole) {
     const K = whole.k, X = (x) => whole.w / 2 + (x - whole.x) * K, Y = (z) => whole.h / 2 + (z - whole.z) * K, soft = (q) => !q.far || q.pri >= 3
     const names = order.filter((q) => !q.block && q.far), hills = names.filter((q) => q.kind === 'hill')
-    const still = [...order.filter((q) => q.block && (q.min ?? 0) <= K && (q.max ?? 9) > K).map((q) => ({ x: X(q.x) + q.block.x, y: Y(q.z) + q.block.y, w: q.block.w, h: q.block.h, mark: q })), ...(whole.boards || []).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w + 10, h: b.h + 10 }))]
+    const still = [...order.filter((q) => q.block && q.pri <= 2 && from(q) <= K && (q.max ?? 9) > K).map((q) => ({ x: X(q.x) + q.block.x, y: Y(q.z) + q.block.y, w: q.block.w, h: q.block.h, mark: q })), ...(whole.boards || []).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w + 10, h: b.h + 10 }))]
     const river = order.find((q) => q.kind === 'river' && q.pri < 3)
     const flows = river ? spotsFor(river, river.wide, river.tall)[0].parts.map((block) => ({ x: river.x, z: river.z, block })) : []
     const over = (a, b, pad) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + pad && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + pad
     // Would they touch anywhere from here to the end of the far view?
     const clash = (a, b) => { const hit = touching(a.spot.x - b.spot.x, a.spot.z - b.spot.z, a.spot.parts[0], b.spot.parts[0]); return !!hit && hit[1] > K * 0.95 && hit[0] < TURN }
-    const blocks = order.filter((q) => q.block && (q.min ?? 0) < TURN)
+    const blocks = order.filter((q) => q.block && q.pri <= 2 && from(q) < TURN) // (the other pins give way to these names)
     const cut = (a, b) => { // does a's line run through b?
       if (!a.line) return false
-      for (let t = 0.05; t < 1; t += 0.1) { const x = a.px + (a.x - a.px) * t, y = a.py + (a.y - a.py) * t; if (Math.abs(x - a.x) < a.w / 2 && Math.abs(y - a.y) < a.h / 2) return false; if (Math.abs(x - b.x) < b.w / 2 && Math.abs(y - b.y) < b.h / 2) return true }
+      for (let t = 0.02; t < 1; t += 0.04) { const x = a.px + (a.x - a.px) * t, y = a.py + (a.y - a.py) * t; if (Math.abs(x - a.x) < a.w / 2 && Math.abs(y - a.y) < a.h / 2) return false; if (Math.abs(x - b.x) < b.w / 2 + 2 && Math.abs(y - b.y) < b.h / 2 + 2) return true }
       return false
     }
+    // The usual places are worked out once, with nobody in the way.
+    const plainKey = [whole.w, whole.h, K, ...(whole.boards || []).map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), ...names.map((q) => q.id + q.wide)].join()
+    if (!whole.bare && usuals.key !== plainKey) {
+      const was = kept
+      layout(items.filter((q) => !q.block || ['picture', 'boat'].includes(q.kind)).map((q) => ({ ...q })), measure, { most, whole: { ...whole, bare: true } })
+      usuals = { key: plainKey, at: new Map([...layout.places].filter(([, c]) => !c.none)) }
+      kept = was
+    }
+    const home = whole.bare ? new Map() : usuals.at
     // (Set out once for where he and the quest are: he stands still while the map is open.)
-    const key = [whole.w, whole.h, K, ...names.map((q) => q.id), ...blocks.map((q) => [q.id, Math.round(q.x), Math.round(q.z), q.block.x])].join()
-    if (kept.key === key) names.forEach((q, i) => (q.spots = kept.spots[i]))
+    const key = [whole.w, whole.h, K, ...(whole.boards || []).map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), ...names.map((q) => q.id), ...blocks.map((q) => [q.id, Math.round(q.x), Math.round(q.z), q.block.x])].join()
+    if (kept.key === key) names.forEach((q, i) => (kept.spots[i] ? (q.spots = kept.spots[i]) : (q.nowhere = true)))
     else {
     const choice = names.map((q) => {
-      const px = X(q.x), py = Y(q.z), out = [{ none: true, cost: soft(q) ? 70 : 2000 }]
+      const px = X(q.x), py = Y(q.z), out = [{ none: true, cost: soft(q) ? 420 : 2000 }]
       for (const spot of (q.spots = spotsFor(q, q.wide, q.tall))) {
         const p = spot.parts[0], c = { spot, px, py, x: X(spot.x) + p.x, y: Y(spot.z) + p.y, w: p.w, h: p.h, line: !!spot.lead }
-        if (c.x - c.w / 2 < 9 || c.x + c.w / 2 > whole.w - 9 || c.y - c.h / 2 < 9 || c.y + c.h / 2 > whole.h - 9 || still.some((b) => !b.mark && over(c, b, 3)) || [...blocks, ...flows].some((b) => { const hit = b !== q.own && touching(spot.x - b.x, spot.z - b.z, p, b.block); return hit && hit[1] > K * 0.95 && Math.max(hit[0], b.min ?? 0) < Math.min(TURN, hit[1], b.max ?? 9) })) continue
+        if (c.x - c.w / 2 < 9 || c.x + c.w / 2 > whole.w - 9 || c.y - c.h / 2 < 9 || c.y + c.h / 2 > whole.h - 9 || still.some((b) => !b.mark && over(c, b, 3)) || [...blocks, ...flows].some((b) => { const hit = b !== q.own && touching(spot.x - b.x, spot.z - b.z, p, b.block); return hit && hit[1] > K * 0.95 && Math.max(hit[0], b.block && b.kind ? from(b) : 0) < Math.min(TURN, hit[1], b.max ?? 9) })) continue
         const long = Math.hypot(Math.max(0, Math.abs(c.x - px) - c.w / 2), Math.max(0, Math.abs(c.y - py) - c.h / 2))
         c.cost = (c.line ? 6 : 0) + (long * long) / 25
-        if (q.kind === 'hill') for (const h of hills) if (h !== q && Math.hypot(X(h.x) - c.x, Y(h.z) - c.y) < Math.hypot(px - c.x, py - c.y)) c.cost += 90
+        const away = (h) => Math.hypot(Math.max(0, Math.abs(X(h.x) - c.x) - c.w / 2), Math.max(0, Math.abs(Y(h.z) - c.y) - c.h / 2))
+        // Never on another hill, nor by another great building.
+        if (q.kind === 'hill') {
+          const nearer = hills.filter((h) => h !== q && Math.hypot(X(h.x) - c.x, Y(h.z) - c.y) < Math.hypot(px - c.x, py - c.y))
+          if (nearer.length && (!c.line || nearer.some((h) => away(h) < 12))) continue
+          c.cost += nearer.length * 40
+        }
+        if (q.great && c.line && names.some((h) => h !== q && h.great && away(h) < Math.max(20, away(q) * 0.8))) continue
+        // It keeps the place it has when nobody is in its way, if it can.
+        const usual = home.get(q.id)
+        if (usual && Math.hypot(usual.x - c.x, usual.y - c.y) > 2) c.cost += 45
         for (const b of still) if (b.mark && b.mark.kind !== 'picture' && b.mark.kind !== 'me' && b.mark.kind !== 'pin' && cut(c, b)) c.cost += 25
         out.push(c)
       }
       return out
     })
-    const pair = (a, b) => (a.none || b.none ? 0 : (clash(a, b) ? 3000 : 0) + (cut(a, b) ? 60 : 0) + (cut(b, a) ? 60 : 0))
+    const pair = (a, b) => (a.none || b.none ? 0 : (clash(a, b) ? 3000 : 0) + (cut(a, b) ? 3000 : 0) + (cut(b, a) ? 3000 : 0))
     let seed = 7
     const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     // Take a few names away, put each back where it is best, and see whether the whole has got better.
@@ -364,14 +395,14 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
       for (let i = 0; i < names.length; i++) { sum += choice[i][now[i]].cost; for (let j = 0; j < i; j++) sum += pair(choice[i][now[i]], choice[j][now[j]]) }
       if (sum <= least) (least = sum), (best = now)
     }
-    names.forEach((q, i) => (q.spots = choice[i][best[i]].none ? q.spots : [choice[i][best[i]].spot]))
-    kept = { key, spots: names.map((q) => q.spots) }
+    names.forEach((q, i) => (choice[i][best[i]].none ? (q.nowhere = true) : (q.spots = [choice[i][best[i]].spot])))
+    kept = { key, spots: names.map((q) => (q.nowhere ? null : q.spots)) }
+    layout.places = new Map(names.map((q, i) => [q.id, choice[i][best[i]]]))
     layout.last = least
     }
   }
-  const done = []
-  for (const q of order) place(q, done)
-  return order
+  for (const q of order) if (!early.includes(q)) place(q, done)
+  return order.filter((q) => q.spot)
 }
 export const shows = (q, k) => k >= q.lo && k < q.hi
 // Its boxes on the screen, for the tests and for taps: [{ x, y, w, h }] with x, y the middle.
