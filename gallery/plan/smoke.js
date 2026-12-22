@@ -1,0 +1,1 @@
+export default { r: 10, views: [{ from: [0.6, 0.35, 1], aim: 2.5, fit: 13, wide: 26 }], kinds: [{ name: 'a', put: [{ piece: 'a', tints: [0xe2bf8f] }] }, { name: 'row', put: [{ piece: 'a', x: -5 }, { piece: 'a', x: 5, flip: true }] }], people: [[2, 6.5, 0]], signs: { a: [{ text: 'FELIX', x: 0, y: 3.4, z: 4.55, w: 2, h: 0.5 }] } }
