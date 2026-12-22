@@ -309,7 +309,7 @@ export function suggestThing(g, p, list) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (MAP.version !== 2) throw Error('run this with ROME_MAP=2')
-  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v3.4.1'
+  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v3.4.2'
   const g = groundOf(dir),
     { list, bad } = check(g)
   for (const b of bad) {

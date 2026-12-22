@@ -14,7 +14,7 @@ const { regions } = await import('../regions.js')
 const { toLocal, toWorld } = await import('../streetplan.js')
 const { MAP, LIVE } = await import('../extent.js')
 const { turned, turns, YAW } = await import('../city-turn.js')
-const { walkable, bounds } = world
+const { walkable, bounds, route } = world
 const root = new URL('..', import.meta.url).pathname
 const dirs = []
 const builds = {}
@@ -374,6 +374,26 @@ test('a step beside him: where an older build writes the save next to him, he co
   // Plan v3.4.1: two metres of the stair up to the Asylum. After a round trip through the older build he stands at its foot, 8 m off.
   assert.deepEqual(far.map(([p, q]) => [p, q]), [[[-81, -75], [-79, -67]], [[-80, -74], [-79, -67]]])
   assert.ok(far.every(([, , off, round]) => off < 9 && round < 90), JSON.stringify(far))
+})
+test('a great building put where open ground was (plan v3.4.2): an older trial save comes out beside it, one made inside stays inside', async () => {
+  const { greatAt } = await import('../great.js')
+  for (const id of ['curia', 'aemilia', 'arch-severus']) {
+    let inside = 0
+    for (let x = -110; x <= 80; x++)
+      for (let z = -110; z <= 10; z++) {
+        if (greatAt(x, z)?.id !== id || !walkable(x, z)) continue
+        if (inside++ % 7) continue
+        const file = saveFile({ ...fresh(), x, z })
+        assert.equal(file.maps.rome2.laid, 2)
+        const same = open(json(file))
+        assert.deepEqual([same.x, same.z], [x, z], 'saved in ' + id)
+        delete file.maps.rome2.laid // as the build before wrote it, when that spot was open ground
+        const out = open(json(file))
+        assert.ok(walkable(out.x, out.z) && !greatAt(out.x, out.z), `${id}: ${x}, ${z} opens at ${out.x}, ${out.z}`)
+        assert.ok(apart(out, { x, z }) < 30 && route(out, { x: 0, z: 3 })?.length, `${id}: ${x}, ${z}, no way on from ${out.x}, ${out.z}`)
+      }
+    assert.ok(inside > 20, id + ': ' + inside + ' spots')
+  }
 })
 test('ground that is a cliff now: he comes out at about the height he stood at, if there is any such ground near', async () => {
   const { elevation } = await import('../geography.js')

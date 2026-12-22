@@ -8,7 +8,8 @@
 // Each is believed only while the old position beside it is still the one in the file. If an older build has moved him
 // since, the old position is right and is converted afresh. So nothing can be converted twice: a file never holds a
 // converted position where an old one belongs, and there is no "already converted" mark that could be wrong.
-// `lie: 1` there says that the Forum had been turned when it was written (city-turn.js).
+// `lie: 1` there says that the Forum had been turned when it was written (city-turn.js); `laid: 2`, that the buildings at its
+// end stood where plan v3.4.2 puts them.
 // Every place has its own map version, and its own entry: a region laid out again (regions.js `map`) gets ostia2 beside
 // rome2, its first metres staying in the file. Rome and Ostia may change in either order; an entry this build does not
 // use (a newer map's, after a roll-back) is carried along for the build that does.
@@ -21,6 +22,7 @@ import { regions, regionOf, packRegions, AWAY } from './regions.js'
 import { savable } from './savespot.js'
 import { toLocal, toWorld } from './streetplan.js'
 import { turned, unturned, turns, YAW } from './city-turn.js'
+import { greatAt } from './great.js'
 
 const MAX = [1386, 1134] // the furthest an old build lets a position be
 const EDGE = [-1386, 1374, -1134, 1060] // the first map
@@ -313,7 +315,7 @@ export function saveFile(s, kept = null) {
     p.x = was.x
     p.z = was.z
     const mark = [at.x, at.z, was.x, was.z],
-      entry = (maps[step.key] ??= step === rome && YAW ? { lie: 1 } : {})
+      entry = (maps[step.key] ??= step === rome && YAW ? { lie: 1, laid: 2 } : {})
     if (what === 'at') entry.at = mark
     else (entry[what] ??= {})[i] = mark
   }, regionOf)
@@ -322,6 +324,7 @@ export function saveFile(s, kept = null) {
   return file
 }
 
+const inMoved = (p) => ['curia', 'aemilia', 'arch-severus'].includes(greatAt(p.x, p.z)?.id)
 // At the start of restore() (game.js), on whatever JSON.parse gave: every position becomes this build's. A position no
 // build would have accepted is made one that this build refuses too, so the save is kept aside, never guessed at.
 export function openFile(s) {
@@ -343,6 +346,8 @@ export function openFile(s) {
     let at = known(mark, p) && { x: mark[0], z: mark[1] }
     // (A trial save of this map from before the Forum turned, 22 Dec 2026, has no `lie`: what lay in it turns with it.)
     if (at && step === rome && YAW && entry.lie !== 1 && turns(at.x, at.z)) at = Object.fromEntries(turned(at.x, at.z).map((n, i) => ['xz'[i], Math.round(n) || 0]))
+    // A trial save from before plan v3.4.2 may stand where a great building was put since: he comes out beside it, not in its hall.
+    if (at && step === rome && entry.laid !== 2 && inMoved(at)) at = settle(at, sideOf(at), both().now, (q) => !inMoved(q)) || at
     // The place may have been built on since he saved: then the nearest free spot on the same side.
     if (at && step.here(at)) Object.assign(p, step.free(at.x, at.z) ? at : step.near(at))
     else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH && (r || sideOf(p, 1) === sideOf(from, 1))) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))

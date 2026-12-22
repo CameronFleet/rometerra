@@ -163,9 +163,9 @@ const define = {
     into: () => 0,
     // Its walks run all round the square just inside the walls, so while they are not there every outer door is shut.
     gate: (u, v) => u > -22.8 && u < 22.7 && Math.abs(v) < 41.2,
-    steps: [[-13.5, 43.6], [19.3, 43.6], [-24.6, 3.05], [-24.6, V.hall.door], [24.6, V.toAugustus.z], [24.6, V.toTrajan.z]],
+    steps: [[19.3, 43.6], [-24.6, 3.05], [-24.6, V.hall.door], [24.6, V.toAugustus.z], [24.6, V.toTrajan.z]],
     venue: [1, 12],
-    arrive: [-13.5, 45],
+    arrive: [19.3, 45], // (the Curia stands before the other pair of its front doors, plan v3.4.2)
     front: [0, 0],
     ceiling: (u, v) => {
       const a = Math.abs(u - V.ax)
@@ -274,6 +274,7 @@ const define = {
     plan: severus,
     plot: [12.2, 6.2],
     height: severusFloor,
+    jump: 0.9, // (its seven steps, taken slantwise)
     slope: () => null,
     room: () => false,
     into: () => 0,

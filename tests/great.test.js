@@ -109,8 +109,6 @@ const GATES = [
   ['forumaugustus', 64.17, -117.38, 0.79],
   ['forumaugustus', 63.11, -194.81, 2.36],
   ['forumaugustus', 83.97, -173.95, 2.36],
-  ['caesarforum', -9.35, -91.41, 0.79],
-  ['caesarforum', -7.09, -93.67, 0.79],
   ['caesarforum', 13.84, -114.6, 0.79],
   ['caesarforum', 16.1, -116.87, 0.79],
   ['caesarforum', -42.48, -113.19, -0.79],

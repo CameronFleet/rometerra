@@ -1,5 +1,5 @@
 {
- "plan": "v3.4.1",
+ "plan": "v3.4.2",
  "plots": [],
  "roads": [],
  "notes": [],
@@ -19,20 +19,11 @@
    "z": 136.5
   },
   {
-   "what": "road",
-   "id": "lane-via-labicana-in-1b3-166-1",
-   "blocked": 5,
-   "of": 43,
-   "x": 499.7,
-   "z": 23.1
-  },
-  {
-   "what": "road",
-   "id": "lane-clivus-scauri-4b2-315",
-   "blocked": 1,
-   "of": 6,
-   "x": 548.4,
-   "z": 380.8
+   "what": "game place",
+   "id": "site:argent",
+   "x": 44,
+   "z": -17,
+   "say": "partly inside aemilia"
   }
  ],
  "kept": 6197,
@@ -133,7 +124,7 @@
    "end": "end",
    "x": -35,
    "z": 297,
-   "room": 4356
+   "room": 4350
   },
   {
    "id": "lane-clivus-suburanus-1a2-9-2",
@@ -427,7 +418,7 @@
    "end": "end",
    "x": 89,
    "z": -253,
-   "next": 6
+   "next": 55
   },
   {
    "id": "lane-vicus-longus-1b4-71-2",
@@ -539,7 +530,7 @@
    "end": "end",
    "x": 398,
    "z": -354,
-   "room": 177
+   "room": 289
   },
   {
    "id": "lane-vicus-patricius-1b3-105",
@@ -826,7 +817,7 @@
    "end": "start",
    "x": 500,
    "z": 23,
-   "room": 1
+   "next": 37
   },
   {
    "id": "lane-via-labicana-in-1b3-166-1",
@@ -1739,6 +1730,13 @@
    "room": 115
   },
   {
+   "id": "lane-clivus-scauri-4b2-315",
+   "end": "end",
+   "x": 548,
+   "z": 381,
+   "next": 25
+  },
+  {
    "id": "lane-clivus-scauri-4a1-316-1",
    "end": "start",
    "x": 422,
@@ -1792,7 +1790,7 @@
    "end": "start",
    "x": 547,
    "z": 424,
-   "next": 45
+   "next": 43
   },
   {
    "id": "lane-clivus-scauri-5b3-321",
@@ -2948,6 +2946,20 @@
    "x": -154,
    "z": 38,
    "room": 8
+  },
+  {
+   "id": "severus-way-east",
+   "end": "end",
+   "x": -29,
+   "z": -59,
+   "next": 12
+  },
+  {
+   "id": "severus-way-west",
+   "end": "end",
+   "x": -43,
+   "z": -69,
+   "next": 3
   }
  ]
 }
