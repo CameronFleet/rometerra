@@ -631,8 +631,10 @@ export function floorAt(o, u, v) {
     const n = o.height(u + a, v + b)
     if (n !== null) return n
   }
-  return 0
+  return o.under?.(u, v) ?? 0
 }
+// The holes in the ground that rooms under it need: outlines of right angles, in the city's metres.
+export const pits = greats.filter((o) => o.pit).map((o) => o.pit.map(([u, v]) => without(o, u, v)))
 // Where the street's walkers go about inside, for crowd-pool.js. free(x, z): may he stand there?
 export const strolls = (free) => greats.filter((o) => o.stroll).map((o) => {
   const { people, floor, box: [u0, u1, v0, v1], posts } = o.stroll

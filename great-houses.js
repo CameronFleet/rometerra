@@ -4,6 +4,7 @@ import cicero, { D as C, gaps as Cg } from './tools/street/plan/cicero.js'
 import clodia, { D as L, gaps as Lg } from './tools/street/plan/clodia.js'
 import scaurus, { D as S, gaps as Sg } from './tools/street/plan/scaurus.js'
 import catulus, { D as K, gaps as Kg } from './tools/street/plan/catulus.js'
+import griffins, { D as G, gaps as Gg } from './tools/street/plan/griffins.js'
 const within = ([a, b, c, d], u, v) => u > a && u < b && v > c && v < d
 const box = (q) => [q.x0 ?? -q.x, q.x1 ?? q.x, q.z0, q.z1]
 // roofs: [[u from, u to, v from, v to], height of the ceiling, the hole in it open to the sky?], the first that fits counts.
@@ -37,6 +38,8 @@ function house(plan, D, gaps, { roofs, indoors, closed = [], inner, shell, sees 
 const folk = (plan, from, who) => plan.inside.people.slice(from).map(([u, v, facing, up], i) => [u, v, facing, who[i % who.length], up])
 const plot = (D) => (u, v, r = 0) => Math.abs(u) < D.w / 2 + r && Math.abs(v) < D.d / 2 + r
 const walls = (D, u, v) => Math.abs(u) < D.X - 0.3 && Math.abs(v) < D.Z - 0.3
+
+const lower = ['foot', 'lamps', 'griffins', 'columns', 'yellow', 'cubes', 'pass'], LOWER = lower.map((k) => box(G[k]))
 
 export const houses = {
   'house-cicero': house(cicero, C, Cg, {
@@ -114,5 +117,32 @@ export const houses = {
     venue: [0, 20.4],
     arrive: [0, 30],
     people: folk(catulus, 2, ['citizen', 'scribe', 'vendor', 'citizen', 'citizen', 'vestal', 'vendor', 'citizen']).map(([u, v, ...q]) => (u === 15.2 && v === -7 ? [15.4, -8, ...q] : [u, v, ...q])), // (a step nearer the way)
+  }),
+  // Small and old, with painted rooms under the ground: `pit` is the hole they need in it (land.js cuts it out).
+  'house-griffins': house(griffins, G, Gg, {
+    name: 'The House of the Griffins',
+    h: 9.5,
+    shell: ['house', 'court'],
+    inner: ['hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes'],
+    pit: griffins.pit,
+    under: (u, v) => (LOWER.some((q) => within(q, u, v)) ? G.L : null),
+    indoors: (u, v) => walls(G, u, v) && !(Math.abs(u) < G.porch.x && v > G.porch.z),
+    roofs: [
+      [box(G.hall), G.hall.top, G.hall.open], [box(G.kitchen), G.kitchen.top], [box(G.head), G.head.top],
+      ...LOWER.map((q, i) => [q, G.L + G[lower[i]].h + (G[lower[i]].rise || 0) * 0.6]),
+      [[-G.X, G.X, -G.Z, G.Z], 3.2],
+    ],
+    // On the stairs the ceiling goes down with him.
+    ceiling: (u, v) => {
+      const y = griffins.inside.floor(u, v)
+      if (u > G.stair.x0 && ((v < G.head.z0 && v > G.foot.z1) || v < G.foot.z0 - 0.6)) return (y ?? G.L) + 2.9
+      const q = within(box(G.hall), u, v) ? G.hall : null
+      if (q) return within(q.open, u, v) ? 99 : q.top
+      const i = LOWER.findIndex((r) => within(r, u, v))
+      return i >= 0 ? G.L + G[lower[i]].h + (G[lower[i]].rise || 0) * 0.6 : within(box(G.kitchen), u, v) ? G.kitchen.top : 3.2
+    },
+    venue: [0, 11],
+    arrive: [0, 20],
+    people: folk(griffins, 2, ['vestal', 'citizen', 'vendor', 'citizen', 'scribe', 'vendor', 'citizen', 'vendor']),
   }),
 }
