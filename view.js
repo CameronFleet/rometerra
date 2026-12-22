@@ -9,10 +9,13 @@ import { local } from './architecture.js'
 import { relief } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
+import { deck, landmarkAt } from './landmarks.js'
+import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
 import { sites, turf, walkable, shops } from './world.js'
+import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
@@ -52,9 +55,12 @@ function shutterGeometry() {
   return g
 }
 
+// Where someone's feet are: the hill, and a landmark's steps or floor on it.
+const feetAt = (x, z) => elevation(x, z) + deck(x, z)
 // The highest paving under a ring of this radius (kerbs stand 3 cm above the footway).
 function ringLift(x, z, r = 0.8) {
   let h = 0
+  if (landmarkAt(x, z)) return deck(x, z) + Math.min(0.2, Math.abs(deck(x, z + r) - deck(x, z - r)) / 2 + Math.abs(deck(x + r, z) - deck(x - r, z)) / 2) // on a flight of steps, clear of the next one
   for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
     const v = streetLift(x + a, z + b)
     if (v) h = Math.max(h, v + 0.03)
@@ -188,6 +194,7 @@ export function createView(canvas, state) {
   // drawn walls follow the ground up, so the box reaches from the highest corner.
   const arches = new Set(archSites.keys())
   const footprint = (o) => {
+    if (o.landmark) return cameraBoxes(o.landmark, o)
     if (arches.has(o.k)) {
       // A gate or arch is two piers and the span over them (art.js votives), not one block with Lucius inside it.
       const { x, z, yaw = 0, scale = 1 } = archSites.get(o.k) || o
@@ -207,7 +214,7 @@ export function createView(canvas, state) {
   const blockersOf = (cut) => solids(
     [...tallProps, ...cut.filter(
       (o) =>
-        isBuilding(o) ||
+        isBuilding(o) || o.landmark ||
         (o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
     ).flatMap(footprint)],
@@ -229,7 +236,8 @@ export function createView(canvas, state) {
       new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true, side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }),
   )
   function twin(m) {
-    const mat = depthOnly[m.material.side] || depthOnly[0]
+    let mat = depthOnly[m.material.side] || depthOnly[0]
+    if (m.material.defines?.RIGID_BODY) (mat = mat.clone()).defines = { RIGID_BODY: 1 } // stands level (landmarks.js)
     const t = m.isInstancedMesh ? new T.InstancedMesh(m.geometry, mat, m.count) : new T.Mesh(m.geometry, mat)
     if (m.isInstancedMesh) t.instanceMatrix = m.instanceMatrix
     t.userData.depthTwin = true
@@ -242,7 +250,7 @@ export function createView(canvas, state) {
   // Fade a building group's own materials (not the people inside it).
   function ghost(o, target, dt, snap) {
     const from = o.ghost ?? 1
-    if (from === target) return
+    if (from === target && !(o.landmark && target < 1)) return // (a landmark's full model can arrive while it is faded)
     const a = snap ? target : ghostStep(from, target, dt)
     o.ghost = a
     const each = (g, fn) => {
@@ -252,9 +260,10 @@ export function createView(canvas, state) {
         each(c, fn)
       }
     }
-    if (!o.ghostOwn) {
+    if (!o.ghostOwn || o.landmark) {
       o.ghostOwn = true
       each(o.g, (m) => {
+        if (m.userData.base) return
         m.material = m.material.clone()
         m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
         // Only meshes that are solid to begin with get a depth twin (glass, awnings, haze stay as they are).
@@ -360,6 +369,7 @@ export function createView(canvas, state) {
         if (gap >= 1.7) break
       }
       if (best === -Infinity) g.position.set(q.x, 0.14, q.z)
+      g.position.y += deck(g.position.x, g.position.z) // on a landmark's steps or porch
       g.rotation.y = bearing
       g.traverse((m) => (m.frustumCulled = false))
       add(g)
@@ -447,10 +457,10 @@ export function createView(canvas, state) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
     const hit = picks
       .flatMap((o) => {
-        if (!o.visible || !o.parent.visible || o.material.opacity < 0.15) return []
+        if ((!o.visible && !o.userData.landmark) || !o.parent.visible || o.material.opacity < 0.15) return []
         const { x, z } = o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
-        const h = elevation(x, z)
+        const h = o.userData.landmark?.base === undefined ? elevation(x, z) : 0
         ray.ray.origin.y -= h
         const hits = ray.intersectObject(o, false)
         const plane = o.material.clippingPlanes?.[0]
@@ -478,6 +488,14 @@ export function createView(canvas, state) {
       const [a, b] = o.style ? local(o, pos.x, pos.z) : [pos.x - u, pos.z - v]
       if (Math.abs(a) < width / 2 && Math.abs(b) < depth / 2) return paving(x, y)
     }
+    // A landmark's steps and porch are ground to walk on; anywhere else on it means the building itself.
+    if (hit?.object.userData.landmark) {
+      const o = hit.object.userData.landmark,
+        q = { x: hit.point.x, z: hit.point.z },
+        { x: a, z: b } = hero.g.position
+      if (landmarkAt(a, b) === o || (walkable(Math.round(q.x), Math.round(q.z)) && Math.abs(hit.point.y - feetAt(q.x, q.z)) < 0.5)) return q
+      return sites[o.id] || shrines.find((m) => m.landmark === o)
+    }
     if (hit) return hit.object.userData.mark || sites[hit.object.name]
     let pt
     floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
@@ -491,7 +509,7 @@ export function createView(canvas, state) {
   const stances = new Map()
   function screen(q, y = 0) {
     const { x, z } = stances.get(q) || q
-    const v = new T.Vector3(x, y + elevation(x, z), z).project(camera)
+    const v = new T.Vector3(x, y + feetAt(x, z), z).project(camera)
     return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2, v.z]
   }
   // The person who offered a street mission may be standing between the crews.
@@ -650,7 +668,7 @@ export function createView(canvas, state) {
     probeLens.aspect = camera.aspect
     probeLens.view = camera.view ? { ...camera.view } : null
     probeLens.updateProjectionMatrix()
-    const head = (q) => ({ x: q.x, y: elevation(q.x, q.z) + 1.85, z: q.z })
+    const head = (q) => ({ x: q.x, y: feetAt(q.x, q.z) + 1.85, z: q.z })
     const a = head(p),
       b = head(duo.spot)
     aimTalk(a, b)
@@ -859,7 +877,7 @@ export function createView(canvas, state) {
       look.x = (p.x + talkShot.x) / 2
       look.z = (p.z + talkShot.z) / 2
     }
-    look.y += elevation(look.x, look.z) + (enemy?.boss ? 1.35 : 0)
+    look.y += feetAt(look.x, look.z) + (enemy?.boss ? 1.35 : 0)
     if (!inside && vista?.ahead) look.z -= vista.ahead
     if (opponent && !inside) {
       const weight = (0.54 + 0.4 * landing) * (1 - T.MathUtils.smoothstep(zoom, 15, 24))
@@ -901,7 +919,7 @@ export function createView(canvas, state) {
       let angle=Math.max(boom,terrainTilt)
       // Blind playtest fix (21 Dec): a wall right behind him pulled the eye into his head. Tilt the boom up until
       // it clears the wall (or stands beyond it, and the wall fades); in the open nothing changes.
-      const from={x:p.x,y:elevation(p.x,p.z)+1.55,z:p.z}
+      const from={x:p.x,y:feetAt(p.x,p.z)+1.55,z:p.z}
       closest=Math.min(FLOOR,length*0.9)
       const up=raiseBoom(blockers,from,focus,sx,sz,angle,length,closest)
       raised+=(up-raised)*(still||initial?1:1-Math.exp(-dt*7))
@@ -909,7 +927,7 @@ export function createView(canvas, state) {
       angle+=raised
       eye.set(sx*Math.cos(angle),Math.sin(angle),sz*Math.cos(angle)).multiplyScalar(length).add(focus)
     }
-    const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 1.55, p.z)
+    const origin = new T.Vector3(p.x, feetAt(p.x, p.z) + 1.55, p.z)
     watch.copy(origin)
     if (inside) {
       rig.resolve(p, eye, ease)
@@ -996,7 +1014,7 @@ export function createView(canvas, state) {
     const direction = eye.clone().sub(origin).normalize()
     camera.updateMatrixWorld()
     // Monument views aim above the player. Test visibility down to the courier's feet.
-    const baseY = vista ? elevation(p.x, p.z) + 0.5 : look.y - 1.3
+    const baseY = vista ? feetAt(p.x, p.z) + 0.5 : look.y - 1.3
     const rise =
       vista || indoor || eye.y > focus.y + dist * Math.sin(tilt) + 0.02
         ? (camera.position.y - baseY) /
@@ -1007,7 +1025,7 @@ export function createView(canvas, state) {
     // The person he talks to is never culled for standing near the lens (indoors that emptied Aquila's chair).
     const partner = duo?.eye ? duo.spot : talkShot
     const intercept = partner ? (x, z, r, h) => Math.hypot(x - partner.x, z - partner.z) < 0.95 || toHim(x, z, r, h) || (!!toThem && toThem(x, z, r, h)) : toHim // (nor does a passer-by share their spot)
-    const floorY = elevation(p.x, p.z) // (not `ground`: that's the dropped-items function called later in render)
+    const floorY = feetAt(p.x, p.z) // (not `ground`: that's the dropped-items function called later in render)
     // Torso to head (not the feet: a kerb-high footing beside him isn't blocking the view of him).
     for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.95 + 0.45 * i, z: p.z })
     sightTargets.length = 0
@@ -1015,10 +1033,10 @@ export function createView(canvas, state) {
     // A rival he is fighting must stay in view too.
     for (const q of combatants || []) {
       const e = stances.get(q)
-      if (e && (q === opponent || q.hp)) sightTargets.push({ x: e.x, y: elevation(e.x, e.z) + 1.2, z: e.z })
+      if (e && (q === opponent || q.hp)) sightTargets.push({ x: e.x, y: feetAt(e.x, e.z) + 1.2, z: e.z })
     }
     // ... and so must whoever he is talking to.
-    if (duo?.eye) for (const y of [1.2, 1.85]) sightTargets.push({ x: duo.spot.x, y: elevation(duo.spot.x, duo.spot.z) + y, z: duo.spot.z })
+    if (duo?.eye) for (const y of [1.2, 1.85]) sightTargets.push({ x: duo.spot.x, y: feetAt(duo.spot.x, duo.spot.z) + y, z: duo.spot.z })
     if (inside) ghosts.clear(), nearSight.clear()
     else {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
@@ -1112,7 +1130,7 @@ export function createView(canvas, state) {
         if (!inside && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
           o.bounds ??= new T.Box3().setFromObject(o.g) // buildings don't move: measure once
           // (On a hill the drawn walls stand higher than their mesh: the footprint box knows, so ask it too.)
-          lens = lensInside(o.bounds, camera.position) || holding.has(o)
+          lens = (!o.landmark && lensInside(o.bounds, camera.position)) || holding.has(o) // (a landmark's boxes are its own shape)
         }
         ghost(o, inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt), dt, initial)
         continue
@@ -1158,7 +1176,8 @@ export function createView(canvas, state) {
     const footing = indoor || room ? 0 : streetLift(p.x, p.z)
     const lift = indoor ? 0.14 : onDais ? 0.17 : 0.022 + footing
     const under = indoor || room ? lift : 0.022 + Math.max(footing, ringLift(p.x, p.z))
-    hero.g.position.set(p.x, 0.07 + lift + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
+    // (A landmark's steps are already in the height every figure is stood at: roads.js groundMatrix.)
+    hero.g.position.set(p.x, 0.07 + lift - (indoor || room ? 0 : deck(p.x, p.z)) + (p.lift || 0), p.z) // M2: p.lift raises (climb) or sinks (swim) Lucius on an Athletics crossing
     shadow.position.set(p.x, under + 0.065, p.z)
     halo.position.set(p.x, under + 0.079, p.z)
     border.position.set(p.x, under + 0.078, p.z)
@@ -1232,7 +1251,7 @@ export function createView(canvas, state) {
     }
     dots.forEach((d, i) => {
       d.visible = i < path.length - 1
-      if (d.visible) d.position.set(path[i].x, 0.085, path[i].z)
+      if (d.visible) d.position.set(path[i].x, 0.085 + deck(path[i].x, path[i].z), path[i].z)
     })
     hover.visible = !!selected?.id
     if (hover.visible) {
@@ -1296,6 +1315,7 @@ export function createView(canvas, state) {
     }
     initial = false
     tilt = ownTilt
+    if (!region) updateLandmarks(camera.position, dt, lights.lamp, still)
     bake()
     renderer.render(scene, camera)
   }
@@ -1363,7 +1383,9 @@ export function createView(canvas, state) {
     if (!renderer.shadowMap.needsUpdate) return
     const hidden = cut.filter((o) => !o.g.visible)
     for (const o of hidden) o.g.visible = true
+    if (!region) castLandmarks(true)
     renderer.render(scene, skyward)
+    if (!region) castLandmarks(false)
     for (const o of hidden) o.g.visible = false
   }
   // The stand-ins are few and kept: each goes where its position says, or waits outside the scene.
@@ -1444,6 +1466,7 @@ export function createView(canvas, state) {
      o.g.visible=o.shade.visible=Math.hypot(o.x-aim[0],o.z-aim[2])<260
      o.far=true
     }
+    if (!region) updateLandmarks(lens.position, 1 / 30, lights.lamp)
     bake()
     renderer.render(scene,lens)
   }
@@ -1536,6 +1559,13 @@ export function createView(canvas, state) {
         return
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)
+      if (n.landmark) {
+        yaw = n.yaw + 0.3
+        pitch = 0.2
+        zoom = 44
+        vista = { height: 7 }
+        return
+      }
       if (n.type === 'land') {
         yaw = Math.atan2(p.x - n.x, p.z - n.z) + 0.17
         pitch = 0.28
@@ -1601,6 +1631,7 @@ export function createView(canvas, state) {
           .map((b) => [b.ref.k, +b.x0.toFixed(1), +b.x1.toFixed(1), +b.z0.toFixed(1), +b.z1.toFixed(1), +b.y0.toFixed(1), +b.y1.toFixed(1)]),
       }
     },
+    landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65
     },

@@ -57,6 +57,8 @@ for (const k of ['streetplan.js', 'clearings.js']) publicFiles.add(k)
 // M3: the vertex diet, regions outside the walls and Ostia.
 for (const k of ['pack.js', 'regions.js', 'stow.js', 'ostia.js', 'ostia-view.js']) publicFiles.add(k)
 for (const k of ['pack.js', 'drape.js', 'ground.js', 'compita.js', 'yards.js', 'savespot.js']) publicFiles.add(k) // graphics round
+// 22 Dec: the three landmark buildings: where they stand, how they are drawn, and their models.
+for (const k of ['landmarks.js', 'landmark-view.js', 'landmark-far.js', 'landmark-near-portunus.js', 'landmark-near-round.js', 'landmark-near-tabularium.js']) publicFiles.add(k)
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)

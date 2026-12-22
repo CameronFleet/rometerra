@@ -2,10 +2,12 @@
 // he had dropped, stood on ground that has since been built on.
 //  - Loading: unwall() moves such points to the nearest open ground.
 //  - Saving: savable() keeps the saved spot off the ground this build opened (FRESH), because the build before it
-//    (f629f9c, 20 Dec) would still refuse a save parked there if we ever had to go back to it.
+//    (f629f9c, 20 Dec) would still refuse a save parked there if we ever had to go back to it. The later live build
+//    069587c moves such a save instead, but its blocked ground is in the list too, so a save goes back to it unmoved.
+// tests/landmarks.test.js checks every cell of the map against both, taken out of git, and prints any row that is missing.
 import { walkable, nearest } from './world.js'
 
-// Rows of cells open here and blocked in f629f9c: z:x,x~x ...
+// Rows of cells open here and blocked in either older build: z:x,x~x ...
 const FRESH = new Set()
 const rows = `
 -345:-166 -344:-170 -342:-177 -341:-181
@@ -33,6 +35,12 @@ const rows = `
 15:110 16:114 17:118 18:-28,-24,-16,-12,-8~-7,118 19:121~122 22:129 23:129 24:132 25:136 26:136 27:139 30:-32,-28,-24,-16,-12,-8 49:50,62
 59:46,50,62,66 99:-183~-181 100:-183~-181 101:-183~-181 113:1186 115:1190 116:1193 121:1204~1205 130:1179 132:1182~1183 133:1186 134:1186 136:1193
 137:1193 138:1197
+`+ // the landmark buildings (landmarks.js): yards cleared about the two temples by the Tiber
+`
+162:-175~-174 163:-175~-174 166:-177 167:-185~-184,-177~-176 168:-185~-184 169:-185~-184 176:-168 177:-168 178:-168~-167 179:-168~-167 180:-168~-167
+181:-187,-168~-167 182:-187 183:-187 184:-187~-186 185:-187~-186 186:-187~-179 187:-187~-183 197:-192,-189 198:-192~-189,-170~-169
+199:-190,-176,-170~-167 200:-177~-175,-170~-168 201:-178,-176,-168 202:-178~-176 203:-162~-160 204:-162~-158 205:-162,-158~-156 206:-163~-162
+207:-163~-162 208:-182~-181,-163 209:-182~-181,-164~-163 210:-182,-164~-163 211:-183~-182,-164~-160 212:-161~-159
 `
 for (const row of rows.trim().split(/\s+/)) {
   const [z, runs] = row.split(':')

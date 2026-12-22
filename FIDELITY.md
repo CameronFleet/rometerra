@@ -242,8 +242,8 @@ Where the plate provides a footprint, both local dimensions must agree within 20
 | XI 2 · Pietas | 792, 806 → 793, 803 · Δ 3.0 / 5 | 1 |
 | XI 3 · Iuno Sospita | 798, 813 → 798, 812 · Δ 1.0 / 5 | 1 |
 | XI 4 · Porta Flumentana | 790, 856 → 790, 854 · Δ 2.0 / 5 | 1 |
-| XI 5 · Fortuna Virilis | 805, 861 → 805, 861 · Δ 0.5 / 5 | 1 |
-| XI 6 · Portunus | 801, 880 → 802, 881 · Δ 1.7 / 5 | 1 |
+| XI 5 · Portunus | 805, 861 → 805, 861 · Δ 0.5 / 5 | 1 |
+| XI 6 · Hercules Victor | 801, 880 → 802, 881 · Δ 1.7 / 5 | 1 |
 | XI 7 · Ceres | 834, 915 → 829, 914 · Δ 4.8 / 5 · building · walk stops 8.0 px away | 0 |
 | XI 8 · Hercules | 817, 920 → 816, 920 · Δ 1.0 / 5 | 1 |
 | XI 9 · Arcus Constantini · Ianus Quadrifrons | 857, 866 → 856, 865 · Δ 1.2 / 5 | 1 |

@@ -1,4 +1,5 @@
 import { at } from './geography.js'
+import { landmarks, outside } from './landmarks.js'
 // Centres and local dimensions measured in plan pixels. Angles turn clockwise from east.
 const commissions = [
   [
@@ -755,7 +756,7 @@ const key = [
   ],
   [
     'XI',
-    'Spes|Pietas|Iuno Sospita|Porta Flumentana|Fortuna Virilis|Portunus|Ceres|Hercules|Arcus Constantini · Ianus Quadrifrons|Arcus Septimii Severi',
+    'Spes|Pietas|Iuno Sospita|Porta Flumentana|Portunus|Hercules Victor|Ceres|Hercules|Arcus Constantini · Ianus Quadrifrons|Arcus Septimii Severi',
     [
       [791, 796],
       [793, 803],
@@ -870,7 +871,7 @@ marks.push(
 )
 export const shrines = marks.map(([name, u, v], i) => {
   const [x, z] = at(u, v)
-  return {
+  const mark = {
     name,
     x,
     z,
@@ -878,4 +879,10 @@ export const shrines = marks.map(([name, u, v], i) => {
     type: 'mark',
     job: 'The ' + name.split(' · ').at(-1) + ' site on the ROMA plan.',
   }
+  // 22 Dec 2026: three of them have their real building now, not a statue (landmarks.js). XI 5 was marked "Fortuna
+  // Virilis", an old name for the Temple of Portunus, and XI 6 "Portunus", which is the round temple. The list keeps
+  // its length and order, so every other mark keeps its id.
+  const o = landmarks.find((o) => name.startsWith(o.mark + ' · '))
+  if (o) Object.assign(mark, { x: o.x, z: o.z, landmark: o, job: o.job, plan: { x, z }, arrive: outside(o, ...o.arrive) })
+  return mark
 })

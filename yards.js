@@ -10,6 +10,7 @@ import { arena } from './boss-data.js'
 import { clearings } from './clearings.js'
 import { town, park } from './ground.js'
 import { shrines } from './compita.js'
+import { landmarkNear, approach } from './landmarks.js'
 import { DENS } from './berners.js'
 import { courses } from './courses.js'
 
@@ -175,8 +176,9 @@ for (let i = Math.ceil(-960 / STEP); i <= 1290 / STEP; i++)
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of placed.get(at(key[0] + a, key[1] + b)) || none) if (Math.hypot(q.x - x, q.z - z) < q.r + r + (solid && q.solid ? 1.6 : 0.3)) clash = true
     if (clash || !freeLot(x, z, w, l, 1.5, yaw)) continue // the lot check last: it is the slow one
     const y = { kind, x, z, yaw, w, d: l, r, solid: !!solid, seed: hash(i, j, 6) }
-    yards.push(y)
     put(placed, at(...key), y)
+    // One on a landmark's plot, or in front of its door, is left out but keeps its place, so no other piece moves.
+    if (!landmarkNear(x, z, r + 1.5) && !approach(x, z, r)) yards.push(y)
   }
 export const yardCells = new Set() // cells these pieces block
 const block = (...a) => blockProp(...a).forEach(([i, j]) => yardCells.add(i + ',' + j))

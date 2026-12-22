@@ -158,7 +158,7 @@ function base(c, m, mini, bare = false) {
   for (const o of objects) {
     const { kind: k, x: a, z: b } = o
     if (Math.abs(a - x) > hw * u + 100 || Math.abs(b - z) > hh * u + 100) continue
-    if (!sites[k] && !o.shop && k !== 'house' && k !== 'stall') continue
+    if (!sites[k] && !o.shop && k !== 'house' && k !== 'stall' && !o.landmark) continue
     const w = o.width,
       d = o.depth
     if (o.style) {
@@ -217,7 +217,13 @@ function base(c, m, mini, bare = false) {
       c.fillStyle = '#964932'
       c.fill()
       box(c, a + 9, b, 13, 42, '#f2bc83')
-    } else if (o.shop || k === 'house' || sites[k]?.type === 'land' || k === 'stall') {
+    } else if (o.shop || k === 'house' || sites[k]?.type === 'land' || k === 'stall' || o.landmark) {
+      if (o.landmark?.round) {
+        oval(c, a, b + 1, w / 2, d / 2, '#91513d')
+        oval(c, a, b, w / 2 - 1, d / 2 - 1, '#ffd18c')
+        oval(c, a, b, w * 0.25, d * 0.25, '#e48548')
+        continue
+      }
       c.save()
       c.translate(a, b)
       c.rotate(-(o.yaw || 0))
@@ -229,7 +235,8 @@ function base(c, m, mini, bare = false) {
     }
   }
   if (!mini)
-    for (const { x, z } of shrines) {
+    for (const { x, z, landmark } of shrines) {
+      if (landmark) continue
       box(c, x, z, 6, 6, '#713b29', 1)
       box(c, x, z, 3, 3, '#fff0aa', 1)
     }
