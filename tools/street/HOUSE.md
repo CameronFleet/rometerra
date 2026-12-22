@@ -1,0 +1,64 @@
+# Building models for Rometerra: how we work
+
+A phone-first Three.js game set in Rome, 49 BC, mixed with the imperial plan (Cameron's choice, 17 Dec). Cameron asked for these buildings to be remodelled "against real accounts in text or archeology", with one focused modeller each. House style: `~/rome-bakeoff/final/a` (his blind pick). Look at `~/tiro/assets/rome-game/bakeoff/design-a-1.png` and `design-a-2.png` before you start.
+
+## One world, and room to invent (Cameron, 22 Dec, after seeing the insula: "10x better... Feel free to take creative liberty")
+- The game must feel like **one holistic place**, not good models beside old ones. Everything here shares one palette, one stone, one tile, one way of drawing wear, light and lamps. Reuse the shared parts before you invent a new way to draw the same thing. Look at your building beside its neighbours, on paving, with people, not only on a plinth.
+- **Where the evidence runs out, be brave.** Choose the guess that gives character and tells a story: somebody lives, works or prays here, and it shows. The leaning block on its props is the example. Then label it guessed.
+- Real, well-documented landmarks stay recognisably themselves: creative freedom fills the gaps, it doesn't move the columns.
+
+## Files
+- `kit/kit.js`: the mesh builder and classical parts (Attic base, Ionic, Corinthian, gable, tiles, garland, brazier, lamps, bake). `kit/parts.js`: walls with openings, shops, doors, windows, roofs, awnings (made for Ostia). Shared by everyone: **you may add new functions at the end; don't change what existing ones draw.** Put things only you need in your own file.
+- `models/<id>.js`: yours. `gallery/plan/<id>.js`: yours, no three.js. `sources/<id>.md`: yours. `gallery/data/<id>.js` is made by the baker.
+- Don't touch: `gallery/shell.js`, `shell.css`, `index.html`, `tools/` (tell the lead if something there is broken), other buildings' files.
+
+```js
+// models/<id>.js   (runs in Node only)
+export default { id, kind: 'street' | 'grand', name, sub /* where, which period */, notes: [{ kind: 'known'|'likely'|'guessed', text /* <= 35 words, plain English */ }],
+  pieces: { <name>: { w, d, h, draw(b) {...}, borrow?: 0.6 /* far version takes its colours from the near one */, cell?, reach?, ground?, versions? } } }
+```
+`b.level` is 2 (near), 1 (middle), 0 (far); `b.fine` is level 2. Draw the same outline at every level. `b.flag(1|2|3, fn)`: what fn draws takes the instance's wall / roof / cloth tint (draw it near white: `P.plaster`; tiles in their own colour). `lamp(b, x, y, z, power, halo)`: lamplight worked into the model, and a halo at dusk. Lamps ignore `b.at`: give model coordinates.
+
+```js
+// gallery/plan/<id>.js   (plain data and small functions; the game will read it)
+export default { before: 'file.jpg'?, r /* radius of the yard and shadows */, views: [{ from: [x,y,z], aim: y or [x,y,z], fit /* metres across a phone screen */, wide /* on a laptop */ }],
+  kinds: [{ name, put: [{ piece, x, z, yaw, flip, tints: [walls, roofs, cloth] }], r?, views?, people? }],   // street types: each variant, then a joined row
+  outside: [{ piece, ... }],                                                                                  // grand ones
+  people: [[x, z, yaw, y]],  signs: { piece: [{ text, x, y, z, w, h, yaw, ink, ground }] },
+  boxes: { piece: [[u, v, width, depth, from, to, turn?]] },   // solid, for walls and the camera
+  doors: { piece: [[u, v]] }, floor?: height of steps and porches outside: (u, v) => m, or for street types { piece: (u, v) => m },
+  inside: { put?, r, views: [{ name, at: [x, z], look: [x,y,z], y?, fov?, floor? }], entrances: [{ name, at: [x, z] }], quests: [{ name, at: [x, z], why }], people,
+            floor: (x, z) => height or null where nobody can stand, light: { day: { lamp, hemiI, sunI, sunFrom, ... }, dusk: {...} } } }
+```
+
+## Rules
+- Metres. Ground y = 0. Front faces +z. Footprint centred on x = z = 0. People are 2.2 m tall (chunky citizens), so doors and shop counters are a little generous.
+- Everything is made in code: no downloads, no image files, no generated images. At most a few painted signs through `plan.signs`.
+- Flat-shaded, matt, vertex colours, warm and saturated, sturdy shapes that read at 393 px wide. Real pitched roofs with tiles; no roof on stepped blocks.
+- Nothing floats, nothing clips, no bare backs, no missing undersides where a player can look up, no see-through walls.
+- Nothing in code, notes or names that says who or what made it.
+
+### Street types
+Rome has 931 fixed lots, nearly all **14 x 12 m** (582) or **10 x 12 m** (316), width by depth, each standing free and turned to its street. The player stops outside a working shop counter.
+- 3-4 variants. **At least two must fit inside 14 x 12, eaves, balconies and awnings included, and one inside 10 x 12.** Others may be free-width units (3 m steps) with flat party walls at u = +/-w/2 that join into a row, for Ostia and later.
+- On the lot variants the shopfront or counter is centred on x = 0 at the front (+z), with 1.5 m clear in front of it inside the lot. Finished backs and sides.
+- Triangles: near <= 6,000 (tall blocks and warehouses <= 10,000), middle <= 1,200, far <= 200. Each is drawn hundreds of times, so spend triangles where they show.
+- **Republican walls:** tufa blocks, opus incertum or early reticulate, timber and mud-brick upper floors, stucco. No brick-faced concrete, no imperial brick apartment blocks. Most good evidence (Pompeii, Ostia, Ara Coeli) is later: say so in the notes.
+- `kinds` in the plan: each variant alone, then one row of 4-6 mixed and tinted.
+- They must look different from each other at a glance on a phone: outline, roof, what sticks out, what is on the pavement.
+
+### Grand buildings
+Shown as they really were when built (or at the best-attested phase: say which and why), because the game keeps the imperial plan. Exterior `outside`: near <= 60,000 triangles (Colosseum, Circus, Caracalla <= 90,000), far <= 4,000 (those three 6,000), <= 4 MB held; `versions: ['near', 'far']`. Interior `inside`, its own scene at close to real size: <= 120,000 triangles in all, <= 25 MB held, `versions: ['near']`; you may split it into pieces.
+- **One floor height for each (x, z)** inside: steps, ramps, podiums and tiers of seats are fine; a walkable floor above another is not. Put upper storeys beside the main floor, or make them look-only.
+- Inside: 3+ entrances if the real one had them, 4-6 named viewpoints (at least two that make you say wow), 3-6 quest spots with a reason, no dead ends, lamps by dusk.
+- The exterior keeps the centre, facing and footprint of the plan (`~/rome-game/FIDELITY.md`: 1 plan pixel = 1.5 m), but may be more truthful in height and shape.
+
+## Steps
+1. **Source sheet first** (`sources/<id>.md`, about a page): dimensions, plan, materials, colours; each marked known / likely / guessed, each with a real reference and link that you opened. Look things up (WebSearch, WebFetch): site reports, Platner & Ashby (LacusCurtius), Digital Augustan Rome, ancient texts. Never invent a citation or a number; if you can't find it, write "not found" and mark your choice as guessed. State the period shown.
+2. Build. `node tools/bake.mjs <id> [piece ...]` then `node tools/refresh-list.mjs`.
+3. (`tools/sheet.sh out.jpg a.png b.png ...` joins screenshots into one picture, 4 across, so you can look at many at once.) Look: `/private/tmp/claude-502/s/747421856495/scratchpad/heavy.sh node tools/shots.mjs <id> shots/<id>/r1` (see the top of the file for close-ups with `cam:`), then Read the pictures. **All browser runs go through heavy.sh**, under 5 minutes each. It waits for a free slot, so run it in the background if it is slow. Never pkill or killall.
+4. Compare with the sources, count repeated parts (columns, arches, steps) in the code and in the picture, fix. At least two rounds: near, middle, far, back, day, dusk; inside for grand ones (`node tools/check-plan.mjs <id>` too).
+5. `git add` your own files only and commit (`git commit -m ... -- <your files>`); others commit in the same repo.
+6. Reply to the lead: one line on what's new, 2 facts that shaped it, what's guessed, triangle counts, what still bothers you. Be honest about flaws.
+
+Git commit messages end with: `Co-Authored-By: Claude Code <noreply@anthropic.com>`
