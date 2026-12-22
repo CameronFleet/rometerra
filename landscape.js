@@ -53,7 +53,9 @@ export function relief() {
   T.ShaderChunk.project_vertex = T.ShaderChunk.project_vertex.replace(
     'mvPosition = modelViewMatrix * mvPosition;',
     'vec4 survey = modelMatrix * mvPosition;float streetY=survey.y;survey.y=0.;vec2 hillUV;' +
+      '\n#ifdef LEVEL_BODY\nvec2 ownPlace=survey.xz;survey.xz=modelMatrix[3].xz;\n#endif' + // (art.js levelled: the ground under its middle)
       '\n#ifndef RIGID_BODY\n' + heightShader + '\n#endif\n' +
+      '\n#ifdef LEVEL_BODY\nsurvey.xz=ownPlace;\n#endif\n' +
       'survey.y+=streetY;mvPosition=viewMatrix * survey;',
   )
   T.ShaderChunk.worldpos_vertex = T.ShaderChunk.worldpos_vertex.replace(

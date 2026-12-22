@@ -14,7 +14,19 @@ const { fresh, saveKey } = await import('../game.js')
 const { great, without } = await import('../great.js')
 const { saveFile } = await import('../mapsave.js')
 const { webkit, devices } = await import('playwright')
-const server = (await import('../server.js')).default
+// DIR=<finished build>: that is walked, as it is; else this folder.
+const DIR = process.env.DIR
+let server
+if (DIR) {
+  const http = await import('node:http'), { readFileSync, existsSync } = await import('node:fs'), { join, extname, normalize } = await import('node:path')
+  const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
+  server = http.createServer((q, r) => {
+    let f = normalize(join(DIR, decodeURIComponent(q.url.split('?')[0])))
+    if (f.endsWith('/')) f += 'index.html'
+    if (!existsSync(f)) return r.writeHead(404).end()
+    r.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(readFileSync(f))
+  }).listen(0, '127.0.0.1')
+} else server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const o = great[id], at = (u, v) => { const q = without(o, u, v); return { x: Math.round(q.x), z: Math.round(q.z) } }
 // name: [u, v, yaw from the building's own, pitch, zoom]   in the building's metres; the lens stands off towards yaw.
@@ -104,6 +116,12 @@ const VIEWS = {
     inside: { hall: [0.6, 21, 0.05, 0.08, 16], water: [-13.6, 24, 0.1, 0.12, 18], dining: [8.7, -2.8, -1.5, 0.1, 10], maze: [0.9, -12, 0.05, 0.14, 14], poets: [-15.4, -22, 0.05, 0.1, 12] },
     away: [3, 420],
   },
+  circus: {
+    start: [60, -60],
+    outside: { street: [60, 58, 0.5, 0.14, 26], high: [60, 60, 0.4, 0.75, 120], bend: [186, 0, 1.5, 0.14, 26] },
+    inside: { track: [-60, 14, 1.4, 0.16, 26], barrier: [20, 12, 0.3, 0.16, 24], gates: [-110, 6, -1.4, 0.14, 26] },
+    away: [60, 260],
+  },
   theatre: {
     start: [28, -420],
     outside: { high: [10, 80, 0.4, 0.75, 120], behind: [-92, 14, -1.5, 0.12, 40], columns: [28, -50, 3.1, 0.14, 22], south: [-38, 54, 0.1, 0.14, 20] },
@@ -163,7 +181,7 @@ try {
   page.on('response', (r) => r.status() >= 400 && console.log('NOT FOUND', r.status(), r.url().replace(/^https?:\/\/[^/]+/, '')))
   page.on('console', (m) => /^slow frame/.test(m.text()) && console.log(m.text()))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/WebSocket/.test(m.text()) && (bad++, console.log('console', m.text().slice(0, 500))))
-  await page.route('**/main.js*', async (r) => {
+  await page.route(DIR ? '**/b/*/main.js*' : '**/main.js*', async (r) => {
     const res = await r.fetch()
     await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,save,get path(){return path},get view(){return view}}' })
   })
