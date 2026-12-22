@@ -100,8 +100,9 @@ for (const [id, draw] of Object.entries(trades)) list[id] = { draw(b) { draw(b);
 
 // The bigger city's own kit: the house models its plan names, what hangs on blank side walls and across its lanes, and its
 // small shrines; with them whatever of the older houses is still wanted there (OLD).
-const city = process.argv.includes('city'), OLD = null // null: all of them, while some models are still stood in for
-const KINDS = process.env.KINDS?.split(',') || ['insula/row', 'taberna/fish', 'domus/atrium']
+const city = process.argv.includes('city'), OLD = ['towerLow', 'upright', 'balcony', 'leaningAwning', 'balconyAwning', 'domus', 'tavern', 'insula'] // the three houses the story lives in
+const KINDS = process.env.KINDS?.split(',') || ['insula/row', 'insula/balcony', 'insula/low', 'insula/modest', 'insula/cottage', 'insula/leaning', 'insula/tower', 'domus/atrium', 'domus/old', 'domus/garden',
+  'taberna/fish', 'taberna/herbs', 'taberna/books', 'thermopolium/row', 'thermopolium/rooms', 'thermopolium/vine', 'bakery/row', 'fullonica/row', 'horreum/oil']
 // Where each model's front wall stands, metres before the middle of its lot.
 const FRONT = { 'insula/row': 4.4, 'insula/cottage': 2.9, 'insula/leaning': 3.6, 'insula/balcony': 4.2, insula: 4.3, domus: 4.2, horreum: 3.95, thermopolium: 4, bakery: 4.6, taberna: 4.3, fullonica: 4.3 }
 // Where one walks in from the street, if not in the middle.
