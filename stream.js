@@ -663,6 +663,6 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     await wait
     plain.geometry.dispose()
   }
-  const api = (globalThis.__stream = { worker, camera, laid, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
+  const api = (globalThis.__stream = { worker, camera, laid, stats, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
   return api
 }

@@ -4,7 +4,7 @@ import * as world from './world.js'
 const KEY = 'panel', HOURS = (t) => new Date(t).toTimeString().slice(0, 8)
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(KEY + ':' + k)) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(KEY + ':' + k, JSON.stringify(v)) } catch {} } }
 const game = () => globalThis.romeTest
-const place = (p) => { try { return (world.district?.(p)?.name || world.district?.(p) || 'Rome') + '' } catch { return 'Rome' } }
+const place = (p) => { try { return world.district(p.x, p.z) || 'Rome' } catch { return 'Rome' } }
 const at = (p) => (p ? `${place(p)} (${Math.round(p.x)}, ${Math.round(p.z)})` : 'the title')
 
 // ---- The mark. A page that is closed or left says so; one that Safari ends says nothing.
@@ -17,18 +17,39 @@ if (before && !before.left) {
   store.set('restarts', restarts)
 }
 let mb = ''
-const mark = (left = false) => store.set('mark', { began, now: Date.now(), at: at(game()?.p), away: document.hidden, left, lost, mb })
+let left = false // (Safari says "hidden" after "leaving")
+const mark = () => store.set('mark', { began, now: Date.now(), at: at(game()?.p), away: document.hidden, left, lost, mb })
 mark()
 setInterval(mark, 4000)
-addEventListener('pagehide', () => mark(true))
-addEventListener('pageshow', () => mark())
+addEventListener('pagehide', () => ((left = true), mark()))
+addEventListener('pageshow', () => ((left = false), mark()))
 document.addEventListener('visibilitychange', () => mark())
 
 // ---- Frames
 const gaps = []
 let last = 0
+// This runs before the game's own frame, so what changed since the last call is what the last frame did. For a frame
+// over 50 ms it is kept: the last twenty go with Copy.
+const slow = [], bell = new MessageChannel()
+let was = null, from = 0, script = 0
+bell.port1.onmessage = () => (script = performance.now() - from)
+const now = () => {
+  const q = globalThis.__stream, s = q?.stats, i = game()?.view?.renderer?.info
+  return { squares: s?.made || 0, 'building files': s?.fetched || 0, 'KB sent by the loader': Math.round((s?.bytes || 0) / 1024), 'ground or paving squares': q?.laid?.made || 0, 'MB of them': +((q?.laid?.bytes || 0) / 1048576).toFixed(1), shaders: i?.programs?.length || 0, meshes: i?.memory.geometries || 0, textures: i?.memory.textures || 0 }
+}
 const frame = (t) => {
-  if (last && !document.hidden) gaps.push([t, t - last])
+  const is = now()
+  if (last && !document.hidden) {
+    gaps.push([t, t - last])
+    if (t - last > 50 && was) {
+      const did = Object.entries(is).map(([k, v]) => [k, +(v - was[k]).toFixed(1)]).filter(([, v]) => v).map(([k, v]) => (v > 0 ? '+' : '') + v + ' ' + k)
+      slow.push(`${((Date.now() - began) / 1000).toFixed(0)} s: ${Math.round(t - last)} ms (script ${Math.round(script)}) at ${at(game()?.p)}: ${did.join(', ') || 'the loader did nothing'}`)
+      if (slow.length > 20) slow.shift()
+    }
+  }
+  was = is
+  from = performance.now()
+  bell.port2.postMessage(0)
   last = t
   while (gaps.length && gaps[0][0] < t - 10000) gaps.shift()
   requestAnimationFrame(frame)
@@ -61,7 +82,7 @@ setTimeout(weigh, 6000)
 
 // ---- The panel
 const css = document.createElement('style')
-css.textContent = `#testPanel{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 132px);z-index:4000;font:11px/1.45 ui-monospace,Menlo,monospace;color:#f6ead0;background:#1b1412d9;border:1px solid #c9a35a66;border-radius:10px;max-width:228px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+css.textContent = `#testPanel{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 132px);z-index:3;font:10px/1.4 ui-monospace,Menlo,monospace;color:#f6ead0;background:#1b1412d9;border:1px solid #c9a35a66;border-radius:10px;max-width:190px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #testPanel button{font:600 12px system-ui;color:#ffe1ab;background:#3a2019;border:1px solid #c9a35a88;border-radius:8px;min-height:44px;min-width:44px;padding:0 12px}
 #testPanel .body{display:none;padding:6px 10px 8px;white-space:pre-wrap}#testPanel.open .body{display:block}#testPanel .row{display:none;gap:6px;padding:0 8px 8px}#testPanel.open .row{display:flex}
 #testPanel .open-it{display:block;border:0;background:none}#testPanel.open .open-it{display:none}#testPanel .bad{color:#ffb38f}`
@@ -81,7 +102,7 @@ function text() {
     `${span ? (n / span).toFixed(0) : '-'} frames a second`,
     `worst in 10 s: ${worst.toFixed(0)} ms, ${over} over 50`,
     `at ${at(g?.p)}`,
-    s ? `areas: ${s.areas.in || 0} in, ${s.made} made\nbuildings: ${s.halls.in || 0} in, ${s.fetched} files${s.fetchFailed ? ', ' + s.fetchFailed + ' FAILED' : ''}\nground+paving ${s.laidMB} MB` : 'loading by area: OFF',
+    s ? `areas: ${s.areas.in || 0} in, ${s.made} made\nbuildings: ${s.halls.in || 0} in, ${s.fetched} files${s.fetchFailed ? ', ' + s.fetchFailed + ' FAILED' : ''}\nground+paving near him ${s.laidMB} MB, most ${s.laidPeakMB}` : 'loading by area: OFF',
     `scene ${arrays.toFixed(0)} MB, textures ${textures.toFixed(0)} MB`,
     `played ${((Date.now() - began) / 60000).toFixed(1)} min${lost ? `, graphics lost ${lost}x` : ''}`,
   ].join('\n')
@@ -93,7 +114,7 @@ function tick() {
 }
 setInterval(tick, 1000)
 $('.copy').onclick = async () => {
-  const all = ['Rometerra test ' + globalThis.rome?.build, new Date().toISOString(), text(), 'screen ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, navigator.userAgent, ...restarts.map((r) => new Date(r.when).toISOString() + ' ' + r.text), ...errors.slice(-6).map((e) => 'error: ' + e)].join('\n')
+  const all = ['Rometerra test ' + globalThis.rome?.build, new Date().toISOString(), text(), 'screen ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, navigator.userAgent, ...restarts.map((r) => new Date(r.when).toISOString() + ' ' + r.text), slow.length ? 'Frames over 50 ms, the last ' + slow.length + ':' : 'No frame over 50 ms', ...slow, ...errors.slice(-6).map((e) => 'error: ' + e)].join('\n')
   let ok = false
   try { await navigator.clipboard.writeText(all); ok = true } catch {
     const t = document.createElement('textarea')
@@ -108,4 +129,4 @@ $('.copy').onclick = async () => {
 }
 document.body.append(box)
 document.querySelector('#world')?.addEventListener('webglcontextlost', () => (lost++, mark()))
-globalThis.romePanel = { text, restarts, errors, mark }
+globalThis.romePanel = { slow, text, restarts, errors, mark }

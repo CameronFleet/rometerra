@@ -30,6 +30,7 @@ import { paving as pave, frontsOf, basesOf } from './paving.js'
 import { packScene } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
+import { option } from './stream-plan.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -1457,7 +1458,8 @@ export function createView(canvas, state) {
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
   // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
   // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
-  const layings = [[groundLaying, 330], [roadway.laying, 150]].filter(([l]) => l) // [what, metres in sight]
+  const layings = [[groundLaying, 330], [roadway.laying, 150]].filter(([l]) => l)
+  if (roadway.laying) roadway.laying.load = option('pave', roadway.laying.load) // [what, metres in sight]
   const stream = watch.stream ? createStream({ root: rome, renderer, camera, scene, watch, material: kit.material, cut, layings }) : null
   stream?.compile()
   let bringing = null

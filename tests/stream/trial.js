@@ -49,22 +49,50 @@ await page.locator('#begin').tap()
 await wait(9000)
 const firstStep = Date.now()
 if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/trial-start.png' })
-// The opening's cards, if any, then a walk between areas.
-const walk = await page.evaluate(async () => {
-  const { nearest, route } = await import(document.querySelector('script[src*="main.js"]').src.replace('main.js', 'world.js')), p = romeTest.p, line = route(nearest({ x: 0, z: 15 }), nearest({ x: -112, z: -537 })), t0 = performance.now()
-  let s = 0, k = 0
-  await new Promise((ok) => { let last = performance.now(); const f = () => { const now = performance.now(); let go = ((now - last) / 1000) * 15; last = now; while (go > 0 && k < line.length) { const q = line[k], d = Math.hypot(q.x - p.x, q.z - p.z); if (d <= go) (p.x = q.x), (p.z = q.z), (go -= d), (s += d), k++; else (p.x += ((q.x - p.x) * go) / d), (p.z += ((q.z - p.z) * go) / d), (s += go), (go = 0) } k < line.length && now - t0 < 60000 ? requestAnimationFrame(f) : ok() }; requestAnimationFrame(f) })
-  return Math.round(s)
-})
+// The opening's cards, if any, then a walk between areas. LONG=1: some minutes, up a stair, into two great buildings, and
+// a reload in the middle.
+const walkTo = (stops, pace, most) => page.evaluate(async ([stops, pace, most]) => {
+  const { nearest, route } = await import(document.querySelector('script[src*="main.js"]').src.replace('main.js', 'world.js')), p = romeTest.p
+  let s = 0, worst = 1e9
+  const t0 = performance.now(), reached = []
+  for (const [x, z] of stops) {
+    const line = route({ x: p.x, z: p.z }, nearest({ x, z }))
+    let k = 0
+    await new Promise((ok) => { let last = performance.now(); const f = () => { const now = performance.now(); let go = Math.min(0.1, (now - last) / 1000) * pace; last = now; while (go > 0 && k < line.length) { const q = line[k], d = Math.hypot(q.x - p.x, q.z - p.z); if (d <= go) (p.x = q.x), (p.z = q.z), (go -= d), (s += d), k++; else (p.x += ((q.x - p.x) * go) / d), (p.z += ((q.z - p.z) * go) / d), (s += go), (go = 0) } const m = globalThis.__stream?.state().missing; if (m < worst) worst = m; k < line.length && now - t0 < most ? requestAnimationFrame(f) : ok() }; requestAnimationFrame(f) })
+    reached.push(Math.round(Math.hypot(p.x - x, p.z - z)))
+  }
+  return { s: Math.round(s), missing: worst, reached }
+}, [stops, pace, most])
+let walk = 0
+if (process.env.LONG) {
+  const { stairs } = await import('../../stairs.js'), up = stairs.find((o) => o.key === 'steps-arx').segs, top = up.at(-1), ends = [[up[0].x, up[0].z], [top.x + top.dx * top.l, top.z + top.dz * top.l]]
+  await page.locator('#questCard button').first().tap().catch(() => {})
+  const a = await walkTo([ends[0], ends[1], [-425, -400], [-425, -429]], 12, 100000)
+  if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/long-pantheon.png' })
+  console.log('first part:', JSON.stringify(a), JSON.stringify(ends))
+  const here = await page.evaluate(() => [romeTest.p.x, romeTest.p.z])
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 6000))) // (it saves by itself)
+  await page.reload()
+  await page.waitForFunction(() => globalThis.romeTest?.view, null, { timeout: 60000 })
+  await wait(1500)
+  await page.locator('#begin').tap()
+  await wait(3000)
+  const back = await page.evaluate(() => [romeTest.p.x, romeTest.p.z]), off = Math.hypot(back[0] - here[0], back[1] - here[1])
+  check('a reload in the middle: he wakes where he was, and it is not called a crash', off < 60 && (await page.evaluate(() => romePanel.restarts.length)) === 0, off.toFixed(1) + ' m off')
+  const b = await walkTo([[43, -154], [226, 30], [345, 124], [188, -75]], 12, 100000)
+  console.log('second part:', JSON.stringify(b)); if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/long-end.png' })
+  walk = a.s + b.s
+  check('nothing unfinished near him on the way', Math.min(a.missing, b.missing) > 60, Math.min(a.missing, b.missing) + ' m')
+} else walk = (await walkTo([[0, 15], [-112, -537]], 15, 60000)).s
 await wait(5000)
 const walked = Date.now()
-const state = await page.evaluate(() => ({ s: globalThis.__stream?.state(), csp: __csp, panel: romePanel.text(), keys: [...Array(localStorage.length)].map((_, i) => localStorage.key(i)) }))
+const state = await page.evaluate(() => ({ slow: romePanel.slow, s: globalThis.__stream?.state(), csp: __csp, panel: romePanel.text(), keys: [...Array(localStorage.length)].map((_, i) => localStorage.key(i)) }))
 if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/trial-walked.png' })
 check('walked between areas', walk > 300, walk + ' m; ' + state.s?.areas.in + ' squares in, ' + state.s?.made + ' made, ' + state.s?.fetched + ' building files, failed ' + state.s?.fetchFailed)
 check('loading by area is on, on the bigger map', state.s?.stage === 'ready' && state.s.fetchFailed === 0)
 check('nothing refused by the security policy', state.csp.length === 0, state.csp.slice(0, 5).join(' | '))
 check('no errors or warnings', said.length === 0, said.slice(0, 5).join(' | '))
-console.log('the panel says:\n  ' + state.panel.replaceAll('\n', '\n  ')); console.log('its keys:', state.keys.join(', '))
+console.log('the panel says:\n  ' + state.panel.replaceAll('\n', '\n  ')); console.log('frames over 50 ms:\n  ' + state.slow.join('\n  ')); console.log('its keys:', state.keys.join(', '))
 const real = () => blank.evaluate(() => ({ all: Object.fromEntries([...Array(localStorage.length)].map((_, i) => [localStorage.key(i), localStorage.getItem(localStorage.key(i))])), session: sessionStorage.getItem('rometerra.reload') }))
 const same = async (when) => { const now = await real(), l = Object.entries(LIVE).every(([k, v]) => now.all[k] === v), extra = Object.keys(now.all).filter((k) => !(k in LIVE) && !k.startsWith('rometerra-test/')); check('the live save is the same, byte for byte, ' + when, l && !extra.length, extra.join()) ; return now }
 const now = await same('after playing')

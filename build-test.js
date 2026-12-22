@@ -54,12 +54,16 @@ const guard = `<script>
       window.WebSocket = class { constructor() { throw Error('The test build meets nobody') } }
     </script>
     `
+// On the title, in the page itself, so that a browser too old for the scripts shows it too.
+const note = `<div id="testNote" style="position:fixed;inset:auto 0 0;z-index:9000;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#201a18e6;color:#f3e6c8;font:12px/1.4 system-ui;text-align:center;pointer-events:none">TEST BUILD, for iOS 16.4 or later. It has a save of its own; your journey in the real game is not touched. If something goes wrong, tell Tiro what happened, and the position shown.</div>
+    <script>addEventListener('click', (e) => e.target.closest?.('#begin') && document.querySelector('#testNote')?.remove(), true); if (!window.DecompressionStream) document.querySelector('#testNote').textContent = 'This test needs iOS 16.4 or later.'</script>
+    `
 await change(join(out, 'index.html'), [
   ['    <script>\n      // The page and its scripts are one build', '    ' + guard + '<script>\n      // The page and its scripts are one build'],
   ['<link rel="manifest" href="app.webmanifest">', ''],
   ['<title>Rometerra • Rome of Legend</title>', '<title>TEST • Rometerra</title>\n    <meta name="robots" content="noindex,nofollow" />'],
   ["if (/^(127\\.0\\.0\\.1|localhost|\\[::1\\])$/.test(location.hostname) && new URLSearchParams(location.search).get('map') === '2') document.write", 'document.write'],
-  [`<script type="module" src="b/${first}/main.js"`, `<script type="module" src="b/${first}/test-panel.js"></script>\n    <script type="module" src="b/${first}/main.js"`],
+  [`<script type="module" src="b/${first}/main.js"`, `${note}<script type="module" src="b/${first}/test-panel.js"></script>\n    <script type="module" src="b/${first}/main.js"`],
 ])
 const page = join(out, 'index.html')
 await writeFile(page, (await readFile(page, 'utf8')).replaceAll(first, build))
