@@ -189,7 +189,7 @@ export function wallThings() {
 }
 
 // ---- What grows there. The plan gives patches and a kind for each; the pieces are thrown here.
-const CROWN = { pineA: [13.4, 5], pineB: [11.8, 4.9], pineSmallA: [8.6, 3.9], pineSmallB: [7.7, 3.2], cypressA: [10, 1.1], cypressB: [7.6, 1], cypressSlim: [6.2, 0.6], oliveA: [4.7, 2.2], oliveB: [4.4, 2.6], fig: [4.6, 2.4], laurel: [5.1, 1.1], holmA: [8.3, 3.5], holmB: [9.3, 3.3], plane: [11.2, 4.7], pomegranate: [4.6, 2.4], beans: [2.6, 1] }
+const CROWN = { pineA: [13.4, 5], pineB: [11.8, 4.9], pineSmallA: [8.6, 3.9], pineSmallB: [7.7, 3.2], cypressA: [10, 1.1], cypressB: [7.6, 1], cypressSlim: [6.2, 0.6], oliveA: [4.7, 2.2], oliveB: [4.4, 2.6], fig: [4.6, 2.4], laurel: [5.1, 1.1], holmA: [8.3, 3.5], holmB: [9.3, 3.3], plane: [11.2, 4.7], pomegranate: [4.6, 2.4], beans: [2.6, 1], reeds: [2.3, 1.4], hedge: [2.2, 2], roses: [1.3, 2.6], wheat: [1.2, 2.2], herbs: [1, 1.7], flax: [1, 1.7], madder: [0.6, 1.7], lettuces: [0.6, 2.6], bouquet: [0.8, 0.6] }
 // [metres between them, how many of those places are filled, [piece, share] ...]; a piece ending in * comes in three slopes.
 const KINDS = {
   cypress: [4.2, 0.9, ['cypressA', 3], ['cypressB', 3], ['cypressSlim', 2]],
@@ -207,7 +207,7 @@ export const hides = (x, z, top, wide) => looks.some((q) => {
   const a = x - q.x, b = z - q.z, along = Math.abs(a * q.dx + b * q.dz), side = Math.abs(b * q.dx - a * q.dz)
   return Math.hypot(a, b) < 6 + wide || (along < 27 && side < wide + 1 + along * 0.06 && top > q.y + along * 0.25)
 })
-const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|holm|plane|pomegranate|orchard|beans|rock|boulders)/
+const TALL = /^(shrub|myrtle|broom|bramble|laurel|olive|fig|pine|cypress|holm|plane|pomegranate|orchard|beans|reeds|hedge|bouquet|rock|boulders)/
 const LOT = 12 // metres: what stands in one square of this is one thing, so few have to be looked at each frame
 const WEEDS = 42 // metres from a stair's end
 const CORNER = 20 // metres from where streets bend or meet

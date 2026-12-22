@@ -37,10 +37,15 @@ export function garden({ x: X, z: Z, yaw, w, d }) {
   if (kind === 1) for (const u of [-1, 0, 1]) put('beans', u * half * 1.35, 0.1, { s, sy: 0.85 })
   else { put('cabbages', -half, 0.1, { s, sx: half / 1.95 }); kind ? (put('beans', half * 0.55, 0.1, { s, sy: 0.85 }), put('beans', half * 1.5, 0.1, { s, sy: 0.85 })) : put('cabbages', half, 0.1, { s, sx: half / 1.95, yaw }) }
 }
-// ---- A bed of the market gardens, 5 by 1.65: a row of vines, beans, or flowers for garlands.
+// ---- A bed of the market gardens, 5 by 1.65: a row of vines, beans, or lettuces and flowers for garlands.
 export function bed(x, z) {
-  const kind = Math.floor(roll(x, z, 6) * 3), y = elevation(x, z)
-  if (kind === 0) plant('vines', x, y, z)
-  else if (kind === 1) plant('beans', x, y - 0.05, z, { yaw: Math.PI / 2, sy: 0.8, sz: 1.25 })
-  else for (const u of [-1.6, 0, 1.6]) plant('flowers', x + u, y + 0.12, z, { s: 0.52, yaw: u + x })
+  const v = roll(x, z, 6), y = elevation(x, z)
+  if (v < 0.18) plant('vines', x, y, z)
+  else if (v < 0.36) plant('beans', x, y - 0.05, z, { yaw: Math.PI / 2, sy: 0.8, sz: 1.25 })
+  else plant('lettuces', x, y, z, { yaw: v < 0.68 ? 0 : Math.PI })
+}
+// ---- A clump in the open: grass mostly, flowers and low bushes among it (sprouts.js draws them with the ground).
+export function tuft(sprout, x, z) {
+  const v = roll(x, z, 7)
+  sprout(v < 0.52 ? 'grass' : v < 0.72 ? 'flowers' : 'shrub', x, 0, z, 0.8 + roll(x, z, 8) * 0.35, roll(x, z, 9) * 6.283)
 }

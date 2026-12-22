@@ -129,9 +129,9 @@ if (city) {
 const hills = process.argv.includes('hills'), into = hills ? 'hills' : city ? 'city-houses' : 'houses'
 if (hills) {
   for (const id in list) delete list[id]
-  const [{ default: scalae }, { default: horti }] = await Promise.all([import('./models/scalae.js'), import('./models/horti.js')])
+  const [{ default: scalae }, { default: horti }, { default: plants }] = await Promise.all([import('./models/scalae.js'), import('./models/horti.js'), import('./models/plants.js')])
   const skip = /^(hill|hills|bank|sides|lawn|terraces|cart|ramp|turn|path)|^open/ // the gallery's own ground, and what the game lays itself
-  for (const { pieces } of [scalae, horti]) for (const [id, m] of Object.entries(pieces)) if (!skip.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+  for (const { pieces } of [scalae, horti, plants]) for (const [id, m] of Object.entries(pieces)) if (!skip.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
 }
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: town-mesh.js puts the tag and the sway there
 function pack(m, tag, sway, unit) {
