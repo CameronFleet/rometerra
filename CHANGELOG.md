@@ -7,11 +7,13 @@
 - "Go" to something in the other place leads to the barge and carries on when you land. The arrow says so too.
 - In Ostia: four neighbours to talk to, a metal seller, a money-changer who honours your deposit in the Forum, the sounds of the quay and the beach, and the name of each part as you walk into it.
 - Rome's street events, street names and news of Cacus stay in Rome.
+- After the review: Ostia's models (10 MB, about 2 MB on the way) are fetched only for a player who comes near the quay, has a goal down there or has been before; a download that fails or stops can be tried again at once. A save made in Ostia opens at the quay in the build before this one. Opening a panel no longer pulls Lucius into the treasury during The Doors of Saturn. The two roads out of Ostia run on out of sight. People show a little better at night there. Otto's name keeps off Lucius's head.
+- Men, not oxen, pull the tow rope: no source nearer than AD 537 has the oxen. Other lines nobody could confirm for 49 BC are gone (FACTS.md).
 
 ## Ostia, walkable by barge (art, W2)
 
 - Ostia as it may have stood in 49 BC: a river quay with its cranes, barges and sea-going ships, the old fort and the new walls and gates, the main street, the grain office and its scales, warehouses, four small temples, the temple of Hercules, shops, a tavern, houses and yards, the beach, the cove and the salt marsh. What is known, likely and guessed is at the top of `ostia.js`, and so is the table of places for the quests to come.
-- The models are drawn by `node tools/ostia/bake.mjs` into `ostia-town.js`; the town is one draw call, with distant versions and faded roofs kept inside the budget. `node tests/ostia-walk.js` walks round it and checks the budget and the camera.
+- The models are drawn by `node tools/ostia/bake.mjs` into `ostia-town.json`, fetched only when it is needed; the town is one draw call, with distant versions and faded roofs kept inside the budget. `node tests/ostia-walk.js` walks round it and checks the budget and the camera.
 
 ## A better-looking Rome (after the graphics test)
 

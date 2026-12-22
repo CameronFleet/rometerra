@@ -96,3 +96,18 @@ test('big notices take turns, wait behind a card and come back after it', () => 
   run(1)
   assert.deepEqual([...up], ['late'])
 })
+test('a newer notice with the same id waits behind an open panel', () => {
+  let panel = false
+  const seen = [],
+    q = noticeQueue({ blocked: () => panel }),
+    place = (name) => ({ id: 'place', secs: 3, show: () => seen.push(name), hide: () => {}, cover: () => {} })
+  q.push(place('Ostia'))
+  q.tick(0.1)
+  panel = true
+  q.push(place('The forum'))
+  q.tick(0.1)
+  assert.deepEqual(seen, ['Ostia'])
+  panel = false
+  q.tick(0.1)
+  assert.deepEqual(seen, ['Ostia', 'The forum'])
+})

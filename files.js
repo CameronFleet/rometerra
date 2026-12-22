@@ -13,6 +13,7 @@ export const types = {
   png: 'image/png',
   webmanifest: 'application/manifest+json',
   txt: 'text/plain',
+  json: 'application/json',
   svg: 'image/svg+xml',
 }
 export const publicFiles = new Set(
@@ -55,7 +56,7 @@ for (const k of ['guide.js', 'guide-ui.js']) publicFiles.add(k)
 // M2-W11: the streets' lines and the houses' turns, and the open ground they keep clear.
 for (const k of ['streetplan.js', 'clearings.js']) publicFiles.add(k)
 // M3: the vertex diet, regions outside the walls and Ostia.
-for (const k of ['pack.js', 'regions.js', 'stow.js', 'ostia.js', 'ostia-view.js', 'ostia-town.js', 'ostia-mesh.js', 'ostia-ground.js', 'ostia-crowd.js', 'ostia-signs.js', 'barge.js', 'barge-view.js', 'abroad.js', 'region-map.js', 'quests/text-ostia.js']) publicFiles.add(k)
+for (const k of ['pack.js', 'regions.js', 'stow.js', 'ostia.js', 'ostia-view.js', 'ostia-town.json', 'ostia-mesh.js', 'ostia-ground.js', 'ostia-crowd.js', 'ostia-signs.js', 'barge.js', 'barge-view.js', 'abroad.js', 'region-map.js', 'quests/text-ostia.js']) publicFiles.add(k)
 for (const k of ['pack.js', 'drape.js', 'ground.js', 'compita.js', 'yards.js', 'savespot.js']) publicFiles.add(k) // graphics round
 // 22 Dec: the three landmark buildings: where they stand, how they are drawn, and their models.
 for (const k of ['landmarks.js', 'landmark-view.js', 'landmark-far.js', 'landmark-near-portunus.js', 'landmark-near-round.js', 'landmark-near-tabularium.js']) publicFiles.add(k)
@@ -66,3 +67,4 @@ export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'city-data.js']) publicFiles.add(k)
+publicFiles.add('whole.js') // 22 Dec: one build's files only

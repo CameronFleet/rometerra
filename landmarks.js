@@ -92,6 +92,8 @@ for (const o of landmarks) {
   o.s = Math.sin(o.yaw)
   o.reach = (Math.hypot(o.w, o.d) / 2) * o.scale + 2
 }
+// Their whole plots, as world.js landmarkLots gives the other great buildings'.
+export const landmarkPlots = landmarks.map((o) => ({ kind: o.id, x: o.x, z: o.z, w: o.w * o.scale, d: o.d * o.scale, yaw: o.yaw }))
 const west = [Math.min(...landmarks.map((o) => o.x - o.reach)), Math.max(...landmarks.map((o) => o.x + o.reach))]
 // Into a building's own metres and back.
 export const inside = (o, x, z) => [((x - o.x) * o.c - (z - o.z) * o.s) / o.scale, ((x - o.x) * o.s + (z - o.z) * o.c) / o.scale]

@@ -58,41 +58,6 @@
    "z": 389.5
   },
   {
-   "what": "game place",
-   "id": "lot:aquila-domus",
-   "x": -63.4,
-   "z": -179.7,
-   "say": "the plan’s plot is at (-87, -180.7)"
-  },
-  {
-   "what": "game place",
-   "id": "site:northturn",
-   "x": -219,
-   "z": -90,
-   "say": "partly inside a house"
-  },
-  {
-   "what": "game place",
-   "id": "shortcut:tarpeian-descent:to",
-   "x": -221,
-   "z": 27,
-   "say": "blocked on the real ground"
-  },
-  {
-   "what": "game place",
-   "id": "swim:campus:2:3",
-   "x": -539,
-   "z": -760,
-   "say": "blocked on the real ground"
-  },
-  {
-   "what": "game place",
-   "id": "rite:rite-saturn",
-   "x": -58,
-   "z": -5,
-   "say": "inside saturn"
-  },
-  {
    "what": "stair end",
    "id": "clivus-capitolinus-2",
    "end": "top",

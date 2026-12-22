@@ -143,7 +143,7 @@ export function ostiaList() {
     mark('river-mouth', 'The river mouth', 'Landmark', at('river-mouth')),
     mark('warehouse', 'The bonded warehouse', 'On the river quay', at('warehouse'), { tier: 1, pri: 6 }),
     mark('tavern', 'The Dolphin', 'Tavern', at('tavern'), { tier: 1, pri: 6 }),
-    mark('marsh', 'The salt pans', 'Outside Porta Romana', at('marsh'), { tier: 1, pri: 6 }),
+    mark('marsh', 'The salt marsh', 'Outside Porta Romana', at('marsh'), { tier: 1, pri: 6 }),
     mark('cove', 'The cove', 'Down the coast', at('cove'), { tier: 1, pri: 6 }),
   ]
   for (const [id, o] of Object.entries(text.people)) if (o.kind === 'talk') list.push(mark(id, o.name, o.role[0].toUpperCase() + o.role.slice(1), at(o.where), { f: 'people', kind: 'talk', tier: 1, pri: 5 }))
