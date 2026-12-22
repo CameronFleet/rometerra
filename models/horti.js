@@ -105,7 +105,7 @@ const heads = (b, x, y, z, r, c, n = 4) => b.at(x, y, z, () => b.lathe([[r, 0, 0
 const MASTIC = [0x5a7238, 0x809a4a, 0xaabf64], MYRTLE = [0x47683a, 0x63904a, 0x8fb560], DRY = [0xecd688, 0xdcc470, 0xcbbd6c, 0xf2e2a4], FRESH = [0x92b056, 0xa8be62, 0x7f9d48]
 // Leafy, never a boulder: a dark core under big single leaves that point up and out.
 function bush(b, Y, L, tones, n, w) {
-  for (const [i, [x, z, r, h]] of (b.fine ? L : L.slice(0, 2)).entries()) { const T = tones[i % tones.length]; lump(b, [x, Y(z) + h * 0.3, z], [r * (b.fine ? 0.72 : 1.1), h * (b.fine ? 0.5 : 0.68), r * (b.fine ? 0.72 : 1.1)], { n: 5, k: b.fine ? 1 : 2, rag: 0.3, tones: b.fine ? [T[0], T[1], T[1]] : T, s: i * 2 + 1, under: 1.2 }) }
+  for (const [i, [x, z, r, h]] of (b.fine ? L : L.slice(0, 2)).entries()) { const T = tones[i % tones.length]; lump(b, [x, Y(z) + h * 0.3, z], [r * (b.fine ? 0.72 : 1.1), h * (b.fine ? 0.5 : 0.68), r * (b.fine ? 0.72 : 1.1)], { n: 5, k: b.fine ? 1 : 2, rag: 0.3, tones: b.fine ? [T[0], T[1], T[1]] : T.map((c) => dim(c, 0.74)), s: i * 2 + 1, under: 1.2 }) }
   if (b.fine) for (const i of range(n)) { const [x, z, r, h] = L[i % L.length], j = Math.floor(i / L.length), a = j * 2.4 + i, e = Math.asin(Math.min(0.97, 0.05 + (0.95 * (j + 0.5)) / Math.ceil(n / L.length))), T = tones[(i % L.length) % tones.length], q = (o, d, u = 0) => [x + Math.sin(a + d) * Math.cos(e) * r * o, Y(z) + h * 0.28 + (Math.sin(e) * 0.72 * o + u) * h, z + Math.cos(a + d) * Math.cos(e) * r * o], W = w * (1 + 0.8 * Math.sin(e)); leaf(b, q(0.8, -W, -0.12), q(0.8, W, -0.12), q(1.02 + 0.14 * fleck(i, 2), 0, 0.1), mix(T[1], T[2], 0.15 + 0.85 * fleck(i, 6)), [0.9, 0.9, 1.2], [Math.sin(a), 1, Math.cos(a)]) }
 }
 const COVER = {
@@ -133,7 +133,8 @@ const cap = (trail) => (b) => {
 }
 const crevice = (b) => { // one bush out of a crack: capers grow like this on old walls
   if (!b.level) return b.tri([0, 0, -0.3], [0.02, 0, -0.3], [0, 0.02, -0.3], GRASS)
-  const F = b.fine; b.sway(0.05, () => { lump(b, [0, 0.05, 0.12], [0.5, 0.36, 0.34], { n: F ? 6 : 5, k: F ? 2 : 1, rag: 0.26, tones: [0x4a6e3a, 0x6f9548, 0x9dbb62], s: 2, under: 0.9 }); for (const i of range(F ? 15 : 5)) { const x = -0.55 + (1.1 * (i + 0.5)) / (F ? 15 : 5), L = 0.5 + 0.6 * fleck(i, 2); leaf(b, [x * 0.7 - 0.1, 0, 0.3], [x * 0.7 + 0.1, 0, 0.3], [x * 1.3, -L, 0.24], i % 2 ? 0x6f9548 : 0x86a855) } if (F) for (const i of range(6)) b.at(-0.35 + 0.14 * i, 0.12 + 0.2 * fleck(i, 3), 0.42, () => b.lathe([[0.07, 0], [0, 0.07]], 4, 0xfff0f0), i, 1, 1) })
+  const F = b.fine, T = [0x5f8a44, 0x7fa852, 0xa9c66c]
+  b.sway(0.05, () => { lump(b, [0, 0.02, 0.05], [0.36, 0.26, 0.24], { n: 5, k: F ? 2 : 1, rag: 0.3, tones: T, s: 2, under: 0.9 }); for (const i of range(F ? 46 : 9)) { const a = i * 2.4, e = fleck(i, 1), o = 0.22 + 0.26 * fleck(i, 2), x = Math.sin(a) * o * 1.35, y = Math.cos(a) * o * 0.9 - 0.12 * e, z = 0.12 + 0.3 * (1 - o * 1.6), L = 0.34 + 0.3 * e, w = F ? 0.1 : 0.2, u = Math.sin(a), v = Math.cos(a) * 0.7 - 0.55; leaf(b, [x - v * w, y + u * w, z], [x + v * w, y - u * w, z], [x + u * L, y + v * L, z + 0.14 - 0.12 * e], mix(T[0], T[2], fleck(i, 6)), [0.9, 0.9, 1.1], [0, 0.3, 1]) } if (F) for (const i of range(5)) b.at(-0.36 + 0.19 * i, -0.02 + 0.3 * (fleck(i, 3) - 0.4), 0.36, () => b.lathe([[0.055, 0], [0, 0.05]], 5, 0xffe4ec), i, 1, 1) })
 }
 // ------------------------------------------------------------ 3. gardens
 const bed = (b, x, w, d, h = 0.2) => { if (!b.level) return b.box(x, -0.4, 0, w, h + 0.4, d, SOIL, 'flrt'); const e = 0.16, y = -0.45, p = (s, t, i, Y) => [x + s * (w / 2 - i), Y, t * (d / 2 - i)]; for (const [a, c] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) b.quad(p(...a, 0, y), p(...c, 0, y), p(...c, e, h), p(...a, e, h), dim(SOIL, 0.9)); b.quad(p(-1, 1, e, h), p(1, 1, e, h), p(1, -1, e, h), p(-1, -1, e, h), SOIL) }
@@ -167,7 +168,7 @@ function pergola(b) { // 4.4 x 3.2, 2.75 clear below
 function vines(b) { // a row 5 long on stakes with a rail, as Varro has them; rows join end to end
   const F = b.fine
   if (!b.level) { b.box(0, 0.55, 0, 5, 1.1, 0.5, VINE[1], 'fblrt'); for (const x of [-1.8, 1.8]) for (const s of both) b.tri([x - s * 0.12, -0.4, 0], [x + s * 0.12, -0.4, 0], [x, 0.6, 0], P.wood); return }
-  for (const x of F ? [-2.4, -1.2, 0, 1.2, 2.4] : [-2.4, 0, 2.4]) b.limb([x, -0.5, 0], [x, 1.85, 0], 0.05, 0.045, P.oak, F ? 4 : 3, false)
+  for (const x of F ? [-2.4, -1.2, 0, 1.2, 2.4] : [-2.4, 0, 2.4]) b.limb([x, -0.5, 0], [x, 1.85, 0], 0.05, 0.03, P.oak, F ? 4 : 3, F)
   b.box(0, 1.5, 0, 5, 0.06, 0.06, P.pale, F ? 'fbtd' : 'ft')
   for (const x of F ? [-1.8, -0.6, 0.6, 1.8] : [-1.2, 1.2]) if (F) { b.limb([x, -0.4, 0.05], [x + 0.1, 0.7, 0], 0.075, 0.055, GREY, 4, false); b.limb([x + 0.1, 0.7, 0], [x - 0.12, 1.5, 0], 0.055, 0.04, GREY, 3, false) } else b.limb([x, -0.4, 0], [x, 1.4, 0], 0.07, 0.05, GREY, 3, false)
   b.sway(0.03, () => { for (const i of range(F ? 5 : 3)) lump(b, [F ? -2 + i : -1.65 + i * 1.65, 1.45, 0], [F ? 0.6 : 0.95, 0.38, 0.3], { n: 5, k: F ? 2 : 1, rag: 0.24, tones: VINE, s: i + 2, under: 0.9 }); fronds(b, F ? 78 : 22, (i) => { const n = F ? 78 : 22; return [-2.35 + (4.7 * (i + 0.5)) / n, 0.8 + 1.05 * fleck(i, 4), (i % 2 ? 1 : -1) * (0.16 + 0.12 * fleck(i, 5))] }, F ? 0.24 : 0.4) })
@@ -176,8 +177,8 @@ function vines(b) { // a row 5 long on stakes with a rail, as Varro has them; ro
 function vineTree(b) { // a vine married to a pollarded elm, with a swag to the next one, 5 m on
   const swag = (t) => [t * 5, 3.05 - 4 * 0.95 * t * (1 - t), 0], F = b.fine, ELM = [0x4f6e34, 0x6f9040, 0x93b054]
   if (!b.level) { trunk(b, [[0, -0.5, 0, 0.26], [0, 3.4, 0, 0.12]], 3, GREY); for (const i of range(5)) { const p = (q) => [Math.sin((q / 5) * tau) * 1.3, 3.7, Math.cos((q / 5) * tau) * 1.3]; b.tri(p(i), p(i + 1), [0, 5, 0], ELM[1]); b.tri(p(i + 1), p(i), [0, 2.8, 0], ELM[0]) } b.both(() => b.tri([0.3, 3, 0], [4.7, 3, 0], [2.5, 1.9, 0], VINE[1])); return }
-  trunk(b, F ? [[0, -0.6, 0, 0.36], [0.02, 0.4, 0, 0.24], [0.08, 1.8, 0, 0.2], [0, 3.2, 0, 0.16]] : [[0, -0.6, 0, 0.3], [0, 3.2, 0, 0.16]], F ? 6 : 4, 0x84694f)
-  if (F) for (const i of range(11)) { const p = (j) => { const a = j * 1.05; return [Math.sin(a) * 0.29, j * 0.3 - 0.1, Math.cos(a) * 0.29] }; b.limb(p(i), p(i + 1), 0.05, 0.045, GREY, 3, false) }
+  trunk(b, F ? [[0, -0.6, 0, 0.36], [0.02, 0.4, 0, 0.24], [0.08, 1.8, 0, 0.2], [0, 3.9, 0, 0.14]] : [[0, -0.6, 0, 0.3], [0, 3.9, 0, 0.14]], F ? 6 : 4, 0x84694f)
+  if (F) for (const i of range(11)) { const p = (j) => { const a = j * 1.05; const o = 0.31 - j * 0.013; return [Math.sin(a) * o, j * 0.3 - 0.1, Math.cos(a) * o] }; b.limb(p(i), p(i + 1), 0.05, 0.045, GREY, 3, false) }
   b.sway(0.04, () => {
     const L = F ? [[0.7, 3.7, 0.3, 0.8, 0.62], [-0.65, 3.65, 0.35, 0.8, 0.62], [0.05, 3.7, -0.7, 0.8, 0.62], [0, 4.45, 0, 0.8, 0.62]] : [[0, 3.95, 0, 1.3, 1.1]]
     L.forEach(([x, y, z, r, h], i) => lump(b, [x, y, z], [r, h, r], { n: 6, k: 2, rag: 0.18, tones: ELM, s: i }))
@@ -204,7 +205,7 @@ function hives(b) { // on a stone bench, facing the sun: two of woven withies da
   for (const x of [-1.15, 1.15]) b.box(x, -0.5, 0, 0.4, 0.86, 0.8, TUFA[1], 'fblr'); b.box(0, 0.36, 0, 3.1, 0.15, 0.96, TUFA[2], 'fblrtd')
   for (const [i, x] of [-1.05, -0.1].entries()) b.at(x, 0.51, 0, () => { b.lathe(F ? [[0.38, 0, 0.8], [0.43, 0.18], [0.39, 0.2, 0.8], [0.42, 0.4], [0.36, 0.42, 0.8], [0.35, 0.62], [0.27, 0.64, 0.8], [0.18, 0.82], [0, 0.92]] : [[0.4, 0], [0.4, 0.45], [0, 0.92]], F ? 9 : 5, F ? [0xd8a85c, 0xb8863f, 0xe0b468, 0xb8863f, 0xd8a85c, 0xb8863f, 0xe0b468, 0xc99a50] : 0xd4a558); b.box(0, 0.04, 0.42, 0.18, 0.1, 0.03, 0x3a2418, 'f') }, i)
   b.box(0.98, 0.51, 0, 0.92, 0.5, 0.86, 0xd9bd6c, 'fblrt'); if (F) { for (const i of range(5)) { b.box(0.98, 0.52 + i * 0.1, 0.44, 0.94, 0.03, 0.02, 0xa88a40, 'ft'); b.box(0.98, 0.52 + i * 0.1, -0.44, 0.94, 0.03, 0.02, 0xa88a40, 'bt') } b.box(0.98, 0.55, 0.455, 0.2, 0.09, 0.02, 0x3a2418, 'f'); for (const i of range(3)) b.box(0.7 + i * 0.28, 1.01, 0, 0.25, 0.05, 1, b.jit(0xc55230, 0.08), 'fblrt') }
-  if (F) { for (const [x, z] of [[-1.7, 0.6], [1.75, 0.5], [0.4, 0.85]]) blades(b, x, 0, z, 8, 0.5, 0.35, 0.05, [0x7f7aa8, 0x8d9a64, 0x9a86b8], x); for (const i of range(7)) b.at(-1.2 + 1.5 * fleck(i, 2), 0.9 + 0.8 * fleck(i, 3), 0.7 + 0.5 * fleck(i, 4), () => b.lathe([[0.03, 0], [0, 0.06]], 3, 0xf0b030)) }
+  if (F) { for (const [x, z] of [[-1.7, 0.6], [1.75, 0.5], [0.4, 0.85]]) blades(b, x, 0, z, 8, 0.5, 0.35, 0.05, [0xb4a4dc, 0xa8b878, 0xc6b0e4], x); for (const i of range(7)) b.at(-1.2 + 1.5 * fleck(i, 2), 0.9 + 0.8 * fleck(i, 3), 0.7 + 0.5 * fleck(i, 4), () => b.lathe([[0.03, 0], [0, 0.06]], 3, 0xf0b030)) }
 }
 function priapus(b) { // the garden's guardian: a fig-wood post with a bearded red face, wrapped in a cloak, reeds on his head to scare the birds
   const F = b.fine, WOODY = 0x9a6a42, RED = 0xc2432c, CLOAK = 0xd6a13a
@@ -235,7 +236,7 @@ function cistern(b) { // an open tank of plastered stone for watering, half cove
 function fence(b) { // reeds tied to two rails, 3 long, 1.35 high; pieces join end to end
   const F = b.fine
   if (!b.level) return b.box(0, -0.3, 0, 3, 1.5, 0.08, 0xc9ae68, 'fbt')
-  for (const x of [-1.42, 0, 1.42]) b.limb([x, -0.5, -0.07], [x, 1.42, -0.07], 0.06, 0.05, P.oak, F ? 5 : 3, false)
+  for (const x of [-1.42, 0, 1.42]) b.limb([x, -0.5, -0.07], [x, 1.42, -0.07], 0.06, 0.04, P.oak, F ? 4 : 3, F)
   for (const y of [0.35, 1.02]) b.box(0, y, 0.045, 3, 0.05, 0.045, P.wood, 'ftd')
   const n = F ? 34 : 15; for (const i of range(n)) { const x = -1.5 + (3 * (i + 0.5)) / n, w = (3 / n) * 0.47, h = 1.22 + 0.2 * fleck(i, 3), c = b.jit([0xcdb26c, 0xb79f5a, 0xd9c17f, 0xa9924e][Math.floor(fleck(i) * 4)], 0.05), l = 0.05 * (fleck(i, 5) - 0.5); b.both(() => { b.quad([x - w, -0.25, 0], [x + w, -0.25, 0], [x + w + l, h - 0.06, 0], [x - w + l, h - 0.06, 0], c, 0.75, 0.75, 1.03, 1.03); if (F) b.tri([x - w + l, h - 0.06, 0], [x + w + l, h - 0.06, 0], [x + l, h + 0.1, 0], dim(c, 0.95)) }) }
 }
@@ -244,7 +245,7 @@ const rubble = (gap) => (b) => {
   const top = (x) => (gap ? Math.max(0, Math.min(1, (Math.abs(x) - 0.75) / 0.75)) * 0.95 : 0.95)
   if (!b.level) { if (!gap) return b.box(0, -0.4, 0, 4, 1.3, 0.55, TUFA[0], 'fblrt'); for (const s of both) b.box(s * 1.5, -0.4, 0, 1, 1.15, 0.55, TUFA[0], 'fblrt'); return }
   const F = b.fine, R = F ? 4 : 2, h = 0.95 / R
-  for (const r of range(R)) { let x = -2; for (let i = 0; x < 1.99; i++) { let w = (F ? 0.36 : 0.95) * (0.8 + 0.5 * fleck(i, r + 3)); if (2 - x - w < 0.24) w = 2 - x; const m = x + w / 2, y = r * h; if (y + h * 0.6 < top(m) + 0.02) { const d = 0.6 - 0.05 * r, o = 0.05 * (fleck(i, r) - 0.5), up = y + h * 1.6 > top(m) || r === R - 1, H = h + (r ? 0 : 0.4) - 0.015, Y = r ? y : -0.4, z = d / 2 + o, e = F ? 0.045 : 0.01, c = b.jit([TUFA[0], TUFA[2], 0x9f9178, TUFA[1], 0xcdb184][Math.floor(fleck(i, r + 9) * 5)], 0.06); for (const s of both) b.quad([s * (x + e - m) + m, Y, s * z], [s * (x + w - e - m) + m, Y, s * z], [s * (x + w - e * 1.7 - m) + m, Y + H, s * (z - 0.05)], [s * (x + e * 1.4 - m) + m, Y + H, s * (z - 0.05)], c, 0.8, 0.8, 1, 1); if (up) b.box(m, Y + H - 0.06, 0, w - e, 0.06 + 0.07 * fleck(i, 7), d - 0.04, mix(c, 0xd8c8a0, 0.3), 'fblrt') } x += w } }
+  for (const r of range(R)) { let x = -2; for (let i = 0; x < 1.99; i++) { let w = (F ? 0.36 : 0.95) * (0.8 + 0.5 * fleck(i, r + 3)); if (2 - x - w < 0.24) w = 2 - x; const m = x + w / 2, y = r * h; if (y + h * 0.6 < top(m) + 0.02) { const d = 0.6 - 0.05 * r, o = 0.05 * (fleck(i, r) - 0.5), up = y + h * 1.6 > top(m) || r === R - 1, H = h + (r ? 0 : 0.4) - 0.015, Y = r ? y : -0.4, z = d / 2 + o, e = F ? 0.018 : 0.01, c = b.jit([TUFA[0], TUFA[2], 0x9f9178, TUFA[1], 0xcdb184][Math.floor(fleck(i, r + 9) * 5)], 0.06); for (const s of both) b.quad([s * (x + e - m) + m, Y, s * z], [s * (x + w - e - m) + m, Y, s * z], [s * (x + w - e * 2.6 * fleck(i, r + 2) - e - m) + m, Y + H, s * (z - 0.05)], [s * (x + e * 2.6 * fleck(i, r + 4) + e - m) + m, Y + H, s * (z - 0.05)], c, 0.8, 0.8, 1, 1); if (up) b.box(m, Y + H - 0.06, 0, w - e, 0.06 + 0.07 * fleck(i, 7), d - 0.04, mix(c, 0xd8c8a0, 0.3), 'fblrt') } x += w } }
   b.box(gap ? -1.5 : 0, -0.4, 0, gap ? 1 : 3.94, gap ? 1.1 : 1.28, 0.42, 0x5f4a34, F ? 'fblr' : 'lr'); if (gap) b.box(1.5, -0.4, 0, 1, 1.1, 0.42, 0x5f4a34, F ? 'fblr' : 'lr')
   if (gap) for (const i of range(F ? 9 : 4)) { const x = (fleck(i, 1) - 0.5) * 2, z = (i % 2 ? 1 : -1) * (0.42 + 0.6 * fleck(i, 2)), r = 0.13 + 0.12 * fleck(i, 3); b.at(x, r * 0.3, z, () => b.lathe([[1, -0.5], [0.85, 0.5], [0, 0.75]], 5, b.jit(TUFA[i % 4], 0.07)), i, [r * 1.3, r, r]) }
   if (F) for (const [i, [x, z]] of [[-1.7, 0.4], [1.75, 0.42], [-1.4, -0.42], [1.2, -0.45]].entries()) blades(b, x, 0, z, 5, 0.5, 0.25, 0.05, i % 2 ? DRY : FRESH, i)
@@ -304,7 +305,7 @@ const path = ({ d, h, w = S.path, steps = 0, kind = 'earth', bend, s = 0 }) => (
   const mid = (t) => { if (!bend) return [0, d / 2 - d * t, 0]; const R = d / bend, a = bend * t; return [R * (1 - Math.cos(a)), d / 2 - R * Math.sin(a), a] }
   const edge = (t, q) => { const [x, z, a] = mid(t), i = Math.round(t * 7), o = t === 0 || t === 1 ? 0.5 : 0.5 + 0.13 * (fleck(i + 3 * Math.sign(q), s) - 0.35); return [x + Math.cos(a) * q * 2 * o * w, z + Math.sin(a) * q * 2 * o * w] }
   const on = (t, q, y = 0.03) => { const [x, z] = edge(t, q); return [x, Y(t) + y, z] }
-  for (const i of range(n)) { const a = i / n, c = (i + 1) / n, tone = [DIRT, 0xcfa676, 0xc09463][i % 3]
+  for (const i of range(n)) { const a = i / n, c = (i + 1) / n, tone = dim(0xcaa06f, 0.96 + 0.07 * fleck(i, s))
     b.quad(on(a, -0.28, 0.02), on(a, 0.28, 0.02), on(c, 0.28, 0.02), on(c, -0.28, 0.02), dim(tone, 0.9)); for (const q of both) { const o = [on(a, q * 0.28, 0.02), on(a, q * 0.5, 0.05), on(c, q * 0.5, 0.05), on(c, q * 0.28, 0.02)]; b.quad(...(q > 0 ? o : o.reverse()), tone); if (b.level) { const k = [on(a, q * 0.5, 0.05), on(a, q * 0.62, -0.3), on(c, q * 0.62, -0.3), on(c, q * 0.5, 0.05)]; b.quad(...(q > 0 ? k : k.reverse()), i % 2 ? 0x9aa35f : GRASS) } } }
   if (!b.level) return
   const rise = h / (steps || 1)
