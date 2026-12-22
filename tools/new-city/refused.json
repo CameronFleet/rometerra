@@ -18,6 +18,86 @@
    "x": 28,
    "z": -16,
    "say": "not clear: blocked on the real ground at (29.5, -19.5)"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 45,
+   "drop": 14.7,
+   "x": -192,
+   "z": -24,
+   "street": "river-link-3"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 44,
+   "drop": 14.7,
+   "x": -181,
+   "z": -5,
+   "street": "steps-holitorium-4"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 24,
+   "drop": 14.7,
+   "x": -141,
+   "z": -57,
+   "street": "steps-asylum"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 69,
+   "drop": 14.7,
+   "x": -166,
+   "z": 19,
+   "street": "steps-holitorium-4"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 79,
+   "drop": 14.7,
+   "x": -156,
+   "z": 35,
+   "street": "jupiter-ridge"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 14,
+   "drop": 14.7,
+   "x": -144,
+   "z": -64,
+   "street": "asylum-steps-turn"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 74,
+   "drop": 14.7,
+   "x": -120,
+   "z": -24,
+   "street": "asylum-steps-foot"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 97,
+   "drop": 11.7,
+   "x": -105,
+   "z": -1,
+   "street": "clivus-capitolinus"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 5,
+   "drop": 6.2,
+   "x": 110,
+   "z": 134,
+   "street": "steps-palatine"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 5,
+   "drop": 4.9,
+   "x": -139,
+   "z": 30,
+   "street": "clivus-capitolinus-3"
   }
  ],
  "kept": 6197,
@@ -118,7 +198,7 @@
    "end": "end",
    "x": -35,
    "z": 297,
-   "room": 4350
+   "room": 4327
   },
   {
    "id": "lane-clivus-suburanus-1a2-9-2",
@@ -1203,7 +1283,7 @@
    "end": "start",
    "x": -253,
    "z": 304,
-   "next": 34
+   "next": 38
   },
   {
    "id": "lane-via-aurelia-6b1-230",
@@ -1903,7 +1983,7 @@
    "end": "end",
    "x": -406,
    "z": -179,
-   "next": 33
+   "next": 66
   },
   {
    "id": "lane-vicus-pallacinae-9a1-348",
@@ -2183,7 +2263,7 @@
    "end": "end",
    "x": -314,
    "z": 87,
-   "next": 25
+   "next": 47
   },
   {
    "id": "lane-vicus-trans-tiberim-4a2-391",

@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pack, bedIn } from '../../plan-code.js'
 import aedes from '../street/plan/aedes.js'
+import forica from '../street/plan/forica.js'
 // Decided for the game: people only, whatever the plan allows.
 const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', 'steps-circus']
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
@@ -76,7 +77,50 @@ for (const q of await load('crossroads', [])) if (q.thing === 'fountain') {
 const outlines = Object.fromEntries(await Promise.all([...new Set(loose.map((q) => q.kit))].map(async (k) => [k, (await import(`../street/plan/${k}.js`)).default.boxes || {}])))
 const SOLID = { statue: [1.4, 1.4], handcart: [2.2, 1.4], altar: [1.2, 1], oxcart: [2.4, 4.4], dolia: [2.4, 1.4], sacks: [1.8, 1.2], timber: [3.4, 1.2], bench: [1.8, 0.6] } // the street's props have no outline of their own
 const partsOf = (q) => (outlines[q.kit][q.piece] || (SOLID[q.piece] ? [[0, 0, ...SOLID[q.piece], 0, 1]] : [[0, 0, 0.5, 0.5, 0, 2]])).filter((b) => b[4] < 1.2).map((b) => b.slice(0, 4))
+// A shrine at a crossing, turned to its street, and the public latrines, seen from outside only: wherever there is room, off
+// the streets and clear of every house, stair and single thing. The plan names the crossings; which way they face is worked out here.
 const UP = 50 // counts to a metre, as extent.js has them on map 2
+const corners = { on: 0, off: [] }
+{
+  const near = (r, x, z) => { let best = null; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), p = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(x - p[0], z - p[1]); if (!best || d < best.d) best = { p, d } } return best }
+  const inside = (poly, x, z) => poly.reduce((c, [a, b], i) => { const [d, f] = poly[(i + 1) % poly.length]; return (b > z) !== (f > z) && x < ((d - a) * (z - b)) / (f - b) + a ? !c : c }, false)
+  const boxed = (o, x, z, more) => { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0); return Math.abs(dx * c - dz * s) < o.w / 2 + more && Math.abs(dx * s + dz * c) < o.d / 2 + more }
+  const ground = (x, z) => bedIn({ ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }, x, z)
+  const closed = planting.filter((q) => q.closed)
+  const why = (q, clear) => {
+    const c = Math.cos(q.yaw), s = Math.sin(q.yaw), at = []
+    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const u = (i / 6 - 0.5) * q.w, v = (j / 6 - 0.5) * q.d; at.push([q.x + u * c + v * s, q.z - u * s + v * c]) }
+    // People walk on between it and the houses: a way of 2.4 m, or none at all where it stands against one.
+    if (at.some(([x, z]) => roads.some((r) => near(r, x, z).d < r.half + (r.steps?.length ? 4 : clear)))) return 'street'
+    if (at.some(([x, z]) => plots.some((p) => boxed(p, x, z, 2.4)) || landmarks.some((p) => p.w && boxed(p, x, z, 3)))) return 'house'
+    if (at.some(([x, z]) => shrines.some((p) => boxed(p, x, z, 2.4)) || loose.some((l) => Math.hypot(l.x - x, l.z - z) < 3))) return 'thing'
+    if (at.some(([x, z]) => closed.some((p) => inside(p.poly, x, z)))) return 'closed ground'
+    if (at.some(([x, z]) => [...retaining, ...rock].some((w) => near(w, x, z).d < 4))) return 'wall or rock'
+    const hs = at.filter((_, i) => i % 6 === 0).map((p) => ground(...p))
+    return Math.max(...hs) - Math.min(...hs) > 0.3 ? 'slope' : null
+  }
+  const put = (q, clear, reach) => {
+    // (a step to either side, if it stands in the way where the plan has it)
+    for (const [a, b] of [[0, 0], ...[1, 2, 3].flatMap((n) => [[n, 0], [-n, 0], [0, n], [0, -n]])].slice(0, reach)) {
+      const c = Math.cos(q.yaw), s = Math.sin(q.yaw), o = { ...q, x: +(q.x + a * c + b * s).toFixed(2), z: +(q.z - a * s + b * c).toFixed(2) }
+      if (why(o, clear)) continue
+      shrines.push({ ...o, y: 0, put: [{ piece: o.piece, x: o.x, y: 0, z: o.z, yaw: o.yaw, tints: o.tints }] })
+      return corners.on++
+    }
+    corners.off.push(q.id + ' ' + why(q, clear))
+  }
+  const TINTS = shrines.filter((q) => q.piece === 'compitum').map((q) => q.put[0].tints)
+  let n = 0
+  for (const q of await load('crossroads', [])) if (q.thing === 'shrine') {
+    const own = roads.find((r) => r.id === q.street), to = own && near(own, q.x, q.z)
+    if (!to || to.d < 0.5 || shrines.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < 30)) { corners.off.push(q.id + ' one is there'); continue }
+    put({ id: q.id, piece: 'compitum', x: q.x, z: q.z, yaw: +Math.atan2(to.p[0] - q.x, to.p[1] - q.z).toFixed(4), w: 3.9, d: 3.8, tints: TINTS[n++ % TINTS.length] }, 1.2, 13)
+  }
+  const PLASTER = [[0xf0dcb4, 0xf6e6dc, 0x2f6f80], [0xe2ab8c, 0xf2ddd0, 0x35607a], [0xe9cfa6, 0xffffff, 0x8a2f28], [0xe6c08c, 0xffffff, 0x2f7f8c]]
+  for (const [i, q] of (await load('latrines', [])).entries()) put({ id: q.id, piece: 'forica-' + q.piece, x: q.x, z: q.z, yaw: q.yaw, w: q.w, d: q.d, tints: PLASTER[i % 4] }, 0.6, q.piece === 'jar' ? 13 : 5)
+  console.log('small shrines and latrines set up:', corners.on, '; left out:', corners.off.join(', '))
+}
+const solidOf = (p, o) => (p.piece.startsWith('forica-') ? [[0, 0, o.w - 0.3, o.d - 0.3, 0, p.piece === 'forica-jar' ? 1.9 : 3.1]] : aedes.boxes[p.piece] || [])
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 // Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
 // it was said of. They become closed planting.
@@ -176,7 +220,7 @@ async function write(keep, ground, sunk) {
     ...(dressing.findPlaces?.length ? { clearings: dressing.findPlaces.map((q) => [...q.at, q.r]) } : {}),
     ...(shrines.length ? { shrines: shrines.map(({ id, x, y, z, yaw, w, d, put }) => ({
       id, x, z, yaw, w, d, put: put.map((p) => [p.piece, p.x, p.y - y, p.z, p.yaw, p.tints || 0]),
-      boxes: put.flatMap((p) => aedes.boxes[p.piece] || []),
+      boxes: put.flatMap((p) => solidOf(p, { w, d })),
     })) } : {}),
     ...(edges.size ? { edges: [...edges.values()] } : {}),
     ...(gaps.length ? { gaps } : {}),

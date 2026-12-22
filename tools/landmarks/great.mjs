@@ -24,6 +24,7 @@ const wanted = {
   forumtrajan: { model: 'trajan', far: ['square', 'walks', 'front', 'edge'], near: ['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'] },
   capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
+  circus: { far: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand'], near: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand', 'under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend', 'shut-west', 'shut-midwest', 'shut-middle', 'shut-mideast', 'shut-bend', 'shut-gates'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
   'house-cicero': { model: 'cicero', far: ['house', 'court', 'terrace'], near: ['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'], lay: { study: (plan) => plan.inside.desk.tidy }, footing: 2.2 },
   'house-clodia': { model: 'clodia', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'], footing: 2.2 },
