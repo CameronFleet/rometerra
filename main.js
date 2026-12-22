@@ -1295,7 +1295,9 @@ function mountMap() {
         const row = $('#mapList [data-key="' + n.key + '"]')
         $('#mapList .sel')?.classList.remove('sel')
         row?.classList.add('sel')
-        row?.scrollIntoView({ block: 'nearest' })
+        // (On the phone the list waits below the screen: showing a row of it there pushed the whole page up.)
+        if (!grand()) row?.scrollIntoView({ block: 'nearest' })
+        else if (row && (desk || document.body.classList.contains('mapDrawer'))) row.parentElement.scrollTop += row.getBoundingClientRect().top - row.parentElement.getBoundingClientRect().top - 60
       }
     },
   })

@@ -1,0 +1,134 @@
+// ROME_MAP=2 node tests/map-taps.js [picture prefix]: the bigger city's map under a finger, on a phone in WebKit.
+// 1 a tapped pin leaves the page where it is, 2 a walk goes on through the map, 3 the quest's flag stands on the spot,
+// 4 Trajan's Column can be tapped wherever it is drawn.
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { webkit, devices } from 'playwright'
+process.env.PORT = '0'
+process.env.ROME_MAP = '2'
+const { fresh, saveKey } = await import('../game.js')
+const server = (await import('../server.js')).default
+if (!server.listening) await once(server, 'listening')
+const pictures = process.argv[2], browser = await webkit.launch(), failed = []
+try {
+  const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const s = Object.assign(fresh(), { tips: 31, graduate: true, calendar: 7 })
+  delete s.intro
+  await page.route(/\/main\.js(\?.*)?$/, async (r) => {
+    const res = await r.fetch()
+    await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,view,get path(){return path},get pending(){return pending},get map(){return cityMap}}' })
+  })
+  await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=2')
+  await page.waitForFunction(() => window.__t?.view, null, { timeout: 120000 })
+  await page.locator('#begin').tap()
+  await page.waitForTimeout(5000)
+  for (let i = 0; i < 6; i++) {
+    const next = page.locator('button:visible', { hasText: /^(Continue|Next|Close|Hide)$/ }).first()
+    if (!(await next.count())) break
+    await next.tap()
+    await page.waitForTimeout(700)
+  }
+  const settled = async () => { await page.waitForFunction(() => document.querySelector('#city')?.dataset.settled === '1', null, { timeout: 20000 }); await page.waitForTimeout(250) }
+  const open = async () => { await page.locator('#expand').tap(); await settled() }
+  const shut = () => page.evaluate(() => document.querySelector('section.cityMap .close')?.click())
+  const look = async (k, x, z) => { await page.evaluate(([k, x, z]) => { const m = __t.map; m.clear(); m.zoomTo(k, { x, z }) }, [k, x, z]); await page.waitForTimeout(120); await settled() }
+  const place = async (x, z) => { await shut(); await page.evaluate(([x, z]) => { __t.travel(null); Object.assign(__t.p, { x, z }) }, [x, z]); await page.waitForTimeout(1200); await open() }
+  // Where a spot of the city is on the screen.
+  const on = (x, z) => page.evaluate(([x, z]) => { const c = document.querySelector('#city'), r = c.getBoundingClientRect(), v = c.mapView, d = c.width / c.clientWidth; return { x: r.x + (v.hw + (x - v.x) * v.scale) / d, y: r.y + (v.hh + (z - v.z) * v.scale) / d } }, [x, z])
+  const card = () => page.evaluate(() => { const d = document.querySelector('#destination'); return d.hidden ? '' : d.querySelector('strong').textContent })
+  const shot = (n) => pictures && page.screenshot({ path: pictures + n + '.jpg', type: 'jpeg', quality: 85 })
+  const check = async (name, run) => { try { await run(); console.log('ok   ' + name) } catch (e) { failed.push(name); console.log('FAIL ' + name + ': ' + e.message.split('\n').slice(0, 6).join(' ')) } }
+
+  await check('a tapped pin leaves the map where it is', async () => {
+    await open()
+    const where = () => page.evaluate(() => { const c = document.querySelector('#city'), up = []; for (let e = c; e; e = e.parentElement) up.push(e.scrollTop); return { top: c.getBoundingClientRect().top, close: document.querySelector('section.cityMap .close').getBoundingClientRect().top, scrolled: up.some(Boolean) } })
+    const before = await where()
+    const pins = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth; return __t.map.skin.last().pins.filter((q) => ['rival', 'quest'].includes(q.e.f) && q.e.key !== 'goal').map((q) => ({ name: q.e.name, x: q.x / d, y: q.y / d })).filter((q) => q.x > 30 && q.x < 320 && q.y > 90 && q.y < 560) })
+    assert.ok(pins.length > 1, pins.length + ' pins on the screen')
+    let cards = 0
+    for (const q of pins.slice(0, 4)) {
+      await page.touchscreen.tap(q.x, q.y)
+      await page.waitForTimeout(500)
+      if (await card()) cards++
+      if (cards === 1) await shot('1-pin')
+      assert.deepEqual(await where(), before, 'after tapping ' + q.name)
+      await page.evaluate(() => __t.map.clear())
+    }
+    assert.ok(cards > 1, cards + ' cards')
+    await shut()
+  })
+  await check('a walk goes on through the map', async () => {
+    await page.evaluate(() => __t.travel({ x: 230, z: 130 }))
+    await page.waitForTimeout(900)
+    const walk = () => page.evaluate(() => ({ left: __t.path.length, end: __t.path.at(-1) && { x: __t.path.at(-1).x, z: __t.path.at(-1).z }, button: document.querySelector('#advance')?.textContent }))
+    const before = await walk()
+    assert.ok(before.left > 1)
+    await open()
+    await look(0.8, 110, 60)
+    await shot('2-walk')
+    assert.deepEqual((await walk()).end, before.end, 'with the map open')
+    await page.locator('section.cityMap .close').tap()
+    await page.waitForTimeout(400)
+    const after = await walk(), from = await page.evaluate(() => ({ ...__t.p }))
+    assert.deepEqual(after.end, before.end, 'with the map shut again')
+    assert.equal(after.button, before.button)
+    await page.waitForTimeout(1500)
+    const now = await page.evaluate(() => ({ ...__t.p }))
+    assert.ok(Math.hypot(now.x - from.x, now.z - from.z) > 1, 'he stands still')
+    await page.evaluate(() => __t.travel(null))
+  })
+  await check('the quest’s flag stands on the spot', async () => {
+    for (const [name, x, z] of [['3-here', 0, 12], ['3-near', 90, 60], ['3-far', 330, -190]]) {
+      await place(x, z)
+      const far = Math.hypot(x - 3, z + 1)
+      for (const k of [0.1385, 0.9]) {
+        const goal = await page.evaluate(() => { const g = __t.map.list.find((e) => e.key === 'goal'); return { x: g.x, z: g.z } })
+        await look(k, k < 0.2 ? 0 : (x + goal.x) / 2, k < 0.2 ? 0 : (z + goal.z) / 2)
+        if (k < 0.2) await page.evaluate(() => __t.map.zoom(0)), await page.waitForTimeout(500), await settled()
+        const flag = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.last().flag; return q && { x: q.x / d, y: q.y / d } }), at = await on(goal.x, goal.z)
+        const label = await page.evaluate(() => document.querySelector('#mapMe span').textContent)
+        if (k < 0.2) await shot(name)
+        if (far < 30) assert.ok(!flag && /here/i.test(label), 'she is beside him: ' + label)
+        else assert.ok(flag && Math.hypot(flag.x - at.x, flag.y - at.y) < 1.5 && label === 'You', name + ' ' + JSON.stringify([k, flag, at, label]))
+      }
+    }
+  })
+  await check('Trajan’s Column answers to a tap wherever it is drawn', async () => {
+    await place(0, 12)
+    const column = await page.evaluate(async () => { const { built, reachOf } = await import('./atlas-names.js'); const o = built.find((o) => o.kind === 'columncourt'); return { x: o.x, z: o.z, south: reachOf(o)[1], tall: o.tall } })
+    const wrong = []
+    for (const k of [0.1385, 0.2, 0.36, 0.5, 0.7, 1, 1.4, 2, 3, 4.5, 6]) {
+      await look(k, column.x, column.z - Math.min(40, 70 / k))
+      if (k < 0.2) await page.evaluate(() => __t.map.zoom(0)), await page.waitForTimeout(500), await settled()
+      const grow = await page.evaluate(async (k) => { const n = await import('./atlas-names.js'); return n.growth(n.built.find((o) => o.kind === 'columncourt'), k) }, await page.evaluate(() => { const c = document.querySelector('#city'); return c.mapView.scale / (c.width / c.clientWidth) }))
+      const base = await on(column.x, column.z + column.south), K = await page.evaluate(() => { const c = document.querySelector('#city'); return c.mapView.scale / (c.width / c.clientWidth) })
+      for (const up of [0.15, 0.5, 0.85]) {
+        const y = base.y - up * 36 * 0.62 * K * grow
+        if (y < 90) continue
+        await page.touchscreen.tap(base.x, y)
+        await page.waitForTimeout(420)
+        const said = await card()
+        if (!/Column/.test(said)) wrong.push([k, up, said])
+        if (k === 0.7 && up === 0.5) await shot('4-column')
+        await page.evaluate(() => __t.map.clear())
+        await look(K, ...(await page.evaluate(() => { const v = document.querySelector('#city').mapView; return [v.x, v.z] })))
+      }
+    }
+    assert.deepEqual(wrong, [])
+    // ... and the Basilica in front of it still has its own.
+    await look(1, column.x, column.z)
+    const hall = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.items().find((q) => q.id === 'ulpia'); return { x: q.x, z: q.z } }), h = await on(hall.x, hall.z)
+    await page.touchscreen.tap(h.x, h.y)
+    await page.waitForTimeout(420)
+    assert.match(await card(), /Basilica/)
+  })
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  server.close()
+}
+console.log(failed.length ? failed.length + ' failed' : 'all four hold')
+process.exit(failed.length ? 1 : 0)
