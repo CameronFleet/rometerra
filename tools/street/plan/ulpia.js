@@ -179,7 +179,7 @@ export default {
   floor: (u, v) => height(u, v) ?? 0,
   signs: {
     porches: [{ text: 'BASILICA · VLPIA', x: 0, y: 11.35, z: 17.56, w: 8.2, h: 1.15, ink: '#8a5320' },
-      ...SIDES.flatMap((e) => [[8.3375, 'LEG · XIII · GEM'], [11.6725, 'LEG · I · MIN'], [21.6775, 'LEG · VII · CLA'], [25.0125, 'LEG · XXX · VLP']].map(([x, text]) => ({ text, x: e * x, y: 9.5, z: 15.13, w: 1.55, h: 0.3, ink: '#8a5320' })))],
+      ...SIDES.flatMap((e) => [[8.3375, 'LEG · XIII · GEM'], [11.6725, 'LEG · I · MIN'], [21.6775, 'LEG · VII · CLA'], [25.0125, 'LEG · XXX · VLP']].flatMap(([x, text]) => [['LEG', 9.7, 0.6, 0.24], [text.slice(6), 9.42, 0.8, 0.2]].map(([t, y, w, h]) => ({ text: t, x: e * x, y, z: 15.13, w, h, ink: '#8a5320' }))))], // two lines, to stay on the block
     column: [{ text: 'SENATVS·POPVLVSQVE·ROMANVS\nIMP·CAESARI·DIVI·NERVAE·F·NERVAE\nTRAIANO·AVG·GERM·DACICO·PONTIF\nMAXIMO·TRIB·POT·XVII·IMP·VI·COS·VI·P·P\nAD·DECLARANDVM·QVANTAE·ALTITVDINIS\nMONS·ET·LOCVS·TANTIS·OPERIBVS·SIT·EGESTVS', x: 0, y: 3.25, z: D.column.z + D.column.die + 0.1, w: 1.84, h: 0.74, ink: '#9c2b1c' }],
     'library-greek': [{ text: 'ΒΙΒΛΙΑ · ΕΛΛΗΝΙΚΑ', x: -L.x1 + 1.18, y: F + 5.07, z: C.cz, w: 3.0, h: 0.26, yaw: pi / 2, ink: '#8a5320' }],
     'library-latin': [{ text: 'LIBRI · LATINI', x: L.x1 - 1.18, y: F + 5.07, z: C.cz, w: 2.6, h: 0.26, yaw: -pi / 2, ink: '#8a5320' }],

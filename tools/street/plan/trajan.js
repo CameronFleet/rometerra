@@ -183,7 +183,7 @@ export default {
   floor: (u, v) => height(u, v) ?? 0,
   signs: {
     front: [{ text: 'IMP · CAESARI · DIVI · NERVAE · F\nNERVAE · TRAIANO · AVGVSTO\nGERMANICO · DACICO', x: 0, y: 14.65, z: 22.62, w: 15, h: 2.5, yaw: pi, ink: '#8a5320' }],
-    square: [{ text: 'S · P · Q · R', x: 0, y: 1.55, z: D.rider.z - D.rider.d / 2 + 0.26, w: 1.9, h: 0.75, yaw: pi, ink: '#8a5320' }, { text: 'S · P · Q · R', x: 0, y: 1.55, z: D.rider.z + D.rider.d / 2 - 0.26, w: 1.9, h: 0.75, ink: '#8a5320' }],
+    square: [{ text: 'S · P · Q · R', x: 0, y: 1.55, z: D.rider.z - D.rider.d / 2 + 0.24, w: 1.9, h: 0.75, yaw: pi, ink: '#8a5320' }, { text: 'S · P · Q · R', x: 0, y: 1.55, z: D.rider.z + D.rider.d / 2 - 0.24, w: 1.9, h: 0.75, ink: '#8a5320' }],
     vestibule: [{ text: 'EX · MANVBIIS', x: 0, y: F + C.order + C.beam + 0.62, z: C.cz + 0.42, w: 6.4, h: 0.8, ink: '#a8701c' }],
     walks: [-1, 1].flatMap((e) => [4.5, 15.5].map((i) => ({ text: 'EX · MANVBIIS', x: e * (D.col - 0.4), y: F + D.order + D.beam * 0.5, z: colZ(i), w: 4.4, h: 0.46, yaw: (-e * pi) / 2, ink: '#9a5f18' }))),
   },
