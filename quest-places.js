@@ -44,7 +44,7 @@ export function placeLabel(pos) {
 
 const pin = (key, name, sub, where, extra = {}) => ({ id: 'm1:' + key, type: 'quest', name, sub, ...where, ...extra })
 export const questPins = [
-  pin('aquila-house', 'Domus of Q. Fabius Aquila', 'Quest · Hilarus, Rex and Aquila · Porta Fontinalis', at('hilarus'), { sites: ['hilarus', 'rex', 'aquila'], act: 'go hilarus' }),
+  pin('aquila-house', 'Domus of Q. Fabius Aquila', 'Quest · Hilarus, Rex and Aquila', at('hilarus'), { sites: ['hilarus', 'rex', 'aquila'], act: 'go hilarus' }),
   pin('aquila-saturn', 'Aquila at the treasury', 'Quest · Temple of Saturn', at('aquila-saturn'), { sites: ['aquila-saturn'], act: 'go aquila-saturn' }),
   pin('treasury-steps', places['treasury-steps'].name, 'Quest · Aquila before dawn', at('treasury-steps')),
   pin('murrius', 'Insula of Murrius', 'Quest · Lucius’s landlord · Subura', at('murrius'), { sites: ['murrius'], act: 'go murrius' }),

@@ -1316,7 +1316,7 @@ export const text = {
     vesta: {
       hints: {
         grille: 'Cornelia, at the House of the Vestals',
-        spring: 'The spring of the Camenae, by the Porta Capena',
+        spring: 'Camenae spring, by the Porta Capena',
         carry: 'Carry the jar to the Vestals. Do not stop.',
         home: 'Cornelia, at the grille',
       },
