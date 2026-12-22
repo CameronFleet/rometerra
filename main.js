@@ -528,7 +528,7 @@ function sizeMap(n = s.radar) {
   document.body.style.setProperty('--mapH', Math.round(width * 0.65) + 'px')
   mini.width = Math.max(480, Math.round(width * 2))
   mini.height = Math.round(mini.width * 0.65)
-  if (playing) draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
+  if (playing) draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
   return logical
 }
 let grip
@@ -1295,7 +1295,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
+    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
     filtersOn: () => (grand() ? grandOn() : mapOn),
     solo: () => mapSolo,
     pick: (n) => {
@@ -3594,9 +3594,10 @@ function loop(t) {
   }
   mini.zoom = miniZoom
   mini.others = mp.others()
-  const hash = [p.x, p.z, id, view.yaw, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
+  const turned = PLAN ? +view.faces.toFixed(2) : view.yaw // the bigger city's marker points the way he faces
+  const hash = [p.x, p.z, id, turned, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
   if (hash !== mapState) {
-    draw(mini, p, view.yaw, currentGoal(), path, false, s, view.people)
+    draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
     mapState = hash
   }
   requestAnimationFrame(loop)
