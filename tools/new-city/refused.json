@@ -34,25 +34,11 @@
  "kept": 6187,
  "ends": [
   {
-   "id": "clivus-capitolinus-2",
-   "end": "end",
-   "x": -128,
-   "z": 53,
-   "room": 20
-  },
-  {
    "id": "clivus-capitolinus-3",
-   "end": "start",
+   "end": "end",
    "x": -138,
-   "z": 53,
-   "room": 42
-  },
-  {
-   "id": "clivus-capitolinus-3",
-   "end": "end",
-   "x": -135,
-   "z": 30,
-   "next": 27
+   "z": 32,
+   "next": 23
   },
   {
    "id": "steps-arx",
@@ -76,20 +62,6 @@
    "next": 33
   },
   {
-   "id": "vicus-iugarius",
-   "end": "end",
-   "x": -252,
-   "z": 184,
-   "next": 2
-  },
-  {
-   "id": "vicus-armilustri",
-   "end": "end",
-   "x": -245,
-   "z": 819,
-   "next": 76
-  },
-  {
    "id": "river-lane-1",
    "end": "start",
    "x": -239,
@@ -109,13 +81,6 @@
    "x": -182,
    "z": 41,
    "room": 12
-  },
-  {
-   "id": "viminal-foot",
-   "end": "end",
-   "x": 314,
-   "z": -503,
-   "next": 4
   },
   {
    "id": "esquiline-foot",
@@ -311,7 +276,7 @@
    "end": "end",
    "x": 687,
    "z": -831,
-   "room": 841
+   "next": 43
   },
   {
    "id": "lane-via-nomentana-1b1-56",
@@ -340,13 +305,6 @@
    "x": -81,
    "z": -587,
    "next": 22
-  },
-  {
-   "id": "lane-via-nomentana-in-1a1-59",
-   "end": "start",
-   "x": -91,
-   "z": -510,
-   "next": 4
   },
   {
    "id": "lane-via-nomentana-in-1a2-60",
@@ -472,7 +430,7 @@
    "end": "end",
    "x": 506,
    "z": -630,
-   "next": 45
+   "next": 29
   },
   {
    "id": "lane-vicus-longus-3b2-87-1",
@@ -511,10 +469,17 @@
   },
   {
    "id": "lane-vicus-longus-4b3-95",
+   "end": "start",
+   "x": 695,
+   "z": -801,
+   "next": 40
+  },
+  {
+   "id": "lane-vicus-longus-4b3-95",
    "end": "end",
    "x": 706,
    "z": -807,
-   "room": 6172
+   "room": 6469
   },
   {
    "id": "lane-vicus-longus-4a1-96",
@@ -522,6 +487,13 @@
    "x": 562,
    "z": -569,
    "room": 227
+  },
+  {
+   "id": "lane-vicus-longus-out-1b1-99",
+   "end": "start",
+   "x": 739,
+   "z": -744,
+   "next": 3
   },
   {
    "id": "lane-vicus-longus-out-1a1-100",
@@ -756,13 +728,6 @@
   },
   {
    "id": "lane-via-praenestina-3a1-153",
-   "end": "start",
-   "x": 1418,
-   "z": 47,
-   "next": 3
-  },
-  {
-   "id": "lane-via-praenestina-3a1-153",
    "end": "end",
    "x": 1448,
    "z": 50,
@@ -802,13 +767,6 @@
    "x": 1289,
    "z": -219,
    "next": 33
-  },
-  {
-   "id": "lane-via-labicana-in-1b1-162",
-   "end": "end",
-   "x": 832,
-   "z": 110,
-   "next": 4
   },
   {
    "id": "lane-via-labicana-in-1b2-163",
@@ -895,13 +853,6 @@
    "next": 35
   },
   {
-   "id": "lane-via-labicana-2a1-180",
-   "end": "end",
-   "x": 1417,
-   "z": 51,
-   "next": 3
-  },
-  {
    "id": "lane-via-labicana-3a1-181",
    "end": "start",
    "x": 1449,
@@ -931,17 +882,10 @@
   },
   {
    "id": "lane-via-appia-2a1-187",
-   "end": "start",
-   "x": 253,
-   "z": 610,
-   "next": 12
-  },
-  {
-   "id": "lane-via-appia-2a1-187",
    "end": "end",
    "x": 281,
    "z": 617,
-   "next": 35
+   "next": 34
   },
   {
    "id": "lane-via-appia-4b4-188",
@@ -1525,25 +1469,11 @@
    "next": 41
   },
   {
-   "id": "lane-via-aurelia-nova-6b1-283",
-   "end": "end",
-   "x": -568,
-   "z": -581,
-   "next": 9
-  },
-  {
    "id": "lane-via-aurelia-nova-6b2-284",
    "end": "end",
    "x": -586,
    "z": -617,
    "next": 26
-  },
-  {
-   "id": "lane-via-aurelia-nova-7b1-285",
-   "end": "start",
-   "x": -558,
-   "z": -580,
-   "next": 10
   },
   {
    "id": "lane-via-aurelia-nova-7b1-286",
@@ -1805,13 +1735,6 @@
    "next": 43
   },
   {
-   "id": "lane-clivus-scauri-5b3-321",
-   "end": "start",
-   "x": 604,
-   "z": 379,
-   "next": 4
-  },
-  {
    "id": "lane-clivus-scauri-5b4-322",
    "end": "start",
    "x": 635,
@@ -1831,13 +1754,6 @@
    "x": 509,
    "z": 228,
    "room": 56
-  },
-  {
-   "id": "lane-vicus-capitis-africae-1b3-330",
-   "end": "end",
-   "x": 606,
-   "z": 375,
-   "next": 4
   },
   {
    "id": "lane-vicus-capitis-africae-1b4-331",
@@ -1931,13 +1847,6 @@
    "next": 42
   },
   {
-   "id": "lane-vicus-pallacinae-9a1-349",
-   "end": "end",
-   "x": -360,
-   "z": -7,
-   "next": 8
-  },
-  {
    "id": "lane-vicus-pallacinae-9a2-350",
    "end": "start",
    "x": -556,
@@ -1957,13 +1866,6 @@
    "x": -274,
    "z": -92,
    "room": 817
-  },
-  {
-   "id": "lane-vicus-pallacinae-10a1-353",
-   "end": "start",
-   "x": -353,
-   "z": -4,
-   "next": 9
   },
   {
    "id": "lane-vicus-pallacinae-10a1-353",
@@ -2208,14 +2110,7 @@
    "end": "start",
    "x": -280,
    "z": 102,
-   "next": 9
-  },
-  {
-   "id": "lane-vicus-trans-tiberim-4a2-391",
-   "end": "end",
-   "x": -275,
-   "z": 95,
-   "next": 9
+   "next": 7
   },
   {
    "id": "lane-vicus-portae-3a1-394",
@@ -2229,13 +2124,6 @@
    "end": "end",
    "x": -208,
    "z": 427,
-   "next": 3
-  },
-  {
-   "id": "lane-clivus-publicius-1a3-401",
-   "end": "start",
-   "x": -301,
-   "z": 442,
    "next": 3
   },
   {
@@ -2286,13 +2174,6 @@
    "x": 228,
    "z": 630,
    "room": 27
-  },
-  {
-   "id": "lane-clivus-publicius-4a1-418-4",
-   "end": "end",
-   "x": 246,
-   "z": 617,
-   "next": 12
   },
   {
    "id": "lane-clivus-publicius-4a1-419",
@@ -2593,14 +2474,7 @@
    "end": "end",
    "x": -259,
    "z": 139,
-   "next": 49
-  },
-  {
-   "id": "lane-vicus-iugarius-4a2-504",
-   "end": "end",
-   "x": -270,
-   "z": 101,
-   "next": 7
+   "next": 48
   },
   {
    "id": "lane-vicus-armilustri-1a1-506-1",
@@ -2687,32 +2561,11 @@
    "next": 11
   },
   {
-   "id": "lane-aventine-docks-5a1-535",
-   "end": "end",
-   "x": -413,
-   "z": 811,
-   "next": 4
-  },
-  {
-   "id": "lane-aventine-docks-6a1-537",
-   "end": "start",
-   "x": -418,
-   "z": 812,
-   "next": 5
-  },
-  {
    "id": "lane-aventine-docks-6a1-537",
    "end": "end",
    "x": -440,
    "z": 910,
    "next": 63
-  },
-  {
-   "id": "lane-aventine-east-2b1-540",
-   "end": "end",
-   "x": 82,
-   "z": 562,
-   "next": 5
   },
   {
    "id": "lane-aventine-east-2a1-541-1",
@@ -2790,20 +2643,6 @@
    "x": 1238,
    "z": -211,
    "next": 9
-  },
-  {
-   "id": "lane-via-praenestina-2-1a1-602",
-   "end": "end",
-   "x": 1244,
-   "z": -211,
-   "next": 21
-  },
-  {
-   "id": "lane-vicus-patricius-3b1-606",
-   "end": "start",
-   "x": 720,
-   "z": -724,
-   "next": 6
   },
   {
    "id": "lane-via-flaminia-urbs-4a2-608",
@@ -2957,7 +2796,7 @@
    "end": "end",
    "x": -154,
    "z": 38,
-   "next": 26
+   "next": 21
   },
   {
    "id": "severus-way-east",

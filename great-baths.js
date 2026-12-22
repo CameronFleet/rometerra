@@ -110,7 +110,6 @@ export const baths = {
   diocletian: {
     name: 'Baths of Diocletian',
     plan: diocletian,
-    at: { yaw: 2.217, w: 225, d: 215 }, // (the lot as plan v3.5.9 turns it. WHEN THAT PLAN IS IN, THIS LINE GOES)
     plot: [Z.X, Z.Z],
     h: Z.cold.ridge,
     height: (u, v) => (abs(u) > Z.X || abs(v) > Z.Z ? 0 : ground(u, v)),
