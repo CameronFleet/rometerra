@@ -21,6 +21,7 @@ import circus, { size as K, where as bay, floor as trackFloor, seatY, gate as st
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
+import { houses } from './great-houses.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
@@ -41,6 +42,7 @@ const twinsFloor = (u, v) => { const h = castorFloor(u, v); return v > 15.6 && v
 const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
 const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
+  ...houses,
   pantheon: {
     name: 'Pantheon',
     plan: pantheon,
@@ -909,6 +911,9 @@ export const spots = greats.flatMap((o) =>
 export const shared = greats.flatMap((o) => Object.values(o.set || {}).map((q) => ({ ...without(o, q.x, q.z), yaw: o.yaw + q.yaw, long: q.long })))
 export const greatNear = (x, z, r) => greats.some((o) => { return on(o, ...within(o, x, z), r) })
 export const greatWay = (x, z, r) => greats.some((o) => { const [u, v] = within(o, x, z); return Math.abs(u) < o.front[0] + r && v > 0 && v < o.front[1] + r })
+// How far the haze draws back for a view from high up: 0 to 1.
+const lookouts = greats.filter((o) => o.clear)
+export const clearAt = (x, z) => lookouts.reduce((k, o) => (Math.hypot(x - o.x, z - o.z) < o.reach ? Math.max(k, o.clear(...within(o, x, z))) : k), 0)
 // The floor above the building's foot. Beside a wall, where the plan has nobody standing, the floor next to it.
 const RING = Array.from({ length: 24 }, (_, i) => { const a = (i * Math.PI) / 4, r = 0.35 * (1 + (i >> 3)); return [r * Math.sin(a), r * Math.cos(a)] })
 export function floorAt(o, u, v) {
@@ -920,8 +925,10 @@ export function floorAt(o, u, v) {
     const n = o.height(u + a, v + b)
     if (n !== null) return n
   }
-  return 0
+  return o.under?.(u, v) ?? 0
 }
+// The holes in the ground that rooms under it need: outlines of right angles, in the city's metres.
+export const pits = greats.filter((o) => o.pit).map((o) => o.pit.map(([u, v]) => without(o, u, v)))
 // Where the street's walkers go about inside, for crowd-pool.js. free(x, z): may he stand there?
 export const strolls = (free) => greats.filter((o) => o.stroll).map((o) => {
   const { people, floor, box: [u0, u1, v0, v1], posts } = o.stroll

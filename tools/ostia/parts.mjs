@@ -1,6 +1,7 @@
 // The building parts of Ostia, on the landmarks' kit (design A: tools/landmarks/kit.js). Every part draws a near version
 // and a plain distant one (`b.fine`), with the same outline. Runs in Node only (tools/ostia/bake.mjs).
 import { builder, C, dim, mix, rgb } from '../landmarks/kit.js'
+import { foliage } from '../street/kit/parts.js' // pots, vines and creepers: the same leaves as in Rome
 export { C, dim, mix, rgb }
 export const pi = Math.PI
 export const P = {
@@ -24,6 +25,7 @@ export function bench(T, seed, fine) {
   b.flag = range(b.marks)
   b.sway = range(b.moves)
   b.lamps = []
+  foliage(b)
   return b
 }
 // A lamp: where it burns (in the model), how strong, and whether it shows a halo and lights the ground.

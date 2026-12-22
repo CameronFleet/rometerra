@@ -495,6 +495,7 @@ export function draw(k, kind, w, d, front) {
     function cypress(x, z, h) {
       cyl(x, 0.66, z, 1.08, 1.32, brick, 8, 1.32)
       cyl(x, 1.33, z, 1.54, 0.32, trim, 8)
+      if (k.grow) return k.grow('cypressB', x, 1.45, z, { s: (h + 0.55) / 7.6, yaw: x + z })
       cyl(x, 2.2, z, 0.29, 2, wood, 7)
       rock(x, 2 + h * 0.38, z, 1.48, h * 0.43, 1.48, k.leaf[3])
       rock(x, 2 + h * 0.63, z, 1.11, h * 0.37, 1.09, k.leaf[1])

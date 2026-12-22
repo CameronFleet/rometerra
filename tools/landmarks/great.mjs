@@ -26,6 +26,12 @@ const wanted = {
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
   circus: { far: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand'], near: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand', 'under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend', 'shut-west', 'shut-midwest', 'shut-middle', 'shut-mideast', 'shut-bend', 'shut-gates'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
+  'house-cicero': { model: 'cicero', far: ['house', 'court', 'terrace'], near: ['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'], lay: { study: (plan) => plan.inside.desk.tidy }, footing: 2.2 },
+  'house-clodia': { model: 'clodia', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'], footing: 2.2 },
+  'house-scaurus': { model: 'scaurus', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'left', 'right', 'shut'], footing: 2.2 },
+  'house-catulus': { model: 'catulus', far: ['house', 'garden', 'courts'], near: ['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'], footing: 2.2 },
+  // Its lower rooms are drawn with their floor at 0 (the baker takes what is below for solid ground) and set down here.
+  'house-griffins': { model: 'griffins', far: ['house', 'court'], near: ['house', 'court', 'hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes', 'shut'], footing: 1, flush: true, down: ['ways', 'griffins', 'columns', 'yellow', 'cubes'] },
   saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   works: { model: 'julia', far: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut'], near: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts'] },
   juturna: { far: ['basin', 'twins', 'shrine', 'people'], near: ['basin', 'twins', 'shrine', 'people'] },
@@ -36,6 +42,10 @@ const wanted = {
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },
   concord: { far: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'] },
   rostra: { far: ['platform', 'bronzes', 'things'], near: ['platform', 'bronzes', 'things'] },
+  // (under, deep: their footings, where the walls are not one even block)
+  'house-hortensius': { model: 'hortensius', far: ['house', 'garden', 'shut'], near: ['house', 'garden', 'shut', 'hall', 'court'], under: [[-17.47, 17.47, -22.55, 19.17], [-7.9, 7.9, 19, 22.7]], deep: 1.2 },
+  'house-quintus': { model: 'quintus', far: ['house', 'shut'], near: ['house', 'shut', 'hall', 'mended', 'sunlight', 'shafts'], under: [[-13.47, 13.47, -16.57, 0.37], [-12.47, -5, 0, 15.37], [-5.6, 13.47, 0, 16.37]], deep: 2.4 },
+  'house-caelius': { model: 'caelius', far: ['house', 'shut'], near: ['house', 'shut', 'hall', 'party'], under: [[-8.37, 8.37, -12.67, 11.67]], deep: 1 },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
@@ -96,11 +106,17 @@ for (const id of ids) {
       const b = bench(T, seed, level === 2)
       b.level = level
       piece.draw(b)
+      // The hill round a house isn't level: its walls stand on a stone footing that goes this far down.
+      for (const [x0, x1, z0, z1] of (name === 'house' && want.under) || []) b.box((x0 + x1) / 2, -want.deep, (z0 + z1) / 2, x1 - x0, want.deep, z1 - z0, 0x9a7f62, 'flrb')
+      if (want.footing && name === 'house') { const { D } = await import(`../street/plan/${file}.js`); b.box(0, -want.footing, 0, D.X * 2 - 0.06, want.footing, D.Z * 2 - 0.06, 0x9a7f62, 'f'); b.box(0, -want.footing, 0, D.X * 2 - 0.06, want.footing + (want.flush ? 0 : D.F), D.Z * 2 - 0.06, 0x9a7f62, 'lrb') }
+      // Small things the plan lays out one by one, baked with the room they lie in.
+      for (const q of want.lay?.[name]?.((await import(`../street/plan/${file}.js`)).default) ?? []) b.at(q.x, q.y, q.z, () => model.pieces[q.piece].draw(b), q.yaw)
       const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
       for (let i = 0; i < b.pos.length; i++) (lo[i % 3] = Math.min(lo[i % 3], b.pos[i])), (hi[i % 3] = Math.max(hi[i % 3], b.pos[i]))
       const size = lo.map((q, k) => hi[k] - q)
       const cell = Math.max(piece.cell || Math.max(0.2, Math.min(0.42, Math.max(size[0], size[2]) / 60)), Math.cbrt(((size[0] + 6) * (size[1] + 6) * (size[2] + 6)) / 3e7))
       const m = bake(T, b, { cell, lamps: b.lamps.map((l) => l.slice(0, 4)), reach: piece.reach || 8, ground: piece.ground ?? 0.7, strength: piece.strength || 1 })
+      if (want.down?.includes(name)) { const { L } = (await import(`../street/plan/${file}.js`)).D; for (let i = 1; i < m.pos.length; i += 3) m.pos[i] += L; for (const l of b.lamps) l[1] += L; lo[1] += L; hi[1] += L }
       const mid = lo.map((q, k) => (q + hi[k]) / 2), unit = Math.max(...size) / 2 / 32767
       const parts = cut(m, Int32Array.from({ length: m.pos.length / 9 }, (_, i) => i)).map((list) => pack(m, list, mid, unit))
       const sum = (f) => parts.reduce((a, p) => a + f(p), 0)

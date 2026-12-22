@@ -1,6 +1,7 @@
 // Streaming spike: ?stream=1. What the open ground holds, written down instead of drawn: a few
 // numbers a piece, sorted into squares, which stream-make.js turns into geometry when Lucius comes near.
 import { LIVE, MAP } from './extent.js'
+import { SPROUTS } from './sprouts.js'
 const asked = new URLSearchParams(globalThis.location?.search || '')
 // Which plan this is: the page's, the worker's and the baked files' must be the same one, or nothing fits.
 export function planSign(plan = globalThis.ROME_PLAN) {
@@ -19,6 +20,7 @@ export const streaming = asked.get('stream') === '1' || (LIVE === 2 && MAP.versi
 export const option = (k, d) => (asked.has(k) ? (isNaN(asked.get(k)) ? asked.get(k) : Number(asked.get(k))) : d)
 export const SIZE = option('area', 96) // metres a square
 export const OP = 13 // numbers a drawn part: shape, x, y, z, w, h, d, colour, rz, ry, rx, tree, sides (cyl: n + ratio)
+export const SPROUT = 5 // shapes from here on are small plants (sprouts.js): x, y, z, size, yaw
 export const YARD = 7, WAY = 5, LOT = 5, TREE = 5
 export const KIND = ['garden', 'shed', 'stall', 'cart', 'timber', 'line', 'well', 'jars', 'weeds']
 export const areaAt = (x, z) => Math.floor(x / SIZE) + 64 + (Math.floor(z / SIZE) + 64) * 128
@@ -42,6 +44,7 @@ export function recorder() {
       prism: (x, y, z, w, h, d, c, ry = 0) => put(2, x, y, z, w, h, d, c, 0, ry),
       rock: (x, y, z, w, h, d, c, r = 0, a = 0) => put(3, x, y, z, w, h, d, c, r, a),
       cyl: (x, y, z, r, h, c, n = 12, ratio = 1, rot = 0, a = 0, tilt = 0) => put(4, x, y, z, r, h, r, c, rot, a, tilt, n + Math.min(0.999, ratio / 4)),
+      sprout: (kind, x, y, z, size, yaw) => put(SPROUT + SPROUTS.indexOf(kind), x, y, z, size, yaw, 0, 0),
     },
     lot: (o) => area(o.x, o.z).lots.push(o.x, o.z, o.width + 8, o.depth + 10, o.yaw || 0),
     slab: (x, z, yaw) => area(x, z).lots.push(x, z, 4, 4, yaw),

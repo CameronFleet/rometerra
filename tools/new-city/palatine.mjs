@@ -1,0 +1,113 @@
+// The Palatine of 49 BC by itself: a plan with only the hill's eight villas and their streets taken over from plan v3.5.
+//   node tools/new-city/palatine.mjs <plans' folder> <base, e.g. v3.4.2> <new folder>       then convert.mjs <new folder>
+// v3.5 is v3.4.1 plus the villas and nothing else, so what differs between those two is the patch. It is laid on the base only
+// where the base is still what v3.4.1 was: anything else stops here. Two lane ends come from v3.5.6, which joined them.
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync } from 'node:fs'
+import { join, basename } from 'node:path'
+const [plans, base, out] = process.argv.slice(2)
+if (!out) throw new Error('node tools/new-city/palatine.mjs <plans’ folder> <base> <new folder>')
+const read = (v, f) => JSON.parse(readFileSync(join(plans, v, f + '.json'), 'utf8')), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const by = (l) => new Map(l.map((q) => [q.id, q]))
+mkdirSync(out, { recursive: true })
+for (const f of readdirSync(join(plans, base))) if (f.endsWith('.json')) copyFileSync(join(plans, base, f), join(out, f))
+const save = (f, data) => writeFileSync(join(out, f + '.json'), JSON.stringify(data))
+const done = {}
+for (const f of ['landmarks', 'roads', 'retaining', 'rock', 'planting', 'approaches', 'places']) {
+  const A = by(read('v3.4.1', f)), B = by(read('v3.5', f)), late = f === 'roads' ? by(read('v3.5.6', f)) : null
+  let list = read(base, f)
+  const now = by(list), n = { new: [], gone: [], changed: [] }
+  for (const [id, b] of B) {
+    const a = A.get(id), c = now.get(id)
+    if (a && same(a, b)) continue
+    if (!a) { if (c) throw new Error(f + ' ' + id + ' is in the base already'); list.push(b); n.new.push(id); continue }
+    if (!c) throw new Error(f + ' ' + id + ' is not in the base')
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!same(a[k], b[k])) {
+      // (A name's note or source may differ; a place or a size may not.)
+      if (['x', 'z', 'yaw', 'w', 'd', 'floor', 'pts', 'y', 'poly'].includes(k) && !same(c[k], a[k])) throw new Error(f + ' ' + id + ' ' + k + ': the base has ' + JSON.stringify(c[k]))
+      if (b[k] === undefined) delete c[k]
+      else c[k] = b[k]
+    }
+    n.changed.push(id)
+  }
+  for (const id of A.keys()) if (!B.has(id)) { if (now.has(id)) n.gone.push(id); list = list.filter((q) => q.id !== id) }
+  if (late) for (const id of ['clodia-lane', 'quintus-door']) { list = list.map((q) => (q.id === id ? late.get(id) : q)); n.changed.push(id) }
+  save(f, list)
+  done[f] = n
+}
+// (hills-fine is a list of patches.) Before v3.3.3 the palace still had its cut in the hill: that goes with the palace.
+for (const f of ['hills', 'hills-fine']) {
+  const [a, b, c, cut, filled] = ['v3.4.1', 'v3.5', base, 'v3.3.2', 'v3.3.3'].map((v) => read(v, f)), flat = (q) => (Array.isArray(q) ? q : [q])
+  let n = 0
+  flat(b).forEach((B, k) => {
+    const [A, C, P, Q] = [a, c, cut, filled].map((q) => flat(q)[k])
+    if ([A, C, P, Q].some((q) => q?.heights.length !== B.heights.length || !same(q.origin, B.origin))) throw new Error(f + ' ' + k + ' is another patch in one of the plans')
+    B.heights.forEach((h, i) => {
+      const palace = C.heights[i] === P.heights[i] && P.heights[i] !== Q.heights[i]
+      if (h === A.heights[i] && !palace) return
+      if (C.heights[i] !== A.heights[i] && !palace) throw new Error(f + ' ' + k + ' ' + i + ': the base has other ground there')
+      C.heights[i] = h
+      n++
+    })
+  })
+  save(f, c)
+  done[f] = n
+}
+// With the palace gone the Clivus Scauri would begin at nothing. The way round the end house and the stair down to the Circus
+// come from v3.5.6; the lane is laid on the ground as it is (there its bed stands 1.2 m over the street it leaves), and the
+// stair's foot is joined to the lane beside it, as this base has no street behind the Circus yet.
+{
+  const late = by(read('v3.5.6', 'roads')), list = JSON.parse(readFileSync(join(out, 'roads.json'), 'utf8')), H = read(base, 'hills')
+  const ground = ([x, z]) => H.heights[Math.round((z - H.origin[1]) / H.step) * H.columns + Math.round((x - H.origin[0]) / H.step)]
+  const foot = late.get('clivus-scauri-foot'), stair = late.get('steps-clivus-scauri'), street = list.find((r) => r.id === 'clivus-scauri'), lane = list.find((r) => r.id === 'lane-clivus-scauri-1a1-308-1')
+  const raw = foot.pts.map(ground), last = raw.length - 1
+  raw[0] = street.y[0]
+  foot.y = raw.map((_, i) => { const k = Math.min(3, i, last - i), l = raw.slice(i - k, i + k + 1); return +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(2) })
+  list.push(foot, stair, { ...foot, id: 'clivus-scauri-stair-foot', key: 'clivus-scauri-stair-foot', pts: [stair.pts[0], [140.6, 392.6], lane.pts[0]], y: [stair.y[0], +((stair.y[0] + lane.y[0]) / 2).toFixed(2), lane.y[0]], note: 'from the foot of the stair to the lane beside it' })
+  save('roads', list)
+  done.roads.new.push('clivus-scauri-foot', 'steps-clivus-scauri', 'clivus-scauri-stair-foot')
+}
+// The outer edge of the cross street: the plan's three walls run on the very edge of its footway, so the ground of the street's
+// bed stuck out through their faces in teeth, and beside the cliff they end at stood a gap. One wall, a pace further out, from
+// the cliff round the corner, as high as the ground on either side of it.
+{
+  const walls = JSON.parse(readFileSync(join(out, 'retaining.json'), 'utf8')), rocks = JSON.parse(readFileSync(join(out, 'rock.json'), 'utf8')), fine = JSON.parse(readFileSync(join(out, 'hills-fine.json'), 'utf8')).find((f) => f.hill === 'Palatine')
+  const ground = (x, z) => fine.heights[Math.round((z - fine.origin[1]) / fine.step) * fine.columns + Math.round((x - fine.origin[0]) / fine.step)]
+  const cliff = rocks.find((q) => q.id === 'rock-palatine-38'), corners = [[170.3, 232.2], [173.4, 223.7], [173.4, 215.2], [145.4, 199.1]], pts = [], foot = [], top = []
+  if (Math.hypot(cliff.pts.at(-1)[0] - 166.5, cliff.pts.at(-1)[1] - 230) > 1) throw new Error('the cliff beside the cross street has moved')
+  cliff.pts[cliff.pts.length - 1] = corners[0]
+  for (let i = 1; i < corners.length; i++) {
+    const [[a, b], [c, d]] = [corners[i - 1], corners[i]], l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l, n = Math.round(l / 4)
+    for (let k = i > 1 ? 1 : 0; k <= n; k++) {
+      const s = (l * k) / n, t = Math.max(1, Math.min(l - 1, s)), x = a + u * s, z = b + v * s, low = ground(a + u * t - v * 1.5, b + v * t + u * 1.5), high = Math.max(...[3, 4.5].map((m) => ground(a + u * t + v * m, b + v * t - u * m)))
+      if (high - low < 0.5) break // (further on there is no step to hold)
+      pts.push([+x.toFixed(2), +z.toFixed(2)]), foot.push(+(low - 0.2).toFixed(2)), top.push(+high.toFixed(2))
+    }
+  }
+  const old = walls.filter((w) => /^wall-palatine-villa-1[345]$/.test(w.id))
+  save('retaining', [...walls.filter((w) => !old.includes(w)), { ...old[0], pts, foot, top, features: [] }])
+  save('rock', rocks)
+}
+// Between Cicero's slope and Clodia's front a gully ran in from the cliff, a metre or two wide and 14 m deep, right up to the
+// lawn before her house. The cliff goes straight across its mouth, and behind it the ground is level.
+{
+  const rocks = JSON.parse(readFileSync(join(out, 'rock.json'), 'utf8')), cliff = rocks.find((q) => q.id === 'rock-palatine-45')
+  if (Math.hypot(cliff.pts.at(-1)[0] - 147.1, cliff.pts.at(-1)[1] - 151.3) > 1) throw new Error('the cliff beside Clodia has moved')
+  cliff.pts[cliff.pts.length - 1] = [149.2, 147.6]
+  const other = rocks.find((q) => q.id === 'rock-palatine-44') // (Cicero's, which ran into the same gully)
+  if (Math.hypot(other.pts[0][0] - 147.8, other.pts[0][1] - 149.8) > 1) throw new Error('the cliff beside Cicero has moved')
+  other.pts[0] = [143, 147]
+  save('rock', [...rocks, { ...cliff, id: 'rock-palatine-45-b', pts: [[149.2, 147.6], [143, 147]], foot: [10.6, 10.6], top: [24.1, 24.1], features: [] }])
+  for (const f of ['hills', 'hills-fine']) {
+    const all = JSON.parse(readFileSync(join(out, f + '.json'), 'utf8'))
+    for (const g of [all].flat()) for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.columns; i++) {
+      const x = g.origin[0] + i * g.step, z = g.origin[1] + j * g.step
+      if (x >= 139 && x <= 150 && z >= 148.4 && z <= 155 && g.heights[j * g.columns + i] < 24.1) g.heights[j * g.columns + i] = 24.1
+    }
+    save(f, all)
+  }
+}
+const meta = read(base, 'meta')
+save('meta', { ...meta, version: meta.version + '-palatine' })
+save('changes', { version: meta.version + '-palatine', since: base, what: ['The Palatine of v3.5: eight villas along a hilltop street; the palace is gone'], ...done })
+for (const [f, n] of Object.entries(done)) console.log(f, typeof n === 'number' ? n + ' heights' : Object.entries(n).filter(([, l]) => l.length).map(([k, l]) => k + ' ' + l.join(' ')).join(' | '))
+console.log('written to', basename(out))

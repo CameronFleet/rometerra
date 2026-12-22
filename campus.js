@@ -471,7 +471,8 @@ export function draw(k, kind, w, d, front) {
     if (front) {
       gate(Z - 1.55, 7, 6)
       for (const s of signs) {
-        b(s * 23, 1.1, Z - 1, 34, 2, 1.5, leaf[3])
+        if (k.grow) for (let j = 0; j < 8; j++) k.grow('hedge', s * (8.1 + j * 4.25), 0.1, Z - 1, { sx: 1.07 })
+        else b(s * 23, 1.1, Z - 1, 34, 2, 1.5, leaf[3])
         for (let j = 0; j < 6; j++) tree(s * (9 + j * 5.6), 0, Z - 2, 5 + (j % 3))
       }
       return
@@ -490,6 +491,7 @@ export function draw(k, kind, w, d, front) {
         b(x, 0.056, z, 23, 0.03, 17, trim)
         b(x, 0.078, z, 22, 0.024, 16, k.grow ? 0x8fa45c : leaf[1])
         for (const side of signs) {
+          if (k.grow) { for (const j of [-1, 0, 1]) k.grow('roses', x + side * 8, 0.08, z + j * 5, { yaw: pi / 2 }); continue }
           b(x + side * 8, 0.44, z, 3, 0.82, 15, leaf[3])
           for (let i = -6; i <= 6; i++) {
             rock(x + side * 8, 0.95, z + i, 1.38, 0.61, 0.81, leaf[i % 2 ? 1 : 0])

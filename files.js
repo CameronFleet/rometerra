@@ -72,7 +72,7 @@ for (const k of ['extent.js', 'mapsave.js', 'map-1.js', 'places-2.js']) publicFi
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
-for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
+for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
 // Streaming spike (?stream=1).
@@ -99,7 +99,16 @@ for (const k of ['tools/street/plan/concord.js', ...['podium', 'temple', 'roof',
 for (const k of ['tools/street/plan/rostra.js', ...['platform', 'bronzes', 'things'].map((q) => 'great-rostra-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/severus.js', ...['outside', 'reliefs'].map((q) => 'great-arch-severus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/jupiter.js', ...['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((q) => 'great-capitol-' + q + '.js')]) publicFiles.add(k)
+publicFiles.add('great-houses.js')
+for (const k of ['tools/street/plan/cicero.js', ...['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'].map((q) => 'great-house-cicero-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/clodia.js', ...['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'].map((q) => 'great-house-clodia-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/scaurus.js', ...['house', 'garden', 'hall', 'left', 'right', 'shut'].map((q) => 'great-house-scaurus-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/catulus.js', ...['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'].map((q) => 'great-house-catulus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/circus.js', ...[...['stand', 'under', 'shut'].flatMap((k) => ['west', 'midwest', 'middle', 'mideast', 'bend'].map((s) => k + '-' + s)), 'gates', 'barrier-west', 'barrier-east', 'sand', 'shut-gates', 'crowd'].map((q) => 'great-circus-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/hortensius.js', ...['house', 'garden', 'shut', 'hall', 'court'].map((q) => 'great-house-hortensius-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/quintus.js', ...['house', 'shut', 'hall', 'mended', 'sunlight', 'shafts'].map((q) => 'great-house-quintus-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/caelius.js', ...['house', 'shut', 'hall', 'party'].map((q) => 'great-house-caelius-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/griffins.js', ...['house', 'court', 'hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes', 'shut'].map((q) => 'great-house-griffins-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/pompey.js', ...['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((q) => 'great-theatre-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/ulpia.js', ...['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((q) => 'great-ulpia-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/constantine.js', ...['outside', 'panels'].map((q) => 'great-arch-constantine-' + q + '.js')]) publicFiles.add(k)

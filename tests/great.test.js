@@ -247,6 +247,14 @@ test('those in a hall stand on its floor, not above it', async () => {
   assert.ok(feet.every((n) => n > -0.02 && n < 0.15), 'feet above the floor: ' + feet)
 })
 
+test('rooms under the ground have their hole in it, exactly as large as its outline', async () => {
+  const { pits } = await import('../great.js'), { pieces, piece, cutOut, SIDE } = await import('../land.js')
+  const area = ({ pos, index }) => { let s = 0; for (let i = 0; i < index.length; i += 3) { const [A, B, C] = [0, 1, 2].map((k) => index[i + k] * 3); s += Math.abs((pos[B] - pos[A]) * (pos[C + 2] - pos[A + 2]) - (pos[B + 2] - pos[A + 2]) * (pos[C] - pos[A])) / 2 } return s }
+  let want = 0, gone = 0
+  for (const h of pits) want += Math.abs(h.reduce((s, p, i) => { const q = h[(i + 1) % h.length]; return s + p.x * q.z - q.x * p.z }, 0) / 2)
+  for (const [x, z] of pieces()) if (pits.some((h) => h.some((p) => p.x >= x && p.x < x + SIDE && p.z >= z && p.z < z + SIDE))) { const g = piece(x, z, () => 1); gone += area(g) - area(cutOut(g, pits)) }
+  assert.ok(Math.abs(want - gone) < 0.1, want + ' wanted, ' + gone + ' gone')
+})
 test('each has its height, and a file for every piece the game may ask for', async () => {
   const { existsSync } = await import('node:fs')
   for (const o of every) {
