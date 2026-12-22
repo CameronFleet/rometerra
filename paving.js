@@ -179,13 +179,34 @@ const levelFront = ({ x, z, yaw, w, from, to }) => {
   return !terraceWalls.some((o) => o.segs.some((q) => Math.abs(q.x - x) < q.l + 20 && Math.abs(q.z - z) < q.l + 20 && spots.some(([a, b]) => { const n = byWall(q, a, b); return n && n.back > -0.6 && n.back < 3.6 })))
 }
 export const frontsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })).filter(levelFront)
+// Where the ground falls away beside a house, a base of masonry under its walls, down into the ground: [{ x, z, floor,
+// sides: [[from, to] ...] }], each place as [x, z, height of the ground there].
+const BASE = 0.06 // metres: less of a gap than this is not seen
+export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => {
+  const c = Math.cos(h.yaw), s = Math.sin(h.yaw), floor = elevation(h.x, h.z), at = (u, v) => [h.x + u * c + v * s, h.z - u * s + v * c]
+  let u0 = 0, u1 = 0, v0 = 0
+  const v1 = h.front + 0.05
+  for (const b of h.boxes) for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) {
+    const a = b.x + i * b.w * c + j * b.d * s - h.x, e = b.z - i * b.w * s + j * b.d * c - h.z, u = a * c - e * s, v = a * s + e * c
+    u0 = Math.min(u0, u - 0.05), u1 = Math.max(u1, u + 0.05), v0 = Math.min(v0, v - 0.05)
+  }
+  const sides = []
+  for (const [a, b] of [[[u0, v1], [u1, v1]], [[u1, v1], [u1, v0]], [[u1, v0], [u0, v0]], [[u0, v0], [u0, v1]]]) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 1.5), low = (t) => { const [x, z] = at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); return [x, z, elevation(x, z)] }
+    for (let i = 0; i < n; i++) {
+      const p = low(i / n), q = low((i + 1) / n)
+      if (Math.min(p[2], q[2], low((i + 0.5) / n)[2]) < floor - BASE) sides.push([p, q])
+    }
+  }
+  return sides.length ? [{ x: h.x, z: h.z, floor, sides }] : []
+})
 // On the bigger map the paving is laid a square of 256 m at a time (SQUARE): those in sight at once, the next ones a little
 // every frame, and far ones are taken up again (laying.js). A piece belongs to the square its middle is in. whole: all at once.
 const SQUARE = 256, SIGHT = 150 // metres: a square's side, and how far off its edge is still seen
 const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)
 // fronts: houses that stand a little back from the footway: [{ x, z, yaw, w, from, to }], the strip before each from its
 // wall to the footway's edge, in metres from its middle.
-export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {}) {
+export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole = !PLAN } = {}) {
   const [bc, bn] = basalt()
   const stoneMap = texture(bc),
     stoneNormal = texture(bn, true, false)
@@ -343,6 +364,14 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
         quad(tile(x, z).slab, ...Q.map((p) => [p[0], 0.034, p[1]]), Q.map(([x, z]) => [(x * C + z * S) / SCALE, (z * C - x * S) / SCALE]))
       }
       yield
+    }
+  }
+  for (const { x, z, floor, sides } of bases) {
+    if (skip(x, z)) continue
+    const buf = tile(x, z).step
+    for (const [p, q] of sides) {
+      const foot = Math.min(p[2], q[2]) - 0.35
+      quad(buf, [p[0], foot - p[2], p[1]], [q[0], foot - q[2], q[1]], [q[0], floor + 0.04 - q[2], q[1]], [p[0], floor + 0.04 - p[2], p[1]], null, 0xa9956f)
     }
   }
   for (const [i, { x, z, yaw, w, from, to }] of fronts.entries()) {
@@ -783,6 +812,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
     const has = (x, z) => { const k = keyOf(x, z); if (!squares.has(k)) squares.set(k, { key: k, x: (Math.floor(x / SQUARE) + 0.5) * SQUARE, z: (Math.floor(z / SQUARE) + 0.5) * SQUARE, half: SQUARE / 2 }) }
     for (const v of viae) for (const q of v.segs) for (let t = 0, n = Math.max(1, Math.ceil(q.l / 40)); t <= n; t++) for (const [a, b] of [[-9, -9], [9, -9], [9, 9], [-9, 9]]) has(q.x + (q.dx * q.l * t) / n + a, q.z + (q.dz * q.l * t) / n + b)
     for (const f of fronts) has(f.x, f.z)
+    for (const f of bases) has(f.x, f.z)
     laying = new Laying({
       squares: [...squares.values()], load: 420, gone: 700,
       *make(k) {

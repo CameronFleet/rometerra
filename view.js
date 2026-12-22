@@ -24,7 +24,7 @@ import { bathOrigin, sites, turf, walkable, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
-import { paving as pave, frontsOf } from './paving.js'
+import { paving as pave, frontsOf, basesOf } from './paving.js'
 import { packScene } from './pack.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
@@ -119,7 +119,7 @@ export function createView(canvas, state) {
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
   const fronts = PLAN ? frontsOf(homes) : []
-  const roadway = pave(rome, { fronts, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  const roadway = pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(rome, { phone })
   globalThis.__traffic = flow
   const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
