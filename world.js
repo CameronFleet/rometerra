@@ -20,6 +20,7 @@ import { lots as west } from './west.js'
 import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
+import { stairs, pointOn } from './stairs.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
@@ -968,6 +969,7 @@ function raise({ x, z, w, d, yaw, sign = null, variant = 0, plot }) {
       item,
       type: 'shop',
       job: home ? value : 'Walk through the striped doorway to buy supplies.',
+      ...(plot && { plot }),
     }
     shops.push(shop)
     // The floor: every whole-metre cell inside the walls.
@@ -1120,10 +1122,10 @@ for (const [id, name, x, z, w, d] of [
   footprints.push([x, z, w, d])
   solids.push([x, z, w, d])
 }
-terraces(objects)
+terraces(objects, PLAN && grade)
 // 22 Dec 2026: the three landmark buildings (landmarks.js) take their places once everything else has found its own, so
 // no street, house or shop moves for them. The Tabularium stands in for the walk-in court that had its site ("records").
-grade()
+if (!PLAN) grade()
 {
   const swept = (o) => buildings.some((m) => Math.hypot(o.x - m.x, o.z - m.z) < m.reach && !sites[o.kind] && LOOSE.has(o.kind) && o.kind !== 'house' && solidCells(m).some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 2.5))
   for (const o of objects.filter(swept)) {
@@ -1171,6 +1173,13 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
+// The side walls of the bigger city's stairs are closed to walking, except where another street crosses.
+for (const o of stairs)
+  for (let s = 0.5; s < o.len - 0.5; s += 0.4) for (const side of [-1, 1]) {
+    const q = pointOn(o, s), x = q.x - q.dz * side * (o.half + 0.5), z = q.z + q.dx * side * (o.half + 0.5)
+    const crossed = [...streetLines.around(x, z, 2)].some((r) => { const t = (x - r.x) * r.dx + (z - r.z) * r.dz; return r.via.key !== o.key && t > -r.half && t < r.l + r.half && Math.abs((x - r.x) * -r.dz + (z - r.z) * r.dx) < r.half + 0.6 })
+    if (!crossed) cells[key(Math.round(x), Math.round(z))] = 0
+  }
 export const landmarkCells = new Set() // ground only they block
 for (const o of buildings)
   for (const [x, z] of solidCells(o))

@@ -4,6 +4,8 @@ import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex'
 import { paintGround, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
+import { PLAN } from './city-plan.js'
+import { splitter, piece as landPiece, pieces } from './land.js'
 import {
   elevation,
   aqueducts,
@@ -19,7 +21,7 @@ import {
   gates,
   bounds,
 } from './geography.js'
-import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells } from './world.js'
+import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells, streetLines } from './world.js'
 import { grain } from './look.js'
 import { landmarkNear } from './landmarks.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
@@ -181,7 +183,25 @@ export function landscape(
   const NX = Math.ceil(578 * SCALE),
     NZ = Math.ceil(460 * SCALE),
     STEP = 5
-  for (let a = 0; a < 8; a++)
+  if (PLAN) {
+    const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 14)?.d ?? 99) < 7)
+    for (const [x, z] of pieces()) {
+      const { pos, index } = landPiece(x, z, cut), g = new T.BufferGeometry(), n = pos.length / 3
+      const uv = new Float32Array(n * 2), up = new Int8Array(n * 4)
+      for (let i = 0; i < n; i++) (uv[i * 2] = pos[i * 3] / TILE), (uv[i * 2 + 1] = pos[i * 3 + 2] / TILE), (up[i * 4 + 1] = 127)
+      g.setAttribute('position', new T.BufferAttribute(pos, 3))
+      g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(up, 4), 3, 0, true))
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+      g.setIndex(n < 65536 ? new T.BufferAttribute(Uint16Array.from(index), 1) : index)
+      paintGround(g)
+      tall(g)
+      const land = new T.Mesh(g, mat)
+      land.name = 'ground'
+      land.position.y = -0.078
+      land.receiveShadow = true
+      scene.add(land)
+    }
+  } else for (let a = 0; a < 8; a++)
     for (let b = 0; b < 6; b++) {
       const i0 = Math.round((a * NX) / 8),
         i1 = Math.round(((a + 1) * NX) / 8),

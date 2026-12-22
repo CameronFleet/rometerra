@@ -2,20 +2,8 @@
  "plan": "v2",
  "plots": [
   {
-   "id": "p8778",
-   "why": "its door cannot be walked to"
-  },
-  {
-   "id": "p8779",
-   "why": "its door cannot be walked to"
-  },
-  {
    "id": "p9350",
    "why": "its counter cannot be walked to"
-  },
-  {
-   "id": "p10943",
-   "why": "its door cannot be walked to"
   }
  ],
  "roads": [],
@@ -28,14 +16,6 @@
    "of": 441,
    "x": -1146.9,
    "z": 322.8
-  },
-  {
-   "what": "road",
-   "id": "vicus-pallacinae",
-   "blocked": 7,
-   "of": 680,
-   "x": -483.7,
-   "z": -88.6
   },
   {
    "what": "road",
@@ -64,7 +44,7 @@
   {
    "what": "road",
    "id": "argiletum-foot",
-   "blocked": 22,
+   "blocked": 19,
    "of": 111,
    "x": 122.5,
    "z": -152.5
@@ -85,5 +65,5 @@
    "say": "blocked on the real ground"
   }
  ],
- "kept": 6275
+ "kept": 6278
 }

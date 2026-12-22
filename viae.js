@@ -9,7 +9,8 @@
 // open ground we checked is walkable. Where the plate's name is later than
 // 49 BC the label uses the Republican name and the note says so.
 import { deck } from './landmarks.js'
-import { servian, regionAt, gates, gateNames, gateLabels, SERVIAN_GATES } from './geography.js'
+import { stepAt } from './stairs.js'
+import { elevation, servian, regionAt, gates, gateNames, gateLabels, SERVIAN_GATES } from './geography.js'
 import { walkable, streets } from './world.js'
 import { CLASSES, HEIGHT } from './streetplan.js'
 export { CLASSES, HEIGHT }
@@ -198,6 +199,9 @@ export function viaAt(x, z) {
 // (22 Dec: and of a landmark's steps and floors, landmarks.js.)
 export const lift = (x, z) => deck(x, z) || paved(x, z)
 function paved(x, z) {
+  // On a stair: up to the step that is drawn there.
+  const step = stepAt(x, z)
+  if (step !== null) return Math.max(0, step + 0.02 - elevation(x, z))
   const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))
   if (!list) return 0
   let h = 0

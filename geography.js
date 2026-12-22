@@ -1,6 +1,8 @@
 import { regionAt as outsideAt } from './regions.js'
 import { MAP, SCALE, GRID, city, plain } from './extent.js'
-import { PLAN, planHeight } from './city-plan.js'
+import { PLAN, planHeight, bedHeight } from './city-plan.js'
+import { unpack } from './plan-code.js'
+import { stairs, rampAt, UNDER } from './stairs.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
 export const bounds = MAP.bounds
 export const at = (u, v) => [Math.round((u - 924) * 1.5 * SCALE), Math.round((v - 756) * 1.5 * SCALE)]
@@ -900,7 +902,15 @@ export const colAt = (x) => x / GRID.pitch + GRID.col
 export const rowAt = (z) => z / GRID.pitch + GRID.row
 export const xOf = (col) => (col - GRID.col) * GRID.pitch
 export const zOf = (row) => (row - GRID.row) * GRID.pitch
-export function terraces(objects) {
+// before: what else shapes the ground before the streets are laid in it.
+export function terraces(objects, before) {
+  if (PLAN?.ground) {
+    // The bigger city's ground comes finished (tools/new-city/convert.mjs): each point as its difference from what its
+    // neighbours to the left and above would make it.
+    const from = unpack(PLAN.ground, new Int32Array(contour.length)), w = GRID.width
+    for (let i = 0; i < from.length; i++) contour[i] = from[i] + (i % w ? contour[i - 1] : 0) + (i >= w ? contour[i - w] : 0) - (i % w && i >= w ? contour[i - w - 1] : 0)
+    return
+  }
   const pitch = GRID.width,
     right = GRID.width - 1,
     foot = GRID.height - 1,
@@ -921,8 +931,7 @@ export function terraces(objects) {
       contour[i] = Math.max(contour[i], Math.round(up * h * t * t * (3 - 2 * t)))
     })
   const weight = new Uint8Array(contour.length)
-  const locked = new Uint8Array(contour.length),
-    graded = PLAN && new Float32Array(contour.length)
+  const locked = new Uint8Array(contour.length)
   const plans = objects
     .filter((o) => o.shop || o.plot || o.style || o.width > 14)
     .map((o) => [
@@ -940,7 +949,7 @@ export function terraces(objects) {
     sweep(x, z, span, span, (i, a, b) => {
       if (!h && !contour[i] && !style) return
       const r = Math.max(Math.abs(a * c - b * s) - w / 2, Math.abs(a * s + b * c) - d / 2)
-      if (style && r <= 2.13) locked[i] = 1
+      if (style && r <= (PLAN ? 0.75 : 2.13)) locked[i] = 1
       const t = clamp(1 - (r - (PLAN ? 1.5 : 3)) / (PLAN ? (style ? 7 : 4) : style ? 30 : 9), 0, 1) // (the plan's hills are already shaped to its buildings)
       const k = Math.floor(t * 240) + (style ? 10 : 0)
       if (!t || weight[i] >= k) return
@@ -948,27 +957,8 @@ export function terraces(objects) {
       contour[i] = Math.round(contour[i] * (1 - t) + h * up * t)
     })
   }
-  // A street keeps the slope the plan gives it, level from side to side, whatever stands beside it.
-  if (PLAN) {
-    const near = new Float32Array(contour.length).fill(9)
-    for (const { pts, half } of PLAN.roads)
-      for (let n = 1; n < pts.length; n++) {
-        const [ax, az] = pts[n - 1], bx = pts[n][0] - ax, bz = pts[n][1] - az, l2 = bx * bx + bz * bz || 1
-        const heights = Array.from({ length: Math.ceil(Math.sqrt(l2) / 2) + 1 }, (_, i, a) => planHeight(ax + (bx * i) / Math.ceil(Math.sqrt(l2) / 2), az + (bz * i) / Math.ceil(Math.sqrt(l2) / 2)))
-        sweep(ax + bx / 2, az + bz / 2, Math.abs(bx) / 2 + half + 6, Math.abs(bz) / 2 + half + 6, (i, a, b) => {
-          if (locked[i]) return
-          const t = clamp(((a + bx / 2) * bx + (b + bz / 2) * bz) / l2, 0, 1),
-            off = Math.max(0, Math.hypot(a + bx / 2 - t * bx, b + bz / 2 - t * bz) - half - 3) / 2
-          if (off >= 1 || off >= near[i]) return
-          near[i] = off
-          const at = t * (heights.length - 1), k = Math.min(heights.length - 2, Math.floor(at)),
-            y = (heights[k] + (heights[k + 1] - heights[k]) * (at - k)) * up
-          graded[i] = y
-        })
-      }
-    for (let i = 0; i < near.length; i++) if (near[i] < 1) contour[i] = Math.round(graded[i] + (contour[i] - graded[i]) * near[i])
-    for (let i = 0; i < near.length; i++) if (near[i] === 0) locked[i] = 1
-  }
+  before?.()
+  if (PLAN) beds(sweep, locked)
   // Two adjacent level terraces can disagree by several metres at
   // their boundary. Diffuse only steep seams into a short graded ramp.
   const seams = [],
@@ -997,6 +987,59 @@ export function terraces(objects) {
     for (let k = 0; k < affected.length; k++) surface[affected[k]] = next[k]
   }
   for (const i of affected) contour[i] = Math.round(surface[i])
+}
+// The bigger city's streets lie in beds: level across, footways and the house fronts included, following the bed's own
+// line along, and the ground beside is cut or filled to them with a sloped bank. (Run by the converter only.)
+const EDGE = 3 // metres beyond the footway that are still level with it
+function beds(sweep, locked) {
+  const n = contour.length, up = GRID.up
+  const near = new Float32Array(n).fill(1e9), // metres outside the nearest street's edge (less than nought: on it)
+    own = new Float32Array(n), // the nearest street's height
+    sum = new Float32Array(n), weight = new Float32Array(n)
+  const lay = (ax, az, bx, bz, half, height, only) => {
+    const l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2), REACH = 26
+    sweep(ax + bx / 2, az + bz / 2, Math.abs(bx) / 2 + half + REACH, Math.abs(bz) / 2 + half + REACH, (i, a, b) => {
+      const t = Math.max(0, Math.min(1, ((a + bx / 2) * bx + (b + bz / 2) * bz) / l2)),
+        off = Math.hypot(a + bx / 2 - t * bx, b + bz / 2 - t * bz), out = off - half
+      if (out > REACH) return
+      const y = height(t * l)
+      if (out < near[i]) (near[i] = out), (own[i] = y)
+      if (out >= EDGE || only) return
+      const w = (1 - Math.max(0, out) / EDGE) ** 2 / (off * off + 0.05)
+      sum[i] += w * y
+      weight[i] += w
+    })
+  }
+  for (const r of PLAN.roads) if (!r.stairs)
+    for (let k = 1; k < r.pts.length; k++) {
+      const [ax, az] = r.pts[k - 1], bx = r.pts[k][0] - ax, bz = r.pts[k][1] - az, l = Math.hypot(bx, bz) || 1, m = Math.ceil(l / 1.5)
+      const ys = Array.from({ length: m + 1 }, (_, q) => bedHeight(ax + (bx * q) / m, az + (bz * q) / m))
+      lay(ax, az, bx, bz, r.half, (s) => { const v = (s / l) * m, q = Math.min(m - 1, Math.floor(v)); return ys[q] + (ys[q + 1] - ys[q]) * (v - q) })
+    }
+  for (let i = 0; i < n; i++) if (weight[i]) own[i] = sum[i] / weight[i]
+  // Stairs are cut into whatever is there, their streets' beds last, so that a street runs level past a stair's foot.
+  for (const o of stairs) for (const q of o.segs) {
+    const c = Math.abs(q.dx) * q.l / 2 + o.half + 6, d = Math.abs(q.dz) * q.l / 2 + o.half + 6
+    sweep(q.x + (q.dx * q.l) / 2, q.z + (q.dz * q.l) / 2, c, d, (i, a, b) => {
+      const s = (a + (q.dx * q.l) / 2) * q.dx + (b + (q.dz * q.l) / 2) * q.dz
+      if (s < 0 || s > q.l || near[i] < 0) return
+      const out = Math.abs((a + (q.dx * q.l) / 2) * -q.dz + (b + (q.dz * q.l) / 2) * q.dx) - o.half - 0.6
+      if (out > 0 && out >= near[i]) return
+      near[i] = out + 0.001 + EDGE // (its bank starts at its side wall)
+      own[i] = rampAt(o, q.s + s) - UNDER
+      if (out <= 0) near[i] = EDGE - 0.01
+    })
+  }
+  for (let i = 0; i < n; i++) {
+    if (locked[i] || near[i] > 1e8) continue
+    const want = own[i] * up, gap = contour[i] - want, out = near[i] - EDGE
+    if (out <= 0) (contour[i] = Math.round(want)), (locked[i] = 1)
+    else {
+      // The bank: no steeper than about 2 in 3, so the higher the cut the wider it is.
+      const wide = Math.max(2, (Math.abs(gap) / up) * 1.5), t = out / wide
+      if (t < 1) contour[i] = Math.round(want + gap * t * t * (3 - 2 * t))
+    }
+  }
 }
 // Is the ground dead level over this box? (Most of the plan is: a quick answer for drape.js, from 12 m squares.)
 let levels = null

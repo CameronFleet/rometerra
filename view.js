@@ -743,6 +743,7 @@ export function createView(canvas, state) {
   let initial = true,
     vista = null
   let terrainTilt=0
+  let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
   let fightLens = false, // a quest fight (arena-view.js): look down on the ground he can step to
     down = 0
@@ -969,6 +970,9 @@ export function createView(canvas, state) {
           const f = d / way
           lift = Math.max(lift, (elevation(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
         }
+        // Up at once, down gently, so that it does not bob over every rise.
+        climb = still || initial || lift > climb ? climb + (Math.max(0, lift) - climb) * (still || initial ? 1 : 1 - Math.exp(-dt * 16)) : climb + (Math.max(0, lift) - climb) * (1 - Math.exp(-dt * 2.2))
+        lift = Math.max(climb, elevation(eye.x, eye.z) + 0.6 - eye.y)
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
       camera.lookAt(focus)

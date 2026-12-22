@@ -61,7 +61,15 @@ for (const b of places.check(real).bad) if (!(b.say === 'blocked on the real gro
 let steepest = 0
 for (const r of PLAN.roads) for (let i = 1; !r.stairs && i < r.pts.length; i++) { const l = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); if (l > 6) steepest = Math.max(steepest, Math.abs(elevation(...r.pts[i]) - elevation(...r.pts[i - 1])) / l) }
 const summary = { loadMs: Math.round(loaded), reachedCells: m, shops: W.shops.length, objects: W.objects.length, steepest: +steepest.toFixed(3) }
-if (process.argv.includes('--json')) console.log(JSON.stringify({ plots, faults, summary }))
+const { contour } = await import('../../geography.js')
+let sum = 0
+for (const h of contour) sum = (sum * 31 + h) % 1000000007
+let ground
+if (process.argv.includes('--ground')) {
+  const { pack } = await import('../../plan-code.js'), { GRID } = await import('../../extent.js'), w = GRID.width
+  ground = pack(Array.from(contour, (h, i) => h - (i % w ? contour[i - 1] : 0) - (i >= w ? contour[i - w] : 0) + (i % w && i >= w ? contour[i - w - 1] : 0)))
+}
+if (process.argv.includes('--json')) console.log(JSON.stringify({ plots, faults, summary, sum, ground }))
 else {
   console.log(summary, 'plots to leave out', plots.length)
   for (const f of faults) console.log(JSON.stringify(f))

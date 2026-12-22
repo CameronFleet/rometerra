@@ -7,10 +7,13 @@
 // distance instead of costing triangles.
 import * as T from 'three'
 import { junctions, padAt } from './junctions.js'
-import { viae, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank, hidden, laidRoadwayAt } from './viae.js'
+import { stairs, pointOn, WALL } from './stairs.js'
+import { viae, byKey, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank, hidden, laidRoadwayAt } from './viae.js'
 import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 import { water, near, onBridge, elevation } from './geography.js'
+import { PLAN } from './city-plan.js'
+import { strays } from './drape.js'
 import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
@@ -196,45 +199,59 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
     }
     return null
   }
-  // A street of steps: level treads and upright risers. The shader lifts every corner by the ground under it, so each is
-  // set that much lower here.
-  function stair(v) {
-    const c = v.carriage / 2 + v.kerb + v.side
-    const at = (s) => {
-      const q = v.drawn.findLast((o) => o.s <= s) || v.drawn[0]
-      return [q.x + q.dx * (s - q.s), q.z + q.dz * (s - q.s)]
-    }
-    const row = (s) => {
-      const a = at(Math.max(0, s - 0.6)), b = at(Math.min(v.len2, s + 0.6)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = at(s)
-      return [-1, 1].map((k) => [m[0] - ((b[1] - a[1]) / l) * c * k, m[1] + ((b[0] - a[0]) / l) * c * k])
-    }
-    v.len2 = v.drawn.at(-1).s + v.drawn.at(-1).l
-    const ground = (s) => elevation(...at(s))
-    const corner = ([x, z], y) => [x, y - elevation(x, z), z]
-    let from = 0, last = null, n = 0
-    for (let s = 0.15; s <= v.len2 + 0.15; s += 0.15) {
-      const end = s >= v.len2
-      if (!end && Math.abs(ground(s) - ground(from)) < 0.24 && s - from < 1.5) continue
-      const to = Math.min(s, v.len2), A = row(from), B = row(to), y = Math.max(ground(from), ground(to)) + 0.06, buf = tile(...A[0]).plain
-      quad(buf, corner(A[1], y), corner(B[1], y), corner(B[0], y), corner(A[0], y), null, n % 2 ? 0xd6c8aa : 0xcdbd9d)
-      if (last !== null && Math.abs(last - y) > 0.01) quad(buf, corner(A[0], last), corner(A[1], last), corner(A[1], y), corner(A[0], y), null, 0xa89472)
-      for (const k of [0, 1]) quad(buf, corner(A[k], y), corner(B[k], y), corner(B[k], y - 0.5), corner(A[k], y - 0.5), null, 0xa58d6b)
+  // A stair (stairs.js): level treads, upright risers, a wall down each side. The shader lifts every corner by the ground
+  // under it, so each is set that much lower here.
+  function stair(o) {
+    const at = (s, off, y) => { const q = pointOn(o, s), x = q.x - q.dz * off, z = q.z + q.dx * off; return [x, y - elevation(x, z), z] }
+    const W = o.half, out = W + WALL
+    let last = null
+    o.steps.forEach(({ s0, s1, y }, n) => {
+      const buf = tile(...at(s0, 0, 0).filter((_, i) => i !== 1)).plain
+      // (A hair short of its end, so that at a bend each piece keeps its own direction.)
+      const b = s1 - 1e-4, flat = s1 - s0 > 0.9
+      const cuts = Math.max(1, Math.ceil((s1 - s0) / 1.4))
+      for (let k = 0; k < cuts; k++) {
+        const c0 = s0 + ((b - s0) * k) / cuts, c1 = s0 + ((b - s0) * (k + 1)) / cuts
+        quad(buf, at(c0, W, y), at(c1, W, y), at(c1, -W, y), at(c0, -W, y), null, flat ? 0xd3c5a6 : n % 2 ? 0xd9ccaf : 0xcfc09f)
+      }
+      if (last !== null && Math.abs(last - y) > 0.005) quad(buf, at(s0, -W, last), at(s0, W, last), at(s0, W, y), at(s0, -W, y), null, 0xa08c69)
       last = y
-      from = to
-      n++
-    }
+    })
+    // The side walls follow the slope of the flights, their feet well in the ground.
+    for (const side of [-1, 1])
+      for (const r of o.runs) {
+        const m = Math.max(1, Math.ceil((r.s1 - r.s0) / 1.4))
+        for (let k = 0; k < m; k++) {
+          const a = r.s0 + ((r.s1 - r.s0) * k) / m, b = r.s0 + ((r.s1 - r.s0) * (k + 1)) / m - 1e-4,
+            ya = r.y0 + ((r.y1 - r.y0) * k) / m + 0.42, yb = r.y0 + ((r.y1 - r.y0) * (k + 1)) / m + 0.42
+          const mid = at((a + b) / 2, side * out, 0)
+          if (roadwayAt(mid[0], mid[2], o.via)) continue
+          const buf = tile(mid[0], mid[2]).plain, u = side * W, v = side * out
+          quad(buf, at(a, u, ya), at(b, u, yb), at(b, v, yb), at(a, v, ya), null, 0xe2d6bb)
+          quad(buf, at(a, u, ya - 0.9), at(b, u, yb - 0.9), at(b, u, yb), at(a, u, ya), null, 0xc2b18e)
+          quad(buf, at(a, v, ya - 2), at(b, v, yb - 2), at(b, v, yb), at(a, v, ya), null, 0xb7a582)
+          quad(buf, at(a, u, ya - 0.9), at(a, v, ya - 0.9), at(a, v, ya), at(a, u, ya), null, 0xb7a582)
+          quad(buf, at(b, u, yb - 0.9), at(b, v, yb - 0.9), at(b, v, yb), at(b, u, yb), null, 0xb7a582)
+        }
+      }
   }
+  stairs.forEach((o) => stair(Object.assign(o, { via: byKey[o.key] })))
   fronts.forEach(({ x, z, yaw, w, from, to }, i) => {
     const c = Math.cos(yaw), s = Math.sin(yaw), y = 0.045 + (i % 4) * 0.002
     const P = (u, v) => [x + u * c + v * s, y, z - u * s + v * c]
-    const n = Math.max(1, Math.round(w / 5)), T1 = tile(x, z).slab
-    for (let k = 0; k < n; k++) {
-      const a = -w / 2 + (w * k) / n, b = a + w / n
-      quad(T1, P(a, from), P(a, to), P(b, to), P(b, from), [[0, a / SCALE], [(to - from) / SCALE, a / SCALE], [(to - from) / SCALE, b / SCALE], [0, b / SCALE]])
+    const T1 = tile(x, z).slab
+    // Laid in one sheet where the ground is even, in squares of the height map's own step where it is not.
+    const C = [P(-w / 2, from), P(w / 2, from), P(w / 2, to), P(-w / 2, to)]
+    const bends = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]].some(([a, b]) => strays(C[a][0], C[a][2], C[b][0], C[b][2], elevation, 0.03)) ||
+      Math.abs(elevation(C[0][0], C[0][2]) + elevation(C[2][0], C[2][2]) - elevation(C[1][0], C[1][2]) - elevation(C[3][0], C[3][2])) > 0.04
+    const n = bends ? Math.ceil(w / 1.5) : 1, m = bends ? Math.max(1, Math.ceil((to - from) / 1.5)) : 1
+    for (let k = 0; k < n; k++) for (let l = 0; l < m; l++) {
+      const a = -w / 2 + (w * k) / n, b = a + w / n, c0 = from + ((to - from) * l) / m, c1 = c0 + (to - from) / m
+      quad(T1, P(a, c0), P(a, c1), P(b, c1), P(b, c0), [[c0 / SCALE, a / SCALE], [c1 / SCALE, a / SCALE], [c1 / SCALE, b / SCALE], [c0 / SCALE, b / SCALE]])
     }
   })
   viae.forEach((v, vi) => {
-    if (v.stairs) return stair(v)
+    if (v.stairs) return
     const c = v.carriage / 2,
       k = v.kerb,
       side = v.side
@@ -273,7 +290,11 @@ export function paving(scene, { anisotropy = 4, fronts = [] } = {}) {
       for (let t = 0; t < q.l - 1e-6; ) {
         const close = nearOther(q.x + q.dx * t, q.z + q.dz * t, v, c + k + side + 2) ||
           nearOther(q.x + q.dx * Math.min(q.l, t + long), q.z + q.dz * Math.min(q.l, t + long), v, c + k + side + 2)
-        t = Math.min(q.l, t + (close ? 1 : long))
+        let step = Math.min(q.l - t, close ? 1 : long)
+        // On the bigger city's slopes a piece is no longer than the street stays straight under it (both its edges).
+        if (PLAN) while (step > 0.8 && [-1, 0, 1].some((s) => strays(q.x + q.dx * t - q.dz * s * v.half, q.z + q.dz * t + q.dx * s * v.half, q.x + q.dx * (t + step) - q.dz * s * v.half, q.z + q.dz * (t + step) + q.dx * s * v.half, elevation, 0.03))) step /= 2
+        t += step
+        if (q.l - t < 1e-6) t = q.l
         cuts.push(t)
       }
       if (q.l - cuts.at(-2) < 0.3 && cuts.length > 2) cuts.splice(-2, 1)

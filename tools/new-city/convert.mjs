@@ -7,7 +7,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pack } from '../../plan-code.js'
+import { pack, bedIn } from '../../plan-code.js'
 // Decided for the game: people only, whatever the plan allows.
 const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', 'steps-circus']
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
@@ -28,16 +28,19 @@ const good = plots.filter((q) => {
   return !why
 })
 const ways = roads.filter((q) => { const ok = q.pts?.length > 1 && q.y?.length === q.pts.length && q.half > 0; if (!ok) refused.roads.push({ id: q.id, why: 'no line' }); return ok })
+// A stair meets the streets at its ends where their beds are, not where the bare hill is.
+const heights = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }
+for (const q of ways) if (q.steps?.length) for (const i of [0, q.pts.length - 1]) q.y[i] = bedIn(heights, ...q.pts[i])
 const names = (list) => [...new Set(list)].sort()
 const cm = (n) => Math.round(n * 100)
-async function write(keep) {
+async function write(keep, ground) {
   const sizes = names(keep.map((q) => q.w + 'x' + q.d)), trades = names(keep.map((q) => q.trade)), models = names(keep.map((q) => q.model))
   const row = new Map()
   for (const q of keep) row.has(q.group) || row.set(q.group, row.size)
   const col = (f) => pack(keep.map(f))
   const data = {
     meta: { version: meta.version, date: meta.date, bounds: meta.bounds },
-    heights: { origin: hills.origin, step: hills.step, columns: hills.columns, rows: hills.rows, up: UP, data: pack(hills.heights.map((h) => Math.round(h * UP))) },
+    ...(ground ? { ground } : { heights: { origin: hills.origin, step: hills.step, columns: hills.columns, rows: hills.rows, up: UP, data: pack(hills.heights.map((h) => Math.round(h * UP))) } }),
     roads: {
       count: ways.reduce((n, q) => n + q.pts.length, 0),
       list: ways.map((q) => [q.key || q.id, q.cls, q.half, q.carts && !q.steps?.length && !ON_FOOT.includes(q.key || q.id) ? 1 : 0, q.pts.length, q.steps?.length ? q.steps : 0]),
@@ -59,16 +62,21 @@ async function write(keep) {
   await writeFile(join(root, 'city-data.js'), text)
   return text.length
 }
+const check = (...more) => JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), dir, '--json', ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').findLast((l) => l.startsWith('{')))
 let keep = good, size = 0, report = null
 for (let round = 1; round <= 4; round++) {
   size = await write(keep)
-  report = JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), '--json'], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').findLast((l) => l.startsWith('{')))
+  report = check('--ground')
   console.log('round', round, 'plots', keep.length, 'refused', report.plots.length, 'other faults', report.faults.length)
   if (!report.plots.length) break
   const out = new Map(report.plots.map((q) => [q.n, q.why]))
   refused.plots.push(...keep.map((q, n) => ({ id: q.id, why: out.get(n) })).filter((q) => q.why))
   keep = keep.filter((_, n) => !out.has(n))
 }
+// The finished ground goes to the page, not the plan's hills; and with it everything must still be as it was.
+size = await write(keep, report.ground)
+const again = check()
+if (again.faults.length !== report.faults.length || again.plots.length !== report.plots.length || again.sum !== report.sum) throw new Error('the finished ground is not the ground that was checked')
 refused.faults = report.faults
 refused.kept = keep.length
 await writeFile(join(root, 'tools/new-city/refused.json'), JSON.stringify(refused, null, 1) + '\n')

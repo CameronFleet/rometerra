@@ -35,3 +35,15 @@ export function unpack(text, into) {
   if (n !== into.length) throw new Error('the plan is cut short: ' + n + ' of ' + into.length)
   return into
 }
+// A height out of a grid of them: { origin, step, columns, rows, up (counts to the metre), data }.
+export function heightIn({ origin, step, columns, rows, up, data }, x, z) {
+  const a = Math.min(columns - 1.001, Math.max(0, (x - origin[0]) / step)), b = Math.min(rows - 1.001, Math.max(0, (z - origin[1]) / step))
+  const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * columns + i
+  return ((data[k] * (1 - u) + data[k + 1] * u) * (1 - v) + (data[k + columns] * (1 - u) + data[k + columns + 1] * u) * v) / up
+}
+// The height of a street's bed: the plan's, smoothed over the ground round it, so that where streets meet they agree.
+export function bedIn(grid, x, z) {
+  let sum = heightIn(grid, x, z)
+  for (const r of [3, 6, 9]) for (let k = 0; k < 8; k++) sum += heightIn(grid, x + r * Math.cos((k * Math.PI) / 4), z + r * Math.sin((k * Math.PI) / 4))
+  return sum / 25
+}
