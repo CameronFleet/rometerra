@@ -82,14 +82,14 @@ setTimeout(weigh, 6000)
 
 // ---- The panel
 const css = document.createElement('style')
-css.textContent = `#testPanel{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 132px);z-index:3;font:10px/1.4 ui-monospace,Menlo,monospace;color:#f6ead0;background:#1b1412d9;border:1px solid #c9a35a66;border-radius:10px;max-width:190px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#testPanel button{font:600 12px system-ui;color:#ffe1ab;background:#3a2019;border:1px solid #c9a35a88;border-radius:8px;min-height:44px;min-width:44px;padding:0 12px}
+css.textContent = `#testPanel{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 132px);z-index:3;font:10px/1.4 ui-monospace,Menlo,monospace;color:#f6ead0;background:#1b1412d9;border:1px solid #c9a35a66;border-radius:10px;max-width:150px;pointer-events:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#testPanel button{pointer-events:auto;font:600 12px system-ui;color:#ffe1ab;background:#3a2019;border:1px solid #c9a35a88;border-radius:8px;min-height:40px;min-width:44px;padding:0 10px}
 #testPanel .body{display:none;padding:6px 10px 8px;white-space:pre-wrap}#testPanel.open .body{display:block}#testPanel .row{display:none;gap:6px;padding:0 8px 8px}#testPanel.open .row{display:flex}
 #testPanel .open-it{display:block;border:0;background:none}#testPanel.open .open-it{display:none}#testPanel .bad{color:#ffb38f}`
 document.head.append(css)
 const box = document.createElement('div')
 box.id = 'testPanel'
-box.innerHTML = '<button class="open-it" aria-label="Open the test panel">TEST</button><div class="body"><div class="bad"></div><div class="now"></div><div style="margin-top:5px;opacity:.85">This is a test build. If something goes wrong, tell Tiro what happened, and the position shown.</div></div><div class="row"><button class="copy">Copy</button><button class="hide">Hide</button></div>'
+box.innerHTML = '<button class="open-it" aria-label="Open the test panel">TEST</button><div class="body"><div class="bad"></div><div class="now"></div></div><div class="row"><button class="copy">Copy</button><button class="hide">Hide</button></div>'
 box.classList.toggle('open', store.get('open') !== false)
 const $ = (q) => box.querySelector(q), show = (on) => (box.classList.toggle('open', on), store.set('open', on), on && weigh(), tick())
 $('.open-it').onclick = () => show(true)
@@ -107,9 +107,13 @@ function text() {
     `played ${((Date.now() - began) / 60000).toFixed(1)} min${lost ? `, graphics lost ${lost}x` : ''}`,
   ].join('\n')
 }
+const short = () => {
+  const g = game(), q = globalThis.__stream?.state?.(), n = gaps.length, span = n ? (gaps[n - 1][0] - gaps[0][0]) / 1000 : 0
+  return `${span ? (n / span).toFixed(0) : '-'} fps, worst ${Math.max(0, ...gaps.map((k) => k[1])).toFixed(0)} ms\n${at(g?.p)}\n${q ? `${q.areas.in || 0} areas, ${q.halls.in || 0} buildings\nground ${q.laidMB} MB${q.fetchFailed ? ', ' + q.fetchFailed + ' FAILED' : ''}` : 'by area: OFF'}\nscene ${arrays.toFixed(0)} + ${textures.toFixed(0)} MB`
+}
 function tick() {
   if (!box.classList.contains('open')) return
-  $('.now').textContent = text()
+  $('.now').textContent = short()
   $('.bad').textContent = [restarts[0] && Date.now() - began < 180000 && before && !before.left ? restarts[0].text : '', errors.length ? errors.length + ' error(s): ' + errors.at(-1) : ''].filter(Boolean).join('\n')
 }
 setInterval(tick, 1000)

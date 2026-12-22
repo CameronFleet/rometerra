@@ -70,7 +70,7 @@ let walk = 0
 if (process.env.TOUCH) {
   const { stairs } = await import('../../stairs.js'), { turf, nodes, sites } = await import('../../world.js'), { homes } = await import('../../houses.js')
   const at = () => page.evaluate(() => [romeTest.p.x, romeTest.p.z]), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), shot = (n) => process.env.OUT && page.screenshot({ path: `${process.env.OUT}/touch-${n}.jpg`, type: 'jpeg', quality: 80 })
-  const shutCards = async () => { let n = 0; for (; n < 12; n++) { const b = page.locator('#questCard:not([hidden]) button, #nextLine').first(); if (!(await b.isVisible().catch(() => false))) break; await b.tap(); await wait(500) } return n }
+  const shutCards = async () => { let n = 0; for (; n < 12; n++) { const b = page.locator('#questCard:not([hidden]) button:visible, section button.primary:visible, #nextLine:visible').first(); if (!(await b.isVisible().catch(() => false))) break; await b.tap(); await wait(500) } return n }
   await shot('fresh')
   check('the story card closes by touch', (await shutCards()) > 0 && !(await page.locator('#questCard').isVisible()))
   // The screen place of something, if a finger there would reach the street.
@@ -105,24 +105,6 @@ if (process.env.TOUCH) {
     return false
   }
   const first = await at()
-  // A fight.
-  const foe = [...turf].sort((a, b) => far(first, [a.x, a.z]) - far(first, [b.x, b.z]))[0]
-  await go({ x: foe.x + 5, z: foe.z + 4 }, 30000)
-  let fought = false
-  for (let i = 0; i < 8 && !fought; i++) {
-    const h = await at()
-    await look(Math.atan2(h[0] - foe.x, h[1] - foe.z) + i * 0.3, 0.45, 16)
-    const xy = await spot(foe, 1)
-    if (xy) await page.touchscreen.tap(...xy)
-    for (let k = 0; k < 12 && !fought; k++) (await wait(300)), (fought = await page.evaluate(() => !!romeTest.patrol.fighting))
-    await shutCards()
-  }
-  check('a tap on an opponent starts a fight', fought)
-  await shot('fight')
-  const t0 = Date.now()
-  while (Date.now() - t0 < 60000 && (await page.evaluate(() => !!romeTest.patrol.fighting))) await wait(400)
-  check('the fight runs to its end', fought && !(await page.evaluate(() => !!romeTest.patrol.fighting)), Math.round((Date.now() - t0) / 1000) + ' s, his health now ' + (await page.evaluate(() => document.querySelector('#health')?.textContent)))
-  await shot('after-fight')
   // A stair, up and down.
   const o = stairs.find((o) => o.key === 'steps-asylum'), low = o.segs[0], end = o.segs.at(-1), top = { x: end.x + end.dx * end.l, z: end.z + end.dz * end.l }
   const start = await at()
@@ -133,13 +115,42 @@ if (process.env.TOUCH) {
   const down = await go({ x: low.x, z: low.z }, 40000)
   await shot('stair-down')
   check('up and down a stair by taps', up && down, `${taps} taps, ${dead} did nothing`)
+  // A fight. The First Day has none before its fourth lesson, so this is a player past it: his own save, and a new page.
+  walk = far(start, [low.x, low.z])
+  const { fresh } = await import('../../game.js'), past = Object.assign(fresh(), { x: 14, z: 12, tips: 255, graduate: true, stick: true, calendar: 7, denarii: 500 })
+  delete past.intro
+  await page.goto(site + '/blank')
+  await page.evaluate((t) => localStorage.setItem('rometerra-test/rometerra-test-build', t), JSON.stringify(past))
+  await page.goto(site + BASE)
+  await page.waitForFunction(() => globalThis.romeTest?.view, null, { timeout: 60000 })
+  await wait(1000)
+  await page.locator('#begin').tap()
+  await wait(5000)
+  await shutCards()
+  check('a player past the First Day is read from his save', await page.evaluate(() => !!romeTest.s.graduate))
+  const foe = turf[0]
+  await go({ x: foe.x + 5, z: foe.z + 4 }, 25000)
+  let fought = false
+  for (let i = 0; i < 12 && !fought; i++) {
+    const h = await at()
+    await look(Math.atan2(h[0] - foe.x, h[1] - foe.z) + i * 0.3, 0.45, 16)
+    const xy = await spot(foe, 1)
+    if (xy) await page.touchscreen.tap(...xy)
+    for (let k = 0; k < 12 && !fought; k++) (await wait(300)), (fought = await page.evaluate(() => !!romeTest.patrol.fighting))
+    await shutCards()
+  }
+  check('a tap on an opponent starts a fight', fought)
+  await shot('fight')
+  const t0 = Date.now()
+  while (Date.now() - t0 < 60000 && (await page.evaluate(() => !!romeTest.patrol.fighting))) { const b = page.locator('#fieldEat:visible'); if (await b.count()) if ((await page.evaluate(() => parseInt(document.querySelector('#health span')?.innerText || '99'))) < 12) await b.tap({ timeout: 500 }).catch(() => {}); await wait(400) }
+  check('the fight runs to its end', fought && !(await page.evaluate(() => !!romeTest.patrol.fighting)), Math.round((Date.now() - t0) / 1000) + ' s, his health now ' + (await page.evaluate(() => document.querySelector('#health')?.textContent)))
+  await shot('after-fight')
   // The joystick.
   const was = await at(), box = await page.evaluate(() => { const e = document.querySelector('#stick'), r = e?.getBoundingClientRect(); return e && !e.hidden && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null })
   if (box) {
     await page.evaluate(async ([x, y]) => { const e = document.querySelector('#stick'), send = (t, dy) => e.dispatchEvent(new PointerEvent(t, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y - dy })); send('pointerdown', 0); for (let i = 1; i <= 10; i++) send('pointermove', i * 4), await new Promise((r) => setTimeout(r, 30)); await new Promise((r) => setTimeout(r, 1500)); send('pointerup', 40) }, box)
     check('the joystick moves him', far(await at(), was) > 2, far(await at(), was).toFixed(1) + ' m')
   } else console.log('---- no joystick on the screen (it is a setting)')
-  walk = far(start, [low.x, low.z])
 } else if (process.env.LONG) {
   const { stairs } = await import('../../stairs.js'), up = stairs.find((o) => o.key === 'steps-arx').segs, top = up.at(-1), ends = [[up[0].x, up[0].z], [top.x + top.dx * top.l, top.z + top.dz * top.l]]
   await page.locator('#questCard button').first().tap().catch(() => {})
@@ -181,6 +192,14 @@ const real = () => blank.evaluate(() => ({ all: Object.fromEntries([...Array(loc
 const same = async (when) => { const now = await real(), l = Object.entries(LIVE).every(([k, v]) => now.all[k] === v), extra = Object.keys(now.all).filter((k) => !(k in LIVE) && !k.startsWith('rometerra-test/')); check('the live save is the same, byte for byte, ' + when, l && !extra.length, extra.join()) ; return now }
 const now = await same('after playing')
 check('its own save is under its own name', Object.keys(now.all).includes('rometerra-test/rometerra-test-build'))
+if (process.env.TOUCH) {
+  await wait(300)
+  for (const a of seen()) if (a.path !== '/blank' && (!a.path.startsWith(BASE) || a.status >= 400 || a.up)) bad.push(a.status + ' ' + a.path)
+  check('nothing missing, nothing outside the folder, nobody met online', bad.length === 0, bad.slice(0, 5).join(' | '))
+  console.log(results.every(Boolean) ? 'ALL OK' : 'SOMETHING FAILED')
+  await browser.close()
+  process.exit(results.every(Boolean) ? 0 : 1)
+}
 // Safari ending the page: only this test's own page process, by its exact number.
 const own = started(old).filter((p) => p.kind === 'page'), mb = own.map(({ pid }) => [pid, +(execFileSync('footprint', ['-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).match(/Footprint: ([\d.]+) MB/)?.[1] || 0)]).sort((a, b) => b[1] - a[1])
 if (mb[0]?.[1] > 200) process.kill(mb[0][0], 'SIGKILL')
