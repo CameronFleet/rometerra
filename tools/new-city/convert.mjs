@@ -56,6 +56,12 @@ for (const w of retaining.filter((q) => WRONG.test(q.id) && q.pts.length === 2))
   const part = at.slice(i0, i1 + 1).reverse()
   Object.assign(w, { pts: part.map(([s]) => [+(a + u * s).toFixed(2), +(b + v * s).toFixed(2)]), foot: part.map(([, f]) => +(f - 0.2).toFixed(2)), top: part.map(([, f, t]) => +Math.max(f, t).toFixed(2)), features: [] })
 }
+// Before the Temple of Concord two walls held up the same street, one two metres behind the other, with a hollow between:
+// the older one takes over where the turned stair's first piece ends. (Goes when the plan has one.)
+{
+  const [old, last, second] = ['302', 'turn-1l', 'turn-2l'].map((n) => retaining.find((q) => q.id === 'wall-capitoline-' + n))
+  if (old && last && second) Object.assign(old, { pts: [last.pts.at(-1), old.pts.at(-1)], top: [last.top.at(-1), old.top.at(-1)], features: [] }), (second.pts = [])
+}
 // Two small marks of the Forum as plan v3.5.8 has them: the Arch of Fabius stands across the Sacred Way, not along it, and
 // the Temple of Romulus looks at the street. (Goes when the plan in use has them.)
 for (const [id, to] of [['mark4', { yaw: 2.13, w: 16, d: 3.3 }], ['mark2', { yaw: 3.1416 }]]) Object.assign(buildings.find((q) => q.id === id), to)
