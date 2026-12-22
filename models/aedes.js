@@ -65,7 +65,7 @@ function steps(b, x0, x1, z, h, n, tread) {
 // ------------------------------------------------------------ columns: white stucco from foot to top
 // Tuscan: a round plinth and a roll below, a cushion and a square slab above. r: at the foot; a quarter slimmer at the top.
 function tuscan(b, x, y, z, h, r) {
-  const t = r * 0.75, n = b.fine ? 11 : 6, bh = r, ch = r
+  const t = r * 0.75, n = b.fine ? 9 : 6, bh = r, ch = r
   b.at(x, y, z, () => {
     if (!b.level) return b.lathe([[r, 0, 0.85], [t, h]], 4, WHITE, 0, tau, pi / 4)
     if (!b.fine) { b.lathe([[r * 1.35, 0], [r * 1.3, bh * 0.8], [r, bh], [t, h - ch], [r * 1.05, h - ch * 0.35]], n, WHITE); return b.box(0, h - ch * 0.35, 0, r * 2.2, ch * 0.35, r * 2.2, WHITE, 'fblr') }
@@ -148,7 +148,7 @@ function portal(b, x, y, z, w, h, { t = 0.24, thick = 0.4, leaves = true } = {})
   const e = w / 2, sides = b.fine ? 'flrt' : b.level ? 'flr' : 'f'
   for (const s of both) {
     b.box(x + s * (e + t / 2), y, z + 0.05, t, h, 0.12, WHITE, sides)
-    if (b.level) { const m = s > 0 ? L(x + e) : R(x - e); plate(b, m, s > 0 ? z - thick : -z, s > 0 ? z : -(z - thick), y, y + h, dim(WHITE, 0.82)) }
+    if (b.level) { const m = s > 0 ? L(x + e) : R(x - e); plate(b, m, s > 0 ? z - thick : 0.01 - z, s > 0 ? z - 0.01 : thick - z, y, y + h, dim(WHITE, 0.82)) }
     if (leaves) {
       const lw = e - 0.05, X0 = x + s * (e + t + 0.03 + lw / 2)
       b.flag(3, () => b.box(X0, y + 0.05, z + 0.06, lw, h - 0.12, 0.09, 0xf0e6da, b.fine ? 'flrt' : 'f'))
@@ -157,7 +157,7 @@ function portal(b, x, y, z, w, h, { t = 0.24, thick = 0.4, leaves = true } = {})
     }
   }
   b.box(x, y + h, z + 0.06, w + 2 * t + 0.1, 0.24, 0.16, WHITE, b.level ? 'flrd' : 'f')
-  if (b.level) { b.box(x, y + h + 0.24, z + 0.1, w + 2 * t + 0.3, 0.1, 0.24, WHITE, b.fine ? 'flrtd' : 'ft'); b.quad([x - e, y + h, z - thick], [x + e, y + h, z - thick], [x + e, y + h, z], [x - e, y + h, z], dim(WHITE, 0.6)); b.quad([x - e, y + 0.01, z + 0.12], [x + e, y + 0.01, z + 0.12], [x + e, y + 0.01, z - thick], [x - e, y + 0.01, z - thick], P.travertine) }
+  if (b.level) { b.box(x, y + h + 0.24, z + 0.1, w + 2 * t + 0.3, 0.1, 0.24, WHITE, b.fine ? 'flrtd' : 'ft'); b.quad([x - e, y + h, z - thick], [x + e, y + h, z - thick], [x + e, y + h, z - 0.02], [x - e, y + h, z - 0.02], dim(WHITE, 0.6)); b.quad([x - e, y + 0.01, z + 0.12], [x + e, y + 0.01, z + 0.12], [x + e, y + 0.01, z - thick], [x - e, y + 0.01, z - thick], P.travertine) }
 }
 
 // ------------------------------------------------------------ small things
@@ -299,12 +299,13 @@ const lar = (b, s, cloth = 0x2f7f8c) => b.at(0, 0, 0, () => {
 function temple(b) {
   const o = size.tuscan, { half: X, back: Z0, front: Z1, podium: Y, risers: N, tread: T, col: H, beam: E, over: O, rise: K } = o, r = H / 14, ax = X - 0.55, az = Z1 - 0.5, zc = -1.75, wx = ax + 0.15, wz = Z0 + 0.38, by = Y + H, sw = 2.35, foot = Z1 + T * (N - 1)
   podium(b, -X, X, Z0, Z1, Y, { sides: 'blr' })
-  // cheeks beside the steps, a fire bowl on each
-  for (const s of both) podium(b, s > 0 ? sw : -sw - 0.55, s > 0 ? sw + 0.55 : -sw, Z1, foot, Y - 0.2, { sides: 'flr' })
+  // cheeks beside the steps, a fire bowl on each; a little above the step they meet
+  const ch = Y - 0.16
+  for (const s of both) podium(b, s > 0 ? sw : -sw - 0.55, s > 0 ? sw + 0.55 : -sw, Z1, foot, ch, { sides: 'flr' })
   for (const s of both) plate(b, F(Z1), s > 0 ? sw + 0.55 : -X, s > 0 ? X : -sw - 0.55, 0, Y, TUFA2)
-  if (b.level) for (const s of both) plate(b, F(Z1), s > 0 ? sw : -sw - 0.55, s > 0 ? sw + 0.55 : -sw, Y - 0.2, Y, TUFA3)
+  if (b.level) for (const s of both) plate(b, F(Z1), s > 0 ? sw : -sw - 0.55, s > 0 ? sw + 0.55 : -sw, ch, Y, TUFA3)
   steps(b, -sw, sw, Z1, Y, N, T)
-  for (const s of both) b.at(s * (sw + 0.275), Y - 0.2, foot - 0.4, () => { if (!b.level) return; b.lathe([[0.19, 0, 0.8], [0.08, 0.1], [0.08, 0.42], [0.24, 0.6], [0.24, 0.66], [0, 0.6]], b.fine ? 8 : 5, [TUFA3, TUFA3, TUFA3, TUFA3, INK]); flame(b, 0, 0.6, 0, 0.95) })
+  for (const s of both) b.at(s * (sw + 0.275), ch, foot - 0.4, () => { if (!b.level) return; b.lathe([[0.19, 0, 0.8], [0.08, 0.1], [0.08, 0.42], [0.24, 0.6], [0.24, 0.66], [0, 0.6]], b.fine ? 8 : 5, [TUFA3, TUFA3, TUFA3, TUFA3, INK]); flame(b, 0, 0.6, 0, 0.95) })
   // columns: four in front, one behind each corner
   for (const x of [-ax, -ax * 0.4, ax * 0.4, ax]) tuscan(b, x, Y, az, H, r)
   for (const s of both) tuscan(b, s * ax, Y, az - 1.5, H, r)
@@ -322,7 +323,7 @@ function temple(b) {
   b.quad([-ax, by + 0.3, zc], [ax, by + 0.3, zc], [ax, by + 0.3, az], [-ax, by + 0.3, az], P.plank) // the porch ceiling
   if (b.fine) for (const i of range(5)) b.box(-ax + (2 * ax * (i + 0.5)) / 5, by + 0.14, (az + zc) / 2, 0.16, 0.16, az - zc - 0.4, P.wood, 'lrd')
   // the roof, far out over everything, on beam ends with painted faces
-  const W = ax + bw + O, yE = by + E - 0.01 - K * O, rz = az + bw + O, top = gabled(b, { W, z0: wz - 0.62, z1: rz, yE, rise: K, pitch: 0.95, row: 1.3, crown: 0.85 })
+  const W = ax + bw + O, yE = by + E - 0.01 - K * O, rz = az + bw + O, top = gabled(b, { W, z0: wz - 0.62, z1: rz, yE, rise: K, pitch: 1.02, row: 1.5, crown: 0.85 })
   tympanum(b, F(az + bw - 0.06), ax + bw, by + E - 0.02, top, dim(0xffffff, 0.95), 1); tympanum(b, B(wz), wx, by, top, P.plaster, 1)
   if (b.level) for (const x of [-ax - 0.02, 0, ax + 0.02]) { const h = 0.26, y = top(x) - h - (x ? 0.1 : 0.05); b.box(x, y, (az + bw + rz) / 2 - 0.12, 0.26, h, O - 0.02, P.wood, 'flrd'); if (b.fine) b.box(x, y - 0.03, rz - 0.13, 0.34, h + 0.02, 0.05, RED, 'fblrd'), b.box(x, y + 0.05, rz - 0.1, 0.18, 0.14, 0.03, GOLD, 'f') }
   if (b.fine) for (const s of both) for (const i of range(6)) { const z = wz + 0.3 + (i * (az - wz - 0.4)) / 5; b.at(s * (ax + bw + O * 0.46), yE + K * O * 0.54 - 0.2, z, () => b.box(0, 0, 0, O * 0.86, 0.13, 0.15, P.wood, 'fbd'), 0, 1, 0, -s * Math.atan(K)) }
@@ -350,7 +351,7 @@ function sacellum(b) {
   // the beam: white, a painted frieze on it
   b.frame([[0.06, by, 0.7], [0.24, by], [0.24, by + 0.16], [0.18, by + 0.17, 0.8], [0.18, by + E]], -X, X, Z0, Z1, [WHITE, WHITE, WHITE, WHITE], 9, 'f'); if (b.level) { for (const s of both) { const m = s > 0 ? R(X) : L(-X); b.quad(m(s > 0 ? -Z1 - 0.24 : Z1, by, 0.24), m(s > 0 ? -Z1 : Z1 + 0.24, by, 0.24), m(s > 0 ? -Z1 : Z1 + 0.24, by + E, 0.18), m(s > 0 ? -Z1 - 0.24 : Z1, by + E, 0.18), WHITE); b.box(s * (X + 0.12), by, Z1 - 0.02, 0.24, E, 0.05, WHITE, 'b') } plaques(b, F(Z1 + 0.19), -X - 0.15, X + 0.15, by + 0.18, by + E - 0.02) }
   const O = 0.5, K = 0.5, W = X + O, yE = by + E - 0.02 - K * O, top = gabled(b, { W, z0: Z0 - 0.4, z1: Z1 + 0.62, yE, rise: K, pitch: 0.82, row: 1.15, deep: 0.16, crown: 0.8 })
-  b.flag(3, () => tympanum(b, F(Z1 + 0.12), X, by + E - 0.02, top, 0xe8dccb)); tympanum(b, B(Z0), X, by + E - 0.02, top, P.plaster, 1)
+  b.flag(3, () => tympanum(b, F(Z1 + 0.12), X, by + E - 0.02, top, 0xe8dccb)); tympanum(b, B(Z0), X, by + E, top, P.plaster, 1)
   // the yard: low walls with a tile coping, piers at the gate, its leaves folded back flat
   const wall = (x0, z0, x1, z1, h) => { const w = Math.abs(x1 - x0) || 0.3, d = Math.abs(z1 - z0) || 0.3, x = (x0 + x1) / 2, z = (z0 + z1) / 2; b.flag(1, () => { if (!b.level) return b.box(x, 0, z, w, h, d, P.plaster, w > d ? 'fb' : 'lr'); w > d ? (plate(b, F(z + d / 2), x - w / 2, x + w / 2, 0, h, P.plaster, 0, 0.78), plate(b, B(z - d / 2), -x - w / 2, -x + w / 2, 0, h, P.plaster, 0, 0.78)) : (plate(b, R(x + w / 2), -z - d / 2, -z + d / 2, 0, h, P.plaster, 0, 0.78), plate(b, L(x - w / 2), z - d / 2, z + d / 2, 0, h, P.plaster, 0, 0.78)) })
     if (!b.level) return b.box(x, h - 0.02, z, w + 0.1, 0.1, d + 0.1, TILE, 't')
@@ -359,7 +360,7 @@ function sacellum(b) {
     for (const s of both) { const e = s > 0 ? [0, 1] : [1, 0]; b.quad(q(e[0], s * 0.26, h - 0.07), q(e[1], s * 0.26, h - 0.07), q(e[1], s * 0.26, h), q(e[0], s * 0.26, h), dim(TILE, 0.7)); b.quad(q(e[1], s * 0.14, h - 0.07), q(e[1], s * 0.26, h - 0.07), q(e[0], s * 0.26, h - 0.07), q(e[0], s * 0.14, h - 0.07), dim(TILE, 0.6)) }
     for (const u of [0, 1]) b.both(() => b.tri(q(u, -0.26, h), q(u, 0.26, h), q(u, 0, h + 0.2), dim(TILE, 0.8))) }
   const A = 4.7, zf = 5.5, zb = -5.67, g = G / 2, p = 0.46
-  for (const s of both) { wall(s * A, zb - 0.15, s * A, zf + 0.15, WH); wall(s * (g + p), zf, s * (A - 0.15), zf, WH); wall(s * (X + 0.3), zb, s * (A - 0.15), zb, WH)
+  for (const s of both) { wall(s * A, zb - 0.15, s * A, zf + 0.15, WH); wall(s * (g + p - 0.04), zf, s * (A - 0.15), zf, WH); wall(s * (X + 0.3), zb, s * (A - 0.15), zb, WH)
     b.box(s * (g + p / 2), 0, zf, p, 2.3, p, TUFA3, 'fblr'); if (b.level) { b.box(s * (g + p / 2), 0, zf, p + 0.1, 0.28, p + 0.1, TUFA2, 'fblrt'); b.box(s * (g + p / 2), 2.3, zf, p + 0.16, 0.14, p + 0.16, P.travertine, 'fblrtd'); b.at(s * (g + p / 2), 2.44, zf, () => b.lathe([[0.1, 0], [0.17, 0.12], [0.09, 0.3], [0, 0.42]], b.fine ? 7 : 4, TUFA3)) }
     if (b.level) b.flag(3, () => b.box(s * (g + p + 0.64), 0.08, zf - 0.22, 1.24, 1.3, 0.07, 0xf0e6da, b.level ? 'fblrt' : 'b')); if (b.fine) for (const y of [0.3, 1.05]) b.box(s * (g + p + 0.64), y, zf - 0.265, 1.2, 0.09, 0.03, P.iron, 'bt') }
   altar(b, 0, 2.3, 1.05, 0.72, 1.08, { step: false }); lamp(b, 0, 1.9, 2.3, 3, 0.8, 2.4)
@@ -392,10 +393,10 @@ function guild(b) {
   if (b.fine) for (const s of both) for (const i of range(7)) b.at(-X + 0.3 + ((width - 0.6) * i) / 6, y(0) + K * O * 0.5 - 0.17, ZC + s * (RUN - O * 0.5), () => b.box(0, 0, 0, 0.13, 0.13, O, P.wood, 'flrd'), 0, 1, s * Math.atan(K))
   // the shrine: a room open to the street behind two white columns
   b.at(0, 0, 0, () => room(b, G, zr, FZ - 0.02, Y, top0, { wall: 0xe0a84a, back: 0x2f6a78, foot: WINE }))
-  plate(b, F(FZ + 0.12), -G, G, 0, Y, TUFA3); b.quad([-G, Y, FZ + 0.12], [G, Y, FZ + 0.12], [G, Y, FZ - 0.05], [-G, Y, FZ - 0.05], 0xd9bf92)
+  for (const s of both) plate(b, F(FZ + 0.12), s > 0 ? 1.55 : -G, s > 0 ? G : -1.55, 0, Y, TUFA3); b.quad([-G, Y, FZ + 0.12], [G, Y, FZ + 0.12], [G, Y, FZ - 0.05], [-G, Y, FZ - 0.05], 0xd9bf92)
   steps(b, -1.55, 1.55, FZ + 0.12, Y, 3, 0.32); if (b.level) for (const s of both) { b.box(s * 1.75, 0, FZ + 0.44, 0.4, Y - 0.06, 0.66, TUFA3, 'flrt'); b.at(s * 1.75, Y - 0.06, FZ + 0.5, () => { b.lathe([[0.12, 0], [0.18, 0.14], [0.15, 0.2], [0, 0.17]], b.fine ? 7 : 4, P.clay); b.blob(0, 0.36, 0, 0.21, 0.24, 0.21, b.jit(P.leafDark, 0.08), b.fine ? 6 : 4) }) } // myrtle in pots
   for (const s of both) { ionic(b, s * 0.98, Y, FZ - 0.18, H, 0.23); b.box(s * (G - 0.06), Y, FZ - 0.1, 0.36, H, 0.36, WHITE, b.level ? 'fblr' : 'f') }
-  b.box(0, top0, FZ - 0.06, 2 * G + 0.4, 0.36, 0.44, P.wood, b.level ? 'fbd' : 'f'); plaques(b, F(FZ + 0.16), -G - 0.2, G + 0.2, top0, top0 + 0.36, 0.02)
+  b.box(0, top0 - 0.02, FZ - 0.06, 2 * G + 0.4, 0.38, 0.44, P.wood, b.level ? 'fbd' : 'f'); plaques(b, F(FZ + 0.16), -G - 0.2, G + 0.2, top0, top0 + 0.36, 0.02)
   // its own little gable over the street
   const gx = G + 0.62, gz = FZ + 0.95, yE = top0 + 0.35 - 0.42 * 0.42, S = gabled(b, { W: gx, z0: FZ - 0.02, z1: gz, yE, rise: 0.42, pitch: 0.78, row: 1.2, deep: 0.17, ante: 0, crown: 0, end: false })
   b.flag(3, () => tympanum(b, F(FZ + 0.17), G + 0.2, top0 + 0.35, S, 0xe8dccb))
@@ -442,7 +443,7 @@ function compitum(b) {
   for (const s of both) plate(b, F(Z1), s > 0 ? sw : -X, s > 0 ? X : -sw, 0, Y, TUFA3, 0, 0.85)
   steps(b, -sw, sw, Z1, Y, N, T); if (b.level) for (const s of both) for (const i of range(N - 1)) plate(b, s > 0 ? R(sw) : L(-sw), s > 0 ? -(Z1 + T * (N - 1 - i)) : Z1, s > 0 ? -Z1 : Z1 + T * (N - 1 - i), (Y * i) / N, (Y * (i + 1)) / N, TUFA2)
   // the little house: open in front, painted outside on its three walls
-  plaster(b, R(wx), -zc, -wz, Y, by, { foot: 0.9 }); plaster(b, L(-wx), wz, zc, Y, by, { foot: 0.9 }); plaster(b, B(wz), -wx, wx, Y, by, { foot: 0.9 }); for (const s of both) b.box(s * (wx - 0.09), Y, zc - 0.07, 0.2, H, 0.16, WHITE, 'fblr')
+  plaster(b, R(wx), -zc, -wz, Y, by, { foot: 0.9 }); plaster(b, L(-wx), wz, zc, Y, by, { foot: 0.9 }); plaster(b, B(wz), -wx, wx, Y, by, { foot: 0.9 }); for (const s of both) b.box(s * (wx - 0.09), Y, zc - 0.03, 0.2, H, 0.07, WHITE, 'fblr')
   room(b, wx - 0.16, wz + 0.14, zc - 0.02, Y, by, { wall: 0xe3a83e, back: 0x2b6f86, foot: WINE })
   b.box(0, Y, -1.1, 1.8, 0.42, 0.56, 0xb5402c, 'ft'); if (b.fine) { b.box(0, Y + 0.38, -1.09, 1.84, 0.06, 0.62, P.travertine, 'ftd') }
   for (const s of both) b.at(s * 0.44, Y + 0.44, -1.06, () => lar(b, s))
@@ -504,7 +505,7 @@ function holyTree(b, alone = true) {
   b.at(0, 0, 1.12, () => { b.box(0, 0, 0, 0.62, 0.62, 0.4, b.level ? TUFA3 : TUFA, b.level ? 'fblr' : 'ft'); if (!b.level) return; b.box(0, 0.62, 0, 0.8, 0.1, 0.5, P.travertine, 'fblrtd'); b.box(0, 0, 0, 0.74, 0.12, 0.5, TUFA2, 'fblrt'); cakes(b, -0.18, 0.72, 0.02); jug(b, 0.24, 0.72, 0, 0.62); b.at(0, 0.6, 0.21, () => wreath(b, 0.6, 0.16, 0.06, 5)) }); lampLit(b, 0.02, 0.72, 1.22)
   lamp(b, 0, 1.2, 1.4, 1.8, 0.4, 1.6)
 }
-const loose = (b) => { altar(b, 0, 0, 1.0, 0.72, 1.08); cakes(b, 0.62, 0.14, 0.18); if (b.fine) { fillet(b, -0.36, 0.98, 0.37, 0.5); fillet(b, 0.36, 0.98, 0.37, 0.5, 0xc8372a) } lamp(b, 0, 1.8, 0, 3, 0.8, 2.4) }
+const loose = (b) => { altar(b, 0, 0, 1.0, 0.72, 1.08); lampLit(b, 0.58, 0.14, 0.34); if (b.fine) { fillet(b, -0.36, 0.98, 0.37, 0.5); fillet(b, 0.36, 0.98, 0.37, 0.5, 0xc8372a) } lamp(b, 0, 1.8, 0, 3, 0.8, 2.4) }
 
 const statues = Object.fromEntries(Object.entries(gods).map(([k, draw]) => [k, { w: 1.4, d: 0.9, h: 2.45, draw }])), signs = Object.fromEntries(Object.keys(gods).map((k) => [k + 'Sign', { w: 1, d: 0.1, h: 1, draw: sign(k) }]))
 export default {
