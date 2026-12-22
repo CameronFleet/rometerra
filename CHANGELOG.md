@@ -1,5 +1,10 @@
 # Via Sacra · 22 December 2026
 
+## Taps go where you look
+
+- When a house turns see-through so that you can see Lucius, a tap on the shop or the paving behind it now goes there, and no longer to the house in front.
+- If you skipped the tutorial, the rivals beside the start will fight you at once.
+
 ## Fewer short freezes
 
 - The first building that turned see-through, the first walk past a big temple and the like each stopped the picture for a moment on every fresh start of the game. The game now gets ready for them in its first seconds, while you read the title. Arriving in Ostia still stops once.
