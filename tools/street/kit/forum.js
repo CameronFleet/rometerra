@@ -327,3 +327,207 @@ export function ribRoof(b, map, len, { pitch = 1.2, rows = 3, shades = [0xe37c47
     b.quad(map(u - e, s0, 0.05), map(u, s0, high + 0.05), map(u, s1, high), map(u - e, s1, 0), d, 0.7, 1, 1, 0.7); b.quad(map(u, s0, high + 0.05), map(u + e, s0, 0.05), map(u + e, s1, 0), map(u, s1, high), d, 1, 0.7, 0.7, 1)
   }
 }
+// ---- triumphal arches: stepped plans, coffered vaults, inscriptions and high relief.
+// A stepped-back plan, the same front and back: corners [x, z], front left to right first. X, Z: the forward faces; x, z: the faces between; corner, side: a corner block's width along x and z; mid: half the forward middle part (0: none).
+export function steppedPlan({ X, Z, x, z, corner, side = corner, mid = 0 }) {
+  const c = X - corner, s = Z - side, m = mid ? [[-mid, z], [-mid, Z], [mid, Z], [mid, z]] : []
+  const half = [[-X, Z], [-c, Z], [-c, z], ...m, [c, z], [c, Z], [X, Z], [X, s], [x, s], [x, -s], [X, -s]]
+  return [...half, ...half.map(([p, q]) => [-p, -q])]
+}
+// A moulding run round any plan with true corners, inward and outward, so that nothing gapes where it steps. profile [[out, y, shade?], ...]. open: the plan is a line, its two ends cut square and closed.
+export function around(b, plan, profile, colors, { open = false, step = 99 } = {}) {
+  const n = plan.length, last = open ? n - 1 : n, c = (j) => (Array.isArray(colors) && (Array.isArray(colors[0]) || colors[0] > 9) ? colors[j % colors.length] : colors)
+  const N = plan.map((p, i) => { const q = plan[(i + 1) % n], l = hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l] })
+  const at = (i, o, y) => { const k = i % n, e = N[open && k === n - 1 ? n - 2 : k], a = open && k === 0 ? e : N[(k + n - 1) % n], t = o / (1 + a[0] * e[0] + a[1] * e[1]); return [plan[k][0] + (a[0] + e[0]) * t, y, plan[k][1] + (a[1] + e[1]) * t] }
+  const mixed = (p, q, t) => p.map((v, k) => v + (q[k] - v) * t)
+  for (let i = 0; i < last; i++) { const q = plan[(i + 1) % n], m = max(1, round(hypot(q[0] - plan[i][0], q[1] - plan[i][1]) / step)); for (let j = 0; j < profile.length - 1; j++) { const [o, y, k = 1] = profile[j], [O, Y, K = 1] = profile[j + 1], A = at(i, o, y), B = at(i + 1, o, y), E = at(i + 1, O, Y), F = at(i, O, Y); for (let s = 0; s < m; s++) b.quad(mixed(A, B, s / m), mixed(A, B, (s + 1) / m), mixed(F, E, (s + 1) / m), mixed(F, E, s / m), c(j), k, k, K, K) } }
+  if (open) for (const e of [0, n - 1]) for (let j = 0; j < profile.length - 1; j++) { const [o, y] = profile[j], [O, Y] = profile[j + 1]; if (Y - y < 0.005) continue; const q = [at(e, 0, y), at(e, o, y), at(e, O, Y), at(e, 0, Y)]; b.quad(...(e ? q.reverse() : q), c(j)) }
+}
+// A flat lid (or, with down, an underside) over such a plan, grown by `o`; its sides must run along x and z.
+export function lid(b, plan, y, color, { o = 0, down = false } = {}) {
+  const n = plan.length, dir = (i) => { const p = plan[(i + n) % n], q = plan[(i + n + 1) % n]; return [Math.sign(p[1] - q[1]), Math.sign(q[0] - p[0])] }
+  const P = plan.map(([x, z], i) => { const a = dir(i - 1), e = dir(i); return [x + (a[0] + e[0]) * o, z + (a[1] + e[1]) * o] }), xs = [...new Set(P.map((p) => +p[0].toFixed(4)))].sort((a, c) => a - c)
+  for (let i = 0; i < xs.length - 1; i++) {
+    const m = (xs[i] + xs[i + 1]) / 2, zs = P.flatMap((p, k) => { const q = P[(k + 1) % n]; return (p[0] - m) * (q[0] - m) < 0 ? [p[1]] : [] }).sort((a, c) => a - c)
+    for (let k = 0; k + 1 < zs.length; k += 2) { const q = [[xs[i], y, zs[k + 1]], [xs[i + 1], y, zs[k + 1]], [xs[i + 1], y, zs[k]], [xs[i], y, zs[k]]]; b.quad(...(down ? q.reverse() : q), color) }
+  }
+}
+// The inside of a round vault running along z, as a map for `coffers`: u along the curve (0 at the crown, to +x), v to +z, h down into the room.
+export const barrel = (r, spring, z = 0) => (u, v, h) => [(r - h) * sin(u / r), spring + (r - h) * cos(u / r), z + v]
+// A coffered vault of radius r between z0 and z1, nu coffers round and nv along; keep(u, v) leaves room for a picture. About 22 triangles a coffer; plain painted squares at the middle version.
+export function vault(b, r, spring, z0, z1, { nu, nv, deep = 0.12, rim = 0.06, stone = STONE.luna, back = STONE.night, boss = STONE.gilt, keep } = {}) {
+  const m = barrel(r, spring), U = pi * r
+  if (b.level === 2) return coffers(b, m, -U / 2, U / 2, z0, z1, { nu, nv, deep, rim, stone, back, boss, keep })
+  const n = b.level ? nu : 6
+  for (let i = 0; i < n; i++) { const u = -U / 2 + (U * i) / n; pane(b, m, u, u + U / n, z0, z1, 0, dim(stone, 0.62)); if (b.level) for (let j = 0; j < nv; j++) { const v = z0 + ((z1 - z0) * (j + 0.2)) / nv; if (!keep || keep(u + U / n / 2, v + ((z1 - z0) * 0.3) / nv)) pane(b, m, u + (U / n) * 0.2, u + (U / n) * 0.8, v, v + ((z1 - z0) * 0.6) / nv, 0.02, dim(back, 0.85)) } }
+}
+// Capital letters in strokes, [width, [[x, y, x, y], ...]] in units of their height.
+const bow = (cx, cy, rx, ry, a0, a1, n) => range(n).map((i) => { const p = a0 + ((a1 - a0) * i) / n, q = a0 + ((a1 - a0) * (i + 1)) / n; return [cx + cos(p) * rx, cy + sin(p) * ry, cx + cos(q) * rx, cy + sin(q) * ry] }), stem = [0.08, 0, 0.08, 1]
+const LETTERS = {
+  A: [0.8, [[0.04, 0, 0.4, 1], [0.4, 1, 0.76, 0], [0.2, 0.34, 0.6, 0.34]]], B: [0.6, [stem, ...bow(0.1, 0.75, 0.36, 0.22, pi / 2, -pi / 2, 4), ...bow(0.1, 0.28, 0.44, 0.25, pi / 2, -pi / 2, 4)]], C: [0.8, bow(0.46, 0.5, 0.4, 0.47, pi * 0.27, pi * 1.73, 7)],
+  D: [0.8, [stem, ...bow(0.1, 0.5, 0.62, 0.47, pi / 2, -pi / 2, 6)]], E: [0.54, [stem, [0.08, 0.96, 0.5, 0.96], [0.08, 0.52, 0.44, 0.52], [0.08, 0.04, 0.52, 0.04]]], F: [0.54, [stem, [0.08, 0.96, 0.5, 0.96], [0.08, 0.52, 0.44, 0.52]]],
+  G: [0.84, [...bow(0.46, 0.5, 0.4, 0.47, pi * 0.27, pi * 1.7, 7), [0.74, 0.08, 0.74, 0.46]]], H: [0.8, [stem, [0.72, 0, 0.72, 1], [0.08, 0.52, 0.72, 0.52]]], I: [0.18, [[0.09, 0, 0.09, 1]]], L: [0.54, [stem, [0.08, 0.04, 0.5, 0.04]]],
+  M: [0.96, [[0.08, 0, 0.14, 1], [0.14, 1, 0.48, 0.06], [0.48, 0.06, 0.82, 1], [0.82, 1, 0.88, 0]]], N: [0.8, [stem, [0.08, 1, 0.72, 0], [0.72, 0, 0.72, 1]]], O: [0.92, bow(0.46, 0.5, 0.39, 0.47, 0, tau, 8)], P: [0.58, [stem, ...bow(0.1, 0.73, 0.4, 0.24, pi / 2, -pi / 2, 5)]],
+  Q: [0.92, [...bow(0.46, 0.5, 0.39, 0.47, 0, tau, 8), [0.5, 0.12, 0.96, -0.14]]], R: [0.66, [stem, ...bow(0.1, 0.75, 0.38, 0.22, pi / 2, -pi / 2, 5), [0.24, 0.52, 0.62, 0]]], S: [0.56, [...bow(0.28, 0.73, 0.2, 0.24, pi * 0.2, pi * 1.5, 5), ...bow(0.28, 0.25, 0.2, 0.24, pi / 2, -pi * 0.8, 5)]],
+  T: [0.7, [[0.35, 0, 0.35, 0.96], [0.02, 0.96, 0.68, 0.96]]], V: [0.8, [[0.04, 1, 0.4, 0], [0.4, 0, 0.76, 1]]], X: [0.76, [[0.06, 0, 0.7, 1], [0.06, 1, 0.7, 0]]], '·': [0.2, [[0.1, 0.44, 0.1, 0.58]]], ' ': [0.3, []],
+}
+// One line of raised letters, spread to `wide` and centred on u; v the foot, `high` the letters' height, h the ground they stand on. Two faces a stroke. Middle version: a bar for each word; far: one for the line.
+export function letters(b, map, text, u, v, high, wide, { color = STONE.gilt, h = 0.03, thick = 0.13, out = 0.05 } = {}) {
+  if (!b.level) return pane(b, map, u - wide / 2, u + wide / 2, v + high * 0.2, v + high * 0.8, h, mix(color, STONE.luna, 0.45))
+  const L = [...text].map((c) => LETTERS[c]), sum = L.reduce((s, l) => s + l[0], 0) * high, space = (wide - sum) / max(1, L.length - 1), t = (thick * high) / 2
+  let x = u - wide / 2, from = x
+  L.forEach(([w, strokes], i) => {
+    if (b.level === 2) for (const [p, q, r, s] of strokes) { // the short strokes of a curve overlap a little
+      const l = hypot(r - p, s - q) || 1, X = (-(s - q) / l) * t, Y = ((r - p) / l) * t, g = strokes.length > 4 && l < 0.4 ? 0.3 : 0, a = [x + p * high - Y * g, v + q * high + X * g], c = [x + r * high + Y * g, v + s * high - X * g], k = Y > 0 || (Y === 0 && X > 0) ? 1 : -1 // the lower side carries the shade
+      const lo = (e, o) => map(e[0] - X * k, e[1] - Y * k, o), hi = (e, o) => map(e[0] + X * k, e[1] + Y * k, o), [A, C2] = k > 0 ? [a, c] : [c, a]
+      b.quad(lo(A, h + out), lo(C2, h + out), hi(C2, h + out), hi(A, h + out), color); if (abs(Y) > t * 0.6) b.quad(lo(A, h), lo(C2, h), lo(C2, h + out), lo(A, h + out), dim(color, 0.45))
+    }
+    const end = x + w * high
+    if (b.level === 1 && (text[i] === '·' || text[i] === ' ' || i === L.length - 1)) { pane(b, map, from, i === L.length - 1 ? end : x, v + high * 0.14, v + high * 0.86, h, mix(color, STONE.luna, 0.35)); from = end + space }
+    x = end + space
+  })
+}
+// HIGH RELIEF. Everything is drawn in front of z = 0, the ground of the picture, and grows out of it, so nothing shows a gap or a back. Draw it inside b.at(...) or `on`; mirror with a scale of -1 on x.
+// `swell` is the basic part: a half-round body along a line. pts [[x, y, half width, depth], ...]; folds: every other face darker, for cloth. cap: true, false, 'start' or 'end': which ends are closed.
+export function swell(b, pts, color, { n = 4, folds = 1, z = 0, cap = true } = {}) {
+  if (b.level < 2) n = 2
+  const S = pts.map(([x, y, w, d, o = z], i) => { const p = pts[max(0, i - 1)], q = pts[min(pts.length - 1, i + 1)], l = hypot(q[0] - p[0], q[1] - p[1]) || 1, tx = (q[0] - p[0]) / l, ty = (q[1] - p[1]) / l; return range(n + 1).map((k) => { const a = -pi / 2 + (pi * k) / n; return [x + ty * sin(a) * w, y - tx * sin(a) * w, o + cos(a) * d] }) })
+  const K = (k) => (k === 0 || k === n ? 0.62 : 1)
+  for (let i = 0; i < S.length - 1; i++) for (let k = 0; k < n; k++) b.quad(S[i][k], S[i][k + 1], S[i + 1][k + 1], S[i + 1][k], k % 2 && folds < 1 ? dim(color, folds) : color, K(k), K(k + 1), K(k + 1), K(k))
+  for (const [ring, up] of [[S.at(-1), true], [S[0], false]]) if (cap === true || cap === (up ? 'end' : 'start')) for (let k = 1; k < n; k++) b.tri(...(up ? [ring[0], ring[k], ring[k + 1]] : [ring[0], ring[k + 1], ring[k]]), dim(color, up ? 1 : 0.6))
+}
+// A head seen from the side, looking to +x: (x, y) its middle, r half its height, d how far it stands out. on: 'hair', 'wreath', 'helmet'.
+export function reliefHead(b, x, y, r, d, { skin = STONE.luna, hair = 0x7a4a2c, on = 'hair', leaf = 0x6f8a3c, metal = STONE.gilt, crest = C.red } = {}) {
+  if (b.level < 2) { swell(b, [[x, y - r, r * 0.6, d * 0.7], [x, y + r * 0.2, r * 0.8, d], [x, y + r, r * 0.45, d * 0.6]], on === 'helmet' ? metal : mix(skin, hair, 0.35)); return }
+  swell(b, [[x - r * 0.1, y - r * 1.5, r * 0.5, d * 0.7], [x, y - r * 0.92, r * 0.5, d * 0.78], [x + r * 0.04, y - r * 0.35, r * 0.78, d * 0.95], [x, y + r * 0.35, r * 0.82, d], [x - r * 0.05, y + r * 0.9, r * 0.5, d * 0.8]], skin, { cap: false })
+  b.tri([x + r * 0.62, y - r * 0.28, d * 0.66], [x + r * 0.98, y - r * 0.24, d * 0.52], [x + r * 0.72, y + r * 0.22, d * 0.6], skin) // nose
+  b.quad([x + r * 0.3, y - r * 0.02, d * 0.99], [x + r * 0.58, y - r * 0.02, d * 0.82], [x + r * 0.58, y + r * 0.16, d * 0.84], [x + r * 0.3, y + r * 0.18, d * 1.01], dim(hair, 0.5)) // eye
+  const cap = on === 'helmet' ? metal : hair
+  swell(b, [[x - r * 0.42, y - r * 0.62, r * 0.42, d * 0.84], [x - r * 0.34, y + r * 0.02, r * 0.66, d * 1.06], [x - r * 0.1, y + r * 0.62, r * 0.88, d * 1.08], [x - r * 0.06, y + r * 1.12, r * 0.4, d * 0.7]], cap, { cap: 'end' })
+  if (on === 'wreath') for (let i = 0; i < 4; i++) { const a = -0.9 + i * 0.62, p = [x - r * 0.1 + sin(a) * r * 0.98, y + r * 0.48 + i * r * 0.05, cos(a) * d * 1.16], q = r * 0.3; b.quad([p[0] - q, p[1] - q * 0.7, p[2]], [p[0] + q * 0.7, p[1] - q * 0.4, p[2]], [p[0] + q * 1.2, p[1] + q * 0.7, p[2]], [p[0] - q * 0.6, p[1] + q * 0.6, p[2]], i % 2 ? leaf : dim(leaf, 0.75)) }
+  if (on === 'helmet') swell(b, [[x - r * 0.95, y + r * 0.1, r * 0.2, d * 0.4], [x - r * 0.7, y + r * 1.05, r * 0.26, d * 0.55], [x + r * 0.05, y + r * 1.42, r * 0.26, d * 0.55], [x + r * 0.62, y + r * 1.08, r * 0.16, d * 0.4]], crest)
+}
+// An arm or a leg: from the first joint over the second to the third, [x, y, z] each, with a fist.
+export function reliefArm(b, a, e, h, r, sleeve, skin) { if (b.level < 2) return; b.limb(a, e, r, r * 0.82, sleeve, 4, false); b.limb(e, h, r * 0.8, r * 0.6, skin, 4, false); b.at(h[0], h[1], h[2], () => b.lathe([[0, -r], [r * 1.05, 0], [0, r]], 4, skin)) }
+// A man walking to +x, 1 tall, feet at the origin. dress: 'tunic', 'toga', 'bare' (cloak round the hips), 'long' (a woman's dress). arms: [[elbow, hand], ...] as [x, y, z] in heights; near arm first. back: flat and plain, for the row behind.
+export function reliefMan(b, { deep = 0.2, dress = 'tunic', cloth = STONE.ivory, over = cloth, skin = STONE.luna, arms = [], step = 1, back = false, head = {}, folds = 0.8 } = {}) {
+  const d = deep, H = [0.045, 0.92, 0.074, d * 0.92]
+  if (back) { swell(b, [[-0.01, 0, 0.12, d * 0.8], [0, 0.5, 0.085, d * 0.9], [0.01, 0.76, 0.115, d], [0.02, 0.83, 0.05, d * 0.7]], cloth, { n: 4, folds: 0.7, cap: false }); return reliefHead(b, ...H, { skin, ...head }) }
+  if (b.level < 2) { swell(b, [[0, dress === 'tunic' ? 0.3 : 0, 0.14, d * 0.8], [0.01, 0.72, 0.13, d], [0.02, 0.83, 0.05, d * 0.7]], cloth); if (dress === 'tunic') for (const [x, X] of [[-0.03, -0.16], [0.05, 0.15]]) swell(b, [[X, 0, 0.03, d * 0.5], [x, 0.4, 0.05, d * 0.6]], skin, { cap: false }); return reliefHead(b, ...H, { skin, ...head }) }
+  const long = dress === 'toga' || dress === 'long'
+  if (!long) for (const [near, k] of [[1, step], [0, -step]]) {
+    const q = near ? 1 : 0.62, f = 0.14 * k, c = near ? skin : dim(skin, 0.82), foot = f + (k > 0 ? 0 : -0.05), lift = k > 0 ? 0 : 0.03
+    swell(b, [[foot, 0.03 + lift, 0.026, d * 0.6 * q], [(f + foot) / 2 + (k > 0 ? 0.03 : 0.02), 0.2, 0.042, d * 0.76 * q], [f * 0.62 + 0.035, 0.3, 0.036, d * 0.8 * q], [f * 0.2, 0.46, 0.062, d * 0.86 * q]], c, { n: 3, cap: false })
+    b.box(foot + 0.03, lift, d * 0.32 * q, 0.13, 0.036, d * 0.62 * q, dim(c, 0.78), 'flrt')
+  }
+  const body = long ? [[0.0, 0.015, 0.17, d * 0.86], [0, 0.3, 0.135, d * 0.9], [0.005, 0.56, 0.11, d * 0.95]] : [[0.0, 0.31, 0.142, d * 0.95], [0, 0.5, 0.108, d * 0.9], [0.005, 0.56, 0.094, d * 0.88]]
+  swell(b, body, dress === 'bare' ? over : cloth, { n: 6, folds, cap: long ? false : 'start' })
+  swell(b, [[0.005, 0.56, long ? 0.11 : 0.094, d * 0.9], [0.015, 0.7, 0.128, d], [0.015, 0.785, 0.12, d * 0.9], [0.025, 0.835, 0.045, d * 0.7]], dress === 'bare' ? skin : cloth, { n: 4, folds: dress === 'bare' ? 1 : 0.88, cap: false })
+  if (dress === 'tunic') b.quad([-0.07, 0.545, d * 0.84], [0.076, 0.545, d * 0.84], [0.076, 0.578, d * 0.84], [-0.07, 0.578, d * 0.84], dim(over, 0.6))
+  if (dress === 'toga') { b.limb([-0.12, 0.42, d * 0.7], [0.1, 0.8, d * 0.78], 0.045, 0.045, over, 4, false); b.limb([0.1, 0.8, d * 0.7], [0.13, 0.24, d * 0.6], 0.045, 0.06, dim(over, 0.9), 4, false) }
+  if (dress === 'bare') b.limb([-0.12, 0.5, d * 0.7], [0.12, 0.55, d * 0.72], 0.045, 0.04, over, 4, false)
+  arms.forEach(([e, h], i) => { const near = i === 0; reliefArm(b, [near ? -0.02 : 0.08, 0.765, d * (near ? 0.86 : 0.6)], e, h, near ? 0.042 : 0.036, dress === 'bare' ? skin : cloth, skin) })
+  reliefHead(b, ...H, { skin, ...head })
+}
+// A horse walking to +x, 1 high at the shoulder, about 1.5 long. front: only head, neck, chest and forelegs, for the horses beyond it.
+export function reliefHorse(b, { deep = 0.24, coat = STONE.ivory, mane = dim(coat, 0.7), strap = C.wine, front = false, step = 1 } = {}) {
+  const d = deep, low = b.level < 2
+  const leg = (x, k, q, hind) => { const c = q < 1 ? dim(coat, 0.8) : coat, f = 0.13 * k; swell(b, hind ? [[x + f - 0.03, 0, 0.045, d * 0.5 * q], [x + f - 0.05, 0.28, 0.036, d * 0.6 * q], [x + f * 0.4 - 0.05, 0.42, 0.055, d * 0.7 * q], [x, 0.7, 0.12, d * 0.9 * q]] : k > 0 ? [[x + 0.14, 0.2, 0.045, d * 0.5 * q], [x + 0.2, 0.46, 0.045, d * 0.7 * q], [x, 0.72, 0.09, d * 0.9 * q]] : [[x - 0.03, 0, 0.045, d * 0.5 * q], [x - 0.02, 0.36, 0.042, d * 0.7 * q], [x, 0.72, 0.09, d * 0.9 * q]], c, { n: 3, cap: false }) }
+  leg(0.4, -step, 0.66); leg(0.4, step, 1)
+  if (!front) { leg(-0.46, step, 0.66, true); leg(-0.46, -step, 1, true); swell(b, [[-0.66, 0.74, 0.12, d * 0.7], [-0.5, 0.79, 0.225, d], [-0.1, 0.76, 0.2, d * 0.98], [0.3, 0.79, 0.225, d], [0.52, 0.86, 0.13, d * 0.8]], coat, { n: 5, cap: false }); if (!low) swell(b, [[-0.66, 0.86, 0.05, d * 0.4], [-0.78, 0.6, 0.065, d * 0.4], [-0.8, 0.26, 0.03, d * 0.3]], mane, { n: 3, folds: 0.8 }) }
+  else swell(b, [[0.2, 0.78, 0.2, d * 0.9], [0.42, 0.8, 0.2, d], [0.54, 0.84, 0.13, d * 0.8]], coat, { cap: false })
+  swell(b, [[0.36, 0.88, 0.19, d * 0.9], [0.56, 1.14, 0.125, d * 0.8], [0.62, 1.36, 0.085, d * 0.7]], coat, { cap: false })
+  swell(b, [[0.56, 1.42, 0.075, d * 0.66], [0.72, 1.3, 0.088, d * 0.74], [0.92, 1.1, 0.05, d * 0.56]], coat)
+  if (low) return
+  swell(b, [[0.24, 1.02, 0.045, d * 0.4], [0.43, 1.24, 0.05, d * 0.46], [0.53, 1.45, 0.04, d * 0.42]], mane, { n: 3, folds: 0.8 })
+  b.tri([0.5, 1.44, d * 0.4], [0.57, 1.46, d * 0.56], [0.52, 1.56, d * 0.42], dim(coat, 0.85)); b.tri([0.56, 1.45, d * 0.6], [0.64, 1.43, d * 0.6], [0.6, 1.55, d * 0.5], coat); b.quad([0.68, 1.335, d * 0.73], [0.73, 1.3, d * 0.75], [0.755, 1.335, d * 0.72], [0.7, 1.37, d * 0.7], 0x4a2a1c)
+  b.limb([0.8, 1.31, d * 0.62], [0.76, 1.17, d * 0.62], 0.016, 0.016, strap, 3, false); b.limb([0.27, 0.99, d * 0.86], [0.52, 0.72, d * 0.88], 0.022, 0.022, strap, 3, false)
+}
+// Feathers from a shoulder at the origin, spread to -x and up; long, about 1 from joint to tip.
+export function reliefWing(b, color = STONE.ivory, { n = 6, d = 0.05, from = 1.75, to = 3.6 } = {}) {
+  if (b.level < 2) n = 3
+  for (let i = 0; i < n; i++) { const a = from + ((to - from) * i) / (n - 1), l = 1 - 0.09 * i, w = b.level < 2 ? 0.2 : 0.1, z = d * (1 + (n - i) * 0.5), P = (r, o) => [cos(a) * r * l - sin(a) * o, sin(a) * r * l + cos(a) * o]; const q = [[0.02, 0], [0.62, -w], [1, 0], [0.62, w]].map(([r, o]) => P(r, o)); b.quad([...q[0], z], [...q[1], z * 0.8], [...q[2], z * 0.7], [...q[3], z * 1.15], i % 2 ? color : dim(color, 0.84)) }
+  swell(b, [[0, -0.05, 0.1, d * 5], [cos(from) * 0.42, sin(from) * 0.42, 0.07, d * 5]], dim(color, 0.94), { n: 3 })
+}
+// Victory for the corner over an arch: she flies in towards the keystone, one foot on a globe. Origin: the arch's centre at its spring; 1 = the outer radius of its face. This is the right-hand one; mirror it for the left.
+// holds: 'banner' or 'wreath'.
+export function spandrelVictory(b, { dress = STONE.luna, skin = STONE.ivory, wings = STONE.gilt, gold = STONE.gilt, cloth = C.red, leaf = 0x6f8a3c, holds = 'banner', deep = 0.085 } = {}) {
+  const d = deep, low = b.level < 2
+  b.at(0.72, 1.0, 0, () => reliefWing(b, wings, { d: 0.007, from: 1.2, to: -0.75, n: 7 }), 0, 0.38)
+  b.at(0.6, 1.02, 0, () => reliefWing(b, wings, { d: 0.005, from: 1.9, to: 2.9, n: 4 }), 0, 0.23)
+  swell(b, [[0.985, 0.47, 0.055, d * 0.4], [0.93, 0.62, 0.075, d * 0.5], [0.84, 0.76, 0.07, d * 0.5]], dim(dress, 0.86), { n: 5, folds: 0.74 }) // the hem blown back
+  swell(b, [[0.955, 0.355, 0.018, d * 0.6], [0.9, 0.55, 0.028, d * 0.8]], skin, { n: 3 }) // leg, foot on the globe
+  swell(b, [[0.935, 0.45, 0.052, d * 0.7], [0.885, 0.6, 0.062, d * 0.95], [0.8, 0.78, 0.066, d], [0.735, 0.86, 0.052, d * 0.9]], dress, { n: 5, folds: 0.78, cap: 'start' })
+  swell(b, [[0.775, 0.805, 0.05, d * 0.86], [0.675, 0.965, 0.062, d], [0.645, 1.02, 0.05, d * 0.8], [0.63, 1.045, 0.022, d * 0.6]], dress, { n: 4, folds: 0.88, cap: false })
+  if (low) swell(b, [[0.965, 0.29, 0.04, d], [0.965, 0.355, 0.04, d]], gold); else b.at(0.962, 0.322, d * 0.35, () => b.lathe([[0, -0.045], [0.04, -0.025], [0.045, 0.012], [0, 0.045]], 5, gold))
+  b.at(0, 0, 0, () => b.at(0.605, 1.1, 0, () => reliefHead(b, 0, 0, 0.042, d * 0.95, { skin, hair: 0x8a5628 }), 0, [-1, 1, 1], 0, 0))
+  reliefArm(b, [0.64, 1.01, d * 0.7], [0.53, 0.975, d], [0.42, 1.03, d], 0.02, skin, skin)
+  if (holds === 'banner') {
+    b.limb([0.78, 0.93, d * 0.95], [0.27, 1.105, d], 0.009, 0.009, gold, 3, false); reliefArm(b, [0.7, 0.98, d * 0.8], [0.74, 0.9, d], [0.7, 0.955, d * 1.05], 0.02, skin, skin)
+    swell(b, [[0.4, 1.075, 0.012, d * 0.5], [0.33, 1.07, 0.085, d * 0.6], [0.25, 1.075, 0.1, d * 0.6]], cloth, { n: 4, folds: 0.76 })
+  } else {
+    reliefArm(b, [0.7, 0.98, d * 0.8], [0.76, 0.88, d], [0.81, 0.96, d], 0.02, skin, skin)
+    const n = low ? 5 : 8; for (let i = 0; i < n; i++) { const a = (i * tau) / n, c = ((i + 1) * tau) / n, P = (t, r) => [0.38 + cos(t) * r, 1.055 + sin(t) * r, d * 0.9]; b.quad(P(a, 0.075), P(c, 0.075), P(c, 0.045), P(a, 0.045), i % 2 ? leaf : dim(leaf, 0.75)) }
+  }
+}
+// A small procession along a frieze: `high` the frieze's height, walking to +u (or -u with flip). who: a list of 'toga', 'man', 'bull', 'shield', 'placard', 'litter' (a river god carried by three), repeated to fill the length. 20 to 40 triangles each; the middle version draws flat shapes, the far one nothing.
+const LONG = { bull: 1.05, litter: 1.75 }
+export function procession(b, map, u0, u1, v, high, who, { stone = STONE.luna, robe = STONE.ivory, skin = 0xd9a07a, gold = STONE.gilt, coat = STONE.luna, h = 0.02, flip = false, gap = 0.72, start = 0 } = {}) {
+  if (!b.level) return
+  const s = high * 0.92, list = []; let w = 0
+  for (let i = start; ; i++) { const k = who[i % who.length], l = (LONG[k] || 0.48) * gap * s * 1.35; if (w + l > u1 - u0) break; list.push([k, w + l / 2]); w += l }
+  const spare = (u1 - u0 - w) / max(1, list.length), low = b.level < 2
+  list.forEach(([k, at], i) => { const u = at + spare * (i + 0.5), x = flip ? u1 - u : u0 + u; on(b, map, x, v, h, () => b.at(0, 0, 0, () => {
+    const c = b.jit(k === 'toga' ? robe : k === 'bull' ? coat : i % 2 ? stone : robe, 0.05), man = (x, t = 1) => { if (low) return b.quad([x - 0.12, 0, 0.1], [x + 0.12, 0, 0.1], [x + 0.08, 0.95 * t, 0.1], [x - 0.08, 0.95 * t, 0.1], c); swell(b, [[x, k === 'toga' ? 0 : 0.28, 0.14, 0.17], [x, 0.72 * t, 0.13, 0.2], [x, 0.8 * t, 0.06, 0.12]], c, { n: 3, folds: 0.82, cap: false }); { const y = 0.8 * t, F = [x + 0.1, y, 0.13], G = [x + 0.1, y + 0.13, 0.13], E = [x + 0.02, y, 0.17], H = [x + 0.02, y + 0.14, 0.17], hair = 0x5a3420; b.quad(E, F, G, H, skin); b.quad([x - 0.07, y, 0.1], E, H, [x - 0.07, y + 0.14, 0.1], hair); b.quad(H, G, [x + 0.05, y + 0.2, 0.08], [x - 0.07, y + 0.14, 0.1], hair) } if (k !== 'toga') { for (const e of [-1, 1]) b.quad([x + e * 0.08 - 0.03, 0, 0.1], [x + e * 0.08 + 0.03, 0, 0.1], [x + e * 0.05 + 0.03, 0.32, 0.12], [x + e * 0.05 - 0.03, 0.32, 0.12], skin) } }
+    if (k === 'bull') { if (low) return b.quad([-0.48, 0.05, 0.12], [0.42, 0.05, 0.12], [0.6, 0.8, 0.12], [-0.5, 0.72, 0.12], c); swell(b, [[-0.46, 0.5, 0.17, 0.2], [0, 0.5, 0.2, 0.24], [0.28, 0.58, 0.27, 0.26], [0.46, 0.7, 0.17, 0.2]], c, { n: 3, cap: false }); swell(b, [[0.42, 0.8, 0.12, 0.2], [0.66, 0.56, 0.075, 0.14]], c, { n: 3 }); for (const q of [-0.4, -0.26, 0.2, 0.36]) b.quad([q - 0.045, 0, 0.12], [q + 0.045, 0, 0.12], [q + 0.06, 0.36, 0.15], [q - 0.06, 0.36, 0.15], dim(c, 0.8)); b.quad([-0.12, 0.3, 0.25], [0.06, 0.3, 0.25], [0.06, 0.68, 0.23], [-0.12, 0.68, 0.23], C.red); b.tri([0.46, 0.86, 0.17], [0.53, 0.8, 0.17], [0.74, 1.04, 0.15], gold); b.tri([0.36, 0.86, 0.15], [0.44, 0.88, 0.15], [0.42, 1.08, 0.12], gold) }
+    else if (k === 'litter') { for (const q of [-0.55, 0, 0.55]) man(q, 0.66); b.box(0, 0.6, 0.12, 1.5, 0.06, 0.24, C.wood, 'flrtd'); swell(b, [[-0.66, 0.72, 0.06, 0.14], [0, 0.76, 0.11, 0.18]], low ? skin : 0x3f8f94, { n: 3 }); swell(b, [[0, 0.76, 0.1, 0.17], [0.3, 0.88, 0.13, 0.18], [0.4, 0.96, 0.05, 0.12]], skin, { n: 3 }); swell(b, [[0.38, 0.95, 0.07, 0.14], [0.42, 1.12, 0.07, 0.14]], 0x6a4028, { n: 2 }) }
+    else { man(0); if (k === 'shield') swell(b, [[0.12, 0.4, 0.02, 0.2], [0.12, 0.56, 0.14, 0.26], [0.12, 0.72, 0.02, 0.2]], gold, { n: 2 }); if (k === 'placard') { b.quad([0.12, 0.3, 0.2], [0.15, 0.3, 0.2], [0.15, 0.86, 0.2], [0.12, 0.86, 0.2], C.wood); b.quad([-0.04, 0.84, 0.2], [0.32, 0.84, 0.2], [0.32, 1.04, 0.2], [-0.04, 1.04, 0.2], gold) } }
+  }, 0, [flip ? -s : s, s, s * 0.8])) })
+}
+// ---- Trajan's forum and basilica: Dacian prisoners, portrait shields.
+// A Dacian nobleman or warrior taken prisoner, 1 tall, feet on y = 0, looking +z: long-sleeved belted tunic, trousers, fringed cloak pinned on the right shoulder, beard, wrists crossed in front. Shown upright and grave.
+// cap: the soft cap of the nobles, or bare head and long hair; left: which wrist lies on top; turn: of the head; open: he stands before a wall, so his back is left out. About 370 triangles, 190 with fine < 1 (for rows seen from below).
+export function dacian(b, { stone = STONE.luna, tunic = STONE.ivory, cloak = STONE.pavonazzetto, trousers = tunic, hair = dim(stone, 0.6), cap = true, left = true, turn = 0, open = true, fine = 1 } = {}) {
+  const h2 = open ? pi / 2 + 0.25 : pi, dark = dim(cloak, 0.66)
+  if (!b.level) { b.quad([-0.19, 0.1, 0.1], [0.19, 0.1, 0.1], [0.14, 0.82, 0.1], [-0.14, 0.82, 0.1], cloak); b.quad([-0.06, 0.82, 0.12], [0.06, 0.82, 0.12], [0.05, 1, 0.1], [-0.05, 1, 0.1], stone); return }
+  const low = b.level < 2 || fine < 1, n = low ? 6 : 8, q = low ? 3 : 4, skirt = (i) => (i % 2 ? tunic : dim(tunic, 0.72)), fold = (p, q, k, col) => { for (let i = 0; i < k; i++) b.lathe([p, q], 1, col(i), -h2 + (2 * h2 * i) / k, -h2 + (2 * h2 * (i + 1)) / k) }
+  for (const s of [-1, 1]) { b.limb([s * 0.066, 0.34, 0], [s * 0.08, 0.05, 0.01], 0.062, 0.045, trousers, q, false); b.box(s * 0.09, 0, 0.045, 0.075, 0.05, 0.16, dim(stone, 0.7), 'flrt') }
+  b.at(0, 0, 0, () => {
+    fold([0.162, 0.25, 0.65], [0.112, 0.5], n, skirt)
+    b.lathe([[0.118, 0.49], [0.118, 0.525]], n, dim(tunic, 0.5), -h2, h2); b.lathe([[0.112, 0.52, 0.8], [0.15, 0.7], [0.13, 0.79], [0.045, 0.85]], n, tunic, -h2, h2)
+  }, 0, [1, 1, 0.74])
+  // the cloak: a sheet behind him, a fold across the chest, a hanging end over his left arm
+  b.both(() => { b.quad([-0.215, 0.16, -0.05], [0.215, 0.13, -0.05], [0.15, 0.8, -0.03], [-0.15, 0.8, -0.03], dark, 0.8, 0.8, 1, 1) })
+  const hang = [[0.12, 0.8, 0.075], [0.2, 0.79, 0.02], [0.245, 0.15, 0.03], [0.185, 0.12, 0.1], [0.125, 0.17, 0.085]]
+  b.quad(hang[4], hang[3], [0.18, 0.79, 0.09], hang[0], cloak, 0.75, 0.9, 1, 1); b.quad(hang[3], hang[2], hang[1], [0.18, 0.79, 0.09], dark, 0.9, 0.7, 1, 1)
+  b.quad([-0.2, 0.17, 0.03], [-0.14, 0.15, 0.075], [-0.12, 0.79, 0.07], [-0.17, 0.78, 0.02], cloak, 0.7, 0.85, 1, 1)
+  if (!low) for (let i = 0; i < 4; i++) { const x = 0.13 + i * 0.03; b.tri([x, 0.15, 0.095 - i * 0.014], [x + 0.012, 0.085, 0.095 - i * 0.014], [x + 0.026, 0.145, 0.095 - i * 0.014], dark) } // fringe
+  b.limb([-0.125, 0.79, 0.055], [0.13, 0.7, 0.11], 0.045, 0.055, cloak, q, false); if (!low) b.at(-0.1, 0.775, 0.1, () => b.lathe([[0.03, 0], [0, 0.022]], 5, STONE.gilt), 0, 1, pi / 2)
+  // arms, the wrists crossed below the belt
+  for (const s of [-1, 1]) { const top = (s > 0) === left ? 0.03 : 0; b.limb([s * 0.15, 0.75, 0.01], [s * 0.185, 0.555, 0.06], 0.046, 0.04, tunic, q, false); b.limb([s * 0.185, 0.555, 0.06], [-s * 0.012, 0.455 + top, 0.165 + top * 0.5], 0.038, 0.028, tunic, q, false); b.limb([-s * 0.005, 0.457 + top, 0.163 + top * 0.5], [-s * 0.062, 0.425 + top, 0.168 + top * 0.5], 0.03, 0.022, stone, q, !low) }
+  b.limb([0, 0.82, 0], [0, 0.89, 0.012], 0.04, 0.036, stone, q, false)
+  b.at(0, 0.925, 0.016, () => {
+    if (low) b.lathe([[0.03, -0.05], [0.056, 0.0], [0.05, 0.035]], 5, stone, -h2, h2); else b.blob(0, 0, 0, 0.052, 0.066, 0.058, stone, 8)
+    b.at(0, -0.045, 0.026, () => b.lathe([[0.012, -0.068], [0.044, -0.025], [0.05, 0.028]], low ? 4 : 5, hair, -1.45, 1.45)); if (!low) b.box(0, -0.006, 0.058, 0.016, 0.03, 0.02, stone, 'flrd'); else b.quad([-0.036, 0.004, 0.049], [0.036, 0.004, 0.049], [0.034, 0.02, 0.048], [-0.034, 0.02, 0.048], dim(hair, 0.6)) // beard, nose
+    if (!low) for (const s of [-1, 1]) b.box(s * 0.021, 0.013, 0.05, 0.019, 0.009, 0.012, dim(hair, 0.6), 'f')
+    if (cap && low) b.lathe([[0.062, 0.018, 0.75], [0.058, 0.062], [0, 0.112]], 5, cloak)
+    else if (cap) { b.lathe([[0.06, 0.018, 0.75], [0.061, 0.045], [0.043, 0.078]], 6, cloak); b.blob(0, 0.082, 0.02, 0.036, 0.024, 0.04, cloak, 5) } // its top falls forward
+    else b.lathe([[0.06, 0.02, 0.8], [0.054, 0.052], [0, 0.076]], low ? 5 : 6, hair)
+    for (const s of [-1, 1]) b.limb([s * 0.05, 0.02, -0.012], [s * 0.066, -0.085, 0], 0.022, 0.03, hair, 3, !low) // long hair to the shoulders
+  }, turn, 1, 0.1)
+}
+// A round shield with a portrait bust in it, radius 1, looking +z. who: 'emperor', 'lady', 'elder' (bald). About 215 triangles, 110 with fine < 1.
+export function portraitShield(b, who = 'emperor', { rim = STONE.gilt, field = 0x6b4356, stone = STONE.luna, robe = STONE.ivory, hair = dim(stone, 0.55), fine = 1 } = {}) {
+  const low = fine < 1, ring = (p, n, c) => b.at(0, 0, 0, () => b.lathe(p, n, c), 0, 1, pi / 2)
+  if (!b.level) return b.quad([-0.82, -0.82, 0.05], [0.82, -0.82, 0.05], [0.82, 0.82, 0.05], [-0.82, 0.82, 0.05], field)
+  if (b.level < 2) return ring([[1, 0], [0.74, 0.12], [0, 0.14]], 8, [rim, field])
+  ring(low ? [[1, 0], [0.88, 0.17], [0.74, 0.07], [0, 0.1]] : [[1, 0], [0.96, 0.14], [0.8, 0.17], [0.74, 0.07], [0, 0.1]], low ? 8 : 12, low ? [rim, dim(rim, 0.8), field] : [rim, rim, dim(rim, 0.7), field])
+  b.at(0, -0.62, 0.08, () => {
+    b.at(0, 0, 0, () => b.lathe([[0.42, 0.02, 0.7], [0.44, 0.2], [0.3, 0.42], [0.13, 0.5]].filter((p, i) => !low || i !== 1), low ? 4 : 6, robe, -pi / 2, pi / 2), 0, [1, 1, 0.62]); b.lathe([[0.13, 0.46], [0.12, 0.62]], low ? 3 : 5, stone, -pi / 2, pi / 2)
+    b.limb([-0.3, 0.36, 0.14], [0.2, 0.06, 0.26], 0.06, 0.07, dim(robe, 0.75), low ? 3 : 4, false)
+    b.at(0, 0.86, 0.1, () => { if (low) { b.lathe([[0, -0.28], [0.17, -0.17], [0.22, 0.04], [0.14, 0.24]], 5, stone, -pi / 2, pi / 2); b.quad([-0.13, 0.03, 0.2], [0.13, 0.03, 0.2], [0.13, 0.085, 0.2], [-0.13, 0.085, 0.2], dim(hair, 0.6)) } else { b.blob(0, 0, 0, 0.21, 0.28, 0.22, stone, 7); b.box(0, -0.04, 0.21, 0.07, 0.12, 0.07, stone, 'flrd'); for (const s of [-1, 1]) b.box(s * 0.085, 0.05, 0.19, 0.08, 0.035, 0.05, dim(hair, 0.6), 'f'); b.box(0, -0.14, 0.18, 0.1, 0.022, 0.05, dim(hair, 0.7), 'f') }
+      if (who === 'lady') { b.lathe([[0.25, 0.0, 0.8], [0.26, 0.16], [0.16, 0.36], [0, 0.4]].filter((p, i) => !low || i !== 2), low ? 5 : 6, hair, -pi / 2 - 0.4, pi / 2 + 0.4); b.box(0, 0.16, 0.14, 0.4, 0.13, 0.12, hair, 'flrt') } // the high front of curls ladies wore then
+      else if (who === 'elder') for (const s of [-1, 1]) b.blob(s * 0.18, 0.04, 0.02, 0.06, 0.12, 0.12, hair, 5)
+      else { b.lathe([[0.235, 0.04, 0.8], [0.22, 0.2], [0, 0.31]], low ? 5 : 6, hair, -pi / 2 - 0.4, pi / 2 + 0.4); b.box(0, 0.1, 0.19, 0.3, 0.075, 0.06, hair, 'fd') } })
+  })
+}
