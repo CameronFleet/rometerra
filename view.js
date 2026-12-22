@@ -1218,7 +1218,7 @@ export function createView(canvas, state) {
     sightTargets.push(...chest)
     // On a stair the steps on both sides of him too: the lens looks over the roofs of the houses below, and one close under it
     // would cover half the way up.
-    if (PLAN && !inside && nearStair(p.x, p.z)) for (const u of [-2.2, 2.2]) sightTargets.push({ x: p.x + Math.cos(bearing) * u, y: floorY + 0.7, z: p.z - Math.sin(bearing) * u })
+    if (PLAN && !inside && nearStair(p.x, p.z, 0)) for (const u of [-2.2, 2.2]) sightTargets.push({ x: p.x + Math.cos(bearing) * u, y: floorY + 0.7, z: p.z - Math.sin(bearing) * u })
     // A rival he is fighting must stay in view too.
     for (const q of combatants || []) {
       const e = stances.get(q)
