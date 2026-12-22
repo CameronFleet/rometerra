@@ -17,7 +17,8 @@ import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './la
 relief()
 import * as T from 'three'
 import { tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
-import { sites, turf, walkable, shops } from './world.js'
+import { sites, turf, walkable, shops, landmarkCells } from './world.js'
+import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
@@ -111,6 +112,7 @@ export function createView(canvas, state) {
   scene.add(sun, hemi)
   const lights = lighting({ scene, sun, hemi, heaven }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
   let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
+  for (const list of [yardCells, landmarkCells]) list.clear() // the trees are planted: nothing asks again
   // Round 14: paved, named Roman streets and the traffic on them.
   const roadway = pave(rome, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(rome, { phone })

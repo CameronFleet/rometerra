@@ -872,7 +872,8 @@ for (const g of gateSites) {
   }
 }
 export const shops = []
-const shopCells = new Map()
+const shopBins = new Map() // 32 m squares -> the shops that reach into them, the newest first
+const SQUARE = 32
 const houses = [
   ['INSVLA', 'Insula', 'Give a linen band to the tenants · 12 Oratory XP'],
   ['DOMVS', 'Domus', 'Deliver a painted vase · 52 denarii'],
@@ -886,7 +887,15 @@ const stock = [
   ['PISCES', 'Fishmonger', 'fish'],
   ['HERBAE', 'Herbalist', 'herbs'],
 ]
-export const shopAt = (p) => shopCells.get(Math.round(p.x) + 4096 * Math.round(p.z))
+// The shop whose floor (every whole-metre cell inside its walls) is under a point.
+export const shopAt = (p) => {
+  const a = Math.round(p.x),
+    b = Math.round(p.z)
+  for (const shop of shopBins.get(Math.floor(a / SQUARE) * 4096 + Math.floor(b / SQUARE)) || []) {
+    const [u, v] = toLocal(shop, a, b)
+    if (Math.abs(u) < shop.w / 2 - 0.45 && Math.abs(v) < shop.d / 2 - 0.45) return shop
+  }
+}
 // M2-W11: a wall or counter of a turned house, in the house's own frame (u across the front, v towards
 // the door). Turned walls block the whole-metre cells whose centres lie within 0.55 m of them (a straight
 // block pads 0.4 m; a little more keeps a diagonal wall watertight, so nobody slips through a corner).
@@ -936,12 +945,12 @@ function infill(kind, x, z, w, d, variant, gap, sign = null) {
       job: home ? value : 'Walk through the striped doorway to buy supplies.',
     }
     shops.push(shop)
-    // The floor: every whole-metre cell inside the walls.
+    // Where shopAt() looks for it.
     const R = Math.hypot(w, d) / 2
-    for (let a = Math.floor(x - R); a <= x + R; a++)
-      for (let b = Math.floor(z - R); b <= z + R; b++) {
-        const [u, v] = toLocal(lot, a, b)
-        if (Math.abs(u) < w / 2 - 0.45 && Math.abs(v) < d / 2 - 0.45) shopCells.set(a + 4096 * b, shop)
+    for (let a = Math.floor((x - R) / SQUARE); a <= (x + R) / SQUARE; a++)
+      for (let b = Math.floor((z - R) / SQUARE); b <= (z + R) / SQUARE; b++) {
+        const k = a * 4096 + b
+        shopBins.set(k, [shop, ...(shopBins.get(k) || [])])
       }
     objects.at(-1).shop = shop
     blockIn(lot, 0, -d / 2, w, 0.6)
