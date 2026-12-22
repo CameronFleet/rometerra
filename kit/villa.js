@@ -388,8 +388,9 @@ export function hallGhost(b, r, open, water, y, top, yi, { floor: ground = 0xf1e
   hallTop(b, r, open, top, yi)
 }
 // Soot on a wall map: black from v0 up to a ragged line [[u, v], ...], with a brown edge that runs `halo` higher.
-export function soot(b, map, v0, pts, { color = 0x2a2422, edge = 0x7d6250, halo = 0.3, h = 0.03 } = {}) {
-  for (const [c, k, o] of b.level ? [[edge, halo, h], [color, 0, h + 0.015]] : [[color, 0, 0.07]]) for (let i = 0; i < pts.length - 1; i++) { const [p, q] = [pts[i], pts[i + 1]]; b.quad(map(p[0], v0, o), map(q[0], v0, o), map(q[0], q[1] + k, o), map(p[0], p[1] + k, o), c) }
+export function soot(b, map, v0, pts, { color = 0x2a2422, edge = 0x7d6250, halo = 0.3, h = 0.03, holes = [] } = {}) { // holes: [u0, u1, low, top] left clear
+  const at = (u) => { const i = max(1, pts.findIndex((p) => p[0] >= u)), [p, q] = [pts[i - 1], pts[i]]; return lerp(p[1], q[1], (u - p[0]) / (q[0] - p[0] || 1)) }, line = [...pts, ...holes.flatMap((q) => [q[0], q[1]]).filter((u) => u > pts[0][0] && u < pts.at(-1)[0]).map((u) => [u, at(u)])].sort((p, q) => p[0] - q[0])
+  for (const [c, k, o] of b.level ? [[edge, halo, h], [color, 0, h + 0.015]] : [[color, 0, 0.07]]) for (let i = 0; i < line.length - 1; i++) { const [p, q] = [line[i], line[i + 1]], m = (p[0] + q[0]) / 2, w = holes.find((r) => m > r[0] && m < r[1]), y = w ? max(v0, w[3]) : v0; if (q[0] - p[0] < 0.01) continue; if (min(p[1], q[1]) + k > y) b.quad(map(p[0], y, o), map(q[0], y, o), map(q[0], q[1] + k, o), map(p[0], p[1] + k, o), c); if (w && w[2] > v0) b.quad(map(p[0], v0, o), map(q[0], v0, o), map(q[0], w[2], o), map(p[0], w[2], o), c) }
 }
 // The same line worked out: from u0 to u1, about `low` high, with a tongue `high` over the middle of each opening [u, width].
 export const sootLine = (u0, u1, low, high, openings = [], { n = 9, seed = 1 } = {}) => [...range(n + 1).map((i) => [lerp(u0, u1, i / n), low + 0.7 * (fleck(i, seed) - 0.5)]).filter(([u]) => !openings.some(([c, w]) => abs(u - c) < w * 0.62)), ...openings.flatMap(([c, w], i) => [[c - w * 0.62, low + 0.1], [c - w * 0.42, lerp(low, high, 0.62)], [c - w * 0.1, high - 0.25], [c + w * 0.12, high + 0.3 * fleck(i, seed)], [c + w * 0.4, lerp(low, high, 0.5)], [c + w * 0.62, low]])].sort((p, q) => p[0] - q[0])
