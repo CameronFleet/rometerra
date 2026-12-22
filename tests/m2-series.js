@@ -153,8 +153,9 @@ async function run(size) {
           const st = await live()
           const step = registry[id].steps[st.quests[id]?.at ?? 0]
           const key = step?.id
-          if (key && !done.has(key)) {
-            done.add(key)
+          // (The save moves on while the last cutscene is still closing: the step after it is a sight of its own.)
+          if (key && !done.has(sel + key)) {
+            done.add(sel + key)
             if (sel === '#cutscene') seen.cutscenes++
             else if (step.boss === 'quest-fight') seen.fights++
             await wait(sel === '#cutscene' ? 1000 : 600)
