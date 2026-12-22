@@ -13,12 +13,13 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { within } from './great.js'
+import { within, greats } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds } from './landmark-view.js'
+import { senators } from './senate.js'
 import { updateGreats, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
 relief()
 import * as T from 'three'
@@ -908,6 +909,17 @@ export function createView(canvas, state) {
       waited = 0
     }
   }
+  // On the paving before the Curia (the Comitium) Concord and the Arch of Severus stand close behind him: there the lens comes to
+  // his side of them, sliding in over the first few metres, so that he walks up to the Senate house and not to a faded column.
+  const senate = PLAN && greats.find((o) => o.id === 'curia')
+  function beforeSenate(p, origin, eye) {
+    if (!senate) return 1
+    const [u, v] = within(senate, p.x, p.z), step = T.MathUtils.smoothstep
+    const k = Math.min(step(v, 10, 16), 1 - step(v, 30, 36), 1 - step(Math.abs(u), 12, 18))
+    if (k <= 0) return 1
+    const length = eye.distanceTo(origin)
+    return 1 - k * (1 - Math.min(1, Math.max(firstWall(blockers, origin, eye) - 0.4 / length, 9 / length)))
+  }
   function indoorEye(o, origin, eye, ease) {
     const length = eye.distanceTo(origin), at = new T.Vector3()
     const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
@@ -1159,7 +1171,7 @@ export function createView(canvas, state) {
       boomIn = 0
       // Pull the eye in front of any building it would sit inside (a wall
       // right behind Lucius), quickly, and let it spring back out when clear.
-      const want = reach(blockers, origin, eye)
+      const want = Math.min(reach(blockers, origin, eye), beforeSenate(p, origin, eye))
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
@@ -1581,6 +1593,7 @@ export function createView(canvas, state) {
     if (!region) {
       stream?.update(p, camera, dt, still || first)
       updateLandmarks(camera.position, dt, lights.lamp, still)
+      setCrowd('curia', { full: senators(state) }) // the Senate on its benches, or a few of it
       updateGreats(camera.position, p, dt, lights.lamp, still)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)

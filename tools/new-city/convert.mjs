@@ -17,6 +17,24 @@ const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir,
 const [meta, hills, buildings, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
 // Taken out of the city (a double, or gone before the others stood): its row would only be a hole in the ground here.
 const OUT = ['aurea']
+const STANDS = ['workshop/row'] // (houses.js has a stand-in of its own)
+// House types that are not baked yet: what stood there before, or the plain row for the new street rows; the few large ones
+// wait, their lots empty. (Goes quiet by itself as each arrives in city-houses.js.)
+await import('../../city-houses.js')
+const baked = (m) => !!globalThis.ROME_HOUSES.plan[m] || !!globalThis.ROME_HOUSES.plan[m.split('/')[1]]
+// (stand-ins.json: what each stood as before plan v3.4, from its changes.json.)
+const before = new Map(Object.entries(JSON.parse(await readFile(join(root, 'tools/new-city/stand-ins.json'), 'utf8')))), waits = {}
+for (let i = plots.length; i--; ) {
+  const q = plots[i]
+  if (baked(q.model) || !/^(vicus|workshop|bakery|fullonica|horreum|baths|domus)\//.test(q.model) || (!before.has(q.id) && !/^vicus/.test(q.model) && STANDS.includes(q.model))) continue
+  waits[q.model] = (waits[q.model] || 0) + 1
+  const to = before.get(q.id) || (/^vicus/.test(q.model) ? 'insula/row' : null)
+  if (to) q.model = to
+  else plots.splice(i, 1)
+}
+if (Object.keys(waits).length) console.log('house types not baked yet, stand-ins or empty lots:', JSON.stringify(waits))
+// The Tabularium's lot is no longer than its walls: at the plan's 77.8 m its level ground cuts into the stair to the Asylum.
+for (const q of buildings) if (q.id === 'records' && q.w === 77.8) q.w = 73.6
 // Small monuments have ground of their own but are the game's marks, not its buildings (monuments.js). `turn`: a quarter that
 // lies at another angle than before (city-turn.js): people, spots and old saves in it turn along.
 const landmarks = buildings.filter((q) => !q.small && !OUT.includes(q.id)), small = buildings.filter((q) => q.small), turned = await load('forum-turn', null)
@@ -41,8 +59,26 @@ const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
 // Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
 // it was said of. They become closed planting.
 const yards = (JSON.parse(await readFile(join(root, 'tools/new-city/closed.json'), 'utf8')).find((q) => meta.version.startsWith(q.plan)) || { at: [] }).at
+// The terrace round Jupiter's temple: open ground at one height, paved to a little inside its walls.
+const terraces = landmarks.filter((q) => q.kind === 'terrace')
+for (const q of terraces) landmarks.splice(landmarks.indexOf(q), 1)
 // Paved squares: what the plan paves before its great buildings, and the plots of those the game has no building for yet.
-const paved = approaches.filter((q) => q.paved && q.poly?.length === 4).map(({ id, poly }) => ({ id, poly }))
+// (`forum` is the square itself, which the game paves by its own pattern: art.js.) Ground of any other shape is cut into rows with
+// straight ends, from corner to corner, all along one line: that of the Forum, or of the emperors' forums beside it.
+const paved = approaches.filter((q) => q.paved && q.id !== 'forum' && q.poly?.length > 2).flatMap(({ id, poly }) => {
+  if (poly.length === 4) return [{ id, poly }]
+  const yaw = turned && /capitol-foot|vesta/.test(id) ? turned.yaw : 0.7854, c = Math.cos(yaw), s = Math.sin(yaw)
+  const P = poly.map(([x, z]) => [x * c - z * s, x * s + z * c]), rows = [...new Set(P.map((p) => +p[1].toFixed(2)))].sort((a, b) => a - b), out = []
+  const across = (v) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return (p[1] <= v) !== (q[1] <= v) ? [p[0] + ((q[0] - p[0]) * (v - p[1])) / (q[1] - p[1])] : [] }).sort((a, b) => a - b)
+  for (let i = 1; i < rows.length; i++) {
+    const [v0, v1] = [rows[i - 1], rows[i]], e = Math.min(0.01, (v1 - v0) / 4), A = across(v0 + e), B = across(v1 - e)
+    if (v1 - v0 > 0.1) for (let k = 0; k + 1 < A.length; k += 2) out.push({ id: id + '-' + i + (k ? '-' + k : ''), poly: [[A[k], v0], [A[k + 1], v0], [B[k + 1], v1], [B[k], v1]].map(([u, v]) => [+(u * c + v * s).toFixed(2), +(v * c - u * s).toFixed(2)]) })
+  }
+  return out
+})
+for (const o of terraces) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), a = o.w / 2 - 2.5, b = o.d / 2; paved.push({ id: o.id, poly: [[-a, 5 - b], [a, 5 - b], [a, b - 11], [-a, b - 11]].map(([u, v]) => [o.x + u * c + v * s, o.z - u * s + v * c].map((n) => +n.toFixed(2))) }) }
+// Streets that run out into a square's slabs: no round kerb at that end.
+const openEnds = roads.flatMap((q) => (q.openEnd || []).map((e) => q.pts.at(e === 'last' ? -1 : 0)))
 let gaps = [] // spots of bare ground left between two pieces of roadway: the paving fills them (paving.js)
 const edges = new Map() // the upper edge of a drop in the open that is left over: closed, with rocks along it
 const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
@@ -111,6 +147,7 @@ async function write(keep, ground, sunk) {
     walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
     ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
     ...(paved.length ? { paved } : {}),
+    ...(openEnds.length ? { openEnds } : {}),
     ...(dressing.flanks?.length ? { hangings: hangings(keep) } : {}),
     ...(dressing.washing?.length ? { washing: dressing.washing.map((q) => [q.piece, q.x, q.z, q.yaw]) } : {}),
     ...(loose.length ? { loose: loose.map((q) => [q.kit, q.piece, q.x, q.z, q.yaw, q.scale[0], q.scale[1], partsOf(q)]) } : {}),

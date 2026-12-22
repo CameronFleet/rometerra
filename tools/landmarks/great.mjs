@@ -19,7 +19,8 @@ const wanted = {
   nerva: { far: ['colonnade', 'temple', 'ends', 'wall-peace'], near: ['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'] },
   caesarforum: { model: 'caesar', far: ['temple', 'court', 'side', 'wall-trajan'], near: ['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'] },
   peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
-  curia: { far: ['body', 'front', 'roof', 'lictors'], near: ['body', 'front', 'roof', 'lictors', 'shut', 'hall', 'hallfront', 'ceiling', 'sunlight', 'shafts'], empty: true }, // (nobody on the benches yet)
+  curia: { far: ['body', 'front', 'roof', 'lictors'], near: ['body', 'front', 'roof', 'lictors', 'shut', 'hall', 'hallfront', 'ceiling', 'sunlight', 'shafts'] },
+  aemilia: { far: ['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut'], near: ['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
 }
@@ -95,7 +96,7 @@ for (const id of ids) {
   }
   // Who sits where, worked out here so the phone need not (great-view.js draws them with kit/crowd.js).
   const { crowd } = (await import(`../street/plan/${file}.js`)).default
-  if (crowd && !want.empty) {
+  if (crowd) {
     const people = fill(crowd.rows(), crowd.options), far = clumps(people, 4000)
     const row = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), p.stand ? 1 : 0, p.grade, p.cloth, p.mark, p.skin, p.hair, r(p.phase, 3), r(p.lean, 2), r(p.arms, 2), r(p.size, 2), r(p.round, 3), r(p.knee ?? 1, 2), r(p.glow, 2)]
     const clump = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), r(p.width, 2), p.heads, p.rgb.map((v) => r(v, 3)), p.top.map((v) => r(v, 3)), p.other.map((v) => r(v, 3)), r(p.when, 4), r(p.phase, 3), r(p.round, 3), r(p.glow, 2)]

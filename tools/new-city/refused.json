@@ -1,5 +1,5 @@
 {
- "plan": "v3.4-forum",
+ "plan": "v3.4.1",
  "plots": [],
  "roads": [],
  "notes": [],
@@ -35,7 +35,7 @@
    "z": 380.8
   }
  ],
- "kept": 6201,
+ "kept": 6197,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
@@ -50,6 +50,13 @@
    "x": -138,
    "z": 53,
    "room": 42
+  },
+  {
+   "id": "clivus-capitolinus-3",
+   "end": "end",
+   "x": -135,
+   "z": 30,
+   "next": 27
   },
   {
    "id": "steps-arx",
@@ -120,13 +127,6 @@
    "x": 286,
    "z": -11,
    "next": 4
-  },
-  {
-   "id": "lane-vicus-tuscus-3a1-1",
-   "end": "start",
-   "x": -50,
-   "z": 52,
-   "next": 7
   },
   {
    "id": "lane-vicus-tuscus-5b1-4-1",
@@ -816,13 +816,6 @@
   },
   {
    "id": "lane-via-labicana-in-1b2-164",
-   "end": "start",
-   "x": 594,
-   "z": 63,
-   "room": 3234
-  },
-  {
-   "id": "lane-via-labicana-in-1b2-164",
    "end": "end",
    "x": 808,
    "z": 73,
@@ -1260,7 +1253,7 @@
    "end": "start",
    "x": -230,
    "z": 332,
-   "room": 170
+   "room": 166
   },
   {
    "id": "lane-via-campana-2a1-240",
@@ -1393,7 +1386,7 @@
    "end": "end",
    "x": -28,
    "z": -814,
-   "room": 4454
+   "room": 4451
   },
   {
    "id": "lane-via-pinciana-2b2-262",
@@ -2649,6 +2642,13 @@
    "next": 13
   },
   {
+   "id": "lane-aventine-docks-3b1-527-1",
+   "end": "start",
+   "x": -366,
+   "z": 670,
+   "next": 51
+  },
+  {
    "id": "lane-aventine-docks-3a1-530",
    "end": "start",
    "x": -421,
@@ -2941,6 +2941,13 @@
    "x": 371,
    "z": -477,
    "next": 4
+  },
+  {
+   "id": "jupiter-ridge",
+   "end": "end",
+   "x": -154,
+   "z": 38,
+   "room": 8
   }
  ]
 }

@@ -356,6 +356,7 @@ test('a step beside him: where an older build writes the save next to him, he co
     return Infinity
   }
   let n = 0
+  const far = []
   for (let x = old.world.bounds[0]; x <= old.world.bounds[1]; x++)
     for (let z = old.world.bounds[2]; z <= old.world.bounds[3]; z++) {
       if (!opened(x, z) || !old.world.walkable(x, z)) continue
@@ -367,9 +368,12 @@ test('a step beside him: where an older build writes the save next to him, he co
       assert.ok(walkable(q.x, q.z) && sideOf(q) === sideOf(p), JSON.stringify([p, q]))
       // Two are accepted beyond a building, 27 steps round on plan v3.1: first-map (-427, -112) and (-359, -111). If a plan
       // takes one of them past 30, name it here; don't raise the limit (docs/BIGGER-ROME.md).
-      assert.ok(apart(p, q) < 25 && steps(p, q, 30) <= 30, JSON.stringify([p, q]))
+      if (!(apart(p, q) < 25 && steps(p, q, 30) <= 30)) far.push([[p.x, p.z], [q.x, q.z], apart(p, q).toFixed(1), steps(p, q, 90)])
     }
   assert.ok(n > 300, n + ' tried')
+  // Plan v3.4.1: two metres of the stair up to the Asylum. After a round trip through the older build he stands at its foot, 8 m off.
+  assert.deepEqual(far.map(([p, q]) => [p, q]), [[[-81, -75], [-79, -67]], [[-80, -74], [-79, -67]]])
+  assert.ok(far.every(([, , off, round]) => off < 9 && round < 90), JSON.stringify(far))
 })
 test('ground that is a cliff now: he comes out at about the height he stood at, if there is any such ground near', async () => {
   const { elevation } = await import('../geography.js')

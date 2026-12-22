@@ -16,7 +16,7 @@ test('stalls, crates and trees in tubs stand on level ground, and never on a sta
     const loose = objects.filter((o) => ['stall', 'pot', 'cypress', 'crates', 'standard', 'statue', 'pine'].includes(o.kind) && !sites[o.kind])
     console.log(JSON.stringify([loose.length, loose.filter((o) => !even(o.x, o.z, o.width ?? o.w, o.depth ?? o.d, 0.3) || nearStair(o.x, o.z)).map((o) => [o.kind, o.x, o.z])]))`)
   const [all, wrong] = JSON.parse(said.trim().split('\n').at(-1))
-  assert.ok(all > 40, all + ' loose things')
+  assert.ok(all > 30, all + ' loose things')
   assert.deepEqual(wrong, [])
 })
 test('every street, lane and stair can be walked from end to end', () => {

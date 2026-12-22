@@ -13,6 +13,7 @@ import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ }
 import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
 import curia, { D as S, height as curiaFloor } from './tools/street/plan/curia.js'
+import aemilia, { D as P, height as aemiliaFloor, bayX, spectators } from './tools/street/plan/aemilia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -212,8 +213,8 @@ const define = {
     set: {}, // (the wall towards the Forum of Nerva is Nerva's)
     people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
   },
-  // The Senate house (its front turned to the Comitium with the Forum, 22 Dec 2026). One high room behind a porch. The benches
-  // are empty: most senators have left Rome, and a sitting is for a quest to fill (plan.crowd, setCrowd).
+  // The Senate house (its front turned to the Comitium with the Forum, 22 Dec 2026). One high room behind a porch. A few
+  // senators sit about and talk; the benches fill on the day of a sitting (senate.js).
   curia: {
     name: 'Curia',
     plan: curia,
@@ -233,8 +234,37 @@ const define = {
     inner: ['hall', 'hallfront', 'ceiling'],
     draw: { body: 110, front: 110, roof: 110, lictors: 60, hall: 40, hallfront: 40, ceiling: 40 },
     sooner: 50,
-    seated: false,
-    people: [[-5.6, 12.15, 2.9, 'citizen'], [1.2, 5.2, -2.6, 'scribe'], [-7.9, -11.4, -1.4, 'eques']],
+    ordinary: 0.14, // six or seven senators on the benches; all of them on the day of a sitting (senate.js)
+    people: [[1.7, 5.4, -1.2, 'eques'], [0.6, 5.9, 1.9, 'citizen'], [-1.9, -5.6, 0.7, 'eques'], [-1.0, -4.6, -2.4, 'scribe']],
+  },
+  // The Basilica Aemilia (on the Forum's long side, turned with it): the walk with its shops behind fifteen arches, and the
+  // coloured hall behind them. People stand up on the terrace; the doors of its stairs stay shut.
+  aemilia: {
+    name: 'Basilica Aemilia',
+    plan: aemilia,
+    plot: [P.width / 2, P.depth / 2],
+    height: (u, v) => (Math.abs(u) > P.width / 2 + 0.6 || v > 15.3 || v < -15.3 ? 0 : aemiliaFloor(u, v)),
+    slope: (u, v) => { const long = 3 * P.tread; return Math.abs(u) < P.end && v > 13.65 && v < 13.65 + long ? P.floor * clamp(1 - (v - 13.65) / long, 0, 1) : null },
+    room: (u, v) => Math.abs(u) < P.end - 0.3 && v > P.back && v < P.frontIn,
+    into: (u, v) => (Math.abs(u) < P.end && v > P.back ? 1 - smooth(v, P.hall - 1, P.shops + 1) : 0),
+    gate: (u, v) => Math.abs(u) < P.end - 0.8 && v > P.back - 0.2 && v < P.shops + 0.2,
+    steps: [[0, 13.4]],
+    venue: [0, -3.4],
+    arrive: [0, 18],
+    front: [5, 22],
+    ceiling: (u, v) => (v > P.hall ? P.floor + P.front1 : v < P.nave[0] && v > P.nave[1] ? P.shed : v < P.row ? 5.5 : 6.4),
+    low: 3,
+    outer: 'body',
+    inner: ['hall', 'galleries', 'works'],
+    skip: ['stair-open'], // (as they would stand open)
+    draw: { front: 120, shops: 90, terrace: 120, body: 120, roof: 120, scaffold: 70, 'stair-shut': 60, hall: 45, galleries: 45, works: 40 },
+    sooner: 50,
+    people: [
+      ...[1, 3, 4, 6, 8, 9].map((i) => [...spectators[i], i % 3 ? 'citizen' : 'eques', P.terrace]),
+      ...[[-3, 'vendor'], [1, 'citizen'], [3, 'eques'], [-6, 'scribe'], [4, 'vendor']].map(([k, job]) => [bayX(k), 7.2, 0, job]),
+      [bayX(-3), 9.4, Math.PI, 'citizen'], [bayX(3), 9.4, Math.PI, 'eques'],
+      [-7.4, -2.6, 1.3, 'eques'], [-6.2, -2.4, -1.8, 'citizen'], [13.2, -4.4, -1, 'scribe'], [12.2, -4.8, 1.2, 'citizen'], [-20.6, -4.6, -0.9, 'vestal'],
+    ],
   },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-severus': {
@@ -290,7 +320,7 @@ export const greats = PLAN
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.reach = Math.hypot(...o.plot) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
-      o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut').flatMap(([k, list]) => {
+      o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut' && !it.skip?.includes(k)).flatMap(([k, list]) => {
         const at = it.set?.[k]
         if (!at) return list
         const c = Math.cos(at.yaw), s = Math.sin(at.yaw)

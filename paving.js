@@ -582,6 +582,14 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         }
         continue
       }
+      // An open end: the roadway stops at a line of kerbstones laid flush, and the footways are cut square.
+      if (PLAN && PLAN.openEnds.some(([x, z]) => Math.hypot(x - ex, z - ez) < 1)) {
+        const P = (f, o, y) => [ex + fx * f - fz * o, y + bias, ez + fz * f + fx * o]
+        quad(T0.plain, P(-0.1, -c, 0.05), P(-0.1, c, 0.05), P(0.4, c, 0.05), P(0.4, -c, 0.05), null, 0xbdb3a2)
+        const edge = (a, b, h) => quad(T0.plain, P(0, a, h), P(0, b, h), P(0, b, 0), P(0, a, 0), null, 0xa58d6b), out = c + k + (v.slabbed ? side : 0)
+        edge(-out, -c - k, v.slabbed ? sideH : 0), edge(-c - k, -c, kerbH), edge(c, c + k, kerbH), edge(c + k, out, v.slabbed ? sideH : 0)
+        continue
+      }
       const N = 10
       const at = (r, k2, y) => {
         const a = -Math.PI / 2 + (Math.PI * k2) / N

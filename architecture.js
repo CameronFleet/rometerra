@@ -83,6 +83,12 @@ function court({ box, deco = box, kind: name, cyl, statue, trim, gold, ivory, wo
     return
   }
   box(0, 0, 0, w, 0.16, d, trim)
+  // The Basilica Julia, until its own model comes: a marble floor in squares, grey and cream, with a yellow band round it.
+  if (PLAN && name === 'works') {
+    const W = w - 2 * walk - 1, H = d - 2 * walk - 1, n = Math.round(W / 4), m = Math.round(H / 4)
+    deco(0, 0.09, 0, W + 1, 0.02, H + 1, 0xd9a54a)
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) deco(((i + 0.5) / n - 0.5) * W, 0.105, ((j + 0.5) / m - 0.5) * H, W / n - 0.08, 0.02, H / m - 0.08, (i + j) % 2 ? 0xb9b4ae : 0xf3e9d8)
+  }
   box(0, 3.4, -d / 2, w, 6.8, 0.54, red)
   deco(0, 0.55, -d / 2 - 0.1, w + 0.2, 1.1, 0.6, trim)
   deco(0, 6.4, -d / 2 - 0.12, w + 0.2, 0.36, 0.6, ivory)

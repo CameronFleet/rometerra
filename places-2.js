@@ -7,7 +7,7 @@ import { MAP, city } from './extent.js'
 import { bank } from './geography.js'
 import { placed } from './city-turn.js'
 export const moves = {
-  'site:loom': [125, -156, 'The Forum of Nerva now covers the old spot; the open side of it nearest the Subura, off the end of the Argiletum.'],
+  'site:loom': [127, -159, 'The Forum of Nerva now covers the old spot; the open side of it nearest the Subura, off the end of the Argiletum.'],
   'site:clay': [-334, 108, 'Its text says to dig on the Tiber bank: five metres from the water, on the near side, the closest bank to its scaled place (the Theatre of Marcellus covers that).'],
   'site:aquila-saturn': [-52, -16, 'In front of the steps of the Temple of Saturn, which slid aside for the Temple of Concord.'],
   'place:aerarium': [-50, -15, 'The treasury door: the foot of the Temple of Saturn’s steps, which slid aside for the Temple of Concord.'],
@@ -22,6 +22,7 @@ export const moves = {
   'place:ara-martis': [-282, -221, 'The Villa Publica grew over the spot; three steps from the altar, which stays.'],
   'rite:rite-castor': [3, 62, 'The Temple of Castor grew over the spot; behind it.'],
   'rite:rite-vesta': [32, 66, 'The Temple of Vesta grew over the spot; before its door.'],
+  'den:subura': [160, -105, 'A house of the new rows stands on the old spot; the lane beside it.'],
   'den:juturna': [26, 42, 'The Temple of Castor grew over the spot; by the spring between it and Vesta.'],
   'shortcut:velabrum-gap:from': [-170, 114, 'No gap is left on the old line. Here two rows of houses end in a gap too narrow to walk: 32 m through it, 102 m of walking saved.'],
   'shortcut:velabrum-gap:to': [-158, 144, 'The other end of the gap, in the open court behind the houses.'],
@@ -50,7 +51,7 @@ export const moves = {
   'site:eques': [18, -14, 'Aside from the circle the grain table needs, still by the Rostra and in sight of the praetor.'],
   'lot:aquila-domus': [-87, -180.7, 'The plot the plan keeps for Aquila’s house, its door on level ground on the Capitoline side of the gate.'],
   'place:clerks-table': [-46, -13, 'Beside the treasury door.'],
-  'site:septimus': [-86, -170, 'Off the paving of the Via Flaminia, by the gate and Aquila’s house.'],
+  'site:septimus': [-89, -172, 'Off the paving of the Via Flaminia, by the gate and Aquila’s house.'],
   'site:levy-gate': [-99, -162, 'Off the paving of the Via Flaminia, across the road from Septimus.'],
   'site:sacra': [81, 52, 'The Regia and the Domus Publica take the turned spot; the open edge of the Via Sacra.'],
   'site:herbs': [-121, 596, 'A terrace wall runs through the scaled spot; the level terrace five steps on.'],

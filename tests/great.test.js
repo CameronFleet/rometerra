@@ -69,10 +69,12 @@ test('a save made anywhere inside opens at the same spot', () => {
       assert.deepEqual([back?.x, back?.z], [x, z], o.id)
     }
 })
+// People only to look at: the Basilica Aemilia's shopkeepers behind their counters, and those up on its terrace.
+const shown = (o, [u, v, , , up]) => o.id === 'aemilia' && (up !== undefined || (v > 5 && v < 8 && o.height(u, v) === null))
 test('every spot a job may use can be reached on foot from the Forum, and none is on the seats', () => {
   assert.ok(spots.length > 15)
   assert.ok(!spots.some((q) => /third rank|seat with the view/i.test(q.name)))
-  const all = [...spots, ...greats.flatMap((o) => o.people.map(([u, v, , who]) => ({ building: o.id, name: who, ...without(o, u, v) })))]
+  const all = [...spots, ...greats.flatMap((o) => o.people.filter((q) => !shown(o, q)).map(([u, v, , who]) => ({ building: o.id, name: who, ...without(o, u, v) })))]
   for (const q of all) {
     const near = []
     for (let x = Math.floor(q.x) - 1; x <= q.x + 2; x++) for (let z = Math.floor(q.z) - 1; z <= q.z + 2; z++) if (walkable(x, z) && Math.hypot(x - q.x, z - q.z) < 1.6) near.push({ x, z })
