@@ -1,0 +1,31 @@
+--- game-0be6067/art.js	2026-12-22 10:28:08
++++ game-crowd/art.js	2026-12-22 12:10:54
+@@ -3534,11 +3534,16 @@
+       }
+       for (const [, inst] of pieces) {
+         inst.count = n
+-        inst.instanceMatrix.needsUpdate = true
++        inst.visible = n > 0
++        inst.instanceMatrix.clearUpdateRanges()
++        inst.instanceMatrix.addUpdateRange(0, n * 16)
++        if (n) inst.instanceMatrix.needsUpdate = true
+       }
+     }
+     people.length = index
+     shadows.count = count
++    shadows.instanceMatrix.clearUpdateRanges()
++    shadows.instanceMatrix.addUpdateRange(0, count * 16)
+     shadows.instanceMatrix.needsUpdate = true
+     for (const q of animals) {
+       wander(q, dt)
+--- game-0be6067/traffic-view.js	2026-12-22 10:28:08
++++ game-crowd/traffic-view.js	2026-12-22 12:10:54
+@@ -456,6 +456,8 @@
+     for (const P of pools.values()) {
+       P.m.count = P.n
+       P.m.visible = P.n > 0
++      P.m.instanceMatrix.clearUpdateRanges()
++      P.m.instanceMatrix.addUpdateRange(0, P.n * 16)
+       if (P.n) P.m.instanceMatrix.needsUpdate = true
+     }
+     // Lucius is nudged clear by a cart he walks into, onto open ground only.

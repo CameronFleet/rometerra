@@ -57,7 +57,7 @@ async function launchOnce({ meter = true, save = true, at = { x: 0, z: 12 }, ext
   const begin = async () => { await page.tap('#begin'); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
   return { old, fix: () => { own = started(old) }, b, page, errors, mem, say, settle, ready, begin, own: () => own, close: async () => { await b.close() } }
 }
-export const STOPS = [[-90, -430], [-20, -200], [0, 12], [150, -60], [330, 60], [360, 330]]
+export const STOPS = [[-90, -430], [-20, -200], [0, 12], [150, -60], [330, 60], [360, 330]].map((q) => q.map((n) => n * (process.env.ROME_MAP === '2' ? 1.25 : 1)))
 export async function sprint(page, back, pace = 34) {
   await page.evaluate(async (stops) => {
     if (window.__line) return

@@ -1,0 +1,75 @@
+--- /private/tmp/claude-502/s/747421856495/scratchpad/stream/game-0be6067/art.js	2026-12-22 10:28:08
++++ art.js	2026-12-22 12:20:59
+@@ -3349,9 +3349,18 @@
+     q.angle = Math.atan2(q.X - q.x, q.Z - q.z)
+     q.walk = Math.max(0.5, Math.hypot(q.X - q.x, q.Z - q.z) / (1 + Math.random() * 1.53))
+     q.progress = 0
++  }
++  // WebKit makes a new buffer the size of the whole table each time any of it is written, so a table is no bigger
++  // than it has needed to be: it starts at 32 and doubles.
++  function room(inst) {
++    const old = inst.instanceMatrix, next = new T.InstancedBufferAttribute(new Float32Array(old.array.length * 2), 16)
++    next.array.set(old.array)
++    next.setUsage(old.usage)
++    inst.dispose() // (its old buffer; the shape and the paint are kept)
++    inst.instanceMatrix = next
+   }
+   function instances(m, n) {
+-    const inst = new T.InstancedMesh(m.geometry, m.material, n)
++    const inst = new T.InstancedMesh(m.geometry, m.material, Math.min(32, n))
+     inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
+     inst.frustumCulled = false
+     inst.receiveShadow = m.receiveShadow
+@@ -3371,6 +3380,11 @@
+   )
+   const contact = spot(new T.Group(), 0, 0, 1, 1)
+   const shadows = instances(contact, 3040)
++  let count = 0
++  const shade = () => {
++    if (count >= shadows.instanceMatrix.count) room(shadows)
++    shadows.setMatrixAt(count++, contact.matrix)
++  }
+   const animals = []
+   // Street dogs travel alone. Pack asses pull the grain carts.
+   for (const [kind, rows] of [
+@@ -3493,7 +3507,7 @@
+       if (job === 'guest') a.limbs[0].rotation.x = -1.28 + 0.93 * Math.sin(u * 0.56)
+     }
+     clearance += (Number(fighting) - clearance) * (1 - Math.exp(-dt * 5))
+-    let count = 0
++    count = 0
+     for (const { a, pieces, batchList } of crowd) {
+       let n = 0
+       for (const q of batchList) {
+@@ -3525,20 +3539,28 @@
+         a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
+         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
+         a.g.updateMatrixWorld(true)
+-        for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
++        for (const [m, inst] of pieces) {
++          if (n >= inst.instanceMatrix.count) room(inst)
++          inst.setMatrixAt(n, m.matrixWorld)
++        }
+         contact.position.set(a.g.position.x, 0.069 + deck(a.g.position.x, a.g.position.z), a.g.position.z)
+         contact.scale.set(1.75 * size, 1.29 * size, 1)
+         contact.updateMatrix()
+-        shadows.setMatrixAt(count++, contact.matrix)
++        shade()
+         n++
+       }
+       for (const [, inst] of pieces) {
+         inst.count = n
+-        inst.instanceMatrix.needsUpdate = true
++        inst.visible = n > 0
++        inst.instanceMatrix.clearUpdateRanges()
++        inst.instanceMatrix.addUpdateRange(0, n * 16)
++        if (n) inst.instanceMatrix.needsUpdate = true
+       }
+     }
+     people.length = index
+     shadows.count = count
++    shadows.instanceMatrix.clearUpdateRanges()
++    shadows.instanceMatrix.addUpdateRange(0, count * 16)
+     shadows.instanceMatrix.needsUpdate = true
+     for (const q of animals) {
+       wander(q, dt)

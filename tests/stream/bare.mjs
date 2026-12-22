@@ -5,14 +5,14 @@ import { spawn, execFileSync } from 'node:child_process'
 import { dirname } from 'node:path'
 import { ROOT, webkit, base, foot, wait, load1, sprint, STOPS, frameMeter, frameSum, server } from './bare-lib.mjs'
 const { fresh, saveKey } = await import(ROOT + '/game.js'), { guideOff } = await import('../guide-off.js')
-const legs = +(process.env.LEGS || 6), save = Object.assign(fresh(), { x: -90, z: -430, tips: 255, graduate: true }); delete save.intro
+const legs = +(process.env.LEGS || 6), save = Object.assign(fresh(), { x: STOPS[0][0], z: STOPS[0][1], tips: 255, graduate: true }); delete save.intro
 const inject = `<script>Object.defineProperty(window,'devicePixelRatio',{value:2});localStorage.setItem(${JSON.stringify(saveKey)},${JSON.stringify(JSON.stringify(save))});(${guideOff})();(${frameMeter})();window.addEventListener('error',e=>parent.__err.push(e.message))</script>`
 const outer = `<!doctype html><body style="margin:0;background:#000"><script>window.__err=[]</script><iframe id=f src="/?dev=1&hour=11${process.env.QUERY || ''}" style="width:393px;height:659px;border:0"></iframe><script>
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms)), say=(n,o)=>fetch('/say?'+encodeURIComponent(n),{method:'POST',body:JSON.stringify(o||{})}).then(r=>r.text());
 const page={evaluate:(f,a)=>f0.eval('('+f+')')(a)}; let f0; const STOPS=${JSON.stringify(STOPS)}; const sprint=${sprint}; const frameSum=${frameSum};
 const gc=async()=>{for(let i=0;i<3;i++){window.$vm?.gc();await wait(2500)}};
 (async()=>{const el=document.getElementById('f');await say('empty');while(!(f0=el.contentWindow).__t?.view)await wait(50);const t=Math.round(f0.performance.now());
-f0.document.querySelector('#begin').click();await f0.__stream?.done;await wait(6000);await gc();await say('start',{ready:t,w:f0.innerWidth,buf:f0.__t.view.renderer.domElement.width,vm:!!window.$vm,f:await frameSum(page)});
+f0.document.querySelector('#begin').click();await f0.__stream?.done;await wait(6000);await gc();await say('start',{ready:t,card:!!f0.document.querySelector('#questCard:not([hidden])'),w:f0.innerWidth,buf:f0.__t.view.renderer.domElement.width,vm:!!window.$vm,f:await frameSum(page)});
 for(let i=0;i<${legs};i++){await sprint(page,i%2===1,${+(process.env.PACE || 45)});const f=await frameSum(page);await say('frames '+(i+1),f);if(${process.env.EACH ? 'true' : 'false'}||i===1||i===${legs - 1}){await gc();await say('after '+(i+1)+' sprints',{geometries:f0.__t.view.renderer.info.memory.geometries,stream:f0.__stream?.state()})}}
 await say('end',{errors:__err})})().catch(e=>say('failed '+e.message+e.stack))</script>`
 let own = [], ended = false

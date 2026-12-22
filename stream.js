@@ -484,10 +484,13 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
 
   // ---- The ground itself and the paving, on the bigger map (laying.js: made in small steps, shown one mesh at a time)
   // [laying, metres in sight].
-  const laid = { bytes: 0, peak: 0, worst: 0, steps: 0, instant: 0, held: new Map() }
+  const laid = { made: 0, again: 0, ever: new Set(), bytes: 0, peak: 0, worst: 0, steps: 0, instant: 0, held: new Map() }
   const weigh = (m) => Object.values(m.geometry.attributes).reduce((n, a) => n + (a.data || a).array.byteLength, 0) + (m.geometry.index?.array.byteLength || 0)
   function keep(l, q, { bytes }) {
     l.made.add(q.key)
+    laid.made++
+    if (laid.ever.has(q)) laid.again++
+    laid.ever.add(q)
     laid.held.set(q, bytes)
     laid.peak = Math.max(laid.peak, (laid.bytes += bytes))
   }
@@ -624,6 +627,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       ...stats, stage, queue: queue.length, areas: count(areas), halls: count(halls), low: !!knobs.low,
       pagesUsed: near.room - near.free.length, room: near.room,
       poolMB: +((near.room * PAGE) / 1048576).toFixed(1), farMB: +((far ? 16 * far.corners + 4 * far.entries : 0) / 1048576).toFixed(1),
+      laidMade: laid.made, laidAgain: laid.again,
       laid: layings.map(([l]) => l.made.size + '/' + l.squares.length), laidMB: +(laid.bytes / 1048576).toFixed(1), laidPeakMB: +(laid.peak / 1048576).toFixed(1), layStepWorst: +laid.worst.toFixed(1), layInstant: Math.round(laid.instant),
       shelfMB: [shelf.held, shelf.peak, shelf.total].map((n) => +(n / 1048576).toFixed(1)), shelfMade: shelf.made,
       hallMB: +(halls.reduce((n, h) => n + (h.held ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
