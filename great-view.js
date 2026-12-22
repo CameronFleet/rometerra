@@ -21,6 +21,7 @@ const files = {
   'colosseum-awning': (q) => import('./great-colosseum-awning.js' + q),
   'colosseum-crowd': (q) => import('./great-colosseum-crowd.js' + q),
   'colosseum-shut': (q) => import('./great-colosseum-shut.js' + q),
+  ...Object.fromEntries(['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'].map((k) => ['forumaugustus-' + k, (q) => import('./great-forumaugustus-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
@@ -151,11 +152,13 @@ export function buildGreats(scene, cut, picks, spot) {
 function put(q, name, m, geometry) {
   const { sun } = q.o.plan.inside, light = sun && (name === sun.patch || name === sun.shaft)
   const share = { value: 1 }
-  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: name === q.o.inner ? q.roomLamp : q.lamp, share })
+  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share })
   material.defines.RIGID_BODY = 1
   const mesh = new T.Mesh(geometry, material)
   mesh.scale.setScalar(m.unit)
   mesh.position.fromArray(m.mid)
+  const at = q.o.set?.[name]
+  if (at) (mesh.rotation.y = at.yaw), mesh.position.applyAxisAngle(mesh.up, at.yaw), (mesh.position.x += at.x), (mesh.position.z += at.z)
   mesh.receiveShadow = !light
   mesh.name = q.o.id
   mesh.userData.landmark = q.o
@@ -199,9 +202,39 @@ function* arrive(q, name, parts, wanted) {
     yield 'frame'
     if (!wanted()) return meshes.forEach(drop)
   }
+  for (const s of q.o.plan.signs?.[name] || []) meshes.push(sign(q, name, s))
   for (const mesh of meshes) (mesh.frustumCulled = true), (mesh.visible = false)
   q.near[name] = meshes
   q.mix[name] = 0
+}
+// Words carved or painted on a piece (plan.signs).
+function sign(q, name, s) {
+  const el = document.createElement('canvas')
+  el.width = 1024
+  el.height = Math.max(32, Math.round((1024 * s.h) / s.w))
+  const c = el.getContext('2d'), map = new T.CanvasTexture(el)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  const write = () => {
+    c.clearRect(0, 0, el.width, el.height)
+    c.fillStyle = s.ink || '#8f2018'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = `600 ${el.height * 0.72}px Cinzel, Georgia, serif`
+    c.fillText(s.text, 512, el.height * 0.54, 990)
+    map.needsUpdate = true
+  }
+  write()
+  document.fonts?.load('600 40px Cinzel').then(write, () => {})
+  const m = new T.Mesh(new T.PlaneGeometry(s.w, s.h), new T.MeshStandardMaterial({ map, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+  m.material.defines.RIGID_BODY = 1
+  m.position.set(s.x, s.y, s.z)
+  m.rotation.y = s.yaw || 0
+  m.receiveShadow = true
+  m.userData = { sign: name, share: { value: 1 } }
+  m.geometry.userData.held = el.width * el.height * 4
+  q.g.add(m)
+  return m
 }
 function* seat(q, take) {
   const { people, clumps } = take()
@@ -225,6 +258,7 @@ function pump() {
 function drop(mesh) {
   mesh.removeFromParent()
   mesh.geometry.dispose()
+  mesh.material.map?.dispose()
   mesh.material.dispose()
   mesh.userData.twin = null
 }
@@ -265,26 +299,26 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
   for (const q of all) {
     const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.values(o.draw))
     if ((!nearest.includes(q) || q.rank > reach + o.sooner + 60) && Object.keys(q.asked).length) release(q)
-    const inner = o.draw[o.inner] + o.sooner
+    const inner = o.draw[o.inners[0]] + o.sooner
     // Outside and doors first, then the room and its sunlight; one piece at a time.
     if (nearest.includes(q) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
       const next = [
-        ...Object.keys(o.draw).filter((k) => k !== o.inner).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
+        ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
         ['shut', q.rank < inner],
-        [o.inner, q.rank < inner],
+        ...o.inners.map((k) => [k, q.rank < inner]),
         ...(o.plan.crowd ? [['crowd', q.rank < inner]] : []),
         ...(sun ? [[sun.patch, q.rank < inner], [sun.shaft, q.rank < inner]] : []),
       ].find(([k, want]) => want && !q.asked[k])
       if (next) fetchPiece(q, next[0])
     }
     // The doors open once the room can be drawn.
-    const ready = !!q.near[o.inner]
+    const ready = o.inners.every((k) => q.near[k]), main = o.inners[0]
     if (ready) shut.delete(o.id)
     const faded = (q.entry.ghost ?? 1) < 0.999
-    const open = ready && (q.away < o.draw[o.inner] || q.his < 12)
+    const open = ready && (q.away < o.draw[main] || q.his < 12)
     for (const name of new Set([...Object.keys(q.low), ...Object.keys(q.near)])) {
       const high = q.near[name], low = q.low[name]
-      if (name === 'shut') { for (const m of high) (m.visible = !(q.low[o.inner] ? q.mix[o.inner] > 0 : open) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
+      if (name === 'shut') { for (const m of high) (m.visible = !(q.low[main] ? q.mix[main] > 0 : open) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open), (m.userData.share.value = 1); continue }
       const want = high && (q.away < o.draw[name] * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
@@ -292,9 +326,9 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
       const mix = want === was ? was : still || faded || q.away > 250 ? want : want ? Math.min(1, was + dt / 0.35) : Math.max(0, was - dt / 0.35)
       if (high) q.mix[name] = mix
       for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
-      for (const m of high || []) (m.visible = mix > 0), (m.userData.share.value = mix)
+      for (const m of high || []) (m.visible = mix > (m.userData.sign ? 0.5 : 0)), (m.userData.share.value = mix)
     }
-    q.people.visible = q.low[o.inner] ? q.mix[o.inner] > 0 : open
+    q.people.visible = q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
     if (q.crowd) {
       // In full from inside or from above the walls; from outside a gate shows only a little of them.
       const [u, v] = within(o, eye.x, eye.z), off = Math.hypot(u, v), { far, none } = o.plan.crowd
@@ -306,10 +340,10 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
     }
     // Lamps: the outside's with the city's, the room's by its own light.
     q.lamp.value.setRGB(...LAMP.map((v) => v * lamp))
-    const own = o.plan.inside.light, by = own.day.lamp, inLamp = by + ((own.dusk.lamp ?? 1) - by) * Math.min(1, lamp)
+    const own = o.plan.inside.light, by = own.day.lamp ?? 0, inLamp = by + ((own.dusk.lamp ?? 1) - by) * Math.min(1, lamp)
     q.roomLamp.value.setRGB(...LAMP.map((v) => v * inLamp))
     for (const [name, list] of Object.entries(far[o.id].lamps)) {
-      const on = q.near[name] && (name === o.inner ? open : q.mix[name] > 0.5) ? (name === o.inner ? inLamp : lamp) : 0
+      const on = q.near[name] && (!q.low[name] ? open : q.mix[name] > 0.5) ? (o.inners.includes(name) ? inLamp : lamp) : 0
       if (on > 0.02 && !q.halos[name]) {
         const geo = new T.BufferGeometry()
         geo.setAttribute('position', new T.Float32BufferAttribute(list.flatMap((l) => l.slice(0, 3)), 3))

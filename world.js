@@ -1140,8 +1140,8 @@ if (!PLAN) grade()
   }
   // The great buildings (great.js) take the place of the plain ones of that name.
   for (const o of greats) {
-    Object.assign(objects.find((q) => q.kind === o.id), { landmark: o, x: o.x, z: o.z })
-    Object.assign(sites[o.id], { x: o.x, z: o.z })
+    Object.assign(objects.find((q) => q.kind === o.id), { landmark: o, x: o.x, z: o.z, yaw: o.yaw, w: o.w, d: o.d, width: o.w, depth: o.d })
+    Object.assign(sites[o.id], { x: o.x, z: o.z, yaw: o.yaw })
     venues[o.id] = without(o, ...o.venue)
   }
   const { x, z, yaw, job, w, scale } = landmark.records

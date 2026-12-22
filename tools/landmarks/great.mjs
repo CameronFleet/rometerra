@@ -15,6 +15,7 @@ const root = new URL('../../', import.meta.url).pathname
 const wanted = {
   pantheon: { far: ['outside'], near: ['outside', 'within', 'shut', 'sunlight', 'shaft'] },
   colosseum: { far: ['outside', 'inside', 'awning'], near: ['outside', 'inside', 'awning', 'shut'] },
+  forumaugustus: { model: 'augustus', far: ['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva'], near: ['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
@@ -59,12 +60,13 @@ const head = '// Made by tools/landmarks/great.mjs from tools/street/models. Do 
 const farFile = root + 'great-far.js'
 const far = existsSync(farFile) ? (await import(farFile)).far : {}
 for (const id of ids) {
-  const { default: model } = await import(`../street/models/${id}.js`)
-  const want = wanted[id], whole = (far[id] = { far: {}, lamps: {} })
+  const want = wanted[id], file = want.model || id // (the game's own name for it, and the model's)
+  const { default: model } = await import(`../street/models/${file}.js`)
+  const whole = (far[id] = { far: {}, lamps: {} })
   for (const name of new Set([...want.far, ...want.near])) {
     const piece = model.pieces[name]
     let seed = 7
-    for (const ch of id + name) seed = (seed * 31 + ch.charCodeAt(0)) % 9973
+    for (const ch of file + name) seed = (seed * 31 + ch.charCodeAt(0)) % 9973
     for (const [v, level] of [['near', 2], ['far', 0]]) {
       if (!want[v].includes(name)) continue
       const b = bench(T, seed, level === 2)
@@ -86,7 +88,7 @@ for (const id of ids) {
     }
   }
   // Who sits where, worked out here so the phone need not (great-view.js draws them with kit/crowd.js).
-  const { crowd } = (await import(`../street/plan/${id}.js`)).default
+  const { crowd } = (await import(`../street/plan/${file}.js`)).default
   if (crowd) {
     const people = fill(crowd.rows(), crowd.options), far = clumps(people, 4000)
     const row = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), p.stand ? 1 : 0, p.grade, p.cloth, p.mark, p.skin, p.hair, r(p.phase, 3), r(p.lean, 2), r(p.arms, 2), r(p.size, 2), r(p.round, 3), r(p.knee ?? 1, 2), r(p.glow, 2)]

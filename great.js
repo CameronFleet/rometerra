@@ -8,6 +8,7 @@
 import { PLAN } from './city-plan.js'
 import pantheon, { D, height as pantheonFloor } from './tools/street/plan/pantheon.js'
 import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as arenaFloor, rings } from './tools/street/plan/colosseum.js'
+import augustus, { D as F, height as forumFloor, walls as party } from './tools/street/plan/augustus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const define = {
@@ -81,6 +82,37 @@ const define = {
     sooner: 70,
     people: [-1, 1].flatMap((s) => [-13, -10, 6, 9].map((v, i) => [s * (10 + i * 2), v, -s * (1.18 + 0.17 * i), i ? 'arena' : 'soldier'])),
   },
+  forumaugustus: {
+    name: 'Forum of Augustus',
+    plan: augustus,
+    yaw: augustus.place.yaw, // (its long axis runs across the lot the city's plan has)
+    size: [augustus.place.w, augustus.place.d],
+    plot: [41.3, 44],
+    height: forumFloor,
+    slope: (u, v) => {
+      const run = F.steps * F.run
+      return Math.abs(u) < F.stair && v > F.front - 0.1 && v < F.front + run && forumFloor(u, v) !== null ? F.pod * clamp(1 - (v - F.front) / run, 0, 1) : null
+    },
+    jump: 0.75,
+    // The whole forum is one open room: the lens stays in it. Behind the great wall is the street.
+    room: (u, v) => Math.abs(u) < 40 && v < 42.6 && v > (u < -18.8 ? -40.4 : u < -11 ? -32.6 - ((u + 18.6) * 4.6) / 7.6 : u < 2.3 ? -42.5 : u < 20.8 ? -42.5 + ((u - 2.3) * 11.2) / 18.5 : -31.4),
+    into: () => 0,
+    // Shut until they are there to see: the halls behind the colonnades, the giant's hall and the temple's own.
+    gate: (u, v) => (Math.abs(u) > F.back - 0.8 && Math.abs(u) < 40 && v > -31 && v < 42.6) || (u < -18.8 && u > -29.3 && v < F.headL + 0.8 && v > -40.6) || (Math.abs(u) < F.cella + 0.4 && v < F.cellaFront + 0.8 && v > -41),
+    steps: [[-26.5, F.pass.z], [26.5, F.pass.z], [0, F.cellaFront + 2.5], [-24.1, F.headL + 2.4]],
+    venue: [0, 2],
+    arrive: [F.gate.x, 48],
+    front: [0, 0],
+    ceiling: (u, v) => (Math.abs(u) < F.cella && v < F.cellaFront ? F.room : Math.abs(u) > F.back ? (Math.abs(v - F.pass.z) < 2 ? 4.8 : F.lowEave - 0.5) : Math.abs(u) > F.edge ? F.ceiling - 0.4 : 99),
+    low: 3.5,
+    outer: 'court',
+    inner: ['halls', 'colossus', 'cella'],
+    draw: { court: 110, temple: 110, cliff: 110, ...Object.fromEntries(Object.values(party).map((w) => [w.piece, 110])), halls: 45, colossus: 45, cella: 45 },
+    sooner: 50,
+    // The walls it shares with its neighbours stand on the lot's edges, each a piece with a place of its own.
+    set: Object.fromEntries(Object.values(party).map((w) => [w.piece, w])),
+    people: [[-3, -2, 0.4, 'eques'], [-9.5, 20, 1.2, 'citizen'], [-8.2, 21, -2.2, 'scribe'], [-15.6, -8, -1.4, 'vendor'], [-24, -3, -0.6, 'citizen'], [24, 9, 1.2, 'eques'], [10, 24, -0.8, 'vestal']],
+  },
 }
 function passage(u, v) {
   return (Math.abs(u) < C.way && Math.abs(v) > B - DEEP - 0.6) || (Math.abs(v) < C.way && Math.abs(u) > A - DEEP - 0.6)
@@ -88,9 +120,16 @@ function passage(u, v) {
 export const greats = PLAN
   ? Object.entries(define).map(([id, it]) => {
       const to = PLAN.landmarks.find((q) => q.id === id)
-      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw: to.yaw, base: to.floor, w: to.w, d: to.d, h: to.h, c: Math.cos(to.yaw), s: Math.sin(to.yaw) }
+      const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
+      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.reach = Math.hypot(...o.plot) + 3
-      o.boxes = it.plan.boxes.outside
+      // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
+      o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut').flatMap(([k, list]) => {
+        const at = it.set?.[k]
+        if (!at) return list
+        const c = Math.cos(at.yaw), s = Math.sin(at.yaw)
+        return list.map(([u, v, w, d, from, to, turn = 0]) => [at.x + u * c + v * s, at.z + v * c - u * s, w, d, from, to, turn + at.yaw])
+      })
       return o
     })
   : []

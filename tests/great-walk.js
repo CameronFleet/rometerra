@@ -30,6 +30,12 @@ const VIEWS = {
     inside: { sand: [0, 3, 0.24, 0.24, 23], today: [1, 8, 0.02, 0.45, 23], east: [12, -2, -1.4, 0.24, 24], sky: [-4, 2, 2, -0.5, 24], edge: [20, 12, 0.95, 0.2, 24], passage: [0, 34, 0.02, 0.2, 20], box: [0.5, -21.5, 3.1, 0.2, 22] },
     away: [0, 420],
   },
+  forumaugustus: {
+    start: [20, 190],
+    outside: { high: [13, 60, 0.2, 0.8, 95], subura: [-16, -52, 3.3, 0.2, 24], gate: [13.8, 50, 0.1, 0.14, 16] },
+    inside: { arriving: [0, 36, 0.05, 0.2, 24], square: [4, 6, 0.3, 0.2, 24], porch: [0, -13, 3.1, 0.2, 22], portico: [-24, -3, 0.3, 0.2, 22], court: [-32, -12, 1.6, 0.2, 22], giant: [-24, -31, 0.1, 0.05, 22], cella: [0.6, -25, 0.05, 0.12, 22], triple: [-14, -30, 0.7, 0.2, 22] },
+    away: [20, 330],
+  },
 }[id]
 await mkdir(out, { recursive: true })
 const browser = await webkit.launch()

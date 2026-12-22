@@ -47,14 +47,14 @@ test('shut doors keep him out, and let him go on in when they open', () => {
     const met = () => path.findIndex((q, i) => i && barred(path[i - 1], q))
     assert.equal(met(), -1)
     shut.add(o.id)
-    const i = met()
-    assert.ok(i > 0 && !o.gate(...within(o, path[i - 1].x, path[i - 1].z)), o.id + ': he stops outside')
+    const i = met(), v = venues[o.id]
+    if (o.gate(...within(o, v.x, v.z))) assert.ok(i > 0 && !o.gate(...within(o, path[i - 1].x, path[i - 1].z)), o.id + ': he stops outside')
     for (const [x, z] of plot(o)) {
       const step = doorstep({ x, z })
       if (o.gate(...within(o, x, z)) && landmarkAt(x, z) === o) assert.ok(step && walkable(step.x, step.z) && !doorstep(step), o.id)
     }
     shut.delete(o.id)
-    assert.equal(doorstep(venues[o.id]), null)
+    assert.equal(doorstep(v), null)
   }
 })
 test('a save made anywhere inside opens at the same spot', () => {
