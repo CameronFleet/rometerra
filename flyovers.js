@@ -174,7 +174,6 @@ export function cinema(s, audio) {
       started = performance.now()
       el.hidden = false
       document.body.classList.add('flying')
-      document.body.classList.remove('unseen') // (a film does not wait for the title's picture: style.css)
       el.querySelector('b').textContent = current.name
       el.querySelector('p').textContent = caption(current, 0)
       const files = window.narrationFiles || []
