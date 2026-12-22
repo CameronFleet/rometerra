@@ -18,8 +18,8 @@ export const gaps = {
 }
 // What stands about: [x, z, width, depth, height above the floor]
 export const things = {
-  mirror: [0, 3.05, 1.7, 0.6, 2.7], toga: [-2.05, 3.4, 0.8, 0.8, 2.0], stoolA: [3.5, 3.25, 0.7, 0.6, 0.6], stoolB: [4.5, 3.6, 0.7, 0.6, 0.6], benchL: [-5.2, 8.9, 0.5, 3.6, 0.5], chest: [-5.1, 13.6, 0.8, 1.3, 0.8], masks: [-4.7, 3.0, 1.4, 0.6, 2.2], lampH: [2.0, 3.2, 0.5, 0.5, 2.2], jarsH: [5.1, 13.8, 0.8, 1.6, 1.1],
-  tree: [G.tree[0], G.tree[1], 2.0, 2.0, 5], jars: [9.95, 14.3, 1.6, 1.6, 1.0], seat: [16.3, 12.2, 0.6, 2.8, 0.5], bucket: [10.5, 4.2, 0.6, 0.6, 0.5], stand: [13.6, 3.1, 0.8, 0.5, 1.3], laurelA: [16.5, 17.9, 0.8, 0.8, 1.6], laurelB: [16.5, 9.0, 0.8, 0.8, 1.6],
+  mirror: [0, 3.05, 1.7, 0.6, 2.7], toga: [-2.05, 3.4, 0.8, 0.8, 2.0], stoolA: [-3.1, 4.6, 0.7, 0.7, 0.6], stoolB: [-4.0, 4.9, 0.7, 0.7, 0.6], stoolC: [2.75, 4.3, 0.7, 0.7, 0.6], books: [-5.35, 8.7, 0.6, 3.5, 2.7], booksB: [4.35, 2.85, 2.4, 0.6, 2.7], desk: [5.0, 5.55, 1.0, 2.0, 1.0], benchL: [-5.2, 11.7, 0.5, 1.5, 0.5], chest: [-5.1, 13.6, 0.8, 1.3, 0.8], masks: [-4.7, 3.0, 1.4, 0.6, 2.2], lampH: [2.0, 3.2, 0.5, 0.5, 2.2], jarsH: [5.1, 13.8, 0.8, 1.6, 1.1],
+  tree: [G.tree[0], G.tree[1], 2.0, 2.0, 5], jars: [9.95, 14.3, 1.6, 1.6, 1.0], seat: [16.3, 12.2, 0.6, 2.8, 0.5], bucket: [10.5, 4.2, 0.6, 0.6, 0.5], stand: [13.6, 3.1, 0.8, 0.5, 1.3], laurelA: [16.5, 17.9, 0.8, 0.8, 1.6], laurelB: [16.5, 14.9, 0.8, 0.8, 1.6],
 }
 const solid = Object.values(things), free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
 const rooms = [[-1.4, 1.4, way.z0 - 1.2, way.z1], H.r, G.r], over = (x, z, [a, c, e, f], m) => x > a - m && x < c + m && z > e - m && z < f + m
@@ -42,7 +42,7 @@ const boxes = {
   house: [box(-D.X, -5.6, 2.2, D.Z, 0, 4.4), box(-D.X, D.X, D.back.z0, 2.6, 0, 4.6), ...wallZ(gaps.front.at, -5.6, 6.2, 4.7, 'front'), box(-5.6, -way.x, 15, 19, 0, 4.7), box(way.x, 6.2, 15, 19, 0, 4.7), box(-way.x, way.x, 14.8, 15.2, way.top, 4.7), ...wallX(gaps.garden.at, 2.4, 19, 4.7, 'garden'),
     ...wallX(17.3, 2.4, 19.2, G.wall), ...wallZ(19.0, 6.2, 17.5, G.wall), ...O.cols.map((c) => [c, O.z, 0.8, 0.8, F, F + O.h]), box(-D.X, D.X, -22.6, -22.2, 0, 2.6), box(-D.X, -17.1, -22.4, -8.4, 0, 2.6), box(17.1, D.X, -22.4, -8.4, 0, 2.6)],
   garden: [...G.zs.map((z) => [G.col, z, 0.7, 0.7, F, F + G.h]), box(G.pond[0] - 0.35, G.pond[1] + 0.35, G.pond[2] - 0.35, G.pond[3] + 0.35, F, F + 0.45), ...of(['tree'])],
-  hall: [box(H.pool[0] - 0.3, H.pool[1] + 0.3, H.pool[2] - 0.3, H.pool[3] + 0.3, F, F + 0.3), ...of(['mirror', 'toga', 'stoolA', 'stoolB', 'benchL', 'chest', 'masks', 'lampH', 'jarsH'])], court: of(['jars', 'seat', 'bucket', 'stand', 'laurelA', 'laurelB']),
+  hall: [box(H.pool[0] - 0.3, H.pool[1] + 0.3, H.pool[2] - 0.3, H.pool[3] + 0.3, F, F + 0.3), ...of(['mirror', 'toga', 'stoolA', 'stoolB', 'stoolC', 'books', 'booksB', 'desk', 'benchL', 'chest', 'masks', 'lampH', 'jarsH'])], court: of(['jars', 'seat', 'bucket', 'stand', 'laurelA', 'laurelB']),
 }
 const shell = [{ piece: 'house' }, { piece: 'garden' }], street = [[-3.3, 24.2, 0.4], [4.0, 24.6, -2.4], [-6.0, 21.0, 0.3, F]]
 export default {
@@ -52,11 +52,12 @@ export default {
   outside: [...shell, { piece: 'shut' }], people: street, boxes, doors: { house: [[0, 23]] }, floor: (x, z) => height(x, z) ?? 0,
   inside: {
     r: 30, ground: false, floor: height, put: [...shell, { piece: 'hall' }, { piece: 'court' }, { piece: 'yard', gallery: true }],
-    people: [street[0], [-3.6, 12.4, 1.4, F], [10.2, 9.2, 2.2, F]],
+    people: [street[0], [3.85, 5.5, 1.5, F], [14.6, 9.2, 2.9, F]],
     views: [
-      { name: 'The orator\'s hall', at: [0.0, 14.4], look: [0, 1.7, 3], fov: 80 },
+      { name: 'The orator\'s hall', at: [-1.0, 14.2], look: [0.55, 1.7, 3], fov: 82 },
       { name: 'Before the mirror', at: [1.3, 6.2], look: [-0.4, 1.65, 2.6], fov: 84 },
-      { name: 'Under the plane tree', at: [15.6, 15.6], look: [11.9, 2.3, 6], fov: 86 },
+      { name: 'The fish pond', at: [10.0, 9.7], look: [13.6, 0.7, 5.4], fov: 80 },
+      { name: 'Under the plane tree', at: [15.2, 17.7], look: [11.9, 3.6, 8.4], fov: 86 },
     ],
     entrances: [{ name: 'The street door', at: [0, 24.6] }],
     quests: [

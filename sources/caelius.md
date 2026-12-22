@@ -13,9 +13,9 @@
 - **K, later** Painted notices at Pompeii: "To rent, from the first day of next July, shops with the floors over them, fine upper chambers, and a house ... apply to Primus, slave of Gnaeus Alleius Nigidius Maius", and *Hospitium hic locatur*, "inn to let". Mau, [Gutenberg 42715](https://www.gutenberg.org/files/42715/old/42715-h/42715-h.htm). LOCATVR on our board follows these. A hanging wooden board, and the English above it: **G**. The agent with the keys follows Primus.
 
 ## Where we go beyond this
-- **G** The pink. Vitruvius says "purple colours are also manufactured by dyeing chalk with madder root", 7.14.1, [Gutenberg 20239](https://www.gutenberg.org/ebooks/20239.txt.utf-8). A whole house painted with it is our joke on its tenant.
+- **G** The pink. Vitruvius says "purple colours are also manufactured by dyeing chalk with madder root", 7.14.1, [Gutenberg 20239](https://www.gutenberg.org/ebooks/20239.txt.utf-8). Ours is a madder rose; a whole house painted with it is our joke on its tenant.
 - **G** Three floors round a light shaft. Rich houses on the hill were lower and wider; a narrow lot let for money may well have gone up.
-- **G** The flat roof with its awning, the walls with pale shapes where pictures hung, the wall painting of Baiae, the tally, the masks, the dice, the trunk, the box behind the panel.
+- **G** The flat roof with its awning, the walls with pale shapes where pictures hung, the wall painting of Baiae, the couches, cups, garlands, flute and sandal left lying, the tally, the masks, the dice, the trunk, the box behind the panel.
 - **L** Painted panels and columns (Second Style): see `sources/cicero.md`.
 
 ## What is built (metres)

@@ -16,6 +16,7 @@
 ## Where we go beyond this
 - **G** A plane tree and a pond in the town house: the ones we read of were at Tusculum and Bauli.
 - **G** The tree in January: planes are bare or nearly so. Ours keeps russet leaves so that it can be known from the street.
+- **G** Wine for this tree: a joke of ours, after the villa at Tusculum. The shelves of speeches and the clerk who copies them.
 - **G** The size of the mirror (as tall as a man), the worn floor, the toga on its stand, the actors' stools in the house, the last wine jar, the doorkeeper, the dry garland.
 - **L** Ancestors' masks in cupboards in a noble family's hall; no page opened for this house.
 - **G** Yard with cabbages, colours, all sizes.

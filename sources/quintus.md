@@ -9,8 +9,9 @@
 - **K** 3 February 49 BC, from Formiae: "I and my brother start for Capua", and Quintus "at the present time has no money in hand, and is unable to borrow from Egnatius or to raise a new loan anywhere". *Att.* 7.18, [attalus](https://www.attalus.org/cicero/atticus7.html). So he was away with Marcus and short of cash: our reason why the painters have stopped (**G**).
 
 ## Where we go beyond this
-- **G, and against the grain of the letters:** by 49 BC the house was most likely finished. The black wing, the scaffold and the half-painted wall are there so that you can see its story from the street.
+- **G, and against the grain of the letters:** by 49 BC the house was most likely finished. The sooty wing, the scaffold and the half-painted wall are there so that you can see its story from the street.
 - **G** The burnt room under a new ceiling, the pale shapes of furniture, the kept stones with their label CLODI ("Clodius'"), the melted cash box, the wild fig. No writer mentions them.
+- **G** Morning sun in the burnt room: its side window looks east-south-east, so winter sun can reach it early in the day. It is drawn as two pieces of its own (`sunlight`, `shafts`), for the day only.
 - **G** The steward, the painters, the sheeted statue. Marcus did have a statue of Quintus set up, at the temple of Tellus (3.1), not here.
 - **L** Tufa walls under stucco, painted panels and columns (Second Style), white columns without a coloured foot: `sources/cicero.md`, `HOUSE.md`.
 - **G** Colours, sizes, garden.
