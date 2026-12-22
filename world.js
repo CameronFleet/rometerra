@@ -1135,7 +1135,7 @@ if (PLAN) for (const o of objects.filter((o) => LOOSE.has(o.kind) && o.kind !== 
   if (stands(o.x, o.z)) continue
   const cells = solids.findIndex((q) => q[0] === o.x && q[1] === o.z), lot = footprints.find((q) => q[0] === o.x && q[1] === o.z && q[2] === o.w)
   let to = null
-  for (let r = 1; r <= 14 && !to; r++) for (let a = 0; a < 16 && !to; a++) {
+  for (let r = 1; r <= 40 && !to; r++) for (let a = 0; a < 16 && !to; a++) {
     const x = Math.round((o.x + r * Math.cos(a * 0.3927)) * 10) / 10, z = Math.round((o.z + r * Math.sin(a * 0.3927)) * 10) / 10
     if (stands(x, z) && (r > Math.max(w, d) + 1 || !lot) && freeLot(x, z, w, d, 1) && streetLines.clear({ x, z, w, d, yaw: o.yaw || 0 }, 0.4) && !near(water, x, z, 20 + w)) to = [x, z]
   }
