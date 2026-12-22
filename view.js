@@ -70,6 +70,22 @@ export function createView(canvas, state) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xafd8df)
   scene.fog = new T.Fog(0xf6d8ba, 28, 65)
+  // C9 (21 Dec): the sky meets the haze. Far buildings fade to the fog's colour, so the sky starts there at the
+  // horizon and turns blue above it (they used to end in a hard peach edge). Drawn last, only where nothing else is.
+  const heaven = new T.Mesh(
+    new T.SphereGeometry(1, 24, 16),
+    new T.ShaderMaterial({
+      uniforms: { low: { value: scene.fog.color }, high: { value: scene.background } },
+      vertexShader: 'varying float up;void main(){up=position.y;vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position*100.,1.);gl_Position=q.xyww;gl_Position.z=q.w*.99999;}',
+      fragmentShader:
+        'uniform vec3 low;uniform vec3 high;varying float up;void main(){gl_FragColor=vec4(mix(low,high,smoothstep(.015,.3,up)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+      side: T.BackSide,
+      depthWrite: false,
+    }),
+  )
+  heaven.frustumCulled = false
+  heaven.renderOrder = 5
+  scene.add(heaven)
   const camera = new T.PerspectiveCamera(34, 1, 0.085, 382)
   const sun = new T.DirectionalLight(0xffedce, 2.47)
   sun.position.set(-172, 285, 130)

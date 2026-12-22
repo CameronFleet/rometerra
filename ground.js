@@ -10,20 +10,20 @@ import { streetLines } from './world.js'
 export const GRASS = 0x94aa62
 // Earth by region: tufa grey-brown, red pozzolana, river clay, pale travertine dust... so the quarters differ.
 export const EARTH = {
-  'Porta Capena': 0xc9a87a, // Appian dust
-  Caelimontium: 0xb9a074, // brown tufa
+  'Porta Capena': 0xd2ac74, // Appian dust
+  Caelimontium: 0xb59a68, // brown tufa
   'Isis et Serapis': 0xc7a077,
-  'Templum Pacis': 0xb48d6b, // the Subura: trodden dark
-  Esquiliae: 0xc4926c, // red pozzolana
-  'Alta Semita': 0xccb283, // dry ridge
-  'Via Lata': 0xd1b48c, // pale road dust
+  'Templum Pacis': 0xab8263, // the Subura: trodden dark
+  Esquiliae: 0xc4865e, // red pozzolana
+  'Alta Semita': 0xd2bb84, // dry ridge
+  'Via Lata': 0xd9bf98, // pale road dust
   'Forum Romanum': 0xcfae86,
   'Circus Flaminius': 0xc2ae7c,
   Palatium: 0xc99f75,
   'Circus Maximus': 0xd2b081, // track sand
   'Piscina Publica': 0xc4a67d,
-  Aventinus: 0xc39d6f, // warm ochre
-  'Trans Tiberim': 0xb39f7e, // river clay
+  Aventinus: 0xc8985f, // warm ochre
+  'Trans Tiberim': 0xab9b7c, // river clay
 }
 const WORN = 0xdcc197, // where feet go
   SCRUB = 0x9fa866

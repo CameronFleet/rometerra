@@ -193,7 +193,57 @@ function wedge(points, y, height, color) {
     face(corners[i], corners[j], top[j], top[i])
   }
 }
-const box = (...args) => shape('box', () => new T.BoxGeometry(), ...args)
+// B5: two walls sharing one plane flicker. While a building is drawn (`apart()` to `together()`), each square box is
+// checked against those before it: a face in the same plane as another colour's, overlapping it, moves out 1.5 cm.
+let planes = null
+const apart = () => (planes = new Map())
+const together = () => (planes = null)
+const GAP = 0.015
+function part(b, color) {
+  // b: [x0, x1, y0, y1, z0, z1]
+  for (let k = 0; k < 6; k++) {
+    if (k === 2) continue // never seen from below
+    const axis = k >> 1,
+      out = k & 1 ? 1 : -1,
+      [p, q] = axis === 0 ? [2, 4] : axis === 1 ? [0, 4] : [0, 2]
+    for (let tries = 0; tries < 5; tries++) {
+      const cell = Math.round(b[k] * 100)
+      let hit = false
+      for (let n = -1; n < 2 && !hit; n++)
+        for (const o of planes.get((cell + n) * 8 + k) || [])
+          if (o.color !== color && Math.abs(o.b[k] - b[k]) < 0.01) {
+            const u = Math.min(o.b[p + 1], b[p + 1]) - Math.max(o.b[p], b[p]),
+              v = Math.min(o.b[q + 1], b[q + 1]) - Math.max(o.b[q], b[q])
+            if (u > 0.03 && v > 0.03 && u * v > 0.05) {
+              hit = true
+              break
+            }
+          }
+      if (!hit) break
+      b[k] += out * GAP
+    }
+  }
+  const entry = { b, color }
+  for (let k = 0; k < 6; k++) {
+    if (k === 2) continue
+    const key = Math.round(b[k] * 100) * 8 + k
+    planes.has(key) ? planes.get(key).push(entry) : planes.set(key, [entry])
+  }
+}
+const unitBox = () => new T.BoxGeometry()
+function box(x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
+  if (planes && !rz && !ry && !rx && w > 0 && h > 0 && d > 0) {
+    const b = [x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - d / 2, z + d / 2]
+    part(b, color)
+    x = (b[0] + b[1]) / 2
+    w = b[1] - b[0]
+    y = (b[2] + b[3]) / 2
+    h = b[3] - b[2]
+    z = (b[4] + b[5]) / 2
+    d = b[5] - b[4]
+  }
+  shape('box', unitBox, x, y, z, w, h, d, color, rz, ry, rx)
+}
 // A gable: a triangle w wide and h high, d deep along z, standing on y (its foot, not its middle).
 const wedgeShape = () => {
   const g = new T.BufferGeometry()
@@ -2255,12 +2305,14 @@ function monument(scene, o, cut, picks) {
     leaf,
     block: () => {},
   }
+  apart()
   for (const door of [false, true]) {
     const g = new T.Group()
     g.position.set(x, 0.09, z)
     g.rotation.y = yaw
     scene.add(g)
     draw(kit, style, W, D, door)
+    if (door) together()
     if (!pos.length) continue
     const mesh = batch(g)
     if (door) mesh.castShadow = false
@@ -2936,13 +2988,17 @@ export function city(scene) {
               }
         }
       } else {
+        apart()
         taberna(g, o.shop, scene, cut, picks)
+        together()
         shopsCache.set(id, cut.slice(-2))
       }
       continue
     }
     if (venues[k]?.door) {
+      apart()
       publicHall(g, o, scene, cut, picks)
+      together()
       continue
     }
     g.scale.setScalar(o.size)
@@ -2957,9 +3013,11 @@ export function city(scene) {
     if (k === 'southporticus') g.scale.set(108 / 78, 1, 25 / 28)
     if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
     if (k === 'circus') g.scale.z = 3.42
+    apart()
     if (o.draw)
       o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf })
     else feature(g, o)
+    together()
     const mesh = batch(g)
     mesh.geometry.computeBoundingBox()
     const h = mesh.geometry.boundingBox.max.y * g.scale.y
