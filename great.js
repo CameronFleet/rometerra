@@ -177,6 +177,12 @@ export function greatAt(x, z) {
   }
   return null
 }
+// Every place inside that a job, a meeting, a target or a spawn may use: the plans' own spots, but only where he can
+// stand. Draw them from here, never from a plan: the Colosseum's plan also has two up on the high seats, which nobody
+// can reach on foot yet. tests/great.test.js walks to each from the Forum.
+const SEATS = (o, u, v) => o.id === 'colosseum' && o.height(u, v) > 4.5
+export const spots = greats.flatMap((o) =>
+  o.plan.inside.quests.filter(({ at: [u, v] }) => o.height(u, v) !== null && !SEATS(o, u, v)).map(({ name, at, why }) => ({ building: o.id, name, why, ...without(o, ...at) })))
 // Walls that stand between two buildings and are drawn once, by the finished one: where, which way, how long.
 export const shared = greats.flatMap((o) => Object.values(o.set || {}).map((q) => ({ ...without(o, q.x, q.z), yaw: o.yaw + q.yaw, long: q.long })))
 export const greatNear = (x, z, r) => greats.some((o) => { return on(o, ...within(o, x, z), r) })

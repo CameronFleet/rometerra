@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { greats, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit } = await import('../great.js')
+const { greats, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots } = await import('../great.js')
 const { walkable, route, sites, venues } = await import('../world.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
 const { elevation } = await import('../geography.js')
@@ -64,6 +64,16 @@ test('a save made anywhere inside opens at the same spot', () => {
       const back = restore(JSON.stringify(saveFile(s)))
       assert.deepEqual([back?.x, back?.z], [x, z], o.id)
     }
+})
+test('every spot a job may use can be reached on foot from the Forum, and none is on the seats', () => {
+  assert.ok(spots.length > 15)
+  assert.ok(!spots.some((q) => /third rank|seat with the view/i.test(q.name)))
+  const all = [...spots, ...greats.flatMap((o) => o.people.map(([u, v, , who]) => ({ building: o.id, name: who, ...without(o, u, v) })))]
+  for (const q of all) {
+    const near = []
+    for (let x = Math.floor(q.x) - 1; x <= q.x + 2; x++) for (let z = Math.floor(q.z) - 1; z <= q.z + 2; z++) if (walkable(x, z) && Math.hypot(x - q.x, z - q.z) < 1.6) near.push({ x, z })
+    assert.ok(near.some((to) => { const q = route(sites.records.arrive, to)?.at(-1); return q && q.x === to.x && q.z === to.z }), `${q.building}: no way to ${q.name}`)
+  }
 })
 test('every recess and quest spot can be reached', () => {
   const spots = { pantheon: [1, 2, 3, 5, 6, 7].map((k) => [18.6 * Math.sin((k * Math.PI) / 4), -9.7 + 18.6 * Math.cos((k * Math.PI) / 4)]) }

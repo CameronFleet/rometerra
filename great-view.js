@@ -89,7 +89,7 @@ function sunlight(shaft, share) {
 }
 // Shaders are built on the frame that first needs them, which takes long enough to see. So one tiny one of each that
 // the great buildings will want is drawn, out of sight, in the game's first frames. Kept, so the shaders are too.
-let warmed = 0, warmth = null
+let warmed = 0, warmth = null, home = null
 function warm(scene) {
   warmth = new T.Group()
   const m = sunlight(true, { value: 1 }), g = new T.BufferGeometry()
@@ -124,6 +124,7 @@ let clock = 0
 let day = 1 // 1 by day, 0 when the lamps are lit
 // Gives each building's group for people, for art.js to fill.
 export function buildGreats(scene, cut, picks, spot) {
+  home = scene
   all.length = jobs.length = 0
   shut.clear()
   for (const o of greats) {
@@ -290,9 +291,10 @@ const apart = (o, x, y, z) => {
 }
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 export function updateGreats(eye, p, dt, lamp = 0, still = false) {
-  if (!all.length) return
-  if (!warmed++) warm(all[0].g.parent)
+  // (On the scene itself: which buildings are there yet makes no difference.)
+  if (home && greats.length && !warmed++) warm(home)
   else if (warmed === 4) warmth.removeFromParent()
+  if (!all.length) return
   pump()
   day = Math.max(0, 1 - lamp)
   for (const q of all) {
