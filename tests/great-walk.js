@@ -1,0 +1,162 @@
+// A great building (great.js) in WebKit at iPhone size on the bigger map: Lucius walks to it from out of its reach, goes
+// in on his own feet, looks round, comes out and goes off, by day, dusk and night. Pictures; what each view costs; the
+// longest frames and the memory held before, inside and after; and a save made inside, loaded again.
+//   ROME_MAP=2 node tests/great-walk.js <outdir> [building] [day,dusk,night] [quick]
+import { mkdir, writeFile } from 'node:fs/promises'
+import { once } from 'node:events'
+import { resolve } from 'node:path'
+import assert from 'node:assert/strict'
+process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
+process.env.PORT = '0'
+const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), quick = process.argv[5] === 'quick'
+const { fresh, saveKey } = await import('../game.js')
+const { great, without } = await import('../great.js')
+const { saveFile } = await import('../mapsave.js')
+const { webkit, devices } = await import('playwright')
+const server = (await import('../server.js')).default
+if (!server.listening) await once(server, 'listening')
+const o = great[id], at = (u, v) => { const q = without(o, u, v); return { x: Math.round(q.x), z: Math.round(q.z) } }
+// name: [u, v, yaw from the building's own, pitch, zoom]   in the building's metres; the lens stands off towards yaw.
+const VIEWS = {
+  pantheon: {
+    start: [6, 175], // out of reach
+    outside: { far: [4, 150, 0.1, 0.12, 40], front: [4, 62, 0.12, 0.1, 18], corner: [30, 58, 0.55, 0.22, 34], porch: [3, 26, 0.35, 0.16, 13], high: [6, 50, 0.3, 0.75, 85] },
+    inside: { door: [0, 7, 0.06, 0.2, 20], sun: [0, 1, 2.4, 0.28, 22], under: [1, -9, 0.4, -0.55, 24], apse: [0, -19, 3.1, 0.2, 24], recess: [14, -10, -1.4, 0.24, 24], left: [-13.2, 3.5, 0.8, 0.2, 24], right: [13.2, 3.5, -0.8, 0.2, 24], back: [0, -16, 3.1, 0.12, 25] },
+    away: [6, 330],
+  },
+  colosseum: {
+    start: [0, 345],
+    outside: { far: [10, 150, 0.1, 0.12, 40], front: [6, 68, 0.12, 0.1, 18], corner: [60, 52, 0.7, 0.2, 40], corridor: [33.5, 44, 1.2, 0.14, 12], above: [20, 80, 0.3, 0.75, 110] },
+    inside: { sand: [0, 3, 0.24, 0.24, 23], today: [1, 8, 0.02, 0.45, 23], east: [12, -2, -1.4, 0.24, 24], sky: [-4, 2, 2, -0.5, 24], edge: [20, 12, 0.95, 0.2, 24], passage: [0, 34, 0.02, 0.2, 20], box: [0.5, -21.5, 3.1, 0.2, 22] },
+    away: [0, 420],
+  },
+  forumaugustus: {
+    start: [20, 190],
+    outside: { high: [13, 60, 0.2, 0.8, 95], subura: [-16, -52, 3.3, 0.2, 24], gate: [13.8, 50, 0.1, 0.14, 16] },
+    inside: { arriving: [0, 36, 0.05, 0.2, 24], square: [4, 6, 0.3, 0.2, 24], porch: [0, -13, 3.1, 0.2, 22], portico: [-24, -3, 0.3, 0.2, 22], court: [-32, -12, 1.6, 0.2, 22], giant: [-24, -31, 0.1, 0.05, 22], cella: [0.6, -25, 0.05, 0.12, 22], triple: [-14, -30, 0.7, 0.2, 22] },
+    away: [20, 330],
+  },
+  nerva: {
+    start: [10, 200],
+    outside: { high: [10, 62, 0.3, 0.75, 90], gate: [1, 50, 0.1, 0.14, 18], subura: [6.6, -50, 3.2, 0.16, 18] },
+    inside: { arriving: [0, 38, 0.05, 0.16, 24], arachne: [9, -4.4, -1.2, 0.05, 20], back: [0, 0, 3.1, 0.2, 24], passage: [11.9, -22, 0.05, 0.14, 20], books: [12.4, -30.4, -0.9, 0.16, 20], shoe: [8, -38, 0.1, 0.2, 20], minerva: [0.5, -27.6, 0.05, 0.1, 20] },
+    away: [10, 340],
+  },
+  caesarforum: {
+    start: [-10, 200],
+    outside: { high: [3, 60, 0.3, 0.75, 95], gate: [-13.5, 48, 0.2, 0.14, 18], street: [-30, 3, -1.5, 0.16, 20] },
+    inside: { arriving: [-13.5, 37, 0.05, 0.16, 24], square: [3, 24, 0.05, 0.16, 24], horse: [7, 12, 0.6, 0.12, 20], walk: [-12.5, 0, 0.1, 0.16, 22], hall: [-13.5, -31, 0.05, 0.14, 20], temple: [3, -24, 0.05, 0.12, 20], cella: [3, -33, 0.05, 0.1, 20], join: [20, 35, -1.4, 0.16, 20] },
+    away: [-10, 340],
+  },
+  peace: {
+    start: [190, -22],
+    outside: { high: [10, 58, 0.3, 0.75, 100], side: [47, -22.5, 1.5, 0.14, 18], nerva: [3.6, 46, 0.1, 0.16, 22] },
+    inside: { arriving: [3.6, 34.4, 0.05, 0.16, 24], roses: [15.85, 26.6, 0.1, 0.14, 22], walk: [33.8, 18.6, 0.05, 0.14, 22], garden: [3.4, -16.5, 3.1, 0.2, 24], goddess: [0.4, -28, 0.05, 0.08, 20], plan: [14, -28.5, -1.2, 0.1, 20], map: [21.3, -31, -1.57, 0.02, 20], close: [22.3, -29, -1.3, 0.1, 18], recess: [36.6, -4.6, 1.5, 0.12, 18] },
+    away: [330, -22],
+  },
+  'arch-titus': {
+    start: [0, 170],
+    outside: { front: [2, 16, 0.12, 0.08, 20], back: [-3, -15, 3, 0.08, 20], under: [0.5, 1, 1.45, 0.02, 14], high: [4, 22, 0.4, 0.6, 60] },
+    inside: {},
+    away: [0, 320],
+  },
+}[id]
+await mkdir(out, { recursive: true })
+const browser = await webkit.launch()
+const report = {}
+let bad = 0
+try {
+  const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  const page = await context.newPage()
+  page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/WebSocket/.test(m.text()) && (bad++, console.log('console', m.text().slice(0, 500))))
+  await page.route('**/main.js*', async (r) => {
+    const res = await r.fetch()
+    await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,save,get path(){return path},get view(){return view}}' })
+  })
+  const s = fresh()
+  Object.assign(s, { tips: 31, graduate: true, calendar: 7, denarii: 500, ...at(...VIEWS.start) })
+  delete s.intro
+  await page.addInitScript(([k, s]) => {
+    if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s))
+    localStorage.setItem('rometerra.guide', JSON.stringify({ off: true }))
+    // Every frame's length, with what the great buildings were doing in it.
+    window.__long = []
+    let last = performance.now()
+    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
+    requestAnimationFrame(tick)
+  }, [saveKey, saveFile(s)])
+  const open = async () => {
+    await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=2')
+    await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
+    await page.click('#begin')
+    await page.waitForTimeout(5000)
+    await page.addStyleTag({ content: '#viaCard,#questCard,#callout,#labels,#film,body>*:not(canvas):not(main):not(script){display:none!important}' })
+  }
+  const state = () => page.evaluate(() => { const g = window.__t.view.greats(); return { ...g, held: +(g.held / 1048576).toFixed(2), p: { ...window.__t.p }, geometries: window.__t.view.renderer.info.memory.geometries } })
+  const cost = () => page.evaluate(async () => {
+    const t = []
+    let last = performance.now()
+    for (let i = 0; i < 60; i++) { const now = await new Promise(requestAnimationFrame); t.push(now - last); last = now }
+    t.sort((a, b) => a - b)
+    const r = window.__t.view.renderer.info.render
+    return { draws: r.calls, triangles: r.triangles, ms: +t[30].toFixed(1), slow: +t[56].toFixed(1) }
+  })
+  const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q.slice(1)) } }).then((l) => (console.log(name, JSON.stringify(l)), l))
+  const walk = async (to) => {
+    await page.evaluate((to) => window.__t.travel(to), to)
+    await page.waitForFunction((to) => Math.hypot(window.__t.p.x - to.x, window.__t.p.z - to.z) < 6, to, { timeout: 60000 }).catch(async () => { bad++; console.log('NOT THERE', JSON.stringify(to), JSON.stringify(await state())) })
+  }
+  const look = async (name, [u, v, yaw, pitch, zoom], light) => {
+    await page.evaluate((q) => (window.__t.travel(null), Object.assign(window.__t.p, q)), at(u, v))
+    await page.waitForTimeout(500)
+    await page.evaluate((c) => globalThis.__cam(...c), [o.yaw + yaw, pitch, zoom])
+    await page.waitForTimeout(1800)
+    const c = (report[name + '-' + light] = { ...(await cost()), near: (await state()).buildings.map((b) => [b.id, b.shut ? 'shut' : 'open', b.triangles]) })
+    console.log(name, light, JSON.stringify(c))
+    await page.screenshot({ path: `${out}/${name}-${light}.jpg`, type: 'jpeg', quality: 86 })
+  }
+  await open()
+  await page.evaluate((l) => window.__t.view.light(l), lights[0])
+  report.before = await state()
+  console.log('before', JSON.stringify(report.before))
+  await long('starting')
+  await walk(at(...o.arrive))
+  report.coming = await long('walking there')
+  await walk(at(...o.venue))
+  report.entering = await long('going in')
+  report.within = await state()
+  console.log('inside', JSON.stringify(report.within))
+  assert.ok(o.arch || !report.within.buildings.find((b) => b.id === id).shut, 'the doors opened')
+  await page.screenshot({ path: `${out}/walked-in.jpg`, type: 'jpeg', quality: 86 })
+  for (const light of lights) {
+    await page.evaluate((l) => window.__t.view.light(l), light)
+    await page.waitForTimeout(1500)
+    await long('turning to ' + light)
+    for (const [name, v] of Object.entries({ ...VIEWS.inside, ...VIEWS.outside })) if (!quick || light === lights[0]) await look(name, v, light)
+  }
+  await long('looking round')
+  if (!quick) {
+    // Saved inside, loaded again: back where he was, whole, with nothing in his way.
+    const spot = at(...o.venue)
+    await page.evaluate((q) => (window.__t.travel(null), Object.assign(window.__t.p, q), window.__t.save()), spot)
+    await open()
+    await page.waitForFunction((q) => Math.hypot(window.__t.p.x - q.x, window.__t.p.z - q.z) < 1, spot, { timeout: 20000 })
+    report.again = await state()
+    console.log('saved and loaded inside', JSON.stringify(report.again))
+    await page.screenshot({ path: `${out}/loaded-inside.jpg`, type: 'jpeg', quality: 86 })
+  }
+  await walk(at(...o.arrive))
+  await walk(at(...VIEWS.away))
+  await page.waitForTimeout(1500)
+  report.leaving = await long('walking off')
+  report.after = await state()
+  assert.ok(!report.after.buildings.find((b) => b.id === id).near.length, 'let go again when he is far away')
+  console.log('after', JSON.stringify(report.after))
+} finally {
+  await browser.close()
+  server.close()
+}
+await writeFile(out + '/report.json', JSON.stringify(report, null, 1))
+console.log('done, faults', bad)
+process.exit(bad ? 1 : 0)

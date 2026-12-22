@@ -64,6 +64,7 @@ import {
 import { directory, draw, mapTarget, cityChart, filters, optional, presets, presetFor, filterCounts, matches, mapExtras } from './map.js'
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
+import { barred, doorstep } from './great.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { noticeQueue } from './notices.js' // one big notice at a time
@@ -208,11 +209,19 @@ let path = [],
   person = null,
   noticeTimer
 if (streaming) await loadBaked()
+let wakeIn = null
 let view
 try {
   view = createView(canvas, s)
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
+  // Saved in a great building's room, which has yet to be fetched: he waits on the step, and is back in as soon as it is there.
+  const outside = doorstep(p)
+  if (outside) {
+    const from = { x: p.x, z: p.z }, out = nearest(outside)
+    Object.assign(p, out)
+    wakeIn = { from, out }
+  }
 } catch (error) {
   veil.hidden = false
   panel.innerHTML =
@@ -231,7 +240,7 @@ let stranded = null
 function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
-    Object.assign(s, nearest(p))
+    Object.assign(s, wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p))
     if (unread) throw Error('An unreadable save is still in place')
     localStorage.setItem(saveKey, JSON.stringify(saveFile(s, stranded)))
     storage = true
@@ -716,7 +725,7 @@ function announce(start) {
   if (quest) {
     const goal = questGoal(s)
     if (!goal) return
-    return dispatch(el, '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name)
+    return dispatch(el, '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name, () => followedQuest(s) === quest && questGoal(s)?.name === goal.name)
   }
   dispatch(
     el,
@@ -732,8 +741,10 @@ function announce(start) {
     tracked.name,
   )
 }
-function dispatch(el, html) {
-  notices.push({ id: 'dispatch', secs: 3.2, show: () => ((el.innerHTML = html), (el.hidden = false)), hide: () => (el.hidden = true) })
+// Never over a fight: it waits, and is dropped if the story has moved on by then.
+const inFight = () => document.body.matches('.fighting, .questFight, .duel, .inPit, .legion')
+function dispatch(el, html, valid) {
+  notices.push({ id: 'dispatch', secs: 3.2, valid, wait: inFight, show: () => ((el.innerHTML = html), (el.hidden = false)), hide: () => (el.hidden = true) })
 }
 // M2-W10 hook: a running course's next gate (skills-view.js), or null (also before the stage exists).
 function courseGate() {
@@ -3128,7 +3139,8 @@ function steer(dt) {
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
   const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) // M2 hook: stamina
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
-  const q = step(p, dir, steerSpeed * dt, open)
+  let q = step(p, dir, steerSpeed * dt, open)
+  if (q && barred(p, q)) q = null // a great building's doors, shut until its room is there
   if (q) {
     // Walking is walking: the first lesson counts the keyboard and the joystick too.
     if (s.intro === 0 && (walkedBySteer += distance(p, q)) > 5) teach('walk')
@@ -3349,6 +3361,10 @@ function loop(t) {
     requestAnimationFrame(loop)
     return
   }
+  if (wakeIn && (distance(p, wakeIn.out) > 0.5 || !barred(p, wakeIn.from))) {
+    if (distance(p, wakeIn.out) <= 0.5) Object.assign(p, wakeIn.from), view.reset?.()
+    wakeIn = null
+  }
   stickSync()
   steer(dt)
   look(dt)
@@ -3363,6 +3379,11 @@ function loop(t) {
     }
     while (path.length && remaining > 0) {
       const d = distance(p, path[0])
+      const k = Math.min(1, remaining / (d || 1))
+      if (barred(p, { x: p.x + (path[0].x - p.x) * k, z: p.z + (path[0].z - p.z) * k })) { // he waits at the doors, then walks on in
+        strideSpeed = 0
+        break
+      }
       if (d <= remaining) {
         remaining -= d
         Object.assign(p, path.shift())

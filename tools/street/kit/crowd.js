@@ -9,7 +9,9 @@
 // A building brings only its rows: { line: [[x, z], ...] with the show on the left hand as you walk along it (see `turn`), y: height of the seat,
 //   rank: a name in RANKS, first: 0 for the rows that fill first to 1 for the last, mix: 0 all in the rank's own dress to 1 mixed,
 //   stand: true for people on their feet (y is then the floor), full: share of the places ever taken, free(x, z): may somebody sit here?,
-//   knee: how far the knees may reach, in metres, behind a parapet; glow: 0..1, how much lamplight falls on the row }
+//   knee: how far the knees may reach, in metres, behind a parapet; glow: 0..1, how much lamplight falls on the row,
+//   and, instead of what the rank says: cloaks: [colours] for the ones not in the rank's own dress, some: the least share of them, grey: share of grey heads;
+//   keep: true if the row must not be thinned out to meet `triangles` }
 // Everyone has a number `when`: they are there once the share reaches it. So turning the dial only changes how many are drawn, never who sits where.
 
 const pi = Math.PI, { sin, cos, hypot, min, max, floor, round, atan2 } = Math
@@ -20,8 +22,8 @@ const DARK = [0x5a4335, 0x463a36, 0x6b4f3a, 0x514a48, 0x75563a, 0x3f3a44], STOLA
 const SKIN = [0xbc754f, 0x8d4832, 0xe7a674, 0xcf8a5f], HAIR = [0x2a1610, 0x3c231b, 0x1d1210, 0x5c3520, 0x7a4a26]
 export const TOGA = 1, BROAD = 2, NARROW = 3 // painted folds; and with them a senator's broad stripe, or a knight's two narrow ones
 export const RANKS = { // own: the rank's dress. other: what is mixed in, at least `some` of the time and more as a row's `mix` grows
-  senator: { own: WHITE, mark: BROAD, other: WHITE, some: 0, grey: 0.45 },
-  knight: { own: WHITE, mark: NARROW, other: [0xb8432f, 0x8d2f33, 0xd9892f, 0x35588c, 0x2f7f7c], some: 0.34, grey: 0.2 }, // the others have a cloak on
+  senator: { own: WHITE, mark: BROAD, other: WHITE, some: 0, grey: 0.18 },
+  knight: { own: WHITE, mark: NARROW, other: [0xb8432f, 0x8d2f33, 0xd9892f, 0x35588c, 0x2f7f7c], some: 0.34, grey: 0.15 }, // the others have a cloak on
   citizen: { own: [...WHITE, ...WOOL], mark: TOGA, other: DYED, some: 0.25, grey: 0.15 },
   poor: { own: DARK, mark: 0, other: [...WOOL, 0x8a5a3a, 0x7b3a2e], some: 0.25, grey: 0.15 },
   woman: { own: STOLA, mark: 0, other: STOLA, some: 0, grey: 0.05, veil: 0.55 },
@@ -36,13 +38,13 @@ function noise(x, y, z, s) {
   const l = (j, k) => m(hash(i, j, k, s), hash(i + 1, j, k, s), u)
   return m(m(l(j, k), l(j + 1, k), v), m(l(j, k + 1), l(j + 1, k + 1), v), w)
 }
-// options: seed; room: metres for each person; packed: 0 many empty places between parties to 1 hardly any; turn: 1 if the show is on the left of
+// options: seed; room: metres for each person; packed: 0 many empty places between parties to 1 hardly any; clusters: how unevenly a part-full house fills, 0 hardly to 1; turn: 1 if the show is on the left of
 // each line, -1 on the right; favour(x, y, z): 0..1, the parts the camera sees most
 // fill first; triangles: the most a full house may cost (whole parties are left out, evenly, to keep to it); extra: single people [{ x, y, z, yaw, rank, stand, when }];
 // views: where walkers can be, [{ at: [[x, z], ...], close, middle, side }]: within `close` metres people get the full mesh, within `middle` the one that is
 // closed all round, and so does everyone seen edge-on or from behind within `side`; the rest are only ever seen from the front;
 // round(x, z): 0..1, the place in the wave, such as the distance along the row (without it, the angle round the middle).
-export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, turn = 1, views = [], round: place = (x, z) => atan2(x, z) / (2 * pi) + 0.5, favour = () => 0, triangles = 40000, extra = [] } = {}) {
+export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, clusters = 0.62, turn = 1, views = [], round: place = (x, z) => atan2(x, z) / (2 * pi) + 0.5, favour = () => 0, triangles = 40000, extra = [] } = {}) {
   let s = seed >>> 0
   const dice = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
   const grade = (p) => {
@@ -56,10 +58,14 @@ export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, turn = 1, view
     return views.length ? g : 1
   }
   const pick = (l) => l[floor(dice() * l.length)], people = []
-  const dress = (p, rank, mix = 0) => {
-    const r = RANKS[rank], own = dice() >= r.some + (1 - r.some) * mix * 0.6
+  const dress = (p, rank, mix = 0, { cloaks, some, grey } = {}) => {
+    const r = { ...RANKS[rank] }
+    if (cloaks) r.other = cloaks
+    if (some !== undefined) r.some = some
+    if (grey !== undefined) r.grey = grey
+    const own = dice() >= r.some + (1 - r.some) * mix * 0.6
     p.rank = rank; p.cloth = pick(own ? r.own : r.other); p.mark = own ? r.mark : 0; p.skin = pick(SKIN)
-    p.hair = r.veil && dice() < r.veil ? p.cloth : dice() < r.grey ? pick([0xb9b0a4, 0x8d857c]) : pick(HAIR)
+    p.hair = r.veil && dice() < r.veil ? p.cloth : dice() < r.grey ? pick([0xa8957e, 0x7d6a58]) : pick(HAIR)
     p.phase = dice(); p.lean = 0.5 + (dice() - 0.4) * 0.8; p.arms = dice() < 0.07 ? 0.5 + dice() * 0.5 : 0; p.size = 0.93 + dice() * 0.13
     p.round = place(p.x, p.z)
     return p
@@ -72,7 +78,7 @@ export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, turn = 1, view
     const end = far.at(-1) - (hypot(L[0][0] - L.at(-1)[0], L[0][1] - L.at(-1)[1]) < 0.01 ? room - u : 0) // a closed ring: the last must not sit on the first
     run++
     while (u < end) {
-      const n = pick([1, 2, 2, 3, 3, 4, 5, 6, 8]), here = dice() < (row.full ?? 1), luck = dice(), stay = dice()
+      const n = pick([1, 2, 2, 3, 3, 4, 5, 6, 8]), here = dice() < (row.full ?? 1), luck = dice(), stay = dice() * (row.keep ? 0 : 1)
       party++
       let score = null
       for (let m = 0; m < n && u < end; m++, u += room * (0.94 + dice() * 0.14)) {
@@ -81,9 +87,9 @@ export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, turn = 1, view
         if (row.free && !row.free(x, z)) { run++; continue }
         if (!here) continue
         // A party comes together: front rows first, in clusters, never thinned out evenly.
-        score ??= 0.3 * (row.first ?? 0) + 0.62 * noise(x / 6.5, row.y / 2.2, z / 6.5, seed) + 0.2 * luck - 0.16 * favour(x, row.y, z)
+        score ??= 0.3 * (row.first ?? 0) + clusters * noise(x / 6.5, row.y / 2.2, z / 6.5, seed) + 0.2 * luck - 0.16 * favour(x, row.y, z)
         const o = (dice() - 0.5) * 0.12, l = hypot(nx, nz) || 1
-        people.push(dress({ x: x + (nx / l) * o, y: row.y, z: z + (nz / l) * o, yaw: atan2(nx, nz) + (dice() - 0.5) * 0.5, stand: !!row.stand, score, stay, party, run, knee: row.knee ?? 1, glow: row.glow ?? 0 }, row.rank, row.mix))
+        people.push(dress({ x: x + (nx / l) * o, y: row.y, z: z + (nz / l) * o, yaw: atan2(nx, nz) + (dice() - 0.5) * 0.5, stand: !!row.stand, score, stay, party, run, knee: row.knee ?? 1, glow: row.glow ?? 0 }, row.rank, row.mix, row))
       }
       u += room * (dice() < packed ? 0.12 : 0.6 + dice() * 2)
     }
@@ -96,7 +102,7 @@ export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, turn = 1, view
   const last = n < line.length ? line[n].stay : 2, here = people.filter((p) => p.stay < last).sort((a, b) => a.score - b.score)
   people.length = 0
   here.forEach((p, i) => { p.when = (i + 1) / here.length; delete p.score; delete p.stay; people.push(p) })
-  for (const q of extra) people.push({ ...dress({ ...q }, q.rank), grade: 2, lean: 0.45, arms: 0, party: ++party, run: ++run, knee: 1, glow: 0, when: q.when ?? 0.5 })
+  for (const q of extra) people.push({ ...dress({ ...q }, q.rank, 0, q), grade: 2, lean: 0.45, arms: 0, party: ++party, run: ++run, knee: 1, glow: 0, when: q.when ?? 0.5 })
   return people.sort((a, b) => a.when - b.when)
 }
 const kindOf = (p) => (p.stand ? 'standing' : ['slight', 'plain', 'seated'][p.grade])
@@ -140,9 +146,9 @@ export const figures = {
   plain: mesh((tri, quad) => { // closed all round, the fringe painted on
     for (const s of [-1, 1]) { quad([s * 0.42, -0.05, -0.1], [0, -0.05, 0.58], [0, 0.8, 0.2], [s * 0.37, 0.8, -0.08], 0, 0.62, 1); wing(tri, s, 0.76, 0.3) }
     quad([0.42, -0.05, -0.1], [-0.42, -0.05, -0.1], [-0.37, 0.8, -0.08], [0.37, 0.8, -0.08], 0, 0.6, 0.95)
-    const w = 0.25, f = 0.23, k = -0.24, y = 0.8, t = 1.27, n = 0.13 // the head narrows to the back
+    const w = 0.25, f = 0.23, k = -0.24, y = 0.8, t = 1.27, n = 0.13 // the head narrows to the back, and to the nape
     quad([-w, y, f], [w, y, f], [w, t, f - 0.02], [-w, t, f - 0.02], 1); quad([-w, t, f - 0.02], [w, t, f - 0.02], [n, t - 0.03, k], [-n, t - 0.03, k], 2, 1.15)
-    quad([w, y, f], [n, y, k], [n, t - 0.03, k], [w, t, f - 0.02], 2, 0.75, 0.95); quad([-n, y, k], [-w, y, f], [-w, t, f - 0.02], [-n, t - 0.03, k], 2, 0.75, 0.95); tri([[n, y, k], [-n, y, k], [0, t - 0.03, k]], 2, [0.75, 0.75, 0.95])
+    quad([w, y, f], [0, y, k], [n, t - 0.03, k], [w, t, f - 0.02], 2, 0.75, 0.95); quad([0, y, k], [-w, y, f], [-w, t, f - 0.02], [-n, t - 0.03, k], 2, 0.75, 0.95); tri([[0, y, k], [-n, t - 0.03, k], [n, t - 0.03, k]], 2, [0.75, 0.95, 0.95])
   }),
   slight: mesh((tri, quad) => { // four triangles for the far stands: a robe, and a head whose hair is painted on
     quad([-0.43, -0.05, 0.5], [0.43, -0.05, 0.5], [0.37, 0.8, 0.06], [-0.37, 0.8, 0.06], 0, 0.62, 1); quad([-0.25, 0.8, 0.24], [0.25, 0.8, 0.24], [0.23, 1.31, -0.06], [-0.23, 1.31, -0.06], 1)
@@ -202,7 +208,7 @@ q*=mood.w*2.;
 float c0=cos(place.w),s0=sin(place.w);
 vec3 transformed=vec3(q.x*c0+q.z*s0,q.y,q.z*c0-q.x*s0)+place.xyz;
 vec3 ink=look.x<.5?cloth.rgb:look.x<1.5?skin.rgb:hair.rgb;
-vCloth=ink*ink*look.y;vAt=vec4(position,look.x);vOther=look.x<.5?skin.rgb*skin.rgb*look.y:hair.rgb*hair.rgb;float m=floor(cloth.a*255.+.5);vMark=vec3(mod(m,16.),floor(m/16.)/15.,floor(mood.x*255.+.5));`
+vCloth=ink*ink*look.y;vAt=vec4(position,look.x);vOther=(look.x<.5||(look.x>1.5&&distance(cloth.rgb,hair.rgb)>.01)?skin.rgb*skin.rgb:hair.rgb*hair.rgb)*(look.x>.5&&look.x<1.5?1.:look.y);float m=floor(cloth.a*255.+.5);vMark=vec3(mod(m,16.),floor(m/16.)/15.,floor(mood.x*255.+.5));`
 const PAINT = `
 #ifndef CLUMP
 {float soft=1.-smoothstep(.04,.16,fwidth(vAt.x)+fwidth(vAt.y)),ax=abs(vAt.x);
@@ -212,6 +218,8 @@ if(vAt.w<.5&&vMark.x>.5){
  diffuseColor.rgb*=c;
 }else if(vAt.w>.5&&vAt.w<1.5&&vAt.y>HAIRLINE)diffuseColor.rgb*=vOther;
 else if(vAt.w>.5&&vAt.w<1.5&&vAt.z>.2&&ax>.075&&ax<.145&&abs(vAt.y-EYE)<.045)diffuseColor.rgb*=mix(vCloth,vec3(.03,.015,.01),soft);
+else if(vAt.w>1.5&&HEAD>0.&&(vAt.y<HEAD+.1+.05*step(.5,fract(ax*7.+.25))||(ax>.215&&vAt.z>-.06&&vAt.z<.06&&vAt.y<HEAD+.25)))diffuseColor.rgb*=vOther; // a nape and two ears
+else if(vAt.w>1.5)diffuseColor.rgb*=vCloth*(1.-.14*soft*step(.6,fract((vAt.x+vAt.z*.6)*9.))); // and locks
 else diffuseColor.rgb*=vCloth;}
 #else
 float who=(vAt.x+.5)*floor(vMark.x+.5),gap=abs(fract(who)-.5),seed=floor(vMark.z+.5);
@@ -237,7 +245,7 @@ export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(
     g.setAttribute('place', new T.InstancedBufferAttribute(place, 4))
     for (const [k, a] of Object.entries({ cloth, skin, hair, mood })) g.setAttribute(k, new T.InstancedBufferAttribute(a, 4, true))
     const m = new T.MeshStandardMaterial({ flatShading: true, roughness: 1, side: T.DoubleSide })
-    m.defines = { ...m.defines, EYE: name === 'standing' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}) }
+    m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', plain: '.8' }[name] || '0.', EYE: name === 'standing' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}) }
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERTEX).replace('#include <begin_vertex>', MOVE)

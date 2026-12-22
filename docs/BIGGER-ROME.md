@@ -29,10 +29,19 @@ Things lying in Ostia south of z 215 (its new docks, from m3 on) are lost if the
 puts nothing down on ground it doesn't have. Accepted: a dropped thing is gone after half an hour anyway. Everything else he owns
 stays.
 
+A save opened on the bigger map and written again before he moves holds the very places it came with (`origins`, mapsave.js), so going
+back costs nothing at all.
+
 After a rollback in which he doesn't move, he comes back exactly where he was, with one accepted exception. On ground that was
 opened on 22 Dec 2026 every live build so far writes the save a step to the side (`FRESH`, savespot.js), so his place is converted
 afresh. All 1,720 such spots on the plan of 22 Dec were tried: 1 to 3 m off for most, 23 m at the most, always on open ground, on
-the same side of the river and the walls, and never more than a 27 m walk away, so not across a wall. `tests/mapsave.test.js` tries them.
+the same side of the river and the city walls, and never more than a 27 m walk away. Two come out beyond a building (accepted, 22 Dec):
+first-map (-427, -112), from (-534, -116) to (-535, -139), and (-359, -111), from (-449, -115) to (-450, -137), round the west end of the
+Circus Flaminius. `tests/mapsave.test.js` tries them all with a limit of 30 steps. If a plan takes one of these two past it, name it in
+the test; don't raise the limit.
+
+On open ground he goes to the nearest free spot on his side of the river and the walls, at about the same height (`CLIMB`): somebody at
+the foot of a slope that is a cliff now is not put down on its top.
 
 Inside a great building he keeps his place in it: the same part of it along its own turn, however the plan moved, turned or enlarged
 it, and the same for things dropped there. Walls don't grow with a building, so he may land a step or two (2.5 m) aside. If
@@ -129,13 +138,41 @@ new plan: `ROME_MAP=2 node tools/check-places.mjs <plan folder> --suggest`, then
 that they stand on open ground, outside buildings, on foot from the Forum, and of some that they are by the water, before a
 temple's steps, near each other, or (workplaces and buildings the plan does not list) clear of houses and paving. `tests/places.test.js` asks the same.
 
-Settled last (22 Dec, midday) against plan v2 with the accepted Capitoline (the street builder's trial), its terrace walls and rock faces
-included. The folder `v2.1` is not out yet: until it is, `tests/places.test.js` skips the ground unless `PLAN=<folder>` names one.
+Settled last (22 Dec, afternoon) against plan v3.1 (6,167 houses), its terrace walls, rock faces and closed planting included, and on
+the street builder's own ground. The six new quest places in the plan (`quest-places.json`) are asked for their room too: a clear,
+level circle or box, standing room for six before Castor's steps, and a plot with a door for Prima.
 
-Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 877 m), so pars and best times stand. The
+The Aventine has no mound on map 2: the hill is real there, and the name belongs to open ground near the top of its main stair.
+
+Moved out of their own words, more than 20 m from the scaled spot: the Campus course, whose nearest gate is now 124 m from the
+Saepta, says "round the amphitheatre" on map 2 (courses.js, quests/text-ink2.js; map 1 keeps "round the Saepta"). The Aventine
+stair could not keep its place (level ground, houses on its line, no rock face), so on map 2 it climbs the hill's west side from the
+riverside, 11 m up a real slope, and its words say so. The Velabrum gap comes out in the Forum Boarium and says so on map 2.
+
+Moved so that the words stay true: Eros's desk goes with Aquila's house, Aquila waits by the front of the Temple of Saturn, the augur and
+his coops are on the Arx (the scaled spot is in the hollow below it), and the Riverward Benches are by the river, not at the Circus
+Flaminius.
+
+The spring of the Camenae is on the open ground between the Porta Capena and the Appian Way, so that the walk home with the jar, which
+allows no stopping, stays under 700 m (480 m on map 1). It needs a few trees round it: the words call it a grove.
+
+Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 878 m), so pars and best times stand. The
 Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
-210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with five gates two to five
+210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with six gates two to seven
 metres aside from houses.
 
-Shortcuts, metres of walking saved, map 1 then map 2 (on the plan's ground): Velabrum gap 19, 29; Subura west 62, 120; Basilica
-scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 31 (122 with the rock face asked for); Tarpeian descent 66, 85; Subura east 23, 39.
+Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3.1.1): Velabrum gap 19, 100 (a new place, between two rows of houses that
+end too close to walk through); Subura west 62, 120; Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 164 (a new
+place, on the west side); Tarpeian descent 66, 141; Subura east 23, 68.
+
+## Known faults of the first build for the phone
+
+All on the bigger map only, and accepted for that build. Take a line out when it is mended.
+
+- **One lane is shut:** `lane-via-aurelia-nova-5b2-277` runs into a tower of the city wall at (-916, -577), far out in the west. The plan is to bend it round.
+- **46 lanes end in the open,** away from any door (the plan's `mended.json`, under `ends`, `door` over 8). For plan v3.2.
+- **Plain house bases:** where the ground falls away beside a house, its base is one flat colour, up to 6.1 m high, and the grass meets it in a sawtooth edge. It wants courses of stone, with the terrace walls.
+- **Side and back doors above the ground:** some are drawn on top of such a base, with only the drop before them. Nobody can use them. To be left out, or made windows, right after this build.
+- **Five views on open slopes hide some of him** (of 2,416, on plan v3.1): three by low rocks at (411, -224), one by a terrace wall's pier at (-247, 478), one by the ground at (-31, -425). None on a stair.
+
+To watch for on the phone: the camera as he walks past the theatre (it rises and comes closer behind a great building), and people appearing when he turns round in a busy street. In the address: `?pool=0`, `48` or `96` (extra walkers round him at most) and `?cull=0` (draw the walkers outside the picture too).

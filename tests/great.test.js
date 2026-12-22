@@ -1,0 +1,163 @@
+// The great buildings of the bigger city (great.js): their doors, floors and walls, and saves made inside them.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+process.env.ROME_MAP = '2'
+const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots } = await import('../great.js')
+const { walkable, route, nearest, sites, venues } = await import('../world.js')
+const { deck, landmarkAt } = await import('../landmarks.js')
+const { elevation } = await import('../geography.js')
+const { roomAt } = await import('../camera.js')
+const { lineClear } = await import('../movement.js')
+const { fresh, restore } = await import('../game.js')
+const { saveFile } = await import('../mapsave.js')
+const { eventSpot } = await import('../civic.js')
+const greats = every.filter((o) => !o.arch), arches = every.filter((o) => o.arch) // (an arch is no place to go into)
+const plot = (o) => {
+  const out = [], r = Math.ceil(o.reach) + 2
+  for (let x = Math.floor(o.x) - r; x <= o.x + r; x++) for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) if (walkable(x, z) && greatNear(x, z, 2)) out.push([x, z])
+  return out
+}
+const height = (x, z) => elevation(x, z) + deck(x, z)
+
+test('each stands at the plan’s place and is a room to walk into', () => {
+  assert.ok(greats.length)
+  for (const o of greats) {
+    assert.equal(greatAt(o.x, o.z), o)
+    assert.equal(roomAt(venues[o.id])?.kind, o.id)
+    const start = without(o, ...o.arrive)
+    const path = route({ x: Math.round(start.x), z: Math.round(start.z) }, sites[o.id])
+    assert.ok(path?.length > 5, o.id)
+    assert.ok(roomIn(path.at(-1).x, path.at(-1).z), o.id + ': the way ends inside')
+  }
+})
+test('no walkable cell is in a wall, and no two that join are a jump apart', () => {
+  for (const o of greats)
+    for (const [x, z] of plot(o)) {
+      const [u, v] = within(o, x, z), h = height(x, z)
+      for (const [a, b, w, d, from, to, turn = 0] of o.boxes) {
+        if (to < h - o.base + 0.6 || from > h - o.base + 1.6) continue
+        const du = u - a, dv = v - b, c = Math.cos(turn), s = Math.sin(turn)
+        assert.ok(Math.abs(du * c - dv * s) > w / 2 - 0.05 || Math.abs(du * s + dv * c) > d / 2 - 0.05, `${o.id} ${x},${z} (${u.toFixed(1)}, ${v.toFixed(1)}) is in a wall`)
+      }
+      for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]])
+        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.8) + 0.15, `${o.id}: a jump at ${x},${z}`)
+    }
+})
+test('shut doors keep him out, and let him go on in when they open', () => {
+  for (const o of greats) {
+    const start = without(o, ...o.arrive), path = route({ x: Math.round(start.x), z: Math.round(start.z) }, sites[o.id])
+    const met = () => path.findIndex((q, i) => i && barred(path[i - 1], q))
+    assert.equal(met(), -1)
+    shut.add(o.id)
+    const i = met(), v = venues[o.id]
+    if (o.gate(...within(o, v.x, v.z))) assert.ok(i > 0 && !o.gate(...within(o, path[i - 1].x, path[i - 1].z)), o.id + ': he stops outside')
+    for (const [x, z] of plot(o)) {
+      const step = doorstep({ x, z })
+      if (o.gate(...within(o, x, z)) && landmarkAt(x, z) === o) assert.ok(step && walkable(step.x, step.z) && !doorstep(step), o.id)
+    }
+    shut.delete(o.id)
+    assert.equal(doorstep(v), null)
+  }
+})
+test('a save made anywhere inside opens at the same spot', () => {
+  for (const o of greats)
+    for (const [x, z] of plot(o).filter((q, i) => landmarkAt(...q) === o && i % 7 === 0)) {
+      const s = Object.assign(fresh(), { x, z })
+      const back = restore(JSON.stringify(saveFile(s)))
+      assert.deepEqual([back?.x, back?.z], [x, z], o.id)
+    }
+})
+test('every spot a job may use can be reached on foot from the Forum, and none is on the seats', () => {
+  assert.ok(spots.length > 15)
+  assert.ok(!spots.some((q) => /third rank|seat with the view/i.test(q.name)))
+  const all = [...spots, ...greats.flatMap((o) => o.people.map(([u, v, , who]) => ({ building: o.id, name: who, ...without(o, u, v) })))]
+  for (const q of all) {
+    const near = []
+    for (let x = Math.floor(q.x) - 1; x <= q.x + 2; x++) for (let z = Math.floor(q.z) - 1; z <= q.z + 2; z++) if (walkable(x, z) && Math.hypot(x - q.x, z - q.z) < 1.6) near.push({ x, z })
+    assert.ok(near.some((to) => { const q = route(sites.records.arrive, to)?.at(-1); return q && q.x === to.x && q.z === to.z }), `${q.building}: no way to ${q.name}`)
+  }
+})
+test('every recess and quest spot can be reached', () => {
+  const spots = { pantheon: [1, 2, 3, 5, 6, 7].map((k) => [18.6 * Math.sin((k * Math.PI) / 4), -9.7 + 18.6 * Math.cos((k * Math.PI) / 4)]) }
+  for (const o of greats)
+    for (const at of [...(spots[o.id] || []), ...o.plan.inside.quests.map((q) => q.at)]) {
+      if (o.height(...at) === null) continue // (the seats, until they can be climbed)
+      const p = without(o, ...at), near = plot(o).filter(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.2)
+      assert.ok(near.length, `${o.id}: nothing to stand on near ${at.map((n) => n.toFixed(1))}`)
+      const start = without(o, ...o.arrive)
+      assert.ok(near.some(([x, z]) => route({ x: Math.round(start.x), z: Math.round(start.z) }, { x, z })), o.id + ': no way to ' + at)
+    }
+})
+test('the forums open on their neighbours and on the streets', () => {
+  for (const [id, name, from, door] of [['forumaugustus', 'Trajan', [-44, 11.1], [-40.6, 11.1]], ['forumaugustus', 'Nerva', [44, 11.1], [40.6, 11.1]], ['forumaugustus', 'the arch to the Forum of Caesar', [13.8, 48], [13.8, 43]], ['caesarforum', 'the street under the Capitol', [-27, 3], [-22.6, 3.05]], ['caesarforum', 'Augustus', [27, 35], [23.1, 35]], ['caesarforum', 'Trajan', [27, -31], [23.1, -31]], ['peace', 'the Sacred Way', [43, -22.5], [38, -22.5]], ['peace', 'the Subura side', [-43, -22.5], [-38, -22.5]], ['nerva', 'the Subura', [6.6, -50], [6.6, -44.5]], ['nerva', 'Peace', [21, 7.35], [16.9, 7.35]]]) {
+    const o = greats.find((q) => q.id === id)
+    const p = without(o, ...from), q = route({ x: Math.round(p.x), z: Math.round(p.z) }, sites[o.id])
+    assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.hypot(u - door[0], v - door[1]) < 2.5 }), name + ': not through its own door')
+  }
+})
+// The plan's entrances (v3.1): the middle of each, and the way it faces.
+const GATES = [
+  ['colosseum', 329.7, 177.1, -0.28],
+  ['pantheon', -425, -455, 3.14],
+  ['forumaugustus', 12.9, -123.39, -0.79],
+  ['forumaugustus', 22.66, -113.63, -0.79],
+  ['forumaugustus', 6.89, -174.66, -2.36],
+  ['forumaugustus', 64.17, -117.38, 0.79],
+  ['forumaugustus', 63.11, -194.81, 2.36],
+  ['forumaugustus', 83.97, -173.95, 2.36],
+  ['caesarforum', -9.35, -91.41, 0.79],
+  ['caesarforum', -7.09, -93.67, 0.79],
+  ['caesarforum', 13.84, -114.6, 0.79],
+  ['caesarforum', 16.1, -116.87, 0.79],
+  ['caesarforum', -42.48, -113.19, -0.79],
+  ['caesarforum', -69.81, -140.52, -0.79],
+  ['caesarforum', 12.8, -123.29, 2.36],
+  ['caesarforum', -33.87, -169.95, 2.36],
+  ['nerva', 60.37, -89.54, -0.79],
+  ['nerva', 53.86, -96.89, -0.79],
+  ['nerva', 67.73, -83.03, -0.79],
+  ['nerva', 127.05, -148.72, 2.36],
+  ['nerva', 64.26, -117.19, -2.36],
+  ['nerva', 98.13, -103.54, 0.79],
+  ['peace', 98.46, -103.27, -2.36],
+  ['peace', 117.62, -36.31, -0.79],
+  ['peace', 170.52, -89.2, 2.36],
+]
+test('every gate in the plan can be walked straight through', () => {
+  for (const [id, x, z, facing] of GATES) {
+    const s = 5 * Math.sin(facing), c = 5 * Math.cos(facing), a = nearest({ x: x + s, z: z + c }), b = nearest({ x: x - s, z: z - c })
+    assert.ok(Math.hypot(a.x - x - s, a.z - z - c) < 1.5 && Math.hypot(b.x - x + s, b.z - z + c) < 1.5, `${id} at ${x}, ${z}: something stands before the gate`)
+    const n = route(a, b).length
+    assert.ok(n && n < 16, `${id}: the gate at ${x}, ${z} is shut (${n} steps round)`)
+  }
+})
+test('every gate of the Colosseum leads to the sand on foot', () => {
+  const o = greats.find((q) => q.id === 'colosseum')
+  for (const { name, line: way } of o.plan.gates) {
+    const line = way.map((q) => [...q])
+    const [from, to] = line.map((q) => { const p = without(o, ...q); return { x: Math.round(p.x), z: Math.round(p.z) } })
+    while (!walkable(to.x, to.z)) (line[1][0] *= 1.06), (line[1][1] *= 1.06), Object.assign(to, (({ x, z }) => ({ x: Math.round(x), z: Math.round(z) }))(without(o, ...line[1])))
+    const path = route(from, to)
+    assert.ok(path, name)
+    assert.ok(path.length < 60, name + ': straight in, not round by another gate')
+  }
+})
+test('no street event is set up in a great building', () => {
+  let tried = 0
+  for (const o of every) for (const [x, z] of plot(o)) if (greatNear(x, z, 0)) assert.ok(!eventSpot({ x, z }), `${o.id} at ${x}, ${z}`), tried++
+  assert.ok(tried > 20000, tried + ' spots')
+})
+test('the sun on the Pantheon’s floor', () => {
+  const o = greats.find((q) => q.id === 'pantheon'), at = (u, v) => { const q = without(o, u, v); return sunlit(o, q.x, q.z) }
+  assert.equal(at(...o.plan.inside.sun.at), 1)
+  assert.equal(at(0, -12), 0)
+})
+test('an arch is solid beside the road and open on it', () => {
+  for (const o of arches) {
+    const a = without(o, 0, 12), b = without(o, 0, -12), q = route({ x: Math.round(a.x), z: Math.round(a.z) }, { x: Math.round(b.x), z: Math.round(b.z) })
+    assert.ok(q.length && q.length < 34, o.id + ': the way through')
+    assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
+    for (const [u, v, w, d, from] of o.boxes) if (from < 1 && w > 2 && d > 2) { const c = without(o, u, v); assert.ok(!walkable(Math.round(c.x), Math.round(c.z)), o.id + ': a pier he can walk into') }
+    assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base) < 0.1, o.id + ': its road at the right height')
+  }
+})

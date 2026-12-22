@@ -29,6 +29,7 @@ const reached = (x, z, r = 1.6) => {
   return false
 }
 const plots = [], faults = [], round = (v) => Math.round(v * 10) / 10
+const patches = [] // ground with no way in, cell by cell
 for (const q of PLAN.plots) {
   const [x, z] = toWorld(q, 0, q.d / 2 + 1.2)
   let why = null
@@ -63,7 +64,7 @@ const { stairs, pointOn, onStair } = await import('../../stairs.js'), { lift } =
 const feet = (x, z) => elevation(x, z) + lift(x, z)
 for (const o of stairs) for (const end of [0, o.len]) {
   const q = pointOn(o, end ? end - 0.01 : 0), y = o.runs.at(end ? -1 : 0)[end ? 'y1' : 'y0'], dir = end ? 1 : -1, ways = []
-  let worst = 0, open = 0
+  let worst = 0, open = 0, low = Infinity, high = -Infinity
   for (let i = Math.floor(q.x - 4); i <= q.x + 4; i++) for (let j = Math.floor(q.z - 4); j <= q.z + 4; j++) {
     const past = ((i - q.x) * q.dx + (j - q.z) * q.dz) * dir, side = Math.abs((j - q.z) * q.dx - (i - q.x) * q.dz)
     if (past < 0.3 || past > 2 || side > o.half || !met[key(i, j)]) continue
@@ -71,13 +72,15 @@ for (const o of stairs) for (const end of [0, o.len]) {
     if (on && on.o !== o && on.s > 0.5 && on.s < on.o.len - 0.5) { ways.push(on.o.key); continue }
     open++
     worst = Math.max(worst, Math.abs(feet(i, j) - y))
+    low = Math.min(low, feet(i, j) - y)
+    high = Math.max(high, feet(i, j) - y)
   }
   if (ways.length) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: 'under 2 m of landing before the steps of ' + ways[0] })
   if (!open && !ways.length) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: 'no open ground past it' })
-  else if (open && worst > 0.25) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: worst.toFixed(2) + ' m from level' })
+  else if (open && worst > 0.25) faults.push({ what: 'stair end', id: o.key, end: end ? 'top' : 'foot', x: round(q.x), z: round(q.z), say: worst.toFixed(2) + ' m from level', middle: +((low + high) / 2).toFixed(2) })
 }
 // Open ground that drops by more than 1.3 m in a metre: a cliff he could walk up. Streets are the only ground world.js leaves open so.
-const cliffs = new Map()
+const cliffs = new Map(), edges = [] // (and the upper cell of each)
 {
   const W = await import('../../world.js'), { bounds } = await import('../../geography.js')
   for (let x = Math.ceil(bounds[0]); x < bounds[1] - 1; x++) for (let z = Math.ceil(bounds[2]); z < bounds[3] - 1; z++) {
@@ -88,6 +91,7 @@ const cliffs = new Map()
       if (d < 1.3 || !W.walkable(x + a, z + b) || onStair(x, z, 1) || onStair(x + a, z + b, 1)) continue
       const k = Math.round(x / 40) + ',' + Math.round(z / 40), e = cliffs.get(k) || cliffs.set(k, { metres: 0, drop: 0 }).get(k)
       e.metres++
+      edges.push(elevation(x + a, z + b) > y ? [x + a, z + b] : [x, z])
       if (d > e.drop) Object.assign(e, { drop: +d.toFixed(1), x, z, street: W.streetLines.nearestPoint(x, z, 30)?.q.via.key })
     }
   }
@@ -95,7 +99,7 @@ const cliffs = new Map()
 // Ground nobody can get to (tests/cut-off.test.js): a yard, terrace or hilltop with no gate, stair or gap. world.js has closed it.
 {
   const { cutOff, landmarkLots } = await import('../../world.js'), { near, water } = await import('../../geography.js'), { toLocal } = await import('../../streetplan.js')
-  for (const q of cutOff()) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && !landmarkLots.some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q })
+  for (const { list, ...q } of cutOff(true)) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && !landmarkLots.some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q }), patches.push({ x: q.x, z: q.z, cells: list })
 }
 for (const e of [...cliffs.values()].sort((a, b) => b.drop - a.drop)) faults.push({ what: 'cliff on open ground', ...e })
 let steepest = 0
@@ -109,7 +113,7 @@ if (process.argv.includes('--ground')) {
   const { pack } = await import('../../plan-code.js'), { GRID } = await import('../../extent.js'), w = GRID.width
   ground = pack(Array.from(contour, (h, i) => h - (i % w ? contour[i - 1] : 0) - (i >= w ? contour[i - w] : 0) + (i % w && i >= w ? contour[i - w - 1] : 0)))
 }
-if (process.argv.includes('--json')) console.log(JSON.stringify({ plots, faults, summary, sum, ground }))
+if (process.argv.includes('--json')) console.log(JSON.stringify({ plots, faults, patches, edges, summary, sum, ground }))
 else {
   console.log(summary, 'plots to leave out', plots.length)
   for (const f of faults) console.log(JSON.stringify(f))

@@ -1,6 +1,6 @@
 // Where things stand on map 2 when a plain 1.25 is not good enough: a building grew over the spot, or the place has to
 // be beside something (water, a temple's steps, a door). One line each, with the reason. Positions are map 2's own metres.
-// Keys: site:<id> (world.js sites), place:<id> (registry.js), clearing:<n> (clearings.js, from 0), and others by the names
+// Keys: site:<id> (world.js sites), place:<id> (registry.js), quest:<id> (the plan's quest-places.json, for quests still to come), clearing:<n> (clearings.js, from 0), and others by the names
 // tools/check-places.mjs prints. When the plan changes, run that again: it says which of these no longer hold, and
 // which can go. Nothing here is read on map 1.
 import { MAP, city, settle } from './extent.js'
@@ -16,18 +16,19 @@ export const moves = {
   'site:fuller': [158, -112, 'The Temple of Peace grew over the spot; the street beside it, clear of Murrius.'],
   'place:house-subura': [156, -109, 'The Temple of Peace grew over the spot; the street beside it.'],
   'compitum:compitum-argiletum': [150, -122, 'The Temple of Peace grew over the crossroads; back on the Argiletum.'],
-  'site:arena': [108, 136, 'The house of Hortensius stands on the scaled spot; the ground beside it.'],
+  'site:arena': [97, 150, 'The house of Hortensius and its terrace wall stand on the scaled spot; the level lawn beside it.'],
+  'place:camenae-spring': [230, 526, 'The scaled spot made the walk home with the jar 743 m, round the Palatine. Here, on open ground between the Porta Capena and the Appian Way, it is under 700 m.'],
   'place:ara-martis': [-282, -221, 'The Villa Publica grew over the spot; three steps from the altar, which stays.'],
   'rite:rite-castor': [19, 57, 'The Temple of Castor grew over the spot; before its door.'],
   'rite:rite-vesta': [48, 50, 'The Temple of Vesta grew over the spot; before its door.'],
   'den:juturna': [34, 30, 'The Temple of Castor grew over the spot; by the spring between it and Vesta.'],
-  'shortcut:velabrum-gap:from': [-111, 64, 'A longer gap than the scaled one, which saved only 7 m of walking: 34 m here, 19 m on map 1.'],
-  'shortcut:velabrum-gap:to': [-121, 149, 'The other end of the Velabrum gap, towards the Forum Boarium.'],
+  'shortcut:velabrum-gap:from': [-170, 114, 'No gap is left on the old line. Here two rows of houses end in a gap too narrow to walk: 32 m through it, 102 m of walking saved.'],
+  'shortcut:velabrum-gap:to': [-158, 144, 'The other end of the gap, in the open court behind the houses.'],
   'shortcut:subura-roofs-west:from': [54, -92, 'The Forum of Nerva grew over the spot; its open corner, on the Argiletum.'],
   'shortcut:subura-roofs-west:to': [157, -50, 'The Temple of Peace grew over the spot; its far side, in the Subura.'],
   'shortcut:basilica-scaffold:from': [-24, 48, 'The Basilica Julia grew over the spot; the foot of its south side.'],
-  'shortcut:aventine-stair:from': [-137, 321, 'The Circus grew over the spot. The plan leaves the slope open, so the stair saves 31 m here, not the 271 m of map 1.'],
-  'shortcut:aventine-stair:to': [-225, 358, 'By the fire pit; moved with its lower end so that it still saves a walk.'],
+  'shortcut:aventine-stair:from': [-367, 583, 'The Circus grew over the spot, and the ground there is flat. Here the hill drops 11 m to the riverside, and the way round is long.'],
+  'shortcut:aventine-stair:to': [-339, 589, 'The top of that slope, on open ground.'],
   'shortcut:tarpeian-descent:from': [-192, -38, 'The great temple of Jupiter grew over the spot; the edge of the rock beside it.'],
   'shortcut:tarpeian-descent:to': [-198, -8, 'The foot of the rock on the market side: 18 m down, and 85 m of walking saved.'],
   'course:campus:start': [-339, -724, 'A house stands on the spot; three steps aside.'],
@@ -39,16 +40,30 @@ export const moves = {
   'swim:campus:2:3': [-536, -760, 'The end of the swim lies on the city wall by the river; three steps along the bank.'],
   'site:oven': [-10, 74, 'Off the paving of the Vicus Tuscus.'],
   'site:board': [-11, -15, 'Off the paving of the Via Sacra.'],
-  'site:northbenches': [-488, -61, 'Houses and the Vicus Pallacinae run through the scaled spot; the nearest ground that holds it whole.'],
-  'site:northturn': [-207, -102, 'Houses stand on the scaled spot, and the cart road up to the Asylum starts beside it with its walls; clear of all three.'],
+  'site:northbenches': [-472, 45, 'Houses fill the scaled spot; the nearest level ground to the river, 28 m from the water, that takes the whole stand.'],
+  'site:northturn': [-273, -165, 'The old spot is on the Capitoline side now, away from the races; by the turn of the Circus Flaminius, which moved west.'],
   'site:argent': [31, -29, 'Off the paving at the foot of the Argiletum.'],
-  'site:forge': [-107, 46, 'Off the paving of the Vicus Iugarius, and clear of the Capitol’s terrace walls.'],
+  'site:forge': [-89, 64, 'The foot of the Capitoline and its terrace walls take the scaled spot; the level yard across the Vicus Iugarius.'],
   'site:madder': [-18, 63, 'Off the paving of the Vicus Tuscus.'],
-  'site:aventine': [-163, 793, 'Houses fill the scaled spot; the nearest open ground on the hill that holds it whole.'],
+  'site:aventine': [-232, 504, 'The hill is real there and has no mound: open level ground ten steps from the top of its main stair.'],
+  'site:eques': [4, -19, 'Aside from the circle the grain table needs, still by the Rostra and in sight of the praetor.'],
   'lot:aquila-domus': [-87, -180.7, 'The plot the plan keeps for Aquila’s house, its door on level ground on the Capitoline side of the gate.'],
   'place:clerks-table': [-53, -1, 'Beside the treasury door; the bigger Temple of Saturn covers the scaled spot.'],
   'site:septimus': [-86, -170, 'Off the paving of the Via Flaminia, by the gate and Aquila’s house.'],
   'site:levy-gate': [-99, -162, 'Off the paving of the Via Flaminia, across the road from Septimus.'],
+  'site:sacra': [76, -2, 'The Domus Publica stands on the scaled spot; the open edge of the Via Sacra, a street’s width north.'],
+  'site:herbs': [-121, 596, 'A terrace wall runs through the scaled spot; the level terrace five steps on.'],
+  'site:kiln': [113, -21, 'Off the paving of the Via Sacra.'],
+  'den:velabrum': [-82, 34, 'The foot of the Capitoline is closed there; the open end of the Vicus Iugarius below it.'],
+  'den:velabrum-south': [-99, 52, 'A terrace wall runs through the scaled spot; the street beside it.'],
+  'den:lions': [332, -56, 'A house stands on the scaled spot; the open crossing beside it.'],
+  'shortcut:subura-roofs-east:from': [293, -21, 'The scaled spot is on closed, planted ground; five steps aside.'],
+  'course:campus:1': [-486, -823, 'A house stands on the spot; seven steps aside.'],
+  'place:eros-desk': [-76, -176, 'Aquila’s house moved to its plot by the gate; his copyist’s desk goes with it, as far from the door as before.'],
+  'place:treasury-steps': [-48, -2, 'The bigger Temple of Saturn faces south: beside its front, not off its long side.'],
+  'place:auguraculum': [-128, -125, 'The hill is real there: the scaled spot lies in the hollow between the summits, and the augur watches from the Arx.'],
+  'place:coops': [-121, -115, 'On the Arx, as far from the augur as before.'],
+  'quest:grain-table': [14, -24, 'A stall cuts into the circle the plan first gave it, two metres south; plan v3.1 says the same.'],
 }
 export const moved = (key) => {
   const m = MAP.version === 2 && Object.hasOwn(moves, key) && moves[key]

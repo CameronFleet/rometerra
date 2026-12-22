@@ -80,6 +80,11 @@ export function onStair(x, z, more = 0) {
     }
   return best
 }
+// On a stair, or within so many metres of one, its ends included: nothing is stood there.
+export const nearStair = (x, z, more = 3) => stairs.some((o) => o.segs.some((q) => {
+  const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
+  return Math.hypot(x - q.x - t * q.dx, z - q.z - t * q.dz) < o.half + more
+}))
 // The height of the step at a place, or null.
 export function stepAt(x, z) {
   if (!stairs.length) return null

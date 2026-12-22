@@ -1,0 +1,401 @@
+// Draws the great buildings (great.js). Each comes in pieces: a distant version, there from the start; the full outside,
+// fetched as the lens comes near; and the room, fetched a little before he can reach its doors. Until the room is there
+// the doors are shut, drawn and solid. Everything but the distant version is let go again when he is far away.
+//
+// Nothing here may hold up a frame: a piece is unpacked a few milliseconds at a time, and its parts go to the graphics
+// card one a frame, drawn once with every dot left out, before any of them shows. At most two buildings are near at once.
+import * as T from 'three'
+import { GLOW } from './landmarks.js'
+import { greats, shut, within, sunlit } from './great.js'
+import { far } from './great-far.js'
+import { Stone, four, haloMap, LAMP } from './landmark-view.js'
+import { crowd } from './tools/street/kit/crowd.js'
+const files = {
+  'pantheon-outside': (q) => import('./great-pantheon-outside.js' + q),
+  'pantheon-within': (q) => import('./great-pantheon-within.js' + q),
+  'pantheon-shut': (q) => import('./great-pantheon-shut.js' + q),
+  'pantheon-sunlight': (q) => import('./great-pantheon-sunlight.js' + q),
+  'pantheon-shaft': (q) => import('./great-pantheon-shaft.js' + q),
+  'colosseum-outside': (q) => import('./great-colosseum-outside.js' + q),
+  'colosseum-inside': (q) => import('./great-colosseum-inside.js' + q),
+  'colosseum-awning': (q) => import('./great-colosseum-awning.js' + q),
+  'colosseum-crowd': (q) => import('./great-colosseum-crowd.js' + q),
+  'colosseum-shut': (q) => import('./great-colosseum-shut.js' + q),
+  ...Object.fromEntries(['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'].map((k) => ['forumaugustus-' + k, (q) => import('./great-forumaugustus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((k) => ['nerva-' + k, (q) => import('./great-nerva-' + k + '.js' + q)])),
+  ...Object.fromEntries(['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((k) => ['caesarforum-' + k, (q) => import('./great-caesarforum-' + k + '.js' + q)])),
+  ...Object.fromEntries(['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((k) => ['peace-' + k, (q) => import('./great-peace-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
+}
+const SLICE = 4 // milliseconds of unpacking a frame
+const HELD = 40 * 1048576
+
+// landmark-view.js `unpack`, in steps: yields often, so it can be spread over frames.
+function* unpacking(m) {
+  const n = m.corners, bytes = new Uint8Array(Math.floor((m.data.length * 3) / 4))
+  for (let i = 0, o = 0; i < m.data.length; i += 32768) {
+    const text = atob(m.data.slice(i, i + 32768))
+    for (let k = 0; k < text.length; k++) bytes[o++] = text.charCodeAt(k)
+    yield
+  }
+  const pos = new Int16Array(n * 4), tint = new Uint8Array(n * 4), normal = new Int8Array(n * 4), index = new Uint16Array(m.count)
+  let o = 0
+  for (let k = 0; k < 3; k++, o += 2 * n) {
+    for (let i = 0, v = 0; i < n; i++) pos[i * 4 + k] = v += bytes[o + i] | (bytes[o + n + i] << 8)
+    yield
+  }
+  for (let k = 0; k < 4; k++, o += n) for (let i = 0; i < n; i++) tint[i * 4 + k] = bytes[o + i]
+  yield
+  for (let i = 0, top = -1; i < m.count; i++) {
+    let back = 0, shift = 0, b
+    do {
+      b = bytes[o++]
+      back |= (b & 127) << shift
+      shift += 7
+    } while (b & 128)
+    const v = top + 1 - back
+    if (v > top) top = v
+    index[i] = v
+    if (!(i & 8191)) yield
+  }
+  for (let i = 0; i < m.count; i += 3) {
+    const a = index[i] * 4, b = index[i + 1] * 4, c = index[i + 2] * 4
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2]
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2]
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = 127 / (Math.hypot(x, y, z) || 1)
+    normal[a] = normal[b] = normal[c] = Math.round(x * l)
+    normal[a + 1] = normal[b + 1] = normal[c + 1] = Math.round(y * l)
+    normal[a + 2] = normal[b + 2] = normal[c + 2] = Math.round(z * l)
+    if (!(i % 6144)) yield
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', four(pos, 3, 0, false))
+  g.setAttribute('normal', four(normal, 3, 0, true))
+  g.setAttribute('color', four(tint, 3, 0, true))
+  g.setAttribute('glow', four(tint, 1, 3, true))
+  g.setIndex(new T.BufferAttribute(index, 1))
+  const side = [0, 1, 2].map((k) => [(m.low[k] - m.mid[k]) / m.unit, (m.high[k] - m.mid[k]) / m.unit])
+  g.boundingBox = new T.Box3(new T.Vector3(...side.map((q) => q[0])), new T.Vector3(...side.map((q) => q[1])))
+  g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere())
+  g.userData.held = n * 16 + m.count * 2
+  return g
+}
+const whole = (m) => { const it = unpacking(m); for (;;) { const q = it.next(); if (q.done) return q.value } }
+
+// Painted sunlight. The walls' own material again (a new one would hold up the frame it is first drawn in), made up to
+// full brightness by lamplight of its own; the shaft is added to the picture.
+const SUNNED = { value: new T.Color(0.4, 0.4, 0.4) }
+function sunlight(shaft, share) {
+  const m = new Stone({ lamplight: SUNNED, share })
+  if (shaft) Object.assign(m, { transparent: true, depthWrite: false, blending: T.AdditiveBlending })
+  return m
+}
+// Shaders are built on the frame that first needs them, which takes long enough to see. So one tiny one of each that
+// the great buildings will want is drawn, out of sight, in the game's first frames. Kept, so the shaders are too.
+let warmed = 0, warmth = null, home = null
+function warm(scene) {
+  warmth = new T.Group()
+  const m = sunlight(true, { value: 1 }), g = new T.BufferGeometry()
+  m.defines.RIGID_BODY = 1
+  for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(3 * n), n))
+  warmth.add(new T.Mesh(g, m))
+  const one = { x: 0, y: -90, z: 0, yaw: 0, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, round: 0, knee: 1, glow: 0, when: 0 }
+  if (greats.some((o) => o.plan.crowd)) {
+    const c = crowd(T, [2, 1, 0].map((grade) => ({ ...one, grade })).concat({ ...one, grade: 2, stand: true }), { ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0], other: [0, 0, 0] }] })
+    warmth.add(c.group)
+  }
+  warmth.traverse((q) => { if (q.material) (q.material.defines.RIGID_BODY = 1), (q.visible = true), (q.frustumCulled = false), (q.receiveShadow = true), q.geometry.instanceCount !== undefined && (q.geometry.instanceCount = 1) })
+  const halo = new T.Points(g, haloMaterial())
+  halo.frustumCulled = false
+  halo.position.y = -90
+  warmth.add(halo)
+  // And the lamps of the houses (town-batch.js) and of the smaller landmarks, first seen as dusk falls, everywhere at
+  // once: the same materials, letter for letter, or they would not share a shader.
+  const lamps = { map: haloMap(), transparent: true, depthWrite: false, blending: T.AdditiveBlending }
+  const flames = new T.Points(g, new T.PointsMaterial({ ...lamps, size: 2.5, fog: false }))
+  const pools = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ ...lamps, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -20 }), 1)
+  for (const q of [flames, pools]) (q.frustumCulled = false), (q.position.y = -90), warmth.add(q)
+  scene.add(warmth)
+}
+const haloMaterial = (size = 1) => {
+  const m = new T.PointsMaterial({ map: haloMap(), size, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })
+  m.defines = { RIGID_BODY: 1 }
+  return m
+}
+const all = [], jobs = []
+let clock = 0
+let day = 1 // 1 by day, 0 when the lamps are lit
+// Gives each building's group for people, for art.js to fill.
+export function buildGreats(scene, cut, picks, spot) {
+  home = scene
+  all.length = jobs.length = 0
+  shut.clear()
+  for (const o of greats) {
+    const g = new T.Group()
+    g.position.set(o.x, o.base, o.z)
+    g.rotation.y = o.yaw
+    g.name = o.id
+    scene.add(g)
+    const q = { o, g, near: {}, low: {}, mix: {}, asked: {}, halos: {}, away: Infinity, lamp: { value: new T.Color(0, 0, 0) }, roomLamp: { value: new T.Color(0, 0, 0) } }
+    for (const [name, parts] of Object.entries(far[o.id].far))
+      q.low[name] = parts.map((m) => {
+        const mesh = put(q, name, m, whole(m))
+        mesh.castShadow = true
+        // A shadow is cast from a little behind its faces, or the full version's floors catch the distant one's in stripes.
+        mesh.customDepthMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 3.5, polygonOffsetUnits: 8 })
+        mesh.customDepthMaterial.defines = { RIGID_BODY: 1 }
+        picks.push(mesh)
+        return mesh
+      })
+    const across = Math.abs(o.c), along = Math.abs(o.s)
+    q.entry = { g, mesh: q.low[o.outer][0], k: o.id, landmark: o, x: o.x, z: o.z, w: o.w * across + o.d * along, d: o.d * across + o.w * along, h: o.h, shade: spot(scene, o.x, o.z, 99, 99) }
+    cut.push(q.entry)
+    // The few who are always in there (art.js puts them in): seen only while the room is.
+    q.people = new T.Group()
+    q.people.visible = false
+    g.add(q.people)
+    q.full = o.plan.crowd?.ordinary ?? 0 // how full the seats are, and how loud: 0 to 1
+    q.cheer = 0
+    all.push(q)
+    shut.add(o.id)
+  }
+  return all
+}
+function put(q, name, m, geometry) {
+  const { sun } = q.o.plan.inside, light = sun && (name === sun.patch || name === sun.shaft)
+  const share = { value: 1 }
+  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share })
+  material.defines.RIGID_BODY = 1
+  const mesh = new T.Mesh(geometry, material)
+  mesh.scale.setScalar(m.unit)
+  mesh.position.fromArray(m.mid)
+  const at = q.o.set?.[name]
+  if (at) (mesh.rotation.y = at.yaw), mesh.position.applyAxisAngle(mesh.up, at.yaw), (mesh.position.x += at.x), (mesh.position.z += at.z)
+  mesh.receiveShadow = !light
+  mesh.name = q.o.id
+  mesh.userData.landmark = q.o
+  mesh.userData.share = share
+  if (light) (mesh.userData.depthTwin = true), (mesh.renderOrder = name === sun.shaft ? 9 : 1) // (never faded or doubled with the walls)
+  q.g.add(mesh)
+  return mesh
+}
+// ---- Fetching ----
+let visits = 0, doing = '' // (what was last done, for the tests)
+function fetchPiece(q, name) {
+  const asked = (q.asked[name] = {}) // a new one each time: what arrives for an old one is dropped
+  const wanted = () => q.asked[name] === asked
+  files[q.o.id + '-' + name](visits++ ? '?' + visits : '') // (a module is kept once read, so its text would not come twice)
+    .then((m) => wanted() && jobs.push(name === 'crowd' ? seat(q, m.take) : arrive(q, name, m.take(), wanted)))
+    .catch(() => setTimeout(() => wanted() && delete q.asked[name], 8000)) // no connection: tried again while he is near
+}
+function* arrive(q, name, parts, wanted) {
+  const made = []
+  while (parts.length) {
+    const it = unpacking(parts[0])
+    let step
+    while (!(step = it.next()).done) {
+      yield
+      if (!wanted()) return
+    }
+    made.push([parts.shift(), step.value])
+    doing = 'unpacked ' + name
+  }
+  const meshes = []
+  for (const [m, geometry] of made) {
+    if (name === q.o.plan.inside.sun?.patch) { // (all of it lit by that lamplight: coded as town-mesh and the bakers do, a square root)
+      const { array } = geometry.attributes.glow.data
+      for (let i = 3; i < array.length; i += 4) array[i] = Math.round(Math.sqrt(1 / GLOW) * 255)
+    }
+    const mesh = put(q, name, m, geometry)
+    mesh.userData.share.value = 0
+    mesh.frustumCulled = false
+    meshes.push(mesh)
+    doing = 'sent ' + name
+    yield 'frame'
+    if (!wanted()) return meshes.forEach(drop)
+  }
+  for (const s of q.o.plan.signs?.[name] || []) meshes.push(sign(q, name, s))
+  for (const mesh of meshes) (mesh.frustumCulled = true), (mesh.visible = false)
+  q.near[name] = meshes
+  q.mix[name] = 0
+}
+// Words carved or painted on a piece (plan.signs).
+function sign(q, name, s) {
+  const el = document.createElement('canvas')
+  el.width = 1024
+  el.height = Math.max(32, Math.round((1024 * s.h) / s.w))
+  const c = el.getContext('2d'), map = new T.CanvasTexture(el)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  const write = () => {
+    c.clearRect(0, 0, el.width, el.height)
+    c.fillStyle = s.ink || '#8f2018'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = `600 ${el.height * 0.72}px Cinzel, Georgia, serif`
+    c.fillText(s.text, 512, el.height * 0.54, 990)
+    map.needsUpdate = true
+  }
+  write()
+  document.fonts?.load('600 40px Cinzel').then(write, () => {})
+  const m = new T.Mesh(new T.PlaneGeometry(s.w, s.h), new T.MeshStandardMaterial({ map, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+  m.material.defines.RIGID_BODY = 1
+  m.position.set(s.x, s.y, s.z)
+  m.rotation.y = s.yaw || 0
+  m.receiveShadow = true
+  m.userData = { sign: name, share: { value: 1 } }
+  m.geometry.userData.held = el.width * el.height * 4
+  q.g.add(m)
+  return m
+}
+function* seat(q, take) {
+  const { people, clumps } = take()
+  yield 'frame'
+  const c = (q.crowd = crowd(T, people, { ready: clumps }))
+  c.group.traverse((m) => { if (m.material) m.material.defines.RIGID_BODY = 1 })
+  c.group.userData.depthTwin = true // (never faded or doubled with the walls)
+  c.share(q.full)
+  c.version('none')
+  q.g.add(c.group)
+  q.near.crowd = []
+}
+function pump() {
+  const end = performance.now() + SLICE
+  while (jobs.length && performance.now() < end) {
+    const step = jobs[0].next()
+    if (step.done) jobs.shift()
+    else if (step.value === 'frame') return
+  }
+}
+function drop(mesh) {
+  mesh.removeFromParent()
+  mesh.geometry.dispose()
+  mesh.material.map?.dispose()
+  mesh.material.dispose()
+  mesh.userData.twin = null
+}
+function release(q) {
+  for (const list of Object.values(q.near)) list.forEach(drop)
+  q.near = {}
+  q.mix = {}
+  q.asked = {}
+  for (const h of Object.values(q.halos)) h.removeFromParent(), h.geometry.dispose(), h.material.dispose()
+  q.halos = {}
+  q.crowd?.group.removeFromParent()
+  q.crowd?.dispose()
+  q.crowd = null
+  shut.add(q.o.id)
+}
+const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geometry.userData.held, 0) + (q.crowd?.cost().bytes || 0)
+
+// ---- Once a frame ----
+const apart = (o, x, y, z) => {
+  const [u, v] = within(o, x, z)
+  return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v) - o.d / 2), Math.max(0, y - o.base - o.h))
+}
+// eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
+export function updateGreats(eye, p, dt, lamp = 0, still = false) {
+  // (On the scene itself: which buildings are there yet makes no difference.)
+  if (home && greats.length && !warmed++) warm(home)
+  else if (warmed === 4) warmth.removeFromParent()
+  if (!all.length) return
+  pump()
+  day = Math.max(0, 1 - lamp)
+  for (const q of all) {
+    q.away = apart(q.o, eye.x, eye.y, eye.z)
+    q.his = p ? apart(q.o, p.x, 0, p.z) : Infinity
+    q.rank = Math.min(q.away, q.his)
+  }
+  // The two nearest buildings, and whichever arches are near: those are small.
+  const nearest = all.filter((q) => !q.o.arch).sort((a, b) => a.rank - b.rank).slice(0, 2).concat(all.filter((q) => q.o.arch && q.rank < 200))
+  let room = HELD
+  for (const q of nearest) room -= heldBy(q)
+  for (const q of all) {
+    const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.values(o.draw))
+    if ((!nearest.includes(q) || q.rank > reach + o.sooner + 60) && Object.keys(q.asked).length) release(q)
+    const inner = o.draw[o.inners[0]] + o.sooner
+    // Outside and doors first, then the room and its sunlight; one piece at a time.
+    if (nearest.includes(q) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
+      const next = [
+        ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
+        ['shut', q.rank < inner && !o.arch],
+        ...o.inners.map((k) => [k, q.rank < inner]),
+        ...(o.plan.crowd ? [['crowd', q.rank < inner]] : []),
+        ...(sun ? [[sun.patch, q.rank < inner], [sun.shaft, q.rank < inner]] : []),
+      ].find(([k, want]) => want && !q.asked[k])
+      if (next) fetchPiece(q, next[0])
+    }
+    // The doors open once the room can be drawn.
+    const ready = o.inners.every((k) => q.near[k]), main = o.inners[0]
+    if (ready) shut.delete(o.id)
+    const faded = (q.entry.ghost ?? 1) < 0.999
+    const open = ready && (q.away < o.draw[main] || q.his < 12)
+    for (const name of new Set([...Object.keys(q.low), ...Object.keys(q.near)])) {
+      const high = q.near[name], low = q.low[name]
+      if (name === 'shut') { for (const m of high) (m.visible = !(q.low[main] ? q.mix[main] > 0 : open) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
+      if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
+      if (!low) { for (const m of high) (m.visible = open), (m.userData.share.value = 1); continue }
+      const want = high && (q.away < o.draw[name] * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
+      const was = q.mix[name] || 0
+      const mix = want === was ? was : still || faded || q.away > 250 ? want : want ? Math.min(1, was + dt / 0.35) : Math.max(0, was - dt / 0.35)
+      if (high) q.mix[name] = mix
+      for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
+      for (const m of high || []) (m.visible = mix > (m.userData.sign ? 0.5 : 0)), (m.userData.share.value = mix)
+    }
+    q.people.visible = q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
+    if (q.crowd) {
+      // In full from inside or from above the walls; from outside a gate shows only a little of them.
+      const [u, v] = within(o, eye.x, eye.z), off = Math.hypot(u, v), { far, none } = o.plan.crowd
+      q.crowd.version(faded || off > none ? 'none' : off < far && (q.away === 0 || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
+      q.crowd.share(q.full)
+      q.crowd.cheer(q.cheer)
+      q.crowd.lamp?.(Math.min(1, lamp))
+      if (!still) q.crowd.time((clock += dt) % 3600) // (nobody stirs for a player who asked for less movement)
+    }
+    // Lamps: the outside's with the city's, the room's by its own light.
+    q.lamp.value.setRGB(...LAMP.map((v) => v * lamp))
+    const own = o.plan.inside.light, by = own.day.lamp ?? 0, inLamp = by + ((own.dusk.lamp ?? 1) - by) * Math.min(1, lamp)
+    q.roomLamp.value.setRGB(...LAMP.map((v) => v * inLamp))
+    for (const [name, list] of Object.entries(far[o.id].lamps)) {
+      const on = q.near[name] && (!q.low[name] ? open : q.mix[name] > 0.5) ? (o.inners.includes(name) ? inLamp : lamp) : 0
+      if (on > 0.02 && !q.halos[name]) {
+        const geo = new T.BufferGeometry()
+        geo.setAttribute('position', new T.Float32BufferAttribute(list.flatMap((l) => l.slice(0, 3)), 3))
+        const h = (q.halos[name] = new T.Points(geo, haloMaterial(2.6 * (list[0][4] || 1))))
+        h.userData.depthTwin = true
+        q.g.add(h)
+      }
+      const h = q.halos[name]
+      if (h) (h.visible = on > 0.02), (h.material.opacity = Math.min(1, on) * (q.entry.ghost ?? 1))
+    }
+  }
+}
+// While the city's shadows are drawn, the distant versions stand for all.
+export function castGreats(on) {
+  for (const q of all)
+    for (const m of Object.values(q.low).flat())
+      if (on) (m.userData.was = m.visible), (m.visible = true)
+      else m.visible = m.userData.was
+}
+// How far into a room he is, and its light; how much sun falls on him there.
+export function roomLight(p) {
+  for (const q of all) {
+    const k = q.o.into(...within(q.o, p.x, p.z))
+    const looks = q.o.plan.inside.light
+    if (k > 0 && looks.day.sun) return { looks, k, sun: day * k * sunlit(q.o, p.x, p.z) }
+  }
+  return null
+}
+// How full the seats of a building are, and how loud, each from 0 to 1.
+export function setCrowd(id, { full, cheer }) {
+  const q = all.find((q) => q.o.id === id)
+  if (!q) return
+  q.full = full ?? q.full
+  q.cheer = cheer ?? q.cheer
+}
+export const greatState = () => ({
+  held: all.reduce((n, q) => n + heldBy(q), 0),
+  jobs: jobs.length,
+  step: doing,
+  buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, crowd: q.crowd?.cost(), away: Math.round(q.away), triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
+})

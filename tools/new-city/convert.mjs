@@ -13,13 +13,20 @@ const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', '
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
-const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', [])])
+const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, planting, arches, approaches] = await Promise.all([load('meta'), load('hills'), load('landmarks'), load('places'), load('plots'), load('roads'), load('forums', { shared: [] }), load('retaining', []), load('rock', []), load('planting', []), load('arches', []), load('approaches', [])])
 const UP = 50 // counts to a metre, as extent.js has them on map 2
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }
+// Small patches of open ground with no way in that the designer has said are closed yards: a point in each, with the plan
+// it was said of. They become closed planting.
+const yards = (JSON.parse(await readFile(join(root, 'tools/new-city/closed.json'), 'utf8')).find((q) => meta.version.startsWith(q.plan)) || { at: [] }).at
+// Paved squares: what the plan paves before its great buildings, and the plots of those the game has no building for yet.
+const paved = approaches.filter((q) => q.paved && q.poly?.length === 4).map(({ id, poly }) => ({ id, poly }))
+let gaps = [] // spots of bare ground left between two pieces of roadway: the paving fills them (paving.js)
+const edges = new Map() // the upper edge of a drop in the open that is left over: closed, with rocks along it
 const number = (o, ...keys) => keys.every((k) => Number.isFinite(o[k]))
 if (hills.heights.length !== hills.columns * hills.rows) throw new Error('hills.json: the heights do not fill the grid')
 if (meta.scale !== 1.25) throw new Error('scale ' + meta.scale + ': extent.js has 1.25')
-for (const o of landmarks) if (!number(o, 'x', 'z', 'yaw', 'w', 'd', 'h')) throw new Error('landmark ' + o.id + ' is not whole')
+for (const o of [...landmarks, ...arches]) if (!number(o, 'x', 'z', 'yaw', 'w', 'd', 'h')) throw new Error('landmark ' + o.id + ' is not whole')
 const ids = new Set()
 const good = plots.filter((q) => {
   const why = !number(q, 'x', 'z', 'yaw', 'w', 'd') ? 'numbers missing' : ids.has(q.id) ? 'the id is used twice' : null
@@ -31,6 +38,20 @@ const ways = roads.filter((q) => { const ok = q.pts?.length > 1 && q.y?.length =
 // A stair meets the streets at its ends where their beds are, not where the bare hill is.
 const heights = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }
 for (const q of ways) if (q.steps?.length && !q.own) for (const i of [0, q.pts.length - 1]) q.y[i] = bedIn(heights, ...q.pts[i])
+// A street that stops a few metres short of a stair, level with it, goes on to its first step.
+for (const o of ways) if (o.steps?.length) for (const i of [0, o.pts.length - 1]) {
+  const [x, z] = o.pts[i], [a, b] = o.pts[i ? i - 1 : 1], l = Math.hypot(x - a, z - b)
+  let best = null
+  for (const r of ways) if (!r.steps?.length) for (const e of [0, r.pts.length - 1]) {
+    const [p, q] = r.pts[e], far = Math.hypot(p - x, q - z), ahead = ((p - x) * (x - a) + (q - z) * (z - b)) / l
+    if (far < 0.3) { best = null; break }
+    if (far < 6.2 && ahead > far * 0.5 && Math.abs(r.y[e] - o.y[i]) < 0.3 && (!best || far < best.far)) best = { r, e, far }
+  }
+  if (!best || ways.some((r) => !r.steps?.length && r.pts.some(([p, q]) => Math.hypot(p - x, q - z) < 0.3))) continue
+  best.r.pts[best.e ? 'push' : 'unshift']([x, z])
+  best.r.y[best.e ? 'push' : 'unshift'](o.y[i])
+  console.log('street', best.r.key || best.r.id, 'goes on', best.far.toFixed(1), 'm to', o.key || o.id)
+}
 const names = (list) => [...new Set(list)].sort()
 const cm = (n) => Math.round(n * 100)
 async function write(keep, ground, sunk) {
@@ -57,7 +78,11 @@ async function write(keep, ground, sunk) {
     landmarks: landmarks.map(({ id, name, x, z, yaw, w, d, h, floor, entrances }) => ({ id, name, x, z, yaw, w, d, h, floor, ways: entrances.map((e) => [...e.at, e.facing]) })),
     places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
     shared: forums.shared.map((q) => q.line),
-    walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top }) => ({ id, rock, pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
+    walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
+    ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
+    ...(paved.length ? { paved } : {}),
+    ...(edges.size ? { edges: [...edges.values()] } : {}),
+    ...(gaps.length ? { gaps } : {}),
     ...(sunk ? { sunk } : {}),
     planting: planting.filter((q) => q.closed).map(({ id, kind, poly, holes }) => ({ id, kind, poly, ...(holes?.length ? { holes } : {}) })),
   }
@@ -66,12 +91,45 @@ async function write(keep, ground, sunk) {
   return text.length
 }
 const check = (...more) => JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), dir, '--json', ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').findLast((l) => l.startsWith('{')))
+// The outline of a patch of whole-metre cells, as one polygon.
+function outline(cells) {
+  const has = new Set(cells.map(String)), next = new Map(), H = 0.5
+  const add = (a, b) => next.set(String(a), [...(next.get(String(a)) || []), b])
+  for (const [x, z] of cells) {
+    if (!has.has(String([x, z - 1]))) add([x - H, z - H], [x + H, z - H])
+    if (!has.has(String([x + 1, z]))) add([x + H, z - H], [x + H, z + H])
+    if (!has.has(String([x, z + 1]))) add([x + H, z + H], [x - H, z + H])
+    if (!has.has(String([x - 1, z]))) add([x - H, z + H], [x - H, z - H])
+  }
+  let best = []
+  for (const [from, list] of next) while (list.length) {
+    const loop = []
+    let k = from
+    do { const p = next.get(k).pop(); loop.push(p); k = String(p) } while (k !== from)
+    if (loop.length > best.length) best = loop
+  }
+  return best.filter((p, i) => { const a = best.at(i - 1), b = best[(i + 1) % best.length]; return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]) })
+}
 let keep = good, size = 0, report = null
-for (let round = 1; round <= 4; round++) {
+for (let round = 1; round <= 5; round++) {
   size = await write(keep)
   report = check('--ground')
   console.log('round', round, 'plots', keep.length, 'refused', report.plots.length, 'other faults', report.faults.length)
-  if (!report.plots.length) break
+  const shut = report.patches.filter((q) => yards.some(([x, z]) => q.cells.some(([a, b]) => Math.hypot(a - x, b - z) < 2)))
+  for (const q of shut) planting.push({ id: 'closed-' + q.x + '-' + q.z, kind: 'scrub', closed: true, poly: outline(q.cells) })
+  let more = shut.length
+  for (const q of report.edges) if (!edges.has(String(q))) edges.set(String(q), q), more++
+  for (const f of report.faults) {
+    if (f.what === 'landmark the game does not know' && !paved.some((q) => q.id === f.id)) {
+      const o = landmarks.find((q) => q.id === f.id), c = Math.cos(o.yaw), s = Math.sin(o.yaw)
+      paved.push({ id: o.id, poly: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const u = (a * o.w) / 2, v = (b * o.d) / 2; return [o.x + u * c + v * s, o.z - u * s + v * c].map((n) => Math.round(n * 100) / 100) }) })
+      more++
+    }
+    // A stair whose end lies on a slope begins half way between the highest and the lowest ground there.
+    const q = f.what === 'stair end' && f.middle && ways.find((q) => (q.key || q.id) === f.id)
+    if (q && !q.moved?.[f.end]) (q.y[f.end === 'top' ? q.y.length - 1 : 0] += f.middle), ((q.moved ??= {})[f.end] = 1), more++
+  }
+  if (!report.plots.length && !more) break
   const out = new Map(report.plots.map((q) => [q.n, q.why]))
   refused.plots.push(...keep.map((q, n) => ({ id: q.id, why: out.get(n) })).filter((q) => q.why))
   keep = keep.filter((_, n) => !out.has(n))
@@ -82,12 +140,22 @@ const again = check()
 if (again.faults.length !== report.faults.length || again.plots.length !== report.plots.length || again.sum !== report.sum) throw new Error('the finished ground is not the ground that was checked')
 // Where the drawn ground would still come through the paving, it is sunk a little; then it is looked at once more.
 const look = (...more) => { try { return execFileSync(process.execPath, [join(root, 'tools/new-city/paving-check.mjs'), ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString() } catch (e) { if (e.stdout?.length) return e.stdout.toString(); throw e } }
+for (let i = 0; i < 5; i++) {
+  const more = JSON.parse(look('--cracks'))
+  if (!more.length) break
+  gaps = [...gaps, ...more]
+  size = await write(keep, report.ground)
+}
+console.log('gaps between roadways filled at', gaps.length, 'spots')
 const sunk = JSON.parse(look('--sink'))
 size = await write(keep, report.ground, sunk)
 console.log('ground sunk under paving at', sunk.length, 'points')
 console.log(look('--list').split('\n').slice(0, 24).join('\n'))
 refused.faults = report.faults
 refused.kept = keep.length
+// Streets that stop in the open with nothing there (joins.mjs): the plan's to put right.
+refused.ends = JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/joins.mjs'), '--json'], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim().split('\n').at(-1))
+console.log(refused.ends.length, 'ends stop in the open with nothing there')
 await writeFile(join(root, 'tools/new-city/refused.json'), JSON.stringify(refused, null, 1) + '\n')
 console.log('city-data.js', (size / 1024).toFixed(0), 'KB; plots kept', keep.length, 'of', plots.length)
 for (const [why, n] of Object.entries(refused.plots.reduce((a, q) => ((a[q.why] = (a[q.why] || 0) + 1), a), {}))) console.log('  refused', n, why)

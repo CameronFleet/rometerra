@@ -14,6 +14,7 @@
 //    0.7 of its size, all eleven arches of it, with the Temple of Concord before its right-hand end as it really was.
 import { GRID, settle } from './extent.js'
 import { PLAN } from './city-plan.js'
+import { greats, greatAt, greatNear, greatWay, floorAt, within } from './great.js'
 import { contour, elevation, colAt, rowAt, xOf, zOf } from './geography.js'
 // How colour and lamplight are coded in the model files (square roots, so dark tones keep their steps).
 export const SHADE = 1.35,
@@ -147,10 +148,11 @@ export function landmarkAt(x, z) {
     const [u, v] = inside(o, x, z)
     if (o.round ? Math.hypot(u, v) < o.w / 2 : Math.abs(u) < o.w / 2 && (o.id === 'records' ? v > -8 && v < 10.9 : Math.abs(v) < o.d / 2)) return o
   }
-  return null
+  return greats.length ? greatAt(x, z) : null
 }
 // Within r metres of one's plot?
 export const landmarkNear = (x, z, r) =>
+  greatNear(x, z, r) ||
   landmarks.some((o) => {
     if (Math.abs(x - o.x) > o.reach + r || Math.abs(z - o.z) > o.reach + r) return false
     const [u, v] = inside(o, x, z)
@@ -158,14 +160,16 @@ export const landmarkNear = (x, z, r) =>
   })
 // In the way of its door: the first 14 m out from the steps.
 export const approach = (x, z, r) =>
+  greatWay(x, z, r) ||
   landmarks.some((o) => {
     const [u, v] = inside(o, x, z).map((n) => n * o.scale)
     return Math.abs(u - o.arrive[0] * o.scale) < 5 + r && v > 0 && v < o.arrive[1] * o.scale + 14 + r
   })
 export function deck(x, z) {
-  if (x > west[1] || x < west[0]) return 0 // all three are here
+  if (!greats.length && (x > west[1] || x < west[0])) return 0 // all three are here
   const o = landmarkAt(x, z)
   if (!o) return 0
+  if (o.great) return Math.max(0, o.base + floorAt(o, ...within(o, x, z)) - elevation(x, z))
   const h = floors[o.id](...inside(o, x, z)) * o.scale
   return o.base === undefined ? h : Math.max(0, o.base + h - elevation(x, z))
 }

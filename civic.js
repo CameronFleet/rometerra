@@ -1,5 +1,9 @@
 import { arena } from './boss-data.js'
+import { nearStair } from './stairs.js'
 import { bathOrigin, sites, walkable, route, distance, shopAt } from './world.js'
+import { roomAt } from './camera.js'
+import { landmarkAt } from './landmarks.js'
+import { greatNear } from './great.js'
 import { equipment } from './kit.js'
 import { level, items } from './game.js'
 import { chapters } from './chronicle.js'
@@ -23,6 +27,17 @@ export const posts = [
   ['North road', 'rufus', 'Medicine', 3, 'kit', 6],
   ['Curia', 'curia', 'Streetwise', 5, 'vase', 7],
 ]
+// May a street event be set up here? On open, dry ground, and never inside anything he can enter: a shop or a hall, a
+// temple, the arena's sand and its passages. Its people stand up to two metres round the spot.
+const within = (x, z) => roomAt({ x, z }) || landmarkAt(x, z) || greatNear(x, z, 0) // (the last: the bigger city's)
+export const eventSpot = (q) =>
+  walkable(q.x, q.z) &&
+  walkable(q.x + 1, q.z) &&
+  walkable(q.x - 1, q.z) &&
+  !nearStair(q.x, q.z) && // (nobody sets up a board on a stair)
+  ![[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, b]) => within(q.x + a, q.z + b)) &&
+  !(Math.abs(q.x - bathOrigin.x) < 15 && q.z >= bathOrigin.z - 26 && q.z <= bathOrigin.z + 8) &&
+  Math.hypot(q.x - arena.x, q.z - arena.z) >= 30 // not in Cacus's fire pit
 export const fee = (i) => 45 + 20 * i
 const reward = (i) => equipment[posts[i][4]]?.name || posts[i][5] + ' × ' + items[posts[i][4]][0]
 export function charter(s, i) {
@@ -330,15 +345,7 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
       for (let j = 0; j < 24; j++) {
         const angle = view.yaw + (Math.random() - 0.5) * 1.14
         const q = { x: Math.round(p.x - 7 * Math.sin(angle)), z: Math.round(p.z - 7 * Math.cos(angle)) }
-        if (
-          !walkable(q.x, q.z) ||
-          shopAt(q) ||
-          !walkable(q.x + 1, q.z) ||
-          !walkable(q.x - 1, q.z) ||
-          (Math.abs(q.x - bathOrigin.x) < 15 && q.z >= bathOrigin.z - 26 && q.z <= bathOrigin.z + 8) ||
-          Math.hypot(q.x - arena.x, q.z - arena.z) < 30 // not in Cacus's fire pit
-        )
-          continue
+        if (!eventSpot(q)) continue
         const path = route(p, q)
         if (!path || path.length > 13) continue
         const approach = path.at(-3)

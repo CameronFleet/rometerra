@@ -4,7 +4,7 @@ import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex'
 import { paintGround, paintWork, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
-import { PLAN } from './city-plan.js'
+import { PLAN, onSquare } from './city-plan.js'
 import { splitter, pieceWork, pieces, SIDE } from './land.js'
 import { Laying } from './laying.js'
 import {
@@ -21,11 +21,13 @@ import {
   ramparts,
   gates,
   bounds,
+  even,
 } from './geography.js'
 import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells, streetLines } from './world.js'
 import { grain } from './look.js'
 import { landmarkNear } from './landmarks.js'
 import { streaming, recorder } from './stream-plan.js'
+import { greatWay } from './great.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 // The heights go up as half floats, still in counts: whole numbers to 2,048 are exact, and every WebGL 2 phone can blend
 // between them (16-bit whole-number textures it cannot). The shader is written from the one grid (extent.js GRID).
@@ -439,7 +441,7 @@ export function landscape(
             for (let j = -o.depth / 2 - 4; j < o.depth / 2 + 6; j += 4) {
               const x = o.x + (i + 2) * c + (j + 2) * s,
                 z = o.z - (i + 2) * s + (j + 2) * c
-              if (near(water, x, z, 18)) continue
+              if (near(water, x, z, 18) || (PLAN && !even(x, z, 5, 5))) continue
               box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]), 0, o.yaw || 0)
             }
         }
@@ -457,12 +459,13 @@ export function landscape(
           !(walkable(x, z) || yardCells.has(x + ',' + z) || landmarkCells.has(x + ',' + z)) ||
           !freeLot(x, z, 3, 3) ||
           nearStreet(x, z, 3) ||
-          near(water, x, z, 19)
+          near(water, x, z, 19) ||
+          onSquare(x, z, 3)
         )
           continue
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
-        const off = landmarkNear(x, z, 3) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
+        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
         const cyl = off ? () => {} : K.cyl,
           rock = off ? () => {} : K.rock
         if (i < 15) {

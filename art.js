@@ -2,13 +2,16 @@ import { city as metre, plain, SCALE } from './extent.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { bounds, elevation, level, bridgehead, ramparts, segments, servian } from './geography.js'
+import { bounds, elevation, even, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
+import { buildGreats } from './great-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
+import { crowdPool, poolSize } from './crowd-pool.js'
+import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
@@ -22,6 +25,7 @@ import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
+import { nearStair, onStair } from './stairs.js'
 export const ARCH_OPEN = 4.6 // the free-standing arch model's opening (m)
 // The road an arch at (x, z) stands on (within 14 m): where on its centre line, its heading, the arch's scale.
 export function archSite(x, z) {
@@ -126,7 +130,13 @@ export const crowdGround = (x, z) =>
   !shopAt({ x, z }) &&
   !landmarkAt(x, z) &&
   !roomAt({ x, z }) &&
-  !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
+  !zones.some((q) => Math.hypot(q.x - x, q.z - z) < 5) &&
+  !(PLAN && bank(x, z))
+// On the bigger map nobody strolls about on a steep bank of grass (the stairs beside it are for that).
+function bank(x, z) {
+  const fall = Math.max(Math.abs(elevation(x + 1, z) - elevation(x - 1, z)), Math.abs(elevation(x, z + 1) - elevation(x, z - 1))) / 2
+  return fall > 0.25 && !onStair(x, z) && !roadwayAt(x, z)
+}
 const pi = Math.PI,
   tau = 2 * pi
 let seed = 29
@@ -2507,8 +2517,8 @@ function votives(scene, picks, cut) {
   for (const mark of shrines) {
     // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
     if (PLAN && !mark.landmark && !/Arcus|Porta |Septizodium/.test(mark.name)) {
-      const fits = (x, z) => !nearStreet(x, z, 1.8) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
-      for (let k = 0; k < 260 && !fits(mark.x, mark.z); k++) {
+      const fits = (x, z) => !nearStreet(x, z, 1.8) && even(x, z, 6, 6, 0.3) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
+      for (let k = 0; k < 700 && !fits(mark.x, mark.z); k++) {
         const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
         if (fits(x + r * Math.cos(k * 2.4), z + r * Math.sin(k * 2.4))) Object.assign(mark, { x: Math.round(x + r * Math.cos(k * 2.4)), z: Math.round(z + r * Math.sin(k * 2.4)) })
       }
@@ -2881,7 +2891,7 @@ function build(scene) {
     const z = j * 1.05
     for (let i = -13; i <= 13; i++) {
       const x = i * 1.94 + (j % 2) * 0.97
-      if (x < -24.23) continue
+      if (x < -24.23 || (PLAN && !even(x * 5, z * 5, 9.6, 5.2))) continue // (drawn five times this size, below; on a hill the ground itself is seen)
       const grass =
         z > 6.6 && x > -10 && x < 7 && z < 18.6 && Math.abs(x - 1) > 1.45 && Math.abs(z - 10.5) > 0.67
       const path = Math.abs(x - 7) < 2 || Math.abs(z + 1) < 1.6 || x < -16
@@ -2971,26 +2981,43 @@ function build(scene) {
   ground.material.map = joints
   for (let side of [-1, 1]) {
     for (let j = 0; j < 36; j++) {
+      if (PLAN && !even(side * 10, j - 26, 1, 1)) continue
       box(side * 10, 0.057, j - 26, 0.56, 0.012, 0.99, brick)
       box(side * 10, 0.066, j - 26, 0.27, 0.01, 0.27, ivory, 0, pi / 4)
     }
   }
   batch(scene)
-  cyl(-456, 0.008, -151, 12, 0.07, 0xdbb67d, 36)
-  for (let i = 0; i < 22; i++) box(-445, 0.013, -172 + i * 2, 6, 0.07, 1.98, stone)
+  // (Set down by hand for map 1. In the bigger city each goes with its place, wherever there is room for it.)
+  const by = (name, x, z) => { const o = zones.find((q) => q.name === name); return PLAN && o ? [o.x - x, o.z - z] : [0, 0] },
+    lies = (x, z, w, d) => !PLAN || (even(x, z, w, d) && freeLot(x, z, w, d, 0.3) && !nearStreet(x, z, Math.max(w, d) / 2 + 0.6) && walkable(Math.round(x), Math.round(z))),
+    [gx, gz] = by('Market gardens', -6, 50), [ax, az] = by('Amphora yard', -152, 72), stage = venues.theatre
+  cyl(stage.x, 0.008, stage.z, 12, 0.07, 0xdbb67d, 36)
+  for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
-  for (let j = 0; j < 18; j++) {
-    const z = 39 + j * 2.28
-    for (let x of [-36, -24, 12, 34]) {
-      if (nearStreet(x, z, 3.2)) continue // M2-W11: no bed under a street
+  // (In the bigger city: the forty places for a bed nearest the middle of the gardens.)
+  if (PLAN) {
+    const beds = []
+    for (let i = -7; i <= 7; i++) for (let j = -18; j <= 18; j++) { const x = gx - 6 + i * 6.4, z = gz + 50 + j * 2.28; if (Math.hypot(x - gx + 6, z - gz - 50) < 42 && !nearStreet(x, z, 3.2) && lies(x, z, 5, 1.65)) beds.push([x, z]) }
+    beds.sort((a, b) => Math.hypot(a[0] - gx + 6, a[1] - gz - 50) - Math.hypot(b[0] - gx + 6, b[1] - gz - 50))
+    for (const [x, z] of beds.slice(0, 40)) {
       box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
       for (let i = -3; i <= 3; i++) {
         rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
         rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
       }
     }
-    if (!nearStreet(-31, z, 1.5)) box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
+  } else for (let j = 0; j < 18; j++) {
+    const z = 39 + j * 2.28 + gz
+    for (let x of [-36, -24, 12, 34].map((x) => x + gx)) {
+      if (nearStreet(x, z, 3.2) || !lies(x, z, 5, 1.65)) continue // M2-W11: no bed under a street
+      box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
+      for (let i = -3; i <= 3; i++) {
+        rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
+        rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
+      }
+    }
+    if (!PLAN && !nearStreet(-31, z, 1.5)) box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
   }
   batch(scene)
   // Keep mooring ropes and noticeboards independent of the ground batch
@@ -3000,7 +3027,7 @@ function build(scene) {
     scene.add(g)
     cut.push({ g, k, x, z, w, d, h, mesh, shade: spot(scene, x, z, w, 0.6) })
   }
-  for (let i = 0; i < 14; i++) {
+  if (!PLAN) for (let i = 0; i < 14; i++) {
     const z = i * 4 + 66
     cyl(-151, 1, z, 0.26, 2, wood)
     for (let n = 0; n < 4; n++) cyl(-151, 1.4 + n * 0.09, z, 0.33, 0.07, trim)
@@ -3008,9 +3035,9 @@ function build(scene) {
     prop(new T.Group(), 'bollard', -149, z, 4.75, 0.7, 2)
   }
   for (let i = 0; i < 14; i++) {
-    const z = i * 4 + 66
+    const z = i * 4 + 66 + az
     for (let j = 0; j < 6; j++)
-      vase(-146 + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
+      if (lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1)) vase(-146 + ax + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
   batch(scene)
   const watch = landscape(scene, cut, {
@@ -3194,7 +3221,10 @@ function build(scene) {
   for (const zone of zones) {
     if (zone.street) continue
     const g = new T.Group()
-    g.position.set(zone.x, 0, zone.z - 6)
+    // (On a slope it stands at the first level place round the pitch, still facing the same way.)
+    const level = ([a, b]) => even(zone.x + a, zone.z + b, 6.6, 1.5, 0.3) && !nearStair(zone.x + a, zone.z + b, 6)
+    const [sx, sz] = (PLAN && [[0, -6], [-4, -5], [4, -5], [-6, -2], [6, -2], [-7, 2], [7, 2], [0, -9], [-6, -8], [6, -8]].find(level)) || [0, -6]
+    g.position.set(zone.x + sx, 0, zone.z + sz)
     // B2: the gang's patch is marked as it was: a daubed slogan on a stub of plastered wall, their colour on a pole and
     // a brazier. Places outside the gangs keep a name board. The fighter's own label says who he is.
     const gang = !zone.model
@@ -3216,7 +3246,7 @@ function build(scene) {
       box(0, 2.86, 0, 4.7, 0.12, 0.2, wood)
       sign(g, boards[zone.name] || zone.name.toUpperCase(), 0, 2.3, 0.05, 4.3, 0.94)
     }
-    prop(g, 'sign', zone.x, zone.z - 6, gang ? 6 : 4.7, 0.5, gang ? 3.8 : 3)
+    prop(g, 'sign', zone.x + sx, zone.z + sz, gang ? 6 : 4.7, 0.5, gang ? 3.8 : 3)
   }
   const lanes = [
     [-5, -10, 5, -10],
@@ -3233,6 +3263,14 @@ function build(scene) {
   ]
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
+  for (const { o, people: g } of buildGreats(scene, cut, picks, spot))
+    for (const [u, v, facing, job] of o.people) {
+      const a = local(job)
+      a.g.position.set(u, 0.05, v)
+      a.g.rotation.y = facing
+      g.add(a.g)
+      workers.push({ a, x: o.x, z: o.z, job })
+    }
   buildTerraces(scene, cut)
   buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
@@ -3247,10 +3285,11 @@ const BUSY = [[0, 0, 200], [150, -80, 130], [-110, 140, 110], [-150, 80, 90], [-
 let counted = 0
 export const laneCount = () => counted
 export function thinned(outer, over) {
-  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r))
+  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r) && !nearStair(x, z, 45)) // (nor by the hills' stairs)
   const n = Math.max(0, Math.min(over, quiet.length))
   return Array.from({ length: n }, (_, i) => quiet[Math.floor((i * quiet.length) / n)])
 }
+const CULL_TODAY = false // on the first map, are walkers outside the picture left out as well?
 function streetLife(scene, lanes) {
   const street = crowdGround
   const carts = [],
@@ -3429,6 +3468,9 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
+  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, size: poolSize() }) : null
+  let around = 0 // the crowd's own, near him, when last drawn
+  if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shadows = instances(contact, 3040)
   const animals = []
@@ -3530,7 +3572,27 @@ function streetLife(scene, lanes) {
   // A fixed, even spread of who stays indoors (golden-ratio hash of the route).
   routes.forEach((q, j) => (q.out = (j * 0.6180339887) % 1))
   const loc = new T.Vector3()
-  function update(p, t, dt, fighting, warned, intercept) {
+  // Walkers outside the picture are not drawn: most of those about him, at some 1,650 triangles each. They walk on all the
+  // same, and cast no shadow but the spot under their feet. camera: where it stands in this very frame. whole(): everybody
+  // again, for a picture through another lens (view.js). ?cull=0 draws them all, always.
+  const asked = new URLSearchParams(globalThis.location?.search || '').get('cull')
+  let culling = asked ? asked !== '0' : PLAN ? true : CULL_TODAY
+  const frustum = new T.Frustum(), lensMatrix = new T.Matrix4(), ball = new T.Sphere(new T.Vector3(), 3)
+  let last = null, left = 0 // left: how many were in reach but not drawn
+  function again(all) {
+    if (last) update(...last, all)
+  }
+  const whole = () => left && again(true)
+  function update(p, t, dt, fighting, warned, intercept, camera = null, all = null) {
+    if (all === null) pool?.update(p, dt, { eye: camera?.position, density, others: around })
+    last = [p, t, 0, fighting, warned, intercept, camera]
+    const cull = culling && camera && !all
+    if (cull) {
+      camera.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(lensMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    }
+    left = 0
+    around = 0
     let index = 0
     function dot(x, z, type) {
       const q = (people[index++] ??= {})
@@ -3557,10 +3619,11 @@ function streetLife(scene, lanes) {
     for (const { a, pieces, batchList } of crowd) {
       let n = 0
       for (const q of batchList) {
-        if (Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
-        wander(q, dt)
+        if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
+        if (!q.pool) wander(q, dt)
         const dist = Math.hypot(q.px - p.x, q.pz - p.z)
         if (dist > 82) continue
+        if (!q.pool) around++
         // Pass to one side of the courier.
         const nx = Math.cos(q.yaw),
           nz = -Math.sin(q.yaw)
@@ -3581,6 +3644,11 @@ function streetLife(scene, lanes) {
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = q.yaw
         q.phase += dt * 7.4 * q.speed
+        if (cull) {
+          const { x: X, z: Z } = a.g.position
+          ball.center.set(X, elevation(X, Z) + deck(X, Z) + 1, Z)
+          if (!frustum.intersectsSphere(ball)) { left++; continue }
+        }
         const stride = Math.sin(q.phase) * 0.51 * q.speed
         a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
@@ -3635,6 +3703,9 @@ function streetLife(scene, lanes) {
     update,
     calls,
     people,
+    pool,
+    whole,
+    again,
     get density() {
       return density
     },

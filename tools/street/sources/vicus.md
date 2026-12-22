@@ -17,6 +17,8 @@
 - **G** The painted sign CENACVLVM LOCATVR, "upstairs flat to let". The words are ours. Painted notices of *cenacula* to let are known from Pompeii, before AD 79: CIL IV 138, [text and translation](https://pompeii.iath.virginia.edu/cti/region-vi/pansa/inscrptransl.html) (search extracts only). None found from Rome in 50 BC.
 - **K, as seen in AD 79** House of M. Epidius Rufus, Pompeii IX.1.20: a podium runs along outside the street front, with the entrance on it. [pompeii.pictures](https://pompeii.pictures/R9/9%2001%2020.htm). It gives the walk along the front of the bases. Its height and date: not found.
 - **L** Shrines to the Lares of the crossroads in each neighbourhood. Dionysius (4.14) credits King Servius with the festival, and games at it were banned in 68 BC; [Wikipedia, Compitalia](https://en.wikipedia.org/wiki/Compitalia) (Dionysius himself not opened). Altar and shrine at Ostia, Augustan and later: [ostia-antica.org](https://www.ostia-antica.org/privrel/privrel-compita-shrines.htm). Lares and snakes painted on a corner wall are known from later Pompeii (search extracts only).
+- **K, mostly from the last decades before AD 79** Painted notices at Pompeii: about 2,450 for elections and 100 for gladiatorial games, in red or black on whitewash, half of them 60 to 120 cm wide, the games' notices wider, with one phrase in very large letters. The early election notices, first century BC, were painted in red straight on tuff blocks, in plain capitals without serifs. Eeva-Maria Viitanen, "Painting Signs in Ancient Pompeii", *Arctos* 54 (2020) 285-331, [PDF](https://journal.fi/arctos/article/download/110093/72161/244380), read. The abbreviation OVF, *oro vos faciatis*, "please elect": [Google Arts, Elections in Pompeii](https://artsandculture.google.com/story/tgUBNHEcEscIJg). They give `flanknotice`: the election in red straight on the wall (**L**), the games on whitewash (**K** later, **G** for Rome in 49 BC).
+- **G** The words on `flanknotice` are ours: L. Oppius is made up. "Twenty pairs of gladiators" and the beast hunt follow the pattern of a notice from Nero's time at Pompeii (D. Lucretius Satrius Valens; [text](https://pressbooks.bccampus.ca/spectaclesintheromanworldsourcebook/chapter/marketing-and-advertising/), search extract only). "In foro" because Rome had no stone amphitheatre yet.
 - **Not found:** a room or arch over an alley in Republican Rome. The arches over the Clivus Scauri are later and hold up a church ([Turismo Roma](https://www.turismoroma.it/en/page/hidden-rome-discovering%C2%A0-clivus-scauri), search extract only). `arch` is **G**. So is `gate`.
 
 ## What is built (metres; the game's people are 2.2 tall)
@@ -36,3 +38,14 @@
 - **G** House 6.9 deep with a walled yard and a lean-to kitchen behind. First floor at 3.95 and front at 4.3 to match the shops next door. Small high slits below, shuttered windows above.
 - **L** Stuccoed rubble walls, tufa steps, doorposts and corner stones, timber floors, tiled roofs. No brick faces.
 - **G** Colours, benches, washing, the vine, the fig, the cellar doors in the high bases.
+
+## Things for blank side walls, and washing lines
+Measures and needs are in `flanks` in gallery/plan/vicus.js.
+
+| Piece | What | How sure |
+|---|---|---|
+| `flankvine` | a vine on a party wall, from the ground | **G** |
+| `flanknotice` | an election notice, a games notice, an old faded one, the painter's pot | see above |
+| `flankwindows` | three small barred windows with shutters, plaster fallen from a mend in mud brick | all **G**. The wall itself is rubble: Vitruvius says thin mud brick can't carry a second storey (sources/insula.md) |
+| `flankstore` | a tiled lean-to with firewood, two jars and a ladder | **G** |
+| `line5`, `line65`, `line8` | washing from wall to wall across a street | **G** |

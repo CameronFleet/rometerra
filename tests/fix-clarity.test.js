@@ -96,6 +96,31 @@ test('big notices take turns, wait behind a card and come back after it', () => 
   run(1)
   assert.deepEqual([...up], ['late'])
 })
+
+test('a card that must wait for the end of a fight steps aside, lets others pass, and is dropped once stale', () => {
+  let fight = true,
+    fresh = true
+  const up = new Set(),
+    q = noticeQueue()
+  const note = (id, o = {}) => ({ id, secs: 3, show: () => up.add(id), hide: () => up.delete(id), ...o })
+  const card = () => note('dispatch', { wait: () => fight, valid: () => fresh })
+  const run = (secs) => { for (let t = 0; t < secs; t += 0.05) q.tick(0.05) }
+  q.push(card())
+  assert.equal(up.size, 0, 'not during a fight')
+  q.push(note('level'))
+  assert.deepEqual([...up], ['level'], 'a level gained in it still shows')
+  run(4)
+  assert.deepEqual([[...up], q.waiting], [[], ['dispatch']])
+  fight = false
+  run(0.1)
+  assert.deepEqual([...up], ['dispatch'], 'after the fight')
+  fight = true
+  run(0.1)
+  assert.deepEqual([[...up], q.waiting], [[], ['dispatch']], 'a fight begins under it: away again')
+  fight = fresh = false
+  run(1)
+  assert.deepEqual([[...up], q.waiting], [[], []], 'the story has moved on')
+})
 test('a newer notice with the same id waits behind an open panel', () => {
   let panel = false
   const seen = [],

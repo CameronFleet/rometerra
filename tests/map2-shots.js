@@ -20,9 +20,13 @@ const SPOTS = {
   capitoline: [-82, -14, -1.75, 0.5, 46],
   temple: [-129, 20, 0.56, 0.3, 62],
   stairs: [-172, 34, 0.6, 0.35, 26],
+  portunus: [-222, 197, 2.85, 0.16, 30],
+  round: [-212, 253, 1.35, 0.18, 32],
+  tabularium: [-82, -52, 0.45, 0.16, 34],
+  'tabularium-wide': [-62, -22, 0.7, 0.35, 85],
   esquiline: [560, -415, -0.65, 0.5, 45],
 }
-// SPOTS=file.json: other places, in the same form.
+// SPOTS=file.json: other places, in the same form. EXTRA='&pool=0': more for the address.
 if (process.env.SPOTS) {
   for (const k of Object.keys(SPOTS)) delete SPOTS[k]
   Object.assign(SPOTS, JSON.parse(readFileSync(process.env.SPOTS, 'utf8')))
@@ -47,7 +51,7 @@ try {
     localStorage.setItem(k, JSON.stringify(s))
     localStorage.setItem('rometerra.guide', JSON.stringify({ off: true }))
   }, [saveKey, s])
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=2')
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=' + (process.env.ROME_MAP || 2) + (process.env.EXTRA || ''))
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
   console.log('ready after', await page.evaluate(() => Math.round(performance.now())), 'ms')
   await page.click('#begin')

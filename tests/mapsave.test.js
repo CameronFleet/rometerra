@@ -18,7 +18,7 @@ const root = new URL('..', import.meta.url).pathname
 const dirs = []
 const builds = {}
 // The live builds before this one, and m3 with the barge. Add a build here when it goes live.
-for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72']) {
+for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72', '9844671']) {
   const dir = mkdtempSync(join(tmpdir(), 'rome-map-' + id + '-'))
   dirs.push(dir)
   execFileSync('sh', ['-c', 'git archive ' + id + ' -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: root })
@@ -314,9 +314,51 @@ test('a step beside him: where an older build writes the save next to him, he co
       n++
       const q = open(old.write(old.open(write({ ...fresh(), ...p }))))
       assert.ok(walkable(q.x, q.z) && sideOf(q) === sideOf(p), JSON.stringify([p, q]))
+      // Two are accepted beyond a building, 27 steps round on plan v3.1: first-map (-427, -112) and (-359, -111). If a plan
+      // takes one of them past 30, name it here; don't raise the limit (docs/BIGGER-ROME.md).
       assert.ok(apart(p, q) < 25 && steps(p, q, 30) <= 30, JSON.stringify([p, q]))
     }
   assert.ok(n > 300, n + ' tried')
+})
+test('ground that is a cliff now: he comes out at about the height he stood at, if there is any such ground near', async () => {
+  const { elevation } = await import('../geography.js')
+  const old = builds['2479a72'].world,
+    [x0, x1, z0, z1] = old.bounds
+  let moved = 0
+  for (let x = x0; x <= x1; x++)
+    for (let z = z0; z <= z1; z++) {
+      if ((x * 3 + z) % 23 || !old.walkable(x, z) || old.shopAt({ x, z })) continue
+      if (old.landmarkLots.some((o) => toLocal(o, x, z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 0.2))) continue
+      const at = { x: Math.round(x * 1.25), z: Math.round(z * 1.25) }
+      if (walkable(at.x, at.z) && !world.shopAt(at)) continue
+      moved++
+      const q = forward({ x, z }),
+        h = elevation(x * 1.25, z * 1.25)
+      if (Math.abs(elevation(q.x, q.z) - h) <= 6 || Math.hypot(x + 150, z - 90) <= 8) continue
+      for (let i = -8; i <= 8; i++)
+        for (let j = -8; j <= 8; j++) {
+          const c = { x: at.x + i, z: at.z + j }
+          assert.ok(!walkable(c.x, c.z) || world.shopAt(c) || sideOf(c) !== sideOf({ x, z }, 1) || Math.abs(elevation(c.x, c.z) - h) > 2, JSON.stringify([{ x, z }, q, c]))
+        }
+    }
+  assert.ok(moved > 500, moved + ' moved')
+})
+test('opened, saved and rolled back without a step: every place in the file is the very one it had', () => {
+  const old = builds['2479a72']
+  for (const p of [{ x: 230, z: 155 }, ...anywhere(old.world, 300)]) {
+    const s = full(old.world.nearest(p), old.world),
+      file = JSON.parse(old.write(s)),
+      spots = (f) => [f, ...f.ground, ...f.watch.board.foes].map((q) => [q.x, q.z])
+    let now = open(json(file))
+    for (let i = 0; i < 3; i++) {
+      const text = write(now)
+      assert.deepEqual(spots(JSON.parse(text)), spots(file))
+      now = open(text)
+    }
+    // A step, and it is his new place that counts.
+    const to = world.nearest({ x: now.x + 9, z: now.z + 7 })
+    if (apart(to, now) > 4) assert.notDeepEqual(spots(JSON.parse(write({ ...now, ...to })))[0], spots(file)[0])
+  }
 })
 test('things put aside for a later build are converted with the rest', () => {
   const at = world.nearest({ x: 250, z: 300 })

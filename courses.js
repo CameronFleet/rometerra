@@ -2,7 +2,7 @@
 // spina, and the Campus Martius course (a run, a hurdle to jump, a swim at the Tiber bathing
 // place, round the Saepta, and back). Repeatable; XP per finish from W1 (TUNE.courses), best times
 // kept in s.athletics.best (seconds, one decimal). Pure: no DOM.
-import { city } from './extent.js'
+import { MAP, city } from './extent.js'
 import { moved, onCourse } from './places-2.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
@@ -27,7 +27,7 @@ export const courses = {
   campus: {
     id: 'campus',
     name: 'Campus Martius course',
-    sub: 'Athletics course · run, jump the ditch, swim the bend, round the Saepta',
+    sub: 'Athletics course · run, jump the ditch, swim the bend, round the ' + (MAP.version > 1 ? 'amphitheatre' : 'Saepta'),
     start: { x: -230, z: -560 },
     gates: [
       { x: -300, z: -640 },
