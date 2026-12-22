@@ -37,7 +37,7 @@ export function buildTerraces(scene, cut) {
     }
     cut.terraces.push(o.entry)
   }
-  town = new Town({ root: scene, kit, things, near: { most: 240, reach: 110 }, mid: { reach: 300 }, triangles: 220000, name: 'hills', rigid: true, sights: true, dots: 60 })
+  town = new Town({ root: scene, kit, things, near: { most: 240, reach: 110 }, mid: { reach: 300 }, triangles: 220000, name: 'hills', rigid: true, sights: true, dots: 100 })
   strips(scene, banks)
   raise(banks)
 }

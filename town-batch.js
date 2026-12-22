@@ -13,7 +13,8 @@ import { SHADE, GLOW, SWAY } from './town-mesh.js'
 import { elevation } from './geography.js'
 import { Squares } from './squares.js'
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
-const CHANGE = 0.35 // seconds
+const TALL = 10 // metres: something this high changes at the distances given; higher ones further off, lower ones nearer
+const CHANGE = 0.35, SLOW = 0.9 // seconds (SLOW: on the bigger map, where changes are far off and should not catch the eye)
 const ROW = 256 // instances to a line of the colours' picture (one line each ran past the tallest picture a phone can hold)
 const FAR = 0, MID = 1, NEAR = 2, NAMES = ['far', 'mid', 'near']
 
@@ -155,6 +156,7 @@ export class Town {
       o.lift = rigid ? 0 : elevation(o.x, o.z)
       o.ball = new T.Sphere(new T.Vector3(o.x, o.y + o.lift, o.z), o.r + 1)
       o.group ??= new T.Group()
+      if (sights && o.height) o.small ??= Math.min(1.15, Math.max(0.8, TALL / o.height))
       o.faded = o.hidden = o.shown = false
     }
     const batch = (this.batch = new Batch(whole, n, models, this.stone(), (id) => this.boxOf(id)))
@@ -263,7 +265,7 @@ export class Town {
     sight.length = 0
     for (const o of this.list) {
       const d = Math.hypot(o.x - x, o.y + o.lift - y, o.z - z)
-      o.away = Math.max(0, d - o.r * 0.7) * (o.small || 1) // (what is low is as small on the screen as a house much further off)
+      o.away = Math.max(0, d - o.r * 0.7) * (o.small || 1) // (small: how much further off it would be if it were as high as most: what counts is its size on the screen)
       o.seen = this.frustum.intersectsSphere(o.ball)
       if (o.away < this.mid.reach * 1.2) {
         o.key = o.away * (o.want === NEAR ? 0.88 : 1)
@@ -298,7 +300,7 @@ export class Town {
     // Changes under way.
     for (let i = this.changing.length - 1; i >= 0; i--) {
       const c = this.changing[i], { o } = c
-      c.mix += dt / CHANGE
+      c.mix += dt / (this.sights ? SLOW : CHANGE)
       if (c.mix < 1 && o.seen && !o.faded && !o.hidden) {
         for (const [m, sign] of c.meshes) m.material.share.value = sign > 0 ? Math.max(0.001, c.mix) : -c.mix
         continue
@@ -312,7 +314,7 @@ export class Town {
     for (const o of this.list) {
       if (o.want !== o.level && !o.change) {
         const free = o.seen && o.shown && !o.faded && !o.hidden && !still && o.away < 260 ? dots.filter((m) => !m.busy) : []
-        if (free.length >= o.parts.length * 2 + (o.small ? dots.length / 2 : 0)) {
+        if (free.length >= o.parts.length * 2 + (o.small > 2 ? dots.length / 2 : 0)) {
           const c = (o.change = { o, to: o.want, mix: 0.001, meshes: [] })
           o.parts.forEach((p, i) => {
             for (const [m, level, sign] of [[free[i * 2], o.want, 1], [free[i * 2 + 1], o.level, -1]]) {
