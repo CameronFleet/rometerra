@@ -1117,16 +1117,19 @@ body.desk #placeCard{top:20px}
 /* The bigger city's map: a painted sheet with its names on it, and as little as possible over it. */
 #veil section.grandMap{background:#dccf9a}
 .grand .mapStage{overflow:hidden}
-#veil section.grandMap>.close,.grand #mapHandle,.grand #mapWhole,.grand #mapShowing{position:absolute;z-index:4;display:flex;align-items:center;gap:7px;min-width:48px;height:48px;margin:0;padding:0 16px;border-radius:12px;background:#fbf0d3;color:#3a2215;border:2px solid #3a2215;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540;font:600 16px/1 Cinzel,Georgia,serif;letter-spacing:.02em;white-space:nowrap}
+#veil section.grandMap>.close,.grand #mapHandle,.grand #mapShowing{position:absolute;z-index:4;display:flex;align-items:center;gap:7px;min-width:48px;height:48px;margin:0;padding:0 16px;border-radius:12px;background:#fbf0d3;color:#3a2215;border:2px solid #3a2215;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540;font:600 16px/1 Cinzel,Georgia,serif;letter-spacing:.02em;white-space:nowrap}
 #veil section.grandMap>.close{top:calc(var(--top) - 4px);right:12px;width:48px;padding:0;justify-content:center;font:400 26px/1 system-ui,sans-serif}
 .grand #mapHandle{top:calc(var(--top) - 4px);left:12px;right:auto;padding:0 10px;gap:5px}
 .grand #mapHandle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
-.grand #mapShowing{top:calc(var(--top) + 52px);left:12px;padding:0 14px;background:#8e1f14;color:#fff3d3;font-size:14px}
+.grand #mapShowing{bottom:calc(var(--safe) + 14px + 2*var(--seal) + 14px);left:12px;padding:0 14px;background:#8e1f14;color:#fff3d3;font-size:14px}
 .grand #mapShowing b{font:400 20px/1 system-ui,sans-serif}
-.grand #mapWhole{left:12px;bottom:calc(var(--safe) + 14px)}
-.grand #mapWhole .back,.grand #city[data-far='1']~#mapWhole .out{display:none}
-.grand #city[data-far='1']~#mapWhole .back{display:inline}
-.grand #mapShowing[hidden],.grand #mapWhole:has(~#destination:not([hidden])){display:none}
+.grand #mapWhole{display:grid;place-items:center}
+.grand #mapWhole svg{grid-area:1/1;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.grand #mapWhole .dot{fill:#c2261a;stroke:none}
+.grand #mapWhole .back,.grand #city[data-back='1']~.zoomSet .out{visibility:hidden}
+.grand #city[data-back='1']~.zoomSet .back{visibility:visible}
+/* While a card is open it has the bottom of the screen to itself. */
+.grand :is(#mapShowing,.seals,.zoomSet):has(~#destination:not([hidden])),.grand #mapShowing[hidden]{display:none}
 #veil section.grandMap #destination{left:12px;right:12px;bottom:calc(var(--safe) + 12px);width:auto;max-width:420px;padding:13px 16px 14px;background:#fbf0d3;color:#3a2215;border:2px solid #3a2215;border-radius:14px;box-shadow:0 2px 0 #3a221566,0 6px 20px #3a221559}
 section.grandMap #destination :is(strong,p,small){text-align:left}
 section.grandMap #destination strong{display:block;margin-right:42px;font:600 20px/1.2 Cinzel,Georgia,serif;color:#8e1f14}
@@ -1152,14 +1155,14 @@ body.mapDrawer .grand .mapScrim{display:block;position:absolute;inset:0;z-index:
 .grand .place small{display:block;font:500 14px/1.3 system-ui,sans-serif;color:#6b4a30;margin:0}
 .grand .all{display:block;min-height:46px;padding:0 4px;background:none;color:#a3200f;font:600 16px/1 system-ui,sans-serif}
 .grand #mapList .more{font-size:15px;color:#6b4a30}
-@media (min-width:721px){.grand #mapSide{inset:0 auto 0 0;width:360px;height:auto;border-radius:0;border-top:0;border-right:3px solid #3a2215;padding-top:calc(var(--top) - 4px);translate:-104% 0}.grand .mapScrim{display:none!important}.grand #mapWhole{left:12px}}
+@media (min-width:721px){.grand #mapSide{inset:0 auto 0 0;width:360px;height:auto;border-radius:0;border-top:0;border-right:3px solid #3a2215;padding-top:calc(var(--top) - 4px);translate:-104% 0}.grand .mapScrim{display:none!important}}
 /* The seals: red wax, pressed in when only that kind is shown. And the zoom buttons, for one hand. */
-.grand .seals{position:absolute;z-index:3;left:102px;right:66px;top:calc(var(--top) - 6px);display:flex;justify-content:space-evenly;pointer-events:none}
-.grand .seal{pointer-events:auto;display:grid;justify-items:center;align-content:center;gap:1px;width:52px;height:52px;padding:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#c9402c,#9c2416 62%,#7d1a0f);color:#fff3d3;border:2px solid #5c120a;box-shadow:0 2px 5px #3a221566}
+.grand{--seal:52px}
+.grand .seals{position:absolute;z-index:3;left:10px;bottom:calc(var(--safe) + 14px);display:grid;grid-template-columns:repeat(2,var(--seal));gap:4px;pointer-events:none}
+.grand .seal{pointer-events:auto;display:grid;justify-items:center;align-content:center;gap:1px;width:var(--seal);height:var(--seal);padding:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#c9402c,#9c2416 62%,#7d1a0f);color:#fff3d3;border:2px solid #5c120a;box-shadow:0 2px 5px #3a221566}
 .grand .seal svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .grand .seal span{font:700 10.5px/1 system-ui,sans-serif}
-@media (max-width:380px){.grand .seal{width:48px;height:48px}.grand .seal span{font-size:9.5px}}
-@media (min-width:721px){.grand .seals{left:50%;right:auto;translate:-50%;gap:10px}}
+@media (max-width:360px){.grand{--seal:48px}.grand .seal span{font-size:9.5px}}
 .grand .seal[aria-pressed='true']{background:#fff3d3;color:#8e1f14;border-color:#8e1f14}
 section.grandMap .zoomSet{right:12px;bottom:calc(var(--safe) + 14px);background:#fbf0d3;border:2px solid #3a2215;border-radius:12px;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540}
 section.grandMap .zoomSet button{width:46px;height:46px;color:#3a2215;font-size:25px}

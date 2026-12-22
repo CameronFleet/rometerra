@@ -1379,7 +1379,7 @@ function mapAct(a, k) {
     $('#mapList').scrollTop = 0
   } else if (a === 'mapwhole') {
     // One button: the whole city, and back to where he stands.
-    if ($('#city').dataset.far) cityMap.centre(p)
+    if ($('#city').dataset.back) cityMap.centre(p)
     else cityMap.zoom(0)
     return true
   } else if (a === 'filter') {
@@ -1674,9 +1674,9 @@ function menu(name, auto = false) {
       '<div class="cmap grand"><div class="mapStage"><canvas id="city" width="10" height="10" aria-label="Map of Rome"></canvas>' +
         '<button id="mapHandle" data-over data-act="drawer" aria-controls="mapSide" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Find</button>' +
         '<button id="mapShowing" data-over data-act="mapkind " hidden></button>' +
-        '<button id="mapWhole" data-over data-act="mapwhole"><span class="out">Whole city</span><span class="back">Back to me</span></button>' +
         '<div class="seals">' + seals.map(([kind, label, path]) => '<button class="seal" data-over data-kind="' + kind + '" data-act="mapkind ' + kind + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg><span>' + label + '</span></button>').join('') + '</div>' +
-        '<div class="zoomSet" data-over><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button></div>' +
+        // (The top one: the whole city while he is in view, and back to him when he isn't, or from the whole city. map.js says which.)
+        '<div class="zoomSet" data-over><button id="mapWhole" data-act="mapwhole" aria-label="Show the whole city"><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><svg class="back" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="dot" cx="12" cy="12" r="2.4"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg></button><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button></div>' +
         '<div id="destination" data-over hidden></div></div>' +
         '<button class="mapScrim" data-act="drawer" aria-label="Back to the map" tabindex="-1"></button><aside id="mapSide" aria-label="Find a place"><div class="top"><input id="mapSearch" type="search" placeholder="Find a place or a person" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><button data-act="drawer" aria-label="Back to the map">×</button></div><div id="mapFilters"></div><div id="mapList"></div></aside></div>',
       'wide cityMap grandMap',

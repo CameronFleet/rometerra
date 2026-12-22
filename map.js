@@ -1354,7 +1354,15 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     el.mapView = m
     el.dataset.tier = lodTier(m.scale / fit())
     el.dataset.ratio = (m.scale / fit()).toFixed(2)
-    if (skin) el.dataset.far = m.scale < fit() * 1.25 ? '1' : ''
+    if (skin) {
+      el.dataset.far = m.scale < fit() * 1.25 ? '1' : ''
+      // The button over the zoom: back to him, or the whole city.
+      const x = m.hw + (d.p.x - m.x) * m.scale, y = m.hh + (d.p.z - m.z) * m.scale, back = el.dataset.far || x < 0 || y < 0 || x > W() || y > H() ? '1' : ''
+      if (back !== el.dataset.back) {
+        el.dataset.back = back
+        el.closest('section')?.querySelector('#mapWhole')?.setAttribute('aria-label', back ? 'Back to me' : 'Show the whole city')
+      }
+    }
   }
   function redraw() {
     if (!frame) frame = requestAnimationFrame(render)
