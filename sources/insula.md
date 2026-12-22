@@ -30,3 +30,17 @@
 - **L** One street door to the stairs, apart from the shops. Small upright windows, no two rows quite in line; wooden shutters. No glass.
 - **G** Colours of plaster and shutters, washing, pots, pergola, roof terrace, open top gallery, hipped roof, balcony depth (0.9-1.1), the tilt (about 3 degrees), the back shed, the letting sign. Juvenal's props and patches are a satirist's, 150 years later, but Cicero's cracks are of the time.
 - Openings on the front, to count: `balcony` 2 shops, 1 street door; `leaning` 1 shop, 1 door; `tower` 2 shops, 1 door in the wing; `row` 2 shops, 1 door.
+
+## The two low houses (`low`, `cottage`)
+Only some of the 14 x 12 lots should be tall, and Ostia needs small houses too. No plain two-storey house of about 50 BC in Rome was found to copy.
+- **K** People in Rome kept pigeon houses on their roofs, "some of them represent an investment of more than one hundred thousand sesterces"; a good pair sold for 200. Tame birds were usually white. A plank two palms broad (about 0.15 m) ran under each rank of nests, and the edges of the openings were smeared with light stucco. Varro, *On Farming* 3.7 (37 BC), tr. Harrison, [Gutenberg 12140](https://www.gutenberg.org/ebooks/12140).
+- **K, later telling** A famous floor by Sosus at Pergamon showed a dove drinking and others preening on the bowl's rim: Pliny the Elder, quoted in [Brewer](https://www.fromoldbooks.org/Brewer-DictionaryOfPhraseAndFable/p/plinys-doves.html). It gave the painted panel by the poulterer's shop (**G**).
+- **L** Half-timbered gables, tiled roofs, a shop below and rooms above: as for the blocks (Vitruvius 2.8, Herculaneum III.13-15).
+- **G** Everything else: who lives there, sizes, the pigeon house as a tower over the stairs (Varro says only "on their roofs"), planks wider than his so they read on a phone, the kitchen, yard and fig tree, the loft door with its ladder, the osiers, the cat.
+
+| | Fits in | Body | Eaves / ridge | Outline |
+|---|---|---|---|---|
+| `low` | 14 x 12 | 12.6 x 6.2, kitchen and walled yard behind | 6.7 / 8.1, tower 10.7 | long low roof along the street, white pigeon tower at the right corner |
+| `cottage` | 10 x 9 | 7.8 x 6.4 | front 4.85, back 4.05 / 6.35 | uneven roof, short in front and long behind, a loft gable breaking the eave, a ladder |
+
+Openings on the front, to count: `low` 1 shop, 1 street door (in the tower), 4 upstairs windows and 1 in the tower; pigeon holes 3 rows of 4 on the front and right, 2 rows on the left, 1 behind. `cottage` 1 shop, 1 door, 1 loft door.
