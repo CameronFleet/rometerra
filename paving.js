@@ -184,7 +184,13 @@ const levelFront = ({ x, z, yaw, w, from, to }) => {
   for (let k = 0; k < hs.length; k += 3) if (Math.abs(hs[k] - hs[k + 2]) > 0.35 * (to - from)) return false
   return !terraceWalls.some((o) => o.segs.some((q) => Math.abs(q.x - x) < q.l + 20 && Math.abs(q.z - z) < q.l + 20 && spots.some(([a, b]) => { const n = byWall(q, a, b); return n && n.back > -0.6 && n.back < 3.6 })))
 }
-export const frontsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })).filter(levelFront)
+// Each has its number (n), by which it lies a little higher or lower than its neighbours; a house that is left out keeps its own.
+export const frontsOf = (homes) => {
+  const all = [...homes]
+  for (const h of [...(homes.leftOut || [])].reverse()) all.splice(h.before, 0, h)
+  return stripsOf(all).map((f, n) => ({ ...f, n })).filter((f) => !f.gone)
+}
+const stripsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ gone: h.of.plot.gone, x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })).filter(levelFront)
 // Where the ground falls away beside a house, a base of masonry under its walls, down into the ground: [{ x, z, floor,
 // sides: [[from, to] ...] }], each place as [x, z, height of the ground there].
 const BASE = 0.06 // metres: less of a gap than this is not seen
@@ -383,7 +389,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       quad(buf, [p[0], foot - p[2], p[1]], [q[0], foot - q[2], q[1]], [q[0], floor + 0.04 - q[2], q[1]], [p[0], floor + 0.04 - p[2], p[1]], null, 0xa9956f)
     }
   }
-  for (const [i, { x, z, yaw, w, from, to }] of fronts.entries()) {
+  for (const [k, { x, z, yaw, w, from, to, n: i = k }] of fronts.entries()) {
     if (skip(x, z)) continue
     yield
     const c = Math.cos(yaw), s = Math.sin(yaw), y = 0.045 + (i % 4) * (PLAN ? 0.012 : 0.002) // (far enough apart not to flicker where two overlap)
