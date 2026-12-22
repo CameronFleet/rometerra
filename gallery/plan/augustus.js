@@ -14,7 +14,7 @@ export const D = {
   upper: 4.4, upperBeam: 1.0, ceiling: 14.45, ridge: 17.6, eave: 15.3, low: 12.3, lowEave: 9.7,
   pass: { z: 11.13, half: 1.6, high: 4.4, down: 38.7 }, // the way to Nerva and to Trajan, between the two courts
   // temple
-  pod: s(3.55), side: 12.1, front: -11.1, run: 0.32, steps: 17, stair: 9.35, cheek: -5.9, cols: 8, gap: s(4.5), row: -12.3, height: s(15.3), thick: s(1.76), beams: 3.2,
+  pod: s(3.55), side: 12.1, front: -11.1, run: 0.32, steps: 17, stair: 9.35, cheek: -5.9, cols: 8, gap: s(4.5), row: -12.3, height: s(17.76), thick: s(1.77), beams: 2.56,
   cella: 8.15, cellaIn: 7.3, cellaFront: -21.2, cellaDoor: -22.2, door: 3.0, doorHigh: 7.8, chord: -37.0, apse: 5.6, apseDeep: 3.3, inner: 7, innerX: 6.0, innerGap: 2.12, innerFrom: -23.5, room: 10.4,
   altar: { half: 3.0, z0: -8.3, z1: -5.5, h: 2.3 }, fountain: [10.9, -4.95],
   // the great wall: north-east side, crooked because the neighbours stayed
@@ -44,7 +44,7 @@ const near = (x, z, a, c, d) => hypot(x - a, z - c) < d
 export function height(x, z) {
   const ax = abs(x), P = D.pod
   // ---- outside the lot, and the ways through its edges
-  if (z > 42.3) { if (z > 43.9) return z < 58 && ax < 60 ? 0 : null; return abs(x - D.gate.x) < D.gate.half - 0.3 || abs(x) < D.caesar.half - 0.3 ? 0 : null }
+  if (z > 42.3) { if (z < 44.65 && abs(abs(x - D.gate.x) - D.gate.half - 0.68) < 0.85) return null; if (z > 43.9) return z < 58 && ax < 60 ? 0 : null; return abs(x - D.gate.x) < D.gate.half - 0.3 || abs(x) < D.caesar.half - 0.3 ? 0 : null }
   if (ax > 39.9) { if (ax > 41.4) return ax < 52 && abs(z) < 58 ? 0 : null; return abs(z - D.pass.z) < D.pass.half - 0.3 ? 0 : null }
   // ---- behind the great wall: the Subura
   const L = off(D.wedgeL, x, z), R = off(D.wedgeR, x, z)
@@ -59,7 +59,7 @@ export function height(x, z) {
     if (ax > D.side - 0.35) return null
     if (templeCols.some(([a, c]) => near(x, z, a, c, 0.98))) return null
     if (z > D.cellaFront + 0.35) return P
-    if (ax > D.cella + 0.3) return z > -35.6 ? P : null
+    if (ax > D.cella + 0.3) return z > -35.05 ? P : null
     if (z > D.cellaDoor - 0.35) return ax < D.door - 0.35 ? P : null
     if (ax > 5.2) return null
     if (ax > D.door - 0.45 && z > D.cellaDoor - 3.2) return null // the open leaves
@@ -69,6 +69,7 @@ export function height(x, z) {
   }
   if (ax < D.side + 0.35 && z < D.front + 0.4 && ax > D.stair) return ax > D.side ? null : P
   if (ax < D.side + 0.35 && z < zs + 0.4 && z > D.front) {
+    if (near(ax, z, D.fountain[0], D.cheek - 0.95, 1.05)) return null // the brazier
     if (ax > D.stair + 0.35) return z < D.cheek - 0.35 && ax < D.side - 0.35 ? P : z < D.cheek + 2.2 ? null : 0
     if (ax > D.stair - 0.3) return z < D.cheek + 0.3 ? null : 0
     if (ax < D.altar.half + 0.35 && z > D.altar.z0 - 0.35) return null
@@ -113,7 +114,7 @@ const boxes = { temple: [], court: [], cliff: [], halls: [], ...Object.fromEntri
 const T = boxes.temple, C = boxes.court, K = boxes.cliff, H = boxes.halls
 for (const [x, z] of templeCols) T.push([x, z, 1.5, 1.5, D.pod, D.pod + D.height])
 for (const e of [-1, 1]) {
-  T.push([e * (D.cella + D.cellaIn) / 2, (D.cellaFront - 40.5) / 2, 0.85, 40.5 + D.cellaFront, D.pod, 16.2], [e * (D.door + D.cella) / 2, (D.cellaFront + D.cellaDoor) / 2, D.cella - D.door, 1, D.pod, 16.2])
+  T.push([e * (D.cella + D.cellaIn) / 2, (D.cellaFront - (e > 0 ? 38 : 40.5)) / 2, 0.85, (e > 0 ? 38 : 40.5) + D.cellaFront, D.pod, 16.2], [e * 10.1, -35.6, 4.1, 0.3, D.pod, 16.2], [e * (D.door + D.cella) / 2, (D.cellaFront + D.cellaDoor) / 2, D.cella - D.door, 1, D.pod, 16.2])
   T.push([e * (D.stair + D.side) / 2, (D.front + D.cheek) / 2, D.side - D.stair, D.cheek - D.front, 0, D.pod], [e * D.fountain[0], D.fountain[1], 2.1, 2, 0, 0.9], [e * D.fountain[0], D.cheek - 0.95, 1.4, 1.4, D.pod, D.pod + 2.2])
   for (const i of range(D.bays)) C.push([e * D.col, colZ(i), 0.9, 0.9, D.floor, D.floor + D.order])
   for (const c of plinths) C.push([e * 17.75, c, 1.1, 1.1, 0, 4])
@@ -122,9 +123,9 @@ for (const e of [-1, 1]) {
   for (const [a, c] of [[-31, -25.6], [0.8, D.pass.z - D.pass.half], [D.pass.z + D.pass.half, 18.9], [40.6, 42.6]]) H.push([e * (D.back + D.wall / 2), (a + c) / 2, D.wall, c - a, 0, D.low])
   for (const k of [-1, 1]) H.push([e * 35.2, D.pass.z + k * (D.pass.half + 0.5), 9.7, 1, 0, 9])
 }
-T.push([0, -29, 2 * D.side, 2 * (29 + D.front), 0, D.pod - 0.05], [0, (D.altar.z0 + D.altar.z1) / 2, 2 * D.altar.half, D.altar.z1 - D.altar.z0, 0, D.altar.h])
+T.push([0, (D.front - 35.6) / 2, 2 * D.side, 35.6 + D.front, 0, D.pod - 0.05], [-4.1, -38.8, 12.6, 6.4, 0, D.pod - 0.05], [0, (D.altar.z0 + D.altar.z1) / 2, 2 * D.altar.half, D.altar.z1 - D.altar.z0, 0, D.altar.h])
 C.push([0, D.chariot.z, D.chariot.w, D.chariot.d, 0, 6])
-{ const g = D.gate, x0 = 6.875, x1 = 40.1; C.push([(x0 + g.x - g.half) / 2, D.Z, g.x - g.half - x0, 1, 0, D.shared], [(x1 + g.x + g.half) / 2, D.Z, x1 - g.x - g.half, 1, 0, D.shared]) }
+{ const g = D.gate, x0 = 6.875, x1 = 40.1; C.push([(x0 + g.x - g.half) / 2, D.Z, g.x - g.half - x0, 1, 0, D.shared], [(x1 + g.x + g.half) / 2, D.Z, x1 - g.x - g.half, 1, 0, D.shared]); for (const e of [-1, 1]) C.push([g.x + e * (g.half + 0.68), D.Z + 0.68, 0.95, 0.65, 0, 8]) }
 for (const w of Object.values(walls)) { let u = -w.long / 2; for (const [c, h] of [...w.doors, [w.long / 2, 0]]) { const a = u, z = c - h; boxes[w.piece].push([(a + z) / 2, 0, z - a, 1, 0, D.shared]); u = c + h } }
 const run = (x0, z0, x1, z1, y = D.cliff) => { const l = hypot(x1 - x0, z1 - z0); if (l > 0.05) K.push([(x0 + x1) / 2, (z0 + z1) / 2, l, D.thickWall, 0, y, -atan2(z1 - z0, x1 - x0)]) }
 const part = ([[x0, z0], [x1, z1]], a, c) => { const l = hypot(x1 - x0, z1 - z0); run(x0 + ((x1 - x0) * a) / l, z0 + ((z1 - z0) * a) / l, x0 + ((x1 - x0) * c) / l, z0 + ((z1 - z0) * c) / l) }
@@ -157,7 +158,7 @@ export default {
   boxes, doors: { temple: [[0, D.cellaFront]], court: [[D.gate.x, D.Z]], 'wall-caesar': [[16.875, 0]], 'wall-trajan': [[D.pass.z, 0]], 'wall-nerva': [[-(D.pass.z + 4.375), 0]] },
   floor: (u, v) => height(u, v) ?? 0,
   signs: {
-    temple: [{ text: 'IMP · CAESAR · AVGVSTVS · MARTI · VLTORI', x: 0, y: D.pod + D.height + 1.52, z: D.row + 0.74, w: 19.5, h: 1.0, ink: '#7a4a1c' }],
+    temple: [{ text: 'IMP · CAESAR · AVGVSTVS · MARTI · VLTORI', x: 0, y: D.pod + D.height + 1.3, z: D.row + 0.74, w: 19.5, h: 0.8, ink: '#7a4a1c' }],
     court: [{ text: 'PATRI · PATRIAE', x: 0, y: 1.42, z: D.chariot.z + D.chariot.d / 2 - 0.32, w: 4.6, h: 0.72, ink: '#8a5320' }],
   },
   inside: {
@@ -173,7 +174,7 @@ export default {
     entrances: [{ name: 'Caesar’s forum', at: [0, 43] }, { name: 'The city gate', at: [13.8, 43] }, { name: 'Trajan’s forum', at: [-40.5, 11] }, { name: 'Nerva’s forum', at: [40.5, 11] }, { name: 'Triple arch, Subura', at: [-15, -43] }, { name: 'Single arch, Subura', at: [14.5, -43] }],
     quests: [
       { name: 'Aeneas in his niche', at: [-35, -12.5], why: 'Each statue has a name and a list of deeds under it: a riddle to read, or a line somebody has scratched out.' },
-      { name: 'The foot of the giant', at: [-24, -35.8], why: 'A quiet, dark room at the end of the long walk, with a blue curtain painted behind the statue: a place to hide something, or to meet.' },
+      { name: 'The foot of the giant', at: [-24, -35.8], why: 'A quiet, dark room at the end of the long walk, with a blue curtain painted behind the statue: a place to hide something, or to meet. On the side walls hang two pictures of Alexander by Apelles; Claudius had his face cut out and Augustus’s put in.' },
       { name: 'Before the lost standards', at: [0, -36], why: 'The eagles taken by the Parthians were kept here with Caesar’s sword. A thief once stole the helmet of Mars.' },
       { name: 'The praetor’s court', at: [-31.6, 29.7], why: 'The forum was built for the overflow of lawsuits: Cicero’s kind of room, with a judge, benches and a crowd that listens in.' },
       { name: 'Under the single arch', at: [15.2, -36.4], why: 'One step from white marble to the Subura. The neighbour whose house still leans on the wall sees everyone who comes and goes.' },

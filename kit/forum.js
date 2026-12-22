@@ -126,7 +126,7 @@ export function capital(b, r, h, color, leafy = color, half = false, slim = fals
   const e = r * 1.46
   b.box(0, h * 0.87, half ? e / 2 : 0, 2 * e, h * 0.13, half ? e : 2 * e, color, half ? 'flrd' : 'fblrd')
 }
-// The other capitals, 60 to 110 triangles.
+// The other capitals, 70 (palm) to 170 triangles.
 export function otherCapital(b, r, h, color, leafy = color, half = false, style = 'composite') {
   const a0 = half ? -pi / 2 : 0, a1 = half ? pi / 2 : tau, e = r * 1.42, ionic = style === 'ionic', palm = style === 'palm', n = palm ? 10 : 8, low = ionic ? 0 : palm ? 0.84 : 0.55
   if (ionic) b.lathe([[r * 1.02, 0, 0.7], [r * 1.22, h * 0.3], [r * 1.12, h * 0.42], [r * 1.18, h * 0.88]], half ? 4 : 8, color, a0, a1)
@@ -212,7 +212,7 @@ export function niche(b, map, u, v, w, h, deep, { back = STONE.porphyry, side = 
   const strip = (a, c, y0, y1, o) => { pane(b, q, a, c, y0, y1, o, frame); b.quad(q(a, y1, o), q(c, y1, o), q(c, y1, 0), q(a, y1, 0), frame); b.quad(q(a, y0, 0), q(c, y0, 0), q(c, y0, o), q(a, y0, o), dim(frame, 0.7)) }
   strip(l - t, l, v, v + h, 0.06); strip(r, r + t, v, v + h, 0.06); strip(l - t * 1.4, r + t * 1.4, v + h, v + h + t * 1.2, 0.12); strip(l - t * 1.2, r + t * 1.2, v - t, v, 0.12)
   if (gable) { const y = v + h + t * 1.2, e = w / 2 + t * 1.6, g = w * 0.2; b.tri(q(u - e, y, 0.05), q(u + e, y, 0.05), q(u, y + g, 0.05), back); for (const s of [-1, 1]) bar(b, q, u + s * e, y + 0.03, u, y + g, t * 0.8, 0.14, frame) }
-  if (deeds) { const y = v - t - 0.12; pane(b, q, l + 0.02, r - 0.02, y - deeds, y, 0.04, STONE.luna); if (b.level === 2) for (let i = 0, n = max(2, round(deeds / 0.17)); i < n; i++) pane(b, q, l + 0.12, r - 0.12 - (i === n - 1 ? w * 0.3 : 0), y - deeds + ((n - i - 0.62) * deeds) / n, y - deeds + ((n - i - 0.38) * deeds) / n, 0.05, 0xa06a48) }
+  if (deeds) { const y = v - t - 0.12; pane(b, q, l + 0.02, r - 0.02, y - deeds, y, 0.04, STONE.luna); if (b.level === 2) for (let i = 0, n = max(2, round(deeds / 0.17)); i < n; i++) pane(b, q, l + 0.12, r - 0.12 - (i === n - 1 ? w * 0.3 : 0), y - deeds + ((n - i - 0.62) * deeds) / n, y - deeds + ((n - i - 0.38) * deeds) / n, 0.065, 0xa06a48) }
 }
 // The face of a round arch in wedge stones; map in metres, u = 0 the middle. The wall over it is `overArch`.
 export function wedges(b, map, r, thick, spring, color, { n = 11, h = 0.08, other = color } = {}) {
@@ -275,7 +275,7 @@ export function lampStand(b, h = 2.4) {
   b.lit(1.6, () => b.at(0, h + 0.05, 0, () => b.lathe([[0.1, 0], [0.16, 0.14], [0.08, 0.36], [0, 0.56]], 4, [C.ember, C.ember, C.flame])))
 }
 // ---- people in stone. 1 tall, feet on y = 0, looking +z; scale with b.at. what: toga, priest (veiled), general, king, lady, hero (bare chest).
-export function figure(b, what = 'toga', { stone = STONE.luna, robe = STONE.ivory, cloak = robe, metal = STONE.gilt, leather = C.wine, fine = 1, pose = 1 } = {}) { // leather: a soldier's boots
+export function figure(b, what = 'toga', { stone = STONE.luna, robe = STONE.ivory, cloak = robe, metal = STONE.gilt, leather = C.wine, spear = true, fine = 1, pose = 1 } = {}) { // leather: a soldier's boots; spear: false leaves the right hand low and empty
   const war = what === 'general', long = !war && what !== 'hero', n = fine > 1 ? 12 : fine < 1 ? 6 : 8, hair = dim(stone, 0.6)
   if (!b.level) { b.lathe([[0.15, 0], [0.13, 0.5], [0.15, 0.78], [0, 0.86]], 4, robe); b.box(0, 0.86, 0, 0.11, 0.14, 0.12, stone, 'fblrt'); return }
   if (long) for (let i = 0; i < n; i++) b.at(0, 0, 0, () => b.lathe((fine < 1 ? [[0.165, 0, 0.6], [0.12, 0.45], [0.155, 0.71], [0.045, 0.845]] : [[0.165, 0, 0.6], [0.125, 0.32], [0.118, 0.54], [0.155, 0.71], [0.13, 0.79], [0.045, 0.845]]), 1, i % 2 ? robe : dim(robe, 0.78), (i * tau) / n, ((i + 1) * tau) / n), 0, [1, 1, 0.74])
@@ -290,7 +290,8 @@ export function figure(b, what = 'toga', { stone = STONE.luna, robe = STONE.ivor
   else b.at(0, 0.965, -0.012, () => b.lathe([[0.06, -0.05, 0.7], [0.064, 0], [0, 0.05]], fine < 1 ? 5 : 6, hair))
   if (fine > 1) { b.box(0, 0.925, 0.062, 0.016, 0.03, 0.022, stone, 'flrd'); for (const s of [-1, 1]) b.box(s * 0.021, 0.948, 0.052, 0.017, 0.008, 0.012, hair, 'f'); b.box(0, 0.905, 0.053, 0.026, 0.006, 0.012, hair, 'f') }
   const sleeve = long ? robe : stone, arm = (s, e, h) => { b.limb([s * 0.14, 0.77, 0], [s * e[0], e[1], e[2]], 0.043, 0.034, sleeve, fine < 1 ? 3 : 4, false); b.limb([s * e[0], e[1], e[2]], [s * h[0], h[1], h[2]], 0.033, 0.026, stone, fine < 1 ? 3 : 4, fine >= 1) }
-  if (what === 'general' || what === 'king' || what === 'hero') { arm(-1, [0.23, 0.7, 0.03], [0.27, 0.86, 0.1]); b.limb([-0.27, 0, 0.1], [-0.27, what === 'king' ? 1.02 : 1.16, 0.1], 0.013, 0.011, metal, fine < 1 ? 3 : 4, fine >= 1); if (what !== 'king') b.at(-0.27, 1.16, 0.1, () => b.lathe([[0.028, 0], [0, 0.09]], 4, metal)) }
+  if (!spear) arm(-1, [0.22, 0.61, 0.05], [0.24, 0.46, 0.16])
+  else if (what === 'general' || what === 'king' || what === 'hero') { arm(-1, [0.23, 0.7, 0.03], [0.27, 0.86, 0.1]); b.limb([-0.27, 0, 0.1], [-0.27, what === 'king' ? 1.02 : 1.16, 0.1], 0.013, 0.011, metal, fine < 1 ? 3 : 4, fine >= 1); if (what !== 'king') b.at(-0.27, 1.16, 0.1, () => b.lathe([[0.028, 0], [0, 0.09]], 4, metal)) }
   else arm(-1, [0.23, 0.64, 0.05], [0.25, 0.7, 0.18])
   arm(1, [0.22, 0.6, 0.03], [0.22, 0.6, 0.15])
   if (what === 'toga' || what === 'priest') b.limb([0.19, 0.6, 0.16], [0.26, 0.63, 0.19], 0.022, 0.022, 0xe8d3a0, 5)
