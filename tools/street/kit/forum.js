@@ -212,7 +212,7 @@ export function niche(b, map, u, v, w, h, deep, { back = STONE.porphyry, side = 
   const strip = (a, c, y0, y1, o) => { pane(b, q, a, c, y0, y1, o, frame); b.quad(q(a, y1, o), q(c, y1, o), q(c, y1, 0), q(a, y1, 0), frame); b.quad(q(a, y0, 0), q(c, y0, 0), q(c, y0, o), q(a, y0, o), dim(frame, 0.7)) }
   strip(l - t, l, v, v + h, 0.06); strip(r, r + t, v, v + h, 0.06); strip(l - t * 1.4, r + t * 1.4, v + h, v + h + t * 1.2, 0.12); strip(l - t * 1.2, r + t * 1.2, v - t, v, 0.12)
   if (gable) { const y = v + h + t * 1.2, e = w / 2 + t * 1.6, g = w * 0.2; b.tri(q(u - e, y, 0.05), q(u + e, y, 0.05), q(u, y + g, 0.05), back); for (const s of [-1, 1]) bar(b, q, u + s * e, y + 0.03, u, y + g, t * 0.8, 0.14, frame) }
-  if (deeds) { const y = v - t - 0.12; pane(b, q, l + 0.02, r - 0.02, y - deeds, y, 0.04, STONE.luna); if (b.level === 2) for (let i = 0, n = max(2, round(deeds / 0.17)); i < n; i++) pane(b, q, l + 0.12, r - 0.12 - (i === n - 1 ? w * 0.3 : 0), y - deeds + ((n - i - 0.62) * deeds) / n, y - deeds + ((n - i - 0.38) * deeds) / n, 0.05, 0xa06a48) }
+  if (deeds) { const y = v - t - 0.12; pane(b, q, l + 0.02, r - 0.02, y - deeds, y, 0.04, STONE.luna); if (b.level === 2) for (let i = 0, n = max(2, round(deeds / 0.17)); i < n; i++) pane(b, q, l + 0.12, r - 0.12 - (i === n - 1 ? w * 0.3 : 0), y - deeds + ((n - i - 0.62) * deeds) / n, y - deeds + ((n - i - 0.38) * deeds) / n, 0.065, 0xa06a48) }
 }
 // The face of a round arch in wedge stones; map in metres, u = 0 the middle. The wall over it is `overArch`.
 export function wedges(b, map, r, thick, spring, color, { n = 11, h = 0.08, other = color } = {}) {
