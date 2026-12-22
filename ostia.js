@@ -250,13 +250,13 @@ export const GATES = BUILDINGS.filter((o) => o.name)
 // ---- Boats and ships. afloat: never on ground he can reach, so they need no footprint of their own.
 export const SHIPS = [
   { k: 'barge', x: -26, z: -115.6, yaw: 0, id: 'barge' }, // the one that brings him
-  { k: 'bargeLoaded', x: 8, z: -115.6, yaw: Math.PI },
-  { k: 'barge', x: 128, z: -115.8, yaw: Math.PI, tint: [0xe8d2c0] },
+  { k: 'bargeLoaded', x: 8, z: -115.6, yaw: 0, flip: true },
+  { k: 'barge', x: 128, z: -115.8, yaw: 0, flip: true, tint: [0xe8d2c0] },
   { k: 'corbita', x: 52, z: -117, yaw: 0, id: 'grain-ship' }, // lightened off the bar, then towed up: 4.2's ship
-  { k: 'coaster', x: 92, z: -115.4, yaw: Math.PI, tint: [0xdcc8b4] },
+  { k: 'coaster', x: 92, z: -115.4, yaw: 0, flip: true, tint: [0xdcc8b4] },
   { k: 'coaster', x: -72, z: -115.4, yaw: 0 },
   { k: 'skiff', x: -108, z: -114.4, yaw: 0.1 },
-  { k: 'skiff', x: -118, z: -114.8, yaw: Math.PI - 0.12, tint: [0xd8e4e0] },
+  { k: 'skiff', x: -118, z: -114.8, yaw: -0.12, flip: true, tint: [0xd8e4e0] },
   { k: 'skiff', x: 168, z: -114.4, yaw: 0.06 },
   { k: 'bargeLoaded', x: 112, z: -196, yaw: Math.PI + 0.04, tint: [0xf0dcc8] }, // on the tow rope
   { k: 'corbitaSail', x: -262, z: -168, yaw: 2.75 },
@@ -275,10 +275,13 @@ prop('crane', 118, -108.2, -0.2, [4.4, 4.4])
 for (const [x, y] of [[-40, 0.2], [-12, 1.4], [22, 0.6], [66, 2.2], [82, 0], [104, 1], [142, 0.5]]) prop('sacks', x, -108.4, y, [2.8, 2])
 for (const [x, y] of [[-56, 0], [-4, 0.2], [58, -0.2], [96, 0.1], [150, 0]]) prop('amphorae', x, -108.6, y, [3, 1.8])
 for (const [x, y] of [[-66, 0.4], [30, 0], [74, 0.3], [134, -0.2], [-98, 0.2]]) prop('crates', x, -108.4, y, [2.6, 1.8])
-for (const [x, y] of [[-34, 0], [14, 0.8], [50, 0.3], [110, 1.2], [-84, 0], [160, 0.5]]) prop('ropes', x, -110, y, 0.7)
-for (let x = -140; x <= 184; x += 12) prop('bollard', x, -111.2, 0, 0.35)
+for (const [x, y] of [[-34, 0], [16.6, 0.8], [50, 0.3], [110, 1.2], [-84, 0], [160, 0.5]]) prop('ropes', x, -110, y, 0.7)
+// Bollards where the ropes of what is moored come ashore, and more between them.
+const posts = SHIPS.filter((o) => o.z > -117 && /^(barge|coaster)/.test(o.k)).flatMap((o) => (o.k === 'coaster' ? [-4.6, 4.6] : [-6.26, 6.26]).map((u) => o.x + u))
+for (let x = -140; x <= 184; x += 12) if (posts.every((q) => Math.abs(q - x) > 5)) posts.push(x)
+for (const x of posts) prop('bollard', x, -111.2, 0, 0.35)
 // Goods between ship and store: heaps along the back of the quay, barrows on their way.
-for (const [k, x, z, y, r] of [['handcart', 30, -103.6, 0.1, [2.4, 1.2]], ['handcart', 62.6, -103.8, 3.0, [2.4, 1.2]], ['handcart', 108, -103.6, 0.2, [2.4, 1.2]], ['handcart', -52, -103.8, 0.1, [2.4, 1.2]], ['sacks', 46.2, -108.9, 0.1, [2.8, 2]], ['crates', 32.4, -107.2, 0.5, [2.6, 1.8]], ['amphorae', 43, -108.7, 0.1, [3, 1.8]], ['sacks', 112.4, -106.6, 0.4, [2.8, 2]], ['crates', 122.6, -108.6, 0.1, [2.6, 1.8]], ['timber', -118, -107.4, 0.1, [5, 1.8]], ['amphorae', 126.4, -105, 0.4, [3, 1.8]], ['dolia', 137, -105.6, 0.2, [4, 1.6]], ['sacks', 15, -90.2, 0.2, [2.8, 2]], ['sacks', 39.4, -90.2, 0.1, [2.8, 2]], ['crates', 146, -90.2, 0, [2.6, 1.8]], ['amphorae', -40, -89.6, 0, [3, 1.8]], ['crates', -46.4, -89.4, 0.2, [2.6, 1.8]], ['timber', -76, -108.6, 0, [5, 1.8]], ['ropes', -100, -106, 0, 0.7], ['nets', -128, -108.8, 0.1, [6, 0.8]], ['fishingBoat', -108, -106.6, 0.3, [5.4, 2.2]]]) prop(k, x, z, y, r)
+for (const [k, x, z, y, r] of [['handcart', 30, -103.6, 0.1, [2.4, 1.2]], ['handcart', 62.6, -103.8, 3.0, [2.4, 1.2]], ['handcart', 108, -103.6, 0.2, [2.4, 1.2]], ['handcart', -52, -103.8, 0.1, [2.4, 1.2]], ['sacks', 46.2, -108.9, 0.1, [2.8, 2]], ['crates', 32.4, -107.2, 0.5, [2.6, 1.8]], ['amphorae', 43, -108.7, 0.1, [3, 1.8]], ['sacks', 112.4, -106.6, 0.4, [2.8, 2]], ['crates', 122.6, -108.6, 0.1, [2.6, 1.8]], ['timber', -118, -107.4, 0.1, [5, 1.8]], ['amphorae', 126.4, -105, 0.4, [3, 1.8]], ['dolia', 137, -105.6, 0.2, [4, 1.6]], ['sacks', 15, -90.2, 0.2, [2.8, 2]], ['sacks', 39.4, -90.2, 0.1, [2.8, 2]], ['crates', 146, -90.2, 0, [2.6, 1.8]], ['amphorae', -40, -89.6, 0, [3, 1.8]], ['crates', -46.4, -89.4, 0.2, [2.6, 1.8]], ['timber', -76, -108.6, 0, [5, 1.8]], ['ropes', -100, -106, 0, 0.7], ['timber', -126.6, -75.4, 0.5, [5, 1.8]], ['crates', -133.6, -76, 0.4, [2.6, 1.8]], ['ropes', -131, -73.4, 0, 0.7], ['nets', -128, -108.8, 0.1, [6, 0.8]], ['fishingBoat', -108, -106.6, 0.3, [5.4, 2.2]]]) prop(k, x, z, y, r)
 prop('dolia', 178, -84, HALF, [4, 1.6]), prop('dolia', -62, -87, 0, [4, 1.6])
 prop('timber', -88, -90.6, 0, [5, 1.8]), prop('timber', -136, -106.8, 0.1, [5, 1.8])
 prop('stocks', -134, -66, -0.8, [11, 4.6]) // the boatyard's hull
@@ -358,6 +361,8 @@ for (const [x, z] of [[-190, 28], [-193, 98], [-193, 132], [-188, -34]]) prop('f
 for (const [x, z, y] of [[-184, 38, 1.5], [-184, 104, 1.6], [-182, 138, 1.4], [-183, -2, 1.7]]) prop('nets', x, z, y, [6, 0.8])
 prop('fishRack', -188, 70, 0, [4, 1.6]), prop('fishRack', -180, -48, 0.2, [4, 1.6]), prop('ropes', -196, 74, 0, 0.7), prop('crates', -189, 91, 0.5, [2.6, 1.8])
 for (const [k, x, z, y, r, t] of [['fishingBoat', -194.6, 24, 1.3, [5.4, 2.2], [0xe8b08a]], ['fishingBoat', -191, 84, 1.9, [5.4, 2.2], [0xb8cfa8]], ['fishingBoat', -190, 126, 1.2, [5.4, 2.2], [0x9fc4c0]], ['fishRack', -188.6, 34, 0.2, [4, 1.6]], ['ropes', -190.6, 20, 0, 0.7], ['amphorae', -181.6, 88, 1.5, [3, 1.8]], ['timber', -190, 139, 0.6, [5, 1.8]], ['crates', -186.6, 123, 0.4, [2.6, 1.8]], ['nets', -188, -16, 1.5, [6, 0.8]], ['fishingBoat', -190, -44, 1.7, [5.4, 2.2], [0xf2dcb0]], ['crates', -190.4, 9.4, 1.2, [2.6, 1.8]], ['fishRack', -142, 206, 0.5, [4, 1.6]], ['timber', -136, 219, 0.7, [5, 1.8]], ['skiffAshore', -152.6, 247, 0.9, [5.6, 2.2]], ['crates', -134.4, 235, 0.2, [2.6, 1.8]]]) prop(k === 'skiffAshore' ? 'fishingBoat' : k, x, z, y, r, t)
+// Between the walk and the water: a boat just drawn up, a drying net, driftwood.
+for (const [k, x, z, y, r, t] of [['fishingBoat', -210, 80, 0.25, [5.4, 2.2], [0xe8b08a]], ['ropes', -208.4, 84.4, 0, 0.7], ['nets', -209.4, 106, 1.5, [6, 0.8]], ['timber', -207.6, 131, 1.9, [5, 1.8]], ['fishingBoat', -208.4, 30, -0.2, [5.4, 2.2], [0x9fc4c0]], ['crates', -207, 36, 0.7, [2.6, 1.8]]]) prop(k, x, z, y, r, t)
 prop('fireRing', -190, 110, 0, 0.8), prop('fireRing', -146, 202, 0, 0.8)
 prop('sacks', -151, 235, 0.4, [2.8, 2]), prop('amphorae', -152.6, 241, 1.3, [3, 1.8]), prop('oxcart', -144.6, 249, -0.4, [2.2, 6.4]), prop('nets', -134, 228, 0.9, [6, 0.8]), prop('wreck', -190, 160, 0.5, [7, 3])
 prop('timber', 92, 148, 0.4, [5, 1.8]), prop('amphorae', 76, 153, 0.8, [3, 1.8]), prop('amphorae', 78, 168, 0.1, [3, 1.8]), prop('dolia', 87, 171, 0, [4, 1.6])
@@ -380,7 +385,6 @@ export const FENCES = [
   [24.5, -49.8, 26, -49.8],
   [-38.5, -49.8, -40, -49.8],
   [-87.1, -20.1, -86.3, -17.4],
-  [89, -9, 93.5, -9],
   [-118.1, -24.9, -113.2, -26.4],
   [-3, 88.7, -0.1, 84.4],
   [138.5, 6.7, 144, 7.2],

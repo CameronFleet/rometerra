@@ -1,5 +1,10 @@
 # Via Sacra · 22 December 2026
 
+## Ostia, walkable by barge (art, W2)
+
+- Ostia as it may have stood in 49 BC: a river quay with its cranes, barges and sea-going ships, the old fort and the new walls and gates, the main street, the grain office and its scales, warehouses, four small temples, the temple of Hercules, shops, a tavern, houses and yards, the beach, the cove and the salt marsh. What is known, likely and guessed is at the top of `ostia.js`, and so is the table of places for the quests to come.
+- The models are drawn by `node tools/ostia/bake.mjs` into `ostia-town.js`; the town is one draw call, with distant versions and faded roofs kept inside the budget. `node tests/ostia-walk.js` walks round it and checks the budget and the camera.
+
 ## A better-looking Rome (after the graphics test)
 
 - Lived-in ground (22 Dec): the open earth between the houses has garden plots, sheds, stalls, handcarts, timber, washing lines, wells, jars, weeds and worn footpaths (yards.js), clear of streets, doors, quest places and fighting grounds. Trees stay where they were. The minimap and the city map show each quarter's own earth, with green only in the parks and outside the walls.

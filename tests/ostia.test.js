@@ -34,6 +34,8 @@ test('every street leads somewhere: to another street, a gate, the quay or the e
       assert.ok(STREETS.some((o) => o !== q && near(o, x, z)) || CX + x > ostia.bounds[1] - 3 || z > ostia.bounds[3] - 3 || shore(x, z) < 16, q.name + ' ends at ' + [x, z])
 })
 test('the places of the quests stand on open ground with room round them', () => {
+  // The known way in to the four temples: from the main street, between the shops.
+  for (let z = -4; z > -36; z--) assert.ok(open(CX + 91, z), 'the way to the four temples is open at ' + z)
   const seen = new Set()
   for (const [id, q] of Object.entries(PLACES)) {
     assert.ok(open(q.x, q.z), id)

@@ -70,7 +70,7 @@ function draw(c) {
   text('CONSVLES', x, t + 24, 30, '#a3261d', w - 14)
   c.fillStyle = '#cdb48a'
   c.fillRect(l + 16, t + 42, w - 32, 2)
-  ;['CN · DOMITIVS · M · MESSALLA', 'CN · POMPEIVS · III', 'SER · SVLPICIVS · M · MARCELLVS', 'L · PAVLLVS · C · MARCELLVS', 'C · MARCELLVS · L · LENTVLVS'].forEach((s, i) => text(s, x, t + 66 + i * 35, 23, i % 2 ? '#a3261d' : '#4a3026', w - 24))
+  ;['CN · DOMITIVS · M · MESSALLA', 'CN · POMPEIVS · Q · METELLVS', 'SER · SVLPICIVS · M · MARCELLVS', 'L · PAVLLVS · C · MARCELLVS', 'C · MARCELLVS · L · LENTVLVS'].forEach((s, i) => text(s, x, t + 66 + i * 35, 23, i % 2 ? '#a3261d' : '#4a3026', w - 24))
   // The tavern's prices.
   ;[x, y, w, h, l, t] = box('tariff', '#f3e3bf')
   text('CAVPO', x, t + 24, 26, '#8e2b1e', w - 16)
