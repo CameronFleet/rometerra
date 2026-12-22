@@ -1,10 +1,10 @@
 // Streaming on or off: JOB=sprint (there and back three times across the city) or JOB=trips (24 jumps between far places).
-//   STREAM=1  EXTRA='&pool=0'  LEGS=6  PACE=30  OUT=file.jsonl (one line a run)
+//   STREAM=1  EXTRA='&pool=0'  LEGS=6  PACE=34  OUT=file.jsonl (one line a run)
 import { appendFileSync } from 'node:fs'
 import { open, wait, done, frames, reset, summary, pct } from './lib.js'
-const { JOB = 'sprint', STREAM = '0', EXTRA = '', LEGS = '6', PACE = '30', OUT = '/tmp/journey.jsonl', VIDEO } = process.env
+const { JOB = 'sprint', STREAM = '0', EXTRA = '', LEGS = '6', PACE = '34', OUT = '/tmp/journey.jsonl', VIDEO } = process.env
 const stream = STREAM === '1'
-const STOPS = [[-90, -430], [-20, -200], [0, 12], [150, -60], [330, 60], [360, 330], [205, 440], [-60, 330]]
+const STOPS = [[-90, -430], [-20, -200], [0, 12], [150, -60], [330, 60], [360, 330]]
 const PLACES = [[0, 12], [-90, -430], [205, 440], [300, -480], [360, 330], [-150, 420], [150, -60], [560, -120], [-420, 200], [700, 400], [-240, -560], [459, -612]]
 const g = await open({ stream, extra: EXTRA, at: JOB === 'sprint' ? { x: STOPS[0][0], z: STOPS[0][1] } : undefined, video: VIDEO })
 const { page } = g
