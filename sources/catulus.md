@@ -31,7 +31,7 @@
 - The long water and the rows of trees are formal for the date. Such gardens are better known from the next generation on: **G**.
 
 ## The mystery: every clue is ours (G)
-Over the street door a plate with the name cut away. In the hall a child's first letters. Ancestors' cupboards, locked, with blank labels. Nine places laid and one cup used. A room with a senator's broad-striped tunic, a woman's mirror and pearls, a child's horse, a soldier's cloak and belt, three pairs of shoes, three letters with three seals. In the kitchen a tray for one. A swing in the orchard. At the end of the line a door with two locks and a sealed cord, fresh flowers, and a light in the window above. **They contradict each other on purpose, and there is no answer. Nobody in the game may name an owner.**
+Over the street door a plate with the name cut away. In the hall a child's first letters. Ancestors' cupboards, locked, with blank labels. Nine places laid and one cup used. A room with a senator's broad-striped tunic, a woman's mirror and pearls, a child's horse, a soldier's cloak and belt, three pairs of shoes, three letters with three seals, a game broken off, a portrait hung face to the wall. In the kitchen a tray for one. A swing in the orchard. At the end of the line a door with two locks and a sealed cord, fresh flowers, and a light in the window above. **They contradict each other on purpose, and there is no answer. Nobody in the game may name an owner.**
 
 ## What is built (metres; citizens are 2.2 tall)
 | Part | Size | Count |
