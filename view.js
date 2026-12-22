@@ -287,10 +287,13 @@ export function createView(canvas, state) {
     return a
   })
   const shadow = spot(scene, 0, 0, 2.4, 1.7)
+  shadow.material = shadow.material.clone()
+  Object.assign(shadow.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -10 })
   function ring(r, c, thick) {
     const m = new T.Mesh(
       new T.RingGeometry(r - thick, r, 64),
-      new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, transparent: true }),
+      // Ahead of the paving, which is itself pulled forward (paving.js `ahead`): on a slope a road could still hide half of it.
+      new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -16 }),
     )
     m.rotation.x = -Math.PI / 2
     scene.add(m)

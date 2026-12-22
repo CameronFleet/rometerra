@@ -38,9 +38,12 @@ export function draw(k, kind, w, d, front) {
     b(x, 0.052 + 0.012 * layer, z, width, 0.012, depth, color, 0, angle)
   }
   function star(x, z, r, color) {
-    // C3: a square set with round bands (two crossed squares left spikes at the corners).
-    paving(x, z, r * 1.4, r * 1.4, color, 2)
-    for (let i = 1; i < 4; i++) c(x, 0.052 + 0.012 * (i + 2), z, r * (0.76 - 0.17 * i), 0.012, [0, ivory, color, gold][i], 28)
+    // C3: squares set corner to edge, each inside the last (two crossed squares left spikes at the corners).
+    let side = r * 1.4
+    ;[color, ivory, color, gold].forEach((tint, i) => {
+      paving(x, z, side, side, tint, i + 2, i % 2 ? pi / 4 : 0)
+      side *= i === 2 ? 0.5 : 0.69
+    })
   }
   function column(x, y, z, h, r, paint) {
     b(x, y + 0.24, z, 3 * r, 0.48, 3 * r, trim)

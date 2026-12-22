@@ -61,6 +61,11 @@ export const SPOTS = {
   southedge: [-10, 1010, 3.5, 0.3, 60],
   porta: [636, -200, 0.4, 0.6, 70],
   statues: [52, 30, 0.4, 0.4, 40],
+  victory: [12, 6, 0.9, 0.35, 34],
+  augustusforum: [51, -105, 0.8, 0.45, 40],
+  caesarforum: [-10, -89, 0.4, 0.45, 40],
+  pacis: [100, -43, 0.4, 0.55, 46],
+  rostraclose: [-3, -14, 0.2, 0.4, 26],
   claudius: [306, 285, 0.4, 0.45, 40],
 }
 const out = resolve(process.argv[2])
