@@ -176,7 +176,6 @@ export function playCutscene(step, { lines, title = '', centre, ground, onEnd, s
   el.querySelector('.card h2').textContent = title || ''
   document.body.append(el)
   document.body.classList.add('flying', 'cutscene')
-  document.body.classList.remove('unseen') // (a film does not wait for the title's picture: style.css)
   const at = step.stage?.at ? { x: step.stage.at.x, z: step.stage.at.z } : centre
   live = { el, step, lines: lines?.length ? lines : step.lines || [''], title, onEnd, unstage, opts: { centre: at, ground }, t0: performance.now(), len: cutLength({ ...step, lines: lines || step.lines }), i: -1 }
   live.step = { ...step, lines: live.lines, shots: resolveShots(step, { centre: at, ground, blocked, probe }) }

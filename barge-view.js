@@ -201,7 +201,6 @@ export function bargeFilm({ s, view, sound }) {
         el.hidden = false
         who.textContent = line.textContent = ''
         document.body.classList.add('flying', 'bargeFilm')
-        document.body.classList.remove('unseen') // (a film does not wait for the title's picture: style.css)
       })
     },
     stop: end,
