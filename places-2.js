@@ -1,6 +1,6 @@
 // Where things stand on map 2 when a plain 1.25 is not good enough: a building grew over the spot, or the place has to
 // be beside something (water, a temple's steps, a door). One line each, with the reason. Positions are map 2's own metres.
-// Keys: site:<id> (world.js sites), place:<id> (registry.js), clearing:<n> (clearings.js, from 0), and others by the names
+// Keys: site:<id> (world.js sites), place:<id> (registry.js), quest:<id> (the plan's quest-places.json, for quests still to come), clearing:<n> (clearings.js, from 0), and others by the names
 // tools/check-places.mjs prints. When the plan changes, run that again: it says which of these no longer hold, and
 // which can go. Nothing here is read on map 1.
 import { MAP, city, settle } from './extent.js'
@@ -58,6 +58,7 @@ export const moves = {
   'den:lions': [332, -56, 'A house stands on the scaled spot; the open crossing beside it.'],
   'shortcut:subura-roofs-east:from': [293, -21, 'The scaled spot is on closed, planted ground; five steps aside.'],
   'course:campus:1': [-486, -823, 'A house stands on the spot; seven steps aside.'],
+  'quest:grain-table': [14, -24, 'A stall cuts into the circle the plan first gave it, two metres south; plan v3.1 says the same.'],
 }
 export const moved = (key) => {
   const m = MAP.version === 2 && Object.hasOwn(moves, key) && moves[key]
