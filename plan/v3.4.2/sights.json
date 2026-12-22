@@ -1,0 +1,5 @@
+[{"id":"titus-colosseum","from":[225.7,30.1],"to":[290,81],"wide":10},
+{"id":"severus-clivus","from":[-36,-64],"to":[-49.6,-69.2],"wide":8},
+{"id":"severus-forum","from":[-36,-64],"to":[-12,-46.5],"wide":23},
+{"id":"jupiter-forum","from":[-106,3],"to":[10,-5],"wide":20,"above":24,"note":"over the roofs: nothing taller than the temple terrace"},
+{"id":"palace-circus","from":[92.9,309.2],"to":[81.4,329.1],"wide":77,"note":"the view over the Circus: no trees, nothing tall"}]

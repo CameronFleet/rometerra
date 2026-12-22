@@ -16,6 +16,8 @@ for o in J('landmarks')+J('arches'):
         if o.get('kind')=='arch':
             t=(o['w']-o['opening'])/2
             for q in(-1,1): u=q*(o['opening']+t)/2;rect(dict(x=o['x']+u*math.cos(o['yaw']),z=o['z']-u*math.sin(o['yaw']),w=t,d=o['d'],yaw=o['yaw']),M)
+        elif o['id']=='arch-severus':
+            for u,t in((-10.28,2.64),(-4.68,2.6),(4.68,2.6),(10.28,2.64)): rect(dict(x=o['x']+u*math.cos(o['yaw']),z=o['z']-u*math.sin(o['yaw']),w=t,d=o['d'],yaw=o['yaw']),M)
         else: rect(o,M)
 for w in J('retaining')+J('rock'):
     a,c=w['pts'][0],w['pts'][-1];rect(dict(x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,w=math.dist(a,c),d=w.get('thick',1),yaw=math.atan2(-(c[1]-a[1]),c[0]-a[0])),M)
