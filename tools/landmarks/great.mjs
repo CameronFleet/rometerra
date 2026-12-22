@@ -28,6 +28,7 @@ const wanted = {
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
   saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   works: { model: 'julia', far: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut'], near: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts'] },
+  consentes: { far: ['house', 'columns', 'gods', 'court'], near: ['house', 'columns', 'gods', 'court'] },
   juturna: { far: ['basin', 'twins', 'shrine', 'people'], near: ['basin', 'twins', 'shrine', 'people'] },
   castor: { far: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'] },
   concord: { far: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'] },

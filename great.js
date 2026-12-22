@@ -25,6 +25,7 @@ import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn
 import lapis, { height as lapisFloor } from './tools/street/plan/lapisniger.js'
 import mensae, { height as mensaeFloor } from './tools/street/plan/mensae.js'
 import concord, { D as CC, height as concordFloor } from './tools/street/plan/concord.js'
+import consentes, { height as consentesFloor } from './tools/street/plan/consentes.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -569,6 +570,32 @@ const define = {
     draw: { tables: 60 },
     sooner: 30,
     people: [[-4.9, 1.9, -2.6, 'eques'], [2.9, 1.9, -2.5, 'citizen'], [0, -2, 1.5, 'vendor']],
+  },
+  // The Portico of the Dei Consentes, on its terrace over the Forum: twelve gilt gods between columns that meet at an angle, and a
+  // paved court before them. One comes in from the street in front; the gods look to the side, over the wall, at the square.
+  consentes: {
+    name: 'Dei Consentes',
+    airy: true,
+    plan: consentes,
+    plot: [5, 7.5],
+    height: consentesFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 0],
+    heart: [0, 0], // in the court, before the gods
+    arrive: [1.5, 9],
+    front: [3, 10],
+    ceiling: () => 99,
+    low: 0,
+    outer: 'house',
+    inner: ['court'],
+    doors: {},
+    draw: { house: 110, columns: 90, gods: 90, court: 60 },
+    sooner: 40,
+    people: [[2.6, 4.9, -2.2, 'citizen']],
   },
   // The Temple of Concord, below the Tabularium: its room lies crosswise behind a narrower porch, fourteen steps up between two blocks.
   concord: {
