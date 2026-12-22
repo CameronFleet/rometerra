@@ -2,7 +2,10 @@
 import * as T from './vendor/three.js'
 import { positions, colours } from './figure.js'
 import { unpack, SHADE, GLOW } from './mesh.js'
+import { times, heaven, grain } from './look.js'
 import list from './list.js'
+import { names, news } from './names.js'
+import sources from './sources.js'
 const $ = (id) => document.getElementById(id)
 const canvas = $('view'), status = $('status')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -19,25 +22,23 @@ sun.shadow.normalBias = 0.033
 sun.shadow.radius = 2.3
 const hemi = new T.HemisphereLight()
 scene.add(sun, sun.target, hemi)
-// The game's own day look and its 'dusk' preset.
-const looks = {
-  day: { sky: 0xafd8df, fog: 0xf6d8ba, sun: 0xffedce, sunI: 2.47, hemiSky: 0xe1ebff, hemiGround: 0xffccd6, hemiI: 1.58 },
-  dusk: { sky: 0xe0a27c, fog: 0xc98d72, sun: 0xffa45c, sunI: 1.55, hemiSky: 0xb09ad0, hemiGround: 0x7d4a3a, hemiI: 1.08 },
-}
+const CLOCK = ['day', 'dusk', 'night']
+const sky = heaven(T)
+scene.add(sky)
 scene.background = new T.Color()
 scene.fog = new T.Fog(0, 120, 330)
 const ground = new T.Group()
 scene.add(ground)
-function disc(r, y, colour) {
-  const m = new T.Mesh(new T.CircleGeometry(r, 96), new T.MeshStandardMaterial({ color: colour, roughness: 1 }))
+function disc(r, y, colour, kind) {
+  const m = new T.Mesh(new T.CircleGeometry(r, 96), grain(new T.MeshStandardMaterial({ color: colour, roughness: 1 }), kind))
   m.rotation.x = -Math.PI / 2
   m.position.y = y
   m.receiveShadow = true
   ground.add(m)
   return m
 }
-disc(900, -0.12, 0x93a75c)
-const yard = disc(1, -0.04, 0xe0bd8c)
+disc(900, -0.12, 0x94aa62, 1)
+const yard = disc(1, -0.04, 0xd8b586, 0)
 
 // The game's citizen, for scale.
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -46,12 +47,13 @@ body.setAttribute('position', new T.BufferAttribute(Float32Array.from(new Int16A
 body.setAttribute('color', new T.BufferAttribute(Float32Array.from(bytes(colours), (v) => v / 255), 3))
 body.computeVertexNormals()
 const skin = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
+const skins = [0xffffff, 0xdff0ff, 0xfff0c8, 0xd8ffd8, 0xf4dcff].map((c) => { const m = skin.clone(); m.color.setHex(c); return m })
 const crowd = new T.Group()
 scene.add(crowd)
 function people(places) { // [x, z, yaw, y]
   crowd.clear()
   for (const [x, z, yaw = 0, y = 0] of places) {
-    const m = new T.Mesh(body, skin)
+    const m = new T.Mesh(body, skins[crowd.children.length % skins.length])
     m.castShadow = m.receiveShadow = true
     m.position.set(x, y, z)
     m.rotation.y = yaw
@@ -81,10 +83,11 @@ class Stone extends T.MeshStandardMaterial {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vPaint.rgb*lamplight*vPaint.a;')
   }
 }
+const version_of = Object.fromEntries(list.map((q) => [q.id, q.v])) // so a changed building is fetched again
 const loaded = {} // id -> { about, pieces, plan, geo: {} }
 async function load(id) {
   if (loaded[id]) return loaded[id]
-  const [data, plan] = await Promise.all([import(`./data/${id}.js`), import(`./plan/${id}.js`)])
+  const [data, plan] = await Promise.all(['data', 'plan'].map((k) => import(`./${k}/${id}.js${version_of[id] ? '?v=' + version_of[id] : ''}`)))
   return (loaded[id] = { ...data.default, plan: plan.default, geo: {} })
 }
 function geometry(b, piece, v) {
@@ -149,7 +152,7 @@ function put(b, piece, v, { x = 0, y = 0, z = 0, yaw = 0, flip = false, tints } 
 const controls = new T.OrbitControls(camera, canvas)
 controls.enableDamping = false
 controls.maxPolarAngle = Math.PI / 2 + 0.06
-let now = null, b = null, dusk = false, angle = 0, indoors = false, kind = 0, version = 'near', spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, last = 0
+let now = null, b = null, time = 'day', angle = 0, indoors = false, kind = 0, version = 'near', spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, last = 0
 controls.addEventListener('change', wake)
 controls.addEventListener('start', () => { spin = false })
 const head = { yaw: 0, pitch: 0, eye: 1.95 }, walking = { on: false }
@@ -175,7 +178,7 @@ function frame(t) {
     }
     camera.position.y = Math.max(0.6, camera.position.y)
     const away = camera.position.distanceTo(controls.target)
-    scene.fog.near = away + 60; scene.fog.far = away + 420
+    scene.fog.near = away + 50; scene.fog.far = away + 300
   }
   renderer.render(scene, camera)
 }
@@ -231,7 +234,7 @@ function look(i) {
     camera.updateProjectionMatrix()
     return wake()
   }
-  camera.fov = 34; camera.updateProjectionMatrix()
+  camera.fov = v.fov || 34; camera.updateProjectionMatrix()
   const half = Math.tan((camera.fov * Math.PI) / 360), aim = Array.isArray(v.aim) ? v.aim : [0, v.aim, 0]
   const dist = Math.max((camera.aspect > 1 ? v.wide || v.fit : v.fit) / (2 * half * camera.aspect), ((v.tall || 0) * 1.5) / (2 * half))
   controls.target.set(...aim)
@@ -242,20 +245,22 @@ function look(i) {
   wake()
 }
 function light() {
-  const k = { ...looks[dusk ? 'dusk' : 'day'], ...(indoors ? b.plan.inside.light?.[dusk ? 'dusk' : 'day'] : {}) }
+  const late = time === 'dusk' || time === 'night', k = { ...times[time], ...(indoors ? b.plan.inside.light?.[late ? 'dusk' : 'day'] : {}) }
+  sky.userData.set(k)
+  sky.visible = !indoors || k.sky !== undefined
   scene.background.setHex(k.sky); scene.fog.color.setHex(k.fog)
   sun.color.setHex(k.sun); sun.intensity = k.sunI
   hemi.color.setHex(k.hemiSky); hemi.groundColor.setHex(k.hemiGround); hemi.intensity = k.hemiI
   // Lamps burn at dusk; indoors a little by day too (light.day.lamp).
-  const lamp = k.lamp ?? (dusk ? 1 : 0)
+  const lamp = k.lamp
   lamplight.value.setRGB(...LAMP.map((v) => v * lamp))
   stage.traverse((m) => { if (m.isPoints) { m.visible = lamp > 0.02; m.material.opacity = Math.min(1, lamp) } })
-  const dir = k.sunFrom || [-86, 142, 65], r = k.sunReach || reach, at = k.sunAt || [0, 0, 0]
+  const dir = k.sunFrom || k.from, r = k.sunReach || reach, at = k.sunAt || [0, 0, 0]
   sun.target.position.set(...at); sun.position.set(...dir).normalize().multiplyScalar(r * 2 + 60).add(sun.target.position)
   Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r * 4 + 120 })
   sun.shadow.camera.updateProjectionMatrix()
   if (indoors) { scene.fog.near = k.fogNear ?? 90; scene.fog.far = k.fogFar ?? 400 }
-  $('dusk').setAttribute('aria-pressed', dusk)
+  $('dusk').textContent = times[time].name
   renderer.shadowMap.needsUpdate = true
   wake()
 }
@@ -291,6 +296,7 @@ async function set() {
 }
 async function show(id) {
   now = id; indoors = false; kind = 0; before(false)
+  history.replaceState(null, '', '#' + id) // a link to this building
   $('tabs').value = id
   status.textContent = 'Building…'; status.hidden = false
   await new Promise((ok) => setTimeout(ok, 30))
@@ -307,25 +313,61 @@ async function show(id) {
     li.append(t, n.text)
     return li
   }))
+  $('sources').hidden = !sources[id]
+  $('sources').replaceChildren(...(sources[id] || []).map(([text, href]) => {
+    const li = document.createElement('li'), a = document.createElement('a')
+    a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener noreferrer'
+    li.append(a)
+    return li
+  }))
   await set()
   look(0)
   status.hidden = true
 }
-for (const { id, name } of list) { const o = document.createElement('option'); o.value = id; o.textContent = name; $('tabs').append(o) }
+const groups = {}
+for (const { id, name } of list) {
+  const [title, what, group] = names[id] || [name, '', 'Others']
+  if (!groups[group]) { groups[group] = document.createElement('optgroup'); groups[group].label = group; $('tabs').append(groups[group]) }
+  const o = document.createElement('option')
+  o.value = id
+  o.textContent = what ? `${title}: ${what}` : title
+  groups[group].append(o)
+}
+// What's new: newest first, each a button that goes there. A dot shows until it has been opened.
+const fresh = news.filter(([id]) => list.some((q) => q.id === id)), latest = fresh.map((q) => q[0]).join()
+const seen = () => { try { return localStorage.getItem('rometerra-seen') === latest } catch { return false } }
+$('new').hidden = !fresh.length
+$('new').toggleAttribute('data-dot', !seen())
+$('newlist').replaceChildren(...fresh.map(([id, date, text]) => {
+  const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('b')
+  b.type = 'button'
+  t.textContent = `${names[id][0]} · ${date}`
+  b.append(t, text)
+  b.onclick = () => { whatsnew(false); spin = true; show(id) }
+  li.append(b)
+  return li
+}))
+function whatsnew(on) {
+  $('news').hidden = !on
+  $('new').setAttribute('aria-expanded', on)
+  if (on) { $('new').removeAttribute('data-dot'); try { localStorage.setItem('rometerra-seen', latest) } catch {} }
+}
+$('new').onclick = () => { notes(false); whatsnew($('news').hidden) }
+$('newshut').onclick = () => whatsnew(false)
 $('tabs').onchange = () => { spin = true; show($('tabs').value) }
 $('angle').onclick = () => { before(false); spin = false; look(angle + 1) }
 $('kind').onclick = async () => { before(false); kind = (kind + 1) % b.plan.kinds.length; await set(); look(0) }
-$('dusk').onclick = () => { before(false); dusk = !dusk; light() }
+$('dusk').onclick = () => { before(false); time = CLOCK[(CLOCK.indexOf(time) + 1) % CLOCK.length]; light() }
 $('inside').onclick = async () => { before(false); indoors = !indoors; await set(); look(0) }
 $('old').onclick = () => before($('before').hidden)
-$('info').onclick = () => notes($('notes').hidden)
+$('info').onclick = () => { whatsnew(false); notes($('notes').hidden) }
 $('shut').onclick = () => notes(false)
 addEventListener('resize', resize)
 // For the screenshot tool.
 globalThis.study = {
   show, look, camera, controls, head, get id() { return now }, get ready() { return status.hidden },
   still() { spin = false },
-  async set(o) { spin = false; if ('inside' in o) indoors = o.inside; if ('kind' in o) kind = o.kind; if ('version' in o) version = o.version; if ('dusk' in o) dusk = o.dusk; await set(); look(o.view || 0) },
+  async set(o) { spin = false; if ('inside' in o) indoors = o.inside; if ('kind' in o) kind = o.kind; if ('version' in o) version = o.version; if ('dusk' in o) time = o.dusk ? 'dusk' : 'day'; if (o.time) time = o.time; await set(); look(o.view || 0) },
   cam(from, to, fov) { spin = false; camera.position.set(...from); if (fov) { camera.fov = fov; camera.updateProjectionMatrix() } if (indoors) { const d = to.map((v, i) => v - from[i]); head.yaw = Math.atan2(-d[0], -d[2]); head.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])) } else { controls.target.set(...to); controls.update() } wake() },
   stats() { let triangles = 0; stage.traverse((m) => { if (m.userData.triangles) triangles += m.userData.triangles }); renderer.render(scene, camera); return { triangles, drawn: renderer.info.render.triangles, calls: renderer.info.render.calls } },
 }

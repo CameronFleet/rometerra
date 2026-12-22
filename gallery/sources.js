@@ -1,0 +1,9 @@
+// Where each building's facts come from: [title, link]. Shown at the end of the notes.
+const PA = 'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/'
+export default {
+  portunus: [['Platner and Ashby, Mater Matuta', PA + 'Aedes_Matris_Matutae.html'], ['La Rome antique, Forum Boarium (Presses universitaires de Caen)', 'https://books.openedition.org/puc/39874'], ['Pagan Places: measurements', 'https://paganplaces.com/places/temple-of-portunus/'], ['World Monuments Fund', 'https://www.wmf.org/projects/temple-portunus']],
+  tabularium: [['Platner and Ashby, Tabularium', PA + 'Tabularium.html'], ['Digital Augustan Rome', 'https://www.digitalaugustanrome.org/records/tabularium/'], ['Tabularium (Italian Wikipedia)', 'https://it.wikipedia.org/wiki/Tabularium']],
+  round: [['Tempio di Ercole Vincitore (Italian Wikipedia)', 'https://it.wikipedia.org/wiki/Tempio_di_Ercole_Vincitore'], ['Temple of Hercules Victor (Wikipedia)', 'https://en.wikipedia.org/wiki/Temple_of_Hercules_Victor'], ['Soprintendenza Speciale di Roma', 'https://soprintendenzaspecialeroma.it/luoghi/tempio-rotondo-del-foro-boario/']],
+  insula: [['Vitruvius 2.8', 'https://www.gutenberg.org/ebooks/20239'], ['Cicero, Letters to Atticus 14.9', 'https://www.gutenberg.org/ebooks/51403'], ['Juvenal, Satire 3', 'https://sourcebooks.web.fordham.edu/ancient/juv-sat3lateng.asp'], ['Casa di Diana, Ostia', 'https://www.ostia-antica.org/regio1/3/3-3.htm']],
+  horreum: [['Platner and Ashby, Horrea Galbae', PA + 'Horrea_Galbae.html'], ['Horrea of Hortensius, Ostia', 'https://ostiaantica.cultura.gov.it/en/educational-panels-and-maps/larea-a-servizio-del-fiume/horrea-di-ortensio-e-horrea-dellartemide/'], ['Horrea Epagathiana, Ostia', 'https://www.ostia-antica.org/regio1/8/8-3.htm'], ['Vitruvius 6.6', 'https://lexundria.com/vitr/6.6/gw']],
+}

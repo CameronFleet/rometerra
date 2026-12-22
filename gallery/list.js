@@ -1,2 +1,2 @@
 // The buildings in the gallery, in the order of the picker. Made by tools/refresh-list.mjs.
-export default [{"id":"insula","name":"Insula"},{"id":"horreum","name":"Horreum"}]
+export default [{"id":"portunus","name":"Temple of Portunus"},{"id":"tabularium","name":"Tabularium"},{"id":"round","name":"Round temple by the Tiber"},{"id":"street","name":"A street in Rome"},{"id":"insula","name":"Insula"},{"id":"thermopolium","name":"Thermopolium"},{"id":"bakery","name":"Pistrinum"},{"id":"horreum","name":"Horreum"}]

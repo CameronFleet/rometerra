@@ -10,10 +10,10 @@ try {
     page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) { bad++; console.log(browser, m.text().slice(0, 200)) } })
     page.on('pageerror', (e) => { bad++; console.log(browser, 'PAGE', e.message) })
     await page.goto(url)
-    for (const id of await page.evaluate(async () => (await import('./list.js')).default.map((q) => q.id))) {
+    for (const id of await page.evaluate(async () => (await import('./list.js?t=' + Date.now())).default.map((q) => q.id))) {
       await page.locator('#tabs').selectOption(id)
       await page.waitForFunction((id) => study.id === id && study.ready, id, { timeout: 60000 })
-      for (const b of ['#kind', '#angle', '#dusk', '#old', '#info', '#shut', '#inside', '#angle', '#inside']) if (await page.locator(b).isVisible()) { await page.locator(b).click(); await page.waitForTimeout(250) }
+      for (const b of ['#kind', '#angle', '#dusk', '#old', '#info', '#shut', '#new', '#newshut', '#inside', '#angle', '#inside']) if (await page.locator(b).isVisible()) { await page.locator(b).click(); await page.waitForTimeout(250) }
       console.log(browser, id, JSON.stringify(await page.evaluate(() => study.stats())), 'wide?', await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
     }
     if (blocked.size) { bad++; console.log('outside addresses', [...blocked]) }
