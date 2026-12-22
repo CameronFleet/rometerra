@@ -6,7 +6,7 @@
 import { MAP, city, settle } from './extent.js'
 import { bank } from './geography.js'
 export const moves = {
-  'site:loom': [124, -155, 'The Forum of Nerva now covers the old spot; the open side of it nearest the Subura.'],
+  'site:loom': [125, -156, 'The Forum of Nerva now covers the old spot; the open side of it nearest the Subura, off the end of the Argiletum.'],
   'site:clay': [-334, 108, 'Its text says to dig on the Tiber bank: five metres from the water, on the near side, the closest bank to its scaled place (the Theatre of Marcellus covers that).'],
   'site:aquila-saturn': [-60, -2, 'In front of the steps of the bigger Temple of Saturn and in sight of them, as the quest needs.'],
   'place:aerarium': [-60, -5, 'The treasury door: the foot of the bigger temple’s steps.'],
@@ -36,6 +36,14 @@ export const moves = {
   'course:campus:5': [-294, -526, 'A house stands on the spot; three steps aside.'],
   'course:campus:6': [-305, -627, 'A house stands on the spot; two steps aside.'],
   'course:campus:7': [-339, -724, 'The finish, where the start is.'],
+  'site:oven': [-10, 74, 'Off the paving of the Vicus Tuscus.'],
+  'site:board': [-11, -15, 'Off the paving of the Via Sacra.'],
+  'site:northbenches': [-488, -61, 'Houses and the Vicus Pallacinae run through the scaled spot; the nearest ground that holds it whole.'],
+  'site:northturn': [-219, -90, 'A house stands on the scaled spot; the nearest ground that holds it whole.'],
+  'site:argent': [31, -29, 'Off the paving at the foot of the Argiletum.'],
+  'site:forge': [-103, 41, 'Off the paving of the Vicus Iugarius.'],
+  'site:madder': [-18, 63, 'Off the paving of the Vicus Tuscus.'],
+  'site:aventine': [-163, 793, 'Houses fill the scaled spot; the nearest open ground on the hill that holds it whole.'],
   'lot:aquila-domus': [-63.42, -179.73, 'The plot the plan keeps for Aquila’s house (p10434).'],
 }
 export const moved = (key) => {

@@ -1,4 +1,4 @@
-import { city as metre, plain } from './extent.js'
+import { city as metre, plain, SCALE } from './extent.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
@@ -3201,6 +3201,15 @@ function build(scene) {
 }
 // Residents share articulated models. Each visible limb goes into a single
 // instanced draw for its costume rather than one draw per pedestrian.
+const LANES = 5483 // people's lanes on map 1, up to here (tests/people.test.js counts them)
+const BUSY = [[0, 0, 200], [150, -80, 130], [-110, 140, 110], [-150, 80, 90], [-450, 600, 130]] // Forum, Subura, Cattle market, quay, Emporium, in map 1's metres
+let counted = 0
+export const laneCount = () => counted
+export function thinned(outer, over) {
+  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r))
+  const n = Math.max(0, Math.min(over, quiet.length))
+  return Array.from({ length: n }, (_, i) => quiet[Math.floor((i * quiet.length) / n)])
+}
 function streetLife(scene, lanes) {
   const street = crowdGround
   const carts = [],
@@ -3208,12 +3217,14 @@ function streetLife(scene, lanes) {
     smoke = [],
     birds = [],
     calls = []
+  const outer = []
   for (let a = bounds[0] + 2; a < bounds[1] - 4; a += 31)
     for (let b = bounds[2] + 3; b < bounds[3] - 6; b += 31) {
       if (Math.abs(plain(a)) < 130 && Math.abs(plain(b)) < 194) continue
       if (walkable(a, b) && Array.from({ length: 10 }, (_, i) => street(a + i, b)).every(Boolean))
-        lanes.push([a, b, a + 9, b])
+        outer.push([a, b, a + 9, b])
     }
+  lanes.push(...outer)
   for (let a = metre(-116); a < metre(118); a += 12)
     for (let b = metre(-155); b < metre(204); b += 12) {
       for (let n = 0; n < 14; n++) {
@@ -3241,6 +3252,12 @@ function streetLife(scene, lanes) {
         break
       }
     }
+  // On a bigger map as many people as on map 1, not more: the busy quarters keep one lane every 31 m, the rest thin out.
+  if (SCALE !== 1) {
+    const gone = new Set(thinned(outer, lanes.length - LANES))
+    lanes.splice(0, lanes.length, ...lanes.filter((q) => !gone.has(q)))
+  }
+  counted = lanes.length
   const voices = {
     bread: 'Bread from the oven!',
     fish: 'Tiber fish! Two left!',

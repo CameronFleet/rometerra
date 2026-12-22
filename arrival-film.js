@@ -52,9 +52,10 @@ const across = [-inward[1], inward[0]]
 const OUTSIDE = [-25 / 93.4, -90 / 93.4] // the Via Appia's last stretch, run backwards (d < 0 is outside the gate)
 export const ROAD = { inward, across }
 // The courier's road into the Forum (the Via Sacra), the road out (the Via Flaminia), Caesar's walk.
-export const COURIER = { from: [city(70), city(24)], to: [city(-2), city(-13)] }
+// (The rider and Caesar cover the same ground in the same seconds at any scale: the far end moves, the way there does not.)
+export const COURIER = { from: [city(-2) + 72, city(-13) + 37], to: [city(-2), city(-13)] }
 export const EXODUS = { from: [city(-47.5), city(-70)], dir: [-66 / 131.7, -114 / 131.7] } // towards the Porta Fontinalis
-export const WALK = { from: [city(-12), city(1.5)], to: [city(-31), city(-1.5)] }
+export const WALK = { from: [city(-31) + 19, city(-1.5) + 3], to: [city(-31), city(-1.5)] }
 
 // Positions of the moving people in shot `id` at `local` seconds: lists of [x, z, yaw, bob] per kind. Horses also carry metres of stride.
 export function staging(id, local) {

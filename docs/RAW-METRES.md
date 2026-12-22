@@ -4,9 +4,9 @@ Made by `node tools/raw-metres.mjs`; line numbers are of the commit it was run o
 
 | Kind | Places |
 |---|---|
-| Multiply (done, through extent.js) | 164 (542 lines) |
+| Multiply (done, through extent.js) | 166 (544 lines) |
 | Needs a person's decision | 27 |
-| Leave alone | 1169 lines in 52 files |
+| Leave alone | 1178 lines in 52 files |
 
 Found by a search for pairs of numbers of two digits or more in the shape of a position, and by the 1.25 trial. A place
 written as one bare number in the middle of a sum could still be missed.
@@ -14,9 +14,9 @@ written as one bare number in the middle of a sum could still be missed.
 ## Needs a person's decision
 
 - **arrival-film.js:49** Camera stands are multiplied, heights are not. Look at every shot.
-- **arrival-film.js:56** The crowd leaves in the same number of seconds along a longer road: it runs a quarter faster.
+- **arrival-film.js:57** Settled: the crowd, the rider and Caesar cover the same ground in the same seconds as today.
 - **art.js:174** Must match the shadow box in view.js.
-- **art.js:3211** One group of people every 31 m: 1.56 times the area is 1.56 times the crowd to draw.
+- **art.js:3204** Settled: as many people as today in all; the busy quarters keep one lane every 31 m and the rest thins out.
 - **barge.js:91** Tow-path distances along the river, in metres: the film covers less of the trip on a longer river.
 - **courses.js:25** The Circus lap is 128 m out and 13 m across from the middle. The new Circus is 362.5 x 84.5 m: every gate is still inside it, but the lap no longer goes round its spina. Lay it again; best times in s.athletics.best are for today’s lap.
 - **courses.js:31** The Campus lap grows by a quarter, so today’s best times cannot be matched. Reset them, keep them apart, or bring the gates in. The swim line must be checked against the new bank.
@@ -31,15 +31,15 @@ written as one bare number in the middle of a sum could still be missed.
 - **savespot.js:11** Cells of map 1 only. saveFile() (mapsave.js) skips it on map 2; it goes when no build older than 22 December can come back.
 - **shortcuts.js:27** The shortcuts’ ends move with the city, but not what they jump over: at 1.25 the Aventine stair saves 17 m instead of its promised walk.
 - **streetplan.js:27** Which stretch of each route is paved, as metres along it (multiplied). The new plan’s roads.json replaces this.
-- **traffic.js:9** Cart and walker numbers per street follow its length.
+- **traffic.js:9** Settled: what is simulated and drawn near Lucius is already capped (CAPS), whatever the size of the city.
 - **tuning.js:9** His pace is not changed: every errand is a quarter longer on foot.
 - **tuning.js:18** Par times for both laps.
 - **view.js:104** The sun’s shadow covers 372 x 480 m about the Forum. At 1.25 the outer streets of the centre lose their shadows; a bigger box makes them coarser.
 - **vows.js:154** Teachers stand near a temple: they are multiplied as places, so they end up a quarter further from its wall.
 - **world.js:300** At 1.25 the cast member below the Temple of Saturn lands inside or against the plan’s bigger temple.
-- **world.js:642** The two houses of the Velabrum gap stand a stride apart, whatever the scale (an offset).
-- **world.js:747** At 1.25 no house could be built on Aquila’s lot, and his household moved to the next domus, at -110, -164.
-- **world.js:991** Houses are sprinkled over spreads of 200 to 360 m round each centre (not multiplied): the 1.25 city is sparser between. plots.json replaces this.
+- **world.js:643** The two houses of the Velabrum gap stand a stride apart, whatever the scale (an offset).
+- **world.js:748** At 1.25 no house could be built on Aquila’s lot, and his household moved to the next domus, at -110, -164.
+- **world.js:992** Houses are sprinkled over spreads of 200 to 360 m round each centre (not multiplied): the 1.25 city is sparser between. plots.json replaces this.
 
 ## Multiply
 
@@ -55,11 +55,11 @@ Positions in the city, multiplied by SCALE (nothing happens while it is 1).
 - arena.js:107 `at: { x: city(-46), z: city(1) }, // the foot of the steps, in the Forum (Aquila stands inside the door)`
 - arrival-film.js:42 `const high = ([x, y, z]) => [city(x), y, city(z)] // a camera's place in the city`
 - arrival-film.js:49 `export const GATE = { x: city(638), z: city(971) }`
-- arrival-film.js:55 `export const COURIER = { from: [city(70), city(24)], to: [city(-2), city(-13)] }`
-- arrival-film.js:56 `export const EXODUS = { from: [city(-47.5), city(-70)], dir: [-66 / 131.7, -114 / 131.7] } // towards the Port`
-- arrival-film.js:57 `export const WALK = { from: [city(-12), city(1.5)], to: [city(-31), city(-1.5)] }`
-- arrival-film.js:165 `return { eye: mix(high([-12, 5.6, -20]), high([-10, 4.6, -18]), e), aim: [x * 0.7 - 3, 1.6, z * 0.7 - 5], fov:`
-- arrival-film.js:194 `return { eye: mix(high([-24, 2.6, 9]), high([-19, 10, 15]), e), aim: mix(high([-40, 3.2, -6]), high([-42, 3, -`
+- arrival-film.js:56 `export const COURIER = { from: [city(-2) + 72, city(-13) + 37], to: [city(-2), city(-13)] }`
+- arrival-film.js:57 `export const EXODUS = { from: [city(-47.5), city(-70)], dir: [-66 / 131.7, -114 / 131.7] } // towards the Port`
+- arrival-film.js:58 `export const WALK = { from: [city(-31) + 19, city(-1.5) + 3], to: [city(-31), city(-1.5)] }`
+- arrival-film.js:166 `return { eye: mix(high([-12, 5.6, -20]), high([-10, 4.6, -18]), e), aim: [x * 0.7 - 3, 1.6, z * 0.7 - 5], fov:`
+- arrival-film.js:195 `return { eye: mix(high([-24, 2.6, 9]), high([-19, 10, 15]), e), aim: mix(high([-40, 3.2, -6]), high([-42, 3, -`
 - art.js:41 `return best && settle(best)`
 - art.js:121 `!(Math.abs(x - bathOrigin.x) < 13 && z > bathOrigin.z - 26 && z < bathOrigin.z + 6) &&`
 - art.js:153 `function stand(g){`
@@ -72,15 +72,17 @@ Positions in the city, multiplied by SCALE (nothing happens while it is 1).
 - art.js:3074 `stand(m) // (a clone forgets how to find the ground)`
 - art.js:3181-3193 `const lanes = [`
 - art.js:3194 `for (const q of lanes) q.splice(0, 4, ...q.map(metre))`
-- art.js:3213 `if (Math.abs(plain(a)) < 130 && Math.abs(plain(b)) < 194) continue`
-- art.js:3217 `for (let a = metre(-116); a < metre(118); a += 12)`
-- art.js:3218 `for (let b = metre(-155); b < metre(204); b += 12) {`
-- art.js:3265 `if (Math.abs(plain(x)) > 125 \|\| Math.abs(plain(z)) > 200) {`
-- art.js:3628 `hull.position.set(metre([-229, -236, -250][i]), 0, metre([126, 198, 290][i]))`
-- art.js:3756 `const z = bathOrigin.z - i * 7,`
-- art.js:3880 `...bays.map(({ group, z }) => ({ mesh: group.children[0], x: bathOrigin.x, z, w: 26, d: 7, bay: true })),`
-- art.js:3881 `{ mesh: endWall, x: bathOrigin.x, z: bathOrigin.z - 24, w: 29, d: 1, bay: true },`
-- art.js:4272 `return stand(g)`
+- art.js:3209 `const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r))`
+- art.js:3223 `if (Math.abs(plain(a)) < 130 && Math.abs(plain(b)) < 194) continue`
+- art.js:3228 `for (let a = metre(-116); a < metre(118); a += 12)`
+- art.js:3229 `for (let b = metre(-155); b < metre(204); b += 12) {`
+- art.js:3256 `if (SCALE !== 1) {`
+- art.js:3282 `if (Math.abs(plain(x)) > 125 \|\| Math.abs(plain(z)) > 200) {`
+- art.js:3645 `hull.position.set(metre([-229, -236, -250][i]), 0, metre([126, 198, 290][i]))`
+- art.js:3773 `const z = bathOrigin.z - i * 7,`
+- art.js:3897 `...bays.map(({ group, z }) => ({ mesh: group.children[0], x: bathOrigin.x, z, w: 26, d: 7, bay: true })),`
+- art.js:3898 `{ mesh: endWall, x: bathOrigin.x, z: bathOrigin.z - 24, w: 29, d: 1, bay: true },`
+- art.js:4289 `return stand(g)`
 - barge.js:27 `const [quayX, quayZ] = bank(-213, 142), // (on the water's edge)`
 - barge.js:74 `const reach = river.filter(([, z]) => plain(z) > 160)`
 - boss-data.js:3 `export const arena = { type: 'boss', name: 'Cacus · Aventine fire pit', x: city(-191), z: city(308) }`
@@ -134,8 +136,8 @@ Positions in the city, multiplied by SCALE (nothing happens while it is 1).
 - map.js:1462 `settle()`
 - north.js:278-297 `export const lots = [`
 - ostia.js:544 `city: { x: city(-150), z: city(90) },`
-- places-2.js:46 `export const put = (kind) => (o) => Object.assign(settle(o), moved(kind + o.id))`
-- places-2.js:52 `[u, v] = id === 'campus' ? bank(a, b) : [city(a), city(b)]`
+- places-2.js:54 `export const put = (kind) => (o) => Object.assign(settle(o), moved(kind + o.id))`
+- places-2.js:60 `[u, v] = id === 'campus' ? bank(a, b) : [city(a), city(b)]`
 - quest-places.js:65 `export const CORN = { x: city(-87), z: city(-37) } // Cominia's barley stall`
 - quests/hearth.js:22-35 `export const hearthPlaces = {`
 - quests/hearth.js:37 `for (const [id, spec] of Object.entries(hearthPlaces)) if (id !== 'puticuli' && id !== 'esquiline-gate') settl`
@@ -191,20 +193,20 @@ Positions in the city, multiplied by SCALE (nothing happens while it is 1).
 - world.js:559 `z: city(15),`
 - world.js:567 `x: city(20),`
 - world.js:568 `z: city(-22),`
-- world.js:651 `const bay = bathOrigin.z - j * 7`
-- world.js:682-690 `for (const [x, z, kind] of [`
-- world.js:698 `footprints.push([0, 0, 40, 34], [bathOrigin.x, bathOrigin.z + 7, 9, 9], [0, venues.curia.door + 2, 10, 8], [ve`
-- world.js:747 `const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8, ...moved('lot:aquila-domus`
-- world.js:978 `handPlaced.push({ kind: 'house', x: city(-87.1) + s * 9.5 * 0.943, z: city(99.3) + s * 9.5 * 0.333, w: 18, d: `
-- world.js:1001 `infill('house', city(x), city(z), 9 + roll(10), 8 + roll(9), roll(3), 3.1)`
-- world.js:1003 `for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', city(x), city(z), 5, 3, roll(3),`
-- world.js:1007 `infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], city(x), city(z), 4, 3, roll(3), 2)`
-- world.js:1018 `if (Math.abs(plain(x)) < 118 && plain(z) > -160 && plain(z) < 209) continue`
-- world.js:1030 `const a = plain(x),`
-- world.js:1031 `b = plain(z)`
-- world.js:1065 `const [x, z, w, d] = [city(-80), city(35), 3.6, 2.6]`
-- world.js:1073-1077 `for (const [id, name, x, z, w, d] of [`
-- world.js:1402-1409 `for (const [name, x, z, level, role, model] of [`
+- world.js:652 `const bay = bathOrigin.z - j * 7`
+- world.js:683-691 `for (const [x, z, kind] of [`
+- world.js:699 `footprints.push([0, 0, 40, 34], [bathOrigin.x, bathOrigin.z + 7, 9, 9], [0, venues.curia.door + 2, 10, 8], [ve`
+- world.js:748 `const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8, ...moved('lot:aquila-domus`
+- world.js:979 `handPlaced.push({ kind: 'house', x: city(-87.1) + s * 9.5 * 0.943, z: city(99.3) + s * 9.5 * 0.333, w: 18, d: `
+- world.js:1002 `infill('house', city(x), city(z), 9 + roll(10), 8 + roll(9), roll(3), 3.1)`
+- world.js:1004 `for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', city(x), city(z), 5, 3, roll(3),`
+- world.js:1008 `infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], city(x), city(z), 4, 3, roll(3), 2)`
+- world.js:1019 `if (Math.abs(plain(x)) < 118 && plain(z) > -160 && plain(z) < 209) continue`
+- world.js:1031 `const a = plain(x),`
+- world.js:1032 `b = plain(z)`
+- world.js:1066 `const { x, z } = moved('site:forge') \|\| { x: city(-80), z: city(35) },`
+- world.js:1075-1079 `for (const [id, name, x, z, w, d] of [`
+- world.js:1404-1411 `for (const [name, x, z, level, role, model] of [`
 - yards.js:60 `keep.push(...spots([[569, 673, 7], [666, 192, 7]])) // nooks a wall here would shut off (tests/yards.test.js)`
 - yards.js:115 `const centre = (x, z) => Math.abs(plain(x)) < 121 && plain(z) > -164 && plain(z) < 209`
 - yards.js:145 `for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)`
@@ -217,8 +219,8 @@ Sizes, offsets from something that moves, models in their own metres, other plac
 - **aerarium-view.js** (the treasury’s own metres): 374
 - **aerarium.js** (the treasury’s own metres): 33, 43, 44, 45, 46, 140, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 167
 - **arena.js** (an arena’s own metres): 81, 82, 83, 84, 85, 86, 87, 88, 89, 179
-- **arrival-film.js** (an offset or a size): 200, 201, 202, 203, 204
-- **art.js** (a model, or an offset from its building): 2039, 2048, 2054, 2335, 2336, 2423, 2601, 2807, 2857, 2859, 2860, 2866, 2867, 2929, 2958
+- **arrival-film.js** (an offset or a size): 201, 202, 203, 204, 205
+- **art.js** (a model, or an offset from its building): 2039, 2048, 2054, 2335, 2336, 2423, 2601, 2807, 2857, 2859, 2860, 2866, 2867, 2929, 2958, 3205
 - **audio.js** (sound): 74, 78, 96, 106, 111
 - **baths.js** (offsets in the Baths): 40, 103
 - **berners.js** (an offset or a size): 11, 12, 14, 15, 16, 17, 18
@@ -255,7 +257,7 @@ Sizes, offsets from something that moves, models in their own metres, other plac
 - **pack.js** (not a place): 24, 26
 - **paving.js** (an offset or a size): 71
 - **pietas.js** (an offset or a size): 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35
-- **places-2.js** (an offset or a size): 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 49
+- **places-2.js** (an offset or a size): 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 57
 - **quests.js** (not a place): 19, 20, 21
 - **region-map.js** (Ostia): 38, 59
 - **roadends.js** (an offset or a size): 495
@@ -265,4 +267,4 @@ Sizes, offsets from something that moves, models in their own metres, other plac
 - **view.js** (an offset or a size): 102
 - **vows.js** (an offset or a size): 155, 156, 157
 - **west.js** (a building in its own metres): 296
-- **world.js** (plan units, a size, or the first city’s units times five): 47, 48, 49, 50, 51, 54, 55, 56, 58, 62, 63, 64, 65, 70, 71, 79, 80, 81, 82, 83, 84, 86, 92, 93, 94, 96, 220, 221, 222, 223, 224, 225, 227, 231, 232, 233, 237, 238, 240, 241, 242, 246, 249, 252, 253, 254, 258, 259, 262, 263, 486, 487, 491, 497, 498, 499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530, 531, 532, 533, 657, 995, 996, 1118, 1119
+- **world.js** (plan units, a size, or the first city’s units times five): 47, 48, 49, 50, 51, 54, 55, 56, 58, 62, 63, 64, 65, 70, 71, 79, 80, 81, 82, 83, 84, 86, 92, 93, 94, 96, 220, 221, 222, 223, 224, 225, 227, 231, 232, 233, 237, 238, 240, 241, 242, 246, 249, 252, 253, 254, 258, 259, 262, 263, 486, 487, 491, 497, 498, 499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530, 531, 532, 533, 658, 996, 997, 1120, 1121
