@@ -538,7 +538,8 @@ const define = {
   // The Temple of Antoninus and Faustina, seen from the street: nobody goes up.
   mark1: {
     name: 'Temple of Antoninus and Faustina',
-    airy: true,
+    arch: true, // (stands by the road to be looked at, like the arches)
+    looks: 'temple', // on the paper map
     plan: faustina,
     plot: [5.15, 4.9],
     height: faustinaFloor,
@@ -560,7 +561,8 @@ const define = {
   // The so-called Temple of Romulus: a round room behind a hollow front, its bronze door on the Sacra Via.
   mark2: {
     name: 'Temple of Romulus',
-    airy: true,
+    arch: true,
+    looks: 'hearth', // (the paper map's round building)
     plan: romulus,
     yaw: Math.PI,
     size: [9.7, 9],

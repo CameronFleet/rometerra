@@ -203,7 +203,7 @@ test('the sun on the Pantheon’s floor', () => {
   assert.equal(at(0, -12), 0)
 })
 test('an arch is solid beside the road and open on it', () => {
-  for (const o of arches) {
+  for (const o of arches.filter((o) => !o.looks)) {
     const a = without(o, 0, 12), b = without(o, 0, -12), q = route({ x: Math.round(a.x), z: Math.round(a.z) }, { x: Math.round(b.x), z: Math.round(b.z) })
     assert.ok(q.length && q.length < 34, o.id + ': the way through')
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
