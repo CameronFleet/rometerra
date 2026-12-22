@@ -1153,6 +1153,16 @@ body.mapDrawer .grand .mapScrim{display:block;position:absolute;inset:0;z-index:
 .grand .all{display:block;min-height:46px;padding:0 4px;background:none;color:#a3200f;font:600 16px/1 system-ui,sans-serif}
 .grand #mapList .more{font-size:15px;color:#6b4a30}
 @media (min-width:721px){.grand #mapSide{inset:0 auto 0 0;width:360px;height:auto;border-radius:0;border-top:0;border-right:3px solid #3a2215;padding-top:calc(var(--top) - 4px);translate:-104% 0}.grand .mapScrim{display:none!important}.grand #mapWhole{left:12px}}
+/* The seals: red wax, pressed in when only that kind is shown. And the zoom buttons, for one hand. */
+.grand .seals{position:absolute;z-index:3;right:12px;top:calc(var(--top) + 54px);display:flex;flex-direction:column;gap:5px}
+.grand .seal{display:grid;justify-items:center;align-content:center;gap:1px;width:56px;height:56px;margin-right:-4px;padding:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#c9402c,#9c2416 62%,#7d1a0f);color:#fff3d3;border:2px solid #5c120a;box-shadow:0 2px 5px #3a221566}
+.grand .seal svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.grand .seal span{font:700 10.5px/1 system-ui,sans-serif}
+.grand .seal[aria-pressed='true']{background:#fff3d3;color:#8e1f14;border-color:#8e1f14}
+section.grandMap .zoomSet{right:12px;bottom:calc(var(--safe) + 14px);background:#fbf0d3;border:2px solid #3a2215;border-radius:12px;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540}
+section.grandMap .zoomSet button{width:46px;height:46px;color:#3a2215;font-size:25px}
+section.grandMap .zoomSet button+button{border-top:1.5px solid #3a221566}
+section.grandMap .zoomSet:has(~#destination:not([hidden])){display:none}
 /* Where he stands, and which way he faces. */
 .grand #mapMe::before{left:-12px;top:-12px;width:24px;height:24px;background:#1257e6;border:3.5px solid #fff;box-shadow:0 0 0 2.5px #10204a,0 2px 6px #0007}
 .grand #mapMe .pulse{left:-26px;top:-26px;width:52px;height:52px}

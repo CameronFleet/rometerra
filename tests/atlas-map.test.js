@@ -16,11 +16,12 @@ const all = () => [...ground(), ...buildings(list), ...rest(list)].map((q) => ({
 const zooms = Array.from({ length: 110 }, (_, i) => 0.13 * Math.pow(CLOSEST / 0.13, i / 109))
 const forum = { x: 0, z: 0 }
 const pictures = () => buildings(list).filter((q) => q.great).map((q) => ({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + reachOf(q.o)[1], block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 }))
+const boat = () => { const q = rest(list).find((q) => q.kind === 'barge'); return { id: 'boat', kind: 'boat', x: q.x, z: q.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 } }
 const me = (p) => ({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 6, w: 42, h: 58 }, min: 0, fixed: true, pri: 0 })
 
 test('no two names ever touch, at any zoom, anywhere in the city, wherever he stands', () => {
   for (const p of [forum, { x: -60, z: -110 }, { x: 345, z: 210 }, { x: -430, z: -500 }, { x: 900, z: -300 }]) {
-    const items = layout([...all(), ...pictures(), me(p)], measure)
+    const items = layout([...all(), ...pictures(), boat(), me(p)], measure)
     for (const k of zooms) {
       // Every box that shows anywhere at this zoom: so any view is covered, not some views.
       const boxes = items.filter((q) => shows(q, k)).flatMap((q) => boxesAt(q, forum, k).map((b) => ({ ...b, q })))
@@ -45,11 +46,11 @@ test('a name shows over one stretch of zoom and keeps its one place in the city'
 })
 
 test('from far off: the seven hills, the river, the forums as one name and the greatest places; more as he zooms in', () => {
-  const items = layout([...all(), ...pictures()], measure), at = (k) => new Set(items.filter((q) => q.text && shows(q, k)).map((q) => q.text))
+  const items = layout([...all(), ...pictures(), boat(), me(forum)], measure), at = (k) => new Set(items.filter((q) => q.text && shows(q, k)).map((q) => q.text))
   const far = at(0.14), middle = at(0.95)
-  for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Tiber', 'The Forums']) assert.ok(far.has(name), name + ' from far off')
-  assert.ok(GREATEST.filter((id) => far.has(nameOf(id, ''))).length >= 5)
-  assert.ok(far.size <= 20 && middle.size > 60, far.size + ' then ' + middle.size)
+  for (const name of [...SEVEN.map((h) => HILLS[h][0]), 'Tiber', 'The Forums', 'Forum Romanum', 'Colosseum', 'Pantheon', 'Barge to Ostia', 'Trajan’s Column']) assert.ok(far.has(name), name + ' from far off')
+  assert.ok(GREATEST.filter((id) => far.has(nameOf(id, ''))).length >= 6)
+  assert.ok(far.size <= 22 && middle.size > 60, far.size + ' then ' + middle.size)
   assert.ok(!middle.has('The Forums') && ['Forum of Caesar', 'Forum of Augustus', 'Forum of Nerva', 'Temple of Peace'].every((t) => middle.has(t)))
   assert.deepEqual([0.14, 0.9, 3].map(levelOf), [0, 1, 2])
   // Everything that has a name shows it by the closest zoom.
@@ -57,7 +58,7 @@ test('from far off: the seven hills, the river, the forums as one name and the g
 })
 
 test('what stands is named by itself, and what does not stand yet is not', () => {
-  const named = new Set(buildings(list).map((q) => q.id)), models = new Set(greats.map((o) => o.id))
+  const named = new Set(buildings(list).map((q) => q.id)), models = new Set(greats.flatMap((o) => [o.id, ...(o.takes || [])]))
   for (const o of built) {
     if (o.style === 'precinct' && !models.has(o.kind)) assert.ok(!named.has(o.kind) && !standing(o), o.kind + ' is only a plot')
     else if (o.kind !== 'aventine') assert.ok(named.has(o.kind), o.kind + ' has no name')
@@ -70,7 +71,7 @@ test('every name that can be tapped has its card, and leads to open ground he ca
   const bad = []
   for (const q of all()) {
     if (q.kind === 'shop' && q.e.n.x % 7 > 1) continue // (one shop in a few)
-    if (q.o || ['hill', 'river', 'street'].includes(q.kind)) assert.ok(cardLine(q.e).length > 8 && cardLine(q.e).length < 170, q.text + ': ' + cardLine(q.e))
+    if (q.o || ['hill', 'river', 'street', 'romanum'].includes(q.kind)) assert.ok(cardLine(q.e).length > 8 && cardLine(q.e).length < 170, q.text + ': ' + cardLine(q.e))
     const to = q.e.act === 'waypoint' || q.kind === 'barge' ? { x: q.e.x, z: q.e.z } : q.e.n
     const way = route(forum, to), end = way?.at(-1)
     if (!end || !walkable(end.x, end.z)) bad.push(q.text)

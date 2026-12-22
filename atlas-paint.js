@@ -9,7 +9,7 @@ import { viae } from './viae.js'
 import { shrines } from './monuments.js'
 import { parks } from './ground.js'
 import { greats } from './great.js'
-import { small, built, standing, reachOf, GREATEST, pictureSize, FAR, NEAR } from './atlas-names.js'
+import { small, built, standing, reachOf, GREATEST, growth, FAR, NEAR } from './atlas-names.js'
 
 export const INK = '#3a2215', PAPER = '#eadbb2', TEAL = '#2f7a80'
 const WALL = '#f7ecd3', SHADE = '#d8c096', ROOF = '#bd4f2f', DARK = '#8f3522', OCHRE = '#dda545', STONE = '#fbf5e6', GREEN = '#7f9455', LEAF = '#5f7a43', WATER = '#69adab'
@@ -79,7 +79,7 @@ function pencil(c, m, o, grow, pale) {
   const yaw = o.yaw || 0, cs = Math.cos(yaw), sn = Math.sin(yaw), S = m.scale * grow, south = reachOf(o)[1]
   const X = m.hw + (o.x - m.x) * m.scale, Y = m.hh + (o.z + south - m.z) * m.scale
   const P = (u, v, y = 0) => [X + (u * cs + v * sn) * S, Y + (-u * sn + v * cs - south) * S - y * S * K]
-  const col = pale ? (h) => mix(h, PAPER, 0.3) : (h) => h, ink = pale ? mix(INK, PAPER, 0.25) : INK
+  const col = pale ? (h) => mix(h, PAPER, 0.3) : (h) => h, ink = pale ? mix(INK, PAPER, 0.2) : INK
   const lw = Math.max(0.7 * m.dpr, Math.min(1.5 * m.dpr, 0.32 * S))
   c.lineJoin = c.lineCap = 'round'
   const poly = (pts, fill, stroke = 1) => {
@@ -207,14 +207,29 @@ const PICTURES = {
       },
     })
   },
-  // Only walled off so far: a plot, and nothing to look at.
-  plot(q, w, d) {
-    const a = w / 2, b = d / 2
-    q.poly([q.P(-a, -b), q.P(a, -b), q.P(a, b), q.P(-a, b)], '#e9d8ac', 0)
-    for (const [r, n] of [[[-a, a, -b, -b + 1.2], [0, -1]], [[-a, -a + 1.2, -b, b], [-1, 0]], [[a - 1.2, a, -b, b], [1, 0]], [[-a, a, b - 1.2, b], [0, 1]]].sort((i, j) => q.faces(...i[1]) - q.faces(...j[1]))) q.block(...r, 0, 3, '#e2cda0', '#efe1bb', 0.6)
+  // The Column: a tall marble shaft on its base, the story winding up it, and the emperor in bronze on top.
+  pillar(q) {
+    q.block(-2.6, 2.6, -2.6, 2.6, 0, 6, STONE, STONE)
+    q.drum(0, 0, 1.7, 1.7, 6, 32, STONE, null)
+    for (let y = 8.5; y < 31; y += 3.4) q.line([q.P(-1.7, 0.6, y), q.P(1.7, 0.6, y + 2)], Math.max(q.lw * 0.8, 0.5 * q.S), DARK)
+    q.block(-2.4, 2.4, -2.4, 2.4, 32, 33.6, STONE, STONE)
+    q.drum(0, 0, 0.9, 0.9, 33.6, 39, OCHRE, OCHRE)
   },
-  column(q, w, d) {
-    court(q, w, d, { inside: () => (q.block(-3, 3, -3, 3, 0, 5, STONE, STONE), q.drum(0, 0, 2.2, 2.2, 5, 34, STONE, STONE, 7), q.drum(0, 0, 1, 1, 34, 39, OCHRE, OCHRE)) })
+  // The great hall, and behind it the Column's court between the two libraries.
+  ulpia(q, w, d) {
+    const a = w / 2, b = d / 2, line = b - d * 0.52
+    q.poly([q.P(-a * 0.62, -b), q.P(a * 0.62, -b), q.P(a * 0.62, line), q.P(-a * 0.62, line)], '#f3e6c6')
+    for (const e of [-1, 1]) q.block(e < 0 ? -a * 0.62 : a * 0.26, e < 0 ? -a * 0.26 : a * 0.62, -b + 4, line - 2, 0, 12, WALL, null), q.roof(e < 0 ? -a * 0.62 : a * 0.26, e < 0 ? -a * 0.26 : a * 0.62, -b + 4, line - 2, 12, 5, 'v')
+    q.block(-a, a, line, b, 0, 11, WALL, ROOF)
+    q.block(-a + 9, a - 9, line + 9, b - 9, 11, 19, WALL, null)
+    q.roof(-a + 9, a - 9, line + 9, b - 9, 19, 6, 'u')
+    q.columns(-a, b, a, b, 0, 11, 6)
+  },
+  arch(q, w, d) {
+    const a = w / 2, b = d / 2, h = Math.min(17, w * 0.95), many = w > 18
+    q.block(-a, a, -b, b, 0, h, WALL, STONE)
+    const v = q.faces(0, 1) > 0 ? b : -b
+    for (const [u, r, t] of many ? [[0, 2.8, 0.62], [-w * 0.32, 1.6, 0.42], [w * 0.32, 1.6, 0.42]] : [[0, 2.7, 0.62]]) q.line([q.P(u, v, 0.4), q.P(u, v, h * t)], Math.max(q.lw * 1.6, r * 2 * q.S * 0.8), DARK)
   },
   arena(q, w, d, o) {
     const a = w / 2, b = d / 2, h = Math.min(46, Math.max(12, o.tall))
@@ -353,7 +368,10 @@ function ship(q, u, v, l) {
 const KIND = { colosseum: 'arena', castrense: 'arena', ludus: 'arena', circus: 'circus', smallcircus: 'circus', stadium: 'circus', theatre: 'theatre', diocletian: 'baths', caracalla: 'baths', constantine: 'baths', trajan: 'baths', titus: 'baths', bath: 'baths', pantheon: 'pantheon', hadrian: 'tomb', mausoleum: 'tomb', fortress: 'camp', palace: 'palace', aurea: 'palace', warehouses: 'stores', horti: 'garden', naumachia: 'basin', temple: 'temple', hearth: 'round' }
 export function pictureOf(o) {
   const id = o.kind, name = o.job || ''
-  if (o.style === 'precinct') return !standing(o) ? 'plot' : /column/.test(id) ? 'column' : /ulpia|basilica/.test(id) ? 'basilica' : 'forum'
+  if (o.style === 'column') return 'pillar'
+  if (o.style === 'arch') return 'arch'
+  if (id === 'ulpia') return 'ulpia'
+  if (o.style === 'precinct') return /basilica/.test(id) ? 'basilica' : 'forum'
   if (KIND[o.style]) return KIND[o.style]
   if (o.landmark?.id === 'records' || id === 'records') return 'arcade'
   if (id === 'hercules') return 'round'
@@ -370,7 +388,8 @@ export function pictureOf(o) {
   return o.style ? 'court' : 'hall'
 }
 const TALL = new Map((PLAN?.landmarks || []).map((q) => [q.id, q.h]))
-const sorted = built.map((o) => ({ ...o, south: o.z + reachOf(o)[1], side: Math.hypot(o.width, o.depth) / 2, tall: Math.max(5, TALL.get(o.kind) || 9), picture: pictureOf(o) })).sort((a, b) => a.south - b.south)
+// (What does not stand yet is plain ground.)
+const sorted = built.filter(standing).map((o) => ({ ...o, south: o.z + reachOf(o)[1], side: Math.hypot(o.width, o.depth) / 2, tall: o.tall || Math.max(5, TALL.get(o.kind) || 9), picture: pictureOf(o) })).sort((a, b) => a.south - b.south)
 export function drawPlace(c, m, o, { grow = 1, pale = false } = {}) {
   PICTURES[o.picture](pencil(c, m, o, grow, pale), o.width, o.depth, o)
 }
@@ -606,20 +625,28 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   c.restore()
   // Streets. Lanes only when there is room; the main streets always, with an inked edge.
   const seenRoad = (v) => { const [a, b, d, e] = boxes.get(v); return b > x0 - 20 && a < x1 + 20 && e > z0 - 20 && d < z1 + 20 }
-  if (k > 0.45) {
-    c.strokeStyle = k > 1 ? '#f8edcf' : '#f8edcfcc'
-    for (const v of lanes) if (seenRoad(v)) (path(c, v.pts, X, Y), (c.lineWidth = Math.max(px(1), v.half * 2 * s)), c.stroke())
-    c.strokeStyle = '#a5794a'
-    c.lineWidth = px(0.8)
-    if (k > 0.9) for (const q of steps) { // steps, drawn as steps
-      const p = q.pts || []
-      for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [d, e] = p[i], len = Math.hypot(d - a, e - b) || 1, u = (d - a) / len, v = (e - b) / len, h = q.half || 1.6; if (!inside(a, b, 60)) continue; c.beginPath(); for (let t = 0; t < len; t += Math.max(1.2, 3 / k)) (c.moveTo(X(a + u * t - v * h), Y(b + v * t + u * h)), c.lineTo(X(a + u * t + v * h), Y(b + v * t - u * h))); c.stroke() }
-    }
-  }
   const wide = (v) => Math.max(v.half * 2 * s, px(k < 0.3 ? (v.cls === 'street' ? 1.6 : 2.2) : v.cls === 'street' ? 4 : 5))
-  const show = big.filter(seenRoad)
-  for (const v of show) (path(c, v.pts, X, Y), (c.lineWidth = wide(v) + px(k < 0.3 ? 1 : 1.8)), (c.strokeStyle = k < 0.3 ? '#8a5a34' : '#7a4c2b'), c.stroke())
-  for (const v of show) (path(c, v.pts, X, Y), (c.lineWidth = wide(v)), (c.strokeStyle = '#fff6dc'), c.stroke())
+  const show = big.filter(seenRoad), little = k > 0.45 ? lanes.filter(seenRoad) : [], flights = k > 0.3 ? steps.filter((q) => q.pts.some(([a, b]) => inside(a, b, 40))) : []
+  const narrow = (v) => Math.max(px(1), v.half * 2 * s), flight = (v) => Math.max(px(3.4), v.half * 2 * s)
+  const stroke = (v, w, color) => (path(c, v.pts, X, Y), (c.lineWidth = w), (c.strokeStyle = color), c.stroke())
+  // Every edge first and every surface after, so that a street, a lane and a stair that meet are drawn as one way.
+  if (k > 0.8) for (const v of little) stroke(v, narrow(v) + px(1), '#a5794a66')
+  for (const v of flights) stroke(v, flight(v) + px(1.8), '#7a4c2b')
+  for (const v of show) stroke(v, wide(v) + px(k < 0.3 ? 1 : 1.8), k < 0.3 ? '#8a5a34' : '#7a4c2b')
+  for (const v of little) stroke(v, narrow(v), k > 1 ? '#f8edcf' : '#f8edcfcc')
+  for (const v of flights) stroke(v, flight(v), '#f3e2b8')
+  for (const v of show) stroke(v, wide(v), '#fff6dc')
+  // The stairs' steps.
+  c.strokeStyle = '#8f6238'
+  c.lineWidth = px(0.9)
+  c.lineCap = 'butt'
+  c.beginPath()
+  for (const q of flights) {
+    const h = flight(q) / 2 / s
+    for (let i = 1; i < q.pts.length; i++) { const [a, b] = q.pts[i - 1], [d, e] = q.pts[i], len = Math.hypot(d - a, e - b) || 1, u = (d - a) / len, v = (e - b) / len; for (let t = 0; t < len; t += Math.max(1.2, 3 / k)) (c.moveTo(X(a + u * t - v * h), Y(b + v * t + u * h)), c.lineTo(X(a + u * t + v * h), Y(b + v * t - u * h))) }
+  }
+  c.stroke()
+  c.lineCap = 'round'
   yield
   // Aqueducts: a row of arches.
   if (k > 0.3) for (const line of aqueducts) { path(c, line, X, Y); c.strokeStyle = '#8c6a4c'; c.lineWidth = Math.max(px(2.6), 3 * s); c.stroke(); path(c, line, X, Y); c.setLineDash([px(2), px(4)]); c.lineCap = 'butt'; c.strokeStyle = '#efe0bb'; c.lineWidth = Math.max(px(1.2), 1.4 * s); c.stroke(); c.setLineDash([]); c.lineCap = 'round' }
@@ -664,7 +691,7 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
     yield
   }
   // Buildings and roofs together, from north to south, so that what is nearer covers what is behind.
-  const grow = (o) => (GREATEST.includes(o.kind) && !corner ? Math.max(1, px(pictureSize(k)) / (Math.max(...reachOf(o)) * 2 * s)) : 1)
+  const grow = (o) => (GREATEST.includes(o.kind) && !corner ? growth(o, k) : 1)
   const places = sorted.filter((o) => inside(o.x, o.z, o.side * grow(o) + 45)).map((o) => ({ o, at: o.south }))
   const trees = []
   if (k >= 0.8) for (const q of woods) {
@@ -687,11 +714,14 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   for (const { o } of places) if (grow(o) > 1.02) drawPlace(c, m, o, { grow: grow(o), pale: !seen(o.kind) })
   yield
   // The gates, the small shrines, the shops' boards.
-  if (k > 0.3) for (const s0 of shrines) {
-    const gate = /^Porta |Arcus/.test(s0.name)
-    if (s0.landmark || !(gate || small(s0)) || !inside(s0.x, s0.z, 10)) continue
-    if (!gate && k < NEAR) continue
-    gate ? arch(c, X(s0.x), Y(s0.z), Math.max(px(7), Math.min(px(20), 9 * s)), dpr) : altar(c, X(s0.x), Y(s0.z), Math.max(px(3.4), Math.min(px(9), 2.4 * s)), dpr)
+  if (k > 0.3) for (const q of shrines) if (/^Porta /.test(q.name) && !q.landmark && inside(q.x, q.z, 10)) arch(c, X(q.x), Y(q.z), Math.max(px(7), Math.min(px(20), 9 * s)), dpr)
+  if (k >= NEAR) for (const q of small) {
+    if (!inside(q.x, q.z, 10)) continue
+    const x = X(q.x), y = Y(q.z), r = Math.max(px(4), Math.min(px(9), 2.4 * s))
+    if (q.kind === 'arch') arch(c, x, y, Math.max(px(8), Math.min(px(20), 9 * s)), dpr)
+    else if (q.kind === 'fountain') (blob(c, x, y, r * 0.8, STONE, INK, px(0.9)), blob(c, x, y, r * 0.5, WATER, INK, px(0.6)))
+    else if (q.kind === 'stone') (c.beginPath(), c.roundRect(x - r * 0.35, y - r, r * 0.7, r, [r * 0.35, r * 0.35, 0, 0]), (c.fillStyle = STONE), c.fill(), (c.strokeStyle = INK), (c.lineWidth = px(0.9)), c.stroke())
+    else altar(c, x, y, r, dpr)
   }
   for (const [a, b] of gates) if (inside(a, b, 20)) arch(c, X(a), Y(b), Math.max(px(k < 0.3 ? 4.5 : 8), Math.min(px(24), 11 * s)), dpr)
   if (k >= 1.9) for (const o of traders) if (inside(o.x, o.z, 10)) shopSign(c, X(o.x), Y(o.z) - (floors(o) * 0.5) * s * K, px(k > 3 ? 11 : 9), o.shop.sign)

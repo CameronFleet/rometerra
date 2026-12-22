@@ -6,11 +6,12 @@
 // city's own data: the buildings that stand (world.js), the hills, the river, the bridges and the named streets.
 import { PLAN } from './city-plan.js'
 import { objects, sites } from './world.js'
-import { greats } from './great.js'
+import { greats, without } from './great.js'
 import { hills, river, decks, bridgeNames, district } from './geography.js'
 import { named, FACTS } from './viae.js'
 import { shrines } from './monuments.js'
-import { PLACES, HILLS, SEVEN, FORUMS, TIBER, BARGE, WALLS, ROADGATE, BRIDGE, TRADES } from './atlas-text.js'
+import { things } from './marks.js'
+import { PLACES, HILLS, SEVEN, FORUMS, ROMANUM, TIBER, BARGE, WALLS, ROADGATE, BRIDGE, TRADES } from './atlas-text.js'
 
 // Zoom, everywhere here: CSS pixels to a metre. The whole city on a phone is about 0.14; the closest view is 6.
 export const FAR = 0.36, // below this: the seven hills, the forums as one name and the greatest landmarks
@@ -18,22 +19,29 @@ export const FAR = 0.36, // below this: the seven hills, the forums as one name 
   CLOSEST = 6
 export const levelOf = (k) => (k < FAR ? 0 : k < NEAR ? 1 : 2)
 // The greatest, most important first: drawn as small pictures even when the whole city is on the screen.
-export const GREATEST = ['colosseum', 'circus', 'pantheon', 'caracalla', 'diocletian', 'theatre', 'hadrian', 'fortress']
+export const GREATEST = ['colosseum', 'columncourt', 'pantheon', 'circus', 'caracalla', 'diocletian', 'hadrian', 'theatre', 'fortress']
 export const PICTURE = 36 // how wide they are drawn at least, in CSS pixels, with the whole city in view
-// ... and less and less as he comes nearer, until they are as large as life.
-export const pictureSize = (k) => PICTURE * Math.max(0, Math.min(1, (0.46 - k) / 0.2))
-export const pictureUntil = (o) => { const wide = Math.max(...half(o)) * 2; let k = 0.05; while (k < 0.46 && pictureSize(k) > wide * k) k += 0.005; return k }
+// ... and less and less as he comes nearer, until they are as large as life. (The Column is thin: it goes by its height, and
+// stands out for longer.)
+const span = (o) => o.span || Math.max(...half(o)) * 2
+export const pictureSize = (k, o) => (o?.span ? Math.max(PICTURE, 40) * Math.max(0, Math.min(1, (2.6 - k) / 1.4)) : PICTURE * Math.max(0, Math.min(1, (0.46 - k) / 0.2)))
+export const growth = (o, k) => Math.max(1, pictureSize(k, o) / (span(o) * k))
+export const pictureUntil = (o) => { let k = 0.05; while (k < 3 && growth(o, k) > 1) k += 0.005; return k }
 const OPEN = /^(court|precinct|horti|smallcircus|stadium|naumachia|diocletian|caracalla|constantine|trajan|titus|palace|aurea)$/
 const IMPERIAL = /^(caesarforum|forumaugustus|nerva|peace|forumtrajan)$/
-const plan = new Map((PLAN?.landmarks || []).map((q) => [q.id, q]))
 const modelled = new Set(greats.map((o) => o.id))
 
 // Does it stand yet? The plan's own data comes before the buildings do: until a building has its model, only bare walls
 // mark its plot (style 'precinct'), and the map doesn't name those. The day its model is in, its name is here.
 export const standing = (o) => o.style !== 'precinct' || modelled.has(o.kind)
-export const built = PLAN ? objects.filter((o) => (o.style || o.landmark || sites[o.kind]?.type === 'land') && o.kind !== 'sacra' && o.kind !== 'house' && Number.isFinite(o.width)) : []
-function half(o) { return halfOf(o) }
-const halfOf = (o) => [Math.abs((o.width / 2) * Math.cos(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.sin(o.yaw || 0)), Math.abs((o.width / 2) * Math.sin(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.cos(o.yaw || 0))]
+const plan = new Map((PLAN?.landmarks || []).map((q) => [q.id, q]))
+const blocks = PLAN ? objects.filter((o) => (o.style || o.landmark || sites[o.kind]?.type === 'land') && o.kind !== 'sacra' && o.kind !== 'house' && Number.isFinite(o.width)) : []
+// The arches that have their models stand over the streets, and one building may hold another: the Column rises in the court
+// behind the Basilica Ulpia. Its place is where the building itself has it.
+const over = greats.filter((o) => o.arch).map((o) => ({ kind: o.id, style: 'arch', x: o.x, z: o.z, width: o.w, depth: Math.max(o.d, 5), yaw: o.yaw, landmark: o, name: o.name }))
+const held = greats.flatMap((o) => (o.takes || []).filter((id) => /column/.test(id)).map((id) => { const at = without(o, 0, o.boxes.find((b) => b[4] === 0 && b[5] > 20)?.[1] ?? o.mid); return { kind: id, style: 'column', ...at, width: 5, depth: 5, yaw: o.yaw, landmark: o, span: 24, tall: 38 } }))
+export const built = [...blocks, ...over, ...held]
+function half(o) { return [Math.abs((o.width / 2) * Math.cos(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.sin(o.yaw || 0)), Math.abs((o.width / 2) * Math.sin(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.cos(o.yaw || 0))] }
 export const reachOf = half
 const plain = (name) => name.split(' · ')[0].replace(/ and libraries$/, '').replace(/^Quirinal Temple/, 'Temple')
 export const nameOf = (id, name) => PLACES[id]?.[0] || plain(name)
@@ -101,7 +109,7 @@ export function ground() {
     for (const [name, x, z, w, d] of hills) {
       if (!HILLS[name]) continue
       const seven = SEVEN.indexOf(name), [text, line] = HILLS[name]
-      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, w, d, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : 4.5 + seven / 100, size: 14.5, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
+      out.push({ id: 'hill:' + name, kind: 'hill', text, short: text, x, z, w, d, min: seven < 0 ? 0.2 : 0, pri: seven < 0 ? 40 : 4.5 + seven / 100, size: 15, e: entry('hill:' + name, text, line, x, z, { f: 'hill', sub: seven < 0 ? 'Hill' : 'One of the seven hills' }) })
     }
     // (The first is for the whole city: on the longest reaches, the one furthest from the crowded middle.)
     const reaches = stretches(river, { bend: 0.1, repeat: 3.4, most: 460 }), out0 = (q) => Math.hypot(q.x, q.z)
@@ -109,7 +117,7 @@ export function ground() {
     for (const [i, q] of [outer, ...reaches.filter((q) => q !== outer)].entries()) out.push({ id: 'river:' + i, kind: 'river', text: TIBER[0], short: TIBER[0], ...q, long: q.long * 1.75, min: 0, pri: i ? 60 + i / 100 : 2.2, size: 15, e: entry('river', TIBER[0], TIBER[1], q.x, q.z, { f: 'water', sub: 'River' }) })
     for (const [i, q] of decks.entries()) {
       const text = 'Pons ' + bridgeNames[i]
-      out.push({ id: 'bridge:' + i, kind: 'bridge', text, short: text, x: q.x, z: q.z, min: 0.75, pri: 55, size: 12.5, e: entry('bridge:' + i, text, BRIDGE, q.x, q.z, { f: 'road', sub: 'Bridge' }) })
+      out.push({ id: 'bridge:' + i, kind: 'bridge', text, short: text, x: q.x, z: q.z, min: 0.75, pri: 55, size: 13, e: entry('bridge:' + i, text, BRIDGE, q.x, q.z, { f: 'road', sub: 'Bridge' }) })
     }
     const first = new Map()
     for (const v of named) if (!first.has(v.name) || first.get(v.name).len < v.len) first.set(v.name, v)
@@ -117,56 +125,63 @@ export function ground() {
     for (const v of named) {
       const fact = FACTS[v.key] || FACTS[first.get(v.name).key]
       for (const [i, q] of stretches(v.pts, { repeat: 3 }).entries())
-        out.push({ id: 'street:' + v.key + ':' + i, kind: 'street', text: v.name, short: v.name, ...q, min: FAR * 1.1, pri: 34 + (rank[v.cls] ?? 3) * 1.5 + (i ? 30 + i / 100 : 0), size: 12.5, wide: v.half * 2, e: entry('road:' + v.key, v.name, fact ? fact[0].match(/^.*?[^A-Z]\.(?= |$)/)?.[0] || fact[0] : '', q.x, q.z, { f: 'road', sub: v.english[0].toUpperCase() + v.english.slice(1) }) })
+        out.push({ id: 'street:' + v.key + ':' + i, kind: 'street', text: v.name, short: v.name, ...q, min: FAR * 1.1, pri: 34 + (rank[v.cls] ?? 3) * 1.5 + (i ? 30 + i / 100 : 0), size: 13, wide: v.half * 2, e: entry('road:' + v.key, v.name, fact ? fact[0].match(/^.*?[^A-Z]\.(?= |$)/)?.[0] || fact[0] : '', q.x, q.z, { f: 'road', sub: v.english[0].toUpperCase() + v.english.slice(1) }) })
     }
     return out
   })
 }
+// A building that is no place of its own in the game's list: its mark on the printed plan leads to its door.
+const doorOf = (o, list) => { const e = list.find((q) => q.f === 'minor' && q.n?.landmark === o.landmark && (o.style !== 'column' || /Columna/.test(q.n.name))); return e ? { act: e.act, n: e.n } : {} }
 // The buildings, with map.js's own entry for each (`list`: its catalogue), so that a tap does what the list does.
 export function buildings(list) {
   const by = new Map(list.map((e) => [e.key, e])), out = []
   const forums = []
   for (const o of built) {
-    const id = o.kind, site = sites[id] || plan.get(id)
+    const id = o.kind, site = sites[id] || plan.get(id) || { id, name: o.name }
     if (!site || !standing(o) || PLACES[id] === null) continue
     // (a place where a quest waits is in the list as that quest: it is still a place)
-    const e = by.get('go:' + id) || entry('go:' + id, nameOf(id, site.name), '', o.x, o.z, sites[id] ? { n: site, act: 'go ' + id } : { line: lineOf(id, site.name) })
+    const e = by.get('go:' + id) || entry('go:' + id, nameOf(id, site.name), '', o.x, o.z, sites[id] ? { n: site, act: 'go ' + id } : { line: lineOf(id, site.name), ...doorOf(o, list) })
     const [w, d] = half(o), great = GREATEST.indexOf(id), area = o.width * o.depth
     const forum = IMPERIAL.test(id)
     if (forum) forums.push(o)
     out.push({
       id, kind: forum ? 'forum' : 'landmark', o, great: great >= 0, open: great < 0 && (forum || OPEN.test(o.style || '')), // (a court or a garden carries its name inside)
       text: nameOf(id, site.name), short: shortOf(id, site.name), x: o.x, z: o.z, w, d,
-      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 ? (great < 1 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14 : 13, e,
+      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 ? (great < 3 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : id === 'curia' ? 16.6 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14.5 : 13.5, e,
     })
+  }
+  // The old Forum is the open ground between the buildings round it, wherever those stand.
+  const round = ['curia', 'saturn', 'castor', 'aemilia', 'works'].map((id) => built.find((o) => o.kind === id)).filter(Boolean)
+  if (round.length > 2) {
+    const x = round.reduce((n, o) => n + o.x, 0) / round.length, z = round.reduce((n, o) => n + o.z, 0) / round.length
+    out.push({ id: 'romanum', kind: 'romanum', text: ROMANUM[0], short: ROMANUM[1], x, z, w: 14, d: 10, min: 0, pri: 3.7, size: 14.5, e: entry('romanum', ROMANUM[0], ROMANUM[2], x, z) })
   }
   if (forums.length) {
     const x = forums.reduce((n, o) => n + o.x, 0) / forums.length, z = forums.reduce((n, o) => n + o.z, 0) / forums.length
-    out.push({ id: 'forums', kind: 'forums', text: FORUMS[0], short: FORUMS[0], x, z, w: 60, d: 60, min: 0, max: FAR, pri: 3.8, size: 14, e: entry('forums', FORUMS[0], FORUMS[1], x, z, { sub: forums.length + ' squares' }) })
+    out.push({ id: 'forums', kind: 'forums', text: FORUMS[0], short: FORUMS[0], x, z, w: 60, d: 60, min: 0, max: FAR, pri: 3.72, size: 14.5, e: entry('forums', FORUMS[0], FORUMS[1], x, z, { sub: forums.length + ' squares' }) })
   }
   return out
 }
-// The small things in the streets that the map marks: not the little statues that stand for a great building (they carry
-// its number on the printed plan), nor a gate, nor Trajan's Column before its own building is there.
-export const small = (s) => !s.landmark && !/^Porta |^Columna Traiani|^Murus|^(Arx|Agger|Subura|Velabrum)$/.test(s.name) && (/Arcus/.test(s.name) || !/^[IVX]+ \d+ · /.test(s.name))
+// The small things in the streets that the map marks: shrines, fountains, stones and arches, where they really stand
+// (marks.js). Not a mark whose building has its own name here, nor one with nothing at it.
+export const small = shrines.filter((s) => !s.landmark && s.stands !== 'none' && !/^Porta |^Murus/.test(s.name)).map((s) => ({ mark: s, kind: s.stands || (/Arcus|Septizodium/.test(s.name) ? 'arch' : 'shrine'), name: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], x: things.get(s.id)?.x ?? s.x, z: things.get(s.id)?.z ?? s.z }))
 export function rest(list) {
   const out = []
   const barge = list.find((e) => e.key.startsWith('go:barge'))
-  if (barge) out.push({ id: 'barge', kind: 'barge', text: BARGE[0], short: BARGE[1], x: barge.x, z: barge.z, w: 9, d: 5, min: 0.3, pri: 19, size: 13.5, e: barge })
+  if (barge) out.push({ id: 'barge', kind: 'barge', text: BARGE[0], short: BARGE[1], x: barge.x, z: barge.z, w: 9, d: 5, min: 0, pri: 3.6, size: 14.5, pin: 22, e: barge })
   for (const e of list) {
     if (e.f === 'gate') {
       const [name, road] = e.name.split(' · ')
       const text = road ? 'Gate of the ' + road.replace(/^[a-z]+ road$/, (t) => t) : name
-      out.push({ id: e.key, kind: 'gate', text, short: road || name, x: e.x, z: e.z, w: 7, d: 7, min: road ? 0.5 : FAR * 1.1, pri: 52, size: 12.5, e })
+      out.push({ id: e.key, kind: 'gate', text, short: road || name, x: e.x, z: e.z, w: 7, d: 7, min: road ? 0.5 : FAR * 1.1, pri: 52, size: 13, e })
     }
   }
-  for (const [i, s] of shrines.entries()) {
-    if (!small(s)) continue
-    const e = list.find((q) => q.f === 'minor' && q.n?.name === s.name && q.x === s.x)
-    if (e) out.push({ id: 'shrine:' + i, kind: 'shrine', text: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], short: '', x: s.x, z: s.z, w: 3, d: 3, min: NEAR * 1.25, pri: 80, size: 12, e })
+  for (const o of small) {
+    const e = list.find((q) => q.n === o.mark || (q.f === 'minor' && q.n?.name === o.mark.name && q.n.id === o.mark.id))
+    if (e) out.push({ id: 'shrine:' + o.mark.id, kind: 'shrine', text: o.name, short: '', x: o.x, z: o.z, w: 3, d: 3, min: NEAR * 1.25, pri: 80, size: 13, e: { ...e, x: o.x, z: o.z, name: o.name } })
   }
   for (const e of list)
-    if (e.f === 'trade' && e.kind === 'shop' && TRADES[e.n.sign]) out.push({ id: e.key, kind: 'shop', trade: e.n.sign, text: TRADES[e.n.sign][0], short: '', x: e.x, z: e.z, w: e.n.w / 2, d: e.n.d / 2, min: 2.3, pri: 90, size: 12, e })
+    if (e.f === 'trade' && e.kind === 'shop' && TRADES[e.n.sign]) out.push({ id: e.key, kind: 'shop', trade: e.n.sign, text: TRADES[e.n.sign][0], short: '', x: e.x, z: e.z, w: e.n.w / 2, d: e.n.d / 2, min: 2.3, pri: 90, size: 13, e })
   return out
 }
 // What a tapped name's card says under its name.
@@ -177,6 +192,10 @@ export function cardLine(e, id) {
   const site = sites[id ?? e.n?.id]
   return site ? lineOf(site.id, site.name, site.job) || (site.type === 'land' ? 'You’ll find it in this part of town: ' + district(site.x, site.z) + '.' : '') : ''
 }
+
+// The names of the far view stand clear of one another round the crowded middle, each with a fine line to its place. From
+// the middle view on, the same things are named right where they are. The one lettering fades as the other comes.
+export const levels = (items) => items.flatMap((q) => (q.min === 0 && (q.great || ['hill', 'romanum', 'barge'].includes(q.kind)) ? [{ ...q, id: q.id + '@far', far: true, max: FAR }, { ...q, min: FAR, pri: q.kind === 'hill' ? q.pri + 30 : q.pri }] : [q]))
 
 // ---- Where each name goes, and from which zoom ----
 const PAD = 4 // clear pixels between two names
@@ -195,18 +214,21 @@ function spotsFor(q, width, tall) {
     }
     return [{ x: q.x, z: q.z, turn: a, parts }]
   }
-  if (q.kind === 'hill') // anywhere on the hill itself, or right beside its top if it is a small one
-    return [[0, 0], [0, -0.45], [0, 0.45], [0.4, 0], [-0.4, 0], [0.4, -0.4], [-0.4, -0.4], [0.4, 0.4], [-0.4, 0.4], [0.7, 0], [-0.7, 0], [0, 0.75], [0, -0.75]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat([box(-width * 0.6, 0), box(width * 0.6, 0), box(-width * 0.6, -tall), box(-width * 0.6, tall)].map((b) => ({ x: q.x, z: q.z, parts: [b] })))
+  // Off to one side, with a fine line back to its place.
+  const led = (from, to = from + 26) => { const out = []; for (const far of [from, (from + to) / 2, to]) for (const a of [0, 180, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
+  if (q.kind === 'hill') // on the hill itself
+    return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, 52) : [])
   if (q.corner) return [{ x: q.x, z: q.z, parts: [box(0, 0)] }]
-  const w = q.w || 0, d = q.d || 0, up = q.great ? PICTURE * 0.8 : q.pin || 0, side = q.great ? PICTURE / 2 : q.pin ? q.pin / 2 : 0
-  const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - up)] }
-  const right = { x: q.x + w, z: q.z, parts: [box(width / 2 + 5 + side, -up / 2)] }, left = { x: q.x - w, z: q.z, parts: [box(-width / 2 - 5 - side, -up / 2)] }
-  if (q.kind === 'forums') return [above, left, right]
-  const aslant = [0.3, -0.3, 0.52, -0.52].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and to one side
-  if (q.great) return [below, ...aslant]
-  if (q.open) return [{ x: q.x, z: q.z, parts: [box(0, 0)] }, below, right, left]
-  if (q.o && !q.great) return [below, ...aslant.slice(0, 2), right, left, above]
-  return q.kind === 'barge' ? [left, below, right] : [below, above, right, left]
+  const w = q.w || 0, d = q.d || 0
+  const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
+  const aslant = [0.22, -0.22].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and a little to one side
+  if (q.kind === 'pin' || q.kind === 'goal') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
+  if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 74)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
+  if (q.kind === 'forums') return [middle, ...led(20, 74)]
+  if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
+  if (q.open) return [middle, below, ...led(16)]
+  if (q.great) return [below, ...aslant, ...(q.far ? led(24, 60) : [])]
+  return [below, ...aslant, above, ...led(14)]
 }
 // Would the name stand on some other building, as if it were that one's?
 function astray(q, spot, k) {
@@ -240,7 +262,7 @@ function touching(dx, dz, a, b) {
 // `spot` ({ x, z, parts, turn }), `rows`, `wide`, `tall` and the zooms [lo, hi] at which each shows (lo > hi: never).
 export function layout(items, measure, { most = CLOSEST } = {}) {
   const done = []
-  const order = items.map((q, i) => [q, i]).sort((a, b) => a[0].pri - b[0].pri || a[1] - b[1]).map(([q]) => q)
+  const order = levels(items).map((q, i) => [q, i]).sort((a, b) => a[0].pri - b[0].pri || a[1] - b[1]).map(([q]) => q)
   for (const q of order) {
     q.hi = q.max ?? Infinity
     if (q.block) {
@@ -272,9 +294,10 @@ export function layout(items, measure, { most = CLOSEST } = {}) {
           if (lo > most || lo >= q.hi) break
         }
       }
-      const cost = lo * (astray(q, spot, Math.max(lo, 0.9)) || astray(q, spot, Math.max(lo, 2)) ? 3 : 1)
+      // The first of its places that is good enough is the best one: they come in that order. Failing that, the soonest.
+      const stray = astray(q, spot, Math.max(lo, 0.9)) || astray(q, spot, Math.max(lo, 2)), cost = lo * (stray && !spot.lead ? 3 : 1)
       if (!best || cost < best.cost * 0.85) best = { lo, cost, spot, reach }
-      if (cost <= (q.min ?? 0) * 1.05 + 0.001) break
+      if (cost <= Math.max(0.131, (q.min ?? 0) * 1.6)) { best = { lo, cost, spot, reach }; break }
     }
     Object.assign(q, best)
     if (q.lo > most) q.lo = Infinity

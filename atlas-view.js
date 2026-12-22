@@ -5,10 +5,10 @@
 import { PLAN } from './city-plan.js'
 import { route, sites } from './world.js'
 import { paint, paintNow, forget, INK, PAPER } from './atlas-paint.js'
-import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, pictureSize, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
+import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
-const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f' }
+const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', romanum: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f' }
 const spaced = (q) => (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) // pixels between the letters
 let ruler = null
 const widths = new Map()
@@ -26,7 +26,7 @@ let letters = 0
 if (PLAN) globalThis.document?.fonts?.load?.('600 20px Cinzel').then(() => (widths.clear(), letters++)).catch(() => {})
 
 // One name as a small picture: its rows in ink with a halo of plaster, or (chosen) pale on a red board.
-function sprite(q, dpr, { chosen = false, pale = false } = {}) {
+function sprite(q, dpr, { chosen = false } = {}) {
   const pad = 5, w = Math.ceil((q.wide + pad * 2) * dpr), h = Math.ceil((q.tall + pad * 2) * dpr), cv = document.createElement('canvas')
   cv.width = w
   cv.height = h
@@ -53,14 +53,16 @@ function sprite(q, dpr, { chosen = false, pale = false } = {}) {
       for (const ch of text) (how(ch, x, y), (x += c.measureText(ch).width + gap))
     }
     if (!chosen) (c.strokeStyle = '#fbf1d6'), (c.lineWidth = 4.4), (c.globalAlpha = 0.92), put((...a) => c.strokeText(...a)), (c.globalAlpha = 1)
-    c.fillStyle = chosen ? '#fff3d3' : pale ? '#5f4029' : INKS[q.kind] || INK
+    c.fillStyle = c.strokeStyle = chosen ? '#fff3d3' : INKS[q.kind] || INK
+    c.lineWidth = q.size > 14 ? 0.55 : 0.35 // (a little heavier than the letters come: they are read at arm's length, in the sun)
+    put((...a) => c.strokeText(...a))
     put((...a) => c.fillText(...a))
   })
   return cv
 }
 const clear = (cv) => { if (cv) cv.width = cv.height = 0 }
 const clamp = (n) => Math.max(0, Math.min(1, n))
-const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.3, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
+const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
 
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {
@@ -68,31 +70,34 @@ export function atlas(el, { dpr, redraw, art, controls }) {
   let shown = null, items = [], key = '', shopsIn = false, way = { key: '', path: [] }, last = null, stirred = 0, timer = 0, faded = 0
   const fade = new Map(), sprites = new Map()
   const picture = (q, how) => {
-    const k = q.id + (how.chosen ? '!' : how.pale ? '~' : '')
+    const k = q.id + (how.chosen ? '!' : '')
     if (!sprites.has(k)) sprites.set(k, sprite(q, dpr, how))
     return sprites.get(k)
   }
-  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && e.kind !== 'shop' && !e.key.startsWith('go:barge') && on.has(e.f) && PINS[e.kind] !== undefined
+  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && on.has(e.f) && PINS[e.kind] !== undefined
   // Everything there is to name or keep clear of, and from which zoom each shows.
   function settle({ list, on, p, solo }) {
     const extra = []
     for (const e of list) if (pinned(e, on)) {
       const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? { x: 0, y: -20, w: 34, h: 46 } : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
-      extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
+      extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : Math.max(solo ? 0.7 : min, solo ? 0.7 : NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
       const [, d] = reachOf(q.o)
       extra.push({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + d, block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 })
     }
+    const barge = base.find((q) => q.kind === 'barge')
+    if (barge) extra.push({ id: 'boat', kind: 'boat', x: barge.x, z: barge.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 })
     if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 6, w: 42, h: 58 }, min: 0, fixed: true, pri: 0 })
-    items = layout([...base, ...extra].map((q) => ({ ...q })), measure)
+    // (A shop has its sign, and its name when he taps it: not twenty times on one screen.)
+    items = layout([...base.filter((q) => q.kind !== 'shop').map((q) => ({ ...q })), ...extra], measure)
     // (its own picture is no hindrance to a name: it stands above it)
   }
   let base = []
   const seenOf = (state) => { const been = new Set(state?.survey || []); return (id) => !sites[id]?.ward || been.has(id) }
   let seen = () => true
   function names(list, all) {
-    base = [...ground(), ...buildings(list), ...rest(list)].filter((q) => all || (q.kind !== 'shop' && q.kind !== 'shrine'))
+    base = [...ground(), ...buildings(list), ...rest(list)].filter((q) => all || (q.kind !== 'shop' && q.kind !== 'shrine')) // (they come a moment after the map has opened)
   }
   // ---- The sheets ----
   const covers = (sheet, m) => { const a = sheet.m, r = a.scale; return Math.min(a.x + a.hw / r - (m.x + m.hw / m.scale), m.x - m.hw / m.scale - (a.x - a.hw / r), a.z + a.hh / r - (m.z + m.hh / m.scale), m.z - m.hh / m.scale - (a.z - a.hh / r)) * m.scale } // spare pixels at its nearest edge
@@ -182,6 +187,18 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     c.fillStyle = '#ffdc6b'
     c.fillRect(x - 2 * r, y - 36 * r, 4 * r, 9 * r)
     c.beginPath(), c.arc(x, y - 23.4 * r, 2.2 * r, 0, 7), c.fill()
+  }
+  // The barge to Ostia: a boat with a sail, the same size from far off as from near by.
+  function boat(c, x, y, r) {
+    c.lineJoin = c.lineCap = 'round'
+    c.lineWidth = 1.5 * dpr
+    c.strokeStyle = INK
+    const shape = (fill, pts) => (c.beginPath(), pts.forEach(([a, b]) => c.lineTo(x + a * r, y + b * r)), c.closePath(), (c.fillStyle = fill), c.fill(), c.stroke())
+    c.beginPath(), c.ellipse(x, y + 5 * r, 16 * r, 5 * r, 0, 0, 7), (c.fillStyle = '#d9efe9'), c.fill()
+    shape('#a8552d', [[-14, 0], [-10, 7], [9, 7], [14, -1], [10, 1], [-10, 1]])
+    c.beginPath(), c.moveTo(x, y + r), c.lineTo(x, y - 17 * r), c.stroke()
+    shape('#fff3d3', [[-8, -15], [8, -15], [9, -4], [0, -2], [-9, -4]])
+    c.beginPath(), c.moveTo(x - 3 * r, y - 14.6 * r), c.lineTo(x - 3.4 * r, y - 3.4 * r), c.moveTo(x + 3 * r, y - 14.6 * r), c.lineTo(x + 3.4 * r, y - 3.4 * r), (c.lineWidth = 2.4 * r), (c.strokeStyle = '#b8301c'), c.stroke()
   }
   return {
     limits: (fit) => ({ min: fit * 0.94, max: CLOSEST * dpr }),
@@ -274,9 +291,16 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         fade.set(q.id, want ? Math.min(1, was + step) : is)
         if (is > 0.01) labels.push({ q, x, y, a: is })
       }
+      const barge = items.find((q) => q.kind === 'barge')
+      if (barge) { const [x, y] = at(barge.e); if (x > -60 && y > -60 && x < W + 60 && y < H + 60) (boat(c, x, y, Math.max(1, Math.min(2.2, k * 0.5)) * dpr), drawn.push({ x, y, r: 16 * dpr, tip: y, n: barge.e.n, e: barge.e })) }
       // Pins first, then the names over them (they keep clear of each other anyway).
       for (const q of pins.reverse()) {
         if (q.goal) continue
+        if (q.e.link) { // a short cut, from end to end
+          c.setLineDash([5 * dpr, 5 * dpr]), c.beginPath()
+          for (const e of q.e.link) c.lineTo(...at(e))
+          c.lineWidth = 3 * dpr, c.strokeStyle = q.e.locked ? '#5a4a3a' : '#8e1f14', c.stroke(), c.setLineDash([])
+        }
         const [x, y] = at(q), hit = art.marker(c, q.e, x, y, dpr * 0.92, q.e.key === st.selected?.key)
         drawn.push({ ...hit, tip: hit.tip ?? y, n: q.e.n, e: q.e })
       }
@@ -293,9 +317,17 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         c.drawImage(cv, -cv.width / 2, -cv.height / 2)
         c.restore()
       }
+      // A fine line from a name that stands to one side, back to its place.
+      for (const { q, x, y, a } of labels) if (q.spot.lead) {
+        const p = q.spot.parts[0], u = Math.max(p.x - p.w / 2 + 4, Math.min(p.x + p.w / 2 - 4, 0)), v = Math.max(p.y - p.h / 2 + 2, Math.min(p.y + p.h / 2 - 2, 0)), b = [Math.abs(p.x) > p.w / 2 ? p.x - Math.sign(p.x) * (p.w / 2 - 2) : u, Math.abs(p.y) > p.h / 2 ? p.y - Math.sign(p.y) * (p.h / 2) : v]
+        c.globalAlpha = a
+        c.lineCap = 'round'
+        for (const [w, color] of [[4, '#fbf1d6'], [1.5, INKS[q.kind] || INK]]) (c.beginPath(), c.moveTo(x * dpr, y * dpr), c.lineTo((x + b[0]) * dpr, (y + b[1]) * dpr), (c.lineWidth = w * dpr), (c.strokeStyle = color), c.stroke(), c.beginPath(), c.arc(x * dpr, y * dpr, (w > 2 ? 4 : 2.6) * dpr, 0, 7), (c.fillStyle = color), c.fill())
+        c.globalAlpha = 1
+      }
       const hits = []
       for (const { q, x, y, a } of labels) {
-        write(q, x, y, a, { pale: q.kind === 'landmark' && !seen(q.id) })
+        write(q, x, y, a, {})
         if (a > 0.3 && q.e) for (const p of q.spot.parts) hits.push({ x: (x + p.x - p.w / 2) * dpr, y: (y + p.y - p.h / 2) * dpr, w: p.w * dpr, h: p.h * dpr, e: q.e, id: q.id, a, part: q.spot.parts.length > 1 })
       }
       if (goal) { const [x, y] = at(goal); banner(c, x, y); drawn.push({ x, y: y - 24 * dpr, r: 20 * dpr, tip: y, n: goal.e.n, e: goal.e }) }
@@ -312,7 +344,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       const k = m.scale / dpr, w = { x: m.x + (x - m.hw) / m.scale, z: m.z + (y - m.hh) / m.scale }
       const on = base.filter((q) => (q.o || (q.kind === 'shop' && k > 1.9))).find((q) => {
         const o = q.o || { x: q.x, z: q.z, width: q.w * 2, depth: q.d * 2, yaw: q.e.n.yaw }, c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), a = w.x - o.x, b = w.z - o.z
-        const grow = q.great ? Math.max(1, pictureSize(k) / (Math.max(q.w, q.d) * 2 * k)) : 1
+        const grow = q.great ? growth(q.o, k) : 1
         return Math.abs(a * c - b * s) < (o.width / 2) * grow && Math.abs(a * s + b * c) < (o.depth / 2) * grow
       })
       if (near && near.d < (on ? 5 * dpr : reach)) return near.e

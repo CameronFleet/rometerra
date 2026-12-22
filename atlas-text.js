@@ -72,6 +72,9 @@ export const PLACES = {
   minerva: ['Temple of Minerva', 'Minerva', 'The craftsmen’s goddess. Writers and actors meet here.'],
   diana: ['Temple of Diana', 'Diana', 'Shared by all the towns of Latium.'],
   neptune: ['Basilica of Neptune', 'Neptune', 'A hall behind the Pantheon.'],
+  'arch-titus': ['Arch of Titus', 'Titus', 'It stands across the Sacred Way.'],
+  'arch-constantine': ['Arch of Constantine', 'Constantine', 'Partly made from older arches.'],
+  'arch-severus': ['Arch of Severus', 'Severus', 'Three gateways at the top of the Forum.'],
   northmuster: ['Muster Field', 'Muster'],
   northquirinal: ['Temple of Flora', 'Flora'],
   aventine: null, // (the hill's own name says it)
@@ -90,6 +93,7 @@ export const HILLS = {
   Vatican: ['Vatican', 'A quiet hill across the river. Fields, mostly.'],
 }
 export const SEVEN = ['Capitoline', 'Palatine', 'Aventine', 'Caelian', 'Esquiline', 'Viminal', 'Quirinal']
+export const ROMANUM = ['Forum Romanum', 'Forum', 'The old Forum, where everything in Rome is said, sold or denied.']
 export const FORUMS = ['The Forums', 'Rome’s great squares, side by side. Zoom in for their names.']
 export const TIBER = ['Tiber', 'The river. It brings the grain up and takes everything else down.']
 export const BARGE = ['Barge to Ostia', 'Ostia', 'The barge down the river to Ostia, and the sea.']

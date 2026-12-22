@@ -1155,10 +1155,18 @@ const grand = () => !!PLAN && !view.region
 let mapSolo = null
 const mapKinds = [['quest', 'Quests'], ['landmark', 'Landmarks'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
 const mapGroup = (e) => (e.f === 'water' ? 'hill' : e.f)
-const grandOn = () => new Set(mapSolo ? ['quest', mapSolo] : ['quest', 'people', 'trade', 'event', 'boss', 'player'])
+const grandOn = () => new Set(mapSolo ? (mapSolo === 'landmark' ? [] : [mapSolo, ...(mapSolo === 'trade' ? ['shops'] : mapSolo === 'training' ? ['shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
+// Four seals on the map itself, for what he looks for most: one tap shows only that, another shows everything again.
+const seals = [
+  ['quest', 'Quests', '<path d="M12 4v10M12 18.5v.5"/>'],
+  ['trade', 'Shops', '<path d="M5 9h14l-1.5 10h-11zM8.5 9c0-6 7-6 7 0"/>'],
+  ['landmark', 'Sights', '<path d="M4 9l8-5 8 5zM6 10v8M12 10v8M18 10v8M4 19.500h16"/>'],
+  ['training', 'Training', '<path d="M5 19L18 6M14 5l5 5M4 15l5 5"/>'],
+]
 function grandFilters(el) {
   const has = new Set(cityMap.list.map(mapGroup))
   el.innerHTML = [['', 'Everything'], ...mapKinds.filter(([k]) => has.has(k))].map(([k, label]) => '<button class="chip" data-act="mapkind ' + k + '" aria-pressed="' + ((mapSolo || '') === k) + '">' + label + '</button>').join('')
+  for (const b of document.querySelectorAll('.seal')) b.setAttribute('aria-pressed', String(mapSolo === b.dataset.kind))
   const pill = $('#mapShowing')
   if (!pill) return
   pill.hidden = !mapSolo
@@ -1177,6 +1185,7 @@ function grandList(el) {
     html += '<h3>' + label + '</h3>' + some.map((e) => '<button class="place" data-key="' + e.key + '" data-act="mapfocus ' + e.key + '"><strong>' + e.name + '</strong><small>' + (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') + metres(e) + '</small></button>').join('') +
       (group.length > some.length ? (mapSolo || q ? '<p class="more">The nearest ' + some.length + ' of ' + group.length + '</p>' : '<button class="all" data-act="mapkind ' + kind + '">All ' + group.length + '</button>') : '')
   }
+  if (!q && !mapSolo && !beginner(s)) html = '<button class="all" data-act="abroad ' + QUAYS.rome.id + '">' + ostiaText.other.rome + '</button>' + html
   if (beginner(s) && !mapAll) html += '<button class="all" data-act="mapall">Show everybody in the city</button>'
   el.innerHTML = html || '<p class="more">Nothing matches “' + q.replace(/</g, '') + '”</p>'
 }
@@ -1355,7 +1364,7 @@ function mapAct(a, k) {
   }
   if (!cityMap) return false
   if (a === 'mapkind') {
-    mapSolo = k || null
+    mapSolo = k && k !== mapSolo ? k : null
     if (mapQuery) $('#mapSearch').value = mapQuery = ''
     cityMap.refresh()
     $('#mapList').scrollTop = 0
@@ -1657,7 +1666,8 @@ function menu(name, auto = false) {
         '<button id="mapHandle" data-over data-act="drawer" aria-controls="mapSide" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Find</button>' +
         '<button id="mapShowing" data-over data-act="mapkind " hidden></button>' +
         '<button id="mapWhole" data-over data-act="mapwhole"><span class="out">Whole city</span><span class="back">Back to me</span></button>' +
-        (desk ? '<div class="zoomSet" data-over><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button></div>' : '') +
+        '<div class="seals">' + seals.map(([kind, label, path]) => '<button class="seal" data-over data-kind="' + kind + '" data-act="mapkind ' + kind + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg><span>' + label + '</span></button>').join('') + '</div>' +
+        '<div class="zoomSet" data-over><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button></div>' +
         '<div id="destination" data-over hidden></div></div>' +
         '<button class="mapScrim" data-act="drawer" aria-label="Back to the map" tabindex="-1"></button><aside id="mapSide" aria-label="Find a place"><div class="top"><input id="mapSearch" type="search" placeholder="Find a place or a person" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><button data-act="drawer" aria-label="Back to the map">×</button></div><div id="mapFilters"></div><div id="mapList"></div></aside></div>',
       'wide cityMap grandMap',
