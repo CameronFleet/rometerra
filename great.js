@@ -523,7 +523,7 @@ const define = {
     name: 'Lapis Niger',
     arch: true, // (stands in the square to be looked at)
     looks: 'none', // (too small for the paper map)
-    at: { x: -8, z: -63.2, yaw: -0.7854, w: 4.4, d: 3.4, floor: 0 }, // (from the plan v3.5.8; the city's own data has no lot for it yet)
+    at: { x: -8, z: -63.2, yaw: -0.7854, w: 4.4, d: 3.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
     plan: lapis,
     plot: [2.6, 2.1],
     h: 1.4,
@@ -549,7 +549,7 @@ const define = {
     name: 'The bankers’ tables',
     arch: true, // (stands in the square to be looked at)
     looks: 'none', // (too small for the paper map)
-    at: { x: 10.34, z: -29.77, yaw: -0.4887, w: 14, d: 2.4, floor: 0 }, // (from the plan v3.5.8; the city's own data has no lot for it yet)
+    at: { x: 10.34, z: -29.77, yaw: -0.4887, w: 14, d: 2.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
     plan: mensae,
     plot: [7.1, 1.5],
     h: 2,
