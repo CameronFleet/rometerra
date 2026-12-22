@@ -254,7 +254,7 @@ function oven(b, x, z, r, { base = 1.05, body = true, front = true, up = 4, W = 
       for (const s of !body ? [] : both.filter((t) => side.includes(t < 0 ? 'l' : 'r'))) b.flag(1, () => { const X = x + (s * W) / 2, p = [[X, 0, z], [X, 0, z - back - 0.21], [X, top, z - back - 0.21], [X, top, z]]; s > 0 ? b.quad(...p, P.plaster) : b.quad(p[1], p[0], p[3], p[2], P.plaster) })
       if (body) b.flag(1, () => b.quad([x + W / 2, base, z - back - 0.21], [x - W / 2, base, z - back - 0.21], [x - W / 2, top, z - back - 0.21], [x + W / 2, top, z - back - 0.21], P.plaster))
       if (body) b.box(x, top, z - back / 2 - 0.1, W + 0.16, 0.13, back + 0.4, TILE, b.fine ? 'fblrtd' : 'fbt')
-    } else b.box(x, 0, z - back / 2, W, top, back, 0xe0c096, body ? 'fblrt' : 'f')
+    } else b.flag(1, () => b.box(x, 0, z - back / 2, W, top, back, P.plaster, body ? 'fblrt' : 'f'))
     const N = b.fine ? 8 : b.level ? 4 : 2, H = b.level ? z - back + 0.03 : z + 0.03, Y = base + 0.02, m = mouth
     b.lit(3, () => { // the fire: brightest low down
       for (let i = 0; i < N; i++) { const a = (i * pi) / N, c = ((i + 1) * pi) / N, on = (t) => [x + Math.cos(t) * m, Y + 0.22 + Math.sin(t) * m * 0.8, H]; b.tri([x, Y + 0.2, H], on(a), on(c), 0xff7a1e, 1.25, 0.8, 0.8) }
@@ -265,7 +265,7 @@ function oven(b, x, z, r, { base = 1.05, body = true, front = true, up = 4, W = 
   }
   if (up) { // the chimney, topped with an old jar
     const y0 = front ? top + 0.05 : base, Z = z - back / 2 - 0.08
-    if (b.level) shaft(b, x, Z, 0.86, 0.66, y0, up); else b.box(x, y0, Z, 0.86, up - y0 + 0.4, 0.66, 0xd8b890, 'fblr')
+    if (b.level) shaft(b, x, Z, 0.86, 0.66, y0, up); else b.flag(1, () => b.box(x, y0, Z, 0.86, up - y0 + 0.4, 0.66, P.plaster, 'fblr'))
     if (b.level) b.box(x, up, Z, 1.02, 0.12, 0.82, TILE, b.fine ? 'fblrtd' : 'fblr')
     if (b.fine) { b.at(x, up + 0.1, Z, () => b.lathe([[0.27, 0], [0.31, 0.26], [0.2, 0.48], [0.25, 0.58], [0.18, 0.58], [0.14, 0.3]], 8, [P.clay, P.clay, 0x6a4030, 0x4a3028, DARK])); b.at(x, up + 0.42, Z, () => b.lathe([[0.17, 0], [0, 0.01]], 6, DARK)) }
     else if (b.level) b.at(x, up + 0.1, Z, () => b.lathe([[0.3, 0], [0.22, 0.55]], 4, P.clay))
@@ -422,7 +422,7 @@ function works(b) {
   const fr = [win(-1.05, 4.55, 0.7, 1, 'open', RAW), win(1.05, 4.55, 0.7, 1, 'open', RAW)]
   broken(b, F.f, 0, eave, top, [[-1.5, 1.5]], fr, { foot: 0.8 })
   for (const s of both) if (b.level) pier(b, F.f[0], s > 0 ? 1.5 : -X, s > 0 ? X : -1.5, 0, top, TUFA, 0.06)
-  const h = { r: [door(1.4, 1.1, 0.55, 2.2), win(-2.6, 4.7, 0.7, 0.95, 'open', RAW), win(1.4, 4.7, 0.7, 0.95, 'half', RAW)], l: [door(0.3, 1.2, 0.1, 2.4), win(-2.4, 5.05, 0.65, 0.85, 'open', RAW), win(2.4, 5.05, 0.65, 0.85, 'shut', RAW)], b: [door(0, 1.1, 0.1, 2.3), win(0, 4.6, 0.7, 0.95, 'open', RAW)] }
+  const h = { r: [door(-2.2, 1.1, 0.55, 2.2), win(-2.6, 4.7, 0.7, 0.95, 'open', RAW), win(1.4, 4.7, 0.7, 0.95, 'half', RAW)], l: [door(0.3, 1.2, 0.1, 2.4), win(-2.4, 5.05, 0.65, 0.85, 'open', RAW), win(2.4, 5.05, 0.65, 0.85, 'shut', RAW)], b: [door(0, 1.1, 0.1, 2.3), win(0, 4.6, 0.7, 0.95, 'open', RAW)] }
   for (const k of 'rlb') { oldFace(b, F[k], 0, eave, P.plaster, h[k], { foot: 0.8 }); if (b.level) blocks(b, F[k], 0, 0.9, h[k].filter((q) => q.v0 < 0.9).map((q) => [q.u0 - 0.3, q.u1 + 0.3])) }
   shop(b, 0, FZ, 3.0, { hue: P.ochre, line: P.wine })
   hipped(b, 0, z, w, d, eave, { out: 0.38, rise: 0.5, pitch: 1.02, row: 1.5 })
@@ -442,7 +442,7 @@ function works(b) {
   }
   if (b.level) b.box(L + 0.2, 2.82, zc, 0.24, 0.22, zl, P.wood, 'fblrtd')
   if (b.level) low(b, L + 0.17, FZ - 0.6, L + 0.17, zc - zl / 2 + 0.3, 0.7); if (b.level) low(b, L, zc - zl / 2 + 0.17, -X, zc - zl / 2 + 0.17, 2.0); else b.box((L - X) / 2, 0, zc - zl / 2 + 0.17, -X - L, 2.1, 0.3, dim(TUFA, 0.95), 'fb')
-  if (b.level) { b.box(-2.3, 0, -0.45, 0.6, 0.5, 1.3, P.pale, 'fblr'); b.quad([-2.6, 0.45, 0.2], [-2, 0.45, 0.2], [-2, 0.45, -1.1], [-2.6, 0.45, -1.1], 0xd8b45a) } // a manger
+  if (b.level) { b.box(-2.3, 0, -4.05, 0.6, 0.5, 1.3, P.pale, 'fblr'); b.quad([-2.6, 0.45, -3.4], [-2, 0.45, -3.4], [-2, 0.45, -4.7], [-2.6, 0.45, -4.7], 0xd8b45a) } // a manger
   // two ovens at the back of the dock
   ground(b, X, 6.6, -5.55, 0.3)
   oven(b, 3.12, -1.75, 1.05, { up: 4.0, W: 2.32, top: 2.6, side: 'l' }); oven(b, 5.45, -1.75, 1.05, { up: 4.0, W: 2.32, top: 2.6, side: 'r' })
@@ -454,7 +454,7 @@ function works(b) {
   for (let i = 0; i < (b.level ? 2 : 0); i++) b.box(2.75, 0, dz + dd / 2 + 0.17 + 0.32 * (1 - i) * 0.5, 1.3, (dy * (i + 1)) / 3, 0.34 + 0.32 * (1 - i), P.travertine, 'flrt')
   const rack = b.fine ? [[3.7, 2.3], [4.62, 2.45], [5.55, 2.35], [5.85, 1.45]] : [[3.9, 2.35], [5.6, 2.3]]
   for (const [p, q] of rack) basket(b, p, dy, q, 0.92, 3)
-  if (b.fine) scales(b, 3.95, dy, 1.25); if (b.level) { sack(b, 3.1, dy, 0.72, 1.6, 0.95); grainSack(b, 6.15, dy, 0.65, 0.95) }; if (b.fine) sack(b, 2.42, dy, 0.8, 1.35, 0.9)
+  if (b.fine) scales(b, 3.95, dy, 1.25); if (b.level) { sack(b, 3.1, dy, 0.72, 1.6, 0.95); grainSack(b, 6.15, dy, 0.65, 0.95) }; if (b.fine) sack(b, 5.2, dy, 0.62, 1.35, 0.9)
   barrow(b, 4.75, 4.5)
   if (b.fine) grainSack(b, -2.35, 0, FZ + 0.45),  grainSack(b, -3.0, 0, FZ + 0.6, 0.9)
   wallLamp(b, -1.74, 2.3, FZ + 0.06); lamp(b, 0, 2.4, FZ - 0.9, 4.2, 0, 0); lamp(b, -4.15, 2.55, -0.45, 3.6, 1, 3)
@@ -501,11 +501,11 @@ function row(b) {
   if (b.level) { oven(b, ax, Z0 + 0.42, 1.55, { body: false, up: 0, W: 3.1, top: 2.7 }); b.box(ax, 2.7, Z0 + 0.21, 3.2, 0.12, 0.5, TILE, 'fltr'); if (b.fine) { dust(b, 3.3, 0.075, 3.2, 0.5); dust(b, 1.0, 0.075, 0.1, 0.5) } }
   // upstairs
   const S = faces(0, z + 0.2, w, d + 0.4), t = { f: [win(-3.5, 4.75, 0.75, 1.15, 'open', GREEN), win(-1.55, 4.75, 0.75, 1.15, 'half', GREEN, { pot: 1 }), win(1.95, 4.75, 0.75, 1.15, 'ajar', GREEN), win(3.6, 4.75, 0.75, 1.15, 'open', GREEN)], b: [win(-3, 4.8, 0.7, 1, 'open', RAW), win(0.6, 4.8, 0.7, 1, 'shut', RAW), win(3.1, 4.8, 0.7, 1, 'open', RAW)] }
-  oldFace(b, S.f, H, eave, P.plaster, t.f); b.box(0, H - 0.2, FZ + 0.22, w - 0.02, 0.24, 0.46, P.wood, b.level ? 'fblrtd' : 'fd')
+  oldFace(b, S.f, H, eave, P.plaster, t.f); b.box(0, H - 0.2, FZ + 0.22, w, 0.24, 0.46, P.wood, b.level ? 'fblrtd' : 'fd')
   timbered(b, S.f, H + 0.02, eave, t.f, { bays: b.level ? 6 : 4, brace: b.fine ? true : false, far: true })
   if (b.fine) for (let i = 0; i < 6; i++) b.box(-3.95 + i * 1.58, H - 0.4, FZ + 0.2, 0.18, 0.2, 0.4, P.oak, 'flrd')
   sign(b, 0.2, 5.35, FZ + 0.42, 0.55)
-  const bh = [door(-0.4, 1.1, 0.1, 2.3), win(2.5, 1.9, 0.7, 0.9, 'lattice', GREEN)]
+  const bh = [door(0.25, 1.1, 0.1, 2.3), win(2.5, 1.9, 0.7, 0.9, 'lattice', GREEN)]
   oldFace(b, F.b, 0, eave, P.plaster, [...bh, ...t.b], { foot: 0.78 })
   for (const k of 'lr') { oldFace(b, F[k], 0, eave, P.plaster, [], { foot: 0.8, step: 3.2 }); const s = k === 'l' ? 1 : -1, X = (-s * w) / 2; b.flag(1, () => { const p = [[X, H, FZ + 0.4], [X, H, FZ], [X, eave, FZ], [X, eave, FZ + 0.4]]; s < 0 ? b.quad(...p, P.plaster) : b.quad(p[1], p[0], p[3], p[2], P.plaster) }); patch(b, F[k][0], s * 0.7, 2.3, 2.2, 1.7, 'mend'); patch(b, F[k][0], -s * 1.3, 5.2, 1.8, 1.2, 'mend'); patch(b, F[k][0], -s * 0.6, 1.2, s * 0.6, 2.9, 'crack') }
   pitched(b, 0, z + 0.2, w, d + 0.4, eave, { out: 0.4, end: 0, vent: false, pitch: 0.9, row: 1.25 })
@@ -513,7 +513,7 @@ function row(b) {
   // the back yard: the dome, its chimney up past the eaves, the woodpile
   ground(b, -4.4, 4.4, -5.9, B)
   oven(b, ax, B + 0.4, 1.55, { front: false, up: 0, W: 3.1 })
-  if (b.level) { shaft(b, ax, B - 0.78, 0.86, 0.6, 2.35, 7.95); b.box(ax, 7.95, B - 0.78, 1.02, 0.12, 0.76, TILE, 'fblrtd'); b.at(ax, 8.05, B - 0.78, () => b.lathe([[0.27, 0], [0.31, 0.26], [0.2, 0.48], [0.24, 0.58], [0, 0.4]], b.fine ? 8 : 5, [P.clay, P.clay, 0x6a4030, DARK])) } else b.box(ax, 2.3, B - 0.78, 0.86, 6.1, 0.6, 0xd8b890, 'fblr')
+  if (b.level) { shaft(b, ax, B - 0.78, 0.86, 0.6, 2.35, 7.95); b.box(ax, 7.95, B - 0.78, 1.02, 0.12, 0.76, TILE, 'fblrtd'); b.at(ax, 8.05, B - 0.78, () => b.lathe([[0.27, 0], [0.31, 0.26], [0.2, 0.48], [0.24, 0.58], [0, 0.4]], b.fine ? 8 : 5, [P.clay, P.clay, 0x6a4030, DARK])) } else b.flag(1, () => b.box(ax, 2.3, B - 0.78, 0.86, 6.1, 0.6, P.plaster, 'fblr'))
   const yw = (x0, x1, z0, z1) => { const X = (x0 + x1) / 2, Z = (z0 + z1) / 2; b.flag(1, () => b.box(X, 0, Z, x1 - x0, 2.3, z1 - z0, P.plaster, 'fblr')); b.box(X, 2.3, Z, x1 - x0, 0.1, z1 - z0, TILE, 't') }
   yw(-4.5, -4.3, -5.95, B); yw(4.3, 4.5, -5.95, B); yw(-4.3, -2.2, -5.95, -5.75); yw(-0.9, 4.3, -5.95, -5.75)
   if (b.level) { b.box(-1.55, 0.05, -5.86, 1.28, 1.9, 0.1, P.wood, 'fblrt'); if (b.fine) for (const y of [0.4, 1.5]) b.box(-1.55, y, -5.86, 1.2, 0.12, 0.16, P.iron, 'fb') }
@@ -529,7 +529,7 @@ export default {
     { kind: 'known', text: 'Pliny says Rome had no professional bakers until about 171 BC. Before that, women baked at home. Scholars already argued over the evidence in ancient times.' },
     { kind: 'known', text: 'The mills are lava: a fixed cone with an hourglass on top that turns. Grain goes in at the top, and flour falls into a trough. Many were found at Pompeii.' },
     { kind: 'known', text: 'On the tomb of the baker Eurysaces in Rome, carved about 50 to 20 BC, a donkey mill turns, dough is kneaded by machine, and loaves are baked and weighed.' },
-    { kind: 'known', text: 'In AD 79 a Pompeian baker left 81 round loaves in his oven. They were found in 1862, burnt black but whole.' },
+    { kind: 'known', text: 'In AD 79 a Pompeian baker left 81 round loaves in his oven. They were found in 1862, turned to charcoal.' },
     { kind: 'known', text: 'Most big Pompeian ovens had an arched wall in front of the mouth, with a chimney above. Old jars were sometimes built into the flue.' },
     { kind: 'likely', text: 'A street bakery with its own shop, as early as this. The buildings we can copy are at Pompeii and Ostia, and are 100 to 200 years later.' },
     { kind: 'guessed', text: 'Mills and ovens in the open, so you can see them; they were usually indoors. Also the loaf signs, the painted words, the colours and the upper floors. Loaves are drawn twice life size.' },

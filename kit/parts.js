@@ -186,7 +186,7 @@ export function pitched(b, x, z, w, d, y, { rise = 0.36, along = 'x', out = 0.7,
     const Y = (q) => y + rise * (D / 2 - q)
     slope(b, (u, s, h) => [e * (2 * u - 1), Y(half * (1 - s)) + 0.08 + h, half * (1 - s)], 2 * e, Math.hypot(half, half * rise), { pitch, row })
     slope(b, (u, s, h) => [e * (1 - 2 * u), Y(half * (1 - s)) + 0.08 + h, -half * (1 - s)], 2 * e, Math.hypot(half, half * rise), { pitch, row })
-    ridge(b, [-e, Y(0) + 0.12, 0], [e, Y(0) + 0.12, 0])
+    ridge(b, [-e, Y(0) + 0.05, 0], [e, Y(0) + 0.05, 0])
     for (const s of [-1, 1]) {
       b.flag(tag, () => { const f = (q) => (s > 0 ? q : [q[1], q[0], q[2]]); b.tri(...f([[(s * L) / 2, y, D / 2], [(s * L) / 2, y, -D / 2], [(s * L) / 2, y + top, 0]]), color) })
       if (!b.fine) continue
@@ -198,7 +198,7 @@ export function pitched(b, x, z, w, d, y, { rise = 0.36, along = 'x', out = 0.7,
     }
     if (b.fine) for (const s of [-1, 1]) for (let i = 0, n = Math.round(L / 1.5); i <= n; i++) { // rafter ends
       const X = -L / 2 + (L * i) / n
-      b.at(X, Y(D / 2 + out * 0.5) - 0.14, s * (D / 2 + out * 0.45), () => b.box(0, 0, 0, 0.13, 0.15, out, P.wood, 'flrd'), 0, 1, s * Math.atan(rise))
+      b.at(X, Y(D / 2 + out * 0.5) - 0.07, s * (D / 2 + out * 0.45), () => b.box(0, 0, 0, 0.13, 0.15, out, P.wood, 'flrd'), 0, 1, s * Math.atan(rise))
     }
   }, along === 'x' ? 0 : pi / 2)
 }
@@ -209,7 +209,7 @@ export function lean(b, x, z, w, d, yLow, rise = 0.32, { out = 0.6, sides = true
     slope(b, (u, s, h) => { const q = d / 2 + out - run * s; return [e * (2 * u - 1), Y(q) + 0.08 + h, q] }, 2 * e, run * 1.05, { pitch })
     if (sides) b.flag(1, () => { for (const s of [-1, 1]) { const T = [[(s * w) / 2, yLow, d / 2], [(s * w) / 2, yLow, -d / 2], [(s * w) / 2, yLow + rise * d, -d / 2]]; s > 0 ? b.tri(...T, color) : b.tri(T[1], T[0], T[2], color) } })
     if (sides) b.flag(1, () => b.quad([w / 2, yLow, -d / 2], [-w / 2, yLow, -d / 2], [-w / 2, yLow + rise * d, -d / 2], [w / 2, yLow + rise * d, -d / 2], color))
-    if (b.fine) for (let i = 0, n = Math.round(w / 1.4); i <= n; i++) b.at(-w / 2 + (w * i) / n, Y(d / 2 + out * 0.5) - 0.14, d / 2 + out * 0.45, () => b.box(0, 0, 0, 0.12, 0.14, out, P.wood, 'flrd'), 0, 1, Math.atan(rise))
+    if (b.fine) for (let i = 0, n = Math.round(w / 1.4); i <= n; i++) b.at(-w / 2 + (w * i) / n, Y(d / 2 + out * 0.5) - 0.06, d / 2 + out * 0.45, () => b.box(0, 0, 0, 0.12, 0.14, out, P.wood, 'flrd'), 0, 1, Math.atan(rise))
   })
 }
 // A striped awning on two poles, from a wall at z (falling to the front). The dyed stripes take the cloth's tint.
@@ -430,7 +430,7 @@ export function patch(b, map, u, v, w, h, kind = 'rubble', color) {
   fan()
   if (!b.fine) return
   // The broken edge: dark above, where the plaster hangs over, pale below.
-  b.flag(1, () => { for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n], up = p[1] + q[1] > 0; b.quad(P0(p, 1, 0.035), P0(q, 1, 0.035), P0(q, 1 + 0.07 / Math.hypot(...q), 0.02), P0(p, 1 + 0.07 / Math.hypot(...p), 0.02), dim(P.plaster, up ? 0.5 : 1.12)) } })
+  b.flag(1, () => { for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n], up = p[1] + q[1] > 0; b.quad(P0(p, 1, 0.035), P0(p, 1 + 0.07 / Math.hypot(...p), 0.02), P0(q, 1 + 0.07 / Math.hypot(...q), 0.02), P0(q, 1, 0.035), dim(P.plaster, up ? 0.5 : 1.12)) } })
   const inside = (x, y) => { let hit = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [a, c] = pts[i], [d, e] = pts[j]; if (c > y !== e > y && x < ((d - a) * (y - c)) / (e - c) + a) hit = !hit } return hit }
   const rows = Math.max(2, Math.round(h / (kind === 'mud' ? 0.2 : 0.27))), dv = h / rows, du = kind === 'mud' ? 0.42 : 0.33
   for (let r = 0; r < rows; r++) for (let x = -w / 2 + (r % 2) * du * 0.5; x < w / 2; x += du) {
@@ -529,7 +529,7 @@ export function hipped(b, x, z, w, d, y, { rise = 0.42, out = 0.5, pitch, row } 
       slope(b, (u, s, h) => [k * cl(L * (2 * u - 1), L - S * s), y0 + 0.08 + lift * s + h, k * S * (1 - s)], 2 * L * wide, run, { pitch, row })
       slope(b, (u, s, h) => [k * (L - S * s), y0 + 0.08 + lift * s + h, -k * cl(S * (2 * u - 1), S * (1 - s))], 2 * S * wide, run, { pitch, row })
     }
-    if (R > 0.05 && b.level) ridge(b, [-R, y0 + lift + 0.12, 0], [R, y0 + lift + 0.12, 0])
+    if (R > 0.05 && b.level) ridge(b, [-R, y0 + lift + 0.05, 0], [R, y0 + lift + 0.05, 0])
     if (b.level) b.flag(2, () => { for (const a of [-1, 1]) for (const c of [-1, 1]) for (let i = 0, n = b.fine ? 5 : 1; i < n; i++) { const p = (t) => [a * (L - S * t), y0 + 0.13 + lift * t, c * S * (1 - t)]; b.limb(p(i / n), p((i + 1) / n), 0.21, 0.17, b.jit(0xf08a52, 0.07), b.fine ? 5 : 3, b.fine && !i) } })
     if (!b.fine) return
     for (const c of [-1, 1]) { for (let i = 0, n = Math.round((2 * (L - out)) / 1.4); i <= n; i++) b.at(-(L - out) + (2 * (L - out) * i) / n, y - out * rise * 0.5 - 0.12, c * (S - out * 0.55), () => b.box(0, 0, 0, 0.13, 0.14, out, P.wood, 'flrd'), 0, 1, c * Math.atan(rise))

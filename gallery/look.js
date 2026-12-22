@@ -24,7 +24,7 @@ export function heaven(T) {
       vec3 c=mix(low,mid,smoothstep(.0,.13,up));c=mix(c,high,smoothstep(.07,.5,up));
       // warmth round the sun, and the sun or moon itself
       c+=glow*(pow(near,6.)*.16+pow(near,40.)*.28)*smoothstep(-.02,.12,up);
-      if(stars>.01&&up>.02){vec2 g=vec2(atan(d.z,d.x)*38.,up*62.);vec2 k=floor(g);float s=h21(k);if(s>.93){vec2 o=fract(g)-.5-.34*(vec2(h21(k+7.),h21(k+13.))-.5)*2.;c+=vec3(.95,.92,.8)*stars*smoothstep(.13,.02,length(o))*(.35+.65*fract(s*57.))*smoothstep(.02,.16,up);}}
+      if(stars>.01&&up>.02){vec2 g=vec2(atan(d.z,d.x)*38.,up*62.);vec2 k=floor(g);float s=h21(k);if(s>.93){vec2 o=fract(g)-.5-.34*(vec2(h21(k+7.),h21(k+13.))-.5)*2.;c+=vec3(.95,.92,.8)*stars*(1.-smoothstep(.02,.13,length(o)))*(.35+.65*fract(s*57.))*smoothstep(.02,.16,up);}}
       float disc=smoothstep(mix(.9988,.99935,moon),mix(.9992,.9996,moon),near);
       c=mix(c,mix(glow*1.25+.25,vec3(1.,.97,.86),moon),disc);
       // clouds in flat painted tones, like the buildings: long banks, lit from the sun's side
@@ -43,30 +43,37 @@ export function heaven(T) {
   }))
   m.frustumCulled = false
   m.renderOrder = 5
-  m.userData.set = (k) => {
-    u.high.value.setHex(k.sky); u.mid.value.setHex(k.mid); u.low.value.setHex(k.fog); u.lit.value.setHex(k.cloudLit); u.dark.value.setHex(k.cloudDark); u.glow.value.setHex(k.sun)
-    u.sun.value.set(...k.from).normalize(); u.cloud.value = k.cloud; u.stars.value = k.stars; u.moon.value = k.stars > 0.9 ? 1 : 0
+  // set(look) shows a look; of(look) makes a plain copy of one, get() of what shows now; blend(a, b, t) goes between two (for a fade).
+  const COLOURS = { high: 'sky', mid: 'mid', low: 'fog', lit: 'cloudLit', dark: 'cloudDark', glow: 'sun' }, NUMBERS = ['cloud', 'stars', 'moon']
+  const of = (k) => ({ ...Object.fromEntries(Object.entries(COLOURS).map(([n, from]) => [n, new T.Color(k[from])])), sun: new T.Vector3(...k.from).normalize(), cloud: k.cloud, stars: k.stars, moon: k.stars > 0.9 ? 1 : 0 })
+  const get = () => ({ ...Object.fromEntries([...Object.keys(COLOURS), 'sun'].map((n) => [n, u[n].value.clone()])), ...Object.fromEntries(NUMBERS.map((n) => [n, u[n].value])) })
+  const blend = (a, b, t) => {
+    for (const n in COLOURS) u[n].value.copy(a[n]).lerp(b[n], t)
+    u.sun.value.copy(a.sun).lerp(b.sun, t).normalize()
+    for (const n of NUMBERS) u[n].value = a[n] + (b[n] - a[n]) * t
   }
+  Object.assign(m.userData, { of, get, blend, set: (k) => { const o = of(k); blend(o, o, 1) } })
   return m
 }
 // Grain for any flat, matt ground: slow patches of damp and dust, faint wheel and foot wear, small stones and tufts that fade out before they could shimmer.
-// kind 0 earth, 1 grass, 2 paving (patches only).   Colours stay those of the material (or its corner colours).
+// kind 0 earth, 1 grass, 2 paving (patches only), 3 land: earth or grass by the colour under it (green: grass).   Colours stay those of the material (or its corner colours).
+const TURF = `k=mix(k*vec3(.8,.9,.78),k*vec3(1.16,1.07,.88),smoothstep(.25,.75,slow));k*=1.+(mids-.5)*.16*less;
+      if(fine>.01){float t=vn(p*vec2(3.1,2.3));k=mix(k,k*vec3(.76,.88,.66),smoothstep(.62,.68,t)*.6*fine);
+      vec2 g=p*1.3,gi=floor(g);float s0=h21(gi);if(s0>.965){vec2 o=fract(g)-.5;k=mix(k,vec3(.92,.82,.5),(1.-smoothstep(.08,.12,length(o)))*fine);}}`
+const EARTH = `k=mix(k*vec3(.86,.81,.76),k*vec3(1.09,1.07,1.02),smoothstep(.25,.75,slow));k*=1.+(mids-.5)*.12*less;
+      if(fine>.01){float t=vn(p*2.1+3.);k=mix(k,k*vec3(.88,.84,.78),smoothstep(.6,.66,t)*.45*fine);
+      vec2 g=p*1.7,gi=floor(g);float s0=h21(gi);if(s0>.86){vec2 o=(fract(g)-.5-(vec2(h21(gi+3.),h21(gi+8.))-.5)*.5)*vec2(1.,1.5);float q=.05+.09*fract(s0*91.),e=length(o);k=mix(k,k*.7,(1.-smoothstep(q,q+.05,length(o+vec2(-.02,-.03))))*.7*fine);k=mix(k,mix(vec3(.78,.7,.56),vec3(.46,.4,.33),step(.5,fract(s0*37.))),(1.-smoothstep(q-.025,q,e))*fine*.85);}}`
+const PAVED = `k=mix(k*vec3(.9,.87,.84),k*vec3(1.05,1.04,1.02),smoothstep(.25,.75,slow));k*=1.+(mids-.5)*.08*less;`
 export function grain(material, kind = 0) {
   const was = material.onBeforeCompile
   material.onBeforeCompile = function (s, r) {
     was?.call(this, s, r)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand=(modelMatrix*vec4(position,1.)).xyz;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLand;${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
-      {vec2 p=vLand.xz;float far=length(vLand-cameraPosition),fine=smoothstep(75.,22.,far),less=smoothstep(260.,90.,far);
+      {vec2 p=vLand.xz;float far=length(vLand-cameraPosition),fine=(1.-smoothstep(22.,75.,far)),less=(1.-smoothstep(90.,260.,far));
       float slow=vn(p*.045)*.6+vn(p*.13+5.)*.4,mids=vn(p*.42+11.);
       vec3 k=diffuseColor.rgb;
-      ${kind === 1 ? `k=mix(k*vec3(.8,.9,.78),k*vec3(1.16,1.07,.88),smoothstep(.25,.75,slow));k*=1.+(mids-.5)*.16*less;
-      float t=vn(p*vec2(3.1,2.3));k=mix(k,k*vec3(.76,.88,.66),smoothstep(.62,.68,t)*.6*fine);
-      vec2 g=p*1.3,gi=floor(g);float s0=h21(gi);if(s0>.965){vec2 o=fract(g)-.5;k=mix(k,vec3(.92,.82,.5),smoothstep(.12,.08,length(o))*fine);}`
-      : kind === 0 ? `k=mix(k*vec3(.86,.81,.76),k*vec3(1.09,1.07,1.02),smoothstep(.25,.75,slow));k*=1.+(mids-.5)*.12*less;
-      float t=vn(p*2.1+3.);k=mix(k,k*vec3(.88,.84,.78),smoothstep(.6,.66,t)*.45*fine);
-      vec2 g=p*1.7,gi=floor(g);float s0=h21(gi);if(s0>.86){vec2 o=(fract(g)-.5-(vec2(h21(gi+3.),h21(gi+8.))-.5)*.5)*vec2(1.,1.5);float q=.05+.09*fract(s0*91.),e=length(o);k=mix(k,k*.7,smoothstep(q+.05,q,length(o+vec2(-.02,-.03)))*.7*fine);k=mix(k,mix(vec3(.78,.7,.56),vec3(.46,.4,.33),step(.5,fract(s0*37.))),smoothstep(q,q-.025,e)*fine*.85);}`
-      : `k=mix(k*vec3(.9,.87,.84),k*vec3(1.05,1.04,1.02),smoothstep(.25,.75,slow));k*=1.+(mids-.5)*.08*less;`}
+      ${kind === 3 ? `vec3 base=k;float green=smoothstep(-.02,.06,base.g-base.r);if(green<.99){${EARTH}}vec3 dry=k;k=base;if(green>.01){${TURF}}k=mix(dry,k,green);` : [EARTH, TURF, PAVED][kind]}
       diffuseColor.rgb=k;}`)
   }
   const key = material.customProgramCacheKey?.bind(material)

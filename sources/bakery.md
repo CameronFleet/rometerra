@@ -18,7 +18,7 @@
 
 ## Ovens
 - **K** Domed "like a low beehive", often with a flue in front (Mau). Most big Pompeian ovens have an extra wall in front of the mouth with a distinctive arch, 30-40 cm of space behind it, and a chimney above, its flue narrowed with reused amphorae, pipes or masonry. A hatch passed dough from the kneading room. 27 ovens have that wall. Monteix, *Gallia* 70, 2013, 9-26, [PDF](https://halshs.archives-ouvertes.fr/halshs-01287403v3/file/Gallia_70-1_9-26_MONTEIX.pdf).
-- **K** Baking floor of VII.1.36: 2.6 m across. 81 loaves, 19-23 cm across, covered it (Monteix). Ostia: 3.5-5 m inside (Bakker).
+- **K** Baking floor of VII.1.36: 2.6 m across. 81 loaves, 19-23 cm across, covered it, found in 1862 (Monteix). Ostia: 3.5-5 m inside (Bakker).
 - **Debated:** fuel. Mau thought wood or charcoal, and probably charcoal in the oven he describes. Monteix found that 99% of the plant remains identified in the floors of two mill rooms were pressed olive stones. We stack firewood, because it reads at a glance.
 
 ## The places

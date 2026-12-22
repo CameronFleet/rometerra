@@ -13,6 +13,8 @@ export const names = {
   trajan: ['Forum of Trajan', 'column, basilica and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['bakery', '22 Dec', 'Four bakeries: hourglass mills turned by donkeys, glowing ovens, and a contractor who weighs his bread on the dock.'],
+  ['thermopolium', '22 Dec', 'Four snack bars and taverns with jars set in the counter, one with rooms above and one with a vine yard.'],
   ['street', '22 Dec', 'Look down a lane of new buildings, with a new sky, ground and light for day, dusk and night.'],
   ['tabularium', '22 Dec', 'The three monuments already in the game: this one, the Temple of Portunus and the round temple.'],
   ['horreum', '22 Dec', 'Grain and oil stores, a quayside row, and a courtyard warehouse with an open gate.'],
