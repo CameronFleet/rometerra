@@ -41,6 +41,7 @@ const wanted = {
   mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },
   concord: { far: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'] },
+  vespasian: { far: ['podium', 'temple', 'frieze', 'roof', 'people', 'cella'], near: ['podium', 'temple', 'frieze', 'roof', 'people', 'cella'] },
   lapisniger: { far: ['stone'], near: ['stone'] },
   mensae: { far: ['tables'], near: ['tables'] },
   rostra: { far: ['platform', 'bronzes', 'things'], near: ['platform', 'bronzes', 'things'] },
