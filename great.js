@@ -22,7 +22,7 @@ import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.j
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
-const WAITING = ['capitol', 'theatre', 'arch-severus'] // (their pictures first; Severus comes with the turned Forum)
+const WAITING = ['capitol', 'arch-severus'] // (their pictures first; Severus comes with the turned Forum)
 const define = {
   pantheon: {
     name: 'Pantheon',
