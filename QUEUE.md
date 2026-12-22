@@ -8,7 +8,7 @@ Next, in order:
 5. Circus Maximus, Baths of Caracalla
 6. Domitian's palace, then the Palatine houses (4-6 walk-in, one is Cicero's with Tiro's study)
 7. Finished models that must grow: Tabularium to full size, others per plan/schedule.js
-8. Ostia, second pass, straight after the new Rome: plan first (now and proposed, density, sizes, what stood there about 49 BC, what is borrowed from later Ostia), then the missing variants (port tavern, chandler, ship shed, rope or sail loft, if there is evidence) and sizes (OSTIA.md). One save conversion with Rome if possible
+8. Ostia, second pass, straight after the new Rome: plan first (now and proposed, density, sizes, what stood there about 49 BC, what is borrowed from later Ostia), then the missing variants (port tavern, chandler, ship shed, rope or sail loft, if there is evidence) and sizes (OSTIA.md). Its outline may move, x 2,124 to 3,276, growing mostly eastwards; own save conversion, so it never holds up Rome
 9. Batch one of the rest of the game
 Each: source sheet, two rounds or more, fresh reviewer; landmarks also a history check. Landmarks are walk-in at their own scale where one floor height per (x, z) allows.
 
