@@ -594,10 +594,10 @@ export default {
   notes: [
     { kind: 'known', text: 'None of this stood in 49 BC. The Senate and people dedicated the arch in AD 203 to the emperor Septimius Severus and his two sons, for wars against the Parthians.' },
     { kind: 'known', text: 'One son, Caracalla, had the other, Geta, killed. Geta’s name was cut out of the fourth line and praise put in its place. That strip lies deeper, and the old pin holes still show.' },
-    { kind: 'guessed', text: 'The empty base on the roof, with two broken feet. Coins put both sons up there, in the chariot, beside it or on horseback. The base is our invention, to show that Geta’s pictures went the way of his name.' },
+    { kind: 'guessed', text: 'The empty base on the roof, with two broken feet, is our invention. Coins put both sons up there, but not clearly where. It shows that Geta’s pictures went the way of his name.' },
     { kind: 'known', text: 'Coins show a chariot on top, usually with six horses; some are read as eight. All the bronzes are lost.' },
     { kind: 'likely', text: 'Riders at the two ends. The coins are too small to be sure what the figures beside the chariot are.' },
-    { kind: 'likely', text: 'The four war panels are usually named Nisibis, Edessa, Seleucia and Ctesiphon. Scholars still argue, above all about Edessa and Seleucia. Which single events and kings they show is only likely. Read each from the bottom up.' },
+    { kind: 'likely', text: 'The four war panels are usually named Nisibis, Edessa, Seleucia and Ctesiphon. Scholars still argue about the names, and about which events and kings they show. Read each from the bottom up.' },
     { kind: 'known', text: 'On the plinths Roman soldiers lead Parthian prisoners in soft caps. Each great panel really has many small figures; we show a few large ones.' },
     { kind: 'known', text: 'Over the middle arch: Victories with captured armour, and below them the four Seasons as boys. River gods lean over the side arches. Mars stands on the keystones.' },
     { kind: 'known', text: 'In Severus’s time you could only pass through the arch by steps, so no carts. About a hundred years later a paved ramp was laid through the middle bay.' },
