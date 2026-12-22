@@ -580,7 +580,7 @@ const define = {
     plot: [5, 7.5],
     height: consentesFloor,
     slope: () => null,
-    room: () => false,
+    room: (u, v) => Math.abs(u) < 5 && Math.abs(v) < 7.5 && consentesFloor(u, v) !== null, // (the court)
     into: () => 0,
     gate: () => false,
     steps: [],
