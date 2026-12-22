@@ -4,7 +4,8 @@ import { mission } from './chronicle.js'
 import { cleanLegion } from './legion.js'
 import { cleanViae } from './viacard.js'
 import { unwall } from './savespot.js' // 22 Dec: new walls never cost a save
-import { unpackSave } from './regions.js'
+import { unpackSave, layDown } from './regions.js'
+import { unstow } from './stow.js' // M3: things an older build does not know
 import { sites, walkable, residents, nearest } from './world.js'
 import { level, progress, oratoryBonus } from './xp.js' // M1: the new XP curve
 import { isOpen, skillOpen } from './gates.js' // M1: story gates and quest unlocks
@@ -135,6 +136,7 @@ export function replaceSave(s, incoming) {
     'graduate',
     'unclePending',
     'legion', // Round 13: The Muster Line progress (optional)
+    'later', // M3 (stow.js)
     ...v3Keys, // M1: save v3 keys, the opening gate and reserved keys
   ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
@@ -403,8 +405,15 @@ export function restore(raw, fallback = fresh()) {
       s.gear.every((k) => typeof k === 'string' && Object.hasOwn(upgrades, k)) &&
       !Array.isArray(s.bag) &&
       Object.entries(s.bag).every(([k, v]) => Object.hasOwn(items, k) && count(v))
-    )
+    ) {
+      const known = (table) => (k) => Object.hasOwn(table, k)
+      unstow(s, {
+        is: { item: known(items), upgrade: known(upgrades), kit: known(equipment), job: known(jobs), voice: known(residents), ward: (k) => Object.hasOwn(sites, k) && !!sites[k].ward },
+        validKit,
+        lay: (s, list) => layDown(s, list, (q) => isDropped(q) && walkable(q.x, q.z)),
+      })
       return unpackSave(s, isDropped) // M3: back to the region he saved in
+    }
   } catch {}
   return fallback
 }

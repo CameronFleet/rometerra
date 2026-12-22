@@ -4,6 +4,7 @@
 //   def = { id, name, bounds: [x0, x1, z0, z1], arrival, city, open(x, z), district(x, z) }
 // Keep every region under 3,276 m from the origin: multiplayer sends positions as int16 tenths of a metre.
 import { ostia } from './ostia.js'
+import { stow } from './stow.js'
 export const regions = {}
 const grids = new Map() // id -> Uint8Array, made on first use
 export function registerRegion(def) {
@@ -11,7 +12,7 @@ export function registerRegion(def) {
   return def
 }
 registerRegion(ostia)
-const EDGE = 1400 // the city stops at 1,374
+export const EDGE = 1400 // the city stops at 1,374
 export function regionAt(x, z) {
   if (!(x > EDGE)) return null
   for (const r of Object.values(regions)) {
@@ -96,37 +97,71 @@ export function regionNearest(r, p) {
   return pt
 }
 
+// ---- The art ----
+// Fetched once and kept. A download that fails or takes longer than `ms` rejects; the next call asks again, under a
+// new address (a browser hands back the same hung request for the same one), and takes whichever answers first.
+export const PATIENCE = 12000
+const fetched = new WeakMap() // def.art -> { art, open: [promises], tries, late }
+export function artOf(def, ms = PATIENCE) {
+  let a = fetched.get(def.art)
+  if (!a) fetched.set(def.art, (a = { art: null, open: [], tries: 0, late: false }))
+  if (a.art) return Promise.resolve(a.art)
+  if (!a.open.length || a.late) {
+    a.late = false
+    const one = def.art(a.tries++ ? '?try=' + a.tries : '')
+    a.open.push(one)
+    const over = () => a.open.splice(a.open.indexOf(one), 1)
+    one.then((m) => ((a.art ??= m), over()), over)
+  }
+  return new Promise((done, fail) => {
+    const timer = setTimeout(() => ((a.late = true), fail(Error(def.name + ' took too long to load'))), ms)
+    Promise.any(a.open).then(done, fail).finally(() => clearTimeout(timer))
+  })
+}
+
 // ---- Saves ----
 // In a region the save keeps the city quay in x, z and says where he really is in `region`. A build that has never
 // heard of regions, or one whose region fails to load, opens the same save at the quay with everything intact:
 // restore() refuses a whole save for one unwalkable position, so region coordinates must never sit in x, z or in
-// `ground`. Used on the way out (file or storage) and at the very end of restore().
-export function packSave(s) {
-  const { region: _, ...out } = s
+// `ground`. Used on the way out (file or storage) and at the very end of restore(). Goods that build does not know
+// are put aside too (stow.js). kept: his place in a region that would not load, still true while he waits at its quay.
+export function packSave(s, kept = null) {
+  const { region: _, ...out } = stow(s)
   const r = regionOf(s)
-  const ground = (s.ground || []).filter((q) => regionOf(q))
-  if (ground.length) out.ground = s.ground.filter((q) => !regionOf(q))
+  const ground = (out.ground || []).filter((q) => regionOf(q))
+  if (ground.length) out.ground = out.ground.filter((q) => !regionOf(q))
   if (r) Object.assign(out, { x: r.city.x, z: r.city.z })
-  if (r || ground.length) out.region = { ...(r && { id: r.id, x: s.x, z: s.z }), ...(ground.length && { ground }) }
+  const at = r ? { id: r.id, x: s.x, z: s.z } : kept && atQuay(s, kept.id) ? { id: kept.id, x: kept.x, z: kept.z } : null
+  if (at || ground.length) out.region = { ...at, ...(ground.length && { ground }) }
   return out
 }
+const atQuay = (s, id) => Object.hasOwn(regions, id) && s.x === regions[id].city.x && s.z === regions[id].city.z
 const whole = (n) => Number.isSafeInteger(n) && n >= 0
+// Puts dropped things back on the ground: whatever is sound, oldest first as expire() (satchel.js) needs them, without
+// those that lay there for half an hour, and the newest 40 if there are more.
+export function layDown(s, list, ok) {
+  const ids = new Set(s.ground.map((q) => q.id))
+  for (const q of list.slice(0, 40)) {
+    if (!q || !whole(q.id) || q.id > s.serial || ids.has(q.id) || !whole(q.at) || q.at > s.played || !whole(q.n) || !q.n || !ok(q)) continue
+    ids.add(q.id)
+    s.ground.push(q)
+  }
+  s.ground = s.ground
+    .filter((q) => s.played - q.at < 1800)
+    .sort((a, b) => a.at - b.at)
+    .slice(-40)
+}
 // `known(q)` says whether a dropped item is still a real one. Anything malformed is dropped, never the save.
 export function unpackSave(s, known = () => true) {
   const k = s.region
   delete s.region
   if (!k || typeof k !== 'object') return s
-  if (Array.isArray(k.ground)) {
-    const ids = new Set(s.ground.map((q) => q.id))
-    for (const q of k.ground.slice(0, 40)) {
-      const r = q && regionAt(q.x, q.z)
-      if (s.ground.length >= 40 || !r || !regionWalkable(r, q.x, q.z)) continue
-      if (!whole(q.id) || q.id > s.serial || ids.has(q.id) || !whole(q.at) || q.at > s.played || !whole(q.n) || !q.n || !known(q)) continue
-      ids.add(q.id)
-      s.ground.push(q)
-    }
-  }
-  const r = Object.hasOwn(regions, k.id) ? regions[k.id] : null
-  if (r && Number.isFinite(k.x) && Number.isFinite(k.z)) Object.assign(s, regionNearest(r, k))
+  if (Array.isArray(k.ground))
+    layDown(s, k.ground, (q) => {
+      const r = regionAt(q.x, q.z)
+      return r && regionWalkable(r, q.x, q.z) && known(q)
+    })
+  // Only if he has not moved since: an older build walks on from the quay and carries this key along unread.
+  if (Object.hasOwn(regions, k.id) && atQuay(s, k.id) && Number.isFinite(k.x) && Number.isFinite(k.z)) Object.assign(s, regionNearest(regions[k.id], k))
   return s
 }

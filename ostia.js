@@ -63,7 +63,7 @@ const inside = (o, x, z, pad) => Math.abs(x - o.x) <= o.w / 2 + pad && Math.abs(
 
 export const ostia = {
   id: 'ostia',
-  art: () => import('./ostia-view.js'),
+  art: (again = '') => import('./ostia-view.js' + again), // fetched through artOf() (regions.js)
   name: 'Ostia',
   bounds: [CX - 225, CX + 285, -235, 215], // x0, x1, z0, z1, whole metres
   // Where he steps ashore, and the city quay he left from (also where an older build opens the save).
