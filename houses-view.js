@@ -81,6 +81,7 @@ function boards(root, list) {
   g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   g.setIndex(index)
+  g.userData.edited = true // (showBoard moves its corners: thrift.js leaves it alone)
   const m = new T.Mesh(g, lettering())
   m.receiveShadow = true
   m.frustumCulled = false

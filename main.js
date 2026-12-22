@@ -204,6 +204,9 @@ let path = [],
   page = '',
   person = null,
   noticeTimer
+// A readout for a test on a real phone (stats-panel.js). Without ?stats=1 nothing of it is even fetched.
+const stats = /[?&]stats=1(&|$)/.test(location.search) && (await import('./stats-panel.js').catch(() => null))
+if (stats) stats.meter()
 let view
 try {
   view = createView(canvas, s)
@@ -711,7 +714,7 @@ function announce(start) {
   if (quest) {
     const goal = questGoal(s)
     if (!goal) return
-    return dispatch(el, '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name)
+    return dispatch(el, '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name, () => followedQuest(s) === quest && questGoal(s)?.name === goal.name)
   }
   dispatch(
     el,
@@ -727,8 +730,10 @@ function announce(start) {
     tracked.name,
   )
 }
-function dispatch(el, html) {
-  notices.push({ id: 'dispatch', secs: 3.2, show: () => ((el.innerHTML = html), (el.hidden = false)), hide: () => (el.hidden = true) })
+// Never over a fight: it waits, and is dropped if the story has moved on by then.
+const inFight = () => document.body.matches('.fighting, .questFight, .duel, .inPit, .legion')
+function dispatch(el, html, valid) {
+  notices.push({ id: 'dispatch', secs: 3.2, valid, wait: inFight, show: () => ((el.innerHTML = html), (el.hidden = false)), hide: () => (el.hidden = true) })
 }
 // M2-W10 hook: a running course's next gate (skills-view.js), or null (also before the stage exists).
 function courseGate() {
@@ -3591,5 +3596,6 @@ log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')
 log('Click to move or interact. Drag to orbit.')
 // M3: a save made in Ostia opens in Ostia (or at the city quay if its art cannot be fetched).
 if (regionOf(p)) cross(regionOf(p).id, { x: p.x, z: p.z })
+if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())
