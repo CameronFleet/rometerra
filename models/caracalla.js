@@ -8,7 +8,9 @@ import { C, P, dim, mix, rgb } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
 import * as W from '../kit/baths.js'
 import { D, ROOMS, DOORS, BAY, yardCols, hemiCols, screens, coldCols, inThings, HERC, coldPools, warmPools, planes, cypresses, beds, basins, BASIN, bases, benches, gardenLamps, fields, furnace, woodpile, lowDoor, bathers, hotBathers, sitters, watchers, players, hotPoint, hallCols, libThings, LF } from '../gallery/plan/caracalla.js'
-const { STONE: S, faceTo, onto, under, on, pane, skin, slab, lamp, bar, range } = K
+const { STONE: S, faceTo, onto, under, pane, skin, slab, lamp, bar, range } = K
+// Puts something on a wall map, `size` times as big.
+const on = (b, map, u, v, h, fn, turn = 0, size = 1) => K.on(b, map, u, v, h, size === 1 ? fn : () => b.at(0, 0, 0, fn, 0, size), turn)
 const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, max, min, round, floor, hypot, asin, atan2 } = Math
 const SIDES = [1, -1], G = D.G, F = D.F, H = D.hot, Y = D.yard, near = (b) => b.level === 2
 const fleck = W.fleck
