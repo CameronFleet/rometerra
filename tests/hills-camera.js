@@ -81,7 +81,7 @@ try {
     console.log(name + ':', list.length ? list.length + ' views hide some of him, ' + list.filter((q) => q[4].includes('head')).length + ' his head' : 'he is never hidden')
     const by = {}
     for (const q of list) for (const k of new Set([...q[4].matchAll(/by (\w+)/g)].map((m) => m[1]).concat(/(feet|middle|head)(?! by)/.test(q[4]) ? ['the ground'] : []))) (by[k] ??= []).push(q)
-    for (const [k, l] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) console.log('  ', k, l.length, '  ', l.slice(0, 5).map((q) => q.join(' ')).join(' | '))
+    for (const [k, l] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) console.log('  ', k, l.length, '  ', l.map((q) => q.join(' ')).join(' | '))
   }
 } finally {
   await browser.close()
