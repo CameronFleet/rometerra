@@ -55,3 +55,26 @@ Never take the server part back while a map 2 game is live, or its players are o
 - `map2.json` exported again and the server patch out.
 - `tests/fidelity.js`: the monuments changed on purpose are in its second table, each with the reason.
 - Tests that name map 1 positions are looked at again (`ROME_MAP=2 npm test` shows which).
+
+## What the 1.25 trial broke
+
+Unit tests with `ROME_MAP=2` on the first trial (cb44267): 567 passed, 20 failed. This is today's plan spread out; the approved plan
+replaces most of it.
+
+Mended since: the Salt Quay and the fishing jetty stood 20 to 30 m from the water (now `bank()`); the altar at Cacus's
+fire pit was outside his ring; saves on the bigger map were checked against map 1's edge.
+
+Still wrong on the spread-out plan, for the new plan to settle:
+
+- No house fits Aquila's lot, so his household moves to the next domus and its label is lost.
+- Four sprinkled houses overlap the Tabularium, Portunus and Hercules Victor.
+- The Temple of Saturn's doorstep and one shop doorway do not join the ground in front of them.
+- One bridge end has no street, and an arch at (-243, 190) has a pier in the road.
+- The Aventine stair saves 17 m, less than its test asks, and the walk planner no longer chooses a shortcut it should.
+- The Capitoline climb is less steep than its test asks where it is measured.
+- `clearings.js` does not cover the Ara Martis.
+
+Not faults, but tests that name map 1's metres: the server's copy of the rivals, Aquila's lot, saves parked on named yards or
+opened ground, the first-ever courier's save. The plate check (`tests/fidelity.js`) gives 285 of 294 at 1.25, 286 today.
+
+The trial in a page (`tests/map2-trial.js`) has not been run yet.

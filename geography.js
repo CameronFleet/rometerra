@@ -40,6 +40,20 @@ export const river = banks.flatMap(([x, z], i) =>
     : [i - 1, i + 1].map((j) => [x * 0.85 + banks[j][0] * 0.15, z * 0.85 + banks[j][1] * 0.15]),
 )
 export const island = at(726, 821)
+// A place on the river's edge, in map 1's metres: it stays as far from the water, because the river keeps its width.
+export function bank(x, z) {
+  if (SCALE === 1) return [x, z]
+  let best = null
+  for (let i = 0; i + 1 < river.length; i++) {
+    const [a, b, c, d] = [...river[i], ...river[i + 1]].map(plain),
+      l2 = (c - a) ** 2 + (d - b) ** 2,
+      t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l2)),
+      [u, v] = [a + t * (c - a), b + t * (d - b)],
+      off = Math.hypot(x - u, z - v)
+    if (!best || off < best.off) best = { off, u, v }
+  }
+  return [Math.round(best.u * SCALE + x - best.u), Math.round(best.v * SCALE + z - best.v)]
+}
 export const bridgeNames = [
   'Aelius',
   'Neronianus',

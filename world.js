@@ -1,7 +1,7 @@
 import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
-import { at, terraces, bridgehead } from './geography.js'
+import { at, bank, terraces, bridgehead } from './geography.js'
 import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
 import {
   bounds,
@@ -447,7 +447,7 @@ const core = {
   palatine: [60, 127],
   herbs: [-98, 473],
   nia: [-187, 89],
-  fish: [-237, 115], // on the Tiber bank by the moored boats (it stood on grass, 68 m from the water)
+  fish: bank(-237, 115).map(plain), // on the Tiber bank by the moored boats (it stood on grass, 68 m from the water)
   clay: [-211, 32],
   porter: [-196, 65],
   flax: [-218, -568],
