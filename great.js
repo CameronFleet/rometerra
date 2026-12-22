@@ -23,6 +23,12 @@ import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.j
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import { houses } from './great-houses.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
+import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
+import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
+import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
+import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
+import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
 import rostra, { D as G, height as rostraFloor } from './tools/street/plan/rostra.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
@@ -30,6 +36,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
 const WAITING = []
+// (The side stairs of Castor's temple have a parapet to the square: a cell that close to it would let him step through.)
+const twinsFloor = (u, v) => { const h = castorFloor(u, v); return v > 15.6 && v < 16.5 && Math.abs(u) > KP.tongue.x && h > 0.6 ? null : h }
 const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
 const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
@@ -513,6 +521,164 @@ const define = {
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
   },
+  // The Arch of Fabius over the Sacra Via, where it comes down to the square; Libo's well-head beside it.
+  mark4: {
+    name: 'Arch of Fabius',
+    h: 10.8,
+    arch: true,
+    plan: fabius,
+    yaw: 2.13,
+    size: [16, 3.3],
+    plot: [8.45, 2.05],
+    height: fabiusFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 5],
+    arrive: [0, 9],
+    front: [3, 12],
+    ceiling: () => 99,
+    outer: 'arch',
+    inner: ['statues'],
+    draw: { arch: 80, statues: 80, beside: 80 },
+    sooner: 40,
+    people: [[0.8, 5.2, 2.9, 'citizen'], [-6.6, 2.7, 3, 'eques'], [1.1, -4.8, 0.2, 'vendor']],
+  },
+  // The Arch of Augustus between Castor and the round shrine: one goes through the middle way.
+  mark3: {
+    name: 'Arch of Augustus',
+    h: 11.7,
+    arch: true,
+    plan: augustusArch,
+    plot: [6.55, 2.55],
+    height: augustusArchFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 5],
+    arrive: [0, 8],
+    front: [3, 11],
+    ceiling: () => 99,
+    outer: 'arch',
+    inner: ['bronzes'],
+    draw: { arch: 80, bronzes: 80 },
+    sooner: 40,
+    people: [[0.8, -4.8, 0.3, 'eques'], [2.6, 4.9, -2.6, 'vestal'], [-4.6, -3.7, 0.2, 'citizen']],
+  },
+  // The Temple of Antoninus and Faustina, seen from the street: nobody goes up.
+  mark1: {
+    name: 'Temple of Antoninus and Faustina',
+    h: 13.5,
+    arch: true, // (stands by the road to be looked at, like the arches)
+    looks: 'temple', // on the paper map
+    plan: faustina,
+    plot: [5.15, 4.9],
+    height: faustinaFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 5.6],
+    arrive: [0, 8],
+    front: [3, 13],
+    ceiling: () => 99,
+    outer: 'podium',
+    inner: ['things'],
+    draw: { podium: 80, temple: 80, roof: 80, things: 80 },
+    sooner: 40,
+    people: [[-2.2, 5.9, 2.9, 'citizen'], [2.5, 5.5, 2.8, 'vestal'], [-5.8, 3.6, 2.2, 'vendor']],
+  },
+  // The so-called Temple of Romulus: a round room behind a hollow front, its bronze door on the Sacra Via.
+  mark2: {
+    name: 'Temple of Romulus',
+    h: 8.7,
+    arch: true,
+    looks: 'hearth', // (the paper map's round building)
+    plan: romulus,
+    yaw: Math.PI,
+    size: [9.7, 9],
+    plot: [5.25, 4.9],
+    height: romulusFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 4.4],
+    arrive: [0, 8],
+    front: [3, 12],
+    ceiling: () => 99,
+    outer: 'round',
+    inner: ['things'],
+    draw: { round: 80, front: 80, halls: 80, things: 80 },
+    sooner: 40,
+    people: [[1.4, 6.1, 3.5, 'citizen'], [-2.6, 6.4, 2.7, 'scribe']],
+  },
+  // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
+  // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
+  castor: {
+    name: 'Temple of Castor and Pollux',
+    doors: {}, // (none that shut)
+    airy: true,
+    plan: { ...castor, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    yaw: castor.place.yaw,
+    size: [castor.place.w, castor.place.d],
+    plot: [castor.place.w / 2, castor.place.d / 2],
+    height: twinsFloor,
+    slope: (u, v) => {
+      const h = twinsFloor(u, v), up = Math.abs(u)
+      if (!h) return null
+      if (v > KP.podium.front && v < KP.foot + 0.4) return clamp(KP.high - KP.rise * ((v - KP.podium.front) / KP.tread + 0.5), KP.deckY, KP.high)
+      return v > KP.deck.front + 0.35 && up > KP.tongue.x - 0.3 ? clamp(KP.deckY - KP.rise * ((up - KP.tongue.x) / KP.tread + 0.5), 0, KP.deckY) : null
+    },
+    room: (u, v) => (twinsFloor(u, v) ?? 0) > KP.deckY - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 4], // the porch, before the twins' door
+    heart: [0, 4],
+    arrive: [0, 20],
+    front: [4, 24],
+    ceiling: (u, v) => (Math.abs(u) < KP.beams.x && v < KP.podium.front ? KP.top - 0.4 : 99),
+    low: 0,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, riders: 110, vaults: 70, people: 70, cella: 60 },
+    sooner: 50,
+    people: [[-2.6, 18.6, 2.6, 'citizen'], [3.1, 18.7, -2.7, 'eques'], [-5.4, 18.6, 2.2, 'vendor'], [4.4, 19.7, -2.6, 'scribe'], [12.0, 0.4, -1.1, 'eques'], [2.4, 2.6, 2.6, 'citizen', KP.high]],
+  },
+  // The spring of Juturna: the twins and their horses in the basin, the little shrine, the well. One walks round it.
+  juturna: {
+    name: 'Lacus Juturnae',
+    doors: {}, // (none that shut)
+    airy: true,
+    sight: true, // to be seen from round it, no place to go into
+    plan: juturna,
+    plot: [3.45, 3.45],
+    height: juturnaFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [-1.2, -4.1], // at the water's edge
+    heart: [-1.2, -4.1],
+    arrive: [-1.2, -5],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'basin',
+    inner: ['people'],
+    doors: {},
+    draw: { basin: 70, twins: 70, shrine: 70, people: 60 },
+    sooner: 40,
+    people: [[3.9, -4.3, -0.7, 'vestal'], [-4.2, 0.6, 1.5, 'citizen']],
+  },
   // The Basilica Julia (`works` in the city's plan): steps on three sides, two aisles all round, four courts sitting in the hall,
   // and shops along the street behind with three ways through. Its front looks on the square, so it stands half a circle round in its lot.
   works: {
@@ -647,7 +813,7 @@ export const greats = PLAN
   ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
       const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id) || PLAN.small.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
-      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: it.h ?? to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
+      const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground ?? 0, w, d, h: it.h ?? to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.mid ??= 0
       o.reach = Math.hypot(...o.plot) + Math.abs(o.mid) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.

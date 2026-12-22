@@ -104,7 +104,7 @@ export default {
     { kind: 'known', text: 'A front of about 24 metres and 3 metres high, tufa behind marble, with two rows of beaks. Ours is as high, but only 16 metres long.' },
     { kind: 'known', text: 'Marble rails ran along the front and sides, with a gap in the middle of the front. That is where our speaker stands.' },
     { kind: 'known', text: 'Statues of Pompey and Sulla stood on the Rostra. In 48 BC, when news came that Pompey had lost at Pharsalus, people took them down.' },
-    { kind: 'known', text: 'Both men had been honoured with a statue on horseback, a thing almost nobody in Rome was given. Ours are gilded; who stood left or right is a guess.' },
+    { kind: 'likely', text: 'That these two were the riders. Both men had a statue on horseback, a rare honour. Sulla’s was of gilded bronze. Pompey’s gilding, and who stood left or right, are guesses.' },
     { kind: 'known', text: 'Gnaeus Octavius, killed on an embassy, had his statue on the Rostra. Envoys murdered by Queen Teuta got statues three feet high, as was then the custom.' },
     { kind: 'known', text: 'The first public sundial stood on a column by the old Rostra. It was carried off from Catania in Sicily, so it was wrong for Rome. People obeyed it for 99 years.' },
     { kind: 'likely', text: 'The tribunes’ long bench. It stands on the Rostra on a coin of 45 BC.' },
