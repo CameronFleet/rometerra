@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { saveKey } from '../game.js'
+import { places } from '../registry.js'
 import { quests as registry } from '../quests/index.js'
 import { text } from '../quests/text-ink2.js'
 import { day } from '../calendar.js'
@@ -167,7 +168,7 @@ async function play(size, picks) {
       assert.equal(fight.id, 'vault-thief')
       fights++
       assert.equal((await aer(page)).active, false, 'out of the vault')
-      assert.ok(await page.evaluate(() => Math.hypot(__t.p.x + 46, __t.p.z - 1) < 8), 'below the stair')
+      assert.ok(await page.evaluate((q) => Math.hypot(__t.p.x - q.x, __t.p.z - q.z) < 8, { x: places['aerarium-stair'].x, z: places['aerarium-stair'].z }), 'below the stair')
       assert.deepEqual([fight.foes.length, fight.status], [1, 'play'])
       assert.ok(fight.foes[0].hp > 0 && fight.hp > 0)
       if (picks.lose) {

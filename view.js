@@ -509,7 +509,7 @@ export function createView(canvas, state) {
     zoom += Math.min(0, NARROW_LENS.zoom - zoom) * narrow
     narrow = 0
   }
-  let [yaw, pitch, zoom] = room ? arrival(room) : PLAN ? [0.514, 0.2, 25] : [0.14, 0.275, 25], // (the bigger city: over the Forum's square, to the Rostra)
+  let [yaw, pitch, zoom] = room ? arrival(room) : PLAN ? [0.42, 0.2, 25] : [0.14, 0.275, 25], // (the bigger city: over the Forum's square, to the Rostra)
     bearing = yaw,
     tilt = pitch,
     range = zoom,
@@ -1617,12 +1617,13 @@ export function createView(canvas, state) {
       stream?.update(p, camera, dt, still || first)
       updateLandmarks(camera.position, dt, lights.lamp, still)
       setCrowd('curia', { full: senators(state) }) // the Senate on its benches, or a few of it
-      updateGreats(camera.position, p, dt, lights.lamp, still, opening)
+      updateGreats(camera.position, p, dt, lights.lamp, still, camera, unseen ? 'unseen' : opening || calm)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
-    // Behind the title the city comes up once all it shows is there in full; it waits three seconds at most, and Begin never.
-    if (unseen && (region || greatsReady() || !opening || (unseen += dt) > 3)) (unseen = 0), page.remove('unseen')
+    // Behind the title, and behind a new journey's first card, the city comes up once all it shows is there in full. It waits
+    // three seconds at most, and Begin never.
+    if (unseen && (region || greatsReady() || !(opening || calm) || (unseen += dt) > 3)) (unseen = 0), page.remove('unseen')
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)

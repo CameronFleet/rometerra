@@ -6,7 +6,7 @@
 // card one a frame, drawn once with every dot left out, before any of them shows. At most two buildings are near at once.
 import * as T from 'three'
 import { GLOW } from './landmarks.js'
-import { greats, shut, within, sunlit, floorAt } from './great.js'
+import { greats, shut, within, without, sunlit, floorAt } from './great.js'
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
@@ -307,9 +307,19 @@ const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('out
 const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
 const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
-// opening: the title page is up. What the first picture shows is sent for all at once, unpacked faster (nobody is walking),
-// and there without a change to be seen.
-export function updateGreats(eye, p, dt, lamp = 0, still = false, opening = false) {
+// Is any of its plot between the left and right edges of the picture? lens: the camera; none: yes.
+const V = new T.Vector3()
+function shows(o, lens) {
+  if (!lens) return true
+  lens.getWorldDirection(V)
+  const half = Math.atan(Math.tan((lens.fov * Math.PI) / 360) * lens.aspect) + 0.03, l = Math.hypot(V.x, V.z) || 1, [fx, fz] = [V.x / l, V.z / l]
+  if (within(o, lens.position.x, lens.position.z).every((n, i) => Math.abs(n) < [o.w, o.d][i] / 2)) return true
+  const at = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => { const q = without(o, (i * o.w) / 2, (j * o.d) / 2), x = q.x - lens.position.x, z = q.z - lens.position.z; return Math.atan2(z * fx - x * fz, x * fx + z * fz) })).filter((a) => Math.abs(a) < 1.5)
+  return at.length > 0 && Math.min(...at) < half && Math.max(...at) > -half
+}
+// lens: the camera, if it is his own. opening: a new journey's first moments, or the title page. What the picture shows is
+// sent for all at once and unpacked faster (nobody is walking), 'unseen' while a sky still stands before it; then the two nearest; the rest once he is on his way.
+export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, opening = false) {
   if (!all.length) return
   pump(opening ? 3 * SLICE : SLICE)
   day = Math.max(0, 1 - lamp)
@@ -317,7 +327,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, opening = fals
     q.away = apart(q.o, eye.x, eye.y, eye.z)
     q.his = p ? apart(q.o, p.x, 0, p.z) : Infinity
     q.rank = Math.min(q.away, q.his)
-    if (opening && p) { const a = q.o.x - eye.x, b = q.o.z - eye.z, c = p.x - eye.x, d = p.z - eye.z; q.ahead = a * c + b * d > 0.6 * Math.hypot(a, b) * Math.hypot(c, d) } // in the title's picture
+    q.ahead = shows(q.o, lens)
   }
   // Nearest first. The two nearest buildings, and whichever arches are near, may have their rooms too.
   const order = [...all].sort((a, b) => a.rank - b.rank), rooms = new Set(order.filter((q) => !q.o.arch).slice(0, 2).concat(order.filter((q) => q.o.arch && q.rank < 200)))
@@ -326,14 +336,14 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, opening = fals
   let room = HELD
   for (const q of order) room -= heldBy(q)
   for (const q of order) {
-    if (opening && (q.ahead || greatsReady())) for (const k of Object.keys(q.o.draw)) if (!q.asked[k] && !q.o.inners.includes(k) && q.away < from(q.o, k)) fetchPiece(q, k)
+    if (opening && q.ahead) for (const k of Object.keys(q.o.draw)) if (!q.asked[k] && !q.o.inners.includes(k) && q.away < from(q.o, k)) fetchPiece(q, k)
     const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.keys(o.draw).map((k) => from(o, k)))
     if (q.rank > reach + o.sooner + 60 && Object.keys(q.asked).length) release(q)
     else if (!rooms.has(q) && Object.keys(q.asked).some((k) => roomy(o, k))) release(q, (k) => roomy(o, k))
     const inner = o.draw[o.inners[0]] + o.sooner, doors = o.doors || { shut: o.inners[0] }
     const [hu, hv] = p ? within(o, p.x, p.z) : [0, 0], sees = (name) => !o.sees || !p || o.sees(name, hu, hv, q.his < 1 ? floorAt(o, hu, hv) : 0)
     // Outside and doors first, then the room and its sunlight; one piece at a time.
-    if (!(opening && !greatsReady()) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
+    if ((!opening || (rooms.has(q) && greatsReady())) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && room > 0) {
       const next = [
         ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < from(o, k) + o.sooner || q.his < 20]),
         ...(o.arch ? [] : Object.keys(doors)).map((k) => [k, rooms.has(q) && q.rank < inner]),
@@ -355,7 +365,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, opening = fals
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
       const want = high && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
       const was = q.mix[name] || 0, slow = o.inners.includes(name) ? 0.35 : SLOWLY
-      const mix = want === was ? was : still || opening || faded || q.away > 300 ? want : want ? Math.min(1, was + dt / slow) : Math.max(0, was - dt / slow)
+      const mix = want === was ? was : still || !q.ahead || opening === 'unseen' || faded || q.away > 300 ? want : want ? Math.min(1, was + dt / slow) : Math.max(0, was - dt / slow)
       if (high) q.mix[name] = mix
       for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
       for (const m of high || []) (m.visible = mix > (m.userData.sign ? 0.5 : 0)), (m.userData.share.value = mix)
@@ -389,7 +399,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, opening = fals
     }
   }
 }
-// Is every outside in the title's picture here in full?
+// Is every outside in the picture here in full?
 export const greatsReady = () => all.every((q) => !q.ahead || Object.keys(q.o.draw).every((k) => q.o.inners.includes(k) || q.away >= from(q.o, k) || q.near[k]))
 // While the city's shadows are drawn, the distant versions stand for all.
 export function castGreats(on) {
