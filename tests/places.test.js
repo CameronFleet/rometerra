@@ -34,3 +34,24 @@ test('every place has a name of its own', () => {
   const keys = listPlaces().map((p) => p.key)
   assert.equal(new Set(keys).size, keys.length)
 })
+// So that no quest, job or tale can come to a stop for want of its place: known, and a way there on foot from the start.
+test('everywhere a quest step, a job, a tale or a contact sends him is known and can be walked to', async () => {
+  const W = await import('../world.js'), { quests } = await import('../quests/index.js'), R = await import('../registry.js')
+  const { jobs } = await import('../jobs.js'), { tales } = await import('../stories.js')
+  const wanted = new Map(), want = (id, who) => typeof id === 'string' && wanted.set(id, who)
+  for (const q of Object.values(quests)) for (const st of q.steps) for (const id of [st.npc, st.at, st.place].flat()) want(id, q.id + ' · ' + st.id)
+  for (const [from, [name, to]] of Object.entries(jobs)) want(from, 'job ' + name), want(to, 'job ' + name)
+  for (const [name, parts] of tales) for (const [who] of parts) want(who, 'tale ' + name)
+  for (const id of Object.keys(W.sites)) wanted.has(id) || wanted.set(id, 'site')
+  for (const id of Object.keys(R.places)) wanted.has(id) || wanted.set(id, 'place')
+  assert.ok(wanted.size > 150, wanted.size + ' places')
+  const start = W.nearest({ x: 0, z: 3 }), bad = []
+  for (const [id, who] of wanted) {
+    const p = R.places[id] || W.sites[id]
+    if (!p) { bad.push(who + ': ' + id + ' is not known'); continue }
+    const at = W.nearest(p)
+    if (who !== 'site' && Math.hypot(at.x - p.x, at.z - p.z) > 4) bad.push(who + ': ' + id + ' has no open ground')
+    else if (Math.hypot(at.x, at.z - 3) > 1 && !W.route(start, at)?.length) bad.push(who + ': no way to ' + id)
+  }
+  assert.deepEqual(bad, [])
+})
