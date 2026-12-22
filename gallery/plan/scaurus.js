@@ -21,7 +21,7 @@ export const D = {
   walk: { z: -8.2, n: 9, x0: -16.5, x1: 7.6, order: 3.1 }, // the colonnade on the garden
   garden: { rail: 0.5, thick: 0.4, turn: -3, high: 3.0, gate: 12.6 }, // rail: the low wall on the view; turn: where the back wall becomes high; gate: from here the left wall is high
   pool: [-2.4, 2.4, -24, -12.2], // the dry pool
-  bones: { x0: -19.2, x1: -7.6, z: -20.6, half: 1.95, high: 3.55, n: 11 }, // 11.6 long: with the tail 40 Roman feet
+  bones: { x0: -17.4, x1: -7.6, z: -20.6, half: 1.95, high: 3.55, n: 11 }, // 8.4 of backbone and 3.4 of head: 40 Roman feet
 }
 const { porch, way, hall: H, tab: T, gal: A, dine: N, old: O, store: S, walk: W, garden: G, pool: Q, bones: B } = D
 const X = D.X - D.t / 2, XL = D.left + D.t / 2, ZB = D.back + D.t / 2, ZY = D.yard + D.t / 2, HX = H.x + H.t / 2
@@ -47,7 +47,7 @@ export const things = {
   // the picture gallery
   crateA: [-8.9, 13.0, 1.2, 2.2, 1.5], lean: [-15.8, 9.6, 0.9, 2.4, 1.8], easel: [-12.6, 19.9, 1.8, 0.9, 2.4], ladder: [-15.75, 17.2, 0.9, 0.7, 3.3], bench: [-12.3, 13.0, 1.0, 2.6, 0.55], crateB: [-9.3, 20.2, 1.6, 1.0, 1.0], urnG: [-15.9, 20.4, 0.8, 0.8, 1.4], headA: [-16.2, 14.6, 0.55, 0.55, 1.9], headB: [-16.2, 11.7, 0.55, 0.55, 1.3], headC: [-16.2, 6.8, 0.55, 0.55, 1.9],
   // the dining room: every shape under its sheet
-  couchA: [-15.3, 1.0, 1.4, 4.4, 1.0], couchB: [-12.2, 5.0, 4.0, 1.3, 1.0], couchC: [-9.2, -0.9, 1.4, 3.8, 1.0], tableD: [-12.2, 1.6, 1.5, 1.5, 0.8], statueD: [-15.8, -4.1, 1.0, 1.0, 2.5], lampD: [-15.6, 4.9, 0.6, 0.6, 2.1], stackD: [-8.9, -4.2, 1.1, 1.0, 1.6], foldA: [-14.72, -4.4, 0.4, 1.2, 3.5], foldB: [-9.9, -4.4, 0.4, 1.2, 3.5],
+  couchA: [-15.2, -1.0, 1.2, 3.5, 1.0], couchB: [-13.0, 1.5, 3.3, 1.2, 1.0], couchC: [-9.4, -1.0, 1.2, 3.5, 1.0], tableD: [-12.3, -1.0, 1.25, 1.25, 0.6], chairD: [-15.6, 3.1, 0.9, 0.9, 1.1], statueD: [-15.8, -4.1, 1.0, 1.0, 2.5], lampD: [-15.6, 4.9, 0.6, 0.6, 2.1], stackD: [-8.9, -4.2, 1.1, 1.0, 1.6], foldA: [-14.72, -4.4, 0.4, 1.2, 3.5], foldB: [-9.9, -4.4, 0.4, 1.2, 3.5],
   // the old hall
   bed: [20.7, 20.4, 2.2, 1.1, 0.9], fire: [19.3, 18.2, 0.8, 0.8, 1.0], table: [17.6, 20.3, 1.5, 0.9, 0.85], stool: [16.4, 20.2, 0.6, 0.5, 0.5], cradle: [21.1, 18.6, 0.8, 1.0, 0.6], leafA: [21.93, 13.1, 0.4, 1.5, 3.0], leafB: [21.93, 17.3, 0.4, 1.5, 3.0], basket: [17.6, 19.3, 0.55, 0.55, 0.5], shrine: [10.4, 20.8, 1.3, 0.8, 2.4], loom: [21.5, 11.6, 0.8, 2.0, 2.2], jars: [16.8, 9.85, 3.0, 0.8, 1.1], trunk: [20.6, 9.95, 1.4, 0.8, 0.8],
   // the store: what will be sold with the house, or without it
@@ -55,7 +55,7 @@ export const things = {
   // the garden and the yard
   skull: [-5.0, -25.2, 3.4, 2.0, 1.5], bedA: [7.6, -14.0, 4.6, 2.8, 0.7], bedB: [15.8, -14.0, 6.0, 2.8, 0.7], bedC: [7.6, -20.6, 4.6, 3.4, 0.7], bedD: [15.8, -20.6, 6.0, 3.4, 0.7], bedE: [12.6, -26.0, 16.0, 1.2, 0.8], benchG: [21.6, -17.2, 0.5, 2.4, 0.5], dial: [11.4, -17.4, 0.8, 0.8, 1.2], barrow: [18.4, -10.6, 1.9, 0.9, 0.9],
   wildA: [-12.6, -13.2, 5.4, 2.4, 0.9], wildB: [-20.6, -9.6, 1.6, 3.0, 0.9], wildC: [-12.0, -25.4, 5.0, 1.5, 0.9], base1: [-5.3, -11.4, 0.95, 0.95, 1.1], fallen: [-20.6, -2.4, 1.1, 3.0, 0.8], tubA: [-17.6, 4.9, 0.8, 0.8, 1.5], tubB: [-17.6, 9.6, 0.8, 0.8, 0.9], tubC: [-17.6, -2.4, 0.8, 0.8, 1.2], seatV: [-21.3, 6.2, 0.6, 2.6, 0.55],
-  well: [19.6, -3.4, 1.1, 1.1, 0.9], oven: [20.9, -0.3, 1.8, 1.7, 1.6], coop: [9.4, -1.6, 1.6, 2.6, 1.3], wood: [15.9, 0.35, 2.4, 0.9, 1.0], tubW: [16.4, -4.6, 0.9, 0.9, 0.8], line: [16.2, -5.6, 6.0, 0.4, 2.5], ivy: [21.5, -8.9, 1.3, 1.9, 2.5], gateA: [-21.4, 16.06, 1.3, 0.2, 2.5], gateB: [-21.4, 18.94, 1.3, 0.2, 2.5],
+  well: [19.6, -3.4, 1.1, 1.1, 0.9], oven: [20.9, -0.3, 1.8, 1.7, 1.6], coop: [9.4, -1.6, 1.6, 2.6, 1.3], wood: [15.9, 0.35, 2.4, 0.9, 1.0], tubW: [16.4, -4.6, 0.9, 0.9, 0.8], line: [16.2, -5.6, 6.0, 0.4, 2.5], ivy: [21.5, -8.9, 1.3, 1.9, 2.5], gateA: [-21.97, 15.42, 0.3, 1.3, 2.5], gateB: [-21.97, 19.58, 0.3, 1.3, 2.5], hen1: [11.4, -3.0, 0.3, 0.5, 0.5], hen2: [12.2, -1.7, 0.5, 0.4, 0.5], hen3: [13.4, -3.6, 0.5, 0.4, 0.5], hen4: [11.8, -4.4, 0.4, 0.5, 0.5],
 }
 const solid = Object.entries(things).filter(([, q]) => q[2]).map(([, q]) => q)
 const free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
@@ -96,9 +96,9 @@ const boxes = {
     ...wallX(XL, D.back, 21.7, 5.7, ['galW', 'window']), ...wallZ(ZB, D.left, 8, 5.4, ['tabG', 'dineG']), box(-8, -T.x, T.z0, T.z1, 0, 6), box(T.x, 8, D.back, T.z1, 0, 6), ...wallX(X, D.yard, 21.7, 4.7, ['service']), ...wallZ(ZY, 8, D.X, 4.3, ['storeY']), ...walkCols.map((q) => post(q, 0.24, F, F + W.order))],
   garden: [box(-D.X, -D.X + G.thick, -D.Z, G.gate, 0, F + G.rail), ...wallX(-X, G.gate, 21.7, F + G.high, ['gate']), box(-D.X, G.turn, -D.Z, -D.Z + G.thick, 0, F + G.rail), box(G.turn, D.X, -D.Z, -D.Z + G.thick, 0, F + G.high), box(D.X - G.thick, D.X, -D.Z, D.yard, 0, F + G.high),
     box(Q[0] - 0.4, Q[1] + 0.4, Q[2] - 0.4, Q[3] + 0.4, F, F + 0.5), box(B.x0, B.x1, B.z - B.half - 0.2, B.z - B.half + 0.25, F, F + 2), box(B.x0, B.x1, B.z + B.half - 0.25, B.z + B.half + 0.2, F, F + 2),
-    ...of(['skull', 'bedA', 'bedB', 'bedC', 'bedD', 'bedE', 'benchG', 'dial', 'barrow', 'wildA', 'wildB', 'wildC', 'base1', 'fallen', 'tubA', 'tubB', 'tubC', 'seatV', 'well', 'oven', 'coop', 'wood', 'tubW', 'line', 'ivy', 'gateA', 'gateB'])],
+    ...of(['skull', 'bedA', 'bedB', 'bedC', 'bedD', 'bedE', 'benchG', 'dial', 'barrow', 'wildA', 'wildB', 'wildC', 'base1', 'fallen', 'tubA', 'tubB', 'tubC', 'seatV', 'well', 'oven', 'coop', 'wood', 'tubW', 'line', 'ivy', 'gateA', 'gateB', 'hen1', 'hen2', 'hen3', 'hen4'])],
   hall: [...giants.map((q) => post(q, 0.72, F, F + H.order)), box(H.pool[0] - 0.3, H.pool[1] + 0.3, H.pool[2] - 0.3, H.pool[3] + 0.3, F, F + 0.3), ...of(['sheetA', 'statueA', 'statueB', 'plinthA', 'chestH', 'lampH1', 'lampH2', 'tower', 'bucket', 'desk', 'gems', 'seatT', 'rolled'])],
-  left: [...wallZ(6.2, D.left, -8, 5.4, ['galD']), ...of(['crateA', 'lean', 'easel', 'ladder', 'bench', 'crateB', 'urnG', 'headA', 'headB', 'headC', 'couchA', 'couchB', 'couchC', 'tableD', 'statueD', 'lampD', 'stackD', 'foldA', 'foldB'])],
+  left: [...wallZ(6.2, D.left, -8, 5.4, ['galD']), ...of(['crateA', 'lean', 'easel', 'ladder', 'bench', 'crateB', 'urnG', 'headA', 'headB', 'headC', 'couchA', 'couchB', 'couchC', 'tableD', 'chairD', 'statueD', 'lampD', 'stackD', 'foldA', 'foldB'])],
   right: [...wallZ(9.2, 8, D.X, 4.4, ['oldS']), box(O.pool[0] - 0.3, O.pool[1] + 0.3, O.pool[2] - 0.3, O.pool[3] + 0.3, F, F + 0.3), ...of(['bed', 'fire', 'table', 'stool', 'shrine', 'loom', 'jars', 'trunk', 'cradle', 'basket', 'leafA', 'leafB', 'litter', 'sheetB', 'sheetC', 'bronzes', 'crates', 'columns', 'carts'])],
 }
 const shell = ['house', 'garden'].map((piece) => ({ piece })), inner = ['hall', 'left', 'right'].map((piece) => ({ piece }))
@@ -123,18 +123,18 @@ export default {
       { name: 'Through the door', at: [0.2, 23.2], look: [-0.1, 5.4, 8], fov: 84 },
       { name: 'Under the four giants', at: [-6.4, 2.0], look: [0.6, 7.6, 11.5], fov: 92 },
       { name: 'Where the pictures hung', at: [-8.9, 7.6], look: [-14.6, 2.3, 17], fov: 84 },
-      { name: 'Dust sheets', at: [-8.8, 3.2], look: [-13.8, 1.3, -0.8], fov: 88 },
+      { name: 'Dust sheets', at: [-10.9, -4.3], look: [-13.3, 1.1, 0.4], fov: 90 },
       { name: 'The caretaker\'s hall', at: [18.4, 13.4], look: [19.5, 1.3, 20.0], fov: 84 },
-      { name: 'Inside the monster', at: [-11.9, -20.6], look: [-24, 0.4, -18.6], fov: 86 },
+      { name: 'Inside the monster', at: [-10.9, -20.6], look: [-24, 0.4, -18.8], fov: 86 },
     ],
     entrances: [{ name: 'The street door', at: [0, 29.4] }, { name: 'The service door', at: [24.4, gaps.service.c] }, { name: 'The garden gate', at: [-24.4, gaps.gate.c] }],
     quests: [
       { name: 'Count the giants', at: [0, 5.6], why: 'Three hundred and sixty columns stood in Scaurus\'s theatre for one month. How many of the largest came home with him, and how were they got up the hill past the temples?' },
-      { name: 'Where Clodius lay', at: [0.2, 18.3], why: 'Three years ago this month the murdered Clodius lay on this floor, and a crowd filled the hall by lamplight. The caretaker keeps one lamp burning. Ask him why.' },
-      { name: 'The pale squares', at: [-10.8, 12.9], why: 'Scaurus brought the pictures of a whole Greek city to Rome to pay its debts. Clean squares show where some hung. Match the tags to the gaps and find which one left last.' },
+      { name: 'Where Clodius lay', at: [0.2, 18.3], why: 'Three years ago this month the murdered Clodius lay on this floor, and a crowd filled the hall that night. A dry garland still marks the place. The caretaker keeps one lamp burning. Ask him why.' },
+      { name: 'The pale squares', at: [-10.8, 12.9], why: 'Scaurus brought the pictures of a whole Greek city to Rome to pay its debts. Clean squares show where some hung. A few name tags are left, one of them on the floor. Which picture did it belong to?' },
       { name: 'Guess the price', at: [-0.9, -1.4], why: 'Clodius paid 14,800,000 for the house he lived in. The bidding tablets on the table are blank. With Caesar on the march, what would anybody give?' },
       { name: 'The crocodile\'s pool', at: [3.8, -18.0], why: 'Scaurus showed Rome its first hippopotamus and five crocodiles. The gardener swears that one crocodile retired here. The pool is dry, but there is a ring and a chain.' },
-      { name: 'Andromeda\'s monster', at: [-13.0, -20.6], why: 'Forty feet of bones from Joppa, shown as the beast that came for Andromeda. Walk down its throat to the edge of the hill, and look over the Circus to the Aventine.' },
+      { name: 'Andromeda\'s monster', at: [-13.0, -20.6], why: 'Forty feet of bones from Joppa, shown as the beast that came for Andromeda. Walk down inside its ribs to the edge of the hill, and look over the Circus to the Aventine.' },
     ],
     light: { day: { hemiI: 1.5, lamp: 0.25, fogNear: 150, fogFar: 620 }, dusk: { hemiI: 1.0, lamp: 1.15, fogNear: 130, fogFar: 560 }, night: { hemiI: 0.85, lamp: 1.2, fogNear: 130, fogFar: 560 } },
   },
