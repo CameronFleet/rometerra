@@ -9,11 +9,11 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 process.env.ROME_MAP = '2'
 const NEAREST = 4.4 // metres from the lens to his head: nearer than this he fills over a third of a phone held upright
-const out = resolve(process.argv[2]), ids = (process.argv[3] || 'caesarforum,forumaugustus,nerva,peace').split(',')
+const out = resolve(process.argv[2]), ids = (process.argv[3] || 'caesarforum,forumaugustus,nerva,peace,forumtrajan').split(',')
 const { fresh, saveKey } = await import('../game.js')
 const { PLAN } = await import('../city-plan.js')
 const { walkable } = await import('../world.js')
-const { great, without } = await import('../great.js')
+const { great, greats, within, without } = await import('../great.js')
 const swing = process.argv[4] === 'swing', JUMP = 5 // metres from one frame to the next
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
@@ -97,8 +97,28 @@ try {
         if (!left) break
       }
       const r = await page.evaluate((base) => { const l = window.__far.map(([d, y, x, z, g]) => [Math.hypot(d, y - base), x, z, g]); return { near: l.reduce((m, q) => (q[0] < m[0] ? q : m), [99]), close: l.filter((q) => q[0] < 4.4).length, of: l.length, ghost: Math.min(...l.map((q) => q[3])) } }, 1.6)
-      const ok = r.near[0] >= NEAREST
+      const hall = greats.some((o) => !o.set && !o.arch && Math.abs(within(o, ...r.near.slice(1, 3))[0]) < o.w / 2 && Math.abs(within(o, ...r.near.slice(1, 3))[1] - o.mid) < o.d / 2) // (in a hall that is no forum the lens may come closer)
+      const ok = r.near[0] >= NEAREST || hall
       if (!ok) (bad++, await page.screenshot({ path: `${out}/${id}-${i}-${name}-end.jpg`, type: 'jpeg', quality: 70 }))
+      // A few steps out from under the roof he stops. The lens must have come in after him: no wall or roof as a veil over the picture.
+      if (name === 'in') {
+        // (The nearest place that has open sky for three metres all round, and two metres clear of any wall or column.)
+        const o = great[id], sky = (u, v) => o.room(u, v) && o.ceiling(u, v) > 20, spots = []
+        for (let u = -o.w / 2; u < o.w / 2; u++) for (let v = -o.d / 2; v < o.d / 2; v++) if ([0, 1, 2, 3, 4, 5, 6, 7].every((k) => sky(u + 3 * Math.cos(k * 0.785), v + 3 * Math.sin(k * 0.785)))) { const q = without(o, u, v), s = { x: Math.round(q.x), z: Math.round(q.z) }; if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => walkable(s.x + a, s.z + b))) spots.push(s) }
+        const stop = spots.filter((q) => Math.hypot(q.x - x, q.z - z) > 6).sort((m, n) => Math.hypot(m.x - x, m.z - z) - Math.hypot(n.x - x, n.z - z))[0]
+        if (stop) {
+          await page.evaluate(([q, y]) => { const t = window.__t; t.travel(null); Object.assign(t.p, q); globalThis.__cam(y, 0.3, 20) }, [from, Math.atan2(from.x - to.x, from.z - to.z)])
+          await page.waitForTimeout(1500)
+          await page.evaluate((q) => window.__t.travel(q), stop)
+          for (let n = 0; n < 60 && (await page.evaluate(() => window.__t.path.length)) + (n < 2); n++) await page.waitForTimeout(250)
+          await page.waitForTimeout(2500)
+          const { at, veil } = await page.evaluate(() => { const l = window.__t.view.faded().filter((o) => o.h > 6); return { at: [window.__t.p.x, window.__t.p.z], veil: Math.min(1, ...l.map((o) => o.ghost)) } })
+          await page.screenshot({ path: `${out}/${id}-${i}-stops.jpg`, type: 'jpeg', quality: 70 })
+          walks++
+          if (veil < 0.99) bad++
+          console.log(veil < 0.99 ? 'BAD ' : 'good', id, i, 'stops inside at', at.map(Math.round).join(), 'the faintest thing is at', veil.toFixed(2))
+        }
+      }
       console.log(ok ? 'good' : 'BAD ', id, i, name, JSON.stringify(from), '->', JSON.stringify(to), 'nearest', r.near[0].toFixed(1), 'at', r.near.slice(1, 3).join(), '| close in', r.close, 'of', r.of, 'frames | faded to', r.ghost.toFixed(2))
     }
   }
