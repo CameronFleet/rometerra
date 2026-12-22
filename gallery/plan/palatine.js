@@ -183,12 +183,88 @@ function stadium(x, z) {
   if (A.basins.some((c) => hypot(x - A.spine, z - c) < A.basin + 0.4 && (z - c) * Math.sign(c) < 0.6)) return null
   return 0
 }
+// ---- solid: walls for the camera and for people. [x, z, width, depth, from, to]
+const span = (x0, x1, z0, z1, y0, y1) => [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, y0, y1]
+// a wall along x (or along z) with gaps [from, to, head]: solid beside them and over their heads
+const alongX = (x0, x1, z0, z1, y0, y1, gaps = []) => gapped(x0, x1, gaps, y0, y1).map(([a, c, p, q]) => span(a, c, z0, z1, p, q))
+const alongZ = (x0, x1, z0, z1, y0, y1, gaps = []) => gapped(z0, z1, gaps, y0, y1).map(([a, c, p, q]) => span(x0, x1, a, c, p, q))
+function gapped(a, c, gaps, y0, y1) { const out = []; let at = a; for (const [p, q, head] of [...gaps].sort((m, n) => m[0] - n[0])) { if (p > at) out.push([at, p, y0, y1]); if (head < y1) out.push([p, q, head, y1]); at = q } if (at < c) out.push([at, c, y0, y1]); return out }
+const gap = (c, h, head) => [c - h, c + h, head], ax = D.ax, dx = N.x + N.wall
+const boxes = {
+  state: [
+    ...alongX(D.west, D.strip[0], T.wall, H.z0, 0, 14, [gap(ax, H.door, F + 5.6), gap(B.c, B.door, F + 4.4), gap(-8.6, R.door, F + 4.4)]), ...frontX.map((x) => [x, T.col, T.thick, T.thick, F, F + T.order]), span(ax - 25.6, ax + 24.4, -49, T.wall, F + T.order, F + T.order + 1.6),
+    ...SIDES.flatMap((e) => alongZ(...(e > 0 ? [ax + H.x, ax + 11.8] : [ax - 11.8, ax - H.x]), T.wall, H.back, F, 19.6)), span(ax - 11.8, ax + 11.8, T.wall, H.back, F + H.high, 20.5), ...alongX(ax - H.x, ax + H.x, H.z1, H.back, F, 19.6, [gap(ax - H.ways, H.half, F + 4.2), gap(ax, H.apse, F + 8.6), gap(ax + H.ways, H.half, F + 4.2)]), span(ax - H.apse, ax + H.apse, H.z1 + H.deep, H.back, F, 19.6),
+    span(D.west, B.x0, T.wall, H.back, 0, 14.6), ...alongX(B.x0, B.x1, B.z1 + B.apse, H.back, F, 14.6, [gap(B.way[0], B.way[1], F + 3.6)]), span(D.west, B.x1, B.z0, H.back, F + B.high, 15.2),
+    span(ax + 11.8, R.x0, T.wall, H.back, F, 12), span(R.x0, D.strip[0], R.z1, K.z0, F, 12), span(R.x0, D.strip[0], K.z1, H.back, F, 12), span(R.x0, D.strip[0], R.z0, R.z1, F + R.high, 12.5), span(R.x0, D.strip[0], K.z0, K.z1, F + K.high, 12.5),
+    span(-54, -50.4, C.z0, O.z - 2.6, 0, 8.6), span(-54, -50.4, O.z + 2.6, C.z1 + 1.3, 0, 8.6), span(D.west, C.x0, C.z0, O.z - O.a, 0, 9), span(D.west, C.x0, O.z + O.a, C.z1 + 1.3, 0, 9), span(C.x1, D.strip[0], C.z0, O.z - 1.6, 0, 9), span(C.x1, D.strip[0], O.z + 1.6, C.z1 + 1.3, 0, 9), span(C.x1, D.strip[0], O.z - 1.6, O.z + 1.6, F + 4.2, 9),
+    ...courtCols.map(([x, z]) => [x, z, 0.6, 0.6, F, F + C.order]),
+    ...SIDES.flatMap((e) => alongZ(...(e > 0 ? [ax + N.x, ax + dx] : [ax - dx, ax - N.x]), C.z1, W.z0, F, 18.9, [gap(33.75, 1.3, F + 5)])), ...alongX(D.west, D.strip[0], C.z1, C.z1 + 1.3, F, 9, [...N.doors.map(([c, h]) => gap(ax + c, h, F + (c ? 5 : 6.2))), ...Y.north.map((x) => gap(x, Y.door, F + 3.8))]), span(ax - dx, ax + dx, C.z1, C.z1 + 1.3, F + 7.7, 18.9), span(ax - dx, ax + dx, C.z1, W.z0, F + N.high, 19.5),
+    ...alongX(D.west, D.strip[0], N.z1, W.z0, F, 7.8, [...SIDES.map((e) => gap(ax + e * N.ways, N.half, F + 4.2)), gap(ax, N.apse, 7.8), ...Y.south.map((x) => gap(x, Y.door, F + 3.8))]), span(ax - 5.4, ax + 5.4, N.z1 + 2.7, 47, F, 11), span(D.west, Y.xs[0] - Y.w, C.z1, W.z0, 0, 7.8), span(Y.xs[1] + Y.w, D.strip[0], C.z1, W.z0, 0, 7.8),
+  ],
+  private: [
+    span(D.mid, A.x0, -48, M.z0, 0, 8.6), ...alongZ(D.strip[1], A.x0, -48, 52, 0, 8.7, A.doors.map(([z, h]) => gap(z, h, F + 3.9))), ...minervaCols.map(([x, z]) => [x, z, 0.5, 0.5, F, F + 4.4]), span(M.x - 2.2, M.x + 2.2, M.isle[1], M.isle[1] + 1.7, F, F + 5),
+    ...alongX(D.strip[0], U.x + V.way, V.wall, V.study[2], F, 9.4, [gap(U.x, V.way, F + 4.2)]), span(U.x + V.way, D.strip[1], V.wall, 41, F, 9.4), span(D.strip[0], V.study[0], V.study[2], 43, F, 9.4), span(V.study[0], U.x - V.way, V.study[3], 41, F, 9.4), span(V.study[0], U.x + V.way, V.study[2], 41, F + 4.6, 9.4),
+  ],
+  sunk: [span(U.x0 - 1.2, U.x0, U.z0, U.z1, LOW, F), span(U.x1, U.x1 + 1.2, U.z0, U.z1, LOW, F), span(U.x0, U.x1, U.z1, U.z1 + 1.2, LOW, F)],
+  stadium: [span(A.x1, 54, -50.8, 52, 0, 8.4), span(A.x0, 54, -50.8, A.z0, 0, 8.4), span(A.x0, 54, A.z1, 52, 0, 8.4), ...piers.flatMap((z) => A.pier.map((x) => [x, z, 0.8, 1.1, 0, 5.9])), ...range(8).map((i) => [A.spine, -28 + 8 * i, 1.1, 1.1, 0, 3.1])],
+  throne: throneCols.map(([x, z]) => [x, z, 0.62, 0.62, F, F + 5]), basilica: basilicaCols.map(([x, z]) => [x, z, 0.62, 0.62, F, F + 5.6]), dining: diningCols.map(([x, z]) => [x, z, 0.72, 0.72, F, F + 7.2]),
+  close: Object.entries(things).map(([, [x, z, w, d, h]]) => { const y = floorBy(x, z); return [x, z, w, d, y, y + h] }),
+}
+function floorBy(x, z) { for (let r = 0.6; r < 4; r += 0.3) for (let i = 0; i < 12; i++) { const y = ground(x + r * sin((i * pi) / 6), z + r * cos((i * pi) / 6)); if (y !== null) return y } return F }
+const seat = (k, yaw, n = 2) => { const [x, z, w, d] = things[k], y = floorBy(x, z) + 0.5; return range(n).map((i) => { const t = ((i + 0.5) / n - 0.5) * 0.86; return [w > d ? x + t * w : x, w > d ? z : z + t * d, yaw, y] }) }
+const SEATS = [...['seatA', 'seatB', 'owl', 'lowA', 'lowC'].flatMap((k) => seat(k, pi / 2)), ...['seatC', 'seatD', 'lowB', 'lowD'].flatMap((k) => seat(k, -pi / 2)), ...['viewA', 'viewB'].flatMap((k) => seat(k, 0)), ...['benchA', 'benchB', 'benchC'].flatMap((k) => seat(k, 0))]
+const rooms = ['close', 'throne', 'basilica', 'shrine', 'dining', 'small'].map((piece) => ({ piece })), shell = ['state', 'private', 'sunk', 'stadium'].map((piece) => ({ piece }))
+const crowd = [[-24.4, -50.6, pi + 0.3, 5 * step], [-31.5, -52.9, 0.4], [-20.6, -44.4, 0.7, F], [-40, -45.6, -1.3, F], [-39.6, 1, -1.5, F], [-14.6, 6.4, 1.3, F], [-29, -6.8, 0.2, F - step], [-33, 21.2, 2.4, F], [-46, 48.2, 0.1, F], [-19, 48.6, -0.3, F], [0.4, -36, 1.4, F], [12.4, -31.4, -2.6, F], [21.6, 8, -1.6, F], [5.2, 24.4, 1.2, LOW], [16.6, 27.2, -2.4, LOW], [30.2, -13, 0.4, 0], [47.6, 6, -1.2, 0], [36.4, 38, 2.4, 0]]
+const inPeople = [...crowd, [-31.6, -27, 0.6, F], [-23.2, -30.2, -2.2, F], [-44.8, -26.2, -0.3, F], [-43.6, -35, 0.4, F], [-11.6, -34.6, 0.6, F], [-9.4, -21.4, -1.2, F], [-30.6, 34.6, 2.2, F], [-23.2, 32.6, -1.2, F], [-48.4, 30, 1.2, F], [4.6, 38.9, -2.4, F]]
 export default {
-  r: 74, scale: SCALE, pit: [[2.4, -4.8], [8, -4.8], [8, -14], [13.8, -14], [13.8, -4.8], [19.4, -4.8], [19.4, 30.4], [2.4, 30.4]], boxes: {}, place: { yaw: -0.5236, w: D.w, d: D.d },
-  inside: { floor: height, r: 74, views: [], quests: [
-    { name: 'throne', at: [-27, -23] }, { name: 'basilica', at: [-46, -25] }, { name: 'shrine', at: [-8.6, -33] }, { name: 'cellar', at: [-8, -21] }, { name: 'pool walk', at: [-27, -7.5] },
-    { name: 'dining', at: [-27, 36] }, { name: 'fountain W', at: [-39.2, 30] }, { name: 'fountain E', at: [-14.8, 30] }, { name: 'terrace', at: [-40, 49] }, { name: 'curve E end', at: [21.5, 47.5] }, { name: 'study', at: [3, 38] }, { name: 'curve mid', at: [10.9, 43.5] },
-    { name: 'gallery W', at: [0, 12] }, { name: 'gallery E', at: [21.8, 12] }, { name: 'island', at: [10.9, -31.2] }, { name: 'room W', at: [5.65, -1.35] }, { name: 'room E', at: [16.15, -1.35] }, { name: 'low court', at: [4.6, 25] }, { name: 'low far', at: [16.8, 27.5] },
-    { name: 'stadium N', at: [38.8, -47] }, { name: 'stadium S', at: [38.8, 46] }, { name: 'stadium E', at: [51.3, 0] } ],
-    entrances: [{ name: 'From the Clivus Palatinus', at: [-27, -52.6] }, { name: 'From the great houses', at: [-54.6, 4] }, { name: 'From above the Circus', at: [-6, 52.6] }] },
+  r: 76, scale: SCALE, place: { yaw: -0.5236, w: D.w, d: D.d },
+  pit: [[2.6, -4.6], [8.2, -4.6], [8.2, -13.8], [13.6, -13.8], [13.6, -4.6], [19.2, -4.6], [19.2, 30.2], [2.6, 30.2]],
+  // Every way in: at the threshold, in the model's axes; sill: its height.
+  ways: [
+    { name: 'From the Clivus Palatinus', at: [ax, -52], wide: 2 * T.flight, high: T.order, sill: 0, facing: 'ne', basis: 'known', why: 'the porch of the state rooms looked up the street from the Sacred Way; its steps are guessed' },
+    { name: 'From the great houses', at: [-54, O.z], wide: 2 * O.half, high: 4.2, sill: 0, facing: 'nw', basis: 'likely', why: 'the eight-sided hall on the west side of the great court was an entrance' },
+    { name: 'From above the Circus', at: [W.steps[0], 52], wide: 2 * W.steps[1], high: 9, sill: 0, facing: 'sw', basis: 'guessed', why: 'no public door is known on this side; this one is ours' },
+  ],
+  views: [{ from: [-0.62, 0.62, -1], aim: [-4, 3, -4], fit: 96, wide: 172 }, { from: [0.42, 0.72, 1], aim: [2, 1, 6], fit: 98, wide: 172 }, { from: [0.02, 1, 0.12], aim: [0, 0, 0], fit: 112, wide: 220 }, { from: [-0.1, 0.24, -1], aim: [-27, 8, -46], fit: 54, wide: 100 }],
+  outside: [...shell, { piece: 'shut' }], people: crowd, boxes,
+  doors: { state: [[ax, T.wall], [B.c, T.wall], [-8.6, T.wall], [-50.6, O.z], [W.steps[0], 50]], stadium: A.doors.map(([z]) => [A.x0, z]) },
+  seats: SEATS, floor: (x, z) => height(x, z) ?? 0,
+  inside: {
+    r: 74, ground: true, put: [...shell, ...rooms], floor: height, people: inPeople,
+    views: [
+      { name: 'Under the porch', at: [-14.2, -45.6], look: [-34, 5.6, -45.2], fov: 78 },
+      { name: 'The throne hall', at: [-26.2, -41.0], look: [-27.3, 7.6, -18], fov: 88 },
+      { name: 'At the feet of Hercules', at: [-31.6, -33.6], look: [-37.2, 4.9, -36.9], fov: 84 },
+      { name: 'The hall of judgement', at: [-45.2, -40.8], look: [-46.2, 5.2, -22], fov: 84 },
+      { name: 'The shrine', at: [-7.8, -40.6], look: [-8.8, 5.2, -28], fov: 84 },
+      { name: 'The store room', at: [-4.4, -19.8], look: [-8.4, 3.2, -25.6], fov: 92 },
+      { name: 'The great court and its maze', at: [-35.6, -9.0], look: [-23, 1.4, 8], fov: 80 },
+      { name: 'The walls that see behind you', at: [-12.0, 6.9], look: [-9.7, 2.9, 10.6], fov: 82 },
+      { name: 'The dining hall', at: [-26.0, 25.6], look: [-27.3, 6.8, 44], fov: 88 },
+      { name: 'Between water and table', at: [-39.6, 25.4], look: [-43.8, 3.0, 35.5], fov: 84 },
+      { name: 'Over the Circus', at: [-42.6, 45.7], look: [-34, 2.2, 56], fov: 78 },
+      { name: 'Minerva on her island', at: [14.8, -21.2], look: [10.3, 3.0, -34], fov: 80 },
+      { name: 'Down into the quiet', at: [10.9, -13.6], look: [10.9, -3.0, 6], fov: 82 },
+      { name: 'The sunken court', at: [4.6, 5.0], look: [12.4, -2.6, 24], fov: 84 },
+      { name: 'From the gallery above it', at: [0.9, 12.3], look: [12, -2.2, 16], fov: 84 },
+      { name: 'The bedroom', at: [5.65, 0.5], look: [5.2, -3.5, -4], fov: 92 },
+      { name: 'The study', at: [7.4, 37.6], look: [0.8, 2.7, 36.9], fov: 86 },
+      { name: 'The hollow front', at: [2.2, 45.2], look: [17.5, 3.4, 43.4], fov: 84 },
+      { name: 'The long garden', at: [34.4, -45.4], look: [39.4, 2.6, -10], fov: 80 },
+      { name: 'Under its arches', at: [51.0, 20.6], look: [48.0, 2.6, -10], fov: 80 },
+      { name: 'The eight-sided hall', at: [-49.4, 4.2], look: [-45.6, 5.2, 4.6], fov: 94 },
+    ],
+    entrances: [{ name: 'The front steps', at: [ax, -52.6] }, { name: 'The western door', at: [-54.6, O.z] }, { name: 'The Circus steps', at: [W.steps[0], 52.6] }],
+    quests: [
+      { name: 'The empty chair', at: [-27, -23], why: 'The biggest room in Rome, built round one seat, and nobody is in it. A cloak lies over the arm. Someone wants it back.' },
+      { name: 'The walls that see behind you', at: [-11.4, 2.2], why: 'Polished stone shows who is following you. One wall shows a cloaked man when the walk is empty.' },
+      { name: 'The eight-sided maze', at: [-27, -7.5], why: 'Water, low walls and one way to the middle. Something shines under the jet and you must read the way in from the rim.' },
+      { name: 'The five openings', at: [-39.2, 30], why: 'From behind the fountain you see every couch in the dining hall, and the water hides what you say.' },
+      { name: 'The bedroom below', at: [5.65, -1.35], why: 'A pillow, a hilt with no blade, two small household gods with a lamp. Work out what happened here.' },
+      { name: 'The study', at: [5.0, 37.6], why: 'A drawing of the maze on the wall, a tablet of names on the desk and hundreds of scrolls: one is on the wrong shelf.' },
+    ],
+    light: {
+      day: { hemiI: 1.5, lamp: 0.24, fogNear: 130 }, dusk: { hemiI: 0.95, lamp: 1.15, fogNear: 120 }, night: { hemiI: 0.8, lamp: 1.2, fogNear: 120 },
+    },
+  },
 }
