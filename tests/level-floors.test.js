@@ -32,3 +32,11 @@ test('their walls are set by the ground under their middle', () => {
   assert.match(art, /levelled\.defines=\{[^}]*LEVEL_BODY:1/)
   assert.match(land, /#ifdef LEVEL_BODY\\nvec2 ownPlace=survey\.xz;survey\.xz=modelMatrix\[3\]\.xz;/)
 })
+test('a building that fades keeps standing level', async () => {
+  const { levelled } = await import('../art.js')
+  const copy = levelled.clone()
+  assert.equal(copy.defines.LEVEL_BODY, 1)
+  copy.transparent = true
+  assert.equal(copy.clone().defines.LEVEL_BODY, 1)
+  assert.equal(levelled.transparent, false)
+})

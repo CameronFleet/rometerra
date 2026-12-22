@@ -168,6 +168,8 @@ const rigid=material.clone()
 // A whole building set on the ground at its middle, its floor's height, not each corner on the ground below it (level-base.js).
 export const levelled=material.clone()
 levelled.defines={...material.defines,LEVEL_BODY:1}
+// (three's own copy of a material forgets its defines; a building gets a copy of its own as soon as it fades.)
+levelled.clone=function(){const m=T.MeshStandardMaterial.prototype.clone.call(this);m.defines={...this.defines};m.clone=levelled.clone;return m}
 const levelShadow=new T.MeshDepthMaterial({side:T.DoubleSide})
 levelShadow.defines={LEVEL_BODY:1}
 rigid.defines={...material.defines,RIGID_BODY:1}
