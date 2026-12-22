@@ -590,7 +590,8 @@ const define = {
     yaw: castor.place.yaw,
     size: [castor.place.w, castor.place.d],
     plot: [castor.place.w / 2, castor.place.d / 2],
-    height: castorFloor,
+    // (The side stairs have a parapet to the square: a cell that close to it would let him step through.)
+    height: (u, v) => { const h = castorFloor(u, v); return v > 15.6 && v < 16.5 && Math.abs(u) > KP.tongue.x && h > 0.6 ? null : h },
     slope: (u, v) => {
       const h = castorFloor(u, v), up = Math.abs(u)
       if (!h) return null
