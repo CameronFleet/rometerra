@@ -33,6 +33,8 @@ const files = {
   ...Object.fromEntries(['basin', 'twins', 'shrine', 'people'].map((k) => ['juturna-' + k, (q) => import('./great-juturna-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'].map((k) => ['castor-' + k, (q) => import('./great-castor-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'].map((k) => ['concord-' + k, (q) => import('./great-concord-' + k + '.js' + q)])),
+  'lapisniger-stone': (q) => import('./great-lapisniger-stone.js' + q),
+  'mensae-tables': (q) => import('./great-mensae-tables.js' + q),
   ...Object.fromEntries(['platform', 'bronzes', 'things'].map((k) => ['rostra-' + k, (q) => import('./great-rostra-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
   ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
