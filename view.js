@@ -522,10 +522,11 @@ export function createView(canvas, state) {
     const hit = picks
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
-        if ((!o.visible && !o.userData.landmark) || !o.parent.visible || o.material.opacity < 0.15) return []
-        const { x, z } = o.parent.userData.world ? o.position : o.parent.position
+        if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
+        // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
+        const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
-        const h = o.userData.landmark?.base === undefined ? elevation(x, z) : 0
+        const h = o.parent && o.userData.landmark?.base === undefined ? elevation(x, z) : 0
         ray.ray.origin.y -= h
         const hits = ray.intersectObject(o, false)
         const plane = o.material.clippingPlanes?.[0]
@@ -538,7 +539,7 @@ export function createView(canvas, state) {
         return hits
       })
       .sort((a, b) => a.distance - b.distance)
-      .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
+      .find((h) => h.object.parent?.visible !== false && !(state.bath.inside && h.object.name === 'baths'))
     if (hall && !hit) return paving(x, y, feetAt)
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
