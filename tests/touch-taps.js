@@ -35,7 +35,7 @@ try {
     await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,patrol,get view(){return view},get path(){return path},get pending(){return pending},get card(){return page}}' })
   })
   await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=' + map)
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=' + map + (process.env.QUERY || ''))
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
   await page.tap('#begin')
   await page.waitForTimeout(6000)

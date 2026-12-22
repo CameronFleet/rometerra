@@ -181,11 +181,19 @@ function put(q, name, m, geometry) {
 }
 // ---- Fetching ----
 let visits = 0, doing = '' // (what was last done, for the tests)
+async function partsOf(url) {
+  const r = await fetch(url)
+  if (!r.ok) throw Error(r.status)
+  const text = await r.text(), from = text.indexOf('\nlet parts = ') + 13
+  return JSON.parse(text.slice(from, text.indexOf('\n', from)))
+}
 function fetchPiece(q, name) {
   const asked = (q.asked[name] = {}) // a new one each time: what arrives for an old one is dropped
   const wanted = () => q.asked[name] === asked
-  files[q.o.id + '-' + name](visits++ ? '?' + visits : '') // (a module is kept once read, so its text would not come twice)
-    .then((m) => wanted() && jobs.push(name === 'crowd' ? seat(q, m.take) : arrive(q, name, m.take(), wanted)))
+  // A module is never let go once it is read, so only the small crowd is one (under a new name each time). The rest are
+  // read as text, from the same address, which the browser may keep: what is parsed goes when its arrays are made.
+  const got = name === 'crowd' ? files[q.o.id + '-crowd'](visits++ ? '?' + visits : '').then((m) => m.take) : partsOf(new URL(`./great-${q.o.id}-${name}.js`, import.meta.url))
+  got.then((m) => wanted() && jobs.push(name === 'crowd' ? seat(q, m) : arrive(q, name, m, wanted)))
     .catch(() => setTimeout(() => wanted() && delete q.asked[name], 8000)) // no connection: tried again while he is near
 }
 function* arrive(q, name, parts, wanted) {
