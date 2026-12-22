@@ -2,7 +2,7 @@
 // coloured, what trade it shows and what is written over it. Plain data worked out from the lots (world.js), the same on
 // every visit; drawn by houses-view.js. Lots, doors, counters and walls to walk into are world.js's and do not change.
 import { plain } from './extent.js'
-import { shops, objects } from './world.js'
+import { shops, objects, opens } from './world.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { plan, turned } from './house-kit.js'
 import { PLAN, WITH } from './city-plan.js'
@@ -65,6 +65,7 @@ const KEPT = {
   INSVLA: { k: 'balcony', flip: true, wall: 8, roof: 1, cloth: 3, word: 2 },
 }
 export const homes = []
+homes.leftOut = [] // (the lots of the plan where no house stands: each with how many homes come before it)
 const byLot = new Map()
 export const homeOf = (o) => byLot.get(o)
 {
@@ -72,6 +73,12 @@ export const homeOf = (o) => byLot.get(o)
     ...shops.map((q) => ({ of: q, x: q.x, z: q.z, w: q.w, d: q.d, yaw: q.yaw || 0, sign: q.sign, shop: q })),
     ...objects.filter((o) => o.kind === 'house' && !o.shop).map((o) => ({ of: o, x: o.x, z: o.z, w: o.w, d: o.d, yaw: o.yaw || 0, sign: o.plot?.sign || 'DOMVS', shop: null })),
   ].filter((q) => covered(q.x, q.z))
+  // A house of the plan that is left out (city-plan.js) still chooses its look where it would have stood: those after it
+  // choose by what is round them, and the ground under the paving is made for what they chose.
+  for (const g of PLAN?.plots || []) if (g.gone) {
+    const open = opens(g), next = lots.findIndex((q) => !!q.shop === open && q.of.plot?.n > g.n), last = open ? lots.findIndex((q) => !q.shop) : -1
+    lots.splice(next >= 0 ? next : last >= 0 ? last : lots.length, 0, { of: { plot: g }, x: g.x, z: g.z, w: g.w, d: g.d, yaw: g.yaw || 0, sign: g.sign, shop: open ? {} : null })
+  }
   const about = new Squares(),
     [throws, reach] = PLAN ? [9, 27] : [26, 48] // (six thousand houses stand close: the nearest few are what is seen together)
   for (const q of lots) {
@@ -95,6 +102,13 @@ export const homeOf = (o) => byLot.get(o)
       if (!best || cost < best.cost) best = { ...t, cost }
     }
     if (plot?.kept && KEPT[plot.sign]) Object.assign(best, KEPT[plot.sign])
+    if (plot?.gone) {
+      const { own, lot } = MODELS[best.k], sz = own ? 1 : Math.min(1.18, d / lot[1])
+      if (own) best.flip = turned(plot)
+      about.add({ ...q, ...best })
+      homes.leftOut.push({ ...q, before: homes.length, front: (own ? 0 : d / 2 - (lot[1] / 2) * sz) + plan[best.k].front * sz })
+      continue
+    }
     const m = MODELS[best.k]
     if (m.own) {
       best.flip = turned(plot)

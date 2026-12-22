@@ -1041,6 +1041,7 @@ const aquilaPlot = PLAN?.plots.find((q) => q.aquila) || PLAN?.plots.filter((q) =
 export const opens = (q) => q === aquilaPlot || (q.street && q.sign !== 'DOMVS')
 if (PLAN)
   for (const q of PLAN.plots) {
+    if (q.gone) continue
     const { x, z, w, d, yaw, sign } = q
     if (opens(q)) raise({ x, z, w, d, yaw, sign, plot: q })
     else {
