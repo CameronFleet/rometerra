@@ -8,7 +8,8 @@ Next, in order:
 5. Circus Maximus, Baths of Caracalla
 6. Domitian's palace, then the Palatine houses (4-6 walk-in, one is Cicero's with Tiro's study)
 7. Finished models that must grow: Tabularium to full size, others per plan/schedule.js
-8. Ostia sizes (OSTIA.md); batch one of the rest of the game
+8. Ostia, second pass, straight after the new Rome: plan first (now and proposed, density, sizes, what stood there about 49 BC, what is borrowed from later Ostia), then the missing variants (port tavern, chandler, ship shed, rope or sail loft, if there is evidence) and sizes (OSTIA.md). One save conversion with Rome if possible
+9. Batch one of the rest of the game
 Each: source sheet, two rounds or more, fresh reviewer; landmarks also a history check. Landmarks are walk-in at their own scale where one floor height per (x, z) allows.
 
 forica: grand (bench on three sides, mosaic floor, channel, basin, about 14 x 12), small plain one (10 x 9 or less), a cheaper street one if there is evidence for 49 BC. Seats empty in the pieces; in the plan next to `doors`: every seat as [x, z, facing, seat height], one `free` (clear floor in front, seen from the door side, nothing overhead), one `talker`. The game seats its own people; for the explorer make the sitters a separate piece (togas arranged for modesty, sponge sticks in a bucket, a man with a scroll; no nudity). Check how common they were then and what the sponge stick was for.
