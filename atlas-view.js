@@ -81,6 +81,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     for (const e of list) if (pinned(e, on)) {
       const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], aside = goal && p && Math.hypot(e.x - p.x, e.z - p.z) < 330 ? (e.x < p.x ? -1 : 1) : 0, pin = { aside, id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? { x: aside * 40, y: -20, w: 34, h: 46 } : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, pri: 90 })); continue }
+      if (!goal && base.some((q) => q.o && q.text === e.name && Math.hypot(q.x - e.x, q.z - e.z) < 40)) { extra.push(pin); continue } // (the building says it already)
       extra.push(pin, { id: 'name:' + e.key, aside, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
