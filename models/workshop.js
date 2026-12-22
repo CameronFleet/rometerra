@@ -212,7 +212,7 @@ function smithy(b) {
   const c0 = X0, c1 = -1.35, e0 = -5.6, cy = 1.95, cw = c1 - c0, cd = z0 - e0, m = (c0 + c1) / 2, mz = (z0 + e0) / 2
   b.at(m, 0, mz, () => lean(b, 0, 0, cw, cd, cy, 0.3, { out: 0.34, pitch: 1.2 }), pi)
   b.flag(1, () => { b.box(c0 + 0.12, 0, mz, 0.24, cy, cd, P.plaster, b.level ? 'fblr' : 'l'); b.box(m, 0, e0 + 0.12, cw, cy, 0.24, P.plaster, b.level ? 'fblr' : 'bf') })
-  if (b.level) { const S = faces(m, mz, cw, cd); dado(b, S.b, 0, 0.9, RED, [], C.gold); dado(b, S.l, 0, 0.9, RED, [], C.gold); patch(b, S.b[0], 0.6, 1.75, 1.8, 0.9); patch(b, S.l[0], 0.3, 1.6, 1.2, 0.8, 'mend') }
+  if (b.level) { const S = faces(m, mz, cw, cd); dado(b, S.b, 0, 0.9, RED, [], C.gold); dado(b, S.l, 0, 0.9, RED, [], C.gold); patch(b, S.b[0], 0.6, 1.4, 1.7, 0.62); patch(b, S.l[0], 0.3, 1.45, 1.2, 0.7, 'mend') }
   b.box(c1 - 0.08, cy - 0.12, mz, 0.2, 0.22, cd, P.wood, b.level ? 'lrd' : 'r')
   if (b.level) { b.box(c1 - 0.08, 0, e0 + 1.95, 0.18, cy - 0.1, 0.18, P.wood, 'fblr'); b.at(-4.0, 0, -3.5, () => b.lathe([[1.9, 0], [1.35, 0.55], [0.5, 1.25], [0, 1.35]], b.fine ? 9 : 5, [COAL, SOOT, COAL]), 0, [1, 1, 0.85]) }
   if (b.fine) for (const i of range(12)) { const a = i * 2.4, r = 1.2 + 0.95 * fleck(i, 2); b.box(-3.7 + Math.cos(a) * r, 0.02, -3.5 + Math.sin(a) * r * 0.8, 0.24, 0.18, 0.2, i % 2 ? COAL : SOOT, 'fblrt', a) }
@@ -248,6 +248,7 @@ function smithy(b) {
   if (b.level) b.at(6.32, 0.88, -0.02, () => wheel(b, 0.86, IRON2), 0, 1, 0, pi / 2 - 0.16)
   // outside: tools for the hand on the wall, a plough share, a basket of scrap
   rail(b, F.r[0], v(3.3), v(0.5), 2.15, ['tongs', 'hammer', 'tongs', 'sickle', 'hammer', 'tongs'], 1.05)
+  patch(b, faces(6.65, -2.4, 0.3, 6.5).r[0], 1.4, 0.85, 1.7, 0.8); patch(b, faces(3.5, e0, 5.9, 0.3).b[0], -1.2, 1.3, 1.5, 1.1, 'mend'); patch(b, faces(3.5, e0, 5.9, 0.3).b[0], 1.3, 2.1, 0.4, -1.3, 'crack')
   basket(b, 2.36, 3.3, 0.75, IRON2); basket(b, 3.0, -5.05, 0.62, COAL)
   patch(b, F.l[0], 0, 3.1, 1.4, 0.8); patch(b, F.l[0], 2.0, 1.6, 1.0, 1.0, 'mend'); patch(b, F.b[0], -3.3, 3.5, 0.1, -0.5, 'crack'); patch(b, F.r[0], 1.9, 3.2, 1.2, 0.7)
   wallLamp(b, -2.0, 2.3, FZ + 0.05); lamp(b, 0, 2.4, FZ - 0.9, 4, 0, 0); lamp(b, bx, 2.3, FZ - 0.7, 3.2, 0, 0)
@@ -334,6 +335,7 @@ function carpenter(b) {
   if (b.level) { for (const q of both) for (const s of b.fine ? both : [0]) b.box(kx + s * 0.2, 0, kz + q * 0.8, b.fine ? 0.13 : 0.5, 0.84, 0.14, P.wood, 'fblr'); b.box(kx + 0.04, 1.0, kz + 0.05, 0.36, 0.07, 1.75, PINE, 'fblrt'); b.box(kx + 0.04, 1.07, kz + 0.1, 0.17, 0.17, 0.52, P.oak, 'fblrt') }
   if (b.fine) { b.box(kx + 0.04, 1.24, kz + 0.02, 0.12, 0.05, 0.12, IRON2, 'fblrt'); b.at(kx + 0.04, 1.3, kz - 0.14, () => b.both(() => b.lathe([[0.1, -0.06], [0.1, 0.06]], 6, CURL, 0, 5.2)), 0, 1, 0, pi / 2) }
   man(b, kx - 0.63, 0.03, kz + 0.08, pi / 2, { c: 0xc98a34, hair: 0x7a4a2a, L: [-0.16, 1.24, 0.64], R: [0.2, 1.24, 0.66] })
+  patch(b, faces(4.76, -2.2, 0.3, 5.5).r[0], 0.8, 0.85, 1.6, 0.8)
   shavings(b, 3.95, 0.03, 2.3, 0.75, 0.75, 14)
   // boards and a finished door against the wall
   const list = [[2.85, 3.1, PINE], [2.5, 2.75, PINE2], [2.15, 3.2, PINE], [0.38, 2.85, PINE2], [0.04, 3.15, PINE]]
@@ -416,7 +418,7 @@ function potter(b) {
   ground(b, -6.75, X0, -5.65, FZ - 0.05, 0.03, 0xd6a07c); ground(b, X0, X1, -5.65, z0, 0.03, 0xd6a07c)
   const kx = -4.45, kz = -2.85
   kiln(b, kx, kz, kr); if (b.level) stain(b, onGround, kx, 0.35, 2.4, 1.5, 0x8d6a58, 0.012)
-  man(b, kx + 0.2, 0.03, 0.12, pi, { c: 0x8a5a3a, hair: 0x2c1c18, L: [-0.22, 0.98, 0.42], R: [0.2, 1.05, 0.5], hold: () => { for (const s of both) b.limb([s * 0.05 - 0.4, 1.12, 0.1], [s * 0.06 + 0.12, 0.82, 1.05], 0.05, 0.04, P.wood, 4) } })
+  man(b, kx + 1.02, 0.03, 0.12, pi + 0.6, { c: 0x8a5a3a, hair: 0x2c1c18, L: [-0.22, 0.98, 0.42], R: [0.2, 1.05, 0.5], hold: () => { for (const s of both) b.limb([s * 0.05 - 0.4, 1.12, 0.1], [s * 0.06 + 0.12, 0.82, 1.05], 0.05, 0.04, P.wood, 4) } })
   if (b.level) for (const j of range(b.fine ? 3 : 1)) for (const i of range(b.fine ? 4 - j : 1)) { if (b.fine) b.limb([-6.45, 0.17 + j * 0.24, -0.6 + i * 0.27 + j * 0.135], [-5.65, 0.15 + j * 0.24, -0.62 + i * 0.27 + j * 0.135], 0.13, 0.12, i % 2 ? P.wood : P.oak, 4); else b.box(-6.05, 0, -0.1, 0.8, 0.7, 1.3, P.wood, 'fblrt') }
   // the wheel
   const wx = -4.0, wz = 2.35
