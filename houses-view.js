@@ -65,7 +65,7 @@ function letters(h, chalk = false) {
   const at = [], uv = []
   for (const [u, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     const [a, b] = toWorld(h, side + (u * w) / 2, z)
-    at.push(a, y + (t * tall) / 2, b)
+    at.push(a, y + (t * tall) / 2 + (PLAN ? elevation(h.x, h.z) - elevation(a, b) : 0), b) // (the hills lift a board, not its house)
     uv.push(((i % COLS) + 0.5 + u * 0.49) / COLS, 1 - (Math.floor(i / COLS) + 0.5 - t * 0.46) / ROWS)
   }
   return { at, uv }
@@ -124,7 +124,10 @@ export function buildHouses(scene, cut, picks, rooms) {
   const list = [...homes, ...bridges],
     many = !!PLAN // the bigger city: nothing is put in the scene for a house until it is wanted
   for (const h of list) {
-    h.y = h.height / 2
+    // On the bigger map a house stands level on the ground at its middle: the hills would bend its walls and roof.
+    const base = many ? elevation(h.x, h.z) : 0
+    h.y = h.height / 2 + base
+    if (many) for (const p of h.parts) p.y = (p.y0 ??= p.y || 0) + base
     h.r = Math.hypot(h.w ? h.w * 0.55 : h.long / 2, h.d ? h.d * 0.55 : 1, h.height / 2 + 1.5)
     const g = new T.Group()
     g.name = h.k
@@ -172,7 +175,7 @@ export function buildHouses(scene, cut, picks, rooms) {
   for (const h of homes) if (h.text) h.boardOn = true // (as they are made)
   chalkOn = null
   sheet = boards(scene, [...homes.filter((h) => h.text), ...marks])
-  town = new Town({ root: scene, kit, things: [...homes, ...bridges], name: 'houses' })
+  town = new Town({ root: scene, kit, things: [...homes, ...bridges], name: 'houses', rigid: !!PLAN })
   waiting = null
 }
 // Someone behind the counter, seen from the street: the shop's own clerk, brought forward (his place inside is kept).
