@@ -117,7 +117,7 @@ export default {
     { kind: 'known', text: 'In November 57 BC an armed gang stood on Marcus Cicero’s building plot next door and smashed his brother’s house with stones. Then they set fire to it, “before the eyes of the whole city”.' },
     { kind: 'known', text: 'Marcus looked after the rebuilding. In 56 BC he pushed on the contractor Longilius and wrote that the house could be “better seen now than we could judge from the plan”.' },
     { kind: 'known', text: 'By September 54 BC the roof was on. Quintus had not wanted many gables, so the high roof slopes gently down to that of the lower colonnade. You can see it from the garden side.' },
-    { kind: 'likely', text: 'In January 49 BC the brothers had left Rome, so nobody was there to press the builders. The steward and his two men are ours.' },
+    { kind: 'known', text: 'On 3 February 49 BC Marcus wrote that he and his brother were off to Capua, and that Quintus had no money in hand and could not raise a loan. So our painters have stopped.' },
     { kind: 'guessed', text: 'By 49 BC the house was probably finished and clean. The black wing, the scaffold and the half-painted wall are our way of showing what happened to it.' },
     { kind: 'guessed', text: 'The burnt room, kept as it was, with pale shapes on the wall where furniture stood. Smoke does leave such marks, but no writer says that Quintus kept them.' },
     { kind: 'guessed', text: 'Plan, size and exact place. No trace of the house has been identified. The rooms follow real houses of the time at Pompeii.' },

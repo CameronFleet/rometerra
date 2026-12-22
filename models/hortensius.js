@@ -38,7 +38,7 @@ function house(b) {
   for (const [s, at, a, c] of [['b', Y.z, -X, X], ['l', -X, Y.z, B.z0], ['r', X, Y.z, B.z0]]) wall(b, s, at, a, c, 0, Y.wall, PLAIN, [], foot); for (const [s, at, a, c] of [['f', Y.z + 0.36, -X, X], ['r', -X + 0.36, Y.z, B.z0], ['l', X - 0.36, Y.z, B.z0]]) pane(b, side(s, at), ...span(s, a, c), 0, Y.wall, 0, 0xe8d3a4)
   b.box(0, Y.wall, Y.z + 0.18, 2 * X + 0.1, 0.14, 0.56, 0xc55230, 'fblrt'); for (const s of both) b.box(s * (X - 0.18), Y.wall, (Y.z + B.z0) / 2, 0.56, 0.14, B.z0 - Y.z - 0.6, 0xc55230, 'lrt'); slab(b, -X + 0.3, X - 0.3, Y.z + 0.3, B.z0, 0.02, 0xc9b07a)
   { const [x0, x1, z0, z1] = [9.4, 17.1, -22.0, -15.4]; wall(b, 'f', z1, x0, x1, 0, 2.9, LIME, [w(15, 1.5)], bare); wall(b, 'l', x0, z0, z1, 0, 2.9, LIME, [], bare); if (b.level) { K.on(b, side('f', z1), 12, 0, 0, () => M.blindDoor(b, (u, v, h) => [u, v, h], 0, 0.02, 1.2, 2.2, {})) } hipped(b, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 2.9, { rise: 0.32, ...TILE, out: 0.35 }) }
-  for (let i = 0; i < 5; i++) { const z = -20.8 + i * 2.3; b.box(-6, 0, z, 17, 0.14, 1.2, 0x8a6242, b.level ? 'flrt' : 't'); if (b.level) for (let j = 0; j < 12; j++) if (fleck(i, j) > 0.25) M.clump(b, -13.6 + j * 1.38, 0.2, z, 0.34, 0.26, { n: 5, seed: j + i, tones: i % 2 ? [0x4f7a4a, 0x6f9a54, 0x9ab86a] : [0x7a5a72, 0x6f8a5a, 0x9ab07a] }) } // winter cabbages
+  for (let i = 0; i < 5; i++) { const z = -20.8 + i * 2.3; b.box(-6, 0, z, 17, 0.14, 1.2, 0x8a6242, b.level ? 'flrt' : 't'); if (b.level) for (let j = 0; j < 9; j++) if (fleck(i, j) > 0.2) M.clump(b, -13.6 + j * 1.85, 0.2, z, 0.34, 0.26, { n: 5, seed: j + i, tones: i % 2 ? [0x4f7a4a, 0x6f9a54, 0x9ab86a] : [0x7a5a72, 0x6f8a5a, 0x9ab07a] }) } // winter cabbages
   if (!b.level) { pane(b, side('f', Z), -1.35, 1.35, F, F + 3.3, 0.03, 0x4a2a1e); return }
   M.wayFrame(b, gaps.front, F, { faces: 'f', wide: 0.3, trim: ALBAN, lining: PLAIN, sill: PALE, cornice: false }); K.torch(b, -2.3, F + 2.5, Z, 0); K.torch(b, 2.3, F + 2.5, Z, 0)
   for (const s of both) { b.at(s * 5.1, F, Z + 0.32, () => { b.box(0, 0.4, 0, 2.8, 0.12, 0.5, PALE, 'fblrtd'); for (const e of both) b.box(e * 1.05, 0, 0, 0.3, 0.4, 0.4, ALBAN, 'fblr') }) } // where callers waited
@@ -59,12 +59,12 @@ function garden(b) {
   }
   for (const z of G.zs) b.at(G.col, F, z, () => alban(b, G.h, 0.32)); const e = F + G.h; b.box(G.col, e, (z0 + z1) / 2, 0.56, 0.34, z1 - z0, ALBAN, b.level ? 'lrd' : 'r')
   slope(b, (u, s, h) => [lerp(G.eave + 0.1, 6.2, s), lerp(e + 0.34, 4.55, s) + 0.06 + h, lerp(z1 + 0.05, z0, u)], z1 - z0, 3.1, { pitch: 1.3, row: 1.6 }); if (b.level) K.joists(b, (u, v, h) => [v, e + 0.34 - h, z0 + z1 - u], z0, z1, x0, G.col - 0.28, { n: 14, deep: 0.16, wide: 0.16, color: V.wood, back: 0xc99a62 })
-  M.planeTree(b, G.tree[0], F, G.tree[1], 13.4, 4.75, { seed: 2, girth: 0.72 })
+  M.planeTree(b, G.tree[0], F, G.tree[1], 14.6, 5.0, { seed: 2, girth: 0.74 })
   if (!b.level) return
   M.wayFrame(b, gaps.garden, F, { faces: 'f', trim: ALBAN, lining: null, cornice: false })
   // the pond, raised in grey stone, with bearded mullets
   const q = G.pond, y = F + 0.42; M.pool(b, q, F, { rim: 0.34, high: 0.42, color: PALE, line: null, water: 0x2a8a90 })
-  for (let i = 0; i < 9; i++) { const x = lerp(q[0] + 0.6, q[1] - 0.6, fleck(i, 1)), z = lerp(q[3] - 0.4, q[2] + 0.5, fleck(i, 2) ** 1.7), a = 2.6 + 1.4 * (fleck(i, 3) - 0.5), k = 0.8 + 0.4 * fleck(i, 4); b.at(x, y - 0.062, z, () => b.both(() => { const c = i % 3 ? 0xe06a3a : 0xf0a060; b.quad([0, 0, 0.34], [0.09, 0, 0.08], [0, 0, -0.24], [-0.09, 0, 0.08], c); b.tri([0, 0, -0.2], [0.1, 0, -0.38], [-0.1, 0, -0.38], c); for (const s of both) b.tri([s * 0.02, 0.002, 0.32], [s * 0.1, 0.002, 0.44], [s * 0.04, 0.002, 0.3], 0xf6d8b0) }), a, k) }
+  for (let i = 0; i < 14; i++) { const x = lerp(q[0] + 0.6, q[1] - 0.6, fleck(i, 1)), z = lerp(q[3] - 0.4, q[2] + 0.5, fleck(i, 2) ** 1.7), a = 2.6 + 1.4 * (fleck(i, 3) - 0.5), k = 1.15 + 0.5 * fleck(i, 4); b.at(x, y - 0.062, z, () => b.both(() => { const c = i % 3 ? 0xe06a3a : 0xf0a060; b.quad([0, 0, 0.34], [0.09, 0, 0.08], [0, 0, -0.24], [-0.09, 0, 0.08], c); b.tri([0, 0, -0.2], [0.1, 0, -0.38], [-0.1, 0, -0.38], c); for (const s of both) b.tri([s * 0.02, 0.002, 0.32], [s * 0.1, 0.002, 0.44], [s * 0.04, 0.002, 0.3], 0xf6d8b0) }), a, k) }
   slab(b, G.tree[0] - 1.3, G.tree[0] + 1.3, G.tree[1] - 1.3, G.tree[1] + 1.3, F + 0.012, 0x7a4a48); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 1.3 + 4.6 * fleck(i, 1), x = G.tree[0] + sin(a) * r, z = G.tree[1] + cos(a) * r; if (x < G.col + 0.6 || x > x1 - 0.2 || z > z1 - 0.2 || z < q[3] + 0.5) continue; b.at(x, F + 0.02, z, () => b.both(() => { const c = [0x9a5228, 0xc4742e, 0xe0a050][i % 3]; b.tri([-0.13, 0, 0], [0, 0.01, -0.15], [0.13, 0, 0], c); b.tri([-0.13, 0, 0], [0.13, 0, 0], [0, 0.03, 0.13], c) }), a) } // wine-dark earth, dry leaves
   for (const z of [5.8, 15.4]) K.torch(b, x0, F + 2.35, z, pi / 2)
 }
@@ -93,7 +93,7 @@ function hall(b) {
   for (const [s, z] of [['r', 6.4], ['l', 5.0], ['l', 13.0]].slice(0, 2)) M.blindDoor(b, side(s, s === 'r' ? r[0] : r[1]), span(s, z, z)[0], F, 1.1, 2.2, { trim: 0x8a6a4c, cloth: 0x7a7068 }); M.wayFrame(b, gaps.garden, F, { faces: 'b', trim: 0x8a6a4c, lining: PLAIN, sill: PALE, cornice: false })
 }
 function court(b) { // small things in the garden
-  put(b, 'jars', () => { amphora(b, 0.12, 0, 0.2, 1.0, P.clay); b.at(-0.15, 0.2, -0.15, () => amphora(b, 0, 0, 0, 0.9, P.clayPale, 1, 0.6)) }); slab(b, 10.9, 11.9, 12.6, 13.2, F + 0.02, 0x6a2c38)
+  put(b, 'jars', () => { amphora(b, 0.12, 0, 0.2, 1.0, P.clay); amphora(b, 0.1, 0.2, -0.35, 0.8, P.clayPale, 1, 1.2) }); slab(b, 10.4, 11.3, 13.2, 13.9, F + 0.02, 0x6a2c38)
   put(b, 'seat', () => { b.box(0, 0.42, 0, 0.6, 0.12, 2.8, PALE, 'fblrtd'); for (const e of both) b.box(0, 0, e, 0.44, 0.42, 0.3, ALBAN, 'fblr') }); put(b, 'bucket', () => { b.lathe([[0.2, 0], [0.27, 0.36], [0.23, 0.34], [0, 0.28]], 8, [V.wood, V.wood, 0xd8b98a]); b.both(() => b.lathe([[0.275, 0.24], [0.275, 0.29]], 8, V.bronze)) })
   put(b, 'stand', () => { b.box(0, 0, 0, 0.7, 0.14, 0.44, PALE, 'fblrt'); b.box(0, 0.14, 0, 0.54, 0.85, 0.32, 0xb0a99c, 'fblr'); b.box(0, 0.99, 0, 0.7, 0.12, 0.44, PALE, 'fblrtd'); b.at(0, 1.11, 0, () => { b.lathe([[0.06, 0], [0.16, 0.04], [0.18, 0.09], [0, 0.06]], 8, V.bronze) }) }); for (const k of ['laurelA', 'laurelB']) put(b, k, () => M.tub(b, 0, 0, 0, { r: 0.32, h: 1.35, seed: k.length, pot: 0x8a857c }))
   lamp(b, 12, F + 2.4, 9.2, 3, 0); lamp(b, 15.4, F + 2.2, 15.6, 2.6, 0)

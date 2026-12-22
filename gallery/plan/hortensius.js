@@ -7,7 +7,7 @@ export const D = {
   porch: { x: 8.0, z: 22.3, h: 3.15, r: 0.4, cols: [-7.4, -4.7, -1.95, 1.95, 4.7, 7.4], edge: 22.75, top: 5.0 },
   way: { x: 1.6, z0: 15.0, z1: 18.8, top: 4.0 },
   hall: { r: [-5.6, 5.6, 2.6, 15.0], top: 4.7, open: [-1.9, 1.9, 6.8, 11.0], pool: [-1.35, 1.35, 7.3, 10.5], yi: 4.95 },
-  garden: { r: [6.2, 17.1, 2.6, 18.8], wall: 3.7, col: 8.75, zs: [4.2, 7.4, 10.6, 13.8, 17.0], h: 2.75, eave: 9.2, tree: [12.4, 12.4], pond: [11.2, 16.0, 4.1, 7.5] },
+  garden: { r: [6.2, 17.1, 2.6, 18.8], wall: 3.7, col: 8.75, zs: [4.2, 7.4, 10.6, 13.8, 17.0], h: 2.75, eave: 9.2, tree: [11.95, 12.6], pond: [11.2, 16.0, 4.1, 7.5] },
   back: { z0: -8.4, z1: 2.2, top: 4.5 }, room: { r: [-14.4, -9.8, -5.4, -1.2], top: 8.2 }, yard: { z: -22.4, wall: 2.6 },
 }
 const { way, hall: H, garden: G, porch: O } = D
@@ -19,14 +19,15 @@ export const gaps = {
 // What stands about: [x, z, width, depth, height above the floor]
 export const things = {
   mirror: [0, 3.05, 1.7, 0.6, 2.7], toga: [-2.05, 3.4, 0.8, 0.8, 2.0], stoolA: [3.5, 3.25, 0.7, 0.6, 0.6], stoolB: [4.5, 3.6, 0.7, 0.6, 0.6], benchL: [-5.2, 8.9, 0.5, 3.6, 0.5], chest: [-5.1, 13.6, 0.8, 1.3, 0.8], masks: [-4.7, 3.0, 1.4, 0.6, 2.2], lampH: [2.0, 3.2, 0.5, 0.5, 2.2], jarsH: [5.1, 13.8, 0.8, 1.6, 1.1],
-  tree: [G.tree[0], G.tree[1], 2.0, 2.0, 5], jars: [10.65, 13.6, 0.9, 0.9, 1.0], seat: [16.3, 12.2, 0.6, 2.8, 0.5], bucket: [10.5, 4.2, 0.6, 0.6, 0.5], stand: [13.6, 3.1, 0.8, 0.5, 1.3], laurelA: [16.5, 17.9, 0.8, 0.8, 1.6], laurelB: [16.5, 9.0, 0.8, 0.8, 1.6],
+  tree: [G.tree[0], G.tree[1], 2.0, 2.0, 5], jars: [9.95, 14.3, 1.6, 1.6, 1.0], seat: [16.3, 12.2, 0.6, 2.8, 0.5], bucket: [10.5, 4.2, 0.6, 0.6, 0.5], stand: [13.6, 3.1, 0.8, 0.5, 1.3], laurelA: [16.5, 17.9, 0.8, 0.8, 1.6], laurelB: [16.5, 9.0, 0.8, 0.8, 1.6],
 }
 const solid = Object.values(things), free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
-const rooms = [[-way.x, way.x, way.z0 - 1.2, way.z1], H.r, G.r], over = (x, z, [a, c, e, f], m) => x > a - m && x < c + m && z > e - m && z < f + m
+const rooms = [[-1.4, 1.4, way.z0 - 1.2, way.z1], H.r, G.r], over = (x, z, [a, c, e, f], m) => x > a - m && x < c + m && z > e - m && z < f + m
+const Z0 = D.Z // callers' benches stand along the wall
 // The floor's height at (x, z), or null where nobody can stand.
 export function height(x, z) {
   for (const q of Object.values(gaps)) { const a = q.on === 'x' ? x - q.at : z - q.at, u = q.on === 'x' ? z - q.c : x - q.c; if (abs(a) < 0.62 && abs(u) < q.w / 2 - 0.24) return F }
-  if (z > D.Z + 0.3 && z < 23 && abs(x) < O.x + 0.2) return O.cols.some((c) => hypot(x - c, z - O.z) < O.r + 0.3) ? null : z > O.edge ? STEP : abs(x) < O.x - 0.3 ? F : null
+  if (z > D.Z + 0.3 && z < 23 && abs(x) < O.x + 0.2) return O.cols.some((c) => hypot(x - c, z - O.z) < O.r + 0.3) ? null : z > O.edge ? STEP : abs(x) < O.x - 0.3 && (z > Z0 + 0.85 || abs(x) < 3.3) ? F : null
   if (z > D.Z) return z >= 23 && z < 27 && abs(x) < 17 ? 0 : null
   const m = D.in, r = rooms.find(([a, c, e, f]) => x > a + m && x < c - m && z > e + m && z < f - m)
   if (!r || !free(x, z) || (r === H.r && over(x, z, H.pool, 0.55)) || (r === G.r && (over(x, z, G.pond, 0.6) || G.zs.some((c) => hypot(x - G.col, z - c) < 0.62)))) return null
@@ -51,17 +52,17 @@ export default {
   outside: [...shell, { piece: 'shut' }], people: street, boxes, doors: { house: [[0, 23]] }, floor: (x, z) => height(x, z) ?? 0,
   inside: {
     r: 30, ground: false, floor: height, put: [...shell, { piece: 'hall' }, { piece: 'court' }, { piece: 'yard', gallery: true }],
-    people: [street[0], [-3.9, 6.6, 1.2, F], [10.4, 8.6, 2.6, F]],
+    people: [street[0], [-3.6, 12.4, 1.4, F], [10.2, 9.2, 2.2, F]],
     views: [
       { name: 'The orator\'s hall', at: [0.0, 14.4], look: [0, 1.7, 3], fov: 80 },
       { name: 'Before the mirror', at: [1.3, 6.2], look: [-0.4, 1.65, 2.6], fov: 84 },
-      { name: 'Under the plane tree', at: [7.4, 17.8], look: [13.2, 2.9, 7], fov: 86 },
+      { name: 'Under the plane tree', at: [15.6, 15.6], look: [11.9, 2.3, 6], fov: 86 },
     ],
     entrances: [{ name: 'The street door', at: [0, 24.6] }],
     quests: [
       { name: 'The worn place', at: [0, 5.4], why: 'One place in the floor is worn hollow: where he stood to dress and rehearse. Stand in it. Three of his gestures win three kinds of case, and the old doorkeeper saw them all.' },
       { name: 'Feeding time', at: [13.4, 8.8], why: 'He fed his mullets with his own hand and nursed them when they were ill. He died last summer. They still come up when a shadow falls on the water. Somebody must take over.' },
-      { name: 'Wine for the tree', at: [10.2, 11.6], why: 'He watered a plane tree at his country house with wine. The doorkeeper keeps the custom here, a jar a month. This is the last jar. Pour it, drink it or sell it?' },
+      { name: 'Wine for the tree', at: [10.2, 11.4], why: 'He watered a plane tree at his country house with wine. The doorkeeper keeps the custom here, a jar a month. This is the last jar. Pour it, drink it or sell it?' },
     ],
     light: { day: { hemiI: 1.4, lamp: 0.2 }, dusk: { hemiI: 1.0, lamp: 1.15 }, night: { hemiI: 0.85, lamp: 1.2 } },
   },

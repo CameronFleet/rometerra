@@ -20,14 +20,14 @@ export const gaps = {
 // What stands about: [x, z, width, depth, height above the floor]
 export const things = {
   table: [3.75, 4.6, 0.85, 1.9, 0.9], keys: [4.2, 1.9, 0.3, 1.2, 2.2], chair: [-3.7, 0.2, 0.7, 0.7, 1.1], sweep: [-3.75, 6.9, 0.8, 0.8, 1.6], rug: [-4.05, 4.2, 0.5, 2.4, 0.5], lampH: [4.0, -0.7, 0.5, 0.5, 2.2],
-  couch: [-4.4, -7.85, 2.7, 1.1, 0.9], jars: [5.2, -7.6, 1.6, 1.5, 1.2], dice: [2.6, -5.2, 1.2, 1.2, 0.8], trunk: [-5.65, -2.7, 0.8, 1.3, 0.9], lampP: [5.75, -2.2, 0.5, 0.5, 2.2],
+  couch: [-4.4, -7.85, 2.7, 1.1, 0.9], jars: [5.2, -7.45, 1.9, 1.9, 1.2], dice: [2.6, -5.2, 1.2, 1.2, 0.8], panel: [5.9, -4.6, 0.6, 1.0, 2.0], trunk: [-5.65, -2.7, 0.8, 1.3, 0.9], lampP: [5.75, -2.2, 0.5, 0.5, 2.2],
 }
 const solid = Object.values(things), free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
-const rooms = [[-way.x, way.x, way.z0 - 1.2, way.z1], H.r, R.r]
+const rooms = [[-1.35, 1.35, way.z0 - 1.2, way.z1], H.r, R.r]
 // The floor's height at (x, z), or null where nobody can stand.
 export function height(x, z) {
   for (const q of Object.values(gaps)) if (!q.low && abs(z - q.at) < 0.62 && abs(x - q.c) < q.w / 2 - 0.24) return z > D.Z ? STEP : F
-  if (z > D.Z) return z < 12.5 ? (abs(x) < 1.6 ? STEP : null) : z < 17 && abs(x) < 8.6 && (z > 13.1 || abs(x) < 1.8) ? 0 : null
+  if (z > D.Z) return z < 12.5 ? (abs(x) < (z < 12.05 ? 1.15 : 1.6) ? STEP : null) : z < 17 && abs(x) < 8.6 && (z > 13.1 || abs(x) < 1.8) ? 0 : null
   const m = D.in, r = rooms.find(([a, c, e, f]) => x > a + m && x < c - m && z > e + m && z < f - m), p = H.pool
   if (!r || !free(x, z) || (r === H.r && x > p[0] - 0.5 && x < p[1] + 0.5 && z > p[2] - 0.5 && z < p[3] + 0.5)) return null
   return F

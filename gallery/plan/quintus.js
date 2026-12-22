@@ -19,15 +19,15 @@ export const gaps = {
 }
 // What stands about: [x, z, width, depth, height above the floor]
 export const things = {
-  trestle: [2.9, 1.3, 3.4, 0.8, 1.2], sheet: [-4.45, 1.35, 0.9, 0.9, 2.3], tiles: [-4.55, 10.3, 0.9, 1.3, 0.8], cubes: [4.35, 10.2, 1.3, 1.3, 0.5], lampH: [-4.75, 6.3, 0.5, 0.5, 2.3], plans: [4.55, 5.9, 0.9, 1.7, 0.9],
+  trestle: [2.9, 1.3, 3.4, 0.8, 1.2], ladder: [4.75, 3.9, 0.7, 0.7, 3.4], sheet: [-4.45, 1.35, 0.9, 0.9, 2.3], tiles: [-4.7, 10.45, 0.9, 1.2, 0.8], cubes: [4.35, 10.2, 1.3, 1.3, 0.5], lampH: [-4.75, 6.3, 0.5, 0.5, 2.3], plans: [4.55, 5.9, 0.9, 1.7, 0.9],
   beams: [-10.7, 13.5, 2.4, 2.2, 1.4], stones: [-6.75, 13.7, 1.9, 2.0, 1.0], strongbox: [-11.55, 7.2, 0.8, 1.2, 0.8], fig: [-6.05, 6.0, 0.6, 0.6, 1.8], lampU: [-11.6, 5.95, 0.5, 0.5, 1.6],
 }
 const solid = Object.values(things), free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
-const rooms = [[-way.x, way.x, way.z0 - 1.2, way.z1], H.r, U.r]
+const rooms = [[-1.4, 1.4, way.z0 - 1.2, way.z1], H.r, U.r]
 // The floor's height at (x, z), or null where nobody can stand.
 export function height(x, z) {
   for (const q of Object.values(gaps)) { if (q.low) continue; const a = q.on === 'x' ? x - q.at : z - q.at, u = q.on === 'x' ? z - q.c : x - q.c; if (abs(a) < 0.62 && abs(u) < q.w / 2 - 0.24) return z > D.Z + 0.1 ? STEP : F }
-  if (z > D.Z) return z < 17.0 ? (abs(x) < 1.8 ? STEP : null) : z < 21 && abs(x) < 13 ? 0 : null
+  if (z > D.Z - 0.1) return z < 17.0 ? (abs(x) < (z < D.Z + 0.35 ? 1.2 : 1.8) ? STEP : null) : z < 21 && abs(x) < 13 ? 0 : null
   const m = D.in, r = rooms.find(([a, c, e, f]) => x > a + m && x < c - m && z > e + m && z < f - m)
   if (!r || !free(x, z) || (r === H.r && x > H.pool[0] - 0.55 && x < H.pool[1] + 0.55 && z > H.pool[2] - 0.55 && z < H.pool[3] + 0.55)) return null
   return F
