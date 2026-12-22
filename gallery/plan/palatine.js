@@ -215,7 +215,7 @@ const seat = (k, yaw, n = 2) => { const [x, z, w, d] = things[k], y = floorBy(x,
 const SEATS = [...['seatA', 'seatB', 'owl', 'lowA', 'lowC'].flatMap((k) => seat(k, pi / 2)), ...['seatC', 'seatD', 'lowB', 'lowD'].flatMap((k) => seat(k, -pi / 2)), ...['viewA', 'viewB'].flatMap((k) => seat(k, 0)), ...['benchA', 'benchB', 'benchC'].flatMap((k) => seat(k, 0))]
 const rooms = ['close', 'throne', 'basilica', 'shrine', 'dining', 'small'].map((piece) => ({ piece })), shell = ['state', 'private', 'sunk', 'stadium'].map((piece) => ({ piece }))
 const crowd = [[-24.4, -50.6, pi + 0.3, 5 * step], [-31.5, -52.9, 0.4], [-20.6, -44.4, 0.7, F], [-40, -45.6, -1.3, F], [-39.6, 1, -1.5, F], [-14.6, 6.4, 1.3, F], [-29, -6.8, 0.2, F - step], [-33, 21.2, 2.4, F], [-46, 48.2, 0.1, F], [-19, 48.6, -0.3, F], [0.4, -36, 1.4, F], [12.4, -31.4, -2.6, F], [21.6, 8, -1.6, F], [5.2, 24.4, 1.2, LOW], [16.6, 27.2, -2.4, LOW], [30.2, -13, 0.4, 0], [47.6, 6, -1.2, 0], [36.4, 38, 2.4, 0]]
-const inPeople = [...crowd, [-31.6, -27, 0.6, F], [-23.2, -30.2, -2.2, F], [-44.8, -26.2, -0.3, F], [-43.6, -35, 0.4, F], [-11.6, -34.6, 0.6, F], [-9.4, -21.4, -1.2, F], [-30.6, 34.6, 2.2, F], [-23.2, 32.6, -1.2, F], [-48.4, 30, 1.2, F], [4.6, 38.9, -2.4, F]]
+const inPeople = [...crowd, [-31.6, -27, 0.6, F], [-23.2, -30.2, -2.2, F], [-44.8, -26.2, -0.3, F], [-43.6, -35, 0.4, F], [-11.6, -34.6, 0.6, F], [-9.4, -21.4, -1.2, F], [-30.6, 34.6, 2.2, F], [-23.2, 32.6, -1.2, F], [-48.4, 30, 1.2, F], [2.0, 39.0, 2.9, F]]
 export default {
   r: 76, scale: SCALE, place: { yaw: -0.5236, w: D.w, d: D.d },
   pit: [[2.6, -4.6], [8.2, -4.6], [8.2, -13.8], [13.6, -13.8], [13.6, -4.6], [19.2, -4.6], [19.2, 30.2], [2.6, 30.2]],
@@ -246,7 +246,7 @@ export default {
       { name: 'Minerva on her island', at: [14.8, -21.2], look: [10.3, 3.0, -34], fov: 80 },
       { name: 'Down into the quiet', at: [10.9, -13.6], look: [10.9, -3.0, 6], fov: 82 },
       { name: 'The sunken court', at: [4.6, 5.0], look: [12.4, -2.6, 24], fov: 84 },
-      { name: 'From the gallery above it', at: [0.9, 12.3], look: [12, -2.2, 16], fov: 84 },
+      { name: 'From the gallery above it', at: [0.9, 12.3], look: [11, -4.6, 17], y: 2.7, fov: 88 },
       { name: 'The bedroom', at: [5.65, 0.5], look: [5.2, -3.5, -4], fov: 92 },
       { name: 'The study', at: [7.4, 37.6], look: [0.8, 2.7, 36.9], fov: 86 },
       { name: 'The hollow front', at: [2.2, 45.2], look: [17.5, 3.4, 43.4], fov: 84 },
