@@ -1,0 +1,44 @@
+# Thermopolium: the snack bar and tavern
+
+**Shown:** four bars on a street in Rome, about 50 BC. No bar of that date was found standing in Rome to copy; the counters follow Pompeii and Herculaneum (buried AD 79) and the talk follows the writers. Marks: **K** known, **L** likely, **G** guessed. Links were opened unless marked "search extract".
+
+## The word
+- **K** "Thermopolium" is a rare, Greek-made word: found only in Plautus (about 200 BC), three times by Kleberg's count, four by the Gaffiot dictionary's. [The Past / Ellis review](https://the-past.com/feature/lets-go-on-a-pub-crawl-around-pompeii/), [nunc.ch](https://nunc.ch/en/dont-ever-call-me-thermopolium-again/). Plautus has Greeks and thieving slaves in them (*Curculio* 288 ff.; *Trinummus* 1013): [Encyclopaedia Romana](https://penelope.uchicago.edu/~grout/encyclopaedia_romana/wine/thermopolium.html).
+- **Debated** what to say instead. Monteix calls the word "probably just a joke" and absurd for Pompeii; Mary Beard regretted its new lease of life in 2020 (both nunc.ch). Ellis prefers *taberna* (The Past). Others: *popina* (cheap food and drink), *caupona* (tavern, often with beds), [nunc.ch](https://nunc.ch/en/popina-caupona-taberna-eating-out-in-ancient-rome/). We keep it as the building's label because players know it, and say so in the notes. No painted sign uses it.
+
+## The counter jars: what was in them?
+- **Debated.** The old view: hot food and mulled wine (Encyclopaedia Romana, above). Against it: a study of the counters of Pompeii and Herculaneum (in Mac Mahon and Price 2005, 70-87) holds that they mainly kept **dry** food, since porous clay is badly suited to liquids: [abstract, search extract only](https://www.academia.edu/26834723/). Dried figs, plums, grapes, chestnuts and lentils were found, chiefly in jars and other containers in shops and houses: Meyer 1980, in [JSTOR Daily](https://daily.jstor.org/everyone-in-pompeii-got-takeout-too). The brief also names Beard's and Ellis's books for this doubt; their pages on the jars were not found online, so they are not quoted.
+- **K, the other way** The Regio V bar: one jar held wine (a flask for drawing it, and ground beans, used to clear it), and others bits of duck, pig, goat, fish and snail. [Pompeii park](https://pompeiisites.org/en/?p=26830).
+- **Our choice:** a mix. Most jars hold chickpeas, olives, nuts, figs or beans; one a bar holds a stew (**G**), one wine. In `corner` one jar is the till, full of coins, after I.8.8 (**K** there). The hot food is mainly in the pan on the fire.
+
+## What survives (all later than our date)
+- **K Bar on Mercury Street, Pompeii VI.10.1, the main model:** a long counter in front, "small marble shelves arranged like stairs on one end of it, for the display of cups and glasses; on the other is a place for heating a vessel over a fire", large jars set in it; a hearth in the corner; a back room with its own side door, painted with drinkers and dice players on stools round a table, and "strings of sausage, hams, and other eatables" on a pole under the ceiling. Mau, *Pompeii* (1902), 402-3, [Gutenberg 42715](https://www.gutenberg.org/files/42715/old/42715-h/42715-h.htm); paintings in [pompeii.pictures](https://pompeii.pictures/R6/6%2010%2001%20p2.htm).
+- **K Vetutius Placidus, I.8.8:** marble counter in two arms; on the back wall a painted Lararium: the Genius at an altar between the Lares, Mercury with his purse on the left, Bacchus on the right, two snakes at an altar below; nearly 3 kg of coins in a jar; an outdoor dining place behind. [pompeiisites.org](https://pompeiisites.org/en/?p=3266), [pompeiiinpictures](https://pompeiiinpictures.com/pompeiiinpictures/R1/1%2008%2008.htm).
+- **K Regio V, published 2020:** painted counter: a Nereid on a sea-horse, two mallards hung upside down, a rooster, a dog on a lead; a real, tiny dog's bones by the door; nine amphorae. Park page above.
+- **K Marble:** 73 of 158 catalogued bars at Pompeii (46%) had marble on the counter; half the pieces white, a fifth grey, about a quarter coloured (cipollino, giallo antico, africano, portasanta); nearly 75% broken on all sides. Only 19 had marble on the *outer* face; the rest were plaster, mostly plain red. Fant, Russell and Barker 2013, [PBSR 81](https://www.cambridge.org/core/product/5F6EF940DFF9D253CFE197AECBDE1510/core-reader).
+- **K Asellina, IX.11.2:** counter with jars and a small stove at its end, election notices naming her and Zmyrina. [pompeii.pictures](https://pompeii.pictures/R9/9%2011%2002.htm). Guest rooms upstairs: [Wikipedia](https://en.wikipedia.org/wiki/Thermopolium), citing Berry 2007.
+- **K Herculaneum:** IV.15-16, on a street corner, counter with a double front and eight jars: [link](https://pompeiiinpictures.com/herculaneum/Ins%204/Herculaneum%204%2016.htm). V.6, a wine shop with a wooden amphora rack, jars upright and lying: [link](https://pompeiiinpictures.com/herculaneum/Ins%205/Herculaneum%205%2006.htm).
+- **K Ostia, Via di Diana (building c. AD 120, bar 3rd c.):** L-shaped counter with basins, three stepped shelves, a painting of food over them, street benches, a courtyard with a bench. [ostia-antica.org](https://www.ostia-antica.org/regio1/2/2-5.htm).
+- **K Signs:** price list, "you can drink here for one as; if you give two, you will drink better; if you give four, you will drink Falernian" (CIL IV 1679, a graffito; tr. Cooley, on [pompeii.pictures](https://pompeii.pictures/R7/7%2002%2044.htm)). An elephant in a snake's coils with *hospitium hic locatur*, "inn to let" (CIL IV 807): [link](https://pompeii.pictures/R7/7%2001%2044.htm), Mau 400. A phoenix between peacocks, *Phoenix felix et tu*, "the phoenix is lucky: may you be too" (CIL IV 9850): [link](https://pompeii.pictures/R1/1%2011%2011.htm).
+- **K Salvius, VI.14.35-36:** four painted jokes; the barmaid says "whoever wants it, take it. Oceanus, come and drink!" [pompeii.pictures](https://pompeii.pictures/R6/6%2014%2036.htm).
+
+## The writers
+- **K, our date** Cicero to Piso, 55 BC (about a visit in 58): coming out of a hovel hooded and in slippers, breathing the fumes of "that disgusting tavern". *In Pisonem* 13, tr. Watts, [attalus.org](https://www.attalus.org/cicero/piso.html). Good evidence that Rome had them.
+- **K** Horace's greasy *popina* (*Epist.* 1.14.21), Juvenal's big cookshop full of bargemen, thieves and runaways (8.171 ff.): [Kent](https://blogs.kent.ac.uk/lucius-romans/?p=335). Martial's hawker with "warm pans" of "smoking sausages" (1.41), tr. Ker, [archive.org](https://archive.org/stream/martialepigrams01martiala/martialepigrams01martiala_djvu.txt).
+- **K** The *Copa* (undated, once given to Virgil): a tavern garden with a vine's shade, reed screens, cheeses in rush trays, plums, chestnuts, apples, grapes, wine from a pitched jar. [Pantheon Poets](https://www.pantheonpoets.com/poems/the-syrian-hostess/). This is our yard. A garden with a vine-shaded triclinium at Pompeii I.2.24: Mau 404.
+- **Date** Ellis puts the boom in bars at roughly 50 BC to AD 50, [AJA review](https://ajaonline.org/book-review/3848/). So ours are early ones.
+
+## What is built (metres; the game's people are 2.2 tall)
+Counters averaged about 0.80 high (Kent page). Scaled by 2.2/1.65 that is 1.07; built **1.10**. Length "six to eight feet" is typical (JSTOR Daily); ours are 3.8-5.4, longer to read on a phone (**G**).
+
+| | Lot | Counter | Jars | Outline |
+|---|---|---|---|---|
+| `corner` | 14 x 12 | L round a corner pier, 5.4 + 2.2, broken marble | 5 | low, hipped roof with a smoke louvre, open on two streets, tables at the side |
+| `rooms` | 10 x 12 | L, 5.0 + 2.2, painted | 3 | tall gable to the street, elephant sign, outside stair to the rooms |
+| `vine` | 14 x 12 | L, 3.8 + 2.6, marble and painted ducks | 4 | low gable, chimney and lean-to kitchen, vine arbour over masonry couches |
+| `row` | 9 wide | horseshoe, 5.0 with two arms of 1.55, painted lozenges | 5 | flat sides, tiled pentice, phoenix sign |
+
+- **L** Stepped shelves, the fire on the counter, the pole of sausages, stools, back rooms, masonry couches, tufa piers and stuccoed rubble walls.
+- **G** Every building around the counters, roof shapes, louvre, chimney, outside stair, pentice, horseshoe plan, colours, awnings, the fig tree, the dogs. Coloured foreign marble on a bar in 50 BC is early: at Pompeii it is mostly Augustan and after. The elephant's pygmy is left out. The price list was a scratched graffito; ours is painted large. Signs from Pompeii are moved to Rome.
+- **G, small stories:** a knocked-over stool and spilled wine beside a dice table (after the brawl painted at Salvius, where the landlord throws the players out); a lodger's bundle, hat and stick by the stair, and a tally scratched on the pier; a cat on the warm tiles above the hanging duck.
+- No Nereid is painted, and no phallic lamps or erotic scenes are shown (Asellina and Salvius had some; this is a game for everyone).
