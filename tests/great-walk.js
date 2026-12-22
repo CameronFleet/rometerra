@@ -1,14 +1,14 @@
 // A great building (great.js) in WebKit at iPhone size on the bigger map: Lucius walks to it from out of its reach, goes
 // in on his own feet, looks round, comes out and goes off, by day, dusk and night. Pictures; what each view costs; the
 // longest frames and the memory held before, inside and after; and a save made inside, loaded again.
-//   ROME_MAP=2 node tests/great-walk.js <outdir> [building] [day,dusk,night] [quick]
+//   ROME_MAP=2 node tests/great-walk.js <outdir> [building] [day,dusk,night] [quick | leave]   (leave: only in and off again)
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), quick = process.argv[5] === 'quick'
+const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), leave = process.argv[5] === 'leave', quick = leave || process.argv[5] === 'quick'
 const { fresh, saveKey } = await import('../game.js')
 const { great, without } = await import('../great.js')
 const { saveFile } = await import('../mapsave.js')
@@ -59,7 +59,7 @@ const VIEWS = {
     // open: the side the Basilica Ulpia will close; the rest are the joins with its neighbours, from both sides.
     outside: { high: [0, -20, 3.4, 0.8, 100], open: [6, -30, 0.12, 0.1, 24], side: [44, -44.8, 1.5, 0.14, 18] },
     inside: { square: [6, -28, 3.1, 0.12, 24], gate: [2, 14, 3.3, 0.1, 18], walk: [31.5, -30, 3.14, 0.14, 18], court: [-38.8, -11, -1.57, 0.1, 18], hall: [4, 29.8, 1.57, 0.12, 14], vestibule: [0, 43, 0.1, 0.1, 14], yard: [-42, 36, -0.9, 0.16, 18], augustus: [-26.1, 43.8, 3.14, 0.1, 14], caesar: [-54, 21.5, -1.57, 0.12, 16], corner: [-50, 27, -2.4, 0.25, 26] },
-    away: [62, -260],
+    away: [62, -330],
   },
   capitol: {
     start: [-60, -160],
@@ -76,9 +76,9 @@ const VIEWS = {
   ulpia: {
     start: [0, -210],
     // rider: from the emperor's horse in Trajan's square, both buildings loaded; hill: from the Capitol's height.
-    outside: { high: [10, 60, 0.4, 0.75, 110], rider: [0, 58, 0.05, 0.1, 24], north: [2, -66, 3.1, 0.12, 24], back: [35.3, -24, 2.9, 0.14, 20] },
+    outside: { high: [10, 60, 0.4, 0.75, 110], rider: [0, 58, 0.05, 0.1, 24], back: [35.3, -24, 2.9, 0.14, 20] },
     inside: { porch: [1, 18.3, 0.05, 0.1, 18], nave: [22, -3, 1.5, 0.1, 22], sun: [-19, 3, 0.3, 0.12, 20], judge: [-40, -6, -1.5, 0.1, 18], liberty: [41, 1, 1.5, 0.08, 18], aisle: [0, 7.4, 1.57, 0.1, 18], column: [5.5, -20.6, 0.9, 0.02, 20], up: [3.6, -21, 0.8, -0.5, 14], latin: [14.4, -25.4, -1.5, 0.12, 16], greek: [-14.4, -25.4, 1.5, 0.12, 16] },
-    away: [0, -340],
+    away: [0, -400],
   },
   'arch-constantine': {
     start: [0, 170],
@@ -167,7 +167,7 @@ try {
   console.log('inside', JSON.stringify(report.within))
   assert.ok(o.arch || !report.within.buildings.find((b) => b.id === id).shut, 'the doors opened')
   await page.screenshot({ path: `${out}/walked-in.jpg`, type: 'jpeg', quality: 86 })
-  for (const light of lights) {
+  for (const light of leave ? [] : lights) {
     await page.evaluate((l) => window.__t.view.light(l), light)
     await page.waitForTimeout(1500)
     await long('turning to ' + light)
@@ -189,8 +189,10 @@ try {
   await page.waitForTimeout(1500)
   report.leaving = await long('walking off')
   report.after = await state()
-  assert.ok(!report.after.buildings.find((b) => b.id === id).near.length, 'let go again when he is far away')
   console.log('after', JSON.stringify(report.after))
+  const gone = report.after.buildings.find((b) => b.id === id), far = Math.max(...Object.values(o.draw)) + o.sooner + 60
+  assert.ok(gone.away > far, `the walk ends too near to tell: ${gone.away} m from the lens, let go beyond ${far}`)
+  assert.ok(!gone.near.length, 'let go again when he is far away')
 } finally {
   await browser.close()
   server.close()
