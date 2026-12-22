@@ -26,7 +26,7 @@ import { stairs, onStair, nearStair } from './stairs.js'
 import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
-import { greats, great, without, greatCells } from './great.js'
+import { greats, great, without, within, greatCells } from './great.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
@@ -1233,6 +1233,8 @@ for (const k of turnedCells) cells[k] = 0
 if (PLAN) {
   const street = (x, z) => [...streetLines.around(x, z, 2)].some((r) => { const t = Math.max(0, Math.min(r.l, (x - r.x) * r.dx + (z - r.z) * r.dz)); return Math.hypot(x - r.x - t * r.dx, z - r.z - t * r.dz) <= r.half })
   const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && (cells[key(x, z)] = 0)
+  // The floor of a great building is level whatever the hill does beside it: its own walls say where he stops there.
+  const floor = (x, z) => greats.some((o) => !o.arch && Math.hypot(x - o.x, z - o.z) < o.reach && o.height(...within(o, x, z)) !== null)
   for (const o of stairs) for (const q of o.segs)
     for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
       for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {
@@ -1243,7 +1245,7 @@ if (PLAN) {
     for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
       for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {
         const at = byWall(q, x, z)
-        if (at && closedBy(at)) shut(x, z)
+        if (at && closedBy(at) && !floor(x, z)) shut(x, z)
       }
   // Nor does anybody walk up a cliff: where the ground rises by more than STEEP from one height point to the next. (Walking
   // knows no heights, and most of the plan's hills have no walls or rocks marked yet.)
@@ -1252,8 +1254,8 @@ if (PLAN) {
     const up = Math.abs(contour[i] - contour[i - W]) > STEEP, left = k && Math.abs(contour[i] - contour[i - 1]) > STEEP
     if (!up && !left) continue
     const x = xOf(k), z = zOf(j)
-    if (up) for (let u = Math.ceil(x - 0.8); u <= x + 0.8; u++) for (let v = Math.ceil(z - 1.6); v <= z + 0.1; v++) shut(u, v)
-    if (left) for (let u = Math.ceil(x - 1.6); u <= x + 0.1; u++) for (let v = Math.ceil(z - 0.8); v <= z + 0.8; v++) shut(u, v)
+    if (up) for (let u = Math.ceil(x - 0.8); u <= x + 0.8; u++) for (let v = Math.ceil(z - 1.6); v <= z + 0.1; v++) floor(u, v) || shut(u, v)
+    if (left) for (let u = Math.ceil(x - 1.6); u <= x + 0.1; u++) for (let v = Math.ceil(z - 0.8); v <= z + 0.8; v++) floor(u, v) || shut(u, v)
   }
   // What is left of such edges in the streets themselves: rocks stand along them (hill-kit.js).
   for (const [x, z] of PLAN.edges) cells[key(x, z)] = 0
