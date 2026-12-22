@@ -40,7 +40,7 @@ for (const m of laid.meshes) if (m.userData.kind !== 'rut') mesh(m, street, true
 const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
 // Walls, cliffs, stairs and plants: the kit's middle versions, where they stand. (A stair over a street is where the one
 // begins on the end of the other.)
-const { stairThings, wallThings, plantThings } = await import('../../hill-kit.js')
+const { stairThings, wallThings, plantThings, depthAt, CLIFF_DEEP } = await import('../../hill-kit.js')
 const { plan, take } = await import('../../hills-far.js'), { room } = await import('../../town-mesh.js')
 const kit = room(plan), what = new Map()
 { const q = take(); kit.fill('far', q.far); kit.fill('mid', q.mid) }
@@ -61,12 +61,14 @@ let triangles = 0, paved = 0, bad = []
 // --sink: works out how far the drawn ground must be sunk under the paving, and prints it for the converter.
 const sinking = process.argv.includes('--sink'), MOST = 0.6
 // Behind the face of a terrace wall the drawn ground stays down until it is well under the wall's top: a square of it that
-// began to rise there would show before the face.
+// began to rise there would show before the face. A rock face is hollow and leans back, so there it stays down as far as the
+// rock reaches, but for the last height point.
+const under = (w, q, t) => (w.rock ? Math.max(2.2, Math.min(...[-3, -1.5, 0, 1.5, 3].map((u) => depthAt(q, Math.max(0, Math.min(q.l, t + u)), CLIFF_DEEP))) - 1.6) : 2.2)
 if (sinking) for (const w of walls) for (const q of w.segs) {
   const [i0, i1] = [q.x, q.x + q.dx * q.l].sort((a, b) => a - b), [j0, j1] = [q.z, q.z + q.dz * q.l].sort((a, b) => a - b)
   for (let j = Math.floor(rowAt(j0 - 3)); j <= rowAt(j1 + 3); j++) for (let i = Math.floor(colAt(i0 - 3)); i <= colAt(i1 + 3); i++) {
-    const x = (i - GRID.col) * GRID.pitch, z = (j - GRID.row) * GRID.pitch, at = byWall(q, x, z)
-    if (!at || at.back <= 0 || at.back > 2.2) continue
+    const x = (i - GRID.col) * GRID.pitch, z = (j - GRID.row) * GRID.pitch, at = byWall(q, x, z, 6)
+    if (!at || at.back <= 0 || at.back > under(w, q, (x - q.x) * q.dx + (z - q.z) * q.dz)) continue
     const down = Math.ceil((elevation(x, z) - at.foot) * 100) / 100, k = j * GRID.width + i
     if (down > 0.15 && down > (PLAN.sunk.get(k) || 0)) PLAN.sunk.set(k, down)
   }
@@ -118,6 +120,14 @@ for (const w of walls) for (const q of w.segs) for (let t = 0.5; t < q.l; t++) {
   const by = over[k] - foot
   if (by > Math.max(0.5, (top - foot) * 0.25)) hidden++, spots.push([by, x, z, w.id])
 }
+// A cliff's rock leans back: is the ground before it anywhere, seen from the front? Every half metre behind the line.
+let rocks = 0, lost = 0
+for (const w of walls) if (w.rock) for (const q of w.segs) for (let t = 0.5; t < q.l; t++) for (let back = 0.5; back < depthAt(q, t, CLIFF_DEEP) - 1.5; back += 0.5) {
+  const k = Math.round((q.z + q.dz * t - q.dx * back - bounds[2]) / STEP) * W + Math.round((q.x + q.dx * t + q.dz * back - bounds[0]) / STEP)
+  rocks++
+  if (over[k] > wall[k] + 0.05 && over[k] > q.f0 + ((q.f1 - q.f0) * t) / q.l + 1) lost++ // (at the foot, before its hollows, the ground is meant to be seen)
+}
+console.log(`cliffs: the ground lies over the rock at ${((lost / rocks) * 100).toFixed(1)}% of it`)
 console.log(`walls: ${long} m, a quarter of the face or more under the ground along ${hidden} m`)
 if (process.argv.includes('--list')) for (const [by, x, z, id] of spots.sort((a, b) => b[0] - a[0]).filter((_, i) => i % 8 === 0).slice(0, 14)) console.log('  ', id, by.toFixed(1), 'm at', x.toFixed(0), z.toFixed(0), 'street', JSON.stringify((({ q, d }) => [q.via.key, +d.toFixed(1)])(streetLines.nearestPoint(x, z, 60) || { q: { via: {} }, d: 0 })))
 const tally = {}

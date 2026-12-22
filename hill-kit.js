@@ -15,6 +15,9 @@ const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 
 const pick = (list, v) => { let t = v * list.reduce((a, q) => a + q[1], 0); return (list.find((q) => (t -= q[1]) < 0) || list.at(-1))[0] }
 const taken = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, 2.7) || !!onStair(x, z, 1) }
 
+// (a wall's face alone may come closer: right up to a stair's side wall)
+const across = (x, z) => { const s = streetLines.nearestPoint(x, z, 8); return !!(s && s.d < 0.35) || !!padAt(x, z, 0.5) || !!onStair(x, z, 0.45) }
+
 export function stairThings() {
   const out = []
   for (const o of stairs) {
@@ -49,14 +52,14 @@ export function lengths(l) {
   return list
 }
 // The stretches of a wall with no street or stair through them: [from, to, free end at from, free end at to]
-function stretches(q, first, last) {
+function stretches(q, first, last, rock) {
   const out = [], n = Math.max(1, Math.ceil(q.l / 0.4)), P = (t) => [q.x + q.dx * t + q.dz * 0.1, q.z + q.dz * t - q.dx * 0.1]
   let from = null
   for (let i = 0; i <= n; i++) {
-    const t = (q.l * i) / n, shut = taken(...P(t))
-    if (!shut && from === null) from = t ? t + 0.3 : 0
+    const t = (q.l * i) / n, shut = (rock ? taken : across)(...P(t))
+    if (!shut && from === null) from = t ? t + (rock ? 0.3 : 0) : 0
     if ((shut || i === n) && from !== null) {
-      const to = shut ? (q.l * (i - 1)) / n - 0.3 : t
+      const to = shut ? (q.l * (i - 1)) / n - (rock ? 0.3 : 0) : t
       if (to - from > 0.7) out.push([from, to, from > 0 || first, shut || last])
       from = null
     }
@@ -74,7 +77,7 @@ export function wallThings() {
     const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
     const yaw = Math.atan2(-q.dz, q.dx), lean = (q.t1 - q.t0) / q.l, bend = (a, b) => a && b && a.dx * b.dx + a.dz * b.dz < 0.985
     const P = (t, back) => [q.x + q.dx * t + q.dz * back, q.z + q.dz * t - q.dx * back]
-    for (const [from, to, a0, a1] of stretches(q, (i === 0 && !w.on0) || bend(w.segs[i - 1], q), (i === w.segs.length - 1 && !w.on1) || bend(q, w.segs[i + 1]))) {
+    for (const [from, to, a0, a1] of stretches(q, (i === 0 && !w.on0) || bend(w.segs[i - 1], q), (i === w.segs.length - 1 && !w.on1) || bend(q, w.segs[i + 1]), w.rock)) {
       const pieces = w.rock ? Array(Math.max(1, Math.round((to - from) / CLIFF_WIDE))).fill(CLIFF_WIDE) : lengths(to - from), s = (to - from) / pieces.reduce((a, b) => a + b, 0)
       let t = from
       pieces.forEach((k, n) => {
@@ -165,4 +168,4 @@ export function plantThings() {
     return { x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN }
   })
 }
-export { LONG }
+export { LONG, CLIFF_DEEP }
