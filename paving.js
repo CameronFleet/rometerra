@@ -663,8 +663,10 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     })
     const band = (ax, az, bx, bz, ox, oz, [a0, b0], [a1, b1], h0, h1, buf, colour, uvs) =>
       quad(buf, [ax + ox * a0, h0 + B, az + oz * a0], [bx + ox * b0, h0 + B, bz + oz * b0], [bx + ox * b1, h1 + B, bz + oz * b1], [ax + ox * a1, h1 + B, az + oz * a1], uvs, colour)
-    // At each corner the kerb and the footway are as wide as those of the street that comes in there.
-    const wide = j.edges.map(({ a }) => { const v = PLAN && j.mouths[a[2]]?.v; return v && v.slabbed === j.slabbed ? [v.kerb, v.slabbed ? v.side : side] : [k, side] })
+    // At each corner the kerb and the footway are as wide as those of the street that comes in there (on even ground: the
+    // ground of a slope is sunk under the widest).
+    const even = ([x, z]) => [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([p, q]) => Math.abs(elevation(x + p, z + q) - elevation(x, z)) < 0.12)
+    const wide = j.edges.map(({ a }) => { const v = PLAN && even(a) && j.mouths[a[2]]?.v; return v && v.slabbed === j.slabbed ? [v.kerb, v.slabbed ? v.side : side] : [k, side] })
     j.edges.forEach(({ a, b, mouth }, i) => {
       // Where a street comes in, its last piece may stop up to a metre short: roadway and kerb go on a little under it.
       if (mouth && PLAN) {
