@@ -96,24 +96,6 @@
    "say": "under 2 m of landing before the steps of steps-holitorium-4"
   },
   {
-   "what": "no way in",
-   "x": -201,
-   "z": -31,
-   "cells": 136
-  },
-  {
-   "what": "no way in",
-   "x": -137,
-   "z": -102,
-   "cells": 135
-  },
-  {
-   "what": "no way in",
-   "x": -123,
-   "z": -92,
-   "cells": 122
-  },
-  {
    "what": "cliff on open ground",
    "metres": 10,
    "drop": 3,

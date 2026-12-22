@@ -679,12 +679,12 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
       *make(k) {
         yield* lay(k)
         const t = tiles.get(k)
-        if (!t) return { bytes: 0 }
+        if (!t) return { bytes: 0, meshes: [] }
         t.bytes = 0
         yield* finish(t)
-        t.meshes.forEach(show)
+        for (const m of t.meshes) (m.visible = false), show(m)
         tick = 0
-        return { bytes: t.bytes }
+        return { bytes: t.bytes, meshes: [...t.meshes] }
       },
       drop(k) {
         const t = tiles.get(k)
@@ -729,7 +729,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
   // Flyovers (sweep) show everything again.
   function showAll(at) {
     if (at) laying?.step(at, 220, 3)
-    for (const t of tiles.values()) for (const m of t.meshes) m.visible = true
+    for (const t of tiles.values()) for (const m of t.meshes) if (!laying || m.userData.out) m.visible = true
     tick = 0
   }
   // Pulled far out (boom over ~60 m), the joints' normal-map relief fades and
@@ -755,7 +755,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
       const dx = Math.max(0, Math.abs(t.cx - p.x) - 128),
         dz = Math.max(0, Math.abs(t.cz - p.z) - 128)
       const show = Math.hypot(dx, dz) < SIGHT
-      for (const m of t.meshes) m.visible = show && !(farNow && m.material === rutMat)
+      for (const m of t.meshes) if (!laying || m.userData.out) m.visible = show && !(farNow && m.material === rutMat)
     }
     for (const l of labels) {
       const show = Math.abs(l.x - p.x) < (l.tiny ? 26 : 48) && Math.abs(l.z - p.z) < (l.tiny ? 26 : 48)

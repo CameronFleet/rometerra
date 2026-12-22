@@ -206,9 +206,10 @@ export function landscape(
         land.name = 'ground'
         land.position.y = -0.078
         land.receiveShadow = true
+        land.visible = false
         scene.add(land)
         lands.set(key, land)
-        return { bytes: n * 28 + index.length * (n < 65536 ? 2 : 4) }
+        return { bytes: n * 28 + index.length * (n < 65536 ? 2 : 4), meshes: [land] }
       },
       drop(key) {
         const land = lands.get(key)
