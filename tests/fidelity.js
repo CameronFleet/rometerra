@@ -22,7 +22,9 @@ import {
 } from '../geography.js'
 import { objects, sites, venues, walkable, nearest } from '../world.js'
 import { shrines } from '../monuments.js'
-const toPrint = ([x, z]) => [x / 1.5 + 924, z / 1.5 + 756]
+import { SCALE } from '../extent.js'
+const PX = 1.5 * SCALE // metres a plan pixel: positions grow with the city, the lots' own sizes do not
+const toPrint = ([x, z]) => [x / PX + 924, z / PX + 756]
 const pairs = (s) =>
   s
     .trim()
@@ -57,10 +59,10 @@ function line(name, path, samples, r) {
     ...pp.map(([u, v]) =>
       Math.min(
         ...seg.map((q) => {
-          const x = (u - 924) * 1.5 - q.x,
-            z = (v - 756) * 1.5 - q.z
+          const x = (u - 924) * PX - q.x,
+            z = (v - 756) * PX - q.z
           const t = Math.max(0, Math.min(q.l, x * q.dx + z * q.dz))
-          return Math.hypot(x - t * q.dx, z - t * q.dz) / 1.5
+          return Math.hypot(x - t * q.dx, z - t * q.dz) / PX
         }),
       ),
     ),
@@ -131,7 +133,7 @@ const checks = [
 ]
 regions.forEach((r, i) => {
   const pp = [anchors[i], ...pairs(checks[i])]
-  const hit = pp.filter(([u, v]) => regionAt((u - 924) * 1.5, (v - 756) * 1.5) === r).length
+  const hit = pp.filter(([u, v]) => regionAt((u - 924) * PX, (v - 756) * PX) === r).length
   record(r.num + ' · ' + r.name, pp.map(pretty).join(' / ') + ' · ' + hit + ' of 3 inside', hit === 3)
 })
 section('Roads and water supply')
@@ -245,6 +247,15 @@ const plans = {
   liviawalk: [1130, 690, 56, 19, -12],
   theatre: [620, 655, 23, 31, 0],
 }
+// THE SECOND TABLE. Rivers, hills, regions, walls and roads are always measured against the plate, scaled. A monument that
+// was changed on purpose for the bigger city is measured against the approved plan (landmarks.json) instead, and its row
+// must say why: its true size, a neighbour it made room for, a better source.
+//   id: [x, z, width, depth, yaw in radians, 'why it no longer follows the plate'],     (metres on the bigger map)
+const approved = {}
+for (const [id, row] of Object.entries(approved)) {
+  assert.ok(plans[id], id + ' is not on the plate')
+  assert.ok(typeof row[5] === 'string' && row[5].length > 10, id + ': the table must say why it changed')
+}
 // Where a distinct building exists, score the model in place of its marker.
 const modelAt = {
   0: 'aemilia',
@@ -267,6 +278,14 @@ for (const o of objects.filter((o) => o.style))
   assert.ok(plans[o.kind] || Object.values(modelAt).includes(o.kind), o.kind)
 for (const [id, target] of Object.entries(plans)) {
   const o = objects.find((o) => o.kind === id)
+  if (approved[id]) {
+    const [x, z, w, d, yaw, why] = approved[id]
+    const off = Math.hypot(o.x - x, o.z - z),
+      turn = Math.abs(Math.atan2(Math.sin((o.yaw || 0) - yaw), Math.cos((o.yaw || 0) - yaw)))
+    const size = Math.max(Math.abs(o.width / w - 1), Math.abs(o.depth / d - 1))
+    record(sites[id].name, 'approved plan · Δ ' + off.toFixed(1) + ' m / 2 · ' + why, off <= 2 && size <= 0.05 && turn <= 0.05)
+    continue
+  }
   const [, , w, d, a] = target
   const W = o.width / 1.5,
     D = o.depth / 1.5,
@@ -321,7 +340,7 @@ shrines.forEach((o, i) => {
   const building = objects.find((q) => q.kind === modelAt[i])
   const p = building || o
   const reachable = nearest(o)
-  const approach = Math.hypot(reachable.x - o.x, reachable.z - o.z) / 1.5
+  const approach = Math.hypot(reachable.x - o.x, reachable.z - o.z) / PX
   const r = i < 50 ? 5 : 7
   point(
     o.name,

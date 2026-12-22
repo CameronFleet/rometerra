@@ -1,0 +1,219 @@
+diff --git a/server/rome-mp/boss.ts b/server/rome-mp/boss.ts
+index 1b67e62..e753d25 100644
+--- a/server/rome-mp/boss.ts
++++ b/server/rome-mp/boss.ts
+@@ -3,8 +3,9 @@ import type { Foes, Foe, Fighter, Tele } from './foes.ts'
+ // Cacus's numbers come from the game (rome-game boss-data.js, exported with tools/export-boss.js), so the offline
+ // Cacus in the browser and this one fight the same.
+ import cacus from './cacus.json'
++import { map } from './map.ts'
+ export { cacus }
+-export const arena = { x: -191, z: 308 }
++export const arena = map.arena
+ const distance = (p: Fighter) => Math.hypot(p.x - arena.x, p.z - arena.z)
+ export const vitality = (count: number) => cacus.hp[0] + cacus.hp[1] * Math.max(0, Math.min(8, count) - 1)
+ export const phase = (f: Foe) => (f.hp * 4 <= f.max ? 3 : f.hp * 5 <= f.max * 3 ? 2 : 1)
+diff --git a/server/rome-mp/foes.ts b/server/rome-mp/foes.ts
+index c7efd4d..e675559 100644
+--- a/server/rome-mp/foes.ts
++++ b/server/rome-mp/foes.ts
+@@ -24,7 +24,7 @@
+ //   {t:'tele', id, k, sh, x, z, r, r2, a, w, ms, n}           a telegraphed attack lands in ms milliseconds
+ //   {t:'boom', id, hit:[playerIds]}                           it landed
+ //   {t:'fsay', k, m}                                          a foe shouts (boss lines)
+-import turfTable from './turf.json'
++import { map } from './map.ts'
+ 
+ export const ROUND_MS = 600 // one combat tick, as in the game
+ export const SEE = 120 // you see foes within 120 m, like players
+@@ -199,7 +199,7 @@ export function createFoes(opts: { send: (pid: number, o: unknown) => void; rand
+     nextFoe = BOSS_ID,
+     roundClock = 0,
+     last = clock()
+-  for (const row of opts.table || (turfTable as any[])) {
++  for (const row of opts.table || (map.turf as any[])) {
+     const f = rival(row, clock)
+     foes.set(f.id, f)
+   }
+diff --git a/server/rome-mp/little-stalling-rome-mp2.service b/server/rome-mp/little-stalling-rome-mp2.service
+new file mode 100644
+index 0000000..73ea1c4
+--- /dev/null
++++ b/server/rome-mp/little-stalling-rome-mp2.service
+@@ -0,0 +1,16 @@
++[Unit]
++Description=Via Sacra multiplayer, the bigger city (map 2): who's where, and chat. In memory only, nothing logged
++After=network.target
++StartLimitIntervalSec=0
++
++[Service]
++User=romemp
++Group=romemp
++Environment=BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 PORT=5502 MP_MAP=2 MP_TRUST_PROXY=1 MP_ORIGINS=https://rometerra.tirothepa.com
++ExecStart=/usr/local/bin/bun --smol --no-install --no-env-file /usr/local/lib/little-stalling/rome-mp/mp.ts
++# Players reconnect by themselves, so a restart costs them a second.
++KillSignal=SIGTERM
++TimeoutStopSec=5
++
++[Install]
++WantedBy=multi-user.target
+diff --git a/server/rome-mp/map.ts b/server/rome-mp/map.ts
+new file mode 100644
+index 0000000..bb7b3dd
+--- /dev/null
++++ b/server/rome-mp/map.ts
+@@ -0,0 +1,16 @@
++// Which Rome this process serves. The bigger city (map 2) has every place further out, so its players must never share
++// a room with map 1's: they would walk through each other's walls and fight rivals that stand elsewhere. Each map is
++// its own process with its own port and path; players on an old page stay on /mp, with the old process, untouched.
++//   MP_MAP unset or 1: /mp, exactly as before.   MP_MAP=2: /mp2, with the places in map2.json.
++// map2.json comes from the game: ROME_MAP=2 node tools/export-map.js (run it again whenever the city's plan changes).
++import turf1 from './turf.json'
++import map2 from './map2.json'
++type Row = [number, number, number, number, string, string]
++type Map = { path: string; bounds: { minX: number; maxX: number; minZ: number; maxZ: number }; arena: { x: number; z: number }; turf: Row[] }
++export const maps: Record<string, Map> = {
++  1: { path: '/mp', bounds: { minX: -1386, maxX: 1374, minZ: -1134, maxZ: 1060 }, arena: { x: -191, z: 308 }, turf: turf1 as Row[] },
++  2: { path: '/mp2', ...(map2 as Omit<Map, 'path'>) },
++}
++const asked = process.env.MP_MAP || '1'
++if (!Object.hasOwn(maps, asked)) throw Error('MP_MAP must be one of ' + Object.keys(maps))
++export const map = maps[asked]
+diff --git a/server/rome-mp/map2.json b/server/rome-mp/map2.json
+new file mode 100644
+index 0000000..b61636e
+--- /dev/null
++++ b/server/rome-mp/map2.json
+@@ -0,0 +1 @@
++{"bounds":{"minX":-1732,"maxX":1717,"minZ":-1417,"maxZ":1325},"arena":{"x":-239,"z":385},"turf":[[0,-204,93,1,"","Salt quay"],[1,-196,97,2,"","Salt quay"],[2,95,-26,4,"night","Subura"],[3,103,-22,5,"night","Subura"],[4,197,-372,8,"wild","North road"],[5,205,-368,9,"wild","North road"],[6,-151,172,3,"","Cattle market"],[7,-143,176,4,"","Cattle market"],[8,245,-146,6,"","Argiletum"],[9,253,-142,7,"","Argiletum"],[10,771,-159,10,"wild","Esquiline road"],[11,779,-155,11,"wild","Esquiline road"],[12,-1103,133,12,"wild","Janiculum pass"],[13,-1095,137,13,"wild","Janiculum pass"],[14,569,866,14,"wild","Appian tombs"],[15,577,870,15,"wild","Appian tombs"],[16,554,399,16,"","Caelian school"],[17,562,403,17,"","Caelian school"],[18,341,236,18,"","Flavian sand"],[19,349,240,19,"","Flavian sand"],[20,996,-813,20,"wild","Praetorian drill"],[21,1004,-809,21,"wild","Praetorian drill"],[22,1171,86,22,"wild","Aurelian frontier"],[23,1179,90,23,"wild","Aurelian frontier"],[24,-10,9,1,"","Forum steps"],[25,-4,11,2,"","Forum steps"],[26,5,10,2,"","Via Sacra"],[27,11,12,3,"","Via Sacra"],[28,-193,89,1,"","Amphora yard"],[29,-187,91,2,"","Amphora yard"],[30,85,-13,3,"night","Subura lanes"],[31,91,-11,4,"night","Subura lanes"],[32,-115,34,4,"","Velabrum"],[33,-111,33,5,"","Velabrum"],[34,-10,62,1,"","Market gardens"],[35,-4,64,2,"","Market gardens"]]}
+diff --git a/server/rome-mp/mp.ts b/server/rome-mp/mp.ts
+index d870ca8..0292294 100644
+--- a/server/rome-mp/mp.ts
++++ b/server/rome-mp/mp.ts
+@@ -1,6 +1,6 @@
+ // Via Sacra multiplayer: who's walking where, and chat. Bun, one process, everything in memory.
+ // No database, and nothing is logged: no names, messages or addresses (NOTES.md, Privacy).
+-// Caddy passes wss://rometerra.tirothepa.com/mp here (server/rome/rome.caddy). Saves stay in each phone.
++// Caddy passes wss://rometerra.tirothepa.com/mp (and /mp2, for the bigger city: map.ts) here (server/rome/rome.caddy). Saves stay in each phone.
+ //
+ // Client -> server: JSON text {t:'hi'|'say'|'emote'|'look'|'who'|'ping'}, and position as 7 binary bytes:
+ //   [1, x int16 LE (tenths of a metre), z int16 LE, yaw uint8 (1/256 turn), flags uint8 (2 = a deliberate jump, e.g. new game)]
+@@ -8,6 +8,7 @@
+ //   [2, count uint8, then count x (id uint16 LE, x int16 LE, z int16 LE, yaw uint8, 0)] - only players that moved.
+ import type { ServerWebSocket } from 'bun'
+ import { installBoss } from './boss.ts'
++import { map } from './map.ts'
+ import { createFoes } from './foes.ts'
+ import { checkName, uniqueName, chatText, spacer, bucket, clampMove, look, ipKey, CHAT_GAP_MS } from './rules.ts'
+ 
+@@ -226,8 +227,8 @@ export function start(port = PORT) {
+     port,
+     fetch(req, srv) {
+       const url = new URL(req.url)
+-      if (url.pathname === '/up' || url.pathname === '/mp/up') return new Response('ok', { headers: { 'Cache-Control': 'no-store' } })
+-      if (url.pathname !== '/mp') return new Response('Not here', { status: 404 })
++      if (url.pathname === '/up' || url.pathname === map.path + '/up') return new Response('ok', { headers: { 'Cache-Control': 'no-store' } })
++      if (url.pathname !== map.path) return new Response('Not here', { status: 404 })
+       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket only', { status: 426 })
+       if (!ORIGINS.includes(req.headers.get('origin') || '')) return new Response('Not from here', { status: 403 })
+       if (!joins(Date.now())) return new Response('Slow down', { status: 429 })
+diff --git a/server/rome-mp/rules.ts b/server/rome-mp/rules.ts
+index 99a647e..106ccc5 100644
+--- a/server/rome-mp/rules.ts
++++ b/server/rome-mp/rules.ts
+@@ -1,6 +1,8 @@
+ // The rules for Via Sacra's multiplayer: names, chat, rate limits and the speed check.
+ // Pure functions, so `bun test` can try them without a network.
+ 
++import { map } from './map.ts'
++
+ // The word lists are rot13 so this file doesn't read as a list of insults. `rot` turns them back.
+ const rot = (s: string) => s.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97))
+ // Bad wherever they appear inside a word ("xfuckx").
+@@ -127,7 +129,7 @@ export function bucket(rate: number, burst: number) {
+ // Lucius's fastest walk is about 19 m/s (sandals, running, a long route). Allow some slack for lag bursts.
+ export const MAX_SPEED = 30,
+   SLACK = 3
+-export const BOUNDS = { minX: -1386, maxX: 1374, minZ: -1134, maxZ: 1060 }
++export const BOUNDS = map.bounds
+ const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+ /**
+  * Where a player may be, given where they were `dt` seconds ago and where they say they are now.
+diff --git a/server/rome/rome.caddy b/server/rome/rome.caddy
+index 372ce80..9e26f43 100644
+--- a/server/rome/rome.caddy
++++ b/server/rome/rome.caddy
+@@ -28,6 +28,24 @@ rometerra.tirothepa.com {
+ 			stream_close_delay 10m
+ 		}
+ 	}
++	# The bigger city (map 2) has a process of its own, so that players on an old page never meet it.
++	@mp2 path /mp2 /mp2/up
++	handle @mp2 {
++		header Cache-Control no-store
++		reverse_proxy 127.0.0.1:5502 {
++			# The service counts connections per address (scrambled, in memory, never logged), so it gets the address
++			# in one header of our own. Nothing else about the visitor goes through.
++			header_up X-Real-IP {remote_host}
++			header_up -X-Forwarded-For
++			header_up -X-Forwarded-Host
++			header_up -X-Forwarded-Proto
++			header_up -Cookie
++			header_up -Referer
++			header_up -User-Agent
++			# Keep players connected while Caddy reloads for another site's deploy.
++			stream_close_delay 10m
++		}
++	}
+ 	handle {
+ 		root * /srv/www/rome/current
+ 		encode zstd gzip
+diff --git a/server/rome/rome.sh b/server/rome/rome.sh
+index 7e89156..c27bf94 100755
+--- a/server/rome/rome.sh
++++ b/server/rome/rome.sh
+@@ -32,6 +32,14 @@ if ! mpup; then
+   fi
+   no "the multiplayer service didn't start (journalctl -u $UNIT), so the old one is back. Nothing else was changed."
+ fi
++# The bigger city's process (map 2, port 5502): the same code with MP_MAP=2. If it won't start, players of map 2 are
++# offline and nothing else is touched, so it never stops a deploy; it does say so.
++UNIT2=little-stalling-rome-mp2
++install -m 644 "$HERE/rome-mp/$UNIT2.service" "$ROOT/etc/systemd/system/$UNIT2.service"
++mkdir -p "$ROOT/etc/systemd/system/$UNIT2.service.d"; ln -sfn /usr/local/lib/little-stalling/limits.conf "$ROOT/etc/systemd/system/$UNIT2.service.d/limits.conf"
++systemctl daemon-reload; systemctl enable "$UNIT2" >/dev/null 2>&1 || true; systemctl restart "$UNIT2" || true
++up2=no; for _ in $(seq 15); do [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:5502/mp2/up || true)" = 200 ] && { up2=yes; break; }; sleep 1; done
++[ $up2 = yes ] || echo "WARNING: $UNIT2 didn't start (journalctl -u $UNIT2). /mp is fine; map 2 players will be offline." >&2
+ rm -rf "$LIB.old"; rm -f "$UNITF.old"
+ 
+ stamp=$(date -u +%Y%m%d-%H%M%S)
+@@ -48,4 +56,4 @@ systemctl reload caddy || { putback; systemctl reload caddy || true; no "Caddy w
+ rm -f "$BLOCK.bak"
+ # Keep the last five copies.
+ ls -1d "$BASE"/releases/* | sort | head -n -5 | xargs -r rm -rf
+-echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp"
++echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp and $(systemctl is-active $UNIT2) at /mp2"
+diff --git a/site b/site
+index 1610dbc..7b4ffe2 100755
+--- a/site
++++ b/site
+@@ -76,7 +76,9 @@ case ${1:-} in
+     done
+     # Via Sacra's multiplayer service answers at /mp/up.
+     if [ -n "${ROME_URL:-}" ]; then
+-      if said=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "$ROME_URL/mp/up" 2>&1) && [ "$said" = 200 ]; then echo "OK $ROME_URL/mp"; else echo "NOT OK $ROME_URL/mp: $said"; bad=1; fi
++      for m in mp mp2; do
++        if said=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "$ROME_URL/$m/up" 2>&1) && [ "$said" = 200 ]; then echo "OK $ROME_URL/$m"; else echo "NOT OK $ROME_URL/$m: $said"; bad=1; fi
++      done
+     fi
+     exit $bad ;;
+   rome)
+@@ -85,7 +87,7 @@ case ${1:-} in
+     (cd "$R" && npm run build) > "$TMP/build" 2>&1 || { tail -20 "$TMP/build"; no "the build failed. Nothing has been sent."; }
+     echo "rome $(git -C "$R" log -1 --format='%h %s')$( [ -z "$(git -C "$R" status --porcelain --untracked-files=no)" ] || echo ' (plus uncommitted changes)')"
+     mkdir -p "$TMP/send/rome-mp"; cp server/rome/rome.sh server/rome/rome.caddy "$TMP/send/"; cp -R "$R/dist" "$TMP/send/dist"
+-    cp server/rome-mp/*.ts server/rome-mp/*.json server/rome-mp/little-stalling-rome-mp.service "$TMP/send/rome-mp/"
++    cp server/rome-mp/*.ts server/rome-mp/*.json server/rome-mp/*.service "$TMP/send/rome-mp/"
+     (cd test && bun test ./rome-mp.test.ts ./rome-foes.test.ts ./rome-boss.test.ts) > "$TMP/mptest" 2>&1 || { tail -30 "$TMP/mptest"; no "the multiplayer tests failed. Nothing has been sent."; }
+     # Only the game's own kinds of file (dist/ is built from an allowlist in files.js); anything else stops it.
+     odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' -o -name '.*' ! -name . -o ! -type f ! -type d)

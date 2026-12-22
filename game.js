@@ -1,3 +1,5 @@
+import { LIVE, MAP } from './extent.js'
+import { openFile } from './mapsave.js'
 import { jobs } from './jobs.js'
 import { equipment, newKit, validKit } from './kit.js'
 import { mission } from './chronicle.js'
@@ -137,6 +139,7 @@ export function replaceSave(s, incoming) {
     'unclePending',
     'legion', // Round 13: The Muster Line progress (optional)
     'later', // M3 (stow.js)
+    'maps', // places on a later map (mapsave.js)
     ...v3Keys, // M1: save v3 keys, the opening gate and reserved keys
   ])
     if (Object.hasOwn(incoming, key)) s[key] = incoming[key]
@@ -145,11 +148,12 @@ export function replaceSave(s, incoming) {
 const isDropped = ({ k, n }) =>
   typeof k === 'string' &&
   (k === 'coin' || Object.hasOwn(items, k) || ((Object.hasOwn(upgrades, k) || Object.hasOwn(equipment, k)) && n === 1))
-export const saveKey = 'via-sacra-1'
+// A trial of another map (extent.js) has a slot of its own: it never reads or writes the ordinary save.
+export const saveKey = 'via-sacra-1' + (MAP.version === LIVE ? '' : ':trial-map' + MAP.version)
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 export function restore(raw, fallback = fresh()) {
   try {
-    const s = JSON.parse(raw)
+    const s = openFile(JSON.parse(raw)) // the size of the city it was made in (mapsave.js)
     for (const key of Object.keys(s)) if (/^(skip|shortcut|pending.?jump|teleport)/i.test(key)) delete s[key]
     if (s.test !== true || !count(s.testSince)) {
       delete s.test

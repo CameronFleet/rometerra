@@ -1,9 +1,9 @@
 // M3 (W3): the barge between Rome and Ostia. The rule for who may ride, where it lies, how a goal in the other place
 // becomes a walk to the quay, and the film of the first ride (its shots, cameras and lengths). Pure: no DOM, no
 // three.js; barge-view.js draws it and abroad.js runs it.
-import { city, plain } from './extent.js'
+import { plain } from './extent.js'
 import { regions, regionOf } from './regions.js'
-import { river } from './geography.js'
+import { bank, river } from './geography.js'
 import { PLACES, SHIPS, CX } from './ostia.js'
 import { beginner } from './tutorial.js'
 import { isOpen } from './gates.js'
@@ -24,7 +24,8 @@ export const markRide = (s, way) => ((s.flags ??= {})[SEEN[way]] = true)
 // ---- Where it lies ----
 // Rome: the open bank between the river and the wall, just below the Salt Quay. `at` is where he stands to go aboard
 // (and steps ashore), `man` the bargeman, `barge` the hull's middle. Ostia's hull is one of ostia.js SHIPS.
-const quay = { x: city(-213), z: city(142) }
+const [quayX, quayZ] = bank(-213, 142), // (on the water's edge)
+  quay = { x: quayX, z: quayZ }
 const hull = SHIPS.find((q) => q.id === 'barge')
 export const QUAYS = {
   rome: { id: 'barge-rome', world: 'rome', ...quay, man: { x: quay.x - 3, z: quay.z - 2 }, barge: { x: quay.x - 8.7, z: quay.z - 2.6, yaw: 0.46 } },

@@ -1,4 +1,5 @@
 // Multiplayer helpers with no screen or 3D in them, so node --test can check them (tests/multiplayer.test.js).
+import { MAP } from './extent.js'
 import { equipment, slots } from './kit.js'
 
 export const NAME_KEY = 'via-sacra-name'
@@ -16,12 +17,15 @@ export function nameProblem(raw) {
 }
 export const tidyName = (raw) => String(raw ?? '').trim().replace(/\s+/g, ' ')
 
-// Where the server is: this host's /mp over https. Plain http (npm start, the phone server) stays single-player,
+// Each map of the city has a room of its own (extent.js): players on an old page stay on /mp and never meet anyone who
+// sees other walls. Map 2 is on /mp2, a second process of the same service (tools/rome-mp2).
+export const ROOM = '/mp' + (MAP.version === 1 ? '' : MAP.version)
+// Where the server is: this host's room over https. Plain http (npm start, the phone server) stays single-player,
 // unless a test passes ?mp=ws://127.0.0.1:PORT/mp (loopback only).
 export function serverUrl(loc = location) {
   const q = new URLSearchParams(loc.search).get('mp')
-  if (q && /^ws:\/\/(127\.0\.0\.1|localhost):\d+\/mp$/.test(q)) return q
-  if (loc.protocol === 'https:') return 'wss://' + loc.host + '/mp'
+  if (q && /^ws:\/\/(127\.0\.0\.1|localhost):\d+\/mp\d*$/.test(q) && q.endsWith(ROOM)) return q
+  if (loc.protocol === 'https:') return 'wss://' + loc.host + ROOM
   return null
 }
 
