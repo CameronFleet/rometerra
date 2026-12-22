@@ -948,6 +948,8 @@ export function terraces(objects, before) {
           ? 4
           : elevation(o.x, o.z),
     ])
+  // The Temple of Vespasian is walked on the building's own floor, though the old map has no large building of that name: level at the plan's floor all the same.
+  if (PLAN) for (const q of PLAN.landmarks) if (q.id === 'vespasian') plans.push([{ x: q.x, z: q.z, width: q.w, depth: q.d, yaw: q.yaw, style: 'level' }, q.floor])
   for (const [{ x, z, width: w, depth: d, yaw = 0, style }, h] of plans) {
     const c = Math.cos(yaw),
       s = Math.sin(yaw),
@@ -1004,6 +1006,8 @@ export function terraces(objects, before) {
         contour[i] = h
       })
     }
+    // The court of the Dei Consentes too, last of all: Jupiter's terrace begins close behind it, and keeps its height.
+    for (const { x, z, w, d, floor } of PLAN.landmarks.filter((q) => q.id === 'consentes')) sweep(x, z, w, d, (i, a, b) => { if (Math.abs(a) <= w / 2 + 0.3 && Math.abs(b) <= d / 2 + 0.3) contour[i] = Math.round(floor * up) })
     // Under a house nobody enters the ground goes over from the floor's height to that outside well within its walls, not
     // across them: there it stood out of the base in teeth, the map's squares lying askew to the house.
     const RIM = 2.2, squares = new Map(), square = (x, z) => Math.floor(x / 32) + ',' + Math.floor(z / 32)

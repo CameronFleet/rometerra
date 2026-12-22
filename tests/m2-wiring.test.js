@@ -4,6 +4,7 @@
 // cutscene camera, the quest fights, the jar, the jobs, and the M1 puzzle audit.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import * as Q from '../quests.js'
 import { quests as registry } from '../quests/index.js'
 import { ink2Places, auctionData, auctionLots } from '../quests/ink-and-wax.js'
@@ -130,7 +131,7 @@ test('M2 awards: fixed XP inside the tier band, denarii, papers, unlocks and vow
   assert.deepEqual(registry.lepidus.rewards.kit, ['scribaring'])
 })
 
-test('M2 places are open ground, routed from Flavia’s office, and named for the HUD', () => {
+test('M2 places are open ground, routed from Flavia’s office, and named for the HUD', smaller, () => {
   for (const [id, pl] of Object.entries({ ...ink2Places, ...roadPlaces, 'vestals-house': hearthPlaces['vestals-house'], 'camenae-spring': hearthPlaces['camenae-spring'], 'apollo-medicus': hearthPlaces['apollo-medicus'] })) {
     assert.ok(places[id], id + ' registered')
     assert.ok(walkable(pl.x, pl.z), id + ' walkable')

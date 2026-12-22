@@ -81,11 +81,11 @@ index 0000000..bb7b3dd
 +export const map = maps[asked]
 diff --git a/server/rome-mp/map2.json b/server/rome-mp/map2.json
 new file mode 100644
-index 0000000..b61636e
+index 0000000..9d1231e
 --- /dev/null
 +++ b/server/rome-mp/map2.json
 @@ -0,0 +1 @@
-+{"bounds":{"minX":-1732,"maxX":1717,"minZ":-1417,"maxZ":1325},"arena":{"x":-239,"z":385},"turf":[[0,-204,93,1,"","Salt quay"],[1,-196,97,2,"","Salt quay"],[2,95,-28,4,"night","Subura"],[3,102,-22,5,"night","Subura"],[4,197,-372,8,"wild","North road"],[5,205,-368,9,"wild","North road"],[6,-151,172,3,"","Cattle market"],[7,-143,176,4,"","Cattle market"],[8,245,-146,6,"","Argiletum"],[9,253,-142,7,"","Argiletum"],[10,771,-159,10,"wild","Esquiline road"],[11,779,-155,11,"wild","Esquiline road"],[12,-1103,133,12,"wild","Janiculum pass"],[13,-1095,137,13,"wild","Janiculum pass"],[14,569,866,14,"wild","Appian tombs"],[15,577,870,15,"wild","Appian tombs"],[16,554,399,16,"","Caelian school"],[17,562,403,17,"","Caelian school"],[18,341,236,18,"","Flavian sand"],[19,349,240,19,"","Flavian sand"],[20,996,-813,20,"wild","Praetorian drill"],[21,1004,-809,21,"wild","Praetorian drill"],[22,1171,86,22,"wild","Aurelian frontier"],[23,1179,90,23,"wild","Aurelian frontier"],[24,-10,9,1,"","Forum steps"],[25,-4,11,2,"","Forum steps"],[26,5,10,2,"","Via Sacra"],[27,11,12,3,"","Via Sacra"],[28,-193,89,1,"","Amphora yard"],[29,-187,91,2,"","Amphora yard"],[30,85,-13,3,"night","Subura lanes"],[31,91,-11,4,"night","Subura lanes"],[32,-115,34,4,"","Velabrum"],[33,-111,33,5,"","Velabrum"],[34,-10,62,1,"","Market gardens"],[35,-4,64,2,"","Market gardens"]]}
++{"bounds":{"minX":-1732,"maxX":1717,"minZ":-1417,"maxZ":1325},"arena":{"x":-239,"z":385},"turf":[[0,-204,93,1,"","Salt quay"],[1,-196,97,2,"","Salt quay"],[2,95,-28,4,"night","Subura"],[3,102,-22,5,"night","Subura"],[4,197,-372,8,"wild","North road"],[5,205,-368,9,"wild","North road"],[6,-151,172,3,"","Cattle market"],[7,-143,176,4,"","Cattle market"],[8,245,-146,6,"","Argiletum"],[9,253,-142,7,"","Argiletum"],[10,771,-159,10,"wild","Esquiline road"],[11,779,-155,11,"wild","Esquiline road"],[12,-1103,133,12,"wild","Janiculum pass"],[13,-1095,137,13,"wild","Janiculum pass"],[14,569,866,14,"wild","Appian tombs"],[15,577,870,15,"wild","Appian tombs"],[16,554,399,16,"","Caelian school"],[17,562,403,17,"","Caelian school"],[18,341,236,18,"","Flavian sand"],[19,349,240,19,"","Flavian sand"],[20,996,-813,20,"wild","Praetorian drill"],[21,1004,-809,21,"wild","Praetorian drill"],[22,1171,86,22,"wild","Aurelian frontier"],[23,1179,90,23,"wild","Aurelian frontier"],[24,-10,9,1,"","Forum steps"],[25,-4,11,2,"","Forum steps"],[26,5,10,2,"","Via Sacra"],[27,11,12,3,"","Via Sacra"],[28,-193,89,1,"","Amphora yard"],[29,-187,91,2,"","Amphora yard"],[30,85,-13,3,"night","Subura lanes"],[31,91,-11,4,"night","Subura lanes"],[32,-109,34,4,"","Velabrum"],[33,-108,35,5,"","Velabrum"],[34,-10,62,1,"","Market gardens"],[35,-4,64,2,"","Market gardens"]]}
 diff --git a/server/rome-mp/mp.ts b/server/rome-mp/mp.ts
 index d870ca8..0292294 100644
 --- a/server/rome-mp/mp.ts
@@ -195,10 +195,10 @@ index 01410ab..84a9f7a 100755
 -echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp"
 +echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp and $(systemctl is-active $UNIT2) at /mp2"
 diff --git a/site b/site
-index 365bd31..d66ddb3 100755
+index 7d84055..3b9cb1f 100755
 --- a/site
 +++ b/site
-@@ -76,7 +76,9 @@ case ${1:-} in
+@@ -78,7 +78,9 @@ case ${1:-} in
      done
      # Via Sacra's multiplayer service answers at /mp/up.
      if [ -n "${ROME_URL:-}" ]; then
@@ -209,7 +209,7 @@ index 365bd31..d66ddb3 100755
      fi
      exit $bad ;;
    rome)
-@@ -84,8 +86,19 @@ case ${1:-} in
+@@ -86,8 +88,21 @@ case ${1:-} in
      R=$(eval echo "$ROME_REPO"); [ -f "$R/build.js" ] || no "no game at $R"
      (cd "$R" && npm run build) > "$TMP/build" 2>&1 || { tail -20 "$TMP/build"; no "the build failed. Nothing has been sent."; }
      echo "rome $(git -C "$R" log -1 --format='%h %s')$( [ -z "$(git -C "$R" status --porcelain --untracked-files=no)" ] || echo ' (plus uncommitted changes)')"
@@ -217,6 +217,8 @@ index 365bd31..d66ddb3 100755
 +    # rivals that stand somewhere else, or be alone.
 +    live=1; [ ! -f "$R/extent.js" ] || live=$(sed -n 's/^export const LIVE = \([0-9]*\).*/\1/p' "$R/extent.js")
 +    [[ $live =~ ^[0-9]+$ ]] || no "extent.js doesn't say which map is live. Nothing has been sent."
++    # Unless it says that nobody meets yet: then it never asks for /mp2, and this is how the server part itself gets there.
++    ! grep -qs '^export const TOGETHER = false' "$R/presence.js" || live=1
 +    mkdir -p "$TMP/send"
 +    if [ "$live" -ge 2 ]; then
 +      (cd "$R" && ROME_MAP=2 node tools/export-map.js) > "$TMP/map2.json" 2> "$TMP/map2err" || { tail -5 "$TMP/map2err"; no "the game couldn't say where its places are. Nothing has been sent."; }
@@ -229,9 +231,9 @@ index 365bd31..d66ddb3 100755
 +    cp server/rome-mp/*.ts server/rome-mp/*.json server/rome-mp/*.service "$TMP/send/rome-mp/"
      (cd test && bun test ./rome-mp.test.ts ./rome-foes.test.ts ./rome-boss.test.ts) > "$TMP/mptest" 2>&1 || { tail -30 "$TMP/mptest"; no "the multiplayer tests failed. Nothing has been sent."; }
      # Only the game's own kinds of file (dist/ is built from an allowlist in files.js); anything else stops it.
-     odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' ! -name ostia-town.json -o -name '.*' ! -name . -o ! -type f ! -type d)
+     odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' ! -name ostia-town.json ! -path './b/*/stream-baked/index.json' ! -path './b/*/stream-baked/far.bin' ! -path './b/*/stream-baked/near-[0-9]*.bin' -o -name '.*' ! -name . -o ! -type f ! -type d)
 diff --git a/test/rome.test.sh b/test/rome.test.sh
-index 4ca7a1e..a2377d2 100644
+index 82559ab..1d6d129 100644
 --- a/test/rome.test.sh
 +++ b/test/rome.test.sh
 @@ -5,12 +5,12 @@ W=$ROOT/srv/www/rome; mkdir -p "$W" "$ROOT/etc/caddy/sites" "$ROOT/etc/systemd/s
@@ -249,11 +251,24 @@ index 4ca7a1e..a2377d2 100644
  flat() { rm -rf "$T/send/dist"; mkdir "$T/send/dist"; echo "page $1" > "$T/send/dist/index.html"; echo "$1" > "$T/send/dist/world.js"; }
  build() { rm -rf "$T/send/dist"; mkdir -p "$T/send/dist/b/$1"; echo "page $1" > "$T/send/dist/index.html"; echo "$1" > "$T/send/dist/b/$1/world.js"; }
  go() { PATH=$T/bin:$PATH bash "$T/send/rome.sh" > "$T/out" 2>&1; }
-@@ -44,4 +44,7 @@ yes "no room, the live build also in a newer copy that goes: the live page has a
+@@ -44,12 +44,19 @@ yes "no room, the live build also in a newer copy that goes: the live page has a
  build d1; go; build d2; go; rel=$(ls "$W/releases" | tail -2 | head -1); ln -sfn "releases/$rel" "$W/current"; yes "back by hand" '[ "$(page)" = "page d1" ] && has d2'
  touch -t 202601010000 "$W"/releases/*; build d3; go; yes "and on: both sides of the step back are there" 'has d1 && has d2 && has d3'
  flat f2; go; yes "back to the old kind by a deploy: open pages keep their build" '[ "$(page)" = "page f2" ] && has d3'
 +build e1; go; touch "$ROOT/no-mp2"; build e2; go; yes "the second service is down, a game on map 1: it goes live and says so" '[ "$(page)" = "page e2" ] && grep -q WARNING $T/out'
 +build e3; touch "$T/send/needs-mp2"; ! go; yes "the same, a game on map 2: nothing goes live" 'grep -q "^STOPPED.*map 2" $T/out && [ "$(page)" = "page e2" ]'
 +rm "$ROOT/no-mp2"; go; yes "up again: it goes live" '[ "$(page)" = "page e3" ]'
+ # ./site rome sends the baked buildings (stream-baked/) and still nothing else that's new. The game, its address, ssh and the tests it runs first are pretend ones.
+ G=$T/game; mkdir -p "$G"; echo '{"scripts":{"build":"rm -rf dist && cp -R made dist"}}' > "$G/package.json"; echo > "$G/build.js"; git init -q "$G"; git -C "$G" -c user.name=x -c user.email=x@x commit -q --allow-empty -m x
+ printf '#!/bin/bash\ntar -tz > "%s"\n' "$T/sent" > "$T/bin/ssh"; printf '#!/bin/bash\n' > "$T/bin/bun"; chmod +x "$T/bin/ssh" "$T/bin/bun"
+-printf 'HOST=nowhere.invalid\nKEY=/dev/null\nROME_REPO=%s\nROME_URL=http://127.0.0.1:9\n' "$G" > "$T/conf"
++printf 'HOST=nowhere.invalid\nKEY=/dev/null\nROME_REPO=%s\nROME_URL=http://127.0.0.1:5502\n' "$G" > "$T/conf"
+ made() { rm -rf "$G/made" "$T/sent"; mkdir -p "$G/made/b/e1/stream-baked"; echo page > "$G/made/index.html"; for f in index.json far.bin near-12.bin; do echo x > "$G/made/b/e1/stream-baked/$f"; done; for f; do echo x > "$G/made/b/e1/$f"; done; }
+ sends() { PATH=$T/bin:$PATH CONF=$T/conf SSH_COMMAND=$T/bin/ssh bash ../site rome > "$T/out" 2>&1; }
+ made; sends; yes "the baked buildings are sent" '[ "$(grep -c "b/e1/stream-baked/[a-z]" $T/sent)" = 3 ]'
+ for f in other.bin index.json stream-baked/other.bin stream-baked/save.json; do made $f; ! sends; yes "but not $f" 'grep -q "mustn.t be sent: ./b/e1/$f" $T/out && [ ! -e $T/sent ]'; done
++# A game on map 2 that lets nobody meet yet (TOGETHER = false in presence.js) doesn't need /mp2: it is sent without needs-mp2. One that does is refused.
++touch "$ROOT/no-mp2"; mkdir -p "$G/tools"; echo "process.stdout.write(require('fs').readFileSync('$PWD/../server/rome-mp/map2.json', 'utf8'))" > "$G/tools/export-map.js"
++echo 'export const LIVE = 2' > "$G/extent.js"; echo 'export const TOGETHER = false' > "$G/presence.js"; made; sends; yes "map 2, playing alone, /mp2 is down: sent" '[ -s $T/sent ] && ! grep -q needs-mp2 $T/sent'
++echo 'export const TOGETHER = true' > "$G/presence.js"; made; ! sends; yes "map 2, playing together, /mp2 is down: refused" 'grep -q "/mp2/up doesn.t answer" $T/out && [ ! -e $T/sent ]'
  exit $r

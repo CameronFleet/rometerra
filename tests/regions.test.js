@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import * as T from 'three'
 import { regions, regionAt, regionOf, regionWalkable, regionNearest, packRegions, unpackSave, closeCells, reopen, artOf } from '../regions.js'
 import { BUILDINGS, CX } from '../ostia.js'
@@ -40,7 +41,7 @@ test('nearest finds open ground from the river and from inside a house', () => {
   reopen(ostia, shut)
   assert.ok(walkable(CX, 0))
 })
-test('a save made in Ostia comes back there, and an older build opens it at the quay', () => {
+test('a save made in Ostia comes back there, and an older build opens it at the quay', smaller, () => {
   const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
   s.ground = [{ id: 1, k: 'bread', n: 1, x: 0, z: 3, at: 1 }, { id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
   const out = JSON.parse(JSON.stringify(packRegions(s)))
@@ -67,7 +68,7 @@ test('a damaged region key costs the player nothing', () => {
   }
   assert.equal(unpackSave({ ground: [] }).abroad, undefined)
 })
-test('a save that says `region`, from before the key was renamed, still opens in Ostia', () => {
+test('a save that says `region`, from before the key was renamed, still opens in Ostia', smaller, () => {
   const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
   s.ground = [{ id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
   const { abroad, ...rest } = JSON.parse(JSON.stringify(packRegions(s)))
@@ -78,7 +79,7 @@ test('a save that says `region`, from before the key was renamed, still opens in
   const both = restore(JSON.stringify({ ...rest, abroad: { id: 'ostia', x: CX, z: 0 }, region: { ...abroad, x: CX + 3 } }), null)
   assert.deepEqual([both.x, both.ground.length], [CX, 1])
 })
-test('a place in a region left behind by an older build does not undo what was played since', () => {
+test('a place in a region left behind by an older build does not undo what was played since', smaller, () => {
   const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
   s.ground = [{ id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
   const old = { ...JSON.parse(JSON.stringify(packRegions(s))), x: 0, z: 3, gold: 90, played: 60 } // that build walked on and saved

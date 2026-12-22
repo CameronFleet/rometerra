@@ -56,9 +56,31 @@ for (const w of retaining.filter((q) => WRONG.test(q.id) && q.pts.length === 2))
   const part = at.slice(i0, i1 + 1).reverse()
   Object.assign(w, { pts: part.map(([s]) => [+(a + u * s).toFixed(2), +(b + v * s).toFixed(2)]), foot: part.map(([, f]) => +(f - 0.2).toFixed(2)), top: part.map(([, f, t]) => +Math.max(f, t).toFixed(2)), features: [] })
 }
+// Before the Temple of Concord two walls held up the same street, one two metres behind the other, with a hollow between:
+// the older one takes over where the turned stair's first piece ends. (Goes when the plan has one.)
+{
+  const [old, last, second] = ['302', 'turn-1l', 'turn-2l'].map((n) => retaining.find((q) => q.id === 'wall-capitoline-' + n))
+  if (old && last && second) Object.assign(old, { pts: [last.pts.at(-1), old.pts.at(-1)], top: [last.top.at(-1), old.top.at(-1)], features: [] }), (second.pts = [])
+}
+for (let i = retaining.length; i--; ) if (retaining[i].pts.length < 2) retaining.splice(i, 1)
 // Two small marks of the Forum as plan v3.5.8 has them: the Arch of Fabius stands across the Sacred Way, not along it, and
 // the Temple of Romulus looks at the street. (Goes when the plan in use has them.)
 for (const [id, to] of [['mark4', { yaw: 2.13, w: 16, d: 3.3 }], ['mark2', { yaw: 3.1416 }]]) Object.assign(buildings.find((q) => q.id === id), to)
+// Plain houses that hid a great building of the Forum from whoever walks up to it (reckoned from the street camera, 34 m behind him):
+// their lots stay empty. The Domus Publica (p7343, p7361), the Temple of Romulus (p7348, p2290), Castor from the Via Nova (p2074, p7363).
+{ const hide = new Set(['p7343', 'p7361', 'p7348', 'p2290', 'p2074', 'p7363']); for (let i = plots.length; i--; ) if (hide.has(plots[i].id)) plots.splice(i, 1) }
+// The Temple of Vespasian has its lot, and the lane from the Asylum's stair goes round its front instead of straight across
+// it, as plan v3.5.8 has both. (Goes when the plan in use has them.)
+if (!buildings.some((q) => q.id === 'vespasian')) {
+  buildings.push({ id: 'vespasian', name: 'Temple of Vespasian and Titus', x: -95, z: -51, yaw: 0.576, w: 13.75, d: 20.6, h: 15.5, floor: 3.9, entrances: [{ at: [-89.39, -42.36], facing: 0.576 }] })
+  Object.assign(roads.find((q) => q.id === 'alley-7'), {
+    pts: [[-107, -48], [-106, -46.5], [-105, -45], [-104, -43.5], [-102.83, -41.67], [-101.67, -39.83], [-100.5, -38], [-98.9, -36.2], [-97.3, -34.4], [-95.4, -35.05], [-93.51, -36.28], [-91.62, -37.51], [-89.74, -38.74], [-87.85, -39.97], [-85.92, -39.28], [-84, -38.6], [-84, -38]],
+    y: [3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.86, 3.82, 3.79, 3.79],
+    own: true, // (it keeps its heights: the ground falls away close beside it)
+  })
+  // The gully that is left between it and the Temple of Concord is closed ground: nobody could get in or out.
+  planting.push({ id: 'closed-vespasian', kind: 'scrub', closed: true, poly: [[-94.82, -63.4], [-92.14, -65.14], [-79.72, -46.02], [-82.4, -44.28]] })
+}
 // The Tabularium's lot is no longer than its walls: at the plan's 77.8 m its level ground cuts into the stair to the Asylum.
 for (const q of buildings) if (q.id === 'records' && q.w === 77.8) q.w = 73.6
 // Small monuments have ground of their own but are the game's marks, not its buildings (monuments.js). `turn`: a quarter that
@@ -95,7 +117,7 @@ const corners = { on: 0, off: [] }
     for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const u = (i / 6 - 0.5) * q.w, v = (j / 6 - 0.5) * q.d; at.push([q.x + u * c + v * s, q.z - u * s + v * c]) }
     // People walk on between it and the houses: a way of 2.4 m, or none at all where it stands against one.
     if (at.some(([x, z]) => roads.some((r) => near(r, x, z).d < r.half + (r.steps?.length ? 4 : clear)))) return 'street'
-    if (at.some(([x, z]) => plots.some((p) => boxed(p, x, z, 2.4)) || landmarks.some((p) => p.w && boxed(p, x, z, 3)))) return 'house'
+    if (at.some(([x, z]) => plots.some((p) => boxed(p, x, z, 2.4)) || [...landmarks, ...small].some((p) => p.w && boxed(p, x, z, 3)))) return 'house'
     if (at.some(([x, z]) => shrines.some((p) => boxed(p, x, z, 2.4)) || loose.some((l) => Math.hypot(l.x - x, l.z - z) < 3))) return 'thing'
     if (at.some(([x, z]) => closed.some((p) => inside(p.poly, x, z)))) return 'closed ground'
     if (at.some(([x, z]) => [...retaining, ...rock].some((w) => near(w, x, z).d < 4))) return 'wall or rock'
@@ -190,6 +212,38 @@ if (process.argv.includes('--variety')) {
       left--
     }
   }
+  // The large ones need more than a common lot: some neighbours, back to back, give way together. As near the Forum as there
+  // is level ground for it, on a lane or street and not far from a main street; nobody's home and no door to go in by among them.
+  const LARGE = [['baths/great', 26, 24, 'INSVLA'], ['domus/grand', 27, 24, 'DOMVS']], put = []
+  const beside = (r, x, z) => { let d = 1e9; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)) } return d - r.half }
+  const square = (q, m = 0) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), u = i * (q.w / 2 + m), v = j * (q.d / 2 + m); return [q.x + u * c + v * s, q.z - u * s + v * c] })
+  const over = (a, b, m = 0) => { const A = square(a, m), B = square(b); return [a, b].every((q) => [[Math.cos(q.yaw || 0), -Math.sin(q.yaw || 0)], [Math.sin(q.yaw || 0), Math.cos(q.yaw || 0)]].every(([x, z]) => { const P = A.map((p) => p[0] * x + p[1] * z), Q = B.map((p) => p[0] * x + p[1] * z); return Math.max(...P) > Math.min(...Q) + 0.05 && Math.max(...Q) > Math.min(...P) + 0.05 })) }
+  const bed = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }, free = (q) => !q.keep && q.front !== 'street'
+  const gone = new Set()
+  for (const [model, w, d, trade] of LARGE) {
+    for (const q of plots.filter((q) => free(q) && Math.hypot(q.x, q.z) > 100).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))) {
+      const c = Math.cos(q.yaw), s = Math.sin(q.yaw), k = (q.d - d) / 2
+      const o = [0, 4, -4, 7, -7, 10, -10].map((off) => ({ x: +(q.x + s * k + c * off).toFixed(2), z: +(q.z + c * k - s * off).toFixed(2), yaw: q.yaw, w, d })).find((o) => {
+        const front = [o.x + (s * d) / 2, o.z + (c * d) / 2], close = roads.filter((r) => beside(r, ...front) < 40)
+        if (put.some((p) => Math.hypot(p.x - o.x, p.z - o.z) < 150) || !main.some((r) => beside(r, ...front) < 25) || !close.some((r) => beside(r, ...front) < 3)) return false
+        const lots = plots.filter((p) => !gone.has(p) && Math.hypot(p.x - o.x, p.z - o.z) < 40 && over(p, o)), at = []
+        if (!lots.every(free) || lots.reduce((n, p) => n + p.w * p.d, 0) < w * d * 0.7 || lots.reduce((n, p) => n + p.w * p.d, 0) > w * d * 1.35) return false
+        for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const u = (i / 8 - 0.5) * w, v = (j / 8 - 0.5) * d; at.push([o.x + u * c + v * s, o.z - u * s + v * c]) }
+        if (at.some(([x, z]) => close.some((r) => beside(r, x, z) < 0.3)) || [...landmarks, ...small].some((p) => p.w && over(p, o, 1.5)) || shrines.some((p) => over(p, o, 1.5)) || loose.some((p) => over({ ...p, w: 1, d: 1 }, o, 1))) return false
+        const hs = at.map(([x, z]) => bedIn(bed, x, z))
+        return Math.max(...hs) - Math.min(...hs) < 0.6 && ((o.lots = lots), true)
+      })
+      if (!o) continue
+      const { lots, ...lot } = o
+      for (const p of lots) gone.add(p)
+      put.push({ ...lots[0], ...lot, id: 'large-' + model.replace('/', '-'), model, trade, group: 'large-' + model, touches: [], front: 'lane', y: 0 })
+      console.log('large:', model, lot.x, lot.z, 'in place of', lots.length)
+      break
+    }
+  }
+  for (let i = plots.length; i--; ) if (gone.has(plots[i])) plots.splice(i, 1)
+  plots.push(...put)
+  if (dressing.washing) dressing.washing = dressing.washing.filter((q) => !put.some((o) => over({ x: q.x, z: q.z, w: 6, d: 6, yaw: 0 }, o)))
   console.log('more of the rarer kinds along the main streets:', Object.entries(said).map((q) => q.join(' ')).join(', '))
 }
 const refused = { plan: meta.version, plots: [], roads: [], notes: [] }

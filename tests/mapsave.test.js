@@ -385,9 +385,8 @@ test('a step beside him: where an older build writes the save next to him, he co
       if (!(apart(p, q) < 25 && steps(p, q, 30) <= 30)) far.push([[p.x, p.z], [q.x, q.z], apart(p, q).toFixed(1), steps(p, q, 90)])
     }
   assert.ok(n > 300, n + ' tried')
-  // Plan v3.4.1: two metres of the stair up to the Asylum. After a round trip through the older build he stands at its foot, 8 m off.
-  assert.deepEqual(far.map(([p, q]) => [p, q]), [[[-81, -75], [-79, -67]], [[-80, -74], [-79, -67]]])
-  assert.ok(far.every(([, , off, round]) => off < 9 && round < 90), JSON.stringify(far))
+  // (Plan v3.4.1 had two, on the stair up to the Asylum: he came back at its foot. Since the Temple of Concord stands beside it there are none.)
+  assert.deepEqual(far, [])
 })
 test('a great building put where open ground was (plan v3.4.2): an older trial save comes out beside it, one made inside stays inside', async () => {
   const { greatAt } = await import('../great.js')

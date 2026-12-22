@@ -33,13 +33,22 @@ const wanted = {
   // Its lower rooms are drawn with their floor at 0 (the baker takes what is below for solid ground) and set down here.
   'house-griffins': { model: 'griffins', far: ['house', 'court'], near: ['house', 'court', 'hall', 'kitchen', 'ways', 'griffins', 'columns', 'yellow', 'cubes', 'shut'], footing: 1, flush: true, down: ['ways', 'griffins', 'columns', 'yellow', 'cubes'] },
   saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
+  aerarium: { far: [], near: ['vault', 'vaulting', 'fittings', 'treasure', 'leaf'] }, // (the treasury's vaults: a scene of their own, aerarium-view.js)
   works: { model: 'julia', far: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut'], near: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts'] },
+  consentes: { far: ['house', 'columns', 'gods', 'court'], near: ['house', 'columns', 'gods', 'court'] },
   juturna: { far: ['basin', 'twins', 'shrine', 'people'], near: ['basin', 'twins', 'shrine', 'people'] },
   castor: { far: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'] },
   mark4: { far: ['arch', 'statues', 'beside'], near: ['arch', 'statues', 'beside'] },
   mark3: { far: ['arch', 'bronzes'], near: ['arch', 'bronzes'] },
   mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },
+  concord: { far: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'] },
+  vespasian: { far: ['podium', 'temple', 'frieze', 'roof', 'people', 'cella'], near: ['podium', 'temple', 'frieze', 'roof', 'people', 'cella'] },
+  lapisniger: { far: ['stone'], near: ['stone'] },
+  mensae: { far: ['tables'], near: ['tables'] },
+  // (their few people are the city's own: great-seen.js)
+  vesta: { far: ['shrine'], near: ['shrine'], alone: true },
+  ...Object.fromEntries(['atrium', 'regia', 'publica'].map((k) => [k, { far: ['house'], near: ['house'], alone: true }])),
   rostra: { far: ['platform', 'bronzes', 'things'], near: ['platform', 'bronzes', 'things'] },
   // (under, deep: their footings, where the walls are not one even block)
   'house-hortensius': { model: 'hortensius', far: ['house', 'garden', 'shut'], near: ['house', 'garden', 'shut', 'hall', 'court'], under: [[-17.47, 17.47, -22.55, 19.17], [-7.9, 7.9, 19, 22.7]], deep: 1.2 },
@@ -130,7 +139,7 @@ for (const id of ids) {
   }
   // Who sits where, worked out here so the phone need not (great-view.js draws them with kit/crowd.js).
   const { crowd } = (await import(`../street/plan/${file}.js`)).default
-  if (crowd) {
+  if (crowd && !want.alone) {
     const people = fill(crowd.rows(), crowd.options), far = clumps(people, 4000)
     const row = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), p.stand ? 1 : 0, p.grade, p.cloth, p.mark, p.skin, p.hair, r(p.phase, 3), r(p.lean, 2), r(p.arms, 2), r(p.size, 2), r(p.round, 3), r(p.knee ?? 1, 2), r(p.glow, 2)]
     const clump = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), r(p.width, 2), p.heads, p.rgb.map((v) => r(v, 3)), p.top.map((v) => r(v, 3)), p.other.map((v) => r(v, 3)), r(p.when, 4), r(p.phase, 3), r(p.round, 3), r(p.glow, 2)]

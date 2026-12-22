@@ -37,7 +37,7 @@ test('what is only to be seen can be walked up to, and nobody stands in it', () 
   for (const o of sights) {
     const start = without(o, ...o.arrive), at = route({ x: 0, z: 3 }, sites[o.id])?.at(-1)
     assert.ok(at && Math.hypot(at.x - sites[o.id].x, at.z - sites[o.id].z) < 2 && walkable(Math.round(start.x), Math.round(start.z)), o.id)
-    for (const [x, z] of plot(o)) for (const [a, b, w, d] of o.boxes) { const [u, v] = within(o, x, z); assert.ok(Math.abs(u - a) > w / 2 || Math.abs(v - b) > d / 2, `${o.id} ${x},${z}`) }
+    for (const [x, z] of plot(o)) for (const [a, b, w, d, , , turn = 0] of o.boxes) { const [u, v] = within(o, x, z), c = Math.cos(turn), s = Math.sin(turn); assert.ok(Math.abs((u - a) * c - (v - b) * s) > w / 2 || Math.abs((u - a) * s + (v - b) * c) > d / 2, `${o.id} ${x},${z}`) }
   }
 })
 test('no walkable cell is in a wall, and no two that join are a jump apart', () => {

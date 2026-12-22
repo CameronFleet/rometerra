@@ -20,13 +20,18 @@ const root = new T.Group()
 city(root)
 root.updateMatrixWorld(true)
 const out = [], at = new T.Vector3()
-const { greats } = await import('../great.js')
+const { greats, without } = await import('../great.js')
+const { elevation } = await import('../geography.js')
 for (const o of greats) {
   if (!o.people?.length) continue
+  // (up: on an upper floor, or in a building nobody enters, whose floor the game does not know)
   const g = root.getObjectByName(o.id), group = g.children.find((q) => q.isGroup && !q.isMesh && q.children.length === o.people.length)
   o.people.forEach(([u, v, , who, up], i) => {
     at.setFromMatrixPosition(group.children[i].matrixWorld)
-    out.push([o.id, who, u, v, +(at.y - o.base - Math.max(floorAt(o, u, v) || 0, up > 1 ? up + (floorAt(o, u, v) || 0) : 0)).toFixed(2)])
+    const p = without(o, u, v), floor = floorAt(o, u, v) || 0
+    const under = Math.abs(floor) > 0.1 ? floor : elevation(p.x, p.z) - o.base // (outside, the ground may slope)
+    const own = up > 0.1 && floor < 0.6 && !(floor > 0.1 && up < 1) ? up : 0
+    out.push([o.id, who, u, v, +(at.y - o.base - under - own).toFixed(2)])
   })
 }
 console.log('FEET ' + JSON.stringify(out))

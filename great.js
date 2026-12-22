@@ -5,6 +5,9 @@
 //
 // The room is drawn only once it has been fetched. Until then its doors are shut: `barred` keeps Lucius out. The ground
 // inside is open in the walking grid all the time, so routes and saves in there stay good.
+import { lookedAt } from './great-seen.js'
+import lapis, { height as lapisFloor } from './tools/street/plan/lapisniger.js'
+import mensae, { height as mensaeFloor } from './tools/street/plan/mensae.js'
 import { PLAN } from './city-plan.js'
 import pantheon, { D, height as pantheonFloor } from './tools/street/plan/pantheon.js'
 import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as arenaFloor, rings } from './tools/street/plan/colosseum.js'
@@ -28,6 +31,9 @@ import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
 import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
 import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
+import concord, { D as CC, height as concordFloor } from './tools/street/plan/concord.js'
+import vespasian, { D as VE, height as vespasianFloor } from './tools/street/plan/vespasian.js'
+import consentes, { height as consentesFloor } from './tools/street/plan/consentes.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -42,6 +48,7 @@ const twinsFloor = (u, v) => { const h = castorFloor(u, v); return v > 15.6 && v
 const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
 const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
+  ...lookedAt,
   ...houses,
   pantheon: {
     name: 'Pantheon',
@@ -620,11 +627,95 @@ const define = {
     sooner: 40,
     people: [[1.4, 6.1, 3.5, 'citizen'], [-2.6, 6.4, 2.7, 'scribe']],
   },
+  // The Temple of Concord, below the Tabularium: its room lies crosswise behind a narrower porch, fourteen steps up between two blocks.
+  concord: {
+    name: 'Temple of Concord',
+    airy: true,
+    plan: { ...concord, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [14.25, 10.5],
+    height: concordFloor,
+    slope: (u, v) => {
+      const run = v - CC.porch.front
+      return run > 0 && run < CC.steps * CC.tread && concordFloor(u, v) !== null && Math.abs(u) < CC.stair.half ? clamp(CC.high - CC.rise * (run / CC.tread + 0.5), 0, CC.high) : null
+    },
+    room: (u, v) => (concordFloor(u, v) ?? 0) > CC.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.4], // the porch, before her door
+    heart: [0, 2.4],
+    arrive: [0, 13],
+    front: [4, 18],
+    ceiling: (u, v) => (Math.abs(u) < CC.low.x && v < CC.low.front ? CC.top - 0.4 : 99),
+    low: 0,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, crowning: 110, guards: 80, people: 70, cella: 60 },
+    sooner: 50,
+    people: [[9.3, 13.3, 3.4, 'vendor'], [-3.6, 12.6, 2.8, 'citizen'], [1.2, 14.8, 3.3, 'eques'], [-4.2, 1.2, -1.5, 'citizen']],
+  },
+  // The Temple of the deified Vespasian and Titus, between Concord and the lane from the Asylum's stair: the steps run up between
+  // the feet of the front columns, and he goes through the middle gap. On Concord's side the hill falls away under its foundation.
+  vespasian: {
+    name: 'Temple of Vespasian',
+    airy: true,
+    arch: true, // (new on this map: no plain building of the old one makes way for it)
+    looks: 'temple',
+    plan: { ...vespasian, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [6.875, 10.3],
+    height: vespasianFloor,
+    slope: (u, v) => {
+      const run = v - VE.podium.front
+      return run > 0 && run < VE.steps * VE.tread && Math.abs(u) < VE.stair.half && vespasianFloor(u, v) !== null ? clamp(VE.high - VE.rise * (run / VE.tread + 0.5), 0, VE.high) : null
+    },
+    room: (u, v) => (vespasianFloor(u, v) ?? 0) > VE.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.2], // the porch, before the gods' door
+    heart: [0, 2.2],
+    arrive: [0, 12.6],
+    front: [4, 14],
+    ceiling: (u, v) => (Math.abs(u) < VE.beams.x && v < VE.beams.front ? VE.top - 0.4 : 99),
+    low: 0,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, frieze: 90, roof: 110, people: 70, cella: 60 },
+    sooner: 50,
+    people: [[-3.2, 12.4, 2.6, 'citizen'], [2.9, 11.9, -2.7, 'eques'], [-3.4, 1.4, 1.2, 'scribe']],
+  },
+  // The Portico of the Dei Consentes, on its terrace over the Forum: twelve gilt gods between columns that meet at an angle, and a
+  // paved court before them. One comes in from the street in front; the gods look to the side, over the wall, at the square.
+  consentes: {
+    name: 'Dei Consentes',
+    airy: true,
+    plan: consentes,
+    plot: [5, 7.5],
+    height: consentesFloor,
+    slope: () => null,
+    room: (u, v) => Math.abs(u) < 5 && Math.abs(v) < 7.5 && consentesFloor(u, v) !== null, // (the court)
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 0],
+    heart: [0, 0], // in the court, before the gods
+    arrive: [1.5, 9],
+    front: [3, 10],
+    ceiling: () => 99,
+    low: 0,
+    outer: 'house',
+    inner: ['court'],
+    doors: {},
+    draw: { house: 110, columns: 90, gods: 90, court: 60 },
+    sooner: 40,
+    people: [[2.6, 4.9, -2.2, 'citizen']],
+  },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
   castor: {
     name: 'Temple of Castor and Pollux',
-    doors: {}, // (none that shut)
     airy: true,
     plan: { ...castor, inside: { quests: [], light: { day: {}, dusk: {} } } },
     yaw: castor.place.yaw,
@@ -657,7 +748,6 @@ const define = {
   // The spring of Juturna: the twins and their horses in the basin, the little shrine, the well. One walks round it.
   juturna: {
     name: 'Lacus Juturnae',
-    doors: {}, // (none that shut)
     airy: true,
     sight: true, // to be seen from round it, no place to go into
     plan: juturna,
@@ -804,6 +894,58 @@ const define = {
     draw: { outside: 90, panels: 160 },
     sooner: 40,
     people: [],
+  },
+  // The Black Stone on the Comitium, fenced: one walks round it.
+  lapisniger: {
+    name: 'Lapis Niger',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: -8, z: -63.2, yaw: -0.7854, w: 4.4, d: 3.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: lapis,
+    plot: [2.6, 2.1],
+    h: 1.4,
+    height: lapisFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.9],
+    arrive: [0, 5],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'stone',
+    inner: [],
+    doors: {},
+    draw: { stone: 60 },
+    sooner: 30,
+    people: [[-1.9, 3.1, 2.8, 'citizen'], [3.2, 0.6, -1.7, 'scribe']],
+  },
+  // Four money changers' tables before the Basilica Aemilia; people pass between them.
+  mensae: {
+    name: 'The bankers’ tables',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: 10.34, z: -29.77, yaw: -0.4887, w: 14, d: 2.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: mensae,
+    plot: [7.1, 1.5],
+    h: 2,
+    height: mensaeFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2],
+    arrive: [0, 4],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'tables',
+    inner: [],
+    doors: {},
+    draw: { tables: 60 },
+    sooner: 30,
+    people: [[-4.9, 1.9, -2.6, 'eques'], [2.9, 1.9, -2.5, 'citizen'], [0, -2, 1.5, 'vendor']],
   },
   ...baths,
 }
@@ -971,4 +1113,24 @@ export function sunlit(o, x, z) {
   if (!sun) return 0
   const [u, v] = within(o, x, z)
   return 1 - smooth(Math.hypot(u - sun.at[0], v - sun.at[1]), sun.radius - 0.4, sun.radius + 0.35)
+}
+// Forums whose roof lies between the lens and him: the line goes in from above, through what is over a covered walk, a room or a
+// passage. (Their boxes are walls and columns: a line that passes between two columns would leave him hidden under the roof.)
+const FORUMS = Object.values(greats).filter((o) => o.set)
+export function roofsBetween(eye, him, out = new Set()) {
+  out.clear()
+  const dx = him.x - eye.x, dy = him.y - eye.y, dz = him.z - eye.z, n = Math.ceil(Math.hypot(dx, dy, dz) * 2)
+  if (dy >= 0 || n > 400) return out // (from below, or from high over the city)
+  for (const o of FORUMS) {
+    if (Math.hypot(him.x - o.x, him.z - o.z) > Math.hypot(o.w, o.d) / 2 + n / 2) continue
+    let over = 0 // how high above a roof the line is, where it is over one
+    for (let i = 0; i <= n; i++) {
+      const [u, v] = within(o, eye.x + (dx * i) / n, eye.z + (dz * i) / n)
+      const roof = Math.abs(u) < o.w / 2 && Math.abs(v) < o.d / 2 && o.room(u, v) ? o.ceiling(u, v) : 99, up = eye.y + (dy * i) / n - o.base - roof
+      // Down through it, or out at its edge through the beams and the storey over the columns.
+      if (roof < 20 ? (over && up <= 0) || (up > 0 && up < 0.6) : over && over < 3.5) { out.add(o); break }
+      over = roof < 20 && up > 0 ? up : 0
+    }
+  }
+  return out
 }

@@ -2,6 +2,7 @@
 // story gates, calendar, vows, gear tiers, city mood, Athletics.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fresh, restore, replaceSave, skills, task, options, price, items, craft, visitHome, level as gameLevel } from '../game.js'
 import { newJourney } from '../tutorial.js'
@@ -16,8 +17,9 @@ import { cityMood, scaled, stallOpen, busier, moods } from '../city-mood.js'
 import { athletics } from '../training.js'
 import { hitSkill } from '../brawl.js'
 import { flag } from '../quests.js'
+import { saveText } from './save-text.js'
 import { cleanLegion } from '../legion.js' // M2-W12
-const load = (s) => restore(JSON.stringify(s), null)
+const load = (s) => restore(saveText(s), null)
 const fixture = (f) => readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8')
 
 test('XP curve: old curve to level 10, +8.5% a level after, cap 60 (M0 numbers)', () => {
@@ -83,7 +85,7 @@ test('Missile, Pietas, Athletics and Metalwork each have a training method', () 
   assert.equal(s.xp.Metalwork, 20)
 })
 const v2 = readdirSync(new URL('./fixtures/', import.meta.url)).filter((f) => /^v2-.*\.json$/.test(f))
-test('real v2 saves from 9ed42e4 restore, migrate to v3 and keep everything', () => {
+test('real v2 saves from 9ed42e4 restore, migrate to v3 and keep everything', smaller, () => {
   assert.ok(v2.length >= 5)
   for (const f of v2) {
     const old = JSON.parse(fixture(f))
