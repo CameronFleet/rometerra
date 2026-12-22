@@ -119,13 +119,14 @@ const short = () => {
 }
 function tick() {
   if (!box.classList.contains('open')) return
-  $('.now').textContent = short()
+  const fresh = Date.now() - began < 60000 && globalThis.romeNews?.length ? '\nNew: ' + romeNews.join('\n') : ''
+  $('.now').textContent = 'build ' + globalThis.rome?.build + '\n' + short() + fresh
   $('.bad').textContent = [restarts[0] && Date.now() - began < 180000 && before && !before.left ? restarts[0].text : '', errors.length ? errors.length + ' error(s): ' + errors.at(-1) : ''].filter(Boolean).join('\n')
 }
 setInterval(tick, 1000)
 // Built before the tap: Safari lets a page copy only straight from it.
 const os = navigator.userAgent.match(/OS (\d+[_\d]*) like Mac/)?.[1].replaceAll('_', '.')
-const report = () => ['Rometerra test ' + globalThis.rome?.build + ' ' + location.search, new Date().toISOString(), text(), 'screen ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, os ? 'iOS ' + os : navigator.userAgent, ...restarts.map((r) => new Date(r.when).toISOString() + ' ' + r.text), slow.length ? 'Frames over 50 ms, the last ' + slow.length + ':' : 'No frame over 50 ms', ...slow, ...errors.slice(-6).map((e) => 'error: ' + e)].join('\n')
+const report = () => ['Rometerra test ' + globalThis.rome?.build + ' ' + location.search, ...(globalThis.romeNews || []).map((l) => 'new: ' + l), new Date().toISOString(), text(), 'screen ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, os ? 'iOS ' + os : navigator.userAgent, ...restarts.map((r) => new Date(r.when).toISOString() + ' ' + r.text), slow.length ? 'Frames over 50 ms, the last ' + slow.length + ':' : 'No frame over 50 ms', ...slow, ...errors.slice(-6).map((e) => 'error: ' + e)].join('\n')
 let ready = report()
 setInterval(() => (ready = report()), 1000)
 const say = (t) => { $('.copy').textContent = t; setTimeout(() => ($('.copy').textContent = 'Copy'), 2500) }

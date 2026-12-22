@@ -10,7 +10,7 @@ const wrap = (src, head) => {
   const from = src.indexOf(head), to = src.indexOf(head.startsWith('  ') ? '\n  }\n' : '\n}\n', from), lines = src.slice(from, to).split('\n')
   if (from < 0) throw Error('no ' + head)
   let n = 0
-  const out = lines.map((l) => { const m = l.match(/^(\s+)((?:[A-Za-z_$][\w$]*(?:\?\.|\.)?)+\(.*\))(\s*\/\/.*)?$/); if (!m || /^\s*(if|for|while|switch|return|requestAnimationFrame|function)\b/.test(l) || (l.match(/\(/g) || []).length !== (l.match(/\)/g) || []).length) return l; n++; return `${m[1]}__tm(${JSON.stringify(m[2].slice(0, 34))}, () => ${m[2]})` })
+  const out = lines.map((line) => { const l = line.replace(/ \/\/ .*$/, ''), m = l.match(/^(\s+)((?:[A-Za-z_$][\w$]*(?:\?\.|\.)?)+\(.*\))(\s*\/\/.*)?$/); if (!m || /^\s*(if|for|while|switch|return|requestAnimationFrame|function)\b/.test(l) || (l.match(/\(/g) || []).length !== (l.match(/\)/g) || []).length) return line; n++; return `${m[1]}__tm(${JSON.stringify(m[2].slice(0, 34))}, () => ${m[2]})` })
   console.log(head.trim(), n, 'calls timed')
   return src.slice(0, from) + out.join('\n') + src.slice(to)
 }
