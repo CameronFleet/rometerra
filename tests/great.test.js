@@ -243,3 +243,12 @@ test('those in a hall stand on its floor, not above it', async () => {
   assert.ok(feet.length > 8, feet.length + ' about')
   assert.ok(feet.every((n) => n > -0.02 && n < 0.15), 'feet above the floor: ' + feet)
 })
+
+test('each has its height, and a file for every piece the game may ask for', async () => {
+  const { existsSync } = await import('node:fs')
+  for (const o of greats) {
+    assert.ok(o.h > 0, o.id + ' has no height: it would never be drawn in full')
+    const { sun } = o.plan.inside
+    for (const k of [...Object.keys(o.draw), ...(o.arch ? [] : Object.keys(o.doors || { shut: 1 })), ...[o.inner].flat(), ...(o.plan.crowd ? ['crowd'] : []), ...(sun ? [sun.patch, sun.shaft] : [])]) assert.ok(existsSync(new URL(`../great-${o.id}-${k}.js`, import.meta.url)), `${o.id}: no file for ${k}`)
+  }
+})
