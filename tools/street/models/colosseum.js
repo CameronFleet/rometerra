@@ -531,13 +531,9 @@ function sand(b) {
   for (let j = 0; j < steps.length - 1; j++) for (let i = 0; i < n; i++) { const q = b.jit(hue[j], 0.02), f = steps[j], g = steps[j + 1]; if (g) b.quad(p(i, f), p(i + 1, f), p(i + 1, g), p(i, g), q); else b.tri(p(i, f), p(i + 1, f), [0, S, 0], q) }
   const flat = (x, z, w, d, y, col, r = 0) => b.at(x, S + y, z, () => b.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], col), r)
   const lid = (x, z, w, d, r) => { flat(x, z, w, d, 0.02, 0x8a5434, r); flat(x, z, w - 0.16, d - 0.16, 0.035, DARK, r); for (let k = 0; k < 4; k++) { const o = (k - 1.5) * ((w - 0.2) / 4); flat(x + cos(r) * o, z - sin(r) * o, (w - 0.2) / 4 - 0.05, d - 0.2, 0.05, k % 2 ? 0xb97f4c : 0xc78d56, r) } }
-  // 28 lifts in a ring and 20 platforms along the middle: most lie under the sand, a few are swept bare or half bare
-  const drift = (x, z, w, d, r, k) => { // sand blown back over a corner of the lid
-    const e = [-1, -0.45, 0.1, 0.55, 1].map((t, n) => [t * (w / 2 + 0.12), -d / 2 + d * (0.15 + 0.62 * fleck(k * 7 + n))])
-    b.at(x, S + 0.065, z, () => { for (let n = 0; n < 4; n++) { const [p, q] = [e[n], e[n + 1]]; b.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0, -d / 2 - 0.12], [p[0], 0, -d / 2 - 0.12], 0xefc887) } }, r)
-  }
-  for (const k of [3, 6, 10, 17, 22, 25]) { const t = ((k + 0.5) / 28) * 2 * pi, x = (a - 3.6) * sin(t), z = (c - 3.6) * cos(t); lid(x, z, 1.5, 1.1, t); if (k !== 6) drift(x, z, 1.5, 1.1, t, k) }
-  for (const [k, s] of [[1, 1], [4, -1], [8, 1], [9, -1]]) { lid((k - 4.5) * 4.4, s * 1.35, 2.2, 1.5, 0); if (k !== 9) drift((k - 4.5) * 4.4, s * 1.35, 2.2, 1.5, 0, k + 40) }
+  // 28 lifts in a ring and 20 platforms along the middle: most lie under the sand, a few are swept bare
+  for (const k of [3, 6, 10, 17, 22, 25]) { const t = ((k + 0.5) / 28) * 2 * pi, x = (a - 3.6) * sin(t), z = (c - 3.6) * cos(t); lid(x, z, 1.5, 1.1, t) }
+  for (const [k, s] of [[1, 1], [4, -1], [8, 1], [9, -1]]) { lid((k - 4.5) * 4.4, s * 1.35, 2.2, 1.5, 0) }
 }
 // ---- In the frame of a gate: z runs outwards from the middle, x across.
 const facing = (b, x0, x1, y0, y1, z, c, k = 1) => b.quad([x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], c, k, k) // looks to the sand (-z)
