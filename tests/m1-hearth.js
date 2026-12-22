@@ -13,6 +13,7 @@
 //  3. The loss path (iPhone): the advised combat line in the Journal, a lost fight wakes
 //     Lucius at the Esquiline gate, and Go starts the fight again from the quest step.
 // Screenshots: .playtest/m1-hearth/<size>-<nn>-<beat>.png. SIZE=iphone|desktop, PART=birds|beans|loss.
+import { onMap } from './m1-helpers.js'
 import assert from 'node:assert/strict'
 import { guideOff } from './guide-off.js'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -137,7 +138,7 @@ function bot(opts = {}) {
 async function play(size) {
   const phone = size === 'iphone'
   const browser = await webkit.launch()
-  const page = await browser.newPage(sizes[size])
+  const page = onMap(await browser.newPage(sizes[size]))
   await page.addInitScript(guideOff) // guide.js: no first-time cards in scripted play
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
