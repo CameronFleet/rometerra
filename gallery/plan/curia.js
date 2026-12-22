@@ -84,7 +84,7 @@ const outside = ['body', 'front', 'roof', 'shut'].map((piece) => ({ piece }))
 const within = ['body', 'front', 'roof', 'hall', 'hallfront', 'ceiling'].map((piece) => ({ piece }))
 const stand = (s, k, z, t = 0) => [s * (benchAt(k) - 0.75), z, (-s * pi) / 2 + t, tierTop(k)]
 const people = [
-  [-1.5, -5.6, 2.9, F], [-0.7, 1.6, 0.25, F], stand(1, 0, -3.4), stand(1, 1, -5.3), stand(1, 1, -2.9), stand(1, 2, -6.6), stand(1, 1, 3.2), stand(1, 0, 4.6, 0.4),
+  [1.9, -2.6, 2.9, F], [-0.7, 1.6, 0.25, F], stand(1, 0, -3.4), stand(1, 1, -5.3), stand(1, 1, -2.9), stand(1, 2, -6.6), stand(1, 1, 3.2), stand(1, 0, 4.6, 0.4),
   stand(-1, 0, -2.6), stand(-1, 1, -6.4), stand(-1, 1, -3.6), stand(-1, 2, -4.6), stand(-1, 0, 2.6), stand(-1, 2, 4.2), [-4.3, 8.4, 2.5, F],
   [-1.3, 16.8, 2.8], [5.6, 17.6, -2.4], [6.5, 16.9, -1.0], [-8.4, 18.4, 1.2], [-4.9, 12.2, 1.5, F],
 ]
