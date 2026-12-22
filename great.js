@@ -24,6 +24,7 @@ import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
 import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
+import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -555,6 +556,30 @@ const define = {
     draw: { podium: 80, temple: 80, roof: 80, things: 80 },
     sooner: 40,
     people: [[-2.2, 5.9, 2.9, 'citizen'], [2.5, 5.5, 2.8, 'vestal'], [-5.8, 3.6, 2.2, 'vendor']],
+  },
+  // The so-called Temple of Romulus: a round room behind a hollow front, its bronze door on the Sacra Via.
+  mark2: {
+    name: 'Temple of Romulus',
+    airy: true,
+    plan: romulus,
+    yaw: Math.PI,
+    size: [9.7, 9],
+    plot: [5.25, 4.9],
+    height: romulusFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 4.4],
+    arrive: [0, 8],
+    front: [3, 12],
+    ceiling: () => 99,
+    outer: 'round',
+    inner: ['things'],
+    draw: { round: 80, front: 80, halls: 80, things: 80 },
+    sooner: 40,
+    people: [[1.4, 6.1, 3.5, 'citizen'], [-2.6, 6.4, 2.7, 'scribe']],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
