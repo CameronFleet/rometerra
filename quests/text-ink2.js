@@ -5,6 +5,9 @@
 // Facts: each beat lists the facts.js keys its [H] lines rest on (rows in FACTS.md › M2). Everything else is [I].
 // Real people (Caesar, Metellus, Lepidus, Cicero, Balbus) only do what the sources say. Caesar stays offstage.
 import { BANNED as BANNED_M1, cast as castM1 } from './text-slice.js'
+import { MAP } from '../extent.js'
+// On the bigger map the Campus course goes round the amphitheatre; the Saepta is a street away (places-2.js).
+const bigger = MAP.version > 1
 
 // M1's list plus the habits of generic prose and a few more modern words. Checked by tests/text-ink2.test.js.
 export const BANNED = [
@@ -1092,12 +1095,12 @@ export const text = {
       finish: 'Seven. I came fourth at Olympia. You would have come fourth at the Circus. That is a compliment.',
     },
     campus: {
-      start: 'The Campus course: run, jump the ditch, under the fence, over the wall, round the Saepta pens and back.',
+      start: 'The Campus course: run, jump the ditch, under the fence, over the wall, round the ' + (bigger ? 'amphitheatre' : 'Saepta pens') + ' and back.',
       barks: [
         'Jump the ditch. Don’t study it. It hasn’t got anything to teach you.',
         'Under the fence. Lower. Lower. That’s how the voters do it.',
         'Over the wall. Hands, then knee, then the rest of you.',
-        'The pens are wooden. Don’t lean on them. Nobody leans on the vote.',
+        bigger ? 'Round the amphitheatre, not into it. The men in there get paid to be hit.' : 'The pens are wooden. Don’t lean on them. Nobody leans on the vote.',
         'Last stretch. The river’s there if you’re hot. It’s also there if you’re cold.',
       ],
       finish: 'Not bad. Your legs are learning. Your face hasn’t noticed yet.',
