@@ -13,7 +13,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { great as greats, within, within as onLot, clearAt } from './great.js'
+import { great as greats, within, within as onLot, clearAt, roofsBetween } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -280,7 +280,7 @@ export function createView(canvas, state) {
     nearSight = new Set() // ... or the wider one (keeps a faded building faded: no flicker at the edge)
   const chest = [{}, {}, {}]
   const sightTargets = []
-  const holding = new Set()
+  const holding = new Set(), roofed = new Set()
   let pull = 1
   // A faded building draws only its nearest surface (a depth-only twin of each mesh goes first), so its
   // walls, piers and roof don't stack into a murky haze over Lucius: one clear layer at GHOST_MIN.
@@ -1321,6 +1321,11 @@ export function createView(canvas, state) {
     else {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.soft, nearSight)
+      // A forum's roof over him, seen from above between two of its columns.
+      for (const f of roofsBetween(camera.position, chest[1], roofed)) {
+        const o = cut.find((q) => q.landmark === f)
+        if (o) ghosts.add(o), nearSight.add(o)
+      }
     }
     // Would the usual camera, as he set it, look at him through a great building? (Asked of that one, not of where the lens is
     // now, or it would go up, be clear, and come down again.)

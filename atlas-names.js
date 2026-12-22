@@ -38,7 +38,7 @@ const plan = new Map((PLAN?.landmarks || []).map((q) => [q.id, q]))
 const blocks = PLAN ? objects.filter((o) => (o.style || o.landmark || sites[o.kind]?.type === 'land') && o.kind !== 'sacra' && o.kind !== 'house' && Number.isFinite(o.width)) : []
 // The arches that have their models stand over the streets, and one building may hold another: the Column rises in the court
 // behind the Basilica Ulpia. Its place is where the building itself has it.
-const over = greats.filter((o) => o.arch).map((o) => ({ kind: o.id, style: o.looks || 'arch', x: o.x, z: o.z, width: o.w, depth: Math.max(o.d, 5), yaw: o.yaw, landmark: o, name: o.name }))
+const over = greats.filter((o) => o.arch && o.looks !== 'none').map((o) => ({ kind: o.id, style: o.looks || 'arch', x: o.x, z: o.z, width: o.w, depth: Math.max(o.d, 5), yaw: o.yaw, landmark: o, name: o.name }))
 const held = greats.flatMap((o) => (o.takes || []).filter((id) => /column/.test(id)).map((id) => { const at = without(o, 0, o.boxes.find((b) => b[4] === 0 && b[5] > 20)?.[1] ?? o.mid); return { kind: id, style: 'column', ...at, width: 5, depth: 5, yaw: o.yaw, landmark: o, span: 24, tall: 38 } }))
 export const built = [...blocks, ...over, ...held]
 function half(o) { return [Math.abs((o.width / 2) * Math.cos(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.sin(o.yaw || 0)), Math.abs((o.width / 2) * Math.sin(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.cos(o.yaw || 0))] }

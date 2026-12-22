@@ -4,6 +4,7 @@ import { baths, clues } from '../baths.js'
 import { chapters } from '../chronicle.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { readFileSync } from 'node:fs'
 import { Group, Vector3, PerspectiveCamera } from 'three'
 import { sites, walkable, nearest } from '../world.js'
@@ -23,8 +24,9 @@ import {
   resizeGesture,
   unproject,
 } from '../roads.js'
+import { saveText } from './save-text.js'
 const read = (k) => readFileSync(new URL(k, import.meta.url), 'utf8')
-const round = (s) => restore(JSON.stringify(s), null)
+const round = (s) => restore(saveText(s), null)
 test('Round 9 and 10 records survive with obsolete travel intentions discarded', () => {
   for (const sha of ['a30406d', '1af1a41']) {
     const old = JSON.parse(read('./fixtures/' + sha + '.json'))
@@ -65,7 +67,7 @@ test('resize gestures do not trigger travel, and the preference persists', () =>
   assert.equal(radarWidth(500, 390, 844), 234)
   assert.equal(round({ ...fresh(), radar: 162 }).radar, 162)
 })
-test('Capitoline ascent and descent use one rigid transform per actor and constant street FOV', () => {
+test('Capitoline ascent and descent use one rigid transform per actor and constant street FOV', smaller, () => {
   const g = new Group(),
     camera = new PerspectiveCamera(streetFov, 390 / 844)
   // M2-W11: on the Capitol's slope west of the Clivus Capitolinus (the rise at x = -65 was the terrace

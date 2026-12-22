@@ -1,0 +1,87 @@
+// The great imperial baths, as great.js takes its buildings. Measures, floors and walls are the models' own plans.
+import caracalla, { D, ROOMS, DOORS, doorsOut, inBlock, height as floor } from './tools/street/plan/caracalla.js'
+const { abs, hypot, min, max } = Math
+const inside = ([a, b, c, d], u, v, r = 0) => u > a - r && u < b + r && v > c - r && v < d + r
+const T = D.front, S = D.side, B = D.back, L = D.library, H = D.halls, Y = D.yard, F = D.F
+const lot = (u, v) => abs(u) < 119.8 && abs(v) < 116.4
+const books = (u, v) => inside([L.x0, L.x1, 96.2, L.z1], u, v)
+// Where each vault begins, above the bath house's floor.
+const HIGH = { side: 8.9, change: 7, vest: 9.4, flank: 10.2, cold: 14.9, north: 9.4, south: 5, warm: 6.5, passage: 3.7, care: 6, sweat: 5.4 }
+// The nearest of the six doors to the outside: [how far, which kind (0: to the side halls, 1: to the yards, 2: to the garden)].
+const door = (u, v) => doorsOut.map(([a, c], k) => [hypot(abs(u) - a, v - c), k]).sort((p, q) => p[0] - q[0])[0]
+// What is drawn, by where he stands. Its rooms look through one another, so in the bath house all four parts are there and the
+// precinct is the distant one; outside, only what shows through the door he is at. (Never more than about 95,000 triangles.)
+const ALL = ['pool', 'cold', 'yards', 'hot'], BEHIND = [['pool', 'cold'], ['pool', 'yards', 'hot'], ['hot', 'cold']]
+const byDoor = (u, v) => { // just inside a door, where the garden shows through it: the parts that can be seen from there
+  const a = abs(u)
+  return inside([ROOMS.vest[0], ROOMS.vest[1], -66.4, ROOMS.vest[3]], a, v) ? ['yards', 'hot'] : inside([ROOMS.side[0], ROOMS.side[1], -66.4, -58], a, v) ? ['pool', 'cold', 'yards'] : inside([ROOMS.care[0], ROOMS.care[1], 6.5, 12.6], a, v) ? ['hot', 'cold'] : null
+}
+const GATES = [[0, -117], [-120.5, S.z], [120.5, S.z], [B.gate, 117]]
+function sees(name, u, v) {
+  const within = inBlock(u, v), [far, k] = door(u, v)
+  if (name === 'block') return true
+  if (within) {
+    const few = byDoor(u, v)
+    return name === 'garden' ? !!few : name === 'bath' || (few || ALL).includes(name)
+  }
+  const at = far < 10
+  if (name === 'garden') return lot(u, v) || GATES.some(([a, c]) => hypot(u - a, v - c) < 25)
+  // (These go a few steps sooner than the rooms come: their change takes a second, and the two must not come together.)
+  if (name === 'range') return far > 17
+  if (name === 'back') return v > -20 && far > 17
+  if (name === 'library') return v > L.z0 - 24 && u > L.x0 - 18 && u < L.x1 + 10
+  return at && (name === 'bath' || BEHIND[k].includes(name))
+}
+export const baths = {
+  caracalla: {
+    name: 'Baths of Caracalla',
+    plan: caracalla,
+    plot: [120.5, 117],
+    height: (u, v) => (abs(u) > 120.5 || abs(v) > 117 ? 0 : floor(u, v)),
+    // Six steps up from the street at each gate.
+    slope: (u, v) => {
+      const up = (t) => (t > -0.25 && t < 3 ? D.step * min(6, max(0, t / D.tread + 0.5)) : null)
+      if (v < T.z1 && abs(u) < T.gate - 0.34) return up(v - T.arcade - 1)
+      if (abs(u) > S.x0 - 0.5 && abs(u) < 120.45 && abs(v - S.z) < S.half - 0.32) return up(120.2 - abs(u))
+      if (v > B.z && v < 116.95 && abs(u - B.gate) < B.half - 0.32) return up(116.7 - v)
+      return null
+    },
+    // Walls all round, the garden inside them: one room, open to the sky, with roofed ones in it.
+    room: lot,
+    into: () => 0,
+    gate: (u, v) => inBlock(u, v) || books(u, v),
+    steps: [...doorsOut.flatMap(([a, c, s]) => [1, -1].map((e) => [e * a, c + s * 4.2])), [L.door, 92.4]],
+    venue: [0, -29.4],
+    heart: [0, -29.4],
+    arrive: [0, -121],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = abs(u)
+      if (inBlock(u, v)) {
+        const at = DOORS.find((q) => q[5] && inside(q, a, v, 0.05))
+        if (at) return F + at[5]
+        const r = Object.keys(HIGH).find((k) => inside(ROOMS[k], a, v, 0.05))
+        if (r) return F + HIGH[r]
+        if (hypot(u, v - D.hot.z) < D.hot.out) return F + D.hot.spring
+        if (inside(ROOMS.yard, a, v)) return a < Y.row + 0.4 || v < Y.rowN + 0.4 || v > Y.rowS - 0.4 ? F + 5.7 : 99
+        return a > 37 && a < 46.6 ? F + 8.6 : 99
+      }
+      if (books(u, v)) return v < L.z0 ? 6.4 : L.high
+      if (v < T.z1) return v < T.arcade && a > T.gate + 0.2 ? 4.6 : 5.2
+      if (a > S.x0 - 0.5 && abs(v - S.z) < S.half + 0.2) return 5
+      if (v > B.z - 0.3 && abs(u - B.gate) < B.half + 0.2) return 5
+      return a > H.walk - 0.6 && v > H.z0 && v < H.z1 ? 6.4 : 99
+    },
+    low: 1.4,
+    outer: 'block',
+    inner: [...ALL, 'library'],
+    doors: { shut: 'bath', shutlib: 'library' },
+    sees,
+    draw: { block: 110, range: 110, garden: 110, back: 110, pool: 1, cold: 1, yards: 1, hot: 1, library: 1 },
+    sooner: 45,
+    people: [
+      [1.6, -104, 3.14, 'citizen'], [2.4, -80, 2.8, 'eques'], [-3, -88, 0.4, 'vendor'], [27.6, -70, 2.6, 'citizen'], [-55, -72, 0.6, 'scribe'], [34, -86.4, -1.2, 'vestal'], [-30, 70, -0.7, 'eques'], [86, 92, 0, 'scribe'],
+      [6.4, -48.6, 3.14, 'citizen'], [-4.6, -33.2, 1.9, 'eques'], [6.2, -25.2, -2.4, 'citizen'], [57, -60.4, 0, 'vendor'], [6.6, 14, 2.2, 'citizen'], [82.8, 104, -0.7, 'scribe'],
+    ],
+  },
+}

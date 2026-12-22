@@ -1,6 +1,7 @@
 // M1 story boss: the Lemures of the Puticuli (lemures-data.js). Rite rhythm, grabs, phase 2, vows, loot, balance.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { arena, gate, lemures as L, riteCore, localLemures, lemuresLoot, lootTable, simulate, players, shroudSet, ledger } from '../lemures-data.js'
 import { strike } from '../brawl.js'
 import { walkable, route } from '../world.js'
@@ -39,7 +40,7 @@ function perfect(g, n, { far = true } = {}) {
   }
 }
 
-test('the arena is the puticuli just outside the Esquiline gate, on open walkable ground', () => {
+test('the arena is the puticuli just outside the Esquiline gate, on open walkable ground', smaller, () => {
   assert.ok(Math.hypot(arena.x - gate.x, arena.z - gate.z) < 40)
   assert.equal(district(arena.x, arena.z), 'Esquiliae')
   for (let x = -12; x <= 12; x += 2) for (let z = -12; z <= 12; z += 2) assert.ok(walkable(arena.x + x, arena.z + z), x + ',' + z)

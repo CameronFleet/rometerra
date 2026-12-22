@@ -140,6 +140,12 @@ const VIEWS = {
     inside: { hall: [0.6, 21, 0.05, 0.08, 16], water: [-13.6, 24, 0.1, 0.12, 18], dining: [8.7, -2.8, -1.5, 0.1, 10], maze: [0.9, -12, 0.05, 0.14, 14], poets: [-15.4, -22, 0.05, 0.1, 12] },
     away: [3, 420],
   },
+  caracalla: {
+    start: [0, -200],
+    outside: { street: [0, -165, 3.14, 0.1, 26], gate: [0, -124, 3.14, 0.12, 24], side: [-125, -28, -1.57, 0.12, 24], high: [0, -150, 3.4, 0.7, 120] },
+    inside: { front: [57, -71, 3.14, 0.16, 26], garden: [0, -84, 3.2, 0.12, 26], pool: [0.4, -48.6, 0.05, 0.05, 20], cold: [12, -29.4, 1.57, 0.08, 22], hot: [0, 10, 3.14, 0, 22], yard: [58, -30, -1.4, 0.14, 20], change: [38, -52, 0.1, 0.12, 18], furnace: [-46, 20.4, 0.05, 0.06, 13], library: [86.7, 102, 3.14, 0.06, 18], track: [2, 82, 3, 0.14, 26] },
+    away: [0, -420],
+  },
   circus: {
     start: [60, -60],
     outside: { street: [60, 58, 0.5, 0.14, 26], high: [60, 60, 0.4, 0.75, 120], bend: [186, 0, 1.5, 0.14, 26] },
@@ -213,6 +219,24 @@ const VIEWS = {
     inside: {},
     away: [0, 330],
   },
+  concord: {
+    start: [0, 190],
+    outside: { front: [3, 17, 0.12, 0.12, 26], steps: [-1, 12, 0.05, 0.2, 18], side: [16, 4, 1.1, 0.2, 26], back: [0, -12, 2.9, 0.25, 24], square: [6, 34, 0.12, 0.08, 34], high: [8, 22, 0.4, 0.7, 70] },
+    inside: { porch: [0, 2.4, 0.1, 0.1, 18], door: [0, 2.4, 3.14, 0.1, 16] },
+    away: [0, 330],
+  },
+  vespasian: {
+    start: [0, 190],
+    outside: { front: [2, 14, 0.12, 0.16, 22], steps: [0, 11, 0.05, 0.2, 18], side: [-11, 2, -1.2, 0.2, 24], concord: [18, 16, 0.5, 0.2, 40], square: [22, 30, 0.45, 0.25, 60], high: [4, 20, 0.4, 0.7, 60] },
+    inside: { porch: [0, 2.4, 0.1, 0.1, 18], door: [0, 2.4, 3.14, 0.1, 16] },
+    away: [0, 330],
+  },
+  consentes: {
+    start: [0, 190],
+    outside: { street: [1.5, 9.5, 0.3, 0.2, 18], square: [48, 8, 1.45, 0.05, 40], high: [2, 8, 0.6, 0.7, 40] },
+    inside: { court: [0, 0, 1.4, 0.2, 14], bend: [1, 3, 0.6, 0.2, 14] },
+    away: [0, 330],
+  },
   rostra: {
     start: [0, 190],
     outside: { front: [1, 9, 0.12, 0.12, 20], side: [13, 6, 0.9, 0.12, 20], back: [-3, -7, 3.0, 0.25, 20], square: [6, 34, 0.12, 0.08, 24], high: [2, 12, 0.4, 0.7, 50] },
@@ -236,6 +260,43 @@ const VIEWS = {
     outside: { front: [2, 16, 0.12, 0.08, 20], back: [-3, -15, 3, 0.08, 20], under: [0.5, 1, 1.45, 0.02, 14], high: [4, 22, 0.4, 0.6, 60] },
     inside: {},
     away: [0, 320],
+  },
+  lapisniger: {
+    start: [0, 190],
+    outside: { front: [0.8, 4.2, 0.1, 0.35, 14], curia: [0, 8, 0.2, 0.12, 24], high: [2, 5, 0.4, 0.8, 26] },
+    inside: {},
+    away: [0, 330],
+  },
+  mensae: {
+    start: [0, 190],
+    outside: { along: [-8.6, 3.4, -1.0, 0.2, 14], changer: [-5.85, 2, 0.1, 0.3, 12], between: [-3.9, 0, 0.1, 0.3, 14], aemilia: [8.9, -1.5, 0.5, 0.3, 30], square: [0, 14, 0.1, 0.12, 26], high: [2, 8, 0.4, 0.7, 34] },
+    inside: {},
+    away: [0, 330],
+  },
+  vesta: {
+    start: [0, 190],
+    // three: Vesta, the Regia and the Vestals together, from the square
+    outside: { front: [2, 11, 0.15, 0.14, 22], square: [-11, -8, -2.3, 0.14, 26], three: [-22, -22, -2.45, 0.18, 40], high: [6, 12, 0.5, 0.7, 60] },
+    inside: {},
+    away: [0, 330],
+  },
+  atrium: {
+    start: [0, 190],
+    outside: { gate: [-17, -2, -1.57, 0.14, 18], wall: [2, -9.4, 3.0, 0.5, 26], hill: [4, 9.6, 0.3, 0.3, 24], high: [-10, -12, 3.6, 0.75, 56] },
+    inside: {},
+    away: [0, 330],
+  },
+  regia: {
+    start: [0, 190],
+    outside: { front: [2, 9.4, 0.15, 0.14, 20], court: [1, -9.6, 3.1, 0.45, 24], square: [-12, 2, -1.5, 0.16, 24], high: [4, 12, 0.4, 0.7, 50] },
+    inside: {},
+    away: [0, 330],
+  },
+  publica: {
+    start: [0, 190],
+    outside: { front: [2, 15.6, 0.1, 0.14, 24], door: [0, 13.6, 0.05, 0.12, 12], side: [-13, 6, -1.2, 0.3, 26], high: [4, 18, 0.4, 0.7, 60] },
+    inside: {},
+    away: [0, 330],
   },
 }[id]
 // He starts out of its reach and ends out of it: the spots given, moved straight out until they are (great-view.js `offing`), onto open ground.

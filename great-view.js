@@ -30,12 +30,19 @@ const files = {
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'].map((k) => ['saturn-' + k, (q) => import('./great-saturn-' + k + '.js' + q)])),
   ...Object.fromEntries(['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts', 'crowd'].map((k) => ['works-' + k, (q) => import('./great-works-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'columns', 'gods', 'court'].map((k) => ['consentes-' + k, (q) => import('./great-consentes-' + k + '.js' + q)])),
   ...Object.fromEntries(['basin', 'twins', 'shrine', 'people'].map((k) => ['juturna-' + k, (q) => import('./great-juturna-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'].map((k) => ['castor-' + k, (q) => import('./great-castor-' + k + '.js' + q)])),
   ...Object.fromEntries(['arch', 'statues', 'beside'].map((k) => ['mark4-' + k, (q) => import('./great-mark4-' + k + '.js' + q)])),
   ...Object.fromEntries(['arch', 'bronzes'].map((k) => ['mark3-' + k, (q) => import('./great-mark3-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'things'].map((k) => ['mark1-' + k, (q) => import('./great-mark1-' + k + '.js' + q)])),
   ...Object.fromEntries(['round', 'front', 'halls', 'things'].map((k) => ['mark2-' + k, (q) => import('./great-mark2-' + k + '.js' + q)])),
+  ...Object.fromEntries(['podium', 'temple', 'roof', 'crowning', 'guards', 'people', 'cella'].map((k) => ['concord-' + k, (q) => import('./great-concord-' + k + '.js' + q)])),
+  ...Object.fromEntries(['podium', 'temple', 'frieze', 'roof', 'people', 'cella'].map((k) => ['vespasian-' + k, (q) => import('./great-vespasian-' + k + '.js' + q)])),
+  'lapisniger-stone': (q) => import('./great-lapisniger-stone.js' + q),
+  'mensae-tables': (q) => import('./great-mensae-tables.js' + q),
+  'vesta-shrine': (q) => import('./great-vesta-shrine.js' + q),
+  ...Object.fromEntries(['atrium', 'regia', 'publica'].map((k) => [k + '-house', (q) => import('./great-' + k + '-house.js' + q)])),
   ...Object.fromEntries(['platform', 'bronzes', 'things'].map((k) => ['rostra-' + k, (q) => import('./great-rostra-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
   ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
@@ -52,6 +59,7 @@ const files = {
   ...Object.fromEntries(['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((k) => ['theatre-' + k, (q) => import('./great-theatre-' + k + '.js' + q)])),
   ...Object.fromEntries(['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((k) => ['ulpia-' + k, (q) => import('./great-ulpia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
+  ...Object.fromEntries(['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'].map((k) => ['caracalla-' + k, (q) => import('./great-caracalla-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 // What the full versions of all of them may hold together. When that is used up, the farthest go back to their distant version to
@@ -202,7 +210,7 @@ function put(q, name, m, geometry) {
 }
 // ---- Fetching ----
 let visits = 0, doing = '' // (what was last done, for the tests)
-async function partsOf(file) {
+export async function partsOf(file) {
   const r = await fetch(new URL(file, import.meta.url))
   if (!r.ok) throw Error(r.status)
   const text = await r.text(), from = text.indexOf('\nlet parts = ') + 13
