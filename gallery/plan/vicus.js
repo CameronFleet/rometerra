@@ -30,11 +30,10 @@ export const flanks = {
 }
 // Where the flank hangs on each unit: [half width + 0.01, z of its middle].
 export const flankAt = { plain: [6.06, 0.85], plainb: [6.06, 0.85], stair: [6.06, 0.85], plain3: [6.06, 0.85], 'taberna/fish': [4.51, 0.85], 'taberna/herbs': [4.51, 0.85], 'taberna/books': [4.51, 0.85], 'thermopolium/row': [4.51, -0.65],
-  'insula/row': [6.01, -0.5], 'fullonica/row': [4.51, 1.15], 'bakery/row': [4.51, 1.2] }
-// The units above whose wall is too small for some of the flanks, and what does fit; every other unit takes all four. Both sides of a unit are alike.
+  'insula/row': [6.01, -0.5], 'fullonica/row': Object.assign([4.51, 1.15], { not: ['flankvine', 'flanknotice'] }), 'bakery/row': Object.assign([4.51, 1.2], { not: ['flankvine'] }) }
+// `not`: the flanks that don't fit there; every other unit takes all four. Both sides of a unit are alike.
 //   fullonica/row: 6.2 m deep and only 4.4 high, except for the back 3 m, which reach 6.8. bakery/row: 6.2 m deep, so the vine's ends would hang past the corners.
 //   horreum/oil is left out: a buttress 0.3 m thick in the middle of the wall, a tile course at 3.3 and two slit windows at 4.4 on both sides. None fits.
-export const flankOnly = { 'fullonica/row': ['flankwindows', 'flankstore'], 'bakery/row': ['flanknotice', 'flankwindows', 'flankstore'] }
 const sand = [0xe6c08c, 0xffffff, 0x7f3a2a], rose = [0xd99a7a, 0xf6e6dc, 0x2f7f8c], cream = [0xf0dcb4, 0xffffff, 0xb9812f], ochre = [0xdba858, 0xf2ddd0, 0x6f3038], pale = [0xf2e2c4, 0xf4e4d8, 0x5f7a4a], straw = [0xe9cfa6, 0xeedccc, 0x2f5f86], clay = [0xcf8f6a, 0xffffff, 0xd8b06a], blush = [0xe8b98c, 0xf2ddd0, 0x9a4a30]
 export const STEP = 0.65, TREAD = 0.3, LANE = 1.55
 export const WIDTHS = { 9: 9.1, 12: 12.1, 14: 14 }
