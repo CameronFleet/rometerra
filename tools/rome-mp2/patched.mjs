@@ -11,7 +11,8 @@ export function patched(dir) {
   if (fits('-R', two)) return ['both parts are on already']
   // (The second part lies over the first, so it is looked for first.)
   for (const [name, p] of [['one build', one], ['map 2', two]]) {
-    if (fits('-R', p)) said.push(name + ': on already')
+    // (Its tests may have been changed since by another site's work; the server's own files say whether it is on.)
+    if (fits('-R', '--include=server/*', p)) said.push(name + ': on already')
     else execFileSync('git', ['apply', p], { cwd: dir }), said.push(name + ': put on')
   }
   return said
