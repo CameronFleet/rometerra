@@ -7,7 +7,7 @@ import { PLAN, onSquare } from './city-plan.js'
 import { elevation } from './geography.js'
 import { streetLines, freeLot } from './world.js'
 import { padAt } from './junctions.js'
-import { stairs, pointOn, rampAt, onStair } from './stairs.js'
+import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
 const PLAIN = [0xffffff, 0xffffff, 0xffffff]
@@ -190,7 +190,7 @@ export function plantThings() {
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || walls.some((w) => w.segs.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 }))) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))

@@ -1,4 +1,5 @@
 import { arena } from './boss-data.js'
+import { nearStair } from './stairs.js'
 import { bathOrigin, sites, walkable, route, distance, shopAt } from './world.js'
 import { equipment } from './kit.js'
 import { level, items } from './game.js'
@@ -335,6 +336,7 @@ export function streetEvents(s, p, view, { btn, display, travel, change, close, 
           shopAt(q) ||
           !walkable(q.x + 1, q.z) ||
           !walkable(q.x - 1, q.z) ||
+          nearStair(q.x, q.z) || // (nobody sets up a board on a stair)
           (Math.abs(q.x - bathOrigin.x) < 15 && q.z >= bathOrigin.z - 26 && q.z <= bathOrigin.z + 8) ||
           Math.hypot(q.x - arena.x, q.z - arena.z) < 30 // not in Cacus's fire pit
         )

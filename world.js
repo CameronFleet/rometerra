@@ -1,7 +1,7 @@
 import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
-import { at, bank, terraces, bridgehead, contour, xOf, zOf } from './geography.js'
+import { at, bank, terraces, bridgehead, contour, even, xOf, zOf } from './geography.js'
 import { GRID } from './extent.js'
 import { PLAN } from './city-plan.js'
 import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
@@ -21,7 +21,7 @@ import { lots as west } from './west.js'
 import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
-import { stairs, onStair } from './stairs.js'
+import { stairs, onStair, nearStair } from './stairs.js'
 import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
@@ -1127,6 +1127,22 @@ for (const [id, name, x, z, w, d] of [
   solids.push([x, z, w, d])
 }
 terraces(objects, PLAN && grade)
+// On the hills the loose things (stalls, crates, trees in tubs) stand on level ground and clear of the stairs: each steps
+// aside to the nearest such place, or is left out where there is none.
+if (PLAN) for (const o of objects.filter((o) => LOOSE.has(o.kind) && o.kind !== 'house' && o.kind !== 'pier' && !sites[o.kind])) {
+  const w = o.width ?? o.w, d = o.depth ?? o.d
+  const stands = (x, z) => even(x, z, w, d, 0.3) && !nearStair(x, z, 3 + Math.max(w, d) / 2)
+  if (stands(o.x, o.z)) continue
+  const cells = solids.findIndex((q) => q[0] === o.x && q[1] === o.z), lot = footprints.find((q) => q[0] === o.x && q[1] === o.z && q[2] === o.w)
+  let to = null
+  for (let r = 1; r <= 14 && !to; r++) for (let a = 0; a < 16 && !to; a++) {
+    const x = Math.round((o.x + r * Math.cos(a * 0.3927)) * 10) / 10, z = Math.round((o.z + r * Math.sin(a * 0.3927)) * 10) / 10
+    if (stands(x, z) && (r > Math.max(w, d) + 1 || !lot) && freeLot(x, z, w, d, 1) && streetLines.clear({ x, z, w, d, yaw: o.yaw || 0 }, 0.4) && !near(water, x, z, 20 + w)) to = [x, z]
+  }
+  if (cells >= 0) to ? solids.splice(cells, 1, [...to, ...solids[cells].slice(2)]) : solids.splice(cells, 1)
+  if (to) [o.x, o.z] = to, footprints.push([...to, w, d, o.yaw || 0])
+  else objects.splice(objects.indexOf(o), 1)
+}
 // 22 Dec 2026: the three landmark buildings (landmarks.js) take their places once everything else has found its own, so
 // no street, house or shop moves for them. The Tabularium stands in for the walk-in court that had its site ("records").
 if (!PLAN) grade()

@@ -21,6 +21,7 @@ import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
+import { nearStair } from './stairs.js'
 export const ARCH_OPEN = 4.6 // the free-standing arch model's opening (m)
 // The road an arch at (x, z) stands on (within 14 m): where on its centre line, its heading, the arch's scale.
 export function archSite(x, z) {
@@ -3206,7 +3207,10 @@ function build(scene) {
   for (const zone of zones) {
     if (zone.street) continue
     const g = new T.Group()
-    g.position.set(zone.x, 0, zone.z - 6)
+    // (On a slope it stands at the first level place round the pitch, still facing the same way.)
+    const level = ([a, b]) => even(zone.x + a, zone.z + b, 6.6, 1.5, 0.3) && !nearStair(zone.x + a, zone.z + b, 6)
+    const [sx, sz] = (PLAN && [[0, -6], [-4, -5], [4, -5], [-6, -2], [6, -2], [-7, 2], [7, 2], [0, -9], [-6, -8], [6, -8]].find(level)) || [0, -6]
+    g.position.set(zone.x + sx, 0, zone.z + sz)
     // B2: the gang's patch is marked as it was: a daubed slogan on a stub of plastered wall, their colour on a pole and
     // a brazier. Places outside the gangs keep a name board. The fighter's own label says who he is.
     const gang = !zone.model
@@ -3228,7 +3232,7 @@ function build(scene) {
       box(0, 2.86, 0, 4.7, 0.12, 0.2, wood)
       sign(g, boards[zone.name] || zone.name.toUpperCase(), 0, 2.3, 0.05, 4.3, 0.94)
     }
-    prop(g, 'sign', zone.x, zone.z - 6, gang ? 6 : 4.7, 0.5, gang ? 3.8 : 3)
+    prop(g, 'sign', zone.x + sx, zone.z + sz, gang ? 6 : 4.7, 0.5, gang ? 3.8 : 3)
   }
   const lanes = [
     [-5, -10, 5, -10],
@@ -3259,7 +3263,7 @@ const BUSY = [[0, 0, 200], [150, -80, 130], [-110, 140, 110], [-150, 80, 90], [-
 let counted = 0
 export const laneCount = () => counted
 export function thinned(outer, over) {
-  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r))
+  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r) && !nearStair(x, z, 45)) // (nor by the hills' stairs)
   const n = Math.max(0, Math.min(over, quiet.length))
   return Array.from({ length: n }, (_, i) => quiet[Math.floor((i * quiet.length) / n)])
 }
