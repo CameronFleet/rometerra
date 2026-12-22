@@ -955,7 +955,7 @@ export function createView(canvas, state) {
       toThem = (duo?.eye || talkShot) && sightline(duo?.eye ? duo.spot : talkShot, eye, null) // passers-by don't stand in front of the speaker
     // The person he talks to is never culled for standing near the lens (indoors that emptied Aquila's chair).
     const partner = duo?.eye ? duo.spot : talkShot
-    const intercept = partner ? (x, z, r, h) => Math.hypot(x - partner.x, z - partner.z) > 0.8 && (toHim(x, z, r, h) || (!!toThem && toThem(x, z, r, h))) : toHim
+    const intercept = partner ? (x, z, r, h) => Math.hypot(x - partner.x, z - partner.z) < 0.95 || toHim(x, z, r, h) || (!!toThem && toThem(x, z, r, h)) : toHim // (nor does a passer-by share their spot)
     const floorY = elevation(p.x, p.z) // (not `ground`: that's the dropped-items function called later in render)
     // Torso to head (not the feet: a kerb-high footing beside him isn't blocking the view of him).
     for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.95 + 0.45 * i, z: p.z })
@@ -1211,7 +1211,7 @@ export function createView(canvas, state) {
       const step = initial ? 1 : 1 - Math.exp(-dt * 5)
       pos.x += (s.x - pos.x) * step
       pos.z += (s.z - pos.z) * step
-      fadeFigure(a.g, !clearView(pos.x, pos.z), dt)
+      fadeFigure(a.g, (partner && Math.hypot(pos.x - partner.x, pos.z - partner.z) < 0.3) || !clearView(pos.x, pos.z), dt)
       a.shade.visible = a.g.visible
       a.shade.position.set(pos.x, 0.063, pos.z)
       if (fight || id === duo?.spot.site || Math.hypot(p.x - pos.x, p.z - pos.z) < 3.3)
