@@ -164,3 +164,15 @@ metres aside from houses.
 Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3.1.1): Velabrum gap 19, 100 (a new place, between two rows of houses that
 end too close to walk through); Subura west 62, 120; Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 164 (a new
 place, on the west side); Tarpeian descent 66, 141; Subura east 23, 68.
+
+## Known faults of the first build for the phone
+
+All on the bigger map only, and accepted for that build. Take a line out when it is mended.
+
+- **One lane is shut:** `lane-via-aurelia-nova-5b2-277` runs into a tower of the city wall at (-916, -577), far out in the west. The plan is to bend it round.
+- **46 lanes end in the open,** away from any door (the plan's `mended.json`, under `ends`, `door` over 8). For plan v3.2.
+- **Plain house bases:** where the ground falls away beside a house, its base is one flat colour, up to 6.1 m high, and the grass meets it in a sawtooth edge. It wants courses of stone, with the terrace walls.
+- **Side and back doors above the ground:** some are drawn on top of such a base, with only the drop before them. Nobody can use them. To be left out, or made windows, right after this build.
+- **Five views on open slopes hide some of him** (of 2,416, on plan v3.1): three by low rocks at (411, -224), one by a terrace wall's pier at (-247, 478), one by the ground at (-31, -425). None on a stair.
+
+To watch for on the phone: the camera as he walks past the theatre (it rises and comes closer behind a great building), and people appearing when he turns round in a busy street. In the address: `?pool=0`, `48` or `96` (extra walkers round him at most) and `?cull=0` (draw the walkers outside the picture too).
