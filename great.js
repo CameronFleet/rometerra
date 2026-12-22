@@ -45,6 +45,7 @@ const twinsFloor = (u, v) => { const h = castorFloor(u, v); return v > 15.6 && v
 const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
 const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
+  ...lookedAt,
   ...houses,
   pantheon: {
     name: 'Pantheon',
@@ -655,7 +656,6 @@ const define = {
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
   castor: {
     name: 'Temple of Castor and Pollux',
-    doors: {}, // (none that shut)
     airy: true,
     plan: { ...castor, inside: { quests: [], light: { day: {}, dusk: {} } } },
     yaw: castor.place.yaw,
@@ -688,7 +688,6 @@ const define = {
   // The spring of Juturna: the twins and their horses in the basin, the little shrine, the well. One walks round it.
   juturna: {
     name: 'Lacus Juturnae',
-    doors: {}, // (none that shut)
     airy: true,
     sight: true, // to be seen from round it, no place to go into
     plan: juturna,
