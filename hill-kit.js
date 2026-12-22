@@ -165,6 +165,12 @@ export function wallThings() {
         })
         // The strip behind the cap, over the bank (the ground's own jump lies under it). The last rock of a cliff falls away
         // to the ground: nothing lies level over that one, or it hangs in the air like a plank.
+        // Where a street runs along the top it goes on to the paving's edge and comes down to it: the ground is sunk beneath
+        // the paving, and one would look into a trench between the two.
+        const back = (u, d) => {
+          const s = w.rock && d < 3.45 && streetLines.nearestPoint(...P(u, d), 3), e = s && s.d > 0 && s.d < 1.3 ? s.d + 0.12 : 0, y = e && elevation(...P(u, d + e + 0.3))
+          return e && Math.abs(y - top(u)) < 1 ? [...P(u, d + e), Math.min(y, top(u))] : [...P(u, d), top(u)]
+        }
         const falls = parts.some((p) => p.k === 'cliffEnd')
         for (let u = 0; u < l && !falls; u += 2) {
           const u1 = Math.min(l, u + 2), d0 = Math.min(depthAt(q, t + u, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), d1 = Math.min(depthAt(q, t + u1, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), near = w.rock ? 0.9 : 1.7
@@ -173,7 +179,7 @@ export function wallThings() {
             const v = u + (u1 - u) / 2, d = Math.min(d0, d1), [rx, rz] = P(t + v, d - 0.35), [fx, fz] = P(t + v, d + 1.6)
             if (top(t + v) - elevation(fx, fz) > 0.6 && freeLot(rx, rz, 1.4, 1.4, 1.5) && !taken(rx, rz) && (streetLines.nearestPoint(rx, rz, 8)?.d ?? 9) > 2 && !padAt(rx, rz, 4)) { const k = pick([['shrub', 4], ['myrtle', 3], ['rockLow', 3], ['boulders', 2]], roll(rx, rz, 7)), size = 0.7 + roll(rx, rz, 8) * 0.3; rims.push({ x: rx, y: top(t + v) + 0.5, z: rz, r: 2.4, tint: PLAIN, parts: [{ k, x: rx, y: top(t + v) - 0.08, z: rz, yaw: roll(rx, rz, 9) * 6.283, sx: size, sy: size, sz: size }] }) }
           }
-          if (d0 > near && d1 > near) banks.push([[...P(t + u, near), top(t + u)], [...P(t + u1, near), top(t + u1)], [...P(t + u1, d1), top(t + u1)], [...P(t + u, d0), top(t + u)]])
+          if (d0 > near && d1 > near) banks.push([[...P(t + u, near), top(t + u)], [...P(t + u1, near), top(t + u1)], back(t + u1, d1), back(t + u, d0)])
         }
         t += l
       })
