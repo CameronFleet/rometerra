@@ -6,7 +6,7 @@ export const names = {
   thermopolium: ['Thermopolium', 'snack bar and tavern', 'Street buildings'], bakery: ['Pistrinum', 'bakery and mill', 'Street buildings'],
   fullonica: ['Fullonica', 'laundry', 'Street buildings'], baths: ['Balneum', 'neighbourhood baths', 'Street buildings'],
   workshop: ['Fabrica', 'workshop', 'Street buildings'], horreum: ['Horreum', 'warehouse', 'Street buildings'],
-  aedes: ['Aedes', 'small street temple', 'Street buildings'], taberna: ['Taberna', 'fish and herb shop', 'Street buildings'],
+  aedes: ['Aedes', 'small street temple', 'Street buildings'], taberna: ['Taberna', 'fish, greens and books', 'Street buildings'],
   vicus: ['Vicus', 'joined houses, corners and steps', 'Street buildings'],
   scalae: ['Scalae', 'stairs, ramps and terrace walls', 'Street buildings'],
   horti: ['Horti', 'trees, gardens and rock', 'Street buildings'],
@@ -20,6 +20,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['taberna', '22 Dec', 'A fishmonger, a greengrocer and a bookshop, shut with boards at night. No tomatoes: they weren’t there yet.'],
   ['forica', '22 Dec', 'The public latrine, sponge sticks and all. Mind the advice on the wall.'],
   ['nerva', '22 Dec', 'The passage forum: white columns with violet veins, a blue frieze of weavers, and Minerva’s temple. Walk right through it.'],
   ['colosseum', '22 Dec', 'The seats have filled up: senators by the sand, the poor and the women at the top.'],
