@@ -37,6 +37,20 @@ const ways = roads.filter((q) => { const ok = q.pts?.length > 1 && q.y?.length =
 // A stair meets the streets at its ends where their beds are, not where the bare hill is.
 const heights = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }
 for (const q of ways) if (q.steps?.length && !q.own) for (const i of [0, q.pts.length - 1]) q.y[i] = bedIn(heights, ...q.pts[i])
+// A street that stops a few metres short of a stair, level with it, goes on to its first step.
+for (const o of ways) if (o.steps?.length) for (const i of [0, o.pts.length - 1]) {
+  const [x, z] = o.pts[i], [a, b] = o.pts[i ? i - 1 : 1], l = Math.hypot(x - a, z - b)
+  let best = null
+  for (const r of ways) if (!r.steps?.length) for (const e of [0, r.pts.length - 1]) {
+    const [p, q] = r.pts[e], far = Math.hypot(p - x, q - z), ahead = ((p - x) * (x - a) + (q - z) * (z - b)) / l
+    if (far < 0.3) { best = null; break }
+    if (far < 6.2 && ahead > far * 0.5 && Math.abs(r.y[e] - o.y[i]) < 0.3 && (!best || far < best.far)) best = { r, e, far }
+  }
+  if (!best || ways.some((r) => !r.steps?.length && r.pts.some(([p, q]) => Math.hypot(p - x, q - z) < 0.3))) continue
+  best.r.pts[best.e ? 'push' : 'unshift']([x, z])
+  best.r.y[best.e ? 'push' : 'unshift'](o.y[i])
+  console.log('street', best.r.key || best.r.id, 'goes on', best.far.toFixed(1), 'm to', o.key || o.id)
+}
 const names = (list) => [...new Set(list)].sort()
 const cm = (n) => Math.round(n * 100)
 async function write(keep, ground, sunk) {
