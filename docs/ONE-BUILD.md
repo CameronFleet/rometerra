@@ -13,15 +13,19 @@ would be harmful: an old `main.js` with new modules converts the save again at e
   reads the save, is compare them (`whole()`). If they differ, or a script won't load, the page fetches its files afresh and reloads,
   once. If that doesn't help it says "Rometerra didn't load properly. Your journey is safe." with a button, and nothing touches the
   save. The one reload is remembered in `sessionStorage`; where that is blocked there is no reload, only the message.
+- Only scripts of the build's own folder count: an add-on's error, or one put in the page by an app's own browser, is left alone, and
+  a game that has started takes the message away.
 - `dist/main.js` and `dist/voice-index.js` are not the game. They are for a page kept from before this change, which still asks for
-  those names: they fetch the new page and reload, once.
+  those names: they fetch the new page and reload, once, or ask the player to reload where the browser won't let
+  them remember that they did.
 
 ## The server (`tools/one-build/server.patch`, for `~/little-stalling-server`)
 
 - `/b/<build>/` may be kept by browsers for a year. Everything else (`no-cache`) is checked each time. A 404 is never kept.
 - `rome.sh` keeps the live release, the newest five, and any that was live in the last two days (about 13 MB each), so a page left
   open can still load the rest of its own build. `builds/<build>` are links into the releases and use no disk. If less than 1 GB
-  would be left free, the oldest go first, never the live one or the newest two.
+  would be left free, the oldest go first, never the live one or the newest two. A new copy is made beside
+  the releases and moved into place whole.
 - `flat` leads to the last release from before `/b/`. Pages still open from it get their late files there.
 
 Either part works without the other. **Best order: the server first, then the game**, so that the pages open at the first deploy of
@@ -57,7 +61,8 @@ the new kind can still fetch their own files.
 
     sudo cp /root/rome.caddy.before /etc/caddy/sites/rome.caddy && sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 
-and the `cmp` line again from the Mac. Before the next `./site rome`, `git revert` the commit of step 4, or it sends them again.
+and the `cmp` line again from the Mac. Pages open on an earlier build can then no longer fetch their late files until they are
+reloaded. Before the next `./site rome`, `git revert` the commit of step 4, or it sends them again.
 
 Caddy is reloaded, never restarted, and only `rometerra`'s own settings change. The other sites and `./site setup` are not involved.
 Each `./site rome` restarts the multiplayer service, as it always has, so players online drop out for a second.

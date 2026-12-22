@@ -169,10 +169,10 @@ index 5c59a88..6491c05 100644
  	# page opened before a deploy still gets its own files.
  	handle /b/* {
 diff --git a/server/rome/rome.sh b/server/rome/rome.sh
-index 0684967..2cd195c 100755
+index 01410ab..84a9f7a 100755
 --- a/server/rome/rome.sh
 +++ b/server/rome/rome.sh
-@@ -60,6 +60,15 @@ if ! mpup; then
+@@ -64,6 +64,15 @@ if ! mpup; then
    fi
    no "the multiplayer service didn't start (journalctl -u $UNIT), so the old one is back. Nothing else was changed."
  fi
@@ -188,10 +188,10 @@ index 0684967..2cd195c 100755
  rm -rf "$LIB.old"; rm -f "$UNITF.old"
  
  stamp=$(date -u +%Y%m%d-%H%M%S)
-@@ -78,4 +87,4 @@ caddy validate --config "$ROOT/etc/caddy/Caddyfile" > /dev/null 2>&1 || { putbac
+@@ -85,4 +94,4 @@ caddy validate --config "$ROOT/etc/caddy/Caddyfile" > /dev/null 2>&1 || { putbac
  systemctl reload caddy || { putback; systemctl reload caddy || true; no "Caddy wouldn't reload, so the old settings are back"; }
  rm -f "$BLOCK.bak"
- prune; links
+ prune
 -echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp"
 +echo "LIVE: rometerra.tirothepa.com from releases/$stamp, multiplayer $(systemctl is-active $UNIT) at /mp and $(systemctl is-active $UNIT2) at /mp2"
 diff --git a/site b/site
@@ -231,7 +231,7 @@ index 365bd31..d66ddb3 100755
      # Only the game's own kinds of file (dist/ is built from an allowlist in files.js); anything else stops it.
      odd=$(cd "$TMP/send/dist" && find . -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.svg' ! -name '*.woff2' ! -name LICENSE ! -name '*-LICENSE.txt' ! -name '*.png' ! -name '*.webmanifest' ! -name '*.mp3' ! -name ostia-town.json -o -name '.*' ! -name . -o ! -type f ! -type d)
 diff --git a/test/rome.test.sh b/test/rome.test.sh
-index 9213479..a0f5f8f 100644
+index 4ca7a1e..a2377d2 100644
 --- a/test/rome.test.sh
 +++ b/test/rome.test.sh
 @@ -5,12 +5,12 @@ W=$ROOT/srv/www/rome; mkdir -p "$W" "$ROOT/etc/caddy/sites" "$ROOT/etc/systemd/s
@@ -249,7 +249,7 @@ index 9213479..a0f5f8f 100644
  flat() { rm -rf "$T/send/dist"; mkdir "$T/send/dist"; echo "page $1" > "$T/send/dist/index.html"; echo "$1" > "$T/send/dist/world.js"; }
  build() { rm -rf "$T/send/dist"; mkdir -p "$T/send/dist/b/$1"; echo "page $1" > "$T/send/dist/index.html"; echo "$1" > "$T/send/dist/b/$1/world.js"; }
  go() { PATH=$T/bin:$PATH bash "$T/send/rome.sh" > "$T/out" 2>&1; }
-@@ -36,4 +36,7 @@ n=$(count); build c2; ! FREE=999999999999 KEEP=2880 go; yes "no room: the live o
+@@ -44,4 +44,7 @@ yes "no room, the live build also in a newer copy that goes: the live page has a
  build d1; go; build d2; go; rel=$(ls "$W/releases" | tail -2 | head -1); ln -sfn "releases/$rel" "$W/current"; yes "back by hand" '[ "$(page)" = "page d1" ] && has d2'
  touch -t 202601010000 "$W"/releases/*; build d3; go; yes "and on: both sides of the step back are there" 'has d1 && has d2 && has d3'
  flat f2; go; yes "back to the old kind by a deploy: open pages keep their build" '[ "$(page)" = "page f2" ] && has d3'
