@@ -19,7 +19,7 @@ const root = new URL('..', import.meta.url).pathname
 const dirs = []
 const builds = {}
 // The live builds before this one, and m3 with the barge. Add a build here when it goes live.
-for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72', '9844671', '849594b']) {
+for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5', '2479a72', '9844671', '5920ad7']) {
   const dir = mkdtempSync(join(tmpdir(), 'rome-map-' + id + '-'))
   dirs.push(dir)
   execFileSync('sh', ['-c', 'git archive ' + id + ' -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: root })

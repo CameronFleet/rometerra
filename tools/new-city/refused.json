@@ -33,20 +33,6 @@
    "of": 6,
    "x": 548.4,
    "z": 380.8
-  },
-  {
-   "what": "game place",
-   "id": "place:vestals-house",
-   "x": 40,
-   "z": 75,
-   "say": "blocked on the real ground"
-  },
-  {
-   "what": "game place",
-   "id": "quest:grain-table",
-   "x": 27,
-   "z": -15,
-   "say": "not clear: blocked on the real ground at (23.0, -9.5)"
   }
  ],
  "kept": 6201,
