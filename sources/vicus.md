@@ -27,7 +27,7 @@
 | `end` | 12.1 x 12 | 2 | 6.7 / 8.1 | front: door, 3 slits, 4 windows; side: door, 1 slit, 2 windows, loft |
 | `base9_`, `base12_`, `base14_` 1 to 4 | 9.1, 12.1, 14 x 12 | | 0.65, 1.3, 1.95, 2.6 | steps of 0.217 by 0.3: 3, 6, 9 or 12 risers |
 | `retain` | 3.025 long | | 2.6 | one buttress |
-| `gate`, `arch` | 4.6 wide | | 3.4, 7.0 | gate 1.9 wide; arch 3.1 wide, 3.9 high |
+| `gate`, `arch` | 4.6 wide | | 3.4, 7.1 | gate 1.9 wide; arch 3.1 wide, 3.9 high |
 
 - **G** House 6.9 deep with a walled yard and a lean-to kitchen behind. First floor at 3.95 and front at 4.3 to match the shops next door. Small high slits below, shuttered windows above.
 - **L** Stuccoed rubble walls, tufa steps, doorposts and corner stones, timber floors, tiled roofs. No brick faces.

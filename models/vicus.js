@@ -48,6 +48,8 @@ function wall(b, F, v0, v1, open = [], o = {}) {
   shutters(b, F, open, o.raw)
   if (o.dado && (b.level || o.far)) dado(b, F, v0, o.sh ?? 1.05, o.dado, open, o.line)
 }
+// The painted foot stands 4 cm out: this turns it round a free corner at x, z.
+const turnFoot = (b, x, z, c, h = 1.05, e = 0.04) => { b.quad([x, 0, z + e], [x + e, 0, z + e], [x + e, h, z + e], [x, h, z + e], c, 0.7, 0.7, 1, 1); b.quad([x + e, 0, z + e], [x + e, 0, z], [x + e, h, z], [x + e, h, z + e], c, 0.7, 0.7, 1, 1) }
 const beam = (b, F, v, t = 0.2, h = 0.07) => b.level && bar(b, F[0], -F[1] / 2, v, F[1] / 2, v, t, h, P.wood)
 const roofY = (eave, q) => eave + RISE * (HALF - Math.abs(q)) // height of the roof's bed, q metres from the ridge
 // The gable triangle over a side wall at x, s the way it looks.
@@ -169,7 +171,7 @@ function end(b) {
     [0, Y1, [door(-3.4, 1.3, 0.12, 2.5, TUFA3), slit(-5.1, 2.3, 0.45, 0.65), slit(-0.4, 2.3, 0.45, 0.65), slit(3.6, 2.3, 0.45, 0.65)], [door(-3.6, 1.05, 0.1, 2.2), slit(-0.6, 2.1, 0.5, 0.7)]],
     [Y1, Y2, [win(-4.8, 4.65), win(-2, 4.65, 'shut'), win(0.9, 4.6, 'open', 0.8, 1.15, { pot: 1 }), win(3.9, 4.65, 'half')], [win(-3.2, 4.7, 'open', 0.7, 1), win(2.4, 4.75, 'shut', 0.7, 1)]]] })
   const g = [door(0.9, 1.05, 0.12, 2.35), slit(-1.9, 2.3, 0.45, 0.65)], u = [win(-1.9, 4.65), win(1.4, 4.65, 'half')], m = F.r[0]
-  wall(b, F.r, 0, Y1, g, { foot: 0.72, dado: WINE, far: 1 }); wall(b, F.r, Y1, Y2, u); gable(b, x1, 1, Y2); beam(b, F.r, Y1)
+  wall(b, F.r, 0, Y1, g, { foot: 0.72, dado: WINE, far: 1 }); wall(b, F.r, Y1, Y2, u); gable(b, x1, 1, Y2); beam(b, F.r, Y1); turnFoot(b, x1, FZ, WINE)
   // timber in the gable, round the loft window; u = 0 is under the ridge
   const under = (a) => roofY(Y2, a) - 0.02
   if (b.level) { bar(b, m, -HALF, Y2, HALF, Y2, 0.18, 0.07, P.wood); for (const a of [-1.7, -0.5, 0.5, 1.7]) bar(b, m, a, Y2 + 0.08, a, under(a), 0.15, 0.06, P.wood); b.lit(1.6, () => b.quad(m(-0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.95, 0.03), m(-0.32, Y2 + 0.95, 0.03), 0x5a3020)); bar(b, m, -0.45, Y2 + 0.24, 0.45, Y2 + 0.24, 0.1, 0.1, P.wood) } else b.quad(m(-0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.28, 0.03), m(0.32, Y2 + 0.95, 0.03), m(-0.32, Y2 + 0.95, 0.03), 0x4c2a1c)
@@ -215,7 +217,7 @@ function corner(b) {
   hood(b, -3.2, 2.98, FZ, 2.3)
   shrine(b, 1.9, FZ)
   // tufa up the street corner, where carts scrape
-  if (b.level) for (const i of range(b.fine ? 6 : 3)) { const h = Y1 / (b.fine ? 6 : 3), a = b.fine ? (i % 2 ? 0.75 : 0.45) : 0.6, d = b.fine ? (i % 2 ? 0.45 : 0.75) : 0.6; b.box(FZ + 0.05 - a / 2, i * h, FZ + 0.05 - d / 2, a, h - (b.fine ? 0.04 : 0), d, b.fine ? b.jit([TUFA, TUFA3][i % 2], 0.06) : TUFA, 'fr') }
+  for (const i of range([1, 3, 6][b.level])) { const h = Y1 / [1, 3, 6][b.level], a = b.fine ? (i % 2 ? 0.75 : 0.45) : 0.6, d = b.fine ? (i % 2 ? 0.45 : 0.75) : 0.6; b.box(FZ + 0.05 - a / 2, i * h, FZ + 0.05 - d / 2, a, h - (b.fine ? 0.04 : 0), d, b.fine ? b.jit([TUFA, TUFA3][i % 2], 0.06) : TUFA, 'fr') }
   patch(b, O.f[0], U(-0.2), 3.3, 1.3, 0.7, 'mend'); patch(b, O.r[0], V(1.6), 3.4, 1.2, 0.6); patch(b, O.r[0], V(-3.1), 5.5, 1, 0.8, 'mend')
   if (b.level) amphora(b, -4.6, 0, FZ + 0.36, 0.9, P.clayPale); pot(b, FZ + 0.4, 0, 1.6, 1)
   wallLamp(b, -1.95, 2.35, FZ); lamp(b, FZ + 0.8, 2.5, 0.2, 2, 0, 0)
