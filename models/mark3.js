@@ -133,12 +133,12 @@ function bronzes(b) {
 export default {
   id: 'mark3', kind: 'grand', name: 'Arch of Augustus', sub: 'Roman Forum, after 19 BC, for the standards won back from the Parthians',
   notes: [
-    { kind: 'known', text: 'It wasn’t there in 49 BC. An arch was granted to Augustus for Actium in 29 BC, another in 19 BC, when the Parthians returned the standards Crassus had lost.' },
+    { kind: 'known', text: 'It wasn’t there in 49 BC. This is a reconstruction of the arch granted in 19 BC, when the Parthians returned the standards Crassus had lost.' },
     { kind: 'known', text: 'Crassus lost those standards at Carrhae in 53 BC. In January 49 BC they still hung in Parthia, and every Roman knew it.' },
     { kind: 'known', text: 'The foundations of a three-way arch lie here: about 17.75 metres wide, the middle way 4 metres. Ours is smaller, but its middle way is as wide.' },
-    { kind: 'likely', text: 'That those foundations carried the arch of 19 BC. Some scholars give them to the arch for Actium, or think one arch was made over into the other.' },
+    { kind: 'likely', text: 'That those foundations carried this arch. Scholars still debate it: some give them to an earlier arch for the victory at Actium, usually dated to 29 BC.' },
     { kind: 'likely', text: 'The shape comes from coins: a high middle with a four-horse chariot, low sides, and on each a Parthian holding out a standard.' },
-    { kind: 'likely', text: 'The words on top. They follow a modern scholar’s guess, put together from coins: “citizens and military standards recovered”.' },
+    { kind: 'guessed', text: 'The words on top. They follow a modern scholar’s conjecture, put together from coins: “citizens and military standards recovered”.' },
     { kind: 'likely', text: 'The long lists of consuls. They were found close by in 1546 and may have hung on this arch, or on the Regia next door.' },
     { kind: 'guessed', text: 'The gates in the side ways, the green marble, wreaths and garlands, and the gap in the lists.' },
   ],

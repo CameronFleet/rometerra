@@ -87,13 +87,13 @@ function beside(b) {
   else b.box(P.x + 0.1, 0, -0.98, 0.7, 1.9, 0.42, 0xe9dcc2, 'fblrt')
 }
 export default {
-  id: 'mark4', kind: 'grand', name: 'Arch of Fabius', sub: 'Sacra Via, as repaired in 57 BC',
+  id: 'mark4', kind: 'grand', name: 'Arch of Fabius', sub: 'Sacra Via, as it may have looked in 49 BC',
   notes: [
     { kind: 'known', text: 'The first arch of its kind in or near the Forum. Quintus Fabius Maximus put it up in 121 BC, after beating the Allobroges of Gaul.' },
-    { kind: 'known', text: 'It stood in 49 BC. The builder’s grandson had repaired it about eight years before, and his name was on it.' },
+    { kind: 'known', text: 'It stood in 49 BC. The builder’s grandson had repaired it only seven or eight years before, and his name was on it.' },
     { kind: 'known', text: 'Crassus joked that Memmius thought himself so tall that he ducked under this arch on his way down to the Forum.' },
     { kind: 'known', text: 'Cicero knew it as the place where the crowd shoves you: “I am pushed against the arch of Fabius.”' },
-    { kind: 'likely', text: 'Tufa faced with travertine. Almost nothing of it can be identified today, and nobody knows its size. Ours is as wide as a loaded cart and two walkers need.' },
+    { kind: 'guessed', text: 'The stone, the size and the single opening. Almost nothing of the arch can be identified today. Even its exact place is debated: probably north of the Regia.' },
     { kind: 'likely', text: 'Three statues: Fabius, Aemilius Paullus and Scipio Africanus, the family’s great names. Inscriptions to all three were found; that they stood on top is only one possibility.' },
     { kind: 'known', text: 'Libo’s well-head, a stone ring round a spot hit by lightning, was near this arch. Moneylenders met there. Its garland and lyres are on coins of 62 BC.' },
     { kind: 'guessed', text: 'The Gauls’ shields and trumpets, the red letters, the notice, and the man with his tablets.' },

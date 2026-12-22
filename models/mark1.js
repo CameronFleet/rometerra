@@ -95,7 +95,7 @@ export default {
     { kind: 'known', text: 'Griffins and lampstands run along the sides under the roof. Artists have copied this frieze since the sixteenth century.' },
     { kind: 'known', text: 'A steep stair with an altar in the middle of it. Remains of the altar are still there.' },
     { kind: 'likely', text: 'A chariot and winged Victories on the roof, statues beside the stair, and Faustina on a throne inside. They are known from coins.' },
-    { kind: 'known', text: 'A church moved in by the Middle Ages, and that saved the temple. Its door now hangs six metres above the steps, where the ground once was.' },
+    { kind: 'known', text: 'A church moved in by the Middle Ages, and that saved the temple. Its door hangs high above the steps today: that was the ground before the excavations, not the Roman street.' },
     { kind: 'guessed', text: 'The blue and gilding, the picture in the gable, and which figures stand by the stair. The room is much shorter than the real one.' },
   ],
   pieces: { podium: { w: 9.7, d: 9, h: 12, cell: 0.16, draw: podium }, temple: { cell: 0.17, draw: temple }, roof: { cell: 0.18, draw: roof }, things: { cell: 0.12, reach: 6, draw: things } },

@@ -26,10 +26,10 @@ function stone(b) {
 export default {
   id: 'lapisniger', kind: 'grand', name: 'Black Stone', sub: 'The Comitium, before the Senate House, 49 BC',
   notes: [
-    { kind: 'known', text: 'Black marble, about four metres by three, set in the pale paving before the Senate House. A white border fences it off.' },
+    { kind: 'known', text: 'Black marble, about four metres by three, set in the pale paving before the Senate House. The white edging found round it may be later, and our parapet is only one idea of it.' },
     { kind: 'known', text: 'Romans called a black stone here an unlucky place, tied to a death: Romulus, some said, or the shepherd who raised him, or a king’s grandfather.' },
     { kind: 'known', text: 'Under it lie an altar and a stone with some of the oldest Latin known, from the sixth century BC. In 49 BC they were already buried.' },
-    { kind: 'likely', text: 'That the black paving lay here in 49 BC. Some scholars give it to Sulla, thirty years earlier, others to Caesar a little later, or to a much later emperor.' },
+    { kind: 'guessed', text: 'That the black paving lay here in 49 BC. It may have: scholars argue between Sulla, thirty years earlier, Caesar, a little later, and a much later emperor.' },
     { kind: 'guessed', text: 'The two lions. An old story has stone lions at the grave. Ours, and the flame and wreath, are our own idea.' },
   ],
   pieces: { stone: { w: 4.4, d: 3.4, h: 1.4, cell: 0.07, reach: 5, draw: stone } },
