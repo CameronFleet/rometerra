@@ -83,7 +83,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     const first = new Map()
     if (on.has('shops') && p) for (const e of list) if (e.kind === 'shop') { const d = Math.hypot(e.x - p.x, e.z - p.z), was = first.get(e.n.sign); if (!was || d < was.d) first.set(e.n.sign, { d, e }) }
     for (const e of list) if (pinned(e, on)) {
-      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 0, y: -44, w: 40, h: 96 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
+      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 10, y: -46, w: 58, h: 100 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
       if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
       extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
@@ -198,8 +198,10 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     c.lineJoin = c.lineCap = 'round'
     for (const [w, color] of [[7, INK], [4, '#ffc62e']]) (c.beginPath(), c.ellipse(x, y, 14 * r, 8.6 * r, 0, 0, 7), (c.lineWidth = w * r * 0.8), (c.strokeStyle = color), c.stroke())
     const stroke = (pts, w, color) => (c.beginPath(), pts.forEach(([a, b]) => c.lineTo(x + a * r, y + b * r)), (c.lineWidth = w * r), (c.strokeStyle = color), c.stroke())
-    stroke([[0, 0], [0, -42 - up]], 5, INK), stroke([[0, 0], [0, -42 - up]], 2.4, '#ffd45e')
+    const lean = Math.min(16, up) // (raised over his head it leans a little, like a standard that is carried)
+    stroke([[0, 0], [lean, -42 - up]], 5, INK), stroke([[0, 0], [lean, -42 - up]], 2.4, '#ffd45e')
     y -= up * r
+    x += lean * r
     c.beginPath()
     for (const [a, b] of [[-13, -40], [13, -40], [13, -15], [6.5, -19], [0, -15], [-6.5, -19], [-13, -15]]) c.lineTo(x + a * r, y + b * r)
     c.closePath()
@@ -381,7 +383,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         const [x, y] = at(goal), [a, b] = at(st.p), up = Math.abs(x - a) < 42 * dpr && y > b - 40 * dpr && y < b + 90 * dpr ? Math.max(0, (y - b) / dpr + 24) : 0
         flag = { x, y }
         banner(c, x, y, up)
-        drawn.push({ x, y: y - (34 + up) * dpr, r: 22 * dpr, tip: y, n: goal.e.n, e: goal.e })
+        drawn.push({ x: x + Math.min(20, up) * dpr, y: y - (34 + up) * dpr, r: 22 * dpr, tip: y, n: goal.e.n, e: goal.e })
       }
       if (chosen) write(chosen, m.hw / dpr + (chosen.spot.x - m.x) * k, m.hh / dpr + (chosen.spot.z - m.z) * k, 1, { chosen: true })
       if (sprites.size > 420) for (const id of [...sprites.keys()].slice(0, 150)) if (!labels.some((l) => id.startsWith(l.q.id))) clear(sprites.get(id)), sprites.delete(id)
