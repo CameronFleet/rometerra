@@ -194,10 +194,24 @@ function makeStage() {
     if (!F || F.q.status !== 'play' || !(f?.hp > 0) || patrol.target === f) return
     const reach = fighter(s).reach
     const go = () => F && f.hp > 0 && patrol.startBoss(f, link)
+    if (hypot(f.x - p.x, f.z - p.z) <= reach + 0.35) return go()
+    approach(f)
+  }
+  // Walk to the nearest open paving within reach of him, and strike from there.
+  function approach(f) {
+    const reach = fighter(s).reach
     const d = hypot(f.x - p.x, f.z - p.z)
-    if (d <= reach + 0.35) return go()
     const k = max(0, d - reach * 0.8) / d
-    C.travel({ x: p.x + (f.x - p.x) * k, z: p.z + (f.z - p.z) * k, arrival: go })
+    let to = { x: p.x + (f.x - p.x) * k, z: p.z + (f.z - p.z) * k }
+    let best = Infinity
+    const r = Math.ceil(reach)
+    for (let x = Math.round(f.x) - r; x <= f.x + r; x++)
+      for (let z = Math.round(f.z) - r; z <= f.z + r; z++) {
+        const near = hypot(x - f.x, z - f.z)
+        const far = hypot(x - p.x, z - p.z)
+        if (near <= reach + 0.2 && near > 0.8 && far < best && open(x, z)) (best = far), (to = { x, z })
+      }
+    C.travel({ ...to, arrival: () => F && f.hp > 0 && patrol.startBoss(f, link) })
   }
   function pick(x, y) {
     if (!F || F.q.status !== 'play') return false
@@ -301,6 +315,11 @@ function makeStage() {
       // Stepping away isn't giving up (as with Cacus): standing still again, he goes back to his man.
       const tg = q.foes[q.you.fight]
       if (F && tg?.hp > 0 && !patrol.target && F.idle > 0.3 && safeBack(q, p, tg, fighter(s).reach)) engage(tg)
+      // He stopped short (a wall or a step in the way, or the man moved off): go up to him again, so an opening isn't lost.
+      else if (F && tg?.hp > 0 && patrol.target === tg && F.idle > 0.6 && hypot(tg.x - p.x, tg.z - p.z) > fighter(s).reach + 0.6 && safeBack(q, p, tg, fighter(s).reach)) {
+        F.idle = 0
+        approach(tg)
+      }
     }
     if (!F) return
     const time = performance.now() / 1000
