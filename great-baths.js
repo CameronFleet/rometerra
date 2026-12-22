@@ -1,5 +1,6 @@
 // The great imperial baths, as great.js takes its buildings. Measures, floors and walls are the models' own plans.
 import caracalla, { D, ROOMS, DOORS, doorsOut, inBlock, height as floor } from './tools/street/plan/caracalla.js'
+import diocletian, { D as Z, FRONT, SIDE, curveAt, inBlock as inHouse, height as ground } from './tools/street/plan/diocletian.js'
 const { abs, hypot, min, max } = Math
 const inside = ([a, b, c, d], u, v, r = 0) => u > a - r && u < b + r && v > c - r && v < d + r
 const T = D.front, S = D.side, B = D.back, L = D.library, H = D.halls, Y = D.yard, F = D.F
@@ -31,6 +32,18 @@ function sees(name, u, v) {
   if (name === 'back') return v > -20 && far > 17
   if (name === 'library') return v > L.z0 - 24 && u > L.x0 - 18 && u < L.x1 + 10
   return at && (name === 'bath' || BEHIND[k].includes(name))
+}
+// ---- Diocletian's. Its gates: [u, v]. What is only looked at from the garden is one wall, halls standing out of it, and the great curve.
+const WAYS = diocletian.ways.map((w) => w.at)
+const hall = (list, along, out) => list.some(([k, at, w]) => k === 'round' && out > -1 && hypot(along - at, out) < w)
+const curve = (u, v) => { const [r, a] = curveAt(u, v); return v < Z.curve.z && abs(a) < Z.curve.a && r < Z.curve.wall }
+const precinct = (u, v) => (abs(u) < Z.wall.x - 0.5 && v < Z.wall.z - 0.5 && v > Z.back.z0) || curve(u, v) || hall(FRONT, abs(u), v - Z.wall.z) || hall(SIDE, v, abs(u) - Z.wall.x) || (abs(u) < Z.gate.half && v < Z.gate.z1) || (abs(v) < Z.side.half && abs(u) < 105)
+// ROOMS: when its rooms are here, name them (`inner`), let `shut` go from `draw` to `doors: { shut: 'bath' }`, and say below what shows from where.
+function seesZ(name, u, v) {
+  if (name === 'garden') return precinct(u, v) || WAYS.some(([a, c]) => hypot(u - a, v - c) < 25)
+  if (name === 'back') return v < 45
+  if (name === 'front') return v > -35
+  return true
 }
 export const baths = {
   caracalla: {
@@ -83,5 +96,40 @@ export const baths = {
       [1.6, -104, 3.14, 'citizen'], [2.4, -80, 2.8, 'eques'], [-3, -88, 0.4, 'vendor'], [27.6, -70, 2.6, 'citizen'], [-55, -72, 0.6, 'scribe'], [34, -86.4, -1.2, 'vestal'], [-30, 70, -0.7, 'eques'], [86, 92, 0, 'scribe'],
       [6.4, -48.6, 3.14, 'citizen'], [-4.6, -33.2, 1.9, 'eques'], [6.2, -25.2, -2.4, 'citizen'], [57, -60.4, 0, 'vendor'], [6.6, 14, 2.2, 'citizen'], [82.8, 104, -0.7, 'scribe'],
     ],
+  },
+  diocletian: {
+    name: 'Baths of Diocletian',
+    plan: diocletian,
+    at: { yaw: 2.217, w: 225, d: 215 }, // (the lot as plan v3.5.9 turns it. WHEN THAT PLAN IS IN, THIS LINE GOES)
+    plot: [Z.X, Z.Z],
+    h: Z.cold.ridge,
+    height: (u, v) => (abs(u) > Z.X || abs(v) > Z.Z ? 0 : ground(u, v)),
+    slope: () => null,
+    room: precinct,
+    into: () => 0,
+    gate: (u, v) => inHouse(u, v),
+    steps: [[0, 66], [36, 66], [-36, 66], [53.5, 66], [-53.5, 66], [25.4, -29.6], [-25.4, -29.6]],
+    venue: [0, 80],
+    heart: [0, 101], // its name on the map stands at the great gate
+    arrive: [0, 104],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = abs(u), [r] = curveAt(u, v)
+      if (a < Z.gate.half + 0.2 && v > Z.gate.z0 - 0.3) return 4.5
+      if (abs(v) < Z.side.half + 0.2 && a > 98.5) return 4.4
+      if (abs(a - Z.back.way) < Z.back.half + 0.2 && v < Z.back.z1) return 4.3
+      if (curve(u, v)) return r > Z.curve.cols - 0.8 ? Z.curve.floor + 4.4 : 99
+      if (hall(FRONT, a, v - Z.wall.z) || hall(SIDE, v, a - Z.wall.x)) return 5
+      return a > Z.back.hall[0] && a < Z.back.hall[1] && v < -71 ? (v < -74 && v > -81.5 ? 5.4 : 4.8) : 99
+    },
+    low: 1.4,
+    outer: 'block',
+    inner: [],
+    doors: {},
+    sees: seesZ,
+    draw: { block: 110, front: 110, sides: 110, back: 110, garden: 110, shut: 110 },
+    sooner: 45,
+    court: true, // people stand about in the open
+    people: diocletian.inside.people.map(([u, v, facing], i) => [u, v, facing, ['citizen', 'eques', 'vendor', 'scribe', 'citizen', 'vestal'][i % 6]]),
   },
 }

@@ -53,6 +53,7 @@ const files = {
   ...Object.fromEntries(['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((k) => ['ulpia-' + k, (q) => import('./great-ulpia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
   ...Object.fromEntries(['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'].map((k) => ['caracalla-' + k, (q) => import('./great-caracalla-' + k + '.js' + q)])),
+  ...Object.fromEntries(['block', 'front', 'sides', 'back', 'garden', 'shut'].map((k) => ['diocletian-' + k, (q) => import('./great-diocletian-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
