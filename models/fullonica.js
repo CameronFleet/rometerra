@@ -49,7 +49,7 @@ function sheet(b, p, q, [t, w, drop, c, how]) {
   const L = Math.hypot(q[0] - p[0], q[2] - p[2]), dx = (q[0] - p[0]) / L, dz = (q[2] - p[2]) / L, m = t * L, Y = (u) => p[1] + ((q[1] - p[1]) * u) / L + 0.05
   const at = (u, v, o) => [p[0] + dx * (m + u) - dz * o, Y(m + u) - v, p[2] + dz * (m + u) + dx * o]
   const col = c ?? 0xffffff, toga = how === 'toga', n = b.fine ? (toga ? 6 : Math.max(2, Math.round(w / 0.68))) : b.level && toga ? 4 : 1, seed = m * 3.1 + p[2] + p[1]
-  const fall = (i) => drop * (toga ? 0.42 + 0.58 * Math.sin((pi * i) / n) : 1), wave = (i, k) => (b.fine ? 0.075 * k * Math.sin(i * 2.4 + seed) : 0), U = (i) => -w / 2 + (w * i) / n, S = dx < 0 || (dx === 0 && dz > 0) ? -1 : 1
+  const fall = (i) => drop * (!toga ? 1 : n < 2 ? 0.82 : 0.42 + 0.58 * Math.sin((pi * i) / n)), wave = (i, k) => (b.fine ? 0.075 * k * Math.sin(i * 2.4 + seed) : 0), U = (i) => -w / 2 + (w * i) / n, S = dx < 0 || (dx === 0 && dz > 0) ? -1 : 1
   const draw = () => b.both(() => {
     for (let i = 0; i < n; i++) {
       const j = i + 1, k = b.fine && i % 2 ? 0.93 : 1
@@ -91,7 +91,7 @@ function man(b, x, y, z, ry, { pose = 'tread', c = 0xb5623a, hair = HAIR, wreath
   if (!b.level) return
   b.at(x, y, z, () => {
     if (!b.fine) { b.box(0, pose === 'wade' ? 0.5 : 0.62, 0, 0.6, pose === 'wade' ? 0.98 : 0.86, 0.42, c, 'fblr'); b.box(0, 1.48, 0, 0.5, 0.4, 0.46, SKIN, 'fblr'); b.box(0, 1.84, 0, 0.58, 0.32, 0.54, hair, 'fblrt'); if (pose !== 'wade') b.box(0, 0, 0, 0.34, 0.65, 0.2, SKIN, 'fb'); return }
-    if (pose === 'tread') { b.limb([-0.15, 0.2, 0], [-0.15, 0.8, 0], 0.1, 0.13, SKIN, 5, false); b.limb([0.16, 0.34, 0.12], [0.16, 0.7, 0.27], 0.085, 0.115, SKIN, 5, false); b.limb([0.16, 0.7, 0.27], [0.15, 0.86, 0.02], 0.115, 0.13, SKIN, 5, false) }
+    if (pose === 'tread') { b.limb([-0.15, 0.2, 0], [-0.15, 0.8, 0], 0.1, 0.13, SKIN, 5, false); b.limb([0.16, 0.32, 0.13], [0.16, 0.66, 0.1], 0.085, 0.115, SKIN, 5, false) }
     if (pose === 'work') for (const s of both) { b.limb([s * 0.15, 0.08, 0], [s * 0.15, 0.8, 0], 0.1, 0.13, SKIN, 5, false); b.box(s * 0.15, 0, 0.05, 0.2, 0.12, 0.34, P.oak, 'fblrt') }
     const t = b.jit(c, 0.05)
     b.at(0, 0, 0, () => b.lathe([[0.4, 0.58, 0.8], [0.31, 0.98], [0.35, 1.02], [0.36, 1.32], [0.17, 1.5]], 7, [t, P.wood, t, t]), 0, [1, 1, 0.74])
@@ -334,7 +334,7 @@ function narrow(b) {
   broken(b, F.f, 0, H, top, bays, [], { foot: 0.76 })
   const side = { r: [win(-2.1, 1.9, 0.6, 0.8, 'lattice', RAW), win(1.9, 1.9, 0.6, 0.8, 'half', red)], l: [door(-1.9, 1.05, 0.1, 2.3)], b: [door(-1.4, 1.1, 0.1, 2.3), win(1.5, 1.9, 0.6, 0.8, 'shut', RAW)] }
   for (const k of 'rlb') { oldFace(b, F[k], 0, H, P.plaster, side[k], { foot: 0.76 }); if (b.level) dado(b, F[k], 0, 1.0, red, side[k], C.gold) }
-  for (const [a, c] of [[x0, -1.4], [1.4, px - pw / 2], [px + pw / 2, x1]]) if (b.level) dado(b, part(F.f, u(a), u(c)), 0, 1.0, red, [], C.gold)
+  for (const [a, c] of [[x0, -1.4], [1.4, px - pw / 2], [px + pw / 2, x1]]) dado(b, part(F.f, u(a), u(c)), 0, 1.0, red, [], C.gold)
   shop(b, 0, FZ, 2.8, { hue: P.ochre, line: P.wine })
   // the press, in its own bay
   if (b.fine) { room(b, px, FZ, pw, 0.1, top - 0.1, 1.9, { back: 0xb0604a, side: 0x94503c, glow: 0.35 }); press(b, px, 0.1, FZ - 0.72, 0, 1, 1.85) }
@@ -371,15 +371,15 @@ function narrow(b) {
   jar(b, -4.3, 3.6, 0.72, P.clayPale); jar(b, 4.4, FZ + 0.42, 0.8); basket(b, 1.95, FZ + 0.45, 0.72, [WHITE, SAFFRON, ROSE])
   owl(b, -0.22, 4.66, U - 0.05, 0.3, 0.75)
   patch(b, F.r[0], 0, 2.4, 1.6, 1.1); patch(b, G.r[0], 3.0, 5.2, 1.1, 1, 'mud'); patch(b, F.b[0], 0.2, 2.6, 1.3, 0.9); patch(b, G.b[0], 0, 5.3, 1.2, 1, 'mud'); patch(b, F.l[0], 0.2, 2.6, 1.3, 0.8, 'mend')
-  wallLamp(b, -1.62, 2.4, FZ); lamp(b, 0, 2.4, FZ - 0.9, 4, 0, 0); lamp(b, px, 2.4, FZ - 0.5, 3.4, 0, 0); lamp(b, 1.3, 5.9, U - 1, 2.6, 0, 0)
+  wallLamp(b, -1.62, 2.4, FZ); lamp(b, 0, 2.4, FZ - 0.9, 4, 0, 0); lamp(b, px, 2.4, FZ - 0.5, 3.4, 0, 0); lamp(b, 1.3, 5.9, U - 1, 2.6, 0, 0); if (b.fine) hangingLamp(b, 1.3, 6.3, U - 1.5)
 }
 
 // ---------------------------------------------------------------- 3. the converted house, 14 x 12: low roofs round a yard, the old pool made into basins
 function column(b, x, z, h, r = 0.22) {
   if (!b.level) return b.box(x, 0, z, r * 1.7, h, r * 1.7, RIM, 'fl')
   b.at(x, 0, z, () => {
-    if (!b.fine) { b.lathe([[r * 1.1, 0], [r, h * 0.38], [r * 0.9, h]], 5, [0xa8321f, RIM]); return }
-    b.box(0, 0, 0, r * 2.9, 0.1, r * 2.9, P.travertine); b.lathe([[r * 1.3, 0.1, 0.8], [r * 1.3, 0.2], [r * 1.02, 0.26, 0.8], [r, h * 0.38]], 7, [RIM, RIM, 0xa8321f]); b.lathe([[r * 1.04, h * 0.38], [r * 0.86, h - 0.3, 0.95], [r * 1.25, h - 0.12]], 7, [0xfff2d6, RIM]); b.box(0, h - 0.12, 0, r * 2.7, 0.12, r * 2.7, RIM, 'fblrtd')
+    if (!b.fine) { b.lathe([[r * 1.1, 0], [r, h * 0.38], [r * 0.9, h]], 5, [0xf0e0bd, RIM]); return }
+    b.box(0, 0, 0, r * 2.9, 0.1, r * 2.9, P.travertine); b.lathe([[r * 1.3, 0.1, 0.8], [r * 1.3, 0.2], [r * 1.02, 0.26, 0.8], [r, h * 0.38]], 7, [RIM, RIM, 0xf0e0bd]); b.lathe([[r * 1.04, h * 0.38], [r * 0.86, h - 0.3, 0.95], [r * 1.25, h - 0.12]], 7, [0xfff2d6, RIM]); b.box(0, h - 0.12, 0, r * 2.7, 0.12, r * 2.7, RIM, 'fblrtd')
   })
 }
 function court(b) {
@@ -402,16 +402,17 @@ function court(b) {
   pitched(b, wx, wz, ww, wd, WH, { along: 'z', rise: 0.42, out: 0.34, end: 0.3, pitch: 1.24, row: 1.0 })
   // the yard: the hall it once was. Old mosaic border, four columns, the pool cut into three basins
   ground(b, -6.6, a0, -5.45, z0); ground(b, -6.6, x0, z0, FZ - 0.1)
-  const p0 = -5.7, p1 = -2.3, q0 = -2.9, q1 = 0.65, mx = -4.0, mz = -1.1
+  const p0 = -5.7, p1 = -2.3, q0 = -2.7, q1 = -0.3, mx = -4.0, mz = -1.45
   if (b.level) for (const [o, t, c] of b.fine ? [[0.1, 0.12, INK], [0.3, 0.05, INK]] : [[0.1, 0.14, INK]]) { const A = p0 - o, B = p1 + o, D = q0 - o, E = q1 + o; ground(b, A - t, B + t, E, E + t, 0.045, c); ground(b, A - t, B + t, D - t, D, 0.045, c); ground(b, A - t, A, D, E, 0.045, c); ground(b, B, B + t, D, E, 0.045, c) }
   vat(b, [p0, p1, q0, mz], 1.06, WATER[0], CRIMSON); vat(b, [mx, p1, mz, q1], 0.76, WATER[1], SAFFRON); vat(b, [p0, mx, mz, q1], 0.46, WATER[2], WHITE)
-  spill(b, -3.15, mz, 0, 1.06, 0.76, WATER[0]); spill(b, mx, -0.3, -pi / 2, 0.76, 0.46, WATER[1])
-  const cols = [[-6.02, -3.22], [-1.95, -3.22], [-1.95, -0.1], [-6.02, 0.32]], CH = 3.45
+  spill(b, -3.15, mz, 0, 1.06, 0.76, WATER[0]); spill(b, mx, -0.88, -pi / 2, 0.76, 0.46, WATER[1])
+  const cols = [[-6.02, -2.85], [-1.95, -2.85], [-1.95, -0.4], [-6.02, -0.4]], CH = 3.45
   cols.forEach(([x, q], i) => (b.level || i > 1) && column(b, x, q, CH))
-  if (b.level) { b.box(-4.0, 0, -3.13, 0.5, 1.2, 0.42, P.travertine, 'fblrt'); b.box(-4.0, 1.2, -3.13, 0.34, 0.34, 0.36, C.bronze, 'fblrt'); b.lit(0.5, () => b.both(() => b.quad([-4.1, 0.92, -2.45], [-3.9, 0.92, -2.45], [-3.93, 1.42, -2.95], [-4.07, 1.42, -2.95], FOAM))) }
-  man(b, -4.75, -0.02, -1.95, 0.5, { pose: 'wade', c: 0xd9b48a })
+  if (b.level) { b.box(-4.0, 0, -2.9, 0.5, 1.2, 0.42, P.travertine, 'fblrt'); b.box(-4.0, 1.2, -2.9, 0.34, 0.34, 0.36, C.bronze, 'fblrt'); b.lit(0.5, () => b.both(() => b.quad([-4.1, 0.92, -2.22], [-3.9, 0.92, -2.22], [-3.93, 1.42, -2.72], [-4.07, 1.42, -2.72], FOAM))) }
+  man(b, -4.75, -0.02, -2.1, 0.5, { pose: 'wade', c: 0xd9b48a })
   stalls(b, -2.35, -5.32, 0, stallCount, { back: 2.1, men: { 0: { c: 0xc98a34 }, 2: { c: 0xb5623a, hair: 0x2c1c18 }, 3: { c: 0x4f7f86, near: 1 } } })
-  if (b.level) b.flag(1, () => b.box(-2.35, 0, -5.38, 7.88, 2.19, 0.1, P.plaster, 'b'))
+  b.flag(1, () => b.box(-2.35, 0, -5.38, 7.88, 2.19, 0.1, P.plaster, 'b')); if (b.level) { const m = (u, v, h) => [-u, v, -5.43 - h]; patch(b, m, 3.9, 1.35, 1.6, 1.0); if (b.fine) patch(b, m, 0.4, 1.1, 1.2, 0.8, 'mend') }
+  if (!b.level) flat(b, 2.7, -5.45, -1.16, 0.05, 2, P.wood)
   if (b.level) low(b, 1.62, -5.25, 2.1, -5.25, 2.1); low(b, 3.3, -5.25, a0, -5.25, 2.1); low(b, -6.5, -5.3, -6.5, FZ - 0.1, 0.95); low(b, -6.62, FZ - 0.1, -4.35, FZ - 0.1, 0.95)
   if (b.level) { b.box(2.7, 0.05, -5.25, 1.16, 1.95, 0.1, P.wood, 'fblrt'); if (b.fine) for (const y of [0.4, 1.5]) b.box(2.7, y, -5.25, 1.1, 0.12, 0.16, P.iron, 'fb') }
   // cloth: high poles in the back court, a line from column to column, a rack beside the cage at the street
@@ -421,9 +422,9 @@ function court(b) {
   rack(b, [-6.0, 2.75, 1.2], [-6.0, 2.75, 3.55], [[0.5, 1.9, 1.6, WHITE, 'hem']], 0.03)
   cage(b, -4.95, 0.03, 2.75, { turn: -1.25, cloth: null })
   jar(b, 2.05, FZ + 0.42, 0.95); jar(b, 5.95, FZ + 0.42, 0.85, P.clayPale); basket(b, -2.75, FZ - 0.3, 0.8); if (b.fine) { basket(b, -1.3, 0.3, 0.75, [WHITE, SEA, ROSE]) }
-  patch(b, F.r[0], 0.2, 2.2, 1.5, 1.0); patch(b, W.r[0], 0.2, 1.9, 1.6, 1.1, 'mend'); patch(b, W.r[0], 2.4, 3.4, 1.2, 0.8); patch(b, W.b[0], -0.7, 3.5, 1, 0.8); patch(b, F.l[0], 0.1, 2.3, 1.4, 0.9); if (b.fine) for (let i = 0; i < 3; i++) brush(b, W.l[0], wu(-2.75) + i * 0.33, 2.3, 0.75)
-  wallLamp(b, 2.35, 2.5, FZ); lamp(b, 0, 2.3, FZ - 0.9, 4.2, 0, 0); lamp(b, -1.95, 2.85, 0.5, 3.6, 1, 3); lamp(b, 1.8, 2.7, 0.3, 3, 0, 0)
-  if (b.fine) hangingLamp(b, -1.95, CH - 0.3, -0.1)
+  patch(b, F.r[0], 0.2, 2.2, 1.5, 1.0); patch(b, W.r[0], 0.2, 1.9, 1.6, 1.1, 'mend'); patch(b, W.r[0], 2.4, 3.4, 1.2, 0.8); patch(b, W.b[0], -0.7, 3.5, 1, 0.8); patch(b, F.l[0], 0.1, 2.3, 1.4, 0.9); if (b.fine) for (let i = 0; i < 2; i++) brush(b, W.l[0], wu(-3.0) + i * 0.32, 2.3, 0.75)
+  wallLamp(b, 2.35, 2.5, FZ); lamp(b, 0, 2.3, FZ - 0.9, 4.2, 0, 0); lamp(b, -1.95, 2.85, 0.2, 3.9, 1, 3)
+  if (b.fine) hangingLamp(b, -1.95, CH - 0.3, -0.4)
 }
 function hangingLamp(b, x, y, z) { // from a column's top, out over the yard
   b.box(x, y, z + 0.32, 0.05, 0.05, 0.42, P.iron, 'fblrtd'); b.box(x, y - 0.3, z + 0.5, 0.025, 0.3, 0.025, P.iron, 'fblr')
@@ -436,7 +437,7 @@ function row(b) {
   const w = width, X = w / 2, B = FZ - depth, d = depth, z = (FZ + B) / 2, H = storey, T = H + parapet, zu = FZ - terrace, eave = H + storey2, F = faces(0, z, w, d), sx = 2.35, bx = -2.15, bw = 3.95, wine = P.wine, hue = 0x6f7d3e
   const bays = [[bx - bw / 2, bx + bw / 2], [sx - 1.5, sx + 1.5]]
   broken(b, F.f, 0, T, top, bays, [], { foot: 0.76 })
-  for (const [a, c] of [[-X, bays[0][0]], [bays[0][1], bays[1][0]], [bays[1][1], X]]) if (b.level) dado(b, part(F.f, a, c), 0, 1.0, wine, [], C.gold)
+  for (const [a, c] of [[-X, bays[0][0]], [bays[0][1], bays[1][0]], [bays[1][1], X]]) dado(b, part(F.f, a, c), 0, 1.0, wine, [], C.gold)
   shop(b, sx, FZ, 3.0, { hue: wine, line: C.gold })
   if (b.level) {
     room(b, bx, FZ, bw, 0.06, top - 0.06, 2.5, { back: 0xb98a66, side: 0x9c6c50, floor: LIME2, glow: 0.35 })
@@ -463,6 +464,7 @@ function row(b) {
   basins(b, 3.75, -4.0, -pi / 2, 1.8, [[2.3, 1.2, CRIMSON], [2.35, 0.88, null], [2.45, 0.56, WHITE]])
   const yw = (a, c, p, q) => { const x = (a + c) / 2, r = (p + q) / 2; b.flag(1, () => b.box(x, 0, r, c - a, 2.2, q - p, P.plaster, 'fblr')); b.box(x, 2.2, r, c - a, 0.1, q - p, TILE, 't') }
   yw(-4.5, -4.3, -5.95, B); yw(4.3, 4.5, -5.95, B); yw(-4.3, -1.6, -5.95, -5.75); yw(-0.3, 4.3, -5.95, -5.75)
+  if (!b.level) flat(b, -0.95, -5.86, -1.3, 0.05, 2, P.wood)
   if (b.level) { b.box(-0.95, 0.05, -5.86, 1.28, 1.9, 0.1, P.wood, 'fblrt'); if (b.fine) for (const y of [0.4, 1.5]) b.box(-0.95, y, -5.86, 1.2, 0.12, 0.16, P.iron, 'fb') }
   if (b.fine) { // water from a jar on a bracket at the head of the chain
     b.box(4.05, 0, -4.0, 0.42, 1.25, 0.5, P.travertine, 'fblrt'); b.at(4.03, 1.25, -4.0, () => b.lathe([[0.12, 0], [0.2, 0.2], [0.1, 0.42], [0.14, 0.48], [0, 0.44]], 6, P.clay)); b.lit(0.5, () => b.both(() => b.quad([3.5, 1.07, -3.9], [3.5, 1.07, -4.1], [3.84, 1.4, -4.06], [3.84, 1.4, -3.94], FOAM)))
@@ -479,10 +481,10 @@ export default {
     { kind: 'known', text: "Fullers finished new cloth and cleaned clothes. They trod it in tubs between low walls, which they leaned on. One pier from Pompeii, now in Naples, is painted with this work." },
     { kind: 'known', text: 'Bigger workshops at Pompeii had three basins in a chain. Fresh water ran one way and the cloth moved the other, so its last rinse was the cleanest.' },
     { kind: 'known', text: "Pliny gives the order: wash with fuller's earth, smoke with sulphur, then rub in white earth. The painting shows the wicker cage for the smoking, with Minerva's owl on it." },
-    { kind: 'known', text: 'Minerva was the fullers\' goddess, and her March feast, the Quinquatrus, was theirs. A Pompeian joked on a wall: "I sing of fullers and an owl, not of arms and a man."' },
-    { kind: 'likely', text: 'Workshops like these in Rome at our date. A law on fullers is older, but the buildings we can copy are at Pompeii and Ostia, about 100 to 200 years later.' },
+    { kind: 'known', text: 'Minerva was the fullers\' goddess, and her March feast, the Quinquatrus, was theirs. Later, a Pompeian joked on a wall: "I sing of fullers and an owl, not of arms and a man."' },
+    { kind: 'likely', text: 'Workshops like these in Rome at our date. A law on fullers is older, but the buildings we can copy are at Pompeii and Ostia, about 130 to 300 years later.' },
     { kind: 'guessed', text: "The jars by the door hold fuller's earth. Books say passers-by filled such jars with urine; Miko Flohr finds no good evidence. Old urine was used, but nobody knows how it was collected." },
-    { kind: 'guessed', text: 'Colours, so much washing at once, owls for signs, and wet work in the open where you can see it. A terrace for drying is known only from later Pompeii.' },
+    { kind: 'guessed', text: 'Colours, so much washing at once, owls for signs, and wet work in the open where you can see it. A terrace for drying is suggested only at later Pompeii.' },
   ],
   pieces: { hall: { w: 14, d: 12, draw: hall }, narrow: { w: 10, d: 12, draw: narrow }, court: { w: 14, d: 12, draw: court }, row: { w: 9, d: 12, draw: row } },
 }

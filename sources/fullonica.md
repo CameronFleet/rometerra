@@ -1,6 +1,6 @@
 # Fullonica: the fuller's workshop
 
-**Shown:** small and middling workshops in Rome, about 50 BC, where new cloth was finished and clothes were cleaned. **No fullery building of that date in Rome was found to copy.** The buildings we copy are at Pompeii (as they stood in AD 79) and Ostia (2nd-3rd c. AD), so layout and equipment are 100 to 200 years or more later than the game. The trade itself is older: Pliny knew a law on fullers passed under the censors Flaminius and Aemilius (220 BC). Marks: **K** known, **L** likely, **G** guessed. Links were opened unless marked.
+**Shown:** small and middling workshops in Rome, about 50 BC, where new cloth was finished and clothes were cleaned. **No fullery building of that date in Rome was found to copy.** The buildings we copy are at Pompeii (as they stood in AD 79) and Ostia (2nd-3rd c. AD), so layout and equipment are about 130 to 300 years later than the game. The trade itself is older: Pliny knew a law on fullers passed under the censors Flaminius and Aemilius (220 BC). Marks: **K** known, **L** likely, **G** guessed. Links were opened unless marked.
 
 ## What the writers say
 - **K** Order of work for cloth: wash with Sardinian earth, smoke with sulphur, then scour with Cimolian earth; Umbrian earth only for lustre; *saxum* for whites after the sulphur. The *lex Metilia* on fullers still existed. Pliny, *NH* 35.57 (17), Bostock & Riley, [Gutenberg 62704](https://www.gutenberg.org/ebooks/62704).
@@ -19,7 +19,7 @@
 - Flohr's book, *The World of the Fullo* (2013), was **not** read; we used his articles, [his summary](https://mikoflohr.org/blog/2013/08/13/the-world-of-the-fullo-1) and a [review](https://bmcr.brynmawr.edu/?p=30238). **Not found:** measured stalls; a dated Republican fullery in Rome.
 
 ## The urine jars: debated
-- The usual story, still told on the Pompeii site, is that jars stood in the street for passers-by. Flohr calls it "a scholarly fiction": Martial 6.93 is a fuller's crock broken in the road, Macrobius 3.16.15 has jars in alleys but no fullers, and finds near workshops prove nothing. That fullers used old urine is accepted; **how they got it is unknown**. [Flohr 2014](https://mikoflohr.org/blog/2014/01/04/how-roman-fullers-did-not-collect-their-urine). Bradley (2002) is reported as reading some street vessels at Pompeii as feeding workshops ([EXARC](https://exarc.net/issue-2026-2/rev/reconstructing-textile-cleaning-ancient-roman-fullonicae)).
+- The usual story, still told on the Pompeii site, is that jars stood in the street for passers-by. Flohr calls it "a scholarly fiction": Martial 6.93 is a fuller's crock broken in the road, Macrobius 3.16.15 has jars in alleys but no fullers, and finds near workshops prove nothing. That fullers used old urine is accepted; **how they got it is unknown**. [Flohr 2014](https://mikoflohr.org/blog/2014/01/04/how-roman-fullers-did-not-collect-their-urine). Bradley (2002, not read) is reported two ways: as reading some street vessels at Pompeii as feeding workshops (his p. 30, in the review at [EXARC](https://exarc.net/issue-2026-2/rev/reconstructing-textile-cleaning-ancient-roman-fullonicae)), and as finding "no reason to assume" that the jars Moeller listed at Pompeii were used for collecting urine (his p. 25, quoted by Flohr on the page above).
 - **What we do:** jars stand at the front, heaped with white earth. Nobody uses them as a urinal.
 
 ## What is built (metres; the game's people are 2.2 tall, so gear is about 1.3 times life size)
@@ -30,7 +30,7 @@
 | `court` | 14 x 12 | low tiled front and wing round an open yard, four old columns | 6 | the old pool cut into 3 basins |
 | `row` | 9 wide | terrace in front, upper floor set back, blind party walls | 3, open to the street | 3 basins in the back yard |
 
-- Stall: 1.24-1.28 from wall to wall, 1.2 deep, side walls 1.04 high (hand height for our people), tub 0.98 across.
+- Stall: 1.24-1.28 from centre to centre of the walls, about 1.08 clear, 1.2 deep, side walls 1.04 high (hand height for our people), tub 0.98 across.
 - **L** The water is clearest in the first basin and cloudiest in the last, from the way the water ran.
 - **G** Tubs stand on the floor, as in the painting, not sunk as at Pompeii: they read better. Basins, treading and the cage are in the open so they can be seen; most were indoors or under porches.
 - **G** Colours of cloth (white wool must have been most of it), the amount hung out, togas drying as half rounds, owls as trade signs and the live owls, FVLLONES painted on `hall`, awnings, the pulled-down wing of `court`, upper floors.
