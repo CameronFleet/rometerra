@@ -8,13 +8,17 @@ import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { elevation } from './geography.js'
+import { PLAN } from './city-plan.js'
+import { Squares } from './squares.js'
 const flat = { visible: true } // these stand on their own shading: no soft spot under them
 const KEEPERS = 4 // shopkeepers seen from the street at a time
 let town = null,
   sheet = null,
   waiting = null,
   marks = [], // the word the neighbours chalk on every door at the end of the bath-house story (baths.js)
-  chalked = false
+  chalked = false,
+  chalkOn = null,
+  roomsOf = () => null // a shop's inside, made the first time it is wanted on the bigger map
 export const chalkHouses = (on) => (chalked = on)
 
 // ---- The painted boards: one picture with every wording, one mesh for them all.
@@ -55,7 +59,7 @@ const boardAt = (h) => (h.trade === 'shrine' ? [2.88, 0.825, 2.9, 0.44] : BOARDS
 // The four corners of a house's board (or of the word chalked on its street door), and where its words are in the picture.
 function letters(h, chalk = false) {
   const [y, out, w, tall] = chalk ? [1.62, 0.09, 1.15, 0.36] : boardAt(h),
-    side = chalk ? h.door[0] : 0,
+    side = chalk ? h.door[0] : h.over || 0,
     z = (chalk ? h.door[1] : h.front) + out * h.sz,
     i = WORDS.indexOf(chalk ? CHALK : h.text)
   const at = [], uv = []
@@ -94,6 +98,7 @@ function showBoard(h, on) {
   h.boardOn = on
   const p = sheet.geometry.attributes.position
   for (let i = 0; i < 12; i++) p.array[h.slot * 12 + i] = on ? h.letters.at[i] : i % 3 === 1 ? -50 : h.letters.at[i % 3]
+  p.addUpdateRange(h.slot * 12, 12)
   p.needsUpdate = true
 }
 function soloBoard(h) {
@@ -116,12 +121,14 @@ export function buildHouses(scene, cut, picks, rooms) {
   kit.fill('mid', first.mid)
   const solid = new T.MeshBasicMaterial({ visible: false }),
     cube = new T.BoxGeometry(1, 1, 1)
-  for (const h of [...homes, ...bridges]) {
+  const list = [...homes, ...bridges],
+    many = !!PLAN // the bigger city: nothing is put in the scene for a house until it is wanted
+  for (const h of list) {
     h.y = h.height / 2
     h.r = Math.hypot(h.w ? h.w * 0.55 : h.long / 2, h.d ? h.d * 0.55 : 1, h.height / 2 + 1.5)
     const g = new T.Group()
     g.name = h.k
-    scene.add(g)
+    if (!many) scene.add(g)
     h.group = g
     const lift = elevation(h.x, h.z)
     h.entry = {
@@ -131,6 +138,7 @@ export function buildHouses(scene, cut, picks, rooms) {
       boxes: h.boxes,
       bounds: new T.Box3(new T.Vector3(), new T.Vector3()).makeEmpty(),
       wake: () => {
+        if (!g.parent) scene.add(g)
         town.wake(h)
         if (h.letters && !h.own) g.add((h.own = soloBoard(h)))
       },
@@ -141,20 +149,28 @@ export function buildHouses(scene, cut, picks, rooms) {
         const [x, z] = toWorld(h, (u * h.w) / 2, (v * h.d) / 2)
         for (const y of [0, h.height + 1]) h.entry.bounds.expandByPoint(new T.Vector3(x, y + lift, z))
       }
-    if (h.boxes.length) cut.push(h.entry)
+    if (h.boxes.length && !many) cut.push(h.entry)
     if (h.shop) {
       const m = new T.Mesh(cube, solid)
       m.scale.set(h.w * 0.9, h.height, h.d * 0.8)
-      m.position.set(h.x, h.height / 2, h.z)
+      m.position.set(h.x, h.height / 2 + (many ? lift : 0), h.z)
       m.rotation.y = h.yaw
       m.userData.shop = h.shop
-      scene.add(m)
+      // (Something tapped need not be drawn: it only has to know where it is.)
+      if (many) m.updateMatrixWorld(), (m.matrixAutoUpdate = false)
+      else scene.add(m)
       picks.push(m)
-      h.rooms = rooms.get(h.shop)
+      h.shopped = true
     }
   }
+  roomsOf = (h) => (h.shopped ? (h.rooms ??= rooms.get(h.shop)) : null)
+  if (!many) for (const h of homes) roomsOf(h)
+  // The houses as things that fade, by square (view.js).
+  if (many) cut.houses = new Squares([...list.filter((h) => h.boxes.length).map((h) => h.entry), ...(cut.terraces || [])])
   for (const h of homes) if (h.text) h.letters = letters(h)
   marks = homes.filter((h) => h.trade === 'tavern' || h.trade === 'insula').map((h) => ({ of: h, yaw: h.yaw, letters: letters(h, true) }))
+  for (const h of homes) if (h.text) h.boardOn = true // (as they are made)
+  chalkOn = null
   sheet = boards(scene, [...homes.filter((h) => h.text), ...marks])
   town = new Town({ root: scene, kit, things: [...homes, ...bridges], name: 'houses' })
   waiting = null
@@ -170,7 +186,7 @@ function keeper(h, out) {
   h.clerk.rotation.y = out ? 0 : 0.46
 }
 function enter(h, inside) {
-  const [front, back] = h.rooms
+  const [front, back] = roomsOf(h)
   front.g.visible = back.g.visible = inside
   for (const m of back.g.children) m.visible = inside
   if (inside) keeper(h, false)
@@ -178,7 +194,8 @@ function enter(h, inside) {
 }
 const near = []
 // Once a frame, just before the city is drawn. inside: the shop he is in, if any.
-export function updateHouses(camera, now, dt, lamp, inside, still) {
+// haze: how far off nothing more can be seen.
+export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   if (!town) return
   // The near versions are sent for in the game's first frames, and again if that failed.
   waiting ??= setTimeout(() =>
@@ -189,21 +206,24 @@ export function updateHouses(camera, now, dt, lamp, inside, still) {
       })
       .catch(() => setTimeout(() => (waiting = null), 20000)), 250)
   near.length = 0
-  for (const h of homes) {
+  town.out = Math.min(haze, 400)
+  const round = PLAN ? town.squares.near(camera.position.x, camera.position.z, 120, 'close') : town.things
+  for (const h of round) {
+    if (!h.entry) continue
     h.faded = (h.entry.ghost ?? 1) < 0.999
-    if (h.rooms && (h.shop === inside) !== !!h.hidden) enter(h, h.shop === inside)
+    if (h.shopped && (h.shop === inside) !== !!h.hidden) enter(h, h.shop === inside)
     if (h.letters) {
       showBoard(h, !h.faded && !h.hidden)
       if (h.own) h.own.visible = h.faded && !h.hidden
     }
   }
-  for (const m of marks) showBoard(m, chalked && !m.of.faded && !m.of.hidden)
-  for (const b of bridges) b.faded = (b.entry.ghost ?? 1) < 0.999
+  if (chalked || chalkOn !== false) for (const m of marks) showBoard(m, chalked && !m.of.faded && !m.of.hidden)
+  chalkOn = chalked
   town.update(camera, now, dt, lamp, still)
   sheet.material.emissive.setRGB(0.32 * lamp, 0.16 * lamp, 0.06 * lamp)
   // Shopkeepers at the nearest counters he can see from the front.
-  for (const h of homes) {
-    if (!h.rooms || h.hidden || h.board !== 'high') continue
+  for (const h of round) {
+    if (!h.shopped || h.hidden || h.board !== 'high') continue
     const ok = !inside && h.seen && h.away < 34 && toLocal(h, camera.position.x, camera.position.z)[1] > h.front && !h.faded
     if (ok) near.push(h)
     else if (h.kept) leave(h)
@@ -213,6 +233,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still) {
     if (i >= KEEPERS) return h.kept && leave(h)
     if (h.kept) return
     h.kept = true
+    roomsOf(h)
     keeper(h, true)
     h.rooms[1].g.visible = true
     for (const m of h.rooms[1].g.children) m.visible = m === h.clerk

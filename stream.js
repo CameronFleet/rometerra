@@ -8,6 +8,7 @@ import * as T from 'three'
 import { elevation, contour } from './geography.js'
 import { option, SIZE, areaAt } from './stream-plan.js'
 import { CORNERS, ENTRIES } from './stream-make.js'
+import { reveal, drain } from './laying.js'
 import { pieces, layout, settle, freeFar } from './stream-baked.js'
 const PAGE = 16 * CORNERS + 4 * ENTRIES
 const KB = 1024
@@ -220,7 +221,7 @@ class Shelf {
     this.idle = []
   }
 }
-export function createStream({ root, renderer, camera, scene, watch, material, cut }) {
+export function createStream({ root, renderer, camera, scene, watch, material, cut, layings = [] }) {
   const gl = renderer.getContext()
   const { plan, canopy } = watch.stream
   const areas = plan.map(({ id, x, z }) => ({ id, x: x + SIZE / 2, z: z + SIZE / 2, half: SIZE / 2, ball: new T.Sphere(new T.Vector3(x + SIZE / 2, elevation(x + SIZE / 2, z + SIZE / 2) + 6, z + SIZE / 2), SIZE * 0.95), state: 'far', turn: 0, pages: [], farPages: [], mix: 0 }))
@@ -480,6 +481,61 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     knobs.pages = Math.round(knobs.pages * (on ? 0.5 : 2))
   }
 
+  // ---- The ground itself and the paving, on the bigger map (laying.js: made in small steps, shown one mesh at a time)
+  // [laying, metres in sight].
+  const laid = { bytes: 0, peak: 0, worst: 0, steps: 0, instant: 0, held: new Map() }
+  const weigh = (m) => Object.values(m.geometry.attributes).reduce((n, a) => n + (a.data || a).array.byteLength, 0) + (m.geometry.index?.array.byteLength || 0)
+  function keep(l, q, { bytes }) {
+    l.made.add(q.key)
+    laid.held.set(q, bytes)
+    laid.peak = Math.max(laid.peak, (laid.bytes += bytes))
+  }
+  function lay(p, end) {
+    const lead = { x: p.x + last.vx * 3, z: p.z + last.vz * 3 }
+    let best = null
+    for (const [l, sight] of layings) {
+      for (const q of l.squares) {
+        const here = l.away(q, p)
+        if (l.made.has(q.key)) {
+          if (here <= l.gone) continue
+          l.drop(q.key)
+          l.made.delete(q.key)
+          laid.bytes -= laid.held.get(q) || 0
+          laid.held.delete(q)
+        } else if (here < l.load && l.now?.q !== q) {
+          const d = Math.min(here, l.away(q, lead)) - sight
+          if (!best || d < best.d) best = { d, l, q }
+        }
+      }
+    }
+    // What was begun is finished first: only one square is ever half made.
+    let work = layings.find(([l]) => l.now)?.[0]
+    if (!work && best) (work = best.l).now = { q: best.q, work: work.make(best.q.key) }
+    while (work && performance.now() < end) {
+      const t = performance.now(), { q } = work.now, r = work.now.work.next()
+      laid.steps++
+      laid.worst = Math.max(laid.worst, performance.now() - t)
+      if (!r.done) continue
+      work.now = null
+      keep(work, q, r.value)
+      for (const m of r.value.meshes) queue.unshift({ run: () => (m.parent ? (reveal(m), weigh(m)) : 0) })
+      work = null
+    }
+  }
+  // After a trip (or at the start) what is in sight must be there at once.
+  function arrive(p) {
+    const t = performance.now()
+    for (const [l, sight] of layings)
+      for (const q of l.squares) {
+        if (l.made.has(q.key) || l.away(q, p) >= sight) continue
+        const work = l.now?.q === q ? l.now.work : l.make(q.key), r = drain(work)
+        if (l.now?.q === q) l.now = null
+        for (const m of r.meshes) m.visible = m.userData.out = true
+        keep(l, q, r)
+      }
+    if (layings.length) laid.instant = Math.max(laid.instant, performance.now() - t)
+  }
+
   // ---- Each frame
   const frustum = new T.Frustum(), m4 = new T.Matrix4(), last = { x: NaN, z: NaN, vx: 0, vz: 0 }
   const gap = (a, x, z) => Math.hypot(Math.max(0, Math.abs(a.x - x) - a.half), Math.max(0, Math.abs(a.z - z) - a.half))
@@ -521,12 +577,14 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       last.vx = jump ? 0 : last.vx + (vx - last.vx) * ease
       last.vz = jump ? 0 : last.vz + (vz - last.vz) * ease
     }
+    if (!(Math.hypot(p.x - last.x, p.z - last.z) < 40)) arrive(p)
     last.x = p.x
     last.z = p.z
     if ((tick -= dt) <= 0) (tick = 0.1), choose(p)
     // Work, within the slice.
     let sent = 0
     while (queue.length && sent < knobs.cap && performance.now() - start < knobs.slice) sent += queue.shift().run()
+    if (layings.length) lay(p, Math.max(start + knobs.slice, performance.now() + 0.5))
     stats.frameBytes = sent
     stats.bytes += sent
     // Dissolves, and what is in sight.
@@ -564,6 +622,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       ...stats, stage, queue: queue.length, areas: count(areas), halls: count(halls), low: !!knobs.low,
       pagesUsed: near.room - near.free.length, room: near.room,
       poolMB: +((near.room * PAGE) / 1048576).toFixed(1), farMB: +((far ? 16 * far.corners + 4 * far.entries : 0) / 1048576).toFixed(1),
+      laid: layings.map(([l]) => l.made.size + '/' + l.squares.length), laidMB: +(laid.bytes / 1048576).toFixed(1), laidPeakMB: +(laid.peak / 1048576).toFixed(1), layStepWorst: +laid.worst.toFixed(1), layInstant: Math.round(laid.instant),
       shelfMB: [shelf.held, shelf.peak, shelf.total].map((n) => +(n / 1048576).toFixed(1)), shelfMade: shelf.made,
       hallMB: +(halls.reduce((n, h) => n + (h.held ? h.p.bytes : 0), 0) / 1048576).toFixed(1),
       // Nearest thing still in its distant version, and how much is missing inside 60 m.

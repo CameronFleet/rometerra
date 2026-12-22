@@ -1,12 +1,15 @@
+import { city as metre, plain, SCALE } from './extent.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { elevation, level, bridgehead, ramparts, segments, servian } from './geography.js'
+import { bounds, elevation, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
+import { PLAN } from './city-plan.js'
+import { buildTerraces } from './hill-view.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
@@ -15,7 +18,7 @@ import { drapeScene } from './drape.js'
 import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
-import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
+import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -118,7 +121,7 @@ for (const m of shrines)
 // never inside a shop, a hall or temple you can enter (their floors and roofs are not the street's ground:
 // the crowd walked through the Palatium's footprint and showed above its roof), the baths or a rival's pitch.
 export const crowdGround = (x, z) =>
-  !(x > 72 && x < 98 && z > 9 && z < 41) &&
+  !(Math.abs(x - bathOrigin.x) < 13 && z > bathOrigin.z - 26 && z < bathOrigin.z + 6) &&
   walkable(x, z) &&
   !shopAt({ x, z }) &&
   !landmarkAt(x, z) &&
@@ -149,6 +152,19 @@ const material = new T.MeshStandardMaterial({
 // Sample the ground once at the root, before cloning limbs into instance buffers.
 const rigid=material.clone()
 rigid.defines={...material.defines,RIGID_BODY:1}
+// People keep a little light of their own at night in Ostia (M3), where the lamps stand far apart: 0 everywhere else.
+export const peopleLift={value:0}
+export function lifted(m){
+ m.onBeforeCompile=function(shader,renderer){
+ T.Material.prototype.onBeforeCompile.call(this,shader,renderer)
+ shader.uniforms.lift=peopleLift
+ shader.fragmentShader=shader.fragmentShader
+ .replace('#include <common>','#include <common>\nuniform float lift;')
+ .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vec3(.8,.92,1.3)*lift;')
+ }
+ return m
+}
+lifted(rigid)
 const anchor=new T.Vector3()
 function stand(g){
  g.traverse(m=>{if(m.material===material)m.material=rigid})
@@ -1250,7 +1266,7 @@ function shield(type, hand) {
 export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
-    group.fadeMaterial = rigid.clone()
+    group.fadeMaterial = lifted(rigid.clone())
     group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
     group.fadeMaterial.forceSinglePass = true
     group.traverse((m) => {
@@ -2070,7 +2086,7 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
   front.rotation.y = g.rotation.y
   scene.add(front)
   const base = flats ? 16.16 : 10.16
-  const floors = x > 57 && z < 42 && !temple ? (flats ? 1 : 2) : 0
+  const floors = plain(x) > 57 && plain(z) < 42 && !temple ? (flats ? 1 : 2) : 0
   if (!rooms) facade()
   // Street facade, awning and living quarters lift away at the threshold.
   function facade() {
@@ -2489,6 +2505,14 @@ function oldWall(scene, cut, gate) {
 }
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
+    // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
+    if (PLAN && !mark.landmark && !/Arcus|Porta |Septizodium/.test(mark.name)) {
+      const fits = (x, z) => !nearStreet(x, z, 1.8) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
+      for (let k = 0; k < 260 && !fits(mark.x, mark.z); k++) {
+        const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
+        if (fits(x + r * Math.cos(k * 2.4), z + r * Math.sin(k * 2.4))) Object.assign(mark, { x: Math.round(x + r * Math.cos(k * 2.4)), z: Math.round(z + r * Math.sin(k * 2.4)) })
+      }
+    }
     const { x, z, name, id } = mark
     if (mark.landmark && ++statues) continue // (its statue's turn still counts, so the others keep their poses) its building stands there (landmark-view.js)
     const g = new T.Group()
@@ -3024,6 +3048,47 @@ function build(scene) {
   }
   const shopsCache = new Map(),
     rooms = new Map() // shop -> what is inside it, for the houses drawn by houses-view.js
+  const later = new Map()
+  const inside = (shop) => {
+    const both = cut.slice(-2)
+    rooms.set(shop, both)
+    for (const q of both) {
+      q.indoor = true
+      q.g.visible = false
+    }
+    return both
+  }
+  function copy(shop, id, home) {
+    const { x, z, w, d, yaw = 0 } = shop
+    for (const a of shopsCache.get(id)) {
+      const part = a.g.clone()
+      part.position.set(x, 0, z)
+      part.rotation.y = yaw
+      const mesh = part.children[a.g.children.indexOf(a.mesh)]
+      mesh.userData.shop = shop
+      for (const m of part.children)
+        if (m !== mesh && m.userData.shop) {
+          m.userData.shop = shop
+          picks.push(m)
+        }
+      scene.add(part)
+      picks.push(mesh)
+      const at = a.door ? d / 2 : 0
+      cut.push({ ...a, x, z, yaw, g: part, mesh, shade: home ? a.shade : spot(scene, x + Math.sin(yaw) * at, z + Math.cos(yaw) * at, w, a.door ? 1 : d, yaw) })
+      if (a.shell)
+        for (const m of part.children)
+          if (m.userData.person) {
+            stand(m) // (a clone forgets how to find the ground)
+            const body = m.getObjectByName('torso')
+            workers.push({
+              x,
+              z,
+              job: m.userData.person,
+              a: { body, limbs: [0, 1, 2, 3].map((i) => m.getObjectByName('hand' + i)) },
+            })
+          }
+    }
+  }
   for (let o of objects) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
@@ -3045,6 +3110,7 @@ function build(scene) {
       pickable(k, a.g, 1.27, 2.44, 1.21)
       continue
     }
+    if (k === 'house' && !o.shop && homeOf(o)) continue
     const g = new T.Group()
     g.position.set(x, 0, z)
     scene.add(g)
@@ -3053,38 +3119,14 @@ function build(scene) {
       const yaw = o.shop.yaw || 0
       g.rotation.y = yaw
       const home = homeOf(o.shop)
-      const id = [o.shop.name, w, d, home ? 'room' : x > 57 && z < 42].join()
+      const id = [o.shop.name, w, d, home ? 'room' : plain(x) > 57 && plain(z) < 42].join()
       // Reuse identical architecture without sharing ownership, picks or door fade.
       if (shopsCache.has(id)) {
         scene.remove(g)
-        for (const a of shopsCache.get(id)) {
-          const part = a.g.clone()
-          part.position.set(x, 0, z)
-          part.rotation.y = yaw
-          const mesh = part.children[a.g.children.indexOf(a.mesh)]
-          mesh.userData.shop = o.shop
-          for (const m of part.children)
-            if (m !== mesh && m.userData.shop) {
-              m.userData.shop = o.shop
-              picks.push(m)
-            }
-          scene.add(part)
-          picks.push(mesh)
-          const at = a.door ? d / 2 : 0
-          cut.push({ ...a, x, z, yaw, g: part, mesh, shade: home ? a.shade : spot(scene, x + Math.sin(yaw) * at, z + Math.cos(yaw) * at, w, a.door ? 1 : d, yaw) })
-          if (a.shell)
-            for (const m of part.children)
-              if (m.userData.person) {
-                stand(m) // (a clone forgets how to find the ground)
-                const body = m.getObjectByName('torso')
-                workers.push({
-                  x,
-                  z,
-                  job: m.userData.person,
-                  a: { body, limbs: [0, 1, 2, 3].map((i) => m.getObjectByName('hand' + i)) },
-                })
-              }
-        }
+        // On the bigger map a room is copied the first time somebody looks into it, not two thousand at the start.
+        if (PLAN) later.set(o.shop, () => copy(o.shop, id, home))
+        else copy(o.shop, id, home)
+        if (PLAN) continue
       } else {
         apart()
         taberna(g, o.shop, scene, cut, picks, !!home)
@@ -3092,12 +3134,7 @@ function build(scene) {
         shopsCache.set(id, cut.slice(-2))
       }
       if (home) {
-        const both = cut.slice(-2)
-        rooms.set(o.shop, both)
-        for (const q of both) {
-          q.indoor = true
-          q.g.visible = false
-        }
+        inside(o.shop)
       }
       continue
     }
@@ -3107,7 +3144,6 @@ function build(scene) {
       together()
       continue
     }
-    if (k === 'house' && homeOf(o)) continue
     g.scale.setScalar(o.size)
     if (['capitol', 'saturn', 'palatine', 'aventine'].includes(k)) g.scale.y = 3
     if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
@@ -3195,8 +3231,10 @@ function build(scene) {
     [5, -12, 12, -12],
     [-7, -21, 3, -21],
   ]
+  for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   buildLandmarks(scene, cut, picks, spot)
-  buildHouses(scene, cut, picks, rooms)
+  buildTerraces(scene, cut)
+  buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
   drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
   watch.plant() // M3
@@ -3204,6 +3242,15 @@ function build(scene) {
 }
 // Residents share articulated models. Each visible limb goes into a single
 // instanced draw for its costume rather than one draw per pedestrian.
+const LANES = 5483 // people's lanes on map 1, up to here (tests/people.test.js counts them)
+const BUSY = [[0, 0, 200], [150, -80, 130], [-110, 140, 110], [-150, 80, 90], [-450, 600, 130]] // Forum, Subura, Cattle market, quay, Emporium, in map 1's metres
+let counted = 0
+export const laneCount = () => counted
+export function thinned(outer, over) {
+  const quiet = outer.filter(([x, z]) => !BUSY.some(([a, b, r]) => Math.hypot(plain(x) - a, plain(z) - b) < r))
+  const n = Math.max(0, Math.min(over, quiet.length))
+  return Array.from({ length: n }, (_, i) => quiet[Math.floor((i * quiet.length) / n)])
+}
 function streetLife(scene, lanes) {
   const street = crowdGround
   const carts = [],
@@ -3211,14 +3258,16 @@ function streetLife(scene, lanes) {
     smoke = [],
     birds = [],
     calls = []
-  for (let a = -1384; a < 1370; a += 31)
-    for (let b = -1131; b < 1054; b += 31) {
-      if (Math.abs(a) < 130 && Math.abs(b) < 194) continue
+  const outer = []
+  for (let a = bounds[0] + 2; a < bounds[1] - 4; a += 31)
+    for (let b = bounds[2] + 3; b < bounds[3] - 6; b += 31) {
+      if (Math.abs(plain(a)) < 130 && Math.abs(plain(b)) < 194) continue
       if (walkable(a, b) && Array.from({ length: 10 }, (_, i) => street(a + i, b)).every(Boolean))
-        lanes.push([a, b, a + 9, b])
+        outer.push([a, b, a + 9, b])
     }
-  for (let a = -116; a < 118; a += 12)
-    for (let b = -155; b < 204; b += 12) {
+  lanes.push(...outer)
+  for (let a = metre(-116); a < metre(118); a += 12)
+    for (let b = metre(-155); b < metre(204); b += 12) {
       for (let n = 0; n < 14; n++) {
         const x = a + Math.floor(rand() * 12),
           z = b + Math.floor(rand() * 12),
@@ -3244,6 +3293,12 @@ function streetLife(scene, lanes) {
         break
       }
     }
+  // On a bigger map as many people as on map 1, not more: the busy quarters keep one lane every 31 m, the rest thin out.
+  if (SCALE !== 1) {
+    const gone = new Set(thinned(outer, lanes.length - LANES))
+    lanes.splice(0, lanes.length, ...lanes.filter((q) => !gone.has(q)))
+  }
+  counted = lanes.length
   const voices = {
     bread: 'Bread from the oven!',
     fish: 'Tiber fish! Two left!',
@@ -3265,7 +3320,7 @@ function streetLife(scene, lanes) {
       calls.push({ x, z: z + shop.d / 2 + 1, text: voices[shop.item] || 'Stew by the bowl!' })
       const end = z + Math.floor(shop.d / 2) + 3
       if (walkable(x, end)) lanes.push([x, z, x, end])
-      if (Math.abs(x) > 125 || Math.abs(z) > 200) {
+      if (Math.abs(plain(x)) > 125 || Math.abs(plain(z)) > 200) {
         for (let j = 0; j < 4; j++) {
           const a = x + j - 2,
             b = end + j
@@ -3628,7 +3683,7 @@ export function boats(scene) {
       box(j * 0.337, 2.77, -1.93, 0.34, 1.57, 0.074, j % 2 ? ivory : i ? red : 0x188b91)
     batch(hull)
     hull.scale.setScalar(i ? 2.2 : 1.8)
-    hull.position.set([-229, -236, -250][i], 0, [126, 198, 290][i])
+    hull.position.set(metre([-229, -236, -250][i]), 0, metre([126, 198, 290][i]))
     fleet.push(hull)
   }
   return fleet
@@ -3756,7 +3811,7 @@ export function vaults(scene) {
     guests = [],
     lights = []
   for (let i = 0; i < 4; i++) {
-    const z = 35 - i * 7,
+    const z = bathOrigin.z - i * 7,
       accent = [0x883b28, 0x096478, 0xd88327, 0xa2321b][i]
     const group = new T.Group()
     scene.add(group)
@@ -3880,8 +3935,8 @@ export function vaults(scene) {
     }
   }
   animateBays.bays = [
-    ...bays.map(({ group, z }) => ({ mesh: group.children[0], x: 85, z, w: 26, d: 7, bay: true })),
-    { mesh: endWall, x: 85, z: 11, w: 29, d: 1, bay: true },
+    ...bays.map(({ group, z }) => ({ mesh: group.children[0], x: bathOrigin.x, z, w: 26, d: 7, bay: true })),
+    { mesh: endWall, x: bathOrigin.x, z: bathOrigin.z - 24, w: 29, d: 1, bay: true },
   ]
   return animateBays
 }

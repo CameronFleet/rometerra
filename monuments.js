@@ -1,4 +1,5 @@
 import { at } from './geography.js'
+import { PLAN } from './city-plan.js'
 import { landmarks, outside } from './landmarks.js'
 // Centres and local dimensions measured in plan pixels. Angles turn clockwise from east.
 const commissions = [
@@ -687,6 +688,18 @@ export const monuments = commissions.map(([id, name, u, v, w, d, angle, style, j
     job,
   }
 })
+// The bigger city: each at the plan's place, size and facing (on whole metres, as their walls are worked out by the metre).
+if (PLAN)
+  for (const o of monuments) {
+    const to = PLAN.landmarks.find((q) => q.id === o.id)
+    if (to) Object.assign(o, { x: Math.round(to.x), z: Math.round(to.z), yaw: to.yaw, w: to.w, d: to.d })
+    // Today's courts have one door, in front. Where the plan gives a building more, it stands as a plain precinct for now.
+    if (to?.ways.length > 1) o.style = 'precinct'
+  }
+// Buildings today's city never had: temples in today's plain temple, the rest as precincts, until they are modelled.
+export const added = PLAN ? PLAN.landmarks.filter((q) => /^(spes|regina|minerva|juno|janus|columncourt|house-.*)$/.test(q.id)) : []
+for (const q of added)
+  monuments.push({ id: q.id, name: q.name, x: Math.round(q.x), z: Math.round(q.z), w: q.w, d: q.d, yaw: q.yaw, style: /^Temple/.test(q.name) ? 'temple' : 'precinct', job: q.name + '.' })
 // Small sites in the printed key. Nested monuments are represented as votive
 // sculptures, altars, fountains and archways at the appropriate point in their precinct.
 const key = [

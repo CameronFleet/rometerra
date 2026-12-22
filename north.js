@@ -1,4 +1,5 @@
 // Separate footprints leave the racing ground, voting approaches and drill field open.
+import { settle } from './extent.js'
 const sides = [-1, 1]
 const vertical = Math.PI / 2
 
@@ -293,4 +294,4 @@ export const lots = [
     205, -245, 26, 20, fullery),
   lot('orchards', 'Northern Orchards', 'I keep the last bitter oil of winter for the lamps along the Flaminian Way.',
     -75, -610, 26, 20, press),
-]
+].map(settle) // (a trial of a bigger city: extent.js)

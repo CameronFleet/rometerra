@@ -2,6 +2,7 @@ import { draw as games } from './games.js'
 import { draw as campus } from './campus.js'
 import { draw as castra } from './castra.js'
 import { draw as thermae } from './thermae.js'
+import { PLAN } from './city-plan.js'
 function hearth({ box, cyl, statue, red, ivory, brick, gold, wine, trim, wood }, kind, w, d, front) {
   if (front) {
     cyl(0, 7.2, 0, 5.95, 0.59, trim, 24)
@@ -107,7 +108,40 @@ function court({ box, deco = box, kind: name, cyl, statue, trim, gold, ivory, wo
     statue(i * (w / 2 - 2), 1.16, 0, 3.75, gold)
   }
 }
-export const pattern = (o) => patterns[o.style] || [court, o.w, o.d]
+// A plain stand-in for a landmark of the bigger city that has no model of its own yet: its walls at the plan's size, open
+// wherever the plan has a way in (city-plan.js), paved inside, with the temple or hall it is known by as a plain block.
+function precinct({ box, kind: id, trim, ivory, brick }, kind, w, d, front) {
+  const o = PLAN.landmarks.find((q) => q.id === id),
+    c = Math.cos(o.yaw), s = Math.sin(o.yaw),
+    tall = Math.min(9, Math.max(4, o.h * 0.5))
+  // Each way in, on whichever side it is nearest to: [side, how far along it].
+  const ways = o.ways.map(([x, z]) => {
+    const u = (x - o.x) * c - (z - o.z) * s, v = (x - o.x) * s + (z - o.z) * c
+    const [side] = [['front', d / 2 - v], ['back', v + d / 2], ['right', w / 2 - u], ['left', u + w / 2]].sort((a, b) => a[1] - b[1])[0]
+    return [side, side === 'front' || side === 'back' ? u : v]
+  })
+  const wall = (side, long, put) => {
+    let from = -long / 2
+    const wide = Math.min(6, long * 0.4)
+    for (const at of [...ways.filter((q) => q[0] === side).map((q) => Math.max(-long / 2 + wide / 2 + 0.6, Math.min(long / 2 - wide / 2 - 0.6, q[1]))).sort((a, b) => a - b), Infinity]) {
+      const to = Math.min(long / 2, at - wide / 2)
+      if (to - from > 0.3) put((from + to) / 2, to - from)
+      from = at + wide / 2
+    }
+  }
+  if (front) {
+    wall('front', w, (u, l) => (box(u, tall / 2, d / 2 - 0.5, l, tall, 1, ivory), box(u, tall + 0.2, d / 2 - 0.5, l + 0.3, 0.4, 1.5, brick)))
+    return
+  }
+  box(0, 0.04, 0, w - 1, 0.08, d - 1, trim)
+  wall('back', w, (u, l) => (box(u, tall / 2, -d / 2 + 0.5, l, tall, 1, ivory), box(u, tall + 0.2, -d / 2 + 0.5, l + 0.3, 0.4, 1.5, brick)))
+  for (const i of [-1, 1]) wall(i < 0 ? 'left' : 'right', d, (v, l) => (box(i * (w / 2 - 0.5), tall / 2, v, 1, tall, l, ivory), box(i * (w / 2 - 0.5), tall + 0.2, v, 1.5, 0.4, l + 0.3, brick)))
+  // The hall stands clear of every way in.
+  const a = w * 0.34, b = d * 0.34
+  const top = Math.min(o.h, Math.min(a, b) * 1.1)
+  if (Math.min(w, d) > 24) box(0, top / 2, 0, a, top, b, ivory), box(0, top + 0.3, 0, a + 1.4, 0.6, b + 1.4, brick)
+}
+export const pattern = (o) => (o.style === 'precinct' ? [precinct, o.w, o.d] : patterns[o.style] || [court, o.w, o.d])
 export function local(o, x, z) {
   const c = Math.cos(o.yaw),
     s = Math.sin(o.yaw)

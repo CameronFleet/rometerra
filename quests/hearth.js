@@ -3,6 +3,7 @@
 // Puticuli. Every player-facing word comes from quests/text-slice.js. Pure: no DOM. The 3D
 // people and props, the boss wiring (vows, wake at the gate, kill count) and the walk-up
 // trigger live in hearth-view.js.
+import { settle } from '../extent.js'
 import { day } from '../calendar.js'
 import { registerPlace, registerPaper, registerMinigame } from '../registry.js'
 import { sliceGames } from '../slice-games.js'
@@ -33,7 +34,11 @@ export const hearthPlaces = {
   'apollo-medicus': { name: 'Temple of Apollo Medicus', x: -211, z: 4 },
 }
 // radius: how close the Go walk stops (world.js route() needs it for an id'd destination).
+for (const [id, spec] of Object.entries(hearthPlaces)) if (id !== 'puticuli' && id !== 'esquiline-gate') settle(spec) // (those two come from lemures-data.js)
 for (const [id, spec] of Object.entries(hearthPlaces)) registerPlace(id, { radius: 1.5, ...spec })
+
+// A camera's mark beside the coops.
+const by = (dx, dz) => ({ x: hearthPlaces.coops.x + dx, z: hearthPlaces.coops.z + dz })
 
 // ---- Papers.
 const paper = (p) => [...p.text, ...(p.note ? [p.note] : [])].join('\n')
@@ -121,9 +126,9 @@ export const quests = [
       { id: 'feed', type: 'cutscene', at: 'coops', hint: 'The hungry birds are fed', title: birds.title, lines: lines(T2.wiring.audit.feed), shots: [
         // Lucius's own eyes (pov): he stands right there and would fill the lens.
         // The hens on the meal, over it from the front; the ring of faces waiting, across the cages; the hens again, close.
-        { pov: true, x: -124.2, z: -59.7, r: 3.1, h: 3.4, from: 0.05, turn: -0.1, r2: 2.8, h2: 2.7, aimY: 0.45 },
-        { pov: true, x: -123.6, z: -57, r: 6.8, h: 3.2, from: 3.3, turn: -0.25, r2: 6, h2: 2.8, aimY: 0.3 },
-        { pov: true, x: -124, z: -59.7, r: 3, h: 1.6, from: 0.3, turn: -0.25, r2: 2.6, h2: 1.3, aimY: 0.25 },
+        { pov: true, ...by(-0.2, -0.7), r: 3.1, h: 3.4, from: 0.05, turn: -0.1, r2: 2.8, h2: 2.7, aimY: 0.45 },
+        { pov: true, ...by(0.4, 2), r: 6.8, h: 3.2, from: 3.3, turn: -0.25, r2: 6, h2: 2.8, aimY: 0.3 },
+        { pov: true, ...by(0, -0.7), r: 3, h: 1.6, from: 0.3, turn: -0.25, r2: 2.6, h2: 1.3, aimY: 0.25 },
       ] },
       { id: 'sign', type: 'scene', at: 'coops', lines: lines([...birds.steps.sign, ['narrator', birds.close]]), hint: 'The sign' },
       { id: 'reward', type: 'talk', at: 'auguraculum', lines: lines(birds.steps.reward), reply: 'Learn the vow', hint: 'The augur', grant: { xp: { Pietas: 100 } } },

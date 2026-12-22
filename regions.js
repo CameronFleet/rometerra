@@ -1,18 +1,21 @@
 // M3: regions outside the walls. A region is a rectangle of the same metres as the city, set beyond the city's
 // edge, so a position alone says which world it is in and nothing has to pass "where am I" around. world.js asks
 // here first for walkable, nearest and route; view.js swaps what is drawn. Pure: no DOM, no three.js.
-//   def = { id, name, bounds: [x0, x1, z0, z1], arrival, city, open(x, z), district(x, z) }
+//   def = { id, name, bounds: [x0, x1, z0, z1], arrival, city, open(x, z), district(x, z), map? }
+// map: only once a region has been laid out again since it went live (mapsave.js): { version: 2, bounds (as they were),
+// forward(p), back(p) }, from its first metres to these and back. Saves always hold the first.
 // Keep every region under 3,276 m from the origin: multiplayer sends positions as int16 tenths of a metre.
+import { MAP } from './extent.js'
 import { ostia } from './ostia.js'
 import { stow } from './stow.js'
 export const regions = {}
-const grids = new Map() // id -> Uint8Array, made on first use
+const grids = new Map() // def -> its cells, made on first use
 export function registerRegion(def) {
   regions[def.id] = def
   return def
 }
 registerRegion(ostia)
-export const EDGE = 1400 // the city stops at 1,374
+export const EDGE = MAP.edge // the city stops short of this
 export function regionAt(x, z) {
   if (!(x > EDGE)) return null
   for (const r of Object.values(regions)) {
@@ -23,7 +26,7 @@ export function regionAt(x, z) {
 }
 export const regionOf = (p) => regionAt(p.x, p.z)
 function grid(r) {
-  let g = grids.get(r.id)
+  let g = grids.get(r)
   if (g) return g
   const [x0, x1, z0, z1] = r.bounds,
     w = x1 - x0 + 1,
@@ -50,7 +53,7 @@ function grid(r) {
     }
   }
   g = { cells, w, x0, z0 }
-  grids.set(r.id, g)
+  grids.set(r, g)
   return g
 }
 export function regionWalkable(r, x, z) {
@@ -98,41 +101,46 @@ export function regionNearest(r, p) {
 }
 
 // ---- The art ----
-// Fetched once and kept. A download that fails or takes longer than `ms` rejects; the next call asks again, under a
-// new address (a browser hands back the same hung request for the same one), and takes whichever answers first.
+// def.art() fetches it and gives up by itself when nothing arrives (ostia-view.js load). Kept once here. Whoever asks
+// waits `ms` at most; the download goes on without him, and the next to ask joins it. After a failure the next call
+// starts another. def.stale: the last failure was that this page is older than what is on the server.
 export const PATIENCE = 12000
-const fetched = new WeakMap() // def.art -> { art, open: [promises], tries, late }
+const fetched = new WeakMap() // def.art -> { art, open: the promise of a download under way }
 export function artOf(def, ms = PATIENCE) {
   let a = fetched.get(def.art)
-  if (!a) fetched.set(def.art, (a = { art: null, open: [], tries: 0, late: false }))
+  if (!a) fetched.set(def.art, (a = { art: null, open: null }))
   if (a.art) return Promise.resolve(a.art)
-  if (!a.open.length || a.late) {
-    a.late = false
-    const one = def.art(a.tries++ ? '?try=' + a.tries : '')
-    a.open.push(one)
-    const over = () => a.open.splice(a.open.indexOf(one), 1)
-    one.then((m) => ((a.art ??= m), over()), over)
+  if (!a.open) {
+    const one = (a.open = Promise.resolve(def.art()))
+    one.then((m) => (a.art = m), () => {}).then(() => (a.open = null))
   }
   return new Promise((done, fail) => {
-    const timer = setTimeout(() => ((a.late = true), fail(Error('Failed to load ' + def.name + ': no answer in ' + ms / 1000 + ' s'))), ms)
-    Promise.any(a.open).then(done, (e) => fail(Error('Failed to load ' + def.name, { cause: e.errors?.[0] }))).finally(() => clearTimeout(timer))
+    const no = (cause) => ((def.stale = !!cause?.stale), fail(Object.assign(Error('Failed to load ' + def.name + (cause ? ': ' + cause.message : ''), { cause }), { stale: !!cause?.stale })))
+    const timer = setTimeout(() => no(Error('no answer in ' + ms / 1000 + ' s')), ms)
+    a.open.then(done, no).finally(() => clearTimeout(timer))
   })
 }
 
 // ---- Saves ----
-// In a region the save keeps the city quay in x, z and says where he really is in `region`. A build that has never
-// heard of regions, or one whose region fails to load, opens the same save at the quay with everything intact:
+// The keys a file may say it under: { id, x, z, ground }. (`region` is the older name, only read.)
+export const AWAY = ['abroad', 'region']
+// In a region the save keeps the city quay in x, z and says where he really is in `abroad`. A build that has never
+// heard of the barge, or one whose region fails to load, opens the same save at the quay with everything intact:
 // restore() refuses a whole save for one unwalkable position, so region coordinates must never sit in x, z or in
-// `ground`. Used on the way out (file or storage) and at the very end of restore(). Goods that build does not know
-// are put aside too (stow.js). kept: his place in a region that would not load, still true while he waits at its quay.
-export function packSave(s, kept = null) {
-  const { region: _, ...out } = stow(s)
+// `ground`. (Not `region`: 8dad558 went live with a bare Ostia that has no way home, and reads that key. It is still
+// read here, for saves made while testing, and never written.) Used on the way out (file or storage) and at the very
+// end of restore(). Goods that build does not know are put aside too (stow.js). kept: his place in a region that would
+// not load, still true while he waits at its quay.
+// (Called packSave until the bigger map: under a new name, a main.js from before it cannot start among this build's files
+// and write a place on the bigger map where the file must hold the first map's.)
+export function packRegions(s, kept = null) {
+  const { region: _, abroad: __, ...out } = stow(s)
   const r = regionOf(s)
   const ground = (out.ground || []).filter((q) => regionOf(q))
   if (ground.length) out.ground = out.ground.filter((q) => !regionOf(q))
   if (r) Object.assign(out, { x: r.city.x, z: r.city.z })
   const at = r ? { id: r.id, x: s.x, z: s.z } : kept && atQuay(s, kept.id) ? { id: kept.id, x: kept.x, z: kept.z } : null
-  if (at || ground.length) out.region = { ...at, ...(ground.length && { ground }) }
+  if (at || ground.length) out.abroad = { ...at, ...(ground.length && { ground }) }
   return out
 }
 const atQuay = (s, id) => Object.hasOwn(regions, id) && s.x === regions[id].city.x && s.z === regions[id].city.z
@@ -153,11 +161,15 @@ export function layDown(s, list, ok) {
 }
 // `known(q)` says whether a dropped item is still a real one. Anything malformed is dropped, never the save.
 export function unpackSave(s, known = () => true) {
-  const k = s.region
+  const { abroad, region } = s
+  delete s.abroad
   delete s.region
-  if (!k || typeof k !== 'object') return s
-  if (Array.isArray(k.ground))
-    layDown(s, k.ground.map((q) => {
+  const object = (k) => (k && typeof k === 'object' ? k : null)
+  const k = object(abroad) || object(region)
+  if (!k) return s
+  const lying = [k, object(region)].flatMap((q, i, all) => (q && all.indexOf(q) === i && Array.isArray(q.ground) ? q.ground : []))
+  if (lying.length)
+    layDown(s, lying.map((q) => {
       // Ground that has since been built on: the nearest open spot.
       const r = q && regionAt(q.x, q.z)
       return r && Number.isInteger(q.x) && Number.isInteger(q.z) ? { ...q, ...regionNearest(r, q) } : null

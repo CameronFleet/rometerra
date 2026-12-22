@@ -10,7 +10,7 @@ import { kit } from './art.js'
 import { elevation } from './geography.js'
 import { lift } from './viae.js'
 import { traffic, network, CAPS, trafficHour } from './traffic.js'
-import { walkable } from './world.js'
+import { bathOrigin, walkable } from './world.js'
 import { arena } from './boss-data.js'
 // Easter egg: Bernese mountain dogs roaming and pulling milk carts.
 import { bernerPoses, bernerTail, tailMount, milkCart, cartLayout } from './berner-model.js'
@@ -169,7 +169,7 @@ export function beast(ox) {
 
 export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
   // No traffic in the Cacus fire pit or through the balneum's rooms.
-  const quiet = (x, z) => Math.hypot(x - arena.x, z - arena.z) < 34 || (x > 70 && x < 100 && z > 7 && z < 43)
+  const quiet = (x, z) => Math.hypot(x - arena.x, z - arena.z) < 34 || (Math.abs(x - bathOrigin.x) < 15 && z > bathOrigin.z - 28 && z < bathOrigin.z + 8)
   const net = network({ check: (x, z) => walkable(Math.round(x), Math.round(z)) && !quiet(x, z) })
   const sim = traffic({ net, caps: phone ? CAPS.phone : CAPS.desktop })
   const max = (phone ? CAPS.phone : CAPS.desktop)

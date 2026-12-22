@@ -1,4 +1,5 @@
 // All elevations are measured from the street. Front ornaments face south.
+import { settle } from './extent.js'
 const sides = [-1, 1]
 const halfTurn = Math.PI
 const blue = 0x30666a
@@ -507,4 +508,4 @@ export const lots = [
     job: 'I leave fresh branches below the faces my father cut from the pale stone.',
     x: 538, z: 497, w: 18, d: 10, draw: stelae,
   },
-]
+].map(settle) // (a trial of a bigger city: extent.js)

@@ -6,6 +6,7 @@
 // Lots are oriented rectangles { x, z, w, d, yaw } in the game's convention (architecture.js globalPoint):
 // local (u, v) is at world (x + u cos yaw + v sin yaw, z - u sin yaw + v cos yaw). A house's door is on
 // its local +v face, so it looks along (sin yaw, cos yaw); yaw 0 faces +z, which is south.
+import { SCALE, spots } from './extent.js'
 import { roadNames, roads } from './geography.js'
 
 // Widths in metres. carriage = the paved roadway (silex), side = raised
@@ -97,6 +98,16 @@ export const LINES = {
   'Vicus Iugarius': [[-20, 6], [-42, 6], [-100, 62], [-202, 147]],
   'Via Flaminia / Lata': (plate) => [...plate.slice(0, -1), [-46, -104], [-30, -62], [-30, -36]],
   'via-nova': [[68, 44], [40, 44], [10, 58], [-10.7, 63.5]],
+}
+// The hand-laid points and the distances along a route go with the city's size; the plate's own points already have.
+if (SCALE !== 1) {
+  for (const s of SPEC) {
+    if (typeof s[1] !== 'string') s[1] = spots(s[1])
+    s[2] *= SCALE
+    s[3] *= SCALE
+  }
+  for (const [k, line] of Object.entries(LINES))
+    LINES[k] = typeof line === 'function' ? (plate) => line(plate).map((p) => (plate.includes(p) ? p : spots([p])[0])) : spots(line)
 }
 export function slice(pts, from, to) {
   const out = []
@@ -403,6 +414,15 @@ export function reroute(pts, half, obstacles, margin = 0.6) {
 // The paved sections: each plate route (or laid line) rerouted round `obstacles` once, then cut into
 // its named sections. A split point (e.g. the Subura becoming the Clivus Suburanus) is carried to the
 // nearest point of the new line.
+// The bigger city's streets come as they are to be laid (city-plan.js): nothing is rerouted. Those with a name keep it.
+export function laid(roads) {
+  return roads.map(({ key, cls, half, carts, stairs, pts, y }) => {
+    const spec = SPEC.find((q) => q[0] === key),
+      c = CLASSES[cls],
+      k = half / halfOf(cls)
+    return { key, id: key, route: typeof spec?.[1] === 'string' ? spec[1] : null, name: spec?.[4] ?? null, english: spec?.[5] ?? null, cls, pts, y, stairs, half, extra: { ...spec?.[7], carts, half, y, ...(stairs?.length === 1 && stairs[0][0] === 0 && stairs[0][1] === pts.length - 1 ? { stairs: true } : {}), ...(k === 1 ? {} : { carriage: c.carriage * k, side: c.side * k, kerb: c.kerb * k }) } }
+  })
+}
 export function plan(obstacles = [], margin = 0.6) {
   const out = []
   const byRoute = new Map()

@@ -5,8 +5,10 @@
 // edge from its two ends, so neighbours always agree and no crack opens. Flat ground gets no extra triangles.
 import * as T from './three-core.js'
 import { indexOf } from './dense.js'
+import { PLAN } from './city-plan.js'
 export const TOL = 0.03
-const SHORT = 1.5 // metres: the height map's own step
+// Metres: the height map's own step; on the bigger city's steep hills, pieces down to that size are split too.
+const SHORT = PLAN ? 0.8 : 1.5
 // Does this straight edge leave the ground? (Checked at its quarters.)
 export function strays(ax, az, bx, bz, ground, tol = TOL) {
   const l = Math.hypot(bx - ax, bz - az)

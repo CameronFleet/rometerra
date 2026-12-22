@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fresh, restore, replaceSave, items } from '../game.js'
 import { equipment } from '../kit.js'
-import { packSave } from '../regions.js'
+import { packRegions } from '../regions.js'
 import { savable } from '../savespot.js'
 import { shrines } from '../compita.js'
 import { walkable } from '../world.js'
@@ -60,7 +60,7 @@ test('the old build opens a save full of new things, plays on, and nothing is lo
   withM3(() => {
     const s = rich(),
       before = json(s)
-    const file = JSON.stringify(savable(packSave(s)))
+    const file = JSON.stringify(savable(packRegions(s)))
     assert.deepEqual(json(s), before, 'the live save is not changed')
     const o = old.restore(file, null)
     assert.ok(o, 'the old build opens it')
@@ -77,12 +77,12 @@ test('the old build opens a save full of new things, plays on, and nothing is lo
     assert.deepEqual(back.ground.map((q) => q.id), [1, 2, 3])
     assert.equal(back.later, undefined)
     // Saved, loaded and saved again: never doubled.
-    assert.deepEqual(restore(JSON.stringify(packSave(back)), null), back)
+    assert.deepEqual(restore(JSON.stringify(packRegions(back)), null), back)
   }))
 test('jobs, wards, voices, rivals and upgrades of a later build are put aside too', () => {
   const s = { ...fresh(), errand: 'bargeman', rests: { bargeman: 5, vendor: 3 }, survey: ['castor', 'ostiaquay'], heard: ['fuller', 'boatman'], gear: ['basket', 'oilskin'] }
   s.kit.fallen = { 40: { rest: 5 }, 1: { rest: 2 } }
-  const packed = json(packSave(s))
+  const packed = json(packRegions(s))
   const o = old.restore(JSON.stringify(packed), null)
   assert.deepEqual([o.errand, o.rests, o.survey, o.heard, o.gear, Object.keys(o.kit.fallen)], ['', { vendor: 3 }, ['castor'], ['fuller'], ['basket'], ['1']])
   // This build does not know them either: it keeps them aside, through its own saves and through a backup.
@@ -90,40 +90,40 @@ test('jobs, wards, voices, rivals and upgrades of a later build are put aside to
   assert.deepEqual(here.later, packed.later)
   const live = fresh()
   replaceSave(live, here)
-  assert.deepEqual(json(packSave(live)).later, packed.later)
+  assert.deepEqual(json(packRegions(live)).later, packed.later)
 })
 test('a save with nothing new in it is written as before, and a damaged side key costs nothing', () => {
   const s = { ...fresh(), bag: { bread: 1 } }
   assert.deepEqual(stow(s), s)
-  assert.equal('later' in packSave(s), false)
+  assert.equal('later' in packRegions(s), false)
   for (const later of [null, 5, 'x', [], { bag: 7 }, { bag: { bread: -1, x: 'a' } }, { kit: { owned: [null, {}], worn: 'x', fallen: { 1: 4 } } }, { ground: [null, 3, { id: 1 }] }, { gear: 'x', survey: [4], pin: {} }, { kit: { stored: ['linen', 'linen'] } }]) {
     const got = restore(JSON.stringify({ ...s, gold: 31, later }), null)
     assert.equal(got?.gold, 31, JSON.stringify(later))
-    assert.ok(packSave(got))
+    assert.ok(packRegions(got))
   }
 })
 test('an unknown quest is kept by the old build, which plays on without it', () => {
   const s = { ...fresh(), quests: { 'long-queue': { at: 2 } }, focus: 'q:long-queue', unlocks: ['barge', 'ostia'] }
-  const o = old.restore(JSON.stringify(packSave(s)), null)
+  const o = old.restore(JSON.stringify(packRegions(s)), null)
   assert.deepEqual([o.quests, o.unlocks], [s.quests, s.unlocks])
 })
 test('when the kit has no room for one thing more, the rest still comes back and that one waits', () =>
   withM3(() => {
     const s = rich()
     s.kit.dents = ['noric', 'noric']
-    const o = old.restore(JSON.stringify(packSave(s)), null)
+    const o = old.restore(JSON.stringify(packRegions(s)), null)
     o.kit.dents = Array(11).fill('tunic')
     const back = restore(JSON.stringify(o), null)
     assert.equal(back.kit.dents.length, 12)
     assert.equal(back.kit.owned.filter((k) => k === 'noric').length, 2, 'both blades are back')
     assert.deepEqual(back.later, { kit: { dents: ['noric'] } })
     back.kit.dents = []
-    assert.deepEqual(restore(JSON.stringify(packSave(back)), null).kit.dents, ['noric'])
+    assert.deepEqual(restore(JSON.stringify(packRegions(back)), null).kit.dents, ['noric'])
   }))
 test('a dropped thing on ground since built over is moved, not lost', () =>
   withM3(() => {
     const s = rich(),
-      file = packSave(s)
+      file = packRegions(s)
     file.later.ground[0].x = 5000 // nowhere: refused
     assert.equal(restore(JSON.stringify(file), null).ground.some((q) => q.id === 2), false)
     const shut = shrines[0].cells[0]

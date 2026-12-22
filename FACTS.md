@@ -218,6 +218,26 @@ The Golden House appears in [Suetonius, Nero 31](https://penelope.uchicago.edu/T
 | The Flavian arena, imperial baths, fourteen-region plan and Aurelian walls belong to later Rome. | [Imperial plan](reference/map-extent-imperial-plan.jpg), Suetonius, *Titus* 7, *Historia Augusta*, *Caracalla* 9 and *Aurelian* 21 |
 | The Republican Rostra stood by the Comitium. The Basilica Julia was still a building project in 49. | Platner and Ashby, *A Topographical Dictionary of Ancient Rome*, entries for Rostra and Basilica Julia |
 
+## Ostia and the river
+
+The people Lucius meets on the two quays are invented: Nonius, Bato, Cossutius, Philippus, Glaucus, Salvia and Publicia. So are the free fare and the barge’s berth below the Salt Quay. The signs, prices and scratched messages in the town are made up too, and the stone over Porta Romana is left blank: the words it carried in 49 BC are not known.
+
+Dionysius says ships were rowed and towed up to Rome, but not who or what pulled. The men on the rope in the film are our guess. The source we have for oxen, Procopius, is more than five centuries later.
+
+The plan of the town has its own notes at the top of [ostia.js](ostia.js).
+
+| ID | Line | Source |
+| --- | --- | --- |
+| ostiaSalt | Livy says King Ancus founded Ostia at the river’s mouth and had salt works laid out round it. | Livy 1.33.9. |
+| ostiaBar | The Tiber dropped so much sand at its mouth that big merchant ships lay offshore. Small boats took off their cargo and carried it up the river. | Strabo 5.3.5. Dionysius of Halicarnassus 3.44. |
+| ostiaTow | Ships that could cross the bar were rowed and hauled up to Rome. Oxen on the river bank are described by a much later writer. | Dionysius of Halicarnassus 3.44. Procopius, Wars 5.26 (AD 537). |
+| ostiaLot | Quaestors drew lots for their duties. Cicero called the Ostia post busy and troublesome rather than popular. | Cicero, For Murena 18. |
+| ostiaPirates | In the early 60s BC pirates sailed into Ostia and destroyed a Roman fleet in the harbour. | Cicero, On Pompey’s Command 33. Cassius Dio 36.22. |
+| ostiaWall | Cicero began Ostia’s town wall in his consulship, 63 BC. Clodius completed it as tribune in 58. | The rebuilt inscription of Porta Romana, CIL XIV 4707. |
+| ostiaTemples | Publius Lucilius Gamala paid for temples of Venus, Fortune, Ceres and Hope at Ostia. They are probably the four small ones that share a platform. | CIL XIV 375. His dates are debated. |
+| ostiaBank | Money could cross the sea as a letter. Cicero paid his son’s allowance in Athens by exchange. | Cicero, Atticus 12.24 and 12.27 (45 BC). |
+| ostiaMetal | An old decree of the Senate kept miners out of Italy. | Pliny, Natural History 3.138 and 33.78. |
+
 ## Cacus and the stolen herd
 
 | ID | Line | Source |

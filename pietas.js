@@ -9,6 +9,7 @@
 // Numbers live in tuning.js (TUNE.pietas). Pure: no DOM.
 //
 // Save: s.pietas = { day?: integer (days since 1970, local), god?: vow id, rested?: { shrineId: unix s } }.
+import { put } from './places-2.js'
 import { TUNE } from './tuning.js'
 import { skillOpen } from './gates.js'
 import { level } from './xp.js'
@@ -26,13 +27,13 @@ export const crossroads = [
   { id: 'compitum-carinae', name: 'Compitum below the Carinae', sub: 'Lares Compitales · Subura', x: 150, z: -20 },
   { id: 'compitum-tuscus', name: 'Compitum of the Vicus Tuscus', sub: 'Lares Compitales · Velabrum', x: -78, z: 44 },
   { id: 'compitum-armilustrium', name: 'Compitum of the Armilustrium', sub: 'Lares Compitales · Aventine', x: -150, z: 420 },
-]
+].map(put('compitum:'))
 // Where temple rites are held (W1: Saturn, Castor, Vesta's precinct).
 export const temples = [
   { id: 'rite-saturn', name: 'Temple of Saturn', sub: 'Temple rite · Pietas 10', x: -48, z: -9 },
   { id: 'rite-castor', name: 'Temple of Castor', sub: 'Temple rite · Pietas 10', x: 15, z: 30 },
   { id: 'rite-vesta', name: 'Vesta’s precinct', sub: 'Temple rite · Pietas 10', x: 38, z: 34 },
-]
+].map(put('rite:'))
 // Festivals of the story calendar (day of the pre-Julian year 49 BC): rites pay +50%.
 export const festivals = [
   ['Lupercalia', 2, 15, 15],

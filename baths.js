@@ -1,3 +1,4 @@
+import { bathOrigin as O } from './world.js'
 const rooms = [
   [
     'Apodyterium',
@@ -28,7 +29,7 @@ const rooms = [
   ],
 ]
 
-export const clues = rooms.map(([name], i) => ({ name, x: i % 2 ? 84 : 86, z: 35 - i * 7, inspect: true }))
+export const clues = rooms.map(([name], i) => ({ name, x: O.x + (i % 2 ? -1 : 1), z: O.z - i * 7, inspect: true }))
 export function baths(s, p, { travel, close, display, save, btn, actions, hud, sound }) {
   const el = document.createElement('div')
   el.id = 'baths'
@@ -36,9 +37,9 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
   let last = ''
   function sync() {
     const b = s.bath
-    b.inside = Math.abs(p.x - 85) < 12.6 && p.z <= 40 && p.z >= 10
-    b.z = Math.max(-23, Math.min(3, p.z - 35))
-    const i = Math.max(0, Math.min(3, Math.round((35 - p.z) / 7)))
+    b.inside = Math.abs(p.x - O.x) < 12.6 && p.z <= O.z + 5 && p.z >= O.z - 25
+    b.z = Math.max(-23, Math.min(3, p.z - O.z))
+    const i = Math.max(0, Math.min(3, Math.round((O.z - p.z) / 7)))
     const key = [b.inside, i, b.step].join()
     if (last === key) return
     last = key
@@ -99,7 +100,7 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
   function handle(a, k) {
     if (!s.bath.inside) return false
     const b = s.bath
-    if (a === 'leave') travel({ x: 85, z: 45 })
+    if (a === 'leave') travel({ x: O.x, z: O.z + 10 })
     else if (a === 'search') search()
     else if (a === 'trace' && b.step < 4) {
       b.step = Number(k)

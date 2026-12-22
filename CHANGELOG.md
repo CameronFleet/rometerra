@@ -1,7 +1,23 @@
 # Via Sacra · 22 December 2026
 
+## Ostia by barge (next drop)
+
+- A barge lies below the Salt Quay. Once the First Day is over, talk to Nonius the bargeman and go down the Tiber to Ostia; the same barge brings you back. The first ride is a short film you can skip, later ones a card of a few seconds.
+- Ostia has its own minimap and map page, with its streets, gates, people, stall and bank. Each map says how to reach the other place.
+- "Go" to something in the other place leads to the barge and carries on when you land. The arrow says so too.
+- In Ostia: four neighbours to talk to, a metal seller, a money-changer who honours your deposit in the Forum, the sounds of the quay and the beach, and the name of each part as you walk into it.
+- Rome's street events, street names and news of Cacus stay in Rome.
+- After the review: Ostia's models (10 MB, about 2 MB on the way) are fetched only for a player who comes near the quay, has a goal down there or has been before; a download that fails or stops can be tried again at once. A save made in Ostia opens at the quay in the build before this one. Opening a panel no longer pulls Lucius into the treasury during The Doors of Saturn. The two roads out of Ostia run on out of sight. People show a little better at night there. Otto's name keeps off Lucius's head.
+- Men, not oxen, pull the tow rope: no source nearer than AD 537 has the oxen. Other lines nobody could confirm for 49 BC are gone (FACTS.md).
+
+## Ostia, walkable by barge (art, W2)
+
+- Ostia as it may have stood in 49 BC: a river quay with its cranes, barges and sea-going ships, the old fort and the new walls and gates, the main street, the grain office and its scales, warehouses, four small temples, the temple of Hercules, shops, a tavern, houses and yards, the beach, the cove and the salt marsh. What is known, likely and guessed is at the top of `ostia.js`, and so is the table of places for the quests to come.
+- The models are drawn by `node tools/ostia/bake.mjs` into `ostia-town.json`, fetched only when it is needed; the town is one draw call, with distant versions and faded roofs kept inside the budget. `node tests/ostia-walk.js` walks round it and checks the budget and the camera.
+
 ## A better-looking Rome (after the graphics test)
 
+- A new sky (22 Dec): deeper blue with painted clouds, stars and a moon at night, a warmer sun with crisper shade, and earth and grass with worn patches, tufts and small stones.
 - New houses (22 Dec) in the Subura, up its valley and round the Forum: rented blocks of two to five floors with balconies, washing, patched plaster and a house leaning on its props. Each shop shows its trade on the counter, on its board and beside the door, with somebody serving; homes have a front door, shrines a god. Here and there an arch or a washing line joins two neighbours over the lane. The rest of Rome follows.
 - The Tabularium (22 Dec): Catulus's real front above the Forum, eleven arches over a plain stone wall, in place of a red court. Its stair climbs from the door into the dark. Cominia's barley stall moves 7 m, out of its doorway.
 - Two real temples by the Tiber (22 Dec): the Temple of Portunus, with steps and a porch to walk up, and the round temple of Hercules Victor, in place of two statues. The mark "Fortuna Virilis" is gone: it was an old name for the Portunus temple.

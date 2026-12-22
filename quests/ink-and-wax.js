@@ -3,6 +3,7 @@
 // "Numbers for the M1 slice". People and places are world.js sites (hilarus, rex,
 // aquila, aquila-saturn, murrius, mettius, septimus; the Forum's rostra).
 // The Hearth quests (birds, beans) live in quests/hearth.js (W6b).
+import { city, settle } from '../extent.js'
 import { day } from '../calendar.js'
 import { registerPaper, registerPlace } from '../registry.js'
 import { text, cast } from './text-slice.js'
@@ -39,7 +40,7 @@ export const warningPlaces = {
   'house-subura': { name: 'Insula in the Subura', x: 118, z: -78 },
   'house-quirinal': { name: 'Shut house on the Quirinal', x: 20, z: -250 },
 }
-for (const [id, spec] of Object.entries(warningPlaces)) registerPlace(id, { radius: 1.5, ...spec })
+for (const [id, spec] of Object.entries(warningPlaces)) registerPlace(id, { radius: 1.5, ...settle(spec) })
 
 // ---- Mini-game data, fed from the text ----------------------------------------------
 // The salutatio (W4 shape): W3's callers sorted into five rooms by W3's rules.
@@ -313,7 +314,7 @@ import { text as T2, cast as cast2 } from './text-ink2.js'
 import { PLACE as AERARIUM } from '../aerarium.js'
 const D = T2.doors
 registerPlace(AERARIUM.id, { name: AERARIUM.name, x: AERARIUM.x, z: AERARIUM.z, radius: 1.5 })
-registerPlace('aerarium-stair', { name: 'Below the treasury stair', x: -46, z: 1, radius: 2 }) // the vault thief's fight (arena.js)
+registerPlace('aerarium-stair', { name: 'Below the treasury stair', x: city(-46), z: city(1), radius: 2 }) // the vault thief's fight (arena.js)
 registerPaper('centurion-tally', {
   name: T2.papers.centurionTally.title,
   kind: 'Tablet · ' + T2.papers.centurionTally.from,
@@ -427,7 +428,7 @@ export const ink2Places = {
   'sublician-bank': { name: 'The Tiber, below the Sublician bridge', x: -205, z: 230 },
   'clerks-table': { name: 'The clerks’ table · Aerarium', x: -44, z: -4 },
 }
-for (const [id, spec] of Object.entries(ink2Places)) registerPlace(id, { radius: 1.5, ...spec })
+for (const [id, spec] of Object.entries(ink2Places)) registerPlace(id, { radius: 1.5, ...settle(spec) })
 
 // ---- Papers (Journal → Papers). marginNotes is the first Knot paper (knot: true).
 export const paperIds2 = {
@@ -497,10 +498,10 @@ export const auctionData = { xp: 0, lots: gameDefaults.auction.lots.filter((l) =
 // Way and its tombs (the game's road runs south-east to the arch it calls the Porta Capena, at
 // 638, 971: geography.js), Bassus and his two in the road at dusk, the Red crew on the slope, the receipt on a
 // trestle. Shots are kept out of walls at play time (cutscene.js resolveShots).
-const APPIA = { x: 422, z: 670, yaw: 0.71 } // on the Via Appia, by the Appian tombs (world.js), ~400 m out
+const APPIA = { x: city(422), z: city(670), yaw: 0.71 } // on the Via Appia, by the Appian tombs (world.js), ~400 m out
 const AWAY = APPIA.yaw + Math.PI // looking back up the road towards Rome
 const road = { r: 20, h: 8, from: AWAY, turn: 0.5, r2: 13, h2: 4.5, aimY: 1 }
-const gate = { x: 638, z: 971, r: 34, h: 10, from: AWAY + 0.5, turn: 0.4, r2: 25, h2: 7, aimY: 4 }
+const gate = { x: city(638), z: city(971), r: 34, h: 10, from: AWAY + 0.5, turn: 0.4, r2: 25, h2: 7, aimY: 4 }
 const close = { r: 9, h: 4, from: 0.4, turn: 0.5, aimY: 1.4 }
 const stages = {
   depart: { at: APPIA, yaw: APPIA.yaw, set: 'appia', cast: [['hero', 0.6, -4]] },

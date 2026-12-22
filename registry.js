@@ -7,6 +7,7 @@
 //   called by the quest runner with { s, view, mount, onEnd(status), vowModifiers }.
 // - Places (W6): registerPlace(id, { name, x, z }) for quest locations that are not
 //   world.js sites or residents (Aquila's house, the Aerarium interior...).
+import { moved } from './places-2.js' // where map 2 needs more than a plain 1.25
 export const minigames = {}
 export const bosses = {}
 export const places = {}
@@ -26,7 +27,7 @@ export function registerBoss(id, spec) {
 }
 export function registerPlace(id, spec) {
   need(id, spec, ['name', 'x', 'z'])
-  places[id] = { id, ...spec }
+  places[id] = { id, ...spec, ...moved('place:' + id) }
   return places[id]
 }
 // - Papers (W3/W6): registerPaper(id, { name, kind, text, date? }): documents the

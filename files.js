@@ -13,6 +13,7 @@ export const types = {
   png: 'image/png',
   webmanifest: 'application/manifest+json',
   txt: 'text/plain',
+  json: 'application/json',
   svg: 'image/svg+xml',
 }
 export const publicFiles = new Set(
@@ -25,7 +26,7 @@ for (const k of narration) publicFiles.add(k)
 // M1 W6b: The Hearth quests (and the slice text they read).
 for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) publicFiles.add(k)
 // M1 fix round (F4): speaker roles, the purse label, dusk and night looks.
-for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
+for (const k of ['presentation.js', 'lighting.js', 'look.js']) publicFiles.add(k)
 // M2-W4: crafting ladders, Metalwork and the workshop/outfitter views.
 for (const k of ['ladders.js', 'workshop-view.js']) publicFiles.add(k)
 // M2 (W3): Athletics and Pietas (stamina, courses, shortcuts, crossroads shrines, the skills stage).
@@ -55,15 +56,18 @@ for (const k of ['guide.js', 'guide-ui.js']) publicFiles.add(k)
 // M2-W11: the streets' lines and the houses' turns, and the open ground they keep clear.
 for (const k of ['streetplan.js', 'clearings.js']) publicFiles.add(k)
 // M3: the vertex diet, regions outside the walls and Ostia.
-for (const k of ['pack.js', 'regions.js', 'stow.js', 'ostia.js', 'ostia-view.js']) publicFiles.add(k)
+for (const k of ['pack.js', 'regions.js', 'stow.js', 'ostia.js', 'ostia-view.js', 'ostia-town.json', 'ostia-mesh.js', 'ostia-ground.js', 'ostia-crowd.js', 'ostia-signs.js', 'barge.js', 'barge-view.js', 'abroad.js', 'region-map.js', 'quests/text-ostia.js']) publicFiles.add(k)
 for (const k of ['pack.js', 'drape.js', 'ground.js', 'compita.js', 'yards.js', 'savespot.js']) publicFiles.add(k) // graphics round
 // 22 Dec: the three landmark buildings: where they stand, how they are drawn, and their models.
 for (const k of ['landmarks.js', 'landmark-view.js', 'landmark-far.js', 'landmark-near-portunus.js', 'landmark-near-round.js', 'landmark-near-tabularium.js']) publicFiles.add(k)
+// The size of the city, and which map a save was made on.
+for (const k of ['extent.js', 'mapsave.js', 'map-1.js', 'places-2.js']) publicFiles.add(k)
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
-for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js']) publicFiles.add(k)
+for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
+publicFiles.add('whole.js') // 22 Dec: one build's files only
 
 // Streaming spike (?stream=1).
 for (const k of ['three-core.js', 'yards-draw.js', 'stream-plan.js', 'stream-make.js', 'stream-worker.js', 'stream-baked.js', 'stream.js']) publicFiles.add(k)

@@ -2,13 +2,15 @@
 // spina, and the Campus Martius course (a run, a hurdle to jump, a swim at the Tiber bathing
 // place, round the Saepta, and back). Repeatable; XP per finish from W1 (TUNE.courses), best times
 // kept in s.athletics.best (seconds, one decimal). Pure: no DOM.
+import { city } from './extent.js'
+import { moved, onCourse } from './places-2.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
 import { isOpen } from './gates.js'
 
 // The Circus Maximus lies on a skew (world.js object 'circus', yaw -0.61): its long axis runs
 // north-west to south-east. Track points are (along, across) in its own frame.
-const C = { x: 18, z: 338, yaw: -0.6108652381980153 }
+const C = { x: city(18), z: city(338), yaw: -0.6108652381980153 }
 const track = (u, v) => ({
   x: Math.round(C.x + u * Math.cos(C.yaw) + v * Math.sin(C.yaw)),
   z: Math.round(C.z - u * Math.sin(C.yaw) + v * Math.cos(C.yaw)),
@@ -40,7 +42,17 @@ export const courses = {
     ],
   },
 }
+// On the bigger map the Campus course moves as one piece, beside the river (places-2.js): the same laps, the same times.
+for (const [n, g] of [courses.campus.start, ...courses.campus.gates].entries()) {
+  if (g.swim) g.swim = g.swim.map(([x, z], i) => Object.values(moved('swim:campus:' + (n - 1) + ':' + i) || onCourse('campus', x, z)))
+  Object.assign(g, moved('course:campus:' + (n ? n - 1 : 'start')) || onCourse('campus', g.x, g.z))
+}
 for (const c of Object.values(courses)) Object.assign(c, TUNE.courses[c.id])
+// Once round, in metres as the gates lie (the swim along its line).
+export function lap(c) {
+  const line = [[c.start.x, c.start.z], ...c.gates.flatMap((g) => g.swim || [[g.x, g.z]])]
+  return line.slice(1).reduce((d, q, i) => d + Math.hypot(q[0] - line[i][0], q[1] - line[i][1]), 0)
+}
 export const GATE = 4.5 // metres: close enough to a gate to pass it
 export function blocked(s, id) {
   const c = courses[id]

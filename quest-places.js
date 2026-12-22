@@ -4,6 +4,7 @@
 // - propFootprints: the Hearth props (hearth-view.js) block walking: blocked on import.
 // - questPins: map pins for the slice's new places, in the map's Quests filter. `sites`
 //   lists the world.js people a pin stands for (their 'people' pins are folded into it).
+import { city } from './extent.js'
 import './quests/index.js' // registers the Hearth places (quests/hearth.js)
 import { sites, distance, blockProp } from './world.js'
 import { places } from './registry.js'
@@ -61,6 +62,7 @@ export const questPins = [
 // local frames (origin, yaw); the people standing there do not block.
 const frame = (ox, oz, yaw) => (lx, lz, w, d) => [ox + lx * Math.cos(yaw) + lz * Math.sin(yaw), oz - lx * Math.sin(yaw) + lz * Math.cos(yaw), w, d, yaw]
 const P = (id) => places[id]
+export const CORN = { x: city(-87), z: city(-37) } // Cominia's barley stall
 export const propFootprints = (() => {
   const out = {}
   const aug = P('auguraculum'),
@@ -69,7 +71,7 @@ export const propFootprints = (() => {
     sh = P('pits-shrine')
   if (aug) out.tent = frame(aug.x, aug.z, 0.35)(0, -2, 2.2, 1.8) // the augur's tabernaculum
   if (co) out.coops = frame(co.x, co.z, 0)(-0.1, -2.2, 5, 1.3) // two cages and Zoilus's basket
-  out.stall = frame(-87, -37, 0.9)(0, -0.1, 1.9, 1.1) // Cominia's barley stall
+  out.stall = frame(CORN.x, CORN.z, 0.9)(0, -0.1, 1.9, 1.1) // Cominia's barley stall
   if (fu) {
     const F = frame(fu.x - 4.6, fu.z + 0.8, Math.PI / 2)
     out.fuller = F(0, 0, 6, 4.6) // Minucius's house

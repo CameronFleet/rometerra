@@ -3,6 +3,7 @@
 // slots (century, cohort, triplex acies, testudo), the centurion's order
 // sequence, scoring, line relief, rewards and the optional save key.
 // legion-view.js draws it and feeds the player's input in.
+import { city } from './extent.js'
 
 export const questName = 'The Muster Line'
 export const contact = 'soldier' // Decimus, the citizen soldier at the muster (Campus Martius)
@@ -827,7 +828,7 @@ export function nextStep(s) {
 // Brawling 1,500, Missile 500, Athletics 500, 60 denarii, Dignitas 2, the drill phalerae and the
 // Vow to Mars to learn at the Ara Martis. In-quest Brawling (~180 on a first win) comes on top.
 export const award = { xp: { Brawling: 1500, Missile: 500, Athletics: 500 }, gold: 60, dignitas: 2, unlock: 'vow-mars' }
-export const marsAltar = { x: -224, z: -176 } // vows.js teachers: the Ara Martis
+export const marsAltar = { x: city(-224), z: city(-176) } // vows.js teachers: the Ara Martis
 export function reward(s, { win, total }) {
   s.legion = cleanLegion(s.legion) || { runs: 0, wins: 0, best: 0 }
   const L = s.legion

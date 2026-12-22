@@ -1,7 +1,10 @@
 import { monuments, shrines } from './monuments.js'
 import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
-import { at, terraces, bridgehead } from './geography.js'
+import { at, bank, terraces, bridgehead, contour, xOf, zOf } from './geography.js'
+import { GRID } from './extent.js'
+import { PLAN } from './city-plan.js'
+import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
 import {
   bounds,
   water,
@@ -17,12 +20,21 @@ import { lots as north } from './north.js'
 import { lots as west } from './west.js'
 import { lots as south } from './south.js'
 import { lots as east } from './east.js'
-import { plan, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
+import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
+import { stairs, onStair } from './stairs.js'
+import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
+import { moved } from './places-2.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
+// The city's ground, a cell a metre.
+// (Plain numbers: these are asked millions of times while the city is built, and a frozen list is slow in Safari.)
+const [X0, X1, Z0, Z1] = bounds
+const WIDE = X1 - X0 + 1,
+  DEEP = Z1 - Z0 + 1
+const key = (x, z) => x - X0 + WIDE * (z - Z0)
 export const solids = []
 export function place(kind, x, z, w, d, variant = 0) {
   objects.push({ kind, x, z, w, d, variant })
@@ -388,12 +400,13 @@ export const residents = {
 }
 for (const [id, [name, x, z, job]] of Object.entries(residents)) site(id, name, x, z, 'voice', job)
 export const scale = 5
-export const bathOrigin = { x: 85, z: 35 }
+// The way about in the Balneum, whose doorway faces south: x is its middle, z the changing room; `door` the threshold.
+export const bathOrigin = { x: city(85), z: city(25) + 10 }
 export const venues = {
-  baths: { x: 85, z: 35, door: 40 },
-  theatre: { x: -456, z: -151 },
-  curia: { x: 0, z: -55, door: -41 },
-  aemilia: { x: 40, z: -50, door: -40 },
+  baths: { ...bathOrigin, door: bathOrigin.z + 5 },
+  theatre: { x: city(-459) + 3, z: city(-151) },
+  curia: { x: 0, z: city(-55), door: city(-55) + 14 },
+  aemilia: { x: city(40), z: city(-50), door: city(-50) + 10 },
 }
 export const zones = [
   { name: 'Salt quay', x: -160, z: 76, level: 1, side: 0, role: 'Pickpocket' },
@@ -408,7 +421,7 @@ export const zones = [
   { name: 'Flavian sand', x: 276, z: 190, level: 18, side: 0, role: 'Retiarius', model: 'arena' },
   { name: 'Praetorian drill', x: 800, z: -649, level: 20, side: 1, role: 'Praetorian', model: 'soldier' },
   { name: 'Aurelian frontier', x: 940, z: 70, level: 22, side: 0, role: 'Centurion', model: 'veteran' },
-]
+].map(settle)
 export const turf = zones.flatMap((area, i) =>
   [-1, 1].map((sign, j) => ({
     ...area,
@@ -435,13 +448,13 @@ const core = {
   fuller: [113, -78],
   priest: [-24, -12],
   theatre: [-459, -151],
-  island: [island[0] + 17, island[1] + 8],
+  island: [plain(island[0] + 17), plain(island[1] + 8)], // (beside the island's middle, at any scale)
   circus: [-8, 212],
   aventine: [-124, 560],
   palatine: [60, 127],
   herbs: [-98, 473],
   nia: [-187, 89],
-  fish: [-237, 115], // on the Tiber bank by the moored boats (it stood on grass, 68 m from the water)
+  fish: bank(-237, 115).map(plain), // on the Tiber bank by the moored boats (it stood on grass, 68 m from the water)
   clay: [-211, 32],
   porter: [-196, 65],
   flax: [-218, -568],
@@ -462,24 +475,27 @@ const core = {
 }
 for (const o of objects) {
   const k = o.kind
-  o.x = core[k]?.[0] ?? o.x * scale
+  const to = sites[k] && moved('site:' + k)
+  o.x = to ? to.x : city(core[k]?.[0] ?? o.x * scale)
   if (k === 'fish') o.yaw = Math.PI / 4 // the jetty runs straight out over the river
-  o.z = core[k]?.[1] ?? o.z * scale
+  o.z = to ? to.z : city(core[k]?.[1] ?? o.z * scale)
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
 }
 // Remove legacy scenery in relocated precincts.
 for (let i = objects.length - 1; i >= 0; i--) {
-  const o = objects[i]
+  const o = objects[i],
+    x = plain(o.x),
+    z = plain(o.z)
   if (
     !sites[o.kind] &&
-    ((o.kind === 'house' && o.x > 53) ||
-      (o.x > 47 && o.z < -27) ||
-      (o.x === 95 && o.z === 10) ||
-      (o.x === 70 && o.z === 55) ||
-      Math.abs(o.z) > 104 ||
-      o.x < -32 ||
-      Math.abs(o.x) < 53)
+    ((o.kind === 'house' && x > 53) ||
+      (x > 47 && z < -27) ||
+      (o.x === city(95) && o.z === city(10)) ||
+      (o.x === city(70) && o.z === city(55)) ||
+      Math.abs(z) > 104 ||
+      x < -32 ||
+      Math.abs(x) < 53)
   )
     objects.splice(i, 1)
 }
@@ -522,11 +538,16 @@ const outposts = [
   [1340, 1264],
   [1361, 1266],
 ]
+// Where the bigger city's plan puts a building (its own size stays: the plot leaves room round it).
+const planned = (id) => {
+  const o = PLAN?.landmarks.find((q) => q.id === id)
+  return o && { x: Math.round(o.x), z: Math.round(o.z), yaw: o.yaw }
+}
 const old = [...north, ...south, ...west, ...east]
   .filter((o) => !monuments.some((m) => m.id === o.id))
   .map((o, i) => {
     const [x, z] = at(...outposts[i])
-    return { ...o, x, z }
+    return { ...o, x, z, ...planned(o.id) }
   })
 export const districts = [...old, ...monuments.filter((o) => !sites[o.id])]
 for (let i = objects.length - 1; i >= 0; i--)
@@ -540,28 +561,30 @@ for (const lot of [
     ['juturna', 'Lacus Juturnae', 28, 33, 5, 5, 'Spring water collects below the Palatine.'],
     ['publica', 'Domus Publica', 73, 58, 6, 11, 'The official residence of the pontifex maximus.'],
     ['maxima', 'Ara Maxima', -88, 144, 8, 7, 'The cattle traders bring offerings to Hercules.'],
-  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x, z, w, d, job })),
+  ].map(([id, name, x, z, w, d, job]) => ({ id, name, x: city(x), z: city(z), w, d, job, ...planned(id) })),
 
   {
     id: 'regia',
     name: 'Regia',
-    x: 43,
-    z: 15,
+    x: city(43),
+    z: city(15),
     w: 16,
     d: 12,
     job: 'The pontiffs keep the public calendar here.',
+    ...planned('regia'),
   },
   {
     id: 'argent',
     name: 'Bankers’ tables',
-    x: 20,
-    z: -22,
+    x: city(20),
+    z: city(-22),
     w: 10,
     d: 6,
     job: 'Leave goods in the care of an argentarius.',
   },
 ]) {
   if (!lot.style && monuments.some((m) => m.id === lot.id)) continue
+  Object.assign(lot, moved('site:' + lot.id))
   const { x, z, id, name, job, w, d, draw } = lot
   sites[id] = {
     id,
@@ -638,7 +661,7 @@ for (const o of objects) {
       block(x + s * (w / 4 + 1.25), z + d / 2, w / 2 - 2.5, 1)
       if (k === 'baths') {
         for (let j = 0; j < 4; j++) {
-          const bay = 35 - j * 7
+          const bay = bathOrigin.z - j * 7
           block(x + s * 8.12, bay, 7.7, 5.12)
           block(x + s * 8.12, bay - 3.5, 8.55, 0.28)
           block(x + s * 4.55, bay + 3.32, 1.04, 1.04)
@@ -677,7 +700,7 @@ for (const [x, z, kind] of [
   [-11, 6, 'stall'],
   [6, -10, 'pot'],
   [7, 5, 'pot'],
-]) {
+].map(([x, z, kind]) => [city(x), city(z), kind])) {
   const w = kind === 'stall' ? 4 : kind === 'crates' ? 2 : 1
   const d = kind === 'stall' ? 3 : w
   const size = kind === 'standard' ? 2 : 1
@@ -685,7 +708,7 @@ for (const [x, z, kind] of [
   block(x, z, w, d)
 }
 for (const z of zones) footprints.push([z.x, z.z, 16, 15])
-footprints.push([0, 0, 40, 34], [85, 42, 9, 9], [0, -39, 10, 8], [40, -39, 8, 8])
+footprints.push([0, 0, 40, 34], [bathOrigin.x, bathOrigin.z + 7, 9, 9], [0, venues.curia.door + 2, 10, 8], [venues.aemilia.x, venues.aemilia.door + 1, 8, 8])
 // A lot (turned by yaw, M2-W11) clear of every footprint by gap. Footprints are [x, z, w, d, yaw?].
 // Half extents of a (turned) footprint along x and z.
 const spanX = (w, d, yaw) => (Math.abs(Math.cos(yaw)) * w + Math.abs(Math.sin(yaw)) * d) / 2
@@ -734,21 +757,21 @@ export const landmarkLots = objects
   .map((o) => ({ kind: o.kind, x: o.x, z: o.z, w: o.width, d: o.depth, yaw: o.yaw || 0 }))
 // Aquila's domus (M1, the morning-call quests) keeps its old lot at the foot of the Quirinal: the streets
 // go round it like a landmark, and it is the first house placed.
-const aquilaLot = { kind: 'aquila-domus', x: -62, z: -131, w: 15, d: 8 }
-export const streets = plan([...landmarkLots, aquilaLot])
+const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8, ...moved('lot:aquila-domus') }
+export const streets = PLAN ? laid(PLAN.roads) : plan([...landmarkLots, aquilaLot])
 // Round 3 (20 Dec): every street end leads somewhere (roadends.js).
 export const roadEndContext = {
-  bounds: { x0: -1384, x1: 1370, z0: -1131, z1: 1054 },
+  bounds: { x0: bounds[0] + 2, x1: bounds[1] - 4, z0: bounds[2] + 3, z1: bounds[3] - 6 },
   gates,
   bridgeEnds: decks.flatMap((q) => [1, -1].map((s) => [q.x + (s * q.dx * q.length) / 2, q.z + (s * q.dz * q.length) / 2])),
   lots: [...landmarkLots, aquilaLot],
   places: [...Object.values(sites).map((p) => [p.x, p.z]), ...clearings.map((c) => [c[0], c[1]]), ...shrines.map(({ plan: m = {}, ...n }) => [m.x ?? n.x, m.z ?? n.z])], // (where the plan has them)
   wet: (x, z) => near(water, x, z, 6) && !onBridge(x, z),
 }
-export const bridgeCrossLog = onToBridges(streets, roadEndContext, decks)
-export const roadEndLog = tidyEnds(streets, roadEndContext)
-export const bridgeLog = bridgeApproaches(streets, roadEndContext, decks)
-roadEndLog.push(...tidyEnds(streets, roadEndContext)) // the approaches can make new junctions
+export const bridgeCrossLog = PLAN ? [] : onToBridges(streets, roadEndContext, decks)
+export const roadEndLog = PLAN ? [] : tidyEnds(streets, roadEndContext)
+export const bridgeLog = PLAN ? [] : bridgeApproaches(streets, roadEndContext, decks)
+if (!PLAN) roadEndLog.push(...tidyEnds(streets, roadEndContext)) // the approaches can make new junctions
 export const streetLines = streetIndex(streets)
 // Loose props set down before the streets moved (Forum stalls, standards, pots, cypresses) that now stand
 // on a paved strip step off it to the nearer side, their blocked cells with them.
@@ -795,7 +818,15 @@ export function wallBay({ x, z }) {
   const arena = sites.castrense
   return Math.hypot((x - arena.x) / 23, (z - arena.z) / 29) > 1
 }
-for (const q of ramparts) if (wallBay(q)) block(q.x, q.z, 8, 8)
+// Pieces of the wall that are not built: at its gates (below), and where a street of the bigger city goes through it.
+export const hiddenRamparts = new Set()
+if (PLAN)
+  for (const q of ramparts) {
+    const p = streetLines.nearestPoint(q.x, q.z, 20)
+    // (across the wall: one that runs along it leaves it standing)
+    if (p && p.d < 5 && Math.abs(p.q.dx * Math.cos(q.yaw) - p.q.dz * Math.sin(q.yaw)) < 0.8) hiddenRamparts.add(q)
+  }
+for (const q of ramparts) if (wallBay(q) && !hiddenRamparts.has(q)) block(q.x, q.z, 8, 8)
 // 20 Dec (Cameron: arches must straddle their road; a gate in the wall is built into it): each gate sits on its
 // road's centre line, square to it, scaled so the opening is wider than the road (kerbs and footways included),
 // and the wall is joined to both piers: the rampart pieces it would overlap are dropped (`hiddenRamparts`) and a
@@ -816,7 +847,7 @@ export const gateSites = gates.map(([x, z]) => {
       const px = ax + dx * t,
         pz = az + dz * t
       const d = Math.hypot(px - x, pz - z)
-      if (d < 12 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(dx, dz), road: c.carriage + 2 * (c.kerb + c.side) }
+      if (d < 12 && (!best || d < best.d)) best = { d, x: px, z: pz, yaw: Math.atan2(dx, dz), road: st.half ? st.half * 2 : c.carriage + 2 * (c.kerb + c.side) }
     }
   }
   const q = ramparts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
@@ -832,7 +863,6 @@ export const gateSites = gates.map(([x, z]) => {
   g.scale = Math.max(1, (g.road + 2.4) / GATE.open)
   return g
 })
-export const hiddenRamparts = new Set()
 export const gateWalls = []
 for (const g of gateSites) {
   // The gate model's local x (its wall line) is (cos yaw, -sin yaw): square to the road, which runs along local z.
@@ -900,13 +930,13 @@ function blockIn(lot, u, v, a, b) {
   for (let i = Math.ceil(cx - R); i <= cx + R; i++)
     for (let j = Math.ceil(cz - R); j <= cz + R; j++) {
       const [p, q] = toLocal(frame, i, j)
-      if (Math.abs(p) <= a / 2 + pad && Math.abs(q) <= b / 2 + pad) turnedCells.push(i + 1386 + 2761 * (j + 1134))
+      if (Math.abs(p) <= a / 2 + pad && Math.abs(q) <= b / 2 + pad) turnedCells.push(key(i, j))
     }
 }
 // Every infill house faces its street (or the square it stands on): facing() turns it square to the
 // nearest street, door towards it. It must keep a metre clear of every paved strip.
 function infill(kind, x, z, w, d, variant, gap, sign = null) {
-  if (x < -1364 || x > 1350 || z < -1112 || z > 1038) return
+  if (x < bounds[0] + 22 || x > bounds[1] - 24 || z < bounds[2] + 22 || z > bounds[3] - 22) return
   const yaw = kind === 'house' ? (facing(x, z) ?? 0) : 0
   const lot = { x, z, w, d, yaw }
   if (
@@ -916,11 +946,20 @@ function infill(kind, x, z, w, d, variant, gap, sign = null) {
     ramparts.some((q) => Math.abs(q.x - x) < w / 2 + 8 && Math.abs(q.z - z) < d / 2 + 8)
   )
     return
+  if (kind === 'house') return raise({ ...lot, sign, variant })
   objects.push({ kind, x, z, w, d, variant, width: w, depth: d, size: 1, yaw })
   footprints.push([x, z, w, d, yaw])
-  if (kind === 'house') {
-    const home = sign ? true : w < 11 || d < 9 || (Math.abs(z) >= 150 && shops.length % 5 > 1)
-    const [, name, value] = sign ? houses.find((q) => q[0] === sign) : home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
+  block(x, z, w, d)
+}
+// A house one walks into, on a lot that is known to be free.
+function raise({ x, z, w, d, yaw, sign = null, variant = 0, plot }) {
+  const lot = { x, z, w, d, yaw }
+  objects.push({ kind: 'house', x, z, w, d, variant, width: w, depth: d, size: 1, yaw, ...(plot && { plot }) })
+  footprints.push([x, z, w, d, yaw])
+  {
+    const goods = sign && stock.find((q) => q[0] === sign)
+    const home = sign ? !goods : w < 11 || d < 9 || (Math.abs(z) >= 150 && shops.length % 5 > 1)
+    const [, name, value] = sign ? goods || houses.find((q) => q[0] === sign) : home ? houses[residential++ % 4] : stock[(shops.length - residential) % 4]
     sign = sign || (home ? houses : stock).find((q) => q[1] === name)[0]
     const item = home ? null : value
     const shop = {
@@ -934,6 +973,7 @@ function infill(kind, x, z, w, d, variant, gap, sign = null) {
       item,
       type: 'shop',
       job: home ? value : 'Walk through the striped doorway to buy supplies.',
+      ...(plot && { plot }),
     }
     shops.push(shop)
     // The floor: every whole-metre cell inside the walls.
@@ -956,30 +996,45 @@ function infill(kind, x, z, w, d, variant, gap, sign = null) {
       blockIn(lot, side * (w / 2 - 0.25), 0, 0.5, d)
       blockIn(lot, side * (w / 4 + 1), d / 2, w / 2 - 2, 0.5)
     }
-  } else block(x, z, w, d)
+  }
 }
-infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS')
+if (!PLAN) infill('house', aquilaLot.x, aquilaLot.z, aquilaLot.w, aquilaLot.d, 1, 1, 'DOMVS')
 // The hand-placed Forum houses (plain houses, not walk-in shops), turned to their street.
 // The Velabrum gap (the M2 Athletics shortcut, shortcuts.js) is the jump between these two houses: they
 // stand across its line, a stride apart, so the walk round them is the long way.
 {
   const yaw = Math.atan2(-0.333, 0.943)
   for (const s of [-1, 1])
-    handPlaced.push({ kind: 'house', x: -87.1 + s * 9.5 * 0.943, z: 99.3 + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
+    handPlaced.push({ kind: 'house', x: city(-87.1) + s * 9.5 * 0.943, z: city(99.3) + s * 9.5 * 0.333, w: 18, d: 10, variant: s > 0 ? 0 : 2, yaw })
 }
+// The bigger city's houses stand where its plan puts them (city-plan.js). Those on a street that sell something are walked
+// into, as today's shops are; every other door is shut, and the whole house is solid.
+// Aquila's is the home nearest to where his stood.
+const aquilaPlot = PLAN?.plots.find((q) => q.aquila) || PLAN?.plots.filter((q) => q.sign === 'DOMVS').reduce((a, b) => (Math.hypot(a.x - aquilaLot.x, a.z - aquilaLot.z) <= Math.hypot(b.x - aquilaLot.x, b.z - aquilaLot.z) ? a : b))
+export const opens = (q) => q === aquilaPlot || (q.street && q.sign !== 'DOMVS')
+if (PLAN)
+  for (const q of PLAN.plots) {
+    const { x, z, w, d, yaw, sign } = q
+    if (opens(q)) raise({ x, z, w, d, yaw, sign, plot: q })
+    else {
+      objects.push({ kind: 'house', plot: q, x, z, w, d, variant: q.n % 3, width: w, depth: d, size: 1, yaw })
+      footprints.push([x, z, w, d, yaw])
+      blockIn(q, 0, 0, w - 0.4, d - 0.4)
+    }
+  }
 for (const o of handPlaced) {
   const yaw = o.yaw ?? facing(o.x, o.z) ?? 0
   const lot = { x: o.x, z: o.z, w: o.w, d: o.d, yaw }
   // (The old Forum ones stood before any lot was reserved, so only the streets can turn them away.)
-  if ((o.yaw !== undefined && !freeLot(o.x, o.z, o.w, o.d, 1, yaw)) || !streetLines.clear(lot, 1)) continue
+  if (((PLAN || o.yaw !== undefined) && !freeLot(o.x, o.z, o.w, o.d, 1, yaw)) || !streetLines.clear(lot, 1)) continue
   objects.push({ ...o, yaw, width: o.w, depth: o.d, size: 1 })
   footprints.push([o.x, o.z, o.w, o.d, yaw])
   blockIn(lot, 0, 0, o.w, o.d)
 }
 let seed = 401
 const roll = (n) => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) % n
-for (let i = 0; i < 4200; i++) {
-  const x = roll(222) - 110,
+if (!PLAN) for (let i = 0; i < 4200; i++) {
+  const x = roll(222) - 110, // in map 1's metres
     z = roll(359) - 155
   if (
     (z > 115 && x > -72 && x < 96) ||
@@ -988,41 +1043,43 @@ for (let i = 0; i < 4200; i++) {
     Math.abs(z) < 3
   )
     continue
-  infill('house', x, z, 9 + roll(10), 8 + roll(9), roll(3), 3.1)
+  infill('house', city(x), city(z), 9 + roll(10), 8 + roll(9), roll(3), 3.1)
 }
-for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', x, z, 5, 3, roll(3), 1)
+for (const x of [-17, 15]) for (let z = -11; z <= 13; z += 8) infill('stall', city(x), city(z), 5, 3, roll(3), 1)
 for (let i = 0; i < 430; i++) {
   const x = roll(227) - 112,
     z = roll(360) - 156
-  infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], x, z, 4, 3, roll(3), 2)
+  infill(['stall', 'pot', 'cypress', 'crates', 'standard'][roll(5)], city(x), city(z), 4, 3, roll(3), 2)
 }
 // Build clusters along roads and around civic centres. Standard modules reuse geometry.
 for (const [cx, cz] of [
-  ...districts.map((o) => [o.x, o.z]),
-  ...zones.map((o) => [o.x, o.z]),
-  ...Array.from({ length: 45 }, (_, i) => at(102 + (i % 9) * 199, 173 + Math.floor(i / 9) * 271)),
+  ...(PLAN ? [] : districts).map((o) => [o.x, o.z]),
+  ...(PLAN ? [] : zones).map((o) => [o.x, o.z]),
+  ...Array.from({ length: PLAN ? 0 : 45 }, (_, i) => at(102 + (i % 9) * 199, 173 + Math.floor(i / 9) * 271)),
 ]) {
   for (let i = 0; i < 13; i++) {
     let x = cx + roll(221) - 110,
       z = cz + roll(201) - 100
-    if (Math.abs(x) < 118 && z > -160 && z < 209) continue
+    if (Math.abs(plain(x)) < 118 && plain(z) > -160 && plain(z) < 209) continue
     infill('house', x, z, i % 3 === 1 ? 10 : 14, 12, i % 3, 4)
   }
 }
 // Continuous merchant streets along the valley roads. Keep the Campus free for muster.
 // M2-W11: along the paved streets as they now run, the shopfronts a step back from the footway.
-for (const q of streetLines.segs) {
+for (const q of PLAN ? [] : streetLines.segs) {
   for (let t = 5; t < q.l; t += 19) {
     for (const side of [-1, 1]) {
       const off = q.half + 2 + 6
       const x = Math.round(q.x + t * q.dx - side * off * q.dz)
       const z = Math.round(q.z + t * q.dz + side * off * q.dx)
+      const a = plain(x),
+        b = plain(z)
       if (
-        (x > 115 && x < 402 && z > -360 && z < 160) ||
-        (x > -214 && x < -116 && z > -108 && z < 175) ||
-        (x > -440 && x < -248 && z > 28 && z < 204) ||
-        (x > -43 && x < 200 && z < -173 && z > -410) ||
-        (x > -143 && x < 216 && z > 280 && z < 411)
+        (a > 115 && a < 402 && b > -360 && b < 160) ||
+        (a > -214 && a < -116 && b > -108 && b < 175) ||
+        (a > -440 && a < -248 && b > 28 && b < 204) ||
+        (a > -43 && a < 200 && b < -173 && b > -410) ||
+        (a > -143 && a < 216 && b > 280 && b < 411)
       ) {
         infill('house', x, z, side > 0 ? 14 : 10, 12, roll(3), 3)
       }
@@ -1035,7 +1092,7 @@ for (const q of streetLines.segs) {
 // The people's old spots in the open street (their lots above) are left as they were.
 export const aquilaHouse = shops
   .filter((q) => q.sign === 'DOMVS')
-  .reduce((a, b) => (Math.hypot(a.x + 62, a.z + 131) <= Math.hypot(b.x + 62, b.z + 131) ? a : b))
+  .reduce((a, b) => (Math.hypot(a.x - aquilaLot.x, a.z - aquilaLot.z) <= Math.hypot(b.x - aquilaLot.x, b.z - aquilaLot.z) ? a : b))
 {
   // In the house's own frame (M2-W11: houses are turned to their street), rounded to the cell.
   const { d } = aquilaHouse
@@ -1050,7 +1107,8 @@ export const aquilaHouse = shops
 // M2-W4: the Velabrum forge (Metalwork), between the Forum and the Tiber. Added after the
 // lots, the infill and the street crews, with its own footprint, so nothing else moves.
 {
-  const [x, z, w, d] = [-80, 35, 3.6, 2.6]
+  const { x, z } = moved('site:forge') || { x: city(-80), z: city(35) },
+    [w, d] = [3.6, 2.6]
   sites.forge = { id: 'forge', name: 'Velabrum forge', x, z, type: 'craft', job: 'Metalwork', radius: w / 2 + 1.8 }
   objects.push({ kind: 'forge', x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
@@ -1062,16 +1120,16 @@ for (const [id, name, x, z, w, d] of [
   ['madder', 'Madder beds', -13, 51, 3, 2],
   ['myrtle', 'Myrtle grove', -86, 473, 2.6, 2.6],
   ['ash', 'Ash woodpile', -867, 108, 3, 2],
-]) {
+].map(([id, name, x, z, w, d]) => [id, name, moved('site:' + id)?.x ?? city(x), moved('site:' + id)?.z ?? city(z), w, d])) {
   sites[id] = { id, name, x, z, type: 'gather', job: id, radius: Math.max(w, d) / 2 + 1.8 }
   objects.push({ kind: id, x, z, w, d, variant: 0, width: w, depth: d, size: 1 })
   footprints.push([x, z, w, d])
   solids.push([x, z, w, d])
 }
-terraces(objects)
+terraces(objects, PLAN && grade)
 // 22 Dec 2026: the three landmark buildings (landmarks.js) take their places once everything else has found its own, so
 // no street, house or shop moves for them. The Tabularium stands in for the walk-in court that had its site ("records").
-grade()
+if (!PLAN) grade()
 {
   const swept = (o) => buildings.some((m) => Math.hypot(o.x - m.x, o.z - m.z) < m.reach && !sites[o.kind] && LOOSE.has(o.kind) && o.kind !== 'house' && solidCells(m).some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 2.5))
   for (const o of objects.filter(swept)) {
@@ -1089,8 +1147,7 @@ grade()
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius
-const key = (x, z) => x + 1386 + 2761 * (z + 1134)
-const cells = new Uint8Array(2761 * 2195).fill(1)
+const cells = new Uint8Array(WIDE * DEEP).fill(1)
 for (const q of water) {
   for (let x = Math.floor(Math.min(q.x, q.X)) - 17; x <= Math.max(q.x, q.X) + 17; x++)
     for (let z = Math.floor(Math.min(q.z, q.Z)) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
@@ -1103,9 +1160,10 @@ for (const { x: cx, z: cz } of decks)
 for (let i = -34; i <= 34; i++)
   for (let j = -36; j <= 36; j++)
     if ((i / 34) ** 2 + ((j - i * 0.45) / 14) ** 2 <= 1) cells[key(island[0] + i, island[1] + j)] = 1
-for (let x = -485; x <= -456; x++)
-  for (let z = -180; z <= -122; z++) {
-    const r = Math.hypot(x + 456, z + 151)
+// The theatre's curved seats.
+for (let x = venues.theatre.x - 29; x <= venues.theatre.x; x++)
+  for (let z = venues.theatre.z - 29; z <= venues.theatre.z + 29; z++) {
+    const r = Math.hypot(x - venues.theatre.x, z - venues.theatre.z)
     if (r >= 7 && r <= 23.5) cells[key(x, z)] = 0
   }
 for (const o of monuments) {
@@ -1119,6 +1177,39 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
+// Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
+// bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
+if (PLAN) {
+  const street = (x, z) => [...streetLines.around(x, z, 2)].some((r) => { const t = Math.max(0, Math.min(r.l, (x - r.x) * r.dx + (z - r.z) * r.dz)); return Math.hypot(x - r.x - t * r.dx, z - r.z - t * r.dz) <= r.half })
+  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && (cells[key(x, z)] = 0)
+  for (const o of stairs) for (const q of o.segs)
+    for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
+      for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {
+        const on = onStair(x, z, 1.2)
+        if (on && on.o === o && on.off > o.half && on.s > 0.3 && on.s < o.len - 0.3) shut(x, z)
+      }
+  for (const w of terraceWalls) for (const q of w.segs)
+    for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
+      for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {
+        const at = byWall(q, x, z)
+        if (at && closedBy(at)) shut(x, z)
+      }
+  // Nor does anybody walk up a cliff: where the ground rises by more than STEEP from one height point to the next. (Walking
+  // knows no heights, and most of the plan's hills have no walls or rocks marked yet.)
+  const STEEP = Math.round(1.3 * GRID.up), W = GRID.width
+  for (let j = 1, i = W; j < GRID.height; j++) for (let k = 0; k < W; k++, i++) {
+    const up = Math.abs(contour[i] - contour[i - W]) > STEEP, left = k && Math.abs(contour[i] - contour[i - 1]) > STEEP
+    if (!up && !left) continue
+    const x = xOf(k), z = zOf(j)
+    if (up) for (let u = Math.ceil(x - 0.8); u <= x + 0.8; u++) for (let v = Math.ceil(z - 1.6); v <= z + 0.1; v++) shut(u, v)
+    if (left) for (let u = Math.ceil(x - 1.6); u <= x + 0.1; u++) for (let v = Math.ceil(z - 0.8); v <= z + 0.8; v++) shut(u, v)
+  }
+  const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if (b > z !== q > z && x < ((p - a) * (z - b)) / (q - b) + a) c = !c } return c }
+  for (const { poly, holes = [] } of PLAN.planting) {
+    const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1])
+    for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) for (let z = Math.ceil(Math.min(...zs)); z <= Math.max(...zs); z++) if (within(poly, x, z) && !holes.some((h) => within(h, x, z))) shut(x, z)
+  }
+}
 export const landmarkCells = new Set() // ground only they block
 for (const o of buildings)
   for (const [x, z] of solidCells(o))
@@ -1130,10 +1221,10 @@ for (const o of buildings)
 const cityWalkable = (x, z) =>
   Number.isInteger(x) &&
   Number.isInteger(z) &&
-  x >= bounds[0] &&
-  x <= bounds[1] &&
-  z >= bounds[2] &&
-  z <= bounds[3] &&
+  x >= X0 &&
+  x <= X1 &&
+  z >= Z0 &&
+  z <= Z1 &&
   !!cells[key(x, z)]
 export const walkable = (x, z) => {
   const r = regionAt(x, z)
@@ -1151,7 +1242,7 @@ export function blockProp(x, z, w, d, yaw = 0) {
     for (let v = -d / 2; v <= d / 2 + 1e-9; v += Math.min(0.25, d / 2)) {
       const i = Math.round(x + u * c + v * s),
         j = Math.round(z - u * s + v * c)
-      if (i < bounds[0] || i > bounds[1] || j < bounds[2] || j > bounds[3] || !cells[key(i, j)]) continue
+      if (i < X0 || i > X1 || j < Z0 || j > Z1 || !cells[key(i, j)]) continue
       cells[key(i, j)] = 0
       out.push([i, j])
     }
@@ -1219,12 +1310,12 @@ export function nearest(p) {
 const piece = new Int32Array(cells.length)
 let pieces = 0
 function linkStreets() {
-  const w = 2761,
+  const w = WIDE,
     stack = new Int32Array(36)
-  for (let y = 0; y < 2195; y += 6)
+  for (let y = 0; y < DEEP; y += 6)
     for (let x = 0; x < w; x += 6) {
       const lo = y * w + x,
-        hi = Math.min(2195, y + 6) * w + x,
+        hi = Math.min(DEEP, y + 6) * w + x,
         width = Math.min(6, w - x)
       for (let row = lo; row < hi; row += w)
         for (let j = row; j < row + width; j++) {
@@ -1261,7 +1352,7 @@ function linkStreets() {
       edge(piece[i], piece[i - 1])
       edge(piece[i - 1], piece[i])
     }
-  for (let y = 6; y < 2195; y += 6)
+  for (let y = 6; y < DEEP; y += 6)
     for (let i = y * w; i < (y + 1) * w; i++) {
       edge(piece[i], piece[i - w])
       edge(piece[i - w], piece[i])
@@ -1296,6 +1387,30 @@ function flow(goal) {
 }
 const connected = flow({ x: 0, z: 3 })
 for (let i = 0; i < cells.length; i++) if (!connected[piece[i]]) cells[i] = 0
+// The open ground that line just closed, because nobody could walk there: each patch's size and one of its cells, largest
+// first. A big one is a fault in the plan: a yard or a terrace with no way in. (For tests; the game never asks.
+// whole: with all its cells.)
+export function cutOff(whole = false) {
+  const left = new Uint8Array(cells.length),
+    out = []
+  for (let i = 0; i < left.length; i++) left[i] = piece[i] && !connected[piece[i]] ? 1 : 0
+  for (let i = 0; i < left.length; i++) {
+    if (!left[i]) continue
+    const todo = [i]
+    const list = []
+    let n = 0
+    left[i] = 0
+    while (todo.length) {
+      const c = todo.pop(),
+        x = c % WIDE
+      n++
+      if (whole) list.push([X0 + x, Z0 + Math.floor(c / WIDE)])
+      for (const [k, on] of [[c - 1, x > 0], [c + 1, x < WIDE - 1], [c - WIDE, true], [c + WIDE, true]]) if (on && left[k]) (left[k] = 0), todo.push(k)
+    }
+    out.push({ x: X0 + (i % WIDE), z: Z0 + Math.floor(i / WIDE), cells: n, ...(whole && { list }) })
+  }
+  return out.sort((a, b) => b.cells - a.cells)
+}
 export function route(start, dest, yaw = 0.39) {
   if (dest.type === 'mark') dest = nearest(dest.arrive || dest)
   const large = dest.type === 'land'
@@ -1394,7 +1509,7 @@ for (const [name, x, z, level, role, model] of [
   ['Subura lanes', 70, -10, 3, 'Street thug', 'fuller'],
   ['Velabrum', -90, 28, 4, 'Fence', 'porter'],
   ['Market gardens', -6, 50, 1, 'Fig thief', 'fuller'],
-]) {
+].map(([name, x, z, ...rest]) => [name, city(x), city(z), ...rest])) {
   const area = { name, x, z, level, role, model, side: level % 2, street: true }
   zones.push(area)
   for (const sign of [-1, 1])

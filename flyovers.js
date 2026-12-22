@@ -1,5 +1,6 @@
 // Ground centre, flight radius, altitude and compass heading define each curved pass.
 // Times are seconds on an eight-second clock. Record just the two caption strings.
+import { city } from './extent.js'
 export const flights = [
   [
     'forum',
@@ -88,8 +89,8 @@ export const flights = [
 ].map(([id, name, x, z, r, h, angle, a, b, source]) => ({
   id,
   name,
-  x,
-  z,
+  x: city(x),
+  z: city(z),
   r,
   h,
   angle,

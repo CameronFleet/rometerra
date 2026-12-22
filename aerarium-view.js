@@ -11,6 +11,7 @@
 // save edit: prerequisites, gates, the dev unlock) and follows it. window.__aerarium for tests.
 // Cheap on a phone: static stone, props and each metal are one mesh each; people are art.js persons baked
 // into one mesh each; about 25 draw calls, three point lamps and one door light, no shadows.
+import { city } from './extent.js'
 import * as T from 'three'
 import { person } from './art.js'
 import * as Q from './quests.js'
@@ -86,7 +87,7 @@ const box = new T.BoxGeometry(),
   ball = new T.IcosahedronGeometry(1, 1),
   disc = new T.CylinderGeometry(1, 1, 1, 14)
 // A person from art.js baked into one geometry at the origin, facing +z; paint: [[from, to]], carry: parts at the right fist.
-export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [], mounted = false } = {}) {
+export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [], mounted = false, pose = null } = {}) {
   const a = mounted ? person(model, false, {}, true) : model === 'hero' ? person('hero', cloak, kit) : person(model, false, { carry })
   // Spread the thighs around the barrel and let the shins hang from the knees.
   if (mounted) for (const i of [1, 3]) {
@@ -99,6 +100,7 @@ export function figure(model, { paint = [], carry = null, kit, cloak = false, ex
     shin.rotateX(0.2)
   }
   if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
+  if (pose) pose.forEach((v, i) => a.limbs[i].rotation.set(...v)) // left arm, left leg, right arm, right leg
   a.g.updateMatrixWorld(true)
   const root = a.g.matrixWorld.clone().invert()
   // The rigid sandal sole is 0.015 above the rig origin.
@@ -621,6 +623,7 @@ export function buildVaults(s) {
 // Caesar's pickets (Cameron, 20:59): the Forum, the treasury and the Porta Fontinalis, each post with the
 // Thirteenth's standard; and Caesar's escort by the treasury (the world site 'caesar' is Caesar himself):
 // lictors with the fasces in two files before him, a guard behind.
+const stand = ([x, z, yaw]) => [city(x), city(z), yaw]
 export const picketSpots = [
   [22, -6, -1.9],
   [23.2, -7.1, -1.6],
@@ -635,14 +638,14 @@ export const picketSpots = [
   [-52.5, -5.5, 2.4],
   [-76, -133, 0.5], // the Porta Fontinalis
   [-71, -141, -0.4],
-]
+].map(stand)
 export const standardSpots = [
   [21.4, -7.6, -1.8],
   [-26.6, 5.2, 1.2],
   [-44.2, -12.2, 0.9],
   [-74.6, -134.4, 0.5],
-]
-export const CAESAR = { x: -34, z: -2, yaw: 1.4 } // facing the Forum
+].map(stand)
+export const CAESAR = { x: city(-34), z: city(-2), yaw: 1.4 } // facing the Forum
 // The fasces: a bundle of birch rods tied with red thongs. No axe: inside the city a magistrate's lictors
 // carried the rods alone (M2-W9 history check).
 export const fasces = () => [
@@ -790,6 +793,8 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   const busy = () => (veil && !veil.hidden) || card()?.hidden === false
   // The quest runner is showing one of this quest's steps (its panel names the quest).
   const runnerHere = () => !!veil && !veil.hidden && veil.querySelector('section')?.dataset.page === 'quest' && veil.textContent.includes(Q.quest(QUEST)?.name || '\u0000')
+  // ... or one of its story cards (quests-view.js names the quest on the card).
+  const cardHere = () => card()?.hidden === false && card().dataset.quest === QUEST
   function enter(m) {
     if (m === 'visit' && !isOpen(s, 'aerarium') && !Q.done(s, QUEST)) return notify(text1.wiring.openDoor.aerarium.title + ' · after The Open Door'), false
     mode = m
@@ -831,7 +836,9 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     if (questHere) {
       // The runner opened a step here (Go, Continue): back inside after a Leave.
       if (left && runnerHere()) left = false
-      if (!left && (distance(p, PLACE) < 12 || busy())) mode = 'quest'
+      // Only the quest's own panels count: his bag or a shopkeeper elsewhere in Rome must not bring him here (M3), and
+      // nothing brings him from Ostia but the barge.
+      if (!left && !view.region && (distance(p, PLACE) < 12 || runnerHere() || cardHere())) mode = 'quest'
     } else if (mode === 'quest') mode = null
     const on = mode === 'visit' ? want : mode === 'quest' && !left
     activate(on)
@@ -841,7 +848,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   }
   const city = view.render
   view.render = (...a) => {
-    if (!film.on && !active && ready() && film.wanted()) film.start()
+    if (!film.on && !active && ready() && !view.region && film.wanted()) film.start()
     if (film.on) {
       picketMesh.visible = true
       picketMesh.userData.escort.visible = film.shot === 'treasury'
@@ -1099,8 +1106,8 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     unlock(s, 'aerarium')
     if (!Q.started(s, QUEST) && !Q.done(s, QUEST)) Q.start(s, QUEST)
     s.focus = 'q:' + QUEST
-    Object.assign(p, { x: -47, z: -8 })
-    Object.assign(s, { x: -47, z: -8 })
+    Object.assign(p, { x: city(-47), z: city(-8) })
+    Object.assign(s, { x: p.x, z: p.z })
     save()
     hud()
     m1.run(QUEST)

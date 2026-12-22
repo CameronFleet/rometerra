@@ -13,6 +13,7 @@ import { registerBoss } from './registry.js'
 import { beginFight, endFight } from './vows.js'
 import { wake } from './lemures-data.js'
 import { elevation } from './geography.js'
+import { CORN } from './quest-places.js'
 import * as Q from './quests.js'
 import { spots } from './quest-cast.js'
 import { hearthPlaces, lemuresVowMods, breaks } from './quests/hearth.js'
@@ -405,8 +406,8 @@ const castle = () => {
     ...figure('veteran', co.x - 3.4, co.z + 1.2, face(co.x - 3.4, co.z + 1.2, co.x, co.z), [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650], [0xfff1ce, 0x677788]], lantern),
     ...figure('eques', co.x + 2.6, co.z + 0.2, face(co.x + 2.6, co.z + 0.2, co.x, co.z + 1), [[0x6d2752, 0x2f7a4a], [0xf5dfbc, 0xe6e1d2], [0xfff1ce, 0x38764d]], purse),
     // Cominia below the Capitol steps, with her barley (moved 7 m on 22 Dec: the Tabularium's door is where she stood).
-    ...stall(-87, -37),
-    ...figure('vendor', -87.6, -35.6, face(-87.6, -35.6, -79, -31), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a], [0x733743, 0xb9732b], [0x939b41, 0xf0c360]]),
+    ...stall(CORN.x, CORN.z),
+    ...figure('vendor', CORN.x - 0.6, CORN.z + 1.4, face(CORN.x - 0.6, CORN.z + 1.4, CORN.x + 8, CORN.z + 6), [[0xf1b946, 0xc76b3a], [0x9f3a27, 0x3f6a3a], [0x733743, 0xb9732b], [0x939b41, 0xf0c360]]),
     ...auguraculum(),
     ...coops(),
   ]

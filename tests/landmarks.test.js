@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fresh, restore } from '../game.js'
-import { packSave } from '../regions.js'
+import { packRegions } from '../regions.js'
 import * as world from '../world.js'
 import '../yards.js'
 import '../quest-places.js'
@@ -89,7 +89,7 @@ test('a save made on any ground opened since loads in both older builds, on the 
       n++
       if (!opened(x, z)) return void (missing[z] ??= new Set()).add(x)
       const s = savable({ ...fresh(), serial: 9, played: 50, x, z, ground: [{ id: 1, k: 'bread', n: 1, x, z, at: 1 }] })
-      const file = JSON.stringify(packSave(s))
+      const file = JSON.stringify(packRegions(s))
       for (const b of builds) {
         const got = b.restore(file, null)
         assert.ok(got, `${b.commit} refuses ${x},${z}`)

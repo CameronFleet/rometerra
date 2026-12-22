@@ -1,0 +1,188 @@
+{
+ "plan": "v2 with v2.1-PROVISIONAL-capitoline",
+ "plots": [
+  {
+   "id": "tp16648",
+   "why": "its door cannot be walked to"
+  },
+  {
+   "id": "p9350",
+   "why": "its counter cannot be walked to"
+  },
+  {
+   "id": "p12128",
+   "why": "its door cannot be walked to"
+  }
+ ],
+ "roads": [],
+ "notes": [],
+ "faults": [
+  {
+   "what": "entrance",
+   "id": "tituspool",
+   "x": 460,
+   "z": -5.2
+  },
+  {
+   "what": "road",
+   "id": "via-aurelia-2",
+   "blocked": 5,
+   "of": 441,
+   "x": -1146.9,
+   "z": 322.8
+  },
+  {
+   "what": "road",
+   "id": "vicus-tiberinus",
+   "blocked": 326,
+   "of": 1037,
+   "x": -608.7,
+   "z": -1181.7
+  },
+  {
+   "what": "road",
+   "id": "vicus-portae",
+   "blocked": 4,
+   "of": 448,
+   "x": -708.7,
+   "z": 8.5
+  },
+  {
+   "what": "road",
+   "id": "pons-approach-3",
+   "blocked": 3,
+   "of": 61,
+   "x": -287,
+   "z": 410.8
+  },
+  {
+   "what": "road",
+   "id": "argiletum-foot",
+   "blocked": 19,
+   "of": 111,
+   "x": 122.5,
+   "z": -152.5
+  },
+  {
+   "what": "road",
+   "id": "aventine-docks",
+   "blocked": 36,
+   "of": 312,
+   "x": -275.6,
+   "z": 389.5
+  },
+  {
+   "what": "stair end",
+   "id": "clivus-capitolinus-2",
+   "end": "top",
+   "x": -133.6,
+   "z": 48.1,
+   "say": "under 2 m of landing before the steps of clivus-capitolinus-3"
+  },
+  {
+   "what": "stair end",
+   "id": "clivus-capitolinus-3",
+   "end": "foot",
+   "x": -134.6,
+   "z": 47.4,
+   "say": "under 2 m of landing before the steps of clivus-capitolinus-2"
+  },
+  {
+   "what": "stair end",
+   "id": "steps-holitorium-3",
+   "end": "top",
+   "x": -191.8,
+   "z": -3.1,
+   "say": "under 2 m of landing before the steps of steps-holitorium-4"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 10,
+   "drop": 3,
+   "x": -79,
+   "z": 9,
+   "street": "vicus-iugarius~1"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 2,
+   "drop": 2.4,
+   "x": 505,
+   "z": -8,
+   "street": "lane-via-labicana-in-1b4-181"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 3,
+   "drop": 2.3,
+   "x": 152,
+   "z": 346,
+   "street": "clivus-scauri"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 2,
+   "drop": 1.8,
+   "x": 335,
+   "z": -134,
+   "street": "lane-clivus-suburanus-1a1-9"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 4,
+   "drop": 1.8,
+   "x": 418,
+   "z": 226,
+   "street": "via-sacra"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 4,
+   "drop": 1.8,
+   "x": 526,
+   "z": 35,
+   "street": "lane-via-labicana-in-1b3-177"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 2,
+   "drop": 1.7,
+   "x": 628,
+   "z": -883,
+   "street": "lane-alta-semita-3a2-52"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 2,
+   "drop": 1.6,
+   "x": 367,
+   "z": 385,
+   "street": "clivus-scauri"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 1,
+   "drop": 1.5,
+   "x": -224,
+   "z": -158,
+   "street": "clivus-asyli"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 2,
+   "drop": 1.5,
+   "x": -41,
+   "z": 173,
+   "street": "lane-vicus-tuscus-4b1-3"
+  },
+  {
+   "what": "cliff on open ground",
+   "metres": 2,
+   "drop": 1.4,
+   "x": -130,
+   "z": 574,
+   "street": "lane-vicus-armilustri-2b2-530"
+  }
+ ],
+ "kept": 6246
+}

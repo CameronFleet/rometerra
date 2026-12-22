@@ -1,0 +1,66 @@
+// Where things stand on map 2 when a plain 1.25 is not good enough: a building grew over the spot, or the place has to
+// be beside something (water, a temple's steps, a door). One line each, with the reason. Positions are map 2's own metres.
+// Keys: site:<id> (world.js sites), place:<id> (registry.js), clearing:<n> (clearings.js, from 0), and others by the names
+// tools/check-places.mjs prints. When the plan changes, run that again: it says which of these no longer hold, and
+// which can go. Nothing here is read on map 1.
+import { MAP, city, settle } from './extent.js'
+import { bank } from './geography.js'
+export const moves = {
+  'site:loom': [125, -156, 'The Forum of Nerva now covers the old spot; the open side of it nearest the Subura, off the end of the Argiletum.'],
+  'site:clay': [-334, 108, 'Its text says to dig on the Tiber bank: five metres from the water, on the near side, the closest bank to its scaled place (the Theatre of Marcellus covers that).'],
+  'site:aquila-saturn': [-60, -2, 'In front of the steps of the bigger Temple of Saturn and in sight of them, as the quest needs.'],
+  'place:aerarium': [-58, -1, 'The treasury door: the foot of the bigger temple’s steps.'],
+  'rite:rite-saturn': [-56, -1, 'Beside the treasury door, at the foot of the bigger temple’s steps.'],
+  'site:murrius': [151, -114, 'The Temple of Peace grew over his corner; the street beside it, by Lucius’s block.'],
+  'site:looter': [148, -117, 'The Temple of Peace grew over his corner; within 20 m of house-subura, as its test asks.'],
+  'site:fuller': [158, -112, 'The Temple of Peace grew over the spot; the street beside it, clear of Murrius.'],
+  'place:house-subura': [156, -109, 'The Temple of Peace grew over the spot; the street beside it.'],
+  'compitum:compitum-argiletum': [150, -122, 'The Temple of Peace grew over the crossroads; back on the Argiletum.'],
+  'site:arena': [108, 136, 'The house of Hortensius stands on the scaled spot; the ground beside it.'],
+  'place:ara-martis': [-282, -221, 'The Villa Publica grew over the spot; three steps from the altar, which stays.'],
+  'rite:rite-castor': [19, 57, 'The Temple of Castor grew over the spot; before its door.'],
+  'rite:rite-vesta': [48, 50, 'The Temple of Vesta grew over the spot; before its door.'],
+  'den:juturna': [34, 30, 'The Temple of Castor grew over the spot; by the spring between it and Vesta.'],
+  'shortcut:velabrum-gap:from': [-111, 64, 'A longer gap than the scaled one, which saved only 7 m of walking: 34 m here, 19 m on map 1.'],
+  'shortcut:velabrum-gap:to': [-121, 149, 'The other end of the Velabrum gap, towards the Forum Boarium.'],
+  'shortcut:subura-roofs-west:from': [54, -92, 'The Forum of Nerva grew over the spot; its open corner, on the Argiletum.'],
+  'shortcut:subura-roofs-west:to': [157, -50, 'The Temple of Peace grew over the spot; its far side, in the Subura.'],
+  'shortcut:basilica-scaffold:from': [-24, 48, 'The Basilica Julia grew over the spot; the foot of its south side.'],
+  'shortcut:aventine-stair:from': [-137, 321, 'The Circus grew over the spot. The plan leaves the slope open, so the stair saves 31 m here, not the 271 m of map 1.'],
+  'shortcut:aventine-stair:to': [-225, 358, 'By the fire pit; moved with its lower end so that it still saves a walk.'],
+  'shortcut:tarpeian-descent:from': [-192, -38, 'The great temple of Jupiter grew over the spot; the edge of the rock beside it.'],
+  'shortcut:tarpeian-descent:to': [-198, -8, 'The foot of the rock on the market side: 18 m down, and 85 m of walking saved.'],
+  'course:campus:start': [-339, -724, 'A house stands on the spot; three steps aside.'],
+  'course:campus:3': [-530, -666, 'A house stands on the spot; three steps aside.'],
+  'course:campus:4': [-434, -600, 'A house stands on the spot; five steps aside.'],
+  'course:campus:5': [-294, -526, 'A house stands on the spot; three steps aside.'],
+  'course:campus:6': [-305, -627, 'A house stands on the spot; two steps aside.'],
+  'course:campus:7': [-339, -724, 'The finish, where the start is.'],
+  'swim:campus:2:3': [-536, -760, 'The end of the swim lies on the city wall by the river; three steps along the bank.'],
+  'site:oven': [-10, 74, 'Off the paving of the Vicus Tuscus.'],
+  'site:board': [-11, -15, 'Off the paving of the Via Sacra.'],
+  'site:northbenches': [-488, -61, 'Houses and the Vicus Pallacinae run through the scaled spot; the nearest ground that holds it whole.'],
+  'site:northturn': [-207, -102, 'Houses stand on the scaled spot, and the cart road up to the Asylum starts beside it with its walls; clear of all three.'],
+  'site:argent': [31, -29, 'Off the paving at the foot of the Argiletum.'],
+  'site:forge': [-107, 46, 'Off the paving of the Vicus Iugarius, and clear of the Capitol’s terrace walls.'],
+  'site:madder': [-18, 63, 'Off the paving of the Vicus Tuscus.'],
+  'site:aventine': [-163, 793, 'Houses fill the scaled spot; the nearest open ground on the hill that holds it whole.'],
+  'lot:aquila-domus': [-87, -180.7, 'The plot the plan keeps for Aquila’s house, its door on level ground on the Capitoline side of the gate.'],
+  'place:clerks-table': [-53, -1, 'Beside the treasury door; the bigger Temple of Saturn covers the scaled spot.'],
+  'site:septimus': [-86, -170, 'Off the paving of the Via Flaminia, by the gate and Aquila’s house.'],
+  'site:levy-gate': [-99, -162, 'Off the paving of the Via Flaminia, across the road from Septimus.'],
+}
+export const moved = (key) => {
+  const m = MAP.version === 2 && Object.hasOwn(moves, key) && moves[key]
+  return m ? { x: m[0], z: m[1] } : null
+}
+// For a table of things with ids: .map(put('teacher:')). At scale 1 each comes back as it was.
+export const put = (kind) => (o) => Object.assign(settle(o), moved(kind + o.id))
+// The two running courses keep their shape and length, so times and medals hold (courses.js). The Circus lap stays about
+// the middle of the Circus; the Campus one keeps its place by the bathing place, where the swim goes in.
+const HEART = { circus: [18, 338], campus: [-400, -656] }
+export function onCourse(id, x, z) {
+  const [a, b] = HEART[id],
+    [u, v] = id === 'campus' ? bank(a, b) : [city(a), city(b)]
+  return { x: u + x - a, z: v + z - b }
+}

@@ -23,6 +23,7 @@ test('a house stays inside its lot, its front at the lot’s own edge', () => {
     assert.ok(Math.max(-m.box[0], m.box[3]) * h.sx <= h.w / 2 + 0.15, h.k + ' is wider than its lot')
     assert.ok(m.d * h.sz <= h.d + 0.01, h.k + ' is deeper than its lot')
     assert.ok(h.front < h.d / 2 && h.front > h.d / 2 - 3)
+    assert.ok(h.height > m.box[4] - 0.4, h.k + ': its roof would hide Lucius and not fade')
     for (const b of h.boxes) {
       const [u, v] = toLocal(h, b.x, b.z)
       assert.ok(Math.abs(u) + b.w / 2 <= h.w / 2 + 0.01 && Math.abs(v) + b.d / 2 <= h.d / 2 + 0.01, h.k + ' has a wall outside its lot')
