@@ -48,3 +48,6 @@ Clearances on map 1.1, measured along the whole outline (lanes and houses get re
 **Preview message:** Curia, Basilica Aemilia and Cicero's house go to the coordinator together.
 **Heights kept low for Cicero's view of the square:** Regia at most 6 m, the high priest's house (`publica`) at most 7 m, one storey round a court. Sight lines are calculated, not yet seen in the game.
 **v3.5 = the eight villas; v3.5.1 = the ground round the Circus** (street all round, shops at the arcade, paving).
+**Plan v3.5 (villas) and v3.5.1 (Circus: street all round, 36 houses) are tagged and clean; neither seen in the game yet.** Next plan round, in one batch: lane end 0.4 m into p2539, lane into p4600, pictures of Quirinal, Viminal, Capitoline and the steps from the Forum up to the Asylum, map of the forums' outer walls, source sheets for the forums, fresh-eyes test of the hills. Ostia waits for Cameron's answer on the harbour basin.
+**Disk:** delete your own old frames after each round; below 10 GB free, stop and tell the lead.
+**Cicero's house: passed, handed over.** Scaurus and Clodia are being built.
