@@ -314,6 +314,8 @@ test('a step beside him: where an older build writes the save next to him, he co
       n++
       const q = open(old.write(old.open(write({ ...fresh(), ...p }))))
       assert.ok(walkable(q.x, q.z) && sideOf(q) === sideOf(p), JSON.stringify([p, q]))
+      // Two are accepted beyond a building, 27 steps round on plan v3.1: first-map (-427, -112) and (-359, -111). If a plan
+      // takes one of them past 30, name it here; don't raise the limit (docs/BIGGER-ROME.md).
       assert.ok(apart(p, q) < 25 && steps(p, q, 30) <= 30, JSON.stringify([p, q]))
     }
   assert.ok(n > 300, n + ' tried')

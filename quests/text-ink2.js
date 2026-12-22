@@ -6,7 +6,8 @@
 // Real people (Caesar, Metellus, Lepidus, Cicero, Balbus) only do what the sources say. Caesar stays offstage.
 import { BANNED as BANNED_M1, cast as castM1 } from './text-slice.js'
 import { MAP } from '../extent.js'
-// On the bigger map the Campus course goes round the amphitheatre; the Saepta is a street away (places-2.js).
+// On the bigger map the Campus course goes round the amphitheatre (the Saepta is a street away), and the wall gap comes
+// out in the Forum Boarium (places-2.js).
 const bigger = MAP.version > 1
 
 // M1's list plus the habits of generic prose and a few more modern words. Checked by tests/text-ink2.test.js.
@@ -1039,7 +1040,7 @@ export const text = {
     velabrum: {
       name: 'Velabrum wall gap',
       req: { Athletics: 6 },
-      line: 'Through the gap behind the oil shops, over a wall and down into the Velabrum. The oil sellers don’t look up.',
+      line: 'Through the gap behind the oil shops, over a wall and down into the ' + (bigger ? 'Forum Boarium' : 'Velabrum') + '. The oil sellers don’t look up.',
       locked: 'A gap in the wall behind the oil shops, a long step up. Athletics 6.',
     },
     suburaWest: {
