@@ -46,6 +46,8 @@ Measures and needs are in `flanks` in gallery/plan/vicus.js.
 |---|---|---|
 | `flankvine` | a vine on a party wall, from the ground | **G** |
 | `flanknotice` | a games notice, an election notice, the painter's pot | see above |
-| `flankwindows` | three small barred windows with shutters, plaster fallen from a mend in mud brick | all **G**. The wall itself is rubble: Vitruvius says thin mud brick can't carry a second storey (sources/insula.md) |
+| `flankwindows` | three small barred windows with shutters, plaster fallen from a mend in brick | all **G**. The wall itself is rubble: Vitruvius says thin mud brick can't carry a second storey (sources/insula.md) |
 | `flankstore` | a tiled lean-to with firewood, two jars and a ladder | **G** |
 | `line5`, `line65`, `line8` | washing from wall to wall across a street | **G** |
+
+- **G** Here and there plaster has come off a mend in brick, on about one house in four (`worn` in kit/parts.js, used in all the street types). Vitruvius has "walls of burnt brick" in the city (2.8.17), so brick itself is likely; the mends are ours. The leaning house shows rubble stone.

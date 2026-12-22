@@ -1,5 +1,5 @@
 // The thermopolium: four snack bars and taverns, open to the street over a masonry counter. Sources and guesses: sources/thermopolium.md.
-import { P, C, dim, rgb, pi, lamp, shop, door, pitched, slope, awning, wallLamp, fleck, bar, casement as win, oldFace, dado, patch, washing, ridge, pier, lean } from '../kit/parts.js'
+import { P, C, dim, rgb, pi, lamp, shop, door, pitched, slope, awning, wallLamp, fleck, bar, casement as win, oldFace, dado, patch, worn, washing, ridge, pier, lean } from '../kit/parts.js'
 const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const RAW = 0xb07c4c, RED = 0xa8321f, WASH = 0xb8452c, OCHRE = 0xe3a63c, GREEN = 0x6f7d3e, CREAM = [0.98, 0.88, 0.66], INK = 0x3a211a, TOP = 0xe9dcc0
@@ -271,7 +271,7 @@ function corner(b) {
   // street side of the back room: the price list, a bench, jars, the dog
   bench(b, -5.35, Z1 + 0.42, 1.9); amph(b, -4.05, 0, Z1 + 0.33, 1); dog(b, -4.6, Z1 + 1.15, 0.5, 0.95)
   amph(b, 6.35, 0, -4.95, 1)
-  patch(b, left(X0), 3.3, 3.6, 1.2, 0.9); patch(b, left(X0), -4, 1.9, 1.3, 1.1, 'mend'); patch(b, back(Z0), 5.0, 2.4, 1.4, 1.2); patch(b, back(Z0), 0, 3.7, 0.5, -1.5, 'crack'); 
+  patch(b, left(X0), -4, 1.9, 1.3, 1.1, 'mend'); patch(b, back(Z0), 0, 3.7, 0.5, -1.5, 'crack')
   lampion(b, 1.55, T, 2.4, 0.85)
   wallLamp(b, -3.86, 3.3, Z1); lamp(b, 1.55, 3, 2.4, 4.5, 1); lamp(b, -2.2, 1.7, 4.4, 3, 0); lamp(b, 2.6, 2.6, 4.5, 2.5, 0); lamp(b, 4.9, 2.7, -2.7, 3, 0)
 }
@@ -317,7 +317,7 @@ function rooms(b) {
   // a lodger's bundle, hat and stick at the foot of the stair, and what somebody owes, scratched on the pier
   if (b.level) { b.at(4.7, 0, 4.2, () => { b.lathe([[0.24, 0], [0.34, 0.22], [0.2, 0.52], [0.06, 0.6], [0.14, 0.76]], b.fine ? 7 : 4, 0xb98a52); if (b.fine) { b.at(0.02, 0.66, 0.1, () => b.lathe([[0.36, 0], [0.16, 0.05], [0.13, 0.18], [0, 0.2]], 8, 0xd9b67e), 0, 1, 0.35) } }); b.limb([3.05, 0, 4.42], [2.86, 2.25, 4.1], 0.035, 0.045, P.oak, b.fine ? 5 : 3, false) }
   if (b.fine) for (let i = 0; i < 9; i++) bar(b, front(Z1), 2.62 + i * 0.055 + (i > 4 ? 0.1 : 0), 1.62, 2.62 + i * 0.055 + (i > 4 ? 0.1 : 0) + 0.02, 1.9, 0.026, 0.066, 0xfff2d8, 0.06)
-  patch(b, left(X0), 2.4, 3.6, 1.5, 1.1); patch(b, left(X0), 3.5, 5, -0.5, 1.8, 'crack'); patch(b, back(Z0), 0.2, 3.5, 1.5, 1.1); patch(b, right(X1), 1.2, 1.9, 1.3, 1)
+  worn(b, right(X1), 1.2, 1.98, 1.3, 0.65); patch(b, left(X0), 3.5, 5, -0.5, 1.8, 'crack')
   washing(b, [W1 - 0.05, top + 0.9, -3.0], [W1 - 0.05, 5.3, S1], [[0.5, 0.75, 0.7, P.linen]], 0.02)
   if (b.level) b.flag(3, () => b.both(() => { b.quad([A + 0.02, 0.5, 3.86], [A + 0.36, 0.55, 3.7], [A + 0.62, 3.6, 3.78], [A + 0.02, 3.6, 3.86], 0xffffff) })) // the curtain at the way in, pulled aside
   lampion(b, -0.9, T, 2.4, 0.75)
@@ -376,7 +376,7 @@ function vine(b) {
   b.sway(0.03, () => { for (const [x, y, z, r] of b.level ? [[-4.9, 3, -4.0, 1.0], [-3.6, 3.1, -4.3, 1.0], ...(b.fine ? [[-4.2, 3.8, -4.1, 1.05]] : [])] : [[-4.2, 3.3, -4.2, 1.3]]) b.blob(x, y, z, r, r * 0.8, r * 0.85, b.fine ? b.jit(P.leafDark, 0.12) : P.leafDark, b.fine ? 6 : 4) })
   if (b.level) for (const x of [-2.0, -0.4]) b.at(x, 0, -4.3, () => { b.lathe([[0.62, 0], [0.5, 0.28], [0.56, 0.38], [0.4, 0.38]], b.fine ? 7 : 4, P.clay); b.lathe([[0.42, 0.36], [0, 0.42]], b.fine ? 7 : 4, P.pale) })
   dog(b, 4.9, 4.95, -0.35, 0.9, 0x8a5a34)
-  patch(b, back(Z0), 3.0, 2.6, 1.2, 1); patch(b, back(YZ0 - 0.15), -3.4, 1.0, 1.9, 1.1); patch(b, back(YZ0 - 0.15), 1.6, 0.9, 1.5, 0.9, 'mend'); patch(b, back(YZ0 - 0.15), 5.6, 1.2, 1.2, 0.9, 'mend'); patch(b, right(YX + 0.15), 2.6, 0.5, 1.3, 0.6, 'mend')
+  patch(b, back(YZ0 - 0.15), 1.6, 0.9, 1.5, 0.9, 'mend'); patch(b, back(YZ0 - 0.15), 5.6, 1.2, 1.2, 0.9, 'mend'); patch(b, right(YX + 0.15), 2.6, 0.5, 1.3, 0.6, 'mend')
   wallLamp(b, -3.45, 2.7, Z1); lamp(b, -0.4, 2.7, 2, 4.2, 0); lamp(b, 0.8, 2.3, 4.3, 2.4, 0)
   for (const z of [1.4, -3.1]) { lampion(b, 4.6, PY + 0.14, z, 0.95); lamp(b, 4.6, 2.5, z, 4, 1) }
 }
@@ -411,8 +411,8 @@ function row(b) {
   if (b.level) { const m = front(Z1); plate(b, m, -2.35, 2.35, 5.3, 6.72, 0xf4e2b4, 0.03); for (const v of [5.3, 6.72]) bar(b, m, -2.38, v, 2.38, v, 0.07, 0.045, RED); for (const u of both) bar(b, m, u * 2.35, 5.3, u * 2.35, 6.72, 0.07, 0.045, RED); paint(b, m, 0, 5.42, 1.05, 'phoenix'); for (const s of both) paint(b, m, s * 1.15, 5.44, 1.1, 'peacock', { flip: -s }) } else plate(b, front(Z1), -0.7, 0.7, 5.5, 6.5, 0xd8642a, 0.04)
   pitched(b, 0, (Z0 + Z1) / 2, 2 * X, Z1 - Z0, H, { out: 0.45, end: 0, boards: [], vent: false, pitch: 1.0, row: 1.4 })
   amph(b, 4.08, 0, Z1 + 0.32, 1); amph(b, -2.67, 0, Z1 + 0.33, 0.9, P.clayPale); stool(b, 3.55, 5.0)
-  for (const [m, s] of [[left(-X), 1], [right(X), -1]]) { patch(b, m, s * 1.4, 2.6, 2, 1.6); patch(b, m, -s * 2.4, 5.2, 1.9, 1.3, 'mend'); patch(b, m, s * 3, 5.6, 0.5, -2, 'crack') }
-  patch(b, back(Z0), 3.3, 3.2, 1.3, 1); patch(b, back(Z0), -0.6, 3.7, 1.2, 0.7, 'mend')
+  for (const [m, s] of [[left(-X), 1], [right(X), -1]]) { patch(b, m, -s * 2.4, 5.2, 1.9, 1.3, 'mend'); patch(b, m, s * 3, 5.6, 0.5, -2, 'crack') }
+  patch(b, back(Z0), -0.6, 3.7, 1.2, 0.7, 'mend')
   lampion(b, 0.95, T, 2.4, 0.75)
   cat(b, 2.72, 4.66, Z1 + 0.62, 0.35) // on the warm tiles, over the hanging duck
   wallLamp(b, -2.72, 2.95, Z1); lamp(b, 0.95, 2.75, 2.4, 4.5, 1); lamp(b, 2, 1.7, 4.3, 2.6, 0); lamp(b, -1.6, 2.5, 4.4, 2.2, 0)

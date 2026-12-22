@@ -1,5 +1,5 @@
 // The neighbourhood baths (balneum): three for the city lots, and a large one with men's and women's sides. Sources and guesses: sources/baths.md
-import { P, C, dim, rgb, pi, lamp, faces, pitched, slope, lean, awning, wallLamp, fleck, bar, casement as win, door, oldFace, dado, patch, hipped, pier, archway } from '../kit/parts.js'
+import { P, C, dim, rgb, pi, lamp, faces, pitched, slope, lean, awning, wallLamp, fleck, bar, casement as win, door, oldFace, dado, patch, worn, hipped, pier, archway } from '../kit/parts.js'
 const both = [-1, 1], tau = 2 * pi
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const lerp = (a, c, t) => a + (c - a) * t
@@ -365,7 +365,7 @@ function round(b) {
   // the street side
   seat(b, -4.35, 4.45, 1.9); person(b, -4.75, 0, 4.45, 0.15, { pose: 'sit' }); laurel(b, 1.85, FZ + 0.42, 0.8)
   if (b.fine) kit(b, F.f[0], u(1.8), 2.35)
-  patch(b, w.b[0], -2.9, 1.6, 1.4, 1); patch(b, w.b[0], 3.0, 2.7, 1.3, 0.8, 'mend'); patch(b, F.r[0], -1.0, 2.5, 1, 0.8)
+  worn(b, w.b[0], -2.9, 1.7, 1.4, 0.7)
   wallLamp(b, -1.55, 2.3, FZ); lamp(b, 0, 2.3, FZ - 0.9, 4.2, 0, 0)
 }
 
@@ -410,7 +410,7 @@ function four(b) {
   wood(b, 4.3, -1.2, 2.2, 1.4, 0.55, -pi / 2)
   low(b, 4.68, -5.3, 4.68, 2.4, 1.0); low(b, 3.75, 2.3, 4.53, 2.3, 1.0); bucket(b, 4.2, 0.03, 0.4)
   seat(b, 3.72, 3.2, 1.5); laurel(b, 4.6, 4.0, 0.85); laurel(b, -1.8, FZ + 0.4, 0.75); if (b.fine) folded(b, 4.2, 0.5, 3.2, 3, 1); person(b, 3.4, 0, 3.22, 0.1, { pose: 'sit', c: ROSE, hair: 0x7a4a2a })
-  patch(b, faces(cx, 0, w, 10.6).b[0], 0, 1.7, 1.5, 1.1); patch(b, F.l[0], 1.56, 1.95, 1.1, 0.9, 'mend'); patch(b, F.l[0], -3.12, 1.95, 0.9, 1); patch(b, F.r[0], -2.9, 2.35, 0.9, 0.7)
+  worn(b, faces(cx, 0, w, 10.6).b[0], 0, 1.7, 1.4, 0.7); patch(b, F.l[0], 1.56, 1.95, 1.1, 0.9, 'mend')
   wallLamp(b, -1.8, 2.35, FZ); lamp(b, 0, 2.3, FZ - 0.9, 4, 0, 0); lamp(b, -3, 2.2, FZ - 0.9, 3.4, 0, 0)
 }
 
@@ -419,7 +419,7 @@ function court(b) {
   const FZ = 3.9, X0 = -6.6, front = [-1.9, 1.9, 0.7, FZ], H = 3.2, back = [X0, 3.2, -5.5, -2.3], BH = 3.35, rise = 1.5, cold = [1.9, 5.9, -2.3, 1.9], CH = 3.3, top = 2.65, foot = 0x3a6a78, line = MARBLE // the front room, the long room at the back, the domed one
   const F = faces(0, (front[2] + front[3]) / 2, 3.8, front[3] - front[2]), o = { foot, line }
   broken(b, F.f, 0, H, top, [[-1.45, 1.45]], [], { foot: 0.78 }); if (b.level) for (const [a, c] of [[-1.9, -1.45], [1.45, 1.9]]) pier(b, F.f[0], a, c, 0, top, TUFA, 0.05)
-  { const L = faces(0, (FZ + back[3]) / 2, 3.8, FZ - back[3]), d = [door(-1.35, 1.15, 0.12, 2.35), win(1.5, 1.9, 0.5, 0.55, 'lattice', RAW)]; oldFace(b, L.l, 0, H, P.plaster, d, { foot: 0.78 }); if (b.level) dado(b, L.l, 0, 1, foot, d, line); const R = part(L.r, -L.r[1] / 2, -L.r[1] / 2 + 2.0); oldFace(b, R, 0, H, P.plaster, [], { foot: 0.78 }); if (b.level) dado(b, R, 0, 1, foot, [], line); patch(b, R[0], 0.1, 2.2, 1.1, 0.9) }
+  { const L = faces(0, (FZ + back[3]) / 2, 3.8, FZ - back[3]), d = [door(-1.35, 1.15, 0.12, 2.35), win(1.5, 1.9, 0.5, 0.55, 'lattice', RAW)]; oldFace(b, L.l, 0, H, P.plaster, d, { foot: 0.78 }); if (b.level) dado(b, L.l, 0, 1, foot, d, line); const R = part(L.r, -L.r[1] / 2, -L.r[1] / 2 + 2.0); oldFace(b, R, 0, H, P.plaster, [], { foot: 0.78 }); if (b.level) dado(b, R, 0, 1, foot, [], line);  }
   cashier(b, 0, FZ, 2.9, { hue: 0xa63a2c, line: C.gold, h: 2.55 }); shade(b, 0, FZ + 0.02, 3.2, 3.0, 1.2, 0.42)
   hipped(b, 0, (front[2] + front[3]) / 2, 3.8, front[3] - front[2], H, { out: 0.38, rise: 0.42, pitch: 1.12, row: 1.2 })
   b.flag(2, () => ground(b, front[0], front[1], back[3], front[2], H - 0.03, SKINS[1])); if (b.level) b.flag(1, () => b.quad([1.9, 0, 0.7], [-1.9, 0, 0.7], [-1.9, H, 0.7], [1.9, H, 0.7], P.plaster))
@@ -448,7 +448,7 @@ function court(b) {
   furnace(b, 5.25, -3.92, pi / 2, { w: 2.85, d: 2.05, chimney: [0.5, -1.55, 6.6], sides: 'lr' })
   low(b, 5.3, -5.35, 6.7, -5.35, 1.6); wood(b, 6.32, 0.1, 2.6, 1.5, 0.7, pi / 2)
   seat(b, 5.32, 2.25, 1.1); laurel(b, 2.55, 2.4, 0.85); laurel(b, 5.6, 3.3, 0.9)
-  patch(b, G.b[0], -1.4, 1.8, 1.5, 1.1); patch(b, G.b[0], 4.2, 2.6, 1, 0.7, 'mend'); patch(b, K.r[0], 0.9, 2.3, 1.2, 0.9); patch(b, K.f[0], -1.3, 2.3, 0.8, 0.8, 'mend')
+  worn(b, G.b[0], -1.4, 1.8, 1.4, 0.7); patch(b, K.f[0], -1.3, 2.3, 0.8, 0.8, 'mend')
   wallLamp(b, 2.55, 2.4, cold[3]); lamp(b, 0, 2.3, FZ - 0.9, 4.2, 0, 0); lamp(b, -4.2, 2.1, -1.4, 3.4, 1, 2.6)
 }
 
@@ -568,7 +568,7 @@ function great(b) {
   seat(b, -8.2, FZ + 0.3, 3.4); seat(b, -4.3, FZ + 0.3, 2.2); for (const s of both) laurel(b, s * 1.85, FZ + 0.5, 1); if (b.fine) person(b, -8.9, 0, FZ + 0.32, 0.2, { pose: 'sit', dress: 'tunic', c: 0x7f9a44, hair: 0x8f8a84 })
   for (const s of both) wallLamp(b, s * 1.62, 2.7, FZ); wallLamp(b, 7.15, 2.4, 10.2); lamp(b, 5.05, 2.3, 9.4, 3.8, 0, 0); lamp(b, 11, 2.3, 9.4, 3.8, 0, 0)
   lamp(b, 0, 3, 9.2, 4, 1, 0); lamp(b, -5.2, 3, -2.8, 4, 0, 0); lamp(b, -0.2, 3, -2.6, 4, 1, 0); lamp(b, cx, 3.2, cz + 1.8, 4.5, 0, 0); lamp(b, cx, 3.2, cz - 1.8, 4.5, 1, 0); for (const x of [-9, -5, 0]) lamp(b, x, 2.5, 1.2, 3.4, x === -5 ? 1 : 0, x === -5 ? 2.6 : 0)
-  patch(b, G.l[0], 0, 1.9, 1.7, 1.2); patch(b, Wf.b[0], -0.1, 1.8, 1.6, 1.1); patch(b, Nw.r[0], 0, 1.8, 1.9, 1.3); patch(b, Mw.r[0], 0, 2.4, 1.3, 1, 'mend'); patch(b, Hf.b[0], 1.9, 2.4, 1, 1, 'mend'); if (b.fine) { patch(b, Dw.r[0], 1.5, 1.7, 1.2, 0.9); patch(b, G.b[0], -2, 2, 1.4, 1); patch(b, [(u, v, h) => [-X - h, v, u]][0], 5.4, 2.3, 1.9, 1.2, 'mend'); patch(b, (u, v, h) => [u, v, FZ + h], -11.4, 2.0, 1.4, 1) }
+  worn(b, Nw.r[0], 0, 1.8, 1.5, 0.75); patch(b, Mw.r[0], 0, 2.4, 1.3, 1, 'mend'); patch(b, Hf.b[0], 1.9, 2.4, 1, 1, 'mend'); if (b.fine) patch(b, [(u, v, h) => [-X - h, v, u]][0], 5.4, 2.3, 1.9, 1.2, 'mend')
 }
 
 // The sun through the hole of the round cold room, painted on its wall: a piece of its own, by day only (the plan says where).

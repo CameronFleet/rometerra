@@ -69,7 +69,7 @@ function shell(b, eave, { foot, line, up = [], raw = RAW, gate = -1.6, stairs = 
     const m = s < 0 ? left(-X) : right(X), u = (z) => (s < 0 ? z : -z), a = Math.min(u(FZ), u(BZ)), c = Math.max(u(FZ), u(BZ))
     if (b.level) wall(b, m, a, c, 0, eave); else b.flag(1, () => plate(b, m, a, c, 0, eave, P.plaster, 0, 0.86))
     b.flag(1, () => { const p = [[s * X, eave, FZ], [s * X, eave, BZ], [s * X, eave + HALF * RISE, ZC]]; s > 0 ? b.tri(...p, P.plaster) : b.tri(p[1], p[0], p[2], P.plaster) })
-    patch(b, m, u(2.2), eave - 1.3, 1.8, 1.2); patch(b, m, u(-0.9), eave - 3.2, 1.7, 1.1, 'mend')
+    patch(b, m, u(-0.9), eave - 3.2, 1.7, 1.1, 'mend')
   }
   wall(b, front(FZ), -X, A, 0, Y1, stairs === null ? [] : [door(stairs, 0.92, 0.12, 2.35)], { dado: foot, line }); wall(b, front(FZ), E, X, 0, Y1, [], { dado: foot, line }); wall(b, front(FZ), A, E, T, Y1)
   if (topFrom < eave) wall(b, front(FZ), -X, X, topFrom, eave, up, { keep: 1 })
@@ -78,7 +78,7 @@ function shell(b, eave, { foot, line, up = [], raw = RAW, gate = -1.6, stairs = 
   plate(b, right(A), -FZ, -FZ + 0.32, 0, T, dim(P.tufa, 0.85)); plate(b, left(E), FZ - 0.32, FZ, 0, T, dim(P.tufa, 0.85))
   beam(b, A - 0.25, E + 0.25, T - 0.02, FZ, 0.28); threshold(b, A, E, FZ)
   wall(b, back(BZ), -X, X, 0, eave, [door(-0.7, 1.05, 0.1, 2.2), win(2.4, 2.1, 0.6, 0.6, 'lattice', raw), win(-2.6, 4.7, 0.7, 1, 'open', raw), win(1.8, 4.75, 0.7, 1, 'shut', raw)], { foot: 0.76 })
-  patch(b, back(BZ), -3.3, 3.2, 1.3, 0.9); patch(b, back(BZ), 0.4, 5.7, 1.2, 0.7, 'mend')
+  patch(b, back(BZ), 0.4, 5.7, 1.2, 0.7, 'mend')
   roof(b, -X, X, eave)
   // the yard: three low walls, a gate
   const h = 2.1, Z = -5.95, t = 0.22, box = (x, z, w, d, f) => { b.flag(1, () => b.box(x, 0, z, w, h, d, P.plaster, f)); b.box(x, h, z, w, 0.1, d, TILE, b.level ? f + 't' : 't') }
@@ -442,7 +442,7 @@ function corner(b) {
   wall(b, f, -S, O0, 0, Y1, [door(-4.6, 1.05, 0.12, 2.35)], { dado: FOOT, line: FOAM }); wall(b, f, O1, FZ, 0, T, [], {}); wall(b, f, O0, FZ, T, Y1); wall(b, f, -S, FZ, Y1, Y2, H2, { keep: 1 })
   wall(b, r, -O0, S, 0, Y1, [door(4.6, 1.05, 0.12, 2.35)], { dado: 0x4f6b32, line: OCHRE }); wall(b, r, -FZ, -O1, 0, T, [], {}); wall(b, r, -FZ, -O0, T, Y1); wall(b, r, -FZ, S, Y1, Y2, [win(-2.45, 4.75, 0.8, 1.1, 'open', GREEN), win(-0.2, 4.75, 0.8, 1.1, 'shut', GREEN), win(1.9, 4.75, 0.8, 1.1, 'open', GREEN), win(4.6, 4.75, 0.8, 1.1, 'half', GREEN)], { keep: 1 })
   if (b.level) { bar(b, f, -S, Y1, FZ, Y1, 0.2, 0.07, P.wood); bar(b, r, -FZ, Y1, S, Y1, 0.2, 0.07, P.wood) }
-  for (const [m, a, c] of [[left(-S), BZ, FZ], [back(-S), -FZ, -BZ]]) { wall(b, m, a, c, 0, Y2); patch(b, m, (a + c) / 2 + 1, 5.4, 1.8, 1.2); patch(b, m, (a + c) / 2 - 1.7, 3.5, 1.6, 1.1, 'mend') }
+  for (const [m, a, c] of [[left(-S), BZ, FZ], [back(-S), -FZ, -BZ]]) { wall(b, m, a, c, 0, Y2); patch(b, m, (a + c) / 2 - 1.7, 3.5, 1.6, 1.1, 'mend') }
   b.flag(1, () => { b.tri([-S, Y2, BZ], [-S, Y2, FZ], [-S, top, ZC], P.plaster); b.tri([FZ, Y2, -S], [BZ, Y2, -S], [ZC, top, -S], P.plaster) })
   // the corner pier of tufa and what it carries
   for (const i of range([1, 3, 6][b.level])) { const n = [1, 3, 6][b.level], h = T / n, a = b.fine ? (i % 2 ? 0.85 : 0.62) : 0.8, d = b.fine ? (i % 2 ? 0.62 : 0.85) : 0.8; b.box(FZ + 0.05 - a / 2, i * h, FZ + 0.05 - d / 2, a, h - (b.fine ? 0.04 : 0), d, b.fine ? b.jit([P.tufa, 0xc4a67c][i % 2], 0.06) : P.tufa, 'fr') }
@@ -478,7 +478,7 @@ function corner(b) {
     b.box(0, 0.78, 0.35, 0.09, 0.09, 1.0, P.iron, 'flrtd'); b.box(0, 0.72, 0.72, 1.3, 0.07, 0.07, P.iron, b.fine ? 'fblrtd' : 'f'); if (b.fine) for (const s of both) b.box(s * 0.5, 0.2, 0.72, 0.035, 0.54, 0.035, P.iron, 'fblr')
     for (const k of both) { const m = (u, v, h) => [u * k, v, 0.72 + k * (0.05 + h)], q = (pts, c, h) => fan(b, m, (k > 0 ? pts : pts), c, h); q([[-0.62, 0], [-0.2, -0.3], [0.4, -0.27], [0.85, 0.02], [0.4, 0.29], [-0.2, 0.28]], C.gold, 0); q([[-0.5, 0], [-0.98, 0.32], [-0.84, 0], [-0.98, -0.32]].reverse(), C.gold, 0.004); if (b.fine) { q([[0.45, 0.06], [0.53, -0.02], [0.61, 0.06], [0.53, 0.14]], INK, 0.008); q([[0.22, -0.2], [0.3, 0], [0.22, 0.22], [0.14, 0]], P.copper, 0.008) } }
   }, pi / 4)
-  patch(b, f, -3.4, 5.4, 1.1, 0.7, 'mend'); patch(b, r, 3.3, 5.6, 1.1, 0.8)
+  patch(b, f, -3.4, 5.4, 1.1, 0.7, 'mend')
   wallLamp(b, -2.75, 2.35, FZ); lamp(b, 1.2, 2.5, 2.0, 5, 1); lamp(b, 1.6, 2.0, FZ + 0.5, 2.4, 0); lamp(b, FZ + 0.5, 2.0, 0.8, 2.4, 0); lamp(b, FZ + 0.7, 2.5, -2.8, 2, 0, 0)
 }
 
