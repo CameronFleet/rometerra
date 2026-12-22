@@ -3,6 +3,7 @@
 // Campus Martius, the great gardens, the steep hillsides and everything outside the walls stay green.
 // One colour per corner of the land grid (baked once, bytes) and one small tiling texture; no extra draws.
 import { city } from './extent.js'
+import { PLAN } from './city-plan.js'
 import { drain } from './laying.js'
 import * as T from 'three'
 import { walls, segments, elevation, regionAt, near, water } from './geography.js'
