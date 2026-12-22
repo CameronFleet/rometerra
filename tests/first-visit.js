@@ -48,7 +48,7 @@ try {
           if (!p || !made.includes(p) || who.has(p)) continue
           const names = []
           for (let q = o; q && names.length < 3; q = q.parent) if (q.name) names.push(q.name)
-          who.set(p, `${o.userData.ready ? 'ready: ' : ''}${o.type} ${m.type.replace('Mesh', '').replace('Material', '')}${m.transparent ? ' see-through' : ''} ${Object.keys(m.defines || {}).filter((k) => k !== 'STANDARD').join('+')} ${names.join(' in ')} ${o.geometry?.attributes.position?.count ?? ''}`.replace(/ +/g, ' '))
+          who.set(p, `${o.userData.ready ? 'ready: ' : ''}${o.type} ${m.type.replace('Mesh', '').replace('Material', '')}${m.transparent ? ' see-through' : ''} ${Object.keys(m.defines || {}).filter((k) => k !== 'STANDARD').join('+')} ${names.join(' in ')} ${o.geometry?.attributes.position?.count ?? ''} at ${[12, 14].map((i) => Math.round(o.matrixWorld.elements[i]))} box ${o.geometry?.boundingSphere ? [o.geometry.boundingSphere.center.x, o.geometry.boundingSphere.center.z, o.geometry.boundingSphere.radius].map(Math.round) : ''}`.replace(/ +/g, ' '))
         }
       })
       // What sets it apart from the most similar shader there was already.
