@@ -144,9 +144,11 @@ export function buildings(list) {
     const [w, d] = half(o), great = GREATEST.indexOf(id), area = o.width * o.depth
     const forum = IMPERIAL.test(id)
     if (forum) forums.push(o)
+    // (The Basilica Ulpia's name belongs to its hall: the middle of its plot is by the Column behind it.)
+    const hall = id === 'ulpia' ? { x: o.x + o.depth * 0.24 * Math.sin(o.yaw || 0), z: o.z + o.depth * 0.24 * Math.cos(o.yaw || 0), w: w * 0.8, d: d * 0.7 } : {}
     out.push({
       id, kind: forum ? 'forum' : 'landmark', o, great: great >= 0, open: great < 0 && (forum || OPEN.test(o.style || '')), // (a court or a garden carries its name inside)
-      text: nameOf(id, site.name), short: shortOf(id, site.name), x: o.x, z: o.z, w, d,
+      text: nameOf(id, site.name), short: shortOf(id, site.name), x: o.x, z: o.z, w, d, ...hall,
       min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 && great < 3 ? 2.59 + great / 1000 : great >= 0 ? (great < 3 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : id === 'curia' ? 16.6 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14.5 : 13.5, e,
     })
   }
