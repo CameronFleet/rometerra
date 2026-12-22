@@ -21,6 +21,7 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
 import rostra, { D as G, height as rostraFloor } from './tools/street/plan/rostra.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -481,6 +482,37 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The Basilica Julia (`works` in the city's plan): steps on three sides, two aisles all round, four courts sitting in the hall,
+  // and shops along the street behind with three ways through. Its front looks on the square, so it stands half a circle round in its lot.
+  works: {
+    name: 'Basilica Julia',
+    plan: julia,
+    yaw: julia.place.yaw,
+    size: [julia.place.w, julia.place.d],
+    plot: [julia.place.w / 2, julia.place.d / 2],
+    height: (u, v) => (Math.abs(u) > julia.place.w / 2 || Math.abs(v) > julia.place.d / 2 ? 0 : juliaFloor(u, v)),
+    slope: (u, v) => {
+      const o = Math.max(Math.abs(u) - K.X, v - K.Zf) - K.landing, d = K.Zb - 0.35 - v // out from the ledge in front and at the ends; back from the shops' inner side
+      const down = o > 0 && v > K.Zb - 0.7 ? o : o < 0 && d > 0 && v > K.back - 0.7 ? d : -1
+      return down < 0 || juliaFloor(u, v) === null ? null : clamp(K.walk - K.rise * (down / K.tread + 0.5), 0, K.walk)
+    },
+    room: (u, v) => Math.abs(u) < K.X && v < K.Zf && v > K.Zb,
+    into: () => 0,
+    gate: (u, v) => Math.abs(u) < faceX(1) - 0.3 && Math.abs(v - K.zc) < faceZ(1) - 0.3,
+    steps: [[0, 10.5], [10.26, 10.5], [-10.26, 10.5], [27.4, K.zc], [-27.4, K.zc], [0, -9.9], [20.52, -9.9], [-20.52, -9.9]],
+    venue: [0, 4.1],
+    heart: [0, 4.1],
+    arrive: [0, 18],
+    front: [5, 22],
+    ceiling: (u, v) => (Math.abs(u) < KH.x && v > KH.z0 && v < KH.z1 ? K.eave - 0.6 : Math.abs(u) < K.X && v < K.Zf && v > K.Zb ? K.crown - 0.2 : 99),
+    low: 3,
+    outer: 'front',
+    inner: ['hall', 'galleries', 'courts'],
+    draw: { steps: 110, front: 110, upper: 110, roof: 110, shops: 110, scaffold: 110, hall: 45, galleries: 45, courts: 45 },
+    sooner: 50,
+    callers: 45, // those who sit on its steps
+    people: [[1.8, 18.8, 2.6, 'citizen'], [13.2, 18.4, -2.8, 'eques'], [14.4, 19.2, -0.4, 'scribe'], [-9.9, 18.5, 0.6, 'vendor'], [-10.3, -16.6, -0.3, 'citizen'], [17.1, -16.8, 0.1, 'vestal']],
   },
   // The speakers' platform: up the stair along its back, and over the crowd from the gap in the balustrade.
   rostra: {

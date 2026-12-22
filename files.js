@@ -88,6 +88,7 @@ for (const k of ['tools/street/plan/curia.js', ...['body', 'front', 'roof', 'lic
 for (const k of ['tools/street/plan/aemilia.js', ...['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'].map((q) => 'great-aemilia-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/titus.js', ...['outside', 'panels'].map((q) => 'great-arch-titus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/saturn.js', ...['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'].map((q) => 'great-saturn-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/julia.js', ...['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts', 'crowd'].map((q) => 'great-works-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/rostra.js', ...['platform', 'bronzes', 'things'].map((q) => 'great-rostra-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/severus.js', ...['outside', 'reliefs'].map((q) => 'great-arch-severus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/jupiter.js', ...['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((q) => 'great-capitol-' + q + '.js')]) publicFiles.add(k)

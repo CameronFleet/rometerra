@@ -29,6 +29,7 @@ const files = {
   ...Object.fromEntries(['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'].map((k) => ['aemilia-' + k, (q) => import('./great-aemilia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'].map((k) => ['saturn-' + k, (q) => import('./great-saturn-' + k + '.js' + q)])),
+  ...Object.fromEntries(['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts', 'crowd'].map((k) => ['works-' + k, (q) => import('./great-works-' + k + '.js' + q)])),
   ...Object.fromEntries(['platform', 'bronzes', 'things'].map((k) => ['rostra-' + k, (q) => import('./great-rostra-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
   ...Object.fromEntries(['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((k) => ['forumtrajan-' + k, (q) => import('./great-forumtrajan-' + k + '.js' + q)])),
@@ -368,7 +369,12 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     const open = ready && (q.away < o.draw[main] || q.his < 12)
     for (const name of new Set([...Object.keys(q.low), ...Object.keys(q.near)])) {
       const high = q.near[name], low = q.low[name]
-      if (doors[name]) { for (const m of high) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
+      if (doors[name]) {
+        // (some doors have a distant version too: it goes with the walls', and holds the place until the full one is here)
+        const mix = q.mix[o.outer] || 0
+        for (const m of low || []) (m.visible = mix < 1 || (!high && !open)), (m.userData.share.value = mix > 0 && mix < 1 ? -mix : 1)
+      }
+      if (doors[name]) { for (const m of high || []) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
       const want = high && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
