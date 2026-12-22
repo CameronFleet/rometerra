@@ -1,7 +1,7 @@
 // The Basilica Ulpia, Trajan's Column, the two libraries and the northern porch, finished about AD 117. Outside: `shell` (walls, round ends, roofs), `porches` (the golden front, chariots, the ends of the square's walks),
 // `column` and `court` (its colonnades, the libraries from outside, the northern porch). Seen from within: `hall`, `ends`, `library-greek`, `library-latin`. All measures come from D in gallery/plan/ulpia.js.
 import { brazier, garland, hanging } from '../kit/kit.js'
-import { C as COL, P, dim, mix } from '../kit/parts.js'
+import { C as COL, dim, mix } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
 import { D, bayX, inner, outer, ends as ENDS, facade, porchCols, courtCols, gateCols, libCols, courtLamps, things, readers, lampStands } from '../gallery/plan/ulpia.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, abs, hypot, max, min, round, floor, sign, sqrt } = Math
@@ -96,11 +96,11 @@ function shell(b) {
   const L2 = b.level, far = !L2
   // ---- the front wall, between the porches; its outer ends stand behind the square's walks
   const m = faceTo(0, D.face)
-  if (L2) K.veneer(b, m, -28.5, 28.5, [[0, F + 0.45, IVORY, 0.08], [F + 0.45, F + 1.5, 'pavonazzetto'], [F + 1.5, F + 1.66, YELLOW, 0.05], [F + 1.66, TOP0 + 0.1, WHITE]], { holes: frontHoles, du: 3 })
-  else { pane(b, m, -27.5, 27.5, 0, TOP0, 0, dim(WHITE, 0.92)); for (const q of frontHoles) if (abs(q[0] + q[1]) < 50) dark(b, m, q) }
-  for (const e of SIDES) { skin(b, m, e > 0 ? 28.3 : -D.side, e > 0 ? D.side : -28.3, 0, ATTIC - 0.4, dim(IVORY, 0.95), { holes: L2 ? frontHoles : [], du: 9, dv: 9 }) }
+  if (L2) K.veneer(b, m, -26.7, 27.9, [[0, F + 0.45, IVORY, 0.08], [F + 0.45, F + 1.5, 'pavonazzetto'], [F + 1.5, F + 1.66, YELLOW, 0.05], [F + 1.66, TOP0 + 0.1, WHITE]], { holes: frontHoles, du: 3 })
+  else { pane(b, m, -26.7, 27.9, 0, TOP0, 0, dim(WHITE, 0.92)); for (const q of frontHoles) if (abs(q[0] + q[1]) < 50) dark(b, m, q) }
+  for (const e of SIDES) { skin(b, m, e > 0 ? 27.9 : -D.side, e > 0 ? D.side : -26.7, 0, ATTIC - 0.4, dim(IVORY, 0.95), { holes: L2 ? frontHoles : [], du: 9, dv: 9 }) }
   if (L2) for (const q of frontHoles) { const c = (q[0] + q[1]) / 2, h = (q[1] - q[0]) / 2; if (h < 4) K.doorway(b, (u, v, o) => m(c + u, v + F, o), h, q[3] - F, 0.8, { trim: abs(c) > 28 ? IVORY : YELLOW, stone: WHITE, t: 0.3, sill: S.africano }); else { reveal(b, m, [q[0], q[1], F, q[3]], 0.8, IVORY); pane(b, m, q[0] - 0.02, q[1] + 0.02, q[3], q[3] + 0.5, 0.04, YELLOW) } }
-  slab(b, -27.5, 27.9, D.front, D.edge, F, dim(WHITE, 0.92)); for (const e of SIDES) slab(b, e > 0 ? 28.3 : -37.3, e > 0 ? 37.3 : -28.3, D.front, D.link.edge, F, dim(WHITE, 0.92))
+  slab(b, -26.7, 27.9, D.front, D.edge, F, dim(WHITE, 0.92)); for (const e of SIDES) slab(b, e > 0 ? 27.9 : -37.3, e > 0 ? 37.3 : -26.7, D.front, D.link.edge, F, dim(WHITE, 0.92))
   // ---- the rear wall: marble to the court, plain stone beside the libraries, hidden behind them
   const o = faceTo(0, D.rear, pi), plain = (a, c, y0) => K.ashlar(b, o, a, c, y0, 10, OUTER, { course: 1.5, block: 3.6, holes: L2 ? backHoles : [], vary: 0.06 })
   for (const e of SIDES) { const q = e > 0 ? [L.out, D.side] : [-D.side, -L.out]; plain(q[0], q[1], 0); plain(e > 0 ? CT.wall : -L.out, e > 0 ? L.out : -CT.wall, 8.6) }
@@ -109,6 +109,7 @@ function shell(b) {
   // the steps of the two back doors begin inside the wall
   for (const e of SIDES) { if (!L2) { b.box(e * W.x, 0, W.edge - 0.72, 2 * W.half, F - D.step, 1.44, S.travertine); continue } slab(b, e * W.x - W.half, e * W.x + W.half, W.edge, D.back, F, S.cipollino); for (let i = 1; i < 5; i++) { const z = W.edge - (i - 1) * D.tread; b.box(e * W.x, 0, z - D.tread / 2, 2 * W.half - (z > -18.7 ? 0.02 : -0.5), F - D.step * i, D.tread, dim(S.travertine, i % 2 ? 0.93 : 1), 'blrt') } }
   if (near(b)) for (const e of SIDES) for (const s of SIDES) K.torch(b, e * W.x + s * (W.half + 0.8), 3.4, D.rear, pi)
+  for (const x of [-4, 4]) lamp(b, x, 2.6, -21.2, 4, 0)
   // ---- copings and the terrace over the outer aisles
   b.box(0, 10, (D.rear + D.back) / 2, 2 * D.side + 0.3, 0.35, 1.15, S.travertine, 'fblrtd'); pane(b, faceTo(0, D.back), -D.side, D.side, D.terrace, 10, 0, OUTER)
   const X = R.x + 0.35, z0 = R.z0 - 0.35, z1 = R.z1 + 0.35, stone = dim(S.travertine, 0.86), T = D.terrace
@@ -174,7 +175,8 @@ function porches(b) {
   const steps = range(5).flatMap((i) => [[D.tread * (4 - i), D.step * i, 0.8], [D.tread * (4 - i), D.step * (i + 1)]]), golds = range(10).map((i) => (i % 2 ? YELLOW : dim(YELLOW, 0.86)))
   K.around(b, frontLine([D.edge, D.porchEdge], x0, xr), L2 ? steps : [[1.44, 0], [0, F]], L2 ? golds : YELLOW, { open: true, step: near(b) ? 4 : 99 })
   for (const [a, c] of [[-PO.side[1], -PO.side[0]], [-PO.mid, PO.mid], PO.side]) slab(b, a, c, D.edge, D.porchEdge, F, VEINED)
-  { const n = near(b) ? 18 : 1, w = (xr - x0) / n; if (near(b)) slab(b, x0, xr, D.edge, D.link.line, 0.008, 0xb5a182); for (let i = 0; i < n; i++) slab(b, x0 + i * w + (near(b) ? 0.024 : 0), x0 + (i + 1) * w - (near(b) ? 0.024 : 0), D.edge, D.link.line - 0.02, 0.05, near(b) ? b.jit(dim(WHITE, 0.82), 0.035) : dim(WHITE, 0.82)) }
+  if (near(b)) { slab(b, x0, xr, D.edge, D.link.line, 0.008, 0xb5a182); const w = (xr - x0) / 27; for (let j = 0; j < 4; j++) for (let i = 0; i < 28; i++) { const o = j % 2 ? 0 : 0.5, p = max(x0, x0 + (i - o) * w), q = min(xr, x0 + (i + 1 - o) * w), z = D.link.line - (j + 1) * 0.95; if (q - p > 0.1) slab(b, p + 0.024, q - 0.024, z + 0.024, z + 0.926, 0.05, b.jit(dim(WHITE, 0.82), 0.035)) } } // slabs of the same size as the square's
+  else slab(b, x0, xr, D.edge, D.link.line - 0.02, 0.05, dim(WHITE, 0.82))
   // ---- columns: yellow in the middle porch and along the wall, purple-veined in the side porches
   for (const [x, z] of porchCols) b.at(x, F, z, () => { const yellow = abs(x) < 8, c = yellow ? b.jit(YELLOW, 0.05) : veined(b); if (!L2) { b.box(0, 0, 0, 0.62, D.order0 - 0.75, 0.62, yellow ? YELLOW : VEINED, 'fblr'); b.box(0, D.order0 - 0.75, 0, 1, 0.75, 1, WHITE, 'fblr') } else if (z < D.face) col(b, { h: D.midHigh, r: 0.3, shaft: c, slim: true }); else col(b, { ...ORDER0, shaft: c, sides: 8 }) })
   for (const s of SIDES) for (const x of facade) b.at(s * x, F, D.face, () => (L2 ? col(b, { ...ORDER0, shaft: YELLOW, half: true }) : pane(b, faceTo(0, 0), -0.36, 0.36, 0, D.order0, 0.3, YELLOW)))
@@ -215,9 +217,10 @@ function link(b, e) { // the last piece of the square's walk, from its line to o
   pane(b, g, -l, l, y, 9.5, 0, IVORY); pane(b, faceTo(x + 0.55, m, pi / 2), -l, l, 9.1, 12.4, 0, IVORY); if (L2) skin(b, g, -l, l, y, y + 0.5, VIOLET, { h: 0.05, du: 9 })
   pane(b, faceTo(back, m, -pi / 2), -l, l, y, 10.9, 0, IVORY); if (L2) skin(b, faceTo(back, m, -pi / 2), -l, l, y, y + 1.3, VIOLET, { h: 0.04, du: 9 })
   K.ashlar(b, faceTo(back + 0.9, m, pi / 2), -l, l, 0, 10.9, OUTER, { course: 1.55, block: 4 }); b.box(back + 0.45, 10.9, m, 1.26, 0.3, 2 * l, S.travertine, 'fblrtd')
-  K.ribRoof(b, (u, t, h) => [x + 0.52 + (back + 0.02 - x - 0.52) * t, 9.5 + 0.9 * t + h, z0 + (z1 - z0) * (1 - u)], 2 * l, { pitch: 2.4, rows: 1, rib: 0.4, high: 0.18, shades: [0xd8cdb8, 0xcabfa9, 0xe2d8c3] })
+  K.ribRoof(b, (u, t, h) => [x + 0.59 + (back - 0.04 - x - 0.59) * t, 9.5 + 0.9 * t + h, z0 + (z1 - z0) * u], 2 * l, { pitch: 2.4, rows: 1, rib: 0.4, high: 0.18, shades: [0xd8cdb8, 0xcabfa9, 0xe2d8c3] })
   const w = back - x - 0.4, c = (back + x + 0.4) / 2
   if (L2) K.coffers(b, under(c, 8.3, m), -w / 2, w / 2, -l, l, { nu: 4, nv: 2, back: BLUE })
+  b.quad([x + 0.4, 8.28, z1 - 0.02], [back, 8.28, z1 - 0.02], [back, 10.38, z1 - 0.02], [x + 0.4, 9.5, z1 - 0.02], IVORY) // closes the loft over the ceiling
   slab(b, x + 0.4, back, D.link.edge + 0.7, z1, y, VEINED)
   for (let i = 0; i < 3; i++) { const zz = D.link.edge + i * D.tread, h = F - D.step * i; b.quad([x + 0.4, h - D.step, zz], [back, h - D.step, zz], [back, h, zz], [x + 0.4, h, zz], dim(YELLOW, 0.78)); if (i < 2) slab(b, x + 0.4, back, zz, zz + D.tread, h - D.step, YELLOW) }
   lamp(b, e * c, 5.6, 17, 5, 0)
@@ -366,7 +369,8 @@ function theColumn(b) {
     if (k) { if (L2) arms(b, m, -w + 0.06, w - 0.06, y1 + 0.2, y2 - 0.08, 0.58, { h: 0.035 }); else for (const [u, v] of [[-1, 2], [0, 2.9], [1, 2.1], [-0.9, 3.2], [0.9, 3.2]]) pane(b, m, u - 0.35, u + 0.35, v - 0.3, v + 0.3, 0.04, u ? WHITE : GILT) }
     else if (L2) {
       pane(b, m, -1.0, 1.0, 2.84, 3.66, 0.04, 0xb5533a); pane(b, m, -0.95, 0.95, 2.88, 3.62, 0.065, WHITE) // the inscription; its words are in the plan
-      for (const s of SIDES) { shape(b, m, [[s * 1.0, 3.14], [s * 1.13, 3.0], [s * 1.13, 3.5], [s * 1.0, 3.36]], WHITE, 0.065); on(b, m, s * 1.42, y1 + 1.24, 0.06, () => { figure(b, 'lady', { stone: IVORY, robe: WHITE, cloak: 0xb5533a, fine: 0, spear: false }); wings(b, S.shade) }, 0); }
+      for (const s of SIDES) for (const k of SIDES) shape(b, m, [[s * 1.42 + k * 0.05, 3.18], [s * 1.42 + k * 0.1, 2.86], [s * 1.42 + k * 0.27, 2.62], [s * 1.42 + k * 0.3, 3.3], [s * 1.42 + k * 0.18, 3.42]], GILT, 0.045, 0.02)
+      for (const s of SIDES) { shape(b, m, [[s * 1.0, 3.14], [s * 1.13, 3.0], [s * 1.13, 3.5], [s * 1.0, 3.36]], WHITE, 0.065); on(b, m, s * 1.42, y1 + 1.24, 0.06, () => { figure(b, 'lady', { stone: IVORY, robe: WHITE, cloak: 0xb5533a, fine: 0, spear: false })}, 0); }
       for (const s of SIDES) { arms(b, m, s > 0 ? door + 0.22 : -w + 0.1, s > 0 ? w - 0.1 : -door - 0.22, y1 + 0.2, 2.62, 0.52, { h: 0.035 }); bar(b, m, s * (door + 0.09), F, s * (door + 0.09), top, 0.18, 0.1, WHITE) } bar(b, m, -door - 0.2, top + 0.1, door + 0.2, top + 0.1, 0.2, 0.13, WHITE)
     } else pane(b, m, -door, door, F, top, 0.25, 0x3a241c), pane(b, m, -0.95, 0.95, 2.88, 3.62, 0.05, WHITE)
   }
@@ -378,6 +382,7 @@ function theColumn(b) {
     b.both(() => { const P2 = (t) => [-door + 2 * door * t, F + 0.95 - 0.22 * 4 * t * (1 - t), z0 + 0.12]; for (let i = 0; i < 6; i++) { const p = P2(i / 6), r = P2((i + 1) / 6); b.quad(p, r, [r[0], r[1] + 0.05, r[2]], [p[0], p[1] + 0.05, p[2]], 0xb5533a) } }) // a red rope: not today
   }
   b.frame(L2 ? [[0, y2 - 0.02, 0.7], [0.1, y2 + 0.05], [0.12, y2 + 0.12], [0.3, y2 + 0.2, 0.75], [0.32, y2 + 0.3], [-0.05, y2 + 0.32]] : [[0, y2], [0.3, y2 + 0.2], [-0.05, y2 + 0.32]], -w, w, CZ - w, CZ + w, [WHITE, GILT, S.shade, WHITE, WHITE], 9)
+  for (const [x, z] of courtLamps) lamp(b, x * 1.2, F + 1.6, CZ + (z - CZ) * 1.25, 4.5, 0) // the braziers of the court, for this piece
   const y3 = y2 + 0.3, y4 = D.column.pedestal, a = 1.5
   b.frame([[w - a - 0.02, y3], [0.06, y3 + 0.1], [0, y4 - 0.05], [0, y4]], -a, a, CZ - a, CZ + a, WHITE, 9); slab(b, -a, a, CZ - a, CZ + a, y4, WHITE)
   if (L2) for (let k = 0; k < 4; k++) {
@@ -464,7 +469,7 @@ function court(b) {
     for (const k of SIDES) K.ribRoof(b, (u, t, o) => [k > 0 ? X0 + (X1 - X0) * u : X1 + (X0 - X1) * u, L.eave - 0.1 + (L.ridge - L.eave + 0.15) * t + o, CZ + k * h * (1 - t)], X1 - X0, { pitch: 1.4, rows: 1, rib: 0.32, high: 0.18, shades: BRONZE }); b.box((X0 + X1) / 2, L.ridge, CZ, X1 - X0, 0.2, 0.34, GILT, 'fblrt')
   }
   b.box(0, L.wall - 0.35, (CT.back + CT.rear) / 2, 2 * L.out + 0.3, 0.35, 1.1, S.travertine, 'fblrtd'); pane(b, faceTo(0, CT.back), -L.out, L.out, L.wall - 0.76, L.wall - 0.35, 0, OUTER)
-  for (const [x, z] of courtLamps) { if (L2) b.at(x, F, z, () => brazier(b, 0.76)); lamp(b, x, F + 1.3, z, 8, 0.8) }
+  for (const [x, z] of courtLamps) { if (L2) b.at(x, F, z, () => brazier(b, 0.76)); lamp(b, x, F + 1.3, z, 6, 0.8) }
   northPorch(b)
 }
 function northPorch(b) { // six columns of grey granite under a gable, five steps
@@ -614,7 +619,7 @@ function ends(b) {
   }) }
   for (const k of ['clerk', 'desk']) { const [x, z, w, d, h] = things[k]; b.at(x, F, z, () => table(b, w, d, h, k)) }
   for (const k of ['benchA', 'benchB', 'benchC', 'benchD']) { const [x, z, w, d, h] = things[k], long = w > d; b.box(x, F + h - 0.12, z, w, 0.12, d, IVORY, 'fblrtd'); for (const s of SIDES) b.box(x + (long ? s * (w / 2 - 0.3) : 0), F, z + (long ? 0 : s * (d / 2 - 0.3)), long ? 0.24 : w - 0.08, h - 0.12, long ? d - 0.08 : 0.24, S.shade, 'fblr') }
-  { const [x, z] = things.altar; b.at(x, F, z, () => { b.box(0, 0, 0, 1.0, 0.18, 1.0, IVORY); b.box(0, 0.18, 0, 0.74, 0.72, 0.74, WHITE, 'fblr'); b.box(0, 0.9, 0, 0.94, 0.16, 0.94, IVORY, 'fblrtd'); garland(b, 0, 0, 0, [WHITE], 1); b.at(0, 1.06, 0, () => { b.lathe([[0.22, 0], [0.3, 0.1], [0, 0.06]], 7, S.bronze); b.lit(1.5, () => b.lathe([[0.12, 0.06], [0.16, 0.18], [0, 0.5]], 5, [COL.ember, COL.flame])) }) }); lamp(b, x, F + 1.7, z, 3.5, 0.7) }
+  { const [x, z] = things.altar; b.at(x, F, z, () => { b.box(0, 0, 0, 1.0, 0.18, 1.0, IVORY); b.box(0, 0.18, 0, 0.74, 0.72, 0.74, WHITE, 'fblr'); b.box(0, 0.9, 0, 0.94, 0.16, 0.94, IVORY, 'fblrtd'); b.at(0, 1.06, 0, () => { b.lathe([[0.22, 0], [0.3, 0.1], [0, 0.06]], 7, S.bronze); b.lit(1.5, () => b.lathe([[0.12, 0.06], [0.16, 0.18], [0, 0.5]], 5, [COL.ember, COL.flame])) }) }); lamp(b, x, F + 1.7, z, 3.5, 0.7) }
   for (const [x, z] of lampStands) if (abs(x) > 38) stand2(b, x, z)
 }
 
@@ -652,7 +657,7 @@ function library(b, s) {
     // two reading tables with stools
     readers.forEach(([x, z, tw, d, h], i) => b.at(x, F, z, () => { for (const k of SIDES) b.box(0, 0, k * (d / 2 - 0.25), tw * 0.7, h - 0.1, 0.12, COL.wood, 'fblr'); b.box(0, h - 0.1, 0, tw, 0.1, d, 0x9a5a38, 'fblrtd'); for (const [u, v, r] of [[-0.2, -0.6, 0.1], [0.15, 0.3, -0.12]]) b.at(u, h + 0.005, v, () => { slab(b, -0.22, 0.22, -0.28, 0.28, 0.012, 0xf0dfb8); for (const k of SIDES) b.limb([-0.24, 0.045, k * 0.3], [0.24, 0.045, k * 0.3], 0.045, 0.045, 0xe6cf9c, 5); for (let q = 0; q < 4; q++) slab(b, -0.17, 0.16 - (q % 2) * 0.05, -0.2 + q * 0.1, -0.17 + q * 0.1, 0.03, 0x6a4030) }, r); b.at(0, h, i ? -0.1 : 0.85, () => { b.lathe([[0.1, 0], [0.03, 0.05], [0.03, 0.4], [0.1, 0.45], [0, 0.47]], 5, S.bronze); b.lit(1.5, () => b.at(0.05, 0.46, 0, () => b.lathe([[0.04, 0], [0.05, 0.06], [0, 0.18]], 4, [COL.ember, COL.flame]))) }) }))
   })
-  readers.forEach(([x, z, , , h], i) => lamp(b, s * x, F + h + 0.62, z + (i ? -0.1 : 0.85), 4.5, 0.6)); for (const k of SIDES) { const x = s * 23.2, z = CZ + k * 2.6; void x; void z } lamp(b, s * 19, 7.4, CZ, 5, 0); lamp(b, s * 24.3, F + 3.6, CZ, 3, 0)
+  readers.forEach(([x, z, , , h], i) => lamp(b, s * x, F + h + 0.62, z + (i ? -0.1 : 0.85), 4.5, 0.6)); lamp(b, s * 19, 7.4, CZ, 5, 0); lamp(b, s * 24.3, F + 3.6, CZ, 3, 0)
 }
 function cupboard(b, m, a, c, y0, y1, kind, tone) { // a cupboard let into the wall: shelves of scrolls behind wooden doors, some of them open
   const u = (a + c) / 2, deep = 0.34; pane(b, m, a, c, y0, y1, -deep, 0x5a3324); reveal(b, m, [a, c, y0, y1], deep, 0x8d5636)
@@ -683,8 +688,8 @@ export default {
     { kind: 'known', text: 'Real size: about 170 by 60 metres, with 96 columns of grey Egyptian granite in two rings. Ours has all 96, at six tenths of the length.' },
     { kind: 'likely', text: 'The five yellow steps, three porches, prisoners between heaps of arms, and chariots come from fragments and coins. How many openings were doors is debated.' },
     { kind: 'likely', text: 'Windows, galleries and the open timber roof are pieced together. Pausanias praised a roof of bronze here. Whether there was a third storey, or a flat ceiling, nobody can prove.' },
-    { kind: 'known', text: 'The Column is a 30 metre shaft of white marble, wound 23 times by a carved band 200 metres long with 2,662 people in 155 scenes. Trajan is in 58 of them.' },
-    { kind: 'guessed', text: 'We tell the story in eighteen large scenes in the lowest seven turns, in the real order. Above that, soldiers, forts and trees repeat. Most colours are invented; two fragments kept red and orange.' },
+    { kind: 'known', text: 'The Column is a 30 metre shaft of white marble, wound 23 times by a carved band 200 metres long with 2,662 people in 155 scenes. Trajan appears nearly sixty times.' },
+    { kind: 'guessed', text: 'We tell the story in nineteen large scenes in the lowest seven turns, in the real order. Above that, soldiers, forts and trees repeat. Most colours are invented; two fragments kept red and orange.' },
     { kind: 'known', text: 'Inside the Column 185 steps climb to a balcony. St Andrews scholars reckon twelve people fit up there. Today it is full, says the red rope. The rope is our invention.' },
     { kind: 'known', text: 'Trajan died in 117. His ashes were put in a golden urn in the Column’s base. The statue on top was lost; Saint Peter has stood there since 1587.' },
     { kind: 'likely', text: 'Two halls beside the Column had niches for cupboards, and are usually called the Greek and Latin libraries. Some archaeologists write “so-called libraries”: they may also have held state papers.' },

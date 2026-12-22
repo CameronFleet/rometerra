@@ -39,8 +39,8 @@ K known (a page opened says so), L likely, G guessed. 1 real metre = **0.63** al
 | Floor | yellow, purple-veined and dark red marble; circles and squares in the nave, slabs in the aisles [itB], [Plan] | K; the exact pattern G |
 | Round ends | two [Off], [Plan]; colossal statues in the niches [UD]; LIBERTATIS by the north-east one on the marble plan [enB] | K. Freeing of slaves there L; judge in the other G |
 | Column | 29.78 m on a base of 5.29; base block 5.30 wide; shaft 3.68 to 3.29 m thick; 17 drums; 185 steps [StA], [Off] | K. 25.9 m with statue, shaft 2.3 thick here |
-| Band | 23 and a quarter turns, rising to the right from the south-east; 0.77 to 1.45 m high [StA]; 2,662 people, 155 scenes, Trajan 58 times [NG] | K |
-| Our band | 23 turns, taller in the lowest six; 18 scenes in the true order squeezed into seven turns; simple ones repeat above | choice |
+| Band | 23 and a quarter turns, rising to the right from the south-east; 0.77 to 1.45 m high [StA]; 2,662 people, 155 scenes, Trajan 58 times [NG] or 59 [Off] | K |
+| Our band | 23 turns, taller in the lowest six; 19 scenes in the true order squeezed into seven turns; simple ones repeat above | choice |
 | Scenes | Danube god, bridge of boats, first battle (24), tortoise (71), Victory with shield (78), great bridge (98-99), Decebalus (145) [StA], [Cast] | K |
 | Its colours | see extracts above; pictures in [NG] are called speculative | **G** |
 | Base | arms on the faces, four eagles with garlands, laurel wreath, tablet held by Victories, door to the south-east [StA] | K |

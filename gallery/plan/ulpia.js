@@ -192,7 +192,7 @@ export default {
     ],
     entrances: [{ name: 'Trajan’s square', at: [0.6, 18.9] }, { name: 'South-west walk', at: [-31.5, 18.6] }, { name: 'North-east walk', at: [32.7, 18.6] }, { name: 'South-west back door', at: [-W.x, -20.2] }, { name: 'North-east back door', at: [W.x, -20.2] }, { name: 'Northern porch', at: [0, -55.6] }],
     quests: [
-      { name: 'Where a slave becomes free', at: [44.3, -2.4], why: 'One piece of the marble plan of Rome writes LIBERTATIS beside this round end. Here a master, a magistrate and one touch of a rod turn a slave into a citizen.' },
+      { name: 'Where a slave becomes free', at: [44.3, -2.4], why: 'One piece of the marble plan of Rome writes LIBERTATIS beside this round end. So perhaps here a master, a magistrate and one touch of a rod turn a slave into a citizen.' },
       { name: 'Before the judge', at: [-44.2, -3.0], why: 'The basilica was a huge courthouse. Stand where the accused stood, with the magistrate a step above you.' },
       { name: 'The river that watches', at: [-5.2, -24.0], why: 'The story on the Column begins here: the Danube, a bearded giant, rises from his own water to watch the army cross on boats.' },
       { name: 'How high was the hill?', at: [2.6, -20.9], why: 'The inscription says the Column shows how high a hill was dug away. Scholars still argue which hill, and whether it stood here.' },
