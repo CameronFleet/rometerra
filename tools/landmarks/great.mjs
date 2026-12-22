@@ -25,10 +25,10 @@ const wanted = {
   capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
-  'house-cicero': { model: 'cicero', far: ['house', 'court', 'terrace'], near: ['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'], lay: { study: (plan) => plan.desk.tidy } },
-  'house-clodia': { model: 'clodia', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'] },
-  'house-scaurus': { model: 'scaurus', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'left', 'right', 'shut'] },
-  'house-catulus': { model: 'catulus', far: ['house', 'garden', 'courts'], near: ['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'] },
+  'house-cicero': { model: 'cicero', far: ['house', 'court', 'terrace'], near: ['house', 'court', 'terrace', 'hall', 'study', 'dining', 'service', 'shut'], lay: { study: (plan) => plan.desk.tidy }, footing: 2.2 },
+  'house-clodia': { model: 'clodia', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests', 'shut'], footing: 2.2 },
+  'house-scaurus': { model: 'scaurus', far: ['house', 'garden'], near: ['house', 'garden', 'hall', 'left', 'right', 'shut'], footing: 2.2 },
+  'house-catulus': { model: 'catulus', far: ['house', 'garden', 'courts'], near: ['house', 'garden', 'courts', 'hall', 'chamber', 'dining', 'kitchen', 'poets', 'shut'], footing: 2.2 },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
@@ -89,6 +89,8 @@ for (const id of ids) {
       const b = bench(T, seed, level === 2)
       b.level = level
       piece.draw(b)
+      // The hill round a house isn't level: its walls stand on a stone footing that goes this far down.
+      if (want.footing && name === 'house') { const { D } = await import(`../street/plan/${file}.js`); b.box(0, -want.footing, 0, D.X * 2 - 0.06, want.footing, D.Z * 2 - 0.06, 0x9a7f62, 'f'); b.box(0, -want.footing, 0, D.X * 2 - 0.06, want.footing + D.F, D.Z * 2 - 0.06, 0x9a7f62, 'lrb') }
       // Small things the plan lays out one by one, baked with the room they lie in.
       for (const q of want.lay?.[name]?.((await import(`../street/plan/${file}.js`)).default) ?? []) b.at(q.x, q.y, q.z, () => model.pieces[q.piece].draw(b), q.yaw)
       const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
