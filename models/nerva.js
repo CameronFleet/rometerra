@@ -432,7 +432,7 @@ export default {
     { kind: 'likely', text: 'Tall women stood above, one between each two columns. One survives, long called Minerva; many now see her as a people of the empire, the Pirusti of the Balkans.' },
     { kind: 'known', text: 'The temple stood until 1606, when Pope Paul V took its marble for a fountain and a chapel. Drawings of the ruin keep its six columns and part of its inscription.' },
     { kind: 'known', text: 'From the Subura you came in by a court shaped like a horseshoe behind the temple. The poet Martial sends his readers to a bookseller close by, named Secundus.' },
-    { kind: 'likely', text: 'The three arches towards the Roman Forum: one old source counts two. How many columns there were is not certain either: about fifty, against 36 in this shorter forum.' },
+    { kind: 'likely', text: 'The three arches towards the Roman Forum: one old source counts two. How many columns there were is not certain either: 44 or about fifty, against 36 in this shorter forum.' },
     { kind: 'likely', text: 'A little shrine of Janus, the god with four faces, stood here too, says Martial: one face for each forum. Nobody has found it, so it is left out.' },
     { kind: 'guessed', text: 'The blue behind the carvings, who the statues on top were, the owl, the temple’s height and furnishings, the exact place of the bookshop, both side doors and everyone selling on the paving.' },
   ],
