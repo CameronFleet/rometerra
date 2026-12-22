@@ -755,9 +755,6 @@ function indexLots() {
 // M2-W11 (streets): the paved streets, rerouted round every landmark, monument and district lot (never
 // through one), then each house is turned to face its street. See streetplan.js.
 const LOOSE = new Set(['stall', 'pot', 'cypress', 'crates', 'standard', 'statue', 'pine', 'pier', 'house'])
-// heart: where the main hall lies on its lot, if not in the middle (mapsave.js puts a player back there): the Pantheon's porch
-// takes the front of its lot on the bigger map.
-const HEARTS = PLAN ? { pantheon: [0, -7] } : {}
 export const landmarkLots = objects
   .filter(
     (o) =>
@@ -765,7 +762,7 @@ export const landmarkLots = objects
       (!sites[o.kind] || sites[o.kind].type === 'land') &&
       Math.min(o.width, o.depth) >= 2.5,
   )
-  .map((o) => ({ kind: o.kind, x: o.x, z: o.z, w: o.width, d: o.depth, yaw: o.yaw || 0, ...(HEARTS[o.kind] && { heart: HEARTS[o.kind] }) }))
+  .map((o) => ({ kind: o.kind, x: o.x, z: o.z, w: o.width, d: o.depth, yaw: o.yaw || 0 }))
 // Aquila's domus (M1, the morning-call quests) keeps its old lot at the foot of the Quirinal: the streets
 // go round it like a landmark, and it is the first house placed.
 const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8, ...moved('lot:aquila-domus') }
