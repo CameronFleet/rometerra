@@ -1247,6 +1247,7 @@ export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
     group.fadeMaterial = rigid.clone()
+    group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
     group.fadeMaterial.forceSinglePass = true
     group.traverse((m) => {
       if (m.material === rigid) m.material = group.fadeMaterial
@@ -3069,6 +3070,7 @@ function build(scene) {
           if (a.shell)
             for (const m of part.children)
               if (m.userData.person) {
+                stand(m) // (a clone forgets how to find the ground)
                 const body = m.getObjectByName('torso')
                 workers.push({
                   x,

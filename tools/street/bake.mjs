@@ -6,7 +6,7 @@
 import * as T from 'three'
 import { writeFileSync } from 'node:fs'
 import { bake } from './kit/kit.js'
-import { bench, P } from './kit/parts.js'
+import { bench, lamp, P } from './kit/parts.js'
 import insula from './models/insula.js'
 import { pieces as trades } from './trades.mjs'
 import { SHADE, GLOW, SWAY, VERSIONS } from '../../town-mesh.js'
@@ -90,9 +90,10 @@ for (const id of ['balcony', 'tower', 'leaning']) {
     keep(b, (p) => isAwning(p, z))
     for (let i = 2; i < b.pos.length; i += 3) b.pos[i] -= z // from the wall, as the trades are
     b.lamps.length = 0
+    lamp(b, 0, 2.3, -0.8, 4, 0, 0) // the shop's own light
   } }
 }
-for (const [id, draw] of Object.entries(trades)) list[id] = { draw }
+for (const [id, draw] of Object.entries(trades)) list[id] = { draw(b) { draw(b); if (!b.lamps.length && !['arch', 'line'].includes(id)) lamp(b, 0, 2.3, -0.8, 4, 0, 0), lamp(b, 1.6, 2.7, 1.2, 2.2, 0, 0) } }
 
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: town-mesh.js puts the tag and the sway there
 function pack(m, tag, sway, unit) {

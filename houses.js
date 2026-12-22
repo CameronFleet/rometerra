@@ -5,8 +5,9 @@ import { shops, objects } from './world.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { plan } from './houses-far.js'
 
-// ---- Which lots have the new houses so far: the Forum, the Subura and the streets round them. The rest keep the old ones.
-export const covered = (x, z) => x > -160 && x < 300 && z > -215 && z < 215
+// ---- Which lots have the new houses so far: the Forum, the Subura up to the top of its valley, and the
+// streets round them. The rest keep the old ones. The line runs where the fewest houses stand near each other across it.
+export const covered = (x, z) => x > -240 && x < 335 && z > -425 && z < 215
 
 const WALLS = [0xe6c08c, 0xd99a7a, 0xf0dcb4, 0xdba858, 0xe9cfa6, 0xcf8f66, 0xf2e2c4, 0xdcb48e, 0xe3a878],
   ROOFS = [0xffffff, 0xf2ddd0, 0xffeedd, 0xe6cfc0],

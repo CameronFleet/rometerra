@@ -45,7 +45,7 @@ try {
   const arraysMB = await page.evaluate('(' + sceneBytes + ')(__t.view)')
   rows.city = { loaded, arraysMB }
   console.log('city ready after', loaded, 'ms; arrays', arraysMB, 'MB')
-  await page.addStyleTag({ content: '#viaCard,#questCard,#callout,#labels,#film{display:none!important}' })
+  await page.addStyleTag({ content: '#viaCard,#questCard,#callout,#labels,#film' + (process.env.HUD ? '' : ',body>*:not(canvas):not(main):not(script)') + '{display:none!important}' })
   const stand = (x, z, light) =>
     page.evaluate(([x, z, light]) => {
       const { p, view, travel } = window.__t
