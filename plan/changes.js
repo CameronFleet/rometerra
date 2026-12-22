@@ -22,7 +22,7 @@ export const landmarks = {
   forumaugustus: { ...block(77, 146, -95, -30), real: [125, 118], basis: 'measured', shape: 'augustus', why: 'turned so the temple stands against the north-east wall, as it did' },
   nerva: { ...block(84, 156, -30, -3), real: [120, 45], basis: 'measured', shape: 'nerva', why: 'a corridor: the old Argiletum with walls' },
   peace: { ...block(86, 148, -3, 59), real: [137, 134], basis: 'measured', shape: 'peace', why: 'turned so the temple faces north-west, as it did' },
-  forumtrajan: { ...block(78, 170, -170, -95), real: [185, 130], basis: 'rough', shape: 'trajan', why: 'the biggest square of all, with its two half-circles' },
+  forumtrajan: { ...block(77, 170, -170, -95), real: [185, 130], basis: 'rough', shape: 'trajan', why: 'the biggest square of all, with its two half-circles' },
   ulpia: { ...block(80, 166, -200, -170), real: [170, 60], basis: 'measured', shape: 'ulpia', why: 'closes the north-west side of the square' },
   divi: { ...block(108, 134, -262, -234), real: null, basis: 'rough', shape: 'temple', why: 'its place is disputed; it only steps back to make room for the column court' },
   // The rest of the heart
@@ -92,7 +92,8 @@ export const size = {
   colosseum: { w: 135, d: 111, clear: 10, ring: 7, why: 'true proportions at 0.71' },
   circus: { w: 362.5, d: 84.5, why: 'true proportions, 600 x 140' },
   diana: { ground: 14, why: 'stands on a terrace beside its street, not on the crest' },
-  capitol: { w: 53, d: 59, clear: 8, why: 'already at full size' },
+  capitol: { w: 53, d: 62, clear: 8, terrace: { side: 6, back: 4, front: 24, wall: 5 }, why: 'full size, 53 x 62' },
+  caracalla: { w: 241, d: 234, why: 'true proportions at 0.71, so the hot room is 25 m across' },
   portunus: { w: 13.8, d: 27.8, why: 'already at full size' },
   hercules: { w: 20.9, d: 20.9, why: 'already at full size' },
 }
@@ -130,9 +131,9 @@ export const hills = [
 ]
 // The ways up on foot or by cart that are not streets already, in today's metres.
 export const climbs = [
-  { name: 'Clivus Capitolinus', kind: 'ramp', from: 'the Forum', to: 'Jupiter\u2019s steps', pts: [[-34, -34], [-66, -28], [-70, 12], [-84, 34], [-104, 34], [-92, 8], [-98, -2]] },
-  { name: 'Steps from the Holitorium side', kind: 'steps', from: 'the vegetable market', to: 'Jupiter\u2019s terrace', pts: [[-150, 40], [-134, 24], [-116, 6]] },
-  { name: 'Clivus Palatinus', kind: 'ramp', from: 'the Sacred Way', to: 'the palace', pts: [[104, 30], [118, 62], [112, 100], [92, 124]] },
+  { name: 'Clivus Capitolinus', kind: 'ramp', from: 'the Forum', to: 'Jupiter\u2019s steps', pts: [[-34, -34], [-66, -28], [-66, 6], [-77, 18], [-92, 32], [-108, 39], [-106, 20.5]] },
+  { name: 'Steps from the Holitorium side', kind: 'steps', from: 'the vegetable market', to: 'Jupiter\u2019s terrace', pts: [[-140.5, 30], [-134.8, 23], [-148.1, 1.8], [-144, -5]], y1: 26 },
+  { name: 'Clivus Palatinus', kind: 'ramp', from: 'the Sacred Way', to: 'the palace', pts: [[104, 28], [112, 54], [118, 78], [102, 97], [80, 92], [64, 108], [74, 126]] },
   { name: 'Steps from the Circus', kind: 'steps', from: 'the cattle market', to: 'the huts', pts: [[-54, 126], [-32, 136], [-6, 142]] },
 ]
 
@@ -163,3 +164,15 @@ export const forums = {
   ulpia: { parts: [], doors: [{ at: [0, 0.5], facing: 'se', wide: 10, basis: 'known', to: 'forumtrajan' }, { at: [0, -0.5], facing: 'nw', wide: 4, basis: 'likely', to: 'columncourt' }], foot: [[[0, 0.5], [0, -0.5]]] },
   columncourt: { parts: [], doors: [{ at: [0, 0.5], facing: 'se', wide: 4, basis: 'likely', to: 'ulpia' }, { at: [0, -0.5], facing: 'nw', wide: 6, basis: 'guess' }], foot: [[[0, 0.5], [0.12, 0], [0, -0.5]]] },
 }
+
+// Where two of the forums meet they share ONE wall, on this line. In the forums' own axes, new-city metres:
+// x = (a + b) / 1.41421, z = (b - a) / 1.41421. Model the wall once, 1 m thick, centred on the line; both sides are seen.
+export const sharedWalls = [
+  { between: ['caesarforum', 'forumaugustus'], from: { a: 96.25, b: -118.75 }, to: { a: 96.25, b: -71.25 } },
+  { between: ['caesarforum', 'forumtrajan'], from: { a: 96.25, b: -155 }, to: { a: 96.25, b: -118.75 } },
+  { between: ['forumaugustus', 'forumtrajan'], from: { a: 96.25, b: -118.75 }, to: { a: 182.5, b: -118.75 } },
+  { between: ['forumaugustus', 'nerva'], from: { a: 105, b: -37.5 }, to: { a: 182.5, b: -37.5 } },
+  { between: ['nerva', 'peace'], from: { a: 107.5, b: -3.75 }, to: { a: 185, b: -3.75 } },
+  { between: ['forumtrajan', 'ulpia'], from: { a: 100, b: -212.5 }, to: { a: 207.5, b: -212.5 } },
+  { between: ['ulpia', 'columncourt'], from: { a: 122.5, b: -250 }, to: { a: 185, b: -250 } },
+]

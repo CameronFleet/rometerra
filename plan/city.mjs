@@ -67,6 +67,7 @@ for (const h of rings) { const X = h.pts.map((p) => p[0]), Z = h.pts.map((p) => 
 for (const [, hx, hz, w, d, h] of kept) sweep((hx - w) * S, (hz - d) * S, (hx + w) * S, (hz + d) * S, (k, x, z) => (field[k] = Math.max(field[k], h * S * smooth(1 - ((x - hx * S) / (w * S)) ** 2 - ((z - hz * S) / (d * S)) ** 2))))
 export const bare = field.slice()
 const pads = nextLands.filter((o) => o.w > 14 || o.d > 14).map((o) => [o, o.shape === 'gardens' ? null : (o.ground ?? height(o.x, o.z))])
+for (const [o, h] of [...pads]) if (o.terrace) { const T = o.terrace, [x, z] = turn(o, [0, (T.front - T.back) / 2]); pads.push([{ ...o, x, z, w: o.w + 2 * T.side, d: o.d + T.front + T.back, ring: 1, apron: T.wall }, h]) }
 const weight = new Float32Array(field.length), raw = field.slice()
 for (const [o, h] of pads) {
   if (h === null) continue
@@ -93,11 +94,27 @@ for (let round = 0; round < 5; round++) for (const l of lines) {
   for (let i = y.length - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] + st[i + 1] * l.g)
   cut(l, y, field, weight)
 }
+// The ways up: an even climb from the street to the top, cut or banked as it needs.
+const paved = new Uint8Array(field.length)
+for (const l of lines) for (let i = 1; i < l.at.length; i++) { const a = l.at[i - 1], b = l.at[i], R = l.half + 1; sweep(Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, (k, x, z) => { if (near(x, z, a, b)[0] < R) paved[k] = 1 }) }
+const isPaved = (x, z) => paved[Math.round((z - E.z0) / 2) * E.nx + Math.round((x - E.x0) / 2)]
+const ramp = (l, target) => {
+  const at = dense(l.pts, 3), run = [0]; for (let i = 1; i < at.length; i++) run.push(run[i - 1] + Math.hypot(at[i][0] - at[i - 1][0], at[i][1] - at[i - 1][1]))
+  const y0 = l.y0 ??= height(...at[0]), y1 = l.y1 ??= height(...at.at(-1)), half = l.kind === 'steps' ? 2.5 : 3.5, R = half + 6, mine = new Map()
+  let s0 = 0; while (s0 < at.length - 2 && isPaved(...at[s0])) s0++ // the climb begins where it leaves the street
+  const from = run[s0]; l.length = run.at(-1) - from; l.rise = y1 - y0; l.yAt = (s) => y0 + (y1 - y0) * Math.max(0, (s - from) / l.length); l.runs = run
+  for (let i = 1; i < at.length; i++) { const a = at[i - 1], b = at[i]; sweep(Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, (k, x, z) => { const [d, t] = near(x, z, a, b); if (d < R && d < (mine.get(k)?.[0] ?? Infinity)) mine.set(k, [d, l.yAt(run[i - 1] + (run[i] - run[i - 1]) * t)]) }) }
+  for (const [k, [d, h]] of mine) { const t = Math.min(1, Math.max(0, (d - half) / 6)); if (weight[k] < 0.99 && !paved[k]) target[k] = h * (1 - t) + target[k] * t }
+}
+for (const l of climbs) ramp(l, field)
 // The ground as it lies before anything is levelled under buildings: hills with the streets cut in.
 export const ground = bare.slice()
 for (const l of lines) cut(l, l.at.map(([x, z]) => height(x, z)), ground)
+for (const [o, h] of pads) if (o.terrace && o.ring === 1) { const R = Math.hypot(o.w, o.d) / 2, c = Math.cos(o.yaw), s = Math.sin(o.yaw); sweep(o.x - R, o.z - R, o.x + R, o.z + R, (k, x, z) => { const a = x - o.x, b = z - o.z; if (Math.abs(a * c - b * s) < o.w / 2 + 1 && Math.abs(a * s + b * c) < o.d / 2 + 1) ground[k] = h }) }
+for (const l of climbs) ramp(l, ground)
 export const groundAt = (x, z) => { const i = Math.max(0, Math.min(E.nx - 1, Math.round((x - E.x0) / 2))), j = Math.max(0, Math.min(E.nz - 1, Math.round((z - E.z0) / 2))); return ground[j * E.nx + i] }
 
+const CROOKED_IN = new Set(['II', 'III', 'IV', 'V', 'VI', 'VIII', 'XI', 'XII', 'XIII', 'XIV'])
 // ---- Plots: joined rows along every street, back ranges round courts, lanes between, and alleys through
 export const houses = W.objects.filter((o) => o.kind === 'house')
 // How packed each region is: ranks of houses back from the street, share of plots left open, lots that are great houses.
@@ -128,11 +145,19 @@ for (const o of nextLands) put({ ...o, gap: o.clear ?? 2.5 })
 const Cl = (await import(root + '/clearings.js')).clearings, reg = await import(root + '/registry.js'); await import(root + '/quest-places.js')
 export const spots = [...Object.values(reg.places).map((p) => ['place', p.id, p.x, p.z]), ...Object.values(W.sites).filter((p) => p.type !== 'land').map((p) => ['site', p.id, p.x, p.z]), ...W.zones.map((z) => ['fight', z.name, z.x, z.z]), ...Cl.map(([x, z], i) => ['clearing', i, x, z])]
 export const keep = [...Cl.map(([x, z, r]) => [x, z, r]), ...Object.values(W.sites).filter((p) => p.type !== 'land').map((p) => [p.x, p.z, 3]), ...W.zones.filter((z) => !z.street).map((z) => [z.x, z.z, 12])].map(([x, z, r]) => [x * S, z * S, r + 1])
+// Small crossroads: a shrine or a fountain and a little open ground, about every 120 m along the streets of the old quarters.
+export const crossroads = []
+for (const l of lines) if (!l.foot && l.cls !== 'via') for (let i = 12; i < l.at.length - 8; i += 4) {
+  const [x, z] = l.at[i], q = regionOf(x, z); if (!(CROOKED_IN.has(q)) || crossroads.some((c) => Math.hypot(c.x - x, c.z - z) < 120)) continue
+  const b = l.at[i + 1], n = Math.hypot(b[0] - x, b[1] - z), side = crossroads.length % 2 ? 1 : -1, p = [x - ((b[1] - z) / n) * side * (l.half + 5), z + ((b[0] - x) / n) * side * (l.half + 5)]
+  if (nextLands.some((o) => Math.hypot(o.x - p[0], o.z - p[1]) < Math.hypot(o.w, o.d) / 2 + 6)) continue
+  crossroads.push({ id: 'crossroads-' + (crossroads.length + 1), x: p[0], z: p[1], thing: crossroads.length % 3 ? 'shrine' : 'fountain', street: l.key, q }); keep.push([...p, 6])
+}
 const riverSeg = (x, z) => { let d = Infinity; for (let i = 1; i < water.river.length; i++) d = Math.min(d, near(x, z, water.river[i - 1], water.river[i])[0]); return d }
 const wallSeg = (x, z) => { let d = Infinity; for (const l of water.walls) for (let i = 1; i < l.length; i++) d = Math.min(d, near(x, z, l[i - 1], l[i])[0]); return d }
 export const drop = (o) => { const h = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => height(...turn(o, [(a * o.w) / 2, (b * o.d) / 2]))); return Math.max(...h) - Math.min(...h) }
 export const yards = [], plots = [], refused = { slope: 0 }
-const box = [-1700, 1690, -1390, 1300]
+const box = [-1690, 1680, -1380, 1290]
 function lay(o, touching) {
   if (o.x < box[0] || o.x > box[1] || o.z < box[2] || o.z > box[3]) return false
   if (onRoad(o, 0.6) || solid(o, touching ? -0.05 : 2)) return false
@@ -166,6 +191,11 @@ const trades = (q, rich, r, place) => { // never the same house three doors runn
 }
 const insideWalls = (x, z) => G.regionAt(x / S, z / S) && !(Math.abs(x) > 1500)
 export const TOWN = (x, z) => (inServian(x, z) ? 1 : z > -760 && x < -100 && x > -900 && z < 620 && insideWalls(x, z) ? 0.8 : insideWalls(x, z) ? 0.35 : 0)
+// Crooked quarters: behind the street fronts every row and lane wanders, more the further back it lies.
+const CROOKED = { IV: 7, VIII: 6, XI: 7, XIII: 6, III: 5, II: 4, VI: 4, V: 4, XIV: 5, XII: 4, IX: 3, VII: 3 }
+const hash = (i, j) => { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n) }
+const wave = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = smooth(x - i), v = smooth(z - j); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v - 0.5 }
+const wander = (x, z, t, half) => { const a = 2 * (CROOKED[regionOf(x, z)] || 0) * Math.min(1, Math.max(0, (t - half - 15) / 22)); return a ? [x + a * wave(x / 47, z / 47), z + a * wave(x / 47 + 40, z / 47 + 17)] : [x, z] }
 const DEPTH = 12, COURT = 6.5, LANE = 5.6
 const rank = (half, r) => half + 1.1 + DEPTH / 2 + (r % 2 ? DEPTH + COURT : 0) + Math.floor(r / 2) * (2 * DEPTH + COURT + LANE)
 for (let r = 0; r < 12; r++) for (const l of lines) {
@@ -182,7 +212,8 @@ for (let r = 0; r < 12; r++) for (const l of lines) {
         if (r >= (town < 0.1 ? 1 : town < 0.5 ? Math.min(2, ranks) : ranks) || roll() < far) { if (town >= 0.5 && r < ranks) yards.push({ x: mx, z: mz, w: 8, d: 10, yaw: Math.atan2(nx, nz) }); s += 9; block += 9; continue }
         const [type, w, d] = trades(q, roll() < rich * (r % 2 ? 0.5 : 1), roll(), l.key === 'aventine-docks' || (q === 'XIV' && riverSeg(mx, mz) < 110) ? 'docks' : r ? 'back' : 'street')
         const facing = r % 2 ? 1 : -1, off = t + ((r % 2 ? 1 : -1) * (DEPTH - d)) / 2 // the front keeps the line of the row
-        const o = { x: a[0] + dx * (s + w / 2) + nx * off, z: a[1] + dz * (s + w / 2) + nz * off, w, d, yaw: Math.atan2(nx * facing, nz * facing), type, q, rank: r, street: l.key, row: `${l.key}/${i}/${side}/${r}` }
+        const bow = (e) => wander(a[0] + dx * e + nx * off, a[1] + dz * e + nz * off, t, l.half), A = bow(s), B = bow(s + w), M = bow(s + w / 2), skew = r ? Math.atan2(-(B[1] - A[1]), B[0] - A[0]) - Math.atan2(-dz, dx) : 0
+        const o = { x: M[0], z: M[1], w, d, yaw: Math.atan2(nx * facing, nz * facing) + skew, type, q, rank: r, street: l.key, row: `${l.key}/${i}/${side}/${r}` }
         if (lay(o, true)) { s += w; block += w } else { s += 3; block += 3 }
       }
     }
@@ -209,8 +240,8 @@ for (const l of lines) if (!l.foot) for (let i = 1; i < l.pts.length; i++) for (
   if (!mine.length) continue
   const S0 = mine.map((p) => (p.x - a[0]) * dx + (p.z - a[1]) * dz), from = Math.max(-6, Math.min(...S0) - 9), to = Math.min(L + 6, Math.max(...S0) + 9)
   let run = []
-  const end = () => { if (run.length > 4) backLanes.push({ key: `lane-${l.key}-${i}${side > 0 ? 'a' : 'b'}${n + 1}-${backLanes.length}`, cls: 'lane', half: 2.2, pts: [run[0], run.at(-1)] }); run = [] }
-  for (let s = from; s <= to; s += 2) { const x = a[0] + dx * s + nx * t, z = a[1] + dz * s + nz * t, o = { x, z, w: 5, d: 4.6, yaw: Math.atan2(nx, nz) }; if (solid(o, -0.05) || riverSeg(x, z) < 24 || wallSeg(x, z) < 5) end(); else run.push([x, z]) }
+  const end = () => { if (run.length > 4) backLanes.push({ key: `lane-${l.key}-${i}${side > 0 ? 'a' : 'b'}${n + 1}-${backLanes.length}`, cls: 'lane', half: 2.2, pts: run.filter((_, k) => k % 4 === 0 || k === run.length - 1) }); run = [] }
+  for (let s = from; s <= to; s += 2) { const [x, z] = wander(a[0] + dx * s + nx * t, a[1] + dz * s + nz * t, t, l.half), o = { x, z, w: 4.8, d: 4.8, yaw: Math.atan2(nx, nz) }; if (solid(o, 0) || riverSeg(x, z) < 24 || wallSeg(x, z) < 5) end(); else run.push([x, z]) }
   end()
 }
 // A door has to open on a street or lane within 6 m. A house without one becomes a yard or garden.
@@ -222,7 +253,7 @@ for (const l of lines) if (!l.foot) for (let i = 1; i < l.pts.length; i++) for (
 }
 // Open plots that really are open: clear of houses, streets and lanes, and of one another.
 export const greens = []
-for (const y of yards) { const o = { ...y, w: Math.min(y.w, 9), d: Math.min(y.d, 9) }; if (onRoad(o, 0.3) || solid(o, 0.2) || backLanes.some((l) => near(o.x, o.z, l.pts[0], l.pts[1])[0] < 7) || greens.some((g) => Math.abs(g.x - o.x) < 13 && Math.abs(g.z - o.z) < 13 && clash(g, o, 0.3))) continue; greens.push(o) }
+for (const y of yards) { const o = { ...y, w: Math.min(y.w, 9), d: Math.min(y.d, 9) }; if (onRoad(o, 0.3) || solid(o, 0.2) || backLanes.some((l) => Math.abs(l.pts[0][0] - o.x) < 260 && l.pts.some((p, i) => i && near(o.x, o.z, l.pts[i - 1], p)[0] < 7)) || greens.some((g) => Math.abs(g.x - o.x) < 13 && Math.abs(g.z - o.z) < 13 && clash(g, o, 0.3))) continue; greens.push(o) }
 export const area = (P) => Math.abs(P.reduce((s, [x, z], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * z }, 0)) / 2
 if (process.argv[1]?.endsWith('city.mjs')) {
   const by = (f) => Object.fromEntries(Object.entries(plots.reduce((a, p) => ((a[f(p)] = (a[f(p)] || 0) + 1), a), {})).sort())

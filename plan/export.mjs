@@ -1,12 +1,13 @@
 // The plan as plain JSON for the game's converter, checked before it is written.
 //   node plan/export.mjs <folder> [x0,z0,x1,z1]     (a box for a sample; without it, the whole city)
 // Metres in the new city; x east, z south; yaw as in the game's streetplan.js (toWorld); the front of anything is its +d/2 side.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import * as C from './changes.js'
 import * as K from './city.mjs'
 import { sources } from './sources.js'
+import { schedule } from './schedule.js'
 const { near, turn, clash, height, groundAt } = K, out = resolve(process.argv[2]), box = process.argv[3]?.split(',').map(Number)
 mkdirSync(out, { recursive: true })
 const r2 = (n) => Math.round(n * 100) / 100, pt = (p) => p.map(r2), inside = (x, z, r = 0) => !box || (x > box[0] - r && x < box[2] + r && z > box[1] - r && z < box[3] + r)
@@ -19,14 +20,17 @@ const problems = [], moved = []
 const lines = [...K.lines.map((l) => ({ ...l, lane: false })), ...K.backLanes.map((l) => ({ ...l, lane: true }))]
 const known = new Set(K.streets.map((s) => s.key))
 const roads = lines.filter((l) => l.pts.some((p) => inside(...p, 30))).map((l) => ({ id: l.key, key: l.key, cls: l.cls, half: l.half, pts: l.pts.map(pt), y: l.pts.map((p) => r2(height(...p))), carts: !l.foot && !l.lane && l.cls !== 'lane', steps: [], new: !known.has(l.key), status: l.lane || !known.has(l.key) || K.bent.includes(l.key) || C.roads[l.key] ? 'open' : 'firm', note: C.roads[l.key]?.note || C.lanes[l.key]?.name || (l.lane ? 'between back ranges' : K.bent.includes(l.key) ? 'bent round a landmark' : 'today’s line x 1.25') }))
-roads.push({ id: 'clivus-capitolinus', key: 'clivus-capitolinus', cls: 'street', half: 3, ...(({ pts }) => ({ pts: pts.map(pt), y: pts.map((p) => r2(height(...p))) }))(K.climbs[0]), carts: true, steps: [], new: false, status: 'open', note: 'new winding line up to Jupiter; the slope is still to be drawn into the hill' })
+roads.push({ id: 'clivus-capitolinus', key: 'clivus-capitolinus', cls: 'street', half: 3, ...(({ pts }) => ({ pts: pts.map(pt), y: pts.map((p) => r2(height(...p))) }))(K.climbs[0]), carts: true, steps: [], new: false, status: 'firm', note: 'new winding line up to Jupiter, cut into the hill' })
 for (const [i, c] of K.climbs.slice(1).entries()) roads.push({ id: ['steps-holitorium', 'clivus-palatinus', 'steps-circus'][i], key: ['steps-holitorium', 'clivus-palatinus', 'steps-circus'][i], cls: 'lane', half: 2, pts: c.pts.map(pt), y: c.pts.map((p) => r2(height(...p))), carts: false, steps: c.kind === 'steps' ? [[0, c.pts.length - 1]] : [], new: true, status: 'open', note: c.name })
 
 // ---- Landmarks
+// Height to the top: the model's, else the schedule's, else a rough one by kind so a stand-in block looks right.
+const ROUGH = { hall: 13, court: 8, theatre: 20, circus: 14, stadium: 14, baths: 18, precinct: 12, round: 12, ellipse: 16, gardens: 4, pantheon: 34, oldforum: 12, column: 25, ulpia: 25, trajan: 12, caesar: 14, augustus: 23, nerva: 14, peace: 12, twin: 22 }
+const tall = (o, g) => { const s = schedule[o.kind]?.next?.height; return g ? { h: r2(g.h * (o.kind === 'records' ? 1 / 0.7 : 1)), hBasis: 'model' } : s ? { h: r2(s), hBasis: 'schedule' } : { h: r2(ROUGH[o.shape] ? Math.min(ROUGH[o.shape], Math.max(4, Math.min(o.w, o.d) * 0.6)) : Math.max(5, o.w * 0.75)), hBasis: 'rough' } }
 const MADE = { portunus: 'exists', hercules: 'exists', records: 'exists' }, wallsOf = (o) => [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [-0.5, -0.5]].map(([u, v]) => pt(turn(o, [u * o.w, v * o.d])))
 const landmarks = K.nextLands.filter((o) => inside(o.x, o.z)).map((o) => {
   const at = (p) => turn(o, [p[0] * o.w, p[1] * o.d]), F = C.forums[o.kind], g = game.find((q) => q.id === o.kind), S = sources[o.kind]
-  const row = { id: o.kind, name: o.name, x: r2(o.x), z: r2(o.z), yaw: r2(o.yaw * 100) / 100, w: r2(o.w), d: r2(o.d), h: g ? r2(g.h * (o.kind === 'records' ? 1 / 0.7 : 1)) : null, floor: r2(o.ground ?? height(o.x, o.z)), entrances: F ? F.doors.map((d) => ({ at: pt(at(d.at)), facing: face(DIR[d.facing]), wide: d.wide, basis: d.basis, ...(d.to ? { to: d.to } : {}), ...(d.note ? { note: d.note } : {}) })) : o.kind === 'theatre' ? [{ at: pt(turn(o, [0, -o.d / 2])), facing: r2(o.yaw - Math.PI), basis: 'guess' }] : [{ at: pt(turn(o, [0, o.d / 2])), facing: r2(o.yaw), basis: 'guess' }], walkin: null, model: MADE[o.kind] || 'block', status: o.changed ? 'open' : 'firm', source: S?.links || [], note: o.why || (S?.note ?? 'today’s size x 1.25') }
+  const row = { id: o.kind, name: o.name, x: r2(o.x), z: r2(o.z), yaw: r2(o.yaw * 100) / 100, w: r2(o.w), d: r2(o.d), ...tall(o, g), floor: r2(o.ground ?? height(o.x, o.z)), entrances: F ? F.doors.map((d) => ({ at: pt(at(d.at)), facing: face(DIR[d.facing]), wide: d.wide, basis: d.basis, ...(d.to ? { to: d.to } : {}), ...(d.note ? { note: d.note } : {}) })) : o.kind === 'theatre' ? [{ at: pt(turn(o, [0, -o.d / 2])), facing: r2(o.yaw - Math.PI), basis: 'guess' }] : [{ at: pt(turn(o, [0, o.d / 2])), facing: r2(o.yaw), basis: 'guess' }], walkin: null, model: MADE[o.kind] || 'block', status: ['palatine', 'hadrian'].includes(o.kind) ? 'open' : 'firm', source: S?.links || [], sourcesOpened: !!S?.links?.length, note: o.why || (S?.note ?? 'today’s size x 1.25') }
   if (F) Object.assign(row, { parts: F.parts.map((p) => { const u = (p.u[0] + p.u[1]) / 2, v = (p.v[0] + p.v[1]) / 2, [x, z] = at([u, v]); let w = (p.u[1] - p.u[0]) * o.w, d = (p.v[1] - p.v[0]) * o.d, yaw = o.yaw; if (p.facing) { yaw = Math.atan2(...DIR[p.facing]); if (['ne', 'sw'].includes(p.facing)) [w, d] = [d, w] } return { id: `${o.kind}-${p.id}`, name: p.name, x: r2(x), z: r2(z), yaw: r2(yaw), w: r2(w), d: r2(d), h: null, floor: r2(row.floor + (p.floor || 0)), status: 'open' } }), walls: [wallsOf(o)], ways: { foot: F.foot.map((l) => l.map((p) => pt(at(p)))), carts: [] } })
   return row
 })
@@ -34,7 +38,9 @@ const landmarks = K.nextLands.filter((o) => inside(o.x, o.z)).map((o) => {
 // ---- Plots
 const TRADE = { bakery: ['PANIS'], store: ['OLEVM'], taberna: ['CAUPONA'], rooms: ['CAUPONA'], vine: ['CAUPONA'], insula: ['PISCES', 'HERBAE', 'INSVLA'], domus: ['DOMVS'], garden: ['DOMVS'], old: ['DOMVS'], fuller: ['INSVLA'] }
 const here = K.plots.filter((p) => inside(p.x, p.z)), side = (p, u, v) => { const q = { x: turn(p, [u, v])[0], z: turn(p, [u, v])[1], w: 0.5, d: 0.5, yaw: p.yaw }; return K.plots.find((o) => o !== p && Math.abs(o.x - p.x) < 20 && Math.abs(o.z - p.z) < 20 && clash(o, q, 0)) }
-const id = new Map(K.plots.map((p, i) => [p, `p${String(i + 1).padStart(4, '0')}`])), group = new Map()
+// A plot that has not moved since the version before (PLOTS=<its plots.json>) keeps its number; the rest get new ones.
+const before = JSON.parse(readFileSync(process.env.PLOTS || new URL('./v1/plots.json', import.meta.url))), old = new Map(before.map((p) => [`${Math.round(p.x)},${Math.round(p.z)},${p.model}`, p])); let fresh = Math.max(...before.map((p) => +p.id.slice(1)))
+const id = new Map(K.plots.map((p) => { const q = old.get(`${Math.round(p.x)},${Math.round(p.z)},${K.PIECE[p.type].join('/')}`), same = q && Math.hypot(q.x - p.x, q.z - p.z) < 0.3 && Math.abs(q.yaw - p.yaw) < 0.03; if (same) old.delete(`${Math.round(p.x)},${Math.round(p.z)},${q.model}`); return [p, same ? q.id : 'p' + String(++fresh).padStart(4, '0')] })), group = new Map()
 const joined = new Map(here.map((p) => [p, { left: side(p, -p.w / 2 - 0.35, 0), right: side(p, p.w / 2 + 0.35, 0), back: side(p, 0, -p.d / 2 - 0.35) }]))
 for (const p of here) if (!group.has(p)) { const todo = [p]; for (const q of todo) { if (group.has(q)) continue; group.set(q, 'g' + id.get(p).slice(1)); for (const s of ['left', 'right']) { const o = joined.get(q)?.[s]; if (o && o.row === q.row && joined.has(o)) todo.push(o) } } }
 const lucius = K.W.sites.murrius, near2 = (x, z) => here.reduce((b, p) => (Math.hypot(p.x - x, p.z - z) < Math.hypot(b.x - x, b.z - z) ? p : b), here[0])
@@ -72,10 +78,13 @@ const bad = (what, n, list = []) => { problems.push({ check: what, failed: n, ex
   }
   const D = []; for (const o of landmarks) for (const e of o.entrances) if (inside(...e.at, -6) && !reach(e.at[0] + Math.sin(e.facing) * 2.5, e.at[1] + Math.cos(e.facing) * 2.5)) D.push(`${o.id} (${e.at})`); bad('every landmark entrance can be walked to from the Forum', D.length, D)
 }
+{ // The ways up must climb evenly and touch no building or street on the way.
+  const L = []; for (const c of K.climbs) { let last = -1; const P = []; for (let i = 1; i < c.pts.length; i++) { const [p, q] = [c.pts[i - 1], c.pts[i]], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2); for (let t = 0; t < n; t++) P.push([p[0] + ((q[0] - p[0]) * t) / n, p[1] + ((q[1] - p[1]) * t) / n]) } for (const [x, z] of P) { const y = height(x, z); if (y < last - 0.6) { L.push(`${c.name} dips to ${y.toFixed(1)} at ${x.toFixed(0)}, ${z.toFixed(0)}`); break } last = Math.max(last, y); const o = K.nextLands.find((o) => clash(o, { x, z, w: 3, d: 3, yaw: 0 }, 0)); if (o) { L.push(`${c.name} meets ${o.kind}`); break } } } bad('the ways up climb evenly and are clear', L.length, L) }
 // ---- Files
 const step = 3, x0 = box ? box[0] - 30 : -1731, z0 = box ? box[1] - 30 : -1419, x1 = box ? box[2] + 30 : 1719, z1 = box ? box[3] + 30 : 1326, cols = Math.floor((x1 - x0) / step) + 1, rows = Math.floor((z1 - z0) / step) + 1, h = []
 for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) h.push(r2(groundAt(x0 + i * step, z0 + j * step)))
 save('meta', { version: out.split('/').at(-1), sample: !!box, box: box || null, scale: C.SCALE, about: [0, 0], bounds: { x: [-1733, 1718], z: [-1418, 1325] }, date: new Date().toISOString().slice(0, 10), game: execSync(`git -C ${root} rev-parse --short HEAD`).toString().trim(), plan: execSync('git rev-parse --short HEAD', { cwd: new URL('.', import.meta.url).pathname }).toString().trim(), front: '+d/2', heightsAre: 'before levelling under buildings, with the streets already cut in', highest: r2(K.field.reduce((a, b) => Math.max(a, b), 0)), counts: { roads: roads.length, landmarks: landmarks.length, plots: plots.length }, checks: problems })
+save('forums', { axes: 'x = (a + b) / sqrt 2, z = (b - a) / sqrt 2', thick: 1, shared: C.sharedWalls.map((q) => ({ ...q, line: [q.from, q.to].map(({ a, b }) => pt([(a + b) * Math.SQRT1_2, (b - a) * Math.SQRT1_2])) })) })
 save('hills', { origin: [x0, z0], step, columns: cols, rows, order: 'rows from north to south, each from west to east', status: 'open', heights: h })
 save('roads', roads); save('landmarks', landmarks); save('plots', plots)
 const at = (n) => ({ x: r2(n[0]), z: r2(n[1]) })
