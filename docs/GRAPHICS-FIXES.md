@@ -39,7 +39,7 @@ New files: `drape.js` (floors follow the hills), `ground.js` (the ground's colou
 | B13 carts in gate piers | not fixed | Not reproduced; needs a traffic pass. |
 | B14 two paving styles | not fixed | By design it changes at the edge of town (paved footways, then gravel verges); the hard line remains. |
 | B15 junction gaps | partly | The green gaps are gone with the earth ground; the shapes are unchanged. |
-| B16 stubs in the Forum | disagreed | The two streets end on the open Forum paving, as Cameron asked on 20 December. |
+| B16 stubs in the Forum | not fixed | Both streets were laid by hand (M2-W11) to open on to the Forum's paving, so there is no gap to cross, but the rounded ends still show from above. |
 | B17 twin roads | not fixed | Needs a route change on the plan. |
 | B18 blank walls | partly | Half-columns, dark openings, base and cornice on every portico-type hall (Basilica Julia, Saepta, Villa Publica and others). Castor's flank and the Regia not done. |
 | B19 portico roofs | fixed | Tiled walks on beams round an open court; columns on bases, between the panels. |
