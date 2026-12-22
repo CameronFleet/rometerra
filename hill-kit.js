@@ -163,8 +163,10 @@ export function wallThings() {
           x, y: (top(m) + low) / 2, z, r: Math.hypot(l / 2, h / 2 + 1, 3), parts, tint: PLAIN,
           box: { id: w.id, x, z, w: Math.abs(q.dx) * l + 2, d: Math.abs(q.dz) * l + 2, h: Math.max(top(t), top(t + l)) - low, boxes: [{ x: bx, z: bz, w: l, d: CAP, h: Math.max(top(t), top(t + l)) - low, base: low, yaw }] },
         })
-        // The strip behind the cap, over the bank (the ground's own jump lies under it).
-        for (let u = 0; u < l; u += 2) {
+        // The strip behind the cap, over the bank (the ground's own jump lies under it). The last rock of a cliff falls away
+        // to the ground: nothing lies level over that one, or it hangs in the air like a plank.
+        const falls = parts.some((p) => p.k === 'cliffEnd')
+        for (let u = 0; u < l && !falls; u += 2) {
           const u1 = Math.min(l, u + 2), d0 = Math.min(depthAt(q, t + u, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), d1 = Math.min(depthAt(q, t + u1, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), near = w.rock ? 0.9 : 1.7
           // Where the ground falls away again behind it, nobody should look at a bare edge: rocks and bushes stand along it.
           if (d0 > near && d1 > near) {
