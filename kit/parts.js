@@ -328,3 +328,218 @@ export function rope(b, p, q, sag = 0.4, r = 0.035, c = P.rope) {
   if (!b.fine) return
   for (let i = 0; i < n; i++) b.limb(F(i / n), F((i + 1) / n), r, r, c, 3, false)
 }
+// ---- Lived-in street walls (first made for the insula; for any street type). All work at the three levels, with one outline.
+// A steady "random" number from two others: the same at every level, unlike b.rand().
+export const fleck = (a, c = 0) => { const s = Math.sin(a * 127.1 + c * 311.7) * 43758.5453; return s - Math.floor(s) }
+// A bar standing off a wall map, from (u0, v0) to (u1, v1) in the wall's plane, `t` wide, from h0 to h1. Near: front and long edges.
+export function bar(b, map, u0, v0, u1, v1, t, h1, color, h0 = 0) {
+  const l = Math.hypot(u1 - u0, v1 - v0) || 1, x = (-(v1 - v0) / l) * t / 2, y = ((u1 - u0) / l) * t / 2
+  const A = [u0 - x, v0 - y], B = [u1 - x, v1 - y], D = [u1 + x, v1 + y], E = [u0 + x, v0 + y], F = (p, h) => map(p[0], p[1], h)
+  b.quad(F(A, h1), F(B, h1), F(D, h1), F(E, h1), color)
+  if (!b.fine) return
+  b.quad(F(A, h0), F(B, h0), F(B, h1), F(A, h1), dim(color, 0.62)); b.quad(F(E, h1), F(D, h1), F(D, h0), F(E, h0), color)
+  b.quad(F(A, h0), F(A, h1), F(E, h1), F(E, h0), dim(color, 0.8)); b.quad(F(B, h1), F(B, h0), F(D, h0), F(D, h1), dim(color, 0.8))
+}
+// An upstairs window for oldFace(). leaf: 'open' shutters flat on the wall, 'ajar' standing out, 'half' one shut, 'shut', 'lattice', 'bare', 'cloth'.
+export const casement = (u, v, w = 0.8, h = 1.15, leaf = 'open', hue = P.teal, more = {}) => ({ u0: u - w / 2, u1: u + w / 2, v0: v, v1: v + h, kind: 'casement', leaf, hue, ...more })
+function drawCasement(b, map, q, reveal) {
+  const { u0, u1, v0, v1, leaf, hue } = q, w = u1 - u0, m = (u0 + u1) / 2, D = 0.24, H = v1 - v0
+  const awake = !q.dark && leaf !== 'shut' && fleck(m, v0) < 0.62, half = w / 2
+  const plank = (at, dir, turn, c) => { // a leaf hinged at `at`, reaching along dir; turn 0 shut, pi flat on the wall
+    const k = Math.cos(turn), s = Math.sin(turn), W = half - 0.015
+    const f = (r, v, o) => map(at + dir * r * k, v, 0.04 + r * s + o)
+    if (!b.fine || (turn > 1 && turn < 3)) b.both(() => b.quad(f(0, v0 + 0.02, 0), f(W, v0 + 0.02, 0), f(W, v1 - 0.02, 0), f(0, v1 - 0.02, 0), c))
+    if (b.fine) {
+      b.both(() => b.quad(f(0, v0 + 0.02, 0.05), f(W, v0 + 0.02, 0.05), f(W, v1 - 0.02, 0.05), f(0, v1 - 0.02, 0.05), dim(c, 0.94)))
+      b.quad(f(W, v0 + 0.02, 0), f(W, v0 + 0.02, 0.05), f(W, v1 - 0.02, 0.05), f(W, v1 - 0.02, 0), dim(c, 0.8))
+      b.quad(f(0, v1 - 0.02, 0), f(0, v1 - 0.02, 0.05), f(W, v1 - 0.02, 0.05), f(W, v1 - 0.02, 0), c)
+      for (const y of [0.2, 0.78]) b.both(() => b.quad(f(0.04, v0 + H * y - 0.045, 0.075), f(W - 0.04, v0 + H * y - 0.045, 0.075), f(W - 0.04, v0 + H * y + 0.045, 0.075), f(0.04, v0 + H * y + 0.045, 0.075), dim(c, 0.62)))
+    }
+  }
+  if (b.level === 0) { if (leaf !== 'lattice' && w * H > 0.52) b.lit(awake ? 2.4 : 0, () => b.quad(map(u0, v0, 0.05), map(u1, v0, 0.05), map(u1, v1, 0.05), map(u0, v1, 0.05), leaf === 'shut' ? hue : 0x4c2a1c)); return }
+  const back = b.fine ? -D : 0.03
+  if (leaf !== 'shut') b.lit(awake ? 2.5 : 0.4, () => b.quad(map(u0, v0, back), map(u1, v0, back), map(u1, v1, back), map(u0, v1, back), awake ? 0x80492a : 0x43261a))
+  if (b.fine) {
+    b.quad(map(u0, v0, 0), map(u0, v0, -D), map(u0, v1, -D), map(u0, v1, 0), reveal); b.quad(map(u1, v0, -D), map(u1, v0, 0), map(u1, v1, 0), map(u1, v1, -D), reveal)
+    b.quad(map(u0, v1, -D), map(u1, v1, -D), map(u1, v1, 0), map(u0, v1, 0), dim(reveal, 0.7)); b.quad(map(u0, v0, 0), map(u1, v0, 0), map(u1, v0, -D), map(u0, v0, -D), reveal)
+  }
+  if (b.fine || leaf !== 'shut') bar(b, map, u0 - 0.16, v1 + 0.08, u1 + 0.16, v1 + 0.08, 0.17, 0.09, P.wood)
+  if (b.fine || (leaf !== 'shut' && leaf !== 'lattice')) bar(b, map, u0 - 0.1, v0 - 0.06, u1 + 0.1, v0 - 0.06, 0.12, 0.15, q.sill ?? P.wood)
+  if (leaf === 'open') { plank(u0, 1, pi, hue); plank(u1, -1, pi, hue) }
+  if (leaf === 'ajar') { plank(u0, 1, 1.95, hue); plank(u1, -1, 2.2, hue) }
+  if (leaf === 'half') { plank(u0, 1, pi, hue); plank(u1, -1, 0, hue) }
+  if (leaf === 'shut') { plank(u0, 1, 0, hue); plank(u1, -1, 0, hue) }
+  if (leaf === 'lattice' && b.fine) { for (const t of [1 / 3, 2 / 3]) { bar(b, map, u0 + w * t, v0, u0 + w * t, v1, 0.055, -0.05, P.pale, -0.1); bar(b, map, u0, v0 + H * t, u1, v0 + H * t, 0.055, -0.04, P.pale, -0.1) } }
+  if (leaf === 'cloth') b.flag(3, () => b.both(() => b.quad(map(u0 + 0.02, v0 + H * 0.12, 0.03), map(u1 - 0.05, v0 + H * 0.34, 0.07), map(u1 - 0.02, v1, 0.04), map(u0 + 0.02, v1, 0.04), 0xffffff)))
+  if (q.pot && b.fine) { const p = map(m + w * 0.12, v0, 0.04); b.at(p[0], p[1], p[2], () => { b.lathe([[0.09, 0], [0.14, 0.2], [0, 0.19]], 6, P.clay); b.blob(0, 0.34, 0, 0.19, 0.2, 0.19, b.jit(P.leaf, 0.1), 5) }) }
+}
+// One storey of one wall, F from faces(): like face(), with casements as well as shops and doors, and damp and soot in the plaster.
+// foot: how dark it goes at the bottom (1 = clean); only the ground floor wants it. skin: false draws the openings only, at the far level
+// (when one plain wall for the whole height has been drawn already).
+export function oldFace(b, F, v0, v1, color, holes = [], { flag = 1, step = 2.6, foot = 1, top = 0.94, skin = true } = {}) {
+  const [map, len] = F, ours = holes.filter((q) => q.kind === 'casement'), rest = holes.filter((q) => q.kind !== 'casement'), paint = (fn) => (flag ? b.flag(flag, fn) : fn())
+  if (!b.fine) {
+    if (skin || b.level) face(b, F, v0, v1, color, rest, { flag })
+    else for (const q of rest) b.lit(q.kind === 'shop' ? 1.8 : 0, () => b.quad(map(q.u0, q.v0, 0.05), map(q.u1, q.v0, 0.05), map(q.u1, q.v1, 0.05), map(q.u0, q.v1, 0.05), q.kind === 'shop' ? 0x4a281c : P.oak))
+    for (const q of ours) drawCasement(b, map, q)
+    return
+  }
+  const cut = (a, z, list) => {
+    const s = [...new Set([a, z, ...list.filter((q) => q > a && q < z)].map((q) => +q.toFixed(4)))].sort((p, q) => p - q), out = [s[0]]
+    for (let i = 1; i < s.length; i++) { const n = Math.max(1, Math.round((s[i] - s[i - 1]) / step)); for (let j = 1; j <= n; j++) out.push(s[i - 1] + ((s[i] - s[i - 1]) * j) / n) }
+    return out
+  }
+  // Upright strips between the openings' edges, each cut only by its own openings: fewer triangles than a full grid.
+  const us = cut(-len / 2, len / 2, holes.flatMap((q) => [q.u0, q.u1])), shade = (v) => (v < v0 + 0.01 ? foot : v > v1 - 0.01 ? top : 1)
+  paint(() => {
+    for (let i = 0; i < us.length - 1; i++) {
+      const m = (us[i] + us[i + 1]) / 2, own = holes.filter((q) => m > q.u0 && m < q.u1), vs = cut(v0, v1, own.flatMap((q) => [q.v0, q.v1]))
+      for (let j = 0; j < vs.length - 1; j++) {
+        const y = (vs[j] + vs[j + 1]) / 2
+        if (own.some((q) => y > q.v0 && y < q.v1)) continue
+        const lo = shade(vs[j]), hi = shade(vs[j + 1]), damp = own.some((q) => q.kind === 'casement' && Math.abs(q.v0 - vs[j + 1]) < 0.01) ? 0.86 : 1 // the streak under a sill
+        b.quad(map(us[i], vs[j], 0), map(us[i + 1], vs[j], 0), map(us[i + 1], vs[j + 1], 0), map(us[i], vs[j + 1], 0), color, lo, lo, hi * damp, hi * damp)
+      }
+    }
+  })
+  for (const q of rest) opening(b, map, q, 0xd9b48a, 0.3)
+  for (const q of ours) drawCasement(b, map, q, dim(P.sand, 0.72))
+}
+// A painted foot to a wall, broken at doors and shops.
+export function dado(b, [map, len], v0, h, color, holes = [], line) {
+  let spans = [[-len / 2, len / 2]]
+  for (const q of holes) if (q.v0 < v0 + h) spans = spans.flatMap(([a, c]) => (q.u1 <= a || q.u0 >= c ? [[a, c]] : [[a, q.u0 - 0.28], [q.u1 + 0.28, c]].filter(([p, r]) => r - p > 0.05)))
+  for (const [a, c] of spans) {
+    const n = b.fine ? Math.max(1, Math.round((c - a) / 2.6)) : 1
+    for (let i = 0; i < n; i++) { const p = a + ((c - a) * i) / n, q = a + ((c - a) * (i + 1)) / n; b.quad(map(p, v0, 0.04), map(q, v0, 0.04), map(q, v0 + h, 0.04), map(p, v0 + h, 0.04), color, 0.7, 0.7, 1, 1); if (line && b.fine) b.quad(map(p, v0 + h, 0.05), map(q, v0 + h, 0.05), map(q, v0 + h + 0.08, 0.05), map(p, v0 + h + 0.08, 0.05), line) }
+  }
+}
+// Damage and mending on a wall map, about (u, v), w by h. kind: 'rubble' or 'mud' (plaster gone, the wall showing), 'mend' (newer plaster), 'crack'.
+// Keep it clear of openings. Nothing at the far level.
+export function patch(b, map, u, v, w, h, kind = 'rubble', color) {
+  if (b.level === 0) return
+  if (kind === 'crack') { // runs from (u, v) to (u + w, v + h)
+    const n = b.fine ? 6 : 3, at = (i) => { const t = i / n, k = (i % 2 ? 1 : -1) * 0.13 * (i && i < n ? 1 : 0); return [u + w * t + k, v + h * t] }
+    for (let i = 0; i < n; i++) { const [a, c] = at(i), [d, e] = at(i + 1), r = 0.045 * (1 - i / n) + 0.02, s = 0.045 * (1 - (i + 1) / n) + 0.012; b.quad(map(a - r, c, 0.03), map(a + r, c, 0.03), map(d + s, e, 0.03), map(d - s, e, 0.03), 0x4e2f22) }
+    return
+  }
+  const n = b.fine ? 12 : 8, pts = Array.from({ length: n }, (_, i) => { const a = (i * 2 * pi) / n, k = 0.74 + 0.2 * Math.sin(a * 2 + u * 5 + v) + 0.34 * (fleck(u * 3 + Math.round(a * 4), v) - 0.3), sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) ** 0.5; return [Math.cos(a) * k * sq * w / 2, Math.sin(a) * k * sq * h / 2] })
+  const P0 = (p, k, o) => map(u + p[0] * k, v + p[1] * k, o), base = color ?? (kind === 'mend' ? P.plaster : kind === 'mud' ? 0x9c6a42 : 0x8f7353)
+  const fan = () => { for (let i = 0; i < n; i++) b.tri(map(u, v, 0.03), P0(pts[i], 1, 0.03), P0(pts[(i + 1) % n], 1, 0.03), kind === 'mend' ? dim(base, 1.1) : base) }
+  if (kind === 'mend') return b.flag(1, fan)
+  fan()
+  if (!b.fine) return
+  // The broken edge: dark above, where the plaster hangs over, pale below.
+  b.flag(1, () => { for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n], up = p[1] + q[1] > 0; b.quad(P0(p, 1, 0.035), P0(q, 1, 0.035), P0(q, 1 + 0.07 / Math.hypot(...q), 0.02), P0(p, 1 + 0.07 / Math.hypot(...p), 0.02), dim(P.plaster, up ? 0.5 : 1.12)) } })
+  const inside = (x, y) => { let hit = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [a, c] = pts[i], [d, e] = pts[j]; if (c > y !== e > y && x < ((d - a) * (y - c)) / (e - c) + a) hit = !hit } return hit }
+  const rows = Math.max(2, Math.round(h / (kind === 'mud' ? 0.2 : 0.27))), dv = h / rows, du = kind === 'mud' ? 0.42 : 0.33
+  for (let r = 0; r < rows; r++) for (let x = -w / 2 + (r % 2) * du * 0.5; x < w / 2; x += du) {
+    const y = -h / 2 + dv * (r + 0.5), cx = x + du / 2, a = du * 0.42, c = dv * 0.4
+    if (![[-a, -c], [a, -c], [a, c], [-a, c]].every(([e, f]) => inside(cx + e, y + f))) continue
+    const k = (i) => (kind === 'mud' ? 1 : 0.72 + 0.32 * fleck(cx * 9 + i, y * 7)), tone = kind === 'mud' ? 0xbb8354 : [P.tufa, P.tufaDark, 0xc9ac80][Math.floor(fleck(cx, y + u) * 3)]
+    b.quad(map(u + cx - a * k(0), v + y - c * k(1), 0.05), map(u + cx + a * k(2), v + y - c * k(3), 0.05), map(u + cx + a * k(4), v + y + c * k(5), 0.05), map(u + cx - a * k(6), v + y + c * k(7), 0.05), b.jit(tone, 0.07))
+  }
+}
+// Half-timbering (opus craticium) laid on a wall between v0 and v1: `bays` upright panels, a rail across the middle, braces where there is room
+// (brace: 'near' leaves them out of the middle version; far: true keeps the posts, 2 triangles each, in the distant one).
+// Posts step aside for openings.
+export function timbered(b, [map, len], v0, v1, holes = [], { bays = 5, t = 0.17, h = 0.07, color = P.wood, rail = 0.45, brace = true, tops = true, far = false } = {}) {
+  const e = len / 2 - t / 2, us = []
+  for (let i = 0; i <= bays; i++) {
+    let u = -e + (2 * e * i) / bays
+    for (const q of holes) if (u > q.u0 - t && u < q.u1 + t) u = u < (q.u0 + q.u1) / 2 ? q.u0 - t * 0.6 : q.u1 + t * 0.6
+    if (!us.some((p) => Math.abs(p - u) < t * 1.5)) us.push(u)
+  }
+  if (b.level || far) for (const u of us) bar(b, map, u, v0, u, v1, t, h, color)
+  if (tops) for (const v of [v0 + t / 2, v1 - t / 2]) bar(b, map, -len / 2, v, len / 2, v, t, h + 0.02, color)
+  if (!b.level) return
+  const y = v0 + (v1 - v0) * rail
+  for (let i = 0; i < us.length - 1; i++) {
+    const a = us[i] + t / 2, c = us[i + 1] - t / 2, full = holes.some((q) => q.u1 > a && q.u0 < c)
+    if (holes.some((q) => q.u1 > a && q.u0 < c && y > q.v0 - 0.15 && y < q.v1 + 0.15)) continue
+    bar(b, map, a, y, c, y, t * 0.8, h - 0.015, color)
+    if (brace && (b.fine || brace !== 'near') && !full && c - a > 0.7) { const s = (us[i] + us[i + 1]) / 2 > 0 ? 1 : -1; bar(b, map, s > 0 ? c : a, v0 + t, s > 0 ? a : c, y - t * 0.4, t * 0.75, h - 0.03, color) }
+  }
+}
+// A wooden balcony on a wall at z looking to +z (turn it with b.at): floor at y, w wide, `reach` deep. rail: 'bars', 'cross' or 'boards'.
+// ends: which sides have a rail. props: struts below. head: height of a small tiled roof over it, on posts.
+// bays: how many between posts (and struts), to keep them clear of windows below.
+export function gallery(b, x, y, z, w, { reach = 1.05, rail = 'bars', color = P.wood, pale = P.pale, ends = 'lr', struts = true, head = 0, high = 0.95, bays } = {}) {
+  const zo = z + reach - 0.07, n = bays || Math.max(1, Math.round(w / 1.7)), X = (i) => x - w / 2 + 0.07 + ((w - 0.14) * i) / n
+  b.box(x, y - 0.12, z + reach / 2, w, 0.12, reach, color, b.level ? 'flrtd' : 'ftd')
+  if (b.fine) for (let i = 0; i <= n; i++) { b.box(X(i), y - 0.28, z + reach / 2 + 0.05, 0.14, 0.16, reach + 0.1, dim(color, 0.85), 'flrd'); if (struts) b.limb([X(i), y - 1, z], [X(i), y - 0.2, z + reach * 0.8], 0.06, 0.06, color, 4, false) }
+  if (!b.level) { b.box(x, y + high - 0.1, zo, w, 0.1, 0.1, color, 'f'); if (rail === 'boards') b.box(x, y + 0.05, zo, w, high - 0.15, 0.05, pale, 'f') }
+  else {
+    for (let i = 0; i <= n; i++) b.box(X(i), y, zo, 0.11, head || high, 0.11, color, b.fine ? 'fblr' : 'fr')
+    b.box(x, y + high - 0.04, zo, w, 0.09, 0.14, color, b.fine ? 'fblrtd' : 'ft')
+    const side = (s) => [(u, v, h) => [x + s * (w / 2 - 0.05 + h), y + v, z + reach / 2 - s * u], reach - 0.14], runs = [[(u, v, h) => [x + u, y + v, zo + h], w - 0.2]]
+    if (b.fine && ends.includes('l')) runs.push(side(-1)); if (b.fine && ends.includes('r')) runs.push(side(1))
+    if (!b.fine) for (const s of [-1, 1]) if (ends.includes(s < 0 ? 'l' : 'r')) { const X0 = x + s * (w / 2 - 0.05); b.quad([X0, y + high - 0.12, z], [X0, y + high - 0.12, zo], [X0, y + high, zo], [X0, y + high, z], color) }
+    runs.forEach(([map, len], k) => {
+      if (k) bar(b, map, -len / 2, high, len / 2, high, 0.09, 0.05, color, -0.05)
+      const m = Math.max(2, Math.round(len / (rail === 'bars' ? (b.fine ? 0.3 : 0.75) : rail === 'boards' ? 0.32 : 0.95)))
+      for (let i = 0; i < m; i++) {
+        const u = -len / 2 + (len * (i + 0.5)) / m, r = len / m
+        if (rail === 'bars') b.both(() => { b.quad(map(u - 0.035, 0, 0), map(u + 0.035, 0, 0), map(u + 0.035, high - 0.04, 0), map(u - 0.035, high - 0.04, 0), pale); if (b.fine) b.quad(map(u, 0, -0.035), map(u, 0, 0.035), map(u, high - 0.04, 0.035), map(u, high - 0.04, -0.035), pale) })
+        if (rail === 'boards') b.both(() => b.quad(map(u - r * 0.46, 0.06, 0), map(u + r * 0.46, 0.06, 0), map(u + r * 0.46, high - 0.1 + 0.05 * (i % 2), 0), map(u - r * 0.46, high - 0.1 + 0.05 * (i % 2), 0), b.fine ? b.jit(pale, 0.1) : pale))
+        if (rail === 'cross') b.both(() => { for (const s of [-1, 1]) bar(b, map, u - (s * r) / 2, 0.05, u + (s * r) / 2, high - 0.08, 0.06, 0.02 * s, pale, 0.02 * s - 0.03) })
+      }
+    })
+  }
+  if (head) { b.box(x, y + head - 0.02, zo, w + 0.1, 0.13, 0.13, color, b.fine ? 'fblrtd' : 'f'); slope(b, (u, s, h) => [x + (w / 2 + 0.25) * (2 * u - 1), y + head + 0.08 + 0.5 * s + h, z + (reach + 0.3) * (1 - s)], w + 0.5, reach + 0.3) }
+}
+// A raking timber holding up a wall: foot [x, z] on the ground, head [x, y, z] on the wall, `out` [x, z] the way the wall looks.
+export function prop(b, foot, head, out = [1, 0], r = 0.13, color = P.wood) {
+  const n = b.fine ? 6 : 3, s = Math.atan2(out[0], out[1])
+  b.limb([foot[0], 0.06, foot[1]], head, r * 1.1, r, color, n, b.fine)
+  b.at(head[0], head[1] - 0.55, head[2], () => b.box(0, 0, 0, 0.36, 0.95, 0.12, dim(color, 0.85), b.fine ? 'flrtd' : 'f'), s)
+  if (b.fine) b.at(foot[0], 0, foot[1], () => { b.box(0, 0, 0, 0.55, 0.12, 0.75, P.oak); b.box(0, 0.1, 0.24, 0.3, 0.16, 0.16, P.pale) }, s)
+}
+// Washing on a line from p to q (both must be fixed to something). items: [t along 0..1, width, drop, colour or null for the cloth tint, 'tunic'?].
+export function washing(b, p, q, items, sag = 0.18) {
+  const F = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - sag * 4 * t * (1 - t), p[2] + (q[2] - p[2]) * t], l = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1
+  if (b.fine) rope(b, p, q, sag, 0.022)
+  else if (b.level) for (let i = 0; i < 2; i++) { const a = F(i / 2), c = F((i + 1) / 2); b.both(() => b.quad(a, c, [c[0], c[1] + 0.04, c[2]], [a[0], a[1] + 0.04, a[2]], P.rope)) }
+  const nx = -(q[2] - p[2]) / l, nz = (q[0] - p[0]) / l
+  b.sway(0.05, () => { for (const [t, w, drop, c, cut] of items) {
+    const draw = () => b.both(() => {
+      const a = F(t - w / 2 / l), d = F(t + w / 2 / l), low = (k, e, o) => [a[0] + (d[0] - a[0]) * k + nx * o, (a[1] + d[1]) / 2 - drop * e, a[2] + (d[2] - a[2]) * k + nz * o], c0 = c ?? 0xffffff
+      if (cut && b.level) { b.quad(low(0, 0.36, 0.02), low(1, 0.36, 0.02), d, a, c0); b.quad(low(0.2, 1, 0.07), low(0.8, 1, 0.05), low(0.78, 0.36, 0.02), low(0.22, 0.36, 0.02), dim(c0, 0.94)); return }
+      if (!b.fine) return b.quad(low(0, 1, 0.04), low(1, 1, 0.04), d, a, c0)
+      b.quad(low(0.02, 0.5, 0.05), low(0.98, 0.5, -0.02), d, a, c0); b.quad(low(0, 1, -0.02), low(1, 0.97, 0.08), low(0.98, 0.5, -0.02), low(0.02, 0.5, 0.05), dim(c0, 0.93))
+    })
+    c ? draw() : b.flag(3, draw)
+  } })
+}
+// A pole pushed out over a sill at (u, v) of a wall map, with a cloth over it.
+export function washPole(b, map, u, v, reach = 1.1, c = null, w = 0.7, drop = 0.85) {
+  if (!b.level) return
+  const y = (h) => v + 0.05 + h * 0.12, A = map(u, y(-0.1), -0.1), B = map(u, y(reach), reach)
+  b.limb(A, B, 0.035, 0.03, P.pale, b.fine ? 5 : 3, false)
+  const h0 = reach - w - 0.08, draw = () => b.both(() => { for (const s of b.fine ? [-1, 1] : [1]) b.quad(map(u + 0.07 * s, y(h0) - drop * (s > 0 ? 1 : 0.7), h0), map(u + 0.07 * s, y(h0 + w) - drop * (s > 0 ? 0.95 : 0.72), h0 + w), map(u, y(h0 + w) + 0.04, h0 + w), map(u, y(h0) + 0.04, h0), c ?? 0xffffff) })
+  b.sway(0.04, () => (c ? draw() : b.flag(3, draw)))
+}
+// A hipped roof over w by d (ridge along the longer side), eaves at y, on rafters. No gables to close.
+export function hipped(b, x, z, w, d, y, { rise = 0.42, out = 0.5, pitch, row } = {}) {
+  const turn = d > w, L = Math.max(w, d) / 2 + out, S = Math.min(w, d) / 2 + out, lift = S * rise, y0 = y - out * rise, R = L - S
+  b.at(x, 0, z, () => {
+    const wide = b.level === 1 ? 0.6 : 1, cl = (v, m) => Math.max(-m, Math.min(m, v)), run = Math.hypot(S, lift)
+    if (!b.level) b.flag(2, () => { for (const k of [1, -1]) { const c = 0xc65c36, h = y0 + 0.14, t = h + lift; b.quad([-k * L, h, k * S], [k * L, h, k * S], [k * R, t, 0], [-k * R, t, 0], c); b.tri([k * L, h, k * S], [k * L, h, -k * S], [k * R, t, 0], dim(c, 0.94)) } })
+    else for (const k of [1, -1]) { // tiles keep their lines and are cut at the hips
+      slope(b, (u, s, h) => [k * cl(L * (2 * u - 1), L - S * s), y0 + 0.08 + lift * s + h, k * S * (1 - s)], 2 * L * wide, run, { pitch, row })
+      slope(b, (u, s, h) => [k * (L - S * s), y0 + 0.08 + lift * s + h, -k * cl(S * (2 * u - 1), S * (1 - s))], 2 * S * wide, run, { pitch, row })
+    }
+    if (R > 0.05 && b.level) ridge(b, [-R, y0 + lift + 0.12, 0], [R, y0 + lift + 0.12, 0])
+    if (b.level) b.flag(2, () => { for (const a of [-1, 1]) for (const c of [-1, 1]) for (let i = 0, n = b.fine ? 5 : 1; i < n; i++) { const p = (t) => [a * (L - S * t), y0 + 0.13 + lift * t, c * S * (1 - t)]; b.limb(p(i / n), p((i + 1) / n), 0.21, 0.17, b.jit(0xf08a52, 0.07), b.fine ? 5 : 3, b.fine && !i) } })
+    if (!b.fine) return
+    for (const c of [-1, 1]) { for (let i = 0, n = Math.round((2 * (L - out)) / 1.4); i <= n; i++) b.at(-(L - out) + (2 * (L - out) * i) / n, y - out * rise * 0.5 - 0.12, c * (S - out * 0.55), () => b.box(0, 0, 0, 0.13, 0.14, out, P.wood, 'flrd'), 0, 1, c * Math.atan(rise))
+      b.at(c * (L - out * 0.55), 0, 0, () => { for (let i = 0, n = Math.round((2 * (S - out)) / 1.4); i <= n; i++) b.at(-(S - out) + (2 * (S - out) * i) / n, y - out * rise * 0.5 - 0.12, 0, () => b.box(0, 0, 0, 0.13, 0.14, out, P.wood, 'flrd'), 0, 1, Math.atan(rise)) }, (c * pi) / 2) }
+  }, turn ? pi / 2 : 0)
+}
+// A pier of dressed tufa up a wall map, from u0 to u1.
+export function pier(b, map, u0, u1, v0, v1, color = P.tufa, h = 0.1) {
+  if (!b.fine) return b.quad(map(u0, v0, h), map(u1, v0, h), map(u1, v1, h), map(u0, v1, h), dim(color, 0.95))
+  const rows = rowsOf(v0, v1, 0.66), f = (u, v, o) => map(u, v, h + o)
+  b.courses(f, u0, u1, rows, (i) => (i % 2 ? (u1 - u0) * 0.62 : 9), { color, vary: 0.09, joint: 0.035, sunk: 0.035, jointShade: 0.6 })
+  for (const u of [u0, u1]) b.quad(map(u, v0, 0), map(u, v0, h), map(u, v1, h), map(u, v1, 0), dim(color, 0.8))
+}
