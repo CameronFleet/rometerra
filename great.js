@@ -519,7 +519,7 @@ function passage(u, v) {
 }
 export const greats = PLAN
   ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
-      const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
+      const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id) || PLAN.small.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.mid ??= 0
