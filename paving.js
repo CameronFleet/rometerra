@@ -354,8 +354,9 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     yield
   }
   // The squares before the great buildings (four corners each), in slabs that lie just under any street across them.
-  if (PLAN) for (const { poly: [a, b, c, d] } of PLAN.paved) {
-    const n = Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - d[0], c[1] - d[1])) / 3), m = Math.ceil(Math.max(Math.hypot(d[0] - a[0], d[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / 3)
+  if (PLAN) for (const { id, poly: [a, b, c, d] } of PLAN.paved) {
+    const step = /^foot-/.test(id) ? 1.5 : 3 // (at the foot of a hill the ground bends)
+    const n = Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - d[0], c[1] - d[1])) / step), m = Math.ceil(Math.max(Math.hypot(d[0] - a[0], d[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / step)
     const at = (i, j) => { const u = i / n, v = j / m; return [0, 1].map((k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v) }
     const turn = Math.atan2(b[1] - a[1], b[0] - a[0]), C = Math.cos(turn), S = Math.sin(turn)
     for (let i = 0; i < n; i++) {
@@ -363,6 +364,8 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         const [x, z] = at(i + 0.5, j + 0.5)
         if (skip(x, z) || onStair(x, z, 1)) continue
         const Q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]
+        // (nor where the ground makes a step under it)
+        { const y = Q.map(([p, q]) => elevation(p, q)); if (step < 2 && Math.max(...y) - Math.min(...y) > 0.18) continue }
         // (not under a terrace wall or its bank)
         if ([[x, z], ...Q].some(([p, q]) => wallsNear(p, q).some((w) => { const o = byWall(w, p, q, 6); return o && o.back > -0.3 && o.back < 4 }))) continue
         quad(tile(x, z).slab, ...Q.map((p) => [p[0], 0.034, p[1]]), Q.map(([x, z]) => [(x * C + z * S) / SCALE, (z * C - x * S) / SCALE]))
