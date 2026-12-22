@@ -282,7 +282,7 @@ function tumulus(k) {
   cyl(0, 4.95, 0, 10, 5.4, stone, 24)
   cyl(0, 7.74, 0, 10.56, 0.45, shadow, 24)
   cyl(0, 8.16, 0, 10.9, 0.44, ivory, 24)
-  cyl(0, 10.01, 0, 10.1, 3.3, leaf[1], 24, 0.38)
+  cyl(0, 10.01, 0, 10.1, 3.3, k.grow ? 0x94aa62 : leaf[1], 24, 0.38)
   for (let i = 1; i < 24; i++) {
     const a = i * halfTurn / 12
     const x = Math.sin(a), z = Math.cos(a)
@@ -291,9 +291,12 @@ function tumulus(k) {
     rock(x * 10.39, 6.63, z * 10.39, 0.28, 0.28, 0.28, bronze)
   }
   for (const s of sides) {
-    cyl(s * 2, 12.4, 0, 0.26, 2, dark)
-    rock(s * 2, 15, 0, 1.26, 3.5, 1.26, leaf[3])
-    rock(s * 2, 17, 0, 0.8, 2.7, 0.8, leaf[1])
+    if (k.grow) k.grow('cypressB', s * 2, 11.4, 0, { s: 1.05, yaw: s })
+    else {
+      cyl(s * 2, 12.4, 0, 0.26, 2, dark)
+      rock(s * 2, 15, 0, 1.26, 3.5, 1.26, leaf[3])
+      rock(s * 2, 17, 0, 0.8, 2.7, 0.8, leaf[1])
+    }
     jar(k, s * 6, 1.35, 9.8, 1.7, ivory, bronze)
   }
   door(k, 0, 1.35, 10.1, 3, 3.6)
@@ -326,7 +329,8 @@ function fountain(k) {
     for (const s of sides) rock(x + s * 0.27, 4.62, -0.47, 0.12, 0.13, 0.1, ivory)
     cyl(x, 4.11, -0.38, 0.25, 0.72, gold, 10, 1, 0, 0, halfTurn / 2)
     cyl(x, 3.12, 0, 0.1, 1.94, 0x9ddbdd, 6)
-    for (let i = 0; i < 4; i++) rock(x + i * 0.35 - 0.5, 6.78, -2, 0.56, 0.35, 0.66, leaf[i])
+    if (k.grow) k.grow('bouquet', x, 6.5, -2, { s: 1.2, yaw: x })
+    else for (let i = 0; i < 4; i++) rock(x + i * 0.35 - 0.5, 6.78, -2, 0.56, 0.35, 0.66, leaf[i])
   }
 }
 
@@ -442,7 +446,8 @@ function stelae(k) {
     rock(x, h - 1.34, 0.1, 0.86, 0.43, 0.46, ivory)
     for (const s of sides) box(x + s * 0.63, h + 1.13, -1, 1.58, 0.26, 2, ivory, -s * 0.46)
     jar(k, x, 0.64, 2, 0.83, wine, clay)
-    for (let j = -1; j <= 1; j++)
+    if (k.grow) k.grow('bouquet', x, 1.95, 2, { s: 0.75, yaw: x })
+    else for (let j = -1; j <= 1; j++)
       rock(x + 0.24 * j, 2.15, 2, 0.18, 0.59, 0.2, leaf[j + 1], -j * 0.55)
   }
 }

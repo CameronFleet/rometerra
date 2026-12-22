@@ -70,10 +70,12 @@ test('a save made anywhere inside opens at the same spot', () => {
       assert.deepEqual([back?.x, back?.z], [x, z], o.id)
     }
 })
+// People only to look at: the Basilica Aemilia's shopkeepers behind their counters, and those up on its terrace.
+const shown = (o, [u, v, , , up]) => o.id === 'aemilia' && (up !== undefined || (v > 5 && v < 8 && o.height(u, v) === null))
 test('every spot a job may use can be reached on foot from the Forum, and none is on the seats', () => {
   assert.ok(spots.length > 15)
   assert.ok(!spots.some((q) => /third rank|seat with the view/i.test(q.name)))
-  const all = [...spots, ...greats.flatMap((o) => o.people.map(([u, v, , who]) => ({ building: o.id, name: who, ...without(o, u, v) })))]
+  const all = [...spots, ...greats.flatMap((o) => o.people.filter((q) => !shown(o, q)).map(([u, v, , who]) => ({ building: o.id, name: who, ...without(o, u, v) })))]
   for (const q of all) {
     const near = []
     for (let x = Math.floor(q.x) - 1; x <= q.x + 2; x++) for (let z = Math.floor(q.z) - 1; z <= q.z + 2; z++) if (walkable(x, z) && Math.hypot(x - q.x, z - q.z) < 1.6) near.push({ x, z })
@@ -126,8 +128,6 @@ const GATES = [
   ['forumaugustus', 64.17, -117.38, 0.79],
   ['forumaugustus', 63.11, -194.81, 2.36],
   ['forumaugustus', 83.97, -173.95, 2.36],
-  ['caesarforum', -9.35, -91.41, 0.79],
-  ['caesarforum', -7.09, -93.67, 0.79],
   ['caesarforum', 13.84, -114.6, 0.79],
   ['caesarforum', 16.1, -116.87, 0.79],
   ['caesarforum', -42.48, -113.19, -0.79],
@@ -170,7 +170,7 @@ test('no street event is set up in a great building', () => {
 })
 test('no landmark stands there twice: a mark with a real building has no statue or old arch of its own', () => {
   const kept = shrines.filter((m) => !m.landmark)
-  for (const m of kept) assert.equal(greatAt(m.x, m.z), null, m.name + ' stands in a great building')
+  for (const m of kept) { const { x, z } = things.get(m.id) || m; if (!m.gone && (!m.stands || things.has(m.id))) assert.equal(greatAt(x, z), null, m.name + ' stands in a great building') }
   for (const [id, name] of [['arch-titus', /Titi$/], ['arch-constantine', /Arcus Constantini$/], ['ulpia', /Columna Traiani/], ['forumtrajan', /Equus Traiani/], ['capitol', /Capitolinus/], ['theatre', /^Templum Veneris/], ['forumaugustus', /Mars Ultor/], ['caesarforum', /Genetrix/]])
     if (every.some((o) => o.id === id)) assert.ok(!kept.some((m) => name.test(m.name)), id)
   // Nor is a plain building left where a finished one stands.
@@ -178,7 +178,7 @@ test('no landmark stands there twice: a mark with a real building has no statue 
   for (const o of plain) assert.equal(greatAt(o.x, o.z), null, o.id)
   for (const o of every) assert.ok(objects.filter((q) => q.kind === o.id).length <= 1, o.id)
   // Nor a statue beside a building of the same name, and the rest are a shrine, a fountain or a stone, out of everybody's way.
-  const lone = kept.filter((m) => !m.stands && !/Arcus|Porta |Septizodium|Colossus|Obeliscus|Columna|Sepulcrum Cestii|Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum|Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(m.name))
+  const lone = kept.filter((m) => !m.stands && !m.gone && !m.own && !/Arcus|Porta |Septizodium|Colossus|Obeliscus|Columna|Sepulcrum Cestii|Templum |Bona Dea|Fortis Fortunae|Hercules Custos|Sacellum|Fons|Nymphaeum|Thermae|Castellum|Cloaca|Meta Sudans/.test(m.name))
   assert.deepEqual(lone.map((m) => m.name), [], 'no mark is the plain statue')
   assert.ok(things.size > 35, things.size + ' things')
   for (const [id, t] of things) {
@@ -202,6 +202,15 @@ test('an arch is solid beside the road and open on it', () => {
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
     for (const [u, v, w, d, from] of o.boxes) if (from < 1 && w > 2 && d > 2) { const c = without(o, u, v); assert.ok(!walkable(Math.round(c.x), Math.round(c.z)), o.id + ': a pier he can walk into') }
     assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base - o.height(0, 0)) < 0.1, o.id + ': its road, or its own floor up the steps, at the right height')
+  }
+})
+test('he can walk up to the counter of every open shop in the Basilica Aemilia', async () => {
+  const { keepers } = await import('../tools/street/plan/aemilia.js'), o = greats.find((q) => q.id === 'aemilia')
+  assert.equal(keepers.length, 10)
+  for (const { bay, customer: [u, v] } of keepers) {
+    const p = without(o, u, v), near = []
+    for (let x = Math.floor(p.x) - 1; x <= p.x + 2; x++) for (let z = Math.floor(p.z) - 1; z <= p.z + 2; z++) if (walkable(x, z) && Math.hypot(x - p.x, z - p.z) < 1.1) near.push({ x, z })
+    assert.ok(near.some((to) => { const q = route(sites.records.arrive, to)?.at(-1); return q && q.x === to.x && q.z === to.z }), 'bay ' + bay + ': no way to its counter')
   }
 })
 test('those who stroll and stand in the forums do it on the floor, clear of walls and of each other', () => {

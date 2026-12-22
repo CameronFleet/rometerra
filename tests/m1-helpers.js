@@ -21,6 +21,17 @@ export const sizes = {
 // Console noise that is not a game error (network for the optional multiplayer socket, missing favicons).
 export const benign = /Failed to load resource|WebSocket|favicon/
 
+// The page picks its map by its address, not by ROME_MAP: without this a playtest run for the bigger city would play today's.
+export function onMap(page) {
+  if (process.env.ROME_MAP !== '2') return page
+  const go = page.goto.bind(page)
+  page.goto = (to, options) => {
+    const at = new URL(to)
+    if (!at.searchParams.has('map')) at.searchParams.set('map', '2')
+    return go(at.href, options)
+  }
+  return page
+}
 export async function boot() {
   process.env.PORT = '0'
   process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
@@ -28,6 +39,13 @@ export async function boot() {
   const { default: server } = await import('../server.js')
   if (!server.listening) await once(server, 'listening')
   const browser = await webkit.launch()
+  const single = browser.newPage.bind(browser), room = browser.newContext.bind(browser)
+  browser.newPage = async (o) => onMap(await single(o))
+  browser.newContext = async (o) => {
+    const ctx = await room(o), add = ctx.newPage.bind(ctx)
+    ctx.newPage = async () => onMap(await add())
+    return ctx
+  }
   const url = 'http://127.0.0.1:' + server.address().port
   const close = async () => {
     await browser.close().catch(() => {})

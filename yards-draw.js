@@ -24,6 +24,7 @@ export function drawYard(y, kit) {
       for (const [u, v, a, b] of [[0, -d / 2, w, 0.36], [-w / 2, 0, 0.36, d], [w / 2, 0, 0.36, d]]) B(u, 0.26, v, a, 0.62, b, tufa[(n(1) * 3) | 0])
       B(-w / 2, 0.62, -d / 2, 0.6, 0.24, 0.6, tufa[2])
       B(w / 2, 0.62, -d / 2, 0.6, 0.24, 0.6, tufa[2])
+      if (kit.grown) break // (the bigger city's beds: plants.js)
       const crop = (n(2) * 4) | 0
       for (let i = 0; i < 4; i++) {
         const u = (i - 1.5) * 1.6
@@ -105,6 +106,11 @@ export function drawYard(y, kit) {
       if (n(7) < 0.5) B(1, 0.3, -0.1, 0.6, 0.6, 0.6, 0xad8455, 0, 0.3)
       break
     case 'weeds':
+      if (kit.sprout) {
+        kit.sprout('weeds', y.x, -0.02, y.z, 1.05, y.yaw)
+        if (n(20) < 0.5) R(0.5, 0.06, 0.3, 0.3, 0.2, 0.26, 0xa5977c)
+        break
+      }
       for (let i = 0; i < 7; i++) {
         const a = n(i) * 6.3,
           r = n(i + 9) * 1.4

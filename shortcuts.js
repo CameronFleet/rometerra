@@ -4,7 +4,8 @@
 // a requirement (Athletics level and quests done) and a kind for the animation. Locked ones
 // show on the map with a lock and their requirement. Unlocked ones are taken from the map or
 // on foot at either end, and the Go/walk planner uses them when they save enough. Pure: no DOM.
-import { MAP, SCALE, spots } from './extent.js'
+import { MAP, SCALE } from './extent.js'
+import { placed } from './city-turn.js'
 import { moved } from './places-2.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
@@ -25,7 +26,7 @@ export const shortcuts = [
   row('subura-roofs-east', 'suburaEast', 'roofs', 30, 'Subura ↔ Esquiline gate', [[238, -18], [400, -127], [560, -236]]),
 ]
 for (const c of shortcuts) {
-  c.line = spots(c.line)
+  c.line = c.line.map(([x, z]) => placed(x, z))
   for (const [i, end] of [[0, 'from'], [c.line.length - 1, 'to']]) {
     const to = moved('shortcut:' + c.id + ':' + end)
     if (to) c.line[i] = [to.x, to.z]

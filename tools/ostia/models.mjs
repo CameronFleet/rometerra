@@ -3,6 +3,13 @@
 // The evidence for what is built is at the top of ostia.js; colours and small fittings are guessed throughout.
 import { atticBase, ionic, lionHead, brazier, hanging, gable, garland, oxSkull } from '../landmarks/kit.js'
 import { P, C, dim, mix, pi, lamp, faces, face, shop, door, win, slit, walls, slope, ridge, pitched, lean, awning, band, wallLamp, stones, rowsOf, archway, spandrel, merlons, amphora, sack, hull, rope } from './parts.mjs'
+import hortiKit from '../street/models/horti.js' // the greenery kit: what grows here is the same as in Rome
+import { blades, bush as leafy, lump, FRESH, DRY, MASTIC, MYRTLE } from '../street/models/horti.js'
+import plantKit from '../street/models/plants.js'
+const horti = hortiKit.pieces, plants = plantKit.pieces, OAK = [0x3a522e, 0x527039, 0x76934a], VINE = [0x5d8036, 0x7f9f42, 0xa3bc55]
+// A piece of the kit, near; from afar its middle version (Ostia has two).
+const kitPart = (k, size = 1, far = 1) => (b, x = 0, z = 0) => { b.level = b.fine ? 2 : far; b.at(x, 0, z, () => (horti[k] || plants[k]).draw(b), 0, size); delete b.level }
+const crown = (b, x, y, z, r, h, tones, s) => lump(b, [x, y, z], [r, h, r], { n: b.fine ? 6 : 5, k: b.fine ? 2 : 1, rag: 0.2, tones, s, under: 0.7 })
 const both = [-1, 1]
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 
@@ -41,7 +48,7 @@ function houseB(b) { // a tall back and a low front with a terrace, a pergola an
   for (const x of [-3.9, 0.6, 5.1]) for (const z of [1.2, 5.8]) b.box(x, 4.06, z, 0.17, 2.5, 0.17, P.wood, 'fblr')
   for (const z of [1.2, 5.8]) b.box(0.6, 6.5, z, 10, 0.16, 0.16, P.wood)
   if (b.fine) for (let i = 0; i < 9; i++) b.box(-3.9 + i * 1.12, 6.64, 3.5, 0.1, 0.1, 5.6, P.wood)
-  b.sway(0.03, () => { for (let i = 0; i < (b.fine ? 22 : 6); i++) b.blob(-3.8 + b.rand() * 8.8, 6.75, 1.2 + b.rand() * 4.6, 0.75 + b.rand() * 0.4, 0.26, 0.7, b.jit([P.leaf, P.leafDark, 0x8aa04a][i % 3], 0.12), b.fine ? 5 : 4) })
+  b.sway(0.03, () => { for (let i = 0; i < (b.fine ? 22 : 6); i++) crown(b, -3.8 + b.rand() * 8.8, 6.75, 1.2 + b.rand() * 4.6, 0.75 + b.rand() * 0.4, 0.28, VINE, i) })
   // stair up the open side
   const S = b.fine ? 13 : 4
   for (let i = 0; i < S; i++) b.box(-6.15, 0, 6.6 - (6.5 * (i + 0.5)) / S, 1.7, (3.95 * (i + 1)) / S, 6.5 / S, b.fine ? b.jit(P.travertine, 0.05) : P.travertine, 'flrt')
@@ -88,8 +95,8 @@ function yard(b) { // a back yard: a low wall, a lean-to with a hutch, jars, woo
   for (let i = 0; i < 3; i++) amphora(b, 1.1 + i * 0.55, 0, -2.8, 0.95, b.jit(P.clay, 0.1))
   if (b.fine) for (let r = 0; r < 2; r++) for (let i = 0; i < 5 - r; i++) b.limb([3.1, 0.18 + r * 0.32, -2.4 + (i + r / 2) * 0.38], [4, 0.18 + r * 0.32, -2.4 + (i + r / 2) * 0.38], 0.17, 0.16, b.jit(P.pale, 0.14), 6)
   else b.box(3.5, 0, -1.6, 0.9, 0.6, 1.9, P.pale)
-  b.sway(0.04, () => { b.limb([-3, 0, 1.6], [-2.9, 1.9, 1.6], 0.16, 0.12, 0x9a7a5a, 5); b.blob(-2.9, 2.7, 1.6, 1.35, 1, 1.25, b.jit(0x7f9640, 0.1), 7); if (b.fine) b.blob(-2.1, 2.3, 2, 0.8, 0.6, 0.8, 0x6a8338, 6) })
-  b.sway(0.02, () => { for (let i = 0; i < 5; i++) b.blob(3.3, 0.22, 0 + i * 0.62, 0.32, 0.26, 0.3, b.jit([P.leaf, 0x8c9950][i % 2], 0.12), 5) })
+  b.sway(0.04, () => { b.limb([-3, 0, 1.6], [-2.9, 1.9, 1.6], 0.16, 0.12, 0x9a7a5a, 5); for (const [x, y, z, r, h] of b.fine ? [[-3.2, 2.5, 1.4, 0.9, 0.75], [-2.4, 2.45, 1.9, 0.85, 0.7], [-2.9, 3.1, 1.6, 0.9, 0.72]] : [[-2.9, 2.7, 1.6, 1.3, 1.05]]) crown(b, x, y, z, r, h, [0x557034, 0x7a9a3e, 0x9dba54], x) })
+  b.sway(0.02, () => { for (let i = 0; i < 5; i++) blades(b, 3.3, 0, i * 0.62, b.fine ? 7 : 4, 0.5, 0.36, b.fine ? 0.08 : 0.15, [0x6f9460, 0x86ab6c, 0x92b056], i) })
   b.lathe([[0.42, 0], [0.4, 0.55], [0.46, 0.6], [0.36, 0.6], [0.34, 0.48], [0, 0.48]], b.fine ? 8 : 5, [P.tufa, P.tufa, P.tufa, P.tufa, 0x24505a])
 }
 function domus(b) { // an atrium house: shops and a tall door on the street, the hall's roof open in the middle, a garden behind
@@ -126,7 +133,7 @@ function domus(b) { // an atrium house: shops and a tall door on the street, the
   walls(b, 0, gz, 26.6, 3.3, 0, 2.9, P.plaster, { b: [door(5, 1.2)] }, { sides: 'blr' })
   b.quad([-13.3, 0.12, gz + 1.65], [13.3, 0.12, gz + 1.65], [13.3, 0.12, gz - 1.65], [-13.3, 0.12, gz - 1.65], 0x7d8a45)
   b.box(0, 2.9, gz - 1.5, 26.9, 0.16, 0.56, 0xd9683c); for (const s of both) b.box(s * 13.15, 2.9, gz, 0.56, 0.16, 3.4, 0xd9683c)
-  b.sway(0.05, () => { for (const [x, r] of [[-9, 1.5], [-3.4, 1.2], [2.6, 1.35], [9.4, 1.6]]) { b.limb([x, 0, gz + 0.2], [x, 2.6, gz + 0.2], 0.16, 0.11, P.wood, 5); b.blob(x, 3.5, gz + 0.2, r, r * 0.85, r * 0.9, b.jit(P.leaf, 0.12), 7); if (b.fine) b.blob(x + 0.8, 3, gz + 0.3, r * 0.6, r * 0.5, r * 0.6, P.leafDark, 6) } })
+  b.sway(0.05, () => { for (const [x, r] of [[-9, 1.5], [-3.4, 1.2], [2.6, 1.35], [9.4, 1.6]]) { b.limb([x, 0, gz + 0.2], [x, 2.6, gz + 0.2], 0.16, 0.11, P.wood, 5); crown(b, x, 3.5, gz + 0.2, r, r * 0.8, OAK, x); if (b.fine) crown(b, x + 0.8, 3.05, gz + 0.3, r * 0.6, r * 0.5, OAK, x + 2) } })
   for (const [x, w] of [[-10.2, 4.7], [-5.2, 4.7], [5.2, 4.7], [10.2, 4.7]]) awning(b, x, F, w - 0.2, 3.45, 1.35, 0.5, x < -6 || x > 6)
   for (const s of both) wallLamp(b, s * 2.55, 3, F)
   for (const x of [-10.2, -5.2, 5.2, 10.2]) lamp(b, x, 2.4, F - 0.8, 3.6, 0, 0)
@@ -290,7 +297,7 @@ function horreaSmall(b) { store(b, 40, 22, 6, { bays: 7, gables: 1 }) }
 function magazzini(b) { // the block behind the pillared walk
   const w = 41.4, d = 19.2, H = 7.2
   walls(b, 0, 0, w, d, 0, H, P.plaster, { f: [...range(7).map((i) => shop(-w / 2 + (w * (i + 0.5)) / 7, 3.6, 0.12, 2.9, i))], b: range(5).map((i) => slit(-16 + i * 8, 4.8, 0.7, 1.1)), l: range(3).map((i) => slit(-6 + i * 6, 4.8, 0.7, 1.1)), r: range(3).map((i) => slit(-6 + i * 6, 4.8, 0.7, 1.1)) }, { socle: P.wine })
-  if (b.fine) for (const x of [-10, 0, 10]) leaf(b, x, 0, -d / 2 - 0.02, 2.4, 3, pi)
+  if (b.fine) for (const x of [-10, 0, 10]) leaf(b, x, 0, -d / 2 - 0.1, 2.4, 3, pi)
   band(b, 0, 0, w + 0.04, d + 0.04, H - 0.66, 0.5, P.teal, C.gold, 'fblr', 1)
   pitched(b, 0, 0, w, d, H, { along: 'x', rise: 0.3, pitch: 0.95, row: 1.5 })
   for (const i of [0, 2, 4, 6]) lamp(b, -w / 2 + (w * (i + 0.5)) / 7, 2.5, d / 2 - 0.7, 4, 0, 0)
@@ -683,27 +690,19 @@ const stallMetal = (b) => stall(b, () => { for (let i = 0; i < 4; i++) for (let 
 const stallBank = (b) => stall(b, () => { b.box(0, 0.94, 0.35, 3, 0.05, 0.9, P.teal, 'flrt'); for (let i = 0; i < 8; i++) b.at(-1.2 + i * 0.32, 0.99, 0.25 + (i % 2) * 0.24, () => b.lathe([[0.09, 0], [0.09, 0.06 + (i % 3) * 0.06], [0, 0.06 + (i % 3) * 0.06]], b.fine ? 7 : 4, i % 3 ? C.gold : 0xd8d4c8)); b.box(1.45, 0.94, 0.3, 0.6, 0.42, 0.5, P.oak); b.box(1.45, 1.36, 0.3, 0.64, 0.07, 0.54, C.gold); b.at(-1.55, 0.94, 0.3, () => { b.limb([0, 0, 0], [0, 0.7, 0], 0.03, 0.03, C.bronze, 4); b.limb([-0.3, 0.66, 0], [0.3, 0.66, 0], 0.02, 0.02, C.gold, 4) }) })
 function ropewalk(b) { for (let i = 0; i <= 5; i++) { const x = -14 + i * 5.6; for (const s of both) b.limb([x, 0, s * 0.6], [x, 1.25, s * 0.1], 0.07, 0.06, P.wood, 4); b.box(x, 1.2, 0, 0.12, 0.12, 1.1, P.wood) } if (b.fine) for (const z of [-0.35, 0, 0.35]) for (let i = 0; i < 5; i++) rope(b, [-14 + i * 5.6, 1.34, z], [-14 + (i + 1) * 5.6, 1.34, z], 0.12, 0.045); b.at(14.4, 0, 0, () => { b.lathe([[0.1, 0], [0.1, 1]], 5, P.oak); b.lathe([[0.55, 0.6], [0.55, 0.7], [0, 0.72]], b.fine ? 10 : 6, P.wood) }); coil(b, -14.7, 0, 0, 0.4) }
 function washing(b) { for (const s of both) b.box(s * 2.9, 0, 0, 0.13, 2.5, 0.13, P.wood, 'fblr'); b.box(0, 2.38, 0, 5.8, 0.035, 0.035, P.rope); b.sway(0.07, () => { for (let i = 0; i < 6; i++) { const x = -2.35 + i * 0.94, h = 0.8 + ((i * 7) % 4) * 0.18; b.both(() => { for (let k = 0; k < 2; k++) b.quad([x - 0.37, 2.38 - (h * (k + 1)) / 2, k ? 0.05 : -0.04], [x + 0.37, 2.38 - (h * (k + 1)) / 2, k ? -0.05 : 0.05], [x + 0.37, 2.38 - (h * k) / 2, k ? 0.05 : 0], [x - 0.37, 2.38 - (h * k) / 2, k ? -0.04 : 0], [P.linen, 0xc23a28, P.linen, 0xe3b46a, 0x2b8290, P.linen][i]) }) } }) }
-function garden(b) { b.box(0, 0, 0, 8.4, 0.14, 6.4, 0x8a6442, 'fblrt'); for (const s of both) { if (b.fine) for (let i = 0; i < 15; i++) b.limb([-4.4 + i * 0.63, 0, s * 3.4], [-4.4 + i * 0.63, 0.85, s * 3.4], 0.04, 0.04, P.pale, 3), i % 2 || 0; b.box(0, 0.6, s * 3.4, 9, 0.07, 0.07, P.wood); b.box(s * 4.4, 0.6, 0, 0.07, 0.07, 6.8, P.wood) } b.sway(0.02, () => { for (let r = 0; r < 6; r++) { const x = -3.4 + r * 1.36; if (!b.fine) { b.box(x, 0.14, 0, 0.7, 0.4, 5.4, [0x6f9048, 0x7f9c4e, 0x5f8040][r % 3], 'flrt'); continue } for (let i = 0; i < 6; i++) { const z = -2.5 + i, c = [0x6f9048, 0x8fae52, 0x5f8040, 0x7f9c4e, 0x9aa653, 0x55763a][r]; r % 3 === 2 ? b.at(x, 0.1, z, () => b.lathe([[0.18, 0], [0.24, 0.5], [0, 1.15]], 5, b.jit(c, 0.12))) : b.blob(x, 0.32, z, 0.33, 0.27, 0.33, b.jit(r === 4 ? 0x7d3b5a : c, 0.12), 6) } } }) }
+function garden(b) { b.box(0, 0, 0, 8.4, 0.14, 6.4, 0x8a6442, 'fblrt'); for (const s of both) { if (b.fine) for (let i = 0; i < 15; i++) b.limb([-4.4 + i * 0.63, 0, s * 3.4], [-4.4 + i * 0.63, 0.85, s * 3.4], 0.04, 0.04, P.pale, 3), i % 2 || 0; b.box(0, 0.6, s * 3.4, 9, 0.07, 0.07, P.wood); b.box(s * 4.4, 0.6, 0, 0.07, 0.07, 6.8, P.wood) } for (const s of both) { kitPart('cabbages', 0.88, 0)(b, -2.05, s * 1.5); kitPart('beans', [0.95, 0.75, 1.45], 0)(b, s * 0.95 + 2.15) } }
 function milestone(b) { b.box(0, 0, 0, 0.9, 0.35, 0.9, P.travertine); b.lathe([[0.32, 0.35], [0.29, 2], [0.2, 2.1], [0, 2.12]], b.fine ? 10 : 6, P.stucco) }
 function fishRack(b) { for (const s of both) for (const z of both) b.limb([s * 1.8, 0, z * 0.6], [s * 1.8, 1.9, z * 0.1], 0.06, 0.05, P.wood, 4); b.box(0, 1.8, 0, 3.9, 0.07, 0.07, P.wood); b.box(0, 1.2, 0.2, 3.9, 0.07, 0.07, P.wood); for (let j = 0; j < 2; j++) for (let i = 0; i < (b.fine ? 11 : 4); i++) b.at(-1.65 + (i * 3.3) / (b.fine ? 10 : 3), [1.55, 0.95][j], j * 0.2, () => b.blob(0, 0, 0, 0.09, 0.24, 0.04, b.jit([0xb7c1bd, 0xd9b48c][i % 2], 0.1), 5)) }
 function nets(b) { for (const x of [-2.8, 0, 2.8]) b.limb([x, 0, 0], [x, 2.2, 0], 0.07, 0.05, P.wood, 4); b.sway(0.04, () => { const n = b.fine ? 14 : 4; for (let i = 0; i < n; i++) { const F = (t) => [-2.8 + 5.6 * t, 2.1 - 0.35 * Math.abs(Math.sin(t * pi * 2)), 0], p = F(i / n), q = F((i + 1) / n); b.both(() => b.fine && i % 1 === 0 ? (b.quad([p[0], 0.25, 0.25 * Math.sin(i)], [p[0] + 0.06, 0.25, 0.25 * Math.sin(i)], [p[0] + 0.06, p[1], 0], [p[0], p[1], 0], 0x8d7a52), b.quad([p[0], 0.25, 0], [p[0] + 0.05, 0.25, 0], [q[0] + 0.05, q[1], 0], [q[0], q[1], 0], 0x9d8a60)) : b.quad([p[0], 0.4, 0], [q[0], 0.4, 0], q, p, 0x8d7a52)) } if (b.fine) for (const y of [0.6, 1.0, 1.4, 1.75]) b.both(() => b.quad([-2.8, y, 0.02], [2.8, y, 0.02], [2.8, y + 0.05, 0.02], [-2.8, y + 0.05, 0.02], 0x8d7a52)) }); for (let i = 0; i < 6; i++) b.blob(-2.5 + i, 0.2, 0.15, 0.12, 0.12, 0.12, P.red, 5) }
 function fireRing(b) { for (let i = 0; i < 8; i++) { const a = (i * pi) / 4; b.blob(Math.sin(a) * 0.65, 0.1, Math.cos(a) * 0.65, 0.2, 0.16, 0.18, b.jit(P.tufaDark, 0.1), 5) } for (const a of [0, 1.1, 2.2]) b.limb([Math.sin(a) * 0.5, 0.06, Math.cos(a) * 0.5], [-Math.sin(a) * 0.5, 0.22, -Math.cos(a) * 0.5], 0.08, 0.07, 0x54382a, 5); b.lit(1.6, () => { for (const [x, z, h] of [[0, 0, 0.8], [0.18, 0.1, 0.5], [-0.17, 0.08, 0.55], [0, -0.18, 0.5]]) b.at(x, 0.15, z, () => b.lathe([[0.13, 0], [0.18, 0.2], [0, h]], 5, [C.ember, C.flame])) }); lamp(b, 0, 0.9, 0, 6, 1, 6.5) }
 // ---- trees and what grows
-function pine(b) { // the umbrella pine of this coast
-  b.limb([0, 0, 0], [0.35, 3.6, 0.1], 0.34, 0.24, 0x8a5636, b.fine ? 7 : 4); b.limb([0.35, 3.6, 0.1], [0.1, 6.6, 0], 0.24, 0.18, 0x7e4e32, b.fine ? 7 : 4)
-  if (b.fine) for (let i = 0; i < 5; i++) { const a = i * 1.26; b.limb([0.15, 5.6, 0], [Math.sin(a) * 2.2, 7.5, Math.cos(a) * 2.2], 0.12, 0.07, 0x7e4e32, 4) }
-  b.sway(0.05, () => { const L = b.fine ? [[0, 8.5, 0, 2.2], [1.9, 7.9, 0.5, 1.9], [-1.7, 8, 0.9, 1.9], [0.4, 7.8, -2, 1.9], [-0.9, 7.8, -1.5, 1.7], [0.5, 7.7, 2.1, 1.8], [2.2, 7.6, -1.1, 1.4]] : [[0, 8.1, 0, 3.4], [0.9, 8.6, 0.4, 2]]; L.forEach(([x, y, z, r], i) => b.blob(x, y, z, r, r * 0.46, r, b.jit([0x5f7d3a, 0x4d6b34, 0x6d8c40][i % 3], 0.08), b.fine ? 8 : 7)) })
-}
-function cypress(b) { b.limb([0, 0, 0], [0, 1.2, 0], 0.2, 0.18, 0x7e4e32, 5); b.sway(0.06, () => b.at(0, 0.7, 0, () => b.lathe(b.fine ? [[0.2, 0], [0.85, 0.9], [0.98, 2.3], [0.78, 4.4], [0.4, 6.2], [0, 7.4]] : [[0.3, 0], [0.95, 1.8], [0.55, 5], [0, 7.4]], b.fine ? 8 : 5, b.fine ? [0x35562f, 0x3f6335, 0x35562f, 0x466c3a, 0x4d7540] : 0x3f6335))) }
-function fig(b) { b.limb([0, 0, 0], [0.2, 1.7, 0], 0.22, 0.16, 0x9a7a5a, b.fine ? 6 : 4); if (b.fine) for (const [x, z] of [[1, 0.4], [-0.9, 0.5], [0, -1]]) b.limb([0.2, 1.5, 0], [x, 2.6, z], 0.12, 0.07, 0x9a7a5a, 4); b.sway(0.04, () => { const L = b.fine ? [[0, 3.4, 0, 1.4], [1, 2.9, 0.4, 1.1], [-1, 3, 0.5, 1.1], [0.1, 2.9, -1, 1.1]] : [[0, 3.1, 0, 1.9]]; L.forEach(([x, y, z, r], i) => b.blob(x, y, z, r, r * 0.78, r, b.jit([0x7f9640, 0x6a8338, 0x8fa64a][i % 3], 0.08), 7)) }) }
-function reeds(b) { // tall stems bending over, brown heads
-  b.sway(0.1, () => { for (let i = 0; i < (b.fine ? 22 : 6); i++) { const a = b.rand() * 6.3, r = Math.sqrt(b.rand()) * 1.2, x = Math.sin(a) * r, z = Math.cos(a) * r, h = 1.3 + b.rand() * 1.1, w = b.fine ? 0.045 : 0.11, l = (b.rand() - 0.5) * 0.9, k = (b.rand() - 0.5) * 0.7, c = b.jit([0xa9a95a, 0xc2b36c, 0x8b9a4c][i % 3], 0.1); b.both(() => { if (b.fine) b.quad([x - w, -0.1, z], [x + w, -0.1, z], [x + w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3], [x - w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3], c, 0.65, 0.65, 0.95, 0.95); b.tri(b.fine ? [x - w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3] : [x - w, -0.1, z], b.fine ? [x + w * 0.8 + l * 0.3, h * 0.65, z + k * 0.3] : [x + w, -0.1, z], [x + l, h, z + k], c, 0.95, 0.95, 1.1) }); if (b.fine && i % 4 === 0) b.blob(x + l * 0.5, h * 0.93, z + k * 0.5, 0.055, 0.2, 0.055, 0x8a5a36, 4) } }) }
-function tuft(b) { b.sway(0.05, () => { for (let i = 0; i < (b.fine ? 8 : 3); i++) { const a = i * 2.4, x = Math.sin(a) * 0.12, z = Math.cos(a) * 0.12, o = 0.4 + (i % 3) * 0.16; b.both(() => b.tri([x - 0.07, -0.05, z], [x + 0.07, -0.05, z + 0.03], [Math.sin(a) * o, 0.5 + (i % 4) * 0.14, Math.cos(a) * o], b.jit([0xb7ad62, 0x9aa254, 0xc7b873][i % 3], 0.1), 0.75, 0.75, 1.1)) } }) }
-function bush(b) { // mastic and rosemary: ragged, many-pointed, never a boulder
-  const G = [0x7c8c46, 0x66793c, 0x93a052, 0x586b36]
-  b.sway(0.03, () => { const n = b.fine ? 26 : 9; for (let i = 0; i < n; i++) { const a = i * 2.4, t = Math.sqrt((i + 0.5) / n), o = t * 0.95, h = (1.05 - 0.55 * t) * (0.8 + b.rand() * 0.4), w = b.fine ? 0.2 : 0.42, x = Math.sin(a), z = Math.cos(a), p = [x * o * 0.45, 0, z * o * 0.45]; b.both(() => b.quad([p[0] - z * w * 0.4, -0.05, p[2] + x * w * 0.4], [p[0] + x * o * 0.45 - z * w, h * 0.55, p[2] + z * o * 0.45 + x * w], [x * o * 1.1, h, z * o * 1.1], [p[0] + x * o * 0.45 + z * w, h * 0.6, p[2] + z * o * 0.45 - x * w], b.jit(G[i % 4], 0.1), 0.55, 0.9, 1.15, 0.9)) } })
-}
-function vine(b) { b.box(0, 0, 0, 5.8, 0.16, 0.7, 0x94693f, 'fblrt'); for (const x of [-2.6, 0, 2.6]) b.box(x, 0, 0, 0.09, 1.55, 0.09, P.wood, 'fblr'); b.box(0, 1.35, 0, 5.8, 0.05, 0.05, P.wood); b.sway(0.02, () => { for (let i = 0; i < (b.fine ? 8 : 3); i++) { const n = b.fine ? 8 : 3; b.blob(-2.6 + (5.2 * i) / (n - 1), 1.15 + 0.1 * (i % 2), 0, b.fine ? 0.5 : 1, 0.38, 0.36, b.jit([0x7f9640, 0x6a8338, 0x93a24a][i % 3], 0.1), 5) } }) }
+const pine = kitPart('pineSmallA', 1.08)
+const cypress = kitPart('cypressB', 1.04)
+const fig = kitPart('fig', 0.95)
+function reeds(b) { b.fine ? kitPart('reeds')(b) : b.sway(0.09, () => { for (const i of range(3)) blades(b, Math.sin(i * 2.1) * 0.6, -0.1, Math.cos(i * 2.1) * 0.6, 4, 1.7, 0.55, 0.12, [0x7f9d48, 0x92b056, 0xb4bd58], i * 1.7) }) }
+function tuft(b) { b.sway(0.06, () => { for (const i of range(b.fine ? 3 : 1)) blades(b, Math.sin(i * 2.1) * 0.3, 0, Math.cos(i * 2.1) * 0.3, b.fine ? 5 : 4, 0.72, 0.42, b.fine ? 0.055 : 0.11, i === 2 ? FRESH : DRY, i * 1.3) }) }
+function bush(b) { b.sway(0.03, () => leafy(b, () => 0, [[-0.3, 0, 0.72, 1], [0.45, 0.2, 0.55, 0.72]], [MASTIC, MYRTLE], b.fine ? 40 : 12, b.fine ? 0.5 : 0.62)) } // mastic and myrtle
+const vine = kitPart('vines', [1.17, 0.95, 1])
 function salt(b) { b.lathe([[0.95, 0], [0.6, 0.5], [0, 0.95]], b.fine ? 9 : 6, [1.15, 1.12, 1.02]); if (b.fine) { b.limb([0.9, 0, 0.5], [0.3, 1.5, 0.2], 0.04, 0.04, P.wood, 4) } }
 // ---- the ground's own stones: always drawn alike
 function kerb(b) { b.box(-0.5, -0.1, 0, 0.97, 0.21, 0.36, b.jit(0xb9a88c, 0.05), 'fbt'); b.box(0.5, -0.1, 0, 0.97, 0.2, 0.36, b.jit(0xa99879, 0.05), 'fbt') }

@@ -19,7 +19,8 @@ import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds } from './landmark-view.js'
-import { updateGreats, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
+import { senators } from './senate.js'
+import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
@@ -120,6 +121,8 @@ const NARROW_LENS = { pitch: 0.36, zoom: 11 }
 // In steps (turns.js), so that the title goes on moving while the city is built. Nothing is drawn until the last.
 export function* createView(canvas, state) {
   canvas.style.visibility = 'hidden' // (it would be black behind the title; main.js shows it with the first frame)
+  let unseen = PLAN ? 1e-6 : 0 // seconds the title page has waited for its picture (style.css)
+  if (unseen) document.body.classList.add('unseen')
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.localClippingEnabled = true
@@ -519,7 +522,7 @@ export function* createView(canvas, state) {
     zoom += Math.min(0, NARROW_LENS.zoom - zoom) * narrow
     narrow = 0
   }
-  let [yaw, pitch, zoom] = room ? arrival(room) : [0.14, 0.275, 25],
+  let [yaw, pitch, zoom] = room ? arrival(room) : PLAN ? [0.42, 0.2, 25] : [0.14, 0.275, 25], // (the bigger city: over the Forum's square, to the Rostra)
     bearing = yaw,
     tilt = pitch,
     range = zoom,
@@ -926,6 +929,17 @@ export function* createView(canvas, state) {
       came = false
     }
   }
+  // On the paving before the Curia (the Comitium) Concord and the Arch of Severus stand close behind him: there the lens comes to
+  // his side of them, sliding in over the first few metres, so that he walks up to the Senate house and not to a faded column.
+  const senate = PLAN && greats.curia
+  function beforeSenate(p, origin, eye) {
+    if (!senate) return 1
+    const [u, v] = within(senate, p.x, p.z), step = T.MathUtils.smoothstep
+    const k = Math.min(step(v, 10, 16), 1 - step(v, 30, 36), 1 - step(Math.abs(u), 12, 18))
+    if (k <= 0) return 1
+    const length = eye.distanceTo(origin)
+    return 1 - k * (1 - Math.min(1, Math.max(firstWall(blockers, origin, eye) - 0.4 / length, 9 / length)))
+  }
   function indoorEye(o, origin, eye, ease) {
     const length = eye.distanceTo(origin), at = new T.Vector3()
     const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
@@ -1177,7 +1191,7 @@ export function* createView(canvas, state) {
       boomIn = 0
       // Pull the eye in front of any building it would sit inside (a wall
       // right behind Lucius), quickly, and let it spring back out when clear.
-      const want = reach(blockers, origin, eye)
+      const want = Math.min(reach(blockers, origin, eye), beforeSenate(p, origin, eye))
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
@@ -1357,7 +1371,7 @@ export function* createView(canvas, state) {
         ax + (o.w + pad * 2) / Math.abs(sx || 1e-8),
         az + (o.d + pad * 2) / Math.abs(sz || 1e-8),
       )
-      const nearLens =
+      let nearLens =
         Math.abs(camera.position.x - o.x) < o.w / 2 + 2.5 &&
         Math.abs(camera.position.z - o.z) < o.d / 2 + 2.5 &&
         camera.position.y < o.h + elevation(camera.position.x, camera.position.z) + 3
@@ -1393,7 +1407,7 @@ export function* createView(canvas, state) {
           o.h > (along - 1) * Math.tan(tilt) + (prop ? 0.11 : 0.6)
         )
       })
-      const obscure =
+      let obscure =
         coversOpponent || (blocks && (!sites[o.k] || sites[o.k].type === 'land' || offset < 1.18))
       if (isBuilding(o) || blockerRefs.has(o)) {
         if (o.door && !o.plan)
@@ -1413,6 +1427,13 @@ export function* createView(canvas, state) {
         }
         ghost(o, inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt), dt, initial)
         continue
+      }
+      // Something low (the Rostra, the Mundus) stays as it is while the lens looks at him over it, or at him from the waist
+      // up: hidden, it would leave its shadow behind (the city's shadows are drawn once, bake()).
+      const top = o.h + elevation(o.x, o.z)
+      if (PLAN && !coversOpponent && o.h < 4.5 && camera.position.y > top + 1 && top < feetAt(p.x, p.z) + Math.max(1.6, 1.1 + (enter + 1) * Math.tan(tilt))) {
+        if ((o.mesh.material.opacity ?? 1) === 1) continue
+        obscure = nearLens = false
       }
       const hide = obscure || nearLens || (duo?.eye && inFront(o, eye, duo.spot))
       const opacity = hide ? (nearLens || !sites[o.k] || sites[o.k].type === 'land' ? 0 : 0.2) : 1
@@ -1558,6 +1579,13 @@ export function* createView(canvas, state) {
           intercept(x, z, r, h) || rays.some((ray) => ray(x, z, r ?? 1.03, h ?? 3.3))
     }
     if (fight !== currentBout) clearStreet(fight, p)
+    // The first moments of a new journey: nobody passes close by him, between him and the lens down to his feet, or so close
+    // behind that the two run together in the picture, and no cart comes near, so that a new player sees at once who he is. The people of the quest stay where they are.
+    const calm = PLAN && state.intro === 0 && Math.hypot(p.x, p.z - 3) < 12
+    const [awayX, awayZ] = [Math.sin(bearing), Math.cos(bearing)], behindHim = (x, z) => { const back = (p.x - x) * awayX + (p.z - z) * awayZ; return back > 0 && back < 10 && Math.abs((x - p.x) * awayZ - (z - p.z) * awayX) < 1.3 }
+    const toFeet = calm && sightline(p, eye, null, 0.1), others = clearView
+    const passers = calm ? (x, z, r = 0.64, h) => Math.hypot(x - p.x, z - p.z) < (r > 1 ? 24 : 5) || toFeet(x, z, r + 0.5, 2.2) || behindHim(x, z) || others(x, z, r, h) : clearView
+    flow.sim.calm = calm
     for (const [id, a] of Object.entries(actors)) {
       if (a.hidden) continue // M1 hook: mood extras off duty
       const s = a.stand || home(id, a)
@@ -1573,17 +1601,23 @@ export function* createView(canvas, state) {
         turn(a, Math.atan2(p.x - pos.x, p.z - pos.z), dt)
       animate(a, t + s.x, dt, walking)
     }
+    // Who has just caught him in the street stands beside him once the talk is over, not between him and the lens.
+    if (calm && !duo) for (const a of standing.values()) if (a.mesh.visible && !a.aside && Math.hypot(a.x - p.x, a.z - p.z) < 4) {
+      const spot = [2.3, -2.3].map((u) => ({ x: p.x + awayZ * u - awayX * 0.8, z: p.z - awayX * u - awayZ * 0.8 })).find((q) => walkable(Math.round(q.x), Math.round(q.z)))
+      if (spot) stand(a.look, spot.x, spot.z, a.at), (a.mesh.rotation.y = Math.atan2(p.x - spot.x, p.z - spot.z))
+      a.aside = true
+    }
     // Stand-ins leave once Lucius is well away from their step.
     for (const a of standing.values()) if (a.mesh.visible && a.at !== castPlace && !duo && Math.hypot(a.x - p.x, a.z - p.z) > 26) a.mesh.visible = false
     // Make the same small opening in the crowd used for a street bout.
     const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
-    otto.update(p, t, dt, { away: !!(fight || enemy), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
+    otto.update(p, t, dt, { away: !!(fight || enemy || calm), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
     if (region) region.update(p, t, dt, clearView)
     else {
-    life.update(p, t, dt, !!(fight || enemy || collecting), state.bath.step === 4, clearView, camera)
+    life.update(p, t, dt, !!(fight || enemy || collecting || calm), state.bath.step === 4, passers, camera)
     roadway.update(p, dt, range)
     if (!stream) groundLaying?.step(p, Math.max(330, scene.fog.far))
-    flow.update(p, t, dt, !!(fight || enemy || collecting), clearView, !!(state.bath.inside || room))
+    flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     drops.forEach((m, i) => {
       const f = (i * 0.117 + t * 1.25) % 1,
@@ -1598,13 +1632,18 @@ export function* createView(canvas, state) {
     const first = initial
     initial = false
     tilt = ownTilt
+    const page = document.body.classList, opening = page.contains('opening')
     if (!region) {
       stream?.update(p, camera, dt, still || first)
       updateLandmarks(camera.position, dt, lights.lamp, still)
-      updateGreats(camera.position, p, dt, lights.lamp, still)
+      setCrowd('curia', { full: senators(state) }) // the Senate on its benches, or a few of it
+      updateGreats(camera.position, p, dt, lights.lamp, still, camera, unseen ? 'unseen' : opening || calm)
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
+    // Behind the title, and behind a new journey's first card, the city comes up once all it shows is there in full. It waits
+    // three seconds at most, and Begin never.
+    if (unseen && (region || greatsReady() || !(opening || calm) || (unseen += dt) > 3)) (unseen = 0), page.remove('unseen')
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)

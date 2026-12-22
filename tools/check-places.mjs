@@ -54,7 +54,7 @@ export function groundOf(dir) {
       }
   }
   for (const o of plots) fill(o, 2, 0.3)
-  landmarks.forEach((o, i) => fill(o, 3 + i, 0.3))
+  landmarks.forEach((o, i) => o.kind === 'terrace' || fill(o, 3 + i, 0.3)) // (a terrace is open ground)
   // Rock faces and terrace walls: lines nobody walks through (retaining.json, rock.json).
   const cliff = landmarks.length + 3
   for (const f of ['rock', 'retaining'])
@@ -309,7 +309,7 @@ export function suggestThing(g, p, list) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (MAP.version !== 2) throw Error('run this with ROME_MAP=2')
-  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v3.1.1'
+  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v3.4.2'
   const g = groundOf(dir),
     { list, bad } = check(g)
   for (const b of bad) {

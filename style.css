@@ -50,6 +50,13 @@ svg {
   touch-action: none;
   display: block;
 }
+/* The bigger city, behind the title: shown once its great buildings are there in full (view.js). */
+#world {
+  transition: opacity 0.5s;
+}
+.unseen #world {
+  opacity: 0;
+}
 #face,
 #log,
 #shade,

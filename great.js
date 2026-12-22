@@ -13,16 +13,22 @@ import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ }
 import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
 import trajan, { D as J, height as trajanFloor, before } from './tools/street/plan/trajan.js'
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
+import curia, { D as S, height as curiaFloor } from './tools/street/plan/curia.js'
+import aemilia, { D as P, height as aemiliaFloor, bayX, spectators } from './tools/street/plan/aemilia.js'
 import constantine, { height as constantineFloor } from './tools/street/plan/constantine.js'
-import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jupiter.js'
+import circus, { size as K, where as bay, floor as trackFloor, seatY, gate as start, ways as paths, off as spotIn, ARCH, room as cellar, zones as blocks } from './tools/street/plan/circus.js'
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
+import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
-const WAITING = ['capitol', 'arch-severus'] // (their pictures first; Severus comes with the turned Forum)
+const WAITING = []
+const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
+const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -170,9 +176,9 @@ const define = {
     into: () => 0,
     // Its walks run all round the square just inside the walls, so while they are not there every outer door is shut.
     gate: (u, v) => u > -22.8 && u < 22.7 && Math.abs(v) < 41.2,
-    steps: [[-13.5, 43.6], [19.3, 43.6], [-24.6, 3.05], [-24.6, V.hall.door], [24.6, V.toAugustus.z], [24.6, V.toTrajan.z]],
+    steps: [[19.3, 43.6], [-24.6, 3.05], [-24.6, V.hall.door], [24.6, V.toAugustus.z], [24.6, V.toTrajan.z]],
     venue: [1, 12],
-    arrive: [-13.5, 45],
+    arrive: [19.3, 45], // (the Curia stands before the other pair of its front doors, plan v3.4.2)
     front: [0, 0],
     ceiling: (u, v) => {
       const a = Math.abs(u - V.ax)
@@ -222,6 +228,60 @@ const define = {
     set: {}, // (the wall towards the Forum of Nerva is Nerva's)
     stroll: { people: 11, floor: 0, box: [-26, 27, -15, 35], posts: [[-1.2, 30.4, 1.6], [0.2, 30.4, -1.55], [17.6, 6.5, 1.6], [19, 6.5, -1.55], [-15, 18, 1.5], [-2, 7, -0.4], [6, -4.6, 2.7]] },
     people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
+  },
+  // The Senate house (its front turned to the Comitium with the Forum, 22 Dec 2026). One high room behind a porch. A few
+  // senators sit about and talk; the benches fill on the day of a sitting (senate.js).
+  curia: {
+    name: 'Curia',
+    plan: curia,
+    plot: [S.X, S.Z],
+    height: (u, v) => (Math.abs(u) > S.X || v < -S.Z || v > S.Z ? 0 : curiaFloor(u, v)),
+    slope: (u, v) => { const from = S.porch.edge, long = S.tread * S.steps; return Math.abs(u) < S.porch.x - 0.4 && v > from && v < from + long ? S.floor * clamp(1 - (v - from) / long, 0, 1) : null },
+    room: (u, v) => Math.abs(u) < S.room.x + 0.1 && v > S.room.back - 0.1 && v < S.room.front + 0.2,
+    into: (u, v) => (Math.abs(u) < S.room.x + 0.1 && v > S.room.back ? 1 - smooth(v, S.room.front - 1.5, S.body.front + 0.3) : 0),
+    gate: (u, v) => Math.abs(u) < S.body.x && v > S.body.back && v < S.body.front + 0.3,
+    steps: [[0, S.porch.edge - 0.4]],
+    venue: [0, 4],
+    arrive: [0, 18],
+    front: [6, 26],
+    ceiling: (u, v) => (v < S.room.front ? S.floor + S.room.high : v < S.body.front ? S.floor + S.door.high : v < S.porch.edge ? S.floor + S.porch.high : 99),
+    low: 3,
+    outer: 'body',
+    inner: ['hall', 'hallfront', 'ceiling'],
+    draw: { body: 110, front: 110, roof: 110, lictors: 60, hall: 40, hallfront: 40, ceiling: 40 },
+    sooner: 50,
+    callers: 45,
+    ordinary: 0.14, // six or seven senators on the benches; all of them on the day of a sitting (senate.js)
+    people: [[1.7, 5.4, -1.2, 'eques'], [0.6, 5.9, 1.9, 'citizen'], [-1.9, -5.6, 0.7, 'eques'], [-1.0, -4.6, -2.4, 'scribe']],
+  },
+  // The Basilica Aemilia (on the Forum's long side, turned with it): the walk with its shops behind fifteen arches, and the
+  // coloured hall behind them. People stand up on the terrace; the doors of its stairs stay shut.
+  aemilia: {
+    name: 'Basilica Aemilia',
+    plan: aemilia,
+    plot: [P.width / 2, P.depth / 2],
+    height: (u, v) => (Math.abs(u) > P.width / 2 + 0.6 || v > 15.3 || v < -15.3 ? 0 : aemiliaFloor(u, v)),
+    slope: (u, v) => { const long = 3 * P.tread; return Math.abs(u) < P.end && v > 13.65 && v < 13.65 + long ? P.floor * clamp(1 - (v - 13.65) / long, 0, 1) : null },
+    room: (u, v) => Math.abs(u) < P.end - 0.3 && v > P.back && v < P.frontIn,
+    into: (u, v) => (Math.abs(u) < P.end && v > P.back ? 1 - smooth(v, P.hall - 1, P.shops + 1) : 0),
+    gate: (u, v) => Math.abs(u) < P.end - 0.8 && v > P.back - 0.2 && v < P.shops + 0.2,
+    steps: [[0, 13.4]],
+    venue: [0, -3.4],
+    arrive: [0, 18],
+    front: [5, 22],
+    ceiling: (u, v) => (v > P.hall ? P.floor + P.front1 : v < P.nave[0] && v > P.nave[1] ? P.shed : v < P.row ? 5.5 : 6.4),
+    low: 3,
+    outer: 'body',
+    inner: ['hall', 'galleries', 'works'],
+    skip: ['stair-open'], // (as they would stand open)
+    draw: { front: 120, shops: 90, terrace: 120, body: 120, roof: 120, scaffold: 70, 'stair-shut': 60, hall: 45, galleries: 45, works: 40 },
+    sooner: 50,
+    people: [
+      ...[1, 3, 4, 6, 8, 9].map((i) => [...spectators[i], i % 3 ? 'citizen' : 'eques', P.terrace]),
+      ...[[-3, 'vendor'], [1, 'citizen'], [3, 'eques'], [-6, 'scribe'], [4, 'vendor']].map(([k, job]) => [bayX(k), 7.2, 0, job]),
+      [bayX(-3), 9.4, Math.PI, 'citizen'], [bayX(3), 9.4, Math.PI, 'eques'],
+      [-7.4, -2.6, 1.3, 'eques'], [-6.2, -2.4, -1.8, 'citizen'], [13.2, -4.4, -1, 'scribe'], [12.2, -4.8, 1.2, 'citizen'], [-20.6, -4.6, -0.9, 'vestal'],
+    ],
   },
   forumtrajan: {
     name: 'Forum of Trajan',
@@ -336,6 +396,31 @@ const define = {
     sooner: 50,
     people: [[-11.6, 44.4, 2.6, 'eques'], [6.4, 45, -1.4, 'citizen'], [14, 42, -2.2, 'scribe'], [11.2, 27.4, 1.4, 'vestal'], [29.6, 42.6, -2.6, 'vendor'], [2.2, -15.8, 2.9, 'citizen'], [-12.2, -16.4, 2.6, 'vestal']],
   },
+  // The street, the arches on it, the vaulted walk under the seats, two blocks of seats and the track.
+  circus: {
+    name: 'Circus Maximus',
+    plan: circus,
+    plot: [181.5, 42.5],
+    height: trackFloor,
+    slope: () => null,
+    room: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < K.face - 0.2 },
+    into: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? +inGates(u, v) : +(t < K.face - 0.2) },
+    // The doors stand between the arches on the street and the walk under the seats.
+    gate: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < (i === ARCH ? 10 : K.room - 0.1) },
+    steps: [spot(paths[0], 21), spot(paths[1], 21), [186, 0]],
+    venue: [-20, 14],
+    arrive: spot(paths[1], 23),
+    front: [0, 0],
+    ceiling: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face ? 99 : i === ARCH ? 6 : paths.includes(i) && Math.abs(o) < K.way ? (t < K.open ? 99 : 4.3) : t > K.gallery[0] && trackFloor(u, v) !== null && trackFloor(u, v) < 1 ? 4.2 : 99 },
+    // The top of the seats under a lens that has gone out over them.
+    bowl: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face || (paths.includes(i) && Math.abs(o) < K.way) ? 0 : t > K.B.t + K.B.rows * K.B.deep ? 13 : seatY(t) + 1.2 },
+    doors: { 'shut-west': 'under-west', 'shut-midwest': 'under-midwest', 'shut-middle': 'under-middle', 'shut-mideast': 'under-mideast', 'shut-bend': 'under-bend', 'shut-gates': 'under-west' },
+    outer: 'stand-middle',
+    inner: ['under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend'],
+    draw: { ...Object.fromEntries(['west', 'midwest', 'middle', 'mideast', 'bend'].flatMap((s) => [['stand-' + s, 110], ['under-' + s, 45]])), gates: 110, 'barrier-west': 110, 'barrier-east': 110, sand: 110 },
+    sooner: 50,
+    people: [],
+  },
   // Theatre, garden and Senate hall in one: the plan has a lot for the theatre and one for the portico, and this takes both.
   theatre: {
     name: 'Theatre of Pompey',
@@ -391,7 +476,62 @@ const define = {
     sooner: 50,
     people: [[14.6, 0.7, -1.57, 'eques'], [16.2, -0.9, 1.57, 'citizen'], [33, 1.4, 1.2, 'vestal'], [47.6, -1.6, -1.5, 'scribe'], [-20.6, -11.4, 0.2, 'citizen'], [2.2, -39.6, 1.5, 'vendor'], [75.2, 2.8, -1.4, 'eques']],
   },
+  // The Temple of Saturn: up the narrow stair between its two blocks and in among the columns; the god is seen from his door.
+  // The treasury's doors (piece `shut`) are in the right-hand block and stay shut out here: its vaults are a scene of their own (aerarium-view.js).
+  saturn: {
+    name: 'Temple of Saturn',
+    plan: { ...saturn, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [O.X, O.Z],
+    height: (u, v) => (Math.abs(u) > O.X || Math.abs(v) > O.Z ? 0 : saturnFloor(u, v)),
+    // Two flights with a landing between them, each in a straight line through its steps.
+    slope: (u, v) => {
+      const F = O.fore.high, H = O.podium.high, up = O.podium.front, end = O.foot + O.tread
+      if (Math.abs(u) > O.stair.half - 0.35 || v < up || v > end) return null
+      const top = up + O.stair.upper * O.tread
+      return v > O.top ? F * (1 - (v - O.top) / (end - O.top)) : v > top ? F : H - ((H - F) * (v - up)) / (top - up)
+    },
+    room: (u, v) => Math.abs(u) < 7.7 && v < O.beams.front && v > O.room.front,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, -4],
+    heart: [0, -4],
+    arrive: [0, 20],
+    front: [3, 22],
+    ceiling: (u, v) => (Math.abs(u) < O.beams.x && v < O.beams.front && v > O.room.front ? O.podium.high + O.cols.h - 0.4 : 99),
+    low: 3,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, tablets: 110, things: 110, people: 110, shut: 110, cella: 60 },
+    court: true, // people stand about in the open
+    airy: true, // an open porch, no hall to be shut in
+    sooner: 50,
+    people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
+  'arch-severus': {
+    name: 'Arch of Septimius Severus',
+    arch: true,
+    plan: severus,
+    plot: [12.2, 6.2],
+    height: severusFloor,
+    jump: 0.9, // (its seven steps, taken slantwise)
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 9],
+    arrive: [0, 13],
+    front: [4, 16],
+    ceiling: () => 99,
+    outer: 'outside',
+    inner: ['reliefs'],
+    draw: { outside: 90, reliefs: 45 },
+    sooner: 40,
+    people: [],
+  },
   'arch-titus': {
     name: 'Arch of Titus',
     arch: true,
@@ -434,27 +574,6 @@ const define = {
     sooner: 40,
     people: [],
   },
-  'arch-severus': {
-    name: 'Arch of Septimius Severus',
-    arch: true,
-    plan: severus,
-    plot: [12.2, 6.2],
-    height: severusFloor,
-    slope: () => null,
-    room: () => false,
-    into: () => 0,
-    gate: () => false,
-    steps: [],
-    venue: [0, 9],
-    arrive: [0, 13],
-    front: [4, 16],
-    ceiling: () => 99,
-    outer: 'outside',
-    inner: ['reliefs'],
-    draw: { outside: 90, reliefs: 45 },
-    sooner: 40,
-    people: [],
-  },
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {
@@ -462,13 +581,13 @@ function passage(u, v) {
 }
 export const greats = PLAN
   ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
-      const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
+      const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id) || PLAN.small.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.mid ??= 0
       o.reach = Math.hypot(...o.plot) + Math.abs(o.mid) + 3
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
-      o.boxes = Object.entries(it.plan.boxes).filter(([k]) => !k.startsWith('shut')).flatMap(([k, list]) => {
+      o.boxes = Object.entries(it.plan.boxes).filter(([k]) => !k.startsWith('shut') && !it.skip?.includes(k)).flatMap(([k, list]) => {
         const at = it.set?.[k]
         if (!at) return list
         const c = Math.cos(at.yaw), s = Math.sin(at.yaw)

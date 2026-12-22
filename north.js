@@ -1,5 +1,5 @@
 // Separate footprints leave the racing ground, voting approaches and drill field open.
-import { settle } from './extent.js'
+import { SCALE, settle } from './extent.js'
 const sides = [-1, 1]
 const vertical = Math.PI / 2
 
@@ -208,6 +208,7 @@ function fullery(k) {
 
 function olive(k, x, z, h) {
   const { cyl, rock, wood, leaf } = k
+  if (k.grow) return k.grow(x > 0 ? 'oliveB' : 'oliveA', x, 0, z, { s: (h + 4) / 5.4, yaw: x })
   cyl(x, h / 2, z, .57, h, wood, 7, .52)
   for (const s of sides) {
     cyl(x + s * .82, h - .3, z, .23, 2.66, wood, 6, .63, -s * .91)
@@ -288,7 +289,8 @@ export const lots = [
     -336, -329, 28, 20, muster),
   lot('targets', 'Javelin Range', 'I pull the bent irons out of the straw before the next rank throws.',
     -374, -341, 22, 6, targets),
-  lot('quirinal', 'Quirinal Temple of Quirinus', 'I carry the first coals up these steps while the roofs below are white with frost.',
+  lot('quirinal', SCALE > 1 ? 'Temple of Flora' : 'Quirinal Temple of Quirinus', // (there Quirinus has his own, beside it)
+    'I carry the first coals up these steps while the roofs below are white with frost.',
     160, -475, 28, 40, quirinal),
   lot('viminal', 'Viminal Fullery', 'I tread wool till my ankles ache and hang the senators’ stripes high above the vats.',
     205, -245, 26, 20, fullery),

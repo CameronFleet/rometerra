@@ -19,13 +19,17 @@ const wanted = {
   nerva: { far: ['colonnade', 'temple', 'ends', 'wall-peace'], near: ['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'] },
   caesarforum: { model: 'caesar', far: ['temple', 'court', 'side', 'wall-trajan'], near: ['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'] },
   peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
+  curia: { far: ['body', 'front', 'roof', 'lictors'], near: ['body', 'front', 'roof', 'lictors', 'shut', 'hall', 'hallfront', 'ceiling', 'sunlight', 'shafts'] },
+  aemilia: { far: ['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut'], near: ['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'] },
   forumtrajan: { model: 'trajan', far: ['square', 'walks', 'front', 'edge'], near: ['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'] },
   capitol: { model: 'jupiter', far: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft'], near: ['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'] },
   theatre: { model: 'pompey', far: ['theatre', 'portico', 'seats', 'garden'], near: ['theatre', 'portico', 'seats', 'garden', 'curia', 'shut', 'shutCuria'] },
+  circus: { far: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand'], near: ['stand-west', 'stand-midwest', 'stand-middle', 'stand-mideast', 'stand-bend', 'gates', 'barrier-west', 'barrier-east', 'sand', 'under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend', 'shut-west', 'shut-midwest', 'shut-middle', 'shut-mideast', 'shut-bend', 'shut-gates'] },
   ulpia: { far: ['shell', 'porches', 'column', 'court'], near: ['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'] },
+  saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
-  'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
+  'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)

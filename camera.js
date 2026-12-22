@@ -32,8 +32,8 @@ export function arrival(room) {
   const alongX = (room.width ?? room.w) > (room.depth ?? room.d)
   const axis = (room.yaw || 0) + (alongX ? Math.PI / 2 : 0)
   if (style === 'colosseum') return [room.yaw + 0.24, 0.24, 23]
-  if (kind === 'aemilia') return [Math.PI / 2, 0.218, 19]
-  if (kind === 'curia') return [0, 0.222, 17]
+  if (kind === 'aemilia') return [(room.yaw || 0) + Math.PI / 2, 0.218, 19]
+  if (kind === 'curia') return [room.yaw || 0, 0.222, 17]
   if (kind === 'baths') return [0, 0.275, 25]
   if (room.type === 'shop') return [room.name === 'Temple' ? room.yaw || 0 : axis, 0.39, 23]
   if (style === 'temple' || style === 'hearth') return [room.yaw, 0.2, 18]

@@ -23,6 +23,8 @@ export const publicFiles = new Set(
 )
 
 for (const k of narration) publicFiles.add(k)
+publicFiles.add('quarters.js') // what each part of the bigger city is called
+publicFiles.add('city-turn.js') // the part of the bigger city that its plan has turned
 publicFiles.add('marks.js') // what stands at the plan's marks
 // M1 W6b: The Hearth quests (and the slice text they read).
 for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) publicFiles.add(k)
@@ -40,6 +42,7 @@ for (const k of ['berners.js', 'berner-model.js']) publicFiles.add(k)
 publicFiles.add('legion-models.js')
 // M3 trim: the city's meshes with shared corners.
 publicFiles.add('dense.js')
+publicFiles.add('senate.js')
 // The bigger city's map (map 2): its words, where the names go, the painted city, and the view.
 for (const k of ['atlas-text.js', 'atlas-names.js', 'atlas-paint.js', 'atlas-view.js']) publicFiles.add(k)
 // M2 W6: the Aerarium vaults and The Doors of Saturn (and the M2 text they read).
@@ -59,7 +62,7 @@ for (const k of ['guide.js', 'guide-ui.js']) publicFiles.add(k)
 // M2-W11: the streets' lines and the houses' turns, and the open ground they keep clear.
 for (const k of ['streetplan.js', 'clearings.js']) publicFiles.add(k)
 // M3: the vertex diet, regions outside the walls and Ostia.
-for (const k of ['pack.js', 'regions.js', 'stow.js', 'ostia.js', 'ostia-view.js', 'ostia-town.json', 'ostia-mesh.js', 'ostia-ground.js', 'ostia-crowd.js', 'ostia-signs.js', 'barge.js', 'barge-view.js', 'abroad.js', 'region-map.js', 'quests/text-ostia.js']) publicFiles.add(k)
+for (const k of ['pack.js', 'regions.js', 'stow.js', 'ostia.js', 'ostia-view.js', 'ostia-pick.js', 'ostia-town.json', 'ostia-mesh.js', 'ostia-ground.js', 'ostia-crowd.js', 'ostia-signs.js', 'barge.js', 'barge-view.js', 'abroad.js', 'region-map.js', 'quests/text-ostia.js']) publicFiles.add(k)
 for (const k of ['pack.js', 'drape.js', 'ground.js', 'compita.js', 'yards.js', 'savespot.js']) publicFiles.add(k) // graphics round
 // 22 Dec: the three landmark buildings: where they stand, how they are drawn, and their models.
 for (const k of ['landmarks.js', 'landmark-view.js', 'landmark-far.js', 'landmark-near-portunus.js', 'landmark-near-round.js', 'landmark-near-tabularium.js']) publicFiles.add(k)
@@ -69,7 +72,7 @@ for (const k of ['extent.js', 'mapsave.js', 'map-1.js', 'places-2.js']) publicFi
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
-for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
+for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
 // Streaming spike (?stream=1).
@@ -81,11 +84,15 @@ for (const k of ['tools/street/plan/nerva.js', ...['colonnade', 'temple', 'ends'
 for (const k of ['tools/street/plan/caesar.js', ...['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((q) => 'great-caesarforum-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/trajan.js', ...['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'].map((q) => 'great-forumtrajan-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/peace.js', ...['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((q) => 'great-peace-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/curia.js', ...['body', 'front', 'roof', 'lictors', 'shut', 'hall', 'hallfront', 'ceiling', 'sunlight', 'shafts', 'crowd'].map((q) => 'great-curia-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/aemilia.js', ...['front', 'shops', 'terrace', 'body', 'roof', 'scaffold', 'stair-shut', 'shut', 'hall', 'galleries', 'works', 'sunlight', 'shafts'].map((q) => 'great-aemilia-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/titus.js', ...['outside', 'panels'].map((q) => 'great-arch-titus-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/saturn.js', ...['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'].map((q) => 'great-saturn-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/severus.js', ...['outside', 'reliefs'].map((q) => 'great-arch-severus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/jupiter.js', ...['temple', 'terrace', 'wallFront', 'wallRight', 'wallBack', 'wallLeft', 'rooms', 'shut'].map((q) => 'great-capitol-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/circus.js', ...[...['stand', 'under', 'shut'].flatMap((k) => ['west', 'midwest', 'middle', 'mideast', 'bend'].map((s) => k + '-' + s)), 'gates', 'barrier-west', 'barrier-east', 'sand', 'shut-gates', 'crowd'].map((q) => 'great-circus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/pompey.js', ...['theatre', 'portico', 'seats', 'garden', 'curia', 'crowd', 'shut', 'shutCuria'].map((q) => 'great-theatre-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/ulpia.js', ...['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((q) => 'great-ulpia-' + q + '.js')]) publicFiles.add(k)
-for (const k of ['tools/street/plan/titus.js', ...['outside', 'panels'].map((q) => 'great-arch-titus-' + q + '.js')]) publicFiles.add(k)
-for (const k of ['tools/street/plan/severus.js', ...['outside', 'reliefs'].map((q) => 'great-arch-severus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/constantine.js', ...['outside', 'panels'].map((q) => 'great-arch-constantine-' + q + '.js')]) publicFiles.add(k)
 publicFiles.add('ready.js') // shaders made ready before they are wanted
 publicFiles.add('corners.js') // 22 Dec: the bigger map's paving with shared corners

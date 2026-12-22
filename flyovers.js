@@ -1,7 +1,13 @@
 // Ground centre, flight radius, altitude and compass heading define each curved pass.
 // Times are seconds on an eight-second clock. Record just the two caption strings.
-import { city } from './extent.js'
+import { placed, turns, YAW } from './city-turn.js'
+import { PLAN } from './city-plan.js'
 import { great } from './great.js'
+// (Over the Forum it goes round as before, as far round as the Forum has turned; over the Senate house, wherever that is.)
+const over = (id, x, z, angle) => {
+  const [X, Z] = placed(x, z), o = id === 'curia' && PLAN?.landmarks.find((q) => q.id === id)
+  return o ? { x: Math.round(o.x), z: Math.round(o.z), angle: angle + o.yaw } : { x: X, z: Z, angle: turns(x, z) ? angle + YAW : angle }
+}
 export const flights = [
   [
     'forum',
@@ -90,11 +96,9 @@ export const flights = [
 ].map(([id, name, x, z, r, h, angle, a, b, source]) => ({
   id,
   name,
-  x: city(x),
-  z: city(z),
+  ...over(id, x, z, angle),
   r,
   h,
-  angle,
   source,
   // (The great buildings of the bigger city are larger than the ones these passes were made for.)
   ...(id === 'arena' && great.colosseum && { x: great.colosseum.x, z: great.colosseum.z, r: 112, h: 115 }),

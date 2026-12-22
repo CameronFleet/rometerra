@@ -14,7 +14,19 @@ const { fresh, saveKey } = await import('../game.js')
 const { great, without } = await import('../great.js')
 const { saveFile } = await import('../mapsave.js')
 const { webkit, devices } = await import('playwright')
-const server = (await import('../server.js')).default
+// DIR=<finished build>: that is walked, as it is; else this folder.
+const DIR = process.env.DIR
+let server
+if (DIR) {
+  const http = await import('node:http'), { readFileSync, existsSync } = await import('node:fs'), { join, extname, normalize } = await import('node:path')
+  const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
+  server = http.createServer((q, r) => {
+    let f = normalize(join(DIR, decodeURIComponent(q.url.split('?')[0])))
+    if (f.endsWith('/')) f += 'index.html'
+    if (!existsSync(f)) return r.writeHead(404).end()
+    r.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(readFileSync(f))
+  }).listen(0, '127.0.0.1')
+} else server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const o = great[id], at = (u, v) => { const q = without(o, u, v); return { x: Math.round(q.x), z: Math.round(q.z) } }
 // name: [u, v, yaw from the building's own, pitch, zoom]   in the building's metres; the lens stands off towards yaw.
@@ -55,6 +67,18 @@ const VIEWS = {
     inside: { arriving: [3.6, 34.4, 0.05, 0.16, 24], roses: [15.85, 26.6, 0.1, 0.14, 22], walk: [33.8, 18.6, 0.05, 0.14, 22], garden: [3.4, -16.5, 3.1, 0.2, 24], goddess: [0.4, -28, 0.05, 0.08, 20], plan: [14, -28.5, -1.2, 0.1, 20], map: [21.3, -31, -1.57, 0.02, 20], close: [22.3, -29, -1.3, 0.1, 18], recess: [36.6, -4.6, 1.5, 0.12, 18] },
     away: [330, -22],
   },
+  curia: {
+    start: [0, 60],
+    outside: { front: [2, 26, 0.1, 0.2, 25], steps: [1, 18, 0.15, 0.2, 20], side: [-14, 24, -0.5, 0.2, 25], high: [4, 30, 0.4, 0.7, 70] },
+    inside: { arriving: [0, 8, 0.05, 0.17, 20], aisle: [0.5, -2, 0.05, 0.17, 20], back: [0, -7, 3.1, 0.2, 20], bench: [3.4, -4, 1.4, 0.2, 18] },
+    away: [250, 60]
+  },
+  aemilia: {
+    start: [0, 70],
+    outside: { front: [2, 24, 0.12, 0.2, 28], steps: [1, 16.5, 0.15, 0.18, 20], walk: [-6.3, 10.5, 0.4, 0.17, 18], high: [4, 30, 0.35, 0.7, 80], back: [0, -16, 3.1, 0.3, 16] },
+    inside: { arriving: [0, 2.4, 0.05, 0.17, 20], hall: [-17.6, -4.6, -1.5, 0.17, 20], nave: [5, -3.4, 0.6, 0.17, 20], shop: [-7.5, 9.6, 0.2, 0.17, 16] },
+    away: [0, 330],
+  },
   forumtrajan: {
     start: [62, -120],
     // open: the side the Basilica Ulpia will close; the rest are the joins with its neighbours, from both sides.
@@ -67,6 +91,12 @@ const VIEWS = {
     outside: { high: [10, 75, 0.3, 0.7, 100], below: [44, 72, 0.5, 0.06, 40], clivus: [-11.4, 53, 0.1, 0.35, 16], edge: [-11, 57, 2.6, 0.3, 14], road: [-20, -44, 3.1, 0.14, 20], river: [-37.4, 50, -1.4, 0.14, 20] },
     inside: { front: [2, 49, 0.05, 0.05, 24], square: [-8, 42, 0.3, 0.16, 24], forum: [30.2, 47, -2.2, 0.16, 20], porch: [3, 27, 0.05, 0.1, 22], jupiter: [0.9, -6, 0.05, 0.02, 22], juno: [-10.3, -8, 0.05, 0.05, 20], minerva: [10.3, -8, 0.05, 0.05, 20], nails: [2.6, -6.15, -1.5, 0.1, 16], side: [28.6, 6, 0.05, 0.12, 20] },
     away: [-60, -330],
+  },
+  circus: {
+    start: [60, -60],
+    outside: { street: [60, 58, 0.5, 0.14, 26], high: [60, 60, 0.4, 0.75, 120], bend: [186, 0, 1.5, 0.14, 26] },
+    inside: { track: [-60, 14, 1.4, 0.16, 26], barrier: [20, 12, 0.3, 0.16, 24], gates: [-110, 6, -1.4, 0.14, 26] },
+    away: [60, 260],
   },
   theatre: {
     start: [28, -420],
@@ -84,6 +114,13 @@ const VIEWS = {
       asyli: [-170, -52, -1.73, 0.17, 25], arx: [-176, 59, -1.13, 0.17, 25], pinciana: [171, -249, -3.79, 0.17, 25], lane4: [138, -134, 2.24, 0.17, 25] },
     inside: { porch: [1, 18.3, 0.05, 0.1, 18], nave: [22, -3, 1.5, 0.1, 22], sun: [-19, 3, 0.3, 0.12, 20], judge: [-40, -6, -1.5, 0.1, 18], liberty: [41, 1, 1.5, 0.08, 18], aisle: [0, 7.4, 1.57, 0.1, 18], column: [5.5, -20.6, 0.9, 0.02, 20], up: [3.6, -21, 0.8, -0.5, 14], latin: [14.4, -25.4, -1.5, 0.12, 16], greek: [-14.4, -25.4, 1.5, 0.12, 16] },
     away: [0, -400],
+  },
+  saturn: {
+    start: [0, 190],
+    // door: the treasury's, where The Doors of Saturn begins; board: the long side to the square, from where he reads.
+    outside: { front: [1, 24, 0.12, 0.12, 24], door: [3, 19, -0.35, 0.12, 18], board: [13, 10, 1.35, 0.1, 20], side: [30, 0, 1.57, 0.08, 30], back: [2, -24, 3.0, 0.14, 24], rostra: [14, -20, 2.4, 0.1, 24], high: [6, 24, 0.5, 0.7, 70] },
+    inside: { stair: [0, 9, 0.05, 0.16, 18], porch: [0.6, 1.2, 0.05, 0.12, 18], god: [0, -4.6, 0.02, 0.02, 14], out: [0, -3, 3.1, 0.12, 18], corner: [5.9, -3.5, 0.9, 0.16, 18] },
+    away: [0, 330],
   },
   'arch-constantine': {
     start: [0, 170],
@@ -121,12 +158,13 @@ const browser = await webkit.launch()
 const report = {}
 let bad = 0
 try {
-  const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  const context = await browser.newContext(process.env.SIZE === 'laptop' ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 } : { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 }) // SIZE=laptop: 1440 x 900 at twice the points
   const page = await context.newPage()
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
+  page.on('response', (r) => r.status() >= 400 && console.log('NOT FOUND', r.status(), r.url().replace(/^https?:\/\/[^/]+/, '')))
   page.on('console', (m) => /^slow frame/.test(m.text()) && console.log(m.text()))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/WebSocket/.test(m.text()) && (bad++, console.log('console', m.text().slice(0, 500))))
-  await page.route('**/main.js*', async (r) => {
+  await page.route(DIR ? '**/b/*/main.js*' : '**/main.js*', async (r) => {
     const res = await r.fetch()
     await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,save,get path(){return path},get view(){return view}}' })
   })
@@ -139,7 +177,7 @@ try {
     // Every frame's length, with what the great buildings were doing in it.
     window.__long = []
     let last = performance.now()
-    const tick = (t) => { const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; const n = window.__t?.view?.renderer.info, made = n ? [n.programs.length, n.memory.geometries, n.memory.textures] : [0, 0, 0]; if (d > 100 && window.__made) console.log(`slow frame ${Math.round(d)} ms: ${made.map((v, i) => v - window.__made[i])} shaders, shapes, pictures new; at ${Math.round(window.__t?.p?.x)}, ${Math.round(window.__t?.p?.z)}; crowd ${JSON.stringify(window.__t.view.greats().buildings.map((b) => b.crowd).filter(Boolean))}; ${window.__t.view.shadersLeft} still to make ready`); window.__made = made; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]); requestAnimationFrame(tick) }
+    const tick = (t) => { requestAnimationFrame(tick); const d = t - last; last = t; window.__frames = (window.__frames || 0) + 1; const n = window.__t?.view?.renderer.info, made = n ? [n.programs.length, n.memory.geometries, n.memory.textures] : [0, 0, 0]; if (d > 100 && window.__made && window.__t?.view) console.log(`slow frame ${Math.round(d)} ms: ${made.map((v, i) => v - window.__made[i])} shaders, shapes, pictures new; at ${Math.round(window.__t?.p?.x)}, ${Math.round(window.__t?.p?.z)}; crowd ${JSON.stringify(window.__t.view.greats().buildings.map((b) => b.crowd).filter(Boolean))}; ${window.__t.view.shadersLeft} still to make ready`); window.__made = made; if (d > 40) window.__long.push([Math.round(t), Math.round(d), (({ jobs, step, buildings }) => jobs && step + ' ' + buildings.map((b) => b.near.join()).join(' / '))(window.__t?.view?.greats?.() || {})]) }
     requestAnimationFrame(tick)
   }, [saveKey, saveFile(s)])
   const open = async () => {
@@ -158,7 +196,7 @@ try {
     const r = window.__t.view.renderer.info.render
     return { draws: r.calls, triangles: r.triangles, ms: +t[30].toFixed(1), slow: +t[56].toFixed(1) }
   })
-  const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q.slice(1)) } }).then((l) => (console.log(name, JSON.stringify(l)), l))
+  const long = (name) => page.evaluate(() => { const l = window.__long.splice(0), n = window.__frames; window.__frames = 0; return { frames: n, over40: l.length, longest: l.map((q) => q[1]).sort((a, b) => b - a).slice(0, 6), whileLoading: l.filter((q) => q[2]).map((q) => q.slice(1)) } }).then((l) => { if (!l.frames) { bad++; console.log('NO FRAMES COUNTED: its times say nothing') } console.log(name, JSON.stringify(l)); return l })
   const walk = async (to) => {
     await page.evaluate((to) => window.__t.travel(to), to)
     await page.waitForFunction((to) => Math.hypot(window.__t.p.x - to.x, window.__t.p.z - to.z) < 6, to, { timeout: 110000 }).catch(async () => { bad++; console.log('NOT THERE', JSON.stringify(to), JSON.stringify(await state())) })

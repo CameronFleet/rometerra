@@ -7,16 +7,20 @@ import {groundMatrix} from './roads.js'
 import { bounds, elevation, even, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
+import { round, YAW } from './city-turn.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
 import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
-import { PLAN } from './city-plan.js'
+import { PLAN, onSquare } from './city-plan.js'
 import { basesOf, drawBases } from './level-base.js'
+import { rockBefore } from './hill-kit.js'
 import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
+import { grow, plant, rootIn, bed } from './plants.js'
+import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
@@ -85,7 +89,13 @@ function settle(site) {
 }
 // Every arch on the plan, placed once (in plan order) so none stands on another.
 export const archSites = new Map()
-for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark) archSites.set(m.id, archSite(m.x, m.z))
+// (One with ground of its own in the bigger city's plan stands there, its opening as wide as the plan has it.)
+for (const m of shrines) if (m.own?.opening) {
+  const site = { x: m.x, z: m.z, yaw: m.own.yaw, road: m.own.opening, scale: m.own.opening / ARCH_OPEN }
+  archSites.set(m.id, site)
+  placedArches.push(site)
+}
+for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark && !m.own && !m.gone) archSites.set(m.id, archSite(m.x, m.z))
 // Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
 for (const m of shrines)
   if (/Arcus|Porta |Septizodium/.test(m.name)) {
@@ -219,7 +229,10 @@ const tint = (hex) => {
   if (!tints.has(hex)) tints.set(hex, new T.Color(hex))
   return tints.get(hex)
 }
+// While this is on, nothing is drawn: the old plants still take their random numbers, so that nothing after them moves (plants.js draws the new ones).
+let mute = false
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
+  if (mute) return
   if (!shapes.has(id)) {
     const g = make()
     shapes.set(id, (g.index ? g.toNonIndexed() : g).getAttribute('position'))
@@ -614,6 +627,7 @@ function vase(x, y, z, r, col = brick) {
 }
 function flowers() {
   vase(0, 0, 0, 0.5)
+  if (grow) (mute = true), grow('bouquet', 0, 0.86, 0)
   for (let i = 0; i < 21; i++) {
     const a = rand() * tau,
       r = rand() * 0.54
@@ -628,6 +642,7 @@ function flowers() {
       pick([0xf93525, 0xffb722, 0xff734b, 0xfff3cd]),
     )
   }
+  mute = false
 }
 function tree(kind) {
   if (kind === 'cypress') {
@@ -780,6 +795,7 @@ function feature(g, o) {
         box(0, 8.2, side * 23, 60, 0.7, 6, brick)
         box(side * 28, 8.2, 0, 5, 0.7, 46, brick)
         for (let i = -2; i <= 2; i++) {
+          if (grow) { grow('plane', i * 9, 0, side * 14, { s: 0.85, yaw: i + side }); continue }
           cyl(i * 9, 3, side * 14, 0.31, 6, wood)
           rock(i * 9, 6, side * 14, 3, 3.45, 3, leaf[1])
         }
@@ -2412,7 +2428,7 @@ function sectile(g, kind, d) {
 }
 // The stone base under one (not a numbered piece: nothing of it is baked).
 function base(scene, o) {
-  const { position, colour } = drawBases(basesOf(o, elevation))
+  const { position, colour } = drawBases(basesOf(o, elevation, rockBefore))
   if (!position.length) return
   const g = new T.BufferGeometry(), c = new T.Color(), rgb = new Float32Array(position.length)
   colour.forEach((hex, i) => c.set(hex).toArray(rgb, 3 * i))
@@ -2447,6 +2463,7 @@ function monument(scene, o, cut, picks) {
     wood,
     dark,
     leaf,
+    grow,
     block: () => {},
   }
   bench.share(sunless(x, z, Math.hypot(w, d)))
@@ -2458,6 +2475,7 @@ function monument(scene, o, cut, picks) {
     scene.add(g)
     draw(kit, style, W, D, door)
     if (door) together()
+    if (grow) rootIn({ x, y: 0.09, z, yaw }, [w / W, stretch, d / D], true)
     if (!placed()) continue
     const mesh = batch(g, 0, 0, 0, PLAN ? levelled : material)
     if (PLAN) mesh.customDepthMaterial = levelShadow
@@ -2564,8 +2582,9 @@ function boundary() {
 }
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
+    if (mark.gone && ++statues) continue // (its statue's turn still counts, as below)
     // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
-    if (PLAN && !mark.landmark && !mark.stands && !/Arcus|Porta |Septizodium/.test(mark.name)) {
+    if (PLAN && !mark.landmark && !mark.stands && !mark.own && !/Arcus|Porta |Septizodium/.test(mark.name)) {
       const fits = (x, z) => !nearStreet(x, z, 1.8) && even(x, z, 6, 6, 0.3) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
       for (let k = 0; k < 700 && !fits(mark.x, mark.z); k++) {
         const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
@@ -2589,6 +2608,7 @@ function votives(scene, picks, cut) {
       g.rotation.y = road.yaw
       g.scale.setScalar(road.scale)
     }
+    else if (mark.own) g.rotation.y = mark.own.yaw
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
     if (thing) {
@@ -2922,6 +2942,8 @@ function publicHall(g, o, scene, cut, picks) {
 
 const workers = [],
   chalk = []
+// For each old plant that stands alone: the new one, how tall it was, how tall the new one is.
+const NEW = { pine: ['pineSmallA', 8.4, 8.6], cypress: ['cypressB', 7.2, 7.6], olives: ['oliveA', 4.2, 4.7], herbs: ['herbs', 1, 1], flax: ['flax', 1, 1], madder: ['madder', 0.6, 0.6], myrtle: ['myrtleBed', 1.9, 1.9], grain: ['wheat', 1.3, 1.3] }
 export const city = (scene) => atOnce(citySteps(scene))
 // The same in steps (turns.js).
 export function* citySteps(scene) {
@@ -2948,13 +2970,19 @@ function* build(scene) {
     m.name = id
     picks.push(m)
   }
-  // The relief grid also forms the paving substrate.
+  // The relief grid also forms the paving substrate. (In the bigger city it lies as the Forum does: city-turn.js.)
+  const lie = (mesh) => {
+    const [x, z] = round(0, 0)
+    mesh.position.x = x
+    mesh.position.z = z
+    mesh.rotation.y = YAW
+  }
   for (let j = -33; j <= 41; j++) {
     yield
     const z = j * 1.05
     for (let i = -13; i <= 13; i++) {
       const x = i * 1.94 + (j % 2) * 0.97
-      if (x < -24.23 || (PLAN && !even(x * 5, z * 5, 9.6, 5.2))) continue // (drawn five times this size, below; on a hill the ground itself is seen)
+      if (x < -24.23 || (PLAN && !even(...round(x * 5, z * 5), 9.6, 5.2))) continue // (drawn five times this size, below; on a hill the ground itself is seen)
       const grass =
         z > 6.6 && x > -10 && x < 7 && z < 18.6 && Math.abs(x - 1) > 1.45 && Math.abs(z - 10.5) > 0.67
       const path = Math.abs(x - 7) < 2 || Math.abs(z + 1) < 1.6 || x < -16
@@ -2984,6 +3012,11 @@ function* build(scene) {
         for (let u = 0; u < 5; u++)
           rock(x + rand() - 0.5, 0.048, z + rand() - 0.5, 0.02 + 0.007 * (u % 3), 0.03, 0.016 + 0.006 * (u % 2), pick([wood, trim, brick]), 0, u) // C8: litter, not paving-size hexagons
 
+      if (grass && PLAN) {
+        mute = true
+        const [X, Z] = [x * 5, z * 5]
+        if (freeLot(X, Z, 2, 2, 0.5) && !nearStreet(X, Z, 2) && !onSquare(X, Z, 1.5) && walkable(Math.round(X), Math.round(Z))) plant(j % 3 ? 'grass' : 'flowers', X, elevation(X, Z) - 0.05, Z, { s: 0.55, yaw: X + Z })
+      }
       if (grass)
         for (let u = 0; u < 12; u++)
           rock(
@@ -2996,6 +3029,7 @@ function* build(scene) {
             pick(leaf),
             rand(),
           )
+      mute = false
       if (rand() < 0.52)
         for (let u = 0; u < 3; u++)
           box(
@@ -3022,6 +3056,7 @@ function* build(scene) {
   const ground = batch(scene)
   ground.scale.set(5, 1, 5)
   ground.castShadow = false
+  lie(ground)
   const joints = surface((c, n) => {
     c.fillStyle = '#e3cbac'
     c.fillRect(0, 0, n, n)
@@ -3044,12 +3079,12 @@ function* build(scene) {
   ground.material.map = joints
   for (let side of [-1, 1]) {
     for (let j = 0; j < 36; j++) {
-      if (PLAN && !even(side * 10, j - 26, 1, 1)) continue
+      if (PLAN && !even(...round(side * 10, j - 26), 1, 1)) continue
       box(side * 10, 0.057, j - 26, 0.56, 0.012, 0.99, brick)
       box(side * 10, 0.066, j - 26, 0.27, 0.01, 0.27, ivory, 0, pi / 4)
     }
   }
-  batch(scene)
+  lie(batch(scene))
   // (Set down by hand for map 1. In the bigger city each goes with its place, wherever there is room for it.)
   const by = (name, x, z) => { const o = zones.find((q) => q.name === name); return PLAN && o ? [o.x - x, o.z - z] : [0, 0] },
     lies = (x, z, w, d) => !PLAN || (even(x, z, w, d) && freeLot(x, z, w, d, 0.3) && !nearStreet(x, z, Math.max(w, d) / 2 + 0.6) && walkable(Math.round(x), Math.round(z))),
@@ -3065,10 +3100,13 @@ function* build(scene) {
     beds.sort((a, b) => Math.hypot(a[0] - gx + 6, a[1] - gz - 50) - Math.hypot(b[0] - gx + 6, b[1] - gz - 50))
     for (const [x, z] of beds.slice(0, 40)) {
       box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
+      bed(x, z)
+      mute = true
       for (let i = -3; i <= 3; i++) {
         rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
         rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
       }
+      mute = false
     }
   } else for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28 + gz
@@ -3124,6 +3162,7 @@ function* build(scene) {
     leaf,
     rand,
     pick,
+    sprout: (...a) => sprout(...a, (p, q, r, c, ...shades) => bench.leaf(p, q, r, tint(c), ...shades)),
   })
   yield
   votives(scene, picks, cut)
@@ -3238,6 +3277,17 @@ function* build(scene) {
       together()
       continue
     }
+    // A tree, or a bed he gathers from: only its place is kept, and what one taps.
+    if (grow && NEW[k]) {
+      mute = true
+      feature(g, o)
+      mute = false
+      const [piece, tall, high] = NEW[k]
+      plant(piece, x, elevation(x, z) - 0.08, z, { s: (o.size * tall) / high, yaw: w > 2.7 && k !== 'olives' ? 0 : x + z }) // (a bed lies square, as it did)
+      if (s) pickable(k, g, w + 0.3, tall, d + 0.3)
+      scene.remove(g)
+      continue
+    }
     g.scale.setScalar(o.size)
     if (['capitol', 'saturn', 'palatine', 'aventine'].includes(k)) g.scale.y = 3
     if (k === 'house') g.scale.y = o.variant === 1 ? 2.4 : 1.75
@@ -3253,8 +3303,9 @@ function* build(scene) {
     apart()
     if (o.draw) bench.share(sunless(x, z, Math.hypot(o.width, o.depth) + 10))
     if (o.draw)
-      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf })
+      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf, grow })
     else feature(g, o)
+    if (grow) rootIn({ x, z, yaw: g.rotation.y }, g.scale.toArray())
     together()
     const mesh = batch(g)
     bench.share(false)
@@ -3334,9 +3385,9 @@ function* build(scene) {
   buildLandmarks(scene, cut, picks, spot)
   yield
   for (const { o, people: g } of buildGreats(scene, cut, picks, spot))
-    for (const [u, v, facing, job] of o.people) {
+    for (const [u, v, facing, job, up] of o.people) {
       const a = local(job)
-      a.g.position.set(u, 0.05, v)
+      a.g.position.set(u, up ?? 0.05, v) // (up: on a terrace)
       a.g.rotation.y = facing
       g.add(a.g)
       workers.push({ a, x: o.x, z: o.z, job })
@@ -3410,9 +3461,9 @@ function* streetLife(scene, lanes) {
           Array.from({ length: hi - lo + 1 }, (_, j) => j + lo).every((i) =>
             [-1, 1].every((s) => street(x + i * dx + s * dz, z + i * dz + s * dx)),
           )
-        )
-          carts.push(lane)
-        else if (rand() < 0.14) dogs.push(lane)
+        ) {
+          if (!(PLAN && Math.hypot(x, z) < 60)) carts.push(lane) // (none in the bigger city's Forum, where a new player starts)
+        } else if (rand() < 0.14) dogs.push(lane)
         break
       }
     }
@@ -3452,7 +3503,7 @@ function* streetLife(scene, lanes) {
             const lane = [a, b, a + 9, b]
             lanes.push(lane)
             if (j === 0 && rand() < 0.18) dogs.push(lane)
-            else if (j === 1 && rand() < 0.11) carts.push(lane)
+            else if (j === 1 && rand() < 0.11 && !(PLAN && Math.hypot(a, b) < 60)) carts.push(lane)
           }
         }
       }

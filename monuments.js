@@ -1,5 +1,6 @@
 import { at } from './geography.js'
 import { PLAN } from './city-plan.js'
+import { turned } from './city-turn.js'
 import { landmarks, outside } from './landmarks.js'
 import { great, without } from './great.js'
 // Centres and local dimensions measured in plan pixels. Angles turn clockwise from east.
@@ -689,6 +690,9 @@ export const monuments = commissions.map(([id, name, u, v, w, d, angle, style, j
     job,
   }
 })
+// The Golden House is not in the bigger city: Nero's successors built the amphitheatre and the baths over it, and those stand.
+// The Palatine is open ground there until its villas are in: the name, the pin and the plot stay (old saves know them).
+if (PLAN) monuments.splice(monuments.findIndex((o) => o.id === 'aurea'), 1)
 // The bigger city: each at the plan's place, size and facing (on whole metres, as their walls are worked out by the metre).
 if (PLAN)
   for (const o of monuments) {
@@ -696,9 +700,24 @@ if (PLAN)
     if (to) Object.assign(o, { x: Math.round(to.x), z: Math.round(to.z), yaw: to.yaw, w: to.w, d: to.d })
     // Today's courts have one door, in front. A forum with more stands as a plain precinct until its model is in. (The circus, the
     // baths, the palace and the theatre keep their own look, and their halls: their other doors come with their models.)
+    // Turned with the Forum, some have their way in at another side than today's front: the building stands the other way
+    // round then (Castor and the Basilica Julia look on the square), or as a precinct, open where the plan has it.
+    const off = to && !great[o.id] && to.ways.map(([, , a]) => Math.abs(Math.atan2(Math.sin(a - to.yaw), Math.cos(a - to.yaw))))
+    if (o.id === 'works' || (off?.length === 1 && off[0] > 2.6)) o.yaw += Math.PI
+    if (o.id === 'atrium') o.style = 'precinct'
+    if (to?.open) Object.assign(o, { style: 'open', name: 'Palatium · Houses of the great' })
     if (to?.ways.length > 1 && /^(forum|caesarforum|nerva$|peace$|ulpia$)/.test(o.id)) o.style = 'precinct'
   }
 // Buildings today's city never had: temples in today's plain temple, the rest as precincts, until they are modelled.
+// The Senate house and the Basilica Aemilia turn with the Forum: plain stand-ins at the plan's angle (architecture.js), with
+// walls, doors and floor, until their models are in. What is said of them stays (world.js).
+if (PLAN) for (const [id, job] of [
+  ['curia', 'The Senate house by the Comitium burned in 52 BC. Faustus Sulla is rebuilding it. The Curia shown is later.'],
+  ['aemilia', 'Money changers and litigants share the northern portico.'],
+]) {
+  const to = PLAN.landmarks.find((q) => q.id === id)
+  monuments.push({ id, name: to.name, x: Math.round(to.x), z: Math.round(to.z), w: to.w, d: to.d, yaw: to.yaw, style: id, job })
+}
 export const added = PLAN ? PLAN.landmarks.filter((q) => /^(spes|regina|minerva|juno|janus|columncourt|house-.*)$/.test(q.id)) : []
 for (const q of added)
   monuments.push({ id: q.id, name: q.name, x: Math.round(q.x), z: Math.round(q.z), w: q.w, d: q.d, yaw: q.yaw, style: /^Temple/.test(q.name) ? 'temple' : 'precinct', job: q.name + '.' })
@@ -894,6 +913,8 @@ const HOUSED = {
   'VIII 18 · Mars Ultor': ['forumaugustus', [4, -8], 'Mars the Avenger, before the great wall that keeps out the Subura.'],
   'VIII 19 · Equus Traiani': ['forumtrajan', [4.6, -5], 'The emperor on horseback, in the middle of his square.'],
   'X 9 · Arcus Titi': ['arch-titus', [0, 9], 'It stands on the Sacred Way. Inside, soldiers carry the spoils of Jerusalem.'],
+  'IV 4 · Arcus Augusti': ['mark3', [0, 9], 'It will stand here one day, for the victory at Actium.'],
+  'IV 5 · Arcus Fabianus': ['mark4', [0, 10], 'Fabius put it over the Sacred Way after he beat the Allobroges in Gaul.'],
   'Templum Veneris': ['theatre', [-73, 0], 'Venus the Victorious, at the top of Pompey’s seats: the rows are the steps to her temple.'],
   'Arcus Constantini': ['arch-constantine', [0, 13], 'Many of its reliefs were taken from older monuments.'],
   'Columna Traiani': ['ulpia', [5.5, -20.6], 'The story of the war in Dacia winds up it in one long band.'],
@@ -906,17 +927,16 @@ VIII 1 · Jupiter Capitolinus|capitol|The greatest temple in Rome, above the For
 VIII 2 · Juno Moneta|moneta|The mint works beside her temple.
 VIII 4 · Concordia|concord|The Senate sometimes meets here.
 VIII 6 · Saturnus|saturn|The treasury is kept under its steps.
-VIII 7 · Rostra nova|rostra|The speakers’ platform, with the beaks of captured ships.
 VIII 8 · Basilica Julia|works|Caesar is paying for it.
-VIII 9 · Rostra vetera|rostra|The speakers’ platform, with the beaks of captured ships.
+VIII 9 · Rostra vetera|rostra|The speakers’ platform, with the beaks of captured ships. A few years from now Caesar will move it.
 VIII 11 · Castor|castor|The twin horsemen watered their horses beside it.
 VIII 12 · Vesta|vesta|The fire in here is never let out.
 VIII 14 · Curia Julia|curia|The Senate’s own house.
 VIII 19 · Equus Traiani|forumtrajan|The emperor on horseback, in the middle of his square.
-X 3 · Domus Flavia|palatine|The state rooms of the palace.
-X 5 · Domus Augustana|palatine|The emperor’s own rooms.
-X 6 · Stadium Palatinum|palatine|The long sunken garden of the palace.
-X 7 · Domus Septimii Severi|palatine|The palace’s last wing, towards the Circus.
+X 3 · Domus Flavia|palatine|The great families live up here. One day an emperor will want the whole hill.
+X 5 · Domus Augustana|palatine|A senator’s house costs millions up here. The view is free.
+X 6 · Stadium Palatinum|palatine|A long garden, for now. Someone always wants to build on it.
+X 7 · Domus Septimii Severi|palatine|From this side of the hill you can hear the Circus.
 XI 1 · Spes|spes|The Temple of Hope, one of three in a row.
 XI 3 · Iuno Sospita|juno|Juno the Saviour, the middle one of three.
 XI 7 · Ceres|southceres|The plebeians’ own temple. Their records are kept here.
@@ -928,16 +948,19 @@ Horti Caesariani|westgardens|Caesar’s gardens across the Tiber.
 Domus Vectiliana|divusclaudius|It stood on this hill, beside the Temple of Claudius.`.trim().split('\n').map((l) => l.split('|')).map(([name, ...rest]) => [name, rest]))
 // What stands at the other marks that were all one and the same statue: a small shrine for a temple or altar that is not
 // drawn, a street fountain where people meet, a boundary stone on open land (marks.js finds the spot). `none`: the place
-// has enough standing in it already, or lies in the Forum, which is to be turned (22 Dec 2026): what stands there is set
-// out with it.
+// has enough standing in it already.
 const STANDS = Object.fromEntries(Object.entries({
-  shrine: 'IX 2 · Bellona|IX 4 · Iuppiter|IX 5 · Iuno|X 1 · Mater Deum|X 2 · Iuppiter Victor|X 4 · Apollo Palatinus|X 8 · Iuppiter Stator|XI 8 · Hercules|Isis et Serapis · Campus|Isidis Patricia|Spes Vetus|Isis et Serapis · Oppius|Honos et Virtus|Saxum Sacrum',
-  fountain: 'Forum Holitorium|Forum Suarium|Velabrum|Subura|Macellum Magnum|Castra Peregrina|Domus Lateranorum|Vallis Camenarum|Armilustrium|Porticus Argonautarum',
-  stone: 'Campus Vaticanus|Campus Martius|Campus Tiberinus|Campus Agrippae|Ustrina|Rupes Tarpeia|Roma Quadrata|Agger|Sepulcrum Scipionum|Remuria|Arx|Murus Servii Tullii|Campus Esquilinus|Collis Hortorum',
-  none: 'IX 3 · Apollo|XI 2 · Pietas|Forum Romanum|VIII 5 · Vespasianus|VIII 10 · Divus Iulius|Nova Via',
+  shrine: 'VIII 5 · Vespasianus|VIII 10 · Divus Iulius|IX 2 · Bellona|IX 4 · Iuppiter|IX 5 · Iuno|X 1 · Mater Deum|X 2 · Iuppiter Victor|X 4 · Apollo Palatinus|X 8 · Iuppiter Stator|XI 8 · Hercules|Isis et Serapis · Campus|Isidis Patricia|Spes Vetus|Isis et Serapis · Oppius|Honos et Virtus|Saxum Sacrum',
+  fountain: 'Nova Via|Forum Holitorium|Forum Suarium|Velabrum|Subura|Macellum Magnum|Castra Peregrina|Domus Lateranorum|Vallis Camenarum|Armilustrium|Porticus Argonautarum',
+  stone: 'Forum Romanum|Campus Vaticanus|Campus Martius|Campus Tiberinus|Campus Agrippae|Ustrina|Rupes Tarpeia|Roma Quadrata|Agger|Sepulcrum Scipionum|Remuria|Arx|Murus Servii Tullii|Campus Esquilinus|Collis Hortorum',
+  none: 'IX 3 · Apollo|XI 2 · Pietas',
 }).flatMap(([kind, names]) => names.split('|').map((name) => [name, kind])))
+// Not in the bigger city, where something else stands for the same thing: the arch is the Esquiline gate, the Temple of Flora
+// on the Quirinal is a real building, and there is one speakers' platform. Each keeps its number in the list.
+const GONE = new Set(PLAN ? ['Arcus Gallieni', 'Templum Florae', 'VIII 7 · Rostra nova'] : [])
+const CALLED = PLAN ? { 'VIII 9 · Rostra vetera': 'Rostra' } : {}
 export const shrines = marks.map(([name, u, v], i) => {
-  const [x, z] = at(u, v)
+  const [x, z] = turned(...at(u, v))
   const mark = {
     name,
     x,
@@ -958,5 +981,10 @@ export const shrines = marks.map(([name, u, v], i) => {
     const [X, Z, a] = q.ways[0]
     Object.assign(mark, { x: q.x, z: q.z, landmark: { id: q.id, name: q.name, yaw: q.yaw }, job: words, plan: { x, z }, arrive: { x: Math.round(X + 2 * Math.sin(a)), z: Math.round(Z + 2 * Math.cos(a)) } })
   } else if (PLAN && STANDS[name]) mark.stands = STANDS[name]
+  // A small monument with ground of its own in the plan stands just there, turned as the plan says.
+  const own = !great[mark.id] && PLAN?.small.find((q) => q.id === mark.id)
+  if (own) Object.assign(mark, { x: own.x, z: own.z, own })
+  if (GONE.has(name)) mark.gone = true
+  if (CALLED[name]) mark.name = CALLED[name]
   return mark
 })

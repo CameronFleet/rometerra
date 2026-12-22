@@ -5,6 +5,7 @@ import { paintGround, paintWork, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN, onSquare } from './city-plan.js'
+import { tree, garden, tuft, plant } from './plants.js'
 import { splitter, pieceWork, pieces, SIDE } from './land.js'
 import { Laying } from './laying.js'
 import {
@@ -177,7 +178,7 @@ export let groundLaying = null // the bigger map's ground, square by square (lay
 export function* landscape(
   scene,
   cut,
-  { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount, share, skip },
+  { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount, share, skip, sprout },
 ) {
   const rock = kitRock,
     cyl = kitCyl
@@ -294,6 +295,10 @@ export function* landscape(
           // C5: stones in loose clusters with reeds between, not a string of beads.
           const tint = pick([stone, trim, wood]),
             j = Math.abs(Math.sin(bx * 3.7 + bz * 1.9)) * 7
+          if (j < 2.6 && PLAN) {
+            plant('reeds', bx, elevation(bx, bz), bz, { s: 0.85 + j * 0.1, yaw: j * 5 })
+            continue
+          }
           if (j < 2.6) {
             for (let n = 0; n < 5; n++) prism(bx + Math.sin(n * 2.4 + j) * 0.8, 0, bz + Math.cos(n * 2.4 + j) * 0.8, 0.16, 1.1 + ((n * 3) % 5) * 0.2, 0.16, [0x7d8f45, 0x94a04f, 0xa9a25a][n % 3], n)
             continue
@@ -432,7 +437,7 @@ export function* landscape(
   }
   // Streaming (stream.js): the same loop, with the same random numbers, writes down what it would have drawn.
   const plan = streaming ? recorder() : null
-  const K = plan ? plan.kit : { box, prism, rock: kitRock, cyl: kitCyl }
+  const K = plan ? plan.kit : { box, prism, rock: kitRock, cyl: kitCyl, sprout }
   // Small batches keep distant vineyards, orchards and paving off the GPU.
   for (let a = WEST; a < bounds[1] + 1; a += 120)
     for (let b = NORTH; b < bounds[3]; b += 120) {
@@ -461,8 +466,9 @@ export function* landscape(
       if (plan) ways.forEach(plan.way), plots.forEach(plan.yard)
       else {
         for (const q of ways) drawPath(q, { box })
-        for (const y of plots) drawYard(y, { box, cyl, rock, prism })
+        for (const y of plots) drawYard(y, { box, cyl, rock, prism, grown: !!PLAN, sprout: PLAN && sprout })
       }
+      if (PLAN) for (const y of plots) if (y.kind === 'garden') garden(y)
       for (let i = 0; i < 34; i++) {
         const x = Math.floor(a + rand() * 120),
           z = Math.floor(b + rand() * 120)
@@ -478,8 +484,8 @@ export function* landscape(
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
         const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
-        const cyl = off ? () => {} : K.cyl,
-          rock = off ? () => {} : K.rock
+        const cyl = off || PLAN ? () => {} : K.cyl,
+          rock = off || PLAN ? () => {} : K.rock
         if (i < 15) {
           const start = vertexCount(),
             h = 3 + rand() * 4
@@ -496,7 +502,9 @@ export function* landscape(
                 pick(leaf),
               )
           else rock(x, h, z, 1.3, 4.2, 1.3, leaf[3])
-          if (plan && !off) {
+          if (PLAN) {
+            if (!off) tree(x, z, i % 3 ? h + 2.4 : h + 3.6, !(i % 3))
+          } else if (plan && !off) {
             const crown = [x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4]
             plan.tree(groves.length / 4, x, h, z, i % 3)
             groves.push(...crown)
@@ -504,6 +512,7 @@ export function* landscape(
         } else {
           for (let j = 0; j < 4; j++)
             (off ? () => {} : rock)(x + rand() * 2, 0.16, z + rand() * 1.6, 0.4, 0.22 + rand() * 0.42, 0.55, pick(leaf))
+          if (PLAN && !off) tuft(K.sprout, x + 1, z + 0.8)
         }
       }
       if (!lots.length || !lots.some((o) => o.shop))
@@ -515,7 +524,8 @@ export function* landscape(
             // B9: a soil ridge and separate tufts, their edge uneven (they read as stacks of planks).
             const k = (n) => ((Math.sin(x * 12.9 + (z + t) * 78.2 + n * 37.7) * 43758.5) % 1 + 1) % 1
             box(x, -0.08, z + t, 1.9 + k(1) * 0.5, 0.24, 4, 0x9d7046)
-            for (let n = 0; n < 5; n++)
+            if (PLAN) K.sprout('corn', x, 0.04, z + t, 1, 0)
+            else for (let n = 0; n < 5; n++)
               if (k(n) > 0.12) prism(x + (k(n + 9) - 0.5) * 0.9, 0.02, z + t - 1.7 + n * 0.8, 0.5 + k(n + 3) * 0.4, 0.55 + k(n + 5) * 0.55, 0.42, [0xc8a045, 0xd7b257, 0xb5933f, 0xa9a24b][Math.floor(k(n + 7) * 4)], k(n + 11) * 3)
           }
         }

@@ -13,7 +13,8 @@ const world = await import('../world.js')
 const { regions } = await import('../regions.js')
 const { toLocal, toWorld } = await import('../streetplan.js')
 const { MAP, LIVE } = await import('../extent.js')
-const { walkable, bounds } = world
+const { turned, unturned, turns, YAW } = await import('../city-turn.js')
+const { walkable, bounds, route } = world
 const root = new URL('..', import.meta.url).pathname
 const dirs = []
 const builds = {}
@@ -154,6 +155,33 @@ for (const [id, old] of Object.entries(builds)) {
     assert.ok(apart(back, s) < 12, 'about where he was')
   })
 }
+test('whatever a live save names still opens whole: every id the live build lets a save hold', () => {
+  for (const [id, was] of Object.entries(builds)) {
+    const w = was.world, all = {
+      survey: Object.values(w.sites).filter((q) => q.ward).map((q) => q.id), // places seen
+      heard: Object.keys(w.residents), // people heard
+    }
+    assert.ok(all.survey.length > 90 && all.heard.length > 9, id)
+    const s = { ...full(w.nearest({ x: 6, z: -8 }), w), survey: all.survey, heard: all.heard }
+    const text = was.write(s), there = was.open(text)
+    assert.ok(there && there.survey.length === all.survey.length, id + ' opens its own')
+    // Whole, not a new game; what the bigger city has not got is put aside, none of it lost, and no more is counted than there is.
+    const got = open(text)
+    assert.equal(got?.gold, 321, id)
+    const aside = got.later?.survey || [], wards = world.districts.map((q) => q.id)
+    assert.deepEqual([...got.survey, ...aside].sort(), [...all.survey].sort(), id)
+    assert.ok(got.survey.every((k) => wards.includes(k)) && got.survey.length <= wards.length && aside.every((k) => !world.sites[k]), id)
+    assert.deepEqual(got.heard, all.heard)
+    // Each id by itself too, so that one bad one is named.
+    for (const k of all.survey) assert.equal(open(was.write({ ...s, survey: [k] }))?.gold, 321, id + ': a save that has seen ' + k)
+    // Saved here, opened here again and in the build he came from: all of it is there.
+    const again = open(write(got))
+    assert.deepEqual([again.survey, again.later?.survey || []], [got.survey, aside])
+    const home = was.open(write(got))
+    assert.equal(home?.gold, 321, id)
+    assert.deepEqual([...home.survey, ...(home.later?.survey || [])].filter((k) => all.survey.includes(k)).sort(), [...all.survey].sort(), id)
+  }
+})
 test('the Salt Quay moves with the city, and Ostia does not', () => {
   const quay = regions.ostia.city
   const s = { ...full(quay), watch: fresh().watch }
@@ -210,7 +238,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
     was = builds['de612cb'].world
   const now = [...world.landmarkLots.filter((o) => !landmarkPlots.some((l) => l.kind === o.kind)), ...landmarkPlots]
   const count = {}
-  const plots = was.landmarkLots.filter((o) => o.kind !== 'records')
+  const plots = was.landmarkLots.filter((o) => o.kind !== 'records' && now.some((n) => n.kind === o.kind)) // (the Golden House is not in the bigger city)
   for (const a of plots) {
     const b = now.find((o) => o.kind === a.kind),
       end = world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b
@@ -328,6 +356,7 @@ test('a step beside him: where an older build writes the save next to him, he co
     return Infinity
   }
   let n = 0
+  const far = []
   for (let x = old.world.bounds[0]; x <= old.world.bounds[1]; x++)
     for (let z = old.world.bounds[2]; z <= old.world.bounds[3]; z++) {
       if (!opened(x, z) || !old.world.walkable(x, z)) continue
@@ -339,9 +368,33 @@ test('a step beside him: where an older build writes the save next to him, he co
       assert.ok(walkable(q.x, q.z) && sideOf(q) === sideOf(p), JSON.stringify([p, q]))
       // Two are accepted beyond a building, 27 steps round on plan v3.1: first-map (-427, -112) and (-359, -111). If a plan
       // takes one of them past 30, name it here; don't raise the limit (docs/BIGGER-ROME.md).
-      assert.ok(apart(p, q) < 25 && steps(p, q, 30) <= 30, JSON.stringify([p, q]))
+      if (!(apart(p, q) < 25 && steps(p, q, 30) <= 30)) far.push([[p.x, p.z], [q.x, q.z], apart(p, q).toFixed(1), steps(p, q, 90)])
     }
   assert.ok(n > 300, n + ' tried')
+  // Plan v3.4.1: two metres of the stair up to the Asylum. After a round trip through the older build he stands at its foot, 8 m off.
+  assert.deepEqual(far.map(([p, q]) => [p, q]), [[[-81, -75], [-79, -67]], [[-80, -74], [-79, -67]]])
+  assert.ok(far.every(([, , off, round]) => off < 9 && round < 90), JSON.stringify(far))
+})
+test('a great building put where open ground was (plan v3.4.2): an older trial save comes out beside it, one made inside stays inside', async () => {
+  const { greatAt } = await import('../great.js')
+  for (const id of ['curia', 'aemilia', 'arch-severus']) {
+    let inside = 0
+    for (let x = -110; x <= 80; x++)
+      for (let z = -110; z <= 10; z++) {
+        if (greatAt(x, z)?.id !== id || !walkable(x, z)) continue
+        if (inside++ % 7) continue
+        const file = saveFile({ ...fresh(), x, z })
+        const same = open(json(file))
+        assert.deepEqual([same.x, same.z], [x, z], 'saved in ' + id)
+        const [u, v] = unturned(x, z).map(Math.round)
+        if (Math.hypot(...turned(u, v).map((n, i) => n - [x, z][i])) > 2) continue
+        file.maps = { rome2: { at: [u, v, file.x, file.z] } } // as the build before wrote it, when that spot was open ground
+        const out = open(json(file))
+        assert.ok(walkable(out.x, out.z) && !greatAt(out.x, out.z), `${id}: ${x}, ${z} opens at ${out.x}, ${out.z}`)
+        assert.ok(apart(out, { x, z }) < 30 && route(out, { x: 0, z: 3 })?.length, `${id}: ${x}, ${z}, no way on from ${out.x}, ${out.z}`)
+      }
+    assert.ok(inside > 20, id + ': ' + inside + ' spots')
+  }
 })
 test('ground that is a cliff now: he comes out at about the height he stood at, if there is any such ground near', async () => {
   const { elevation } = await import('../geography.js')
@@ -461,8 +514,8 @@ test('hand-edited and damaged saves: a bad place costs what it always did, a bad
   const s = full(world.nearest({ x: -100, z: 150 })),
     file = JSON.parse(write(s))
   const at = [file.x, file.z],
-    { rome2 } = file.maps
-  for (const maps of [null, 5, 'x', [], {}, { rome2: null }, { rome2: {} }, { rome2: { at: ['a', 4, ...at] } }, { rome2: { at: [9e9, 0, ...at] } }, { rome2: { at: [1750, 0, ...at] } }, { rome2: { at: [5, 5, 1, 1] } }, { rome3: { at: [5, 5, ...at] } }, { rome2: { ...rome2, foes: 7, ground: [3] } }, { rome2: { ...rome2, foes: [null, [1, 2]], ground: { 1: 'x', 2: null } } }, { __proto__: { at: 1 }, constructor: { at } }]) {
+    rome2 = file.maps.rome3
+  for (const maps of [null, 5, 'x', [], {}, { rome2: null }, { rome2: {} }, { rome2: { at: ['a', 4, ...at] } }, { rome2: { at: [9e9, 0, ...at] } }, { rome2: { at: [1750, 0, ...at] } }, { rome2: { at: [5, 5, 1, 1] } }, { rome3: { at: [5, 5, 1, 1] } }, { rome3: { at: [9e9, 0, ...at] } }, { rome4: { at: [5, 5, ...at] } }, { rome2: { ...rome2, foes: 7, ground: [3] } }, { rome2: { ...rome2, foes: [null, [1, 2]], ground: { 1: 'x', 2: null } } }, { __proto__: { at: 1 }, constructor: { at } }]) {
     const got = open({ ...file, maps })
     assert.ok(got && walkable(got.x, got.z), JSON.stringify(maps))
     assert.deepEqual(goods(got), goods(s))
@@ -470,7 +523,7 @@ test('hand-edited and damaged saves: a bad place costs what it always did, a bad
   }
   // A mark naming ground that has been built on: the nearest free spot.
   const wall = [...Array(400).keys()].map((i) => ({ x: i - 200, z: 0 })).find((p) => !walkable(p.x, p.z))
-  const moved = open({ ...file, maps: { rome2: { at: [wall.x, wall.z, ...at] } } })
+  const moved = open({ ...file, maps: { rome3: { at: [wall.x, wall.z, ...at] } } })
   assert.ok(walkable(moved.x, moved.z) && apart(moved, wall) < 30)
   for (const bad of [{ x: 1500 }, { x: -1700 }, { z: 1300 }, { x: 1.5 }, { x: '5' }, { x: null }, { atlas: 9 }, { cityScale: 0, x: 50 }]) assert.equal(open({ ...file, ...bad }), null, JSON.stringify(bad))
   assert.equal(open({ ...file, ground: [{ id: 1, k: 'coin', n: 1, x: 1600, z: 0, at: 1 }] }), null)
@@ -482,7 +535,8 @@ test('a new journey and an import start clean', () => {
   const live = full(world.nearest({ x: 700, z: 0 }))
   replaceSave(live, open(builds['8dad558'].write({ ...builds['8dad558'].game.fresh(), x: 10, z: 5, gold: 3 })))
   assert.equal(live.gold, 3)
-  assert.ok(apart(live, { x: 12, z: 6 }) < 12)
+  const [x, z] = turned(12, 6) // (with the Forum)
+  assert.ok(apart(live, { x, z }) < 3)
 })
 test('online, the bigger city has a room of its own', async () => {
   const { serverUrl, alone, TOGETHER } = await import('../presence.js')

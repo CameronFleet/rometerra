@@ -40,3 +40,11 @@ test('a building that fades keeps standing level', async () => {
   assert.equal(copy.clone().defines.LEVEL_BODY, 1)
   assert.equal(levelled.transparent, false)
 })
+test('where a cliff stands before a base, the base lies behind all its folds', () => {
+  const { behind, before } = node(`
+    const { objects } = await import('./world.js'), { elevation } = await import('./geography.js'), { basesOf } = await import('./level-base.js'), { rockBefore } = await import('./hill-kit.js')
+    const list = objects.filter((o) => o.style && !o.landmark).flatMap((o) => basesOf(o, elevation, rockBefore)), at = (q) => rockBefore((q.x + q.X) / 2, (q.z + q.Z) / 2, q.nx, q.nz)
+    process.stdout.write(JSON.stringify({ behind: list.filter((q) => at(q) !== null).length, before: list.filter((q) => at(q) !== null && q.deep + at(q) < 6).length })); process.exit()`)
+  assert.ok(behind > 100)
+  assert.equal(before, 0)
+})

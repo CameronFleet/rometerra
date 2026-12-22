@@ -12,12 +12,14 @@
 // Cheap on a phone: static stone, props and each metal are one mesh each; people are art.js persons baked
 // into one mesh each; about 25 draw calls, three point lamps and one door light, no shadows.
 import { city } from './extent.js'
+import { at as inCity, placed, yawAt } from './city-turn.js'
+import { PLAN } from './city-plan.js'
 import * as T from 'three'
 import { person } from './art.js'
 import * as Q from './quests.js'
 import { isOpen, unlock } from './gates.js'
 import { cityMood } from './city-mood.js'
-import { distance } from './world.js'
+import { distance, nearest } from './world.js'
 import { minigames, registerMinigame, registerBoss } from './registry.js'
 import { fighter, strike } from './brawl.js'
 import { registerFallbacks } from './doors-games.js'
@@ -623,7 +625,7 @@ export function buildVaults(s) {
 // Caesar's pickets (Cameron, 20:59): the Forum, the treasury and the Porta Fontinalis, each post with the
 // Thirteenth's standard; and Caesar's escort by the treasury (the world site 'caesar' is Caesar himself):
 // lictors with the fasces in two files before him, a guard behind.
-const stand = ([x, z, yaw]) => [city(x), city(z), yaw]
+const stand = ([x, z, yaw]) => [...placed(x, z), yawAt(city(x), city(z), yaw)]
 export const picketSpots = [
   [22, -6, -1.9],
   [23.2, -7.1, -1.6],
@@ -639,13 +641,17 @@ export const picketSpots = [
   [-76, -133, 0.5], // the Porta Fontinalis
   [-71, -141, -0.4],
 ].map(stand)
+// On the bigger map the temple's front has its own place and turn: on either side of its steps.
+if (PLAN) picketSpots.splice(9, 2, [-43.5, -13, -0.37], [-59, -18.5, -0.37])
 export const standardSpots = [
   [21.4, -7.6, -1.8],
   [-26.6, 5.2, 1.2],
   [-44.2, -12.2, 0.9],
   [-74.6, -134.4, 0.5],
 ].map(stand)
-export const CAESAR = { x: city(-34), z: city(-2), yaw: 1.4 } // facing the Forum
+if (PLAN) standardSpots.splice(2, 1, [-42, -12.4, -0.37])
+const CAESAR_AT = stand([-34, -2, 1.4]) // facing the Forum
+export const CAESAR = { x: CAESAR_AT[0], z: CAESAR_AT[1], yaw: CAESAR_AT[2] }
 // The fasces: a bundle of birch rods tied with red thongs. No axe: inside the city a magistrate's lictors
 // carried the rods alone (M2-W9 history check).
 export const fasces = () => [
@@ -1106,7 +1112,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     unlock(s, 'aerarium')
     if (!Q.started(s, QUEST) && !Q.done(s, QUEST)) Q.start(s, QUEST)
     s.focus = 'q:' + QUEST
-    Object.assign(p, { x: city(-47), z: city(-8) })
+    Object.assign(p, nearest(inCity(-47, -8)))
     Object.assign(s, { x: p.x, z: p.z })
     save()
     hud()

@@ -46,7 +46,7 @@ test('the first opening keeps the very text, under a name of its own, before the
   assert.equal(g.s.gold, 321)
   assert.ok(g.save())
   assert.notEqual(store.getItem(KEY), text)
-  assert.ok(JSON.parse(store.getItem(KEY)).maps.rome2)
+  assert.ok(JSON.parse(store.getItem(KEY)).maps.rome3)
 })
 test('written once, and still there after many saves and openings', () => {
   const store = shelf(), text = old()

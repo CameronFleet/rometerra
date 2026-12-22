@@ -4,6 +4,7 @@
 // Pure: no DOM. Bosses use beginFight / fight.event / endFight and vowModifiers.
 import { city } from './extent.js'
 import { put } from './places-2.js'
+import { at } from './city-turn.js'
 import { arena as cacusArena } from './boss-data.js'
 import { arena as pits } from './lemures-data.js'
 import { level } from './xp.js'
@@ -146,7 +147,7 @@ export function vowModifiers(s, ctx = {}) {
 export const arenaShrines = [
   { id: 'cacus', name: 'Altar at the fire pit', sub: 'Arena shrine · Cacus', x: cacusArena.x + 8, z: cacusArena.z - 7, fight: 'cacus' },
   { id: 'pits', name: 'Shrine at the pits', sub: 'Arena shrine · the Lemures', x: pits.x - 8, z: pits.z - 8, local: { x: -7.5, z: -7.5 }, fight: 'lemures' },
-  { id: 'curtius', name: 'Altar by the Lacus Curtius', sub: 'Field shrine · Forum rivals', x: city(1), z: city(14), fight: 'field' },
+  { id: 'curtius', name: 'Altar by the Lacus Curtius', sub: 'Field shrine · Forum rivals', ...at(1, 14), fight: 'field' },
 ]
 // Where each vow is learned (W1/PM): Mars in The Muster Line at the Ara Martis, Apollo in Mola
 // Salsa at the temple of Apollo Medicus, Vesta in the Hearth quests. A quest grants the unlock

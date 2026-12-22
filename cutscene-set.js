@@ -13,12 +13,13 @@ import { horse } from './horse-model.js'
 const box = new T.BoxGeometry(),
   cyl = new T.CylinderGeometry(1, 1, 1, 10),
   cone = new T.ConeGeometry(1, 1, 8),
+  flame = new T.LatheGeometry([[0, -0.5], [0.6, -0.42], [0.98, -0.22], [1, -0.08], [0.82, 0.1], [0.62, 0.26], [0.32, 0.4], [0, 0.5]].map(([r, y]) => new T.Vector2(r, y)), 7), // a cypress, as the greenery kit's
   pyr = new T.ConeGeometry(1, 1, 4)
 const STONE = 0xd8ccb2,
   TUFA = 0x9c927c,
   BRICK = 0xa65a3c,
   BASALT = 0x55565c,
-  LEAF = 0x37502c,
+  LEAF = 0x3f6a3c,
   BARK = 0x5a3e26
 
 // Parts in a frame at (ox, oz) turned by yaw (local +z runs along the road).
@@ -44,7 +45,7 @@ export function appia(ox, oz, yaw, road = false) {
       if (kind === 0) {
         // A drum tomb on a square base, earth and a cypress on top.
         parts.push([box, TUFA, at(x, 0.6, z, 5, 1.2, 5)], [cyl, STONE, at(x, 2.3, z, 2.3, 2.2, 2.3)], [cone, 0x6b7a44, at(x, 3.9, z, 2.3, 1.1, 2.3)])
-        parts.push([cone, LEAF, at(x, 6.2, z, 0.6, 3.6, 0.6)])
+        parts.push([flame, LEAF, at(x, 6.2, z, 0.6, 3.6, 0.6)])
       } else if (kind === 1) {
         // A house tomb: brick, a stone door, a pitched cap.
         parts.push([box, BRICK, at(x, 1.6, z, 3.2, 3.2, 3)], [pyr, STONE, at(x, 3.7, z, 2.4, 1, 2.2, Math.PI / 4)])
@@ -56,7 +57,7 @@ export function appia(ox, oz, yaw, road = false) {
       } else if (kind === 3) {
         // Steles in a row, and a cypress.
         for (const d of [-1.2, 0, 1.2]) parts.push([box, STONE, at(x, 0.8, z + d, 0.2, 1.6, 0.8)])
-        parts.push([cyl, BARK, at(x + side * 2, 0.8, z, 0.15, 1.6, 0.15)], [cone, LEAF, at(x + side * 2, 3.8, z, 0.8, 5, 0.8)])
+        parts.push([cyl, BARK, at(x + side * 2, 0.8, z, 0.15, 1.6, 0.15)], [flame, LEAF, at(x + side * 2, 3.8, z, 0.8, 5, 0.8)])
       } else {
         // A small stepped pyramid.
         parts.push([box, TUFA, at(x, 0.4, z, 4, 0.8, 4)], [pyr, STONE, at(x, 2.6, z, 2.6, 3.6, 2.6, Math.PI / 4)])

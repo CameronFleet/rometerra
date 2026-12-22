@@ -9,6 +9,7 @@ import { arenaPlay } from './arena-bot.js'
 // after The Open Door), the city mood (flight: traffic 35%, shutters, extras;
 // restored after), the Journal (series, Commentarii, Papers) and no page errors.
 // Screenshots of every beat: .playtest/m1-ink/. SIZE=iphone|desktop runs one.
+import { onMap } from './m1-helpers.js'
 import assert from 'node:assert/strict'
 import { guideOff } from './guide-off.js'
 import { mkdirSync } from 'node:fs'
@@ -42,7 +43,7 @@ const centre = (s, id) => {
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 
 async function size(name, opts, phone) {
-  const page = await browser.newPage(opts)
+  const page = onMap(await browser.newPage(opts))
   await page.addInitScript(guideOff) // guide.js: no first-time cards in scripted play
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))

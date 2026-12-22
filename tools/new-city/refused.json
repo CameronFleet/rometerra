@@ -1,5 +1,5 @@
 {
- "plan": "v3.3.2",
+ "plan": "v3.4.2",
  "plots": [],
  "roads": [],
  "notes": [],
@@ -19,23 +19,20 @@
    "z": 136.5
   },
   {
-   "what": "road",
-   "id": "lane-via-labicana-in-1b3-166-1",
-   "blocked": 5,
-   "of": 43,
-   "x": 499.7,
-   "z": 23.1
+   "what": "game place",
+   "id": "quest:grain-table",
+   "x": 28,
+   "z": -16,
+   "say": "not clear: blocked on the real ground at (29.5, -19.5)"
   },
   {
-   "what": "road",
-   "id": "lane-clivus-scauri-4b2-315",
-   "blocked": 1,
-   "of": 6,
-   "x": 548.4,
-   "z": 380.8
+   "what": "no way in",
+   "x": 468,
+   "z": 20,
+   "cells": 319
   }
  ],
- "kept": 6177,
+ "kept": 6201,
  "ends": [
   {
    "id": "clivus-capitolinus-2",
@@ -50,6 +47,13 @@
    "x": -138,
    "z": 53,
    "room": 42
+  },
+  {
+   "id": "clivus-capitolinus-3",
+   "end": "end",
+   "x": -135,
+   "z": 30,
+   "next": 27
   },
   {
    "id": "steps-arx",
@@ -126,7 +130,7 @@
    "end": "end",
    "x": -35,
    "z": 297,
-   "room": 4356
+   "room": 4327
   },
   {
    "id": "lane-clivus-suburanus-1a2-9-2",
@@ -420,7 +424,7 @@
    "end": "end",
    "x": 89,
    "z": -253,
-   "next": 6
+   "next": 55
   },
   {
    "id": "lane-vicus-longus-1b4-71-2",
@@ -532,7 +536,7 @@
    "end": "end",
    "x": 398,
    "z": -354,
-   "room": 177
+   "room": 289
   },
   {
    "id": "lane-vicus-patricius-1b3-105",
@@ -809,17 +813,17 @@
   },
   {
    "id": "lane-via-labicana-in-1b2-164",
-   "end": "start",
-   "x": 594,
-   "z": 63,
-   "room": 378
-  },
-  {
-   "id": "lane-via-labicana-in-1b2-164",
    "end": "end",
    "x": 808,
    "z": 73,
    "next": 51
+  },
+  {
+   "id": "lane-via-labicana-in-1b3-166-1",
+   "end": "start",
+   "x": 500,
+   "z": 23,
+   "room": 659
   },
   {
    "id": "lane-via-labicana-in-1b3-166-1",
@@ -1211,7 +1215,7 @@
    "end": "start",
    "x": -253,
    "z": 304,
-   "next": 34
+   "next": 38
   },
   {
    "id": "lane-via-aurelia-6b1-230",
@@ -1246,7 +1250,7 @@
    "end": "start",
    "x": -230,
    "z": 332,
-   "room": 170
+   "room": 166
   },
   {
    "id": "lane-via-campana-2a1-240",
@@ -1379,7 +1383,7 @@
    "end": "end",
    "x": -28,
    "z": -814,
-   "room": 4454
+   "room": 4451
   },
   {
    "id": "lane-via-pinciana-2b2-262",
@@ -1732,6 +1736,13 @@
    "room": 115
   },
   {
+   "id": "lane-clivus-scauri-4b2-315",
+   "end": "end",
+   "x": 548,
+   "z": 381,
+   "next": 25
+  },
+  {
    "id": "lane-clivus-scauri-4a1-316-1",
    "end": "start",
    "x": 422,
@@ -1785,7 +1796,7 @@
    "end": "start",
    "x": 547,
    "z": 424,
-   "next": 45
+   "next": 43
   },
   {
    "id": "lane-clivus-scauri-5b3-321",
@@ -1904,7 +1915,7 @@
    "end": "end",
    "x": -406,
    "z": -179,
-   "next": 33
+   "next": 66
   },
   {
    "id": "lane-vicus-pallacinae-9a1-348",
@@ -2184,7 +2195,7 @@
    "end": "end",
    "x": -314,
    "z": 87,
-   "next": 25
+   "next": 47
   },
   {
    "id": "lane-vicus-trans-tiberim-4a2-391",
@@ -2635,6 +2646,13 @@
    "next": 13
   },
   {
+   "id": "lane-aventine-docks-3b1-527-1",
+   "end": "start",
+   "x": -366,
+   "z": 670,
+   "next": 51
+  },
+  {
    "id": "lane-aventine-docks-3a1-530",
    "end": "start",
    "x": -421,
@@ -2849,7 +2867,7 @@
    "end": "end",
    "x": 111,
    "z": 71,
-   "room": 41
+   "room": 46
   },
   {
    "id": "lane-new-0-609-1",
@@ -2929,11 +2947,25 @@
    "next": 4
   },
   {
-   "id": "way-palace-main",
-   "end": "start",
-   "x": 140,
-   "z": 205,
-   "room": 2948
+   "id": "jupiter-ridge",
+   "end": "end",
+   "x": -154,
+   "z": 38,
+   "next": 26
+  },
+  {
+   "id": "severus-way-east",
+   "end": "end",
+   "x": -29,
+   "z": -59,
+   "next": 12
+  },
+  {
+   "id": "severus-way-west",
+   "end": "end",
+   "x": -43,
+   "z": -69,
+   "next": 3
   }
  ]
 }

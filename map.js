@@ -244,8 +244,8 @@ function base(c, m, mini, bare = false) {
     }
   }
   if (!mini)
-    for (const { x, z, landmark } of shrines) {
-      if (landmark) continue
+    for (const { x, z, landmark, gone } of shrines) {
+      if (landmark || gone) continue
       box(c, x, z, 6, 6, '#713b29', 1)
       box(c, x, z, 3, 3, '#fff0aa', 1)
     }
@@ -937,6 +937,7 @@ export function catalogue({ state, goal, others = [], extras = mapExtras, chart 
   // Round 14: one label per named street, at the middle of its longest stretch.
   streetLabels().forEach((e) => add(e))
   directory.forEach((n, i) => {
+    if (n.gone) return // (keeps its number, so the others keep theirs)
     // The arches where the roads leave (named for their Servian gate), and the Servian gates themselves.
     const f = i < 14 ? 'region' : i < 30 || /^Porta /.test(n.name) ? 'gate' : 'minor'
     add({ key: 'locate:' + i, f, kind: f, name: n.name, sub: f === 'region' ? 'Region' : f === 'gate' ? (i < 30 ? 'Road arch' : 'Servian gate') : n.job ? 'Site' : 'Shrine', x: n.x, z: n.z, tier: f === 'region' ? 0 : f === 'gate' ? 1 : 2, pri: f === 'region' ? 9 : f === 'gate' ? 7 : 9, n, act: 'locate ' + i })

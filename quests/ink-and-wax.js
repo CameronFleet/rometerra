@@ -3,7 +3,8 @@
 // "Numbers for the M1 slice". People and places are world.js sites (hilarus, rex,
 // aquila, aquila-saturn, murrius, mettius, septimus; the Forum's rostra).
 // The Hearth quests (birds, beans) live in quests/hearth.js (W6b).
-import { city, settle } from '../extent.js'
+import { city } from '../extent.js'
+import { at as inCity, lay } from '../city-turn.js'
 import { day } from '../calendar.js'
 import { registerPaper, registerPlace } from '../registry.js'
 import { text, cast } from './text-slice.js'
@@ -40,7 +41,7 @@ export const warningPlaces = {
   'house-subura': { name: 'Insula in the Subura', x: 118, z: -78 },
   'house-quirinal': { name: 'Shut house on the Quirinal', x: 20, z: -250 },
 }
-for (const [id, spec] of Object.entries(warningPlaces)) registerPlace(id, { radius: 1.5, ...settle(spec) })
+for (const [id, spec] of Object.entries(warningPlaces)) registerPlace(id, { radius: 1.5, ...lay(spec) })
 
 // ---- Mini-game data, fed from the text ----------------------------------------------
 // The salutatio (W4 shape): W3's callers sorted into five rooms by W3's rules.
@@ -314,7 +315,7 @@ import { text as T2, cast as cast2 } from './text-ink2.js'
 import { PLACE as AERARIUM } from '../aerarium.js'
 const D = T2.doors
 registerPlace(AERARIUM.id, { name: AERARIUM.name, x: AERARIUM.x, z: AERARIUM.z, radius: 1.5 })
-registerPlace('aerarium-stair', { name: 'Below the treasury stair', x: city(-46), z: city(1), radius: 2 }) // the vault thief's fight (arena.js)
+registerPlace('aerarium-stair', { name: 'Below the treasury stair', ...inCity(-46, 1), radius: 2 }) // the vault thief's fight (arena.js)
 registerPaper('centurion-tally', {
   name: T2.papers.centurionTally.title,
   kind: 'Tablet · ' + T2.papers.centurionTally.from,
@@ -428,7 +429,7 @@ export const ink2Places = {
   'sublician-bank': { name: 'The Tiber, below the Aemilian bridge', x: -205, z: 230 },
   'clerks-table': { name: 'The clerks’ table · Aerarium', x: -44, z: -4 },
 }
-for (const [id, spec] of Object.entries(ink2Places)) registerPlace(id, { radius: 1.5, ...settle(spec) })
+for (const [id, spec] of Object.entries(ink2Places)) registerPlace(id, { radius: 1.5, ...lay(spec) })
 
 // ---- Papers (Journal → Papers). marginNotes is the first Knot paper (knot: true).
 export const paperIds2 = {
