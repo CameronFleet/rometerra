@@ -42,7 +42,7 @@ class Stone extends T.MeshStandardMaterial {
 }
 const TINTS = [[0xe6bea8, 0xffffff, 0xb53f1c], [0xd99a6a, 0xf6e7dc, 0x2f7f7c], [0xf0dcb4, 0xffffff, 0xc9921f], [0xdba878, 0xf2dcd0, 0x7c2f3a], [0xe9d0a0, 0xffffff, 0x4f7a92], [0xefc9a4, 0xf6e7dc, 0x2f6f86]].map((t) => new Stone(t))
 const packs = {}, geo = {}
-for (const m of ['insula', 'thermopolium', 'bakery', 'horreum', 'domus']) packs[m] = (await import(`/gallery/data/${m}.js`)).default
+for (const m of ['insula', 'thermopolium', 'bakery', 'horreum', 'domus', 'fullonica']) packs[m] = (await import(`/gallery/data/${m}.js`)).default
 const shape = (id, piece, v) => (geo[id + piece + v] ??= (() => {
   const m = packs[id].pieces[piece][v], u = unpack(m), g = new T.BufferGeometry()
   g.setAttribute('position', new T.BufferAttribute(u.pos, 4)); g.setAttribute('normal', new T.BufferAttribute(u.normal, 4, true)); g.setAttribute('paint', new T.BufferAttribute(u.tint, 4, true)); g.setAttribute('tag', new T.BufferAttribute(u.tag, 1)); g.setIndex(new T.BufferAttribute(u.index, 1)); g.computeBoundingSphere()

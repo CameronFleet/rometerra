@@ -14,6 +14,7 @@ export const HALF = 0.5
 
 // Landmarks: what changes, and (keep) what was looked at and stays. real = [across, deep] in metres.
 export const landmarks = {
+  northquirinal: { name: 'Temple of Flora', keep: true, why: 'Platner and Ashby put a temple of Flora on the slope of the Quirinal; this exact spot is ours' },
   // The forum valley
   works: { x: -30, z: 24, w: 52, d: 25, real: [101, 49], basis: 'measured', shape: 'hall', why: 'the long south side of the Forum; today it is under a third of its size' },
   aemilia: { x: 38, z: -48.5, w: 44, d: 23, real: [99, 27], basis: 'measured', shape: 'hall', why: 'with its row of shops it closes the north side' },
@@ -55,13 +56,20 @@ export const added = [
   { kind: 'minerva', name: 'Temple of Minerva', x: -118, z: 482, w: 14, d: 20, yaw: 0.42, real: null, basis: 'rough', shape: 'temple' },
   { kind: 'juno', name: 'Temple of Juno Sospita', x: -199, z: 73, w: 8.5, d: 16, yaw: -1.2, real: [15, 30], basis: 'measured', shape: 'temple' },
   { kind: 'janus', name: 'Temple of Janus', x: -193, z: 85, w: 8, d: 14, yaw: -1.2, real: [15, 26], basis: 'measured', shape: 'temple' },
+  { kind: 'house-cicero', name: 'Cicero’s house', x: 48.80, z: 154.40, w: 28.80, d: 36.80, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
+  { kind: 'house-quintus', name: 'Quintus Cicero’s house', x: 10.40, z: 144.80, w: 22.40, d: 27.20, yaw: 2.618, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
+  { kind: 'house-scaurus', name: 'House of Scaurus', x: 29.60, z: 185.60, w: 36.80, d: 44.80, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
+  { kind: 'house-hortensius', name: 'House of Hortensius', x: 96.80, z: 123.20, w: 22.40, d: 28.80, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
+  { kind: 'house-clodia', name: 'House of Clodia', x: 130.40, z: 135.20, w: 25.60, d: 33.60, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
+  { kind: 'house-caelius', name: 'House of Caelius', x: 84.80, z: 144.80, w: 14.40, d: 20.80, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
+  { kind: 'pantheoncourt', name: 'Colonnaded forecourt of the Pantheon', x: -340.00, z: -389.92, w: 44.00, d: 51.20, yaw: Math.PI, real: null, basis: 'rough', shape: 'court', why: 'a long paved court with colonnades hid most of the drum; its length is a guess, up to the Via Aurelia Nova' },
+  { kind: 'neptune', name: 'Basilica of Neptune', x: -340.00, z: -302.64, w: 36.00, d: 16.48, yaw: Math.PI, real: [45, 19], basis: 'measured', shape: 'hall', why: 'joined the back of the Pantheon to the baths' },
 ]
 // Open squares. now = the open ground today, as near as it can be read; next = proposed. Polygons in game metres.
 export const squares = [
   { id: 'romanum', name: 'Forum Romanum', next: [[-38, -36], [58, -36], [35, 6], [6, 10], [-38, 10]], real: [130, 50] },
   { id: 'boarium', name: 'Forum Boarium', next: [[-168, 150], [-98, 152], [-104, 178], [-160, 182]], real: null },
   { id: 'colosseum-west', name: 'Open ground before the west gate', next: [[224.4, 70.0], [216.9, 96.2], [196.9, 90.5], [204.4, 64.3]], real: null },
-  { id: 'pantheon-court', name: 'Forecourt of the Pantheon', next: [[-362, -402], [-318, -402], [-318, -363], [-362, -363]], real: null },
   { id: 'capitol-terrace', name: 'Terrace of Jupiter', next: [[-128, 12], [-92, -10], [-84, 6], [-100, 26], [-120, 30]], real: null },
   { id: 'tabularium-foot', name: 'Foot of the Capitoline', next: [[-90, -40], [-52, -66], [-36, -60], [-38, -28], [-62, -26], [-80, -30]], real: null },
   { id: 'armilustrium', name: 'Armilustrium', next: [[-166, 404], [-138, 414], [-150, 446], [-176, 436]], real: null },
@@ -69,8 +77,14 @@ export const squares = [
 ]
 // Roads that would run differently. Everything else stays where it is.
 export const roads = {
-  argiletum: { note: 'carts go round the forums; people walk through the Forum of Nerva', pts: [[296, -168], [120, -113], [140, -86], [153, -60], [165, 8]] },
-  'argiletum-foot': { note: 'on foot, through the Forum of Nerva', foot: true, pts: [[120, -113], [98, -122], [40, -64], [16, -36], [22, -6]] },
+  'vicus-tiberinus': { cls: 'street', note: 'a little inside the river wall all the way', pts: [[-376.0, -1000.8], [-400.0, -880.0], [-385.6, -780.8], [-385.6, -676.8], [-416.0, -598.4], [-480.0, -534.4], [-568.8, -486.4], [-731.2, -452.0], [-804.8, -420.8], [-803.2, -354.4], [-752.8, -275.2], [-657.6, -226.4], [-587.2, -156.8], [-500.0, -68.0], [-442.0, -108.0]] },
+  'via-aurelia-2': { cls: 'via', note: 'leaves the Via Aurelia inside the gate and comes back to it', pts: [[-888.0, 230.4], [-788.0, 276.0], [-694.0, 164.0]] },
+  'pons-approach-3': { cls: 'street', note: 'straight through the wall to the street behind it', pts: [[-250.6, 343.0], [-232.8, 350.4]] },
+  'vicus-patricius': { cls: 'street', note: 'forks north, with houses between it and the Clivus Suburanus', pts: [[305.0, -172.0], [344.0, -264.0], [448.0, -384.0], [602.0, -561.0]] },
+  'via-latina': { cls: 'via', note: 'parts from the Via Appia at once', pts: [[426.0, 668.0], [472.0, 680.0], [608.5, 772.8], [669.0, 806.0], [1110.0, 1040.0]] },
+  'vicus-portae': { cls: 'street', note: 'leaves the Vicus Pallacinae for its bridge', pts: [[-552.0, -190.4], [-534.4, -88.0], [-526.4, -32.0], [-540.0, -16.0], [-576.0, 26.4], [-593.6, 36.8], [-680.0, 36.0], [-694.0, 20.0]] },
+  argiletum: { note: 'carts go round the forums; people walk through the Forum of Nerva', pts: [[305, -172], [264, -172], [120, -113], [140, -86], [153, -60], [165, 8]] },
+  'argiletum-foot': { note: 'on foot, through the Forum of Nerva', foot: true, pts: [[120, -113], [98, -122], [40, -64], [13, -65], [13, -34], [20, -6]] },
   'via-flaminia-urbs': { cls: 'artery', note: 'passes east of the Arx, between the hill and Caesar\u2019s forum, where the Clivus Argentarius ran', pts: [[-376, -1001], [-336, -879], [-273, -673], [-153, -353], [-106, -199], [-98, -160], [-68, -126], [-24, -80], [-26, -36]] },
   'via-sacra': { cls: 'artery', note: 'passes the south side of the Colosseum, clear of its paved ring', pts: [[336, 175], [320, 170.2], [220, 141.4], [201, 128], [200, 83], [196, 40], [165, 8], [118, -12], [60, 0], [22, -4], [-22, -8], [-29, -33], [-46, -36]] },
   subura: { cls: 'artery', note: 'leaves the Argiletum at the corner of the Temple of Peace', pts: [[144, -78], [195, -108], [199, -110]] },
@@ -85,7 +99,7 @@ export const size = {
   records: { w: 73.6, d: 18.7, x: -97, z: -76, ground: 4, apron: 3, why: 'full length at last: 73.6 m, as measured' },
   curia: { w: 24, d: 30, why: 'today it is bigger than the real one (18 x 27); this keeps room for the meeting inside' },
   tituspool: { x: 474, z: -40, why: 'clear of the Golden House below it' },
-  concord: { x: -73, z: -62, yaw: 0.576, why: 'backs on to the Tabularium, as it did' },
+  concord: { x: -73, z: -62, yaw: 0.576, w: 28.5, d: 21, why: 'backs on to the Tabularium, as it did' },
   moneta: { x: -110, z: -128, w: 23, d: 20, why: 'steps back from the edge so the road below keeps its width' },
   palatine: { x: 132, z: 272, w: 104, d: 108, yaw: 1.0472, why: 'draft: the palace of a later century keeps the south-east half, so the grand houses get the rest' },
   pantheon: { w: 45, d: 66, x: -425, z: -422, yaw: Math.PI, why: 'true proportions at 0.8; its porch looks north, on to its forecourt' },
@@ -94,9 +108,23 @@ export const size = {
   diana: { ground: 14, why: 'stands on a terrace beside its street, not on the crest' },
   capitol: { w: 53, d: 62, clear: 8, terrace: { side: 6, back: 4, front: 24, wall: 5 }, why: 'full size, 53 x 62' },
   caracalla: { w: 241, d: 234, why: 'true proportions at 0.71, so the hot room is 25 m across' },
+  saturn: { w: 18, d: 32, why: 'deeper than wide, as it was: 22.5 x 40 at 0.8' },
+  castor: { w: 22, d: 33.75, why: 'true proportions at 0.68' },
+  rostra: { w: 16, d: 6.7, why: 'true proportions at 0.67, 24 x 10' },
+  balbus: { w: 59.5, d: 38, why: 'the same scale as the Theatre of Marcellus' },
+  neronis: { w: 110, d: 69.5, x: -509, z: -446, yaw: Math.PI + 0.0524, why: 'long side to the street, facing north, as it was: 190 x 120 at 0.58' },
+  agrippa: { w: 56.25, d: 75, x: -421.3, z: -330, why: 'gives the Pantheon room behind; its south wall stays' },
+  ludus: { w: 56.25, d: 37.5, why: 'true proportions, 90 x 60' },
+  castrense: { w: 58, d: 67.5, why: 'true proportions, 88 x 75.8 across the axes' },
+  emporium: { w: 36, d: 287.5, why: 'true proportions, 487 x 60' },
+  minerva: { w: 14.6, d: 30, why: 'true proportions, 22 x 45' },
+  naumachia: { w: 160, d: 107, why: 'a lake for sea fights, not a pond: 0.3 of the real 536 x 357' },
+  publica: { x: 77, z: 22.3, w: 21, d: 26, yaw: Math.PI, why: 'Caesar\u2019s house, big enough for a grand courtyard house, with its door on the Sacred Way beside the Regia; the Vestals are behind it' },
   portunus: { w: 13.8, d: 27.8, why: 'already at full size' },
   hercules: { w: 20.9, d: 20.9, why: 'already at full size' },
 }
+// Room kept for buildings of the game that are not landmarks. In the NEW city's metres.
+export const lots = [{ id: 'aventine', x: -155, z: 702, w: 52, d: 24, yaw: 0, why: 'the house on the Aventine' }]
 // Kept free of ordinary houses, in the NEW city's metres.
 export const reserved = [{ id: 'grand-houses', name: 'grand houses', pts: [[58, 122], [150, 128], [196, 160], [190, 196], [118, 196], [60, 250], [76, 318], [58, 324], [-14, 232], [-20, 168], [20, 138]] }]
 // Streets the bigger city needs, in today's metres like the rest. Names marked (new) are ours, the others are ancient.
@@ -104,8 +132,8 @@ export const lanes = {
   'vicus-armilustri': { name: 'Vicus Armilustri', cls: 'street', pts: [[-97, 360], [-150, 420], [-196, 505], [-214, 580], [-196, 655]] },
   'aventine-ridge': { name: 'Aventine ridge lane (new)', cls: 'lane', pts: [[-150, 420], [-112, 412], [-86, 408]] },
   'aventine-middle': { name: 'Middle lane (new)', cls: 'lane', pts: [[-196, 505], [-66, 530]] },
-  'aventine-docks': { name: 'Dock steps lane (new)', cls: 'lane', pts: [[-196, 276], [-262, 372], [-306, 470], [-330, 560], [-302, 640], [-322, 730]] },
-  'aventine-east': { name: 'Lane above the Circus (new)', cls: 'lane', pts: [[-97, 360], [-20, 420], [44, 470], [60, 560], [-55, 639]] },
+  'aventine-docks': { name: 'Dock steps lane (new)', cls: 'lane', pts: [[-196, 276], [-209.6, 313.6], [-249.6, 374.4], [-306, 470], [-330, 560], [-302, 640], [-322, 730]] },
+  'aventine-east': { name: 'Lane above the Circus (new)', cls: 'lane', pts: [[-97, 360], [-20, 420], [44, 470], [60, 555.5]] },
   'aventine-south': { name: 'South lane (new)', cls: 'lane', pts: [[-214, 580], [-60, 600]] },
 }
 // The hills, in the NEW city. ring = foot of the level top in pixels of the printed plan, [u, v, run]: run is how far
@@ -131,8 +159,8 @@ export const hills = [
 ]
 // The ways up on foot or by cart that are not streets already, in today's metres.
 export const climbs = [
-  { name: 'Clivus Capitolinus', kind: 'ramp', from: 'the Forum', to: 'Jupiter\u2019s steps', pts: [[-34, -34], [-66, -28], [-66, 6], [-77, 18], [-92, 32], [-108, 39], [-106, 20.5]] },
-  { name: 'Steps from the Holitorium side', kind: 'steps', from: 'the vegetable market', to: 'Jupiter\u2019s terrace', pts: [[-140.5, 30], [-134.8, 23], [-148.1, 1.8], [-144, -5]], y1: 26 },
+  { name: 'Clivus Capitolinus', kind: 'ramp', from: 'the Forum', to: 'Jupiter\u2019s steps', pts: [[-34, -36], [-59, -34.4], [-66, -28], [-66, 6], [-77, 18], [-92, 32], [-108, 39], [-106, 20.5]] },
+  { name: 'Steps from the Holitorium side', kind: 'steps', from: 'the vegetable market', to: 'Jupiter\u2019s terrace', pts: [[-140.5, 30], [-134.8, 23], [-148.1, 1.8], [-144, -1]], y1: 26 },
   { name: 'Clivus Palatinus', kind: 'ramp', from: 'the Sacred Way', to: 'the palace', pts: [[104, 28], [112, 54], [118, 78], [102, 97], [80, 92], [64, 108], [74, 126]] },
   { name: 'Steps from the Circus', kind: 'steps', from: 'the cattle market', to: 'the huts', pts: [[-54, 126], [-32, 136], [-6, 142]] },
 ]
@@ -141,6 +169,10 @@ export const climbs = [
 // u runs north-east, v runs south-east, both from -0.5 to 0.5. facing is the way a front or a door looks: ne, sw, se, nw.
 // Which doors: 'known' where an opened source has them, 'guess' where it is ours. No carts in any of them; they go round.
 export const forums = {
+  pantheoncourt: {
+    parts: [{ id: 'west-porch', name: 'Colonnade', u: [0.4, 0.5], v: [-0.5, 0.5] }, { id: 'east-porch', name: 'Colonnade', u: [-0.5, -0.4], v: [-0.5, 0.5] }],
+    doors: [{ at: [0, 0.5], facing: 'n', wide: 10, basis: 'guess' }],
+    foot: [[[0, 0.5], [0, -0.5]]] },
   caesarforum: {
     parts: [{ id: 'temple', name: 'Temple of Venus Genetrix', u: [-0.18, 0.18], v: [-0.45, -0.2], facing: 'se', floor: 3 }, { id: 'west-porch', name: 'Double colonnade and shops', u: [-0.5, -0.27], v: [-0.5, 0.5] }, { id: 'east-porch', name: 'Double colonnade', u: [0.27, 0.5], v: [-0.5, 0.5] }],
     doors: [{ at: [0, 0.5], facing: 'se', wide: 8, basis: 'guess' }, { at: [-0.5, 0.05], facing: 'sw', wide: 4, basis: 'guess' }, { at: [0.5, 0.4], facing: 'ne', wide: 4, basis: 'guess', to: 'forumaugustus' }],

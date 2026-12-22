@@ -2,7 +2,7 @@
 // Uses the baked triangle counts of the models there are, and the same near / mid / far rule as plan/view/view.js. No allowance for houses hidden behind others.
 import * as K from './city.mjs'
 const T = {}; let held = 0
-for (const m of ['insula', 'thermopolium', 'bakery', 'horreum', 'domus']) for (const [k, p] of Object.entries((await import(`../gallery/data/${m}.js`)).default.pieces)) { T[m + k] = [p.near.i / 3, p.mid.i / 3, p.far.i / 3]; if (Object.values(K.PIECE).some(([a, b]) => a === m && b === k)) held += p.near.held + p.mid.held + p.far.held }
+for (const m of ['insula', 'thermopolium', 'bakery', 'horreum', 'domus', 'fullonica']) for (const [k, p] of Object.entries((await import(`../gallery/data/${m}.js`)).default.pieces)) { T[m + k] = [p.near.i / 3, p.mid.i / 3, p.far.i / 3]; if (Object.values(K.PIECE).some(([a, b]) => a === m && b === k)) held += p.near.held + p.mid.held + p.far.held }
 const rows = []
 for (const l of K.lines) for (let i = 0; i < l.at.length - 8; i += 8) for (const s of [1, -1]) {
   const a = l.at[i], b = l.at[i + 4], yaw = Math.atan2((b[0] - a[0]) * s, (b[1] - a[1]) * s), half = 0.6 // wider than a phone held upright (about 0.32) or a turned one with margin

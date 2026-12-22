@@ -66,10 +66,11 @@ const shapes = {
   column: (w, d) => ({ mass: [rect(-w / 2, -w * 0.18, -d / 2, d / 2), rect(w * 0.18, w / 2, -d / 2, d / 2)], court: [rect(-w * 0.18, w * 0.18, -d / 2, d / 2)], fine: [arc(0, 0, 3, 3, 0, 2 * PI, 14)] }),
 }
 shapes.oldforum = (w, d) => ({ mass: [rect(-w / 2, w / 2, -d / 2, d / 2)], court: [rect(-w * 0.35, w * 0.35, -d * 0.46, d * 0.47)], fine: [rect(-w * 0.2, w * 0.2, -d * 0.45, -d * 0.2)] })
+shapes.house = (w, d) => ({ mass: [rect(-w / 2, w / 2, -d / 2, d / 2)], court: [rect(-w * 0.12, w * 0.12, d * 0.12, d * 0.3)], garden: [rect(-w * 0.3, w * 0.3, -d * 0.4, -d * 0.04)] })
 const poly = (o, pts) => pts.map((p) => turn(o, p))
 export const outline = (o) => { const s = shapes[o.shape](o.w, o.d); return [...(s.mass || s.court || s.garden)].map((p) => poly(o, p)) }
 const now = { next: false, lands: K.lands, streets: K.streets, plots: K.houses.map((o) => ({ ...o, w: o.width, d: o.depth })), height: (x, z) => G.elevation(x, z), river: G.river, island: G.island, walls: G.walls, servian: G.servian, gates: G.gates, decks: G.decks, k: 1 }
-const next = { next: true, lands: K.nextLands, streets: K.nextStreets, plots: K.plots, yards: K.greens, lanes: K.backLanes, height: K.height, ...K.water, squares: K.squares, reserved: K.reserved, climbs: K.climbs, k: S }
+const next = { next: true, lands: K.nextLands, streets: K.nextStreets, plots: K.plots, yards: K.greens, lanes: K.backLanes, height: K.height, ...K.water, squares: K.squares, reserved: K.reserved, climbs: K.climbs, ring: K.ring, crossroads: K.crossroads, k: S }
 
 // ---- Drawing
 const INK = '#3b2a26', f1 = (n) => n.toFixed(1), main = new Set(['artery', 'street', 'via'])
@@ -98,6 +99,8 @@ export function chart({ city, view, x: ox, y: oy, w, title, sub, labels, fine, k
   P(shown.filter((q) => !['domus', 'garden'].includes(q.type)).map(lot), POOR, fine ? '#7d5a3c' : 'none', 0.6 * k)
   P(shown.filter((q) => ['domus', 'garden'].includes(q.type)).map(lot), RICH, fine ? '#6b3a26' : 'none', 0.6 * k)
   if (fine) P((city.yards || []).filter((q) => seen(q.x, q.z)).map(lot), '#b4bf82', '#8d9a5c', 0.5 * k)
+  if (city.ring) { const R = (f) => city.ring.filter((q) => f(q) && seen(q.x, q.z, 40)).map(lot); P(R((q) => q.kind === 'garden'), '#c3cb93', '#97a266', 0.6 * k); P(R((q) => q.kind === 'villa'), RICH, '#6b3a26', 0.5 * k); P(R((q) => q.kind === 'tomb'), '#8b8378', '#5b544b', 0.8 * k) }
+  if (fine) for (const q of city.crossroads || []) if (seen(q.x, q.z)) o.push(`<circle cx="${X(q.x)}" cy="${Z(q.z)}" r="${f1(4.5 * k)}" fill="${q.thing === 'shrine' ? '#e2b23a' : '#6fa9b8'}" stroke="${INK}" stroke-width="${f1(1.2 * k)}"/>`)
   for (const line of city.walls) o.push(`<path d="${d(line, false)}" fill="none" stroke="#5b4038" stroke-width="${f1(3 * k)}" stroke-linejoin="round"/>`)
   o.push(`<path d="${d(city.servian, false)}" fill="none" stroke="#5b4038" stroke-width="${f1(1.4 * k)}" stroke-dasharray="${6 * k} ${4 * k}"/>`)
   for (const [x, z] of city.gates) o.push(`<rect x="${f1((x - view.x0) * s - 3.5 * k)}" y="${f1((z - view.z0) * s - 3.5 * k)}" width="${7 * k}" height="${7 * k}" fill="#f6ecd6" stroke="#5b4038" stroke-width="${1.6 * k}"/>`)
@@ -135,14 +138,15 @@ const close = (n) => [
   ...(n ? [['Ulpia', -48, -186, 0.85], ['grand houses', 62, 128, 0.85, '#5a3a68'], ['palace', 108, 222, 0.85]] : [['palace', 84, 214, 0.85]]),
 ]
 const hillside = (n) => [['Temple of Diana', n ? -70 : -91, 440, 0.95], ['Circus Maximus', -40, 330, 1], ['Clivus Publicius', -140, 318, 0.85, DIS], ['Tiber', -350, 400, 1, RIV], ['to the docks', -330, n ? 610 : 610, 0.8, DIS], ['AVENTINE ' + (n ? '30 m' : '17 m'), -140, n ? 574 : 548, 1, HILL], ...(n ? [['Vicus Armilustri', -212, 528, 0.85, DIS], ['Juno Regina', -222, 456, 0.85], ['Minerva', -118, 506, 0.85], ['Armilustrium', -152, 430, 0.8, FOR]] : [])]
+const valley = () => [['Subura', 190, -165, 1.1, FOR], ['Argiletum', 150, -115, 0.85, DIS], ['Peace', 100, -58, 0.9, FOR], ['Vicus Patricius', 330, -250, 0.85, DIS], ['Baths of Titus', 380, -60, 0.85]]
 const move = (l, k) => l.map(([t, x, z, ...r]) => [t, x * k, z * k, ...r])
 const wide = (v, k) => ({ x0: v.x0 * k, x1: v.x1 * k, z0: v.z0 * k, z1: v.z1 * k })
-const views = { rome: { x0: -1090, x1: 1270, z0: -1050, z1: 960 }, heart: { x0: -285, x1: 325, z0: -300, z1: 330 }, aventine: { x0: -370, x1: 60, z0: 262, z1: 692 } }
+const views = { rome: { x0: -1090, x1: 1270, z0: -1050, z1: 960 }, heart: { x0: -285, x1: 325, z0: -300, z1: 330 }, aventine: { x0: -370, x1: 60, z0: 262, z1: 692 }, subura: { x0: 60, x1: 430, z0: -350, z1: 0 } }
 export const RUN = 9.5, WALK = 4.56
 const TIMES = [['Jupiter’s temple', 130], ['Forum of Augustus', 208], ['Colosseum', 425], ['Circus Maximus', 565], ['Pantheon', 620], ['Baths of Caracalla', 1027]]
 const mmss = (s) => { s = Math.round(s); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
 function legend(x, y, w, k, fine) {
-  const o = [`<g transform="translate(${x} ${y})">`], it = [['#a83a28', 'changes more than the city does'], ['#7d4f42', 'grows with the city'], [POOR, 'houses and shops'], [RICH, 'courtyard houses'], ...(fine ? [['#b4bf82', 'yards and gardens']] : []), ['#b8a26a', 'high ground'], ...(fine !== 'plain' ? [['#d9c9e0', 'kept for the grand houses']] : []), ...(fine === 'plain' ? [] : fine ? [['#1f6f6b', 'new ways up (dotted: steps)']] : [['#5b4038', 'city walls (dashed: the old wall)']])]
+  const o = [`<g transform="translate(${x} ${y})">`], it = [['#a83a28', 'changes more than the city does'], ['#7d4f42', 'grows with the city'], [POOR, 'houses and shops'], [RICH, 'courtyard houses'], ...(fine ? [['#b4bf82', 'yards and gardens'], ['#e2b23a', 'crossroads shrine'], ['#6fa9b8', 'fountain']] : [['#c3cb93', 'market gardens'], ['#8b8378', 'tombs']]), ['#b8a26a', 'high ground'], ...(fine !== 'plain' ? [['#d9c9e0', 'kept for the grand houses']] : []), ...(fine === 'plain' ? [] : fine ? [['#1f6f6b', 'new ways up (dotted: steps)']] : [['#5b4038', 'city walls (dashed: the old wall)']])]
   let cx = 0, cy = 0
   for (const [c, t] of it) { const ww = (40 + t.length * 8.6) * k; if (cx + ww > w) (cx = 0), (cy += 27 * k); o.push(`<rect x="${cx}" y="${cy}" width="${17 * k}" height="${17 * k}" rx="3" fill="${c}" stroke="${INK}" stroke-width="1"/><text x="${cx + 24 * k}" y="${cy + 14 * k}" font-size="${15 * k}" fill="${INK}">${t}</text>`); cx += ww }
   return { svg: o.join('') + '</g>', h: cy + 27 * k }
@@ -186,4 +190,5 @@ async function districts() {
   { const k = 1.25, a = draw(1500, k), t = table(1590, 100, 700, k); writeFileSync(`${out}/districts.svg`, page(2360, 60 + a.h + 80, head(2360, k) + `<g transform="translate(24 78)">${a.svg}</g>` + key(1590, 110 + t.h, k) + t.svg)) }
   { const k = 1.75, a = draw(1140, k), t = table(30, a.h + 150, 1110, k); writeFileSync(`${out}/districts-phone.svg`, page(1170, a.h + 160 + t.h, head(1170, k) + `<g transform="translate(15 96)">${a.svg}</g>` + key(30, a.h + 110, k) + t.svg)) }
 }
-if (process.argv[1].endsWith('map.mjs')) { sheet('rome', names, false); sheet('heart', close, true); sheet('aventine', hillside, 'plain'); await districts() }
+if (process.argv[3]) for (const n of process.argv[3].split(',')) n === 'districts' ? await districts() : sheet(n, { rome: names, heart: close, aventine: hillside, subura: valley }[n], { rome: false, heart: true }[n] ?? 'plain')
+else if (process.argv[1]?.endsWith('map.mjs')) { for (const [n, l, f] of [['rome', names, false], ['heart', close, true], ['aventine', hillside, 'plain'], ['subura', valley, 'plain']]) sheet(n, l, f); await districts() }
