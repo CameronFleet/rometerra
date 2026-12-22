@@ -628,7 +628,7 @@ const define = {
     doors: {},
     draw: { podium: 110, temple: 110, frieze: 90, roof: 110, people: 70, cella: 60 },
     sooner: 50,
-    people: [[-3.2, 12.4, 2.6, 'citizen'], [2.9, 11.9, -2.7, 'eques'], [-3.4, 1.4, 1.2, 'scribe', VE.high]],
+    people: [[-3.2, 12.4, 2.6, 'citizen'], [2.9, 11.9, -2.7, 'eques'], [-3.4, 1.4, 1.2, 'scribe']],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
