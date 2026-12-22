@@ -2,10 +2,9 @@
 // two thirds of it normals and colours that need nowhere near that precision. Once everything is built (and
 // before anything is uploaded), big static meshes keep their positions but store
 //  - normals as signed bytes and colours as unsigned bytes (3 used of every 4, so each vertex stays aligned),
-//  - tree crowns (landscape.js) as 16-bit steps of CROWN metres; the shader scales them back.
+//  - which tree a vertex belongs to in the two spare bytes that leaves (setTree); landscape.js keeps the trees in a table.
 // getX/getY/getZ read the same values as before, so code that reads a packed mesh needs no change.
 import * as T from 'three'
-export const CROWN = 0.05
 // A flat list of xyz floats as bytes with one spare after each triple. Interleaved buffers give the 4-byte stride.
 export function bytes(array, signed) {
   const n = array.length / 3,
@@ -28,11 +27,19 @@ export function bytes(array, signed) {
     }
   return new T.InterleavedBufferAttribute(new T.InterleavedBuffer(out, 4), 3, 0, true)
 }
-export function crowns(array) {
-  const out = new Int16Array(array.length)
-  // Map coordinates (±1,400 m) sit well inside ±1,638 m. Shifted to stay positive, so truncation rounds.
-  for (let i = 0; i < out.length; i++) out[i] = ((array[i] / CROWN + 32768.5) | 0) - 32768
-  return new T.BufferAttribute(out, 4)
+// A tree's number (1 to 32,767; 0 is none) for vertices start to end of a packed mesh: its low byte beside the colour,
+// the high one beside the normal. Splitting triangles (drape.js) keeps both. treeBytes() then lets a shader read them.
+export function setTree(g, start, end, n) {
+  const low = g.attributes.color.data.array,
+    high = g.attributes.normal.data.array
+  for (let j = 4 * start + 3; j < 4 * end; j += 4) {
+    low[j] = n & 255
+    high[j] = n >> 8
+  }
+}
+export function treeBytes(g) {
+  g.setAttribute('treeLow', new T.InterleavedBufferAttribute(g.attributes.color.data, 1, 3))
+  g.setAttribute('treeHigh', new T.InterleavedBufferAttribute(g.attributes.normal.data, 1, 3))
 }
 const plain = (a) => a && a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && a.itemSize === 3 && a.usage === T.StaticDrawUsage
 const parts = [
@@ -41,8 +48,8 @@ const parts = [
 ]
 // Straight after a mesh is built (art.js batch), so the full-size arrays never pile up while the city loads.
 export const MIN = 1500
-export function packGeometry(g) {
-  if (!(g.attributes.position?.count >= MIN)) return g
+export function packGeometry(g, min = MIN) {
+  if (!(g.attributes.position?.count >= min)) return g
   for (const [name, signed] of parts) if (plain(g.attributes[name])) g.setAttribute(name, bytes(g.attributes[name].array, signed))
   return g
 }

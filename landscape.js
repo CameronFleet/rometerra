@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { CROWN, crowns } from './pack.js' // M3: 16-bit tree crowns
+import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex's tree in two spare bytes
 import { paintGround, soil, TILE } from './ground.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
@@ -300,24 +300,33 @@ export function landscape(
   // A whole grove shares one draw with its paving. Give each tree a centre
   // and crown radius so it can clear the line of sight independently.
   const watch = new T.Vector3()
+  // M3: every tree's centre and radius in one small table (number 0: no tree). As four numbers on every vertex of
+  // these tiles, paths and yards included, they took 100 MB.
+  const groves = [0, 0, 0, 0],
+    planted = [],
+    WIDE = 64
+  const table = new T.DataTexture(new Float32Array(4), 1, 1, T.RGBAFormat, T.FloatType)
   let orchard
   function canopyMaterial(base) {
     const mat = base.clone()
     mat.onBeforeCompile = (shader) => {
       base.onBeforeCompile(shader)
       shader.uniforms.courier = { value: watch }
+      shader.uniforms.groves = { value: table }
       shader.vertexShader =
-        'attribute vec4 crown; uniform vec3 courier; varying float leafCover;\n' +
+        'attribute float treeLow; attribute float treeHigh; uniform highp sampler2D groves; uniform vec3 courier; varying float leafCover;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `
         #include <project_vertex>
         leafCover=1.;
-        if(crown.w>0.){
+        int tree=int(treeLow+treeHigh*256.+.5);
+        if(tree>0){
+          vec4 crown=texelFetch(groves,ivec2(tree%${WIDE},tree/${WIDE}),0);
           vec3 arm=cameraPosition-courier;
-          vec3 centre=crown.xyz*${CROWN}-courier;
+          vec3 centre=crown.xyz-courier;
           float t=clamp(dot(centre,arm)/max(.01,dot(arm,arm)),0.,1.);
-          float gap=length(centre-t*arm)-crown.w*${CROWN};
+          float gap=length(centre-t*arm)-crown.w;
           leafCover=smoothstep(1.2,2.7,gap);
           if(leafCover<=0.)gl_Position=vec4(2.,2.,2.,1.);
         }`,
@@ -409,18 +418,21 @@ export function landscape(
       const m = batch(scene)
       m.castShadow = false
       if (trees.length) {
-        const list = new Float32Array(4 * m.geometry.attributes.position.count)
-        for (const [start, end, x, y, z, r] of trees)
-          for (let j = 4 * start; j < 4 * end; j += 4) {
-            list[j] = x
-            list[j + 1] = y
-            list[j + 2] = z
-            list[j + 3] = r
-          }
-        m.geometry.setAttribute('crown', crowns(list))
+        packGeometry(m.geometry, 0)
+        for (const [start, end, ...crown] of trees) {
+          setTree(m.geometry, start, end, groves.length / 4)
+          groves.push(...crown)
+        }
+        planted.push(m)
         orchard ??= canopyMaterial(m.material)
         m.material = orchard
       }
     }
+  const rows = Math.ceil(groves.length / 4 / WIDE)
+  table.image = { data: new Float32Array(4 * WIDE * rows), width: WIDE, height: rows }
+  table.image.data.set(groves)
+  table.needsUpdate = true
+  // The tiles read their trees once their triangles are final (art.js, after drapeScene).
+  watch.plant = () => planted.forEach((m) => treeBytes(m.geometry))
   return watch
 }

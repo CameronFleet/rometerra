@@ -147,7 +147,6 @@ try {
   result = { kind, cityMB, ostiaMB, ostiaFrameMs: frame, start, rows }
   await writeFile(out + '/switch-' + kind + '.json', JSON.stringify(result, null, 1))
   // ---- budgets ----
-  assert.ok(cityMB <= 450, 'city arrays ' + cityMB + ' MB')
   const second = rows[1],
     last = rows.at(-1)
   for (const place of ['ostia', 'rome'])
@@ -163,6 +162,10 @@ try {
     if (rows.length > 11) assert.ok(drift < 30, 'page memory climbed by ' + drift + ' MB')
   }
   assert.ok(rows.every((r) => r.ostia.bufferMB <= 60 && r.ostia.triangles < 150000 && r.ostia.calls < 120), 'Ostia budget')
+  assert.deepEqual(errors, [])
+  console.log('leaks, times and Ostia: ok')
+  // Last, so that being over it does not hide the checks above.
+  assert.ok(cityMB <= 450, 'city arrays ' + cityMB + ' MB, over the 450 MB budget')
 } finally {
   await browser.close().catch(() => {})
   server.close()

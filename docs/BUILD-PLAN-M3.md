@@ -55,19 +55,35 @@ JavaScript** (218 position, 218 normal, 212 colour, 86 tree crowns), on top of 1
 **only ever grows** as Lucius sees more of the city. The page process sits at 1.2–1.5 GB. A second scene on top of that is
 not affordable on a phone, so the order of work is: shrink the city, park it, then add the region.
 
-1. **One renderer, one scene root, swapped contents.** `view.js` keeps its camera, Lucius, markers, dropped items, quest-fight group
-   and cutscene camera. Everything that belongs to a place is swapped. So quest fights, cutscenes, talk, joystick and
-   camera work in Ostia with no second copy of the code. Things that travel are marked (`userData.travels`).
-2. **Parking the city.** On leaving, the city's objects are detached and every geometry, texture, instance buffer and the shadow map
+1. **One renderer, one scene, one root group per world.** `view.js` keeps its camera, sky, Lucius, markers, quest-fight group
+   and cutscene camera. Everything that belongs to a place hangs from that place's root group (`rome`, or the region's), and
+   the roots are swapped. So quest fights, cutscenes, talk, joystick and camera work in Ostia with no second copy of the code.
+   Things that travel are marked (`userData.travels`). **To put something in the world call `view.add(object, { x, z })`**: the
+   position decides whose it is; without one it goes to the world he is in. Never `view.scene.add`. Dropped things and quest
+   stand-ins follow the same rule. Shadows are drawn once per world with every building in them, not only those near him.
+2. **Parking the city.** On leaving, the city's root is detached and every geometry, texture, instance buffer and the shadow map
    is **disposed on the GPU**. The JavaScript arrays stay, so coming back needs no rebuild: three.js uploads again only
    what is in view. Compiled shaders are kept (small, slow to rebuild).
-3. **Regions are built on demand and thrown away.** `import()` on the first trip; `build()` returns contents; `dispose()` frees
-   geometry, materials and textures that the city does not share. Nothing of a region survives leaving it except its small walk grid.
+3. **Regions are built on demand and thrown away.** `build()` fills the region's root and returns its contents (contract at the top
+   of `ostia-view.js`); leaving frees that whole root, whenever things were added to it, except what the city shares. Nothing of a
+   region survives leaving it except its small walk grid. The code is fetched 3 s after Begin, so a tab left open across
+   a deploy does not mix two builds. A crossing waits 12 s for it (`artOf`, `regions.js`), then gives up: he stays in, or
+   returns to, the city quay with a message, may try again, and a late arrival changes nothing.
 4. **Region coordinates.** A region has its own rectangle outside the city's in the same metres (Ostia: x 2050–2650, z −300–300), so
    `p`, `walkable`, `route`, `nearest`, `elevation` and the fights need no "which world" argument. Everything stays under 3,276 m
    because the server sends positions as int16 tenths of a metre. M4's boss lair uses the same mechanism (x 2800–3100).
 5. **Saves.** In a region `s.x, s.z` stay at the city quay he left from, and the optional key `s.region = { id, x, z }` says where he
-   really is. An older build, or a region that fails to load, opens the save at the quay: nothing can be lost or rejected.
+   really is. An older build, or a region that fails to load, opens the save at the quay. The place in the region counts only
+   while `x, z` are still exactly that quay, so play done since in an older build is never undone by it. After a failed load
+   the key is kept until he walks on.
+   **An older build can still refuse a save.** f629f9c throws away the whole save for one bag or bank item, piece of kit,
+   upgrade, job, ward, voice (`heard`) or street rival it does not know, or a pinned one. So **M3's new ids never go where it
+   looks:** `packSave` moves them to one side key, `s.later` (`stow.js`), which an older build carries along unread, and `restore`
+   puts them back. `stow.js` holds frozen lists of what f629f9c knows, so a new item needs no work there: add it to its table as
+   usual. `tests/stow.test.js` runs the real f629f9c out of git. Limits: while in the older build he does not see those things
+   (a new weapon he was wearing is off until he comes back); and a **backup file imported** there, as opposed to a save it
+   opens, loses `later` and `region`, because its import copies only the keys it knows. New quest ids, papers, unlocks and
+   flags are safe as they are. A new *skill*, a new value for `track` or a bigger story table would still be refused: M3 adds none.
 6. **Multiplayer.** In a region the link stays up but no position is sent (as in the drill), because the live server clamps
    positions to the city. Shared presence outside the walls comes with M4's server.
 7. **Vertex diet** (`pack.js`): normals and colours of static meshes go from 12 bytes to 4 each, tree crowns from 16 to 8. No visible

@@ -244,6 +244,19 @@ function box(x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
   }
   shape('box', unitBox, x, y, z, w, h, d, color, rz, ry, rx)
 }
+// M3: on the open ground, a box that stands on it or lies in it has no underside (nobody can see it).
+const openBox = () => {
+  const g = new T.BoxGeometry().toNonIndexed(),
+    n = g.attributes.normal,
+    p = g.attributes.position
+  const keep = []
+  for (let i = 0; i < p.count; i++) if (n.getY(i) > -0.5) keep.push(p.getX(i), p.getY(i), p.getZ(i))
+  return new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(keep, 3))
+}
+function slab(x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
+  if (rz || rx || y - h / 2 > 0.06) return box(x, y, z, w, h, d, color, rz, ry, rx)
+  shape('slab', openBox, x, y, z, w, h, d, color, 0, ry)
+}
 // A gable: a triangle w wide and h high, d deep along z, standing on y (its foot, not its middle).
 const wedgeShape = () => {
   const g = new T.BufferGeometry()
@@ -2905,7 +2918,7 @@ export function city(scene) {
   batch(scene)
   const watch = landscape(scene, cut, {
     vertexCount: () => pos.length / 3,
-    box,
+    box: slab,
     rock,
     cyl,
     prism,
@@ -3091,6 +3104,7 @@ export function city(scene) {
     [-7, -21, 3, -21],
   ]
   drapeScene(scene, elevation) // before the crowd is added: floors, plazas and beds follow the hills
+  watch.plant() // M3
   return { cut, actors, picks, watch, life: streetLife(scene, lanes) }
 }
 // Residents share articulated models. Each visible limb goes into a single

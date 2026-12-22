@@ -6,7 +6,8 @@ import { STREETS, LOTS, CX } from '../ostia.js'
 import { walkable, nearest, route, sites } from '../world.js'
 import { bounds, elevation, district } from '../geography.js'
 import { fresh, restore } from '../game.js'
-import { bytes, crowns, packScene, MIN, CROWN } from '../pack.js'
+import { drape } from '../drape.js'
+import { bytes, packGeometry, packScene, setTree, treeBytes, MIN } from '../pack.js'
 const { ostia } = regions
 
 test('a region stands clear of the city, inside what multiplayer can send', () => {
@@ -140,8 +141,25 @@ test('packed vertices read back as they were', () => {
   src.forEach((v, i) => assert.ok(Math.abs([n.getX, n.getY, n.getZ][i % 3].call(n, Math.floor(i / 3)) - v) < 0.005))
   const col = bytes(new Float32Array([0, 0.5, 1, 0.21, 1.2, 0.9]), false)
   assert.ok(Math.abs(col.getY(0) - 0.5) < 0.003 && col.getZ(0) === 1 && col.getY(1) === 1)
-  const c = crowns(new Float32Array([-1386.2, 40.33, 1059.9, 4.4]))
-  ;[-1386.2, 40.33, 1059.9, 4.4].forEach((v, i) => assert.ok(Math.abs(c.array[i] * CROWN - v) <= CROWN / 2 + 1e-3))
+})
+test('a vertex keeps its tree in the spare bytes, also when the ground under it is split', () => {
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 0, 0, 40, 40, 0, 0, 0, 3, 0, 0, 3, 1, 1, 3, 0], 3))
+  for (const k of ['normal', 'color']) g.setAttribute(k, new T.Float32BufferAttribute(new Float32Array(18).fill(0.5), 3))
+  packGeometry(g, 0)
+  setTree(g, 3, 6, 700)
+  assert.ok(drape(new T.Mesh(g), (x) => Math.sin(x / 5)) > 0)
+  treeBytes(g)
+  const { position: p, treeLow: a, treeHigh: b, color } = g.attributes
+  let crown = 0
+  for (let i = 0; i < p.count; i++) {
+    const n = a.getX(i) + 256 * b.getX(i)
+    assert.equal(n, p.getY(i) === 3 ? 700 : 0)
+    if (n) crown++
+    assert.ok(Math.abs(color.getX(i) - 0.5) < 0.005)
+  }
+  assert.equal(crown, 3)
+  assert.equal(a.data, color.data, 'no arrays of their own')
 })
 test('only big static meshes are packed, once each, and positions are untouched', () => {
   const root = new T.Group()
