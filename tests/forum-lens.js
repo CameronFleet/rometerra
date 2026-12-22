@@ -1,6 +1,7 @@
 // Lucius walks through every gate of the forums, out and in, and the lens may never come close to him: a wall or a roof
 // between them fades instead. The camera follows as a player leaves it (it is not turned). WebKit at iPhone size.
-//   node tests/forum-lens.js <outdir> [caesarforum,forumaugustus,nerva,peace]
+//   node tests/forum-lens.js <outdir> [caesarforum,forumaugustus,nerva,peace]        ... [forums] swing: he stands under the
+// colonnades instead, and a finger drags the view all the way round, up and down.
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
@@ -12,6 +13,8 @@ const out = resolve(process.argv[2]), ids = (process.argv[3] || 'caesarforum,for
 const { fresh, saveKey } = await import('../game.js')
 const { PLAN } = await import('../city-plan.js')
 const { walkable } = await import('../world.js')
+const { great, without } = await import('../great.js')
+const swing = process.argv[4] === 'swing'
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
@@ -45,7 +48,40 @@ try {
       return draw.apply(this, arguments)
     }
   })
-  for (const id of ids) for (const [i, [x, z, yaw]] of PLAN.landmarks.find((l) => l.id === id).ways.entries()) {
+  if (swing) for (const id of ids) {
+    // Places under a roof, well apart from each other.
+    const o = great[id], under = []
+    for (let u = -o.w / 2; u < o.w / 2; u++) for (let v = -o.d / 2; v < o.d / 2; v++) {
+      const q = without(o, u, v), x = Math.round(q.x), z = Math.round(q.z)
+      if (walkable(x, z) && o.room(u, v) && o.ceiling(u, v) < 12 && under.every((k) => Math.hypot(k.x - x, k.z - z) > 24)) under.push({ x, z })
+    }
+    for (const q of under.slice(0, 4)) {
+      walks++
+      await page.evaluate((q) => { const t = window.__t; t.travel(null); Object.assign(t.p, q); globalThis.__cam(0.785, 0.3, 20) }, q)
+      await page.waitForTimeout(1500)
+      const r = await page.evaluate(async (base) => {
+        const el = document.querySelector('#world'), wait = (ms) => new Promise((d) => setTimeout(d, ms)), { view, p } = window.__t
+        el.setPointerCapture = () => {} // (a made-up finger cannot be captured)
+        const from = view.yaw, was = [p.x, p.z]
+        window.__far.length = 0
+        // Four strokes to the left, each a little over a quarter turn, the finger wandering up and down as it goes.
+        for (let k = 0; k < 4; k++) {
+          const send = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true, clientX: x, clientY: y }))
+          send('pointerdown', 340, 330)
+          for (let i = 1; i <= 36; i++) (send('pointermove', 340 - i * 8, 330 + [70, -90, 90, -70][k] * Math.sin((i / 36) * Math.PI)), await wait(28))
+          send('pointerup', 52, 330)
+          await wait(350)
+        }
+        const l = window.__far.map(([d, y, x, z, g]) => [Math.hypot(d, y - base), g])
+        return { turned: Math.abs(view.yaw - from), moved: Math.hypot(p.x - was[0], p.z - was[1]), near: Math.min(...l.map((q) => q[0])), jump: Math.max(...l.slice(1).map((q, i) => Math.abs(q[0] - l[i][0]))), close: l.filter((q) => q[0] < 4.4).length, of: l.length, ghost: Math.min(...l.map((q) => q[1])) }
+      }, 1.6)
+      const ok = r.near >= NEAREST && r.turned > 5
+      if (!ok) bad++
+      await page.screenshot({ path: `${out}/swing-${id}-${q.x}_${q.z}.jpg`, type: 'jpeg', quality: 70 })
+      console.log(ok ? 'good' : 'BAD ', id, JSON.stringify(q), 'turned', r.turned.toFixed(1), 'rad, he moved', r.moved.toFixed(1), 'm | nearest', r.near.toFixed(1), '| biggest jump between two frames', r.jump.toFixed(1), 'm | close in', r.close, 'of', r.of, '| faded to', r.ghost.toFixed(2))
+    }
+  }
+  else for (const id of ids) for (const [i, [x, z, yaw]] of PLAN.landmarks.find((l) => l.id === id).ways.entries()) {
     const a = ground(x + 11 * Math.sin(yaw), z + 11 * Math.cos(yaw)), b = ground(x - 11 * Math.sin(yaw), z - 11 * Math.cos(yaw))
     if (!a || !b) { console.log('none ', id, i, 'no ground'); continue }
     for (const [name, from, to] of [['in', a, b], ['out', b, a]]) {
