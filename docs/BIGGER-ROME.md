@@ -34,6 +34,9 @@ opened on 22 Dec 2026 every live build so far writes the save a step to the side
 afresh. All 1,720 such spots on the plan of 22 Dec were tried: 1 to 3 m off for most, 23 m at the most, always on open ground, on
 the same side of the river and the walls, and never more than a 27 m walk away, so not across a wall. `tests/mapsave.test.js` tries them.
 
+On open ground he goes to the nearest free spot on his side of the river and the walls, at about the same height (`CLIMB`): somebody at
+the foot of a slope that is a cliff now is not put down on its top.
+
 Inside a great building he keeps his place in it: the same part of it along its own turn, however the plan moved, turned or enlarged
 it, and the same for things dropped there. Walls don't grow with a building, so he may land a step or two (2.5 m) aside. If
 that is closed too, the same metres from its middle (the Colosseum's sand didn't grow with its walls: all 3,343 spots of today's keep

@@ -318,6 +318,29 @@ test('a step beside him: where an older build writes the save next to him, he co
     }
   assert.ok(n > 300, n + ' tried')
 })
+test('ground that is a cliff now: he comes out at about the height he stood at, if there is any such ground near', async () => {
+  const { elevation } = await import('../geography.js')
+  const old = builds['2479a72'].world,
+    [x0, x1, z0, z1] = old.bounds
+  let moved = 0
+  for (let x = x0; x <= x1; x++)
+    for (let z = z0; z <= z1; z++) {
+      if ((x * 3 + z) % 23 || !old.walkable(x, z) || old.shopAt({ x, z })) continue
+      if (old.landmarkLots.some((o) => toLocal(o, x, z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 0.2))) continue
+      const at = { x: Math.round(x * 1.25), z: Math.round(z * 1.25) }
+      if (walkable(at.x, at.z) && !world.shopAt(at)) continue
+      moved++
+      const q = forward({ x, z }),
+        h = elevation(x * 1.25, z * 1.25)
+      if (Math.abs(elevation(q.x, q.z) - h) <= 6 || Math.hypot(x + 150, z - 90) <= 8) continue
+      for (let i = -8; i <= 8; i++)
+        for (let j = -8; j <= 8; j++) {
+          const c = { x: at.x + i, z: at.z + j }
+          assert.ok(!walkable(c.x, c.z) || world.shopAt(c) || sideOf(c) !== sideOf({ x, z }, 1) || Math.abs(elevation(c.x, c.z) - h) > 2, JSON.stringify([{ x, z }, q, c]))
+        }
+    }
+  assert.ok(moved > 500, moved + ' moved')
+})
 test('things put aside for a later build are converted with the rest', () => {
   const at = world.nearest({ x: 250, z: 300 })
   const s = { ...full(at), later: { ground: [{ id: 7, k: 'unheardof', n: 1, ...at, at: 95 }], bag: { unheardof: 2 } } }

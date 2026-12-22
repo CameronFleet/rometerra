@@ -13,7 +13,7 @@
 // use (a newer map's, after a roll-back) is carried along for the build that does.
 import { MAP, SCALE } from './extent.js'
 import { LOTS, SHOPS } from './map-1.js'
-import { river, walls, decks, island, water, near, bounds, onBridge } from './geography.js'
+import { river, walls, decks, island, water, near, bounds, elevation } from './geography.js'
 import { landmarkLots, shops, shopAt, walkable, nearest, sites, venues } from './world.js'
 import { landmark, landmarkPlots, outside } from './landmarks.js'
 import { regions, regionOf, packRegions, AWAY } from './regions.js'
@@ -60,6 +60,7 @@ function both() {
     shops,
     quay: Object.values(regions).find((r) => r.city)?.city || QUAY,
     shopAt,
+    high: elevation,
     open: (x, z) => walkable(x, z) && !shopAt({ x, z }),
   }
   return (charts = { old, now })
@@ -104,18 +105,23 @@ export function sideOf(p, size = SCALE) {
     z = (p.z * SCALE) / size
   return (crossed(river, x, z) ? 'w' : 'e') + (crossed(walls[0], x, z) ? 'i' : 'o') + (crossed(closed, x, z) ? 'i' : 'o')
 }
-// The nearest free cell to p on the side he belongs, within `far` metres.
+// The nearest free cell to p on the side he belongs, within `far` metres, and at about p's height: ground that is a cliff now
+// must not put him down at its top if he stood at its foot. Each metre up or down beyond the first two counts as CLIMB.
+const CLIMB = 4
 function settle(p, side, map, ok = () => true, far = 90) {
   const x = Math.round(p.x),
     z = Math.round(p.z)
   const good = (q) => map.open(q.x, q.z) && ok(q) && (!side || sideOf(q, map.size) === side)
+  const h = map.high?.(p.x, p.z)
   let best = null,
     least = Infinity
   for (let r = 0; r <= Math.min(far, least); r++)
     for (let i = -r; i <= r; i++)
       for (const [u, v] of [[i, r], [i, -r], [r, i], [-r, i]]) {
-        const d = Math.hypot(u, v)
-        if (d < least && good({ x: x + u, z: z + v })) (least = d), (best = { x: x + u, z: z + v })
+        let d = Math.hypot(u, v)
+        if (d >= least || !good({ x: x + u, z: z + v })) continue
+        if (map.high) d += CLIMB * Math.max(0, Math.abs(map.high(x + u, z + v) - h) - 2)
+        if (d < least) (least = d), (best = { x: x + u, z: z + v })
       }
   return best
 }
@@ -155,7 +161,7 @@ export function indoors(p, site, twin, open, arrival) {
 const arrival = (kind) => {
   const o = landmark[kind],
     end = (o && outside(o, ...o.arrive)) || sites[kind]?.arrive || venues[kind] || sites[kind] || charts.now.lots.find((q) => q.kind === kind)
-  return settle(end, null, charts.now, () => true, 30) || nearest(end)
+  return settle(end, null, { ...charts.now, high: null }, () => true, 30) || nearest(end)
 }
 function carry(p, from, to) {
   const k = to.size / from.size
