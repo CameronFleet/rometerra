@@ -10,6 +10,7 @@ const out = resolve(process.argv[2]), map = process.env.ROME_MAP || '2'
 const { fresh, saveKey } = await import('../game.js')
 const { sites, nodes, walkable } = await import('../world.js')
 const { homes } = await import('../houses.js')
+const { equip } = await import('../kit.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
@@ -37,6 +38,9 @@ try {
   const s = fresh()
   Object.assign(s, { tips: 31, graduate: true, calendar: 7, denarii: 500, stick: true })
   delete s.intro
+  s.bag.stew = 48
+  s.xp.Brawling = 9800
+  for (const k of ['galea', 'sagum', 'mail', 'greaves', 'boots', 'guards', 'gladius', 'scutum', 'signet']) (s.kit.owned.push(k), equip(s.kit, k))
   await page.route('**/main.js*', async (r) => {
     const res = await r.fetch()
     await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,close,travel,patrol,get view(){return view},get path(){return path},get pending(){return pending},get card(){return page}}' })
@@ -152,6 +156,26 @@ try {
     const at = before(foe, 9)
     await stand(at)
     await touch('an opponent', foe, 1.2, (r) => r.target || !!r.card || (r.end && near(r, foe, 6)))
+    // ... and one whole fight, begun by that touch: to the purse, with a touch on the food when he needs it, and the purse picked up.
+    const mark = '#turf>div:nth-child(1)', won = () => page.evaluate((m) => document.querySelector(m).classList.contains('purse'), mark)
+    const purse = () => page.evaluate(() => { const { s } = window.__t; return JSON.stringify([s.kit.wins, s.gold, s.denarii, s.xp.Brawling]) })
+    const start = await purse()
+    let fought = false, ate = 0
+    for (let t = 0; t < 360 && !(await won()); t++) {
+      fought ||= await page.evaluate(() => !!window.__t.patrol.fighting)
+      if (await page.evaluate(() => { const b = document.querySelector('#fieldEat[data-act=snack]'); return !!b?.offsetParent && +document.querySelector('#health span').innerText.split(' / ')[0] < 15 })) await page.tap('#fieldEat').then(() => ate++, () => {})
+      await page.waitForTimeout(250)
+    }
+    const over = await won()
+    await page.screenshot({ path: out + '/the-fight.jpg', type: 'jpeg', quality: 80 })
+    if (over) {
+      const b = await page.locator(mark).boundingBox()
+      if (b) await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2)
+      await page.waitForTimeout(3000)
+    }
+    const end = await purse()
+    if (!over || start === end) bad++
+    console.log(over && start !== end ? 'good' : 'BAD ', 'a fight by touch: fought', fought, 'won', over, 'ate', ate, 'wins, gold, denarii, skill', start, '->', end)
     await page.evaluate(() => window.__t.travel(null))
   }
   // Great buildings, on their walls well above the ground.
