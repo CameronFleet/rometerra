@@ -39,14 +39,17 @@ export const joins = mix(
   each(['in'], () => [[0, 0, 0], [0, 0, 0, -N / 2]]), { parapetIn: [[0, 0, 0], [0, 0, 0, -N / 2]] }, each(['pier'], () => [[0, 0, 0], [0, 0, 0, 0]]),
   Object.fromEntries(['cliffA', 'cliffB', 'cliffC', 'cliffEnd'].map((k) => [k, [[-3, 0, 0], [3, 0, 0, 0]]])),
 )
+// Climbing pieces are entered at the foot, flipped or not. All others run from left to right along u, so a flipped one is entered at its other end;
+// a flipped corner then turns the same way as an unflipped one (`out` always away from you, `in` always towards you).
+const climbs = (k) => k in flights || k in landings || k in ramps || k.startsWith('cart')
 // start: { x, z, y, yaw }. list: names, or [name, { flip, bend, tints }]. `bend` turns the line at a pier (radians, plus = away from you).
 export function chain(start, list) {
   let { x = 0, z = 0, y = 0, yaw = 0 } = start
   const put = list.map((q) => {
-    const [piece, o = {}] = [].concat(q), [a, c] = joins[piece], f = o.flip ? -1 : 1, bend = o.bend || 0
-    const spin = yaw + bend / 2, C = Math.cos(spin), Z = Math.sin(spin), at = (u, v) => [u * f * C + v * Z, -u * f * Z + v * C]
+    const [piece, o = {}] = [].concat(q), back = o.flip && !climbs(piece), [a, c] = back ? [...joins[piece]].reverse() : joins[piece], f = o.flip ? -1 : 1, bend = o.bend || 0
+    const turn = joins[piece][1][3], spin = yaw + bend / 2 + (back ? turn : 0), C = Math.cos(spin), Z = Math.sin(spin), at = (u, v) => [u * f * C + v * Z, -u * f * Z + v * C]
     const p = at(a[0], a[1]), e = at(c[0], c[1]), X = x - p[0], W = z - p[1], one = { piece, x: X, z: W, y: y - a[2], yaw: spin, ...(o.flip && { flip: true }), ...(o.tints && { tints: o.tints }) }
-    x = X + e[0]; z = W + e[1]; y += c[2] - a[2]; yaw += c[3] * f + bend
+    x = X + e[0]; z = W + e[1]; y += c[2] - a[2]; yaw += turn * (back ? 1 : f) + bend
     return one
   })
   put.end = { x, z, y, yaw }
