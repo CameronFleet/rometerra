@@ -140,6 +140,9 @@ export function indoors(p, site, twin, open, arrival) {
   v += (twin.heart?.[1] || 0) - (site.heart?.[1] || 0)
   if (!twin.heart && !site.heart) (u *= twin.w / site.w), (v *= twin.d / site.d)
   else if (Math.abs(u) > twin.w / 2 || Math.abs(v) > twin.d / 2) (u *= Math.min(1, twin.w / site.w)), (v *= Math.min(1, twin.d / site.d))
+  // (Never beyond the building's edge, wherever its middle is.)
+  u = Math.max(-twin.w / 2, Math.min(twin.w / 2, u))
+  v = Math.max(-twin.d / 2, Math.min(twin.d / 2, v))
   const [x, z] = toWorld(twin, u, v)
   // (Its new place may be off by part of a cell, so the cells round the point count as the point.)
   const cell = (x, z) => [Math.floor(x), Math.ceil(x)].flatMap((a) => [Math.floor(z), Math.ceil(z)].map((b) => ({ x: a, z: b })))
@@ -256,10 +259,10 @@ function each(s, fn, region) {
 }
 // Where each position came from: the first metres it had in the file, while this page is open. Two old places can end up on
 // one new cell, or a closed one move him aside, so back() can't always tell. Until he takes a step the file gets its own back.
+// (Tidied only between two openings: openFile.)
 const origins = new Map()
 const originKey = (step, what, i, p) => [step.key, what, i, p.x, p.z].join()
 function remember(step, what, i, p, was) {
-  if (origins.size > 2000) origins.clear()
   if (whole(p)) origins.set(originKey(step, what, i, p), was)
 }
 const known = (a, p) => Array.isArray(a) && a.length === 4 && a[2] === p.x && a[3] === p.z
@@ -316,6 +319,7 @@ export function openFile(s) {
   if (Object.keys(left).length) s.maps = left
   else delete s.maps
   if (rome) older(s)
+  if (origins.size > 2000) origins.clear()
   const from = { x: s.x, z: s.z }
   each(s, (p, r, what, i) => {
     const step = r ? stepOf(r) : rome
@@ -327,7 +331,7 @@ export function openFile(s) {
     const at = known(mark, p) && { x: mark[0], z: mark[1] }
     // The place may have been built on since he saved: then the nearest free spot on the same side.
     if (at && step.here(at)) Object.assign(p, step.free(at.x, at.z) ? at : step.near(at))
-    else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))
+    else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH && (r || sideOf(p, 1) === sideOf(from, 1))) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))
     else {
       const { x, z } = step.forward(p)
       Object.assign(p, { x, z })

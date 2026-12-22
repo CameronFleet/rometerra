@@ -11,7 +11,7 @@ const { fresh, restore, replaceSave, saveKey } = await import('../game.js')
 const { saveFile, forward, sideOf, indoors } = await import('../mapsave.js')
 const world = await import('../world.js')
 const { regions } = await import('../regions.js')
-const { toLocal } = await import('../streetplan.js')
+const { toLocal, toWorld } = await import('../streetplan.js')
 const { MAP, LIVE } = await import('../extent.js')
 const { walkable, bounds } = world
 const root = new URL('..', import.meta.url).pathname
@@ -268,6 +268,16 @@ test('a great building laid out again: his place in it if the new floor has it, 
     home = indoors(there, porch, site, () => true, () => end)
   assert.ok(Math.hypot(home.x - 290, home.z - 110) <= 1.5)
   assert.ok(Math.abs(toLocal(porch, there.x, there.z)[1] - (toLocal(site, 290, 110)[1] - 11)) < 1)
+  // Its middle far off the plot's, on either map: never outside the building he was in, going or coming back.
+  for (const heart of [[0, -7], [0, 30], [-25, 12], [40, -38]])
+    for (const [a, b] of [[site, { ...twin, w: 135, d: 126, heart }], [{ ...twin, w: 135, d: 126, heart }, site], [site, { ...twin, w: 60, d: 50, heart }], [{ ...twin, w: 60, d: 50, heart }, site]])
+      for (let s = -1; s <= 1; s += 0.25)
+        for (let t = -1; t <= 1; t += 0.25) {
+          const [x, z] = toWorld(a, (s * a.w) / 2, (t * a.d) / 2),
+            q = indoors({ x, z }, a, b, () => true, () => end),
+            [i, j] = toLocal(b, q.x, q.z)
+          assert.ok(Math.abs(i) <= b.w / 2 + 1 && Math.abs(j) <= b.d / 2 + 1, JSON.stringify([heart, a.w, b.w, s, t, i, j]))
+        }
   // A larger one: the same part of it, there and back.
   const large = { ...twin, w: 135, d: 126 }
   for (const [x, z] of [[230, 88], [320, 110], [276, 99], [290, 130]]) {
@@ -373,6 +383,29 @@ test('a fight keeps its shape', () => {
     const s = full(p, was),
       b = open(s)
     for (const [i, e] of b.watch.board.foes.entries()) assert.ok(Math.abs(apart(e, b) - apart(s.watch.board.foes[i], s)) < 14, JSON.stringify([p, b.x, b.z]))
+  }
+})
+test('a foe across a wall or the river from him stays on his own side, and near where he stood', () => {
+  const was = builds['9844671'].world
+  let across = 0
+  for (const p of anywhere(was, 3000)) {
+    const q = was.nearest({ x: p.x + roll(101) - 50, z: p.z + roll(101) - 50 })
+    if (apart(p, q) > 58 || sideOf(p, 1) === sideOf(q, 1) || sideOf(q, 1) === 'island') continue
+    const s = full(p, was)
+    Object.assign(s.watch.board.foes[0], q)
+    const foe = open(s).watch.board.foes[0]
+    assert.equal(sideOf(foe), sideOf(q, 1), JSON.stringify([p, q, foe]))
+    assert.ok(apart(foe, { x: q.x * 1.25, z: q.z * 1.25 }) < 45, JSON.stringify([p, q, foe]))
+    across++
+  }
+  assert.ok(across > 40, across + ' across')
+})
+test('things lying in the south of Ostia outlast every older build', () => {
+  for (const id in builds) {
+    const s = full(world.nearest({ x: 0, z: 12 }))
+    s.ground.push({ id: 3, k: 'coin', n: 4, x: 2230, z: 250, at: 92 })
+    const back = open(builds[id].write(builds[id].open(write(s))))
+    assert.deepEqual(back.ground.filter((q) => q.id === 3).map((q) => [q.x, q.z, q.n]), [[2230, 250, 4]], id)
   }
 })
 test('a fight at the very edge of the map: the file stays one that every build opens', () => {
