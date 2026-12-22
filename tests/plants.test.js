@@ -43,7 +43,9 @@ if (process.env.PLANTS_CITY) {
   art.seen.shape = (id, x, y, z, w, h, d, color) => {
     shapes++
     if (id !== 'rock' || Math.max(w, h, d) < 0.2 || !leafy(c.set(color))) return
-    const from = new Error().stack.split('\n').slice(3).map((q) => q.match(/([\w-]+\.js):(\d+)/)).filter((q) => q && q[1] !== 'art.js' && q[1] !== 'test.js')[0]
+    const stack = new Error().stack
+    if (/\bfigure\b/.test(stack)) return // a green sash or cloak on somebody
+    const from = stack.split('\n').slice(3).map((q) => q.match(/([\w-]+\.js):(\d+)/)).filter((q) => q && q[1] !== 'art.js' && q[1] !== 'test.js')[0]
     const key = from ? from[1] : 'art.js'
     const q = (found[key] ??= { n: 0, big: 0 })
     q.n++, (q.big = Math.max(q.big, w, h, d))
@@ -60,7 +62,6 @@ test('Rome: no old tree, bush, tuft, bed or quest plant is drawn', () => {
   assert.ok(shapes > 10000, 'the city was built') // (or the look-out in art.js is gone)
   assert.equal(trees, 0), assert.equal(clumps, 0)
   for (const [file, { n, big }] of Object.entries(found)) {
-    if (file === 'art.js') { assert.ok(big <= 0.5 && n <= 60, `${file}: ${n}, up to ${big} m`); continue } // green sashes on people
     assert.ok(PICKED[file] && big < 0.85, `${file} draws ${n} old leaves, up to ${big} m`)
   }
 })
