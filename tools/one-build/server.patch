@@ -1,8 +1,8 @@
 diff --git a/server/rome/rome.caddy b/server/rome/rome.caddy
-index 372ce80..4f47132 100644
+index 372ce80..5c59a88 100644
 --- a/server/rome/rome.caddy
 +++ b/server/rome/rome.caddy
-@@ -28,13 +28,35 @@ rometerra.tirothepa.com {
+@@ -28,13 +28,40 @@ rometerra.tirothepa.com {
  			stream_close_delay 10m
  		}
  	}
@@ -19,15 +19,20 @@ index 372ce80..4f47132 100644
 +	# A name that's no longer there may be asked for by a page from before /b/: it gets it from the last build of that kind.
  	handle {
 -		root * /srv/www/rome/current
-+		@gone not {
-+			file {
++		@old {
++			not path /
++			not file {
 +				root /srv/www/rome/current
-+				try_files {path} {path}/
++				try_files {path}
++			}
++			file {
++				root /srv/www/rome/flat
++				try_files {path}
 +			}
 +		}
 +		route {
 +			# (Caddy takes the first of these that fits.)
-+			root @gone /srv/www/rome/flat
++			root @old /srv/www/rome/flat
 +			root * /srv/www/rome/current
 +		}
  		encode zstd gzip

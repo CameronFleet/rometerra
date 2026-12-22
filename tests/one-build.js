@@ -1,11 +1,14 @@
 // A deploy in the middle of a page load, forwards and backwards, with the real Caddy, the server's own rome.sh and
 // rome.caddy, and WebKit. Nothing here touches the live server.
+// USE THE LIVE SERVER'S CADDY VERSION (`./site shell`, `caddy version`; 2.11.9 on 22 Dec 2026). Versions differ, and `caddy validate`
+// doesn't show it: in 2.11.9 the matcher `file { try_files {path}/ }` no longer fits `/` itself, in 2.10.2 it does. The first
+// settings written here passed on 2.10.2 and would have taken the front page away on the live server.
 //   CADDY=<caddy binary> SERVER=<little-stalling-server>/server/rome OLD=<dist> A=<dist> N=<dist> [ONLY=forward,back,...] node tests/one-build.js
 // OLD: a build from before b/<build>/. A: this build. N: a later one, best with the bigger map (MOVED=1), where a save
 // converted twice shows at once. PLAIN=1: the server files don't have /b/ yet, so older builds can't be fetched.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,6 +43,11 @@ for (const k of ['OLD', 'A', 'N']) {
   writeFileSync(main, readFileSync(main, 'utf8') + `\nwindow.__t={p,s,save,name:'${k}'}`)
   builds[k] = b
 }
+// X: A again under another name, for one more deploy.
+builds.X = 'feedfacefeed'
+cpSync(T + '/dist/A', T + '/dist/X', { recursive: true })
+renameSync(T + '/dist/X/b/' + builds.A, T + '/dist/X/b/' + builds.X)
+for (const f of readdirSync(T + '/dist/X', { recursive: true })) if (/\.(js|html)$/.test(f)) writeFileSync(T + '/dist/X/' + f, readFileSync(T + '/dist/X/' + f, 'utf8').replaceAll(builds.A, builds.X).replace("name:'A'}", "name:'X'}"))
 const deploy = (k) => {
   rmSync(T + '/send/dist', { recursive: true, force: true })
   cpSync(T + '/dist/' + k, T + '/send/dist', { recursive: true })
@@ -70,6 +78,7 @@ const url = 'http://127.0.0.1:' + front.address().port + '/?hour=11'
 let browser = null
 const errors = []
 
+console.log('Caddy ' + execFileSync(CADDY, ['version'], { encoding: 'utf8' }).trim() + (PLAIN ? ', the server settings as they are today' : ', the new server settings') + '; builds ' + JSON.stringify(builds))
 const KEY = 'via-sacra-1'
 process.env.ROME_MAP = '1'
 const { fresh } = await import('../game.js')
@@ -105,7 +114,7 @@ async function phone() {
     close: () => c.close(),
   }
 }
-const place = process.env.MOVED ? { OLD: [150, -60], A: [150, -60], N: [188, -75] } : { OLD: [150, -60], A: [150, -60], N: [150, -60] }
+const place = process.env.MOVED ? { OLD: [150, -60], A: [150, -60], N: [188, -75], X: [150, -60] } : { OLD: [150, -60], A: [150, -60], N: [150, -60], X: [150, -60] }
 // The page is one build's from end to end, and he stands where he should in it; the file always says (150, -60).
 async function sound(h, see, name, note) {
   assert.equal(see.name, name, note + ': the build')
@@ -162,6 +171,67 @@ const cases = {
   async back() { await across('N', 'A', () => back('A')) },
   // Right back to a build of today's kind.
   async backToToday() { await across('N', 'OLD', () => back('OLD')) },
+  // Back, and then one more deploy, both in the middle of the load: the page of the build that was taken back is still whole.
+  async backAndOn() {
+    await across('N', 'X', () => { back('A'); deploy('X') })
+    await across('N', 'X', () => { back('OLD'); deploy('X') }, true)
+    // And a page that was already open, whose late files are asked for only now.
+    for (const to of ['A', 'OLD']) {
+      deploy('OLD'); deploy('A'); deploy('N')
+      const h = await phone()
+      await sound(h, await h.open(), 'N', 'open')
+      back(to); deploy('X')
+      if (!PLAIN) done(await h.late())
+      await sound(h, await h.see(), 'N', 'still open')
+      await sound(h, await h.reload(), 'X', 'reloaded')
+      console.log('  N left open, back to ' + to + ', X deployed: its late files load')
+      await h.close()
+    }
+  },
+  // The front page, in every state the server can be in: always the live release's own index.html, word for word.
+  async front() {
+    const check = async (k, state) => {
+      const page = readFileSync(T + '/dist/' + k + '/index.html', 'utf8')
+      for (const p of ['/', '/?hour=11', '/?', '/index.html', '/index.html?hour=11', '//']) {
+        const r = await fetch('http://127.0.0.1:' + inner + p), text = await r.text()
+        assert.deepEqual([r.status, text === page, r.headers.get('cache-control')], [200, true, PLAIN ? 'public, max-age=300' : 'no-cache'], state + ', ' + p + ', ends at ' + r.url)
+      }
+      console.log('  ' + state + ': the front page is ' + k + '’s')
+    }
+    rmSync(W + '/flat', { force: true })
+    deploy('OLD'); assert.ok(!existsSync(W + '/flat')); await check('OLD', 'the old kind live, no flat')
+    deploy('A'); if (!PLAIN) assert.ok(existsSync(W + '/flat')); await check('A', 'the new kind live, with flat')
+    deploy('N'); await check('N', 'another, with flat')
+    back('A'); await check('A', 'a step back, with flat')
+    back('OLD'); await check('OLD', 'back to the old kind, with flat')
+    deploy('N'); rmSync(W + '/flat', { force: true }); await check('N', 'the new kind live, no flat')
+    back('A'); await check('A', 'a step back, no flat')
+    deploy('X'); await check('X', 'one more after it, no flat')
+  },
+  // Which folder answers: what is in the file, not only that there is one.
+  async folders() {
+    deploy('OLD'); deploy('A'); deploy('N')
+    const get = async (p) => { const r = await fetch('http://127.0.0.1:' + inner + p); return [r.status, await r.text()] }
+    const read = (k, f) => readFileSync(T + '/dist/' + k + '/' + f, 'utf8')
+    const releases = readdirSync(W + '/releases').sort()
+    if (!PLAIN) assert.ok(realpathSync(W + '/flat') !== realpathSync(W + '/current') && !existsSync(W + '/flat/b'), 'both are there, and they are two')
+    // Real files first.
+    for (const p of ['/', '/index.html']) assert.equal((await get(p))[1].includes('b/' + builds.N + '/main.js'), true, p + ' is the live page')
+    assert.notEqual(read('OLD', 'main.js'), read('N', 'main.js'))
+    assert.deepEqual(await get('/main.js'), [200, read('N', 'main.js')], 'in both: the live one')
+    assert.deepEqual(await get('/voice-index.js'), [200, read('N', 'voice-index.js')], 'in both: the live one')
+    if (!PLAIN) for (const f of ['world.js', 'quests/index.js', 'style.css', 'vendor/three/build/three.module.js']) assert.deepEqual(await get('/' + f), [200, read('OLD', f)], 'only in flat: ' + f)
+    // And markers planted in each.
+    writeFileSync(W + '/current/only-live.js', 'live'); writeFileSync(W + '/current/both.js', 'live')
+    if (!PLAIN) { writeFileSync(W + '/flat/only-flat.js', 'flat'); writeFileSync(W + '/flat/both.js', 'flat') }
+    assert.deepEqual(await get('/only-live.js'), [200, 'live']); assert.deepEqual(await get('/both.js'), [200, 'live'])
+    assert.deepEqual(await get('/only-flat.js'), PLAIN ? [404, (await get('/only-flat.js'))[1]] : [200, 'flat'])
+    for (const p of ['/nowhere.js', '/b/' + builds.N + '/only-flat.js', '/quests/']) assert.equal((await get(p))[0], 404, p)
+    // After a step back to the old kind, `/` and the names are the old build's own.
+    back('OLD')
+    assert.deepEqual(await get('/'), [200, read('OLD', 'index.html')]); assert.deepEqual(await get('/main.js'), [200, read('OLD', 'main.js')])
+    console.log('  /, /main.js, files in one and in both: each from the right folder (' + releases.length + ' releases on disk)')
+  },
   // A file of another build under this build's address, which nothing should ever serve: once, then always.
   async mixed() {
     for (const always of [false, true]) {
@@ -204,9 +274,9 @@ const cases = {
   },
 }
 // A page of `from` with `act` in the middle of its load: it finishes as `from`, its late files too, and the next load is `to`.
-async function across(from, to, act) {
+async function across(from, to, act, old = to === 'OLD') {
   for (const [when, at] of Object.entries(moments(from))) {
-    if (to === 'OLD') deploy('OLD')
+    if (old) deploy('OLD')
     deploy('A'); if (from === 'N') deploy('N')
     const h = await phone()
     log = []
