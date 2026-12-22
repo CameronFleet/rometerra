@@ -17,8 +17,10 @@ export function noticeQueue({ blocked = () => false } = {}) {
   }
   const next = () => {
     if (blocked()) return
-    while (!cur && list.length) {
-      const n = list.shift()
+    while (!cur) {
+      const i = list.findIndex((n) => !n.wait?.())
+      if (i < 0) return
+      const [n] = list.splice(i, 1)
       if (n.valid && !n.valid()) continue
       cur = { ...n, left: n.secs }
       cur.show()
@@ -31,7 +33,9 @@ export function noticeQueue({ blocked = () => false } = {}) {
     get waiting() {
       return list.map((n) => n.id)
     },
-    // { id, secs, show, hide, valid?, cover? }. cover: puts it away while the queue is held, until show again. A newer notice with the same id takes the older one's place.
+    // { id, secs, show, hide, valid?, cover?, wait? }. cover: puts it away while the queue is held, until show again.
+    // While wait() is true it lets the others go first, and one that is up steps aside until it is not. A newer
+    // notice with the same id takes the older one's place.
     push(n) {
       if (cur?.id === n.id) {
         cur.hide()
@@ -58,10 +62,15 @@ export function noticeQueue({ blocked = () => false } = {}) {
         if (!held) cur?.cover?.()
         return void (held = true)
       }
+      if (cur?.wait?.()) {
+        cur.hide()
+        list.unshift({ ...cur, secs: Math.max(cur.left, SHORT) })
+        cur = null
+      }
       if (held && cur) cur.show()
       held = false
       if (cur) {
-        if (list.length && !cur.kept) cur.left = Math.min(cur.left, SHORT)
+        if (list.some((n) => !n.wait?.()) && !cur.kept) cur.left = Math.min(cur.left, SHORT)
         cur.left -= dt
         if (cur.left <= 0) end()
       } else if ((rest -= dt) <= 0) next()

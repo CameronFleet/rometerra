@@ -786,7 +786,7 @@ export const text = {
       win: [['narrator', 'He dropped the sack, and went out with the next cart as if he had come to push it.']],
       lose: [['smith', 'Count that, clerk.']],
       skip: 'Let the soldiers deal with him',
-      chase: 'He is at the foot of the treasury stair with the sack, a smith’s knife in his other hand, and the crowd in the Forum is not going to help either of you.',
+      chase: 'A smith’s knife in his other hand. The crowd is only here to watch.',
     },
     // Hiding places for the ledger (W5/W6). safe: the soldiers never find it there.
     hiding: [

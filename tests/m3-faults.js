@@ -231,11 +231,13 @@ const cases = {
         const g=o.parent; if(!g?.isGroup||g===S||(g.parent!==S&&!g.parent?.userData.world))return
         const {x,z}=g.position; if(Math.hypot(x,z)<1||Math.abs(x)>150||Math.abs(z)>150)return
         all.push(o); o.onBeforeShadow=()=>hit.add(o)})
+      // Which of them cast one before he ever left: not the insides of the shops (22 Dec), which are only drawn while he is in them.
+      const R=__t.view.renderer; hit.clear(); R.shadowMap.needsUpdate=true; await new Promise(r=>setTimeout(r,1200)); const before=[...hit]
       await __t.cross('ostia'); await new Promise(r=>setTimeout(r,600)); hit.clear()
       await __t.cross('rome'); await new Promise(r=>setTimeout(r,1200))
-      return {all:all.length,missing:all.length-hit.size}`)
+      return {all:before.length,missing:before.filter(o=>!hit.has(o)).length}`)
     assert.ok(r.all > 100, 'found the buildings: ' + r.all)
-    assert.equal(r.missing, 0, r.missing + ' of ' + r.all + ' buildings cast no shadow')
+    assert.equal(r.missing, 0, r.missing + ' of ' + r.all + ' buildings that cast a shadow before cast none after a trip')
     return page
   },
   // Nothing of a region is held on to after he leaves: every object and geometry there can be collected.
