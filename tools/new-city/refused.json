@@ -2939,7 +2939,7 @@
    "end": "end",
    "x": -154,
    "z": 38,
-   "room": 8
+   "next": 26
   },
   {
    "id": "severus-way-east",
