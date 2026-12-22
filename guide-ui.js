@@ -291,6 +291,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
         E.down(s, r, x, y, w, h, ...rest)
         return first.kind === 'drag' ? settle() : r.id === first.id || first.any?.includes(r.id) ? made() : undefined
       }
+      if (!card) tr.tap(nextHint(s), clock())
       return act(E.down)(s, r, x, y, w, h, ...rest)
     },
     move(...a) {
@@ -326,6 +327,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
           return
         }
       }
+      if (isDown && !repeat) tr.tap(nextHint(s), clock())
       return act(E.key, isDown && !repeat)(s, k, isDown, repeat)
     },
   }

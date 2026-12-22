@@ -140,6 +140,14 @@ async function run(name, context, phone) {
       assert.equal(s.g.why, 'idle')
       assert.ok((await yellowAt(page, rectOf(s.g))) > 20, name + ' ' + id + ': idle hint drawn round ' + s.g.target.id)
       await shot('3-idle-hint')
+      if (id === 'hide') {
+        // Its rings point at every place at once: they go at the next tap, not only when the ledger is hidden.
+        const r = rectOf(s.g)
+        await tapAt(...at([r.x + r.w / 2, r.y + r.h / 2]))
+        await wait(200)
+        s = await guide(page)
+        assert.equal(s.g.hint, false, 'the six rings go at the next tap')
+      }
       // 4. Second play: no card, no ghost; the idle hint still comes.
       await open()
       s = await guide(page)

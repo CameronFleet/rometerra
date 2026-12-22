@@ -47,6 +47,13 @@ export function tracker({ idleMs = IDLE_MS, wrongs = WRONGS, now = 0 } = {}) {
     activity(t) {
       this.last = t
     },
+    // A tap or a key while a hint rings every choice (`any`): it has been seen, so it goes until he is idle again.
+    tap(hint, t) {
+      if (!this.on || !hint?.any) return
+      this.on = false
+      this.streak = 0
+      this.last = t
+    },
     // ev: what the game said about the move (st.last set by this input, '' if nothing),
     // wrongList: the game's wrong events, before/after: { misses, score }.
     result(ev, wrongList, before, after) {
