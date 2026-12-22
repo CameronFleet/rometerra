@@ -83,12 +83,14 @@ for (const o of stairs) for (const end of [0, o.len]) {
 const cliffs = new Map(), edges = [] // (and the upper cell of each)
 {
   const W = await import('../../world.js'), { bounds } = await import('../../geography.js')
+  // (On a great building's own floor he stands on that, not on the slope under it: great.js closes its brink.)
+  const { greatAt, within } = await import('../../great.js'), floored = (x, z) => { const o = greatAt(x, z); return !!o && o.height(...within(o, x, z)) !== null }
   for (let x = Math.ceil(bounds[0]); x < bounds[1] - 1; x++) for (let z = Math.ceil(bounds[2]); z < bounds[3] - 1; z++) {
-    if (!W.walkable(x, z)) continue
+    if (!W.walkable(x, z) || floored(x, z)) continue
     const y = elevation(x, z)
     for (const [a, b] of [[1, 0], [0, 1]]) {
       const d = Math.abs(elevation(x + a, z + b) - y)
-      if (d < 1.3 || !W.walkable(x + a, z + b) ) continue
+      if (d < 1.3 || !W.walkable(x + a, z + b) || floored(x + a, z + b)) continue
       if (onStair(x, z, 1) || onStair(x + a, z + b, 1)) {
         // Beside a stair the steps themselves make up most of it. What is left is closed at the side that is neither step nor street.
         const spare = [[x, z], [x + a, z + b]].filter(([u, v]) => !onStair(u, v, 0) && !((W.streetLines.nearestPoint(u, v, 8)?.d ?? 9) < -0.5))
@@ -106,7 +108,7 @@ const cliffs = new Map(), edges = [] // (and the upper cell of each)
 // Ground nobody can get to (tests/cut-off.test.js): a yard, terrace or hilltop with no gate, stair or gap. world.js has closed it.
 {
   const { cutOff, landmarkLots } = await import('../../world.js'), { near, water } = await import('../../geography.js'), { toLocal } = await import('../../streetplan.js')
-  for (const { list, ...q } of cutOff(true)) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && !landmarkLots.some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q }), patches.push({ x: q.x, z: q.z, cells: list })
+  for (const { list, ...q } of cutOff(true)) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && ![...landmarkLots, ...PLAN.plots].some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q }), patches.push({ x: q.x, z: q.z, cells: list })
 }
 for (const e of [...cliffs.values()].sort((a, b) => b.drop - a.drop)) faults.push({ what: 'cliff on open ground', ...e })
 let steepest = 0

@@ -17,13 +17,14 @@ import curia, { D as S, height as curiaFloor } from './tools/street/plan/curia.j
 import aemilia, { D as P, height as aemiliaFloor, bayX, spectators } from './tools/street/plan/aemilia.js'
 import constantine, { height as constantineFloor } from './tools/street/plan/constantine.js'
 import jupiter, { D as I, height as jupiterFloor } from './tools/street/plan/jupiter.js'
+import circus, { size as K, where as bay, floor as trackFloor, seatY, gate as start, ways as paths, off as spotIn, ARCH, room as cellar, zones as blocks } from './tools/street/plan/circus.js'
 import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor } from './tools/street/plan/pompey.js'
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
-import julia, { D as K, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
+import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
 import rostra, { D as G, height as rostraFloor } from './tools/street/plan/rostra.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -32,6 +33,8 @@ const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t
 const WAITING = []
 // (The side stairs of Castor's temple have a parapet to the square: a cell that close to it would let him step through.)
 const twinsFloor = (u, v) => { const h = castorFloor(u, v); return v > 15.6 && v < 16.5 && Math.abs(u) > KP.tongue.x && h > 0.6 ? null : h }
+const spot = (i, t) => { const p = spotIn(i, 0, 0, t); return [p[0], p[2]] }
+const inGates = (u, v) => u > -176 && u < -120 && Math.hypot(start.cx - u, v - start.cz) < start.r
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -399,6 +402,31 @@ const define = {
     sooner: 50,
     people: [[-11.6, 44.4, 2.6, 'eques'], [6.4, 45, -1.4, 'citizen'], [14, 42, -2.2, 'scribe'], [11.2, 27.4, 1.4, 'vestal'], [29.6, 42.6, -2.6, 'vendor'], [2.2, -15.8, 2.9, 'citizen'], [-12.2, -16.4, 2.6, 'vestal']],
   },
+  // The street, the arches on it, the vaulted walk under the seats, two blocks of seats and the track.
+  circus: {
+    name: 'Circus Maximus',
+    plan: circus,
+    plot: [181.5, 42.5],
+    height: trackFloor,
+    slope: () => null,
+    room: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < K.face - 0.2 },
+    into: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? +inGates(u, v) : +(t < K.face - 0.2) },
+    // The doors stand between the arches on the street and the walk under the seats.
+    gate: (u, v) => { const { i, t } = bay(u, v); return i < 0 ? inGates(u, v) : t < (i === ARCH ? 10 : K.room - 0.1) },
+    steps: [spot(paths[0], 21), spot(paths[1], 21), [186, 0]],
+    venue: [-20, 14],
+    arrive: spot(paths[1], 23),
+    front: [0, 0],
+    ceiling: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face ? 99 : i === ARCH ? 6 : paths.includes(i) && Math.abs(o) < K.way ? (t < K.open ? 99 : 4.3) : t > K.gallery[0] && trackFloor(u, v) !== null && trackFloor(u, v) < 1 ? 4.2 : 99 },
+    // The top of the seats under a lens that has gone out over them.
+    bowl: (u, v) => { const { i, t, o } = bay(u, v); return i < 0 || t < 0 || t > K.face || (paths.includes(i) && Math.abs(o) < K.way) ? 0 : t > K.B.t + K.B.rows * K.B.deep ? 13 : seatY(t) + 1.2 },
+    doors: { 'shut-west': 'under-west', 'shut-midwest': 'under-midwest', 'shut-middle': 'under-middle', 'shut-mideast': 'under-mideast', 'shut-bend': 'under-bend', 'shut-gates': 'under-west' },
+    outer: 'stand-middle',
+    inner: ['under-west', 'under-midwest', 'under-middle', 'under-mideast', 'under-bend'],
+    draw: { ...Object.fromEntries(['west', 'midwest', 'middle', 'mideast', 'bend'].flatMap((s) => [['stand-' + s, 110], ['under-' + s, 45]])), gates: 110, 'barrier-west': 110, 'barrier-east': 110, sand: 110 },
+    sooner: 50,
+    people: [],
+  },
   // Theatre, garden and Senate hall in one: the plan has a lot for the theatre and one for the portico, and this takes both.
   theatre: {
     name: 'Theatre of Pompey',
@@ -553,19 +581,19 @@ const define = {
     plot: [julia.place.w / 2, julia.place.d / 2],
     height: (u, v) => (Math.abs(u) > julia.place.w / 2 || Math.abs(v) > julia.place.d / 2 ? 0 : juliaFloor(u, v)),
     slope: (u, v) => {
-      const o = Math.max(Math.abs(u) - K.X, v - K.Zf) - K.landing, d = K.Zb - 0.35 - v // out from the ledge in front and at the ends; back from the shops' inner side
-      const down = o > 0 && v > K.Zb - 0.7 ? o : o < 0 && d > 0 && v > K.back - 0.7 ? d : -1
-      return down < 0 || juliaFloor(u, v) === null ? null : clamp(K.walk - K.rise * (down / K.tread + 0.5), 0, K.walk)
+      const o = Math.max(Math.abs(u) - JU.X, v - JU.Zf) - JU.landing, d = JU.Zb - 0.35 - v // out from the ledge in front and at the ends; back from the shops' inner side
+      const down = o > 0 && v > JU.Zb - 0.7 ? o : o < 0 && d > 0 && v > JU.back - 0.7 ? d : -1
+      return down < 0 || juliaFloor(u, v) === null ? null : clamp(JU.walk - JU.rise * (down / JU.tread + 0.5), 0, JU.walk)
     },
-    room: (u, v) => Math.abs(u) < K.X && v < K.Zf && v > K.Zb,
+    room: (u, v) => Math.abs(u) < JU.X && v < JU.Zf && v > JU.Zb,
     into: () => 0,
-    gate: (u, v) => Math.abs(u) < faceX(1) - 0.3 && Math.abs(v - K.zc) < faceZ(1) - 0.3,
-    steps: [[0, 10.5], [10.26, 10.5], [-10.26, 10.5], [27.4, K.zc], [-27.4, K.zc], [0, -9.9], [20.52, -9.9], [-20.52, -9.9]],
+    gate: (u, v) => Math.abs(u) < faceX(1) - 0.3 && Math.abs(v - JU.zc) < faceZ(1) - 0.3,
+    steps: [[0, 10.5], [10.26, 10.5], [-10.26, 10.5], [27.4, JU.zc], [-27.4, JU.zc], [0, -9.9], [20.52, -9.9], [-20.52, -9.9]],
     venue: [0, 4.1],
     heart: [0, 4.1],
     arrive: [0, 18],
     front: [5, 22],
-    ceiling: (u, v) => (Math.abs(u) < KH.x && v > KH.z0 && v < KH.z1 ? K.eave - 0.6 : Math.abs(u) < K.X && v < K.Zf && v > K.Zb ? K.crown - 0.2 : 99),
+    ceiling: (u, v) => (Math.abs(u) < KH.x && v > KH.z0 && v < KH.z1 ? JU.eave - 0.6 : Math.abs(u) < JU.X && v < JU.Zf && v > JU.Zb ? JU.crown - 0.2 : 99),
     low: 3,
     outer: 'front',
     inner: ['hall', 'galleries', 'courts'],

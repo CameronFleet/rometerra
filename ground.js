@@ -9,6 +9,7 @@ import * as T from 'three'
 import { walls, segments, elevation, regionAt, near, water } from './geography.js'
 import { monuments } from './monuments.js'
 import { streetLines } from './world.js'
+import { walls as terraceWalls, byWall } from './retaining.js'
 
 export const GRASS = 0x94aa62
 // Earth by region: tufa grey-brown, red pozzolana, river clay, pale travertine dust... so the quarters differ.
@@ -103,6 +104,21 @@ export function groundColour(x, z, out = new T.Color()) {
   c1.lerp(out, Math.max(park(x, z) * (0.55 + 0.45 * clamp((n - 0.3) * 4)), near(water, x, z, 30) ? 0.45 * clamp((n - 0.3) * 4) : 0))
   return out.copy(c1)
 }
+// The bank a cliff stands before is bare rock: its face lies in folds, and grass would show between them.
+const ROCK = [0x6c543c, 0x7d5a40, 0x5f4731].map((hex) => new T.Color(hex)), LOT = 24
+let cliffs = null
+const lot = (x, z) => Math.floor(x / LOT) * 4096 + Math.floor(z / LOT)
+export function cliffAt(x, z) {
+  if (!cliffs) {
+    cliffs = new Map()
+    for (const w of terraceWalls) if (w.rock) for (const q of w.segs) {
+      const lots = new Set()
+      for (let t = 0; t <= q.l + 4; t += 4) for (const [a, b] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) lots.add(lot(q.x + q.dx * Math.min(t, q.l) + a, q.z + q.dz * Math.min(t, q.l) + b))
+      for (const k of lots) cliffs.set(k, [...(cliffs.get(k) || []), q])
+    }
+  }
+  return (cliffs.get(lot(x, z)) || []).some((q) => { const at = byWall(q, x, z); return at && at.back > 0.1 && at.back < 3.3 })
+}
 // The land grid's colours as bytes, linear like every other vertex colour.
 export const paintGround = (geometry, dx = 0, dz = 0) => drain(paintWork(geometry, dx, dz))
 // The same in steps, so many corners at a time.
@@ -112,7 +128,9 @@ export function* paintWork(geometry, dx = 0, dz = 0, step = 1200) {
     c = new T.Color()
   for (let i = 0; i < p.count; i++) {
     if (i % step === step - 1) yield
-    groundColour(p.getX(i) + dx, p.getZ(i) + dz, c)
+    const x = p.getX(i) + dx, z = p.getZ(i) + dz
+    if (cliffAt(x, z)) c.copy(ROCK[Math.floor(hash(Math.round(x * 2), Math.round(z * 2)) * 3)])
+    else groundColour(x, z, c)
     out[i * 4] = Math.max(0, Math.min(255, c.r * 255 + 0.5))
     out[i * 4 + 1] = Math.max(0, Math.min(255, c.g * 255 + 0.5))
     out[i * 4 + 2] = Math.max(0, Math.min(255, c.b * 255 + 0.5))

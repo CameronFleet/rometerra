@@ -208,6 +208,7 @@ function fullery(k) {
 
 function olive(k, x, z, h) {
   const { cyl, rock, wood, leaf } = k
+  if (k.grow) return k.grow(x > 0 ? 'oliveB' : 'oliveA', x, 0, z, { s: (h + 4) / 5.4, yaw: x })
   cyl(x, h / 2, z, .57, h, wood, 7, .52)
   for (const s of sides) {
     cyl(x + s * .82, h - .3, z, .23, 2.66, wood, 6, .63, -s * .91)
