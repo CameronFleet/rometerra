@@ -1998,6 +1998,10 @@ export function createView(canvas, state) {
     get bearing() {
       return bearing
     },
+    // The way Lucius himself faces, counted like yaw (0 is up the map).
+    get faces() {
+      return facing - Math.PI
+    },
     orbit(dx, dy = 0) {
       endTalk()
       vista = null
