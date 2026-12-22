@@ -33,6 +33,28 @@ for (let i = plots.length; i--; ) {
   else plots.splice(i, 1)
 }
 if (Object.keys(waits).length) console.log('house types not baked yet, stand-ins or empty lots:', JSON.stringify(waits))
+// Terrace walls the plan draws the wrong way round: the game takes the high side to be on the left as one goes along
+// (retaining.js), and in these it is on the right, so the ground was dug out where the hill is and heaped up in front.
+// Each is turned round and stands from the ground before it to the ground behind it, every few metres, and only where there
+// is a step to hold. (Once the plan has them right this does nothing.)
+const fine = await load('hills-fine', [])
+const lies = (x, z) => {
+  for (const f of [...fine, hills]) {
+    const i = Math.round((x - f.origin[0]) / f.step), j = Math.round((z - f.origin[1]) / f.step)
+    if (i >= 0 && j >= 0 && i < f.columns && j < f.rows) return f.heights[j * f.columns + i]
+  }
+  return 0
+}
+const WRONG = /^wall-(palatine-(atrium-0|villa-\d+)|capitoline-(36(-b)?|turn-\dr))$/
+for (const w of retaining.filter((q) => WRONG.test(q.id) && q.pts.length === 2)) {
+  const [[a, b], [c, d]] = w.pts, l = Math.hypot(c - a, d - b), [u, v] = [(c - a) / l, (d - b) / l], n = Math.max(1, Math.round(l / 5))
+  const at = Array.from({ length: n + 1 }, (_, i) => Math.max(0.6, Math.min(l - 0.6, (l * i) / n))).map((s) => [s, ...[-3, 3].map((t) => lies(a + u * s - v * t, b + v * s + u * t))]) // (along it, the ground on its left and right)
+  if (at.reduce((n, [, left, right]) => n + right - left, 0) <= 0) continue
+  const steps = at.map(([, left, right]) => right - left > 0.5), i0 = Math.max(0, steps.indexOf(true) - 1), i1 = Math.min(n, steps.lastIndexOf(true) + 1)
+  if (!steps.includes(true)) { w.pts = []; continue }
+  const part = at.slice(i0, i1 + 1).reverse()
+  Object.assign(w, { pts: part.map(([s]) => [+(a + u * s).toFixed(2), +(b + v * s).toFixed(2)]), foot: part.map(([, f]) => +(f - 0.2).toFixed(2)), top: part.map(([, f, t]) => +Math.max(f, t).toFixed(2)), features: [] })
+}
 // The Tabularium's lot is no longer than its walls: at the plan's 77.8 m its level ground cuts into the stair to the Asylum.
 for (const q of buildings) if (q.id === 'records' && q.w === 77.8) q.w = 73.6
 // Small monuments have ground of their own but are the game's marks, not its buildings (monuments.js). `turn`: a quarter that
@@ -144,7 +166,7 @@ async function write(keep, ground, sunk) {
     ...(turned ? { turn: { about: turned.turn.about, yaw: (turned.turn.degrees * Math.PI) / -180, area: turned.area } } : {}),
     places: places.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
     shared: forums.shared.map((q) => q.line),
-    walls: [...retaining.map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
+    walls: [...retaining.filter((q) => q.pts.length > 1).map((q) => ({ ...q, rock: 0 })), ...rock.map((q) => ({ ...q, rock: 1 }))].map(({ id, rock, pts, foot, top, features }) => ({ id, rock, ...(features?.length ? { features } : {}), pts, foot: pts.map((_, i) => (Array.isArray(foot) ? foot[i] : foot)), top: pts.map((_, i) => (Array.isArray(top) ? top[i] : top)) })),
     ...(arches.length ? { arches: arches.map(({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear }) => ({ id, name, x, z, yaw, w, d, h, ground, over, faces, bays, real, clear })) } : {}),
     ...(paved.length ? { paved } : {}),
     ...(openEnds.length ? { openEnds } : {}),
