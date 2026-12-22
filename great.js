@@ -21,6 +21,8 @@ import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.j
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+// Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
+const WAITING = []
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -450,7 +452,7 @@ function passage(u, v) {
   return (Math.abs(u) < C.way && Math.abs(v) > B - DEEP - 0.6) || (Math.abs(v) < C.way && Math.abs(u) > A - DEEP - 0.6)
 }
 export const greats = PLAN
-  ? Object.entries(define).map(([id, it]) => {
+  ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
       const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
