@@ -239,3 +239,13 @@ nearly dead) and **good** (walks out of 9 in 10 wind-ups, eats at half health). 
 | A street rival of his own level | 60–85% | under 60% | ≥ 97% | ≥ 60% |
 
 A loss still offers Try again, the steadier try after two, and Later.
+
+## The bake-off pick (Cameron, 22 Dec)
+
+Cameron picked design A, blind ("For sure prefer design A"): Claude Opus 5.6. Final files: `~/rome-bakeoff/final/a`; sources and history: `~/rome-bakeoff/SPEC.md`.
+- Opus 5.6 builders lead the landmark models and Ostia's buildings; Astra reviews history and models. W10b and W2's landmark models are no longer waiting.
+- **W10c, its own drop:** design A's Temple of Portunus, round temple and Tabularium go into Rome, in place of the statue markers and the generic
+  red court. The "Fortuna Virilis" marker goes (an old name for the same temple). Fix the Tabularium stair, which shows 14 steps before a dark wall
+  where its note says 66 or 67. Simpler distant versions; inside the city's 450 MB. Quest places, collisions, doors and parked saves keep working.
+- Its house style (stonework, tiles, painted friezes, gilding, dusk lamps) is the reference for Ostia and later landmarks.
+- Order: combat, memory, then W10c alongside Ostia's region.
