@@ -97,7 +97,7 @@ const extra = [
 export const crowd = { empty: 0, ordinary: 1, full: 1, far: 220, none: 300, rows: benchRows, options: { seed: 29, room: 1.0, packed: 0.7, extra, views: [{ at: [[0, 6], [0, -2], [0, -10], [0, 16]], close: 14, middle: 30, side: 30 }] } }
 const people = []
 export default {
-  r: 26,
+  before: 'curia.jpg', r: 26,
   // How it stands in the city: the back against the Forum of Caesar's south-west wall. at: the middle of this lot on that model's own axes. Then each rear door has one of his shops behind it.
   place: { of: 'caesar', at: [-38, 27.05], yaw: -pi / 2, w: D.w, d: D.d },
   ways: [
