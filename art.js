@@ -10,7 +10,7 @@ import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
-import { crowdPool, wantsPool } from './crowd-pool.js'
+import { crowdPool, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { homeOf } from './houses.js'
@@ -3456,7 +3456,7 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
-  const pool = PLAN && wantsPool() ? crowdPool({ viae: paved, open: street }) : null
+  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
   if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)

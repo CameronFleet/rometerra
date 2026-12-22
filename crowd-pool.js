@@ -1,19 +1,20 @@
 // People about in the streets round the player, on the bigger map (art.js streetLife draws them with the rest of the crowd).
 // The crowd's own paths are as many as on the first map, over far more ground, so most streets would stand empty. These
 // belong to nowhere: one who falls behind starts again on a street about eighty metres off, where people are drawn at next
-// to no size, and as many are out as that kind of street has on the first map. ?pool=0 leaves them out.
+// to no size, and as many are out as that kind of street has on the first map. ?pool=48 has at most so many; ?pool=0 none.
 export const POOL = 96
 export const START = [70, 82], GONE = 92 // metres from the player
 const PER_METRE = { artery: 0.27, street: 0.12, via: 0.05, lane: 0.03, stair: 0.07 } // people to a metre of street
 const BUSIER = { argiletum: 0.17, 'alta-semita': 0.15, 'via-flaminia-urbs': 0.16 } // these by name
 const FORUM = { x: 0, z: 8, r: 46, people: 14 } // the open square is no street
 const STEP = 2, CELL = 48
-export function wantsPool(search = globalThis.location?.search || '') {
-  return new URLSearchParams(search).get('pool') !== '0'
+export function poolSize(search = globalThis.location?.search || '') {
+  const n = new URLSearchParams(search).get('pool')
+  return /^\d+$/.test(n || '') ? Math.min(POOL, +n) : POOL
 }
 // viae: the paved streets (viae.js). open(x, z): may somebody walk there? Nobody here is the same for two players: nor is the
 // rest of the crowd.
-export function crowdPool({ viae, open, random = Math.random }) {
+export function crowdPool({ viae, open, size = POOL, random = Math.random }) {
   // Every street as places two metres apart, on either footway; on: where one can stand.
   const lines = [], squares = new Map()
   const file = (q) => { const k = Math.floor(q.x / CELL) + ',' + Math.floor(q.z / CELL); if (!squares.has(k)) squares.set(k, []); squares.get(k).push(q) }
@@ -38,7 +39,7 @@ export function crowdPool({ viae, open, random = Math.random }) {
       if (Math.hypot(x, z) < FORUM.r && open(FORUM.x + x, FORUM.z + z)) all.push({ x: FORUM.x + x, z: FORUM.z + z, on: true, line: null })
     for (const q of all) (q.weight = FORUM.people / all.length), file(q)
   }
-  const list = Array.from({ length: POOL }, () => ({ pool: true, active: false, x: 0, z: 0, X: 0, Z: 0, px: 0, pz: 0, yaw: 0, angle: 0, speed: 0, progress: 0, walk: 1, height: 0.78 + random() * 0.18, phase: random() * 6, pass: 0 }))
+  const list = Array.from({ length: size }, () => ({ pool: true, active: false, x: 0, z: 0, X: 0, Z: 0, px: 0, pz: 0, yaw: 0, angle: 0, speed: 0, progress: 0, walk: 1, height: 0.78 + random() * 0.18, phase: random() * 6, pass: 0 }))
   let last = null, near = [], wanted = 0, counted = null
   const about = (p, r) => {
     const out = []
@@ -110,7 +111,7 @@ export function crowdPool({ viae, open, random = Math.random }) {
       q.yaw += Math.atan2(Math.sin(q.angle - q.yaw), Math.cos(q.angle - q.yaw)) * Math.min(1, dt * 6)
       if (f >= 1) next(q)
     }
-    const room = Math.min(POOL, Math.round(Math.max(0, wanted * density - others))) - active
+    const room = Math.min(size, Math.round(Math.max(0, wanted * density - others))) - active
     if (room <= 0 || !near.length) return
     // In the picture only at the far edge, where they are too small to see; behind the lens from a little nearer.
     const seen = (q) => eye && (q.x - eye.x) * (p.x - eye.x) + (q.z - eye.z) * (p.z - eye.z) > 0

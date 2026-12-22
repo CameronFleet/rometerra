@@ -1,7 +1,7 @@
 // People in the streets round the player on the bigger map (crowd-pool.js): enough of them, and none who comes or goes in sight.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { crowdPool, POOL, START, GONE, wantsPool } from '../crowd-pool.js'
+import { crowdPool, POOL, START, GONE, poolSize } from '../crowd-pool.js'
 let seed = 5
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // Two main streets that cross, 600 m each, one of them with a stretch where nobody can stand.
@@ -43,7 +43,9 @@ test('after a jump the whole street is full at once', () => {
   pool.update(p, 0.05)
   assert.ok(about(pool, p, 40) > 12, about(pool, p, 40) + ' near him')
 })
-test('?pool=0 leaves them out', () => {
-  assert.equal(wantsPool('?map=2&pool=0'), false)
-  assert.equal(wantsPool('?map=2'), true)
+test('?pool= sets how many at most; 0 is none', () => {
+  assert.deepEqual(['?map=2&pool=0', '?pool=48', '?pool=96', '?map=2', '?pool=x', '?pool=500'].map(poolSize), [0, 48, 96, POOL, POOL, POOL])
+  const pool = crowdPool({ viae: [street(1, 0), street(0, 1)], open: () => true, size: 12, random })
+  pool.update({ x: 1000, z: 1000 }, 0.05)
+  assert.equal(pool.active, 12)
 })
