@@ -8,7 +8,7 @@ import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
 import { buildGreats } from './great-view.js'
-import { great } from './great.js'
+import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN } from './city-plan.js'
 import { crowdPool, poolSize } from './crowd-pool.js'
@@ -3477,7 +3477,7 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
-  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, size: poolSize() }) : null
+  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, squares: strolls(walkable), size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
   if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
@@ -3649,6 +3649,7 @@ function streetLife(scene, lanes) {
         const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69, 82))
         a.g.scale.setScalar(size)
         a.g.position.set(x + step * (x - p.x), 0.067, z + step * (z - p.z))
+        if (q.at?.square) a.g.position.y += deck(a.g.position.x, a.g.position.z) // (in a hall, on its floor)
         dot(a.g.position.x, a.g.position.z)
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = q.yaw

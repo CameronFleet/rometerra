@@ -256,6 +256,8 @@ const define = {
     draw: { square: 110, walks: 110, front: 110, edge: 110, courts: 45, vestibule: 45 },
     sooner: 50,
     set: {}, // (the walls towards Augustus and Caesar are theirs)
+    // Some of the street's walkers (crowd-pool.js): about the square, round the rider and before the great gate.
+    stroll: { people: 14, floor: 0, box: [-24, 24, -44, 15], posts: [[6, 0.8, -1.35], [6.3, 3.6, -1.8], [-5.8, 4.4, 1.9], [-6.1, 0.6, 1.3], [1.3, -5.8, -0.15], [-1.5, -6.2, 0.18], [5.2, 13.4, 0.9], [6.4, 14.3, -2.2], [-5.2, 12.6, -0.8], [-6.2, 13.6, 2.3]] },
     people: [[7.5, 7, -1.9, 'citizen'], [-9, -4, 1.4, 'eques'], [-8, -5.2, -0.7, 'scribe'], [19.6, 6, -1.2, 'vestal'], [30.5, 7.4, 1.4, 'citizen'], [-39.4, -10.2, -1.6, 'eques'], [-49.6, 34.4, 1.2, 'vendor']],
   },
   // The basilica closes Trajan's square; the Column's court and its two libraries lie behind it, on a narrower lot.
@@ -298,6 +300,8 @@ const define = {
     inner: ['hall', 'ends', 'library-greek', 'library-latin'],
     draw: { shell: 110, porches: 110, court: 110, column: 160, hall: 45, ends: 45, 'library-greek': 45, 'library-latin': 45 },
     sooner: 50,
+    // About the nave; a queue before the judge, clerks at the tables by the back wall, readers in both libraries.
+    stroll: { people: 10, floor: ulpiaFloor(0, U.mid), box: [-37, 37, -8, 3.4], posts: [[-39.4, -2.3, -1.57], [-38.1, -2.8, -1.5], [-36.8, -1.9, -1.65], [-23.3, -15.7, 3.14], [16.7, -15.7, 3.14], [13.6, -1, 1.9], [14.9, -1.5, -1.25], [-9.4, -5.6, 0.5], [18.6, -24, -1.57], [18.8, -25.3, 1.57], [-18.6, -24, 1.57], [-18.8, -25.3, -1.57]] },
     people: [[-20.4, 0.8, 1.2, 'eques'], [-19.3, -0.2, -1.6, 'scribe'], [6.4, -4.6, 2, 'citizen'], [7.6, -3.9, -1.2, 'vendor'], [-43.2, -3.9, -1.7, 'eques'], [43.3, -1.3, 1.4, 'vestal'], [5.4, -20.7, -2.4, 'citizen'], [-14.4, -26.4, 1.5, 'scribe']],
   },
   // On the Capitol: the temple and the whole terrace round it, 26 m up. The terrace goes further to the front than to the back.
@@ -504,6 +508,16 @@ export function floorAt(o, u, v) {
   }
   return 0
 }
+// Where the street's walkers go about inside, for crowd-pool.js. free(x, z): may he stand there?
+export const strolls = (free) => greats.filter((o) => o.stroll).map((o) => {
+  const { people, floor, box: [u0, u1, v0, v1], posts } = o.stroll
+  const level = (u, v) => { const h = o.height(u, v); return h !== null && Math.abs(h - floor) < 0.02 }
+  return {
+    ...without(o, (u0 + u1) / 2, (v0 + v1) / 2), r: Math.hypot(u1 - u0, v1 - v0) / 2, people, building: o.id,
+    open: (x, z) => { const [u, v] = within(o, x, z); return u > u0 && u < u1 && v > v0 && v < v1 && free(x, z) && [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([a, b]) => level(u + a, v + b)) },
+    posts: posts.map(([u, v, facing]) => ({ ...without(o, u, v), yaw: o.yaw + facing })),
+  }
+})
 // The room he is in, or null.
 export function roomIn(x, z) {
   const o = greatAt(x, z)

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots } = await import('../great.js')
+const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots, strolls } = await import('../great.js')
 const { shrines, monuments } = await import('../monuments.js')
 const { walkable, route, nearest, sites, venues, objects } = await import('../world.js')
 const { deck, landmarkAt } = await import('../landmarks.js')
@@ -192,5 +192,22 @@ test('an arch is solid beside the road and open on it', () => {
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.abs(u) < 2.7 && Math.abs(v) < 1.5 }), o.id + ': not under it')
     for (const [u, v, w, d, from] of o.boxes) if (from < 1 && w > 2 && d > 2) { const c = without(o, u, v); assert.ok(!walkable(Math.round(c.x), Math.round(c.z)), o.id + ': a pier he can walk into') }
     assert.ok(Math.abs(height(Math.round(o.x), Math.round(o.z)) - o.base - o.height(0, 0)) < 0.1, o.id + ': its road, or its own floor up the steps, at the right height')
+  }
+})
+test('those who stroll and stand in the forums do it on the floor, clear of walls and of each other', () => {
+  const all = strolls(walkable)
+  assert.ok(all.some((s) => s.building === 'ulpia') && all.some((s) => s.building === 'forumtrajan'))
+  for (const s of all) {
+    const o = greats.find((g) => g.id === s.building), stand = []
+    let cells = 0
+    for (let x = Math.floor(s.x - s.r); x <= s.x + s.r; x++) for (let z = Math.floor(s.z - s.r); z <= s.z + s.r; z++) if (s.open(x, z)) cells++, assert.equal(landmarkAt(x, z), o)
+    assert.ok(cells > 200, `${o.id}: only ${cells} places to walk`)
+    for (const q of s.posts) {
+      const [u, v] = within(o, q.x, q.z)
+      for (const [a, b] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) assert.ok(o.height(u + a, v + b) !== null, `${o.id}: nobody can stand at ${u.toFixed(1)}, ${v.toFixed(1)}`)
+      stand.push([u, v])
+    }
+    for (const [u, v] of o.people) stand.push([u, v])
+    stand.forEach(([a, b], i) => stand.forEach(([c, d], j) => { if (j > i && i < s.posts.length) assert.ok(Math.hypot(a - c, b - d) > 0.9, `${o.id}: two people at ${a.toFixed(1)}, ${b.toFixed(1)}`) }))
   }
 })

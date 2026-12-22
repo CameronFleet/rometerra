@@ -2,13 +2,14 @@
 // in on his own feet, looks round, comes out and goes off, by day, dusk and night. Pictures; what each view costs; the
 // longest frames and the memory held before, inside and after; and a save made inside, loaded again.
 //   ROME_MAP=2 node tests/great-walk.js <outdir> [building] [day,dusk,night] [quick | leave]   (leave: only in and off again)
+//   ONLY=nave,column ROME_MAP=2 node ...   only those views, no loading again and no walk off
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), leave = process.argv[5] === 'leave', quick = leave || process.argv[5] === 'quick'
+const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), only = process.env.ONLY?.split(','), leave = process.argv[5] === 'leave', quick = leave || !!only || process.argv[5] === 'quick'
 const { fresh, saveKey } = await import('../game.js')
 const { great, without } = await import('../great.js')
 const { saveFile } = await import('../mapsave.js')
@@ -76,7 +77,9 @@ const VIEWS = {
   ulpia: {
     start: [0, -210],
     // rider: from the emperor's horse in Trajan's square, both buildings loaded; hill: from the Capitol's height.
-    outside: { high: [10, 60, 0.4, 0.75, 110], rider: [0, 58, 0.05, 0.1, 24], back: [35.3, -24, 2.9, 0.14, 20] },
+    outside: { high: [10, 60, 0.4, 0.75, 110], rider: [0, 58, 0.05, 0.1, 24], back: [35.3, -24, 2.9, 0.14, 20],
+      // The Column over the city: from the Quirinal, the Capitol, the lane behind, the Via Flaminia.
+      quirinal: [115, -15, 1.49, 0.06, 20], capitol: [-145, 43, -1.13, 0.06, 20], lane: [41, -82, -3.76, 0.04, 16], flaminia: [-126, 156, -0.61, 0.04, 16] },
     inside: { porch: [1, 18.3, 0.05, 0.1, 18], nave: [22, -3, 1.5, 0.1, 22], sun: [-19, 3, 0.3, 0.12, 20], judge: [-40, -6, -1.5, 0.1, 18], liberty: [41, 1, 1.5, 0.08, 18], aisle: [0, 7.4, 1.57, 0.1, 18], column: [5.5, -20.6, 0.9, 0.02, 20], up: [3.6, -21, 0.8, -0.5, 14], latin: [14.4, -25.4, -1.5, 0.12, 16], greek: [-14.4, -25.4, 1.5, 0.12, 16] },
     away: [0, -400],
   },
@@ -151,8 +154,11 @@ try {
     await page.evaluate((c) => globalThis.__cam(...c), [o.yaw + yaw, pitch, zoom])
     await page.waitForTimeout(1800)
     const c = (report[name + '-' + light] = { ...(await cost()), near: (await state()).buildings.map((b) => [b.id, b.shut ? 'shut' : 'open', b.triangles]) })
+    c.long = (await long(name)).longest // (the jump to this view, before the picture is taken: taking one holds a frame up too)
     console.log(name, light, JSON.stringify(c))
     await page.screenshot({ path: `${out}/${name}-${light}.jpg`, type: 'jpeg', quality: 86 })
+    c.taking = (await page.evaluate(() => window.__long.splice(0))).map((q) => q[1])
+    if (c.long.length || c.taking.length) console.log('  over 40 ms: going there', JSON.stringify(c.long), 'taking the picture', JSON.stringify(c.taking))
   }
   await open()
   await page.evaluate((l) => window.__t.view.light(l), lights[0])
@@ -171,7 +177,7 @@ try {
     await page.evaluate((l) => window.__t.view.light(l), light)
     await page.waitForTimeout(1500)
     await long('turning to ' + light)
-    for (const [name, v] of Object.entries({ ...VIEWS.inside, ...VIEWS.outside })) if (!quick || light === lights[0]) await look(name, v, light)
+    for (const [name, v] of Object.entries({ ...VIEWS.inside, ...VIEWS.outside })) if (only ? only.includes(name) : !quick || light === lights[0]) await look(name, v, light)
   }
   await long('looking round')
   if (!quick) {
@@ -184,6 +190,7 @@ try {
     console.log('saved and loaded inside', JSON.stringify(report.again))
     await page.screenshot({ path: `${out}/loaded-inside.jpg`, type: 'jpeg', quality: 86 })
   }
+  if (only) { console.log('done, faults', bad); process.exit(bad ? 1 : 0) }
   await walk(at(...o.arrive))
   await walk(at(...VIEWS.away))
   await page.waitForTimeout(1500)
