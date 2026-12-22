@@ -5,6 +5,8 @@
 //
 // The room is drawn only once it has been fetched. Until then its doors are shut: `barred` keeps Lucius out. The ground
 // inside is open in the walking grid all the time, so routes and saves in there stay good.
+import lapis, { height as lapisFloor } from './tools/street/plan/lapisniger.js'
+import mensae, { height as mensaeFloor } from './tools/street/plan/mensae.js'
 import { PLAN } from './city-plan.js'
 import pantheon, { D, height as pantheonFloor } from './tools/street/plan/pantheon.js'
 import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as arenaFloor, rings } from './tools/street/plan/colosseum.js'
@@ -27,6 +29,7 @@ import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
 import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
 import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
+import concord, { D as CC, height as concordFloor } from './tools/street/plan/concord.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -619,6 +622,34 @@ const define = {
     sooner: 40,
     people: [[1.4, 6.1, 3.5, 'citizen'], [-2.6, 6.4, 2.7, 'scribe']],
   },
+  // The Temple of Concord, below the Tabularium: its room lies crosswise behind a narrower porch, fourteen steps up between two blocks.
+  concord: {
+    name: 'Temple of Concord',
+    airy: true,
+    plan: { ...concord, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [14.25, 10.5],
+    height: concordFloor,
+    slope: (u, v) => {
+      const run = v - CC.porch.front
+      return run > 0 && run < CC.steps * CC.tread && concordFloor(u, v) !== null && Math.abs(u) < CC.stair.half ? clamp(CC.high - CC.rise * (run / CC.tread + 0.5), 0, CC.high) : null
+    },
+    room: (u, v) => (concordFloor(u, v) ?? 0) > CC.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.4], // the porch, before her door
+    heart: [0, 2.4],
+    arrive: [0, 13],
+    front: [4, 18],
+    ceiling: (u, v) => (Math.abs(u) < CC.low.x && v < CC.low.front ? CC.top - 0.4 : 99),
+    low: 0,
+    outer: 'podium',
+    inner: ['cella'],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, crowning: 110, guards: 80, people: 70, cella: 60 },
+    sooner: 50,
+    people: [[9.3, 13.3, 3.4, 'vendor'], [-3.6, 12.6, 2.8, 'citizen'], [1.2, 14.8, 3.3, 'eques'], [-4.2, 1.2, -1.5, 'citizen']],
+  },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
   castor: {
@@ -803,6 +834,58 @@ const define = {
     draw: { outside: 90, panels: 160 },
     sooner: 40,
     people: [],
+  },
+  // The Black Stone on the Comitium, fenced: one walks round it.
+  lapisniger: {
+    name: 'Lapis Niger',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: -8, z: -63.2, yaw: -0.7854, w: 4.4, d: 3.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: lapis,
+    plot: [2.6, 2.1],
+    h: 1.4,
+    height: lapisFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2.9],
+    arrive: [0, 5],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'stone',
+    inner: [],
+    doors: {},
+    draw: { stone: 60 },
+    sooner: 30,
+    people: [[-1.9, 3.1, 2.8, 'citizen'], [3.2, 0.6, -1.7, 'scribe']],
+  },
+  // Four money changers' tables before the Basilica Aemilia; people pass between them.
+  mensae: {
+    name: 'The bankers’ tables',
+    arch: true, // (stands in the square to be looked at)
+    looks: 'none', // (too small for the paper map)
+    at: { x: 10.34, z: -29.77, yaw: -0.4887, w: 14, d: 2.4, floor: 0 }, // (from plan v3.5.8. WHEN THAT PLAN IS IN, THIS LINE GOES: the plan has the lot itself)
+    plan: mensae,
+    plot: [7.1, 1.5],
+    h: 2,
+    height: mensaeFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 2],
+    arrive: [0, 4],
+    front: [2, 6],
+    ceiling: () => 99,
+    outer: 'tables',
+    inner: [],
+    doors: {},
+    draw: { tables: 60 },
+    sooner: 30,
+    people: [[-4.9, 1.9, -2.6, 'eques'], [2.9, 1.9, -2.5, 'citizen'], [0, -2, 1.5, 'vendor']],
   },
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))

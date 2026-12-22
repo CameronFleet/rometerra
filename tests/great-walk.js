@@ -213,6 +213,12 @@ const VIEWS = {
     inside: {},
     away: [0, 330],
   },
+  concord: {
+    start: [0, 190],
+    outside: { front: [3, 17, 0.12, 0.12, 26], steps: [-1, 12, 0.05, 0.2, 18], side: [16, 4, 1.1, 0.2, 26], back: [0, -12, 2.9, 0.25, 24], square: [6, 34, 0.12, 0.08, 34], high: [8, 22, 0.4, 0.7, 70] },
+    inside: { porch: [0, 2.4, 0.1, 0.1, 18], door: [0, 2.4, 3.14, 0.1, 16] },
+    away: [0, 330],
+  },
   rostra: {
     start: [0, 190],
     outside: { front: [1, 9, 0.12, 0.12, 20], side: [13, 6, 0.9, 0.12, 20], back: [-3, -7, 3.0, 0.25, 20], square: [6, 34, 0.12, 0.08, 24], high: [2, 12, 0.4, 0.7, 50] },
@@ -236,6 +242,18 @@ const VIEWS = {
     outside: { front: [2, 16, 0.12, 0.08, 20], back: [-3, -15, 3, 0.08, 20], under: [0.5, 1, 1.45, 0.02, 14], high: [4, 22, 0.4, 0.6, 60] },
     inside: {},
     away: [0, 320],
+  },
+  lapisniger: {
+    start: [0, 190],
+    outside: { front: [0.8, 4.2, 0.1, 0.35, 14], curia: [0, 8, 0.2, 0.12, 24], high: [2, 5, 0.4, 0.8, 26] },
+    inside: {},
+    away: [0, 330],
+  },
+  mensae: {
+    start: [0, 190],
+    outside: { along: [-8.6, 3.4, -1.0, 0.2, 14], changer: [-5.85, 2, 0.1, 0.3, 12], between: [-3.9, 0, 0.1, 0.3, 14], aemilia: [8.9, -1.5, 0.5, 0.3, 30], square: [0, 14, 0.1, 0.12, 26], high: [2, 8, 0.4, 0.7, 34] },
+    inside: {},
+    away: [0, 330],
   },
 }[id]
 // He starts out of its reach and ends out of it: the spots given, moved straight out until they are (great-view.js `offing`), onto open ground.
