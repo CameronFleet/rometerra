@@ -8,6 +8,7 @@
 - **[Obs]** Julius Obsequens 19 (Latin), http://www.thelatinlibrary.com/obsequens.html
 - **[Plu]** Plutarch, *Roman Questions* 97, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Moralia/Roman_Questions*/E.html · **[Oct]** https://en.wikipedia.org/wiki/October_Horse (Festus read there, not in his own text)
 - **[Cic]** Cicero, *De oratore* 2.52 (Latin), http://www.thelatinlibrary.com/cicero/oratore2.shtml
+- **[Paul]** Paul's epitome of Festus, *Panibus* (Latin), https://ancientlibrary.net/festus-de-verborum-significatu-epitome/
 - Not opened: the excavation reports of Brown; Varro and Gellius are quoted from [PA]. The Italian article gave an error.
 
 ## Facts used
@@ -21,8 +22,8 @@
 | Spears of Mars, his shrine, the shields | [PA], [en] (west room) | K. One shield and five spears, seen through a grille on the street side: G |
 | Shrine of Ops | narrow, so that only the Vestals and the public priest go in: Varro in [PA]; the east room [en] | K. The little shut door and the sheaf: G |
 | Two laurels; one and the shrine stood unharmed in the fire of 148 | [Obs] | K. That there are two again in 49 BC: G |
-| The October horse | race, the winner's right-hand horse, its tail brought to the Regia, a fight between the Sacred Way and the Subura for its head [Plu]; the head fixed on the Regia's wall if the Sacred Way won [PA], [Oct]; decked with bread [Oct] | K. **A clean skull with loaves, on the end towards the square, larger than life: G.** That the Sacred Way won in 50 BC: G. No blood, and the killing is only hinted at |
-| The white board of the year's events | kept by the high priest until Publius Mucius, set out for the people [Cic]; hung on the outer wall [PA] | K. The empty board: G. Cicero says he showed it "at home" (*domi*) |
+| The October horse | race, the winner's right-hand horse, its tail brought to the Regia, a fight between the Sacred Way and the Subura for its head [Plu]; the head fixed on the Regia's wall if the Sacred Way won: Festus, in [PA], [Oct]; the victim's head dressed with bread, on the Ides of October [Paul]. Plutarch gives December: Festus is followed | K. **A clean skull with loaves, on the end towards the square, larger than life: G.** No source says that the bread stayed with the head on the wall. That the Sacred Way won in 50 BC: G. No blood, and the killing is only hinted at |
+| The white board of the year's events | kept by the high priest until Publius Mucius, set out at his house (*domi*) for the people [Cic]. The outer wall of the Regia is an inference of [PA] | K that there was one. Its place on this wall, and the empty board: G |
 | A ram for Janus on 9 January | [PA] | K. That it waits in the court: G |
 | Painted clay plaques | terracotta friezes were dug up here [en] | K that there were some; still on the wall in 49 BC: G |
 
