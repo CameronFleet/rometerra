@@ -25,6 +25,7 @@ const files = {
   ...Object.fromEntries(['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((k) => ['nerva-' + k, (q) => import('./great-nerva-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((k) => ['caesarforum-' + k, (q) => import('./great-caesarforum-' + k + '.js' + q)])),
   ...Object.fromEntries(['garden', 'walks', 'front', 'hall', 'plan', 'shut'].map((k) => ['peace-' + k, (q) => import('./great-peace-' + k + '.js' + q)])),
+  ...Object.fromEntries(['body', 'front', 'roof', 'lictors', 'shut', 'hall', 'hallfront', 'ceiling', 'sunlight', 'shafts'].map((k) => ['curia-' + k, (q) => import('./great-curia-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
   ...Object.fromEntries(['outside', 'reliefs'].map((k) => ['arch-severus-' + k, (q) => import('./great-arch-severus-' + k + '.js' + q)])),
 }
@@ -321,7 +322,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
         ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < o.draw[k] + o.sooner || q.his < 20]),
         ['shut', q.rank < inner && !o.arch],
         ...o.inners.map((k) => [k, q.rank < inner]),
-        ...(o.plan.crowd ? [['crowd', q.rank < inner]] : []),
+        ...(o.plan.crowd && o.seated !== false ? [['crowd', q.rank < inner]] : []),
         ...(sun ? [[sun.patch, q.rank < inner], [sun.shaft, q.rank < inner]] : []),
       ].find(([k, want]) => want && !q.asked[k])
       if (next) fetchPiece(q, next[0])

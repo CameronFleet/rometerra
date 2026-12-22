@@ -12,6 +12,7 @@ import augustus, { D as F, height as forumFloor, walls as party } from './tools/
 import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ } from './tools/street/plan/nerva.js'
 import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
+import curia, { D as S, height as curiaFloor } from './tools/street/plan/curia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -210,6 +211,30 @@ const define = {
     sooner: 50,
     set: {}, // (the wall towards the Forum of Nerva is Nerva's)
     people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
+  },
+  // The Senate house (its front turned to the Comitium with the Forum, 22 Dec 2026). One high room behind a porch. The benches
+  // are empty: most senators have left Rome, and a sitting is for a quest to fill (plan.crowd, setCrowd).
+  curia: {
+    name: 'Curia',
+    plan: curia,
+    plot: [S.X, S.Z],
+    height: (u, v) => (Math.abs(u) > S.X || v < -S.Z || v > S.Z ? 0 : curiaFloor(u, v)),
+    slope: (u, v) => { const from = S.porch.edge, long = S.tread * S.steps; return Math.abs(u) < S.porch.x - 0.4 && v > from && v < from + long ? S.floor * clamp(1 - (v - from) / long, 0, 1) : null },
+    room: (u, v) => Math.abs(u) < S.room.x + 0.1 && v > S.room.back - 0.1 && v < S.room.front + 0.2,
+    into: (u, v) => (Math.abs(u) < S.room.x + 0.1 && v > S.room.back ? 1 - smooth(v, S.room.front - 1.5, S.body.front + 0.3) : 0),
+    gate: (u, v) => Math.abs(u) < S.body.x && v > S.body.back && v < S.body.front + 0.3,
+    steps: [[0, S.porch.edge - 0.4]],
+    venue: [0, 4],
+    arrive: [0, 18],
+    front: [6, 26],
+    ceiling: (u, v) => (v < S.room.front ? S.floor + S.room.high : v < S.body.front ? S.floor + S.door.high : v < S.porch.edge ? S.floor + S.porch.high : 99),
+    low: 3,
+    outer: 'body',
+    inner: ['hall', 'hallfront', 'ceiling'],
+    draw: { body: 110, front: 110, roof: 110, lictors: 60, hall: 40, hallfront: 40, ceiling: 40 },
+    sooner: 50,
+    seated: false,
+    people: [[-5.6, 12.15, 2.9, 'citizen'], [1.2, 5.2, -2.6, 'scribe'], [-7.9, -11.4, -1.4, 'eques']],
   },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-severus': {
