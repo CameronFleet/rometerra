@@ -5,7 +5,7 @@ import { plain } from './extent.js'
 import { shops, objects } from './world.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { plan, turned } from './house-kit.js'
-import { PLAN } from './city-plan.js'
+import { PLAN, WITH } from './city-plan.js'
 import { elevation } from './geography.js'
 import { Squares } from './squares.js'
 
@@ -108,7 +108,7 @@ export const homeOf = (o) => byLot.get(o)
         signs: (shown.signs || []).map((g) => ({ ...g, at: turn(g.x, g.z), yaw })),
       }
       // A shop whose model has no words of its own gets a painted board over the way in: what is sold there.
-      if (q.shop && (q.shop.item || q.shop.name === 'Tavern') && !home.signs.length) {
+      if (WITH.words && q.shop && (q.shop.item || q.shop.name === 'Tavern') && !home.signs.length) {
         const [ink, ground] = BOARD[best.word]
         home.signs.push({ text: TRADES[q.sign].words[best.word].replace(/ · /g, '·'), y: 3, w: 2.7, h: 0.38, ink, ground, at: toWorld(q, q.shop.bay || 0, shown.front + 0.06), yaw })
       }
