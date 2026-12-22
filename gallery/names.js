@@ -8,6 +8,7 @@ export const names = {
   workshop: ['Fabrica', 'workshop', 'Street buildings'], horreum: ['Horreum', 'warehouse', 'Street buildings'],
   aedes: ['Aedes', 'small street temple', 'Street buildings'], taberna: ['Taberna', 'fish and herb shop', 'Street buildings'],
   vicus: ['Vicus', 'joined houses, corners and steps', 'Street buildings'],
+  scalae: ['Scalae', 'stairs, ramps and terrace walls', 'Street buildings'],
   forica: ['Forica', 'public latrine', 'Street buildings'],
   pantheon: ['Pantheon', 'temple with the great dome', 'Monuments'], pompey: ['Theatre of Pompey', 'stage, garden and Senate hall', 'Monuments'],
   jupiter: ['Jupiter Optimus Maximus', 'temple on the Capitoline', 'Monuments'], colosseum: ['Colosseum', 'the Flavian amphitheatre', 'Monuments'],
