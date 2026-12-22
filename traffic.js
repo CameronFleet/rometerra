@@ -113,7 +113,9 @@ export function network({ sections = viae, step = 1, check = open } = {}) {
     for (const s of [1, -1]) for (const dir of [1, -1]) lanes.push([dir, s * dir * fw + KEEP * split, 'foot', s * dir, 'f' + s, tightFoot])
     // Roadway: one lane each way, either side of the crown; a narrow roadway is one
     // shared file, and oncoming wheels pull aside and one waits.
-    if (v.carriage >= 4) lanes.push([1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false], [-1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false])
+    // (None where there are only people: the bigger city's stairs and its ways up the hills.)
+    if (v.carts === false) {
+    } else if (v.carriage >= 4) lanes.push([1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false], [-1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false])
     else lanes.push([1, 0, 'narrow', 0, 'r', true], [-1, 0, 'narrow', 0, 'r', true])
     for (const [dir, off, type, out, side, tight] of lanes) {
       // Sample along the centre line in travel direction; offset to the right.

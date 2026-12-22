@@ -420,7 +420,7 @@ export function laid(roads) {
     const spec = SPEC.find((q) => q[0] === key),
       c = CLASSES[cls],
       k = half / halfOf(cls)
-    return { key, id: key, route: typeof spec?.[1] === 'string' ? spec[1] : null, name: spec?.[4] ?? null, english: spec?.[5] ?? null, cls, pts, y, stairs, half, extra: { ...spec?.[7], carts, half, ...(k === 1 ? {} : { carriage: c.carriage * k, side: c.side * k, kerb: c.kerb * k }) } }
+    return { key, id: key, route: typeof spec?.[1] === 'string' ? spec[1] : null, name: spec?.[4] ?? null, english: spec?.[5] ?? null, cls, pts, y, stairs, half, extra: { ...spec?.[7], carts, half, y, ...(stairs?.length === 1 && stairs[0][0] === 0 && stairs[0][1] === pts.length - 1 ? { stairs: true } : {}), ...(k === 1 ? {} : { carriage: c.carriage * k, side: c.side * k, kerb: c.kerb * k }) } }
   })
 }
 export function plan(obstacles = [], margin = 0.6) {

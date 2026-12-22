@@ -921,7 +921,8 @@ export function terraces(objects) {
       contour[i] = Math.max(contour[i], Math.round(up * h * t * t * (3 - 2 * t)))
     })
   const weight = new Uint8Array(contour.length)
-  const locked = new Uint8Array(contour.length)
+  const locked = new Uint8Array(contour.length),
+    graded = PLAN && new Float32Array(contour.length)
   const plans = objects
     .filter((o) => o.shop || o.plot || o.style || o.width > 14)
     .map((o) => [
@@ -940,12 +941,33 @@ export function terraces(objects) {
       if (!h && !contour[i] && !style) return
       const r = Math.max(Math.abs(a * c - b * s) - w / 2, Math.abs(a * s + b * c) - d / 2)
       if (style && r <= 2.13) locked[i] = 1
-      const t = clamp(1 - (r - 3) / (style ? 30 : 9), 0, 1)
+      const t = clamp(1 - (r - (PLAN ? 1.5 : 3)) / (PLAN ? (style ? 7 : 4) : style ? 30 : 9), 0, 1) // (the plan's hills are already shaped to its buildings)
       const k = Math.floor(t * 240) + (style ? 10 : 0)
       if (!t || weight[i] >= k) return
       weight[i] = k
       contour[i] = Math.round(contour[i] * (1 - t) + h * up * t)
     })
+  }
+  // A street keeps the slope the plan gives it, level from side to side, whatever stands beside it.
+  if (PLAN) {
+    const near = new Float32Array(contour.length).fill(9)
+    for (const { pts, half } of PLAN.roads)
+      for (let n = 1; n < pts.length; n++) {
+        const [ax, az] = pts[n - 1], bx = pts[n][0] - ax, bz = pts[n][1] - az, l2 = bx * bx + bz * bz || 1
+        const heights = Array.from({ length: Math.ceil(Math.sqrt(l2) / 2) + 1 }, (_, i, a) => planHeight(ax + (bx * i) / Math.ceil(Math.sqrt(l2) / 2), az + (bz * i) / Math.ceil(Math.sqrt(l2) / 2)))
+        sweep(ax + bx / 2, az + bz / 2, Math.abs(bx) / 2 + half + 6, Math.abs(bz) / 2 + half + 6, (i, a, b) => {
+          if (locked[i]) return
+          const t = clamp(((a + bx / 2) * bx + (b + bz / 2) * bz) / l2, 0, 1),
+            off = Math.max(0, Math.hypot(a + bx / 2 - t * bx, b + bz / 2 - t * bz) - half - 3) / 2
+          if (off >= 1 || off >= near[i]) return
+          near[i] = off
+          const at = t * (heights.length - 1), k = Math.min(heights.length - 2, Math.floor(at)),
+            y = (heights[k] + (heights[k + 1] - heights[k]) * (at - k)) * up
+          graded[i] = y
+        })
+      }
+    for (let i = 0; i < near.length; i++) if (near[i] < 1) contour[i] = Math.round(graded[i] + (contour[i] - graded[i]) * near[i])
+    for (let i = 0; i < near.length; i++) if (near[i] === 0) locked[i] = 1
   }
   // Two adjacent level terraces can disagree by several metres at
   // their boundary. Diffuse only steep seams into a short graded ramp.

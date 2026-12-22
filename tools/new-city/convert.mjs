@@ -8,6 +8,8 @@ import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pack } from '../../plan-code.js'
+// Decided for the game: people only, whatever the plan allows.
+const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', 'steps-circus']
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
 if (!dir) throw new Error('node tools/new-city/convert.mjs <the plan’s folder>')
 const load = async (f, or) => { try { return JSON.parse(await readFile(join(dir, f + '.json'), 'utf8')) } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw e } }
@@ -38,7 +40,7 @@ async function write(keep) {
     heights: { origin: hills.origin, step: hills.step, columns: hills.columns, rows: hills.rows, up: UP, data: pack(hills.heights.map((h) => Math.round(h * UP))) },
     roads: {
       count: ways.reduce((n, q) => n + q.pts.length, 0),
-      list: ways.map((q) => [q.key || q.id, q.cls, q.half, q.carts && !q.steps?.length ? 1 : 0, q.pts.length, q.steps?.length ? q.steps : 0]),
+      list: ways.map((q) => [q.key || q.id, q.cls, q.half, q.carts && !q.steps?.length && !ON_FOOT.includes(q.key || q.id) ? 1 : 0, q.pts.length, q.steps?.length ? q.steps : 0]),
       points: { x: pack(ways.flatMap((q) => q.pts.map((p) => cm(p[0])))), z: pack(ways.flatMap((q) => q.pts.map((p) => cm(p[1])))), y: pack(ways.flatMap((q) => q.y.map(cm))) },
     },
     plots: {

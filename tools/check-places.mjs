@@ -1,0 +1,202 @@
+// Is every place on the bigger map somewhere he can stand? Against any plan folder:
+//   ROME_MAP=2 node tools/check-places.mjs [~/rome-models/plan/v2] [--suggest]
+// Each place must be on open ground, reachable on foot from the Forum, outside every building, inside the city; some must
+// also be near something (RULES). Exit code 1 if any fails. --suggest prints the nearest spot that would pass.
+import { readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { pathToFileURL } from 'node:url'
+import { MAP } from '../extent.js'
+import { water, onBridge, island, bounds } from '../geography.js'
+import { sites } from '../world.js'
+import '../quests/index.js'
+import { places } from '../registry.js'
+import { clearings } from '../clearings.js'
+import { shortcuts } from '../shortcuts.js'
+import { courses } from '../courses.js'
+import { teachers, arenaShrines } from '../vows.js'
+import { crossroads, temples } from '../pietas.js'
+import { DENS } from '../berners.js'
+import { QUAYS } from '../barge.js'
+import { marsAltar } from '../legion.js'
+import { moves } from '../places-2.js'
+import { toWorld } from '../streetplan.js'
+import { walkOf } from './walk-of.mjs'
+
+// ---- The plan's own ground, a cell a metre ----
+export function groundOf(dir) {
+  const J = (f) => JSON.parse(readFileSync(dir + '/' + f + '.json', 'utf8'))
+  const landmarks = J('landmarks'),
+    plots = J('plots')
+  const [x0, x1, z0, z1] = bounds,
+    W = x1 - x0 + 1,
+    D = z1 - z0 + 1
+  const what = new Uint16Array(W * D) // 0 open, 1 water, 2 a house, 3+ a landmark
+  const cell = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 ? -1 : (z - z0) * W + x - x0)
+  for (const q of water)
+    for (let x = Math.floor(Math.min(q.x, q.X)) - 17; x <= Math.max(q.x, q.X) + 17; x++)
+      for (let z = Math.floor(Math.min(q.z, q.Z)) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
+        const k = cell(x, z)
+        if (k < 0 || what[k]) continue
+        const d = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
+        if ((q.x + d * q.dx - x) ** 2 + (q.z + d * q.dz - z) ** 2 < 256 && !onBridge(x, z) && ((x - island[0]) / 34) ** 2 + ((z - island[1] - (x - island[0]) * 0.45) / 14) ** 2 > 1) what[k] = 1
+      }
+  const fill = (o, n, pad) => {
+    const c = Math.cos(o.yaw || 0),
+      s = Math.sin(o.yaw || 0),
+      r = Math.hypot(o.w, o.d) / 2 + 1
+    for (let x = Math.floor(o.x - r); x <= o.x + r; x++)
+      for (let z = Math.floor(o.z - r); z <= o.z + r; z++) {
+        const a = x - o.x,
+          b = z - o.z,
+          k = cell(x, z)
+        if (k >= 0 && Math.abs(a * c - b * s) <= o.w / 2 + pad && Math.abs(a * s + b * c) <= o.d / 2 + pad) what[k] = n
+      }
+  }
+  for (const o of plots) fill(o, 2, 0.3)
+  landmarks.forEach((o, i) => fill(o, 3 + i, 0.3))
+  // On foot from the Forum.
+  const seen = new Uint8Array(W * D),
+    stack = [cell(0, 4)]
+  if (what[stack[0]]) throw Error('the Forum itself is built over')
+  seen[stack[0]] = 1
+  while (stack.length) {
+    const k = stack.pop(),
+      x = k % W
+    for (const n of [x ? k - 1 : -1, x < W - 1 ? k + 1 : -1, k - W, k + W]) if (n >= 0 && n < what.length && !seen[n] && !what[n]) (seen[n] = 1), stack.push(n)
+  }
+  const at = (x, z) => cell(Math.round(x), Math.round(z))
+  return {
+    plots,
+    landmarks: Object.fromEntries(landmarks.map((o) => [o.id, o])),
+    inside: (x, z) => at(x, z) >= 0,
+    free: (x, z) => at(x, z) >= 0 && !!seen[at(x, z)],
+    why(x, z) {
+      const k = at(x, z)
+      if (k < 0) return 'outside the city'
+      return what[k] === 1 ? 'in the river' : what[k] === 2 ? 'inside a house' : what[k] > 2 ? 'inside ' + landmarks[what[k] - 3].id : seen[k] ? '' : 'cannot be reached'
+    },
+    // Metres to the water's edge.
+    bank: (x, z) => water.reduce((best, q) => { const d = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz)); return Math.min(best, Math.hypot(q.x + d * q.dx - x, q.z + d * q.dz - z)) }, Infinity) - 16,
+  }
+}
+
+// ---- Everything that has a place ----
+// stand: he or somebody stands on the very spot. beside: the thing itself takes up ground; he stands within `r` of it.
+export function listPlaces() {
+  const out = []
+  const add = (key, p, kind, r = 0) => out.push({ key, x: p.x, z: p.z, kind, r })
+  for (const p of Object.values(sites)) {
+    if (p.type === 'land' && p.id !== 'sacra') continue // the plan's own landmarks: their entrances are its business
+    const thing = ['gather', 'craft', 'orders'].includes(p.type)
+    add('site:' + p.id, p, thing ? 'beside' : 'stand', thing ? (p.radius || 3) : 0)
+  }
+  for (const [id, p] of Object.entries(places)) add('place:' + id, p, 'stand')
+  for (const c of shortcuts) c.line.forEach(([x, z], i, all) => (i === 0 || i === all.length - 1) && add('shortcut:' + c.id + ':' + (i ? 'to' : 'from'), { x, z }, 'stand'))
+  for (const [id, c] of Object.entries(courses)) {
+    add('course:' + id + ':start', c.start, id === 'circus' ? 'track' : 'stand')
+    c.gates.forEach((g, i) => {
+      add('course:' + id + ':' + i, g, id === 'circus' ? 'track' : 'stand')
+      g.swim?.forEach(([x, z], j, all) => add('swim:' + id + ':' + i + ':' + j, { x, z }, j && j < all.length - 1 ? 'swim' : 'stand'))
+    })
+  }
+  for (const t of teachers) add('teacher:' + t.id, t, 'beside', 5)
+  for (const t of arenaShrines) add('shrine:' + t.id, t, 'beside', 4)
+  for (const t of crossroads) add('compitum:' + t.id, t, 'beside', 4)
+  for (const t of temples) add('rite:' + t.id, t, 'beside', 5)
+  for (const t of DENS) add('den:' + t.id, t, 'beside', t.r)
+  add('quay:barge', QUAYS.rome, 'stand')
+  add('quay:man', QUAYS.rome.man, 'stand')
+  add('altar:mars', marsAltar, 'beside', 5)
+  return out
+}
+// Rooms: these people are indoors, so the plan's outline of the building is no obstacle.
+const INDOORS = { 'site:rex': 'aquila-domus', 'site:aquila': 'aquila-domus' }
+const near = (a, b, d) => (P) => (Math.hypot(P[a].x - P[b].x, P[a].z - P[b].z) <= d ? '' : `more than ${d} m from ${b}`)
+// What else must hold, by key.
+export const RULES = {
+  'site:clay': (P, g) => (g.bank(P['site:clay'].x, P['site:clay'].z) <= 6 ? '' : 'not on the Tiber bank (' + g.bank(P['site:clay'].x, P['site:clay'].z).toFixed(0) + ' m from the water)'),
+  'site:fish': (P, g) => (Math.abs(g.bank(P['site:fish'].x, P['site:fish'].z)) <= 6 ? '' : 'not at the water’s edge'),
+  'quay:barge': (P, g) => (g.bank(P['quay:barge'].x, P['quay:barge'].z) <= 10 ? '' : 'the quay is not by the water'),
+  'place:sublician-bank': (P, g) => (g.bank(P['place:sublician-bank'].x, P['place:sublician-bank'].z) <= 20 ? '' : 'not by the river'),
+  'site:looter': near('site:looter', 'place:house-subura', 20),
+  'site:murrius': near('site:murrius', 'place:house-subura', 20),
+  // In front of the steps and in sight of them: before the door, at most 14 m out and no wider than the temple.
+  'site:aquila-saturn': (P, g) => {
+    const o = g.landmarks.saturn,
+      p = P['site:aquila-saturn'],
+      c = Math.cos(o.yaw),
+      s = Math.sin(o.yaw),
+      u = (p.x - o.x) * c - (p.z - o.z) * s,
+      v = (p.x - o.x) * s + (p.z - o.z) * c - o.d / 2
+    return v > 0.5 && v <= 14 && Math.abs(u) <= o.w / 2 + 3 ? '' : 'not before the steps of the Temple of Saturn'
+  },
+}
+export function check(g) {
+  const list = listPlaces(),
+    P = Object.fromEntries(list.map((p) => [p.key, p])),
+    bad = []
+  // Aquila's household lives where the plan keeps a plot for it.
+  const lot = g.plots.find((o) => /Aquila/.test(o.keep || '')),
+    want = moves['lot:aquila-domus']
+  if (!lot) bad.push({ key: 'lot:aquila-domus', x: want[0], z: want[1], say: 'the plan keeps no plot for Aquila’s house' })
+  else {
+    if (Math.hypot(lot.x - want[0], lot.z - want[1]) > 0.5) bad.push({ key: 'lot:aquila-domus', x: want[0], z: want[1], say: `the plan’s plot is at (${lot.x}, ${lot.z})` })
+    const [x, z] = toWorld(lot, 2.4, lot.d / 2 + 1.3) // Hilarus, by its door (world.js)
+    Object.assign(P['site:hilarus'], { x: Math.round(x), z: Math.round(z) })
+  }
+  // The clearings go with the places they are for.
+  for (const [x, z, r, name] of clearings) if (P[name] && Math.hypot(P[name].x - x, P[name].z - z) > r - 1) bad.push({ key: 'clearing for ' + name, x, z, say: `the place itself is at (${P[name].x}, ${P[name].z})` })
+  // A shortcut has to be shorter than the walk.
+  for (const c of shortcuts) {
+    const [a, b] = ['from', 'to'].map((end) => P['shortcut:' + c.id + ':' + end])
+    if (!g.free(a.x, a.z) || !g.free(b.x, b.z)) continue
+    const saves = walkOf(g.free, a, b) - Math.hypot(b.x - a.x, b.z - a.z)
+    g.saves = { ...g.saves, [c.id]: Math.round(saves) }
+    if (saves <= 20) bad.push({ ...a, key: 'shortcut:' + c.id, say: `saves only ${Math.round(saves)} m of walking` })
+  }
+  for (const p of list) {
+    if (INDOORS[p.key]) continue
+    let say = ''
+    if (p.kind === 'stand') say = g.why(p.x, p.z)
+    else if (p.kind === 'swim') say = g.why(p.x, p.z) === 'in the river' || g.free(p.x, p.z) ? '' : g.why(p.x, p.z)
+    else if (p.kind === 'track') {
+      const o = g.landmarks.circus,
+        c = Math.cos(o.yaw),
+        s = Math.sin(o.yaw)
+      say = Math.abs((p.x - o.x) * c - (p.z - o.z) * s) < o.w / 2 - 4 && Math.abs((p.x - o.x) * s + (p.z - o.z) * c) < o.d / 2 - 4 ? '' : 'off the Circus track'
+    } else {
+      const w = g.why(p.x, p.z)
+      let ok = false
+      for (let a = 0; a < 24 && !ok; a++) for (const r of [p.r, p.r * 0.75]) ok ||= g.free(p.x + r * Math.cos(a / 3.82), p.z + r * Math.sin(a / 3.82))
+      say = /inside|outside/.test(w) ? w : ok ? '' : 'nowhere to stand beside it'
+    }
+    say ||= RULES[p.key]?.(P, g) || ''
+    if (say) bad.push({ ...p, say })
+  }
+  for (const key of Object.keys(moves)) if (!P[key] && key !== 'lot:aquila-domus') bad.push({ key, x: moves[key][0], z: moves[key][1], say: 'in places-2.js, but there is no such place' })
+  for (const [key, m] of Object.entries(moves)) if (!(typeof m[2] === 'string' && m[2].length > 8)) bad.push({ key, x: m[0], z: m[1], say: 'in places-2.js without a reason' })
+  return { list, bad }
+}
+export function suggest(g, p, ok = () => true) {
+  for (let r = 0; r < 160; r++)
+    for (let a = 0; a < Math.max(1, r * 7); a++) {
+      const x = Math.round(p.x + r * Math.cos(a / (r + 0.01) / 1.115)),
+        z = Math.round(p.z + r * Math.sin(a / (r + 0.01) / 1.115))
+      // With a little room round it.
+      if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([u, v]) => g.free(x + u, z + v)) && ok({ x, z })) return { x, z, off: r }
+    }
+  return null
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (MAP.version !== 2) throw Error('run this with ROME_MAP=2')
+  const dir = process.argv.slice(2).find((a) => !a.startsWith('-')) || homedir() + '/rome-models/plan/v2'
+  const g = groundOf(dir),
+    { list, bad } = check(g)
+  for (const b of bad) {
+    const to = process.argv.includes('--suggest') && suggest(g, b, (q) => !RULES[b.key] || !RULES[b.key]({ ...Object.fromEntries(list.map((p) => [p.key, p])), [b.key]: q }, g))
+    console.log(`${b.key} (${b.x}, ${b.z}): ${b.say}` + (to ? `; nearest that would do (${to.x}, ${to.z}), ${to.off} m away` : ''))
+  }
+  console.log('metres saved by the shortcuts:', JSON.stringify(g.saves))
+  console.log(`${list.length} places against ${dir}: ${bad.length} to settle, ${Object.keys(moves).length} moved by places-2.js`)
+  process.exitCode = bad.length ? 1 : 0
+}

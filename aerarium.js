@@ -12,9 +12,10 @@
 // Local frame (metres): x across, y up, z from the doors (z = 0, opening inwards) into the hill
 // (negative z). Outside the doors (z > 0) is the Forum side, where Metellus stands.
 import { city } from './extent.js'
+import { moved } from './places-2.js'
 
 // The quest place (registry.js registerPlace): the treasury door, by Aquila's spot (-48, -7).
-export const PLACE = { id: 'aerarium', name: 'The Aerarium', sub: 'Temple of Saturn', x: city(-48), z: city(-10) }
+export const PLACE = { id: 'aerarium', name: 'The Aerarium', sub: 'Temple of Saturn', x: city(-48), z: city(-10), ...moved('place:aerarium') }
 export const QUEST = 'doors'
 
 export const plan = {

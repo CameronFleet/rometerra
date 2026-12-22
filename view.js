@@ -11,7 +11,8 @@ import { relief } from './landscape.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
-import { homeOf } from './houses.js'
+import { homeOf, homes } from './houses.js'
+import { PLAN } from './city-plan.js'
 import { updateHouses, housesState } from './houses-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState } from './landmark-view.js'
 relief()
@@ -112,7 +113,9 @@ export function createView(canvas, state) {
   const lights = lighting({ scene, sun, hemi, heaven }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
   let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
   // Round 14: paved, named Roman streets and the traffic on them.
-  const roadway = pave(rome, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  // (On the bigger map the footway is carried to the house fronts.)
+  const fronts = PLAN ? homes.filter((h) => h.of.plot).map((h) => ({ x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })) : []
+  const roadway = pave(rome, { fronts, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   const flow = trafficView(rome, { phone })
   globalThis.__traffic = flow
   const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
@@ -958,6 +961,14 @@ export function createView(canvas, state) {
           gz = origin.z + (eye.z - origin.z) * f
         const need = (elevation(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
         if (need > lift) lift = need
+      }
+      // The bigger city's hills are steeper: there the ground may not hide his feet either.
+      if (PLAN) {
+        const feet = origin.y - 1.3, way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
+        for (let d = 1.2; d < way; d += 0.8) {
+          const f = d / way
+          lift = Math.max(lift, (elevation(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
+        }
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
       camera.lookAt(focus)

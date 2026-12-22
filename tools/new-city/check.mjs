@@ -50,6 +50,14 @@ for (const r of PLAN.roads) {
   }
   if (blocked) faults.push({ what: 'road', id: r.key, blocked, of: all, x: first[0], z: first[1] })
 }
+// The game's own places (quests, courses, shrines, quays...), on the ground as it is really built.
+const places = await import('../check-places.mjs')
+const real = { ...places.groundOf(process.argv.slice(2).find((a) => !a.startsWith('-')) || (await import('node:os')).homedir() + '/rome-models/plan/v2') }
+const paper = real.why
+real.free = (x, z) => reached(Math.round(x), Math.round(z), 0.1)
+real.why = (x, z) => (real.free(x, z) ? '' : paper(x, z) || 'blocked on the real ground')
+// (Somebody who stands there takes up the spot himself: beside him will do.)
+for (const b of places.check(real).bad) if (!(b.say === 'blocked on the real ground' && b.key.startsWith('site:') && reached(b.x, b.z, 2.3))) faults.push({ what: 'game place', id: b.key, x: round(b.x), z: round(b.z), say: b.say })
 let steepest = 0
 for (const r of PLAN.roads) for (let i = 1; !r.stairs && i < r.pts.length; i++) { const l = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); if (l > 6) steepest = Math.max(steepest, Math.abs(elevation(...r.pts[i]) - elevation(...r.pts[i - 1])) / l) }
 const summary = { loadMs: Math.round(loaded), reachedCells: m, shops: W.shops.length, objects: W.objects.length, steepest: +steepest.toFixed(3) }

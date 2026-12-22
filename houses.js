@@ -10,7 +10,7 @@ import { Squares } from './squares.js'
 
 // ---- Which lots have the new houses so far: the Forum, the Subura up to the top of its valley, and the
 // streets round them. The rest keep the old ones. The line runs where the fewest houses stand near each other across it.
-export const covered = (a, b, x = plain(a), z = plain(b)) => !!PLAN || x > -240 && x < 335 && z > -425 && z < 215
+export const covered = (x, z) => !!PLAN || (plain(x) > -240 && plain(x) < 335 && plain(z) > -425 && plain(z) < 215)
 
 const WALLS = [0xe6c08c, 0xd99a7a, 0xf0dcb4, 0xdba858, 0xe9cfa6, 0xcf8f66, 0xf2e2c4, 0xdcb48e, 0xe3a878],
   ROOFS = [0xffffff, 0xf2ddd0, 0xffeedd, 0xe6cfc0],

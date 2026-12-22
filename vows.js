@@ -2,7 +2,8 @@
 // an offering, and it protects only while its obligation is kept. Break it and the
 // protection lapses, Favour with that god drops, and amends are owed at a temple.
 // Pure: no DOM. Bosses use beginFight / fight.event / endFight and vowModifiers.
-import { city, settle } from './extent.js'
+import { city } from './extent.js'
+import { put } from './places-2.js'
 import { arena as cacusArena } from './boss-data.js'
 import { arena as pits } from './lemures-data.js'
 import { level } from './xp.js'
@@ -154,7 +155,7 @@ export const teachers = [
   { id: 'ara-martis', vow: 'mars', name: 'Ara Martis', sub: 'Campus Martius · the Vow to Mars', x: -224, z: -176, unlock: 'vow-mars', note: 'Learned in The Muster Line' },
   { id: 'apollo-medicus', vow: 'apollo', name: 'Temple of Apollo Medicus', sub: 'Campus Martius · the Vow to Apollo', x: -214, z: 2, unlock: 'vow-apollo', note: 'Learned in Mola Salsa' },
   { id: 'aedes-vestae', vow: 'vesta', name: 'Aedes Vestae', sub: 'Forum · the Vow to Vesta', x: 46, z: 40, unlock: 'vow-vesta', note: 'Learned in the Hearth quests' },
-].map(settle)
+].map(put('teacher:'))
 // Why this teacher can't teach yet ('' when it can; 'known' when already learned).
 export function teachBlocked(s, t) {
   const w = vows[t.vow]

@@ -76,6 +76,13 @@
    "of": 312,
    "x": -275.6,
    "z": 389.5
+  },
+  {
+   "what": "game place",
+   "id": "swim:campus:2:3",
+   "x": -539,
+   "z": -760,
+   "say": "blocked on the real ground"
   }
  ],
  "kept": 6275

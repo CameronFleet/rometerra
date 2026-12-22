@@ -21,6 +21,7 @@ import { lots as south } from './south.js'
 import { lots as east } from './east.js'
 import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, CLASSES } from './streetplan.js'
 import { clearings } from './clearings.js'
+import { moved } from './places-2.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
@@ -469,9 +470,10 @@ const core = {
 }
 for (const o of objects) {
   const k = o.kind
-  o.x = city(core[k]?.[0] ?? o.x * scale)
+  const to = sites[k] && moved('site:' + k)
+  o.x = to ? to.x : city(core[k]?.[0] ?? o.x * scale)
   if (k === 'fish') o.yaw = Math.PI / 4 // the jetty runs straight out over the river
-  o.z = city(core[k]?.[1] ?? o.z * scale)
+  o.z = to ? to.z : city(core[k]?.[1] ?? o.z * scale)
   o.size = landmarks[k] || { house: 2.4, stall: 1.65, cypress: 1.6, pine: 1.9, standard: 1.35 }[k] || 1
   if (sites[k]) Object.assign(sites[k], { x: o.x, z: o.z })
 }
@@ -749,7 +751,7 @@ export const landmarkLots = objects
   .map((o) => ({ kind: o.kind, x: o.x, z: o.z, w: o.width, d: o.depth, yaw: o.yaw || 0 }))
 // Aquila's domus (M1, the morning-call quests) keeps its old lot at the foot of the Quirinal: the streets
 // go round it like a landmark, and it is the first house placed.
-const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8 }
+const aquilaLot = { kind: 'aquila-domus', x: city(-62), z: city(-131), w: 15, d: 8, ...moved('lot:aquila-domus') }
 export const streets = PLAN ? laid(PLAN.roads) : plan([...landmarkLots, aquilaLot])
 // Round 3 (20 Dec): every street end leads somewhere (roadends.js).
 export const roadEndContext = {
