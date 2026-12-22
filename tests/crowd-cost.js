@@ -34,6 +34,7 @@ const FORUMS = {
   'Capitol, over the forums': hall('ulpia', -145, 43, -1.13, 0.17, 25),
   'Trajan, square to the gate': hall('forumtrajan', 6, -28, 3.1, 0.12, 24),
   'high over the forums': [20, -110, 0.3, 0.5, 90],
+  'Clivus Publicius, half-way': [-206, 378, 0.87, 0.17, 25],
 }
 const SPOTS = process.env.PLACES === 'forums' ? FORUMS : HALLS
 const browser = await webkit.launch()
