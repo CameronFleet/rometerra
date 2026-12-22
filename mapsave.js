@@ -123,9 +123,11 @@ function settle(p, side, map, ok = () => true, far = 90) {
 // ---- One position, from one map to the other ----
 // In a great building: the same part of it, along and across its own turn, wherever the plan has moved it, however much
 // larger or smaller it stands there, and whatever it is called. (Of the same size: the same metres from its centre.) If
-// nobody can stand there any more (its inside was laid out again), where "walk here" ends. For every building that is on both maps; `site` and `twin` are its two plots.
+// nobody can stand there any more (its inside was laid out again): a step aside, or the same metres from its centre, or
+// where "walk here" ends. For every building that is on both maps; `site` and `twin` are its two plots.
 export function indoors(p, site, twin, open, arrival) {
-  let [u, v] = toLocal(site, p.x, p.z)
+  const own = toLocal(site, p.x, p.z)
+  let [u, v] = own
   // A plot whose middle is no longer the building's, or that leaves room round a building of the old size, says where the
   // old middle is now, in its own metres: `heart: [u, v]`. Then metres count, not parts.
   u += (twin.heart?.[0] || 0) - (site.heart?.[0] || 0)
@@ -134,8 +136,9 @@ export function indoors(p, site, twin, open, arrival) {
   else if (Math.abs(u) > twin.w / 2 || Math.abs(v) > twin.d / 2) (u *= Math.min(1, twin.w / site.w)), (v *= Math.min(1, twin.d / site.d))
   const [x, z] = toWorld(twin, u, v)
   // (Its new place may be off by part of a cell, so the cells round the point count as the point.)
-  const cells = [Math.floor(x), Math.ceil(x)].flatMap((a) => [Math.floor(z), Math.ceil(z)].map((b) => ({ x: a, z: b })))
-  const at = cells.filter((q) => open(q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]
+  const cell = (x, z) => [Math.floor(x), Math.ceil(x)].flatMap((a) => [Math.floor(z), Math.ceil(z)].map((b) => ({ x: a, z: b })))
+    .filter((q) => open(q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]
+  const at = cell(x, z)
   if (at) return at
   // Walls don't grow with a building: a step or two aside, as long as that is still in it.
   let best = null
@@ -144,7 +147,10 @@ export function indoors(p, site, twin, open, arrival) {
       const far = Math.hypot(a - x, b - z)
       if (far <= 2.5 && (!best || far < best.far) && holds(twin, { x: a, z: b }) && open(a, b)) best = { far, x: a, z: b }
     }
-  return best ? { x: best.x, z: best.z } : arrival(twin.kind)
+  if (best) return { x: best.x, z: best.z }
+  // (An inside that didn't grow with the walls, as the Colosseum's sand.)
+  const [i, j] = toWorld(twin, ...own)
+  return (holds(twin, { x: i, z: j }) && cell(i, j)) || arrival(twin.kind)
 }
 const arrival = (kind) => {
   const o = landmark[kind],
