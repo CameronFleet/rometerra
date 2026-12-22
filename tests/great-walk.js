@@ -102,6 +102,7 @@ try {
   for (const light of lights) {
     await page.evaluate((l) => window.__t.view.light(l), light)
     await page.waitForTimeout(1500)
+    await long('turning to ' + light)
     for (const [name, v] of Object.entries({ ...VIEWS.inside, ...VIEWS.outside })) if (!quick || light === lights[0]) await look(name, v, light)
   }
   await long('looking round')

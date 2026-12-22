@@ -19,6 +19,10 @@ const SPOTS = {
   capitoline: [-82, -14, -1.75, 0.5, 46],
   temple: [-129, 20, 0.56, 0.3, 62],
   stairs: [-172, 34, 0.6, 0.35, 26],
+  portunus: [-222, 197, 2.85, 0.16, 30],
+  round: [-212, 253, 1.35, 0.18, 32],
+  tabularium: [-82, -52, 0.45, 0.16, 34],
+  'tabularium-wide': [-62, -22, 0.7, 0.35, 85],
   esquiline: [560, -415, -0.65, 0.5, 45],
 }
 const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SPOTS)

@@ -5,6 +5,7 @@
 // Nothing here may hold up a frame: a piece is unpacked a few milliseconds at a time, and its parts go to the graphics
 // card one a frame, drawn once with every dot left out, before any of them shows. At most two buildings are near at once.
 import * as T from 'three'
+import { GLOW } from './landmarks.js'
 import { greats, shut, within, sunlit } from './great.js'
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
@@ -78,7 +79,7 @@ const whole = (m) => { const it = unpacking(m); for (;;) { const q = it.next(); 
 
 // Painted sunlight. The walls' own material again (a new one would hold up the frame it is first drawn in), made up to
 // full brightness by lamplight of its own; the shaft is added to the picture.
-const SUNNED = { value: new T.Color(0.45, 0.45, 0.45) }
+const SUNNED = { value: new T.Color(0.4, 0.4, 0.4) }
 function sunlight(shaft, share) {
   const m = new Stone({ lamplight: SUNNED, share })
   if (shaft) Object.assign(m, { transparent: true, depthWrite: false, blending: T.AdditiveBlending })
@@ -186,6 +187,10 @@ function* arrive(q, name, parts, wanted) {
   }
   const meshes = []
   for (const [m, geometry] of made) {
+    if (name === q.o.plan.inside.sun?.patch) { // (all of it lit by that lamplight: coded as town-mesh and the bakers do, a square root)
+      const { array } = geometry.attributes.glow.data
+      for (let i = 3; i < array.length; i += 4) array[i] = Math.round(Math.sqrt(1 / GLOW) * 255)
+    }
     const mesh = put(q, name, m, geometry)
     mesh.userData.share.value = 0
     mesh.frustumCulled = false
@@ -296,7 +301,8 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false) {
       q.crowd.version(faded || off > none ? 'none' : off < far && (q.away === 0 || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
       q.crowd.share(q.full)
       q.crowd.cheer(q.cheer)
-      q.crowd.time((clock += dt) % 3600)
+      q.crowd.lamp?.(Math.min(1, lamp))
+      if (!still) q.crowd.time((clock += dt) % 3600) // (nobody stirs for a player who asked for less movement)
     }
     // Lamps: the outside's with the city's, the room's by its own light.
     q.lamp.value.setRGB(...LAMP.map((v) => v * lamp))
