@@ -270,6 +270,26 @@ const others = (maps) =>
   Object.fromEntries(Object.entries(plain(maps) ? maps : {}).filter(([k, v]) => /^[a-z]{1,20}\d{1,3}$/.test(k) && plain(v) && !mine(k)).slice(0, 6))
 const mine = (key) => (rome && key === rome.key) || Object.values(regions).some((r) => stepOf(r)?.key === key)
 
+// Before a save of the first map is opened on a later one for the first time: the very text that was stored, kept on the
+// device under a name of its own, for good. True once it is there and read back the same (or there is nothing to keep);
+// false if the browser would not take it, and then nothing may be written over the save itself (main.js).
+// A copy is never written over. A different first-map save after it (a new journey begun on the old map) gets the next name.
+export const beforeKey = (key) => key + '.before-new-city'
+export function keepBefore(store, key, raw) {
+  if (!rome || raw == null) return true
+  let maps
+  try { maps = JSON.parse(raw)?.maps } catch { return true } // (unreadable: main.js puts it aside)
+  if (plain(maps) && plain(maps[rome.key])) return true // it has been in the new city already
+  try {
+    let k = beforeKey(key)
+    for (let n = 2; store.getItem(k) != null && store.getItem(k) !== raw; n++) k = beforeKey(key) + n
+    if (store.getItem(k) == null) store.setItem(k, raw)
+    return store.getItem(k) === raw
+  } catch {
+    return false
+  }
+}
+
 // What to write, to storage or a file. kept: his place in a region that would not load (regions.js packRegions).
 export function saveFile(s, kept = null) {
   const packed = packRegions(s, kept)
