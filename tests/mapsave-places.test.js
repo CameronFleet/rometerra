@@ -13,9 +13,9 @@ for (const r of [1, 2])
     let n = 0
     w.on('message', ({ id, value }) => calls.get(id)(value))
     const ask = (op, value) => new Promise((done) => (calls.set(++n, done), w.postMessage({ id: n, op, value })))
-    workers['' + r + o] = { open: (t) => ask('open', t), write: (s) => ask('write', s), nearest: (p) => ask('nearest', p), about: () => ask('about') }
+    workers['' + r + o] = { open: (t) => ask('open', t), write: (s) => ask('write', s), nearest: (p) => ask('nearest', p), about: () => ask('about'), end: () => w.terminate() }
   }
-test.after(() => process.exit())
+test.after(() => Promise.all(Object.values(workers).map((w) => w.end())))
 const goods = ({ s }) => {
   const t = JSON.parse(JSON.stringify(s))
   for (const k of ['x', 'z', 'maps']) delete t[k]

@@ -95,6 +95,7 @@ function ringLift(x, z, r = 0.8) {
   let h = 0
   if (landmarkAt(x, z)) return deck(x, z) + Math.min(0.2, Math.abs(deck(x, z + r) - deck(x, z - r)) / 2 + Math.abs(deck(x + r, z) - deck(x - r, z)) / 2) // on a flight of steps, clear of the next one
   for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+    if (PLAN && slopeAt(x + a, z + b)) continue // (beside the foot or the top of a stair: not up to its step)
     const v = streetLift(x + a, z + b)
     if (v) h = Math.max(h, v + 0.03)
     else if (roadwayAt(x + a * 1.6, z + b * 1.6)) h = Math.max(h, 0.07) // a country road's kerb and gravel edge
@@ -104,7 +105,7 @@ function ringLift(x, z, r = 0.8) {
 // Behind a great building (PLAN only).
 const GREAT_LENS = { pitch: 0.52, zoom: 27 }
 // Where high banks stand close on both sides the camera comes in between them: [x, z, metres round it].
-const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-138, -88, 7]] : [] // the Steps to the Asylum
+const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-137.2, -86.5, 4]] : [] // the Steps to the Asylum
 const NARROW_LENS = { pitch: 0.36, zoom: 11 }
 export function createView(canvas, state) {
   const phone = innerWidth < 720
@@ -525,7 +526,7 @@ export function createView(canvas, state) {
   addEventListener('resize', resize)
   function paving(x, y, level = elevation) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
-    if (PLAN) return struck(level === elevation ? feetAt : level)
+    if (PLAN) return spotOf(struck(level === elevation ? feetAt : level))
     let pt
     floor.constant = -level(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
@@ -536,14 +537,16 @@ export function createView(canvas, state) {
     return pt && { x: pt.x, z: pt.z }
   }
   // On the bigger map's hills and stairs: where the line under his finger first meets the ground.
+  const spotOf = (q) => q && { x: q.x, z: q.z }
   function struck(level) {
     const { origin: o, direction: d } = ray.ray, under = (t) => o.y + d.y * t < level(o.x + d.x * t, o.z + d.z * t)
     let far = 0
+    while (far < 30 && under(far)) far += 0.5 // (the eye may be over the foot of a cliff, or among its rocks)
     while (far < 400 && !under(far)) far += 0.5
     if (far >= 400) return null
     let near = Math.max(0, far - 0.5)
     for (let i = 0; i < 8; i++) under((near + far) / 2) ? (far = (near + far) / 2) : (near = (near + far) / 2)
-    return { x: o.x + d.x * far, z: o.z + d.z * far }
+    return { x: o.x + d.x * far, z: o.z + d.z * far, away: far }
   }
   function pick(x, y) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
@@ -551,10 +554,13 @@ export function createView(canvas, state) {
     const hit = picks
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
-        if ((!o.visible && !o.userData.landmark) || !o.parent.visible || o.material.opacity < 0.15) return []
-        const { x, z } = o.parent.userData.world ? o.position : o.parent.position
+        if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
+        if (PLAN && o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
+        if (PLAN && (o.fades?.ghost ?? 1) < 0.6) return [] // (a building he sees through: the tap is for what is behind it)
+        // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
+        const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
-        const h = o.userData.landmark?.base === undefined ? elevation(x, z) : 0
+        const h = o.parent && o.userData.landmark?.base === undefined ? elevation(x, z) : 0
         ray.ray.origin.y -= h
         const hits = ray.intersectObject(o, false)
         const plane = o.material.clippingPlanes?.[0]
@@ -567,8 +573,13 @@ export function createView(canvas, state) {
         return hits
       })
       .sort((a, b) => a.distance - b.distance)
-      .find((h) => h.object.parent.visible && !(state.bath.inside && h.object.name === 'baths'))
+      .find((h) => h.object.parent?.visible !== false && !(state.bath.inside && h.object.name === 'baths'))
     if (hall && !hit) return paving(x, y, feetAt)
+    // On the bigger map a hill or a stair may stand before what the line meets further on: then he touched the ground.
+    if (PLAN && hit && !hall) {
+      const ground = struck(feetAt)
+      if (ground && ground.away < hit.distance - 1.5) return { x: ground.x, z: ground.z }
+    }
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
       const [u, v] = toLocal(q, hero.g.position.x, hero.g.position.z)
@@ -592,7 +603,7 @@ export function createView(canvas, state) {
       return sites[o.id] || shrines.find((m) => m.landmark === o)
     }
     if (hit) return hit.object.userData.mark || sites[hit.object.name]
-    if (PLAN) return struck(feetAt)
+    if (PLAN) return spotOf(struck(feetAt))
     let pt
     floor.constant = -elevation(hero.g.position.x, hero.g.position.z)
     for (let i = 0; i < 5; i++) {
@@ -1126,7 +1137,8 @@ export function createView(canvas, state) {
       }
       // The bigger city's hills are steeper: there the ground may not hide his feet either.
       if (PLAN) {
-        const feet = origin.y - 1.3, way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
+        // (On a stair a little below them: its own walls stand close.)
+        const feet = origin.y - 1.3 - Math.min(1.5, Math.max(0, origin.y - 1.55 - elevation(p.x, p.z) - deck(p.x, p.z))), way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
         for (let d = 0.6; d < way; d += 0.6) {
           const f = d / way
           lift = Math.max(lift, (groundTop(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
