@@ -1678,6 +1678,8 @@ export function createView(canvas, state) {
     },
     calls: life.calls,
     people: life.people,
+    pool: life.pool,
+    camera,
     finds,
     render,
     paving,
