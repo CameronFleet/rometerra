@@ -61,6 +61,8 @@ export const houses = {
       [box(C.back), C.back.top], [box(C.study), C.study.top], [box(C.dining), C.dining.top], [box(C.store), C.store.top], [box(C.kitchen), C.kitchen.top],
       [box(C.court), C.court.top, [-C.court.col[0], C.court.col[0], C.court.col[1], C.court.col[2]]],
     ],
+    // From the terrace he sees the whole Forum: the haze draws back over his first four metres out there.
+    clear: (u, v) => (v > C.terrace.z0 && v < C.terrace.z1 ? Math.min(1, Math.max(0, (-16 - u) / 4)) : 0),
     // Its wall is thinner than a cell: the outermost metre of the terrace stays closed, or a route goes over the wall.
     height: (u, v) => (u < -C.X && (u < C.terrace.x0 + 1.1 || v < C.terrace.z0 + 1.1 || v > C.terrace.z1 - 1.1) ? null : cicero.inside.floor(u, v)),
     venue: [0, 12],

@@ -654,6 +654,9 @@ export const spots = greats.flatMap((o) =>
 export const shared = greats.flatMap((o) => Object.values(o.set || {}).map((q) => ({ ...without(o, q.x, q.z), yaw: o.yaw + q.yaw, long: q.long })))
 export const greatNear = (x, z, r) => greats.some((o) => { return on(o, ...within(o, x, z), r) })
 export const greatWay = (x, z, r) => greats.some((o) => { const [u, v] = within(o, x, z); return Math.abs(u) < o.front[0] + r && v > 0 && v < o.front[1] + r })
+// How far the haze draws back for a view from high up: 0 to 1.
+const lookouts = greats.filter((o) => o.clear)
+export const clearAt = (x, z) => lookouts.reduce((k, o) => (Math.hypot(x - o.x, z - o.z) < o.reach ? Math.max(k, o.clear(...within(o, x, z))) : k), 0)
 // The floor above the building's foot. Beside a wall, where the plan has nobody standing, the floor next to it.
 const RING = Array.from({ length: 24 }, (_, i) => { const a = (i * Math.PI) / 4, r = 0.35 * (1 + (i >> 3)); return [r * Math.sin(a), r * Math.cos(a)] })
 export function floorAt(o, u, v) {
