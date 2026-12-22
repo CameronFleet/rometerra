@@ -80,6 +80,30 @@ const VIEWS = {
     inside: { front: [2, 49, 0.05, 0.05, 24], square: [-8, 42, 0.3, 0.16, 24], forum: [30.2, 47, -2.2, 0.16, 20], porch: [3, 27, 0.05, 0.1, 22], jupiter: [0.9, -6, 0.05, 0.02, 22], juno: [-10.3, -8, 0.05, 0.05, 20], minerva: [10.3, -8, 0.05, 0.05, 20], nails: [2.6, -6.15, -1.5, 0.1, 16], side: [28.6, 6, 0.05, 0.12, 20] },
     away: [-60, -330],
   },
+  'house-cicero': {
+    start: [3, 60],
+    outside: { street: [-7, 24, 0.35, 0.12, 22], high: [4, 26, 0.4, 0.75, 70], gate: [21, -3, 1.4, 0.14, 20] },
+    inside: { hall: [1, 12.2, 0.05, 0.1, 14], study: [-9, -4.3, 0.9, 0.1, 10], dining: [-12.4, -11.8, 1.5, 0.1, 10], garden: [3.2, -4.4, 0.4, 0.2, 14], forum: [-21, 17, -2.6, 0.12, 14] },
+    away: [3, 200],
+  },
+  'house-clodia': {
+    start: [3, 60],
+    outside: { street: [-6, 24, 0.35, 0.12, 22], high: [4, 26, 0.4, 0.75, 70] },
+    inside: { hall: [2.6, 14.4, 0.05, 0.1, 14], garden: [9.6, -6.6, 0.9, 0.2, 16], dining: [-7.5, -13.4, 1.5, 0.1, 10], edge: [-13, 1, 2.2, 0.12, 14] },
+    away: [3, 200],
+  },
+  'house-scaurus': {
+    start: [3, 60],
+    outside: { street: [-7, 34, 0.35, 0.12, 24], high: [4, 36, 0.4, 0.75, 80] },
+    inside: { hall: [0.2, 18.4, 0.05, 0.08, 16], gallery: [-10.8, 12.9, 0.3, 0.1, 10], monster: [-13, -20.6, 1.5, 0.14, 14], old: [18.4, 13.0, -2.8, 0.1, 10] },
+    away: [3, 200],
+  },
+  'house-catulus': {
+    start: [3, 60],
+    outside: { street: [-8, 33, 0.35, 0.12, 24], high: [4, 36, 0.4, 0.75, 80] },
+    inside: { hall: [0.6, 21, 0.05, 0.08, 16], water: [-13.6, 24, 0.1, 0.12, 18], dining: [8.7, -2.8, -1.5, 0.1, 10], maze: [0.9, -12, 0.05, 0.14, 14], poets: [-15.4, -22, 0.05, 0.1, 12] },
+    away: [3, 200],
+  },
   theatre: {
     start: [28, -200],
     outside: { high: [10, 80, 0.4, 0.75, 120], behind: [-92, 14, -1.5, 0.12, 40], columns: [28, -50, 3.1, 0.14, 22], south: [-38, 54, 0.1, 0.14, 20] },
@@ -123,7 +147,7 @@ const browser = await webkit.launch()
 const report = {}
 let bad = 0
 try {
-  const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  const context = await browser.newContext(process.env.SIZE === 'laptop' ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 } : { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 }) // SIZE=laptop: 1440 x 900 at twice the points
   const page = await context.newPage()
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
   page.on('console', (m) => /^slow frame/.test(m.text()) && console.log(m.text()))

@@ -1,0 +1,115 @@
+// The great houses on the Palatine, as great.js takes its buildings: Cicero's, Clodia's, Scaurus's and the one Catulus built.
+// Each is one plot under several roofs with open courts between them. Measures, floors and walls are the models' own plans.
+import cicero, { D as C, gaps as Cg } from './tools/street/plan/cicero.js'
+import clodia, { D as L, gaps as Lg } from './tools/street/plan/clodia.js'
+import scaurus, { D as S, gaps as Sg } from './tools/street/plan/scaurus.js'
+import catulus, { D as K, gaps as Kg } from './tools/street/plan/catulus.js'
+const within = ([a, b, c, d], u, v) => u > a && u < b && v > c && v < d
+const box = (q) => [q.x0 ?? -q.x, q.x1 ?? q.x, q.z0, q.z1]
+// roofs: [[u from, u to, v from, v to], height of the ceiling, the hole in it open to the sky?], the first that fits counts.
+// closed: the side doors nobody can use yet (names of the plan's gaps). indoors: past the doors, courts and gardens too.
+function house(plan, D, gaps, { roofs, indoors, closed = [], inner, shell, sees = 110, rooms = 20, height = plan.inside.floor, ...rest }) {
+  const doors = closed.map((k) => gaps[k])
+  const barred = (u, v) => doors.some((q) => { const [a, b] = q.on === 'x' ? [u, v] : [v, u]; return Math.abs(a - q.at) < 0.9 && Math.abs(b - q.c) < q.w / 2 })
+  const roof = (u, v) => roofs.find(([q]) => within(q, u, v))
+  return {
+    plan,
+    plot: [D.w / 2, D.d / 2],
+    height: (u, v) => (doors.length && barred(u, v) ? null : height(u, v)),
+    slope: () => null,
+    room: indoors,
+    gate: indoors,
+    // Under a roof the room's own light; below the hole in a hall's roof a good part of the day's.
+    into: (u, v) => { const q = roof(u, v); return !q ? 0 : q[2] && within(q[2], u, v) ? 0.6 : 1 },
+    ceiling: (u, v) => { const q = roof(u, v); return !q || (q[2] && within(q[2], u, v)) ? 99 : q[1] },
+    steps: plan.inside.entrances.map((q) => q.at),
+    front: [3, D.d / 2 + 4],
+    low: 1.3, // the lens keeps out of tables, beds and shrubs below this height, and may look across them
+    outer: 'house',
+    inner,
+    draw: { ...Object.fromEntries(shell.map((k) => [k, sees])), ...Object.fromEntries(inner.map((k) => [k, rooms])) },
+    sooner: 20, // (their rooms are heavy: fetched from 40 m, let go from 60)
+    brief: true,
+    set: {}, // (its lens is a forum's: from outside, through what fades, as long as there is room; close to him under a roof)
+    ...rest,
+  }
+}
+// Its own places for people, with who they are.
+const folk = (plan, from, who) => plan.inside.people.slice(from).map(([u, v, facing, up], i) => [u, v, facing, who[i % who.length], up])
+const plot = (D) => (u, v, r = 0) => Math.abs(u) < D.w / 2 + r && Math.abs(v) < D.d / 2 + r
+const walls = (D, u, v) => Math.abs(u) < D.X - 0.3 && Math.abs(v) < D.Z - 0.3
+
+export const houses = {
+  'house-cicero': house(cicero, C, Cg, {
+    name: 'Cicero’s House',
+    h: 8,
+    shell: ['house', 'court', 'terrace'],
+    inner: ['hall', 'study', 'dining', 'service'], // (the plan's `barricade` stands from 22 January)
+    // The lot, and the terrace over the Forum along its left side.
+    plot: [-C.terrace.x0, C.terrace.z1],
+    lot: (u, v, r = 0) => plot(C)(u, v, r) || within([C.terrace.x0 - r, 0, C.terrace.z0 - r, C.terrace.z1 + r], u, v),
+    indoors: (u, v) => (walls(C, u, v) && !(Math.abs(u) < C.porch.x && v > C.porch.z - 0.3)) || within([C.terrace.x0, -C.X + 0.31, C.terrace.z0, C.terrace.z1], u, v),
+    roofs: [
+      [[-C.way.x, C.way.x, C.way.z0 - 0.4, C.way.z1 + 0.4], C.way.top],
+      [box(C.hall), C.hall.top, C.hall.open],
+      [[-C.X, C.ala.right, C.ala.z0, C.ala.z1], C.ala.top],
+      [box(C.back), C.back.top], [box(C.study), C.study.top], [box(C.dining), C.dining.top], [box(C.store), C.store.top], [box(C.kitchen), C.kitchen.top],
+      [box(C.court), C.court.top, [-C.court.col[0], C.court.col[0], C.court.col[1], C.court.col[2]]],
+    ],
+    // Its wall is thinner than a cell: the outermost metre of the terrace stays closed, or a route goes over the wall.
+    height: (u, v) => (u < -C.X && (u < C.terrace.x0 + 1.1 || v < C.terrace.z0 + 1.1 || v > C.terrace.z1 - 1.1) ? null : cicero.inside.floor(u, v)),
+    venue: [0, 12],
+    arrive: [0, 22],
+    people: folk(cicero, 2, ['scribe', 'citizen', 'scribe', 'citizen', 'eques', 'vendor', 'citizen', 'vendor', 'citizen']),
+  }),
+  'house-clodia': house(clodia, L, Lg, {
+    name: 'Clodia’s House',
+    h: 8,
+    shell: ['house', 'garden'],
+    inner: ['hall', 'plants', 'quiet', 'dining', 'kitchen', 'guests'],
+    indoors: (u, v) => walls(L, u, v) && !(Math.abs(u) < L.porch.x && v > L.porch.z - 0.3),
+    roofs: [
+      [[-L.way.x, L.way.x, L.way.z0 - 0.4, L.way.z1 + 0.4], L.way.top],
+      [box(L.hall), L.hall.top, L.hall.open],
+      [box(L.quiet), L.quiet.top], [box(L.kitchen), L.kitchen.top], [box(L.dining), L.dining.top],
+      [[L.walk.x0, L.walk.x1, L.walk.front, L.walk.z1], L.walk.top], [[L.walk.side, L.walk.x1, -L.Z, L.walk.z1], L.walk.top],
+    ],
+    venue: [0, 14.2],
+    arrive: [0, 22.4],
+    people: folk(clodia, 2, ['citizen', 'vestal', 'eques', 'vendor', 'vendor', 'citizen']),
+  }),
+  'house-scaurus': house(scaurus, S, Sg, {
+    name: 'The House of Scaurus',
+    h: 14.7,
+    shell: ['house', 'garden'],
+    inner: ['hall', 'left', 'right'],
+    indoors: (u, v) => walls(S, u, v) && !(Math.abs(u) < S.porch.x && v > S.porch.z - 0.4),
+    roofs: [
+      [[-S.way.x, S.way.x, S.way.z0 - 0.4, S.way.z1 + 0.4], S.way.top],
+      [box(S.hall), S.hall.top, S.hall.open],
+      [box(S.tab), S.tab.top], [box(S.gal), S.gal.top], [box(S.dine), S.dine.top], [box(S.old), S.old.top, S.old.open], [box(S.store), S.store.top],
+      [[S.left, 8, S.walk.z, S.back], S.walk.order + 0.8],
+    ],
+    venue: [0, 18.2],
+    arrive: [0, 30],
+    people: folk(scaurus, 1, ['eques', 'citizen', 'vendor', 'citizen', 'vendor']),
+  }),
+  'house-catulus': house(catulus, K, Kg, {
+    name: 'The House Catulus Built',
+    h: 9,
+    shell: ['house', 'garden', 'courts'],
+    inner: ['hall', 'chamber', 'dining', 'kitchen', 'poets'],
+    indoors: (u, v) => walls(K, u, v) && !(Math.abs(u) < K.fore.x && v > 25),
+    roofs: [
+      [[-K.way.x, K.way.x, K.way.z0 - 0.4, K.way.z1 + 0.4], K.way.top],
+      [box(K.hall), K.hall.top, K.hall.open],
+      [box(K.back), K.back.top], [box(K.chamber), K.chamber.top], [box(K.dining), K.dining.top], [box(K.kitchen), K.kitchen.top], [box(K.poets), K.poets.up + K.poets.top],
+      [box(K.court), K.court.top, [-K.court.col[0], K.court.col[0], K.court.col[1], K.court.col[2]]],
+      [[-K.maze.x, K.maze.x, K.maze.walk, K.maze.z1], K.court.top],
+      [[K.garden.col, K.garden.x1, K.garden.z0, K.garden.z1], K.garden.top],
+    ],
+    venue: [0, 20.4],
+    arrive: [0, 30],
+    people: folk(catulus, 2, ['citizen', 'scribe', 'vendor', 'citizen', 'citizen', 'vestal', 'vendor', 'citizen']),
+  }),
+}
