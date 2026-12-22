@@ -252,7 +252,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     },
     refresh(st) {
       seen = seenOf(st.state)
-      const k = [letters, st.list.length, [...st.on].join(), st.solo, st.p && Math.round(st.p.x / 3) + ',' + Math.round(st.p.z / 3), st.list.filter((e) => pinned(e, st.on)).map((e) => e.key + e.x).join()].join('|')
+      const k = [letters, controls().map((b) => [b.x, b.y, b.w, b.h].map(Math.round)).join(), st.list.length, [...st.on].join(), st.solo, st.p && Math.round(st.p.x / 3) + ',' + Math.round(st.p.z / 3), st.list.filter((e) => pinned(e, st.on)).map((e) => e.key + e.x).join()].join('|')
       if (k === key) return
       key = k
       names(st.list, shopsIn)
