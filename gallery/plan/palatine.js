@@ -1,0 +1,172 @@
+// Domitian's palace on the Palatine: its measures (the model reads them from here too), ways in, where you can walk, what is solid, viewpoints and quest spots.
+// Real measures in metres, times one scale. Steps, doors, couches, statues and lamps keep their own size.
+// Axes: -z north-east (the street side, the Clivus Palatinus), +z south-west (the Circus Maximus), -x north-west (the great houses), +x south-east.
+export const SCALE = 0.625
+const s = (real) => real * SCALE, { abs, hypot, floor, max, min, sqrt, atan2, sin, cos, PI: pi } = Math
+const range = (n) => Array.from({ length: n }, (_, i) => i), SIDES = [1, -1]
+const step = 0.1625, F = 8 * step, LOW = F - 40 * step // the state rooms stand eight steps above the street; the sunken court lies forty below them
+export const D = {
+  w: 108, d: 104, X: 54, Z: 52, F, LOW, step, tread: 0.4, in: 0.36,
+  ax: -27, // the line through throne hall, great court and dining hall
+  west: -52.6, mid: -3, strip: [-1.6, 23.4], // outer face of the state wing, its other side, and the inside of the private wing
+  // the front: 22 columns of green-veined marble on the edge of a podium
+  front: { edge: -48.8, col: -48.1, wall: -43.2, order: 8.4, thick: 0.86, gap: 1.9, bay: 2.25, beam: 1.5, flight: 10.6, shut: -47.35 },
+  throne: { x: 9.55, z0: -42, z1: -18, high: 17.5, door: 1.9, back: -15, ways: 6.9, half: 1.35, niches: [-36.5, -30, -23.5], order: s(8), thick: 0.62, col: 8.75, colZ: [-40.9, -38.35, -34.65, -31.85, -28.15, -25.35, -21.65, -19.1], apse: 4.3, deep: 2.3, dais: [4.6, -21.2] },
+  basilica: { x0: -52, x1: -40, c: -46, z0: -42, z1: -22, row: 3.45, colZ: range(6).map((i) => -39.4 + 3 * i), order: 5.6, thick: 0.62, apse: 3.3, door: 1.5, way: [-41.1, 1.15], high: 13 },
+  shrine: { x0: -14, x1: -3.2, z0: -42, z1: -27.4, door: 1.4, side: -35, high: 10.2 },
+  cellar: { x0: -13, x1: -3.2, z0: -25.6, z1: -17, door: -21.3, high: 4.2 },
+  court: { x0: -44.2, x1: -9.8, z0: -15, z1: 23, c: 4, col: [13.2, 14.4], n: [10, 12], order: 5.6, thick: 0.6, edge: 0.62, sunk: step, pool: [8.5, 9.6], isle: 6.4 },
+  hall8: { x: -47.6, a: 2.8, z: 4, half: 1.6, steps: [-54, -50.8] }, corridor: { z: 4, half: 1.6 },
+  dining: { x: 9.15, z0: 24.3, z1: 43.5, high: 16.8, colZ: range(6).map((i) => 26 + 3.1 * i), col: 7.95, order: 7.2, thick: 0.72, doors: [[0, 1.9], [-5.6, 1.3], [5.6, 1.3]], apse: 4.6, deep: 2.6, back: 46.9, ways: 7.3, half: 1.3, wall: 1.3 },
+  fountains: { xs: [-43.7, -10.3], w: 6.2, z: 33.9, a: 2.9, b: 5.4, door: 1.3, north: [-41.4, -12.6], south: [-43.7, -10.3] },
+  terrace: { z0: 44.8, shut: 50.45, x0: -52, steps: [-6, 2.1], top: 48.8 },
+  minerva: { z0: -46.8, z1: -14.4, x: 10.9, col: [8.6, 0], colZ: [-43.2, -18], pool: [6.0, -39.4, -24.2], isle: [2.9, -36.0, -30.2], bridge: 1.35, order: 4.4 },
+  // the sunken court: an open stair down the middle between two eight-sided rooms, then the court with its pool
+  sunk: { x: 10.9, x0: 2.8, x1: 19, z0: -4.4, z1: 30, shaft: [8.4, 13.4, -13.6], stair: { half: 1.9, z: -13.2, n: 20, tread: 0.36, land: 2 }, front: 2.2, rooms: { x: 5.25, z: -1.35, a: 2.45, door: 1.25 }, pool: [4.9, 11, 22.6], order: 4.6, shut: 1.4 },
+  curve: { z: 64.6, r: 18.1, deep: 5.5, shut: 1.15, way: 2.1, wall: 34.6, study: [0, 7.9, 35.2, 40], door: [37.6, 1.3] },
+  stadium: { x0: 24.6, x1: 53, z0: -49.6, z1: 50.8, pier: [28.2, 49.4], bay: 4, rows: [-45, 47], doors: [[-31, 1.6], [25, 1.6]], stepTread: 0.36, order: 5.2, basins: [-37.5, 37.5], basin: 4.2, spine: 38.8 },
+}
+const T = D.front, H = D.throne, B = D.basilica, R = D.shrine, K = D.cellar, C = D.court, O = D.hall8, N = D.dining, Y = D.fountains, W = D.terrace, M = D.minerva, U = D.sunk, V = D.curve, A = D.stadium
+export const frontX = [...range(11).flatMap((i) => SIDES.map((e) => D.ax + e * (T.gap + T.bay * i)))].sort((a, b) => a - b)
+export const courtCols = [...range(C.n[0]).flatMap((i) => SIDES.map((e) => [D.ax - C.col[0] + (2 * C.col[0] * i) / (C.n[0] - 1), C.c + e * C.col[1]])), ...range(C.n[1] - 2).flatMap((i) => SIDES.map((e) => [D.ax + e * C.col[0], C.c - C.col[1] + (2 * C.col[1] * (i + 1)) / (C.n[1] - 1)]))]
+export const throneCols = H.colZ.flatMap((z) => SIDES.map((e) => [D.ax + e * H.col, z])), basilicaCols = B.colZ.flatMap((z) => SIDES.map((e) => [B.c + e * B.row, z])), diningCols = N.colZ.flatMap((z) => SIDES.map((e) => [D.ax + e * N.col, z]))
+export const minervaCols = [...range(8).flatMap((i) => SIDES.map((e) => [M.x + e * M.col[0], M.colZ[0] + ((M.colZ[1] - M.colZ[0]) * i) / 7])), ...range(5).flatMap((i) => M.colZ.map((z) => [M.x - M.col[0] + (2 * M.col[0] * (i + 1)) / 6, z]))]
+export const piers = range(24).map((i) => A.rows[0] + A.bay * i)
+const stairLen = 2 * U.stair.n * U.stair.tread + U.stair.land
+export const stairFoot = U.stair.z + stairLen
+// Height on the way down, as a smooth slope; the steps are drawn.
+export const stairAt = (z) => { const t = z - U.stair.z, f = U.stair.n * U.stair.tread, h = U.stair.n * step; return t <= 0 ? F : t < f ? F - (h * t) / f : t < f + U.stair.land ? F - h : max(LOW, F - h - (h * (t - f - U.stair.land)) / f) }
+const inRect = (x, z, x0, x1, z0, z1, m = D.in) => x > x0 + m && x < x1 - m && z > z0 + m && z < z1 - m
+const hitCol = (l, x, z, r) => l.some(([a, c]) => abs(x - a) < r && abs(z - c) < r)
+const oct = (x, z, a) => { const u = abs(x), v = abs(z); return u < a && v < a && u + v < a * 1.414 }
+// What stands about: [x, z, width, depth, height above its floor]
+export const things = {}
+const inside = ([x, z, w, d], a, c, more = 0.28) => abs(a - x) < w / 2 + more && abs(c - z) < d / 2 + more
+const free = (x, z) => !Object.values(things).some((t) => inside(t, x, z))
+// The floor's height at (x, z), or null where nobody can stand. One height for each spot.
+export function height(x, z) { const y = ground(x, z); return y === null || !free(x, z) ? null : y }
+function ground(x, z) {
+  const u = x - D.ax, au = abs(u), m = D.in
+  if (abs(x) > 54 || abs(z) > 52) { // the level ground before the three ways in
+    if (z < -52) return z > -58 && x < -10 && x > -54 ? 0 : null
+    if (x < -54) return x > -60 && abs(z - 4) < 12 ? 0 : null
+    return z > 52 && z < 56 && abs(x - W.steps[0]) < 6 ? 0 : null
+  }
+  // ---- the front steps and the columned porch
+  if (z < T.edge) return x > -53.4 && x < D.mid ? (au < T.flight - 0.3 ? min(F, step * (floor((z + 52) / D.tread) + 1)) : au > T.flight + 1.3 ? (z < T.edge - 0.6 && x < -10 ? 0 : null) : null) : null
+  if (x < D.mid && z < T.wall - 0) {
+    if (x < D.west + 0.7 || x > D.mid - 0.4) return null
+    if (z < T.shut && au > T.flight - 0.3) return null
+    if (hitCol(frontX.map((a) => [a, T.col]), x, z, T.thick / 2 * 1.36 + 0.26)) return null
+    return z < T.wall - m || doorFront(x) ? F : null
+  }
+  // ---- the three halls behind it
+  if (x < D.mid && z < H.z0 + m) return doorFront(x) ? F : null
+  if (au < H.x - m && z < H.z1 - m) {
+    if (hitCol(throneCols, x, z, 0.72)) return null
+    if (H.niches.some((c) => abs(z - c) < 1.5) && au > H.x - 1.0) return null
+    if (z > H.dais[1] && au < H.dais[0]) return throne(u, z)
+    return F
+  }
+  if (z < H.back + m && z >= H.z1 - m && au < H.x) return abs(au - H.ways) < H.half - 0.2 ? F : au < H.apse - 0.3 && z < H.z1 + 1.0 ? throne(u, z) : null
+  if (x < B.x1 && z < H.back + m) {
+    if (abs(x - B.way[0]) < B.way[1] - 0.05 && z > B.z1 - 1) return F
+    if (!inRect(x, z, B.x0, B.x1, B.z0, B.z1)) return hypot(x - B.c, z - B.z1) < B.apse - m && z > B.z1 - m && z < B.z1 + 1.6 ? F + 2 * step : null
+    return hitCol(basilicaCols, x, z, 0.68) ? null : F
+  }
+  if (x > R.x0 && x < D.strip[0] + m && z < R.z1) {
+    if (abs(z - R.side) < 1.4 - 0.15 && x > R.x1 - m - 0.1) return F
+    if (!inRect(x, z, R.x0, R.x1, R.z0, R.z1)) return null
+    return z > -31.4 && abs(x + 8.6) < 3.6 ? null : F // the altar with its two flights
+  }
+  if (x > K.x0 && x < D.strip[0] + m && z > K.z0 && z < K.z1) return abs(z - K.door) < 1.25 && x > K.x1 - m - 0.1 ? F : inRect(x, z, K.x0, K.x1, K.z0, K.z1) ? F : null
+  // ---- the way in from the north-west: steps, then the eight-sided hall
+  if (x < C.x0 + m && z > C.z0 && z < C.z1 + 1) {
+    if (abs(z - O.z) < 2.6 && x < O.steps[1]) return min(F, step * (floor((x + 54) / D.tread) + 1))
+    if (x < -52.6 && z > C.z0) return null
+    if (abs(z - O.z) < O.half - 0.2 && x >= O.steps[1]) return F
+    return oct(x - O.x, z - O.z, O.a - m) ? F : null
+  }
+  // ---- the great court
+  if (x < C.x1 && z > C.z0 && z < C.z1) {
+    if (!inRect(x, z, C.x0, C.x1, C.z0, C.z1)) return (z > C.z1 - 1 ? doorSouth(x) : z < C.z0 + 1 ? doorNorth(x) : abs(z - O.z) < O.half - 0.2) ? F : null
+    if (hitCol(courtCols, x, z, 0.66)) return null
+    const v = z - C.c
+    if (au < C.col[0] - C.edge && abs(v) < C.col[1] - C.edge) return au < C.pool[0] + 0.45 && abs(v) < C.pool[1] + 0.45 ? null : F - C.sunk
+    return F
+  }
+  if (x >= C.x1 - m && x < D.strip[0] + m && z > K.z1 && z < 24) return abs(z - D.corridor.z) < D.corridor.half - 0.2 ? F : null
+  // ---- the dining hall and its two fountain rooms
+  if (x < D.mid && z >= C.z1 && z < W.z0) {
+    if (z < N.z0 + m) return doorSouth(x) ? F : null
+    if (au < N.x + N.wall + m && au > N.x - m) return N.colZ.slice(2, 3).some((c) => abs(z - c - 1.55) < 1.25) ? F : null
+    if (au < N.x) {
+      if (z > N.z1 - m) return abs(au - N.ways) < N.half - 0.15 ? F : null
+      if (hitCol(diningCols, x, z, 0.76)) return null
+      return z > N.z1 - 2.9 && au < 5 ? null : F // the high table
+    }
+    for (const c of Y.xs) if (abs(x - c) < Y.w - m + 0.05) {
+      if (z > N.z1 - m) return abs(x - c) < Y.door - 0.15 ? F : null
+      return hypot((x - c) / (Y.a + 0.35), (z - Y.z) / (Y.b + 0.35)) < 1 ? null : F
+    }
+    return null
+  }
+  // ---- the terrace over the Circus, with steps down at its end
+  if (x < D.strip[0] + 0.4 && z >= W.z0) {
+    if (x < W.x0 + 0.5) return null
+    if (abs(x - W.steps[0]) < W.steps[1] - 0.2 && z > W.top - 0.6) return z < W.top ? F : min(F, F - step * (floor((z - W.top) / D.tread) + 1) + step)
+    if (abs(x - W.steps[0]) < W.steps[1] + 1.0 && z > W.top - 0.6) return null
+    if (x > W.steps[0]) return z > W.z0 + m && z < W.top - 0.6 ? F : null
+    if (z < W.z0 + m) return null
+    return (au < N.apse + 1.2 && z < N.back + 0.3) || z > W.shut ? null : F
+  }
+  // ---- the garden stadium, down at street level
+  if (x > D.strip[1] - m) return stadium(x, z)
+  // ---- the private wing
+  if (z < M.z1 - 0) { // Minerva's court: a pool with her shrine on an island
+    if (!inRect(x, z, D.strip[0], D.strip[1], M.z0, 99)) return null
+    if (hitCol(minervaCols, x, z, 0.6)) return null
+    const a = abs(x - M.x)
+    if (a < M.pool[0] + 0.4 && z > M.pool[1] - 0.4 && z < M.pool[2] + 0.4) return a < M.bridge - 0.15 && z > M.isle[2] - 0.3 ? F : a < M.isle[0] - 0.4 && z > M.isle[1] + 3.0 && z < M.isle[2] - 0.2 ? F : null
+    return F
+  }
+  const a = abs(x - U.x)
+  if (z < U.front + 0.3) { // the stair, between two rooms below
+    if (a < U.stair.half - 0.25) return z < U.stair.z ? F : stairAt(z)
+    if (z > -4.4 && a < 8.1) { const q = U.rooms; return a > q.x - q.a + m && oct(a - q.x, z - q.z, q.a - m + 0.02) ? LOW : z > q.z + 1 && abs(a - q.x) < q.door - 0.1 ? LOW : null }
+  } else if (a < 8.1 && z < U.z1) return a < U.pool[0] + 0.4 && z > U.pool[1] - 0.4 && z < U.pool[2] + 0.4 ? null : a < 8.1 - 0.7 && z < U.z1 - 0.7 ? LOW : null
+  if (x < D.strip[0] + m) return null
+  if (a < 8.1 + U.shut && z > -4.4 - U.shut && z < U.z1 + U.shut) return null
+  if (a < 2.5 + U.shut && z > U.shaft[2] - 0.3 && z < 0) return a < U.stair.half - 0.25 && z < U.stair.z ? F : null
+  if (z < V.wall - m) return F
+  const [q0, q1, q2, q3] = V.study
+  if (z > q2 && z < q3 && x < U.x - V.way + 0.25) return inRect(x, z, q0, q1, q2, q3) || (x >= q1 - m && abs(z - V.door[0]) < V.door[1] - 0.1) ? F : null
+  // ---- the curved front: a gallery along a hollow curve, looking over the Circus
+  const r = hypot(x - U.x, z - V.z)
+  if (r > V.r + V.deep - m) return a < V.way - 0.2 ? F : null
+  return r > V.r + V.shut ? F : null
+}
+const doorFront = (x) => abs(x - D.ax) < H.door - 0.2 || abs(x - B.c) < B.door - 0.2 || abs(x + 8.6) < R.door - 0.15
+const doorNorth = (x) => abs(abs(x - D.ax) - H.ways) < H.half - 0.2 || abs(x - B.way[0]) < B.way[1] - 0.05
+const doorSouth = (x) => N.doors.some(([c, h]) => abs(x - D.ax - c) < h - 0.15) || Y.north.some((c) => abs(x - c) < Y.door - 0.1)
+const throne = (u, z) => (abs(u) < 1.3 && z > -18.9 ? null : F + step * min(3, 1 + floor(min((H.dais[0] - abs(u)) / 0.45, (z - H.dais[1]) / 0.45))))
+function stadium(x, z) {
+  for (const [c, h] of A.doors) {
+    if (abs(z - c) < h - 0.2 && x < A.x0 + 8 * A.stepTread) return x < A.x0 ? F : max(0, F - step * (floor((x - A.x0) / A.stepTread) + 1))
+    if (abs(z - c) >= h - 0.2 && abs(z - c) < h + 1.3 && x < A.x0 + 8 * A.stepTread + 0.3) return null
+  }
+  if (!inRect(x, z, A.x0, A.x1, A.z0, A.z1)) return null
+  if (piers.some((c) => abs(z - c) < 0.75) && A.pier.some((p) => abs(x - p) < 0.75)) return null
+  if (abs(x - A.spine) < 1.2 && abs(z) < 32) return range(8).some((i) => abs(z - (-28 + 8 * i)) < 1.1) ? null : 0
+  if (A.basins.some((c) => hypot(x - A.spine, z - c) < A.basin + 0.4 && (z - c) * Math.sign(c) < 0.6)) return null
+  return 0
+}
+export default {
+  r: 74, scale: SCALE, boxes: {}, place: { yaw: -0.5236, w: D.w, d: D.d },
+  inside: { floor: height, r: 74, views: [], quests: [
+    { name: 'throne', at: [-27, -23] }, { name: 'basilica', at: [-46, -25] }, { name: 'shrine', at: [-8.6, -33] }, { name: 'cellar', at: [-8, -21] }, { name: 'pool walk', at: [-27, -7.5] },
+    { name: 'dining', at: [-27, 36] }, { name: 'fountain W', at: [-39.2, 30] }, { name: 'fountain E', at: [-14.8, 30] }, { name: 'terrace', at: [-40, 49] }, { name: 'curve E end', at: [21.5, 47.5] }, { name: 'study', at: [3, 38] }, { name: 'curve mid', at: [10.9, 43.5] },
+    { name: 'gallery W', at: [0, 12] }, { name: 'gallery E', at: [21.8, 12] }, { name: 'island', at: [10.9, -31.2] }, { name: 'room W', at: [5.65, -1.35] }, { name: 'room E', at: [16.15, -1.35] }, { name: 'low court', at: [4.6, 25] }, { name: 'low far', at: [16.8, 27.5] },
+    { name: 'stadium N', at: [38.8, -47] }, { name: 'stadium S', at: [38.8, 46] }, { name: 'stadium E', at: [51.3, 0] } ],
+    entrances: [{ name: 'From the Clivus Palatinus', at: [-27, -52.6] }, { name: 'From the great houses', at: [-54.6, 4] }, { name: 'From above the Circus', at: [-6, 52.6] }] },
+}
