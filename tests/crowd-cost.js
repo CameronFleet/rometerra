@@ -1,8 +1,11 @@
 // What people cost: triangles, draws and the time one picture takes, in the great halls and in a busy street, with the
 // street's walkers (crowd-pool.js) and without them. WebKit at iPhone size; each picture is waited for, so the times are
 // not held to the screen's own pace. For comparing places with each other, not for a phone's real numbers.
-//   ROME_MAP=2 node tests/crowd-cost.js
+//   ROME_MAP=2 node tests/crowd-cost.js <outdir> [day|dusk]
 import { once } from 'node:events'
+import { mkdir } from 'node:fs/promises'
+const out = process.argv[2], light = process.argv[3] || 'day'
+await mkdir(out, { recursive: true })
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 const { fresh, saveKey } = await import('../game.js')
@@ -35,19 +38,23 @@ try {
     await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
     await page.click('#begin')
     await page.waitForTimeout(6000)
+    await page.addStyleTag({ content: '#viaCard,#questCard,#callout,#labels,#film,body>*:not(canvas):not(main):not(script){display:none!important}' })
+    await page.evaluate((l) => window.__t.view.light(l), light)
     for (const [name, [x, z, ...lens]] of Object.entries(SPOTS)) {
       await page.evaluate(([x, z]) => (window.__t.travel(null), Object.assign(window.__t.p, { x, z })), [x, z])
-      await page.waitForTimeout(3500)
+      await page.waitForTimeout(4000)
       await page.evaluate((c) => globalThis.__cam(...c), lens)
       await page.waitForTimeout(2500)
       console.log(`pool ${pool}`.padEnd(8), name.padEnd(32), JSON.stringify(await page.evaluate(async () => {
-        const { view } = window.__t, { renderer, scene, camera } = view, gl = renderer.getContext(), px = new Uint8Array(4), mid = (a) => +a.sort((x, y) => x - y)[a.length >> 1].toFixed(1)
+        const { view, p } = window.__t, { renderer, scene, camera } = view, gl = renderer.getContext(), px = new Uint8Array(4)
         await new Promise(requestAnimationFrame)
-        const { triangles, calls } = renderer.info.render, draw = [], people = []
-        for (let i = 0; i < 25; i++) { const t = performance.now(); renderer.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); draw.push(performance.now() - t) }
-        for (let i = 0; i < 15; i++) { const t = performance.now(); view.crowdAgain(false); people.push(performance.now() - t) }
-        return { triangles, draws: calls, picture: mid(draw), movingPeople: mid(people), out: view.pool?.active ?? 0, drawn: view.crowdDrawn }
+        const { triangles, calls } = renderer.info.render, drawn = view.crowdDrawn
+        const each = (n, f) => { let best = Infinity; for (let k = 0; k < 5; k++) { const t = performance.now(); for (let i = 0; i < n; i++) f(); best = Math.min(best, (performance.now() - t) / n) } return +best.toFixed(2) } // (the quietest of five: other work on this machine only adds)
+        const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+        const near = view.pool?.list.filter((q) => q.active && Math.hypot(q.px - p.x, q.pz - p.z) < 50).length ?? 0
+        return { triangles, draws: calls, picture: each(20, () => (renderer.render(scene, camera), wait())), walkers: each(100, () => view.crowdAgain(false)), out: view.pool?.active ?? 0, near, drawn, at: [p.x, p.z].map(Math.round) }
       })))
+      await page.screenshot({ path: `${out}/${name.replace(/[^a-z]+/gi, '-').toLowerCase()}-${light}-${pool}.jpg`, type: 'jpeg', quality: 80 })
     }
     await page.close()
   }

@@ -22,10 +22,10 @@ root.traverse((q) => {
     q.getMatrixAt(i, m)
     box.copy(q.geometry.boundingBox).applyMatrix4(m)
     m.decompose(at, turn, size)
-    const [u, v] = within(o, at.x, at.z)
-    if (Math.abs(u) > 36 || v < -8 || v > 3) continue
-    const who = life.pool.list.find((w) => w.active && Math.hypot(w.px - at.x, w.pz - at.z) < 0.6)
-    if (who) low.set(who, Math.min(low.get(who) ?? 9, box.min.y - o.base - floorAt(o, u, v)))
+    const who = life.pool.list.filter((w) => w.active).sort((a, b) => Math.hypot(a.px - at.x, a.pz - at.z) - Math.hypot(b.px - at.x, b.pz - at.z))[0]
+    if (!who || Math.hypot(who.px - at.x, who.pz - at.z) > 1) continue
+    const [u, v] = within(o, who.px, who.pz)
+    if (Math.abs(u) < 36 && v > -8 && v < 3) low.set(who, Math.min(low.get(who) ?? 9, box.min.y - o.base - floorAt(o, u, v)))
   }
 })
 console.log(JSON.stringify([...low.values()].map((n) => +n.toFixed(2))))
