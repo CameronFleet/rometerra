@@ -4,7 +4,9 @@
 // It lists every slow frame from the start on, with the shaders built in it and what they paint: a walk across the city,
 // a fight's ground, a shop, a room, dusk and night, Ostia and back.
 // It fails if a surface is drawn that ready.js had not made ready by then: add it there (or to landmarkKinds, houseKinds).
-//   [ROME_MAP=2] node tests/first-visit.js [known] [hasty]     known: with the shaders the Mac may have kept; hasty: he walks off at once
+//   [ROME_MAP=2] node tests/first-visit.js [known] [hasty] [stream] [aventine]     known: with the shaders the Mac may have kept; hasty: he walks off at once;
+//   stream: loading by area (stream.js); aventine: instead of the tour, one way on foot from the Forum by the Velabrum and
+//   the river to the Aventine and back, at 20 m/s, which is how the stop at (-250, 174) was found
 import { once } from 'node:events'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
@@ -75,14 +77,14 @@ try {
       if (view && !window.__ready && !(view.shadersLeft > 0) && window.__frames > 8) window.__ready = performance.now()
       if (r) window.__frames = (window.__frames || 0) + 1
       const made = (r?.info.programs || []).filter((p) => !seen.has(p) && seen.add(p))
-      if (ms > 45 || made.length) window.__log.push({ phase: window.__phase, at: Math.round(t), ms: Math.round(ms), left: view?.shadersLeft ?? null, made: made.length ? about(r, made) : [] })
+      if (ms > 45 || made.length) window.__log.push({ phase: window.__phase, at: Math.round(t), ms: Math.round(ms), x: Math.round(window.__t?.p.x), z: Math.round(window.__t?.p.z), left: view?.shadersLeft ?? null, made: made.length ? about(r, made) : [] })
       requestAnimationFrame(tick)
     }
     requestAnimationFrame(tick)
   }, [saveKey, s, known ? null : (1 + Math.random() * 8).toFixed(6)])
   const go = (f, a) => page.evaluate(f, a), wait = (ms) => page.waitForTimeout(ms)
   const phase = async (name, f) => { await go((n) => (window.__phase = n), name); await f() }
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11' + (process.env.ROME_MAP === '2' ? '&map=2' : ''))
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11' + (process.env.ROME_MAP === '2' ? '&map=2' : '') + (process.argv.includes('stream') ? '&stream=1' : ''))
   await page.waitForFunction(() => window.__t?.view && document.querySelector('#begin'), null, { timeout: 90000 })
   if (!hasty) await phase('title', async () => { await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }); await wait(500) })
   await phase(hasty ? 'off at once' : 'first steps', async () => {
@@ -93,6 +95,29 @@ try {
     console.log(await go((t0) => `title after ${Math.round(window.__title)} ms, first step ${Math.round(window.__stepped - t0)} ms after the tap, all ready ${window.__ready ? 'after ' + Math.round(window.__ready) + ' ms' : 'not yet'}`, t0))
     await wait(12000)
   })
+  if (process.argv.includes('aventine')) {
+    const stops = [[0, 12], [-220, 43], [-250, 174], [-320, 848]]
+    for (const [name, way] of [['to the Aventine', stops], ['and back', [...stops].reverse()]]) await phase(name, () => go(async (stops) => {
+      const { route, nearest } = await import('/world.js'), line = [], { p } = window.__t
+      window.__t.travel(null)
+      for (let i = 0; i + 1 < stops.length; i++) line.push(...route(...[stops[i], stops[i + 1]].map(([x, z]) => nearest({ x, z }))))
+      await new Promise((done) => {
+        let i = 0, was = performance.now()
+        const step = (t) => {
+          let far = Math.min(0.1, (t - was) / 1000) * 20
+          was = t
+          for (; i < line.length && far > 0; ) {
+            const x = line[i].x - p.x, z = line[i].z - p.z, d = Math.hypot(x, z), k = Math.min(1, far / (d || 1))
+            p.x += x * k; p.z += z * k; far -= d
+            if (k === 1) i++
+          }
+          i < line.length ? requestAnimationFrame(step) : done()
+        }
+        requestAnimationFrame(step)
+      })
+    }, way))
+    for (const l of ['dusk', 'day']) await phase(l, async () => { await go((l) => window.__t.view.light(l), l); await wait(3000) })
+  } else {
   for (const k of ['arena', 'thermae', 'pantheon'].filter((k) => sites[k])) await phase('walk to ' + k, async () => { await go((to) => window.__t.travel(to), { x: sites[k].x, z: sites[k].z }); await wait(12000) })
   const stand = (name, x, z) => phase(name, async () => { await go(([x, z]) => (window.__t.travel(null), Object.assign(window.__t.p, { x, z })), [Math.round(x), Math.round(z)]); await wait(4000) })
   for (const [name, x, z] of [['river temples', -180, 187], ['north', -90, -430], ['south', 205, 440], ['east', 560, -120], ['hills', 300, -480], ['arena', 276, 104], ['shop', shops[0].x, shops[0].z]]) await stand('at the ' + name, x, z)
@@ -101,10 +126,11 @@ try {
   for (const l of ['dusk', 'night', 'day']) await phase(l, async () => { await go((l) => window.__t.view.light(l), l); await wait(3000) })
   await stand('back in the Forum', 0, 12)
   if (await go(() => !!window.__t.cross)) for (const to of ['ostia', 'rome']) await phase('to ' + to, async () => { console.log('to', to, await go((to) => window.__t.cross(to), to)); await wait(9000) })
+  }
   const log = await go(() => window.__log)
   // Built by the game itself, once play had begun and ready.js had nothing left to do.
   const late = log.filter((q) => !['start', 'title', 'to ostia'].includes(q.phase) && q.left === 0).filter((q) => q.made.some((k) => !k.startsWith('ready: ')))
-  for (const q of log) console.log(`${q.phase.padEnd(20)} ${String(q.ms).padStart(5)} ms ${q.made.map((k) => (late.includes(q) ? k : k.replace(/ \[.*/, ''))).join(' | ')}`)
+  for (const q of log) console.log(`${q.phase.padEnd(20)} ${String(q.ms).padStart(5)} ms (${q.x}, ${q.z}) ${q.made.map((k) => (late.includes(q) ? k : k.replace(/ \[.*/, ''))).join(' | ')}`)
   const stops = log.filter((q) => q.phase !== 'start' && q.ms > 80)
   console.log(`${late.length} frames built a shader that was not ready; ${stops.length} stops of more than 80 ms after the start (${stops.map((q) => q.phase + ' ' + q.ms).join(', ')})`)
   if (await go(() => window.__t.view.shadersLeft !== undefined)) bad += late.length
