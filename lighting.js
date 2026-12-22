@@ -4,11 +4,9 @@
 // with quest.light); lightFor() picks it, and the day look comes back afterwards.
 // No DOM: Node-testable with three's classes.
 import { Color } from 'three'
+import { times } from './look.js'
 
-export const presets = {
-  dusk: { sky: 0xe0a27c, fog: 0xc98d72, sun: 0xffa45c, sunI: 1.55, hemiSky: 0xb09ad0, hemiGround: 0x7d4a3a, hemiI: 1.08, lamp: 1 },
-  night: { sky: 0x131b31, fog: 0x1a2239, sun: 0x9db3ea, sunI: 0.5, hemiSky: 0x5a6ba0, hemiGround: 0x33251f, hemiI: 0.82, lamp: 1 },
-}
+export const presets = { dusk: times.dusk, night: times.night }
 // The look a quest step wants (step.light, else the quest's), or 'day'.
 export function lightFor(quest, step) {
   const name = step?.light ?? quest?.light
@@ -16,7 +14,7 @@ export function lightFor(quest, step) {
 }
 // rig: { scene, sun, hemi }. set(name) starts a short fade to that look ('day' or null
 // restores the look the scene had when lighting() was called); tick(dt) runs it.
-export function lighting({ scene, sun, hemi }, seconds = 1.2) {
+export function lighting({ scene, sun, hemi, heaven }, seconds = 1.2) {
   let lamp = 0 // 0 by day, 1 when the lamps are lit (landmark-view.js)
   const read = () => ({
     sky: scene.background.clone(),
@@ -27,13 +25,14 @@ export function lighting({ scene, sun, hemi }, seconds = 1.2) {
     hemiGround: hemi.groundColor.clone(),
     hemiI: hemi.intensity,
     lamp,
+    heaven: heaven?.userData.get(),
   })
   const day = read()
   const look = (name) => {
     const p = presets[name]
     if (!p) return day
     const c = (v) => new Color(v)
-    return { sky: c(p.sky), fog: c(p.fog), sun: c(p.sun), sunI: p.sunI, hemiSky: c(p.hemiSky), hemiGround: c(p.hemiGround), hemiI: p.hemiI, lamp: p.lamp }
+    return { sky: c(p.sky), fog: c(p.fog), sun: c(p.sun), sunI: p.sunI, hemiSky: c(p.hemiSky), hemiGround: c(p.hemiGround), hemiI: p.hemiI, lamp: p.lamp, heaven: heaven?.userData.of(p) }
   }
   let current = 'day',
     from = day,
@@ -48,6 +47,7 @@ export function lighting({ scene, sun, hemi }, seconds = 1.2) {
     hemi.groundColor.copy(from.hemiGround).lerp(to.hemiGround, k)
     hemi.intensity = from.hemiI + (to.hemiI - from.hemiI) * k
     lamp = from.lamp + (to.lamp - from.lamp) * k
+    heaven?.userData.blend(from.heaven, to.heaven, k)
   }
   return {
     get current() {

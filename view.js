@@ -1,6 +1,7 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
+import { times, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
@@ -77,23 +78,12 @@ export function createView(canvas, state) {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   const scene = new T.Scene()
-  scene.background = new T.Color(0xafd8df)
-  scene.fog = new T.Fog(0xf6d8ba, 28, 65)
+  scene.background = new T.Color(times.day.sky)
+  scene.fog = new T.Fog(times.day.fog, 28, 65)
   // C9 (21 Dec): the sky meets the haze. Far buildings fade to the fog's colour, so the sky starts there at the
   // horizon and turns blue above it (they used to end in a hard peach edge). Drawn last, only where nothing else is.
-  const heaven = new T.Mesh(
-    new T.SphereGeometry(1, 24, 16),
-    new T.ShaderMaterial({
-      uniforms: { low: { value: scene.fog.color }, high: { value: scene.background } },
-      vertexShader: 'varying float up;void main(){up=position.y;vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position*100.,1.);gl_Position=q.xyww;gl_Position.z=q.w*.99999;}',
-      fragmentShader:
-        'uniform vec3 low;uniform vec3 high;varying float up;void main(){gl_FragColor=vec4(mix(low,high,smoothstep(.015,.3,up)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-      side: T.BackSide,
-      depthWrite: false,
-    }),
-  )
-  heaven.frustumCulled = false
-  heaven.renderOrder = 5
+  const heaven = firmament(T)
+  heaven.userData.set(times.day)
   scene.add(heaven)
   // M3: everything of Rome's hangs from one group (see `enter` below).
   const worldRoot = (name) => {
@@ -106,7 +96,7 @@ export function createView(canvas, state) {
   const rome = worldRoot('rome')
   scene.add(rome)
   const camera = new T.PerspectiveCamera(34, 1, 0.085, 382)
-  const sun = new T.DirectionalLight(0xffedce, 2.47)
+  const sun = new T.DirectionalLight(times.day.sun, times.day.sunI)
   sun.position.set(-172, 285, 130)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -186, right: 186, top: 240, bottom: -240, near: 1, far: 650 })
@@ -115,9 +105,9 @@ export function createView(canvas, state) {
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
-  const hemi = new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58)
+  const hemi = new T.HemisphereLight(times.day.hemiSky, times.day.hemiGround, times.day.hemiI)
   scene.add(sun, hemi)
-  const lights = lighting({ scene, sun, hemi }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
+  const lights = lighting({ scene, sun, hemi, heaven }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
   let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
   // Round 14: paved, named Roman streets and the traffic on them.
   const roadway = pave(rome, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
